@@ -1,0 +1,77 @@
+# Compiled object files
+*.o
+*.obj
+*.lo
+*.slo
+
+# Compiled dynamic libraries
+*.so
+*.dylib
+*.dll
+
+# Compiled static libraries
+*.a
+*.lib
+*.la
+
+# Executables
+*.exe
+*.out
+*.app
+*.elf
+
+# Precompiled headers
+*.gch
+*.pch
+
+# Assembly outputs
+*.s
+*.asm
+
+# Dependency files
+*.d
+
+# Debug and profiling
+*.gcda
+*.gcno
+*.gcov
+*.prof
+*.profraw
+*.profdata
+
+# Build system outputs
+/build/
+/bin/
+/obj/
+/out/
+/dist/
+/debug/
+/release/
+/CMakeFiles/
+/CMakeCache.txt
+cmake_install.cmake
+Makefile
+makefile
+*.make
+
+# IDE/editor files
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sdf
+*.opensdf
+*.vcxproj*
+*.code-workspace
+
+# Logs and temp files
+*.log
+*.tmp
+*.*
+
+# Compiler binaries
+cc
+cc1
+cc2
+cpp
