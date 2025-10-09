@@ -38,7 +38,7 @@ ASM_FILES = $(addsuffix .s, $(ALL_TESTS))
 I_FILES = $(addsuffix .i, $(ALL_TESTS))
 IC_FILES = $(addsuffix .ic, $(ALL_TESTS))
 
-.PHONY: all clean test help list categories
+.PHONY: all clean test help list categories update-readme
 
 # Default target: compile all tests to assembly
 all: $(ASM_FILES)
@@ -76,6 +76,9 @@ test: clean all
 	@echo "Running Test Suite"
 	@echo "==================================="
 	@./run_tests.sh
+	@echo ""
+	@echo "Updating README.md with test results..."
+	@./update_readme_results.sh || true
 
 # Show help
 help:
@@ -83,12 +86,13 @@ help:
 	@echo "=============================="
 	@echo ""
 	@echo "Targets:"
-	@echo "  make all       - Compile all tests to assembly (default)"
-	@echo "  make test      - Run full test suite with validation"
-	@echo "  make clean     - Remove all generated files"
-	@echo "  make list      - List all test files"
-	@echo "  make categories - Show test categories"
-	@echo "  make help      - Show this help message"
+	@echo "  make all          - Compile all tests to assembly (default)"
+	@echo "  make test         - Run full test suite with validation + update README"
+	@echo "  make clean        - Remove all generated files"
+	@echo "  make list         - List all test files"
+	@echo "  make categories   - Show test categories"
+	@echo "  make update-readme - Update root README.md with latest test results"
+	@echo "  make help         - Show this help message"
 	@echo ""
 	@echo "Compile individual test:"
 	@echo "  make test_arithmetic.s"
@@ -174,3 +178,7 @@ types: $(addsuffix .s, $(TYPE_TESTS))
 
 preprocessor: $(addsuffix .s, $(PREPROC_TESTS))
 	@echo "Preprocessor tests compiled successfully."
+
+# Update README with latest test results
+update-readme:
+	@./update_readme_results.sh

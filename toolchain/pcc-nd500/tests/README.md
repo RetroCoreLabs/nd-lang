@@ -78,6 +78,8 @@ cd tests
 make test
 ```
 
+**Note**: Running `make test` automatically updates the root README.md with the latest test results, including pass/fail counts and a status badge.
+
 ### Build all tests (without running):
 ```bash
 make all
@@ -115,6 +117,11 @@ make list
 ### Show test categories:
 ```bash
 make categories
+```
+
+### Update README with test results:
+```bash
+make update-readme   # Manually update root README.md with latest results
 ```
 
 ### Help:
