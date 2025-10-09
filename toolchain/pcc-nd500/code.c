@@ -70,19 +70,19 @@ iclnumcode( code , val) long val; {
 		if( code==ICLONG )
 			fprintf( outfile, "%c%d\t%lX\t\n", TIC, code , val );
 		else
-			fprintf( outfile, "%c%d\t%lD\t\n", TIC, code , val );
+			fprintf( outfile, "%c%d\t%ld\t\n", TIC, code , val );
 	}
 	if (adebug!=0)
-		printf( "%s\t%lD\n", ticcode[ code ] , val );
+		printf( "%s\t%ld\n", ticcode[ code ] , val );
 }
 
 int bb_flags[BCSZ];	/* remember whether or not bb is needed */
 ic2numcode( code , con1, con2) CONSZ con1, con2; {
 	/* output an intermediate code with two numeric (long) arguments */
 	if(adebug!=1)
-		fprintf( outfile, "%c%d\t%lD\t%lD\t\n", TIC, code , con1, con2 );
+		fprintf( outfile, "%c%d\t%ld\t%ld\t\n", TIC, code , con1, con2 );
 	if (adebug!=0)
-		printf( "%s\t%lD\t%lD\n", ticcode[ code ] , con1, con2 );
+		printf( "%s\t%ld\t%ld\n", ticcode[ code ] , con1, con2 );
 }
 
 void
@@ -93,14 +93,30 @@ ictxtcode( code , strng) char *strng; {
 	if (adebug!=0)
 		printf( "%s\t%s\n", ticcode[ code ] , strng );
 }
+
+//#if 1 // Original version that crashes in Ubuntu
+
 icfbeg( con1, con2, con3, name ) CONSZ con1, con2, con3; char *name; {
 	if( adebug!= 1)
-		fprintf( outfile, "%c%d\t%lD\t%lD\t%lD\t%s\n",
+		fprintf( outfile, "%c%d\t%ld\t%ld\t%ld\t%s\n",
 			TIC, ICFBEG, con1, con2, con3, name );
 	if( adebug!= 0)
-		printf( "%s\t%lD\t%lD\t%lD\t%s\n",
+		printf( "%s\t%ld\t%ld\t%ld\t%s\n",
 			ticcode[ ICFBEG ], con1, con2, con3, name );
 }
+//#endif
+
+#if 0
+icfbeg( con1, con2, con3, name ) CONSZ con1, con2, con3; char *name; {
+        if( adebug!= 1)
+                fprintf( outfile, "%c%d\t%ld\t%ld\t%ld\t%s\n",
+                        TIC, ICFBEG, (long)con1, (long)con2, (long)con3, name );
+        if( adebug!= 0)
+                printf( "%s\t%ld\t%ld\t%ld\t%s\n",
+                        ticcode[ ICFBEG ], (long)con1, (long)con2, (long)con3, name );
+}
+#endif
+
 
 /* tempfile is used to hold initializing strings that cannot be output
  * immediately -- they are read back in at the end and appended to
@@ -111,9 +127,9 @@ extern char *mktemp();
 ictxtlnumcode( code , strng, val) char *strng; long val; {
 	/* output an intermediate code with a string argument */
 	if(adebug!=1)
-		fprintf( outfile, "%c%d\t%lD\t%s\n", TIC, code, val, strng );
+		fprintf( outfile, "%c%d\t%ld\t%s\n", TIC, code, val, strng );
 	if (adebug!=0)
-		printf( "%s\t%s\t%lD\n", ticcode[ code ] , strng, val );
+		printf( "%s\t%s\t%ld\n", ticcode[ code ] , strng, val );
 }
 
 icarcode( code , strng, n ) char *strng; {
@@ -158,7 +174,7 @@ defalign(n) {
 locctr( l ){
 	/* output the location counter
 	 */
-	register temp;
+	register int temp;
 	/* l is PROG, ADATA, DATA, STRNG, ISTRNG, or STAB */
 
 	if( l == lastloc && outfile != tempfile) return(l);
@@ -262,7 +278,7 @@ bfcode( a, n ) int a[]; {
 	 * n is the number of arguments
 	 */
 	register i;
-	register temp;
+	register int temp;
 	register struct symtab *p;
 	register NODE *l, *r;
 	int off, szargs;
@@ -413,7 +429,7 @@ bccode() {
 # ifdef ONEPASS
 	p2bbeg( autooff, regvar );
 # else
-	fprintf( outf, "%c%d\t%lD\t%d\t0\t\n", BBEG, ftnno, (long)autooff,
+	fprintf( outf, "%c%d\t%ld\t%d\t0\t\n", BBEG, ftnno, (long)autooff,
 			regvar );
 		/* dummy argument to conform with interm code */
 # endif
@@ -763,7 +779,8 @@ int argc; register char *argv[]; {
 
 	extern char *version[] ;
 	register int i;
-	int dexit(), buserr();
+	void dexit(int);
+void buserr(int);
 	register int c;
 	register char *cp;
 	register int r;
@@ -825,15 +842,15 @@ int argc; register char *argv[]; {
 	exitmodule();
 	dexit( r );
 	}
-
 /* ARGSUSED */
-dexit( v ) {
+void
+dexit( int v ) {
 	unlink(tmpname);
 	exit( v ? 1 : 0 );
 	}
-
 /* ARGSUSED */
-buserr( v ) {
+void
+buserr( int v ) {
 	where('c');
 	fprintf(stderr,"Bus error in pcc1\n");
 	dexit( 1 );
