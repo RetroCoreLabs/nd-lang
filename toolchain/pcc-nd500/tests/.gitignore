@@ -1,0 +1,8 @@
+# Test artifacts
+*.s
+*.i
+*.ic
+*.o
+*.out
+*.tmp
+test_results.txt
