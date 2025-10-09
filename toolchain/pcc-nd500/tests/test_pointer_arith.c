@@ -51,7 +51,7 @@ int pointer_difference()
     return diff;
 }
 
-int array_pointer_equivalence()
+int array_ptr_equiv()
 {
     int arr[5], result;
 
@@ -122,7 +122,7 @@ int main()
     result = pointer_difference();  /* Should be 5 */
 
     /* Test array-pointer equivalence */
-    result = array_pointer_equivalence();  /* Should be 30 */
+    result = array_ptr_equiv();  /* Should be 30 */
 
     /* Test pointer increment */
     result = pointer_increment();  /* Should be 30 */

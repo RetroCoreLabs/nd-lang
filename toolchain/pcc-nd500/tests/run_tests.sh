@@ -56,8 +56,8 @@ test_compile() {
         return
     fi
 
-    # Try to compile
-    if ../src/cc -S "$test_file" -o "$asm_file" 2>/dev/null; then
+    # Try to compile (use -B to tell cc where to find passes)
+    if ../src/cc -B../src/ -S "$test_file" -o "$asm_file" 2>/dev/null; then
         # Check if assembly file was generated
         if [ -f "$asm_file" ]; then
             # Basic validation: check if file is not empty
@@ -77,7 +77,7 @@ test_compile() {
         FAILED_TESTS=$((FAILED_TESTS + 1))
         # Show compilation error
         echo "  Error output:" >> "$RESULTS_FILE"
-        ../src/cc -S "$test_file" -o "$asm_file" 2>&1 | head -5 >> "$RESULTS_FILE"
+        ../src/cc -B../src/ -S "$test_file" -o "$asm_file" 2>&1 | head -5 >> "$RESULTS_FILE"
     fi
 }
 

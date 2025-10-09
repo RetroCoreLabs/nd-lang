@@ -43,10 +43,12 @@ int test_if_expression()
 
 #if VERSION == 1
     result = 1;
-#elif VERSION == 2
-    result = 2;  /* This should be compiled */
 #else
+# if VERSION == 2
+    result = 2;  /* This should be compiled */
+# else
     result = 0;
+# endif
 #endif
 
     return result;  /* Should be 2 */
