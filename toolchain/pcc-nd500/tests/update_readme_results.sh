@@ -23,10 +23,17 @@ if [ ! -f "$RESULTS_FILE" ]; then
 fi
 
 # Extract test statistics
-TOTAL=$(grep -c "^\[" "$RESULTS_FILE" || echo "0")
-PASSED=$(grep -c "^\[PASS\]" "$RESULTS_FILE" || echo "0")
-FAILED=$(grep -c "^\[FAIL\]" "$RESULTS_FILE" || echo "0")
-SKIPPED=$(grep -c "^\[SKIP\]" "$RESULTS_FILE" || echo "0")
+# Use tr to remove any newlines or special characters
+TOTAL=$(grep -c "^\[" "$RESULTS_FILE" 2>/dev/null | tr -d '\n\r' || echo "0")
+PASSED=$(grep -c "^\[PASS\]" "$RESULTS_FILE" 2>/dev/null | tr -d '\n\r' || echo "0")
+FAILED=$(grep -c "^\[FAIL\]" "$RESULTS_FILE" 2>/dev/null | tr -d '\n\r' || echo "0")
+SKIPPED=$(grep -c "^\[SKIP\]" "$RESULTS_FILE" 2>/dev/null | tr -d '\n\r' || echo "0")
+
+# Validate that we got numbers
+[ -z "$TOTAL" ] && TOTAL=0
+[ -z "$PASSED" ] && PASSED=0
+[ -z "$FAILED" ] && FAILED=0
+[ -z "$SKIPPED" ] && SKIPPED=0
 
 # Calculate percentage
 if [ "$TOTAL" -gt 0 ]; then

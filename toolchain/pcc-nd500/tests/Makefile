@@ -8,8 +8,10 @@ CC1 = ../src/cc1
 CC2 = ../src/cc2
 
 # Compiler flags
-CFLAGS = -d -v
-CFLAGS_QUIET =
+# Use -B to tell cc where to find passes (cpp, cc1, cc2)
+# The -B flag expects a directory, and cc appends the pass names
+CFLAGS = -B../src/
+CFLAGS_QUIET = -B../src/
 
 # Test categories
 ARITHMETIC_TESTS = test_arithmetic test_unary test_increment
