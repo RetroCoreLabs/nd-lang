@@ -51,6 +51,10 @@ make
 
 # View generated assembly
 cat hello.s
+
+# Run the test suite
+cd ../tests
+make test
 ```
 
 ## Building the Compiler
@@ -322,6 +326,54 @@ The ultimate goal is to **compile BSD 2.11 source code** to run on ND-100 system
 5. Port BSD 2.11 utilities (cat, ls, grep, etc.)
 6. Full BSD 2.11 kernel compilation
 
+## Testing
+
+A comprehensive test suite validates compiler functionality across all major C language features.
+
+### Running Tests
+
+```bash
+cd tests
+make test        # Run all 34 tests
+make list        # Show all test files
+make categories  # Show test organization
+```
+
+### Test Coverage
+
+The test suite includes **34 test files** organized into 12 categories:
+
+- **Arithmetic** (3): Basic math, unary operators, increment/decrement
+- **Logical & Bitwise** (3): Bitwise operations, logical operators, shifts
+- **Comparisons** (1): All comparison operators
+- **Control Flow** (5): if/else, while, for, do-while, goto
+- **Functions** (3): Basic calls, recursion, parameter passing
+- **Pointers** (3): Basics, pointer arithmetic, char pointers
+- **Arrays** (3): 1D arrays, multidimensional, initialization
+- **Structures** (3): Structs, unions, nested structures
+- **Type System** (3): Data types, casts, sizeof operator
+- **Edge Cases** (1): Boundary conditions, overflow handling
+- **Preprocessor** (3): #define, #include, conditionals
+- **Expressions** (3): Ternary operator, comma operator, compound assignments
+
+### Test Infrastructure
+
+- **Makefile** - Build individual or all tests
+- **run_tests.sh** - Automated test runner with colored output
+- **README.md** - Complete test documentation
+
+All tests use **K&R C syntax** and compile to ND-500 assembly (`.s` files) for validation.
+
+### Known Test Blockers
+
+Some tests are expected to fail until critical features are implemented:
+
+- **`test_char_ptr.c`** - Blocked by **CP-1** (byte pointer implementation)
+- **Function tests** - May need **CP-2** (calling convention finalization)
+- **Multi-file tests** - Blocked by **CP-3** (linker implementation)
+
+See [tests/README.md](tests/README.md) for detailed test documentation and [TODO.md](TODO.md) for the development roadmap.
+
 ## Documentation
 
 ### Primary Documentation
@@ -384,13 +436,18 @@ vim src/code.c
 cd src
 make
 
-# 3. Test with simple program
+# 3. Run test suite to check for regressions
+cd ../tests
+make test
+
+# 4. Test with simple program
+cd ../src
 ./cc -S -v test.c
 
-# 4. Check assembly output
+# 5. Check assembly output
 cat test.s
 
-# 5. Test with assembler and emulator (see workflow above)
+# 6. Test with assembler and emulator (see workflow above)
 ```
 
 ### Coding Style
