@@ -350,8 +350,8 @@ bin/nd500-dis -a program.o
 | Topic | Documentation |
 |-------|---------------|
 | **Architecture** | [docs/architecture/](docs/architecture/) |
-| **ND-500 Registers** | [docs/architecture/ND500_REGISTERS.md](docs/architecture/ND500_REGISTERS.md) |
-| **CPU Documentation** | [docs/architecture/cpu_documentation.md](docs/architecture/cpu_documentation.md) |
+| **ND-500 Complete Reference** | [docs/architecture/ND500_COMPLETE_REFERENCE.md](docs/architecture/ND500_COMPLETE_REFERENCE.md) |
+| **ND-500 Official Manual** | [docs/reference/nd500/instructions.md](docs/reference/nd500/instructions.md) |
 | **Language Support** | [docs/language/C_LANGUAGE_SUPPORT.md](docs/language/C_LANGUAGE_SUPPORT.md) |
 
 ---

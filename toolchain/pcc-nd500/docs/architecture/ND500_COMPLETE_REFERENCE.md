@@ -1,8 +1,8 @@
 # ND-500/ND-5000 Complete Architecture Reference
 
-**Source:** Extracted from NDIX-C Assembler source code  
+**Source:** ND-500 Reference Manual + NDIX-C Assembler source code  
 **Date:** October 10, 2025  
-**Files Analyzed:** instrtab.h, codetab.h, oprndtab.h, optable.c, instrs.c, pass2.c
+**Files Analyzed:** Official Reference Manual, instrtab.h, codetab.h, oprndtab.h, optable.c, instrs.c, pass2.c
 
 ---
 
@@ -11,44 +11,182 @@
 - **Total Instructions:** 241 mnemonics
 - **Addressing Modes:** 13 types
 - **Data Type Prefixes:** 6 (bi, by, h, w, f, d)
-- **Registers:** 4 general purpose (r1-r4) + special (B, R)
+- **Registers:** 4 integer accumulators (I1-I4), 4 float accumulators (A1-A4), addressing registers (P, L, B, R)
 - **Instruction Encoding:** Variable length (1-5 words/bytes)
+
+---
+
+## 🔢 Register Architecture
+
+**Source:** Reference Manual Chapter 2
+
+### Integer Accumulators (32-bit)
+
+| Physical Register | Purpose |
+|-------------------|---------|
+| **I1** | Integer accumulator/index register 1 |
+| **I2** | Integer accumulator/index register 2 |
+| **I3** | Integer accumulator/index register 3 |
+| **I4** | Integer accumulator/index register 4 |
+
+**Register Naming by Data Type:**
+
+The I1-I4 registers have different names in assembly depending on the operation data type:
+
+| Data Type | Register 1 | Register 2 | Register 3 | Register 4 | Size | Physical |
+|-----------|------------|------------|------------|------------|------|----------|
+| Bit field | **BI1** | **BI2** | **BI3** | **BI4** | 1-32 bits | I1-I4 |
+| Byte | **BY1** | **BY2** | **BY3** | **BY4** | 8 bits | I1-I4 |
+| Halfword | **H1** | **H2** | **H3** | **H4** | 16 bits | I1-I4 |
+| Word | **W1** | **W2** | **W3** | **W4** | 32 bits | I1-I4 |
+
+**Example:**
+```asm
+W1 := b.20      # Load I1 as word (32-bit) from local offset 20
+H1 + $5         # Add to I1 as halfword (16-bit)
+BY1 := W2       # Move I2 to I1 as byte (8-bit)
+```
+
+### Floating-Point Accumulators (32/64-bit)
+
+| Accumulator (32-bit) | Extension (32-bit) | Single (32-bit) | Double (64-bit) |
+|----------------------|--------------------|-----------------|-----------------|
+| **A1** | **E1** | **F1** | **D1** (A1+E1) |
+| **A2** | **E2** | **F2** | **D2** (A2+E2) |
+| **A3** | **E3** | **F3** | **D3** (A3+E3) |
+| **A4** | **E4** | **F4** | **D4** (A4+E4) |
+
+**Usage:**
+- **Fn** (F1-F4): Single-precision float (uses A1-A4)
+- **Dn** (D1-D4): Double-precision float (uses A1-A4 + E1-E4 as pair)
+
+### Addressing Registers (32-bit)
+
+| Register | Name | Purpose |
+|----------|------|---------|
+| **P** | Program Counter | Current instruction address |
+| **L** | Link | Subroutine return address |
+| **B** | Base | Local variable frame pointer |
+| **R** | Record | Record/structure base pointer |
+
+### Special Registers (32-bit)
+
+| Register | Purpose |
+|----------|---------|
+| **TOS** | Top Of Stack - stack overflow detection |
+| **LL** | Low Limit - memory access lower bound |
+| **HL** | High Limit - memory access upper bound |
+| **THA** | Trap Handler Address - exception handler entry |
+
+### Status and Trap Enable Registers (64-bit pairs)
+
+| Register | Lower 32-bit | Upper 32-bit | Purpose |
+|----------|--------------|--------------|---------|
+| **ST** | ST1 | ST2 | Status register (condition codes) |
+| **OTE** | OTE1 | OTE2 | Own Trap Enable |
+| **CTE** | CTE1 | CTE2 | Child Trap Enable |
+| **MTE** | MTE1 | MTE2 | Mother Trap Enable |
+| **TEMM** | TEMM1 | TEMM2 | Trap Enable Modification Mask |
+
+### Register Encoding in Instructions
+
+**From Reference Manual:**
+> "The two lower bits of the instruction code specify the register number"
+
+**Instruction code bits 1-0:**
+- 00 = Register 1 (I1/A1)
+- 01 = Register 2 (I2/A2)
+- 10 = Register 3 (I3/A3)
+- 11 = Register 4 (I4/A4)
+
+**Example opcodes:**
+- 0x000C = `W1 :=` (load word to I1)
+- 0x000D = `W2 :=` (load word to I2)
+- 0x000E = `W3 :=` (load word to I3)
+- 0x000F = `W4 :=` (load word to I4)
+
+**Address code register encoding (bits 1-0):**
+- For modes like 0xD4+y (local post-indexed):
+  - 0xD4 = R1, 0xD5 = R2, 0xD6 = R3, 0xD7 = R4
 
 ---
 
 ## 🎯 Instruction Format
 
-### Basic Structure (from `instrs.c`)
+**Source:** Reference Manual Chapter 8 + Assembler source code
+
+### Overall Structure (Reference Manual)
 
 ```
-[Opcode] [Address Code] [Data Part]
-  1-2B      0-1B          0-8B
+[Instruction Code 1-2 bytes] [Operand Specifier] [Operand Specifier] ...
+```
+
+Each instruction consists of:
+1. **Instruction Code** (1-2 bytes)
+2. **Zero or more Operand Specifiers** (1-9 bytes each)
+
+### Operand Specifier Format (Reference Manual §8.2)
+
+```
+[Prefix(es) 0-2B] [Address Code 0-1B] [Data Part 0-8B]
 ```
 
 **Components:**
-1. **Opcode** (1-2 bytes) - Instruction code
-2. **Address Code** (0-1 byte) - Addressing mode (if not direct)
-3. **Data Part** (0-8 bytes) - Immediate value or offset
+- **Prefix**: Optional (ALT=0xC8, DESC=0xF0+reg)
+- **Address Code**: Encodes addressing mode and data size
+- **Data Part**: Displacement, address, or constant value
 
-### Opcode Encoding (from `instrs.c:135-141`)
+### Instruction Code Formats (Reference Manual §9)
+
+The ND-500 has **four instruction code formats:**
+
+#### 1. Short Instruction Code (8-bit)
+- **Size:** 1 byte
+- **Format:** Bits 7-0 contain instruction code
+- **Range:** 0x00-0xFF
+- **Example:** `RET` = 0x80
+
+#### 2. Short Register Instruction Code (8-bit)
+- **Size:** 1 byte
+- **Format:** Bits 7-3 = instruction, bits 2-0 = register number
+- **Example:** `W1 :=` uses register in opcode
+
+#### 3. Long Instruction Code (16-bit)
+- **Size:** 2 bytes
+- **Format:** Bits 15-12 = "1111" (0xF prefix), bits 11-0 = instruction
+- **Range:** 0xF000-0xFFFF (octal 170000-177777)
+- **Example:** `BI1 :=` = 0xFC04
+
+#### 4. Long Register Instruction Code (16-bit)
+- **Size:** 2 bytes
+- **Format:** Bits 15-12 = "1111", bits 11-3 = instruction, bits 2-0 = register
+- **Range:** 0xF000-0xFFFF
+- **Example:** Register variant in long opcode
+
+### Opcode Encoding (Assembler: `instrs.c:135-141`)
 
 ```c
 code.val = *(instr.instr->codes + codevarnr);
 if (instr.instr->prefixes & R_N) 
-    code.val += instr.rn - 1;  // Add register number
+    code.val += instr.rn - 1;  // Add register number to bits 1-0
 ```
 
 **Opcode = Base Code + Register Variant**
 
-Example:
-- `w1 :=` = opcode for `:=` + register 1 offset
+### Address Code Byte Decoding (Reference Manual §8.2.1)
 
-### Address Code Byte (from `optable.c:836-856`)
+**Critical:** The leftmost 2 bits determine the format:
 
-When present (not for direct/register operands), encodes:
-- **Bits 7-4:** Major addressing mode
-- **Bits 3-2:** Data part size
-- **Bits 1-0:** Register number (0-3 for r1-r4)
+**Bits 7-6 of address code byte:**
+- **00** (0x00-0x3F): Constant short - 6-bit value embedded in bits 5-0
+- **01** (0x40-0x7F): Local short - 6-bit displacement×4 in bits 5-0
+- **10** (0x80-0xBF): Record short - 6-bit displacement×4 in bits 5-0
+- **11** (0xC0-0xFF): Full address code - bits 5-0 encode mode and size
+
+**For 0xC0-0xFF range (from assembler `optable.c`):**
+- **Bits 7-4:** Major addressing mode type
+- **Bits 3-2:** Data part size indicator
+- **Bits 1-0:** Register number (when applicable)
 
 ---
 
@@ -261,45 +399,9 @@ if (has_data_part) {
 
 ---
 
-## 💡 WHY the Disassembler Doesn't Work Yet
+## 📚 Source Code References
 
-### What I Have vs What I Need
-
-**I HAVE:**
-✅ Complete addressing mode table (op_code[][] from optable.c)  
-✅ All 241 instruction names (instrtab.h)  
-✅ All opcodes in OCTAL (codetab.h)  
-✅ Understanding of encoding logic
-
-**I NEED:**
-❌ Reverse opcode lookup (opcode → mnemonic)  
-❌ Handle variant selection logic in reverse  
-❌ Parse multi-word instructions correctly  
-❌ Match address codes to modes
-
-### The Problem
-
-**Forward (Assembler):**
-```
-"w1 :=" → Look up ":=" in table → Get opcode 0x7E04 → Add r1 offset → Write 0x7E04
-```
-
-**Reverse (Disassembler - HARD):**
-```
-Read 0x7E04 → Which instruction? → Which variant? → Which register? → Output "w1 :="
-```
-
-Need to:
-1. Build reverse lookup: `opcode → (mnemonic, variant, register)`
-2. Handle octal → hex conversion (0176004 octal = 0x7E04 hex)
-3. Decode addressing modes from address code byte
-4. Read variable-length data parts
-
----
-
-## 🔧 What Information We Have
-
-### File Locations
+### Assembler Source Files
 
 | Data | File | Lines | Format |
 |------|------|-------|--------|
