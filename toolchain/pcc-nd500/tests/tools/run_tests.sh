@@ -55,7 +55,7 @@ test_header() {
     TESTS_RUN=$((TESTS_RUN + 1))
 }
 
-# Test 1: Use existing assembly (or compile if possible)
+# Test 1: Prepare Assembly Source and VALIDATE
 test_header "Test 1: Prepare Assembly Source"
 # Try to compile, but fall back to existing assembly if compiler not configured
 if ${CC} -S test_simple.c -o "${WORK_DIR}/test_simple.s" 2>/dev/null; then
@@ -72,21 +72,47 @@ else
     fi
 fi
 
-# Test 2: Assemble to Object File
+# VALIDATE: Check assembly has actual ND-500 instructions
+if grep -qE '^\s*(w|bi|by|h).*(:=|move|\+|-|\*|/)' "${WORK_DIR}/test_simple.s"; then
+    pass "Assembly contains valid ND-500 instructions"
+else
+    fail "Assembly doesn't contain recognizable ND-500 instructions"
+fi
+
+# VALIDATE: Check for .text section
+if grep -q "\.text" "${WORK_DIR}/test_simple.s"; then
+    pass "Assembly has .text section"
+else
+    fail "Assembly missing .text section"
+fi
+
+# Test 2: Assemble to Object File and VALIDATE FORMAT
 test_header "Test 2: Assemble to Object File"
 if ${AS} "${WORK_DIR}/test_simple.s" -o "${WORK_DIR}/test_simple.o" 2>/dev/null; then
     if [ -f "${WORK_DIR}/test_simple.o" ]; then
         SIZE=$(stat -f%z "${WORK_DIR}/test_simple.o" 2>/dev/null || stat -c%s "${WORK_DIR}/test_simple.o" 2>/dev/null)
-        if [ "$SIZE" -gt 100 ]; then
-            pass "Created object file ($SIZE bytes)"
-        else
-            fail "Object file too small: $SIZE bytes"
-        fi
+        pass "Created object file ($SIZE bytes)"
     else
         fail "Object file not created"
     fi
 else
     fail "Assembly failed"
+fi
+
+# VALIDATE: Check it's actually an a.out file (can be parsed)
+MAGIC=$(${AOUTDUMP} -h "${WORK_DIR}/test_simple.o" 2>/dev/null | grep "Magic number" | grep -oE '0x[0-9a-fA-F]+' | head -1)
+if [ "$MAGIC" = "0x0109" ]; then
+    pass "Object file has correct IMAGIC magic number (0x0109)"
+else
+    fail "Object file has wrong magic number" "0x0109" "$MAGIC"
+fi
+
+# VALIDATE: Check text segment was actually written
+TEXT_SIZE=$(${AOUTDUMP} -h "${WORK_DIR}/test_simple.o" 2>/dev/null | grep "Text size" | grep -oE '[0-9]+' | head -1)
+if [ -n "$TEXT_SIZE" ] && [ "$TEXT_SIZE" -gt 0 ]; then
+    pass "Object has text segment ($TEXT_SIZE bytes)"
+else
+    fail "Object has no text segment" "> 0 bytes" "$TEXT_SIZE bytes"
 fi
 
 # Test 3: aoutdump - Check Header
