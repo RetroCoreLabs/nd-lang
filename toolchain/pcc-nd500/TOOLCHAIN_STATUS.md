@@ -45,7 +45,7 @@ The PCC-ND500 toolchain now has a **fully functional assembler and linker** from
 - Parser stack underflow (parse.y:1335-1336)
 - Integer overflow (utility.c:51)
 
-**Documentation:** See `ASSEMBLER_STATUS.md`, `CODE_FLOW_ANALYSIS.md`, `FIX_TRACKING.md`
+**Documentation:** See `docs/toolchain/assembler/STATUS.md`, `docs/development/assembler/CODE_FLOW_ANALYSIS.md`, `src/as/FIX_TRACKING.md`
 
 ---
 
@@ -78,7 +78,7 @@ The PCC-ND500 toolchain now has a **fully functional assembler and linker** from
 - **Binary:** 279KB with debug + sanitizer
 - **Status:** Compiles and links successfully
 
-**Documentation:** See `LINKER_BUILD_SUCCESS.md`
+**Documentation:** See `docs/toolchain/linker/BUILD_SUCCESS.md`
 
 ---
 
