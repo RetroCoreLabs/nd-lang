@@ -19,7 +19,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <errno.h>
-#include "../src/include/nd500/a.out.h"
+#include "../include/nd500/a.out.h"
 
 /* Command line flags */
 int show_header = 0;

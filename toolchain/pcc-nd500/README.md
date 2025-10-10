@@ -71,6 +71,8 @@ make test
 ls -lh bin/
 ```
 
+**Want a hands-on tutorial?** See [`examples/README.md`](examples/README.md) for step-by-step walkthroughs with sample assembly programs!
+
 ### Hello World Example
 
 ```bash
@@ -85,16 +87,16 @@ EOF
 bin/cc -S hello.c
 
 # 3. Assemble to object file
-bin/as hello.s -o hello.o
+bin/nd500-as hello.s -o hello.o
 
 # 4. Inspect the object file
-bin/aoutdump -a hello.o
+bin/nd500-dump -a hello.o
 
 # 5. Disassemble
 bin/nd500-dis -a hello.o
 
 # 6. Link to executable
-bin/ld hello.o -o hello
+bin/nd500-ld hello.o -o hello
 ```
 
 ---
@@ -133,7 +135,7 @@ bin/cc -v -S program.c
 
 ```bash
 # Assemble to object file
-bin/as source.s -o output.o
+bin/nd500-as source.s -o output.o
 
 # Assemble with sanitizer (development)
 cd src/as && make SANITIZE=1
@@ -152,32 +154,32 @@ cd src/as && make SANITIZE=1
 
 ```bash
 # Link object file
-bin/ld program.o -o program
+bin/nd500-ld program.o -o program
 
 # Link multiple files
-bin/ld main.o utils.o -o program
+bin/nd500-ld main.o utils.o -o program
 
 # Link with library search
-bin/ld program.o -lc -o program
+bin/nd500-ld program.o -lc -o program
 ```
 
 **Documentation:** [LINKER_BUILD_SUCCESS.md](LINKER_BUILD_SUCCESS.md)
 
 ### 4. Binary Inspection Tools
 
-#### aoutdump - Object File Inspector
+#### nd500-dump - Object File Inspector
 
 View complete metadata of ND-500 a.out files.
 
 ```bash
 # Show everything
-bin/aoutdump -a file.o
+bin/nd500-dump -a file.o
 
 # Show only symbols
-bin/aoutdump -s file.o
+bin/nd500-dump -s file.o
 
 # Show relocations
-bin/aoutdump -r file.o
+bin/nd500-dump -r file.o
 ```
 
 **Features:**
@@ -253,6 +255,35 @@ make clean      # Remove build artifacts
 make rebuild    # Clean and rebuild
 ```
 
+### System Installation
+
+To install the ND-500 toolchain tools system-wide to `/usr/local/bin`:
+
+```bash
+sudo make install-system
+```
+
+This installs:
+- **nd500-as** - ND-500 assembler
+- **nd500-ld** - ND-500 linker
+- **nd500-dump** - a.out object file inspector
+- **nd500-dis** - ND-500 disassembler
+
+After installation, the tools are available from any directory:
+
+```bash
+nd500-as source.s -o program.o
+nd500-ld program.o -o program
+nd500-dump -a program.o
+nd500-dis program.o
+```
+
+To uninstall:
+
+```bash
+sudo make uninstall-system
+```
+
 ---
 
 ## 💻 Development Workflow
@@ -281,18 +312,18 @@ bin/cc -S program.c -o program.s
 cat program.s
 
 # 3. Assemble
-bin/as program.s -o program.o
+bin/nd500-as program.s -o program.o
 
 # 4. Inspect object file
-bin/aoutdump -s program.o      # See symbols
-bin/aoutdump -r program.o      # See relocations
+bin/nd500-dump -s program.o      # See symbols
+bin/nd500-dump -r program.o      # See relocations
 bin/nd500-dis -a program.o     # See disassembly
 
 # 5. Link
-bin/ld program.o -o program
+bin/nd500-ld program.o -o program
 
 # 6. Inspect executable
-bin/aoutdump -a program
+bin/nd500-dump -a program
 bin/nd500-dis -a program
 ```
 
@@ -303,13 +334,13 @@ bin/nd500-dis -a program
 bin/cc -v -S program.c
 
 # Assemble with debug symbols
-bin/as -g program.s -o program.o
+bin/nd500-as -g program.s -o program.o
 
 # Check for undefined symbols
-bin/aoutdump -s program.o | grep UNDF
+bin/nd500-dump -s program.o | grep UNDF
 
 # Verify relocations
-bin/aoutdump -r program.o
+bin/nd500-dump -r program.o
 
 # Compare disassembly with source
 bin/nd500-dis -a program.o

@@ -131,9 +131,9 @@ Tests failed: 1
 ## Requirements
 
 All tools must be built:
-- `bin/as` - Assembler
-- `bin/ld` - Linker
-- `bin/aoutdump` - Object file inspector
+- `bin/nd500-as` - Assembler
+- `bin/nd500-ld` - Linker
+- `bin/nd500-dump` - Object file inspector
 - `bin/nd500-dis` - Disassembler
 - `pcc/ccom` - C compiler (optional, for compilation tests)
 
@@ -180,7 +180,7 @@ If tests fail:
 2. Manually run failing command:
    ```bash
    cd work
-   ../../bin/aoutdump -s test_simple.o
+   ../../bin/nd500-dump -s test_simple.o
    ```
 3. Compare expected vs actual output
 4. Check tool build status

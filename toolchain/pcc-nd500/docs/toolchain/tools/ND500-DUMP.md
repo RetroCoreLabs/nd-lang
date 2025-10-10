@@ -1,4 +1,4 @@
-# aoutdump Tool - Complete Success
+# nd500-dump Tool - Complete Success
 
 **Date:** October 10, 2025  
 **Status:** ✅ **FULLY FUNCTIONAL**
@@ -17,7 +17,7 @@ Created a comprehensive ND-500 a.out metadata inspector tool that successfully d
 
 ### Command Line
 ```bash
-aoutdump [-hsrtda] file.o
+nd500-dump [-hsrtda] file.o
   -h  Header information
   -s  Symbol table
   -r  Relocation information
@@ -73,7 +73,7 @@ Testing on `/tmp/test_new.o` (assembled from test_arithmetic.s):
 
 | File | Purpose | Lines |
 |------|---------|-------|
-| tools/aoutdump.c | Main tool source | ~400 |
+| tools/nd500-dump.c | Main tool source | ~400 |
 | tools/Makefile | Build configuration | 17 |
 | tools/README.md | Complete documentation | 216 |
 
@@ -117,7 +117,7 @@ These calculate exact byte offsets for each section.
 ### 1. Verify Assembler Output
 ```bash
 $ ./bin/as test.s -o test.o
-$ ./bin/aoutdump -s test.o
+$ ./bin/nd500-dump -s test.o
 ```
 Confirms:
 - Symbols generated correctly
@@ -126,7 +126,7 @@ Confirms:
 
 ### 2. Check Relocation Entries
 ```bash
-$ ./bin/aoutdump -r test.o
+$ ./bin/nd500-dump -r test.o
 ```
 Shows:
 - Which addresses need relocation
@@ -135,7 +135,7 @@ Shows:
 
 ### 3. Inspect String Table
 ```bash
-$ ./bin/aoutdump -t test.o
+$ ./bin/nd500-dump -t test.o
 ```
 Verifies:
 - Symbol names stored correctly
@@ -149,9 +149,9 @@ The tool successfully integrates with the toolchain:
 **Toolchain Flow:**
 1. **PCC-500** compiles C to ND-500 assembly
 2. **as (assembler)** converts assembly to object file
-3. **aoutdump** inspects object file ✅
+3. **nd500-dump** inspects object file ✅
 4. **ld (linker)** links objects to executable (next step)
-5. **aoutdump** inspects executable (future)
+5. **nd500-dump** inspects executable (future)
 6. **emulator** runs executable (not yet built)
 
 ## Testing Protocol
@@ -167,22 +167,22 @@ make
 ### Functional Test
 ```bash
 ./bin/as tests/test_arithmetic.s -o /tmp/test.o
-./bin/aoutdump -a /tmp/test.o
+./bin/nd500-dump -a /tmp/test.o
 # Result: ✅ All sections display correctly
 ```
 
 ### Validation Test
 ```bash
 # Verify symbol count
-./bin/aoutdump -s /tmp/test.o | grep "Total symbols"
+./bin/nd500-dump -s /tmp/test.o | grep "Total symbols"
 # Expected: 6 symbols ✅ PASS
 
 # Verify magic number
-./bin/aoutdump /tmp/test.o | grep "Magic"
+./bin/nd500-dump /tmp/test.o | grep "Magic"
 # Expected: IMAGIC (0411) ✅ PASS
 
 # Verify relocations
-./bin/aoutdump -r /tmp/test.o | grep "Text Relocations"
+./bin/nd500-dump -r /tmp/test.o | grep "Text Relocations"
 # Expected: 5 entries ✅ PASS
 ```
 
@@ -227,7 +227,7 @@ make
 
 ## Conclusion
 
-The `aoutdump` tool is **production-ready** and provides essential visibility into ND-500 binary files. It's invaluable for:
+The `nd500-dump` tool is **production-ready** and provides essential visibility into ND-500 binary files. It's invaluable for:
 
 1. **Debugging** - Understand what the assembler/linker produces
 2. **Validation** - Verify correct binary format
@@ -239,6 +239,6 @@ The `aoutdump` tool is **production-ready** and provides essential visibility in
 ---
 
 *Commits:*
-- `3832953` - docs(tools): Add comprehensive README for aoutdump tool
-- `390b3ac` - feat(tools): Add aoutdump - ND-500 a.out metadata inspector
+- `3832953` - docs(tools): Add comprehensive README for nd500-dump tool
+- `390b3ac` - feat(tools): Add nd500-dump - ND-500 a.out metadata inspector
 

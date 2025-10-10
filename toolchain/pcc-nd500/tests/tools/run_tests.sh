@@ -19,9 +19,9 @@ WORK_DIR="${TEST_DIR}/work"
 
 # Tools
 CC="${TOOLS_DIR}/cc"
-AS="${TOOLS_DIR}/as"
-LD="${TOOLS_DIR}/ld"
-AOUTDUMP="${TOOLS_DIR}/aoutdump"
+AS="${TOOLS_DIR}/nd500-as"
+LD="${TOOLS_DIR}/nd500-ld"
+AOUTDUMP="${TOOLS_DIR}/nd500-dump"
 DISASM="${TOOLS_DIR}/nd500-dis"
 
 # Test counters

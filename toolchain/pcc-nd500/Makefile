@@ -1,7 +1,7 @@
 # Top-level Makefile for PCC-ND500 Toolchain
 # Builds all components and installs binaries to bin/
 
-.PHONY: all compiler assembler linker tools clean install test help
+.PHONY: all compiler assembler linker tools nd500-dump nd500-dis clean install install-system uninstall-system test help
 
 # Build everything
 all: compiler assembler linker tools
@@ -18,24 +18,50 @@ compiler:
 # Build assembler
 assembler:
 	@echo "Building assembler..."
-	@$(MAKE) -C src/as SANITIZE=1
-	@echo "✓ Assembler built and installed to bin/as"
+	@$(MAKE) -C src/nd500-as SANITIZE=1
+	@echo "✓ Assembler built and installed to bin/nd500-as"
 
 # Build linker  
 linker:
 	@echo "Building linker..."
-	@$(MAKE) -C src/ld SANITIZE=1
-	@echo "✓ Linker built and installed to bin/ld"
+	@$(MAKE) -C src/nd500-ld SANITIZE=1
+	@echo "✓ Linker built and installed to bin/nd500-ld"
 
-# Build tools (aoutdump, nd500-dis)
-tools:
-	@echo "Building tools..."
-	@$(MAKE) -C tools
-	@echo "✓ Tools built and installed to bin/"
+# Build tools (nd500-dump, nd500-dis)
+tools: nd500-dump nd500-dis
+
+nd500-dump:
+	@echo "Building nd500-dump..."
+	@$(MAKE) -C src/nd500-dump
+	@echo "✓ nd500-dump built and installed to bin/"
+
+nd500-dis:
+	@echo "Building nd500-dis..."
+	@$(MAKE) -C src/nd500-dis
+	@echo "✓ nd500-dis built and installed to bin/"
 
 # Install/update binaries (already done by component builds)
 install: all
 	@echo "All binaries installed in bin/"
+
+# Install to system
+install-system: all
+	@echo "Installing to /usr/local/bin..."
+	@install -m 755 bin/nd500-as /usr/local/bin/
+	@install -m 755 bin/nd500-ld /usr/local/bin/
+	@install -m 755 bin/nd500-dump /usr/local/bin/
+	@install -m 755 bin/nd500-dis /usr/local/bin/
+	@echo "✓ Installed to /usr/local/bin/"
+	@echo "  nd500-as, nd500-ld, nd500-dump, nd500-dis"
+
+# Uninstall from system
+uninstall-system:
+	@echo "Removing from /usr/local/bin..."
+	@rm -f /usr/local/bin/nd500-as
+	@rm -f /usr/local/bin/nd500-ld
+	@rm -f /usr/local/bin/nd500-dump
+	@rm -f /usr/local/bin/nd500-dis
+	@echo "✓ Uninstalled"
 
 # Run tests
 test: all
@@ -46,9 +72,10 @@ test: all
 clean:
 	@echo "Cleaning build artifacts..."
 	@$(MAKE) -C src/compiler clean
-	@$(MAKE) -C src/as clean
-	@$(MAKE) -C src/ld clean
-	@$(MAKE) -C tools clean
+	@$(MAKE) -C src/nd500-as clean
+	@$(MAKE) -C src/nd500-ld clean
+	@$(MAKE) -C src/nd500-dump clean
+	@$(MAKE) -C src/nd500-dis clean
 	@$(MAKE) -C tests/tools clean
 	@echo "✓ Clean complete"
 
@@ -60,24 +87,27 @@ help:
 	@echo "PCC-ND500 Toolchain Build System"
 	@echo ""
 	@echo "Targets:"
-	@echo "  make all        - Build everything (default)"
-	@echo "  make compiler   - Build only compiler (cc, cc1, cc2, cpp)"
-	@echo "  make assembler  - Build only assembler (as)"
-	@echo "  make linker     - Build only linker (ld)"
-	@echo "  make tools      - Build only tools (aoutdump, nd500-dis)"
-	@echo "  make install    - Install all binaries to bin/"
-	@echo "  make test       - Build all and run tests"
-	@echo "  make clean      - Remove all build artifacts"
-	@echo "  make rebuild    - Clean and rebuild everything"
-	@echo "  make help       - Show this help"
+	@echo "  make all            - Build everything (default)"
+	@echo "  make compiler       - Build only compiler (cc, cc1, cc2, cpp)"
+	@echo "  make assembler      - Build only assembler (nd500-as)"
+	@echo "  make linker         - Build only linker (nd500-ld)"
+	@echo "  make tools          - Build only tools (nd500-dump, nd500-dis)"
+	@echo "  make install        - Install all binaries to bin/"
+	@echo "  make install-system - Install tools to /usr/local/bin (requires sudo)"
+	@echo "  make uninstall-system - Remove tools from /usr/local/bin (requires sudo)"
+	@echo "  make test           - Build all and run tests"
+	@echo "  make clean          - Remove all build artifacts"
+	@echo "  make rebuild        - Clean and rebuild everything"
+	@echo "  make help           - Show this help"
 	@echo ""
 	@echo "Output:"
 	@echo "  All binaries are installed to: bin/"
 	@echo ""
 	@echo "Components:"
-	@echo "  - Compiler:     src/compiler/ → bin/cc, bin/cc1, bin/cc2, bin/cpp"
-	@echo "  - Assembler:    src/as/       → bin/as"
-	@echo "  - Linker:       src/ld/       → bin/ld"
-	@echo "  - aoutdump:     tools/        → bin/aoutdump"
-	@echo "  - nd500-dis:    tools/        → bin/nd500-dis"
+	@echo "  - Compiler:     src/compiler/     → bin/cc, bin/cc1, bin/cc2, bin/cpp"
+	@echo "  - Assembler:    src/nd500-as/     → bin/nd500-as"
+	@echo "  - Linker:       src/nd500-ld/     → bin/nd500-ld"
+	@echo "  - nd500-dump:   src/nd500-dump/   → bin/nd500-dump"
+	@echo "  - nd500-dis:    src/nd500-dis/    → bin/nd500-dis"
+	@echo "  - Python tools: tools/            → Helper scripts"
 

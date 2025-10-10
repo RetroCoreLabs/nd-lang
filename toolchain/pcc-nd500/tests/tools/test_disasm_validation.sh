@@ -25,7 +25,7 @@ _test:
     w move $8,b.16
 EOF
 
-../../bin/as /tmp/test1.s -o /tmp/test1.o 2>/dev/null
+../../bin/nd500-as /tmp/test1.s -o /tmp/test1.o 2>/dev/null
 
 DISASM=$(../../bin/nd500-dis /tmp/test1.o 2>/dev/null | grep -v "^;" | grep -v "^$" | head -1)
 echo "Input:       w move \$8,b.16"
@@ -50,7 +50,7 @@ _test:
     w1 := b.20
 EOF
 
-../../bin/as /tmp/test2.s -o /tmp/test2.o 2>/dev/null
+../../bin/nd500-as /tmp/test2.s -o /tmp/test2.o 2>/dev/null
 
 DISASM=$(../../bin/nd500-dis /tmp/test2.o 2>/dev/null | grep -v "^;" | grep -v "^$" | head -1)
 echo "Input:       w1 := b.20"
@@ -75,7 +75,7 @@ _test:
     w1 + b.24
 EOF
 
-../../bin/as /tmp/test3.s -o /tmp/test3.o 2>/dev/null
+../../bin/nd500-as /tmp/test3.s -o /tmp/test3.o 2>/dev/null
 
 DISASM=$(../../bin/nd500-dis /tmp/test3.o 2>/dev/null | grep -v "^;" | grep -v "^$" | head -1)
 echo "Input:       w1 + b.24"
@@ -100,7 +100,7 @@ _test:
     ret
 EOF
 
-../../bin/as /tmp/test4.s -o /tmp/test4.o 2>/dev/null
+../../bin/nd500-as /tmp/test4.s -o /tmp/test4.o 2>/dev/null
 
 DISASM=$(../../bin/nd500-dis /tmp/test4.o 2>/dev/null | grep -v "^;" | grep -v "^$" | head -1)
 echo "Input:       ret"

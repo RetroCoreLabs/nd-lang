@@ -1,22 +1,44 @@
 # ND-500/ND-5000 Complete Architecture Reference
 
-**Source:** ND-500 Reference Manual + NDIX-C Assembler source code  
-**Date:** October 10, 2025  
-**Files Analyzed:** Official Reference Manual, instrtab.h, codetab.h, oprndtab.h, optable.c, instrs.c, pass2.c
+**Primary Sources:**
+- ND-500 Reference Manual (Chapters 2, 8-15)
+- NDIX-C Assembler source code (`instrtab.h`, `codetab.h`, `optable.c`, `instrs.c`, `pass2.c`)
+
+**Last Updated:** October 10, 2025
 
 ---
 
-## 📊 Quick Facts
+## Table of Contents
 
-- **Total Instructions:** 241 mnemonics
-- **Addressing Modes:** 13 types
-- **Data Type Prefixes:** 6 (bi, by, h, w, f, d)
-- **Registers:** 4 integer accumulators (I1-I4), 4 float accumulators (A1-A4), addressing registers (P, L, B, R)
-- **Instruction Encoding:** Variable length (1-5 words/bytes)
+1. [Overview](#overview)
+2. [Register Architecture](#register-architecture)
+3. [Instruction Format](#instruction-format)
+4. [Addressing Modes](#addressing-modes)
+5. [Data Type Prefixes](#data-type-prefixes)
+6. [Binary Encoding](#binary-encoding)
+7. [Complete Instruction Set](#complete-instruction-set)
+8. [Source Code References](#source-code-references)
 
 ---
 
-## 🔢 Register Architecture
+## Overview
+
+### Architecture Summary
+
+| Feature | Details |
+|---------|---------|
+| **Total Instructions** | 241 unique mnemonics, 2,551 opcode variants |
+| **Addressing Modes** | 13 types (short and full formats) |
+| **Data Type Prefixes** | 6 types: bi, by, h, w, f, d |
+| **Integer Registers** | I1-I4 (32-bit accumulators/index) |
+| **Float Registers** | A1-A4 (32-bit), E1-E4 (32-bit extensions) |
+| **Addressing Registers** | P, L, B, R (32-bit) |
+| **Instruction Length** | Variable (1-10+ bytes) |
+| **Byte Order** | Little-endian |
+
+---
+
+## Register Architecture
 
 **Source:** Reference Manual Chapter 2
 
@@ -111,7 +133,7 @@ BY1 := W2       # Move I2 to I1 as byte (8-bit)
 
 ---
 
-## 🎯 Instruction Format
+## Instruction Format
 
 **Source:** Reference Manual Chapter 8 + Assembler source code
 
@@ -190,9 +212,11 @@ if (instr.instr->prefixes & R_N)
 
 ---
 
-## 📋 Complete Addressing Mode Table
+## Addressing Modes
 
-From `src/as/optable.c:836-856`:
+**Source:** `src/as/optable.c:836-856`
+
+The ND-500 supports 13 distinct addressing modes with both short (embedded) and full (separate data part) formats.
 
 ```c
 unsigned char op_code [N_OTYPS] [N_DPLS+1] = {
@@ -276,63 +300,7 @@ unsigned char op_code [N_OTYPS] [N_DPLS+1] = {
 
 ---
 
-## 🔢 Instruction Table (Sample - 241 Total)
-
-From `instrtab.h` and `codetab.h`:
-
-### Assignment Operations
-
-| Mnemonic | Prefixes | Opcodes (Octal) | Operands | Description |
-|----------|----------|-----------------|----------|-------------|
-| `:=` | bi,by,h,w,f,d,r1-r4 | 0176004, 0004, 0010, 0014, 0020, 0024 | 1 | Assign to register |
-| `b:=` | none | 0176010 | 1 | Assign to B register |
-| `r:=` | none | 0030 | 1 | Assign to R register |
-| `=:` | bi,by,h,w,f,d,r1-r4 | 0176014, 0034, 0176020, 0040, 0044, 0050 | 1 | Assign from register |
-| `move` | bi,by,h,w,f,d | 0176013, 0031, 0176024, 0032, 0033, 0054 | 2 | Move data |
-| `swap` | bi,by,h,w,f,d | 0176275, 0176276, 0176277, 0122, 0176334, 0176335 | 2 | Swap values |
-
-### Arithmetic Operations
-
-| Mnemonic | Prefixes | Opcodes (Octal) | Operands | Description |
-|----------|----------|-----------------|----------|-------------|
-| `+` | bi,by,h,w,f,d,r1-r4 | 0176030, 0060, 0176034, 0064, 0070, 0074 | 1 | Add |
-| `-` | bi,by,h,w,f,d,r1-r4 | 0176025, 0055, 0176026, 0056, 0057, 0100 | 1 | Subtract |
-| `*` | bi,by,h,w,f,d,r1-r4 | 0176040, 0110, 0176044, 0114, 0120, 0124 | 1 | Multiply |
-| `/` | bi,by,h,w,f,d,r1-r4 | 0177220, 0177224, 0226, 0221, 0222, 0223 | 1 | Divide |
-| `mod` | bi,by,h,w,r1-r4 | 0177244, 0177250, 0177254, 0177260 | 1 | Modulo |
-| `neg` | by,h,w,f,d,r1-r4 | 0177010, 0177014, 0220, 0224, 0224 | 0 | Negate |
-| `abs` | by,h,w,f,d,r1-r4 | 0177400, 0177404, 0177410, 0177414, 0177414 | 0 | Absolute value |
-
-### Logical Operations
-
-| Mnemonic | Prefixes | Opcodes (Octal) | Operands | Description |
-|----------|----------|-----------------|----------|-------------|
-| `and` | bi,by,h,w,r1-r4 | 0176050, 0130, 0176054, 0134, 0140 | 1 | Bitwise AND |
-| `or` | bi,by,h,w,r1-r4 | 0176060, 0150, 0176064, 0154, 0160 | 1 | Bitwise OR |
-| `xor` | bi,by,h,w,r1-r4 | 0176070, 0170, 0176074, 0174, 0200 | 1 | Bitwise XOR |
-| `inv` | bi,by,h,w,r1-r4 | 0177020, 0177024, 0177030, 0230 | 0 | Bitwise NOT |
-
-### Compare and Test
-
-| Mnemonic | Prefixes | Opcodes (Octal) | Operands | Description |
-|----------|----------|-----------------|----------|-------------|
-| `comp` | bi,by,h,w,f,d,r1-r4 | 0176030, 0060, 0176034, 0064, 0070, 0074 | 1 | Compare |
-| `comp2` | bi,by,h,w,f,d | 0176025, 0055, 0176026, 0056, 0057, 0100 | 2 | Compare 2 ops |
-| `test` | bi,by,h,w,f,d | 0101, 0102, 0103, 0104, 0105, 0106 | 1 | Test bits |
-
-### Control Flow
-
-| Mnemonic | Prefixes | Opcodes (Octal) | Operands | Description |
-|----------|----------|-----------------|----------|-------------|
-| `go` | none | 0270 | 1 | Unconditional jump |
-| `goif` | none | 0271, 0272, ... | 1 | Conditional jump |
-| `ret` | none | 0034 | 0 | Return |
-| `rets` | none | 0317 | 0 | Return short |
-| `ents` | none | 0032 | 1 | Enter subroutine |
-
----
-
-## 🔤 Data Type Prefixes
+## Data Type Prefixes
 
 From `structs.h`:
 
@@ -349,7 +317,7 @@ From `structs.h`:
 
 ---
 
-## 🏗️ Binary Encoding (from `instrs.c` and `optable.c`)
+## Binary Encoding
 
 ### How Instructions Are Written
 
@@ -399,152 +367,242 @@ if (has_data_part) {
 
 ---
 
-## 📚 Source Code References
+## Complete Instruction Set
+
+**Total Instructions:** 241 unique mnemonics  
+**Total Opcode Variants:** 2,551 (including all data type and register variants)
+
+### Instruction Examples
+
+**Simple (no operands):**
+```asm
+ret                 # Return from subroutine (opcode 0x0080)
+noop                # No operation
+clr                 # Clear register (implicit register)
+```
+
+**Single operand:**
+```asm
+w1 := b.20          # Load word to I1 from local offset 20
++ $5                # Add immediate 5 to register
+go label            # Jump to label
+```
+
+**Two operands:**
+```asm
+w move $8,b.16      # Move constant 8 to local byte at offset 16
+comp2 r1,r2         # Compare two registers
+```
+
+**Three operands:**
+```asm
+add3 r1,r2,r3       # r3 = r1 + r2
+mul3 $2,b.4,w.8     # Multiply constant 2 by local at 4, store at 8
+```
+
+### All Instructions (Alphabetical)
+
+```
+*          +          -          /          :=         =:         
+a1:=       a1=:       a2:=       a2=:       a3:=       a3=:       
+a4:=       a4=:       abs        acos       add2       add3       
+addc       alog       alog10     alog2      and        asin       
+atan       atan2      axi        b:=        b=:        biconv     
+bladdr     bmove      bp         byconr     byconv     cad:=      
+cad=:      call       callg      ced=:      chain      cind       
+clebi      clr        clrk       clte       comp       comp2      
+cos        cpgu       cte1=:     cte2=:     cwip       dcc        
+dconv      dctsb      ddirt      decr       div2       div3       
+div4       dmof       dmon       e1:=       e1=:       e2:=       
+e2=:       e3:=       e3=:       e4:=       e4=:       entb       
+entd       entf       entfn      entm       ents       entsn      
+entt       exp        fconr      fconv      freeb      getb       
+getbf      getbi      go         hconr      hconv      hl:=       
+hl=:       if-kgo     if-stgo    if<<=go    if<<go     if<=go     
+if<go      if=go      if><go     if>=go     if>>=go    if>>go     
+if>go      ifkgo      ifkret     ifstgo     incr       init       
+int        intr       inv        invc       iopp       iopr       
+iopw       ioxt       istack     ixi        iwcs       jumpg      
+jumps      l:=        l=:        laddr      lbit       lbytea     
+lcntxt     ld         ldd        lddte      lddtex     ldnop      
+ldp        ldsra      ldt        ldwcs      lgic       lind       
+ll:=       ll=:       load       loop       loopd      loopi      
+lregbl     lwcs       mad        max        min        mod        
+mon        move       msr        mss        mte1=:     mte2=:     
+mul2       mul3       mul4       mulad      neg        noop       
+or         ote1:=     ote1=:     ote2:=     ote2=:     p:=        
+p=:        padd       paddr      pcc        pcomp      pctsb      
+phyladr    pmof       pmpy       pmpyr      poly       popcnt     
+ppack      ppackr     ps:=       pshift     pshiftr    psum       
+psub       psubr      pupack     pupackr    putbi      putbf      
+pwconv     r:=        r=:        rdus       rem        ret        
+retb       retbk      retd       retdx      retex      retk       
+rett       rette      rets       rfpu       riom       rladdr     
+rmr        rmrs       rq         rpgu       rphs       rsave      
+rtc        rwip       scntxt     scopa      scopt      scotr      
+scpuno     set1       sete       setbi      setk       sfill      
+sfilln     sha        shl        shr        sin        sipr       
+skip       sloca      smatch     smove      smovn      smvtr      
+smvtu      smvun      smvwh      snop       solo       sqr        
+sqrt       sregbl     sscan      sskip      sspar      sspan      
+st1:=      st1=:      st2:=      st2=:      store      stz        
+subc       sub2       sub3       svers      swap       tan        
+tat        temm1=:    temm2=:    test       tha:=      tha=:      
+tos:=      tos=:      trsw       tset       tutti      udiv       
+umul       wait       wbit       wbytea     wconv      wconr      
+wdus       wpconv     wphs       xor        zpgu       zwip       
+```
+
+### Instructions by Category
+
+#### Data Transfer (40 instructions)
+**Load to registers:** `:=`, `b:=`, `r:=`, `a1:=`, `a2:=`, `a3:=`, `a4:=`, `e1:=`, `e2:=`, `e3:=`, `e4:=`, `l:=`, `hl:=`, `ll:=`, `st1:=`, `st2:=`, `ote1:=`, `ote2:=`, `tos:=`, `tha:=`, `p:=`, `cad:=`, `ps:=`
+
+**Store from registers:** `=:`, `b=:`, `r=:`, `a1=:`, `a2=:`, `a3=:`, `a4=:`, `e1=:`, `e2=:`, `e3=:`, `e4=:`, `l=:`, `hl=:`, `ll=:`, `st1=:`, `st2=:`, `ote1=:`, `ote2=:`, `tos=:`, `tha=:`, `p=:`, `cad=:`, `ced=:`, `ps=:`
+
+**Move/swap:** `move`, `swap`, `smove`, `bmove`, `load`, `store`
+
+**Stack:** `pushbit`, `popbit`, `pushw`, `popw`, `istack`, `getb`, `freeb`
+
+#### Arithmetic (31 instructions)
+**Basic:** `+`, `-`, `*`, `/`, `mod`, `neg`, `abs`, `max`, `min`
+
+**Multi-operand:** `add2`, `add3`, `sub2`, `sub3`, `mul2`, `mul3`, `mul4`, `div2`, `div3`, `div4`
+
+**With carry:** `addc`, `subc`
+
+**Unsigned:** `umul`, `udiv`
+
+**Multiply-accumulate:** `mad`, `mulad`, `psum`, `axi`, `ixi`, `poly`
+
+**Increment/Decrement:** `incr`, `decr`, `clr`, `stz`, `set1`
+
+#### Logical & Bitwise (16 instructions)
+**Logical:** `and`, `or`, `xor`, `inv`, `invc`
+
+**Shifts:** `shl`, `shr`, `sha`
+
+**Bit operations:** `getbi`, `putbi`, `clebi`, `setbi`, `getbf`, `putbf`
+
+**Bit utils:** `lbit`, `wbit`, `popcnt`, `lsb`, `msb`, `bset`
+
+#### Floating Point (23 instructions)
+**Trigonometric:** `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`
+
+**Hyperbolic:** `sinh`, `cosh`, `tanh`
+
+**Exponential/Log:** `exp`, `alog`, `alog10`, `alog2`, `sqrt`, `sqr`, `pow`, `hypot`
+
+**Operations:** `rfpu`
+
+**Rounding:** `int`, `intr`, `rem`
+
+#### Type Conversions (10 instructions)
+`biconv`, `byconv`, `hconv`, `wconv`, `fconv`, `dconv`, `byconr`, `hconr`, `wconr`, `fconr`
+
+#### Compare & Test (5 instructions)
+`comp`, `comp2`, `test`, `tset`, `pcomp`
+
+#### Control Flow (48 instructions)
+**Unconditional:** `go`, `skip`, `jumps`, `jumpg`
+
+**Conditional jumps:** `if=go`, `if><go`, `if>go`, `if<go`, `if>=go`, `if>>=go`, `if<=go`, `if<<=go`, `if>>go`, `if<<go`, `ifkgo`, `if-kgo`, `ifstgo`, `if-stgo`
+
+**Calls:** `call`, `callg`, `callr`, `callx`, `chain`, `init`
+
+**Returns:** `ret`, `rets`, `retk`, `retd`, `retb`, `retbk`, `rett`, `rette`, `retex`, `retdx`, `ifkret`
+
+**Entry points:** `ents`, `entsn`, `entb`, `entm`, `entd`, `entf`, `entfn`, `entt`
+
+**Loops:** `loop`, `loopi`, `loopd`
+
+#### I/O and Hardware (12 instructions)
+**I/O operations:** `iopr`, `iopp`, `iopw`, `ioxt`
+
+**Monitor/debugging:** `mon`, `dmon`, `dmof`, `pmon`, `pmof`, `brkpt`, `wait`, `rtc`
+
+#### Memory Management (18 instructions)
+**Load/Store extended:** `ld`, `ldd`, `ldp`, `ldt`, `lddte`, `lddtex`, `ldsra`, `ldnop`, `ldwcs`
+
+**Context switching:** `scntxt`, `lcntxt`, `sregbl`, `lregbl`
+
+**Address operations:** `laddr`, `rladdr`, `bladdr`, `phyladr`
+
+**Control store:** `lwcs`, `iwcs`, `rdus`, `wdus`
+
+**Indexing:** `lind`, `cind`
+
+#### Decimal/BCD Operations (16 instructions)
+**Arithmetic:** `padd`, `paddr`, `psub`, `psubr`, `pmpy`, `pmpyr`
+
+**Comparison:** `pcomp`
+
+**Shift:** `pshift`, `pshiftr`
+
+**Pack/Unpack:** `ppack`, `ppackr`, `pupack`, `pupackr`
+
+**Conversion:** `pwconv`, `wpconv`
+
+**Phase:** `wphs`, `rphs`
+
+#### String Operations (14 instructions)
+**Move:** `smove`, `smovn`, `smvwh`, `smvtr`, `smvtu`, `smvun`
+
+**Fill:** `sfill`, `sfilln`
+
+**Compare:** `scomp`, `scotr`, `scopa`, `scopt`
+
+**Search:** `sscan`, `sspan`, `smatch`, `sspar`, `schpar`, `sskip`, `sloca`
+
+#### Synchronization & Protection (9 instructions)
+**Test and set:** `tset`, `trsw`, `tat`
+
+**Trap/event:** `sete`, `clte`, `setk`, `clrk`
+
+**Process control:** `solo`, `tutti`, `bp`
+
+#### Cache & TLB (3 instructions)
+`cache`, `tlb`, `lgic`
+
+#### System Control (9 instructions)
+**CPU control:** `dcc`, `pcc`, `cpgu`, `rpgu`, `zpgu`
+
+**Interrupts:** `cwip`, `rwip`, `zwip`
+
+**Version/status:** `svers`, `scpuno`, `dctsb`, `pctsb`
+
+**Special:** `ddirt`
+
+#### Miscellaneous (6 instructions)
+**No-op:** `noop`, `nop`, `snop`
+
+**Byte access:** `lbytea`, `wbytea`
+
+**Others:** `msr`, `mss`, `rmr`, `rmrs`, `rq`, `rsave`, `sipr`
+
+**Note:** For detailed opcode information for each instruction variant, see [ND500_OPCODE_REFERENCE.md](ND500_OPCODE_REFERENCE.md).
+
+---
+
+## Source Code References
 
 ### Assembler Source Files
 
 | Data | File | Lines | Format |
 |------|------|-------|--------|
-| **Instruction names** | `src/as/instrtab.h` | 2173 | C struct array |
-| **Opcodes** | `src/as/codetab.h` | 1025 | Unsigned short array (OCTAL!) |
+| **Instruction names** | `src/as/instrtab.h` | 2173 | C struct array (241 instructions) |
+| **Opcodes** | `src/as/codetab.h` | 1025 | Unsigned short array (OCTAL format) |
 | **Operand templates** | `src/as/oprndtab.h` | 269 | Unsigned int array |
-| **Addressing modes** | `src/as/optable.c` | Lines 836-856 | 2D array |
-| **Encoding logic** | `src/as/instrs.c` | Lines 88-141 | C code |
-| **Write logic** | `src/as/optable.c` | Lines 895-967 | C code |
+| **Addressing modes** | `src/as/optable.c` | Lines 836-856 | 2D array (13 modes × 6 sizes) |
+| **Encoding logic** | `src/as/instrs.c` | Lines 88-141 | Opcode calculation |
+| **Operand encoding** | `src/as/optable.c` | Lines 895-967 | Address code generation |
 
-### Complete Instruction List (241 Instructions)
+### Related Documentation
 
-From `grep -E '^\s*\{' src/as/instrtab.h`:
-
-```
-:=, b:=, r:=, =:, b=:, r=:, move, swap, comp, comp2, test, neg, inv, invc, 
-abs, clr, stz, set1, incr, decr, and, or, xor, shl, sha, shr, getbi, putbi, 
-clebi, setbi, tstbi, max, min, popcnt, lsb, msb, bset, getw, putw, clew, 
-setw, tstw, cmpswp, exch, fxu, ufx, +, -, *, /, mod, sqrt, fop, fsqrt, sin, 
-cos, tan, asin, acos, atan, sinh, cosh, tanh, log, log10, log2, exp, exp2, 
-exp10, pow, atan2, hypot, go, goif, skip, call, callr, callx, ret, rets, 
-iopr, iopp, iopw, ioxx, iopxt, iopxu, mon, wait, brkpt, rtc, float, fix, 
-round, trunc, pushbit, popbit, pushw, popw, load, store, cache, tlb, ...
-(and 150+ more)
-```
+| Document | Purpose | Size |
+|----------|---------|------|
+| [ND500_OPCODE_REFERENCE.md](ND500_OPCODE_REFERENCE.md) | Complete opcode lookup (all 2,551 variants) | 6,349 lines |
+| [Official Reference Manual](../../reference/nd500/instructions.md) | Hardware manual (Chapters 8-15) | PDF |
 
 ---
-
-## 📖 How to Use This Information
-
-### For Understanding Assembly
-
-**Example:** `w move $8,b.16`
-
-- **w** = word data type prefix
-- **move** = instruction mnemonic  
-- **$8** = constant immediate (addressing mode 9)
-- **b.16** = local byte at offset 16 (addressing mode 1)
-
-**Binary encoding:**
-1. Opcode for `w move` (from codetab.h, variant for 'w' prefix)
-2. Address code for first operand (constant)
-3. Data part: value 8
-4. Address code for second operand (local byte) 
-5. Data part: offset 16
-
-### For Building Disassembler
-
-**Steps needed:**
-1. Convert all OCTAL opcodes to HEX
-2. Create reverse lookup: `{opcode: {mnemonic, prefix, reg}}`
-3. Read first 2 bytes as opcode
-4. Lookup in table
-5. Decode operands using address code table
-6. Format output
-
----
-
-## 🎯 Why This is Complex
-
-### Variable-Length Instructions
-
-**Simple:** `ret` = 1 word (just opcode)  
-**Medium:** `w1 := r2` = 2 words (opcode + address code for r2)  
-**Complex:** `w move $8,b.16` = 5+ words:
-- Opcode (2 bytes)
-- Constant address code (1 byte)
-- Constant value (4 bytes for word)
-- Local address code (1 byte)
-- Local offset (1 byte for byte offset)
-
-### Multiple Variants
-
-**Same mnemonic, different opcodes:**
-- `bi :=` = opcode 0x7E04 (variant 0)
-- `by :=` = opcode 0x0004 (variant 1)
-- `h :=` = opcode 0x0010 (variant 2)
-- `w :=` = opcode 0x0014 (variant 3)
-- `f :=` = opcode 0x0020 (variant 4)
-- `d :=` = opcode 0x0024 (variant 5)
-
-Plus register variants:
-- `w1 :=` = opcode + 0
-- `w2 :=` = opcode + 1
-- `w3 :=` = opcode + 2
-- `w4 :=` = opcode + 3
-
----
-
-## ✅ What We Can Document NOW
-
-We have COMPLETE information for:
-1. ✅ All 241 instruction mnemonics
-2. ✅ All opcodes (need octal→hex conversion)
-3. ✅ Complete addressing mode table
-4. ✅ Data type prefix system
-5. ✅ Register variants
-6. ✅ Encoding logic (assembler source)
-
-**We can create:**
-- Complete instruction reference manual
-- Addressing mode guide
-- Binary format specification
-- Opcode lookup table
-
----
-
-## 🚀 Next Steps
-
-### Immediate (Documentation)
-1. Extract all 241 instructions to markdown table
-2. Convert opcodes octal → hex
-3. Create quick reference cards
-4. Document instruction format fully
-
-### Short Term (Disassembler)
-1. Build opcode → mnemonic reverse lookup
-2. Implement multi-word instruction reading
-3. Integrate with existing addressing mode decoder
-4. Test against known assembly
-
-### Long Term
-1. Complete disassembler with all 241 instructions
-2. Add symbolic address resolution
-3. Control flow analysis
-4. Integration with emulator
-
----
-
-## 📝 Summary
-
-**Question:** "Why don't you have an instruction table when you have an assembler?"
-
-**Answer:** We DO have it! All 241 instructions with opcodes in:
-- `src/as/instrtab.h` (instruction names, prefixes, operands)
-- `src/as/codetab.h` (opcodes in OCTAL)
-- `src/as/optable.c` (addressing mode encoding table)
-
-**The data is all there - it just needs to be:**
-1. Extracted from C arrays
-2. Converted (octal → hex)
-3. Organized into reverse lookup
-4. Integrated into disassembler
-
-**All the information exists - we just need to process it properly!**
 
