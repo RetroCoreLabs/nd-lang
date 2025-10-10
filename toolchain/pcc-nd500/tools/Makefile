@@ -5,7 +5,7 @@ CC = gcc
 CFLAGS = -g -Wall -I..
 
 # Tools to build
-TOOLS = aoutdump
+TOOLS = aoutdump nd500-dis
 
 all: $(TOOLS)
 
@@ -13,8 +13,12 @@ aoutdump: aoutdump.c
 	$(CC) $(CFLAGS) $< -o $@
 	cp $@ ../bin/
 
+nd500-dis: nd500-dis.c
+	$(CC) $(CFLAGS) $< -o $@
+	cp $@ ../bin/
+
 clean:
-	rm -f $(TOOLS) ../bin/aoutdump
+	rm -f $(TOOLS) ../bin/aoutdump ../bin/nd500-dis
 
 .PHONY: all clean
 
