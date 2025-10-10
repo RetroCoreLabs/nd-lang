@@ -1,59 +1,195 @@
-# Test Tools and Utilities
+# PCC-ND500 Tool Test Suite
 
-This directory contains utilities for testing the PCC-ND500 toolchain.
+Comprehensive integration tests for the ND-500 toolchain inspection tools.
 
-## Tools
+## Overview
 
-| Tool | Purpose | Status |
-|------|---------|--------|
-| `run_in_emulator.sh` | Emulator wrapper for test execution | 🚧 To be implemented |
-| `objdump_nd100.c` | Inspect ND-100 object files | 🚧 To be implemented |
-| `validate_aout.c` | Validate a.out format | 🚧 To be implemented |
-| `parse_registers.sh` | Parse emulator register dumps | 🚧 To be implemented |
-| `compare_output.sh` | Compare expected vs actual output | 🚧 To be implemented |
+This test suite validates the complete toolchain workflow:
 
-## Usage
-
-### run_in_emulator.sh
-
-```bash
-./run_in_emulator.sh <executable> <expected.json>
+```
+C source → Assembly → Object file → Executable
+                ↓         ↓            ↓
+              (inspect) (inspect)  (inspect)
 ```
 
-Runs an executable in the nd100x emulator and validates results against expectations.
+## Tests Included
 
-### objdump_nd100
+### Test 1: Compilation
+- **Test:** Compile C to assembly using PCC
+- **Validates:** Compiler produces valid assembly output
 
+### Test 2: Assembly
+- **Test:** Assemble to object file
+- **Validates:** Assembler creates valid a.out object
+
+### Test 3: Header Inspection
+- **Test:** aoutdump header display
+- **Validates:** 
+  - Correct magic number (IMAGIC)
+  - Valid text segment size
+  - Proper file layout
+
+### Test 4: Symbol Table
+- **Test:** aoutdump symbol extraction
+- **Validates:**
+  - All functions present (_add, _subtract, _main)
+  - Correct symbol types (TEXT|EXT)
+  - Symbol addresses assigned
+
+### Test 5: Relocations
+- **Test:** aoutdump relocation display
+- **Validates:**
+  - Relocation entries present
+  - Proper count and format
+
+### Test 6: Disassembly
+- **Test:** nd500-dis basic operation
+- **Validates:**
+  - Disassembler produces output
+  - Addressing modes decoded
+  - Format is readable
+
+### Test 7: Linking
+- **Test:** Link object to executable
+- **Validates:**
+  - Linker runs (may have undefined symbols without runtime lib)
+  - Executable header valid if created
+
+### Test 8: Assembly/Disassembly Comparison
+- **Test:** Compare patterns between assembly and disassembly
+- **Validates:**
+  - Addressing modes match
+  - Similar patterns recognized
+
+### Test 9: Error Handling
+- **Test:** Tools with invalid input
+- **Validates:**
+  - Proper error handling
+  - Non-zero exit codes
+  - No crashes
+
+### Test 10: Output Format
+- **Test:** Output formatting
+- **Validates:**
+  - Headers and formatting present
+  - Readable output structure
+
+## Running Tests
+
+### Quick Run
 ```bash
-./objdump_nd100 <file.o>
+cd tests/tools
+make test
 ```
 
-Displays:
-- Header information
-- Symbol table
-- Relocation entries
-- Segment contents
-
-### validate_aout
-
+### Manual Run
 ```bash
-./validate_aout <file.o>
+cd tests/tools
+./run_tests.sh
 ```
 
-Validates:
-- Header magic number
-- Segment sizes
-- Symbol table format
-- Relocation format
-
-## Building Tools
-
+### Clean Artifacts
 ```bash
-make all      # Build all C tools
-make clean    # Clean build artifacts
+make clean
 ```
 
-## Test Utilities
+## Test Output
 
-Common shell functions used across test scripts are in `../common/test_helpers.sh`.
+Success:
+```
+=== Test 1: Compile C to Assembly ===
+✓ PASS: Generated assembly with 45 lines
 
+=== TEST SUMMARY ===
+Tests run:    10
+Tests passed: 10
+Tests failed: 0
+
+✓ ALL TESTS PASSED
+```
+
+Failure:
+```
+=== Test 4: aoutdump - Check Symbols ===
+✗ FAIL: Symbol _add not found
+
+=== TEST SUMMARY ===
+Tests run:    10
+Tests passed: 9
+Tests failed: 1
+
+✗ SOME TESTS FAILED
+```
+
+## Test Files
+
+- `test_simple.c` - Simple C program for testing
+- `run_tests.sh` - Main test script
+- `Makefile` - Test automation
+- `work/` - Working directory (created during tests)
+
+## Requirements
+
+All tools must be built:
+- `bin/as` - Assembler
+- `bin/ld` - Linker
+- `bin/aoutdump` - Object file inspector
+- `bin/nd500-dis` - Disassembler
+- `pcc/ccom` - C compiler (optional, for compilation tests)
+
+## Exit Codes
+
+- `0` - All tests passed
+- `1` - Some tests failed
+
+## Continuous Integration
+
+This test suite can be run automatically:
+
+```bash
+# In GitHub Actions or similar
+cd tests/tools
+make test || exit 1
+```
+
+## Adding New Tests
+
+To add a test:
+
+1. Add test C file to `tests/tools/`
+2. Add test section to `run_tests.sh`
+3. Follow pattern:
+   ```bash
+   test_header "Test N: Description"
+   # Run test command
+   # Check result
+   # Call pass() or fail()
+   ```
+
+## Known Limitations
+
+- **Linker Test:** May fail if no runtime library available (expected)
+- **Disassembly Match:** Heuristic comparison (exact match requires full opcode table)
+- **Platform:** Assumes Linux/macOS for `stat` command
+
+## Debugging Failed Tests
+
+If tests fail:
+
+1. Check `work/` directory for artifacts
+2. Manually run failing command:
+   ```bash
+   cd work
+   ../../bin/aoutdump -s test_simple.o
+   ```
+3. Compare expected vs actual output
+4. Check tool build status
+
+## Future Enhancements
+
+- [ ] Add more complex C test cases
+- [ ] Test with multiple object files
+- [ ] Test library linking
+- [ ] Add performance benchmarks
+- [ ] Test all addressing modes explicitly
+- [ ] Golden file comparison for exact matching
