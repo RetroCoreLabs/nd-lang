@@ -151,20 +151,24 @@ else
     fail "Relocation section not found"
 fi
 
-# Test 6: Disassembler - Basic Operation
-test_header "Test 6: Disassembler - Basic Operation"
-DISASM_OUT=$(${DISASM} "${WORK_DIR}/test_simple.o" 2>/dev/null)
-if [ -n "$DISASM_OUT" ]; then
-    pass "Disassembler produced output"
-else
-    fail "Disassembler produced no output"
-fi
+# Test 6: Disassembler - Validation (STRICT)
+test_header "Test 6: Disassembler - Correctness Validation"
+# This test actually validates if disassembly matches assembly
 
-# Check for addressing modes in disassembly
-if echo "$DISASM_OUT" | grep -qE '\$[0-9]+|b\.[0-9]+|w\.[0-9]+|r[1-4]'; then
-    pass "Disassembler shows addressing modes"
+# Create simple test
+cat > "${WORK_DIR}/simple_move.s" << 'TESTEOF'
+.text
+_test:
+    w move $8,b.16
+TESTEOF
+
+${AS} "${WORK_DIR}/simple_move.s" -o "${WORK_DIR}/simple_move.o" 2>/dev/null
+DISASM_OUT=$(${DISASM} "${WORK_DIR}/simple_move.o" 2>/dev/null | grep -v "^;" | grep -v "^$" | head -1)
+
+if echo "$DISASM_OUT" | grep -q "move.*\$8.*b\.16"; then
+    pass "Disassembler correctly decodes 'w move \$8,b.16'"
 else
-    fail "No addressing modes in disassembly"
+    fail "Disassembler does NOT match input assembly" "move with \$8,b.16" "$DISASM_OUT"
 fi
 
 # Test 7: Link Object File
@@ -195,22 +199,25 @@ else
     fi
 fi
 
-# Test 8: Compare Assembly with Disassembly
-test_header "Test 8: Compare Assembly Patterns with Disassembly"
-ASM_CONTENT=$(cat "${WORK_DIR}/test_simple.s" 2>/dev/null | grep -v "^#" | grep -v "^;" | grep -v "^\." | grep -v "^$" | head -20)
-DISASM_WITH_ADDR=$(${DISASM} -a "${WORK_DIR}/test_simple.o" 2>/dev/null | head -20)
+# Test 8: Disassembler - Verify ret instruction
+test_header "Test 8: Disassembler - ret instruction"
 
-# Check that disassembly contains some addressing patterns from assembly
-# This is a heuristic test since exact matching is difficult
-if echo "$ASM_CONTENT" | grep -qE 'b\.|w\.|h\.'; then
-    # Assembly has addressing modes, check if disassembly does too
-    if echo "$DISASM_WITH_ADDR" | grep -qE 'b\.[0-9]+|w\.[0-9]+|h\.[0-9]+'; then
-        pass "Disassembly contains similar addressing patterns to assembly"
-    else
-        fail "Disassembly missing addressing patterns found in assembly"
-    fi
+cat > "${WORK_DIR}/test_ret.s" << 'TESTEOF'
+.text
+_test:
+    ret
+TESTEOF
+
+${AS} "${WORK_DIR}/test_ret.s" -o "${WORK_DIR}/test_ret.o" 2>/dev/null
+DISASM_RET=$(${DISASM} "${WORK_DIR}/test_ret.o" 2>/dev/null | grep -v "^;" | grep -v "^$" | head -1)
+
+echo "Input:       ret"
+echo "Disassembly: $DISASM_RET"
+
+if echo "$DISASM_RET" | grep -qE '^\s+ret\s*$'; then
+    pass "Disassembler correctly shows 'ret'"
 else
-    pass "Assembly has no specific addressing patterns to match (test skipped)"
+    fail "Disassembler does NOT show 'ret' correctly" "ret" "$DISASM_RET"
 fi
 
 # Test 9: Tool Error Handling
