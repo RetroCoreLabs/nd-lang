@@ -353,6 +353,12 @@ sequenceDiagram
     participant A as allo.c
     participant O as Output
 
+    Note over IC: Input (Red)
+    Note over R: Backend Reader (Magenta)
+    Note over M: Template Matcher (Purple)
+    Note over A: Register Allocator (Teal)
+    Note over O: Assembly Output (Green)
+
     IC->>R: Read IC instruction
     R->>R: eread() - Build tree
     R->>M: codgen() - Generate code
@@ -754,6 +760,7 @@ flowchart TD
     K -->|Yes| L[Expand template]
     K -->|No| M[Error: Can't generate code]
 
+    style H fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
     style J fill:#9C27B0,stroke:#7B1FA2,stroke-width:2px,color:#fff
     style L fill:#4CAF50,stroke:#388E3C,stroke-width:2px,color:#fff
     style M fill:#F44336,stroke:#D32F2F,stroke-width:2px,color:#fff
@@ -1387,8 +1394,11 @@ graph LR
     L --> A
     K -->|Yes| M[Success!]
 
+    style C fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
     style E fill:#FFA726,stroke:#F57C00,stroke-width:2px,color:#fff
+    style G fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
     style I fill:#F44336,stroke:#D32F2F,stroke-width:2px,color:#fff
+    style J fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
     style M fill:#4CAF50,stroke:#388E3C,stroke-width:2px,color:#fff
 ```
 
