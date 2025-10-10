@@ -1,11 +1,11 @@
-# PCC-ND500: Portable C Compiler for ND-500/ND-100
+# PCC-ND100: Portable C Compiler for ND-100
 
 [![License](https://img.shields.io/badge/license-Historical-blue.svg)](LICENSE)
 [![Build Status](https://img.shields.io/badge/build-experimental-yellow.svg)]()
 [![Tests](https://img.shields.io/badge/tests-34%2F34%20passing-brightgreen)](tests/)
 [![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)](tests/test_results.txt)
 
-A historical port of the Portable C Compiler (PCC) targeting the Norsk Data ND-500 and ND-100 minicomputer architectures. This compiler aims to compile BSD 2.11 source code to run on ND-100 systems.
+A C compiler for the Norsk Data ND-100 minicomputer architecture, based on the historical PCC-ND500 sources but adapted for the 16-bit word-addressed ND-100. This compiler aims to compile BSD 2.11 source code to run on ND-100 systems.
 
 ## Table of Contents
 
@@ -23,7 +23,9 @@ A historical port of the Portable C Compiler (PCC) targeting the Norsk Data ND-5
 
 ## Overview
 
-**PCC-ND500** is a multi-pass C compiler based on the AT&T Portable C Compiler, originally developed by ACE (Associated Computer Experts bv, Amsterdam) between 1985-1988. This version is being modernized to compile with contemporary C compilers while preserving its ability to generate code for the historical ND-500/ND-100 architecture.
+**PCC-ND100** is a multi-pass C compiler targeting the 16-bit word-addressed ND-100 minicomputer. It is based on the PCC-ND500 sources originally developed by ACE (Associated Computer Experts bv, Amsterdam) between 1985-1988, but has been adapted for the ND-100 architecture.
+
+**Key architectural difference**: While the original PCC-ND500 targeted the 32-bit ND-500, this compiler generates code for the 16-bit word-addressed ND-100, requiring significant changes to address generation, pointer representation, and register allocation. The compiler is being modernized to build with contemporary C compilers while generating correct ND-100 assembly code.
 
 ### Key Features
 
@@ -42,7 +44,7 @@ A historical port of the Portable C Compiler (PCC) targeting the Norsk Data ND-5
 ```bash
 # Clone the repository
 git clone https://github.com/ragge0/pcc-nd500.git
-cd pcc-nd500
+cd pcc-nd500  # Note: repository name reflects historical origins from PCC-ND500
 
 # Build the compiler
 cd src
@@ -221,7 +223,7 @@ build/bin/nd100x -b bpun -i myprogram.bpun -v -d
 
 ## Architecture
 
-PCC-ND500 uses a classic multi-pass compiler architecture:
+PCC-ND100 uses a classic multi-pass compiler architecture:
 
 ### Compilation Pipeline
 
