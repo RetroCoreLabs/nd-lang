@@ -1,0 +1,74 @@
+/*
+ * ND-500/ND-5000 a.out format header
+ * 
+ * Created from: NDIX-C code analysis + BSD format
+ * Date: October 10, 2025
+ * Source: Reverse engineered from NDIX-C assembler/linker field usage
+ * 
+ * This defines the TARGET (ND-500) executable format,
+ * NOT the host (Linux) format!
+ */
+
+#ifndef _ND500_AOUT_H_
+#define _ND500_AOUT_H_
+
+#include <sys/types.h>
+
+/* 
+ * Header for ND-500 a.out files
+ * Fields derived from pass2.c and ld.c usage
+ */
+struct exec {
+    unsigned long   a_magic;    /* Magic number */
+    unsigned        a_text;     /* Size of text segment */
+    unsigned        a_data;     /* Size of initialized data */
+    unsigned        a_bss;      /* Size of uninitialized data */
+    unsigned        a_syms;     /* Size of symbol table */
+    unsigned        a_entry;    /* Entry point */
+    unsigned        a_trsize;   /* Size of text relocation */
+    unsigned        a_drsize;   /* Size of data relocation */
+};
+
+/* Magic numbers */
+#define OMAGIC  0407        /* Object file (old impure) */
+#define NMAGIC  0410        /* Read-only text */
+#define ZMAGIC  0413        /* Demand paged */
+#define IMAGIC  0411        /* ND-500 specific */
+
+/*
+ * Symbol table entry
+ * Fields derived from code usage in pass2.c, stab.c, symtab.c, ld.c
+ */
+struct nlist {
+    union {
+        char    *n_name;    /* Symbol name (in memory) */
+        long    n_strx;     /* String table index (in file) */
+    } n_un;
+    unsigned char n_type;   /* Type flag */
+    char          n_other;  /* Auxiliary type info */
+    short         n_desc;   /* Description (used by stabs) */
+    unsigned      n_value;  /* Value/address */
+};
+
+/* Symbol type values */
+#define N_UNDF  0x00        /* Undefined */
+#define N_ABS   0x02        /* Absolute */
+#define N_TEXT  0x04        /* Text segment */
+#define N_DATA  0x06        /* Data segment */
+#define N_BSS   0x08        /* BSS segment */
+#define N_EXT   0x01        /* External symbol bit */
+#define N_TYPE  0x1e        /* Mask for type bits */
+#define N_STAB  0xe0        /* Debugging symbol */
+
+/* Relocation information */
+struct relocation_info {
+    int      r_address;     /* Offset in segment */
+    unsigned r_symbolnum:24,/* Symbol index or segment */
+             r_pcrel:1,     /* PC relative */
+             r_length:2,    /* 0=byte, 1=word, 2=long */
+             r_extern:1,    /* External symbol */
+             r_pad:4;       /* Padding */
+};
+
+#endif /* _ND500_AOUT_H_ */
+
