@@ -26,8 +26,7 @@ pcc-nd500/
 ├── Challenges.md
 ├── ChallengesAnalysis.md
 ├── CharPointerChallenge.md
-├── CreateLinker.md
-├── DebuggerSymbols.md
+├── (moved to docs/toolchain/)
 ├── FindingSolution.md
 ├── Introduction.md
 ├── MigrateToPcc.md
@@ -73,8 +72,7 @@ pcc-nd500/
     │   ├── SolutionSuggestions.md
     │   └── MigrateToPcc.md
     └── development/
-        ├── CreateLinker.md
-        └── DebuggerSymbols.md
+        └── (moved to docs/toolchain/)
 ```
 
 ## Key Changes
@@ -113,8 +111,8 @@ pcc-nd500/
 - `MigrateToPcc.md` (5.7KB) - Modern PCC migration analysis
 
 #### To `planning/development/`
-- `CreateLinker.md` (31KB) - Linker development discussion
-- `DebuggerSymbols.md` (26KB) - Debug symbol format analysis
+- See `docs/toolchain/linker/CREATE_LINKER.md` - Linker implementation guide
+- See `docs/toolchain/debugger/DEBUGGER_SYMBOLS.md` - Debug symbol format
 
 ### 3. Documentation Added
 
@@ -212,8 +210,8 @@ pcc-nd500/
 5. `MigrateToPcc.md` (5.7KB) - Migration analysis
 
 **development/**
-6. `CreateLinker.md` (31KB) - Linker development
-7. `DebuggerSymbols.md` (26KB) - Debug symbols
+6. See `docs/toolchain/linker/CREATE_LINKER.md` - Linker development
+7. See `docs/toolchain/debugger/DEBUGGER_SYMBOLS.md` - Debug symbols
 
 **Root**
 8. `README.md` - Planning documents index
@@ -234,7 +232,7 @@ mkdir -p docs/architecture docs/language
 # Move files to planning/
 mv Challenges.md ChallengesAnalysis.md CharPointerChallenge.md planning/challenges/
 mv FindingSolution.md SolutionSuggestions.md MigrateToPcc.md planning/solutions/
-mv CreateLinker.md DebuggerSymbols.md planning/development/
+# Files reorganized - see docs/toolchain/ for implementation guides
 
 # Move files within docs/
 cd docs

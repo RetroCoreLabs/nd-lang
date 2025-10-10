@@ -424,8 +424,8 @@ Work-in-progress documents, discussions, and strategic planning:
 
 #### Development Planning
 - **[planning/development/](planning/development/)** - Implementation details
-  - `CreateLinker.md` - Linker development discussion
-  - `DebuggerSymbols.md` - Debug symbol format analysis
+  - `CREATE_LINKER.md` - Linker implementation guide (moved to `docs/toolchain/linker/`)
+  - `DEBUGGER_SYMBOLS.md` - Debug symbol format (moved to `docs/toolchain/debugger/`)
 
 **For a complete documentation index**, see [docs/README.md](docs/README.md) and [planning/README.md](planning/README.md).
 
