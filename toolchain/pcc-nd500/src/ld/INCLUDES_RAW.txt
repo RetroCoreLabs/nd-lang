@@ -1,0 +1,8 @@
+31:#include <sys/types.h>	
+32:#include <signal.h>
+33:#include <stdio.h>
+34:#include <ctype.h>
+35:#include <ar.h>		
+36:#include <a.out.h>
+37:#include <ranlib.h>
+38:#include <sys/stat.h>

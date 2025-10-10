@@ -68,7 +68,6 @@ makefile
 # Logs and temp files
 *.log
 *.tmp
-*.*
 
 # Compiler binaries
 cc

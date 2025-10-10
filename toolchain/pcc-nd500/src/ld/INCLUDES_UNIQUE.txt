@@ -1,0 +1,8 @@
+<a.out.h>
+<ar.h>		
+<ctype.h>
+<ranlib.h>
+<signal.h>
+<stdio.h>
+<sys/stat.h>
+<sys/types.h>	

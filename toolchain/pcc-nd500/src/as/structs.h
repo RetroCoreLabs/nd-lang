@@ -1,0 +1,167 @@
+
+/*
+ *	@(#) Release 3 NDIX
+ *
+ *	Pre-Newbury versions:
+ *
+ *		UCB:	
+ *		Logica:	
+ *
+ * static char *sccsid = "@(#) Release 3 NDIX    @(#) structs.h 3.1 87/12/15"
+ */
+
+
+#ifndef STRUCTS_H
+#define STRUCTS_H
+/* ------------- STRUCTURE DEFINITIONS FOR ENTIRE ASSEMBLER ---------------- */
+
+/* ----------------- uval (union of Absolute Sub-Types) -------------------- */
+
+union uval {
+	int i;
+	float f;
+	double d;
+};
+
+/* ------------------ typval (struct for Typed Value) ---------------------- */
+
+struct typval {
+	union uval value;
+	/*
+	 * Sub-Type of Absolute value: Can be int, float or double.
+	 * (T_S_INT, T_FLOAT or T_REAL)
+	 */
+	unsigned char type;
+};
+
+/* ------------------- xresult (result of expression) ----------------------- */
+
+struct xresult {
+	unsigned char type;	/* T_S_INT, T_FLOAT or T_REAL */
+	unsigned char size;	/* number of bytes: 1 - 8 */
+	char pcrel;		/* If result is relocatable, then it must be
+				 * pcrel-relocated if TRUE, else normally.
+				 */
+};
+
+/* ------------------ xnode (node in an RPN expression) -------------------- */
+
+/*
+ * An Expression Node can be Symbolic, Numeric, an Operator or a Terminator:
+ *  Symbolic:	n_type = N_UNDF or N_EXT
+ *		specifies symbol with unknown value.
+ *  Numeric:	n_type = N_ABS, N_TEXT, N_DATA, N_BSS [+ N_EXT]
+ *		specifies type and value.
+ *  Operator:	n_type = (N_STAB + OP_ADD) to (N_STAB + OP_NOT).
+ *		specifies nothing more.
+ *  Terminator:	n_type = N_STAB + OP_EQ
+ *		specifies end result type and end result size (in bytes).
+ */
+struct xnode {
+	union {
+		struct symtab *sym;	/* Symbolic node */
+		struct typval num;	/* Numeric node */
+		struct xresult res;	/* Terminator */
+	} x;
+	struct symtab *rel_p;		/* Symbol that relocates this node */
+	unsigned char n_type;
+};
+
+/* ----------------- instr (struct of Instruction Table) ------------------- */
+
+struct instr {
+	char *name;		/* null terminated string */
+	char prefixes;
+		/* Defines Prefix required.
+		 *
+		 * Bit 6:    Register Number needed. (R_N)
+		 * Bits 5-0: Mask of valid DTS prefixes -
+		 *   bit 5: d (D_D)   bit 3: w  (D_W)  bit 1: by (D_BY)
+		 *   bit 4: f (D_F)   bit 2: h  (D_H)  bit 0: bi (D_BI)
+		 */
+	char variants;
+		/* Number of Instruction Code variants:
+		 *
+		 * BITS 7-3: Number of variants due to Direct Operand sizes.
+		 * BITS 2-0: Variants due to DTS Prefixes.
+		 *
+		 * Total number of Code Variants is
+		 * obtained by multiplying the two fields.
+		 */
+	unsigned short *codes;
+		/* First Code Variant for this instruction (in code_tab[])
+		 */
+	char nr_oprnd;
+	  	/* Number of Operand Templates */
+	unsigned int *operands;
+		/* First Operand Template for this instruction (in oprnd_tab[])
+		 */
+	struct instr *next;
+		/* for next instr in instr hash table */
+};
+
+/* ----------------------------- Symbol Table ------------------------------ */
+
+struct symtab {
+	char *name;
+	struct typval data;	/* value or offset in segment */
+	int r_symbolnum;
+		/* local symbol "ordinal", assigned at end of Pass 1.
+		 *  This will be used for r_symbolnum in relocation
+		 *  information. (defined in "/usr/include/a.out.h")
+		 *  It is not actually an ordinal number as claimed,
+		 *  since these values start at 0.
+		 */
+	struct symtab *next;	/* next entry in list */
+	unsigned char n_type;
+		/* As in n_type of struct nlist in a.out format.
+		 * bits 7-5 : Reserved for stabs. (not used in this version)
+		 *             (defined in "/usr/include/stab.h")
+		 * bits 4-0 : Simple values for n_types.
+		 *             (defined in "/usr/include/a.out.h")
+		 */
+};
+
+/* --------------------- Intermediate File Relocation ---------------------- */
+
+struct rldt__relocation_datum {
+	int r_address;			/* Offset of item within its segment */
+	struct symtab *symtab_ptr;	/* Pointer into symbol table */
+	char r_length;			/* size of relocatable item in bytes */
+	char pcrel_poss;		/* If PCREL may be necessary */
+};
+
+/* ------------------------------ Instructions ----------------------------- */
+
+struct pdin__parsed_instr {
+	char dts;		/* DTS prefix indicated by which bit is set */
+	char rn;		/* Register number 1-4, 0 if none */
+	char d_o_var_nr;	/* Direct-Op sub-variation nr (0-3) */
+	struct instr *instr;	/* NULL if instr not identified */
+};
+
+/* -------------------------------- Operands -------------------------------- */
+
+struct pdop__parsed_operand {
+	unsigned int mask;	/* Operand type (bit mask) 		*/
+	unsigned int prefix;	/* [O_ALT] + [O_DES + rn]		*/
+	struct xnode *expr;	/* RPN expr, if not evaluated.   	*/
+	unsigned char sz;	/* Size of data (O_SS - O_DS)		*/
+	unsigned char rn;	/* Register number 1-4, 0 if none.	*/
+	char dptype;		/* Data Part type T_S_INT to T_DOUBLE	*/
+	char eval;		/* TRUE if expression evaluated.	*/
+	char maybe_pcrel;	/* May have to relocate PC relative.	*/
+
+	struct pdop__parsed_operand *next;	/* next operand in list */
+};
+
+/* 6.1 Segment Information */
+
+struct segmentation_info {
+	unsigned rel_items [2];		/* count of relocatable items for
+					 * each segment .text .data
+					 */
+	unsigned sym_tab_entries;	/* number of external symbols */
+};
+
+#endif /* STRUCTS_H */
