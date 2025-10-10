@@ -13,20 +13,24 @@
 #define _ND500_AOUT_H_
 
 #include <sys/types.h>
+#include <stdint.h>
 
 /* 
  * Header for ND-500 a.out files
  * Fields derived from pass2.c and ld.c usage
+ * 
+ * NOTE: Using explicit int types for cross-platform compatibility
+ * ND-500 is 32-bit, but we may compile tools on 64-bit hosts
  */
 struct exec {
-    unsigned long   a_magic;    /* Magic number */
-    unsigned        a_text;     /* Size of text segment */
-    unsigned        a_data;     /* Size of initialized data */
-    unsigned        a_bss;      /* Size of uninitialized data */
-    unsigned        a_syms;     /* Size of symbol table */
-    unsigned        a_entry;    /* Entry point */
-    unsigned        a_trsize;   /* Size of text relocation */
-    unsigned        a_drsize;   /* Size of data relocation */
+    uint32_t   a_magic;    /* Magic number */
+    uint32_t   a_text;     /* Size of text segment */
+    uint32_t   a_data;     /* Size of initialized data */
+    uint32_t   a_bss;      /* Size of uninitialized data */
+    uint32_t   a_syms;     /* Size of symbol table */
+    uint32_t   a_entry;    /* Entry point */
+    uint32_t   a_trsize;   /* Size of text relocation */
+    uint32_t   a_drsize;   /* Size of data relocation */
 };
 
 /* Magic numbers */
@@ -40,9 +44,11 @@ struct exec {
     ((x).a_magic != OMAGIC && (x).a_magic != NMAGIC && \
      (x).a_magic != ZMAGIC && (x).a_magic != IMAGIC)
 
-/* Text segment file offset */
-#define N_TXTOFF(x) \
-    ((x).a_magic == ZMAGIC || (x).a_magic == IMAGIC ? 2048 : sizeof(struct exec))
+/* Text segment file offset  
+ * NOTE: NDIX-C assembler writes text immediately after header for all formats
+ * The 2048 offset is only used by the linker for final executables
+ */
+#define N_TXTOFF(x) sizeof(struct exec)
 
 /* Symbol table file offset */
 #define N_SYMOFF(x) \
