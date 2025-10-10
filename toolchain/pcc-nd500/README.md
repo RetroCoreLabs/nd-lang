@@ -2,6 +2,8 @@
 
 [![License](https://img.shields.io/badge/license-Historical-blue.svg)](LICENSE)
 [![Build Status](https://img.shields.io/badge/build-experimental-yellow.svg)]()
+[![Tests](https://img.shields.io/badge/tests-34%2F34%20passing-brightgreen)](tests/)
+[![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)](tests/test_results.txt)
 
 A historical port of the Portable C Compiler (PCC) targeting the Norsk Data ND-500 and ND-100 minicomputer architectures. This compiler aims to compile BSD 2.11 source code to run on ND-100 systems.
 
@@ -337,11 +339,9 @@ cd tests
 make test        # Run all 34 tests
 make list        # Show all test files
 make categories  # Show test organization
+```
 
-### Test Results (Last Run: 2025-10-10 06:07:33)
-
-![Tests](https://img.shields.io/badge/tests-34%2F34%20passing-brightgreen)
-![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)
+### Test Results (Last Run: 2025-10-10 06:19:29)
 
 | Status | Count |
 |--------|-------|
@@ -350,8 +350,6 @@ make categories  # Show test organization
 | ⚠️ Skipped | 0 |
 | **Total** | **34** |
 
-
-```
 
 ### Test Coverage
 

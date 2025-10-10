@@ -58,12 +58,9 @@ fi
 # Get timestamp
 TIMESTAMP=$(date '+%Y-%m-%d %H:%M:%S')
 
-# Create test results section
+# Create test results section (for Testing section)
 TEST_RESULTS=$(cat <<EOF
 ### Test Results (Last Run: $TIMESTAMP)
-
-![Tests](https://img.shields.io/badge/tests-$PASSED%2F$TOTAL%20passing-$BADGE_COLOR)
-![Coverage](https://img.shields.io/badge/coverage-$PERCENT%25-$BADGE_COLOR)
 
 | Status | Count |
 |--------|-------|
@@ -74,18 +71,38 @@ TEST_RESULTS=$(cat <<EOF
 EOF
 )
 
-# Check if test results section already exists in README
+# Create top badges (for header section)
+TOP_BADGES=$(cat <<EOF
+[![License](https://img.shields.io/badge/license-Historical-blue.svg)](LICENSE)
+[![Build Status](https://img.shields.io/badge/build-experimental-yellow.svg)]()
+[![Tests](https://img.shields.io/badge/tests-$PASSED%2F$TOTAL%20passing-$BADGE_COLOR)](tests/)
+[![Coverage](https://img.shields.io/badge/coverage-$PERCENT%25-$BADGE_COLOR)](tests/test_results.txt)
+EOF
+)
+
+# Update top badges (lines 3-6)
+if grep -q "^\[\!\[Tests\]" "$README_FILE"; then
+    # Update existing top badges - replace lines 3-6
+    perl -i -pe 'BEGIN{undef $/;} s/\[\!\[License\].*?\n\[\!\[Build Status\].*?\n\[\!\[Tests\].*?\n\[\!\[Coverage\].*?\n/'"$(echo "$TOP_BADGES" | sed 's/[\/&]/\\&/g')"'\n/smg' "$README_FILE"
+    echo -e "${GREEN}✓ Updated top badges in README.md${NC}"
+else
+    # Insert top badges after Build Status badge
+    sed -i '/^\[\!\[Build Status\]/a\'"$(echo "$TOP_BADGES" | grep -A1 'Tests' | sed 's/$/\\n/' | tr -d '\n')" "$README_FILE"
+    echo -e "${GREEN}✓ Added top badges to README.md${NC}"
+fi
+
+# Update test results section (detailed table)
 if grep -q "### Test Results (Last Run:" "$README_FILE"; then
     # Update existing section
     # Use perl for multi-line replacement
     perl -i -pe 'BEGIN{undef $/;} s/### Test Results \(Last Run:.*?\n\n(?:\|[^\n]*\n)+/'"$(echo "$TEST_RESULTS" | sed 's/[\/&]/\\&/g')"'\n\n/smg' "$README_FILE"
-    echo -e "${GREEN}✓ Updated existing test results in README.md${NC}"
+    echo -e "${GREEN}✓ Updated test results table in README.md${NC}"
 else
-    # Find the "### Running Tests" section and insert after "make categories" block
+    # Find the "### Running Tests" section and insert after closing ```
     if grep -q "### Running Tests" "$README_FILE"; then
-        # Insert after the code block that ends with "make categories"
-        sed -i '/^make categories/a\\n'"$(echo "$TEST_RESULTS" | sed 's/$/\\n/' | tr -d '\n')" "$README_FILE"
-        echo -e "${GREEN}✓ Added test results to README.md${NC}"
+        # Insert after the code block that ends with ```
+        sed -i '/^```$/a\\n'"$(echo "$TEST_RESULTS" | sed 's/$/\\n/' | tr -d '\n')" "$README_FILE"
+        echo -e "${GREEN}✓ Added test results table to README.md${NC}"
     else
         echo "Warning: Could not find '### Running Tests' section in README.md"
         echo "Test results not added automatically."
