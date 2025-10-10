@@ -1,11 +1,14 @@
-# PCC-ND100: Portable C Compiler for ND-100
+# PCC-ND500: Portable C Compiler for ND-500
 
 [![License](https://img.shields.io/badge/license-Historical-blue.svg)](LICENSE)
-[![Build Status](https://img.shields.io/badge/build-experimental-yellow.svg)]()
-[![Tests](https://img.shields.io/badge/tests-34%2F34%20passing-brightgreen)](tests/)
-[![Coverage](https://img.shields.io/badge/coverage-100%25-brightgreen)](tests/test_results.txt)
+[![Build Status](https://github.com/ragge0/pcc-nd500/workflows/PCC-ND500%20Test%20Suite/badge.svg)](https://github.com/ragge0/pcc-nd500/actions)
+[![Test Results](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/ragge0/pcc-nd500/main/tests/test-badge.json)](tests/TEST_RESULTS.md)
 
-A C compiler for the Norsk Data ND-100 minicomputer architecture, based on the historical PCC-ND500 sources but adapted for the 16-bit word-addressed ND-100. This compiler aims to compile BSD 2.11 source code to run on ND-100 systems.
+📊 **[View Detailed Test Results](tests/TEST_RESULTS.md)** | Auto-updated by CI/CD
+
+A C compiler toolchain for the Norsk Data ND-500 (32-bit) architecture. This project integrates the historical PCC-ND500 compiler with NDIX-C assembler and linker to create a complete development environment for ND-500 systems.
+
+**Note:** For ND-100 (16-bit word-addressed) compiler work, see the [`nd100/`](nd100/) directory.
 
 ## Table of Contents
 
@@ -23,21 +26,32 @@ A C compiler for the Norsk Data ND-100 minicomputer architecture, based on the h
 
 ## Overview
 
-**PCC-ND100** is a multi-pass C compiler targeting the 16-bit word-addressed ND-100 minicomputer. It is based on the PCC-ND500 sources originally developed by ACE (Associated Computer Experts bv, Amsterdam) between 1985-1988, but has been adapted for the ND-100 architecture.
+**PCC-ND500** is a complete C compiler toolchain for the **ND-500** (32-bit) architecture. It consists of:
 
-**Key architectural difference**: While the original PCC-ND500 targeted the 32-bit ND-500, this compiler generates code for the 16-bit word-addressed ND-100, requiring significant changes to address generation, pointer representation, and register allocation. The compiler is being modernized to build with contemporary C compilers while generating correct ND-100 assembly code.
+1. **PCC Compiler** - Based on historical PCC-ND500 sources (1985-1988) from ACE (Associated Computer Experts bv, Amsterdam)
+2. **NDIX-C Assembler** - ND-500 assembler from NDIX-C operating system
+3. **NDIX-C Linker** - ND-500 linker from NDIX-C operating system
+
+The compiler generates ND-500 assembly code, which is then assembled and linked using the NDIX-C toolchain to produce ND-500 executables.
 
 ### Key Features
 
 - **Multi-pass architecture**: Separate preprocessor, front-end (parser), and back-end (code generator)
 - **K&R C support**: Compiles classic C code predating ANSI C (1989)
-- **Word-addressed target**: Generates assembly for 16-bit word-addressed ND-100 architecture
+- **ND-500 target**: Generates assembly for 32-bit ND-500 architecture
 - **Template-based code generation**: Flexible instruction selection using pattern matching
-- **Cross-compilation capable**: Can run on modern systems while targeting ND-100
+- **Cross-compilation capable**: Can run on modern systems while targeting ND-500
+- **NDIX-C integration**: Uses proven assembler and linker from NDIX-C operating system
 
 ### Project Status
 
-🚧 **Experimental** - This is an active restoration and modernization effort. The compiler can generate ND-100 assembly but is being enhanced to support the full BSD 2.11 source tree.
+🚧 **In Development** - Active development of complete ND-500 toolchain:
+- ✅ Compiler (PCC-ND500) - Generates ND-500 assembly
+- ⚙️ Assembler (NDIX-C) - Being integrated
+- ⚙️ Linker (NDIX-C) - Being integrated
+- 📋 Emulator integration - Planned for future validation
+
+**Note:** ND-100 compiler development is a separate effort (see `nd100/` directory).
 
 ## Quick Start
 
@@ -47,7 +61,7 @@ git clone https://github.com/ragge0/pcc-nd500.git
 cd pcc-nd500  # Note: repository name reflects historical origins from PCC-ND500
 
 # Build the compiler
-cd src
+cd src/compiler
 make
 
 # Compile a simple C program to ND-100 assembly

@@ -1,0 +1,48 @@
+# Build artifacts
+*.o
+*.a
+*.out
+y.tab.h
+y.tab.c
+cgram.c
+
+# Compiled binaries (built from source)
+src/compiler/driver/cc
+src/compiler/preprocessor/cpp
+src/compiler/cc1/cc1
+src/compiler/cc2/cc2
+src/linker/ld
+
+# Symlinks in bin (will be recreated)
+bin/cc
+bin/cpp
+bin/cc1
+bin/cc2
+bin/ld
+
+# But keep prebuilt toolchain binaries
+!bin/nd100x
+!bin/as
+
+# Test artifacts
+tests/**/test_results.txt
+tests/**/test_*.log
+tests/**/*.s
+tests/**/*.o
+tests/**/a.out
+tests/TEST_RESULTS.md
+tests/test-badge.json
+tests/coverage-badge.json
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+

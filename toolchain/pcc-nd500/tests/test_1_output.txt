@@ -1,0 +1,108 @@
+
+========================================
+PCC-ND500 Compiler Test Suite
+========================================
+Compiler: toolchain/pcc-nd500/bin/cc
+Date: Fri Oct 10 11:58:04 CEST 2025
+
+
+========================================
+  Arithmetic Operations
+========================================
+
+[0;32m✅ PASS[0m arithmetic/test_arithmetic.c
+[0;32m✅ PASS[0m arithmetic/test_increment.c
+[0;32m✅ PASS[0m arithmetic/test_unary.c
+
+========================================
+  Control Flow
+========================================
+
+[0;32m✅ PASS[0m control_flow/test_do_while.c
+[0;32m✅ PASS[0m control_flow/test_for.c
+[0;32m✅ PASS[0m control_flow/test_goto.c
+[0;32m✅ PASS[0m control_flow/test_if.c
+[0;32m✅ PASS[0m control_flow/test_while.c
+
+========================================
+  Functions
+========================================
+
+[0;32m✅ PASS[0m functions/test_functions.c
+[0;32m✅ PASS[0m functions/test_params.c
+[0;32m✅ PASS[0m functions/test_recursion.c
+
+========================================
+  Pointers
+========================================
+
+[0;32m✅ PASS[0m pointers/test_char_ptr.c
+[0;32m✅ PASS[0m pointers/test_pointer_arith.c
+[0;32m✅ PASS[0m pointers/test_pointers.c
+
+========================================
+  Arrays
+========================================
+
+[0;32m✅ PASS[0m arrays/test_array_init.c
+[0;32m✅ PASS[0m arrays/test_arrays.c
+[0;32m✅ PASS[0m arrays/test_multidim_arrays.c
+
+========================================
+  Structures & Unions
+========================================
+
+[0;32m✅ PASS[0m structs/test_nested_structs.c
+[0;32m✅ PASS[0m structs/test_structs.c
+[0;32m✅ PASS[0m structs/test_unions.c
+
+========================================
+  Type System
+========================================
+
+[0;32m✅ PASS[0m types/test_casts.c
+[0;32m✅ PASS[0m types/test_sizeof.c
+[0;32m✅ PASS[0m types/test_types.c
+
+========================================
+  Logical & Bitwise Operations
+========================================
+
+[0;32m✅ PASS[0m logic/test_bitwise.c
+[0;32m✅ PASS[0m logic/test_comparisons.c
+[0;32m✅ PASS[0m logic/test_logical.c
+[0;32m✅ PASS[0m logic/test_shifts.c
+
+========================================
+  Preprocessor
+========================================
+
+[0;32m✅ PASS[0m preprocessor/test_conditionals.c
+[0;32m✅ PASS[0m preprocessor/test_defines.c
+[0;32m✅ PASS[0m preprocessor/test_includes.c
+
+========================================
+  Complex Expressions
+========================================
+
+[0;32m✅ PASS[0m expressions/test_comma.c
+[0;32m✅ PASS[0m expressions/test_complex_assign.c
+[0;32m✅ PASS[0m expressions/test_ternary.c
+
+========================================
+  Edge Cases
+========================================
+
+[0;32m✅ PASS[0m edge_cases/test_edge_cases.c
+
+========================================
+Test Summary
+========================================
+Total tests:   34
+Passed:        [0;32m34[0m
+Failed:        [0;31m0[0m
+Skipped:       [1;33m0[0m
+
+Results saved to: toolchain/pcc-nd500/tests/1_compiler/test_results.txt
+
+[0;32m✅ SUCCESS:[0m All compiler tests passed!
