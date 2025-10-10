@@ -717,10 +717,18 @@ graph TD
 
     P3.4 --> P3.5[P3.5: Kernel]
 
-    style CP1 fill:#ff6b6b
-    style CP2 fill:#ff6b6b
-    style CP3 fill:#ff6b6b
-    style P3.5 fill:#4ecdc4
+    style CP1 fill:#F44336,stroke:#D32F2F,stroke-width:2px,color:#fff
+    style CP2 fill:#F44336,stroke:#D32F2F,stroke-width:2px,color:#fff
+    style CP3 fill:#F44336,stroke:#D32F2F,stroke-width:2px,color:#fff
+    style P1.6 fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style P1.7 fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style P1.8 fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style P1.9 fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style P1.10 fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style P3.1 fill:#FFA726,stroke:#F57C00,stroke-width:2px,color:#fff
+    style P3.2 fill:#FFA726,stroke:#F57C00,stroke-width:2px,color:#fff
+    style P3.4 fill:#FFA726,stroke:#F57C00,stroke-width:2px,color:#fff
+    style P3.5 fill:#4CAF50,stroke:#388E3C,stroke-width:2px,color:#fff
 ```
 
 **Key Blockers**:

@@ -34,9 +34,9 @@ graph LR
     I --> J[ld<br/>Linker]
     J --> K[Executable<br/>a.out]
 
-    style D fill:#e1f5ff
-    style F fill:#ffe1f5
-    style B fill:#fff5e1
+    style B fill:#FFA726,stroke:#F57C00,stroke-width:2px,color:#fff
+    style D fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style F fill:#E91E63,stroke:#C2185B,stroke-width:2px,color:#fff
 ```
 
 ### Pipeline Stages
@@ -75,6 +75,13 @@ graph TD
     F --> H
     G --> H
     H --> I[To cc1]
+
+    style B fill:#FFA726,stroke:#F57C00,stroke-width:2px,color:#fff
+    style D fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style E fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style F fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style G fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style H fill:#4CAF50,stroke:#388E3C,stroke-width:2px,color:#fff
 ```
 
 ### Operations
@@ -105,9 +112,10 @@ graph TD
     H --> I[code.c<br/>IC Generation]
     I --> J[Intermediate Code<br/>.ic file]
 
-    style D fill:#e1f5ff
-    style G fill:#e1ffe1
-    style I fill:#ffe1e1
+    style D fill:#3F51B5,stroke:#303F9F,stroke-width:2px,color:#fff
+    style G fill:#4CAF50,stroke:#388E3C,stroke-width:2px,color:#fff
+    style H fill:#4CAF50,stroke:#388E3C,stroke-width:2px,color:#fff
+    style I fill:#F44336,stroke:#D32F2F,stroke-width:2px,color:#fff
 ```
 
 ### Key Files and Responsibilities
@@ -209,9 +217,13 @@ graph TD
     F --> G[NAME: c]
     F --> H[NAME: d]
 
-    style B fill:#ffe1e1
-    style D fill:#e1ffe1
-    style F fill:#e1e1ff
+    style B fill:#F44336,stroke:#D32F2F,stroke-width:2px,color:#fff
+    style D fill:#4CAF50,stroke:#388E3C,stroke-width:2px,color:#fff
+    style F fill:#4CAF50,stroke:#388E3C,stroke-width:2px,color:#fff
+    style C fill:#3F51B5,stroke:#303F9F,stroke-width:2px,color:#fff
+    style E fill:#3F51B5,stroke:#303F9F,stroke-width:2px,color:#fff
+    style G fill:#3F51B5,stroke:#303F9F,stroke-width:2px,color:#fff
+    style H fill:#3F51B5,stroke:#303F9F,stroke-width:2px,color:#fff
 ```
 
 #### 5. **`optim.c`** - Tree Optimization
@@ -260,8 +272,9 @@ graph TD
     G --> I[.ic File]
     H --> I
 
-    style B fill:#ffe1e1
-    style G fill:#e1f5ff
+    style B fill:#F44336,stroke:#D32F2F,stroke-width:2px,color:#fff
+    style G fill:#F44336,stroke:#D32F2F,stroke-width:2px,color:#fff
+    style H fill:#F44336,stroke:#D32F2F,stroke-width:2px,color:#fff
 ```
 
 ### Example: Pass 1 Processing
@@ -312,9 +325,9 @@ graph TD
 
     I[table.c<br/>Instruction Templates] -.-> D
 
-    style B fill:#ffe1f5
-    style D fill:#f5e1ff
-    style F fill:#e1f5e1
+    style B fill:#E91E63,stroke:#C2185B,stroke-width:2px,color:#fff
+    style D fill:#9C27B0,stroke:#7B1FA2,stroke-width:2px,color:#fff
+    style F fill:#009688,stroke:#00796B,stroke-width:2px,color:#fff
 ```
 
 ### Key Files and Responsibilities
@@ -386,8 +399,10 @@ graph TD
     G --> H[expand]
     H --> I[Generate Assembly]
 
-    style B fill:#f5e1ff
-    style D fill:#e1f5ff
+    style B fill:#9C27B0,stroke:#7B1FA2,stroke-width:2px,color:#fff
+    style D fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style G fill:#4CAF50,stroke:#388E3C,stroke-width:2px,color:#fff
+    style H fill:#F44336,stroke:#D32F2F,stroke-width:2px,color:#fff
 ```
 
 **Template Structure** (from `table.c`):
@@ -472,13 +487,21 @@ graph TD
     D --> E[NAME b: 1 reg]
     D --> F[NAME c: 1 reg]
 
-    style B fill:#ffe1e1
-    style D fill:#e1ffe1
+    style B fill:#4CAF50,stroke:#388E3C,stroke-width:2px,color:#fff
+    style D fill:#4CAF50,stroke:#388E3C,stroke-width:2px,color:#fff
+    style C fill:#3F51B5,stroke:#303F9F,stroke-width:2px,color:#fff
+    style E fill:#3F51B5,stroke:#303F9F,stroke-width:2px,color:#fff
+    style F fill:#3F51B5,stroke:#303F9F,stroke-width:2px,color:#fff
 
     G[Evaluation Order] --> H[1. Load b]
     H --> I[2. Multiply by c]
     I --> J[3. Load a]
     J --> K[4. Add result]
+
+    style H fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style I fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style J fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style K fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
 ```
 
 **Strategy**:
@@ -558,6 +581,11 @@ stateDiagram-v2
     Allocate --> InUse
     InUse --> Free: Release
     Free --> [*]
+
+    style Allocate fill:#4CAF50,stroke:#388E3C,stroke-width:2px,color:#fff
+    style Busy fill:#FFA726,stroke:#F57C00,stroke-width:2px,color:#fff
+    style Spill fill:#F44336,stroke:#D32F2F,stroke-width:2px,color:#fff
+    style InUse fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
 ```
 
 **Challenge**: ND-100 has very limited registers:
@@ -597,8 +625,8 @@ graph LR
     A[Byte Pointer] --> B[T Register<br/>16-bit word address]
     A --> C[X Register<br/>Bit 15: byte offset<br/>0=left, 1=right]
 
-    style B fill:#e1f5ff
-    style C fill:#ffe1e1
+    style B fill:#009688,stroke:#00796B,stroke-width:2px,color:#fff
+    style C fill:#009688,stroke:#00796B,stroke-width:2px,color:#fff
 ```
 
 **Example Optimization**:
@@ -726,8 +754,9 @@ flowchart TD
     K -->|Yes| L[Expand template]
     K -->|No| M[Error: Can't generate code]
 
-    style L fill:#e1ffe1
-    style M fill:#ffe1e1
+    style J fill:#9C27B0,stroke:#7B1FA2,stroke-width:2px,color:#fff
+    style L fill:#4CAF50,stroke:#388E3C,stroke-width:2px,color:#fff
+    style M fill:#F44336,stroke:#D32F2F,stroke-width:2px,color:#fff
 ```
 
 ### Template Components Explained
@@ -1209,7 +1238,10 @@ graph TD
     D --> E[T: Word address<br/>16 bits]
     D --> F[X bit 15: Byte offset<br/>0=left, 1=right]
 
-    style D fill:#ffe1e1
+    style C fill:#009688,stroke:#00796B,stroke-width:2px,color:#fff
+    style D fill:#FFA726,stroke:#F57C00,stroke-width:2px,color:#fff
+    style E fill:#009688,stroke:#00796B,stroke-width:2px,color:#fff
+    style F fill:#009688,stroke:#00796B,stroke-width:2px,color:#fff
 ```
 
 ### Challenge 2: Limited Index Registers
@@ -1355,7 +1387,9 @@ graph LR
     L --> A
     K -->|Yes| M[Success!]
 
-    style M fill:#e1ffe1
+    style E fill:#FFA726,stroke:#F57C00,stroke-width:2px,color:#fff
+    style I fill:#F44336,stroke:#D32F2F,stroke-width:2px,color:#fff
+    style M fill:#4CAF50,stroke:#388E3C,stroke-width:2px,color:#fff
 ```
 
 ### Testing Strategy

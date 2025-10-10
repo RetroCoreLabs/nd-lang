@@ -41,9 +41,9 @@ graph LR
     G --> H[a.out: Symbol Table]
     H --> I[Debugger: DBX/GDB]
 
-    style C fill:#e1f5ff
-    style D fill:#ffe1f5
-    style H fill:#e1ffe1
+    style C fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style D fill:#F44336,stroke:#D32F2F,stroke-width:2px,color:#fff
+    style H fill:#4CAF50,stroke:#388E3C,stroke-width:2px,color:#fff
 ```
 
 ---
@@ -223,9 +223,16 @@ flowchart TD
     N --> O[cc2 Pass Through]
     O --> P[Assembly Output]
 
-    style E fill:#e1f5ff
-    style L fill:#ffe1f5
-    style P fill:#e1ffe1
+    style E fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style F fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style G fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style H fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style I fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style J fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style K fill:#2196F3,stroke:#1976D2,stroke-width:2px,color:#fff
+    style L fill:#F44336,stroke:#D32F2F,stroke-width:2px,color:#fff
+    style M fill:#F44336,stroke:#D32F2F,stroke-width:2px,color:#fff
+    style P fill:#4CAF50,stroke:#388E3C,stroke-width:2px,color:#fff
 ```
 
 ### Key Entry Points in stab.c
@@ -744,6 +751,10 @@ sequenceDiagram
     Note over D: Parse symbol table
     D->>D: Map addresses to source
     D->>S: Show source line
+
+    Note over C: Frontend (Blue)
+    Note over IC,A: Code Generation (Red)
+    Note over O,D: Success (Green)
 ```
 
 ### Using Debug Information
