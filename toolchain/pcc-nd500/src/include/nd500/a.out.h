@@ -35,6 +35,23 @@ struct exec {
 #define ZMAGIC  0413        /* Demand paged */
 #define IMAGIC  0411        /* ND-500 specific */
 
+/* Check if magic number is valid */
+#define N_BADMAG(x) \
+    ((x).a_magic != OMAGIC && (x).a_magic != NMAGIC && \
+     (x).a_magic != ZMAGIC && (x).a_magic != IMAGIC)
+
+/* Text segment file offset */
+#define N_TXTOFF(x) \
+    ((x).a_magic == ZMAGIC || (x).a_magic == IMAGIC ? 2048 : sizeof(struct exec))
+
+/* Symbol table file offset */
+#define N_SYMOFF(x) \
+    (N_TXTOFF(x) + (x).a_text + (x).a_data + (x).a_trsize + (x).a_drsize)
+
+/* String table file offset */
+#define N_STROFF(x) \
+    (N_SYMOFF(x) + (x).a_syms)
+
 /*
  * Symbol table entry
  * Fields derived from code usage in pass2.c, stab.c, symtab.c, ld.c
@@ -48,6 +65,7 @@ struct nlist {
     char          n_other;  /* Auxiliary type info */
     short         n_desc;   /* Description (used by stabs) */
     unsigned      n_value;  /* Value/address */
+    short         n_hash;   /* Hash table index (linker use) */
 };
 
 /* Symbol type values */
@@ -56,6 +74,7 @@ struct nlist {
 #define N_TEXT  0x04        /* Text segment */
 #define N_DATA  0x06        /* Data segment */
 #define N_BSS   0x08        /* BSS segment */
+#define N_COMM  0x12        /* Common symbol (unallocated) */
 #define N_EXT   0x01        /* External symbol bit */
 #define N_TYPE  0x1e        /* Mask for type bits */
 #define N_STAB  0xe0        /* Debugging symbol */

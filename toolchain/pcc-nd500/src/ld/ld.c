@@ -32,9 +32,10 @@ static char *sccsid = "@(#) ld.c 3.1 87/12/15\n";
 #include <signal.h>
 #include <stdio.h>
 #include <ctype.h>
-#include <ar.h>		
-#include <a.out.h>
-#include <ranlib.h>
+#include <errno.h>
+#include "../include/nd500/ar.h"
+#include "../include/nd500/a.out.h"
+#include "../include/nd500/ranlib.h"
 #include <sys/stat.h>
 
 /*
@@ -666,7 +667,7 @@ delexit()
 	 */
 	fstat(biofd, &stbuf);
 	if (iflag == 0) 	
-		size = round(stbuf.st_size, BLKSIZE);  
+		size = ld_round(stbuf.st_size, BLKSIZE);  
 	if (!rflag && size > stbuf.st_size) {
 		lseek(biofd, size - 1, 0);
 		write(biofd, &c, 1);
@@ -776,7 +777,7 @@ load1arg(cp)
 		nloc = SARMAG;
 		while (step(nloc))
 			nloc += sizeof(archdr) +
-			    round(atol(archdr.ar_size), sizeof (short));
+			    ld_round(atol(archdr.ar_size), sizeof (short));
 		break;
 
 	/*
@@ -807,10 +808,10 @@ load1arg(cp)
 		dseek(&text, nloc, ssiz);
 		mget((char *)tabstr, ssiz, &text);
 		for (tp = &tab[tnum]; --tp >= tab;) {
-			if (tp->ran_un.ran_strx < 0 ||
-			    tp->ran_un.ran_strx >= ssiz)
+			if (tp->ran_strx < 0 ||
+			    tp->ran_strx >= ssiz)
 				error(1, "mangled archive table of contents");
-			tp->ran_un.ran_name = tabstr + tp->ran_un.ran_strx;
+			tp->ran_name = tabstr + tp->ran_strx;
 		}
 		while (ldrand())
 			continue;
@@ -829,7 +830,7 @@ load1arg(cp)
 		nloc = SARMAG;
 		do
 			nloc += sizeof(archdr) +
-			    round(atol(archdr.ar_size), sizeof(short));
+			    ld_round(atol(archdr.ar_size), sizeof(short));
 		while (step(nloc));
 		break;
 	}
@@ -894,7 +895,7 @@ ldrand()
 
 	tplast = &tab[tnum-1];
 	for (tp = tab; tp <= tplast; tp++) {
-		if ((hp = slookup(tp->ran_un.ran_name)) == 0)
+		if ((hp = slookup(tp->ran_name)) == 0)
 			continue;
 		sp = *hp;
 		if (sp->n_type != N_EXT+N_UNDF)
@@ -980,8 +981,8 @@ load1(libflg, loc)
 	}
 	if (libflg==0 || ndef) {
 		tsize += filhdr.a_text;
-		dsize += round(filhdr.a_data, sizeof (long));
-		bsize += round(filhdr.a_bss, sizeof (long));
+		dsize += ld_round(filhdr.a_data, sizeof (long));
+		bsize += ld_round(filhdr.a_bss, sizeof (long));
 		ssize += nlocal;
 		trsize += filhdr.a_trsize;
 		drsize += filhdr.a_drsize;
@@ -1067,7 +1068,7 @@ middle()
 					rnd = sizeof (long);
 				else
 					rnd = sizeof (short);
-				csize = round(csize, rnd);
+				csize = ld_round(csize, rnd);
 				sp->n_value = csize;
 				sp->n_type = N_EXT+N_COMM;
 				ocsize = csize;	
@@ -1082,7 +1083,7 @@ middle()
 	/*
 	 * Now set symbols to their final value
 	 */
-	csize = round(csize, sizeof (long));
+	csize = ld_round(csize, sizeof (long));
 	torigin = textbase;
 	dorigin = database;
 	corigin = dorigin + dsize;
@@ -1165,8 +1166,6 @@ struct	biobuf toutb;
 setupout()
 {
 	int bss;
-	extern char *sys_errlist[];
-	extern int errno;
 
 	if( iflag || zflag )
 		ofilemode = 0777 & ~umask(0);
@@ -1183,7 +1182,7 @@ setupout()
 	if (biofd < 0) {
 		filname = ofilename;		/* kludge */
 		archdr.ar_name[0] = 0;		/* kludge */
-		error(1, sys_errlist[errno]);	/* kludge */
+		error(1, strerror(errno));	/* kludge */
 	} else {
 		struct stat mybuf;		/* kls kludge */
 		fstat(biofd, &mybuf);		/* suppose file exists, wrong*/
@@ -1196,8 +1195,8 @@ setupout()
 	bopen(tout, 0);
 	filhdr.a_magic = iflag ? IMAGIC : ZMAGIC;
 	filhdr.a_text = iflag ? tsize :
-	    round(tsize, pagesize);
-	filhdr.a_data = zflag ? round(dsize, pagesize) : dsize;
+	    ld_round(tsize, pagesize);
+	filhdr.a_data = zflag ? ld_round(dsize, pagesize) : dsize;
 	bss = bsize - (filhdr.a_data - dsize);
 	if (bss < 0)
 		bss = 0;
@@ -1406,8 +1405,8 @@ long loc;
 		filhdr.a_data++;
 	}
 	torigin += filhdr.a_text;
-	dorigin += round(filhdr.a_data, sizeof (long));
-	borigin += round(filhdr.a_bss, sizeof (long));
+	dorigin += ld_round(filhdr.a_data, sizeof (long));
+	borigin += ld_round(filhdr.a_bss, sizeof (long));
 	free(curstr);
 }
 
@@ -1464,7 +1463,7 @@ tracesym()
  * each relocation datum address by our base position in the new segment.
  */
 load2td(creloc, position, b1, b2)
-	long creloc, offset;
+	long creloc, position;
 	struct biobuf *b1, *b2;
 {
 	register struct nlist *sp;
@@ -2094,7 +2093,7 @@ off_t loc;
 		error(1, "bad format");
 }
 
-round(v, r)
+ld_round(v, r)
 	int v;
 	u_long r;
 {
