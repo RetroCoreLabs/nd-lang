@@ -306,12 +306,12 @@ struct pdop__parsed_operand *or_p;
     |   post-linker value is already known (ie: a non-relocating             |
     |   literal value) then it is safe to mark it as evaluated.              |
     `-----------------------------------------------------------------------*/
-    or_p->eval = (P1_LIT(expr_p) && !(expr_p->rel_p));
+    or_p->eval = (!expr_p || (P1_LIT(expr_p) && !(expr_p->rel_p)));
 
     /*-------------------------------------------------------------------:
     | Determine the smallest possible Data Part size.                    |
     `-------------------------------------------------------------------*/
-    if (or_p->eval) {
+    if (or_p->eval && or_p->expr) {
 	/*---------------------------------------------------------------:
 	| Expression was evaluated. Determine smallest possible Data     |
 	| Part Length according to Operand Specifier, any Implicit Data  |
@@ -936,7 +936,7 @@ ops_out()
 	/* ------------------ Output Data Part ------------------- */
 
 	i = op->sz >> 1;	/* This gives 0 if O_SS, but is fixed later */
-	if (op->eval) {
+	if (op->eval && op->expr) {
 	    /*
 	     * If the Data Part is a 6-bit (:s) non-Constant,
 	     * the address code will be the top 2 bits.
