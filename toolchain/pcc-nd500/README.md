@@ -1,7 +1,7 @@
 # PCC-ND500: Complete C Toolchain for ND-500/ND-5000
 
-[![Build Status](https://img.shields.io/badge/build-passing-brightgreen.svg)]()
-[![Tests](https://img.shields.io/badge/tests-17%2F17%20passing-brightgreen.svg)](tests/tools/)
+[![CI Status](https://github.com/RonnyA/pcc-nd500/workflows/ND-500%20Toolchain%20CI/badge.svg)](https://github.com/RonnyA/pcc-nd500/actions)
+[![Tests](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/RonnyA/pcc-nd500/main/tests/test-badge.json)](https://github.com/RonnyA/pcc-nd500/actions)
 [![License](https://img.shields.io/badge/license-Historical-blue.svg)](LICENSE)
 
 A complete C compiler toolchain for the Norsk Data ND-500/ND-5000 (32-bit) architecture, integrating historical PCC-ND500 compiler with NDIX-C assembler and linker, plus modern inspection tools.
