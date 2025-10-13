@@ -1232,6 +1232,71 @@ void print_statistics(FILE *out) {
     fprintf(out, "  Opcode sizes: %d x 1-byte, %d x 2-byte\n", one_byte_opcodes, two_byte_opcodes);
     fprintf(out, "  Average opcode size: %.2f bytes\n", 
             (one_byte_opcodes * 1.0 + two_byte_opcodes * 2.0) / total);
+    fprintf(out, "\n");
+    
+    /* Detect duplicates and aliases */
+    fprintf(out, "OPCODE ALIASING AND DUPLICATES\n");
+    fprintf(out, "─────────────────────────────────────────────────────────────\n");
+    
+    typedef struct { uint16_t opcode; int variant; const char* mnemonic; } OpcodeEntry;
+    OpcodeEntry *seen_opcodes = calloc(2000, sizeof(OpcodeEntry));
+    int seen_count = 0;
+    int total_duplicates = 0;
+    int intentional_aliases = 0;
+    
+    /* Scan for duplicates including register variants */
+    for (int i = 0; instr_tab[i].name != NULL; i++) {
+        struct instr *instr = &instr_tab[i];
+        int dts_count = (instr->variants & 0x07) ? (instr->variants & 0x07) : 1;
+        int dir_count = (instr->variants >> 3) ? (instr->variants >> 3) : 1;
+        int total_variants = dts_count * dir_count;
+        
+        for (int v = 0; v < total_variants; v++) {
+            uint16_t base_opcode = instr->codes[v];
+            int has_reg_variants = (instr->prefixes & 0x40) ? 1 : 0;
+            int reg_count = has_reg_variants ? 4 : 1;
+            
+            for (int r = 0; r < reg_count; r++) {
+                uint16_t actual_opcode = base_opcode + r;
+                
+                /* Check if we've seen this opcode */
+                for (int s = 0; s < seen_count; s++) {
+                    if (seen_opcodes[s].opcode == actual_opcode) {
+                        total_duplicates++;
+                        /* Check if intentional W=F alias */
+                        if (strcmp(instr->name, seen_opcodes[s].mnemonic) == 0 && 
+                            seen_opcodes[s].variant == 3 && v == 4) {
+                            intentional_aliases++;
+                        }
+                        goto next_opcode;
+                    }
+                }
+                
+                /* Track this opcode */
+                if (seen_count < 2000) {
+                    seen_opcodes[seen_count].opcode = actual_opcode;
+                    seen_opcodes[seen_count].variant = v;
+                    seen_opcodes[seen_count].mnemonic = instr->name;
+                    seen_count++;
+                }
+                
+                next_opcode:;
+            }
+        }
+    }
+    
+    fprintf(out, "  Intentional W=F aliases:   %d (per ND-500 spec)\n", intentional_aliases);
+    fprintf(out, "  Source table duplicates:   %d (bugs in 1987 tables)\n", total_duplicates - intentional_aliases);
+    fprintf(out, "  Total duplicate opcodes:   %d\n", total_duplicates);
+    fprintf(out, "  Unique opcodes generated:  %d\n", seen_count);
+    
+    if (intentional_aliases > 0) {
+        fprintf(out, "\n  Note: F (float) variants of LADDR/RLADDR/BLADDR are aliases\n");
+        fprintf(out, "        of W (word) variants. This is intentional per the ND-500\n");
+        fprintf(out, "        specification for improved code readability.\n");
+    }
+    
+    free(seen_opcodes);
     
     fprintf(out, "\n═══════════════════════════════════════════════════════════════\n");
 }
@@ -1480,6 +1545,13 @@ int main(int argc, char *argv[]) {
         return 0;
     }
     
+    /* Duplicate tracking for validation */
+    typedef struct { uint16_t opcode; int variant; const char* mnemonic; } SeenOpcode;
+    SeenOpcode* seen = calloc(2000, sizeof(SeenOpcode));  /* Track up to 2000 opcodes */
+    int seen_count = 0;
+    int duplicate_count = 0;
+    int alias_count = 0;
+    
     /* Process all instructions */
     int total_count = 0;
     int disasm_entry_count = 0;  /* Separate counter for disasm format (includes register variants) */
@@ -1502,12 +1574,48 @@ int main(int argc, char *argv[]) {
                 /* Generate entry for each register variant (R1, R2, R3, R4) */
                 for (int r = 0; r < reg_count; r++) {
                     /* Adjust opcode for register variant */
-                    instr->codes[v] = base_opcode + r;
-                    print_csharp_instruction(output, instr, v);
-                    if (total_count > 0 && total_count % 10 == 0) {
-                        fprintf(output, "\n");  /* Blank line every 10 instructions */
+                    uint16_t actual_opcode = base_opcode + r;
+                    instr->codes[v] = actual_opcode;
+                    
+                    /* Check for duplicates */
+                    int is_duplicate = 0;
+                    int is_intentional_alias = 0;
+                    for (int s = 0; s < seen_count; s++) {
+                        if (seen[s].opcode == actual_opcode) {
+                            /* Check if this is intentional W=F alias (W=variant 3, F=variant 4) */
+                            if (strcmp(instr->name, seen[s].mnemonic) == 0 && 
+                                seen[s].variant == 3 && v == 4) {
+                                fprintf(stderr, "INFO: Opcode 0x%04X (%s): F variant is alias of W (intentional per ND-500 spec)\n", 
+                                        actual_opcode, instr->name);
+                                is_intentional_alias = 1;
+                                alias_count++;
+                            } else {
+                                fprintf(stderr, "DUPLICATE OPCODE: 0x%04X:\n", actual_opcode);
+                                fprintf(stderr, "  First:  %-10s variant=%d\n", seen[s].mnemonic, seen[s].variant);
+                                fprintf(stderr, "  Second: %-10s variant=%d\n", instr->name, v);
+                                fprintf(stderr, "  Policy: SKIP second (keep lowest variant)\n\n");
+                            }
+                            is_duplicate = 1;
+                            duplicate_count++;
+                            break;
+                        }
                     }
-                    total_count++;
+                    
+                    if (!is_duplicate) {
+                        print_csharp_instruction(output, instr, v);
+                        if (total_count > 0 && total_count % 10 == 0) {
+                            fprintf(output, "\n");  /* Blank line every 10 instructions */
+                        }
+                        
+                        /* Track this opcode */
+                        if (seen_count < 2000) {
+                            seen[seen_count].opcode = actual_opcode;
+                            seen[seen_count].variant = v;
+                            seen[seen_count].mnemonic = instr->name;
+                            seen_count++;
+                        }
+                        total_count++;
+                    }
                 }
                 /* Restore original opcode */
                 instr->codes[v] = base_opcode;
@@ -1656,6 +1764,24 @@ int main(int argc, char *argv[]) {
         fprintf(output, "        }\n");
         fprintf(output, "    }\n");
         fprintf(output, "}\n");
+        
+        /* Report duplicates to stderr */
+        if (duplicate_count > 0 || alias_count > 0) {
+            fprintf(stderr, "\n═══════════════════════════════════════\n");
+            fprintf(stderr, "OPCODE GENERATION SUMMARY\n");
+            fprintf(stderr, "═══════════════════════════════════════\n");
+            if (alias_count > 0) {
+                fprintf(stderr, "Intentional aliases: %d (F=W variants, per spec)\n", alias_count);
+                fprintf(stderr, "  → F variants skipped (W variant used)\n");
+                fprintf(stderr, "  → Instructions: LADDR, RLADDR, BLADDR\n");
+            }
+            if (duplicate_count - alias_count > 0) {
+                fprintf(stderr, "Duplicate bugs: %d (source table errors)\n", duplicate_count - alias_count);
+                fprintf(stderr, "  → Policy: Kept first occurrence\n");
+            }
+            fprintf(stderr, "\nTotal unique opcodes: %d\n", seen_count);
+            fprintf(stderr, "═══════════════════════════════════════\n\n");
+        }
     } else if (format == FORMAT_TEXT) {
         fprintf(output, "\nTotal: %d instruction variants\n", total_count);
     } else if (format == FORMAT_JSON) {
@@ -1674,6 +1800,9 @@ int main(int argc, char *argv[]) {
         fprintf(output, "#endif /* ND500_INSTRUCTIONS_H */\n");
     }
     
+    /* Cleanup */
+    if (seen) free(seen);
+    
     if (output_file) {
         fclose(output);
         if (format == FORMAT_DISASM) {
@@ -1681,6 +1810,9 @@ int main(int argc, char *argv[]) {
                     total_count, disasm_entry_count, output_file);
         } else {
             fprintf(stderr, "Generated %d instructions to %s\n", total_count, output_file);
+        }
+        if (duplicate_count > 0 && format == FORMAT_CSHARP) {
+            fprintf(stderr, "(%d duplicates were detected and skipped)\n", duplicate_count);
         }
     }
     
