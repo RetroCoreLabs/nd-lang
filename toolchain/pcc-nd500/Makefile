@@ -1,13 +1,19 @@
 # Top-level Makefile for PCC-ND500 Toolchain
 # Builds all components and installs binaries to bin/
 
-.PHONY: all compiler assembler linker tools nd500-dump nd500-dis clean install install-system uninstall-system test help
+.PHONY: all libaout compiler assembler linker tools nd500-dump nd500-dis nd500-opcodes nd500-splitseg clean install install-system uninstall-system test help
 
 # Build everything
-all: compiler assembler linker tools
+all: libaout compiler assembler linker tools
 	@echo ""
 	@echo "✓ Build complete! Binaries in bin/"
 	@ls -lh bin/ | grep -E "^-" | awk '{print "  " $$9 " (" $$5 ")"}'
+
+# Build shared a.out library (needed by tools)
+libaout:
+	@echo "Building libaout..."
+	@$(MAKE) -C src/lib/aout
+	@echo "✓ libaout.a built in src/lib/aout/"
 
 # Build compiler (cc, cc1, cc2, cpp)
 compiler:
@@ -27,18 +33,35 @@ linker:
 	@$(MAKE) -C src/nd500-ld SANITIZE=1
 	@echo "✓ Linker built and installed to bin/nd500-ld"
 
-# Build tools (nd500-dump, nd500-dis)
-tools: nd500-dump nd500-dis
+# Build tools (nd500-dump, nd500-opcodes, nd500-dis, nd500-splitseg, nd500-gentest)
+# Note: nd500-dis depends on nd500-opcodes (generates nd500_instructions.h)
+# Note: nd500-dump and nd500-dis depend on libaout
+tools: libaout nd500-dump nd500-opcodes nd500-dis nd500-splitseg nd500-gentest
 
-nd500-dump:
+nd500-dump: libaout
 	@echo "Building nd500-dump..."
 	@$(MAKE) -C src/nd500-dump
 	@echo "✓ nd500-dump built and installed to bin/"
 
-nd500-dis:
+nd500-opcodes:
+	@echo "Building nd500-opcodes..."
+	@$(MAKE) -C src/nd500-opcodes
+	@echo "✓ nd500-opcodes built and installed to bin/"
+
+nd500-dis: libaout nd500-opcodes
 	@echo "Building nd500-dis..."
 	@$(MAKE) -C src/nd500-dis
 	@echo "✓ nd500-dis built and installed to bin/"
+
+nd500-splitseg:
+	@echo "Building nd500-splitseg..."
+	@$(MAKE) -C src/nd500-splitseg
+	@echo "✓ nd500-splitseg built and installed to bin/"
+
+nd500-gentest:
+	@echo "Building nd500-gentest..."
+	@$(MAKE) -C src/nd500-gentest
+	@echo "✓ nd500-gentest built and installed to bin/"
 
 # Install/update binaries (already done by component builds)
 install: all
@@ -51,8 +74,10 @@ install-system: all
 	@install -m 755 bin/nd500-ld /usr/local/bin/
 	@install -m 755 bin/nd500-dump /usr/local/bin/
 	@install -m 755 bin/nd500-dis /usr/local/bin/
+	@install -m 755 bin/nd500-opcodes /usr/local/bin/
+	@install -m 755 bin/nd500-splitseg /usr/local/bin/
 	@echo "✓ Installed to /usr/local/bin/"
-	@echo "  nd500-as, nd500-ld, nd500-dump, nd500-dis"
+	@echo "  nd500-as, nd500-ld, nd500-dump, nd500-dis, nd500-opcodes, nd500-splitseg"
 
 # Uninstall from system
 uninstall-system:
@@ -61,6 +86,8 @@ uninstall-system:
 	@rm -f /usr/local/bin/nd500-ld
 	@rm -f /usr/local/bin/nd500-dump
 	@rm -f /usr/local/bin/nd500-dis
+	@rm -f /usr/local/bin/nd500-opcodes
+	@rm -f /usr/local/bin/nd500-splitseg
 	@echo "✓ Uninstalled"
 
 # Run tests
@@ -71,11 +98,15 @@ test: all
 # Clean everything
 clean:
 	@echo "Cleaning build artifacts..."
+	@$(MAKE) -C src/lib/aout clean
 	@$(MAKE) -C src/compiler clean
 	@$(MAKE) -C src/nd500-as clean
 	@$(MAKE) -C src/nd500-ld clean
 	@$(MAKE) -C src/nd500-dump clean
 	@$(MAKE) -C src/nd500-dis clean
+	@$(MAKE) -C src/nd500-opcodes clean
+	@$(MAKE) -C src/nd500-splitseg clean
+	@$(MAKE) -C src/nd500-gentest clean
 	@$(MAKE) -C tests/tools clean
 	@echo "✓ Clean complete"
 
@@ -91,7 +122,7 @@ help:
 	@echo "  make compiler       - Build only compiler (cc, cc1, cc2, cpp)"
 	@echo "  make assembler      - Build only assembler (nd500-as)"
 	@echo "  make linker         - Build only linker (nd500-ld)"
-	@echo "  make tools          - Build only tools (nd500-dump, nd500-dis)"
+	@echo "  make tools          - Build only tools (nd500-dump, nd500-dis, nd500-opcodes, nd500-splitseg)"
 	@echo "  make install        - Install all binaries to bin/"
 	@echo "  make install-system - Install tools to /usr/local/bin (requires sudo)"
 	@echo "  make uninstall-system - Remove tools from /usr/local/bin (requires sudo)"
@@ -104,10 +135,12 @@ help:
 	@echo "  All binaries are installed to: bin/"
 	@echo ""
 	@echo "Components:"
-	@echo "  - Compiler:     src/compiler/     → bin/cc, bin/cc1, bin/cc2, bin/cpp"
-	@echo "  - Assembler:    src/nd500-as/     → bin/nd500-as"
-	@echo "  - Linker:       src/nd500-ld/     → bin/nd500-ld"
-	@echo "  - nd500-dump:   src/nd500-dump/   → bin/nd500-dump"
-	@echo "  - nd500-dis:    src/nd500-dis/    → bin/nd500-dis"
-	@echo "  - Python tools: tools/            → Helper scripts"
+	@echo "  - Compiler:      src/compiler/      → bin/cc, bin/cc1, bin/cc2, bin/cpp"
+	@echo "  - Assembler:     src/nd500-as/      → bin/nd500-as"
+	@echo "  - Linker:        src/nd500-ld/      → bin/nd500-ld"
+	@echo "  - nd500-dump:    src/nd500-dump/    → bin/nd500-dump"
+	@echo "  - nd500-dis:     src/nd500-dis/     → bin/nd500-dis"
+	@echo "  - nd500-opcodes:  src/nd500-opcodes/  → bin/nd500-opcodes (instruction metadata)"
+	@echo "  - nd500-splitseg: src/nd500-splitseg/ → bin/nd500-splitseg (PSEG/DSEG splitter)"
+	@echo "  - Python tools:   tools/              → Helper scripts"
 

@@ -815,8 +815,8 @@ load1arg(cp)
 		}
 		while (ldrand())
 			continue;
-		cfree((char *)tab);
-		cfree(tabstr);
+		free((char *)tab);
+		free(tabstr);
 		nextlibp(-1);
 		break;
 
@@ -1630,8 +1630,8 @@ load2td(creloc, position, b1, b2)
 	bwrite(codep, codesz, b1);
 	if (rflag)
 		bwrite(relp, relsz, b2);
-	cfree((char *)relp);
-	cfree(codep);
+	free((char *)relp);
+	free(codep);
 }
 
 finishout()
@@ -2236,7 +2236,8 @@ long
 getlong(cp)
 	char *cp;
 {
-	register i, tw = 0;
+	register int i;
+	register unsigned long tw = 0;
 	unsigned long junk;
 
 	for(i=0; i<4; i++){
@@ -2247,7 +2248,7 @@ getlong(cp)
 		tw = (tw << 8) | junk;
 	}
 
-	return(tw);
+	return((long)tw);
 }
 
 /*
@@ -2275,15 +2276,16 @@ short
 getshrt(cp)
 	char *cp;
 {
-	register i, tw = 0;
-	char junk;
+	register int i;
+	register unsigned int tw = 0;
+	unsigned char junk;
 
 	for(i=0; i<2; i++){
 		junk = *(cp+i);				/* get a byte */
 		tw = (tw << 8) | (unsigned long)junk;
 	}
 
-	return(tw);
+	return((short)tw);
 }
 
 /*

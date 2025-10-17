@@ -306,12 +306,12 @@ struct pdop__parsed_operand *or_p;
     |   post-linker value is already known (ie: a non-relocating             |
     |   literal value) then it is safe to mark it as evaluated.              |
     `-----------------------------------------------------------------------*/
-    or_p->eval = (!expr_p || (P1_LIT(expr_p) && !(expr_p->rel_p)));
+    or_p->eval = (expr_p && P1_LIT(expr_p) && !(expr_p->rel_p));
 
     /*-------------------------------------------------------------------:
     | Determine the smallest possible Data Part size.                    |
     `-------------------------------------------------------------------*/
-    if (or_p->eval && or_p->expr) {
+    if (or_p->eval) {
 	/*---------------------------------------------------------------:
 	| Expression was evaluated. Determine smallest possible Data     |
 	| Part Length according to Operand Specifier, any Implicit Data  |
@@ -323,43 +323,43 @@ struct pdop__parsed_operand *or_p;
 	if (!min_size(o_type & (O_ALL + O_DISP), template & O_DPLS,
 		      &or_p->expr->x.num, &or_p->sz)) {
 
-	    /* 
-	     *  Data Part might be -128:127 or 0:255 (produced by compiler) 
-	     * 
-	     *	Warning suppressed to avoid to get it with instructions such
-	     *  as "by1 := $250" or "h1 := $65500".
-	     *  iywarn("Operand %d - Data Part too large", op_count);  
-	     */
-	    /* -- Choose largest possible -- */
-	    max_size(o_type & O_ALL, template & O_DPLS, &or_p->sz);
-	    return;
-	}
-	if (dpls) {
-	    /*---------------------------------------------------------------:
-	    | DPLS was stated explicitly, if too small - warn & override.    |
-	    `---------------------------------------------------------------*/
-	    if (dpls < or_p->sz) {
-		/* next 5 lines added enable force single prec.  85-01-15 IHJ */
-		if ((or_p->expr->x.num.type == T_DOUBLE) && (dpls == O_WS)) {
-		    /* --- Can make it a single-precision float --- */
-		    or_p->sz = dpls;
+		/* 
+		 *  Data Part might be -128:127 or 0:255 (produced by compiler) 
+		 * 
+		 *	Warning suppressed to avoid to get it with instructions such
+		 *  as "by1 := $250" or "h1 := $65500".
+		 *  iywarn("Operand %d - Data Part too large", op_count);  
+		 */
+		/* -- Choose largest possible -- */
+		max_size(o_type & O_ALL, template & O_DPLS, &or_p->sz);
+		return;
+	    }
+	    if (dpls) {
+		/*---------------------------------------------------------------:
+		| DPLS was stated explicitly, if too small - warn & override.    |
+		`---------------------------------------------------------------*/
+		if (dpls < or_p->sz) {
+		    /* next 5 lines added enable force single prec.  85-01-15 IHJ */
+		    if ((or_p->expr->x.num.type == T_DOUBLE) && (dpls == O_WS)) {
+			/* --- Can make it a single-precision float --- */
+			or_p->sz = dpls;
+		    } else {
+			/* --- Data Part is too big --- */
+			yywarn("Operand %d: %s is too small - overridden by %s",
+				op_count, dpls_str(dpls), dpls_str(or_p->sz));
+		    }
 		} else {
-		    /* --- Data Part is too big --- */
-		    yywarn("Operand %d: %s is too small - overridden by %s",
-			    op_count, dpls_str(dpls), dpls_str(or_p->sz));
-		}
-	    } else {
-		/*-----------------------------------------------------------:
-		| DPLS was not too small, but is it too big ?                |
-		`-----------------------------------------------------------*/
-		or_p->sz = dpls;
-		if (!check_size(o_type & O_ALL, template & O_DPLS, dpls)) {
-		    yyerror("Operand %d - invalid Data Part Length Specifier",
-			     op_count);
-		    return;
+		    /*-----------------------------------------------------------:
+		    | DPLS was not too small, but is it too big ?                |
+		    `-----------------------------------------------------------*/
+		    or_p->sz = dpls;
+		    if (!check_size(o_type & O_ALL, template & O_DPLS, dpls)) {
+			yyerror("Operand %d - invalid Data Part Length Specifier",
+				 op_count);
+			return;
+		    }
 		}
 	    }
-	}
     } else {
 	/*-------------------------------------------------------------------:
 	| Expression cannot be evaluated in pass 1.                          |
@@ -936,7 +936,7 @@ ops_out()
 	/* ------------------ Output Data Part ------------------- */
 
 	i = op->sz >> 1;	/* This gives 0 if O_SS, but is fixed later */
-	if (op->eval && op->expr) {
+	if (op->eval) {
 	    /*
 	     * If the Data Part is a 6-bit (:s) non-Constant,
 	     * the address code will be the top 2 bits.
@@ -956,8 +956,10 @@ ops_out()
 		op->expr->x.num.value.i |=
 			op_code [prbit(op->mask >> N_DPLS)] [OC_S];
 	    }
-	    lit_add (if_nr, i, v_str_cvt (op->dptype, i, &(op->expr->x.num)));
-	    INC_SEG(C_SEG,i);
+	    if (op->expr) {
+	        lit_add (if_nr, i, v_str_cvt (op->dptype, i, &(op->expr->x.num)));
+	        INC_SEG(C_SEG,i);
+	    }
 
 	} else if (op->expr) {
 	    put_expr (if_nr, op->expr, op->dptype, i, op->maybe_pcrel);

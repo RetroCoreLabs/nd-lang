@@ -317,14 +317,27 @@ nd500-dump [options] file.o
 - `-s` - Symbol table
 - `-r` - Relocation information
 - `-t` - String table
-- `-a` - All of the above (most useful)
+- `-x` - Hex dump of text and data sections
+- `-a` - All metadata (equivalent to `-hsrt`)
 
 **Examples:**
 ```bash
-nd500-dump -a program.o          # Show everything
+nd500-dump -a program.o          # Show all metadata
 nd500-dump -h program.o          # Just header
 nd500-dump -s program.o          # Just symbols
+nd500-dump -x program.o          # Hex dump of code/data
+nd500-dump -hx program.o         # Header + hex dump
 ```
+
+**Hex Dump Format:**
+The `-x` option displays machine code in hexadecimal:
+```
+00000000  1a 08 c1 10 fc 0a c1 18  1a 0c c1 14 1a 10 c1 1c  |................|
+00000010  30 00 f0 8b 18 00                                 |0.....|
+```
+- Address column shows byte offset
+- 16 bytes per line with ASCII representation
+- Useful for verifying generated machine code
 
 ### nd500-dis (Disassembler)
 

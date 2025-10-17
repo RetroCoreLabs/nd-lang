@@ -3,8 +3,9 @@
  * 
  * Disassembles ND-500 machine code back to assembly with full addressing mode support
  * 
- * Usage: nd500-dis [-a] [-s offset] [-n count] file.o
+ * Usage: nd500-dis [-a] [-j] [-s offset] [-n count] file.o
  *   -a         Show addresses and hex bytes
+ *   -j         Output JSON format (for automated testing)
  *   -s offset  Start disassembly at offset (hex)
  *   -n count   Disassemble count instructions
  */
@@ -16,16 +17,361 @@
 #include <unistd.h>
 #include <errno.h>
 #include <stdint.h>
-#include "../include/nd500/a.out.h"
+#include <sys/stat.h>
+#include <cjson/cJSON.h>
+#include "nd500/a.out.h"
+#include "aout_utils.h"
 #include "nd500_instructions.h"
+#include "nd500_color.h"
 
 /* Maximum operands per instruction */
 #define MAX_OPERANDS 4
+
+/* File type detection */
+typedef enum {
+    FTYPE_AOUT,     /* a.out format with header */
+    FTYPE_RAW       /* Raw binary (PSEG/DSEG) */
+} FileType;
+
+/* Address mapping for display */
+typedef struct {
+    uint32_t virtual_base;   /* Base address for display (default: 0) */
+    uint32_t file_offset;    /* Current offset in file */
+    size_t   size;           /* Total size of segment */
+} AddressMap;
+
+/* Symbol table entry */
+typedef struct {
+    char *name;
+    uint32_t value;
+    uint8_t type;
+} Symbol;
+
+/* Global symbol table */
+Symbol *symbols = NULL;
+int symbol_count = 0;
+
+/* Undefined external symbols */
+Symbol *undefined_externals = NULL;
+int undefined_count = 0;
+
+/* Full symbol table (all symbols in file order for relocation lookups) */
+Symbol *all_symbols = NULL;
+int all_symbol_count = 0;
+
+/* Relocation entries */
+typedef struct {
+    uint32_t address;      /* Address in segment being relocated */
+    int symbol_index;      /* Index into symbol table */
+    char *symbol_name;     /* Symbol name (if available) */
+    uint8_t is_undefined;  /* 1 if symbol is undefined external */
+} Relocation;
+
+Relocation *text_relocations = NULL;
+int text_reloc_count = 0;
 
 /* Command line options */
 int show_addresses = 0;
 int start_offset = 0;
 int instruction_count = -1;
+int json_output = 0;
+int use_octal = 0;  /* 0 = hex, 1 = octal */
+int show_symbols = 1;  /* 1 = show symbols (default on) */
+size_t max_bytes = 0;  /* 0 = no limit, otherwise max bytes to disassemble */
+FILE *output_fp = NULL;  /* Output file pointer (NULL = stdout) */
+AddressMap addr_map = {0, 0, 0};  /* Address mapping for display */
+
+/* Find symbol by address */
+Symbol *find_symbol_by_address(uint32_t address) {
+    for (int i = 0; i < symbol_count; i++) {
+        if (symbols[i].value == address && (symbols[i].type & N_TYPE) != N_UNDF) {
+            return &symbols[i];
+        }
+    }
+    return NULL;
+}
+
+/* Find symbol by name */
+Symbol *find_symbol_by_name(const char *name) {
+    for (int i = 0; i < symbol_count; i++) {
+        if (symbols[i].name && strcmp(symbols[i].name, name) == 0) {
+            return &symbols[i];
+        }
+    }
+    return NULL;
+}
+
+/* Read symbol table from file */
+int read_symbols(int fd, struct exec *hdr) {
+    if (hdr->a_syms == 0) {
+        return 0;  /* No symbols */
+    }
+    
+    /* Read symbol table */
+    int nsyms = hdr->a_syms / sizeof(struct nlist);
+    struct nlist *nlist_table = malloc(hdr->a_syms);
+    if (!nlist_table) {
+        fprintf(stderr, "Warning: Cannot allocate memory for symbols\n");
+        return -1;
+    }
+    
+    lseek(fd, N_SYMOFF(*hdr), SEEK_SET);
+    if (read(fd, nlist_table, hdr->a_syms) != hdr->a_syms) {
+        fprintf(stderr, "Warning: Cannot read symbol table\n");
+        free(nlist_table);
+        return -1;
+    }
+    
+    /* Read string table */
+    char *string_table = NULL;
+    uint32_t str_size = 0;
+    
+    lseek(fd, N_STROFF(*hdr), SEEK_SET);
+    if (read(fd, &str_size, sizeof(str_size)) == sizeof(str_size) && str_size > 4) {
+        string_table = malloc(str_size);
+        if (string_table) {
+            lseek(fd, N_STROFF(*hdr), SEEK_SET);
+            if (read(fd, string_table, str_size) != str_size) {
+                free(string_table);
+                string_table = NULL;
+            }
+        }
+    }
+    
+    /* Build ALL symbols array (for relocation lookups) */
+    all_symbols = malloc(nsyms * sizeof(Symbol));
+    if (!all_symbols) {
+        free(nlist_table);
+        if (string_table) free(string_table);
+        return -1;
+    }
+    
+    /* Build symbol array (for display) */
+    symbols = malloc(nsyms * sizeof(Symbol));
+    if (!symbols) {
+        free(all_symbols);
+        free(nlist_table);
+        if (string_table) free(string_table);
+        return -1;
+    }
+    
+    symbol_count = 0;
+    all_symbol_count = 0;
+    int undefc = 0;
+    
+    /* First pass: count undefined externals and populate all_symbols */
+    for (int i = 0; i < nsyms; i++) {
+        /* Get symbol name */
+        char *name = NULL;
+        if (string_table && nlist_table[i].n_un.n_strx > 0 && 
+            nlist_table[i].n_un.n_strx < str_size) {
+            name = strdup(string_table + nlist_table[i].n_un.n_strx);
+        }
+        
+        /* Store ALL symbols in file order (for relocation index lookups) */
+        all_symbols[all_symbol_count].name = name ? strdup(name) : NULL;
+        all_symbols[all_symbol_count].value = nlist_table[i].n_value;
+        all_symbols[all_symbol_count].type = nlist_table[i].n_type;
+        all_symbol_count++;
+        
+        int type = nlist_table[i].n_type & N_TYPE;
+        if (type == N_UNDF && (nlist_table[i].n_type & N_EXT)) {
+            undefc++;
+        }
+        
+        if (name) free(name);  /* Will re-duplicate in next pass */
+    }
+    
+    /* Allocate undefined externals array */
+    if (undefc > 0) {
+        undefined_externals = malloc(undefc * sizeof(Symbol));
+        if (!undefined_externals) {
+            fprintf(stderr, "Warning: Cannot allocate memory for undefined symbols\n");
+        }
+    }
+    
+    /* Second pass: populate filtered symbol arrays */
+    for (int i = 0; i < nsyms; i++) {
+        /* Get symbol name */
+        char *name = NULL;
+        if (string_table && nlist_table[i].n_un.n_strx > 0 && 
+            nlist_table[i].n_un.n_strx < str_size) {
+            name = strdup(string_table + nlist_table[i].n_un.n_strx);
+        }
+        
+        int type = nlist_table[i].n_type & N_TYPE;
+        
+        /* Check for undefined external */
+        if (type == N_UNDF && (nlist_table[i].n_type & N_EXT)) {
+            if (undefined_externals && undefined_count < undefc) {
+                undefined_externals[undefined_count].name = name;
+                undefined_externals[undefined_count].value = nlist_table[i].n_value;
+                undefined_externals[undefined_count].type = nlist_table[i].n_type;
+                undefined_count++;
+            } else if (name) {
+                free(name);
+            }
+        }
+        /* Include TEXT, DATA, BSS symbols */
+        else if (type == N_TEXT || type == N_DATA || type == N_BSS) {
+            symbols[symbol_count].name = name;
+            symbols[symbol_count].value = nlist_table[i].n_value;
+            symbols[symbol_count].type = nlist_table[i].n_type;
+            symbol_count++;
+        } else if (name) {
+            free(name);
+        }
+    }
+    
+    free(nlist_table);
+    if (string_table) free(string_table);
+    
+    return symbol_count;
+}
+
+/* Read relocation table and match with symbols */
+int read_relocations(int fd, struct exec *hdr) {
+    if (hdr->a_trsize == 0) {
+        return 0;  /* No relocations */
+    }
+    
+    int nrelocs = hdr->a_trsize / sizeof(struct relocation_info);
+    struct relocation_info *reloc_table = malloc(hdr->a_trsize);
+    if (!reloc_table) {
+        fprintf(stderr, "Warning: Cannot allocate memory for relocations\n");
+        return -1;
+    }
+    
+    /* Read relocation table */
+    lseek(fd, N_TXTOFF(*hdr) + hdr->a_text + hdr->a_data, SEEK_SET);
+    if (read(fd, reloc_table, hdr->a_trsize) != hdr->a_trsize) {
+        fprintf(stderr, "Warning: Cannot read relocation table\n");
+        free(reloc_table);
+        return -1;
+    }
+    
+    /* Allocate relocation array */
+    text_relocations = malloc(nrelocs * sizeof(Relocation));
+    if (!text_relocations) {
+        free(reloc_table);
+        return -1;
+    }
+    
+    /* Build simplified relocation array */
+    text_reloc_count = 0;
+    for (int i = 0; i < nrelocs; i++) {
+        text_relocations[text_reloc_count].address = reloc_table[i].r_address;
+        text_relocations[text_reloc_count].symbol_index = reloc_table[i].r_symbolnum;
+        text_relocations[text_reloc_count].symbol_name = NULL;
+        text_relocations[text_reloc_count].is_undefined = 0;
+        
+        /* If it's an external reference, find the symbol name */
+        if (reloc_table[i].r_extern) {
+            int sym_idx = reloc_table[i].r_symbolnum;
+            
+            /* Look up symbol name from all_symbols array */
+            if (sym_idx >= 0 && sym_idx < all_symbol_count) {
+                if (all_symbols[sym_idx].name) {
+                    text_relocations[text_reloc_count].symbol_name = strdup(all_symbols[sym_idx].name);
+                }
+                
+                /* Check if it's undefined */
+                int type = all_symbols[sym_idx].type & N_TYPE;
+                if (type == N_UNDF) {
+                    text_relocations[text_reloc_count].is_undefined = 1;
+                }
+            }
+        }
+        
+        text_reloc_count++;
+    }
+    
+    free(reloc_table);
+    return text_reloc_count;
+}
+
+/* Find relocation at a given address */
+Relocation *find_relocation_at_address(uint32_t address) {
+    for (int i = 0; i < text_reloc_count; i++) {
+        if (text_relocations[i].address == address) {
+            return &text_relocations[i];
+        }
+    }
+    return NULL;
+}
+
+/* Check if instruction is a branch/jump/call */
+int is_branch_instruction(const char *mnemonic) {
+    if (!mnemonic) return 0;
+    return (strncmp(mnemonic, "if", 2) == 0 ||
+            strcmp(mnemonic, "go") == 0 ||
+            strcmp(mnemonic, "call") == 0 ||
+            strcmp(mnemonic, "callg") == 0 ||
+            strncmp(mnemonic, "loop", 4) == 0);
+}
+
+/* Free symbol table */
+void free_symbols(void) {
+    if (symbols) {
+        for (int i = 0; i < symbol_count; i++) {
+            if (symbols[i].name) free(symbols[i].name);
+        }
+        free(symbols);
+        symbols = NULL;
+    }
+    symbol_count = 0;
+    
+    if (undefined_externals) {
+        for (int i = 0; i < undefined_count; i++) {
+            if (undefined_externals[i].name) free(undefined_externals[i].name);
+        }
+        free(undefined_externals);
+        undefined_externals = NULL;
+    }
+    undefined_count = 0;
+    
+    if (all_symbols) {
+        for (int i = 0; i < all_symbol_count; i++) {
+            if (all_symbols[i].name) free(all_symbols[i].name);
+        }
+        free(all_symbols);
+        all_symbols = NULL;
+    }
+    all_symbol_count = 0;
+    
+    if (text_relocations) {
+        for (int i = 0; i < text_reloc_count; i++) {
+            if (text_relocations[i].symbol_name) free(text_relocations[i].symbol_name);
+        }
+        free(text_relocations);
+        text_relocations = NULL;
+    }
+    text_reloc_count = 0;
+}
+
+/* Detect file type by reading header */
+FileType detect_file_type(int fd) {
+    struct exec hdr;
+
+    /* Try to read a.out header */
+    lseek(fd, 0, SEEK_SET);
+    if (read(fd, &hdr, sizeof(hdr)) != sizeof(hdr)) {
+        /* Can't read header, assume raw binary */
+        lseek(fd, 0, SEEK_SET);
+        return FTYPE_RAW;
+    }
+
+    /* Check for valid a.out magic */
+    if (N_BADMAG(hdr)) {
+        /* Not a valid a.out magic, assume raw binary */
+        lseek(fd, 0, SEEK_SET);
+        return FTYPE_RAW;
+    }
+
+    /* Valid a.out file */
+    lseek(fd, 0, SEEK_SET);
+    return FTYPE_AOUT;
+}
 
 /* Get data part size for an address code */
 int get_data_part_size(uint8_t addr_code) {
@@ -343,22 +689,36 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
     uint16_t opcode;
     uint8_t first_byte = code[offset];
     
-    if (first_byte >= 0xFC) {
+    /* For little-endian: long opcodes are 0xFC00-0xFFFF */
+    /* In memory: [low_byte] [high_byte], so check high byte >= 0xFC */
+    int is_long_opcode = 0;
+    if (offset + 1 < code_size) {
+        uint8_t second_byte = code[offset + 1];
+        is_long_opcode = (second_byte >= 0xFC);  /* Range 0xFC00-0xFFFF */
+    }
+    
+    if (is_long_opcode) {
         /* Long opcode (2 bytes) */
-        if (offset + 1 >= code_size) {
-            printf("[TRUNCATED]\n");
-            return 0;
-        }
         opcode = code[offset] | (code[offset + 1] << 8);
         if (show_addresses) {
-            sprintf(hex_bytes, "%04zx:  %02x %02x ", offset, code[offset], code[offset + 1]);
+            uint32_t display_addr = addr_map.virtual_base + offset;
+            if (use_octal) {
+                sprintf(hex_bytes, "%08o: %03o %03o ", display_addr, code[offset], code[offset + 1]);
+            } else {
+                sprintf(hex_bytes, "%08X: %02X %02X ", display_addr, code[offset], code[offset + 1]);
+            }
         }
         offset += 2;
     } else {
         /* Short opcode (1 byte) */
         opcode = first_byte;
         if (show_addresses) {
-            sprintf(hex_bytes, "%04zx:  %02x ", offset, first_byte);
+            uint32_t display_addr = addr_map.virtual_base + offset;
+            if (use_octal) {
+                sprintf(hex_bytes, "%08o: %03o ", display_addr, first_byte);
+            } else {
+                sprintf(hex_bytes, "%08X: %02X ", display_addr, first_byte);
+            }
         }
         offset += 1;
     }
@@ -367,9 +727,9 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
     const struct nd500_instruction *instr = lookup_instruction(opcode);
     if (!instr) {
         if (show_addresses) {
-            printf("%-24s", hex_bytes);
+            fprintf(output_fp, "%-24s", hex_bytes);
         }
-        printf("        ??? ; opcode 0x%04X\n", opcode);
+        fprintf(output_fp, "        ??? ; opcode 0x%04X\n", opcode);
         return offset - start_offset;
     }
     
@@ -377,81 +737,501 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
     build_mnemonic_string(mnemonic, sizeof(mnemonic), instr, opcode);
     
     /* === STEP 4: DECODE OPERANDS === */
-    for (int i = 0; i < instr->operands; i++) {
+    int num_operands = instr->operands;
+    int arg_count = 0;  /* For CALL/CALLG variable operands */
+    uint8_t arg_count_addr_code = 0;  /* Save address code for operand 1 */
+    size_t arg_count_offset = 0;  /* Save offset of operand 1 data */
+    int arg_count_data_size = 0;  /* Save data size of operand 1 */
+    
+    for (int i = 0; i < num_operands; i++) {
         if (offset >= code_size) {
             strcat(operands_str, "[TRUNCATED]");
             break;
         }
         
-        /* Handle prefix bytes (ALT, DESC) */
-        char op_prefix[32] = "";
-        while (offset < code_size) {
-            uint8_t byte = code[offset];
-            if (byte == 0xC8) {  /* ALT */
-                strcat(op_prefix, "ALT ");
-                if (show_addresses) {
-                    sprintf(hex_bytes + strlen(hex_bytes), "%02x ", byte);
-                }
-                offset++;
-            } else if (byte >= 0xF0 && byte <= 0xF3) {  /* DESC */
-                int desc_reg = (byte & 0x03) + 1;
-                char desc[16];
-                sprintf(desc, "DESC(r%d) ", desc_reg);
-                strcat(op_prefix, desc);
-                if (show_addresses) {
-                    sprintf(hex_bytes + strlen(hex_bytes), "%02x ", byte);
-                }
-                offset++;
+        char operand[64] = "";
+        int data_size = 0;  /* Track data size for this operand */
+        
+        /* Check if THIS SPECIFIC operand is DIRECT (check bit i in bitmask) */
+        int is_direct_operand = (instr->direct_operand_mask & (1 << i)) != 0;
+        
+        if (is_direct_operand) {
+            /* DIRECT operand: no address code, just raw bytes */
+            /* Size determination:
+               - CALL, INIT, ENTM, ENTF: operand 0 is always 4 bytes (word address)
+               - Branch instructions (GO, IF*GO): variant determines size (0=byte, 1=half, 2=word)
+               - Other direct operands: use variant */
+            
+            int disp_size;
+            if (strcmp(instr->mnemonic, "call") == 0 || 
+                strcmp(instr->mnemonic, "callg") == 0 ||
+                strcmp(instr->mnemonic, "init") == 0 ||
+                strcmp(instr->mnemonic, "entm") == 0 ||
+                strcmp(instr->mnemonic, "entf") == 0) {
+                /* These always use 4-byte absolute addresses for operand 0 */
+                disp_size = 4;
+            } else if (instr->variants == 2) {
+                disp_size = 4;  /* Word */
+            } else if (instr->variants == 1) {
+                disp_size = 2;  /* Halfword */
             } else {
-                break;  /* Not a prefix */
+                disp_size = 1;  /* Byte */
             }
-        }
-        
-        /* Read address code */
-        if (offset >= code_size) {
-            strcat(operands_str, "[NO_ADDR_CODE]");
-            break;
-        }
-        uint8_t addr_code = code[offset];
-        if (show_addresses) {
-            sprintf(hex_bytes + strlen(hex_bytes), "%02x ", addr_code);
-        }
-        offset++;
-        
-        /* Decode addressing mode */
-        char operand[64];
-        int data_size = decode_addressing_mode(addr_code, code, offset, code_size, 
-                                              operand, sizeof(operand));
-        
-        /* Show data bytes */
-        if (show_addresses && data_size > 0) {
-            for (int j = 0; j < data_size && j < 8; j++) {
-                if (offset + j < code_size) {
-                    sprintf(hex_bytes + strlen(hex_bytes), "%02x ", code[offset + j]);
+            
+            if (disp_size == 4 && offset + 3 < code_size) {
+                /* Word displacement */
+                int32_t disp = read_signed_dword(code, offset);
+                
+                /* For branch instructions, calculate target and check for symbol */
+                if (show_symbols && (strncmp(instr->mnemonic, "if", 2) == 0 || 
+                    strcmp(instr->mnemonic, "go") == 0 || strncmp(instr->mnemonic, "loop", 4) == 0)) {
+                    uint32_t target = start_offset + disp;
+                    Symbol *target_sym = find_symbol_by_address(target);
+                    if (target_sym && target_sym->name) {
+                        snprintf(operand, sizeof(operand), "%s  ; $%d", target_sym->name, disp);
+                    } else {
+                        snprintf(operand, sizeof(operand), "$%d", disp);
+                    }
+                } else {
+                    snprintf(operand, sizeof(operand), "$%d", disp);
+                }
+                
+                if (show_addresses) {
+                    if (use_octal) {
+                        sprintf(hex_bytes + strlen(hex_bytes), "%03o %03o %03o %03o ", 
+                                code[offset], code[offset + 1], code[offset + 2], code[offset + 3]);
+                    } else {
+                        sprintf(hex_bytes + strlen(hex_bytes), "%02X %02X %02X %02X ", 
+                                code[offset], code[offset + 1], code[offset + 2], code[offset + 3]);
+                    }
+                }
+                data_size = 4;
+                offset += 4;
+            } else if (instr->variants == 1 && offset + 1 < code_size) {
+                /* Halfword displacement */
+                int16_t disp = read_signed_word(code, offset);
+                
+                /* For branch instructions, calculate target and check for symbol */
+                if (show_symbols && (strncmp(instr->mnemonic, "if", 2) == 0 || 
+                    strcmp(instr->mnemonic, "go") == 0 || strncmp(instr->mnemonic, "loop", 4) == 0)) {
+                    uint32_t target = start_offset + disp;
+                    Symbol *target_sym = find_symbol_by_address(target);
+                    if (target_sym && target_sym->name) {
+                        snprintf(operand, sizeof(operand), "%s  ; $%d", target_sym->name, disp);
+                    } else {
+                        snprintf(operand, sizeof(operand), "$%d", disp);
+                    }
+                } else {
+                    snprintf(operand, sizeof(operand), "$%d", disp);
+                }
+                
+                if (show_addresses) {
+                    if (use_octal) {
+                        sprintf(hex_bytes + strlen(hex_bytes), "%03o %03o ", 
+                                code[offset], code[offset + 1]);
+                    } else {
+                        sprintf(hex_bytes + strlen(hex_bytes), "%02X %02X ", 
+                                code[offset], code[offset + 1]);
+                    }
+                }
+                data_size = 2;
+                offset += 2;
+            } else if (offset < code_size) {
+                /* Byte displacement */
+                int8_t disp = (int8_t)code[offset];
+                
+                /* For branch instructions, calculate target and check for symbol */
+                if (show_symbols && (strncmp(instr->mnemonic, "if", 2) == 0 || 
+                    strcmp(instr->mnemonic, "go") == 0 || strncmp(instr->mnemonic, "loop", 4) == 0)) {
+                    uint32_t target = start_offset + disp;
+                    Symbol *target_sym = find_symbol_by_address(target);
+                    if (target_sym && target_sym->name) {
+                        snprintf(operand, sizeof(operand), "%s  ; $%d", target_sym->name, disp);
+                    } else {
+                        snprintf(operand, sizeof(operand), "$%d", disp);
+                    }
+                } else {
+                    snprintf(operand, sizeof(operand), "$%d", disp);
+                }
+                
+                if (show_addresses) {
+                    if (use_octal) {
+                        sprintf(hex_bytes + strlen(hex_bytes), "%03o ", code[offset]);
+                    } else {
+                        sprintf(hex_bytes + strlen(hex_bytes), "%02X ", code[offset]);
+                    }
+                }
+                data_size = 1;
+                offset += 1;
+            } else {
+                strcpy(operand, "[INCOMPLETE]");
+                data_size = 0;
+            }
+        } else {
+            /* GENERAL operand: standard address code + data part */
+            
+            /* Handle prefix bytes (ALT, DESC) */
+            char op_prefix[32] = "";
+            while (offset < code_size) {
+                uint8_t byte = code[offset];
+                if (byte == 0xC8) {  /* ALT */
+                    strcat(op_prefix, "ALT ");
+                    if (show_addresses) {
+                        if (use_octal) {
+                            sprintf(hex_bytes + strlen(hex_bytes), "%03o ", byte);
+                        } else {
+                            sprintf(hex_bytes + strlen(hex_bytes), "%02X ", byte);
+                        }
+                    }
+                    offset++;
+                } else if (byte >= 0xF0 && byte <= 0xF3) {  /* DESC */
+                    int desc_reg = (byte & 0x03) + 1;
+                    char desc[16];
+                    sprintf(desc, "DESC(r%d) ", desc_reg);
+                    strcat(op_prefix, desc);
+                    if (show_addresses) {
+                        if (use_octal) {
+                            sprintf(hex_bytes + strlen(hex_bytes), "%03o ", byte);
+                        } else {
+                            sprintf(hex_bytes + strlen(hex_bytes), "%02X ", byte);
+                        }
+                    }
+                    offset++;
+                } else {
+                    break;  /* Not a prefix */
                 }
             }
+            
+            /* Read address code */
+            if (offset >= code_size) {
+                strcat(operands_str, "[NO_ADDR_CODE]");
+                break;
+            }
+            uint8_t addr_code = code[offset];
+            
+            /* Save for CALL/CALLG operand 1 (arg count) */
+            if ((strcmp(instr->mnemonic, "call") == 0 || strcmp(instr->mnemonic, "callg") == 0) && i == 1) {
+                arg_count_addr_code = addr_code;
+                arg_count_offset = offset + 1;  /* After address code byte */
+            }
+            if (show_addresses) {
+                if (use_octal) {
+                    sprintf(hex_bytes + strlen(hex_bytes), "%03o ", addr_code);
+                } else {
+                    sprintf(hex_bytes + strlen(hex_bytes), "%02X ", addr_code);
+                }
+            }
+            offset++;
+            
+            /* Decode addressing mode */
+            data_size = decode_addressing_mode(addr_code, code, offset, code_size, 
+                                              operand, sizeof(operand));
+            
+            /* Save data size for CALL/CALLG operand 1 (arg count) */
+            if ((strcmp(instr->mnemonic, "call") == 0 || strcmp(instr->mnemonic, "callg") == 0) && i == 1) {
+                arg_count_data_size = data_size;
+            }
+            
+            /* Show data bytes */
+            if (show_addresses && data_size > 0) {
+                for (int j = 0; j < data_size && j < 8; j++) {
+                    if (offset + j < code_size) {
+                        if (use_octal) {
+                            sprintf(hex_bytes + strlen(hex_bytes), "%03o ", code[offset + j]);
+                        } else {
+                            sprintf(hex_bytes + strlen(hex_bytes), "%02X ", code[offset + j]);
+                        }
+                    }
+                }
+            }
+            
+            offset += data_size;
+            
+            /* Add prefix to operand string */
+            if (op_prefix[0]) {
+                char prefixed[96];
+                snprintf(prefixed, sizeof(prefixed), "%s%s", op_prefix, operand);
+                strcpy(operand, prefixed);
+            }
         }
-        
-        offset += data_size;
         
         /* Build operands string */
         if (i > 0) strcat(operands_str, ",");
-        strcat(operands_str, op_prefix);
         strcat(operands_str, operand);
+        
+        /* SPECIAL HANDLING FOR CALL/CALLG: After operand 1 (arg count), 
+           extract the count and add that many more operands to decode */
+        if ((strcmp(instr->mnemonic, "call") == 0 || strcmp(instr->mnemonic, "callg") == 0) && i == 1) {
+            /* Operand 1 should be argument count - extract the value */
+            /* For short constant (0x00-0x3F): value is in lower 6 bits */
+            /* For constant byte (0xCD + byte): read the byte */
+            if (arg_count_addr_code < 0x40) {
+                /* Short constant */
+                arg_count = arg_count_addr_code & 0x3F;
+            } else if (arg_count_addr_code == 0xCD && arg_count_data_size == 1 && 
+                       arg_count_offset < code_size) {
+                /* Constant byte */
+                arg_count = code[arg_count_offset];
+            } else {
+                /* Other addressing mode - can't determine count statically */
+                arg_count = 0;  /* Will show as unknown */
+            }
+            /* Add argument operands to decode */
+            num_operands += arg_count;
+        }
     }
     
-    /* === STEP 5: PRINT INSTRUCTION === */
+    /* === STEP 5: CHECK FOR RELOCATIONS/UNRESOLVED EXTERNALS AND BRANCH TARGETS === */
+    char reloc_comment[256] = "";
+
+    /* Check if there's a relocation within this instruction's range */
+    Relocation *reloc = NULL;
+    for (uint32_t check_addr = start_offset; check_addr < offset; check_addr++) {
+        reloc = find_relocation_at_address(check_addr);
+        if (reloc && reloc->symbol_name) {
+            if (reloc->is_undefined) {
+                snprintf(reloc_comment, sizeof(reloc_comment), "  ; %s (UNRESOLVED)", reloc->symbol_name);
+            } else {
+                snprintf(reloc_comment, sizeof(reloc_comment), "  ; -> %s", reloc->symbol_name);
+            }
+            break;  /* Only show first relocation */
+        }
+    }
+
+    /* For CALL/BRANCH instructions without relocations, try to resolve target symbols */
+    if (!reloc && show_symbols && instr && is_branch_instruction(instr->mnemonic)) {
+        /* Calculate target address for direct operands */
+        uint32_t target = 0;
+        int found_target = 0;
+
+        /* Check if first operand is a direct operand (branch displacement or call address) */
+        int is_direct = (instr->direct_operand_mask & 1) != 0;
+
+        if (is_direct && num_operands > 0) {
+            /* Determine if this is PC-relative (branch) or absolute (call) */
+            int is_pc_relative = (strcmp(instr->mnemonic, "call") != 0 &&
+                                strcmp(instr->mnemonic, "callg") != 0);
+
+            if (is_pc_relative) {
+                /* PC-relative: target = current_pc + instruction_length + displacement */
+                /* Displacement is already in operands_str, but we need to calculate from raw bytes */
+                int32_t disp = 0;
+                /* Get displacement from the direct operand we already processed */
+                /* Look at variant to determine size */
+                int disp_size = (instr->variants == 2) ? 4 : ((instr->variants == 1) ? 2 : 1);
+
+                /* Read displacement from code starting after opcode */
+                size_t disp_offset = start_offset + (is_long_opcode ? 2 : 1);
+                if (disp_size == 4 && disp_offset + 3 < code_size) {
+                    disp = read_signed_dword(code, disp_offset);
+                    found_target = 1;
+                } else if (disp_size == 2 && disp_offset + 1 < code_size) {
+                    disp = read_signed_word(code, disp_offset);
+                    found_target = 1;
+                } else if (disp_size == 1 && disp_offset < code_size) {
+                    disp = (int8_t)code[disp_offset];
+                    found_target = 1;
+                }
+
+                if (found_target) {
+                    /* Calculate PC-relative target */
+                    target = (uint32_t)((int32_t)start_offset + (int32_t)(offset - start_offset) + disp);
+                }
+            } else {
+                /* Absolute address (call): target is in first operand */
+                /* Read absolute address from code starting after opcode */
+                size_t addr_offset = start_offset + (is_long_opcode ? 2 : 1);
+                if (addr_offset + 3 < code_size) {
+                    target = read_dword(code, addr_offset);
+                    found_target = 1;
+                }
+            }
+
+            /* Look up symbol at target address */
+            if (found_target) {
+                Symbol *target_sym = find_symbol_by_address(target);
+                if (target_sym && target_sym->name && !reloc_comment[0]) {
+                    snprintf(reloc_comment, sizeof(reloc_comment), "  ; -> <%s>", target_sym->name);
+                }
+            }
+        }
+    }
+    
+    /* === STEP 6: PRINT INSTRUCTION WITH COLORS === */
+    /* Determine instruction color (branch=red, regular=green) */
+    const char *instr_color = instr && is_branch_instruction(instr->mnemonic) ?
+                              color_branch() : color_instr();
+
+    /* Print address and hex bytes */
     if (show_addresses) {
-        printf("%-40s", hex_bytes);
+        /* Parse hex_bytes to separate address from bytes */
+        /* Format is "00000000: XX XX XX " */
+        char *colon = strchr(hex_bytes, ':');
+        if (colon) {
+            *colon = '\0';  /* Temporarily split */
+            fprintf(output_fp, "%s%s:%s %s%s%s",
+                   color_address(), hex_bytes, color_reset(),
+                   color_bytes(), colon + 2, color_reset());  /* +2 skips ": " */
+            *colon = ':';  /* Restore */
+            /* Add padding */
+            size_t hex_len = strlen(hex_bytes + (colon - hex_bytes + 2));
+            if (hex_len < 40) {
+                fprintf(output_fp, "%-*s", (int)(40 - (colon - hex_bytes + 2) - hex_len), "");
+            }
+        } else {
+            fprintf(output_fp, "%-40s", hex_bytes);
+        }
     }
-    
+
+    /* Print mnemonic with color */
     if (operands_str[0]) {
-        printf("%-12s %s\n", mnemonic, operands_str);
+        fprintf(output_fp, "%s%-12s%s %s%s%s",
+               instr_color, mnemonic, color_reset(),
+               color_oper(), operands_str, color_reset());
     } else {
-        printf("%s\n", mnemonic);
+        fprintf(output_fp, "%s%s%s", instr_color, mnemonic, color_reset());
+    }
+
+    /* Print relocation/branch target comment with color */
+    if (reloc_comment[0]) {
+        /* Check if it's UNRESOLVED or a symbol reference */
+        if (strstr(reloc_comment, "UNRESOLVED")) {
+            /* Show UNRESOLVED in red */
+            char *unresolved_pos = strstr(reloc_comment, " (UNRESOLVED)");
+            if (unresolved_pos) {
+                *unresolved_pos = '\0';
+                fprintf(output_fp, " %s%s%s %s(UNRESOLVED)%s",
+                       color_comment(), reloc_comment + 5, color_reset(),  /* +5 skips "  ; " */
+                       color_branch(), color_reset());
+                *unresolved_pos = ' ';
+            } else {
+                fprintf(output_fp, "%s%s%s", color_comment(), reloc_comment, color_reset());
+            }
+        } else if (strstr(reloc_comment, "->")) {
+            /* Symbol reference - use meta color */
+            fprintf(output_fp, "%s%s%s", color_meta(), reloc_comment, color_reset());
+        } else {
+            /* Regular comment */
+            fprintf(output_fp, "%s%s%s", color_comment(), reloc_comment, color_reset());
+        }
+    }
+
+    fprintf(output_fp, "\n");
+
+    return offset - start_offset;
+}
+
+/* Disassemble segment in JSON format */
+void disassemble_segment_json(uint8_t *code, size_t code_size, size_t start, size_t length) {
+    cJSON *root = cJSON_CreateObject();
+    cJSON *instructions = cJSON_CreateArray();
+    
+    size_t offset = start;
+    size_t end = start + length;
+    int count = 0;
+    
+    while (offset < end && offset < code_size) {
+        if (instruction_count > 0 && count >= instruction_count) break;
+        
+        size_t start_offset = offset;
+        
+        /* Read opcode */
+        uint16_t opcode;
+        int opcode_len;
+        
+        /* For little-endian: long opcodes are 0xFC00-0xFFFF */
+        /* In memory: [low_byte] [high_byte], so check high byte >= 0xFC */
+        int is_long_opcode = 0;
+        if (offset + 1 < code_size) {
+            uint8_t second_byte = code[offset + 1];
+            is_long_opcode = (second_byte >= 0xFC);  /* Range 0xFC00-0xFFFF */
+        }
+        
+        if (is_long_opcode) {
+            opcode = code[offset] | (code[offset + 1] << 8);
+            opcode_len = 2;
+        } else {
+            opcode = code[offset];
+            opcode_len = 1;
+        }
+        offset += opcode_len;
+        
+        /* Lookup instruction */
+        const struct nd500_instruction *instr = lookup_instruction(opcode);
+        if (!instr) {
+            offset++;
+            continue;
+        }
+        
+        /* Build mnemonic */
+        char mnemonic[64];
+        build_mnemonic_string(mnemonic, sizeof(mnemonic), instr, opcode);
+        
+        /* Create JSON object for this instruction */
+        cJSON *inst_obj = cJSON_CreateObject();
+        cJSON_AddNumberToObject(inst_obj, "address", start_offset);
+        cJSON_AddNumberToObject(inst_obj, "opcode", opcode);
+        cJSON_AddStringToObject(inst_obj, "mnemonic", instr->mnemonic);
+        cJSON_AddStringToObject(inst_obj, "full_mnemonic", mnemonic);
+        cJSON_AddNumberToObject(inst_obj, "opcode_length", opcode_len);
+        cJSON_AddNumberToObject(inst_obj, "operand_count", instr->operands);
+        
+        /* Decode operands */
+        cJSON *operands_array = cJSON_CreateArray();
+        for (int i = 0; i < instr->operands; i++) {
+            if (offset >= code_size) break;
+            
+            uint8_t addr_code = code[offset++];
+            cJSON *op_obj = cJSON_CreateObject();
+            cJSON_AddNumberToObject(op_obj, "address_code", addr_code);
+            
+            /* Decode addressing mode */
+            char operand[128];
+            int operand_bytes = decode_addressing_mode(addr_code, code, offset, code_size, operand, sizeof(operand));
+            offset += operand_bytes;
+            cJSON_AddStringToObject(op_obj, "text", operand);
+            cJSON_AddNumberToObject(op_obj, "bytes", operand_bytes);
+            
+            cJSON_AddItemToArray(operands_array, op_obj);
+        }
+        cJSON_AddItemToObject(inst_obj, "operands", operands_array);
+        
+        int total_length = offset - start_offset;
+        cJSON_AddNumberToObject(inst_obj, "total_length", total_length);
+        
+        /* Add hex bytes */
+        char hex_bytes[128] = "";
+        for (int i = 0; i < total_length && i < 16; i++) {
+            char byte_str[8];
+            sprintf(byte_str, "%s%02X", i > 0 ? " " : "", code[start_offset + i]);
+            strcat(hex_bytes, byte_str);
+        }
+        cJSON_AddStringToObject(inst_obj, "hex_bytes", hex_bytes);
+        
+        /* Build full assembly string */
+        char assembly[256] = "";
+        strcpy(assembly, mnemonic);
+        if (instr->operands > 0) {
+            strcat(assembly, " ");
+            for (int i = 0; i < cJSON_GetArraySize(operands_array); i++) {
+                if (i > 0) strcat(assembly, ",");
+                cJSON *op = cJSON_GetArrayItem(operands_array, i);
+                strcat(assembly, cJSON_GetObjectItem(op, "text")->valuestring);
+            }
+        }
+        cJSON_AddStringToObject(inst_obj, "assembly", assembly);
+        
+        cJSON_AddItemToArray(instructions, inst_obj);
+        count++;
     }
     
-    return offset - start_offset;
+    cJSON_AddItemToObject(root, "instructions", instructions);
+    cJSON_AddNumberToObject(root, "count", count);
+
+    char *json_str = cJSON_Print(root);
+    fprintf(output_fp, "%s\n", json_str);
+    free(json_str);
+    cJSON_Delete(root);
 }
 
 /* Disassemble segment */
@@ -465,6 +1245,28 @@ void disassemble_segment(uint8_t *code, size_t code_size, size_t start, size_t l
         
         if (instruction_count > 0 && count >= instruction_count) break;
         
+        /* Check for symbol at this address */
+        if (show_symbols) {
+            Symbol *sym = find_symbol_by_address(offset);
+            if (sym && sym->name) {
+                /* Print symbol label with color */
+                if (show_addresses) {
+                    uint32_t display_addr = addr_map.virtual_base + offset;
+                    if (use_octal) {
+                        fprintf(output_fp, "%s%08o:%s                                   %s%s:%s\n",
+                               color_address(), display_addr, color_reset(),
+                               color_label(), sym->name, color_reset());
+                    } else {
+                        fprintf(output_fp, "%s%08X:%s                                   %s%s:%s\n",
+                               color_address(), display_addr, color_reset(),
+                               color_label(), sym->name, color_reset());
+                    }
+                } else {
+                    fprintf(output_fp, "%s%s:%s\n", color_label(), sym->name, color_reset());
+                }
+            }
+        }
+        
         bytes = disassemble_instruction(code, code_size, offset);
         if (bytes == 0) break;
         
@@ -475,11 +1277,135 @@ void disassemble_segment(uint8_t *code, size_t code_size, size_t start, size_t l
 
 /* Usage */
 void usage(const char *prog) {
-    fprintf(stderr, "Usage: %s [-a] [-s offset] [-n count] file.o\n", prog);
-    fprintf(stderr, "\nOptions:\n");
-    fprintf(stderr, "  -a         Show addresses and hex bytes\n");
-    fprintf(stderr, "  -s offset  Start at hex offset (default: 0)\n");
-    fprintf(stderr, "  -n count   Disassemble count instructions (default: all)\n");
+    fprintf(stderr, "nd500-dis - ND-500/ND-5000 Disassembler\n");
+    fprintf(stderr, "==========================================\n\n");
+    fprintf(stderr, "A comprehensive disassembler for Norsk Data ND-500/ND-5000 machine code.\n");
+    fprintf(stderr, "Supports both a.out object files and raw PSEG/DSEG binary formats.\n\n");
+
+    fprintf(stderr, "USAGE:\n");
+    fprintf(stderr, "  %s [options] <input-file>\n\n", prog);
+
+    fprintf(stderr, "FILE FORMATS:\n");
+    fprintf(stderr, "  a.out format     - Object/executable files with header, symbols, relocations\n");
+    fprintf(stderr, "                     Extensions: .o, .out\n");
+    fprintf(stderr, "                     Magic: 0x0107 (OMAGIC), 0x0108 (NMAGIC), 0x010B (ZMAGIC),\n");
+    fprintf(stderr, "                            0x0109 (IMAGIC - relocatable)\n");
+    fprintf(stderr, "\n");
+    fprintf(stderr, "  PSEG/DSEG format - Raw binary segments (no header)\n");
+    fprintf(stderr, "                     PSEG: Program segment (executable code)\n");
+    fprintf(stderr, "                     DSEG: Data segment (initialized data - not disassembled)\n");
+    fprintf(stderr, "                     Extensions: .pseg, .dseg, or any raw binary\n");
+    fprintf(stderr, "                     Magic: 0x0000 (no magic, raw bytes)\n\n");
+
+    fprintf(stderr, "DISPLAY OPTIONS:\n");
+    fprintf(stderr, "  -a               Show addresses and hex/octal bytes for each instruction\n");
+    fprintf(stderr, "  -x               Use hexadecimal format (8-digit addresses, hex bytes) [default]\n");
+    fprintf(stderr, "  -o               Use octal format (8-digit addresses, octal bytes)\n");
+    fprintf(stderr, "  -j               Output JSON format (for automated testing and tools integration)\n");
+    fprintf(stderr, "  -ansi            Force ANSI color output (even when not connected to TTY)\n");
+    fprintf(stderr, "  -noansi          Disable ANSI color output (useful for redirecting to files)\n\n");
+
+    fprintf(stderr, "RANGE OPTIONS:\n");
+    fprintf(stderr, "  -s <offset>      Start disassembly at hex offset (e.g., -s 100)\n");
+    fprintf(stderr, "                   Default: 0 (start of code segment)\n");
+    fprintf(stderr, "  -n <count>       Disassemble only <count> instructions\n");
+    fprintf(stderr, "                   Default: all instructions\n");
+    fprintf(stderr, "  -l <bytes>       Limit disassembly to first <bytes> bytes\n");
+    fprintf(stderr, "                   Accepts decimal (1000) or hex (0x3E8)\n");
+    fprintf(stderr, "                   Default: entire segment\n\n");
+
+    fprintf(stderr, "ADDRESS MAPPING (PSEG/DSEG files only):\n");
+    fprintf(stderr, "  -b <address>     Override base virtual address for display (hex)\n");
+    fprintf(stderr, "                   Without this flag: shows file offsets (0x00000000...)\n");
+    fprintf(stderr, "                   With this flag: maps to ND-500 virtual address space\n");
+    fprintf(stderr, "\n");
+    fprintf(stderr, "  Common ND-500 virtual address bases:\n");
+    fprintf(stderr, "    -b 0x08000000  Kernel TEXT segment (privileged code, Domain 0)\n");
+    fprintf(stderr, "    -b 0x00000000  Kernel DATA segment (privileged data, Domain 0)\n");
+    fprintf(stderr, "    -b 0xD0000000  User TEXT segment (user code, Domain 1-255)\n");
+    fprintf(stderr, "    -b 0xF0000000  User DATA segment (user data, Domain 1-255)\n\n");
+
+    fprintf(stderr, "OUTPUT:\n");
+    fprintf(stderr, "  -O <file>        Write disassembly output to <file> instead of stdout\n");
+    fprintf(stderr, "                   Error messages and warnings still go to stderr\n\n");
+
+    fprintf(stderr, "FEATURES:\n");
+    fprintf(stderr, "  • Full ND-500 instruction set support (all 200+ opcodes)\n");
+    fprintf(stderr, "  • Symbol table resolution (a.out files)\n");
+    fprintf(stderr, "  • Relocation and external reference tracking\n");
+    fprintf(stderr, "  • Enhanced branch target resolution with symbol names\n");
+    fprintf(stderr, "  • ANSI color output (auto-detected, configurable)\n");
+    fprintf(stderr, "  • Register variant decoding (w1, w2, w3, w4, h1, h2...)\n");
+    fprintf(stderr, "  • All addressing modes: direct, indexed, indirect, post-indexed\n");
+    fprintf(stderr, "  • Special instruction handling: CALL/CALLG variable operands\n");
+    fprintf(stderr, "  • JSON output for tool integration\n\n");
+
+    fprintf(stderr, "EXAMPLES:\n");
+    fprintf(stderr, "  Basic Usage:\n");
+    fprintf(stderr, "    %s program.o              # Simple disassembly\n", prog);
+    fprintf(stderr, "    %s -a program.o           # Show addresses and bytes\n", prog);
+    fprintf(stderr, "    %s -a -x program.o        # Hex format (default)\n", prog);
+    fprintf(stderr, "    %s -a -o program.o        # Octal format (classic ND-500 style)\n\n", prog);
+
+    fprintf(stderr, "  PSEG/DSEG Files:\n");
+    fprintf(stderr, "    %s kernel.pseg                    # Disassemble kernel code (offsets)\n", prog);
+    fprintf(stderr, "    %s -a -b 0x08000000 kernel.pseg  # Kernel code (virtual addresses)\n", prog);
+    fprintf(stderr, "    %s -a -b 0xD0000000 app.pseg     # User code (virtual addresses)\n", prog);
+    fprintf(stderr, "    %s -l 1000 large.pseg            # First 1000 bytes only\n\n", prog);
+
+    fprintf(stderr, "  Range Control:\n");
+    fprintf(stderr, "    %s -s 100 -n 10 program.o        # 10 instructions starting at offset 0x100\n", prog);
+    fprintf(stderr, "    %s -s A0 -l 200 program.o        # 200 bytes starting at offset 0xA0\n\n", prog);
+
+    fprintf(stderr, "  Output Control:\n");
+    fprintf(stderr, "    %s -a -O output.asm program.o    # Save to file\n", prog);
+    fprintf(stderr, "    %s -a -noansi -O out.txt prog.o  # No colors in file\n", prog);
+    fprintf(stderr, "    %s -j program.o > data.json      # JSON format\n\n", prog);
+
+    fprintf(stderr, "  Advanced:\n");
+    fprintf(stderr, "    %s -a -b 0x08000000 -l 0x1000 -O kernel_first4k.asm kernel.pseg\n", prog);
+    fprintf(stderr, "    # Disassemble first 4KB of kernel with virtual addresses, save to file\n\n");
+
+    fprintf(stderr, "ADDRESS SPACE LAYOUT (ND-500 Virtual Memory):\n");
+    fprintf(stderr, "  Domain 0 (Kernel):\n");
+    fprintf(stderr, "    0x00000000 - 0x07FFFFFF  DATA segment (128 MB)\n");
+    fprintf(stderr, "    0x08000000 - 0x0FFFFFFF  TEXT segment (128 MB)\n");
+    fprintf(stderr, "\n");
+    fprintf(stderr, "  Domain 1-255 (User Programs):\n");
+    fprintf(stderr, "    0xD0000000 - 0xEFFFFFFF  TEXT segment (512 MB)\n");
+    fprintf(stderr, "    0xF0000000 - 0xFFFFFFFF  DATA segment (256 MB)\n\n");
+
+    fprintf(stderr, "COLOR OUTPUT:\n");
+    fprintf(stderr, "  When connected to a TTY and TERM supports ANSI:\n");
+    fprintf(stderr, "    Gray    - Memory addresses\n");
+    fprintf(stderr, "    Yellow  - Hex/octal bytes\n");
+    fprintf(stderr, "    Green   - Instruction mnemonics\n");
+    fprintf(stderr, "    Red     - Branch/jump instructions\n");
+    fprintf(stderr, "    White   - Operands\n");
+    fprintf(stderr, "    Cyan    - Symbol labels\n");
+    fprintf(stderr, "    Blue    - Comments\n");
+    fprintf(stderr, "    Yellow  - Symbol references\n\n");
+
+    fprintf(stderr, "EXIT STATUS:\n");
+    fprintf(stderr, "  0  Success\n");
+    fprintf(stderr, "  1  Error (invalid file, I/O error, bad arguments)\n\n");
+
+    fprintf(stderr, "NOTES:\n");
+    fprintf(stderr, "  • File type is auto-detected by examining magic numbers\n");
+    fprintf(stderr, "  • DSEG files are data segments and won't disassemble to valid code\n");
+    fprintf(stderr, "  • For a.out files, use objdump or nm to examine data segments\n");
+    fprintf(stderr, "  • Virtual addresses are for display only; file remains unchanged\n");
+    fprintf(stderr, "  • JSON output includes full instruction metadata for tool integration\n\n");
+
+    fprintf(stderr, "SEE ALSO:\n");
+    fprintf(stderr, "  nd500-as(1)    - ND-500 assembler\n");
+    fprintf(stderr, "  nd500-dump(1)  - ND-500 object file analyzer\n");
+    fprintf(stderr, "  README.md      - Complete documentation with examples\n\n");
+
+    fprintf(stderr, "AUTHORS:\n");
+    fprintf(stderr, "  Original PCC ND-500 toolchain by ACE (1985-1988)\n");
+    fprintf(stderr, "  Enhanced disassembler with color and PSEG support (2025)\n\n");
+
     exit(1);
 }
 
@@ -488,14 +1414,47 @@ int main(int argc, char *argv[]) {
     uint8_t *code;
     int fd, opt;
     const char *filename = NULL;
+    const char *output_filename = NULL;
     int segment_offset, segment_size;
-    
-    /* Parse options */
-    while ((opt = getopt(argc, argv, "as:n:")) != -1) {
+    int ansi_flag = 0;  /* 0=auto, 1=force on, -1=force off */
+    FileType file_type;
+
+    /* Parse options (handle long options manually since getopt doesn't support them well) */
+    for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "-ansi") == 0) {
+            ansi_flag = 1;
+            /* Remove this argument */
+            for (int j = i; j < argc - 1; j++) {
+                argv[j] = argv[j + 1];
+            }
+            argc--;
+            i--;
+        } else if (strcmp(argv[i], "-noansi") == 0) {
+            ansi_flag = -1;
+            /* Remove this argument */
+            for (int j = i; j < argc - 1; j++) {
+                argv[j] = argv[j + 1];
+            }
+            argc--;
+            i--;
+        }
+    }
+
+    /* Initialize color system */
+    nd500_color_init(ansi_flag);
+
+    /* Parse remaining options */
+    while ((opt = getopt(argc, argv, "axojs:n:l:b:O:")) != -1) {
         switch (opt) {
             case 'a': show_addresses = 1; break;
+            case 'x': use_octal = 0; show_addresses = 1; break;  /* Hex format */
+            case 'o': use_octal = 1; show_addresses = 1; break;  /* Octal format */
+            case 'j': json_output = 1; break;
             case 's': start_offset = strtol(optarg, NULL, 16); break;
             case 'n': instruction_count = atoi(optarg); break;
+            case 'l': max_bytes = strtoul(optarg, NULL, 0); break;
+            case 'b': addr_map.virtual_base = strtoul(optarg, NULL, 16); break;
+            case 'O': output_filename = optarg; break;
             default: usage(argv[0]);
         }
     }
@@ -505,59 +1464,216 @@ int main(int argc, char *argv[]) {
         usage(argv[0]);
     }
     filename = argv[optind];
-    
+
+    /* Open output file if specified */
+    if (output_filename) {
+        output_fp = fopen(output_filename, "w");
+        if (!output_fp) {
+            fprintf(stderr, "Error: Cannot open output file '%s': %s\n",
+                    output_filename, strerror(errno));
+            return 1;
+        }
+    } else {
+        output_fp = stdout;
+    }
+
     /* Open and read file */
     fd = open(filename, O_RDONLY);
     if (fd < 0) {
         fprintf(stderr, "Error: Cannot open '%s': %s\n", filename, strerror(errno));
+        if (output_fp != stdout) fclose(output_fp);
         return 1;
     }
-    
+
+    /* Detect file type */
+    file_type = detect_file_type(fd);
+
+    if (file_type == FTYPE_RAW) {
+        /* Raw binary file (PSEG/DSEG) */
+        struct stat st;
+        if (fstat(fd, &st) < 0) {
+            fprintf(stderr, "Error: Cannot stat file\n");
+            close(fd);
+            if (output_fp != stdout) fclose(output_fp);
+            return 1;
+        }
+
+        segment_size = st.st_size;
+        segment_offset = 0;
+        addr_map.size = segment_size;
+
+        /* Apply max_bytes limit if specified */
+        if (max_bytes > 0 && max_bytes < segment_size) {
+            segment_size = max_bytes;
+        }
+
+        if (!json_output) {
+            fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
+            fprintf(output_fp, "; ND-500 Disassembly\n");
+            fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
+            fprintf(output_fp, "; File: %s\n", filename);
+            fprintf(output_fp, ";\n");
+            fprintf(output_fp, "; File Type:    RAW BINARY (PSEG/DSEG format)\n");
+            fprintf(output_fp, "; Size:         %u bytes (%.1f KB)\n",
+                   (unsigned int)addr_map.size, addr_map.size / 1024.0);
+            if (addr_map.virtual_base != 0) {
+                fprintf(output_fp, "; Base Address: 0x%08X (virtual mapping)\n", addr_map.virtual_base);
+            } else {
+                fprintf(output_fp, "; Base Address: 0x00000000 (file offsets)\n");
+            }
+            fprintf(output_fp, ";\n");
+            if (max_bytes > 0 && max_bytes < addr_map.size) {
+                fprintf(output_fp, "; Limit:        %zu bytes (partial disassembly)\n", max_bytes);
+                fprintf(output_fp, ";\n");
+            }
+            fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
+            fprintf(output_fp, ";\n");
+        }
+
+        code = malloc(segment_size);
+        if (!code) {
+            fprintf(stderr, "Error: Out of memory\n");
+            close(fd);
+            if (output_fp != stdout) fclose(output_fp);
+            return 1;
+        }
+
+        if (read(fd, code, segment_size) != segment_size) {
+            fprintf(stderr, "Error: Cannot read segment\n");
+            free(code);
+            close(fd);
+            if (output_fp != stdout) fclose(output_fp);
+            return 1;
+        }
+
+        if (json_output) {
+            disassemble_segment_json(code, segment_size, start_offset, segment_size - start_offset);
+        } else {
+            disassemble_segment(code, segment_size, start_offset, segment_size - start_offset);
+        }
+
+        free(code);
+        close(fd);
+        if (output_fp != stdout) fclose(output_fp);
+        return 0;
+    }
+
+    /* a.out format file */
     if (read(fd, &hdr, sizeof(hdr)) != sizeof(hdr)) {
         fprintf(stderr, "Error: Cannot read header\n");
         close(fd);
+        if (output_fp != stdout) fclose(output_fp);
         return 1;
     }
-    
+
     if (N_BADMAG(hdr)) {
         fprintf(stderr, "Error: Bad magic: 0x%04x\n", hdr.a_magic);
         close(fd);
+        if (output_fp != stdout) fclose(output_fp);
         return 1;
+    }
+    
+    /* Read symbol table if available */
+    if (show_symbols) {
+        read_symbols(fd, &hdr);
+        
+        /* Read relocations to identify symbol references */
+        read_relocations(fd, &hdr);
     }
     
     /* Read text segment */
     segment_offset = N_TXTOFF(hdr);
     segment_size = hdr.a_text;
-    
-    printf("; ND-500 Disassembly\n");
-    printf("; File: %s\n", filename);
-    printf("; Text size: %u bytes\n", segment_size);
-    printf(";\n");
-    
+
+    if (!json_output) {
+        fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
+        fprintf(output_fp, "; ND-500 Disassembly\n");
+        fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
+        fprintf(output_fp, "; File: %s\n", filename);
+
+        /* Detect and display file type using shared library */
+        aout_file_type_t file_type = aout_detect_file_type(fd, &hdr);
+
+        fprintf(output_fp, ";\n");
+        fprintf(output_fp, "; File Type:    %s", aout_file_type_name(file_type));
+        if (file_type == AOUT_TYPE_OBJECT) {
+            fprintf(output_fp, " (needs linking)\n");
+            if (aout_has_relocations(&hdr)) {
+                fprintf(output_fp, "; Relocations:  text=%u data=%u bytes (not yet resolved)\n",
+                       hdr.a_trsize, hdr.a_drsize);
+            }
+        } else if (file_type == AOUT_TYPE_EXECUTABLE) {
+            fprintf(output_fp, " (ready to run)\n");
+            fprintf(output_fp, "; All symbols resolved\n");
+            if (hdr.a_entry != 0) {
+                fprintf(output_fp, "; Entry Point:  0x%x\n", hdr.a_entry);
+            }
+        } else {
+            fprintf(output_fp, "\n");
+            fprintf(output_fp, "; No symbol table\n");
+        }
+
+        /* Display undefined externals if present */
+        if (undefined_count > 0) {
+            fprintf(output_fp, ";\n");
+            fprintf(output_fp, "; Unresolved Externals: %d\n", undefined_count);
+            for (int i = 0; i < undefined_count && i < 10; i++) {
+                fprintf(output_fp, ";   - %s\n", undefined_externals[i].name ? undefined_externals[i].name : "(unnamed)");
+            }
+            if (undefined_count > 10) {
+                fprintf(output_fp, ";   ... and %d more\n", undefined_count - 10);
+            }
+        }
+
+        fprintf(output_fp, ";\n");
+        fprintf(output_fp, "; Text size:    %u bytes (0x%x)\n", segment_size, segment_size);
+        fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
+        fprintf(output_fp, ";\n");
+    }
+
     if (segment_size == 0) {
-        printf("; (empty)\n");
+        if (!json_output) {
+            fprintf(output_fp, "; (empty)\n");
+        } else {
+            cJSON *root = cJSON_CreateObject();
+            cJSON_AddItemToObject(root, "instructions", cJSON_CreateArray());
+            cJSON_AddNumberToObject(root, "count", 0);
+            char *json_str = cJSON_Print(root);
+            fprintf(output_fp, "%s\n", json_str);
+            free(json_str);
+            cJSON_Delete(root);
+        }
         close(fd);
+        if (output_fp != stdout) fclose(output_fp);
         return 0;
     }
-    
+
     code = malloc(segment_size);
     if (!code) {
         fprintf(stderr, "Error: Out of memory\n");
         close(fd);
+        if (output_fp != stdout) fclose(output_fp);
         return 1;
     }
-    
+
     lseek(fd, segment_offset, SEEK_SET);
     if (read(fd, code, segment_size) != segment_size) {
         fprintf(stderr, "Error: Cannot read segment\n");
         free(code);
         close(fd);
+        if (output_fp != stdout) fclose(output_fp);
         return 1;
     }
-    
-    disassemble_segment(code, segment_size, start_offset, segment_size - start_offset);
-    
+
+    if (json_output) {
+        disassemble_segment_json(code, segment_size, start_offset, segment_size - start_offset);
+    } else {
+        disassemble_segment(code, segment_size, start_offset, segment_size - start_offset);
+    }
+
     free(code);
+    free_symbols();
     close(fd);
+    if (output_fp != stdout) fclose(output_fp);
     return 0;
 }

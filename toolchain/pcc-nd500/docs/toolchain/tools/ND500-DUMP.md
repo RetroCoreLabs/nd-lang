@@ -1,6 +1,7 @@
 # nd500-dump Tool - Complete Success
 
 **Date:** October 10, 2025  
+**Last Updated:** January 12, 2025  
 **Status:** ✅ **FULLY FUNCTIONAL**
 
 ---
@@ -8,21 +9,25 @@
 ## Summary
 
 Created a comprehensive ND-500 a.out metadata inspector tool that successfully displays:
+- **File type detection** - Automatically identifies object files vs executables
 - Header information and file layout
 - Symbol tables with types and addresses
 - Relocation information (text and data)
 - String tables with offsets
+- **Hex dumps** - Text and data sections with ASCII display
 
 ## Tool Capabilities
 
 ### Command Line
 ```bash
-nd500-dump [-hsrtda] file.o
+nd500-dump [-hsrtdax] file.o
   -h  Header information
   -s  Symbol table
   -r  Relocation information
-  -t  String table  
-  -a  All of the above
+  -t  String table
+  -d  Detailed/debug information
+  -x  Hex dump of text and data sections
+  -a  All metadata (equivalent to -hsrt)
 ```
 
 ### Verified Output
@@ -51,6 +56,48 @@ Testing on `/tmp/test_new.o` (assembled from test_arithmetic.s):
 ✅ **String Table**
 - 55 bytes total
 - All symbol names with offsets
+
+✅ **Hex Dump (-x option)**
+- Text section displayed in hexadecimal format
+- Data section displayed in hexadecimal format
+- Address column shows offset from segment start
+- 16 bytes per line with ASCII representation
+- Format similar to `xxd` or `hexdump`
+
+Example output:
+```
+=== TEXT SECTION HEX DUMP ===
+Size: 22 bytes (0x16)
+
+00000000  1a 08 c1 10 fc 0a c1 18  1a 0c c1 14 1a 10 c1 1c  |................|
+00000010  30 00 f0 8b 18 00                                 |0.....|
+```
+
+## Hex Dump Format
+
+The `-x` option displays the text and data sections in a readable hexdump format:
+
+**Format:**
+```
+ADDRESS  HEX_BYTES (8)  HEX_BYTES (8)  |ASCII_REPRESENTATION|
+```
+
+**Components:**
+- **Address**: 8-digit hexadecimal offset from start of segment
+- **Hex bytes**: Up to 16 bytes per line, space after 8th byte
+- **ASCII**: Printable characters shown as-is, non-printable as `.`
+
+**Usage Examples:**
+```bash
+# View hex dump only
+nd500-dump -x file.o
+
+# Combine with header
+nd500-dump -hx file.o
+
+# View everything including hex dumps
+nd500-dump -ax file.o
+```
 
 ## Critical Fixes Made
 

@@ -23,7 +23,8 @@
  * ND-500 is 32-bit, but we may compile tools on 64-bit hosts
  */
 struct exec {
-    uint32_t   a_magic;    /* Magic number */
+    uint16_t   a_magic;    /* Magic number (16-bit) */
+    uint16_t   a_pad;      /* Padding to 32-bit boundary */
     uint32_t   a_text;     /* Size of text segment */
     uint32_t   a_data;     /* Size of initialized data */
     uint32_t   a_bss;      /* Size of uninitialized data */
@@ -31,7 +32,7 @@ struct exec {
     uint32_t   a_entry;    /* Entry point */
     uint32_t   a_trsize;   /* Size of text relocation */
     uint32_t   a_drsize;   /* Size of data relocation */
-};
+} __attribute__((packed));
 
 /* Magic numbers */
 #define OMAGIC  0407        /* Object file (old impure) */

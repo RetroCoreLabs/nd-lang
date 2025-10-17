@@ -240,7 +240,7 @@ DISASM_RET=$(${DISASM} "${WORK_DIR}/test_ret.o" 2>/dev/null | grep -v "^;" | gre
 echo "Input:       ret"
 echo "Disassembly: $DISASM_RET"
 
-if echo "$DISASM_RET" | grep -qE '^\s+ret\s*$'; then
+if echo "$DISASM_RET" | grep -qE '^ret\s*$'; then
     pass "Disassembler correctly shows 'ret'"
 else
     fail "Disassembler does NOT show 'ret' correctly" "ret" "$DISASM_RET"

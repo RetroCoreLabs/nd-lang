@@ -1,15 +1,16 @@
 /*
  * aoutdump - ND-500 a.out file inspector
- * 
+ *
  * Displays metadata from ND-500/ND-5000 object files and executables
  * Similar to 'nm', 'objdump', and 'readelf' for a.out format
- * 
- * Usage: aoutdump [-hsrtd] file.o
+ *
+ * Usage: nd500-dump [-hsrtdax] file.o
  *   -h  Show header information (default)
  *   -s  Show symbol table
  *   -r  Show relocation information
  *   -t  Show string table
  *   -d  Show detailed/debug information
+ *   -x  Show hex dump of text and data sections
  *   -a  Show all (equivalent to -hsrt)
  */
 
@@ -19,7 +20,8 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <errno.h>
-#include "../include/nd500/a.out.h"
+#include "nd500/a.out.h"
+#include "aout_utils.h"
 
 /* Command line flags */
 int show_header = 0;
@@ -27,43 +29,41 @@ int show_symbols = 0;
 int show_reloc = 0;
 int show_strings = 0;
 int show_debug = 0;
+int show_hex = 0;
 
-/* Magic number names */
-const char* magic_name(unsigned long magic) {
-    switch(magic) {
-        case OMAGIC: return "OMAGIC (0407 - old impure)";
-        case NMAGIC: return "NMAGIC (0410 - read-only text)";
-        case ZMAGIC: return "ZMAGIC (0413 - demand paged)";
-        case IMAGIC: return "IMAGIC (0411 - ND-500 specific)";
-        default: return "UNKNOWN";
-    }
-}
+/* Use shared library function for magic names */
 
-/* Symbol type names */
-const char* symbol_type(unsigned char type) {
-    unsigned char base_type = type & N_TYPE;
-    static char buf[64];
-    
-    switch(base_type) {
-        case N_UNDF: strcpy(buf, "UNDF"); break;
-        case N_ABS:  strcpy(buf, "ABS"); break;
-        case N_TEXT: strcpy(buf, "TEXT"); break;
-        case N_DATA: strcpy(buf, "DATA"); break;
-        case N_BSS:  strcpy(buf, "BSS"); break;
-        case N_COMM: strcpy(buf, "COMM"); break;
-        default:     sprintf(buf, "0x%02x", base_type); break;
-    }
-    
-    if (type & N_EXT) strcat(buf, "|EXT");
-    if (type & N_STAB) strcat(buf, "|STAB");
-    
-    return buf;
-}
+/* Use shared library functions for symbol types and file detection */
 
 /* Display header information */
-void dump_header(struct exec *hdr) {
+void dump_header(int fd, struct exec *hdr) {
     printf("=== A.OUT HEADER ===\n");
-    printf("Magic number:   0x%04lx  %s\n", hdr->a_magic, magic_name(hdr->a_magic));
+    printf("Magic number:   0x%04lx  %s\n", hdr->a_magic, aout_magic_name(hdr->a_magic));
+
+    /* Detect and display file type using shared library */
+    aout_file_type_t file_type = aout_detect_file_type(fd, hdr);
+
+    printf("File type:      %s", aout_file_type_name(file_type));
+    if (file_type == AOUT_TYPE_OBJECT) {
+        printf(" (needs linking)\n");
+        if (aout_has_relocations(hdr)) {
+            printf("                Has relocations (text=%u, data=%u bytes)\n",
+                   hdr->a_trsize, hdr->a_drsize);
+        }
+        if (aout_has_undefined_externals(fd, hdr)) {
+            printf("                Has unresolved external symbols\n");
+        }
+    } else if (file_type == AOUT_TYPE_EXECUTABLE) {
+        printf(" (ready to run)\n");
+        printf("                All symbols resolved\n");
+        if (hdr->a_entry != 0) {
+            printf("                Entry point: 0x%x\n", hdr->a_entry);
+        }
+    } else {
+        printf("\n");
+        printf("                No symbol table\n");
+    }
+    
     printf("Text size:      %u bytes (0x%x)\n", hdr->a_text, hdr->a_text);
     printf("Data size:      %u bytes (0x%x)\n", hdr->a_data, hdr->a_data);
     printf("BSS size:       %u bytes (0x%x)\n", hdr->a_bss, hdr->a_bss);
@@ -169,7 +169,7 @@ void dump_symbols(int fd, struct exec *hdr) {
         printf("%-4d %-20s %-12s 0x%08x %d\n",
                i,
                name,
-               symbol_type(symbols[i].n_type),
+               aout_symbol_type_string(symbols[i].n_type),
                symbols[i].n_value,
                symbols[i].n_desc);
     }
@@ -257,6 +257,44 @@ void dump_reloc(int fd, struct exec *hdr) {
     printf("\n");
 }
 
+/* Display hex dump of a memory section */
+void dump_hex(const char *label, unsigned char *data, uint32_t size, uint32_t base_addr) {
+    printf("=== %s ===\n", label);
+    printf("Size: %u bytes (0x%x)\n\n", size, size);
+    
+    if (size == 0) {
+        printf("(empty)\n\n");
+        return;
+    }
+    
+    /* Hexdump format: address | hex bytes (16 per line) | ASCII */
+    for (uint32_t i = 0; i < size; i += 16) {
+        /* Address */
+        printf("%08x  ", base_addr + i);
+        
+        /* Hex bytes */
+        for (int j = 0; j < 16; j++) {
+            if (i + j < size) {
+                printf("%02x ", data[i + j]);
+            } else {
+                printf("   ");
+            }
+            if (j == 7) printf(" ");  /* Extra space in middle */
+        }
+        
+        printf(" |");
+        
+        /* ASCII representation */
+        for (int j = 0; j < 16 && i + j < size; j++) {
+            unsigned char c = data[i + j];
+            printf("%c", (c >= 32 && c < 127) ? c : '.');
+        }
+        
+        printf("|\n");
+    }
+    printf("\n");
+}
+
 /* Display string table */
 void dump_strings(int fd, struct exec *hdr) {
     char *strings;
@@ -303,13 +341,14 @@ void dump_strings(int fd, struct exec *hdr) {
 
 /* Usage information */
 void usage(const char *prog) {
-    fprintf(stderr, "Usage: %s [-hsrtda] file.o\n", prog);
+    fprintf(stderr, "Usage: %s [-hsrtdax] file.o\n", prog);
     fprintf(stderr, "\nOptions:\n");
     fprintf(stderr, "  -h  Show header information\n");
     fprintf(stderr, "  -s  Show symbol table\n");
     fprintf(stderr, "  -r  Show relocation information\n");
     fprintf(stderr, "  -t  Show string table\n");
     fprintf(stderr, "  -d  Show detailed/debug information\n");
+    fprintf(stderr, "  -x  Show hex dump of text and data sections\n");
     fprintf(stderr, "  -a  Show all (equivalent to -hsrt)\n");
     fprintf(stderr, "\nIf no options specified, shows header by default.\n");
     exit(1);
@@ -322,13 +361,14 @@ int main(int argc, char *argv[]) {
     const char *filename = NULL;
     
     /* Parse command line options */
-    while ((opt = getopt(argc, argv, "hsrtda")) != -1) {
+    while ((opt = getopt(argc, argv, "hsrtdax")) != -1) {
         switch (opt) {
             case 'h': show_header = 1; break;
             case 's': show_symbols = 1; break;
             case 'r': show_reloc = 1; break;
             case 't': show_strings = 1; break;
             case 'd': show_debug = 1; break;
+            case 'x': show_hex = 1; break;
             case 'a': 
                 show_header = 1;
                 show_symbols = 1;
@@ -377,10 +417,46 @@ int main(int argc, char *argv[]) {
     printf("\nFile: %s\n", filename);
     printf("========================================\n\n");
     
-    if (show_header) dump_header(&hdr);
+    if (show_header) dump_header(fd, &hdr);
     if (show_symbols) dump_symbols(fd, &hdr);
     if (show_reloc) dump_reloc(fd, &hdr);
     if (show_strings) dump_strings(fd, &hdr);
+    
+    /* Show hex dump if requested */
+    if (show_hex) {
+        unsigned char *text_data = NULL;
+        unsigned char *data_data = NULL;
+        
+        /* Read text section */
+        if (hdr.a_text > 0) {
+            text_data = malloc(hdr.a_text);
+            if (text_data) {
+                if (lseek(fd, N_TXTOFF(hdr), SEEK_SET) != -1) {
+                    if (read(fd, text_data, hdr.a_text) == hdr.a_text) {
+                        dump_hex("TEXT SECTION HEX DUMP", text_data, hdr.a_text, 0);
+                    } else {
+                        fprintf(stderr, "Warning: Failed to read text section\n");
+                    }
+                }
+                free(text_data);
+            }
+        }
+        
+        /* Read data section */
+        if (hdr.a_data > 0) {
+            data_data = malloc(hdr.a_data);
+            if (data_data) {
+                if (lseek(fd, N_TXTOFF(hdr) + hdr.a_text, SEEK_SET) != -1) {
+                    if (read(fd, data_data, hdr.a_data) == hdr.a_data) {
+                        dump_hex("DATA SECTION HEX DUMP", data_data, hdr.a_data, hdr.a_text);
+                    } else {
+                        fprintf(stderr, "Warning: Failed to read data section\n");
+                    }
+                }
+                free(data_data);
+            }
+        }
+    }
     
     close(fd);
     return 0;
