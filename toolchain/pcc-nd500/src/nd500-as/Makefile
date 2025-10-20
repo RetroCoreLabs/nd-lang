@@ -27,7 +27,7 @@ TARGET = nd500-as
 all: $(TARGET)
 
 $(TARGET): $(OBJS)
-	$(CC) $(CFLAGS) $(LDFLAGS) $(OBJS) -o $(TARGET) -ll
+	$(CC) $(CFLAGS) $(LDFLAGS) $(OBJS) -o $(TARGET)
 	cp $(TARGET) ../../bin/
 
 .c.o:
