@@ -3,11 +3,15 @@
 
 # Installation configuration
 PREFIX ?= /usr/local
-BINDIR ?= $(PREFIX)/bin
 TOOLPREFIX ?= nd500-
 
+# BINDIR: For local builds, use ./bin; for 'make install', use $(PREFIX)/bin
+# Don't export BINDIR - let sub-makefiles set their own paths
+BINDIR ?= $(shell pwd)/bin
+INSTALL_BINDIR ?= $(PREFIX)/bin
+
 # Export for sub-makes
-export PREFIX BINDIR TOOLPREFIX
+export PREFIX TOOLPREFIX
 
 .PHONY: all libaout compiler assembler linker tools nd500-dump nd500-dis nd500-opcodes nd500-splitseg clean install uninstall test help
 
@@ -73,34 +77,34 @@ nd500-gentest:
 
 # Install to system (requires sudo for /usr/local)
 install: all
-	@echo "Installing to $(BINDIR)..."
-	@mkdir -p $(BINDIR)
-	@install -m 755 bin/$(TOOLPREFIX)cc $(BINDIR)/
-	@install -m 755 bin/$(TOOLPREFIX)cc1 $(BINDIR)/
-	@install -m 755 bin/$(TOOLPREFIX)cc2 $(BINDIR)/
-	@install -m 755 bin/$(TOOLPREFIX)cpp $(BINDIR)/
-	@install -m 755 bin/$(TOOLPREFIX)as $(BINDIR)/
-	@install -m 755 bin/$(TOOLPREFIX)ld $(BINDIR)/
-	@install -m 755 bin/$(TOOLPREFIX)dump $(BINDIR)/
-	@install -m 755 bin/$(TOOLPREFIX)dis $(BINDIR)/
-	@install -m 755 bin/$(TOOLPREFIX)opcodes $(BINDIR)/
-	@install -m 755 bin/$(TOOLPREFIX)splitseg $(BINDIR)/
-	@echo "✓ Installed to $(BINDIR)/"
+	@echo "Installing to $(INSTALL_BINDIR)..."
+	@mkdir -p $(INSTALL_BINDIR)
+	@install -m 755 bin/$(TOOLPREFIX)cc $(INSTALL_BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)cc1 $(INSTALL_BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)cc2 $(INSTALL_BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)cpp $(INSTALL_BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)as $(INSTALL_BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)ld $(INSTALL_BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)dump $(INSTALL_BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)dis $(INSTALL_BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)opcodes $(INSTALL_BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)splitseg $(INSTALL_BINDIR)/
+	@echo "✓ Installed to $(INSTALL_BINDIR)/"
 	@echo "  $(TOOLPREFIX){cc,cc1,cc2,cpp,as,ld,dump,dis,opcodes,splitseg}"
 
 # Uninstall from system
 uninstall:
-	@echo "Removing from $(BINDIR)..."
-	@rm -f $(BINDIR)/$(TOOLPREFIX)cc
-	@rm -f $(BINDIR)/$(TOOLPREFIX)cc1
-	@rm -f $(BINDIR)/$(TOOLPREFIX)cc2
-	@rm -f $(BINDIR)/$(TOOLPREFIX)cpp
-	@rm -f $(BINDIR)/$(TOOLPREFIX)as
-	@rm -f $(BINDIR)/$(TOOLPREFIX)ld
-	@rm -f $(BINDIR)/$(TOOLPREFIX)dump
-	@rm -f $(BINDIR)/$(TOOLPREFIX)dis
-	@rm -f $(BINDIR)/$(TOOLPREFIX)opcodes
-	@rm -f $(BINDIR)/$(TOOLPREFIX)splitseg
+	@echo "Removing from $(INSTALL_BINDIR)..."
+	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)cc
+	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)cc1
+	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)cc2
+	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)cpp
+	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)as
+	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)ld
+	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)dump
+	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)dis
+	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)opcodes
+	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)splitseg
 	@echo "✓ Uninstalled"
 
 # Run tests

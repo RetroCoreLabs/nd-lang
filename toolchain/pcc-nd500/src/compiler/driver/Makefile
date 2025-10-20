@@ -3,8 +3,10 @@
 #
 
 # Configuration from top-level Makefile
-BINDIR ?= $(shell pwd)/../../../bin
 TOOLPREFIX ?= nd500-
+
+# Default to local bin directory (absolute path)
+BINDIR ?= $(shell cd ../../.. && pwd)/bin
 
 # Define pass locations for compiler
 PASS_CFLAGS = -DPASS1NAME=\"$(BINDIR)/$(TOOLPREFIX)cc1\" \
