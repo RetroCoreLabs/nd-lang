@@ -23,11 +23,11 @@ libaout:
 	@$(MAKE) -C src/lib/aout
 	@echo "✓ libaout.a built in src/lib/aout/"
 
-# Build compiler (cc, cc1, cc2, cpp)
+# Build compiler (nd500-cc, nd500-cc1, nd500-cc2, nd500-cpp)
 compiler:
 	@echo "Building compiler..."
 	@$(MAKE) -C src/compiler
-	@echo "✓ Compiler built and installed to bin/ (cc, cc1, cc2, cpp)"
+	@echo "✓ Compiler built and installed to bin/ (nd500-cc, nd500-cc1, nd500-cc2, nd500-cpp)"
 
 # Build assembler
 assembler:
