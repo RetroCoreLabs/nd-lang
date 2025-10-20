@@ -8,21 +8,27 @@ cgram.c
 
 # Compiled binaries (built from source)
 src/compiler/driver/cc
+src/compiler/driver/nd500-cc
 src/compiler/preprocessor/cpp
+src/compiler/preprocessor/nd500-cpp
 src/compiler/cc1/cc1
+src/compiler/cc1/nd500-cc1
 src/compiler/cc2/cc2
+src/compiler/cc2/nd500-cc2
 src/linker/ld
 
-# Symlinks in bin (will be recreated)
+# All nd500 tool binaries in source directories
+src/nd500-*/nd500-*
+
+# All nd500 binaries in bin/ directory
+bin/nd500-*
+
+# Legacy symlinks (will be recreated)
 bin/cc
 bin/cpp
 bin/cc1
 bin/cc2
 bin/ld
-
-# But keep prebuilt toolchain binaries
-!bin/nd100x
-!bin/as
 
 # Test artifacts
 tests/**/test_results.txt
