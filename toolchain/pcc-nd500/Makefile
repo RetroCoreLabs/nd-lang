@@ -36,13 +36,13 @@ compiler:
 # Build assembler
 assembler:
 	@echo "Building assembler..."
-	@$(MAKE) -C src/nd500-as SANITIZE=1
+	@$(MAKE) -C src/nd500-as
 	@echo "✓ Assembler built and installed to bin/nd500-as"
 
-# Build linker  
+# Build linker
 linker:
 	@echo "Building linker..."
-	@$(MAKE) -C src/nd500-ld SANITIZE=1
+	@$(MAKE) -C src/nd500-ld
 	@echo "✓ Linker built and installed to bin/nd500-ld"
 
 # Build tools (nd500-dump, nd500-opcodes, nd500-dis, nd500-splitseg, nd500-gentest)
