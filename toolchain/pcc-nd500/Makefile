@@ -9,7 +9,7 @@ TOOLPREFIX ?= nd500-
 # Export for sub-makes
 export PREFIX BINDIR TOOLPREFIX
 
-.PHONY: all libaout compiler assembler linker tools nd500-dump nd500-dis nd500-opcodes nd500-splitseg clean install install-system uninstall-system test help
+.PHONY: all libaout compiler assembler linker tools nd500-dump nd500-dis nd500-opcodes nd500-splitseg clean install uninstall test help
 
 # Build everything
 all: libaout compiler assembler linker tools
@@ -71,12 +71,8 @@ nd500-gentest:
 	@$(MAKE) -C src/nd500-gentest
 	@echo "✓ nd500-gentest built and installed to bin/"
 
-# Install/update binaries (already done by component builds)
+# Install to system (requires sudo for /usr/local)
 install: all
-	@echo "All binaries installed in bin/"
-
-# Install to system
-install-system: all
 	@echo "Installing to $(BINDIR)..."
 	@mkdir -p $(BINDIR)
 	@install -m 755 bin/$(TOOLPREFIX)cc $(BINDIR)/
@@ -93,7 +89,7 @@ install-system: all
 	@echo "  $(TOOLPREFIX){cc,cc1,cc2,cpp,as,ld,dump,dis,opcodes,splitseg}"
 
 # Uninstall from system
-uninstall-system:
+uninstall:
 	@echo "Removing from $(BINDIR)..."
 	@rm -f $(BINDIR)/$(TOOLPREFIX)cc
 	@rm -f $(BINDIR)/$(TOOLPREFIX)cc1
@@ -135,29 +131,23 @@ help:
 	@echo "PCC-ND500 Toolchain Build System"
 	@echo ""
 	@echo "Targets:"
-	@echo "  make all            - Build everything (default)"
-	@echo "  make compiler       - Build only compiler (cc, cc1, cc2, cpp)"
-	@echo "  make assembler      - Build only assembler (nd500-as)"
-	@echo "  make linker         - Build only linker (nd500-ld)"
-	@echo "  make tools          - Build only tools (nd500-dump, nd500-dis, nd500-opcodes, nd500-splitseg)"
-	@echo "  make install        - Install all binaries to bin/"
-	@echo "  make install-system - Install tools to /usr/local/bin (requires sudo)"
-	@echo "  make uninstall-system - Remove tools from /usr/local/bin (requires sudo)"
-	@echo "  make test           - Build all and run tests"
-	@echo "  make clean          - Remove all build artifacts"
-	@echo "  make rebuild        - Clean and rebuild everything"
-	@echo "  make help           - Show this help"
+	@echo "  make all       - Build everything (default)"
+	@echo "  make compiler  - Build only compiler (nd500-cc, nd500-cc1, nd500-cc2, nd500-cpp)"
+	@echo "  make assembler - Build only assembler (nd500-as)"
+	@echo "  make linker    - Build only linker (nd500-ld)"
+	@echo "  make tools     - Build only tools (nd500-dump, nd500-dis, nd500-opcodes, nd500-splitseg)"
+	@echo "  make test      - Build all and run tests"
+	@echo "  make install   - Install to system (default: /usr/local/bin, use PREFIX= to override)"
+	@echo "  make uninstall - Remove from system"
+	@echo "  make clean     - Remove all build artifacts"
+	@echo "  make rebuild   - Clean and rebuild everything"
+	@echo "  make help      - Show this help"
 	@echo ""
-	@echo "Output:"
-	@echo "  All binaries are installed to: bin/"
+	@echo "Installation:"
+	@echo "  sudo make install                    # Install to /usr/local/bin"
+	@echo "  make install PREFIX=\$$HOME/.local    # Install to ~/.local/bin (no sudo needed)"
+	@echo "  make install PREFIX=/opt/nd500       # Install to /opt/nd500/bin"
 	@echo ""
-	@echo "Components:"
-	@echo "  - Compiler:      src/compiler/      → bin/cc, bin/cc1, bin/cc2, bin/cpp"
-	@echo "  - Assembler:     src/nd500-as/      → bin/nd500-as"
-	@echo "  - Linker:        src/nd500-ld/      → bin/nd500-ld"
-	@echo "  - nd500-dump:    src/nd500-dump/    → bin/nd500-dump"
-	@echo "  - nd500-dis:     src/nd500-dis/     → bin/nd500-dis"
-	@echo "  - nd500-opcodes:  src/nd500-opcodes/  → bin/nd500-opcodes (instruction metadata)"
-	@echo "  - nd500-splitseg: src/nd500-splitseg/ → bin/nd500-splitseg (PSEG/DSEG splitter)"
-	@echo "  - Python tools:   tools/              → Helper scripts"
+	@echo "Build Output:"
+	@echo "  bin/nd500-{cc,cc1,cc2,cpp,as,ld,dump,dis,opcodes,splitseg,gentest}"
 
