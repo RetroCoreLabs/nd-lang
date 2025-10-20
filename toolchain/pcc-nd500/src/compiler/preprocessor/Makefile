@@ -2,17 +2,21 @@
 # C Preprocessor Makefile
 #
 
+TOOLPREFIX ?= nd500-
+
 CPPOBJ=cpp.o cpy.o yylex.o
 
-all: cpp
+TARGET=$(TOOLPREFIX)cpp
 
-cpp: ${CPPOBJ}
+all: $(TARGET)
+
+$(TARGET): ${CPPOBJ}
 	$(CC) $(CFLAGS) $(LDFLAGS) ${CPPOBJ} -o $@
-	cp cpp ../../../bin/
+	cp $(TARGET) ../../../bin/
 
 .c.o:
 	$(CC) -c $(CFLAGS) $(IFLAGS) -I../common $*.c
 
 clean:
-	/bin/rm -f cpp ${CPPOBJ}
+	/bin/rm -f $(TARGET) cpp ${CPPOBJ}
 

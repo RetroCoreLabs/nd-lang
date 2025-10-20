@@ -18,7 +18,7 @@ TEST_DIR="$(pwd)"
 WORK_DIR="${TEST_DIR}/work"
 
 # Tools
-CC="${TOOLS_DIR}/cc"
+CC="${TOOLS_DIR}/nd500-cc"
 AS="${TOOLS_DIR}/nd500-as"
 LD="${TOOLS_DIR}/nd500-ld"
 AOUTDUMP="${TOOLS_DIR}/nd500-dump"
@@ -63,8 +63,8 @@ if ${CC} -S test_simple.c -o "${WORK_DIR}/test_simple.s" 2>/dev/null; then
     pass "Compiled C to assembly ($LINES lines)"
 else
     # Use an existing test assembly file
-    if [ -f "../test_arithmetic.s" ]; then
-        cp "../test_arithmetic.s" "${WORK_DIR}/test_simple.s"
+    if [ -f "../1_compiler/test_arithmetic.s" ]; then
+        cp "../1_compiler/test_arithmetic.s" "${WORK_DIR}/test_simple.s"
         LINES=$(wc -l < "${WORK_DIR}/test_simple.s")
         pass "Using existing assembly for testing ($LINES lines)"
     else

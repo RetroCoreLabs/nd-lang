@@ -3,6 +3,10 @@
 #
 TARGET = ND500
 
+# Configuration (from top-level or defaults)
+BINDIR ?= /usr/local/bin
+TOOLPREFIX ?= nd500-
+
 # Shared flags
 IFLAGS =
 WFLAGS=-Wno-extra-tokens -Wno-implicit-int -Wno-deprecated-non-prototype \
@@ -14,7 +18,7 @@ WFLAGS=-Wno-extra-tokens -Wno-implicit-int -Wno-deprecated-non-prototype \
 CFLAGS = -g -DVAX_UNIX -DDBX -UREPORT -D$(TARGET) ${WFLAGS} -Dnd500
 YFLAGS=-d
 
-export CFLAGS IFLAGS YFLAGS TARGET WFLAGS
+export CFLAGS IFLAGS YFLAGS TARGET WFLAGS BINDIR TOOLPREFIX
 
 .PHONY: all clean cc1 cc2 driver preprocessor
 

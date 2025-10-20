@@ -1,6 +1,14 @@
 # Top-level Makefile for PCC-ND500 Toolchain
 # Builds all components and installs binaries to bin/
 
+# Installation configuration
+PREFIX ?= /usr/local
+BINDIR ?= $(PREFIX)/bin
+TOOLPREFIX ?= nd500-
+
+# Export for sub-makes
+export PREFIX BINDIR TOOLPREFIX
+
 .PHONY: all libaout compiler assembler linker tools nd500-dump nd500-dis nd500-opcodes nd500-splitseg clean install install-system uninstall-system test help
 
 # Build everything
@@ -69,25 +77,34 @@ install: all
 
 # Install to system
 install-system: all
-	@echo "Installing to /usr/local/bin..."
-	@install -m 755 bin/nd500-as /usr/local/bin/
-	@install -m 755 bin/nd500-ld /usr/local/bin/
-	@install -m 755 bin/nd500-dump /usr/local/bin/
-	@install -m 755 bin/nd500-dis /usr/local/bin/
-	@install -m 755 bin/nd500-opcodes /usr/local/bin/
-	@install -m 755 bin/nd500-splitseg /usr/local/bin/
-	@echo "✓ Installed to /usr/local/bin/"
-	@echo "  nd500-as, nd500-ld, nd500-dump, nd500-dis, nd500-opcodes, nd500-splitseg"
+	@echo "Installing to $(BINDIR)..."
+	@mkdir -p $(BINDIR)
+	@install -m 755 bin/$(TOOLPREFIX)cc $(BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)cc1 $(BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)cc2 $(BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)cpp $(BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)as $(BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)ld $(BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)dump $(BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)dis $(BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)opcodes $(BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)splitseg $(BINDIR)/
+	@echo "✓ Installed to $(BINDIR)/"
+	@echo "  $(TOOLPREFIX){cc,cc1,cc2,cpp,as,ld,dump,dis,opcodes,splitseg}"
 
 # Uninstall from system
 uninstall-system:
-	@echo "Removing from /usr/local/bin..."
-	@rm -f /usr/local/bin/nd500-as
-	@rm -f /usr/local/bin/nd500-ld
-	@rm -f /usr/local/bin/nd500-dump
-	@rm -f /usr/local/bin/nd500-dis
-	@rm -f /usr/local/bin/nd500-opcodes
-	@rm -f /usr/local/bin/nd500-splitseg
+	@echo "Removing from $(BINDIR)..."
+	@rm -f $(BINDIR)/$(TOOLPREFIX)cc
+	@rm -f $(BINDIR)/$(TOOLPREFIX)cc1
+	@rm -f $(BINDIR)/$(TOOLPREFIX)cc2
+	@rm -f $(BINDIR)/$(TOOLPREFIX)cpp
+	@rm -f $(BINDIR)/$(TOOLPREFIX)as
+	@rm -f $(BINDIR)/$(TOOLPREFIX)ld
+	@rm -f $(BINDIR)/$(TOOLPREFIX)dump
+	@rm -f $(BINDIR)/$(TOOLPREFIX)dis
+	@rm -f $(BINDIR)/$(TOOLPREFIX)opcodes
+	@rm -f $(BINDIR)/$(TOOLPREFIX)splitseg
 	@echo "✓ Uninstalled"
 
 # Run tests
