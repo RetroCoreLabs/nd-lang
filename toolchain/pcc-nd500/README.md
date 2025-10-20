@@ -375,7 +375,7 @@ make rebuild    # Clean and rebuild
 To install the ND-500 toolchain tools system-wide to `/usr/local/bin`:
 
 ```bash
-sudo make install-system
+sudo make install
 ```
 
 This installs:
@@ -396,7 +396,7 @@ nd500-dis program.o
 To uninstall:
 
 ```bash
-sudo make uninstall-system
+sudo make uninstall
 ```
 
 ---
