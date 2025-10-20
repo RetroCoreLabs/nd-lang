@@ -16,7 +16,7 @@ all: $(LIB)
 $(LIB): $(OBJS)
 	$(AR) $(ARFLAGS) $@ $^
 
-aout_utils.o: aout_utils.c aout_utils.h ../../include/nd500/a.out.h
+aout_utils.o: aout_utils.c ../../include/aout_utils.h ../../include/nd500/a.out.h
 	$(CC) $(CFLAGS) -c aout_utils.c -o $@
 
 clean:
