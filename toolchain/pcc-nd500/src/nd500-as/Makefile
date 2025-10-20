@@ -16,7 +16,7 @@ endif
 # All source files from NDIX-C
 SRCS = arithmetic.c as.c asci.c errors.c expr1.c expr2.c \
        filleddata.c globals.c inline.c instrs.c interface.c \
-       intfiles.c lex.c lex_compat.c optable.c parse.c pass2.c stab.c \
+       intfiles.c lex.c lex_compat.c optable.c y.tab.c pass2.c stab.c \
        symtab.c tables.c trace.c utility.c wrap.c xfloat.c \
        xnodelist.c xnodes.c
 
@@ -24,7 +24,11 @@ OBJS = $(SRCS:.c=.o)
 
 TARGET = nd500-as
 
-all: $(TARGET)
+all: y.tab.c $(TARGET)
+
+# Generate parser from yacc grammar (needed for 64-bit compatibility)
+y.tab.c y.tab.h: parse.y
+	yacc -d parse.y
 
 $(TARGET): $(OBJS)
 	$(CC) $(CFLAGS) $(LDFLAGS) $(OBJS) -o $(TARGET)
@@ -33,8 +37,8 @@ $(TARGET): $(OBJS)
 .c.o:
 	$(CC) $(CFLAGS) -c $< -o $@
 
-# Don't regenerate lex.c or parse.c - use pre-generated versions
-lex.c parse.c: ;
+# Don't regenerate lex.c - use pre-generated version (modern flex incompatible)
+lex.c: ;
 
 .SUFFIXES: .c .o
 
