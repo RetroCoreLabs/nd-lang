@@ -33,12 +33,20 @@ bin/ld
 # Test artifacts
 tests/**/test_results.txt
 tests/**/test_*.log
-tests/**/*.s
 tests/**/*.o
 tests/**/a.out
 tests/TEST_RESULTS.md
 tests/test-badge.json
 tests/coverage-badge.json
+
+# Exclude only auto-generated .s files from compiler tests
+tests/1_compiler/**/*.s
+tests/2_assembler/**/*.s
+
+# Allow manually created .s files in:
+# - tests/asm_generated/ (instruction test suite)
+# - tests/tools/ (tool tests)
+# - tests/common/ (shared test files)
 
 # Editor files
 .vscode/
