@@ -77,6 +77,8 @@ struct segmentation_info seg_info;
 int	silent = FALSE;
 int	savelabels = FALSE;
 int	unlim_errs = FALSE;
+int	mapflag = FALSE;	/* -am: generate map file */
+FILE	*mapfd = NULL;		/* map file descriptor */
 
 /* ---------------- Location Counters and Current Segment ----------------- */
 

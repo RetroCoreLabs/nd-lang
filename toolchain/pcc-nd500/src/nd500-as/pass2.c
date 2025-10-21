@@ -94,12 +94,22 @@ pass2()
 	TRACE("pass2",5,"form string table of size %d.",str_tab_size);
 #	endif
 	mk_string_table(str_tab_size);
-	
+
 	/*	Close the output file and then exit.
 	*/
 #	ifdef DEBUG
 	TRACE("pass2",6,"Close the object file %s", otfn__outfilename);
 #	endif
+
+	/* Close map file */
+	if (mapflag && mapfd) {
+#		ifdef DEBUG
+		TRACE("pass2",7,"Close the map file");
+#		endif
+		fclose(mapfd);
+		mapfd = NULL;
+	}
+
 	fclose (obj_fptr);
 	return(p2_end());
 }
@@ -120,7 +130,39 @@ opn_obj_file()
 	if (obj_fptr == NULL) {
 		fatal_msg("Can't open file %s for writing\n",otfn__outfilename);
 		otfn__outfilename = NULL;	/* prevent removal */
-		as_abort(2);	
+		as_abort(2);
+	}
+
+	/* Create map file if -am flag set */
+	if (mapflag) {
+		char *mapname = malloc(strlen(otfn__outfilename) + 5);
+		if (!mapname) {
+			crash_error("Can't allocate memory for map filename");
+		}
+		strcpy(mapname, otfn__outfilename);
+
+		/* Remove existing extension */
+		char *dot = strrchr(mapname, '.');
+		if (dot) *dot = '\0';
+
+		/* Add .map extension */
+		strcat(mapname, ".map");
+
+		mapfd = fopen(mapname, "w");
+		if (!mapfd) {
+			crash_error("Can't create map file %s", mapname);
+		}
+
+		/* Write header */
+		fprintf(mapfd, "; Map file for %s\n", otfn__outfilename);
+		fprintf(mapfd, "; Format: filename:line -> address (octal)\n");
+		fprintf(mapfd, ";\n");
+
+#		ifdef DEBUG
+		TRACE("opn_obj_file",2,"Created map file: %s", mapname);
+#		endif
+
+		free(mapname);
 	}
 }
 
@@ -277,12 +319,31 @@ int file_nr;
 	    seg_size += term_p->x.res.size;
 	    break;
 	}
-	case 'S' :
+	case 'S' : {
+	    int src_lineno;
+
 #	    ifdef DEBUG
 	    TRACE("proc_int_file",8,"Source string is read.");
 #	    endif
+
+	    /* Call p2_src() to read source line into source_string */
 	    p2_src(file_nr);
+
+	    /* Write map entry AFTER p2_src() reads the line */
+	    if (mapflag && mapfd) {
+		/* Parse line number from source_string (format: "%6d: text" - 'S' already consumed) */
+		if (sscanf(source_string, " %d:", &src_lineno) == 1) {
+		    /* Write map entry with current segment address */
+		    fprintf(mapfd, "%s:%d -> %06o\n",
+			    infilename, src_lineno, seg_size);
+#		    ifdef DEBUG
+		    TRACE("proc_int_file", 9, "Map entry: %s:%d -> %06o",
+			  infilename, src_lineno, seg_size);
+#		    endif
+		}
+	    }
 	    break;
+	}
 
 	case 'E' :
 #	    ifdef DEBUG

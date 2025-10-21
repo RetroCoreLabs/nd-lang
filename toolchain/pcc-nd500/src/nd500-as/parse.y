@@ -1041,12 +1041,13 @@ end_line() {
 	TRACE("end_line",1,"Finished the line");
 #	endif
 
-	if (l_errs || l_warns || l_unresolved) {
+	if (l_errs || l_warns || l_unresolved || mapflag) {
 		/*
 		 * Output source text:
 		 * If there were stab directives on the source line,
 		 * then stab_flag is TRUE, so source is sent to Stab
 		 * Intermediate File (as well as Text/Data Int. File)
+		 * If mapflag is set, write source lines for map file generation
 		 */
 		flush_in_line(stab_flag);
 

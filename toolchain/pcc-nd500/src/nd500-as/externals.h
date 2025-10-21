@@ -87,6 +87,9 @@ extern struct segmentation_info seg_info;
 extern int	silent;
 extern int	savelabels;
 extern int	unlim_errs;	/* set with -E for acceptance testing */
+extern int	mapflag;	/* -am: generate map file */
+extern FILE	*mapfd;		/* map file descriptor */
+extern char	source_string[];	/* source line buffer from errors.c */
 
 /* ------------------------------- FUNCTIONS -------------------------------- */
 

@@ -103,6 +103,17 @@ char *argv[];
 			flag_char_p = argv[1] + 1;
 			while (*flag_char_p) {
 				switch (*flag_char_p++) {
+				case 'a':
+					/* Parse sub-flags: -am (map file) */
+					while (*flag_char_p) {
+						if (*flag_char_p == 'm') {
+							mapflag = TRUE;
+							flag_char_p++;
+						} else {
+							break;
+						}
+					}
+					break;
 				case 'L':
 					savelabels = TRUE;
 					break;
@@ -262,6 +273,22 @@ int exit_value;
 {
 	end_assembly();
 	unlink(otfn__outfilename);
+
+	/* Delete map file on error */
+	if (mapfd) {
+		char *mapname = malloc(strlen(otfn__outfilename) + 5);
+		if (mapname) {
+			strcpy(mapname, otfn__outfilename);
+			char *dot = strrchr(mapname, '.');
+			if (dot) *dot = '\0';
+			strcat(mapname, ".map");
+			fclose(mapfd);
+			unlink(mapname);
+			free(mapname);
+			mapfd = NULL;
+		}
+	}
+
 	exit(exit_value);
 }
 

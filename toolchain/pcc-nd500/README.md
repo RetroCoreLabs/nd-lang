@@ -139,11 +139,20 @@ bin/cc -v -S program.c
 # Assemble to object file
 bin/nd500-as source.s -o output.o
 
+# Assemble with map file generation
+bin/nd500-as -am source.s -o output.o
+# Creates output.o and output.map (line -> address mapping)
+
 # Assemble with sanitizer (development)
 cd src/as && make SANITIZE=1
 ```
 
-**Documentation:** [src/as/FIX_TRACKING.md](src/as/FIX_TRACKING.md), [docs/toolchain/assembler/STATUS.md](docs/toolchain/assembler/STATUS.md)
+**Features:**
+- ✅ **Map file generation** - `-am` flag creates `.map` files showing source line to memory address mapping
+- ✅ **Symbol preservation** - Optional label saving with `-L`
+- ✅ **Error reporting** - Comprehensive error messages with line numbers
+
+**Documentation:** [src/nd500-as/README_MAP_FILES.md](src/nd500-as/README_MAP_FILES.md), [docs/toolchain/assembler/ND500_ASSEMBLER_SYNTAX.md](docs/toolchain/assembler/ND500_ASSEMBLER_SYNTAX.md), [docs/toolchain/assembler/STATUS.md](docs/toolchain/assembler/STATUS.md)
 
 ### 3. Linker (ld)
 
