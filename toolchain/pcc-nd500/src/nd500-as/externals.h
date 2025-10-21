@@ -90,6 +90,8 @@ extern int	unlim_errs;	/* set with -E for acceptance testing */
 extern int	mapflag;	/* -am: generate map file */
 extern FILE	*mapfd;		/* map file descriptor */
 extern char	source_string[];	/* source line buffer from errors.c */
+extern char	*c_source_file;	/* Current C source file (from N_SOL stab) */
+extern int	c_source_line;	/* Current C source line (from N_SLINE stab) */
 
 /* ------------------------------- FUNCTIONS -------------------------------- */
 

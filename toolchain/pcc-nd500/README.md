@@ -167,7 +167,9 @@ cd src/as && make SANITIZE=1
 ```
 
 **Features:**
-- ✅ **Map file generation** - `-am` flag creates `.map` files showing source line to memory address mapping
+- ✅ **Map file generation** - `-am` flag creates `.map` files with label/function context for PC-based debugging
+- ✅ **Label tracking** - Tracks current function/label and includes it in every map entry
+- ✅ **Smart filtering** - Only TEXT segment entries, no DATA/BSS, comments, or directives
 - ✅ **Symbol preservation** - Optional label saving with `-L`
 - ✅ **Error reporting** - Comprehensive error messages with line numbers
 
@@ -177,10 +179,10 @@ cd src/as && make SANITIZE=1
 
 **NDIX-C linker** for ND-500/ND-5000.
 
-- **Source:** NDIX-C operating system (1988)  
+- **Source:** NDIX-C operating system (1988)
 - **Input:** Object files (.o)
 - **Output:** Executables
-- **Features:** Symbol resolution, relocation, library support
+- **Features:** Symbol resolution, relocation, library support, map file generation
 
 ```bash
 # Link object file
@@ -191,9 +193,20 @@ bin/nd500-ld main.o utils.o -o program
 
 # Link with library search
 bin/nd500-ld program.o -lc -o program
+
+# Generate final map file with relocated addresses
+bin/nd500-ld -m main.o utils.o -o program
+# Creates program.map with final addresses
 ```
 
-**Documentation:** [LINKER_BUILD_SUCCESS.md](LINKER_BUILD_SUCCESS.md)
+**Features:**
+- ✅ **Map file generation** - `-m` flag creates final `.map` files with relocated addresses and preserved label context
+- ✅ **Label preservation** - Maintains function/label information from assembler through relocation
+- ✅ **Two-pass linking** - Symbol discovery and address relocation
+- ✅ **Library support** - Static libraries with table of contents
+- ✅ **Multiple output formats** - IMAGIC (0411), ZMAGIC (0413), OMAGIC (0407)
+
+**Documentation:** [docs/toolchain/tools/ND500-LD.md](docs/toolchain/tools/ND500-LD.md), [LINKER_BUILD_SUCCESS.md](LINKER_BUILD_SUCCESS.md)
 
 ### 4. Binary Inspection Tools
 
@@ -491,6 +504,63 @@ bin/nd500-dump -r program.o
 bin/nd500-dis -a program.o
 ```
 
+### Source-Level Debugging Workflow
+
+Complete C-to-executable pipeline with map file generation for source-level debugging:
+
+```bash
+# 1. Compile C to assembly with debug info
+bin/cc -Xg input.c > output.ic
+bin/cc2 < output.ic > output.s
+
+# 2. Assemble with map file generation
+bin/nd500-as -am output.s -o output.o
+# Creates output.map with assembly line -> address mappings
+
+# 3. Link multiple files with map generation
+bin/nd500-ld -m file1.o file2.o file3.o -o program
+# Creates program.map with final relocated addresses
+
+# 4. Use map file to debug
+grep "filename:100 ->" program.map    # Find address of source line 100
+bin/nd500-dis -x -a program           # Disassemble at that address
+```
+
+**Map File Format:**
+
+Input (from assembler):
+```
+; Map file for output.o
+output.s:109 (T) -> 000000  # TEXT - _start
+output.s:110 (T) -> 000006  # TEXT - _start
+output.c:152 (T) -> 000006  # TEXT - _start
+output.s:132 (T) -> 000035  # TEXT - _init_kernel
+```
+
+Output (from linker):
+```
+; Final map file for program
+file1.s:109 (T) -> 000000  # TEXT - _start
+file1.c:152 (T) -> 000006  # TEXT - _start
+file2.s:10 (T) -> 000100  # TEXT - _main  ← relocated!
+file2.c:5 (T) -> 000105  # TEXT - _main   ← relocated!
+```
+
+**Features:**
+- ✅ **Label/function context** - Every line shows which function it belongs to
+- ✅ **Segment filtering** - Only TEXT (executable code), no DATA/BSS
+- ✅ **Clean output** - No debug directives, comments, or non-code lines
+- ✅ **Source tracking** - Both .s and .c source lines mapped
+- ✅ **Address relocation** - Final addresses match executable
+- ✅ **Multi-file support** - All object maps merged into one
+
+**Benefits:**
+- Track C source lines through compilation and linking
+- Map addresses match final executable (not object files)
+- Multi-file projects merge all maps into one
+- Addresses in octal for direct debugging
+- **PC-based debugging** - Map any program counter to source line + function
+
 ---
 
 ## 📚 Documentation
@@ -508,9 +578,9 @@ bin/nd500-dis -a program.o
 
 | Component | Documentation |
 |-----------|---------------|
-| **Assembler** | [ASSEMBLER_STATUS.md](ASSEMBLER_STATUS.md)<br>[src/as/FIX_TRACKING.md](src/as/FIX_TRACKING.md)<br>[CODE_FLOW_ANALYSIS.md](CODE_FLOW_ANALYSIS.md) |
-| **Linker** | [LINKER_BUILD_SUCCESS.md](LINKER_BUILD_SUCCESS.md) |
-| **Tools** | [tools/README.md](tools/README.md)<br>[AOUTDUMP_TOOL.md](AOUTDUMP_TOOL.md)<br>[DISASSEMBLER_STATUS.md](DISASSEMBLER_STATUS.md) |
+| **Assembler** | [ASSEMBLER_STATUS.md](ASSEMBLER_STATUS.md)<br>[src/as/FIX_TRACKING.md](src/as/FIX_TRACKING.md)<br>[CODE_FLOW_ANALYSIS.md](CODE_FLOW_ANALYSIS.md)<br>[src/nd500-as/README_MAP_FILES.md](src/nd500-as/README_MAP_FILES.md) |
+| **Linker** | [docs/toolchain/tools/ND500-LD.md](docs/toolchain/tools/ND500-LD.md)<br>[LINKER_BUILD_SUCCESS.md](LINKER_BUILD_SUCCESS.md)<br>[LINKER_MAP_FILE_COMPLETE.md](LINKER_MAP_FILE_COMPLETE.md) |
+| **Tools** | [tools/README.md](tools/README.md)<br>[docs/toolchain/tools/ND500-DUMP.md](docs/toolchain/tools/ND500-DUMP.md)<br>[docs/toolchain/tools/ND500-OPCODES.md](docs/toolchain/tools/ND500-OPCODES.md)<br>[docs/toolchain/tools/ND500-SPLITSEG.md](docs/toolchain/tools/ND500-SPLITSEG.md)<br>[DISASSEMBLER_STATUS.md](DISASSEMBLER_STATUS.md) |
 | **Overall Status** | [TOOLCHAIN_STATUS.md](TOOLCHAIN_STATUS.md) |
 
 ### Testing Documentation

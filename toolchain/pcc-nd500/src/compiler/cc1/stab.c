@@ -45,7 +45,7 @@ static void genstruct (TWORD, int, int, char *, int);
 
 int	stabLCSYM;
 
-# define STABLEN 100
+# define STABLEN 4096
 private char sbuf[STABLEN];
 private int sbufct = 0;
 

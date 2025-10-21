@@ -270,6 +270,8 @@ int	rflag;		/* preserve relocation bits, don't define common */
 int	arflag;		/* original copy of rflag */
 int	sflag;		/* discard all symbols */
 int	Mflag;		/* print rudimentary load map */
+int	mflag;		/* generate final map file with relocated addresses */
+int	mdflag;		/* include DATA segment in map file (with -m) */
 int	iflag;		/* pure procedure only this or demand load will run */
 int	dflag;		/* define common even with rflag */
 int	zflag;		/* demand paged  */
@@ -284,6 +286,30 @@ int	Nflag;		want impure a.out
 int	funding;	/* reading fundamental file for incremental load */
 int	yflag;		/* number of symbols to be traced */
 char	**ytab;		/* the symbols */
+
+/*
+ * Map file support for -m flag
+ * Map files track source_file:line -> address mappings
+ */
+struct map_entry {
+	char *source_file;		/* Source file path (.s or .c) */
+	int line_number;		/* Line number in source */
+	unsigned int address;		/* Address in object file (pre-relocation) */
+	char segment;			/* 'T' = TEXT, 'D' = DATA, 'B' = BSS */
+	char *label;			/* Label/function name (e.g. "_start", "L38") */
+	struct map_entry *next;
+};
+
+struct obj_map {
+	char *obj_filename;		/* Object filename (e.g. "file1.o") */
+	struct map_entry *entries;	/* Linked list of map entries */
+	long text_reloc;		/* ctrel when this file was loaded */
+	long data_reloc;		/* cdrel when this file was loaded */
+	long bss_reloc;			/* cbrel when this file was loaded */
+	struct obj_map *next;
+};
+
+static struct obj_map *map_head = NULL;	/* All loaded maps */
 
 /*
  * These are the cumulative sizes, set in pass 1, which
@@ -519,6 +545,14 @@ next_arg:
 			goto next;
 		case 'M':
 			Mflag++;
+			continue;
+		case 'm':
+			mflag++;
+			/* Check if next character is 'd' for -md flag */
+			if (ap[i+1] == 'd') {
+				mdflag++;
+				i++;  /* Skip the 'd' */
+			}
 			continue;
 		case 'x':
 			xflag++;
@@ -993,6 +1027,9 @@ load1(libflg, loc)
 			sp = xsym(i);
 			sp->n_un.n_name = savestr(sp->n_un.n_name);
 		}
+		/* Load map file if -m flag is set and this is a regular file */
+		if (mflag && libflg == 0)
+			load_map_file(filname);
 		free(curstr);
 		return (1);
 	}
@@ -1404,6 +1441,18 @@ long loc;
 		bputc(0, dout);
 		filhdr.a_data++;
 	}
+	/* Record relocation offsets for map file generation */
+	if (mflag) {
+		struct obj_map *obj;
+		for (obj = map_head; obj; obj = obj->next) {
+			if (strcmp(obj->obj_filename, filname) == 0) {
+				obj->text_reloc = ctrel;
+				obj->data_reloc = cdrel;
+				obj->bss_reloc = cbrel;
+				break;
+			}
+		}
+	}
 	torigin += filhdr.a_text;
 	dorigin += ld_round(filhdr.a_data, sizeof (long));
 	borigin += ld_round(filhdr.a_bss, sizeof (long));
@@ -1634,6 +1683,199 @@ load2td(creloc, position, b1, b2)
 	free(codep);
 }
 
+/*
+ * Load map file (.map) corresponding to an object file (.o)
+ * Map file format: source_file:line -> address (octal)
+ * Stores map entries in memory for later relocation and output
+ */
+void
+load_map_file(obj_filename)
+	char *obj_filename;
+{
+	char map_filename[1024];
+	FILE *map_fp;
+	struct obj_map *obj_map;
+	char line[2048];
+	char source_file[1024];
+	int line_num;
+	unsigned int addr;
+	struct map_entry *entry;
+	char *dot;
+
+	/* Construct .map filename from .o filename */
+	strncpy(map_filename, obj_filename, sizeof(map_filename) - 1);
+	map_filename[sizeof(map_filename) - 1] = '\0';
+
+	/* Replace .o extension with .map */
+	dot = strrchr(map_filename, '.');
+	if (dot && strcmp(dot, ".o") == 0) {
+		strcpy(dot, ".map");
+	} else {
+		/* No .o extension, just append .map */
+		strcat(map_filename, ".map");
+	}
+
+	/* Try to open map file (silently skip if not found) */
+	map_fp = fopen(map_filename, "r");
+	if (!map_fp)
+		return;
+
+	/* Create obj_map structure */
+	obj_map = (struct obj_map *)malloc(sizeof(struct obj_map));
+	if (!obj_map) {
+		fclose(map_fp);
+		error(1, "ran out of memory (obj_map)");
+	}
+	obj_map->obj_filename = savestr(obj_filename);
+	obj_map->entries = NULL;
+	obj_map->text_reloc = 0;
+	obj_map->data_reloc = 0;
+	obj_map->bss_reloc = 0;
+	obj_map->next = map_head;
+	map_head = obj_map;
+
+	/* Parse map file lines: "filename:line (SEG) -> address  # segment_name - label_name" */
+	while (fgets(line, sizeof(line), map_fp)) {
+		char segment_char = 'T';  /* Default to TEXT for old format compatibility */
+		char seg_buf[10];
+		char *label_start = NULL;
+		char label_buf[256];
+
+		/* Skip comment lines */
+		if (line[0] == ';')
+			continue;
+
+		/* Try new format first: filename:line (SEG) -> address (octal) */
+		if (sscanf(line, "%1023[^:]:%d (%9[^)]) -> %o",
+		           source_file, &line_num, seg_buf, &addr) == 4) {
+			/* Extract segment character */
+			if (seg_buf[0] == 'T' || seg_buf[0] == 'D' || seg_buf[0] == 'B')
+				segment_char = seg_buf[0];
+		}
+		/* Try old format: filename:line -> address (octal) */
+		else if (sscanf(line, "%1023[^:]:%d -> %o",
+		                source_file, &line_num, &addr) == 3) {
+			/* Default to TEXT for backward compatibility */
+			segment_char = 'T';
+		}
+		else {
+			/* Line doesn't match either format, skip it */
+			continue;
+		}
+
+		/* Parse label from comment if present: "# segment_name - label_name" */
+		label_buf[0] = '\0';
+		label_start = strchr(line, '#');
+		if (label_start) {
+			char *dash = strchr(label_start, '-');
+			if (dash) {
+				/* Skip the dash and whitespace to get to label */
+				dash++;
+				while (*dash == ' ' || *dash == '\t')
+					dash++;
+				/* Copy label name, trimming trailing whitespace/newline */
+				int i = 0;
+				while (dash[i] && dash[i] != '\n' && dash[i] != '\r' && i < 255) {
+					label_buf[i] = dash[i];
+					i++;
+				}
+				/* Trim trailing spaces */
+				while (i > 0 && (label_buf[i-1] == ' ' || label_buf[i-1] == '\t'))
+					i--;
+				label_buf[i] = '\0';
+			}
+		}
+
+		/* Allocate and add entry */
+		entry = (struct map_entry *)malloc(sizeof(struct map_entry));
+		if (!entry) {
+			fclose(map_fp);
+			error(1, "ran out of memory (map_entry)");
+		}
+		entry->source_file = savestr(source_file);
+		entry->line_number = line_num;
+		entry->address = addr;
+		entry->segment = segment_char;
+		entry->label = (label_buf[0] != '\0') ? savestr(label_buf) : NULL;
+		entry->next = obj_map->entries;
+		obj_map->entries = entry;
+	}
+
+	fclose(map_fp);
+}
+
+/*
+ * Write final map file with relocated addresses
+ * Combines and relocates all object file map entries
+ */
+void
+write_final_map(exe_filename)
+	char *exe_filename;
+{
+	char map_filename[1024];
+	FILE *map_fp;
+	struct obj_map *obj;
+	struct map_entry *entry;
+	unsigned int final_addr;
+
+	/* Create output map filename: a.out -> a.out.map */
+	snprintf(map_filename, sizeof(map_filename), "%s.map", exe_filename);
+	map_fp = fopen(map_filename, "w");
+	if (!map_fp) {
+		error(0, "cannot create map file");
+		return;
+	}
+
+	/* Write header */
+	fprintf(map_fp, "; Final map file for %s\n", exe_filename);
+	fprintf(map_fp, "; Format: filename:line (SEG) -> address (octal)  # segment_name\n");
+	if (mdflag)
+		fprintf(map_fp, "; TEXT and DATA segment entries included (-md flag)\n");
+	else
+		fprintf(map_fp, "; Only TEXT segment entries (executable code) included\n");
+	fprintf(map_fp, ";\n");
+
+	/* Process each object file's map data */
+	for (obj = map_head; obj; obj = obj->next) {
+		for (entry = obj->entries; entry; entry = entry->next) {
+			const char *seg_name;
+
+			/* Skip DATA and BSS entries unless -md flag is set */
+			if (entry->segment == 'D' || entry->segment == 'B') {
+				if (!mdflag)
+					continue;  /* Default: skip DATA/BSS */
+				seg_name = (entry->segment == 'D') ? "DATA" : "BSS";
+				/* Apply correct relocation based on segment */
+				final_addr = entry->address +
+				            ((entry->segment == 'D') ? obj->data_reloc : obj->bss_reloc);
+			} else {  /* TEXT */
+				seg_name = "TEXT";
+				final_addr = entry->address + obj->text_reloc;
+			}
+
+			/* Output with label if available */
+			if (entry->label && entry->label[0] != '\0') {
+				fprintf(map_fp, "%s:%d (%c) -> %06o  # %s - %s\n",
+				        entry->source_file,
+				        entry->line_number,
+				        entry->segment,
+				        final_addr,
+				        seg_name,
+				        entry->label);
+			} else {
+				fprintf(map_fp, "%s:%d (%c) -> %06o  # %s\n",
+				        entry->source_file,
+				        entry->line_number,
+				        entry->segment,
+				        final_addr,
+				        seg_name);
+			}
+		}
+	}
+
+	fclose(map_fp);
+}
+
 finishout()
 {
 	register int i;
@@ -1651,6 +1893,9 @@ finishout()
 			error(1, "cannot move l.out to a.out");
 		ofilename = "a.out";
 	}
+	/* Generate final map file if -m flag was set */
+	if (mflag)
+		write_final_map(ofilename);
 	delarg = errlev;
 #ifdef DEBUG
 	printf("Final value of text origin = %x\n", torigin);

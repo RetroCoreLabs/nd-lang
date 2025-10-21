@@ -16,9 +16,20 @@ static char *sccsid = "@(#) pass2.c 3.1 87/12/15\n";
  *	Pass2 of the ND500 assembler - produces a.out from /tmp/as*
  */
 #include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stab.h>
 #include "literals.h"
 #include "structs.h"
 #include "externals.h"
+
+/* Stab type codes for source-level debugging */
+#ifndef N_SOL
+#define N_SOL 0x64  /* Source file (0144 octal = 100 decimal) */
+#endif
+#ifndef N_SLINE
+#define N_SLINE 0x44  /* Source line (0104 octal = 68 decimal) */
+#endif
 
 #define	FINISHED	-1
 
@@ -26,6 +37,109 @@ static struct exec	hdr;
 
 /*	Object file pointer	*/
 FILE	*obj_fptr;
+
+/* C source line mapping for map files */
+struct c_source_map {
+	unsigned int address;
+	char *filename;
+	int lineno;
+	struct c_source_map *next;
+};
+
+static struct c_source_map *c_map_head = NULL;
+
+/* --------------- C Source Line Tracking for Map Files  ------------------- */
+
+/*
+ * Scan STABFILE to extract C source line information (N_SOL and N_SLINE stabs)
+ * Build a mapping of text addresses to C source file:line
+ * This is called BEFORE mk_stab_table() so we can rewind STABFILE afterward
+ */
+void
+scan_stabs_for_c_lines(file_nr)
+int file_nr;
+{
+	unsigned char stab_type;
+	unsigned char n_type_val;
+	unsigned char n_other_val;
+	unsigned short n_desc_val;
+	unsigned int n_value_val;
+	char *current_file = NULL;
+	struct c_source_map *entry;
+
+	/* Use the same i_get() function that mk_stab_table() uses */
+	while (i_get(&stab_type, sizeof(stab_type))) {
+		/* Read stab entry fields */
+		if (!i_get(&n_type_val, sizeof(n_type_val)))
+			break;
+		if (!i_get(&n_other_val, sizeof(n_other_val)))
+			break;
+		if (!i_get(&n_desc_val, sizeof(n_desc_val)))
+			break;
+		if (!i_get(&n_value_val, sizeof(n_value_val)))
+			break;
+
+		/* Process stab based on type */
+		if (stab_type == 'S') {  /* .stabs - has string */
+			char *stabstr = next_stabstr(NULL);
+			if (!stabstr)
+				continue;
+
+
+			/* Check if it's N_SOL (source file) */
+			if (n_type_val == N_SOL) {
+				/* Extract filename from stab string */
+				/* Format: "filename",N_SOL,0,0,address */
+				if (current_file)
+					free(current_file);
+				current_file = strdup(stabstr);
+			}
+		} else if (stab_type == 'N' || stab_type == 'D') {  /* .stabn or .stabd */
+			/* Check if it's N_SLINE (source line) */
+			if (n_type_val == N_SLINE && current_file) {
+				/* n_desc has the line number, n_value has the address */
+				entry = (struct c_source_map *)malloc(sizeof(struct c_source_map));
+				if (entry) {
+					entry->address = n_value_val;
+					entry->filename = strdup(current_file);
+					entry->lineno = n_desc_val;
+					entry->next = c_map_head;
+					c_map_head = entry;
+				}
+			}
+		}
+	}
+
+	if (current_file)
+		free(current_file);
+
+#	ifdef DEBUG
+	TRACE("scan_stabs_for_c_lines", 4, "Scan complete");
+#	endif
+}
+
+/*
+ * Lookup C source info for a given text address
+ * Returns 1 if found, 0 otherwise
+ * Sets c_file and c_line if found
+ */
+int
+lookup_c_source(address, c_file, c_line)
+unsigned int address;
+char **c_file;
+int *c_line;
+{
+	struct c_source_map *entry;
+
+	for (entry = c_map_head; entry; entry = entry->next) {
+		if (entry->address == address) {
+			*c_file = entry->filename;
+			*c_line = entry->lineno;
+			return 1;
+		}
+	}
+	return 0;
+}
 
 pass2()
 {
@@ -38,6 +152,17 @@ pass2()
 	opn_obj_file();
 
 	mk_header();
+
+	/*
+	*	Pre-scan stabs to extract C source line info for map file
+	*	MUST be done BEFORE processing text file so map entries have C source info
+	*/
+	if (mapflag && mapfd) {
+		fflush(int_stream[STABFILE]);
+		if (rewind_int_file(STABFILE)) {
+			scan_stabs_for_c_lines(STABFILE);
+		}
+	}
 
 	/*
 	*	Output Text file to a.out file.
@@ -80,6 +205,7 @@ pass2()
 	if (rewind_int_file(REDATFILE)) {
 		proc_rel_file(REDATFILE);
 	}
+
 	/*
 	*	write symbol table to a.out and determine size of string table
 	*	(the minimum size of the string table is 4)
@@ -255,6 +381,8 @@ int file_nr;
     int i;
     /* Count bytes output in the segment, for padding and checking */
     unsigned int seg_size = 0;
+    /* Track current label for map file context */
+    static char current_label[256] = "";
 
 #   ifdef DEBUG
     TRACE("proc_int_file",1,"file_nr = %d", file_nr);
@@ -333,13 +461,107 @@ int file_nr;
 	    if (mapflag && mapfd) {
 		/* Parse line number from source_string (format: "%6d: text" - 'S' already consumed) */
 		if (sscanf(source_string, " %d:", &src_lineno) == 1) {
-		    /* Write map entry with current segment address */
-		    fprintf(mapfd, "%s:%d -> %06o\n",
-			    infilename, src_lineno, seg_size);
-#		    ifdef DEBUG
-		    TRACE("proc_int_file", 9, "Map entry: %s:%d -> %06o",
-			  infilename, src_lineno, seg_size);
-#		    endif
+		    char *c_file = NULL;
+		    int c_line = 0;
+		    char seg_char;
+		    const char *seg_name;
+		    char *line_content;
+		    char *colon_pos;
+
+		    /* Skip DATA segment entries entirely */
+		    if (file_nr != TXTFILE) {
+			break;  /* Don't write map entries for DATA/BSS */
+		    }
+
+		    seg_char = 'T';
+		    seg_name = "TEXT";
+
+		    /* Find line content after line number */
+		    colon_pos = strchr(source_string, ':');
+		    if (!colon_pos) break;
+
+		    line_content = colon_pos + 1;
+
+		    /* Skip leading whitespace */
+		    while (*line_content == ' ' || *line_content == '\t')
+			line_content++;
+
+		    /* Filter out non-executable lines FIRST (before label extraction) */
+		    if (*line_content == '#' ||                       /* Comments */
+			*line_content == '\0' ||                      /* Empty lines */
+			*line_content == '\n' ||                      /* Just newline */
+			strncmp(line_content, ".text", 5) == 0 ||     /* Segment directives */
+			strncmp(line_content, ".data", 5) == 0 ||
+			strncmp(line_content, ".bss", 4) == 0 ||
+			strncmp(line_content, ".stabs", 6) == 0 ||    /* Debug directives */
+			strncmp(line_content, ".stabn", 6) == 0 ||
+			strncmp(line_content, ".stabd", 6) == 0 ||
+			strncmp(line_content, ".comm", 5) == 0 ||     /* Variable declarations */
+			strncmp(line_content, ".lcomm", 6) == 0 ||
+			strncmp(line_content, ".globl", 6) == 0 ||    /* Other directives */
+			strncmp(line_content, ".align", 6) == 0 ||
+			strncmp(line_content, ".org", 4) == 0 ||
+			strncmp(line_content, ".space", 6) == 0 ||
+			strncmp(line_content, ".fill", 5) == 0) {
+			break;  /* Skip this line - don't write map entry */
+		    }
+
+		    /* Now check if this line is a label definition (format: "  109: _start:") */
+		    /* Look for a colon at the end of the line (possibly followed by whitespace/newline) */
+		    colon_pos = strchr(line_content, ':');
+		    if (colon_pos) {
+			/* Verify this is a label by checking if colon is at/near end of meaningful content */
+			char *after_colon = colon_pos + 1;
+			while (*after_colon == ' ' || *after_colon == '\t')
+			    after_colon++;
+
+			/* If line ends here (or has newline/comment), it's a label-only line */
+			if (*after_colon == '\0' || *after_colon == '\n' || *after_colon == '#') {
+			    /* Extract label name */
+			    int label_len = colon_pos - line_content;
+			    if (label_len > 0 && label_len < 255) {
+				strncpy(current_label, line_content, label_len);
+				current_label[label_len] = '\0';
+			    }
+			}
+			/* If there's code after the label on same line, label is already set from previous line */
+		    }
+
+		    /* Write assembly source map entry with segment info and label context */
+		    if (current_label[0] != '\0') {
+			fprintf(mapfd, "%s:%d (%c) -> %06o  # %s - %s\n",
+				infilename, src_lineno, seg_char, seg_size, seg_name, current_label);
+#			ifdef DEBUG
+			TRACE("proc_int_file", 9, "Map entry: %s:%d (%c) -> %06o  # %s - %s",
+			      infilename, src_lineno, seg_char, seg_size, seg_name, current_label);
+#			endif
+		    } else {
+			fprintf(mapfd, "%s:%d (%c) -> %06o  # %s\n",
+				infilename, src_lineno, seg_char, seg_size, seg_name);
+#			ifdef DEBUG
+			TRACE("proc_int_file", 9, "Map entry: %s:%d (%c) -> %06o  # %s",
+			      infilename, src_lineno, seg_char, seg_size, seg_name);
+#			endif
+		    }
+
+		    /* If there's corresponding C source info, write separate C source entry with label */
+		    if (lookup_c_source(seg_size, &c_file, &c_line)) {
+			if (current_label[0] != '\0') {
+			    fprintf(mapfd, "%s:%d (%c) -> %06o  # %s - %s\n",
+				    c_file, c_line, seg_char, seg_size, seg_name, current_label);
+#			    ifdef DEBUG
+			    TRACE("proc_int_file", 10, "C source entry: %s:%d (%c) -> %06o  # %s - %s",
+				  c_file, c_line, seg_char, seg_size, seg_name, current_label);
+#			    endif
+			} else {
+			    fprintf(mapfd, "%s:%d (%c) -> %06o  # %s\n",
+				    c_file, c_line, seg_char, seg_size, seg_name);
+#			    ifdef DEBUG
+			    TRACE("proc_int_file", 10, "C source entry: %s:%d (%c) -> %06o  # %s",
+				  c_file, c_line, seg_char, seg_size, seg_name);
+#			    endif
+			}
+		    }
 		}
 	    }
 	    break;

@@ -105,7 +105,8 @@ echo "Test 4: Address accuracy"
 $ASSEMBLER -am -o "$TMPDIR/test4.o" "$TESTDIR/test4_accuracy.s" 2>/dev/null
 if [ -f "$TMPDIR/test4.map" ]; then
     # Verify addresses are in octal and increasing
-    addresses=$(grep "test4_accuracy.s:" "$TMPDIR/test4.map" | awk -F'-> ' '{print $2}' | grep -E '^[0-7]+$' || true)
+    # Extract address (field after '->'), removing any C source comments
+    addresses=$(grep "test4_accuracy.s:" "$TMPDIR/test4.map" | awk -F'-> ' '{print $2}' | awk '{print $1}' | grep -E '^[0-7]+$' || true)
     if [ -n "$addresses" ]; then
         # Check that addresses are in octal (only digits 0-7)
         invalid=$(echo "$addresses" | grep -E '[89]' || true)
@@ -151,11 +152,12 @@ echo "Test 7: Format validation"
 $ASSEMBLER -am -o "$TMPDIR/test7.o" "$TESTDIR/test1_basic.s" 2>/dev/null
 if [ -f "$TMPDIR/test7.map" ]; then
     # Check format: filename:line -> address
+    # Entries may be for .s files (assembly) or .c files (C source)
     valid_format=$(grep -E '^[^:]+:[0-9]+ -> [0-7]+$' "$TMPDIR/test7.map" || true)
     if [ -n "$valid_format" ]; then
         pass_test "Map file format is valid (filename:line -> address)"
     else
-        fail_test "Map file format is invalid" "Expected format: filename:line -> address (octal)"
+        fail_test "Map file format is invalid" "Expected format: filename:line -> address"
     fi
 else
     fail_test "Map file was not created" "Expected: $TMPDIR/test7.map"

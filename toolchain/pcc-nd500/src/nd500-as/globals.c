@@ -79,6 +79,8 @@ int	savelabels = FALSE;
 int	unlim_errs = FALSE;
 int	mapflag = FALSE;	/* -am: generate map file */
 FILE	*mapfd = NULL;		/* map file descriptor */
+char	*c_source_file = NULL;	/* Current C source file (from N_SOL stab) */
+int	c_source_line = 0;	/* Current C source line (from N_SLINE stab) */
 
 /* ---------------- Location Counters and Current Segment ----------------- */
 
