@@ -215,12 +215,14 @@ bin/nd500-dis -x -a file.o
 ```
 
 **Features:**
+- ✅ **Complete instruction set** - All 1078 ND-500 opcode variants (538 base + register variants)
 - ✅ **Symbol table support** - Function labels (_main:, _add:, _multiply:)
 - ✅ **Unresolved external detection** - Lists undefined symbols in header and inline comments
 - ✅ **File type detection** - Identifies object files vs executables
 - ✅ **Branch target resolution** - Shows symbol names for jumps/calls
-- ✅ **100% instruction accuracy** - All 1078 opcodes (including W1-W4 variants)
+- ✅ **All instruction classes** - 17 categories (MOVE, ARITHMETIC, BRANCH, FLOAT, etc.)
 - ✅ **Complete addressing modes** - All 13 addressing mode types
+- ✅ **All data type prefixes** - BI, BY, H, W, F, D with register variants W1-W4
 - ✅ **Direct operand support** - Branch and call instructions
 - ✅ **Hex/Octal output** - Multiple format options (-x, -o)
 - ✅ **Proper bounds checking** - Stops at text segment boundary
@@ -605,16 +607,16 @@ make coverage          # Generate coverage report
 
 ### 🚧 In Progress
 
-- Emulator integration (ND-500 emulator pending)
+- Emulator integration with [nd500x](https://github.com/HackerCorpLabs/nd500x)
 - Complete runtime library
 - Full BSD 2.11 compatibility
 
 ### 🎯 Future Goals
 
-1. ND-500 emulator for execution testing
-2. Complete C standard library
+1. End-to-end execution testing with [nd500x emulator](https://github.com/HackerCorpLabs/nd500x)
+2. Complete C standard library (libc)
 3. BSD 2.11 source compilation
-4. Full opcode table for disassembler
+4. Comprehensive assembly test suite (1078 instruction variants)
 
 ---
 
@@ -652,11 +654,11 @@ tests/tools/Makefile     # Test automation
 
 Contributions welcome! Areas of interest:
 
-- Completing disassembler opcode table
-- ND-500 emulator development
 - Runtime library expansion
+- Emulator integration and testing
 - Documentation improvements
-- Additional testing
+- Additional compiler test cases
+- Performance optimizations
 
 ### Development Setup
 
@@ -700,9 +702,9 @@ Current preservation and modernization for educational purposes.
 
 ## 🔗 Related Projects
 
-- **[Modern PCC](https://github.com/PortableCC/pcc)** - Anders Magnusson's PCC rewrite
+- **[nd500x Emulator](https://github.com/HackerCorpLabs/nd500x)** - Working ND-500/ND-5000 emulator in C#
+- **[Modern PCC](https://github.com/PortableCC/pcc)** - Anders Magnusson's PCC rewrite (2007+)
 - **[NDIX-C](https://github.com/RonnyA/ndix-c)** - NDIX-C operating system sources
-- **ND-500 Emulator** - (Pending development)
 
 ---
 
