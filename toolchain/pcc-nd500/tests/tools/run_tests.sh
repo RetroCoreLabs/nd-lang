@@ -58,13 +58,20 @@ test_header() {
 # Test 1: Prepare Assembly Source and VALIDATE
 test_header "Test 1: Prepare Assembly Source"
 # Try to compile, but fall back to existing assembly if compiler not configured
-if ${CC} -S test_simple.c -o "${WORK_DIR}/test_simple.s" 2>/dev/null; then
+# Note: K&R C compiler ignores -o for -S flag, creates .s in current directory
+if ${CC} -S test_simple.c 2>/dev/null && [ -f "test_simple.s" ]; then
+    mv test_simple.s "${WORK_DIR}/test_simple.s"
+    rm -f test_simple.i  # Clean up preprocessor output
     LINES=$(wc -l < "${WORK_DIR}/test_simple.s")
     pass "Compiled C to assembly ($LINES lines)"
 else
-    # Use an existing test assembly file
+    # Use an existing test assembly file if available
     if [ -f "../1_compiler/test_arithmetic.s" ]; then
         cp "../1_compiler/test_arithmetic.s" "${WORK_DIR}/test_simple.s"
+        LINES=$(wc -l < "${WORK_DIR}/test_simple.s")
+        pass "Using existing assembly for testing ($LINES lines)"
+    elif [ -f "../1_compiler/arithmetic/test_arithmetic.s" ]; then
+        cp "../1_compiler/arithmetic/test_arithmetic.s" "${WORK_DIR}/test_simple.s"
         LINES=$(wc -l < "${WORK_DIR}/test_simple.s")
         pass "Using existing assembly for testing ($LINES lines)"
     else
