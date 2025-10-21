@@ -1,0 +1,27 @@
+; Map file for sync/test_sync.o
+; Format: filename:line -> address (octal)
+;
+sync/test_sync.s:1 -> 000000
+sync/test_sync.s:2 -> 000000
+sync/test_sync.s:8 -> 000000
+sync/test_sync.s:9 -> 000000
+sync/test_sync.s:10 -> 000000
+sync/test_sync.s:11 -> 000007
+sync/test_sync.s:12 -> 000011
+sync/test_sync.s:13 -> 000014
+sync/test_sync.s:14 -> 000014
+sync/test_sync.s:15 -> 000014
+sync/test_sync.s:16 -> 000016
+sync/test_sync.s:17 -> 000024
+sync/test_sync.s:18 -> 000025
+sync/test_sync.s:19 -> 000026
+sync/test_sync.s:20 -> 000026
+sync/test_sync.s:21 -> 000026
+sync/test_sync.s:22 -> 000034
+sync/test_sync.s:23 -> 000035
+sync/test_sync.s:24 -> 000040
+sync/test_sync.s:3 -> 000000
+sync/test_sync.s:4 -> 000004
+sync/test_sync.s:5 -> 000010
+sync/test_sync.s:6 -> 000014
+sync/test_sync.s:7 -> 000014

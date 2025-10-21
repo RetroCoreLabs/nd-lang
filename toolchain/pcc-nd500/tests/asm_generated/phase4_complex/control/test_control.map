@@ -1,0 +1,27 @@
+; Map file for control/test_control.o
+; Format: filename:line -> address (octal)
+;
+control/test_control.s:1 -> 000000
+control/test_control.s:2 -> 000000
+control/test_control.s:8 -> 000000
+control/test_control.s:9 -> 000000
+control/test_control.s:10 -> 000000
+control/test_control.s:11 -> 000007
+control/test_control.s:12 -> 000011
+control/test_control.s:13 -> 000014
+control/test_control.s:14 -> 000014
+control/test_control.s:15 -> 000014
+control/test_control.s:16 -> 000016
+control/test_control.s:17 -> 000024
+control/test_control.s:18 -> 000025
+control/test_control.s:19 -> 000026
+control/test_control.s:20 -> 000026
+control/test_control.s:21 -> 000026
+control/test_control.s:22 -> 000034
+control/test_control.s:23 -> 000035
+control/test_control.s:24 -> 000040
+control/test_control.s:3 -> 000000
+control/test_control.s:4 -> 000004
+control/test_control.s:5 -> 000010
+control/test_control.s:6 -> 000014
+control/test_control.s:7 -> 000014

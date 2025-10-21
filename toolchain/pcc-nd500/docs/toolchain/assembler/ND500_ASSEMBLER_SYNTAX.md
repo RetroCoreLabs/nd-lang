@@ -771,6 +771,138 @@ _if_block:                  # Add prefix/suffix
     ret
 ```
 
+### ❌ Wrong Condition Operator (Not Equal)
+
+**Wrong:**
+```asm
+if <> go _error:h           # CRASHES! <> is invalid
+```
+
+**Correct:**
+```asm
+if >< go _error:h           # Use >< for not-equal
+```
+
+**Valid condition operators:**
+- `=` - Equal
+- `><` - Not equal (NOT `<>` !)
+- `<` - Less than
+- `>` - Greater than
+- `<=` - Less than or equal
+- `>=` - Greater than or equal
+
+---
+
+## Known Assembler Bugs and Workarounds
+
+This assembler (nd500-as, 1988) has several known bugs that cause segmentation faults. Here are the documented issues and workarounds:
+
+### Bug #1: Register-to-Register Comparisons Crash
+
+**Symptom**: Comparing two registers directly causes a segmentation fault.
+
+**Invalid Code (CRASHES):**
+```asm
+w2 := $42
+w3 := $42
+w2 comp w3                  # SEGFAULT!
+```
+
+**Workaround**: Store one register to memory first:
+```asm
+w2 := $42
+w3 := $42
+w3 =: b.0                   # Store w3 to memory
+w2 comp b.0                 # Compare w2 with memory - works!
+```
+
+### Bug #2: Register-to-Register Arithmetic Crashes
+
+**Symptom**: Arithmetic operations between two registers cause segmentation faults.
+
+**Invalid Code (CRASHES):**
+```asm
+w4 := $10
+w3 := $20
+w4 + w3                     # SEGFAULT!
+w4 - w3                     # SEGFAULT!
+```
+
+**Workaround**: Store the second operand to memory first:
+```asm
+w4 := $10
+w3 := $20
+w3 =: b.4                   # Store operand to memory
+w4 + b.4                    # Arithmetic with memory - works!
+w4 - b.4                    # Works!
+```
+
+**Applies to all arithmetic operators:**
+- `+` (add)
+- `-` (subtract)
+- `*` (multiply)
+- `/` (divide)
+
+### Bug #3: Logical Operations Not Supported
+
+**Symptom**: Logical operators `&`, `!`, `^` cause crashes even with valid syntax.
+
+**Invalid Code (CRASHES):**
+```asm
+w4 := $0xFF
+w3 := $0x0F
+w4 & b.0                    # AND - CRASHES!
+w4 ! b.0                    # OR - CRASHES!
+w4 ^ b.0                    # XOR - CRASHES!
+```
+
+**Status**: These operators appear to be **not implemented** in this assembler version. Logical operations may need to use different instruction mnemonics or may not be available.
+
+### Bug #4: Incorrect Condition Syntax
+
+**Symptom**: Using `<>` for not-equal crashes the assembler.
+
+**Invalid Code (CRASHES):**
+```asm
+if <> go _label:h           # SEGFAULT!
+```
+
+**Fix**: Use `><` instead:
+```asm
+if >< go _label:h           # Works!
+```
+
+### Best Practices to Avoid Crashes
+
+1. **Always use memory operands** for comparisons and arithmetic
+2. **Use `b.0`, `b.4`, `b.8` etc.** as scratch locations (requires proper base register setup)
+3. **Initialize base register** to point to writable data section:
+   ```asm
+   b := $temp_storage      # Point to data section, NOT code
+   ```
+4. **Use `><` not `<>`** for not-equal conditions
+5. **Avoid logical operators** (`&`, `!`, `^`) entirely
+
+### Recommended Scratch Area Pattern
+
+```asm
+.data
+temp_storage:   .long 0    # Scratch area at b.0
+temp_scratch2:  .long 0    # Scratch area at b.4
+temp_scratch3:  .long 0    # Scratch area at b.8
+
+.text
+_start:
+    b := $temp_storage     # Point to scratch area
+
+    # Now safe to use b.0, b.4, b.8 for workarounds
+    w3 =: b.0              # Store for comparison
+    w2 comp b.0            # Compare safely
+
+    w3 =: b.4              # Store for arithmetic
+    w4 + b.4               # Add safely
+```
+
 ---
 
 ## Quick Reference Examples

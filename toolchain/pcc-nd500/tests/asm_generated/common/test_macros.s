@@ -25,7 +25,7 @@
 #     w3 := $<expected>          # w3 = expected value
 #     # ... instruction that puts result in w4 ...
 #     w4 comp w3                 # Compare actual with expected
-#     if <> go _error:h          # Jump to error if not equal
+#     if >< go _error:h          # Jump to error if not equal
 
 # ========================================
 # Macro: ASSERT_NE (Assert Not Equal)
@@ -107,7 +107,7 @@
 #     w4 + w3                    # w4 = w4 + w3 → 52
 #     w3 := $52                  # Expected result
 #     w4 comp w3                 # Compare
-#     if <> go _error:h          # Validate
+#     if >< go _error:h          # Validate
 
 # ========================================
 # Macro: VALIDATE_MOVE
@@ -121,7 +121,7 @@
 #     w4 := b.8                  # Load from memory
 #     w3 := $42                  # Expected value
 #     w4 comp w3                 # Compare
-#     if <> go _error:h          # Validate
+#     if >< go _error:h          # Validate
 
 # ========================================
 # Macro: VALIDATE_LOGICAL
@@ -137,7 +137,7 @@
 #     w4 & w3                    # w4 = 0xFF & 0x0F → 0x0F
 #     w3 := $0x0F                # Expected result
 #     w4 comp w3                 # Compare
-#     if <> go _error:h          # Validate
+#     if >< go _error:h          # Validate
 
 # ========================================
 # Example: Complete Test Using Macros
@@ -145,7 +145,7 @@
 #
 # .text
 # _start:
-#     b := $_start               # Initialize base register
+#     b := $temp_storage               # Initialize base register
 #
 #     # Test 1: Addition
 #     w1 := $1                   # INIT_REGS (test number)
@@ -157,7 +157,7 @@
 #     w4 + w3                    # Execute: w4 = 42 + 10 = 52
 #     w3 := $52                  # ASSERT_EQ (expected)
 #     w4 comp w3                 # Compare
-#     if <> go _error:h          # Validate
+#     if >< go _error:h          # Validate
 #
 #     # Test 2: Subtraction
 #     w1 := $2                   # Next test
@@ -168,7 +168,7 @@
 #     w4 - w3                    # Execute: w4 = 50 - 20 = 30
 #     w3 := $30                  # Expected
 #     w4 comp w3                 # Compare
-#     if <> go _error:h          # Validate
+#     if >< go _error:h          # Validate
 #
 #     # All tests passed
 #     go _success:h

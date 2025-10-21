@@ -1,7 +1,10 @@
 # Phase 1: Basic Instructions Makefile
-# MOVE, ARITHMETIC, LOGICAL instruction classes
+# MOVE, ARITHMETIC instruction classes
 
-.PHONY: all clean test help
+.PHONY: all clean distclean test help validate package
+
+# Keep intermediate files (.o) for packaging
+.PRECIOUS: %.o
 
 # Tools
 AS = ../../../bin/nd500-as
@@ -9,10 +12,11 @@ LD = ../../../bin/nd500-ld
 DUMP = ../../../bin/nd500-dump
 DIS = ../../../bin/nd500-dis
 
-# Find all test files
-SOURCES = $(wildcard move/*.s arithmetic/*.s logical/*.s)
+# Find all test files (excluding logical/ - uses unsupported syntax)
+SOURCES = $(wildcard move/*.s arithmetic/*.s)
 OBJECTS = $(SOURCES:.s=.o)
 BINARIES = $(SOURCES:.s=.bin)
+MAPFILES = $(SOURCES:.s=.map)
 
 # Default target
 all: $(BINARIES)
@@ -25,10 +29,10 @@ all: $(BINARIES)
 	@echo "  LOGICAL:    $(words $(wildcard logical/*.bin))"
 	@echo ""
 
-# Compile .s -> .o
+# Compile .s -> .o (with map file generation)
 %.o: %.s
 	@echo "Assembling $<..."
-	@$(AS) $< -o $@
+	@$(AS) -am $< -o $@
 
 # Link .o -> .bin
 %.bin: %.o
@@ -64,11 +68,40 @@ validate: all
 		fi; \
 	done
 
-# Clean build artifacts
+# Package tests into zip files
+package: all
+	@echo "========================================="
+	@echo "Packaging Phase 1 Tests"
+	@echo "========================================="
+	@mkdir -p packages
+	@for file in $(SOURCES); do \
+		base=$$(basename $$file .s); \
+		dir=$$(dirname $$file); \
+		category=$$(basename $$dir); \
+		echo "Packaging $$category/$$base..."; \
+		zip -q packages/$${category}_$${base}.zip \
+			$$dir/$$base.s \
+			$$dir/$$base.o \
+			$$dir/$$base.map; \
+	done
+	@echo "Creating combined package..."
+	@zip -q packages/phase1_all_tests.zip */*.s */*.o */*.map
+	@echo ""
+	@echo "Packages created in packages/:"
+	@ls -lh packages/*.zip
+	@echo "========================================="
+
+# Clean build artifacts (keep .o files for packaging)
 clean:
 	@echo "Cleaning Phase 1..."
-	@rm -f $(OBJECTS) $(BINARIES)
+	@rm -f $(BINARIES) $(MAPFILES)
+	@rm -rf packages
 	@echo "Phase 1 cleaned."
+
+# Deep clean (remove everything including .o files)
+distclean: clean
+	@rm -f $(OBJECTS)
+	@echo "Phase 1 fully cleaned."
 
 # Help
 help:
@@ -76,14 +109,20 @@ help:
 	@echo ""
 	@echo "Targets:"
 	@echo "  all       - Build all Phase 1 tests (default)"
+	@echo "  package   - Create zip files for all tests (.s, .o, .map)"
 	@echo "  test      - Build and run all tests with validation"
 	@echo "  validate  - Quick check that all binaries exist"
-	@echo "  clean     - Remove all build artifacts"
+	@echo "  clean     - Remove build artifacts (keep .o files)"
+	@echo "  distclean - Remove everything including .o files"
 	@echo "  help      - Show this help message"
 	@echo ""
 	@echo "Test Coverage:"
-	@echo "  MOVE:       5 test files (constant, memory, register, sizes, addressing)"
-	@echo "  ARITHMETIC: 6 test files (add, sub, incr/decr, neg, compare, abs)"
-	@echo "  LOGICAL:    5 test files (and, or, xor, not, combined)"
-	@echo "  Total:      16 test files"
+	@echo "  MOVE:       7 test files"
+	@echo "  ARITHMETIC: 6 test files"
+	@echo "  Total:      13 test files"
+	@echo ""
+	@echo "Packaging:"
+	@echo "  make package creates:"
+	@echo "    - Individual zips: packages/category_testname.zip"
+	@echo "    - Combined zip: packages/phase1_all_tests.zip"
 	@echo ""

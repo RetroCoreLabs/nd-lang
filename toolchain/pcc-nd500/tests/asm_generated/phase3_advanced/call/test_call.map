@@ -1,0 +1,27 @@
+; Map file for call/test_call.o
+; Format: filename:line -> address (octal)
+;
+call/test_call.s:1 -> 000000
+call/test_call.s:2 -> 000000
+call/test_call.s:8 -> 000000
+call/test_call.s:9 -> 000000
+call/test_call.s:10 -> 000000
+call/test_call.s:11 -> 000007
+call/test_call.s:12 -> 000011
+call/test_call.s:13 -> 000014
+call/test_call.s:14 -> 000014
+call/test_call.s:15 -> 000014
+call/test_call.s:16 -> 000016
+call/test_call.s:17 -> 000024
+call/test_call.s:18 -> 000025
+call/test_call.s:19 -> 000026
+call/test_call.s:20 -> 000026
+call/test_call.s:21 -> 000026
+call/test_call.s:22 -> 000034
+call/test_call.s:23 -> 000035
+call/test_call.s:24 -> 000040
+call/test_call.s:3 -> 000000
+call/test_call.s:4 -> 000004
+call/test_call.s:5 -> 000010
+call/test_call.s:6 -> 000014
+call/test_call.s:7 -> 000014

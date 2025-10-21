@@ -4,12 +4,16 @@
 
 .data
 # Test data section - variables used by tests
-test_var_0:     .word 100        # General purpose test variable
-test_var_1:     .word 50         # Second test variable
-test_var_2:     .word -10        # Negative value for testing
-test_var_3:     .word 0xFF       # Bit pattern for logical tests
-test_result:    .word 0          # Result storage
-error_code:     .word 0          # Stores test number that failed
+test_var_0:     .long 100        # General purpose test variable
+test_var_1:     .long 50         # Second test variable
+test_var_2:     .long -10        # Negative value for testing
+test_var_3:     .long 0xFF       # Bit pattern for logical tests
+test_result:    .long 0          # Result storage
+error_code:     .long 0          # Stores test number that failed
+
+temp_storage:   .long 0
+temp_scratch2:  .long 0
+temp_scratch3:  .long 0
 
 .text
 # Test entry point
@@ -34,7 +38,7 @@ _start:
     # Initialize Base Register
     # ========================================
     # b register is used for b.offset addressing mode
-    b := $_start
+    b := $test_var_0
 
     # ========================================
     # Initialize Test Registers

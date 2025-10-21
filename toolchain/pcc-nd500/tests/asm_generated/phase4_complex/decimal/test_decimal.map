@@ -1,0 +1,27 @@
+; Map file for decimal/test_decimal.o
+; Format: filename:line -> address (octal)
+;
+decimal/test_decimal.s:1 -> 000000
+decimal/test_decimal.s:2 -> 000000
+decimal/test_decimal.s:8 -> 000000
+decimal/test_decimal.s:9 -> 000000
+decimal/test_decimal.s:10 -> 000000
+decimal/test_decimal.s:11 -> 000007
+decimal/test_decimal.s:12 -> 000011
+decimal/test_decimal.s:13 -> 000014
+decimal/test_decimal.s:14 -> 000014
+decimal/test_decimal.s:15 -> 000014
+decimal/test_decimal.s:16 -> 000016
+decimal/test_decimal.s:17 -> 000024
+decimal/test_decimal.s:18 -> 000025
+decimal/test_decimal.s:19 -> 000026
+decimal/test_decimal.s:20 -> 000026
+decimal/test_decimal.s:21 -> 000026
+decimal/test_decimal.s:22 -> 000034
+decimal/test_decimal.s:23 -> 000035
+decimal/test_decimal.s:24 -> 000040
+decimal/test_decimal.s:3 -> 000000
+decimal/test_decimal.s:4 -> 000004
+decimal/test_decimal.s:5 -> 000010
+decimal/test_decimal.s:6 -> 000014
+decimal/test_decimal.s:7 -> 000014
