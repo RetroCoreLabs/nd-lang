@@ -13,7 +13,7 @@ INSTALL_BINDIR ?= $(PREFIX)/bin
 # Export for sub-makes
 export PREFIX TOOLPREFIX
 
-.PHONY: all libaout compiler assembler linker tools nd500-dump nd500-dis nd500-opcodes nd500-splitseg clean install uninstall test help
+.PHONY: all libaout compiler assembler linker tools nd500-dump nd500-dis nd500-opcodes nd500-splitseg nd500-symorder clean install uninstall test help
 
 # Build everything
 all: libaout compiler assembler linker tools
@@ -45,10 +45,10 @@ linker:
 	@$(MAKE) -C src/nd500-ld
 	@echo "✓ Linker built and installed to bin/nd500-ld"
 
-# Build tools (nd500-dump, nd500-opcodes, nd500-dis, nd500-splitseg, nd500-gentest)
+# Build tools (nd500-dump, nd500-opcodes, nd500-dis, nd500-splitseg, nd500-symorder, nd500-gentest)
 # Note: nd500-dis depends on nd500-opcodes (generates nd500_instructions.h)
 # Note: nd500-dump and nd500-dis depend on libaout
-tools: libaout nd500-dump nd500-opcodes nd500-dis nd500-splitseg nd500-gentest
+tools: libaout nd500-dump nd500-opcodes nd500-dis nd500-splitseg nd500-symorder nd500-gentest
 
 nd500-dump: libaout
 	@echo "Building nd500-dump..."
@@ -70,6 +70,11 @@ nd500-splitseg:
 	@$(MAKE) -C src/nd500-splitseg
 	@echo "✓ nd500-splitseg built and installed to bin/"
 
+nd500-symorder:
+	@echo "Building nd500-symorder..."
+	@$(MAKE) -C src/nd500-symorder
+	@echo "✓ nd500-symorder built and installed to bin/"
+
 nd500-gentest:
 	@echo "Building nd500-gentest..."
 	@$(MAKE) -C src/nd500-gentest
@@ -89,8 +94,9 @@ install: all
 	@install -m 755 bin/$(TOOLPREFIX)dis $(INSTALL_BINDIR)/
 	@install -m 755 bin/$(TOOLPREFIX)opcodes $(INSTALL_BINDIR)/
 	@install -m 755 bin/$(TOOLPREFIX)splitseg $(INSTALL_BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)symorder $(INSTALL_BINDIR)/
 	@echo "✓ Installed to $(INSTALL_BINDIR)/"
-	@echo "  $(TOOLPREFIX){cc,cc1,cc2,cpp,as,ld,dump,dis,opcodes,splitseg}"
+	@echo "  $(TOOLPREFIX){cc,cc1,cc2,cpp,as,ld,dump,dis,opcodes,splitseg,symorder}"
 
 # Uninstall from system
 uninstall:
@@ -105,6 +111,7 @@ uninstall:
 	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)dis
 	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)opcodes
 	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)splitseg
+	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)symorder
 	@echo "✓ Uninstalled"
 
 # Run tests
@@ -123,6 +130,7 @@ clean:
 	@$(MAKE) -C src/nd500-dis clean
 	@$(MAKE) -C src/nd500-opcodes clean
 	@$(MAKE) -C src/nd500-splitseg clean
+	@$(MAKE) -C src/nd500-symorder clean
 	@$(MAKE) -C src/nd500-gentest clean
 	@$(MAKE) -C tests/tools clean
 	@echo "✓ Clean complete"
@@ -139,7 +147,7 @@ help:
 	@echo "  make compiler  - Build only compiler (nd500-cc, nd500-cc1, nd500-cc2, nd500-cpp)"
 	@echo "  make assembler - Build only assembler (nd500-as)"
 	@echo "  make linker    - Build only linker (nd500-ld)"
-	@echo "  make tools     - Build only tools (nd500-dump, nd500-dis, nd500-opcodes, nd500-splitseg)"
+	@echo "  make tools     - Build only tools (nd500-dump, nd500-dis, nd500-opcodes, nd500-splitseg, nd500-symorder)"
 	@echo "  make test      - Build all and run tests"
 	@echo "  make install   - Install to system (default: /usr/local/bin, use PREFIX= to override)"
 	@echo "  make uninstall - Remove from system"
@@ -153,5 +161,5 @@ help:
 	@echo "  make install PREFIX=/opt/nd500       # Install to /opt/nd500/bin"
 	@echo ""
 	@echo "Build Output:"
-	@echo "  bin/nd500-{cc,cc1,cc2,cpp,as,ld,dump,dis,opcodes,splitseg,gentest}"
+	@echo "  bin/nd500-{cc,cc1,cc2,cpp,as,ld,dump,dis,opcodes,splitseg,symorder,gentest}"
 

@@ -56,21 +56,27 @@ A complete C compiler toolchain for the Norsk Data ND-500/ND-5000 (32-bit) archi
 | **nd500-dis** | ✅ Working | Disassembler with symbol table support and unresolved external detection |
 | **nd500-opcodes** | ✅ Working | Instruction metadata extractor (C#, JSON, CSV, etc.) |
 | **nd500-splitseg** | ✅ Working | PSEG/DSEG segment splitter for Harvard architecture (kernel builds) |
+| **nd500-symorder** | ✅ Working | Symbol table reordering tool for optimized debugger/profiler performance |
 
 ### What's Included
 
 ```
 pcc-nd500/
 ├── src/
-│   ├── compiler/      # PCC compiler (cc, cc1, cc2, cpp)
-│   ├── as/            # NDIX-C assembler
-│   ├── ld/            # NDIX-C linker
-│   └── include/       # ND-500 target headers
-├── tools/             # Binary inspection tools
-│   ├── aoutdump       # Object file inspector
-│   └── nd500-dis      # Disassembler
-├── tests/             # Comprehensive test suite
-└── bin/               # All compiled binaries
+│   ├── compiler/        # PCC compiler (cc, cc1, cc2, cpp)
+│   ├── nd500-as/        # NDIX-C assembler
+│   ├── nd500-ld/        # NDIX-C linker
+│   ├── nd500-dump/      # Binary inspector
+│   ├── nd500-dis/       # Disassembler
+│   ├── nd500-opcodes/   # Instruction metadata tool
+│   ├── nd500-splitseg/  # PSEG/DSEG segment splitter
+│   ├── nd500-symorder/  # Symbol table reordering tool
+│   ├── nd500-gentest/   # Test generator
+│   └── include/         # ND-500 target headers
+├── tests/               # Comprehensive test suite
+├── examples/            # Tutorial examples
+├── docs/                # Documentation
+└── bin/                 # All compiled binaries (13 tools)
 ```
 
 ---
@@ -351,6 +357,52 @@ du -h kernel.pseg kernel.dseg                   # Check actual disk usage
 
 **Example:** See [examples/05-c-kernel/](examples/05-c-kernel/) for complete NDIX-C kernel build demonstration
 
+#### nd500-symorder - Symbol Table Reordering Tool
+
+Reorder symbol tables in a.out executables according to a specified order list.
+
+```bash
+# Reorder kernel symbols for optimized debugger performance
+bin/nd500-symorder symbols.sort kernel
+```
+
+**Features:**
+- ✅ Reorders symbols in IMAGIC (0411) a.out executables
+- ✅ Reads symbol order from text file (one symbol per line)
+- ✅ Modifies executable in-place (preserves all other data)
+- ✅ Optimizes debugger and profiler performance
+- ✅ Standard part of UNIX kernel build pipelines
+- ✅ Reports unfound symbols as warnings (non-fatal)
+
+**Use Cases:**
+- Kernel builds with predictable symbol ordering
+- Debugger optimization (faster symbol lookups)
+- Profiling tool performance improvements
+- Symbol grouping by functional area
+
+**Example Usage:**
+```bash
+# Create symbol order file
+cat > symbols.sort << EOF
+_start
+_main
+_init
+_cleanup
+EOF
+
+# Build executable
+bin/nd500-cc program.c -o program
+bin/nd500-ld program.o -o program
+
+# Reorder symbols
+bin/nd500-symorder symbols.sort program
+
+# Verify with nd500-dump
+bin/nd500-dump -s program
+```
+
+**Documentation:** [docs/toolchain/tools/ND500-SYMORDER.md](docs/toolchain/tools/ND500-SYMORDER.md)
+
 ---
 
 ## 🏗️ Complete Build
@@ -384,27 +436,33 @@ sudo make install
 make all
 
 # Or build individually
-make compiler    # Build cc, cc1, cc2, cpp
-make assembler   # Build as
-make linker      # Build ld
-make tools       # Build aoutdump, nd500-dis
+make compiler    # Build nd500-cc, nd500-cc1, nd500-cc2, nd500-cpp
+make assembler   # Build nd500-as
+make linker      # Build nd500-ld
+make tools       # Build nd500-dump, nd500-dis, nd500-opcodes, nd500-splitseg, nd500-symorder, nd500-gentest
 ```
 
 ### Build Output
 
-All binaries are installed to `bin/`:
+All binaries are installed to `bin/` (13 tools total):
 
 ```
 bin/
-├── cc          # Compiler driver
-├── cc1         # Front-end (parser)
-├── cc2         # Back-end (code generator)
-├── cpp         # Preprocessor
-├── as          # Assembler
-├── ld          # Linker
-├── aoutdump    # Object inspector
-└── nd500-dis   # Disassembler
+├── nd500-cc          # Compiler driver (43K)
+├── nd500-cc1         # Front-end parser (225K)
+├── nd500-cc2         # Back-end code generator (132K)
+├── nd500-cpp         # C preprocessor (68K)
+├── nd500-as          # Assembler (254K)
+├── nd500-ld          # Linker (76K)
+├── nd500-dump        # Binary inspector (42K)
+├── nd500-dis         # Disassembler (177K)
+├── nd500-opcodes     # Instruction metadata tool (134K)
+├── nd500-splitseg    # PSEG/DSEG segment splitter (21K)
+├── nd500-symorder    # Symbol table reordering tool (24K)
+└── nd500-gentest     # Test generator (29K)
 ```
+
+**Total toolchain size:** ~1.2MB
 
 ### Clean Build
 
@@ -415,25 +473,45 @@ make rebuild    # Clean and rebuild
 
 ### System Installation
 
-To install the ND-500 toolchain tools system-wide to `/usr/local/bin`:
+To install the ND-500 toolchain system-wide to `/usr/local/bin`:
 
 ```bash
 sudo make install
 ```
 
-This installs:
-- **nd500-as** - ND-500 assembler
-- **nd500-ld** - ND-500 linker
-- **nd500-dump** - a.out object file inspector
-- **nd500-dis** - ND-500 disassembler
+This installs all 13 tools:
+- **nd500-cc** - Compiler driver
+- **nd500-cc1** - Compiler front-end (parser)
+- **nd500-cc2** - Compiler back-end (code generator)
+- **nd500-cpp** - C preprocessor
+- **nd500-as** - Assembler
+- **nd500-ld** - Linker
+- **nd500-dump** - Binary inspector (headers, symbols, relocations)
+- **nd500-dis** - Disassembler
+- **nd500-opcodes** - Instruction metadata tool
+- **nd500-splitseg** - PSEG/DSEG segment splitter
+- **nd500-symorder** - Symbol table reordering tool
+- **nd500-gentest** - Test generator
+
+**Alternative installation locations:**
+
+```bash
+# Install to ~/.local/bin (no sudo required)
+make install PREFIX=$HOME/.local
+
+# Install to custom directory
+make install PREFIX=/opt/nd500
+```
 
 After installation, the tools are available from any directory:
 
 ```bash
-nd500-as source.s -o program.o
-nd500-ld program.o -o program
-nd500-dump -a program.o
-nd500-dis program.o
+nd500-cc program.c -o program       # Compile C to executable
+nd500-as source.s -o program.o      # Assemble to object
+nd500-ld program.o -o program       # Link to executable
+nd500-dump -a program.o             # Inspect binary
+nd500-dis -x program                # Disassemble
+nd500-symorder symbols.sort kernel  # Reorder symbols
 ```
 
 To uninstall:
@@ -580,7 +658,7 @@ file2.c:5 (T) -> 000105  # TEXT - _main   ← relocated!
 |-----------|---------------|
 | **Assembler** | [ASSEMBLER_STATUS.md](ASSEMBLER_STATUS.md)<br>[src/as/FIX_TRACKING.md](src/as/FIX_TRACKING.md)<br>[CODE_FLOW_ANALYSIS.md](CODE_FLOW_ANALYSIS.md)<br>[src/nd500-as/README_MAP_FILES.md](src/nd500-as/README_MAP_FILES.md) |
 | **Linker** | [docs/toolchain/tools/ND500-LD.md](docs/toolchain/tools/ND500-LD.md)<br>[LINKER_BUILD_SUCCESS.md](LINKER_BUILD_SUCCESS.md)<br>[LINKER_MAP_FILE_COMPLETE.md](LINKER_MAP_FILE_COMPLETE.md) |
-| **Tools** | [tools/README.md](tools/README.md)<br>[docs/toolchain/tools/ND500-DUMP.md](docs/toolchain/tools/ND500-DUMP.md)<br>[docs/toolchain/tools/ND500-OPCODES.md](docs/toolchain/tools/ND500-OPCODES.md)<br>[docs/toolchain/tools/ND500-SPLITSEG.md](docs/toolchain/tools/ND500-SPLITSEG.md)<br>[DISASSEMBLER_STATUS.md](DISASSEMBLER_STATUS.md) |
+| **Tools** | [docs/toolchain/tools/ND500-DUMP.md](docs/toolchain/tools/ND500-DUMP.md)<br>[docs/toolchain/tools/ND500-OPCODES.md](docs/toolchain/tools/ND500-OPCODES.md)<br>[docs/toolchain/tools/ND500-SPLITSEG.md](docs/toolchain/tools/ND500-SPLITSEG.md)<br>[docs/toolchain/tools/ND500-SYMORDER.md](docs/toolchain/tools/ND500-SYMORDER.md)<br>[DISASSEMBLER_STATUS.md](DISASSEMBLER_STATUS.md) |
 | **Overall Status** | [TOOLCHAIN_STATUS.md](TOOLCHAIN_STATUS.md) |
 
 ### Testing Documentation
