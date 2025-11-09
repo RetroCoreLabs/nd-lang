@@ -37,6 +37,7 @@ file(fname)
 char *fname;
 {
 	static char *cp = NULL;
+	extern char *c_source_file;
 
 #	ifdef DEBUG
 	TRACE("file",1,".file \"%s\"",fname);
@@ -44,7 +45,8 @@ char *fname;
 	if (cp) {
 		free(cp);
 	}
-	cp = infilename = fname;
+	/* Store in c_source_file for map generation */
+	cp = c_source_file = fname;
 }
 
 line(xline)

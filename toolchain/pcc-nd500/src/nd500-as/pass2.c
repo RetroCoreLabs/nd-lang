@@ -19,6 +19,7 @@ static char *sccsid = "@(#) pass2.c 3.1 87/12/15\n";
 #include <stdlib.h>
 #include <string.h>
 #include <stab.h>
+#include "nd500/a.out.h"
 #include "literals.h"
 #include "structs.h"
 #include "externals.h"
@@ -143,8 +144,8 @@ int *c_line;
 
 pass2()
 {
-	long str_tab_size;
-	long mk_symbol_table();
+	int32_t str_tab_size;
+	int32_t mk_symbol_table();
 
 	/*	Open object file for writing.  Build header file
 	*	and write to the object file.
@@ -318,7 +319,11 @@ mk_header()
     hdr.a_data   = (SEG_SIZE(D_SEG) + 1) & ~1;
     hdr.a_bss    = (SEG_SIZE(B_SEG) + 1) & ~1;
 
-    hdr.a_syms   = seg_info.sym_tab_entries * sizeof(struct nlist);
+    hdr.a_syms   = seg_info.sym_tab_entries * NLIST_SIZE;
+#ifdef DEBUG_HDR
+    fprintf(stderr, "[AS-DEBUG] Header: sym_tab_entries=%d NLIST_SIZE=%d a_syms=%d\n",
+	    seg_info.sym_tab_entries, NLIST_SIZE, hdr.a_syms);
+#endif
     hdr.a_entry  = 4;
     hdr.a_trsize = seg_info.rel_items[TXTFILE] *
                    sizeof(struct relocation_info);
@@ -383,6 +388,9 @@ int file_nr;
     unsigned int seg_size = 0;
     /* Track current label for map file context */
     static char current_label[256] = "";
+    /* Use C source filename from .file directive if available, otherwise assembly filename */
+    extern char *c_source_file;
+    char *map_filename = c_source_file ? c_source_file : infilename;
 
 #   ifdef DEBUG
     TRACE("proc_int_file",1,"file_nr = %d", file_nr);
@@ -530,17 +538,17 @@ int file_nr;
 		    /* Write assembly source map entry with segment info and label context */
 		    if (current_label[0] != '\0') {
 			fprintf(mapfd, "%s:%d (%c) -> %06o  # %s - %s\n",
-				infilename, src_lineno, seg_char, seg_size, seg_name, current_label);
+				map_filename, src_lineno, seg_char, seg_size, seg_name, current_label);
 #			ifdef DEBUG
 			TRACE("proc_int_file", 9, "Map entry: %s:%d (%c) -> %06o  # %s - %s",
-			      infilename, src_lineno, seg_char, seg_size, seg_name, current_label);
+			      map_filename, src_lineno, seg_char, seg_size, seg_name, current_label);
 #			endif
 		    } else {
 			fprintf(mapfd, "%s:%d (%c) -> %06o  # %s\n",
-				infilename, src_lineno, seg_char, seg_size, seg_name);
+				map_filename, src_lineno, seg_char, seg_size, seg_name);
 #			ifdef DEBUG
 			TRACE("proc_int_file", 9, "Map entry: %s:%d (%c) -> %06o  # %s",
-			      infilename, src_lineno, seg_char, seg_size, seg_name);
+			      map_filename, src_lineno, seg_char, seg_size, seg_name);
 #			endif
 		    }
 
@@ -808,7 +816,7 @@ FILE *stream;
 
 /* form a symbol table entry for each external symbol */
 
-long
+int32_t
 mk_symbol_table()
 {
     struct nlist entry;
@@ -843,8 +851,20 @@ mk_symbol_table()
 		}
 	}
 
-	/* output the symbol table entry */
-	putobj(&entry, sizeof(struct nlist), 1);
+	/* output the symbol table entry in disk format (12 bytes, no n_hash) */
+	{
+		struct nlist_ondisk disk_entry;
+		disk_entry.n_strx = entry.n_un.n_strx;
+		disk_entry.n_type = entry.n_type;
+		disk_entry.n_other = entry.n_other;
+		disk_entry.n_desc = entry.n_desc;
+		disk_entry.n_value = entry.n_value;
+#ifdef DEBUG_SYM
+		fprintf(stderr, "[AS-DEBUG] Writing symbol: name=%s strx=%d n_type=0x%02x n_value=0x%08x (disk_size=%d)\n",
+			sym->name, disk_entry.n_strx, disk_entry.n_type, disk_entry.n_value, NLIST_SIZE);
+#endif
+		putobj(&disk_entry, NLIST_SIZE, 1);
+	}
 
 	/* set up index into string table for next symbol table entry */
 	entry.n_un.n_strx += strlen(sym->name) + 1;
@@ -858,17 +878,21 @@ mk_symbol_table()
 /*
 *	Form a string table of length size, and write to the a.out file.
 *	If there are to be no symbols in the table, then size will be 4
-*       (ie: the length of the string table's size field (a long)).
+*       (ie: the length of the string table's size field (a 32-bit int)).
 *	Also output all the string of the stab list.
+*
+*	PORTABILITY FIX: Changed from 'long size' to 'int32_t size'
+*	to ensure the string table size is ALWAYS 4 bytes, even on 64-bit hosts.
 */
 
 mk_string_table(size)
-long size;
+int32_t size;
 {
 	struct symtab *sym;
 	char *stabstr = NULL;
 
-	putobj (&size, sizeof(size), 1);
+	/* Write exactly 4 bytes for string table size header */
+	putobj (&size, 4, 1);
 
 #	ifdef DEBUG
 	TRACE("mk_string_table",1,"size of string table = %d", size);

@@ -294,6 +294,8 @@ bfcode( a, n ) int a[]; {
 	/* generate stackframe */
 
 	retlab = getlab();	/* Define retlab before icfbeg -EP */
+	/* Emit source filename for .file directive */
+	ictxtcode( ICFILE, ftitle );
 	icfbeg( (CONSZ) ftnno, (CONSZ) retlab, (CONSZ) proflag,
 			exname( p->sname ) );
 # ifdef DBX
