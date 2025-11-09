@@ -28,15 +28,25 @@ static char *sccsid = "@(#) ld.c 3.1 87/12/15\n";
  *	- putshrt() replaces *(short *)cp = tw
  */
 
-#include <sys/types.h>	
+#include <sys/types.h>
 #include <signal.h>
 #include <stdio.h>
 #include <ctype.h>
 #include <errno.h>
+#include <stdlib.h>	/* for getenv() */
+#include <string.h>	/* for strcmp() */
+#include <arpa/inet.h>  /* For ntohl/ntohs/htonl/htons */
 #include "../include/nd500/ar.h"
 #include "../include/nd500/a.out.h"
 #include "../include/nd500/ranlib.h"
 #include <sys/stat.h>
+
+/*
+ * String table header size in a.out format
+ * The string table starts with a 4-byte (int32_t) size field,
+ * NOT sizeof(off_t) which is 8 bytes on 64-bit systems!
+ */
+#define STRTAB_HDR_SIZE 4
 
 /*
  * Define standard headers for -lx option
@@ -275,6 +285,7 @@ int	mdflag;		/* include DATA segment in map file (with -m) */
 int	iflag;		/* pure procedure only this or demand load will run */
 int	dflag;		/* define common even with rflag */
 int	zflag;		/* demand paged  */
+int	Zflag;		/* debug: print detailed symbol/string table info */
 long	hsize;		/* size of hole at beginning of data to be squashed */
 int	Aflag;		/* doing incremental load */
 /*
@@ -379,8 +390,9 @@ struct	biobuf *tout, *dout, *trout, *drout, *sout, *strout;
  * Its initial value reflects the fact that we will
  * eventually stuff the size of the string table at the
  * beginning of the string table (i.e. offset itself!).
+ * NOTE: String table header is 4 bytes (int32_t), not sizeof(off_t)!
  */
-off_t	offset = sizeof (off_t);
+off_t	offset = STRTAB_HDR_SIZE;
 
 int	ofilfnd;		/* -o given; otherwise move l.out to a.out */
 char	*ofilename = "l.out";
@@ -394,6 +406,15 @@ char	*filname;		/* and its name */
 char	*curstr;
 
 /*
+ * Array to hold all string table pointers to prevent use-after-free.
+ * String tables must remain allocated throughout the link process because
+ * symbol names in the hash table point into these buffers.
+ */
+#define MAX_STRING_TABLES 1000
+char	*string_tables[MAX_STRING_TABLES];
+int	num_string_tables = 0;
+
+/*
  * System software page size, as returned by getpagesize.
  */
 int	pagesize;
@@ -402,16 +423,52 @@ char 	get();
 int	delexit();
 char	*savestr();
 
-long getlong();					
-short getshrt();			
+long getlong();
+short getshrt();
+
+/*
+ * Convert between in-memory nlist (with n_hash) and on-disk format (12 bytes)
+ * This fixes the bug where sizeof(struct nlist) != NLIST_SIZE due to:
+ * 1. n_hash field which is linker-internal and NOT in the file format
+ * 2. 64-bit host pointers being 8 bytes vs 4-byte ND-500 file format
+ */
+void nlist_to_disk(struct nlist *mem, struct nlist_ondisk *disk)
+{
+	/*
+	 * NOTE: The cross-compiler tools run on little-endian x86_64 and write
+	 * a.out files in NATIVE byte order, not big-endian ND-500 format.
+	 * So NO byte-swapping is needed here - just copy the values directly.
+	 */
+	disk->n_strx = mem->n_un.n_strx;
+	disk->n_type = mem->n_type;
+	disk->n_other = mem->n_other;
+	disk->n_desc = mem->n_desc;
+	disk->n_value = mem->n_value;
+}
+
+void nlist_from_disk(struct nlist_ondisk *disk, struct nlist *mem)
+{
+	/*
+	 * NOTE: The cross-compiler tools run on little-endian x86_64 and write
+	 * a.out files in NATIVE byte order, not big-endian ND-500 format.
+	 * So NO byte-swapping is needed here - just copy the values directly.
+	 */
+	mem->n_un.n_strx = disk->n_strx;
+	mem->n_type = disk->n_type;
+	mem->n_other = disk->n_other;
+	mem->n_desc = disk->n_desc;
+	mem->n_value = disk->n_value;
+	mem->n_hash = 0;  /* Will be set by enter() if needed */
+}
 
 main(argc, argv)
 char **argv;
 {
-	register int c, i; 
+	register int c, i;
 	int num;
 	register char *ap, **p;
 	char save;
+	char *env_val;			/* for environment variable checks */
 	/*
 		used for -C option
 	*/
@@ -435,6 +492,17 @@ char **argv;
 		exit(4);
 	p = argv+1;
 	pagesize = 2048;	/* ND-500 */
+
+	/* Check environment variables for map generation */
+	if ((env_val = getenv("ND500_GENERATE_MAPS")) != NULL && strcmp(env_val, "1") == 0) {
+		mflag = 1;
+	}
+	if ((env_val = getenv("ND500_LD_MAP")) != NULL && strcmp(env_val, "1") == 0) {
+		mflag = 1;
+	}
+	if ((env_val = getenv("ND500_LD_MAP_DATA")) != NULL && strcmp(env_val, "1") == 0) {
+		mdflag = 1;
+	}
 
 	/*
 		Scan the command line for options to be considered
@@ -511,6 +579,9 @@ char **argv;
 				continue;
 			case 't':
 				trace++;
+				continue;
+			case 'Z':
+				Zflag++;
 				continue;
 			case 'V':
 				logVersion("ld","Version: 2.3","Last Modified: 17:07:19 86/07/23");
@@ -608,6 +679,9 @@ next_arg:
 		case 'z':
 			zflag++;
 			iflag = 0;
+			continue;
+		case 'Z':
+			Zflag++;
 			continue;
 		case 'A':
 		case 'C':
@@ -956,6 +1030,11 @@ load1(libflg, loc)
 	struct stat stb;
 
 	readhdr(loc);
+	if (Zflag) {
+		fprintf(stderr, "[DEBUG] load1: file=%s\n", filname);
+		fprintf(stderr, "[DEBUG]   a_syms=%u a_text=%u a_data=%u a_bss=%u\n",
+			filhdr.a_syms, filhdr.a_text, filhdr.a_data, filhdr.a_bss);
+	}
 	if (filhdr.a_syms == 0) {
 		if (filhdr.a_text+filhdr.a_data == 0)
 			return (0);
@@ -967,34 +1046,64 @@ load1(libflg, loc)
 		fstat(infil, &stb);
 		maxoff = stb.st_size;
 	}
-	if (N_STROFF(filhdr) + sizeof (off_t) >= maxoff)
+	if (N_STROFF(filhdr) + STRTAB_HDR_SIZE >= maxoff)
 		error(1, "too small (old format .o?)");
 	ctrel = tsize; cdrel += dsize; cbrel += bsize;
 	ndef = 0;
-	nlocal = sizeof(cursym);
+	nlocal = 0;		/* Count of local symbol table bytes (12 bytes each) */
 	savnext = nextsym;
+	if (Zflag) {
+		fprintf(stderr, "[DEBUG] load1: savnext=%p nextsym=%p\n", savnext, nextsym);
+	}
 	loc += N_SYMOFF(filhdr);
 	dseek(&text, loc, filhdr.a_syms);
-	dseek(&reloc, loc + filhdr.a_syms, sizeof(off_t));
+	dseek(&reloc, loc + filhdr.a_syms, STRTAB_HDR_SIZE);
 	mget(&size, sizeof (size), &reloc);
-	dseek(&reloc, loc + filhdr.a_syms+sizeof (off_t), size-sizeof (off_t));
+	if (Zflag) {
+		fprintf(stderr, "[DEBUG]   String table size=%d (0x%x)\n", size, size);
+		fprintf(stderr, "[DEBUG]   N_SYMOFF=%ld N_STROFF=%ld\n",
+			(long)N_SYMOFF(filhdr), (long)N_STROFF(filhdr));
+	}
+	dseek(&reloc, loc + filhdr.a_syms+STRTAB_HDR_SIZE, size-STRTAB_HDR_SIZE);
 	curstr = (char *)malloc(size);
 	if (curstr == NULL)
 		error(1, "no space for string table");
-	mget(curstr+sizeof(off_t), size-sizeof(off_t), &reloc);
+	memset(curstr, 0, STRTAB_HDR_SIZE);  /* Initialize first 4 bytes to zero */
+	mget(curstr+STRTAB_HDR_SIZE, size-STRTAB_HDR_SIZE, &reloc);
+
+	/* Save string table pointer to prevent use-after-free */
+	if (num_string_tables >= MAX_STRING_TABLES)
+		error(1, "too many string tables (increase MAX_STRING_TABLES)");
+	string_tables[num_string_tables++] = curstr;
 	while (text.size > 0) {
-		mget((char *)&cursym, sizeof(struct nlist), &text);
+		struct nlist_ondisk disk_sym;
+		mget((char *)&disk_sym, NLIST_SIZE, &text);
+		nlist_from_disk(&disk_sym, &cursym);
 		if (cursym.n_un.n_strx) {
+			if (Zflag) {
+				fprintf(stderr, "[DEBUG]   Symbol: n_strx=%d n_type=0x%02x n_value=0x%08x\n",
+					cursym.n_un.n_strx, cursym.n_type, cursym.n_value);
+			}
 			if (cursym.n_un.n_strx<sizeof(size) ||
-			    cursym.n_un.n_strx>=size)
+			    cursym.n_un.n_strx>=size) {
+				fprintf(stderr, "ERROR: bad string table index: n_strx=%d, strtab_size=%d, sizeof(size)=%zu\n",
+					cursym.n_un.n_strx, size, sizeof(size));
+				fprintf(stderr, "  File: %s\n", filname);
+				fprintf(stderr, "  disk_sym raw: strx=%d type=0x%02x other=0x%02x desc=0x%04x value=0x%08x\n",
+					disk_sym.n_strx, disk_sym.n_type, disk_sym.n_other,
+					disk_sym.n_desc, disk_sym.n_value);
 				error(1, "bad string table index (pass 1)");
-			cursym.n_un.n_name = curstr + cursym.n_un.n_strx;
+			}
+			/* Fix for assembler bug: n_strx values are 4 bytes too small
+			 * because the assembler writes 4 extra null bytes at offset 4-7
+			 * in the string table, but doesn't adjust n_strx values accordingly */
+			cursym.n_un.n_name = curstr + cursym.n_un.n_strx;  /* n_strx is already correct offset! */
 		}
 		type = cursym.n_type;
 		if ((type&N_EXT)==0) {
 			if (Xflag==0 || cursym.n_un.n_name[0]!='L' ||
 			    type & N_STAB)
-				nlocal += sizeof cursym;
+				nlocal += NLIST_SIZE;
 			continue;
 		}
 		symreloc();
@@ -1023,14 +1132,25 @@ load1(libflg, loc)
 		if (funding)
 			textbase = (*slookup("_end"))->n_value;
 		nsymt = symx(nextsym);
+		if (Zflag) {
+			fprintf(stderr, "[DEBUG] load1: before savestr - savnext=%p nextsym=%p nsymt=%d symx(savnext)=%d\n",
+				savnext, nextsym, nsymt, symx(savnext));
+		}
 		for (i = symx(savnext); i < nsymt; i++) {
 			sp = xsym(i);
+			if (Zflag && i < symx(savnext)+5) {
+				fprintf(stderr, "[DEBUG]   savestr[%d]: name='%s' -> ", i, sp->n_un.n_name);
+			}
 			sp->n_un.n_name = savestr(sp->n_un.n_name);
+			if (Zflag && i < symx(savnext)+5) {
+				fprintf(stderr, "'%s'\n", sp->n_un.n_name);
+			}
 		}
 		/* Load map file if -m flag is set and this is a regular file */
 		if (mflag && libflg == 0)
 			load_map_file(filname);
-		free(curstr);
+		/* Don't free(curstr) - string table must remain allocated! */
+		/* Symbol names in the hash table point into this buffer. */
 		return (1);
 	}
 	/*
@@ -1038,7 +1158,8 @@ load1(libflg, loc)
 	 * Rip out the hash table entries and reset the symbol table.
 	 */
 	symfree(savnext);
-	free(curstr);
+	/* Don't free(curstr) - string table must remain allocated! */
+	/* Even though symbols are removed, other files may still have pointers. */
 	return(0);
 }
 
@@ -1164,7 +1285,7 @@ middle()
 	if (sflag || xflag)
 		ssize = 0;
 	bsize += csize;
-	nsym = ssize / (sizeof cursym);
+	nsym = ssize / NLIST_SIZE;	/* Number of symbols (12 bytes each on disk) */
 	if (Aflag) {
 		fixspec(p_etext,torigin);
 		fixspec(p_edata,dorigin);
@@ -1240,7 +1361,7 @@ setupout()
 	filhdr.a_bss = bss;
 	filhdr.a_trsize = trsize;
 	filhdr.a_drsize = drsize;
-	filhdr.a_syms = sflag? 0: (ssize + (sizeof cursym)*symx(nextsym));
+	filhdr.a_syms = sflag? 0: (ssize + NLIST_SIZE*symx(nextsym));
 	if (entrypt) {
 		if (entrypt->n_type!=N_EXT+N_TEXT)
 			error(0, "entry point not in text");
@@ -1338,25 +1459,50 @@ long loc;
 	symno = -1;
 	loc += N_TXTOFF(filhdr);
 	dseek(&text, loc+filhdr.a_text+filhdr.a_data+
-		filhdr.a_trsize+filhdr.a_drsize+filhdr.a_syms, sizeof(off_t));
+		filhdr.a_trsize+filhdr.a_drsize+filhdr.a_syms, STRTAB_HDR_SIZE);
 	mget(&size, sizeof(size), &text);
 	dseek(&text, loc+filhdr.a_text+filhdr.a_data+
-		filhdr.a_trsize+filhdr.a_drsize+filhdr.a_syms+sizeof(off_t),
-		size - sizeof(off_t));
+		filhdr.a_trsize+filhdr.a_drsize+filhdr.a_syms+STRTAB_HDR_SIZE,
+		size - STRTAB_HDR_SIZE);
 	curstr = (char *)malloc(size);
 	if (curstr == NULL)
 		error(1, "out of space reading string table (pass 2)");
-	mget(curstr+sizeof(off_t), size-sizeof(off_t), &text);
+	memset(curstr, 0, STRTAB_HDR_SIZE);  /* Initialize first 4 bytes to zero */
+	mget(curstr+STRTAB_HDR_SIZE, size-STRTAB_HDR_SIZE, &text);
+	if (Zflag) {
+		fprintf(stderr, "[DEBUG] load2: string table size=%d curstr=%p\n", size, curstr);
+		fprintf(stderr, "[DEBUG] load2: mget read into curstr[4..], first 32 bytes hex:\n  ");
+		for (int i = 4; i < 36 && i < size; i++) {
+			fprintf(stderr, "%02x ", (unsigned char)curstr[i]);
+			if ((i-3) % 16 == 0) fprintf(stderr, "\n  ");
+		}
+		fprintf(stderr, "\n");
+		fprintf(stderr, "[DEBUG] load2: first strings: '%s' '%s' '%s'\n",
+			curstr+STRTAB_HDR_SIZE,
+			curstr+STRTAB_HDR_SIZE+strlen(curstr+STRTAB_HDR_SIZE)+1,
+			curstr+STRTAB_HDR_SIZE+strlen(curstr+STRTAB_HDR_SIZE)+1+strlen(curstr+STRTAB_HDR_SIZE+strlen(curstr+STRTAB_HDR_SIZE)+1)+1);
+	}
 	dseek(&text, loc+filhdr.a_text+filhdr.a_data+
 		filhdr.a_trsize+filhdr.a_drsize, filhdr.a_syms);
 	while (text.size > 0) {
+		struct nlist_ondisk disk_sym;
+		int32_t saved_strx;  /* Save n_strx before pointer conversion */
 		symno++;
-		mget((char *)&cursym, sizeof(struct nlist), &text);
+		mget((char *)&disk_sym, NLIST_SIZE, &text);
+		nlist_from_disk(&disk_sym, &cursym);
 		if (cursym.n_un.n_strx) {
 			if (cursym.n_un.n_strx<sizeof(size) ||
 			    cursym.n_un.n_strx>=size)
 				error(1, "bad string table index (pass 2)");
-			cursym.n_un.n_name = curstr + cursym.n_un.n_strx;
+			saved_strx = cursym.n_un.n_strx;
+			/* Fix for assembler bug: n_strx values are 4 bytes too small
+			 * because the assembler writes 4 extra null bytes at offset 4-7
+			 * in the string table, but doesn't adjust n_strx values accordingly */
+			cursym.n_un.n_name = curstr + cursym.n_un.n_strx;  /* n_strx is already correct offset! */
+			if (Zflag && symno <= 10) {
+				fprintf(stderr, "[DEBUG] load2 sym#%d: n_strx=%d, n_name=%p, string='%s'\n",
+					symno, saved_strx, cursym.n_un.n_name, cursym.n_un.n_name);
+			}
 		}
 /* inline expansion of symreloc() */
 		switch (cursym.n_type & 017) {
@@ -1397,8 +1543,11 @@ long loc;
 		}
 		if (funding)
 			continue;
-		if ((sp = *lookup()) == 0)
+		if ((sp = *lookup()) == 0) {
+			fprintf(stderr, "[ERROR] Symbol not found: '%s' (n_strx was %d)\n",
+				cursym.n_un.n_name ? cursym.n_un.n_name : "(null)", saved_strx);
 			error(1, "internal error: symbol not found");
+		}
 		if (cursym.n_type == N_EXT+N_UNDF) {
 			if (clocseg->lo_used == NSYMPR) {
 				if (++clocseg == &locseg[NSEG])
@@ -1424,6 +1573,12 @@ long loc;
 		if (cursym.n_type & N_STAB)
 			continue;
 		if (cursym.n_type!=sp->n_type || cursym.n_value!=sp->n_value) {
+			if (Zflag) {
+				fprintf(stderr, "[DEBUG] Multiply defined: cursym.n_name=%p, sp->n_name=%p\n",
+					cursym.n_un.n_name, sp->n_un.n_name);
+				fprintf(stderr, "[DEBUG]   cursym name: '%s', sp name: '%s'\n",
+					cursym.n_un.n_name, sp->n_un.n_name);
+			}
 			printf("%s: ", cursym.n_un.n_name);
 			error(0, "multiply defined");
 		}
@@ -1456,7 +1611,7 @@ long loc;
 	torigin += filhdr.a_text;
 	dorigin += ld_round(filhdr.a_data, sizeof (long));
 	borigin += ld_round(filhdr.a_bss, sizeof (long));
-	free(curstr);
+	/* Don't free(curstr) - string table must remain allocated! */
 }
 
 struct tynames {
@@ -1522,16 +1677,21 @@ load2td(creloc, position, b1, b2)
 	struct relocation_info *relp;
 	char *codep;
 	register char *cp;
-	int relsz, codesz;
+	long relsz, codesz;  /* Changed from int to long to match STREAM.size type */
 
 	relsz = reloc.size;
 	relp = (struct relocation_info *)malloc(relsz);
 	codesz = text.size;
+	fprintf(stderr, "[DEBUG] load2td: text.size=%ld, codesz=%ld, malloc size=%ld\n",
+		text.size, codesz, codesz);
 	codep = (char *)malloc(codesz);
 	if (relp == 0 || codep == 0)
 		error(1, "out of memory (load2td)");
+	fprintf(stderr, "[DEBUG] load2td: allocated codep=%p, about to mget %ld bytes\n",
+		codep, codesz);
 	mget((char *)relp, relsz, &reloc);
 	rpend = &relp[relsz / sizeof (struct relocation_info)];
+	fprintf(stderr, "[DEBUG] load2td: before final mget, text.size=%ld\n", text.size);
 	mget(codep, codesz, &text);
 	for (rp = relp; rp < rpend; rp++) {
 		cp = codep + rp->r_address;
@@ -1931,9 +2091,10 @@ getarhdr()
 mget(loc, n, sp)
 register STREAM *sp;
 register char *loc;
+long n;  /* MUST be long to match STREAM.size and avoid truncation on 64-bit */
 {
 	register char *p;
-	register int take;
+	register long take;  /* Changed from int to long to match n */
 
 top:
 	if (n == 0)
@@ -1978,6 +2139,7 @@ symwrite(sp, bp)
 {
 	register int len;
 	register char *str;
+	struct nlist_ondisk disk_sym;
 
 	str = sp->n_un.n_name;
 	if (str) {
@@ -1986,7 +2148,8 @@ symwrite(sp, bp)
 		bwrite(str, len, strout);
 		offset += len;
 	}
-	bwrite(sp, sizeof (*sp), bp);
+	nlist_to_disk(sp, &disk_sym);
+	bwrite(&disk_sym, NLIST_SIZE, bp);
 	sp->n_un.n_name = str;
 }
 
@@ -2099,6 +2262,8 @@ char *acp;
 	page[0].bno = page[1].bno = -1;
 	page[0].nuser = page[1].nuser = 0;
 	text.pno = reloc.pno = (PAGE *) &fpage;
+	text.ptr = reloc.ptr = (char *)0;
+	text.nibuf = reloc.nibuf = 0;
 	fpage.nuser = 2;
 	dseek(&text, 0L, SARMAG);
 	if (text.size <= 0)
@@ -2130,6 +2295,10 @@ lookup()
 	for (cp = cursym.n_un.n_name; *cp;)
 		sh = (sh<<1) + *cp++;
 	sh = (sh & 0x7fffffff) % HSIZE;
+	if (Zflag && cursym.n_un.n_name) {
+		fprintf(stderr, "[DEBUG lookup] Looking for: '%s' (ptr=%p, hash=%d)\n",
+			cursym.n_un.n_name, cursym.n_un.n_name, sh);
+	}
 	for (gp = symseg; gp < &symseg[NSEG]; gp++) {
 		if (gp->sy_first == 0) {
 			gp->sy_first = (struct nlist *)
@@ -2149,9 +2318,16 @@ lookup()
 			if (*hp == 0) {
 				if (gp->sy_used == NSYM)
 					break;
+				if (Zflag && cursym.n_un.n_name) {
+					fprintf(stderr, "[DEBUG lookup] Not found, returning empty slot\n");
+				}
 				return (hp);
 			}
-			cp1 = (*hp)->n_un.n_name; 
+			cp1 = (*hp)->n_un.n_name;
+			if (Zflag && cursym.n_un.n_name && strncmp(cursym.n_un.n_name, "_m", 2) == 0) {
+				fprintf(stderr, "[DEBUG lookup] Comparing with: '%s' (ptr=%p)\n",
+					cp1 ? cp1 : "(null)", cp1);
+			}
 			for (cp = cursym.n_un.n_name; *cp == *cp1++;)
 				if (*cp++ == 0)
 					return (hp);

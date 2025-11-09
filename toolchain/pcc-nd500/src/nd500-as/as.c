@@ -13,6 +13,8 @@ static char *sccsid = "@(#) as.c 3.1 87/12/15\n";
 #endif	/* lint */
 
 #include "signal.h"	/* for caught signals */
+#include <stdlib.h>	/* for getenv() */
+#include <string.h>	/* for strcmp() */
 #include "literals.h"
 #include "structs.h"
 #include "externals.h"
@@ -91,9 +93,18 @@ int argc;
 char *argv[];
 {
 	register char *flag_char_p;	/* points to char in flag argument */
+	char *env_val;			/* for environment variable checks */
 
 	/* allocate space for all in_file_name pointers */
 	in_file_names = (char **)calloc(argc + 1, sizeof (in_file_names[0]));
+
+	/* Check environment variables for map generation */
+	if ((env_val = getenv("ND500_GENERATE_MAPS")) != NULL && strcmp(env_val, "1") == 0) {
+		mapflag = TRUE;
+	}
+	if ((env_val = getenv("ND500_AS_MAP")) != NULL && strcmp(env_val, "1") == 0) {
+		mapflag = TRUE;
+	}
 
 	while (argc > 1) {
 		if (argv[1][0] != '-')
