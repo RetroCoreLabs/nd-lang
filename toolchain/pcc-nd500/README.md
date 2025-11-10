@@ -227,6 +227,9 @@ bin/nd500-dump -a file.o
 # Show only symbols
 bin/nd500-dump -s file.o
 
+# Show unresolved symbols only (undefined externals)
+bin/nd500-dump -u file.o
+
 # Show relocations
 bin/nd500-dump -r file.o
 
@@ -238,6 +241,7 @@ bin/nd500-dump -x file.o
 - ✅ **File type detection** - Shows "Object file (needs linking)" or "Executable (ready to run)"
 - ✅ **File headers** - Magic numbers, segment sizes, entry point
 - ✅ **Symbol tables** - With types (TEXT, DATA, BSS, UNDF)
+- ✅ **Unresolved symbols** - Filter to show only undefined externals and common symbols (-u)
 - ✅ **Relocation information** - Shows address fixups
 - ✅ **String tables** - Symbol names and strings
 - ✅ **Hex dumps** - Text and data sections with ASCII (-x)

@@ -4,9 +4,10 @@
  * Displays metadata from ND-500/ND-5000 object files and executables
  * Similar to 'nm', 'objdump', and 'readelf' for a.out format
  *
- * Usage: nd500-dump [-hsrtdax] file.o
+ * Usage: nd500-dump [-hsrtdaxu] file.o
  *   -h  Show header information (default)
  *   -s  Show symbol table
+ *   -u  Show unresolved symbols only
  *   -r  Show relocation information
  *   -t  Show string table
  *   -d  Show detailed/debug information
@@ -30,6 +31,7 @@ int show_reloc = 0;
 int show_strings = 0;
 int show_debug = 0;
 int show_hex = 0;
+int show_unresolved = 0;
 
 /* Use shared library function for magic names */
 
@@ -175,6 +177,143 @@ void dump_symbols(int fd, struct exec *hdr) {
     }
     printf("\n");
     
+    free(symbols);
+    free(strings);
+}
+
+/* Display unresolved symbols only */
+void dump_unresolved_symbols(int fd, struct exec *hdr) {
+    struct nlist *symbols;
+    char *strings;
+    int nsyms, strsize;
+    int i, count_undef = 0, count_common = 0;
+
+    if (hdr->a_syms == 0) {
+        printf("=== UNRESOLVED SYMBOLS ===\n");
+        printf("(no symbols)\n\n");
+        return;
+    }
+
+    /* Read symbol table */
+    nsyms = hdr->a_syms / sizeof(struct nlist);
+    symbols = malloc(hdr->a_syms);
+    if (!symbols) {
+        fprintf(stderr, "Error: Cannot allocate memory for symbols\n");
+        return;
+    }
+
+    lseek(fd, N_SYMOFF(*hdr), SEEK_SET);
+    if (read(fd, symbols, hdr->a_syms) != hdr->a_syms) {
+        fprintf(stderr, "Error: Cannot read symbol table\n");
+        free(symbols);
+        return;
+    }
+
+    /* Read string table */
+    lseek(fd, N_STROFF(*hdr), SEEK_SET);
+    if (read(fd, &strsize, sizeof(strsize)) != sizeof(strsize)) {
+        fprintf(stderr, "Error: Cannot read string table size\n");
+        free(symbols);
+        return;
+    }
+
+    strings = malloc(strsize);
+    if (!strings) {
+        fprintf(stderr, "Error: Cannot allocate memory for strings\n");
+        free(symbols);
+        return;
+    }
+
+    lseek(fd, N_STROFF(*hdr), SEEK_SET);
+    if (read(fd, strings, strsize) != strsize) {
+        fprintf(stderr, "Error: Cannot read string table\n");
+        free(symbols);
+        free(strings);
+        return;
+    }
+
+    /* Display unresolved symbols */
+    printf("=== UNRESOLVED SYMBOLS ===\n\n");
+
+    /* First pass: count undefined externals and common symbols */
+    for (i = 0; i < nsyms; i++) {
+        unsigned char type = symbols[i].n_type & N_TYPE;
+        if (type == N_UNDF && (symbols[i].n_type & N_EXT)) {
+            if (symbols[i].n_value == 0) {
+                count_undef++;
+            } else {
+                count_common++;
+            }
+        }
+    }
+
+    /* Display undefined externals */
+    if (count_undef > 0) {
+        printf("Undefined externals (%d):\n", count_undef);
+        printf("%-4s %-30s %s\n", "Idx", "Symbol Name", "Type");
+        printf("%-4s %-30s %s\n", "---", "-----------", "----");
+
+        for (i = 0; i < nsyms; i++) {
+            unsigned char type = symbols[i].n_type & N_TYPE;
+            if (type == N_UNDF && (symbols[i].n_type & N_EXT) && symbols[i].n_value == 0) {
+                const char *name;
+
+                if (symbols[i].n_un.n_strx == 0) {
+                    name = "(null)";
+                } else if (symbols[i].n_un.n_strx >= strsize) {
+                    name = "(invalid)";
+                } else {
+                    name = strings + symbols[i].n_un.n_strx;
+                }
+
+                printf("%-4d %-30s %s\n",
+                       i,
+                       name,
+                       aout_symbol_type_string(symbols[i].n_type));
+            }
+        }
+        printf("\n");
+    } else {
+        printf("Undefined externals: (none)\n\n");
+    }
+
+    /* Display common symbols */
+    if (count_common > 0) {
+        printf("Common symbols (%d):\n", count_common);
+        printf("%-4s %-30s %-12s %s\n", "Idx", "Symbol Name", "Type", "Size");
+        printf("%-4s %-30s %-12s %s\n", "---", "-----------", "----", "----");
+
+        for (i = 0; i < nsyms; i++) {
+            unsigned char type = symbols[i].n_type & N_TYPE;
+            if (type == N_UNDF && (symbols[i].n_type & N_EXT) && symbols[i].n_value != 0) {
+                const char *name;
+
+                if (symbols[i].n_un.n_strx == 0) {
+                    name = "(null)";
+                } else if (symbols[i].n_un.n_strx >= strsize) {
+                    name = "(invalid)";
+                } else {
+                    name = strings + symbols[i].n_un.n_strx;
+                }
+
+                printf("%-4d %-30s %-12s %u\n",
+                       i,
+                       name,
+                       aout_symbol_type_string(symbols[i].n_type),
+                       symbols[i].n_value);
+            }
+        }
+        printf("\n");
+    } else {
+        printf("Common symbols: (none)\n\n");
+    }
+
+    /* Summary */
+    printf("Summary: %d undefined external%s, %d common symbol%s\n",
+           count_undef, (count_undef == 1) ? "" : "s",
+           count_common, (count_common == 1) ? "" : "s");
+    printf("Total unresolved: %d\n\n", count_undef + count_common);
+
     free(symbols);
     free(strings);
 }
@@ -341,10 +480,11 @@ void dump_strings(int fd, struct exec *hdr) {
 
 /* Usage information */
 void usage(const char *prog) {
-    fprintf(stderr, "Usage: %s [-hsrtdax] file.o\n", prog);
+    fprintf(stderr, "Usage: %s [-hsrtdaxu] file.o\n", prog);
     fprintf(stderr, "\nOptions:\n");
     fprintf(stderr, "  -h  Show header information\n");
     fprintf(stderr, "  -s  Show symbol table\n");
+    fprintf(stderr, "  -u  Show unresolved symbols only\n");
     fprintf(stderr, "  -r  Show relocation information\n");
     fprintf(stderr, "  -t  Show string table\n");
     fprintf(stderr, "  -d  Show detailed/debug information\n");
@@ -361,15 +501,16 @@ int main(int argc, char *argv[]) {
     const char *filename = NULL;
     
     /* Parse command line options */
-    while ((opt = getopt(argc, argv, "hsrtdax")) != -1) {
+    while ((opt = getopt(argc, argv, "hsrtdaxu")) != -1) {
         switch (opt) {
             case 'h': show_header = 1; break;
             case 's': show_symbols = 1; break;
+            case 'u': show_unresolved = 1; break;
             case 'r': show_reloc = 1; break;
             case 't': show_strings = 1; break;
             case 'd': show_debug = 1; break;
             case 'x': show_hex = 1; break;
-            case 'a': 
+            case 'a':
                 show_header = 1;
                 show_symbols = 1;
                 show_reloc = 1;
@@ -387,7 +528,7 @@ int main(int argc, char *argv[]) {
     filename = argv[optind];
     
     /* Default: show header if nothing else specified */
-    if (!show_header && !show_symbols && !show_reloc && !show_strings) {
+    if (!show_header && !show_symbols && !show_reloc && !show_strings && !show_unresolved) {
         show_header = 1;
     }
     
@@ -419,6 +560,7 @@ int main(int argc, char *argv[]) {
     
     if (show_header) dump_header(fd, &hdr);
     if (show_symbols) dump_symbols(fd, &hdr);
+    if (show_unresolved) dump_unresolved_symbols(fd, &hdr);
     if (show_reloc) dump_reloc(fd, &hdr);
     if (show_strings) dump_strings(fd, &hdr);
     

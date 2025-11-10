@@ -12,6 +12,7 @@ Created a comprehensive ND-500 a.out metadata inspector tool that successfully d
 - **File type detection** - Automatically identifies object files vs executables
 - Header information and file layout
 - Symbol tables with types and addresses
+- **Unresolved symbols** - Filter to show only undefined externals and common symbols
 - Relocation information (text and data)
 - String tables with offsets
 - **Hex dumps** - Text and data sections with ASCII display
@@ -20,9 +21,10 @@ Created a comprehensive ND-500 a.out metadata inspector tool that successfully d
 
 ### Command Line
 ```bash
-nd500-dump [-hsrtdax] file.o
+nd500-dump [-hsrtdaxu] file.o
   -h  Header information
   -s  Symbol table
+  -u  Unresolved symbols only (undefined externals and common symbols)
   -r  Relocation information
   -t  String table
   -d  Detailed/debug information
@@ -188,6 +190,32 @@ Verifies:
 - Symbol names stored correctly
 - No string table corruption
 - Proper null termination
+
+### 4. Check Unresolved Symbols
+```bash
+$ ./bin/nd500-dump -u test.o
+```
+Shows only:
+- **Undefined externals** - Functions/variables that need linking (e.g., _printf, _malloc)
+- **Common symbols** - Uninitialized globals needing BSS allocation
+- Useful for debugging linking errors and missing dependencies
+
+Example output:
+```
+=== UNRESOLVED SYMBOLS ===
+
+Undefined externals (3):
+Idx  Symbol Name                    Type
+---  -----------                    ----
+5    _printf                        UNDF|EXT
+12   _malloc                        UNDF|EXT
+15   _free                          UNDF|EXT
+
+Common symbols: (none)
+
+Summary: 3 undefined externals, 0 common symbols
+Total unresolved: 3
+```
 
 ## Integration Success
 
