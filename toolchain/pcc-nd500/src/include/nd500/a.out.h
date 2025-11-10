@@ -60,20 +60,35 @@ struct exec {
     (N_SYMOFF(x) + (x).a_syms)
 
 /*
- * Symbol table entry
+ * Symbol table entry - IN-MEMORY FORMAT (used by linker)
  * Fields derived from code usage in pass2.c, stab.c, symtab.c, ld.c
  */
 struct nlist {
     union {
         char    *n_name;    /* Symbol name (in memory) */
-        long    n_strx;     /* String table index (in file) */
+        int32_t n_strx;     /* String table index (in file) */
     } n_un;
     unsigned char n_type;   /* Type flag */
     char          n_other;  /* Auxiliary type info */
     short         n_desc;   /* Description (used by stabs) */
-    unsigned      n_value;  /* Value/address */
-    short         n_hash;   /* Hash table index (linker use) */
+    uint32_t      n_value;  /* Value/address */
+    short         n_hash;   /* Hash table index (linker use ONLY) */
 };
+
+/*
+ * Symbol table entry - ON-DISK FORMAT (in .o and executable files)
+ * This is the actual ND-500 a.out format: exactly 12 bytes, no n_hash
+ * MUST use this struct for file I/O, NOT struct nlist!
+ */
+struct nlist_ondisk {
+    int32_t       n_strx;   /* String table index */
+    unsigned char n_type;   /* Type flag */
+    char          n_other;  /* Auxiliary type info */
+    int16_t       n_desc;   /* Description (used by stabs) */
+    uint32_t      n_value;  /* Value/address */
+} __attribute__((packed));
+
+#define NLIST_SIZE 12  /* Size of on-disk symbol table entry */
 
 /* Symbol type values */
 #define N_UNDF  0x00        /* Undefined */

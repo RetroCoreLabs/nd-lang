@@ -12,6 +12,7 @@
 static char *sccsid = "@(#) stab.c 3.1 87/12/15\n";
 #endif	/* lint */
 
+#include "nd500/a.out.h"
 #include "literals.h"
 #include "structs.h"
 #include "externals.h"
@@ -240,9 +241,9 @@ int nbytes;		/* number of bytes (in case Literal Bytes) */
 
 /* --------------------- Form stab Symbol Table Entries ------------------- */
 
-long
+int32_t
 mk_stab_table(stroff, obj_fptr)
-long stroff;	/* string table offset to start with */
+int32_t stroff;	/* string table offset to start with (32-bit for portability) */
 FILE *obj_fptr;
 {
     struct nlist stab;
@@ -281,7 +282,20 @@ FILE *obj_fptr;
 	default:
 	    crash_error("mk_stab_tab(): bad intfile stab type \\0%o",stab_type);
 	}
-	fwrite(&stab, sizeof(stab), 1, obj_fptr);
+	/* Write stab entry in disk format (12 bytes, no n_hash) */
+	{
+	    struct nlist_ondisk disk_stab;
+	    disk_stab.n_strx = stab.n_un.n_strx;
+	    disk_stab.n_type = stab.n_type;
+	    disk_stab.n_other = stab.n_other;
+	    disk_stab.n_desc = stab.n_desc;
+	    disk_stab.n_value = stab.n_value;
+#ifdef DEBUG_STAB
+	    fprintf(stderr, "[AS-DEBUG] Writing stab: type=%c strx=%d n_type=0x%02x n_value=0x%08x (disk_size=%d)\n",
+		    stab_type, disk_stab.n_strx, disk_stab.n_type, disk_stab.n_value, NLIST_SIZE);
+#endif
+	    fwrite(&disk_stab, NLIST_SIZE, 1, obj_fptr);
+	}
     }
 #   ifdef DEBUG
     TRACE ("mk_stab_table", 3, "finished: new stroff = %d", stroff);

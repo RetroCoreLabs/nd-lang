@@ -37,7 +37,7 @@ file(fname)
 char *fname;
 {
 	static char *cp = NULL;
-	extern char *c_source_file;
+	extern FILE *int_stream[];  /* Intermediate file streams */
 
 #	ifdef DEBUG
 	TRACE("file",1,".file \"%s\"",fname);
@@ -45,8 +45,15 @@ char *fname;
 	if (cp) {
 		free(cp);
 	}
-	/* Store in c_source_file for map generation */
-	cp = c_source_file = fname;
+	/* Store a copy of the filename for map generation (fname is temporary from yacc) */
+	if (fname) {
+		cp = c_source_file = infilename = strdup(fname);
+		/* Write .file directive to intermediate files for pass2 to use in map generation */
+		fprintf(int_stream[0], "F%s\n", fname);  /* TXTFILE */
+		fprintf(int_stream[1], "F%s\n", fname);  /* DATFILE */
+	} else {
+		cp = c_source_file = infilename = NULL;
+	}
 }
 
 line(xline)

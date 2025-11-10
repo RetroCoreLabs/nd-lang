@@ -279,8 +279,7 @@ static char string1[2*MAXSTRING+1], string2[2*MAXSTRING+1]; /* to handle strings
 		break;
 	case ICFILE:
 		rdstrng( '\n', string1 );
-		output( TCOM, string1 );	/* Output as comment for now */
-		printf( "\t.file\t%s\n", string1 );
+		output( "\t.file\t%s\n", string1 );
 		break;
 	case ICJFEND:
 		/* jump to common function end */

@@ -5,7 +5,7 @@
 # Status: Attempting first build
 
 CC = gcc
-CFLAGS = -g -w
+CFLAGS = -g -w -I../include
 
 # Sanitizer support (use: make SANITIZE=1)
 ifdef SANITIZE

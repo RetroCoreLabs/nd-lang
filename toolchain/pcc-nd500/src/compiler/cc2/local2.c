@@ -123,11 +123,8 @@ eobl2(){
 
 	output(TFEND);
 
-#ifndef VAX_UNIX
-	output ("LFU%d:	equ %ld\n", ftnno, spoff);
-#else
+	/* Use .set directive instead of equ (equ causes assembler errors) */
 	output("\t.set LFU%d, %ld\n", ftnno, spoff);
-#endif VAX_UNIX
 
 	maxargs = -1;
 	}

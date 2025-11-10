@@ -13,7 +13,7 @@ static char *sccsid = "@(#) cpp.c 3.1 87/12/15\n";
 #ifdef FLEXNAMES
 #define	NCPS	128
 #else
-#define	NCPS	8
+#define	NCPS	32
 #endif
 
 # include "stdio.h"
@@ -167,7 +167,7 @@ STATIC	char	*dirs[10];	/* -I and <> directories */
 char *strdex(), *copy(), *subst(), *trmdir();
 struct symtab *stsym();
 void pperror(char *s, ...);
-void ppwarn(char *s, int x);
+void ppwarn(char *s, char *x);
 int yyparse(void);
 
 STATIC	int	fin	= STDIN;
@@ -881,7 +881,7 @@ yyerror(s) char *s; {
 }
 
 void
-ppwarn(s,x) char *s; {
+ppwarn(char *s, char *x) {
 	int fail = exfail;
 	exfail = -1;
 	pperror(s,x);

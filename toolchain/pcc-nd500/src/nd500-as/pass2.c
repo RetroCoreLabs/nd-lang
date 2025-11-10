@@ -390,7 +390,7 @@ int file_nr;
     static char current_label[256] = "";
     /* Use C source filename from .file directive if available, otherwise assembly filename */
     extern char *c_source_file;
-    char *map_filename = c_source_file ? c_source_file : infilename;
+    char *map_filename;
 
 #   ifdef DEBUG
     TRACE("proc_int_file",1,"file_nr = %d", file_nr);
@@ -535,6 +535,9 @@ int file_nr;
 			/* If there's code after the label on same line, label is already set from previous line */
 		    }
 
+		    /* Set map filename from .file directive, or fall back to assembly filename */
+		    map_filename = c_source_file ? c_source_file : infilename;
+
 		    /* Write assembly source map entry with segment info and label context */
 		    if (current_label[0] != '\0') {
 			fprintf(mapfd, "%s:%d (%c) -> %06o  # %s - %s\n",
@@ -581,6 +584,29 @@ int file_nr;
 #	    endif
 	    p2_err(file_nr);
 	    break;
+
+	case 'F' : {
+	    /* Read .file directive filename from intermediate file */
+	    static char filename_buf[256];
+#	    ifdef DEBUG
+	    TRACE("proc_int_file",9,".file directive.");
+#	    endif
+	    if (fgets(filename_buf, sizeof(filename_buf), int_stream[file_nr])) {
+		/* Remove newline if present */
+		char *nl = strchr(filename_buf, '\n');
+		if (nl) *nl = '\0';
+		/* Free previous c_source_file if allocated */
+		if (c_source_file && c_source_file != infilename) {
+		    free(c_source_file);
+		}
+		/* Set c_source_file for map generation */
+		c_source_file = strdup(filename_buf);
+#		ifdef DEBUG
+		TRACE("proc_int_file",9,"Set c_source_file to: %s", c_source_file);
+#		endif
+	    }
+	    break;
+	}
 
 	default :
 	    crash_error("proc_int_file():1st char=(0%o) \"%c\"",c,c);

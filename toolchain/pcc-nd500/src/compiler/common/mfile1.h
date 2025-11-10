@@ -71,7 +71,7 @@ extern char *scnames();
 # define SETDCON(p) 0
 # endif SETDCON
 
-# define NCHNAM 32  /* unix has 32 char names */
+# define NCHNAM 32  /* number of significant chars in names */
 
 struct symtab {
 	char sname[NCHNAM];
