@@ -101,31 +101,48 @@ void dump_header(int fd, struct exec *hdr) {
 
 /* Display symbol table */
 void dump_symbols(int fd, struct exec *hdr) {
+    struct nlist_ondisk *symbols_disk;
     struct nlist *symbols;
     char *strings;
     int nsyms, strsize;
     int i;
-    
+
     if (hdr->a_syms == 0) {
         printf("=== SYMBOL TABLE ===\n");
         printf("(no symbols)\n\n");
         return;
     }
-    
-    /* Read symbol table */
-    nsyms = hdr->a_syms / sizeof(struct nlist);
-    symbols = malloc(hdr->a_syms);
-    if (!symbols) {
+
+    /* Read symbol table - use on-disk format */
+    nsyms = hdr->a_syms / NLIST_SIZE;
+    symbols_disk = malloc(hdr->a_syms);
+    if (!symbols_disk) {
         fprintf(stderr, "Error: Cannot allocate memory for symbols\n");
         return;
     }
-    
+
     lseek(fd, N_SYMOFF(*hdr), SEEK_SET);
-    if (read(fd, symbols, hdr->a_syms) != hdr->a_syms) {
+    if (read(fd, symbols_disk, hdr->a_syms) != hdr->a_syms) {
         fprintf(stderr, "Error: Cannot read symbol table\n");
-        free(symbols);
+        free(symbols_disk);
         return;
     }
+
+    /* Convert to in-memory format */
+    symbols = malloc(nsyms * sizeof(struct nlist));
+    if (!symbols) {
+        fprintf(stderr, "Error: Cannot allocate memory for converted symbols\n");
+        free(symbols_disk);
+        return;
+    }
+    for (i = 0; i < nsyms; i++) {
+        symbols[i].n_un.n_strx = symbols_disk[i].n_strx;
+        symbols[i].n_type = symbols_disk[i].n_type;
+        symbols[i].n_other = symbols_disk[i].n_other;
+        symbols[i].n_desc = symbols_disk[i].n_desc;
+        symbols[i].n_value = symbols_disk[i].n_value;
+    }
+    free(symbols_disk);
     
     /* Read string table */
     lseek(fd, N_STROFF(*hdr), SEEK_SET);
@@ -194,20 +211,37 @@ void dump_unresolved_symbols(int fd, struct exec *hdr) {
         return;
     }
 
-    /* Read symbol table */
-    nsyms = hdr->a_syms / sizeof(struct nlist);
-    symbols = malloc(hdr->a_syms);
-    if (!symbols) {
+    /* Read symbol table - use on-disk format */
+    struct nlist_ondisk *symbols_disk;
+    nsyms = hdr->a_syms / NLIST_SIZE;
+    symbols_disk = malloc(hdr->a_syms);
+    if (!symbols_disk) {
         fprintf(stderr, "Error: Cannot allocate memory for symbols\n");
         return;
     }
 
     lseek(fd, N_SYMOFF(*hdr), SEEK_SET);
-    if (read(fd, symbols, hdr->a_syms) != hdr->a_syms) {
+    if (read(fd, symbols_disk, hdr->a_syms) != hdr->a_syms) {
         fprintf(stderr, "Error: Cannot read symbol table\n");
-        free(symbols);
+        free(symbols_disk);
         return;
     }
+
+    /* Convert to in-memory format */
+    symbols = malloc(nsyms * sizeof(struct nlist));
+    if (!symbols) {
+        fprintf(stderr, "Error: Cannot allocate memory for converted symbols\n");
+        free(symbols_disk);
+        return;
+    }
+    for (i = 0; i < nsyms; i++) {
+        symbols[i].n_un.n_strx = symbols_disk[i].n_strx;
+        symbols[i].n_type = symbols_disk[i].n_type;
+        symbols[i].n_other = symbols_disk[i].n_other;
+        symbols[i].n_desc = symbols_disk[i].n_desc;
+        symbols[i].n_value = symbols_disk[i].n_value;
+    }
+    free(symbols_disk);
 
     /* Read string table */
     lseek(fd, N_STROFF(*hdr), SEEK_SET);

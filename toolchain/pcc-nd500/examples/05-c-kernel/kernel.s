@@ -73,6 +73,7 @@ _version:
 	.comm	_console_in,4
 	.comm	_console_out,4
 	.text
+	.file	"kernel.c"
 _start:
 	ents	$LFU1
 	w stz b.16	#k1
@@ -84,6 +85,7 @@ L39:
 L37:
 	ret
 	.set LFU1, 20
+	.file	"kernel.c"
 _init_kernel:
 	ents	$LFU2
 	w stz b.16	#k1
@@ -115,6 +117,7 @@ L42:
 L40:
 	ret
 	.set LFU2, 24
+	.file	"kernel.c"
 _init_proctab:
 	ents	$LFU3
 	w stz b.16	#k1
@@ -166,6 +169,7 @@ L46:
 L44:
 	ret
 	.set LFU3, 24
+	.file	"kernel.c"
 _init_filetab:
 	ents	$LFU4
 	w stz b.16	#k1
@@ -201,6 +205,7 @@ L50:
 L48:
 	ret
 	.set LFU4, 24
+	.file	"kernel.c"
 _init_inodetab:
 	ents	$LFU5
 	w stz b.16	#k1
@@ -252,6 +257,7 @@ L54:
 L52:
 	ret
 	.set LFU5, 24
+	.file	"kernel.c"
 _sys_read:
 	ents	$LFU6
 	w move $12,b.16	#k1
@@ -260,6 +266,7 @@ _sys_read:
 L56:
 	ret
 	.set LFU6, 32
+	.file	"kernel.c"
 _sys_write:
 	ents	$LFU7
 	w move $12,b.16	#k1
@@ -268,6 +275,7 @@ _sys_write:
 L57:
 	ret
 	.set LFU7, 32
+	.file	"kernel.c"
 _sys_exit:
 	ents	$LFU8
 	w move $4,b.16	#k1
@@ -280,6 +288,7 @@ L59:
 L58:
 	ret
 	.set LFU8, 24
+	.file	"kernel.c"
 _scheduler:
 	ents	$LFU9
 	w stz b.16	#k1
@@ -312,6 +321,7 @@ L62:
 L60:
 	ret
 	.set LFU9, 28
+	.file	"kernel.c"
 _trap_handler:
 	ents	$LFU10
 	w move $4,b.16	#k1
@@ -319,6 +329,7 @@ _trap_handler:
 L67:
 	ret
 	.set LFU10, 24
+	.file	"kernel.c"
 _main:
 	ents	$LFU11
 	w stz b.16	#k1
