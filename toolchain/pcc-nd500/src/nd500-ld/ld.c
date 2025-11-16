@@ -383,7 +383,7 @@ struct	biobuf {
 		       : bflushc(b, c))
 int	biofd;
 off_t	boffset;
-struct	biobuf *tout, *dout, *trout, *drout, *sout, *strout;
+struct	biobuf *tout, *dout, *trout, *drout, *sout, *strout, *strsizeout;
 
 /*
  * Offset is the current offset in the string file.
@@ -1385,7 +1385,17 @@ setupout()
 	}
 	if (sflag==0 || xflag==0) {
 		outb(&sout, filhdr.a_syms);
-		wroff += sizeof (offset);
+		/* Create a buffer for the 4-byte string table size header.
+		 * IMPORTANT: Use sizeof(int32_t), NOT sizeof(offset)!
+		 * offset is off_t which is 64-bit on 64-bit systems, but
+		 * a.out format requires 32-bit (4-byte) string table size. */
+		outb(&strsizeout, sizeof(int32_t));
+#ifdef DEBUG
+		printf("[setupout] sout->b_off = 0x%lx, filhdr.a_syms = 0x%x\n",
+		       (long)sout->b_off, filhdr.a_syms);
+		printf("[setupout] strsizeout->b_off = 0x%lx, sizeof(off_t)=%zu, sizeof(int32_t)=%zu\n",
+		       (long)strsizeout->b_off, sizeof(off_t), sizeof(int32_t));
+#endif
 		outb(&strout, 0);
 	}
 }
@@ -2040,12 +2050,25 @@ finishout()
 {
 	register int i;
 	int nsymt;
+	int32_t strtab_size;
 
 	if (sflag==0) {
 		nsymt = symx(nextsym);
 		for (i = 0; i < nsymt; i++)
 			symwrite(xsym(i), sout);
-		bwrite(&offset, sizeof offset, sout);
+
+		/* FIX: Write string table size to the strsizeout buffer.
+		 * The file layout is:
+		 *   [Symbol table] [4-byte string table size] [String table content]
+		 * sout covers the symbol table, strsizeout covers the 4-byte size header,
+		 * and strout covers the string table content.
+		 * The size header must be the total size of the string table including itself. */
+		strtab_size = (int32_t)offset;
+#ifdef DEBUG
+		printf("[finishout] Writing string table size = %d (0x%x) to strsizeout at offset 0x%lx\n",
+		       strtab_size, strtab_size, (long)strsizeout->b_off);
+#endif
+		bwrite(&strtab_size, sizeof(strtab_size), strsizeout);
 	}
 	if (!ofilfnd) {
 		unlink("a.out");
@@ -2628,6 +2651,16 @@ bflush1(bp)
 
 	if (cnt == 0)
 		return;
+#ifdef DEBUG
+	/* Check if this is the strsizeout buffer */
+	if (bp == strsizeout) {
+		printf("[bflush1] Flushing strsizeout: bp->b_off=0x%lx, cnt=%d, writing from b_buf\n",
+		       (long)bp->b_off, cnt);
+		printf("[bflush1] First 4 bytes: %02x %02x %02x %02x\n",
+		       (unsigned char)bp->b_buf[0], (unsigned char)bp->b_buf[1],
+		       (unsigned char)bp->b_buf[2], (unsigned char)bp->b_buf[3]);
+	}
+#endif
 	if (boffset != bp->b_off)
 		lseek(biofd, bp->b_off, 0);
 	if (write(biofd, bp->b_buf, cnt) != cnt) {
