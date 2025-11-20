@@ -138,11 +138,39 @@ instr_out() {
 	TRACE("instr_out",5,"Code=0x%x,0x%x",code.ch[0]&0xff,code.ch[1]&0xff);
 #	endif
 
-	if (code.ch[0]) {
+	/* ===================================================================
+	 * CRITICAL: Endianness handling for cross-compilation
+	 * ===================================================================
+	 * ORIGINAL DESIGN (1980s):
+	 *   32-bit big-endian host → 32-bit big-endian ND-500 target
+	 *   Example: VAX, PDP-11, early UNIX systems
+	 *
+	 * CURRENT ENVIRONMENT (2025):
+	 *   64-bit little-endian host (x86/ARM) → 32-bit big-endian ND-500 target
+	 *
+	 * OPCODE REPRESENTATION:
+	 *   1-byte opcodes stored as 0x00XX (e.g., ENTS = 0x00B8)
+	 *   2-byte opcodes stored as 0xXXYY (e.g., some extended opcodes)
+	 *
+	 * ON BIG-ENDIAN HOST:
+	 *   code.val = 0x00B8 stored as: [00][B8]
+	 *   code.ch[0] = 0x00 (MSB) → if ch[0]==0, output 1 byte from ch[1]
+	 *
+	 * ON LITTLE-ENDIAN HOST (x86):
+	 *   code.val = 0x00B8 stored as: [B8][00]
+	 *   code.ch[0] = 0xB8 (LSB), code.ch[1] = 0x00 (MSB)
+	 *   → Must check ch[1] instead to determine opcode length!
+	 *
+	 * WARNING: If porting to big-endian host, this logic must be reversed!
+	 * ===================================================================
+	 */
+	if (code.ch[1]) {
+		/* 2-byte opcode: write both bytes */
 		lit_add(if_nr, 2, &code.val);
 		INC_SEG(C_SEG,2);
 	} else {
-		lit_add(if_nr, 1, &code.ch[1]);
+		/* 1-byte opcode: write only the LSB (ch[0] on little-endian) */
+		lit_add(if_nr, 1, &code.ch[0]);
 		INC_SEG(C_SEG,1);
 	}
 }

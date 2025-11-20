@@ -33,6 +33,7 @@ A complete C compiler toolchain for the Norsk Data ND-500/ND-5000 (32-bit) archi
 - [Quick Start](#quick-start)
 - [Toolchain Components](#toolchain-components)
 - [Complete Build](#complete-build)
+- [Platform Requirements](#platform-requirements)
 - [Development Workflow](#development-workflow)
 - [Documentation](#documentation)
 - [Testing](#testing)
@@ -411,6 +412,17 @@ bin/nd500-dump -s program
 
 ## 🏗️ Complete Build
 
+### Platform Requirements
+
+⚠️ **IMPORTANT: Cross-Compilation Architecture**
+
+This toolchain performs **cross-compilation** from a modern host system to the vintage ND-500 big-endian architecture. The current codebase is optimized for:
+
+- **Host**: 64-bit little-endian systems (x86-64, ARM64)
+- **Target**: 32-bit big-endian ND-500
+
+If you are building on a **big-endian host** or have issues with constants/opcodes, see **[PORTING.md](PORTING.md)** for detailed guidance on endianness handling, structure padding, and platform-specific fixes.
+
 ### Prerequisites
 
 - GCC or Clang
@@ -653,6 +665,7 @@ file2.c:5 (T) -> 000105  # TEXT - _main   ← relocated!
 |----------|-------------|
 | [README.md](README.md) | This file - overview and quick start |
 | [Introduction.md](Introduction.md) | Compiler architecture deep-dive |
+| [PORTING.md](PORTING.md) | **Platform porting guide** - endianness, 32/64-bit hosts, structure padding |
 | the old project notes | Build system and debug flags |
 | [TODO.md](TODO.md) | Development roadmap |
 

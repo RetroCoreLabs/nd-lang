@@ -500,6 +500,7 @@ struct typval *v_p;		/* Points to Value to be converted	*/
 		union uval val;
 	} num;
 	unsigned char *p = (unsigned char *)&num;
+	unsigned char *val_p = (unsigned char *)&num.val;  /* Pointer to start of val */
 
 	/* Convert Value to required type */
 	if (type == T_YIELDED)
@@ -509,10 +510,50 @@ struct typval *v_p;		/* Points to Value to be converted	*/
 	num.pad = 0;
 	num.val = v_p->value;
 
-	/* return pointer to last <size> bytes of Value (BIG-ENDIAN for ND-500) */
+	/* ===================================================================
+	 * CRITICAL: Endianness conversion for integer constants
+	 * ===================================================================
+	 * ORIGINAL DESIGN (1980s):
+	 *   32-bit big-endian host → 32-bit big-endian ND-500 target
+	 *   No byte-swapping needed: host and target have same byte order
+	 *
+	 * CURRENT ENVIRONMENT (2025):
+	 *   64-bit little-endian host (x86/ARM) → 32-bit big-endian ND-500 target
+	 *   Requires byte-swapping: reverse bytes for target
+	 *
+	 * STRUCTURE LAYOUT (64-bit little-endian):
+	 *   struct { int pad; union uval val; } num;
+	 *   - Compiler adds padding for alignment
+	 *   - num.val.i stores int in little-endian byte order
+	 *
+	 * EXAMPLE: Value 20 (0x14) for CONSTANT_SHORT
+	 *   On little-endian: int_p = [14][00][00][00]
+	 *   Need big-endian:  result = [14] (for size=1)
+	 *
+	 *   Value 0x1234 for 2-byte constant:
+	 *   On little-endian: int_p = [34][12][00][00]
+	 *   Need big-endian:  result = [12][34] (for size=2)
+	 *
+	 * WARNING: If porting to big-endian host, this byte-swapping must be
+	 *          disabled or reversed! Original code: return (p + 8 - size)
+	 * ===================================================================
+	 */
 	switch (type) {
-	case T_S_INT:
-	    return (p + 8 - size);
+	case T_S_INT: {
+	    /* Convert int value from little-endian host to big-endian target */
+	    static unsigned char result[8];
+	    unsigned char *int_p = (unsigned char *)&num.val.i;
+	    int i;
+
+	    /* Extract least significant size bytes and reverse for big-endian output
+	     * This reads from LSB (int_p[0] on little-endian) and reverses byte order
+	     */
+	    for (i = 0; i < size; i++) {
+	        result[size - 1 - i] = int_p[i];
+	    }
+
+	    return result;
+	}
 	case T_FLOAT:
 	    /*
 	     * Do not convert Bleasdale float to ND500 float as not Cross-ass.
