@@ -509,11 +509,10 @@ struct typval *v_p;		/* Points to Value to be converted	*/
 	num.pad = 0;
 	num.val = v_p->value;
 
-	/* return pointer to first <size> bytes of Value (little-endian) */
+	/* return pointer to last <size> bytes of Value (BIG-ENDIAN for ND-500) */
 	switch (type) {
 	case T_S_INT:
-	    /* Little-endian fix: Return pointer to val.i directly (LSB first) */
-	    return (unsigned char *)&num.val.i;
+	    return (p + 8 - size);
 	case T_FLOAT:
 	    /*
 	     * Do not convert Bleasdale float to ND500 float as not Cross-ass.

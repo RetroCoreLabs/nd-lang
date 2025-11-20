@@ -138,12 +138,11 @@ instr_out() {
 	TRACE("instr_out",5,"Code=0x%x,0x%x",code.ch[0]&0xff,code.ch[1]&0xff);
 #	endif
 
-	/* Little-endian fix: check high byte (ch[1]) instead of ch[0] */
-	if (code.ch[1]) {
+	if (code.ch[0]) {
 		lit_add(if_nr, 2, &code.val);
 		INC_SEG(C_SEG,2);
 	} else {
-		lit_add(if_nr, 1, &code.val);  /* Write low byte only */
+		lit_add(if_nr, 1, &code.ch[1]);
 		INC_SEG(C_SEG,1);
 	}
 }
