@@ -74,7 +74,7 @@ _version:
 	.comm	_console_out,4
 	.text
 	.file	"kernel.c"
-_start:
+_kernel_main:
 	ents	$LFU1
 	w stz b.16	#k1
 	call _init_kernel,$0	#h1
@@ -333,7 +333,7 @@ L67:
 _main:
 	ents	$LFU11
 	w stz b.16	#k1
-	call _start,$0	#h1
+	call _kernel_main,$0	#h1
 	w stz r1	#m1
 	go	L69
 L69:
@@ -356,7 +356,7 @@ L69:
 	.globl	_clockrec
 	.globl	_console_in
 	.globl	_console_out
-	.globl	_start
+	.globl	_kernel_main
 	.globl	_init_kernel
 	.globl	_init_proctab
 	.globl	_init_filetab

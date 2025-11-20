@@ -133,7 +133,7 @@ int console_out;            /* Console output (0x30001048) */
  * Function prototypes (kernel code in PSEG)
  * Note: K&R C style - no parameter lists in prototypes
  */
-void start();               /* Kernel entry point */
+void kernel_main();         /* Kernel C entry point (called from locore.s) */
 void init_kernel();         /* Initialize kernel data structures */
 void init_proctab();        /* Initialize process table */
 void init_filetab();        /* Initialize file table */
@@ -145,10 +145,10 @@ void scheduler();           /* Process scheduler */
 void trap_handler();        /* Trap/exception handler */
 
 /*
- * Kernel entry point (start symbol)
- * This is the first code executed after the ND-500 boots
+ * Kernel C entry point (called from locore.s bootstrap)
+ * locore.s performs INIT instruction first, then calls this function
  */
-void start()
+void kernel_main()
 {
     /* Initialize kernel subsystems */
     init_kernel();
@@ -330,12 +330,12 @@ int trapno;
 
 /*
  * Main function (for testing without kernel entry point)
- * This won't be used when linked with start as entry point
+ * This won't be used when linked with locore.s bootstrap
  */
 int main()
 {
     /* Call kernel initialization */
-    start();
+    kernel_main();
 
     return 0;
 }

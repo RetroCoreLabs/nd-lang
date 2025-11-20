@@ -18,18 +18,21 @@ DIS = ../../bin/nd500-dis
 SPLITSEG = ../../bin/nd500-splitseg
 
 # Source files
+LOCORE_SRC = locore.c
+LOCORE_ASM = locore.s
+LOCORE_OBJ = locore.o
 C_SRC = kernel.c
 ASM_SRC = kernel.s
-OBJ = kernel.o
+KERNEL_OBJ = kernel.o
 KERNEL = kernel
 PSEG = kernel.pseg
 DSEG = kernel.dseg
 
 # Linker flags (matching NDIX-C kernel build)
 # -i : Impure format (OMAGIC 0407) - required for splitseg
-# -e _start : Entry point is '_start' symbol (note underscore prefix)
+# -e start : Entry point is 'start' symbol in locore.s (no underscore)
 # -x : Preserve local symbols for debugging
-LDFLAGS = -i -e _start -x
+LDFLAGS = -i -e start -x
 
 .PHONY: all clean compile assemble link split inspect test demo help
 
@@ -41,11 +44,16 @@ all: $(PSEG) $(DSEG)
 	@echo "═══════════════════════════════════════════════════════════════"
 	@echo ""
 	@echo "Files created:"
-	@echo "  $(ASM_SRC)  - ND-500 assembly code"
-	@echo "  $(OBJ)      - Object file (IMAGIC format)"
-	@echo "  $(KERNEL)   - Linked kernel (OMAGIC format with symbols)"
-	@echo "  $(PSEG)     - Program segment (text/instructions)"
-	@echo "  $(DSEG)     - Data segment (data + bss)"
+	@echo "  $(LOCORE_ASM)    - Bootstrap assembly (from locore.c)"
+	@echo "  $(LOCORE_OBJ)    - Bootstrap object (linked FIRST)"
+	@echo "  $(ASM_SRC)       - Kernel assembly code"
+	@echo "  $(KERNEL_OBJ)    - Kernel object file"
+	@echo "  $(KERNEL)        - Linked kernel (OMAGIC format with symbols)"
+	@echo "  $(PSEG)          - Program segment (text/instructions)"
+	@echo "  $(DSEG)          - Data segment (data + bss)"
+	@echo ""
+	@echo "Bootstrap: locore.c provides proper INIT-before-ENTS sequence"
+	@echo "Entry point: 'start' label in locore.s (NDIX-C pattern)"
 	@echo ""
 	@echo "Next steps:"
 	@echo "  make inspect  - Inspect kernel files"
@@ -53,35 +61,58 @@ all: $(PSEG) $(DSEG)
 	@echo "  make demo     - Show detailed information"
 	@echo ""
 
-# Step 1: Compile C to assembly
+# Step 1a: Preprocess locore.c to assembly (bootstrap)
+$(LOCORE_ASM): $(LOCORE_SRC)
+	@echo "═══════════════════════════════════════════════════════════════"
+	@echo "Step 1a: Preprocessing locore.c (bootstrap) to assembly"
+	@echo "═══════════════════════════════════════════════════════════════"
+	@echo "Using NDIX-C assembly-in-C pattern for proper INIT sequence"
+	$(CC) -E -DLOCORE $(LOCORE_SRC) | sed -e 's/\(_[0-9]\)[		]*:/\1:/' > $(LOCORE_ASM)
+	@echo "✓ Generated $(LOCORE_ASM) with 'start:' entry point"
+	@echo ""
+
+# Step 1b: Compile kernel.c to assembly
 $(ASM_SRC): $(C_SRC)
 	@echo "═══════════════════════════════════════════════════════════════"
-	@echo "Step 1: Compiling C to assembly"
+	@echo "Step 1b: Compiling kernel.c to assembly"
 	@echo "═══════════════════════════════════════════════════════════════"
 	$(CC) -S $(C_SRC) -o $(ASM_SRC)
 	@echo "✓ Generated $(ASM_SRC)"
 	@echo ""
 
-# Step 2: Assemble to object file
-$(OBJ): $(ASM_SRC)
+# Step 2a: Assemble locore.s separately
+$(LOCORE_OBJ): $(LOCORE_ASM)
 	@echo "═══════════════════════════════════════════════════════════════"
-	@echo "Step 2: Assembling to object file"
+	@echo "Step 2a: Assembling locore.s (bootstrap)"
 	@echo "═══════════════════════════════════════════════════════════════"
-	$(AS) $(ASM_SRC) -o $(OBJ)
-	@echo "✓ Assembled to $(OBJ)"
+	$(AS) $(LOCORE_ASM) -o $(LOCORE_OBJ)
+	@echo "✓ Assembled to $(LOCORE_OBJ)"
 	@echo ""
 
-# Step 3: Link with OMAGIC format
-$(KERNEL): $(OBJ)
+# Step 2b: Assemble kernel.s separately
+$(KERNEL_OBJ): $(ASM_SRC)
 	@echo "═══════════════════════════════════════════════════════════════"
-	@echo "Step 3: Linking with OMAGIC format"
+	@echo "Step 2b: Assembling kernel.s"
+	@echo "═══════════════════════════════════════════════════════════════"
+	$(AS) $(ASM_SRC) -o $(KERNEL_OBJ)
+	@echo "✓ Assembled to $(KERNEL_OBJ)"
+	@echo ""
+
+# Step 3: Link multiple object files (locore.o MUST be first)
+$(KERNEL): $(LOCORE_OBJ) $(KERNEL_OBJ)
+	@echo "═══════════════════════════════════════════════════════════════"
+	@echo "Step 3: Linking multiple object files"
 	@echo "═══════════════════════════════════════════════════════════════"
 	@echo "Flags: $(LDFLAGS)"
-	@echo "  -i        : OMAGIC format (0407)"
-	@echo "  -e _start : Entry point at '_start' symbol"
-	@echo "  -x        : Preserve symbols for debugging"
+	@echo "  -i       : OMAGIC format (0407)"
+	@echo "  -e start : Entry point at 'start' label (locore.s)"
+	@echo "  -x       : Preserve symbols for debugging"
 	@echo ""
-	$(LD) $(LDFLAGS) -o $(KERNEL) $(OBJ)
+	@echo "Object files (linked in order):"
+	@echo "  $(LOCORE_OBJ) - Bootstrap (INIT before ENTS)"
+	@echo "  $(KERNEL_OBJ) - Kernel C code"
+	@echo ""
+	$(LD) $(LDFLAGS) -o $(KERNEL) $(LOCORE_OBJ) $(KERNEL_OBJ)
 	@echo "✓ Linked to $(KERNEL)"
 	@echo ""
 
@@ -96,12 +127,12 @@ $(PSEG) $(DSEG): $(KERNEL)
 	@echo ""
 
 # Compile only
-compile: $(ASM_SRC)
-	@echo "Compilation complete. Assembly code in $(ASM_SRC)"
+compile: $(LOCORE_ASM) $(ASM_SRC)
+	@echo "Compilation complete. Assembly code in $(LOCORE_ASM) and $(ASM_SRC)"
 
 # Assemble only
-assemble: $(OBJ)
-	@echo "Assembly complete. Object file in $(OBJ)"
+assemble: $(LOCORE_OBJ) $(KERNEL_OBJ)
+	@echo "Assembly complete. Object files: $(LOCORE_OBJ) $(KERNEL_OBJ)"
 
 # Link only
 link: $(KERNEL)
@@ -207,7 +238,7 @@ asm: $(ASM_SRC)
 
 # Clean all generated files
 clean:
-	rm -f $(ASM_SRC) $(OBJ) $(KERNEL) $(PSEG) $(DSEG)
+	rm -f $(LOCORE_ASM) $(LOCORE_OBJ) $(ASM_SRC) $(KERNEL_OBJ) $(KERNEL) $(PSEG) $(DSEG)
 	@echo "✓ Cleaned all generated files"
 
 # Help
