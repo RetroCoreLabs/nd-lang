@@ -406,28 +406,28 @@ int get_data_part_size(uint8_t addr_code) {
     return 4;
 }
 
-/* Read signed 16-bit word (little-endian) */
+/* Read signed 16-bit word (BIG-ENDIAN for ND-500 target) */
 int16_t read_signed_word(uint8_t *code, size_t offset) {
-    uint16_t val = code[offset] | (code[offset + 1] << 8);
+    uint16_t val = (code[offset] << 8) | code[offset + 1];
     return (int16_t)val;
 }
 
-/* Read signed 32-bit dword (little-endian) */
+/* Read signed 32-bit dword (BIG-ENDIAN for ND-500 target) */
 int32_t read_signed_dword(uint8_t *code, size_t offset) {
-    uint32_t val = code[offset] | (code[offset + 1] << 8) |
-                   (code[offset + 2] << 16) | (code[offset + 3] << 24);
+    uint32_t val = (code[offset] << 24) | (code[offset + 1] << 16) |
+                   (code[offset + 2] << 8) | code[offset + 3];
     return (int32_t)val;
 }
 
-/* Read unsigned 16-bit word (little-endian) */
+/* Read unsigned 16-bit word (BIG-ENDIAN for ND-500 target) */
 uint16_t read_word(uint8_t *code, size_t offset) {
-    return code[offset] | (code[offset + 1] << 8);
+    return (code[offset] << 8) | code[offset + 1];
 }
 
-/* Read unsigned 32-bit dword (little-endian) */
+/* Read unsigned 32-bit dword (BIG-ENDIAN for ND-500 target) */
 uint32_t read_dword(uint8_t *code, size_t offset) {
-    return code[offset] | (code[offset + 1] << 8) |
-           (code[offset + 2] << 16) | (code[offset + 3] << 24);
+    return (code[offset] << 24) | (code[offset + 1] << 16) |
+           (code[offset + 2] << 8) | code[offset + 3];
 }
 
 /* Decode addressing mode - returns data part size consumed */
