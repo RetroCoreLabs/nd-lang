@@ -636,7 +636,7 @@ const char* build_addressing_modes(uint32_t template) {
     if (template == 0xFFFFFFFB) {  /* ALL except CONSTANT (bit 2 = O_CON) */
         return "AddressingModes.ALL_EXCEPT_CONSTANT";
     }
-    
+
     /* Build custom combination */
     buf[0] = '\0';
     int first = 1;
@@ -669,6 +669,27 @@ const char* build_addressing_modes(uint32_t template) {
     if (template & O_ABS) {
         if (!first) strcat(buf, " | ");
         strcat(buf, "AddressingModes.ABSOLUTE");
+        first = 0;
+    }
+
+    /* O_DIR (0x20000) - Direct operand flag
+     *
+     * This is a semantic flag indicating the operand represents a direct/immediate value.
+     * O_DIR operands still use address codes and can be encoded as:
+     *   - CONSTANT_SHORT (0x00-0x3F): values 0-63 embedded in address code
+     *   - CONSTANT (0xCC-0xCF): immediate values with data bytes
+     *
+     * Example: INIT instruction has 3 operands, all with O_DIR set:
+     *   - Operand 0: template 0x00020008 (O_DIR + O_WS)
+     *   - When assembled as "INIT  ,...", uses CONSTANT_SHORT encoding
+     *   - Address code byte 0x20 contains the value, NOT inline bytes
+     *
+     * The C# fetch logic interprets O_DIR as "allow CONSTANT addressing modes".
+     * DO NOT return NONE for O_DIR-only operands!
+     */
+    if (template & 0x20000) {  /* O_DIR */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "AddressingModes.O_DIR");
         first = 0;
     }
     
@@ -893,7 +914,6 @@ void print_csv_instruction(FILE *out, struct instr *instr, int variant_num, int 
     }
     fprintf(out, "\n");
 }
-
 /* Print JSON format instruction */
 void print_json_instruction(FILE *out, struct instr *instr, int variant_num, int total_variants, int is_first) {
     uint16_t opcode = instr->codes[variant_num];
@@ -934,7 +954,48 @@ void print_json_instruction(FILE *out, struct instr *instr, int variant_num, int
         }
         fprintf(out, "]");
     }
-    fprintf(out, "\n    }");
+    
+    /* Direct operand mask */
+    int direct_mask = 0;
+    if (instr->operands != NULL) {
+        for (int i = 0; i < fixed_count && i < 8; i++) {
+            if (instr->operands[i] & 0x20000) {  /* O_DIR */
+                direct_mask |= (1 << i);
+            }
+        }
+    }
+    fprintf(out, ",\n      \"directOperandMask\": \"0x%02X\"", direct_mask);
+    
+    /* Direct operand sizes array */
+    fprintf(out, ",\n      \"directOperandSizes\": [ ");
+    for (int i = 0; i < fixed_count; i++) {
+        int size = 0;
+        if (instr->operands != NULL && (instr->operands[i] & 0x20000)) {
+            /* Direct operand - size determined by variant for displacement instructions */
+            /* For branch/jump: variant 0=byte, 1=halfword, 2=word */
+            /* For call/ents: always word (4 bytes) */
+            if (strncmp(instr->name, "if", 2) == 0 || strcmp(instr->name, "go") == 0 ||
+                strcmp(instr->name, "loop") == 0 || strcmp(instr->name, "loopi") == 0 ||
+                strcmp(instr->name, "loopd") == 0) {
+                /* Branch/jump: size from variant */
+                int dir_variant = (instr->variants >> 3);  /* Bits 7-3 */
+                if (dir_variant > 0) {
+                    /* Use variant_num to determine which size */
+                    int dts_count = (instr->variants & 0x07) ? (instr->variants & 0x07) : 1;
+                    int dir_idx = variant_num / dts_count;
+                    size = (dir_idx == 0) ? 1 : (dir_idx == 1) ? 2 : 4;
+                } else {
+                    size = calculate_direct_operand_size(instr->operands[i]);
+                }
+            } else {
+                /* call, ents, init, entm, etc.: always 4 bytes */
+                size = 4;
+            }
+        }
+        fprintf(out, "%d", size);
+        if (i < fixed_count - 1) fprintf(out, ", ");
+    }
+    fprintf(out, " ]\n    }");
 }
 
 /* Print C format instruction (struct array) */

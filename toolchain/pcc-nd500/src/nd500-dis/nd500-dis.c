@@ -73,6 +73,7 @@ int text_reloc_count = 0;
 /* Command line options */
 int show_addresses = 0;
 int start_offset = 0;
+int start_offset_set = 0;  /* 1 if user explicitly set start offset with -s */
 int instruction_count = -1;
 int json_output = 0;
 int use_octal = 0;  /* 0 = hex, 1 = octal */
@@ -1450,7 +1451,7 @@ int main(int argc, char *argv[]) {
             case 'x': use_octal = 0; show_addresses = 1; break;  /* Hex format */
             case 'o': use_octal = 1; show_addresses = 1; break;  /* Octal format */
             case 'j': json_output = 1; break;
-            case 's': start_offset = strtol(optarg, NULL, 16); break;
+            case 's': start_offset = strtol(optarg, NULL, 16); start_offset_set = 1; break;
             case 'n': instruction_count = atoi(optarg); break;
             case 'l': max_bytes = strtoul(optarg, NULL, 0); break;
             case 'b': addr_map.virtual_base = strtoul(optarg, NULL, 16); break;
@@ -1607,6 +1608,10 @@ int main(int argc, char *argv[]) {
             fprintf(output_fp, "; All symbols resolved\n");
             if (hdr.a_entry != 0) {
                 fprintf(output_fp, "; Entry Point:  0x%x\n", hdr.a_entry);
+                /* Use entry point as default start offset if not explicitly set by user */
+                if (!start_offset_set) {
+                    start_offset = hdr.a_entry;
+                }
             }
         } else {
             fprintf(output_fp, "\n");
