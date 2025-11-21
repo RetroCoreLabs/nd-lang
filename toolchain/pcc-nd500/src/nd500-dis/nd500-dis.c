@@ -883,17 +883,34 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
     uint16_t opcode;
     uint8_t first_byte = code[offset];
     
-    /* For little-endian: long opcodes are 0xFC00-0xFFFF */
-    /* In memory: [low_byte] [high_byte], so check high byte >= 0xFC */
+    /* ===================================================================
+     * CRITICAL: Big-endian byte order for ND-500 target
+     * ===================================================================
+     * ND-500 CPU: Big-endian
+     * Binary files: Big-endian (for ND-500 target)
+     * Host machine: Little-endian (x86), but we READ big-endian data
+     *
+     * OPCODE FORMAT (ND-500 big-endian):
+     *   1-byte opcodes: 0x00-0xFB (first byte < 0xFC)
+     *   2-byte opcodes: 0xFC00-0xFFFF (first byte >= 0xFC)
+     *
+     * IN MEMORY (big-endian file):
+     *   2-byte opcode 0xFDBB: [FD][BB] (high byte first)
+     *   1-byte opcode 0xBB:   [BB] (single byte)
+     *
+     * DETECTION:
+     *   Check FIRST byte: if >= 0xFC, it's a 2-byte opcode
+     *   Otherwise, it's a 1-byte opcode
+     * ===================================================================
+     */
     int is_long_opcode = 0;
     if (offset + 1 < code_size) {
-        uint8_t second_byte = code[offset + 1];
-        is_long_opcode = (second_byte >= 0xFC);  /* Range 0xFC00-0xFFFF */
+        is_long_opcode = (first_byte >= 0xFC);  /* Check FIRST byte for big-endian */
     }
-    
+
     if (is_long_opcode) {
-        /* Long opcode (2 bytes) */
-        opcode = code[offset] | (code[offset + 1] << 8);
+        /* Long opcode (2 bytes) - read big-endian */
+        opcode = (code[offset] << 8) | code[offset + 1];  /* Big-endian: high byte first */
         if (show_addresses) {
             uint32_t display_addr = addr_map.virtual_base + offset;
             if (num_format == FMT_OCTAL) {
@@ -1339,16 +1356,15 @@ void disassemble_segment_json(uint8_t *code, size_t code_size, size_t start, siz
         uint16_t opcode;
         int opcode_len;
         
-        /* For little-endian: long opcodes are 0xFC00-0xFFFF */
-        /* In memory: [low_byte] [high_byte], so check high byte >= 0xFC */
+        /* Big-endian opcode reading for ND-500 target (see detailed comment in disassemble_segment) */
         int is_long_opcode = 0;
+        uint8_t first_byte = code[offset];
         if (offset + 1 < code_size) {
-            uint8_t second_byte = code[offset + 1];
-            is_long_opcode = (second_byte >= 0xFC);  /* Range 0xFC00-0xFFFF */
+            is_long_opcode = (first_byte >= 0xFC);  /* Check FIRST byte for big-endian */
         }
-        
+
         if (is_long_opcode) {
-            opcode = code[offset] | (code[offset + 1] << 8);
+            opcode = (code[offset] << 8) | code[offset + 1];  /* Big-endian: high byte first */
             opcode_len = 2;
         } else {
             opcode = code[offset];
