@@ -194,16 +194,30 @@ p2_err(file_nr)
 int file_nr;
 {
     char err_form;
+    size_t bytes_read;
 
-    fread (&err_form, sizeof(char), 1, int_stream[file_nr]);
-    fgets (err_strng, LINESIZE, int_stream[file_nr]);
+    /* Read error severity character */
+    bytes_read = fread(&err_form, sizeof(char), 1, int_stream[file_nr]);
+    if (bytes_read != 1) {
+        crash_error("p2_err(): Failed to read error severity\n");
+    }
+
+    /* Read error message line */
+    if (fgets(err_strng, LINESIZE, int_stream[file_nr]) == NULL) {
+        crash_error("p2_err(): Failed to read error message\n");
+    }
+
+    /* Ensure null termination */
+    err_strng[LINESIZE - 1] = '\0';
 
     if (err_form == 'F') {
-    	error_status = USER_ERROR;	
-    	fatal_msg("%s", err_strng);
+    	error_status = USER_ERROR;
+    	chk_1st_err();
+    	fprintf(stderr, "   Fatal:   %s", err_strng);
 
     } else if (err_form == 'W') {
-    	warn_msg("%s", err_strng);
+    	chk_1st_err();
+    	fprintf(stderr, "   Warning: %s", err_strng);
 
     } else {
         crash_error("proc_int_file(): E, %c\n",err_form);
