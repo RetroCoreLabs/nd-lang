@@ -1062,5 +1062,14 @@ end_line() {
 		zinline();	/* Just throw away text of current line */
 	}
 	stab_flag = 0;
+
+	/* Save current Dot as starting address for NEXT line (for accurate map generation) */
+	{
+		extern unsigned char Segment;
+		extern unsigned int Dot[];
+		extern unsigned int line_start_addr;
+		line_start_addr = Dot[Segment];
+	}
+
 	lineno++;
 }

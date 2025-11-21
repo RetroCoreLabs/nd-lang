@@ -457,6 +457,7 @@ int file_nr;
 	}
 	case 'S' : {
 	    int src_lineno;
+	    unsigned int src_addr;  /* Address from pass 1's Dot[Segment] */
 
 #	    ifdef DEBUG
 	    TRACE("proc_int_file",8,"Source string is read.");
@@ -467,8 +468,8 @@ int file_nr;
 
 	    /* Write map entry AFTER p2_src() reads the line */
 	    if (mapflag && mapfd) {
-		/* Parse line number from source_string (format: "%6d: text" - 'S' already consumed) */
-		if (sscanf(source_string, " %d:", &src_lineno) == 1) {
+		/* Parse line number and address from source_string (format: "%6d@%06o: text" - 'S' already consumed) */
+		if (sscanf(source_string, " %d@%o:", &src_lineno, &src_addr) == 2) {
 		    char *c_file = NULL;
 		    int c_line = 0;
 		    char seg_char;
@@ -540,15 +541,19 @@ int file_nr;
 
 		    /* Write assembly source map entry with segment info and label context */
 		    if (current_label[0] != '\0') {
+			fprintf(stderr, "[MAP-DEBUG] line=%d src_addr=%d (0x%x, octal %o)\n",
+				src_lineno, src_addr, src_addr, src_addr);
 			fprintf(mapfd, "%s:%d (%c) -> %06o  # %s - %s\n",
-				map_filename, src_lineno, seg_char, seg_size, seg_name, current_label);
+				map_filename, src_lineno, seg_char, src_addr, seg_name, current_label);
 #			ifdef DEBUG
 			TRACE("proc_int_file", 9, "Map entry: %s:%d (%c) -> %06o  # %s - %s",
 			      map_filename, src_lineno, seg_char, seg_size, seg_name, current_label);
 #			endif
 		    } else {
+			fprintf(stderr, "[MAP-DEBUG] line=%d src_addr=%d (0x%x, octal %o)\n",
+				src_lineno, src_addr, src_addr, src_addr);
 			fprintf(mapfd, "%s:%d (%c) -> %06o  # %s\n",
-				map_filename, src_lineno, seg_char, seg_size, seg_name);
+				map_filename, src_lineno, seg_char, src_addr, seg_name);
 #			ifdef DEBUG
 			TRACE("proc_int_file", 9, "Map entry: %s:%d (%c) -> %06o  # %s",
 			      map_filename, src_lineno, seg_char, seg_size, seg_name);

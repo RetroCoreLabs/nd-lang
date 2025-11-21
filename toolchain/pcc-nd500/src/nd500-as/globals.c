@@ -96,6 +96,9 @@ unsigned int Dot[3] =
 -------------'------------------*/
 };
 
+/* Address at the start of current source line (for accurate map generation) */
+unsigned int line_start_addr = 0;
+
 unsigned char N_type[3] =
 {
 /*  segment  |  location counter |

@@ -75,13 +75,16 @@ src_add(f_no, src_p)
 int f_no;
 char *src_p;
 {
+	extern unsigned int line_start_addr;
+
 #	ifdef DEBUG
 	TRACE("src_add",1,"add src line %s", src_p);
 #	endif
 	if (state[f_no] == MACHINE_CODE) {
 		lit_flush(f_no);
 	}
-	fprintf(int_stream[f_no], "S%6d: %s", lineno, src_p);
+	/* Write source line with address from line_start_addr for accurate map generation */
+	fprintf(int_stream[f_no], "S%6d@%06o: %s", lineno, line_start_addr, src_p);
 }
 
 /* ------------------ Error Message -> intermediate file ------------------- */
