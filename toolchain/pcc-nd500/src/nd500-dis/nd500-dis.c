@@ -89,13 +89,50 @@ size_t max_bytes = 0;  /* 0 = no limit, otherwise max bytes to disassemble */
 FILE *output_fp = NULL;  /* Output file pointer (NULL = stdout) */
 AddressMap addr_map = {0, 0, 0};  /* Address mapping for display */
 
-/* Find symbol by address */
-Symbol *find_symbol_by_address(uint32_t address) {
+/* Find symbol by address and segment type */
+Symbol *find_symbol_by_address(uint32_t address, uint8_t segment_type) {
+    #ifdef DEBUG_SYMBOLS
+    fprintf(stderr, "FIND: Looking for address=0x%x, segment_type=0x%x, symbol_count=%d\n",
+            address, segment_type, symbol_count);
+    #endif
+
     for (int i = 0; i < symbol_count; i++) {
-        if (symbols[i].value == address && (symbols[i].type & N_TYPE) != N_UNDF) {
+        uint8_t sym_type = symbols[i].type & N_TYPE;
+
+        #ifdef DEBUG_SYMBOLS
+        fprintf(stderr, "  Check symbol[%d]: name=%s, value=0x%x, type=0x%x, sym_type=0x%x\n",
+                i, symbols[i].name, symbols[i].value, symbols[i].type, sym_type);
+        #endif
+
+        /* Skip undefined symbols */
+        if (sym_type == N_UNDF) {
+            #ifdef DEBUG_SYMBOLS
+            fprintf(stderr, "    -> SKIP: undefined\n");
+            #endif
+            continue;
+        }
+
+        /* If segment_type is 0, match any segment (for compatibility) */
+        /* Otherwise, only match symbols in the requested segment */
+        if (segment_type != 0 && sym_type != segment_type) {
+            #ifdef DEBUG_SYMBOLS
+            fprintf(stderr, "    -> SKIP: wrong segment (want 0x%x, got 0x%x)\n",
+                    segment_type, sym_type);
+            #endif
+            continue;
+        }
+
+        if (symbols[i].value == address) {
+            #ifdef DEBUG_SYMBOLS
+            fprintf(stderr, "    -> MATCH! Returning symbol %s\n", symbols[i].name);
+            #endif
             return &symbols[i];
         }
     }
+
+    #ifdef DEBUG_SYMBOLS
+    fprintf(stderr, "  No match found\n");
+    #endif
     return NULL;
 }
 
@@ -162,18 +199,26 @@ void format_offset(char *buf, size_t size, int64_t value) {
 
 /* Read symbol table from file */
 int read_symbols(int fd, struct exec *hdr) {
+    #ifdef DEBUG_SYMBOLS
+    fprintf(stderr, "read_symbols: called with fd=%d, a_syms=0x%x (%d bytes)\n",
+            fd, hdr->a_syms, hdr->a_syms);
+    #endif
+
     if (hdr->a_syms == 0) {
+        #ifdef DEBUG_SYMBOLS
+        fprintf(stderr, "read_symbols: NO SYMBOLS in file (a_syms=0)\n");
+        #endif
         return 0;  /* No symbols */
     }
     
     /* Read symbol table */
-    int nsyms = hdr->a_syms / sizeof(struct nlist);
-    struct nlist *nlist_table = malloc(hdr->a_syms);
+    int nsyms = hdr->a_syms / NLIST_SIZE;  /* Use on-disk size (12 bytes) */
+    struct nlist_ondisk *nlist_table = malloc(hdr->a_syms);
     if (!nlist_table) {
         fprintf(stderr, "Warning: Cannot allocate memory for symbols\n");
         return -1;
     }
-    
+
     lseek(fd, N_SYMOFF(*hdr), SEEK_SET);
     if (read(fd, nlist_table, hdr->a_syms) != hdr->a_syms) {
         fprintf(stderr, "Warning: Cannot read symbol table\n");
@@ -222,9 +267,9 @@ int read_symbols(int fd, struct exec *hdr) {
     for (int i = 0; i < nsyms; i++) {
         /* Get symbol name */
         char *name = NULL;
-        if (string_table && nlist_table[i].n_un.n_strx > 0 && 
-            nlist_table[i].n_un.n_strx < str_size) {
-            name = strdup(string_table + nlist_table[i].n_un.n_strx);
+        if (string_table && nlist_table[i].n_strx > 0 &&
+            nlist_table[i].n_strx < str_size) {
+            name = strdup(string_table + nlist_table[i].n_strx);
         }
         
         /* Store ALL symbols in file order (for relocation index lookups) */
@@ -253,12 +298,17 @@ int read_symbols(int fd, struct exec *hdr) {
     for (int i = 0; i < nsyms; i++) {
         /* Get symbol name */
         char *name = NULL;
-        if (string_table && nlist_table[i].n_un.n_strx > 0 && 
-            nlist_table[i].n_un.n_strx < str_size) {
-            name = strdup(string_table + nlist_table[i].n_un.n_strx);
+        if (string_table && nlist_table[i].n_strx > 0 &&
+            nlist_table[i].n_strx < str_size) {
+            name = strdup(string_table + nlist_table[i].n_strx);
         }
-        
+
         int type = nlist_table[i].n_type & N_TYPE;
+
+        #ifdef DEBUG_SYMBOLS
+        fprintf(stderr, "PASS2: symbol[%d] name=%s, n_type=0x%x, type=0x%x, N_TEXT=0x%x, N_DATA=0x%x\n",
+                i, name ? name : "(null)", nlist_table[i].n_type, type, N_TEXT, N_DATA);
+        #endif
         
         /* Check for undefined external */
         if (type == N_UNDF && (nlist_table[i].n_type & N_EXT)) {
@@ -276,6 +326,10 @@ int read_symbols(int fd, struct exec *hdr) {
             symbols[symbol_count].name = name;
             symbols[symbol_count].value = nlist_table[i].n_value;
             symbols[symbol_count].type = nlist_table[i].n_type;
+            #ifdef DEBUG_SYMBOLS
+            fprintf(stderr, "LOAD: symbol[%d] name=%s, value=0x%x, type=0x%x\n",
+                    symbol_count, name, nlist_table[i].n_value, nlist_table[i].n_type);
+            #endif
             symbol_count++;
         } else if (name) {
             free(name);
@@ -926,7 +980,7 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
                 if (show_symbols && (strncmp(instr->mnemonic, "if", 2) == 0 ||
                     strcmp(instr->mnemonic, "go") == 0 || strncmp(instr->mnemonic, "loop", 4) == 0)) {
                     uint32_t target = start_offset + disp;
-                    Symbol *target_sym = find_symbol_by_address(target);
+                    Symbol *target_sym = find_symbol_by_address(target, N_TEXT);
                     if (target_sym && target_sym->name) {
                         char val[32];
                         format_signed(val, sizeof(val), disp);
@@ -957,7 +1011,7 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
                 if (show_symbols && (strncmp(instr->mnemonic, "if", 2) == 0 ||
                     strcmp(instr->mnemonic, "go") == 0 || strncmp(instr->mnemonic, "loop", 4) == 0)) {
                     uint32_t target = start_offset + disp;
-                    Symbol *target_sym = find_symbol_by_address(target);
+                    Symbol *target_sym = find_symbol_by_address(target, N_TEXT);
                     if (target_sym && target_sym->name) {
                         char val[32];
                         format_signed(val, sizeof(val), disp);
@@ -988,7 +1042,7 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
                 if (show_symbols && (strncmp(instr->mnemonic, "if", 2) == 0 ||
                     strcmp(instr->mnemonic, "go") == 0 || strncmp(instr->mnemonic, "loop", 4) == 0)) {
                     uint32_t target = start_offset + disp;
-                    Symbol *target_sym = find_symbol_by_address(target);
+                    Symbol *target_sym = find_symbol_by_address(target, N_TEXT);
                     if (target_sym && target_sym->name) {
                         char val[32];
                         format_signed(val, sizeof(val), disp);
@@ -1195,7 +1249,7 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
 
             /* Look up symbol at target address */
             if (found_target) {
-                Symbol *target_sym = find_symbol_by_address(target);
+                Symbol *target_sym = find_symbol_by_address(target, N_TEXT);
                 if (target_sym && target_sym->name && !reloc_comment[0]) {
                     snprintf(reloc_comment, sizeof(reloc_comment), "  ; -> <%s>", target_sym->name);
                 }
@@ -1393,7 +1447,11 @@ void disassemble_segment(uint8_t *code, size_t code_size, size_t start, size_t l
         
         /* Check for symbol at this address */
         if (show_symbols) {
-            Symbol *sym = find_symbol_by_address(offset);
+            Symbol *sym = find_symbol_by_address(offset, N_TEXT);
+            #ifdef DEBUG_SYMBOLS
+            fprintf(stderr, "DEBUG: offset=0x%x, sym=%p\n", offset, (void*)sym);
+            if (sym) fprintf(stderr, "  name=%s, type=0x%x\n", sym->name, sym->type);
+            #endif
             if (sym && sym->name) {
                 /* Print symbol label with color */
                 if (show_addresses) {
