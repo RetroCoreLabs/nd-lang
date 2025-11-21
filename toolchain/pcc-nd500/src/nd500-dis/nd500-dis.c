@@ -70,13 +70,20 @@ typedef struct {
 Relocation *text_relocations = NULL;
 int text_reloc_count = 0;
 
+/* Number format for display */
+typedef enum {
+    FMT_HEX = 0,     /* -x flag: all numbers in hexadecimal */
+    FMT_OCTAL = 1,   /* -o flag: all numbers in octal */
+    FMT_DECIMAL = 2  /* -d flag: all numbers in decimal */
+} NumFormat;
+
 /* Command line options */
 int show_addresses = 0;
 int start_offset = 0;
 int start_offset_set = 0;  /* 1 if user explicitly set start offset with -s */
 int instruction_count = -1;
 int json_output = 0;
-int use_octal = 0;  /* 0 = hex, 1 = octal */
+NumFormat num_format = FMT_HEX;  /* Default to hex */
 int show_symbols = 1;  /* 1 = show symbols (default on) */
 size_t max_bytes = 0;  /* 0 = no limit, otherwise max bytes to disassemble */
 FILE *output_fp = NULL;  /* Output file pointer (NULL = stdout) */
@@ -100,6 +107,57 @@ Symbol *find_symbol_by_name(const char *name) {
         }
     }
     return NULL;
+}
+
+/* Format signed integer according to selected number format */
+void format_signed(char *buf, size_t size, int64_t value) {
+    switch (num_format) {
+        case FMT_HEX:
+            /* Hex is always unsigned - show two's complement for negatives */
+            snprintf(buf, size, "$0x%llX", (unsigned long long)value);
+            break;
+        case FMT_OCTAL:
+            /* Octal is always unsigned - show two's complement for negatives */
+            snprintf(buf, size, "$%llo", (unsigned long long)value);
+            break;
+        case FMT_DECIMAL:
+            /* Decimal can show negative sign */
+            snprintf(buf, size, "$%lld", (long long)value);
+            break;
+    }
+}
+
+/* Format unsigned integer according to selected number format */
+void format_unsigned(char *buf, size_t size, uint64_t value) {
+    switch (num_format) {
+        case FMT_HEX:
+            snprintf(buf, size, "$0x%llX", (unsigned long long)value);
+            break;
+        case FMT_OCTAL:
+            snprintf(buf, size, "$%llo", (unsigned long long)value);
+            break;
+        case FMT_DECIMAL:
+            snprintf(buf, size, "$%llu", (unsigned long long)value);
+            break;
+    }
+}
+
+/* Format offset (no $ prefix, used for addressing modes like b.offset) */
+void format_offset(char *buf, size_t size, int64_t value) {
+    switch (num_format) {
+        case FMT_HEX:
+            /* Hex is always unsigned - show two's complement for negatives */
+            snprintf(buf, size, "0x%llX", (unsigned long long)value);
+            break;
+        case FMT_OCTAL:
+            /* Octal is always unsigned - show two's complement for negatives */
+            snprintf(buf, size, "%llo", (unsigned long long)value);
+            break;
+        case FMT_DECIMAL:
+            /* Decimal can show negative sign */
+            snprintf(buf, size, "%lld", (long long)value);
+            break;
+    }
 }
 
 /* Read symbol table from file */
@@ -448,15 +506,21 @@ int decode_addressing_mode(uint8_t addr_code, uint8_t *code, size_t offset,
     
     /* SHORT CODES (0x00-0xBF) */
     if (mode_class == 0) {  /* 0x00-0x3F: Constant short */
-        snprintf(output, out_size, "$%d", addr_code & 0x3F);
+        char val[32];
+        format_signed(val, sizeof(val), addr_code & 0x3F);
+        snprintf(output, out_size, "%s", val);
         return 0;
     }
     if (mode_class == 1) {  /* 0x40-0x7F: Local short */
-        snprintf(output, out_size, "b.%d", (addr_code & 0x3F) * 4);
+        char off[32];
+        format_offset(off, sizeof(off), (addr_code & 0x3F) * 4);
+        snprintf(output, out_size, "b.%s", off);
         return 0;
     }
     if (mode_class == 2) {  /* 0x80-0xBF: Record short */
-        snprintf(output, out_size, "r.%d", (addr_code & 0x3F) * 4);
+        char off[32];
+        format_offset(off, sizeof(off), (addr_code & 0x3F) * 4);
+        snprintf(output, out_size, "r.%s", off);
         return 0;
     }
     
@@ -480,111 +544,157 @@ int decode_addressing_mode(uint8_t addr_code, uint8_t *code, size_t offset,
     
     /* LOCAL modes */
     if (addr_code == 0xC1) {
-        snprintf(output, out_size, "b.%d", (int8_t)code[offset]);
+        char off[32];
+        format_offset(off, sizeof(off), (int8_t)code[offset]);
+        snprintf(output, out_size, "b.%s", off);
         return 1;
     }
     if (addr_code == 0xC2) {
-        snprintf(output, out_size, "b.%d", read_signed_word(code, offset));
+        char off[32];
+        format_offset(off, sizeof(off), read_signed_word(code, offset));
+        snprintf(output, out_size, "b.%s", off);
         return 2;
     }
     if (addr_code == 0xC3) {
-        snprintf(output, out_size, "b.%d", read_signed_dword(code, offset));
+        char off[32];
+        format_offset(off, sizeof(off), read_signed_dword(code, offset));
+        snprintf(output, out_size, "b.%s", off);
         return 4;
     }
     
     /* LOCAL POST-INDEXED */
     if (addr_code >= 0xD4 && addr_code <= 0xD7) {
-        snprintf(output, out_size, "b.%d+", (int8_t)code[offset]);
+        char off[32];
+        format_offset(off, sizeof(off), (int8_t)code[offset]);
+        snprintf(output, out_size, "b.%s+", off);
         return 1;
     }
     if (addr_code >= 0xD8 && addr_code <= 0xDB) {
-        snprintf(output, out_size, "b.%d+", read_signed_word(code, offset));
+        char off[32];
+        format_offset(off, sizeof(off), read_signed_word(code, offset));
+        snprintf(output, out_size, "b.%s+", off);
         return 2;
     }
     if (addr_code >= 0xDC && addr_code <= 0xDF) {
-        snprintf(output, out_size, "b.%d+", read_signed_dword(code, offset));
+        char off[32];
+        format_offset(off, sizeof(off), read_signed_dword(code, offset));
+        snprintf(output, out_size, "b.%s+", off);
         return 4;
     }
-    
+
     /* LOCAL INDIRECT */
     if (addr_code == 0xC5) {
-        snprintf(output, out_size, "@b.%d", (int8_t)code[offset]);
+        char off[32];
+        format_offset(off, sizeof(off), (int8_t)code[offset]);
+        snprintf(output, out_size, "@b.%s", off);
         return 1;
     }
     if (addr_code == 0xC6) {
-        snprintf(output, out_size, "@b.%d", read_signed_word(code, offset));
+        char off[32];
+        format_offset(off, sizeof(off), read_signed_word(code, offset));
+        snprintf(output, out_size, "@b.%s", off);
         return 2;
     }
     if (addr_code == 0xC7) {
-        snprintf(output, out_size, "@b.%d", read_signed_dword(code, offset));
+        char off[32];
+        format_offset(off, sizeof(off), read_signed_dword(code, offset));
+        snprintf(output, out_size, "@b.%s", off);
         return 4;
     }
-    
+
     /* LOCAL INDIRECT POST-INDEXED */
     if (addr_code >= 0xE4 && addr_code <= 0xE7) {
-        snprintf(output, out_size, "@b.%d+", (int8_t)code[offset]);
+        char off[32];
+        format_offset(off, sizeof(off), (int8_t)code[offset]);
+        snprintf(output, out_size, "@b.%s+", off);
         return 1;
     }
     if (addr_code >= 0xE8 && addr_code <= 0xEB) {
-        snprintf(output, out_size, "@b.%d+", read_signed_word(code, offset));
+        char off[32];
+        format_offset(off, sizeof(off), read_signed_word(code, offset));
+        snprintf(output, out_size, "@b.%s+", off);
         return 2;
     }
     if (addr_code >= 0xEC && addr_code <= 0xEF) {
-        snprintf(output, out_size, "@b.%d+", read_signed_dword(code, offset));
+        char off[32];
+        format_offset(off, sizeof(off), read_signed_dword(code, offset));
+        snprintf(output, out_size, "@b.%s+", off);
         return 4;
     }
     
     /* RECORD modes */
     if (addr_code == 0xC9) {
-        snprintf(output, out_size, "r.%d", (int8_t)code[offset]);
+        char off[32];
+        format_offset(off, sizeof(off), (int8_t)code[offset]);
+        snprintf(output, out_size, "r.%s", off);
         return 1;
     }
     if (addr_code == 0xCA) {
-        snprintf(output, out_size, "r.%d", read_signed_word(code, offset));
+        char off[32];
+        format_offset(off, sizeof(off), read_signed_word(code, offset));
+        snprintf(output, out_size, "r.%s", off);
         return 2;
     }
     if (addr_code == 0xCB) {
-        snprintf(output, out_size, "r.%d", read_signed_dword(code, offset));
+        char off[32];
+        format_offset(off, sizeof(off), read_signed_dword(code, offset));
+        snprintf(output, out_size, "r.%s", off);
         return 4;
     }
-    
+
     /* PRE-INDEXED */
     if (addr_code >= 0xF4 && addr_code <= 0xF7) {
-        snprintf(output, out_size, "r%d.(%d)", reg, (int8_t)code[offset]);
+        char off[32];
+        format_offset(off, sizeof(off), (int8_t)code[offset]);
+        snprintf(output, out_size, "r%d.(%s)", reg, off);
         return 1;
     }
     if (addr_code >= 0xF8 && addr_code <= 0xFB) {
-        snprintf(output, out_size, "r%d.(%d)", reg, read_signed_word(code, offset));
+        char off[32];
+        format_offset(off, sizeof(off), read_signed_word(code, offset));
+        snprintf(output, out_size, "r%d.(%s)", reg, off);
         return 2;
     }
     if (addr_code >= 0xFC && addr_code <= 0xFF) {
-        snprintf(output, out_size, "r%d.(%d)", reg, read_signed_dword(code, offset));
+        char off[32];
+        format_offset(off, sizeof(off), read_signed_dword(code, offset));
+        snprintf(output, out_size, "r%d.(%s)", reg, off);
         return 4;
     }
-    
+
     /* ABSOLUTE */
     if (addr_code == 0xC4) {
-        snprintf(output, out_size, "$0x%08X", read_dword(code, offset));
+        char val[32];
+        format_unsigned(val, sizeof(val), read_dword(code, offset));
+        snprintf(output, out_size, "%s", val);
         return 4;
     }
-    
+
     /* ABSOLUTE POST-INDEXED */
     if (addr_code >= 0xE0 && addr_code <= 0xE3) {
-        snprintf(output, out_size, "$0x%08X+", read_dword(code, offset));
+        char val[32];
+        format_unsigned(val, sizeof(val), read_dword(code, offset));
+        snprintf(output, out_size, "%s+", val);
         return 4;
     }
-    
+
     /* CONSTANT modes */
     if (addr_code == 0xCD) {
-        snprintf(output, out_size, "$%u", code[offset]);
+        char val[32];
+        format_unsigned(val, sizeof(val), code[offset]);
+        snprintf(output, out_size, "%s", val);
         return 1;
     }
     if (addr_code == 0xCE) {
-        snprintf(output, out_size, "$%u", read_word(code, offset));
+        char val[32];
+        format_unsigned(val, sizeof(val), read_word(code, offset));
+        snprintf(output, out_size, "%s", val);
         return 2;
     }
     if (addr_code == 0xCF) {
-        snprintf(output, out_size, "$%u", read_dword(code, offset));
+        char val[32];
+        format_unsigned(val, sizeof(val), read_dword(code, offset));
+        snprintf(output, out_size, "%s", val);
         return 4;
     }
     if (addr_code == 0xCC) {
@@ -645,18 +755,44 @@ const char* get_data_type_prefix(const struct nd500_instruction *instr) {
 }
 
 /* Build mnemonic string with prefix and register */
+/* Fix spacing in conditional branch mnemonics (if>=go → if >= go) */
+void fix_branch_spacing(char *mnemonic, size_t size) {
+    /* Check if this is a conditional branch (starts with "if") */
+    if (strncmp(mnemonic, "if", 2) != 0) {
+        return;  /* Not a conditional branch */
+    }
+
+    /* Find comparison operator and "go" */
+    char *go_pos = strstr(mnemonic, "go");
+    if (!go_pos) return;
+
+    /* Insert spaces: "if>=go" → "if >= go" */
+    char temp[64];
+    strncpy(temp, mnemonic, sizeof(temp) - 1);
+    temp[sizeof(temp) - 1] = '\0';
+
+    /* Extract condition part between "if" and "go" */
+    size_t cond_len = go_pos - (mnemonic + 2);
+    char condition[16];
+    strncpy(condition, mnemonic + 2, cond_len);
+    condition[cond_len] = '\0';
+
+    /* Rebuild with spaces: "if <condition> go" */
+    snprintf(mnemonic, size, "if %s go", condition);
+}
+
 void build_mnemonic_string(char *output, size_t size,
                           const struct nd500_instruction *instr,
                           uint16_t opcode) {
     /* Check for register variant (R_N in assembler constants, r1-4 in readable format) */
-    int has_reg_variant = (strstr(instr->prefixes, "R_N") != NULL || 
+    int has_reg_variant = (strstr(instr->prefixes, "R_N") != NULL ||
                           strstr(instr->prefixes, "r1-4") != NULL);
     const char *data_type = get_data_type_prefix(instr);
-    
+
     if (has_reg_variant) {
         /* Extract register from opcode bits 1-0 */
         int reg = (opcode & 0x03) + 1;
-        
+
         if (data_type[0]) {
             /* Has both data type and register: "w1 :=" */
             snprintf(output, size, "%s%d %s", data_type, reg, instr->mnemonic);
@@ -674,6 +810,9 @@ void build_mnemonic_string(char *output, size_t size,
             snprintf(output, size, "%s", instr->mnemonic);
         }
     }
+
+    /* Fix spacing for conditional branches (if>=go → if >= go) */
+    fix_branch_spacing(output, size);
 }
 
 /* Disassemble one instruction - returns bytes consumed */
@@ -703,7 +842,7 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
         opcode = code[offset] | (code[offset + 1] << 8);
         if (show_addresses) {
             uint32_t display_addr = addr_map.virtual_base + offset;
-            if (use_octal) {
+            if (num_format == FMT_OCTAL) {
                 sprintf(hex_bytes, "%08o: %03o %03o ", display_addr, code[offset], code[offset + 1]);
             } else {
                 sprintf(hex_bytes, "%08X: %02X %02X ", display_addr, code[offset], code[offset + 1]);
@@ -715,7 +854,7 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
         opcode = first_byte;
         if (show_addresses) {
             uint32_t display_addr = addr_map.virtual_base + offset;
-            if (use_octal) {
+            if (num_format == FMT_OCTAL) {
                 sprintf(hex_bytes, "%08o: %03o ", display_addr, first_byte);
             } else {
                 sprintf(hex_bytes, "%08X: %02X ", display_addr, first_byte);
@@ -784,25 +923,27 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
                 int32_t disp = read_signed_dword(code, offset);
                 
                 /* For branch instructions, calculate target and check for symbol */
-                if (show_symbols && (strncmp(instr->mnemonic, "if", 2) == 0 || 
+                if (show_symbols && (strncmp(instr->mnemonic, "if", 2) == 0 ||
                     strcmp(instr->mnemonic, "go") == 0 || strncmp(instr->mnemonic, "loop", 4) == 0)) {
                     uint32_t target = start_offset + disp;
                     Symbol *target_sym = find_symbol_by_address(target);
                     if (target_sym && target_sym->name) {
-                        snprintf(operand, sizeof(operand), "%s  ; $%d", target_sym->name, disp);
+                        char val[32];
+                        format_signed(val, sizeof(val), disp);
+                        snprintf(operand, sizeof(operand), "%s  ; %s", target_sym->name, val);
                     } else {
-                        snprintf(operand, sizeof(operand), "$%d", disp);
+                        format_signed(operand, sizeof(operand), disp);
                     }
                 } else {
-                    snprintf(operand, sizeof(operand), "$%d", disp);
+                    format_signed(operand, sizeof(operand), disp);
                 }
-                
+
                 if (show_addresses) {
-                    if (use_octal) {
-                        sprintf(hex_bytes + strlen(hex_bytes), "%03o %03o %03o %03o ", 
+                    if (num_format == FMT_OCTAL) {
+                        sprintf(hex_bytes + strlen(hex_bytes), "%03o %03o %03o %03o ",
                                 code[offset], code[offset + 1], code[offset + 2], code[offset + 3]);
                     } else {
-                        sprintf(hex_bytes + strlen(hex_bytes), "%02X %02X %02X %02X ", 
+                        sprintf(hex_bytes + strlen(hex_bytes), "%02X %02X %02X %02X ",
                                 code[offset], code[offset + 1], code[offset + 2], code[offset + 3]);
                     }
                 }
@@ -811,27 +952,29 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
             } else if (instr->variants == 1 && offset + 1 < code_size) {
                 /* Halfword displacement */
                 int16_t disp = read_signed_word(code, offset);
-                
+
                 /* For branch instructions, calculate target and check for symbol */
-                if (show_symbols && (strncmp(instr->mnemonic, "if", 2) == 0 || 
+                if (show_symbols && (strncmp(instr->mnemonic, "if", 2) == 0 ||
                     strcmp(instr->mnemonic, "go") == 0 || strncmp(instr->mnemonic, "loop", 4) == 0)) {
                     uint32_t target = start_offset + disp;
                     Symbol *target_sym = find_symbol_by_address(target);
                     if (target_sym && target_sym->name) {
-                        snprintf(operand, sizeof(operand), "%s  ; $%d", target_sym->name, disp);
+                        char val[32];
+                        format_signed(val, sizeof(val), disp);
+                        snprintf(operand, sizeof(operand), "%s  ; %s", target_sym->name, val);
                     } else {
-                        snprintf(operand, sizeof(operand), "$%d", disp);
+                        format_signed(operand, sizeof(operand), disp);
                     }
                 } else {
-                    snprintf(operand, sizeof(operand), "$%d", disp);
+                    format_signed(operand, sizeof(operand), disp);
                 }
-                
+
                 if (show_addresses) {
-                    if (use_octal) {
-                        sprintf(hex_bytes + strlen(hex_bytes), "%03o %03o ", 
+                    if (num_format == FMT_OCTAL) {
+                        sprintf(hex_bytes + strlen(hex_bytes), "%03o %03o ",
                                 code[offset], code[offset + 1]);
                     } else {
-                        sprintf(hex_bytes + strlen(hex_bytes), "%02X %02X ", 
+                        sprintf(hex_bytes + strlen(hex_bytes), "%02X %02X ",
                                 code[offset], code[offset + 1]);
                     }
                 }
@@ -840,23 +983,25 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
             } else if (offset < code_size) {
                 /* Byte displacement */
                 int8_t disp = (int8_t)code[offset];
-                
+
                 /* For branch instructions, calculate target and check for symbol */
-                if (show_symbols && (strncmp(instr->mnemonic, "if", 2) == 0 || 
+                if (show_symbols && (strncmp(instr->mnemonic, "if", 2) == 0 ||
                     strcmp(instr->mnemonic, "go") == 0 || strncmp(instr->mnemonic, "loop", 4) == 0)) {
                     uint32_t target = start_offset + disp;
                     Symbol *target_sym = find_symbol_by_address(target);
                     if (target_sym && target_sym->name) {
-                        snprintf(operand, sizeof(operand), "%s  ; $%d", target_sym->name, disp);
+                        char val[32];
+                        format_signed(val, sizeof(val), disp);
+                        snprintf(operand, sizeof(operand), "%s  ; %s", target_sym->name, val);
                     } else {
-                        snprintf(operand, sizeof(operand), "$%d", disp);
+                        format_signed(operand, sizeof(operand), disp);
                     }
                 } else {
-                    snprintf(operand, sizeof(operand), "$%d", disp);
+                    format_signed(operand, sizeof(operand), disp);
                 }
-                
+
                 if (show_addresses) {
-                    if (use_octal) {
+                    if (num_format == FMT_OCTAL) {
                         sprintf(hex_bytes + strlen(hex_bytes), "%03o ", code[offset]);
                     } else {
                         sprintf(hex_bytes + strlen(hex_bytes), "%02X ", code[offset]);
@@ -878,7 +1023,7 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
                 if (byte == 0xC8) {  /* ALT */
                     strcat(op_prefix, "ALT ");
                     if (show_addresses) {
-                        if (use_octal) {
+                        if (num_format == FMT_OCTAL) {
                             sprintf(hex_bytes + strlen(hex_bytes), "%03o ", byte);
                         } else {
                             sprintf(hex_bytes + strlen(hex_bytes), "%02X ", byte);
@@ -891,7 +1036,7 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
                     sprintf(desc, "DESC(r%d) ", desc_reg);
                     strcat(op_prefix, desc);
                     if (show_addresses) {
-                        if (use_octal) {
+                        if (num_format == FMT_OCTAL) {
                             sprintf(hex_bytes + strlen(hex_bytes), "%03o ", byte);
                         } else {
                             sprintf(hex_bytes + strlen(hex_bytes), "%02X ", byte);
@@ -902,42 +1047,42 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
                     break;  /* Not a prefix */
                 }
             }
-            
+
             /* Read address code */
             if (offset >= code_size) {
                 strcat(operands_str, "[NO_ADDR_CODE]");
                 break;
             }
             uint8_t addr_code = code[offset];
-            
+
             /* Save for CALL/CALLG operand 1 (arg count) */
             if ((strcmp(instr->mnemonic, "call") == 0 || strcmp(instr->mnemonic, "callg") == 0) && i == 1) {
                 arg_count_addr_code = addr_code;
                 arg_count_offset = offset + 1;  /* After address code byte */
             }
             if (show_addresses) {
-                if (use_octal) {
+                if (num_format == FMT_OCTAL) {
                     sprintf(hex_bytes + strlen(hex_bytes), "%03o ", addr_code);
                 } else {
                     sprintf(hex_bytes + strlen(hex_bytes), "%02X ", addr_code);
                 }
             }
             offset++;
-            
+
             /* Decode addressing mode */
-            data_size = decode_addressing_mode(addr_code, code, offset, code_size, 
+            data_size = decode_addressing_mode(addr_code, code, offset, code_size,
                                               operand, sizeof(operand));
-            
+
             /* Save data size for CALL/CALLG operand 1 (arg count) */
             if ((strcmp(instr->mnemonic, "call") == 0 || strcmp(instr->mnemonic, "callg") == 0) && i == 1) {
                 arg_count_data_size = data_size;
             }
-            
+
             /* Show data bytes */
             if (show_addresses && data_size > 0) {
                 for (int j = 0; j < data_size && j < 8; j++) {
                     if (offset + j < code_size) {
-                        if (use_octal) {
+                        if (num_format == FMT_OCTAL) {
                             sprintf(hex_bytes + strlen(hex_bytes), "%03o ", code[offset + j]);
                         } else {
                             sprintf(hex_bytes + strlen(hex_bytes), "%02X ", code[offset + j]);
@@ -1253,7 +1398,7 @@ void disassemble_segment(uint8_t *code, size_t code_size, size_t start, size_t l
                 /* Print symbol label with color */
                 if (show_addresses) {
                     uint32_t display_addr = addr_map.virtual_base + offset;
-                    if (use_octal) {
+                    if (num_format == FMT_OCTAL) {
                         fprintf(output_fp, "%s%08o:%s                                   %s%s:%s\n",
                                color_address(), display_addr, color_reset(),
                                color_label(), sym->name, color_reset());
@@ -1299,9 +1444,10 @@ void usage(const char *prog) {
     fprintf(stderr, "                     Magic: 0x0000 (no magic, raw bytes)\n\n");
 
     fprintf(stderr, "DISPLAY OPTIONS:\n");
-    fprintf(stderr, "  -a               Show addresses and hex/octal bytes for each instruction\n");
-    fprintf(stderr, "  -x               Use hexadecimal format (8-digit addresses, hex bytes) [default]\n");
-    fprintf(stderr, "  -o               Use octal format (8-digit addresses, octal bytes)\n");
+    fprintf(stderr, "  -a               Show addresses and bytes for each instruction\n");
+    fprintf(stderr, "  -x               Use hexadecimal format for ALL numbers (addresses, bytes, operands) [default]\n");
+    fprintf(stderr, "  -o               Use octal format for ALL numbers (addresses, bytes, operands)\n");
+    fprintf(stderr, "  -d               Use decimal format for ALL numbers (addresses, bytes, operands)\n");
     fprintf(stderr, "  -j               Output JSON format (for automated testing and tools integration)\n");
     fprintf(stderr, "  -ansi            Force ANSI color output (even when not connected to TTY)\n");
     fprintf(stderr, "  -noansi          Disable ANSI color output (useful for redirecting to files)\n\n");
@@ -1445,11 +1591,12 @@ int main(int argc, char *argv[]) {
     nd500_color_init(ansi_flag);
 
     /* Parse remaining options */
-    while ((opt = getopt(argc, argv, "axojs:n:l:b:O:")) != -1) {
+    while ((opt = getopt(argc, argv, "axodjs:n:l:b:O:")) != -1) {
         switch (opt) {
             case 'a': show_addresses = 1; break;
-            case 'x': use_octal = 0; show_addresses = 1; break;  /* Hex format */
-            case 'o': use_octal = 1; show_addresses = 1; break;  /* Octal format */
+            case 'x': num_format = FMT_HEX; show_addresses = 1; break;      /* Hex format */
+            case 'o': num_format = FMT_OCTAL; show_addresses = 1; break;    /* Octal format */
+            case 'd': num_format = FMT_DECIMAL; show_addresses = 1; break;  /* Decimal format */
             case 'j': json_output = 1; break;
             case 's': start_offset = strtol(optarg, NULL, 16); start_offset_set = 1; break;
             case 'n': instruction_count = atoi(optarg); break;
