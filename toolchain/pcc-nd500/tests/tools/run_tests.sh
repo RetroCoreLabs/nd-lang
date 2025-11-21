@@ -197,7 +197,7 @@ TESTEOF
 
 ${AS} "${WORK_DIR}/simple_move.s" -o "${WORK_DIR}/simple_move.o" 2>/dev/null
 # Skip comments, empty lines, and label-only lines to get actual instruction
-DISASM_OUT=$(${DISASM} "${WORK_DIR}/simple_move.o" 2>/dev/null | grep -v "^;" | grep -v "^$" | grep -v "^[_a-zA-Z][_a-zA-Z0-9]*:\s*$" | head -1)
+DISASM_OUT=$(${DISASM} -d -s 0 "${WORK_DIR}/simple_move.o" 2>/dev/null | grep -v "^;" | grep -v "^$" | grep -v "^[0-9A-Fa-f]*:\s*[_a-zA-Z]" | head -1)
 
 if echo "$DISASM_OUT" | grep -q "move.*\$8.*b\.16"; then
     pass "Disassembler correctly decodes 'w move \$8,b.16'"
@@ -244,12 +244,12 @@ TESTEOF
 
 ${AS} "${WORK_DIR}/test_ret.s" -o "${WORK_DIR}/test_ret.o" 2>/dev/null
 # Skip comments, empty lines, and label-only lines to get actual instruction
-DISASM_RET=$(${DISASM} "${WORK_DIR}/test_ret.o" 2>/dev/null | grep -v "^;" | grep -v "^$" | grep -v "^[_a-zA-Z][_a-zA-Z0-9]*:\s*$" | head -1)
+DISASM_RET=$(${DISASM} -d -s 0 "${WORK_DIR}/test_ret.o" 2>/dev/null | grep -v "^;" | grep -v "^$" | grep -v "^[0-9A-Fa-f]*:\s*[_a-zA-Z]" | head -1)
 
 echo "Input:       ret"
 echo "Disassembly: $DISASM_RET"
 
-if echo "$DISASM_RET" | grep -qE '^\s*ret\s*$'; then
+if echo "$DISASM_RET" | grep -qE '\s+ret\s*$'; then
     pass "Disassembler correctly shows 'ret'"
 else
     fail "Disassembler does NOT show 'ret' correctly" "ret" "$DISASM_RET"
