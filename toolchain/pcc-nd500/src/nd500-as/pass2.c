@@ -648,21 +648,21 @@ unsigned char			/* size (bytes) result would have been */
 gobble_xnodes(file_nr)		/* consume xnodes until terminator */
 int file_nr;			/* nr of intermediate file to eat */
 {
-    struct xnode xn;
+    struct xnode_disk disk_xn;
 
 #   ifdef DEBUG
     TRACE("gobble_xnodes",1,"!! gobbling file %d !!", file_nr);
 #   endif
-    while (fread(&xn, sizeof(struct xnode), 1, int_stream[file_nr])) {
-	if (xn.n_type == N_STAB + OP_EQ) {
+    while (fread(&disk_xn, sizeof(struct xnode_disk), 1, int_stream[file_nr])) {
+	if (disk_xn.n_type == N_STAB + OP_EQ) {
 		/*
 		 * Couldn't calculate expression, but
 		 * keep track of segment size anyway.
 		 */
 #		ifdef DEBUG
-		TRACE("gobble_xnodes",2,"size returned = %d", xn.x.res.size);
+		TRACE("gobble_xnodes",2,"size returned = %d", disk_xn.x.res.size);
 #		endif
-		return (xn.x.res.size);
+		return (disk_xn.x.res.size);
 	}
     }
     return (0);
@@ -678,13 +678,40 @@ int file_nr;			/* TXTFILE, DATFILE or STABFILE */
 struct xnode **term_pp;		/* return pointer to terminator node */
 {
     struct xnode *xn_p;	/* Pointer into xnode stack */
+    struct xnode_disk disk_xn;	/* Disk format read from file */
 
 #   ifdef DEBUG
     TRACE("resolve_exp",1,"Resolving expression.");
 #   endif
 
     xn_p = x;
-    while ( fread(xn_p, sizeof(struct xnode), 1, int_stream[file_nr]) ) {
+    while ( fread(&disk_xn, sizeof(struct xnode_disk), 1, int_stream[file_nr]) ) {
+	/* Convert disk format to in-memory format */
+	xn_p->n_type = disk_xn.n_type;
+
+	/* Handle union based on node type */
+	if (disk_xn.n_type < N_ABS) {
+		/* Symbolic node - look up symbol by name */
+		if (disk_xn.has_sym && disk_xn.x.sym_name[0] != '\0') {
+			xn_p->x.sym = lookup(disk_xn.x.sym_name);
+		} else {
+			xn_p->x.sym = NULL;
+		}
+	} else if (disk_xn.n_type == (N_STAB + OP_EQ)) {
+		/* Terminator - copy result */
+		xn_p->x.res = disk_xn.x.res;
+	} else {
+		/* Numeric node - copy typval */
+		xn_p->x.num = disk_xn.x.num;
+	}
+
+	/* Look up relocation symbol if present */
+	if (disk_xn.has_rel && disk_xn.rel_sym_name[0] != '\0') {
+		xn_p->rel_p = lookup(disk_xn.rel_sym_name);
+	} else {
+		xn_p->rel_p = NULL;
+	}
+
 #	ifdef DEBUG
 	TRACE("resolve_exp",2, "Expression type = %x", xn_p->n_type);
 #	endif
@@ -783,14 +810,27 @@ int file_nr;		/* should be RETXTFILE or REDATFILE */
 	 * always zero for acceptance testing purposes.
 	 */
 	static struct relocation_info rel_inf;
-	struct rldt__relocation_datum rel_dat;
+	struct rldt_disk disk_rel;		/* Disk format read from file */
+	struct rldt__relocation_datum rel_dat;	/* In-memory format */
 	unsigned short flags;	/* symtab flags */
 	int rel_count = 0;
 	int place;
 
-	while ( fread(&rel_dat, sizeof(struct rldt__relocation_datum), 1,
+	while ( fread(&disk_rel, sizeof(struct rldt_disk), 1,
 		      int_stream[file_nr])
 	      ){
+		/* Convert disk format to in-memory format */
+		rel_dat.r_address = disk_rel.r_address;
+		rel_dat.r_length = disk_rel.r_length;
+		rel_dat.pcrel_poss = disk_rel.pcrel_poss;
+
+		/* Look up symbol by name */
+		if (disk_rel.sym_name[0] != '\0') {
+			rel_dat.symtab_ptr = lookup(disk_rel.sym_name);
+		} else {
+			rel_dat.symtab_ptr = NULL;
+		}
+
 		rel_inf.r_address = rel_dat.r_address;
 		flags = rel_dat.symtab_ptr->n_type;
 		/* if symbol is defined in this module */

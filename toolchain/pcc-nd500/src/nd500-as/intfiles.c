@@ -12,6 +12,7 @@
 static char *sccsid = "@(#) intfiles.c 3.1 87/12/15\n";
 #endif	/* lint */
 
+#include <string.h>
 #include "literals.h"
 #include "structs.h"
 #include "externals.h"
@@ -110,6 +111,8 @@ int f_no;
 struct xnode *xn_p;
 {
 	static unsigned char expression = EXPRESSION;
+	struct xnode_disk disk_xn;
+	int i;
 
 #	ifdef DEBUG
 	TRACE("xpr_add",1,"add expression to file %d", f_no);
@@ -130,7 +133,38 @@ struct xnode *xn_p;
 		fwrite (&expression, sizeof(expression), 1, int_stream[f_no]);
 		state[f_no] = EXPRESSION;
 	}
-	fwrite (xn_p, sizeof(struct xnode), 1, int_stream[f_no]);
+
+	/* Convert in-memory xnode to disk format with symbol names */
+	for (i = 0; i < MAXSYMLEN; i++) {
+		disk_xn.x.sym_name[i] = 0;
+		disk_xn.rel_sym_name[i] = 0;
+	}
+	disk_xn.n_type = xn_p->n_type;
+	disk_xn.has_sym = 0;
+	disk_xn.has_rel = 0;
+
+	/* Handle union based on node type */
+	if (xn_p->n_type < N_ABS) {
+		/* Symbolic node - store symbol name */
+		if (xn_p->x.sym != NULL && xn_p->x.sym->name != NULL) {
+			strncpy(disk_xn.x.sym_name, xn_p->x.sym->name, MAXSYMLEN - 1);
+			disk_xn.has_sym = 1;
+		}
+	} else if (xn_p->n_type == (N_STAB + OP_EQ)) {
+		/* Terminator - copy result */
+		disk_xn.x.res = xn_p->x.res;
+	} else {
+		/* Numeric node - copy typval */
+		disk_xn.x.num = xn_p->x.num;
+	}
+
+	/* Store relocation symbol name if present */
+	if (xn_p->rel_p != NULL && xn_p->rel_p->name != NULL) {
+		strncpy(disk_xn.rel_sym_name, xn_p->rel_p->name, MAXSYMLEN - 1);
+		disk_xn.has_rel = 1;
+	}
+
+	fwrite (&disk_xn, sizeof(struct xnode_disk), 1, int_stream[f_no]);
 }
 
 xpr_end(f_no, type, size, pcrel)
@@ -139,13 +173,26 @@ int type;
 int size;
 int pcrel;
 {
-	struct xnode terminator;
+	struct xnode_disk disk_terminator;
+	int i;
 
-	terminator.n_type = N_STAB + OP_EQ;
-	terminator.x.res.type = type;
-	terminator.x.res.size = size;
-	terminator.x.res.pcrel = pcrel;
-	fwrite (&terminator, sizeof(terminator), 1, int_stream[f_no]);
+	/* Zero out the structure */
+	for (i = 0; i < MAXSYMLEN; i++) {
+		disk_terminator.x.sym_name[i] = 0;
+		disk_terminator.rel_sym_name[i] = 0;
+	}
+
+	/* Set terminator fields */
+	disk_terminator.n_type = N_STAB + OP_EQ;
+	disk_terminator.has_sym = 0;
+	disk_terminator.has_rel = 0;
+
+	/* The terminator uses the x.res part of the union */
+	disk_terminator.x.res.type = type;
+	disk_terminator.x.res.size = size;
+	disk_terminator.x.res.pcrel = pcrel;
+
+	fwrite (&disk_terminator, sizeof(struct xnode_disk), 1, int_stream[f_no]);
 	state[f_no] = 0;
 }
 
@@ -155,8 +202,23 @@ rel_add(f_no, rel_p)
 int f_no;
 struct rldt__relocation_datum *rel_p;
 {
+	struct rldt_disk disk_rel;
+
 #	ifdef DEBUG
 	TRACE("rel_add",1,"write relocation to file %d",f_no);
 #	endif
-	fwrite (rel_p, sizeof(*rel_p), 1, int_stream[f_no]);
+
+	/* Convert in-memory relocation to disk format with symbol name */
+	disk_rel.r_address = rel_p->r_address;
+	disk_rel.r_length = rel_p->r_length;
+	disk_rel.pcrel_poss = rel_p->pcrel_poss;
+
+	/* Store symbol name */
+	disk_rel.sym_name[0] = '\0';
+	if (rel_p->symtab_ptr != NULL && rel_p->symtab_ptr->name != NULL) {
+		strncpy(disk_rel.sym_name, rel_p->symtab_ptr->name, MAXSYMLEN - 1);
+		disk_rel.sym_name[MAXSYMLEN - 1] = '\0';
+	}
+
+	fwrite (&disk_rel, sizeof(struct rldt_disk), 1, int_stream[f_no]);
 }

@@ -44,6 +44,9 @@ struct xresult {
 				 */
 };
 
+/* Maximum symbol name length for on-disk storage */
+#define MAXSYMLEN 256
+
 /* ------------------ xnode (node in an RPN expression) -------------------- */
 
 /*
@@ -65,6 +68,24 @@ struct xnode {
 	} x;
 	struct symtab *rel_p;		/* Symbol that relocates this node */
 	unsigned char n_type;
+};
+
+/* --------- xnode_disk (on-disk format with symbol names) ---------------- */
+/*
+ * On-disk version of xnode that stores symbol names as strings instead of
+ * pointers. This avoids 32-bit vs 64-bit pointer corruption when writing
+ * intermediate files in Pass 1 and reading them in Pass 2.
+ */
+struct xnode_disk {
+	union {
+		char sym_name[MAXSYMLEN];	/* Symbolic node - name as string */
+		struct typval num;		/* Numeric node */
+		struct xresult res;		/* Terminator */
+	} x;
+	char rel_sym_name[MAXSYMLEN];		/* Relocation symbol name */
+	unsigned char n_type;
+	unsigned char has_sym;			/* 1 if x.sym_name is valid */
+	unsigned char has_rel;			/* 1 if rel_sym_name is valid */
 };
 
 /* ----------------- instr (struct of Instruction Table) ------------------- */
@@ -127,6 +148,18 @@ struct symtab {
 struct rldt__relocation_datum {
 	int r_address;			/* Offset of item within its segment */
 	struct symtab *symtab_ptr;	/* Pointer into symbol table */
+	char r_length;			/* size of relocatable item in bytes */
+	char pcrel_poss;		/* If PCREL may be necessary */
+};
+
+/* --- rldt_disk (on-disk relocation format with symbol name) ------------- */
+/*
+ * On-disk version of rldt__relocation_datum that stores symbol name as
+ * string instead of pointer.
+ */
+struct rldt_disk {
+	int r_address;			/* Offset of item within its segment */
+	char sym_name[MAXSYMLEN];	/* Symbol name as string */
 	char r_length;			/* size of relocatable item in bytes */
 	char pcrel_poss;		/* If PCREL may be necessary */
 };
