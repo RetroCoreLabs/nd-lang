@@ -88,10 +88,8 @@ p_instr() {
 instr_out() {
 	/* Output the code for the instruction */
 	int codevarnr;
-	union {
-		char ch[2];
-		unsigned short val;
-	} code;
+	unsigned int opcode;      /* Use unsigned int (at least 16 bits) */
+	unsigned char outbuf[2];  /* Output buffer for big-endian bytes */
 	int major_variants;
 	int minor_variants;
 
@@ -132,45 +130,39 @@ instr_out() {
 	if (codevarnr > (minor_variants * major_variants)) {
 		crash_error("Not enough code variants to satisfy demand");
 	}
-	code.val = *(instr.instr->codes + codevarnr);
-	if (instr.instr->prefixes & R_N) code.val += instr.rn - 1;
+	opcode = *(instr.instr->codes + codevarnr) & 0xFFFF;
+	if (instr.instr->prefixes & R_N) opcode += instr.rn - 1;
 #	ifdef DEBUG
-	TRACE("instr_out",5,"Code=0x%x,0x%x",code.ch[0]&0xff,code.ch[1]&0xff);
+	TRACE("instr_out",5,"Opcode=0x%04x", opcode);
 #	endif
 
 	/* ===================================================================
-	 * CRITICAL: Endianness handling for cross-compilation
+	 * PORTABLE ENDIANNESS HANDLING
 	 * ===================================================================
-	 * ORIGINAL DESIGN (1980s):
-	 *   32-bit big-endian host → 32-bit big-endian ND-500 target
-	 *   Example: VAX, PDP-11, early UNIX systems
+	 * TARGET: ND-500 is BIG-ENDIAN
+	 *   - 2-byte opcodes (0xFC00-0xFFFF) output as [high][low]
+	 *   - Example: 0xFD20 (bmove) outputs as [FD][20]
 	 *
-	 * CURRENT ENVIRONMENT (2025):
-	 *   64-bit little-endian host (x86/ARM) → 32-bit big-endian ND-500 target
+	 * OPCODE FORMAT IN INSTRUCTION TABLE:
+	 *   - 1-byte opcodes: 0x00XX (high byte is 0x00)
+	 *   - 2-byte opcodes: 0xXXYY where XX >= 0xFC (prefix byte)
 	 *
-	 * OPCODE REPRESENTATION:
-	 *   1-byte opcodes stored as 0x00XX (e.g., ENTS = 0x00B8)
-	 *   2-byte opcodes stored as 0xXXYY (e.g., some extended opcodes)
-	 *
-	 * ON BIG-ENDIAN HOST:
-	 *   code.val = 0x00B8 stored as: [00][B8]
-	 *   code.ch[0] = 0x00 (MSB) → if ch[0]==0, output 1 byte from ch[1]
-	 *
-	 * ON LITTLE-ENDIAN HOST (x86):
-	 *   code.val = 0x00B8 stored as: [B8][00]
-	 *   code.ch[0] = 0xB8 (LSB), code.ch[1] = 0x00 (MSB)
-	 *   → Must check ch[1] instead to determine opcode length!
-	 *
-	 * WARNING: If porting to big-endian host, this logic must be reversed!
+	 * This code uses bit shifting which is ENDIAN-INDEPENDENT:
+	 *   - (opcode >> 8) always gives the high byte
+	 *   - (opcode & 0xFF) always gives the low byte
+	 *   - Works correctly on ANY host architecture
 	 * ===================================================================
 	 */
-	if (code.ch[1]) {
-		/* 2-byte opcode: write both bytes */
-		lit_add(if_nr, 2, &code.val);
+	if (opcode > 0xFF) {
+		/* 2-byte opcode: output in BIG-ENDIAN order */
+		outbuf[0] = (unsigned char)((opcode >> 8) & 0xFF);  /* High byte first */
+		outbuf[1] = (unsigned char)(opcode & 0xFF);         /* Low byte second */
+		lit_add(if_nr, 2, outbuf);
 		INC_SEG(C_SEG,2);
 	} else {
-		/* 1-byte opcode: write only the LSB (ch[0] on little-endian) */
-		lit_add(if_nr, 1, &code.ch[0]);
+		/* 1-byte opcode */
+		outbuf[0] = (unsigned char)(opcode & 0xFF);
+		lit_add(if_nr, 1, outbuf);
 		INC_SEG(C_SEG,1);
 	}
 }
