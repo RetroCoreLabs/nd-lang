@@ -120,6 +120,12 @@ int hz = 100;           /* Clock frequency (ticks per second) */
 char version[] = "NDIX-C Simulated Kernel v1.0 for ND-500\n";
 
 /*
+ * Stack area for kernel (64KB)
+ * Must be allocated before kernel initialization
+ */
+char stack_area[65536];     /* 64KB stack space */
+
+/*
  * Kernel initialization data at fixed addresses
  * These simulate the shared memory region at 0x30000000
  */
@@ -133,7 +139,7 @@ int console_out;            /* Console output (0x30001048) */
  * Function prototypes (kernel code in PSEG)
  * Note: K&R C style - no parameter lists in prototypes
  */
-void kernel_main();         /* Kernel C entry point (called from locore.s) */
+void start();               /* Kernel entry point */
 void init_kernel();         /* Initialize kernel data structures */
 void init_proctab();        /* Initialize process table */
 void init_filetab();        /* Initialize file table */
@@ -145,8 +151,8 @@ void scheduler();           /* Process scheduler */
 void trap_handler();        /* Trap/exception handler */
 
 /*
- * Kernel C entry point (called from locore.s bootstrap)
- * locore.s performs INIT instruction first, then calls this function
+ * Kernel main entry point (called from locore.c bootstrap)
+ * Stack is already initialized by locore.c INIT instruction
  */
 void kernel_main()
 {
@@ -330,7 +336,7 @@ int trapno;
 
 /*
  * Main function (for testing without kernel entry point)
- * This won't be used when linked with locore.s bootstrap
+ * This won't be used when linked with locore.c bootstrap
  */
 int main()
 {
