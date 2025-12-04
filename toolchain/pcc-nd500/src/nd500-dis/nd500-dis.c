@@ -949,10 +949,11 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
     
     /* === STEP 4: DECODE OPERANDS === */
     int num_operands = instr->operands;
-    int arg_count = 0;  /* For CALL/CALLG variable operands */
+    int arg_count = 0;  /* For variable operand instructions (CALL, CALLG, POLY) */
     uint8_t arg_count_addr_code = 0;  /* Save address code for operand 1 */
     size_t arg_count_offset = 0;  /* Save offset of operand 1 data */
     int arg_count_data_size = 0;  /* Save data size of operand 1 */
+    int is_var_op_instr = instr->has_variable_operands;  /* Use metadata, not hardcoded strcmp */
     
     for (int i = 0; i < num_operands; i++) {
         if (offset >= code_size) {
@@ -1126,8 +1127,8 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
             }
             uint8_t addr_code = code[offset];
 
-            /* Save for CALL/CALLG operand 1 (arg count) */
-            if ((strcmp(instr->mnemonic, "call") == 0 || strcmp(instr->mnemonic, "callg") == 0) && i == 1) {
+            /* Save for variable operand instructions (arg count in operand 1) */
+            if (is_var_op_instr && i == 1) {
                 arg_count_addr_code = addr_code;
                 arg_count_offset = offset + 1;  /* After address code byte */
             }
@@ -1144,8 +1145,8 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
             data_size = decode_addressing_mode(addr_code, code, offset, code_size,
                                               operand, sizeof(operand));
 
-            /* Save data size for CALL/CALLG operand 1 (arg count) */
-            if ((strcmp(instr->mnemonic, "call") == 0 || strcmp(instr->mnemonic, "callg") == 0) && i == 1) {
+            /* Save data size for variable operand instructions (arg count in operand 1) */
+            if (is_var_op_instr && i == 1) {
                 arg_count_data_size = data_size;
             }
 
@@ -1176,9 +1177,9 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
         if (i > 0) strcat(operands_str, ",");
         strcat(operands_str, operand);
         
-        /* SPECIAL HANDLING FOR CALL/CALLG: After operand 1 (arg count), 
-           extract the count and add that many more operands to decode */
-        if ((strcmp(instr->mnemonic, "call") == 0 || strcmp(instr->mnemonic, "callg") == 0) && i == 1) {
+        /* SPECIAL HANDLING FOR VARIABLE OPERAND INSTRUCTIONS (CALL/CALLG/POLY):
+           After operand 1 (arg count), extract the count and add that many more operands to decode */
+        if (is_var_op_instr && i == 1) {
             /* Operand 1 should be argument count - extract the value */
             /* For short constant (0x00-0x3F): value is in lower 6 bits */
             /* For constant byte (0xCD + byte): read the byte */

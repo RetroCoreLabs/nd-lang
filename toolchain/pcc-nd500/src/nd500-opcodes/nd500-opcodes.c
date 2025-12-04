@@ -671,32 +671,130 @@ const char* build_addressing_modes(uint32_t template) {
         strcat(buf, "AddressingModes.ABSOLUTE");
         first = 0;
     }
-
-    /* O_DIR (0x20000) - Direct operand flag
-     *
-     * This is a semantic flag indicating the operand represents a direct/immediate value.
-     * O_DIR operands still use address codes and can be encoded as:
-     *   - CONSTANT_SHORT (0x00-0x3F): values 0-63 embedded in address code
-     *   - CONSTANT (0xCC-0xCF): immediate values with data bytes
-     *
-     * Example: INIT instruction has 3 operands, all with O_DIR set:
-     *   - Operand 0: template 0x00020008 (O_DIR + O_WS)
-     *   - When assembled as "INIT  ,...", uses CONSTANT_SHORT encoding
-     *   - Address code byte 0x20 contains the value, NOT inline bytes
-     *
-     * The C# fetch logic interprets O_DIR as "allow CONSTANT addressing modes".
-     * DO NOT return NONE for O_DIR-only operands!
-     */
-    if (template & 0x20000) {  /* O_DIR */
-        if (!first) strcat(buf, " | ");
-        strcat(buf, "AddressingModes.O_DIR");
-        first = 0;
-    }
     
     if (buf[0] == '\0') {
         strcpy(buf, "AddressingModes.NONE");
     }
-    
+
+    return buf;
+}
+
+/* Build OperandFlags expression from raw template value */
+const char* build_operand_flags(uint32_t template) {
+    static char buf[1024];
+    buf[0] = '\0';
+    int first = 1;
+
+    /* Size specifiers */
+    if (template & 0x01) {  /* O_SS */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_SS");
+        first = 0;
+    }
+    if (template & 0x02) {  /* O_BS */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_BS");
+        first = 0;
+    }
+    if (template & 0x04) {  /* O_HS */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_HS");
+        first = 0;
+    }
+    if (template & 0x08) {  /* O_WS */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_WS");
+        first = 0;
+    }
+    if (template & 0x10) {  /* O_DS */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_DS");
+        first = 0;
+    }
+
+    /* Addressing modes */
+    if (template & 0x20) {  /* O_LOC */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_LOC");
+        first = 0;
+    }
+    if (template & 0x40) {  /* O_LOCPI */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_LOCPI");
+        first = 0;
+    }
+    if (template & 0x80) {  /* O_LOCIND */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_LOCIND");
+        first = 0;
+    }
+    if (template & 0x100) {  /* O_LIP */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_LIP");
+        first = 0;
+    }
+    if (template & 0x200) {  /* O_REC */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_REC");
+        first = 0;
+    }
+    if (template & 0x400) {  /* O_PRE */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_PRE");
+        first = 0;
+    }
+    if (template & 0x800) {  /* O_ABS */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_ABS");
+        first = 0;
+    }
+    if (template & 0x1000) {  /* O_ABSPI */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_ABSPI");
+        first = 0;
+    }
+    if (template & 0x2000) {  /* O_CON */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_CON");
+        first = 0;
+    }
+    if (template & 0x4000) {  /* O_REG */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_REG");
+        first = 0;
+    }
+    if (template & 0x8000) {  /* O_DES */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_DES");
+        first = 0;
+    }
+
+    /* Special flags */
+    if (template & 0x10000) {  /* O_ALT */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_ALT");
+        first = 0;
+    }
+    if (template & 0x20000) {  /* O_DIR */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_DIR");
+        first = 0;
+    }
+    if (template & 0x40000) {  /* O_DISP */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_DISP");
+        first = 0;
+    }
+    if (template & 0x80000) {  /* O_REP */
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "OperandFlags.O_REP");
+        first = 0;
+    }
+
+    if (buf[0] == '\0') {
+        strcpy(buf, "OperandFlags.None");
+    }
+
     return buf;
 }
 
@@ -732,6 +830,23 @@ int get_fixed_operand_count(struct instr *instr) {
         }
     }
     return fixed_count;
+}
+
+/* Check if instruction has variable (repeating) operands */
+int has_variable_operands(struct instr *instr) {
+    if (instr->nr_oprnd > 0 && instr->operands != NULL) {
+        /* Check if last template has O_REP flag (0x80000) */
+        return (instr->operands[instr->nr_oprnd - 1] & 0x80000) != 0;
+    }
+    return 0;
+}
+
+/* Get the repeating operand template (or 0 if none) */
+unsigned int get_repeating_template(struct instr *instr) {
+    if (has_variable_operands(instr)) {
+        return instr->operands[instr->nr_oprnd - 1];
+    }
+    return 0;
 }
 
 /* Build OperandMetadata expression */
@@ -785,6 +900,13 @@ void print_csharp_instruction(FILE *out, struct instr *instr, int variant_num) {
     fprintf(out, "                InstructionClass.%s,  // class\n", category_name);
     fprintf(out, "                %s,  // prefixes\n", prefix_expr);
     fprintf(out, "                %d,  // operandCount\n", fixed_count);
+    fprintf(out, "                %s,  // hasVariableOperands\n", has_variable_operands(instr) ? "true" : "false");
+    if (has_variable_operands(instr)) {
+        unsigned int rep_template = get_repeating_template(instr);
+        fprintf(out, "                %s,  // repeatingOperandModes\n", build_addressing_modes(rep_template));
+    } else {
+        fprintf(out, "                AddressingModes.NONE,  // repeatingOperandModes\n");
+    }
     fprintf(out, "                %d,  // variantNumber\n", variant_num);
     fprintf(out, "                %d,  // totalVariants\n", total_variants);
     
@@ -819,7 +941,23 @@ void print_csharp_instruction(FILE *out, struct instr *instr, int variant_num) {
             }
         }
     }
-    
+
+    /* Raw operand templates array (OperandFlags) */
+    fprintf(out, "                new OperandFlags[] {");
+    if (fixed_count == 0) {
+        fprintf(out, "},  // operandTemplates (no operands)\n");
+    } else {
+        for (int i = 0; i < fixed_count; i++) {
+            if (i == 0) fprintf(out, "\n");
+            fprintf(out, "                    %s", build_operand_flags(instr->operands[i]));
+            if (i < fixed_count - 1) {
+                fprintf(out, ",\n");
+            } else {
+                fprintf(out, "\n                },  // operandTemplates\n");
+            }
+        }
+    }
+
     /* Direct operand mask */
     int direct_mask = 0;
     if (instr->operands != NULL) {
@@ -914,6 +1052,7 @@ void print_csv_instruction(FILE *out, struct instr *instr, int variant_num, int 
     }
     fprintf(out, "\n");
 }
+
 /* Print JSON format instruction */
 void print_json_instruction(FILE *out, struct instr *instr, int variant_num, int total_variants, int is_first) {
     uint16_t opcode = instr->codes[variant_num];
@@ -933,6 +1072,11 @@ void print_json_instruction(FILE *out, struct instr *instr, int variant_num, int
     fprintf(out, "      \"prefixes\": \"%s\",\n", prefix_expr);
     fprintf(out, "      \"prefixMask\": \"0x%02X\",\n", instr->prefixes);
     fprintf(out, "      \"operandCount\": %d,\n", fixed_count);
+    fprintf(out, "      \"hasVariableOperands\": %s,\n", has_variable_operands(instr) ? "true" : "false");
+    if (has_variable_operands(instr)) {
+        unsigned int rep_template = get_repeating_template(instr);
+        fprintf(out, "      \"repeatingOperandModes\": \"%s\",\n", build_addressing_modes(rep_template));
+    }
     fprintf(out, "      \"variantNumber\": %d,\n", variant_num);
     fprintf(out, "      \"totalVariants\": %d", total_variants);
     
@@ -954,48 +1098,7 @@ void print_json_instruction(FILE *out, struct instr *instr, int variant_num, int
         }
         fprintf(out, "]");
     }
-    
-    /* Direct operand mask */
-    int direct_mask = 0;
-    if (instr->operands != NULL) {
-        for (int i = 0; i < fixed_count && i < 8; i++) {
-            if (instr->operands[i] & 0x20000) {  /* O_DIR */
-                direct_mask |= (1 << i);
-            }
-        }
-    }
-    fprintf(out, ",\n      \"directOperandMask\": \"0x%02X\"", direct_mask);
-    
-    /* Direct operand sizes array */
-    fprintf(out, ",\n      \"directOperandSizes\": [ ");
-    for (int i = 0; i < fixed_count; i++) {
-        int size = 0;
-        if (instr->operands != NULL && (instr->operands[i] & 0x20000)) {
-            /* Direct operand - size determined by variant for displacement instructions */
-            /* For branch/jump: variant 0=byte, 1=halfword, 2=word */
-            /* For call/ents: always word (4 bytes) */
-            if (strncmp(instr->name, "if", 2) == 0 || strcmp(instr->name, "go") == 0 ||
-                strcmp(instr->name, "loop") == 0 || strcmp(instr->name, "loopi") == 0 ||
-                strcmp(instr->name, "loopd") == 0) {
-                /* Branch/jump: size from variant */
-                int dir_variant = (instr->variants >> 3);  /* Bits 7-3 */
-                if (dir_variant > 0) {
-                    /* Use variant_num to determine which size */
-                    int dts_count = (instr->variants & 0x07) ? (instr->variants & 0x07) : 1;
-                    int dir_idx = variant_num / dts_count;
-                    size = (dir_idx == 0) ? 1 : (dir_idx == 1) ? 2 : 4;
-                } else {
-                    size = calculate_direct_operand_size(instr->operands[i]);
-                }
-            } else {
-                /* call, ents, init, entm, etc.: always 4 bytes */
-                size = 4;
-            }
-        }
-        fprintf(out, "%d", size);
-        if (i < fixed_count - 1) fprintf(out, ", ");
-    }
-    fprintf(out, " ]\n    }");
+    fprintf(out, "\n    }");
 }
 
 /* Print C format instruction (struct array) */
@@ -1597,6 +1700,7 @@ int main(int argc, char *argv[]) {
         fprintf(output, "    uint8_t operands;\n");
         fprintf(output, "    uint8_t variants;\n");
         fprintf(output, "    uint8_t direct_operand_mask;  /* Bitmask: bit N set if operand N is direct */\n");
+        fprintf(output, "    uint8_t has_variable_operands;  /* 1 if instruction accepts variable operands (CALL, CALLG, POLY) */\n");
         fprintf(output, "};\n\n");
         fprintf(output, "/* Instruction lookup table - %d total variants */\n", count_instructions());
         fprintf(output, "struct nd500_instruction nd500_instructions[] = {\n");
@@ -1797,12 +1901,15 @@ int main(int argc, char *argv[]) {
                 if (instr->prefixes & 0x40) { if (!first) strcat(prefix_str, " + "); strcat(prefix_str, "R_N"); first = 0; }
                 if (prefix_str[0] == '\0') strcpy(prefix_str, "NONE");
                 
+                /* Check if instruction has variable operands (O_REP flag) */
+                int has_var_operands = has_variable_operands(instr) ? 1 : 0;
+
                 /* Generate all register variants */
                 for (int r = 0; r < reg_count; r++) {
                     uint16_t actual_opcode = base_opcode + r;
-                    
-                    fprintf(output, "    { 0x%04X, \"%s\", \"%s\", %d, %d, 0x%02X }",
-                            actual_opcode, instr->name, prefix_str, fixed_operand_count, v, direct_operand_mask);
+
+                    fprintf(output, "    { 0x%04X, \"%s\", \"%s\", %d, %d, 0x%02X, %d }",
+                            actual_opcode, instr->name, prefix_str, fixed_operand_count, v, direct_operand_mask, has_var_operands);
                     
                     disasm_entry_count++;  /* Count each table entry */
                     
