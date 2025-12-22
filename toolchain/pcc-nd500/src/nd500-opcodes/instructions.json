@@ -3574,7 +3574,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCA9",
@@ -3589,7 +3589,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCAA",
@@ -3604,7 +3604,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCAB",
@@ -3619,7 +3619,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCAC",
@@ -3634,7 +3634,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCAD",
@@ -3649,7 +3649,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCAE",
@@ -3664,7 +3664,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCAF",
@@ -3679,7 +3679,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCB0",
@@ -3694,7 +3694,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCB4",
@@ -3709,7 +3709,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCB5",
@@ -3724,7 +3724,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCB6",
@@ -3739,7 +3739,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCB7",
@@ -3754,7 +3754,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCB8",
@@ -3769,7 +3769,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCB9",
@@ -3784,7 +3784,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCBA",
@@ -3799,7 +3799,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCBB",
@@ -3814,7 +3814,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDD0",
@@ -3829,7 +3829,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDD1",
@@ -3844,7 +3844,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDD2",
@@ -3859,7 +3859,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDD3",
@@ -3874,7 +3874,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDD4",
@@ -3889,7 +3889,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDD5",
@@ -3904,7 +3904,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDD6",
@@ -3919,7 +3919,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDD7",
@@ -3934,7 +3934,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDD8",
@@ -3949,7 +3949,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDD9",
@@ -3964,7 +3964,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDDA",
@@ -3979,7 +3979,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDDB",
@@ -3994,7 +3994,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDDC",
@@ -4009,7 +4009,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDDD",
@@ -4024,7 +4024,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDDE",
@@ -4039,7 +4039,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDDF",
@@ -4054,7 +4054,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFE7D",
@@ -4069,7 +4069,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFE7E",
@@ -4084,7 +4084,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFE7F",
@@ -4099,7 +4099,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFE80",
@@ -4114,7 +4114,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFE81",
@@ -4129,7 +4129,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFE82",
@@ -4144,7 +4144,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDE0",
@@ -4159,7 +4159,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDE1",
@@ -4174,7 +4174,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDE2",
@@ -4189,7 +4189,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDE3",
@@ -4204,7 +4204,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDE4",
@@ -4219,7 +4219,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDE5",
@@ -4234,7 +4234,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDE6",
@@ -4249,7 +4249,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDE7",
@@ -4264,7 +4264,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDE8",
@@ -4279,7 +4279,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDE9",
@@ -4294,7 +4294,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDEA",
@@ -4309,7 +4309,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDEB",
@@ -4324,7 +4324,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001FFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDEC",
@@ -4339,7 +4339,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDED",
@@ -4354,7 +4354,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDEE",
@@ -4369,7 +4369,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDEF",
@@ -4384,7 +4384,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDF0",
@@ -4399,7 +4399,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDF1",
@@ -4414,7 +4414,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDF2",
@@ -4429,7 +4429,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDF3",
@@ -4444,7 +4444,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDF4",
@@ -4459,7 +4459,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDF5",
@@ -4474,7 +4474,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDF6",
@@ -4489,7 +4489,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDF7",
@@ -4504,7 +4504,7 @@
       "totalVariants": 3,
       "operandTemplates": ["0x0001DFE0", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFE58",
@@ -8180,7 +8180,7 @@
       "totalVariants": 2,
       "operandTemplates": ["0x0001FFE0", "0x00002002"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.CONSTANT"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCE1",
@@ -8196,7 +8196,7 @@
       "totalVariants": 2,
       "operandTemplates": ["0x0001FFE0", "0x00002002"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.CONSTANT"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCE2",
@@ -8212,7 +8212,7 @@
       "totalVariants": 2,
       "operandTemplates": ["0x0001FFE0", "0x00002002"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.CONSTANT"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCE3",
@@ -8228,7 +8228,7 @@
       "totalVariants": 2,
       "operandTemplates": ["0x0001FFE0", "0x00002002"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.CONSTANT"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCE4",
@@ -8244,7 +8244,7 @@
       "totalVariants": 2,
       "operandTemplates": ["0x0001FFE0", "0x00002002"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.CONSTANT"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCE5",
@@ -8260,7 +8260,7 @@
       "totalVariants": 2,
       "operandTemplates": ["0x0001FFE0", "0x00002002"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.CONSTANT"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCE6",
@@ -8276,7 +8276,7 @@
       "totalVariants": 2,
       "operandTemplates": ["0x0001FFE0", "0x00002002"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.CONSTANT"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCE7",
@@ -8292,7 +8292,7 @@
       "totalVariants": 2,
       "operandTemplates": ["0x0001FFE0", "0x00002002"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.CONSTANT"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFCD4",
@@ -10167,7 +10167,7 @@
       "totalVariants": 2,
       "operandTemplates": ["0x0001FFE2", "0x00060006"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.NONE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
     },
     {
       "opcode": "0xFD64",
@@ -10182,7 +10182,7 @@
       "totalVariants": 2,
       "operandTemplates": ["0x0001FFE2", "0x00060006"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.NONE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
     },
     {
       "opcode": "0xFD65",
@@ -10197,7 +10197,7 @@
       "totalVariants": 2,
       "operandTemplates": ["0x0001FFE2", "0x00060006"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.NONE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
     },
     {
       "opcode": "0xFC84",
@@ -10212,7 +10212,7 @@
       "totalVariants": 2,
       "operandTemplates": ["0x0001FFE2", "0x00060006"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.NONE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
     },
     {
       "opcode": "0xFCDE",
@@ -10678,7 +10678,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x0001FFE8", "0x00002002"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.CONSTANT"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.WordOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.WordOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0x00C3",
@@ -10694,7 +10694,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x00020008", "0x00002002"],
       "allowedModes": ["AddressingModes.NONE", "AddressingModes.CONSTANT"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.WordOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.WordOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0x00DC",
@@ -10826,7 +10826,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0x0080",
@@ -11015,7 +11015,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x00017FE2", "0x00017FE2", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFD73",
@@ -11030,7 +11030,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x00017FE2", "0x00017FE2", "0x0001FFE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFD74",
@@ -11045,7 +11045,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x00017FE2", "0x00017FE2", "0x00019FE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFD75",
@@ -11060,7 +11060,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x00017FE2", "0x00017FE2", "0x00019FE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFD76",
@@ -11885,7 +11885,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x00017FE2", "0x00017FE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDAD",
@@ -11900,7 +11900,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x00017FE2", "0x00017FE2", "0x00019FE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDBE",
@@ -11915,7 +11915,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x00017FE2", "0x00017FE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDBF",
@@ -11930,7 +11930,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x00017FE2", "0x00017FE2", "0x00019FE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDAE",
@@ -11945,7 +11945,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x00017FE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDAF",
@@ -11960,7 +11960,7 @@
       "totalVariants": 2,
       "operandTemplates": ["0x00017FE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDB0",
@@ -11975,7 +11975,7 @@
       "totalVariants": 2,
       "operandTemplates": ["0x00017FE0", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDB1",
@@ -11990,7 +11990,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x00017FE3", "0x0001FFE3", "0x00019FE3"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDB2",
@@ -12005,7 +12005,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x00017FE3", "0x0001FFE3", "0x00019FE3"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDB3",
@@ -12020,7 +12020,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x00017FE3", "0x00017FE3"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDB4",
@@ -12035,7 +12035,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x00017FE3", "0x0001FFE3"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFDB5",
@@ -12050,7 +12050,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x00017FE2", "0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFD20",
@@ -12215,7 +12215,7 @@
       "totalVariants": 5,
       "operandTemplates": ["0x0001FFE0", "0x0001DFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFD4F",
@@ -12230,7 +12230,7 @@
       "totalVariants": 5,
       "operandTemplates": ["0x0001FFE0", "0x0001DFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFD54",
@@ -12245,7 +12245,7 @@
       "totalVariants": 5,
       "operandTemplates": ["0x0001FFE0", "0x0001DFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFD59",
@@ -12260,7 +12260,7 @@
       "totalVariants": 5,
       "operandTemplates": ["0x0001FFE0", "0x0001DFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFD5E",
@@ -12275,7 +12275,7 @@
       "totalVariants": 5,
       "operandTemplates": ["0x0001FFE0", "0x0001DFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFD45",
@@ -12290,7 +12290,7 @@
       "totalVariants": 5,
       "operandTemplates": ["0x0001FFE0", "0x0001DFE4"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.HalfwordOnly)"]
     },
     {
       "opcode": "0xFD4A",
@@ -12305,7 +12305,7 @@
       "totalVariants": 5,
       "operandTemplates": ["0x0001FFE0", "0x0001DFE4"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.HalfwordOnly)"]
     },
     {
       "opcode": "0xFD55",
@@ -12320,7 +12320,7 @@
       "totalVariants": 5,
       "operandTemplates": ["0x0001FFE0", "0x0001DFE4"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.HalfwordOnly)"]
     },
     {
       "opcode": "0xFD5A",
@@ -12335,7 +12335,7 @@
       "totalVariants": 5,
       "operandTemplates": ["0x0001FFE0", "0x0001DFE4"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.HalfwordOnly)"]
     },
     {
       "opcode": "0xFD5F",
@@ -12350,7 +12350,7 @@
       "totalVariants": 5,
       "operandTemplates": ["0x0001FFE0", "0x0001DFE4"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.HalfwordOnly)"]
     },
     {
       "opcode": "0xFD46",
@@ -12515,7 +12515,7 @@
       "totalVariants": 5,
       "operandTemplates": ["0x0001FFE0", "0x0001DFF0"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.DoubleOnly)"]
     },
     {
       "opcode": "0xFD4D",
@@ -12530,7 +12530,7 @@
       "totalVariants": 5,
       "operandTemplates": ["0x0001FFE0", "0x0001DFF0"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.DoubleOnly)"]
     },
     {
       "opcode": "0xFD52",
@@ -12545,7 +12545,7 @@
       "totalVariants": 5,
       "operandTemplates": ["0x0001FFE0", "0x0001DFF0"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.DoubleOnly)"]
     },
     {
       "opcode": "0xFD57",
@@ -12560,7 +12560,7 @@
       "totalVariants": 5,
       "operandTemplates": ["0x0001FFE0", "0x0001DFF0"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.DoubleOnly)"]
     },
     {
       "opcode": "0xFD5C",
@@ -12575,7 +12575,7 @@
       "totalVariants": 5,
       "operandTemplates": ["0x0001FFE0", "0x0001DFF0"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.DoubleOnly)"]
     },
     {
       "opcode": "0xFE70",
@@ -12590,7 +12590,7 @@
       "totalVariants": 2,
       "operandTemplates": ["0x0001FFE0", "0x0001DFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFE71",
@@ -12605,7 +12605,7 @@
       "totalVariants": 2,
       "operandTemplates": ["0x0001FFE0", "0x0001DFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFE72",
@@ -12620,7 +12620,7 @@
       "totalVariants": 2,
       "operandTemplates": ["0x0001FFE0", "0x0001DFE4"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.HalfwordOnly)"]
     },
     {
       "opcode": "0xFE73",
@@ -12635,7 +12635,7 @@
       "totalVariants": 2,
       "operandTemplates": ["0x0001FFE0", "0x0001DFE4"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.HalfwordOnly)"]
     },
     {
       "opcode": "0xFE74",
@@ -13766,7 +13766,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x0001FFE2", "0x0001FFE8"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE", "AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.WordOnly)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)", "new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.WordOnly)"]
     },
     {
       "opcode": "0xFE00",
@@ -13805,7 +13805,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x0001DFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Destination, OperandAccess.Write, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0x0002",
@@ -13832,7 +13832,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFD3A",
@@ -13847,7 +13847,7 @@
       "totalVariants": 1,
       "operandTemplates": ["0x0001FFE2"],
       "allowedModes": ["AddressingModes.LOCAL | AddressingModes.RECORD | AddressingModes.CONSTANT | AddressingModes.REGISTER | AddressingModes.PRE_INDEXED | AddressingModes.ABSOLUTE"],
-      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.SameAsInstruction)"]
+      "metadata": ["new(OperandRole.Source, OperandAccess.Read, OperandDataTypeConstraint.ByteOnly)"]
     },
     {
       "opcode": "0xFD3B",
