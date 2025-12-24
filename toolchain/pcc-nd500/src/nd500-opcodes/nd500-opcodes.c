@@ -671,6 +671,26 @@ const char* build_addressing_modes(uint32_t template) {
         strcat(buf, "AddressingModes.ABSOLUTE");
         first = 0;
     }
+    if (template & O_LOCPI) {
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "AddressingModes.LOCAL_POST_INDEXED");
+        first = 0;
+    }
+    if (template & O_LOCIND) {
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "AddressingModes.LOCAL_INDIRECT");
+        first = 0;
+    }
+    if (template & O_LIP__O_LOCINDPI) {
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "AddressingModes.LOCAL_INDIRECT_PI");
+        first = 0;
+    }
+    if (template & O_ABSPI) {
+        if (!first) strcat(buf, " | ");
+        strcat(buf, "AddressingModes.ABSOLUTE_PI");
+        first = 0;
+    }
     
     if (buf[0] == '\0') {
         strcpy(buf, "AddressingModes.NONE");
