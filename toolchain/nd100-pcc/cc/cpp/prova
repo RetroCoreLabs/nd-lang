@@ -1,0 +1,2 @@
+./amd64-netbsd-cpp -S /Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include -I../.. -D__x86_64__ -I../../../pcc-libs/libpcc/include/ -I../../common -D__GNUC__=4 cpp.c > prov2
+cmp provref prov2

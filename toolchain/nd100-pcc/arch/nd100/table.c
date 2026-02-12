@@ -1,0 +1,680 @@
+/*	$Id: table.c,v 1.10 2022/01/11 08:22:37 ragge Exp $	*/
+/*
+ * Copyright (c) 2026 Anders Magnusson
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ * 1. Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+ * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+ * OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+ * IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT,
+ * INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+ * NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+ * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+ * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+ * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+
+# include "pass2.h"
+
+# define ANYSIGNED TINT|TLONG|TSHORT|TCHAR
+# define ANYUSIGNED TUNSIGNED|TULONG|TUSHORT|TUCHAR
+# define ANYFIXED ANYSIGNED|ANYUSIGNED
+# define ANYREG (INAREG|INBREG|INCREG)
+# define TUWORD TUNSIGNED
+# define TSWORD TINT
+# define TWORD TUWORD|TSWORD
+
+#define XSL(c)	NEEDS(NREG(c, 1), NSL(c))
+#define	XNEEDA	NEEDS(NREG(A, 1))
+#define	XNEEDB	NEEDS(NREG(B, 1))
+#define	NOTL	NEEDS(NOLEFT(RegL),NOLEFT(RegD))
+
+struct optab table[] = {
+/* First entry must be an empty entry */
+{ -1, FOREFF, SANY, TANY, SANY, TANY, 0, 0, "", },
+
+/*
+ * Conversions.
+ */
+/* (u)char to (u)int */
+/* signed char is sign extended when loaded into reg */
+{ SCONV,	INAREG,
+	SAREG,	TCHAR|TUCHAR,
+	SAREG,	TINT|TUNSIGNED,
+		0,	RLEFT,
+		"",	},
+
+{ SCONV,	INAREG,
+	SAREG,	TINT|TUNSIGNED|TPOINT,
+	SAREG,	TINT|TUNSIGNED,
+		0,	RLEFT,
+		"",	},
+
+/* (u)long -> (u)long */
+{ SCONV,	INBREG,
+	SBREG,	TLONG|TULONG,
+	SBREG,	TLONG|TULONG,
+		0,	RLEFT,
+		"",	},
+
+/* (u)long -> int */
+{ SCONV,	INAREG,
+	SBREG,	TLONG|TULONG,
+	SAREG,	TWORD,
+		NEEDS(NREG(A,1), NSL(A), NRES(RegD)),	RESC1,
+		"", },
+
+/* int -> (u)long */
+{ SCONV,	INBREG,
+	SAREG,	TSWORD,
+	SBREG,	TLONG|TULONG,
+		NEEDS(NREG(B,1), NSL(B), NLEFT(RegD),
+		    NRES(RegAD)),	RESC1,
+		"	rclr da\n"
+		"	bskp zro 0170 dd\n"
+		"	  rdcr da\n",	},
+
+/* int -> uchar */
+{ SCONV,	INAREG,
+	SAREG,	TWORD,
+	SAREG,	TCHAR|TUCHAR,
+		NEEDS(NREG(A,1)),	RLEFT,
+		"	saZA 0377\n"
+		"	rand sZA dZD\n", },
+
+/* unsigned int -> (u)long */
+{ SCONV,	INBREG,
+	SAREG,	TUWORD,
+	SBREG,	TLONG|TULONG,
+		NEEDS(NREG(B,1), NSL(B), NLEFT(RegD)),	RESC1,
+		"	rclr da\n", },
+
+/* char ptr to char ptr */
+{ PCONV,	INBREG,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+		0,	RLEFT,
+		"",	},
+
+/* char ptr to word ptr */
+{ PCONV,	INAREG,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+	SAREG,	TPOINT|TWORD,
+		NEEDS(NREG(A, 1)),	RESC1,
+		"	copy sZI dA1 # cp2wp\n",	},
+
+/* word ptr to char ptr */
+{ PCONV,	INBREG,
+	SAREG,	TPOINT|TWORD,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+		NEEDS(NREG(B, 1)),	RESC1,
+		"	rclr dU1\n	copy sAL dA1\n",	},
+/*
+ * logops
+ */
+{ EQ,	FOREFF,
+	SAREG,	TWORD|TPOINT,
+	SZERO,	TANY,
+		0,	RNOP,
+		"ZF",	},
+
+{ EQ,	FOREFF,
+	SAREG,	TPOINT|TWORD,
+	SAREG,	TPOINT|TWORD,
+		0,	RNOP,
+		"	skp dAL ueq sAR\n	  jmp LC\n", },
+
+{ EQ,	FOREFF,
+	SBREG,	TLONG|TULONG,
+	SZERO,	TANY,
+		NEEDS(NREG(A,1)),	RNOP,
+		"	copy sZD dA1\n"
+		"	rora sZd dA1\n"
+		"	skp dA1 ueq 0\n"
+		"	  jmp LC\n", },
+
+{ NE,	FOREFF,
+	SAREG,	TPOINT|TWORD,
+	SAREG,	TPOINT|TWORD,
+		0,	RNOP,
+		"	skp dAL eql sAR\n	  jmp LC\n", },
+
+{ NE,	FOREFF,
+	SBREG,	TLONG|TULONG,
+	SZERO,	TANY,
+		0,	RNOP,
+		"	skp dAL ueq 0\n"
+		"	skp dUL eql 0\n"
+		"	  jmp LC\n", },
+
+{ GE,	FOREFF,
+	SAREG,	TSWORD,
+	SAREG,	TSWORD,
+		0,	RNOP,
+		"	skp dAL gre sAR\n	  jmp LC\n", },
+
+{ GE,	FOREFF,
+	SBREG,	TLONG,
+	SZERO,	TANY,
+		0,	RNOP,
+		"	bskp one 0170 da\n	  jmp LC\n", },
+
+{ LE,	FOREFF,
+	SAREG,	TSWORD,
+	SAREG,	TSWORD,
+		0,	RNOP,
+		"	skp dAR gre sAL\n	  jmp LC\n", },
+
+{ LT,	FOREFF,
+	SAREG,	TSWORD,
+	SAREG,	TSWORD,
+		0,	RNOP,
+		"	skp dAR gre sAL\n	  jmp LC\n", },
+
+/* char pointer */
+{ OPLOG,	FOREFF,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+		0,	RNOP,
+		"	jpl i [.word cptr_norm ]\nZJ", },
+{ UGE,	FOREFF,
+	SAREG,	TUWORD,
+	SAREG,	TUWORD,
+		0,	RNOP,
+		"	skp dAL mgre sAR\n	  jmp LC\n", },
+
+
+/*
+ * All ASSIGN entries.
+ */
+/* reg->mem for char pointers */
+{ ASSIGN,	FOREFF|INBREG,
+	SNAME|SOREG,	TPTRTO|TCHAR|TUCHAR,
+	SBREG,		TPTRTO|TCHAR|TUCHAR,
+		0,	RDEST,
+		"ZK", },
+
+/* reg->mem for int */
+{ ASSIGN,	FOREFF,
+	SNAME|SOREG,	TWORD|TPOINT,
+	SZERO,		TWORD|TPOINT,
+		NEEDS(NORIGHT(RegD), NOLEFT(RegA),
+		    NOLEFT(RegD), NOLEFT(RegT)),	RNOP,
+		"	stz AL		# 0->mem int\n", },
+
+/* reg->mem for int */
+{ ASSIGN,	INAREG|FOREFF,
+	SNAME|SOREG,	TWORD|TPOINT,
+	SAREG,		TWORD|TPOINT,
+		NEEDS(NORIGHT(RegD), NOLEFT(RegA),
+		    NOLEFT(RegD), NOLEFT(RegT)),	RDEST,
+		"	stZE AL		# reg-mem int \n", },
+
+/* char ptr to char ptr */
+{ ASSIGN,	FOREFF|INBREG,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+		0,	RDEST,
+		"", },
+
+/* reg->mem for char */
+{ ASSIGN,	FOREFF|INAREG,
+	SNAME|SOREG,	TCHAR|TUCHAR,
+	SAREG,		TCHAR|TUCHAR,
+		NEEDS(NLEFT(RegTX), NRIGHT(RegA)),	RDEST,
+		"	sbyt\n", },
+
+/* reg->mem for int */
+{ ASSIGN,	FOREFF,
+	SOREG,	TWORD|TPOINT,
+	SAREG,	TWORD|TPOINT,
+		NEEDS(NORIGHT(RegD)),	RDEST,
+		"	stZE AL\n", },
+
+/* reg->reg for int */
+{ ASSIGN,	FOREFF|INAREG,
+	SAREG,	TWORD|TPOINT,
+	SAREG,	TWORD|TPOINT,
+		0,	RDEST,
+		"	copy AR AL\n", },
+
+
+/* reg->mem for (u)long */
+{ ASSIGN,	INBREG|FOREFF,
+	SNAME|SOREG,	TLONG|TULONG,
+	SBREG,		TLONG|TULONG,
+		0,	RDEST,
+		"	std AL		# reg-mem long\n", },
+
+/* reg->reg for (u)long */
+{ ASSIGN,	FOREFF|INBREG,
+	SBREG,	TLONG|TULONG,
+	SBREG,	TLONG|TULONG,
+		0,	RDEST,
+		"	copy sAR dAL\n	copy sUR dUL\n", },
+/*
+ * LEAF type movements.
+ */
+/* constant -> B */
+{ OPLTYPE,	INBREG,
+	SANY,	TANY,
+	SCON,	TPTRTO|TCHAR|TUCHAR,
+		NEEDS(NREG(B,1)),	RESC1,
+		"ZM", },
+
+/* small constant -> Areg */
+{ OPLTYPE,	INAREG,
+	SANY,	TANY,
+	SCCON,	TWORD|TCHAR|TUCHAR|TPOINT,
+		NEEDS(NREG(A,1), NEVER(RegD)),	RESC1,
+		"	saZA ZL		# opltype char con\n", },
+
+/* constant -> Areg */
+{ OPLTYPE,	INAREG,
+	SANY,	TANY,
+	SCON,	TWORD|TCHAR|TUCHAR|TPOINT,
+		NEEDS(NREG(A,1), NEVER(RegD)),	RESC1,
+		"	ldZA AR		# opltype\n", },
+
+/* Reg -> Reg (A class) */
+{ OPLTYPE,	INAREG,
+	SANY,	TANY,
+	SAREG,	TWORD|TPOINT,
+		XSL(A),	RESC1,
+		"	copy sAL dA1\n", },
+
+/* A-Reg -> Reg (B class) */
+{ OPLTYPE,	INBREG,
+	SANY,	TANY,
+	SAREG,	TWORD|TPOINT,
+		NEEDS(NREG(B,1)),	RESC1,
+		"	copy sAL dA1\n	rclr dU1\n", },
+
+/* OREG -> Reg (A class) */
+{ OPLTYPE,	INAREG,
+	SANY,	TANY,
+	SAREG|SOREG,	TWORD|TPOINT,
+		NEEDS(NREG(A, 1), NEVER(RegD)),	RESC1,
+		"	ldZA AL		# opltype oreg\n", },
+
+/* OREG -> B */
+{ OPLTYPE,	INBREG,
+	SANY,	TANY,
+	SOREG,	TPTRTO|TCHAR|TUCHAR,
+		NEEDS(NREG(B,1)),	RESC1,
+		"ZH", },
+
+/* OREG -> ADreg */
+{ OPLTYPE,	INBREG,
+	SANY,	TANY,
+	SOREG,	TLONG|TULONG,
+		NEEDS(NREG(B,1)),	RESC1,
+		"	ldd AL\n", },
+
+/* TXreg -> TXreg ??? */
+{ OPLTYPE,	INBREG,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+		0,	RLEFT,
+		"", },
+
+/* Breg -> Breg */
+{ OPLTYPE,	INBREG,
+	SBREG,	TLONG|TULONG,
+	SBREG,	TLONG|TULONG,
+		NEEDS(NREG(B,1), NSL(B)),	RESC1,
+		"	copy sAL dA1\n	copy sUL dU1\n", },
+/*
+ * Arithmetics
+ */
+
+/* char pointer add one */
+{ PLUS,		INBREG,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+	SONE,	TWORD,
+		0,	RLEFT,
+		"	!!!!    rinc dx\n", },
+
+/* char pointer add const in reg */
+{ PLUS,		INBREG,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+	SAREG,	TWORD,
+		0,	RLEFT,
+		"	radd sAR dUL\n", },
+
+/* any pointer add small constant */
+{ PLUS,		INAREG,
+	SAREG,	TPOINT|TWORD,
+	SCCON,	TWORD,
+		NOTL,	RLEFT,
+		"	aaZD CR\n", },
+
+/* char pointer on stack plus 1 */
+{ PLUS,	FOREFF,
+	SOREG,	TPTRTO|TCHAR|TUCHAR,
+	SONE,	TANY,
+		NEEDS(NLEFT(RegX)),	RLEFT,
+		"	min UL 	# char *\n", },
+
+/* any other pointer on stack plus 1 */
+{ PLUS,	FOREFF,
+	SOREG,	TPOINT,
+	SONE,	TANY,
+		NEEDS(NLEFT(RegX)),	RLEFT,
+		"	min AL	# int *\n", },
+
+/* any pointer in reg sub small constant */
+{ MINUS,	INAREG,
+	SAREG,	TPOINT|TWORD,
+	S8BIT,	TWORD,
+		NOTL,	RLEFT,
+		"	aaZD -(CR)\n", },
+
+/* char pointer sub const */
+{ MINUS,	INBREG,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+	SONE,	TWORD,
+		0,	RLEFT,
+		"	rdcr dAL\n	rinc dUL\n", },
+
+/* char pointer sub const in reg */
+{ MINUS,	INBREG,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+	SAREG,	TWORD,
+		NEEDS(NRIGHT(RegA), NLEFT(RegTX)),	RLEFT,
+		"	jpl [.word cptr_sub ]\n", },
+
+/* negate const in reg */
+{ UMINUS,	INAREG,
+	SAREG,	TWORD,
+	SAREG,	TWORD,
+		XSL(A),	RESC1,
+		"	copy cm2 sZD dZA\n", },
+
+/* negate long const in reg */
+{ UMINUS,	INBREG,
+	SBREG,	TLONG,
+	SBREG,	TLONG,
+		0,	RLEFT,
+		"	copy cm2 sd dd\n"
+		"	radd cm1 adc sa da\n", },
+
+/* Catch the rest */
+{ OPSIMP,	INAREG,
+	SAREG,	TPOINT|TWORD,
+	SAREG,	TPOINT|TWORD,
+		0,	RLEFT,
+		"	O sAR dAL	# opsimp\n", },
+
+/*
+ * MUL/DIV/MOD
+ */
+/* Int mul */
+{ MUL,	INAREG,
+	SOREG,	TINT,
+	SAREG,	TINT,
+		NEEDS(NRIGHT(RegA)),	RRIGHT,
+		"	mpy AL\n", },
+
+/* long mod */
+{ MOD,	INBREG,
+	SBREG,	TULONG,
+	SBREG,	TULONG,
+		NEEDS(NREG(B,1)),	RLEFT,
+		"	!!!!    ldt AR\n"
+		"	!!!!    ldx UR\n"
+		"	jpl i [.word ulrem]\n", },
+
+{ MOD,	INBREG,
+	SBREG,	TULONG,
+	SOREG,	TULONG,
+		NEEDS(NREG(B,1)),	RLEFT,
+		"	!!!!    ldt AR\n"
+		"	!!!!    ldx UR\n"
+		"	jpl i [.word ulrem]\n", },
+
+{ MOD,	INBREG,
+	SOREG,	TULONG,
+	SBREG,	TULONG,
+		NEEDS(NREG(B,1)),	RRIGHT,
+		"	!!!!    ldt AL\n"
+		"	!!!!    ldx UL\n"
+		"	jpl i [.word ulrem2]\n", },
+
+/* long div */
+{ DIV,	INBREG,
+	SBREG,	TULONG,
+	SOREG,	TULONG,
+		NEEDS(NREG(B,1)),	RLEFT,
+		"	!!!!    ldt AR\n"
+		"	!!!!    ldx UR\n"
+		"	jpl i [.word uldiv]\n", },
+
+{ DIV,	INBREG,
+	SOREG,	TULONG,
+	SBREG,	TULONG,
+		NEEDS(NREG(B,1)),	RRIGHT,
+		"	!!!!    ldt AL\n"
+		"	!!!!    ldx UL\n"
+		"	jpl i [.word uldiv2]\n", },
+
+/*
+ * Indirections
+ */
+{ UMUL,	INAREG,
+	SBREG,	TPTRTO|TCHAR,
+	SOREG,	TCHAR,
+		NEEDS(NREG(A, 2), NRES(RegA), 
+		    NSL(A), NEVER(RegA), NLEFT(RegTX)), RESC1,
+		"	lbyt\n"
+		"	saZa 0377\n"
+		"	bskp zro 070 A1\n"
+		"	  radd cm1 sZa dZA\n", },
+
+{ UMUL,	INAREG,
+	SBREG,	TPTRTO|TUCHAR,
+	SOREG,	TUCHAR,
+		NEEDS(NREG(A, 1), NRES(RegA), NSL(A),
+		    NEVER(RegA), NLEFT(RegTX)), RESC1,
+		"	lbyt\n", },
+
+{ UMUL,	INAREG,
+	SANY,	TANY,
+	SOREG,	TPOINT|TWORD,
+		NEEDS(NREG(A, 1), NSL(A), NLEFT(RegX)), RESC1,
+		"	ldZA AR		# umul\n", },
+
+{ UMUL,	INBREG,
+	SAREG,	TPOINT|TWORD,
+	SOREG,	TPTRTO|TUCHAR,
+		NEEDS(NREG(B,1)),	RESC1,
+		"	!!!!    ldt AL\n	ldx UL # umul d\n", },
+
+/* *(u)long */
+{ UMUL,	INBREG,
+	SAREG,	TPOINT|TLONG|TULONG,
+	SOREG,	TLONG|TULONG,
+		NEEDS(NREG(B,1), NSL(B), NLEFT(RegX)),	RESC1,
+		"	ldd AL\n # umul long\n", },
+
+/*
+ * Subroutine calls.
+ */
+
+{ CALL,		FOREFF,
+	SCON,	TANY,
+	SANY,	TANY,
+		0,	0,
+		"	jpl i [.word CL]\n", },
+
+{ UCALL,	FOREFF,
+	SCON,	TANY,
+	SANY,	TANY,
+		0,	0,
+		"	jpl i [.word CL]\n", },
+
+{ CALL,		FOREFF,
+	SAREG,	TANY,
+	SANY,	TANY,
+		0,	0,
+		"	jpl 0,AL\n", },
+
+{ UCALL,	FOREFF,
+	SAREG,	TANY,
+	SANY,	TANY,
+		0,	0,
+		"	jpl 0,AL\n", },
+
+{ CALL,		INAREG,
+	SCON,	TANY,
+	SANY,	TANY,
+		XSL(A),	RESC1,
+		"	jpl i [.word CL]\n", },
+
+{ UCALL,	INAREG,
+	SCON,	TANY,
+	SANY,	TANY,
+		XSL(A),	RESC1,
+		"	jpl i [.word CL]\n", },
+
+{ CALL,		INAREG,
+	SAREG,	TANY,
+	SANY,	TANY,
+		XSL(A),	RESC1,
+		"	jpl 0,AL\n", },
+
+{ UCALL,	INAREG,
+	SAREG,	TANY,
+	SANY,	TANY,
+		XSL(A),	RESC1,
+		"	jpl 0,AL\n", },
+
+{ CALL,		INAREG,
+	SCON,	TANY,
+	SANY,	TANY,
+		XSL(A),	RESC1,
+		"	jpl i [.word CL]\n", },
+
+{ UCALL,	INAREG,
+	SCON,	TANY,
+	SANY,	TANY,
+		XSL(A),	RESC1,
+		"	jpl i [.word CL]\n", },
+
+{ CALL,		INBREG,
+	SCON,	TANY,
+	SANY,	TANY,
+		XSL(B),	RESC1,
+		"	jpl i [.word CL]\n", },
+
+{ UCALL,	INBREG,
+	SCON,	TANY,
+	SANY,	TANY,
+		XSL(B),	RESC1,
+		"	jpl i [.word CL]\n", },
+
+{ CALL,		INBREG,
+	SAREG,	TANY,
+	SANY,	TANY,
+		XSL(B),	RESC1,
+		"	jpl 0,AL\n", },
+
+{ UCALL,	INBREG,
+	SAREG,	TANY,
+	SANY,	TANY,
+		XSL(B),	RESC1,
+		"	jpl 0,AL\n", },
+
+{ CALL,		INBREG,
+	SAREG,	TANY,
+	SANY,	TANY,
+		XSL(B),	RESC1,
+		"	jpl 0,AL\n", },
+
+{ UCALL,	INBREG,
+	SAREG,	TANY,
+	SANY,	TANY,
+		XSL(B),	RESC1,
+		"	jpl 0,AL\n", },
+
+{ CALL,		INBREG,
+	SCON,	TANY,
+	SANY,	TANY,
+		XSL(B),	RESC1,
+		"	jpl i [.word CL]	# scon d\n", },
+
+{ UCALL,	INBREG,
+	SCON,	TANY,
+	SANY,	TANY,
+		XSL(B),	RESC1,
+		"	jpl i [.word CL]	# u scon d\n", },
+
+{ GOTO,		FOREFF,
+	SCON,	TANY,
+	SANY,	TANY,
+		0,	RNOP,
+		"	jmp LL\n", },
+
+{ FUNARG,	FOREFF,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+	SANY,	TPTRTO|TCHAR|TUCHAR,
+		0,	RNULL,
+		"ZC", },
+
+{ FUNARG,	FOREFF,
+	SBREG,	TLONG|TULONG,
+	SANY,	TLONG|TULONG,
+		0,	RNULL,
+		"ZC", },
+
+{ FUNARG,	FOREFF,
+	SAREG,	TWORD|TPOINT,
+	SANY,	TWORD|TPOINT,
+		NOTL,	RNULL,
+		"ZB", },
+
+/* have char separate to avoid conflict with char pointers */
+{ FUNARG,	FOREFF,
+	SAREG,	TCHAR|TUCHAR,
+	SANY,	TCHAR|TUCHAR,
+		NOTL,	RNULL,
+		"ZB", },
+
+{ LS,	INAREG,
+	SAREG,	TWORD|TPOINT,
+	SONE,	TANY,
+		NEEDS(NOLEFT(RegX)),	RLEFT,
+		"	shAL zin ZG\n", },
+
+
+# define DF(x) FORREW,SANY,TANY,SANY,TANY,NEEDS(NREWRITE),x,""
+
+{ UMUL, DF( UMUL ), },
+
+{ ASSIGN, DF(ASSIGN), },
+
+{ STASG, DF(STASG), },
+
+{ FLD, DF(FLD), },
+
+{ OPLEAF, DF(NAME), },
+
+{ OPUNARY, DF(UMINUS), },
+
+{ OPANY, DF(BITYPE), },
+
+{ FREE,	FREE,	FREE,	FREE,	FREE,	FREE,	0,	FREE,	"help; I'm in trouble\n" },
+};
+
+int tablesize = sizeof(table)/sizeof(table[0]);

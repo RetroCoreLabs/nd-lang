@@ -1,0 +1,55 @@
+#
+# Type sizes.  These will generate code as well.
+DEFITY		16	# Default integer type size
+DEFFTY		48	# Default floating type size
+DEFAL		16	# Default alignment
+TYPSZ CHAR	8
+TYPSZ BOOL	1
+TYPSZ LONG	32
+TYPSZ LONGLONG	32
+TYPSZ PTR:CHAR	32	# Char pointer differ in size
+#
+# Define all existing registers (will be numbered sequentially and
+# defined as Reg<name>.  All regs 16 bits.
+REGS		A D T X L B P
+REGPAIR		AD = A D, TX = T X, ADT = A D T
+#
+# Give the register names as will be used in printing assembler
+#DEF REGNM	a d t x l b p
+#
+# Define register classes.
+CLASS GEN	A D T X		# First class is the general integer registers
+CLASS LONG	AD TX 		# Class LONG, register pairs
+CLASS FLOAT	ADT		# Floating point regs
+CLASS BX	B X		# Index registers
+#
+# Shapes consists of classes, constants, indirections and/or operations.
+# Classes can have constraints; GEN:A accepts only register A.
+# Predefined shapes:
+#	SCON, SCCON, SSCON, SZERO
+#
+SHAPE SGEN	GEN
+SHAPE SOREG	@(BX + SCCON)		# indexing /w const towards reg
+SHAPE SSOREG 	@BX			# Simple indirection
+SHAPE SBYTE 	@TX			# Byte pointer
+#
+#
+# SHGRP	
+#
+# Instructions. Parameters are:
+#	L=	left side of the op.  Should be a shape or shapegroup
+#	R=	right side of the op.  Should be a shape or shapegroup
+#	D=	where result ends up, 
+#
+# Addition
+INST PLUS	L=GEN R=GEN	RLEFT	"radd sAR dAL"
+INST PLUS	L=GEN:A R=OREG		"add %1"
+#
+# Load a value from some sort of memory to a register
+INST LOAD:S8	A = SBYTE	"lbyt"
+INST LOAD:16	ATX = SOREG	"ld%0 %1"
+#
+# Store a value from a register
+INST STORE:8	SBYTE = A	"sbyt"
+INST STORE:16	SOREG = ATX	"st%1 %0"
+INST STORE:16	SOREG = SZERO	"stz %0"

@@ -1,0 +1,5499 @@
+
+# 1 "cpp.c"
+ 
+# 1 "../../config.h"
+ 
+# 42 "cpp.c"
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_symbol_aliasing.h" 3
+
+# 506 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_posix_availability.h" 3
+
+# 572 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 32 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/machine/_types.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/_types.h" 3
+
+# 37 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/_types.h" 3
+typedef __signed char		__int8_t;
+
+
+
+typedef unsigned char		__uint8_t;
+typedef	short			__int16_t;
+typedef	unsigned short		__uint16_t;
+typedef int			__int32_t;
+typedef unsigned int		__uint32_t;
+typedef long long		__int64_t;
+typedef unsigned long long	__uint64_t;
+
+typedef long			__darwin_intptr_t;
+typedef unsigned int		__darwin_natural_t;
+# 70 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/_types.h" 3
+typedef int			__darwin_ct_rune_t;	 
+
+
+
+
+
+typedef union {
+char		__mbstate8[128];
+long long	_mbstateL;			 
+} __mbstate_t;
+
+typedef __mbstate_t		__darwin_mbstate_t;	 
+
+
+
+
+
+
+typedef int			__darwin_ptrdiff_t;	 
+
+
+
+
+
+typedef unsigned long		__darwin_size_t;	 
+
+
+
+typedef __builtin_va_list	__darwin_va_list;	 
+
+
+
+
+
+
+
+typedef __darwin_ct_rune_t	__darwin_wchar_t;	 
+
+
+typedef __darwin_wchar_t	__darwin_rune_t;	 
+
+
+
+
+typedef __darwin_ct_rune_t	__darwin_wint_t;	 
+
+
+typedef unsigned long		__darwin_clock_t;	 
+typedef __uint32_t		__darwin_socklen_t;	 
+typedef long			__darwin_ssize_t;	 
+typedef long			__darwin_time_t;	 
+# 32 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/machine/_types.h" 3
+
+# 33 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types.h" 3
+
+# 55 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types.h" 3
+typedef	__int64_t	__darwin_blkcnt_t;	 
+typedef	__int32_t	__darwin_blksize_t;	 
+typedef __int32_t	__darwin_dev_t;		 
+typedef unsigned int	__darwin_fsblkcnt_t;	 
+typedef unsigned int	__darwin_fsfilcnt_t;	 
+typedef __uint32_t	__darwin_gid_t;		 
+typedef __uint32_t	__darwin_id_t;		 
+typedef __uint64_t	__darwin_ino64_t;	 
+
+typedef __darwin_ino64_t __darwin_ino_t;	 
+
+
+
+typedef __darwin_natural_t __darwin_mach_port_name_t;  
+typedef __darwin_mach_port_name_t __darwin_mach_port_t;  
+typedef __uint16_t	__darwin_mode_t;	 
+typedef __int64_t	__darwin_off_t;		 
+typedef __int32_t	__darwin_pid_t;		 
+typedef __uint32_t	__darwin_sigset_t;	 
+typedef __int32_t	__darwin_suseconds_t;	 
+typedef __uint32_t	__darwin_uid_t;		 
+typedef __uint32_t	__darwin_useconds_t;	 
+typedef	unsigned char	__darwin_uuid_t[16];
+typedef	char	__darwin_uuid_string_t[37];
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_pthread/_pthread_types.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 32 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_pthread/_pthread_types.h" 3
+
+# 57 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_pthread/_pthread_types.h" 3
+struct __darwin_pthread_handler_rec {
+void (*__routine)(void *);	 
+void *__arg;			 
+struct __darwin_pthread_handler_rec *__next;
+};
+
+struct _opaque_pthread_attr_t {
+long __sig;
+char __opaque[36];
+};
+
+struct _opaque_pthread_cond_t {
+long __sig;
+char __opaque[24];
+};
+
+struct _opaque_pthread_condattr_t {
+long __sig;
+char __opaque[4];
+};
+
+struct _opaque_pthread_mutex_t {
+long __sig;
+char __opaque[40];
+};
+
+struct _opaque_pthread_mutexattr_t {
+long __sig;
+char __opaque[8];
+};
+
+struct _opaque_pthread_once_t {
+long __sig;
+char __opaque[4];
+};
+
+struct _opaque_pthread_rwlock_t {
+long __sig;
+char __opaque[124];
+};
+
+struct _opaque_pthread_rwlockattr_t {
+long __sig;
+char __opaque[12];
+};
+
+struct _opaque_pthread_t {
+long __sig;
+struct __darwin_pthread_handler_rec  *__cleanup_stack;
+char __opaque[4088];
+};
+
+typedef struct _opaque_pthread_attr_t __darwin_pthread_attr_t;
+typedef struct _opaque_pthread_cond_t __darwin_pthread_cond_t;
+typedef struct _opaque_pthread_condattr_t __darwin_pthread_condattr_t;
+typedef unsigned long __darwin_pthread_key_t;
+typedef struct _opaque_pthread_mutex_t __darwin_pthread_mutex_t;
+typedef struct _opaque_pthread_mutexattr_t __darwin_pthread_mutexattr_t;
+typedef struct _opaque_pthread_once_t __darwin_pthread_once_t;
+typedef struct _opaque_pthread_rwlock_t __darwin_pthread_rwlock_t;
+typedef struct _opaque_pthread_rwlockattr_t __darwin_pthread_rwlockattr_t;
+typedef struct _opaque_pthread_t *__darwin_pthread_t;
+# 80 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types.h" 3
+
+# 73 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 74 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/Availability.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/AvailabilityInternal.h" 3
+
+# 151 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/Availability.h" 3
+
+# 75 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_timespec.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_timespec.h" 3
+struct timespec
+{
+__darwin_time_t	tv_sec;
+long            tv_nsec;
+};
+# 78 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_blkcnt_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_blkcnt_t.h" 3
+typedef __darwin_blkcnt_t        blkcnt_t; 
+# 85 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_blksize_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_blksize_t.h" 3
+typedef __darwin_blksize_t        blksize_t; 
+# 86 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_dev_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_dev_t.h" 3
+typedef __darwin_dev_t        dev_t;	  
+# 87 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_ino_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_ino_t.h" 3
+typedef	__darwin_ino_t		ino_t;		 
+# 88 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_ino64_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_ino64_t.h" 3
+typedef __darwin_ino64_t        ino64_t; 	 
+# 91 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_mode_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_mode_t.h" 3
+typedef	__darwin_mode_t		mode_t;
+# 94 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_nlink_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_nlink_t.h" 3
+typedef __uint16_t        nlink_t;  	 
+# 95 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_uid_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_uid_t.h" 3
+typedef __darwin_uid_t        uid_t; 
+# 96 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_gid_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_gid_t.h" 3
+typedef __darwin_gid_t	gid_t; 
+# 97 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_off_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_off_t.h" 3
+typedef __darwin_off_t		off_t;
+# 98 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_time_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_time_t.h" 3
+typedef __darwin_time_t		time_t; 
+# 99 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+# 110 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+struct ostat {
+__uint16_t	st_dev;		 
+ino_t		st_ino;		 
+mode_t		st_mode;	 
+nlink_t		st_nlink;	 
+__uint16_t	st_uid;		 
+__uint16_t	st_gid;		 
+__uint16_t	st_rdev;	 
+__int32_t	st_size;	 
+struct	timespec st_atimespec;	 
+struct	timespec st_mtimespec;	 
+struct	timespec st_ctimespec;	 
+__int32_t	st_blksize;	 
+__int32_t	st_blocks;	 
+__uint32_t	st_flags;	 
+__uint32_t	st_gen;		 
+};
+# 182 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+struct stat { dev_t st_dev; mode_t st_mode; nlink_t st_nlink; __darwin_ino64_t st_ino; uid_t st_uid; gid_t st_gid; dev_t st_rdev; struct timespec st_atimespec; struct timespec st_mtimespec; struct timespec st_ctimespec; struct timespec st_birthtimespec; off_t st_size; blkcnt_t st_blocks; blksize_t st_blksize; __uint32_t st_flags; __uint32_t st_gen; __int32_t st_lspare; __int64_t st_qspare[2]; };
+# 221 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+struct stat64 { dev_t st_dev; mode_t st_mode; nlink_t st_nlink; __darwin_ino64_t st_ino; uid_t st_uid; gid_t st_gid; dev_t st_rdev; struct timespec st_atimespec; struct timespec st_mtimespec; struct timespec st_ctimespec; struct timespec st_birthtimespec; off_t st_size; blkcnt_t st_blocks; blksize_t st_blksize; __uint32_t st_flags; __uint32_t st_gen; __int32_t st_lspare; __int64_t st_qspare[2]; };
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_s_ifmt.h" 3
+
+# 241 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+# 349 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+
+int	chmod(__const char *, mode_t) __asm("_" "x" "$UNIX2003");
+int	fchmod(int, mode_t) __asm("_" "x" "$UNIX2003");
+int	fstat(int, struct stat *) __asm("_" "x" "$INODE64");
+int	lstat(__const char *, struct stat *) __asm("_" "x" "$INODE64");
+int	mkdir(__const char *, mode_t);
+int	mkfifo(__const char *, mode_t);
+int	stat(__const char *, struct stat *) __asm("_" "x" "$INODE64");
+int	mknod(__const char *, mode_t, dev_t);
+mode_t	umask(mode_t);
+
+
+int	fchmodat(int, __const char *, mode_t, int) ;
+int	fstatat(int, __const char *, struct stat *, int) __asm("_" "x" "$INODE64") ;
+int	mkdirat(int, __const char *, mode_t) ;
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_filesec_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_filesec_t.h" 3
+struct _filesec;
+typedef struct _filesec	*filesec_t;
+# 369 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stat.h" 3
+
+
+int	chflags(__const char *, __uint32_t);
+int	chmodx_np(__const char *, filesec_t);
+int	fchflags(int, __uint32_t);
+int	fchmodx_np(int, filesec_t);
+int	fstatx_np(int, struct stat *, filesec_t) __asm("_" "x" "$INODE64");
+int	lchflags(__const char *, __uint32_t) ;
+int	lchmod(__const char *, mode_t) ;
+int	lstatx_np(__const char *, struct stat *, filesec_t) __asm("_" "x" "$INODE64");
+int	mkdirx_np(__const char *, filesec_t);
+int	mkfifox_np(__const char *, filesec_t);
+int	statx_np(__const char *, struct stat *, filesec_t) __asm("_" "x" "$INODE64");
+int	umaskx_np(filesec_t) ;
+
+
+
+int	fstatx64_np(int, struct stat64 *, filesec_t) ;
+int	lstatx64_np(__const char *, struct stat64 *, filesec_t) ;
+int	statx64_np(__const char *, struct stat64 *, filesec_t) ;
+int	fstat64(int, struct stat64 *) ;
+int	lstat64(__const char *, struct stat64 *) ;
+int	stat64(__const char *, struct stat64 *) ;
+
+
+
+
+# 44 "cpp.c"
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/fcntl.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types.h" 3
+
+# 78 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 79 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/Availability.h" 3
+
+# 80 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_size_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_size_t.h" 3
+typedef __darwin_size_t        size_t; 
+# 83 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_mode_t.h" 3
+
+# 84 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_off_t.h" 3
+
+# 85 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_pid_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_pid_t.h" 3
+typedef __darwin_pid_t        pid_t; 
+# 86 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_o_sync.h" 3
+
+# 116 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_o_dsync.h" 3
+
+# 157 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_seek_set.h" 3
+
+# 296 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_s_ifmt.h" 3
+
+# 302 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+
+# 321 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+struct flock {
+off_t	l_start;	 
+off_t	l_len;		 
+pid_t	l_pid;		 
+short	l_type;		 
+short	l_whence;	 
+};
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_timespec.h" 3
+
+# 329 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+
+
+
+
+
+
+
+struct flocktimeout {
+struct flock    fl;              
+struct timespec timeout;         
+};
+# 349 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+struct radvisory {
+off_t   ra_offset;
+int     ra_count;
+};
+
+
+
+typedef struct fcodeblobs {
+void 		*f_cd_hash;
+size_t		f_hash_size;
+void		*f_cd_buffer;
+size_t		f_cd_size;
+unsigned int	*f_out_size;
+int		f_arch;
+int		__padding;
+} fcodeblobs_t;
+
+
+
+
+
+
+
+
+typedef struct fsignatures {
+off_t		fs_file_start;
+void		*fs_blob_start;
+size_t		fs_blob_size;
+} fsignatures_t;
+# 387 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+typedef struct fstore {
+unsigned int fst_flags;	 
+int 	fst_posmode;	 
+off_t	fst_offset;	 
+off_t	fst_length;	 
+off_t   fst_bytesalloc;	 
+} fstore_t;
+
+
+
+typedef struct fbootstraptransfer {
+off_t fbt_offset;              
+size_t fbt_length;           
+void *fbt_buffer;              
+} fbootstraptransfer_t;
+# 425 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+
+#pragma pack(4)
+# 425 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+
+
+struct log2phys {
+unsigned int	l2p_flags;	  
+off_t		l2p_contigbytes;  
+
+
+off_t		l2p_devoffset;    
+
+
+};
+
+
+#pragma pack()
+# 437 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_filesec_t.h" 3
+
+# 448 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/fcntl.h" 3
+
+
+typedef enum {
+FILESEC_OWNER = 1,
+FILESEC_GROUP = 2,
+FILESEC_UUID = 3,
+FILESEC_MODE = 4,
+FILESEC_ACL = 5,
+FILESEC_GRPUUID = 6,
+
+
+FILESEC_ACL_RAW = 100,
+FILESEC_ACL_ALLOCSIZE = 101
+} filesec_property_t;
+
+
+
+
+
+
+int	open(__const char *, int, ...) __asm("_" "x"  "$UNIX2003");
+
+int	openat(int, __const char *, int, ...) __asm("_" "x" ) ;
+
+int	creat(__const char *, mode_t) __asm("_" "x"  "$UNIX2003");
+int	fcntl(int, int, ...) __asm("_" "x"  "$UNIX2003");
+
+
+int	openx_np(__const char *, int, filesec_t);
+
+
+
+
+int open_dprotected_np ( __const char *, int, int, int, ...);
+int	flock(int, int);
+filesec_t filesec_init(void);
+filesec_t filesec_dup(filesec_t);
+void	filesec_free(filesec_t);
+int	filesec_get_property(filesec_t, filesec_property_t, void *);
+int	filesec_query_property(filesec_t, filesec_property_t, int *);
+int	filesec_set_property(filesec_t, filesec_property_t, __const void *);
+int	filesec_unset_property(filesec_t, filesec_property_t) ;
+
+
+
+
+# 23 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/fcntl.h" 3
+
+# 46 "cpp.c"
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types.h" 3
+
+# 27 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types.h" 3
+
+# 39 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types.h" 3
+typedef	int		__darwin_nl_item;
+typedef	int		__darwin_wctrans_t;
+
+
+
+typedef	unsigned long	__darwin_wctype_t;
+# 71 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 67 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_posix_vdisable.h" 3
+
+# 84 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_seek_set.h" 3
+
+# 122 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/unistd.h" 3
+
+# 132 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/unistd.h" 3
+struct accessx_descriptor {
+unsigned int ad_name_offset;
+int ad_flags;
+int ad_pad[2];
+};
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/machine/_types.h" 3
+
+# 178 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_size_t.h" 3
+
+# 179 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types/_uint64_t.h" 3
+
+# 31 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types/_uint64_t.h" 3
+typedef unsigned long long uint64_t;
+# 180 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/Availability.h" 3
+
+# 181 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/unistd.h" 3
+
+
+
+
+int getattrlistbulk(int, void *, void *, size_t, uint64_t) ;
+
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/machine/_types.h" 3
+
+# 193 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_size_t.h" 3
+
+# 194 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_ssize_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_ssize_t.h" 3
+typedef __darwin_ssize_t        ssize_t; 
+# 195 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types.h" 3
+
+# 196 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_uid_t.h" 3
+
+# 197 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_gid_t.h" 3
+
+# 198 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/Availability.h" 3
+
+# 199 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/unistd.h" 3
+
+
+
+
+int	faccessat(int, __const char *, int, int) ;
+int	fchownat(int, __const char *, uid_t, gid_t, int)	;
+int	linkat(int, __const char *, int, __const char *, int)	;
+ssize_t readlinkat(int, __const char *, char *, size_t)	;
+int	symlinkat(__const char *, int, __const char *) ;
+int	unlinkat(int, __const char *, int) ;
+int	getattrlistat(int, __const char *, void *, void *, size_t, unsigned long) ;
+
+
+# 72 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/Availability.h" 3
+
+# 73 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_gid_t.h" 3
+
+# 74 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_intptr_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_intptr_t.h" 3
+typedef __darwin_intptr_t	intptr_t;
+# 75 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_off_t.h" 3
+
+# 76 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_pid_t.h" 3
+
+# 77 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_size_t.h" 3
+
+# 80 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_ssize_t.h" 3
+
+# 81 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_uid_t.h" 3
+
+# 82 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_useconds_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_useconds_t.h" 3
+typedef __darwin_useconds_t	useconds_t;
+# 83 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_null.h" 3
+
+# 84 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+# 423 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+void	 _exit(int) __attribute__((noreturn));
+int	 access(__const char *, int);
+unsigned int
+alarm(unsigned int);
+int	 chdir(__const char *);
+int	 chown(__const char *, uid_t, gid_t);
+
+int	 close(int) __asm("_" "x"  "$UNIX2003");
+
+int	 dup(int);
+int	 dup2(int, int);
+int	 execl(__const char *, __const char *, ...);
+int	 execle(__const char *, __const char *, ...);
+int	 execlp(__const char *, __const char *, ...);
+int	 execv(__const char *, char * __const *);
+int	 execve(__const char *, char * __const *, char * __const *);
+int	 execvp(__const char *, char * __const *);
+pid_t	 fork(void);
+long	 fpathconf(int, int);
+char	*getcwd(char *, size_t);
+gid_t	 getegid(void);
+uid_t	 geteuid(void);
+gid_t	 getgid(void);
+
+
+
+int	 getgroups(int, gid_t []);
+
+char	*getlogin(void);
+pid_t	 getpgrp(void);
+pid_t	 getpid(void);
+pid_t	 getppid(void);
+uid_t	 getuid(void);
+int	 isatty(int);
+int	 link(__const char *, __const char *);
+off_t	 lseek(int, off_t, int);
+long	 pathconf(__const char *, int);
+
+int	 pause(void) __asm("_" "x"  "$UNIX2003");
+
+int	 pipe(int [2]);
+
+ssize_t	 read(int, void *, size_t) __asm("_" "x"  "$UNIX2003");
+
+int	 rmdir(__const char *);
+int	 setgid(gid_t);
+int	 setpgid(pid_t, pid_t);
+pid_t	 setsid(void);
+int	 setuid(uid_t);
+
+unsigned int
+sleep(unsigned int) __asm("_" "x"  "$UNIX2003");
+
+long	 sysconf(int);
+pid_t	 tcgetpgrp(int);
+int	 tcsetpgrp(int, pid_t);
+char	*ttyname(int);
+
+
+int	 ttyname_r(int, char *, size_t) __asm("_" "x" "$UNIX2003");
+
+
+
+
+int	 unlink(__const char *);
+
+ssize_t	 write(int, __const void *, size_t) __asm("_" "x"  "$UNIX2003");
+
+
+
+
+
+
+
+
+
+
+size_t	 confstr(int, char *, size_t) __asm("_" "x" "$UNIX2003");
+
+int	 getopt(int, char * __const [], __const char *) __asm("_" "x" "$UNIX2003");
+
+extern char *optarg;			 
+extern int optind, opterr, optopt;
+
+# 525 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+
+
+
+
+
+__attribute__((deprecated))
+
+void	*brk(__const void *);
+int	 chroot(__const char *) ;
+
+
+char	*crypt(__const char *, __const char *);
+
+
+
+char    *ctermid(char *);
+
+
+void	 encrypt(char *, int) __asm("_" "x" "$UNIX2003");
+
+
+
+int	 fchdir(int);
+long	 gethostid(void);
+pid_t	 getpgid(pid_t);
+pid_t	 getsid(pid_t);
+
+
+
+int	 getdtablesize(void) ;
+int	 getpagesize(void) __attribute__((__const)) ;
+char	*getpass(__const char *) ;
+
+
+
+
+char	*getwd(char *) ;  
+
+
+int	 lchown(__const char *, uid_t, gid_t) __asm("_" "x" "$UNIX2003");
+
+int	 lockf(int, int, off_t) __asm("_" "x"  "$UNIX2003");
+
+int	 nice(int) __asm("_" "x" "$UNIX2003");
+
+ssize_t	 pread(int, void *, size_t, off_t) __asm("_" "x"  "$UNIX2003");
+
+ssize_t	 pwrite(int, __const void *, size_t, off_t) __asm("_" "x"  "$UNIX2003");
+
+
+
+
+
+
+__attribute__((deprecated))
+
+void	*sbrk(int);
+
+
+
+pid_t	 setpgrp(void) __asm("_" "x" "$UNIX2003");
+
+
+
+
+int	 setregid(gid_t, gid_t) __asm("_" "x" "$UNIX2003");
+
+int	 setreuid(uid_t, uid_t) __asm("_" "x" "$UNIX2003");
+
+void     swab(__const void * , void * , ssize_t);
+void	 sync(void);
+int	 truncate(__const char *, off_t);
+useconds_t	 ualarm(useconds_t, useconds_t);
+int	 usleep(useconds_t) __asm("_" "x"  "$UNIX2003");
+pid_t	 vfork(void);
+
+
+int	 fsync(int) __asm("_" "x"  "$UNIX2003");
+
+int	 ftruncate(int, off_t);
+int	 getlogin_r(char *, size_t);
+
+# 618 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+int	 fchown(int, uid_t, gid_t);
+int	 gethostname(char *, size_t);
+ssize_t  readlink(__const char * , char * , size_t);
+int	 setegid(gid_t);
+int	 seteuid(uid_t);
+int	 symlink(__const char *, __const char *);
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/select.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/appleapiopts.h" 3
+
+# 66 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/select.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 67 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/select.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types.h" 3
+
+# 68 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/select.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_fd_def.h" 3
+
+# 45 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_fd_def.h" 3
+
+typedef	struct fd_set {
+__int32_t	fds_bits[((((1024) % ((sizeof(__int32_t) * 8))) == 0) ? ((1024) / ((sizeof(__int32_t) * 8))) : (((1024) / ((sizeof(__int32_t) * 8))) + 1))];
+} fd_set;
+
+
+
+static __inline int
+__darwin_fd_isset(int _n, __const struct fd_set *_p)
+{
+return (_p->fds_bits[(unsigned long)_n/(sizeof(__int32_t) * 8)] & ((__int32_t)(1<<((unsigned long)_n % (sizeof(__int32_t) * 8)))));
+}
+# 75 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/select.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_timespec.h" 3
+
+# 76 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/select.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_timeval.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_timeval.h" 3
+struct timeval
+{
+__darwin_time_t	        tv_sec;	         
+__darwin_suseconds_t    tv_usec;         
+};
+# 77 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/select.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_time_t.h" 3
+
+# 84 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/select.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_suseconds_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_suseconds_t.h" 3
+typedef __darwin_suseconds_t	suseconds_t;
+# 85 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/select.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_sigset_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_sigset_t.h" 3
+typedef __darwin_sigset_t		sigset_t;
+# 86 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/select.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_fd_setsize.h" 3
+
+# 100 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/select.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_fd_set.h" 3
+
+# 101 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/select.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_fd_clr.h" 3
+
+# 102 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/select.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_fd_isset.h" 3
+
+# 103 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/select.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_fd_zero.h" 3
+
+# 104 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/select.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_fd_copy.h" 3
+
+# 107 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/select.h" 3
+
+
+
+
+
+
+
+int	 pselect(int, fd_set * , fd_set * ,
+fd_set * , __const struct timespec * ,
+__const sigset_t * )
+
+
+
+
+
+
+__asm("_" "x"  "$UNIX2003")
+
+
+;
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_select.h" 3
+
+# 39 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_select.h" 3
+int	 select(int, fd_set * , fd_set * ,
+fd_set * , struct timeval * )
+
+
+
+
+
+
+__asm("_" "x"  "$UNIX2003")
+
+
+;
+# 129 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/select.h" 3
+
+
+
+# 633 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_dev_t.h" 3
+
+# 635 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_mode_t.h" 3
+
+# 636 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_uuid_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_uuid_t.h" 3
+typedef __darwin_uuid_t	uuid_t;
+# 637 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+
+
+void	 _Exit(int) __attribute__((noreturn));
+int	 accessx_np(__const struct accessx_descriptor *, size_t, int *, uid_t);
+int	 acct(__const char *);
+int	 add_profil(char *, size_t, unsigned long, unsigned int);
+void	 endusershell(void);
+int	 execvP(__const char *, __const char *, char * __const *);
+char	*fflagstostr(unsigned long);
+int	 getdomainname(char *, int);
+int	 getgrouplist(__const char *, int, int *, int *);
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/gethostuuid.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_timespec.h" 3
+
+# 32 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/gethostuuid.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_uuid_t.h" 3
+
+# 33 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/gethostuuid.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/Availability.h" 3
+
+# 34 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/gethostuuid.h" 3
+
+
+
+
+
+int gethostuuid(uuid_t, __const struct timespec *) ;
+# 656 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+
+
+mode_t	 getmode(__const void *, mode_t);
+int	 getpeereid(int, uid_t *, gid_t *);
+int	 getsgroups_np(int *, uuid_t);
+char	*getusershell(void);
+int	 getwgroups_np(int *, uuid_t);
+int	 initgroups(__const char *, int);
+int	 iruserok(unsigned long, int, __const char *, __const char *);
+int	 iruserok_sa(__const void *, int, int, __const char *, __const char *);
+int	 issetugid(void);
+char	*mkdtemp(char *);
+int	 mknod(__const char *, mode_t, dev_t);
+int	 mkpath_np(__const char *path, mode_t omode) ;  
+int	 mkstemp(char *);
+int	 mkstemps(char *, int);
+char	*mktemp(char *);
+int	 nfssvc(int, void *);
+int	 profil(char *, size_t, unsigned long, unsigned int);
+int	 pthread_setugid_np(uid_t, gid_t);
+int	 pthread_getugid_np( uid_t *, gid_t *);
+int	 rcmd(char **, int, __const char *, __const char *, __const char *, int *);
+int	 rcmd_af(char **, int, __const char *, __const char *, __const char *, int *,
+int);
+int	 reboot(int);
+int	 revoke(__const char *);
+int	 rresvport(int *);
+int	 rresvport_af(int *, int);
+int	 ruserok(__const char *, int, __const char *, __const char *);
+int	 setdomainname(__const char *, int);
+int	 setgroups(int, __const gid_t *);
+void	 sethostid(long);
+int	 sethostname(__const char *, int);
+
+void	 setkey(__const char *) __asm("_" "x" "$UNIX2003");
+
+
+
+int	 setlogin(__const char *);
+void	*setmode(__const char *) ;
+int	 setrgid(gid_t);
+int	 setruid(uid_t);
+int	 setsgroups_np(int, __const uuid_t);
+void	 setusershell(void);
+int	 setwgroups_np(int, __const uuid_t);
+int	 strtofflags(char **, unsigned long *, unsigned long *);
+int	 swapon(__const char *);
+int	 syscall(int, ...);
+int	 ttyslot(void);
+int	 undelete(__const char *);
+int	 unwhiteout(__const char *);
+void	*valloc(size_t);			
+
+extern char *suboptarg;			 
+int	 getsubopt(char **, char * __const *, char **);
+# 722 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/unistd.h" 3
+int	fgetattrlist(int,void*,void*,size_t,unsigned long) ;
+int	fsetattrlist(int,void*,void*,size_t,unsigned long) ;
+int	getattrlist(__const char*,void*,void*,size_t,unsigned long) __asm("_" "x" "$UNIX2003");
+int	setattrlist(__const char*,void*,void*,size_t,unsigned long) __asm("_" "x" "$UNIX2003");
+int exchangedata(__const char*,__const char*,unsigned long);
+int	getdirentriesattr(int,void*,void*,size_t,unsigned long*,unsigned long*,unsigned long*,unsigned long);
+
+
+
+struct fssearchblock;
+struct searchstate;
+
+int	 searchfs(__const char *, struct fssearchblock *, unsigned long *, unsigned int, unsigned int, struct searchstate *);
+int	 fsctl(__const char *,unsigned long,void*,unsigned int);
+int	 ffsctl(int,unsigned long,void*,unsigned int) ;
+
+
+
+
+int	fsync_volume_np(int, int) ;
+int	sync_volume_np(__const char *, int) ;
+
+extern int optreset;
+
+
+# 48 "cpp.c"
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 64 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/Availability.h" 3
+
+# 65 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types.h" 3
+
+# 67 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_va_list.h" 3
+
+# 31 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_va_list.h" 3
+typedef __darwin_va_list va_list;
+# 71 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_size_t.h" 3
+
+# 72 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_null.h" 3
+
+# 73 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stdio.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 32 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stdio.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/Availability.h" 3
+
+# 35 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/stdio.h" 3
+
+
+
+
+int	renameat(int, __const char *, int, __const char *) ;
+
+
+# 75 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+
+
+typedef __darwin_off_t		fpos_t;
+# 88 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+struct __sbuf {
+unsigned char	*_base;
+int		_size;
+};
+
+
+struct __sFILEX;
+# 122 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+typedef	struct __sFILE {
+unsigned char *_p;	 
+int	_r;		 
+int	_w;		 
+short	_flags;		 
+short	_file;		 
+struct	__sbuf _bf;	 
+int	_lbfsize;	 
+
+
+void	*_cookie;	 
+int	(*_close)(void *);
+int	(*_read) (void *, char *, int);
+fpos_t	(*_seek) (void *, fpos_t, int);
+int	(*_write)(void *, __const char *, int);
+
+
+struct	__sbuf _ub;	 
+struct __sFILEX *_extra;  
+int	_ur;		 
+
+
+unsigned char _ubuf[3];	 
+unsigned char _nbuf[1];	 
+
+
+struct	__sbuf _lb;	 
+
+
+int	_blksize;	 
+fpos_t	_offset;	 
+} FILE;
+
+
+extern FILE *__stdinp;
+extern FILE *__stdoutp;
+extern FILE *__stderrp;
+
+# 230 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+
+void	 clearerr(FILE *);
+int	 fclose(FILE *);
+int	 feof(FILE *);
+int	 ferror(FILE *);
+int	 fflush(FILE *);
+int	 fgetc(FILE *);
+int	 fgetpos(FILE * , fpos_t *);
+char	*fgets(char * , int, FILE *);
+
+
+
+FILE	*fopen(__const char * , __const char * ) ;
+
+int	 fprintf(FILE * , __const char * , ...) __attribute__((__format__ (__printf__, 2, 3)));
+int	 fputc(int, FILE *);
+int	 fputs(__const char * , FILE * ) __asm("_" "x" "$UNIX2003");
+size_t	 fread(void * , size_t, size_t, FILE * );
+FILE	*freopen(__const char * , __const char * ,
+FILE * ) __asm("_" "x" "$UNIX2003");
+int	 fscanf(FILE * , __const char * , ...) __attribute__((__format__ (__scanf__, 2, 3)));
+int	 fseek(FILE *, long, int);
+int	 fsetpos(FILE *, __const fpos_t *);
+long	 ftell(FILE *);
+size_t	 fwrite(__const void * , size_t, size_t, FILE * ) __asm("_" "x" "$UNIX2003");
+int	 getc(FILE *);
+int	 getchar(void);
+char	*gets(char *);
+void	 perror(__const char *);
+int	 printf(__const char * , ...) __attribute__((__format__ (__printf__, 1, 2)));
+int	 putc(int, FILE *);
+int	 putchar(int);
+int	 puts(__const char *);
+int	 remove(__const char *);
+int	 rename (__const char *, __const char *);
+void	 rewind(FILE *);
+int	 scanf(__const char * , ...) __attribute__((__format__ (__scanf__, 1, 2)));
+void	 setbuf(FILE * , char * );
+int	 setvbuf(FILE * , char * , int, size_t);
+int	 sprintf(char * , __const char * , ...) __attribute__((__format__ (__printf__, 2, 3)));
+int	 sscanf(__const char * , __const char * , ...) __attribute__((__format__ (__scanf__, 2, 3)));
+FILE	*tmpfile(void);
+
+
+__attribute__((deprecated))
+
+char	*tmpnam(char *);
+int	 ungetc(int, FILE *);
+int	 vfprintf(FILE * , __const char * , va_list) __attribute__((__format__ (__printf__, 2, 0)));
+int	 vprintf(__const char * , va_list) __attribute__((__format__ (__printf__, 1, 0)));
+int	 vsprintf(char * , __const char * , va_list) __attribute__((__format__ (__printf__, 2, 0)));
+
+# 292 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+
+# 302 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+FILE	*fdopen(int, __const char *) ;
+
+int	 fileno(FILE *);
+
+
+
+
+
+
+
+
+
+
+int	 pclose(FILE *);
+
+
+
+FILE	*popen(__const char *, __const char *) ;
+
+
+# 336 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+
+int	__srget(FILE *);
+int	__svfscanf(FILE *, __const char *, va_list) __attribute__((__format__ (__scanf__, 2, 0)));
+int	__swbuf(int, FILE *);
+
+# 373 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+
+void	 flockfile(FILE *);
+int	 ftrylockfile(FILE *);
+void	 funlockfile(FILE *);
+int	 getc_unlocked(FILE *);
+int	 getchar_unlocked(void);
+int	 putc_unlocked(int, FILE *);
+int	 putchar_unlocked(int);
+
+
+
+int	 getw(FILE *);
+int	 putw(int, FILE *);
+
+
+
+__attribute__((deprecated))
+
+char	*tempnam(__const char *, __const char *) __asm("_" "x" "$UNIX2003");
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_off_t.h" 3
+
+# 411 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+
+
+
+int	 fseeko(FILE *, off_t, int);
+off_t	 ftello(FILE *);
+
+
+
+
+
+int	 snprintf(char * , size_t, __const char * , ...) __attribute__((__format__ (__printf__, 3, 4)));
+int	 vfscanf(FILE * , __const char * , va_list) __attribute__((__format__ (__scanf__, 2, 0)));
+int	 vscanf(__const char * , va_list) __attribute__((__format__ (__scanf__, 1, 0)));
+int	 vsnprintf(char * , size_t, __const char * , va_list) __attribute__((__format__ (__printf__, 3, 0)));
+int	 vsscanf(__const char * , __const char * , va_list) __attribute__((__format__ (__scanf__, 2, 0)));
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_ssize_t.h" 3
+
+# 436 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+
+
+
+int	dprintf(int, __const char * , ...) __attribute__((__format__ (__printf__, 2, 3))) ;
+int	vdprintf(int, __const char * , va_list) __attribute__((__format__ (__printf__, 2, 0))) ;
+ssize_t getdelim(char ** , size_t * , int, FILE * ) ;
+ssize_t getline(char ** , size_t * , FILE * ) ;
+
+
+
+
+
+
+
+
+
+extern __const int sys_nerr;		 
+extern __const char *__const sys_errlist[];
+
+int	 asprintf(char ** , __const char * , ...) __attribute__((__format__ (__printf__, 2, 3)));
+char	*ctermid_r(char *);
+char	*fgetln(FILE *, size_t *);
+__const char *fmtcheck(__const char *, __const char *);
+int	 fpurge(FILE *);
+void	 setbuffer(FILE *, char *, int);
+int	 setlinebuf(FILE *);
+int	 vasprintf(char ** , __const char * , va_list) __attribute__((__format__ (__printf__, 2, 0)));
+FILE	*zopen(__const char *, __const char *, int);
+
+
+
+
+
+FILE	*funopen(__const void *,
+int (*)(void *, char *, int),
+int (*)(void *, __const char *, int),
+fpos_t (*)(void *, fpos_t, int),
+int (*)(void *));
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/secure/_stdio.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/secure/_common.h" 3
+
+# 31 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/secure/_stdio.h" 3
+
+# 42 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/secure/_stdio.h" 3
+extern int __sprintf_chk (char * , int, size_t,
+__const char * , ...);
+
+
+
+
+
+
+
+
+extern int __snprintf_chk (char * , size_t, int, size_t,
+__const char * , ...);
+
+
+
+
+
+
+
+extern int __vsprintf_chk (char * , int, size_t,
+__const char * , va_list);
+
+
+
+
+
+
+
+extern int __vsnprintf_chk (char * , size_t, int, size_t,
+__const char * , va_list);
+# 492 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+
+# 50 "cpp.c"
+
+# 1 "../../../pcc-libs/libpcc/include//stdarg.h"
+
+# 1 "../../../pcc-libs/libpcc/include//libpcc_stdarg.h"
+
+# 11 "../../../pcc-libs/libpcc/include//libpcc_stdarg.h"
+typedef __builtin_va_list va_list;
+# 1 "../../../pcc-libs/libpcc/include//stdarg.h"
+
+# 51 "cpp.c"
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdlib.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/Availability.h" 3
+
+# 61 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdlib.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types.h" 3
+
+# 63 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdlib.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/wait.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 67 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/wait.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types.h" 3
+
+# 68 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/wait.h" 3
+
+# 79 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/wait.h" 3
+typedef enum {
+P_ALL,
+P_PID,
+P_PGID
+} idtype_t;
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_pid_t.h" 3
+
+# 89 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/wait.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_id_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_id_t.h" 3
+typedef __darwin_id_t	id_t;		 
+# 90 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/wait.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/signal.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 72 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/signal.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/appleapiopts.h" 3
+
+# 73 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/signal.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/machine/signal.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/signal.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 36 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/signal.h" 3
+
+
+
+typedef int sig_atomic_t; 
+# 32 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/machine/signal.h" 3
+
+# 81 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/signal.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types.h" 3
+
+# 143 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/signal.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/machine/_mcontext.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/_mcontext.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/appleapiopts.h" 3
+
+# 32 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/_mcontext.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/mach/i386/_structs.h" 3
+
+# 43 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/mach/i386/_structs.h" 3
+struct __darwin_i386_thread_state
+{
+unsigned int	__eax;
+unsigned int	__ebx;
+unsigned int	__ecx;
+unsigned int	__edx;
+unsigned int	__edi;
+unsigned int	__esi;
+unsigned int	__ebp;
+unsigned int	__esp;
+unsigned int	__ss;
+unsigned int	__eflags;
+unsigned int	__eip;
+unsigned int	__cs;
+unsigned int	__ds;
+unsigned int	__es;
+unsigned int	__fs;
+unsigned int	__gs;
+};
+# 89 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/mach/i386/_structs.h" 3
+struct __darwin_fp_control
+{
+unsigned short		__invalid	:1,
+__denorm	:1,
+__zdiv		:1,
+__ovrfl		:1,
+__undfl		:1,
+__precis	:1,
+:2,
+__pc		:2,
+
+
+
+
+
+__rc		:2,
+
+
+
+
+
+
+:1,
+:3;
+};
+typedef struct __darwin_fp_control	__darwin_fp_control_t;
+# 147 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/mach/i386/_structs.h" 3
+struct __darwin_fp_status
+{
+unsigned short		__invalid	:1,
+__denorm	:1,
+__zdiv		:1,
+__ovrfl		:1,
+__undfl		:1,
+__precis	:1,
+__stkflt	:1,
+__errsumm	:1,
+__c0		:1,
+__c1		:1,
+__c2		:1,
+__tos		:3,
+__c3		:1,
+__busy		:1;
+};
+typedef struct __darwin_fp_status	__darwin_fp_status_t;
+# 191 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/mach/i386/_structs.h" 3
+struct __darwin_mmst_reg
+{
+char	__mmst_reg[10];
+char	__mmst_rsrv[6];
+};
+# 210 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/mach/i386/_structs.h" 3
+struct __darwin_xmm_reg
+{
+char		__xmm_reg[16];
+};
+# 232 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/mach/i386/_structs.h" 3
+struct __darwin_i386_float_state
+{
+int 			__fpu_reserved[2];
+struct __darwin_fp_control	__fpu_fcw;		 
+struct __darwin_fp_status	__fpu_fsw;		 
+__uint8_t		__fpu_ftw;		 
+__uint8_t		__fpu_rsrv1;		  
+__uint16_t		__fpu_fop;		 
+__uint32_t		__fpu_ip;		 
+__uint16_t		__fpu_cs;		 
+__uint16_t		__fpu_rsrv2;		 
+__uint32_t		__fpu_dp;		 
+__uint16_t		__fpu_ds;		 
+__uint16_t		__fpu_rsrv3;		 
+__uint32_t		__fpu_mxcsr;		 
+__uint32_t		__fpu_mxcsrmask;	 
+struct __darwin_mmst_reg	__fpu_stmm0;		 
+struct __darwin_mmst_reg	__fpu_stmm1;		 
+struct __darwin_mmst_reg	__fpu_stmm2;		 
+struct __darwin_mmst_reg	__fpu_stmm3;		 
+struct __darwin_mmst_reg	__fpu_stmm4;		 
+struct __darwin_mmst_reg	__fpu_stmm5;		 
+struct __darwin_mmst_reg	__fpu_stmm6;		 
+struct __darwin_mmst_reg	__fpu_stmm7;		 
+struct __darwin_xmm_reg		__fpu_xmm0;		 
+struct __darwin_xmm_reg		__fpu_xmm1;		 
+struct __darwin_xmm_reg		__fpu_xmm2;		 
+struct __darwin_xmm_reg		__fpu_xmm3;		 
+struct __darwin_xmm_reg		__fpu_xmm4;		 
+struct __darwin_xmm_reg		__fpu_xmm5;		 
+struct __darwin_xmm_reg		__fpu_xmm6;		 
+struct __darwin_xmm_reg		__fpu_xmm7;		 
+char			__fpu_rsrv4[14*16];	 
+int 			__fpu_reserved1;
+};
+
+
+struct __darwin_i386_avx_state
+{
+int 			__fpu_reserved[2];
+struct __darwin_fp_control	__fpu_fcw;		 
+struct __darwin_fp_status	__fpu_fsw;		 
+__uint8_t		__fpu_ftw;		 
+__uint8_t		__fpu_rsrv1;		  
+__uint16_t		__fpu_fop;		 
+__uint32_t		__fpu_ip;		 
+__uint16_t		__fpu_cs;		 
+__uint16_t		__fpu_rsrv2;		 
+__uint32_t		__fpu_dp;		 
+__uint16_t		__fpu_ds;		 
+__uint16_t		__fpu_rsrv3;		 
+__uint32_t		__fpu_mxcsr;		 
+__uint32_t		__fpu_mxcsrmask;	 
+struct __darwin_mmst_reg	__fpu_stmm0;		 
+struct __darwin_mmst_reg	__fpu_stmm1;		 
+struct __darwin_mmst_reg	__fpu_stmm2;		 
+struct __darwin_mmst_reg	__fpu_stmm3;		 
+struct __darwin_mmst_reg	__fpu_stmm4;		 
+struct __darwin_mmst_reg	__fpu_stmm5;		 
+struct __darwin_mmst_reg	__fpu_stmm6;		 
+struct __darwin_mmst_reg	__fpu_stmm7;		 
+struct __darwin_xmm_reg		__fpu_xmm0;		 
+struct __darwin_xmm_reg		__fpu_xmm1;		 
+struct __darwin_xmm_reg		__fpu_xmm2;		 
+struct __darwin_xmm_reg		__fpu_xmm3;		 
+struct __darwin_xmm_reg		__fpu_xmm4;		 
+struct __darwin_xmm_reg		__fpu_xmm5;		 
+struct __darwin_xmm_reg		__fpu_xmm6;		 
+struct __darwin_xmm_reg		__fpu_xmm7;		 
+char			__fpu_rsrv4[14*16];	 
+int 			__fpu_reserved1;
+char			__avx_reserved1[64];
+struct __darwin_xmm_reg		__fpu_ymmh0;		 
+struct __darwin_xmm_reg		__fpu_ymmh1;		 
+struct __darwin_xmm_reg		__fpu_ymmh2;		 
+struct __darwin_xmm_reg		__fpu_ymmh3;		 
+struct __darwin_xmm_reg		__fpu_ymmh4;		 
+struct __darwin_xmm_reg		__fpu_ymmh5;		 
+struct __darwin_xmm_reg		__fpu_ymmh6;		 
+struct __darwin_xmm_reg		__fpu_ymmh7;		 
+};
+# 402 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/mach/i386/_structs.h" 3
+struct __darwin_i386_exception_state
+{
+__uint16_t	__trapno;
+__uint16_t	__cpu;
+__uint32_t	__err;
+__uint32_t	__faultvaddr;
+};
+# 422 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/mach/i386/_structs.h" 3
+struct __darwin_x86_debug_state32
+{
+unsigned int	__dr0;
+unsigned int	__dr1;
+unsigned int	__dr2;
+unsigned int	__dr3;
+unsigned int	__dr4;
+unsigned int	__dr5;
+unsigned int	__dr6;
+unsigned int	__dr7;
+};
+# 454 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/mach/i386/_structs.h" 3
+struct __darwin_x86_thread_state64
+{
+__uint64_t	__rax;
+__uint64_t	__rbx;
+__uint64_t	__rcx;
+__uint64_t	__rdx;
+__uint64_t	__rdi;
+__uint64_t	__rsi;
+__uint64_t	__rbp;
+__uint64_t	__rsp;
+__uint64_t	__r8;
+__uint64_t	__r9;
+__uint64_t	__r10;
+__uint64_t	__r11;
+__uint64_t	__r12;
+__uint64_t	__r13;
+__uint64_t	__r14;
+__uint64_t	__r15;
+__uint64_t	__rip;
+__uint64_t	__rflags;
+__uint64_t	__cs;
+__uint64_t	__fs;
+__uint64_t	__gs;
+};
+# 509 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/mach/i386/_structs.h" 3
+struct __darwin_x86_float_state64
+{
+int 			__fpu_reserved[2];
+struct __darwin_fp_control	__fpu_fcw;		 
+struct __darwin_fp_status	__fpu_fsw;		 
+__uint8_t		__fpu_ftw;		 
+__uint8_t		__fpu_rsrv1;		  
+__uint16_t		__fpu_fop;		 
+
+
+__uint32_t		__fpu_ip;		 
+__uint16_t		__fpu_cs;		 
+
+__uint16_t		__fpu_rsrv2;		 
+
+
+__uint32_t		__fpu_dp;		 
+__uint16_t		__fpu_ds;		 
+
+__uint16_t		__fpu_rsrv3;		 
+__uint32_t		__fpu_mxcsr;		 
+__uint32_t		__fpu_mxcsrmask;	 
+struct __darwin_mmst_reg	__fpu_stmm0;		 
+struct __darwin_mmst_reg	__fpu_stmm1;		 
+struct __darwin_mmst_reg	__fpu_stmm2;		 
+struct __darwin_mmst_reg	__fpu_stmm3;		 
+struct __darwin_mmst_reg	__fpu_stmm4;		 
+struct __darwin_mmst_reg	__fpu_stmm5;		 
+struct __darwin_mmst_reg	__fpu_stmm6;		 
+struct __darwin_mmst_reg	__fpu_stmm7;		 
+struct __darwin_xmm_reg		__fpu_xmm0;		 
+struct __darwin_xmm_reg		__fpu_xmm1;		 
+struct __darwin_xmm_reg		__fpu_xmm2;		 
+struct __darwin_xmm_reg		__fpu_xmm3;		 
+struct __darwin_xmm_reg		__fpu_xmm4;		 
+struct __darwin_xmm_reg		__fpu_xmm5;		 
+struct __darwin_xmm_reg		__fpu_xmm6;		 
+struct __darwin_xmm_reg		__fpu_xmm7;		 
+struct __darwin_xmm_reg		__fpu_xmm8;		 
+struct __darwin_xmm_reg		__fpu_xmm9;		 
+struct __darwin_xmm_reg		__fpu_xmm10;		 
+struct __darwin_xmm_reg		__fpu_xmm11;		 
+struct __darwin_xmm_reg		__fpu_xmm12;		 
+struct __darwin_xmm_reg		__fpu_xmm13;		 
+struct __darwin_xmm_reg		__fpu_xmm14;		 
+struct __darwin_xmm_reg		__fpu_xmm15;		 
+char			__fpu_rsrv4[6*16];	 
+int 			__fpu_reserved1;
+};
+
+
+struct __darwin_x86_avx_state64
+{
+int 			__fpu_reserved[2];
+struct __darwin_fp_control	__fpu_fcw;		 
+struct __darwin_fp_status	__fpu_fsw;		 
+__uint8_t		__fpu_ftw;		 
+__uint8_t		__fpu_rsrv1;		  
+__uint16_t		__fpu_fop;		 
+
+
+__uint32_t		__fpu_ip;		 
+__uint16_t		__fpu_cs;		 
+
+__uint16_t		__fpu_rsrv2;		 
+
+
+__uint32_t		__fpu_dp;		 
+__uint16_t		__fpu_ds;		 
+
+__uint16_t		__fpu_rsrv3;		 
+__uint32_t		__fpu_mxcsr;		 
+__uint32_t		__fpu_mxcsrmask;	 
+struct __darwin_mmst_reg	__fpu_stmm0;		 
+struct __darwin_mmst_reg	__fpu_stmm1;		 
+struct __darwin_mmst_reg	__fpu_stmm2;		 
+struct __darwin_mmst_reg	__fpu_stmm3;		 
+struct __darwin_mmst_reg	__fpu_stmm4;		 
+struct __darwin_mmst_reg	__fpu_stmm5;		 
+struct __darwin_mmst_reg	__fpu_stmm6;		 
+struct __darwin_mmst_reg	__fpu_stmm7;		 
+struct __darwin_xmm_reg		__fpu_xmm0;		 
+struct __darwin_xmm_reg		__fpu_xmm1;		 
+struct __darwin_xmm_reg		__fpu_xmm2;		 
+struct __darwin_xmm_reg		__fpu_xmm3;		 
+struct __darwin_xmm_reg		__fpu_xmm4;		 
+struct __darwin_xmm_reg		__fpu_xmm5;		 
+struct __darwin_xmm_reg		__fpu_xmm6;		 
+struct __darwin_xmm_reg		__fpu_xmm7;		 
+struct __darwin_xmm_reg		__fpu_xmm8;		 
+struct __darwin_xmm_reg		__fpu_xmm9;		 
+struct __darwin_xmm_reg		__fpu_xmm10;		 
+struct __darwin_xmm_reg		__fpu_xmm11;		 
+struct __darwin_xmm_reg		__fpu_xmm12;		 
+struct __darwin_xmm_reg		__fpu_xmm13;		 
+struct __darwin_xmm_reg		__fpu_xmm14;		 
+struct __darwin_xmm_reg		__fpu_xmm15;		 
+char			__fpu_rsrv4[6*16];	 
+int 			__fpu_reserved1;
+char			__avx_reserved1[64];
+struct __darwin_xmm_reg		__fpu_ymmh0;		 
+struct __darwin_xmm_reg		__fpu_ymmh1;		 
+struct __darwin_xmm_reg		__fpu_ymmh2;		 
+struct __darwin_xmm_reg		__fpu_ymmh3;		 
+struct __darwin_xmm_reg		__fpu_ymmh4;		 
+struct __darwin_xmm_reg		__fpu_ymmh5;		 
+struct __darwin_xmm_reg		__fpu_ymmh6;		 
+struct __darwin_xmm_reg		__fpu_ymmh7;		 
+struct __darwin_xmm_reg		__fpu_ymmh8;		 
+struct __darwin_xmm_reg		__fpu_ymmh9;		 
+struct __darwin_xmm_reg		__fpu_ymmh10;		 
+struct __darwin_xmm_reg		__fpu_ymmh11;		 
+struct __darwin_xmm_reg		__fpu_ymmh12;		 
+struct __darwin_xmm_reg		__fpu_ymmh13;		 
+struct __darwin_xmm_reg		__fpu_ymmh14;		 
+struct __darwin_xmm_reg		__fpu_ymmh15;		 
+};
+# 751 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/mach/i386/_structs.h" 3
+struct __darwin_x86_exception_state64
+{
+__uint16_t	__trapno;
+__uint16_t	__cpu;
+__uint32_t	__err;
+__uint64_t	__faultvaddr;
+};
+# 771 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/mach/i386/_structs.h" 3
+struct __darwin_x86_debug_state64
+{
+__uint64_t	__dr0;
+__uint64_t	__dr1;
+__uint64_t	__dr2;
+__uint64_t	__dr3;
+__uint64_t	__dr4;
+__uint64_t	__dr5;
+__uint64_t	__dr6;
+__uint64_t	__dr7;
+};
+# 33 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/_mcontext.h" 3
+
+
+
+
+
+struct __darwin_mcontext32
+{
+struct __darwin_i386_exception_state	__es;
+struct __darwin_i386_thread_state	__ss;
+struct __darwin_i386_float_state	__fs;
+};
+
+
+struct __darwin_mcontext_avx32
+{
+struct __darwin_i386_exception_state	__es;
+struct __darwin_i386_thread_state	__ss;
+struct __darwin_i386_avx_state		__fs;
+};
+# 76 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/_mcontext.h" 3
+struct __darwin_mcontext64
+{
+struct __darwin_x86_exception_state64	__es;
+struct __darwin_x86_thread_state64	__ss;
+struct __darwin_x86_float_state64	__fs;
+};
+
+
+struct __darwin_mcontext_avx64
+{
+struct __darwin_x86_exception_state64	__es;
+struct __darwin_x86_thread_state64	__ss;
+struct __darwin_x86_avx_state64		__fs;
+};
+# 118 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/_mcontext.h" 3
+typedef struct __darwin_mcontext32	*mcontext_t;
+# 29 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/machine/_mcontext.h" 3
+
+# 145 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/signal.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_pthread/_pthread_attr_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_pthread/_pthread_attr_t.h" 3
+typedef __darwin_pthread_attr_t pthread_attr_t;
+# 147 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/signal.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_sigaltstack.h" 3
+
+# 36 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_sigaltstack.h" 3
+struct __darwin_sigaltstack
+{
+void            *ss_sp;	         
+__darwin_size_t ss_size;         
+int             ss_flags;        
+};
+typedef struct __darwin_sigaltstack	stack_t;  
+# 149 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/signal.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_ucontext.h" 3
+
+# 34 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_ucontext.h" 3
+struct __darwin_ucontext
+{
+int                     uc_onstack;
+__darwin_sigset_t       uc_sigmask;      
+struct __darwin_sigaltstack     uc_stack;        
+struct __darwin_ucontext        *uc_link;        
+__darwin_size_t	        uc_mcsize;       
+struct __darwin_mcontext32        *uc_mcontext;    
+
+
+
+};
+
+
+typedef struct __darwin_ucontext	ucontext_t;      	
+# 150 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/signal.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_pid_t.h" 3
+
+# 152 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/signal.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_sigset_t.h" 3
+
+# 153 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/signal.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_size_t.h" 3
+
+# 154 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/signal.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_uid_t.h" 3
+
+# 155 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/signal.h" 3
+
+
+union sigval {
+
+int	sival_int;
+void	*sival_ptr;
+};
+
+
+
+
+
+struct sigevent {
+int				sigev_notify;				 
+int				sigev_signo;				 
+union sigval	sigev_value;				 
+void			(*sigev_notify_function)(union sigval);	   
+pthread_attr_t	*sigev_notify_attributes;	 
+};
+
+
+typedef struct __siginfo {
+int	si_signo;		 
+int	si_errno;		 
+int	si_code;		 
+pid_t	si_pid;			 
+uid_t	si_uid;			 
+int	si_status;		 
+void	*si_addr;		 
+union sigval si_value;		 
+long	si_band;		 
+unsigned long	__pad[7];	 
+} siginfo_t;
+# 268 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/signal.h" 3
+union __sigaction_u {
+void    (*__sa_handler)(int);
+void    (*__sa_sigaction)(int, struct __siginfo *,
+void *);
+};
+
+
+struct	__sigaction {
+union __sigaction_u __sigaction_u;   
+void    (*sa_tramp)(void *, int, int, siginfo_t *, void *);
+sigset_t sa_mask;		 
+int	sa_flags;		 
+};
+
+
+
+
+struct	sigaction {
+union __sigaction_u __sigaction_u;   
+sigset_t sa_mask;		 
+int	sa_flags;		 
+};
+# 330 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/signal.h" 3
+typedef	void (*sig_t)(int);	 
+# 347 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/signal.h" 3
+struct	sigvec {
+void	(*sv_handler)(int);	 
+int	sv_mask;		 
+int	sv_flags;		 
+};
+# 366 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/signal.h" 3
+struct	sigstack {
+char	*ss_sp;			 
+int	ss_onstack;		 
+};
+# 388 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/signal.h" 3
+
+void	(*signal(int, void (*)(int)))(int);
+
+# 109 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/wait.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/resource.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/appleapiopts.h" 3
+
+# 67 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/resource.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 68 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/resource.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types.h" 3
+
+# 69 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/resource.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdint.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_int8_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_int8_t.h" 3
+typedef	__signed char		int8_t;
+# 18 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdint.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_int16_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_int16_t.h" 3
+typedef	short			int16_t;
+# 19 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdint.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_int32_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_int32_t.h" 3
+typedef	int			int32_t;
+# 20 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdint.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_int64_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_int64_t.h" 3
+typedef	long long		int64_t;
+# 21 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdint.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types/_uint8_t.h" 3
+
+# 31 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types/_uint8_t.h" 3
+typedef unsigned char uint8_t;
+# 23 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdint.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types/_uint16_t.h" 3
+
+# 31 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types/_uint16_t.h" 3
+typedef unsigned short uint16_t;
+# 24 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdint.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types/_uint32_t.h" 3
+
+# 31 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types/_uint32_t.h" 3
+typedef unsigned int uint32_t;
+# 25 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdint.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types/_uint64_t.h" 3
+
+# 26 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdint.h" 3
+
+
+
+typedef int8_t           int_least8_t;
+typedef int16_t         int_least16_t;
+typedef int32_t         int_least32_t;
+typedef int64_t         int_least64_t;
+typedef uint8_t         uint_least8_t;
+typedef uint16_t       uint_least16_t;
+typedef uint32_t       uint_least32_t;
+typedef uint64_t       uint_least64_t;
+
+
+
+typedef int8_t            int_fast8_t;
+typedef int16_t          int_fast16_t;
+typedef int32_t          int_fast32_t;
+typedef int64_t          int_fast64_t;
+typedef uint8_t          uint_fast8_t;
+typedef uint16_t        uint_fast16_t;
+typedef uint32_t        uint_fast32_t;
+typedef uint64_t        uint_fast64_t;
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types.h" 3
+
+# 52 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdint.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_intptr_t.h" 3
+
+# 53 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdint.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_uintptr_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_uintptr_t.h" 3
+typedef unsigned long		uintptr_t;
+# 54 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdint.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types/_intmax_t.h" 3
+
+# 37 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types/_intmax_t.h" 3
+typedef long long int intmax_t;
+# 58 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdint.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types/_uintmax_t.h" 3
+
+# 37 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types/_uintmax_t.h" 3
+typedef long long unsigned int uintmax_t;
+# 59 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdint.h" 3
+
+# 72 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/resource.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/Availability.h" 3
+
+# 75 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/resource.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_timeval.h" 3
+
+# 80 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/resource.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_id_t.h" 3
+
+# 83 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/resource.h" 3
+
+
+
+
+
+
+typedef __uint64_t	rlim_t;
+# 152 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/resource.h" 3
+struct	rusage {
+struct timeval ru_utime;	 
+struct timeval ru_stime;	 
+
+
+
+
+
+
+
+
+long	ru_maxrss;		 
+
+long	ru_ixrss;		 
+long	ru_idrss;		 
+long	ru_isrss;		 
+long	ru_minflt;		 
+long	ru_majflt;		 
+long	ru_nswap;		 
+long	ru_inblock;		 
+long	ru_oublock;		 
+long	ru_msgsnd;		 
+long	ru_msgrcv;		 
+long	ru_nsignals;		 
+long	ru_nvcsw;		 
+long	ru_nivcsw;		 
+
+
+};
+# 192 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/resource.h" 3
+typedef void *rusage_info_t;
+
+struct rusage_info_v0 {
+uint8_t  ri_uuid[16];
+uint64_t ri_user_time;
+uint64_t ri_system_time;
+uint64_t ri_pkg_idle_wkups;
+uint64_t ri_interrupt_wkups;
+uint64_t ri_pageins;
+uint64_t ri_wired_size;
+uint64_t ri_resident_size;	
+uint64_t ri_phys_footprint;
+uint64_t ri_proc_start_abstime;
+uint64_t ri_proc_exit_abstime;
+};
+
+struct rusage_info_v1 {
+uint8_t  ri_uuid[16];
+uint64_t ri_user_time;
+uint64_t ri_system_time;
+uint64_t ri_pkg_idle_wkups;
+uint64_t ri_interrupt_wkups;
+uint64_t ri_pageins;
+uint64_t ri_wired_size;
+uint64_t ri_resident_size;	
+uint64_t ri_phys_footprint;
+uint64_t ri_proc_start_abstime;
+uint64_t ri_proc_exit_abstime;
+uint64_t ri_child_user_time;
+uint64_t ri_child_system_time;
+uint64_t ri_child_pkg_idle_wkups;
+uint64_t ri_child_interrupt_wkups;
+uint64_t ri_child_pageins;
+uint64_t ri_child_elapsed_abstime;
+};
+
+struct rusage_info_v2 {
+uint8_t  ri_uuid[16];
+uint64_t ri_user_time;
+uint64_t ri_system_time;
+uint64_t ri_pkg_idle_wkups;
+uint64_t ri_interrupt_wkups;
+uint64_t ri_pageins;
+uint64_t ri_wired_size;
+uint64_t ri_resident_size;	
+uint64_t ri_phys_footprint;
+uint64_t ri_proc_start_abstime;
+uint64_t ri_proc_exit_abstime;
+uint64_t ri_child_user_time;
+uint64_t ri_child_system_time;
+uint64_t ri_child_pkg_idle_wkups;
+uint64_t ri_child_interrupt_wkups;
+uint64_t ri_child_pageins;
+uint64_t ri_child_elapsed_abstime;
+uint64_t ri_diskio_bytesread;
+uint64_t ri_diskio_byteswritten;
+};
+
+struct rusage_info_v3 {
+uint8_t  ri_uuid[16];
+uint64_t ri_user_time;
+uint64_t ri_system_time;
+uint64_t ri_pkg_idle_wkups;
+uint64_t ri_interrupt_wkups;
+uint64_t ri_pageins;
+uint64_t ri_wired_size;
+uint64_t ri_resident_size;	
+uint64_t ri_phys_footprint;
+uint64_t ri_proc_start_abstime;
+uint64_t ri_proc_exit_abstime;
+uint64_t ri_child_user_time;
+uint64_t ri_child_system_time;
+uint64_t ri_child_pkg_idle_wkups;
+uint64_t ri_child_interrupt_wkups;
+uint64_t ri_child_pageins;
+uint64_t ri_child_elapsed_abstime;
+uint64_t ri_diskio_bytesread;
+uint64_t ri_diskio_byteswritten;
+uint64_t ri_cpu_time_qos_default;
+uint64_t ri_cpu_time_qos_maintenance;
+uint64_t ri_cpu_time_qos_background;
+uint64_t ri_cpu_time_qos_utility;
+uint64_t ri_cpu_time_qos_legacy;
+uint64_t ri_cpu_time_qos_user_initiated;
+uint64_t ri_cpu_time_qos_user_interactive;
+uint64_t ri_billed_system_time;
+uint64_t ri_serviced_system_time;
+};
+
+typedef struct rusage_info_v3 rusage_info_current;
+# 325 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/resource.h" 3
+struct rlimit {
+rlim_t	rlim_cur;		 
+rlim_t	rlim_max;		 
+};
+# 353 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/resource.h" 3
+struct proc_rlimit_control_wakeupmon {
+uint32_t wm_flags;
+int32_t wm_rate;
+};
+# 382 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/resource.h" 3
+
+int	getpriority(int, id_t);
+
+int	getiopolicy_np(int, int) ;
+
+int	getrlimit(int, struct rlimit *) __asm("_" "x" "$UNIX2003");
+int	getrusage(int, struct rusage *);
+int	setpriority(int, id_t, int);
+
+int	setiopolicy_np(int, int, int) ;
+
+int	setrlimit(int, __const struct rlimit *) __asm("_" "x" "$UNIX2003");
+
+# 110 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/wait.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/machine/endian.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/endian.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 69 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/endian.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_endian.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 93 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_endian.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/libkern/_OSByteOrder.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types.h" 3
+
+# 40 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/libkern/_OSByteOrder.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/libkern/i386/_OSByteOrder.h" 3
+
+# 44 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/libkern/i386/_OSByteOrder.h" 3
+static __inline__
+__uint16_t
+_OSSwapInt16(
+__uint16_t        _data
+)
+{
+return ((__uint16_t)((_data << 8) | (_data >> 8)));
+}
+
+static __inline__
+__uint32_t
+_OSSwapInt32(
+__uint32_t        _data
+)
+{
+
+
+
+__asm__ ("bswap   %0" : "+r" (_data));
+return _data;
+
+}
+# 91 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/libkern/i386/_OSByteOrder.h" 3
+static __inline__
+__uint64_t
+_OSSwapInt64(
+__uint64_t        _data
+)
+{
+__asm__ ("bswap   %0" : "+r" (_data));
+return _data;
+}
+# 66 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/libkern/_OSByteOrder.h" 3
+
+# 130 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_endian.h" 3
+
+# 99 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/endian.h" 3
+
+# 35 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/machine/endian.h" 3
+
+# 186 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/wait.h" 3
+
+
+
+
+
+
+
+
+union wait {
+int	w_status;		 
+
+
+
+struct {
+
+unsigned int	w_Termsig:7,	 
+w_Coredump:1,	 
+w_Retcode:8,	 
+w_Filler:16;	 
+
+
+
+
+
+
+
+} w_T;
+
+
+
+
+
+struct {
+
+unsigned int	w_Stopval:8,	 
+w_Stopsig:8,	 
+w_Filler:16;	 
+
+
+
+
+
+
+} w_S;
+};
+# 247 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/wait.h" 3
+
+pid_t	wait(int *) __asm("_" "x"  "$UNIX2003");
+pid_t	waitpid(pid_t, int *, int) __asm("_" "x"  "$UNIX2003");
+
+int	waitid(idtype_t, id_t, siginfo_t *, int) __asm("_" "x"  "$UNIX2003");
+
+
+pid_t	wait3(int *, int, struct rusage *);
+pid_t	wait4(pid_t, int *, int, struct rusage *);
+
+
+# 65 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdlib.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/alloca.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 27 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/alloca.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types.h" 3
+
+# 28 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/alloca.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_size_t.h" 3
+
+# 29 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/alloca.h" 3
+
+
+
+void	*alloca(size_t);		 
+
+# 67 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdlib.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_size_t.h" 3
+
+# 73 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdlib.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_ct_rune_t.h" 3
+
+# 31 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_ct_rune_t.h" 3
+typedef __darwin_ct_rune_t ct_rune_t;
+# 76 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdlib.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_rune_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_rune_t.h" 3
+typedef __darwin_rune_t rune_t; 
+# 77 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdlib.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_wchar_t.h" 3
+
+# 33 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_wchar_t.h" 3
+typedef __darwin_wchar_t wchar_t;
+# 80 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdlib.h" 3
+
+
+typedef struct {
+int quot;		 
+int rem;		 
+} div_t;
+
+typedef struct {
+long quot;		 
+long rem;		 
+} ldiv_t;
+
+
+typedef struct {
+long long quot;
+long long rem;
+} lldiv_t;
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_null.h" 3
+
+# 99 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdlib.h" 3
+
+# 117 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdlib.h" 3
+extern int __mb_cur_max;
+# 127 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdlib.h" 3
+
+void	 abort(void) __attribute__((noreturn));
+int	 abs(int) __attribute__((__const));
+int	 atexit(void (*)(void));
+double	 atof(__const char *);
+int	 atoi(__const char *);
+long	 atol(__const char *);
+
+long long
+atoll(__const char *);
+
+void	*bsearch(__const void *, __const void *, size_t,
+size_t, int (*)(__const void *, __const void *));
+void	*calloc(size_t, size_t);
+div_t	 div(int, int) __attribute__((__const));
+void	 exit(int) __attribute__((noreturn));
+void	 free(void *);
+char	*getenv(__const char *);
+long	 labs(long) __attribute__((__const));
+ldiv_t	 ldiv(long, long) __attribute__((__const));
+
+long long
+llabs(long long);
+lldiv_t	 lldiv(long long, long long);
+
+void	*malloc(size_t);
+int	 mblen(__const char *, size_t);
+size_t	 mbstowcs(wchar_t *  , __const char * , size_t);
+int	 mbtowc(wchar_t * , __const char * , size_t);
+int 	 posix_memalign(void **, size_t, size_t) ;
+void	 qsort(void *, size_t, size_t,
+int (*)(__const void *, __const void *));
+int	 rand(void);
+void	*realloc(void *, size_t);
+void	 srand(unsigned);
+double	 strtod(__const char *, char **) __asm("_" "x" "$UNIX2003");
+float	 strtof(__const char *, char **) __asm("_" "x" "$UNIX2003");
+long	 strtol(__const char *, char **, int);
+long double
+strtold(__const char *, char **);
+
+long long 
+strtoll(__const char *, char **, int);
+
+unsigned long
+strtoul(__const char *, char **, int);
+
+unsigned long long
+strtoull(__const char *, char **, int);
+
+int	 system(__const char *) __asm("_" "x"  "$UNIX2003") ;
+size_t	 wcstombs(char * , __const wchar_t * , size_t);
+int	 wctomb(char *, wchar_t);
+
+
+void	_Exit(int) __attribute__((noreturn));
+long	 a64l(__const char *);
+double	 drand48(void);
+char	*ecvt(double, int, int *, int *);  
+double	 erand48(unsigned short[3]); 
+char	*fcvt(double, int, int *, int *);  
+char	*gcvt(double, int, char *);  
+int	 getsubopt(char **, char * __const *, char **);
+int	 grantpt(int);
+
+char	*initstate(unsigned, char *, size_t);  
+
+
+
+long	 jrand48(unsigned short[3]);
+char	*l64a(long);
+void	 lcong48(unsigned short[7]);
+long	 lrand48(void);
+char	*mktemp(char *);
+int	 mkstemp(char *);
+long	 mrand48(void); 
+long	 nrand48(unsigned short[3]);
+int	 posix_openpt(int);
+char	*ptsname(int);
+int	 putenv(char *) __asm("_" "x" "$UNIX2003");
+long	 random(void);
+int	 rand_r(unsigned *);
+
+char	*realpath(__const char * , char * ) __asm("_" "x" "$DARWIN_EXTSN");
+
+
+
+unsigned short
+*seed48(unsigned short[3]);
+int	 setenv(__const char *, __const char *, int) __asm("_" "x" "$UNIX2003");
+
+void	 setkey(__const char *) __asm("_" "x" "$UNIX2003");
+
+
+
+char	*setstate(__const char *);
+void	 srand48(long);
+
+void	 srandom(unsigned);
+
+
+
+int	 unlockpt(int);
+
+int	 unsetenv(__const char *) __asm("_" "x" "$UNIX2003");
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/machine/types.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/types.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/_types.h" 3
+
+# 70 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/types.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 71 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/types.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_int8_t.h" 3
+
+# 76 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/types.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_int16_t.h" 3
+
+# 77 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/types.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_int32_t.h" 3
+
+# 78 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/types.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_int64_t.h" 3
+
+# 79 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/types.h" 3
+
+
+typedef	unsigned char		u_int8_t;
+typedef	unsigned short		u_int16_t;
+typedef	unsigned int		u_int32_t;
+typedef	unsigned long long	u_int64_t;
+
+
+
+
+typedef int32_t			register_t;
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_intptr_t.h" 3
+
+# 92 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/types.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_uintptr_t.h" 3
+
+# 93 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/i386/types.h" 3
+
+
+
+
+typedef u_int64_t		user_addr_t;	
+typedef u_int64_t		user_size_t;	
+typedef int64_t			user_ssize_t;
+typedef int64_t			user_long_t;
+typedef u_int64_t		user_ulong_t;
+typedef int64_t			user_time_t;
+typedef int64_t			user_off_t;
+
+
+
+
+
+
+
+typedef u_int64_t		syscall_arg_t;
+# 35 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/machine/types.h" 3
+
+# 238 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdlib.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_dev_t.h" 3
+
+# 240 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdlib.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_mode_t.h" 3
+
+# 241 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdlib.h" 3
+
+
+u_int32_t	arc4random(void);
+void	 arc4random_addrandom(unsigned char *  , int  );
+void	 arc4random_buf(void *  , size_t  ) ;
+void	 arc4random_stir(void);
+u_int32_t
+arc4random_uniform(u_int32_t  ) ;
+
+
+
+
+
+
+
+char	*cgetcap(char *, __const char *, int);
+int	 cgetclose(void);
+int	 cgetent(char **, char **, __const char *);
+int	 cgetfirst(char **, char **);
+int	 cgetmatch(__const char *, __const char *);
+int	 cgetnext(char **, char **);
+int	 cgetnum(char *, __const char *, long *);
+int	 cgetset(__const char *);
+int	 cgetstr(char *, __const char *, char **);
+int	 cgetustr(char *, __const char *, char **);
+
+int	 daemon(int, int) __asm("_" "x" "$1050") ;
+char	*devname(dev_t, mode_t);
+char	*devname_r(dev_t, mode_t, char *buf, int len);
+char	*getbsize(int *, long *);
+int	 getloadavg(double [], int);
+__const char
+*getprogname(void);
+
+int	 heapsort(void *, size_t, size_t,
+int (*)(__const void *, __const void *));
+
+
+
+
+int	 mergesort(void *, size_t, size_t,
+int (*)(__const void *, __const void *));
+
+
+
+
+void	 psort(void *, size_t, size_t,
+int (*)(__const void *, __const void *)) ;
+
+
+
+
+void	 psort_r(void *, size_t, size_t, void *,
+int (*)(void *, __const void *, __const void *))  ;
+
+
+
+
+void	 qsort_r(void *, size_t, size_t, void *,
+int (*)(void *, __const void *, __const void *));
+int	 radixsort(__const unsigned char **, int, __const unsigned char *,
+unsigned);
+void	 setprogname(__const char *);
+int	 sradixsort(__const unsigned char **, int, __const unsigned char *,
+unsigned);
+void	 sranddev(void);
+void	 srandomdev(void);
+void	*reallocf(void *, size_t);
+
+long long
+strtoq(__const char *, char **, int);
+unsigned long long
+strtouq(__const char *, char **, int);
+
+extern char *suboptarg;		 
+void	*valloc(size_t);
+
+
+
+
+
+
+
+# 52 "cpp.c"
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/string.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types.h" 3
+
+# 61 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/string.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 62 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/string.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/Availability.h" 3
+
+# 63 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/string.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_size_t.h" 3
+
+# 64 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/string.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_null.h" 3
+
+# 65 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/string.h" 3
+
+
+
+
+
+void	*memchr(__const void *, int, size_t);
+int	 memcmp(__const void *, __const void *, size_t);
+void	*memcpy(void *, __const void *, size_t);
+void	*memmove(void *, __const void *, size_t);
+void	*memset(void *, int, size_t);
+char	*strcat(char *, __const char *);
+char	*strchr(__const char *, int);
+int	 strcmp(__const char *, __const char *);
+int	 strcoll(__const char *, __const char *);
+char	*strcpy(char *, __const char *);
+size_t	 strcspn(__const char *, __const char *);
+char	*strerror(int) __asm("_" "x" "$UNIX2003");
+size_t	 strlen(__const char *);
+char	*strncat(char *, __const char *, size_t);
+int	 strncmp(__const char *, __const char *, size_t);
+char	*strncpy(char *, __const char *, size_t);
+char	*strpbrk(__const char *, __const char *);
+char	*strrchr(__const char *, int);
+size_t	 strspn(__const char *, __const char *);
+char	*strstr(__const char *, __const char *);
+char	*strtok(char *, __const char *);
+size_t	 strxfrm(char *, __const char *, size_t);
+
+# 103 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/string.h" 3
+
+char	*strtok_r(char *, __const char *, char **);
+
+# 115 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/string.h" 3
+
+int	 strerror_r(int, char *, size_t);
+char	*strdup(__const char *);
+void	*memccpy(void *, __const void *, int, size_t);
+
+# 129 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/string.h" 3
+
+char	*stpcpy(char *, __const char *);
+char    *stpncpy(char *, __const char *, size_t) ;
+char	*strndup(__const char *, size_t) ;
+size_t   strnlen(__const char *, size_t) ;
+char	*strsignal(int sig);
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_rsize_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_rsize_t.h" 3
+typedef __darwin_size_t        rsize_t;
+# 141 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/string.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_errno_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_errno_t.h" 3
+typedef int                    errno_t;
+# 142 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/string.h" 3
+
+
+
+errno_t	memset_s(void *, rsize_t, int, rsize_t) ;
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_ssize_t.h" 3
+
+# 152 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/string.h" 3
+
+
+
+void	*memmem(__const void *, size_t, __const void *, size_t) ;
+void     memset_pattern4(void *, __const void *, size_t) ;
+void     memset_pattern8(void *, __const void *, size_t) ;
+void     memset_pattern16(void *, __const void *, size_t) ;
+
+char	*strcasestr(__const char *, __const char *);
+char	*strnstr(__const char *, __const char *, size_t);
+size_t	 strlcat(char *, __const char *, size_t);
+size_t	 strlcpy(char *, __const char *, size_t);
+void	 strmode(int, char *);
+char	*strsep(char **, __const char *);
+
+
+void	 swab(__const void * , void * , ssize_t);
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/strings.h"
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types.h" 3
+
+# 61 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/strings.h"
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 63 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/strings.h"
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/Availability.h" 3
+
+# 64 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/strings.h"
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_size_t.h" 3
+
+# 65 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/strings.h"
+
+
+
+
+
+int	 bcmp(__const void *, __const void *, size_t) ;
+void	 bcopy(__const void *, void *, size_t) ;
+void	 bzero(void *, size_t) ;
+char	*index(__const char *, int) ;
+char	*rindex(__const char *, int) ;
+
+
+int	 ffs(int);
+int	 strcasecmp(__const char *, __const char *);
+int	 strncasecmp(__const char *, __const char *, size_t);
+
+
+
+
+
+int	 ffsl(long) ;
+int	 ffsll(long long) ;
+int	 fls(int) ;
+int	 flsl(long) ;
+int	 flsll(long long) ;
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/string.h" 3
+
+# 92 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/strings.h"
+
+# 176 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/string.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/secure/_string.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/Availability.h" 3
+
+# 31 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/secure/_string.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/cdefs.h" 3
+
+# 32 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/secure/_string.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/secure/_common.h" 3
+
+# 33 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/secure/_string.h" 3
+
+# 186 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/string.h" 3
+
+# 53 "cpp.c"
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/time.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/_types.h" 3
+
+# 66 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/time.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_clock_t.h" 3
+
+# 30 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_clock_t.h" 3
+typedef __darwin_clock_t        clock_t;
+# 67 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/time.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_null.h" 3
+
+# 68 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/time.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_size_t.h" 3
+
+# 69 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/time.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_time_t.h" 3
+
+# 70 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/time.h" 3
+
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/sys/_types/_timespec.h" 3
+
+# 71 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/time.h" 3
+
+
+struct tm {
+int	tm_sec;		 
+int	tm_min;		 
+int	tm_hour;	 
+int	tm_mday;	 
+int	tm_mon;		 
+int	tm_year;	 
+int	tm_wday;	 
+int	tm_yday;	 
+int	tm_isdst;	 
+long	tm_gmtoff;	 
+char	*tm_zone;	 
+};
+# 96 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/time.h" 3
+extern char *tzname[];
+
+
+extern int getdate_err;
+
+extern long timezone __asm("_" "x" "$UNIX2003");
+
+extern int daylight;
+
+
+char *asctime(__const struct tm *);
+clock_t clock(void) __asm("_" "x" "$UNIX2003");
+char *ctime(__const time_t *);
+double difftime(time_t, time_t);
+struct tm *getdate(__const char *);
+struct tm *gmtime(__const time_t *);
+struct tm *localtime(__const time_t *);
+time_t mktime(struct tm *) __asm("_" "x" "$UNIX2003");
+size_t strftime(char * , size_t, __const char * , __const struct tm * ) __asm("_" "x" "$UNIX2003");
+char *strptime(__const char * , __const char * , struct tm * ) __asm("_" "x" "$UNIX2003");
+time_t time(time_t *);
+
+
+void tzset(void);
+
+
+
+char *asctime_r(__const struct tm * , char * );
+char *ctime_r(__const time_t *, char *);
+struct tm *gmtime_r(__const time_t * , struct tm * );
+struct tm *localtime_r(__const time_t * , struct tm * );
+
+
+time_t posix2time(time_t);
+
+
+
+void tzsetwall(void);
+time_t time2posix(time_t);
+time_t timelocal(struct tm * __const);
+time_t timegm(struct tm * __const);
+
+
+
+int nanosleep(__const struct timespec *, struct timespec *) __asm("_" "x"  "$UNIX2003");
+
+
+# 54 "cpp.c"
+
+# 1 "../../common/compat.h"
+ 
+# 56 "cpp.c"
+
+# 1 "cpp.h"
+ 
+# 1 "/Applications/Xcode-Beta.app/Contents/Developer/Platforms/MacOSX.platform/Developer/SDKs/MacOSX10.10.sdk/usr/include/stdio.h" 3
+
+# 28 "cpp.h"
+
+
+
+
+
+typedef unsigned char usch;
+
+extern	int	trulvl;
+extern	int	flslvl;
+extern	int	elflvl;
+extern	int	elslvl;
+extern	int	dflag;
+extern	int	tflag, Aflag, Cflag, Pflag;
+extern	int	Mflag, dMflag, MPflag, MMDflag;
+extern	char	*Mfile, *MPfile;
+extern	int	defining, inclevel;
+# 55 "cpp.h"
+typedef	unsigned int mvtyp;
+# 101 "cpp.h"
+extern usch spechr[];
+# 115 "cpp.h"
+struct iobuf {
+usch *buf;
+int cptr;	 
+int bsz;	 
+int ro:1, inuse:1, type:4;
+};
+struct iobuf *getobuf(int);
+void putob(struct iobuf *ob, int ch);
+void bufree(struct iobuf *iob);
+extern struct iobuf pb;
+# 138 "cpp.h"
+struct includ {
+struct includ *next;
+__const usch *fname;	 
+__const usch *orgfn;	 
+int lineno;
+int escln;		 
+int infil;
+struct iobuf *ib;
+int idx;
+void *incs;
+__const usch *fn;
+
+
+
+};
+
+
+
+extern struct includ *ifiles;
+
+
+struct symtab {
+__const usch *namep;
+mvtyp valoff;
+__const usch *file;
+int line;
+char type:4,	 
+wraps:1;	 
+unsigned char narg;	 
+};
+
+
+
+
+
+
+
+struct nd {
+int op;
+union {
+long long val;
+unsigned long long uval;
+} n;
+};
+extern struct nd yynode;
+
+
+
+
+enum { NUMBER = 257, UNUMBER, LS, RS, EQ, NE, STRING, WSPACE, CMNT, IDENT,
+OROR, ANDAND, DEFINED, LE, GE };
+
+
+
+struct symtab *lookup(__const usch *namep, int enterf);
+struct blocker;
+struct iobuf *submac(struct symtab *nl, int, struct iobuf *, int);
+struct iobuf *kfind(struct symtab *nl);
+void ppdir(void);
+
+void define(void);
+void include(void);
+void include_next(void);
+void line(void);
+
+void pushfile(__const usch *fname, __const usch *fn, int idx, void *incs);
+void prtline(int nl);
+int yylex(void);
+void cunput(int);
+int yyparse(void);
+void putch(int);
+void putstr(__const usch *s);
+usch *sheap(__const char *fmt, ...);
+struct iobuf *bsheap(struct iobuf *, __const char *fmt, ...);
+struct iobuf *strtobuf(__const usch *str, struct iobuf *iob);
+struct iobuf *buftobuf(struct iobuf *in, struct iobuf *iob);
+void warning(__const char *fmt, ...);
+void error(__const char *fmt, ...);
+int cinput(void);
+int inc2(void);
+void Ccmnt2(struct iobuf *, int);
+usch *bufid(int ch, struct iobuf *);
+usch *readid(int ch);
+struct iobuf *faststr(int bc, struct iobuf *);
+int fastnum(int ch, struct iobuf *);
+void *xrealloc(void *p, int sz);
+void *xmalloc(int sz);
+void fastscan(void);
+void cntline(void);
+struct iobuf *savln(void);
+# 57 "cpp.c"
+
+# 69 "cpp.c"
+static int	counter, didexpand;
+
+
+int tflag;	 
+# 85 "cpp.c"
+static int istty;
+int Aflag, Cflag, Eflag, Mflag, dMflag, Pflag, MPflag, MMDflag;
+char *Mfile, *MPfile;
+char *Mxfile;
+int warnings, Mxlen, skpows;
+static usch utbuf[(1 << 14)];
+struct iobuf pb   ;
+static void macstr(__const usch *s);
+# 105 "cpp.c"
+char **macptr;
+int nmacptr;
+
+mvtyp macpos;
+
+
+struct incs {
+struct incs *next;
+usch *dir;
+dev_t dev;
+ino_t ino;
+} *incdir[2];
+
+static struct symtab *filloc;
+static struct symtab *linloc;
+static struct symtab *pragloc;
+static struct symtab *defloc;
+static struct symtab *ctrloc;
+int	trulvl;
+int	flslvl;
+int	elflvl;
+int	elslvl;
+# 154 "cpp.c"
+struct blok {
+int nidx;
+struct symtab *sp;
+};
+struct blok *blokx[32];
+
+
+int blkidp;
+
+static struct iobuf *readargs(struct iobuf *, struct symtab *, __const usch **);
+static struct iobuf *exparg(int, struct iobuf *, struct iobuf *, int);
+static struct iobuf *subarg(struct symtab *sp, __const usch **args, int, int);
+static void usage(void);
+static void addidir(char *idir, struct incs **ww);
+static void vsheap(struct iobuf *, __const char *, va_list);
+static int skipws(struct iobuf *ib);
+static int getyp(usch *s);
+static void macsav(int ch);
+static void fstrstr(struct iobuf *ib, struct iobuf *ob);
+static usch *chkfile(__const usch *n1, __const usch *n2);
+
+int
+main(int argc, char **argv)
+{
+struct includ bic;
+struct iobuf *fb = getobuf(0);
+register int ch;
+__const usch *fn1, *fn2;
+char *a;
+# 199 "cpp.c"
+while ((ch = getopt(argc, argv, "ACD:d:EI:i:MPS:tU:Vvx:")) != -1) {
+switch (ch) {
+case 'A':  
+Aflag++;
+break;
+
+case 'C':  
+Cflag++;
+break;
+
+case 'E':  
+Eflag++;
+break;
+
+case 'D':  
+if ((a = strchr(optarg, '=')) != ((void *)0))
+*a = ' ';
+bsheap(fb, "#define %s%s", optarg, a ? "\n" : " 1\n");
+break;
+
+case 'i':  
+bsheap(fb, "#include \"%s\"\n", optarg);
+break;
+
+case 'U':  
+bsheap(fb, "#undef %s\n", optarg);
+break;
+
+case 'd':
+while (*optarg) {
+switch(*optarg) {
+case 'M':  
+dMflag = 1;
+Mflag = 1;
+break;
+
+default:  
+break;
+}
+optarg++;
+}
+break;
+
+case 'I':
+case 'S':
+addidir(optarg, &incdir[ch == 'I' ? 0 : 1]);
+break;
+
+case 'M':  
+Mflag++;
+break;
+
+case 'P':  
+Pflag++;
+break;
+
+case 't':
+tflag = 1;
+break;
+
+
+
+
+
+
+case 'v':
+fprintf(__stderrp, "PCC preprocessor version ""Portable C Compiler 1.2.0.DEVEL 20181210 for x86_64-pc-netbsd""\n");
+break;
+
+case 'x':
+if (strcmp(optarg, "MMD") == 0) {
+MMDflag++;
+} else if (strcmp(optarg, "MP") == 0) {
+MPflag++;
+} else if (strncmp(optarg, "MT,", 3) == 0 ||
+strncmp(optarg, "MQ,", 3) == 0) {
+int l = (int)strlen(optarg+3) + 2;
+char *cp, *up;
+
+if (optarg[1] == 'Q')
+for (cp = optarg+3; *cp; cp++)
+if (*cp == '$')
+l++;
+Mxlen += l;
+Mxfile = cp = realloc(Mxfile, Mxlen);
+for (up = Mxfile; *up; up++)
+;
+if (up != Mxfile)
+*up++ = ' ';
+for (cp = optarg+3; *cp; cp++) {
+*up++ = *cp;
+if (optarg[1] == 'Q' && *cp == '$')
+*up++ = *cp;
+}
+*up = 0;
+} else
+usage();
+break;
+
+case '?':
+default:
+usage();
+}
+}
+
+argc -= optind;
+argv += optind;
+
+filloc = lookup((__const usch *)"__FILE__", 1);
+linloc = lookup((__const usch *)"__LINE__", 1);
+pragloc = lookup((__const usch *)"_Pragma", 1);
+defloc = lookup((__const usch *)"defined", 1);
+ctrloc = lookup((__const usch *)"__COUNTER__", 1);
+
+
+
+
+
+macptr = xmalloc((nmacptr = 10) * sizeof(char **));
+__builtin___memset_chk (macptr, 0, nmacptr * sizeof(char **), __builtin_object_size (macptr, 0));
+macptr[0] = xmalloc((1 << 14));
+
+
+
+pb.buf = utbuf;
+pb.bsz = (1 << 14);
+pb.inuse = 1;
+pb.type = 3;
+# 340 "cpp.c"
+macsav(0);
+filloc->valoff = linloc->valoff = pragloc->valoff =
+ctrloc->valoff = defloc->valoff = 1;
+macstr((__const usch *)"defined");
+macsav(0);
+
+filloc->type = 5;
+linloc->type = 4;
+pragloc->type = 3;
+defloc->type = 2;
+ctrloc->type = 1;
+
+if (Mflag && !dMflag) {
+char *c;
+
+if (argc < 1)
+error("-M and no infile");
+if ((c = strrchr(argv[0], '/')) == ((void *)0))
+c = argv[0];
+else
+c++;
+Mfile = (char *)addname((usch *)c);
+if (MPflag)
+MPfile = (char *)addname((usch *)c);
+if (Mxfile)
+Mfile = Mxfile;
+if ((c = strrchr(Mfile, '.')) == ((void *)0))
+error("-M and no extension: ");
+c[1] = 'o';
+c[2] = 0;
+}
+
+if (argc == 2) {
+close(1);
+if (open(argv[1], 0x0001|0x0200, 0600) < 0)
+error("Can't creat %s", argv[1]);
+}
+istty = isatty(1);
+
+if (argc && strcmp(argv[0], "-")) {
+fn1 = fn2 = (usch *)argv[0];
+} else {
+fn1 = ((void *)0);
+fn2 = (__const usch *)"";
+}
+
+
+if (dMflag)
+write(1, fb->buf, fb->cptr);
+fb->buf[fb->cptr] = 0;
+__builtin___memset_chk (&bic, 0, sizeof(bic), __builtin_object_size (&bic, 0));
+bic.fname = bic.orgfn = (__const usch *)"<command line>";
+bic.lineno = 1;
+bic.infil = -1;
+bic.ib = fb;
+fb->bsz = fb->cptr;
+fb->cptr = 0;
+ifiles = &bic;
+fastscan();
+bufree(fb);
+ifiles = ((void *)0);
+
+
+pushfile(fn1, fn2, 0, ((void *)0));
+
+if (Mflag == 0) {
+if (skpows)
+pb.buf[pb.cptr++] = '\n';
+write(1, pb.buf, pb.cptr);
+}
+# 421 "cpp.c"
+if (Eflag && warnings > 0)
+return 2;
+
+return 0;
+}
+
+
+
+
+void
+putob(struct iobuf *ob, int ch)
+{
+if (ob->cptr == ob->bsz) {
+int sz = ob->bsz;
+switch (ob->type) {
+case 0:
+ob->buf = xrealloc(ob->buf, sz + (1 << 14)+1);
+
+ob->bsz = sz + (1 << 14);
+break;
+case 1:
+macsav(ch);
+return;
+case 2:
+error("putob");
+case 3:
+if (Mflag == 0)
+(void)write(1, ob->buf, sz);
+ob->cptr = 0;
+break;
+}
+}
+ob->buf[ob->cptr++] = ch;
+}
+
+static int niobs;
+static struct iobuf *iobs, *ioblnk;
+
+static struct iobuf *
+giob(int typ, __const usch *bp, int bsz)
+{
+struct iobuf *iob;
+
+if (ioblnk) {
+iob = ioblnk;
+ioblnk = (void *)iob->buf;
+} else {
+if (niobs == 0) {
+iobs = xmalloc((1 << 14));
+niobs = (1 << 14)/sizeof(*iob);
+}
+iob = &iobs[--niobs];
+}
+
+if (bp == ((void *)0))
+bp = xmalloc(bsz);
+iob->buf = (usch *)bp;
+iob->cptr = 0;
+iob->bsz = bsz;
+iob->ro = 0;
+iob->type = typ;
+return iob;
+}
+
+
+int nbufused;
+
+
+
+struct iobuf *
+getobuf(int type)
+{
+struct iobuf *iob = 0;
+
+switch (type) {
+case 1:
+
+
+
+iob = giob(1, ((void *)0), (1 << 14));
+
+break;
+case 0:
+nbufused++;
+iob = giob(0, ((void *)0), (1 << 14));
+iob->bsz = (1 << 14)-1;  
+break;
+case 2:
+
+
+
+iob = giob(2, ((void *)0), (1 << 14));
+
+break;
+default:
+error("getobuf");
+}
+return iob;
+}
+
+
+
+
+static struct iobuf *
+mkrobuf(__const usch *s)
+{
+struct iobuf *iob;
+
+nbufused++;
+iob = giob(0, s, strlen((char *)s));
+iob->ro = 1;
+;
+return iob;
+}
+
+
+
+
+struct iobuf *
+buftobuf(struct iobuf *in, struct iobuf *iob)
+{
+int cp;
+
+;
+if (iob == ((void *)0))
+iob = getobuf(0);
+for (cp = 0; cp < in->cptr; cp++)
+putob(iob, in->buf[cp]);
+return iob;
+}
+
+
+
+
+struct iobuf *
+strtobuf(__const usch *str, struct iobuf *iob)
+{
+if (iob == ((void *)0))
+iob = getobuf(0);
+;
+do {
+(iob->cptr == iob->bsz ? (putob(iob, *str), 1) : (iob->buf[iob->cptr++] = *str));
+} while (*str++);
+iob->cptr--;
+return iob;
+}
+
+static void
+macsav(int ch)
+{
+int cpos = ((macpos) >> 14);
+int cptr = ((macpos) & ((1 << 14)-1));
+char *mp;
+# 586 "cpp.c"
+if (cpos == nmacptr) {
+macptr = xrealloc(macptr, (nmacptr + 10) * sizeof(char **));
+__builtin___memset_chk (macptr+nmacptr, 0, 10 * sizeof(char **), __builtin_object_size (macptr+nmacptr, 0));
+nmacptr += 10;
+}
+if ((mp = macptr[cpos]) == ((void *)0))
+mp = macptr[cpos] = xmalloc((1 << 14));
+
+mp[cptr] = ch, macpos++;
+}
+
+static void                     
+macstr(__const usch *s)
+{
+do {
+macsav(*s);
+} while (*s++ != 0);
+macpos--;
+}
+
+static int
+macget(mvtyp a)
+{
+
+
+
+
+return macptr[((a) >> 14)][((a) & ((1 << 14)-1))];
+
+}
+
+
+
+
+
+static struct iobuf *
+macrepbuf(mvtyp p)
+{
+struct iobuf *ob;
+int ch;
+
+ob = getobuf(0);
+while ((ch = macget(p++))) {
+putob(ob, ch);
+if (ch == 1)
+putob(ob, macget(p++));
+}
+putob(ob, 0);
+ob->cptr = 0;
+return ob;
+}
+
+
+
+
+
+void
+bufree(struct iobuf *iob)
+{
+if (iob->type == 0)
+nbufused--;
+if (iob->ro == 0)
+free(iob->buf);
+iob->buf = (void *)ioblnk;
+ioblnk = iob;
+}
+
+static void
+addidir(char *idir, struct incs **ww)
+{
+struct incs *w;
+struct stat st;
+
+if (stat(idir, &st) == -1 || !(((st.st_mode) & 0170000) == 0040000))
+return;  
+if (*ww != ((void *)0)) {
+for (w = *ww; w->next; w = w->next) {
+
+
+
+
+if (w->dev == st.st_dev && w->ino == st.st_ino)
+return;
+
+}
+
+
+
+
+if (w->dev == st.st_dev && w->ino == st.st_ino)
+return;
+
+ww = &w->next;
+}
+if ((w = calloc(sizeof(struct incs), 1)) == ((void *)0))
+error("couldn't add path %s", idir);
+w->dir = (usch *)idir;
+w->dev = st.st_dev;
+w->ino = st.st_ino;
+*ww = w;
+}
+
+void
+line(void)
+{
+struct iobuf *ib, *ob;
+usch *inp;
+int n, ln, oidx;
+
+oidx = ifiles->idx;
+ob = savln();
+ob->cptr = 0;
+exparg(1, ob, ib = getobuf(0), 0);
+inp = ib->buf;
+
+while ((spechr[*inp] & (0004)))
+inp++;
+
+n = 0;
+while ((spechr[*inp] & 0100))
+n = n * 10 + *inp++ - '0';
+
+
+if (n < 1 || n > 2147483647L)
+goto bad;
+
+while ((spechr[*inp] & (0004)))
+inp++;
+
+ln = n;
+ifiles->escln = 0;
+
+if (*inp == 0)
+goto out;
+
+if (getyp(inp) != STRING)
+goto bad;
+
+if (*inp != '\"')
+warning("#line only allows character literals");
+
+ob->cptr = 0;
+ib->cptr = (int) (inp - ib->buf);
+fstrstr(ib, ob);
+inp = ib->buf + ib->cptr;
+ob->buf[--ob->cptr] = 0;  
+
+if (strcmp((char *)ifiles->fname, (char *)ob->buf+1))
+ifiles->fname = addname(ob->buf+1);
+
+while ((spechr[*inp] & (0004)))
+inp++;
+
+if (*inp == 0)
+goto out;
+
+if (*inp < '0' || *inp > '9')
+goto bad;
+
+if (*inp++ == '3')
+ifiles->idx = 1;
+
+if (*inp != 0)
+goto bad;
+
+out:	ifiles->lineno = ln;
+prtline(1);
+ifiles->idx = oidx;
+ifiles->lineno--;
+bufree(ob);
+bufree(ib);
+return;
+
+bad:	error("bad #line");
+}
+# 817 "cpp.c"
+static int
+fsrch(__const usch *fn, int idx, struct incs *w)
+{
+usch *res;
+int i;
+
+for (i = idx; i < 2; i++) {
+if (i > idx)
+w = incdir[i];
+for (; w; w = w->next) {
+if ((res = chkfile(fn, w->dir)) != ((void *)0)) {
+pushfile(res, fn, i, w->next);
+return 1;
+}
+}
+}
+# 861 "cpp.c"
+return 0;
+}
+
+static void
+prem(void)
+{
+error("premature EOF");
+}
+
+static struct iobuf *
+incfn(void)
+{
+struct iobuf *ob;
+struct symtab *nl;
+usch *dp;
+int c;
+
+if (spechr[c = skipws(((void *)0))] & 0020) {
+dp = readid(c);
+if ((nl = lookup(dp, 0)) == ((void *)0))
+return ((void *)0);
+
+if ((ob = kfind(nl)) == 0)
+return ((void *)0);
+} else {
+ob = getobuf(0);
+putob(ob, c);
+while ((c = cinput()) && c != '\n')
+putob(ob, c);
+if (c != '\n')
+return ((void *)0);
+cunput(c);
+}
+
+
+while (0 < ob->cptr && ((ob->buf[ob->cptr-1]) == '\t' || (ob->buf[ob->cptr-1]) == ' '))
+ob->cptr--;
+
+if (ob->buf[0] != '\"' && ob->buf[0] != '<')
+return ((void *)0);
+if (ob->buf[ob->cptr-1] != '\"' && ob->buf[ob->cptr-1] != '>')
+return ((void *)0);
+ob->buf[ob->cptr-1] = 0;
+return ob;
+}
+
+
+
+
+
+static usch *
+chkfile(__const usch *n1, __const usch *n2)
+{
+struct iobuf *ob;
+usch *res = ((void *)0);
+
+if (n2 != ((void *)0)) {
+ob = bsheap(((void *)0), "%s/%s", n2, n1);
+} else
+ob = strtobuf(n1, ((void *)0));
+if (access((char *)ob->buf, (1<<2)) == 0)
+res = addname(ob->buf);
+bufree(ob);
+return res;
+}
+
+
+
+
+
+
+void
+include(void)
+{
+struct iobuf *ob;
+usch *fn, *nm = ((void *)0);
+
+if (flslvl)
+return;
+
+if ((ob = incfn()) == ((void *)0))  
+error("bad #include");
+
+if (ob->buf[1] == '/') {
+if ((fn = chkfile(&ob->buf[1], 0)) != ((void *)0))
+goto okret;
+}
+if (ob->buf[0] == '\"') {
+if ((nm = (usch *)strrchr((char *)ifiles->orgfn, '/'))) {
+*nm = 0;
+fn = chkfile(&ob->buf[1], ifiles->orgfn);
+*nm = '/';
+} else 
+fn = chkfile(&ob->buf[1], 0);
+if (fn != ((void *)0))
+goto okret;
+}
+fn = addname(&ob->buf[1]);
+bufree(ob);
+if (fsrch(fn, 0, incdir[0]))
+goto prt;
+
+error("cannot find '%s'", fn);
+
+
+okret:	bufree(ob);
+pushfile(fn, fn, 0, ((void *)0));
+prt:	prtline(1);
+}
+
+void
+include_next(void)
+{
+struct iobuf *ob;
+usch *fn;
+
+if (flslvl)
+return;
+
+if ((ob = incfn()) == ((void *)0))  
+error("bad #include_next");
+
+fn = addname(&ob->buf[1]);
+bufree(ob);
+if (fsrch(fn, ifiles->idx, ifiles->incs) == 0)
+error("cannot find '%s'", &ob->buf[1]);
+
+prtline(1);
+}
+
+
+
+
+static int
+cmprepl(mvtyp oin, mvtyp nin)
+{
+int o, n;
+
+for (; ; oin++, nin++) {
+
+o = macget(oin);
+n = macget(nin);
+if (o == '/' && macget(oin+1) == '*') {
+oin+=2;
+while (macget(oin) != '*' || macget(oin+1) != '/')
+oin++;
+oin += 2;
+}
+if (n == '/' && macget(nin+1) == '*') {
+nin+=2;
+while (macget(nin) != '*' || macget(nin+1) != '/')
+nin++;
+nin += 2;
+}
+while ((o = macget(oin)) == ' ' || o == '\t')
+oin++;
+while ((n = macget(nin)) == ' ' || n == '\t')
+nin++;
+if (o != n)
+return 1;
+if (o == 0)
+break;
+}
+return 0;
+}
+
+static int
+isell(void)
+{
+if (cinput() != '.' || cinput() != '.')
+return 0;
+return 1;
+}
+
+static int
+skipwscmnt(struct iobuf *ib)
+{
+
+return skipws(ib);
+}
+
+static int
+findarg(usch *s, struct iobuf *ab, int *arg, int narg)
+{
+int i;
+
+for (i = 0; i < narg; i++)
+if (strcmp((char *)s, (char *)ab->buf + arg[i]) == 0)
+return i;
+return -1;
+}
+
+static void
+delews(mvtyp beg)
+{
+int c;
+mvtyp lastnonws = beg;
+
+macsav(0);
+for (;;beg++) {
+if ((c = macget(beg)) == 0) {
+macpos = ++lastnonws;
+return;
+}
+if (c == 1)
+beg++;
+if (!(spechr[c] & (0004)))
+lastnonws = beg;
+}
+}
+
+
+
+
+
+
+void
+define(void)
+{
+extern int incmnt;
+struct iobuf *ab;
+struct symtab *np;
+usch cc[2], *vararg, *dp;
+int arg[128+1];
+int c, i, redef, oCflag, t;
+int type, narg;
+int wascon;
+mvtyp begpos;
+
+if (flslvl)
+return;
+
+oCflag = Cflag, Cflag = 0;  
+if (!(spechr[c = skipws(0)] & 0020))
+goto bad;
+
+dp = readid(c);
+np = lookup(dp, 1);
+if (np->valoff) {
+redef = 1;
+} else {
+np->namep = addname(dp);
+redef = 0;
+}
+
+type = 6;
+narg = 0;
+ab = getobuf(0);
+vararg = ((void *)0);
+if ((c = cinput()) == '(') {
+type = 0;
+
+c = skipws(0);
+for (;;) {
+switch (c) {
+case ')':
+break;
+case '.':
+if (isell() == 0 || (c = skipws(0)) != ')')
+goto bad;
+vararg = (usch *)"__VA_ARGS__";
+break;
+default:
+if (!(spechr[c] & 0020))
+goto bad;
+
+dp = bufid(c, ab);
+
+if (findarg(dp, ab, arg, narg) >= 0)
+error("Duplicate parameter \"%s\"", dp);
+if (narg == 128)
+error("Too many macro args");
+putob(ab, 0);
+arg[narg++] = (int)(dp - ab->buf);
+switch ((c = skipws(0))) {
+case ',': break;
+case ')': continue;
+case '.':
+if (isell() == 0 || skipws(0) != ')')
+goto bad;
+vararg = ab->buf + arg[--narg];
+c = ')';
+continue;
+default:
+goto bad;
+}
+c = skipws(0);
+}
+if (c == ')')
+break;
+}
+c = skipws(0);
+} else if (c == '\n') {
+
+;
+} else if (c == 0) {
+prem();
+} else if (!((c) == '\t' || (c) == ' '))
+goto bad;
+
+if (tflag == 0)
+Cflag = oCflag;  
+else
+Cflag = 1;  
+
+begpos = macpos;
+if (((c) == '\t' || (c) == ' '))
+c = skipwscmnt(0);
+
+
+wascon = 0;
+while (c != '\n') {
+incmnt++;
+cc[0] = c, cc[1] = cinput();
+incmnt--;
+t = getyp(cc);
+cunput(cc[1]);
+
+switch (t) {
+case ' ':
+case '\t':
+macsav(' ');  
+while ((c = cinput()) == ' ' || c == '\t')
+;
+continue;
+
+case '#':
+if (cc[1] == '#') {
+
+(void)cinput();  
+delews(begpos);
+macsav(2);
+if ((spechr[c = skipws(0)] & 0020) && type == 0)
+wascon = 1;
+if (c == '\n')
+goto bad;  
+continue;
+}
+
+if (type == 6) {
+
+macsav('#');
+break;
+}
+
+
+macsav(3);
+c = skipws(0);  
+if (!(spechr[c] & 0020))
+goto bad;
+dp = readid(c);
+if (vararg && strcmp((char *)dp, (char *)vararg) == 0) {
+macsav(1);
+macsav(253);
+macsav(3);
+break;
+
+}
+if ((i = findarg(dp, ab, arg, narg)) < 0)
+goto bad;
+macsav(1);
+macsav(i);
+macsav(3);
+break;
+
+case CMNT:
+if (oCflag)
+macsav(c);
+c = cinput();
+if (c == '/') {
+do {
+if (oCflag)
+macsav(c);
+c = cinput();
+} while (c && c != '\n');
+if (c == 0)
+goto bad;
+continue;
+} else {
+if (oCflag)
+macsav(c);
+for (;;) {
+c = cinput();
+if (oCflag)
+macsav(c);
+back:					if (c == '*') {
+c = cinput();
+if (oCflag)
+macsav(c);
+if (c == '/')
+break;
+if (c == '*')
+goto back;
+}
+}
+}
+break;
+
+case NUMBER: 
+if (c == '.')
+macsav(c), c = cinput();
+for (;;) {
+macsav(i = c), c = cinput();
+if (c == '-' || c == '+') {
+if ((i & 0337) != 'E' && i != 'P')
+break;
+} else if ((c != '.') && ((spechr[c] & 0010) == 0))
+break;
+}
+continue;
+
+case STRING:
+if (c == 'L' || c == 'u' || c == 'U') {
+macsav(c);
+if ((c = cinput()) == '8') {
+macsav(c);
+c = cinput();
+}
+}
+if (tflag) {
+macsav(c);
+} else {
+extern int instr;
+int bc;
+if (c == 'u' || c == 'U' || c == 'L') {
+macsav(c), c = cinput();
+if (c == '8')
+macsav(c), c = cinput();
+}
+bc = c;
+instr = 1;
+macsav(c), c = cinput();
+while (c != bc) {
+if (c == '\\')
+macsav(c), c = cinput();
+else if (c == '\n')
+goto bad;
+macsav(c), c = cinput();
+}
+macsav(c);
+instr = 0;
+}
+break;
+
+case IDENT:
+dp = readid(c);
+if (type == 6) {
+macstr(dp);
+break;  
+}
+if (vararg && strcmp((char *)dp, (char *)vararg) == 0) {
+macsav(1);
+macsav(wascon ? 254 : 253);
+break;
+}
+
+
+if ((i = findarg(dp, ab, arg, narg)) < 0) {
+macstr(dp);
+break;
+}
+macsav(1);
+macsav(i);
+break;
+
+case 0:
+goto bad;
+
+default:
+macsav(c);
+break;
+}
+wascon = 0;
+c = cinput();
+}
+cunput(c);
+
+delews(begpos);
+
+Cflag = oCflag;  
+
+macsav(0);
+if (vararg)
+type = 7;
+
+if (macget(begpos) == 2)
+goto bad;  
+
+if (redef && ifiles->idx != 1) {
+if (cmprepl(np->valoff, begpos) || 
+np->type != type || np->narg != narg) {  
+np->valoff = begpos;
+warning("%s redefined (previously defined at \"%s\" line %d)",
+np->namep, np->file, np->line);
+} else
+macpos = begpos;   
+} else
+np->valoff = begpos;
+np->type = type;
+np->narg = narg;
+# 1377 "cpp.c"
+bufree(ab);
+return;
+
+bad:	error("bad #define");
+}
+
+void
+warning(__const char *fmt, ...)
+{
+va_list ap;
+
+if (ifiles != ((void *)0))
+fprintf(__stderrp, "%s:%d: warning: ",
+ifiles->fname, ifiles->lineno);
+
+__builtin_stdarg_start((ap), fmt);
+vfprintf(__stderrp, fmt, ap);
+__builtin_va_end((ap));
+fputc('\n', __stderrp);
+
+warnings++;
+}
+
+void
+error(__const char *fmt, ...)
+{
+va_list ap;
+
+write(1, pb.buf, pb.cptr);
+if (ifiles != ((void *)0))
+fprintf(__stderrp, "%s:%d: error: ",
+ifiles->fname, ifiles->lineno);
+
+__builtin_stdarg_start((ap), fmt);
+vfprintf(__stderrp, fmt, ap);
+__builtin_va_end((ap));
+fputc('\n', __stderrp);
+exit(1);
+}
+
+static int
+pragwin(struct iobuf *ib)
+{
+return ib ? ib->buf[ib->cptr++] : cinput();
+}
+
+static int
+skipws(struct iobuf *ib)
+{
+int t;
+
+while ((t = pragwin(ib)) == ' ' || t == '\t')
+;
+return t;
+}
+
+
+
+
+
+static void
+pragoper(struct iobuf *ib)
+{
+int t;
+
+if (skipws(ib) != '(' || ((t = skipws(ib)) != '\"' && t != 'L'))
+goto err;
+if (t == 'L' && (t = pragwin(ib)) != '\"')
+goto err;
+putstr((usch *)"\n#pragma ");
+while ((t = pragwin(ib)) != '\"') {
+if (t == 4 || t == 5) {
+pragwin(ib);
+if (t == 5)
+pragwin(ib);
+continue;
+}
+if (t == '\"')
+continue;
+if (t == '\\') {
+if ((t = pragwin(ib)) != '\"' && t != '\\')
+putch('\\');
+}
+putch(t);
+}
+prtline(1);
+if (skipws(ib) == ')')
+return;
+
+err:	error("_Pragma() syntax error");
+}
+# 1487 "cpp.c"
+static int
+expok(struct symtab *sp, int id)
+{
+
+if (id == 0)
+return 1;
+
+
+
+
+for (; id; id = blokx[((id) / ((1 << 14)/sizeof(struct blok)))][((id) & (((1 << 14)/sizeof(struct blok))-1))].nidx) {
+if (blokx[((id) / ((1 << 14)/sizeof(struct blok)))][((id) & (((1 << 14)/sizeof(struct blok))-1))].sp == sp)
+return 0;
+}
+return 1;
+}
+
+
+
+static int
+blkget(struct symtab *sp, int id)
+{
+int upper = ((blkidp) / ((1 << 14)/sizeof(struct blok)));
+int off = ((blkidp) & (((1 << 14)/sizeof(struct blok))-1));
+
+if (upper == 32)
+error("too complex macro");
+if (blokx[upper] == ((void *)0))
+blokx[upper] = xmalloc((1 << 14));
+blokx[upper][off].sp = sp;
+blokx[upper][off].nidx = id;
+return blkidp++;
+}
+
+static int
+mergeadd(int l, int m)
+{
+
+;
+
+
+
+
+
+
+if (l == 0)
+return m;
+if (m == 0 || l == m)
+return l;
+
+for (; m; m = blokx[((m) / ((1 << 14)/sizeof(struct blok)))][((m) & (((1 << 14)/sizeof(struct blok))-1))].nidx)
+l = blkget(blokx[((m) / ((1 << 14)/sizeof(struct blok)))][((m) & (((1 << 14)/sizeof(struct blok))-1))].sp, l);
+
+;
+
+
+
+
+return l;
+}
+
+static void
+storeblk(int l, struct iobuf *ob)
+{
+;
+if (l == 0)
+return;
+if (l > 255) {
+putob(ob, 5);
+putob(ob, l >> 8);
+} else
+putob(ob, 4);
+putob(ob, l & 255);
+}
+
+
+
+
+static struct iobuf *
+unfname(void)
+{
+struct iobuf *ob = getobuf(0);
+__const usch *bp = ifiles->fname;
+
+putob(ob, '\"');
+for (; *bp; bp++) {
+if (*bp == '\"' || *bp == '\'' || *bp == '\\')
+putob(ob, '\\');
+putob(ob, *bp);
+}
+putob(ob, '\"');
+return ob;
+}
+
+
+
+
+
+static void
+fstrnum(struct iobuf *ib, struct iobuf *ob)  
+{	
+usch *s = ib->buf+ib->cptr;
+int c2;
+
+if (*s == '.') {
+
+putob(ob, *s++);
+}
+for (;;) {
+putob(ob, *s++);
+if ((c2 = (*s & 0337)) == 'E' || c2 == 'P') {
+if (s[1] != '-' && s[1] != '+')
+break;
+putob(ob, *s++);
+} else if ((*s != '.') && ((spechr[*s] & 0010) == 0))
+break;
+}
+ib->cptr = (int)(s - ib->buf);
+}
+
+
+
+
+
+static void
+fstrstr(struct iobuf *ib, struct iobuf *ob)
+{
+usch *s = ib->buf+ib->cptr;
+int ch;
+
+if (*s == 'L' || *s == 'U' || *s == 'u')
+putob(ob, *s++);
+if (*s == '8')
+putob(ob, *s++);
+ch = *s;
+putob(ob, *s++);
+while (*s != ch) {
+if (*s == '\\')
+putob(ob, *s++);
+putob(ob, *s++);
+}
+putob(ob, *s++);
+ib->cptr = (int)(s - ib->buf);
+}
+
+
+
+
+static void
+fcmnt(struct iobuf *ib, struct iobuf *ob)
+{
+usch *s = ib->buf+ib->cptr;
+
+putob(ob, *s++);  
+putob(ob, *s++);  
+for (;;s++) {
+putob(ob, *s);
+if (s[-1] == '*' && *s == '/')
+break;
+}
+ib->cptr = (int)(s - ib->buf + 1);
+}
+
+static int
+getyp(usch *s)
+{
+
+if ((spechr[*s] & 0020)) return IDENT;
+if ((*s == 'L' || *s == 'U' || *s == 'u') &&
+(s[1] == '\'' || s[1] == '\"')) return STRING;
+if (s[0] == 'u' && s[1] == '8' && s[2] == '\"') return STRING;
+if (s[0] == '\'' || s[0] == '\"') return STRING;
+if (spechr[*s] & 0100) return NUMBER;
+if (*s == '.' && (spechr[s[1]] & 0100)) return NUMBER;
+if (*s == '/' && (s[1] == '/' || s[1] == '*')) return CMNT;
+return *s;
+
+}
+
+
+
+
+
+
+
+static struct symtab *
+loopover(struct iobuf *ib, struct iobuf *ob)
+{
+struct iobuf *xb, *xob;
+struct symtab *sp;
+usch *cp;
+int l, c, t, cn;
+
+ib->cptr = 0;  
+
+
+
+
+
+
+
+
+xb = getobuf(0);
+while ((c = ib->buf[ib->cptr])) {
+switch (t = getyp(ib->buf+ib->cptr)) {
+case CMNT:
+fcmnt(ib, ob);
+continue;
+case NUMBER:
+fstrnum(ib, ob);
+continue;
+case STRING:
+xb->cptr = 0;
+fstrstr(ib, xb);
+xb->buf[xb->cptr] = 0;
+for (cp = xb->buf; *cp; cp++) {
+if (*cp <= 5) {
+if (*cp == 4)
+cp++;
+if (*cp == 5)
+cp++, cp++;
+continue;
+}
+putob(ob, *cp);
+}
+continue;
+case 4:
+case 5:
+l = ib->buf[++ib->cptr];
+if (t == 5)
+l = (l << 8) | ib->buf[++ib->cptr];
+ib->cptr++;
+
+case IDENT:
+if (t == IDENT)
+l = 0;
+# 1732 "cpp.c"
+for (cn = ib->cptr;
+(spechr[ib->buf[ib->cptr]] & 0010); ib->cptr++)
+;
+if ((sp = lookup(cn+ib->buf, 0)) == ((void *)0)) {
+sstr:				for (; cn < ib->cptr; cn++)
+putob(ob, ib->buf[cn]);
+continue;
+}
+if (expok(sp, l) == 0) {
+
+goto sstr;
+} else {
+if (sp->type != 6) {
+cn = ib->cptr;
+while (((ib->buf[ib->cptr]) == '\t' || (ib->buf[ib->cptr]) == ' '))
+ib->cptr++;
+if (ib->buf[ib->cptr] == 0) {
+bufree(xb);
+return sp;
+}
+ib->cptr = cn;
+}
+newmac:				if ((xob = submac(sp, 1, ib, 0)) == ((void *)0)) {
+strtobuf((usch *)sp->namep, ob);
+} else {
+sp = loopover(xob, ob);
+bufree(xob);
+if (sp != ((void *)0))
+goto newmac;
+}
+}
+continue;
+default:
+putob(ob, c);
+}
+
+ib->cptr++;
+}
+
+bufree(xb);
+;
+return 0;
+}
+
+
+
+
+
+
+
+
+struct iobuf *
+kfind(struct symtab *sp)
+{
+extern int inexpr;
+struct iobuf *ib, *ob, *outb, *ab;
+__const usch *argary[128+1];
+int c, n = 0;
+int l;
+
+blkidp = 1;
+outb = ((void *)0);
+;
+switch ((unsigned int)sp->type) {
+case 5:
+ob = unfname();
+return ob;
+
+case 4:
+return bsheap(((void *)0), "%d", ifiles->lineno);
+
+case 3:
+pragoper(((void *)0));
+return getobuf(0);
+
+case 2:
+case 6:
+l = blkget(sp, 0);
+ib = macrepbuf(sp->valoff);
+ob = getobuf(0);
+ob = exparg(1, ib, ob, l);
+bufree(ib);
+break;
+
+case 1:
+return bsheap(((void *)0), "%d", counter++);
+
+default:
+
+while ((spechr[c = cinput()] & (0004)))
+if (c == '\n')
+n++;
+if (c != '(') {
+if (inexpr == 0)
+putstr(sp->namep);
+if (n == 0)
+putch(' ');
+else for (ifiles->lineno += n; n; n--)
+putch('\n');
+cunput(c);
+return 0;  
+}
+
+
+again:		if ((ab = readargs(((void *)0), sp, argary)) == 0)
+error("readargs");
+
+l = blkget(sp, 0);
+ib = subarg(sp, argary, 1, l);
+bufree(ab);
+ob = getobuf(0);
+ob = exparg(1, ib, ob, l);
+bufree(ib);
+break;
+}
+
+
+
+
+
+putob(ob, 0);  
+
+if (outb == ((void *)0))
+outb = getobuf(0);
+
+if ((sp = loopover(ob, outb))) {
+
+while ((spechr[c = cinput()] & (0004)))
+if (c == '\n')
+n++;
+if (c == '(') {
+bufree(ob);
+goto again;
+}
+cunput(c);
+strtobuf((usch *)sp->namep, outb);
+}
+bufree(ob);
+
+for (ifiles->lineno += n; n; n--)
+putob(outb, '\n');
+if (nbufused != 1)
+error("lost buffer");
+return outb;
+}
+
+
+
+
+
+
+
+struct iobuf *
+submac(struct symtab *sp, int lvl, struct iobuf *ib, int l)
+{
+int bl;
+struct iobuf *ob, *ab;
+__const usch *argary[128+1];
+int cn;
+
+;
+switch ((unsigned int)sp->type) {
+case 5:
+ob = unfname();
+break;
+case 4:
+ob = bsheap(((void *)0), "%d", ifiles->lineno);
+break;
+case 3:
+pragoper(ib);
+ob = getobuf(0);
+break;
+case 6:
+bl = blkget(sp, l);
+ib = macrepbuf(sp->valoff);
+ob = getobuf(0);
+;
+ob = exparg(lvl+1, ib, ob, bl);
+bufree(ib);
+;
+break;
+case 1:
+ob = bsheap(((void *)0), "%d", counter++);
+break;
+default:
+cn = ib->cptr;
+while ((spechr[ib->buf[ib->cptr]] & (0004)))
+ib->cptr++;
+if (ib->buf[ib->cptr] != '(') {
+ib->cptr = cn;
+return 0;
+}
+cn = ib->cptr++;
+if ((ab = readargs(ib, sp, argary)) == 0) {
+
+ib->cptr = cn;  
+return 0;
+}
+bl = blkget(sp, l);
+ib = subarg(sp, argary, lvl+1, bl);
+bufree(ab);
+
+ob = getobuf(0);
+;
+ob = exparg(lvl+1, ib, ob, bl);
+bufree(ib);
+;
+break;
+}
+putob(ob, 0);
+ob->cptr--;
+
+return ob;
+}
+
+static int
+skpws(void)
+{
+int c;
+while ((c = cinput()) == ' ' || c == '\t')
+;
+return c;
+}
+
+
+
+
+
+struct iobuf *
+readargs(struct iobuf *in, struct symtab *sp, __const usch **args)
+{
+struct iobuf *ab, *saved;
+int infil, c, i, j, plev, narg, ellips = 0;
+int argary[128+1];
+
+;
+narg = sp->narg;
+ellips = sp->type == 7;
+
+saved = ifiles->ib;
+infil = ifiles->infil;
+if (in)
+ifiles->ib = in, ifiles->infil = -1;
+# 1987 "cpp.c"
+ab = getobuf(0);
+c = '(';
+for (i = 0; i < narg && c != ')'; i++) {
+argary[i] = ab->cptr;
+plev = 0;
+
+c = skpws();
+for (;;) {
+if (plev == 0 && (c == ')' || c == ','))
+break;
+if (c == '(') plev++;
+if (c == ')') plev--;
+switch (c) {
+case 0:
+if (in) {
+in->cptr--;  
+ifiles->ib = saved;
+in = ((void *)0);
+} else
+error("eof in macro");
+break;
+case 5:
+case 4:
+putob(ab, c);
+putob(ab, ifiles->ib->buf[ifiles->ib->cptr++]);
+if (c == 5)
+putob(ab, ifiles->ib->buf[ifiles->ib->cptr++]);
+break;
+case '/':
+if ((c = cinput()) == '*' || c == '/')
+Ccmnt2(ab, c);
+else {
+putob(ab, '/');
+cunput(c);
+}
+break;
+case '\n':
+ifiles->escln++;
+c = skpws();
+if (c == '#') {
+ppdir();
+} else {
+
+if (argary[i] != ab->cptr)
+putob(ab, ' ');
+continue;
+}
+break;
+case '\"':
+case '\'':
+faststr(c, ab);
+break;
+default:
+if ((spechr[c] & 0020)) {
+bufid(c, ab);
+} else
+putob(ab, c);
+break;
+}
+c = cinput();
+}
+
+while (argary[i] < ab->cptr && (spechr[ab->buf[ab->cptr-1]] & (0004)))
+ab->cptr--;
+putob(ab, '\0');
+
+
+
+
+
+
+
+}
+
+
+argary[i] = ab->cptr;
+putob(ab, 0);
+ab->cptr--;
+if (ellips && c != ')') {
+plev = 0;
+c = skpws();
+for (;;) {
+if ((plev == 0 && c == ')') || c == 0)
+break;
+if (c == '(') plev++;
+if (c == ')') plev--;
+if (c == '\"' || c == '\'') {
+faststr(c, ab);
+} else
+putob(ab, c);
+if ((c = cinput()) == '\n')
+ifiles->escln++, c = ' ';
+}
+if (c == 0)
+error("unterminated macro invocation");
+while (argary[i] < ab->cptr && (spechr[ab->buf[ab->cptr-1]] & (0004)))
+ab->cptr--;
+putob(ab, '\0');
+
+
+
+
+
+
+
+}
+if (ellips)
+i++;
+if (narg == 0 && ellips == 0)
+c = skpws();
+
+if (c != ')' || (i != narg && ellips == 0) || (i < narg && ellips == 1))
+error("wrong arg count");
+for (j = 0; j < i; j++)
+args[j] = ab->buf + argary[j];
+ifiles->ib = saved, ifiles->infil = infil;
+return ab;
+}
+
+
+
+
+static void
+escstr(__const usch *bp, struct iobuf *ob)
+{
+int instr = 0;
+
+while (*bp) {
+if (!instr && ((*bp) == '\t' || (*bp) == ' ')) {
+while (((*bp) == '\t' || (*bp) == ' '))
+bp++;
+putob(ob, ' ');
+}
+
+if (*bp == '\'' || *bp == '"') {
+instr ^= 1;
+if (*bp == '"')
+putob(ob, '\\');
+} 
+if (instr && *bp == '\\') {
+putob(ob, *bp);
+if (bp[1] == '\"') 
+putob(ob, *bp), putob(ob, *bp++);
+}
+putob(ob, *bp);
+bp++;
+}
+}
+
+
+
+
+
+
+
+struct iobuf *
+subarg(struct symtab *nl, __const usch **args, int lvl, int l)
+{
+int lw;
+struct iobuf *ob, *cb, *nb, *vb;
+int narg, snuff, c2;
+__const usch *sp, *bp, *ap, *vp;
+
+;
+ob = getobuf(0);
+vb = macrepbuf(nl->valoff);
+vp = vb->buf;
+narg = nl->narg;
+
+sp = vp;
+snuff = 0;
+# 2171 "cpp.c"
+while (*sp) {
+if (*sp == 3)
+putob(ob, '\"'), snuff ^= 1;
+else if (*sp == 2)
+;
+else if (*sp == 1) {
+
+if (sp[1] == 253) {
+bp = ap = args[narg];
+sp++;
+# 2190 "cpp.c"
+} else
+bp = ap = args[(int)*++sp];
+
+
+
+
+
+
+
+c2 = (sp-2 < vp ? 0 : sp[-2]);
+if (c2 != 2 && !snuff && sp[1] != 2) {
+
+
+
+
+
+
+
+lw = l ? blokx[((l) / ((1 << 14)/sizeof(struct blok)))][((l) & (((1 << 14)/sizeof(struct blok))-1))].nidx : 0;
+nb = mkrobuf(bp);
+;
+do {
+cb = nb;
+cb->cptr = 0;
+didexpand = 0;
+nb = getobuf(0);
+nb = exparg(lvl+1, cb, nb, lw);
+bufree(cb);
+} while (didexpand);
+;
+strtobuf(nb->buf, ob);
+bufree(nb);
+} else {
+if (snuff)
+escstr(bp, ob);
+else
+strtobuf(bp, ob);
+}
+} else if ((spechr[*sp] & 0020)) {
+if (lookup(sp, 0))
+storeblk(l, ob);
+while ((spechr[*sp] & 0010))
+putob(ob, *sp++);
+sp--;
+} else
+putob(ob, *sp);
+sp++;
+}
+putob(ob, 0);
+ob->cptr = 0;
+;
+bufree(vb);
+return ob;
+}
+
+
+
+
+
+
+
+struct iobuf *
+exparg(int lvl, struct iobuf *ib, struct iobuf *ob, int l)
+{
+extern int inexpr;
+struct iobuf *nob, *tb;
+struct symtab *nl;
+int c, m;
+usch *cp;
+
+;
+# 2270 "cpp.c"
+while ((c = getyp(ib->buf+ib->cptr)) != 0) {
+switch (c) {
+
+case CMNT:
+fcmnt(ib, ob);
+break;
+case NUMBER:
+fstrnum(ib, ob);
+break;
+case STRING:
+fstrstr(ib, ob);
+break;
+case 5:
+case 4:
+m = ib->buf[++ib->cptr];
+if (c == 5)
+m = (m << 8) | ib->buf[++ib->cptr];
+ib->cptr++;
+
+case IDENT:
+if (c == IDENT)
+m = 0;
+tb = getobuf(0);
+cp = ib->buf+ib->cptr;
+for (; (spechr[*cp] & 0010) || *cp == 4 || *cp == 5; cp++) {
+if (*cp == 4 || *cp == 5) {
+
+cp++;
+if (cp[-1] == 5)
+cp++;
+} else
+putob(tb, *cp);
+}
+tb->buf[tb->cptr] = 0;
+ib->cptr = (int)(cp - ib->buf);
+
+
+if ((nl = lookup(tb->buf, 0)) == ((void *)0)) {
+buftobuf(tb, ob);
+} else if (inexpr && nl->type == 2) {
+
+int gotlp = 0;
+
+cp = ib->buf+ib->cptr;
+while (((*cp) == '\t' || (*cp) == ' ')) cp++;
+if (*cp == '(')
+gotlp++, cp++;
+while (((*cp) == '\t' || (*cp) == ' ')) cp++;
+if (!(spechr[*cp] & 0020))
+error("bad defined");
+putob(ob, lookup(cp, 0) ? '1' : '0');
+while ((spechr[*cp] & 0010)) cp++;
+while (((*cp) == '\t' || (*cp) == ' ')) cp++;
+if (gotlp && *cp != ')')
+error("bad defined");
+cp++;
+ib->cptr = (int)(cp - ib->buf);
+} else if (expok(nl,l) && expok(nl, m) &&
+(nob = submac(nl, lvl+1, ib, l))) {
+didexpand = 1;
+if (nob->buf[0] == '-' || nob->buf[0] == '+')
+putob(ob, ' ');
+strtobuf(nob->buf, ob);
+if (ob->cptr > 0 &&
+(ob->buf[ob->cptr-1] == '-' ||
+ob->buf[ob->cptr-1] == '+'))
+putob(ob, ' ');
+bufree(nob);
+} else {
+storeblk(mergeadd(l, m), ob);
+buftobuf(tb, ob);
+}
+bufree(tb);
+break;
+
+default:
+(ob->cptr == ob->bsz ? (putob(ob, c), 1) : (ob->buf[ob->cptr++] = c));
+ib->cptr++;
+break;
+}
+}
+putob(ob, 0);
+ob->cptr--;
+;
+
+
+
+
+
+
+
+
+return ob;
+}
+# 2421 "cpp.c"
+void
+cntline(void)
+{
+if (skpows < 10)
+for (; skpows > 0; skpows--)
+putob(&pb, '\n');
+else
+prtline(1);
+skpows = 0;
+}
+
+void
+putch(int ch)
+{
+if (skpows) {
+if (ch == '\n')
+skpows++;
+if ((spechr[ch] & (0004)))
+return;
+cntline();
+} else if (ch == '\n' && tflag == 0) {
+skpows = 1;
+return;
+}
+if (pb.cptr == pb.bsz)
+putob(&pb, ch);
+else
+pb.buf[pb.cptr++] = ch;
+if (ch == '\n' && istty && Mflag == 0)
+(void)write(1, pb.buf, pb.cptr), pb.cptr = 0;
+
+}
+
+void
+putstr(__const usch *s)
+{
+if (skpows)
+cntline();
+strtobuf(s, &pb);
+}
+
+
+
+
+static void
+num2str(struct iobuf *ob, int num)
+{
+static usch buf[12];
+usch *b = buf;
+int m = 0;
+
+if (num < 0)
+num = -num, m = 1;
+do {
+*b++ = (usch)(num % 10 + '0');
+num /= 10;
+} while (num);
+if (m)
+*b++ = '-';
+while (b > buf)
+putob(ob, *--b);
+}
+
+
+
+
+
+static void
+vsheap(struct iobuf *ob, __const char *fmt, va_list ap)
+{
+for (; *fmt; fmt++) {
+if (*fmt == '%') {
+fmt++;
+switch (*fmt) {
+case 's':
+strtobuf(__builtin_va_arg((ap), usch *), ob);
+break;
+case 'd':
+num2str(ob, __builtin_va_arg((ap), int));
+break;
+case 'c':
+putob(ob, __builtin_va_arg((ap), int));
+break;
+default:
+error("bad sheap");
+}
+} else
+putob(ob, *fmt);
+}
+putob(ob, 0);
+ob->cptr--;
+}
+
+struct iobuf *
+bsheap(struct iobuf *ob, __const char *fmt, ...)
+{
+va_list ap;
+
+if (ob == ((void *)0))
+ob = getobuf(0);
+
+__builtin_stdarg_start((ap), fmt);
+vsheap(ob, fmt, ap);
+__builtin_va_end((ap));
+
+return ob;
+}
+
+static void
+usage(void)
+{
+error("Usage: cpp [-Cdt] [-Dvar=val] [-Uvar] [-Ipath] [-Spath]");
+}
+# 2552 "cpp.c"
+struct tree {
+int bitno;
+struct tree *lr[2];
+};
+# 2570 "cpp.c"
+static struct tree *sympole;
+static int numsyms;
+
+static struct tree *
+gtree(void)
+{
+static int ntrees;
+static struct tree *tp;
+
+if (ntrees == 0) {
+tp = xmalloc((1 << 14));
+ntrees = (1 << 14)/sizeof(*tp);
+}
+return &tp[--ntrees];
+}
+
+
+
+
+static struct symtab *
+getsymtab(__const usch *str)
+{
+static int nsyms;
+static struct symtab *spp;
+struct symtab *sp;
+
+if (nsyms == 0) {
+spp = xmalloc((1 << 14));
+nsyms = (1 << 14)/sizeof(*sp);
+}
+sp = &spp[--nsyms];
+
+sp->namep = str;
+sp->valoff = 0;
+sp->file = ifiles ? ifiles->orgfn : (__const usch *)"<initial>";
+sp->line = ifiles ? ifiles->lineno : 0;
+return sp;
+}
+
+
+
+
+
+struct symtab *
+lookup(__const usch *key, int enterf)
+{
+struct symtab *sp;
+struct tree *w, *new, *last;
+int len, cix, bit, fbit, svbit, ix, bitno;
+__const usch *k, *m;
+
+
+for (k = key, len = 0; (spechr[*k] & 0010) & 0010; k++, len++)
+;
+
+switch (numsyms) {
+case 0:  
+if (enterf != 1)
+return ((void *)0);
+sympole = (struct tree *)getsymtab(key);
+numsyms++;
+return (struct symtab *)sympole;
+
+case 1:
+w = sympole;
+svbit = 0;  
+break;
+
+default:
+w = sympole;
+bitno = len * 8;
+for (;;) {
+bit = ((w->bitno) & ~(0x80000000|0x40000000));
+fbit = bit >= bitno ? 0 : (key[bit >> 3] >> (bit & 7)) & 1;
+svbit = fbit ? (((w->bitno) & 0x40000000) != 0) :
+(((w->bitno) & 0x80000000) != 0);
+w = w->lr[fbit];
+if (svbit)
+break;
+}
+}
+
+sp = (struct symtab *)w;
+
+m = sp->namep;
+k = key;
+
+
+for (cix = 0; *m && (spechr[*k] & 0010) && *m == *k; m++, k++, cix += 8)
+;
+if (*m == 0 && (spechr[*k] & 0010) == 0) {
+if (enterf != 1 && sp->valoff == 0)
+return ((void *)0);
+return sp;
+}
+
+if (enterf != 1)
+return ((void *)0);  
+
+ix = *m ^ *k;
+while ((ix & 1) == 0)
+ix >>= 1, cix++;
+
+
+new = gtree();
+bit = (key[cix >> 3] >> (cix & 7)) & 1;
+new->bitno = cix | (bit ? 0x40000000 : 0x80000000);
+new->lr[bit] = (struct tree *)getsymtab(key);
+
+if (numsyms++ == 1) {
+new->lr[!bit] = sympole;
+new->bitno |= (bit ? 0x80000000 : 0x40000000);
+sympole = new;
+return (struct symtab *)new->lr[bit];
+}
+
+w = sympole;
+last = ((void *)0);
+for (;;) {
+fbit = w->bitno;
+bitno = ((w->bitno) & ~(0x80000000|0x40000000));
+if (bitno == cix)
+error("bitno == cix");
+if (bitno > cix)
+break;
+svbit = (key[bitno >> 3] >> (bitno & 7)) & 1;
+last = w;
+w = w->lr[svbit];
+if (fbit & (svbit ? 0x40000000 : 0x80000000))
+break;
+}
+
+new->lr[!bit] = w;
+if (last == ((void *)0)) {
+sympole = new;
+} else {
+last->lr[svbit] = new;
+last->bitno &= ~(svbit ? 0x40000000 : 0x80000000);
+}
+if (bitno < cix)
+new->bitno |= (bit ? 0x80000000 : 0x40000000);
+return (struct symtab *)new->lr[bit];
+}
+
+void *
+xmalloc(int sz)
+{
+usch *rv;
+
+if ((rv = (void *)malloc(sz)) == ((void *)0))
+error("xmalloc: out of mem");
+return rv;
+}
+
+void *
+xrealloc(void *p, int sz)
+{
+usch *rv;
+
+if ((rv = (void *)realloc(p, sz)) == ((void *)0))
+error("xrealloc: out of mem");
+return rv;
+}
+
+
+
+
+static usch *
+addname(usch *str)
+{
+static usch *nbase;
+static int nsz;
+int len = strlen((char *)str) + 1;
+
+if (nsz < len) {
+nbase = xmalloc((1 << 14));
+nsz = (1 << 14);
+}
+__builtin___memcpy_chk (nbase, str, len, __builtin_object_size (nbase, 0));
+str = nbase;
+nsz -= len;
+nbase += len;
+return str;
+}

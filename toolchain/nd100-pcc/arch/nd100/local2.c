@@ -1,0 +1,886 @@
+/*	$Id: local2.c,v 1.22 2022/12/04 17:02:54 ragge Exp $	*/
+/*
+ * Copyright (c) 2026 Anders Magnusson
+ * All rights reserved.
+ *
+ * Redistribution and use in source and binary forms, with or without
+ * modification, are permitted provided that the following conditions
+ * are met:
+ * 1. Redistributions of source code must retain the above copyright
+ *    notice, this list of conditions and the following disclaimer.
+ * 2. Redistributions in binary form must reproduce the above copyright
+ *    notice, this list of conditions and the following disclaimer in the
+ *    documentation and/or other materials provided with the distribution.
+ * 3. The name of the author may not be used to endorse or promote products
+ *    derived from this software without specific prior written permission
+ *
+ * THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+ * IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES
+ * OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+ * IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY DIRECT, INDIRECT,
+ * INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+ * NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+ * DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+ * THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+ * (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF
+ * THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+
+# include "pass2.h"
+# include <ctype.h>
+# include <string.h>
+#include <stdlib.h>
+
+void acon(NODE *p);
+int argsize(NODE *p);
+
+static int maxargsz;	/* max words to sub from stack for calls */
+static int stkcallpos;	/* B relative position where args are stored */
+
+void
+deflab(int label)
+{
+	printf(LABFMT ":\n", label);
+}
+
+void
+prologue(struct interpass_prolog *ipp)
+{
+
+	if (ipp->ipp_flags & IF_VISIBLE)
+		printf("	.globl %s\n", ipp->ipp_name);
+	printf("%s:\n", ipp->ipp_name);
+	printf("	copy sl da\n"); /* put ret P in L */
+	printf("	jpl i [.word csav ]\n");	/* jump to prolog */
+	printf("	.word 0%o\n", p2maxautooff + maxargsz);
+
+	stkcallpos = -(p2maxautooff + maxargsz);
+
+//printf("# maxautooff %d maxargsz %d stkcallpos %d\n",
+//	p2maxautooff, maxargsz, stkcallpos);
+}
+
+void
+eoftn(struct interpass_prolog *ipp)
+{
+	if (ipp->ipp_ip.ip_lbl == 0)
+		return; /* no code needs to be generated */
+	printf("	jmp i [.word cret ]\n");
+	maxargsz = 0;	/* Clear max arg size for this function */
+}
+
+/*
+ * add/sub/...
+ *
+ * Param given:
+ */
+void
+hopcode(int f, int o)
+{
+	char *str = 0;
+
+	switch (o) {
+	case PLUS:
+		str = "radd";
+		break;
+	case MINUS:
+		str = "rsub";
+		break;
+	case AND:
+		str = "rand";
+		break;
+	case OR:
+		str = "rora";
+		break;
+	case ER:
+		str = "rexo";
+		break;
+	default:
+		comperr("hopcode2: %d", o);
+		str = 0; /* XXX gcc */
+	}
+	printf("%s%c", str, f);
+}
+
+#if 0
+/*
+ * Return type size in bytes.  Used by R2REGS, arg 2 to offset().
+ */
+int
+tlen(p) NODE *p;
+{
+	switch(p->n_type) {
+		case CHAR:
+		case UCHAR:
+			return(1);
+
+		case SHORT:
+		case USHORT:
+			return(SZSHORT/SZCHAR);
+
+		case DOUBLE:
+			return(SZDOUBLE/SZCHAR);
+
+		case INT:
+		case UNSIGNED:
+		case LONG:
+		case ULONG:
+			return(SZINT/SZCHAR);
+
+		case LONGLONG:
+		case ULONGLONG:
+			return SZLONGLONG/SZCHAR;
+
+		default:
+			if (!ISPTR(p->n_type))
+				comperr("tlen type %d not pointer");
+			return SZPOINT(p->n_type)/SZCHAR;
+		}
+}
+#endif
+
+static char *skpbrU[] = {
+	"	skp dUL ueq sUR\n", /* EQ == */
+	"	skp dUL eql sUR\n", /* NE != */
+	"	skp dUL gre sUR\n", /* LE <= */
+	"	skp dUR lst sUL\n", /* LT < */
+	"	skp dUR gre sUL\n", /* GE <= */
+	"	skp dUL lst sUR\n", /* GT < */
+	"	skp dUL mgre sUR\n", /* ULE <= */
+	"	skp dUR mlst sUL\n", /* ULT < */
+	"	skp dUR mgre sUL\n", /* UGE <= */
+	"	skp dUL mlst sUR\n", /* UGT < */
+};
+
+static char *skpbrL[] = {
+	"	skp dAL ueq sAR\n", /* EQ == */
+	"	skp dAL eql sAR\n", /* NE != */
+	"	skp dAL gre sAR\n", /* LE <= */
+	"	skp dAR lst sAL\n", /* LT < */
+	"	skp dAR gre sAL\n", /* GE <= */
+	"	skp dAL lst sAR\n", /* GT < */
+	"	skp dAL mgre sAR\n", /* ULE <= */
+	"	skp dAR mlst sAL\n", /* ULT < */
+	"	skp dAR mgre sAL\n", /* UGE <= */
+	"	skp dAL mlst sAR\n", /* UGT < */
+};
+
+/*
+ * Emit code to compare two long numbers.
+ */
+static void
+twolcomp(NODE *p)
+{
+	int u;
+	int s = getlab2();
+	int e = p->n_label;
+	int cb1, cb2;
+
+	cb1 = cb2 = 0;
+	u = p->n_op;
+	switch (p->n_op) {
+	case NE:
+		cb1 = 0;
+		cb2 = NE;
+		break;
+	case EQ:
+		cb1 = NE;
+		cb2 = 0;
+		break;
+	case LE:
+	case LT:
+		u += (ULE-LE);
+		/* FALLTHROUGH */
+	case ULE:
+	case ULT:
+		cb1 = GT;
+		cb2 = LT;
+		break;
+	case GE:
+	case GT:
+		u += (ULE-LE);
+		/* FALLTHROUGH */
+	case UGE:
+	case UGT:
+		cb1 = LT;
+		cb2 = GT;
+		break;
+	}
+	if (p->n_op >= ULE)
+		cb1 += 4, cb2 += 4;
+	if (cb1) {
+		expand(p, 0, skpbrU[cb1-EQ]);
+		printf("	  jmp " LABFMT "\n", s);
+	}
+	if (cb2) {
+		expand(p, 0, skpbrU[cb2-EQ]);
+		printf("	  jmp " LABFMT "\n", e);
+	}
+	expand(p, 0, skpbrL[u-EQ]);
+	printf("	  jmp " LABFMT "\n", e);
+	deflab(s);
+}
+
+
+int
+fldexpand(NODE *p, int cookie, char **cp)
+{
+	return 0;
+}
+
+#if 0
+/*
+ * Assign to a bitfield.
+ * Clumsy at least, but what to do?
+ */
+static void
+bfasg(NODE *p)
+{
+	NODE *fn = p->n_left;
+	int shift = UPKFOFF(fn->n_rval);
+	int fsz = UPKFSZ(fn->n_rval);
+	int andval, tch = 0;
+
+	/* get instruction size */
+	switch (p->n_type) {
+	case CHAR: case UCHAR: tch = 'b'; break;
+	case SHORT: case USHORT: tch = 'w'; break;
+	case INT: case UNSIGNED: tch = 'l'; break;
+	default: comperr("bfasg");
+	}
+
+	/* put src into a temporary reg */
+	printf("	mov%c ", tch);
+	adrput(stdout, getlr(p, 'R'));
+	printf(",");
+	adrput(stdout, getlr(p, '1'));
+	printf("\n");
+
+	/* AND away the bits from dest */
+	andval = ~(((1 << fsz) - 1) << shift);
+	printf("	and%c $%d,", tch, andval);
+	adrput(stdout, fn->n_left);
+	printf("\n");
+
+	/* AND away unwanted bits from src */
+	andval = ((1 << fsz) - 1);
+	printf("	and%c $%d,", tch, andval);
+	adrput(stdout, getlr(p, '1'));
+	printf("\n");
+
+	/* SHIFT left src number of bits */
+	if (shift) {
+		printf("	sal%c $%d,", tch, shift);
+		adrput(stdout, getlr(p, '1'));
+		printf("\n");
+	}
+
+	/* OR in src to dest */
+	printf("	or%c ", tch);
+	adrput(stdout, getlr(p, '1'));
+	printf(",");
+	adrput(stdout, fn->n_left);
+	printf("\n");
+}
+#endif
+
+#if 0
+/*
+ * Push a structure on stack as argument.
+ * the scratch registers are already free here
+ */
+static void
+starg(NODE *p)
+{
+	int sz = attr_find(p->n_ap, ATTR_P2STRUCT)->iarg(0);
+	printf("	subl $%d,%%esp\n", sz);
+	printf("	pushl $%d\n", sz);
+	expand(p, 0, "	pushl AL\n");
+	expand(p, 0, "	leal 8(%esp),A1\n");
+	expand(p, 0, "	pushl A1\n");
+	printf("	call memcpy\n");
+	printf("	addl $12,%%esp\n");
+}
+#endif
+
+/*
+ * Compare long against 0.
+ * Value is in AC0/AC1.
+ */
+static void
+lzero(NODE *p)
+{
+	int l = 0;
+
+	switch (p->n_op) {
+	case EQ:
+		expand(p, 0, "	add# 0,1,snr\n");
+		break;
+	case NE:
+		expand(p, 0, "	add# 0,1,szr\n");
+		break;
+	case GE:
+		expand(p, 0, "	movl# 0,0,snc\n");
+		break;
+	case LT:
+		expand(p, 0, "	movl# 0,0,szc\n");
+		break;
+	case GT:
+		l = getlab2();
+		expand(p, 0, "	movl# 0,0,szc\n"); /* high word */
+		printf("	jmp " LABFMT "\n", l);
+		expand(p, 0, "	add# 0,1,szr\n");
+		break;
+	case LE:
+		expand(p, 0, "	movl# 0,0,szc\n jmp LC\n"); /* high word */
+		expand(p, 0, "	add# 0,1,snr\n");
+		break;
+	default:
+		comperr("lzero %d", p->n_op);
+	}
+	expand(p, 0, "	jmp LC\n");
+	if (l)
+		printf(LABFMT ":\n", l);
+}
+
+/*
+ * Compare two long values.
+ * Left value is in AC0/AC1, right in memory.
+ * AC2 is available for use.
+ */
+static void
+lcmp(NODE *p)
+{
+
+	expand(p, 0, "	lda 2,AR\n");
+	expand(p, 0, "	sta 2,@sp\n");
+	expand(p, 0, "	lda 2,UR\n");
+	expand(p, 0, "	sta 2,@sp\n");
+
+	switch (p->n_op) {
+	case LE:
+		expand(p, 0, "	jsr __pcc_lle\n");
+		expand(p, 0, "	jmp LC\n");
+		break;
+
+	default:
+		comperr("lcmp %d", p->n_op);
+	}
+}
+
+void
+zzzcode(NODE *p, int c)
+{
+	struct attr *ap;
+	NODE *l;
+
+	switch (c) {
+	case 'A': /* Emit a/t/x depending on assigned reg */
+		printf("%s", rnames[regno(getlr(p, '1'))]);
+		break;
+
+	case 'a': /* Emit a/t/x depending on assigned reg 2 */
+		printf("%s", rnames[regno(getlr(p, '2'))]);
+		break;
+
+	case 'B': /* emit store in a FUNARG (word) */
+		printf("\tst%s ,b %d\n", rnames[regno(getlr(p, 'L'))],
+		    stkcallpos+p->n_rval);
+		break;
+
+	case 'C': /* emit store in a FUNARG (char *) */
+		if (regno(getlr(p, 'L')) == RegAD) {
+			printf("\tstd ,b %d\n", stkcallpos+p->n_rval);
+		} else 
+			printf("\tstt ,b %d\n\tstx ,b %d\n",
+			    stkcallpos+p->n_rval, stkcallpos+p->n_rval+1);
+		break;
+
+	case 'D': /* Argument naming printout */
+		printf("%c", rnames[regno(getlr(p, 'L'))][0]);
+		break;
+
+	case 'd': /* Upper naming printout */
+		printf("%c", rnames[regno(getlr(p, 'L'))][1]);
+		break;
+
+	case 'E': /* Emit a/t/x depending on assigned reg */
+		printf("%s", rnames[regno(getlr(p, 'R'))]);
+		break;
+
+	case 'F': /* == 0 */
+		l = getlr(p, 'L');
+		if (regno(l) == RegA)
+			expand(p, 0, "	jaz LC\n");
+		else if (regno(l) == RegX)
+			expand(p, 0, "	jxz LC\n");
+		else {
+			expand(p, 0, "	skp dAL ueq 0\n");
+			expand(p, 0, "	jmp LC\n");
+		}
+		break;
+
+	case 'G': /* shift constant */
+		l = getlr(p, 'R');
+		printf("0%o", (int)getlval(l));
+		break;
+
+	case 'H': /* load into B class */
+		if (regno(getlr(p, '1')) == RegAD) {
+			expand(p, 0, "	ldd AL\n");
+		} else if (regno(getlr(p, '1')) == RegTX) {
+			expand(p, 0, "	ldt AL\n	ldx UL\n");
+		} else
+			comperr("ZH");
+		break;
+
+	case 'I': /* AL from a B class */
+		printf("%c", rnames[regno(getlr(p, 'L'))][0]);
+		break;
+
+	case 'i': /* A1 from a B class */
+		printf("%c", rnames[regno(getlr(p, '1'))][0]);
+		break;
+
+	case 'J': /* long comparison */
+		twolcomp(p);
+		break;
+
+	case 'K': /* Store B reg */
+		if (regno(getlr(p, 'R')) == RegAD) {
+			expand(p, 0, "	std AL\n");
+		} else {
+			expand(p, 0, "	stt AL\n");
+			expand(p, 0, "	stx UL\n");
+		}
+		break;
+
+	case 'L': /* small numeric constant */
+		printf("0%o", (int)getlval(getlr(p, 'L')) & 0377);
+		break;
+
+	case 'M': /* constant into char * */
+		if (p->n_name[0]) {
+			/* pointer in memory */
+			expand(p, 0, "	ldZi AL\n");
+			printf("	rclr d%c\n",
+			    rnames[regno(getlr(p, '1'))][1]);
+		} else
+			comperr("FIXME: constant in char *");
+		break;
+
+	case 'N': /* compare two long */
+		lcmp(p);
+		break;
+
+	case 'Q': /* struct assign */
+		/* right is in ac2, left is name or oreg */
+		l = getlr(p, 'L');
+		if (l->n_op == NAME) {
+			l->n_op = ICON;
+			expand(p, 0, "	lda 0,AL\n");
+			l->n_op = NAME;
+		} else { /* in OREG */
+			printf("	lda 0,[.word %d]\n", (int)getlval(l));
+			printf("	add 3,0\n");
+		}
+		ap = attr_find(p->n_ap, ATTR_P2STRUCT);
+		printf("	lda 1,[.word %d]\n", -(ap->iarg(0) >> 1));
+		printf("	jsr __stcpy\n");
+		break;
+
+	case 'Z': /* compare long against 0 */
+		lzero(p);
+		break;
+
+
+	default:
+		comperr("zzzcode %c", c);
+	}
+}
+
+/*ARGSUSED*/
+int
+rewfld(NODE *p)
+{
+	return(1);
+}
+
+int canaddr(NODE *);
+int
+canaddr(NODE *p)
+{
+	int o = p->n_op;
+
+	if (o==NAME || o==REG || o==ICON || o==OREG ||
+	    (o==UMUL && shumul(p->n_left, SOREG)))
+		return(1);
+	return(0);
+}
+
+/*
+ * Does the bitfield shape match?
+ */
+int
+flshape(NODE *p)
+{
+	int o = p->n_op;
+
+cerror("flshape");
+	if (o == OREG || o == REG || o == NAME)
+		return SRDIR; /* Direct match */
+	if (o == UMUL && shumul(p->n_left, SOREG))
+		return SROREG; /* Convert into oreg */
+	return SRREG; /* put it into a register */
+}
+
+/* INTEMP shapes must not contain any temporary registers */
+/* XXX should this go away now? */
+int
+shtemp(NODE *p)
+{
+	return 0;
+#if 0
+	int r;
+
+	if (p->n_op == STARG )
+		p = p->n_left;
+
+	switch (p->n_op) {
+	case REG:
+		return (!istreg(p->n_rval));
+
+	case OREG:
+		r = p->n_rval;
+		if (R2TEST(r)) {
+			if (istreg(R2UPK1(r)))
+				return(0);
+			r = R2UPK2(r);
+		}
+		return (!istreg(r));
+
+	case UMUL:
+		p = p->n_left;
+		return (p->n_op != UMUL && shtemp(p));
+	}
+
+	if (optype(p->n_op) != LTYPE)
+		return(0);
+	return(1);
+#endif
+}
+
+void
+adrcon(CONSZ val)
+{
+	printf("[" CONFMT "]", val);
+}
+
+/*
+ * Conput prints out a constant.
+ */
+void
+conput(FILE *fp, NODE *p)
+{
+	int val = getlval(p);
+
+	switch (p->n_op) {
+	case NAME:
+	case ICON:
+		if (p->n_name[0] != '\0') {
+			fprintf(fp, "%s", p->n_name);
+			if (val)
+				fprintf(fp, "+0%o", val & 0177777);
+		} else
+			fprintf(fp, "0%o", val & 0177777);
+		return;
+
+	default:
+		comperr("illegal conput, p %p", p);
+	}
+}
+
+/*ARGSUSED*/
+void
+insput(NODE *p)
+{
+	comperr("insput");
+}
+
+/*
+ * Write out the upper address, like the upper register of a 2-register
+ * reference, or the next memory location.
+ */
+void
+upput(NODE *p, int size)
+{
+//printf("upput\n");
+//fwalk(p, e2print, 0);
+	switch (p->n_op) {
+	case REG:
+		printf("%c", rnames[p->n_rval][1]);
+		break;
+
+	case NAME:
+	case OREG:
+		setlval(p, getlval(p) + 1);
+		adrput(stdout, p);
+		setlval(p, getlval(p) - 1);
+		break;
+	case ICON:
+		printf("[.word 0 ]");
+		break;
+	case PCONV:
+		printf("%c", rnames[regno(p)][1]);
+		break;
+	default:
+		comperr("upput bad op %d size %d", p->n_op, size);
+	}
+}
+
+void
+adrput(FILE *io, NODE *p)
+{
+	static int loop;
+	/* output an address, with offsets, from p */
+
+	if (loop++) {
+		nerrors = 1;
+		comperr("circular error");
+	}
+
+	if (p->n_op == FLD)
+		p = p->n_left;
+
+	switch (p->n_op) {
+	case NAME:
+		fputc('@', io);
+		/* FALLTHROUGH */
+	case ICON:
+		fputc('[', io);
+		fprintf(io, ".word ");
+		if (p->n_type == LONG || p->n_type == ULONG)
+			printf(CONFMT, getlval(p) >> 16);
+		else
+			conput(io, p);
+		fputc(']', io);
+		break;
+
+	case OREG:
+//printf("adrput oreg %p regno %d off %d\n", p, regno(p), (int)getlval(p));
+		if (p->n_name[0])
+			comperr("name in OREG");
+		if (regno(p) != RegA && regno(p) != RegT && regno(p) != RegX &&
+		    regno(p) != RegB && regno(p) != RegTX)
+//			comperr("bad index reg %d", regno(p));
+			printf("XXX ");
+		printf(",%s %d", rnames[regno(p)], (int)getlval(p));
+		break;
+
+	case REG:
+		if (p->n_type == LONG || p->n_type == ULONG ||
+		    (ISPTR(p->n_type) &&
+		    (BTYPE(p->n_type) == CHAR || BTYPE(p->n_type) == CHAR)))
+			fprintf(io, "%c", rnames[p->n_rval][0]);
+		else
+			fprintf(io, "%c", rnames[p->n_rval][0]);
+		break;
+
+	case PCONV:
+		printf("%c", rnames[regno(p)][0]);
+		break;
+
+	default:
+		comperr("illegal address, op %d, node %p", p->n_op, p);
+		break;
+
+	}
+	loop = 0;
+}
+
+/*   printf conditional and unconditional branches */
+void
+cbgen(int o, int lab)
+{
+	comperr("cbgen");
+}
+
+static void
+sumasz(NODE *p, void *v)
+{
+	struct attr *ap;
+
+	if (p->n_op != CALL)
+		return;
+	if ((ap = attr_find(p->n_ap, ATTR_STKADJ)) == NULL)
+		comperr("sumasz");
+	if (maxargsz < ap->iarg(0))
+		maxargsz = ap->iarg(0);
+}
+
+void
+myreader(struct interpass *ipole)
+{
+	struct interpass *ip;
+
+	if (x2debug)
+		printip(ipole);
+	DLIST_FOREACH(ip, ipole, qelem) {
+		if (ip->type != IP_NODE)
+			continue;
+		walkf(ip->ip_node, sumasz, 0);
+	}
+}
+
+void
+mycanon(NODE *p)
+{
+}
+
+void
+myoptim(struct interpass *ip)
+{
+}
+
+void
+rmove(int s, int d, TWORD t)
+{
+	printf("	copy s%s d%s\n", rnames[s], rnames[d]);
+	if (t > UNSIGNED && !ISPTR(t))
+		comperr("rmove");
+}
+
+/*
+ * For class c, find worst-case displacement of the number of
+ * registers in the array r[] indexed by class.
+ * Return true (1) if we always can find a color.
+ */
+int
+COLORMAP(int c, int *r)
+{
+	int num = 0;
+
+	switch (c) {
+	case CLASSA:
+		if (r[CLASSC]) {
+			if ((r[CLASSA]|r[CLASSB]) == 0)
+				num = 1;
+			break;
+		}
+		if (r[CLASSB]) {
+			if (r[CLASSB] == 1 && r[CLASSA] < 2)
+				num = 1;
+			break;
+		}
+		if (r[CLASSA] < 4)
+			num = 1;
+		break;
+
+	case CLASSB:
+		if (r[CLASSC])
+			break;
+		if (r[CLASSB]) {
+			 if (r[CLASSB] == 1 && r[CLASSA] == 0)
+				num = 1;
+			break;
+		}
+		if (r[CLASSA] < 2)
+			num = 1;
+		break;
+
+	case CLASSC:
+		if ((r[CLASSB]|r[CLASSC]|r[CLASSA]) == 0)
+			num = 1;
+	}
+	return num;
+}
+
+char *rnames[] = {
+	"a", "d", "t", "x", "l", "b", "p", "ad", "adt", "tx",
+};
+
+/*
+ * Return a class suitable for a specific type.
+ */
+int
+gclass(TWORD t)
+{
+	return (t == LONG || t == ULONG) ? CLASSB :
+		(t == FLOAT) ? CLASSC :
+		(t == (PTR|CHAR) || t == (PTR|UCHAR)) ? CLASSB : CLASSA;
+}
+
+/*
+ * Calculate argument sizes.
+ */
+void
+lastcall(NODE *p)
+{
+}
+
+/*
+ * Special shapes.
+ */
+int
+special(NODE *p, int shape)
+{
+//	switch (shape) {
+//	case S8BIT:
+//		return getlval(p) >= -128 && getlval(p) < 128;
+//	}
+	return SRNOPE;
+}
+
+/*
+ * Target-dependent command-line options.
+ */
+void
+mflags(char *str)
+{
+}
+/*
+ * Do something target-dependent for xasm arguments.
+ * Supposed to find target-specific constraints and rewrite them.
+ */
+int
+myxasm(struct interpass *ip, NODE *p)
+{
+	struct interpass *ip2;
+	int reg, c, cw;
+	NODE *in = 0, *ut = 0;
+	char *w;
+	TWORD t;
+
+	cw = xasmcode(p->n_name);
+	if (cw & (XASMASG|XASMINOUT))
+		ut = p->n_left;
+	if ((cw & XASMASG) == 0)
+		in = p->n_left;
+
+	c = XASMVAL(cw);
+	switch (c) {
+	case 'a': reg = RegA; break;
+	default:
+		return 0;
+	}
+	w = p->n_name = tmpstrdup(p->n_name);
+	if (*w == '=')
+		w++;
+	*w++ = 'r';
+	*w = 0;
+
+	t = p->n_left->n_type;
+	if (in && ut)
+		in = tcopy(in);
+	p->n_left = mklnode(REG, 0, reg, t);
+	if (ut) {
+		ip2 = ipnode(mkbinode(ASSIGN, ut, tcopy(p->n_left), t));
+		DLIST_INSERT_AFTER(ip, ip2, qelem);
+	}
+	if (in) {
+		ip2 = ipnode(mkbinode(ASSIGN, tcopy(p->n_left), in, t));
+		DLIST_INSERT_BEFORE(ip, ip2, qelem);
+	}
+	return 1;
+}
