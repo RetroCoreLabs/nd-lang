@@ -1,0 +1,34 @@
+	.local L255
+	.comm L255,02
+	.text
+	.globl _counter
+_counter:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L249:
+L253:
+	lda i [.word L255]		# opltype name
+	aaa 01
+	sta i [.word L255]		# reg-mem int 
+	lda i [.word L255]		# opltype name
+	sta ,b -1		# reg-mem int 
+	jmp L251
+L251:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L259:
+L263:
+	jpl i [.word _counter]
+	jpl i [.word _counter]
+	jpl i [.word _counter]
+	sta ,b -1		# reg-mem int 
+	jmp L261
+L261:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]

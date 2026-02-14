@@ -1,0 +1,72 @@
+	.text
+	.globl _test_and
+_test_and:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L249:
+L253:
+	lda ,b 2		# opltype oreg
+	jaz L255
+	lda ,b 3		# opltype oreg
+	jaz L255
+	saa 01		# opltype char con
+	sta ,b -1		# reg-mem int 
+	jmp L251
+L255:
+	stz ,b -1		# 0->mem int
+	jmp L251
+L251:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]
+	.globl _test_or
+_test_or:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L259:
+L263:
+	ldt ,b 2		# opltype oreg
+	saa 00		# opltype char con
+	skp dt eql sa
+	  jmp L267
+	lda ,b 3		# opltype oreg
+	jaz L265
+L267:
+	saa 01		# opltype char con
+	sta ,b -1		# reg-mem int 
+	jmp L261
+L265:
+	stz ,b -1		# 0->mem int
+	jmp L261
+L261:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L271:
+L275:
+	saa 01		# opltype char con
+	sta ,b -61
+	saa 01		# opltype char con
+	sta ,b -62
+	jpl i [.word _test_and]
+	sta ,b -1		# reg-mem int 
+	saa 01		# opltype char con
+	sta ,b -61
+	saa 00		# opltype char con
+	sta ,b -62
+	jpl i [.word _test_or]
+	copy sa dt
+	lda ,b -1		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -1		# reg-mem int 
+	lda ,b -1		# opltype oreg
+	sta ,b -2		# reg-mem int 
+	jmp L273
+L273:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]

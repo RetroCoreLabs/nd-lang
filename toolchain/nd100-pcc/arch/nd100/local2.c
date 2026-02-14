@@ -53,12 +53,21 @@ prologue(struct interpass_prolog *ipp)
 	printf("%s:\n", ipp->ipp_name);
 	printf("	copy sl da\n"); /* put ret P in L */
 	printf("	jpl i [.word csav ]\n");	/* jump to prolog */
-	printf("	.word 0%o\n", p2maxautooff + maxargsz);
+	/*
+	 * Fixed frame size: 62 words (+ 2 for save area = 64 total).
+	 * csav computes new_B = old_B - (NNN + 2), so callee_B + 2
+	 * = old_B - NNN.  With fixed NNN, the caller always stores
+	 * outgoing args at B - NNN, matching where the callee expects
+	 * them at B + 2.  Without a fixed NNN, separate compilation
+	 * breaks because the caller doesn't know the callee's NNN.
+	 */
+#define FIXED_NNN 62
+	if (p2maxautooff + maxargsz > FIXED_NNN)
+		werror("frame too large (%d words, max %d)",
+		    p2maxautooff + maxargsz, FIXED_NNN);
+	printf("	.word 0%o\n", FIXED_NNN);
 
-	stkcallpos = -(p2maxautooff + maxargsz);
-
-//printf("# maxautooff %d maxargsz %d stkcallpos %d\n",
-//	p2maxautooff, maxargsz, stkcallpos);
+	stkcallpos = -FIXED_NNN;
 }
 
 void
@@ -374,6 +383,7 @@ zzzcode(NODE *p, int c)
 {
 	struct attr *ap;
 	NODE *l;
+	int n;
 
 	switch (c) {
 	case 'A': /* Emit a/t/x depending on assigned reg */
@@ -405,8 +415,17 @@ zzzcode(NODE *p, int c)
 		printf("%c", rnames[regno(getlr(p, 'L'))][1]);
 		break;
 
-	case 'E': /* Emit a/t/x depending on assigned reg */
+	case 'E': /* Emit a/d/t/x depending on assigned reg */
 		printf("%s", rnames[regno(getlr(p, 'R'))]);
+		break;
+
+	case 'e': /* Emit store instruction for right reg */
+		n = regno(getlr(p, 'R'));
+		if (n == RegB) {
+			/* no STB instruction; copy B to A first */
+			printf("copy sb da\n\tsta");
+		} else
+			printf("st%s", rnames[n]);
 		break;
 
 	case 'F': /* == 0 */
@@ -424,6 +443,11 @@ zzzcode(NODE *p, int c)
 	case 'G': /* shift constant */
 		l = getlr(p, 'R');
 		printf("0%o", (int)getlval(l));
+		break;
+
+	case 'g': /* negated shift constant (for right shift) */
+		l = getlr(p, 'R');
+		printf("-0%o", (int)getlval(l));
 		break;
 
 	case 'H': /* load into B class */
@@ -453,6 +477,20 @@ zzzcode(NODE *p, int c)
 		} else {
 			expand(p, 0, "	stt AL\n");
 			expand(p, 0, "	stx UL\n");
+		}
+		break;
+
+	case 'l': /* small constant load: saa for -128..127, lda otherwise */
+		{
+			int cv = (int)getlval(getlr(p, 'L'));
+			if (cv >= -128 && cv < 128) {
+				expand(p, 0, "	saZA ");
+				printf("0%o", cv & 0377);
+			} else {
+				expand(p, 0, "	ldZA ");
+				printf("[.word 0%o]",
+				    (int)getlval(getlr(p, 'L')) & 0177777);
+			}
 		}
 		break;
 
@@ -629,7 +667,11 @@ upput(NODE *p, int size)
 		setlval(p, getlval(p) - 1);
 		break;
 	case ICON:
-		printf("[.word 0 ]");
+		if (p->n_type == LONG || p->n_type == ULONG)
+			printf("[.word 0%o ]",
+			    (int)(getlval(p) & 0177777));
+		else
+			printf("[.word 0 ]");
 		break;
 	case PCONV:
 		printf("%c", rnames[regno(p)][1]);
@@ -655,7 +697,7 @@ adrput(FILE *io, NODE *p)
 
 	switch (p->n_op) {
 	case NAME:
-		fputc('@', io);
+		fprintf(io, "i ");
 		/* FALLTHROUGH */
 	case ICON:
 		fputc('[', io);
@@ -825,10 +867,12 @@ lastcall(NODE *p)
 int
 special(NODE *p, int shape)
 {
-//	switch (shape) {
-//	case S8BIT:
-//		return getlval(p) >= -128 && getlval(p) < 128;
-//	}
+	switch (shape) {
+	case S8BIT:
+		if (p->n_op != ICON || p->n_name[0] != '\0')
+			return SRNOPE;
+		return getlval(p) >= -128 && getlval(p) < 128;
+	}
 	return SRNOPE;
 }
 

@@ -1,0 +1,77 @@
+	.text
+	.globl _get_char
+_get_char:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L249:
+L253:
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dt
+	stt ,b -1		# reg-mem int 
+	jmp L251
+L251:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L257:
+L261:
+	copy sb da
+	sta ,b -4		# reg-mem int 
+	copy sb dx
+	lda ,b -4		# umul
+	rclr dx
+	copy sa dt
+	stt ,b -6
+	stx ,b -5
+ldt ,b -6
+	ldx ,b -5 # umul d
+	saa 02		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -10
+	stx ,b -9
+ldt ,b -10
+	ldx ,b -9 # umul d
+	lbyt
+	copy sa dt
+	stt ,b -13		# reg-mem char
+	saa 0101		# opltype char con
+	sta ,b -13		# reg-mem char
+	copy sb da
+	sta ,b -5		# reg-mem int 
+	copy sb dx
+	lda ,b -5		# umul
+	rclr dx
+	copy sa dt
+	stt ,b -7
+	stx ,b -6
+ldt ,b -7
+	ldx ,b -6 # umul d
+	rdcr da
+	rinc dd
+	std ,b -12
+ldt ,b -12
+	ldx ,b -11 # umul d
+	lbyt
+	copy sa dt
+	stt ,b -14		# reg-mem char
+	saa 0102		# opltype char con
+	sta ,b -14		# reg-mem char
+	rclr dx
+	copy sb dt
+	saa 02		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -62
+	stx ,b -61
+	jpl i [.word _get_char]
+	sta ,b -3		# reg-mem int 
+	jmp L259
+L259:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]

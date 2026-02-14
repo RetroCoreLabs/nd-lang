@@ -1,0 +1,30 @@
+	.text
+	.globl _increment
+_increment:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L251:
+L255:
+	lda i [.word _counter]		# opltype name
+	aaa 01
+	sta i [.word _counter]		# reg-mem int 
+L253:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L259:
+L263:
+	stz i [.word _counter]		# 0->mem int
+	jpl i [.word _increment]
+	jpl i [.word _increment]
+	lda i [.word _counter]		# opltype name
+	sta ,b -1		# reg-mem int 
+	jmp L261
+L261:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]
+	.comm _counter,02

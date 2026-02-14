@@ -1,0 +1,63 @@
+	.text
+	.globl _is_even
+_is_even:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L251:
+L255:
+	ldt ,b 2		# opltype oreg
+	saa 00		# opltype char con
+	skp dt eql sa
+	  jmp L257
+	saa 01		# opltype char con
+	sta ,b -1		# reg-mem int 
+	jmp L253
+L257:
+	lda ,b 2		# opltype oreg
+	aaa -(01)
+	sta ,b -62
+	jpl i [.word _is_odd]
+	sta ,b -1		# reg-mem int 
+	jmp L253
+L253:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]
+	.globl _is_odd
+_is_odd:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L259:
+L263:
+	ldt ,b 2		# opltype oreg
+	saa 00		# opltype char con
+	skp dt eql sa
+	  jmp L265
+	stz ,b -1		# 0->mem int
+	jmp L261
+L265:
+	lda ,b 2		# opltype oreg
+	aaa -(01)
+	sta ,b -62
+	jpl i [.word _is_even]
+	sta ,b -1		# reg-mem int 
+	jmp L261
+L261:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L269:
+L273:
+	saa 012		# opltype char con
+	sta ,b -62
+	jpl i [.word _is_even]
+	sta ,b -1		# reg-mem int 
+	jmp L271
+L271:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]

@@ -1,0 +1,62 @@
+	.text
+	.globl _test_switch
+_test_switch:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L249:
+L253:
+	lda ,b 2		# opltype oreg
+	sta ,b -2		# reg-mem int 
+	jmp L257
+L259:
+	saa 012		# opltype char con
+	sta ,b -1		# reg-mem int 
+	jmp L255
+L261:
+	saa 024		# opltype char con
+	sta ,b -1		# reg-mem int 
+	jmp L255
+L263:
+	saa 036		# opltype char con
+	sta ,b -1		# reg-mem int 
+	jmp L255
+L265:
+	stz ,b -1		# 0->mem int
+	jmp L255
+L257:
+	ldt ,b -2		# opltype oreg
+	saa 01		# opltype char con
+	skp dt ueq sa
+	  jmp L259
+	ldt ,b -2		# opltype oreg
+	saa 02		# opltype char con
+	skp dt ueq sa
+	  jmp L261
+	ldt ,b -2		# opltype oreg
+	saa 03		# opltype char con
+	skp dt ueq sa
+	  jmp L263
+	jmp L265
+L255:
+	lda ,b -1		# opltype oreg
+	sta ,b -3		# reg-mem int 
+	jmp L251
+L251:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L269:
+L273:
+	saa 02		# opltype char con
+	sta ,b -62
+	jpl i [.word _test_switch]
+	sta ,b -1		# reg-mem int 
+	jmp L271
+L271:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]

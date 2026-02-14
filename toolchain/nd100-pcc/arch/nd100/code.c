@@ -115,9 +115,9 @@ defzero(struct symtab *sp)
 			printf("\t.local " LABFMT "\n", sp->soffset);
 	}
 	if (sp->slevel == 0) {
-		printf("\t.comm %s,0%o,%d\n", name, off, al);
+		printf("\t.comm %s,0%o\n", name, off);
 	} else
-		printf("\t.comm " LABFMT ",0%o,%d\n", sp->soffset, off, al);
+		printf("\t.comm " LABFMT ",0%o\n", sp->soffset, off);
 }
 
 
@@ -258,6 +258,7 @@ funcode(P1ND *p)
 }
 #endif
 
+#ifndef LANG_CXX
 /*
  * Fill in struct defining how a function call should be handled.
  */
@@ -281,6 +282,12 @@ mycallspec(struct callspec *cs)
 		cs->rv.reg[0] = RegADT;
 	} else if (t == (PTR|CHAR) || t == (PTR|UCHAR) || t == (PTR|VOID)) {
 		cs->rv.reg[0] = RegTX;
+	} else if (ISPTR(t)) {
+		/* word pointer - default RegA is correct */
+		;
+	} else if (t == STRTY || t == UNIONTY) {
+		/* struct/union return - handled elsewhere */
+		;
 	} else if (t != VOID)
 		cerror("mycallspec: %x", t);
 
@@ -298,6 +305,7 @@ mycallspec(struct callspec *cs)
 	}
 	cs->stkadj = (parmoff-ARGINIT)/SZINT;
 }
+#endif
 
 /*
  * Return return as given by a.
@@ -328,4 +336,12 @@ builtin_cfa(const struct bitable *bt, P1ND *a)
 	cerror((char *)__func__);
 	return 0;
 }
+
+#ifdef LANG_CXX
+NODE *
+funcode(NODE *p)
+{
+	return p;
+}
+#endif
 

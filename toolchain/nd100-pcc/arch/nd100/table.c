@@ -89,7 +89,7 @@ struct optab table[] = {
 { SCONV,	INAREG,
 	SAREG,	TWORD,
 	SAREG,	TCHAR|TUCHAR,
-		NEEDS(NREG(A,1)),	RLEFT,
+		NEEDS(NREG(A,1), NEVER(RegD)),	RLEFT,
 		"	saZA 0377\n"
 		"	rand sZA dZD\n", },
 
@@ -158,11 +158,12 @@ struct optab table[] = {
 		"	skp dUL eql 0\n"
 		"	  jmp LC\n", },
 
+/* GE signed: skip if NOT(a >= b) = skip if a < b */
 { GE,	FOREFF,
 	SAREG,	TSWORD,
 	SAREG,	TSWORD,
 		0,	RNOP,
-		"	skp dAL gre sAR\n	  jmp LC\n", },
+		"	skp dAL lst sAR\n	  jmp LC\n", },
 
 { GE,	FOREFF,
 	SBREG,	TLONG,
@@ -170,17 +171,47 @@ struct optab table[] = {
 		0,	RNOP,
 		"	bskp one 0170 da\n	  jmp LC\n", },
 
+/* LE signed: skip if NOT(a <= b) = skip if b < a */
 { LE,	FOREFF,
+	SAREG,	TSWORD,
+	SAREG,	TSWORD,
+		0,	RNOP,
+		"	skp dAR lst sAL\n	  jmp LC\n", },
+
+/* LT signed: skip if NOT(a < b) = skip if a >= b */
+{ LT,	FOREFF,
+	SAREG,	TSWORD,
+	SAREG,	TSWORD,
+		0,	RNOP,
+		"	skp dAL gre sAR\n	  jmp LC\n", },
+
+/* GT signed: skip if NOT(a > b) = skip if b >= a */
+{ GT,	FOREFF,
 	SAREG,	TSWORD,
 	SAREG,	TSWORD,
 		0,	RNOP,
 		"	skp dAR gre sAL\n	  jmp LC\n", },
 
-{ LT,	FOREFF,
-	SAREG,	TSWORD,
-	SAREG,	TSWORD,
+/* ULE unsigned: skip if NOT(a <= b) = skip if b < a (unsigned) */
+{ ULE,	FOREFF,
+	SAREG,	TUWORD,
+	SAREG,	TUWORD,
 		0,	RNOP,
-		"	skp dAR gre sAL\n	  jmp LC\n", },
+		"	skp dAR mlst sAL\n	  jmp LC\n", },
+
+/* ULT unsigned: skip if NOT(a < b) = skip if a >= b (unsigned) */
+{ ULT,	FOREFF,
+	SAREG,	TUWORD,
+	SAREG,	TUWORD,
+		0,	RNOP,
+		"	skp dAL mgre sAR\n	  jmp LC\n", },
+
+/* UGT unsigned: skip if NOT(a > b) = skip if b >= a (unsigned) */
+{ UGT,	FOREFF,
+	SAREG,	TUWORD,
+	SAREG,	TUWORD,
+		0,	RNOP,
+		"	skp dAR mgre sAL\n	  jmp LC\n", },
 
 /* char pointer */
 { OPLOG,	FOREFF,
@@ -188,11 +219,13 @@ struct optab table[] = {
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 		0,	RNOP,
 		"	jpl i [.word cptr_norm ]\nZJ", },
+
+/* UGE unsigned: skip if NOT(a >= b) = skip if a < b (unsigned) */
 { UGE,	FOREFF,
 	SAREG,	TUWORD,
 	SAREG,	TUWORD,
 		0,	RNOP,
-		"	skp dAL mgre sAR\n	  jmp LC\n", },
+		"	skp dAL mlst sAR\n	  jmp LC\n", },
 
 
 /*
@@ -219,7 +252,7 @@ struct optab table[] = {
 	SAREG,		TWORD|TPOINT,
 		NEEDS(NORIGHT(RegD), NOLEFT(RegA),
 		    NOLEFT(RegD), NOLEFT(RegT)),	RDEST,
-		"	stZE AL		# reg-mem int \n", },
+		"	Ze AL		# reg-mem int \n", },
 
 /* char ptr to char ptr */
 { ASSIGN,	FOREFF|INBREG,
@@ -228,7 +261,16 @@ struct optab table[] = {
 		0,	RDEST,
 		"", },
 
-/* reg->mem for char */
+/* reg->mem for char on word-addressed stack (B-relative only) */
+{ ASSIGN,	FOREFF|INAREG,
+	SOREG,	TCHAR|TUCHAR,
+	SAREG,	TCHAR|TUCHAR,
+		NEEDS(NOLEFT(RegA), NOLEFT(RegD), NOLEFT(RegT), NOLEFT(RegX),
+		    NOLEFT(RegAD), NOLEFT(RegADT), NOLEFT(RegTX),
+		    NORIGHT(RegD)),	RDEST,
+		"	Ze AL		# reg-mem char\n", },
+
+/* reg->mem for char (byte pointer via TX) */
 { ASSIGN,	FOREFF|INAREG,
 	SNAME|SOREG,	TCHAR|TUCHAR,
 	SAREG,		TCHAR|TUCHAR,
@@ -240,22 +282,22 @@ struct optab table[] = {
 	SOREG,	TWORD|TPOINT,
 	SAREG,	TWORD|TPOINT,
 		NEEDS(NORIGHT(RegD)),	RDEST,
-		"	stZE AL\n", },
+		"	Ze AL\n", },
 
 /* reg->reg for int */
 { ASSIGN,	FOREFF|INAREG,
 	SAREG,	TWORD|TPOINT,
 	SAREG,	TWORD|TPOINT,
 		0,	RDEST,
-		"	copy AR AL\n", },
+		"	copy sAR dAL\n", },
 
 
-/* reg->mem for (u)long */
+/* reg->mem for (u)long (AD via std, TX via stt+stx) */
 { ASSIGN,	INBREG|FOREFF,
 	SNAME|SOREG,	TLONG|TULONG,
 	SBREG,		TLONG|TULONG,
 		0,	RDEST,
-		"	std AL		# reg-mem long\n", },
+		"ZK		# reg-mem long\n", },
 
 /* reg->reg for (u)long */
 { ASSIGN,	FOREFF|INBREG,
@@ -273,12 +315,12 @@ struct optab table[] = {
 		NEEDS(NREG(B,1)),	RESC1,
 		"ZM", },
 
-/* small constant -> Areg */
+/* small constant -> Areg (uses saa for 0-255, lda for negative) */
 { OPLTYPE,	INAREG,
 	SANY,	TANY,
 	SCCON,	TWORD|TCHAR|TUCHAR|TPOINT,
 		NEEDS(NREG(A,1), NEVER(RegD)),	RESC1,
-		"	saZA ZL		# opltype char con\n", },
+		"Zl		# opltype char con\n", },
 
 /* constant -> Areg */
 { OPLTYPE,	INAREG,
@@ -304,9 +346,16 @@ struct optab table[] = {
 /* OREG -> Reg (A class) */
 { OPLTYPE,	INAREG,
 	SANY,	TANY,
-	SAREG|SOREG,	TWORD|TPOINT,
+	SAREG|SOREG,	TWORD|TPOINT|TCHAR|TUCHAR,
 		NEEDS(NREG(A, 1), NEVER(RegD)),	RESC1,
 		"	ldZA AL		# opltype oreg\n", },
+
+/* NAME -> Reg (A class) for globals/statics */
+{ OPLTYPE,	INAREG,
+	SANY,	TANY,
+	SNAME,	TWORD|TPOINT|TCHAR|TUCHAR,
+		NEEDS(NREG(A, 1), NEVER(RegD)),	RESC1,
+		"	ldZA AL		# opltype name\n", },
 
 /* OREG -> B */
 { OPLTYPE,	INBREG,
@@ -315,12 +364,12 @@ struct optab table[] = {
 		NEEDS(NREG(B,1)),	RESC1,
 		"ZH", },
 
-/* OREG -> ADreg */
+/* OREG -> Breg (AD via ldd, TX via ldt+ldx) */
 { OPLTYPE,	INBREG,
 	SANY,	TANY,
 	SOREG,	TLONG|TULONG,
 		NEEDS(NREG(B,1)),	RESC1,
-		"	ldd AL\n", },
+		"ZH", },
 
 /* TXreg -> TXreg ??? */
 { OPLTYPE,	INBREG,
@@ -335,6 +384,22 @@ struct optab table[] = {
 	SBREG,	TLONG|TULONG,
 		NEEDS(NREG(B,1), NSL(B)),	RESC1,
 		"	copy sAL dA1\n	copy sUL dU1\n", },
+
+/* long constant -> ADreg */
+{ OPLTYPE,	INBREG,
+	SANY,	TANY,
+	SCON,	TLONG|TULONG,
+		NEEDS(NREG(B,1), NRES(RegAD)),	RESC1,
+		"	lda UR\n"
+		"	copy sa dd\n"
+		"	lda AR\n", },
+
+/* NAME -> Breg for long globals/statics (AD via ldd, TX via ldt+ldx) */
+{ OPLTYPE,	INBREG,
+	SANY,	TANY,
+	SNAME,	TLONG|TULONG,
+		NEEDS(NREG(B,1)),	RESC1,
+		"ZH", },
 /*
  * Arithmetics
  */
@@ -344,7 +409,7 @@ struct optab table[] = {
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SONE,	TWORD,
 		0,	RLEFT,
-		"	!!!!    rinc dx\n", },
+		"rinc dx\n", },
 
 /* char pointer add const in reg */
 { PLUS,		INBREG,
@@ -353,10 +418,10 @@ struct optab table[] = {
 		0,	RLEFT,
 		"	radd sAR dUL\n", },
 
-/* any pointer add small constant */
+/* any pointer add small constant (-128..127) */
 { PLUS,		INAREG,
 	SAREG,	TPOINT|TWORD,
-	SCCON,	TWORD,
+	S8BIT,	TWORD,
 		NOTL,	RLEFT,
 		"	aaZD CR\n", },
 
@@ -393,7 +458,14 @@ struct optab table[] = {
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SAREG,	TWORD,
 		NEEDS(NRIGHT(RegA), NLEFT(RegTX)),	RLEFT,
-		"	jpl [.word cptr_sub ]\n", },
+		"	jpl i [.word cptr_sub ]\n", },
+
+/* bitwise NOT (one's complement) */
+{ COMPL,	INAREG,
+	SAREG,	TWORD,
+	SANY,	TANY,
+		0,	RLEFT,
+		"	copy cm1 sAL dAL\n", },
 
 /* negate const in reg */
 { UMINUS,	INAREG,
@@ -409,6 +481,22 @@ struct optab table[] = {
 		0,	RLEFT,
 		"	copy cm2 sd dd\n"
 		"	radd cm1 adc sa da\n", },
+
+/* long addition */
+{ PLUS,		INBREG,
+	SBREG,	TLONG|TULONG,
+	SBREG,	TLONG|TULONG,
+		0,	RLEFT,
+		"	radd sUR dUL\n"
+		"	radd adc sAR dAL\n", },
+
+/* long subtraction */
+{ MINUS,	INBREG,
+	SBREG,	TLONG|TULONG,
+	SBREG,	TLONG|TULONG,
+		0,	RLEFT,
+		"	rsub sUR dUL\n"
+		"	radd cm1 adc sAR dAL\n", },
 
 /* Catch the rest */
 { OPSIMP,	INAREG,
@@ -427,29 +515,71 @@ struct optab table[] = {
 		NEEDS(NRIGHT(RegA)),	RRIGHT,
 		"	mpy AL\n", },
 
+/* Signed int division: quotient = AD / divisor */
+{ DIV,	INAREG,
+	SAREG,	TSWORD,
+	SAREG,	TSWORD,
+		NEEDS(NREG(A,1), NLEFT(RegD), NRIGHT(RegT),
+		    NRES(RegA)),	RESC1,
+		"	rclr da\n"
+		"	bskp zro 0170 dd\n"
+		"	  rdcr da\n"
+		"	rdiv st da\n", },
+
+/* Unsigned int division */
+{ DIV,	INAREG,
+	SAREG,	TUWORD,
+	SAREG,	TUWORD,
+		NEEDS(NREG(A,1), NLEFT(RegD), NRIGHT(RegT),
+		    NRES(RegA)),	RESC1,
+		"	rclr da\n"
+		"	rdiv st da\n", },
+
+/* Signed int modulo: remainder = AD % divisor */
+{ MOD,	INAREG,
+	SAREG,	TSWORD,
+	SAREG,	TSWORD,
+		NEEDS(NREG(A,1), NLEFT(RegD), NRIGHT(RegT),
+		    NRES(RegA)),	RESC1,
+		"	rclr da\n"
+		"	bskp zro 0170 dd\n"
+		"	  rdcr da\n"
+		"	rdiv st da\n"
+		"	copy sd da\n", },
+
+/* Unsigned int modulo */
+{ MOD,	INAREG,
+	SAREG,	TUWORD,
+	SAREG,	TUWORD,
+		NEEDS(NREG(A,1), NLEFT(RegD), NRIGHT(RegT),
+		    NRES(RegA)),	RESC1,
+		"	rclr da\n"
+		"	rdiv st da\n"
+		"	copy sd da\n", },
+
 /* long mod */
 { MOD,	INBREG,
 	SBREG,	TULONG,
 	SBREG,	TULONG,
 		NEEDS(NREG(B,1)),	RLEFT,
-		"	!!!!    ldt AR\n"
-		"	!!!!    ldx UR\n"
+		"ldt AR\n"
+		"ldx UR\n"
 		"	jpl i [.word ulrem]\n", },
 
 { MOD,	INBREG,
 	SBREG,	TULONG,
 	SOREG,	TULONG,
 		NEEDS(NREG(B,1)),	RLEFT,
-		"	!!!!    ldt AR\n"
-		"	!!!!    ldx UR\n"
+		"ldt AR\n"
+		"ldx UR\n"
 		"	jpl i [.word ulrem]\n", },
 
 { MOD,	INBREG,
 	SOREG,	TULONG,
 	SBREG,	TULONG,
 		NEEDS(NREG(B,1)),	RRIGHT,
-		"	!!!!    ldt AL\n"
-		"	!!!!    ldx UL\n"
+		"ldt AL\n"
+		"ldx UL\n"
 		"	jpl i [.word ulrem2]\n", },
 
 /* long div */
@@ -457,16 +587,16 @@ struct optab table[] = {
 	SBREG,	TULONG,
 	SOREG,	TULONG,
 		NEEDS(NREG(B,1)),	RLEFT,
-		"	!!!!    ldt AR\n"
-		"	!!!!    ldx UR\n"
+		"ldt AR\n"
+		"ldx UR\n"
 		"	jpl i [.word uldiv]\n", },
 
 { DIV,	INBREG,
 	SOREG,	TULONG,
 	SBREG,	TULONG,
 		NEEDS(NREG(B,1)),	RRIGHT,
-		"	!!!!    ldt AL\n"
-		"	!!!!    ldx UL\n"
+		"ldt AL\n"
+		"ldx UL\n"
 		"	jpl i [.word uldiv2]\n", },
 
 /*
@@ -475,8 +605,8 @@ struct optab table[] = {
 { UMUL,	INAREG,
 	SBREG,	TPTRTO|TCHAR,
 	SOREG,	TCHAR,
-		NEEDS(NREG(A, 2), NRES(RegA), 
-		    NSL(A), NEVER(RegA), NLEFT(RegTX)), RESC1,
+		NEEDS(NREG(A, 2), NRES(RegA),
+		    NSL(A), NEVER(RegA), NEVER(RegD), NLEFT(RegTX)), RESC1,
 		"	lbyt\n"
 		"	saZa 0377\n"
 		"	bskp zro 070 A1\n"
@@ -499,14 +629,14 @@ struct optab table[] = {
 	SAREG,	TPOINT|TWORD,
 	SOREG,	TPTRTO|TUCHAR,
 		NEEDS(NREG(B,1)),	RESC1,
-		"	!!!!    ldt AL\n	ldx UL # umul d\n", },
+		"ldt AL\n	ldx UL # umul d\n", },
 
 /* *(u)long */
 { UMUL,	INBREG,
 	SAREG,	TPOINT|TLONG|TULONG,
 	SOREG,	TLONG|TULONG,
 		NEEDS(NREG(B,1), NSL(B), NLEFT(RegX)),	RESC1,
-		"	ldd AL\n # umul long\n", },
+		"ZH # umul long\n", },
 
 /*
  * Subroutine calls.
@@ -528,13 +658,15 @@ struct optab table[] = {
 	SAREG,	TANY,
 	SANY,	TANY,
 		0,	0,
-		"	jpl 0,AL\n", },
+		"	copy sAL dx\n"
+		"	jpl ,x 0\n", },
 
 { UCALL,	FOREFF,
 	SAREG,	TANY,
 	SANY,	TANY,
 		0,	0,
-		"	jpl 0,AL\n", },
+		"	copy sAL dx\n"
+		"	jpl ,x 0\n", },
 
 { CALL,		INAREG,
 	SCON,	TANY,
@@ -552,13 +684,15 @@ struct optab table[] = {
 	SAREG,	TANY,
 	SANY,	TANY,
 		XSL(A),	RESC1,
-		"	jpl 0,AL\n", },
+		"	copy sAL dx\n"
+		"	jpl ,x 0\n", },
 
 { UCALL,	INAREG,
 	SAREG,	TANY,
 	SANY,	TANY,
 		XSL(A),	RESC1,
-		"	jpl 0,AL\n", },
+		"	copy sAL dx\n"
+		"	jpl ,x 0\n", },
 
 { CALL,		INAREG,
 	SCON,	TANY,
@@ -588,25 +722,29 @@ struct optab table[] = {
 	SAREG,	TANY,
 	SANY,	TANY,
 		XSL(B),	RESC1,
-		"	jpl 0,AL\n", },
+		"	copy sAL dx\n"
+		"	jpl ,x 0\n", },
 
 { UCALL,	INBREG,
 	SAREG,	TANY,
 	SANY,	TANY,
 		XSL(B),	RESC1,
-		"	jpl 0,AL\n", },
+		"	copy sAL dx\n"
+		"	jpl ,x 0\n", },
 
 { CALL,		INBREG,
 	SAREG,	TANY,
 	SANY,	TANY,
 		XSL(B),	RESC1,
-		"	jpl 0,AL\n", },
+		"	copy sAL dx\n"
+		"	jpl ,x 0\n", },
 
 { UCALL,	INBREG,
 	SAREG,	TANY,
 	SANY,	TANY,
 		XSL(B),	RESC1,
-		"	jpl 0,AL\n", },
+		"	copy sAL dx\n"
+		"	jpl ,x 0\n", },
 
 { CALL,		INBREG,
 	SCON,	TANY,
@@ -651,11 +789,54 @@ struct optab table[] = {
 		NOTL,	RNULL,
 		"ZB", },
 
+/* left shift by 1 */
 { LS,	INAREG,
 	SAREG,	TWORD|TPOINT,
 	SONE,	TANY,
 		NEEDS(NOLEFT(RegX)),	RLEFT,
 		"	shAL zin ZG\n", },
+
+/* left shift by constant */
+{ LS,	INAREG,
+	SAREG,	TWORD|TPOINT,
+	SCON,	TANY,
+		NEEDS(NOLEFT(RegX)),	RLEFT,
+		"	shAL zin ZG\n", },
+
+/* left shift by variable (helper function) */
+{ LS,	INAREG,
+	SAREG,	TWORD|TPOINT,
+	SAREG,	TANY,
+		NEEDS(NLEFT(RegA), NRIGHT(RegT)),	RLEFT,
+		"	jpl i [.word __lsh ]\n", },
+
+/* right shift signed by constant (arithmetic) */
+{ RS,	INAREG,
+	SAREG,	TSWORD,
+	SCON,	TANY,
+		NEEDS(NOLEFT(RegX)),	RLEFT,
+		"	shAL Zg\n", },
+
+/* right shift unsigned by constant (logical, zero fill) */
+{ RS,	INAREG,
+	SAREG,	TUWORD,
+	SCON,	TANY,
+		NEEDS(NOLEFT(RegX)),	RLEFT,
+		"	shAL zin Zg\n", },
+
+/* right shift signed by variable (helper function) */
+{ RS,	INAREG,
+	SAREG,	TSWORD,
+	SAREG,	TANY,
+		NEEDS(NLEFT(RegA), NRIGHT(RegT)),	RLEFT,
+		"	jpl i [.word __rsh ]\n", },
+
+/* right shift unsigned by variable (helper function) */
+{ RS,	INAREG,
+	SAREG,	TUWORD,
+	SAREG,	TANY,
+		NEEDS(NLEFT(RegA), NRIGHT(RegT)),	RLEFT,
+		"	jpl i [.word __ursh ]\n", },
 
 
 # define DF(x) FORREW,SANY,TANY,SANY,TANY,NEEDS(NREWRITE),x,""

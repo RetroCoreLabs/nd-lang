@@ -1,0 +1,65 @@
+	.text
+	.globl _putch
+_putch:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L249:
+L253:
+L259:
+	iox 0306
+	sta ,b -1		# reg-mem int 
+L257:
+	lda ,b -1		# opltype oreg
+	sat 010		# opltype char con
+	rand st da	# opsimp
+	jaz L259
+L255:
+	lda ,b 2		# opltype oreg
+	iox 0305
+L251:
+	jmp i [.word cret ]
+	.globl _putstr
+_putstr:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L263:
+L267:
+L269:
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dd
+	skp dd ueq 0
+	jmp L271
+	ldd ,b 2
+	std ,b -2
+	copy sb dx
+	min ,b 3 	# char *
+	ldt ,b -2
+	ldx ,b -1
+	lbyt
+	copy sa dt
+	stt ,b -62
+	jpl i [.word _putch]
+	jmp L269
+L271:
+L265:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L275:
+L279:
+	lda [.word L281]
+	rclr dd
+	std ,b -62
+	jpl i [.word _putstr]
+L277:
+	jmp i [.word cret ]
+	.data
+L281:
+	.ascii "Hello World\012\0"

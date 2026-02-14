@@ -1,0 +1,72 @@
+	.text
+	.globl _sum_list
+_sum_list:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L249:
+L253:
+	stz ,b -1		# 0->mem int
+	lda ,b 3		# opltype oreg
+	sta ,b -2		# reg-mem int 
+L255:
+	ldt ,b -2		# opltype oreg
+	saa 0377		# opltype char con
+	skp dt ueq sa
+	  jmp L257
+	ldx ,b 2		# opltype oreg
+	lda ,b -2		# opltype oreg
+	sha zin 01
+	radd sa dx	# opsimp
+	ldt ,x 0		# umul
+	lda ,b -1		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -1		# reg-mem int 
+	ldx ,b 2		# opltype oreg
+	lda ,b -2		# opltype oreg
+	sha zin 01
+	radd sa dx	# opsimp
+	lda ,x 1		# umul
+	sta ,b -2		# reg-mem int 
+	jmp L255
+L257:
+	lda ,b -1		# opltype oreg
+	sta ,b -3		# reg-mem int 
+	jmp L251
+L251:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L261:
+L265:
+	saa 012		# opltype char con
+	sta ,b -8		# reg-mem int 
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	saa 024		# opltype char con
+	sta ,b -6		# reg-mem int 
+	saa 02		# opltype char con
+	sta ,b -5		# reg-mem int 
+	saa 036		# opltype char con
+	sta ,b -4		# reg-mem int 
+	saa 03		# opltype char con
+	sta ,b -3		# reg-mem int 
+	saa 050		# opltype char con
+	sta ,b -2		# reg-mem int 
+	saa 0377		# opltype char con
+	sta ,b -1		# reg-mem int 
+	saa 00		# opltype char con
+	sta ,b -61
+	copy sb da
+	aaa -(010)
+	sta ,b -62
+	jpl i [.word _sum_list]
+	sta ,b -9		# reg-mem int 
+	jmp L263
+L263:
+	lda ,b -9		# opltype oreg
+	jmp i [.word cret ]

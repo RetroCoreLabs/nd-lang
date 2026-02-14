@@ -1,0 +1,33 @@
+	.text
+	.globl _test_struct
+_test_struct:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L249:
+L253:
+	saa 012		# opltype char con
+	sta ,b -2		# reg-mem int 
+	saa 024		# opltype char con
+	sta ,b -1		# reg-mem int 
+	lda ,b -2		# opltype oreg
+	ldt ,b -1		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -3		# reg-mem int 
+	jmp L251
+L251:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L257:
+L261:
+	jpl i [.word _test_struct]
+	sta ,b -1		# reg-mem int 
+	jmp L259
+L259:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]

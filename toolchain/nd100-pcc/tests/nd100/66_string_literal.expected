@@ -1,0 +1,38 @@
+	.text
+	.globl _first_char
+_first_char:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L249:
+L253:
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dt
+	stt ,b -1		# reg-mem int 
+	jmp L251
+L251:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L257:
+L261:
+	lda [.word L263]
+	rclr dd
+	std ,b -2
+	ldd ,b -2
+	std ,b -62
+	jpl i [.word _first_char]
+	sta ,b -3		# reg-mem int 
+	jmp L259
+L259:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.data
+L263:
+	.ascii "ABC\0"

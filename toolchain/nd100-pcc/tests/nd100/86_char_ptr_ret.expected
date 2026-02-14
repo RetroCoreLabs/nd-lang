@@ -1,0 +1,52 @@
+	.text
+	.globl _skip_spaces
+_skip_spaces:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L249:
+L253:
+L255:
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dt
+	saa 040		# opltype char con
+	skp dt eql sa
+	  jmp L257
+	ldd ,b 2
+	std ,b -2
+	copy sb dx
+	min ,b 3 	# char *
+	jmp L255
+L257:
+	ldd ,b 2
+	std ,b -4
+	jmp L251
+L251:
+	ldd ,b -4
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L261:
+L265:
+	lda [.word L267]
+	rclr dd
+	std ,b -62
+	jpl i [.word _skip_spaces]
+	std ,b -2
+	ldt ,b -2
+	ldx ,b -1
+	lbyt
+	copy sa dt
+	stt ,b -3		# reg-mem int 
+	jmp L263
+L263:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.data
+L267:
+	.ascii "   hi\0"

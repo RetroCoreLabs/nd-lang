@@ -1,0 +1,11 @@
+int
+double_it(int x)
+{
+	return x + x;
+}
+
+int
+main()
+{
+	return double_it(21);
+}
