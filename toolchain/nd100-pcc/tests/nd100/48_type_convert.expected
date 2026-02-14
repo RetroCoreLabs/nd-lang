@@ -6,33 +6,12 @@ _int_to_char:
 	.word 076
 L249:
 L253:
-	copy sb da
-	sta ,b -4		# reg-mem int 
-	copy sb dx
-	lda ,b -4		# umul
-	rclr dx
-	copy sa dt
-	stt ,b -6
-	stx ,b -5
-ldt ,b -6
-	ldx ,b -5 # umul d
-	rdcr da
-	rinc dd
-	std ,b -8
-ldt ,b -8
-	ldx ,b -7 # umul d
-	lbyt
-	copy sa dt
-	stt ,b -9		# reg-mem char
 	lda ,b 2		# opltype oreg
 	sat 0377
 	rand st da
-	sta ,b -9		# reg-mem char
-	rclr dx
-	copy sb dt
-	lbyt
-	copy sa dt
-	stt ,b -2		# reg-mem int 
+	sta ,b -1		# reg-mem char
+	lda ,b -1		# opltype oreg
+	sta ,b -2		# reg-mem int 
 	lda ,b -2		# opltype oreg
 	sta ,b -3		# reg-mem int 
 	jmp L251

@@ -71,6 +71,26 @@ clocal(P1ND *p)
 		switch (q->sclass) {
 		case PARAM:
 		case AUTO:
+#ifdef WORD_ADDRESSED
+			if (p->n_type == CHAR || p->n_type == UCHAR ||
+			    p->n_type == BOOL) {
+				/*
+				 * Word-addressed: char locals occupy a
+				 * full word.  Use word load/store (lda/sta)
+				 * instead of broken LBYT/SBYT byte pointer.
+				 */
+				OFFSZ woff = q->soffset / SZINT;
+				t = p->n_type;
+				p1nfree(p);
+				r = block(REG, NULL, NULL, PTR+INT, 0, 0);
+				slval(r, 0);
+				r->n_rval = FPREG;
+				l = bcon(woff);
+				r = block(PLUS, r, l, PTR+INT, 0, 0);
+				p = block(UMUL, r, NULL, t, 0, 0);
+				break;
+			}
+#endif
 			/* fake up a structure reference */
 			r = block(REG, NULL, NULL, PTR+STRTY, 0, 0);
 			slval(r, 0);
@@ -115,6 +135,47 @@ clocal(P1ND *p)
 		l->n_ap = p->n_ap;
 		p = p1nfree(p);
 		break;
+
+#ifdef WORD_ADDRESSED
+	case PLUS:
+	case MINUS:
+		/*
+		 * Handle &char_local: ADDROF simplification produces
+		 * PLUS/MINUS(REG(B), ICON(word_offset)) typed PTR+CHAR.
+		 * Convert to byte-pointer arithmetic through PCONV so
+		 * the result is a valid TX byte pointer.
+		 *
+		 * Char stored as full word; value in low byte (byte 1
+		 * on big-endian).  Byte offset = 2*word_offset + 1.
+		 */
+		t = p->n_type;
+		if ((t == INCREF(CHAR) || t == INCREF(UCHAR) ||
+		    t == INCREF(BOOL) || t == INCREF(VOID))) {
+			CONSZ woff, boff;
+
+			l = p->n_left;
+			r = p->n_right;
+			if (l->n_op == REG && l->n_rval == FPREG &&
+			    r->n_op == ICON && r->n_sp == NULL) {
+				woff = getlval(r);
+				if (o == MINUS)
+					woff = -woff;
+				boff = 2 * woff + 1;
+				l = block(PCONV, l, NULL, t,
+				    p->n_df, p->n_ap);
+				p->n_left = l;
+				if (boff >= 0) {
+					p->n_op = PLUS;
+					slval(r, boff);
+				} else {
+					p->n_op = MINUS;
+					slval(r, -boff);
+				}
+				break;
+			}
+		}
+		break;
+#endif
 
 	case MOD:
 		if (p->n_type != ULONG)

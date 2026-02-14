@@ -423,6 +423,86 @@ zzzcodes that dispatch based on the allocated register pair:
 
 ---
 
+### Fix 23: Char Local Variable Byte Addressing (2026-02-14)
+
+**Files:** `arch/nd100/macdefs.h`, `arch/nd100/local.c`
+
+**Symptom:** Char local variables generated wrong byte addressing.
+The compiler tried to use LBYT/SBYT (byte load/store via TX register
+pair) for stack-local char access, but the byte pointer was always
+`(B, 0)` -- ignoring the actual offset.  This meant all char locals
+read from the same (wrong) memory location.
+
+**Root cause:** PCC's standard flow for char locals:
+1. `clocal(NAME)` calls `stref()` which creates
+   `UMUL(PLUS(PCONV(REG(B)), offcon(byte_offset)), CHAR)`
+2. `PCONV` converts the B register (16-bit word pointer) to a TX
+   byte pointer pair: `TX = (B, 0)`
+3. The MIP tries to fold `PLUS(TX, byte_offset)` into `OREG(TX, offset)`
+4. But LBYT/SBYT don't support offset addressing -- the offset is lost
+5. All char locals collapse to `LBYT` with `TX = (B, 0)`
+
+Additionally, `offcon()` returned byte offsets for char types (e.g., -1
+for the first local at bit offset -8) while word store `sta ,b N` uses
+N as a word offset.  This mismatch meant store and load targeted
+different memory locations for all char locals beyond the first.
+
+**Fix (two parts):**
+
+**Part A -- ALCHAR=16 (word-align chars):**
+
+Changed `ALCHAR` from 8 to 16 in `macdefs.h`.  This ensures each char
+local occupies its own 16-bit word on the stack.  With ALCHAR=16:
+- First char local: `soffset = -16` bits, word offset = -1
+- Second char local: `soffset = -32` bits, word offset = -2
+
+**Part B -- Word-access for char locals in clocal():**
+
+Added a special case in `clocal()` for char AUTO/PARAM names.  Instead
+of going through `stref()` (which creates PCONV and byte pointers),
+directly build `UMUL(PLUS(REG(B, PTR+INT), ICON(word_offset)), CHAR)`.
+
+In pass2, `oreg2` converts this to `OREG(B, word_offset, CHAR)` which
+matches existing word-access templates:
+- Store: `sta ,b N` (template line 264, `Ze AL`)
+- Load: `lda ,b N` (template line 347, `ldZA AL`)
+
+No PCONV, no TX pair, no LBYT/SBYT -- just clean word load/store.
+
+**Part C -- Address-of char locals (&c):**
+
+When `&char_local` is taken, the ADDROF simplification produces
+`PLUS(REG(B), ICON(word_offset))` typed `PTR+UCHAR`.  This needs to
+become a valid TX byte pointer.
+
+Added PLUS/MINUS handling in `clocal()`: wraps the base in PCONV and
+converts the word offset to byte offset using `byte_off = 2*word_off+1`.
+The +1 targets the low byte (byte 1 on big-endian ND100) where the
+char value lives in the full word.  Example for first char local:
+- Input: `PLUS(REG(B), ICON(-1))`, type `PTR+UCHAR`
+- Output: `MINUS(PCONV(REG(B)), ICON(1))`, type `PTR+UCHAR`
+- PCONV creates `TX = (B, 0)`, MINUS subtracts 1 byte: `TX = (B-1, 1)`
+
+**Before (broken):**
+```asm
+    rclr dx          # X = 0
+    copy sb dt       # T = B        -> TX = (B, 0)
+    lbyt             # reads byte 0 of word B -- WRONG
+```
+
+**After (fixed):**
+```asm
+    saa 052          # A = 42
+    sta ,b -1        # word store to B-1  -- correct
+    lda ,b -1        # word load from B-1 -- correct, same location
+```
+
+**Impact:** All 6 affected tests (27_cast, 47_char_type, 48_type_convert,
+85_char_ptr_arg, 90_byte_deref, 91_byte_store) regenerated with correct
+output.  Test suite remains at 110 pass, 0 fail, 2 xfail.
+
+---
+
 ## Test Results After All Fixes
 
 | Level | Pass | Fail | XFAIL | Total |

@@ -50,8 +50,8 @@
 /*
  * Alignment constraints
  */
-#define ALCHAR		8
-#define ALBOOL		8
+#define ALCHAR		16
+#define ALBOOL		16
 #define ALINT		16
 #define ALFLOAT		16
 #define ALDOUBLE	16

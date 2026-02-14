@@ -22,26 +22,8 @@ _main:
 	.word 076
 L257:
 L261:
-	copy sb da
-	sta ,b -3		# reg-mem int 
-	copy sb dx
-	lda ,b -3		# umul
-	rclr dx
-	copy sa dt
-	stt ,b -6
-	stx ,b -5
-ldt ,b -6
-	ldx ,b -5 # umul d
-	rdcr da
-	rinc dd
-	std ,b -8
-ldt ,b -8
-	ldx ,b -7 # umul d
-	lbyt
-	copy sa dt
-	stt ,b -9		# reg-mem char
 	saa 0102		# opltype char con
-	sta ,b -9		# reg-mem char
+	sta ,b -1		# reg-mem char
 	rclr dd
 	copy sb da
 	rdcr da
