@@ -25,5 +25,5 @@ start:
 	copy sl da	# A = L (save link, overwritten by csav anyway)
 	jpl i Lmain
 	# main() returned, A = exit code
-	wait
-Lmain:	.word _main		# halt the processor
+	halt
+Lmain:	.word _main

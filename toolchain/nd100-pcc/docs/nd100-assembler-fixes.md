@@ -509,11 +509,68 @@ output.  Test suite remains at 110 pass, 0 fail, 2 xfail.
 |-------|------|------|-------|-------|
 | Compile | 110 | 0 | 2 | 112 |
 | Assemble | 110 | 0 | 2 | 112 |
-| Run (v-tests) | 8 | 0 | 2 skip | 10 |
+| Run | 110 | 0 | 2 | 112 |
 
-110 tests pass at compile and assemble levels.  8 validation tests
-pass at run level on the ND100 emulator.  2 remaining tests (v08, v09)
-need runtime helper routines (`cptr_sub`, `__lsh`, `__rsh`, `__ursh`).
+All 110 tests pass at compile, assemble, and run levels on the ND100
+emulator.  Tests use `.rc` files to specify expected exit codes for
+programs that return non-zero from main().
+
+---
+
+### Fix 24: HALT Instruction for Emulator Program Termination (2026-02-15)
+
+**Files:** `nd100x/src/cpu/cpu_instr.c`, `nd100-as/nd100-instr.awk`,
+`nd100-pcc/lib/nd100/crt0.s`, `nd100-pcc/tests/nd100/run_tests.sh`
+
+**Symptom:** All run-level tests timed out (exit code 124). Programs
+never terminated on the emulator.
+
+**Root cause:** crt0.s used `WAIT` to halt after main() returns. WAIT
+only stops the CPU when the interrupt system is disabled (IONI=0). With
+devices active (RTC, terminals), interrupts are always enabled, so WAIT
+gives up the current priority level but the CPU continues running --
+it never reaches the CPU_STOPPED state that triggers emulator exit.
+
+**Fix (four parts):**
+
+**Part A -- Emulator handler (`cpu_instr.c`):**
+
+Added `ndfunc_halt()` at opcode 0140200 (USER1 slot 0). This opcode is
+in the USER1 range (0140200-0140277), designated as "microcode defined
+by user" on real hardware. The handler unconditionally sets
+`gCpuExitCode` from the A register and calls `set_cpu_run_mode(CPU_STOPPED)`.
+
+```c
+void ndfunc_halt(ushort operand)
+{
+    gCpuExitCode = (int)(short)gA;
+    set_cpu_run_mode(CPU_STOPPED);
+}
+```
+
+Exit flow: ndfunc_halt -> CPU_STOPPED -> cpu_run() detects ->
+CPU_SHUTDOWN -> frontend returns gCpuExitCode as process exit code.
+Same mechanism as WAIT-with-IONI-off, but unconditional.
+
+**Part B -- Assembler mnemonic (`nd100-instr.awk`):**
+
+Added `halt` as a NOARG instruction with opcode 0140200. This generates
+`OPC("halt", A_NOARG, 0140200)` in the instruction table.
+
+**Part C -- Runtime (`crt0.s`):**
+
+Replaced `wait` with `halt` in crt0.s. After main() returns, the A
+register holds the return value, which HALT passes as the emulator
+process exit code.
+
+**Part D -- Test script (`run_tests.sh`):**
+
+For run-level tests, the script now merges the runtime sources (crt0.s,
+csav.s, cret.s, shift helpers, pointer helpers) with the test assembly
+before assembling, producing a complete executable.
+
+**Impact:** Run-level tests now terminate cleanly with the correct exit
+code. Programs returning 0 from main() produce emulator exit code 0.
 
 ---
 

@@ -7,6 +7,7 @@
 #   <name>.expected  - expected assembly output
 #   <name>.flags     - optional file with extra ccom flags (one line)
 #   <name>.xfail     - optional, marks expected compile failure
+#   <name>.rc        - optional, expected exit code for run level (default: 0)
 #
 # Default flags: -xuchar
 #
@@ -226,8 +227,18 @@ EOF
 	fi
 
 	echo "$ACTUAL" > "$TMPDIR/${t}.s"
+	if [ "$LEVEL" = "run" ]; then
+		RTDIR="$SCRIPTDIR/../../lib/nd100"
+		cat "$RTDIR/crt0.s" "$RTDIR/csav.s" "$RTDIR/cret.s" \
+			"$RTDIR/__lsh.s" "$RTDIR/__rsh.s" "$RTDIR/__ursh.s" \
+			"$RTDIR/cptr_sub.s" "$RTDIR/cptr_add.s" \
+			"$TMPDIR/${t}.s" > "$TMPDIR/${t}_full.s"
+		AS_INPUT="$TMPDIR/${t}_full.s"
+	else
+		AS_INPUT="$TMPDIR/${t}.s"
+	fi
 	if [ $USE_VALGRIND_AS -eq 1 ]; then
-		$VALGRIND --log-file="$TMPDIR/vg_as" $AS -u -o "$TMPDIR/${t}.out" "$TMPDIR/${t}.s" 2>"$TMPDIR/as_stderr"
+		$VALGRIND --log-file="$TMPDIR/vg_as" $AS -u -o "$TMPDIR/${t}.out" "$AS_INPUT" 2>"$TMPDIR/as_stderr"
 		AS_RC=$?
 		VG_RC=0
 		if grep -q "ERROR SUMMARY: [^0]" "$TMPDIR/vg_as" 2>/dev/null; then
@@ -241,7 +252,7 @@ EOF
 			fi
 		fi
 	else
-		$AS -u -o "$TMPDIR/${t}.out" "$TMPDIR/${t}.s" 2>"$TMPDIR/as_stderr"
+		$AS -u -o "$TMPDIR/${t}.out" "$AS_INPUT" 2>"$TMPDIR/as_stderr"
 		AS_RC=$?
 	fi
 
@@ -271,10 +282,17 @@ EOF
 	timeout 10 $EMU -b aout -i "$TMPDIR/${t}.out" > "$TMPDIR/emu_out" 2>&1
 	EMU_RC=$?
 
-	if [ $EMU_RC -ne 0 ]; then
+	# Expected exit code: from .rc file, or 0 if none
+	if [ -f "${t}.rc" ]; then
+		EXPECT_RC="$(cat "${t}.rc")"
+	else
+		EXPECT_RC=0
+	fi
+
+	if [ $EMU_RC -ne $EXPECT_RC ]; then
 		FAIL=$((FAIL + 1))
 		ERRORS="${ERRORS} ${t}"
-		echo "FAIL  ${t} (run error, exit code $EMU_RC)"
+		echo "FAIL  ${t} (exit code $EMU_RC, expected $EXPECT_RC)"
 		continue
 	fi
 
