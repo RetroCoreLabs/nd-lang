@@ -769,13 +769,11 @@ adrput(FILE *io, NODE *p)
 		break;
 
 	case OREG:
-//printf("adrput oreg %p regno %d off %d\n", p, regno(p), (int)getlval(p));
 		if (p->n_name[0])
 			comperr("name in OREG");
-		if (regno(p) != RegA && regno(p) != RegT && regno(p) != RegX &&
-		    regno(p) != RegB && regno(p) != RegTX)
-//			comperr("bad index reg %d", regno(p));
-			printf("XXX ");
+		if (regno(p) != RegX && regno(p) != RegB && regno(p) != RegTX)
+			comperr("bad OREG base reg %d (%s)",
+			    regno(p), rnames[regno(p)]);
 		printf(",%s %d", rnames[regno(p)], (int)getlval(p));
 		break;
 

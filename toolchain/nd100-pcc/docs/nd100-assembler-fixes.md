@@ -812,6 +812,87 @@ struct return by value).
 
 ---
 
+## Fix #29: OREG base register validation (notoff reject invalid bases)
+
+**Date:** 2026-02-15
+**File:** `arch/nd100/order.c` (notoff), `arch/nd100/local2.c` (adrput)
+
+**Symptom:** Compiler generates instructions like `ldt ,a 0` (A-register-relative
+addressing) which do not exist on ND100.  Only B-relative (`,b`) and X-relative
+(`,x`) are valid indexed addressing modes.
+
+**Root cause:** `notoff()` in `order.c` accepted any register as an OREG base,
+checking only the offset range (-128..127).  When a pointer arrived in RegA
+(e.g., a function parameter loaded from the stack), the framework converted
+`UMUL(REG_A)` into `OREG(RegA, 0)`.  Parent templates then used `ZH` to emit
+`ldt ,a 0` / `ldx ,a 1` for long loads, which the assembler rejected.
+
+**Fix:** Added register validation to `notoff()`: only RegB (5), RegX (3), and
+RegTX (9) are accepted as OREG bases.  All other registers cause `notoff()` to
+return 1 (reject), preventing invalid OREGs from being created.  The existing
+UMUL templates already have `NLEFT(RegX)` constraints, so when OREG creation
+is rejected, the UMUL templates correctly force the pointer into RegX first.
+
+Also hardened `adrput()` OREG case: replaced the `printf("XXX ")` debug hack
+with a proper `comperr()` that triggers if an invalid base register slips
+through.
+
+**Before (invalid):**
+```
+lda ,b 2      # load pointer arg into A
+ldt ,a 0      # INVALID - no A-relative addressing on ND100
+ldx ,a 1      # INVALID
+```
+
+**After (correct):**
+```
+ldx ,b 2      # load pointer arg into X
+ldd ,x 0      # load long via X-relative addressing
+```
+
+**Test:** Added `108_ptr_deref_long` (long pointer dereference via function arg).
+Test suite: 112 pass, 0 fail, 1 xfail (test 77: struct return by value).
+
+---
+
+## Fix #30: OPLTYPE NAME for global char pointers (PTR|CHAR / PTR|UCHAR)
+
+**Date:** 2026-02-15
+**File:** `arch/nd100/table.c`
+
+**Symptom:** Compiler error "Cannot generate code, node op NAME" when
+accessing a global char pointer, e.g. `*_sp_out++ = c`.
+
+**Root cause:** No OPLTYPE template existed to load a char pointer
+(type `PTR|CHAR` or `PTR|UCHAR`, 32-bit byte pointer) from a NAME
+(global/static variable) into a B-class register pair.  Existing
+OPLTYPE NAME templates only covered:
+- `TWORD|TPOINT|TCHAR|TUCHAR` -> INAREG (16-bit single register)
+- `TLONG|TULONG` -> INBREG (32-bit register pair)
+
+Char pointers (`TPTRTO|TCHAR|TUCHAR`) are 32-bit (SZPOINT=32 for
+PTR|CHAR/PTR|UCHAR) and require INBREG, but no template matched
+this combination.
+
+**Fix:** Added OPLTYPE template:
+```c
+/* NAME -> Breg for global/static char pointers (TX via ldt+ldx) */
+{ OPLTYPE, INBREG,
+    SANY,  TANY,
+    SNAME, TPTRTO|TCHAR|TUCHAR,
+        NEEDS(NREG(B,1)), RESC1,
+        "ZH", },
+```
+
+This reuses the existing ZH zzzcode which dispatches `ldd` for RegAD
+or `ldt`+`ldx` for RegTX.
+
+**Test:** Added `109_global_charptr` (global char pointer store through
+`load_byte(gp)` after `*gp = 42`).  Test suite: 113 pass, 0 fail,
+1 xfail (test 77: struct return by value).
+
+---
+
 ## Remaining Known Issues
 
 | Issue | File | Severity | Notes |

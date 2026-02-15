@@ -400,6 +400,13 @@ struct optab table[] = {
 	SNAME,	TLONG|TULONG,
 		NEEDS(NREG(B,1)),	RESC1,
 		"ZH", },
+
+/* NAME -> Breg for global/static char pointers (TX via ldt+ldx) */
+{ OPLTYPE,	INBREG,
+	SANY,	TANY,
+	SNAME,	TPTRTO|TCHAR|TUCHAR,
+		NEEDS(NREG(B,1)),	RESC1,
+		"ZH", },
 /*
  * Arithmetics
  */
