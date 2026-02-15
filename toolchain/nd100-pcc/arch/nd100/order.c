@@ -115,11 +115,33 @@ shumul(NODE *p, int shape)
 int
 setbin(NODE *p)
 {
+	NODE *r, *s;
 
 	if (x2debug)
-		printf("setbin(%p)\n", p);
-	return 0;
+		printf("setbin(%p) op=%d\n", p, p->n_op);
 
+	switch (p->n_op) {
+	case MINUS:
+		/*
+		 * Convert MINUS to PLUS + UMINUS.
+		 * Some templates only exist for PLUS.
+		 */
+		r = p->n_right;
+		if (r->n_op == ICON && r->n_name[0] == 0) {
+			setlval(r, -getlval(r));
+		} else {
+			s = talloc();
+			s->n_type = r->n_type;
+			s->n_op = UMINUS;
+			s->n_left = r;
+			s->n_rval = 0;
+			s->n_su = 0;
+			p->n_right = s;
+		}
+		p->n_op = PLUS;
+		return 1;
+	}
+	return 0;
 }
 
 /* setup for assignment operator */

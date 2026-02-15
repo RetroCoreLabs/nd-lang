@@ -123,6 +123,20 @@ struct optab table[] = {
 /*
  * logops
  */
+/* char ptr EQ */
+{ EQ,	FOREFF,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+		0,	RNOP,
+		"	jpl i [.word cptr_norm ]\nZJ", },
+
+/* char ptr NE */
+{ NE,	FOREFF,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+		0,	RNOP,
+		"	jpl i [.word cptr_norm ]\nZJ", },
+
 { EQ,	FOREFF,
 	SAREG,	TWORD|TPOINT,
 	SZERO,	TANY,
@@ -521,6 +535,13 @@ struct optab table[] = {
 	SAREG,	TINT,
 		NEEDS(NRIGHT(RegA)),	RRIGHT,
 		"	mpy AL\n", },
+
+/* Int mul reg * reg via RMPY: AD = right * left, low 16 in D */
+{ MUL,	INAREG,
+	SAREG,	TWORD,
+	SAREG,	TWORD,
+		NEEDS(NLEFT(RegA), NEVER(RegD)),	RLEFT,
+		"	rmpy sAR da\n	copy sd da\n", },
 
 /* Signed int division: quotient = AD / divisor */
 { DIV,	INAREG,
