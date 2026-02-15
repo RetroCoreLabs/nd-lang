@@ -29,11 +29,13 @@
 # Environment variables:
 #   CCOM  - path to ccom binary
 #   AS    - path to nd100 assembler
+#   LD    - path to nd100 linker
 #   EMU   - path to nd100x emulator
 #
 
 CCOM="${CCOM:-../../cc/ccom/nd100-nd-bsd-ccom}"
 AS="${AS:-$HOME/repos/ragge/norsk_data/nd100-as/as}"
+LD="${LD:-$HOME/repos/nd100linker/nd100-ld}"
 EMU="${EMU:-$HOME/repos/nd100x/build/bin/nd100x}"
 
 LEVEL="compile"
@@ -103,6 +105,11 @@ if [ "$LEVEL" = "assemble" ] || [ "$LEVEL" = "run" ]; then
 fi
 
 if [ "$LEVEL" = "run" ]; then
+	if [ ! -x "$LD" ]; then
+		echo "WARNING: linker not found at $LD"
+		echo "Run level tests will be skipped."
+		echo ""
+	fi
 	if [ ! -x "$EMU" ]; then
 		echo "WARNING: emulator not found at $EMU"
 		echo "Run level tests will be skipped."
@@ -122,6 +129,26 @@ fi
 
 TMPDIR=$(mktemp -d)
 trap "rm -rf $TMPDIR" EXIT
+
+# Pre-assemble runtime library objects for run-level tests
+RT_OBJS=""
+if [ "$LEVEL" = "run" ] && [ -x "$AS" ] && [ -x "$LD" ]; then
+	RTDIR="$SCRIPTDIR/../../lib/nd100"
+	RT_FAIL=0
+	for rt in crt0 csav cret __lsh __rsh __ursh cptr_sub cptr_add; do
+		$AS -u -o "$TMPDIR/${rt}.o" "$RTDIR/${rt}.s" 2>"$TMPDIR/rt_stderr"
+		if [ $? -ne 0 ]; then
+			echo "ERROR: failed to assemble runtime ${rt}.s"
+			cat "$TMPDIR/rt_stderr"
+			RT_FAIL=1
+		fi
+		RT_OBJS="$RT_OBJS $TMPDIR/${rt}.o"
+	done
+	if [ $RT_FAIL -ne 0 ]; then
+		echo "Cannot continue: runtime assembly failed"
+		exit 1
+	fi
+fi
 
 for t in $TESTS; do
 	if [ ! -f "${t}.c" ]; then
@@ -227,18 +254,9 @@ EOF
 	fi
 
 	echo "$ACTUAL" > "$TMPDIR/${t}.s"
-	if [ "$LEVEL" = "run" ]; then
-		RTDIR="$SCRIPTDIR/../../lib/nd100"
-		cat "$RTDIR/crt0.s" "$RTDIR/csav.s" "$RTDIR/cret.s" \
-			"$RTDIR/__lsh.s" "$RTDIR/__rsh.s" "$RTDIR/__ursh.s" \
-			"$RTDIR/cptr_sub.s" "$RTDIR/cptr_add.s" \
-			"$TMPDIR/${t}.s" > "$TMPDIR/${t}_full.s"
-		AS_INPUT="$TMPDIR/${t}_full.s"
-	else
-		AS_INPUT="$TMPDIR/${t}.s"
-	fi
+	AS_INPUT="$TMPDIR/${t}.s"
 	if [ $USE_VALGRIND_AS -eq 1 ]; then
-		$VALGRIND --log-file="$TMPDIR/vg_as" $AS -u -o "$TMPDIR/${t}.out" "$AS_INPUT" 2>"$TMPDIR/as_stderr"
+		$VALGRIND --log-file="$TMPDIR/vg_as" $AS -u -o "$TMPDIR/${t}.o" "$AS_INPUT" 2>"$TMPDIR/as_stderr"
 		AS_RC=$?
 		VG_RC=0
 		if grep -q "ERROR SUMMARY: [^0]" "$TMPDIR/vg_as" 2>/dev/null; then
@@ -252,7 +270,7 @@ EOF
 			fi
 		fi
 	else
-		$AS -u -o "$TMPDIR/${t}.out" "$AS_INPUT" 2>"$TMPDIR/as_stderr"
+		$AS -u -o "$TMPDIR/${t}.o" "$AS_INPUT" 2>"$TMPDIR/as_stderr"
 		AS_RC=$?
 	fi
 
@@ -272,10 +290,27 @@ EOF
 		continue
 	fi
 
-	# Run level
+	# Run level: link test object with runtime, then execute
+	if [ ! -x "$LD" ]; then
+		SKIP=$((SKIP + 1))
+		[ $QUIET -eq 0 ] && echo "SKIP  ${t} (no linker)"
+		continue
+	fi
 	if [ ! -x "$EMU" ]; then
 		SKIP=$((SKIP + 1))
 		[ $QUIET -eq 0 ] && echo "SKIP  ${t} (no emulator)"
+		continue
+	fi
+
+	$LD -o "$TMPDIR/${t}.out" $RT_OBJS "$TMPDIR/${t}.o" 2>"$TMPDIR/ld_stderr"
+	LD_RC=$?
+	if [ $LD_RC -ne 0 ]; then
+		FAIL=$((FAIL + 1))
+		ERRORS="${ERRORS} ${t}"
+		echo "FAIL  ${t} (link error)"
+		if [ $VERBOSE -eq 1 ]; then
+			cat "$TMPDIR/ld_stderr" | head -5
+		fi
 		continue
 	fi
 
