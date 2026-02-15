@@ -20,7 +20,9 @@
 #include <sys/stat.h>
 #include <cjson/cJSON.h>
 #include "nd500/a.out.h"
+#include "nd500/dom.h"
 #include "aout_utils.h"
+#include "dom_utils.h"
 #include "nd500_instructions.h"
 #include "nd500_color.h"
 
@@ -30,7 +32,9 @@
 /* File type detection */
 typedef enum {
     FTYPE_AOUT,     /* a.out format with header */
-    FTYPE_RAW       /* Raw binary (PSEG/DSEG) */
+    FTYPE_RAW,      /* Raw binary (PSEG/DSEG) */
+    FTYPE_DOM,      /* ND-500 Domain file */
+    FTYPE_SEG       /* ND-500 Segment file */
 } FileType;
 
 /* Address mapping for display */
@@ -88,6 +92,162 @@ int show_symbols = 1;  /* 1 = show symbols (default on) */
 size_t max_bytes = 0;  /* 0 = no limit, otherwise max bytes to disassemble */
 FILE *output_fp = NULL;  /* Output file pointer (NULL = stdout) */
 AddressMap addr_map = {0, 0, 0};  /* Address mapping for display */
+int selected_segment = -1;  /* DOM/SEG: -1 = all segments, >= 0 = specific segment */
+int base_addr_set = 0;  /* 1 if user explicitly set base address with -b */
+
+/* MON call lookup table - common SINTRAN III monitor calls */
+typedef struct {
+    uint32_t number;    /* MON number (octal value in decimal) */
+    const char *octal;  /* Octal string (e.g., "3B") */
+    const char *name;   /* Short name */
+    const char *desc;   /* Description */
+} MonCallInfo;
+
+static const MonCallInfo mon_calls[] = {
+    /* Basic I/O */
+    {0x00, "0B",   "EXITT",   "Exit to monitor (terminate)"},
+    {0x01, "1B",   "INBT",    "Read byte from terminal"},
+    {0x02, "2B",   "OUTBT",   "Write byte to terminal"},
+    {0x03, "3B",   "EXIT",    "Exit from program"},
+    {0x04, "4B",   "LEAVE",   "Leave to monitor"},
+    {0x05, "5B",   "WAITF",   "Wait for operator"},
+    {0x06, "6B",   "TRACE",   "Trace mode control"},
+    {0x07, "7B",   "ERRMON",  "Set error monitor"},
+    {0x08, "10B",  "WRBK",    "Write block"},
+    {0x09, "11B",  "TIME",    "Get basic time"},
+    {0x0A, "12B",  "CMDBU",   "Set command buffer"},
+    {0x0B, "13B",  "CIBUF",   "Clear input buffer"},
+    {0x0C, "14B",  "COBUF",   "Clear output buffer"},
+    {0x0D, "15B",  "BRKMD",   "Break mode control"},
+    {0x0E, "16B",  "GTRM",    "Get terminal type"},
+    {0x0F, "17B",  "STRM",    "Set terminal type"},
+    /* File operations */
+    {0x21, "41B",  "OPEN",    "Open file (sequential)"},
+    {0x22, "42B",  "OPENA",   "Open file (random access)"},
+    {0x23, "43B",  "CLOSE",   "Close file"},
+    {0x24, "44B",  "SETPS",   "Set file position"},
+    {0x25, "45B",  "GETPS",   "Get file position"},
+    {0x26, "46B",  "SETBL",   "Set block size"},
+    {0x27, "47B",  "GETBL",   "Get block size"},
+    {0x28, "50B",  "CRALF",   "Create alphabetic file"},
+    {0x29, "51B",  "DELF",    "Delete file"},
+    {0x2A, "52B",  "ENTRF",   "Enter file"},
+    {0x2B, "53B",  "GETF",    "Get file information"},
+    {0x2C, "54B",  "SETF",    "Set file information"},
+    {0x2D, "55B",  "CRBIF",   "Create binary file"},
+    /* Read/Write */
+    {0x4C, "114B", "TUSED",   "Get time used"},
+    {0x4F, "117B", "RFILE",   "Read from file"},
+    {0x50, "120B", "WFILE",   "Write to file"},
+    {0x52, "122B", "RESRV",   "Reserve resource"},
+    {0x53, "123B", "RELES",   "Release resource"},
+    /* Current time */
+    {0x4B, "113B", "CLOCK",   "Get current time"},
+    {0x62, "142B", "ERMON",   "To error device"},
+    {0x63, "143B", "RSIO",    "Execution info"},
+    /* Memory/Segment */
+    {0x67, "147B", "CAMAC",   "CAMAC function"},
+    {0x6D, "155B", "GRFNC",   "Graphic function"},
+    {0x71, "161B", "INSTR",   "Input string"},
+    {0x75, "165B", "GETIR",   "Get interrupt registers"},
+    {0x77, "167B", "ATSEG",   "Attach segment"},
+    /* User functions */
+    {0x78, "170B", "USR0",    "User defined 0"},
+    {0x79, "171B", "USR1",    "User defined 1"},
+    {0x7A, "172B", "USR2",    "User defined 2"},
+    {0x7B, "173B", "USR3",    "User defined 3"},
+    {0x7C, "174B", "USR4",    "User defined 4"},
+    {0x7D, "175B", "USR5",    "User defined 5"},
+    {0x7E, "176B", "USR6",    "User defined 6"},
+    {0x7F, "177B", "USR7",    "User defined 7"},
+    /* Real-time */
+    {0x40, "100B", "STRTP",   "Start RT program"},
+    {0x41, "101B", "DLYST",   "Delay start"},
+    {0x42, "102B", "STTIM",   "Startup time"},
+    {0x43, "103B", "STINT",   "Startup interval"},
+    {0x44, "104B", "SUSPN",   "Suspend program"},
+    {0x45, "105B", "STOPP",   "Stop RT program"},
+    /* Device control */
+    {0x61, "141B", "DVCTR",   "Device control"},
+    {0x64, "144B", "DVFNC",   "Device function"},
+    /* More I/O */
+    {0x11, "21B",  "IN8BY",   "Input up to 8 bytes"},
+    {0x13, "23B",  "IN8B",    "Input 8 bytes"},
+    {0x16, "26B",  "GLBYT",   "Get last byte"},
+    {0x18, "30B",  "ECHOM",   "Echo mode control"},
+    {0x1A, "32B",  "RDBK",    "Read block"},
+    {0x32, "62B",  "RMAX",    "Get max bytes in file"},
+    {0x34, "64B",  "ERMSG",   "Error message"},
+    {0x3B, "73B",  "SMAX",    "Set max bytes in file"},
+    {0x3E, "76B",  "GFILE",   "Get file info"},
+    /* Extended file ops */
+    {0x90, "220B", "DOPEN",   "Direct open"},
+    {0x91, "221B", "CRALF",   "Create alphabetic file"},
+    {0x9D, "235B", "SCROP",   "Scratch open"},
+    {0xCF, "317B", "UECOM",   "Execute command"},
+    /* File info */
+    {0xAD, "255B", "PIOCF",   "PIOC function"},
+    {0xAE, "256B", "FNAME",   "Full file name"},
+    {0xB3, "263B", "GDVTP",   "Get device type"},
+    {0xB7, "267B", "TIMOT",   "Timeout"},
+    /* ROBJE - Read object entry */
+    {0x8D, "215B", "ROBJE",   "Read object entry"},
+    /* Extended MON calls (400B range - decimal 256+) */
+    {0x10A, "412B", "FSCNT",  "File as segment"},
+    {0x10B, "413B", "FSCDNT", "File not as segment"},
+    {0x112, "422B", "GSWSP",  "Get scratch segment"},
+    {0x140, "500B", "STAPR",  "Start process"},
+    {0x141, "501B", "STOPR",  "Stop process"},
+    {0x142, "502B", "SWIPR",  "Switch process"},
+    {0x143, "503B", "DVINST", "Input string from device"},
+    {0x144, "504B", "DVOUTS", "Output string to device"},
+    {0x145, "505B", "GTRAP",  "Get trap reason"},
+    {0x147, "507B", "SPRPR",  "Set process priority"},
+    {0x14C, "514B", "TMOUT",  "ND-500 timeout"},
+    /* Extended file info */
+    {0x0B2, "262B", "CPUST",  "Get system info"},
+    {0x0CA, "312B", "MOINF",  "Check MON call"},
+    {0x0D1, "321B", "UEADM",  "UE administrator"},
+    {0, NULL, NULL, NULL}  /* Sentinel */
+};
+
+/* Look up MON call info by number */
+static const MonCallInfo* lookup_mon_call(uint32_t mon_number) {
+    for (int i = 0; mon_calls[i].octal != NULL; i++) {
+        if (mon_calls[i].number == mon_number) {
+            return &mon_calls[i];
+        }
+    }
+    return NULL;
+}
+
+/* Format MON call comment from target address
+ * Returns 1 if MON call detected, 0 otherwise
+ * MON calls are calls to segment 31 (0xF8000000-0xFFFFFFFF)
+ */
+static int format_mon_comment(uint32_t target_addr, char *out, size_t out_size) {
+    /* Check if target is in segment 31 (MON call segment) */
+    uint32_t segment = target_addr >> 27;
+    if (segment != 31) {
+        out[0] = '\0';
+        return 0;
+    }
+
+    /* Extract MON number (lower 27 bits) */
+    uint32_t mon_number = target_addr & 0x07FFFFFF;
+
+    /* Look up MON call */
+    const MonCallInfo *info = lookup_mon_call(mon_number);
+
+    if (info) {
+        snprintf(out, out_size, " ; MON %s %s", info->octal, info->name);
+    } else {
+        /* Unknown MON call - show octal */
+        snprintf(out, out_size, " ; MON %oB", mon_number);
+    }
+
+    return 1;
+}
 
 /* Find symbol by address and segment type */
 Symbol *find_symbol_by_address(uint32_t address, uint8_t segment_type) {
@@ -465,6 +625,17 @@ void free_symbols(void) {
 /* Detect file type by reading header */
 FileType detect_file_type(int fd) {
     struct exec hdr;
+
+    /* First check for DOM/SEG file (has priority - different magic location) */
+    dom_file_type_t dom_type = dom_detect_file_type(fd);
+    if (dom_type == DOM_FTYPE_DOM) {
+        lseek(fd, 0, SEEK_SET);
+        return FTYPE_DOM;
+    }
+    if (dom_type == DOM_FTYPE_SEG) {
+        lseek(fd, 0, SEEK_SET);
+        return FTYPE_SEG;
+    }
 
     /* Try to read a.out header */
     lseek(fd, 0, SEEK_SET);
@@ -1271,10 +1442,17 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
                 if (target_sym && target_sym->name && !reloc_comment[0]) {
                     snprintf(reloc_comment, sizeof(reloc_comment), "  ; -> <%s>", target_sym->name);
                 }
+                /* Check for MON call (call to segment 31) */
+                if (!reloc_comment[0] && !is_pc_relative) {
+                    char mon_comment[64];
+                    if (format_mon_comment(target, mon_comment, sizeof(mon_comment))) {
+                        snprintf(reloc_comment, sizeof(reloc_comment), "%s", mon_comment);
+                    }
+                }
             }
         }
     }
-    
+
     /* === STEP 6: PRINT INSTRUCTION WITH COLORS === */
     /* Determine instruction color (branch=red, regular=green) */
     const char *instr_color = instr && is_branch_instruction(instr->mnemonic) ?
@@ -1512,6 +1690,14 @@ void usage(const char *prog) {
     fprintf(stderr, "                     Magic: 0x0107 (OMAGIC), 0x0108 (NMAGIC), 0x010B (ZMAGIC),\n");
     fprintf(stderr, "                            0x0109 (IMAGIC - relocatable)\n");
     fprintf(stderr, "\n");
+    fprintf(stderr, "  DOM format       - ND-500 Domain files (linked executables)\n");
+    fprintf(stderr, "                     Extensions: .dom\n");
+    fprintf(stderr, "                     Contains up to 32 segments with program and data parts\n");
+    fprintf(stderr, "\n");
+    fprintf(stderr, "  SEG format       - ND-500 Segment files (library segments)\n");
+    fprintf(stderr, "                     Extensions: .seg\n");
+    fprintf(stderr, "                     Contains single segment with program and data parts\n");
+    fprintf(stderr, "\n");
     fprintf(stderr, "  PSEG/DSEG format - Raw binary segments (no header)\n");
     fprintf(stderr, "                     PSEG: Program segment (executable code)\n");
     fprintf(stderr, "                     DSEG: Data segment (initialized data - not disassembled)\n");
@@ -1536,10 +1722,15 @@ void usage(const char *prog) {
     fprintf(stderr, "                   Accepts decimal (1000) or hex (0x3E8)\n");
     fprintf(stderr, "                   Default: entire segment\n\n");
 
-    fprintf(stderr, "ADDRESS MAPPING (PSEG/DSEG files only):\n");
+    fprintf(stderr, "DOM/SEG OPTIONS:\n");
+    fprintf(stderr, "  -S <num>         Select specific segment number (0-31) for DOM files\n");
+    fprintf(stderr, "                   Default: all segments with program data\n\n");
+
+    fprintf(stderr, "ADDRESS MAPPING:\n");
     fprintf(stderr, "  -b <address>     Override base virtual address for display (hex)\n");
-    fprintf(stderr, "                   Without this flag: shows file offsets (0x00000000...)\n");
-    fprintf(stderr, "                   With this flag: maps to ND-500 virtual address space\n");
+    fprintf(stderr, "                   For DOM/SEG: overrides auto-calculated segment address\n");
+    fprintf(stderr, "                   For raw files: maps file offsets to virtual addresses\n");
+    fprintf(stderr, "                   DOM default: segment N = N << 27 (seg 1 = 0x08000000)\n");
     fprintf(stderr, "\n");
     fprintf(stderr, "  Common ND-500 virtual address bases:\n");
     fprintf(stderr, "    -b 0x08000000  Kernel TEXT segment (privileged code, Domain 0)\n");
@@ -1666,7 +1857,7 @@ int main(int argc, char *argv[]) {
     nd500_color_init(ansi_flag);
 
     /* Parse remaining options */
-    while ((opt = getopt(argc, argv, "axodjs:n:l:b:O:")) != -1) {
+    while ((opt = getopt(argc, argv, "axodjs:n:l:b:O:S:")) != -1) {
         switch (opt) {
             case 'a': show_addresses = 1; break;
             case 'x': num_format = FMT_HEX; show_addresses = 1; break;      /* Hex format */
@@ -1676,8 +1867,9 @@ int main(int argc, char *argv[]) {
             case 's': start_offset = strtol(optarg, NULL, 16); start_offset_set = 1; break;
             case 'n': instruction_count = atoi(optarg); break;
             case 'l': max_bytes = strtoul(optarg, NULL, 0); break;
-            case 'b': addr_map.virtual_base = strtoul(optarg, NULL, 16); break;
+            case 'b': addr_map.virtual_base = strtoul(optarg, NULL, 16); base_addr_set = 1; break;
             case 'O': output_filename = optarg; break;
+            case 'S': selected_segment = atoi(optarg); break;
             default: usage(argv[0]);
         }
     }
@@ -1776,6 +1968,209 @@ int main(int argc, char *argv[]) {
         }
 
         free(code);
+        close(fd);
+        if (output_fp != stdout) fclose(output_fp);
+        return 0;
+    }
+
+    /* DOM/SEG format file */
+    if (file_type == FTYPE_DOM || file_type == FTYPE_SEG) {
+        dom_header_t dom_hdr;
+        uint8_t *prog_data;
+        uint32_t prog_size;
+        int is_dom = (file_type == FTYPE_DOM);
+
+        if (dom_read_header(fd, &dom_hdr) < 0) {
+            fprintf(stderr, "Error: Cannot read DOM/SEG header\n");
+            close(fd);
+            if (output_fp != stdout) fclose(output_fp);
+            return 1;
+        }
+
+        uint32_t entry_point = dom_get_entry_point(&dom_hdr);
+        const char *type_str = dom_get_domain_type_string(&dom_hdr);
+        uint8_t version, revision;
+        dom_get_linker_version(&dom_hdr, &version, &revision);
+
+        if (!json_output) {
+            fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
+            fprintf(output_fp, "; ND-500 Disassembly\n");
+            fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
+            fprintf(output_fp, "; File: %s\n", filename);
+            fprintf(output_fp, ";\n");
+            fprintf(output_fp, "; File Type:    %s\n", is_dom ? "Domain (DOM)" : "Segment (SEG)");
+            fprintf(output_fp, "; Domain Type:  %s\n", type_str);
+            fprintf(output_fp, "; Linker:       v%u.%u\n", version, revision);
+            if (entry_point != 0) {
+                fprintf(output_fp, "; Entry Point:  0x%08X\n", entry_point);
+            }
+        }
+
+        if (is_dom) {
+            /* DOM file: multiple segments */
+            int seg_count = dom_get_segment_count(&dom_hdr);
+            if (!json_output) {
+                fprintf(output_fp, "; Segments:     %d used\n", seg_count);
+                fprintf(output_fp, ";\n");
+
+                /* List all segments */
+                for (int i = 0; i < DOM_MAX_SEGMENTS; i++) {
+                    dom_segment_info_t info;
+                    if (dom_get_segment_info(&dom_hdr, i, &info) == 0 && info.is_used) {
+                        const char *name = dom_get_segment_name(&dom_hdr, i);
+                        fprintf(output_fp, "; Segment %2d", i);
+                        if (name) fprintf(output_fp, " (%s)", name);
+                        if (info.is_linked) {
+                            fprintf(output_fp, " [LINKED - external]\n");
+                        } else {
+                            fprintf(output_fp, ":\n");
+                            if (info.has_program) {
+                                fprintf(output_fp, ";   Program: 0x%X bytes at virtual 0x%08X\n",
+                                       info.prog_size, info.prog_vaddr);
+                            }
+                            if (info.has_data) {
+                                fprintf(output_fp, ";   Data:    0x%X bytes at virtual 0x%08X\n",
+                                       info.data_size, info.data_vaddr);
+                            }
+                        }
+                    }
+                }
+                fprintf(output_fp, ";\n");
+                fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
+            }
+
+            /* Disassemble segments */
+            for (int i = 0; i < DOM_MAX_SEGMENTS; i++) {
+                /* Skip if user selected a specific segment */
+                if (selected_segment >= 0 && i != selected_segment) {
+                    continue;
+                }
+
+                dom_segment_info_t info;
+                if (dom_get_segment_info(&dom_hdr, i, &info) < 0) {
+                    continue;
+                }
+
+                if (!info.is_used || info.is_linked || !info.has_program) {
+                    continue;
+                }
+
+                prog_data = dom_read_segment_program(fd, &dom_hdr, i, &prog_size);
+                if (!prog_data || prog_size == 0) {
+                    continue;
+                }
+
+                /* Set virtual base for this segment */
+                if (base_addr_set) {
+                    /* User specified -b, use that value */
+                    /* (already set in addr_map.virtual_base) */
+                } else if (info.prog_vaddr != 0) {
+                    /* Use FLA from segment descriptor if non-zero */
+                    addr_map.virtual_base = info.prog_vaddr;
+                } else {
+                    /* Calculate from segment number: segment N = N << 27 */
+                    addr_map.virtual_base = (uint32_t)i << 27;
+                }
+
+                if (!json_output) {
+                    const char *name = dom_get_segment_name(&dom_hdr, i);
+                    fprintf(output_fp, "\n");
+                    fprintf(output_fp, "; -- Segment %d Program", i);
+                    if (name) fprintf(output_fp, " (%s)", name);
+                    fprintf(output_fp, " at 0x%08X --\n", addr_map.virtual_base);
+                    fprintf(output_fp, ";\n");
+                }
+
+                /* Calculate start offset for this segment */
+                uint32_t seg_start_offset = 0;
+                if (!start_offset_set && entry_point != 0) {
+                    /* Check if entry point falls within this segment */
+                    uint32_t seg_base = addr_map.virtual_base;
+                    uint32_t seg_end = seg_base + prog_size;
+                    if (entry_point >= seg_base && entry_point < seg_end) {
+                        seg_start_offset = entry_point - seg_base;
+                    }
+                }
+
+                /* User's -s offset overrides entry point */
+                if (start_offset_set) {
+                    seg_start_offset = start_offset;
+                }
+
+                if (json_output) {
+                    disassemble_segment_json(prog_data, prog_size, seg_start_offset, prog_size);
+                } else {
+                    disassemble_segment(prog_data, prog_size, seg_start_offset, prog_size);
+                }
+
+                free(prog_data);
+            }
+        } else {
+            /* SEG file: single segment */
+            dom_segment_info_t info;
+            dom_seg_get_segment_info(&dom_hdr, &info);
+
+            if (!json_output) {
+                if (info.has_program) {
+                    fprintf(output_fp, "; Program:      0x%X bytes at virtual 0x%08X\n",
+                           info.prog_size, info.prog_vaddr);
+                }
+                if (info.has_data) {
+                    fprintf(output_fp, "; Data:         0x%X bytes at virtual 0x%08X\n",
+                           info.data_size, info.data_vaddr);
+                }
+                fprintf(output_fp, ";\n");
+                fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
+            }
+
+            if (info.has_program) {
+                prog_data = dom_seg_read_program(fd, &dom_hdr, &prog_size);
+                if (prog_data && prog_size > 0) {
+                    /* Set virtual base for SEG file */
+                    if (base_addr_set) {
+                        /* User specified -b, use that value */
+                    } else if (info.prog_vaddr != 0) {
+                        addr_map.virtual_base = info.prog_vaddr;
+                    } else {
+                        /* SEG files: use logical segment number if available */
+                        uint8_t prog_logseg, data_logseg;
+                        dom_seg_get_logical_segments(&dom_hdr, &prog_logseg, &data_logseg);
+                        addr_map.virtual_base = (uint32_t)prog_logseg << 27;
+                    }
+
+                    if (!json_output) {
+                        fprintf(output_fp, "\n");
+                        fprintf(output_fp, "; -- Program at 0x%08X --\n", addr_map.virtual_base);
+                        fprintf(output_fp, ";\n");
+                    }
+
+                    /* Calculate start offset for SEG file */
+                    uint32_t seg_start_offset = 0;
+                    if (!start_offset_set && entry_point != 0) {
+                        /* Check if entry point falls within this segment */
+                        uint32_t seg_base = addr_map.virtual_base;
+                        uint32_t seg_end = seg_base + prog_size;
+                        if (entry_point >= seg_base && entry_point < seg_end) {
+                            seg_start_offset = entry_point - seg_base;
+                        }
+                    }
+
+                    /* User's -s offset overrides entry point */
+                    if (start_offset_set) {
+                        seg_start_offset = start_offset;
+                    }
+
+                    if (json_output) {
+                        disassemble_segment_json(prog_data, prog_size, seg_start_offset, prog_size);
+                    } else {
+                        disassemble_segment(prog_data, prog_size, seg_start_offset, prog_size);
+                    }
+
+                    free(prog_data);
+                }
+            }
+        }
+
         close(fd);
         if (output_fp != stdout) fclose(output_fp);
         return 0;

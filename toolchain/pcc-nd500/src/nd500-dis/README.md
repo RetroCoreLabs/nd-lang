@@ -1,6 +1,6 @@
 # nd500-dis - ND-500/ND-5000 Disassembler
 
-A comprehensive, feature-rich disassembler for Norsk Data ND-500 and ND-5000 minicomputer machine code. Supports both traditional a.out object files and raw PSEG/DSEG binary segments.
+A comprehensive, feature-rich disassembler for Norsk Data ND-500 and ND-5000 minicomputer machine code. Supports a.out object files, DOM/SEG domain files, and raw PSEG/DSEG binary segments.
 
 ## Table of Contents
 
@@ -24,7 +24,8 @@ A comprehensive, feature-rich disassembler for Norsk Data ND-500 and ND-5000 min
 ### Core Capabilities
 
 - **Full ND-500 instruction set** - All 200+ opcodes supported
-- **Multiple file formats** - a.out object files and raw PSEG/DSEG binaries
+- **Multiple file formats** - a.out, DOM/SEG domain files, and raw PSEG/DSEG binaries
+- **DOM/SEG support** - SINTRAN III domain files with multi-segment handling
 - **Symbol resolution** - Automatic symbol table parsing and display
 - **Relocation tracking** - Shows external references and relocations
 - **Branch target resolution** - Resolves and displays branch/call targets
@@ -138,6 +139,48 @@ Traditional Unix a.out object files with headers, symbols, and relocations.
 - Relocations shown as comments
 - Unresolved externals highlighted
 
+### DOM/SEG Format
+
+SINTRAN III domain and segment files - the native linked executable format for ND-500.
+
+**DOM (Domain File):**
+- Complete executable domain with up to 32 segments
+- 4096-byte header with segment table and metadata
+- Entry point, linker version, domain type info
+- Extensions: `.dom`
+
+**SEG (Segment File):**
+- Single segment library file
+- 4096-byte header with segment info
+- Used for shared libraries and loadable modules
+- Extensions: `.seg`
+
+**File structure:**
+```
+┌─────────────────┐
+│  DOM/SEG Header │  4096 bytes (2 x 2048-byte pages)
+│  - File info    │  - Linker version, flags, entry point
+│  - Segment table│  - Up to 32 segment descriptors (DOM)
+│  - Name pool    │  - Segment names
+├─────────────────┤
+│  Segment 0 PROG │  Program data for segment 0
+├─────────────────┤
+│  Segment 0 DATA │  Data section for segment 0
+├─────────────────┤
+│  Segment 1 PROG │  ...
+├─────────────────┤
+│      ...        │
+└─────────────────┘
+```
+
+**What gets disassembled:**
+- All segments with program data (default)
+- Or specific segment with `-S` option
+- Virtual addresses auto-calculated from segment number
+
+**Detection:**
+Identified by flags byte at offset 0x06 having IS_ND500 bit (0x80) set.
+
 ### PSEG/DSEG Format
 
 Raw binary segments without headers, extracted from a.out files or generated directly.
@@ -169,7 +212,7 @@ Raw binary segments without headers, extracted from a.out files or generated dir
 - Memory dumps from running systems
 
 **Detection:**
-nd500-dis automatically detects file type by reading magic numbers. If no valid a.out magic is found, the file is treated as raw binary (PSEG/DSEG).
+nd500-dis automatically detects file type by reading magic numbers. If no valid a.out or DOM/SEG magic is found, the file is treated as raw binary (PSEG/DSEG).
 
 ## Command-Line Options
 
@@ -192,15 +235,34 @@ nd500-dis automatically detects file type by reading magic numbers. If no valid 
 | `-n` | `<count>` | Disassemble only N instructions |
 | `-l` | `<bytes>` | Limit to first N bytes (accepts hex: `0x400` or decimal: `1024`) |
 
-### Address Mapping (PSEG/DSEG only)
+### DOM/SEG Options
+
+| Option | Argument | Description |
+|--------|----------|-------------|
+| `-S` | `<num>` | Select specific segment number (0-31) for DOM files |
+
+**Default behavior:**
+- DOM files: disassemble all segments with program data
+- SEG files: disassemble the single segment
+
+### Address Mapping
 
 | Option | Argument | Description |
 |--------|----------|-------------|
 | `-b` | `<address>` | Override base virtual address (hex) |
 
+**For DOM/SEG files:**
+- Default: auto-calculated from segment number (segment N = N << 27)
+- Segment 0 = 0x00000000, Segment 1 = 0x08000000, Segment 2 = 0x10000000, etc.
+- Use `-b` to override the auto-calculated address
+
+**For PSEG/DSEG files:**
+- Default: file offsets (0x00000000)
+- Use `-b` to map to virtual addresses
+
 **Common values:**
-- `-b 0x08000000` - Kernel TEXT (Domain 0)
-- `-b 0x00000000` - Kernel DATA (Domain 0)
+- `-b 0x08000000` - Kernel TEXT / Segment 1
+- `-b 0x00000000` - Kernel DATA / Segment 0
 - `-b 0xD0000000` - User TEXT (Domain 1-255)
 - `-b 0xF0000000` - User DATA (Domain 1-255)
 
@@ -275,6 +337,25 @@ nd500-dis -j program.o > program.json
 # Both JSON and readable format
 nd500-dis -a -O readable.asm program.o
 nd500-dis -j -O machine.json program.o
+```
+
+### Working with DOM/SEG Files
+
+```bash
+# Disassemble DOM file (all segments with program data)
+nd500-dis -a program.dom
+
+# Disassemble specific segment from DOM file
+nd500-dis -a -S 1 program.dom
+
+# Disassemble segment with custom base address (override auto-calculation)
+nd500-dis -a -S 0 -b 0x08020000 program.dom
+
+# Disassemble SEG file (single segment)
+nd500-dis -a library.seg
+
+# JSON output for DOM file
+nd500-dis -j program.dom > program.json
 ```
 
 ### Advanced Examples
@@ -824,11 +905,17 @@ Enhanced version with color support and PSEG handling developed in 2025.
 
 - **3.1** (1988-08-24) - Original ACE release
 - **4.0** (2025) - Enhanced with modern features
-  - Added PSEG/DSEG support
+  - Added PSEG/DSEG raw binary support
   - Added color output
   - Added JSON export
   - Added virtual address mapping
   - Improved documentation
+- **4.1** (2025) - DOM/SEG format support
+  - Added SINTRAN III DOM (Domain) file support
+  - Added SEG (Segment) file support
+  - Multi-segment disassembly with auto virtual address calculation
+  - Segment selection with `-S` option
+  - Created libdom library for DOM/SEG parsing
 
 ---
 

@@ -13,7 +13,7 @@ INSTALL_BINDIR ?= $(PREFIX)/bin
 # Export for sub-makes
 export PREFIX TOOLPREFIX
 
-.PHONY: all libaout compiler assembler linker tools nd500-dump nd500-dis nd500-opcodes nd500-splitseg nd500-symorder clean install uninstall test help
+.PHONY: all libaout libdom compiler assembler linker tools nd500-dump nd500-dis nd500-opcodes nd500-splitseg nd500-symorder clean install uninstall test help
 
 # Build everything
 all: libaout compiler assembler linker tools
@@ -26,6 +26,12 @@ libaout:
 	@echo "Building libaout..."
 	@$(MAKE) -C src/lib/aout
 	@echo "✓ libaout.a built in src/lib/aout/"
+
+# Build shared DOM library (needed by nd500-dis)
+libdom:
+	@echo "Building libdom..."
+	@$(MAKE) -C src/lib/dom
+	@echo "✓ libdom.a built in src/lib/dom/"
 
 # Build compiler (nd500-cc, nd500-cc1, nd500-cc2, nd500-cpp)
 compiler:
@@ -47,8 +53,9 @@ linker:
 
 # Build tools (nd500-dump, nd500-opcodes, nd500-dis, nd500-splitseg, nd500-symorder, nd500-gentest)
 # Note: nd500-dis depends on nd500-opcodes (generates nd500_instructions.h)
-# Note: nd500-dump and nd500-dis depend on libaout
-tools: libaout nd500-dump nd500-opcodes nd500-dis nd500-splitseg nd500-symorder nd500-gentest
+# Note: nd500-dump depends on libaout
+# Note: nd500-dis depends on libaout and libdom
+tools: libaout libdom nd500-dump nd500-opcodes nd500-dis nd500-splitseg nd500-symorder nd500-gentest
 
 nd500-dump: libaout
 	@echo "Building nd500-dump..."
@@ -60,7 +67,7 @@ nd500-opcodes:
 	@$(MAKE) -C src/nd500-opcodes
 	@echo "✓ nd500-opcodes built and installed to bin/"
 
-nd500-dis: libaout nd500-opcodes
+nd500-dis: libaout libdom nd500-opcodes
 	@echo "Building nd500-dis..."
 	@$(MAKE) -C src/nd500-dis
 	@echo "✓ nd500-dis built and installed to bin/"
@@ -123,6 +130,7 @@ test: all
 clean:
 	@echo "Cleaning build artifacts..."
 	@$(MAKE) -C src/lib/aout clean
+	@$(MAKE) -C src/lib/dom clean
 	@$(MAKE) -C src/compiler clean
 	@$(MAKE) -C src/nd500-as clean
 	@$(MAKE) -C src/nd500-ld clean
