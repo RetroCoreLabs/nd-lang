@@ -893,6 +893,119 @@ or `ldt`+`ldx` for RegTX.
 
 ---
 
+## Fix #31: Branch Relaxation for Large Functions (2026-02-15)
+
+**Files:** `arch/nd100/table.c`, `arch/nd100/local2.c`
+
+**Symptom:** Assembler error "symbol distance too far" when compiling
+functions with more than ~250 instructions.  Any jump target more than
+128 words from the jump instruction exceeds the ND100's 8-bit signed
+displacement field (-128 to +127 words).
+
+**Root cause:** All compiler-generated jumps (`jmp LC`, `jaz LC`, `jxz LC`,
+`jmp LL`) used direct label references, which encode the target as an
+8-bit PC-relative displacement in the instruction word.  For small
+functions this works, but functions with many local variables, complex
+control flow, or large switch statements easily exceed the 128-word
+limit.
+
+**Fix (three parts):**
+
+**Part A -- Indirect jumps (`table.c`, `local2.c`):**
+
+Changed all 13 comparison templates, the GOTO template, and the `ZF`
+zzzcode (EQ-zero test) to use indirect jumps through inline literals:
+
+```asm
+; Before (direct, 8-bit displacement limit):
+  skp dAL ueq sAR
+    jmp .L42
+
+; After (indirect, full 16-bit address via literal):
+  skp dAL ueq sAR
+    jmp i [.word .L42 ]
+```
+
+The `jmp i [.word X ]` instruction is still 1 word -- the assembler's
+delay mechanism places the `.word X` literal data elsewhere in the code
+stream and substitutes a local label reference.  This means skip+jmp
+patterns remain correct (the skip still skips exactly 1 instruction
+word).
+
+The `jaz`/`jxz` conditional jump instructions are A_OFF class and do
+NOT support the `[.word]` delay syntax.  The `ZF` zzzcode was changed
+to always use `skp dAL ueq 0` + `jmp i [.word LC ]` instead.
+
+**Part B -- Literal fences (`local2.c`):**
+
+The assembler's delay mechanism only dumps accumulated `[.word]`
+literals after a non-skip-preceded `jmp` instruction (`delay_reload()`
+checks `this_is_jmp && !this_was_skip`).  Skip-preceded jumps (from
+conditional branches) do NOT trigger literal dumps, because placing
+data after a conditional jump would corrupt the fall-through path.
+
+In large functions with long straight-line code (no unconditional jumps),
+literals from the prologue and conditional branches accumulate until
+the first GOTO, which may be >128 words away.  This causes "symbol
+distance too far" even though each individual `[.word]` reference
+should be resolvable.
+
+Added "literal fences" -- a no-op `jmp Lnext; Lnext:` sequence -- at
+four points to force periodic literal dumps:
+
+1. **After prologue** (`jpl i [.word csav]` + `.word NNN`):  Flushes
+   the csav literal immediately, preventing it from drifting into the
+   function body.
+
+2. **After each comparison** (`Zq` zzzcode appended to all 13
+   comparison templates and the `ZF` zzzcode):  Each conditional
+   branch's `[.word LC]` literal is flushed immediately.
+
+3. **After twolcomp()** (long comparison):  The 2-3 skip-preceded
+   jumps in long comparisons are followed by a fence.
+
+4. **After large constant loads** (`Zl` zzzcode for values outside
+   -128..127):  `lda [.word VALUE]` also uses the delay mechanism;
+   a fence ensures these literals are placed nearby.
+
+The fence pattern:
+```asm
+  jmp .L999       ; non-skip-preceded, triggers delay_reload()
+                  ; <- assembler places accumulated .word data here
+.L999:            ; execution continues normally
+```
+
+Each fence adds 1 instruction word of overhead.  For a function with
+N conditional branches, this adds N+1 words (N comparisons + 1
+prologue fence).
+
+**Part C -- New test cases:**
+
+- `110_branch_relax.c`: Function with ~350 instruction words (8 local
+  variables, 9 rounds of arithmetic across an if/else body).  Verifies
+  that large functions compile, assemble, and run correctly.
+  Returns 42 via the else branch.
+
+- `111_big_switch.c`: Switch statement with 30 cases plus default.
+  Verifies branch targets across a large switch work with indirect
+  addressing.  Returns 27 (case 17: r = 27).
+
+**Impact:** Functions up to ~4000 instructions now compile correctly
+(limited by the ND100's 16-bit address space, not by branch encoding).
+Test suite: 115 pass, 0 fail, 1 xfail (test 77: struct return by value).
+
+---
+
+## Test Results After All Fixes
+
+| Level | Pass | Fail | XFAIL | Total |
+|-------|------|------|-------|-------|
+| Compile | 115 | 0 | 1 | 116 |
+| Assemble | 115 | 0 | 1 | 116 |
+| Run | 115 | 0 | 1 | 116 |
+
+---
+
 ## Remaining Known Issues
 
 | Issue | File | Severity | Notes |

@@ -4,6 +4,8 @@ _skip_spaces:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L250
+L250:
 L249:
 L253:
 L255:
@@ -13,16 +15,18 @@ L255:
 	copy sa dt
 	saa 040		# opltype char con
 	skp dt eql sa
-	  jmp L257
+	  jmp i [.word L257 ]
+	jmp L252
+L252:
 	ldd ,b 2
 	std ,b -2
 	copy sb dx
 	min ,b 3 	# char *
-	jmp L255
+	jmp i [.word L255 ]
 L257:
 	ldd ,b 2
 	std ,b -4
-	jmp L251
+	jmp i [.word L251 ]
 L251:
 	ldd ,b -4
 	jmp i [.word cret ]
@@ -31,6 +35,8 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L262
+L262:
 L261:
 L265:
 	lda [.word L267]
@@ -43,7 +49,7 @@ L265:
 	lbyt
 	copy sa dt
 	stt ,b -3		# reg-mem int 
-	jmp L263
+	jmp i [.word L263 ]
 L263:
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]

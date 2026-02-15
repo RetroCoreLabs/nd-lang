@@ -4,6 +4,8 @@ _load_byte:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L252
+L252:
 L251:
 L255:
 	ldt ,b 2
@@ -11,7 +13,7 @@ L255:
 	lbyt
 	copy sa dt
 	stt ,b -1		# reg-mem int 
-	jmp L253
+	jmp i [.word L253 ]
 L253:
 	lda ,b -1		# opltype oreg
 	jmp i [.word cret ]
@@ -20,6 +22,8 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L260
+L260:
 L259:
 L263:
 	rclr dx
@@ -36,7 +40,7 @@ L263:
 	std ,b -62
 	jpl i [.word _load_byte]
 	sta ,b -2		# reg-mem int 
-	jmp L261
+	jmp i [.word L261 ]
 L261:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]

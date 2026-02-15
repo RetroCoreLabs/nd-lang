@@ -4,6 +4,8 @@ _set_indirect:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L250
+L250:
 L249:
 L253:
 	ldx ,b 2		# opltype oreg
@@ -17,6 +19,8 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L258
+L258:
 L257:
 L261:
 	copy sb da
@@ -30,7 +34,7 @@ L261:
 	jpl i [.word _set_indirect]
 	lda ,b -1		# opltype oreg
 	sta ,b -3		# reg-mem int 
-	jmp L259
+	jmp i [.word L259 ]
 L259:
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]

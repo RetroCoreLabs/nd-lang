@@ -4,6 +4,8 @@ _mixed:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L250
+L250:
 L249:
 L253:
 	ldt ,b 3
@@ -15,7 +17,7 @@ L253:
 	ldt ,b 5		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -1		# reg-mem int 
-	jmp L251
+	jmp i [.word L251 ]
 L251:
 	lda ,b -1		# opltype oreg
 	jmp i [.word cret ]
@@ -24,6 +26,8 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L258
+L258:
 L257:
 L261:
 	saa 024		# opltype char con
@@ -35,7 +39,7 @@ L261:
 	sta ,b -62
 	jpl i [.word _mixed]
 	sta ,b -1		# reg-mem int 
-	jmp L259
+	jmp i [.word L259 ]
 L259:
 	lda ,b -1		# opltype oreg
 	jmp i [.word cret ]

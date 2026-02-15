@@ -4,15 +4,19 @@ _factorial:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L250
+L250:
 L249:
 L253:
 	ldt ,b 2		# opltype oreg
 	saa 01		# opltype char con
 	skp da gre st
-	  jmp L255
+	  jmp i [.word L255 ]
+	jmp L252
+L252:
 	saa 01		# opltype char con
 	sta ,b -1		# reg-mem int 
-	jmp L251
+	jmp i [.word L251 ]
 L255:
 	lda ,b 2		# opltype oreg
 	aaa -(01)
@@ -20,7 +24,7 @@ L255:
 	jpl i [.word _factorial]
 	mpy ,b 2
 	sta ,b -1		# reg-mem int 
-	jmp L251
+	jmp i [.word L251 ]
 L251:
 	lda ,b -1		# opltype oreg
 	jmp i [.word cret ]
@@ -29,13 +33,15 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L260
+L260:
 L259:
 L263:
 	saa 05		# opltype char con
 	sta ,b -62
 	jpl i [.word _factorial]
 	sta ,b -1		# reg-mem int 
-	jmp L261
+	jmp i [.word L261 ]
 L261:
 	lda ,b -1		# opltype oreg
 	jmp i [.word cret ]

@@ -4,6 +4,8 @@ _sum_for:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L250
+L250:
 L249:
 L253:
 	stz ,b -2		# 0->mem int
@@ -14,7 +16,9 @@ L259:
 	lda ,b 2		# opltype oreg
 	aaa 01
 	skp dt ueq sa
-	  jmp L257
+	  jmp i [.word L257 ]
+	jmp L252
+L252:
 	lda ,b -2		# opltype oreg
 	ldt ,b -1		# opltype oreg
 	radd st da	# opsimp
@@ -25,11 +29,11 @@ L255:
 	lda ,b -1		# opltype oreg
 	aaa 01
 	sta ,b -1		# reg-mem int 
-	jmp L259
+	jmp i [.word L259 ]
 L257:
 	lda ,b -2		# opltype oreg
 	sta ,b -4		# reg-mem int 
-	jmp L251
+	jmp i [.word L251 ]
 L251:
 	lda ,b -4		# opltype oreg
 	jmp i [.word cret ]
@@ -38,13 +42,15 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L264
+L264:
 L263:
 L267:
 	saa 05		# opltype char con
 	sta ,b -62
 	jpl i [.word _sum_for]
 	sta ,b -1		# reg-mem int 
-	jmp L265
+	jmp i [.word L265 ]
 L265:
 	lda ,b -1		# opltype oreg
 	jmp i [.word cret ]

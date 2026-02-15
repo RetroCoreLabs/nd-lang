@@ -4,6 +4,8 @@ _test_locals:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L250
+L250:
 L249:
 L253:
 	saa 01		# opltype char con
@@ -16,7 +18,7 @@ L253:
 	sta ,b -3		# reg-mem int 
 	lda ,b -3		# opltype oreg
 	sta ,b -4		# reg-mem int 
-	jmp L251
+	jmp i [.word L251 ]
 L251:
 	lda ,b -4		# opltype oreg
 	jmp i [.word cret ]
@@ -25,11 +27,13 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L258
+L258:
 L257:
 L261:
 	jpl i [.word _test_locals]
 	sta ,b -1		# reg-mem int 
-	jmp L259
+	jmp i [.word L259 ]
 L259:
 	lda ,b -1		# opltype oreg
 	jmp i [.word cret ]

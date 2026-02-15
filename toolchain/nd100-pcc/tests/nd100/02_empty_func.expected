@@ -4,6 +4,8 @@ _foo:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L250
+L250:
 L249:
 L253:
 L251:
@@ -13,11 +15,13 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L258
+L258:
 L257:
 L261:
 	jpl i [.word _foo]
 	stz ,b -1		# 0->mem int
-	jmp L259
+	jmp i [.word L259 ]
 L259:
 	lda ,b -1		# opltype oreg
 	jmp i [.word cret ]

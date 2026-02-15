@@ -133,7 +133,7 @@ struct optab table[] = {
 	SAREG,	TPOINT|TWORD,
 	SAREG,	TPOINT|TWORD,
 		0,	RNOP,
-		"	skp dAL ueq sAR\n	  jmp LC\n", },
+		"	skp dAL ueq sAR\n	  jmp i [.word LC ]\nZq", },
 
 { EQ,	FOREFF,
 	SBREG,	TLONG|TULONG,
@@ -142,13 +142,13 @@ struct optab table[] = {
 		"	copy sZD dA1\n"
 		"	rora sZd dA1\n"
 		"	skp dA1 ueq 0\n"
-		"	  jmp LC\n", },
+		"	  jmp i [.word LC ]\nZq", },
 
 { NE,	FOREFF,
 	SAREG,	TPOINT|TWORD,
 	SAREG,	TPOINT|TWORD,
 		0,	RNOP,
-		"	skp dAL eql sAR\n	  jmp LC\n", },
+		"	skp dAL eql sAR\n	  jmp i [.word LC ]\nZq", },
 
 { NE,	FOREFF,
 	SBREG,	TLONG|TULONG,
@@ -156,62 +156,62 @@ struct optab table[] = {
 		0,	RNOP,
 		"	skp dAL ueq 0\n"
 		"	skp dUL eql 0\n"
-		"	  jmp LC\n", },
+		"	  jmp i [.word LC ]\nZq", },
 
 /* GE signed: skip if NOT(a >= b) = skip if a < b */
 { GE,	FOREFF,
 	SAREG,	TSWORD,
 	SAREG,	TSWORD,
 		0,	RNOP,
-		"	skp dAL lst sAR\n	  jmp LC\n", },
+		"	skp dAL lst sAR\n	  jmp i [.word LC ]\nZq", },
 
 { GE,	FOREFF,
 	SBREG,	TLONG,
 	SZERO,	TANY,
 		0,	RNOP,
-		"	bskp one 0170 da\n	  jmp LC\n", },
+		"	bskp one 0170 da\n	  jmp i [.word LC ]\nZq", },
 
 /* LE signed: skip if NOT(a <= b) = skip if b < a */
 { LE,	FOREFF,
 	SAREG,	TSWORD,
 	SAREG,	TSWORD,
 		0,	RNOP,
-		"	skp dAR lst sAL\n	  jmp LC\n", },
+		"	skp dAR lst sAL\n	  jmp i [.word LC ]\nZq", },
 
 /* LT signed: skip if NOT(a < b) = skip if a >= b */
 { LT,	FOREFF,
 	SAREG,	TSWORD,
 	SAREG,	TSWORD,
 		0,	RNOP,
-		"	skp dAL gre sAR\n	  jmp LC\n", },
+		"	skp dAL gre sAR\n	  jmp i [.word LC ]\nZq", },
 
 /* GT signed: skip if NOT(a > b) = skip if b >= a */
 { GT,	FOREFF,
 	SAREG,	TSWORD,
 	SAREG,	TSWORD,
 		0,	RNOP,
-		"	skp dAR gre sAL\n	  jmp LC\n", },
+		"	skp dAR gre sAL\n	  jmp i [.word LC ]\nZq", },
 
 /* ULE unsigned: skip if NOT(a <= b) = skip if b < a (unsigned) */
 { ULE,	FOREFF,
 	SAREG,	TUWORD,
 	SAREG,	TUWORD,
 		0,	RNOP,
-		"	skp dAR mlst sAL\n	  jmp LC\n", },
+		"	skp dAR mlst sAL\n	  jmp i [.word LC ]\nZq", },
 
 /* ULT unsigned: skip if NOT(a < b) = skip if a >= b (unsigned) */
 { ULT,	FOREFF,
 	SAREG,	TUWORD,
 	SAREG,	TUWORD,
 		0,	RNOP,
-		"	skp dAL mgre sAR\n	  jmp LC\n", },
+		"	skp dAL mgre sAR\n	  jmp i [.word LC ]\nZq", },
 
 /* UGT unsigned: skip if NOT(a > b) = skip if b >= a (unsigned) */
 { UGT,	FOREFF,
 	SAREG,	TUWORD,
 	SAREG,	TUWORD,
 		0,	RNOP,
-		"	skp dAR mgre sAL\n	  jmp LC\n", },
+		"	skp dAR mgre sAL\n	  jmp i [.word LC ]\nZq", },
 
 /* char pointer */
 { OPLOG,	FOREFF,
@@ -225,7 +225,7 @@ struct optab table[] = {
 	SAREG,	TUWORD,
 	SAREG,	TUWORD,
 		0,	RNOP,
-		"	skp dAL mlst sAR\n	  jmp LC\n", },
+		"	skp dAL mlst sAR\n	  jmp i [.word LC ]\nZq", },
 
 
 /*
@@ -769,7 +769,7 @@ struct optab table[] = {
 	SCON,	TANY,
 	SANY,	TANY,
 		0,	RNOP,
-		"	jmp LL\n", },
+		"	jmp i [.word LL ]\n", },
 
 /* struct arg: copy struct to outgoing arg area */
 { FUNARG,	FOREFF,

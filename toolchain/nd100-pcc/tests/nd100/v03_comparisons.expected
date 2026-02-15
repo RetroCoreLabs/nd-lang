@@ -4,6 +4,8 @@ _test_lt_gt:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L250
+L250:
 L249:
 L253:
 	saa 05		# opltype char con
@@ -13,18 +15,22 @@ L253:
 	ldt ,b -1		# opltype oreg
 	lda ,b -2		# opltype oreg
 	skp dt gre sa
-	  jmp L255
+	  jmp i [.word L255 ]
+	jmp L252
+L252:
 	saa 01		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp L251
+	jmp i [.word L251 ]
 L255:
 	ldt ,b -1		# opltype oreg
 	lda ,b -2		# opltype oreg
 	skp da lst st
-	  jmp L257
+	  jmp i [.word L257 ]
+	jmp L254
+L254:
 	saa 02		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp L251
+	jmp i [.word L251 ]
 L257:
 	saa 012		# opltype char con
 	sta ,b -1		# reg-mem int 
@@ -33,18 +39,22 @@ L257:
 	ldt ,b -1		# opltype oreg
 	lda ,b -2		# opltype oreg
 	skp dt lst sa
-	  jmp L259
+	  jmp i [.word L259 ]
+	jmp L256
+L256:
 	saa 03		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp L251
+	jmp i [.word L251 ]
 L259:
 	ldt ,b -1		# opltype oreg
 	lda ,b -2		# opltype oreg
 	skp da gre st
-	  jmp L261
+	  jmp i [.word L261 ]
+	jmp L258
+L258:
 	saa 04		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp L251
+	jmp i [.word L251 ]
 L261:
 	saa 012		# opltype char con
 	sta ,b -1		# reg-mem int 
@@ -53,21 +63,25 @@ L261:
 	ldt ,b -1		# opltype oreg
 	lda ,b -2		# opltype oreg
 	skp da lst st
-	  jmp L263
+	  jmp i [.word L263 ]
+	jmp L260
+L260:
 	saa 05		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp L251
+	jmp i [.word L251 ]
 L263:
 	ldt ,b -1		# opltype oreg
 	lda ,b -2		# opltype oreg
 	skp dt lst sa
-	  jmp L265
+	  jmp i [.word L265 ]
+	jmp L262
+L262:
 	saa 06		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp L251
+	jmp i [.word L251 ]
 L265:
 	stz ,b -3		# 0->mem int
-	jmp L251
+	jmp i [.word L251 ]
 L251:
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
@@ -76,6 +90,8 @@ _test_le_ge:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L270
+L270:
 L269:
 L273:
 	saa 05		# opltype char con
@@ -85,18 +101,22 @@ L273:
 	ldt ,b -1		# opltype oreg
 	lda ,b -2		# opltype oreg
 	skp da lst st
-	  jmp L275
+	  jmp i [.word L275 ]
+	jmp L272
+L272:
 	saa 01		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp L271
+	jmp i [.word L271 ]
 L275:
 	ldt ,b -1		# opltype oreg
 	lda ,b -2		# opltype oreg
 	skp dt gre sa
-	  jmp L277
+	  jmp i [.word L277 ]
+	jmp L274
+L274:
 	saa 02		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp L271
+	jmp i [.word L271 ]
 L277:
 	saa 012		# opltype char con
 	sta ,b -1		# reg-mem int 
@@ -105,18 +125,22 @@ L277:
 	ldt ,b -1		# opltype oreg
 	lda ,b -2		# opltype oreg
 	skp da gre st
-	  jmp L279
+	  jmp i [.word L279 ]
+	jmp L276
+L276:
 	saa 03		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp L271
+	jmp i [.word L271 ]
 L279:
 	ldt ,b -1		# opltype oreg
 	lda ,b -2		# opltype oreg
 	skp dt lst sa
-	  jmp L281
+	  jmp i [.word L281 ]
+	jmp L278
+L278:
 	saa 04		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp L271
+	jmp i [.word L271 ]
 L281:
 	saa 012		# opltype char con
 	sta ,b -1		# reg-mem int 
@@ -125,21 +149,25 @@ L281:
 	ldt ,b -1		# opltype oreg
 	lda ,b -2		# opltype oreg
 	skp dt lst sa
-	  jmp L283
+	  jmp i [.word L283 ]
+	jmp L280
+L280:
 	saa 05		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp L271
+	jmp i [.word L271 ]
 L283:
 	ldt ,b -1		# opltype oreg
 	lda ,b -2		# opltype oreg
 	skp da lst st
-	  jmp L285
+	  jmp i [.word L285 ]
+	jmp L282
+L282:
 	saa 06		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp L271
+	jmp i [.word L271 ]
 L285:
 	stz ,b -3		# 0->mem int
-	jmp L271
+	jmp i [.word L271 ]
 L271:
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
@@ -148,6 +176,8 @@ _test_signed:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L290
+L290:
 L289:
 L293:
 	saa 0377		# opltype char con
@@ -156,18 +186,22 @@ L293:
 	ldt ,b -1		# opltype oreg
 	lda ,b -2		# opltype oreg
 	skp dt gre sa
-	  jmp L295
+	  jmp i [.word L295 ]
+	jmp L292
+L292:
 	saa 01		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp L291
+	jmp i [.word L291 ]
 L295:
 	ldt ,b -1		# opltype oreg
 	lda ,b -2		# opltype oreg
 	skp dt gre sa
-	  jmp L297
+	  jmp i [.word L297 ]
+	jmp L294
+L294:
 	saa 02		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp L291
+	jmp i [.word L291 ]
 L297:
 	saa 0234		# opltype char con
 	sta ,b -1		# reg-mem int 
@@ -176,18 +210,22 @@ L297:
 	ldt ,b -1		# opltype oreg
 	lda ,b -2		# opltype oreg
 	skp dt gre sa
-	  jmp L299
+	  jmp i [.word L299 ]
+	jmp L296
+L296:
 	saa 03		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp L291
+	jmp i [.word L291 ]
 L299:
 	ldt ,b -1		# opltype oreg
 	lda ,b -2		# opltype oreg
 	skp da lst st
-	  jmp L301
+	  jmp i [.word L301 ]
+	jmp L298
+L298:
 	saa 04		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp L291
+	jmp i [.word L291 ]
 L301:
 	lda [.word 077777]		# opltype
 	sta ,b -1		# reg-mem int 
@@ -196,13 +234,15 @@ L301:
 	ldt ,b -1		# opltype oreg
 	lda ,b -2		# opltype oreg
 	skp da gre st
-	  jmp L303
+	  jmp i [.word L303 ]
+	jmp L300
+L300:
 	saa 05		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp L291
+	jmp i [.word L291 ]
 L303:
 	stz ,b -3		# 0->mem int
-	jmp L291
+	jmp i [.word L291 ]
 L291:
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
@@ -211,36 +251,47 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L308
+L308:
 L307:
 L311:
 	jpl i [.word _test_lt_gt]
 	sta ,b -1		# reg-mem int 
 	lda ,b -1		# opltype oreg
-	jaz L313
+	skp da ueq 0
+	  jmp i [.word L313 ]
+	jmp L310
+L310:
 	lda ,b -1		# opltype oreg
 	sta ,b -2		# reg-mem int 
-	jmp L309
+	jmp i [.word L309 ]
 L313:
 	jpl i [.word _test_le_ge]
 	sta ,b -1		# reg-mem int 
 	lda ,b -1		# opltype oreg
-	jaz L315
+	skp da ueq 0
+	  jmp i [.word L315 ]
+	jmp L312
+L312:
 	lda ,b -1		# opltype oreg
 	aaa 012
 	sta ,b -2		# reg-mem int 
-	jmp L309
+	jmp i [.word L309 ]
 L315:
 	jpl i [.word _test_signed]
 	sta ,b -1		# reg-mem int 
 	lda ,b -1		# opltype oreg
-	jaz L317
+	skp da ueq 0
+	  jmp i [.word L317 ]
+	jmp L314
+L314:
 	lda ,b -1		# opltype oreg
 	aaa 024
 	sta ,b -2		# reg-mem int 
-	jmp L309
+	jmp i [.word L309 ]
 L317:
 	stz ,b -2		# 0->mem int
-	jmp L309
+	jmp i [.word L309 ]
 L309:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]

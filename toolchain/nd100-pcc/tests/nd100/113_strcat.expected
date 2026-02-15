@@ -1,0 +1,551 @@
+	.text
+	.globl _my_strlen
+_my_strlen:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L250
+L250:
+L249:
+L253:
+	stz ,b -1		# 0->mem int
+L255:
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dd
+	skp dd ueq 0
+	  jmp i [.word L257 ]
+	jmp L252
+L252:
+	lda ,b -1		# opltype oreg
+	aaa 01
+	sta ,b -1		# reg-mem int 
+	copy sb dx
+	min ,b 3 	# char *
+	jmp i [.word L255 ]
+L257:
+	lda ,b -1		# opltype oreg
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.globl _my_strcpy
+_my_strcpy:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L262
+L262:
+L261:
+L265:
+L267:
+	ldt ,b 4
+	ldx ,b 5
+	lbyt
+	copy sa dd
+	skp dd ueq 0
+	  jmp i [.word L269 ]
+	jmp L264
+L264:
+	ldt ,b 4
+	ldx ,b 5
+	lbyt
+	copy sa dd
+	ldt ,b 2
+	ldx ,b 3
+	copy sd da
+	sbyt
+	copy sb dx
+	min ,b 3 	# char *
+	copy sb dx
+	min ,b 5 	# char *
+	jmp i [.word L267 ]
+L269:
+	ldt ,b 2
+	ldx ,b 3
+	saa 00		# opltype char con
+	sbyt
+L263:
+	jmp i [.word cret ]
+	.globl _my_strcat
+_my_strcat:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L274
+L274:
+L273:
+L277:
+L279:
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dd
+	skp dd ueq 0
+	  jmp i [.word L281 ]
+	jmp L276
+L276:
+	copy sb dx
+	min ,b 3 	# char *
+	jmp i [.word L279 ]
+L281:
+	ldd ,b 4
+	std ,b -60
+	ldd ,b 2
+	std ,b -62
+	jpl i [.word _my_strcpy]
+L275:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L286
+L286:
+L285:
+L289:
+	lda [.word L291]
+	rclr dd
+	std ,b -60
+	rclr dx
+	copy sb dt
+	saa 024		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -62
+	stx ,b -61
+	jpl i [.word _my_strcpy]
+	lda [.word L293]
+	rclr dd
+	std ,b -60
+	rclr dx
+	copy sb dt
+	saa 024		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -62
+	stx ,b -61
+	jpl i [.word _my_strcat]
+	rclr dx
+	copy sb dt
+	saa 024		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -62
+	stx ,b -61
+	jpl i [.word _my_strlen]
+	sat 06		# opltype char con
+	skp da ueq st
+	  jmp i [.word L295 ]
+	jmp L288
+L288:
+	saa 01		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L287 ]
+L295:
+	rclr dx
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	lbyt
+	copy sa dt
+	saa 0141		# opltype char con
+	skp dt ueq sa
+	  jmp i [.word L297 ]
+	jmp L290
+L290:
+	saa 02		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L287 ]
+L297:
+	rclr dx
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	lbyt
+	copy sa dt
+	saa 0144		# opltype char con
+	skp dt ueq sa
+	  jmp i [.word L299 ]
+	jmp L292
+L292:
+	saa 03		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L287 ]
+L299:
+	rclr dx
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	lbyt
+	copy sa dt
+	saa 0146		# opltype char con
+	skp dt ueq sa
+	  jmp i [.word L301 ]
+	jmp L294
+L294:
+	saa 04		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L287 ]
+L301:
+	rclr dx
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	lbyt
+	copy sa dd
+	skp dd ueq 0
+	  jmp i [.word L303 ]
+	jmp L296
+L296:
+	saa 05		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L287 ]
+L303:
+	lda [.word L305]
+	rclr dd
+	std ,b -60
+	rclr dx
+	copy sb dt
+	saa 024		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -62
+	stx ,b -61
+	jpl i [.word _my_strcat]
+	rclr dx
+	copy sb dt
+	saa 024		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -62
+	stx ,b -61
+	jpl i [.word _my_strlen]
+	sat 07		# opltype char con
+	skp da ueq st
+	  jmp i [.word L307 ]
+	jmp L298
+L298:
+	saa 06		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L287 ]
+L307:
+	rclr dx
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	lbyt
+	copy sa dt
+	saa 0147		# opltype char con
+	skp dt ueq sa
+	  jmp i [.word L309 ]
+	jmp L300
+L300:
+	saa 07		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L287 ]
+L309:
+	lda [.word L311]
+	rclr dd
+	std ,b -60
+	rclr dx
+	copy sb dt
+	saa 024		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -62
+	stx ,b -61
+	jpl i [.word _my_strcpy]
+	lda [.word L313]
+	rclr dd
+	std ,b -60
+	rclr dx
+	copy sb dt
+	saa 024		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -62
+	stx ,b -61
+	jpl i [.word _my_strcat]
+	rclr dx
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	lbyt
+	copy sa dt
+	saa 0130		# opltype char con
+	skp dt ueq sa
+	  jmp i [.word L315 ]
+	jmp L302
+L302:
+	saa 010		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L287 ]
+L315:
+	rclr dx
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	lbyt
+	copy sa dt
+	saa 0131		# opltype char con
+	skp dt ueq sa
+	  jmp i [.word L317 ]
+	jmp L304
+L304:
+	saa 011		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L287 ]
+L317:
+	rclr dx
+	copy sb dt
+	saa 024		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -62
+	stx ,b -61
+	jpl i [.word _my_strlen]
+	sat 02		# opltype char con
+	skp da ueq st
+	  jmp i [.word L319 ]
+	jmp L306
+L306:
+	saa 012		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L287 ]
+L319:
+	stz ,b -11		# 0->mem int
+	jmp i [.word L287 ]
+L287:
+	lda ,b -11		# opltype oreg
+	jmp i [.word cret ]
+	.data
+L313:
+	.ascii "XY\0"
+L311:
+	.ascii "\0"
+L305:
+	.ascii "g\0"
+L293:
+	.ascii "def\0"
+L291:
+	.ascii "abc\0"

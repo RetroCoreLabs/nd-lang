@@ -66,6 +66,15 @@ prologue(struct interpass_prolog *ipp)
 		werror("frame too large (%d words, max %d)",
 		    p2maxautooff + maxargsz, FIXED_NNN);
 	printf("	.word 0%o\n", FIXED_NNN);
+	/* Literal fence: flush the csav delayed literal.
+	 * The assembler only dumps [.word] literals after a
+	 * non-skip-preceded jmp.  Without this, the csav literal
+	 * could drift >128 words from the jpl instruction. */
+	{
+		int lab = getlab2();
+		printf("	jmp " LABFMT "\n", lab);
+		deflab(lab);
+	}
 
 	stkcallpos = -FIXED_NNN;
 }
@@ -220,14 +229,20 @@ twolcomp(NODE *p)
 		cb1 += 4, cb2 += 4;
 	if (cb1) {
 		expand(p, 0, skpbrU[cb1-EQ]);
-		printf("	  jmp " LABFMT "\n", s);
+		printf("	  jmp i [.word " LABFMT " ]\n", s);
 	}
 	if (cb2) {
 		expand(p, 0, skpbrU[cb2-EQ]);
-		printf("	  jmp " LABFMT "\n", e);
+		printf("	  jmp i [.word " LABFMT " ]\n", e);
 	}
 	expand(p, 0, skpbrL[u-EQ]);
-	printf("	  jmp " LABFMT "\n", e);
+	printf("	  jmp i [.word " LABFMT " ]\n", e);
+	/* literal fence: flush all accumulated [.word] literals */
+	{
+		int f = getlab2();
+		printf("	jmp " LABFMT "\n", f);
+		deflab(f);
+	}
 	deflab(s);
 }
 
@@ -429,14 +444,15 @@ zzzcode(NODE *p, int c)
 		break;
 
 	case 'F': /* == 0 */
-		l = getlr(p, 'L');
-		if (regno(l) == RegA)
-			expand(p, 0, "	jaz LC\n");
-		else if (regno(l) == RegX)
-			expand(p, 0, "	jxz LC\n");
-		else {
-			expand(p, 0, "	skp dAL ueq 0\n");
-			expand(p, 0, "	jmp LC\n");
+		expand(p, 0, "	skp dAL ueq 0\n");
+		expand(p, 0, "	  jmp i [.word LC ]\n");
+		/* FALLTHROUGH to literal fence */
+
+	case 'q': /* literal fence: flush assembler delay pool */
+		{
+			int lab = getlab2();
+			printf("\tjmp " LABFMT "\n", lab);
+			deflab(lab);
 		}
 		break;
 
@@ -487,9 +503,15 @@ zzzcode(NODE *p, int c)
 				expand(p, 0, "	saZA ");
 				printf("0%o", cv & 0377);
 			} else {
+				int lab;
 				expand(p, 0, "	ldZA ");
 				printf("[.word 0%o]",
 				    (int)getlval(getlr(p, 'L')) & 0177777);
+				printf("\n");
+				/* literal fence */
+				lab = getlab2();
+				printf("\tjmp " LABFMT "\n", lab);
+				deflab(lab);
 			}
 		}
 		break;
