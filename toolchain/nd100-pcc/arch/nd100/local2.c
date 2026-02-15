@@ -512,6 +512,24 @@ zzzcode(NODE *p, int c)
 		lcmp(p);
 		break;
 
+	case 'O': /* struct FUNARG: copy to outgoing arg area */
+		{
+			int sz, i, offset;
+
+			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
+			if (ap == NULL)
+				comperr("ZO: no P2STRUCT");
+			sz = ap->iarg(0) / 2; /* struct size in words */
+			offset = stkcallpos + p->n_rval;
+
+			printf("\tcopy sa dx\n"); /* X = source addr */
+			for (i = 0; i < sz; i++) {
+				printf("\tlda ,x %d\n", i);
+				printf("\tsta ,b %d\n", offset + i);
+			}
+		}
+		break;
+
 	case 'Q': /* struct assign */
 		/* right is in ac2, left is name or oreg */
 		l = getlr(p, 'L');
@@ -816,9 +834,31 @@ myreader(struct interpass *ipole)
 	}
 }
 
+/*
+ * Strip STARG from FUNARG(STARG(addr)) for struct-by-value args.
+ * strargs() wraps struct args as STARG(ADDROF(expr)), and fun_call()
+ * wraps all args in FUNARG (no AV_STK_PUSH on ND100).  Result is
+ * FUNARG(STARG(addr)) which no template can match.  Strip the STARG
+ * leaving FUNARG(addr) -- the FUNARG already has ATTR_P2STRUCT.
+ */
+static void
+strip_starg(NODE *p, void *v)
+{
+	NODE *starg, *addr;
+
+	if (p->n_op == FUNARG && p->n_left->n_op == STARG) {
+		starg = p->n_left;
+		addr = starg->n_left;
+		starg->n_left = NULL;
+		nfree(starg);
+		p->n_left = addr;
+	}
+}
+
 void
 mycanon(NODE *p)
 {
+	walkf(p, strip_starg, 0);
 }
 
 void

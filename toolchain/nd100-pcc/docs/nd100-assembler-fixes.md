@@ -507,11 +507,11 @@ output.  Test suite remains at 110 pass, 0 fail, 2 xfail.
 
 | Level | Pass | Fail | XFAIL | Total |
 |-------|------|------|-------|-------|
-| Compile | 110 | 0 | 2 | 112 |
-| Assemble | 110 | 0 | 2 | 112 |
-| Run | 110 | 0 | 2 | 112 |
+| Compile | 111 | 0 | 1 | 112 |
+| Assemble | 111 | 0 | 1 | 112 |
+| Run | 111 | 0 | 1 | 112 |
 
-All 110 tests pass at compile, assemble, and run levels on the ND100
+All 111 tests pass at compile, assemble, and run levels on the ND100
 emulator.  Tests use `.rc` files to specify expected exit codes for
 programs that return non-zero from main().
 
@@ -727,6 +727,88 @@ SAB sets B).
 **Impact:** Stack now resides in regular RAM. All SBYT tests pass
 without any emulator modifications. Test suite: 110 pass, 0 fail,
 2 xfail at all levels.
+
+---
+
+## Fix 28: Struct-by-Value Function Arguments (2026-02-15)
+
+**Files:** `arch/nd100/local2.c` (mycanon, ZO zzzcode), `arch/nd100/table.c` (FUNARG template)
+
+**Symptom:** Compiling `distance_sq(p)` where `p` is `struct point { int x; int y; }`
+fails with "Cannot generate code, node ... op STARG".
+
+**Root cause:** Two interacting issues in the argument-passing pipeline:
+
+1. `strargs()` in `trees.c:898` wraps struct args in `STARG(ADDROF(expr))`
+2. `fun_call()` in `params.c:278` wraps ALL args in `FUNARG` when `AV_STK` is set
+   without `AV_STK_PUSH` (ND100 uses fixed-frame, not push-based calling convention)
+3. Result: `FUNARG(STARG(addr))` -- the code generator tries to evaluate STARG
+   as a register operand for the FUNARG template, but there are no STARG templates
+
+On architectures with `AV_STK_PUSH` (i386, m68k, vax), struct args are NOT wrapped
+in FUNARG (`params.c` checks `!ISSOU()`) and bare STARG templates handle the copy
+using push instructions.  ND100 has no push instructions and uses fixed-frame arg
+passing, so all args go through FUNARG.
+
+**Fix (three parts):**
+
+**Part A -- Strip STARG in mycanon (`local2.c`):**
+
+Added `strip_starg()` walker called from `mycanon()`.  Before code generation
+begins, this walks the expression tree and rewrites `FUNARG(STARG(addr))` to
+`FUNARG(addr)` by freeing the STARG wrapper.  The FUNARG node retains its
+`ATTR_P2STRUCT` attribute (set by `p2tree()` for any struct-typed node), so the
+struct size is available during code generation.
+
+**Part B -- FUNARG template for TSTRUCT (`table.c`):**
+
+Added a new FUNARG template before the existing ones:
+
+```c
+{ FUNARG,       FOREFF,
+        SAREG,  TANY,
+        SANY,   TSTRUCT,
+                NEEDS(NLEFT(RegA), NEVER(RegX)),        RNULL,
+                "ZO", },
+```
+
+- Left operand (struct address) forced into RegA
+- `NEVER(RegX)`: X reserved for source pointer during copy
+- Right type `TSTRUCT` ensures this only matches struct args
+- Emits `ZO` zzzcode for the word-by-word copy
+
+**Part C -- ZO zzzcode (`local2.c`):**
+
+New zzzcode 'O' performs word-by-word copy from the struct location to the
+outgoing argument area:
+
+```asm
+copy sa dx          # X = source address (from RegA)
+lda ,x 0            # load struct word 0
+sta ,b -62          # store to outgoing arg[0]
+lda ,x 1            # load struct word 1
+sta ,b -61          # store to outgoing arg[1]
+```
+
+Uses `ATTR_P2STRUCT->iarg(0)` for struct size in bytes, divides by 2 for word
+count.  Arg area offset computed from `stkcallpos + p->n_rval` (same mechanism
+as ZB for word args and ZC for long/char-ptr args).
+
+**Generated assembly for `distance_sq(p)` where p is at B-2:**
+```asm
+copy sb da          # A = B
+aaa -(02)           # A = B - 2 (address of p)
+copy sa dx          # X = source address
+lda ,x 0            # A = p.x
+sta ,b -62          # outgoing arg[0]
+lda ,x 1            # A = p.y
+sta ,b -61          # outgoing arg[1]
+jpl i [.word _distance_sq]
+```
+
+**Impact:** Test 75 (struct_arg) now passes at all levels.  `distance_sq({3, 4})`
+returns 25 (3*3 + 4*4).  Test suite: 111 pass, 0 fail, 1 xfail (test 77:
+struct return by value).
 
 ---
 

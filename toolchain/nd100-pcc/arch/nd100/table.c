@@ -764,6 +764,13 @@ struct optab table[] = {
 		0,	RNOP,
 		"	jmp LL\n", },
 
+/* struct arg: copy struct to outgoing arg area */
+{ FUNARG,	FOREFF,
+	SAREG,	TANY,
+	SANY,	TSTRUCT,
+		NEEDS(NLEFT(RegA), NEVER(RegX)),	RNULL,
+		"ZO", },
+
 { FUNARG,	FOREFF,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SANY,	TPTRTO|TCHAR|TUCHAR,
