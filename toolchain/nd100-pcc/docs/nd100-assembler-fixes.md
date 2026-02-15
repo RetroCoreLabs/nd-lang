@@ -574,6 +574,162 @@ code. Programs returning 0 from main() produce emulator exit code 0.
 
 ---
 
+### Fix 25: CM2 Unary Minus Uses Carry Flag (2026-02-15)
+
+**File:** `arch/nd100/table.c` (UMINUS templates)
+
+**Symptom:** `neg(42)` returns 213 instead of 214.  Test `20_unary_minus`
+fails at run level with exit code 213.
+
+**Root cause:** The UMINUS int template used `copy cm2 sZD dZA`.  CM2 is
+equivalent to `CM1 + ADC` which computes `~source + carry`.  The carry
+flag is not guaranteed to be in any particular state when the instruction
+executes.  From the CPU documentation (line 6092):
+
+```
+CM2 = CM1 + ADC   ->   dr <- ~sr + carry
+```
+
+When carry=0 (left by csav's `rsub`): `~42 + 0 = 0xFFD5 = -43 = 213`.
+When carry=1: `~42 + 1 = 0xFFD6 = -42 = 214`.  The result depended on
+whatever instruction last modified the carry flag.
+
+Verified in emulator source (`cpu_instr.c:1754`):
+```c
+case 5: /* RADD ADC CM1 */
+    tmp = do_add(destination, ~source, getbit(_STS, _C));
+```
+
+**Fix:** Replace CM2 with `RADD CM1 CLD AD1` which uses the constant 1
+(AD1) instead of the carry flag (ADC).  From CPU documentation (line 6114):
+
+```
+RADD CM1 CLD AD1 <sr> <dr>   ->   dr <- ~sr + 1 = -sr
+```
+
+Two templates changed:
+- **UMINUS int** (line ~475): `copy cm2 sZD dZA` -> `radd cm1 cld ad1 sZD dZA`
+- **UMINUS long low word** (line ~482): `copy cm2 sd dd` -> `radd cm1 cld ad1 sd dd`
+
+The UMINUS long high word (`radd cm1 adc sa da` on line ~483) is unchanged
+-- it correctly uses ADC to propagate borrow from the low word negation.
+
+**Impact:** Test `20_unary_minus` now returns 214 (correct).  No regressions
+in the full test suite (110 pass, 0 fail, 2 xfail).
+
+---
+
+## Fix 26: SBYT Never Selected for Char Pointer Stores (2026-02-15)
+
+**Files:** `arch/nd100/table.c` (line ~266), `arch/nd100/local2.c` (zzzcodes R, S)
+
+**Symptom:** Writing through a char pointer (`*p = val`) or to a char array
+element (`buf[i] = val`) generated a word store to a stack temporary instead
+of using the SBYT (store byte) instruction.
+
+**Root cause:** PCC's `findasg()` in `mip/match.c` selects ASSIGN templates
+by shape cost. Two templates matched char stores:
+
+- **Word-store** (line 266): `SOREG, TCHAR|TUCHAR` with `NOLEFT(RegTX)`
+- **SBYT** (line 274): `SNAME|SOREG, TCHAR|TUCHAR` with `NLEFT(RegTX)`
+
+When the left operand was `UMUL(ptr)` (char pointer dereference), both
+templates matched with equal cost. The word-store template came first in
+the table, won the tie, and was selected. Its NEEDS constraint
+`NOLEFT(RegTX)` forced the register allocator to not use TX, causing
+the UMUL to be evaluated as a read (LBYT) and the value stored to a stack
+temp instead of through the byte pointer.
+
+**Fix:** Changed the word-store char template's left shape from `SOREG` to
+`SSOREG` (line 266). `SSOREG` (`SPECIAL|5`) only matches direct OREG nodes,
+never UMUL. This means:
+
+- **Stack char locals** (OREG(B, offset)): word-store matches (correct)
+- **Byte pointer stores** (UMUL(ptr)): only SBYT matches (correct)
+
+Additionally, added zzzcodes `ZR` (LBYT) and `ZS` (SBYT) in local2.c that
+adjust the byte pointer by the OREG offset using `rinc dx` / `rdcr dt`
+before the byte operation. The old `lbyt`/`sbyt` templates ignored the
+OREG offset, which caused incorrect byte addressing when the offset was
+non-zero.
+
+**Impact:** Tests 54, 85, 91 now correctly use SBYT for char pointer stores.
+
+---
+
+## Fix 26c: Char Array Byte Pointer Base Address (2026-02-15)
+
+**File:** `arch/nd100/local.c` (clocal NAME case, lines ~93-126)
+
+**Symptom:** Char array element access (`buf[i]`) used wrong byte offsets.
+For `char buf[4]` at stack offset -2 words from B, the array base was
+computed as byte -3 instead of byte -4, causing buf[2] and buf[3] to
+write into the stack frame header (corrupting saved B and return address).
+
+**Root cause:** Two interacting issues:
+
+1. `offcon()` in local.c receives type `PTR+ARY+UCHAR` for char array
+   member access. Its type check `t == INCREF(CHAR)` (= `PTR+CHAR`) does
+   not match `PTR+ARY+UCHAR`, so it returns a word offset instead of
+   a byte offset.
+
+2. The clocal PLUS handler (Fix #23) intercepts `PLUS(REG(B), ICON(woff))`
+   typed `PTR+CHAR/UCHAR` and converts using `boff = 2 * woff + 1`. This
+   formula targets byte 1 (LSB) of the word -- correct for single char
+   locals (value stored in LSB of a full word), but wrong for char arrays
+   (which pack 2 chars per word starting at byte 0 / MSB).
+
+**Fix:** Intercept char arrays in the clocal NAME case before they reach
+`stref()`. The new code creates a byte pointer base directly with
+`boff = 2 * woff` (targeting byte 0 / MSB of the first word). The result
+is wrapped in `PCONV(REG(B))` which prevents the PLUS handler from
+re-transforming the already-correct byte offset.
+
+Array layout for `char buf[4]` at word offset -2 from B:
+- buf[0]: byte 0 (MSB) of word B-2, byte offset -4 from (B,0)
+- buf[1]: byte 1 (LSB) of word B-2, byte offset -3 from (B,0)
+- buf[2]: byte 0 (MSB) of word B-1, byte offset -2 from (B,0)
+- buf[3]: byte 1 (LSB) of word B-1, byte offset -1 from (B,0)
+
+**Impact:** Test 68 (char_array) now returns 66 ('B') correctly.
+Test suite: 110 pass, 0 fail, 2 xfail at all levels.
+
+---
+
+## Fix 27: Stack in Shadow Memory (crt0.s) (2026-02-15)
+
+**File:** `lib/nd100/crt0.s`
+
+**Symptom:** SBYT instruction crashed the emulator with "ouch, not
+implemented yet" because the stack was in the ND100 shadow memory
+region (0xFF00-0xFFFF), which is reserved for MMU page table
+configuration.
+
+**Root cause:** After CPU reset, the B register (stack pointer) is 0.
+The old crt0.s used `sab -2` which sets B = sign_extend(-2) = 0xFFFE
+(in the shadow memory range). The comment incorrectly said "A = B - 2"
+but SAB actually sets B, not A. Word-level operations (lda/sta) happened
+to work on shadow memory via `PT_Read`/`PT_Write`, masking the problem
+for non-SBYT tests.
+
+**Fix:** Initialize B to 0xFE00 (octal 0177000) at the start of crt0.s,
+safely below shadow memory:
+
+```asm
+saa 0177        # A = 0x7F (127)
+sha zin 011     # A <<= 9, A = 0xFE00
+copy sa db      # B = 0xFE00
+```
+
+Also fixed `sab -2` to `aab -2` for the frame setup (AAB adds to B,
+SAB sets B).
+
+**Impact:** Stack now resides in regular RAM. All SBYT tests pass
+without any emulator modifications. Test suite: 110 pass, 0 fail,
+2 xfail at all levels.
+
+---
+
 ## Remaining Known Issues
 
 | Issue | File | Severity | Notes |

@@ -3,11 +3,12 @@
 # Entry point for C programs. Sets up the initial stack frame
 # and calls _main(). On return from main, halts the processor.
 #
-# The linker or loader must set B to the initial stack base
-# (top of available stack memory) before jumping to 'start'.
+# Stack is placed at 0xFE00 (octal 0177000), below the shadow
+# memory region (0xFF00-0xFFFF) which is reserved for MMU page
+# tables and must not be used for program data.
 #
 # After setup:
-#   Establishes initial frame at B-2
+#   B = 0xFDFE (initial frame pointer for main)
 #   Calls _main via standard C calling convention
 #   Halts on return from main
 
@@ -15,12 +16,17 @@
 	.globl start
 	.globl _main
 start:
+	# Initialize B to top of usable RAM, below shadow memory.
+	# Shadow memory starts at 0xFF00 (octal 0177400).
+	# B = 0xFE00 (octal 0177000): safe stack top.
+	saa 0177	# A = 0x7F (127)
+	sha zin 011	# A <<= 9, A = 0xFE00
+	copy sa db	# B = 0xFE00
 	# Set up a minimal frame for main.
 	# Save dummy values at B-2, B-1 so cret has valid frame to restore.
 	stz ,b -2	# MEM[B-2] = 0 (no previous frame)
 	stz ,b -1	# MEM[B-1] = 0 (return addr: will come back here)
-	sab -2		# A = B - 2
-	copy sa db	# B = B - 2 (initial frame pointer for main)
+	aab -2		# B = B - 2 = 0xFDFE (initial frame pointer)
 	# Call main
 	copy sl da	# A = L (save link, overwritten by csav anyway)
 	jpl i Lmain

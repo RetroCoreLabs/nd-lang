@@ -90,6 +90,40 @@ clocal(P1ND *p)
 				p = block(UMUL, r, NULL, t, 0, 0);
 				break;
 			}
+			if (ISARY(p->n_type) &&
+			    (BTYPE(p->n_type) == CHAR ||
+			    BTYPE(p->n_type) == UCHAR)) {
+				/*
+				 * Char arrays: bypass stref to create
+				 * byte pointer base directly.  Elements
+				 * pack 2 per 16-bit word via LBYT/SBYT.
+				 * Base = byte 0 (MSB) of first word,
+				 * so boff = 2 * woff (not +1 like single
+				 * char locals which live in LSB).
+				 * PCONV wrapping prevents the PLUS
+				 * handler from re-transforming.
+				 */
+				OFFSZ woff = q->soffset / SZINT;
+				OFFSZ boff = 2 * woff;
+				t = INCREF(BTYPE(p->n_type));
+				p1nfree(p);
+				r = block(REG, NULL, NULL, INT, 0, 0);
+				slval(r, 0);
+				r->n_rval = FPREG;
+				r = block(PCONV, r, NULL, t, 0, 0);
+				if (boff == 0) {
+					p = r;
+				} else if (boff > 0) {
+					l = bcon(boff);
+					p = block(PLUS, r, l, t,
+					    0, 0);
+				} else {
+					l = bcon(-boff);
+					p = block(MINUS, r, l, t,
+					    0, 0);
+				}
+				break;
+			}
 #endif
 			/* fake up a structure reference */
 			r = block(REG, NULL, NULL, PTR+STRTY, 0, 0);

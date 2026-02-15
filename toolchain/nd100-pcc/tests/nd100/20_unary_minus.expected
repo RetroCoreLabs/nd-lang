@@ -7,7 +7,7 @@ _neg:
 L249:
 L253:
 	lda ,b 2		# opltype oreg
-	copy cm2 sa da
+	radd cm1 cld ad1 sa da
 	sta ,b -1		# reg-mem int 
 	jmp L251
 L251:

@@ -263,7 +263,7 @@ struct optab table[] = {
 
 /* reg->mem for char on word-addressed stack (B-relative only) */
 { ASSIGN,	FOREFF|INAREG,
-	SOREG,	TCHAR|TUCHAR,
+	SSOREG,	TCHAR|TUCHAR,
 	SAREG,	TCHAR|TUCHAR,
 		NEEDS(NOLEFT(RegA), NOLEFT(RegD), NOLEFT(RegT), NOLEFT(RegX),
 		    NOLEFT(RegAD), NOLEFT(RegADT), NOLEFT(RegTX),
@@ -275,7 +275,7 @@ struct optab table[] = {
 	SNAME|SOREG,	TCHAR|TUCHAR,
 	SAREG,		TCHAR|TUCHAR,
 		NEEDS(NLEFT(RegTX), NRIGHT(RegA)),	RDEST,
-		"	sbyt\n", },
+		"ZS\n", },
 
 /* reg->mem for int */
 { ASSIGN,	FOREFF,
@@ -472,14 +472,14 @@ struct optab table[] = {
 	SAREG,	TWORD,
 	SAREG,	TWORD,
 		XSL(A),	RESC1,
-		"	copy cm2 sZD dZA\n", },
+		"	radd cm1 cld ad1 sZD dZA\n", },
 
 /* negate long const in reg */
 { UMINUS,	INBREG,
 	SBREG,	TLONG,
 	SBREG,	TLONG,
 		0,	RLEFT,
-		"	copy cm2 sd dd\n"
+		"	radd cm1 cld ad1 sd dd\n"
 		"	radd cm1 adc sa da\n", },
 
 /* long addition */
@@ -607,7 +607,7 @@ struct optab table[] = {
 	SOREG,	TCHAR,
 		NEEDS(NREG(A, 2), NRES(RegA),
 		    NSL(A), NEVER(RegA), NEVER(RegD), NLEFT(RegTX)), RESC1,
-		"	lbyt\n"
+		"ZR\n"
 		"	saZa 0377\n"
 		"	bskp zro 070 A1\n"
 		"	  radd cm1 sZa dZA\n", },
@@ -617,7 +617,7 @@ struct optab table[] = {
 	SOREG,	TUCHAR,
 		NEEDS(NREG(A, 1), NRES(RegA), NSL(A),
 		    NEVER(RegA), NLEFT(RegTX)), RESC1,
-		"	lbyt\n", },
+		"ZR\n", },
 
 { UMUL,	INAREG,
 	SANY,	TANY,

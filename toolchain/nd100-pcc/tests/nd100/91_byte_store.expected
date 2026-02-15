@@ -6,15 +6,12 @@ _write_byte:
 	.word 076
 L249:
 L253:
-	ldt ,b 2
-	ldx ,b 3
-	lbyt
-	copy sa dt
-	stt ,b -1		# reg-mem char
 	lda ,b 4		# opltype oreg
 	sat 0377
 	rand st da
-	sta ,b -1		# reg-mem char
+	ldt ,b 2
+	ldx ,b 3
+	sbyt
 L251:
 	jmp i [.word cret ]
 	.globl _main

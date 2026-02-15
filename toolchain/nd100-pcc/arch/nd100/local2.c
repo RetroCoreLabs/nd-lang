@@ -528,6 +528,47 @@ zzzcode(NODE *p, int c)
 		printf("	jsr __stcpy\n");
 		break;
 
+	case 'R': /* LBYT with byte pointer offset adjustment */
+		{
+			CONSZ off;
+			int i;
+
+			if (p->n_op == OREG)
+				off = getlval(p);
+			else
+				off = 0;
+			if (off > 0) {
+				for (i = 0; i < off; i++)
+					printf("\trinc dx\n");
+			} else if (off < 0) {
+				for (i = 0; i < -off; i++)
+					printf("\trdcr dt\n\trinc dx\n");
+			}
+			printf("\tlbyt");
+		}
+		break;
+
+	case 'S': /* SBYT with byte pointer offset adjustment */
+		{
+			NODE *l = p->n_left;
+			CONSZ off;
+			int i;
+
+			if (l->n_op == OREG)
+				off = getlval(l);
+			else
+				off = 0;
+			if (off > 0) {
+				for (i = 0; i < off; i++)
+					printf("\trinc dx\n");
+			} else if (off < 0) {
+				for (i = 0; i < -off; i++)
+					printf("\trdcr dt\n\trinc dx\n");
+			}
+			printf("\tsbyt");
+		}
+		break;
+
 	case 'Z': /* compare long against 0 */
 		lzero(p);
 		break;

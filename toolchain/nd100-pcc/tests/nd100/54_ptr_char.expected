@@ -22,50 +22,31 @@ _main:
 	.word 076
 L257:
 L261:
-	copy sb da
-	sta ,b -4		# reg-mem int 
-	copy sb dx
-	lda ,b -4		# umul
-	rclr dx
-	copy sa dt
-	stt ,b -6
-	stx ,b -5
-ldt ,b -6
-	ldx ,b -5 # umul d
-	saa 02		# opltype char con
-	jpl i [.word cptr_sub ]
-	stt ,b -10
-	stx ,b -9
-ldt ,b -10
-	ldx ,b -9 # umul d
-	lbyt
-	copy sa dt
-	stt ,b -13		# reg-mem char
-	saa 0101		# opltype char con
-	sta ,b -13		# reg-mem char
-	copy sb da
-	sta ,b -5		# reg-mem int 
-	copy sb dx
-	lda ,b -5		# umul
-	rclr dx
-	copy sa dt
-	stt ,b -7
-	stx ,b -6
-ldt ,b -7
-	ldx ,b -6 # umul d
-	rdcr da
-	rinc dd
-	std ,b -12
-ldt ,b -12
-	ldx ,b -11 # umul d
-	lbyt
-	copy sa dt
-	stt ,b -14		# reg-mem char
-	saa 0102		# opltype char con
-	sta ,b -14		# reg-mem char
 	rclr dx
 	copy sb dt
-	saa 02		# opltype char con
+	saa 0101		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 0102		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 04		# opltype char con
 	jpl i [.word cptr_sub ]
 	stt ,b -62
 	stx ,b -61

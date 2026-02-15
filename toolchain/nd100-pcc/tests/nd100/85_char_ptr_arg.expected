@@ -43,65 +43,41 @@ _main:
 	.word 076
 L263:
 L267:
-	copy sb da
-	sta ,b -4		# reg-mem int 
-	copy sb dx
-	lda ,b -4		# umul
 	rclr dx
-	copy sa dt
-	stt ,b -7
-	stx ,b -6
-ldt ,b -7
-	ldx ,b -6 # umul d
-	saa 02		# opltype char con
-	jpl i [.word cptr_sub ]
-	stt ,b -12
-	stx ,b -11
-ldt ,b -12
-	ldx ,b -11 # umul d
-	lbyt
-	copy sa dt
-	stt ,b -16		# reg-mem char
+	copy sb dt
 	saa 012		# opltype char con
-	sta ,b -16		# reg-mem char
-	copy sb da
-	sta ,b -5		# reg-mem int 
-	copy sb dx
-	lda ,b -5		# umul
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
 	rclr dx
-	copy sa dt
-	stt ,b -8
-	stx ,b -7
-ldt ,b -8
-	ldx ,b -7 # umul d
-	rdcr da
-	rinc dd
-	std ,b -14
-ldt ,b -14
-	ldx ,b -13 # umul d
-	lbyt
-	copy sa dt
-	stt ,b -17		# reg-mem char
+	copy sb dt
 	saa 024		# opltype char con
-	sta ,b -17		# reg-mem char
-	rclr dd
-	copy sb da
-	std ,b -6
-ldt ,b -6
-	ldx ,b -5 # umul d
-	std ,b -10
-ldt ,b -10
-	ldx ,b -9 # umul d
-	lbyt
-	copy sa dt
-	stt ,b -15		# reg-mem char
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
 	saa 036		# opltype char con
-	sta ,b -15		# reg-mem char
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
 	saa 03		# opltype char con
 	sta ,b -60
 	rclr dx
 	copy sb dt
-	saa 02		# opltype char con
+	saa 04		# opltype char con
 	jpl i [.word cptr_sub ]
 	stt ,b -62
 	stx ,b -61
