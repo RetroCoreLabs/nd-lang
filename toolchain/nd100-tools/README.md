@@ -19,7 +19,7 @@ The host tools (nd100-ld, nd100-dump, mkboot) build with any standard C compiler
 |------|--------------|--------------------|
 | C preprocessor (PCC) | `~/repos/nd100-pcc/cc/cpp/nd100-nd-bsd-cpp` | `ND100_CPP` |
 | C compiler (PCC) | `~/repos/nd100-pcc/cc/ccom/nd100-nd-bsd-ccom` | `ND100_CC` |
-| Assembler | `~/repos/ragge/norsk_data/nd100-as/as` | `ND100_AS` |
+| Assembler | `~/repos/norsk_data/nd100-as/as` | `ND100_AS` |
 | Emulator | `~/repos/nd100x/build/bin/nd100x` | `ND100_EMU` |
 
 ## Building
