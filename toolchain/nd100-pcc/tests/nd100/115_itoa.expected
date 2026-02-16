@@ -63,15 +63,17 @@ L271:
 	ldt ,b 2
 	ldx ,b 3
 	ldd ,b -2
-	jpl i [.word cptr_norm ]
-	skp dd mlst sx
-	  jmp i [.word L266 ]
-	skp dx mlst sd
+	sha zin 1
+	radd sd da
+	sta ,b -62
+	copy st da
+	sha zin 1
+	radd sx da
+	copy sa dt
+	lda ,b -62
+	skp dt mlst sa
 	  jmp i [.word L273 ]
-	skp da mgre st
-	  jmp i [.word L273 ]
-	jmp L268
-L268:
+	jmp L266
 L266:
 	ldt ,b 2
 	ldx ,b 3

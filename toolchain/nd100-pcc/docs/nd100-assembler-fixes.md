@@ -1000,9 +1000,80 @@ Test suite: 115 pass, 0 fail, 1 xfail (test 77: struct return by value).
 
 | Level | Pass | Fail | XFAIL | Total |
 |-------|------|------|-------|-------|
-| Compile | 115 | 0 | 1 | 116 |
-| Assemble | 115 | 0 | 1 | 116 |
-| Run | 115 | 0 | 1 | 116 |
+| Compile | 121 | 0 | 1 | 122 |
+| Assemble | 121 | 0 | 1 | 122 |
+| Run | 121 | 0 | 1 | 122 |
+
+---
+
+## Fix #32: RMPY reg*reg MUL template (2026-02-15)
+
+**File**: `arch/nd100/table.c`
+
+Added MUL template for reg*reg using RMPY instruction. Previously only
+memory*reg MUL existed (via `mpy`), so expressions like `n - (n/10)*10`
+failed with "Cannot generate code" because DIV produces result in a
+register and no SAREG*SAREG template existed.
+
+Template: `rmpy sAR da; copy sd da` (RMPY computes AD = right * left,
+low 16 in D, copy to A). Uses NLEFT(RegA), NEVER(RegD).
+
+## Fix #33: EQ/NE SBREG char pointer comparison (2026-02-15)
+
+**Files**: `arch/nd100/table.c`, `arch/nd100/local2.c`
+
+Added EQ/NE templates for SBREG (char pointer) comparisons and Zv zzzcode.
+Char pointer comparisons convert both byte pointers to scalar byte
+addresses (word_addr*2 + byte_offset), then compare as single words using
+SKP instructions. Handles the left-operand-in-either-register issue by
+checking `regno(getlr(p, 'L'))`.
+
+Also added OPLOG SBREG template for relational comparisons (LT, GT, etc.)
+on char pointers.
+
+## Fix #34: setbin() MINUS to PLUS+UMINUS rewrite (2026-02-15)
+
+**File**: `arch/nd100/order.c`
+
+Implemented setbin() MINUS->PLUS+UMINUS tree rewrite (same pattern as
+pdp10 backend). When MINUS fails template matching, rewrites as PLUS with
+UMINUS-wrapped right operand. ICON constants are negated in-place.
+
+## Fix #35: cptr_sub/cptr_add T*2 overflow (2026-02-15)
+
+**Files**: `lib/nd100/cptr_sub.s`, `lib/nd100/cptr_add.s`, `lib/nd100/cptr_norm.s`
+
+The byte pointer arithmetic helpers used `sha zin 1` (shift left by 1) to
+compute T*2, converting the (T, X) byte pointer to a scalar byte address.
+This overflows 16 bits when T >= 0x8000, which ALWAYS happens for
+stack-relative char pointers (stack is at ~0xFDBE).
+
+Fix: compute delta = X +/- N directly, then new_T = T + floor(delta/2),
+new_X = delta & 1. Uses `sha -1` (arithmetic right shift) for subtraction
+(delta can be negative) and `sha zin -1` for addition (delta always >= 0).
+
+## Fix #36: Zv zzzcode for char pointer comparison (2026-02-15)
+
+**File**: `arch/nd100/local2.c`
+
+New zzzcode 'v' for comparing char pointers via scalar byte addresses.
+Converts AD and TX byte pointers to scalar byte addresses using
+sha zin 1 + radd (inline, not via cptr_norm). Detects which register
+holds the left operand and swaps comparison direction accordingly.
+Includes literal fence after the skip-preceded indirect jump.
+
+## Fix #37: run_tests.sh echo to printf (2026-02-15)
+
+**File**: `tests/nd100/run_tests.sh`
+
+The test runner used `echo "$ACTUAL"` to write compiler output to a file.
+On systems where `/bin/sh` is dash (not bash), `echo` interprets escape
+sequences like `\0` as null bytes. Assembly output containing
+`.ascii "hello world\0"` was corrupted, causing 7 tests to fail at
+run level with mysterious wrong results.
+
+Fix: changed to `printf '%s\n' "$ACTUAL"` which does not interpret
+escape sequences in the string argument.
 
 ---
 

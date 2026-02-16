@@ -253,7 +253,7 @@ EOF
 		continue
 	fi
 
-	echo "$ACTUAL" > "$TMPDIR/${t}.s"
+	printf '%s\n' "$ACTUAL" > "$TMPDIR/${t}.s"
 	AS_INPUT="$TMPDIR/${t}.s"
 	if [ $USE_VALGRIND_AS -eq 1 ]; then
 		$VALGRIND --log-file="$TMPDIR/vg_as" $AS -u -o "$TMPDIR/${t}.o" "$AS_INPUT" 2>"$TMPDIR/as_stderr"

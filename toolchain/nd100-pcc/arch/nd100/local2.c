@@ -609,6 +609,79 @@ zzzcode(NODE *p, int c)
 		}
 		break;
 
+	case 'v': /* char ptr comparison via scalar byte addresses */
+		/*
+		 * Convert AD and TX byte ptrs to scalar byte addrs.
+		 * After conversion: A = AD_byte_addr, T = TX_byte_addr.
+		 * Check which register holds left operand to get
+		 * the comparison direction right.
+		 */
+		{
+			int lab;
+			const char *dr, *sr;
+
+			printf("\tsha zin 1\n");
+			printf("\tradd sd da\n");
+			printf("\tsta ,b -62\n");
+			printf("\tcopy st da\n");
+			printf("\tsha zin 1\n");
+			printf("\tradd sx da\n");
+			printf("\tcopy sa dt\n");
+			printf("\tlda ,b -62\n");
+			/*
+			 * A = AD_byte_addr, T = TX_byte_addr.
+			 * If left is RegAD: A=left, T=right.
+			 * If left is RegTX: A=right, T=left.
+			 */
+			if (regno(getlr(p, 'L')) == RegAD) {
+				dr = "da"; sr = "st";
+			} else {
+				dr = "dt"; sr = "sa";
+			}
+			/* skip when condition FALSE */
+			switch (p->n_op) {
+			case EQ:
+				printf("\tskp %s ueq %s\n", dr, sr);
+				break;
+			case NE:
+				printf("\tskp %s eql %s\n", dr, sr);
+				break;
+			case LT:
+				printf("\tskp %s gre %s\n", dr, sr);
+				break;
+			case LE:
+				printf("\tskp %s lst %s\n", sr, dr);
+				break;
+			case GT:
+				printf("\tskp %s gre %s\n", sr, dr);
+				break;
+			case GE:
+				printf("\tskp %s lst %s\n", dr, sr);
+				break;
+			case ULT:
+				printf("\tskp %s mgre %s\n", dr, sr);
+				break;
+			case ULE:
+				printf("\tskp %s mlst %s\n", sr, dr);
+				break;
+			case UGT:
+				printf("\tskp %s mgre %s\n", sr, dr);
+				break;
+			case UGE:
+				printf("\tskp %s mlst %s\n", dr, sr);
+				break;
+			default:
+				comperr("bad op in Zv: %d", p->n_op);
+			}
+			printf("\t  jmp i [.word " LABFMT " ]\n",
+			    p->n_label);
+			/* literal fence */
+			lab = getlab2();
+			printf("\tjmp " LABFMT "\n", lab);
+			deflab(lab);
+		}
+		break;
+
 	case 'Z': /* compare long against 0 */
 		lzero(p);
 		break;

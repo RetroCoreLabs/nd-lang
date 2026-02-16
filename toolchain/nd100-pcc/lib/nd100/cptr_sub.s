@@ -14,19 +14,23 @@
 #   TX = adjusted char pointer
 #
 # Clobbers: A, D
+#
+# Algorithm: delta = X - A; new_T = T + floor(delta/2); new_X = delta & 1
+# Uses arithmetic right shift to handle negative delta correctly.
+# This avoids the T*2 overflow that occurs when T >= 0x8000 (upper
+# half of address space, e.g. stack-relative char pointers).
 
 	.text
 	.globl cptr_sub
 cptr_sub:
 	copy sa dd		# D = subtract amount
-	copy st da		# A = T (word base)
-	sha zin 1		# A = T * 2
-	radd sx da		# A = T*2 + X = byte address
-	rsub sd da		# A = byte_addr - D = new byte address
-	copy sa dd		# D = new byte address (save)
-	sha zin -1		# A = new_byte_addr >> 1 = new word addr
+	copy sx da		# A = X (byte index)
+	rsub sd da		# A = X - D = delta (signed)
+	copy sa dd		# D = delta (save for & 1)
+	sha -1			# A = floor(delta / 2) arithmetic right shift
+	radd st da		# A = T + floor(delta / 2) = new T
 	copy sa dt		# T = new word address
 	saa 01			# A = 1
-	rand sa dd		# D = new_byte_addr & 1 = byte select
+	rand sa dd		# D = delta & 1 = byte select
 	copy sd dx		# X = byte select
 	exit			# return (PC = L)

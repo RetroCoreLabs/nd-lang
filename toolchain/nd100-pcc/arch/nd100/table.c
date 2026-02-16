@@ -123,19 +123,18 @@ struct optab table[] = {
 /*
  * logops
  */
-/* char ptr EQ */
+/* char ptr EQ/NE: convert to scalar byte addrs, compare */
 { EQ,	FOREFF,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 		0,	RNOP,
-		"	jpl i [.word cptr_norm ]\nZJ", },
+		"Zv", },
 
-/* char ptr NE */
 { NE,	FOREFF,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 		0,	RNOP,
-		"	jpl i [.word cptr_norm ]\nZJ", },
+		"Zv", },
 
 { EQ,	FOREFF,
 	SAREG,	TWORD|TPOINT,
@@ -232,7 +231,7 @@ struct optab table[] = {
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 		0,	RNOP,
-		"	jpl i [.word cptr_norm ]\nZJ", },
+		"Zv", },
 
 /* UGE unsigned: skip if NOT(a >= b) = skip if a < b (unsigned) */
 { UGE,	FOREFF,
