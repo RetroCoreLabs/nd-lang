@@ -339,7 +339,7 @@ EOF
 		continue
 	fi
 
-	timeout 10 $EMU -b aout -i "$TMPDIR/${t}.out" > "$TMPDIR/emu_out" 2>&1
+	timeout 10 $EMU -b aout -i "$TMPDIR/${t}.out" < /dev/null > "$TMPDIR/emu_out" 2>&1
 	EMU_RC=$?
 
 	# Expected exit code: from .rc file, or 0 if none

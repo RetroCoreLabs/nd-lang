@@ -17,6 +17,14 @@ all install clean:
 		echo "<=== $$_nextdir_"; \
 	done
 
+tests: all
+	@echo "===> tests/nd100 (compile level)"
+	@tests/nd100/run_tests.sh --quiet
+	@echo "===> tests/nd100 (run level)"
+	@tests/nd100/run_tests.sh --level=run --quiet
+	@echo "===> tests/nd100 (menu test)"
+	@tests/nd100/build_menu_test.sh
+
 distclean:
 	@for subdir in $(DIST_SUBDIRS); do \
 		_nextdir_=$${_thisdir_+$$_thisdir_/}$$subdir; \

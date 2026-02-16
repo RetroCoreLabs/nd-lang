@@ -7,7 +7,7 @@
  *
  * Compile: cpp menu_test.c | ccom -xuchar | cc2 > menu_test.s
  * Assemble: as -u -o menu_test.o menu_test.s
- * Link: nd100-ld -o menu_test.out (CRT objects) menu_test.o -lc
+ * Link: nd100-tools/nd100-ld/nd100-ld -o menu_test.out (CRT objects) menu_test.o -lc
  * Run: nd100x -b aout -i menu_test.out < menu_test.input
  *
  * Expected exit code: 21 (with provided input sequence)
