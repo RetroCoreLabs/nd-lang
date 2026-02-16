@@ -1,0 +1,17 @@
+# Build artifacts
+build/
+*.o
+*.out
+*.map
+*.srcmap
+*.i
+
+# Compiled binaries
+nd100-ld/nd100-ld
+nd100-dump/nd100-dump
+nd100-mkfs/mkboot
+
+# Editor and OS files
+*~
+*.swp
+.DS_Store

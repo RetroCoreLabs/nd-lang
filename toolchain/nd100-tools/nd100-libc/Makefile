@@ -1,0 +1,128 @@
+include ../config.mk
+
+# Makefile for ND-100 libc
+#
+# Build pipeline:
+#   1. Hand-optimized .s files -> as -> .o objects (assembly functions)
+#   2. C files -> cpp -> ccom -> as -> .o objects (complex functions)
+#   3. .o objects -> ar -> libc.a archive
+
+CPP	= $(ND100_CPP)
+CC	= $(ND100_CC)
+AS	= $(ND100_AS)
+AR	= ar
+LD	= $(ND100_LD)
+EMU	= $(ND100_EMU)
+
+CPPFLAGS = -I include
+CFLAGS	= -xuchar
+ASFLAGS	= -u
+
+BUILDDIR = build
+LIBDIR	= lib
+
+# CRT assembly sources (assembled only, not archived)
+CRT_SRCS = \
+	src/crt/crt0.s \
+	src/crt/csav.s \
+	src/crt/cret.s \
+	src/crt/__lsh.s \
+	src/crt/__rsh.s \
+	src/crt/__ursh.s \
+	src/crt/cptr_add.s \
+	src/crt/cptr_sub.s
+
+# Hand-optimized assembly library sources
+LIB_ASM_SRCS = \
+	src/stdio/putchar.s \
+	src/stdio/getchar.s \
+	src/stdio/puts.s \
+	src/string/strlen.s \
+	src/string/strcpy.s \
+	src/string/strcmp.s \
+	src/string/strcat.s \
+	src/string/strchr.s \
+	src/string/memcpy.s \
+	src/string/memset.s \
+	src/string/memcmp.s \
+	src/string/memmove.s \
+	src/stdlib/abs.s \
+	src/stdlib/exit.s \
+	src/stdlib/div.s \
+	src/stdlib/rand.s \
+	src/ctype/toupper.s
+
+# C library sources (complex logic, kept in C)
+LIB_C_SRCS = \
+	src/stdio/printf.c \
+	src/stdio/sprintf.c \
+	src/stdio/fputs.c \
+	src/stdio/fgets.c \
+	src/stdlib/atoi.c \
+	src/stdlib/itoa.c \
+	src/stdlib/malloc.c \
+	src/ctype/ctype.c \
+	src/assert/assert.c
+
+# Derive object file paths
+CRT_OBJS = $(CRT_SRCS:src/%.s=$(BUILDDIR)/%.o)
+LIB_ASM_OBJS = $(LIB_ASM_SRCS:src/%.s=$(BUILDDIR)/%.o)
+LIB_C_OBJS = $(LIB_C_SRCS:src/%.c=$(BUILDDIR)/%.o)
+LIB_OBJS = $(LIB_ASM_OBJS) $(LIB_C_OBJS)
+
+.PHONY: all clean test dirs
+
+all: dirs $(CRT_OBJS) $(LIBDIR)/libc.a
+
+dirs:
+	@mkdir -p $(BUILDDIR)/crt
+	@mkdir -p $(BUILDDIR)/stdio
+	@mkdir -p $(BUILDDIR)/string
+	@mkdir -p $(BUILDDIR)/stdlib
+	@mkdir -p $(BUILDDIR)/ctype
+	@mkdir -p $(BUILDDIR)/assert
+	@mkdir -p $(LIBDIR)
+
+# Archive library objects
+$(LIBDIR)/libc.a: $(LIB_OBJS)
+	$(AR) rcs $@ $(LIB_OBJS)
+	@echo "Built $@"
+
+# Compile C source: preprocess -> compile (stdout, strip .file) -> assemble
+$(BUILDDIR)/%.o: src/%.c
+	@mkdir -p $(dir $@)
+	$(CPP) $(CPPFLAGS) $< $(BUILDDIR)/$*.i
+	$(CC) $(CFLAGS) $(BUILDDIR)/$*.i | sed '/^[[:space:]]*\.file/d' > $(BUILDDIR)/$*.s
+	$(AS) $(ASFLAGS) -o $@ $(BUILDDIR)/$*.s
+
+# Assemble .s files directly (CRT and hand-optimized library sources)
+$(BUILDDIR)/%.o: src/%.s
+	@mkdir -p $(dir $@)
+	$(AS) $(ASFLAGS) -o $@ $<
+
+clean:
+	rm -rf $(BUILDDIR) $(LIBDIR)
+
+# Test targets
+test: all
+	@$(MAKE) -C tests test
+
+# Build and run a single test: make run TEST=tests/test_hello
+run: all
+	@if [ -z "$(TEST)" ]; then echo "Usage: make run TEST=tests/test_hello"; exit 1; fi
+	@rm -f $(BUILDDIR)/test_tmp.i $(BUILDDIR)/test_tmp.s $(BUILDDIR)/test_tmp.o
+	$(CPP) $(CPPFLAGS) $(TEST).c $(BUILDDIR)/test_tmp.i
+	$(CC) $(CFLAGS) $(BUILDDIR)/test_tmp.i | sed '/^[[:space:]]*\.file/d' > $(BUILDDIR)/test_tmp.s
+	$(AS) $(ASFLAGS) -o $(BUILDDIR)/test_tmp.o $(BUILDDIR)/test_tmp.s
+	$(LD) -o $(BUILDDIR)/test_tmp.out \
+		$(BUILDDIR)/crt/crt0.o \
+		$(BUILDDIR)/crt/csav.o \
+		$(BUILDDIR)/crt/cret.o \
+		$(BUILDDIR)/crt/__lsh.o \
+		$(BUILDDIR)/crt/__rsh.o \
+		$(BUILDDIR)/crt/__ursh.o \
+		$(BUILDDIR)/crt/cptr_add.o \
+		$(BUILDDIR)/crt/cptr_sub.o \
+		$(BUILDDIR)/test_tmp.o \
+		-L $(LIBDIR) -lc
+	timeout 10 $(EMU) -b aout -i $(BUILDDIR)/test_tmp.out

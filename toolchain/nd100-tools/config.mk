@@ -1,0 +1,34 @@
+# config.mk - Shared toolchain configuration for nd100-tools
+#
+# All variables use ?= so they can be overridden from the environment
+# or on the make command line.
+
+# Repository root (auto-detected)
+REPO_ROOT ?= $(dir $(lastword $(MAKEFILE_LIST)))
+
+# --- External ND-100 cross-compilation toolchain ---
+
+# PCC C preprocessor
+ND100_CPP ?= $(HOME)/repos/nd100-pcc/cc/cpp/nd100-nd-bsd-cpp
+
+# PCC C compiler (outputs assembly to stdout)
+ND100_CC  ?= $(HOME)/repos/nd100-pcc/cc/ccom/nd100-nd-bsd-ccom
+
+# ND-100 assembler
+ND100_AS  ?= $(HOME)/repos/norsk_data/nd100-as/as
+
+# ND-100 emulator
+ND100_EMU ?= $(HOME)/repos/nd100x/build/bin/nd100x
+
+# --- Tools built within this repository ---
+
+# ND-100 linker (built from nd100-ld/)
+ND100_LD  ?= $(REPO_ROOT)/nd100-ld/nd100-ld
+
+# a.out16 object file inspector (built from nd100-dump/)
+ND100_DUMP ?= $(REPO_ROOT)/nd100-dump/nd100-dump
+
+# --- Host compiler (for building host-side tools) ---
+
+HOST_CC     ?= gcc
+HOST_CFLAGS ?= -Wall -Wextra -Wno-unused-parameter -O2 -g

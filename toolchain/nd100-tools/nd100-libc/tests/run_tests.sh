@@ -73,7 +73,7 @@ run_test() {
 
 	# Run
 	echo "=== $name ==="
-	timeout 10 $EMU -b aout -i "$BUILDDIR/${name}.out"
+	timeout 10 $EMU -b aout -i "$BUILDDIR/${name}.out" < /dev/null
 	rc=$?
 	echo ""
 

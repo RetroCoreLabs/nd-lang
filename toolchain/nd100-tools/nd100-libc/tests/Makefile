@@ -46,7 +46,7 @@ $(TESTS): %: %.c
 		$(CRT_OBJS) $(BUILDDIR)/$*.o \
 		-L $(LIBDIR) -lc
 	@echo "=== Running $* ==="
-	timeout 10 $(EMU) -b aout -i $(BUILDDIR)/$*.out || true
+	timeout 10 $(EMU) -b aout -i $(BUILDDIR)/$*.out < /dev/null || true
 	@echo ""
 
 clean:
