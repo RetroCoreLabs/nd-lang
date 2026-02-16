@@ -48,6 +48,7 @@ void
 prologue(struct interpass_prolog *ipp)
 {
 
+	printf("#BEGFTN\n");
 	if (ipp->ipp_flags & IF_VISIBLE)
 		printf("	.globl %s\n", ipp->ipp_name);
 	printf("%s:\n", ipp->ipp_name);
@@ -85,6 +86,7 @@ eoftn(struct interpass_prolog *ipp)
 	if (ipp->ipp_ip.ip_lbl == 0)
 		return; /* no code needs to be generated */
 	printf("	jmp i [.word cret ]\n");
+	printf("#ENDFTN\n");
 	maxargsz = 0;	/* Clear max arg size for this function */
 }
 

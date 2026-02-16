@@ -11,8 +11,8 @@ CC = gcc
 EXEEXT = 
 BINPREFIX = nd100-nd-bsd-
 CC_FOR_BUILD = gcc
-CFLAGS = -g -Wall -Wmissing-prototypes -Wstrict-prototypes -Wshadow -Wsign-compare
-CPPFLAGS =   -DGCC_COMPAT -DPCC_DEBUG -D_ISOC99_SOURCE \
+CFLAGS = -g -O2  -Wall -Wmissing-prototypes -Wstrict-prototypes -Wshadow -Wsign-compare
+CPPFLAGS =   -D_DEFAULT_SOURCE -DGCC_COMPAT -DPCC_DEBUG -D_ISOC99_SOURCE \
 	-Dos_$(TARGOS) -Dmach_$(TARGMACH) \
 	-I$(srcdir) -I$(builddir) -I$(top_builddir) -I$(MIPDIR) -I$(MDIR) \
 	-I$(top_srcdir)/os/$(TARGOS) -I$(COMMONDIR)
@@ -51,7 +51,7 @@ DEST=$(BINPREFIX)ccom$(EXEEXT)
 MANPAGE=$(BINPREFIX)ccom
 MKEXT=mkext$(EXEEXT)
 
-all: $(DEST)
+all: $(DEST) $(CC2)
 
 OBJS=	builtins.o cgram.o code.o common.o compat.o complex.o dwarf.o	\
 	external.o gcc_compat.o init.o inline.o local.o local2.o main.o	\

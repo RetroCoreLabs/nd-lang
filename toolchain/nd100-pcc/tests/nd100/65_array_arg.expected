@@ -4,10 +4,9 @@ _max_of:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L250
-L250:
-L249:
 L253:
+L249:
+L250:
 	ldx ,b 2		# opltype oreg
 	lda ,x 0		# umul
 	sta ,b -2		# reg-mem int 
@@ -17,7 +16,7 @@ L259:
 	ldt ,b -1		# opltype oreg
 	lda ,b 3		# opltype oreg
 	skp dt ueq sa
-	  jmp i [.word L257 ]
+	jmp i [.word L257 ]
 	jmp L252
 L252:
 	ldx ,b 2		# opltype oreg
@@ -26,7 +25,7 @@ L252:
 	ldt ,x 0		# umul
 	lda ,b -2		# opltype oreg
 	skp da lst st
-	  jmp i [.word L261 ]
+	jmp i [.word L261 ]
 	jmp L254
 L254:
 	ldx ,b 2		# opltype oreg
@@ -34,8 +33,8 @@ L254:
 	radd sa dx	# opsimp
 	lda ,x 0		# umul
 	sta ,b -2		# reg-mem int 
-L261:
 L255:
+L261:
 	lda ,b -1		# opltype oreg
 	sta ,b -3		# reg-mem int 
 	lda ,b -1		# opltype oreg
@@ -54,10 +53,9 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L266
-L266:
-L265:
 L269:
+L265:
+L266:
 	saa 03		# opltype char con
 	sta ,b -4		# reg-mem int 
 	saa 07		# opltype char con

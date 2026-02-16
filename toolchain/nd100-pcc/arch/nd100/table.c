@@ -630,6 +630,13 @@ struct optab table[] = {
  * Indirections
  */
 { UMUL,	INAREG,
+	SBREG,	TPTRTO|TUCHAR,
+	SOREG,	TUCHAR,
+		NEEDS(NREG(A, 1), NRES(RegA), NSL(A),
+		    NEVER(RegA), NLEFT(RegTX)), RESC1,
+		"ZR\n", },
+
+{ UMUL,	INAREG,
 	SBREG,	TPTRTO|TCHAR,
 	SOREG,	TCHAR,
 		NEEDS(NREG(A, 2), NRES(RegA),
@@ -638,13 +645,6 @@ struct optab table[] = {
 		"	saZa 0377\n"
 		"	bskp zro 070 A1\n"
 		"	  radd cm1 sZa dZA\n", },
-
-{ UMUL,	INAREG,
-	SBREG,	TPTRTO|TUCHAR,
-	SOREG,	TUCHAR,
-		NEEDS(NREG(A, 1), NRES(RegA), NSL(A),
-		    NEVER(RegA), NLEFT(RegTX)), RESC1,
-		"ZR\n", },
 
 { UMUL,	INAREG,
 	SANY,	TANY,

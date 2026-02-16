@@ -23,6 +23,8 @@
 #   --level=compile|assemble|run   Set testing level (default: compile)
 #   --verbose                      Show diff output on failure
 #   --quiet                        Only show summary
+#   --no-compare                   Skip .expected comparison, go straight to
+#                                  assemble/run (useful during development)
 #   --valgrind                     Run ccom under valgrind --leak-check=full
 #   --valgrind-as                  Run assembler under valgrind --leak-check=full
 #
@@ -34,6 +36,7 @@
 #
 
 CCOM="${CCOM:-../../cc/ccom/nd100-nd-bsd-ccom}"
+CC2="${CC2:-../../cc/ccom/nd100-nd-bsd-cc2}"
 AS="${AS:-$HOME/repos/ragge/norsk_data/nd100-as/as}"
 LD="${LD:-$HOME/repos/nd100linker/nd100-ld}"
 EMU="${EMU:-$HOME/repos/nd100x/build/bin/nd100x}"
@@ -41,6 +44,7 @@ EMU="${EMU:-$HOME/repos/nd100x/build/bin/nd100x}"
 LEVEL="compile"
 VERBOSE=1
 QUIET=0
+NO_COMPARE=0
 USE_VALGRIND=0
 USE_VALGRIND_AS=0
 VALGRIND="valgrind --leak-check=full --errors-for-leak-kinds=definite"
@@ -68,6 +72,10 @@ while [ $# -gt 0 ]; do
 	--quiet)
 		QUIET=1
 		VERBOSE=0
+		shift
+		;;
+	--no-compare)
+		NO_COMPARE=1
 		shift
 		;;
 	--valgrind)
@@ -175,11 +183,10 @@ for t in $TESTS; do
 		FLAGS="-xuchar"
 	fi
 
-	# Compile level: run ccom and compare output
+	# Compile level: run ccom, then pipe through cc2
 	if [ $USE_VALGRIND -eq 1 ]; then
-		$VALGRIND --log-file="$TMPDIR/vg_ccom" $CCOM $FLAGS "${t}.c" >"$TMPDIR/stdout" 2>"$TMPDIR/stderr"
+		$VALGRIND --log-file="$TMPDIR/vg_ccom" $CCOM $FLAGS "${t}.c" >"$TMPDIR/ccom_out" 2>"$TMPDIR/stderr"
 		COMPILE_RC=$?
-		ACTUAL="$(cat "$TMPDIR/stdout")"
 		VG_RC=0
 		if grep -q "ERROR SUMMARY: [^0]" "$TMPDIR/vg_ccom" 2>/dev/null; then
 			VG_RC=1
@@ -192,8 +199,24 @@ for t in $TESTS; do
 			fi
 		fi
 	else
-		ACTUAL="$($CCOM $FLAGS "${t}.c" 2>"$TMPDIR/stderr")"
+		$CCOM $FLAGS "${t}.c" >"$TMPDIR/ccom_out" 2>"$TMPDIR/stderr"
 		COMPILE_RC=$?
+	fi
+
+	# Pipe through cc2 peephole optimizer if compile succeeded
+	if [ $COMPILE_RC -eq 0 ] && [ -s "$TMPDIR/ccom_out" ]; then
+		ACTUAL="$($CC2 < "$TMPDIR/ccom_out" 2>"$TMPDIR/cc2err")"
+		if [ $? -ne 0 ]; then
+			FAIL=$((FAIL + 1))
+			ERRORS="${ERRORS} ${t}"
+			echo "FAIL  ${t} (cc2 error)"
+			if [ $VERBOSE -eq 1 ]; then
+				cat "$TMPDIR/cc2err" | head -5
+			fi
+			continue
+		fi
+	else
+		ACTUAL=""
 	fi
 
 	if [ $IS_XFAIL -eq 1 ]; then
@@ -226,17 +249,19 @@ for t in $TESTS; do
 		continue
 	fi
 
-	EXPECTED="$(cat "${t}.expected")"
-	if [ "$ACTUAL" != "$EXPECTED" ]; then
-		FAIL=$((FAIL + 1))
-		ERRORS="${ERRORS} ${t}"
-		echo "FAIL  ${t}"
-		if [ $VERBOSE -eq 1 ]; then
-			diff -u "${t}.expected" - <<EOF
+	if [ $NO_COMPARE -eq 0 ]; then
+		EXPECTED="$(cat "${t}.expected")"
+		if [ "$ACTUAL" != "$EXPECTED" ]; then
+			FAIL=$((FAIL + 1))
+			ERRORS="${ERRORS} ${t}"
+			echo "FAIL  ${t}"
+			if [ $VERBOSE -eq 1 ]; then
+				diff -u "${t}.expected" - <<EOF
 $ACTUAL
 EOF
+			fi
+			continue
 		fi
-		continue
 	fi
 
 	# Compile passed

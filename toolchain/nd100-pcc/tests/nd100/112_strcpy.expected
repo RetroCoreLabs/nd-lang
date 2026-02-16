@@ -4,10 +4,9 @@ _my_strlen:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L250
-L250:
-L249:
 L253:
+L249:
+L250:
 	stz ,b -1		# 0->mem int
 L255:
 	ldt ,b 2
@@ -15,7 +14,7 @@ L255:
 	lbyt
 	copy sa dd
 	skp dd ueq 0
-	  jmp i [.word L257 ]
+	jmp i [.word L257 ]
 	jmp L252
 L252:
 	lda ,b -1		# opltype oreg
@@ -36,17 +35,16 @@ _my_strcpy:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L262
-L262:
-L261:
-L265:
 L267:
+L265:
+L261:
+L262:
 	ldt ,b 4
 	ldx ,b 5
 	lbyt
 	copy sa dd
 	skp dd ueq 0
-	  jmp i [.word L269 ]
+	jmp i [.word L269 ]
 	jmp L264
 L264:
 	ldt ,b 4
@@ -74,10 +72,9 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L274
-L274:
-L273:
 L277:
+L273:
+L274:
 	lda [.word L279]
 	rclr dd
 	std ,b -10
@@ -98,10 +95,10 @@ L277:
 	stx ,b -61
 	jpl i [.word _my_strlen]
 	sta ,b -11		# reg-mem int 
-	ldt ,b -11		# opltype oreg
+	copy sa dt
 	saa 05		# opltype char con
 	skp dt ueq sa
-	  jmp i [.word L281 ]
+	jmp i [.word L281 ]
 	jmp L276
 L276:
 	saa 01		# opltype char con
@@ -146,7 +143,7 @@ L281:
 	copy sa dt
 	saa 0110		# opltype char con
 	skp dt ueq sa
-	  jmp i [.word L283 ]
+	jmp i [.word L283 ]
 	jmp L278
 L278:
 	saa 02		# opltype char con
@@ -189,7 +186,7 @@ L283:
 	copy sa dt
 	saa 0145		# opltype char con
 	skp dt ueq sa
-	  jmp i [.word L285 ]
+	jmp i [.word L285 ]
 	jmp L280
 L280:
 	saa 03		# opltype char con
@@ -226,7 +223,7 @@ L285:
 	copy sa dt
 	saa 0157		# opltype char con
 	skp dt ueq sa
-	  jmp i [.word L287 ]
+	jmp i [.word L287 ]
 	jmp L282
 L282:
 	saa 04		# opltype char con
@@ -260,7 +257,7 @@ L287:
 	lbyt
 	copy sa dd
 	skp dd ueq 0
-	  jmp i [.word L289 ]
+	jmp i [.word L289 ]
 	jmp L284
 L284:
 	saa 05		# opltype char con
@@ -286,7 +283,7 @@ L289:
 	jpl i [.word _my_strlen]
 	sat 02		# opltype char con
 	skp da ueq st
-	  jmp i [.word L293 ]
+	jmp i [.word L293 ]
 	jmp L286
 L286:
 	saa 06		# opltype char con
@@ -331,7 +328,7 @@ L293:
 	copy sa dt
 	saa 0101		# opltype char con
 	skp dt ueq sa
-	  jmp i [.word L295 ]
+	jmp i [.word L295 ]
 	jmp L288
 L288:
 	saa 07		# opltype char con
@@ -374,7 +371,7 @@ L295:
 	copy sa dt
 	saa 0102		# opltype char con
 	skp dt ueq sa
-	  jmp i [.word L297 ]
+	jmp i [.word L297 ]
 	jmp L290
 L290:
 	saa 010		# opltype char con
@@ -414,7 +411,7 @@ L297:
 	lbyt
 	copy sa dd
 	skp dd ueq 0
-	  jmp i [.word L299 ]
+	jmp i [.word L299 ]
 	jmp L292
 L292:
 	saa 011		# opltype char con

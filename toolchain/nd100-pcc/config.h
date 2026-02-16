@@ -83,10 +83,10 @@
 #define HAVE_STRING_H 1
 
 /* Define to 1 if you have the `strlcat' function. */
-#define HAVE_STRLCAT 1
+/* #undef HAVE_STRLCAT */
 
 /* Define to 1 if you have the `strlcpy' function. */
-#define HAVE_STRLCPY 1
+/* #undef HAVE_STRLCPY */
 
 /* Define to 1 if you have the `strtold' function. */
 #define HAVE_STRTOLD 1
@@ -128,7 +128,7 @@
 /* #undef MACHOABI */
 
 /* Define target Multi-Arch path */
-/* #undef MULTIARCH_PATH */
+#define MULTIARCH_PATH "x86_64-linux-gnu"
 
 /* Define to the address where bug reports for this package should be sent. */
 #define PACKAGE_BUGREPORT "pcc@lists.ludd.ltu.se"

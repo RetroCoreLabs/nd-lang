@@ -4,17 +4,16 @@ _sum_odd:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L250
-L250:
-L249:
 L253:
+L249:
+L250:
 	stz ,b -2		# 0->mem int
 	stz ,b -1		# 0->mem int
 L259:
 	ldt ,b -1		# opltype oreg
 	lda ,b 2		# opltype oreg
 	skp dt ueq sa
-	  jmp i [.word L257 ]
+	jmp i [.word L257 ]
 	jmp L252
 L252:
 	lda ,b -1		# opltype oreg
@@ -22,7 +21,7 @@ L252:
 	rand st da	# opsimp
 	sat 00		# opltype char con
 	skp da eql st
-	  jmp i [.word L261 ]
+	jmp i [.word L261 ]
 	jmp L254
 L254:
 	jmp i [.word L255 ]
@@ -50,10 +49,9 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L266
-L266:
-L265:
 L269:
+L265:
+L266:
 	saa 012		# opltype char con
 	sta ,b -62
 	jpl i [.word _sum_odd]

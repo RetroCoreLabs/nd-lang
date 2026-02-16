@@ -4,10 +4,9 @@ _load_byte:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L252
-L252:
-L251:
 L255:
+L251:
+L252:
 	ldt ,b 2
 	ldx ,b 3
 	lbyt
@@ -22,10 +21,9 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L260
-L260:
-L259:
 L263:
+L259:
+L260:
 	rclr dx
 	copy sb dt
 	saa 02		# opltype char con

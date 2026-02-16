@@ -4,10 +4,9 @@ _first_char:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L250
-L250:
-L249:
 L253:
+L249:
+L250:
 	ldt ,b 2
 	ldx ,b 3
 	lbyt
@@ -22,10 +21,9 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L258
-L258:
-L257:
 L261:
+L257:
+L258:
 	lda [.word L263]
 	rclr dd
 	std ,b -2

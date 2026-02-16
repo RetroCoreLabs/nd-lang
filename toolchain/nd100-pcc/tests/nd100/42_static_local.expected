@@ -6,10 +6,9 @@ _counter:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L250
-L250:
-L249:
 L253:
+L249:
+L250:
 	lda i [.word L255]		# opltype name
 	aaa 01
 	sta i [.word L255]		# reg-mem int 
@@ -24,10 +23,9 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L260
-L260:
-L259:
 L263:
+L259:
+L260:
 	jpl i [.word _counter]
 	jpl i [.word _counter]
 	jpl i [.word _counter]

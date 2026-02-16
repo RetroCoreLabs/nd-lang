@@ -4,17 +4,16 @@ _add_ulong:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L250
-L250:
-L249:
 L253:
+L249:
+L250:
 	ldd ,b 2
 	ldt ,b 4
 	ldx ,b 5
 	radd sx dd
 	radd adc st da
 	std ,b -2
-		# reg-mem long
+	# reg-mem long
 	jmp i [.word L251 ]
 L251:
 	ldd ,b -2
@@ -24,10 +23,9 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L258
-L258:
-L257:
 L261:
+L257:
+L258:
 	lda [.word 0310 ]
 	copy sa dd
 	lda [.word 00]
@@ -38,7 +36,7 @@ L261:
 	std ,b -62
 	jpl i [.word _add_ulong]
 	std ,b -2
-		# reg-mem long
+	# reg-mem long
 	ldd ,b -2
 	copy sd da
 	sta ,b -3		# reg-mem int 

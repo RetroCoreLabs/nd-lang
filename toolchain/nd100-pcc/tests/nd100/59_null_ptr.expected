@@ -4,14 +4,13 @@ _is_null:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L250
-L250:
-L249:
 L253:
+L249:
+L250:
 	ldt ,b 2		# opltype oreg
 	saa 00		# opltype char con
 	skp dt eql sa
-	  jmp i [.word L255 ]
+	jmp i [.word L255 ]
 	jmp L252
 L252:
 	saa 01		# opltype char con
@@ -28,10 +27,9 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L260
-L260:
-L259:
 L263:
+L259:
+L260:
 	saa 00		# opltype char con
 	sta ,b -62
 	jpl i [.word _is_null]

@@ -4,15 +4,14 @@ _deref_long:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L250
-L250:
-L249:
 L253:
+L249:
+L250:
 	ldx ,b 2		# opltype oreg
 	ldd ,x 0
- # umul long
+	# umul long
 	std ,b -2
-		# reg-mem long
+	# reg-mem long
 	jmp i [.word L251 ]
 L251:
 	ldd ,b -2
@@ -22,15 +21,14 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L258
-L258:
-L257:
 L261:
+L257:
+L258:
 	lda [.word 052 ]
 	copy sa dd
 	lda [.word 00]
 	std ,b -2
-		# reg-mem long
+	# reg-mem long
 	copy sb da
 	aaa -(02)
 	sta ,b -62

@@ -73,7 +73,7 @@ static struct kw {
 };
 
 /* g77 stuff */
-#if SZFLOAT == SZLONG
+#if SZFLOAT == SZLONG || defined(mach_nd100)
 #define G77_INTEGER LONG
 #define G77_UINTEGER ULONG
 #elif SZFLOAT == SZINT
@@ -82,7 +82,7 @@ static struct kw {
 #else
 #error fix g77 stuff
 #endif
-#if SZFLOAT*2 == SZLONG
+#if SZFLOAT*2 == SZLONG || defined(mach_nd100)
 #define G77_LONGINT LONG
 #define G77_ULONGINT ULONG
 #elif SZFLOAT*2 == SZLONGLONG

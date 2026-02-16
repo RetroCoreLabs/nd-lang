@@ -4,10 +4,9 @@ _inc:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L250
-L250:
-L249:
 L253:
+L249:
+L250:
 	lda ,b 2		# opltype oreg
 	aaa 01
 	sta ,b -1		# reg-mem int 
@@ -20,10 +19,9 @@ _dbl:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L258
-L258:
-L257:
 L261:
+L257:
+L258:
 	lda ,b 2		# opltype oreg
 	ldt ,b 2		# opltype oreg
 	radd st da	# opsimp
@@ -37,10 +35,9 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L266
-L266:
-L265:
 L269:
+L265:
+L266:
 	saa 05		# opltype char con
 	sta ,b -62
 	jpl i [.word _inc]

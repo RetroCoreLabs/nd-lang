@@ -4,10 +4,9 @@ _increment:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L252
-L252:
-L251:
 L255:
+L251:
+L252:
 	lda i [.word _counter]		# opltype name
 	aaa 01
 	sta i [.word _counter]		# reg-mem int 
@@ -18,10 +17,9 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L260
-L260:
-L259:
 L263:
+L259:
+L260:
 	stz i [.word _counter]		# 0->mem int
 	jpl i [.word _increment]
 	jpl i [.word _increment]

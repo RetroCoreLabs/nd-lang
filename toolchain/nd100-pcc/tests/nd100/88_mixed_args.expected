@@ -4,10 +4,9 @@ _mixed:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L250
-L250:
-L249:
 L253:
+L249:
+L250:
 	ldt ,b 3
 	ldx ,b 4
 	lbyt
@@ -26,10 +25,9 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L258
-L258:
-L257:
 L261:
+L257:
+L258:
 	saa 024		# opltype char con
 	sta ,b -59
 	lda [.word L263]

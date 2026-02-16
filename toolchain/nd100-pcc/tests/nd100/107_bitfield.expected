@@ -4,10 +4,9 @@ _set_bit:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L250
-L250:
-L249:
 L253:
+L249:
+L250:
 	saa 01		# opltype char con
 	ldt ,b 3		# opltype oreg
 	jpl i [.word __lsh ]
@@ -23,10 +22,9 @@ _clear_bit:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L258
-L258:
-L257:
 L261:
+L257:
+L258:
 	saa 01		# opltype char con
 	ldt ,b 3		# opltype oreg
 	jpl i [.word __lsh ]
@@ -45,10 +43,9 @@ _test_bit:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L266
-L266:
-L265:
 L269:
+L265:
+L266:
 	lda ,b 2		# opltype oreg
 	ldt ,b 3		# opltype oreg
 	jpl i [.word __rsh ]
@@ -64,10 +61,9 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L274
-L274:
-L273:
 L277:
+L273:
+L274:
 	stz ,b -1		# 0->mem int
 	saa 03		# opltype char con
 	sta ,b -61
@@ -81,7 +77,6 @@ L277:
 	sta ,b -62
 	jpl i [.word _set_bit]
 	sta ,b -1		# reg-mem int 
-	lda ,b -1		# opltype oreg
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L275 ]
 L275:

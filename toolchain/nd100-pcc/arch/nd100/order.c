@@ -162,10 +162,30 @@ setuni(NODE *p, int cookie)
 
 /*
  * Set evaluation order of a binary node if it differs from default.
+ * Returns: 1 = left first, -1 = right first, 0 = default.
+ *
+ * The ND100 has only 2 CLASSB register pairs (AD, TX) but 4 CLASSA
+ * registers (A, D, T, X).  When one subtree needs a B pair and the
+ * other does not, evaluate the B-needing side first so it gets first
+ * pick before registers are consumed by the other side.
  */
 int
 setorder(NODE *p)
 {
+	int lo = p->n_op;
+	int lc, rc;
+
+	if (optype(lo) != BITYPE)
+		return 0;
+
+	lc = gclass(p->n_left->n_type);
+	rc = gclass(p->n_right->n_type);
+
+	if (rc == CLASSB && lc != CLASSB)
+		return -1;	/* right first */
+	if (lc == CLASSB && rc != CLASSB)
+		return 1;	/* left first */
+
 	return 0;
 }
 /*

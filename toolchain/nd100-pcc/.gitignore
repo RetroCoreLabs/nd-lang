@@ -1,0 +1,26 @@
+# Object files
+*.o
+*.lo
+
+# Generated parser/lexer/mkext output
+cc/ccom/cgram.c
+cc/ccom/cgram.h
+cc/ccom/scan.c
+cc/ccom/external.c
+cc/ccom/external.h
+cc/ccom/mkext
+cc/cxxcom/cgram.c
+cc/cxxcom/cgram.h
+cc/cxxcom/external.c
+cc/cxxcom/external.h
+cc/cxxcom/mkext
+
+# Compiled binaries
+cc/cc/nd100-nd-bsd-cc
+cc/ccom/nd100-nd-bsd-ccom
+cc/ccom/nd100-nd-bsd-cc2
+cc/cpp/nd100-nd-bsd-cpp
+
+# Assembled/linked binaries
+lib/nd100/*.out
+tests/nd100/*.out

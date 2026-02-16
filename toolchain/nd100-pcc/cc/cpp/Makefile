@@ -16,7 +16,7 @@ mandir = ${datarootdir}/man
 CC = gcc
 EXEEXT = 
 CFLAGS = -g -O2  -Wall -Wmissing-prototypes -Wstrict-prototypes -Wshadow -Wsign-compare
-CPPFLAGS =   -DGCC_COMPAT -DPCC_DEBUG \
+CPPFLAGS =   -D_DEFAULT_SOURCE -DGCC_COMPAT -DPCC_DEBUG \
 	-I$(srcdir) -I$(top_builddir) -I$(builddir) -I$(MIPDIR) -I$(MDIR) \
 	-I$(COMMONDIR) -DNVMPGS=4
 LIBS = 

@@ -2,10 +2,15 @@
 
 Assembler source: `~/repos/ragge/norsk_data/nd100-as/`
 
-All bugs discovered 2026-02-13 during ND100 PCC test suite development.
+Bugs discovered during ND100 PCC test suite development.
 Every PCC-generated function triggers the delay mechanism (indirect
 addressing via `[.word csav]` / `[.word cret]`), so these bugs blocked
 all assembly-level testing.
+
+Fixes #1-31: Assembler bugs found 2026-02-13 (delay, SDI, relocations).
+Fixes #32-37: Compiler/runtime bugs found during test suite expansion.
+Fix #38: Peephole optimizer (cc2) and template/register improvements.
+Fix #39: Assembler realloc and string table bugs found via menu_test stress test (2026-02-16).
 
 ---
 
@@ -1075,11 +1080,121 @@ run level with mysterious wrong results.
 Fix: changed to `printf '%s\n' "$ACTUAL"` which does not interpret
 escape sequences in the string argument.
 
+## Fix #38: cc2 peephole optimizer - optfence, optload, optdead (2026-02-16)
+
+**Files**: `cc2/cc2.nd100.c`, `arch/nd100/table.c`, `arch/nd100/order.c`,
+`tests/nd100/run_tests.sh`
+
+### Phase 2: Peephole Optimization
+
+Three peephole optimization passes added to the cc2 post-processor:
+
+**optfence()** - Removes redundant literal fence jumps (`jmp LXXX` where
+LXXX is the next label). These are no-op jumps inserted by ccom to force
+the assembler's literal pool dump. Safe to remove when no `[.word ...]`
+literals (excluding `jpl` call targets) are pending in the current basic
+block. Keeps fences that protect `jmp i [.word X]` and `ld* [.word X]`
+literal pool entries. 264 fence jumps removed across the test suite.
+
+**optload()** - Store-load forwarding for immediately consecutive pairs.
+When `stR ,b N` is followed directly by `ldR ,b N` (same register, same
+offset), the load is removed since the register already holds the value.
+When a different register loads (`ldS ,b N`), it is replaced with
+`copy sR dS`. Only handles consecutive pairs (no cross-instruction
+register tracking needed). `std`/`ldd` excluded since they are
+double-word instructions (write/read two locations: ea and ea+1).
+101 optimizations across the test suite.
+
+**optdead()** - Dead store elimination. When two stores to the same stack
+offset appear within a basic block with no intervening read from that
+offset, the first store is removed as dead. Reads are detected both via
+`ld*` instructions and any other instruction referencing `,b N` (covers
+`mpy ,b N`, `radd` memory ops, etc). `std`/`ldd` invalidate both offsets
+(ea and ea+1). 9 dead stores eliminated across the test suite.
+
+### Phase 3: Template and Evaluation Order
+
+**table.c UMUL reorder** - Swapped UMUL unsigned char and signed char
+dereference templates so unsigned char (2 instructions) comes before
+signed char (4 instructions with sign extension). With `-xuchar` default,
+unsigned char is the common case and both templates have the same shape,
+so table order is the tiebreaker.
+
+**setorder() heuristic** - Implemented register pressure-aware evaluation
+order in `order.c`. When one subtree of a binary operation needs CLASSB
+(long, char pointer - only 2 register pairs: AD, TX) and the other
+needs CLASSA (4 registers: A, D, T, X), evaluate the CLASSB side first
+to give it first pick of the scarce register pairs.
+
+### Test runner improvement
+
+Added `--no-compare` flag to `run_tests.sh` that skips `.expected` file
+comparison and goes straight to assemble/run testing. Useful during
+development to verify code correctness without regenerating expected
+files after every change.
+
+**Total savings**: 332 assembly lines removed (13706 -> 13374, ~2.4%).
+
+---
+
+## Fix #39: Assembler realloc missing sizeof(void*) and string table offset bug
+
+**Date**: 2026-02-16
+**Files**: `as.c:240`, `aout16.c:270`
+**Symptom**: Assembler segfaults on large files (>2000 lines of assembly, >500 symbols)
+
+### Bug 1: mchunk realloc size (as.c:240)
+
+The `new_mchunk()` function's link array expansion used:
+```c
+mch->link = realloc(mch->link, (mch->nlinks += 10))
+```
+This allocates `nlinks` **bytes** instead of `nlinks * sizeof(void *)`.
+On 64-bit systems, each pointer is 8 bytes, so the array was 8x too small
+after the first expansion. Accessing `link[3]` or beyond read past the
+allocated memory, returning corrupt pointers (e.g. `0x41`).
+
+Compare with the correct initial allocation at line 226:
+```c
+mch->link = xcmalloc(sizeof(void **) * (mch->nlinks = 10));
+```
+
+**Fix**: Add `* sizeof(void *)` to the realloc call.
+
+**Found using**: GDB backtrace showed crash in `wrtreloc()` at `aout16.c:215`
+with `r = 0x41` (corrupt pointer). Valgrind confirmed: "Invalid read of size 8,
+Address is 4 bytes after a block of size 20 alloc'd by realloc in new_mchunk".
+
+### Bug 2: String table offset after buffer flush (aout16.c:270)
+
+The `aoutwsym()` function writes symbol string table offsets using:
+```c
+ow4byte(strpos);
+```
+But `strpos` resets to 0 after each 1024-byte buffer flush. Symbols written
+after the first flush get offset 0 instead of 1024+, causing the linker to
+read wrong symbol names from the string table.
+
+**Fix**: Use absolute offset: `ow4byte((strboff - off_str) + strpos)`.
+
+**Found using**: `nd100-dump -s` showed symbol names at end of table were
+truncated fragments (e.g. `_show_arch_branch` followed by `arch_branch`,
+`ranch`, `445` instead of `L445`). `_main` was completely missing from the
+symbol table. The string data was written correctly, but symbol entries
+pointed to wrong offsets.
+
+### Impact
+
+Both bugs only manifest with large assembly files (>~1000 symbols / >6KB
+of string table data). The PCC test suite's individual tests are small
+enough to never trigger either bug. The menu_test.c stress test (2651 lines
+of assembly, 1256 symbols, 7230 bytes of strings) triggered both.
+
 ---
 
 ## Remaining Known Issues
 
 | Issue | File | Severity | Notes |
 |-------|------|----------|-------|
-| Uninitialized stack var | `aout16.c:245` | Low | `aoutwsym` writes padding bytes from uninitialized local struct |
-| No cleanup at exit | various | Low | 22 blocks "still reachable" at exit (normal for one-shot tools) |
+| Uninitialized stack var | `aout16.c:249` | Low | `aoutwsym` strbuf bytes 0-3 uninitialized (string table length prefix) |
+| No cleanup at exit | various | Low | Memory "still reachable" at exit (normal for one-shot tools) |

@@ -4,21 +4,19 @@ _foo:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L250
-L250:
-L249:
-L253:
 L251:
+L253:
+L249:
+L250:
 	jmp i [.word cret ]
 	.globl _main
 _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L258
-L258:
-L257:
 L261:
+L257:
+L258:
 	jpl i [.word _foo]
 	stz ,b -1		# 0->mem int
 	jmp i [.word L259 ]

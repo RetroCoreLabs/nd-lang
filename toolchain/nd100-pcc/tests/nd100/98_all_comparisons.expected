@@ -4,14 +4,13 @@ _test_eq:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L250
-L250:
-L249:
 L253:
+L249:
+L250:
 	ldt ,b 2		# opltype oreg
 	lda ,b 3		# opltype oreg
 	skp dt eql sa
-	  jmp i [.word L255 ]
+	jmp i [.word L255 ]
 	jmp L252
 L252:
 	saa 01		# opltype char con
@@ -31,14 +30,13 @@ _test_ne:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L262
-L262:
-L261:
 L265:
+L261:
+L262:
 	ldt ,b 2		# opltype oreg
 	lda ,b 3		# opltype oreg
 	skp dt ueq sa
-	  jmp i [.word L267 ]
+	jmp i [.word L267 ]
 	jmp L264
 L264:
 	saa 01		# opltype char con
@@ -58,14 +56,13 @@ _test_lt:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L274
-L274:
-L273:
 L277:
+L273:
+L274:
 	ldt ,b 2		# opltype oreg
 	lda ,b 3		# opltype oreg
 	skp dt lst sa
-	  jmp i [.word L279 ]
+	jmp i [.word L279 ]
 	jmp L276
 L276:
 	saa 01		# opltype char con
@@ -82,14 +79,13 @@ _test_gt:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L284
-L284:
-L283:
 L287:
+L283:
+L284:
 	ldt ,b 2		# opltype oreg
 	lda ,b 3		# opltype oreg
 	skp da lst st
-	  jmp i [.word L289 ]
+	jmp i [.word L289 ]
 	jmp L286
 L286:
 	saa 01		# opltype char con
@@ -106,14 +102,13 @@ _test_le:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L294
-L294:
-L293:
 L297:
+L293:
+L294:
 	ldt ,b 2		# opltype oreg
 	lda ,b 3		# opltype oreg
 	skp da gre st
-	  jmp i [.word L299 ]
+	jmp i [.word L299 ]
 	jmp L296
 L296:
 	saa 01		# opltype char con
@@ -130,14 +125,13 @@ _test_ge:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L304
-L304:
-L303:
 L307:
+L303:
+L304:
 	ldt ,b 2		# opltype oreg
 	lda ,b 3		# opltype oreg
 	skp dt gre sa
-	  jmp i [.word L309 ]
+	jmp i [.word L309 ]
 	jmp L306
 L306:
 	saa 01		# opltype char con
@@ -154,10 +148,9 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L314
-L314:
-L313:
 L317:
+L313:
+L314:
 	saa 05		# opltype char con
 	sta ,b -61
 	saa 05		# opltype char con
@@ -209,7 +202,6 @@ L317:
 	lda ,b -1		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -1		# reg-mem int 
-	lda ,b -1		# opltype oreg
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L315 ]
 L315:

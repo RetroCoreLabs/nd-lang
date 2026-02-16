@@ -4,10 +4,9 @@ _distance_sq:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L250
-L250:
-L249:
 L253:
+L249:
+L250:
 	lda ,b 2		# opltype oreg
 	mpy ,b 2
 	copy sa dt
@@ -24,10 +23,9 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L258
-L258:
-L257:
 L261:
+L257:
+L258:
 	saa 03		# opltype char con
 	sta ,b -2		# reg-mem int 
 	saa 04		# opltype char con

@@ -4,14 +4,13 @@ _is_even:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L252
-L252:
-L251:
 L255:
+L251:
+L252:
 	ldt ,b 2		# opltype oreg
 	saa 00		# opltype char con
 	skp dt eql sa
-	  jmp i [.word L257 ]
+	jmp i [.word L257 ]
 	jmp L254
 L254:
 	saa 01		# opltype char con
@@ -32,14 +31,13 @@ _is_odd:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L260
-L260:
-L259:
 L263:
+L259:
+L260:
 	ldt ,b 2		# opltype oreg
 	saa 00		# opltype char con
 	skp dt eql sa
-	  jmp i [.word L265 ]
+	jmp i [.word L265 ]
 	jmp L262
 L262:
 	stz ,b -1		# 0->mem int
@@ -59,10 +57,9 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L270
-L270:
-L269:
 L273:
+L269:
+L270:
 	saa 012		# opltype char con
 	sta ,b -62
 	jpl i [.word _is_even]

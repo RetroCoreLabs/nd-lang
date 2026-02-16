@@ -4,15 +4,14 @@ _my_memset:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L250
-L250:
-L249:
-L253:
 L255:
+L253:
+L249:
+L250:
 	ldt ,b 5		# opltype oreg
 	saa 00		# opltype char con
 	skp da lst st
-	  jmp i [.word L257 ]
+	jmp i [.word L257 ]
 	jmp L252
 L252:
 	lda ,b 4		# opltype oreg
@@ -27,23 +26,22 @@ L252:
 	aaa -(01)
 	sta ,b 5		# reg-mem int 
 	jmp i [.word L255 ]
-L257:
 L251:
+L257:
 	jmp i [.word cret ]
 	.globl _my_memcpy
 _my_memcpy:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L262
-L262:
-L261:
-L265:
 L267:
+L265:
+L261:
+L262:
 	ldt ,b 6		# opltype oreg
 	saa 00		# opltype char con
 	skp da lst st
-	  jmp i [.word L269 ]
+	jmp i [.word L269 ]
 	jmp L264
 L264:
 	ldt ,b 4
@@ -62,23 +60,22 @@ L264:
 	aaa -(01)
 	sta ,b 6		# reg-mem int 
 	jmp i [.word L267 ]
-L269:
 L263:
+L269:
 	jmp i [.word cret ]
 	.globl _my_memcmp
 _my_memcmp:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L274
-L274:
-L273:
-L277:
 L279:
+L277:
+L273:
+L274:
 	ldt ,b 6		# opltype oreg
 	saa 00		# opltype char con
 	skp da lst st
-	  jmp i [.word L281 ]
+	jmp i [.word L281 ]
 	jmp L276
 L276:
 	ldt ,b 2
@@ -90,7 +87,7 @@ L276:
 	lbyt
 	copy sa dt
 	skp dd ueq st
-	  jmp i [.word L283 ]
+	jmp i [.word L283 ]
 	jmp L278
 L278:
 	ldt ,b 2
@@ -102,7 +99,7 @@ L278:
 	lbyt
 	copy sa dt
 	skp dd lst st
-	  jmp i [.word L285 ]
+	jmp i [.word L285 ]
 	jmp L280
 L280:
 	saa 0377		# opltype char con
@@ -132,10 +129,9 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L290
-L290:
-L289:
 L293:
+L289:
+L290:
 	saa 010		# opltype char con
 	sta ,b -59
 	saa 0101		# opltype char con
@@ -185,7 +181,7 @@ L293:
 	copy sa dt
 	saa 0101		# opltype char con
 	skp dt ueq sa
-	  jmp i [.word L295 ]
+	jmp i [.word L295 ]
 	jmp L292
 L292:
 	saa 01		# opltype char con
@@ -216,7 +212,7 @@ L295:
 	copy sa dt
 	saa 0101		# opltype char con
 	skp dt ueq sa
-	  jmp i [.word L297 ]
+	jmp i [.word L297 ]
 	jmp L294
 L294:
 	saa 02		# opltype char con
@@ -271,7 +267,7 @@ L297:
 	lbyt
 	copy sa dd
 	skp dd ueq 0
-	  jmp i [.word L299 ]
+	jmp i [.word L299 ]
 	jmp L296
 L296:
 	saa 03		# opltype char con
@@ -301,7 +297,7 @@ L299:
 	lbyt
 	copy sa dd
 	skp dd ueq 0
-	  jmp i [.word L301 ]
+	jmp i [.word L301 ]
 	jmp L298
 L298:
 	saa 04		# opltype char con
@@ -313,7 +309,7 @@ L303:
 	ldt ,b -17		# opltype oreg
 	saa 010		# opltype char con
 	skp dt lst sa
-	  jmp i [.word L305 ]
+	jmp i [.word L305 ]
 	jmp L300
 L300:
 	rclr dx
@@ -322,7 +318,7 @@ L300:
 	jpl i [.word cptr_sub ]
 	stt ,b -20
 	stx ,b -19
-ldt ,b -20
+	ldt ,b -20
 	ldx ,b -19 # umul d
 	lda ,b -17		# opltype oreg
 	radd sa dx
@@ -332,7 +328,7 @@ ldt ,b -20
 	aaa 050
 	sat 0377
 	rand st da
-ldt ,b -22
+	ldt ,b -22
 	ldx ,b -21 # umul d
 	sbyt
 	lda ,b -17		# opltype oreg
@@ -378,7 +374,7 @@ L305:
 	copy sa dt
 	saa 050		# opltype char con
 	skp dt ueq sa
-	  jmp i [.word L307 ]
+	jmp i [.word L307 ]
 	jmp L302
 L302:
 	saa 05		# opltype char con
@@ -409,7 +405,7 @@ L307:
 	copy sa dt
 	saa 057		# opltype char con
 	skp dt ueq sa
-	  jmp i [.word L309 ]
+	jmp i [.word L309 ]
 	jmp L304
 L304:
 	saa 06		# opltype char con
@@ -501,7 +497,7 @@ L309:
 	copy sa dt
 	saa 050		# opltype char con
 	skp dt ueq sa
-	  jmp i [.word L311 ]
+	jmp i [.word L311 ]
 	jmp L306
 L306:
 	saa 07		# opltype char con
@@ -564,7 +560,7 @@ L311:
 	copy sa dt
 	saa 057		# opltype char con
 	skp dt ueq sa
-	  jmp i [.word L313 ]
+	jmp i [.word L313 ]
 	jmp L308
 L308:
 	saa 010		# opltype char con
@@ -587,7 +583,7 @@ L313:
 	stx ,b -61
 	jpl i [.word _my_memcmp]
 	skp da ueq 0
-	  jmp i [.word L315 ]
+	jmp i [.word L315 ]
 	jmp L310
 L310:
 	saa 011		# opltype char con
@@ -673,7 +669,7 @@ L315:
 	jpl i [.word _my_memcmp]
 	sat 01		# opltype char con
 	skp da ueq st
-	  jmp i [.word L317 ]
+	jmp i [.word L317 ]
 	jmp L312
 L312:
 	saa 012		# opltype char con
@@ -759,7 +755,7 @@ L317:
 	jpl i [.word _my_memcmp]
 	sat 0377		# opltype char con
 	skp da ueq st
-	  jmp i [.word L319 ]
+	jmp i [.word L319 ]
 	jmp L314
 L314:
 	saa 013		# opltype char con
@@ -782,7 +778,7 @@ L319:
 	stx ,b -61
 	jpl i [.word _my_memcmp]
 	skp da ueq 0
-	  jmp i [.word L321 ]
+	jmp i [.word L321 ]
 	jmp L316
 L316:
 	saa 014		# opltype char con

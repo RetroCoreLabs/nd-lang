@@ -4,10 +4,9 @@ _strlen_manual:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L250
-L250:
-L249:
 L253:
+L249:
+L250:
 	stz ,b -1		# 0->mem int
 L255:
 	ldd ,b 2
@@ -19,7 +18,7 @@ L255:
 	lbyt
 	copy sa dd
 	skp dd ueq 0
-	  jmp i [.word L257 ]
+	jmp i [.word L257 ]
 	jmp L252
 L252:
 	lda ,b -1		# opltype oreg
@@ -40,10 +39,9 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L262
-L262:
-L261:
 L265:
+L261:
+L262:
 	lda [.word L267]
 	rclr dd
 	std ,b -62
