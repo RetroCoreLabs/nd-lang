@@ -15,10 +15,10 @@ PCCDIR="$SCRIPTDIR/../.."
 CPP="$PCCDIR/cc/cpp/nd100-nd-bsd-cpp"
 CCOM="$PCCDIR/cc/ccom/nd100-nd-bsd-ccom"
 CC2="$PCCDIR/cc/ccom/nd100-nd-bsd-cc2"
-AS="$HOME/repos/ragge/norsk_data/nd100-as/as"
-LD="$HOME/repos/nd100linker/nd100-ld"
+AS="$HOME/repos/norsk_data/nd100-as/as"
+LD="$HOME/repos/nd100-tools/nd100-ld/nd100-ld"
 EMU="$HOME/repos/nd100x/build/bin/nd100x"
-LIBC="$HOME/repos/nd100libc"
+LIBC="$HOME/repos/nd100-tools/nd100-libc"
 
 TMPDIR=$(mktemp -d)
 trap "rm -rf $TMPDIR" EXIT

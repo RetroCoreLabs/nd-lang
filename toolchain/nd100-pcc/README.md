@@ -81,15 +81,15 @@ also need:
 | Tool | Repository |
 |------|------------|
 | **ND-100 assembler** | [nd100-as](https://github.com/HackerCorpLabs/nd100-as) |
-| **ND-100 linker** | [nd100-ld](https://github.com/HackerCorpLabs/nd100linker) |
+| **ND-100 linker** | [nd100-ld](https://github.com/HackerCorpLabs/nd100-tools) |
 | **ND-100 emulator** | [nd100x](https://github.com/HackerCorpLabs/nd100x) |
-| **ND-100 C library** | [nd100libc](https://github.com/HackerCorpLabs/nd100libc) |
+| **ND-100 C library** | [nd100-libc](https://github.com/HackerCorpLabs/nd100-tools) |
 
 ### Compile and run a program
 
 ```sh
 # Preprocess
-cc/cpp/nd100-nd-bsd-cpp -I ~/repos/nd100libc/include test.c test.i
+cc/cpp/nd100-nd-bsd-cpp -I ~/repos/nd100-tools/nd100-libc/include test.c test.i
 
 # Compile + peephole (strip .file directives the assembler rejects)
 cc/ccom/nd100-nd-bsd-ccom -xuchar test.i \
@@ -97,20 +97,20 @@ cc/ccom/nd100-nd-bsd-ccom -xuchar test.i \
     | cc/ccom/nd100-nd-bsd-cc2 > test.s
 
 # Assemble
-~/repos/ragge/norsk_data/nd100-as/as -u -o test.o test.s
+~/repos/norsk_data/nd100-as/as -u -o test.o test.s
 
 # Link with CRT and libc
-~/repos/nd100linker/nd100-ld -o test.out \
-    ~/repos/nd100libc/build/crt/crt0.o \
-    ~/repos/nd100libc/build/crt/csav.o \
-    ~/repos/nd100libc/build/crt/cret.o \
-    ~/repos/nd100libc/build/crt/__lsh.o \
-    ~/repos/nd100libc/build/crt/__rsh.o \
-    ~/repos/nd100libc/build/crt/__ursh.o \
-    ~/repos/nd100libc/build/crt/cptr_add.o \
-    ~/repos/nd100libc/build/crt/cptr_sub.o \
+~/repos/nd100-tools/nd100-ld/nd100-ld -o test.out \
+    ~/repos/nd100-tools/nd100-libc/build/crt/crt0.o \
+    ~/repos/nd100-tools/nd100-libc/build/crt/csav.o \
+    ~/repos/nd100-tools/nd100-libc/build/crt/cret.o \
+    ~/repos/nd100-tools/nd100-libc/build/crt/__lsh.o \
+    ~/repos/nd100-tools/nd100-libc/build/crt/__rsh.o \
+    ~/repos/nd100-tools/nd100-libc/build/crt/__ursh.o \
+    ~/repos/nd100-tools/nd100-libc/build/crt/cptr_add.o \
+    ~/repos/nd100-tools/nd100-libc/build/crt/cptr_sub.o \
     test.o \
-    -L ~/repos/nd100libc/lib -lc
+    -L ~/repos/nd100-tools/nd100-libc/lib -lc
 
 # Run on emulator
 ~/repos/nd100x/build/bin/nd100x -b aout -i test.out
@@ -140,7 +140,13 @@ exercises functions, structs, arrays, strings, arithmetic, and control flow:
 ```sh
 tests/nd100/build_menu_test.sh        # automated run (expects exit code 21)
 tests/nd100/build_menu_test.sh -i     # interactive mode
+tests/nd100/build_menu_test.sh -c     # compile only (dump assembly)
+tests/nd100/build_menu_test.sh -k     # build and save .out file for manual emulator run
 ```
+
+The menu test requires the full toolchain: ND-100 assembler, linker and libc
+(from [nd100-tools](https://github.com/HackerCorpLabs/nd100-tools)), and the
+[nd100x](https://github.com/HackerCorpLabs/nd100x) emulator.
 
 ## Project Structure
 
@@ -201,7 +207,7 @@ aarch64, amd64, arm, hppa, i386, i86, m16c, m68k, mips, mips64,
 - **Anders Magnusson (ragge)** -- Original PCC author and ND-100 backend skeleton
 - **PCC contributors** -- See individual file headers for copyright notices
 - The ND-100 backend work builds on ragge's assembler, the nd100x emulator,
-  and the nd100linker -- all developed as part of the Norsk Data preservation effort
+  and the nd100-tools -- all developed as part of the Norsk Data preservation effort
 
 ## License
 

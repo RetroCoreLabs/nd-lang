@@ -1,6 +1,6 @@
 # ND100 Assembler Bug Fixes
 
-Assembler source: `~/repos/ragge/norsk_data/nd100-as/`
+Assembler source: `~/repos/norsk_data/nd100-as/`
 
 Bugs discovered during ND100 PCC test suite development.
 Every PCC-generated function triggers the delay mechanism (indirect

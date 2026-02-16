@@ -3,7 +3,7 @@
 # Assembles csav/cret/crt0 into a.out object files.
 # These implement the C calling convention for ND100.
 
-AS = $(HOME)/repos/ragge/norsk_data/nd100-as/as
+AS = $(HOME)/repos/norsk_data/nd100-as/as
 
 SRCS = csav.s cret.s crt0.s
 OBJS = csav.out cret.out crt0.out

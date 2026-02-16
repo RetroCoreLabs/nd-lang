@@ -37,8 +37,8 @@
 
 CCOM="${CCOM:-../../cc/ccom/nd100-nd-bsd-ccom}"
 CC2="${CC2:-../../cc/ccom/nd100-nd-bsd-cc2}"
-AS="${AS:-$HOME/repos/ragge/norsk_data/nd100-as/as}"
-LD="${LD:-$HOME/repos/nd100linker/nd100-ld}"
+AS="${AS:-$HOME/repos/norsk_data/nd100-as/as}"
+LD="${LD:-$HOME/repos/nd100-tools/nd100-ld/nd100-ld}"
 EMU="${EMU:-$HOME/repos/nd100x/build/bin/nd100x}"
 
 LEVEL="compile"
