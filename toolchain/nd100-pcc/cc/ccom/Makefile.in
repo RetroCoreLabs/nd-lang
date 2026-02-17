@@ -51,7 +51,7 @@ DEST=@CCNAMES@
 MANPAGE=$(BINPREFIX)ccom
 MKEXT=mkext$(EXEEXT)
 
-all: $(DEST)
+all: $(DEST) $(CC2)
 
 OBJS=	builtins.o cgram.o code.o common.o compat.o complex.o dwarf.o	\
 	external.o gcc_compat.o init.o inline.o local.o local2.o main.o	\
