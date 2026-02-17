@@ -15,20 +15,20 @@ make it a challenging target for a C compiler.
 Ragge's original PCC already contained a skeleton ND-100 backend
 (`arch/nd100/`) with register definitions, initial code-generation
 templates, and a basic peephole optimizer.  This fork turns that skeleton
-into a **working compiler** that passes 121 out of 122 tests at every
-level (compile, assemble, link, run on an emulator).
+into a **working compiler** that passes all 123 tests at every level
+(compile, assemble, link, run on an emulator).
 
 ### Changes from the original PCC
 
 | Area | Original (ragge) | This fork |
 |------|-------------------|-----------|
 | **Code-gen templates** (`table.c`) | 680 lines, partial | 895 lines, 121 templates covering all C operators |
-| **Backend** (`local.c`, `local2.c`, `code.c`, `order.c`) | Basic scaffolding | Full calling convention, char/byte handling, branch relaxation, struct-by-value args |
+| **Backend** (`local.c`, `local2.c`, `code.c`, `order.c`) | Basic scaffolding | Full calling convention, char/byte handling, branch relaxation, struct-by-value args, struct return by value |
 | **Peephole optimizer** (`cc2/cc2.nd100.c`) | 533 lines, minimal | 957 lines with fence removal, store-load forwarding, dead-store elimination |
 | **Runtime library** (`lib/nd100/`) | None | 9 assembly files (crt0, csav/cret, shifts, byte-pointer helpers) |
 | **Test suite** (`tests/nd100/`) | None | 123 C test programs, 3-level test runner (compile/assemble/run) |
 | **Documentation** (`docs/`) | None | 8 technical guides (~9,800 lines) |
-| **Bug fixes** | -- | 39 documented fixes across assembler, compiler, and toolchain |
+| **Bug fixes** | -- | 40 documented fixes across assembler, compiler, and toolchain |
 
 ### Key problems solved
 
@@ -132,10 +132,12 @@ tests/nd100/run_tests.sh hello
 tests/nd100/run_tests.sh --level=run --quiet
 ```
 
-**Current status:** 121 PASS, 1 XFAIL (struct return by value) at all levels.
+**Current status:** 123 PASS, 0 XFAIL at all levels.
 
-There is also a stress test -- a 530-line interactive menu system that
-exercises functions, structs, arrays, strings, arithmetic, and control flow:
+This includes a stress test (`menu_test`) -- a 530-line interactive menu system
+that exercises functions, structs, arrays, strings, arithmetic, and control flow.
+It is integrated into the standard test runner using `.preprocess` (for cpp) and
+`.linklibs` (for libc) markers, and can also be run standalone:
 
 ```sh
 tests/nd100/build_menu_test.sh        # automated run (expects exit code 21)
@@ -193,7 +195,7 @@ solutions encountered while bringing up a C compiler for a word-addressed
 | [Byte Pointer Strategy](docs/nd100-byte-pointer-strategy.md) | Deep dive into the char pointer problem -- explores seven options for byte access on a word-addressed architecture and explains the chosen TX-pair approach |
 | [Byte Operation Challenges](docs/nd100-byte-challenges.md) | Technical reference for the mismatches between C's byte model and the ND-100 memory architecture, with worked examples |
 | [Stack Frames and Calling Convention](docs/nd100-stack-frames.md) | How the compiler creates, uses, and tears down stack frames -- the 64-word fixed frame, csav/cret helpers, and why the L register is free for general use |
-| [Bug Fix Log](docs/nd100-assembler-fixes.md) | All 39 bug fixes documented during development, covering the assembler, compiler templates, runtime helpers, and toolchain integration |
+| [Bug Fix Log](docs/nd100-assembler-fixes.md) | All 40 bug fixes documented during development, covering the assembler, compiler templates, runtime helpers, and toolchain integration |
 
 ## Supported Architectures
 
