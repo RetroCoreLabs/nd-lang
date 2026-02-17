@@ -536,6 +536,77 @@ zzzcode(NODE *p, int c)
 		lcmp(p);
 		break;
 
+	case 'V': /* B-to-B struct copy: both sides are B-relative OREGs */
+		{
+			int sz, i, dst_off, src_off;
+
+			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
+			if (ap == NULL)
+				comperr("ZV: no P2STRUCT");
+			sz = ap->iarg(0) / 2; /* struct size in words */
+
+			dst_off = (int)getlval(getlr(p, 'L'));
+			src_off = (int)getlval(getlr(p, 'R'));
+
+			for (i = 0; i < sz; i++) {
+				printf("\tlda ,b %d\n", src_off + i);
+				printf("\tsta ,b %d\n", dst_off + i);
+			}
+		}
+		break;
+
+	case 'W': /* efcode struct copy: both sides hold pointers to struct */
+		{
+			int sz, i, src_ptr_off, dst_ptr_off;
+
+			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
+			if (ap == NULL)
+				comperr("ZW: no P2STRUCT");
+			sz = ap->iarg(0) / 2; /* struct size in words */
+
+			/* Left is OREG: B-relative temp holding dest ptr */
+			dst_ptr_off = (int)getlval(getlr(p, 'L'));
+			/* Right is OREG: B-relative temp holding src ptr */
+			src_ptr_off = (int)getlval(getlr(p, 'R'));
+
+			/* Phase 1: deref source ptr, copy to scratch area */
+			printf("\tlda ,b %d\n", src_ptr_off);
+			printf("\tcopy sa dx\n");
+			for (i = 0; i < sz; i++) {
+				printf("\tlda ,x %d\n", i);
+				printf("\tsta ,b %d\n", stkcallpos + i);
+			}
+			/* Phase 2: deref dest ptr, copy from scratch area */
+			printf("\tlda ,b %d\n", dst_ptr_off);
+			printf("\tcopy sa dx\n");
+			for (i = 0; i < sz; i++) {
+				printf("\tlda ,b %d\n", stkcallpos + i);
+				printf("\tsta ,x %d\n", i);
+			}
+		}
+		break;
+
+	case 'P': /* struct assign: src addr in A, dest is B-relative OREG */
+		{
+			int sz, i, off;
+
+			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
+			if (ap == NULL)
+				comperr("ZP: no P2STRUCT");
+			sz = ap->iarg(0) / 2; /* struct size in words */
+
+			/* Move source addr to X for indexed access */
+			printf("\tcopy sa dx\n");
+
+			/* dest is B-relative OREG */
+			off = (int)getlval(getlr(p, 'L'));
+			for (i = 0; i < sz; i++) {
+				printf("\tlda ,x %d\n", i);
+				printf("\tsta ,b %d\n", off + i);
+			}
+		}
+		break;
+
 	case 'O': /* struct FUNARG: copy to outgoing arg area */
 		{
 			int sz, i, offset;

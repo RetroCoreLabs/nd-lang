@@ -28,6 +28,7 @@
 
 
 # include "pass1.h"
+# include <string.h>
 
 #ifdef LANG_CXX
 #define P1ND NODE
@@ -121,7 +122,8 @@ defzero(struct symtab *sp)
 }
 
 
-//static int ac3temp;
+static int strtemp;	/* tempnode nr for hidden struct-return pointer */
+
 /*
  * code for the end of a function
  * deals with struct return here
@@ -129,37 +131,43 @@ defzero(struct symtab *sp)
 void
 efcode(void)
 {
-	P1ND *p, *q;
-//	int sz;
-
-#if 0
-	/* restore ac3 */
-	p = block(REG, 0, 0, INT, 0, 0);
-	regno(p) = 3;
-	q = tempnode(ac3temp, INT, 0, 0);
-	ecomp(buildtree(ASSIGN, p, q));
-#endif
-
+	extern P1ND *cftnod;
+	P1ND *p, *q, *dst, *src;
+	int sz, i;
 
 	if (cftnsp->stype != STRTY+FTN && cftnsp->stype != UNIONTY+FTN)
 		return;
-cerror("efcode");
-	/* address of return struct is in eax */
-	/* create a call to memcpy() */
-	/* will get the result in eax */
-	p = block(REG, NULL, NULL, CHAR+PTR, 0, 0);
-//	p->n_rval = EAX;
-	q = block(OREG, NULL, NULL, CHAR+PTR, 0, 0);
-//	q->n_rval = EBP;
-	slval(q, 8); /* return buffer offset */
-	p = block(CM, q, p, INT, 0, 0);
-//	sz = (tsize(STRTY, cftnsp->sdf, cftnsp->ssue)+SZCHAR-1)/SZCHAR;
-//	p = block(CM, p, bcon(sz), INT, 0, 0);
-	p->n_right->n_name = "";
-	p = block(CALL, bcon(0), p, CHAR+PTR, 0, 0);
-	p->n_left->n_name = "memcpy";
-	p = clocal(p);
-	send_passt(IP_NODE, p);
+
+	/* cftnod is NULL if function never executes "return val" */
+	if (cftnod == NULL)
+		goto retptr;
+
+	sz = (int)tsize(BTYPE(cftnsp->stype), cftnsp->sdf,
+	    cftnsp->sss) / SZINT;  /* struct size in words */
+
+	/*
+	 * Create STASG to copy struct from *cftnod to *strtemp.
+	 * Use block(STASG) directly rather than buildtree(ASSIGN)
+	 * to avoid the framework's ADDROF on the right child
+	 * (we want both sides as raw B-relative OREGs for the
+	 * ZW zzzcode to extract offsets).
+	 *
+	 * Left = strtemp (INT temp holding dest pointer).
+	 * Right = cftnod (PTR+STRTY temp holding src pointer).
+	 * ZW dereferences both pointers via X register.
+	 */
+	dst = tempnode(strtemp, INT, 0, 0);
+	src = p1tcopy(cftnod);
+	p = block(STASG, dst, src, BTYPE(cftnsp->stype),
+	    cftnsp->sdf, cftnsp->sss);
+	ecomp(p);
+
+retptr:
+	/* Return buffer pointer in RegA */
+	q = tempnode(strtemp, INT, 0, 0);
+	p = block(REG, NULL, NULL, INT, 0, 0);
+	p->n_rval = RegA;
+	ecomp(buildtree(ASSIGN, p, q));
 }
 
 /*
@@ -169,7 +177,8 @@ cerror("efcode");
 void
 bfcode(struct symtab **a, int n)
 {
-//	P1ND *p, *q;
+	P1ND *p, *q;
+	struct symtab spp;
 	int i;
 
 	for (i = 0; i < n; i++) {
@@ -181,8 +190,20 @@ bfcode(struct symtab **a, int n)
 
 	if (cftnsp->stype != STRTY+FTN && cftnsp->stype != UNIONTY+FTN)
 		return;
-cerror("bfcode");
-	/* Function returns struct, adjust arg offset */
+
+	/* Save hidden struct-return pointer (at B+2) into INT temp */
+	p = tempnode(0, INT, 0, 0);
+	strtemp = regno(p);
+	memset(&spp, 0, sizeof(spp));
+	spp.soffset = ARGINIT;   /* B+2 in bits */
+	spp.sclass = PARAM;
+	spp.slevel = 2;
+	spp.stype = INT;
+	spp.sname = "__stret";
+	q = nametree(&spp);
+	ecomp(buildtree(ASSIGN, p, q));
+
+	/* Shift all real params by 1 word (past hidden arg) */
 	for (i = 0; i < n; i++)
 		a[i]->soffset += SZPOINT(INT);
 }
@@ -270,29 +291,47 @@ mycallspec(struct callspec *cs)
 
 	/* Deal with return params */
 	t = cs->rv.type;
-	cs->rv.flags |= RV_RETREG;
-	cs->rv.reg[0] = RegA;
-	cs->rv.rtp[0] = t;
-	if (t <= UNSIGNED) {
-		if (t < INT)
+	if (t == STRTY || t == UNIONTY) {
+		/*
+		 * Struct/union return via hidden first argument.
+		 * Caller side: set RV_STRET so fun_call() allocates
+		 * a buffer and prepends its address as hidden arg0.
+		 * Callee side: do NOT set RV_STRET because the
+		 * framework creates temps of type INTPTR (=LONG on
+		 * ND100) but struct return pointers are 16-bit word
+		 * pointers.  bfcode/efcode handle the callee side.
+		 */
+		if ((cs->rv.flags & RV_CALLEE) == 0) {
+			cs->rv.flags |= (RV_STRET | RV_RETADDR);
+			cs->rv.reg[1] = RegA;
 			cs->rv.rtp[0] = INT;
-	} else if (t <= ULONG) {
-		cs->rv.reg[0] = RegAD;
-	} else if (t == DOUBLE) {
-		cs->rv.reg[0] = RegADT;
-	} else if (t == (PTR|CHAR) || t == (PTR|UCHAR) || t == (PTR|VOID)) {
-		cs->rv.reg[0] = RegTX;
-	} else if (ISPTR(t)) {
-		/* word pointer - default RegA is correct */
-		;
-	} else if (t == STRTY || t == UNIONTY) {
-		/* struct/union return - handled elsewhere */
-		;
-	} else if (t != VOID)
-		cerror("mycallspec: %x", t);
+			cs->rv.rtp[1] = INT;
+		}
+	} else {
+		cs->rv.flags |= RV_RETREG;
+		cs->rv.reg[0] = RegA;
+		cs->rv.rtp[0] = t;
+		if (t <= UNSIGNED) {
+			if (t < INT)
+				cs->rv.rtp[0] = INT;
+		} else if (t <= ULONG) {
+			cs->rv.reg[0] = RegAD;
+		} else if (t == DOUBLE) {
+			cs->rv.reg[0] = RegADT;
+		} else if (t == (PTR|CHAR) || t == (PTR|UCHAR) ||
+		    t == (PTR|VOID)) {
+			cs->rv.reg[0] = RegTX;
+		} else if (ISPTR(t)) {
+			/* word pointer - default RegA is correct */
+			;
+		} else if (t != VOID)
+			cerror("mycallspec: %x", t);
+	}
 
 	/* arguments */
 	parmoff = ARGINIT;
+	if (t == STRTY || t == UNIONTY)
+		parmoff += SZPOINT(INT);  /* skip hidden arg (1 word) */
 	for (i = 0; i < cs->nargs; i++) {
 		struct rdef *rd = &cs->av[i];
 

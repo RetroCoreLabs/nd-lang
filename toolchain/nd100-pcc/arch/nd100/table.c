@@ -785,6 +785,36 @@ struct optab table[] = {
 		XSL(B),	RESC1,
 		"	jpl i [.word CL]	# u scon d\n", },
 
+/* struct-returning call (direct), result ptr in A */
+{ USTCALL,	INAREG,
+	SCON,	TANY,
+	SANY,	TANY,
+		XSL(A),	RESC1,
+		"	jpl i [.word CL]\n", },
+
+/* struct-returning call (indirect via fn ptr), result ptr in A */
+{ USTCALL,	INAREG,
+	SAREG,	TANY,
+	SANY,	TANY,
+		XSL(A),	RESC1,
+		"	copy sAL dx\n"
+		"	jpl ,x 0\n", },
+
+/* struct-returning call (direct), result discarded */
+{ USTCALL,	FOREFF,
+	SCON,	TANY,
+	SANY,	TANY,
+		0,	0,
+		"	jpl i [.word CL]\n", },
+
+/* struct-returning call (indirect), result discarded */
+{ USTCALL,	FOREFF,
+	SAREG,	TANY,
+	SANY,	TANY,
+		0,	0,
+		"	copy sAL dx\n"
+		"	jpl ,x 0\n", },
+
 { GOTO,		FOREFF,
 	SCON,	TANY,
 	SANY,	TANY,
@@ -878,6 +908,27 @@ struct optab table[] = {
 { UMUL, DF( UMUL ), },
 
 { ASSIGN, DF(ASSIGN), },
+
+/* struct assign: dest B-relative, source addr in A reg (caller side) */
+{ STASG,	FOREFF,
+	SOREG,	TANY,
+	SAREG,	TANY,
+		NEEDS(NRIGHT(RegA), NEVER(RegX)),	RDEST,
+		"ZP", },
+
+/* struct copy: B-to-B (return statement, local struct assign) */
+{ STASG,	FOREFF,
+	SOREG,	TSTRUCT,
+	SOREG,	TANY,
+		NEEDS(NEVER(RegA)),	0,
+		"ZV", },
+
+/* efcode struct copy: both sides are B-relative OREGs holding pointers */
+{ STASG,	FOREFF,
+	SOREG,	TWORD,
+	SOREG,	TANY,
+		NEEDS(NEVER(RegA), NEVER(RegX)),	0,
+		"ZW", },
 
 { STASG, DF(STASG), },
 

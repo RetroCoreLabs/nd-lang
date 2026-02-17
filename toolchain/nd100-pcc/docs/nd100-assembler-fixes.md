@@ -11,6 +11,7 @@ Fixes #1-31: Assembler bugs found 2026-02-13 (delay, SDI, relocations).
 Fixes #32-37: Compiler/runtime bugs found during test suite expansion.
 Fix #38: Peephole optimizer (cc2) and template/register improvements.
 Fix #39: Assembler realloc and string table bugs found via menu_test stress test (2026-02-16).
+Fix #40: Struct return implementation (hidden first arg ABI) - last XFAIL eliminated (2026-02-17).
 
 ---
 
@@ -1189,6 +1190,60 @@ Both bugs only manifest with large assembly files (>~1000 symbols / >6KB
 of string table data). The PCC test suite's individual tests are small
 enough to never trigger either bug. The menu_test.c stress test (2651 lines
 of assembly, 1256 symbols, 7230 bytes of strings) triggered both.
+
+---
+
+## Fix 40: Struct Return Implementation (2026-02-17)
+
+**Files:** `arch/nd100/code.c`, `arch/nd100/table.c`, `arch/nd100/local2.c`
+
+**Problem**: Functions returning structs by value were unimplemented (cerror).
+Test `77_struct_return` was the only XFAIL in the test suite.
+
+**ABI Design**: Hidden first argument on stack. The caller allocates a temporary
+struct buffer, passes its address as a hidden first argument at B+2 (callee
+frame). All real arguments shift by 1 word. The callee copies the return value
+into this buffer and returns the pointer in RegA.
+
+**Implementation**:
+
+1. **mycallspec() in code.c**: For STRTY/UNIONTY return types, caller side sets
+   `RV_STRET | RV_RETADDR` flags so `fun_call()` allocates a hidden buffer and
+   prepends its address. Callee side does NOT set `RV_STRET` because the
+   framework creates INTPTR temps (= LONG on ND100) but struct return pointers
+   are 16-bit word pointers. bfcode/efcode handle the callee side manually.
+   Advances parmoff by `SZPOINT(INT)` to skip the hidden arg.
+
+2. **bfcode() in code.c**: Saves the hidden struct-return pointer (at B+2) into
+   an INT temp (`strtemp`). Shifts all real parameter offsets by 1 word.
+
+3. **efcode() in code.c**: Creates a STASG to copy from `*cftnod` (source struct
+   pointer) to `*strtemp` (hidden buffer pointer) using `block(STASG)` directly.
+   Then returns `strtemp` in RegA.
+
+4. **USTCALL templates in table.c**: Four templates (INAREG/FOREFF x direct/indirect)
+   identical to UCALL since the call instruction is the same.
+
+5. **STASG templates in table.c**: Three templates differentiated by type:
+   - ZP (SOREG/TANY, SAREG/TANY): Caller-side copy from return ptr in A to
+     B-relative destination.
+   - ZV (SOREG/TSTRUCT, SOREG/TANY): B-to-B struct copy for local assignments.
+   - ZW (SOREG/TWORD, SOREG/TANY): efcode copy where both sides hold pointers.
+
+6. **ZW zzzcode in local2.c**: Double-pointer dereference using the stkcallpos
+   scratch area (B-62). Phase 1: dereferences source pointer via X, copies words
+   to scratch. Phase 2: dereferences dest pointer via X, copies words from
+   scratch. Safe because efcode makes no outgoing calls.
+
+7. **ZP zzzcode in local2.c**: Source address in RegA moved to X, words copied
+   from `*(X+i)` to B-relative destination offset.
+
+**Key insight**: cftnod has type PTR+STRTY after the return statement processing
+(the framework stores ADDROF(return_value) into cftnod). Both cftnod and strtemp
+are single-word pointers that must be dereferenced - neither contains direct
+struct data.
+
+**Test result**: 122 PASS, 0 FAIL, 0 XFAIL (up from 121 PASS, 1 XFAIL).
 
 ---
 

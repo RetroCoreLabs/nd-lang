@@ -8,6 +8,9 @@
 #   <name>.flags     - optional file with extra ccom flags (one line)
 #   <name>.xfail     - optional, marks expected compile failure
 #   <name>.rc        - optional, expected exit code for run level (default: 0)
+#   <name>.preprocess - optional, run cpp before ccom (strips .file directives)
+#   <name>.linklibs  - optional, extra linker flags for run level (e.g. -L path -lc)
+#   <name>.input     - optional, stdin for emulator (default: /dev/null)
 #
 # Default flags: -xuchar
 #
@@ -37,6 +40,7 @@
 
 CCOM="${CCOM:-../../cc/ccom/nd100-nd-bsd-ccom}"
 CC2="${CC2:-../../cc/ccom/nd100-nd-bsd-cc2}"
+CPP="${CPP:-../../cc/cpp/nd100-nd-bsd-cpp}"
 AS="${AS:-$HOME/repos/norsk_data/nd100-as/as}"
 LD="${LD:-$HOME/repos/nd100-tools/nd100-ld/nd100-ld}"
 EMU="${EMU:-$HOME/repos/nd100x/build/bin/nd100x}"
@@ -183,9 +187,30 @@ for t in $TESTS; do
 		FLAGS="-xuchar"
 	fi
 
+	# Preprocess if .preprocess marker exists
+	CCOM_INPUT="${t}.c"
+	if [ -f "${t}.preprocess" ]; then
+		CPP_FLAGS=""
+		if [ -s "${t}.preprocess" ]; then
+			CPP_FLAGS="$(cat "${t}.preprocess")"
+		fi
+		$CPP $CPP_FLAGS "${t}.c" 2>"$TMPDIR/cpp_stderr" | \
+			sed '/^[[:space:]]*\.file/d' > "$TMPDIR/${t}.i"
+		if [ $? -ne 0 ]; then
+			FAIL=$((FAIL + 1))
+			ERRORS="${ERRORS} ${t}"
+			echo "FAIL  ${t} (preprocess error)"
+			if [ $VERBOSE -eq 1 ]; then
+				cat "$TMPDIR/cpp_stderr" | head -5
+			fi
+			continue
+		fi
+		CCOM_INPUT="$TMPDIR/${t}.i"
+	fi
+
 	# Compile level: run ccom, then pipe through cc2
 	if [ $USE_VALGRIND -eq 1 ]; then
-		$VALGRIND --log-file="$TMPDIR/vg_ccom" $CCOM $FLAGS "${t}.c" >"$TMPDIR/ccom_out" 2>"$TMPDIR/stderr"
+		$VALGRIND --log-file="$TMPDIR/vg_ccom" $CCOM $FLAGS "$CCOM_INPUT" >"$TMPDIR/ccom_out" 2>"$TMPDIR/stderr"
 		COMPILE_RC=$?
 		VG_RC=0
 		if grep -q "ERROR SUMMARY: [^0]" "$TMPDIR/vg_ccom" 2>/dev/null; then
@@ -199,7 +224,7 @@ for t in $TESTS; do
 			fi
 		fi
 	else
-		$CCOM $FLAGS "${t}.c" >"$TMPDIR/ccom_out" 2>"$TMPDIR/stderr"
+		$CCOM $FLAGS "$CCOM_INPUT" >"$TMPDIR/ccom_out" 2>"$TMPDIR/stderr"
 		COMPILE_RC=$?
 	fi
 
@@ -278,7 +303,7 @@ EOF
 		continue
 	fi
 
-	printf '%s\n' "$ACTUAL" > "$TMPDIR/${t}.s"
+	printf '%s\n' "$ACTUAL" | sed '/^[[:space:]]*\.file/d' > "$TMPDIR/${t}.s"
 	AS_INPUT="$TMPDIR/${t}.s"
 	if [ $USE_VALGRIND_AS -eq 1 ]; then
 		$VALGRIND --log-file="$TMPDIR/vg_as" $AS -u -o "$TMPDIR/${t}.o" "$AS_INPUT" 2>"$TMPDIR/as_stderr"
@@ -327,7 +352,12 @@ EOF
 		continue
 	fi
 
-	$LD -o "$TMPDIR/${t}.out" $RT_OBJS "$TMPDIR/${t}.o" 2>"$TMPDIR/ld_stderr"
+	EXTRA_LIBS=""
+	if [ -f "${t}.linklibs" ]; then
+		EXTRA_LIBS="$(cat "${t}.linklibs")"
+	fi
+
+	$LD -o "$TMPDIR/${t}.out" $RT_OBJS "$TMPDIR/${t}.o" $EXTRA_LIBS 2>"$TMPDIR/ld_stderr"
 	LD_RC=$?
 	if [ $LD_RC -ne 0 ]; then
 		FAIL=$((FAIL + 1))
@@ -339,7 +369,12 @@ EOF
 		continue
 	fi
 
-	timeout 10 $EMU -b aout -i "$TMPDIR/${t}.out" < /dev/null > "$TMPDIR/emu_out" 2>&1
+	EMU_INPUT="/dev/null"
+	if [ -f "${t}.input" ]; then
+		EMU_INPUT="${t}.input"
+	fi
+
+	timeout 10 $EMU -b aout -i "$TMPDIR/${t}.out" < "$EMU_INPUT" > "$TMPDIR/emu_out" 2>&1
 	EMU_RC=$?
 
 	# Expected exit code: from .rc file, or 0 if none
