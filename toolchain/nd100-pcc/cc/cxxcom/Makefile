@@ -7,9 +7,9 @@ srcdir=.
 top_srcdir=../..
 builddir=.
 top_builddir=../..
-CC = gcc
+CC = gcc-11
 EXEEXT = 
-CC_FOR_BUILD = gcc
+CC_FOR_BUILD = gcc-11
 CFLAGS = -g -O2  -Wall -Wmissing-prototypes -Wstrict-prototypes -Wshadow -Wsign-compare
 CPPFLAGS =   -D_DEFAULT_SOURCE -DGCC_COMPAT -DPCC_DEBUG -D_ISOC99_SOURCE -DLANG_CXX \
 	-Dos_$(TARGOS) -Dmach_$(TARGMACH) \
