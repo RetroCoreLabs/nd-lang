@@ -438,17 +438,46 @@ instring(struct symtab *sp)
 /*
  * print out a constant node
  * mat be associated with a label
+ *
+ * Return 1 if we emitted the value ourselves, 0 to let the generic
+ * inval() in init.c emit it via astypnames[] (".word", ".byte", etc.).
+ *
+ * INT, SHORT, CHAR and pointers are handled by the generic path.
+ * LONG/LONGLONG must be split into multiple 16-bit .word directives
+ * because the nd100 assembler has no 32- or 64-bit directive.
  */
 int
 ninval(CONSZ off, int fsz, P1ND *p)
 {
-	switch (p->n_type) {
+	TWORD t = p->n_type;
+	long long v;
+	long lv;
+
+	switch (t) {
+	case LONGLONG:
+	case ULONGLONG:
+		v = (long long)glval(p);
+		printf("\t.word %ld\n", (long)((v >> 48) & 0xffff));
+		printf("\t.word %ld\n", (long)((v >> 32) & 0xffff));
+		printf("\t.word %ld\n", (long)((v >> 16) & 0xffff));
+		printf("\t.word %ld\n", (long)(v & 0xffff));
+		return 1;
+	case LONG:
+	case ULONG:
+		lv = (long)glval(p);
+		printf("\t.word %ld\n", (lv >> 16) & 0xffff);
+		printf("\t.word %ld\n", lv & 0xffff);
+		return 1;
 	case FLOAT:
 	case DOUBLE:
 	case LDOUBLE:
-		cerror("ninval");
+		cerror("ninval: floating-point initializers not implemented");
+		return 1;
+	default:
+		/* INT, UINT, SHORT, USHORT, CHAR, UCHAR, pointers:
+		 * generic inval() emits the correct .word / .byte directive. */
+		return 0;
 	}
-	return 1;
 }
 
 /* make a name look like an external name in the local machine */
