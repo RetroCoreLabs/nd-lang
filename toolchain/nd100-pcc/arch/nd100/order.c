@@ -178,7 +178,17 @@ setorder(NODE *p)
 	if (optype(lo) != BITYPE)
 		return 0;
 
-	/* Fix #44: Ensure SCONV operations are evaluated first so the
+	/* Fix #44: Force constants in comparisons to be pre-loaded into registers.
+	 * ND100 SKP instruction only works with registers, not memory.
+	 * If right operand is a constant (ICON/FCON), evaluate it first so
+	 * it gets loaded into a register before the comparison.
+	 */
+	if ((lo == EQ || lo == NE || lo == LT || lo == LE || lo == GT || lo == GE ||
+	     lo == ULT || lo == ULE || lo == UGT || lo == UGE) &&
+	    (p->n_right->n_op == ICON || p->n_right->n_op == FCON))
+		return -1;	/* right first (evaluate constant) */
+
+	/* Ensure SCONV operations are evaluated first so the
 	 * comparison templates can match register-to-register comparisons.
 	 * When left operand is SCONV, evaluate it first to produce a register.
 	 */

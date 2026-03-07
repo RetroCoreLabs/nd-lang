@@ -13,7 +13,9 @@ L250:
 	copy sb da
 	aaa -(02)
 	sta ,b -6		# reg-mem int 
-	skp d,b -5 mgre sa
+	ldt ,b -5		# opltype oreg
+	lda ,b -6		# opltype oreg
+	skp dt mgre sa
 	jmp i [.word L255 ]
 	jmp L252
 L252:
@@ -21,8 +23,9 @@ L252:
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L251 ]
 L255:
+	ldt ,b -5		# opltype oreg
 	lda ,b -6		# opltype oreg
-	skp da mlst s,b -5
+	skp da mlst st
 	jmp i [.word L257 ]
 	jmp L254
 L254:
@@ -30,8 +33,9 @@ L254:
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L251 ]
 L257:
+	ldt ,b -5		# opltype oreg
 	lda ,b -6		# opltype oreg
-	skp da mlst s,b -5
+	skp da mlst st
 	jmp i [.word L259 ]
 	jmp L256
 L256:
@@ -39,8 +43,9 @@ L256:
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L251 ]
 L259:
+	ldt ,b -6		# opltype oreg
 	lda ,b -5		# opltype oreg
-	skp d,b -6 mlst sa
+	skp dt mlst sa
 	jmp i [.word L261 ]
 	jmp L258
 L258:
@@ -48,8 +53,9 @@ L258:
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L251 ]
 L261:
+	ldt ,b -6		# opltype oreg
 	lda ,b -5		# opltype oreg
-	skp da mgre s,b -6
+	skp da mgre st
 	jmp i [.word L263 ]
 	jmp L260
 L260:
@@ -60,7 +66,9 @@ L263:
 	copy sb da
 	aaa -(04)
 	sta ,b -6		# reg-mem int 
-	skp da mlst s,b -5
+	ldt ,b -5		# opltype oreg
+	lda ,b -6		# opltype oreg
+	skp da mlst st
 	jmp i [.word L265 ]
 	jmp L262
 L262:
@@ -68,8 +76,9 @@ L262:
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L251 ]
 L265:
+	ldt ,b -5		# opltype oreg
 	lda ,b -6		# opltype oreg
-	skp d,b -5 mlst sa
+	skp dt mlst sa
 	jmp i [.word L267 ]
 	jmp L264
 L264:

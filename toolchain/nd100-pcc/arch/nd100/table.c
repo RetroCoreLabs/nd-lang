@@ -171,15 +171,20 @@ struct optab table[] = {
 		"	skp dUL eql 0\n"
 		"	  jmp i [.word LC ]\nZq", },
 
-/* Fix #44: EQ with SBREG (long) vs SCON/ICON (non-zero constant) - DISABLED
-   This is complex because we need to load the constant and compare two 32-bit values.
-   The proper solution requires implementing constant loading into register pairs.
-   For now, this comparison is not supported - FIXME.
-*/
-
-/* Fix #44: NE with SBREG (long) vs SCON/ICON (non-zero constant) - DISABLED
-   Same issue as above - requires loading 32-bit constant properly.
-*/
+/* Fix #44: Catch-all EQ template for long comparisons with constants */
+{ EQ,	FOREFF,
+	SANY,	TLONG|TULONG,
+	SANY,	TLONG|TULONG,
+		NEEDS(NREG(B,2), NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
+		"	copy sL_H dA\n"
+		"	copy sL_L dd\n"
+		"	copy sR_H dt\n"
+		"	copy sR_L dx\n"
+		"	rsub sD da\n"
+		"	rsub sX dd\n"
+		"	rora da\n"
+		"	skp da ueq 0\n"
+		"	  jmp i [.word LC ]\nZq", },
 
 /* GE signed: skip if NOT(a >= b) = skip if a < b */
 { GE,	FOREFF,
@@ -250,34 +255,33 @@ struct optab table[] = {
 		0,	RNOP,
 		"	skp dAL mlst sAR\n	  jmp i [.word LC ]\nZq", },
 
-/* Fix #45: Pointer comparison operators - DISABLED due to regression in 115_itoa
-   These templates were causing char pointer code to be incorrectly optimized.
-   Need more specific type matching to avoid overlap with TPTRTO|TCHAR|TUCHAR.
+/* Fix #45: Pointer comparison operators (register vs register, non-char pointers)
+   Use SAREG for both operands to match pointer-to-int, pointer-to-struct, etc.
+   Exclude char pointer templates which use SBREG. */
 
 { ULT,	FOREFF,
-	SOREG,	TPOINT|TWORD,
-	SAREG,	TPOINT|TWORD,
+	SAREG,	TPOINT,
+	SAREG,	TPOINT,
 		0,	RNOP,
 		"	skp dAL mgre sAR\n	  jmp i [.word LC ]\nZq", },
 
 { ULE,	FOREFF,
-	SOREG,	TPOINT|TWORD,
-	SAREG,	TPOINT|TWORD,
+	SAREG,	TPOINT,
+	SAREG,	TPOINT,
 		0,	RNOP,
 		"	skp dAR mlst sAL\n	  jmp i [.word LC ]\nZq", },
 
 { UGT,	FOREFF,
-	SOREG,	TPOINT|TWORD,
-	SAREG,	TPOINT|TWORD,
+	SAREG,	TPOINT,
+	SAREG,	TPOINT,
 		0,	RNOP,
 		"	skp dAR mgre sAL\n	  jmp i [.word LC ]\nZq", },
 
 { UGE,	FOREFF,
-	SOREG,	TPOINT|TWORD,
-	SAREG,	TPOINT|TWORD,
+	SAREG,	TPOINT,
+	SAREG,	TPOINT,
 		0,	RNOP,
 		"	skp dAL mlst sAR\n	  jmp i [.word LC ]\nZq", },
-*/
 
 /*
  * All ASSIGN entries.
