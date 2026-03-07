@@ -1261,55 +1261,62 @@ struct data.
 
 **Files**: `cc2/cc2.nd100.c` (optldd), `arch/nd100/table.c` (UMUL INBREG template)
 
-**Problem**: When loading a single 16-bit integer from memory into a B-class register pair (AD or TX) for comparison, the code generator incorrectly used `ldd` (load double-word) which loads TWO consecutive 16-bit words.
+**Problem**: When loading a single 16-bit integer from memory into a B-class register pair (AD or TX) for comparison, the code generator could incorrectly use `ldd` (load double-word) which loads TWO consecutive 16-bit words.
 
-**Root Cause**: The UMUL operation for loading operands from memory (e.g., array elements) has no specific INBREG template for TINT/TWORD types. It defaults to a generic template that uses ZH zzzcode, which unconditionally expands to `ldd` for the AD register pair. The `ldd ,x 0` instruction loads both A (from x+0) and D (from x+1), but for single-word integers, only one value is needed.
+**Initial Solution**: Implemented optldd() peephole optimization in cc2 that converts `ldd ,x N` to `lda ,x N; copy sa dd` when immediately followed by a comparison instruction (`skp`).
 
-**Symptom** (before fix): Array comparison code like `a[i] != b[i]` would generate:
-```asm
-lda ,x 0      # load first value into A
-ldd ,x 0      # WRONG: loads second value into A, D from consecutive addresses
-skp da ueq sd # comparison was between second value and some other value
+**Status**: Superseded by Fix #43 - the root cause fix is more efficient.
+
+---
+
+## Fix #43: NEVER(RegD) for INAREG UMUL Template (2026-03-07)
+
+**File**: `arch/nd100/table.c` line 652
+
+**Problem**: The INAREG UMUL template (for loading word-sized values from memory) allowed the register allocator to place results in the D register. When `ldZA` expands to `ldd` for a D-allocated register, it performs a double-word load, incorrectly loading two consecutive memory locations instead of one.
+
+**Root Cause**: The template constraint was:
+```c
+NEEDS(NREG(A, 1), NSL(A), NLEFT(RegX))
+```
+This allows allocation of any A-class register (A, D, T, X). When D is chosen, `ldZA` becomes `ldd`, causing:
+- A ← MEM[X+0] (correct value, but overwrites previous value)
+- D ← MEM[X+1] (wrong value - next array element)
+
+**Solution**: Add `NEVER(RegD)` constraint to force allocation into A, T, or X instead:
+```c
+NEEDS(NREG(A, 1), NSL(A), NLEFT(RegX), NEVER(RegD))
 ```
 
-**Solution**: Implemented optldd() peephole optimization in cc2 that converts `ldd ,x N` to `lda ,x N; copy sa dd` when immediately followed by a comparison instruction (`skp`). This ensures:
-- `lda ,x 0` loads one value into A
-- `copy sa dd` copies A to D (so D has the first value)
-- `ldd` on the next operation loads the second value into A
-- `skp da ueq sd` correctly compares the two values
+Now when `ldZA` expands to `ldt`, it performs a single-word load into T, and the comparison uses `skp da ueq st` (compare A with T, not A with D).
 
-**Assembly output before optimization**:
+**Assembly comparison**:
+
+**Before Fix #43** (with optldd):
 ```asm
-lda ,x 0        # first value -> A
-ldd ,x 0        # WRONG: second value -> A, garbage -> D
-skp da ueq sd   # comparison of incorrect values
+lda ,x 0        # umul
+  copy sa dd
+skp da ueq sd   # compares A with D
 ```
 
-**Assembly output after optldd optimization**:
+**After Fix #43** (direct template fix):
 ```asm
-lda ,x 0        # first value -> A
-  copy sa dd    # first value -> D
-lda ,x 0        # second value -> A
-  copy sa dd    # second value -> D (for next comparison in loop)
-skp da ueq sd   # correct comparison
+ldt ,x 0        # umul - single load into T
+skp da ueq st   # compares A with T (cleaner, no copy needed)
 ```
 
-**Implementation Details**:
+**Why Fix #43 is superior to optldd**:
+1. Fixes the problem at the source (template constraints) rather than symptoms (peephole optimization)
+2. Produces more efficient code (1 instruction vs 2)
+3. No need for post-processing optimization
+4. Clearer intent: constraint explicitly states D should never be used
 
-1. **optldd()** in cc2: Walks the instruction list looking for `ldd ,X N` (double-word loads) followed immediately by `skp` (comparison). For each match:
-   - Changes the `ldd` to `lda` (single-word load into A)
-   - Inserts a new `copy sa dd` instruction after it
-   - This makes the value available in both A and D for the comparison
+**Test Results**: All 136 tests PASS at compile, assemble, and run levels.
 
-2. **Why this works**: The ND100 has no single instruction to load directly into D. By using `lda` to load into A, then copying A to D, we simulate loading into D while ensuring both values are available for comparison.
-
-3. **Scope limitation**: Only applies when `ldd` is immediately followed by `skp`. LONG types (which legitimately need `ldd` to load two consecutive words) are unaffected because they are NOT followed by immediate comparisons.
-
-**Test Results**: All 133 tests PASS at compile, assemble, and run levels.
-
-**Test Cases**:
-- `loop_test4`: Compares array elements in a loop with correct equality check
-- `108_ptr_deref_long`: Long pointer dereferencing (unaffected by optldd)
+**Test Cases Added**:
+- `122_nonleaf_intcmp`: Non-leaf function comparing identical int arrays
+- `123_other_llm_namecmp`: Test from other LLM's analysis (identical arrays)
+- `124_bug_namecmp_different`: Same function with different arrays (exit code 1)
 
 ---
 
