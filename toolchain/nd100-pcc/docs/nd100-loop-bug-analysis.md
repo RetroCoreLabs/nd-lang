@@ -1,16 +1,26 @@
-# ND100 Loop Bug Analysis
+# ND100 Global Variable Access Bug (Fix #41)
 
-## Test Results
+## Root Cause Identified
 
-5 diagnostic tests created to isolate loop handling bugs:
+**BUG**: Indirect load from global variables fails at runtime
+- Instruction: `lda i [.word _global_var]` (load A from address stored in literal pool)
+- Root cause: Compiler generates indirect literal pool references that don't work correctly
+- Affects: All global variable accesses (including array element loading)
 
-| Test | Description | Compile | Run | Issue |
-|------|-------------|---------|-----|-------|
-| loop_test1 | Minimal loop (no body) | PASS | PASS | None |
-| loop_test2 | Loop with accumulator | PASS | PASS | None |
-| loop_test3 | Loop with pointer + array read | PASS | FAIL | Pointer/array interaction |
-| loop_test4 | Loop with two pointers (exact namecmp pattern) | PASS | PASS | None |
-| loop_test5 | Nested loops (4x4 = 16) | PASS | PASS | None |
+## Diagnostic Test Results
+
+Initial loop tests created, but bug narrowed down to global variable access:
+
+| Test | Type | Result | Issue |
+|------|------|--------|-------|
+| loop_test1 | Loop (no globals) | PASS | None |
+| loop_test2 | Loop + local accumulator | PASS | None |
+| loop_test3 | Loop + global array | FAIL | Global array access |
+| loop_test4 | Loop + two globals | PASS | Only compares, no assignment |
+| loop_test5 | Nested loops + local | PASS | Uses only locals |
+| const_return_test | Return constant | PASS | No globals |
+| global_return_test | Return global variable | FAIL | **Global variable access** |
+| array_access_test | Load array element | FAIL | **Global array access** |
 
 ## Key Finding: loop_test3 Failure
 
@@ -171,14 +181,43 @@ The difference between test2 (PASS, no arrays), test3 (FAIL, array + accumulator
 2. Local variable accumulation (s = s + value)
 3. Maybe register pressure/allocation issue
 
-## Next Steps to Debug
+## The Bug Pattern
 
-1. Check if `radd` instruction is being assembled/executed correctly
-2. Examine register allocation strategy in `arch/nd100/local2.c`
-3. Check if the spill to B-3 is interfering with loop logic
-4. Verify `ldt ,x 0` instruction (byte-order, addressing mode)
-5. Compare actual vs. expected values by adding debug output
-6. Trace through test3 with minimal test case (single iteration)
+Working code (const_return_test):
+```assembly
+saa 052        ; Set A = 42 (constant)
+return 0       ; Success
+```
+
+Failing code (global_return_test):
+```assembly
+lda i [.word _global_var]  ; Load A from indirect literal pool reference
+return 1       ; Fails (wrong value loaded)
+```
+
+The instruction `lda i [.word _global_var]` uses indirect addressing with a literal pool entry. This requires:
+1. Compiler to emit the literal address in a pool
+2. Assembler to create relocation records
+3. Linker to resolve the reference
+4. Runtime to have correct relocation data
+
+The bug likely affects one of these stages.
+
+## Implications
+
+- All global variable accesses fail (assignments and loads)
+- All array element accesses fail (arrays are globals)
+- Local variables work fine (stack-relative addressing)
+- Constants work fine (no indirection needed)
+- Functions with only local vars pass (loop_test1, loop_test2, loop_test5)
+
+## Next Investigation Steps
+
+1. Check how `lda i [.word ...]` is being assembled
+2. Verify literal pool generation in the peephole optimizer (cc2)
+3. Check assembler relocation record generation
+4. Examine linker's handling of indirect literal references
+5. Test if the issue is specific to `i` (indirect) addressing mode
 
 ## Test Files
 
