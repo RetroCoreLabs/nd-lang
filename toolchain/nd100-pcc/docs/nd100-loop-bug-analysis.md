@@ -125,13 +125,60 @@ The root cause is likely in how local variables are being allocated on the stack
 3. These spill locations may be overlapping with caller arguments or other live data
 4. When test3 returns, the value stored at B-4 may be clobbered or incorrectly retrieved
 
+## Investigation Findings
+
+### Assembly Pattern Comparison
+
+Both test2 (PASS) and test3 (FAIL) generate identical spill patterns during loop increment:
+```
+L257 (increment section):
+    lda ,b -1           ; load i
+    sta ,b -3           ; spill old i to B-3 (FOREFF, should be optimized away)
+    lda ,b -1           ; reload i
+    aaa 01              ; i++
+    sta ,b -1           ; store back
+    jmp i [.word L261]  ; back to condition
+```
+
+This appears to be unnecessary code for a FOREFF post-increment that discards the old value.
+
+### Critical Difference: test3 Array Access
+
+test3 uses array access in the loop body:
+```
+ldx ,b 2            ; load pointer to array
+lda ,b -1           ; load index i
+radd sa dx          ; compute pointer + i (result in X)
+ldt ,x 0            ; load a[i]
+lda ,b -2           ; load accumulator s
+radd st da          ; compute s + a[i]
+sta ,b -2           ; store new s
+```
+
+test4 uses IDENTICAL array access pattern but PASSES:
+```
+ldx ,b 2            ; load first pointer
+lda ,b -1           ; load index i
+radd sa dx          ; compute address
+lda ,x 0            ; load from address
+... (similar for second pointer)
+```
+
+### Key Insight
+
+The difference between test2 (PASS, no arrays), test3 (FAIL, array + accumulator), and test4 (PASS, two arrays, no accumulator) suggests the bug involves the COMBINATION of:
+1. Pointer arithmetic (radd with memory operand)
+2. Local variable accumulation (s = s + value)
+3. Maybe register pressure/allocation issue
+
 ## Next Steps to Debug
 
-1. Check `arch/nd100/code.c` - function prologue/epilogue generation
-2. Check `arch/nd100/local2.c` - stack frame allocation logic
-3. Verify that spill locations (B-3, B-4) don't overlap with caller's argument area
-4. Trace test3 execution in the emulator with detailed register/memory dumps
-5. Compare stack frame layouts between test2 (PASS) and test3 (FAIL)
+1. Check if `radd` instruction is being assembled/executed correctly
+2. Examine register allocation strategy in `arch/nd100/local2.c`
+3. Check if the spill to B-3 is interfering with loop logic
+4. Verify `ldt ,x 0` instruction (byte-order, addressing mode)
+5. Compare actual vs. expected values by adding debug output
+6. Trace through test3 with minimal test case (single iteration)
 
 ## Test Files
 
