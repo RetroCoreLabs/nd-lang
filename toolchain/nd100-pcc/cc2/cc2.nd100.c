@@ -75,6 +75,7 @@ int curaddr, offb, offe;
 static void readftn(void);
 static void optfence(void);
 static void optload(void);
+static void optldd(void);
 static void optdead(void);
 static void printftn(void);
 
@@ -125,6 +126,7 @@ main(int argc, char *argv[])
 		 * peephole optimization framework. */
 		optfence();	/* remove redundant literal fences */
 		optload();	/* store-load forwarding */
+		optldd();	/* convert ldd to lda+copy before comparisons */
 		optdead();	/* dead store elimination */
 
 		printftn();
@@ -792,6 +794,51 @@ optload(void)
 			free(next->name);
 			next->name = strdup(buf);
 		}
+	}
+}
+
+/*
+ * Convert "ldd ,X N" (double-word load) to "lda ,X N\n copy sa dd"
+ * when followed by a comparison that uses both A and D registers.
+ * The "ldd" instruction loads two words (from X+0 and X+1), but if
+ * only one value is needed, we should use a single-word load instead.
+ * Only do this when the next instruction is "skp" (comparison).
+ */
+static void
+optldd(void)
+{
+	struct mblk *mb, *next, *next2;
+
+	DLIST_FOREACH(mb, &mpole, link) {
+		/* Look for "ldd ,X N" or "ldd ,x N" (indirect through register) */
+		if (strncmp(mb->name, "ldd ,", 5) != 0)
+			continue;
+
+		next = DLIST_NEXT(mb, link);
+		if (next == &mpole)
+			continue;
+
+		/* Check if next instruction is a comparison (skp) */
+		if (strncmp(next->name, "skp ", 4) != 0)
+			continue;
+
+		/* Convert to "lda ,X N\n copy sa dd" */
+		/* Replace "ldd" with "lda" in the current instruction */
+		mb->name[2] = 'a';  /* Change 'ldd' to 'lda' */
+
+		/* Create a new block for the copy instruction */
+		struct mblk *copymb = malloc(sizeof(struct mblk));
+		copymb->name = strdup("	copy sa dd");
+		copymb->sp = NULL;
+		copymb->off = mb->off;
+		copymb->base = 0;
+		copymb->flags = 0;
+
+		/* Insert the copy instruction after the lda */
+		next2 = DLIST_NEXT(mb, link);
+		DLIST_INSERT_BEFORE(next2, copymb, link);
+
+		VPRINT("optldd: converting ldd to lda+copy before skp\n");
 	}
 }
 

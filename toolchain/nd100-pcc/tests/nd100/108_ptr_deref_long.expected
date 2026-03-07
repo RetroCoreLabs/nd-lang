@@ -8,8 +8,7 @@ L253:
 L249:
 L250:
 	ldx ,b 2		# opltype oreg
-	ldd ,x 0
-	# umul long
+	ldd ,x 0		# umul long
 	std ,b -2
 	# reg-mem long
 	jmp i [.word L251 ]

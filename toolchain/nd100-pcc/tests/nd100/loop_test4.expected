@@ -34,7 +34,8 @@ L256:
 	ldx ,b 4		# opltype oreg
 	ldt ,b -1		# opltype oreg
 	radd st dx	# opsimp
-	ldd ,x 0		# umul
+	lda ,x 0		# umul
+		copy sa dd
 	skp da ueq sd
 	jmp i [.word L265 ]
 	jmp L258
