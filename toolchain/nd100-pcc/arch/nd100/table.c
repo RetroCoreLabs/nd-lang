@@ -171,6 +171,16 @@ struct optab table[] = {
 		"	skp dUL eql 0\n"
 		"	  jmp i [.word LC ]\nZq", },
 
+/* Fix #44: EQ with SBREG (long) vs SCON/ICON (non-zero constant) - DISABLED
+   This is complex because we need to load the constant and compare two 32-bit values.
+   The proper solution requires implementing constant loading into register pairs.
+   For now, this comparison is not supported - FIXME.
+*/
+
+/* Fix #44: NE with SBREG (long) vs SCON/ICON (non-zero constant) - DISABLED
+   Same issue as above - requires loading 32-bit constant properly.
+*/
+
 /* GE signed: skip if NOT(a >= b) = skip if a < b */
 { GE,	FOREFF,
 	SAREG,	TSWORD,
@@ -369,6 +379,15 @@ struct optab table[] = {
 	SCON,	TWORD|TCHAR|TUCHAR|TPOINT,
 		NEEDS(NREG(A,1), NEVER(RegD)),	RESC1,
 		"	ldZA AR		# opltype\n", },
+
+/* Fix #44: long constant -> Areg (32-bit int constants like -32768) */
+{ OPLTYPE,	INAREG,
+	SANY,	TANY,
+	SCON,	TLONG|TULONG,
+		NEEDS(NREG(A,2), NRES(RegA), NEVER(RegD)),	RESC1,
+		"	ldZA UR		# long con upper\n"
+		"	copy sa dd\n"
+		"	ldZA AR		# long con lower\n", },
 
 /* Reg -> Reg (A class) */
 { OPLTYPE,	INAREG,

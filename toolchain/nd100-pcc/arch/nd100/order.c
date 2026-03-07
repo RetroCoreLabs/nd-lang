@@ -178,6 +178,13 @@ setorder(NODE *p)
 	if (optype(lo) != BITYPE)
 		return 0;
 
+	/* Fix #44: Ensure SCONV operations are evaluated first so the
+	 * comparison templates can match register-to-register comparisons.
+	 * When left operand is SCONV, evaluate it first to produce a register.
+	 */
+	if (p->n_left && p->n_left->n_op == SCONV)
+		return 1;	/* left first */
+
 	lc = gclass(p->n_left->n_type);
 	rc = gclass(p->n_right->n_type);
 
