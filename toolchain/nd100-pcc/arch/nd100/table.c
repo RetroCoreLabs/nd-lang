@@ -665,6 +665,13 @@ struct optab table[] = {
 		NEEDS(NREG(B,1), NSL(B), NLEFT(RegX)),	RESC1,
 		"ZH # umul long\n", },
 
+/* WORD array element -> INBREG (load single word, copy to D) */
+{ UMUL,	INBREG,
+	SANY,	TANY,
+	SOREG,	TWORD,
+		NEEDS(NREG(B,1)),	RESC1,
+		"	lda AR\n	copy sa dd\n		# umul word\n", },
+
 /*
  * Subroutine calls.
  */
