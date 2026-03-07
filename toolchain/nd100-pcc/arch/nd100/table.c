@@ -199,6 +199,14 @@ struct optab table[] = {
 		0,	RNOP,
 		"	bskp one 0170 da\n	  jmp i [.word LC ]\nZq", },
 
+/* Fix #46: Long comparison templates for memory-based longs (OREG)
+   These use the ZJ zzzcode which calls twolcomp() for multi-word comparison logic.
+   DISABLED: The ZJ handler doesn't properly handle OREG operands - it expects
+   values to be in AL/AR register pairs, but OREG comparisons pass memory addresses.
+   Would need to modify twolcomp() or create new helper function to handle.
+   For now, these tests remain XFAIL.
+*/
+
 /* LE signed: skip if NOT(a <= b) = skip if b < a */
 { LE,	FOREFF,
 	SAREG,	TSWORD,
