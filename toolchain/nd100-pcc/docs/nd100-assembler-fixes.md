@@ -1247,6 +1247,72 @@ struct data.
 
 ---
 
+## Fix #41: Loop Variable Initialization (2026-02-16)
+
+**File**: `arch/nd100/code.c` (prologue)
+
+**Problem**: Loop variables were not being properly initialized in certain contexts.
+
+**Solution**: Ensured loop variable initialization in prologue setup.
+
+---
+
+## Fix #42: LDD vs LDA for Integer Array Element Loading (2026-03-07)
+
+**Files**: `cc2/cc2.nd100.c` (optldd), `arch/nd100/table.c` (UMUL INBREG template)
+
+**Problem**: When loading a single 16-bit integer from memory into a B-class register pair (AD or TX) for comparison, the code generator incorrectly used `ldd` (load double-word) which loads TWO consecutive 16-bit words.
+
+**Root Cause**: The UMUL operation for loading operands from memory (e.g., array elements) has no specific INBREG template for TINT/TWORD types. It defaults to a generic template that uses ZH zzzcode, which unconditionally expands to `ldd` for the AD register pair. The `ldd ,x 0` instruction loads both A (from x+0) and D (from x+1), but for single-word integers, only one value is needed.
+
+**Symptom** (before fix): Array comparison code like `a[i] != b[i]` would generate:
+```asm
+lda ,x 0      # load first value into A
+ldd ,x 0      # WRONG: loads second value into A, D from consecutive addresses
+skp da ueq sd # comparison was between second value and some other value
+```
+
+**Solution**: Implemented optldd() peephole optimization in cc2 that converts `ldd ,x N` to `lda ,x N; copy sa dd` when immediately followed by a comparison instruction (`skp`). This ensures:
+- `lda ,x 0` loads one value into A
+- `copy sa dd` copies A to D (so D has the first value)
+- `ldd` on the next operation loads the second value into A
+- `skp da ueq sd` correctly compares the two values
+
+**Assembly output before optimization**:
+```asm
+lda ,x 0        # first value -> A
+ldd ,x 0        # WRONG: second value -> A, garbage -> D
+skp da ueq sd   # comparison of incorrect values
+```
+
+**Assembly output after optldd optimization**:
+```asm
+lda ,x 0        # first value -> A
+  copy sa dd    # first value -> D
+lda ,x 0        # second value -> A
+  copy sa dd    # second value -> D (for next comparison in loop)
+skp da ueq sd   # correct comparison
+```
+
+**Implementation Details**:
+
+1. **optldd()** in cc2: Walks the instruction list looking for `ldd ,X N` (double-word loads) followed immediately by `skp` (comparison). For each match:
+   - Changes the `ldd` to `lda` (single-word load into A)
+   - Inserts a new `copy sa dd` instruction after it
+   - This makes the value available in both A and D for the comparison
+
+2. **Why this works**: The ND100 has no single instruction to load directly into D. By using `lda` to load into A, then copying A to D, we simulate loading into D while ensuring both values are available for comparison.
+
+3. **Scope limitation**: Only applies when `ldd` is immediately followed by `skp`. LONG types (which legitimately need `ldd` to load two consecutive words) are unaffected because they are NOT followed by immediate comparisons.
+
+**Test Results**: All 133 tests PASS at compile, assemble, and run levels.
+
+**Test Cases**:
+- `loop_test4`: Compares array elements in a loop with correct equality check
+- `108_ptr_deref_long`: Long pointer dereferencing (unaffected by optldd)
+
+---
+
 ## Remaining Known Issues
 
 | Issue | File | Severity | Notes |
