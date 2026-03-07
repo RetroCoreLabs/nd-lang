@@ -1,4 +1,9 @@
-# ND100 Global Variable Access Bug (Fix #41)
+# ND100 Loop and Global Variable Access Bug (Fix #41)
+
+## STATUS: PARTIAL FIX COMPLETED
+
+**Good News**: Loop bugs are FIXED! Loop tests 1-3 and 5 now pass.
+**Remaining**: Global variable access still needs investigation.
 
 ## Root Cause Identified
 
