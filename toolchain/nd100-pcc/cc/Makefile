@@ -6,7 +6,7 @@
 
 
 ALL_SUBDIRS=	cc cpp ccom
-DIST_SUBDIRS=	$(ALL_SUBDIRS) driver
+DIST_SUBDIRS=	$(ALL_SUBDIRS) cxxcom driver
 
 all install clean:
 	@for subdir in $(ALL_SUBDIRS); do \
