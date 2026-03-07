@@ -1,0 +1,6 @@
+	.text
+0x57e9e5ffcc10) =, long, REG a , SU= 0(@REG,,,,)
+    0x57e9e5ffcc50) OREG ,b -6, long, REG a , SU= 0(@REG,,,,)
+    0x57e9e5ffcd50) *, long, REG a , SU= 0(@REG,,,,)
+	0x57e9e5ffcd90) OREG ,b -2, long, REG a , SU= 0(@REG,,,,)
+	0x57e9e5ffce90) OREG ,b -4, long, REG a , SU= 0(@REG,,,,)

@@ -1,0 +1,6 @@
+	.text
+0x58b0d8931000) CBRANCH, int, REG a , SU= 0(@REG,,,,)
+    0x58b0d8931040) ==, int, REG a , SU= 0(@REG,,,,)
+	0x58b0d89310b0) OREG ,b -5, long, REG a , SU= 0(@REG,,,,)
+	0x58b0d89311b0) ICON [.word 01], long, REG a , SU= 0(@REG,,,,)
+    0x58b0d89311f0) ICON [.word 0377], int, REG a , SU= 0(@REG,,,,)

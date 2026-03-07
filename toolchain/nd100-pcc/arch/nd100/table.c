@@ -240,6 +240,34 @@ struct optab table[] = {
 		0,	RNOP,
 		"	skp dAL mlst sAR\n	  jmp i [.word LC ]\nZq", },
 
+/* Fix #45: Pointer comparison operators - DISABLED due to regression in 115_itoa
+   These templates were causing char pointer code to be incorrectly optimized.
+   Need more specific type matching to avoid overlap with TPTRTO|TCHAR|TUCHAR.
+
+{ ULT,	FOREFF,
+	SOREG,	TPOINT|TWORD,
+	SAREG,	TPOINT|TWORD,
+		0,	RNOP,
+		"	skp dAL mgre sAR\n	  jmp i [.word LC ]\nZq", },
+
+{ ULE,	FOREFF,
+	SOREG,	TPOINT|TWORD,
+	SAREG,	TPOINT|TWORD,
+		0,	RNOP,
+		"	skp dAR mlst sAL\n	  jmp i [.word LC ]\nZq", },
+
+{ UGT,	FOREFF,
+	SOREG,	TPOINT|TWORD,
+	SAREG,	TPOINT|TWORD,
+		0,	RNOP,
+		"	skp dAR mgre sAL\n	  jmp i [.word LC ]\nZq", },
+
+{ UGE,	FOREFF,
+	SOREG,	TPOINT|TWORD,
+	SAREG,	TPOINT|TWORD,
+		0,	RNOP,
+		"	skp dAL mlst sAR\n	  jmp i [.word LC ]\nZq", },
+*/
 
 /*
  * All ASSIGN entries.
