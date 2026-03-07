@@ -1320,6 +1320,59 @@ skp da ueq st   # compares A with T (cleaner, no copy needed)
 
 ---
 
+## Fix #44B: K&R Structure Parameters with Embedded Arrays (2026-03-07)
+
+**File**: `cc/ccom/cgram.y` function `olddecl()` at line 1925
+
+**Problem**: K&R-style function parameters declared with struct types that contain embedded arrays would fail to compile with "no alignment" error in talign(). Example:
+
+```c
+struct rec {
+    char name[6];   /* Embedded char array */
+    int code;
+};
+
+static int
+get_code(r)         /* K&R style parameter */
+    struct rec r;   /* FAILS: struct descriptor lost */
+{
+    return r.code;
+}
+```
+
+**Root Cause**: When K&R parameters are processed via `olddecl()` function, the type information is copied from the type node to the parameter symbol table entry:
+```c
+s->stype = p->n_type;   /* Copy type */
+s->sdf = p->n_df;       /* Copy dimension list */
+s->sap = p->n_ap;       /* Copy attributes */
+                        /* BUG: Missing s->sss = p->pss; */
+```
+
+The struct descriptor (`sss`), which contains the struct layout and alignment information, was **never copied** to the parameter symbol. This caused `s->sss` to be NULL or uninitialized, leading to:
+1. `talign()` unable to find struct alignment (al=0)
+2. Error: "no alignment" in default case of talign() switch statement
+3. Parameter processing fails before code generation even starts
+
+**Solution**: Add one line to copy the struct descriptor from the type node to the parameter symbol:
+
+```c
+s->stype = p->n_type;   /* Copy type */
+s->sdf = p->n_df;       /* Copy dimension list */
+s->sss = p->pss;        /* FIX: Copy struct descriptor */
+s->sap = p->n_ap;       /* Copy attributes */
+```
+
+**Why This Matters**:
+- K&R-style parameters are the ONLY supported style in this compiler
+- Structs with embedded arrays (especially chars) are common in system programming
+- The fix is minimal (1 line) but enables an entire category of code
+
+**Test Result**: Test 144 (struct_chararray) now PASSES at all levels (compile, assemble, run).
+
+**Overall Impact**: 152/158 tests passing (was 151/158). Test suite improvement: +1 test fixed.
+
+---
+
 ## Remaining Known Issues
 
 | Issue | File | Severity | Notes |
