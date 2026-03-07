@@ -1,0 +1,8 @@
+<stdin>, line 10: compiler error: Cannot generate code, node 0x5f914947ad10 op U*
+	.text
+0x5f914947acd0) CBRANCH, int, REG a , SU= 0(@REG,,,,)
+    0x5f914947ad10) U*, int, TEMP 105 , SU= 0(@REG,,,,)
+	0x5f9149483560) +, PTR int, REG a , SU= 0(@REG,,,,)
+	    0x5f91494835e0) REG b, PTR int, REG a , SU= 0(@REG,,,,)
+	    0x5f91494835a0) ICON [.word 0177772], int, REG a , SU= 0(@REG,,,,)
+    0x5f914947aec0) ICON [.word 0377], int, REG a , SU= 0(@REG,,,,)
