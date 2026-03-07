@@ -1,5 +1,6 @@
 	.data
 _arr:
+	.word 052
 	.text
 _load_direct:
 	copy sl da

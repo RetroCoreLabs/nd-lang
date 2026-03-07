@@ -1,6 +1,16 @@
 	.data
 _name_a:
+	.word 0165
+	.word 0156
+	.word 0151
+	.word 0170
+	.word 00
 _name_b:
+	.word 0165
+	.word 0156
+	.word 0151
+	.word 0170
+	.word 00
 	.text
 _match:
 	copy sl da

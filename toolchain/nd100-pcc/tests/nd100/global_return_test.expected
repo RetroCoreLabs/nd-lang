@@ -1,5 +1,6 @@
 	.data
 _global_var:
+	.word 052
 	.text
 _return_global:
 	copy sl da
