@@ -649,7 +649,7 @@ struct optab table[] = {
 { UMUL,	INAREG,
 	SANY,	TANY,
 	SOREG,	TPOINT|TWORD,
-		NEEDS(NREG(A, 1), NSL(A), NLEFT(RegX)), RESC1,
+		NEEDS(NREG(A, 1), NSL(A), NLEFT(RegX), NEVER(RegD)), RESC1,
 		"	ldZA AR		# umul\n", },
 
 { UMUL,	INBREG,

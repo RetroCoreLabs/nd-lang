@@ -21,9 +21,8 @@ L252:
 	ldx ,b 3		# opltype oreg
 	ldt ,b -1		# opltype oreg
 	radd st dx	# opsimp
-	lda ,x 0		# umul
-		copy sa dd
-	skp da ueq sd
+	ldt ,x 0		# umul
+	skp da ueq st
 	jmp i [.word L261 ]
 	jmp L254
 L254:
