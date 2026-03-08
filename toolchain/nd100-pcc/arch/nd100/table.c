@@ -800,6 +800,15 @@ struct optab table[] = {
 		NEEDS(NREG(B,1), NSL(B), NLEFT(RegX)),	RESC1,
 		"	ldd AR		# umul long\n", },
 
+/* Fix #49: Long signed multiply via __lmul helper
+   Input: AD = left (A=MSW, D=LSW), TX = right (T=MSW, X=LSW)
+   Output: AD = result (A=MSW, D=LSW) */
+{ MUL,	INBREG,
+	SBREG,	TLONG,
+	SBREG,	TLONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RLEFT,
+		"	jpl i [.word __lmul ]\n", },
+
 /*
  * Subroutine calls.
  */
