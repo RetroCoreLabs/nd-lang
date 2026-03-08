@@ -760,26 +760,40 @@ relops(NODE *p)
 	l = getlr(p, 'L');
 	r = getlr(p, 'R');
 	ixp = qtable[p->n_op];
+	fprintf(stderr, "DEBUG relops: op=%d, left_type=0x%x, right_type=0x%x, ixp[0]=%d\n",
+		p->n_op, l->n_type, r->n_type, ixp[0]);
 	for (i = 0; ixp[i] >= 0; i++) {
 		q = &table[ixp[i]];
 
 		F2DEBUG(("relops: ixp %d\n", ixp[i]));
+		fprintf(stderr, "DEBUG relops template[%d]: idx=%d, lshape=%d rshape=%d ltype=0x%x rtype=0x%x\n",
+			i, ixp[i], n2osh(q->lshape), n2osh(q->rshape), q->ltype, q->rtype);
 		if (!acceptable(q))		/* target-dependent filter */
 			continue;
 
 		if (ttype(l->n_type, q->ltype) == 0 ||
-		    ttype(r->n_type, q->rtype) == 0)
+		    ttype(r->n_type, q->rtype) == 0) {
+			fprintf(stderr, "DEBUG relops template %d: type mismatch\n", ixp[i]);
 			continue; /* Types must be correct */
+		}
 
 		F2DEBUG(("relops got types\n"));
-		if ((shl = chcheck(l, n2osh(q->lshape), 0)) == SRNOPE)
+		if ((shl = chcheck(l, n2osh(q->lshape), 0)) == SRNOPE) {
+			fprintf(stderr, "DEBUG relops template %d: left shape mismatch (expected %s, got SRNOPE)\n",
+				ixp[i], srtyp[n2osh(q->lshape)]);
 			continue;
+		}
 		F2DEBUG(("relops lshape %d\n", shl));
 		F2WALK(p);
-		if ((shr = chcheck(r, n2osh(q->rshape), 0)) == SRNOPE)
+		if ((shr = chcheck(r, n2osh(q->rshape), 0)) == SRNOPE) {
+			fprintf(stderr, "DEBUG relops template %d: right shape mismatch (expected %s, got SRNOPE)\n",
+				ixp[i], srtyp[n2osh(q->rshape)]);
 			continue;
+		}
 		F2DEBUG(("relops rshape %d\n", shr));
 		F2WALK(p);
+		fprintf(stderr, "DEBUG relops template %d: MATCHED! (shl=%s(%d), shr=%s(%d))\n",
+			ixp[i], srtyp[shl], shl, srtyp[shr], shr);
 		if (hasneed(q->needs, cNREW) != 0)
 			break;
 

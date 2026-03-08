@@ -197,6 +197,11 @@ twolcomp(NODE *p)
 	int e = p->n_label;
 	int cb1, cb2;
 
+	fprintf(stderr, "DEBUG twolcomp: op=%d, left_op=%d, right_op=%d\n",
+		p->n_op,
+		p->n_left ? p->n_left->n_op : -1,
+		p->n_right ? p->n_right->n_op : -1);
+
 	cb1 = cb2 = 0;
 	u = p->n_op;
 	switch (p->n_op) {
