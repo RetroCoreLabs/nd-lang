@@ -199,13 +199,117 @@ struct optab table[] = {
 		0,	RNOP,
 		"	bskp one 0170 da\n	  jmp i [.word LC ]\nZq", },
 
-/* Fix #46: Long comparison templates for memory-based longs (OREG)
-   These use the ZJ zzzcode which calls twolcomp() for multi-word comparison logic.
-   DISABLED: The ZJ handler doesn't properly handle OREG operands - it expects
-   values to be in AL/AR register pairs, but OREG comparisons pass memory addresses.
-   Would need to modify twolcomp() or create new helper function to handle.
-   For now, these tests remain XFAIL.
+/* Fix #47: Long (32-bit) comparison templates
+   32-bit comparisons must be split into pairs of 16-bit comparisons via twolcomp().
+   Load memory-based longs (OREG) into register pairs (AD for left, TX for right),
+   then call ZJ which invokes twolcomp() to compare low then high words.
 */
+
+/* LT: signed less than - split into 16-bit comparisons */
+{ LT, FOREFF,
+	SOREG, TLONG,
+	SOREG, TLONG,
+		NEEDS(NREG(B,2)),	RNOP,
+		"	ldd AL		# load left long into AD\n"
+		"	ldt AR		# load right long (high) into T\n"
+		"	ldx UR		# load right long (low) into X\n"
+		"ZJ", },
+
+/* LE: signed less than or equal */
+{ LE, FOREFF,
+	SOREG, TLONG,
+	SOREG, TLONG,
+		NEEDS(NREG(B,2)),	RNOP,
+		"	ldd AL		# load left long into AD\n"
+		"	ldt AR		# load right long (high) into T\n"
+		"	ldx UR		# load right long (low) into X\n"
+		"ZJ", },
+
+/* GT: signed greater than */
+{ GT, FOREFF,
+	SOREG, TLONG,
+	SOREG, TLONG,
+		NEEDS(NREG(B,2)),	RNOP,
+		"	ldd AL		# load left long into AD\n"
+		"	ldt AR		# load right long (high) into T\n"
+		"	ldx UR		# load right long (low) into X\n"
+		"ZJ", },
+
+/* GE: signed greater than or equal */
+{ GE, FOREFF,
+	SOREG, TLONG,
+	SOREG, TLONG,
+		NEEDS(NREG(B,2)),	RNOP,
+		"	ldd AL		# load left long into AD\n"
+		"	ldt AR		# load right long (high) into T\n"
+		"	ldx UR		# load right long (low) into X\n"
+		"ZJ", },
+
+/* EQ: equal - split into 16-bit comparison */
+{ EQ, FOREFF,
+	SOREG, TLONG|TULONG,
+	SOREG, TLONG|TULONG,
+		NEEDS(NREG(B,2)),	RNOP,
+		"	ldd AL		# load left long into AD\n"
+		"	ldt AR		# load right long (high) into T\n"
+		"	ldx UR		# load right long (low) into X\n"
+		"	rsub sD da	# compute diff of low words\n"
+		"	rsub sX dd	# 32-bit subtract\n"
+		"	rora da		# combine into single value\n"
+		"	skp da ueq 0\n	  jmp i [.word LC ]\nZq", },
+
+/* NE: not equal - split into 16-bit comparison */
+{ NE, FOREFF,
+	SOREG, TLONG|TULONG,
+	SOREG, TLONG|TULONG,
+		NEEDS(NREG(B,2)),	RNOP,
+		"	ldd AL		# load left long into AD\n"
+		"	ldt AR		# load right long (high) into T\n"
+		"	ldx UR		# load right long (low) into X\n"
+		"	rsub sD da	# compute diff of low words\n"
+		"	rsub sX dd	# 32-bit subtract\n"
+		"	rora da		# combine into single value\n"
+		"	skp da eql 0\n	  jmp i [.word LC ]\nZq", },
+
+/* ULT: unsigned less than */
+{ ULT, FOREFF,
+	SOREG, TULONG,
+	SOREG, TULONG,
+		NEEDS(NREG(B,2)),	RNOP,
+		"	ldd AL		# load left long into AD\n"
+		"	ldt AR		# load right long (high) into T\n"
+		"	ldx UR		# load right long (low) into X\n"
+		"ZJ", },
+
+/* ULE: unsigned less than or equal */
+{ ULE, FOREFF,
+	SOREG, TULONG,
+	SOREG, TULONG,
+		NEEDS(NREG(B,2)),	RNOP,
+		"	ldd AL		# load left long into AD\n"
+		"	ldt AR		# load right long (high) into T\n"
+		"	ldx UR		# load right long (low) into X\n"
+		"ZJ", },
+
+/* UGT: unsigned greater than */
+{ UGT, FOREFF,
+	SOREG, TULONG,
+	SOREG, TULONG,
+		NEEDS(NREG(B,2)),	RNOP,
+		"	ldd AL		# load left long into AD\n"
+		"	ldt AR		# load right long (high) into T\n"
+		"	ldx UR		# load right long (low) into X\n"
+		"ZJ", },
+
+/* UGE: unsigned greater than or equal */
+{ UGE, FOREFF,
+	SOREG, TULONG,
+	SOREG, TULONG,
+		NEEDS(NREG(B,2)),	RNOP,
+		"	ldd AL		# load left long into AD\n"
+		"	ldt AR		# load right long (high) into T\n"
+		"	ldx UR		# load right long (low) into X\n"
+		"ZJ", },
 
 /* LE signed: skip if NOT(a <= b) = skip if b < a */
 { LE,	FOREFF,
