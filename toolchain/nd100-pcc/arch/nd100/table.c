@@ -274,15 +274,14 @@ struct optab table[] = {
 		"	rora da		# combine into single value\n"
 		"	skp da ueq 0\n	  jmp i [.word LC ]\nZq", },
 
-/* NE: not equal - for register-based longs */
+/* NE: not equal - for register-based longs
+   Uses twolcomp() via ZJ which handles NE operator correctly
+*/
 { NE, FOREFF,
 	SBREG, TLONG|TULONG,
 	SBREG, TLONG|TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"	rsub sD da	# compute diff of low words\n"
-		"	rsub sX dd	# 32-bit subtract\n"
-		"	rora da		# combine into single value\n"
-		"	skp da eql 0\n	  jmp i [.word LC ]\nZq", },
+		"ZJ", },
 
 /* LE signed: skip if NOT(a <= b) = skip if b < a */
 { LE,	FOREFF,

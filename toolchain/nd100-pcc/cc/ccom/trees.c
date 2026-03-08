@@ -2134,7 +2134,7 @@ andorbr(P1ND *p, int true, int false)
 	int o, lab;
 
 	lab = -1;
-	switch (o = p->n_op) { 
+	switch (o = p->n_op) {
 	case EQ:
 	case NE:
 		/*
