@@ -1,0 +1,1 @@
+Long constants in comparisons cause U* conversion errors (architectural limitation)
