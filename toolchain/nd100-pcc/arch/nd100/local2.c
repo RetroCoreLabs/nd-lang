@@ -197,53 +197,87 @@ twolcomp(NODE *p)
 	int e = p->n_label;
 	int cb1, cb2;
 
-	fprintf(stderr, "DEBUG twolcomp: op=%d, left_op=%d, right_op=%d\n",
-		p->n_op,
-		p->n_left ? p->n_left->n_op : -1,
-		p->n_right ? p->n_right->n_op : -1);
-
 	cb1 = cb2 = 0;
 	u = p->n_op;
 	switch (p->n_op) {
-	case NE:
-		cb1 = 0;
-		cb2 = NE;
-		break;
 	case EQ:
 		cb1 = NE;
 		cb2 = 0;
 		break;
-	case LE:
+	case NE:
+		cb1 = 0;
+		cb2 = NE;
+		break;
+	/*
+	 * Ordered comparisons: MSW first (skpbrL = A/T = MSW),
+	 * LSW tiebreaker (skpbrU = D/X = LSW, always unsigned).
+	 *
+	 * Step 1 (cb2 -> jmp e): MSW definitively TRUE
+	 * Step 2 (cb1 -> jmp s): MSW definitively FALSE
+	 * Step 3 (u   -> jmp e): LSW tiebreaker
+	 *
+	 * Each SKP "skips if condition met", so we need the
+	 * INVERSE condition as the skip (skip = "not yet decided").
+	 */
 	case LT:
-		u += (ULE-LE);
-		/* FALLTHROUGH */
-	case ULE:
-	case ULT:
-		cb1 = GT;
-		cb2 = LT;
+		cb2 = LE; cb1 = GE; u = ULE;
+		break;
+	case LE:
+		cb2 = LE; cb1 = GE; u = ULT;
+		break;
+	case GT:
+		cb2 = GE; cb1 = LE; u = UGE;
 		break;
 	case GE:
-	case GT:
-		u += (ULE-LE);
-		/* FALLTHROUGH */
-	case UGE:
+		cb2 = GE; cb1 = LE; u = UGT;
+		break;
+	case ULT:
+		cb2 = ULE; cb1 = UGE; u = ULE;
+		break;
+	case ULE:
+		cb2 = ULE; cb1 = UGE; u = ULT;
+		break;
 	case UGT:
-		cb1 = LT;
-		cb2 = GT;
+		cb2 = UGE; cb1 = ULE; u = UGE;
+		break;
+	case UGE:
+		cb2 = UGE; cb1 = ULE; u = UGT;
 		break;
 	}
-	if (p->n_op >= ULE)
-		cb1 += 4, cb2 += 4;
-	if (cb1) {
-		expand(p, 0, skpbrU[cb1-EQ]);
-		printf("	  jmp i [.word " LABFMT " ]\n", s);
-	}
-	if (cb2) {
-		expand(p, 0, skpbrU[cb2-EQ]);
+
+	if (p->n_op == EQ || p->n_op == NE) {
+		/*
+		 * EQ/NE: check both words, OR results.
+		 * Original algorithm: LSW first, MSW tiebreaker.
+		 */
+		if (cb1) {
+			expand(p, 0, skpbrU[cb1-EQ]);
+			printf("	  jmp i [.word " LABFMT " ]\n", s);
+		}
+		if (cb2) {
+			expand(p, 0, skpbrU[cb2-EQ]);
+			printf("	  jmp i [.word " LABFMT " ]\n", e);
+		}
+		expand(p, 0, skpbrL[u-EQ]);
+		printf("	  jmp i [.word " LABFMT " ]\n", e);
+	} else {
+		/*
+		 * Ordered: MSW first (skpbrL), LSW tiebreaker (skpbrU).
+		 * Step 1: if MSW shows definitively TRUE, branch to e
+		 * Step 2: if MSW shows definitively FALSE, jump to s
+		 * Step 3: MSW equal, LSW decides (unsigned)
+		 */
+		if (cb2) {
+			expand(p, 0, skpbrL[cb2-EQ]);
+			printf("	  jmp i [.word " LABFMT " ]\n", e);
+		}
+		if (cb1) {
+			expand(p, 0, skpbrL[cb1-EQ]);
+			printf("	  jmp i [.word " LABFMT " ]\n", s);
+		}
+		expand(p, 0, skpbrU[u-EQ]);
 		printf("	  jmp i [.word " LABFMT " ]\n", e);
 	}
-	expand(p, 0, skpbrL[u-EQ]);
-	printf("	  jmp i [.word " LABFMT " ]\n", e);
 	/* literal fence: flush all accumulated [.word] literals */
 	{
 		int f = getlab2();

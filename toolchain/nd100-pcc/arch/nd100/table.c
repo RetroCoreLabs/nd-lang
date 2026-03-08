@@ -199,81 +199,12 @@ struct optab table[] = {
 		0,	RNOP,
 		"	bskp one 0170 da\n	  jmp i [.word LC ]\nZq", },
 
-/* Fix #47: Long (32-bit) comparison templates
-   32-bit comparisons must be split into pairs of 16-bit comparisons via twolcomp().
-   Load memory-based longs (OREG) into register pairs (AD for left, TX for right),
-   then call ZJ which invokes twolcomp() to compare low then high words.
-*/
-
-/* Fix #50: Long comparisons using register pair constraints
-   Use SANY with specific register constraints to force loading into register pairs.
-*/
-
-/* LT: signed less than - local long variables (PTR|TLONG) */
-{ LT, FOREFF,
-	SOREG, TLONG|PTR,
-	SOREG, TLONG|PTR,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"ZJ", },
-
-/* LE: signed less than or equal - local long variables */
-{ LE, FOREFF,
-	SOREG, TLONG|PTR,
-	SOREG, TLONG|PTR,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"ZJ", },
-
-/* GT: signed greater than - local long variables */
-{ GT, FOREFF,
-	SOREG, TLONG|PTR,
-	SOREG, TLONG|PTR,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"ZJ", },
-
-/* GE: signed greater than or equal - local long variables */
-{ GE, FOREFF,
-	SOREG, TLONG|PTR,
-	SOREG, TLONG|PTR,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"ZJ", },
-
-/* ULT: unsigned less than - local long variables */
-{ ULT, FOREFF,
-	SOREG, TULONG|PTR,
-	SOREG, TULONG|PTR,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"ZJ", },
-
-/* ULE: unsigned less than or equal - local long variables */
-{ ULE, FOREFF,
-	SOREG, TULONG|PTR,
-	SOREG, TULONG|PTR,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"ZJ", },
-
-/* UGT: unsigned greater than - local long variables */
-{ UGT, FOREFF,
-	SOREG, TULONG|PTR,
-	SOREG, TULONG|PTR,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"ZJ", },
-
-/* UGE: unsigned greater than or equal - local long variables */
-{ UGE, FOREFF,
-	SOREG, TULONG|PTR,
-	SOREG, TULONG|PTR,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"ZJ", },
-
-/* Fallback templates for pure TLONG/TULONG (non-local) operands */
+/* Fix #51: Long (32-bit) ordered comparison templates
+   Operands arrive as UMUL(OREG, LONG) which the backend sees as SOREG TLONG.
+   NEEDS constraints force loading into register pairs AD (left) and TX (right).
+   ZJ calls twolcomp() which emits a 3-SKP sequence comparing high then low words. */
 
 /* LT: signed less than */
-{ LT, FOREFF,
-	SOREG, TLONG,
-	SOREG, TLONG,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"ZJ", },
-
 { LT, FOREFF,
 	SBREG, TLONG,
 	SBREG, TLONG,
@@ -282,12 +213,6 @@ struct optab table[] = {
 
 /* LE: signed less than or equal */
 { LE, FOREFF,
-	SOREG, TLONG,
-	SOREG, TLONG,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"ZJ", },
-
-{ LE, FOREFF,
 	SBREG, TLONG,
 	SBREG, TLONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
@@ -295,24 +220,12 @@ struct optab table[] = {
 
 /* GT: signed greater than */
 { GT, FOREFF,
-	SOREG, TLONG,
-	SOREG, TLONG,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"ZJ", },
-
-{ GT, FOREFF,
 	SBREG, TLONG,
 	SBREG, TLONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* GE: signed greater than or equal - pure TLONG operands */
-{ GE, FOREFF,
-	SOREG, TLONG,
-	SOREG, TLONG,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"ZJ", },
-
+/* GE: signed greater than or equal */
 { GE, FOREFF,
 	SBREG, TLONG,
 	SBREG, TLONG,
@@ -321,24 +234,12 @@ struct optab table[] = {
 
 /* ULT: unsigned less than */
 { ULT, FOREFF,
-	SOREG, TULONG,
-	SOREG, TULONG,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"ZJ", },
-
-{ ULT, FOREFF,
 	SBREG, TULONG,
 	SBREG, TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
 /* ULE: unsigned less than or equal */
-{ ULE, FOREFF,
-	SOREG, TULONG,
-	SOREG, TULONG,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"ZJ", },
-
 { ULE, FOREFF,
 	SBREG, TULONG,
 	SBREG, TULONG,
@@ -347,24 +248,12 @@ struct optab table[] = {
 
 /* UGT: unsigned greater than */
 { UGT, FOREFF,
-	SOREG, TULONG,
-	SOREG, TULONG,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"ZJ", },
-
-{ UGT, FOREFF,
 	SBREG, TULONG,
 	SBREG, TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
 /* UGE: unsigned greater than or equal */
-{ UGE, FOREFF,
-	SOREG, TULONG,
-	SOREG, TULONG,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"ZJ", },
-
 { UGE, FOREFF,
 	SBREG, TULONG,
 	SBREG, TULONG,
@@ -373,8 +262,8 @@ struct optab table[] = {
 
 /* EQ: equal - local long variables */
 { EQ, FOREFF,
-	SOREG, TLONG|TULONG|PTR,
-	SOREG, TLONG|TULONG|PTR,
+	SOREG, 0x428,
+	SOREG, 0x428,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"	rsub sD da	# compute diff of low words\n"
 		"	rsub sX dd	# 32-bit subtract\n"
@@ -402,8 +291,8 @@ struct optab table[] = {
 
 /* NE: not equal - local long variables */
 { NE, FOREFF,
-	SOREG, TLONG|TULONG|PTR,
-	SOREG, TLONG|TULONG|PTR,
+	SOREG, 0x428,
+	SOREG, 0x428,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 

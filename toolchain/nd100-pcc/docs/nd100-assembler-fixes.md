@@ -1628,3 +1628,87 @@ Future investigation should focus on:
 2. Whether rmcops() special handling can be conditioned on type
 3. Alternative semantic transformations that avoid NE for multi-word types
 
+---
+
+## Fix 47: Long (32-bit) Ordered Comparisons
+
+**Date:** 2026-03-08
+
+**Problem:**
+Long (32-bit) ordered comparisons (LT, LE, GT, GE for signed; ULT, ULE, UGT, UGE for unsigned)
+produced "Cannot generate code" errors because no matching templates existed for TLONG/TULONG
+comparison operators. Tests 151-154 and 156 failed.
+
+**Root Cause (3 parts):**
+
+1. **UMUL stripping in trees.c**: Two code blocks (Fix #47 at line ~2193 and Fix #50 at
+   line ~417) were stripping UMUL (dereference) nodes from comparison operands for LONG types.
+   This caused operands to arrive as naked address nodes (type PTR-to-LONG = 0x28) instead of
+   proper memory dereference nodes (type LONG = 0x08). Without UMUL, the backend could not
+   create OREG nodes, and no templates would match PTR-to-LONG.
+
+2. **Missing comparison templates in table.c**: No templates existed for ordered comparisons
+   (LT/LE/GT/GE/ULT/ULE/UGT/UGE) on TLONG/TULONG types. Added 8 new SBREG templates that
+   use NEEDS(NLEFT(RegAD), NRIGHT(RegTX)) constraints to force operands into register pairs,
+   then call ZJ (twolcomp handler) to emit the 3-SKP comparison sequence.
+
+3. **Wrong word order in twolcomp()**: The original twolcomp() algorithm checked words in
+   the wrong order for ND100. On ND100, AL='a'=MSW (most significant word) and UL='d'=LSW
+   (least significant word), which is inverted from the original PCC assumption where U=upper
+   and L=lower. The original algorithm checked LSW first (skpbrU table) and MSW last (skpbrL
+   table), producing incorrect results when MSW values differed.
+
+**Fix:**
+
+- **trees.c**: Removed both UMUL-stripping blocks. Operands now correctly arrive as
+  UMUL(OREG) nodes which the backend converts to OREG with type LONG.
+
+- **table.c** (line ~202): Added 8 new SBREG comparison templates:
+  ```c
+  { LT/LE/GT/GE, FOREFF,
+      SBREG, TLONG,
+      SBREG, TLONG,
+          NEEDS(NLEFT(RegAD), NRIGHT(RegTX)), RNOP,
+          "ZJ", },
+  { ULT/ULE/UGT/UGE, FOREFF,
+      SBREG, TULONG,
+      SBREG, TULONG,
+          NEEDS(NLEFT(RegAD), NRIGHT(RegTX)), RNOP,
+          "ZJ", },
+  ```
+  SBREG forces the framework to auto-load OREG operands into register pairs via OPLTYPE
+  templates before matching. NLEFT(RegAD) places left in A(MSW)/D(LSW), NRIGHT(RegTX)
+  places right in T(MSW)/X(LSW).
+
+- **local2.c twolcomp()**: Complete rewrite of the comparison algorithm:
+  - **EQ/NE**: Kept original algorithm (word order doesn't matter for equality).
+    Check both words with skpbrU, then final check with skpbrL.
+  - **Ordered comparisons**: New MSW-first algorithm:
+    - Step 1 (cb2): If MSW shows definitively TRUE, branch to target (skpbrL)
+    - Step 2 (cb1): If MSW shows definitively FALSE, skip to fall-through (skpbrL)
+    - Step 3 (u): MSW equal, LSW decides as unsigned tiebreaker (skpbrU)
+
+  Operator-to-condition mappings:
+  | Op  | cb2 (true) | cb1 (false) | u (tiebreak) |
+  |-----|-----------|-------------|--------------|
+  | LT  | LE        | GE          | ULE          |
+  | LE  | LE        | GE          | ULT          |
+  | GT  | GE        | LE          | UGE          |
+  | GE  | GE        | LE          | UGT          |
+  | ULT | ULE       | UGE         | ULE          |
+  | ULE | ULE       | UGE         | ULT          |
+  | UGT | UGE       | ULE         | UGE          |
+  | UGE | UGE       | ULE         | UGT          |
+
+**Files Modified:**
+- `cc/ccom/trees.c` - Removed two UMUL-stripping blocks
+- `arch/nd100/table.c` - Added 8 SBREG comparison templates (~line 202)
+- `arch/nd100/local2.c` - Rewrote twolcomp() with MSW-first algorithm
+- `mip/match.c` - Removed debug fprintf (cleanup only)
+
+**Tests:**
+- 6 new tests added: 151_long_ge, 152_long_le, 153_long_gt, 154_long_lt,
+  155_long_mul_simple, 156_long_ge_simple
+- All 6 PASS at compile, assemble, and run levels
+- No regressions: 163 PASS, 5 XFAIL, 0 FAIL (168 total)
+
