@@ -414,6 +414,26 @@ runtime:
 
 	p = blk(o, l, r, tdint);
 
+	/* Fix #50: Unwrap U* nodes from comparison operands for LONG types
+	   This handles cases where local LONG variables are wrapped in UMUL
+	   dereference nodes. Unwrap them before type processing and backend */
+	if ((p->n_op == LT || p->n_op == LE || p->n_op == GT || p->n_op == GE ||
+	     p->n_op == EQ || p->n_op == NE || p->n_op == ULT || p->n_op == ULE ||
+	     p->n_op == UGT || p->n_op == UGE)) {
+		if (p->n_left && p->n_left->n_op == UMUL &&
+		    (p->n_left->n_type == LONG || p->n_left->n_type == ULONG)) {
+			P1ND *inner = p->n_left->n_left;
+			p1nfree(p->n_left);
+			p->n_left = inner;
+		}
+		if (p->n_right && p->n_right->n_op == UMUL &&
+		    (p->n_right->n_type == LONG || p->n_right->n_type == ULONG)) {
+			P1ND *inner = p->n_right->n_left;
+			p1nfree(p->n_right);
+			p->n_right = inner;
+		}
+	}
+
 	actions = opact(p);
 
 	if (actions & PROML)

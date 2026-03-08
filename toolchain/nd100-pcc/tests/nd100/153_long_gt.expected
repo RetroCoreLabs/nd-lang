@@ -1,2 +1,103 @@
-<stdin>, line 6: syntax error
-<stdin>, line 8: cannot recover from earlier errors: goodbye!
+	.file "153_long_gt.c"
+	.text
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L253:
+L249:
+L250:
+	lda [.word 0144 ]
+	copy sa dd
+	lda [.word 00]
+	std ,b -2
+	# reg-mem long
+	lda [.word 062 ]
+	copy sa dd
+	lda [.word 00]
+	std ,b -4
+	# reg-mem long
+	copy sb da
+	aaa -(02)
+	copy sb dt
+	aat -(04)
+	skp dt mgre sa
+	jmp i [.word L255 ]
+	jmp L252
+L252:
+	saa 01		# opltype char con
+	sta ,b -5		# reg-mem int 
+	jmp i [.word L251 ]
+L255:
+	lda [.word 0113 ]
+	copy sa dd
+	lda [.word 00]
+	std ,b -2
+	# reg-mem long
+	lda [.word 0113 ]
+	copy sa dd
+	lda [.word 00]
+	std ,b -4
+	# reg-mem long
+	copy sb da
+	aaa -(02)
+	copy sb dt
+	aat -(04)
+	skp dt mlst sa
+	jmp i [.word L257 ]
+	jmp L254
+L254:
+	saa 02		# opltype char con
+	sta ,b -5		# reg-mem int 
+	jmp i [.word L251 ]
+L257:
+	lda [.word 031 ]
+	copy sa dd
+	lda [.word 00]
+	std ,b -2
+	# reg-mem long
+	lda [.word 062 ]
+	copy sa dd
+	lda [.word 00]
+	std ,b -4
+	# reg-mem long
+	copy sb da
+	aaa -(02)
+	copy sb dt
+	aat -(04)
+	skp dt mlst sa
+	jmp i [.word L259 ]
+	jmp L256
+L256:
+	saa 03		# opltype char con
+	sta ,b -5		# reg-mem int 
+	jmp i [.word L251 ]
+L259:
+	lda [.word 0177773 ]
+	copy sa dd
+	lda [.word 01777777777777777777777]
+	std ,b -2
+	# reg-mem long
+	lda [.word 0177761 ]
+	copy sa dd
+	lda [.word 01777777777777777777777]
+	std ,b -4
+	# reg-mem long
+	copy sb da
+	aaa -(02)
+	copy sb dt
+	aat -(04)
+	skp dt mgre sa
+	jmp i [.word L261 ]
+	jmp L258
+L258:
+	saa 04		# opltype char con
+	sta ,b -5		# reg-mem int 
+	jmp i [.word L251 ]
+L261:
+	stz ,b -5		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -5		# opltype oreg
+	jmp i [.word cret ]

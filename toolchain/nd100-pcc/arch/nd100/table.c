@@ -205,64 +205,131 @@ struct optab table[] = {
    then call ZJ which invokes twolcomp() to compare low then high words.
 */
 
+/* Fix #50: Long comparisons using register pair constraints
+   Use SANY with specific register constraints to force loading into register pairs.
+*/
+
 /* LT: signed less than - via twolcomp() */
+{ LT, FOREFF,
+	SOREG, TLONG,
+	SOREG, TLONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
+		"ZJ", },
+
+/* Alternative: signed less than - register operands - via twolcomp() */
 { LT, FOREFF,
 	SBREG, TLONG,
 	SBREG, TLONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* LE: signed less than or equal */
+/* LE: signed less than or equal - via twolcomp() */
+{ LE, FOREFF,
+	SOREG, TLONG,
+	SOREG, TLONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
+		"ZJ", },
+
+/* Alternative: signed less than or equal - register operands - via twolcomp() */
 { LE, FOREFF,
 	SBREG, TLONG,
 	SBREG, TLONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* GT: signed greater than */
+/* GT: signed greater than - via twolcomp() */
+{ GT, FOREFF,
+	SOREG, TLONG,
+	SOREG, TLONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
+		"ZJ", },
+
+/* Alternative: signed greater than - register operands - via twolcomp() */
 { GT, FOREFF,
 	SBREG, TLONG,
 	SBREG, TLONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* GE: signed greater than or equal */
+/* GE: signed greater than or equal - via twolcomp() */
+{ GE, FOREFF,
+	SOREG, TLONG,
+	SOREG, TLONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
+		"ZJ", },
+
+/* Alternative: signed greater than or equal - register operands - via twolcomp() */
 { GE, FOREFF,
 	SBREG, TLONG,
 	SBREG, TLONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* ULT: unsigned less than */
+/* ULT: unsigned less than - via twolcomp() */
+{ ULT, FOREFF,
+	SOREG, TULONG,
+	SOREG, TULONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
+		"ZJ", },
+
+/* Alternative: unsigned less than - register operands - via twolcomp() */
 { ULT, FOREFF,
 	SBREG, TULONG,
 	SBREG, TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* ULE: unsigned less than or equal */
+/* ULE: unsigned less than or equal - via twolcomp() */
+{ ULE, FOREFF,
+	SOREG, TULONG,
+	SOREG, TULONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
+		"ZJ", },
+
+/* Alternative: unsigned less than or equal - register operands - via twolcomp() */
 { ULE, FOREFF,
 	SBREG, TULONG,
 	SBREG, TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* UGT: unsigned greater than */
+/* UGT: unsigned greater than - via twolcomp() */
+{ UGT, FOREFF,
+	SOREG, TULONG,
+	SOREG, TULONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
+		"ZJ", },
+
+/* Alternative: unsigned greater than - register operands - via twolcomp() */
 { UGT, FOREFF,
 	SBREG, TULONG,
 	SBREG, TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* UGE: unsigned greater than or equal */
+/* UGE: unsigned greater than or equal - via twolcomp() */
+{ UGE, FOREFF,
+	SOREG, TULONG,
+	SOREG, TULONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
+		"ZJ", },
+
+/* Alternative: unsigned greater than or equal - register operands - via twolcomp() */
 { UGE, FOREFF,
 	SBREG, TULONG,
 	SBREG, TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* EQ/NE must use SBREG to avoid U* transformation issue */
-/* These will be matched after OREG values are loaded into register pairs */
+/* EQ: equal - for longs via SANY */
+{ EQ, FOREFF,
+	SOREG, TLONG|TULONG,
+	SOREG, TLONG|TULONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
+		"	rsub sD da	# compute diff of low words\n"
+		"	rsub sX dd	# 32-bit subtract\n"
+		"	rora da		# combine into single value\n"
+		"	skp da ueq 0\n	  jmp i [.word LC ]\nZq", },
 
 /* EQ: equal - for register-based longs */
 { EQ, FOREFF,
@@ -273,6 +340,13 @@ struct optab table[] = {
 		"	rsub sX dd	# 32-bit subtract\n"
 		"	rora da		# combine into single value\n"
 		"	skp da ueq 0\n	  jmp i [.word LC ]\nZq", },
+
+/* NE: not equal - via twolcomp() */
+{ NE, FOREFF,
+	SOREG, TLONG|TULONG,
+	SOREG, TLONG|TULONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
+		"ZJ", },
 
 /* NE: not equal - for register-based longs
    Uses twolcomp() via ZJ which handles NE operator correctly
