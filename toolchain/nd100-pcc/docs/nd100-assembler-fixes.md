@@ -1566,3 +1566,65 @@ These tests were created after Fixes #44-45 to document edge cases and verify sp
 | Long arithmetic | `arch/nd100/table.c`, `arch/nd100/local2.c` | Medium | 32-bit long comparisons/arithmetic not fully supported (Tests 129-131, 133, 150 XFAIL) |
 | Uninitialized stack var | `aout16.c:249` | Low | `aoutwsym` strbuf bytes 0-3 uninitialized (string table length prefix) |
 | No cleanup at exit | various | Low | Memory "still reachable" at exit (normal for one-shot tools) |
+
+---
+
+## Fix #47: Long NE Comparison Operator Transformation (2026-03-08, Investigation)
+
+**Files**: `arch/nd100/table.c`, `cc/ccom/trees.c`
+
+**Problem**: NE (not-equal) comparisons of long types fail with U* (dereference) error at frontend:
+```c
+long a = 1L, b = 2L;
+if (a != b)          /* FAILS: Cannot generate code, node op U* */
+    return 1;
+```
+
+**Root Causes Identified**:
+
+1. **EQ to NE Transformation** (trees.c:2131-2271, andorbr function):
+   - ALL if statement conditions are wrapped in NOT operator (xcbranch at cgram.y:2555)
+   - This wrapping causes EQ comparisons to be transformed to NE via andorbr():
+     - When NOT operator is processed, true/false parameters are swapped
+     - Swapped parameters trigger operator negation (p1negrel transform)
+     - EQ (operator 25) gets transformed to NE (operator 26)
+
+2. **NE Frontend Processing Failure** (trees.c:2357-2384, rmcops function):
+   - NE (and other logical operators) go through cstknode() temporary mechanism
+   - Creates TEMP node and assigns integer constants to it
+   - For multi-word types like LONG, this causes type system confusion
+   - Results in U* (dereference) transformation on pointer arithmetic operations
+
+**Evidence**:
+- `if (a == 0L)` works: comparison with 0 is special-cased, avoids NE transformation
+- `if (a == 1L)` fails: triggers EQ→NE transformation, NE processing fails
+- `if (a == b)` fails: same transformation and failure for two-variable comparison
+
+**Attempted Fix**:
+- Added NE template to table.c (line 280-284) using ZJ handler
+- Template never reached because error occurs at frontend semantic analysis level
+- Frontend error blocks backend template matching
+
+**Why Fix is Incomplete**:
+- Root cause is in compiler's expression tree building and operator transformation logic
+- Would require modification of either:
+  1. rmcops() to handle NE differently for LONG types
+  2. andorbr() to avoid EQ→NE transformation for multi-word comparisons
+  3. cstknode() mechanism to properly handle LONG type assignments
+- Changes to core semantic analysis carry high regression risk
+
+**Current Status**:
+- NE template added but not reachable due to frontend error
+- EQ comparisons work around the issue (exception: EQ with non-zero constants, handled in Fix #44)
+- NE comparisons of longs cannot currently be used
+
+**Workaround**:
+- Rewrite `if (a != b)` as `if (!(a == b))` (explicit NOT of EQ comparison)
+- Avoids NE operator, uses working EQ template
+
+**Recommendation**:
+Future investigation should focus on:
+1. Why cstknode() creates incorrect types for LONG comparisons
+2. Whether rmcops() special handling can be conditioned on type
+3. Alternative semantic transformations that avoid NE for multi-word types
+
