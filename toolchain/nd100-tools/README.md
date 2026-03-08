@@ -9,11 +9,11 @@ Development tools for the Norsk Data ND-100 minicomputer, targeting the a.out16 
 | [nd100-ld](nd100-ld/) | Two-pass linker for a.out16 object files |
 | [nd100-dump](nd100-dump/) | a.out16 object file and executable inspector |
 | [nd100-libc](nd100-libc/) | Minimal C standard library for bare-metal ND-100 |
-| [nd100-mkfs](nd100-mkfs/) | SMD boot block and bootable disk image creator |
+| [nd100-mkfs](nd100-mkfs/) | ~~SMD boot block and disk image creator~~ **(deprecated, use [nd-bsd mkfs](../nd-bsd/))** |
 
 ## Prerequisites
 
-The host tools (nd100-ld, nd100-dump, mkboot) build with any standard C compiler. The nd100-libc and nd100-mkfs boot block require the full ND-100 cross-compilation toolchain:
+The host tools (nd100-ld, nd100-dump) build with any standard C compiler. The nd100-libc library requires the full ND-100 cross-compilation toolchain:
 
 | Tool | Default Path | config.mk Variable |
 |------|--------------|--------------------|
@@ -29,7 +29,7 @@ make                # Build all components (nd100-ld, nd100-dump, nd100-libc)
 make nd100-ld       # Build linker only
 make nd100-dump     # Build object inspector only
 make nd100-libc     # Build C library (requires cross-toolchain)
-make nd100-mkfs     # Build boot tools (mkboot + boot block)
+make nd100-mkfs     # Build boot tools (DEPRECATED, use nd-bsd mkfs)
 ```
 
 ## Testing
@@ -40,7 +40,7 @@ make test           # Run all test suites
 # Or individually:
 cd nd100-ld/tests && ./run_tests.sh      # 54 linker tests
 cd nd100-libc/tests && ./run_tests.sh    # libc tests (requires cross-toolchain + emulator)
-cd nd100-mkfs && make test               # SMD boot test (requires cross-toolchain + emulator)
+cd nd100-mkfs && make test               # SMD boot test (DEPRECATED)
 ```
 
 ## Cleaning
@@ -71,7 +71,7 @@ nd100-tools/
 ├── nd100-ld/           Linker (src/, lib/, tests/, docs/)
 ├── nd100-dump/         Object file inspector
 ├── nd100-libc/         C standard library (src/, include/, tests/, docs/)
-├── nd100-mkfs/         SMD boot block and disk image tools (boot/, src/, tests/, docs/)
+├── nd100-mkfs/         SMD boot block and disk image tools (DEPRECATED)
 └── docs/               Cross-project documentation
 ```
 
