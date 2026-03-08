@@ -390,10 +390,10 @@ fi
 
 # Test: Normal output has expected symbol count
 nsyms=$(count_symbols "$TMPDIR/loc.out")
-if [ "$nsyms" = "2" ]; then
-    pass "normal link: 2 global symbols"
+if [ "$nsyms" = "5" ]; then
+    pass "normal link: 5 global symbols (2 user + 3 linker-defined)"
 else
-    fail "normal symbol count" "expected 2, got $nsyms"
+    fail "normal symbol count" "expected 5, got $nsyms"
 fi
 
 echo
@@ -714,6 +714,78 @@ if [ -f test_common.s ]; then
     fi
 else
     skip_test "test_common.s not found"
+fi
+
+echo
+
+# ============================================================
+# Category: Linker-Defined Symbols (_etext, _edata, _end)
+# ============================================================
+echo "--- Linker-Defined Symbols ---"
+
+# Test: _etext/_edata/_end values correct
+assemble t_endsyms.s "$TMPDIR/endsyms.o"
+if link_ok "$TMPDIR/endsyms.out" "$TMPDIR/endsyms.o"; then
+    val_etext=$(get_symbol_value "$TMPDIR/endsyms.out" "_etext")
+    val_edata=$(get_symbol_value "$TMPDIR/endsyms.out" "_edata")
+    val_end=$(get_symbol_value "$TMPDIR/endsyms.out" "_end")
+    if [ "$val_etext" = "0000002" ] && [ "$val_edata" = "0000003" ] && [ "$val_end" = "0000003" ]; then
+        pass "_etext/_edata/_end values correct"
+    else
+        fail "_etext/_edata/_end values" "expected 0000002/0000003/0000003, got $val_etext/$val_edata/$val_end"
+    fi
+else
+    fail "_etext/_edata/_end link"
+fi
+
+# Test: _end reference resolves
+assemble t_endsyms_ref.s "$TMPDIR/endsyms_ref.o" -u
+if link_ok "$TMPDIR/endsyms_ref.out" "$TMPDIR/endsyms_ref.o"; then
+    if check_symbol "$TMPDIR/endsyms_ref.out" "_end"; then
+        pass "_end reference resolves"
+    else
+        fail "_end reference resolves" "_end symbol not in output"
+    fi
+else
+    fail "_end reference resolves" "link failed"
+fi
+
+# Test: User override wins
+assemble t_endsyms_override.s "$TMPDIR/endsyms_override.o"
+if link_ok "$TMPDIR/endsyms_override.out" "$TMPDIR/endsyms_override.o"; then
+    val_end=$(get_symbol_value "$TMPDIR/endsyms_override.out" "_end")
+    if [ "$val_end" = "0000001" ]; then
+        pass "user-defined _end overrides linker"
+    else
+        fail "user-defined _end overrides linker" "expected 0000001, got $val_end"
+    fi
+else
+    fail "user-defined _end overrides linker" "link failed"
+fi
+
+# Test: -r mode skips linker-defined symbols
+assemble t_endsyms.s "$TMPDIR/endsyms_r.o"
+if link_ok "$TMPDIR/endsyms_r.out" -r "$TMPDIR/endsyms_r.o"; then
+    if check_no_symbol "$TMPDIR/endsyms_r.out" "_etext"; then
+        pass "-r mode skips _etext/_edata/_end"
+    else
+        fail "-r mode skips _etext/_edata/_end" "_etext found in relocatable output"
+    fi
+else
+    fail "-r mode skips _etext/_edata/_end" "link failed"
+fi
+
+# Test: Common allocation affects _end
+assemble t_endsyms_common.s "$TMPDIR/endsyms_common.o" -u
+if link_ok "$TMPDIR/endsyms_common.out" "$TMPDIR/endsyms_common.o"; then
+    val_end=$(get_symbol_value "$TMPDIR/endsyms_common.out" "_end")
+    if [ "$val_end" = "0000005" ]; then
+        pass "common allocation included in _end"
+    else
+        fail "common allocation included in _end" "expected 0000005, got $val_end"
+    fi
+else
+    fail "common allocation included in _end" "link failed"
 fi
 
 echo

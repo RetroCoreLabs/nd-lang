@@ -109,13 +109,23 @@ struct obj_file {
     uint16_t bss_base;
 };
 
+/*
+ * Linker-defined symbol (synthesized, not from any object file).
+ */
+struct ld_defsym {
+    const char *name;
+    uint16_t type;
+    uint16_t value;
+};
+
 /* aout16.c functions */
 struct obj_file *aout16_read(const char *filename);
 int aout16_write_exec(const char *outfile,
                       struct obj_file **objs, int nobj,
                       uint16_t text_size, uint16_t data_size,
                       uint16_t bss_size, uint16_t entry,
-                      int strip_syms);
+                      int strip_syms,
+                      struct ld_defsym *defsyms, int ndefsyms);
 int aout16_write_reloc(const char *outfile,
                        struct obj_file **objs, int nobj,
                        uint16_t text_size, uint16_t data_size,

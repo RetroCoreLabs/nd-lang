@@ -208,7 +208,8 @@ aout16_write_exec(const char *outfile,
                   struct obj_file **objs, int nobj,
                   uint16_t text_size, uint16_t data_size,
                   uint16_t bss_size, uint16_t entry,
-                  int strip_syms)
+                  int strip_syms,
+                  struct ld_defsym *defsyms, int ndefsyms)
 {
     FILE *f;
     int i, j;
@@ -234,6 +235,7 @@ aout16_write_exec(const char *outfile,
                     nsyms_out++;
             }
         }
+        nsyms_out += ndefsyms;
     }
 
     /* Write header */
@@ -330,6 +332,26 @@ aout16_write_exec(const char *outfile,
                 write_word(f, objs[i]->syms[j].n_type);
                 write_word(f, nvalue);
             }
+        }
+
+        /* Write linker-defined symbols */
+        for (i = 0; i < ndefsyms; i++) {
+            const char *name = defsyms[i].name;
+            size_t namelen = strlen(name) + 1;
+
+            str_offset = strbuf_size;
+
+            while (strbuf_size + namelen > strbuf_cap) {
+                strbuf_cap *= 2;
+                strbuf = xrealloc(strbuf, strbuf_cap);
+            }
+
+            memcpy(strbuf + strbuf_size, name, namelen);
+            strbuf_size += namelen;
+
+            write_long(f, str_offset);
+            write_word(f, defsyms[i].type);
+            write_word(f, defsyms[i].value);
         }
 
         /* Pad string table to even size */

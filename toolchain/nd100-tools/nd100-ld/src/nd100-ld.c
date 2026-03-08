@@ -321,6 +321,8 @@ main(int argc, char *argv[])
     uint16_t entry_addr;
     struct ld_symbol *entry_sp;
     struct common_state cs;
+    struct ld_defsym ld_defsyms[3];
+    int nld_defsyms = 0;
     int errors = 0;
 
     progname = argv[0];
@@ -485,6 +487,33 @@ main(int argc, char *argv[])
     sym_foreach(alloc_common_sym, &cs);
     total_bss = cs.bss_offset;
 
+    /*
+     * Define linker boundary symbols for final executables.
+     * User-defined symbols take precedence (not overridden).
+     */
+    if (!opt_relocatable) {
+        static const char *ld_names[] = { "_etext", "_edata", "_end" };
+        uint16_t ld_vals[3];
+        struct ld_symbol *sp;
+        int k;
+
+        ld_vals[0] = text_origin + total_text;
+        ld_vals[1] = data_org + total_data;
+        ld_vals[2] = bss_org + total_bss;
+
+        for (k = 0; k < 3; k++) {
+            sp = sym_lookup(ld_names[k]);
+            if (!sp || !sp->defined) {
+                sym_enter(ld_names[k], N_ABS | N_EXT,
+                          ld_vals[k], -1);
+                ld_defsyms[nld_defsyms].name = ld_names[k];
+                ld_defsyms[nld_defsyms].type = N_ABS | N_EXT;
+                ld_defsyms[nld_defsyms].value = ld_vals[k];
+                nld_defsyms++;
+            }
+        }
+    }
+
     /* Check for unresolved symbols */
     if (!opt_relocatable) {
         int unresolved = sym_check_unresolved();
@@ -544,7 +573,8 @@ main(int argc, char *argv[])
     } else {
         if (aout16_write_exec(outfile, objs, nobj,
                               total_text, total_data, total_bss,
-                              entry_addr, opt_strip) < 0)
+                              entry_addr, opt_strip,
+                              ld_defsyms, nld_defsyms) < 0)
             fatal("error writing output file");
     }
 
