@@ -1,0 +1,30 @@
+	.text
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L253:
+L249:
+L250:
+	lda [.word 0144 ]
+	copy sa dd
+	lda [.word 00]
+	std ,b -2
+	# reg-mem long
+	lda [.word 0144 ]
+	copy sa dd
+	lda [.word 00]
+	std ,b -4
+	# reg-mem long
+	ldd ,b -2
+	ldt ,b -4
+	ldx ,b -3
+	jpl i [.word __lmul ]
+	std ,b -6
+	# reg-mem long
+	stz ,b -7		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]

@@ -147,7 +147,7 @@ RT_OBJS=""
 if [ "$LEVEL" = "run" ] && [ -x "$AS" ] && [ -x "$LD" ]; then
 	RTDIR="$SCRIPTDIR/../../lib/nd100"
 	RT_FAIL=0
-	for rt in crt0 csav cret __lsh __rsh __ursh cptr_sub cptr_add cptr_norm; do
+	for rt in crt0 csav cret __lsh __rsh __ursh cptr_sub cptr_add cptr_norm __lmul; do
 		$AS -u -o "$TMPDIR/${rt}.o" "$RTDIR/${rt}.s" 2>"$TMPDIR/rt_stderr"
 		if [ $? -ne 0 ]; then
 			echo "ERROR: failed to assemble runtime ${rt}.s"
