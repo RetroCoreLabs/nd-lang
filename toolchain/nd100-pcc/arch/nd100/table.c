@@ -205,111 +205,84 @@ struct optab table[] = {
    then call ZJ which invokes twolcomp() to compare low then high words.
 */
 
-/* LT: signed less than - split into 16-bit comparisons */
+/* LT: signed less than - via twolcomp() */
 { LT, FOREFF,
-	SOREG, TLONG,
-	SOREG, TLONG,
-		NEEDS(NREG(B,2)),	RNOP,
-		"	ldd AL		# load left long into AD\n"
-		"	ldt AR		# load right long (high) into T\n"
-		"	ldx UR		# load right long (low) into X\n"
+	SBREG, TLONG,
+	SBREG, TLONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
 /* LE: signed less than or equal */
 { LE, FOREFF,
-	SOREG, TLONG,
-	SOREG, TLONG,
-		NEEDS(NREG(B,2)),	RNOP,
-		"	ldd AL		# load left long into AD\n"
-		"	ldt AR		# load right long (high) into T\n"
-		"	ldx UR		# load right long (low) into X\n"
+	SBREG, TLONG,
+	SBREG, TLONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
 /* GT: signed greater than */
 { GT, FOREFF,
-	SOREG, TLONG,
-	SOREG, TLONG,
-		NEEDS(NREG(B,2)),	RNOP,
-		"	ldd AL		# load left long into AD\n"
-		"	ldt AR		# load right long (high) into T\n"
-		"	ldx UR		# load right long (low) into X\n"
+	SBREG, TLONG,
+	SBREG, TLONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
 /* GE: signed greater than or equal */
 { GE, FOREFF,
-	SOREG, TLONG,
-	SOREG, TLONG,
-		NEEDS(NREG(B,2)),	RNOP,
-		"	ldd AL		# load left long into AD\n"
-		"	ldt AR		# load right long (high) into T\n"
-		"	ldx UR		# load right long (low) into X\n"
+	SBREG, TLONG,
+	SBREG, TLONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* EQ: equal - split into 16-bit comparison */
+/* ULT: unsigned less than */
+{ ULT, FOREFF,
+	SBREG, TULONG,
+	SBREG, TULONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
+		"ZJ", },
+
+/* ULE: unsigned less than or equal */
+{ ULE, FOREFF,
+	SBREG, TULONG,
+	SBREG, TULONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
+		"ZJ", },
+
+/* UGT: unsigned greater than */
+{ UGT, FOREFF,
+	SBREG, TULONG,
+	SBREG, TULONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
+		"ZJ", },
+
+/* UGE: unsigned greater than or equal */
+{ UGE, FOREFF,
+	SBREG, TULONG,
+	SBREG, TULONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
+		"ZJ", },
+
+/* EQ/NE must use SBREG to avoid U* transformation issue */
+/* These will be matched after OREG values are loaded into register pairs */
+
+/* EQ: equal - for register-based longs */
 { EQ, FOREFF,
-	SOREG, TLONG|TULONG,
-	SOREG, TLONG|TULONG,
-		NEEDS(NREG(B,2)),	RNOP,
-		"	ldd AL		# load left long into AD\n"
-		"	ldt AR		# load right long (high) into T\n"
-		"	ldx UR		# load right long (low) into X\n"
+	SBREG, TLONG|TULONG,
+	SBREG, TLONG|TULONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"	rsub sD da	# compute diff of low words\n"
 		"	rsub sX dd	# 32-bit subtract\n"
 		"	rora da		# combine into single value\n"
 		"	skp da ueq 0\n	  jmp i [.word LC ]\nZq", },
 
-/* NE: not equal - split into 16-bit comparison */
+/* NE: not equal - for register-based longs */
 { NE, FOREFF,
-	SOREG, TLONG|TULONG,
-	SOREG, TLONG|TULONG,
-		NEEDS(NREG(B,2)),	RNOP,
-		"	ldd AL		# load left long into AD\n"
-		"	ldt AR		# load right long (high) into T\n"
-		"	ldx UR		# load right long (low) into X\n"
+	SBREG, TLONG|TULONG,
+	SBREG, TLONG|TULONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"	rsub sD da	# compute diff of low words\n"
 		"	rsub sX dd	# 32-bit subtract\n"
 		"	rora da		# combine into single value\n"
 		"	skp da eql 0\n	  jmp i [.word LC ]\nZq", },
-
-/* ULT: unsigned less than */
-{ ULT, FOREFF,
-	SOREG, TULONG,
-	SOREG, TULONG,
-		NEEDS(NREG(B,2)),	RNOP,
-		"	ldd AL		# load left long into AD\n"
-		"	ldt AR		# load right long (high) into T\n"
-		"	ldx UR		# load right long (low) into X\n"
-		"ZJ", },
-
-/* ULE: unsigned less than or equal */
-{ ULE, FOREFF,
-	SOREG, TULONG,
-	SOREG, TULONG,
-		NEEDS(NREG(B,2)),	RNOP,
-		"	ldd AL		# load left long into AD\n"
-		"	ldt AR		# load right long (high) into T\n"
-		"	ldx UR		# load right long (low) into X\n"
-		"ZJ", },
-
-/* UGT: unsigned greater than */
-{ UGT, FOREFF,
-	SOREG, TULONG,
-	SOREG, TULONG,
-		NEEDS(NREG(B,2)),	RNOP,
-		"	ldd AL		# load left long into AD\n"
-		"	ldt AR		# load right long (high) into T\n"
-		"	ldx UR		# load right long (low) into X\n"
-		"ZJ", },
-
-/* UGE: unsigned greater than or equal */
-{ UGE, FOREFF,
-	SOREG, TULONG,
-	SOREG, TULONG,
-		NEEDS(NREG(B,2)),	RNOP,
-		"	ldd AL		# load left long into AD\n"
-		"	ldt AR		# load right long (high) into T\n"
-		"	ldx UR		# load right long (low) into X\n"
-		"ZJ", },
 
 /* LE signed: skip if NOT(a <= b) = skip if b < a */
 { LE,	FOREFF,
