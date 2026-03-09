@@ -175,7 +175,6 @@ buildtree(int o, P1ND *l, P1ND *r)
 	struct symtab *sp = NULL; /* XXX gcc */
 	P1ND *lr, *ll;
 
-
 #ifdef PCC_DEBUG
 	if (bdebug) {
 		printf("buildtree(%s, %p, %p)\n", copst(o), l, r);
@@ -1455,8 +1454,6 @@ oconvert(register P1ND *p)
 			 p->n_op += (ULE-LE);
 		/* FALLTHROUGH */
 	case EQ:
-		return( p );
-
 	case NE:
 		return( p );
 

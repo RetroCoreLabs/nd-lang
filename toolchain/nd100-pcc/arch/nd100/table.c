@@ -184,78 +184,81 @@ struct optab table[] = {
 		0,	RNOP,
 		"	bskp one 0170 da\n	  jmp i [.word LC ]\nZq", },
 
-/* Fix #51: Long (32-bit) ordered comparison templates
-   Operands arrive as UMUL(OREG, LONG) which the backend sees as SOREG TLONG.
-   NEEDS constraints force loading into register pairs AD (left) and TX (right).
-   ZJ calls twolcomp() which emits a 3-SKP sequence comparing high then low words. */
+/*
+ * Long (32-bit) ordered comparison templates.
+ * Operands arrive as UMUL(OREG, LONG), backend sees as SOREG TLONG.
+ * NEEDS constraints force loading into register pairs AD (left) and
+ * TX (right).  ZJ calls twolcomp() which emits a 3-SKP sequence
+ * comparing high then low words.
+ */
 
 /* LT: signed less than */
-{ LT, FOREFF,
-	SBREG, TLONG,
-	SBREG, TLONG,
+{ LT,	FOREFF,
+	SBREG,	TLONG,
+	SBREG,	TLONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
 /* LE: signed less than or equal */
-{ LE, FOREFF,
-	SBREG, TLONG,
-	SBREG, TLONG,
+{ LE,	FOREFF,
+	SBREG,	TLONG,
+	SBREG,	TLONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
 /* GT: signed greater than */
-{ GT, FOREFF,
-	SBREG, TLONG,
-	SBREG, TLONG,
+{ GT,	FOREFF,
+	SBREG,	TLONG,
+	SBREG,	TLONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
 /* GE: signed greater than or equal */
-{ GE, FOREFF,
-	SBREG, TLONG,
-	SBREG, TLONG,
+{ GE,	FOREFF,
+	SBREG,	TLONG,
+	SBREG,	TLONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
 /* ULT: unsigned less than */
-{ ULT, FOREFF,
-	SBREG, TULONG,
-	SBREG, TULONG,
+{ ULT,	FOREFF,
+	SBREG,	TULONG,
+	SBREG,	TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
 /* ULE: unsigned less than or equal */
-{ ULE, FOREFF,
-	SBREG, TULONG,
-	SBREG, TULONG,
+{ ULE,	FOREFF,
+	SBREG,	TULONG,
+	SBREG,	TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
 /* UGT: unsigned greater than */
-{ UGT, FOREFF,
-	SBREG, TULONG,
-	SBREG, TULONG,
+{ UGT,	FOREFF,
+	SBREG,	TULONG,
+	SBREG,	TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
 /* UGE: unsigned greater than or equal */
-{ UGE, FOREFF,
-	SBREG, TULONG,
-	SBREG, TULONG,
+{ UGE,	FOREFF,
+	SBREG,	TULONG,
+	SBREG,	TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
 /* Fix #48: EQ for long types via twolcomp() */
-{ EQ, FOREFF,
-	SBREG, TLONG|TULONG,
-	SBREG, TLONG|TULONG,
+{ EQ,	FOREFF,
+	SBREG,	TLONG|TULONG,
+	SBREG,	TLONG|TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
 /* Fix #48: NE for long types via twolcomp() */
-{ NE, FOREFF,
-	SBREG, TLONG|TULONG,
-	SBREG, TLONG|TULONG,
+{ NE,	FOREFF,
+	SBREG,	TLONG|TULONG,
+	SBREG,	TLONG|TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
@@ -315,9 +318,11 @@ struct optab table[] = {
 		0,	RNOP,
 		"	skp dAL mlst sAR\n	  jmp i [.word LC ]\nZq", },
 
-/* Fix #45: Pointer comparison operators (register vs register, non-char pointers)
-   Use SAREG for both operands to match pointer-to-int, pointer-to-struct, etc.
-   Exclude char pointer templates which use SBREG. */
+/*
+ * Pointer comparison operators (register vs register, non-char pointers).
+ * Use SAREG for both operands to match pointer-to-int, pointer-to-struct,
+ * etc.  Exclude char pointer templates which use SBREG.
+ */
 
 { ULT,	FOREFF,
 	SAREG,	TPOINT,
@@ -776,9 +781,11 @@ struct optab table[] = {
 		NEEDS(NREG(B,1), NSL(B), NLEFT(RegX)),	RESC1,
 		"	ldd AR		# umul long\n", },
 
-/* Fix #49: Long signed multiply via __lmul helper
-   Input: AD = left (A=MSW, D=LSW), TX = right (T=MSW, X=LSW)
-   Output: AD = result (A=MSW, D=LSW) */
+/*
+ * Long signed multiply via __lmul helper.
+ * Input: AD = left (A=MSW, D=LSW), TX = right (T=MSW, X=LSW)
+ * Output: AD = result (A=MSW, D=LSW)
+ */
 { MUL,	INBREG,
 	SBREG,	TLONG,
 	SBREG,	TLONG,

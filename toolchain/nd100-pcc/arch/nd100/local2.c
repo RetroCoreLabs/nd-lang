@@ -220,28 +220,44 @@ twolcomp(NODE *p)
 	 * INVERSE condition as the skip (skip = "not yet decided").
 	 */
 	case LT:
-		cb2 = LE; cb1 = GE; u = ULE;
+		cb2 = LE;
+		cb1 = GE;
+		u = ULE;
 		break;
 	case LE:
-		cb2 = LE; cb1 = GE; u = ULT;
+		cb2 = LE;
+		cb1 = GE;
+		u = ULT;
 		break;
 	case GT:
-		cb2 = GE; cb1 = LE; u = UGE;
+		cb2 = GE;
+		cb1 = LE;
+		u = UGE;
 		break;
 	case GE:
-		cb2 = GE; cb1 = LE; u = UGT;
+		cb2 = GE;
+		cb1 = LE;
+		u = UGT;
 		break;
 	case ULT:
-		cb2 = ULE; cb1 = UGE; u = ULE;
+		cb2 = ULE;
+		cb1 = UGE;
+		u = ULE;
 		break;
 	case ULE:
-		cb2 = ULE; cb1 = UGE; u = ULT;
+		cb2 = ULE;
+		cb1 = UGE;
+		u = ULT;
 		break;
 	case UGT:
-		cb2 = UGE; cb1 = ULE; u = UGE;
+		cb2 = UGE;
+		cb1 = ULE;
+		u = UGE;
 		break;
 	case UGE:
-		cb2 = UGE; cb1 = ULE; u = UGT;
+		cb2 = UGE;
+		cb1 = ULE;
+		u = UGT;
 		break;
 	}
 

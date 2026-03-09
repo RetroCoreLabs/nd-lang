@@ -768,19 +768,16 @@ relops(NODE *p)
 			continue;
 
 		if (ttype(l->n_type, q->ltype) == 0 ||
-		    ttype(r->n_type, q->rtype) == 0) {
+		    ttype(r->n_type, q->rtype) == 0)
 			continue; /* Types must be correct */
-		}
 
 		F2DEBUG(("relops got types\n"));
-		if ((shl = chcheck(l, n2osh(q->lshape), 0)) == SRNOPE) {
+		if ((shl = chcheck(l, n2osh(q->lshape), 0)) == SRNOPE)
 			continue;
-		}
 		F2DEBUG(("relops lshape %d\n", shl));
 		F2WALK(p);
-		if ((shr = chcheck(r, n2osh(q->rshape), 0)) == SRNOPE) {
+		if ((shr = chcheck(r, n2osh(q->rshape), 0)) == SRNOPE)
 			continue;
-		}
 		F2DEBUG(("relops rshape %d\n", shr));
 		F2WALK(p);
 		if (hasneed(q->needs, cNREW) != 0)
