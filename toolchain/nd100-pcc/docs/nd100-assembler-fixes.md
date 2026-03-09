@@ -1926,3 +1926,25 @@ PCC types signed long as TLONG, no template matched.
 **Tests:** 158_long_mod, 159_long_div - PASS
 **Full suite:** 174 PASS, 0 FAIL, 0 XFAIL (100% pass rate)
 
+---
+
+## Fix 55: PCONV Int-to-Struct-Pointer Cast
+
+**Date:** 2026-03-09
+
+**Problem:** `((struct foo *)int_var)->next` failed with "Cannot generate code,
+node op PCONV". Found in BSD kernel `init_main.c` cinit() function.
+
+**Root cause:** No PCONV template existed for word-sized pointer-to-pointer
+conversions. Only char pointer PCONV templates were defined.
+
+**Solution:** On ND100, int and struct pointers are both 16-bit words, so
+the cast is a no-op identity conversion. Added PCONV template matching
+SAREG TPOINT|TWORD to SAREG TPOINT|TWORD with empty codegen string.
+
+**Files Modified:**
+- `arch/nd100/table.c` - New PCONV no-op template for word pointer casts
+
+**Test:** 163_pconv_int_to_ptr - PASS
+**Full suite:** 175 PASS, 0 FAIL, 0 XFAIL (100% pass rate)
+
