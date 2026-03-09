@@ -1776,3 +1776,153 @@ with `result = -result`, then extract A and D from the negated result.
 - All 5 previously-XFAIL tests now PASS: 129, 130, 131, 133, 150
 - Full suite: 168 PASS, 0 FAIL, 0 XFAIL (100% pass rate)
 
+---
+
+## Fix 49: Long (32-bit) Shift Templates + SAD Instruction
+
+**Date:** 2026-03-09
+
+**Problem:** `(long)x << 11` and `1L << n` failed with "cannot color graph" or
+"Cannot generate code". No LS/RS templates existed for TLONG/TULONG types.
+
+**Root cause:** Missing code generation templates for 32-bit shift operations.
+The ND100 SAD instruction shifts the A+D register pair as a connected 32-bit
+value, but no templates utilized it.
+
+**Solution:**
+- Added 6 constant-shift templates using SAD instruction in table.c
+  (left: `sad zin ZG`, signed right: `sad Zg`, unsigned right: `sad zin Zg`)
+- Added 3 SOREG variants that load shift count from stack with `ldt AR`
+- Added 3 SAREG variants using `copy sAR dt` for register shift counts
+- Created `__llsh.s` (left), `__lrsh.s` (signed right), `__lursh.s` (unsigned right)
+  helper functions for variable-count shifts via loop + SAD
+
+**Files Modified:**
+- `arch/nd100/table.c` - 9 new LS/RS templates for TLONG|TULONG
+- `lib/nd100/__llsh.s` - New helper: long left shift by variable
+- `lib/nd100/__lrsh.s` - New helper: long arithmetic right shift by variable
+- `lib/nd100/__lursh.s` - New helper: long logical right shift by variable
+- `tests/nd100/run_tests.sh` - Added __llsh, __lrsh, __lursh to runtime objects
+
+**Test:** 157_long_lshift - PASS
+
+---
+
+## Fix 50: Char Global Byte Stores
+
+**Date:** 2026-03-09
+
+**Problem:** `char flag; f() { flag = 0; }` failed with "gencode lop != (O)REG".
+The ASSIGN template for char required NLEFT(RegTX) but NAME nodes (globals)
+cannot be placed in register pairs.
+
+**Root cause:** Char globals are NAME nodes (SNAME shape), but all char ASSIGN
+templates required SOREG shape (register-relative addressing).
+
+**Solution:** ND100 char globals occupy full 16-bit words in memory, so word-
+level stores (stz/sta) work correctly for char assignments to globals.
+Added two new SNAME templates before the existing SOREG char templates.
+Added Ze zzzcode for stores through non-B/X OREG bases (copies base to X first).
+
+**Files Modified:**
+- `arch/nd100/table.c` - 2 new ASSIGN templates: SNAME+SZERO (stz), SNAME+SAREG (sta via Ze)
+- `arch/nd100/local2.c` - Ze zzzcode for char global store
+
+**Test:** 161_char_global_store - PASS
+
+---
+
+## Fix 51: Struct Assignment with Globals (STASG + SNAME)
+
+**Date:** 2026-03-09
+
+**Problem:** Global-to-global struct assignment `a = b` failed with "Cannot
+generate code op STASG". All STASG templates required SOREG (B-relative).
+
+**Solution:** Added STASG template matching SNAME shape with Zn zzzcode that
+generates word-by-word copy using `lda i [.word sym+N] / sta i [.word sym+N]`
+for each word of the struct.
+
+**Files Modified:**
+- `arch/nd100/table.c` - New STASG template for SNAME+SCON
+- `arch/nd100/local2.c` - Zn zzzcode for struct copy with NAME/ICON globals
+
+**Test:** 160_struct_assign_global - PASS
+
+---
+
+## Fix 52: adrput NAME+LONG Symbol Loss
+
+**Date:** 2026-03-09
+
+**Problem:** `std i [.word 00]` emitted instead of `std i [.word _b]` for global
+long stores. The symbol name was lost.
+
+**Root cause:** adrput() for NAME nodes with LONG type unconditionally used
+`getlval(p) >> 16` (the constant MSW), even when the node had a symbol name.
+
+**Solution:** Added `p->n_name[0] == '\0'` guard so named symbols use
+conput() (which emits the symbol name) instead of the constant path.
+
+**Files Modified:**
+- `arch/nd100/local2.c` - adrput() NAME case
+
+---
+
+## Fix 53: OREG Base Register T/A Support
+
+**Date:** 2026-03-09
+
+**Problem:** `f(p, v) struct foo *p; long v; { p->y = v; }` failed with "illegal
+address". The pointer `p` was allocated to register T, but notoff() rejected
+T as an OREG base (only B and X were accepted).
+
+**Root cause:** ND100 hardware only supports B-relative and X-relative
+addressing. When the register allocator places a pointer in A or T, the OREG
+node becomes invalid.
+
+**Solution:**
+- Modified notoff() to accept RegA and RegT as OREG bases
+- Modified ZK (long store), ZH (long load), and Ze (int store) zzzcodes to
+  detect non-B/X bases and emit `copy s<reg> dx` to copy the base to X
+  before the actual memory reference
+
+**Files Modified:**
+- `arch/nd100/order.c` - notoff() accepts RegA, RegT
+- `arch/nd100/local2.c` - ZK, ZH, Ze zzzcodes handle T/A base registers
+
+**Test:** 162_long_store_ptr - PASS
+
+---
+
+## Fix 54: Long (32-bit) Division and Modulo
+
+**Date:** 2026-03-09
+
+**Problem:** `long n / int b` and `long n % int b` failed with "Cannot generate
+code". Existing DIV/MOD templates for long were broken (incorrect template
+strings, only matched TULONG not TLONG).
+
+**Root cause:** The old templates used invalid syntax like `ldt AR` (tried to
+load from a register name as a memory address) and only matched TULONG. Since
+PCC types signed long as TLONG, no template matched.
+
+**Solution:**
+- Replaced 5 broken templates with 2 clean ones using the same pattern as
+  __lmul: `NEEDS(NLEFT(RegAD), NRIGHT(RegTX)), RLEFT`
+- Templates match both TLONG|TULONG
+- Created __ldiv.s and __lrem.s helper functions using 2-step RDIV algorithm:
+  - Step 1: RDIV(0:abs_MSW, abs_divisor) -> q_hi, r_hi
+  - Step 2: RDIV(r_hi:abs_LSW, abs_divisor) -> q_lo, remainder
+- Full sign handling: absolute values, negate result if signs differ
+- Remainder sign follows dividend sign (C convention)
+
+**Files Modified:**
+- `arch/nd100/table.c` - Replaced 5 broken templates with 2 correct ones
+- `lib/nd100/__ldiv.s` - New helper: signed long division
+- `lib/nd100/__lrem.s` - New helper: signed long remainder
+- `tests/nd100/run_tests.sh` - Added __ldiv, __lrem to runtime objects
+
+**Tests:** 158_long_mod, 159_long_div - PASS
+**Full suite:** 174 PASS, 0 FAIL, 0 XFAIL (100% pass rate)
+

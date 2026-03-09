@@ -390,6 +390,21 @@ struct optab table[] = {
 		    NORIGHT(RegD)),	RDEST,
 		"	Ze AL		# reg-mem char\n", },
 
+/* store char to global NAME (word-addressed, no byte ops needed) */
+{ ASSIGN,	FOREFF,
+	SNAME,	TCHAR|TUCHAR,
+	SZERO,	TCHAR|TUCHAR,
+		NEEDS(NORIGHT(RegD), NOLEFT(RegA),
+		    NOLEFT(RegD), NOLEFT(RegT)),	RNOP,
+		"	stz AL		# 0->mem char global\n", },
+
+{ ASSIGN,	FOREFF|INAREG,
+	SNAME,	TCHAR|TUCHAR,
+	SAREG,	TCHAR|TUCHAR,
+		NEEDS(NORIGHT(RegD), NOLEFT(RegA),
+		    NOLEFT(RegD), NOLEFT(RegT)),	RDEST,
+		"	Ze AL		# reg-mem char global\n", },
+
 /* reg->mem for char (byte pointer via TX) */
 { ASSIGN,	FOREFF|INAREG,
 	SNAME|SOREG,	TCHAR|TUCHAR,
@@ -700,47 +715,24 @@ struct optab table[] = {
 		"	rdiv st da\n"
 		"	copy sd da\n", },
 
-/* long mod */
+/*
+ * Long (32-bit) division and modulo via helper functions.
+ * Input: AD = dividend (A=MSW, D=LSW), TX = divisor (T=MSW, X=LSW)
+ * Output: AD = result (A=MSW, D=LSW)
+ */
+/* long mod: signed and unsigned */
 { MOD,	INBREG,
-	SBREG,	TULONG,
-	SBREG,	TULONG,
-		NEEDS(NREG(B,1)),	RLEFT,
-		"ldt AR\n"
-		"ldx UR\n"
-		"	jpl i [.word ulrem]\n", },
+	SBREG,	TLONG|TULONG,
+	SBREG,	TLONG|TULONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RLEFT,
+		"	jpl i [.word __lrem ]\n", },
 
-{ MOD,	INBREG,
-	SBREG,	TULONG,
-	SOREG,	TULONG,
-		NEEDS(NREG(B,1)),	RLEFT,
-		"ldt AR\n"
-		"ldx UR\n"
-		"	jpl i [.word ulrem]\n", },
-
-{ MOD,	INBREG,
-	SOREG,	TULONG,
-	SBREG,	TULONG,
-		NEEDS(NREG(B,1)),	RRIGHT,
-		"ldt AL\n"
-		"ldx UL\n"
-		"	jpl i [.word ulrem2]\n", },
-
-/* long div */
+/* long div: signed and unsigned */
 { DIV,	INBREG,
-	SBREG,	TULONG,
-	SOREG,	TULONG,
-		NEEDS(NREG(B,1)),	RLEFT,
-		"ldt AR\n"
-		"ldx UR\n"
-		"	jpl i [.word uldiv]\n", },
-
-{ DIV,	INBREG,
-	SOREG,	TULONG,
-	SBREG,	TULONG,
-		NEEDS(NREG(B,1)),	RRIGHT,
-		"ldt AL\n"
-		"ldx UL\n"
-		"	jpl i [.word uldiv2]\n", },
+	SBREG,	TLONG|TULONG,
+	SBREG,	TLONG|TULONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RLEFT,
+		"	jpl i [.word __ldiv ]\n", },
 
 /*
  * Indirections
@@ -980,6 +972,69 @@ struct optab table[] = {
 		NOTL,	RNULL,
 		"ZB", },
 
+/* long left shift by constant */
+{ LS,	INBREG,
+	SBREG,	TLONG|TULONG,
+	SCON,	TANY,
+		NEEDS(NLEFT(RegAD)),	RLEFT,
+		"	sad zin ZG\n", },
+
+/* long left shift by variable (helper function) */
+{ LS,	INBREG,
+	SBREG,	TLONG|TULONG,
+	SAREG,	TANY,
+		NEEDS(NLEFT(RegAD)),	RLEFT,
+		"	copy sAR dt\n	jpl i [.word __llsh ]\n", },
+
+/* long left shift by variable from stack (helper function) */
+{ LS,	INBREG,
+	SBREG,	TLONG|TULONG,
+	SOREG,	TANY,
+		NEEDS(NLEFT(RegAD)),	RLEFT,
+		"	ldt AR\n	jpl i [.word __llsh ]\n", },
+
+/* long right shift signed by constant (arithmetic) */
+{ RS,	INBREG,
+	SBREG,	TLONG,
+	SCON,	TANY,
+		NEEDS(NLEFT(RegAD)),	RLEFT,
+		"	sad Zg\n", },
+
+/* long right shift unsigned by constant (logical, zero fill) */
+{ RS,	INBREG,
+	SBREG,	TULONG,
+	SCON,	TANY,
+		NEEDS(NLEFT(RegAD)),	RLEFT,
+		"	sad zin Zg\n", },
+
+/* long right shift signed by variable (helper function) */
+{ RS,	INBREG,
+	SBREG,	TLONG,
+	SAREG,	TANY,
+		NEEDS(NLEFT(RegAD)),	RLEFT,
+		"	copy sAR dt\n	jpl i [.word __lrsh ]\n", },
+
+/* long right shift signed by variable from stack (helper function) */
+{ RS,	INBREG,
+	SBREG,	TLONG,
+	SOREG,	TANY,
+		NEEDS(NLEFT(RegAD)),	RLEFT,
+		"	ldt AR\n	jpl i [.word __lrsh ]\n", },
+
+/* long right shift unsigned by variable (helper function) */
+{ RS,	INBREG,
+	SBREG,	TULONG,
+	SAREG,	TANY,
+		NEEDS(NLEFT(RegAD)),	RLEFT,
+		"	copy sAR dt\n	jpl i [.word __lursh ]\n", },
+
+/* long right shift unsigned by variable from stack (helper function) */
+{ RS,	INBREG,
+	SBREG,	TULONG,
+	SOREG,	TANY,
+		NEEDS(NLEFT(RegAD)),	RLEFT,
+		"	ldt AR\n	jpl i [.word __lursh ]\n", },
+
 /* left shift by 1 */
 { LS,	INAREG,
 	SAREG,	TWORD|TPOINT,
@@ -1035,6 +1090,13 @@ struct optab table[] = {
 { UMUL, DF( UMUL ), },
 
 { ASSIGN, DF(ASSIGN), },
+
+/* struct copy: one or both sides are globals (NAME/ICON) */
+{ STASG,	FOREFF,
+	SNAME,	TANY,
+	SCON,	TANY,
+		NEEDS(NEVER(RegX)),	0,
+		"Zn", },
 
 /* struct assign: dest B-relative, source addr in A reg (caller side) */
 { STASG,	FOREFF,

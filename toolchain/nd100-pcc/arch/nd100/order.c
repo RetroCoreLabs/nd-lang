@@ -44,9 +44,11 @@ notoff(TWORD t, int r, CONSZ off, char *cp)
 	/*
 	 * ND100 only supports B-relative and X-relative addressing.
 	 * Also allow TX (char pointer pair, handled by ZR/ZS zzzcodes).
-	 * Reject all other registers as OREG bases.
+	 * Accept A and T as OREG bases - ZK/ZH zzzcodes will copy
+	 * them to X before the actual memory reference.
 	 */
-	if (r != RegB && r != RegX && r != RegTX)
+	if (r != RegB && r != RegX && r != RegTX &&
+	    r != RegA && r != RegT)
 		return 1;
 	if (off < -128 || off > 127)
 		return 1;

@@ -492,12 +492,25 @@ zzzcode(NODE *p, int c)
 		break;
 
 	case 'e': /* Emit store instruction for right reg */
-		n = regno(getlr(p, 'R'));
-		if (n == RegB) {
-			/* no STB instruction; copy B to A first */
-			printf("copy sb da\n\tsta");
-		} else
-			printf("st%s", rnames[n]);
+		{
+			NODE *lp = getlr(p, 'L');
+
+			/*
+			 * If OREG base is A or T, copy to X first.
+			 */
+			if (lp->n_op == OREG &&
+			    (regno(lp) == RegA || regno(lp) == RegT)) {
+				printf("copy s%s dx\n\t",
+				    rnames[regno(lp)]);
+				lp->n_rval = RegX;
+			}
+			n = regno(getlr(p, 'R'));
+			if (n == RegB) {
+				/* no STB instruction; copy B to A first */
+				printf("copy sb da\n\tsta");
+			} else
+				printf("st%s", rnames[n]);
+		}
 		break;
 
 	case 'F': /* == 0 */
@@ -524,12 +537,25 @@ zzzcode(NODE *p, int c)
 		break;
 
 	case 'H': /* load into B class */
-		if (regno(getlr(p, '1')) == RegAD) {
-			expand(p, 0, "	ldd AL\n");
-		} else if (regno(getlr(p, '1')) == RegTX) {
-			expand(p, 0, "	ldt AL\n	ldx UL\n");
-		} else
-			comperr("ZH");
+		{
+			/*
+			 * For OREG with A/T base, copy to X first.
+			 * For OPLTYPE, p is the OREG itself (leaf type).
+			 */
+			NODE *sp = getlr(p, 'L');
+			if (sp->n_op == OREG &&
+			    (regno(sp) == RegA || regno(sp) == RegT)) {
+				printf("\tcopy s%s dx\n",
+				    rnames[regno(sp)]);
+				sp->n_rval = RegX;
+			}
+			if (regno(getlr(p, '1')) == RegAD) {
+				expand(p, 0, "	ldd AL\n");
+			} else if (regno(getlr(p, '1')) == RegTX) {
+				expand(p, 0, "	ldt AL\n	ldx UL\n");
+			} else
+				comperr("ZH");
+		}
 		break;
 
 	case 'I': /* AL from a B class */
@@ -545,11 +571,25 @@ zzzcode(NODE *p, int c)
 		break;
 
 	case 'K': /* Store B reg */
-		if (regno(getlr(p, 'R')) == RegAD) {
-			expand(p, 0, "	std AL\n");
-		} else {
-			expand(p, 0, "	stt AL\n");
-			expand(p, 0, "	stx UL\n");
+		{
+			NODE *lp = getlr(p, 'L');
+
+			/*
+			 * If OREG base is A or T, copy to X first.
+			 * ND100 only supports B and X relative addressing.
+			 */
+			if (lp->n_op == OREG &&
+			    (regno(lp) == RegA || regno(lp) == RegT)) {
+				printf("\tcopy s%s dx\n",
+				    rnames[regno(lp)]);
+				lp->n_rval = RegX;
+			}
+			if (regno(getlr(p, 'R')) == RegAD) {
+				expand(p, 0, "	std AL\n");
+			} else {
+				expand(p, 0, "	stt AL\n");
+				expand(p, 0, "	stx UL\n");
+			}
 		}
 		break;
 
@@ -589,6 +629,45 @@ zzzcode(NODE *p, int c)
 
 	case 'N': /* compare two long */
 		lcmp(p);
+		break;
+
+	case 'n': /* struct copy with NAME/ICON (global) support */
+		{
+			int sz, i;
+			NODE *lp, *rp;
+			CONSZ lv_save_l, lv_save_r;
+
+			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
+			if (ap == NULL)
+				comperr("Zn: no P2STRUCT");
+			sz = ap->iarg(0) / 2; /* struct size in words */
+
+			lp = getlr(p, 'L');
+			rp = getlr(p, 'R');
+			lv_save_l = getlval(lp);
+			lv_save_r = getlval(rp);
+
+			for (i = 0; i < sz; i++) {
+				/* load from source */
+				setlval(rp, lv_save_r + i);
+				printf("\tlda i [.word ");
+				conput(stdout, rp);
+				printf(" ]\n");
+				/* store to dest */
+				setlval(lp, lv_save_l + i);
+				printf("\tsta i [.word ");
+				conput(stdout, lp);
+				printf(" ]\n");
+			}
+			setlval(lp, lv_save_l);
+			setlval(rp, lv_save_r);
+			/* literal fence */
+			{
+				int f = getlab2();
+				printf("\tjmp " LABFMT "\n", f);
+				deflab(f);
+			}
+		}
 		break;
 
 	case 'V': /* B-to-B struct copy: both sides are B-relative OREGs */
@@ -984,7 +1063,8 @@ adrput(FILE *io, NODE *p)
 	case ICON:
 		fputc('[', io);
 		fprintf(io, ".word ");
-		if (p->n_type == LONG || p->n_type == ULONG)
+		if ((p->n_type == LONG || p->n_type == ULONG) &&
+		    p->n_name[0] == '\0')
 			printf(CONFMT, getlval(p) >> 16);
 		else
 			conput(io, p);
@@ -994,7 +1074,9 @@ adrput(FILE *io, NODE *p)
 	case OREG:
 		if (p->n_name[0])
 			comperr("name in OREG");
-		if (regno(p) != RegX && regno(p) != RegB && regno(p) != RegTX)
+		if (regno(p) != RegX && regno(p) != RegB &&
+		    regno(p) != RegTX &&
+		    regno(p) != RegA && regno(p) != RegT)
 			comperr("bad OREG base reg %d (%s)",
 			    regno(p), rnames[regno(p)]);
 		printf(",%s %d", rnames[regno(p)], (int)getlval(p));
