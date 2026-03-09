@@ -1,6 +1,105 @@
 	.text
-0x57e9e5ffcc10) =, long, REG a , SU= 0(@REG,,,,)
-    0x57e9e5ffcc50) OREG ,b -6, long, REG a , SU= 0(@REG,,,,)
-    0x57e9e5ffcd50) *, long, REG a , SU= 0(@REG,,,,)
-	0x57e9e5ffcd90) OREG ,b -2, long, REG a , SU= 0(@REG,,,,)
-	0x57e9e5ffce90) OREG ,b -4, long, REG a , SU= 0(@REG,,,,)
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L253:
+L249:
+L250:
+	lda [.word 01750 ]
+	copy sa dd
+	lda [.word 00]
+	std ,b -2
+	# reg-mem long
+	lda [.word 01750 ]
+	copy sa dd
+	lda [.word 00]
+	std ,b -4
+	# reg-mem long
+	ldd ,b -2
+	ldt ,b -4
+	ldx ,b -3
+	jpl i [.word __lmul ]
+	std ,b -6
+	# reg-mem long
+	ldd ,b -6
+	lda [.word 041100 ]
+	copy sa dd
+	lda [.word 017]
+	copy sa dt
+	copy sd dx
+	skp dd eql sx
+	jmp i [.word L252 ]
+	skp da ueq st
+	jmp i [.word L255 ]
+	jmp L254
+L252:
+L254:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L251 ]
+L255:
+	lda [.word 0177634 ]
+	copy sa dd
+	lda [.word 01777777777777777777777]
+	std ,b -2
+	# reg-mem long
+	lda [.word 0310 ]
+	copy sa dd
+	lda [.word 00]
+	std ,b -4
+	# reg-mem long
+	ldd ,b -2
+	ldt ,b -4
+	ldx ,b -3
+	jpl i [.word __lmul ]
+	std ,b -6
+	# reg-mem long
+	ldd ,b -6
+	lda [.word 0130740 ]
+	copy sa dd
+	lda [.word 01777777777777777777777]
+	copy sa dt
+	copy sd dx
+	skp dd eql sx
+	jmp i [.word L256 ]
+	skp da ueq st
+	jmp i [.word L257 ]
+	jmp L258
+L256:
+L258:
+	saa 02		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L251 ]
+L257:
+	lda [.word 01 ]
+	copy sa dd
+	lda [.word 00]
+	std ,b -2
+	# reg-mem long
+	ldd ,b -2
+	lda [.word 00 ]
+	copy sa dd
+	lda [.word 00]
+	copy sa dt
+	copy sd dx
+	jpl i [.word __lmul ]
+	std ,b -6
+	# reg-mem long
+	ldd ,b -6
+	copy sa dt
+	rora sd dt
+	skp dt ueq 0
+	jmp i [.word L259 ]
+	jmp L260
+L260:
+	saa 03		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L251 ]
+L259:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]

@@ -1458,13 +1458,6 @@ oconvert(register P1ND *p)
 		return( p );
 
 	case NE:
-		/* Fix #47: Transform NE of LONG types to EQ to work around
-		   semantic analysis issues with direct NE comparisons on multi-word types */
-		if (p->n_left->n_type == LONG || p->n_left->n_type == ULONG ||
-		    p->n_right->n_type == LONG || p->n_right->n_type == ULONG) {
-			/* Change NE to EQ, will be wrapped in NOT by xcbranch */
-			p->n_op = EQ;
-		}
 		return( p );
 
 	case MINUS:

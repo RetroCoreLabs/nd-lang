@@ -171,21 +171,6 @@ struct optab table[] = {
 		"	skp dUL eql 0\n"
 		"	  jmp i [.word LC ]\nZq", },
 
-/* Fix #44: Catch-all EQ template for long comparisons with constants */
-{ EQ,	FOREFF,
-	SANY,	TLONG|TULONG,
-	SANY,	TLONG|TULONG,
-		NEEDS(NREG(B,2), NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"	copy sL_H dA\n"
-		"	copy sL_L dd\n"
-		"	copy sR_H dt\n"
-		"	copy sR_L dx\n"
-		"	rsub sD da\n"
-		"	rsub sX dd\n"
-		"	rora da\n"
-		"	skp da ueq 0\n"
-		"	  jmp i [.word LC ]\nZq", },
-
 /* GE signed: skip if NOT(a >= b) = skip if a < b */
 { GE,	FOREFF,
 	SAREG,	TSWORD,
@@ -260,49 +245,14 @@ struct optab table[] = {
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* EQ: equal - local long variables */
-{ EQ, FOREFF,
-	SOREG, 0x428,
-	SOREG, 0x428,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"	rsub sD da	# compute diff of low words\n"
-		"	rsub sX dd	# 32-bit subtract\n"
-		"	rora da		# combine into single value\n"
-		"	skp da ueq 0\n	  jmp i [.word LC ]\nZq", },
-
-/* EQ: equal - pure TLONG/TULONG */
-{ EQ, FOREFF,
-	SOREG, TLONG|TULONG,
-	SOREG, TLONG|TULONG,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"	rsub sD da	# compute diff of low words\n"
-		"	rsub sX dd	# 32-bit subtract\n"
-		"	rora da		# combine into single value\n"
-		"	skp da ueq 0\n	  jmp i [.word LC ]\nZq", },
-
+/* Fix #48: EQ for long types via twolcomp() */
 { EQ, FOREFF,
 	SBREG, TLONG|TULONG,
 	SBREG, TLONG|TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"	rsub sD da	# compute diff of low words\n"
-		"	rsub sX dd	# 32-bit subtract\n"
-		"	rora da		# combine into single value\n"
-		"	skp da ueq 0\n	  jmp i [.word LC ]\nZq", },
-
-/* NE: not equal - local long variables */
-{ NE, FOREFF,
-	SOREG, 0x428,
-	SOREG, 0x428,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* NE: not equal - pure types */
-{ NE, FOREFF,
-	SOREG, TLONG|TULONG,
-	SOREG, TLONG|TULONG,
-		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
-		"ZJ", },
-
+/* Fix #48: NE for long types via twolcomp() */
 { NE, FOREFF,
 	SBREG, TLONG|TULONG,
 	SBREG, TLONG|TULONG,

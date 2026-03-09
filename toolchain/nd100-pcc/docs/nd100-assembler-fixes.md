@@ -1712,3 +1712,67 @@ comparison operators. Tests 151-154 and 156 failed.
 - All 6 PASS at compile, assemble, and run levels
 - No regressions: 163 PASS, 5 XFAIL, 0 FAIL (168 total)
 
+---
+
+## Fix 48: Long EQ/NE Comparisons and 32-bit Multiply
+
+**Date:** 2026-03-09
+
+**Problem:** 5 XFAIL tests (129, 130, 131, 133, 150) all failed on long EQ/NE comparisons.
+Tests involving long ordered comparisons (LT/LE/GT/GE) worked (Fix #47), but equality
+comparisons failed with "Cannot generate code", "rmove", or "gencode: rop != REG" errors.
+
+**Root Cause (3 bugs):**
+
+1. **Broken EQ/NE templates in table.c:** Multiple broken templates matched before the
+   correct SBREG templates:
+   - SANY EQ catch-all with invalid expand macros (sL_H, sL_L etc.)
+   - SOREG EQ/NE with 0x428 type mask (TSHORT|TINT|TPOINT) - wrong type scope
+   - SBREG EQ with wrong rsub operands (compared words of same operand)
+
+2. **rmove() rejected BREG pairs (local2.c):** `rmove(RegAD, RegTX, TLONG)` failed
+   because it emitted invalid `copy sad dtx` and the type check rejected TLONG > UNSIGNED.
+   Triggered when long constants needed relocation from RegAD to RegTX.
+
+3. **__lmul.s software 32-bit multiply was wrong:** `rmpy sx da` computed b.lo * a.hi
+   instead of a.lo * b.lo. Missing cross products and unsigned correction for signed RMPY.
+
+**Solution:**
+
+- **table.c:** Removed all broken EQ/NE templates (SANY catch-all, SOREG 0x428, SOREG
+  TLONG|TULONG, broken SBREG EQ). Added clean EQ SBREG TLONG|TULONG template using ZJ
+  (twolcomp). Existing NE SBREG template was already correct but unreachable - now reachable
+  after removing broken templates above it.
+
+- **local2.c:** Fixed rmove() to handle BREG pair copies (CLASSB to CLASSB). Emits two
+  separate copy instructions: `copy sa dt` + `copy sd dx` for RegAD->RegTX (and reverse).
+
+- **__lmul.s:** Complete rewrite with:
+  - Fast path for small positive values (both MSW=0, both LSW positive)
+  - Full algorithm: base product + unsigned correction + two cross products
+  - Unsigned correction: when signed RMPY operand has bit 15 set, add other operand to MSW
+
+- **trees.c:** Removed NE->EQ transformation hack from Fix #47 (no longer needed with
+  proper NE templates).
+
+**Also fixed: RMPY emulator bug in nd100x and RetroCore**
+
+Both emulators had bugs in the RMPY instruction implementation:
+- `source_value *= -1` overflows `short` when value is -32768 (stays -32768)
+- nd100x: `& 0x3FF` 10-bit mask truncated MSW (should be `& 0xFFFF`)
+- nd100x: Word-by-word negation was wrong for 32-bit two's complement
+- RetroCore (C#): Same `& 0x3FF` bug and word-by-word negation
+
+Fix: Use `int` for absolute values (avoids -32768 overflow), negate full 32-bit result
+with `result = -result`, then extract A and D from the negated result.
+
+**Files Modified:**
+- `arch/nd100/table.c` - Removed broken EQ/NE templates, kept correct SBREG+ZJ ones
+- `arch/nd100/local2.c` - Fixed rmove() for BREG pair register copies
+- `lib/nd100/__lmul.s` - Complete rewrite of 32-bit multiply helper
+- `cc/ccom/trees.c` - Removed NE->EQ hack (cleanup)
+
+**Tests:**
+- All 5 previously-XFAIL tests now PASS: 129, 130, 131, 133, 150
+- Full suite: 168 PASS, 0 FAIL, 0 XFAIL (100% pass rate)
+

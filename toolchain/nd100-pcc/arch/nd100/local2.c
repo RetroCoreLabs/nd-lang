@@ -1074,6 +1074,12 @@ myoptim(struct interpass *ip)
 void
 rmove(int s, int d, TWORD t)
 {
+	if (GCLASS(s) == CLASSB && GCLASS(d) == CLASSB) {
+		/* B-class register pair copy: AD<->TX */
+		printf("	copy s%c d%c\n", rnames[s][0], rnames[d][0]);
+		printf("	copy s%c d%c\n", rnames[s][1], rnames[d][1]);
+		return;
+	}
 	printf("	copy s%s d%s\n", rnames[s], rnames[d]);
 	if (t > UNSIGNED && !ISPTR(t))
 		comperr("rmove");
