@@ -69,6 +69,7 @@ The C runtime library (crt0, csav, cret, helpers) lives in [nd100-libc](../nd100
 ## Related Tools
 
 - [nd100-dump](../nd100-dump/) - a.out16 object file inspector (used by the test suite)
+- [nd100-dis](../nd100-dis/) - ND-100/ND-110 disassembler
 - [nd100-libc](../nd100-libc/) - Minimal C standard library for bare-metal ND-100
 
 ## License

@@ -9,6 +9,7 @@ build/
 # Compiled binaries
 nd100-ld/nd100-ld
 nd100-dump/nd100-dump
+nd100-dis/nd100-dis
 nd100-mkfs/mkboot
 
 # Editor and OS files

@@ -28,6 +28,9 @@ ND100_LD  ?= $(REPO_ROOT)/nd100-ld/nd100-ld
 # a.out16 object file inspector (built from nd100-dump/)
 ND100_DUMP ?= $(REPO_ROOT)/nd100-dump/nd100-dump
 
+# ND-100 disassembler (built from nd100-dis/)
+ND100_DIS ?= $(REPO_ROOT)/nd100-dis/nd100-dis
+
 # --- Host compiler (for building host-side tools) ---
 
 HOST_CC     ?= gcc

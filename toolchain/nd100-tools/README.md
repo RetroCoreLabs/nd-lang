@@ -8,12 +8,13 @@ Development tools for the Norsk Data ND-100 minicomputer, targeting the a.out16 
 |------|-------------|
 | [nd100-ld](nd100-ld/) | Two-pass linker for a.out16 object files |
 | [nd100-dump](nd100-dump/) | a.out16 object file and executable inspector |
+| [nd100-dis](nd100-dis/) | ND-100/ND-110 disassembler (a.out16, BPUN, raw binary) |
 | [nd100-libc](nd100-libc/) | Minimal C standard library for bare-metal ND-100 |
 | [nd100-mkfs](nd100-mkfs/) | ~~SMD boot block and disk image creator~~ **(deprecated, use [nd-bsd mkfs](../nd-bsd/))** |
 
 ## Prerequisites
 
-The host tools (nd100-ld, nd100-dump) build with any standard C compiler. The nd100-libc library requires the full ND-100 cross-compilation toolchain:
+The host tools (nd100-ld, nd100-dump, nd100-dis) build with any standard C compiler. The nd100-libc library requires the full ND-100 cross-compilation toolchain:
 
 | Tool | Default Path | config.mk Variable |
 |------|--------------|--------------------|
@@ -25,9 +26,10 @@ The host tools (nd100-ld, nd100-dump) build with any standard C compiler. The nd
 ## Building
 
 ```bash
-make                # Build all components (nd100-ld, nd100-dump, nd100-libc)
+make                # Build all components (nd100-ld, nd100-dump, nd100-dis, nd100-libc)
 make nd100-ld       # Build linker only
 make nd100-dump     # Build object inspector only
+make nd100-dis      # Build disassembler only
 make nd100-libc     # Build C library (requires cross-toolchain)
 make nd100-mkfs     # Build boot tools (DEPRECATED, use nd-bsd mkfs)
 ```
@@ -38,7 +40,8 @@ make nd100-mkfs     # Build boot tools (DEPRECATED, use nd-bsd mkfs)
 make test           # Run all test suites
 
 # Or individually:
-cd nd100-ld/tests && ./run_tests.sh      # 54 linker tests
+cd nd100-ld/tests && ./run_tests.sh      # 59 linker tests
+cd nd100-dis/tests && ./run_tests.sh     # 25 disassembler tests
 cd nd100-libc/tests && ./run_tests.sh    # libc tests (requires cross-toolchain + emulator)
 cd nd100-mkfs && make test               # SMD boot test (DEPRECATED)
 ```
@@ -70,6 +73,7 @@ nd100-tools/
 ├── Makefile            Top-level build orchestration
 ├── nd100-ld/           Linker (src/, lib/, tests/, docs/)
 ├── nd100-dump/         Object file inspector
+├── nd100-dis/          Disassembler (decode.c, nd100-dis.c, tests/)
 ├── nd100-libc/         C standard library (src/, include/, tests/, docs/)
 ├── nd100-mkfs/         SMD boot block and disk image tools (DEPRECATED)
 └── docs/               Cross-project documentation

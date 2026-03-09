@@ -148,6 +148,7 @@ Bit 0 (REL_8) indicates an 8-bit displacement field in the instruction.
 ## Related Tools
 
 - [nd100-ld](../nd100-ld/) - Linker for a.out16 object files
+- [nd100-dis](../nd100-dis/) - ND-100/ND-110 disassembler
 - [nd100-libc](../nd100-libc/) - Minimal C standard library for bare-metal ND-100
 
 ## License
