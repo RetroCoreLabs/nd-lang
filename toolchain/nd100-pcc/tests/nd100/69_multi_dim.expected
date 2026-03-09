@@ -25,12 +25,11 @@ L265:
 	jmp i [.word L263 ]
 	jmp L254
 L254:
-	copy sb dt
-	aat -(011)
+	copy sb dx
+	aax -(011)
 	saa 03		# opltype char con
 	mpy ,b -10
-	radd sa dt	# opsimp
-	copy st dx
+	radd sa dx	# opsimp
 	lda ,b -11		# opltype oreg
 	radd sa dx	# opsimp
 	lda ,b -12		# opltype oreg

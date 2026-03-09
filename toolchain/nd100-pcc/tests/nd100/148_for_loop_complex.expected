@@ -139,9 +139,8 @@ L297:
 	jmp i [.word L295 ]
 	jmp L290
 L290:
-	copy sb da
-	aaa -(015)
-	copy sa dx
+	copy sb dx
+	aax -(015)
 	lda ,b -14		# opltype oreg
 	radd sa dx	# opsimp
 	lda ,b -14		# opltype oreg

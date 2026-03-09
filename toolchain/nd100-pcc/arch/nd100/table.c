@@ -580,7 +580,7 @@ struct optab table[] = {
 { PLUS,		INAREG,
 	SAREG,	TPOINT|TWORD,
 	S8BIT,	TWORD,
-		NOTL,	RLEFT,
+		NEEDS(NEVER(RegD)),	RLEFT,
 		"	aaZD CR\n", },
 
 /* char pointer on stack plus 1 */
@@ -601,7 +601,7 @@ struct optab table[] = {
 { MINUS,	INAREG,
 	SAREG,	TPOINT|TWORD,
 	S8BIT,	TWORD,
-		NOTL,	RLEFT,
+		NEEDS(NEVER(RegD)),	RLEFT,
 		"	aaZD -(CR)\n", },
 
 /* char pointer sub const */

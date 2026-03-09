@@ -1343,9 +1343,8 @@ L765:
 	jmp i [.word L767 ]
 	jmp L762
 L762:
-	copy sb da
-	aaa -(010)
-	copy sa dx
+	copy sb dx
+	aax -(010)
 	lda ,b -9		# opltype oreg
 	radd sa dx	# opsimp
 	lda ,b -9		# opltype oreg
@@ -1448,15 +1447,14 @@ L784:
 	aax -(010)
 	lda ,b -10		# opltype oreg
 	radd sa dx	# opsimp
-	ldt ,x 0		# umul
-	copy sb da
-	aaa -(010)
-	copy sa dx
-	lda ,b -10		# opltype oreg
-	aaa 01
-	radd sa dx	# opsimp
 	lda ,x 0		# umul
-	skp da lst st
+	copy sb dx
+	aax -(010)
+	ldt ,b -10		# opltype oreg
+	aat 01
+	radd st dx	# opsimp
+	ldt ,x 0		# umul
+	skp dt lst sa
 	jmp i [.word L793 ]
 	jmp L786
 L786:
@@ -1471,16 +1469,14 @@ L786:
 	lda ,b -10		# opltype oreg
 	aaa 01
 	radd sa dx	# opsimp
-	ldt ,x 0		# umul
-	copy sb da
-	aaa -(010)
-	copy sa dx
-	lda ,b -10		# opltype oreg
-	radd sa dx	# opsimp
-	stt ,x 0		# reg-mem int 
-	copy sb da
-	aaa -(010)
-	copy sa dx
+	lda ,x 0		# umul
+	copy sb dx
+	aax -(010)
+	ldt ,b -10		# opltype oreg
+	radd st dx	# opsimp
+	sta ,x 0		# reg-mem int 
+	copy sb dx
+	aax -(010)
 	lda ,b -10		# opltype oreg
 	aaa 01
 	radd sa dx	# opsimp
@@ -1944,8 +1940,9 @@ L913:
 	jmp i [.word L917 ]
 	jmp L910
 L910:
-	lda ,b -1		# opltype oreg
-	aaa 01
+	ldx ,b -1		# opltype oreg
+	aax 01
+	copy sx da
 	mpy ,b -1
 	sat 02		# opltype char con
 	copy sx dd

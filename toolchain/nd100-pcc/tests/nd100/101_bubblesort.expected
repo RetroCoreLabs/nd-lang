@@ -30,13 +30,13 @@ L254:
 	ldx ,b 2		# opltype oreg
 	lda ,b -2		# opltype oreg
 	radd sa dx	# opsimp
-	ldt ,x 0		# umul
-	ldx ,b 2		# opltype oreg
-	lda ,b -2		# opltype oreg
-	aaa 01
-	radd sa dx	# opsimp
 	lda ,x 0		# umul
-	skp da lst st
+	ldx ,b 2		# opltype oreg
+	ldt ,b -2		# opltype oreg
+	aat 01
+	radd st dx	# opsimp
+	ldt ,x 0		# umul
+	skp dt lst sa
 	jmp i [.word L267 ]
 	jmp L256
 L256:
