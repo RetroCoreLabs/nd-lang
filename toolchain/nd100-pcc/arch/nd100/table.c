@@ -100,6 +100,13 @@ struct optab table[] = {
 		NEEDS(NREG(B,1), NSL(B), NLEFT(RegD)),	RESC1,
 		"	rclr da\n", },
 
+/* word ptr to word ptr (int/struct/union pointer casts - no-op) */
+{ PCONV,	INAREG,
+	SAREG,	TPOINT|TWORD,
+	SAREG,	TPOINT|TWORD,
+		0,	RLEFT,
+		"",	},
+
 /* char ptr to char ptr */
 { PCONV,	INBREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
