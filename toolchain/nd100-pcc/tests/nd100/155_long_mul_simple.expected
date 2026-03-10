@@ -10,11 +10,15 @@ L250:
 	lda [.word 0144 ]
 	copy sa dd
 	lda [.word 00]
+	jmp L252
+L252:
 	std ,b -2
 	# reg-mem long
 	lda [.word 0144 ]
 	copy sa dd
 	lda [.word 00]
+	jmp L254
+L254:
 	std ,b -4
 	# reg-mem long
 	ldd ,b -2

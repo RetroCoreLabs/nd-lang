@@ -30,44 +30,46 @@ L262:
 	lda [.word 030071 ]
 	copy sa dd
 	lda [.word 00]
+	jmp L264
+L264:
 	std i [.word _b]
 	# reg-mem long
 	lda [.word 04462 ]
 	copy sa dd
 	lda [.word 01]
+	jmp L266
+L266:
 	std i [.word _b+02]
 	# reg-mem long
 	jpl i [.word _f]
 	ldd i [.word _a]
-	lda [.word 030071 ]
-	copy sa dd
-	lda [.word 00]
-	copy sa dt
-	copy sd dx
+	ldt [.word 00]
+	ldx [.word 030071 ]
+	jmp L268
+L268:
 	skp dd eql sx
-	jmp i [.word L264 ]
+	jmp i [.word L270 ]
 	skp da ueq st
 	jmp i [.word L267 ]
-	jmp L266
-L264:
-L266:
+	jmp L272
+L270:
+L272:
 	saa 01		# opltype char con
 	sta ,b -1		# reg-mem int 
 	jmp i [.word L263 ]
 L267:
 	ldd i [.word _a+02]
-	lda [.word 04462 ]
-	copy sa dd
-	lda [.word 01]
-	copy sa dt
-	copy sd dx
+	ldt [.word 01]
+	ldx [.word 04462 ]
+	jmp L274
+L274:
 	skp dd eql sx
-	jmp i [.word L268 ]
+	jmp i [.word L276 ]
 	skp da ueq st
 	jmp i [.word L269 ]
-	jmp L270
-L268:
-L270:
+	jmp L278
+L276:
+L278:
 	saa 02		# opltype char con
 	sta ,b -1		# reg-mem int 
 	jmp i [.word L263 ]

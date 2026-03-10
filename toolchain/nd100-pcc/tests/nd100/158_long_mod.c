@@ -1,9 +1,12 @@
 long f(n, b) long n; int b; { return n % b; }
 int main() {
 	long r;
-	r = f(17, 5);
+	long n;
+	n = 17;
+	r = f(n, 5);
 	if (r != 2) return 1;
-	r = f(100, 7);
+	n = 100;
+	r = f(n, 7);
 	if (r != 2) return 2;
 	return 0;
 }

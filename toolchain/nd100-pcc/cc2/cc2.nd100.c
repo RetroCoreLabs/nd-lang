@@ -74,6 +74,7 @@ int curaddr, offb, offe;
 
 static void readftn(void);
 static void optfence(void);
+static void optinsfence(void);
 static void optload(void);
 static void optdead(void);
 static void printftn(void);
@@ -124,6 +125,7 @@ main(int argc, char *argv[])
 		 * placement internally.  cc2 is used only as a
 		 * peephole optimization framework. */
 		optfence();	/* remove redundant literal fences */
+		optinsfence();	/* insert fences for long literal runs */
 		optload();	/* store-load forwarding */
 		optdead();	/* dead store elimination */
 
@@ -655,6 +657,69 @@ optfence(void)
 		prev = DLIST_PREV(mb, link);
 		DLIST_REMOVE(mb, link);
 		mb = prev; /* continue from previous */
+	}
+}
+
+/*
+ * Insert literal fence jumps in long functions.
+ * When too many [.word] literal references accumulate without
+ * a dump point (label or jump), the assembler may fail with
+ * "symbol distance too far".  This pass inserts periodic
+ * "jmp LFnnn" / "LFnnn:" fence pairs to give the assembler
+ * dump points for its literal pools.
+ */
+#define INSFENCE_THRESH 20
+
+static void
+optinsfence(void)
+{
+	struct mblk *mb, *next, *fence_mb;
+	struct symtab *sp;
+	int litcount;
+	char buf[64];
+	static int fencenum = 0;
+
+	litcount = 0;
+	DLIST_FOREACH(mb, &mpole, link) {
+		/* labels and jumps are dump points - reset count */
+		if (mb->sp || strncmp(mb->name, "jmp", 3) == 0)
+			litcount = 0;
+
+		/* count [.word] references (not jpl calls) */
+		if (strchr(mb->name, '[') &&
+		    strncmp(mb->name, "jpl", 3) != 0)
+			litcount++;
+
+		if (litcount < INSFENCE_THRESH)
+			continue;
+
+		/* don't insert after skip/bskp (next insn is target) */
+		if (strncmp(mb->name, "skp", 3) == 0 ||
+		    strncmp(mb->name, "bskp", 4) == 0)
+			continue;
+
+		next = DLIST_NEXT(mb, link);
+		if (next == &mpole)
+			continue;
+
+		/* insert "jmp LFnnn" after current instruction */
+		sprintf(buf, "jmp LF%d", fencenum);
+		fence_mb = mkmblk(strdup(buf), 0);
+		DLIST_INSERT_AFTER(mb, fence_mb, link);
+
+		/* attach "LFnnn:" label to the next instruction */
+		next = DLIST_NEXT(fence_mb, link);
+		sprintf(buf, "LF%d", fencenum);
+		sp = mksp(strdup(buf));
+		sp->next = next->sp;
+		next->sp = sp;
+
+		VPRINT("optinsfence: inserted jmp LF%d after %d lits\n",
+		    fencenum, litcount);
+
+		litcount = 0;
+		fencenum++;
+		mb = fence_mb;
 	}
 }
 

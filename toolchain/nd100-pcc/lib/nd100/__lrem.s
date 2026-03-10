@@ -21,9 +21,10 @@
 	.text
 	.globl __lrem
 __lrem:
-	# Save inputs
-	sta ,b -50		# B-50 = dividend MSW
-	std ,b -49		# B-49 = dividend LSW
+	# Save inputs (NOTE: std is double-word, stores A AND D)
+	sta ,b -50		# B-50 = dividend MSW (A)
+	copy sd da
+	sta ,b -49		# B-49 = dividend LSW (was in D)
 	copy sx da
 	sta ,b -48		# B-48 = divisor (16-bit value from X)
 	rclr da
@@ -76,14 +77,19 @@ __lrem_dp:
 __lrem_do_div:
 	# === 2-step unsigned division ===
 	# Step 1: 0:abs_MSW / abs_divisor
-	rclr da
-	ldd ,b -50		# D = abs_MSW
+	lda ,b -50		# A = abs_MSW
+	copy sa dd		# D = abs_MSW
+	rclr da			# A = 0
 	ldt ,b -48		# T = abs_divisor
 	rdiv st da		# A = q_hi, D = r_hi
 
 	# Step 2: r_hi:abs_LSW / abs_divisor
+	# T still = abs_divisor (RDIV doesn't clobber T)
 	copy sd da		# A = r_hi
-	ldd ,b -49		# D = abs_LSW
+	copy sa dx		# save r_hi in X
+	lda ,b -49		# A = abs_LSW
+	copy sa dd		# D = abs_LSW
+	copy sx da		# A = r_hi (restore)
 	rdiv st da		# A = q_lo, D = remainder
 
 	# Remainder is in D (always 0..divisor-1, fits in 16 bits)

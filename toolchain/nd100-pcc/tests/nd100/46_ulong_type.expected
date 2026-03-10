@@ -29,10 +29,14 @@ L258:
 	lda [.word 0310 ]
 	copy sa dd
 	lda [.word 00]
+	jmp L260
+L260:
 	std ,b -60
 	lda [.word 0144 ]
 	copy sa dd
 	lda [.word 00]
+	jmp L262
+L262:
 	std ,b -62
 	jpl i [.word _add_ulong]
 	std ,b -2

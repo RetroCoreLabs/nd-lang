@@ -558,6 +558,24 @@ zzzcode(NODE *p, int c)
 		}
 		break;
 
+	case 'h': /* load long from right SOREG into result BREG */
+		if (regno(getlr(p, '1')) == RegAD) {
+			expand(p, 0, "	ldd AR\n");
+		} else if (regno(getlr(p, '1')) == RegTX) {
+			expand(p, 0, "	ldt AR\n	ldx UR\n");
+		} else
+			comperr("Zh");
+		break;
+
+	case 'y': /* load long constant into result BREG pair */
+		if (regno(getlr(p, '1')) == RegAD) {
+			expand(p, 0, "	lda UR\n	copy sa dd\n	lda AR\n");
+		} else if (regno(getlr(p, '1')) == RegTX) {
+			expand(p, 0, "	ldt AR\n	ldx UR\n");
+		} else
+			comperr("Zy");
+		break;
+
 	case 'I': /* AL from a B class */
 		printf("%c", rnames[regno(getlr(p, 'L'))][0]);
 		break;
@@ -1179,8 +1197,6 @@ rmove(int s, int d, TWORD t)
 		return;
 	}
 	printf("	copy s%s d%s\n", rnames[s], rnames[d]);
-	if (t > UNSIGNED && !ISPTR(t))
-		comperr("rmove");
 }
 
 /*

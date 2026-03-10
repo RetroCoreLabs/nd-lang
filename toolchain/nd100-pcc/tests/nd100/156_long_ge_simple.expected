@@ -11,11 +11,15 @@ L250:
 	lda [.word 0144 ]
 	copy sa dd
 	lda [.word 00]
+	jmp L252
+L252:
 	std ,b -2
 	# reg-mem long
 	lda [.word 062 ]
 	copy sa dd
 	lda [.word 00]
+	jmp L254
+L254:
 	std ,b -4
 	# reg-mem long
 	ldd ,b -2
@@ -24,12 +28,12 @@ L250:
 	skp da gre st
 	jmp i [.word L255 ]
 	skp dt gre sa
-	jmp i [.word L252 ]
+	jmp i [.word L256 ]
 	skp dd mgre sx
 	jmp i [.word L255 ]
-	jmp L254
-L252:
-L254:
+	jmp L258
+L256:
+L258:
 	stz ,b -5		# 0->mem int
 	jmp i [.word L251 ]
 L255:

@@ -25,6 +25,8 @@ L258:
 	lda [.word 052 ]
 	copy sa dd
 	lda [.word 00]
+	jmp L260
+L260:
 	std ,b -2
 	# reg-mem long
 	ldd ,b -2

@@ -536,14 +536,12 @@ struct optab table[] = {
 		NEEDS(NREG(B,1), NSL(B)),	RESC1,
 		"	copy sAL dA1\n	copy sUL dU1\n", },
 
-/* long constant -> ADreg */
+/* long constant -> Breg (AD or TX based on allocation) */
 { OPLTYPE,	INBREG,
 	SANY,	TANY,
 	SCON,	TLONG|TULONG,
-		NEEDS(NREG(B,1), NRES(RegAD)),	RESC1,
-		"	lda UR\n"
-		"	copy sa dd\n"
-		"	lda AR\n", },
+		NEEDS(NREG(B,1)),	RESC1,
+		"ZyZq", },
 
 /* NAME -> Breg for long globals/statics (AD via ldd, TX via ldt+ldx) */
 { OPLTYPE,	INBREG,
@@ -625,6 +623,14 @@ struct optab table[] = {
 		0,	RLEFT,
 		"	copy cm1 sAL dAL\n", },
 
+/* long bitwise NOT */
+{ COMPL,	INBREG,
+	SBREG,	TLONG|TULONG,
+	SANY,	TANY,
+		0,	RLEFT,
+		"	copy cm1 sAL dAL\n"
+		"	copy cm1 sUL dUL\n", },
+
 /* negate const in reg */
 { UMINUS,	INAREG,
 	SAREG,	TWORD,
@@ -655,6 +661,30 @@ struct optab table[] = {
 		0,	RLEFT,
 		"	rsub sUR dUL\n"
 		"	radd cm1 adc sAR dAL\n", },
+
+/* long bitwise AND */
+{ AND,		INBREG,
+	SBREG,	TLONG|TULONG,
+	SBREG,	TLONG|TULONG,
+		0,	RLEFT,
+		"	rand sAR dAL\n"
+		"	rand sUR dUL\n", },
+
+/* long bitwise OR */
+{ OR,		INBREG,
+	SBREG,	TLONG|TULONG,
+	SBREG,	TLONG|TULONG,
+		0,	RLEFT,
+		"	rora sAR dAL\n"
+		"	rora sUR dUL\n", },
+
+/* long bitwise XOR */
+{ ER,		INBREG,
+	SBREG,	TLONG|TULONG,
+	SBREG,	TLONG|TULONG,
+		0,	RLEFT,
+		"	rexo sAR dAL\n"
+		"	rexo sUR dUL\n", },
 
 /* Catch the rest */
 { OPSIMP,	INAREG,
@@ -773,12 +803,12 @@ struct optab table[] = {
 		NEEDS(NREG(B,1)),	RESC1,
 		"ldt AL\n	ldx UL # umul d\n", },
 
-/* *(u)long - use ldd to load 2 words */
+/* *(u)long - load 2 words into result BREG pair */
 { UMUL,	INBREG,
 	SAREG,	TPOINT|TLONG|TULONG,
 	SOREG,	TLONG|TULONG,
 		NEEDS(NREG(B,1), NSL(B), NLEFT(RegX)),	RESC1,
-		"	ldd AR		# umul long\n", },
+		"Zh		# umul long\n", },
 
 /*
  * Long signed multiply via __lmul helper.

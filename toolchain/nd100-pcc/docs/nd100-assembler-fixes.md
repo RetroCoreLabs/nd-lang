@@ -1948,3 +1948,95 @@ SAREG TPOINT|TWORD to SAREG TPOINT|TWORD with empty codegen string.
 **Test:** 163_pconv_int_to_ptr - PASS
 **Full suite:** 175 PASS, 0 FAIL, 0 XFAIL (100% pass rate)
 
+---
+
+## Fix 56: Invalid `aad` Instruction in Pointer Arithmetic
+
+**Date:** 2026-03-09
+
+**Problem:** PCC generates `aad N` (add immediate to D register) for pointer +
+small constant expressions when the register allocator places the pointer in
+register D. The ND-100 has `aaa`, `aab`, `aat`, `aax` but NOT `aad`.
+
+**Root cause:** The PLUS and MINUS templates for pointer + S8BIT constant use
+`aaZD CR` where ZD expands to the register name of the left operand. When PCC
+allocates the pointer to register D, this produces `aad` which is not a valid
+ND-100 instruction. The assembler would reject it.
+
+**Solution:** Added `NEEDS(NEVER(RegD))` constraint to both the PLUS and MINUS
+small-constant pointer templates. This prevents the register allocator from
+placing the pointer in register D, avoiding the invalid instruction.
+
+**Files Modified:**
+- `arch/nd100/table.c` - Added NEVER(RegD) to PLUS and MINUS S8BIT templates
+
+**Test:** 164_ptr_add_const - PASS
+**Full suite:** 176 PASS, 0 FAIL, 0 XFAIL (100% pass rate)
+
+---
+
+## Fix 57: OPLTYPE long constant loading (Zy zzzcode)
+
+**Date:** 2026-03-10
+
+**Files Modified:**
+- `arch/nd100/table.c` - OPLTYPE template: changed from `NRES(RegAD)` to `NREG(B,1)` with `"ZyZq"` emission
+- `arch/nd100/local2.c` - Added Zy zzzcode (load long constant into BREG pair AD or TX)
+- `cc2/cc2.nd100.c` - Added optinsfence() for long functions needing literal pool fences
+
+**Symptom:** All long (32-bit) EQ/NE comparisons with constants silently passed --
+they were comparing the constant with itself (always "equal"), masking real bugs.
+
+**Root cause:** The old OPLTYPE template used `NRES(RegAD)` which loaded the long
+constant into the AD pair. But AD already held the value being compared. The constant
+load clobbered the comparison operand, so `skp da eql st` was comparing the constant
+MSW with itself (always equal).
+
+**Solution:** Changed OPLTYPE to use `NREG(B,1)` (result in BREG class 1 = TX pair)
+with a new `Zy` zzzcode that emits `ldt [.word MSW]` / `ldx [.word LSW]` to load the
+constant into TX without touching AD. Added `Zq` fence jump after the inline literals.
+
+---
+
+## Fix 58: STD/LDD double-word clobber in __ldiv.s and __lrem.s
+
+**Date:** 2026-03-10
+
+**Files Modified:**
+- `lib/nd100/__lrem.s` - Fixed save section (STD bug) and division steps (LDD bug)
+- `lib/nd100/__ldiv.s` - Fixed save section (STD bug) and result assembly (LDD bug)
+
+**Symptom:** Tests 158_long_mod and 159_long_div failed at run level (wrong result).
+`17L % 5` returned 0 instead of 2. `17L / 5` returned 0 instead of 3.
+
+**Root cause:** STD and LDD are DOUBLE-WORD instructions that transfer TWO consecutive
+memory locations, not one. The original code misused them:
+
+1. **Save section (both files):** Used `std ,b -49` thinking it stored only D to B[-49].
+   Actually `std ,b -49` stores A to B[-49] AND D to B[-48]. The subsequent
+   `sta ,b -48` (divisor) then overwrote B[-48], but B[-49] had A (MSW) instead
+   of D (LSW). The dividend LSW was lost.
+
+2. **Division steps (both files):** Used `ldd ,b -49` thinking it loaded only D.
+   Actually `ldd ,b -49` loads A from B[-49] AND D from B[-48], clobbering both
+   registers when only one value was needed.
+
+3. **Result assembly (__ldiv.s only):** Used `ldd ,b -46` in two places to "load D"
+   with the quotient LSW. This clobbered A with whatever was at B[-46] when A already
+   held the correct quotient MSW.
+
+**Solution:** Replaced all STD/LDD with explicit single-register operations:
+- Save: `sta ,b -50` (MSW), `copy sd da; sta ,b -49` (LSW), `copy sx da; sta ,b -48` (divisor)
+- Division: individual `lda`/`ldt`/`copy` sequences that only touch the intended register
+- Result: `lda ,b -46; copy sa dd` to load LSW into D without clobbering A
+
+**Key learning:** On the ND-100:
+- `std` does NOT mean "store D register" -- it means "store double" (A AND D, 2 words)
+- `ldd` does NOT mean "load D register" -- it means "load double" (A AND D, 2 words)
+- `stf`/`ldf` are TRIPLE-word (48-bit float): T, A, AND D (3 consecutive words)
+- To store only D: `copy sd da; sta ea` (no single-D store instruction exists)
+- To load only D: load into A then `copy sa dd`, or use indirect approaches
+
+**Test:** 158_long_mod and 159_long_div - both PASS
+**Full suite:** 179 PASS, 1 FAIL (menu_test link error, pre-existing), 0 XFAIL
+

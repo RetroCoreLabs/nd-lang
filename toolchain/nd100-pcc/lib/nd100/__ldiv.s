@@ -25,9 +25,10 @@
 	.text
 	.globl __ldiv
 __ldiv:
-	# Save inputs
-	sta ,b -50		# B-50 = dividend MSW
-	std ,b -49		# B-49 = dividend LSW
+	# Save inputs (NOTE: std is double-word, stores A AND D)
+	sta ,b -50		# B-50 = dividend MSW (A)
+	copy sd da
+	sta ,b -49		# B-49 = dividend LSW (was in D)
 	copy sx da
 	sta ,b -48		# B-48 = divisor (16-bit value from X)
 	rclr da
@@ -88,16 +89,20 @@ __ldiv_do_div:
 	# === 2-step unsigned division ===
 	# All values now non-negative
 	# Step 1: 0:abs_MSW / abs_divisor
+	lda ,b -50		# A = abs_MSW
+	copy sa dd		# D = abs_MSW
 	rclr da			# A = 0
-	ldd ,b -50		# D = abs_MSW
 	ldt ,b -48		# T = abs_divisor
 	rdiv st da		# A = q_hi, D = r_hi
 	sta ,b -47		# save q_hi
 
 	# Step 2: r_hi:abs_LSW / abs_divisor
+	# T still = abs_divisor (RDIV doesn't clobber T)
 	copy sd da		# A = r_hi
-	ldd ,b -49		# D = abs_LSW
-	# T still has abs_divisor
+	copy sa dx		# save r_hi in X
+	lda ,b -49		# A = abs_LSW
+	copy sa dd		# D = abs_LSW
+	copy sx da		# A = r_hi (restore)
 	rdiv st da		# A = q_lo, D = remainder
 	sta ,b -46		# save q_lo
 
@@ -132,10 +137,14 @@ __ldiv_rn_nc:
 	copy sa dd
 	rclr da
 	rsub sd da		# A = ~q_hi = -(q_hi+1)
-	ldd ,b -46		# D = -q_lo
+	copy sa dt		# T = ~q_hi (save)
+	lda ,b -46		# A = -q_lo
+	copy sa dd		# D = -q_lo
+	copy st da		# A = ~q_hi (restore)
 	exit
 
 __ldiv_pos:
+	lda ,b -46		# A = q_lo (LSW)
+	copy sa dd		# D = q_lo
 	lda ,b -47		# A = q_hi (MSW)
-	ldd ,b -46		# D = q_lo (LSW)
 	exit
