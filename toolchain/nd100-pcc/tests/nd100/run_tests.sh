@@ -168,17 +168,17 @@ for t in $TESTS; do
 		[ $QUIET -eq 0 ] && echo "SKIP  ${t} (no source file)"
 		continue
 	fi
-	if [ ! -f "${t}.expected" ]; then
-		SKIP=$((SKIP + 1))
-		[ $QUIET -eq 0 ] && echo "SKIP  ${t} (no expected output)"
-		continue
-	fi
-
 	IS_XFAIL=0
 	XFAIL_REASON=""
 	if [ -f "${t}.xfail" ]; then
 		IS_XFAIL=1
 		XFAIL_REASON="$(cat "${t}.xfail")"
+	fi
+
+	if [ ! -f "${t}.expected" ] && [ $IS_XFAIL -eq 0 ]; then
+		SKIP=$((SKIP + 1))
+		[ $QUIET -eq 0 ] && echo "SKIP  ${t} (no expected output)"
+		continue
 	fi
 
 	if [ -f "${t}.flags" ]; then
@@ -250,12 +250,14 @@ for t in $TESTS; do
 			[ $QUIET -eq 0 ] && echo "XFAIL ${t} (${XFAIL_REASON})"
 			continue
 		fi
-		# Check if output matches expected
-		EXPECTED="$(cat "${t}.expected")"
-		if [ "$ACTUAL" != "$EXPECTED" ]; then
-			XFAIL=$((XFAIL + 1))
-			[ $QUIET -eq 0 ] && echo "XFAIL ${t} (${XFAIL_REASON})"
-			continue
+		# Check if output matches expected (if .expected exists)
+		if [ -f "${t}.expected" ]; then
+			EXPECTED="$(cat "${t}.expected")"
+			if [ "$ACTUAL" != "$EXPECTED" ]; then
+				XFAIL=$((XFAIL + 1))
+				[ $QUIET -eq 0 ] && echo "XFAIL ${t} (${XFAIL_REASON})"
+				continue
+			fi
 		fi
 		# Unexpected pass
 		XPASS=$((XPASS + 1))
