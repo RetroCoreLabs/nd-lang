@@ -2087,3 +2087,56 @@ Helper functions added:
 **Test:** 165_string_index_mod - PASS (was XFAIL)
 **Full suite:** 184 PASS, 0 FAIL, 0 XFAIL
 
+---
+
+## Fix 60: __ldiv.s and __lrem.s RDIV Overflow (Halving Trick)
+
+**Date:** 2026-03-10
+**Files:** `lib/nd100/__ldiv.s`, `lib/nd100/__lrem.s`
+**Bug type:** Runtime library - RDIV signed overflow causes Z-error trap
+
+**Problem:** The 2-step division algorithm in `__ldiv.s` and `__lrem.s` uses
+ND-100's RDIV instruction, which performs signed 32-bit / 16-bit division.
+RDIV requires the quotient to fit in [-32768, 32767]; otherwise it sets
+the Z error flag and traps (IIC=5).
+
+Step 2 divides `r_hi:abs_LSW` by the divisor. Since `r_hi` can be up to
+`divisor - 1`, the quotient can be up to 65535, far exceeding 32767.
+
+Example: `0x7FFFFFFF / 2` (2147483647 / 2):
+- Step 1: RDIV(0:32767, 2) -> q_hi=16383, r_hi=1
+- Step 2: RDIV(1:65535, 2) -> quotient=65535 > 32767, **OVERFLOW!**
+
+Even simple cases like `65536 / 2 = 32768` trigger the overflow since
+the step 2 quotient (32768) exceeds the signed 16-bit maximum.
+
+**Solution:** Halving trick - halve the 32-bit dividend before RDIV, then
+double the quotient and remainder after, adjusting for the dropped bit:
+
+1. Save bit 0 of abs_LSW
+2. Halve 32-bit value `r_hi:abs_LSW` using `SAD ZIN SHR 1`
+3. RDIV the halved value (quotient <= 32767, no overflow possible)
+4. Double quotient and remainder, add back bit 0
+5. If remainder >= divisor: quotient += 1, remainder -= divisor
+
+Mathematical proof: max quotient from halved dividend is
+`((divisor-1)*65536 + 65535) / 2 / divisor < 32768`, so RDIV cannot overflow.
+
+**Additional fix in __lrem.s:** Found a pre-existing sign logic bug:
+```
+skp dd eql 0     # WRONG: skips when remainder IS zero
+jmp __lrem_pos   # falls through to negate for zero, skips negate for non-zero
+```
+Fixed to:
+```
+skp dd ueq 0     # CORRECT: skips when remainder is NOT zero (negate it)
+jmp __lrem_pos   # zero remainder stays zero
+```
+This bug was never caught because test 158 only tested positive dividends.
+
+**Stack usage:** Increased from B-50..B-44 (7 slots) to B-50..B-43 (8 slots)
+for __ldiv, and B-50..B-45 (6 slots) for __lrem.
+
+**Tests:** 173_ldiv_overflow, 174_lrem_overflow, 175_ldiv_neg, 176_lrem_neg, 177_long_rshift
+**Full suite:** 189 PASS, 0 FAIL, 0 XFAIL
+
