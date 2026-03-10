@@ -55,6 +55,23 @@ struct optab table[] = {
 		0,	RLEFT,
 		"",	},
 
+/* signed char -> (u)long: sign-extend 16->32 same as int->long */
+{ SCONV,	INBREG,
+	SAREG,	TCHAR,
+	SBREG,	TLONG|TULONG,
+		NEEDS(NREG(B,1), NSL(B), NLEFT(RegD),
+		    NRES(RegAD)),	RESC1,
+		"	rclr da\n"
+		"	bskp zro 0170 dd\n"
+		"	  rdcr da\n",	},
+
+/* unsigned char -> (u)long: zero-extend 16->32 same as uint->ulong */
+{ SCONV,	INBREG,
+	SAREG,	TUCHAR,
+	SBREG,	TLONG|TULONG,
+		NEEDS(NREG(B,1), NSL(B), NLEFT(RegD)),	RESC1,
+		"	rclr da\n",	},
+
 { SCONV,	INAREG,
 	SAREG,	TINT|TUNSIGNED|TPOINT,
 	SAREG,	TINT|TUNSIGNED,
