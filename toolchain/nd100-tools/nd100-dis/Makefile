@@ -1,7 +1,7 @@
 include ../config.mk
 
 TARGET = nd100-dis
-SRCS = nd100-dis.c decode.c iodevs.c
+SRCS = nd100-dis.c decode.c iodevs.c moncalls.c
 OBJS = $(SRCS:.c=.o)
 
 all: $(TARGET)
@@ -9,7 +9,7 @@ all: $(TARGET)
 $(TARGET): $(OBJS)
 	$(HOST_CC) $(HOST_CFLAGS) -o $@ $(OBJS)
 
-%.o: %.c decode.h iodevs.h
+%.o: %.c decode.h iodevs.h moncalls.h
 	$(HOST_CC) $(HOST_CFLAGS) -c -o $@ $<
 
 clean:

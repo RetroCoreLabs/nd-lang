@@ -127,7 +127,9 @@ nd100-dis automatically detects the input format:
 - **Symbol labels** - Automatically displayed for a.out16 files with symbol tables
 - **Branch targets** - Conditional and unconditional branches show the target address,
   resolved to a symbol name when available
-- **MON call names** - Common SINTRAN III monitor calls are annotated (MON 60 = EXIT, etc.)
+- **MON call names** - All 231 SINTRAN III monitor calls are annotated from a built-in
+  lookup table, showing descriptive name, short mnemonic, and octal number
+  (e.g. `; EnableEscape / EESCF (72B)`)
 - **IOX device annotations** - IOX instructions are annotated with device name, register name,
   direction (Read/Write), and bit field descriptions from a built-in 180-entry device table
   covering RTC, ND500, LP, CON, PTR, SMD, and FLP controllers

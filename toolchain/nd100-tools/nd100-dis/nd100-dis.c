@@ -34,6 +34,7 @@
 
 #include "decode.h"
 #include "iodevs.h"
+#include "moncalls.h"
 
 /* a.out magic number (octal 0407) */
 #define A_MAGIC     0407
@@ -92,40 +93,6 @@ struct aout16_file {
 	uint32_t strtab_size;
 };
 
-/* Common SINTRAN III MON calls */
-static const struct {
-	int num;
-	const char *name;
-} mon_calls[] = {
-	{  0, "MON 0 (INBT)" },
-	{  1, "MON 1 (OUTBT)" },
-	{  2, "MON 2 (BPTS)" },
-	{  3, "MON 3 (EPTS)" },
-	{  4, "MON 4 (ROBIN)" },
-	{  5, "MON 5 (ROBOUT)" },
-	{  6, "MON 6 (WAIT)" },
-	{  7, "MON 7 (RESRV)" },
-	{ 010, "MON 10 (RELES)" },
-	{ 011, "MON 11 (CLOSE)" },
-	{ 012, "MON 12 (OPEN)" },
-	{ 013, "MON 13 (GET)" },
-	{ 014, "MON 14 (PUT)" },
-	{ 016, "MON 16 (RDCRD)" },
-	{ 021, "MON 21 (ABSTR)" },
-	{ 025, "MON 25 (SPMON)" },
-	{ 030, "MON 30 (TERM)" },
-	{ 031, "MON 31 (ERRMON)" },
-	{ 032, "MON 32 (USER)" },
-	{ 033, "MON 33 (PRIV)" },
-	{ 034, "MON 34 (RT)" },
-	{ 040, "MON 40 (GETAC)" },
-	{ 041, "MON 41 (PUTAC)" },
-	{ 042, "MON 42 (GETAB)" },
-	{ 050, "MON 50 (SBRK)" },
-	{ 060, "MON 60 (EXIT)" },
-	{ 061, "MON 61 (ABORT)" },
-	{ -1, NULL }
-};
 
 /* Command line options */
 static int opt_addr;        /* -a: show address prefix */
@@ -362,17 +329,6 @@ find_sym_at_addr(struct aout16_file *af, uint16_t addr)
 	return name;
 }
 
-static const char *
-mon_call_name(int num)
-{
-	int i;
-
-	for (i = 0; mon_calls[i].name != NULL; i++) {
-		if (mon_calls[i].num == num)
-			return mon_calls[i].name;
-	}
-	return NULL;
-}
 
 /* ------------------------------------------------------------------ */
 /*  Number formatting                                                  */
@@ -840,9 +796,13 @@ disasm_segment(FILE *out, const char *seg_name,
 			/* MON call annotation */
 			if ((w & 0xFF00) == 0xD600) {
 				/* MON instruction: 0153000 range */
-				const char *mname = mon_call_name(w & 0xFF);
-				if (mname && !printed) {
-					fprintf(out, "\t\t; %s", mname);
+				int mon_num = w & 0xFF;
+				const struct mon_call *mc = mon_lookup(mon_num);
+
+				if (mc && !printed) {
+					fprintf(out, "\t\t; %s / %s (%oB)",
+						mc->name, mc->short_name,
+						mon_num);
 					printed = 1;
 				}
 			}
