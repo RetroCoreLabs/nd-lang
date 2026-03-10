@@ -1,0 +1,57 @@
+	.file "171_static_struct_long_init.c"
+	.data
+_myfs:
+	.word 01
+	.word 0
+	.word 100
+	.word 03
+	.text
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L255:
+L251:
+L252:
+	ldt i [.word _myfs]		# opltype name
+	saa 01		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L257 ]
+	jmp L254
+L254:
+	saa 01		# opltype char con
+	sta ,b -1		# reg-mem int 
+	jmp i [.word L253 ]
+L257:
+	ldd i [.word _myfs+01]
+	ldt [.word 00]
+	ldx [.word 0144 ]
+	jmp L256
+L256:
+	skp dd eql sx
+	jmp i [.word L258 ]
+	skp da ueq st
+	jmp i [.word L259 ]
+	jmp L260
+L258:
+L260:
+	saa 02		# opltype char con
+	sta ,b -1		# reg-mem int 
+	jmp i [.word L253 ]
+L259:
+	ldt i [.word _myfs+03]		# opltype name
+	saa 03		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L261 ]
+	jmp L262
+L262:
+	saa 03		# opltype char con
+	sta ,b -1		# reg-mem int 
+	jmp i [.word L253 ]
+L261:
+	stz ,b -1		# 0->mem int
+	jmp i [.word L253 ]
+L253:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]

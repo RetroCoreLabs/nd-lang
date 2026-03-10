@@ -1,0 +1,149 @@
+	.file "172_static_struct_all_long.c"
+	.data
+_g:
+	.word 0
+	.word 1000
+	.word 0
+	.word 2000
+	.word 0
+	.word 3000
+L257:
+	.word 0
+	.word 10
+	.word 0
+	.word 20
+	.word 0
+	.word 30
+	.text
+	.globl _f
+_f:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L255:
+L251:
+L252:
+	ldd i [.word L257]
+	ldt [.word 00]
+	ldx [.word 012 ]
+	jmp L254
+L254:
+	skp dd eql sx
+	jmp i [.word L256 ]
+	skp da ueq st
+	jmp i [.word L259 ]
+	jmp L258
+L256:
+L258:
+	saa 01		# opltype char con
+	sta ,b -1		# reg-mem int 
+	jmp i [.word L253 ]
+L259:
+	ldd i [.word L257+02]
+	ldt [.word 00]
+	ldx [.word 024 ]
+	jmp L260
+L260:
+	skp dd eql sx
+	jmp i [.word L262 ]
+	skp da ueq st
+	jmp i [.word L261 ]
+	jmp L264
+L262:
+L264:
+	saa 02		# opltype char con
+	sta ,b -1		# reg-mem int 
+	jmp i [.word L253 ]
+L261:
+	ldd i [.word L257+04]
+	ldt [.word 00]
+	ldx [.word 036 ]
+	jmp L266
+L266:
+	skp dd eql sx
+	jmp i [.word L268 ]
+	skp da ueq st
+	jmp i [.word L263 ]
+	jmp L270
+L268:
+L270:
+	saa 03		# opltype char con
+	sta ,b -1		# reg-mem int 
+	jmp i [.word L253 ]
+L263:
+	stz ,b -1		# 0->mem int
+	jmp i [.word L253 ]
+L253:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L271:
+L267:
+L272:
+	jpl i [.word _f]
+	sta ,b -1		# reg-mem int 
+	skp da ueq 0
+	jmp i [.word L273 ]
+	jmp L274
+L274:
+	lda ,b -1		# opltype oreg
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L269 ]
+L273:
+	ldd i [.word _g]
+	ldt [.word 00]
+	ldx [.word 01750 ]
+	jmp L276
+L276:
+	skp dd eql sx
+	jmp i [.word L278 ]
+	skp da ueq st
+	jmp i [.word L275 ]
+	jmp L280
+L278:
+L280:
+	saa 04		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L269 ]
+L275:
+	ldd i [.word _g+02]
+	ldt [.word 00]
+	ldx [.word 03720 ]
+	jmp L282
+L282:
+	skp dd eql sx
+	jmp i [.word L284 ]
+	skp da ueq st
+	jmp i [.word L277 ]
+	jmp L286
+L284:
+L286:
+	saa 05		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L269 ]
+L277:
+	ldd i [.word _g+04]
+	ldt [.word 00]
+	ldx [.word 05670 ]
+	jmp L288
+L288:
+	skp dd eql sx
+	jmp i [.word L290 ]
+	skp da ueq st
+	jmp i [.word L279 ]
+	jmp L292
+L290:
+L292:
+	saa 06		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L269 ]
+L279:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L269 ]
+L269:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
