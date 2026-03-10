@@ -1,2 +1,0 @@
-COLORMAP register pressure: string literal indexing with modulo expression
-needs too many simultaneous registers (Issue #1 from BSD kernel compilation)

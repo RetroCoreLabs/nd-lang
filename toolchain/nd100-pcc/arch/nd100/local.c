@@ -45,6 +45,8 @@
 #endif
 
 static TWORD cleanary(TWORD);
+static int has_divmod(P1ND *);
+static void extract_divmod(P1ND **);
 
 /*	this file contains code which is dependent on the target machine */
 
@@ -225,6 +227,72 @@ clocal(P1ND *p)
 		p = doacall(q, nametree(q), p);
 		break;
 
+	case UMUL:
+		/*
+		 * Reduce register pressure for char pointer dereferences
+		 * involving MOD or DIV.  The char pointer needs CLASSB (TX)
+		 * and MOD/DIV needs T for the divisor, causing an
+		 * uncolorable conflict.
+		 *
+		 * Two-step fix:
+		 * 1. Extract MOD/DIV into a temp (avoids register
+		 *    allocation bug where SCONV nodes cause the allocator
+		 *    to coalesce the PLUS left operand with MOD's result
+		 *    register, clobbering it during MOD evaluation).
+		 * 2. Extract the entire integer sub-expression into a temp
+		 *    (reduces peak register pressure below COLORMAP limit).
+		 *
+		 * Transform: UMUL(PLUS(char_ptr, f(off, n%b)))
+		 *     into:  tmp1 = n % b;
+		 *            tmp2 = f(off, tmp1);
+		 *            UMUL(PLUS(char_ptr, tmp2))
+		 */
+		t = p->n_type;
+		if ((t == CHAR || t == UCHAR) &&
+		    p->n_left->n_op == PLUS) {
+			P1ND *idx, *tmp1, *tmp2;
+			int which;
+
+			l = p->n_left;
+			idx = NULL;
+			which = 0;
+
+			/* find the integer child with MOD/DIV */
+			if (l->n_right->n_type <= BTMASK &&
+			    has_divmod(l->n_right)) {
+				idx = l->n_right;
+				which = 1;
+			} else if (l->n_left->n_type <= BTMASK &&
+			    has_divmod(l->n_left)) {
+				idx = l->n_left;
+				which = 2;
+			}
+
+			if (idx != NULL) {
+				/* step 1: extract MOD/DIV nodes */
+				if (which == 1)
+					extract_divmod(&l->n_right);
+				else
+					extract_divmod(&l->n_left);
+				/* re-read after possible replacement */
+				idx = (which == 1) ?
+				    l->n_right : l->n_left;
+
+				/* step 2: extract entire integer expr */
+				tmp1 = tempnode(0, idx->n_type,
+				    idx->n_df, idx->n_ap);
+				tmp2 = tempnode(regno(tmp1),
+				    idx->n_type,
+				    idx->n_df, idx->n_ap);
+				ecomp(buildtree(ASSIGN, tmp1, idx));
+				if (which == 1)
+					l->n_right = tmp2;
+				else
+					l->n_left = tmp2;
+			}
+		}
+		break;
+
 	case FORCE:
 		/* put return value in return reg */
 		p->n_op = ASSIGN;
@@ -263,6 +331,59 @@ cleanary(TWORD t)
 		t1 = DECREF(t1);
 	}
 	return t;
+}
+
+/*
+ * Check if a tree contains a MOD or DIV node.
+ */
+static int
+has_divmod(P1ND *p)
+{
+	if (p == NULL)
+		return 0;
+	if (p->n_op == MOD || p->n_op == DIV)
+		return 1;
+	switch (coptype(p->n_op)) {
+	case BITYPE:
+		return has_divmod(p->n_left) || has_divmod(p->n_right);
+	case UTYPE:
+		return has_divmod(p->n_left);
+	}
+	return 0;
+}
+
+/*
+ * Walk a tree and replace MOD/DIV nodes with TEMPs,
+ * emitting the MOD/DIV as a separate assignment via ecomp().
+ * This reduces register pressure by evaluating the division
+ * before the surrounding expression.
+ */
+static void
+extract_divmod(P1ND **pp)
+{
+	P1ND *p = *pp;
+	P1ND *tmp1, *tmp2;
+
+	if (p == NULL)
+		return;
+
+	if (p->n_op == MOD || p->n_op == DIV) {
+		tmp1 = tempnode(0, p->n_type, p->n_df, p->n_ap);
+		tmp2 = tempnode(regno(tmp1), p->n_type,
+		    p->n_df, p->n_ap);
+		ecomp(buildtree(ASSIGN, tmp1, p));
+		*pp = tmp2;
+		return;
+	}
+
+	switch (coptype(p->n_op)) {
+	case BITYPE:
+		extract_divmod(&p->n_right);
+		/* FALLTHROUGH */
+	case UTYPE:
+		extract_divmod(&p->n_left);
+		break;
+	}
 }
 
 void

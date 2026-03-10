@@ -2040,3 +2040,50 @@ memory locations, not one. The original code misused them:
 **Test:** 158_long_mod and 159_long_div - both PASS
 **Full suite:** 179 PASS, 1 FAIL (menu_test link error, pre-existing), 0 XFAIL
 
+---
+
+## Fix #59: COLORMAP register pressure for char pointer + MOD/DIV
+
+**Date:** 2026-03-10
+
+**File:** `arch/nd100/local.c` (clocal() tree transform)
+
+**Symptom:** `compiler error: cannot color graph - COLORMAP() bug?` when compiling
+expressions like `*cp++ = "0123456789ABCDEF"[off + n % b]` (real code from BSD kernel
+`printf` hex digit lookup).
+
+**Root cause:** The ND100 has only 4 general-purpose registers (A, D, T, X) in 2
+overlapping classes: CLASSA (single word: A, D, T, X = 4 regs) and CLASSB (register
+pairs: AD, TX = 2 pairs, each overlapping 2 CLASSA regs). When char pointer
+dereferencing (needs CLASSB TX for byte pointer) is combined with MOD/DIV (needs
+CLASSA registers D=dividend, T=divisor, A=result), peak register demand exceeds
+what COLORMAP can satisfy. Additionally, SCONV nodes from mixed signed/unsigned
+operands cause the register allocator to coalesce the PLUS left operand with MOD's
+result register A, clobbering it during MOD evaluation.
+
+**Solution:** Two-step expression splitting in `clocal()`:
+
+1. **Extract MOD/DIV into a TEMP** - `extract_divmod()` recursively walks the integer
+   sub-expression tree and replaces MOD/DIV nodes with TEMP references, emitting
+   `TEMP = MOD(...)` via `ecomp()`. This prevents the register allocator from
+   coalescing the PLUS left operand with MOD's result register.
+
+2. **Extract the entire integer sub-expression into a TEMP** - After MOD/DIV
+   extraction, the remaining integer expression is also extracted to a TEMP. This
+   reduces peak register pressure below the COLORMAP threshold by separating the
+   integer arithmetic from the char pointer operations.
+
+Transform: `UMUL(PLUS(char_ptr, f(off, n%b)))` becomes:
+```
+tmp1 = n % b;           /* MOD evaluated alone, no register conflict */
+tmp2 = f(off, tmp1);    /* integer arithmetic, no char pointer pressure */
+UMUL(PLUS(char_ptr, tmp2))  /* simple char deref with just one CLASSA temp */
+```
+
+Helper functions added:
+- `has_divmod(P1ND *p)` - checks if a tree contains MOD or DIV nodes
+- `extract_divmod(P1ND **pp)` - replaces MOD/DIV nodes in-place with TEMPs
+
+**Test:** 165_string_index_mod - PASS (was XFAIL)
+**Full suite:** 184 PASS, 0 FAIL, 0 XFAIL
+
