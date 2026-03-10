@@ -323,7 +323,9 @@ mycallspec(struct callspec *cs)
 			cs->rv.reg[0] = RegTX;
 		} else if (ISPTR(t)) {
 			/* word pointer - default RegA is correct */
-			;
+			/* Use INT for rtp so fun_leave() won't create
+			 * PTR+STRTY nodes without struct descriptors */
+			cs->rv.rtp[0] = INT;
 		} else if (t != VOID)
 			cerror("mycallspec: %x", t);
 	}

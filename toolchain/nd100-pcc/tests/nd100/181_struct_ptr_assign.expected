@@ -1,0 +1,41 @@
+	.file "181_struct_ptr_assign.c"
+	.text
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L255:
+L251:
+L252:
+	stz ,b -1		# 0->mem int
+	lda ,b -1		# opltype oreg
+	skp da ueq 0
+	jmp i [.word L257 ]
+	jmp L254
+L254:
+	saa 01		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L253 ]
+L257:
+	lda [.word _g]		# opltype
+	sta ,b -1		# reg-mem int 
+	saa 0143		# opltype char con
+	sta i [.word _g]		# reg-mem int 
+	ldx ,b -1		# opltype oreg
+	ldt ,x 0		# umul
+	saa 0143		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L259 ]
+	jmp L256
+L256:
+	saa 02		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L253 ]
+L259:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L253 ]
+L253:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.comm _g,02

@@ -2140,3 +2140,48 @@ for __ldiv, and B-50..B-45 (6 slots) for __lrem.
 **Tests:** 173_ldiv_overflow, 174_lrem_overflow, 175_ldiv_neg, 176_lrem_neg, 177_long_rshift
 **Full suite:** 189 PASS, 0 FAIL, 0 XFAIL
 
+---
+
+## Fix #61: strmemb cerror on struct pointer return type (2026-03-10)
+
+**Bug:** Compiler crashes with `compiler error: strmemb` when any function
+returns `struct *`. This blocks BSD kernel compilation (bread(), getblk(),
+breada() in ufs_bio.c).
+
+**Minimal reproduction:**
+```c
+struct foo { int a; };
+struct foo * test() { return 0; }
+```
+```
+$ nd100-nd-bsd-ccom -xuchar test.c
+<stdin>, line 2: compiler error: strmemb
+```
+
+**Root cause:** `fun_leave()` in `params.c` creates the return value assignment
+`ASSIGN(REG, TEMP)` using the type stored in `cs->rv.rtp[0]`. For struct
+pointer returns, `mycallspec()` in `code.c` stored the full type `PTR|STRTY`
+as `rtp[0]`. Since `rtp` is just a `TWORD` (integer), it carries no struct
+descriptor (`ss`).
+
+When `fun_leave()` called `block(REG, 0, 0, PTR|STRTY, 0, 0)`, the REG node
+had type `PTR|STRTY` but `ss = NULL`. Similarly, `cast(p1tcopy(cn), PTR|STRTY, 0)`
+produced a node with `ss = NULL` (because `makety()` copies the NULL ss from
+the cast target's `tdef` onto the source node when types match).
+
+The resulting `buildtree(ASSIGN, reg, cast_temp)` triggered `chkpun()`, which
+at `trees.c:1150` called `suemeq(left->n_td->ss, right->n_td->ss)` with both
+pointers NULL, causing the `strmemb` crash.
+
+**Fix:** In `mycallspec()` (`arch/nd100/code.c`), the `ISPTR(t)` case (word
+pointers) now sets `cs->rv.rtp[0] = INT` instead of leaving it as the full
+pointer type. This is correct because on ND100, struct pointers are 16-bit
+word addresses, identical to INT in register representation. The `fun_leave()`
+code then creates `ASSIGN(REG:INT, cast(TEMP, INT))` which avoids the struct
+pointer type entirely.
+
+**File changed:** `arch/nd100/code.c` (1 line in `mycallspec()`)
+
+**Tests:** 178_struct_ptr_ret_null, 179_struct_ptr_ret_addr, 180_struct_ptr_ret_param, 181_struct_ptr_assign
+**Full suite:** 193 PASS, 0 FAIL, 0 XFAIL
+
