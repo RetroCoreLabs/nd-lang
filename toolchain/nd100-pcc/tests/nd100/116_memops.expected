@@ -318,8 +318,9 @@ L300:
 	jpl i [.word cptr_sub ]
 	stt ,b -20
 	stx ,b -19
+	copy sb dx
 	ldt ,b -20
-	ldx ,b -19 # umul d
+	ldx ,b -19	# umul charptr
 	lda ,b -17		# opltype oreg
 	radd sa dx
 	stt ,b -22
@@ -328,8 +329,9 @@ L300:
 	aaa 050
 	sat 0377
 	rand st da
+	copy sb dx
 	ldt ,b -22
-	ldx ,b -21 # umul d
+	ldx ,b -21	# umul charptr
 	sbyt
 	lda ,b -17		# opltype oreg
 	aaa 01

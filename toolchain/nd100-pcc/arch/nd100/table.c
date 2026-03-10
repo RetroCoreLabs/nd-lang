@@ -817,8 +817,8 @@ struct optab table[] = {
 { UMUL,	INBREG,
 	SAREG,	TPOINT|TWORD,
 	SOREG,	TPTRTO|TUCHAR,
-		NEEDS(NREG(B,1)),	RESC1,
-		"ldt AL\n	ldx UL # umul d\n", },
+		NEEDS(NREG(B,1), NSL(B), NLEFT(RegX)),	RESC1,
+		"	ldt AL\n	ldx UL	# umul charptr\n", },
 
 /* *(u)long - load 2 words into result BREG pair */
 { UMUL,	INBREG,
