@@ -41,7 +41,7 @@
 CCOM="${CCOM:-../../cc/ccom/nd100-nd-bsd-ccom}"
 CC2="${CC2:-../../cc/ccom/nd100-nd-bsd-cc2}"
 CPP="${CPP:-../../cc/cpp/nd100-nd-bsd-cpp}"
-AS="${AS:-$HOME/repos/norsk_data/nd100-as/as}"
+AS="${AS:-$HOME/repos/norsk_data/nd100-as/nd100-as}"
 LD="${LD:-$HOME/repos/nd100-tools/nd100-ld/nd100-ld}"
 EMU="${EMU:-$HOME/repos/nd100x/build/bin/nd100x}"
 
