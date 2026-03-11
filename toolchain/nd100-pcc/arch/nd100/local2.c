@@ -661,12 +661,23 @@ zzzcode(NODE *p, int c)
 
 	case 'M': /* constant into char * */
 		if (p->n_name[0]) {
-			/* pointer in memory */
+			/* named symbol: load word addr, zero byte index */
 			expand(p, 0, "	ldZi AL\n");
 			printf("	rclr d%c\n",
 			    rnames[regno(getlr(p, '1'))][1]);
-		} else
-			comperr("FIXME: constant in char *");
+		} else {
+			/* numeric constant: word addr = value, byte idx = 0 */
+			int cv = (int)getlval(p);
+			char msw = rnames[regno(getlr(p, '1'))][0];
+			char lsw = rnames[regno(getlr(p, '1'))][1];
+			if (cv == 0) {
+				printf("	rclr d%c\n", msw);
+			} else {
+				printf("	ld%c [.word 0%o]\n",
+				    msw, cv & 0177777);
+			}
+			printf("	rclr d%c\n", lsw);
+		}
 		break;
 
 	case 'N': /* compare two long */
