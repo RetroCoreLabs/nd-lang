@@ -244,7 +244,7 @@ struct keywords {
 	{ "goto", C_GOTO, KWNOT },
 	{ "if", C_IF, DEFKW },
 	{ "_Imaginary", IMAG, C_TYPE },
-	{ "inline", INLINE, C_FUNSPEC },
+	{ "__inline", INLINE, C_FUNSPEC },
 	{ "int", INT, C_TYPE },
 	{ "long", LONG, C_TYPE },
 	{ "_Noreturn", NORETURN, C_FUNSPEC },
