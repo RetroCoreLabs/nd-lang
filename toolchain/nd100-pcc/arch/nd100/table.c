@@ -892,8 +892,8 @@ struct optab table[] = {
  * Output: AD = result (A=MSW, D=LSW)
  */
 { MUL,	INBREG,
-	SBREG,	TLONG,
-	SBREG,	TLONG,
+	SBREG,	TLONG|TULONG,
+	SBREG,	TLONG|TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RLEFT,
 		"	jpl i [.word __lmul ]\n", },
 
