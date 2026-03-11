@@ -117,6 +117,23 @@ struct optab table[] = {
 		NEEDS(NREG(B,1), NSL(B), NLEFT(RegD)),	RESC1,
 		"	rclr da\n", },
 
+/* (u)long in memory -> int: load LSW (NEVER(RegD): ldd is double!) */
+{ SCONV,	INAREG,
+	SOREG,	TLONG|TULONG,
+	SAREG,	TWORD,
+		NEEDS(NREG(A,1), NEVER(RegD)),	RESC1,
+		"Zf\tldZA UL\t\t# (u)long mem -> int\n", },
+
+/* (u)long in memory -> (u)char: load LSW, mask to byte */
+/* ZA=RESC1 (value), Za=RESC2 (mask); no SAD instr, so NEVER(RegD) */
+{ SCONV,	INAREG,
+	SOREG,	TLONG|TULONG,
+	SAREG,	TCHAR|TUCHAR,
+		NEEDS(NREG(A,2), NEVER(RegD)),	RESC1,
+		"Zf\tldZA UL\n"
+		"	saZa 0377\n"
+		"	rand sZa dZA\n", },
+
 /* word ptr to word ptr (int/struct/union pointer casts - no-op) */
 { PCONV,	INAREG,
 	SAREG,	TPOINT|TWORD,

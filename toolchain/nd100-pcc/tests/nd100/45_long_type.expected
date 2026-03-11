@@ -41,8 +41,7 @@ L262:
 	jpl i [.word _add_long]
 	std ,b -2
 	# reg-mem long
-	ldd ,b -2
-	copy sd da
+	lda ,b -1		# (u)long mem -> int
 	sta ,b -3		# reg-mem int 
 	jmp i [.word L259 ]
 L259:

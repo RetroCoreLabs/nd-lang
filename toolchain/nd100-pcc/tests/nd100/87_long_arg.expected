@@ -7,8 +7,7 @@ _trunc_long:
 L253:
 L249:
 L250:
-	ldd ,b 2
-	copy sd da
+	lda ,b 3		# (u)long mem -> int
 	sta ,b -1		# reg-mem int 
 	jmp i [.word L251 ]
 L251:

@@ -1,0 +1,24 @@
+	.file "sconv_long_int.c"
+	.text
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L253:
+L249:
+L250:
+	lda [.word 0143 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L252
+L252:
+	std ,b -2
+	# reg-mem long
+	lda ,b -1		# (u)long mem -> int
+	sta ,b -3		# reg-mem int 
+	sta ,b -4		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -4		# opltype oreg
+	jmp i [.word cret ]
