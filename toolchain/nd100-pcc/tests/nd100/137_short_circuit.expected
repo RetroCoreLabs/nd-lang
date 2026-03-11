@@ -63,8 +63,7 @@ L274:
 L275:
 	stz i [.word _counter]		# 0->mem int
 	jpl i [.word _bump]
-	sat 00		# opltype char con
-	skp da eql st
+	skp da eql 0
 	jmp i [.word L279 ]
 	jmp L276
 L276:

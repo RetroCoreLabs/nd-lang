@@ -248,6 +248,14 @@ inval(CONSZ off, int fsz, NODE *p)
 	}
 #endif
 
+	/*
+	 * Give machine-dependent code first crack at the node.
+	 * This lets targets handle non-ICON constant expressions
+	 * like PCONV(ICON) for fat pointer null initializers.
+	 */
+	if (ninval(off, fsz, p))
+		return; /* dealt with in local.c */
+
 	if (p->n_op != ICON && p->n_op != FCON) {
 		uerror("constant required");
 		return;
@@ -257,8 +265,6 @@ inval(CONSZ off, int fsz, NODE *p)
 			slval(p, 1);
 		p->n_type = BOOL_TYPE;
 	}
-	if (ninval(off, fsz, p))
-		return; /* dealt with in local.c */
 	t = p->n_type;
 	if (t > BTMASK)
 		t = INTPTR;

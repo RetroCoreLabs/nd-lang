@@ -160,6 +160,19 @@ struct optab table[] = {
 		0,	RNOP,
 		"Zv", },
 
+/* char pointer null check: test word address (MSW) only */
+{ EQ,	FOREFF,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+	SZERO,	TANY,
+		0,	RNOP,
+		"ZF", },
+
+{ NE,	FOREFF,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+	SZERO,	TANY,
+		0,	RNOP,
+		"	skp dAL eql 0\n	  jmp i [.word LC ]\nZq", },
+
 { EQ,	FOREFF,
 	SAREG,	TWORD|TPOINT,
 	SZERO,	TANY,
@@ -186,6 +199,13 @@ struct optab table[] = {
 	SAREG,	TPOINT|TWORD,
 		0,	RNOP,
 		"	skp dAL eql sAR\n	  jmp i [.word LC ]\nZq", },
+
+/* NE with zero: avoid loading constant into register for != 0 test */
+{ NE,	FOREFF,
+	SAREG,	TWORD|TPOINT,
+	SZERO,	TANY,
+		0,	RNOP,
+		"	skp dAL eql 0\n	  jmp i [.word LC ]\nZq", },
 
 { NE,	FOREFF,
 	SBREG,	TLONG|TULONG,
@@ -381,6 +401,14 @@ struct optab table[] = {
 	SBREG,		TPTRTO|TCHAR|TUCHAR,
 		0,	RDEST,
 		"ZK", },
+
+/* 0->mem for char pointer (2 words: word addr + byte offset) */
+{ ASSIGN,	FOREFF,
+	SNAME|SOREG,	TPTRTO|TCHAR|TUCHAR,
+	SZERO,		TANY,
+		NEEDS(NORIGHT(RegD), NOLEFT(RegA),
+		    NOLEFT(RegD), NOLEFT(RegT)),	RNOP,
+		"	stz AL\n	stz UL	# 0->mem charptr\n", },
 
 /* reg->mem for int */
 { ASSIGN,	FOREFF,
@@ -598,6 +626,13 @@ struct optab table[] = {
 		NEEDS(NEVER(RegD)),	RLEFT,
 		"	aaZD CR\n", },
 
+/* any pointer add large constant (outside -128..127) */
+{ PLUS,		INAREG,
+	SAREG,	TPOINT|TWORD,
+	SCON,	TWORD,
+		NEEDS(NLEFT(RegA), NEVER(RegD)),	RLEFT,
+		"	add AR\nZq", },
+
 /* char pointer on stack plus 1 */
 { PLUS,	FOREFF,
 	SOREG,	TPTRTO|TCHAR|TUCHAR,
@@ -618,6 +653,13 @@ struct optab table[] = {
 	S8BIT,	TWORD,
 		NEEDS(NEVER(RegD)),	RLEFT,
 		"	aaZD -(CR)\n", },
+
+/* any pointer sub large constant (outside -128..127) */
+{ MINUS,	INAREG,
+	SAREG,	TPOINT|TWORD,
+	SCON,	TWORD,
+		NEEDS(NLEFT(RegA), NEVER(RegD)),	RLEFT,
+		"	sub AR\nZq", },
 
 /* char pointer sub const */
 { MINUS,	INBREG,
@@ -816,8 +858,8 @@ struct optab table[] = {
 
 { UMUL,	INBREG,
 	SAREG,	TPOINT|TWORD,
-	SOREG,	TPTRTO|TUCHAR,
-		NEEDS(NREG(B,1), NSL(B), NLEFT(RegX)),	RESC1,
+	SOREG,	TPTRTO|TCHAR|TUCHAR,
+		NEEDS(NREG(B,1), NSL(B), NLEFT(RegX), NRES(RegTX)),	RESC1,
 		"	ldt AL\n	ldx UL	# umul charptr\n", },
 
 /* *(u)long - load 2 words into result BREG pair */

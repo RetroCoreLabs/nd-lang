@@ -32,9 +32,8 @@ L252:
 L261:
 	stz ,b -2		# 0->mem int
 L263:
-	ldt ,b -2		# opltype oreg
-	saa 00		# opltype char con
-	skp dt eql sa
+	lda ,b -2		# opltype oreg
+	skp da eql 0
 	jmp i [.word L259 ]
 	jmp L254
 L255:

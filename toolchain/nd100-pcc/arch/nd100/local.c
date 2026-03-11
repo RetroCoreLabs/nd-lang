@@ -149,8 +149,18 @@ clocal(P1ND *p)
 	case PCONV:
 		t = cleanary(p->n_type);
 		if (t == INCREF(CHAR) || t == INCREF(UCHAR) ||
-		    t == INCREF(BOOL) || t == INCREF(VOID))
+		    t == INCREF(BOOL) || t == INCREF(VOID)) {
+			/*
+			 * PCONV(ICON 0) to char pointer: null char pointer
+			 * is (0, 0).  Fold to bare ICON 0 so comparisons
+			 * match SZERO and avoid needing a second BREG pair.
+			 */
+			l = p->n_left;
+			if (l->n_op == ICON && getlval(l) == 0 &&
+			    l->n_sp == NULL)
+				goto delp;
 			break;
+		}
 		l = p->n_left;
 		t = cleanary(l->n_type);
 		if (t == INCREF(CHAR) || t == INCREF(UCHAR) ||
@@ -566,13 +576,60 @@ instring(struct symtab *sp)
  * INT, SHORT, CHAR and pointers are handled by the generic path.
  * LONG/LONGLONG must be split into multiple 16-bit .word directives
  * because the nd100 assembler has no 32- or 64-bit directive.
+ *
+ * Char pointer (PTR CHAR/UCHAR) initializers are 2 words: word address
+ * + byte offset.  These arrive as PCONV(ICON) for null/int constants
+ * or as bare ICON with PTR CHAR/UCHAR type for string literals.
+ * The generic path would only emit 1 word, so we handle them here.
  */
+static void
+ninval_charptr(P1ND *ic)
+{
+	struct symtab *sp;
+	long lv;
+
+	sp = ic->n_sp;
+	lv = (long)glval(ic);
+	/* word 1: word address */
+	if (sp != NULL) {
+		printf("\t.word ");
+		if ((sp->sclass == STATIC && sp->slevel > 0)) {
+			int o = sp->soffset;
+			printf(LABFMT, o < 0 ? -o : o);
+		} else
+			printf("%s", getexname(sp));
+		if (lv)
+			printf("+%ld", lv);
+		printf("\n");
+	} else {
+		printf("\t.word " CONFMT "\n", lv & 0xffff);
+	}
+	/* word 2: byte offset (always 0 for static initializers) */
+	printf("\t.word 00\n");
+}
+
 int
 ninval(CONSZ off, int fsz, P1ND *p)
 {
 	TWORD t = p->n_type;
 	long long v;
 	long lv;
+
+	/*
+	 * Char pointer initializers need 2 words (word addr + byte offset).
+	 * Handle PCONV(ICON) (null or cast constant) and bare ICON with
+	 * PTR CHAR/UCHAR type (string literal address).
+	 */
+	if (ISPTR(t) && (BTYPE(t) == CHAR || BTYPE(t) == UCHAR)) {
+		if (p->n_op == ICON) {
+			ninval_charptr(p);
+			return 1;
+		}
+		if (p->n_op == PCONV && p->n_left->n_op == ICON) {
+			ninval_charptr(p->n_left);
+			return 1;
+		}
+	}
 
 	switch (t) {
 	case LONGLONG:

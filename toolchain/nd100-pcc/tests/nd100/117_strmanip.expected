@@ -101,11 +101,8 @@ L283:
 	min ,b 3 	# char *
 	jmp i [.word L279 ]
 L281:
-	saa 00		# opltype char con
-	rclr dx
-	copy sa dt
-	stt ,b -2
-	stx ,b -1
+	stz ,b -2
+	stz ,b -1	# 0->mem charptr
 	jmp i [.word L275 ]
 L275:
 	ldd ,b -2
@@ -227,19 +224,8 @@ L316:
 	stx ,b -61
 	jpl i [.word _my_strchr]
 	std ,b -12
-	saa 00		# opltype char con
-	rclr dx
-	copy sa dt
 	ldd ,b -12
-	sha zin 1
-	radd sd da
-	sta ,b -62
-	copy st da
-	sha zin 1
-	radd sx da
-	copy sa dt
-	lda ,b -62
-	skp da eql st
+	skp da eql 0
 	jmp i [.word L323 ]
 	jmp L318
 L318:
@@ -630,19 +616,8 @@ L347:
 	stx ,b -61
 	jpl i [.word _my_strchr]
 	std ,b -12
-	saa 00		# opltype char con
-	rclr dx
-	copy sa dt
 	ldd ,b -12
-	sha zin 1
-	radd sd da
-	sta ,b -62
-	copy st da
-	sha zin 1
-	radd sx da
-	copy sa dt
-	lda ,b -62
-	skp da ueq st
+	skp da ueq 0
 	jmp i [.word L349 ]
 	jmp L340
 L340:

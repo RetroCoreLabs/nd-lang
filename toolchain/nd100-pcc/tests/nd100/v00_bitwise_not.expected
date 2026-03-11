@@ -43,11 +43,9 @@ L256:
 L259:
 	saa 0200		# opltype char con
 	sta ,b -1		# reg-mem int 
-	ldt [.word 0200]
+	add [.word 0200]
 	jmp L258
 L258:
-	# opltype char con
-	radd st da	# opsimp
 	skp da ueq 0
 	jmp i [.word L261 ]
 	jmp L260
@@ -59,12 +57,13 @@ L261:
 	lda [.word 052525]		# opltype
 	copy cm1 sa da
 	sta ,b -1		# reg-mem int 
-	ldt [.word 052526]		# opltype
-	radd st da	# opsimp
-	skp da ueq 0
-	jmp i [.word L263 ]
+	add [.word 052526]
 	jmp L262
 L262:
+	skp da ueq 0
+	jmp i [.word L263 ]
+	jmp L264
+L264:
 	saa 05		# opltype char con
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L251 ]

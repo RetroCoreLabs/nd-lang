@@ -123,9 +123,8 @@ L280:
 	radd cm1 cld ad1 sa da
 	sta ,b 2		# reg-mem int 
 L283:
-	ldt ,b 2		# opltype oreg
-	saa 00		# opltype char con
-	skp dt eql sa
+	lda ,b 2		# opltype oreg
+	skp da eql 0
 	jmp i [.word L285 ]
 	jmp L282
 L282:

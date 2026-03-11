@@ -65,18 +65,16 @@ L257:
 	ldt ,b 2
 	ldx ,b 3
 	lbyt
-	copy sa dt
-	saa 00		# opltype char con
-	skp dt eql sa
+	copy sa dd
+	skp dd eql 0
 	jmp i [.word L263 ]
 	jmp L260
 L260:
 	ldt ,b 4
 	ldx ,b 5
 	lbyt
-	copy sa dt
-	saa 00		# opltype char con
-	skp dt eql sa
+	copy sa dd
+	skp dd eql 0
 	jmp i [.word L263 ]
 	jmp L262
 L262:
@@ -86,9 +84,8 @@ L263:
 	ldt ,b 2
 	ldx ,b 3
 	lbyt
-	copy sa dt
-	saa 00		# opltype char con
-	skp dt eql sa
+	copy sa dd
+	skp dd eql 0
 	jmp i [.word L265 ]
 	jmp L264
 L264:

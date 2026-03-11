@@ -176,11 +176,9 @@ L252:
 	aaa 0144
 	sta ,b -1		# reg-mem int 
 	lda ,b -2		# opltype oreg
-	ldt [.word 0310]
+	add [.word 0310]
 	jmp L254
 L254:
-	# opltype char con
-	radd st da	# opsimp
 	sta ,b -2		# reg-mem int 
 	lda ,b -3		# opltype oreg
 	aaa 01

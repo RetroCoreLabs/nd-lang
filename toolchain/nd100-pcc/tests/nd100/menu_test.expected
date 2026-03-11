@@ -1730,9 +1730,8 @@ L856:
 L858:
 	jmp i [.word L857 ]
 L861:
-	ldt ,b -1		# opltype oreg
-	saa 00		# opltype char con
-	skp dt eql sa
+	lda ,b -1		# opltype oreg
+	skp da eql 0
 	jmp i [.word L863 ]
 	jmp L860
 L860:
@@ -1848,8 +1847,7 @@ L880:
 	rdcr da
 	rdiv st da
 	copy sd da
-	sat 00		# opltype char con
-	skp da eql st
+	skp da eql 0
 	jmp i [.word L895 ]
 	jmp L882
 L882:

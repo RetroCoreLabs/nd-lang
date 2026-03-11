@@ -22,8 +22,7 @@ L261:
 L257:
 L258:
 	jpl i [.word _test]
-	sat 00		# opltype char con
-	skp da eql st
+	skp da eql 0
 	jmp i [.word L263 ]
 	jmp L260
 L260:

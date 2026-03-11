@@ -19,8 +19,7 @@ L252:
 	lda ,b -1		# opltype oreg
 	sat 01		# opltype char con
 	rand st da	# opsimp
-	sat 00		# opltype char con
-	skp da eql st
+	skp da eql 0
 	jmp i [.word L261 ]
 	jmp L254
 L254:

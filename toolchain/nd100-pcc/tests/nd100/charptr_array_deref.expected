@@ -37,11 +37,8 @@ L264:
 	lda [.word _buf1]
 	rclr dd
 	std i [.word _args+02]
-	saa 00		# opltype char con
-	rclr dx
-	copy sa dt
-	stt i [.word _args+04]
-	stx i [.word _args+05]
+	stz i [.word _args+04]
+	stz i [.word _args+05]	# 0->mem charptr
 L265:
 	jmp i [.word cret ]
 	.globl _main

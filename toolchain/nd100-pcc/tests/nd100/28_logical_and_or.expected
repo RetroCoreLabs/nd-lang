@@ -34,9 +34,8 @@ _test_or:
 L263:
 L259:
 L260:
-	ldt ,b 2		# opltype oreg
-	saa 00		# opltype char con
-	skp dt eql sa
+	lda ,b 2		# opltype oreg
+	skp da eql 0
 	jmp i [.word L267 ]
 	jmp L262
 L262:
