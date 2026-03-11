@@ -544,7 +544,7 @@ struct optab table[] = {
 	SANY,	TANY,
 	SAREG|SOREG,	TWORD|TPOINT|TCHAR|TUCHAR,
 		NEEDS(NREG(A, 1), NEVER(RegD)),	RESC1,
-		"	ldZA AL		# opltype oreg\n", },
+		"Zf	ldZA AL		# opltype oreg\n", },
 
 /* NAME -> Reg (A class) for globals/statics */
 { OPLTYPE,	INAREG,

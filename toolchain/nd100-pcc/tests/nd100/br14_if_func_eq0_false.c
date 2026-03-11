@@ -1,0 +1,13 @@
+int
+ret_one()
+{
+	return 1;
+}
+
+int
+main()
+{
+	if (ret_one() == 0)
+		return 1;
+	return 0;
+}

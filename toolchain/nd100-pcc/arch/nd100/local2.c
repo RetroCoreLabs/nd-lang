@@ -583,12 +583,21 @@ zzzcode(NODE *p, int c)
 		break;
 
 	case 'h': /* load long from right SOREG into result BREG */
-		if (regno(getlr(p, '1')) == RegAD) {
-			expand(p, 0, "	ldd AR\n");
-		} else if (regno(getlr(p, '1')) == RegTX) {
-			expand(p, 0, "	ldt AR\n	ldx UR\n");
-		} else
-			comperr("Zh");
+		{
+			NODE *sp = getlr(p, 'R');
+			if (sp->n_op == OREG &&
+			    (regno(sp) == RegA || regno(sp) == RegT)) {
+				printf("\tcopy s%s dx\n",
+				    rnames[regno(sp)]);
+				sp->n_rval = RegX;
+			}
+			if (regno(getlr(p, '1')) == RegAD) {
+				expand(p, 0, "	ldd AR\n");
+			} else if (regno(getlr(p, '1')) == RegTX) {
+				expand(p, 0, "	ldt AR\n	ldx UR\n");
+			} else
+				comperr("Zh");
+		}
 		break;
 
 	case 'y': /* load long constant into result BREG pair */
@@ -1225,12 +1234,17 @@ myoptim(struct interpass *ip)
 void
 rmove(int s, int d, TWORD t)
 {
-	if (GCLASS(s) == CLASSB && GCLASS(d) == CLASSB) {
+	int sc = GCLASS(s), dc = GCLASS(d);
+
+	if (sc == CLASSB && dc == CLASSB) {
 		/* B-class register pair copy: AD<->TX */
 		printf("	copy s%c d%c\n", rnames[s][0], rnames[d][0]);
 		printf("	copy s%c d%c\n", rnames[s][1], rnames[d][1]);
 		return;
 	}
+	if (sc != dc)
+		comperr("rmove: class mismatch s=%s(%d) d=%s(%d) t=0x%x",
+		    rnames[s], sc, rnames[d], dc, t);
 	printf("	copy s%s d%s\n", rnames[s], rnames[d]);
 }
 
