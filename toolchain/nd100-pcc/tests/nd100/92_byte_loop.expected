@@ -24,7 +24,6 @@ L252:
 	sta ,b -1		# reg-mem int 
 	ldd ,b 2
 	std ,b -4
-	copy sb dx
 	min ,b 3 	# char *
 	jmp i [.word L255 ]
 L257:

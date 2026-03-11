@@ -42,7 +42,6 @@ L264:
 L266:
 	ldd ,b 2
 	std ,b -2
-	copy sb dx
 	min ,b 3 	# char *
 	ldt ,b -2
 	ldx ,b -1

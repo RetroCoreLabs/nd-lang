@@ -1,0 +1,121 @@
+	.text
+	.globl _putch
+_putch:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L253:
+L249:
+L250:
+	ldx ,b 3		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	stt ,b -2
+	stx ,b -1
+	lda ,b 3		# opltype oreg
+	copy sa dx
+	min ,x 2 	# char *
+	lda ,b 2		# opltype oreg
+	sat 0377
+	rand st da
+	ldt ,b -2
+	ldx ,b -1
+	sbyt
+L251:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L261:
+L257:
+L258:
+	rclr dx
+	copy sb dt
+	saa 00		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 00		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	stz ,b -3		# 0->mem int
+	rclr dx
+	copy sb dt
+	saa 012		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -2
+	stx ,b -1
+	copy sb da
+	aaa -(03)
+	sta ,b -61
+	saa 052		# opltype char con
+	sta ,b -62
+	jpl i [.word _putch]
+	rclr dx
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	lbyt
+	copy sa dt
+	stt ,b -6		# reg-mem int 
+	jmp i [.word L259 ]
+L259:
+	lda ,b -6		# opltype oreg
+	jmp i [.word cret ]

@@ -56,9 +56,7 @@ L261:
 	sta ,b -1		# reg-mem int 
 	jmp i [.word L251 ]
 L259:
-	copy sb dx
 	min ,b 3 	# char *
-	copy sb dx
 	min ,b 5 	# char *
 	jmp i [.word L255 ]
 L257:

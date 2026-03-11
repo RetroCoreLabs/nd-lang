@@ -637,15 +637,15 @@ struct optab table[] = {
 { PLUS,	FOREFF,
 	SOREG,	TPTRTO|TCHAR|TUCHAR,
 	SONE,	TANY,
-		NEEDS(NLEFT(RegX)),	RLEFT,
-		"	min UL 	# char *\n", },
+		0,	RLEFT,
+		"Zf	min UL 	# char *\n", },
 
 /* any other pointer on stack plus 1 */
 { PLUS,	FOREFF,
 	SOREG,	TPOINT,
 	SONE,	TANY,
-		NEEDS(NLEFT(RegX)),	RLEFT,
-		"	min AL	# int *\n", },
+		0,	RLEFT,
+		"Zf	min AL	# int *\n", },
 
 /* any pointer in reg sub small constant */
 { MINUS,	INAREG,
@@ -760,7 +760,7 @@ struct optab table[] = {
 	SOREG,	TINT,
 	SAREG,	TINT,
 		NEEDS(NRIGHT(RegA)),	RRIGHT,
-		"	mpy AL\n", },
+		"Zf	mpy AL\n", },
 
 /* Int mul reg * reg via RMPY: AD = right * left, low 16 in D */
 { MUL,	INAREG,
@@ -1087,7 +1087,7 @@ struct optab table[] = {
 	SBREG,	TLONG|TULONG,
 	SOREG,	TANY,
 		NEEDS(NLEFT(RegAD)),	RLEFT,
-		"	ldt AR\n	jpl i [.word __llsh ]\n", },
+		"Zj	ldt AR\n	jpl i [.word __llsh ]\n", },
 
 /* long right shift signed by constant (arithmetic) */
 { RS,	INBREG,
@@ -1115,7 +1115,7 @@ struct optab table[] = {
 	SBREG,	TLONG,
 	SOREG,	TANY,
 		NEEDS(NLEFT(RegAD)),	RLEFT,
-		"	ldt AR\n	jpl i [.word __lrsh ]\n", },
+		"Zj	ldt AR\n	jpl i [.word __lrsh ]\n", },
 
 /* long right shift unsigned by variable (helper function) */
 { RS,	INBREG,
@@ -1129,7 +1129,7 @@ struct optab table[] = {
 	SBREG,	TULONG,
 	SOREG,	TANY,
 		NEEDS(NLEFT(RegAD)),	RLEFT,
-		"	ldt AR\n	jpl i [.word __lursh ]\n", },
+		"Zj	ldt AR\n	jpl i [.word __lursh ]\n", },
 
 /* left shift by 1 */
 { LS,	INAREG,

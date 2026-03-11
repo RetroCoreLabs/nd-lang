@@ -34,7 +34,6 @@ L254:
 L259:
 	ldd ,b 2
 	std ,b -4
-	copy sb dx
 	min ,b 3 	# char *
 	jmp i [.word L255 ]
 L257:

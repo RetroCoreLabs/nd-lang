@@ -19,7 +19,6 @@ L250:
 L252:
 	ldd ,b 2
 	std ,b -2
-	copy sb dx
 	min ,b 3 	# char *
 	jmp i [.word L255 ]
 L257:

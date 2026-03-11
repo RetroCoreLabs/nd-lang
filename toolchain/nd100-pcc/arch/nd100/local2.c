@@ -513,6 +513,30 @@ zzzcode(NODE *p, int c)
 		}
 		break;
 
+	case 'f': /* fix left OREG base: copy A/T to X */
+		{
+			NODE *sp = getlr(p, 'L');
+			if (sp->n_op == OREG &&
+			    (regno(sp) == RegA || regno(sp) == RegT)) {
+				printf("\tcopy s%s dx\n",
+				    rnames[regno(sp)]);
+				sp->n_rval = RegX;
+			}
+		}
+		break;
+
+	case 'j': /* fix right OREG base: copy A/T to X */
+		{
+			NODE *sp = getlr(p, 'R');
+			if (sp->n_op == OREG &&
+			    (regno(sp) == RegA || regno(sp) == RegT)) {
+				printf("\tcopy s%s dx\n",
+				    rnames[regno(sp)]);
+				sp->n_rval = RegX;
+			}
+		}
+		break;
+
 	case 'F': /* == 0 */
 		expand(p, 0, "	skp dAL ueq 0\n");
 		expand(p, 0, "	  jmp i [.word LC ]\n");

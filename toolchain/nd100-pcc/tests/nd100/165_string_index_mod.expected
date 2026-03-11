@@ -23,7 +23,6 @@ L252:
 	sta ,b -6		# reg-mem int 
 	ldd ,b -2
 	std ,b -4
-	copy sb dx
 	min ,b -1 	# char *
 	ldt [.word L257]
 	rclr dx

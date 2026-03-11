@@ -20,7 +20,6 @@ L252:
 	lda ,b -1		# opltype oreg
 	aaa 01
 	sta ,b -1		# reg-mem int 
-	copy sb dx
 	min ,b 3 	# char *
 	jmp i [.word L255 ]
 L257:
@@ -49,7 +48,6 @@ L267:
 	jmp i [.word L269 ]
 	jmp L264
 L264:
-	copy sb dx
 	min ,b -1 	# char *
 	jmp i [.word L267 ]
 L269:
@@ -90,7 +88,6 @@ L266:
 	ldx ,b -1
 	lda ,b -3		# opltype oreg
 	sbyt
-	copy sb dx
 	min ,b 3 	# char *
 	ldd ,b -2
 	rdcr da
@@ -132,7 +129,6 @@ L282:
 	ldx ,b -1
 	saa 060		# opltype char con
 	sbyt
-	copy sb dx
 	min ,b -1 	# char *
 L287:
 L285:
@@ -162,7 +158,6 @@ L284:
 	ldt ,b -2
 	ldx ,b -1
 	sbyt
-	copy sb dx
 	min ,b -1 	# char *
 	ldx ,b 2		# opltype oreg
 	sat 012		# opltype char con
@@ -183,7 +178,6 @@ L286:
 	ldx ,b -1
 	saa 055		# opltype char con
 	sbyt
-	copy sb dx
 	min ,b -1 	# char *
 L291:
 	ldt ,b -2
