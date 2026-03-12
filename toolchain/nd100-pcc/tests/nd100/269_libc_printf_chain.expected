@@ -1,0 +1,154 @@
+	.file "269_libc_printf_chain.c"
+	.text
+	.globl _large_fn
+_large_fn:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0153
+L257:
+L253:
+L254:
+	stz ,b -103		# 0->mem int
+	stz ,b -102		# 0->mem int
+L263:
+	ldt ,b -102		# opltype oreg
+	saa 0144		# opltype char con
+	skp dt lst sa
+	jmp i [.word L261 ]
+	jmp L256
+L256:
+	copy sb dx
+	aax -(0145)
+	lda ,b -102		# opltype oreg
+	radd sa dx	# opsimp
+	lda ,b 2		# opltype oreg
+	ldt ,b -102		# opltype oreg
+	radd st da	# opsimp
+	sta ,x 0		# reg-mem int 
+	copy sb dx
+	aax -(0145)
+	lda ,b -102		# opltype oreg
+	radd sa dx	# opsimp
+	ldt ,x 0		# umul
+	lda ,b -103		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -103		# reg-mem int 
+L259:
+	lda ,b -102		# opltype oreg
+	aaa 01
+	sta ,b -102		# reg-mem int 
+	jmp i [.word L263 ]
+L261:
+	lda ,b -103		# opltype oreg
+	sta ,b -106
+	lda [.word L265]
+	rclr dd
+	std ,b -108
+	jpl i [.word _printf]
+	lda ,b -103		# opltype oreg
+	sta ,b -104		# reg-mem int 
+	jmp i [.word L255 ]
+L255:
+	lda ,b -104		# opltype oreg
+	jmp i [.word cret ]
+	.globl _medium_fn
+_medium_fn:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L273:
+L269:
+L270:
+	stz ,b -12		# 0->mem int
+L279:
+	ldt ,b -12		# opltype oreg
+	saa 012		# opltype char con
+	skp dt lst sa
+	jmp i [.word L277 ]
+	jmp L272
+L272:
+	copy sb dx
+	aax -(013)
+	lda ,b -12		# opltype oreg
+	radd sa dx	# opsimp
+	lda ,b 2		# opltype oreg
+	ldt ,b -12		# opltype oreg
+	radd st da	# opsimp
+	sta ,x 0		# reg-mem int 
+L275:
+	lda ,b -12		# opltype oreg
+	aaa 01
+	sta ,b -12		# reg-mem int 
+	jmp i [.word L279 ]
+L277:
+	lda ,b -11		# opltype oreg
+	sta ,b -61
+	lda [.word L281]
+	rclr dd
+	std ,b -63
+	jpl i [.word _printf]
+	lda ,b -11		# opltype oreg
+	sta ,b -63
+	jpl i [.word _large_fn]
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L271 ]
+L271:
+	lda ,b -13		# opltype oreg
+	jmp i [.word cret ]
+	.globl _small_fn
+_small_fn:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L289:
+L285:
+L286:
+	lda ,b 2		# opltype oreg
+	sta ,b -63
+	jpl i [.word _medium_fn]
+	sta ,b -2		# reg-mem int 
+	sta ,b -61
+	lda [.word L291]
+	rclr dd
+	std ,b -63
+	jpl i [.word _printf]
+	lda ,b -2		# opltype oreg
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L287 ]
+L287:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L299:
+L295:
+L296:
+	saa 01		# opltype char con
+	sta ,b -63
+	jpl i [.word _small_fn]
+	sta ,b -2		# reg-mem int 
+	copy sa dt
+	lda [.word 011672]		# opltype
+	skp dt ueq sa
+	jmp i [.word L301 ]
+	jmp L298
+L298:
+	saa 01		# opltype char con
+	sta ,b -63
+	jpl i [.word _exit]
+L301:
+	saa 00		# opltype char con
+	sta ,b -63
+	jpl i [.word _exit]
+L297:
+	jmp i [.word cret ]
+	.data
+L291:
+	.ascii "small got=%d\012\0"
+L281:
+	.ascii "medium first=%d\012\0"
+L265:
+	.ascii "large sum=%d\012\0"

@@ -3,46 +3,46 @@
 _get_cp:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L253:
 L249:
 L250:
 	ldx ,b 2		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
-	stt ,b -2
-	stx ,b -1
+	stt ,b -4
+	stx ,b -3
 	jmp i [.word L251 ]
 L251:
-	ldd ,b -2
+	ldd ,b -4
 	jmp i [.word cret ]
 	.globl _main
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L261:
 L257:
 L258:
 	saa 0143		# opltype char con
-	sta ,b -3		# reg-mem int 
-	stz ,b -2
-	stz ,b -1	# 0->mem charptr
+	sta ,b -4		# reg-mem int 
+	stz ,b -3
+	stz ,b -2	# 0->mem charptr
 	copy sb da
-	aaa -(03)
-	sta ,b -126
+	aaa -(04)
+	sta ,b -63
 	jpl i [.word _get_cp]
 	skp da eql 0
 	jmp i [.word L263 ]
 	jmp L260
 L260:
 	saa 052		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L259 ]
 L263:
 	saa 01		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -4		# opltype oreg
+	lda ,b -5		# opltype oreg
 	jmp i [.word cret ]

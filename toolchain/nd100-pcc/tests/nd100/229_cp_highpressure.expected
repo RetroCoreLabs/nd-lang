@@ -4,47 +4,47 @@
 _t110:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L253:
 L249:
 L250:
 	ldd ,b 2
-	std ,b -2
+	std ,b -3
 	min ,b 3 	# char *
 	ldd ,b 4
-	std ,b -4
+	std ,b -5
 	min ,b 5 	# char *
 	ldd ,b 6
-	std ,b -6
+	std ,b -7
 	min ,b 7 	# char *
-	ldt ,b -2
-	ldx ,b -1
+	ldt ,b -3
+	ldx ,b -2
 	lbyt
 	copy sa dt
-	stt ,b -9		# reg-mem int 
-	ldt ,b -4
-	ldx ,b -3
+	stt ,b -10		# reg-mem int 
+	ldt ,b -5
+	ldx ,b -4
+	lbyt
+	copy sa dt
+	lda ,b -10		# umul
+	radd st da	# opsimp
+	sta ,b -9		# reg-mem int 
+	ldt ,b -7
+	ldx ,b -6
 	lbyt
 	copy sa dt
 	lda ,b -9		# umul
 	radd st da	# opsimp
 	sta ,b -8		# reg-mem int 
-	ldt ,b -6
-	ldx ,b -5
-	lbyt
-	copy sa dt
-	lda ,b -8		# umul
-	radd st da	# opsimp
-	sta ,b -7		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -7		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L261:
 L257:
 L258:
@@ -59,10 +59,18 @@ L258:
 	rinc dx
 	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	sbyt
 	rclr dx
 	copy sb dt
 	saa 024		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	rdcr dt
 	rinc dx
 	rdcr dt
@@ -107,25 +115,29 @@ L258:
 	rinc dx
 	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	sbyt
 	rclr dx
 	copy sb dt
-	saa 014		# opltype char con
+	saa 016		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -122
-	stx ,b -121
+	stt ,b -59
+	stx ,b -58
 	rclr dx
 	copy sb dt
-	saa 010		# opltype char con
+	saa 012		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -124
-	stx ,b -123
+	stt ,b -61
+	stx ,b -60
 	rclr dx
 	copy sb dt
-	saa 04		# opltype char con
+	saa 06		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -126
-	stx ,b -125
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _t110]
 	sat 074		# opltype char con
 	skp da ueq st
@@ -133,11 +145,11 @@ L258:
 	jmp L260
 L260:
 	saa 01		# opltype char con
-	sta ,b -7		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L259 ]
 L263:
-	stz ,b -7		# 0->mem int
+	stz ,b -8		# 0->mem int
 	jmp i [.word L259 ]
 L259:
-	lda ,b -7		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]

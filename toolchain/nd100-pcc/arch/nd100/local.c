@@ -268,6 +268,20 @@ clocal(P1ND *p)
 		p = doacall(q, nametree(q), p);
 		break;
 
+	case SCONV:
+		/*
+		 * Long -> char/uchar: split into long -> int, int -> char.
+		 * Direct long-to-char has no table entry; both sub-steps
+		 * have well-tested entries already.
+		 */
+		if ((p->n_left->n_type == LONG ||
+		    p->n_left->n_type == ULONG) &&
+		    (p->n_type == CHAR || p->n_type == UCHAR)) {
+			p->n_left = block(SCONV, p->n_left, NULL,
+			    INT, 0, 0);
+		}
+		break;
+
 	case UMUL:
 		/*
 		 * Reduce register pressure for char pointer dereferences
@@ -748,6 +762,31 @@ level3:
 #endif
 		extract_to_temp(&p->n_right);
 		return p;
+	}
+
+	/*
+	 * Level 4: ASSIGN of char value where both sides dereference
+	 * byte pointers.  Both UMUL children need CLASSB TX for the
+	 * byte pointer arithmetic; extract RHS to TEMP to serialize.
+	 *
+	 * Pattern: b[0][j+1] = a[j]  (2D char array indexing)
+	 */
+	if (o == ASSIGN &&
+	    (p->n_type == CHAR || p->n_type == UCHAR) &&
+	    l->n_op == UMUL && r->n_op == UMUL &&
+	    is_nontrivial(r)) {
+		TWORD lt = l->n_left->n_type;
+		TWORD rt = r->n_left->n_type;
+		if (needs_classb(lt) && needs_classb(rt)) {
+#ifdef PCC_DEBUG
+			if (xdebug)
+				printf("classb_reduce L4: extracting "
+				    "RHS UMUL (both sides deref "
+				    "byte ptrs) to TEMP\n");
+#endif
+			extract_to_temp(&p->n_right);
+			return p;
+		}
 	}
 
 	return p;

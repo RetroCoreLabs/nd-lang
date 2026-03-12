@@ -1,0 +1,6 @@
+	.file "276_frame_limit_143.c"
+	.text
+0x5ea29bc4ce50) U*, uchar, REG a , SU= 0(@REG,,,,)
+    0x5ea29bc85de0) +, PTR uchar, REG a , SU= 0(@REG,,,,)
+	0x5ea29bc85d60) REG b, PTR uchar, REG a , SU= 0(@REG,,,,)
+	0x5ea29bc85da0) ICON [.word 0177533], int, REG a , SU= 0(@REG,,,,)

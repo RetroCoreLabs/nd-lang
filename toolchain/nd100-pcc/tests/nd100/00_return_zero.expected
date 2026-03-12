@@ -3,12 +3,12 @@
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L253:
 L249:
 L250:
-	stz ,b -1		# 0->mem int
+	stz ,b -2		# 0->mem int
 	jmp i [.word L251 ]
 L251:
-	lda ,b -1		# opltype oreg
+	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]

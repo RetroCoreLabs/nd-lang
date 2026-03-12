@@ -3,7 +3,7 @@
 _f:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L257:
 L253:
 L254:
@@ -23,7 +23,7 @@ L256:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L265:
 L261:
 L262:
@@ -55,7 +55,7 @@ L268:
 L270:
 L272:
 	saa 01		# opltype char con
-	sta ,b -1		# reg-mem int 
+	sta ,b -2		# reg-mem int 
 	jmp i [.word L263 ]
 L267:
 	ldd i [.word _a+02]
@@ -71,13 +71,13 @@ L274:
 L276:
 L278:
 	saa 02		# opltype char con
-	sta ,b -1		# reg-mem int 
+	sta ,b -2		# reg-mem int 
 	jmp i [.word L263 ]
 L269:
-	stz ,b -1		# 0->mem int
+	stz ,b -2		# 0->mem int
 	jmp i [.word L263 ]
 L263:
-	lda ,b -1		# opltype oreg
+	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
 	.comm _a,010
 	.comm _b,010

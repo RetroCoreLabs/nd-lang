@@ -2185,3 +2185,48 @@ pointer type entirely.
 **Tests:** 178_struct_ptr_ret_null, 179_struct_ptr_ret_addr, 180_struct_ptr_ret_param, 181_struct_ptr_assign
 **Full suite:** 193 PASS, 0 FAIL, 0 XFAIL
 
+
+---
+
+## Fix #77: COLORMAP 2D char array register exhaustion (Mar 12, 2026)
+
+**Bug:** `b[0][j+1] = a[j]` where both `a` and `b` are char arrays causes
+COLORMAP failure. Both UMUL nodes need CLASSB TX pair for byte pointer
+dereference, exhausting the register file (only 2 CLASSB pairs: AD, TX).
+
+**Root cause:** The existing `classb_reduce()` levels 1-3 missed this pattern
+because Level 3 checks `needs_classb(p->n_type)` which is false for UCHAR
+type (the charptr pressure is hidden inside UMUL children).
+
+**Fix:** Added Level 4 to `classb_reduce()` in `arch/nd100/local.c`. Detects
+ASSIGN where both children are UMUL dereferencing byte pointers (both
+UMUL->n_left are charptr types). Extracts RHS to TEMP to serialize the two
+byte pointer evaluations.
+
+**File changed:** `arch/nd100/local.c` (12 lines in `classb_reduce()`)
+
+**Test:** 272_2d_chararray_colormap
+**Full suite:** 336 tests: 334 PASS, 0 FAIL, 2 XFAIL
+
+---
+
+## Fix #78: SCONV long-to-char missing table entry (Mar 12, 2026)
+
+**Bug:** `long f(); *p = f();` where `p` is `char *` fails with "Cannot
+generate code". The code generator finds no matching template for direct
+SCONV from LONG/ULONG to CHAR/UCHAR.
+
+**Root cause:** Existing SCONV entries cover long->int (table.c line 89) and
+int->char (table.c line 105), but not direct long->char. When a function
+returning long assigns to a char through a pointer, the SCONV chain is
+long->char with no intermediate step.
+
+**Fix:** Added `case SCONV:` to `clocal()` in `arch/nd100/local.c`. When
+converting long/ulong directly to char/uchar, inserts an intermediate SCONV
+to INT: `SCONV(long -> char)` becomes `SCONV(SCONV(long -> int) -> char)`.
+Both sub-steps have well-tested table entries.
+
+**File changed:** `arch/nd100/local.c` (10 lines in `clocal()`)
+
+**Test:** 273_sconv_long_to_charptr
+**Full suite:** 336 tests: 334 PASS, 0 FAIL, 2 XFAIL

@@ -3,14 +3,14 @@
 _sum_bytes:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L253:
 L249:
 L250:
+	stz ,b -3		# 0->mem int
 	stz ,b -2		# 0->mem int
-	stz ,b -1		# 0->mem int
 L259:
-	ldt ,b -1		# opltype oreg
+	ldt ,b -2		# opltype oreg
 	lda ,b 4		# opltype oreg
 	skp dt ueq sa
 	jmp i [.word L257 ]
@@ -18,38 +18,42 @@ L259:
 L252:
 	ldt ,b 2
 	ldx ,b 3
-	lda ,b -1		# opltype oreg
+	lda ,b -2		# opltype oreg
 	radd sa dx
 	lbyt
 	copy sa dt
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	radd st da	# opsimp
-	sta ,b -2		# reg-mem int 
-L255:
-	lda ,b -1		# opltype oreg
 	sta ,b -3		# reg-mem int 
-	lda ,b -1		# opltype oreg
-	aaa 01
-	sta ,b -1		# reg-mem int 
-	jmp i [.word L259 ]
-L257:
+L255:
 	lda ,b -2		# opltype oreg
 	sta ,b -4		# reg-mem int 
+	lda ,b -2		# opltype oreg
+	aaa 01
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L259 ]
+L257:
+	lda ,b -3		# opltype oreg
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -4		# opltype oreg
+	lda ,b -5		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L267:
 L263:
 L264:
 	rclr dx
 	copy sb dt
 	saa 012		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	rdcr dt
 	rinc dx
 	rdcr dt
@@ -68,6 +72,10 @@ L264:
 	rinc dx
 	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	sbyt
 	rclr dx
 	copy sb dt
@@ -76,18 +84,22 @@ L264:
 	rinc dx
 	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	sbyt
 	saa 03		# opltype char con
-	sta ,b -124
+	sta ,b -61
 	rclr dx
 	copy sb dt
-	saa 04		# opltype char con
+	saa 06		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -126
-	stx ,b -125
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _sum_bytes]
-	sta ,b -3		# reg-mem int 
+	sta ,b -4		# reg-mem int 
 	jmp i [.word L265 ]
 L265:
-	lda ,b -3		# opltype oreg
+	lda ,b -4		# opltype oreg
 	jmp i [.word cret ]

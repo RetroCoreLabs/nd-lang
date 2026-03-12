@@ -4,7 +4,7 @@
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L253:
 L249:
 L250:
@@ -13,18 +13,18 @@ L250:
 	lda [.word 00]
 	jmp L252
 L252:
-	std ,b -2
+	std ,b -3
 	# reg-mem long
 	lda [.word 062 ]
 	copy sa dd
 	lda [.word 00]
 	jmp L254
 L254:
-	std ,b -4
+	std ,b -5
 	# reg-mem long
-	ldd ,b -2
-	ldt ,b -4
-	ldx ,b -3
+	ldd ,b -3
+	ldt ,b -5
+	ldx ,b -4
 	skp da gre st
 	jmp i [.word L255 ]
 	skp dt gre sa
@@ -34,12 +34,12 @@ L254:
 	jmp L258
 L256:
 L258:
-	stz ,b -5		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L251 ]
 L255:
 	saa 01		# opltype char con
-	sta ,b -5		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -5		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]

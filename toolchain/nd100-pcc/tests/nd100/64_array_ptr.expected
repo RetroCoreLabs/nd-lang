@@ -3,37 +3,37 @@
 _first:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L253:
 L249:
 L250:
 	ldx ,b 2		# opltype oreg
 	lda ,x 0		# umul
-	sta ,b -1		# reg-mem int 
+	sta ,b -2		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -1		# opltype oreg
+	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L261:
 L257:
 L258:
 	saa 052		# opltype char con
-	sta ,b -3		# reg-mem int 
-	saa 053		# opltype char con
-	sta ,b -2		# reg-mem int 
-	saa 054		# opltype char con
-	sta ,b -1		# reg-mem int 
-	copy sb da
-	aaa -(03)
-	sta ,b -126
-	jpl i [.word _first]
 	sta ,b -4		# reg-mem int 
+	saa 053		# opltype char con
+	sta ,b -3		# reg-mem int 
+	saa 054		# opltype char con
+	sta ,b -2		# reg-mem int 
+	copy sb da
+	aaa -(04)
+	sta ,b -63
+	jpl i [.word _first]
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -4		# opltype oreg
+	lda ,b -5		# opltype oreg
 	jmp i [.word cret ]

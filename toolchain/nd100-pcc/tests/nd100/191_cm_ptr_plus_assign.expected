@@ -4,13 +4,17 @@
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L253:
 L249:
 L250:
 	rclr dx
 	copy sb dt
 	saa 012		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	rdcr dt
 	rinc dx
 	rdcr dt
@@ -73,28 +77,32 @@ L250:
 	rinc dx
 	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	sbyt
 	saa 03		# opltype char con
-	sta ,b -3		# reg-mem int 
+	sta ,b -4		# reg-mem int 
 	rclr dx
 	copy sb dt
-	saa 020		# opltype char con
+	saa 022		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -2
-	stx ,b -1
-	ldt ,b -2
-	ldx ,b -1
-	lda ,b -3		# opltype oreg
+	stt ,b -3
+	stx ,b -2
+	ldt ,b -3
+	ldx ,b -2
+	lda ,b -4		# opltype oreg
 	radd sa dx
-	stt ,b -2
-	stx ,b -1
-	ldt ,b -2
-	ldx ,b -1
+	stt ,b -3
+	stx ,b -2
+	ldt ,b -3
+	ldx ,b -2
 	lbyt
 	copy sa dt
 	aat -(052)
-	stt ,b -9		# reg-mem int 
+	stt ,b -10		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -9		# opltype oreg
+	lda ,b -10		# opltype oreg
 	jmp i [.word cret ]

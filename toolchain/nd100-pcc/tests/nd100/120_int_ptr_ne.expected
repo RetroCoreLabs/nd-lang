@@ -3,7 +3,7 @@
 _compare_int_ptrs:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L253:
 L249:
 L250:
@@ -16,52 +16,52 @@ L250:
 	jmp L252
 L252:
 	saa 01		# opltype char con
-	sta ,b -1		# reg-mem int 
+	sta ,b -2		# reg-mem int 
 	jmp i [.word L251 ]
 L255:
-	stz ,b -1		# 0->mem int
+	stz ,b -2		# 0->mem int
 	jmp i [.word L251 ]
 L251:
-	lda ,b -1		# opltype oreg
+	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L263:
 L259:
 L260:
 	saa 0144		# opltype char con
-	sta ,b -1		# reg-mem int 
-	saa 0144		# opltype char con
 	sta ,b -2		# reg-mem int 
+	saa 0144		# opltype char con
+	sta ,b -3		# reg-mem int 
 	lda [.word 0310]
 	jmp L262
 L262:
 	# opltype char con
-	sta ,b -3		# reg-mem int 
+	sta ,b -4		# reg-mem int 
+	copy sb da
+	aaa -(03)
+	sta ,b -62
 	copy sb da
 	aaa -(02)
-	sta ,b -125
-	copy sb da
-	aaa -(01)
-	sta ,b -126
+	sta ,b -63
 	jpl i [.word _compare_int_ptrs]
 	skp da ueq 0
 	jmp i [.word L265 ]
 	jmp L264
 L264:
 	saa 01		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L261 ]
 L265:
 	copy sb da
-	aaa -(03)
-	sta ,b -125
+	aaa -(04)
+	sta ,b -62
 	copy sb da
-	aaa -(01)
-	sta ,b -126
+	aaa -(02)
+	sta ,b -63
 	jpl i [.word _compare_int_ptrs]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -69,11 +69,11 @@ L265:
 	jmp L266
 L266:
 	saa 02		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L261 ]
 L267:
-	stz ,b -4		# 0->mem int
+	stz ,b -5		# 0->mem int
 	jmp i [.word L261 ]
 L261:
-	lda ,b -4		# opltype oreg
+	lda ,b -5		# opltype oreg
 	jmp i [.word cret ]

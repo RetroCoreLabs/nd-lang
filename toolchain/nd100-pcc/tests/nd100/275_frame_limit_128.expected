@@ -1,0 +1,104 @@
+	.file "275_frame_limit_128.c"
+	.text
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0203
+L253:
+L249:
+L250:
+	rclr dx
+	copy sb dt
+	lda [.word 0376]
+	jmp L252
+L252:
+	# opltype char con
+	jpl i [.word cptr_sub ]
+	saa 0101		# opltype char con
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 0132		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	lda [.word 0376]
+	jmp L254
+L254:
+	# opltype char con
+	jpl i [.word cptr_sub ]
+	lbyt
+	copy sa dt
+	copy sb da
+	add [.word 0177576]
+	jmp L256
+L256:
+	stt ,x 0		# reg-mem int 
+	rclr dx
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	lbyt
+	copy sa dt
+	copy sb da
+	add [.word 0177575]
+	jmp L258
+L258:
+	stt ,x 0		# reg-mem int 
+	copy sb da
+	add [.word 0177576]
+	jmp L260
+L260:
+	copy sa dx
+	ldt ,a 0		# umul
+	copy sb da
+	add [.word 0177575]
+	jmp L262
+L262:
+	copy sa dx
+	lda ,a 0		# umul
+	radd sa dt	# opsimp
+	stt ,b -128		# reg-mem int 
+	lda [.word 0233]
+	jmp L264
+L264:
+	# opltype char con
+	skp dt ueq sa
+	jmp i [.word L255 ]
+	jmp L266
+L266:
+	copy sb dx
+	copy sx da
+	add [.word 0177577]
+	jmp L268
+L268:
+	saa 01		# opltype char con
+	sta ,x 0		# reg-mem int 
+	jmp i [.word L251 ]
+L255:
+	copy sb dx
+	copy sx da
+	add [.word 0177577]
+	jmp L270
+L270:
+	stz ,x 0		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	copy sb da
+	add [.word 0177577]
+	jmp L272
+L272:
+	copy sa dx
+	lda ,a 0		# umul
+	jmp i [.word cret ]

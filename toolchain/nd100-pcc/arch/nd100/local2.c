@@ -44,9 +44,20 @@ deflab(int label)
 	printf(LABFMT ":\n", label);
 }
 
+/*
+ * Minimum frame size: runtime helpers use B-relative scratch:
+ *   __ldiv/__lrem: B-43..B-50
+ *   __lmul:        B-46..B-50
+ *   cptr_norm:     B-60..B-62
+ * With AUTOINIT=16, locals start at B-2, so NNN=62 covers
+ * B-1 (frame size) through B-63 (outgoing args bottom).
+ */
+#define MIN_NNN 62
+
 void
 prologue(struct interpass_prolog *ipp)
 {
+	int actual_NNN;
 
 	printf("#BEGFTN\n");
 	if (ipp->ipp_flags & IF_VISIBLE)
@@ -55,21 +66,23 @@ prologue(struct interpass_prolog *ipp)
 	printf("	copy sl da\n"); /* put ret P in L */
 	printf("	jpl i [.word csav ]\n");	/* jump to prolog */
 	/*
-	 * Fixed frame size: 126 words (+ 2 for save area = 128 total).
-	 * csav computes new_B = old_B - (NNN + 2), so callee_B + 2
-	 * = old_B - NNN.  With fixed NNN, the caller always stores
-	 * outgoing args at B - NNN, matching where the callee expects
-	 * them at B + 2.  Without a fixed NNN, separate compilation
-	 * breaks because the caller doesn't know the callee's NNN.
+	 * Variable frame size.  Each function gets its own NNN
+	 * based on actual usage.  csav reads the CALLER's NNN
+	 * from [B-1] to compute callee_B = old_B - caller_NNN - 3.
+	 * This ensures callee_B + 2 = old_B - caller_NNN - 1,
+	 * matching where the caller stored outgoing args at
+	 * B + stkcallpos (= B - NNN - 1).
 	 *
 	 * B-relative offsets are 8-bit signed [-128, +127].
-	 * NNN=126 gives locals B-1..B-126 and args B+2..B+127.
+	 * NNN=127 gives stkcallpos=-(127+1)=-128 (limit).
 	 */
-#define FIXED_NNN 126
-	if (p2maxautooff + maxargsz > FIXED_NNN)
-		uerror("frame too large (%d words, max %d)",
-		    p2maxautooff + maxargsz, FIXED_NNN);
-	printf("	.word 0%o\n", FIXED_NNN);
+	actual_NNN = p2maxautooff + maxargsz;
+	if (actual_NNN < MIN_NNN)
+		actual_NNN = MIN_NNN;
+	if (actual_NNN > 127)
+		uerror("frame too large (%d words, max 127)",
+		    p2maxautooff + maxargsz);
+	printf("	.word 0%o\n", actual_NNN);
 	/* Literal fence: flush the csav delayed literal.
 	 * The assembler only dumps [.word] literals after a
 	 * non-skip-preceded jmp.  Without this, the csav literal
@@ -80,7 +93,7 @@ prologue(struct interpass_prolog *ipp)
 		deflab(lab);
 	}
 
-	stkcallpos = -FIXED_NNN;
+	stkcallpos = -(actual_NNN + 1);
 }
 
 void
@@ -627,6 +640,7 @@ zzzcode(NODE *p, int c)
 	case 'K': /* Store B reg */
 		{
 			NODE *lp = getlr(p, 'L');
+			int rr = regno(getlr(p, 'R'));
 
 			/*
 			 * If OREG base is A or T, copy to X first.
@@ -634,11 +648,30 @@ zzzcode(NODE *p, int c)
 			 */
 			if (lp->n_op == OREG &&
 			    (regno(lp) == RegA || regno(lp) == RegT)) {
+				if (rr == RegTX) {
+					/*
+					 * Value in TX, base in A/T:
+					 * copy sa dx clobbers X (byte
+					 * index).  Use D as scratch
+					 * (NEVER(RegD) in template).
+					 */
+					printf("\tcopy sx dd\n");
+					printf("\tcopy s%s dx\n",
+					    rnames[regno(lp)]);
+					lp->n_rval = RegX;
+					expand(p, 0,
+					    "	stt AL\n");
+					printf("\tcopy sd da\n");
+					expand(p, 0,
+					    "	sta UL\n");
+					printf("\tcopy sd dx\n");
+					break;
+				}
 				printf("\tcopy s%s dx\n",
 				    rnames[regno(lp)]);
 				lp->n_rval = RegX;
 			}
-			if (regno(getlr(p, 'R')) == RegAD) {
+			if (rr == RegAD) {
 				expand(p, 0, "	std AL\n");
 			} else {
 				expand(p, 0, "	stt AL\n");
@@ -884,39 +917,37 @@ zzzcode(NODE *p, int c)
 	case 'v': /* char ptr comparison via scalar byte addresses */
 		/*
 		 * Convert AD and TX byte ptrs to scalar byte addrs.
-		 * After conversion: A = AD_byte_addr, T = TX_byte_addr.
-		 * Check which register holds left operand to get
-		 * the comparison direction right.
+		 * Register-only: no memory scratch needed.
 		 *
-		 * SKP format: skp <dr> <cond> <sr> — dr must be
-		 * d-prefixed, sr must be s-prefixed.  When swapping
-		 * operands we must also swap the d/s prefixes.
+		 * Step 1: AD byte addr = A*2 + D, save in D.
+		 * Step 2: TX byte addr = T*2 + X, result in A.
+		 * After: A = TX_byte_addr, D = AD_byte_addr.
+		 *
+		 * SKP format: skp <dr> <cond> <sr>
 		 */
 		{
 			int lab;
 			const char *ld, *ls, *rd, *rs;
 
+			/* AD byte addr: A<<1 + D -> save in D */
 			printf("\tsha zin 1\n");
 			printf("\tradd sd da\n");
-			printf("\tsta ,b %d\n", -FIXED_NNN);
+			printf("\tcopy sa dd\n");
+			/* TX byte addr: T<<1 + X -> result in A */
 			printf("\tcopy st da\n");
 			printf("\tsha zin 1\n");
 			printf("\tradd sx da\n");
-			printf("\tcopy sa dt\n");
-			printf("\tlda ,b %d\n", -FIXED_NNN);
 			/*
-			 * A = AD_byte_addr, T = TX_byte_addr.
-			 * If left is RegAD: A=left, T=right.
-			 * If left is RegTX: A=right, T=left.
-			 * ld/ls = left as d-reg / s-reg
-			 * rd/rs = right as d-reg / s-reg
+			 * A = TX_byte_addr, D = AD_byte_addr.
+			 * If left is RegAD: left=D, right=A.
+			 * If left is RegTX: left=A, right=D.
 			 */
 			if (regno(getlr(p, 'L')) == RegAD) {
-				ld = "da"; ls = "sa";
-				rd = "dt"; rs = "st";
-			} else {
-				ld = "dt"; ls = "st";
+				ld = "dd"; ls = "sd";
 				rd = "da"; rs = "sa";
+			} else {
+				ld = "da"; ls = "sa";
+				rd = "dd"; rs = "sd";
 			}
 			/* skip when condition FALSE */
 			switch (p->n_op) {

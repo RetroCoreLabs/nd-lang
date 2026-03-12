@@ -3,23 +3,23 @@
 _bxor:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L253:
 L249:
 L250:
 	lda ,b 2		# opltype oreg
 	ldt ,b 3		# opltype oreg
 	rexo st da	# opsimp
-	sta ,b -1		# reg-mem int 
+	sta ,b -2		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -1		# opltype oreg
+	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L261:
 L257:
 L258:
@@ -27,16 +27,16 @@ L258:
 	jmp L260
 L260:
 	# opltype char con
-	sta ,b -125
+	sta ,b -62
 	lda [.word 0377]
 	jmp L262
 L262:
 	# opltype char con
-	sta ,b -126
+	sta ,b -63
 	jpl i [.word _bxor]
-	sta ,b -1		# reg-mem int 
 	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]

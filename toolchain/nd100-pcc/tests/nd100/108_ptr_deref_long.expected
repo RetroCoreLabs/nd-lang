@@ -3,24 +3,24 @@
 _deref_long:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L253:
 L249:
 L250:
 	ldx ,b 2		# opltype oreg
 	ldd ,x 0
 	# umul long
-	std ,b -2
+	std ,b -4
 	# reg-mem long
 	jmp i [.word L251 ]
 L251:
-	ldd ,b -2
+	ldd ,b -4
 	jmp i [.word cret ]
 	.globl _main
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L261:
 L257:
 L258:
@@ -29,15 +29,15 @@ L258:
 	lda [.word 00]
 	jmp L260
 L260:
-	std ,b -2
+	std ,b -3
 	# reg-mem long
 	copy sb da
-	aaa -(02)
-	sta ,b -126
+	aaa -(03)
+	sta ,b -63
 	jpl i [.word _deref_long]
 	copy sd da
-	sta ,b -3		# reg-mem int 
+	sta ,b -4		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -3		# opltype oreg
+	lda ,b -4		# opltype oreg
 	jmp i [.word cret ]

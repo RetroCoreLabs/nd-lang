@@ -4,7 +4,7 @@
 _f:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L255:
 L251:
 L252:
@@ -12,54 +12,54 @@ L252:
 	ldx ,b 3
 	lbyt
 	copy sa dt
-	stt ,b -1		# reg-mem int 
+	stt ,b -2		# reg-mem int 
 	copy st dd
 	ldt ,b 4
 	ldx ,b 5
 	lbyt
 	copy sa dt
-	stt ,b -2		# reg-mem int 
+	stt ,b -3		# reg-mem int 
 	skp dt gre sd
 	jmp i [.word L257 ]
 	jmp L254
 L254:
-	lda ,b -1		# opltype oreg
-	sta ,b -3		# reg-mem int 
+	lda ,b -2		# opltype oreg
+	sta ,b -4		# reg-mem int 
 	jmp i [.word L253 ]
 L257:
-	lda ,b -2		# opltype oreg
-	sta ,b -3		# reg-mem int 
+	lda ,b -3		# opltype oreg
+	sta ,b -4		# reg-mem int 
 	jmp i [.word L253 ]
 L253:
-	lda ,b -3		# opltype oreg
+	lda ,b -4		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L265:
 L261:
 L262:
 	lda [.word _buf]
 	rclr dd
-	std ,b -2
-	ldt ,b -2
-	ldx ,b -1
+	std ,b -3
+	ldt ,b -3
+	ldx ,b -2
 	saa 05		# opltype char con
 	sbyt
-	ldt ,b -2
-	ldx ,b -1
+	ldt ,b -3
+	ldx ,b -2
 	saa 010		# opltype char con
 	rinc dx
 	sbyt
-	ldd ,b -2
+	ldd ,b -3
 	rinc dx
-	std ,b -124
-	ldd ,b -2
-	std ,b -126
+	std ,b -61
+	ldd ,b -3
+	std ,b -63
 	jpl i [.word _f]
-	sta ,b -3		# reg-mem int 
+	sta ,b -4		# reg-mem int 
 	copy sa dt
 	saa 05		# opltype char con
 	skp dt ueq sa
@@ -67,16 +67,16 @@ L262:
 	jmp L264
 L264:
 	saa 01		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L263 ]
 L267:
-	ldd ,b -2
-	std ,b -124
-	ldd ,b -2
+	ldd ,b -3
+	std ,b -61
+	ldd ,b -3
 	rinc dx
-	std ,b -126
+	std ,b -63
 	jpl i [.word _f]
-	sta ,b -3		# reg-mem int 
+	sta ,b -4		# reg-mem int 
 	copy sa dt
 	saa 05		# opltype char con
 	skp dt ueq sa
@@ -84,12 +84,12 @@ L267:
 	jmp L266
 L266:
 	saa 02		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L263 ]
 L269:
-	stz ,b -4		# 0->mem int
+	stz ,b -5		# 0->mem int
 	jmp i [.word L263 ]
 L263:
-	lda ,b -4		# opltype oreg
+	lda ,b -5		# opltype oreg
 	jmp i [.word cret ]
 	.comm _buf,012

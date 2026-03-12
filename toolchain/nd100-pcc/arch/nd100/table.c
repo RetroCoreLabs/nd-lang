@@ -412,11 +412,11 @@ struct optab table[] = {
 /*
  * All ASSIGN entries.
  */
-/* reg->mem for char pointers */
+/* reg->mem for char pointers (NEVER(RegD): ZK uses D as scratch for TX conflict) */
 { ASSIGN,	FOREFF|INBREG,
 	SNAME|SOREG,	TPTRTO|TCHAR|TUCHAR,
 	SBREG,		TPTRTO|TCHAR|TUCHAR,
-		0,	RDEST,
+		NEEDS(NEVER(RegD)),	RDEST,
 		"ZK", },
 
 /* 0->mem for char pointer (2 words: word addr + byte offset) */

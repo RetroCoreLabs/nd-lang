@@ -3,39 +3,39 @@
 _test_ptr_cast:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L253:
 L249:
 L250:
 	lda [.word 040502]		# opltype
-	sta ,b -1		# reg-mem int 
-	copy sb da
-	aaa -(01)
 	sta ,b -2		# reg-mem int 
+	copy sb da
+	aaa -(02)
+	sta ,b -3		# reg-mem int 
 	rclr dx
 	copy sa dt
-	stt ,b -4
-	stx ,b -3
-	ldt ,b -4
-	ldx ,b -3
+	stt ,b -5
+	stx ,b -4
+	ldt ,b -5
+	ldx ,b -4
 	lbyt
 	copy sa dt
-	stt ,b -5		# reg-mem int 
+	stt ,b -6		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -5		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 076
 L261:
 L257:
 L258:
 	jpl i [.word _test_ptr_cast]
-	sta ,b -1		# reg-mem int 
+	sta ,b -2		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -1		# opltype oreg
+	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
