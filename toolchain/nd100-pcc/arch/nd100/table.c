@@ -716,8 +716,8 @@ struct optab table[] = {
 
 /* negate long const in reg */
 { UMINUS,	INBREG,
-	SBREG,	TLONG,
-	SBREG,	TLONG,
+	SBREG,	TLONG|TULONG,
+	SBREG,	TLONG|TULONG,
 		0,	RLEFT,
 		"	radd cm1 cld ad1 sd dd\n"
 		"	radd cm1 adc sa da\n", },
