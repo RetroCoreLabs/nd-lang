@@ -3,7 +3,7 @@
 _putch:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L259:
 L253:
 L249:
@@ -27,7 +27,7 @@ L251:
 _putstr:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L269:
 L267:
 L263:
@@ -47,7 +47,7 @@ L266:
 	ldx ,b -1
 	lbyt
 	copy sa dt
-	stt ,b -62
+	stt ,b -126
 	jpl i [.word _putch]
 	jmp i [.word L269 ]
 L265:
@@ -57,13 +57,13 @@ L271:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L279:
 L275:
 L276:
 	lda [.word L281]
 	rclr dd
-	std ,b -62
+	std ,b -126
 	jpl i [.word _putstr]
 L277:
 	jmp i [.word cret ]

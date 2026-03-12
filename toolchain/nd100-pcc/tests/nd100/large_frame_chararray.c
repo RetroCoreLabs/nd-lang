@@ -2,7 +2,7 @@ char *foo();
 
 int main()
 {
-	char buf[253];
+	char buf[240];
 
 	if (foo(buf) == 0)
 		return 1;

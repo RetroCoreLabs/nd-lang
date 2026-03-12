@@ -3,7 +3,7 @@
 _newproc:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -17,7 +17,7 @@ L251:
 _expand:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L261:
 L257:
 L258:
@@ -31,7 +31,7 @@ L259:
 _sched:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L269:
 L265:
 L266:
@@ -45,12 +45,12 @@ L267:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L277:
 L273:
 L274:
 	saa 00		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _newproc]
 	skp da ueq 0
 	jmp i [.word L279 ]

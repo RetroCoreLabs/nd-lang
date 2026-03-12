@@ -3,7 +3,7 @@
 _get_char:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -20,7 +20,7 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L261:
 L257:
 L258:
@@ -50,8 +50,8 @@ L258:
 	copy sb dt
 	saa 04		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -126
+	stx ,b -125
 	jpl i [.word _get_char]
 	sta ,b -3		# reg-mem int 
 	jmp i [.word L259 ]

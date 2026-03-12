@@ -2,7 +2,7 @@
 _nested:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -52,14 +52,14 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L273:
 L269:
 L270:
 	saa 04		# opltype char con
-	sta ,b -61
+	sta ,b -125
 	saa 04		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _nested]
 	sat 020		# opltype char con
 	skp da eql st

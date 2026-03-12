@@ -3,7 +3,7 @@
 _my_memset:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L255:
 L253:
 L249:
@@ -32,7 +32,7 @@ L257:
 _my_memcpy:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L267:
 L265:
 L261:
@@ -64,7 +64,7 @@ L269:
 _my_memcmp:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L279:
 L277:
 L273:
@@ -123,20 +123,20 @@ L275:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L293:
 L289:
 L290:
 	saa 010		# opltype char con
-	sta ,b -59
+	sta ,b -123
 	saa 0101		# opltype char con
-	sta ,b -60
+	sta ,b -124
 	rclr dx
 	copy sb dt
 	saa 020		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -126
+	stx ,b -125
 	jpl i [.word _my_memset]
 	rclr dx
 	copy sb dt
@@ -215,15 +215,15 @@ L294:
 	jmp i [.word L291 ]
 L297:
 	saa 010		# opltype char con
-	sta ,b -59
+	sta ,b -123
 	saa 00		# opltype char con
-	sta ,b -60
+	sta ,b -124
 	rclr dx
 	copy sb dt
 	saa 020		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -126
+	stx ,b -125
 	jpl i [.word _my_memset]
 	rclr dx
 	copy sb dt
@@ -313,7 +313,6 @@ L300:
 	jpl i [.word cptr_sub ]
 	stt ,b -20
 	stx ,b -19
-	copy sb dx
 	ldt ,b -20
 	ldx ,b -19	# umul charptr
 	lda ,b -17		# opltype oreg
@@ -324,7 +323,6 @@ L300:
 	aaa 050
 	sat 0377
 	rand st da
-	copy sb dx
 	ldt ,b -22
 	ldx ,b -21	# umul charptr
 	sbyt
@@ -410,19 +408,19 @@ L304:
 	jmp i [.word L291 ]
 L309:
 	saa 010		# opltype char con
-	sta ,b -58
+	sta ,b -122
 	rclr dx
 	copy sb dt
 	saa 020		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -60
-	stx ,b -59
+	stt ,b -124
+	stx ,b -123
 	rclr dx
 	copy sb dt
 	saa 040		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -126
+	stx ,b -125
 	jpl i [.word _my_memcpy]
 	rclr dx
 	copy sb dt
@@ -565,19 +563,19 @@ L308:
 	jmp i [.word L291 ]
 L313:
 	saa 010		# opltype char con
-	sta ,b -58
+	sta ,b -122
 	rclr dx
 	copy sb dt
 	saa 040		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -60
-	stx ,b -59
+	stt ,b -124
+	stx ,b -123
 	rclr dx
 	copy sb dt
 	saa 020		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -126
+	stx ,b -125
 	jpl i [.word _my_memcmp]
 	skp da ueq 0
 	jmp i [.word L315 ]
@@ -650,19 +648,19 @@ L315:
 	rinc dx
 	sbyt
 	saa 010		# opltype char con
-	sta ,b -58
+	sta ,b -122
 	rclr dx
 	copy sb dt
 	saa 040		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -60
-	stx ,b -59
+	stt ,b -124
+	stx ,b -123
 	rclr dx
 	copy sb dt
 	saa 020		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -126
+	stx ,b -125
 	jpl i [.word _my_memcmp]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -736,19 +734,19 @@ L317:
 	rinc dx
 	sbyt
 	saa 010		# opltype char con
-	sta ,b -58
+	sta ,b -122
 	rclr dx
 	copy sb dt
 	saa 040		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -60
-	stx ,b -59
+	stt ,b -124
+	stx ,b -123
 	rclr dx
 	copy sb dt
 	saa 020		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -126
+	stx ,b -125
 	jpl i [.word _my_memcmp]
 	sat 0377		# opltype char con
 	skp da ueq st
@@ -760,19 +758,19 @@ L314:
 	jmp i [.word L291 ]
 L319:
 	saa 03		# opltype char con
-	sta ,b -58
+	sta ,b -122
 	rclr dx
 	copy sb dt
 	saa 040		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -60
-	stx ,b -59
+	stt ,b -124
+	stx ,b -123
 	rclr dx
 	copy sb dt
 	saa 020		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -126
+	stx ,b -125
 	jpl i [.word _my_memcmp]
 	skp da ueq 0
 	jmp i [.word L321 ]

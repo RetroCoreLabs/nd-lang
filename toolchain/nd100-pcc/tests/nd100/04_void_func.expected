@@ -3,7 +3,7 @@
 _noop:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L251:
 L253:
 L249:
@@ -13,7 +13,7 @@ L250:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L261:
 L257:
 L258:

@@ -4,7 +4,7 @@
 _identity:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -18,14 +18,14 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L263:
 L259:
 L260:
 	saa 07		# opltype char con
 	sta i [.word _g]		# reg-mem int 
 	lda [.word _g]		# opltype
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _identity]
 	copy sa dx
 	ldt ,x 0		# umul

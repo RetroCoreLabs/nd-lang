@@ -3,7 +3,7 @@
 _fib:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -44,12 +44,12 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L267:
 L263:
 L264:
 	saa 012		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _fib]
 	sta ,b -1		# reg-mem int 
 	jmp i [.word L265 ]

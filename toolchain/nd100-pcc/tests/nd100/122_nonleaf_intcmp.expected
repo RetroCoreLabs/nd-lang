@@ -2,7 +2,7 @@
 _intcmp:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -47,7 +47,7 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L269:
 L265:
 L266:
@@ -74,13 +74,13 @@ L270:
 	lda [.word 0620]		# opltype
 	sta ,b -5		# reg-mem int 
 	saa 04		# opltype char con
-	sta ,b -60
+	sta ,b -124
 	copy sb da
 	aaa -(010)
-	sta ,b -61
+	sta ,b -125
 	copy sb da
 	aaa -(04)
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _intcmp]
 	skp da ueq 0
 	jmp i [.word L271 ]

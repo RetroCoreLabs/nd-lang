@@ -3,7 +3,7 @@
 _bar:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L259:
 L255:
 L256:
@@ -21,7 +21,7 @@ L257:
 _setup:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L267:
 L263:
 L264:
@@ -45,13 +45,13 @@ L265:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L275:
 L271:
 L272:
 	jpl i [.word _setup]
 	lda [.word _args]		# opltype
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _bar]
 	sta ,b -1		# reg-mem int 
 	jmp i [.word L273 ]

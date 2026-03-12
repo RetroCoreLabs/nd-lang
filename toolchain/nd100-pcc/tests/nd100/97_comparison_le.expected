@@ -3,7 +3,7 @@
 _is_le:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -26,14 +26,14 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L263:
 L259:
 L260:
 	saa 05		# opltype char con
-	sta ,b -61
+	sta ,b -125
 	saa 03		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _is_le]
 	sta ,b -1		# reg-mem int 
 	jmp i [.word L261 ]

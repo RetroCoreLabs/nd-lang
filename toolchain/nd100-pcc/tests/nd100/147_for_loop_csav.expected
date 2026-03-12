@@ -2,7 +2,7 @@
 _namecmp:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -59,7 +59,7 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L271:
 L267:
 L268:
@@ -83,12 +83,12 @@ L268:
 	stz ,b -6		# 0->mem int
 	copy sb da
 	aaa -(012)
-	sta ,b -60
+	sta ,b -124
 	saa 04		# opltype char con
-	sta ,b -61
+	sta ,b -125
 	copy sb da
 	aaa -(05)
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _namecmp]
 	skp da ueq 0
 	jmp i [.word L273 ]
@@ -102,12 +102,12 @@ L273:
 	sta ,b -5		# reg-mem int 
 	copy sb da
 	aaa -(012)
-	sta ,b -60
+	sta ,b -124
 	saa 04		# opltype char con
-	sta ,b -61
+	sta ,b -125
 	copy sb da
 	aaa -(05)
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _namecmp]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -124,12 +124,12 @@ L275:
 	sta ,b -4		# reg-mem int 
 	copy sb da
 	aaa -(012)
-	sta ,b -60
+	sta ,b -124
 	saa 04		# opltype char con
-	sta ,b -61
+	sta ,b -125
 	copy sb da
 	aaa -(05)
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _namecmp]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -146,12 +146,12 @@ L277:
 	sta ,b -2		# reg-mem int 
 	copy sb da
 	aaa -(012)
-	sta ,b -60
+	sta ,b -124
 	saa 04		# opltype char con
-	sta ,b -61
+	sta ,b -125
 	copy sb da
 	aaa -(05)
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _namecmp]
 	sat 01		# opltype char con
 	skp da ueq st

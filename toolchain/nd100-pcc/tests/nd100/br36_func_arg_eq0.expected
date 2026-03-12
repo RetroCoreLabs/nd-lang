@@ -3,7 +3,7 @@
 _ret_arg:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -17,12 +17,12 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L261:
 L257:
 L258:
 	saa 00		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _ret_arg]
 	skp da eql 0
 	jmp i [.word L263 ]

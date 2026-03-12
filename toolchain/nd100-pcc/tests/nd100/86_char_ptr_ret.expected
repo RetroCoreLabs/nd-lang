@@ -3,7 +3,7 @@
 _skip_spaces:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L255:
 L253:
 L249:
@@ -32,13 +32,13 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L265:
 L261:
 L262:
 	lda [.word L267]
 	rclr dd
-	std ,b -62
+	std ,b -126
 	jpl i [.word _skip_spaces]
 	std ,b -2
 	ldt ,b -2

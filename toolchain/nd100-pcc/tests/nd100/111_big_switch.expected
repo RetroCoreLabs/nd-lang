@@ -3,7 +3,7 @@
 _pick:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -325,12 +325,12 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L327:
 L323:
 L324:
 	saa 021		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _pick]
 	sta ,b -1		# reg-mem int 
 	jmp i [.word L325 ]

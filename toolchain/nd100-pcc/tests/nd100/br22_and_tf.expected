@@ -3,7 +3,7 @@
 _ret_zero:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -16,7 +16,7 @@ L251:
 _ret_one:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L261:
 L257:
 L258:
@@ -30,7 +30,7 @@ L259:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L269:
 L265:
 L266:

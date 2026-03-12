@@ -3,7 +3,7 @@
 _compare_int_ptrs:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -28,7 +28,7 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L263:
 L259:
 L260:
@@ -43,10 +43,10 @@ L262:
 	sta ,b -3		# reg-mem int 
 	copy sb da
 	aaa -(02)
-	sta ,b -61
+	sta ,b -125
 	copy sb da
 	aaa -(01)
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _compare_int_ptrs]
 	skp da ueq 0
 	jmp i [.word L265 ]
@@ -58,10 +58,10 @@ L264:
 L265:
 	copy sb da
 	aaa -(03)
-	sta ,b -61
+	sta ,b -125
 	copy sb da
 	aaa -(01)
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _compare_int_ptrs]
 	sat 01		# opltype char con
 	skp da ueq st

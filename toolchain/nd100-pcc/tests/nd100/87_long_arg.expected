@@ -3,7 +3,7 @@
 _trunc_long:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -17,7 +17,7 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L261:
 L257:
 L258:
@@ -29,7 +29,7 @@ L260:
 	std ,b -2
 	# reg-mem long
 	ldd ,b -2
-	std ,b -62
+	std ,b -126
 	jpl i [.word _trunc_long]
 	sta ,b -3		# reg-mem int 
 	jmp i [.word L259 ]

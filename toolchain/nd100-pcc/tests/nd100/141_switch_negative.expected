@@ -2,7 +2,7 @@
 _classify:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -62,12 +62,12 @@ L255:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L275:
 L271:
 L272:
 	saa 0376		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _classify]
 	sat 012		# opltype char con
 	skp da ueq st
@@ -79,7 +79,7 @@ L274:
 	jmp i [.word L273 ]
 L277:
 	saa 0377		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _classify]
 	sat 024		# opltype char con
 	skp da ueq st
@@ -91,7 +91,7 @@ L276:
 	jmp i [.word L273 ]
 L279:
 	saa 00		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _classify]
 	sat 036		# opltype char con
 	skp da ueq st
@@ -103,7 +103,7 @@ L278:
 	jmp i [.word L273 ]
 L281:
 	saa 01		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _classify]
 	sat 050		# opltype char con
 	skp da ueq st
@@ -115,7 +115,7 @@ L280:
 	jmp i [.word L273 ]
 L283:
 	saa 05		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _classify]
 	sat 0143		# opltype char con
 	skp da ueq st

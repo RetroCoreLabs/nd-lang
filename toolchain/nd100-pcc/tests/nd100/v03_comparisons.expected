@@ -3,7 +3,7 @@
 _test_lt_gt:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -88,7 +88,7 @@ L251:
 _test_le_ge:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L273:
 L269:
 L270:
@@ -173,7 +173,7 @@ L271:
 _test_signed:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L293:
 L289:
 L290:
@@ -247,7 +247,7 @@ L291:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L311:
 L307:
 L308:

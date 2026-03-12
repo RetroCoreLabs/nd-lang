@@ -8,7 +8,7 @@ _arr:
 _get_first_element:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L255:
 L251:
 L252:
@@ -23,12 +23,12 @@ L253:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L263:
 L259:
 L260:
 	lda [.word _arr]		# opltype
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _get_first_element]
 	sat 01		# opltype char con
 	skp da eql st

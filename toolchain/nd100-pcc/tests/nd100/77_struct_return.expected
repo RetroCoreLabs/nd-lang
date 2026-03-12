@@ -3,7 +3,7 @@
 _make_pair:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L249:
 L250:
 	lda ,b 2		# opltype oreg
@@ -21,14 +21,14 @@ L251:
 	lda ,b -4
 	copy sa dx
 	lda ,x 0
-	sta ,b -62
+	sta ,b -126
 	lda ,x 1
-	sta ,b -61
+	sta ,b -125
 	lda ,b -3
 	copy sa dx
-	lda ,b -62
+	lda ,b -126
 	sta ,x 0
-	lda ,b -61
+	lda ,b -125
 	sta ,x 1
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
@@ -36,17 +36,17 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L261:
 L257:
 L258:
 	saa 024		# opltype char con
-	sta ,b -60
+	sta ,b -124
 	saa 012		# opltype char con
-	sta ,b -61
+	sta ,b -125
 	copy sb da
 	aaa -(04)
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _make_pair]
 	copy sa dx
 	lda ,x 0

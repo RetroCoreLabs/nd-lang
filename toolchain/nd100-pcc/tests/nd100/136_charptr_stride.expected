@@ -2,7 +2,7 @@
 _sum_stride:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -46,7 +46,7 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L267:
 L263:
 L264:
@@ -155,15 +155,15 @@ L264:
 	rinc dx
 	sbyt
 	saa 010		# opltype char con
-	sta ,b -59
+	sta ,b -123
 	saa 01		# opltype char con
-	sta ,b -60
+	sta ,b -124
 	rclr dx
 	copy sb dt
 	saa 010		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -126
+	stx ,b -125
 	jpl i [.word _sum_stride]
 	sat 044		# opltype char con
 	skp da ueq st
@@ -175,15 +175,15 @@ L266:
 	jmp i [.word L265 ]
 L269:
 	saa 04		# opltype char con
-	sta ,b -59
+	sta ,b -123
 	saa 02		# opltype char con
-	sta ,b -60
+	sta ,b -124
 	rclr dx
 	copy sb dt
 	saa 010		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -126
+	stx ,b -125
 	jpl i [.word _sum_stride]
 	sat 020		# opltype char con
 	skp da ueq st

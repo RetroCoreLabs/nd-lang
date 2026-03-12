@@ -138,6 +138,35 @@ clocal(P1ND *p)
 		}
 		break;
 
+	case ASSIGN:
+		/*
+		 * Split chain assignment to char pointer targets.
+		 * Chain: outer = inner = val creates
+		 *   ASSIGN(outer, ASSIGN(inner, val)).
+		 * Char pointers use CLASSB (TX) for the value, but
+		 * storing to struct members via indexed addressing
+		 * also needs X as the base register.  This clobbers
+		 * the low word of the char pointer value.
+		 * Fix: emit the inner ASSIGN as a separate statement,
+		 * then assign a copy of the value to the outer target.
+		 */
+		if (p->n_right->n_op == ASSIGN) {
+			P1ND *inner, *val_copy;
+
+			t = p->n_right->n_type;
+			if (ISPTR(t) &&
+			    (BTYPE(DECREF(t)) == CHAR ||
+			    BTYPE(DECREF(t)) == UCHAR ||
+			    BTYPE(DECREF(t)) == VOID ||
+			    BTYPE(DECREF(t)) == BOOL)) {
+				inner = p->n_right;
+				val_copy = p1tcopy(inner->n_right);
+				ecomp(inner);
+				p->n_right = val_copy;
+			}
+		}
+		break;
+
 	case PMCONV:
 	case PVCONV:
 		if( p->n_right->n_op != ICON ) cerror( "bad conversion", 0);

@@ -2,7 +2,7 @@
 _compare_arrays:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -47,7 +47,7 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L269:
 L265:
 L266:
@@ -69,10 +69,10 @@ L266:
 	sta ,b -5		# reg-mem int 
 	copy sb da
 	aaa -(010)
-	sta ,b -61
+	sta ,b -125
 	copy sb da
 	aaa -(04)
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _compare_arrays]
 	sat 01		# opltype char con
 	skp da ueq st

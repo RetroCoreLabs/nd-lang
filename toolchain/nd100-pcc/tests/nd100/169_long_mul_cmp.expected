@@ -3,7 +3,7 @@
 _f:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L257:
 L253:
 L254:
@@ -16,7 +16,6 @@ L256:
 	std ,b -4
 	# reg-mem long
 	ldd i [.word _a]
-	copy sb dx
 	ldt ,b -4
 	ldx ,b -3
 	# umul long
@@ -42,7 +41,7 @@ L255:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L267:
 L263:
 L264:

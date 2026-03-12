@@ -3,7 +3,7 @@
 _my_strcmp:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L255:
 L253:
 L249:
@@ -101,7 +101,7 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L273:
 L269:
 L270:
@@ -110,9 +110,9 @@ L270:
 	std ,b -10
 	lda [.word L275]
 	rclr dd
-	std ,b -60
+	std ,b -124
 	ldd ,b -10
-	std ,b -62
+	std ,b -126
 	jpl i [.word _my_strcmp]
 	sta ,b -11		# reg-mem int 
 	skp da ueq 0
@@ -125,10 +125,10 @@ L272:
 L277:
 	lda [.word L279]
 	rclr dd
-	std ,b -60
+	std ,b -124
 	lda [.word L275]
 	rclr dd
-	std ,b -62
+	std ,b -126
 	jpl i [.word _my_strcmp]
 	sta ,b -11		# reg-mem int 
 	copy sa dt
@@ -143,10 +143,10 @@ L274:
 L281:
 	lda [.word L275]
 	rclr dd
-	std ,b -60
+	std ,b -124
 	lda [.word L279]
 	rclr dd
-	std ,b -62
+	std ,b -126
 	jpl i [.word _my_strcmp]
 	sta ,b -11		# reg-mem int 
 	copy sa dt
@@ -161,10 +161,10 @@ L276:
 L283:
 	lda [.word L275]
 	rclr dd
-	std ,b -60
+	std ,b -124
 	lda [.word L285]
 	rclr dd
-	std ,b -62
+	std ,b -126
 	jpl i [.word _my_strcmp]
 	sta ,b -11		# reg-mem int 
 	copy sa dt
@@ -179,10 +179,10 @@ L278:
 L287:
 	lda [.word L285]
 	rclr dd
-	std ,b -60
+	std ,b -124
 	lda [.word L275]
 	rclr dd
-	std ,b -62
+	std ,b -126
 	jpl i [.word _my_strcmp]
 	sta ,b -11		# reg-mem int 
 	copy sa dt
@@ -197,10 +197,10 @@ L280:
 L289:
 	lda [.word L291]
 	rclr dd
-	std ,b -60
+	std ,b -124
 	lda [.word L291]
 	rclr dd
-	std ,b -62
+	std ,b -126
 	jpl i [.word _my_strcmp]
 	sta ,b -11		# reg-mem int 
 	skp da ueq 0
@@ -213,10 +213,10 @@ L282:
 L293:
 	lda [.word L295]
 	rclr dd
-	std ,b -60
+	std ,b -124
 	lda [.word L291]
 	rclr dd
-	std ,b -62
+	std ,b -126
 	jpl i [.word _my_strcmp]
 	sta ,b -11		# reg-mem int 
 	copy sa dt
@@ -231,10 +231,10 @@ L284:
 L297:
 	lda [.word L291]
 	rclr dd
-	std ,b -60
+	std ,b -124
 	lda [.word L295]
 	rclr dd
-	std ,b -62
+	std ,b -126
 	jpl i [.word _my_strcmp]
 	sta ,b -11		# reg-mem int 
 	copy sa dt
@@ -249,10 +249,10 @@ L286:
 L299:
 	lda [.word L301]
 	rclr dd
-	std ,b -60
+	std ,b -124
 	lda [.word L301]
 	rclr dd
-	std ,b -62
+	std ,b -126
 	jpl i [.word _my_strcmp]
 	sta ,b -11		# reg-mem int 
 	skp da ueq 0

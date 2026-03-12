@@ -3,7 +3,7 @@
 _f:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L255:
 L251:
 L252:
@@ -33,7 +33,7 @@ L253:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L265:
 L261:
 L262:
@@ -54,7 +54,7 @@ L266:
 	# reg-mem long
 	copy sb da
 	aaa -(03)
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _f]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -74,7 +74,7 @@ L270:
 	# reg-mem long
 	copy sb da
 	aaa -(03)
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _f]
 	skp da ueq 0
 	jmp i [.word L269 ]
@@ -100,7 +100,7 @@ L276:
 	# reg-mem long
 	copy sb da
 	aaa -(03)
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _f]
 	skp da ueq 0
 	jmp i [.word L271 ]

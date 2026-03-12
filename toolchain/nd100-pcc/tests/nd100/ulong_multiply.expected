@@ -3,7 +3,7 @@
 _umul:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -21,7 +21,7 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L261:
 L257:
 L258:
@@ -30,13 +30,13 @@ L258:
 	lda [.word 00]
 	jmp L260
 L260:
-	std ,b -60
+	std ,b -124
 	lda [.word 03 ]
 	copy sa dd
 	lda [.word 00]
 	jmp L262
 L262:
-	std ,b -62
+	std ,b -126
 	jpl i [.word _umul]
 	std ,b -2
 	# reg-mem long
@@ -61,13 +61,13 @@ L263:
 	lda [.word 00]
 	jmp L270
 L270:
-	std ,b -60
+	std ,b -124
 	lda [.word 01750 ]
 	copy sa dd
 	lda [.word 00]
 	jmp L272
 L272:
-	std ,b -62
+	std ,b -126
 	jpl i [.word _umul]
 	std ,b -2
 	# reg-mem long
@@ -92,13 +92,13 @@ L265:
 	lda [.word 00]
 	jmp L280
 L280:
-	std ,b -60
+	std ,b -124
 	lda [.word 00 ]
 	copy sa dd
 	lda [.word 00]
 	jmp L282
 L282:
-	std ,b -62
+	std ,b -126
 	jpl i [.word _umul]
 	std ,b -2
 	# reg-mem long

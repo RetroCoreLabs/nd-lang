@@ -2,7 +2,7 @@
 _count_up:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -36,12 +36,12 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L267:
 L263:
 L264:
 	saa 05		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _count_up]
 	sat 05		# opltype char con
 	skp da eql st

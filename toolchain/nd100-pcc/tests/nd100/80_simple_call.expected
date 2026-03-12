@@ -3,7 +3,7 @@
 _double_it:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -19,12 +19,12 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L261:
 L257:
 L258:
 	saa 025		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _double_it]
 	sta ,b -1		# reg-mem int 
 	jmp i [.word L259 ]

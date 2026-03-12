@@ -3,7 +3,7 @@
 _f:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L255:
 L251:
 L252:
@@ -18,7 +18,7 @@ L253:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L263:
 L259:
 L260:
@@ -26,7 +26,7 @@ L260:
 	jmp L262
 L262:
 	# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _f]
 	ldt i [.word _result]		# opltype name
 	saa 06		# opltype char con
@@ -39,7 +39,7 @@ L264:
 	jmp i [.word L261 ]
 L265:
 	saa 040		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _f]
 	ldt i [.word _result]		# opltype name
 	saa 01		# opltype char con

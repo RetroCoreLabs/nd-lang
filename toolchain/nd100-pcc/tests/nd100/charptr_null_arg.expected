@@ -3,7 +3,7 @@
 _foo:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -26,13 +26,13 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L263:
 L259:
 L260:
 	rclr da
 	rclr dd
-	std ,b -62
+	std ,b -126
 	jpl i [.word _foo]
 	sta ,b -1		# reg-mem int 
 	jmp i [.word L261 ]

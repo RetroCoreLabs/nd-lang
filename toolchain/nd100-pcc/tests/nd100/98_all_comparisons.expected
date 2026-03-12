@@ -3,7 +3,7 @@
 _test_eq:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -29,7 +29,7 @@ L251:
 _test_ne:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L265:
 L261:
 L262:
@@ -55,7 +55,7 @@ L263:
 _test_lt:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L277:
 L273:
 L274:
@@ -78,7 +78,7 @@ L275:
 _test_gt:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L287:
 L283:
 L284:
@@ -101,7 +101,7 @@ L285:
 _test_le:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L297:
 L293:
 L294:
@@ -124,7 +124,7 @@ L295:
 _test_ge:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L307:
 L303:
 L304:
@@ -147,56 +147,56 @@ L305:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L317:
 L313:
 L314:
 	saa 05		# opltype char con
-	sta ,b -61
+	sta ,b -125
 	saa 05		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _test_eq]
 	sta ,b -1		# reg-mem int 
 	saa 04		# opltype char con
-	sta ,b -61
+	sta ,b -125
 	saa 03		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _test_ne]
 	copy sa dt
 	lda ,b -1		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -1		# reg-mem int 
 	saa 03		# opltype char con
-	sta ,b -61
+	sta ,b -125
 	saa 02		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _test_lt]
 	copy sa dt
 	lda ,b -1		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -1		# reg-mem int 
 	saa 02		# opltype char con
-	sta ,b -61
+	sta ,b -125
 	saa 05		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _test_gt]
 	copy sa dt
 	lda ,b -1		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -1		# reg-mem int 
 	saa 03		# opltype char con
-	sta ,b -61
+	sta ,b -125
 	saa 03		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _test_le]
 	copy sa dt
 	lda ,b -1		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -1		# reg-mem int 
 	saa 04		# opltype char con
-	sta ,b -61
+	sta ,b -125
 	saa 04		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _test_ge]
 	copy sa dt
 	lda ,b -1		# opltype oreg

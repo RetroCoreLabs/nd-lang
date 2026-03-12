@@ -3,7 +3,7 @@
 _load_byte:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L255:
 L251:
 L252:
@@ -20,7 +20,7 @@ L253:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L263:
 L259:
 L260:
@@ -35,7 +35,7 @@ L260:
 	saa 052		# opltype char con
 	sbyt
 	ldd i [.word _gp]
-	std ,b -62
+	std ,b -126
 	jpl i [.word _load_byte]
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L261 ]

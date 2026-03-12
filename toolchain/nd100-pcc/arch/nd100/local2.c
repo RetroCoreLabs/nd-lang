@@ -55,16 +55,19 @@ prologue(struct interpass_prolog *ipp)
 	printf("	copy sl da\n"); /* put ret P in L */
 	printf("	jpl i [.word csav ]\n");	/* jump to prolog */
 	/*
-	 * Fixed frame size: 62 words (+ 2 for save area = 64 total).
+	 * Fixed frame size: 126 words (+ 2 for save area = 128 total).
 	 * csav computes new_B = old_B - (NNN + 2), so callee_B + 2
 	 * = old_B - NNN.  With fixed NNN, the caller always stores
 	 * outgoing args at B - NNN, matching where the callee expects
 	 * them at B + 2.  Without a fixed NNN, separate compilation
 	 * breaks because the caller doesn't know the callee's NNN.
+	 *
+	 * B-relative offsets are 8-bit signed [-128, +127].
+	 * NNN=126 gives locals B-1..B-126 and args B+2..B+127.
 	 */
-#define FIXED_NNN 62
+#define FIXED_NNN 126
 	if (p2maxautooff + maxargsz > FIXED_NNN)
-		werror("frame too large (%d words, max %d)",
+		uerror("frame too large (%d words, max %d)",
 		    p2maxautooff + maxargsz, FIXED_NNN);
 	printf("	.word 0%o\n", FIXED_NNN);
 	/* Literal fence: flush the csav delayed literal.
@@ -884,60 +887,68 @@ zzzcode(NODE *p, int c)
 		 * After conversion: A = AD_byte_addr, T = TX_byte_addr.
 		 * Check which register holds left operand to get
 		 * the comparison direction right.
+		 *
+		 * SKP format: skp <dr> <cond> <sr> — dr must be
+		 * d-prefixed, sr must be s-prefixed.  When swapping
+		 * operands we must also swap the d/s prefixes.
 		 */
 		{
 			int lab;
-			const char *dr, *sr;
+			const char *ld, *ls, *rd, *rs;
 
 			printf("\tsha zin 1\n");
 			printf("\tradd sd da\n");
-			printf("\tsta ,b -62\n");
+			printf("\tsta ,b %d\n", -FIXED_NNN);
 			printf("\tcopy st da\n");
 			printf("\tsha zin 1\n");
 			printf("\tradd sx da\n");
 			printf("\tcopy sa dt\n");
-			printf("\tlda ,b -62\n");
+			printf("\tlda ,b %d\n", -FIXED_NNN);
 			/*
 			 * A = AD_byte_addr, T = TX_byte_addr.
 			 * If left is RegAD: A=left, T=right.
 			 * If left is RegTX: A=right, T=left.
+			 * ld/ls = left as d-reg / s-reg
+			 * rd/rs = right as d-reg / s-reg
 			 */
 			if (regno(getlr(p, 'L')) == RegAD) {
-				dr = "da"; sr = "st";
+				ld = "da"; ls = "sa";
+				rd = "dt"; rs = "st";
 			} else {
-				dr = "dt"; sr = "sa";
+				ld = "dt"; ls = "st";
+				rd = "da"; rs = "sa";
 			}
 			/* skip when condition FALSE */
 			switch (p->n_op) {
 			case EQ:
-				printf("\tskp %s ueq %s\n", dr, sr);
+				printf("\tskp %s ueq %s\n", ld, rs);
 				break;
 			case NE:
-				printf("\tskp %s eql %s\n", dr, sr);
+				printf("\tskp %s eql %s\n", ld, rs);
 				break;
 			case LT:
-				printf("\tskp %s gre %s\n", dr, sr);
+				printf("\tskp %s gre %s\n", ld, rs);
 				break;
 			case LE:
-				printf("\tskp %s lst %s\n", sr, dr);
+				printf("\tskp %s lst %s\n", rd, ls);
 				break;
 			case GT:
-				printf("\tskp %s gre %s\n", sr, dr);
+				printf("\tskp %s gre %s\n", rd, ls);
 				break;
 			case GE:
-				printf("\tskp %s lst %s\n", dr, sr);
+				printf("\tskp %s lst %s\n", ld, rs);
 				break;
 			case ULT:
-				printf("\tskp %s mgre %s\n", dr, sr);
+				printf("\tskp %s mgre %s\n", ld, rs);
 				break;
 			case ULE:
-				printf("\tskp %s mlst %s\n", sr, dr);
+				printf("\tskp %s mlst %s\n", rd, ls);
 				break;
 			case UGT:
-				printf("\tskp %s mgre %s\n", sr, dr);
+				printf("\tskp %s mgre %s\n", rd, ls);
 				break;
 			case UGE:
-				printf("\tskp %s mlst %s\n", dr, sr);
+				printf("\tskp %s mlst %s\n", ld, rs);
 				break;
 			default:
 				comperr("bad op in Zv: %d", p->n_op);
@@ -1242,6 +1253,16 @@ rmove(int s, int d, TWORD t)
 		printf("	copy s%c d%c\n", rnames[s][1], rnames[d][1]);
 		return;
 	}
+	/*
+	 * Ignore spurious rmove from frame pointer (B).
+	 * gencode() calls rmove(l->n_rval, lr, ...) for OREG nodes,
+	 * where n_rval is the base register, not a data register.
+	 * B is not allocatable (RSTATUS[5]=0), so this is always
+	 * from an OREG's base register — the template loads the
+	 * actual value.
+	 */
+	if (s == FPREG)
+		return;
 	if (sc != dc)
 		comperr("rmove: class mismatch s=%s(%d) d=%s(%d) t=0x%x",
 		    rnames[s], sc, rnames[d], dc, t);

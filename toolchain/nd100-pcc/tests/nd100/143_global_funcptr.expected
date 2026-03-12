@@ -2,7 +2,7 @@
 _add:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L255:
 L251:
 L252:
@@ -17,7 +17,7 @@ L253:
 _mul:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L263:
 L259:
 L260:
@@ -32,16 +32,16 @@ L261:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L271:
 L267:
 L268:
 	lda [.word _add]		# opltype
 	sta i [.word _gfn]		# reg-mem int 
 	saa 024		# opltype char con
-	sta ,b -61
+	sta ,b -125
 	saa 012		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	lda i [.word _gfn]		# opltype name
 	copy sa dx
 	jpl ,x 0
@@ -59,9 +59,9 @@ L273:
 	lda [.word _mul]		# opltype
 	sta i [.word _gfn]		# reg-mem int 
 	saa 06		# opltype char con
-	sta ,b -61
+	sta ,b -125
 	saa 05		# opltype char con
-	sta ,b -62
+	sta ,b -126
 	lda i [.word _gfn]		# opltype name
 	copy sa dx
 	jpl ,x 0

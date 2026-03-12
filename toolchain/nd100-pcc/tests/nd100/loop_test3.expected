@@ -8,7 +8,7 @@ _arr:
 _array_sum:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L255:
 L251:
 L252:
@@ -46,14 +46,14 @@ L253:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L269:
 L265:
 L266:
 	saa 04		# opltype char con
-	sta ,b -61
+	sta ,b -125
 	lda [.word _arr]		# opltype
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _array_sum]
 	sat 012		# opltype char con
 	skp da eql st

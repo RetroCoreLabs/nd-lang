@@ -16,7 +16,7 @@ _names:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L259:
 L255:
 L256:

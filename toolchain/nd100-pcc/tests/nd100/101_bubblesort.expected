@@ -3,7 +3,7 @@
 _sort:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -83,7 +83,7 @@ L257:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L275:
 L271:
 L272:
@@ -98,10 +98,10 @@ L272:
 	saa 02		# opltype char con
 	sta ,b -1		# reg-mem int 
 	saa 05		# opltype char con
-	sta ,b -61
+	sta ,b -125
 	copy sb da
 	aaa -(05)
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _sort]
 	lda ,b -5		# opltype oreg
 	ldt ,b -1		# opltype oreg

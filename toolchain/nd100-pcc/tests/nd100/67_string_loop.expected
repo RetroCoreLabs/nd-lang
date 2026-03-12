@@ -3,7 +3,7 @@
 _count_chars:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -47,15 +47,15 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L267:
 L263:
 L264:
 	saa 0154		# opltype char con
-	sta ,b -60
+	sta ,b -124
 	lda [.word L269]
 	rclr dd
-	std ,b -62
+	std ,b -126
 	jpl i [.word _count_chars]
 	sta ,b -1		# reg-mem int 
 	jmp i [.word L265 ]

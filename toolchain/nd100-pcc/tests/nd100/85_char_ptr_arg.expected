@@ -3,7 +3,7 @@
 _sum_bytes:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -43,7 +43,7 @@ L251:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L267:
 L263:
 L264:
@@ -78,13 +78,13 @@ L264:
 	rinc dx
 	sbyt
 	saa 03		# opltype char con
-	sta ,b -60
+	sta ,b -124
 	rclr dx
 	copy sb dt
 	saa 04		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -126
+	stx ,b -125
 	jpl i [.word _sum_bytes]
 	sta ,b -3		# reg-mem int 
 	jmp i [.word L265 ]

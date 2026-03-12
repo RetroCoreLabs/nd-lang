@@ -3,7 +3,7 @@
 _ret_int:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L253:
 L249:
 L250:
@@ -17,7 +17,7 @@ L251:
 _ret_char:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L261:
 L257:
 L258:
@@ -31,7 +31,7 @@ L259:
 _ret_ptr:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L269:
 L265:
 L266:
@@ -45,7 +45,7 @@ L267:
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0176
 L277:
 L273:
 L274:
@@ -57,7 +57,7 @@ L274:
 	stt ,b -1		# reg-mem int 
 	copy sb da
 	aaa -(01)
-	sta ,b -62
+	sta ,b -126
 	jpl i [.word _ret_ptr]
 	sta ,b -2		# reg-mem int 
 	copy sa dx
