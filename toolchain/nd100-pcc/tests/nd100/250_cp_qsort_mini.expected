@@ -1,0 +1,156 @@
+	.file "250_cp_qsort_mini.c"
+	.text
+	.globl _mycmp
+_mycmp:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L253:
+L249:
+L250:
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dt
+	stt ,b -2		# reg-mem int 
+	ldt ,b 4
+	ldx ,b 5
+	lbyt
+	copy sa dt
+	lda ,b -2		# umul
+	rsub st da	# opsimp
+	sta ,b -1		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]
+	.globl _qst
+_qst:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L265:
+L261:
+L262:
+	saa 012		# opltype char con
+	sta ,b -11		# reg-mem int 
+	copy sa dx
+	ldt i [.word _qsz]		# opltype name
+	copy sx dd
+	rclr da
+	rdiv st da
+	sta ,b -18		# reg-mem int 
+	lda i [.word _qsz]		# opltype name
+	ldt ,b -18		# opltype oreg
+	sht zin -01
+	rmpy st da
+	copy sd da
+	sta ,b -19		# reg-mem int 
+	ldt ,b 2
+	ldx ,b 3
+	lda ,b -19		# opltype oreg
+	radd sa dx
+	stt ,b -2
+	stx ,b -1
+	ldt ,b 2
+	ldx ,b 3
+	lda ,b -19		# opltype oreg
+	radd sa dx
+	stt ,b -10
+	stx ,b -9
+	ldd ,b -2
+	std ,b -124
+	ldd ,b 2
+	std ,b -6
+	std ,b -126
+	lda i [.word _qcmp]		# opltype name
+	copy sa dx
+	jpl ,x 0
+	sat 00		# opltype char con
+	skp dt lst sa
+	jmp i [.word L267 ]
+	jmp L264
+L264:
+	ldd ,b -6
+	std ,b -13
+	jmp i [.word L269 ]
+L267:
+	ldd ,b -2
+	std ,b -13
+L269:
+	ldd ,b -13
+	std ,b -4
+	ldt ,b -4
+	ldx ,b -3
+	ldd ,b -2
+	sha zin 1
+	radd sd da
+	sta ,b -126
+	copy st da
+	sha zin 1
+	radd sx da
+	copy sa dt
+	lda ,b -126
+	skp dt ueq sa
+	jmp i [.word L271 ]
+	jmp L266
+L266:
+	lda i [.word _qsz]		# opltype name
+	sta ,b -7		# reg-mem int 
+L277:
+	ldt ,b -2
+	ldx ,b -1
+	lbyt
+	copy sa dt
+	stt ,b -8		# reg-mem char
+	ldd ,b -2
+	std ,b -15
+	min ,b -1 	# char *
+	ldt ,b -4
+	ldx ,b -3
+	lbyt
+	copy sa dd
+	ldt ,b -15
+	ldx ,b -14
+	copy sd da
+	sbyt
+	ldd ,b -4
+	std ,b -17
+	min ,b -3 	# char *
+	ldt ,b -17
+	ldx ,b -16
+	lda ,b -8		# opltype oreg
+	sbyt
+L275:
+	lda ,b -7		# opltype oreg
+	aaa -(01)
+	sta ,b -7		# reg-mem int 
+	skp da eql 0
+	jmp i [.word L277 ]
+	jmp L268
+L263:
+L271:
+L273:
+L268:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L285:
+L281:
+L282:
+	saa 01		# opltype char con
+	sta i [.word _qsz]		# reg-mem int 
+	lda [.word _mycmp]		# opltype
+	sta i [.word _qcmp]		# reg-mem int 
+	stz ,b -1		# 0->mem int
+	jmp i [.word L283 ]
+L283:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]
+	.local _qsz
+	.comm _qsz,02
+	.local _qcmp
+	.comm _qcmp,02

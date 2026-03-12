@@ -1,0 +1,84 @@
+	.file "207_cp_struct_deref.c"
+	.text
+	.globl _t50
+_t50:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L253:
+L249:
+L250:
+	ldx ,b 2		# opltype oreg
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	lbyt
+	copy sa dt
+	stt ,b -1		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L261:
+L257:
+L258:
+	rclr dx
+	copy sb dt
+	saa 0115		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 016		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -5
+	stx ,b -4
+	copy sb da
+	aaa -(05)
+	sta ,b -126
+	jpl i [.word _t50]
+	sat 0115		# opltype char con
+	skp da ueq st
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	saa 01		# opltype char con
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L259 ]
+L263:
+	stz ,b -8		# 0->mem int
+	jmp i [.word L259 ]
+L259:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]

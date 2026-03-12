@@ -10,11 +10,18 @@ L250:
 	ldx ,b 3		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
+	rinc dx
+	stt ,b -4
+	stx ,b -3
+	ldx ,b 3		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
 	stt ,b -2
 	stx ,b -1
-	lda ,b 3		# opltype oreg
-	copy sa dx
-	min ,x 2 	# char *
+	ldt ,b 3		# opltype oreg
+	ldd ,b -4
+	copy st dx
+	std ,x 1
 	lda ,b 2		# opltype oreg
 	sat 0377
 	rand st da

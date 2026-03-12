@@ -1,0 +1,143 @@
+	.file "229_cp_highpressure.c"
+	.text
+	.globl _t110
+_t110:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L253:
+L249:
+L250:
+	ldd ,b 2
+	std ,b -2
+	min ,b 3 	# char *
+	ldd ,b 4
+	std ,b -4
+	min ,b 5 	# char *
+	ldd ,b 6
+	std ,b -6
+	min ,b 7 	# char *
+	ldt ,b -2
+	ldx ,b -1
+	lbyt
+	copy sa dt
+	stt ,b -9		# reg-mem int 
+	ldt ,b -4
+	ldx ,b -3
+	lbyt
+	copy sa dt
+	lda ,b -9		# umul
+	radd st da	# opsimp
+	sta ,b -8		# reg-mem int 
+	ldt ,b -6
+	ldx ,b -5
+	lbyt
+	copy sa dt
+	lda ,b -8		# umul
+	radd st da	# opsimp
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L261:
+L257:
+L258:
+	rclr dx
+	copy sb dt
+	saa 012		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 024		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 036		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 014		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -122
+	stx ,b -121
+	rclr dx
+	copy sb dt
+	saa 010		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -124
+	stx ,b -123
+	rclr dx
+	copy sb dt
+	saa 04		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -126
+	stx ,b -125
+	jpl i [.word _t110]
+	sat 074		# opltype char con
+	skp da ueq st
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L259 ]
+L263:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L259 ]
+L259:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]

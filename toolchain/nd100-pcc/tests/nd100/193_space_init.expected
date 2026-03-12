@@ -1,0 +1,62 @@
+	.file "193_space_init.c"
+	.data
+	.globl _buf
+_buf:
+	.byte 0110
+	.byte 0145
+	.byte 0154
+	.byte 0154
+	.byte 0157
+	.space 031
+	.text
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L257:
+L253:
+L254:
+	lda i [.word _buf]		# opltype name
+	sat 0110		# opltype char con
+	skp da ueq st
+	jmp i [.word L259 ]
+	jmp L256
+L256:
+	saa 01		# opltype char con
+	sta ,b -1		# reg-mem int 
+	jmp i [.word L255 ]
+L259:
+	lda i [.word _buf+04]		# opltype name
+	sat 0157		# opltype char con
+	skp da ueq st
+	jmp i [.word L261 ]
+	jmp L258
+L258:
+	saa 02		# opltype char con
+	sta ,b -1		# reg-mem int 
+	jmp i [.word L255 ]
+L261:
+	lda i [.word _buf+012]		# opltype name
+	skp da ueq 0
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	saa 03		# opltype char con
+	sta ,b -1		# reg-mem int 
+	jmp i [.word L255 ]
+L263:
+	lda i [.word _buf+035]		# opltype name
+	skp da ueq 0
+	jmp i [.word L265 ]
+	jmp L262
+L262:
+	saa 04		# opltype char con
+	sta ,b -1		# reg-mem int 
+	jmp i [.word L255 ]
+L265:
+	stz ,b -1		# 0->mem int
+	jmp i [.word L255 ]
+L255:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]

@@ -1,0 +1,127 @@
+	.file "210_cp_struct_postinc_plus.c"
+	.text
+	.globl _t53
+_t53:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L253:
+L249:
+L250:
+	ldx ,b 2		# opltype oreg
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	rinc dx
+	stt ,b -4
+	stx ,b -3
+	ldx ,b 2		# opltype oreg
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	stt ,b -2
+	stx ,b -1
+	ldt ,b 2		# opltype oreg
+	ldd ,b -4
+	copy st dx
+	std ,x 0
+	ldt ,b -2
+	ldx ,b -1
+	lbyt
+	copy sa dt
+	stt ,b -6		# reg-mem int 
+	ldx ,b 2		# opltype oreg
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	lbyt
+	copy sa dt
+	lda ,b -6		# umul
+	radd st da	# opsimp
+	sta ,b -5		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -5		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L261:
+L257:
+L258:
+	rclr dx
+	copy sb dt
+	saa 012		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 024		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 016		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -5
+	stx ,b -4
+	copy sb da
+	aaa -(05)
+	sta ,b -126
+	jpl i [.word _t53]
+	stz ,b -8		# 0->mem int
+	jmp i [.word L259 ]
+L259:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]

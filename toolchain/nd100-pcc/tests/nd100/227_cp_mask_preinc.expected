@@ -1,0 +1,87 @@
+	.file "227_cp_mask_preinc.c"
+	.text
+	.globl _t102
+_t102:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L253:
+L249:
+L250:
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
+	lbyt
+	copy sa dt
+	lda [.word 0377]
+	jmp L252
+L252:
+	# opltype char con
+	rand sa dt	# opsimp
+	stt ,b -1		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L261:
+L257:
+L258:
+	rclr dx
+	copy sb dt
+	lda [.word 0310]
+	jmp L260
+L260:
+	# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	lda [.word 0322]
+	jmp L262
+L262:
+	# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 04		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -126
+	stx ,b -125
+	jpl i [.word _t102]
+	ldt [.word 0322]
+	jmp L264
+L264:
+	# opltype char con
+	skp da ueq st
+	jmp i [.word L263 ]
+	jmp L266
+L266:
+	saa 01		# opltype char con
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L259 ]
+L263:
+	stz ,b -3		# 0->mem int
+	jmp i [.word L259 ]
+L259:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]

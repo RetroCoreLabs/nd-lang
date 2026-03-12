@@ -1,0 +1,230 @@
+	.file "245_cp_ternary_assign.c"
+	.text
+	.globl _setbase
+_setbase:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L255:
+L251:
+L252:
+	lda ,b 2		# opltype oreg
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	stt ,b -3		# reg-mem int 
+	lda i [.word _smallbuf]		# opltype name
+	skp da ueq 0
+	jmp i [.word L257 ]
+	jmp L254
+L254:
+	ldt [.word _smallbuf]
+	rclr dx
+	lda ,b -3		# opltype oreg
+	radd sa dx
+	stt ,b -2
+	stx ,b -1
+	jmp i [.word L259 ]
+L257:
+	ldd ,b 3
+	std ,b -2
+L259:
+	ldd ,b -2
+	std ,b -6
+	ldt ,b 2		# opltype oreg
+	ldd ,b -6
+	copy st dx
+	std ,x 3
+	ldx ,b 2		# opltype oreg
+	ldt ,x 3
+	ldx ,x 4	# umul charptr
+	lbyt
+	copy sa dt
+	stt ,b -7		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L267:
+L263:
+L264:
+	lda [.word _smallbuf]
+	rclr dd
+	std ,b -11
+	ldt ,b -11
+	ldx ,b -10
+	saa 00		# opltype char con
+	sbyt
+	saa 0143		# opltype char con
+	sta ,b -9		# reg-mem char
+	copy sb da
+	aaa -(010)
+	rclr dx
+	copy sa dt
+	saa 02		# opltype char con
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 021		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -125
+	stx ,b -124
+	copy sb da
+	aaa -(010)
+	sta ,b -126
+	jpl i [.word _setbase]
+	sta ,b -12		# reg-mem int 
+	copy sa dt
+	saa 0143		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L269 ]
+	jmp L266
+L266:
+	saa 01		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L265 ]
+L269:
+	ldt ,b -11
+	ldx ,b -10
+	saa 01		# opltype char con
+	sbyt
+	ldt ,b -11
+	ldx ,b -10
+	saa 024		# opltype char con
+	rinc dx
+	sbyt
+	ldt ,b -11
+	ldx ,b -10
+	saa 036		# opltype char con
+	rinc dx
+	rinc dx
+	sbyt
+	ldt ,b -11
+	ldx ,b -10
+	saa 050		# opltype char con
+	rinc dx
+	rinc dx
+	rinc dx
+	sbyt
+	copy sb da
+	aaa -(010)
+	rclr dx
+	copy sa dt
+	saa 03		# opltype char con
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 021		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -125
+	stx ,b -124
+	copy sb da
+	aaa -(010)
+	sta ,b -126
+	jpl i [.word _setbase]
+	sta ,b -12		# reg-mem int 
+	copy sa dt
+	saa 050		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L271 ]
+	jmp L268
+L268:
+	saa 02		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L265 ]
+L271:
+	copy sb da
+	aaa -(010)
+	rclr dx
+	copy sa dt
+	saa 01		# opltype char con
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 021		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -125
+	stx ,b -124
+	copy sb da
+	aaa -(010)
+	sta ,b -126
+	jpl i [.word _setbase]
+	sta ,b -12		# reg-mem int 
+	copy sa dt
+	saa 024		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L273 ]
+	jmp L270
+L270:
+	saa 03		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L265 ]
+L273:
+	stz ,b -13		# 0->mem int
+	jmp i [.word L265 ]
+L265:
+	lda ,b -13		# opltype oreg
+	jmp i [.word cret ]
+	.comm _smallbuf,010

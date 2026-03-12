@@ -1,0 +1,138 @@
+	.file "247_cp_funcptr_ternary.c"
+	.text
+	.globl _mycmp
+_mycmp:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L253:
+L249:
+L250:
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dt
+	stt ,b -2		# reg-mem int 
+	ldt ,b 4
+	ldx ,b 5
+	lbyt
+	copy sa dt
+	lda ,b -2		# umul
+	rsub st da	# opsimp
+	sta ,b -1		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]
+	.globl _pick
+_pick:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L261:
+L257:
+L258:
+	ldd ,b 2
+	std ,b -2
+	ldd ,b 4
+	std ,b -124
+	ldd ,b -2
+	std ,b -126
+	lda ,b 6		# opltype oreg
+	copy sa dx
+	jpl ,x 0
+	sat 00		# opltype char con
+	skp dt lst sa
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	ldd ,b -2
+	std ,b -4
+	jmp i [.word L265 ]
+L263:
+	ldd ,b 4
+	std ,b -4
+L265:
+	ldd ,b -4
+	std ,b -6
+	jmp i [.word L259 ]
+L259:
+	ldd ,b -6
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L273:
+L269:
+L270:
+	saa 05		# opltype char con
+	sta ,b -1		# reg-mem char
+	saa 03		# opltype char con
+	sta ,b -2		# reg-mem char
+	lda [.word _mycmp]		# opltype
+	sta ,b -122
+	rclr dx
+	copy sb dt
+	saa 03		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -124
+	stx ,b -123
+	rclr dd
+	copy sb da
+	rdcr da
+	rinc dd
+	std ,b -126
+	jpl i [.word _pick]
+	std ,b -4
+	ldt ,b -4
+	ldx ,b -3
+	lbyt
+	copy sa dt
+	saa 05		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L275 ]
+	jmp L272
+L272:
+	saa 01		# opltype char con
+	sta ,b -5		# reg-mem int 
+	jmp i [.word L271 ]
+L275:
+	saa 02		# opltype char con
+	sta ,b -1		# reg-mem char
+	saa 07		# opltype char con
+	sta ,b -2		# reg-mem char
+	lda [.word _mycmp]		# opltype
+	sta ,b -122
+	rclr dx
+	copy sb dt
+	saa 03		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -124
+	stx ,b -123
+	rclr dd
+	copy sb da
+	rdcr da
+	rinc dd
+	std ,b -126
+	jpl i [.word _pick]
+	std ,b -4
+	ldt ,b -4
+	ldx ,b -3
+	lbyt
+	copy sa dt
+	saa 07		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L277 ]
+	jmp L274
+L274:
+	saa 02		# opltype char con
+	sta ,b -5		# reg-mem int 
+	jmp i [.word L271 ]
+L277:
+	stz ,b -5		# 0->mem int
+	jmp i [.word L271 ]
+L271:
+	lda ,b -5		# opltype oreg
+	jmp i [.word cret ]

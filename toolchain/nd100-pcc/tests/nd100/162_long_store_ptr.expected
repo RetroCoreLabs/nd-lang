@@ -7,8 +7,11 @@ _f:
 L253:
 L249:
 L250:
-	ldt ,b 2		# opltype oreg
 	ldd ,b 3
+	std ,b -2
+	# reg-mem long
+	ldt ,b 2		# opltype oreg
+	ldd ,b -2
 	copy st dx
 	std ,x 1
 	# reg-mem long

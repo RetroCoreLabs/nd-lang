@@ -1,0 +1,161 @@
+	.file "249_cp_dowhile_sub.c"
+	.text
+	.globl _partition
+_partition:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L253:
+L249:
+L250:
+	lda ,b 4		# opltype oreg
+	ldt ,b 2		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -7		# reg-mem int 
+	stz ,b -8		# 0->mem int
+L259:
+	ldx ,b -7		# opltype oreg
+	ldt ,b 6		# opltype oreg
+	copy sx dd
+	rclr da
+	rdiv st da
+	sta ,b -10		# reg-mem int 
+	lda ,b 6		# opltype oreg
+	ldt ,b -10		# opltype oreg
+	sht zin -01
+	rmpy st da
+	copy sd da
+	sta ,b -11		# reg-mem int 
+	ldt ,b 2
+	ldx ,b 3
+	lda ,b -11		# opltype oreg
+	radd sa dx
+	stt ,b -6
+	stx ,b -5
+	ldt ,b -6
+	ldx ,b -5
+	lda ,b 6		# opltype oreg
+	radd sa dx
+	stt ,b -2
+	stx ,b -1
+	ldd ,b -6
+	std ,b -4
+	lda ,b -4		# opltype oreg
+	ldt ,b 2		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -7		# reg-mem int 
+	lda ,b -8		# opltype oreg
+	aaa 01
+	sta ,b -8		# reg-mem int 
+	copy sa dt
+	saa 024		# opltype char con
+	skp da lst st
+	jmp i [.word L261 ]
+	jmp L252
+L252:
+	saa 0143		# opltype char con
+	sta ,b -12		# reg-mem int 
+	jmp i [.word L251 ]
+L257:
+L261:
+	ldt ,b -7		# opltype oreg
+	lda ,b 6		# opltype oreg
+	skp dt mgre sa
+	jmp i [.word L263 ]
+	jmp L254
+L254:
+	saa 01		# opltype char con
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L265 ]
+L263:
+	stz ,b -9		# 0->mem int
+L265:
+	lda ,b -9		# opltype oreg
+	skp da eql 0
+	jmp i [.word L259 ]
+	jmp L256
+L255:
+L256:
+	lda ,b -8		# opltype oreg
+	sta ,b -12		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -12		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L273:
+L269:
+L270:
+	rclr dx
+	copy sb dt
+	saa 024		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -12
+	stx ,b -11
+	saa 03		# opltype char con
+	sta ,b -122
+	ldt ,b -12
+	ldx ,b -11
+	saa 012		# opltype char con
+	radd sa dx
+	stt ,b -124
+	stx ,b -123
+	ldd ,b -12
+	std ,b -126
+	jpl i [.word _partition]
+	sta ,b -13		# reg-mem int 
+	copy sa dt
+	saa 01		# opltype char con
+	skp dt gre sa
+	jmp i [.word L277 ]
+	jmp L272
+L272:
+	ldt ,b -13		# opltype oreg
+	saa 024		# opltype char con
+	skp da lst st
+	jmp i [.word L275 ]
+	jmp L274
+L277:
+L274:
+	saa 01		# opltype char con
+	sta ,b -14		# reg-mem int 
+	jmp i [.word L271 ]
+L275:
+	saa 02		# opltype char con
+	sta ,b -122
+	ldt ,b -12
+	ldx ,b -11
+	saa 06		# opltype char con
+	radd sa dx
+	stt ,b -124
+	stx ,b -123
+	ldd ,b -12
+	std ,b -126
+	jpl i [.word _partition]
+	sta ,b -13		# reg-mem int 
+	copy sa dt
+	saa 01		# opltype char con
+	skp dt gre sa
+	jmp i [.word L281 ]
+	jmp L276
+L276:
+	ldt ,b -13		# opltype oreg
+	saa 024		# opltype char con
+	skp da lst st
+	jmp i [.word L279 ]
+	jmp L278
+L281:
+L278:
+	saa 02		# opltype char con
+	sta ,b -14		# reg-mem int 
+	jmp i [.word L271 ]
+L279:
+	stz ,b -14		# 0->mem int
+	jmp i [.word L271 ]
+L271:
+	lda ,b -14		# opltype oreg
+	jmp i [.word cret ]

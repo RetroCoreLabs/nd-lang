@@ -1,0 +1,110 @@
+	.file "201_cp_arith_tworef.c"
+	.text
+	.globl _t13
+_t13:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L253:
+L249:
+L250:
+	ldt ,b 2
+	ldx ,b 3
+	lda ,b 4		# opltype oreg
+	radd sa dx
+	lbyt
+	copy sa dt
+	stt ,b -2		# reg-mem int 
+	ldt ,b 2
+	ldx ,b 3
+	lda ,b 4		# opltype oreg
+	radd sa dx
+	rinc dx
+	lbyt
+	copy sa dt
+	lda ,b -2		# umul
+	radd st da	# opsimp
+	sta ,b -1		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L261:
+L257:
+L258:
+	rclr dx
+	copy sb dt
+	saa 012		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 024		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 036		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	saa 00		# opltype char con
+	sta ,b -124
+	rclr dx
+	copy sb dt
+	saa 04		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -126
+	stx ,b -125
+	jpl i [.word _t13]
+	sat 036		# opltype char con
+	skp da ueq st
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	saa 01		# opltype char con
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L259 ]
+L263:
+	saa 01		# opltype char con
+	sta ,b -124
+	rclr dx
+	copy sb dt
+	saa 04		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -126
+	stx ,b -125
+	jpl i [.word _t13]
+	sat 062		# opltype char con
+	skp da ueq st
+	jmp i [.word L265 ]
+	jmp L262
+L262:
+	saa 02		# opltype char con
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L259 ]
+L265:
+	stz ,b -3		# 0->mem int
+	jmp i [.word L259 ]
+L259:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]

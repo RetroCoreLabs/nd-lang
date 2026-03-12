@@ -485,37 +485,43 @@ needs_classb(TWORD t)
  * Simple stack variable access (UMUL(OREG(B,N)) or bare OREG(B,N))
  * only uses B-relative addressing and causes no register conflict.
  */
+/*
+ * Search subtree for any UMUL node.
+ */
+static int
+subtree_has_umul(P1ND *p)
+{
+	if (p == NULL)
+		return 0;
+	if (p->n_op == UMUL)
+		return 1;
+	switch (coptype(p->n_op)) {
+	case BITYPE:
+		return subtree_has_umul(p->n_left) ||
+		    subtree_has_umul(p->n_right);
+	case UTYPE:
+		return subtree_has_umul(p->n_left);
+	}
+	return 0;
+}
+
 static int
 has_indirect_access(P1ND *p)
 {
 	if (p == NULL)
 		return 0;
 	/*
-	 * A UMUL whose child contains another UMUL means we
-	 * load a pointer from memory, then dereference it.
-	 * That's the problematic pattern.
+	 * A UMUL whose child subtree contains another UMUL
+	 * means we load a pointer from memory, then use it
+	 * for indirect addressing.  The child subtree may
+	 * be arbitrarily deep (e.g. UMUL -> PLUS -> PCONV
+	 * -> UMUL for struct member access with offset).
 	 */
 	if (p->n_op == UMUL) {
-		P1ND *c = p->n_left;
-		/* Check if child subtree has UMUL */
-		if (c == NULL)
-			return 0;
-		if (c->n_op == UMUL)
+		if (subtree_has_umul(p->n_left))
 			return 1;
-		switch (coptype(c->n_op)) {
-		case BITYPE:
-			if (c->n_left && c->n_left->n_op == UMUL)
-				return 1;
-			if (c->n_right && c->n_right->n_op == UMUL)
-				return 1;
-			break;
-		case UTYPE:
-			if (c->n_left && c->n_left->n_op == UMUL)
-				return 1;
-			break;
-		}
 	}
-	/* Recurse */
+	/* Recurse into non-UMUL nodes */
 	switch (coptype(p->n_op)) {
 	case BITYPE:
 		return has_indirect_access(p->n_left) ||
@@ -604,9 +610,10 @@ classb_reduce(P1ND *p, int max)
 
 	/*
 	 * Skip sequential ops where children don't need
-	 * registers simultaneously.
+	 * registers simultaneously.  ASSIGN is handled
+	 * specially in Level 3 below.
 	 */
-	if (o == ASSIGN || o == COMOP || o == CM ||
+	if (o == COMOP || o == CM ||
 	    o == FUNARG || o == CALL || o == UCALL ||
 	    o == PLUSEQ || o == MINUSEQ ||
 	    o == MULEQ || o == DIVEQ || o == MODEQ ||
@@ -614,6 +621,10 @@ classb_reduce(P1ND *p, int max)
 	    o == LSEQ || o == RSEQ ||
 	    o == QUEST || o == COLON || o == FORCE)
 		return p;
+
+	/* Skip ASSIGN for L1/L2 - handled in L3 */
+	if (o == ASSIGN)
+		goto level3;
 
 	/*
 	 * Level 1: Charptr arithmetic with indirect int operand.
@@ -626,37 +637,47 @@ classb_reduce(P1ND *p, int max)
 	if ((o == PLUS || o == MINUS) && needs_classb(p->n_type)) {
 		/*
 		 * Find the non-charptr (int) child that needs
-		 * non-trivial evaluation.  On ND100, only B and X
-		 * can be used for base-relative addressing.  If
-		 * the charptr occupies TX, X is busy and the int
-		 * child can't use it for indirect access.  Extract
-		 * non-trivial int children (those involving UMUL
-		 * through a non-B pointer) to a TEMP so they're
-		 * evaluated before the charptr is loaded.
+		 * non-trivial evaluation and conflicts with CLASSB.
 		 *
-		 * A "non-trivial" int child is one that's not a
-		 * simple leaf (OREG, TEMP, REG, ICON).  Only UMUL
-		 * through a pointer that's not FPREG needs the
-		 * extraction; simple OREG(B, offset) is fine.
+		 * Two conflict patterns:
+		 * 1. Indirect access (nested UMUL): charptr in TX
+		 *    blocks X for struct member access.
+		 * 2. DIV/MOD (RDIV): needs A, D, T which overlaps
+		 *    both CLASSB pairs (AD and TX).
+		 *
+		 * Extract non-trivial int children with either
+		 * pattern to a TEMP so they're evaluated before
+		 * the charptr is loaded.
 		 */
 		if (!needs_classb(r->n_type) && is_nontrivial(r) &&
-		    has_indirect_access(r)) {
+		    (has_indirect_access(r) || has_divmod(r))) {
+			/*
+			 * Two-step for DIV/MOD: extract DIV/MOD
+			 * nodes first to avoid RDIV clobbering
+			 * sibling values, then extract the whole
+			 * int expression.  For indirect access,
+			 * single extraction suffices.
+			 */
+			if (has_divmod(r))
+				extract_divmod(&p->n_right);
 #ifdef PCC_DEBUG
 			if (xdebug)
-				printf("classb_reduce L1: extracting "
-				    "right int child (op %d) with "
-				    "UMUL to TEMP\n", r->n_op);
+				printf("classb_reduce L1: "
+				    "extracting right int "
+				    "child to TEMP\n");
 #endif
 			extract_to_temp(&p->n_right);
 			return p;
 		}
 		if (!needs_classb(l->n_type) && is_nontrivial(l) &&
-		    has_indirect_access(l)) {
+		    (has_indirect_access(l) || has_divmod(l))) {
+			if (has_divmod(l))
+				extract_divmod(&p->n_left);
 #ifdef PCC_DEBUG
 			if (xdebug)
-				printf("classb_reduce L1: extracting "
-				    "left int child (op %d) with "
-				    "UMUL to TEMP\n", l->n_op);
+				printf("classb_reduce L1: "
+				    "extracting left int "
+				    "child to TEMP\n");
 #endif
 			extract_to_temp(&p->n_left);
 			return p;
@@ -704,6 +725,29 @@ classb_reduce(P1ND *p, int max)
 			extract_to_temp(&p->n_right);
 			return p;
 		}
+	}
+
+level3:
+	/*
+	 * Level 3: ASSIGN to charptr struct member with
+	 * complex RHS.  When assigning a charptr to a struct
+	 * member accessed through a pointer (has_indirect_access
+	 * on LHS), the store needs X for struct addressing
+	 * while the charptr value occupies TX.  If the RHS is
+	 * non-trivial (e.g. ternary or arithmetic), extract it
+	 * to a TEMP first.  This shortens the charptr live
+	 * range, reducing function-level register pressure.
+	 */
+	if (o == ASSIGN && needs_classb(p->n_type) &&
+	    has_indirect_access(l) && is_nontrivial(r)) {
+#ifdef PCC_DEBUG
+		if (xdebug)
+			printf("classb_reduce L3: extracting "
+			    "charptr RHS (op %d) from ASSIGN to "
+			    "struct member to TEMP\n", r->n_op);
+#endif
+		extract_to_temp(&p->n_right);
+		return p;
 	}
 
 	return p;

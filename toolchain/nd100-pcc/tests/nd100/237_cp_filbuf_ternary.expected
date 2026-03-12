@@ -1,0 +1,98 @@
+	.file "237_cp_filbuf_ternary.c"
+	.text
+	.globl _filbuf
+_filbuf:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L255:
+L251:
+L252:
+	lda ,b 2		# opltype oreg
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	stt ,b -6		# reg-mem int 
+	ldd i [.word __smallbuf]
+	skp da ueq 0
+	jmp i [.word L257 ]
+	jmp L254
+L254:
+	ldt i [.word __smallbuf]
+	ldx i [.word __smallbuf+01]
+	lda ,b -6		# opltype oreg
+	radd sa dx
+	stt ,b -3
+	stx ,b -2
+	jmp i [.word L259 ]
+L257:
+	rclr dd
+	copy sb da
+	rdcr da
+	rinc dd
+	std ,b -3
+L259:
+	ldd ,b -3
+	std ,b -8
+	ldt ,b 2		# opltype oreg
+	ldd ,b -8
+	copy st dx
+	std ,x 3
+	ldx ,b 2		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	rinc dx
+	stt ,b -10
+	stx ,b -9
+	ldx ,b 2		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	stt ,b -5
+	stx ,b -4
+	ldt ,b 2		# opltype oreg
+	ldd ,b -10
+	copy st dx
+	std ,x 1
+	ldt ,b -5
+	ldx ,b -4
+	lbyt
+	copy sa dt
+	lda [.word 0377]
+	jmp L256
+L256:
+	# opltype char con
+	rand sa dt	# opsimp
+	stt ,b -11		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -11		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0176
+L267:
+L263:
+L264:
+	stz ,b -1		# 0->mem int
+	jmp i [.word L265 ]
+L265:
+	lda ,b -1		# opltype oreg
+	jmp i [.word cret ]
+	.comm __smallbuf,04
