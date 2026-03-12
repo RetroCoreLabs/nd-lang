@@ -15,7 +15,7 @@ ND100_CPP ?= $(HOME)/repos/nd100-pcc/cc/cpp/nd100-nd-bsd-cpp
 ND100_CC  ?= $(HOME)/repos/nd100-pcc/cc/ccom/nd100-nd-bsd-ccom
 
 # ND-100 assembler
-ND100_AS  ?= $(HOME)/repos/norsk_data/nd100-as/as
+ND100_AS  ?= $(HOME)/repos/norsk_data/nd100-as/nd100-as
 
 # ND-100 emulator
 ND100_EMU ?= $(HOME)/repos/nd100x/build/bin/nd100x
