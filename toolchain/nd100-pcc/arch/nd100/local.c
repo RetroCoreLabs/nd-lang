@@ -1008,9 +1008,16 @@ ninval(CONSZ off, int fsz, P1ND *p)
 	case LDOUBLE:
 		cerror("ninval: floating-point initializers not implemented");
 		return 1;
+	case CHAR:
+	case UCHAR:
+		/* ND100 is word-addressed; store each char in its own word.
+		 * Generic inval() emits .byte which packs 2 per word,
+		 * but code generation uses word loads with word offsets. */
+		printf("\t.word %ld\n", (long)(glval(p) & 0xff));
+		return 1;
 	default:
-		/* INT, UINT, SHORT, USHORT, CHAR, UCHAR, pointers:
-		 * generic inval() emits the correct .word / .byte directive. */
+		/* INT, UINT, SHORT, USHORT, pointers:
+		 * generic inval() emits the correct .word directive. */
 		return 0;
 	}
 }
