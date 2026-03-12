@@ -2230,3 +2230,63 @@ Both sub-steps have well-tested table entries.
 
 **Test:** 273_sconv_long_to_charptr
 **Full suite:** 336 tests: 334 PASS, 0 FAIL, 2 XFAIL
+
+---
+
+## Fix #79: OREG base register A/T -> X for NLEFT(RegX) (Mar 12, 2026)
+
+**Date:** 2026-03-12
+
+**Problem:** `ldt ,a 0` / `lda ,a 0` assembler errors in test 275 (128-word
+frame). The UMUL template at table.c:870 has `NLEFT(RegX)` which emits
+`copy sa dx` to move the pointer from A to X, but the OREG node's n_rval
+field is not updated by MIP gencode (reader.c:1344 only updates REG nodes,
+not OREG nodes).
+
+**Root cause:** `gencode()` NLEFT mechanism calls `rmove()` for register
+movement but only updates `n_rval` for REG nodes. OREG nodes retain their
+original base register even after the value has been moved.
+
+**Fix:** In `adrput()` OREG case in `arch/nd100/local2.c`, when the base
+register is RegA or RegT, use RegX instead (NLEFT already moved the value).
+
+**File changed:** `arch/nd100/local2.c` (8 lines in `adrput()`)
+
+**Test:** 275_frame_limit_128
+**Full suite:** 337 tests: 336 PASS, 0 FAIL, 1 XFAIL
+
+---
+
+## Fix #80: struct char member access with multiply indexing (Mar 12, 2026)
+
+**Date:** 2026-03-12
+
+**Problem:** Accessing a `char` member of a struct through a computed index
+into a global array fails with `gencode: lop != (O)REG` when `sizeof(struct)
+> 2`. Triggered in mail.c (`sigprocmask()` call) and ps.c (`qsort()` call).
+
+**Root cause:** `shumul()` in order.c unconditionally returns SROREG for
+SOREG shape requests. For char pointer dereferences, the pointer ends up in
+a CLASSB register pair (AD or TX). `findumul` matches a UMUL template with
+SOREG result shape, expecting the UMUL to be converted to OREG. But
+`oregok()` calls `notoff()` which rejects RegAD as a valid OREG base
+register. The UMUL stays as UMUL, but geninsn already committed to the
+SOREG-based template. gencode's NLEFT handler then fails because the left
+operand is a PLUS node (SU=0), not REG or OREG.
+
+**Why sizeof > 2 matters:** With sizeof(struct) == 2, PCC uses a shift for
+array indexing (stays in AREG). With sizeof > 2, a multiply instruction is
+needed, which competes for AREG registers. The PCONV (word-to-char-ptr
+conversion) produces a BREG pair, and the register allocator may choose AD
+instead of TX.
+
+**Fix:** Added `RegAD` to the accepted OREG base registers in `notoff()`.
+When the OREG base is AD, `oregok()` succeeds and creates `OREG(RegAD,
+offset)`. The UMUL char template's `NLEFT(RegTX)` then calls
+`rmove(RegAD, RegTX)` which emits `copy sa dt; copy sd dx`, correctly
+moving the char pointer to TX before `ZR` (lbyt) executes.
+
+**File changed:** `arch/nd100/order.c` (1 line in `notoff()`)
+
+**Test:** 277_struct_char_mul
+**Full suite:** 337 tests: 336 PASS, 0 FAIL, 1 XFAIL

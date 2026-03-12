@@ -46,9 +46,12 @@ notoff(TWORD t, int r, CONSZ off, char *cp)
 	 * Also allow TX (char pointer pair, handled by ZR/ZS zzzcodes).
 	 * Accept A and T as OREG bases - Zf/Zj/Ze/ZK/ZH zzzcodes will
 	 * copy them to X before the actual memory reference.
+	 * Accept AD as OREG base for char pointer operations -
+	 * NLEFT(RegTX) in the UMUL template will rmove AD->TX
+	 * before ZR/ZS access the byte.
 	 */
 	if (r != RegB && r != RegX && r != RegTX &&
-	    r != RegA && r != RegT)
+	    r != RegA && r != RegT && r != RegAD)
 		return 1;
 	if (off < -128 || off > 127)
 		return 1;
