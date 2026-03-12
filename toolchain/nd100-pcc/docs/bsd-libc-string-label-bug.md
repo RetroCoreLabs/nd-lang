@@ -1,8 +1,13 @@
 # Bug Report: Silent String Constant Label Loss in Large Translation Units
 
-## Status: INVESTIGATION NEEDED
+## Status: RESOLVED (cannot reproduce as of 2026-03-12)
 
-Reported by BSD kernel team. Not yet reproduced with synthetic test cases.
+Reported by BSD kernel team. Could not reproduce with synthetic test cases
+(5655 lines of asm, 331 strings). The kernel team re-stitched the original
+split trap.c (2817 lines of asm) and confirmed labels are no longer lost
+with the current compiler. Likely fixed as a side effect of Fix #76
+(char pointer array type corruption in clocal NAME handler, commit d78bc01)
+or the variable frame convention changes.
 
 ## Summary
 
