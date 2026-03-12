@@ -38,6 +38,62 @@ int argsize(NODE *p);
 static int maxargsz;	/* max words to sub from stack for calls */
 static int stkcallpos;	/* B relative position where args are stored */
 
+/*
+ * Static overflow spill for frames exceeding the ND100 8-bit
+ * displacement limit (127 words).  When active, OREG nodes
+ * with base=B and offset in the "far zone" are accessed via
+ * indirect P-relative addressing through a .bss static area
+ * instead of direct B-relative addressing.
+ *
+ * Future enhancement: use ND100 Alternative Page Table (APT)
+ * via STS_PTM bit for per-process overflow areas, enabling
+ * reentrant large frames for recursive functions.
+ */
+static int spill_active;	/* nonzero if spill mode is on */
+static int spill_label;		/* label number for LL<n>_ovf */
+static int spill_p2max;		/* p2maxautooff when spill was set up */
+static int spill_near_limit;	/* max |offset| in near zone */
+
+/*
+ * Check if function calls itself (direct recursion).
+ * Walks the interpass node list looking for CALL/UCALL
+ * nodes whose target matches the function name.
+ */
+struct selfcall_arg { const char *name; int found; };
+
+static void
+check_selfcall(NODE *p, void *arg)
+{
+	struct selfcall_arg *sa = arg;
+
+	if (sa->found)
+		return;
+	if (p->n_op == CALL || p->n_op == UCALL ||
+	    p->n_op == STCALL || p->n_op == USTCALL) {
+		NODE *l = p->n_left;
+		if (l->n_op == ICON && l->n_name[0] != '\0' &&
+		    strcmp(l->n_name, sa->name) == 0)
+			sa->found = 1;
+	}
+}
+
+static int
+is_self_recursive(const char *name)
+{
+	struct interpass *ip;
+	struct selfcall_arg sa;
+
+	sa.name = name;
+	sa.found = 0;
+	DLIST_FOREACH(ip, &p2env.ipole, qelem) {
+		if (ip->type == IP_NODE)
+			walkf(ip->ip_node, check_selfcall, &sa);
+		if (sa.found)
+			return 1;
+	}
+	return 0;
+}
+
 void
 deflab(int label)
 {
@@ -59,29 +115,49 @@ prologue(struct interpass_prolog *ipp)
 {
 	int actual_NNN;
 
+	/*
+	 * Check for frame overflow before #BEGFTN so we can
+	 * emit .comm outside the function body (cc2 peephole
+	 * optimizer doesn't allow segment directives inside
+	 * #BEGFTN/#ENDFTN).
+	 */
+	actual_NNN = p2maxautooff + maxargsz;
+	if (actual_NNN < MIN_NNN)
+		actual_NNN = MIN_NNN;
+
+	spill_active = 0;
+	if (actual_NNN > 127) {
+		int overflow;
+
+		/*
+		 * Static spill uses .bss storage shared across
+		 * all invocations.  This is unsafe for recursive
+		 * functions (two active frames would corrupt each
+		 * other's spilled locals).  Detect direct self-calls
+		 * and reject; indirect recursion is not detected.
+		 */
+		if (is_self_recursive(ipp->ipp_name))
+			uerror("frame too large (%d words) for "
+			    "recursive function", actual_NNN);
+
+		spill_label = getlab2();
+		spill_p2max = p2maxautooff;
+		spill_near_limit = 127 - maxargsz;
+		overflow = p2maxautooff - spill_near_limit;
+		spill_active = 1;
+
+		printf("	.comm " STABLBL "_ovf,0%o\n",
+		    spill_label, overflow);
+
+		actual_NNN = 127;
+	}
+
 	printf("#BEGFTN\n");
 	if (ipp->ipp_flags & IF_VISIBLE)
 		printf("	.globl %s\n", ipp->ipp_name);
 	printf("%s:\n", ipp->ipp_name);
 	printf("	copy sl da\n"); /* put ret P in L */
 	printf("	jpl i [.word csav ]\n");	/* jump to prolog */
-	/*
-	 * Variable frame size.  Each function gets its own NNN
-	 * based on actual usage.  csav reads the CALLER's NNN
-	 * from [B-1] to compute callee_B = old_B - caller_NNN - 3.
-	 * This ensures callee_B + 2 = old_B - caller_NNN - 1,
-	 * matching where the caller stored outgoing args at
-	 * B + stkcallpos (= B - NNN - 1).
-	 *
-	 * B-relative offsets are 8-bit signed [-128, +127].
-	 * NNN=127 gives stkcallpos=-(127+1)=-128 (limit).
-	 */
-	actual_NNN = p2maxautooff + maxargsz;
-	if (actual_NNN < MIN_NNN)
-		actual_NNN = MIN_NNN;
-	if (actual_NNN > 127)
-		uerror("frame too large (%d words, max 127)",
-		    p2maxautooff + maxargsz);
 	printf("	.word 0%o\n", actual_NNN);
 	/* Literal fence: flush the csav delayed literal.
 	 * The assembler only dumps [.word] literals after a
@@ -104,6 +180,7 @@ eoftn(struct interpass_prolog *ipp)
 	printf("	jmp i [.word cret ]\n");
 	printf("#ENDFTN\n");
 	maxargsz = 0;	/* Clear max arg size for this function */
+	spill_active = 0;
 }
 
 /*
@@ -1131,6 +1208,11 @@ upput(NODE *p, int size)
 		adrput(stdout, p);
 		setlval(p, getlval(p) - 1);
 		break;
+	/* Note: for spill mode, the +1 offset is handled
+	 * correctly by adrput's spill check because the
+	 * mapping formula (spill_p2max + offset) is linear:
+	 * if offset maps to adj, offset+1 maps to adj+1.
+	 */
 	case ICON:
 		if (p->n_type == LONG || p->n_type == ULONG)
 			printf("[.word 0%o ]",
@@ -1183,7 +1265,35 @@ adrput(FILE *io, NODE *p)
 		    regno(p) != RegA && regno(p) != RegT)
 			comperr("bad OREG base reg %d (%s)",
 			    regno(p), rnames[regno(p)]);
-		printf(",%s %d", rnames[regno(p)], (int)getlval(p));
+		/*
+		 * Static overflow spill: far-zone B-relative OREGs
+		 * are redirected to the .bss overflow area via
+		 * indirect P-relative addressing (Mode 2).
+		 * Mapping: static_offset = spill_p2max + oreg_offset
+		 * (oreg_offset is negative, so this gives a small
+		 * non-negative index into the overflow area).
+		 */
+		if (spill_active && regno(p) == RegB &&
+		    (int)getlval(p) < -(spill_near_limit)) {
+			int adj = spill_p2max + (int)getlval(p);
+			fprintf(io, "i [.word " STABLBL "_ovf+0%o]",
+			    spill_label, adj);
+		} else {
+			/*
+			 * ND100 only supports B and X as OREG base
+			 * registers (,b N and ,x N addressing modes).
+			 * A or T base registers occur when the MIP
+			 * NLEFT(RegX) mechanism has moved the value
+			 * to X (emitting copy sR dx) but failed to
+			 * update the OREG node's base register field.
+			 * Emit ,x instead.
+			 */
+			int base = regno(p);
+			if (base == RegA || base == RegT)
+				base = RegX;
+			printf(",%s %d", rnames[base],
+			    (int)getlval(p));
+		}
 		break;
 
 	case REG:
