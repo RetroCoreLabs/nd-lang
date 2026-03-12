@@ -47,6 +47,8 @@
 static TWORD cleanary(TWORD);
 static int has_divmod(P1ND *);
 static void extract_divmod(P1ND **);
+static int needs_classb(TWORD);
+static P1ND *classb_reduce(P1ND *, int);
 
 /*	this file contains code which is dependent on the target machine */
 
@@ -342,6 +344,33 @@ clocal(P1ND *p)
 
 	}
 
+	/*
+	 * CLASSB register pressure reduction.
+	 *
+	 * The ND100 has only 2 CLASSB register pairs (AD, TX),
+	 * which overlap with all 4 CLASSA single registers.
+	 * When 2 CLASSB pairs are consumed by operands, there
+	 * are ZERO CLASSA registers left for intermediate work
+	 * (struct member access through pointers, etc.).
+	 *
+	 * Strategy: reduce CLASSB pressure at two levels:
+	 *
+	 * Level 1 (charptr arithmetic): when PLUS/MINUS produces
+	 * a charptr and the int operand needs indirect addressing
+	 * (contains UMUL), extract the int to a TEMP.  This
+	 * prevents the struct member load from conflicting with
+	 * the charptr register pair.
+	 *
+	 * Level 2 (charptr comparisons): when both operands of
+	 * a comparison produce charptrss and either involves
+	 * non-trivial computation, extract one to a TEMP.
+	 * The comparison then loads one operand from stack,
+	 * avoiding 2 simultaneous CLASSB pairs.
+	 */
+	if (coptype(p->n_op) == BITYPE) {
+		p = classb_reduce(p, 2);
+	}
+
 #ifdef PCC_DEBUG
 	if (xdebug) {
 		printf("clocal end\n");
@@ -423,6 +452,261 @@ extract_divmod(P1ND **pp)
 		extract_divmod(&p->n_left);
 		break;
 	}
+}
+
+/*
+ * Return 1 if type t requires a CLASSB register pair.
+ * CLASSB types: long/ulong (AD or TX) and char pointers (TX).
+ */
+static int
+needs_classb(TWORD t)
+{
+	if (t == LONG || t == ULONG)
+		return 1;
+	if (ISPTR(t)) {
+		TWORD bt = BTYPE(t);
+		if (bt == CHAR || bt == UCHAR || bt == VOID || bt == BOOL)
+			return 1;
+	}
+	return 0;
+}
+
+
+/*
+ * Check if a tree has indirect memory access through a pointer
+ * that's not the frame pointer (B).  Returns 1 if found.
+ *
+ * Struct member access through a pointer (sp->_cnt) produces
+ * a nested UMUL: UMUL(UMUL(OREG(B,N))) or UMUL(PLUS(UMUL(...), ICON)).
+ * This requires loading the pointer into a register (AREG) first,
+ * then using it for X-relative addressing.  That AREG use conflicts
+ * with CLASSB pairs when the charptr is in TX or AD.
+ *
+ * Simple stack variable access (UMUL(OREG(B,N)) or bare OREG(B,N))
+ * only uses B-relative addressing and causes no register conflict.
+ */
+static int
+has_indirect_access(P1ND *p)
+{
+	if (p == NULL)
+		return 0;
+	/*
+	 * A UMUL whose child contains another UMUL means we
+	 * load a pointer from memory, then dereference it.
+	 * That's the problematic pattern.
+	 */
+	if (p->n_op == UMUL) {
+		P1ND *c = p->n_left;
+		/* Check if child subtree has UMUL */
+		if (c == NULL)
+			return 0;
+		if (c->n_op == UMUL)
+			return 1;
+		switch (coptype(c->n_op)) {
+		case BITYPE:
+			if (c->n_left && c->n_left->n_op == UMUL)
+				return 1;
+			if (c->n_right && c->n_right->n_op == UMUL)
+				return 1;
+			break;
+		case UTYPE:
+			if (c->n_left && c->n_left->n_op == UMUL)
+				return 1;
+			break;
+		}
+	}
+	/* Recurse */
+	switch (coptype(p->n_op)) {
+	case BITYPE:
+		return has_indirect_access(p->n_left) ||
+		    has_indirect_access(p->n_right);
+	case UTYPE:
+		return has_indirect_access(p->n_left);
+	}
+	return 0;
+}
+
+/*
+ * Check if a subtree is "non-trivial" for CLASSB pressure:
+ * it's more than a simple leaf (TEMP, REG, OREG, ICON, NAME).
+ */
+static int
+is_nontrivial(P1ND *p)
+{
+	if (p == NULL)
+		return 0;
+	switch (p->n_op) {
+	case TEMP:
+	case REG:
+	case ICON:
+	case NAME:
+	case OREG:
+		return 0;
+	default:
+		return 1;
+	}
+}
+
+/*
+ * Extract a subtree into a TEMP variable.
+ * Emits an ASSIGN(TEMP, *pp) statement via ecomp(),
+ * then replaces *pp with a reference to that TEMP.
+ */
+static void
+extract_to_temp(P1ND **pp)
+{
+	P1ND *p = *pp;
+	P1ND *tmp1, *tmp2;
+
+	tmp1 = tempnode(0, p->n_type, p->n_df, p->n_ap);
+	tmp2 = tempnode(regno(tmp1), p->n_type,
+	    p->n_df, p->n_ap);
+	ecomp(buildtree(ASSIGN, tmp1, p));
+	*pp = tmp2;
+}
+
+/*
+ * Reduce CLASSB register pressure in a binary expression tree.
+ *
+ * Two-level strategy:
+ *
+ * Level 1 - Charptr arithmetic (PLUS/MINUS producing char*):
+ *   When the int operand involves indirect addressing (UMUL),
+ *   extract it to a TEMP.  This prevents the struct member
+ *   load from conflicting with the charptr register pair.
+ *   Example: PLUS(q, sp->_cnt) becomes
+ *            tmp = sp->_cnt; PLUS(q, tmp)
+ *
+ * Level 2 - Charptr comparisons (both operands are char*):
+ *   When both operands produce charptrss and either is non-trivial,
+ *   extract one to a TEMP.  The comparison then loads one operand
+ *   from the stack, needing only 1 CLASSB pair at a time.
+ *   Example: GE(sp->_ptr, q+n) becomes
+ *            tmp = q+n; GE(sp->_ptr, tmp)
+ *
+ * The Sethi-Ullman demand count (classb_demand) guides when
+ * reduction is needed.  With only 2 CLASSB pairs that overlap
+ * all 4 CLASSA registers, demand >= 2 means zero CLASSA
+ * registers remain for intermediate work like indirect loads.
+ */
+static P1ND *
+classb_reduce(P1ND *p, int max)
+{
+	int o;
+	P1ND *l, *r;
+
+	if (p == NULL || coptype(p->n_op) != BITYPE)
+		return p;
+
+	o = p->n_op;
+	l = p->n_left;
+	r = p->n_right;
+
+	/*
+	 * Skip sequential ops where children don't need
+	 * registers simultaneously.
+	 */
+	if (o == ASSIGN || o == COMOP || o == CM ||
+	    o == FUNARG || o == CALL || o == UCALL ||
+	    o == PLUSEQ || o == MINUSEQ ||
+	    o == MULEQ || o == DIVEQ || o == MODEQ ||
+	    o == ANDEQ || o == OREQ || o == EREQ ||
+	    o == LSEQ || o == RSEQ ||
+	    o == QUEST || o == COLON || o == FORCE)
+		return p;
+
+	/*
+	 * Level 1: Charptr arithmetic with indirect int operand.
+	 *
+	 * PLUS/MINUS producing char* where the int child has
+	 * UMUL (struct member via pointer).  Extract the int
+	 * child to a TEMP so it becomes a simple B-relative
+	 * load, avoiding register conflict with the charptr.
+	 */
+	if ((o == PLUS || o == MINUS) && needs_classb(p->n_type)) {
+		/*
+		 * Find the non-charptr (int) child that needs
+		 * non-trivial evaluation.  On ND100, only B and X
+		 * can be used for base-relative addressing.  If
+		 * the charptr occupies TX, X is busy and the int
+		 * child can't use it for indirect access.  Extract
+		 * non-trivial int children (those involving UMUL
+		 * through a non-B pointer) to a TEMP so they're
+		 * evaluated before the charptr is loaded.
+		 *
+		 * A "non-trivial" int child is one that's not a
+		 * simple leaf (OREG, TEMP, REG, ICON).  Only UMUL
+		 * through a pointer that's not FPREG needs the
+		 * extraction; simple OREG(B, offset) is fine.
+		 */
+		if (!needs_classb(r->n_type) && is_nontrivial(r) &&
+		    has_indirect_access(r)) {
+#ifdef PCC_DEBUG
+			if (xdebug)
+				printf("classb_reduce L1: extracting "
+				    "right int child (op %d) with "
+				    "UMUL to TEMP\n", r->n_op);
+#endif
+			extract_to_temp(&p->n_right);
+			return p;
+		}
+		if (!needs_classb(l->n_type) && is_nontrivial(l) &&
+		    has_indirect_access(l)) {
+#ifdef PCC_DEBUG
+			if (xdebug)
+				printf("classb_reduce L1: extracting "
+				    "left int child (op %d) with "
+				    "UMUL to TEMP\n", l->n_op);
+#endif
+			extract_to_temp(&p->n_left);
+			return p;
+		}
+	}
+
+	/*
+	 * Level 2: Both children are char pointers and at least
+	 * one is non-trivial.  Extract one child to a TEMP.
+	 *
+	 * This covers charptr comparisons where both operands
+	 * need CLASSB pairs simultaneously.  Long comparisons
+	 * are NOT included - they have dedicated templates that
+	 * handle 2 CLASSB pairs correctly (twolcomp).
+	 *
+	 * Only triggered for char pointer types (not long/ulong)
+	 * because char pointers use the Zv comparison code which
+	 * converts both to scalar byte addresses using A, D, T, X
+	 * - requiring all 4 AREG registers and thus both CLASSB
+	 * pairs.
+	 */
+	{
+		int l_is_charptr, r_is_charptr;
+
+		l_is_charptr = ISPTR(l->n_type) &&
+		    (BTYPE(l->n_type) == CHAR ||
+		     BTYPE(l->n_type) == UCHAR ||
+		     BTYPE(l->n_type) == VOID ||
+		     BTYPE(l->n_type) == BOOL);
+		r_is_charptr = ISPTR(r->n_type) &&
+		    (BTYPE(r->n_type) == CHAR ||
+		     BTYPE(r->n_type) == UCHAR ||
+		     BTYPE(r->n_type) == VOID ||
+		     BTYPE(r->n_type) == BOOL);
+
+		if (l_is_charptr && r_is_charptr &&
+		    is_nontrivial(r) && is_nontrivial(l) &&
+		    (has_indirect_access(r) || has_indirect_access(l))) {
+#ifdef PCC_DEBUG
+			if (xdebug)
+				printf("classb_reduce L2: extracting "
+				    "right charptr child (op %d) to "
+				    "TEMP\n", r->n_op);
+#endif
+			extract_to_temp(&p->n_right);
+			return p;
+		}
+	}
+
+	return p;
 }
 
 void
