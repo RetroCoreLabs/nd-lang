@@ -281,8 +281,8 @@ ar_load_needed(const char *arfile,
         member_offset = ftell(f);
         mname = ar_member_name(&hdr);
 
-        /* Skip __.SYMDEF and other special members */
-        if (mname[0] == '_' && mname[1] == '_') {
+        /* Skip __.SYMDEF and other special __.* members */
+        if (mname[0] == '_' && mname[1] == '_' && mname[2] == '.') {
             fseek(f, member_offset + member_size, SEEK_SET);
             if (member_size & 1)
                 fseek(f, 1, SEEK_CUR);
