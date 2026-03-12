@@ -121,8 +121,10 @@ resolution.
     - *basename*`.map` -- human-readable segment layout, per-file
       breakdown, and full symbol table sorted by address.
     - *basename*`.srcmap` -- source-level mapping for the nd100x
-      emulator's DAP debugger, in the format
-      `filename:line -> address`.
+      emulator's DAP debugger.  Contains line-to-address mappings
+      and, when STABS debug info is present, C function definitions,
+      parameter offsets, and local variable offsets (see
+      **SOURCE MAP FORMAT** below).
 
     The base name is derived from the output file name by stripping
     its extension.
@@ -437,6 +439,12 @@ Addresses are **octal**.
 
 ### Source map (.srcmap)
 
+The `.srcmap` file provides source-level debug information for the
+nd100x emulator's DAP debugger.  It is generated from STABS debug
+entries embedded in the object files' symbol tables.
+
+#### Line-to-address mappings
+
 ```
 # Source map for nd100x DAP debugger
 # Format: filename:line -> address
@@ -444,10 +452,61 @@ Addresses are **octal**.
 main.c:5 -> 000034
 main.c:6 -> 000036
 main.c:7 -> 000040
+putch.s:10 -> 000410
 ```
 
-Generated from N_SLINE (0x44) and N_SO (0x64) stabs debug entries
-in the object files.  Addresses are octal.
+Generated from N_SLINE (0x44) stabs entries.  The source filename
+is tracked via N_SO (0x64) and N_SOL (0x84) entries, so mixed
+C + assembly programs correctly attribute lines to their respective
+source files (`.c` or `.s`).
+
+#### C debug info (extended format)
+
+When object files contain STABS debug information from the PCC
+compiler (`cc -g`) or the assembler (`nd100-as -ag`), the linker
+emits additional entries for C-level debugging:
+
+```
+# Functions
+FUNC:sum_to_n -> 000043
+
+# Parameters (offset from B register)
+PARAM:sum_to_n:n:int -> 2
+
+# Local variables (offset from B register)
+LOCAL:sum_to_n:sum:int -> -1
+LOCAL:sum_to_n:i:int -> -2
+
+# Function scope end
+RBRAC:sum_to_n -> 000056
+```
+
+| Entry | STABS type | Format | Description |
+|-------|-----------|--------|-------------|
+| `FUNC:` | N_FUN (0x24) | `FUNC:name -> address` | Function entry point |
+| `PARAM:` | N_PSYM (0xa0) | `PARAM:func:name:type -> offset` | Parameter B-register offset |
+| `LOCAL:` | N_LSYM (0x80) | `LOCAL:func:name:type -> offset` | Local variable B-register offset |
+| `RBRAC:` | N_RBRAC (0xe0) | `RBRAC:func -> address` | End of function scope |
+
+Parameter offsets are sequential from B+2 (first parameter), B+3,
+etc.  Local variable offsets are converted from PCC's byte offsets
+to ND-100 word offsets (divided by 2), yielding B-1, B-2, etc.
+
+STABS type definitions (N_LSYM entries with `:t` or `:T` in the
+name string) are filtered out and not emitted to the srcmap.
+
+#### STABS types handled
+
+| Type | Value | Purpose |
+|------|-------|---------|
+| N_FUN | 0x24 | Function name and entry address |
+| N_SLINE | 0x44 | Source line number to address mapping |
+| N_SO | 0x64 | Source file name (compilation unit) |
+| N_LSYM | 0x80 | Local variable (stack offset from B) |
+| N_SOL | 0x84 | Included source file name (tracks `.c` vs `.s`) |
+| N_PSYM | 0xa0 | Function parameter |
+| N_LBRAC | 0xc0 | Start of lexical scope |
+| N_RBRAC | 0xe0 | End of lexical scope |
 
 ---
 

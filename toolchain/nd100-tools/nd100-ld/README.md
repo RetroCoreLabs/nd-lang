@@ -13,6 +13,7 @@ A linker for the Norsk Data ND-100 minicomputer, targeting the a.out16 object fi
 - Relocatable output (`-r`) for incremental linking
 - Common symbol allocation in BSS
 - Map file generation for debugging (`.map` and `.srcmap` for the nd100x emulator)
+- Extended `.srcmap` with C debug info (functions, parameters, local variables) from STABS
 - Configurable text and data segment origins
 
 ## Building

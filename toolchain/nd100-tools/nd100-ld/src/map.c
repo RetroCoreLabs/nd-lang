@@ -187,54 +187,70 @@ map_generate_srcmap(const char *srcmapfile,
     }
 
     fprintf(f, "# Source map for nd100x DAP debugger\n");
-    fprintf(f, "# Format: filename:line -> address\n\n");
+    fprintf(f, "# Format: filename:line -> address\n");
+    fprintf(f, "# Extended entries: FUNC, PARAM, LOCAL, SCOPE\n\n");
 
     /*
-     * Scan for stabs N_SLINE entries (type byte 0x44).
-     * The desc field (high byte of n_type) contains the line number,
-     * but for N_SLINE the string is the line number.
-     * The n_value is the code address.
+     * Scan for STABS entries.  We handle:
+     *   0x64  N_SO     - source file name
+     *   0x44  N_SLINE  - source line -> address
+     *   0x24  N_FUN    - function definition
+     *   0xa0  N_PSYM   - function parameter
+     *   0x80  N_LSYM   - local variable (skip type definitions)
+     *   0xc0  N_LBRAC  - scope begin
+     *   0xe0  N_RBRAC  - scope end
      *
-     * Also look for N_SO (0x64) entries for source file names.
+     * PCC emits N_PSYM and N_LSYM BEFORE the N_FUN they belong to,
+     * so we buffer pending entries and emit them after the N_FUN.
      */
+
+    /* Buffer for pending params/locals before their N_FUN */
+#define MAX_PENDING 64
+    struct pending_var {
+        char line[512];
+    };
+    struct pending_var pending[MAX_PENDING];
+    int npending = 0;
+
     for (i = 0; i < nobj; i++) {
         char current_file[256];
+        char current_func[256];
+
         snprintf(current_file, sizeof(current_file), "%s",
                  objs[i]->filename);
+        current_func[0] = '\0';
+        npending = 0;
+        int func_closed = 1; /* start as closed = buffer vars */
+        int param_index = 0; /* tracks parameter B-offset: B+2,B+3,... */
 
         for (j = 0; j < objs[i]->nsyms; j++) {
             uint8_t stype = objs[i]->syms[j].n_type & 0xFF;
             uint16_t desc = (objs[i]->syms[j].n_type >> 8) & 0xFF;
             uint16_t value = objs[i]->syms[j].n_value;
-            const char *sname;
+            const char *sname = NULL;
 
-            if (stype == 0x64) {
-                /* N_SO: source file name */
-                if (objs[i]->strtab &&
-                    objs[i]->syms[j].n_strx < objs[i]->strtab_size) {
-                    sname = objs[i]->strtab + objs[i]->syms[j].n_strx;
-                    if (sname[0])
-                        snprintf(current_file, sizeof(current_file),
-                                 "%s", sname);
-                }
-                continue;
+            /* Get the string for this symbol if available */
+            if (objs[i]->strtab &&
+                objs[i]->syms[j].n_strx < objs[i]->strtab_size) {
+                sname = objs[i]->strtab + objs[i]->syms[j].n_strx;
             }
 
-            if (stype == 0x44) {
-                /* N_SLINE: source line */
+            switch (stype) {
+
+            case 0x64: /* N_SO: source file name */
+            case 0x84: /* N_SOL: included source file name */
+                if (sname && sname[0])
+                    snprintf(current_file, sizeof(current_file),
+                             "%s", sname);
+                continue;
+
+            case 0x44: { /* N_SLINE: source line */
                 int line_num;
 
-                /* The assembler stores line number in the string */
-                if (objs[i]->strtab &&
-                    objs[i]->syms[j].n_strx < objs[i]->strtab_size) {
-                    sname = objs[i]->strtab + objs[i]->syms[j].n_strx;
-                    if (sname[0] >= '0' && sname[0] <= '9')
-                        line_num = atoi(sname);
-                    else
-                        line_num = desc;
-                } else {
+                if (sname && sname[0] >= '0' && sname[0] <= '9')
+                    line_num = atoi(sname);
+                else
                     line_num = desc;
-                }
 
                 /* Value is text-relative, add base */
                 value += objs[i]->text_base;
@@ -242,6 +258,195 @@ map_generate_srcmap(const char *srcmapfile,
                 fprintf(f, "%s:%d -> %06o\n",
                         current_file, line_num, value);
                 count++;
+                break;
+            }
+
+            case 0x24: { /* N_FUN: function definition */
+                /*
+                 * PCC emits name like "_sum_to_n:F1"
+                 * Strip leading underscore, extract name before ':'
+                 */
+                char fname[256];
+                int k;
+                fname[0] = '\0';
+
+                if (sname) {
+                    const char *p = sname;
+                    if (*p == '_') p++;
+                    k = 0;
+                    while (*p && *p != ':' &&
+                           k < (int)sizeof(fname) - 1)
+                        fname[k++] = *p++;
+                    fname[k] = '\0';
+                }
+
+                snprintf(current_func, sizeof(current_func),
+                         "%s", fname);
+
+                value += objs[i]->text_base;
+                fprintf(f, "FUNC:%s -> %06o\n", fname, value);
+                count++;
+                func_closed = 0;
+                param_index = 0;
+
+                /* Flush pending params/locals, substituting %s
+                 * with the function name we just discovered */
+                for (k = 0; k < npending; k++) {
+                    fprintf(f, pending[k].line, fname);
+                    fprintf(f, "\n");
+                    count++;
+                }
+                npending = 0;
+                break;
+            }
+
+            case 0xa0: { /* N_PSYM: function parameter */
+                /*
+                 * PCC emits name like "_n:p1"
+                 * Strip leading _, extract name and type
+                 */
+                char pname[256], ptype[64];
+                pname[0] = '\0';
+                ptype[0] = '\0';
+
+                if (sname) {
+                    const char *p = sname;
+                    if (*p == '_') p++;
+                    int k = 0;
+                    while (*p && *p != ':' &&
+                           k < (int)sizeof(pname) - 1)
+                        pname[k++] = *p++;
+                    pname[k] = '\0';
+                    if (*p == ':') {
+                        p++;
+                        if (*p == 'p') p++;
+                        switch (atoi(p)) {
+                        case 1:  snprintf(ptype, sizeof(ptype),
+                                          "int"); break;
+                        case 2:  snprintf(ptype, sizeof(ptype),
+                                          "char"); break;
+                        case 13: snprintf(ptype, sizeof(ptype),
+                                          "unsigned"); break;
+                        case 14: snprintf(ptype, sizeof(ptype),
+                                          "long"); break;
+                        default: snprintf(ptype, sizeof(ptype),
+                                          "int"); break;
+                        }
+                    }
+                }
+
+                /*
+                 * ND-100 calling convention: params at B+2, B+3, ...
+                 * (PCC's STABS value field is a PDP-11 artifact,
+                 *  not meaningful for ND-100)
+                 */
+                param_index++;
+                {
+                    int b_offset = param_index + 1; /* B+2, B+3, ... */
+
+                    if (current_func[0] && !func_closed) {
+                        fprintf(f, "PARAM:%s:%s:%s -> %d\n",
+                                current_func, pname, ptype,
+                                b_offset);
+                        count++;
+                    } else if (npending < MAX_PENDING) {
+                        snprintf(pending[npending].line,
+                                 sizeof(pending[npending].line),
+                                 "PARAM:%%s:%s:%s -> %d",
+                                 pname, ptype, b_offset);
+                        npending++;
+                    }
+                }
+                break;
+            }
+
+            case 0x80: { /* N_LSYM: local variable or type def */
+                /*
+                 * Filter out type definitions.
+                 * Type defs have format "name:t..." or "name:T..."
+                 * Variables have format "_name:digits"
+                 */
+                if (!sname)
+                    break;
+
+                /* Find the ':' separator */
+                const char *colon = strchr(sname, ':');
+                if (!colon)
+                    break;
+
+                /* Skip type definitions (next char is 't' or 'T') */
+                if (colon[1] == 't' || colon[1] == 'T')
+                    break;
+
+                char lname[256], ltype[64];
+                lname[0] = '\0';
+                ltype[0] = '\0';
+
+                {
+                    const char *p = sname;
+                    if (*p == '_') p++;
+                    int k = 0;
+                    while (*p && *p != ':' &&
+                           k < (int)sizeof(lname) - 1)
+                        lname[k++] = *p++;
+                    lname[k] = '\0';
+                    if (*p == ':') {
+                        p++;
+                        switch (atoi(p)) {
+                        case 1:  snprintf(ltype, sizeof(ltype),
+                                          "int"); break;
+                        case 2:  snprintf(ltype, sizeof(ltype),
+                                          "char"); break;
+                        case 13: snprintf(ltype, sizeof(ltype),
+                                          "unsigned"); break;
+                        case 14: snprintf(ltype, sizeof(ltype),
+                                          "long"); break;
+                        default: snprintf(ltype, sizeof(ltype),
+                                          "int"); break;
+                        }
+                    }
+                }
+
+                /*
+                 * PCC emits byte offsets for locals;
+                 * convert to word offset (ND-100 is word-addressed).
+                 */
+                {
+                    int word_offset = (int16_t)value / 2;
+
+                    if (current_func[0] && !func_closed) {
+                        fprintf(f, "LOCAL:%s:%s:%s -> %d\n",
+                                current_func, lname, ltype,
+                                word_offset);
+                        count++;
+                    } else if (npending < MAX_PENDING) {
+                        snprintf(pending[npending].line,
+                                 sizeof(pending[npending].line),
+                                 "LOCAL:%%s:%s:%s -> %d",
+                                 lname, ltype, word_offset);
+                        npending++;
+                    }
+                }
+                break;
+            }
+
+            case 0xc0: /* N_LBRAC: scope begin */
+                value += objs[i]->text_base;
+                fprintf(f, "LBRAC:%s -> %06o\n",
+                        current_func, value);
+                count++;
+                break;
+
+            case 0xe0: /* N_RBRAC: scope end */
+                value += objs[i]->text_base;
+                fprintf(f, "RBRAC:%s -> %06o\n",
+                        current_func, value);
+                count++;
+                func_closed = 1;
+                break;
+
+            default:
+                break;
             }
         }
     }
