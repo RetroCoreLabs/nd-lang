@@ -95,8 +95,8 @@ clocal(P1ND *p)
 				break;
 			}
 			if (ISARY(p->n_type) &&
-			    (BTYPE(p->n_type) == CHAR ||
-			    BTYPE(p->n_type) == UCHAR)) {
+			    (DECREF(p->n_type) == CHAR ||
+			    DECREF(p->n_type) == UCHAR)) {
 				/*
 				 * Char arrays: bypass stref to create
 				 * byte pointer base directly.  Elements

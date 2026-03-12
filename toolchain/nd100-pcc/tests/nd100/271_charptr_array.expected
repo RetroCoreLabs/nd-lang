@@ -1,0 +1,90 @@
+	.file "271_charptr_array.c"
+	.text
+	.globl _check
+_check:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L255:
+L251:
+L252:
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dt
+	lda ,b 4		# opltype oreg
+	skp dt ueq sa
+	jmp i [.word L257 ]
+	jmp L254
+L254:
+	saa 01		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L253 ]
+L257:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L253 ]
+L253:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L265:
+L261:
+L262:
+	lda [.word L267]
+	rclr dd
+	std ,b -7
+	lda [.word L269]
+	rclr dd
+	std ,b -5
+	ldd i [.word _nulp]
+	std ,b -3
+	saa 0150		# opltype char con
+	sta ,b -61
+	ldd ,b -7
+	std ,b -63
+	jpl i [.word _check]
+	skp da ueq 0
+	jmp i [.word L271 ]
+	jmp L264
+L264:
+	saa 01		# opltype char con
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L263 ]
+L271:
+	saa 0167		# opltype char con
+	sta ,b -61
+	ldd ,b -5
+	std ,b -63
+	jpl i [.word _check]
+	skp da ueq 0
+	jmp i [.word L273 ]
+	jmp L266
+L266:
+	saa 02		# opltype char con
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L263 ]
+L273:
+	ldd ,b -3
+	skp da ueq 0
+	jmp i [.word L275 ]
+	jmp L268
+L268:
+	saa 03		# opltype char con
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L263 ]
+L275:
+	stz ,b -8		# 0->mem int
+	jmp i [.word L263 ]
+L263:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]
+	.comm _nulp,04
+	.data
+L269:
+	.ascii "world\0"
+L267:
+	.ascii "hello\0"
