@@ -1,0 +1,6 @@
+	.file "340_ustar_large_frame.c"
+	.text
+0x6420eb8ccce0) =, uchar, REG a , SU= 0(@REG,,,,)
+    0x6420eb8ccd20) OREG i [.word LL0_ovf+037777777777], uchar, REG a , SU= 0(@REG,,,,)
+    0x6420eb8ccd60) U*, uchar, REG a , SU= 0(@REG,,,,)
+	0x6420eb8ccda0) OREG i [.word LL0_ovf+00], PTR uchar, REG a , SU= 0(@REG,,,,)

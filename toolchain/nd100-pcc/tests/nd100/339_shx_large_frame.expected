@@ -1,0 +1,204 @@
+	.file "339_shx_large_frame.c"
+	.text
+_build:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L253:
+L249:
+L250:
+	rclr dx
+	copy sb dt
+	saa 012		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -3
+	stx ,b -2
+L255:
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dd
+	skp dd ueq 0
+	jmp i [.word L257 ]
+	jmp L252
+L252:
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dt
+	saa 072		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L257 ]
+	jmp L254
+L254:
+	ldd ,b 2
+	std ,b -9
+	min ,b 3 	# char *
+	ldt ,b -9
+	ldx ,b -8
+	lbyt
+	copy sa dt
+	stt ,b -12		# reg-mem char
+	ldd ,b -3
+	std ,b -7
+	min ,b -2 	# char *
+	ldt ,b -7
+	ldx ,b -6
+	lda ,b -12		# opltype oreg
+	sbyt
+	jmp i [.word L255 ]
+L257:
+	ldt ,b -3
+	ldx ,b -2
+	saa 00		# opltype char con
+	sbyt
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dd
+	skp dd ueq 0
+	jmp i [.word L259 ]
+	jmp L256
+L256:
+	min ,b 3 	# char *
+	ldd ,b 2
+	rinc dx
+	std ,b -11
+	jmp i [.word L261 ]
+L259:
+	stz ,b -11
+	stz ,b -10	# 0->mem charptr
+L261:
+	ldd ,b -11
+	std ,b -14
+	jmp i [.word L251 ]
+L251:
+	ldd ,b -14
+	jmp i [.word cret ]
+	.comm LL266_ovf,07
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0177
+L269:
+L265:
+L268:
+	copy sb dx
+	copy sx da
+	sub [.word 0201]
+	jmp L270
+L270:
+	stz ,x 0
+	stz ,x 1	# 0->mem charptr
+	lda [.word L271]
+	rclr dd
+	std ,b -128
+	jpl i [.word _build]
+	copy sb da
+	sub [.word 0203]
+	jmp L272
+L272:
+	copy sx dd
+	copy sa dx
+	stt ,x 0
+	copy sd da
+	sta ,x 1
+	copy sd dx
+	copy sb da
+	sub [.word 0203]
+	jmp L274
+L274:
+	copy sa dx
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	skp dt eql 0
+	jmp i [.word L273 ]
+	jmp L276
+L276:
+	copy sb dx
+	copy sx da
+	add [.word 0177574]
+	jmp L278
+L278:
+	saa 01		# opltype char con
+	sta ,x 0		# reg-mem int 
+	jmp i [.word L267 ]
+L273:
+	copy sb da
+	sub [.word 0203]
+	jmp L280
+L280:
+	copy sa dx
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	lbyt
+	copy sa dt
+	saa 0143		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L275 ]
+	jmp L282
+L282:
+	copy sb dx
+	copy sx da
+	add [.word 0177574]
+	jmp L284
+L284:
+	saa 02		# opltype char con
+	sta ,x 0		# reg-mem int 
+	jmp i [.word L267 ]
+L275:
+	lda [.word L277]
+	rclr dd
+	std ,b -128
+	jpl i [.word _build]
+	copy sb da
+	sub [.word 0203]
+	jmp L286
+L286:
+	copy sx dd
+	copy sa dx
+	stt ,x 0
+	copy sd da
+	sta ,x 1
+	copy sd dx
+	copy sb da
+	sub [.word 0203]
+	jmp L288
+L288:
+	copy sa dx
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	skp dt ueq 0
+	jmp i [.word L279 ]
+	jmp L290
+L290:
+	copy sb dx
+	copy sx da
+	add [.word 0177574]
+	jmp L292
+L292:
+	saa 03		# opltype char con
+	sta ,x 0		# reg-mem int 
+	jmp i [.word L267 ]
+L279:
+	copy sb dx
+	copy sx da
+	add [.word 0177574]
+	jmp L294
+L294:
+	stz ,x 0		# 0->mem int
+	jmp i [.word L267 ]
+L267:
+	copy sb da
+	add [.word 0177574]
+	jmp L296
+L296:
+	copy sa dx
+	lda ,x 0		# umul
+	jmp i [.word cret ]
+	.data
+L277:
+	.ascii "ef\0"
+L271:
+	.ascii "ab:cd\0"
