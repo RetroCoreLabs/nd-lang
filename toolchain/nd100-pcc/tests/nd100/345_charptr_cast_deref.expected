@@ -1,0 +1,67 @@
+	.file "345_charptr_cast_deref.c"
+	.text
+	.globl _test
+_test:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L253:
+L249:
+L250:
+	lda ,b 2		# opltype oreg
+	aaa 01
+	rclr dx
+	copy sa dt
+	stt ,b -3
+	stx ,b -2
+	ldt ,b -3
+	ldx ,b -2
+	lbyt
+	copy sa dd
+	skp dd eql 0
+	jmp i [.word L255 ]
+	jmp L252
+L252:
+	saa 01		# opltype char con
+	sta ,b -4		# reg-mem int 
+	jmp i [.word L251 ]
+L255:
+	stz ,b -4		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -4		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L263:
+L259:
+L260:
+	saa 0144		# opltype char con
+	sta ,b -5		# reg-mem int 
+	stz ,b -4		# 0->mem int
+	lda [.word 0310]
+	jmp L262
+L262:
+	# opltype char con
+	sta ,b -3		# reg-mem int 
+	copy sb da
+	aaa -(05)
+	sta ,b -63
+	jpl i [.word _test]
+	sat 01		# opltype char con
+	skp da ueq st
+	jmp i [.word L265 ]
+	jmp L264
+L264:
+	saa 01		# opltype char con
+	sta ,b -6		# reg-mem int 
+	jmp i [.word L261 ]
+L265:
+	stz ,b -6		# 0->mem int
+	jmp i [.word L261 ]
+L261:
+	lda ,b -6		# opltype oreg
+	jmp i [.word cret ]

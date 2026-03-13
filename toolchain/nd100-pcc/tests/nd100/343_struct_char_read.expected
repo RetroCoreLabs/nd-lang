@@ -1,0 +1,105 @@
+	.file "343_struct_char_read.c"
+	.text
+	.globl _test_write
+_test_write:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L255:
+L251:
+L252:
+	lda [.word _g]		# opltype
+	rclr dx
+	copy sa dt
+	saa 052		# opltype char con
+	rinc dx
+	rinc dx
+	sbyt
+	stz ,b -2		# 0->mem int
+	jmp i [.word L253 ]
+L253:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.globl _test_read_int
+_test_read_int:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L263:
+L259:
+L260:
+	lda i [.word _g]		# opltype name
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L261 ]
+L261:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.globl _test_read_char
+_test_read_char:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L271:
+L267:
+L268:
+	lda [.word _g]		# opltype
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	stt ,b -2		# reg-mem int 
+	jmp i [.word L269 ]
+L269:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L279:
+L275:
+L276:
+	saa 0144		# opltype char con
+	sta i [.word _g]		# reg-mem int 
+	lda [.word _g]		# opltype
+	rclr dx
+	copy sa dt
+	saa 052		# opltype char con
+	rinc dx
+	rinc dx
+	sbyt
+	lda [.word 0310]
+	jmp L278
+L278:
+	# opltype char con
+	sta i [.word _g+02]		# reg-mem int 
+	jpl i [.word _test_write]
+	jpl i [.word _test_read_int]
+	sat 0144		# opltype char con
+	skp da ueq st
+	jmp i [.word L281 ]
+	jmp L280
+L280:
+	saa 01		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L277 ]
+L281:
+	jpl i [.word _test_read_char]
+	sat 052		# opltype char con
+	skp da ueq st
+	jmp i [.word L283 ]
+	jmp L282
+L282:
+	saa 02		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L277 ]
+L283:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L277 ]
+L277:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.comm _g,06
