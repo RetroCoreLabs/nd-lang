@@ -1,6 +1,7 @@
+tests/nd100/276_frame_limit_143.c, line 14: compiler error: Cannot generate code, node 0x569a2e148e50 op U*
 	.file "276_frame_limit_143.c"
 	.text
-0x5ea29bc4ce50) U*, uchar, REG a , SU= 0(@REG,,,,)
-    0x5ea29bc85de0) +, PTR uchar, REG a , SU= 0(@REG,,,,)
-	0x5ea29bc85d60) REG b, PTR uchar, REG a , SU= 0(@REG,,,,)
-	0x5ea29bc85da0) ICON [.word 0177533], int, REG a , SU= 0(@REG,,,,)
+0x569a2e148e50) U*, uchar, REG a , SU= 0(@REG,,,,)
+    0x569a2e181de0) +, PTR uchar, REG a , SU= 0(@REG,,,,)
+	0x569a2e181d60) REG b, PTR uchar, REG a , SU= 0(@REG,,,,)
+	0x569a2e181da0) ICON [.word 0177533], int, REG a , SU= 0(@REG,,,,)

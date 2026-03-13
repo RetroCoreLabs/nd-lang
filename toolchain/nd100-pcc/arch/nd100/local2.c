@@ -49,10 +49,10 @@ static int stkcallpos;	/* B relative position where args are stored */
  * via STS_PTM bit for per-process overflow areas, enabling
  * reentrant large frames for recursive functions.
  */
-static int spill_active;	/* nonzero if spill mode is on */
+int spill_active;		/* nonzero if spill mode is on */
 static int spill_label;		/* label number for LL<n>_ovf */
 static int spill_p2max;		/* p2maxautooff when spill was set up */
-static int spill_near_limit;	/* max |offset| in near zone */
+int spill_near_limit;		/* max |offset| in near zone */
 
 /*
  * Check if function calls itself (direct recursion).

@@ -1,0 +1,9 @@
+tests/nd100/344_spill_charptr_compare.c, line 33: compiler error: Cannot generate code, node 0x5c607ca2bbd0 op U*
+	.file "344_spill_charptr_compare.c"
+	.text
+0x5c607ca2bb90) CBRANCH, int, REG a , SU= 0(@REG,,,,)
+    0x5c607ca2bbd0) U*, int, REG a , SU= 0(@REG,,,,)
+	0x5c607ca2c6f0) +, PTR int, REG a , SU= 0(@REG,,,,)
+	    0x5c607ca2c670) REG b, PTR int, REG a , SU= 0(@REG,,,,)
+	    0x5c607ca2c6b0) ICON [.word 0176715], int, REG a , SU= 0(@REG,,,,)
+    0x5c607ca2be40) ICON [.word 0407], int, REG a , SU= 0(@REG,,,,)

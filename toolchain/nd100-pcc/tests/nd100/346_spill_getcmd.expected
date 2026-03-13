@@ -1,0 +1,7 @@
+tests/nd100/346_spill_getcmd.c, line 24: compiler error: Cannot generate code, node 0x5b227792bf60 op U*
+	.file "346_spill_getcmd.c"
+	.text
+0x5b227792bf60) U*, uchar, REG a , SU= 0(@REG,,,,)
+    0x5b2277959f90) +, PTR uchar, REG a , SU= 0(@REG,,,,)
+	0x5b2277959f10) REG b, PTR uchar, REG a , SU= 0(@REG,,,,)
+	0x5b2277959f50) ICON [.word 0176700], int, REG a , SU= 0(@REG,,,,)

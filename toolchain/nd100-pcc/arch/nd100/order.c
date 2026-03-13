@@ -33,6 +33,14 @@
 
 int canaddr(NODE *);
 
+/*
+ * Spill state from local2.c prologue().
+ * When spill_active, far-zone B-relative OREGs are accepted
+ * here and redirected to .bss overflow area by adrput().
+ */
+extern int spill_active;
+extern int spill_near_limit;
+
 /* is it legal to make an OREG or NAME entry which has an
  * offset of off, (from a register of r), if the
  * resulting thing had type t */
@@ -53,8 +61,17 @@ notoff(TWORD t, int r, CONSZ off, char *cp)
 	if (r != RegB && r != RegX && r != RegTX &&
 	    r != RegA && r != RegT && r != RegAD)
 		return 1;
-	if (off < -128 || off > 127)
+	if (off < -128 || off > 127) {
+		/*
+		 * Far-zone offset: accept if spill mode is active
+		 * and this is a B-relative access.  adrput() will
+		 * redirect to .bss overflow area via indirect
+		 * P-relative addressing.
+		 */
+		if (spill_active && r == RegB)
+			return 0;  /* OK, handled by spill */
 		return 1;
+	}
 	return(0);  /* YES */
 }
 
