@@ -172,7 +172,12 @@ demo_printf()
 	/* printf demos (visual check) */
 	printf("  decimal:     %d\n", 12345);
 	printf("  negative:    %d\n", -42);
-	printf("  unsigned:    %u\n", 65535);
+	/* NB: literal 65535 is long in K&R C (>INT_MAX), use variable */
+	{
+		unsigned int umax;
+		umax = 65535;
+		printf("  unsigned:    %u\n", umax);
+	}
 	printf("  hex:         %x\n", 255);
 	printf("  octal:       %o\n", 255);
 	printf("  string:      %s\n", "hello");
@@ -305,7 +310,8 @@ demo_malloc()
 	p2 = malloc(10);
 	check("malloc grows", p2 > p1);
 
-	printf("  p1=%o p2=%o\n", p1, p2);
+	/* char* is 32-bit on ND-100, can't use %o directly */
+	printf("  p1=%o p2=%o\n", (int)p1, (int)p2);
 }
 
 int
