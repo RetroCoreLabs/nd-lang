@@ -1,7 +1,121 @@
-tests/nd100/340_ustar_large_frame.c, line 30: compiler error: Cannot generate code, node 0x64ca84af7ce0 op U*
 	.file "340_ustar_large_frame.c"
 	.text
-0x64ca84af7ce0) U*, uchar, REG a , SU= 0(@REG,,,,)
-    0x64ca84af82e0) +, PTR uchar, REG a , SU= 0(@REG,,,,)
-	0x64ca84af83e0) REG b, PTR uchar, REG a , SU= 0(@REG,,,,)
-	0x64ca84af8260) ICON [.word 0177566], int, REG a , SU= 0(@REG,,,,)
+	.comm LL250_ovf,05
+	.globl _test
+_test:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0177
+L253:
+L249:
+L252:
+	lda [.word 00 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L254
+L254:
+	std ,b -102
+	# reg-mem long
+	ldd ,b 2
+	std ,b -3
+	stz ,b -4		# 0->mem int
+L259:
+	ldt ,b -4		# opltype oreg
+	lda ,b 4		# opltype oreg
+	skp dt lst sa
+	jmp i [.word L257 ]
+	jmp L256
+L256:
+	ldd ,b -3
+	std i [.word LL250_ovf+02]
+	min ,b -2 	# char *
+	ldt i [.word LL250_ovf+02]
+	ldx i [.word LL250_ovf+03]
+	lbyt
+	copy sa dt
+	stt i [.word LL250_ovf+01]		# reg-mem char
+	rclr dx
+	copy sb dt
+	lda [.word 0376]
+	jmp L258
+L258:
+	# opltype char con
+	jpl i [.word cptr_sub ]
+	lda ,b -4		# opltype oreg
+	radd sa dx
+	lda i [.word LL250_ovf+01]		# opltype oreg
+	sbyt
+L255:
+	lda ,b -4		# opltype oreg
+	aaa 01
+	sta ,b -4		# reg-mem int 
+	jmp i [.word L259 ]
+L257:
+	stz i [.word LL250_ovf+04]		# 0->mem int
+	stz ,b -4		# 0->mem int
+L265:
+	ldt ,b -4		# opltype oreg
+	lda ,b 4		# opltype oreg
+	skp dt lst sa
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	rclr dx
+	copy sb dt
+	lda [.word 0376]
+	jmp L262
+L262:
+	# opltype char con
+	jpl i [.word cptr_sub ]
+	lda ,b -4		# opltype oreg
+	radd sa dx
+	lbyt
+	copy sa dt
+	lda i [.word LL250_ovf+04]		# opltype oreg
+	radd st da	# opsimp
+	sta i [.word LL250_ovf+04]		# reg-mem int 
+L261:
+	lda ,b -4		# opltype oreg
+	aaa 01
+	sta ,b -4		# reg-mem int 
+	jmp i [.word L265 ]
+L263:
+	lda i [.word LL250_ovf+04]		# opltype oreg
+	sta i [.word LL250_ovf+00]		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda i [.word LL250_ovf+00]		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L273:
+L269:
+L270:
+	saa 05		# opltype char con
+	sta ,b -61
+	lda [.word L275]
+	rclr dd
+	std ,b -63
+	jpl i [.word _test]
+	sta ,b -2		# reg-mem int 
+	copy sa dt
+	lda [.word 0517]		# opltype
+	skp dt ueq sa
+	jmp i [.word L277 ]
+	jmp L272
+L272:
+	saa 01		# opltype char con
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L271 ]
+L277:
+	stz ,b -3		# 0->mem int
+	jmp i [.word L271 ]
+L271:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.data
+L275:
+	.ascii "ABCDE\0"

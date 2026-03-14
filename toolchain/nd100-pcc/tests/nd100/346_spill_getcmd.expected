@@ -1,7 +1,122 @@
-tests/nd100/346_spill_getcmd.c, line 24: compiler error: Cannot generate code, node 0x5b227792bf60 op U*
 	.file "346_spill_getcmd.c"
 	.text
-0x5b227792bf60) U*, uchar, REG a , SU= 0(@REG,,,,)
-    0x5b2277959f90) +, PTR uchar, REG a , SU= 0(@REG,,,,)
-	0x5b2277959f10) REG b, PTR uchar, REG a , SU= 0(@REG,,,,)
-	0x5b2277959f50) ICON [.word 0176700], int, REG a , SU= 0(@REG,,,,)
+	.comm LL250_ovf,0666
+	.globl _test
+_test:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0177
+L253:
+L249:
+L252:
+	lda ,b 2		# opltype oreg
+	sta i [.word LL250_ovf+064]		# reg-mem int 
+	lda ,b 2		# opltype oreg
+	aaa 01
+	sta i [.word LL250_ovf+065]		# reg-mem int 
+	rclr dx
+	copy sb dt
+	lda [.word 02124]		# opltype
+	jpl i [.word cptr_sub ]
+	stt i [.word LL250_ovf+011]
+	stx i [.word LL250_ovf+012]
+	stz i [.word LL250_ovf+010]		# 0->mem int
+L259:
+	ldt i [.word LL250_ovf+010]		# opltype oreg
+	saa 012		# opltype char con
+	skp dt lst sa
+	jmp i [.word L257 ]
+	jmp L254
+L254:
+	ldd i [.word LL250_ovf+011]
+	std i [.word LL250_ovf+04]
+	min i [.word LL250_ovf+012] 	# char *
+	lda i [.word LL250_ovf+010]		# opltype oreg
+	aaa 060
+	sat 0377
+	rand st da
+	ldt i [.word LL250_ovf+04]
+	ldx i [.word LL250_ovf+05]
+	sbyt
+L255:
+	lda i [.word LL250_ovf+010]		# opltype oreg
+	sta i [.word LL250_ovf+06]		# reg-mem int 
+	lda i [.word LL250_ovf+010]		# opltype oreg
+	aaa 01
+	sta i [.word LL250_ovf+010]		# reg-mem int 
+	jmp i [.word L259 ]
+L257:
+	ldt i [.word LL250_ovf+011]
+	ldx i [.word LL250_ovf+012]
+	saa 00		# opltype char con
+	sbyt
+	stz i [.word LL250_ovf+07]		# 0->mem int
+	rclr dx
+	copy sb dt
+	lda [.word 02124]		# opltype
+	jpl i [.word cptr_sub ]
+	stt i [.word LL250_ovf+011]
+	stx i [.word LL250_ovf+012]
+	stz i [.word LL250_ovf+010]		# 0->mem int
+L265:
+	ldt i [.word LL250_ovf+010]		# opltype oreg
+	saa 012		# opltype char con
+	skp dt lst sa
+	jmp i [.word L263 ]
+	jmp L256
+L256:
+	ldt i [.word LL250_ovf+011]
+	ldx i [.word LL250_ovf+012]
+	lbyt
+	copy sa dt
+	lda i [.word LL250_ovf+07]		# opltype oreg
+	radd st da	# opsimp
+	sta i [.word LL250_ovf+07]		# reg-mem int 
+	ldd i [.word LL250_ovf+011]
+	std i [.word LL250_ovf+01]
+	min i [.word LL250_ovf+012] 	# char *
+L261:
+	lda i [.word LL250_ovf+010]		# opltype oreg
+	sta i [.word LL250_ovf+03]		# reg-mem int 
+	lda i [.word LL250_ovf+010]		# opltype oreg
+	aaa 01
+	sta i [.word LL250_ovf+010]		# reg-mem int 
+	jmp i [.word L265 ]
+L263:
+	lda i [.word LL250_ovf+07]		# opltype oreg
+	ldt i [.word LL250_ovf+064]		# opltype oreg
+	radd st da	# opsimp
+	ldt i [.word LL250_ovf+065]		# opltype oreg
+	radd st da	# opsimp
+	sta i [.word LL250_ovf+00]		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda i [.word LL250_ovf+00]		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L273:
+L269:
+L270:
+	saa 05		# opltype char con
+	sta ,b -63
+	jpl i [.word _test]
+	sta ,b -2		# reg-mem int 
+	copy sa dt
+	lda [.word 01030]		# opltype
+	skp dt ueq sa
+	jmp i [.word L275 ]
+	jmp L272
+L272:
+	saa 01		# opltype char con
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L271 ]
+L275:
+	stz ,b -3		# 0->mem int
+	jmp i [.word L271 ]
+L271:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]

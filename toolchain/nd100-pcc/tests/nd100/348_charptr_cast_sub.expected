@@ -1,0 +1,50 @@
+	.file "348_charptr_cast_sub.c"
+	.text
+	.globl _test
+_test:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L253:
+L249:
+L250:
+	stz ,b -2		# 0->mem int
+	saa 0144		# opltype char con
+	rclr dx
+	copy sa dt
+	stt ,b -4
+	stx ,b -3
+	lda ,b -4		# opltype oreg
+	ldt ,b -2		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -5		# reg-mem int 
+	sta ,b -6		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -6		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L261:
+L257:
+L258:
+	jpl i [.word _test]
+	sta ,b -2		# reg-mem int 
+	copy sa dt
+	saa 0144		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	saa 01		# opltype char con
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L259 ]
+L263:
+	stz ,b -3		# 0->mem int
+	jmp i [.word L259 ]
+L259:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]

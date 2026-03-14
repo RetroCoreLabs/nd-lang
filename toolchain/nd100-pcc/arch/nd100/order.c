@@ -93,11 +93,15 @@ offstar(NODE *p, int shape)
 		c = INBREG;
 
 	r = p->n_right;
-	if ((p->n_op == PLUS || p->n_op == MINUS) &&
-	    r->n_op == ICON && (getlval(r) >= -128 && getlval(r) <= 127)) {
-		if (!isreg(p->n_left))
-			(void)geninsn(p->n_left, c);
-		return;
+	if ((p->n_op == PLUS || p->n_op == MINUS) && r->n_op == ICON) {
+		int inrange = (getlval(r) >= -128 && getlval(r) <= 127);
+		int spillok = (spill_active && isreg(p->n_left) &&
+		    p->n_left->n_rval == RegB && r->n_name[0] == 0);
+		if (inrange || spillok) {
+			if (!isreg(p->n_left))
+				(void)geninsn(p->n_left, c);
+			return;
+		}
 	}
 	(void)geninsn(p, c);
 }

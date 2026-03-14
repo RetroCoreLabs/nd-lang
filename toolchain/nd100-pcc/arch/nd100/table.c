@@ -1211,6 +1211,20 @@ struct optab table[] = {
 		NEEDS(NEVER(RegX)),	0,
 		"Zn", },
 
+/* struct copy: global = local/reg (NAME dest, addr in A) */
+{ STASG,	FOREFF,
+	SNAME,	TANY,
+	SAREG,	TANY,
+		NEEDS(NRIGHT(RegA), NEVER(RegX)),	0,
+		"ZU", },
+
+/* struct copy: local = global (OREG dest, NAME src) */
+{ STASG,	FOREFF,
+	SOREG,	TANY,
+	SNAME,	TANY,
+		NEEDS(NEVER(RegX)),	0,
+		"Zk", },
+
 /* struct assign: dest B-relative, source addr in A reg (caller side) */
 { STASG,	FOREFF,
 	SOREG,	TANY,

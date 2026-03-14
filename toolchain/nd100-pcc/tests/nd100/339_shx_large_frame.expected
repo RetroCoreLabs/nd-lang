@@ -90,11 +90,9 @@ L268:
 	rclr dd
 	std ,b -128
 	jpl i [.word _build]
-	stt i [.word LL266_ovf+01]
-	stx i [.word LL266_ovf+02]
-	ldt i [.word LL266_ovf+01]
-	ldx i [.word LL266_ovf+02]	# umul charptr
-	skp dt eql 0
+	std i [.word LL266_ovf+01]
+	ldd i [.word LL266_ovf+01]
+	skp da eql 0
 	jmp i [.word L273 ]
 	jmp L270
 L270:
@@ -103,7 +101,7 @@ L270:
 	jmp i [.word L267 ]
 L273:
 	ldt i [.word LL266_ovf+01]
-	ldx i [.word LL266_ovf+02]	# umul charptr
+	ldx i [.word LL266_ovf+02]
 	lbyt
 	copy sa dt
 	saa 0143		# opltype char con
@@ -119,11 +117,9 @@ L275:
 	rclr dd
 	std ,b -128
 	jpl i [.word _build]
-	stt i [.word LL266_ovf+01]
-	stx i [.word LL266_ovf+02]
-	ldt i [.word LL266_ovf+01]
-	ldx i [.word LL266_ovf+02]	# umul charptr
-	skp dt ueq 0
+	std i [.word LL266_ovf+01]
+	ldd i [.word LL266_ovf+01]
+	skp da ueq 0
 	jmp i [.word L279 ]
 	jmp L274
 L274:
@@ -134,7 +130,7 @@ L279:
 	stz i [.word LL266_ovf+00]		# 0->mem int
 	jmp i [.word L267 ]
 L267:
-	lda i [.word LL266_ovf+00]		# umul
+	lda i [.word LL266_ovf+00]		# opltype oreg
 	jmp i [.word cret ]
 	.data
 L277:

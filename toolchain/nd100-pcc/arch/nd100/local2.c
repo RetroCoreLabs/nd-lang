@@ -845,6 +845,71 @@ zzzcode(NODE *p, int c)
 		}
 		break;
 
+	case 'U': /* struct copy: NAME dest, src addr in A */
+		{
+			int sz, i;
+			NODE *lp;
+			CONSZ lv_save;
+
+			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
+			if (ap == NULL)
+				comperr("ZU: no P2STRUCT");
+			sz = ap->iarg(0) / 2; /* struct size in words */
+
+			lp = getlr(p, 'L');
+			lv_save = getlval(lp);
+
+			/* A holds source address, copy to X */
+			printf("\tcopy sa dx\n");
+			for (i = 0; i < sz; i++) {
+				printf("\tlda ,x %d\n", i);
+				setlval(lp, lv_save + i);
+				printf("\tsta i [.word ");
+				conput(stdout, lp);
+				printf(" ]\n");
+			}
+			setlval(lp, lv_save);
+			/* literal fence */
+			{
+				int f = getlab2();
+				printf("\tjmp " LABFMT "\n", f);
+				deflab(f);
+			}
+		}
+		break;
+
+	case 'k': /* struct copy: OREG dest, NAME src */
+		{
+			int sz, i, dst_off;
+			NODE *rp;
+			CONSZ lv_save;
+
+			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
+			if (ap == NULL)
+				comperr("ZI: no P2STRUCT");
+			sz = ap->iarg(0) / 2; /* struct size in words */
+
+			rp = getlr(p, 'R');
+			dst_off = (int)getlval(getlr(p, 'L'));
+			lv_save = getlval(rp);
+
+			for (i = 0; i < sz; i++) {
+				setlval(rp, lv_save + i);
+				printf("\tlda i [.word ");
+				conput(stdout, rp);
+				printf(" ]\n");
+				printf("\tsta ,b %d\n", dst_off + i);
+			}
+			setlval(rp, lv_save);
+			/* literal fence */
+			{
+				int f = getlab2();
+				printf("\tjmp " LABFMT "\n", f);
+				deflab(f);
+			}
+		}
+		break;
+
 	case 'V': /* B-to-B struct copy: both sides are B-relative OREGs */
 		{
 			int sz, i, dst_off, src_off;
@@ -1341,6 +1406,7 @@ void
 myreader(struct interpass *ipole)
 {
 	struct interpass *ip;
+	int actual_NNN;
 
 	if (x2debug)
 		printip(ipole);
@@ -1348,6 +1414,23 @@ myreader(struct interpass *ipole)
 		if (ip->type != IP_NODE)
 			continue;
 		walkf(ip->ip_node, sumasz, 0);
+	}
+
+	/*
+	 * Early spill detection: compute spill_active before
+	 * register allocation so that notoff() and offstar()
+	 * can accept far-zone B-relative OREGs.  The actual
+	 * .comm emission and label allocation happen later
+	 * in prologue().
+	 */
+	actual_NNN = p2maxautooff + maxargsz;
+	if (actual_NNN < MIN_NNN)
+		actual_NNN = MIN_NNN;
+	if (actual_NNN > 127) {
+		spill_active = 1;
+		spill_near_limit = 127 - maxargsz;
+	} else {
+		spill_active = 0;
 	}
 }
 
