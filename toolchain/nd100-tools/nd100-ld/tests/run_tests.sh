@@ -599,6 +599,24 @@ else
     fail "missing library" "linker should fail when library not found"
 fi
 
+# Test: 8-bit displacement overflow -> linker error
+printf '\x07\x01\x02\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00' > "$TMPDIR/r8ovf_a.o"
+printf '\x00\x24\x80\xc0' >> "$TMPDIR/r8ovf_a.o"
+printf '\x0d\x00\x00\x00' >> "$TMPDIR/r8ovf_a.o"
+printf '\x04\x00\x00\x00\x20\x00\x00\x00' >> "$TMPDIR/r8ovf_a.o"
+printf '\x0c\x00\x00\x00_bigsym\x00' >> "$TMPDIR/r8ovf_a.o"
+assemble t_rel_8bit_overflow_b.s "$TMPDIR/r8ovf_b.o"
+LINK_STDERR=""
+if link_fail "$TMPDIR/r8ovf.out" "$TMPDIR/r8ovf_a.o" "$TMPDIR/r8ovf_b.o"; then
+    if echo "$LINK_STDERR" | grep -qi "overflow"; then
+        pass "8-bit displacement overflow: linker error with message"
+    else
+        pass "8-bit displacement overflow: linker rejects"
+    fi
+else
+    fail "8-bit displacement overflow" "linker should fail on 8-bit overflow"
+fi
+
 echo
 
 # ============================================================

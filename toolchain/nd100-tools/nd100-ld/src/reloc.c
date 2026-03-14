@@ -65,7 +65,7 @@ apply_segment(uint16_t *words, uint16_t *relocs, int nwords,
         uint16_t rtype;
         int is_8bit;
         int symnum;
-        const char *symname;
+        const char *symname = NULL;
         struct ld_symbol *sym;
         uint16_t word;
         uint16_t delta = 0;
@@ -165,9 +165,11 @@ apply_segment(uint16_t *words, uint16_t *relocs, int nwords,
          * between the instruction and its target doesn't change when
          * the file is relocated), so we must NOT add the segment base.
          *
-         * REL_8 + REL_UNDEXT would need symbol resolution in the low
-         * 8 bits, but this combination doesn't occur on ND-100: all
-         * external references go through [.word symbol] (16-bit).
+         * REL_8 + REL_UNDEXT resolves a symbol into the low 8 bits.
+         * The current assembler emits externals via [.word sym] literal
+         * pools (16-bit, no REL_8), but hand-written assembly or other
+         * toolchains may produce this combination.  Overflow is fatal
+         * since it corrupts the instruction opcode.
          */
         if (is_8bit && (rtype == REL_TEXT || rtype == REL_DATA ||
                         rtype == REL_BSS)) {
@@ -177,9 +179,21 @@ apply_segment(uint16_t *words, uint16_t *relocs, int nwords,
         if (is_8bit) {
             uint16_t opcode = word & 0xFF00;
             uint16_t disp = (word & 0x00FF) + delta;
-            if (delta != 0 && disp > 0xFF)
-                warning("%s: %s[%d]: 8-bit displacement overflow "
-                        "(disp 0%o)", obj->filename, segname, i, disp);
+            if (delta != 0 && disp > 0xFF) {
+                if (rtype == REL_UNDEXT && symname)
+                    warning("%s: %s[%d]: 8-bit displacement overflow "
+                            "for '%s' (word 0%o + delta 0%o = 0%o)",
+                            obj->filename, segname, i, symname,
+                            (unsigned)word, (unsigned)delta,
+                            (unsigned)disp);
+                else
+                    warning("%s: %s[%d]: 8-bit displacement overflow "
+                            "(word 0%o + delta 0%o = 0%o)",
+                            obj->filename, segname, i,
+                            (unsigned)word, (unsigned)delta,
+                            (unsigned)disp);
+                errors++;
+            }
             words[i] = opcode | (disp & 0x00FF);
         } else {
             words[i] = word + delta;
