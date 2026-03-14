@@ -16,7 +16,7 @@
 
 #include <stddef.h>
 
-extern int _end;	/* linker-defined end of BSS */
+extern int end;		/* linker-defined _end (compiler prepends _) */
 
 static int *_heap_ptr;
 
@@ -29,7 +29,7 @@ malloc(size)
 
 	/* First call: initialize heap pointer */
 	if (_heap_ptr == (int *)0)
-		_heap_ptr = &_end;
+		_heap_ptr = &end;
 
 	/* Convert byte size to words, rounding up */
 	words = (size + 1) / 2;

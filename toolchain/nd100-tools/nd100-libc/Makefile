@@ -126,3 +126,23 @@ run: all
 		$(BUILDDIR)/test_tmp.o \
 		-L $(LIBDIR) -lc
 	timeout 10 $(EMU) -b aout -i $(BUILDDIR)/test_tmp.out
+
+# Build and run a sample: make run-sample SAMPLE=samples/demo
+run-sample: all
+	@if [ -z "$(SAMPLE)" ]; then echo "Usage: make run-sample SAMPLE=samples/demo"; exit 1; fi
+	@rm -f $(BUILDDIR)/sample_tmp.i $(BUILDDIR)/sample_tmp.s $(BUILDDIR)/sample_tmp.o
+	$(CPP) $(CPPFLAGS) $(SAMPLE).c $(BUILDDIR)/sample_tmp.i
+	$(CC) $(CFLAGS) $(BUILDDIR)/sample_tmp.i | sed '/^[[:space:]]*\.file/d' > $(BUILDDIR)/sample_tmp.s
+	$(AS) $(ASFLAGS) -o $(BUILDDIR)/sample_tmp.o $(BUILDDIR)/sample_tmp.s
+	$(LD) -o $(BUILDDIR)/sample_tmp.out \
+		$(BUILDDIR)/crt/crt0.o \
+		$(BUILDDIR)/crt/csav.o \
+		$(BUILDDIR)/crt/cret.o \
+		$(BUILDDIR)/crt/__lsh.o \
+		$(BUILDDIR)/crt/__rsh.o \
+		$(BUILDDIR)/crt/__ursh.o \
+		$(BUILDDIR)/crt/cptr_add.o \
+		$(BUILDDIR)/crt/cptr_sub.o \
+		$(BUILDDIR)/sample_tmp.o \
+		-L $(LIBDIR) -lc
+	timeout 10 $(EMU) -b aout -i $(BUILDDIR)/sample_tmp.out

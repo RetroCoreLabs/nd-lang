@@ -2,7 +2,7 @@ include config.mk
 
 SUBDIRS = nd100-ld nd100-dump nd100-dis nd100-libc
 
-.PHONY: all nd100-ld nd100-dump nd100-dis nd100-libc test clean
+.PHONY: all nd100-ld nd100-dump nd100-dis nd100-libc test sample clean
 
 all: nd100-ld nd100-dump nd100-dis nd100-libc
 
@@ -13,6 +13,9 @@ nd100-ld nd100-dump nd100-dis:
 # nd100-libc depends on the linker
 nd100-libc: nd100-ld
 	$(MAKE) -C nd100-libc
+
+sample: nd100-libc
+	$(MAKE) -C nd100-libc/samples run
 
 test: all
 	$(MAKE) -C nd100-ld test
