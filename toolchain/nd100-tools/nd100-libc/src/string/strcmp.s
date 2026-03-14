@@ -4,23 +4,20 @@
 # int strncmp(char *s1, char *s2, size_t n)
 #
 # Leaf functions using LBYT with alternating pointer loads.
-# ~21 instructions per byte (vs compiler's ~24).
 #
 # On entry (leaf convention):
 #   L = return address
 #   B = caller's frame pointer
 #   strcmp:
-#     arg0 (s1): s1.T at B-076, s1.X at B-075
-#     arg1 (s2): s2.T at B-074, s2.X at B-073
+#     arg0 (s1): s1.T at arg_base+0, s1.X at arg_base+1
+#     arg1 (s2): s2.T at arg_base+2, s2.X at arg_base+3
 #   strncmp:
-#     arg0 (s1): s1.T at B-076, s1.X at B-075
-#     arg1 (s2): s2.T at B-074, s2.X at B-073
-#     arg2 (n):  at B-072
+#     arg0 (s1): s1.T at arg_base+0, s1.X at arg_base+1
+#     arg1 (s2): s2.T at arg_base+2, s2.X at arg_base+3
+#     arg2 (n):  at arg_base+4
+#     where arg_base = B - (NNN + 1), NNN = MEM[B-1]
 #
 # Returns: difference in A register
-#
-# Uses scratch: B-072 for s1.X running counter
-#               B-073 is s2.X (modified in place as running counter)
 #
 # Copyright (c) 2026, Ronny Hansen
 # BSD 3-Clause License. See LICENSE.
@@ -31,21 +28,35 @@
 
 	.globl _strcmp
 _strcmp:
-	lda ,b -075	# A = s1.X (byte index)
-	sta ,b -072	# save s1.X to scratch (running counter)
+	# Dynamic arg access
+	lda ,b -1
+	rinc da
+	copy sa dt
+	copy sb da
+	rsub st da
+	copy sa dx	# X = arg base
+	# Load all args to .data scratch
+	lda ,x 0	# s1.T
+	sta i Leq_s1T
+	lda ,x 1	# s1.X
+	sta i Leq_s1X
+	lda ,x 2	# s2.T
+	sta i Leq_s2T
+	lda ,x 3	# s2.X
+	sta i Leq_s2X
 eq1:
 	# Read s1 byte
-	lda ,b -076	# A = s1.T (word addr, constant)
+	lda i Leq_s1T
 	copy sa dt	# T = s1.T
-	lda ,b -072	# A = s1.X (running counter)
+	lda i Leq_s1X
 	copy sa dx	# X = s1.X
 	lbyt		# A = *s1
 	copy sa dd	# D = *s1
 	jaz eq3		# s1 null byte? go to end check
 	# Read s2 byte
-	lda ,b -074	# A = s2.T (word addr, constant)
+	lda i Leq_s2T
 	copy sa dt	# T = s2.T
-	lda ,b -073	# A = s2.X (running counter)
+	lda i Leq_s2X
 	copy sa dx	# X = s2.X
 	lbyt		# A = *s2
 	# Compare: D = *s1, A = *s2
@@ -57,48 +68,65 @@ eq1:
 	exit
 eq2:
 	# Equal non-null: advance both counters
-	lda ,b -072
+	lda i Leq_s1X
 	rinc da
-	sta ,b -072	# s1.X++
-	lda ,b -073
+	sta i Leq_s1X	# s1.X++
+	lda i Leq_s2X
 	rinc da
-	sta ,b -073	# s2.X++
+	sta i Leq_s2X	# s2.X++
 	jmp eq1		# next character
 eq3:
 	# *s1 == 0 (null). Load *s2 for final comparison.
-	# D = 0 (from *s1)
-	lda ,b -074	# A = s2.T
+	lda i Leq_s2T
 	copy sa dt	# T = s2.T
-	lda ,b -073	# A = s2.X
+	lda i Leq_s2X
 	copy sa dx	# X = s2.X
 	lbyt		# A = *s2
 	# Return 0 - *s2 = -*s2
 	radd cm1 cld ad1 sa da	# A = -A (negate *s2)
 	exit		# return 0 if both null, negative if s2 not null
 
+Leq_s1T: .word eq_s1T
+Leq_s1X: .word eq_s1X
+Leq_s2T: .word eq_s2T
+Leq_s2X: .word eq_s2X
+
 	# --- strncmp ---
 
 	.globl _strncmp
 _strncmp:
-	lda ,b -072	# A = n
+	# Dynamic arg access
+	lda ,b -1
+	rinc da
+	copy sa dt
+	copy sb da
+	rsub st da
+	copy sa dx	# X = arg base
+	# Load all args to .data scratch
+	lda ,x 0	# s1.T
+	sta i Lnc_s1T
+	lda ,x 1	# s1.X
+	sta i Lnc_s1X
+	lda ,x 2	# s2.T
+	sta i Lnc_s2T
+	lda ,x 3	# s2.X
+	sta i Lnc_s2X
+	lda ,x 4	# n
+	sta i Lnc_n
 	jaz nc_eq	# if n == 0, return 0
-	lda ,b -075	# A = s1.X
-	sta ,b -071	# save s1.X to scratch (running counter)
-	lda ,b -073	# s2.X
-	sta ,b -070	# save s2.X to scratch (running counter)
 nc1:
 	# Read s1 byte
-	lda ,b -076	# s1.T
+	lda i Lnc_s1T
 	copy sa dt
-	lda ,b -071	# s1.X running
+	lda i Lnc_s1X
 	copy sa dx
 	lbyt		# A = *s1
 	copy sa dd	# D = *s1
 	jaz nc2		# s1 null?
 	# Read s2 byte
-	lda ,b -074	# s2.T
+	lda i Lnc_s2T
 	copy sa dt
-	lda ,b -070	# s2.X running
+	lda i Lnc_s2X
 	copy sa dx
 	lbyt		# A = *s2
 	# Compare
@@ -110,22 +138,22 @@ nc1:
 	exit
 nc4:
 	# Equal: advance counters, check n
-	lda ,b -071
+	lda i Lnc_s1X
 	rinc da
-	sta ,b -071	# s1.X++
-	lda ,b -070
+	sta i Lnc_s1X	# s1.X++
+	lda i Lnc_s2X
 	rinc da
-	sta ,b -070	# s2.X++
-	lda ,b -072	# n
+	sta i Lnc_s2X	# s2.X++
+	lda i Lnc_n
 	aaa -1
-	sta ,b -072	# n--
+	sta i Lnc_n	# n--
 	jaz nc_eq	# n exhausted, all compared equal
 	jmp nc1
 nc2:
 	# *s1 == 0. Load *s2.
-	lda ,b -074
+	lda i Lnc_s2T
 	copy sa dt
-	lda ,b -070
+	lda i Lnc_s2X
 	copy sa dx
 	lbyt		# A = *s2
 	radd cm1 cld ad1 sa da	# A = -*s2
@@ -133,3 +161,20 @@ nc2:
 nc_eq:
 	saa 0		# A = 0
 	exit
+
+Lnc_s1T: .word nc_s1T
+Lnc_s1X: .word nc_s1X
+Lnc_s2T: .word nc_s2T
+Lnc_s2X: .word nc_s2X
+Lnc_n:   .word nc_n
+
+	.data
+eq_s1T:	.word 0
+eq_s1X:	.word 0
+eq_s2T:	.word 0
+eq_s2X:	.word 0
+nc_s1T:	.word 0
+nc_s1X:	.word 0
+nc_s2T:	.word 0
+nc_s2X:	.word 0
+nc_n:	.word 0

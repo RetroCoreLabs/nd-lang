@@ -9,6 +9,7 @@
 #
 # After setup:
 #   B = 0xFDFE (initial frame pointer for main)
+#   B-1 = 0 (NNN=0 for startup frame)
 #   Calls _main via standard C calling convention
 #   Halts on return from main
 
@@ -27,6 +28,9 @@ start:
 	stz ,b -2	# MEM[B-2] = 0 (no previous frame)
 	stz ,b -1	# MEM[B-1] = 0 (return addr: will come back here)
 	aab -2		# B = B - 2 = 0xFDFE (initial frame pointer)
+	# Store NNN=0 at B-1 for the startup frame.
+	# csav reads [B-1] to compute callee frame placement.
+	stz ,b -1	# MEM[B-1] = 0 (NNN for startup frame)
 	# Call main
 	copy sl da	# A = L (save link, overwritten by csav anyway)
 	jpl i Lmain

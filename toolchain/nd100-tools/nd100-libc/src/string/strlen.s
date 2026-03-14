@@ -3,12 +3,12 @@
 # unsigned int strlen(char *s)
 #
 # Leaf function using LBYT + RINC DX running counter.
-# 4 instructions per byte (vs compiler's 11).
 #
 # On entry (leaf convention):
 #   L = return address
 #   B = caller's frame pointer
-#   arg0 (s): s.T at B-076, s.X at B-075
+#   arg0 (s): s.T at arg_base+0, s.X at arg_base+1
+#     where arg_base = B - (NNN + 1), NNN = MEM[B-1]
 #
 # Returns: length in A register
 #
@@ -18,9 +18,17 @@
 	.text
 	.globl _strlen
 _strlen:
-	lda ,b -076	# A = s.T (word address)
+	# Dynamic arg access: compute arg base
+	lda ,b -1	# A = caller's NNN
+	rinc da		# A = NNN + 1
+	copy sa dt	# T = NNN + 1
+	copy sb da	# A = B
+	rsub st da	# A = B - (NNN + 1) = arg base
+	copy sa dx	# X = arg base
+	# Load char* arg into T:X
+	lda ,x 0	# A = s.T (word address)
 	copy sa dt	# T = s.T
-	lda ,b -075	# A = s.X (byte index)
+	lda ,x 1	# A = s.X (byte index)
 	copy sa dx	# X = s.X
 	copy sx dd	# D = X_initial (save start position)
 sl1:

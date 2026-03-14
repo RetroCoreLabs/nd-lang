@@ -115,19 +115,31 @@ Higher addresses (caller's frame)
   B + 2       arg0                     <-- ARGINIT = 32 bits = 2 words
   B + 1       saved return address
   B + 0       saved old B
-  B - 1       local variable 0         <-- AUTOINIT = 0
-  B - 2       local variable 1
+  B - 1       NNN (frame size)         <-- reserved for dynamic frame size
+  B - 2       local variable 0         <-- AUTOINIT = 16 (1 word)
+  B - 3       local variable 1
   ...
-  B - 62      last local / outgoing arg area
+  B - NNN     last local / outgoing arg area
+  B - (NNN+1) first outgoing argument  <-- stkcallpos = -(NNN + 1)
 Lower addresses
 ```
 
 ARGINIT = 32 (bits) = 2 words offset from B. The first argument is always
-at B+2. AUTOINIT = 0, meaning the first local variable is at B-1 (offset
--1 from B, which is 0 words into the auto area before subtracting 1).
+at B+2. AUTOINIT = 16 (bits) = 1 word, reserving B-1 for the frame size
+slot. The first local variable is at B-2.
 
-The fixed frame size is 62 words (FIXED_NNN in the compiler's local2.c),
-giving space for local variables and outgoing argument areas.
+The frame size NNN is variable per function. The compiler computes it as:
+
+    NNN = max(p2maxautooff + maxargsz, 62)
+
+where p2maxautooff is the highest local variable offset and maxargsz is
+the largest outgoing argument area. The minimum NNN is 62 (runtime helpers
+use scratch slots from B-43 to B-62). The maximum is 127 due to the 8-bit
+signed displacement limit in B-relative addressing.
+
+The prologue stores the actual NNN at B-1 after csav completes. This
+allows callee functions (and leaf functions) to read the caller's NNN
+to locate outgoing arguments dynamically.
 
 #### Function Prologue
 
@@ -137,7 +149,7 @@ Every C function begins with exactly 3 instruction words:
 _funcname:
     copy sl da                  /* Save L (return addr) into A         */
     jpl i [.word csav ]         /* Call csav; L = addr of inline data  */
-    .word 076                   /* Frame size: 62 decimal = 076 octal  */
+    .word NNN                   /* Frame size (62-127, function-specific) */
 ```
 
 The `copy sl da` instruction copies the L register (which holds the return
@@ -145,19 +157,31 @@ address placed by the caller's jpl) into the A register. Then `jpl i`
 calls csav through an indirect jump, setting L to the address of the
 inline .word that follows. csav reads the frame size from [L].
 
+After csav returns, the prologue stores NNN at B-1:
+
+```asm
+    lda [.word NNN]             /* A = this function's frame size      */
+    sta ,b -1                   /* Store at B-1 for callees to read    */
+```
+
 #### csav Operation
 
 csav performs the following steps:
 
-1. D already contains the return address (from `copy sl da` -> A, but
-   actually csav receives it -- the caller placed retaddr in A which
-   csav saves as D=retaddr).
-2. Read the frame size NNN from the word at [L].
-3. Compute new_B = old_B - (NNN + 2).
+1. The caller placed the return address in A via `copy sl da`.
+2. Read the CALLER's NNN from [B-1] (the caller's frame size).
+3. Compute new_B = old_B - caller_NNN - 3.
 4. Store the old B value at [new_B + 0].
 5. Store the return address at [new_B + 1].
 6. Set B = new_B.
 7. Resume execution at L + 1 (the instruction after the .word).
+
+The formula `old_B - caller_NNN - 3` ensures the new frame starts
+immediately below the caller's outgoing argument area. The -3 accounts
+for the 2-word save area (B+0, B+1) plus the B-1 NNN slot.
+
+For the initial call from crt0 (which has no caller), B-1 is initialized
+to 0, so csav computes `new_B = old_B - 0 - 3 = old_B - 3`.
 
 #### Function Epilogue
 
@@ -176,6 +200,35 @@ cret performs the following steps:
 3. Restore the old B from [B + 0].
 4. Restore A from T (return value).
 5. Exit via L (jump to the saved return address).
+
+#### Leaf Functions
+
+Some library functions are "leaf" functions -- called via `jpl` (jump
+and link) and returning via `exit` (jump to L). They do not call csav
+or cret, and do not allocate their own frame. Instead, they operate
+within the caller's frame.
+
+Leaf functions access their arguments by reading the caller's NNN from
+B-1 to compute the argument base address:
+
+```asm
+    lda ,b -1       # A = caller's NNN (frame size)
+    rinc da          # A = NNN + 1
+    copy sa dt       # T = NNN + 1
+    copy sb da       # A = B (caller's frame pointer)
+    rsub st da       # A = B - (NNN + 1) = arg base
+    copy sa dx       # X = arg base
+    lda ,x 0         # arg0
+    lda ,x 1         # arg1
+```
+
+The caller places outgoing arguments starting at `B - (NNN + 1)`, so
+the leaf function computes this same address to find its arguments.
+
+Leaf functions that need working storage use `.data` section scratch
+words accessed via indirect addressing (`lda i [.word scratch]` /
+`sta i [.word scratch]`), since they cannot use B-relative offsets
+for scratch without risking collision with the caller's locals.
 
 #### Argument Passing
 
@@ -461,8 +514,9 @@ overhead and byte extraction instructions entirely.
 
 ```
 ARGINIT       = 32     /* bits; first arg at B + 2 words                */
-AUTOINIT      = 0      /* first local at B - 1                          */
-FIXED_NNN     = 62     /* fixed frame size in words (076 octal)         */
+AUTOINIT      = 16     /* bits; B-1 reserved for NNN, locals at B-2     */
+MIN_NNN       = 62     /* minimum frame size in words                   */
+MAX_NNN       = 127    /* maximum frame size (8-bit signed disp limit)  */
 ALCHAR        = 16     /* alignment for all types = 16 bits             */
 ALINT         = 16
 ALLONG        = 16

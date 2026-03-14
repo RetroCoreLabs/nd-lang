@@ -4,16 +4,16 @@
 # char *strrchr(char *s, int c)
 #
 # Leaf functions using LBYT + RINC DX running counter.
-# 5 instructions per byte for strchr (vs compiler's ~24).
 #
 # On entry (leaf convention):
 #   L = return address
 #   B = caller's frame pointer
-#   arg0 (s): s.T at B-076, s.X at B-075
-#   arg1 (c): at B-074
+#   arg0 (s): s.T at arg_base+0, s.X at arg_base+1
+#   arg1 (c): at arg_base+2
+#     where arg_base = B - (NNN + 1), NNN = MEM[B-1]
 #
-# Returns char*: D = word address, X = byte index
-# Returns NULL: D = 0, X = 0
+# Returns char*: A = word address, D = byte index
+# Returns NULL: A = 0, D = 0
 #
 # Copyright (c) 2026, Ronny Hansen
 # BSD 3-Clause License. See LICENSE.
@@ -24,12 +24,19 @@
 
 	.globl _strchr
 _strchr:
-	lda ,b -076	# A = s.T (word address)
+	# Dynamic arg access
+	lda ,b -1
+	rinc da
+	copy sa dt
+	copy sb da
+	rsub st da
+	copy sa dx	# X = arg base
+	lda ,x 2	# A = c (search character)
+	copy sa dd	# D = c (stays in D throughout)
+	lda ,x 0	# A = s.T
 	copy sa dt	# T = s.T
-	lda ,b -075	# A = s.X (byte index)
+	lda ,x 1	# A = s.X
 	copy sa dx	# X = s.X
-	lda ,b -074	# A = c (search character)
-	copy sa dd	# D = c
 sc1:
 	lbyt		# A = byte at (T, X)
 	jaz sc3		# null terminator? go check if c == '\0'
@@ -52,18 +59,32 @@ sc3:
 	exit		# return NULL
 
 	# --- strrchr ---
+	# Uses .data scratch for last match position
 
 	.globl _strrchr
 _strrchr:
-	lda ,b -076	# A = s.T (word address)
-	copy sa dt	# T = s.T
-	lda ,b -075	# A = s.X (byte index)
-	copy sa dx	# X = s.X
-	lda ,b -074	# A = c (search character)
+	# Dynamic arg access
+	lda ,b -1
+	rinc da
+	copy sa dt
+	copy sb da
+	rsub st da
+	copy sa dx	# X = arg base
+	lda ,x 2	# A = c
 	copy sa dd	# D = c
+	lda ,x 0	# A = s.T
+	sta i Lsr_sT	# save s.T
+	lda ,x 1	# A = s.X
+	sta i Lsr_sX	# save s.X (needed for return)
 	# Initialize last match to NULL
-	stz ,b -073	# last.T = 0
-	stz ,b -072	# last.X = 0
+	saa 0
+	sta i Lsr_lT	# last.T = 0
+	sta i Lsr_lX	# last.X = 0
+	# Load T:X for scanning
+	lda i Lsr_sT
+	copy sa dt
+	lda i Lsr_sX
+	copy sa dx
 sr1:
 	lbyt		# A = byte at (T, X)
 	jaz sr3		# null terminator?
@@ -74,9 +95,9 @@ sr1:
 sr2:
 	# Save current position as last match
 	copy st da
-	sta ,b -073	# last.T = current T
+	sta i Lsr_lT	# last.T = current T
 	copy sx da
-	sta ,b -072	# last.X = current X
+	sta i Lsr_lX	# last.X = current X
 	rinc dx		# X++ (advance past match)
 	jmp sr1		# continue scanning
 sr3:
@@ -84,12 +105,23 @@ sr3:
 	copy sd da	# A = c
 	jaz sr4		# c == 0: return pointer to null terminator
 	# Return last match (or NULL if never matched)
-	lda ,b -072	# A = last.X
+	lda i Lsr_lX	# A = last.X
 	copy sa dd	# D = last.X (byte index)
-	lda ,b -073	# A = last.T (word addr)
+	lda i Lsr_lT	# A = last.T (word addr)
 	exit		# return char* in A:D (or NULL if 0:0)
 sr4:
 	# c == '\0': return pointer to the null terminator
 	copy sx dd	# D = X (byte index of null)
 	copy st da	# A = T (word address of null)
 	exit		# return char* in A:D
+
+Lsr_sT:	.word sr_sT
+Lsr_sX:	.word sr_sX
+Lsr_lT:	.word sr_lT
+Lsr_lX:	.word sr_lX
+
+	.data
+sr_sT:	.word 0
+sr_sX:	.word 0
+sr_lT:	.word 0
+sr_lX:	.word 0

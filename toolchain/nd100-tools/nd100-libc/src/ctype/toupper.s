@@ -3,12 +3,13 @@
 # int toupper(int c)
 # int tolower(int c)
 #
-# Leaf functions. ~8 instructions each.
+# Leaf functions. Uses dynamic arg access.
 #
 # On entry (leaf convention):
 #   L = return address
 #   B = caller's frame pointer
-#   arg0 (c): at B-076
+#   arg0 (c): at arg_base+0
+#     where arg_base = B - (NNN + 1), NNN = MEM[B-1]
 #
 # Returns: converted character in A register
 #
@@ -22,7 +23,14 @@
 
 	.globl _toupper
 _toupper:
-	lda ,b -076	# A = c
+	# Dynamic arg access
+	lda ,b -1	# A = NNN
+	rinc da
+	copy sa dt
+	copy sb da
+	rsub st da
+	copy sa dx	# X = arg base
+	lda ,x 0	# A = c
 	copy sa dd	# D = c (save)
 	# Check c >= 'a' (0141)
 	sat 0141	# T = 'a'
@@ -45,7 +53,14 @@ tu_ret:
 
 	.globl _tolower
 _tolower:
-	lda ,b -076	# A = c
+	# Dynamic arg access
+	lda ,b -1
+	rinc da
+	copy sa dt
+	copy sb da
+	rsub st da
+	copy sa dx	# X = arg base
+	lda ,x 0	# A = c
 	copy sa dd	# D = c (save)
 	# Check c >= 'A' (0101)
 	sat 0101	# T = 'A'
