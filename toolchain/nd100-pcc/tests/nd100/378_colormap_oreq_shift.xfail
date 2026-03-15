@@ -1,0 +1,1 @@
+COLORMAP: ep[c>>3] |= bittab[c&07] - merge regression

@@ -440,13 +440,11 @@ clocal(P1ND *p)
 			if (l->n_right != NULL &&
 			    l->n_right->n_type <= BTMASK &&
 			    is_nontrivial(l->n_right) &&
-			    is_nontrivial(l->n_left) &&
 			    has_complex_index(l->n_right)) {
 				extract_to_temp(&l->n_right);
 			} else if (l->n_left != NULL &&
 			    l->n_left->n_type <= BTMASK &&
 			    is_nontrivial(l->n_left) &&
-			    is_nontrivial(l->n_right) &&
 			    has_complex_index(l->n_left)) {
 				extract_to_temp(&l->n_left);
 			}
