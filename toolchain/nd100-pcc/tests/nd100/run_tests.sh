@@ -8,7 +8,7 @@
 #   <name>.flags     - optional file with extra ccom flags (one line)
 #   <name>.xfail     - optional, marks expected compile failure
 #   <name>.rc        - optional, expected exit code for run level (default: 0)
-#   <name>.preprocess - optional, run cpp before ccom (strips .file directives)
+#   <name>.preprocess - optional, run cpp before ccom
 #   <name>.linklibs  - optional, extra linker flags for run level (e.g. -L path -lc)
 #   <name>.input     - optional, stdin for emulator (default: /dev/null)
 #
@@ -194,8 +194,8 @@ for t in $TESTS; do
 		if [ -s "${t}.preprocess" ]; then
 			CPP_FLAGS="$(cat "${t}.preprocess")"
 		fi
-		$CPP $CPP_FLAGS "${t}.c" 2>"$TMPDIR/cpp_stderr" | \
-			sed '/^[[:space:]]*\.file/d' > "$TMPDIR/${t}.i"
+		$CPP $CPP_FLAGS "${t}.c" 2>"$TMPDIR/cpp_stderr" \
+			> "$TMPDIR/${t}.i"
 		if [ $? -ne 0 ]; then
 			FAIL=$((FAIL + 1))
 			ERRORS="${ERRORS} ${t}"
@@ -305,7 +305,7 @@ EOF
 		continue
 	fi
 
-	printf '%s\n' "$ACTUAL" | sed '/^[[:space:]]*\.file/d' > "$TMPDIR/${t}.s"
+	printf '%s\n' "$ACTUAL" > "$TMPDIR/${t}.s"
 	AS_INPUT="$TMPDIR/${t}.s"
 	if [ $USE_VALGRIND_AS -eq 1 ]; then
 		$VALGRIND --log-file="$TMPDIR/vg_as" $AS -u -o "$TMPDIR/${t}.o" "$AS_INPUT" 2>"$TMPDIR/as_stderr"
