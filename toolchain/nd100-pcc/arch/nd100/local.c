@@ -69,7 +69,6 @@ clocal(P1ND *p)
 		p1fwalk(p, eprint, 0);
 	}
 #endif
-
 	switch( o = p->n_op ){
 	case NAME:
 		/* handle variables */
@@ -540,16 +539,19 @@ cleanary(TWORD t)
 }
 
 /*
- * Check if a tree contains AND, OR, or ER (bitwise ops).
- * Used to detect index masking like `c & 0377` in char array
- * accesses that create CLASSB register pressure.
+ * Check if a tree contains AND, OR, ER, RS, or LS (bitwise
+ * or shift ops).  Used to detect index computations like
+ * `c & 0377` or `c >> 3` in char array accesses that create
+ * CLASSB register pressure when combined with byte pointer
+ * arithmetic.
  */
 static int
 has_bitop(P1ND *p)
 {
 	if (p == NULL)
 		return 0;
-	if (p->n_op == AND || p->n_op == OR || p->n_op == ER)
+	if (p->n_op == AND || p->n_op == OR || p->n_op == ER ||
+	    p->n_op == RS || p->n_op == LS)
 		return 1;
 	switch (coptype(p->n_op)) {
 	case BITYPE:
@@ -776,7 +778,6 @@ classb_reduce(P1ND *p, int max)
 	    o == FUNARG || o == CALL || o == UCALL ||
 	    o == PLUSEQ || o == MINUSEQ ||
 	    o == MULEQ || o == DIVEQ || o == MODEQ ||
-	    o == ANDEQ || o == OREQ || o == EREQ ||
 	    o == LSEQ || o == RSEQ ||
 	    o == QUEST || o == COLON || o == FORCE)
 		return p;
@@ -941,7 +942,8 @@ level3:
 	 * Pattern: ep[c>>3] |= bittab[c&07]
 	 * Tree: ASSIGN(UMUL(ep+idx), OR(UMUL(ep+idx), UMUL(bittab+idx)))
 	 * The |= expands to read-modify-write with 3 charptr accesses.
-	 * Extract the RHS to TEMP: tmp = *ep | bittab[c&07]; *ep = tmp
+	 * Extract the RHS to TEMP, and also extract the LHS UMUL
+	 * address if complex (has sub-expressions needing CLASSA).
 	 */
 	{
 		P1ND *inner_r = r;
@@ -962,6 +964,20 @@ level3:
 				    "RHS with nested charptr deref\n");
 #endif
 			extract_to_temp(&p->n_right);
+			/*
+			 * Also extract the LHS UMUL address if it
+			 * has non-trivial sub-expressions (e.g.
+			 * shift, arithmetic).  Without this, the
+			 * CLASSB node for the char pointer address
+			 * can have 2+ CLASSA neighbors (the index
+			 * computation + the extracted RHS TEMP),
+			 * causing COLORMAP to reject it.
+			 */
+			l = p->n_left; /* refresh after extraction */
+			if (l->n_op == UMUL &&
+			    is_nontrivial(l->n_left)) {
+				extract_to_temp(&l->n_left);
+			}
 			return p;
 		}
 	}

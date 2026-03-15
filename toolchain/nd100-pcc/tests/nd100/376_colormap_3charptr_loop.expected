@@ -198,8 +198,10 @@ L327:
 	saa 0377
 	rand sa dt
 	stt ,b -32		# reg-mem char
-	ldt ,b -7
-	ldx ,b -6
+	ldd ,b -7
+	std ,b -34
+	ldt ,b -34
+	ldx ,b -33
 	lda ,b -32		# opltype oreg
 	sbyt
 	jmp i [.word L315 ]
@@ -405,7 +407,7 @@ L317:
 	ldx ,b -14
 	saa 013		# opltype char con
 	sbyt
-	stz ,b -33		# 0->mem int
+	stz ,b -35		# 0->mem int
 	jmp i [.word L309 ]
 L351:
 	rclr da
@@ -416,10 +418,10 @@ L351:
 	std ,b -63
 	jpl i [.word _errexit]
 	saa 0377		# opltype char con
-	sta ,b -33		# reg-mem int 
+	sta ,b -35		# reg-mem int 
 	jmp i [.word L309 ]
 L309:
-	lda ,b -33		# opltype oreg
+	lda ,b -35		# opltype oreg
 	jmp i [.word cret ]
 	.globl _execute
 _execute:

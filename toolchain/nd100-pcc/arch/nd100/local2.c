@@ -1616,6 +1616,194 @@ sumasz(NODE *p, void *v)
 		maxargsz = ap->iarg(0);
 }
 
+/*
+ * CLASSB register demotion: when a function has >2 char*
+ * TEMPs (register candidates), demote the least-used ones
+ * to stack OREGs.  This prevents the register allocator from
+ * trying to fit 3+ CLASSB pairs into 2 hardware pairs, which
+ * causes an infinite spill loop.
+ *
+ * Strategy: count frequency of each CLASSB TEMP. Keep the 2
+ * most frequently used in registers, demote the rest to stack.
+ * This matches the Data General Nova approach (1 pair = 1 max
+ * register charptr variable).
+ */
+#define MAX_CLASSB_TEMPS 32
+
+struct classb_info {
+	int tnum;	/* TEMP number */
+	int freq;	/* use count */
+};
+
+static struct classb_info classb_temps[MAX_CLASSB_TEMPS];
+static int nclassb;
+static int classb_cooccur;	/* 2+ CLASSB TEMPs in same tree */
+
+static void
+count_classb(NODE *p, void *arg)
+{
+	int i, tnum;
+
+	if (p->n_op != TEMP)
+		return;
+	if (gclass(p->n_type) != CLASSB || !ISPTR(p->n_type))
+		return;
+	{
+		TWORD bt = BTYPE(p->n_type);
+		if (bt != CHAR && bt != UCHAR && bt != VOID)
+			return;
+	}
+
+	tnum = regno(p);
+	for (i = 0; i < nclassb; i++) {
+		if (classb_temps[i].tnum == tnum) {
+			classb_temps[i].freq++;
+			return;
+		}
+	}
+	if (nclassb < MAX_CLASSB_TEMPS) {
+		classb_temps[nclassb].tnum = tnum;
+		classb_temps[nclassb].freq = 1;
+		nclassb++;
+	}
+}
+
+/*
+ * Check if a single expression tree references 2+ distinct
+ * CLASSB TEMPs.  If so, they overlap in liveness and with
+ * only 2 CLASSB pairs available, any CLASSA node at that
+ * point will have 2 CLASSB neighbors -> uncolorable.
+ */
+static int tree_classb_ids[MAX_CLASSB_TEMPS];
+static int tree_nclassb;
+
+static void
+tree_count_classb(NODE *p, void *arg)
+{
+	int i, tnum;
+
+	if (p->n_op != TEMP)
+		return;
+	if (gclass(p->n_type) != CLASSB || !ISPTR(p->n_type))
+		return;
+
+	tnum = regno(p);
+	for (i = 0; i < tree_nclassb; i++) {
+		if (tree_classb_ids[i] == tnum)
+			return;
+	}
+	if (tree_nclassb < MAX_CLASSB_TEMPS)
+		tree_classb_ids[tree_nclassb++] = tnum;
+}
+
+/* Map from TEMP number to stack offset for demoted TEMPs */
+static int demote_map[MAX_CLASSB_TEMPS][2]; /* [tnum, offset] */
+static int ndemote_map;
+
+static void
+demote_classb(NODE *p, void *arg)
+{
+	int i, tnum;
+
+	if (p->n_op != TEMP)
+		return;
+
+	tnum = regno(p);
+	for (i = 0; i < ndemote_map; i++) {
+		if (demote_map[i][0] == tnum) {
+			/* Convert TEMP to OREG on stack */
+			p->n_op = OREG;
+			p->n_rval = FPREG;
+			setlval(p, demote_map[i][1]);
+			return;
+		}
+	}
+}
+
+static void
+classb_demote_excess(struct interpass *ipole)
+{
+	struct interpass *ip;
+	int i, j, worst, worst_idx;
+	int ndemoted = 0;
+
+	nclassb = 0;
+	classb_cooccur = 0;
+
+	/* Phase 1: count CLASSB TEMP frequencies */
+	DLIST_FOREACH(ip, ipole, qelem) {
+		if (ip->type != IP_NODE)
+			continue;
+		walkf(ip->ip_node, count_classb, 0);
+	}
+
+	if (nclassb <= 1)
+		return;	/* 0 or 1 pair, no demotion needed */
+
+	/*
+	 * Phase 1b: check for co-occurrence of 2+ CLASSB TEMPs
+	 * in a single expression tree.  If found, even 2 TEMPs
+	 * exceed the machine's capacity (2 CLASSB pairs = all
+	 * 4 AREG, no room for CLASSA nodes at that point).
+	 */
+	if (nclassb == 2) {
+		DLIST_FOREACH(ip, ipole, qelem) {
+			if (ip->type != IP_NODE)
+				continue;
+			tree_nclassb = 0;
+			walkf(ip->ip_node, tree_count_classb, 0);
+			if (tree_nclassb >= 2) {
+				classb_cooccur = 1;
+				break;
+			}
+		}
+		if (!classb_cooccur)
+			return;	/* 2 TEMPs never overlap, OK */
+	}
+
+	/*
+	 * Phase 2: keep the top N highest-frequency TEMPs.
+	 * N = 1 if co-occurrence detected (2 pairs too tight),
+	 * N = 2 otherwise (3+ TEMPs but no overlap problem).
+	 * Demote the rest to stack OREGs.
+	 */
+	ndemote_map = 0;
+	{
+		int keep = classb_cooccur ? 1 : 2;
+		while (nclassb - ndemoted > keep) {
+			worst = 999999;
+			worst_idx = -1;
+			for (i = 0; i < nclassb; i++) {
+				if (classb_temps[i].freq < 0)
+					continue;
+				if (classb_temps[i].freq < worst) {
+					worst = classb_temps[i].freq;
+					worst_idx = i;
+				}
+			}
+			if (worst_idx < 0)
+				break;
+
+			classb_temps[worst_idx].freq = -1;
+			j = freetemp(2);  /* 2 words for char* */
+			demote_map[ndemote_map][0] =
+			    classb_temps[worst_idx].tnum;
+			demote_map[ndemote_map][1] = j;
+			ndemote_map++;
+			ndemoted++;
+		}
+	}
+
+	/* Phase 3: walk all trees and convert demoted TEMPs */
+	if (ndemote_map > 0) {
+		DLIST_FOREACH(ip, ipole, qelem) {
+			if (ip->type != IP_NODE)
+				continue;
+			walkf(ip->ip_node, demote_classb, 0);
+		}
+	}
+}
+
 void
 myreader(struct interpass *ipole)
 {
@@ -1624,12 +1812,18 @@ myreader(struct interpass *ipole)
 
 	if (x2debug)
 		printip(ipole);
-	
+
 	DLIST_FOREACH(ip, ipole, qelem) {
 		if (ip->type != IP_NODE)
 			continue;
 		walkf(ip->ip_node, sumasz, 0);
 	}
+
+	/*
+	 * CLASSB register pressure reduction: demote excess
+	 * char* TEMPs to stack OREGs before register allocation.
+	 */
+	classb_demote_excess(ipole);
 
 	/*
 	 * Early spill detection: compute spill_active before

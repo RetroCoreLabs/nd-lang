@@ -154,13 +154,13 @@ L288:
 	rclr dx
 	lda ,b -2		# opltype oreg
 	radd sa dx
-	stt ,b -8
-	stx ,b -7
+	stt ,b -12
+	stx ,b -11
 	lda ,b -2		# opltype oreg
 	sat 0377
 	rand st da
-	ldt ,b -8
-	ldx ,b -7	# umul charptr
+	ldt ,b -12
+	ldx ,b -11	# umul charptr
 	sbyt
 L291:
 	lda ,b -2		# opltype oreg
@@ -188,6 +188,10 @@ L290:
 	rclr dx
 	lda ,b -2		# opltype oreg
 	radd sa dx
+	stt ,b -8
+	stx ,b -7
+	ldt ,b -8
+	ldx ,b -7
 	lda ,b -5		# opltype oreg
 	sbyt
 L297:
@@ -199,10 +203,10 @@ L297:
 	jmp i [.word L301 ]
 L299:
 	jpl i [.word _test]
-	stz ,b -6		# 0->mem int
+	stz ,b -9		# 0->mem int
 	jmp i [.word L287 ]
 L287:
-	lda ,b -6		# opltype oreg
+	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]
 	.local _E
 	.comm _E,060
