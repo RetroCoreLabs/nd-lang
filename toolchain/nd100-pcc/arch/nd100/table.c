@@ -85,6 +85,13 @@ struct optab table[] = {
 		0,	RLEFT,
 		"",	},
 
+/* charptr -> (u)long: both are CLASSB pairs, reinterpret */
+{ SCONV,	INBREG,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+	SBREG,	TLONG|TULONG,
+		0,	RLEFT,
+		"",	},
+
 /* (u)long -> int */
 { SCONV,	INAREG,
 	SBREG,	TLONG|TULONG,
