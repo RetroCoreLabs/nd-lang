@@ -457,6 +457,15 @@ clocal(P1ND *p)
 	}
 
 	/*
+	 * Char pointer cast pressure reduction.
+	 *
+	 * Expressions like (int)cp | (int)iov->iov_base cast
+	 * two char pointers to int.  Each cast temporarily needs
+	 * CLASSB to load the 2-word char pointer.  With both
+	 * in the same OR/AND expression, 2 CLASSB pairs are
+	 * needed simultaneously.  Extract one to TEMP.
+	 */
+	/*
 	 * CLASSB register pressure reduction.
 	 *
 	 * The ND100 has only 2 CLASSB register pairs (AD, TX),
