@@ -1624,6 +1624,7 @@ myreader(struct interpass *ipole)
 
 	if (x2debug)
 		printip(ipole);
+	
 	DLIST_FOREACH(ip, ipole, qelem) {
 		if (ip->type != IP_NODE)
 			continue;
