@@ -1,0 +1,150 @@
+	.file "372_colormap_grep_errexit.c"
+	.text
+	.globl _errexit
+_errexit:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L253:
+L249:
+L250:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.globl _compile
+_compile:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L261:
+L257:
+L258:
+	ldd ,b 2
+	std ,b -3
+L263:
+	ldd ,b -3
+	std ,b -6
+	min ,b -2 	# char *
+	ldt ,b -6
+	ldx ,b -5
+	lbyt
+	copy sa dt
+	stt ,b -4		# reg-mem int 
+	skp dt ueq 0
+	jmp i [.word L265 ]
+	jmp L260
+L260:
+	ldt ,b -4		# opltype oreg
+	saa 0134		# opltype char con
+	skp dt eql sa
+	jmp i [.word L267 ]
+	jmp L262
+L262:
+	ldd ,b -3
+	std ,b -8
+	min ,b -2 	# char *
+	ldt ,b -8
+	ldx ,b -7
+	lbyt
+	copy sa dt
+	stt ,b -4		# reg-mem int 
+	ldd ,b 2
+	std ,b -10
+	min ,b 3 	# char *
+	lda ,b -4		# opltype oreg
+	sat 0377
+	rand st da
+	ldt ,b -10
+	ldx ,b -9
+	sbyt
+L267:
+	jmp i [.word L263 ]
+L265:
+	rclr da
+	rclr dd
+	std ,b -61
+	lda [.word L269]
+	rclr dd
+	std ,b -63
+	jpl i [.word _errexit]
+	stz ,b -11		# 0->mem int
+	jmp i [.word L259 ]
+L259:
+	lda ,b -11		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L277:
+L273:
+L274:
+	stz ,b -12		# 0->mem int
+L283:
+	ldt ,b -12		# opltype oreg
+	saa 023		# opltype char con
+	skp dt lst sa
+	jmp i [.word L281 ]
+	jmp L276
+L276:
+	rclr dx
+	copy sb dt
+	saa 026		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -16
+	stx ,b -15
+	ldt ,b -16
+	ldx ,b -15	# umul charptr
+	lda ,b -12		# opltype oreg
+	radd sa dx
+	stt ,b -18
+	stx ,b -17
+	lda ,b -12		# opltype oreg
+	aaa 0101
+	sat 0377
+	rand st da
+	ldt ,b -18
+	ldx ,b -17	# umul charptr
+	sbyt
+L279:
+	lda ,b -12		# opltype oreg
+	sta ,b -13		# reg-mem int 
+	lda ,b -12		# opltype oreg
+	aaa 01
+	sta ,b -12		# reg-mem int 
+	jmp i [.word L283 ]
+L281:
+	rclr dx
+	copy sb dt
+	saa 00		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 02		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -61
+	stx ,b -60
+	rclr dx
+	copy sb dt
+	saa 026		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -63
+	stx ,b -62
+	jpl i [.word _compile]
+	stz ,b -14		# 0->mem int
+	jmp i [.word L275 ]
+L275:
+	lda ,b -14		# opltype oreg
+	jmp i [.word cret ]
+	.data
+L269:
+	.ascii "error message\012\0"
