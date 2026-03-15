@@ -51,7 +51,7 @@ static int needs_classb(TWORD);
 static P1ND *classb_reduce(P1ND *, int);
 static void extract_to_temp(P1ND **);
 static int is_nontrivial(P1ND *);
-static int has_bitop(P1ND *);
+static int has_complex_index(P1ND *);
 
 /*	this file contains code which is dependent on the target machine */
 
@@ -392,19 +392,28 @@ clocal(P1ND *p)
 			 * (AND/OR/ER) to TEMP.  Pattern: code[c & 0377]
 			 * where the AND competes with CLASSB pair.
 			 * The index may be wrapped in MUL from PMCONV
-			 * scaling, so use has_bitop() to search the
+			 * scaling, so use has_complex_index() to search the
 			 * subtree recursively.
+			 */
+			/*
+			 * Only extract when both sides of the
+			 * PLUS are non-trivial -- that's when
+			 * real register pressure exists.
+			 * Simple array[expr] where array base
+			 * is a leaf (NAME/ICON) doesn't need it.
 			 */
 			l = p->n_left;
 			if (l->n_right != NULL &&
 			    l->n_right->n_type <= BTMASK &&
 			    is_nontrivial(l->n_right) &&
-			    has_bitop(l->n_right)) {
+			    is_nontrivial(l->n_left) &&
+			    has_complex_index(l->n_right)) {
 				extract_to_temp(&l->n_right);
 			} else if (l->n_left != NULL &&
 			    l->n_left->n_type <= BTMASK &&
 			    is_nontrivial(l->n_left) &&
-			    has_bitop(l->n_left)) {
+			    is_nontrivial(l->n_right) &&
+			    has_complex_index(l->n_left)) {
 				extract_to_temp(&l->n_left);
 			}
 		}
@@ -505,22 +514,30 @@ cleanary(TWORD t)
 }
 
 /*
- * Check if a tree contains AND, OR, or ER (bitwise ops).
- * Used to detect index masking like `c & 0377` in char array
- * accesses that create CLASSB register pressure.
+ * Check if a tree contains operations that need extra registers
+ * when used as a char array index (AND, OR, ER, MUL, or any
+ * binary op with two non-leaf children).
  */
 static int
-has_bitop(P1ND *p)
+has_complex_index(P1ND *p)
 {
 	if (p == NULL)
 		return 0;
 	if (p->n_op == AND || p->n_op == OR || p->n_op == ER)
 		return 1;
+	/* MUL/DIV but NOT PMCONV scaling by 1 */
+	if (p->n_op == MUL || p->n_op == DIV) {
+		if (p->n_right != NULL && p->n_right->n_op == ICON &&
+		    glval(p->n_right) == 1)
+			return 0;  /* MUL by 1 = PMCONV, harmless */
+		return 1;
+	}
 	switch (coptype(p->n_op)) {
 	case BITYPE:
-		return has_bitop(p->n_left) || has_bitop(p->n_right);
+		return has_complex_index(p->n_left) ||
+		    has_complex_index(p->n_right);
 	case UTYPE:
-		return has_bitop(p->n_left);
+		return has_complex_index(p->n_left);
 	}
 	return 0;
 }
