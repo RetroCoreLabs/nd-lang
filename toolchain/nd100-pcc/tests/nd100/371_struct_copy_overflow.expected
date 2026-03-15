@@ -309,14 +309,11 @@ LF5:
 	sta i [.word _global+0175 ]
 	lda ,x 126
 	sta i [.word _global+0176 ]
-	copy sx da
-	aaa 0177
-	copy sa dx
-	lda ,x 0
+	lda ,x 127
 	sta i [.word _global+0177 ]
-	lda ,x 1
+	lda ,x 128
 	sta i [.word _global+0200 ]
-	lda ,x 2
+	lda ,x 129
 	sta i [.word _global+0201 ]
 	jmp L264
 L264:

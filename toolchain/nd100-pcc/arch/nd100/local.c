@@ -52,6 +52,7 @@ static P1ND *classb_reduce(P1ND *, int);
 static void extract_to_temp(P1ND **);
 static int is_nontrivial(P1ND *);
 static int has_complex_index(P1ND *);
+static int subtree_has_mul(P1ND *);
 
 /*	this file contains code which is dependent on the target machine */
 
@@ -568,19 +569,36 @@ has_complex_index(P1ND *p)
 	if (p->n_op == AND || p->n_op == OR || p->n_op == ER ||
 	    p->n_op == RS || p->n_op == LS)
 		return 1;
-	/* MUL/DIV but NOT PMCONV scaling by 1 */
-	if (p->n_op == MUL || p->n_op == DIV) {
-		if (p->n_right != NULL && p->n_right->n_op == ICON &&
-		    glval(p->n_right) == 1)
-			return 0;  /* MUL by 1 = PMCONV, harmless */
-		return 1;
-	}
 	switch (coptype(p->n_op)) {
 	case BITYPE:
 		return has_complex_index(p->n_left) ||
 		    has_complex_index(p->n_right);
 	case UTYPE:
 		return has_complex_index(p->n_left);
+	}
+	return 0;
+}
+
+/*
+ * Check if a tree contains a MUL node (not PMCONV MUL-by-1).
+ */
+static int
+subtree_has_mul(P1ND *p)
+{
+	if (p == NULL)
+		return 0;
+	if (p->n_op == MUL) {
+		if (p->n_right && p->n_right->n_op == ICON &&
+		    getlval(p->n_right) == 1)
+			return 0;
+		return 1;
+	}
+	switch (coptype(p->n_op)) {
+	case BITYPE:
+		return subtree_has_mul(p->n_left) ||
+		    subtree_has_mul(p->n_right);
+	case UTYPE:
+		return subtree_has_mul(p->n_left);
 	}
 	return 0;
 }

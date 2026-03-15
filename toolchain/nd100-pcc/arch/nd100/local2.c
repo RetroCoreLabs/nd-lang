@@ -137,9 +137,8 @@ prologue(struct interpass_prolog *ipp)
 		 * and reject; indirect recursion is not detected.
 		 */
 		if (is_self_recursive(ipp->ipp_name))
-			werror("frame too large (%d words) for "
-			    "recursive function -- spill area "
-			    "not reentrant", actual_NNN);
+			uerror("frame too large (%d words) for "
+			    "recursive function", actual_NNN);
 
 		spill_label = getlab2();
 		spill_p2max = p2maxautooff;
@@ -1019,14 +1018,7 @@ zzzcode(NODE *p, int c)
 			/* A holds source address, copy to X */
 			printf("\tcopy sa dx\n");
 			for (i = 0; i < sz; i++) {
-				int xi = i % 127;
-				if (i > 0 && xi == 0) {
-					/* advance X by 127 */
-					printf("\tcopy sx da\n");
-					printf("\taaa 0177\n");
-					printf("\tcopy sa dx\n");
-				}
-				printf("\tlda ,x %d\n", xi);
+				printf("\tlda ,x %d\n", i);
 				setlval(lp, lv_save + i);
 				printf("\tsta i [.word ");
 				conput(stdout, lp);
@@ -1077,65 +1069,18 @@ zzzcode(NODE *p, int c)
 	case 'V': /* B-to-B struct copy: both sides are B-relative OREGs */
 		{
 			int sz, i, dst_off, src_off;
-			int need_fence = 0;
 
 			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
 			if (ap == NULL)
 				comperr("ZV: no P2STRUCT");
-			sz = ap->iarg(0) / 2;
+			sz = ap->iarg(0) / 2; /* struct size in words */
 
 			dst_off = (int)getlval(getlr(p, 'L'));
 			src_off = (int)getlval(getlr(p, 'R'));
 
 			for (i = 0; i < sz; i++) {
-				int soff = src_off + i;
-				int doff = dst_off + i;
-				int srange = (soff >= -128 && soff <= 127);
-				int drange = (doff >= -128 && doff <= 127);
-
-				/* Load source word */
-				if (spill_active &&
-				    soff < -(spill_near_limit)) {
-					printf("\tlda i [.word "
-					    STABLBL "_ovf+0%o]\n",
-					    spill_label,
-					    spill_p2max + soff);
-					need_fence = 1;
-				} else if (!srange) {
-					printf("\tcopy sb da\n");
-					printf("\taaa %d\n", soff);
-					printf("\tcopy sa dx\n");
-					printf("\tlda ,x 0\n");
-				} else
-					printf("\tlda ,b %d\n", soff);
-
-				/* Store dest word */
-				if (spill_active &&
-				    doff < -(spill_near_limit)) {
-					printf("\tsta i [.word "
-					    STABLBL "_ovf+0%o]\n",
-					    spill_label,
-					    spill_p2max + doff);
-					need_fence = 1;
-				} else if (!drange) {
-					/*
-					 * Dest out of range: save A
-					 * to T, compute dest addr in
-					 * X, restore A, store via X.
-					 */
-					printf("\tcopy sa dt\n");
-					printf("\tcopy sb da\n");
-					printf("\taaa %d\n", doff);
-					printf("\tcopy sa dx\n");
-					printf("\tcopy st da\n");
-					printf("\tsta ,x 0\n");
-				} else
-					printf("\tsta ,b %d\n", doff);
-			}
-			if (need_fence) {
-				int f = getlab2();
-				printf("\tjmp " LABFMT "\n", f);
-				deflab(f);
+				printf("\tlda ,b %d\n", src_off + i);
+				printf("\tsta ,b %d\n", dst_off + i);
 			}
 		}
 		break;
@@ -1186,23 +1131,8 @@ zzzcode(NODE *p, int c)
 			/* dest is B-relative OREG */
 			off = (int)getlval(getlr(p, 'L'));
 			for (i = 0; i < sz; i++) {
-				int doff = off + i;
 				printf("\tlda ,x %d\n", i);
-				if (spill_active &&
-				    doff < -(spill_near_limit))
-					printf("\tsta i [.word "
-					    STABLBL "_ovf+0%o]\n",
-					    spill_label,
-					    spill_p2max + doff);
-				else
-					printf("\tsta ,b %d\n", doff);
-			}
-			/* literal fence if spill refs */
-			if (spill_active &&
-			    off < -(spill_near_limit)) {
-				int f = getlab2();
-				printf("\tjmp " LABFMT "\n", f);
-				deflab(f);
+				printf("\tsta ,b %d\n", off + i);
 			}
 		}
 		break;
