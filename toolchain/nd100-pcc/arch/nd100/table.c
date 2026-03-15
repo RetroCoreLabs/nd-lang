@@ -137,6 +137,21 @@ struct optab table[] = {
 /*
  * Floating point conversions.
  */
+/* int in memory -> double: load to A, NLZ */
+{ SCONV,	INCREG,
+	SOREG|SNAME,	TWORD,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NREG(C,1), NRES(RegADT)),	RESC1,
+		"	lda AL\n"
+		"	nlz 020\n", },
+
+/* double -> int in A: DNZ */
+{ SCONV,	INAREG,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SAREG,	TWORD,
+		NEEDS(NREG(A,1), NLEFT(RegADT), NRES(RegA)),	RESC1,
+		"	dnz -020\n", },
+
 /* float -> float (same format, no-op) */
 { SCONV,	INCREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,

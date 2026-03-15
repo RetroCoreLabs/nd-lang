@@ -49,6 +49,8 @@ static int has_divmod(P1ND *);
 static void extract_divmod(P1ND **);
 static int needs_classb(TWORD);
 static P1ND *classb_reduce(P1ND *, int);
+static void extract_to_temp(P1ND **);
+static int is_nontrivial(P1ND *);
 
 /*	this file contains code which is dependent on the target machine */
 
@@ -280,6 +282,33 @@ clocal(P1ND *p)
 			p->n_left = block(SCONV, p->n_left, NULL,
 			    INT, 0, 0);
 		}
+		/*
+		 * Int -> double: extract int operand to TEMP so
+		 * the SCONV template sees SOREG (memory), not
+		 * SAREG.  This avoids CLASSA/CLASSC COLORMAP
+		 * conflict (NLZ uses A as both input and output
+		 * but the allocator can't express this overlap).
+		 */
+		l = p->n_left;
+		if ((p->n_type == FLOAT || p->n_type == DOUBLE ||
+		    p->n_type == LDOUBLE) &&
+		    (l->n_type <= UNSIGNED) &&
+		    l->n_op != OREG && l->n_op != NAME &&
+		    l->n_op != TEMP) {
+			extract_to_temp(&p->n_left);
+		}
+		/*
+		 * Double -> int: extract double operand to TEMP
+		 * so it's loaded from memory via LDF before DNZ.
+		 */
+		l = p->n_left;
+		if ((l->n_type == FLOAT || l->n_type == DOUBLE ||
+		    l->n_type == LDOUBLE) &&
+		    (p->n_type <= UNSIGNED) &&
+		    l->n_op != OREG && l->n_op != NAME &&
+		    l->n_op != TEMP) {
+			extract_to_temp(&p->n_left);
+		}
 		break;
 
 	case UMUL:
@@ -344,6 +373,29 @@ clocal(P1ND *p)
 					l->n_right = tmp2;
 				else
 					l->n_left = tmp2;
+			}
+
+			/*
+			 * Extract non-trivial int index with AND/OR
+			 * operations to TEMP.  Pattern: code[c & 0377]
+			 * where the AND competes with CLASSB pair
+			 * for registers.  Only trigger on AND/OR/ER
+			 * (bitwise ops) to avoid breaking simpler
+			 * index expressions that work fine.
+			 */
+			l = p->n_left;
+			if (l->n_right != NULL &&
+			    l->n_right->n_type <= BTMASK &&
+			    (l->n_right->n_op == AND ||
+			     l->n_right->n_op == OR ||
+			     l->n_right->n_op == ER)) {
+				extract_to_temp(&l->n_right);
+			} else if (l->n_left != NULL &&
+			    l->n_left->n_type <= BTMASK &&
+			    (l->n_left->n_op == AND ||
+			     l->n_left->n_op == OR ||
+			     l->n_left->n_op == ER)) {
+				extract_to_temp(&l->n_left);
 			}
 		}
 		break;
@@ -1023,6 +1075,43 @@ ninval(CONSZ off, int fsz, P1ND *p)
 		if (p->n_op == PCONV && p->n_left->n_op == ICON) {
 			ninval_charptr(p->n_left);
 			return 1;
+		}
+		/*
+		 * &struct.char_member: arrives as
+		 *   PLUS(PCONV(ICON sym), ICON byteoff)
+		 * after the frontend folds ADDROF+struct offset.
+		 * The ICON sym has the struct base address.
+		 * The byte offset / 2 gives the word offset
+		 * within the struct; byte offset % 2 gives the
+		 * byte-within-word (0=high, 1=low on big-endian).
+		 */
+		if (p->n_op == PLUS &&
+		    p->n_left->n_op == PCONV &&
+		    p->n_left->n_left->n_op == ICON &&
+		    p->n_right->n_op == ICON) {
+			P1ND *base = p->n_left->n_left;
+			struct symtab *sp = base->n_sp;
+			long byteoff = (long)glval(p->n_right);
+			long woff = byteoff / 2;
+			long boff = byteoff % 2;
+
+			if (sp != NULL) {
+				printf("\t.word ");
+				if (sp->sclass == STATIC &&
+				    sp->slevel > 0)
+					printf(LABFMT,
+					    sp->soffset < 0
+					    ? -sp->soffset
+					    : sp->soffset);
+				else
+					printf("%s",
+					    getexname(sp));
+				if (woff)
+					printf("+%ld", woff);
+				printf("\n");
+				printf("\t.word 0%lo\n", boff);
+				return 1;
+			}
 		}
 	}
 

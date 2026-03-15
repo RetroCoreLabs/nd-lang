@@ -316,7 +316,7 @@ mycallspec(struct callspec *cs)
 				cs->rv.rtp[0] = INT;
 		} else if (t <= ULONG) {
 			cs->rv.reg[0] = RegAD;
-		} else if (t == DOUBLE) {
+		} else if (t == FLOAT || t == DOUBLE || t == LDOUBLE) {
 			cs->rv.reg[0] = RegADT;
 		} else if (t == (PTR|CHAR) || t == (PTR|UCHAR) ||
 		    t == (PTR|VOID)) {
