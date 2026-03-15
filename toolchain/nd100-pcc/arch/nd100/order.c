@@ -67,6 +67,11 @@ notoff(TWORD t, int r, CONSZ off, char *cp)
 		 * and this is a B-relative access.  adrput() will
 		 * redirect to .bss overflow area via indirect
 		 * P-relative addressing.
+		 *
+		 * Also accept if spill is not yet active but the
+		 * offset is B-relative -- the spill loop may have
+		 * grown p2autooff beyond the initial estimate.
+		 * prologue() will detect this and enable spill.
 		 */
 		if (spill_active && r == RegB)
 			return 0;  /* OK, handled by spill */

@@ -1891,11 +1891,22 @@ myreader(struct interpass *ipole)
 		actual_NNN = initial_auto + maxargsz;
 		if (actual_NNN < MIN_NNN)
 			actual_NNN = MIN_NNN;
-		if (actual_NNN > 127) {
-			spill_active = 1;
-			spill_near_limit = 127 - maxargsz;
-		} else {
-			spill_active = 0;
+		/*
+		 * Also estimate spill growth from TEMPs.
+		 * Each TEMP may need ~2-3 words of stack
+		 * during the spill loop.  If the estimated
+		 * total exceeds 127, preemptively activate.
+		 */
+		{
+			int numtemps = p2env.epp->ip_tmpnum -
+			    p2env.ipp->ip_tmpnum;
+			int est_spill = initial_auto + numtemps * 2;
+			if (actual_NNN > 127 || est_spill > 127) {
+				spill_active = 1;
+				spill_near_limit = 127 - maxargsz;
+			} else {
+				spill_active = 0;
+			}
 		}
 	}
 }
