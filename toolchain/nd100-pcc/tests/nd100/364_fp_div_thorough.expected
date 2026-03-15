@@ -568,12 +568,14 @@ L436:
 	stf i [.word _c]		# fp store name
 	jmp L438
 L438:
-	ldf i [.word _c]		# fp load name
+	ldf i [.word L349]		# fp load name
 	jmp L440
 L440:
-	fmu i [.word L349]		# fp mul name
+	stf ,b -6		# fp store oreg
+	ldf i [.word _c]		# fp load name
 	jmp L442
 L442:
+	fmu ,b -6		# fp mul
 	stf i [.word _c]		# fp store name
 	jmp L444
 L444:
@@ -668,21 +670,25 @@ L480:
 	stf i [.word _a]		# fp store name
 	jmp L482
 L482:
-	ldf i [.word _a]		# fp load name
+	ldf i [.word L373]		# fp load name
 	jmp L484
 L484:
-	fdv i [.word L373]		# fp div name
+	stf ,b -9		# fp store oreg
+	ldf i [.word _a]		# fp load name
 	jmp L486
 L486:
+	fdv ,b -9		# fp div
 	stf i [.word _c]		# fp store name
 	jmp L488
 L488:
-	ldf i [.word _c]		# fp load name
+	ldf i [.word L375]		# fp load name
 	jmp L490
 L490:
-	fdv i [.word L375]		# fp div name
+	stf ,b -12		# fp store oreg
+	ldf i [.word _c]		# fp load name
 	jmp L492
 L492:
+	fdv ,b -12		# fp div
 	stf i [.word _c]		# fp store name
 	jmp L494
 L494:

@@ -51,6 +51,7 @@ static int needs_classb(TWORD);
 static P1ND *classb_reduce(P1ND *, int);
 static void extract_to_temp(P1ND **);
 static int is_nontrivial(P1ND *);
+static int has_bitop(P1ND *);
 
 /*	this file contains code which is dependent on the target machine */
 
@@ -376,25 +377,23 @@ clocal(P1ND *p)
 			}
 
 			/*
-			 * Extract non-trivial int index with AND/OR
-			 * operations to TEMP.  Pattern: code[c & 0377]
-			 * where the AND competes with CLASSB pair
-			 * for registers.  Only trigger on AND/OR/ER
-			 * (bitwise ops) to avoid breaking simpler
-			 * index expressions that work fine.
+			 * Extract int index containing bitwise ops
+			 * (AND/OR/ER) to TEMP.  Pattern: code[c & 0377]
+			 * where the AND competes with CLASSB pair.
+			 * The index may be wrapped in MUL from PMCONV
+			 * scaling, so use has_bitop() to search the
+			 * subtree recursively.
 			 */
 			l = p->n_left;
 			if (l->n_right != NULL &&
 			    l->n_right->n_type <= BTMASK &&
-			    (l->n_right->n_op == AND ||
-			     l->n_right->n_op == OR ||
-			     l->n_right->n_op == ER)) {
+			    is_nontrivial(l->n_right) &&
+			    has_bitop(l->n_right)) {
 				extract_to_temp(&l->n_right);
 			} else if (l->n_left != NULL &&
 			    l->n_left->n_type <= BTMASK &&
-			    (l->n_left->n_op == AND ||
-			     l->n_left->n_op == OR ||
-			     l->n_left->n_op == ER)) {
+			    is_nontrivial(l->n_left) &&
+			    has_bitop(l->n_left)) {
 				extract_to_temp(&l->n_left);
 			}
 		}
@@ -408,6 +407,33 @@ clocal(P1ND *p)
 		p->n_left->n_rval = RETREG(p->n_type);
 		break;
 
+	}
+
+	/*
+	 * CLASSC register pressure reduction.
+	 *
+	 * The ND100 has only 1 CLASSC register (RegADT = TAD).
+	 * FP arithmetic templates are accumulator-based: left
+	 * in SCREG, right from memory (SOREG/SNAME).  When the
+	 * right operand is a sub-expression (like b*a in a+b*a),
+	 * it can't go directly to memory.  Extract it to TEMP
+	 * so the allocator spills it to stack (OREG).
+	 *
+	 * Also handles mixed int/FP: x/n where n is int gets
+	 * SCONV(int->double) which becomes a TEMP via the SCONV
+	 * handler above, but the containing div may still have
+	 * a non-leaf right operand (the SCONV node itself).
+	 */
+	if ((p->n_op == PLUS || p->n_op == MINUS ||
+	     p->n_op == MUL || p->n_op == DIV) &&
+	    (p->n_type == FLOAT || p->n_type == DOUBLE ||
+	     p->n_type == LDOUBLE)) {
+		r = p->n_right;
+		if (r != NULL && is_nontrivial(r) &&
+		    (r->n_type == FLOAT || r->n_type == DOUBLE ||
+		     r->n_type == LDOUBLE)) {
+			extract_to_temp(&p->n_right);
+		}
 	}
 
 	/*
@@ -465,6 +491,27 @@ cleanary(TWORD t)
 		t1 = DECREF(t1);
 	}
 	return t;
+}
+
+/*
+ * Check if a tree contains AND, OR, or ER (bitwise ops).
+ * Used to detect index masking like `c & 0377` in char array
+ * accesses that create CLASSB register pressure.
+ */
+static int
+has_bitop(P1ND *p)
+{
+	if (p == NULL)
+		return 0;
+	if (p->n_op == AND || p->n_op == OR || p->n_op == ER)
+		return 1;
+	switch (coptype(p->n_op)) {
+	case BITYPE:
+		return has_bitop(p->n_left) || has_bitop(p->n_right);
+	case UTYPE:
+		return has_bitop(p->n_left);
+	}
+	return 0;
 }
 
 /*

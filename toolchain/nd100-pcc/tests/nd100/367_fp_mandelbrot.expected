@@ -151,13 +151,19 @@ L293:
 	jmp L286
 L286:
 	ldf ,b -4		# fp load oreg
-	fmu ,b -4		# fp mul
+	stf ,b -21		# fp store oreg
+	ldf ,b -4		# fp load oreg
+	fmu ,b -21		# fp mul
 	stf ,b -10		# fp store oreg
 	ldf ,b -7		# fp load oreg
-	fmu ,b -7		# fp mul
+	stf ,b -24		# fp store oreg
+	ldf ,b -7		# fp load oreg
+	fmu ,b -24		# fp mul
 	stf ,b -13		# fp store oreg
+	ldf ,b -13		# fp load oreg
+	stf ,b -27		# fp store oreg
 	ldf ,b -10		# fp load oreg
-	fad ,b -13		# fp add
+	fad ,b -27		# fp add
 	stf ,b -16		# fp store oreg
 	ldf ,b -16		# fp load oreg
 	fsb i [.word L297]	# fp cmp
@@ -174,23 +180,33 @@ L288:
 	jmp L290
 L290:
 	lda ,b -17		# opltype oreg
-	sta ,b -19		# reg-mem int 
+	sta ,b -28		# reg-mem int 
 	jmp i [.word L281 ]
 L295:
+	ldf ,b -13		# fp load oreg
+	stf ,b -33		# fp store oreg
 	ldf ,b -10		# fp load oreg
-	fsb ,b -13		# fp sub
+	fsb ,b -33		# fp sub
 	stf ,b -16		# fp store oreg
+	ldf ,b 2		# fp load oreg
+	stf ,b -36		# fp store oreg
 	ldf ,b -16		# fp load oreg
-	fad ,b 2		# fp add
+	fad ,b -36		# fp add
 	stf ,b -16		# fp store oreg
+	ldf ,b -7		# fp load oreg
+	stf ,b -39		# fp store oreg
 	ldf ,b -4		# fp load oreg
-	fmu ,b -7		# fp mul
+	fmu ,b -39		# fp mul
 	stf ,b -7		# fp store oreg
 	ldf ,b -7		# fp load oreg
-	fad ,b -7		# fp add
-	stf ,b -7		# fp store oreg
+	stf ,b -42		# fp store oreg
 	ldf ,b -7		# fp load oreg
-	fad ,b 5		# fp add
+	fad ,b -42		# fp add
+	stf ,b -7		# fp store oreg
+	ldf ,b 5		# fp load oreg
+	stf ,b -45		# fp store oreg
+	ldf ,b -7		# fp load oreg
+	fad ,b -45		# fp add
 	stf ,b -7		# fp store oreg
 	ldf ,b -16		# fp load oreg
 	stf ,b -4		# fp store oreg
@@ -203,10 +219,10 @@ L289:
 	jmp i [.word L293 ]
 L291:
 	saa 020		# opltype char con
-	sta ,b -19		# reg-mem int 
+	sta ,b -28		# reg-mem int 
 	jmp i [.word L281 ]
 L281:
-	lda ,b -19		# opltype oreg
+	lda ,b -28		# opltype oreg
 	jmp i [.word cret ]
 L307:
 	.word 0140002
@@ -282,8 +298,10 @@ L314:
 	ldt ,b -23		# opltype oreg
 	radd st da	# opsimp
 	sta i [.word _checksum]		# reg-mem int 
+	ldf ,b -13		# fp load oreg
+	stf ,b -30		# fp store oreg
 	ldf ,b -4		# fp load oreg
-	fad ,b -13		# fp add
+	fad ,b -30		# fp add
 	stf ,b -4		# fp store oreg
 L321:
 	lda ,b -21		# opltype oreg
@@ -296,8 +314,10 @@ L323:
 	lda i [.word _checksum]		# opltype name
 	aaa 012
 	sta i [.word _checksum]		# reg-mem int 
+	ldf ,b -19		# fp load oreg
+	stf ,b -33		# fp store oreg
 	ldf ,b -7		# fp load oreg
-	fad ,b -19		# fp add
+	fad ,b -33		# fp add
 	stf ,b -7		# fp store oreg
 L315:
 	lda ,b -20		# opltype oreg
@@ -315,9 +335,9 @@ L316:
 	rand st da	# opsimp
 	sta i [.word _checksum]		# reg-mem int 
 	lda i [.word _checksum]		# opltype name
-	sta ,b -26		# reg-mem int 
+	sta ,b -34		# reg-mem int 
 	jmp i [.word L303 ]
 L303:
-	lda ,b -26		# opltype oreg
+	lda ,b -34		# opltype oreg
 	jmp i [.word cret ]
 	.comm _checksum,02

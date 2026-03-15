@@ -133,12 +133,14 @@ L280:
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L257 ]
 L269:
-	ldf i [.word _c]		# fp load name
+	ldf i [.word L273]		# fp load name
 	jmp L282
 L282:
-	fmu i [.word L273]		# fp mul name
+	stf ,b -6		# fp store oreg
+	ldf i [.word _c]		# fp load name
 	jmp L284
 L284:
+	fmu ,b -6		# fp mul
 	stf i [.word _c]		# fp store name
 	jmp L286
 L286:
@@ -180,12 +182,14 @@ L298:
 	stf i [.word _a]		# fp store name
 	jmp L300
 L300:
-	ldf i [.word _a]		# fp load name
+	ldf i [.word L285]		# fp load name
 	jmp L302
 L302:
-	fmu i [.word L285]		# fp mul name
+	stf ,b -9		# fp store oreg
+	ldf i [.word _a]		# fp load name
 	jmp L304
 L304:
+	fmu ,b -9		# fp mul
 	stf i [.word _c]		# fp store name
 	jmp L306
 L306:
@@ -227,12 +231,14 @@ L318:
 	stf i [.word _a]		# fp store name
 	jmp L320
 L320:
-	ldf i [.word _a]		# fp load name
+	ldf i [.word L297]		# fp load name
 	jmp L322
 L322:
-	fdv i [.word L297]		# fp div name
+	stf ,b -12		# fp store oreg
+	ldf i [.word _a]		# fp load name
 	jmp L324
 L324:
+	fdv ,b -12		# fp div
 	stf i [.word _c]		# fp store name
 	jmp L326
 L326:
@@ -268,12 +274,14 @@ L336:
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L257 ]
 L303:
-	ldf i [.word _c]		# fp load name
+	ldf i [.word L307]		# fp load name
 	jmp L338
 L338:
-	fmu i [.word L307]		# fp mul name
+	stf ,b -15		# fp store oreg
+	ldf i [.word _c]		# fp load name
 	jmp L340
 L340:
+	fmu ,b -15		# fp mul
 	stf i [.word _c]		# fp store name
 	jmp L342
 L342:

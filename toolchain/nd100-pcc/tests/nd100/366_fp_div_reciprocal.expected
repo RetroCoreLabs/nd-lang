@@ -12,14 +12,16 @@ _recip:
 L261:
 L257:
 L258:
+	ldf ,b 2		# fp load oreg
+	stf ,b -6		# fp store oreg
 	ldf i [.word L263]		# fp load name
 	jmp L260
 L260:
-	fdv ,b 2		# fp div
-	stf ,b -6		# fp store oreg
+	fdv ,b -6		# fp div
+	stf ,b -9		# fp store oreg
 	jmp i [.word L259 ]
 L259:
-	ldf ,b -6		# fp load oreg
+	ldf ,b -9		# fp load oreg
 	jmp i [.word fcret ]
 L273:
 	.word 040002

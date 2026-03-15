@@ -8,12 +8,14 @@ _add:
 L253:
 L249:
 L250:
-	ldf ,b 2		# fp load oreg
-	fad ,b 5		# fp add
+	ldf ,b 5		# fp load oreg
 	stf ,b -6		# fp store oreg
+	ldf ,b 2		# fp load oreg
+	fad ,b -6		# fp add
+	stf ,b -9		# fp store oreg
 	jmp i [.word L251 ]
 L251:
-	ldf ,b -6		# fp load oreg
+	ldf ,b -9		# fp load oreg
 	jmp i [.word fcret ]
 	.globl _mul
 _mul:
@@ -23,12 +25,14 @@ _mul:
 L261:
 L257:
 L258:
-	ldf ,b 2		# fp load oreg
-	fmu ,b 5		# fp mul
+	ldf ,b 5		# fp load oreg
 	stf ,b -6		# fp store oreg
+	ldf ,b 2		# fp load oreg
+	fmu ,b -6		# fp mul
+	stf ,b -9		# fp store oreg
 	jmp i [.word L259 ]
 L259:
-	ldf ,b -6		# fp load oreg
+	ldf ,b -9		# fp load oreg
 	jmp i [.word fcret ]
 	.globl _square
 _square:

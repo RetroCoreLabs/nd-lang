@@ -117,12 +117,14 @@ L280:
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L257 ]
 L269:
-	ldf i [.word _c]		# fp load name
+	ldf i [.word L273]		# fp load name
 	jmp L282
 L282:
-	fdv i [.word L273]		# fp div name
+	stf ,b -6		# fp store oreg
+	ldf i [.word _c]		# fp load name
 	jmp L284
 L284:
+	fdv ,b -6		# fp div
 	stf i [.word _c]		# fp store name
 	jmp L286
 L286:
