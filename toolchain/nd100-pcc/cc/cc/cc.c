@@ -562,6 +562,9 @@ main(int argc, char *argv[])
 		case '-': /* double -'s */
 			if (match(argp, "--version")) {
 				printf("%s\n", VERSSTR);
+#ifdef BUILD_DATE
+				printf("build: %s\n", BUILD_DATE);
+#endif
 				return 0;
 			} else if (strncmp(argp, "--sysroot=", 10) == 0) {
 				sysroot = argp + 10;
@@ -901,6 +904,9 @@ main(int argc, char *argv[])
 
 		case 'v':
 			printf("%s\n", VERSSTR);
+#ifdef BUILD_DATE
+			printf("build: %s\n", BUILD_DATE);
+#endif
 			vflag++;
 			break;
 

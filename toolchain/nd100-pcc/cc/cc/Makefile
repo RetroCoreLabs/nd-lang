@@ -53,7 +53,7 @@ all: $(DEST)
 OBJS=	cc.o compat.o strlist.o xalloc.o
 
 cc.o:	$(srcdir)/cc.c
-	$(CC) $(CFLAGS) $(CPPFLAGS) -c -o $@ $(srcdir)/cc.c
+	$(CC) $(CFLAGS) $(CPPFLAGS) -DBUILD_DATE="\"$$(date '+%Y-%m-%d %H:%M:%S')\"" -c -o $@ $(srcdir)/cc.c
 
 compat.o: $(COMMONDIR)/compat.c
 	$(CC) $(CFLAGS) $(CPPFLAGS) -c -o $@ $(COMMONDIR)/compat.c
