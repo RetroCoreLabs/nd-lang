@@ -1079,8 +1079,34 @@ zzzcode(NODE *p, int c)
 			src_off = (int)getlval(getlr(p, 'R'));
 
 			for (i = 0; i < sz; i++) {
-				printf("\tlda ,b %d\n", src_off + i);
-				printf("\tsta ,b %d\n", dst_off + i);
+				int soff = src_off + i;
+				int doff = dst_off + i;
+				if (spill_active &&
+				    soff < -(spill_near_limit))
+					printf("\tlda i [.word "
+					    STABLBL "_ovf+0%o]\n",
+					    spill_label,
+					    spill_p2max + soff);
+				else
+					printf("\tlda ,b %d\n", soff);
+				if (spill_active &&
+				    doff < -(spill_near_limit))
+					printf("\tsta i [.word "
+					    STABLBL "_ovf+0%o]\n",
+					    spill_label,
+					    spill_p2max + doff);
+				else
+					printf("\tsta ,b %d\n", doff);
+			}
+			/* literal fence if any spill refs */
+			if (spill_active &&
+			    ((src_off < -(spill_near_limit)) ||
+			     (dst_off < -(spill_near_limit)) ||
+			     (src_off + sz - 1 < -(spill_near_limit)) ||
+			     (dst_off + sz - 1 < -(spill_near_limit)))) {
+				int f = getlab2();
+				printf("\tjmp " LABFMT "\n", f);
+				deflab(f);
 			}
 		}
 		break;
@@ -1131,8 +1157,23 @@ zzzcode(NODE *p, int c)
 			/* dest is B-relative OREG */
 			off = (int)getlval(getlr(p, 'L'));
 			for (i = 0; i < sz; i++) {
+				int doff = off + i;
 				printf("\tlda ,x %d\n", i);
-				printf("\tsta ,b %d\n", off + i);
+				if (spill_active &&
+				    doff < -(spill_near_limit))
+					printf("\tsta i [.word "
+					    STABLBL "_ovf+0%o]\n",
+					    spill_label,
+					    spill_p2max + doff);
+				else
+					printf("\tsta ,b %d\n", doff);
+			}
+			/* literal fence if spill refs */
+			if (spill_active &&
+			    off < -(spill_near_limit)) {
+				int f = getlab2();
+				printf("\tjmp " LABFMT "\n", f);
+				deflab(f);
 			}
 		}
 		break;
