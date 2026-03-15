@@ -178,19 +178,17 @@ L301:
 	jmp i [.word L299 ]
 	jmp L290
 L290:
-	ldt [.word _block]
-	rclr dx
-	lda ,b -2		# opltype oreg
-	radd sa dx
-	stt ,b -10
-	stx ,b -9
 	lda ,b -2		# opltype oreg
 	sat 01		# opltype char con
 	rand st da	# opsimp
 	sat 0377
 	rand st da
-	ldt ,b -10
-	ldx ,b -9	# umul charptr
+	sta ,b -5		# reg-mem char
+	ldt [.word _block]
+	rclr dx
+	lda ,b -2		# opltype oreg
+	radd sa dx
+	lda ,b -5		# opltype oreg
 	sbyt
 L297:
 	lda ,b -2		# opltype oreg
@@ -201,10 +199,10 @@ L297:
 	jmp i [.word L301 ]
 L299:
 	jpl i [.word _test]
-	stz ,b -5		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L287 ]
 L287:
-	lda ,b -5		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.local _E
 	.comm _E,060

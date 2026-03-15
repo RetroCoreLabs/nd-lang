@@ -61,6 +61,98 @@ char	bittab[] = {
 64,
 128
 };
+
+main(argc, argv)
+char **argv;
+{
+while (--argc > 0 && (++argv)[0][0]=='-')
+switch (argv[0][1]) {
+
+case 'i':
+case 'y':
+yflag++;
+continue;
+
+case 'w':
+wflag++;
+continue;
+
+case 'h':
+hflag = 0;
+continue;
+
+case 's':
+sflag++;
+continue;
+
+case 'v':
+vflag++;
+continue;
+
+case 'b':
+bflag++;
+continue;
+
+case 'l':
+lflag++;
+continue;
+
+case 'c':
+cflag++;
+continue;
+
+case 'n':
+nflag++;
+continue;
+
+case 'e':
+--argc;
+++argv;
+goto out;
+
+default:
+errexit("grep: unknown flag\n", (char *)0);
+continue;
+}
+out:
+if (argc<=0)
+exit(2);
+if (yflag) {
+register char *p, *s;
+for (s = ybuf, p = *argv; *p; ) {
+if (*p == '\\') {
+*s++ = *p++;
+if (*p)
+*s++ = *p++;
+} else if (*p == '[') {
+while (*p != '\0' && *p != ']')
+*s++ = *p++;
+} else if (((_ctype_+1)[*p]&02)) {
+*s++ = '[';
+*s++ = ((*p)-'a'+'A');
+*s++ = *p++;
+*s++ = ']';
+} else
+*s++ = *p++;
+if (s >= ybuf+256-5)
+errexit("grep: argument too long\n", (char *)0);
+}
+*s = '\0';
+*argv = ybuf;
+}
+compile(*argv);
+nfile = --argc;
+if (argc<=0) {
+if (lflag)
+exit(1);
+execute((char *)0);
+} else while (--argc >= 0) {
+argv++;
+execute(*argv);
+}
+exit(retcode != 0 ? retcode : nsucc == 0);
+}
+
 compile(astr)
 char *astr;
 {
@@ -193,5 +285,238 @@ cerror:
 errexit("grep: RE error\n", (char *)0);
 }
 
-int errexit(){return 0;}
-int main(){compile("test");return 0;}
+execute(file)
+char *file;
+{
+register char *p1, *p2;
+register c;
+
+if (file) {
+if (freopen(file, "r", (&_iob[0])) == 0) {
+perror(file);
+retcode = 2;
+}
+}
+lnum = 0;
+tln = 0;
+for (;;) {
+lnum++;
+p1 = linebuf;
+while ((c = (--((&_iob[0]))->_cnt>=0? (int)(*(unsigned char *)((&_iob[0]))->_ptr++):_filbuf((&_iob[0])))) != '\n') {
+if (c == (-1)) {
+if (cflag) {
+if (nfile>1)
+printf("%s:", file);
+printf("%D\n", tln);
+fflush((&_iob[1]));
+}
+return;
+}
+*p1++ = c;
+if (p1 >= &linebuf[1024-1])
+break;
+}
+*p1++ = '\0';
+p1 = linebuf;
+p2 = expbuf;
+if (circf) {
+if (advance(p1, p2))
+goto found;
+goto nfound;
+}
+
+if (*p2==2) {
+c = p2[1];
+do {
+if (*p1!=c)
+continue;
+if (advance(p1, p2))
+goto found;
+} while (*p1++);
+goto nfound;
+}
+
+do {
+if (advance(p1, p2))
+goto found;
+} while (*p1++);
+nfound:
+if (vflag)
+succeed(file);
+continue;
+found:
+if (vflag==0)
+succeed(file);
+}
+}
+
+advance(lp, ep)
+register char *lp, *ep;
+{
+register char *curlp;
+char c;
+char *bbeg;
+int ct;
+
+for (;;) switch (*ep++) {
+
+case 2:
+if (*ep++ == *lp++)
+continue;
+return(0);
+
+case 4:
+if (*lp++)
+continue;
+return(0);
+
+case 10:
+if (*lp==0)
+continue;
+return(0);
+
+case 11:
+return(1);
+
+case 6:
+c = *lp++ & 0177;
+if(ep[c>>3] & bittab[c & 07]) {
+ep += 16;
+continue;
+}
+return(0);
+case 1:
+braslist[*ep++] = lp;
+continue;
+
+case 12:
+braelist[*ep++] = lp;
+continue;
+
+case 18:
+bbeg = braslist[*ep];
+if (braelist[*ep]==0)
+return(0);
+ct = braelist[*ep++] - bbeg;
+if(ecmp(bbeg, lp, ct)) {
+lp += ct;
+continue;
+}
+return(0);
+
+case 18|01:
+bbeg = braslist[*ep];
+if (braelist[*ep]==0)
+return(0);
+ct = braelist[*ep++] - bbeg;
+curlp = lp;
+while(ecmp(bbeg, lp, ct))
+lp += ct;
+while(lp >= curlp) {
+if(advance(lp, ep))	return(1);
+lp -= ct;
+}
+return(0);
+
+
+case 4|01:
+curlp = lp;
+while (*lp++);
+goto star;
+
+case 2|01:
+curlp = lp;
+while (*lp++ == *ep);
+ep++;
+goto star;
+
+case 6|01:
+curlp = lp;
+do {
+c = *lp++ & 0177;
+} while(ep[c>>3] & bittab[c & 07]);
+ep += 16;
+goto star;
+
+star:
+if(--lp == curlp) {
+continue;
+}
+
+if(*ep == 2) {
+c = ep[1];
+do {
+if(*lp != c)
+continue;
+if(advance(lp, ep))
+return(1);
+} while(lp-- > curlp);
+return(0);
+}
+
+do {
+if (advance(lp, ep))
+return(1);
+} while (lp-- > curlp);
+return(0);
+
+case 14:
+if (lp == expbuf)
+continue;
+
+if ((((_ctype_+1)[*lp]&(01|02)) || (*lp) == '_') || ((_ctype_+1)[*lp]&04))
+if (!(((_ctype_+1)[lp[-1]]&(01|02)) || (lp[-1]) == '_') && !((_ctype_+1)[lp[-1]]&04))
+continue;
+return (0);
+
+case 15:
+if (!(((_ctype_+1)[*lp]&(01|02)) || (*lp) == '_') && !((_ctype_+1)[*lp]&04))
+continue;
+return (0);
+
+default:
+errexit("grep RE botch\n", (char *)0);
+}
+}
+
+succeed(f)
+char *f;
+{
+nsucc = 1;
+if (sflag)
+return;
+if (cflag) {
+tln++;
+return;
+}
+if (lflag) {
+printf("%s\n", f);
+fflush((&_iob[1]));
+fseek((&_iob[0]), 0l, 2);
+return;
+}
+if (nfile > 1 && hflag)
+printf("%s:", f);
+if (bflag)
+printf("%u:", blkno);
+if (nflag)
+printf("%ld:", lnum);
+printf("%s\n", linebuf);
+fflush((&_iob[1]));
+}
+
+ecmp(a, b, count)
+char	*a, *b;
+{
+register cc = count;
+while(cc--)
+if(*a++ != *b++)	return(0);
+return(1);
+}
+
+errexit(s, f)
+char *s, *f;
+{
+fprintf((&_iob[2]), s, f);
+exit(2);
+}

@@ -934,6 +934,38 @@ level3:
 		}
 	}
 
+	/*
+	 * Level 5: ASSIGN to char UMUL where the RHS contains
+	 * a charptr dereference inside an OR/AND/ER expression.
+	 *
+	 * Pattern: ep[c>>3] |= bittab[c&07]
+	 * Tree: ASSIGN(UMUL(ep+idx), OR(UMUL(ep+idx), UMUL(bittab+idx)))
+	 * The |= expands to read-modify-write with 3 charptr accesses.
+	 * Extract the RHS to TEMP: tmp = *ep | bittab[c&07]; *ep = tmp
+	 */
+	{
+		P1ND *inner_r = r;
+		/* Unwrap SCONV to find OR/AND/ER */
+		while (inner_r && inner_r->n_op == SCONV)
+			inner_r = inner_r->n_left;
+		if (o == ASSIGN &&
+		    (p->n_type == CHAR || p->n_type == UCHAR) &&
+		    l->n_op == UMUL && is_nontrivial(r) &&
+		    needs_classb(l->n_left->n_type) &&
+		    inner_r != NULL &&
+		    (inner_r->n_op == OR || inner_r->n_op == AND ||
+		     inner_r->n_op == ER) &&
+		    subtree_has_umul(inner_r)) {
+#ifdef PCC_DEBUG
+			if (xdebug)
+				printf("classb_reduce L5: extracting "
+				    "RHS with nested charptr deref\n");
+#endif
+			extract_to_temp(&p->n_right);
+			return p;
+		}
+	}
+
 	return p;
 }
 
