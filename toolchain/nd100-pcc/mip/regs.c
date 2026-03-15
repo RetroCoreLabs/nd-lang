@@ -36,7 +36,7 @@
 #endif
 #include <stdlib.h>
 
-#define	MAXLOOP	20 /* Max number of allocation loops XXX 3 should be enough */
+#define	MAXLOOP	20 /* ND100: charptr pressure needs more spill iterations */
 
 #ifndef MAX
 #define MAX(a,b) (((a) > (b)) ? (a) : (b))

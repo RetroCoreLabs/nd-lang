@@ -1679,12 +1679,6 @@ COLORMAP(int c, int *r)
 		if (r[CLASSC])
 			break;
 		if (r[CLASSB]) {
-			/*
-			 * 2 CLASSB pairs (AD, TX).  1 CLASSB neighbor
-			 * uses one pair (2 AREG).  Remaining pair has
-			 * 2 AREG regs.  Can accommodate up to 2 CLASSA
-			 * neighbors from the free pair's registers.
-			 */
 			if (r[CLASSB] == 1 && r[CLASSA] <= 2)
 				num = 1;
 			break;
