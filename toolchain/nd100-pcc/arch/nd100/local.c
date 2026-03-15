@@ -310,6 +310,22 @@ clocal(P1ND *p)
 			extract_to_temp(&p->n_left);
 		}
 		/*
+		 * Charptr -> int/unsigned cast: (int)cp where cp
+		 * is char*.  The char pointer is CLASSB (2 words).
+		 * The SCONV extracts the word address (CLASSA).
+		 * If the child is SCONV or has a CLASSB type,
+		 * extract it to TEMP to complete the CLASSB→CLASSA
+		 * conversion as a separate statement, shortening
+		 * the CLASSB live range.  Fixes expressions like
+		 * (cnt | (int)cp | (int)iov->base) & 1.
+		 */
+		l = p->n_left;
+		if ((p->n_type == INT || p->n_type == UNSIGNED) &&
+		    l->n_op == SCONV &&
+		    needs_classb(l->n_left->n_type)) {
+			extract_to_temp(&p->n_left);
+		}
+		/*
 		 * Double -> int: extract double operand to TEMP
 		 * so it's loaded from memory via LDF before DNZ.
 		 */
