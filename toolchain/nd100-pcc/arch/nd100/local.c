@@ -885,19 +885,6 @@ classb_reduce(P1ND *p, int max)
 			extract_to_temp(&p->n_right);
 			return p;
 		}
-		/*
-		 * Charptr subtraction (ep - (char*)ptr): both
-		 * children are CLASSB, result is INT.  Extract
-		 * the non-trivial child when it involves PCONV
-		 * (type cast that creates a new CLASSB pair).
-		 * Only triggers when RHS is PCONV, not plain
-		 * charptr subtraction which already works.
-		 */
-		if (l_is_charptr && r_is_charptr &&
-		    o == MINUS && r->n_op == PCONV) {
-			extract_to_temp(&p->n_right);
-			return p;
-		}
 	}
 
 level3:

@@ -1295,7 +1295,6 @@ zzzcode(NODE *p, int c)
 		lzero(p);
 		break;
 
-
 	default:
 		comperr("zzzcode %c", c);
 	}
