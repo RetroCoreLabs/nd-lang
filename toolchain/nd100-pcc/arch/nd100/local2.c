@@ -1637,15 +1637,24 @@ myreader(struct interpass *ipole)
 	 * can accept far-zone B-relative OREGs.  The actual
 	 * .comm emission and label allocation happen later
 	 * in prologue().
+	 *
+	 * Use the INITIAL p2maxautooff (from pass1), not the
+	 * current value which may have grown from spill-loop
+	 * freetemp calls.  This prevents the spill mechanism
+	 * from activating mid-loop, which would change codegen
+	 * behavior and prevent convergence.
 	 */
-	actual_NNN = p2maxautooff + maxargsz;
-	if (actual_NNN < MIN_NNN)
-		actual_NNN = MIN_NNN;
-	if (actual_NNN > 127) {
-		spill_active = 1;
-		spill_near_limit = 127 - maxargsz;
-	} else {
-		spill_active = 0;
+	{
+		int initial_auto = p2env.epp->ipp_autos;
+		actual_NNN = initial_auto + maxargsz;
+		if (actual_NNN < MIN_NNN)
+			actual_NNN = MIN_NNN;
+		if (actual_NNN > 127) {
+			spill_active = 1;
+			spill_near_limit = 127 - maxargsz;
+		} else {
+			spill_active = 0;
+		}
 	}
 }
 
