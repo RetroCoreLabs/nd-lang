@@ -1019,7 +1019,14 @@ zzzcode(NODE *p, int c)
 			/* A holds source address, copy to X */
 			printf("\tcopy sa dx\n");
 			for (i = 0; i < sz; i++) {
-				printf("\tlda ,x %d\n", i);
+				int xi = i % 127;
+				if (i > 0 && xi == 0) {
+					/* advance X by 127 */
+					printf("\tcopy sx da\n");
+					printf("\taaa 0177\n");
+					printf("\tcopy sa dx\n");
+				}
+				printf("\tlda ,x %d\n", xi);
 				setlval(lp, lv_save + i);
 				printf("\tsta i [.word ");
 				conput(stdout, lp);
@@ -1070,11 +1077,12 @@ zzzcode(NODE *p, int c)
 	case 'V': /* B-to-B struct copy: both sides are B-relative OREGs */
 		{
 			int sz, i, dst_off, src_off;
+			int need_fence = 0;
 
 			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
 			if (ap == NULL)
 				comperr("ZV: no P2STRUCT");
-			sz = ap->iarg(0) / 2; /* struct size in words */
+			sz = ap->iarg(0) / 2;
 
 			dst_off = (int)getlval(getlr(p, 'L'));
 			src_off = (int)getlval(getlr(p, 'R'));
@@ -1082,29 +1090,49 @@ zzzcode(NODE *p, int c)
 			for (i = 0; i < sz; i++) {
 				int soff = src_off + i;
 				int doff = dst_off + i;
+				int srange = (soff >= -128 && soff <= 127);
+				int drange = (doff >= -128 && doff <= 127);
+
+				/* Load source word */
 				if (spill_active &&
-				    soff < -(spill_near_limit))
+				    soff < -(spill_near_limit)) {
 					printf("\tlda i [.word "
 					    STABLBL "_ovf+0%o]\n",
 					    spill_label,
 					    spill_p2max + soff);
-				else
+					need_fence = 1;
+				} else if (!srange) {
+					printf("\tcopy sb da\n");
+					printf("\taaa %d\n", soff);
+					printf("\tcopy sa dx\n");
+					printf("\tlda ,x 0\n");
+				} else
 					printf("\tlda ,b %d\n", soff);
+
+				/* Store dest word */
 				if (spill_active &&
-				    doff < -(spill_near_limit))
+				    doff < -(spill_near_limit)) {
 					printf("\tsta i [.word "
 					    STABLBL "_ovf+0%o]\n",
 					    spill_label,
 					    spill_p2max + doff);
-				else
+					need_fence = 1;
+				} else if (!drange) {
+					/*
+					 * Dest out of range: save A
+					 * to T, compute dest addr in
+					 * X, restore A, store via X.
+					 */
+					printf("\tcopy sa dt\n");
+					printf("\tcopy sb da\n");
+					printf("\taaa %d\n", doff);
+					printf("\tcopy sa dx\n");
+					printf("\tcopy st da\n");
+					printf("\tsta ,x 0\n");
+				} else
 					printf("\tsta ,b %d\n", doff);
 			}
-			/* literal fence if any spill refs */
-			if (spill_active &&
-			    ((src_off < -(spill_near_limit)) ||
-			     (dst_off < -(spill_near_limit)) ||
-			     (src_off + sz - 1 < -(spill_near_limit)) ||
-			     (dst_off + sz - 1 < -(spill_near_limit)))) {
+			if (need_fence) {
 				int f = getlab2();
 				printf("\tjmp " LABFMT "\n", f);
 				deflab(f);

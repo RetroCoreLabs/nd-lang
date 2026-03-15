@@ -1,0 +1,365 @@
+	.file "371_struct_copy_overflow.c"
+	.text
+	.comm LL252_ovf,07
+	.globl _test
+_test:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0177
+L255:
+L251:
+L254:
+	stz i [.word LL252_ovf+02]		# 0->mem int
+L261:
+	ldt i [.word LL252_ovf+02]		# opltype oreg
+	lda [.word 0202]
+	jmp L256
+L256:
+	# opltype char con
+	skp dt lst sa
+	jmp i [.word L259 ]
+	jmp L258
+L258:
+	copy sb da
+	sub [.word 0203]
+	jmp L260
+L260:
+	copy sa dx
+	lda i [.word LL252_ovf+02]		# opltype oreg
+	radd sa dx	# opsimp
+	lda i [.word LL252_ovf+02]		# opltype oreg
+	aaa 01
+	sta ,x 0		# reg-mem int 
+L257:
+	lda i [.word LL252_ovf+02]		# opltype oreg
+	sta i [.word LL252_ovf+01]		# reg-mem int 
+	lda i [.word LL252_ovf+02]		# opltype oreg
+	aaa 01
+	sta i [.word LL252_ovf+02]		# reg-mem int 
+	jmp i [.word L261 ]
+L259:
+	copy sb da
+	sub [.word 0203]
+	jmp L262
+L262:
+	copy sa dx
+	lda ,x 0
+	sta i [.word _global ]
+	lda ,x 1
+	sta i [.word _global+01 ]
+	lda ,x 2
+	sta i [.word _global+02 ]
+	lda ,x 3
+	sta i [.word _global+03 ]
+	lda ,x 4
+	sta i [.word _global+04 ]
+	lda ,x 5
+	sta i [.word _global+05 ]
+	lda ,x 6
+	sta i [.word _global+06 ]
+	lda ,x 7
+	sta i [.word _global+07 ]
+	lda ,x 8
+	sta i [.word _global+010 ]
+	lda ,x 9
+	sta i [.word _global+011 ]
+	lda ,x 10
+	sta i [.word _global+012 ]
+	lda ,x 11
+	sta i [.word _global+013 ]
+	lda ,x 12
+	sta i [.word _global+014 ]
+	lda ,x 13
+	sta i [.word _global+015 ]
+	lda ,x 14
+	sta i [.word _global+016 ]
+	lda ,x 15
+	sta i [.word _global+017 ]
+	lda ,x 16
+	sta i [.word _global+020 ]
+	lda ,x 17
+	sta i [.word _global+021 ]
+	lda ,x 18
+	sta i [.word _global+022 ]
+	lda ,x 19
+	sta i [.word _global+023 ]
+	jmp LF0
+LF0:
+	lda ,x 20
+	sta i [.word _global+024 ]
+	lda ,x 21
+	sta i [.word _global+025 ]
+	lda ,x 22
+	sta i [.word _global+026 ]
+	lda ,x 23
+	sta i [.word _global+027 ]
+	lda ,x 24
+	sta i [.word _global+030 ]
+	lda ,x 25
+	sta i [.word _global+031 ]
+	lda ,x 26
+	sta i [.word _global+032 ]
+	lda ,x 27
+	sta i [.word _global+033 ]
+	lda ,x 28
+	sta i [.word _global+034 ]
+	lda ,x 29
+	sta i [.word _global+035 ]
+	lda ,x 30
+	sta i [.word _global+036 ]
+	lda ,x 31
+	sta i [.word _global+037 ]
+	lda ,x 32
+	sta i [.word _global+040 ]
+	lda ,x 33
+	sta i [.word _global+041 ]
+	lda ,x 34
+	sta i [.word _global+042 ]
+	lda ,x 35
+	sta i [.word _global+043 ]
+	lda ,x 36
+	sta i [.word _global+044 ]
+	lda ,x 37
+	sta i [.word _global+045 ]
+	lda ,x 38
+	sta i [.word _global+046 ]
+	lda ,x 39
+	sta i [.word _global+047 ]
+	jmp LF1
+LF1:
+	lda ,x 40
+	sta i [.word _global+050 ]
+	lda ,x 41
+	sta i [.word _global+051 ]
+	lda ,x 42
+	sta i [.word _global+052 ]
+	lda ,x 43
+	sta i [.word _global+053 ]
+	lda ,x 44
+	sta i [.word _global+054 ]
+	lda ,x 45
+	sta i [.word _global+055 ]
+	lda ,x 46
+	sta i [.word _global+056 ]
+	lda ,x 47
+	sta i [.word _global+057 ]
+	lda ,x 48
+	sta i [.word _global+060 ]
+	lda ,x 49
+	sta i [.word _global+061 ]
+	lda ,x 50
+	sta i [.word _global+062 ]
+	lda ,x 51
+	sta i [.word _global+063 ]
+	lda ,x 52
+	sta i [.word _global+064 ]
+	lda ,x 53
+	sta i [.word _global+065 ]
+	lda ,x 54
+	sta i [.word _global+066 ]
+	lda ,x 55
+	sta i [.word _global+067 ]
+	lda ,x 56
+	sta i [.word _global+070 ]
+	lda ,x 57
+	sta i [.word _global+071 ]
+	lda ,x 58
+	sta i [.word _global+072 ]
+	lda ,x 59
+	sta i [.word _global+073 ]
+	jmp LF2
+LF2:
+	lda ,x 60
+	sta i [.word _global+074 ]
+	lda ,x 61
+	sta i [.word _global+075 ]
+	lda ,x 62
+	sta i [.word _global+076 ]
+	lda ,x 63
+	sta i [.word _global+077 ]
+	lda ,x 64
+	sta i [.word _global+0100 ]
+	lda ,x 65
+	sta i [.word _global+0101 ]
+	lda ,x 66
+	sta i [.word _global+0102 ]
+	lda ,x 67
+	sta i [.word _global+0103 ]
+	lda ,x 68
+	sta i [.word _global+0104 ]
+	lda ,x 69
+	sta i [.word _global+0105 ]
+	lda ,x 70
+	sta i [.word _global+0106 ]
+	lda ,x 71
+	sta i [.word _global+0107 ]
+	lda ,x 72
+	sta i [.word _global+0110 ]
+	lda ,x 73
+	sta i [.word _global+0111 ]
+	lda ,x 74
+	sta i [.word _global+0112 ]
+	lda ,x 75
+	sta i [.word _global+0113 ]
+	lda ,x 76
+	sta i [.word _global+0114 ]
+	lda ,x 77
+	sta i [.word _global+0115 ]
+	lda ,x 78
+	sta i [.word _global+0116 ]
+	lda ,x 79
+	sta i [.word _global+0117 ]
+	jmp LF3
+LF3:
+	lda ,x 80
+	sta i [.word _global+0120 ]
+	lda ,x 81
+	sta i [.word _global+0121 ]
+	lda ,x 82
+	sta i [.word _global+0122 ]
+	lda ,x 83
+	sta i [.word _global+0123 ]
+	lda ,x 84
+	sta i [.word _global+0124 ]
+	lda ,x 85
+	sta i [.word _global+0125 ]
+	lda ,x 86
+	sta i [.word _global+0126 ]
+	lda ,x 87
+	sta i [.word _global+0127 ]
+	lda ,x 88
+	sta i [.word _global+0130 ]
+	lda ,x 89
+	sta i [.word _global+0131 ]
+	lda ,x 90
+	sta i [.word _global+0132 ]
+	lda ,x 91
+	sta i [.word _global+0133 ]
+	lda ,x 92
+	sta i [.word _global+0134 ]
+	lda ,x 93
+	sta i [.word _global+0135 ]
+	lda ,x 94
+	sta i [.word _global+0136 ]
+	lda ,x 95
+	sta i [.word _global+0137 ]
+	lda ,x 96
+	sta i [.word _global+0140 ]
+	lda ,x 97
+	sta i [.word _global+0141 ]
+	lda ,x 98
+	sta i [.word _global+0142 ]
+	lda ,x 99
+	sta i [.word _global+0143 ]
+	jmp LF4
+LF4:
+	lda ,x 100
+	sta i [.word _global+0144 ]
+	lda ,x 101
+	sta i [.word _global+0145 ]
+	lda ,x 102
+	sta i [.word _global+0146 ]
+	lda ,x 103
+	sta i [.word _global+0147 ]
+	lda ,x 104
+	sta i [.word _global+0150 ]
+	lda ,x 105
+	sta i [.word _global+0151 ]
+	lda ,x 106
+	sta i [.word _global+0152 ]
+	lda ,x 107
+	sta i [.word _global+0153 ]
+	lda ,x 108
+	sta i [.word _global+0154 ]
+	lda ,x 109
+	sta i [.word _global+0155 ]
+	lda ,x 110
+	sta i [.word _global+0156 ]
+	lda ,x 111
+	sta i [.word _global+0157 ]
+	lda ,x 112
+	sta i [.word _global+0160 ]
+	lda ,x 113
+	sta i [.word _global+0161 ]
+	lda ,x 114
+	sta i [.word _global+0162 ]
+	lda ,x 115
+	sta i [.word _global+0163 ]
+	lda ,x 116
+	sta i [.word _global+0164 ]
+	lda ,x 117
+	sta i [.word _global+0165 ]
+	lda ,x 118
+	sta i [.word _global+0166 ]
+	lda ,x 119
+	sta i [.word _global+0167 ]
+	jmp LF5
+LF5:
+	lda ,x 120
+	sta i [.word _global+0170 ]
+	lda ,x 121
+	sta i [.word _global+0171 ]
+	lda ,x 122
+	sta i [.word _global+0172 ]
+	lda ,x 123
+	sta i [.word _global+0173 ]
+	lda ,x 124
+	sta i [.word _global+0174 ]
+	lda ,x 125
+	sta i [.word _global+0175 ]
+	lda ,x 126
+	sta i [.word _global+0176 ]
+	copy sx da
+	aaa 0177
+	copy sa dx
+	lda ,x 0
+	sta i [.word _global+0177 ]
+	lda ,x 1
+	sta i [.word _global+0200 ]
+	lda ,x 2
+	sta i [.word _global+0201 ]
+	jmp L264
+L264:
+	ldt i [.word _global]		# opltype name
+	saa 01		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L263 ]
+	jmp L266
+L266:
+	saa 01		# opltype char con
+	sta i [.word LL252_ovf+00]		# reg-mem int 
+	jmp i [.word L253 ]
+L263:
+	ldt i [.word _global+0201]		# opltype name
+	lda [.word 0202]
+	jmp L268
+L268:
+	# opltype char con
+	skp dt ueq sa
+	jmp i [.word L265 ]
+	jmp L270
+L270:
+	saa 02		# opltype char con
+	sta i [.word LL252_ovf+00]		# reg-mem int 
+	jmp i [.word L253 ]
+L265:
+	stz i [.word LL252_ovf+00]		# 0->mem int
+	jmp i [.word L253 ]
+L253:
+	lda i [.word LL252_ovf+00]		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L273:
+L269:
+L272:
+	jpl i [.word _test]
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L271 ]
+L271:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.comm _global,0404

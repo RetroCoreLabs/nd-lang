@@ -1383,14 +1383,14 @@ struct optab table[] = {
 { LS,	INAREG,
 	SAREG,	TWORD|TPOINT,
 	SONE,	TANY,
-		NEEDS(NOLEFT(RegX)),	RLEFT,
+		NEEDS(NEVER(RegX)),	RLEFT,
 		"	shAL zin ZG\n", },
 
 /* left shift by constant */
 { LS,	INAREG,
 	SAREG,	TWORD|TPOINT,
 	SCON,	TANY,
-		NEEDS(NOLEFT(RegX)),	RLEFT,
+		NEEDS(NEVER(RegX)),	RLEFT,
 		"	shAL zin ZG\n", },
 
 /* left shift by variable (helper function) */
@@ -1404,14 +1404,14 @@ struct optab table[] = {
 { RS,	INAREG,
 	SAREG,	TSWORD,
 	SCON,	TANY,
-		NEEDS(NOLEFT(RegX)),	RLEFT,
+		NEEDS(NEVER(RegX)),	RLEFT,
 		"	shAL Zg\n", },
 
 /* right shift unsigned by constant (logical, zero fill) */
 { RS,	INAREG,
 	SAREG,	TUWORD,
 	SCON,	TANY,
-		NEEDS(NOLEFT(RegX)),	RLEFT,
+		NEEDS(NEVER(RegX)),	RLEFT,
 		"	shAL zin Zg\n", },
 
 /* right shift signed by variable (helper function) */
