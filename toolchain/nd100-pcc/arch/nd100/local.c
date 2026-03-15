@@ -299,6 +299,17 @@ clocal(P1ND *p)
 			extract_to_temp(&p->n_left);
 		}
 		/*
+		 * Long -> double: extract long operand to TEMP.
+		 */
+		l = p->n_left;
+		if ((p->n_type == FLOAT || p->n_type == DOUBLE ||
+		    p->n_type == LDOUBLE) &&
+		    (l->n_type == LONG || l->n_type == ULONG) &&
+		    l->n_op != OREG && l->n_op != NAME &&
+		    l->n_op != TEMP) {
+			extract_to_temp(&p->n_left);
+		}
+		/*
 		 * Double -> int: extract double operand to TEMP
 		 * so it's loaded from memory via LDF before DNZ.
 		 */

@@ -746,6 +746,55 @@ zzzcode(NODE *p, int c)
 		}
 		break;
 
+	case 'm': /* long in memory -> double via NLZ */
+		/*
+		 * Convert 32-bit long (2 words at AL/UL) to 48-bit FP.
+		 * MSW * 65536.0 + unsigned(LSW).
+		 * NLZ treats A as signed, so for LSW >= 32768 we
+		 * add 65536.0 to correct the sign.
+		 */
+		{
+			int flab, skip, f2;
+
+			flab = getlab2();
+
+			/* MSW -> FP */
+			expand(p, 0, "	lda AL\n");
+			printf("	nlz 020\n");
+			/* save to scratch */
+			printf("	stf ,b %d\n", stkcallpos);
+
+			/* LSW -> unsigned FP */
+			expand(p, 0, "	lda UL\n");
+			printf("	nlz 020\n");
+			/* if NLZ produced negative (bit 15 set),
+			 * the unsigned value needs +65536.0 */
+			skip = getlab2();
+			printf("	bskp one 0170 dt\n");
+			printf("	  jmp " LABFMT "\n", skip);
+			printf("	fad i [.word " LABFMT
+			    " ]\n", flab);
+			deflab(skip);
+
+			/* save LSW FP, load MSW FP, mul 65536, add */
+			printf("	stf ,b %d\n", stkcallpos + 3);
+			printf("	ldf ,b %d\n", stkcallpos);
+			printf("	fmu i [.word " LABFMT
+			    " ]\n", flab);
+			printf("	fad ,b %d\n", stkcallpos + 3);
+
+			/* literal fence + 65536.0 constant */
+			f2 = getlab2();
+			printf("	jmp " LABFMT "\n", f2);
+			deflab(flab);
+			/* 65536.0 = T:040021 A:0100000 D:0 */
+			printf("	.word 040021\n");
+			printf("	.word 0100000\n");
+			printf("	.word 0\n");
+			deflab(f2);
+		}
+		break;
+
 	case 'p': /* emit STF in a FUNARG (double/float) */
 		printf("\tstf ,b %d\n", stkcallpos + p->n_rval);
 		break;

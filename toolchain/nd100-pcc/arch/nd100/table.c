@@ -145,6 +145,13 @@ struct optab table[] = {
 		"	lda AL\n"
 		"	nlz 020\n", },
 
+/* long in memory -> double: Zm zzzcode handles 32-bit conversion */
+{ SCONV,	INCREG,
+	SOREG|SNAME,	TLONG|TULONG,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NREG(C,1), NRES(RegADT)),	RESC1,
+		"Zm", },
+
 /* double -> int in A: DNZ */
 { SCONV,	INAREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
