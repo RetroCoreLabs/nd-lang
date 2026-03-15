@@ -1,0 +1,51 @@
+	.file "384_sort_charptr_sub.c"
+	.text
+	.globl _test_charptr_sub
+_test_charptr_sub:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L259:
+L257:
+L253:
+L254:
+	ldd ,b -4
+	std ,b -63
+	jpl i [.word _somefunc]
+	copy st da # cp2wp
+	sat 0377		# opltype char con
+	skp da eql st
+	jmp i [.word L261 ]
+	jmp L256
+L256:
+	ldt ,b -4
+	ldx ,b -3
+	lda [.word 01000]		# opltype
+	jpl i [.word cptr_sub ]
+	stt ,b -4
+	stx ,b -3
+	jmp i [.word L259 ]
+L261:
+	lda ,b -4		# opltype oreg
+	ldt i [.word _lspace]		# opltype name
+	rsub st da	# opsimp
+	sta ,b -2		# reg-mem int 
+	sta ,b -5		# reg-mem int 
+	jmp i [.word L255 ]
+L255:
+	lda ,b -5		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L269:
+L265:
+L266:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L267 ]
+L267:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.comm _lspace,02

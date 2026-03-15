@@ -292,6 +292,25 @@ clocal(P1ND *p)
 
 	case SCONV:
 		/*
+		 * Charptr -> int/unsigned: insert PCONV to
+		 * convert 2-word byte pointer to 1-word word
+		 * pointer first, then the SCONV is int->int.
+		 * Without this, TEMP nodes of PTR UCHAR type
+		 * have no findleaf template for SAREG cookie.
+		 * Only for TEMP/call results, not for OREGs
+		 * which go through different paths.
+		 */
+		l = p->n_left;
+		if ((p->n_type <= UNSIGNED) &&
+		    ISPTR(l->n_type) &&
+		    (BTYPE(l->n_type) == CHAR ||
+		     BTYPE(l->n_type) == UCHAR) &&
+		    (l->n_op == TEMP || l->n_op == CALL ||
+		     l->n_op == UCALL || l->n_op == STCALL)) {
+			p->n_left = block(PCONV, l, NULL,
+			    INCREF(INT), l->n_df, l->n_ap);
+		}
+		/*
 		 * Long -> char/uchar: split into long -> int, int -> char.
 		 * Direct long-to-char has no table entry; both sub-steps
 		 * have well-tested entries already.
