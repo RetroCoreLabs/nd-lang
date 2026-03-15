@@ -977,13 +977,18 @@ level3:
 	 *
 	 * Pattern: b[0][j+1] = a[j]  (2D char array indexing)
 	 */
-	if (o == ASSIGN &&
-	    (p->n_type == CHAR || p->n_type == UCHAR) &&
-	    l->n_op == UMUL && r->n_op == UMUL &&
-	    is_nontrivial(r)) {
-		TWORD lt = l->n_left->n_type;
-		TWORD rt = r->n_left->n_type;
-		if (needs_classb(lt) && needs_classb(rt)) {
+	{
+		P1ND *rr = r;
+		/* Unwrap SCONV to find the UMUL */
+		if (rr->n_op == SCONV && rr->n_left)
+			rr = rr->n_left;
+		if (o == ASSIGN &&
+		    (p->n_type == CHAR || p->n_type == UCHAR) &&
+		    l->n_op == UMUL && rr->n_op == UMUL &&
+		    is_nontrivial(r)) {
+			TWORD lt = l->n_left->n_type;
+			TWORD rt = rr->n_left->n_type;
+			if (needs_classb(lt) && needs_classb(rt)) {
 #ifdef PCC_DEBUG
 			if (xdebug)
 				printf("classb_reduce L4: extracting "
@@ -992,6 +997,7 @@ level3:
 #endif
 			extract_to_temp(&p->n_right);
 			return p;
+		}
 		}
 	}
 
