@@ -1365,7 +1365,6 @@ zzzcode(NODE *p, int c)
 		lzero(p);
 		break;
 
-
 	default:
 		comperr("zzzcode %c", c);
 	}
@@ -1468,7 +1467,7 @@ conput(FILE *fp, NODE *p)
 		return;
 
 	default:
-		comperr("illegal conput, p %p", p);
+		comperr("illegal conput, p %p op %d", p, p->n_op);
 	}
 }
 
@@ -1570,15 +1569,6 @@ adrput(FILE *io, NODE *p)
 			fprintf(io, "i [.word " STABLBL "_ovf+0%o]",
 			    spill_label, adj);
 		} else {
-			/*
-			 * ND100 only supports B and X as OREG base
-			 * registers (,b N and ,x N addressing modes).
-			 * A or T base registers occur when the MIP
-			 * NLEFT(RegX) mechanism has moved the value
-			 * to X (emitting copy sR dx) but failed to
-			 * update the OREG node's base register field.
-			 * Emit ,x instead.
-			 */
 			int base = regno(p);
 			if (base == RegA || base == RegT)
 				base = RegX;
@@ -1598,6 +1588,73 @@ adrput(FILE *io, NODE *p)
 
 	case PCONV:
 		printf("%c", rnames[regno(p)][0]);
+		break;
+
+	case UMUL:
+		/*
+		 * UMUL reaching adrput means the address couldn't be
+		 * formed as an OREG (e.g., absolute memory-mapped
+		 * variables like the BSD u-area at 0xE400).
+		 * Compute the effective address and emit indirect.
+		 */
+		/*
+		 * UMUL reaching adrput: absolute-address memory
+		 * (like BSD u-area at 0xE400).  Emit as indirect
+		 * P-relative addressing: i [.word addr].
+		 * Use conput for the address (not adrput, which
+		 * would add another i [.word] wrapper).
+		 */
+		{
+			NODE *child = p->n_left;
+			CONSZ addr;
+
+			if (child->n_op == REG) {
+				/* Address in register: use ,R 0 */
+				printf(",%s 0",
+				    rnames[child->n_rval]);
+			} else if (child->n_op == ICON ||
+			    child->n_op == NAME) {
+				printf("i [.word ");
+				conput(io, child);
+				printf(" ]");
+			} else if (child->n_op == PLUS &&
+			    child->n_right->n_op == ICON) {
+				NODE *l = child->n_left;
+				int off = (int)getlval(
+				    child->n_right);
+				if (l->n_op == REG) {
+					int r = l->n_rval;
+					if (r == RegA || r == RegT)
+						r = RegX;
+					if (off >= -128 && off <= 127)
+						printf(",%s %d",
+						    rnames[r], off);
+					else {
+						/*
+						 * Large offset: add to
+						 * register inline.
+						 * NOTE: clobbers the reg.
+						 */
+						printf(",%s 0\n",
+						    rnames[r]);
+					}
+				} else if (l->n_op == NAME ||
+				    l->n_op == ICON) {
+					CONSZ lv_save = getlval(l);
+					setlval(l, lv_save + off);
+					printf("i [.word ");
+					conput(io, l);
+					printf(" ]");
+					setlval(l, lv_save);
+				} else {
+					comperr("UMUL adrput: PLUS "
+					    "L.op=%d", l->n_op);
+				}
+			} else {
+				comperr("UMUL adrput: child op=%d",
+				    child->n_op);
+			}
+		}
 		break;
 
 	default:
@@ -1628,6 +1685,194 @@ sumasz(NODE *p, void *v)
 		maxargsz = ap->iarg(0);
 }
 
+/*
+ * CLASSB register demotion: when a function has >2 char*
+ * TEMPs (register candidates), demote the least-used ones
+ * to stack OREGs.  This prevents the register allocator from
+ * trying to fit 3+ CLASSB pairs into 2 hardware pairs, which
+ * causes an infinite spill loop.
+ *
+ * Strategy: count frequency of each CLASSB TEMP. Keep the 2
+ * most frequently used in registers, demote the rest to stack.
+ * This matches the Data General Nova approach (1 pair = 1 max
+ * register charptr variable).
+ */
+#define MAX_CLASSB_TEMPS 32
+
+struct classb_info {
+	int tnum;	/* TEMP number */
+	int freq;	/* use count */
+};
+
+static struct classb_info classb_temps[MAX_CLASSB_TEMPS];
+static int nclassb;
+static int classb_cooccur;	/* 2+ CLASSB TEMPs in same tree */
+
+static void
+count_classb(NODE *p, void *arg)
+{
+	int i, tnum;
+
+	if (p->n_op != TEMP)
+		return;
+	if (gclass(p->n_type) != CLASSB || !ISPTR(p->n_type))
+		return;
+	{
+		TWORD bt = BTYPE(p->n_type);
+		if (bt != CHAR && bt != UCHAR && bt != VOID)
+			return;
+	}
+
+	tnum = regno(p);
+	for (i = 0; i < nclassb; i++) {
+		if (classb_temps[i].tnum == tnum) {
+			classb_temps[i].freq++;
+			return;
+		}
+	}
+	if (nclassb < MAX_CLASSB_TEMPS) {
+		classb_temps[nclassb].tnum = tnum;
+		classb_temps[nclassb].freq = 1;
+		nclassb++;
+	}
+}
+
+/*
+ * Check if a single expression tree references 2+ distinct
+ * CLASSB TEMPs.  If so, they overlap in liveness and with
+ * only 2 CLASSB pairs available, any CLASSA node at that
+ * point will have 2 CLASSB neighbors -> uncolorable.
+ */
+static int tree_classb_ids[MAX_CLASSB_TEMPS];
+static int tree_nclassb;
+
+static void
+tree_count_classb(NODE *p, void *arg)
+{
+	int i, tnum;
+
+	if (p->n_op != TEMP)
+		return;
+	if (gclass(p->n_type) != CLASSB || !ISPTR(p->n_type))
+		return;
+
+	tnum = regno(p);
+	for (i = 0; i < tree_nclassb; i++) {
+		if (tree_classb_ids[i] == tnum)
+			return;
+	}
+	if (tree_nclassb < MAX_CLASSB_TEMPS)
+		tree_classb_ids[tree_nclassb++] = tnum;
+}
+
+/* Map from TEMP number to stack offset for demoted TEMPs */
+static int demote_map[MAX_CLASSB_TEMPS][2]; /* [tnum, offset] */
+static int ndemote_map;
+
+static void
+demote_classb(NODE *p, void *arg)
+{
+	int i, tnum;
+
+	if (p->n_op != TEMP)
+		return;
+
+	tnum = regno(p);
+	for (i = 0; i < ndemote_map; i++) {
+		if (demote_map[i][0] == tnum) {
+			/* Convert TEMP to OREG on stack */
+			p->n_op = OREG;
+			p->n_rval = FPREG;
+			setlval(p, demote_map[i][1]);
+			return;
+		}
+	}
+}
+
+static void
+classb_demote_excess(struct interpass *ipole)
+{
+	struct interpass *ip;
+	int i, j, worst, worst_idx;
+	int ndemoted = 0;
+
+	nclassb = 0;
+	classb_cooccur = 0;
+
+	/* Phase 1: count CLASSB TEMP frequencies */
+	DLIST_FOREACH(ip, ipole, qelem) {
+		if (ip->type != IP_NODE)
+			continue;
+		walkf(ip->ip_node, count_classb, 0);
+	}
+
+	if (nclassb <= 1)
+		return;	/* 0 or 1 pair, no demotion needed */
+
+	/*
+	 * Phase 1b: check for co-occurrence of 2+ CLASSB TEMPs
+	 * in a single expression tree.  If found, even 2 TEMPs
+	 * exceed the machine's capacity (2 CLASSB pairs = all
+	 * 4 AREG, no room for CLASSA nodes at that point).
+	 */
+	if (nclassb == 2) {
+		DLIST_FOREACH(ip, ipole, qelem) {
+			if (ip->type != IP_NODE)
+				continue;
+			tree_nclassb = 0;
+			walkf(ip->ip_node, tree_count_classb, 0);
+			if (tree_nclassb >= 2) {
+				classb_cooccur = 1;
+				break;
+			}
+		}
+		if (!classb_cooccur)
+			return;	/* 2 TEMPs never overlap, OK */
+	}
+
+	/*
+	 * Phase 2: keep the top N highest-frequency TEMPs.
+	 * N = 1 if co-occurrence detected (2 pairs too tight),
+	 * N = 2 otherwise (3+ TEMPs but no overlap problem).
+	 * Demote the rest to stack OREGs.
+	 */
+	ndemote_map = 0;
+	{
+		int keep = classb_cooccur ? 1 : 2;
+		while (nclassb - ndemoted > keep) {
+			worst = 999999;
+			worst_idx = -1;
+			for (i = 0; i < nclassb; i++) {
+				if (classb_temps[i].freq < 0)
+					continue;
+				if (classb_temps[i].freq < worst) {
+					worst = classb_temps[i].freq;
+					worst_idx = i;
+				}
+			}
+			if (worst_idx < 0)
+				break;
+
+			classb_temps[worst_idx].freq = -1;
+			j = freetemp(2);  /* 2 words for char* */
+			demote_map[ndemote_map][0] =
+			    classb_temps[worst_idx].tnum;
+			demote_map[ndemote_map][1] = j;
+			ndemote_map++;
+			ndemoted++;
+		}
+	}
+
+	/* Phase 3: walk all trees and convert demoted TEMPs */
+	if (ndemote_map > 0) {
+		DLIST_FOREACH(ip, ipole, qelem) {
+			if (ip->type != IP_NODE)
+				continue;
+			walkf(ip->ip_node, demote_classb, 0);
+		}
+	}
+}
+
 void
 myreader(struct interpass *ipole)
 {
@@ -1636,6 +1881,7 @@ myreader(struct interpass *ipole)
 
 	if (x2debug)
 		printip(ipole);
+
 	DLIST_FOREACH(ip, ipole, qelem) {
 		if (ip->type != IP_NODE)
 			continue;
@@ -1643,20 +1889,35 @@ myreader(struct interpass *ipole)
 	}
 
 	/*
+	 * CLASSB register pressure reduction: demote excess
+	 * char* TEMPs to stack OREGs before register allocation.
+	 */
+	classb_demote_excess(ipole);
+
+	/*
 	 * Early spill detection: compute spill_active before
 	 * register allocation so that notoff() and offstar()
 	 * can accept far-zone B-relative OREGs.  The actual
 	 * .comm emission and label allocation happen later
 	 * in prologue().
+	 *
+	 * Use the INITIAL p2maxautooff (from pass1), not the
+	 * current value which may have grown from spill-loop
+	 * freetemp calls.  This prevents the spill mechanism
+	 * from activating mid-loop, which would change codegen
+	 * behavior and prevent convergence.
 	 */
-	actual_NNN = p2maxautooff + maxargsz;
-	if (actual_NNN < MIN_NNN)
-		actual_NNN = MIN_NNN;
-	if (actual_NNN > 127) {
-		spill_active = 1;
-		spill_near_limit = 127 - maxargsz;
-	} else {
-		spill_active = 0;
+	{
+		int initial_auto = p2env.epp->ipp_autos;
+		actual_NNN = initial_auto + maxargsz;
+		if (actual_NNN < MIN_NNN)
+			actual_NNN = MIN_NNN;
+		if (actual_NNN > 127) {
+			spill_active = 1;
+			spill_near_limit = 127 - maxargsz;
+		} else {
+			spill_active = 0;
+		}
 	}
 }
 
@@ -1749,11 +2010,20 @@ COLORMAP(int c, int *r)
 		if (r[CLASSC])
 			break;
 		if (r[CLASSB]) {
-			 if (r[CLASSB] == 1 && r[CLASSA] == 0)
+			/*
+			 * 2 CLASSB pairs (AD, TX) = 4 AREG regs.
+			 * 1 neighbor: uses 1 pair (2 AREG).  Free
+			 *   pair has 2 AREG → allow <=2 CLASSA.
+			 * 2 neighbors: uses both pairs (4 AREG).
+			 *   No free AREG → allow 0 CLASSA.
+			 */
+			if (r[CLASSB] == 1 && r[CLASSA] <= 2)
+				num = 1;
+			else if (r[CLASSB] == 2 && r[CLASSA] == 0)
 				num = 1;
 			break;
 		}
-		if (r[CLASSA] < 2)
+		if (r[CLASSA] < 4)
 			num = 1;
 		break;
 

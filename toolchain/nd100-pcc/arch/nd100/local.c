@@ -69,7 +69,6 @@ clocal(P1ND *p)
 		p1fwalk(p, eprint, 0);
 	}
 #endif
-
 	switch( o = p->n_op ){
 	case NAME:
 		/* handle variables */
@@ -155,6 +154,25 @@ clocal(P1ND *p)
 		 * Fix: emit the inner ASSIGN as a separate statement,
 		 * then assign a copy of the value to the outer target.
 		 */
+		/*
+		 * ASSIGN to absolute-address char member
+		 * (like u.u_error in the BSD u-area at 0xE400).
+		 * LHS is UMUL(PLUS(PCONV(ICON_absaddr), ICON_off)).
+		 * The PCONV(ICON) is the absolute base address.
+		 * Extract the whole PLUS to TEMP so pass2 forms
+		 * a proper OREG from it.
+		 * Only trigger for absolute addresses (ICON with
+		 * no symbol name), not regular struct members.
+		 */
+		l = p->n_left;
+		if (l->n_op == UMUL &&
+		    l->n_left->n_op == PLUS &&
+		    l->n_left->n_left->n_op == PCONV &&
+		    l->n_left->n_left->n_left->n_op == ICON &&
+		    l->n_left->n_left->n_left->n_sp == NULL &&
+		    l->n_left->n_right->n_op == ICON) {
+			extract_to_temp(&l->n_left);
+		}
 		if (p->n_right->n_op == ASSIGN) {
 			P1ND *inner, *val_copy;
 
@@ -307,6 +325,22 @@ clocal(P1ND *p)
 		    (l->n_type == LONG || l->n_type == ULONG) &&
 		    l->n_op != OREG && l->n_op != NAME &&
 		    l->n_op != TEMP) {
+			extract_to_temp(&p->n_left);
+		}
+		/*
+		 * Charptr -> int/unsigned cast: (int)cp where cp
+		 * is char*.  The char pointer is CLASSB (2 words).
+		 * The SCONV extracts the word address (CLASSA).
+		 * If the child is SCONV or has a CLASSB type,
+		 * extract it to TEMP to complete the CLASSB→CLASSA
+		 * conversion as a separate statement, shortening
+		 * the CLASSB live range.  Fixes expressions like
+		 * (cnt | (int)cp | (int)iov->base) & 1.
+		 */
+		l = p->n_left;
+		if ((p->n_type == INT || p->n_type == UNSIGNED) &&
+		    l->n_op == SCONV &&
+		    needs_classb(l->n_left->n_type)) {
 			extract_to_temp(&p->n_left);
 		}
 		/*
@@ -524,15 +558,17 @@ cleanary(TWORD t)
 
 /*
  * Check if a tree contains operations that need extra registers
- * when used as a char array index (AND, OR, ER, MUL, or any
- * binary op with two non-leaf children).
+ * when used as a char array index (AND, OR, ER, RS, LS, MUL).
+ * Used to detect index computations like `c & 0377` or `c >> 3`
+ * in char array accesses that create CLASSB register pressure.
  */
 static int
 has_complex_index(P1ND *p)
 {
 	if (p == NULL)
 		return 0;
-	if (p->n_op == AND || p->n_op == OR || p->n_op == ER)
+	if (p->n_op == AND || p->n_op == OR || p->n_op == ER ||
+	    p->n_op == RS || p->n_op == LS)
 		return 1;
 	/* MUL/DIV but NOT PMCONV scaling by 1 */
 	if (p->n_op == MUL || p->n_op == DIV) {
@@ -767,7 +803,6 @@ classb_reduce(P1ND *p, int max)
 	    o == FUNARG || o == CALL || o == UCALL ||
 	    o == PLUSEQ || o == MINUSEQ ||
 	    o == MULEQ || o == DIVEQ || o == MODEQ ||
-	    o == ANDEQ || o == OREQ || o == EREQ ||
 	    o == LSEQ || o == RSEQ ||
 	    o == QUEST || o == COLON || o == FORCE)
 		return p;
@@ -923,6 +958,81 @@ level3:
 			extract_to_temp(&p->n_right);
 			return p;
 		}
+	}
+
+	/*
+	 * Level 5: ASSIGN to char UMUL where the RHS contains
+	 * a charptr dereference inside an OR/AND/ER expression.
+	 *
+	 * Pattern: ep[c>>3] |= bittab[c&07]
+	 * Tree: ASSIGN(UMUL(ep+idx), OR(UMUL(ep+idx), UMUL(bittab+idx)))
+	 * The |= expands to read-modify-write with 3 charptr accesses.
+	 * Extract the RHS to TEMP, and also extract the LHS UMUL
+	 * address if complex (has sub-expressions needing CLASSA).
+	 */
+	{
+		P1ND *inner_r = r;
+		/* Unwrap SCONV to find OR/AND/ER */
+		while (inner_r && inner_r->n_op == SCONV)
+			inner_r = inner_r->n_left;
+		if (o == ASSIGN &&
+		    (p->n_type == CHAR || p->n_type == UCHAR) &&
+		    l->n_op == UMUL && is_nontrivial(r) &&
+		    needs_classb(l->n_left->n_type) &&
+		    inner_r != NULL &&
+		    (inner_r->n_op == OR || inner_r->n_op == AND ||
+		     inner_r->n_op == ER) &&
+		    subtree_has_umul(inner_r)) {
+#ifdef PCC_DEBUG
+			if (xdebug)
+				printf("classb_reduce L5: extracting "
+				    "RHS with nested charptr deref\n");
+#endif
+			extract_to_temp(&p->n_right);
+			/*
+			 * Also extract the LHS UMUL address if it
+			 * has non-trivial sub-expressions (e.g.
+			 * shift, arithmetic).  Without this, the
+			 * CLASSB node for the char pointer address
+			 * can have 2+ CLASSA neighbors (the index
+			 * computation + the extracted RHS TEMP),
+			 * causing COLORMAP to reject it.
+			 */
+			l = p->n_left; /* refresh after extraction */
+			if (l->n_op == UMUL &&
+			    is_nontrivial(l->n_left)) {
+				extract_to_temp(&l->n_left);
+			}
+			return p;
+		}
+	}
+
+	/*
+	 * Level 6: AND/OR/ER where BOTH children are
+	 * SCONV(int, UMUL(char, charptr_expr)).  Each UMUL(char)
+	 * needs a CLASSB pair.  Two simultaneous = 2 pairs +
+	 * AREG for the AND/OR result = uncolorable.
+	 * Extract RHS to TEMP to serialize.
+	 *
+	 * Pattern: if (ep[c>>3] & bittab[c&07])
+	 * Only triggers for the EXACT SCONV(UMUL(char)) pattern
+	 * to avoid false positives.
+	 */
+	if ((o == AND || o == OR || o == ER) &&
+	    l->n_op == SCONV && r->n_op == SCONV &&
+	    l->n_left != NULL && r->n_left != NULL &&
+	    l->n_left->n_op == UMUL && r->n_left->n_op == UMUL &&
+	    (l->n_left->n_type == CHAR || l->n_left->n_type == UCHAR) &&
+	    (r->n_left->n_type == CHAR || r->n_left->n_type == UCHAR) &&
+	    is_nontrivial(l->n_left) && is_nontrivial(r->n_left)) {
+#ifdef PCC_DEBUG
+		if (xdebug)
+			printf("classb_reduce L6: extracting "
+			    "RHS charptr deref from "
+			    "AND/OR expr\n");
+#endif
+		extract_to_temp(&p->n_right);
+		return p;
 	}
 
 	return p;

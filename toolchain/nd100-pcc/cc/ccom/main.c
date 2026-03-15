@@ -254,6 +254,9 @@ main(int argc, char *argv[])
 
 		case 'v':
 			printf("ccom: %s\n", VERSSTR);
+#ifdef BUILD_DATE
+			printf("build: %s\n", BUILD_DATE);
+#endif
 			break;
 
 		case '?':

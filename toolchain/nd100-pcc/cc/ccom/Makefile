@@ -155,7 +155,7 @@ local2.o: $(MDIR)/local2.c
 	$(CC) $(CF1) $(CFLAGS) $(CPPFLAGS) -c -o $@ $(MDIR)/local2.c
 
 main.o: $(srcdir)/main.c
-	$(CC) $(CF0) $(CFLAGS) $(CPPFLAGS) -c -o $@ $(srcdir)/main.c
+	$(CC) $(CF0) $(CFLAGS) $(CPPFLAGS) -DBUILD_DATE="\"$$(date '+%Y-%m-%d %H:%M:%S')\"" -c -o $@ $(srcdir)/main.c
 
 main2.o: $(srcdir)/main.c
 	$(CC) $(CF1) $(CFLAGS) $(CPPFLAGS) -c -o $@ $(srcdir)/main.c

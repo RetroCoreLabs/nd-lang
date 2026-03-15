@@ -1,0 +1,154 @@
+	.file "371_colormap_charptr_cast.c"
+	.text
+	.globl _uiomove
+_uiomove:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L257:
+L253:
+L254:
+	ldx ,b 5		# opltype oreg
+	lda ,x 2		# umul
+	sta ,b -2		# reg-mem int 
+	copy sa dt
+	lda ,b 4		# opltype oreg
+	skp da lst st
+	jmp i [.word L259 ]
+	jmp L256
+L256:
+	lda ,b 4		# opltype oreg
+	sta ,b -2		# reg-mem int 
+L259:
+	lda ,b -2		# opltype oreg
+	ldt ,b 2		# opltype oreg
+	rora st da	# opsimp
+	ldx ,b 5		# opltype oreg
+	ldt ,x 0		# umul
+	rora st da	# opsimp
+	sat 01		# opltype char con
+	rand st da	# opsimp
+	skp da ueq 0
+	jmp i [.word L261 ]
+	jmp L258
+L258:
+	lda ,b 6		# opltype oreg
+	skp da eql 0
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	lda ,b -2		# opltype oreg
+	sta ,b -59
+	ldx ,b 5		# opltype oreg
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	stt ,b -61
+	stx ,b -60
+	ldd ,b 2
+	std ,b -63
+	jpl i [.word _copyout]
+	jmp i [.word L265 ]
+L263:
+	lda ,b -2		# opltype oreg
+	sta ,b -59
+	ldd ,b 2
+	std ,b -61
+	ldx ,b 5		# opltype oreg
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	stt ,b -63
+	stx ,b -62
+	jpl i [.word _copyin]
+L261:
+L265:
+	ldx ,b 5		# opltype oreg
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	lda ,b -2		# opltype oreg
+	radd sa dx
+	stt ,b -4
+	stx ,b -3
+	ldt ,b 5		# opltype oreg
+	ldd ,b -4
+	copy st dx
+	std ,x 0
+	ldt ,b 2
+	ldx ,b 3
+	lda ,b -2		# opltype oreg
+	radd sa dx
+	stt ,b 2
+	stx ,b 3
+	stz ,b -5		# 0->mem int
+	jmp i [.word L255 ]
+L255:
+	lda ,b -5		# opltype oreg
+	jmp i [.word cret ]
+	.globl _copyout
+_copyout:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L271:
+L267:
+L268:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L269 ]
+L269:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.globl _copyin
+_copyin:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L277:
+L273:
+L274:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L275 ]
+L275:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L285:
+L281:
+L282:
+	rclr dx
+	copy sb dt
+	saa 014		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -9
+	stx ,b -8
+	saa 05		# opltype char con
+	sta ,b -7		# reg-mem int 
+	saa 00		# opltype char con
+	sta ,b -59
+	copy sb da
+	aaa -(011)
+	sta ,b -60
+	saa 012		# opltype char con
+	sta ,b -61
+	rclr dx
+	copy sb dt
+	saa 014		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -63
+	stx ,b -62
+	jpl i [.word _uiomove]
+	skp da ueq 0
+	jmp i [.word L287 ]
+	jmp L284
+L284:
+	saa 01		# opltype char con
+	sta ,b -10		# reg-mem int 
+	jmp i [.word L283 ]
+L287:
+	stz ,b -10		# 0->mem int
+	jmp i [.word L283 ]
+L283:
+	lda ,b -10		# opltype oreg
+	jmp i [.word cret ]

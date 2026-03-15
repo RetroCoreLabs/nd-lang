@@ -1,28 +1,27 @@
-/* Test: shift operations must not generate shx instruction */
-/* Bug 017: struct member * 8 needs sha, not shx */
-struct proc { struct proc *p_nxt; int p_cpu; int p_nice; };
-struct proc procs[2];
-struct proc *allproc;
+/* Test: shift must not generate shx instruction */
+/* Bug: NOLEFT(RegX) was weak, allocator could put value in X */
+struct p { struct p *next; int cpu; int nice; };
+struct p procs[1];
+struct p *all;
 test()
 {
-	register struct proc *p;
+	register struct p *p;
 	register int a;
-	for (p = allproc; p != 0; p = p->p_nxt) {
-		a = (p->p_cpu & 0377) * 8 / 10 + p->p_nice;
+	for (p = all; p != 0; p = p->next) {
+		a = (p->cpu & 0377) * 8 / 10 + p->nice;
 		if (a < 0) a = 0;
 		if (a > 255) a = 255;
-		p->p_cpu = a;
+		p->cpu = a;
 	}
 	return 0;
 }
 int main()
 {
-	procs[0].p_nxt = 0;
-	procs[0].p_cpu = 200;
-	procs[0].p_nice = 5;
-	allproc = &procs[0];
+	procs[0].next = 0;
+	procs[0].cpu = 200;
+	procs[0].nice = 5;
+	all = &procs[0];
 	test();
-	/* (200 & 0377) * 8 / 10 + 5 = 1600/10+5 = 165 */
-	if (procs[0].p_cpu != 165) return 1;
+	if (procs[0].cpu != 165) return 1;
 	return 0;
 }

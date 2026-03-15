@@ -1507,6 +1507,19 @@ addcase(P1ND *p)
 	if (DEUNSIGN(swpole->type) != DEUNSIGN(p->n_type)) {
 		val = glval(p);
 		p = makety(p, mkqtyp(swpole->type));
+		/*
+		 * Unwrap pointer casts of constants: case
+		 * ((int(*)())0) produces SCONV(ICON) or
+		 * PCONV(ICON) after makety.  The ICON value
+		 * is the actual case constant.
+		 */
+		while ((p->n_op == PCONV || p->n_op == SCONV) &&
+		    p->n_left->n_op == ICON) {
+			P1ND *ic = p->n_left;
+			ic->n_type = p->n_type;
+			p1nfree(p);
+			p = ic;
+		}
 		if (p->n_op != ICON)
 			cerror("could not cast case value to type of switch "
 			       "expression");

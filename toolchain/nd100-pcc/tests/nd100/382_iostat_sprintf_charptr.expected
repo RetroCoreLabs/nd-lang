@@ -1,0 +1,65 @@
+	.file "382_iostat_sprintf_charptr.c"
+	.text
+	.globl _cast_charptr
+_cast_charptr:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L253:
+L249:
+L250:
+	ldd ,b 2
+	std ,b -4
+	# reg-mem long
+	jmp i [.word L251 ]
+L251:
+	ldd ,b -4
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L261:
+L257:
+L258:
+	rclr dx
+	copy sb dt
+	saa 0101		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 06		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -63
+	stx ,b -62
+	jpl i [.word _cast_charptr]
+	std ,b -5
+	# reg-mem long
+	ldd ,b -5
+	skp da ueq 0
+	skp dd eql 0
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	saa 01		# opltype char con
+	sta ,b -6		# reg-mem int 
+	jmp i [.word L259 ]
+L263:
+	stz ,b -6		# 0->mem int
+	jmp i [.word L259 ]
+L259:
+	lda ,b -6		# opltype oreg
+	jmp i [.word cret ]

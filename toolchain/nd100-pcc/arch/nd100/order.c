@@ -103,6 +103,12 @@ offstar(NODE *p, int shape)
 			return;
 		}
 	}
+	/*
+	 * Large offset or non-standard base: materialize the
+	 * full address into a register.  geninsn evaluates the
+	 * PLUS(base, offset) into a single register with offset 0.
+	 * The OREG then forms as (reg, 0) which is always valid.
+	 */
 	(void)geninsn(p, c);
 }
 
@@ -174,8 +180,11 @@ setbin(NODE *p)
 int
 setasg(NODE *p, int cookie)
 {
+	NODE *l;
+
 	if (x2debug)
 		printf("setasg(%p)\n", p);
+
 	return(0);
 }
 
