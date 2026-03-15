@@ -966,6 +966,34 @@ level3:
 		}
 	}
 
+	/*
+	 * Level 6: AND/OR/ER where BOTH children are
+	 * SCONV(int, UMUL(char, charptr_expr)).  Each UMUL(char)
+	 * needs a CLASSB pair.  Two simultaneous = 2 pairs +
+	 * AREG for the AND/OR result = uncolorable.
+	 * Extract RHS to TEMP to serialize.
+	 *
+	 * Pattern: if (ep[c>>3] & bittab[c&07])
+	 * Only triggers for the EXACT SCONV(UMUL(char)) pattern
+	 * to avoid false positives.
+	 */
+	if ((o == AND || o == OR || o == ER) &&
+	    l->n_op == SCONV && r->n_op == SCONV &&
+	    l->n_left != NULL && r->n_left != NULL &&
+	    l->n_left->n_op == UMUL && r->n_left->n_op == UMUL &&
+	    (l->n_left->n_type == CHAR || l->n_left->n_type == UCHAR) &&
+	    (r->n_left->n_type == CHAR || r->n_left->n_type == UCHAR) &&
+	    is_nontrivial(l->n_left) && is_nontrivial(r->n_left)) {
+#ifdef PCC_DEBUG
+		if (xdebug)
+			printf("classb_reduce L6: extracting "
+			    "RHS charptr deref from "
+			    "AND/OR expr\n");
+#endif
+		extract_to_temp(&p->n_right);
+		return p;
+	}
+
 	return p;
 }
 
