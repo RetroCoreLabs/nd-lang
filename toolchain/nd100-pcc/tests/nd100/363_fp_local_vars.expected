@@ -1,0 +1,104 @@
+	.file "363_fp_local_vars.c"
+L257:
+	.word 040001
+	.word 0140000
+	.word 00
+L259:
+	.word 040002
+	.word 0120000
+	.word 00
+L261:
+	.word 037777
+	.word 0100000
+	.word 00
+	.text
+	.globl _compute
+_compute:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L255:
+L251:
+L252:
+	ldf i [.word L257]		# fp load name
+	jmp L254
+L254:
+	stf ,b -4		# fp store oreg
+	ldf i [.word L259]		# fp load name
+	jmp L256
+L256:
+	stf ,b -7		# fp store oreg
+	ldf ,b -4		# fp load oreg
+	fmu ,b -7		# fp mul
+	stf ,b -10		# fp store oreg
+	ldf ,b -10		# fp load oreg
+	fad i [.word L261]		# fp add name
+	jmp L258
+L258:
+	stf ,b -13		# fp store oreg
+	ldf ,b -13		# fp load oreg
+	stf ,b -18		# fp store oreg
+	jmp i [.word L253 ]
+L253:
+	ldf ,b -18		# fp load oreg
+	jmp i [.word fcret ]
+L273:
+	.word 040003
+	.word 0100000
+	.word 00
+L277:
+	.word 040003
+	.word 0100000
+	.word 00
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L269:
+L265:
+L266:
+	saa 00		# opltype char con
+	sta ,b -63
+	jpl i [.word _compute]	# fp ucall
+	stf i [.word _g]		# fp store name
+	jmp L268
+L268:
+	ldf i [.word _g]		# fp load name
+	jmp L270
+L270:
+	fsb i [.word L273]	# fp cmp
+	bskp one 0170 dt
+	jmp i [.word L271 ]
+	jmp L272
+L272:
+	saa 01		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L267 ]
+L271:
+	ldf i [.word _g]		# fp load name
+	jmp L274
+L274:
+	fsb i [.word L277]	# fp cmp
+	bskp zro 0170 dt
+	jmp i [.word L275 ]
+	skp dt eql 0
+	jmp L276
+	skp da eql 0
+	jmp L276
+	skp dd eql 0
+	jmp L276
+	jmp i [.word L275 ]
+L276:
+	jmp L278
+L278:
+	saa 02		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L267 ]
+L275:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L267 ]
+L267:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.comm _g,06

@@ -1,0 +1,278 @@
+	.file "359_fp_negative_arith.c"
+L261:
+	.word 0140003
+	.word 0120000
+	.word 00
+L263:
+	.word 040002
+	.word 0140000
+	.word 00
+L267:
+	.word 0140002
+	.word 0100000
+	.word 00
+L271:
+	.word 0140002
+	.word 0100000
+	.word 00
+L273:
+	.word 0140002
+	.word 0140000
+	.word 00
+L275:
+	.word 0140003
+	.word 0100000
+	.word 00
+L279:
+	.word 040004
+	.word 0140000
+	.word 00
+L283:
+	.word 040004
+	.word 0140000
+	.word 00
+L285:
+	.word 0140002
+	.word 0140000
+	.word 00
+L289:
+	.word 0140003
+	.word 0100000
+	.word 00
+L293:
+	.word 0140003
+	.word 0100000
+	.word 00
+L295:
+	.word 0140007
+	.word 0144000
+	.word 00
+L297:
+	.word 0140005
+	.word 0144000
+	.word 00
+L301:
+	.word 0140007
+	.word 0113000
+	.word 00
+L305:
+	.word 0140007
+	.word 0113000
+	.word 00
+	.text
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L259:
+L255:
+L256:
+	ldf i [.word L261]		# fp load name
+	jmp L258
+L258:
+	stf i [.word _a]		# fp store name
+	jmp L260
+L260:
+	ldf i [.word L263]		# fp load name
+	jmp L262
+L262:
+	stf i [.word _b]		# fp store name
+	jmp L264
+L264:
+	ldf i [.word _a]		# fp load name
+	jmp L266
+L266:
+	fad i [.word _b]		# fp add name
+	jmp L268
+L268:
+	stf i [.word _c]		# fp store name
+	jmp L270
+L270:
+	ldf i [.word _c]		# fp load name
+	jmp L272
+L272:
+	fsb i [.word L267]	# fp cmp
+	bskp one 0170 dt
+	jmp i [.word L265 ]
+	jmp L274
+L274:
+	saa 01		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L257 ]
+L265:
+	ldf i [.word _c]		# fp load name
+	jmp L276
+L276:
+	fsb i [.word L271]	# fp cmp
+	bskp zro 0170 dt
+	jmp i [.word L269 ]
+	skp dt eql 0
+	jmp L278
+	skp da eql 0
+	jmp L278
+	skp dd eql 0
+	jmp L278
+	jmp i [.word L269 ]
+L278:
+	jmp L280
+L280:
+	saa 02		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L257 ]
+L269:
+	ldf i [.word L273]		# fp load name
+	jmp L282
+L282:
+	stf i [.word _a]		# fp store name
+	jmp L284
+L284:
+	ldf i [.word L275]		# fp load name
+	jmp L286
+L286:
+	stf i [.word _b]		# fp store name
+	jmp L288
+L288:
+	ldf i [.word _a]		# fp load name
+	jmp L290
+L290:
+	fmu i [.word _b]		# fp mul name
+	jmp L292
+L292:
+	stf i [.word _c]		# fp store name
+	jmp L294
+L294:
+	ldf i [.word _c]		# fp load name
+	jmp L296
+L296:
+	fsb i [.word L279]	# fp cmp
+	bskp one 0170 dt
+	jmp i [.word L277 ]
+	jmp L298
+L298:
+	saa 03		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L257 ]
+L277:
+	ldf i [.word _c]		# fp load name
+	jmp L300
+L300:
+	fsb i [.word L283]	# fp cmp
+	bskp zro 0170 dt
+	jmp i [.word L281 ]
+	skp dt eql 0
+	jmp L302
+	skp da eql 0
+	jmp L302
+	skp dd eql 0
+	jmp L302
+	jmp i [.word L281 ]
+L302:
+	jmp L304
+L304:
+	saa 04		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L257 ]
+L281:
+	ldf i [.word _c]		# fp load name
+	jmp L306
+L306:
+	fdv i [.word L285]		# fp div name
+	jmp L308
+L308:
+	stf i [.word _c]		# fp store name
+	jmp L310
+L310:
+	ldf i [.word _c]		# fp load name
+	jmp L312
+L312:
+	fsb i [.word L289]	# fp cmp
+	bskp one 0170 dt
+	jmp i [.word L287 ]
+	jmp L314
+L314:
+	saa 05		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L257 ]
+L287:
+	ldf i [.word _c]		# fp load name
+	jmp L316
+L316:
+	fsb i [.word L293]	# fp cmp
+	bskp zro 0170 dt
+	jmp i [.word L291 ]
+	skp dt eql 0
+	jmp L318
+	skp da eql 0
+	jmp L318
+	skp dd eql 0
+	jmp L318
+	jmp i [.word L291 ]
+L318:
+	jmp L320
+L320:
+	saa 06		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L257 ]
+L291:
+	ldf i [.word L295]		# fp load name
+	jmp L322
+L322:
+	stf i [.word _a]		# fp store name
+	jmp L324
+L324:
+	ldf i [.word L297]		# fp load name
+	jmp L326
+L326:
+	stf i [.word _b]		# fp store name
+	jmp L328
+L328:
+	ldf i [.word _a]		# fp load name
+	jmp L330
+L330:
+	fsb i [.word _b]		# fp sub name
+	jmp L332
+L332:
+	stf i [.word _c]		# fp store name
+	jmp L334
+L334:
+	ldf i [.word _c]		# fp load name
+	jmp L336
+L336:
+	fsb i [.word L301]	# fp cmp
+	bskp one 0170 dt
+	jmp i [.word L299 ]
+	jmp L338
+L338:
+	saa 07		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L257 ]
+L299:
+	ldf i [.word _c]		# fp load name
+	jmp L340
+L340:
+	fsb i [.word L305]	# fp cmp
+	bskp zro 0170 dt
+	jmp i [.word L303 ]
+	skp dt eql 0
+	jmp L342
+	skp da eql 0
+	jmp L342
+	skp dd eql 0
+	jmp L342
+	jmp i [.word L303 ]
+L342:
+	jmp L344
+L344:
+	saa 010		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L257 ]
+L303:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L257 ]
+L257:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.comm _a,06
+	.comm _b,06
+	.comm _c,06

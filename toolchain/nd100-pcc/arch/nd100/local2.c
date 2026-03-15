@@ -681,14 +681,14 @@ zzzcode(NODE *p, int c)
 				deflab(flab);
 				break;
 			case NE:
-				/* true if non-zero */
-				printf("\tskp dt ueq 0\n");
+				/* true if non-zero: branch if any != 0 */
+				printf("\tskp dt eql 0\n");
 				expand(p, 0,
 				    "	  jmp i [.word LC ]\n");
-				printf("\tskp da ueq 0\n");
+				printf("\tskp da eql 0\n");
 				expand(p, 0,
 				    "	  jmp i [.word LC ]\n");
-				printf("\tskp dd ueq 0\n");
+				printf("\tskp dd eql 0\n");
 				expand(p, 0,
 				    "	  jmp i [.word LC ]\n");
 				break;

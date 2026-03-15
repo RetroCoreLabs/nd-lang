@@ -177,11 +177,11 @@ L281:
 	jmp L312
 L312:
 	fsb i [.word _big]	# fp cmp
-	skp dt ueq 0
+	skp dt eql 0
 	jmp i [.word L283 ]
-	skp da ueq 0
+	skp da eql 0
 	jmp i [.word L283 ]
-	skp dd ueq 0
+	skp dd eql 0
 	jmp i [.word L283 ]
 	jmp L314
 L314:
