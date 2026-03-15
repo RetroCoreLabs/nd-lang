@@ -1119,6 +1119,7 @@ zzzcode(NODE *p, int c)
 	case 'P': /* struct assign: src addr in A, dest is B-relative OREG */
 		{
 			int sz, i, off;
+			int need_fence = 0;
 
 			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
 			if (ap == NULL)
@@ -1131,8 +1132,35 @@ zzzcode(NODE *p, int c)
 			/* dest is B-relative OREG */
 			off = (int)getlval(getlr(p, 'L'));
 			for (i = 0; i < sz; i++) {
+				int doff = off + i;
+				int drange = (doff >= -128 && doff <= 127);
 				printf("\tlda ,x %d\n", i);
-				printf("\tsta ,b %d\n", off + i);
+				if (spill_active &&
+				    doff < -(spill_near_limit)) {
+					printf("\tsta i [.word "
+					    STABLBL "_ovf+0%o]\n",
+					    spill_label,
+					    spill_p2max + doff);
+					need_fence = 1;
+				} else if (!drange) {
+					printf("\tcopy sa dt\n");
+					printf("\tcopy sb da\n");
+					printf("\taaa %d\n", doff);
+					printf("\tcopy sa dx\n");
+					printf("\tcopy st da\n");
+					printf("\tsta ,x 0\n");
+					/* restore X to source addr */
+					printf("\tcopy sd da\n");
+					printf("\taaa %d\n",
+					    -(doff) + i + 1);
+					printf("\tcopy sa dx\n");
+				} else
+					printf("\tsta ,b %d\n", doff);
+			}
+			if (need_fence) {
+				int f = getlab2();
+				printf("\tjmp " LABFMT "\n", f);
+				deflab(f);
 			}
 		}
 		break;
@@ -1149,8 +1177,29 @@ zzzcode(NODE *p, int c)
 
 			printf("\tcopy sa dx\n"); /* X = source addr */
 			for (i = 0; i < sz; i++) {
+				int doff = offset + i;
+				int drange = (doff >= -128 &&
+				    doff <= 127);
 				printf("\tlda ,x %d\n", i);
-				printf("\tsta ,b %d\n", offset + i);
+				if (spill_active &&
+				    doff < -(spill_near_limit)) {
+					printf("\tsta i [.word "
+					    STABLBL "_ovf+0%o]\n",
+					    spill_label,
+					    spill_p2max + doff);
+				} else if (!drange) {
+					printf("\tcopy sa dt\n");
+					printf("\tcopy sb da\n");
+					printf("\taaa %d\n", doff);
+					printf("\tcopy sa dx\n");
+					printf("\tcopy st da\n");
+					printf("\tsta ,x 0\n");
+					printf("\tcopy sd da\n");
+					printf("\taaa %d\n",
+					    -(doff) + i + 1);
+					printf("\tcopy sa dx\n");
+				} else
+					printf("\tsta ,b %d\n", doff);
 			}
 		}
 		break;
