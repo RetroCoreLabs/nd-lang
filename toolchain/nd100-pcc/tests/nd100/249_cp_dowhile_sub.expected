@@ -22,8 +22,9 @@ L259:
 	sta ,b -11		# reg-mem int 
 	lda ,b 6		# opltype oreg
 	ldt ,b -11		# opltype oreg
-	sht zin -01
-	rmpy st da
+	copy st dd
+	shd zin -01
+	rmpy sd da
 	copy sd da
 	sta ,b -12		# reg-mem int 
 	ldt ,b 2

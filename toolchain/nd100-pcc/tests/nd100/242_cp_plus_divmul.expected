@@ -16,8 +16,9 @@ L252:
 	sta ,b -4		# reg-mem int 
 	lda ,b 5		# opltype oreg
 	ldt ,b -4		# opltype oreg
-	sht zin -01
-	rmpy st da
+	copy st dd
+	shd zin -01
+	rmpy sd da
 	copy sd da
 	sta ,b -5		# reg-mem int 
 	ldt ,b 2

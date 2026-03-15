@@ -16,10 +16,11 @@ L259:
 	jmp i [.word L257 ]
 	jmp L252
 L252:
-	ldx ,b 2		# opltype oreg
-	lda ,b -2		# opltype oreg
-	sha zin 01
-	radd sa dx	# opsimp
+	lda ,b 2		# opltype oreg
+	ldt ,b -2		# opltype oreg
+	sht zin 01
+	radd st da	# opsimp
+	copy sa dx
 	ldt ,x 1		# umul
 	lda ,b -3		# opltype oreg
 	radd st da	# opsimp
