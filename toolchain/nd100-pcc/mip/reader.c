@@ -1684,6 +1684,14 @@ comperr(char *str, ...)
 	fprintf(stderr, "\n");
 	va_end(ap);
 
+	/*
+	 * Emit error marker to stdout (assembly output) so partial
+	 * output cannot be silently assembled.  Build systems that
+	 * redirect ccom output to a .s file will get an assembly
+	 * file that the assembler will reject.
+	 */
+	printf("COMPILER_ERROR\n");
+
 #ifdef PCC_DEBUG
 	if (nodepole && nodepole->n_op != FREE)
 		fwalk(nodepole, e2print, 0);
