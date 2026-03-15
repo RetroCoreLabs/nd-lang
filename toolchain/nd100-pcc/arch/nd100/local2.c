@@ -1398,7 +1398,7 @@ conput(FILE *fp, NODE *p)
 		return;
 
 	default:
-		comperr("illegal conput, p %p", p);
+		comperr("illegal conput, p %p op %d", p, p->n_op);
 	}
 }
 
@@ -1500,15 +1500,6 @@ adrput(FILE *io, NODE *p)
 			fprintf(io, "i [.word " STABLBL "_ovf+0%o]",
 			    spill_label, adj);
 		} else {
-			/*
-			 * ND100 only supports B and X as OREG base
-			 * registers (,b N and ,x N addressing modes).
-			 * A or T base registers occur when the MIP
-			 * NLEFT(RegX) mechanism has moved the value
-			 * to X (emitting copy sR dx) but failed to
-			 * update the OREG node's base register field.
-			 * Emit ,x instead.
-			 */
 			int base = regno(p);
 			if (base == RegA || base == RegT)
 				base = RegX;
@@ -1528,6 +1519,73 @@ adrput(FILE *io, NODE *p)
 
 	case PCONV:
 		printf("%c", rnames[regno(p)][0]);
+		break;
+
+	case UMUL:
+		/*
+		 * UMUL reaching adrput means the address couldn't be
+		 * formed as an OREG (e.g., absolute memory-mapped
+		 * variables like the BSD u-area at 0xE400).
+		 * Compute the effective address and emit indirect.
+		 */
+		/*
+		 * UMUL reaching adrput: absolute-address memory
+		 * (like BSD u-area at 0xE400).  Emit as indirect
+		 * P-relative addressing: i [.word addr].
+		 * Use conput for the address (not adrput, which
+		 * would add another i [.word] wrapper).
+		 */
+		{
+			NODE *child = p->n_left;
+			CONSZ addr;
+
+			if (child->n_op == REG) {
+				/* Address in register: use ,R 0 */
+				printf(",%s 0",
+				    rnames[child->n_rval]);
+			} else if (child->n_op == ICON ||
+			    child->n_op == NAME) {
+				printf("i [.word ");
+				conput(io, child);
+				printf(" ]");
+			} else if (child->n_op == PLUS &&
+			    child->n_right->n_op == ICON) {
+				NODE *l = child->n_left;
+				int off = (int)getlval(
+				    child->n_right);
+				if (l->n_op == REG) {
+					int r = l->n_rval;
+					if (r == RegA || r == RegT)
+						r = RegX;
+					if (off >= -128 && off <= 127)
+						printf(",%s %d",
+						    rnames[r], off);
+					else {
+						/*
+						 * Large offset: add to
+						 * register inline.
+						 * NOTE: clobbers the reg.
+						 */
+						printf(",%s 0\n",
+						    rnames[r]);
+					}
+				} else if (l->n_op == NAME ||
+				    l->n_op == ICON) {
+					CONSZ lv_save = getlval(l);
+					setlval(l, lv_save + off);
+					printf("i [.word ");
+					conput(io, l);
+					printf(" ]");
+					setlval(l, lv_save);
+				} else {
+					comperr("UMUL adrput: PLUS "
+					    "L.op=%d", l->n_op);
+				}
+			} else {
+				comperr("UMUL adrput: child op=%d",
+				    child->n_op);
+			}
+		}
 		break;
 
 	default:

@@ -155,6 +155,25 @@ clocal(P1ND *p)
 		 * Fix: emit the inner ASSIGN as a separate statement,
 		 * then assign a copy of the value to the outer target.
 		 */
+		/*
+		 * ASSIGN to absolute-address char member
+		 * (like u.u_error in the BSD u-area at 0xE400).
+		 * LHS is UMUL(PLUS(PCONV(ICON_absaddr), ICON_off)).
+		 * The PCONV(ICON) is the absolute base address.
+		 * Extract the whole PLUS to TEMP so pass2 forms
+		 * a proper OREG from it.
+		 * Only trigger for absolute addresses (ICON with
+		 * no symbol name), not regular struct members.
+		 */
+		l = p->n_left;
+		if (l->n_op == UMUL &&
+		    l->n_left->n_op == PLUS &&
+		    l->n_left->n_left->n_op == PCONV &&
+		    l->n_left->n_left->n_left->n_op == ICON &&
+		    l->n_left->n_left->n_left->n_sp == NULL &&
+		    l->n_left->n_right->n_op == ICON) {
+			extract_to_temp(&l->n_left);
+		}
 		if (p->n_right->n_op == ASSIGN) {
 			P1ND *inner, *val_copy;
 
