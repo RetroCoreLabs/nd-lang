@@ -136,6 +136,43 @@ typedef struct mint {
 #define	DFLOAT_MANT_DIG	56
 #endif
 
+#ifdef NDFLOAT
+/*
+ * ND-100 48-bit floating point format.
+ * All three C types (float, double, long double) map to the same
+ * 48-bit hardware format: 1 sign + 15 exponent + 32 mantissa.
+ */
+#define	NDFLOAT_DIG	9
+#define	NDFLOAT_EPSILON	4.65661287E-10
+#define	NDFLOAT_MAX_10_EXP	4931
+#define NDFLOAT_MAX_EXP	(+16383)
+#define	NDFLOAT_MAX	1.0E+4931
+#define NDFLOAT_MIN_10_EXP	(-4931)
+#define	NDFLOAT_MIN_EXP	(-16383)
+#define	NDFLOAT_MIN	1.0E-4931
+#define	NDFLOAT_MANT_DIG	32
+
+#define	FFLOAT_DIG	NDFLOAT_DIG
+#define	FFLOAT_EPSILON	NDFLOAT_EPSILON
+#define	FFLOAT_MAX_10_EXP	NDFLOAT_MAX_10_EXP
+#define FFLOAT_MAX_EXP	NDFLOAT_MAX_EXP
+#define	FFLOAT_MAX	NDFLOAT_MAX
+#define FFLOAT_MIN_10_EXP	NDFLOAT_MIN_10_EXP
+#define	FFLOAT_MIN_EXP	NDFLOAT_MIN_EXP
+#define	FFLOAT_MIN	NDFLOAT_MIN
+#define	FFLOAT_MANT_DIG	NDFLOAT_MANT_DIG
+#define	DFLOAT_DIG	NDFLOAT_DIG
+#define	DFLOAT_EPSILON	NDFLOAT_EPSILON
+#define	DFLOAT_MAX_10_EXP	NDFLOAT_MAX_10_EXP
+#define DFLOAT_MAX_EXP	NDFLOAT_MAX_EXP
+#define	DFLOAT_MAX	NDFLOAT_MAX
+#define DFLOAT_MIN_10_EXP	NDFLOAT_MIN_10_EXP
+#define DFLOAT_MIN_EXP	NDFLOAT_MIN_EXP
+#define	DFLOAT_MIN	NDFLOAT_MIN
+#define	DFLOAT_MANT_DIG	NDFLOAT_MANT_DIG
+extern struct FPI fpi_ndfloat;
+#endif
+
 #define	TARGET_FLT_RADIX	C(FLT_FP,_RADIX)
 
 #ifndef CC_DRIVER

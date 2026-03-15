@@ -1,0 +1,87 @@
+	.file "349_fp_add.c"
+L261:
+	.word 040002
+	.word 0140000
+	.word 00
+L263:
+	.word 040002
+	.word 0100000
+	.word 00
+L267:
+	.word 040003
+	.word 0120000
+	.word 00
+L271:
+	.word 040003
+	.word 0120000
+	.word 00
+	.text
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L259:
+L255:
+L256:
+	ldf i [.word L261]		# fp load name
+	jmp L258
+L258:
+	stf i [.word _a]		# fp store name
+	jmp L260
+L260:
+	ldf i [.word L263]		# fp load name
+	jmp L262
+L262:
+	stf i [.word _b]		# fp store name
+	jmp L264
+L264:
+	ldf i [.word _a]		# fp load name
+	jmp L266
+L266:
+	fad i [.word _b]		# fp add name
+	jmp L268
+L268:
+	stf i [.word _c]		# fp store name
+	jmp L270
+L270:
+	ldf i [.word _c]		# fp load name
+	jmp L272
+L272:
+	fsb i [.word L267]	# fp cmp
+	bskp one 0170 dt
+	jmp i [.word L265 ]
+	jmp L274
+L274:
+	saa 01		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L257 ]
+L265:
+	ldf i [.word _c]		# fp load name
+	jmp L276
+L276:
+	fsb i [.word L271]	# fp cmp
+	bskp zro 0170 dt
+	jmp i [.word L269 ]
+	skp dt eql 0
+	jmp L278
+	skp da eql 0
+	jmp L278
+	skp dd eql 0
+	jmp L278
+	jmp i [.word L269 ]
+L278:
+	jmp L280
+L280:
+	saa 02		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L257 ]
+L269:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L257 ]
+L257:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.comm _a,06
+	.comm _b,06
+	.comm _c,06

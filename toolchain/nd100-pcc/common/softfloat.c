@@ -253,6 +253,117 @@ FPI fpi_dfloat = {
 };
 #endif
 
+#ifdef NDFLOAT
+/*
+ * ND-100 48-bit floating point format.
+ * 3 words in memory: T (sign+exponent), A (mantissa MSW), D (mantissa LSW).
+ * Stored in fp[]:
+ *   fp[0] bits 31-16: T word (bit 15 = sign, bits 14-0 = biased exponent)
+ *   fp[0] bits 15-0:  A word (mantissa MSW)
+ *   fp[1] bits 31-16: D word (mantissa LSW)
+ */
+static void
+ndfloat_make(SFP sfp, int typ, int sign, int exp, MINT *m)
+{
+	uint16_t t_w, a_w, d_w;
+	int biased;
+
+	sfp->fp[0] = 0;
+	sfp->fp[1] = 0;
+
+	SD(("ndfloat_make: typ %s sign %d exp %d M 0x%04x%04x %04x%04x\n",
+	    sftyp[typ], sign, exp, m->val[3], m->val[2],
+	    m->val[1], m->val[0]));
+
+	if (typ == SOFT_NORMAL)
+		typ = mknormal(&fpi_ndfloat, &exp, m);
+
+	switch (typ) {
+	case SOFT_ZERO:
+		return;
+	case SOFT_INFINITE:
+		/* ND-100 has no infinity; use max magnitude */
+		sfp->fp[0] = (sign ? 0xFFFF0000 : 0x7FFF0000) | 0xFFFF;
+		sfp->fp[1] = 0xFFFF0000;
+		return;
+	case SOFT_NAN:
+		return; /* ND-100 has no NaN; treat as zero */
+	case SOFT_SUBNORMAL:
+	case SOFT_NORMAL:
+		break;
+	}
+
+	/* After mknormal, mantissa has topbit at nbits-1 = 31 */
+	a_w = (m->len > 1) ? m->val[1] : 0;
+	d_w = (m->len > 0) ? m->val[0] : 0;
+
+	/* Bias exponent */
+	biased = exp + fpi_ndfloat.bias;
+	if (biased > 0x7FFF) biased = 0x7FFF;
+	if (biased < 0) {
+		sfp->fp[0] = 0;
+		sfp->fp[1] = 0;
+		return;
+	}
+
+	t_w = (sign ? 0x8000 : 0) | (biased & 0x7FFF);
+	sfp->fp[0] = ((uint32_t)t_w << 16) | a_w;
+	sfp->fp[1] = (uint32_t)d_w << 16;
+}
+
+static int
+ndfloat_unmake(SFP sfp, int *sign, int *exp, MINT *m)
+{
+	uint16_t t_w, a_w, d_w;
+
+	t_w = (sfp->fp[0] >> 16) & 0xFFFF;
+	a_w = sfp->fp[0] & 0xFFFF;
+	d_w = (sfp->fp[1] >> 16) & 0xFFFF;
+
+	*sign = (t_w >> 15) & 1;
+
+	/* ND-100 standardized zero: all three words are 0 */
+	if (t_w == 0 && a_w == 0 && d_w == 0)
+		return SOFT_ZERO;
+
+	*exp = (t_w & 0x7FFF) - fpi_ndfloat.bias;
+
+	minit(m, d_w);		/* val[0] = D (mantissa LSW) */
+	m->val[1] = a_w;	/* val[1] = A (mantissa MSW) */
+	m->len = 2;
+
+	return SOFT_NORMAL;
+}
+
+static int
+ndfloat_classify(SFP sfp)
+{
+	uint16_t t_w = (sfp->fp[0] >> 16) & 0xFFFF;
+	uint16_t a_w = sfp->fp[0] & 0xFFFF;
+	uint16_t d_w = (sfp->fp[1] >> 16) & 0xFFFF;
+
+	if (t_w == 0 && a_w == 0 && d_w == 0)
+		return SOFT_ZERO;
+	return SOFT_NORMAL;
+}
+
+FPI fpi_ndfloat = {
+	.nbits = NDFLOAT_MANT_DIG,
+	.storage = 48,
+	.bias = 16384,
+	.minexp = NDFLOAT_MIN_EXP,
+	.maxexp = NDFLOAT_MAX_EXP,
+	.min10exp = NDFLOAT_MIN_10_EXP,
+	.max10exp = NDFLOAT_MAX_10_EXP,
+	.dig = NDFLOAT_DIG,
+	.expadj = 0,
+
+	.make = ndfloat_make,
+	.unmake = ndfloat_unmake,
+	.classify = ndfloat_classify,
+};
+#endif
+
 /* IEEE binary formats, and their interchange format encodings */
 #ifdef notdef
 FPI fpi_binary16 = { 11, 1-15-11+1,

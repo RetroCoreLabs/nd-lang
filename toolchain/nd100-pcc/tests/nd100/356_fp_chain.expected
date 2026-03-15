@@ -1,0 +1,115 @@
+	.file "356_fp_chain.c"
+L265:
+	.word 040002
+	.word 0100000
+	.word 00
+L267:
+	.word 040002
+	.word 0140000
+	.word 00
+L269:
+	.word 040003
+	.word 0100000
+	.word 00
+L271:
+	.word 040004
+	.word 0100000
+	.word 00
+L275:
+	.word 040004
+	.word 0140000
+	.word 00
+L279:
+	.word 040004
+	.word 0140000
+	.word 00
+	.text
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L263:
+L259:
+L260:
+	ldf i [.word L265]		# fp load name
+	jmp L262
+L262:
+	stf i [.word _a]		# fp store name
+	jmp L264
+L264:
+	ldf i [.word L267]		# fp load name
+	jmp L266
+L266:
+	stf i [.word _b]		# fp store name
+	jmp L268
+L268:
+	ldf i [.word _a]		# fp load name
+	jmp L270
+L270:
+	fad i [.word _b]		# fp add name
+	jmp L272
+L272:
+	stf i [.word _c]		# fp store name
+	jmp L274
+L274:
+	ldf i [.word _c]		# fp load name
+	jmp L276
+L276:
+	fmu i [.word L269]		# fp mul name
+	jmp L278
+L278:
+	stf i [.word _d]		# fp store name
+	jmp L280
+L280:
+	ldf i [.word _d]		# fp load name
+	jmp L282
+L282:
+	fsb i [.word L271]		# fp sub name
+	jmp L284
+L284:
+	stf i [.word _e]		# fp store name
+	jmp L286
+L286:
+	ldf i [.word _e]		# fp load name
+	jmp L288
+L288:
+	fsb i [.word L275]	# fp cmp
+	bskp one 0170 dt
+	jmp i [.word L273 ]
+	jmp L290
+L290:
+	saa 01		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L261 ]
+L273:
+	ldf i [.word _e]		# fp load name
+	jmp L292
+L292:
+	fsb i [.word L279]	# fp cmp
+	bskp zro 0170 dt
+	jmp i [.word L277 ]
+	skp dt eql 0
+	jmp L294
+	skp da eql 0
+	jmp L294
+	skp dd eql 0
+	jmp L294
+	jmp i [.word L277 ]
+L294:
+	jmp L296
+L296:
+	saa 02		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L261 ]
+L277:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L261 ]
+L261:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.comm _a,06
+	.comm _b,06
+	.comm _c,06
+	.comm _d,06
+	.comm _e,06

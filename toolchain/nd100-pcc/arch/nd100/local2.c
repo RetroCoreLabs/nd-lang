@@ -177,7 +177,19 @@ eoftn(struct interpass_prolog *ipp)
 {
 	if (ipp->ipp_ip.ip_lbl == 0)
 		return; /* no code needs to be generated */
-	printf("	jmp i [.word cret ]\n");
+	/*
+	 * FP-returning functions must use fcret (preserves TAD).
+	 * cret clobbers T register which destroys the FP return.
+	 * ipp_type holds the TWORD function return type.
+	 * For FTN|DOUBLE, the base type is DOUBLE (DECREF strips FTN).
+	 */
+	{
+		TWORD rt = DECREF(ipp->ipp_type);
+		if (rt == FLOAT || rt == DOUBLE || rt == LDOUBLE)
+			printf("	jmp i [.word fcret ]\n");
+		else
+			printf("	jmp i [.word cret ]\n");
+	}
 	printf("#ENDFTN\n");
 	maxargsz = 0;	/* Clear max arg size for this function */
 	spill_active = 0;
@@ -641,6 +653,101 @@ zzzcode(NODE *p, int c)
 			printf("\tjmp " LABFMT "\n", lab);
 			deflab(lab);
 		}
+		break;
+
+	case 'w': /* FP comparison: after FSB, test T register */
+		/*
+		 * After FSB, TAD holds (left - right).
+		 * T bit 15 = sign (1 if negative).
+		 * Zero if T=0, A=0, D=0.
+		 * LC expands to the CBRANCH target label.
+		 */
+		{
+			int o = p->n_op;
+			int flab;
+
+			switch (o) {
+			case EQ:
+				/* true if zero (T&A&D == 0) */
+				printf("\tskp dt eql 0\n");
+				flab = getlab2();
+				printf("\t  jmp " LABFMT "\n", flab);
+				printf("\tskp da eql 0\n");
+				printf("\t  jmp " LABFMT "\n", flab);
+				printf("\tskp dd eql 0\n");
+				printf("\t  jmp " LABFMT "\n", flab);
+				expand(p, 0,
+				    "	jmp i [.word LC ]\n");
+				deflab(flab);
+				break;
+			case NE:
+				/* true if non-zero */
+				printf("\tskp dt ueq 0\n");
+				expand(p, 0,
+				    "	  jmp i [.word LC ]\n");
+				printf("\tskp da ueq 0\n");
+				expand(p, 0,
+				    "	  jmp i [.word LC ]\n");
+				printf("\tskp dd ueq 0\n");
+				expand(p, 0,
+				    "	  jmp i [.word LC ]\n");
+				break;
+			case LT:
+				/* true if negative (sign set) */
+				printf("\tbskp zro 0170 dt\n");
+				expand(p, 0,
+				    "	  jmp i [.word LC ]\n");
+				break;
+			case GE:
+				/* true if positive or zero */
+				printf("\tbskp one 0170 dt\n");
+				expand(p, 0,
+				    "	  jmp i [.word LC ]\n");
+				break;
+			case GT:
+				/* true if positive and non-zero */
+				printf("\tbskp zro 0170 dt\n");
+				flab = getlab2();
+				printf("\t  jmp " LABFMT "\n", flab);
+				printf("\tskp dt ueq 0\n");
+				expand(p, 0,
+				    "	  jmp i [.word LC ]\n");
+				printf("\tskp da ueq 0\n");
+				expand(p, 0,
+				    "	  jmp i [.word LC ]\n");
+				printf("\tskp dd ueq 0\n");
+				expand(p, 0,
+				    "	  jmp i [.word LC ]\n");
+				deflab(flab);
+				break;
+			case LE:
+				/* true if negative or zero */
+				printf("\tbskp zro 0170 dt\n");
+				expand(p, 0,
+				    "	  jmp i [.word LC ]\n");
+				printf("\tskp dt eql 0\n");
+				flab = getlab2();
+				printf("\t  jmp " LABFMT "\n", flab);
+				printf("\tskp da eql 0\n");
+				printf("\t  jmp " LABFMT "\n", flab);
+				printf("\tskp dd eql 0\n");
+				printf("\t  jmp " LABFMT "\n", flab);
+				expand(p, 0,
+				    "	jmp i [.word LC ]\n");
+				deflab(flab);
+				break;
+			}
+			/* literal fence */
+			{
+				int f = getlab2();
+				printf("\tjmp " LABFMT "\n", f);
+				deflab(f);
+			}
+		}
+		break;
+
+	case 'p': /* emit STF in a FUNARG (double/float) */
+		printf("\tstf ,b %d\n", stkcallpos + p->n_rval);
 		break;
 
 	case 'G': /* shift constant */
@@ -1549,7 +1656,7 @@ int
 gclass(TWORD t)
 {
 	return (t == LONG || t == ULONG) ? CLASSB :
-		(t == FLOAT) ? CLASSC :
+		(t == FLOAT || t == DOUBLE || t == LDOUBLE) ? CLASSC :
 		(t == (PTR|CHAR) || t == (PTR|UCHAR)) ? CLASSB : CLASSA;
 }
 

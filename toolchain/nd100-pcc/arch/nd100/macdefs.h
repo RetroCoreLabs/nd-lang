@@ -111,7 +111,7 @@ typedef long OFFSZ;
 #define BYTEOFF(x)	((x)&01)
 #define wdal(k)		(BYTEOFF(k)==0)
 
-#define	szty(t)	((t) == DOUBLE ? 3 : \
+#define	szty(t)	((t) == FLOAT || (t) == DOUBLE || (t) == LDOUBLE ? 3 : \
 	((t) == LONGLONG || (t) == ULONGLONG) ? 4 : \
 	((t) == (PTR|CHAR) || (t) == (PTR|UCHAR)) ? 2 : \
 	((t) == LONG || (t) == ULONG) ? 2 : 1)
@@ -153,7 +153,8 @@ typedef long OFFSZ;
 /* XXX - char * */
 #define PCLASS(p) \
 	(p->n_type == LONG || p->n_type == ULONG) ? SBREG :  \
-	(p->n_type == FLOAT) ? SCREG : \
+	(p->n_type == FLOAT || p->n_type == DOUBLE || \
+	 p->n_type == LDOUBLE) ? SCREG : \
 	(p->n_type == (PTR|CHAR) || p->n_type == (PTR|UCHAR)) ? SBREG : SAREG
 
 #define	NUMCLASS 	3	/* highest number of reg classes used */
@@ -166,7 +167,8 @@ int COLORMAP(int c, int *r);
 #define ENCRA1(x)	((x) << 6)	/* A1 */
 #define ENCRA2(x)	((x) << 12)	/* A2 */
 #define ENCRA(x,y)	((x) << (6+y*6))	/* encode regs in int */
-#define	RETREG(t)	(t==LONG || t==ULONG ? RegAD : t==DOUBLE ? RegADT : \
+#define	RETREG(t)	(t==LONG || t==ULONG ? RegAD : \
+			 t==FLOAT || t==DOUBLE || t==LDOUBLE ? RegADT : \
 			 (t==(PTR|CHAR) || t==(PTR|UCHAR)) ? RegTX : RegA)
 
 #define FPREG	RegB	/* frame pointer, kept in AC3 */
@@ -177,6 +179,6 @@ int COLORMAP(int c, int *r);
 #define NEWPARAMS
 #define STAB_LINE_ABSOLUTE
 
-/* XXX - fixme! floating point definitions */
-#define	FDFLOAT
-#define	DEFAULT_FPI_DEFS { &fpi_ffloat, &fpi_dfloat, &fpi_dfloat }
+/* ND-100 48-bit floating point format */
+#define	NDFLOAT
+#define	DEFAULT_FPI_DEFS { &fpi_ndfloat, &fpi_ndfloat, &fpi_ndfloat }

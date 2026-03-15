@@ -1,0 +1,74 @@
+	.file "353_fp_negate.c"
+L259:
+	.word 0140002
+	.word 0140000
+	.word 00
+L263:
+	.word 040002
+	.word 0140000
+	.word 00
+L267:
+	.word 040002
+	.word 0140000
+	.word 00
+	.text
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L257:
+L253:
+L254:
+	ldf i [.word L259]		# fp load name
+	jmp L256
+L256:
+	stf i [.word _a]		# fp store name
+	jmp L258
+L258:
+	ldf i [.word _a]		# fp load name
+	jmp L260
+L260:
+	bset bcm 0170 dt	# fp negate
+	stf i [.word _b]		# fp store name
+	jmp L262
+L262:
+	ldf i [.word _b]		# fp load name
+	jmp L264
+L264:
+	fsb i [.word L263]	# fp cmp
+	bskp one 0170 dt
+	jmp i [.word L261 ]
+	jmp L266
+L266:
+	saa 01		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L255 ]
+L261:
+	ldf i [.word _b]		# fp load name
+	jmp L268
+L268:
+	fsb i [.word L267]	# fp cmp
+	bskp zro 0170 dt
+	jmp i [.word L265 ]
+	skp dt eql 0
+	jmp L270
+	skp da eql 0
+	jmp L270
+	skp dd eql 0
+	jmp L270
+	jmp i [.word L265 ]
+L270:
+	jmp L272
+L272:
+	saa 02		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L255 ]
+L265:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L255 ]
+L255:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.comm _a,06
+	.comm _b,06

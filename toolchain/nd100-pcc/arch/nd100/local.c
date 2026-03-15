@@ -801,11 +801,10 @@ myp2tree(P1ND *p)
 	switch (o) {
 	case FCON:
 		sp = tmpalloc(sizeof(struct symtab));
+		memset(sp, 0, sizeof(struct symtab));
 		sp->sclass = STATIC;
-		sp->sap = 0;
 		sp->slevel = 1; /* fake numeric label */
 		sp->soffset = getlab();
-		sp->sflags = 0;
 		sp->stype = p->n_type;
 		sp->squal = (CON >> TSHIFT);
 
@@ -1045,7 +1044,24 @@ ninval(CONSZ off, int fsz, P1ND *p)
 	case FLOAT:
 	case DOUBLE:
 	case LDOUBLE:
-		cerror("ninval: floating-point initializers not implemented");
+		{
+			/*
+			 * ND-100 48-bit FP: 3 words in memory.
+			 * softfloat fp[0] = (T_word << 16) | A_word
+			 * softfloat fp[1] = (D_word << 16)
+			 */
+			int nbits;
+			uint32_t *ufp;
+			uint16_t t_w, a_w, d_w;
+
+			ufp = soft_toush(p->n_scon, t, &nbits);
+			t_w = (ufp[0] >> 16) & 0xFFFF;
+			a_w = ufp[0] & 0xFFFF;
+			d_w = (ufp[1] >> 16) & 0xFFFF;
+			printf("\t.word 0%o\n", t_w);
+			printf("\t.word 0%o\n", a_w);
+			printf("\t.word 0%o\n", d_w);
+		}
 		return 1;
 	case CHAR:
 	case UCHAR:

@@ -134,6 +134,16 @@ struct optab table[] = {
 		"	saZa 0377\n"
 		"	rand sZa dZA\n", },
 
+/*
+ * Floating point conversions.
+ */
+/* float -> float (same format, no-op) */
+{ SCONV,	INCREG,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		0,	RLEFT,
+		"", },
+
 /* word ptr to word ptr (int/struct/union pointer casts - no-op) */
 { PCONV,	INAREG,
 	SAREG,	TPOINT|TWORD,
@@ -161,6 +171,48 @@ struct optab table[] = {
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 		NEEDS(NREG(B, 1)),	RESC1,
 		"	rclr dU1\n	copy sAL dA1\n",	},
+/*
+ * Floating point comparisons.
+ * FSB to subtract, then test sign bit of T and zero.
+ * Zw zzzcode emits the branch logic.
+ * Right operand from memory (only 1 CREG available).
+ */
+{ EQ,	FOREFF,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SNAME|SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NLEFT(RegADT)),	RNOP,
+		"	fsb AR	# fp cmp\nZw", },
+
+{ NE,	FOREFF,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SNAME|SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NLEFT(RegADT)),	RNOP,
+		"	fsb AR	# fp cmp\nZw", },
+
+{ LT,	FOREFF,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SNAME|SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NLEFT(RegADT)),	RNOP,
+		"	fsb AR	# fp cmp\nZw", },
+
+{ LE,	FOREFF,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SNAME|SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NLEFT(RegADT)),	RNOP,
+		"	fsb AR	# fp cmp\nZw", },
+
+{ GT,	FOREFF,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SNAME|SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NLEFT(RegADT)),	RNOP,
+		"	fsb AR	# fp cmp\nZw", },
+
+{ GE,	FOREFF,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SNAME|SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NLEFT(RegADT)),	RNOP,
+		"	fsb AR	# fp cmp\nZw", },
+
 /*
  * logops
  */
@@ -509,6 +561,27 @@ struct optab table[] = {
 	SBREG,	TLONG|TULONG,
 		0,	RDEST,
 		"	copy sAR dAL\n	copy sUR dUL\n", },
+/* FP reg->mem (store TAD to stack via STF) */
+{ ASSIGN,	INCREG|FOREFF,
+	SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NRIGHT(RegADT)),	RDEST,
+		"	stf AL		# fp store oreg\n", },
+
+/* FP reg->global (store TAD to NAME via STF indirect) */
+{ ASSIGN,	INCREG|FOREFF,
+	SNAME,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NRIGHT(RegADT)),	RDEST,
+		"	stf AL		# fp store name\nZq", },
+
+/* FP reg->reg (no-op, only one CREG) */
+{ ASSIGN,	INCREG|FOREFF,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		0,	RDEST,
+		"", },
+
 /*
  * LEAF type movements.
  */
@@ -618,6 +691,37 @@ struct optab table[] = {
 	SNAME,	TPTRTO|TCHAR|TUCHAR,
 		NEEDS(NREG(B,1)),	RESC1,
 		"ZH", },
+/*
+ * Floating point load/store (CLASSC = RegADT triple)
+ */
+/* OREG -> Creg (load FP from stack) */
+{ OPLTYPE,	INCREG,
+	SANY,	TANY,
+	SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NREG(C,1), NRES(RegADT)),	RESC1,
+		"	ldf AL		# fp load oreg\n", },
+
+/* NAME -> Creg (load FP from global/static) */
+{ OPLTYPE,	INCREG,
+	SANY,	TANY,
+	SNAME,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NREG(C,1), NRES(RegADT)),	RESC1,
+		"	ldf AL		# fp load name\nZq", },
+
+/* Creg -> Creg (register copy, no-op since only one CREG) */
+{ OPLTYPE,	INCREG,
+	SANY,	TANY,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		0,	RLEFT,
+		"", },
+
+/* FP constant -> Creg (load from static label) */
+{ OPLTYPE,	INCREG,
+	SANY,	TANY,
+	SCON,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NREG(C,1), NRES(RegADT)),	RESC1,
+		"	ldf AL		# fp load const\nZq", },
+
 /*
  * Arithmetics
  */
@@ -762,6 +866,70 @@ struct optab table[] = {
 		"	rexo sAR dAL\n"
 		"	rexo sUR dUL\n", },
 
+/*
+ * Floating point arithmetic.
+ * All FP instructions are accumulator-based: TAD op= mem[ea].
+ * FAD/FSB/FMU/FDV read 3 words from memory (T,A,D at ea,ea+1,ea+2).
+ */
+/* FP add: TAD += mem */
+{ PLUS,		INCREG,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NLEFT(RegADT), NRES(RegADT)),	RLEFT,
+		"	fad AR		# fp add\n", },
+
+{ PLUS,		INCREG,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SNAME,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NLEFT(RegADT), NRES(RegADT)),	RLEFT,
+		"	fad AR		# fp add name\nZq", },
+
+/* FP subtract: TAD -= mem */
+{ MINUS,	INCREG,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NLEFT(RegADT), NRES(RegADT)),	RLEFT,
+		"	fsb AR		# fp sub\n", },
+
+{ MINUS,	INCREG,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SNAME,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NLEFT(RegADT), NRES(RegADT)),	RLEFT,
+		"	fsb AR		# fp sub name\nZq", },
+
+/* FP multiply: TAD *= mem */
+{ MUL,		INCREG,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NLEFT(RegADT), NRES(RegADT)),	RLEFT,
+		"	fmu AR		# fp mul\n", },
+
+{ MUL,		INCREG,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SNAME,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NLEFT(RegADT), NRES(RegADT)),	RLEFT,
+		"	fmu AR		# fp mul name\nZq", },
+
+/* FP divide: TAD /= mem */
+{ DIV,		INCREG,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NLEFT(RegADT), NRES(RegADT)),	RLEFT,
+		"	fdv AR		# fp div\n", },
+
+{ DIV,		INCREG,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SNAME,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NLEFT(RegADT), NRES(RegADT)),	RLEFT,
+		"	fdv AR		# fp div name\nZq", },
+
+/* FP negate: flip sign bit (bit 15) of T register */
+{ UMINUS,	INCREG,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NLEFT(RegADT), NRES(RegADT)),	RLEFT,
+		"	bset bcm 0170 dt	# fp negate\n", },
+
 /* Catch the rest */
 { OPSIMP,	INAREG,
 	SAREG,	TPOINT|TWORD,
@@ -878,6 +1046,13 @@ struct optab table[] = {
 	SOREG,	TPTRTO|TCHAR|TUCHAR,
 		NEEDS(NREG(B,1), NSL(B), NLEFT(RegX), NRES(RegTX)),	RESC1,
 		"	ldt AL\n	ldx UL	# umul charptr\n", },
+
+/* *double - load 3 words (FP) via LDF */
+{ UMUL,	INCREG,
+	SANY,	TANY,
+	SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NREG(C,1), NSL(C), NRES(RegADT)),	RESC1,
+		"	ldf AR		# umul float\n", },
 
 /* *(u)long - load 2 words into result BREG pair */
 { UMUL,	INBREG,
@@ -1017,6 +1192,34 @@ struct optab table[] = {
 		XSL(B),	RESC1,
 		"	jpl i [.word CL]	# u scon d\n", },
 
+/* FP-returning call (direct) */
+{ CALL,		INCREG,
+	SCON,	TANY,
+	SANY,	TANY,
+		XSL(C),	RESC1,
+		"	jpl i [.word CL]	# fp call\n", },
+
+{ UCALL,	INCREG,
+	SCON,	TANY,
+	SANY,	TANY,
+		XSL(C),	RESC1,
+		"	jpl i [.word CL]	# fp ucall\n", },
+
+/* FP-returning call (indirect via fn ptr) */
+{ CALL,		INCREG,
+	SAREG,	TANY,
+	SANY,	TANY,
+		XSL(C),	RESC1,
+		"	copy sAL dx\n"
+		"	jpl ,x 0	# fp call indirect\n", },
+
+{ UCALL,	INCREG,
+	SAREG,	TANY,
+	SANY,	TANY,
+		XSL(C),	RESC1,
+		"	copy sAL dx\n"
+		"	jpl ,x 0	# fp ucall indirect\n", },
+
 /* struct-returning call (direct), result ptr in A */
 { USTCALL,	INAREG,
 	SCON,	TANY,
@@ -1071,6 +1274,12 @@ struct optab table[] = {
 	SANY,	TLONG|TULONG,
 		0,	RNULL,
 		"ZC", },
+
+{ FUNARG,	FOREFF,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SANY,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NLEFT(RegADT)),	RNULL,
+		"Zp", },
 
 { FUNARG,	FOREFF,
 	SAREG,	TWORD|TPOINT,
