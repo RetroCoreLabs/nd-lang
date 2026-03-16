@@ -51,14 +51,12 @@ L262:
 	ldx ,b 3
 	lda ,b -20		# opltype oreg
 	radd sa dx
-	stt ,b -3
-	stx ,b -2
-	ldt ,b 2
-	ldx ,b 3
-	lda ,b -20		# opltype oreg
-	radd sa dx
-	stt ,b -11
-	stx ,b -10
+	stt ,b -22
+	stx ,b -21
+	ldd ,b -22
+	std ,b -3
+	ldd ,b -22
+	std ,b -11
 	ldd ,b -3
 	std ,b -61
 	ldt ,b 2
@@ -109,13 +107,13 @@ L277:
 	ldx ,b -4
 	lbyt
 	copy sa dt
-	stt ,b -21		# reg-mem char
+	stt ,b -23		# reg-mem char
 	ldd ,b -3
 	std ,b -16
 	min ,b -2 	# char *
 	ldt ,b -16
 	ldx ,b -15
-	lda ,b -21		# opltype oreg
+	lda ,b -23		# opltype oreg
 	sbyt
 	ldd ,b -5
 	std ,b -18

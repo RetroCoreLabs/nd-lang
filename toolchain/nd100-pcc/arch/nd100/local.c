@@ -175,7 +175,7 @@ clocal(P1ND *p)
 			extract_to_temp(&l->n_left);
 		}
 		if (p->n_right->n_op == ASSIGN) {
-			P1ND *inner, *val_copy;
+			P1ND *inner, *tmp1, *tmp2;
 
 			t = p->n_right->n_type;
 			if (ISPTR(t) &&
@@ -183,10 +183,22 @@ clocal(P1ND *p)
 			    BTYPE(DECREF(t)) == UCHAR ||
 			    BTYPE(DECREF(t)) == VOID ||
 			    BTYPE(DECREF(t)) == BOOL)) {
+				/*
+				 * Save val to TEMP, assign TEMP
+				 * to both inner and outer targets.
+				 * Avoids re-evaluating CALL nodes.
+				 */
 				inner = p->n_right;
-				val_copy = p1tcopy(inner->n_right);
+				tmp1 = tempnode(0, t,
+				    inner->n_df, inner->n_ap);
+				tmp2 = tempnode(regno(tmp1), t,
+				    inner->n_df, inner->n_ap);
+				ecomp(buildtree(ASSIGN,
+				    p1tcopy(tmp1), inner->n_right));
+				inner->n_right = tmp2;
 				ecomp(inner);
-				p->n_right = val_copy;
+				p->n_right = p1tcopy(tmp1);
+				p1nfree(tmp1);
 			}
 		}
 		break;

@@ -8,12 +8,16 @@ _assign_both:
 L255:
 L251:
 L252:
-	ldx ,b 2		# opltype oreg
-	stz ,x 1
-	stz ,x 2	# 0->mem charptr
-	ldx ,b 2		# opltype oreg
-	stz ,x 3
-	stz ,x 4	# 0->mem charptr
+	stz ,b -4
+	stz ,b -3	# 0->mem charptr
+	ldt ,b 2		# opltype oreg
+	ldd ,b -4
+	copy st dx
+	std ,x 1
+	ldt ,b 2		# opltype oreg
+	ldd ,b -4
+	copy st dx
+	std ,x 3
 L253:
 	jmp i [.word cret ]
 	.globl _main
