@@ -114,7 +114,7 @@ run: all
 	$(CPP) $(CPPFLAGS) $(TEST).c $(BUILDDIR)/test_tmp.i
 	$(CC) $(CFLAGS) $(BUILDDIR)/test_tmp.i | sed '/^[[:space:]]*\.file/d' > $(BUILDDIR)/test_tmp.s
 	$(AS) $(ASFLAGS) -o $(BUILDDIR)/test_tmp.o $(BUILDDIR)/test_tmp.s
-	$(LD) -o $(BUILDDIR)/test_tmp.out \
+	$(LD) -m -o $(BUILDDIR)/test_tmp.out \
 		$(BUILDDIR)/crt/crt0.o \
 		$(BUILDDIR)/crt/csav.o \
 		$(BUILDDIR)/crt/cret.o \
@@ -134,7 +134,7 @@ run-sample: all
 	$(CPP) $(CPPFLAGS) $(SAMPLE).c $(BUILDDIR)/sample_tmp.i
 	$(CC) $(CFLAGS) $(BUILDDIR)/sample_tmp.i | sed '/^[[:space:]]*\.file/d' > $(BUILDDIR)/sample_tmp.s
 	$(AS) $(ASFLAGS) -o $(BUILDDIR)/sample_tmp.o $(BUILDDIR)/sample_tmp.s
-	$(LD) -o $(BUILDDIR)/sample_tmp.out \
+	$(LD) -m -o $(BUILDDIR)/sample_tmp.out \
 		$(BUILDDIR)/crt/crt0.o \
 		$(BUILDDIR)/crt/csav.o \
 		$(BUILDDIR)/crt/cret.o \
