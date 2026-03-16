@@ -511,6 +511,14 @@ struct optab table[] = {
 /*
  * All ASSIGN entries.
  */
+/* SNAME charptr = SNAME charptr: word copy (no BREG needed) */
+{ ASSIGN,	FOREFF,
+	SNAME,	TPTRTO|TCHAR|TUCHAR,
+	SNAME,	TPTRTO|TCHAR|TUCHAR,
+		NEEDS(NREG(A, 1)),	RNOP,
+		"	lda AR\n	sta AL\n"
+		"	lda UR\n	sta UL\nZq", },
+
 /* reg->mem for char pointers (NEVER(RegD): ZK uses D as scratch for TX conflict) */
 { ASSIGN,	FOREFF|INBREG,
 	SNAME|SOREG,	TPTRTO|TCHAR|TUCHAR,
