@@ -622,7 +622,7 @@ zzzcode(NODE *p, int c)
 	case 'C': /* emit store in a FUNARG (char *) */
 		if (regno(getlr(p, 'L')) == RegAD) {
 			printf("\tstd ,b %d\n", stkcallpos+p->n_rval);
-		} else 
+		} else
 			printf("\tstt ,b %d\n\tstx ,b %d\n",
 			    stkcallpos+p->n_rval, stkcallpos+p->n_rval+1);
 		break;

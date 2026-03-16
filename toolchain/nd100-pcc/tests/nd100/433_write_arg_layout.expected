@@ -1,0 +1,182 @@
+	.file "433_write_arg_layout.c"
+	.text
+	.globl _fileno
+_fileno:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L259:
+L255:
+L256:
+	lda ,b 2		# opltype oreg
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	stt ,b -2		# reg-mem int 
+	jmp i [.word L257 ]
+L257:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L267:
+L263:
+L264:
+	ldt [.word _buf]
+	rclr dx
+	stt ,b -6
+	stx ,b -5
+	ldt [.word _buf]
+	rclr dx
+	stt ,b -8
+	stx ,b -7
+	copy sb da
+	aaa -(011)
+	rclr dx
+	copy sa dt
+	saa 01		# opltype char con
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	sbyt
+	saa 024		# opltype char con
+	sta ,b -9		# reg-mem int 
+	saa 02		# opltype char con
+	sta ,b -3		# reg-mem int 
+	saa 024		# opltype char con
+	sta ,b -4		# reg-mem int 
+	ldd ,b -6
+	std ,b -11
+	ldt ,b -11
+	ldx ,b -10
+	saa 0101		# opltype char con
+	sbyt
+	ldt ,b -11
+	ldx ,b -10
+	saa 0102		# opltype char con
+	rinc dx
+	sbyt
+	ldt ,b -11
+	ldx ,b -10
+	saa 0103		# opltype char con
+	rinc dx
+	rinc dx
+	sbyt
+	ldt ,b -8
+	ldx ,b -7
+	saa 03		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -11
+	std ,b -16
+	ldd ,b -8
+	std ,b -18
+	# reg-mem long
+	ldd ,b -16
+	std ,b -20
+	# reg-mem long
+	copy sb da
+	aaa -(011)
+	sta ,b -63
+	jpl i [.word _fileno]
+	copy sa dt
+	lda ,b -18
+	sub ,b -20
+	radd sa da
+	sta ,b -63
+	lda ,b -17
+	sub ,b -19
+	add ,b -63
+	sta ,b -12		# reg-mem int 
+	sta ,b -60
+	ldd ,b -11
+	std ,b -62
+	stt ,b -63
+	jpl i [.word _mywrite]
+	sta ,b -13		# reg-mem int 
+	ldt i [.word _written_fd]		# opltype name
+	saa 01		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L271 ]
+	jmp L266
+L266:
+	saa 01		# opltype char con
+	sta ,b -21		# reg-mem int 
+	jmp i [.word L265 ]
+L271:
+	ldt i [.word _written_n]		# opltype name
+	saa 03		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L273 ]
+	jmp L268
+L268:
+	saa 02		# opltype char con
+	sta ,b -21		# reg-mem int 
+	jmp i [.word L265 ]
+L273:
+	ldt ,b -12		# opltype oreg
+	saa 03		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L275 ]
+	jmp L270
+L270:
+	saa 03		# opltype char con
+	sta ,b -21		# reg-mem int 
+	jmp i [.word L265 ]
+L275:
+	stz ,b -21		# 0->mem int
+	jmp i [.word L265 ]
+L265:
+	lda ,b -21		# opltype oreg
+	jmp i [.word cret ]
+	.globl _mywrite
+_mywrite:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L283:
+L279:
+L280:
+	lda ,b 2		# opltype oreg
+	sta i [.word _written_fd]		# reg-mem int 
+	lda ,b 5		# opltype oreg
+	sta i [.word _written_n]		# reg-mem int 
+	lda ,b 5		# opltype oreg
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L281 ]
+L281:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.comm _buf,012
+	.comm _written_fd,01
+	.comm _written_n,01
