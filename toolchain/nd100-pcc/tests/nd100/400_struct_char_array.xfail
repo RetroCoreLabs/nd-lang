@@ -1,1 +1,1 @@
-run: struct char[4] runtime layout - char write clobbers adjacent int
+run: charptr to struct char member uses ldt (value load) instead of lda (address load)
