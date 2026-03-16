@@ -1,1 +1,1 @@
-run: charptr to struct char member uses ldt (value load) instead of lda (address load)
+run: charptr to struct char[] member - offcon returns word offset for PTR ARY CHAR
