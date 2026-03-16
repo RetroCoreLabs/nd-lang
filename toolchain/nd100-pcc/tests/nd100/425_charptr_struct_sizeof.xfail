@@ -1,1 +1,0 @@
-run: while loop with charptr comparison + char assign hangs (infinite loop)

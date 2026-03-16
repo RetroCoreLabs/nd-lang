@@ -1110,6 +1110,25 @@ level3:
 		    (p->n_type == CHAR || p->n_type == UCHAR) &&
 		    l->n_op == UMUL && rr->n_op == UMUL &&
 		    is_nontrivial(r)) {
+			/*
+			 * Skip if RHS is simple *localptr
+			 * (UMUL of UMUL(REG+/-ICON)).
+			 * Extracting this hoists the deref
+			 * out of loops -> stale values.
+			 */
+			int skip = 0;
+			P1ND *rc = rr->n_left;
+			if (rc && rc->n_op == UMUL && rc->n_left) {
+				int co = rc->n_left->n_op;
+				if ((co == MINUS || co == PLUS) &&
+				    rc->n_left->n_left->n_op == REG &&
+				    rc->n_left->n_right->n_op == ICON)
+					skip = 1;
+				if (co == REG || co == TEMP)
+					skip = 1;
+			}
+			if (skip)
+				goto level5;
 			TWORD lt = l->n_left->n_type;
 			TWORD rt = rr->n_left->n_type;
 			if (needs_classb(lt) && needs_classb(rt)) {
@@ -1125,6 +1144,7 @@ level3:
 		}
 	}
 
+level5:
 	/*
 	 * Level 5: ASSIGN to char UMUL where the RHS contains
 	 * a charptr dereference inside an OR/AND/ER expression.

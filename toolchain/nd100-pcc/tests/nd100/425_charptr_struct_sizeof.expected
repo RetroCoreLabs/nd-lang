@@ -15,33 +15,39 @@ L250:
 	stx ,b -2
 	ldd ,b 3
 	std ,b -5
-	ldt ,b -5
-	ldx ,b -4
-	lbyt
-	copy sa dt
-	stt ,b -10		# reg-mem char
-L255:
 	lda ,b 2		# opltype oreg
 	rclr dx
 	copy sa dt
 	saa 017		# opltype char con
 	jpl i [.word cptr_add ]
-	ldd ,b -3
+	stt ,b -12
+	stx ,b -11
+	ldd ,b -12
+	std ,b -14
+L255:
+	ldt ,b -3
+	ldx ,b -2
+	ldd ,b -14
 	sha zin 1
 	radd sd da
 	copy sa dd
 	copy st da
 	sha zin 1
 	radd sx da
-	skp dd mlst sa
+	skp da mlst sd
 	jmp i [.word L257 ]
 	jmp L252
 L252:
+	ldt ,b -5
+	ldx ,b -4
+	lbyt
+	copy sa dd
 	ldt ,b -3
 	ldx ,b -2
-	lda ,b -10		# opltype oreg
+	copy sd da
 	sbyt
-	skp da ueq 0
+	copy sa dd
+	skp dd ueq 0
 	jmp i [.word L257 ]
 	jmp L254
 L254:
