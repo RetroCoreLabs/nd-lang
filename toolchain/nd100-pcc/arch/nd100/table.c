@@ -166,6 +166,17 @@ struct optab table[] = {
 		NEEDS(NREG(A,1), NLEFT(RegADT), NRES(RegA)),	RESC1,
 		"	dnz -020\n", },
 
+/* double -> long: DNZ to int, sign-extend to 32-bit AD */
+{ SCONV,	INBREG,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SBREG,	TLONG|TULONG,
+		NEEDS(NREG(B,1), NLEFT(RegADT), NRES(RegAD)),	RESC1,
+		"	dnz -020\n"
+		"	copy sa dd\n"
+		"	rclr da\n"
+		"	bskp zro 070 dd\n"
+		"	  radd cm1 cld ad1 sa da\n", },
+
 /* double in memory -> double in FP reg: load via LDF */
 { SCONV,	INCREG,
 	SOREG|SNAME,	TFLOAT|TDOUBLE|TLDOUBLE,
