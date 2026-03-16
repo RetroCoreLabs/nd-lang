@@ -1,0 +1,279 @@
+	.file "432_putc_macro.c"
+	.text
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L257:
+L253:
+L254:
+	ldt [.word _buffer]
+	rclr dx
+	stt i [.word _myiob+03]
+	stx i [.word _myiob+04]
+	ldt [.word _buffer]
+	rclr dx
+	stt i [.word _myiob+01]
+	stx i [.word _myiob+02]
+	saa 012		# opltype char con
+	sta i [.word _myiob]		# reg-mem int 
+	saa 012		# opltype char con
+	sta i [.word _myiob+05]		# reg-mem int 
+	saa 02		# opltype char con
+	sta i [.word _myiob+06]		# reg-mem int 
+	lda [.word _myiob]		# opltype
+	rclr dx
+	copy sa dt
+	saa 01		# opltype char con
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	sbyt
+	lda [.word _myiob]		# opltype
+	sta ,b -2		# reg-mem int 
+	copy sa dx
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -22
+	stx ,b -21
+	ldx ,b -2		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	stt ,b -7
+	stx ,b -6
+	ldt ,b -2		# opltype oreg
+	ldd ,b -22
+	copy st dx
+	std ,x 1
+	ldd ,b -7
+	std ,b -24
+	ldx ,b -2		# opltype oreg
+	lda ,x 0		# umul
+	aaa -(01)
+	ldx ,b -2		# opltype oreg
+	sta ,x 0		# reg-mem int 
+	sat 00		# opltype char con
+	skp da gre st
+	jmp i [.word L259 ]
+	jmp L256
+L256:
+	ldt ,b -24
+	ldx ,b -23
+	saa 0110		# opltype char con
+	sbyt
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L261 ]
+L259:
+	stz ,b -8		# 0->mem int
+L261:
+	ldx ,b -2		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -26
+	stx ,b -25
+	ldx ,b -2		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	stt ,b -10
+	stx ,b -9
+	ldt ,b -2		# opltype oreg
+	ldd ,b -26
+	copy st dx
+	std ,x 1
+	ldd ,b -10
+	std ,b -28
+	ldx ,b -2		# opltype oreg
+	lda ,x 0		# umul
+	aaa -(01)
+	ldx ,b -2		# opltype oreg
+	sta ,x 0		# reg-mem int 
+	sat 00		# opltype char con
+	skp da gre st
+	jmp i [.word L263 ]
+	jmp L258
+L258:
+	ldt ,b -28
+	ldx ,b -27
+	saa 0145		# opltype char con
+	sbyt
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L265 ]
+L263:
+	stz ,b -11		# 0->mem int
+L265:
+	ldx ,b -2		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -30
+	stx ,b -29
+	ldx ,b -2		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	stt ,b -13
+	stx ,b -12
+	ldt ,b -2		# opltype oreg
+	ldd ,b -30
+	copy st dx
+	std ,x 1
+	ldd ,b -13
+	std ,b -32
+	ldx ,b -2		# opltype oreg
+	lda ,x 0		# umul
+	aaa -(01)
+	ldx ,b -2		# opltype oreg
+	sta ,x 0		# reg-mem int 
+	sat 00		# opltype char con
+	skp da gre st
+	jmp i [.word L267 ]
+	jmp L260
+L260:
+	ldt ,b -32
+	ldx ,b -31
+	saa 0154		# opltype char con
+	sbyt
+	sta ,b -14		# reg-mem int 
+	jmp i [.word L269 ]
+L267:
+	stz ,b -14		# 0->mem int
+L269:
+	ldx ,b -2		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -34
+	stx ,b -33
+	ldx ,b -2		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	stt ,b -16
+	stx ,b -15
+	ldt ,b -2		# opltype oreg
+	ldd ,b -34
+	copy st dx
+	std ,x 1
+	ldd ,b -16
+	std ,b -36
+	ldx ,b -2		# opltype oreg
+	lda ,x 0		# umul
+	aaa -(01)
+	ldx ,b -2		# opltype oreg
+	sta ,x 0		# reg-mem int 
+	sat 00		# opltype char con
+	skp da gre st
+	jmp i [.word L271 ]
+	jmp L262
+L262:
+	ldt ,b -36
+	ldx ,b -35
+	saa 0154		# opltype char con
+	sbyt
+	sta ,b -17		# reg-mem int 
+	jmp i [.word L273 ]
+L271:
+	stz ,b -17		# 0->mem int
+L273:
+	ldx ,b -2		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -38
+	stx ,b -37
+	ldx ,b -2		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	stt ,b -19
+	stx ,b -18
+	ldt ,b -2		# opltype oreg
+	ldd ,b -38
+	copy st dx
+	std ,x 1
+	ldd ,b -19
+	std ,b -40
+	ldx ,b -2		# opltype oreg
+	lda ,x 0		# umul
+	aaa -(01)
+	ldx ,b -2		# opltype oreg
+	sta ,x 0		# reg-mem int 
+	sat 00		# opltype char con
+	skp da gre st
+	jmp i [.word L275 ]
+	jmp L264
+L264:
+	ldt ,b -40
+	ldx ,b -39
+	saa 0157		# opltype char con
+	sbyt
+	sta ,b -20		# reg-mem int 
+	jmp i [.word L277 ]
+L275:
+	stz ,b -20		# 0->mem int
+L277:
+	ldt i [.word _myiob+03]
+	ldx i [.word _myiob+04]
+	stt ,b -4
+	stx ,b -3
+	ldd ,b -4
+	std ,b -42
+	ldt i [.word _myiob+01]
+	ldx i [.word _myiob+02]
+	stt ,b -44
+	stx ,b -43
+	# reg-mem long
+	ldd ,b -42
+	std ,b -46
+	# reg-mem long
+	lda ,b -44
+	sub ,b -46
+	radd sa da
+	sta ,b -63
+	lda ,b -43
+	sub ,b -45
+	add ,b -63
+	sta ,b -5		# reg-mem int 
+	copy sa dt
+	saa 05		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L279 ]
+	jmp L266
+L266:
+	lda ,b -5		# opltype oreg
+	sta ,b -47		# reg-mem int 
+	jmp i [.word L255 ]
+L279:
+	ldt i [.word _myiob]		# opltype name
+	saa 05		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L281 ]
+	jmp L268
+L268:
+	saa 024		# opltype char con
+	sta ,b -47		# reg-mem int 
+	jmp i [.word L255 ]
+L281:
+	stz ,b -47		# 0->mem int
+	jmp i [.word L255 ]
+L255:
+	lda ,b -47		# opltype oreg
+	jmp i [.word cret ]
+	.comm _buffer,05
+	.comm _myiob,010
