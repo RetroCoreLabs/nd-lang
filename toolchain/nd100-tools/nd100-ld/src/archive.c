@@ -125,8 +125,12 @@ member_needed(FILE *f, long member_offset, long member_size)
 
         base_type = ntype & N_TYPE_MASK;
 
-        /* Only interested in defined external symbols */
-        if (!(ntype & N_EXT) || base_type == N_UNDF)
+        /* Only interested in defined external symbols.
+         * Common symbols (N_UNDF|N_EXT with value>0) count as
+         * tentative definitions and can satisfy undefined refs. */
+        if (!(ntype & N_EXT))
+            continue;
+        if (base_type == N_UNDF && nvalue == 0)
             continue;
 
         /* Read the symbol name from string table */
@@ -141,14 +145,21 @@ member_needed(FILE *f, long member_offset, long member_size)
 
         fseek(f, sym_start, SEEK_SET);
 
-        /* Check if this symbol is currently undefined in the global table */
+        /* Check if this symbol is currently undefined in the global table.
+         * For .comm (tentative) symbols, only match if the global
+         * symbol has no common allocation yet -- once a member is
+         * loaded and its .comm enters the table (common_size > 0),
+         * we must not re-pull the same member on the next scan. */
         {
             struct ld_symbol *gsym = sym_lookup(name);
             if (gsym && !gsym->defined) {
+                int is_common = (base_type == N_UNDF && nvalue > 0);
+                if (is_common && gsym->common_size > 0)
+                    continue;  /* already have common storage */
                 fseek(f, saved_pos, SEEK_SET);
                 if (verbose_flag)
-                    fprintf(stderr, "  archive: need member for '%s'\n",
-                            name);
+                    fprintf(stderr, "  archive: need member for '%s'%s\n",
+                            name, is_common ? " (common)" : "");
                 return 1;
             }
         }
@@ -218,6 +229,9 @@ read_member(const char *arfile, long member_offset, long member_size,
             snprintf(label, sizeof(label), "%s(%s)", arfile, member_name);
             obj->filename = xstrdup(label);
         }
+        /* Mark as archive-loaded so multiply-defined symbols are
+         * not treated as fatal errors (first definition wins). */
+        obj->from_archive = 1;
     }
 
     return obj;

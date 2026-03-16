@@ -476,6 +476,81 @@ else
     fail "-l without -L" "should fail without search path"
 fi
 
+# Test: Library rescan -- .o after library introduces new undefined
+# main.o refs _helper, -llib has _libfunc, mid.o defines _helper + refs _libfunc
+# Without rescan: -llib scanned before mid.o, _libfunc not yet needed -> fails
+# With rescan: after mid.o adds _libfunc as undef, -llib is re-scanned
+assemble t_lib_rescan_main.s "$TMPDIR/rescan_main.o" -u
+assemble t_lib_rescan_mid.s "$TMPDIR/rescan_mid.o" -u
+assemble t_lib_rescan_func.s "$TMPDIR/rescan_func.o"
+ar rcs "$TMPDIR/librescan.a" "$TMPDIR/rescan_func.o" 2>/dev/null
+if link_ok "$TMPDIR/lib_rescan.out" -L"$TMPDIR" "$TMPDIR/rescan_main.o" -lrescan "$TMPDIR/rescan_mid.o"; then
+    if check_symbol "$TMPDIR/lib_rescan.out" "_libfunc"; then
+        pass "library rescan: .o after -l resolves via rescan"
+    else
+        fail "library rescan: _libfunc missing from output"
+    fi
+else
+    fail "library rescan: link failed (single-pass archive bug)"
+fi
+
+# Test: Cross-archive rescan -- two libraries with cross-references
+# main.o refs _alpha (in liba). _alpha refs _beta (in libb).
+# _beta refs _gamma (in liba, earlier member).
+# Order: main.o -la -lb -> liba pulls _alpha (adds undef _beta),
+# libb pulls _beta (adds undef _gamma), rescan liba pulls _gamma.
+assemble t_lib_rescan_cross_main.s "$TMPDIR/xr_main.o" -u
+assemble t_lib_rescan_cross_gamma.s "$TMPDIR/xr_gamma.o"
+assemble t_lib_rescan_cross_alpha.s "$TMPDIR/xr_alpha.o" -u
+assemble t_lib_rescan_cross_beta.s "$TMPDIR/xr_beta.o" -u
+ar rcs "$TMPDIR/libxra.a" "$TMPDIR/xr_gamma.o" "$TMPDIR/xr_alpha.o" 2>/dev/null
+ar rcs "$TMPDIR/libxrb.a" "$TMPDIR/xr_beta.o" 2>/dev/null
+if link_ok "$TMPDIR/lib_xr.out" -L"$TMPDIR" "$TMPDIR/xr_main.o" -lxra -lxrb; then
+    if check_symbol "$TMPDIR/lib_xr.out" "_gamma"; then
+        pass "cross-archive rescan: _gamma resolved from earlier lib"
+    else
+        fail "cross-archive rescan: _gamma missing"
+    fi
+else
+    fail "cross-archive rescan: link failed"
+fi
+
+# Test: .comm (tentative) symbol in archive member pulls that member
+# main.o refs _commvar, library member defines it only via .comm
+assemble t_lib_comm_main.s "$TMPDIR/comm_main.o" -u
+assemble t_lib_comm_provider.s "$TMPDIR/comm_provider.o" -u
+ar rcs "$TMPDIR/libcomm.a" "$TMPDIR/comm_provider.o" 2>/dev/null
+if link_ok "$TMPDIR/lib_comm.out" -L"$TMPDIR" "$TMPDIR/comm_main.o" -lcomm; then
+    # _commvar is common (allocated in BSS, not in output symtab).
+    # Check _comm_helper instead -- proves the member was loaded.
+    if check_symbol "$TMPDIR/lib_comm.out" "_comm_helper"; then
+        pass ".comm in archive: member pulled by tentative definition"
+    else
+        fail ".comm in archive: _comm_helper missing (member not loaded)"
+    fi
+else
+    fail ".comm in archive: link failed (tentative not treated as definition)"
+fi
+
+# Test: Rescan + .comm combined (the login scenario)
+# main.o -llib caller.o -> caller.o refs _comm_storage (.comm in lib)
+# Requires both rescan AND .comm recognition
+assemble t_lib_comm_rescan_main.s "$TMPDIR/cr_main.o" -u
+assemble t_lib_comm_rescan_caller.s "$TMPDIR/cr_caller.o" -u
+assemble t_lib_comm_rescan_provider.s "$TMPDIR/cr_provider.o" -u
+ar rcs "$TMPDIR/libcr.a" "$TMPDIR/cr_provider.o" 2>/dev/null
+# Order: main.o -lcr caller.o -- library scanned before caller.o adds undef
+if link_ok "$TMPDIR/lib_cr.out" -L"$TMPDIR" "$TMPDIR/cr_main.o" -lcr "$TMPDIR/cr_caller.o"; then
+    # _comm_storage is common (BSS), check _comm_noop to prove member loaded
+    if check_symbol "$TMPDIR/lib_cr.out" "_comm_noop"; then
+        pass "rescan + .comm: tentative def found via library rescan"
+    else
+        fail "rescan + .comm: _comm_noop missing (member not loaded)"
+    fi
+else
+    fail "rescan + .comm: link failed (login scenario)"
+fi
+
 echo
 
 # ============================================================

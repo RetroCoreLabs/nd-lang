@@ -280,8 +280,17 @@ process_symbols(struct obj_file *obj, int obj_index)
             }
         }
 
-        if (!sym_enter(name, ntype, nvalue, obj_index))
-            errors++;
+        if (!sym_enter(name, ntype, nvalue, obj_index)) {
+            /* sym_enter returns NULL for multiply-defined symbols.
+             * For archive members, this is not an error: the first
+             * definition (from an earlier .o or archive member) takes
+             * precedence.  This matches traditional Unix ld semantics
+             * where archive members are only pulled in to satisfy
+             * undefined references, and any duplicate symbols they
+             * carry are silently ignored. */
+            if (!obj->from_archive)
+                errors++;
+        }
     }
 
     return errors ? -1 : 0;
@@ -413,6 +422,52 @@ main(int argc, char *argv[])
             total_data += obj->hdr.a_data;
             total_bss += obj->hdr.a_bss;
         }
+    }
+
+    /*
+     * Re-scan all libraries to resolve symbols introduced by later
+     * inputs.  Standard Unix ld behavior: keep scanning until no
+     * new members are pulled from any archive in a full pass.
+     *
+     * This handles the case where a .o file or library member
+     * processed AFTER a library introduces new undefined symbols
+     * that an earlier library could satisfy.
+     */
+    {
+        int rescan_prev;
+        do {
+            rescan_prev = nobj;
+            for (i = 0; i < ninputs; i++) {
+                const char *libpath;
+                int prev_nobj, j;
+
+                if (!inputs[i].is_lib)
+                    continue;
+
+                libpath = find_library(inputs[i].path);
+                if (!libpath)
+                    continue;
+
+                do {
+                    prev_nobj = nobj;
+                    if (ar_load_needed(libpath, &objs, &nobj, &maxobj) < 0)
+                        errors++;
+
+                    for (j = prev_nobj; j < nobj; j++) {
+                        objs[j]->text_base = total_text + text_origin;
+                        objs[j]->data_base = 0;
+                        objs[j]->bss_base = 0;
+
+                        if (process_symbols(objs[j], j) < 0)
+                            errors++;
+
+                        total_text += objs[j]->hdr.a_text;
+                        total_data += objs[j]->hdr.a_data;
+                        total_bss += objs[j]->hdr.a_bss;
+                    }
+                } while (nobj > prev_nobj);
+            }
+        } while (nobj > rescan_prev);
     }
 
     if (errors)
