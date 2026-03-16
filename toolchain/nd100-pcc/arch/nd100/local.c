@@ -522,6 +522,32 @@ clocal(P1ND *p)
 	}
 
 	/*
+	 * Long expression in comparison pressure reduction.
+	 *
+	 * Comparisons like (int > long_expr) where long_expr
+	 * is a multiply or shift: the SCONV(int->long) + the
+	 * long operation + the comparison all compete for the
+	 * 2 BREG pairs.  Extract the long sub-expression to
+	 * TEMP so it's evaluated separately.
+	 */
+	if (clogop(p->n_op) && coptype(p->n_op) == BITYPE) {
+		r = p->n_right;
+		if ((r->n_type == LONG || r->n_type == ULONG) &&
+		    is_nontrivial(r) &&
+		    (p->n_left->n_op == SCONV ||
+		     p->n_left->n_type != r->n_type)) {
+			extract_to_temp(&p->n_right);
+		}
+		l = p->n_left;
+		if ((l->n_type == LONG || l->n_type == ULONG) &&
+		    is_nontrivial(l) &&
+		    (p->n_right->n_op == SCONV ||
+		     p->n_right->n_type != l->n_type)) {
+			extract_to_temp(&p->n_left);
+		}
+	}
+
+	/*
 	 * Char pointer cast pressure reduction.
 	 *
 	 * Expressions like (int)cp | (int)iov->iov_base cast
