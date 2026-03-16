@@ -50,7 +50,7 @@ L262:
 	ldt ,b 2
 	ldx ,b 3
 	lda ,b -20		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -22
 	stx ,b -21
 	ldd ,b -22
@@ -112,7 +112,8 @@ L277:
 	std ,b -16
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -16
@@ -123,7 +124,8 @@ L277:
 	std ,b -18
 	ldt ,b -5
 	ldx ,b -4
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
 	ldt ,b -18

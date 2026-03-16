@@ -16,7 +16,8 @@ L252:
 	std ,b -5
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -5
@@ -27,7 +28,8 @@ L252:
 	std ,b -7
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -7
@@ -38,7 +40,8 @@ L252:
 	std ,b -9
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -9
@@ -49,7 +52,8 @@ L252:
 	std ,b -11
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -11
@@ -60,7 +64,8 @@ L252:
 	std ,b -13
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	ldt ,b -13
 	ldx ,b -12
 	saa 062		# opltype char con
@@ -73,7 +78,8 @@ L252:
 	std ,b -15
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -15
@@ -93,7 +99,8 @@ L257:
 	std ,b -17
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -17
@@ -113,7 +120,8 @@ L259:
 	std ,b -19
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -19
@@ -133,7 +141,8 @@ L261:
 	std ,b -21
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -21
@@ -153,7 +162,8 @@ L263:
 	std ,b -23
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -23

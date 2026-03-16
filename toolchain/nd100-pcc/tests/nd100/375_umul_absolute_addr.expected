@@ -12,7 +12,7 @@ L252:
 	rclr dx
 	copy sa dt
 	saa 024		# opltype char con
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	jpl i [.word _f]

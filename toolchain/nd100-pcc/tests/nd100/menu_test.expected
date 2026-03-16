@@ -1141,7 +1141,7 @@ L697:
 	saa 026		# opltype char con
 	jpl i [.word cptr_sub ]
 	lda ,b -12		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dd
 	skp dd ueq 0
@@ -1153,7 +1153,7 @@ L692:
 	saa 026		# opltype char con
 	jpl i [.word cptr_sub ]
 	lda ,b -12		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -13		# reg-mem int 
@@ -1177,7 +1177,7 @@ L696:
 	ldt ,b -16
 	ldx ,b -15	# umul charptr
 	lda ,b -12		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -18
 	stx ,b -17
 	lda ,b -13		# opltype oreg
@@ -1263,7 +1263,7 @@ L712:
 	saa 026		# opltype char con
 	jpl i [.word cptr_sub ]
 	lda ,b -12		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -15		# reg-mem int 
@@ -1272,7 +1272,7 @@ L712:
 	saa 026		# opltype char con
 	jpl i [.word cptr_sub ]
 	lda ,b -13		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -16		# reg-mem char
@@ -1281,7 +1281,7 @@ L712:
 	saa 026		# opltype char con
 	jpl i [.word cptr_sub ]
 	lda ,b -12		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lda ,b -16		# opltype oreg
 	sbyt
 	rclr dx
@@ -1293,7 +1293,7 @@ L712:
 	ldt ,b -18
 	ldx ,b -17	# umul charptr
 	lda ,b -13		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -20
 	stx ,b -19
 	lda ,b -15		# opltype oreg

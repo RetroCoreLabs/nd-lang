@@ -32,7 +32,8 @@ L254:
 	std i [.word LL250_ovf+04]
 	ldt i [.word LL250_ovf+011]
 	ldx i [.word LL250_ovf+012]
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt i [.word LL250_ovf+011]
 	stx i [.word LL250_ovf+012]
 	lda i [.word LL250_ovf+010]		# opltype oreg
@@ -80,7 +81,8 @@ L256:
 	std i [.word LL250_ovf+01]
 	ldt i [.word LL250_ovf+011]
 	ldx i [.word LL250_ovf+012]
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt i [.word LL250_ovf+011]
 	stx i [.word LL250_ovf+012]
 L261:

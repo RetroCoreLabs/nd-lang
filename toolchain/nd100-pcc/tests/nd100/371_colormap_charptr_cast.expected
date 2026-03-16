@@ -65,7 +65,7 @@ L265:
 	ldt ,x 0
 	ldx ,x 1	# umul charptr
 	lda ,b -2		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	ldt ,b 5		# opltype oreg
@@ -75,7 +75,7 @@ L265:
 	ldt ,b 2
 	ldx ,b 3
 	lda ,b -2		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	stz ,b -5		# 0->mem int

@@ -18,14 +18,14 @@ L250:
 	ldt ,b 4
 	ldx ,b 5
 	lda ,b -3		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -4		# reg-mem int 
 	ldt ,b 2
 	ldx ,b 3
 	lda ,b -2		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	lda ,b -4		# opltype oreg
@@ -36,7 +36,7 @@ L250:
 	ldt ,b 2
 	ldx ,b 3
 	lda ,b -2		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -8
 	stx ,b -7
 	ldt ,b -8
@@ -66,7 +66,7 @@ L260:
 	saa 042		# opltype char con
 	jpl i [.word cptr_sub ]
 	lda ,b -22		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	saa 00		# opltype char con
 	sbyt
 L263:

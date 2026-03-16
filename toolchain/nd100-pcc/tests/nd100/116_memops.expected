@@ -22,7 +22,8 @@ L252:
 	sbyt
 	ldt ,b 2
 	ldx ,b 3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	lda ,b 5		# opltype oreg
@@ -58,12 +59,14 @@ L264:
 	sbyt
 	ldt ,b 2
 	ldx ,b 3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	ldt ,b 4
 	ldx ,b 5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
 	lda ,b 6		# opltype oreg
@@ -122,12 +125,14 @@ L285:
 L283:
 	ldt ,b 2
 	ldx ,b 3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	ldt ,b 4
 	ldx ,b 5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
 	lda ,b 6		# opltype oreg
@@ -353,7 +358,7 @@ L300:
 	ldt ,b -22
 	ldx ,b -21	# umul charptr
 	lda ,b -18		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -24
 	stx ,b -23
 	lda ,b -18		# opltype oreg

@@ -103,7 +103,7 @@ L271:
 	ldt ,x 0
 	ldx ,x 1	# umul charptr
 	lda ,b -4		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -10
 	stx ,b -9
 	ldt ,b -2		# opltype oreg
@@ -131,7 +131,7 @@ L271:
 	ldt ,b 2
 	ldx ,b 3
 	lda ,b -4		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	lda ,b 4		# opltype oreg
@@ -197,7 +197,7 @@ L290:
 	ldt ,b -20
 	ldx ,b -19	# umul charptr
 	lda ,b -15		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -22
 	stx ,b -21
 	lda ,b -15		# opltype oreg

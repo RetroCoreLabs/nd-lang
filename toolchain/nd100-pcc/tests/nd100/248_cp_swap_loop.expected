@@ -25,7 +25,8 @@ L263:
 	std ,b -5
 	ldt ,b 2
 	ldx ,b 3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	ldt ,b -5
@@ -36,7 +37,8 @@ L263:
 	std ,b -7
 	ldt ,b 4
 	ldx ,b 5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
 	ldt ,b -7

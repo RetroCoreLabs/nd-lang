@@ -14,7 +14,7 @@ L250:
 	ldt ,b 3
 	ldx ,b 4
 	lda ,b -3		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -6
 	stx ,b -5
 	ldx ,b 2		# opltype oreg
@@ -57,7 +57,7 @@ L262:
 	ldt ,b 3
 	ldx ,b 4
 	lda ,b -3		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -6
 	stx ,b -5
 	ldx ,b 2		# opltype oreg
@@ -100,7 +100,7 @@ L274:
 	ldt ,b 3
 	ldx ,b 4
 	lda ,b -3		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -6
 	stx ,b -5
 	ldx ,b 2		# opltype oreg
@@ -143,7 +143,7 @@ L286:
 	ldt ,b 3
 	ldx ,b 4
 	lda ,b -3		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -6
 	stx ,b -5
 	ldx ,b 2		# opltype oreg
@@ -186,7 +186,7 @@ L298:
 	ldt ,b 3
 	ldx ,b 4
 	lda ,b -3		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -6
 	stx ,b -5
 	ldx ,b 2		# opltype oreg
@@ -229,7 +229,7 @@ L310:
 	ldt ,b 3
 	ldx ,b 4
 	lda ,b -3		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -6
 	stx ,b -5
 	ldx ,b 2		# opltype oreg

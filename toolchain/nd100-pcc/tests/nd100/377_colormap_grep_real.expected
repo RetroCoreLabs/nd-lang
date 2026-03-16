@@ -287,7 +287,8 @@ L350:
 	std ,b -9
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -9
@@ -299,7 +300,8 @@ L350:
 	std ,b -7
 	ldt ,b -5
 	ldx ,b -4
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
 	ldt ,b -7
@@ -318,7 +320,8 @@ L352:
 	std ,b -13
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -13
@@ -330,7 +333,8 @@ L352:
 	std ,b -11
 	ldt ,b -5
 	ldx ,b -4
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
 	ldt ,b -11
@@ -371,7 +375,8 @@ L358:
 	std ,b -9
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -9
@@ -383,7 +388,8 @@ L358:
 	std ,b -7
 	ldt ,b -5
 	ldx ,b -4
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
 	ldt ,b -7
@@ -402,7 +408,7 @@ L377:
 	ldt [.word __ctype_+01]
 	rclr dx
 	lda ,b -20		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	saa 02		# opltype char con
@@ -415,7 +421,8 @@ L360:
 	std ,b -7
 	ldt ,b -5
 	ldx ,b -4
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
 	ldt ,b -7
@@ -426,7 +433,8 @@ L360:
 	std ,b -9
 	ldt ,b -5
 	ldx ,b -4
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
 	ldt ,b -3
@@ -444,7 +452,8 @@ L360:
 	std ,b -13
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -13
@@ -456,7 +465,8 @@ L360:
 	std ,b -11
 	ldt ,b -5
 	ldx ,b -4
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
 	ldt ,b -11
@@ -467,7 +477,8 @@ L360:
 	std ,b -15
 	ldt ,b -5
 	ldx ,b -4
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
 	ldt ,b -15
@@ -480,7 +491,8 @@ L385:
 	std ,b -9
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -9
@@ -492,7 +504,8 @@ L385:
 	std ,b -7
 	ldt ,b -5
 	ldx ,b -4
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
 	ldt ,b -7
@@ -628,7 +641,7 @@ L317:
 _compile:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0120
+	.word 0115
 L425:
 L421:
 L422:
@@ -667,7 +680,8 @@ L424:
 	std ,b -24
 	ldt ,b -6
 	ldx ,b -5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -6
 	stx ,b -5
 L427:
@@ -680,7 +694,8 @@ L426:
 	std ,b -23
 	ldt ,b -4
 	ldx ,b -3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	ldt ,b -23
@@ -708,7 +723,8 @@ L437:
 	std ,b -25
 	ldt ,b -6
 	ldx ,b -5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -6
 	stx ,b -5
 	ldt ,b -25
@@ -737,7 +753,8 @@ L432:
 	std ,b -27
 	ldt ,b -4
 	ldx ,b -3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	ldt ,b -27
@@ -749,7 +766,8 @@ L449:
 	std ,b -29
 	ldt ,b -4
 	ldx ,b -3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	ldt ,b -29
@@ -762,7 +780,8 @@ L451:
 	std ,b -31
 	ldt ,b -4
 	ldx ,b -3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	ldt ,b -31
@@ -846,7 +865,8 @@ L463:
 	std ,b -33
 	ldt ,b -4
 	ldx ,b -3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	ldt ,b -33
@@ -858,11 +878,7 @@ L465:
 	ldt ,b -4
 	ldx ,b -3
 	saa 021		# opltype char con
-	radd sa dx
-	stt ,b -76
-	stx ,b -75
-	ldt ,b -76
-	ldx ,b -75	# umul charptr
+	jpl i [.word cptr_add ]
 	lda [.word _expbuf+0400]
 	rclr dd
 	copy st da
@@ -883,7 +899,8 @@ L467:
 	std ,b -35
 	ldt ,b -4
 	ldx ,b -3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	ldt ,b -35
@@ -896,7 +913,8 @@ L467:
 	std ,b -37
 	ldt ,b -6
 	ldx ,b -5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -6
 	stx ,b -5
 	ldt ,b -37
@@ -915,7 +933,8 @@ L448:
 	std ,b -39
 	ldt ,b -6
 	ldx ,b -5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -6
 	stx ,b -5
 	ldt ,b -39
@@ -991,14 +1010,14 @@ L458:
 	ldt [.word _bittab]
 	rclr dx
 	lda ,b -58		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -59		# reg-mem int 
 	ldt ,b -4
 	ldx ,b -3
 	lda ,b -57		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	lda ,b -59		# opltype oreg
@@ -1009,7 +1028,7 @@ L458:
 	ldt ,b -4
 	ldx ,b -3
 	lda ,b -57		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -52
 	stx ,b -51
 	ldt ,b -52
@@ -1028,7 +1047,8 @@ L483:
 	std ,b -40
 	ldt ,b -6
 	ldx ,b -5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -6
 	stx ,b -5
 L479:
@@ -1042,14 +1062,14 @@ L479:
 	ldt [.word _bittab]
 	rclr dx
 	lda ,b -62		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -63		# reg-mem int 
 	ldt ,b -4
 	ldx ,b -3
 	lda ,b -61		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	lda ,b -63		# opltype oreg
@@ -1060,7 +1080,7 @@ L479:
 	ldt ,b -4
 	ldx ,b -3
 	lda ,b -61		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -54
 	stx ,b -53
 	ldt ,b -54
@@ -1072,7 +1092,8 @@ L473:
 	std ,b -39
 	ldt ,b -6
 	ldx ,b -5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -6
 	stx ,b -5
 	ldt ,b -39
@@ -1102,7 +1123,7 @@ L464:
 	ldt ,b -4
 	ldx ,b -3
 	lda ,b -11		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	lda [.word 0377]
@@ -1116,7 +1137,7 @@ L466:
 	ldt ,b -4
 	ldx ,b -3
 	lda ,b -11		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -68
 	stx ,b -67
 	ldt ,b -68
@@ -1153,7 +1174,7 @@ L487:
 	ldt ,b -4
 	ldx ,b -3
 	saa 020		# opltype char con
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	jmp i [.word L431 ]
@@ -1162,7 +1183,8 @@ L495:
 	std ,b -41
 	ldt ,b -6
 	ldx ,b -5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -6
 	stx ,b -5
 	ldt ,b -41
@@ -1186,7 +1208,8 @@ L472:
 	std ,b -43
 	ldt ,b -4
 	ldx ,b -3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	ldt ,b -43
@@ -1205,7 +1228,8 @@ L474:
 	std ,b -43
 	ldt ,b -4
 	ldx ,b -3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	ldt ,b -43
@@ -1232,7 +1256,8 @@ L505:
 	std ,b -43
 	ldt ,b -18
 	ldx ,b -17
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -18
 	stx ,b -17
 	ldt ,b -43
@@ -1243,7 +1268,8 @@ L505:
 	std ,b -45
 	ldt ,b -4
 	ldx ,b -3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	ldt ,b -45
@@ -1254,7 +1280,8 @@ L505:
 	std ,b -47
 	ldt ,b -4
 	ldx ,b -3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	lda ,b -20		# opltype oreg
@@ -1297,7 +1324,8 @@ L509:
 	std ,b -43
 	ldt ,b -4
 	ldx ,b -3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	ldt ,b -43
@@ -1306,8 +1334,8 @@ L509:
 	sbyt
 	ldt ,b -18
 	ldx ,b -17
-	rdcr dt
-	rinc dx
+	saa 01
+	jpl i [.word cptr_sub ]
 	stt ,b -18
 	stx ,b -17
 	lbyt
@@ -1317,7 +1345,8 @@ L509:
 	std ,b -45
 	ldt ,b -4
 	ldx ,b -3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	ldt ,b -45
@@ -1357,7 +1386,8 @@ L513:
 	std ,b -43
 	ldt ,b -4
 	ldx ,b -3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	ldt ,b -43
@@ -1368,7 +1398,8 @@ L513:
 	std ,b -45
 	ldt ,b -4
 	ldx ,b -3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	lda ,b -2		# opltype oreg
@@ -1385,7 +1416,8 @@ L511:
 	std ,b -43
 	ldt ,b -4
 	ldx ,b -3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	ldt ,b -43
@@ -1396,7 +1428,8 @@ L511:
 	std ,b -45
 	ldt ,b -4
 	ldx ,b -3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	lda ,b -2		# opltype oreg
@@ -1450,12 +1483,12 @@ L439:
 L433:
 	rclr dt
 	rclr dx
-	stt ,b -79
-	stx ,b -78
+	stt ,b -76
+	stx ,b -75
 	ldt [.word L519]
 	rclr dx
-	stt ,b -81
-	stx ,b -80
+	stt ,b -78
+	stx ,b -77
 	jpl i [.word _errexit]
 L423:
 	jmp i [.word cret ]
@@ -1538,7 +1571,8 @@ L536:
 	stx ,b -9
 	ldt i [.word __iob+01]
 	ldx i [.word __iob+02]
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt i [.word __iob+01]
 	stx i [.word __iob+02]
 	ldt ,b -10
@@ -1602,7 +1636,8 @@ L553:
 	std ,b -13
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	lda ,b -6		# opltype oreg
@@ -1632,7 +1667,8 @@ L547:
 	std ,b -13
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	ldt ,b -13
 	ldx ,b -12
 	saa 00		# opltype char con
@@ -1706,7 +1742,8 @@ L589:
 	std ,b -15
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -15
@@ -1737,7 +1774,8 @@ L599:
 	std ,b -15
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -15
@@ -1788,7 +1826,8 @@ L612:
 	std ,b -9
 	ldt ,b 4
 	ldx ,b 5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
 	ldt ,b -9
@@ -1802,14 +1841,16 @@ L627:
 	std ,b -11
 	ldt ,b 4
 	ldx ,b 5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
 	ldd ,b 2
 	std ,b -13
 	ldt ,b 2
 	ldx ,b 3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	ldt ,b -11
@@ -1833,7 +1874,8 @@ L631:
 	std ,b -15
 	ldt ,b 2
 	ldx ,b 3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	ldt ,b -15
@@ -1870,7 +1912,8 @@ L641:
 	std ,b -17
 	ldt ,b 2
 	ldx ,b 3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	ldt ,b -17
@@ -1892,14 +1935,14 @@ L641:
 	ldt [.word _bittab]
 	rclr dx
 	lda ,b -38		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -39		# reg-mem int 
 	ldt ,b 4
 	ldx ,b 5
 	lda ,b -37		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	lda ,b -39		# opltype oreg
@@ -1911,7 +1954,7 @@ L620:
 	ldt ,b 4
 	ldx ,b 5
 	saa 020		# opltype char con
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
 	jmp i [.word L617 ]
@@ -1923,7 +1966,8 @@ L645:
 	std ,b -19
 	ldt ,b 4
 	ldx ,b 5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
 	ldt ,b -19
@@ -1949,7 +1993,8 @@ L647:
 	std ,b -21
 	ldt ,b 4
 	ldx ,b 5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
 	ldt ,b -21
@@ -2006,7 +2051,8 @@ L651:
 	std ,b -23
 	ldt ,b 4
 	ldx ,b 5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
 	ldt ,b -23
@@ -2035,7 +2081,7 @@ L624:
 	ldt ,b 2
 	ldx ,b 3
 	lda ,b -7		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	jmp i [.word L617 ]
@@ -2078,7 +2124,8 @@ L659:
 	std ,b -25
 	ldt ,b 4
 	ldx ,b 5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
 	ldt ,b -25
@@ -2111,7 +2158,7 @@ L628:
 	ldt ,b 2
 	ldx ,b 3
 	lda ,b -7		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	jmp i [.word L661 ]
@@ -2161,7 +2208,8 @@ L673:
 	std ,b -27
 	ldt ,b 2
 	ldx ,b 3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	ldt ,b -27
@@ -2183,7 +2231,8 @@ L681:
 	std ,b -29
 	ldt ,b 2
 	ldx ,b 3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	ldt ,b -29
@@ -2204,7 +2253,8 @@ L683:
 	std ,b -31
 	ldt ,b 4
 	ldx ,b 5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
 	jmp i [.word L677 ]
@@ -2216,7 +2266,8 @@ L691:
 	std ,b -33
 	ldt ,b 2
 	ldx ,b 3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	ldt ,b -33
@@ -2239,14 +2290,14 @@ L689:
 	ldt [.word _bittab]
 	rclr dx
 	lda ,b -49		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -50		# reg-mem int 
 	ldt ,b 4
 	ldx ,b 5
 	lda ,b -48		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	lda ,b -50		# opltype oreg
@@ -2259,15 +2310,15 @@ L638:
 	ldt ,b 4
 	ldx ,b 5
 	saa 020		# opltype char con
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
 	jmp i [.word L677 ]
 L677:
 	ldt ,b 2
 	ldx ,b 3
-	rdcr dt
-	rinc dx
+	saa 01
+	jpl i [.word cptr_sub ]
 	stt ,b 2
 	stx ,b 3
 	ldd ,b -3
@@ -2326,10 +2377,12 @@ L699:
 L705:
 	ldd ,b 2
 	std ,b -33
-	ldd ,b 2
-	rdcr da
-	rinc dd
-	std ,b 2
+	ldt ,b 2
+	ldx ,b 3
+	saa 01
+	jpl i [.word cptr_sub ]
+	stt ,b 2
+	stx ,b 3
 	ldt ,b -33
 	ldx ,b -32
 	ldd ,b -3
@@ -2375,10 +2428,12 @@ L713:
 L717:
 	ldd ,b 2
 	std ,b -33
-	ldd ,b 2
-	rdcr da
-	rinc dd
-	std ,b 2
+	ldt ,b 2
+	ldx ,b 3
+	saa 01
+	jpl i [.word cptr_sub ]
+	stt ,b 2
+	stx ,b 3
 	ldt ,b -33
 	ldx ,b -32
 	ldd ,b -3
@@ -2435,7 +2490,7 @@ L725:
 	ldt [.word __ctype_+01]
 	rclr dx
 	lda ,b -51		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	saa 03		# opltype char con
@@ -2456,7 +2511,7 @@ L662:
 	ldt [.word __ctype_+01]
 	rclr dx
 	lda ,b -52		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	saa 04		# opltype char con
@@ -2483,7 +2538,7 @@ L664:
 	ldt [.word __ctype_+01]
 	rclr dx
 	lda ,b -53		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	saa 03		# opltype char con
@@ -2506,7 +2561,7 @@ L668:
 	ldt [.word __ctype_+01]
 	rclr dx
 	lda ,b -54		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	saa 04		# opltype char con
@@ -2534,7 +2589,7 @@ L733:
 	ldt [.word __ctype_+01]
 	rclr dx
 	lda ,b -55		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	saa 03		# opltype char con
@@ -2555,7 +2610,7 @@ L674:
 	ldt [.word __ctype_+01]
 	rclr dx
 	lda ,b -56		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	saa 04		# opltype char con
@@ -2820,14 +2875,16 @@ L784:
 	std ,b -5
 	ldt ,b 2
 	ldx ,b 3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	ldd ,b 4
 	std ,b -7
 	ldt ,b 4
 	ldx ,b 5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
 	ldt ,b -5

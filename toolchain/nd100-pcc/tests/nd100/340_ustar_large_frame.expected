@@ -30,7 +30,8 @@ L256:
 	std i [.word LL250_ovf+02]
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt i [.word LL250_ovf+02]
@@ -46,7 +47,7 @@ L258:
 	# opltype char con
 	jpl i [.word cptr_sub ]
 	lda ,b -4		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lda i [.word LL250_ovf+01]		# opltype oreg
 	sbyt
 L255:
@@ -72,7 +73,7 @@ L262:
 	# opltype char con
 	jpl i [.word cptr_sub ]
 	lda ,b -4		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	lda i [.word LL250_ovf+04]		# opltype oreg

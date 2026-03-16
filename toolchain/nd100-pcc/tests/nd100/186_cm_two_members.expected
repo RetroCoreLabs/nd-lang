@@ -15,7 +15,7 @@ L250:
 	ldt ,x 3
 	ldx ,x 4	# umul charptr
 	lda ,b -2		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	ldx ,b 2		# opltype oreg

@@ -17,7 +17,7 @@ L252:
 	ldt [.word _buf]
 	rclr dx
 	lda ,b -2		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -3		# reg-mem int 
@@ -44,7 +44,7 @@ L260:
 	ldt [.word _buf]
 	rclr dx
 	lda ,b -2		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -3		# reg-mem int 
@@ -75,7 +75,7 @@ L268:
 	ldt [.word _buf]
 	rclr dx
 	lda ,b -2		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -3		# reg-mem int 
@@ -114,7 +114,7 @@ L276:
 	ldt [.word _buf]
 	rclr dx
 	lda ,b -2		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -3		# reg-mem int 

@@ -43,7 +43,7 @@ L270:
 	ldt [.word L273]
 	rclr dx
 	lda ,b -2		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	saa 00		# opltype char con
 	sbyt
 L277:
@@ -92,7 +92,7 @@ L276:
 	ldt [.word L273]
 	rclr dx
 	lda ,b -2		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -16
 	stx ,b -15
 	ldt ,b -16
@@ -122,7 +122,8 @@ L283:
 	std ,b -8
 	ldt ,b 2
 	ldx ,b 3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	jmp i [.word L287 ]
@@ -143,7 +144,7 @@ L278:
 	ldt [.word L273]
 	rclr dx
 	lda ,b -2		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	saa 00		# opltype char con
 	sbyt
 L295:
@@ -166,7 +167,8 @@ L280:
 	std ,b -12
 	ldt ,b 4
 	ldx ,b 5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
 	ldt ,b -12
@@ -177,7 +179,7 @@ L280:
 	ldt [.word L275]
 	rclr dx
 	lda ,b -2		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -28
 	stx ,b -27
 	lda ,b -4		# opltype oreg
@@ -234,7 +236,7 @@ L288:
 	ldt [.word _E]
 	rclr dx
 	lda ,b -17		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -5		# reg-mem int 
@@ -252,14 +254,14 @@ L288:
 	ldt [.word _E]
 	rclr dx
 	lda ,b -19		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -20		# reg-mem char
 	ldt [.word _E]
 	rclr dx
 	lda ,b -18		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lda ,b -20		# opltype oreg
 	sbyt
 	saa 06		# opltype char con
@@ -271,7 +273,7 @@ L288:
 	ldt [.word _E]
 	rclr dx
 	lda ,b -21		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -30
 	stx ,b -29
 	lda ,b -5		# opltype oreg
@@ -348,7 +350,7 @@ L294:
 	ldt [.word L273]
 	rclr dx
 	lda ,b -22		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	lda ,b -4		# opltype oreg
@@ -388,7 +390,7 @@ L339:
 	ldt [.word L275+02]
 	rclr dx
 	lda ,b -2		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -32
 	stx ,b -31
 	lda ,b -4		# opltype oreg
@@ -408,7 +410,7 @@ L327:
 	ldt [.word L275+02]
 	rclr dx
 	lda ,b -2		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	saa 00		# opltype char con
 	sbyt
 	lda [.word L275]

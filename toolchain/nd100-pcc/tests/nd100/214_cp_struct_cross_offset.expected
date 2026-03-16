@@ -18,7 +18,7 @@ L250:
 	ldt ,x 0
 	ldx ,x 1	# umul charptr
 	lda ,b -2		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -5		# reg-mem int 
@@ -26,7 +26,7 @@ L250:
 	ldt ,x 2
 	ldx ,x 3	# umul charptr
 	lda ,b -3		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	lda ,b -5		# umul

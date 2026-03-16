@@ -21,9 +21,12 @@ _nextc:
 L261:
 L257:
 L258:
-	ldd ,b 3
-	rinc dx
-	std ,b -4
+	ldt ,b 3
+	ldx ,b 4
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -4
+	stx ,b -3
 	jmp i [.word L259 ]
 L259:
 	ldd ,b -4

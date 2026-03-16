@@ -20,15 +20,17 @@ L261:
 	jmp i [.word L259 ]
 	jmp L254
 L254:
-	ldt ,b -3
-	ldx ,b -2
-	lda ,b -4		# opltype oreg
-	radd sa dx
-	stt ,b -10
-	stx ,b -9
 	saa 012		# opltype char con
 	ldt ,b -4		# opltype oreg
 	rsub st da	# opsimp
+	sta ,b -8		# reg-mem int 
+	ldt ,b -3
+	ldx ,b -2
+	lda ,b -4		# opltype oreg
+	jpl i [.word cptr_add ]
+	stt ,b -10
+	stx ,b -9
+	lda ,b -8		# umul
 	sat 0377
 	rand st da
 	ldt ,b -10
@@ -49,7 +51,7 @@ L259:
 	ldt ,b -3
 	ldx ,b -2
 	saa 011		# opltype char con
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	saa 011		# opltype char con
@@ -77,10 +79,12 @@ L258:
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L253 ]
 L269:
-	ldd ,b -3
-	rdcr da
-	rinc dd
-	std ,b -3
+	ldt ,b -3
+	ldx ,b -2
+	saa 01
+	jpl i [.word cptr_sub ]
+	stt ,b -3
+	stx ,b -2
 L263:
 	lda ,b -4		# opltype oreg
 	sta ,b -6		# reg-mem int 

@@ -29,7 +29,8 @@ L256:
 	std i [.word LL252_ovf+01]
 	ldt i [.word LL252_ovf+05]
 	ldx i [.word LL252_ovf+06]
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt i [.word LL252_ovf+05]
 	stx i [.word LL252_ovf+06]
 	lda i [.word LL252_ovf+04]		# opltype oreg

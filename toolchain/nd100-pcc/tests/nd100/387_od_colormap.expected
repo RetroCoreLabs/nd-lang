@@ -56,8 +56,8 @@ L258:
 L260:
 	ldt ,b -7
 	ldx ,b -6
-	rdcr dt
-	rinc dx
+	saa 01
+	jpl i [.word cptr_sub ]
 	stt ,b -7
 	stx ,b -6
 	saa 060		# opltype char con
@@ -106,14 +106,14 @@ L266:
 	ldt ,b -9
 	ldx ,b -8
 	lda ,b -23		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -24		# reg-mem char
 	ldt ,b -7
 	ldx ,b -6
-	rdcr dt
-	rinc dx
+	saa 01
+	jpl i [.word cptr_sub ]
 	stt ,b -7
 	stx ,b -6
 	lda ,b -24		# opltype oreg
@@ -236,14 +236,14 @@ L272:
 	ldt ,b -9
 	ldx ,b -8
 	lda ,b -25		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -26		# reg-mem char
 	ldt ,b -7
 	ldx ,b -6
-	rdcr dt
-	rinc dx
+	saa 01
+	jpl i [.word cptr_sub ]
 	stt ,b -7
 	stx ,b -6
 	lda ,b -26		# opltype oreg
@@ -277,14 +277,14 @@ L274:
 	ldt ,b -9
 	ldx ,b -8
 	lda ,b -27		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -28		# reg-mem char
 	ldt ,b -7
 	ldx ,b -6
-	rdcr dt
-	rinc dx
+	saa 01
+	jpl i [.word cptr_sub ]
 	stt ,b -7
 	stx ,b -6
 	lda ,b -28		# opltype oreg
@@ -302,8 +302,8 @@ L279:
 L276:
 	ldt ,b -7
 	ldx ,b -6
-	rdcr dt
-	rinc dx
+	saa 01
+	jpl i [.word cptr_sub ]
 	stt ,b -7
 	stx ,b -6
 	saa 055		# opltype char con
@@ -359,8 +359,8 @@ L284:
 	rand st da
 	ldt ,b -7
 	ldx ,b -6
-	rdcr dt
-	rinc dx
+	saa 01
+	jpl i [.word cptr_sub ]
 	stt ,b -7
 	stx ,b -6
 	sbyt

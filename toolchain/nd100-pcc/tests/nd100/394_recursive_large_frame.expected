@@ -28,7 +28,7 @@ L258:
 	ldt i [.word LL254_ovf+02]
 	ldx i [.word LL254_ovf+03]	# umul charptr
 	lda i [.word LL254_ovf+06]		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt i [.word LL254_ovf+00]
 	stx i [.word LL254_ovf+01]
 	lda ,b 2		# opltype oreg

@@ -22,7 +22,8 @@ L252:
 	sta ,b -2		# reg-mem int 
 	ldt ,b 2
 	ldx ,b 3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	jmp i [.word L255 ]
@@ -54,15 +55,18 @@ L267:
 L264:
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	jmp i [.word L267 ]
 L269:
-	ldd ,b -3
-	rdcr da
-	rinc dd
-	std ,b -3
+	ldt ,b -3
+	ldx ,b -2
+	saa 01
+	jpl i [.word cptr_sub ]
+	stt ,b -3
+	stx ,b -2
 L271:
 	ldt ,b 2
 	ldx ,b 3
@@ -97,13 +101,16 @@ L266:
 	sbyt
 	ldt ,b 2
 	ldx ,b 3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
-	ldd ,b -3
-	rdcr da
-	rinc dd
-	std ,b -3
+	ldt ,b -3
+	ldx ,b -2
+	saa 01
+	jpl i [.word cptr_sub ]
+	stt ,b -3
+	stx ,b -2
 	jmp i [.word L271 ]
 L263:
 L273:
@@ -142,7 +149,8 @@ L282:
 	sbyt
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 L287:
@@ -175,7 +183,8 @@ L284:
 	sbyt
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldx ,b 2		# opltype oreg
@@ -199,7 +208,8 @@ L286:
 	sbyt
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 L291:

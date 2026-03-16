@@ -23,7 +23,7 @@ L254:
 	ldt ,b -3
 	ldx ,b -2
 	lda ,b -4		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -10
 	stx ,b -9
 	lda ,b -4		# opltype oreg
@@ -56,7 +56,7 @@ L256:
 	ldt ,b -3
 	ldx ,b -2
 	lda ,b -4		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	lda ,b -4		# opltype oreg
@@ -131,7 +131,8 @@ L274:
 	sta ,b -4		# reg-mem int 
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -3
@@ -143,7 +144,8 @@ L274:
 	sta ,b -4		# reg-mem int 
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -3
@@ -155,7 +157,8 @@ L274:
 	sta ,b -4		# reg-mem int 
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -3

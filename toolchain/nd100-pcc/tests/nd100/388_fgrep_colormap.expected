@@ -189,7 +189,7 @@ L346:
 	ldt i [.word L335]
 	ldx i [.word L335+01]
 	lda ,b -22		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	ldd ,b -6
 	sha zin 1
 	radd sd da
@@ -209,7 +209,7 @@ L357:
 	ldt i [.word L335]
 	ldx i [.word L335+01]
 	lda i [.word L337]		# opltype name
-	radd sa dx
+	jpl i [.word cptr_add ]
 	ldd ,b -6
 	sha zin 1
 	radd sd da
@@ -294,7 +294,7 @@ L356:
 	ldt [.word __ctype_+01]
 	rclr dx
 	lda ,b -24		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	saa 01		# opltype char con
@@ -322,7 +322,7 @@ L377:
 	ldt [.word __ctype_+01]
 	rclr dx
 	lda ,b -25		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	saa 01		# opltype char con
@@ -436,7 +436,7 @@ L372:
 	ldt [.word __ctype_+01]
 	rclr dx
 	lda ,b -26		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	saa 01		# opltype char con
@@ -464,7 +464,7 @@ L407:
 	ldt [.word __ctype_+01]
 	rclr dx
 	lda ,b -27		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	saa 01		# opltype char con
@@ -568,7 +568,8 @@ L386:
 	std ,b -17
 	ldt ,b -6
 	ldx ,b -5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -6
 	stx ,b -5
 	ldt ,b -17
@@ -594,7 +595,7 @@ L390:
 	ldt i [.word L335]
 	ldx i [.word L335+01]
 	lda ,b -28		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	ldd ,b -6
 	sha zin 1
 	radd sd da
@@ -614,7 +615,7 @@ L435:
 	ldt i [.word L335]
 	ldx i [.word L335+01]
 	lda i [.word L337]		# opltype name
-	radd sa dx
+	jpl i [.word cptr_add ]
 	ldd ,b -6
 	sha zin 1
 	radd sd da
@@ -851,7 +852,7 @@ L479:
 	ldt i [.word L335]
 	ldx i [.word L335+01]
 	lda ,b -30		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	ldd ,b -10
 	sha zin 1
 	radd sd da
@@ -867,7 +868,8 @@ L434:
 	std ,b -21
 	ldt ,b -10
 	ldx ,b -9
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -10
 	stx ,b -9
 	ldt ,b -21
@@ -901,7 +903,8 @@ L436:
 	std ,b -21
 	ldt ,b -10
 	ldx ,b -9
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -10
 	stx ,b -9
 	ldt ,b -21
@@ -938,7 +941,8 @@ L427:
 	std ,b -17
 	ldt ,b -6
 	ldx ,b -5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -6
 	stx ,b -5
 	ldt ,b -17

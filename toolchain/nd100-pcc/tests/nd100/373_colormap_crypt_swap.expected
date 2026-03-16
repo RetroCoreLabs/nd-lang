@@ -32,27 +32,27 @@ L258:
 	ldt [.word _E]
 	rclr dx
 	lda ,b -6		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -5		# reg-mem int 
 	ldt [.word _E+030]
 	rclr dx
 	lda ,b -6		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -10		# reg-mem char
 	ldt [.word _E]
 	rclr dx
 	lda ,b -6		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lda ,b -10		# opltype oreg
 	sbyt
 	ldt [.word _E+030]
 	rclr dx
 	lda ,b -6		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -14
 	stx ,b -13
 	lda ,b -5		# opltype oreg
@@ -106,7 +106,7 @@ L262:
 	ldt [.word _block]
 	rclr dx
 	lda ,b -6		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	lda ,b -4		# opltype oreg
@@ -153,7 +153,7 @@ L288:
 	ldt [.word _E]
 	rclr dx
 	lda ,b -2		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -12
 	stx ,b -11
 	lda ,b -2		# opltype oreg
@@ -187,7 +187,7 @@ L290:
 	ldt [.word _block]
 	rclr dx
 	lda ,b -2		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -8
 	stx ,b -7
 	ldt ,b -8

@@ -25,7 +25,7 @@ L252:
 	ldt [.word L257]
 	rclr dx
 	lda ,b -7		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -8		# reg-mem char
@@ -33,7 +33,8 @@ L252:
 	std ,b -5
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -5

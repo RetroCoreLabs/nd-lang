@@ -11,14 +11,14 @@ L250:
 	ldt ,b 2
 	ldx ,b 3
 	lda ,b 6		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -3		# reg-mem int 
 	ldt ,b 4
 	ldx ,b 5
 	lda ,b 6		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	lda ,b -3		# umul

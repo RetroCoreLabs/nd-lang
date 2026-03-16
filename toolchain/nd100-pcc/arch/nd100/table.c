@@ -762,19 +762,20 @@ struct optab table[] = {
  * Arithmetics
  */
 
-/* char pointer add one */
+/* char pointer add one: normalize via cptr_add */
 { PLUS,		INBREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SONE,	TWORD,
-		0,	RLEFT,
-		"rinc dx\n", },
+		NEEDS(NLEFT(RegTX)),	RLEFT,
+		"	saa 01\n"
+		"	jpl i [.word cptr_add ]\n", },
 
-/* char pointer add const in reg */
+/* char pointer add const in reg: normalize via cptr_add */
 { PLUS,		INBREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SAREG,	TWORD,
-		0,	RLEFT,
-		"	radd sAR dUL\n", },
+		NEEDS(NLEFT(RegTX), NRIGHT(RegA)),	RLEFT,
+		"	jpl i [.word cptr_add ]\n", },
 
 /* any pointer add small constant (-128..127) */
 { PLUS,		INAREG,
@@ -790,14 +791,15 @@ struct optab table[] = {
 		NEEDS(NLEFT(RegA), NEVER(RegD)),	RLEFT,
 		"	add AR\nZq", },
 
-/* char pointer on stack plus 1: load, rinc, store back */
+/* char pointer on stack plus 1: normalize via cptr_add */
 { PLUS,	FOREFF,
 	SOREG,	TPTRTO|TCHAR|TUCHAR,
 	SONE,	TANY,
 		0,	RLEFT,
 		"Zf	ldt AL\n"
 		"	ldx UL\n"
-		"	rinc dx\n"
+		"	saa 01\n"
+		"	jpl i [.word cptr_add ]\n"
 		"	stt AL\n"
 		"	stx UL\n", },
 
@@ -822,12 +824,13 @@ struct optab table[] = {
 		NEEDS(NLEFT(RegA), NEVER(RegD)),	RLEFT,
 		"	sub AR\nZq", },
 
-/* char pointer sub const */
+/* char pointer sub 1: normalize via cptr_sub */
 { MINUS,	INBREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SONE,	TWORD,
-		0,	RLEFT,
-		"	rdcr dAL\n	rinc dUL\n", },
+		NEEDS(NLEFT(RegTX)),	RLEFT,
+		"	saa 01\n"
+		"	jpl i [.word cptr_sub ]\n", },
 
 /* char pointer sub const in reg */
 { MINUS,	INBREG,

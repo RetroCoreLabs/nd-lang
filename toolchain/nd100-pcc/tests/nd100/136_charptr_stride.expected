@@ -25,7 +25,7 @@ L252:
 	ldt ,b 2
 	ldx ,b 3
 	lda ,b 4		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 L255:

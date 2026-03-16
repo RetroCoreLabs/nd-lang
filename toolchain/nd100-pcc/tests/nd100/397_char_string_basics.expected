@@ -23,7 +23,8 @@ L252:
 	sta ,b -2		# reg-mem int 
 	ldt ,b 2
 	ldx ,b 3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	jmp i [.word L255 ]
@@ -68,12 +69,14 @@ L266:
 L271:
 	ldt ,b 2
 	ldx ,b 3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	ldt ,b 4
 	ldx ,b 5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
 	jmp i [.word L267 ]
@@ -122,12 +125,14 @@ L278:
 	sbyt
 	ldt ,b 2
 	ldx ,b 3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	ldt ,b 4
 	ldx ,b 5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
 	jmp i [.word L281 ]

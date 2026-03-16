@@ -23,7 +23,7 @@ L254:
 	ldt ,b -3
 	ldx ,b -2
 	lda ,b -4		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -8
 	stx ,b -7
 	lda ,b -4		# opltype oreg

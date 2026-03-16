@@ -11,7 +11,7 @@ L250:
 	ldt ,b 2
 	ldx ,b 3
 	lda ,b 4		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	lda [.word 0377]

@@ -49,15 +49,17 @@ L252:
 	ldt ,b -3
 	ldx ,b -2
 	saa 04		# opltype char con
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldd ,b -3
 	std ,b -5
-	ldd ,b -3
-	rdcr da
-	rinc dd
-	std ,b -3
+	ldt ,b -3
+	ldx ,b -2
+	saa 01
+	jpl i [.word cptr_sub ]
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -5
 	ldx ,b -4
 	lbyt
@@ -73,10 +75,12 @@ L254:
 L257:
 	ldd ,b -3
 	std ,b -7
-	ldd ,b -3
-	rdcr da
-	rinc dd
-	std ,b -3
+	ldt ,b -3
+	ldx ,b -2
+	saa 01
+	jpl i [.word cptr_sub ]
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -7
 	ldx ,b -6
 	lbyt
@@ -92,10 +96,12 @@ L256:
 L259:
 	ldd ,b -3
 	std ,b -9
-	ldd ,b -3
-	rdcr da
-	rinc dd
-	std ,b -3
+	ldt ,b -3
+	ldx ,b -2
+	saa 01
+	jpl i [.word cptr_sub ]
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -9
 	ldx ,b -8
 	lbyt
@@ -111,10 +117,12 @@ L258:
 L261:
 	ldd ,b -3
 	std ,b -11
-	ldd ,b -3
-	rdcr da
-	rinc dd
-	std ,b -3
+	ldt ,b -3
+	ldx ,b -2
+	saa 01
+	jpl i [.word cptr_sub ]
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -11
 	ldx ,b -10
 	lbyt
@@ -180,13 +188,13 @@ L270:
 	ldt ,b -3
 	ldx ,b -2
 	saa 02		# opltype char con
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -3
 	ldx ,b -2
-	rdcr dt
-	rinc dx
+	saa 01
+	jpl i [.word cptr_sub ]
 	stt ,b -3
 	stx ,b -2
 	lbyt
@@ -202,8 +210,8 @@ L272:
 L275:
 	ldt ,b -3
 	ldx ,b -2
-	rdcr dt
-	rinc dx
+	saa 01
+	jpl i [.word cptr_sub ]
 	stt ,b -3
 	stx ,b -2
 	lbyt

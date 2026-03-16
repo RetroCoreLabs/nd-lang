@@ -158,7 +158,8 @@ L310:
 	std ,b -11
 	ldt ,b -5
 	ldx ,b -4
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
 L315:
@@ -167,7 +168,8 @@ L313:
 	std ,b -13
 	ldt ,b -5
 	ldx ,b -4
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
 	ldt ,b -13
@@ -187,7 +189,8 @@ L323:
 	std ,b -15
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -15
@@ -234,7 +237,8 @@ L333:
 	std ,b -17
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -17
@@ -247,7 +251,8 @@ L335:
 	std ,b -19
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -19
@@ -259,7 +264,8 @@ L335:
 	std ,b -21
 	ldt ,b -5
 	ldx ,b -4
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
 	ldt ,b -21
@@ -276,7 +282,8 @@ L318:
 	std ,b -23
 	ldt ,b -5
 	ldx ,b -4
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
 	ldt ,b -23
@@ -296,7 +303,8 @@ L337:
 	std ,b -23
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	lda ,b -8		# opltype oreg
@@ -315,7 +323,8 @@ L341:
 	std ,b -23
 	ldt ,b -5
 	ldx ,b -4
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
 	ldt ,b -23
@@ -341,7 +350,8 @@ L345:
 	std ,b -25
 	ldt ,b -5
 	ldx ,b -4
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
 	ldt ,b -25
@@ -371,7 +381,8 @@ L349:
 	std ,b -28
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -28
@@ -382,7 +393,8 @@ L349:
 	std ,b -30
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	lda i [.word _nbra]		# opltype name
@@ -402,7 +414,8 @@ L329:
 	std ,b -27
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -27
@@ -413,7 +426,8 @@ L329:
 	std ,b -29
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	lda ,b -8		# opltype oreg
@@ -462,7 +476,8 @@ L317:
 	std ,b -15
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -15

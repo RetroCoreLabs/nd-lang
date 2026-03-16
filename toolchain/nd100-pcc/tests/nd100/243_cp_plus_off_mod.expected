@@ -26,7 +26,7 @@ L252:
 	ldt i [.word _digits]
 	ldx i [.word _digits+01]
 	lda ,b -3		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -4		# reg-mem int 

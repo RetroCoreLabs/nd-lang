@@ -37,7 +37,7 @@ L254:
 	ldt i [.word __smallbuf]
 	ldx i [.word __smallbuf+01]
 	lda ,b -7		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	jmp i [.word L259 ]
@@ -58,7 +58,8 @@ L259:
 	ldx ,b 2		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -12
 	stx ,b -11
 	ldx ,b 2		# opltype oreg

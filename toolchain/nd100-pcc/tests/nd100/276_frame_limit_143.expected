@@ -27,7 +27,7 @@ L254:
 	ldt i [.word LL250_ovf+02]
 	ldx i [.word LL250_ovf+03]	# umul charptr
 	lda i [.word LL250_ovf+010]		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt i [.word LL250_ovf+00]
 	stx i [.word LL250_ovf+01]
 	lda i [.word LL250_ovf+010]		# opltype oreg
@@ -57,7 +57,7 @@ L256:
 	lda [.word 0402]		# opltype
 	jpl i [.word cptr_sub ]
 	lda i [.word LL250_ovf+010]		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	lda i [.word LL250_ovf+07]		# opltype oreg

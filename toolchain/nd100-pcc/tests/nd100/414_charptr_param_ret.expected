@@ -29,7 +29,7 @@ L260:
 	ldt ,b 2
 	ldx ,b 3
 	lda ,b 4		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -2		# reg-mem int 
@@ -48,7 +48,7 @@ L268:
 	ldt ,b 2
 	ldx ,b 3
 	lda ,b 4		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	lda ,b 5		# opltype oreg

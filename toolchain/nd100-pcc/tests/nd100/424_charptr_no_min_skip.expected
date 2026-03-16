@@ -61,7 +61,8 @@ L252:
 	sta ,b -2		# reg-mem int 
 	ldt ,b -4
 	ldx ,b -3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
 	lda ,b -5		# opltype oreg

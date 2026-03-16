@@ -57,9 +57,12 @@ L262:
 	saa 07		# opltype char con
 	rinc dx
 	sbyt
-	ldd ,b -3
-	rinc dx
-	std ,b -61
+	ldt ,b -3
+	ldx ,b -2
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -61
+	stx ,b -60
 	ldd ,b -3
 	std ,b -63
 	jpl i [.word _f]
@@ -76,9 +79,12 @@ L264:
 L267:
 	ldd ,b -3
 	std ,b -61
-	ldd ,b -3
-	rinc dx
-	std ,b -63
+	ldt ,b -3
+	ldx ,b -2
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _f]
 	sta ,b -4		# reg-mem int 
 	copy sa dt

@@ -12,7 +12,7 @@ L250:
 	ldx ,b 3
 	lda ,b 4		# opltype oreg
 	aaa 01
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -2		# reg-mem int 

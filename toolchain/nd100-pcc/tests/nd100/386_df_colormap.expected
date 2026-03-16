@@ -255,7 +255,7 @@ L325:
 	rclr dx
 	copy sa dt
 	saa 064		# opltype char con
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -126
 	stx ,b -125
 	ldd ,b -120
@@ -270,7 +270,7 @@ L325:
 	jmp L332
 L332:
 	# opltype char con
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -126
 	stx ,b -125
 	ldd ,b 2

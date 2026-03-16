@@ -30,13 +30,13 @@ L259:
 	ldt ,b 2
 	ldx ,b 3
 	lda ,b -12		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -7
 	stx ,b -6
 	ldt ,b -7
 	ldx ,b -6
 	lda ,b 6		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldd ,b -7
@@ -102,7 +102,7 @@ L270:
 	ldt ,b -13
 	ldx ,b -12
 	saa 012		# opltype char con
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -61
 	stx ,b -60
 	ldd ,b -13
@@ -131,7 +131,7 @@ L275:
 	ldt ,b -13
 	ldx ,b -12
 	saa 06		# opltype char con
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -61
 	stx ,b -60
 	ldd ,b -13

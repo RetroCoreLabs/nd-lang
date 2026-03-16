@@ -10,7 +10,8 @@ L250:
 	ldx ,b 3		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -6
 	stx ,b -5
 	ldx ,b 3		# opltype oreg

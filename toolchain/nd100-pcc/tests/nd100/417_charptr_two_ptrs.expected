@@ -23,7 +23,7 @@ L256:
 	ldt ,b -3
 	ldx ,b -2
 	lda ,b -6		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -16
 	stx ,b -15
 	lda ,b -6		# opltype oreg
@@ -61,7 +61,8 @@ L258:
 	std ,b -12
 	ldt ,b -3
 	ldx ,b -2
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldt ,b -12
@@ -73,7 +74,8 @@ L258:
 	std ,b -10
 	ldt ,b -5
 	ldx ,b -4
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
 	ldt ,b -10
@@ -177,7 +179,8 @@ L280:
 	stx ,b -4
 	ldt ,b -5
 	ldx ,b -4
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
 	ldt ,b -3

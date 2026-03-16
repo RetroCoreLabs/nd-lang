@@ -19,7 +19,7 @@ L252:
 	ldt ,b -5
 	ldx ,b -4
 	saa 05		# opltype char con
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
 	ldt ,b -3

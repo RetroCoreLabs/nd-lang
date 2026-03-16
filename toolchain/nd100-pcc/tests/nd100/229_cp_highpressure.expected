@@ -12,21 +12,24 @@ L250:
 	std ,b -3
 	ldt ,b 2
 	ldx ,b 3
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
 	ldd ,b 4
 	std ,b -5
 	ldt ,b 4
 	ldx ,b 5
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
 	ldd ,b 6
 	std ,b -7
 	ldt ,b 6
 	ldx ,b 7
-	rinc dx
+	saa 01
+	jpl i [.word cptr_add ]
 	stt ,b 6
 	stx ,b 7
 	ldt ,b -3

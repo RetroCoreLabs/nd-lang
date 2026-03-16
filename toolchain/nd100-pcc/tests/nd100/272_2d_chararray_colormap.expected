@@ -51,7 +51,7 @@ L252:
 	saa 06		# opltype char con
 	jpl i [.word cptr_sub ]
 	lda ,b -8		# opltype oreg
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
 	stt ,b -10		# reg-mem char
@@ -61,7 +61,7 @@ L252:
 	jpl i [.word cptr_sub ]
 	lda ,b -8		# opltype oreg
 	aaa 01
-	radd sa dx
+	jpl i [.word cptr_add ]
 	lda ,b -10		# opltype oreg
 	sbyt
 L255:

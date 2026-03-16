@@ -65,7 +65,7 @@ L270:
 	rclr dx
 	copy sa dt
 	saa 02		# opltype char con
-	radd sa dx
+	jpl i [.word cptr_add ]
 	stt ,b -7
 	stx ,b -6
 	ldt ,b -7
