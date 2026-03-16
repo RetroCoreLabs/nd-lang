@@ -191,11 +191,10 @@ L280:
 	ldt ,b -5
 	ldx ,b -4
 	lbyt
-	copy sa dt
-	stt ,b -7		# reg-mem char
+	copy sa dd
 	ldt ,b -3
 	ldx ,b -2
-	lda ,b -7		# opltype oreg
+	copy sd da
 	sbyt
 	lda ,b -6		# opltype oreg
 	sat 0377
@@ -217,7 +216,7 @@ L280:
 	jmp L282
 L282:
 	saa 012		# opltype char con
-	sta ,b -8		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L281 ]
 L285:
 	ldt ,b -3
@@ -231,13 +230,13 @@ L285:
 	jmp L284
 L284:
 	saa 013		# opltype char con
-	sta ,b -8		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L281 ]
 L287:
-	stz ,b -8		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L281 ]
 L281:
-	lda ,b -8		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:

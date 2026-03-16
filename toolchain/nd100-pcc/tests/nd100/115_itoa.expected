@@ -93,11 +93,10 @@ L266:
 	ldt ,b -3
 	ldx ,b -2
 	lbyt
-	copy sa dt
-	stt ,b -9		# reg-mem char
+	copy sa dd
 	ldt ,b 2
 	ldx ,b 3
-	lda ,b -9		# opltype oreg
+	copy sd da
 	sbyt
 	ldt ,b -3
 	ldx ,b -2

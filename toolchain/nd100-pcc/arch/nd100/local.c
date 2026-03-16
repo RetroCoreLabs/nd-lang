@@ -801,11 +801,14 @@ needs_classb(TWORD t)
 {
 	if (t == LONG || t == ULONG)
 		return 1;
-	if (ISPTR(t)) {
-		TWORD bt = BTYPE(t);
-		if (bt == CHAR || bt == UCHAR || bt == VOID || bt == BOOL)
-			return 1;
-	}
+	/*
+	 * Only first-level char pointers (PTR CHAR/UCHAR/VOID)
+	 * need CLASSB (TX pair).  PTR PTR CHAR (pointer to
+	 * charptr) is a 1-word word pointer, NOT CLASSB.
+	 */
+	if (t == INCREF(CHAR) || t == INCREF(UCHAR) ||
+	    t == INCREF(VOID) || t == INCREF(BOOL))
+		return 1;
 	return 0;
 }
 
