@@ -47,25 +47,29 @@ L272:
 	lda i [.word _m]
 	nlz 020
 	stf ,b -6		# fp store oreg
-	ldf i [.word _hi1]		# fp load name
+	ldf i [.word L271]		# fp load name
 	jmp L274
 L274:
 	stf ,b -9		# fp store oreg
+	ldf i [.word _hi1]
+	stf ,b -12		# fp store oreg
+	ldf ,b -9		# fp load oreg
+	fmu ,b -6		# fp mul
+	stf ,b -15		# fp store oreg
 	ldf i [.word _x_ub]		# fp load name
 	jmp L276
 L276:
 	fsb i [.word _x_lb]		# fp sub name
 	jmp L278
 L278:
-	stf ,b -12		# fp store oreg
-	ldf i [.word L271]		# fp load name
-	jmp L280
-L280:
-	fmu ,b -6		# fp mul
-	fmu ,b -9		# fp mul
-	fdv ,b -12		# fp div
-	stf ,b -15		# fp store oreg
+	stf ,b -18		# fp store oreg
 	ldf ,b -15		# fp load oreg
+	fmu ,b -12		# fp mul
+	stf ,b -21		# fp store oreg
+	ldf ,b -21		# fp load oreg
+	fdv ,b -18		# fp div
+	stf ,b -24		# fp store oreg
+	ldf ,b -24		# fp load oreg
 	dnz -020
 	copy sa dx
 	stx i [.word _m]		# reg-mem int 
@@ -80,14 +84,14 @@ _main:
 	.word 076
 L279:
 L275:
-L282:
+L280:
 	jpl i [.word _foo]
 	ldt i [.word _result]		# opltype name
 	saa 050		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L281 ]
-	jmp L284
-L284:
+	jmp L282
+L282:
 	saa 01		# opltype char con
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L277 ]

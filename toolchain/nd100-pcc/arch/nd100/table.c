@@ -166,6 +166,13 @@ struct optab table[] = {
 		NEEDS(NREG(A,1), NLEFT(RegADT), NRES(RegA)),	RESC1,
 		"	dnz -020\n", },
 
+/* double in memory -> double in FP reg: load via LDF */
+{ SCONV,	INCREG,
+	SOREG|SNAME,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
+		NEEDS(NREG(C,1), NRES(RegADT)),	RESC1,
+		"	ldf AL\n", },
+
 /* float -> float (same format, no-op) */
 { SCONV,	INCREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
@@ -206,37 +213,37 @@ struct optab table[] = {
  * Zw zzzcode emits the branch logic.
  * Right operand from memory (only 1 CREG available).
  */
-{ EQ,	FOREFF,
+{ EQ,	FOREFF|FORCC,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SNAME|SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT)),	RNOP,
 		"	fsb AR	# fp cmp\nZw", },
 
-{ NE,	FOREFF,
+{ NE,	FOREFF|FORCC,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SNAME|SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT)),	RNOP,
 		"	fsb AR	# fp cmp\nZw", },
 
-{ LT,	FOREFF,
+{ LT,	FOREFF|FORCC,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SNAME|SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT)),	RNOP,
 		"	fsb AR	# fp cmp\nZw", },
 
-{ LE,	FOREFF,
+{ LE,	FOREFF|FORCC,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SNAME|SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT)),	RNOP,
 		"	fsb AR	# fp cmp\nZw", },
 
-{ GT,	FOREFF,
+{ GT,	FOREFF|FORCC,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SNAME|SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT)),	RNOP,
 		"	fsb AR	# fp cmp\nZw", },
 
-{ GE,	FOREFF,
+{ GE,	FOREFF|FORCC,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SNAME|SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT)),	RNOP,

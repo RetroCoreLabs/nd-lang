@@ -28,23 +28,27 @@ L254:
 	jmp L256
 L256:
 	stf ,b -7		# fp store oreg
-	ldf ,b -7		# fp load oreg
+	ldf ,b -7
 	stf ,b -18		# fp store oreg
-	ldf ,b -4		# fp load oreg
+	ldf ,b -4
+	stf ,b -21		# fp store oreg
+	ldf ,b -21		# fp load oreg
 	fmu ,b -18		# fp mul
 	stf ,b -10		# fp store oreg
 	ldf i [.word L261]		# fp load name
 	jmp L258
 L258:
-	stf ,b -21		# fp store oreg
-	ldf ,b -10		# fp load oreg
-	fad ,b -21		# fp add
-	stf ,b -13		# fp store oreg
-	ldf ,b -13		# fp load oreg
 	stf ,b -24		# fp store oreg
+	ldf ,b -10
+	stf ,b -27		# fp store oreg
+	ldf ,b -27		# fp load oreg
+	fad ,b -24		# fp add
+	stf ,b -13		# fp store oreg
+	ldf ,b -13
+	stf ,b -30		# fp store oreg
 	jmp i [.word L253 ]
 L253:
-	ldf ,b -24		# fp load oreg
+	ldf ,b -30
 	jmp i [.word fcret ]
 L273:
 	.word 040003
@@ -68,41 +72,49 @@ L266:
 	stf i [.word _g]		# fp store name
 	jmp L268
 L268:
-	ldf i [.word _g]		# fp load name
+	ldf i [.word L273]		# fp load name
 	jmp L270
 L270:
-	fsb i [.word L273]	# fp cmp
-	bskp one 0170 dt
-	jmp i [.word L271 ]
+	stf ,b -6		# fp store oreg
+	ldf i [.word _g]		# fp load name
 	jmp L272
 L272:
-	saa 01		# opltype char con
-	sta ,b -2		# reg-mem int 
-	jmp i [.word L267 ]
-L271:
-	ldf i [.word _g]		# fp load name
+	fsb ,b -6	# fp cmp
+	bskp one 0170 dt
+	jmp i [.word L271 ]
 	jmp L274
 L274:
-	fsb i [.word L277]	# fp cmp
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L267 ]
+L271:
+	ldf i [.word L277]		# fp load name
+	jmp L276
+L276:
+	stf ,b -12		# fp store oreg
+	ldf i [.word _g]		# fp load name
+	jmp L278
+L278:
+	fsb ,b -12	# fp cmp
 	bskp zro 0170 dt
 	jmp i [.word L275 ]
 	skp dt eql 0
-	jmp L276
+	jmp L280
 	skp da eql 0
-	jmp L276
+	jmp L280
 	skp dd eql 0
-	jmp L276
+	jmp L280
 	jmp i [.word L275 ]
-L276:
-	jmp L278
-L278:
+L280:
+	jmp L282
+L282:
 	saa 02		# opltype char con
-	sta ,b -2		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L267 ]
 L275:
-	stz ,b -2		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L267 ]
 L267:
-	lda ,b -2		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.comm _g,03

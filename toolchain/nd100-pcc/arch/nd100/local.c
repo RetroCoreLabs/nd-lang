@@ -584,15 +584,27 @@ clocal(P1ND *p)
 	 * treats SCONV-wrapping-a-leaf as trivial.
 	 */
 	if ((p->n_op == PLUS || p->n_op == MINUS ||
-	     p->n_op == MUL || p->n_op == DIV) &&
-	    (p->n_type == FLOAT || p->n_type == DOUBLE ||
-	     p->n_type == LDOUBLE)) {
+	     p->n_op == MUL || p->n_op == DIV ||
+	     p->n_op == EQ || p->n_op == NE ||
+	     p->n_op == LT || p->n_op == LE ||
+	     p->n_op == GT || p->n_op == GE) &&
+	    coptype(p->n_op) == BITYPE) {
+		l = p->n_left;
 		r = p->n_right;
+		/* Extract nontrivial FP right operand to TEMP */
 		if (r != NULL &&
 		    (r->n_type == FLOAT || r->n_type == DOUBLE ||
 		     r->n_type == LDOUBLE) &&
 		    (r->n_op == SCONV || is_nontrivial(r))) {
 			extract_to_temp(&p->n_right);
+		}
+		/* Extract nontrivial FP left operand to TEMP */
+		l = p->n_left;
+		if (l != NULL &&
+		    (l->n_type == FLOAT || l->n_type == DOUBLE ||
+		     l->n_type == LDOUBLE) &&
+		    (l->n_op == SCONV || is_nontrivial(l))) {
+			extract_to_temp(&p->n_left);
 		}
 	}
 

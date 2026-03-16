@@ -20,17 +20,17 @@ L256:
 	ldf i [.word L261]		# fp load name
 	jmp L258
 L258:
+	stf ,b -9		# fp store oreg
+	ldf ,b -9		# fp load oreg
 	fdv ,b -6		# fp div
 	stf i [.word _d]		# fp store name
 	jmp L260
 L260:
-	ldf i [.word _d]		# fp load name
-	jmp L262
-L262:
+	ldf i [.word _d]
 	stf i [.word _fval]		# fp store name
-	jmp L264
+	jmp L262
 L257:
-L264:
+L262:
 	jmp i [.word cret ]
 	.globl _main
 _main:
