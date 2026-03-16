@@ -1,0 +1,29 @@
+	.file "406_charptr_cast_warn.c"
+	.text
+	.globl _test
+_test:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L257:
+L253:
+L254:
+	lda i [.word _cp]		# opltype name
+	sta i [.word _ip]		# reg-mem int 
+L255:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L265:
+L261:
+L262:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L263 ]
+L263:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.comm _cp,02
+	.comm _ip,01

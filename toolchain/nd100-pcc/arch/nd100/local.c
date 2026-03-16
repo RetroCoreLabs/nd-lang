@@ -229,8 +229,19 @@ clocal(P1ND *p)
 		l = p->n_left;
 		t = cleanary(l->n_type);
 		if (t == INCREF(CHAR) || t == INCREF(UCHAR) ||
-		    t == INCREF(BOOL) || t == INCREF(VOID))
+		    t == INCREF(BOOL) || t == INCREF(VOID)) {
+			/*
+			 * Source is charptr (2 words).  If target
+			 * is a non-charptr pointer (1 word), the
+			 * byte offset is lost.  Warn.
+			 */
+			TWORD dt = cleanary(p->n_type);
+			if (ISPTR(dt) && dt != INCREF(CHAR) &&
+			    dt != INCREF(UCHAR) && dt != INCREF(VOID))
+				werror("cast from char * to non-char * "
+				    "drops byte offset");
 			break;
+		}
 		if (p->n_type <= UCHAR || l->n_type <= UCHAR)
 			break; /* must do runtime ptr conv */
 		/* if conversion to another pointer type, just remove */
