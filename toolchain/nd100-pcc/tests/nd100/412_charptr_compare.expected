@@ -1,0 +1,216 @@
+	.file "412_charptr_compare.c"
+	.text
+	.globl _test_compare
+_test_compare:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L255:
+L251:
+L252:
+	ldt [.word _g]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
+	ldt [.word _g]
+	rclr dx
+	stt ,b -5
+	stx ,b -4
+	ldt ,b -5
+	ldx ,b -4
+	saa 05		# opltype char con
+	radd sa dx
+	stt ,b -5
+	stx ,b -4
+	ldt ,b -3
+	ldx ,b -2
+	ldd ,b -5
+	sha zin 1
+	radd sd da
+	copy sa dd
+	copy st da
+	sha zin 1
+	radd sx da
+	skp da mgre sd
+	jmp i [.word L257 ]
+	jmp L254
+L254:
+	saa 01		# opltype char con
+	sta ,b -6		# reg-mem int 
+	jmp i [.word L253 ]
+L257:
+	ldt ,b -3
+	ldx ,b -2
+	ldd ,b -5
+	sha zin 1
+	radd sd da
+	copy sa dd
+	copy st da
+	sha zin 1
+	radd sx da
+	skp dd mlst sa
+	jmp i [.word L259 ]
+	jmp L256
+L256:
+	saa 02		# opltype char con
+	sta ,b -6		# reg-mem int 
+	jmp i [.word L253 ]
+L259:
+	ldt ,b -3
+	ldx ,b -2
+	ldd ,b -5
+	sha zin 1
+	radd sd da
+	copy sa dd
+	copy st da
+	sha zin 1
+	radd sx da
+	skp dd mlst sa
+	jmp i [.word L261 ]
+	jmp L258
+L258:
+	saa 03		# opltype char con
+	sta ,b -6		# reg-mem int 
+	jmp i [.word L253 ]
+L261:
+	ldt ,b -3
+	ldx ,b -2
+	ldd ,b -5
+	sha zin 1
+	radd sd da
+	copy sa dd
+	copy st da
+	sha zin 1
+	radd sx da
+	skp da mgre sd
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	saa 04		# opltype char con
+	sta ,b -6		# reg-mem int 
+	jmp i [.word L253 ]
+L263:
+	ldt ,b -3
+	ldx ,b -2
+	ldd ,b -5
+	sha zin 1
+	radd sd da
+	copy sa dd
+	copy st da
+	sha zin 1
+	radd sx da
+	skp da eql sd
+	jmp i [.word L265 ]
+	jmp L262
+L262:
+	saa 05		# opltype char con
+	sta ,b -6		# reg-mem int 
+	jmp i [.word L253 ]
+L265:
+	ldt ,b -3
+	ldx ,b -2
+	ldd ,b -5
+	sha zin 1
+	radd sd da
+	copy sa dd
+	copy st da
+	sha zin 1
+	radd sx da
+	skp da eql sd
+	jmp i [.word L267 ]
+	jmp L264
+L264:
+	saa 06		# opltype char con
+	sta ,b -6		# reg-mem int 
+	jmp i [.word L253 ]
+L267:
+	ldd ,b -3
+	std ,b -5
+	ldt ,b -3
+	ldx ,b -2
+	ldd ,b -5
+	sha zin 1
+	radd sd da
+	copy sa dd
+	copy st da
+	sha zin 1
+	radd sx da
+	skp da ueq sd
+	jmp i [.word L269 ]
+	jmp L266
+L266:
+	saa 07		# opltype char con
+	sta ,b -6		# reg-mem int 
+	jmp i [.word L253 ]
+L269:
+	ldt ,b -3
+	ldx ,b -2
+	ldd ,b -5
+	sha zin 1
+	radd sd da
+	copy sa dd
+	copy st da
+	sha zin 1
+	radd sx da
+	skp da ueq sd
+	jmp i [.word L271 ]
+	jmp L268
+L268:
+	saa 010		# opltype char con
+	sta ,b -6		# reg-mem int 
+	jmp i [.word L253 ]
+L271:
+	ldt ,b -3
+	ldx ,b -2
+	ldd ,b -5
+	sha zin 1
+	radd sd da
+	copy sa dd
+	copy st da
+	sha zin 1
+	radd sx da
+	skp dd mlst sa
+	jmp i [.word L273 ]
+	jmp L270
+L270:
+	saa 011		# opltype char con
+	sta ,b -6		# reg-mem int 
+	jmp i [.word L253 ]
+L273:
+	ldt ,b -3
+	ldx ,b -2
+	ldd ,b -5
+	sha zin 1
+	radd sd da
+	copy sa dd
+	copy st da
+	sha zin 1
+	radd sx da
+	skp da mlst sd
+	jmp i [.word L275 ]
+	jmp L272
+L272:
+	saa 012		# opltype char con
+	sta ,b -6		# reg-mem int 
+	jmp i [.word L253 ]
+L275:
+	stz ,b -6		# 0->mem int
+	jmp i [.word L253 ]
+L253:
+	lda ,b -6		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L283:
+L279:
+L280:
+	jpl i [.word _test_compare]
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L281 ]
+L281:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.comm _g,05
