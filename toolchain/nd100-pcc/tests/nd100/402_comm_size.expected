@@ -1,0 +1,85 @@
+	.file "402_comm_size.c"
+	.data
+	.globl _sentinel
+_sentinel:
+	.word 030071
+	.text
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L257:
+L253:
+L254:
+	lda [.word _arr]
+	rclr dd
+	std ,b -3
+	ldt ,b -3
+	ldx ,b -2
+	saa 01		# opltype char con
+	sbyt
+	ldt ,b -3
+	ldx ,b -2
+	saa 0143		# opltype char con
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	sbyt
+	ldt i [.word _sentinel]		# opltype name
+	lda [.word 030071]		# opltype
+	skp dt ueq sa
+	jmp i [.word L259 ]
+	jmp L256
+L256:
+	saa 01		# opltype char con
+	sta ,b -4		# reg-mem int 
+	jmp i [.word L255 ]
+L259:
+	ldt ,b -3
+	ldx ,b -2
+	lbyt
+	copy sa dt
+	saa 01		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L261 ]
+	jmp L258
+L258:
+	saa 02		# opltype char con
+	sta ,b -4		# reg-mem int 
+	jmp i [.word L255 ]
+L261:
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	saa 0143		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	saa 03		# opltype char con
+	sta ,b -4		# reg-mem int 
+	jmp i [.word L255 ]
+L263:
+	stz ,b -4		# 0->mem int
+	jmp i [.word L255 ]
+L255:
+	lda ,b -4		# opltype oreg
+	jmp i [.word cret ]
+	.comm _arr,012

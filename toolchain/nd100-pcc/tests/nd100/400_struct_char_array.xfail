@@ -1,0 +1,1 @@
+run: struct char[N] init layout wrong (ninval .word per char)

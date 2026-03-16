@@ -1,0 +1,53 @@
+	.file "403_iob_layout.c"
+	.text
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L253:
+L249:
+L250:
+	jmp i [.word L255 ]
+	saa 01		# opltype char con
+	sta ,b -15		# reg-mem int 
+	jmp i [.word L251 ]
+L255:
+	copy sb da
+	aaa -(011)
+	rclr dx
+	copy sa dt
+	stt ,b -11
+	stx ,b -10
+	stz ,b -9		# 0->mem int
+	stz ,b -3		# 0->mem int
+	copy sb da
+	aaa -(011)
+	rclr dx
+	copy sa dt
+	saa 00		# opltype char con
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	sbyt
+	jmp i [.word L257 ]
+	saa 02		# opltype char con
+	sta ,b -15		# reg-mem int 
+	jmp i [.word L251 ]
+L257:
+	stz ,b -15		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -15		# opltype oreg
+	jmp i [.word cret ]
