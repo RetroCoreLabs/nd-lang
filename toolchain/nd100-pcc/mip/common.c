@@ -225,6 +225,11 @@ struct Warning Warnings[] = {
 	}, {
 		"uninitialized", 0, 0,
 		"uninitialized variable"
+#ifdef mach_nd100
+	}, {
+		"charptr-cast", 1, 1,
+		"cast from char * to non-char * drops byte offset"
+#endif
 	}, {	NULL	}
 };
 

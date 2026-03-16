@@ -401,6 +401,9 @@ extern	int warniserr;		/* treat warnings as errors */
 #define	Wdeprecated_declarations	10
 #define	Wattributes			11
 #define	Wuninitialized			12
+#ifdef mach_nd100
+#define	Wcharptr_cast			13
+#endif
 
 void warner(int type, ...);
 int Wset(char *, int, int);

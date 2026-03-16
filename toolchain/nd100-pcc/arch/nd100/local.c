@@ -302,8 +302,7 @@ clocal(P1ND *p)
 			TWORD dt = cleanary(p->n_type);
 			if (ISPTR(dt) && dt != INCREF(CHAR) &&
 			    dt != INCREF(UCHAR) && dt != INCREF(VOID))
-				werror("cast from char * to non-char * "
-				    "drops byte offset");
+				warner(Wcharptr_cast);
 			break;
 		}
 		if (p->n_type <= UCHAR || l->n_type <= UCHAR)
