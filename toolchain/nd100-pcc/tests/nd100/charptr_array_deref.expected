@@ -60,4 +60,4 @@ L273:
 	jmp i [.word cret ]
 	.comm _buf0,04
 	.comm _buf1,04
-	.comm _args,014
+	.comm _args,06

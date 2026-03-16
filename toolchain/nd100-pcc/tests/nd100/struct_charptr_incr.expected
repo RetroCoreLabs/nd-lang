@@ -65,6 +65,14 @@ L258:
 	rinc dx
 	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	sbyt
 	rclr dx
 	copy sb dt
@@ -91,11 +99,19 @@ L258:
 	rinc dx
 	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	sbyt
 	stz ,b -4		# 0->mem int
 	rclr dx
 	copy sb dt
-	saa 014		# opltype char con
+	saa 020		# opltype char con
 	jpl i [.word cptr_sub ]
 	stt ,b -3
 	stx ,b -2
@@ -131,10 +147,18 @@ L258:
 	rinc dx
 	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	lbyt
 	copy sa dt
-	stt ,b -7		# reg-mem int 
+	stt ,b -9		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -7		# opltype oreg
+	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]

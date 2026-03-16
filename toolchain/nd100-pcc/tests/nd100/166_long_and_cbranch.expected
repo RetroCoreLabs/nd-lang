@@ -115,4 +115,4 @@ L271:
 L263:
 	lda ,b -5		# opltype oreg
 	jmp i [.word cret ]
-	.comm _mask,04
+	.comm _mask,02

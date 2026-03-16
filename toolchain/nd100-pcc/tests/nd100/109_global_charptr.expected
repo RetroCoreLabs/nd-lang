@@ -26,7 +26,7 @@ L259:
 L260:
 	rclr dx
 	copy sb dt
-	saa 04		# opltype char con
+	saa 06		# opltype char con
 	jpl i [.word cptr_sub ]
 	stt i [.word _gp]
 	stx i [.word _gp+01]
@@ -37,9 +37,9 @@ L260:
 	ldd i [.word _gp]
 	std ,b -63
 	jpl i [.word _load_byte]
-	sta ,b -3		# reg-mem int 
+	sta ,b -4		# reg-mem int 
 	jmp i [.word L261 ]
 L261:
-	lda ,b -3		# opltype oreg
+	lda ,b -4		# opltype oreg
 	jmp i [.word cret ]
-	.comm _gp,04
+	.comm _gp,02

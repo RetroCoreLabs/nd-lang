@@ -119,22 +119,22 @@ L281:
 L282:
 	rclr dx
 	copy sb dt
-	saa 014		# opltype char con
+	saa 026		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -9
-	stx ,b -8
+	stt ,b -14
+	stx ,b -13
 	saa 05		# opltype char con
-	sta ,b -7		# reg-mem int 
+	sta ,b -12		# reg-mem int 
 	saa 00		# opltype char con
 	sta ,b -59
 	copy sb da
-	aaa -(011)
+	aaa -(016)
 	sta ,b -60
 	saa 012		# opltype char con
 	sta ,b -61
 	rclr dx
 	copy sb dt
-	saa 014		# opltype char con
+	saa 026		# opltype char con
 	jpl i [.word cptr_sub ]
 	stt ,b -63
 	stx ,b -62
@@ -144,11 +144,11 @@ L282:
 	jmp L284
 L284:
 	saa 01		# opltype char con
-	sta ,b -10		# reg-mem int 
+	sta ,b -15		# reg-mem int 
 	jmp i [.word L283 ]
 L287:
-	stz ,b -10		# 0->mem int
+	stz ,b -15		# 0->mem int
 	jmp i [.word L283 ]
 L283:
-	lda ,b -10		# opltype oreg
+	lda ,b -15		# opltype oreg
 	jmp i [.word cret ]

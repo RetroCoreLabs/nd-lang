@@ -1,6 +1,6 @@
 	.file "394_recursive_large_frame.c"
 	.text
-	.comm LL254_ovf,0212
+	.comm LL254_ovf,0612
 	.globl _recurse
 _recurse:
 	copy sl da
@@ -21,7 +21,7 @@ L263:
 L258:
 	rclr dx
 	copy sb dt
-	lda [.word 01002]		# opltype
+	lda [.word 02002]		# opltype
 	jpl i [.word cptr_sub ]
 	stt i [.word LL254_ovf+02]
 	stx i [.word LL254_ovf+03]
@@ -58,7 +58,7 @@ L260:
 L265:
 	rclr dx
 	copy sb dt
-	lda [.word 01002]		# opltype
+	lda [.word 02002]		# opltype
 	jpl i [.word cptr_sub ]
 	lbyt
 	copy sa dt
@@ -90,5 +90,5 @@ L272:
 L273:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
-	.comm _depth,02
-	.comm _result,02
+	.comm _depth,01
+	.comm _result,01

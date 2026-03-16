@@ -433,5 +433,5 @@ L327:
 L255:
 	lda ,b -28		# opltype oreg
 	jmp i [.word cret ]
-	.comm _a,06
-	.comm _c,06
+	.comm _a,03
+	.comm _c,03

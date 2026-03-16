@@ -9,7 +9,7 @@ L249:
 L250:
 	rclr dx
 	copy sb dt
-	saa 012		# opltype char con
+	saa 016		# opltype char con
 	jpl i [.word cptr_sub ]
 	stt ,b -3
 	stx ,b -2
@@ -32,19 +32,19 @@ L252:
 	jmp L254
 L254:
 	ldd ,b 2
-	std ,b -9
+	std ,b -11
 	min ,b 3 	# char *
-	ldt ,b -9
-	ldx ,b -8
+	ldt ,b -11
+	ldx ,b -10
 	lbyt
 	copy sa dt
-	stt ,b -12		# reg-mem char
+	stt ,b -14		# reg-mem char
 	ldd ,b -3
-	std ,b -7
+	std ,b -9
 	min ,b -2 	# char *
-	ldt ,b -7
-	ldx ,b -6
-	lda ,b -12		# opltype oreg
+	ldt ,b -9
+	ldx ,b -8
+	lda ,b -14		# opltype oreg
 	sbyt
 	jmp i [.word L255 ]
 L257:
@@ -63,17 +63,17 @@ L256:
 	min ,b 3 	# char *
 	ldd ,b 2
 	rinc dx
-	std ,b -11
+	std ,b -13
 	jmp i [.word L261 ]
 L259:
-	stz ,b -11
-	stz ,b -10	# 0->mem charptr
+	stz ,b -13
+	stz ,b -12	# 0->mem charptr
 L261:
-	ldd ,b -11
-	std ,b -14
+	ldd ,b -13
+	std ,b -16
 	jmp i [.word L251 ]
 L251:
-	ldd ,b -14
+	ldd ,b -16
 	jmp i [.word cret ]
 	.comm LL266_ovf,07
 	.globl _main

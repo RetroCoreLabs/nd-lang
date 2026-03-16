@@ -1,6 +1,6 @@
 	.file "344_spill_charptr_compare.c"
 	.text
-	.comm LL252_ovf,0662
+	.comm LL252_ovf,0733
 	.globl _test
 _test:
 	copy sl da
@@ -10,10 +10,10 @@ L255:
 L251:
 L254:
 	lda ,b 2		# opltype oreg
-	sta i [.word LL252_ovf+060]		# reg-mem int 
+	sta i [.word LL252_ovf+0131]		# reg-mem int 
 	rclr dx
 	copy sb dt
-	lda [.word 02124]		# opltype
+	lda [.word 02246]		# opltype
 	jpl i [.word cptr_sub ]
 	stt i [.word LL252_ovf+05]
 	stx i [.word LL252_ovf+06]
@@ -49,13 +49,13 @@ L259:
 	sbyt
 	rclr dx
 	copy sb dt
-	lda [.word 02124]		# opltype
+	lda [.word 02246]		# opltype
 	jpl i [.word cptr_sub ]
 	stt i [.word LL252_ovf+05]
 	stx i [.word LL252_ovf+06]
 	rclr dx
 	copy sb dt
-	lda [.word 02024]		# opltype
+	lda [.word 02146]		# opltype
 	jpl i [.word cptr_sub ]
 	ldd i [.word LL252_ovf+05]
 	sha zin 1
@@ -75,7 +75,7 @@ L263:
 	stz i [.word _result]		# 0->mem int
 L265:
 	lda i [.word _result]		# opltype name
-	ldt i [.word LL252_ovf+060]		# opltype oreg
+	ldt i [.word LL252_ovf+0131]		# opltype oreg
 	radd st da	# opsimp
 	sta i [.word LL252_ovf+00]		# reg-mem int 
 	jmp i [.word L253 ]
@@ -109,4 +109,4 @@ L275:
 L271:
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
-	.comm _result,02
+	.comm _result,01

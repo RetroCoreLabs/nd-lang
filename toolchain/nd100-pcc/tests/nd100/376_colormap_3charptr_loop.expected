@@ -476,12 +476,12 @@ L373:
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
 	.comm _expbuf,0400
-	.comm _circf,02
-	.comm _nbra,02
-	.comm _retcode,02
-	.comm _nsucc,02
-	.comm _braslist,044
-	.comm _braelist,044
+	.comm _circf,01
+	.comm _nbra,01
+	.comm _retcode,01
+	.comm _nsucc,01
+	.comm _braslist,022
+	.comm _braelist,022
 	.data
 L377:
 	.ascii "hello\0"

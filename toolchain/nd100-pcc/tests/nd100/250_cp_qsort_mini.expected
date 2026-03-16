@@ -154,6 +154,6 @@ L283:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
 	.local _qsz
-	.comm _qsz,02
+	.comm _qsz,01
 	.local _qcmp
-	.comm _qcmp,02
+	.comm _qcmp,01

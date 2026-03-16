@@ -123,7 +123,7 @@ L285:
 	jpl i [.word _exit]
 L279:
 	jmp i [.word cret ]
-	.comm _depth_ok,02
+	.comm _depth_ok,01
 	.data
 L269:
 	.ascii "d=%d\012\0"

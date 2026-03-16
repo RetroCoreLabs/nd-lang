@@ -1,6 +1,6 @@
 	.file "275_frame_limit_128.c"
 	.text
-	.comm LL250_ovf,03
+	.comm LL250_ovf,0201
 	.globl _main
 _main:
 	copy sl da
@@ -11,41 +11,33 @@ L249:
 L252:
 	rclr dx
 	copy sb dt
-	lda [.word 0376]
-	jmp L254
-L254:
-	# opltype char con
+	lda [.word 0772]		# opltype
 	jpl i [.word cptr_sub ]
 	saa 0101		# opltype char con
 	sbyt
 	rclr dx
 	copy sb dt
+	lda [.word 0377]
+	jmp L254
+L254:
+	# opltype char con
+	jpl i [.word cptr_sub ]
 	saa 0132		# opltype char con
-	rdcr dt
-	rinc dx
-	rdcr dt
-	rinc dx
-	rdcr dt
-	rinc dx
 	sbyt
 	rclr dx
 	copy sb dt
-	lda [.word 0376]
-	jmp L256
-L256:
-	# opltype char con
+	lda [.word 0772]		# opltype
 	jpl i [.word cptr_sub ]
 	lbyt
 	copy sa dt
 	stt i [.word LL250_ovf+00]		# reg-mem int 
 	rclr dx
 	copy sb dt
-	rdcr dt
-	rinc dx
-	rdcr dt
-	rinc dx
-	rdcr dt
-	rinc dx
+	lda [.word 0377]
+	jmp L256
+L256:
+	# opltype char con
+	jpl i [.word cptr_sub ]
 	lbyt
 	copy sa dt
 	lda i [.word LL250_ovf+00]		# umul

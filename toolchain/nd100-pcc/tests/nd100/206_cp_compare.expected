@@ -142,13 +142,13 @@ L297:
 L298:
 	rclr dx
 	copy sb dt
-	saa 06		# opltype char con
+	saa 012		# opltype char con
 	jpl i [.word cptr_sub ]
 	stt ,b -61
 	stx ,b -60
 	rclr dx
 	copy sb dt
-	saa 06		# opltype char con
+	saa 012		# opltype char con
 	jpl i [.word cptr_sub ]
 	stt ,b -63
 	stx ,b -62
@@ -159,18 +159,18 @@ L298:
 	jmp L300
 L300:
 	saa 01		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	jmp i [.word L299 ]
 L303:
 	rclr dx
 	copy sb dt
-	saa 06		# opltype char con
+	saa 012		# opltype char con
 	jpl i [.word cptr_sub ]
 	stt ,b -61
 	stx ,b -60
 	rclr dx
 	copy sb dt
-	saa 06		# opltype char con
+	saa 012		# opltype char con
 	jpl i [.word cptr_sub ]
 	stt ,b -63
 	stx ,b -62
@@ -180,11 +180,11 @@ L303:
 	jmp L302
 L302:
 	saa 02		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	jmp i [.word L299 ]
 L305:
-	stz ,b -4		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L299 ]
 L299:
-	lda ,b -4		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
