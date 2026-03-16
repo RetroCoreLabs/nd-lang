@@ -886,6 +886,39 @@ has_indirect_access(P1ND *p)
 }
 
 /*
+ * Count variable leaves (OREG, NAME, TEMP, REG) in a subtree.
+ * ICON (constants) don't count. Used to detect compound
+ * index expressions like n+m-1 (2 leaves) vs simple i (1 leaf).
+ */
+static int
+count_var_leaves(P1ND *p)
+{
+	if (p == NULL)
+		return 0;
+	switch (p->n_op) {
+	case OREG:
+	case NAME:
+	case TEMP:
+	case REG:
+		return 1;
+	case ICON:
+		return 0;
+	case SCONV:
+		return count_var_leaves(p->n_left);
+	default:
+		break;
+	}
+	switch (coptype(p->n_op)) {
+	case BITYPE:
+		return count_var_leaves(p->n_left) +
+		    count_var_leaves(p->n_right);
+	case UTYPE:
+		return count_var_leaves(p->n_left);
+	}
+	return 0;
+}
+
+/*
  * Check if a subtree is "non-trivial" for CLASSB pressure:
  * it's more than a simple leaf (TEMP, REG, OREG, ICON, NAME).
  */
@@ -1009,7 +1042,7 @@ classb_reduce(P1ND *p, int max)
 		 */
 		if (!needs_classb(r->n_type) && is_nontrivial(r) &&
 		    (has_indirect_access(r) || has_divmod(r) ||
-		    subtree_has_mul(r))) {
+		    subtree_has_mul(r) || count_var_leaves(r) > 1)) {
 			/*
 			 * Two-step for DIV/MOD: extract DIV/MOD
 			 * nodes first to avoid RDIV clobbering
@@ -1030,7 +1063,7 @@ classb_reduce(P1ND *p, int max)
 		}
 		if (!needs_classb(l->n_type) && is_nontrivial(l) &&
 		    (has_indirect_access(l) || has_divmod(l) ||
-		    subtree_has_mul(l))) {
+		    subtree_has_mul(l) || count_var_leaves(l) > 1)) {
 			if (has_divmod(l))
 				extract_divmod(&p->n_left);
 #ifdef PCC_DEBUG
