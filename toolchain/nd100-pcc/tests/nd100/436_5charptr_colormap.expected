@@ -1,0 +1,142 @@
+	.file "436_5charptr_colormap.c"
+	.text
+	.globl _match_substr
+_match_substr:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L257:
+L253:
+L254:
+	ldd ,b 2
+	std ,b -3
+L263:
+	ldt ,b -3
+	ldx ,b -2
+	lbyt
+	copy sa dd
+	skp dd ueq 0
+	jmp i [.word L261 ]
+	jmp L256
+L256:
+	ldt ,b -3
+	ldx ,b -2
+	lbyt
+	copy sa dd
+	ldt ,b 4
+	ldx ,b 5
+	lbyt
+	copy sa dt
+	skp dd eql st
+	jmp i [.word L265 ]
+	jmp L258
+L258:
+	ldd ,b 4
+	std ,b -5
+	ldt ,b -5
+	ldx ,b -4
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldt ,b -5
+	ldx ,b -4
+	lbyt
+	copy sa dd
+	skp dd eql 0
+	jmp i [.word L267 ]
+	jmp L260
+L260:
+	saa 01		# opltype char con
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L255 ]
+L259:
+L265:
+L267:
+	ldd ,b -3
+	std ,b -7
+	ldt ,b -3
+	ldx ,b -2
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -3
+	stx ,b -2
+	jmp i [.word L263 ]
+L261:
+	stz ,b -8		# 0->mem int
+	jmp i [.word L255 ]
+L255:
+	lda ,b -8		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L275:
+L271:
+L272:
+	ldt [.word _buf1]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
+	ldt ,b -3
+	ldx ,b -2
+	saa 0101		# opltype char con
+	sbyt
+	ldt ,b -3
+	ldx ,b -2
+	saa 0102		# opltype char con
+	rinc dx
+	sbyt
+	ldt ,b -3
+	ldx ,b -2
+	saa 0103		# opltype char con
+	rinc dx
+	rinc dx
+	sbyt
+	ldt ,b -3
+	ldx ,b -2
+	saa 00		# opltype char con
+	rinc dx
+	rinc dx
+	rinc dx
+	sbyt
+	ldt [.word _buf2]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
+	ldt ,b -3
+	ldx ,b -2
+	saa 0102		# opltype char con
+	sbyt
+	ldt ,b -3
+	ldx ,b -2
+	saa 00		# opltype char con
+	rinc dx
+	sbyt
+	ldt [.word _buf2]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
+	ldt [.word _buf1]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
+	jpl i [.word _match_substr]
+	sat 01		# opltype char con
+	skp da ueq st
+	jmp i [.word L277 ]
+	jmp L274
+L274:
+	saa 01		# opltype char con
+	sta ,b -4		# reg-mem int 
+	jmp i [.word L273 ]
+L277:
+	stz ,b -4		# 0->mem int
+	jmp i [.word L273 ]
+L273:
+	lda ,b -4		# opltype oreg
+	jmp i [.word cret ]
+	.comm _buf1,05
+	.comm _buf2,05
