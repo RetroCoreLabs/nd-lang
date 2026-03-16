@@ -1276,30 +1276,18 @@ zzzcode(NODE *p, int c)
 
 	case 'r': /* charptr diff: byte count from two SOREG charptrs */
 		/*
-		 * Both operands are B-relative LONG-typed OREGs
-		 * containing charptrs (word at off, byte at off+1).
-		 * A = (left.T*2+left.X) - (right.T*2+right.X)
-		 *   = (left.T - right.T)*2 + (left.X - right.X)
+		 * Both operands are LONG-typed OREGs containing
+		 * charptrs (AL=T word, UL=X byte; AR=T, UR=X).
+		 * A = (left.T - right.T)*2 + (left.X - right.X)
+		 * Use expand() for spill-safe OREG access.
 		 */
-		{
-			NODE *ln = getlr(p, 'L');
-			NODE *rn = getlr(p, 'R');
-			int loff = (int)getlval(ln);
-			int roff = (int)getlval(rn);
-
-			/* A = left.T - right.T (word diff) */
-			printf("\tlda ,b %d\n", loff);
-			printf("\tsub ,b %d\n", roff);
-			/* A = word_diff * 2 */
-			printf("\tradd sa da\n");
-			/* save word_diff * 2 */
-			printf("\tsta ,b %d\n", stkcallpos);
-			/* A = left.X - right.X */
-			printf("\tlda ,b %d\n", loff + 1);
-			printf("\tsub ,b %d\n", roff + 1);
-			/* A = word_diff*2 + x_diff = byte_diff */
-			printf("\tadd ,b %d\n", stkcallpos);
-		}
+		expand(p, 0, "	lda AL\n");    /* A = left.T */
+		expand(p, 0, "	sub AR\n");    /* A = left.T - right.T */
+		printf("\tradd sa da\n");       /* A = word_diff * 2 */
+		printf("\tsta ,b %d\n", stkcallpos); /* save */
+		expand(p, 0, "	lda UL\n");    /* A = left.X */
+		expand(p, 0, "	sub UR\n");    /* A = left.X - right.X */
+		printf("\tadd ,b %d\n", stkcallpos); /* A = diff */
 		break;
 
 	case 'Y': /* BREG to BREG charptr copy (emit move if different) */

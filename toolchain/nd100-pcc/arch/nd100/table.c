@@ -194,7 +194,7 @@ struct optab table[] = {
 		NEEDS(NREG(A, 1)),	RESC1,
 		"	copy sZI dA1 # cp2wp\n",	},
 
-/* word ptr to char ptr: MUST use TX (T=word addr, X=byte idx) */
+/* word ptr / int to char ptr: T=word_addr, X=0 */
 { PCONV,	INBREG,
 	SAREG,	TPOINT|TWORD,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,

@@ -10,18 +10,41 @@ L249:
 L250:
 	stz ,b -2		# 0->mem int
 	saa 0144		# opltype char con
+	copy sa dd
+	sha zin -1
+	copy sa dt
+	saa 01
+	rand sa dd
+	copy sd dx
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -8
+	std ,b -4
+	lda ,b -2		# opltype oreg
 	rclr dx
 	copy sa dt
-	stt ,b -4
-	stx ,b -3
-	lda ,b -4		# opltype oreg
-	ldt ,b -2		# opltype oreg
-	rsub st da	# opsimp
+	stt ,b -10
+	stx ,b -9
+	ldd ,b -10
+	std ,b -12
+	ldd ,b -4
+	std ,b -14
+	# reg-mem long
+	ldd ,b -12
+	std ,b -16
+	# reg-mem long
+	lda ,b -14
+	sub ,b -16
+	radd sa da
+	sta ,b -63
+	lda ,b -13
+	sub ,b -15
+	add ,b -63
 	sta ,b -5		# reg-mem int 
-	sta ,b -6		# reg-mem int 
+	sta ,b -17		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -6		# opltype oreg
+	lda ,b -17		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
