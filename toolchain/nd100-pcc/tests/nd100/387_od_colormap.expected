@@ -172,23 +172,23 @@ L270:
 	ldx ,b -16
 	rsub sd dx
 	radd cm1 adc sa dt
-	stt ,b -32
-	stx ,b -31
+	stt ,b -36
+	stx ,b -35
 	# reg-mem long
 	ldd ,b -13
 	ldt ,b -5
 	ldx ,b -4
 	jpl i [.word __lmul ]
-	std ,b -34
+	std ,b -38
 	# reg-mem long
 	ldd ,b -3
-	ldt ,b -34
-	ldx ,b -33
+	ldt ,b -38
+	ldx ,b -37
 	# umul long
 	rsub sx dd
 	radd cm1 adc st da
-	ldt ,b -32
-	ldx ,b -31
+	ldt ,b -36
+	ldx ,b -35
 	# umul long
 	radd sd dx
 	radd adc sa dt
@@ -309,12 +309,24 @@ L276:
 	saa 055		# opltype char con
 	sbyt
 L281:
-	ldt [.word __icv_buf+040]		# opltype
-	lda ,b -7		# opltype oreg
+	ldt [.word __icv_buf+040]
+	rclr dx
+	stt ,b -30
+	stx ,b -29
+	# reg-mem long
+	ldd ,b -7
+	std ,b -32
+	# reg-mem long
+	ldt ,b 6		# opltype oreg
+	lda ,b -30
+	sub ,b -32
+	radd sa da
+	sta ,b -63
+	lda ,b -29
+	sub ,b -31
+	add ,b -63
 	rsub sa dt	# opsimp
-	lda ,b 6		# opltype oreg
-	rsub st da	# opsimp
-	copy sa dd
+	copy st dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da
@@ -379,10 +391,10 @@ L286:
 	jmp i [.word L287 ]
 L289:
 	ldd ,b -7
-	std ,b -30
+	std ,b -34
 	jmp i [.word L259 ]
 L259:
-	ldd ,b -30
+	ldd ,b -34
 	copy sa dt
 	copy sd dx
 	copy sa dt

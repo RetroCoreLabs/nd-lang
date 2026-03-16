@@ -1274,6 +1274,34 @@ zzzcode(NODE *p, int c)
 		printf("	jsr __stcpy\n");
 		break;
 
+	case 'r': /* charptr diff: byte count from two SOREG charptrs */
+		/*
+		 * Both operands are B-relative LONG-typed OREGs
+		 * containing charptrs (word at off, byte at off+1).
+		 * A = (left.T*2+left.X) - (right.T*2+right.X)
+		 *   = (left.T - right.T)*2 + (left.X - right.X)
+		 */
+		{
+			NODE *ln = getlr(p, 'L');
+			NODE *rn = getlr(p, 'R');
+			int loff = (int)getlval(ln);
+			int roff = (int)getlval(rn);
+
+			/* A = left.T - right.T (word diff) */
+			printf("\tlda ,b %d\n", loff);
+			printf("\tsub ,b %d\n", roff);
+			/* A = word_diff * 2 */
+			printf("\tradd sa da\n");
+			/* save word_diff * 2 */
+			printf("\tsta ,b %d\n", stkcallpos);
+			/* A = left.X - right.X */
+			printf("\tlda ,b %d\n", loff + 1);
+			printf("\tsub ,b %d\n", roff + 1);
+			/* A = word_diff*2 + x_diff = byte_diff */
+			printf("\tadd ,b %d\n", stkcallpos);
+		}
+		break;
+
 	case 'Y': /* BREG to BREG charptr copy (emit move if different) */
 		{
 			int sr = regno(getlr(p, 'R'));

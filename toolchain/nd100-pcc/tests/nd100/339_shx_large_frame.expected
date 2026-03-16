@@ -33,7 +33,12 @@ L252:
 L254:
 	ldd ,b 2
 	std ,b -9
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b 2
+	stx ,b 3
 	ldt ,b -9
 	ldx ,b -8
 	lbyt
@@ -41,7 +46,12 @@ L254:
 	stt ,b -12		# reg-mem char
 	ldd ,b -3
 	std ,b -7
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -7
 	ldx ,b -6
 	lda ,b -12		# opltype oreg
@@ -60,9 +70,15 @@ L257:
 	jmp i [.word L259 ]
 	jmp L256
 L256:
-	min ,b 3 	# char *
-	ldd ,b 2
-	rinc dx
+	ldt ,b 2
+	ldx ,b 3
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -14
+	stx ,b -13
+	ldd ,b -14
+	std ,b 2
+	ldd ,b -14
 	std ,b -11
 	jmp i [.word L261 ]
 L259:
@@ -70,10 +86,14 @@ L259:
 	stz ,b -10	# 0->mem charptr
 L261:
 	ldd ,b -11
-	std ,b -14
+	std ,b -16
 	jmp i [.word L251 ]
 L251:
-	ldd ,b -14
+	ldd ,b -16
+	copy sa dt
+	copy sd dx
+	copy sa dt
+	copy sd dx
 	jmp i [.word cret ]
 	.comm LL266_ovf,07
 	.globl _main
@@ -86,10 +106,13 @@ L265:
 L268:
 	stz i [.word LL266_ovf+03]
 	stz i [.word LL266_ovf+04]	# 0->mem charptr
-	lda [.word L271]
-	rclr dd
-	std ,b -128
+	ldt [.word L271]
+	rclr dx
+	stt ,b -128
+	stx ,b -127
 	jpl i [.word _build]
+	copy st da
+	copy sx dd
 	std i [.word LL266_ovf+01]
 	ldd i [.word LL266_ovf+01]
 	skp da eql 0
@@ -113,10 +136,13 @@ L272:
 	sta i [.word LL266_ovf+00]		# reg-mem int 
 	jmp i [.word L267 ]
 L275:
-	lda [.word L277]
-	rclr dd
-	std ,b -128
+	ldt [.word L277]
+	rclr dx
+	stt ,b -128
+	stx ,b -127
 	jpl i [.word _build]
+	copy st da
+	copy sx dd
 	std i [.word LL266_ovf+01]
 	ldd i [.word LL266_ovf+01]
 	skp da ueq 0

@@ -810,6 +810,13 @@ struct optab table[] = {
 		0,	RLEFT,
 		"Zf	min AL	# int *\n", },
 
+/* charptr diff: byte count from two LONG OREGs (via Zr) */
+{ MINUS,	INAREG,
+	SSOREG,	TLONG|TULONG,
+	SSOREG,	TLONG|TULONG,
+		NEEDS(NREG(A, 1), NRES(RegA)),	RESC1,
+		"Zr", },
+
 /* any pointer in reg sub small constant */
 { MINUS,	INAREG,
 	SAREG,	TPOINT|TWORD,

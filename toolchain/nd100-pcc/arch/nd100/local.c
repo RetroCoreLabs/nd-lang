@@ -206,6 +206,70 @@ clocal(P1ND *p)
 	case PMCONV:
 	case PVCONV:
 		if( p->n_right->n_op != ICON ) cerror( "bad conversion", 0);
+		/*
+		 * Charptr subtraction: PVCONV(MINUS(cp1,cp2),1)
+		 * Extract charptrs to INT-typed TEMPs so pass2
+		 * treats them as word OREGs (no BREG allocation).
+		 * Zd zzzcode reads T and X from the OREG offsets.
+		 */
+		if (o == PVCONV && getlval(p->n_right) == 1 &&
+		    p->n_left->n_op == MINUS) {
+			P1ND *mn = p->n_left;
+			P1ND *ml = mn->n_left;
+			P1ND *mr = mn->n_right;
+			TWORD tl, tr;
+			P1ND *cp_l, *cp_r;
+
+			tl = (ml->n_op == PCONV) ?
+			    ml->n_left->n_type : ml->n_type;
+			tr = (mr->n_op == PCONV) ?
+			    mr->n_left->n_type : mr->n_type;
+
+			if (ISPTR(tl) && (BTYPE(tl)==CHAR ||
+			    BTYPE(tl)==UCHAR) && ISPTR(tr) &&
+			    (BTYPE(tr)==CHAR || BTYPE(tr)==UCHAR)) {
+				P1ND *lt, *lt2, *rt, *rt2;
+
+				cp_l = (ml->n_op == PCONV) ?
+				    ml->n_left : ml;
+				cp_r = (mr->n_op == PCONV) ?
+				    mr->n_left : mr;
+
+				/* Save charptrs to LONG-typed TEMPs
+				 * (2 words on stack, no BREG needed) */
+				lt = tempnode(0, LONG, 0, 0);
+				lt2 = tempnode(regno(lt), LONG, 0, 0);
+				ecomp(buildtree(ASSIGN,
+				    p1tcopy(lt), cp_l));
+
+				rt = tempnode(0, LONG, 0, 0);
+				rt2 = tempnode(regno(rt), LONG, 0, 0);
+				ecomp(buildtree(ASSIGN,
+				    p1tcopy(rt), cp_r));
+
+				/* Strip PCONV wrappers */
+				if (ml->n_op == PCONV)
+					p1nfree(ml);
+				if (mr->n_op == PCONV)
+					p1nfree(mr);
+
+				/* Build MINUS(INT TEMP, INT TEMP)
+				 * with result INT. Zd template
+				 * reads T at offset, X at offset+1 */
+				lt2->n_type = LONG;
+				rt2->n_type = LONG;
+				mn->n_left = lt2;
+				mn->n_right = rt2;
+				mn->n_type = INT;
+
+				p1nfree(p->n_right);
+				p1nfree(p);
+				p1nfree(lt);
+				p1nfree(rt);
+				p = mn;
+				break;
+			}
+		}
 		r = (buildtree(o==PMCONV?MUL:DIV, p->n_left, p->n_right));
 		p1nfree(p);
 		p = r;

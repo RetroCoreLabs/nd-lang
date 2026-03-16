@@ -8,13 +8,23 @@ _t30:
 L253:
 L249:
 L250:
-	lda ,b 2		# opltype oreg
-	ldt ,b 4		# opltype oreg
-	rsub st da	# opsimp
-	sta ,b -2		# reg-mem int 
+	ldd ,b 2
+	std ,b -4
+	# reg-mem long
+	ldd ,b 4
+	std ,b -6
+	# reg-mem long
+	lda ,b -4
+	sub ,b -6
+	radd sa da
+	sta ,b -63
+	lda ,b -3
+	sub ,b -5
+	add ,b -63
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -2		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -37,7 +47,7 @@ L258:
 	stt ,b -63
 	stx ,b -62
 	jpl i [.word _t30]
-	sat 03		# opltype char con
+	sat 06		# opltype char con
 	skp da ueq st
 	jmp i [.word L263 ]
 	jmp L260
