@@ -20,7 +20,11 @@ L252:
 	ldt ,b 2
 	ldx ,b 3
 	sbyt
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
 	lda ,b 5		# opltype oreg
 	aaa -(01)
 	sta ,b 5		# reg-mem int 
@@ -52,8 +56,16 @@ L264:
 	ldx ,b 3
 	lda ,b -2		# opltype oreg
 	sbyt
-	min ,b 3 	# char *
-	min ,b 5 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
+	ldt ,b 4
+	ldx ,b 5
+	rinc dx
+	stt ,b 4
+	stx ,b 5
 	lda ,b 6		# opltype oreg
 	aaa -(01)
 	sta ,b 6		# reg-mem int 
@@ -108,8 +120,16 @@ L285:
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L275 ]
 L283:
-	min ,b 3 	# char *
-	min ,b 5 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
+	ldt ,b 4
+	ldx ,b 5
+	rinc dx
+	stt ,b 4
+	stx ,b 5
 	lda ,b 6		# opltype oreg
 	aaa -(01)
 	sta ,b 6		# reg-mem int 

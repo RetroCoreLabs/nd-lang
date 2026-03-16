@@ -30,7 +30,11 @@ L259:
 L254:
 	ldd i [.word LL250_ovf+011]
 	std i [.word LL250_ovf+04]
-	min i [.word LL250_ovf+012] 	# char *
+	ldt i [.word LL250_ovf+011]
+	ldx i [.word LL250_ovf+012]
+	rinc dx
+	stt i [.word LL250_ovf+011]
+	stx i [.word LL250_ovf+012]
 	lda i [.word LL250_ovf+010]		# opltype oreg
 	aaa 060
 	sat 0377
@@ -74,7 +78,11 @@ L256:
 	sta i [.word LL250_ovf+07]		# reg-mem int 
 	ldd i [.word LL250_ovf+011]
 	std i [.word LL250_ovf+01]
-	min i [.word LL250_ovf+012] 	# char *
+	ldt i [.word LL250_ovf+011]
+	ldx i [.word LL250_ovf+012]
+	rinc dx
+	stt i [.word LL250_ovf+011]
+	stx i [.word LL250_ovf+012]
 L261:
 	lda i [.word LL250_ovf+010]		# opltype oreg
 	sta i [.word LL250_ovf+03]		# reg-mem int 

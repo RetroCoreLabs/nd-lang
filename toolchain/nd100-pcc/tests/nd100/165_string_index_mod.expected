@@ -31,7 +31,11 @@ L252:
 	stt ,b -8		# reg-mem char
 	ldd ,b -3
 	std ,b -5
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -5
 	ldx ,b -4
 	lda ,b -8		# opltype oreg

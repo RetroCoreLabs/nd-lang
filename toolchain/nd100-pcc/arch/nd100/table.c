@@ -790,12 +790,16 @@ struct optab table[] = {
 		NEEDS(NLEFT(RegA), NEVER(RegD)),	RLEFT,
 		"	add AR\nZq", },
 
-/* char pointer on stack plus 1 */
+/* char pointer on stack plus 1: load, rinc, store back */
 { PLUS,	FOREFF,
 	SOREG,	TPTRTO|TCHAR|TUCHAR,
 	SONE,	TANY,
 		0,	RLEFT,
-		"Zf	min UL 	# char *\n", },
+		"Zf	ldt AL\n"
+		"	ldx UL\n"
+		"	rinc dx\n"
+		"	stt AL\n"
+		"	stx UL\n", },
 
 /* any other pointer on stack plus 1 */
 { PLUS,	FOREFF,

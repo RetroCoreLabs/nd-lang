@@ -14,35 +14,53 @@ L252:
 	stx ,b -2
 	ldd ,b -3
 	std ,b -5
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -5
 	ldx ,b -4
 	saa 012		# opltype char con
 	sbyt
 	ldd ,b -3
 	std ,b -7
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -7
 	ldx ,b -6
 	saa 024		# opltype char con
 	sbyt
 	ldd ,b -3
 	std ,b -9
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -9
 	ldx ,b -8
 	saa 036		# opltype char con
 	sbyt
 	ldd ,b -3
 	std ,b -11
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -11
 	ldx ,b -10
 	saa 050		# opltype char con
 	sbyt
 	ldd ,b -3
 	std ,b -13
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
 	ldt ,b -13
 	ldx ,b -12
 	saa 062		# opltype char con
@@ -53,7 +71,11 @@ L252:
 	stx ,b -2
 	ldd ,b -3
 	std ,b -15
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -15
 	ldx ,b -14
 	lbyt
@@ -69,7 +91,11 @@ L254:
 L257:
 	ldd ,b -3
 	std ,b -17
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -17
 	ldx ,b -16
 	lbyt
@@ -85,7 +111,11 @@ L256:
 L259:
 	ldd ,b -3
 	std ,b -19
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -19
 	ldx ,b -18
 	lbyt
@@ -101,7 +131,11 @@ L258:
 L261:
 	ldd ,b -3
 	std ,b -21
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -21
 	ldx ,b -20
 	lbyt
@@ -117,7 +151,11 @@ L260:
 L263:
 	ldd ,b -3
 	std ,b -23
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -23
 	ldx ,b -22
 	lbyt

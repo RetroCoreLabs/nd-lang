@@ -1,0 +1,398 @@
+	.file "421_charptr_inc_long_string.c"
+	.text
+	.globl _test_fill_and_walk
+_test_fill_and_walk:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L255:
+L251:
+L252:
+	ldt [.word _longstr]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
+	stz ,b -4		# 0->mem int
+L261:
+	ldt ,b -4		# opltype oreg
+	lda [.word 0200]
+	jmp L254
+L254:
+	# opltype char con
+	skp dt lst sa
+	jmp i [.word L259 ]
+	jmp L256
+L256:
+	ldd ,b -3
+	std ,b -8
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
+	lda ,b -4		# opltype oreg
+	sat 0177		# opltype char con
+	rand st da	# opsimp
+	aaa 01
+	sat 0377
+	rand st da
+	ldt ,b -8
+	ldx ,b -7
+	sbyt
+L257:
+	lda ,b -4		# opltype oreg
+	sta ,b -6		# reg-mem int 
+	lda ,b -4		# opltype oreg
+	aaa 01
+	sta ,b -4		# reg-mem int 
+	jmp i [.word L261 ]
+L259:
+	ldt [.word _longstr]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
+	stz ,b -5		# 0->mem int
+	stz ,b -4		# 0->mem int
+L267:
+	ldt ,b -4		# opltype oreg
+	lda [.word 0200]
+	jmp L258
+L258:
+	# opltype char con
+	skp dt lst sa
+	jmp i [.word L265 ]
+	jmp L260
+L260:
+	ldd ,b -3
+	std ,b -11
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
+	ldt ,b -11
+	ldx ,b -10
+	lbyt
+	copy sa dt
+	lda ,b -5		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -5		# reg-mem int 
+L263:
+	lda ,b -4		# opltype oreg
+	sta ,b -9		# reg-mem int 
+	lda ,b -4		# opltype oreg
+	aaa 01
+	sta ,b -4		# reg-mem int 
+	jmp i [.word L267 ]
+L265:
+	ldt ,b -5		# opltype oreg
+	lda [.word 020100]		# opltype
+	skp dt ueq sa
+	jmp i [.word L269 ]
+	jmp L262
+L262:
+	saa 01		# opltype char con
+	sta ,b -12		# reg-mem int 
+	jmp i [.word L253 ]
+L269:
+	stz ,b -12		# 0->mem int
+	jmp i [.word L253 ]
+L253:
+	lda ,b -12		# opltype oreg
+	jmp i [.word cret ]
+	.globl _test_strlen_long
+_test_strlen_long:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L277:
+L273:
+L274:
+	ldt [.word _longstr]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
+	ldt ,b -3
+	ldx ,b -2
+	saa 0101		# opltype char con
+	sbyt
+	ldt ,b -3
+	ldx ,b -2
+	saa 0102		# opltype char con
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	sbyt
+	ldt ,b -3
+	ldx ,b -2
+	saa 00		# opltype char con
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	sbyt
+	ldt [.word _longstr]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
+	stz ,b -4		# 0->mem int
+L279:
+	ldt ,b -3
+	ldx ,b -2
+	lbyt
+	copy sa dd
+	skp dd ueq 0
+	jmp i [.word L281 ]
+	jmp L276
+L276:
+	lda ,b -4		# opltype oreg
+	aaa 01
+	sta ,b -4		# reg-mem int 
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
+	jmp i [.word L279 ]
+L281:
+	ldt ,b -4		# opltype oreg
+	saa 0144		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L283 ]
+	jmp L278
+L278:
+	saa 02		# opltype char con
+	sta ,b -5		# reg-mem int 
+	jmp i [.word L275 ]
+L283:
+	stz ,b -5		# 0->mem int
+	jmp i [.word L275 ]
+L275:
+	lda ,b -5		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L291:
+L287:
+L288:
+	jpl i [.word _test_fill_and_walk]
+	sta ,b -2		# reg-mem int 
+	skp da ueq 0
+	jmp i [.word L293 ]
+	jmp L290
+L290:
+	lda ,b -2		# opltype oreg
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L289 ]
+L293:
+	jpl i [.word _test_strlen_long]
+	sta ,b -2		# reg-mem int 
+	skp da ueq 0
+	jmp i [.word L295 ]
+	jmp L292
+L292:
+	lda ,b -2		# opltype oreg
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L289 ]
+L295:
+	stz ,b -3		# 0->mem int
+	jmp i [.word L289 ]
+L289:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.comm _longstr,0100

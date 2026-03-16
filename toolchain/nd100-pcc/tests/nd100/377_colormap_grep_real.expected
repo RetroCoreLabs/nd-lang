@@ -285,7 +285,11 @@ L348:
 L350:
 	ldd ,b -3
 	std ,b -9
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -9
 	ldx ,b -8
 	lbyt
@@ -293,7 +297,11 @@ L350:
 	stt ,b -17		# reg-mem char
 	ldd ,b -5
 	std ,b -7
-	min ,b -4 	# char *
+	ldt ,b -5
+	ldx ,b -4
+	rinc dx
+	stt ,b -5
+	stx ,b -4
 	ldt ,b -7
 	ldx ,b -6
 	lda ,b -17		# opltype oreg
@@ -308,7 +316,11 @@ L350:
 L352:
 	ldd ,b -3
 	std ,b -13
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -13
 	ldx ,b -12
 	lbyt
@@ -316,7 +328,11 @@ L352:
 	stt ,b -18		# reg-mem char
 	ldd ,b -5
 	std ,b -11
-	min ,b -4 	# char *
+	ldt ,b -5
+	ldx ,b -4
+	rinc dx
+	stt ,b -5
+	stx ,b -4
 	ldt ,b -11
 	ldx ,b -10
 	lda ,b -18		# opltype oreg
@@ -353,7 +369,11 @@ L356:
 L358:
 	ldd ,b -3
 	std ,b -9
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -9
 	ldx ,b -8
 	lbyt
@@ -361,7 +381,11 @@ L358:
 	stt ,b -19		# reg-mem char
 	ldd ,b -5
 	std ,b -7
-	min ,b -4 	# char *
+	ldt ,b -5
+	ldx ,b -4
+	rinc dx
+	stt ,b -5
+	stx ,b -4
 	ldt ,b -7
 	ldx ,b -6
 	lda ,b -19		# opltype oreg
@@ -389,14 +413,22 @@ L377:
 L360:
 	ldd ,b -5
 	std ,b -7
-	min ,b -4 	# char *
+	ldt ,b -5
+	ldx ,b -4
+	rinc dx
+	stt ,b -5
+	stx ,b -4
 	ldt ,b -7
 	ldx ,b -6
 	saa 0133		# opltype char con
 	sbyt
 	ldd ,b -5
 	std ,b -9
-	min ,b -4 	# char *
+	ldt ,b -5
+	ldx ,b -4
+	rinc dx
+	stt ,b -5
+	stx ,b -4
 	ldt ,b -3
 	ldx ,b -2
 	lbyt
@@ -410,7 +442,11 @@ L360:
 	sbyt
 	ldd ,b -3
 	std ,b -13
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -13
 	ldx ,b -12
 	lbyt
@@ -418,14 +454,22 @@ L360:
 	stt ,b -21		# reg-mem char
 	ldd ,b -5
 	std ,b -11
-	min ,b -4 	# char *
+	ldt ,b -5
+	ldx ,b -4
+	rinc dx
+	stt ,b -5
+	stx ,b -4
 	ldt ,b -11
 	ldx ,b -10
 	lda ,b -21		# opltype oreg
 	sbyt
 	ldd ,b -5
 	std ,b -15
-	min ,b -4 	# char *
+	ldt ,b -5
+	ldx ,b -4
+	rinc dx
+	stt ,b -5
+	stx ,b -4
 	ldt ,b -15
 	ldx ,b -14
 	saa 0135		# opltype char con
@@ -434,7 +478,11 @@ L360:
 L385:
 	ldd ,b -3
 	std ,b -9
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -9
 	ldx ,b -8
 	lbyt
@@ -442,7 +490,11 @@ L385:
 	stt ,b -22		# reg-mem char
 	ldd ,b -5
 	std ,b -7
-	min ,b -4 	# char *
+	ldt ,b -5
+	ldx ,b -4
+	rinc dx
+	stt ,b -5
+	stx ,b -4
 	ldt ,b -7
 	ldx ,b -6
 	lda ,b -22		# opltype oreg
@@ -613,7 +665,11 @@ L424:
 	sta i [.word _circf]		# reg-mem int 
 	ldd ,b -6
 	std ,b -24
-	min ,b -5 	# char *
+	ldt ,b -6
+	ldx ,b -5
+	rinc dx
+	stt ,b -6
+	stx ,b -5
 L427:
 	lda i [.word _wflag]		# opltype name
 	skp da ueq 0
@@ -622,7 +678,11 @@ L427:
 L426:
 	ldd ,b -4
 	std ,b -23
-	min ,b -3 	# char *
+	ldt ,b -4
+	ldx ,b -3
+	rinc dx
+	stt ,b -4
+	stx ,b -3
 	ldt ,b -23
 	ldx ,b -22
 	saa 016		# opltype char con
@@ -646,7 +706,11 @@ L428:
 L437:
 	ldd ,b -6
 	std ,b -25
-	min ,b -5 	# char *
+	ldt ,b -6
+	ldx ,b -5
+	rinc dx
+	stt ,b -6
+	stx ,b -5
 	ldt ,b -25
 	ldx ,b -24
 	lbyt
@@ -671,7 +735,11 @@ L447:
 L432:
 	ldd ,b -4
 	std ,b -27
-	min ,b -3 	# char *
+	ldt ,b -4
+	ldx ,b -3
+	rinc dx
+	stt ,b -4
+	stx ,b -3
 	ldt ,b -27
 	ldx ,b -26
 	saa 017		# opltype char con
@@ -679,7 +747,11 @@ L432:
 L449:
 	ldd ,b -4
 	std ,b -29
-	min ,b -3 	# char *
+	ldt ,b -4
+	ldx ,b -3
+	rinc dx
+	stt ,b -4
+	stx ,b -3
 	ldt ,b -29
 	ldx ,b -28
 	saa 013		# opltype char con
@@ -688,7 +760,11 @@ L449:
 L451:
 	ldd ,b -4
 	std ,b -31
-	min ,b -3 	# char *
+	ldt ,b -4
+	ldx ,b -3
+	rinc dx
+	stt ,b -4
+	stx ,b -3
 	ldt ,b -31
 	ldx ,b -30
 	saa 04		# opltype char con
@@ -768,7 +844,11 @@ L444:
 L463:
 	ldd ,b -4
 	std ,b -33
-	min ,b -3 	# char *
+	ldt ,b -4
+	ldx ,b -3
+	rinc dx
+	stt ,b -4
+	stx ,b -3
 	ldt ,b -33
 	ldx ,b -32
 	saa 012		# opltype char con
@@ -801,7 +881,11 @@ L446:
 L467:
 	ldd ,b -4
 	std ,b -35
-	min ,b -3 	# char *
+	ldt ,b -4
+	ldx ,b -3
+	rinc dx
+	stt ,b -4
+	stx ,b -3
 	ldt ,b -35
 	ldx ,b -34
 	saa 06		# opltype char con
@@ -810,7 +894,11 @@ L467:
 	sta ,b -21		# reg-mem char
 	ldd ,b -6
 	std ,b -37
-	min ,b -5 	# char *
+	ldt ,b -6
+	ldx ,b -5
+	rinc dx
+	stt ,b -6
+	stx ,b -5
 	ldt ,b -37
 	ldx ,b -36
 	lbyt
@@ -825,7 +913,11 @@ L448:
 	sta ,b -21		# reg-mem char
 	ldd ,b -6
 	std ,b -39
-	min ,b -5 	# char *
+	ldt ,b -6
+	ldx ,b -5
+	rinc dx
+	stt ,b -6
+	stx ,b -5
 	ldt ,b -39
 	ldx ,b -38
 	lbyt
@@ -934,7 +1026,11 @@ L481:
 L483:
 	ldd ,b -6
 	std ,b -40
-	min ,b -5 	# char *
+	ldt ,b -6
+	ldx ,b -5
+	rinc dx
+	stt ,b -6
+	stx ,b -5
 L479:
 	lda ,b -2		# opltype oreg
 	sha -03
@@ -974,7 +1070,11 @@ L479:
 L473:
 	ldd ,b -6
 	std ,b -39
-	min ,b -5 	# char *
+	ldt ,b -6
+	ldx ,b -5
+	rinc dx
+	stt ,b -6
+	stx ,b -5
 	ldt ,b -39
 	ldx ,b -38
 	lbyt
@@ -1060,7 +1160,11 @@ L487:
 L495:
 	ldd ,b -6
 	std ,b -41
-	min ,b -5 	# char *
+	ldt ,b -6
+	ldx ,b -5
+	rinc dx
+	stt ,b -6
+	stx ,b -5
 	ldt ,b -41
 	ldx ,b -40
 	lbyt
@@ -1080,7 +1184,11 @@ L497:
 L472:
 	ldd ,b -4
 	std ,b -43
-	min ,b -3 	# char *
+	ldt ,b -4
+	ldx ,b -3
+	rinc dx
+	stt ,b -4
+	stx ,b -3
 	ldt ,b -43
 	ldx ,b -42
 	saa 016		# opltype char con
@@ -1095,7 +1203,11 @@ L499:
 L474:
 	ldd ,b -4
 	std ,b -43
-	min ,b -3 	# char *
+	ldt ,b -4
+	ldx ,b -3
+	rinc dx
+	stt ,b -4
+	stx ,b -3
 	ldt ,b -43
 	ldx ,b -42
 	saa 017		# opltype char con
@@ -1118,21 +1230,33 @@ L478:
 L505:
 	ldd ,b -18
 	std ,b -43
-	min ,b -17 	# char *
+	ldt ,b -18
+	ldx ,b -17
+	rinc dx
+	stt ,b -18
+	stx ,b -17
 	ldt ,b -43
 	ldx ,b -42
 	lda ,b -20		# opltype oreg
 	sbyt
 	ldd ,b -4
 	std ,b -45
-	min ,b -3 	# char *
+	ldt ,b -4
+	ldx ,b -3
+	rinc dx
+	stt ,b -4
+	stx ,b -3
 	ldt ,b -45
 	ldx ,b -44
 	saa 01		# opltype char con
 	sbyt
 	ldd ,b -4
 	std ,b -47
-	min ,b -3 	# char *
+	ldt ,b -4
+	ldx ,b -3
+	rinc dx
+	stt ,b -4
+	stx ,b -3
 	lda ,b -20		# opltype oreg
 	sta ,b -48		# reg-mem char
 	lda ,b -20		# opltype oreg
@@ -1171,7 +1295,11 @@ L482:
 L509:
 	ldd ,b -4
 	std ,b -43
-	min ,b -3 	# char *
+	ldt ,b -4
+	ldx ,b -3
+	rinc dx
+	stt ,b -4
+	stx ,b -3
 	ldt ,b -43
 	ldx ,b -42
 	saa 014		# opltype char con
@@ -1187,7 +1315,11 @@ L509:
 	stt ,b -73		# reg-mem char
 	ldd ,b -4
 	std ,b -45
-	min ,b -3 	# char *
+	ldt ,b -4
+	ldx ,b -3
+	rinc dx
+	stt ,b -4
+	stx ,b -3
 	ldt ,b -45
 	ldx ,b -44
 	lda ,b -73		# opltype oreg
@@ -1223,14 +1355,22 @@ L488:
 L513:
 	ldd ,b -4
 	std ,b -43
-	min ,b -3 	# char *
+	ldt ,b -4
+	ldx ,b -3
+	rinc dx
+	stt ,b -4
+	stx ,b -3
 	ldt ,b -43
 	ldx ,b -42
 	saa 022		# opltype char con
 	sbyt
 	ldd ,b -4
 	std ,b -45
-	min ,b -3 	# char *
+	ldt ,b -4
+	ldx ,b -3
+	rinc dx
+	stt ,b -4
+	stx ,b -3
 	lda ,b -2		# opltype oreg
 	sat 0377
 	rand st da
@@ -1243,14 +1383,22 @@ L459:
 L511:
 	ldd ,b -4
 	std ,b -43
-	min ,b -3 	# char *
+	ldt ,b -4
+	ldx ,b -3
+	rinc dx
+	stt ,b -4
+	stx ,b -3
 	ldt ,b -43
 	ldx ,b -42
 	saa 02		# opltype char con
 	sbyt
 	ldd ,b -4
 	std ,b -45
-	min ,b -3 	# char *
+	ldt ,b -4
+	ldx ,b -3
+	rinc dx
+	stt ,b -4
+	stx ,b -3
 	lda ,b -2		# opltype oreg
 	sat 0377
 	rand st da
@@ -1452,7 +1600,11 @@ L555:
 L553:
 	ldd ,b -3
 	std ,b -13
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	lda ,b -6		# opltype oreg
 	sat 0377
 	rand st da
@@ -1478,7 +1630,9 @@ L567:
 L547:
 	ldd ,b -3
 	std ,b -13
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
 	ldt ,b -13
 	ldx ,b -12
 	saa 00		# opltype char con
@@ -1550,7 +1704,11 @@ L583:
 L589:
 	ldd ,b -3
 	std ,b -15
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -15
 	ldx ,b -14
 	lbyt
@@ -1577,7 +1735,11 @@ L595:
 L599:
 	ldd ,b -3
 	std ,b -15
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -15
 	ldx ,b -14
 	lbyt
@@ -1624,7 +1786,11 @@ L611:
 L612:
 	ldd ,b 4
 	std ,b -9
-	min ,b 5 	# char *
+	ldt ,b 4
+	ldx ,b 5
+	rinc dx
+	stt ,b 4
+	stx ,b 5
 	ldt ,b -9
 	ldx ,b -8
 	lbyt
@@ -1634,10 +1800,18 @@ L612:
 L627:
 	ldd ,b 4
 	std ,b -11
-	min ,b 5 	# char *
+	ldt ,b 4
+	ldx ,b 5
+	rinc dx
+	stt ,b 4
+	stx ,b 5
 	ldd ,b 2
 	std ,b -13
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
 	ldt ,b -11
 	ldx ,b -10
 	lbyt
@@ -1657,7 +1831,11 @@ L629:
 L631:
 	ldd ,b 2
 	std ,b -15
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
 	ldt ,b -15
 	ldx ,b -14
 	lbyt
@@ -1690,7 +1868,11 @@ L639:
 L641:
 	ldd ,b 2
 	std ,b -17
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
 	ldt ,b -17
 	ldx ,b -16
 	lbyt
@@ -1739,7 +1921,11 @@ L643:
 L645:
 	ldd ,b 4
 	std ,b -19
-	min ,b 5 	# char *
+	ldt ,b 4
+	ldx ,b 5
+	rinc dx
+	stt ,b 4
+	stx ,b 5
 	ldt ,b -19
 	ldx ,b -18
 	lbyt
@@ -1761,7 +1947,11 @@ L645:
 L647:
 	ldd ,b 4
 	std ,b -21
-	min ,b 5 	# char *
+	ldt ,b 4
+	ldx ,b 5
+	rinc dx
+	stt ,b 4
+	stx ,b 5
 	ldt ,b -21
 	ldx ,b -20
 	lbyt
@@ -1814,7 +2004,11 @@ L622:
 L651:
 	ldd ,b 4
 	std ,b -23
-	min ,b 5 	# char *
+	ldt ,b 4
+	ldx ,b 5
+	rinc dx
+	stt ,b 4
+	stx ,b 5
 	ldt ,b -23
 	ldx ,b -22
 	lbyt
@@ -1882,7 +2076,11 @@ L626:
 L659:
 	ldd ,b 4
 	std ,b -25
-	min ,b 5 	# char *
+	ldt ,b 4
+	ldx ,b 5
+	rinc dx
+	stt ,b 4
+	stx ,b 5
 	ldt ,b -25
 	ldx ,b -24
 	lbyt
@@ -1961,7 +2159,11 @@ L671:
 L673:
 	ldd ,b 2
 	std ,b -27
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
 	ldt ,b -27
 	ldx ,b -26
 	lbyt
@@ -1979,7 +2181,11 @@ L679:
 L681:
 	ldd ,b 2
 	std ,b -29
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
 	ldt ,b -29
 	ldx ,b -28
 	lbyt
@@ -1996,7 +2202,11 @@ L636:
 L683:
 	ldd ,b 4
 	std ,b -31
-	min ,b 5 	# char *
+	ldt ,b 4
+	ldx ,b 5
+	rinc dx
+	stt ,b 4
+	stx ,b 5
 	jmp i [.word L677 ]
 L685:
 	ldd ,b 2
@@ -2004,7 +2214,11 @@ L685:
 L691:
 	ldd ,b 2
 	std ,b -33
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
 	ldt ,b -33
 	ldx ,b -32
 	lbyt
@@ -2604,10 +2818,18 @@ L787:
 L784:
 	ldd ,b 2
 	std ,b -5
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
 	ldd ,b 4
 	std ,b -7
-	min ,b 5 	# char *
+	ldt ,b 4
+	ldx ,b 5
+	rinc dx
+	stt ,b 4
+	stx ,b 5
 	ldt ,b -5
 	ldx ,b -4
 	lbyt

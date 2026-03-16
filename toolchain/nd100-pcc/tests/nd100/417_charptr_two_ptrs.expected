@@ -59,7 +59,11 @@ L269:
 L258:
 	ldd ,b -3
 	std ,b -12
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -12
 	ldx ,b -11
 	lbyt
@@ -67,7 +71,11 @@ L258:
 	stt ,b -13		# reg-mem char
 	ldd ,b -5
 	std ,b -10
-	min ,b -4 	# char *
+	ldt ,b -5
+	ldx ,b -4
+	rinc dx
+	stt ,b -5
+	stx ,b -4
 	ldt ,b -10
 	ldx ,b -9
 	lda ,b -13		# opltype oreg
@@ -167,7 +175,11 @@ L280:
 	rclr dx
 	stt ,b -5
 	stx ,b -4
-	min ,b -4 	# char *
+	ldt ,b -5
+	ldx ,b -4
+	rinc dx
+	stt ,b -5
+	stx ,b -4
 	ldt ,b -3
 	ldx ,b -2
 	lbyt

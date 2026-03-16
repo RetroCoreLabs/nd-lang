@@ -20,7 +20,11 @@ L252:
 	lda ,b -2		# opltype oreg
 	aaa 01
 	sta ,b -2		# reg-mem int 
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
 	jmp i [.word L255 ]
 L257:
 	lda ,b -2		# opltype oreg
@@ -48,7 +52,11 @@ L267:
 	jmp i [.word L269 ]
 	jmp L264
 L264:
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	jmp i [.word L267 ]
 L269:
 	ldd ,b -3
@@ -87,7 +95,11 @@ L266:
 	ldx ,b -2
 	lda ,b -4		# opltype oreg
 	sbyt
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
 	ldd ,b -3
 	rdcr da
 	rinc dd
@@ -128,7 +140,11 @@ L282:
 	ldx ,b -2
 	saa 060		# opltype char con
 	sbyt
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 L287:
 L285:
 	ldt ,b 2		# opltype oreg
@@ -157,7 +173,11 @@ L284:
 	ldt ,b -3
 	ldx ,b -2
 	sbyt
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldx ,b 2		# opltype oreg
 	sat 012		# opltype char con
 	copy sx dd
@@ -177,7 +197,11 @@ L286:
 	ldx ,b -2
 	saa 055		# opltype char con
 	sbyt
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 L291:
 	ldt ,b -3
 	ldx ,b -2

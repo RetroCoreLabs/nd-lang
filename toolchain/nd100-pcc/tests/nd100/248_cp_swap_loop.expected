@@ -23,14 +23,22 @@ L263:
 	stt ,b -8		# reg-mem char
 	ldd ,b 2
 	std ,b -5
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
 	ldt ,b -5
 	ldx ,b -4
 	lda ,b -8		# opltype oreg
 	sbyt
 	ldd ,b 4
 	std ,b -7
-	min ,b 5 	# char *
+	ldt ,b 4
+	ldx ,b 5
+	rinc dx
+	stt ,b 4
+	stx ,b 5
 	ldt ,b -7
 	ldx ,b -6
 	lda ,b -2		# opltype oreg

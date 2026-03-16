@@ -42,7 +42,11 @@ L264:
 L266:
 	ldd ,b 2
 	std ,b -3
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
 	ldt ,b -3
 	ldx ,b -2
 	lbyt

@@ -566,7 +566,11 @@ L429:
 L386:
 	ldd ,b -6
 	std ,b -17
-	min ,b -5 	# char *
+	ldt ,b -6
+	ldx ,b -5
+	rinc dx
+	stt ,b -6
+	stx ,b -5
 	ldt ,b -17
 	ldx ,b -16
 	lbyt
@@ -861,7 +865,11 @@ L479:
 L434:
 	ldd ,b -10
 	std ,b -21
-	min ,b -9 	# char *
+	ldt ,b -10
+	ldx ,b -9
+	rinc dx
+	stt ,b -10
+	stx ,b -9
 	ldt ,b -21
 	ldx ,b -20
 	lbyt
@@ -891,7 +899,11 @@ L477:
 L436:
 	ldd ,b -10
 	std ,b -21
-	min ,b -9 	# char *
+	ldt ,b -10
+	ldx ,b -9
+	rinc dx
+	stt ,b -10
+	stx ,b -9
 	ldt ,b -21
 	ldx ,b -20
 	lbyt
@@ -924,7 +936,11 @@ L438:
 L427:
 	ldd ,b -6
 	std ,b -17
-	min ,b -5 	# char *
+	ldt ,b -6
+	ldx ,b -5
+	rinc dx
+	stt ,b -6
+	stx ,b -5
 	ldt ,b -17
 	ldx ,b -16
 	lbyt

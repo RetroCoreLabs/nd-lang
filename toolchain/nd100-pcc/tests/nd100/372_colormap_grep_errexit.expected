@@ -26,7 +26,11 @@ L258:
 L263:
 	ldd ,b -3
 	std ,b -6
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -6
 	ldx ,b -5
 	lbyt
@@ -44,7 +48,11 @@ L260:
 L262:
 	ldd ,b -3
 	std ,b -8
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -8
 	ldx ,b -7
 	lbyt
@@ -52,7 +60,11 @@ L262:
 	stt ,b -4		# reg-mem int 
 	ldd ,b 2
 	std ,b -10
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
 	lda ,b -4		# opltype oreg
 	sat 0377
 	rand st da

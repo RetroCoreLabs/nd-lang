@@ -10,13 +10,25 @@ L249:
 L250:
 	ldd ,b 2
 	std ,b -3
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
 	ldd ,b 4
 	std ,b -5
-	min ,b 5 	# char *
+	ldt ,b 4
+	ldx ,b 5
+	rinc dx
+	stt ,b 4
+	stx ,b 5
 	ldd ,b 6
 	std ,b -7
-	min ,b 7 	# char *
+	ldt ,b 6
+	ldx ,b 7
+	rinc dx
+	stt ,b 6
+	stx ,b 7
 	ldt ,b -3
 	ldx ,b -2
 	lbyt

@@ -156,12 +156,20 @@ L308:
 L310:
 	ldd ,b -5
 	std ,b -11
-	min ,b -4 	# char *
+	ldt ,b -5
+	ldx ,b -4
+	rinc dx
+	stt ,b -5
+	stx ,b -4
 L315:
 L313:
 	ldd ,b -5
 	std ,b -13
-	min ,b -4 	# char *
+	ldt ,b -5
+	ldx ,b -4
+	rinc dx
+	stt ,b -5
+	stx ,b -4
 	ldt ,b -13
 	ldx ,b -12
 	lbyt
@@ -177,7 +185,11 @@ L312:
 L323:
 	ldd ,b -3
 	std ,b -15
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -15
 	ldx ,b -14
 	saa 04		# opltype char con
@@ -220,7 +232,11 @@ L316:
 L333:
 	ldd ,b -3
 	std ,b -17
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -17
 	ldx ,b -16
 	saa 012		# opltype char con
@@ -229,7 +245,11 @@ L333:
 L335:
 	ldd ,b -3
 	std ,b -19
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -19
 	ldx ,b -18
 	saa 06		# opltype char con
@@ -237,7 +257,11 @@ L335:
 	stz ,b -9		# 0->mem int
 	ldd ,b -5
 	std ,b -21
-	min ,b -4 	# char *
+	ldt ,b -5
+	ldx ,b -4
+	rinc dx
+	stt ,b -5
+	stx ,b -4
 	ldt ,b -21
 	ldx ,b -20
 	lbyt
@@ -250,7 +274,11 @@ L335:
 L318:
 	ldd ,b -5
 	std ,b -23
-	min ,b -4 	# char *
+	ldt ,b -5
+	ldx ,b -4
+	rinc dx
+	stt ,b -5
+	stx ,b -4
 	ldt ,b -23
 	ldx ,b -22
 	lbyt
@@ -266,7 +294,11 @@ L343:
 L337:
 	ldd ,b -3
 	std ,b -23
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	lda ,b -8		# opltype oreg
 	sat 0377
 	rand st da
@@ -281,7 +313,11 @@ L337:
 L341:
 	ldd ,b -5
 	std ,b -23
-	min ,b -4 	# char *
+	ldt ,b -5
+	ldx ,b -4
+	rinc dx
+	stt ,b -5
+	stx ,b -4
 	ldt ,b -23
 	ldx ,b -22
 	lbyt
@@ -303,7 +339,11 @@ L320:
 L345:
 	ldd ,b -5
 	std ,b -25
-	min ,b -4 	# char *
+	ldt ,b -5
+	ldx ,b -4
+	rinc dx
+	stt ,b -5
+	stx ,b -4
 	ldt ,b -25
 	ldx ,b -24
 	lbyt
@@ -329,14 +369,22 @@ L349:
 	sta i [.word _nbra]		# reg-mem int 
 	ldd ,b -3
 	std ,b -28
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -28
 	ldx ,b -27
 	saa 01		# opltype char con
 	sbyt
 	ldd ,b -3
 	std ,b -30
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	lda i [.word _nbra]		# opltype name
 	sat 0377
 	rand st da
@@ -352,14 +400,22 @@ L329:
 	std ,b -7
 	ldd ,b -3
 	std ,b -27
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -27
 	ldx ,b -26
 	saa 02		# opltype char con
 	sbyt
 	ldd ,b -3
 	std ,b -29
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	lda ,b -8		# opltype oreg
 	sat 0377
 	rand st da
@@ -404,7 +460,11 @@ L319:
 L317:
 	ldd ,b -3
 	std ,b -15
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -15
 	ldx ,b -14
 	saa 013		# opltype char con

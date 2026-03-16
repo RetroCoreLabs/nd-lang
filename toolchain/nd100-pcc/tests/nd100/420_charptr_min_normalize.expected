@@ -49,7 +49,11 @@ L252:
 	stz ,b -4		# 0->mem int
 	ldd ,b -3
 	std ,b -6
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -6
 	ldx ,b -5
 	lbyt
@@ -59,7 +63,11 @@ L252:
 	sta ,b -4		# reg-mem int 
 	ldd ,b -3
 	std ,b -8
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -8
 	ldx ,b -7
 	lbyt
@@ -69,7 +77,11 @@ L252:
 	sta ,b -4		# reg-mem int 
 	ldd ,b -3
 	std ,b -10
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -10
 	ldx ,b -9
 	lbyt
@@ -79,7 +91,11 @@ L252:
 	sta ,b -4		# reg-mem int 
 	ldd ,b -3
 	std ,b -12
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -12
 	ldx ,b -11
 	lbyt
@@ -89,7 +105,11 @@ L252:
 	sta ,b -4		# reg-mem int 
 	ldd ,b -3
 	std ,b -14
-	min ,b -2 	# char *
+	ldt ,b -3
+	ldx ,b -2
+	rinc dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -14
 	ldx ,b -13
 	lbyt

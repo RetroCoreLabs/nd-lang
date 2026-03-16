@@ -120,7 +120,11 @@ L291:
 L283:
 	ldd ,b 2
 	std ,b -8
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
 	jmp i [.word L287 ]
 L285:
 	ldt [.word L273]
@@ -160,7 +164,11 @@ L305:
 L280:
 	ldd ,b 4
 	std ,b -12
-	min ,b 5 	# char *
+	ldt ,b 4
+	ldx ,b 5
+	rinc dx
+	stt ,b 4
+	stx ,b 5
 	ldt ,b -12
 	ldx ,b -11
 	lbyt

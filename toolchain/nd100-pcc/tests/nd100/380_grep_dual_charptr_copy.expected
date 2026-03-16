@@ -37,10 +37,18 @@ L256:
 L258:
 	ldd ,b 2
 	std ,b -3
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
 	ldd ,b 4
 	std ,b -5
-	min ,b 5 	# char *
+	ldt ,b 4
+	ldx ,b 5
+	rinc dx
+	stt ,b 4
+	stx ,b 5
 	ldt ,b -5
 	ldx ,b -4
 	lbyt
@@ -56,7 +64,11 @@ L258:
 L261:
 	ldd ,b 4
 	std ,b -9
-	min ,b 5 	# char *
+	ldt ,b 4
+	ldx ,b 5
+	rinc dx
+	stt ,b 4
+	stx ,b 5
 	ldt ,b -9
 	ldx ,b -8
 	lbyt
@@ -64,7 +76,11 @@ L261:
 	stt ,b -10		# reg-mem char
 	ldd ,b 2
 	std ,b -7
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
 	ldt ,b -7
 	ldx ,b -6
 	lda ,b -10		# opltype oreg
@@ -120,10 +136,18 @@ L274:
 L277:
 	ldd ,b 2
 	std ,b -3
-	min ,b 3 	# char *
+	ldt ,b 2
+	ldx ,b 3
+	rinc dx
+	stt ,b 2
+	stx ,b 3
 	ldd ,b 4
 	std ,b -5
-	min ,b 5 	# char *
+	ldt ,b 4
+	ldx ,b 5
+	rinc dx
+	stt ,b 4
+	stx ,b 5
 	jmp i [.word L273 ]
 L275:
 	ldt ,b 2
