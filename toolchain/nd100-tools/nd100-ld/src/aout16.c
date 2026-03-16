@@ -231,6 +231,17 @@ aout16_write_exec(const char *outfile,
         for (i = 0; i < nobj; i++) {
             for (j = 0; j < objs[i]->nsyms; j++) {
                 uint8_t type = objs[i]->syms[j].n_type & 0xFF;
+                /* Stab entries have type > N_ZREL|N_EXT (0x25).
+                 * N_FUN (0x24) collides with N_BSS|N_EXT; detect
+                 * by ':' in the name (stab format like "_main:F1"). */
+                if (type > (N_ZREL | N_EXT))
+                    continue;
+                if (type == (N_BSS | N_EXT) && objs[i]->strtab) {
+                    const char *sn = objs[i]->strtab +
+                                     objs[i]->syms[j].n_strx;
+                    if (sn && strchr(sn, ':'))
+                        continue;
+                }
                 if ((type & N_EXT) && (type & N_TYPE_MASK) != N_UNDF)
                     nsyms_out++;
             }
@@ -295,6 +306,15 @@ aout16_write_exec(const char *outfile,
                 const char *name;
                 size_t namelen;
 
+                /* Skip stab entries (see counting loop above) */
+                if (type > (N_ZREL | N_EXT))
+                    continue;
+                if (type == (N_BSS | N_EXT) && objs[i]->strtab) {
+                    const char *sn = objs[i]->strtab +
+                                     objs[i]->syms[j].n_strx;
+                    if (sn && strchr(sn, ':'))
+                        continue;
+                }
                 if (!(type & N_EXT) || base_type == N_UNDF)
                     continue;
 
