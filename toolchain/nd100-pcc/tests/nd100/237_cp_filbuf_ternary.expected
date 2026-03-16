@@ -96,4 +96,4 @@ L264:
 L265:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
-	.comm __smallbuf,04
+	.comm __smallbuf,02

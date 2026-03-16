@@ -28,7 +28,11 @@ L252:
 	lbyt
 	copy sa dt
 	stt ,b -4		# reg-mem int 
-	lda i [.word _smallbuf]		# opltype name
+	lda [.word _smallbuf]
+	copy sa dt
+	rclr da
+	copy sa dx
+	lbyt
 	skp da ueq 0
 	jmp i [.word L257 ]
 	jmp L254
@@ -227,4 +231,4 @@ L273:
 L265:
 	lda ,b -14		# opltype oreg
 	jmp i [.word cret ]
-	.comm _smallbuf,010
+	.comm _smallbuf,04

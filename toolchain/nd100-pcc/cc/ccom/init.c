@@ -401,15 +401,36 @@ zbits(OFFSZ off, int fsz)
 #endif
 	{
 #ifdef SPACE_UNIT
-		int spu = SPACE_UNIT;
-#else
-		int spu = SZCHAR;
-#endif
-		if (fsz >= spu) {
-			printf(PRTPREF "%s " CONFMT "\n", asspace,
-			    (CONSZ)(fsz/spu));
-			fsz -= (fsz/spu) * spu;
+		/*
+		 * Word-addressed target: .space N is N words.
+		 * Emit .byte 0 for any sub-word remainder, then
+		 * .space for full words.  Must also pad an odd
+		 * pending byte before .space so the assembler's
+		 * byte packing stays aligned.
+		 */
+		int nbytes = (int)(fsz / SZCHAR);
+		int padbytes, words;
+
+		/* Pad to word boundary with .byte 0 */
+		padbytes = nbytes % (SPACE_UNIT / SZCHAR);
+		while (padbytes-- > 0) {
+			printf(PRTPREF "%s 0\n", astypnames[CHAR]);
+			fsz -= SZCHAR;
 		}
+		/* Remaining full words via .space */
+		words = (int)(fsz / SPACE_UNIT);
+		if (words > 0) {
+			printf(PRTPREF "%s " CONFMT "\n", asspace,
+			    (CONSZ)words);
+			fsz -= words * SPACE_UNIT;
+		}
+#else
+		if (fsz >= SZCHAR) {
+			printf(PRTPREF "%s " CONFMT "\n", asspace,
+			    (CONSZ)(fsz/SZCHAR));
+			fsz -= (fsz/SZCHAR) * SZCHAR;
+		}
+#endif
 	}
 	if (fsz) {
 		xinval = 0;

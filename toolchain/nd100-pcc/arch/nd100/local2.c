@@ -1263,6 +1263,83 @@ zzzcode(NODE *p, int c)
 		printf("	jsr __stcpy\n");
 		break;
 
+	case 'b': /* Load byte from packed char NAME (global/static) */
+		/*
+		 * NAME node has byte offset from offcon().
+		 * Chars are packed 2 per word on ND100.
+		 * Compute word addr and byte index, use lbyt.
+		 */
+		{
+			NODE *rn = getlr(p, 'R');
+			CONSZ byteoff = getlval(rn);
+			int wordoff = (int)(byteoff / 2);
+			int byteidx = (int)(byteoff % 2);
+			char *sym = rn->n_name;
+
+			/* T = word address of the symbol */
+			printf("\tlda [.word ");
+			if (sym && *sym) {
+				printf("%s", sym);
+				if (wordoff)
+					printf("+0%o", wordoff);
+			} else
+				printf("0%o", wordoff);
+			printf("]\n");
+			printf("\tcopy sa dt\n");
+			/* X = byte index within word */
+			if (byteidx)
+				printf("\tsaa 01\n");
+			else
+				printf("\trclr da\n");
+			printf("\tcopy sa dx\n");
+			printf("\tlbyt\n");
+		}
+		break;
+
+	case 'c': /* Store byte to packed char NAME (global/static) */
+		/*
+		 * Left (dest) is SNAME with byte offset.
+		 * Right (src) is SAREG or SZERO.
+		 * Compute charptr, sbyt the value.
+		 */
+		{
+			NODE *ln = getlr(p, 'L');
+			NODE *rn = getlr(p, 'R');
+			CONSZ byteoff = getlval(ln);
+			int wordoff = (int)(byteoff / 2);
+			int byteidx = (int)(byteoff % 2);
+			char *sym = ln->n_name;
+			int is_zero = (rn->n_op == ICON &&
+			    getlval(rn) == 0 && rn->n_name[0] == 0);
+
+			/* Save A (the value) if not zero store */
+			if (!is_zero)
+				printf("\tcopy sa dd\n");
+			/* T = word address */
+			printf("\tlda [.word ");
+			if (sym && *sym) {
+				printf("%s", sym);
+				if (wordoff)
+					printf("+0%o", wordoff);
+			} else
+				printf("0%o", wordoff);
+			printf("]\n");
+			printf("\tcopy sa dt\n");
+			/* X = byte index */
+			if (byteidx)
+				printf("\tsaa 01\n");
+			else
+				printf("\trclr da\n");
+			printf("\tcopy sa dx\n");
+			/* A = value to store */
+			if (is_zero)
+				printf("\trclr da\n");
+			else
+				printf("\tcopy sd da\n");
+			printf("\tsbyt\n");
+		}
+		break;
+
 	case 'R': /* LBYT with byte pointer offset adjustment */
 		{
 			CONSZ off;

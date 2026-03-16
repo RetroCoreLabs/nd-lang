@@ -169,5 +169,5 @@ L297:
 L271:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
-	.comm _glob_d,06
-	.comm _glob_i,02
+	.comm _glob_d,03
+	.comm _glob_i,01

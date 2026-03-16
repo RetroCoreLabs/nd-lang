@@ -209,6 +209,6 @@ L287:
 	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]
 	.local _E
-	.comm _E,060
+	.comm _E,030
 	.local _block
-	.comm _block,0102
+	.comm _block,041

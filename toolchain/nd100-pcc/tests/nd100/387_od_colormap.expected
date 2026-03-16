@@ -1,23 +1,23 @@
 	.file "387_od_colormap.c"
 	.data
 __digit:
-	.word 48
-	.word 49
-	.word 50
-	.word 51
-	.word 52
-	.word 53
-	.word 54
-	.word 55
-	.word 56
-	.word 57
-	.word 97
-	.word 98
-	.word 99
-	.word 100
-	.word 101
-	.word 102
-	.word 0
+	.byte 48
+	.byte 49
+	.byte 50
+	.byte 51
+	.byte 52
+	.byte 53
+	.byte 54
+	.byte 55
+	.byte 56
+	.byte 57
+	.byte 97
+	.byte 98
+	.byte 99
+	.byte 100
+	.byte 101
+	.byte 102
+	.byte 0
 __mask:
 	.word 32767
 	.word 65535
@@ -396,4 +396,4 @@ L295:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
 	.local __icv_buf
-	.comm __icv_buf,041
+	.comm __icv_buf,021

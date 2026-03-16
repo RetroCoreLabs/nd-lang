@@ -61,4 +61,4 @@ L253:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
 	.local _myfs
-	.comm _myfs,010
+	.comm _myfs,04

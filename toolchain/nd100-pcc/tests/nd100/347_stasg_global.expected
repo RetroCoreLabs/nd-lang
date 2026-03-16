@@ -75,4 +75,4 @@ L265:
 L261:
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
-	.comm _global,016
+	.comm _global,07

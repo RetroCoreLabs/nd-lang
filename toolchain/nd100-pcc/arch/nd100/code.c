@@ -105,8 +105,8 @@ defzero(struct symtab *sp)
 
 	name = getexname(sp);
 	off = tsize(sp->stype, sp->sdf, sp->sap);
-	SETOFF(off,SZCHAR);
-	off /= SZCHAR;
+	SETOFF(off, SZINT);
+	off /= SZINT;
 	al = talign(sp->stype, sp->sap)/SZCHAR;
 
 	if (sp->sclass == STATIC) {

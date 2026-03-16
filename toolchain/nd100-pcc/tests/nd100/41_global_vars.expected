@@ -29,4 +29,4 @@ L260:
 L261:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
-	.comm _counter,02
+	.comm _counter,01

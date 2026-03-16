@@ -331,8 +331,8 @@ L333:
 L293:
 	lda ,b -4		# opltype oreg
 	jmp i [.word cret ]
-	.comm _buf1,024
-	.comm _buf2,024
+	.comm _buf1,012
+	.comm _buf2,012
 	.data
 L331:
 	.ascii "Other\0"

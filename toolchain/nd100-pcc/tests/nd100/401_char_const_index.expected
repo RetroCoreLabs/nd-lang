@@ -71,7 +71,11 @@ L252:
 	rinc dx
 	rinc dx
 	sbyt
-	lda i [.word _g]		# opltype name
+	lda [.word _g]
+	copy sa dt
+	rclr da
+	copy sa dx
+	lbyt
 	sat 012		# opltype char con
 	skp da ueq st
 	jmp i [.word L257 ]
@@ -81,7 +85,11 @@ L254:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L253 ]
 L257:
-	lda i [.word _g+01]		# opltype name
+	lda [.word _g]
+	copy sa dt
+	saa 01
+	copy sa dx
+	lbyt
 	sat 024		# opltype char con
 	skp da ueq st
 	jmp i [.word L259 ]
@@ -91,7 +99,11 @@ L256:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L253 ]
 L259:
-	lda i [.word _g+02]		# opltype name
+	lda [.word _g+01]
+	copy sa dt
+	rclr da
+	copy sa dx
+	lbyt
 	sat 036		# opltype char con
 	skp da ueq st
 	jmp i [.word L261 ]
@@ -101,7 +113,11 @@ L258:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L253 ]
 L261:
-	lda i [.word _g+03]		# opltype name
+	lda [.word _g+01]
+	copy sa dt
+	saa 01
+	copy sa dx
+	lbyt
 	sat 050		# opltype char con
 	skp da ueq st
 	jmp i [.word L263 ]
@@ -111,7 +127,11 @@ L260:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L253 ]
 L263:
-	lda i [.word _g+04]		# opltype name
+	lda [.word _g+02]
+	copy sa dt
+	rclr da
+	copy sa dx
+	lbyt
 	sat 062		# opltype char con
 	skp da ueq st
 	jmp i [.word L265 ]
@@ -121,7 +141,11 @@ L262:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L253 ]
 L265:
-	lda i [.word _g+05]		# opltype name
+	lda [.word _g+02]
+	copy sa dt
+	saa 01
+	copy sa dx
+	lbyt
 	sat 074		# opltype char con
 	skp da ueq st
 	jmp i [.word L267 ]
@@ -131,7 +155,11 @@ L264:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L253 ]
 L267:
-	lda i [.word _g+06]		# opltype name
+	lda [.word _g+03]
+	copy sa dt
+	rclr da
+	copy sa dx
+	lbyt
 	sat 0106		# opltype char con
 	skp da ueq st
 	jmp i [.word L269 ]
@@ -141,7 +169,11 @@ L266:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L253 ]
 L269:
-	lda i [.word _g+07]		# opltype name
+	lda [.word _g+03]
+	copy sa dt
+	saa 01
+	copy sa dx
+	lbyt
 	sat 0120		# opltype char con
 	skp da ueq st
 	jmp i [.word L271 ]
@@ -170,4 +202,4 @@ L276:
 L277:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
-	.comm _g,010
+	.comm _g,04

@@ -49,6 +49,7 @@ notoff(TWORD t, int r, CONSZ off, char *cp)
 {
 	if (x2debug)
 		printf("notoff: t %x r %d off %ld\n", t, r, off);
+
 	/*
 	 * ND100 only supports B-relative and X-relative addressing.
 	 * Also allow TX (char pointer pair, handled by ZR/ZS zzzcodes).

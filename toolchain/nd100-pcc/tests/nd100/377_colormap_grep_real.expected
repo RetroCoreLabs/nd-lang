@@ -1,40 +1,40 @@
 	.file "grep.c"
 	.data
 _sccsid:
-	.word 64
-	.word 40
-	.word 35
-	.word 41
-	.word 103
-	.word 114
-	.word 101
-	.word 112
-	.word 46
-	.word 99
-	.word 9
-	.word 52
-	.word 46
-	.word 54
-	.word 32
-	.word 40
-	.word 66
-	.word 101
-	.word 114
-	.word 107
-	.word 101
-	.word 108
-	.word 101
-	.word 121
-	.word 41
-	.word 32
-	.word 53
-	.word 47
-	.word 49
-	.word 52
-	.word 47
-	.word 56
-	.word 52
-	.word 0
+	.byte 64
+	.byte 40
+	.byte 35
+	.byte 41
+	.byte 103
+	.byte 114
+	.byte 101
+	.byte 112
+	.byte 46
+	.byte 99
+	.byte 9
+	.byte 52
+	.byte 46
+	.byte 54
+	.byte 32
+	.byte 40
+	.byte 66
+	.byte 101
+	.byte 114
+	.byte 107
+	.byte 101
+	.byte 108
+	.byte 101
+	.byte 121
+	.byte 41
+	.byte 32
+	.byte 53
+	.byte 47
+	.byte 49
+	.byte 52
+	.byte 47
+	.byte 56
+	.byte 52
+	.byte 0
 	.data
 	.globl _hflag
 _hflag:
@@ -44,14 +44,14 @@ _retcode:
 	.word 00
 	.globl _bittab
 _bittab:
-	.word 1
-	.word 2
-	.word 4
-	.word 8
-	.word 16
-	.word 32
-	.word 64
-	.word 128
+	.byte 1
+	.byte 2
+	.byte 4
+	.byte 8
+	.byte 16
+	.byte 32
+	.byte 64
+	.byte 128
 	.text
 	.globl _main
 _main:
@@ -2621,25 +2621,25 @@ L796:
 	jpl i [.word _exit]
 L797:
 	jmp i [.word cret ]
-	.comm _expbuf,0400
-	.comm _lnum,04
-	.comm _linebuf,02001
-	.comm _ybuf,0400
-	.comm _bflag,02
-	.comm _lflag,02
-	.comm _nflag,02
-	.comm _cflag,02
-	.comm _vflag,02
-	.comm _nfile,02
-	.comm _sflag,02
-	.comm _yflag,02
-	.comm _wflag,02
-	.comm _circf,02
-	.comm _blkno,02
-	.comm _tln,04
-	.comm _nsucc,02
-	.comm _braslist,044
-	.comm _braelist,044
+	.comm _expbuf,0200
+	.comm _lnum,02
+	.comm _linebuf,01001
+	.comm _ybuf,0200
+	.comm _bflag,01
+	.comm _lflag,01
+	.comm _nflag,01
+	.comm _cflag,01
+	.comm _vflag,01
+	.comm _nfile,01
+	.comm _sflag,01
+	.comm _yflag,01
+	.comm _wflag,01
+	.comm _circf,01
+	.comm _blkno,01
+	.comm _tln,02
+	.comm _nsucc,01
+	.comm _braslist,022
+	.comm _braelist,022
 	.data
 L775:
 	.ascii "%ld:\0"

@@ -571,7 +571,7 @@ L295:
 L287:
 	lda ,b -10		# opltype oreg
 	jmp i [.word cret ]
-	.comm _ybuf,0100
+	.comm _ybuf,040
 	.data
 L297:
 	.ascii "AB3\0"

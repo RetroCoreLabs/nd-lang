@@ -177,8 +177,8 @@ L293:
 L281:
 	lda ,b -5		# opltype oreg
 	jmp i [.word cret ]
-	.comm _up,036
-	.comm _down,036
-	.comm _rows,020
-	.comm _x,020
-	.comm _count,02
+	.comm _up,017
+	.comm _down,017
+	.comm _rows,010
+	.comm _x,010
+	.comm _count,01

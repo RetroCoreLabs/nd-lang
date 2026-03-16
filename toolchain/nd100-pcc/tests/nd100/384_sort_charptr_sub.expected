@@ -62,4 +62,4 @@ L272:
 L273:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
-	.comm _lspace,02
+	.comm _lspace,01

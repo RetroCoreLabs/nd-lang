@@ -1,1 +1,0 @@
-run: ninval emits .word per char instead of .byte packing

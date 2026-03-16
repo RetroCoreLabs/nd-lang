@@ -453,10 +453,10 @@ L315:
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
 	.comm _g1,01
-	.comm _g2,02
-	.comm _g3,03
-	.comm _g4,04
-	.comm _g5,05
-	.comm _g7,07
-	.comm _aa,04
-	.comm _bb,04
+	.comm _g2,01
+	.comm _g3,02
+	.comm _g4,02
+	.comm _g5,03
+	.comm _g7,04
+	.comm _aa,02
+	.comm _bb,02

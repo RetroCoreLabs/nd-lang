@@ -540,20 +540,20 @@ struct optab table[] = {
 		    NORIGHT(RegD)),	RDEST,
 		"	Ze AL		# reg-mem char\n", },
 
-/* store char to global NAME (word-addressed, no byte ops needed) */
+/* store char to global NAME (byte-packed via Zc zzzcode) */
 { ASSIGN,	FOREFF,
 	SNAME,	TCHAR|TUCHAR,
 	SZERO,	TCHAR|TUCHAR,
 		NEEDS(NORIGHT(RegD), NOLEFT(RegA),
 		    NOLEFT(RegD), NOLEFT(RegT)),	RNOP,
-		"	stz AL		# 0->mem char global\n", },
+		"Zc", },
 
 { ASSIGN,	FOREFF|INAREG,
 	SNAME,	TCHAR|TUCHAR,
 	SAREG,	TCHAR|TUCHAR,
 		NEEDS(NORIGHT(RegD), NOLEFT(RegA),
 		    NOLEFT(RegD), NOLEFT(RegT)),	RDEST,
-		"	Ze AL		# reg-mem char global\n", },
+		"Zc", },
 
 /* reg->mem for char (byte pointer via TX) */
 { ASSIGN,	FOREFF|INAREG,
@@ -658,6 +658,13 @@ struct optab table[] = {
 		NEEDS(NREG(B,1)),	RESC1,
 		"	copy sAL dA1\n	rclr dU1\n", },
 
+/* NAME char -> Reg: byte-packed access via Zb zzzcode */
+{ OPLTYPE,	INAREG,
+	SANY,	TANY,
+	SNAME,	TCHAR|TUCHAR,
+		NEEDS(NREG(A, 1), NEVER(RegD)),	RESC1,
+		"Zb", },
+
 /* OREG -> Reg (A class) */
 { OPLTYPE,	INAREG,
 	SANY,	TANY,
@@ -668,7 +675,7 @@ struct optab table[] = {
 /* NAME -> Reg (A class) for globals/statics */
 { OPLTYPE,	INAREG,
 	SANY,	TANY,
-	SNAME,	TWORD|TPOINT|TCHAR|TUCHAR,
+	SNAME,	TWORD|TPOINT,
 		NEEDS(NREG(A, 1), NEVER(RegD)),	RESC1,
 		"	ldZA AL		# opltype name\n", },
 

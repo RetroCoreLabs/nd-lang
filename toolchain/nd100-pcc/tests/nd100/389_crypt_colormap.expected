@@ -21,9 +21,9 @@ L259:
 L260:
 	jmp i [.word cret ]
 	.local L273
-	.comm L273,0102
+	.comm L273,041
 	.local L275
-	.comm L275,020
+	.comm L275,010
 	.globl _crypt
 _crypt:
 	copy sl da
@@ -401,14 +401,28 @@ L327:
 	radd sa dx
 	saa 00		# opltype char con
 	sbyt
-	lda i [.word L275+01]		# opltype name
+	lda [.word L275]
+	copy sa dt
+	saa 01
+	copy sa dx
+	lbyt
 	skp da eql 0
 	jmp i [.word L341 ]
 	jmp L300
 L300:
-	lda i [.word L275]		# opltype name
+	lda [.word L275]
+	copy sa dt
+	rclr da
+	copy sa dx
+	lbyt
 	sta ,b -23		# reg-mem char
-	sta i [.word L275+01]		# reg-mem char global
+	copy sa dd
+	lda [.word L275]
+	copy sa dt
+	saa 01
+	copy sa dx
+	copy sd da
+	sbyt
 L341:
 	lda [.word L275]
 	rclr dd
@@ -431,4 +445,4 @@ L347:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
 	.local _E
-	.comm _E,060
+	.comm _E,030

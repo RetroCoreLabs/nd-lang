@@ -26,11 +26,33 @@ L267:
 L263:
 L264:
 	saa 0110		# opltype char con
-	sta i [.word _buf0]		# reg-mem char global
-	stz i [.word _buf0+01]		# 0->mem char global
+	copy sa dd
+	lda [.word _buf0]
+	copy sa dt
+	rclr da
+	copy sa dx
+	copy sd da
+	sbyt
+	lda [.word _buf0]
+	copy sa dt
+	saa 01
+	copy sa dx
+	rclr da
+	sbyt
 	saa 052		# opltype char con
-	sta i [.word _buf1]		# reg-mem char global
-	stz i [.word _buf1+01]		# 0->mem char global
+	copy sa dd
+	lda [.word _buf1]
+	copy sa dt
+	rclr da
+	copy sa dx
+	copy sd da
+	sbyt
+	lda [.word _buf1]
+	copy sa dt
+	saa 01
+	copy sa dx
+	rclr da
+	sbyt
 	lda [.word _buf0]
 	rclr dd
 	std i [.word _args]
@@ -58,6 +80,6 @@ L272:
 L273:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
-	.comm _buf0,04
-	.comm _buf1,04
-	.comm _args,014
+	.comm _buf0,02
+	.comm _buf1,02
+	.comm _args,06

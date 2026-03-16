@@ -340,4 +340,4 @@ L316:
 L303:
 	lda ,b -34		# opltype oreg
 	jmp i [.word cret ]
-	.comm _checksum,02
+	.comm _checksum,01

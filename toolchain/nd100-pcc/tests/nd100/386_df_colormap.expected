@@ -85,7 +85,7 @@ L301:
 L302:
 	jmp i [.word cret ]
 	.local L315
-	.comm L315,02
+	.comm L315,01
 	.comm LL310_ovf,010
 	.globl _ufs_df
 _ufs_df:
@@ -291,8 +291,8 @@ L332:
 L333:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
-	.comm _rfd,02
-	.comm _sb,01000
+	.comm _rfd,01
+	.comm _sb,0400
 	.data
 L327:
 	.ascii "\0"

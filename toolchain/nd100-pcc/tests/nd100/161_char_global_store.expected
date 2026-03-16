@@ -7,7 +7,12 @@ _f:
 L255:
 L251:
 L252:
-	stz i [.word _flag]		# 0->mem char global
+	lda [.word _flag]
+	copy sa dt
+	rclr da
+	copy sa dx
+	rclr da
+	sbyt
 L253:
 	jmp i [.word cret ]
 	.globl _g
@@ -21,7 +26,13 @@ L260:
 	lda ,b 2		# opltype oreg
 	sat 0377
 	rand st da
-	sta i [.word _flag]		# reg-mem char global
+	copy sa dd
+	lda [.word _flag]
+	copy sa dt
+	rclr da
+	copy sa dx
+	copy sd da
+	sbyt
 L261:
 	jmp i [.word cret ]
 	.globl _main
@@ -33,9 +44,19 @@ L271:
 L267:
 L268:
 	saa 0143		# opltype char con
-	sta i [.word _flag]		# reg-mem char global
+	copy sa dd
+	lda [.word _flag]
+	copy sa dt
+	rclr da
+	copy sa dx
+	copy sd da
+	sbyt
 	jpl i [.word _f]
-	lda i [.word _flag]		# opltype name
+	lda [.word _flag]
+	copy sa dt
+	rclr da
+	copy sa dx
+	lbyt
 	skp da ueq 0
 	jmp i [.word L273 ]
 	jmp L270
@@ -47,7 +68,11 @@ L273:
 	saa 052		# opltype char con
 	sta ,b -63
 	jpl i [.word _g]
-	lda i [.word _flag]		# opltype name
+	lda [.word _flag]
+	copy sa dt
+	rclr da
+	copy sa dx
+	lbyt
 	sat 052		# opltype char con
 	skp da ueq st
 	jmp i [.word L275 ]

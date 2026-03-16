@@ -194,5 +194,5 @@ L283:
 L269:
 	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
-	.comm _buf1,012
-	.comm _buf2,012
+	.comm _buf1,05
+	.comm _buf2,05

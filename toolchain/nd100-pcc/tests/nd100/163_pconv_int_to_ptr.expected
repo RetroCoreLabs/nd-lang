@@ -62,5 +62,5 @@ L269:
 L263:
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
-	.comm _a,04
-	.comm _b,04
+	.comm _a,02
+	.comm _b,02

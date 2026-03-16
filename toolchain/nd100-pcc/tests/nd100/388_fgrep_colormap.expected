@@ -82,9 +82,9 @@ L293:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
 	.local L335
-	.comm L335,04
+	.comm L335,02
 	.local L337
-	.comm L337,02
+	.comm L337,01
 	.globl _execute
 _execute:
 	copy sl da
@@ -985,22 +985,22 @@ L500:
 L501:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
-	.comm __ctype_,0201
-	.comm _w,0165140
-	.comm _lnum,04
-	.comm _bflag,02
-	.comm _cflag,02
-	.comm _lflag,02
-	.comm _nflag,02
-	.comm _vflag,02
-	.comm _xflag,02
-	.comm _yflag,02
-	.comm _hflag,02
-	.comm _sflag,02
-	.comm _nfile,02
-	.comm _blkno,04
-	.comm _nsucc,02
-	.comm _tln,04
+	.comm __ctype_,0101
+	.comm _w,072460
+	.comm _lnum,02
+	.comm _bflag,01
+	.comm _cflag,01
+	.comm _lflag,01
+	.comm _nflag,01
+	.comm _vflag,01
+	.comm _xflag,01
+	.comm _yflag,01
+	.comm _hflag,01
+	.comm _sflag,01
+	.comm _nfile,01
+	.comm _blkno,02
+	.comm _nsucc,01
+	.comm _tln,02
 	.data
 L495:
 	.ascii "%ld\012\0"

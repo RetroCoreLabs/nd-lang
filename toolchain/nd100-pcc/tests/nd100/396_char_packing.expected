@@ -178,7 +178,8 @@ L273:
 	.globl _gs1
 _gs1:
 	.word 0144
-	.word 0
+	.byte 0
+	.byte 0
 	.word 0310
 	.text
 	.globl _test_struct_single_char
@@ -260,4 +261,4 @@ L313:
 L305:
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
-	.comm _gbuf,06
+	.comm _gbuf,03

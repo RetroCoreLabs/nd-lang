@@ -211,5 +211,5 @@ L311:
 L291:
 	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
-	.comm _output,020
-	.comm _outpos,02
+	.comm _output,010
+	.comm _outpos,01

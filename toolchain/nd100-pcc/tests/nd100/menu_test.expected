@@ -2452,9 +2452,9 @@ L1090:
 L1091:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
-	.comm _total_ops,02
-	.comm _verbose,02
-	.comm _last_result,02
+	.comm _total_ops,01
+	.comm _verbose,01
+	.comm _last_result,01
 	.data
 L1097:
 	.ascii "Loading...\0"

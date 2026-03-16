@@ -126,8 +126,8 @@ L291:
 L275:
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
-	.comm _output,020
-	.comm _outpos,02
+	.comm _output,010
+	.comm _outpos,01
 	.data
 L279:
 	.ascii "Hello\0"

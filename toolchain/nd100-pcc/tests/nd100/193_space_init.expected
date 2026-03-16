@@ -2,11 +2,12 @@
 	.data
 	.globl _buf
 _buf:
-	.word 72
-	.word 101
-	.word 108
-	.word 108
-	.word 111
+	.byte 72
+	.byte 101
+	.byte 108
+	.byte 108
+	.byte 111
+	.byte 0
 	.space 014
 	.text
 	.globl _main
@@ -17,7 +18,11 @@ _main:
 L257:
 L253:
 L254:
-	lda i [.word _buf]		# opltype name
+	lda [.word _buf]
+	copy sa dt
+	rclr da
+	copy sa dx
+	lbyt
 	sat 0110		# opltype char con
 	skp da ueq st
 	jmp i [.word L259 ]
@@ -27,7 +32,11 @@ L256:
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L255 ]
 L259:
-	lda i [.word _buf+04]		# opltype name
+	lda [.word _buf+02]
+	copy sa dt
+	rclr da
+	copy sa dx
+	lbyt
 	sat 0157		# opltype char con
 	skp da ueq st
 	jmp i [.word L261 ]
@@ -37,7 +46,11 @@ L258:
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L255 ]
 L261:
-	lda i [.word _buf+012]		# opltype name
+	lda [.word _buf+05]
+	copy sa dt
+	rclr da
+	copy sa dx
+	lbyt
 	skp da ueq 0
 	jmp i [.word L263 ]
 	jmp L260
@@ -46,7 +59,11 @@ L260:
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L255 ]
 L263:
-	lda i [.word _buf+035]		# opltype name
+	lda [.word _buf+016]
+	copy sa dt
+	saa 01
+	copy sa dx
+	lbyt
 	skp da ueq 0
 	jmp i [.word L265 ]
 	jmp L262

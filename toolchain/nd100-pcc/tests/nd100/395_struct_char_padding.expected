@@ -3,7 +3,8 @@
 	.globl _g1
 _g1:
 	.word 0144
-	.word 0
+	.byte 0
+	.byte 0
 	.word 0310
 	.text
 	.globl _main

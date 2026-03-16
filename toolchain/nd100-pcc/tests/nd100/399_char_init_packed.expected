@@ -2,21 +2,22 @@
 	.data
 	.globl _g2
 _g2:
-	.word 65
-	.word 66
+	.byte 65
+	.byte 66
 	.globl _g4
 _g4:
-	.word 65
-	.word 66
-	.word 67
-	.word 68
+	.byte 65
+	.byte 66
+	.byte 67
+	.byte 68
 	.globl _g_hello
 _g_hello:
-	.word 72
-	.word 101
-	.word 108
-	.word 108
-	.word 111
+	.byte 72
+	.byte 101
+	.byte 108
+	.byte 108
+	.byte 111
+	.byte 0
 	.text
 	.globl _test_init_g2
 _test_init_g2:
