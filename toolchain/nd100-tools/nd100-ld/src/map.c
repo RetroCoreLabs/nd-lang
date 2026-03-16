@@ -221,7 +221,10 @@ map_generate_srcmap(const char *srcmapfile,
         current_func[0] = '\0';
         npending = 0;
         int func_closed = 1; /* start as closed = buffer vars */
-        int param_index = 0; /* tracks parameter B-offset: B+2,B+3,... */
+        int has_code_lines = 0; /* set when N_SLINE seen for current func */
+        char last_param[256]; /* dedup: PCC emits duplicate N_PSYM */
+        uint16_t last_param_offset = 0;
+        last_param[0] = '\0';
 
         for (j = 0; j < objs[i]->nsyms; j++) {
             uint8_t stype = objs[i]->syms[j].n_type & 0xFF;
@@ -258,6 +261,7 @@ map_generate_srcmap(const char *srcmapfile,
                 fprintf(f, "%s:%d -> %06o\n",
                         current_file, line_num, value);
                 count++;
+                has_code_lines = 1;
                 break;
             }
 
@@ -287,7 +291,9 @@ map_generate_srcmap(const char *srcmapfile,
                 fprintf(f, "FUNC:%s -> %06o\n", fname, value);
                 count++;
                 func_closed = 0;
-                param_index = 0;
+                has_code_lines = 0;
+                last_param[0] = '\0';
+                last_param_offset = 0;
 
                 /* Flush pending params/locals, substituting %s
                  * with the function name we just discovered */
@@ -301,6 +307,17 @@ map_generate_srcmap(const char *srcmapfile,
             }
 
             case 0xa0: { /* N_PSYM: function parameter */
+                /*
+                 * PCC emits params for the NEXT function after the
+                 * current function's code. If we've already seen code
+                 * lines, these belong to the next function - buffer them.
+                 */
+                if (has_code_lines && !func_closed) {
+                    func_closed = 1;
+                    last_param[0] = '\0';
+                    last_param_offset = 0;
+                }
+
                 /*
                  * PCC emits name like "_n:p1"
                  * Strip leading _, extract name and type
@@ -336,13 +353,21 @@ map_generate_srcmap(const char *srcmapfile,
                 }
 
                 /*
-                 * ND-100 calling convention: params at B+2, B+3, ...
-                 * (PCC's STABS value field is a PDP-11 artifact,
-                 *  not meaningful for ND-100)
+                 * The STABS value field is the byte offset from
+                 * the frame pointer.  Convert to word offset for
+                 * ND-100 (word-addressed: word_offset = bytes / 2).
+                 * Duplicate stabs (same name + same offset) are
+                 * skipped.
                  */
-                param_index++;
                 {
-                    int b_offset = param_index + 1; /* B+2, B+3, ... */
+                    int b_offset = (int16_t)value / 2;
+
+                    /* Skip duplicate: same name + same offset */
+                    if (pname[0] && strcmp(pname, last_param) == 0
+                        && b_offset == (int)last_param_offset)
+                        break;
+                    snprintf(last_param, sizeof(last_param), "%s", pname);
+                    last_param_offset = (uint16_t)b_offset;
 
                     if (current_func[0] && !func_closed) {
                         fprintf(f, "PARAM:%s:%s:%s -> %d\n",
@@ -369,6 +394,10 @@ map_generate_srcmap(const char *srcmapfile,
                 if (!sname)
                     break;
 
+                /* If we've seen code lines, locals after code belong
+                 * to the next function - buffer them. But only for
+                 * actual variables (not type defs, checked below). */
+
                 /* Find the ':' separator */
                 const char *colon = strchr(sname, ':');
                 if (!colon)
@@ -377,6 +406,11 @@ map_generate_srcmap(const char *srcmapfile,
                 /* Skip type definitions (next char is 't' or 'T') */
                 if (colon[1] == 't' || colon[1] == 'T')
                     break;
+
+                /* Actual variable: if we've seen code, close func */
+                if (has_code_lines && !func_closed) {
+                    func_closed = 1;
+                }
 
                 char lname[256], ltype[64];
                 lname[0] = '\0';
