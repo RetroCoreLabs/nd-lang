@@ -399,9 +399,17 @@ zbits(OFFSZ off, int fsz)
 		}
 	}
 #endif
-	if (fsz >= SZCHAR) {
-		printf(PRTPREF "%s " CONFMT "\n", asspace, (CONSZ)(fsz/SZCHAR));
-		fsz -= (fsz/SZCHAR) * SZCHAR;
+	{
+#ifdef SPACE_UNIT
+		int spu = SPACE_UNIT;
+#else
+		int spu = SZCHAR;
+#endif
+		if (fsz >= spu) {
+			printf(PRTPREF "%s " CONFMT "\n", asspace,
+			    (CONSZ)(fsz/spu));
+			fsz -= (fsz/spu) * spu;
+		}
 	}
 	if (fsz) {
 		xinval = 0;

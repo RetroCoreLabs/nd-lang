@@ -1402,8 +1402,8 @@ ninval(CONSZ off, int fsz, P1ND *p)
 	case CHAR:
 	case UCHAR:
 		/* ND100 is word-addressed; store each char in its own word.
-		 * Generic inval() emits .byte which packs 2 per word,
-		 * but code generation uses word loads with word offsets. */
+		 * Code generation uses word loads with word offsets for
+		 * constant-index char access. */
 		printf("\t.word %ld\n", (long)(glval(p) & 0xff));
 		return 1;
 	default:

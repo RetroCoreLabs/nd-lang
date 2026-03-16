@@ -7,7 +7,7 @@ _buf:
 	.word 108
 	.word 108
 	.word 111
-	.space 031
+	.space 014
 	.text
 	.globl _main
 _main:

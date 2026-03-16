@@ -48,6 +48,12 @@
 #define SZPOINT(t)	((t) == (PTR|CHAR) || (t) == (PTR|UCHAR) ? 32 : 16)
 
 /*
+ * .space directive unit size in bits.
+ * nd100-as interprets .space N as N words, not bytes.
+ */
+#define SPACE_UNIT	SZINT
+
+/*
  * Alignment constraints
  */
 #define ALCHAR		16
