@@ -130,9 +130,10 @@ _main:
 L287:
 L283:
 L284:
-	lda [.word _buf]
-	rclr dd
-	std ,b -18
+	ldt [.word _buf]
+	rclr dx
+	stt ,b -18
+	stx ,b -17
 	ldt ,b -18
 	ldx ,b -17
 	saa 012		# opltype char con

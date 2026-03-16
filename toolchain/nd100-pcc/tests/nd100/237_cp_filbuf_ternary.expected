@@ -28,8 +28,9 @@ L252:
 	lbyt
 	copy sa dt
 	stt ,b -7		# reg-mem int 
-	ldd i [.word __smallbuf]
-	skp da ueq 0
+	ldt i [.word __smallbuf]
+	ldx i [.word __smallbuf+01]
+	skp dt ueq 0
 	jmp i [.word L257 ]
 	jmp L254
 L254:

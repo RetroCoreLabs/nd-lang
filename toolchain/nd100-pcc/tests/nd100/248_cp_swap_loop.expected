@@ -54,12 +54,14 @@ _main:
 L271:
 L267:
 L268:
-	lda [.word _buf1]
-	rclr dd
-	std ,b -3
-	lda [.word _buf2]
-	rclr dd
-	std ,b -5
+	ldt [.word _buf1]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
+	ldt [.word _buf2]
+	rclr dx
+	stt ,b -5
+	stx ,b -4
 	ldt ,b -3
 	ldx ,b -2
 	saa 0101		# opltype char con
@@ -92,19 +94,23 @@ L268:
 	sbyt
 	saa 03		# opltype char con
 	sta ,b -59
-	lda [.word _buf2]
-	rclr dd
-	std ,b -61
-	lda [.word _buf1]
-	rclr dd
-	std ,b -63
+	ldt [.word _buf2]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
+	ldt [.word _buf1]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _myswap]
-	lda [.word _buf1]
-	rclr dd
-	std ,b -3
-	lda [.word _buf2]
-	rclr dd
-	std ,b -5
+	ldt [.word _buf1]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
+	ldt [.word _buf2]
+	rclr dx
+	stt ,b -5
+	stx ,b -4
 	ldt ,b -3
 	ldx ,b -2
 	lbyt

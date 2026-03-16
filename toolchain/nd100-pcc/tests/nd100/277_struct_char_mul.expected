@@ -12,8 +12,10 @@ L254:
 	saa 03		# opltype char con
 	mpy ,b 2
 	radd sa dt	# opsimp
-	rclr dd
+	rclr dx
+	copy st dt
 	copy st da
+	copy sx dd
 	copy sa dt
 	copy sd dx
 	rinc dx
@@ -39,8 +41,10 @@ L262:
 	saa 03		# opltype char con
 	mpy ,b 2
 	radd sa dt	# opsimp
-	rclr dd
+	rclr dx
+	copy st dt
 	copy st da
+	copy sx dd
 	copy sa dt
 	copy sd dx
 	rinc dx

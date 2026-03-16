@@ -49,9 +49,10 @@ L263:
 L264:
 	saa 03		# opltype char con
 	sta ,b -61
-	lda [.word L269]
-	rclr dd
-	std ,b -63
+	ldt [.word L269]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _pressure]
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L265 ]

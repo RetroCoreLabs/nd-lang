@@ -58,6 +58,10 @@ L265:
 	jmp i [.word L259 ]
 L259:
 	ldd ,b -8
+	copy sa dt
+	copy sd dx
+	copy sa dt
+	copy sd dx
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -86,6 +90,8 @@ L270:
 	stt ,b -63
 	stx ,b -62
 	jpl i [.word _pick]
+	copy st da
+	copy sx dd
 	std ,b -5
 	ldt ,b -5
 	ldx ,b -4
@@ -119,6 +125,8 @@ L275:
 	stt ,b -63
 	stx ,b -62
 	jpl i [.word _pick]
+	copy st da
+	copy sx dd
 	std ,b -5
 	ldt ,b -5
 	ldx ,b -4

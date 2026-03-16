@@ -17,6 +17,8 @@ L254:
 	stt ,b -125
 	stx ,b -124
 	jpl i [.word _foo]
+	copy st da
+	copy sx dd
 	skp da eql 0
 	jmp i [.word L257 ]
 	jmp L256
@@ -43,4 +45,8 @@ L260:
 	jmp i [.word L261 ]
 L261:
 	ldd ,b -4
+	copy sa dt
+	copy sd dx
+	copy sa dt
+	copy sd dx
 	jmp i [.word cret ]

@@ -61,9 +61,10 @@ _main:
 L279:
 L275:
 L276:
-	lda [.word L281]
-	rclr dd
-	std ,b -63
+	ldt [.word L281]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _putstr]
 L277:
 	jmp i [.word cret ]

@@ -8,9 +8,10 @@ _f:
 L255:
 L251:
 L252:
-	lda [.word L257]
-	rclr dd
-	std i [.word _digits]
+	ldt [.word L257]
+	rclr dx
+	stt i [.word _digits]
+	stx i [.word _digits+01]
 	ldx ,b 2		# opltype oreg
 	ldt ,b 3		# opltype oreg
 	copy sx dd

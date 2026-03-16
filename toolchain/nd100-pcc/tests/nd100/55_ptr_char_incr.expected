@@ -41,9 +41,10 @@ _main:
 L265:
 L261:
 L262:
-	lda [.word L267]
-	rclr dd
-	std ,b -63
+	ldt [.word L267]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _strlen_manual]
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L263 ]

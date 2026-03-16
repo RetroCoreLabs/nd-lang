@@ -194,12 +194,12 @@ struct optab table[] = {
 		NEEDS(NREG(A, 1)),	RESC1,
 		"	copy sZI dA1 # cp2wp\n",	},
 
-/* word ptr to char ptr */
+/* word ptr to char ptr: MUST use TX (T=word addr, X=byte idx) */
 { PCONV,	INBREG,
 	SAREG,	TPOINT|TWORD,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
-		NEEDS(NREG(B, 1)),	RESC1,
-		"	rclr dU1\n	copy sAL dA1\n",	},
+		NEEDS(NREG(B, 1), NRES(RegTX)),	RESC1,
+		"	rclr dx\n	copy sAL dt\n",	},
 /*
  * Floating point comparisons.
  * FSB to subtract, then test sign bit of T and zero.
@@ -524,12 +524,12 @@ struct optab table[] = {
 		    NOLEFT(RegD), NOLEFT(RegT)),	RDEST,
 		"	Ze AL		# reg-mem int \n", },
 
-/* char ptr to char ptr */
+/* char ptr to char ptr (may need AD<->TX move) */
 { ASSIGN,	FOREFF|INBREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 		0,	RDEST,
-		"", },
+		"ZY", },
 
 /* reg->mem for char on word-addressed stack (B-relative only) */
 { ASSIGN,	FOREFF|INAREG,
@@ -618,7 +618,7 @@ struct optab table[] = {
 { OPLTYPE,	INBREG,
 	SANY,	TANY,
 	SCON,	TPTRTO|TCHAR|TUCHAR,
-		NEEDS(NREG(B,1)),	RESC1,
+		NEEDS(NREG(B,1), NRES(RegTX)),	RESC1,
 		"ZM", },
 
 /* small constant -> Areg (uses saa for 0-255, lda for negative) */
@@ -679,7 +679,7 @@ struct optab table[] = {
 		NEEDS(NREG(A, 1), NEVER(RegD)),	RESC1,
 		"	ldZA AL		# opltype name\n", },
 
-/* OREG -> B */
+/* OREG -> B for charptr */
 { OPLTYPE,	INBREG,
 	SANY,	TANY,
 	SOREG,	TPTRTO|TCHAR|TUCHAR,
@@ -721,11 +721,11 @@ struct optab table[] = {
 		NEEDS(NREG(B,1)),	RESC1,
 		"ZH", },
 
-/* NAME -> Breg for global/static char pointers (TX via ldt+ldx) */
+/* NAME -> TX for global/static char pointers */
 { OPLTYPE,	INBREG,
 	SANY,	TANY,
 	SNAME,	TPTRTO|TCHAR|TUCHAR,
-		NEEDS(NREG(B,1)),	RESC1,
+		NEEDS(NREG(B,1), NRES(RegTX)),	RESC1,
 		"ZH", },
 /*
  * Floating point load/store (CLASSC = RegADT triple)

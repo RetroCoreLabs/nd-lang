@@ -34,8 +34,10 @@ L260:
 	ldx i [.word _gp+01]
 	saa 052		# opltype char con
 	sbyt
-	ldd i [.word _gp]
-	std ,b -63
+	ldt i [.word _gp]
+	ldx i [.word _gp+01]
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _load_byte]
 	sta ,b -3		# reg-mem int 
 	jmp i [.word L261 ]

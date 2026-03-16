@@ -103,6 +103,10 @@ L281:
 	jmp i [.word L275 ]
 L275:
 	ldd ,b -4
+	copy sa dt
+	copy sd dx
+	copy sa dt
+	copy sd dx
 	jmp i [.word cret ]
 	.globl _count_char
 _count_char:
@@ -199,9 +203,10 @@ _main:
 L319:
 L315:
 L316:
-	lda [.word L321]
-	rclr dd
-	std ,b -61
+	ldt [.word L321]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
 	rclr dx
 	copy sb dt
 	saa 026		# opltype char con
@@ -218,6 +223,8 @@ L316:
 	stt ,b -63
 	stx ,b -62
 	jpl i [.word _my_strchr]
+	copy st da
+	copy sx dd
 	std ,b -13
 	ldd ,b -13
 	skp da eql 0
@@ -281,9 +288,10 @@ L324:
 L329:
 	saa 0142		# opltype char con
 	sta ,b -61
-	lda [.word L331]
-	rclr dd
-	std ,b -63
+	ldt [.word L331]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _count_char]
 	sta ,b -14		# reg-mem int 
 	copy sa dt
@@ -296,9 +304,10 @@ L326:
 	sta ,b -15		# reg-mem int 
 	jmp i [.word L317 ]
 L333:
-	lda [.word L335]
-	rclr dd
-	std ,b -61
+	ldt [.word L335]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
 	rclr dx
 	copy sb dt
 	saa 026		# opltype char con
@@ -634,6 +643,8 @@ L347:
 	stt ,b -63
 	stx ,b -62
 	jpl i [.word _my_strchr]
+	copy st da
+	copy sx dd
 	std ,b -13
 	ldd ,b -13
 	skp da ueq 0
@@ -644,9 +655,10 @@ L340:
 	sta ,b -15		# reg-mem int 
 	jmp i [.word L317 ]
 L349:
-	lda [.word L351]
-	rclr dd
-	std ,b -61
+	ldt [.word L351]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
 	rclr dx
 	copy sb dt
 	saa 026		# opltype char con
@@ -663,6 +675,8 @@ L349:
 	stt ,b -63
 	stx ,b -62
 	jpl i [.word _my_strchr]
+	copy st da
+	copy sx dd
 	std ,b -13
 	ldt ,b -13
 	ldx ,b -12

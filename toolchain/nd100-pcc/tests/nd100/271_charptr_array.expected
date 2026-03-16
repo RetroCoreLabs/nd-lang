@@ -34,14 +34,18 @@ _main:
 L265:
 L261:
 L262:
-	lda [.word L267]
-	rclr dd
-	std ,b -7
-	lda [.word L269]
-	rclr dd
-	std ,b -5
-	ldd i [.word _nulp]
-	std ,b -3
+	ldt [.word L267]
+	rclr dx
+	stt ,b -7
+	stx ,b -6
+	ldt [.word L269]
+	rclr dx
+	stt ,b -5
+	stx ,b -4
+	ldt i [.word _nulp]
+	ldx i [.word _nulp+01]
+	stt ,b -3
+	stx ,b -2
 	saa 0150		# opltype char con
 	sta ,b -61
 	ldd ,b -7

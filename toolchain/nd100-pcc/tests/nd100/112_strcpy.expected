@@ -73,9 +73,10 @@ _main:
 L277:
 L273:
 L274:
-	lda [.word L279]
-	rclr dd
-	std ,b -11
+	ldt [.word L279]
+	rclr dx
+	stt ,b -11
+	stx ,b -10
 	ldd ,b -11
 	std ,b -61
 	rclr dx
@@ -278,9 +279,10 @@ L284:
 	sta ,b -13		# reg-mem int 
 	jmp i [.word L275 ]
 L289:
-	lda [.word L291]
-	rclr dd
-	std ,b -61
+	ldt [.word L291]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
 	rclr dx
 	copy sb dt
 	saa 022		# opltype char con

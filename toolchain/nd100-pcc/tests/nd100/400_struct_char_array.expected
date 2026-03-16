@@ -3,16 +3,16 @@
 	.globl _g_c2
 _g_c2:
 	.word 0144
-	.word 0
-	.word 0
+	.byte 0
+	.byte 0
 	.word 0310
 	.globl _g_c4
 _g_c4:
 	.word 0454
-	.word 0
-	.word 0
-	.word 0
-	.word 0
+	.byte 0
+	.byte 0
+	.byte 0
+	.byte 0
 	.word 0620
 	.text
 	.globl _test_struct_sizeof
@@ -60,12 +60,14 @@ L270:
 	sta ,b -5		# reg-mem int 
 	saa 074		# opltype char con
 	sta ,b -2		# reg-mem int 
-	copy sb dt
-	aat -(05)
-	rclr dd
-	copy st da
-	rinc dx
-	std ,b -7
+	copy sb da
+	aaa -(05)
+	rclr dx
+	copy sa dt
+	saa 02		# opltype char con
+	radd sa dx
+	stt ,b -7
+	stx ,b -6
 	ldt ,b -7
 	ldx ,b -6
 	saa 0101		# opltype char con

@@ -77,9 +77,10 @@ _print_sep:
 L353:
 L349:
 L350:
-	lda [.word L355]
-	rclr dd
-	std ,b -63
+	ldt [.word L355]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 L351:
 	jmp i [.word cret ]
@@ -91,45 +92,55 @@ _show_cpu_regs:
 L361:
 L357:
 L358:
-	lda [.word L363]
-	rclr dd
-	std ,b -63
+	ldt [.word L363]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L365]
-	rclr dd
-	std ,b -63
+	ldt [.word L365]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L367]
-	rclr dd
-	std ,b -63
+	ldt [.word L367]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L369]
-	rclr dd
-	std ,b -63
+	ldt [.word L369]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L371]
-	rclr dd
-	std ,b -63
+	ldt [.word L371]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L373]
-	rclr dd
-	std ,b -63
+	ldt [.word L373]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L375]
-	rclr dd
-	std ,b -63
+	ldt [.word L375]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L377]
-	rclr dd
-	std ,b -63
+	ldt [.word L377]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L379]
-	rclr dd
-	std ,b -63
+	ldt [.word L379]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L381]
-	rclr dd
-	std ,b -63
+	ldt [.word L381]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 L359:
 	jmp i [.word cret ]
@@ -142,34 +153,41 @@ L387:
 L383:
 L384:
 	jpl i [.word _print_sep]
-	lda [.word L389]
-	rclr dd
-	std ,b -63
+	ldt [.word L389]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jpl i [.word _print_sep]
-	lda [.word L391]
-	rclr dd
-	std ,b -63
+	ldt [.word L391]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L393]
-	rclr dd
-	std ,b -63
+	ldt [.word L393]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L395]
-	rclr dd
-	std ,b -63
+	ldt [.word L395]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L397]
-	rclr dd
-	std ,b -63
+	ldt [.word L397]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L399]
-	rclr dd
-	std ,b -63
+	ldt [.word L399]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L401]
-	rclr dd
-	std ,b -63
+	ldt [.word L401]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jpl i [.word _show_cpu_regs]
 	jpl i [.word _print_sep]
@@ -186,29 +204,35 @@ _show_mem_ptrs:
 L407:
 L403:
 L404:
-	lda [.word L409]
-	rclr dd
-	std ,b -63
+	ldt [.word L409]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L411]
-	rclr dd
-	std ,b -63
+	ldt [.word L411]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L413]
-	rclr dd
-	std ,b -63
+	ldt [.word L413]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L415]
-	rclr dd
-	std ,b -63
+	ldt [.word L415]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L417]
-	rclr dd
-	std ,b -63
+	ldt [.word L417]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L419]
-	rclr dd
-	std ,b -63
+	ldt [.word L419]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 L405:
 	jmp i [.word cret ]
@@ -221,38 +245,46 @@ L425:
 L421:
 L422:
 	jpl i [.word _print_sep]
-	lda [.word L427]
-	rclr dd
-	std ,b -63
+	ldt [.word L427]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jpl i [.word _print_sep]
-	lda [.word L429]
-	rclr dd
-	std ,b -63
+	ldt [.word L429]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L431]
-	rclr dd
-	std ,b -63
+	ldt [.word L431]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L433]
-	rclr dd
-	std ,b -63
+	ldt [.word L433]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L435]
-	rclr dd
-	std ,b -63
+	ldt [.word L435]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L437]
-	rclr dd
-	std ,b -63
+	ldt [.word L437]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L439]
-	rclr dd
-	std ,b -63
+	ldt [.word L439]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L441]
-	rclr dd
-	std ,b -63
+	ldt [.word L441]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jpl i [.word _show_mem_ptrs]
 	jpl i [.word _print_sep]
@@ -269,33 +301,40 @@ _show_arch_branch:
 L447:
 L443:
 L444:
-	lda [.word L449]
-	rclr dd
-	std ,b -63
+	ldt [.word L449]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L451]
-	rclr dd
-	std ,b -63
+	ldt [.word L451]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L453]
-	rclr dd
-	std ,b -63
+	ldt [.word L453]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L455]
-	rclr dd
-	std ,b -63
+	ldt [.word L455]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L457]
-	rclr dd
-	std ,b -63
+	ldt [.word L457]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L441]
-	rclr dd
-	std ,b -63
+	ldt [.word L441]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L459]
-	rclr dd
-	std ,b -63
+	ldt [.word L459]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 L445:
 	jmp i [.word cret ]
@@ -307,29 +346,35 @@ _show_arch_mem:
 L465:
 L461:
 L462:
-	lda [.word L467]
-	rclr dd
-	std ,b -63
+	ldt [.word L467]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L469]
-	rclr dd
-	std ,b -63
+	ldt [.word L469]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L471]
-	rclr dd
-	std ,b -63
+	ldt [.word L471]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L473]
-	rclr dd
-	std ,b -63
+	ldt [.word L473]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L475]
-	rclr dd
-	std ,b -63
+	ldt [.word L475]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L477]
-	rclr dd
-	std ,b -63
+	ldt [.word L477]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 L463:
 	jmp i [.word cret ]
@@ -342,59 +387,72 @@ L483:
 L479:
 L480:
 	jpl i [.word _print_sep]
-	lda [.word L485]
-	rclr dd
-	std ,b -63
+	ldt [.word L485]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jpl i [.word _print_sep]
-	lda [.word L487]
-	rclr dd
-	std ,b -63
+	ldt [.word L487]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L489]
-	rclr dd
-	std ,b -63
+	ldt [.word L489]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L491]
-	rclr dd
-	std ,b -63
+	ldt [.word L491]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L493]
-	rclr dd
-	std ,b -63
+	ldt [.word L493]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L495]
-	rclr dd
-	std ,b -63
+	ldt [.word L495]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L497]
-	rclr dd
-	std ,b -63
+	ldt [.word L497]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L499]
-	rclr dd
-	std ,b -63
+	ldt [.word L499]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L501]
-	rclr dd
-	std ,b -63
+	ldt [.word L501]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L503]
-	rclr dd
-	std ,b -63
+	ldt [.word L503]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L505]
-	rclr dd
-	std ,b -63
+	ldt [.word L505]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L441]
-	rclr dd
-	std ,b -63
+	ldt [.word L441]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jpl i [.word _show_arch_branch]
-	lda [.word L441]
-	rclr dd
-	std ,b -63
+	ldt [.word L441]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jpl i [.word _show_arch_mem]
 	jpl i [.word _print_sep]
@@ -412,33 +470,40 @@ L513:
 L511:
 L507:
 L508:
-	lda [.word L441]
-	rclr dd
-	std ,b -63
+	ldt [.word L441]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L517]
-	rclr dd
-	std ,b -63
+	ldt [.word L517]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L519]
-	rclr dd
-	std ,b -63
+	ldt [.word L519]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L521]
-	rclr dd
-	std ,b -63
+	ldt [.word L521]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L523]
-	rclr dd
-	std ,b -63
+	ldt [.word L523]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L525]
-	rclr dd
-	std ,b -63
+	ldt [.word L525]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L527]
-	rclr dd
-	std ,b -63
+	ldt [.word L527]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -2		# reg-mem int 
@@ -477,9 +542,10 @@ L516:
 	jpl i [.word _show_arch]
 	jmp i [.word L541 ]
 L539:
-	lda [.word L543]
-	rclr dd
-	std ,b -63
+	ldt [.word L543]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 L533:
 L537:
@@ -496,9 +562,10 @@ _do_add:
 L549:
 L545:
 L546:
-	lda [.word L551]
-	rclr dd
-	std ,b -63
+	ldt [.word L551]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -2		# reg-mem int 
@@ -510,9 +577,10 @@ L546:
 L548:
 	jmp i [.word L547 ]
 L553:
-	lda [.word L555]
-	rclr dd
-	std ,b -63
+	ldt [.word L555]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -3		# reg-mem int 
@@ -533,9 +601,10 @@ L557:
 	sta ,b -60
 	lda ,b -2		# opltype oreg
 	sta ,b -61
-	lda [.word L559]
-	rclr dd
-	std ,b -63
+	ldt [.word L559]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda ,b -4		# opltype oreg
 	sta i [.word _last_result]		# reg-mem int 
@@ -552,9 +621,10 @@ _do_sub:
 L565:
 L561:
 L562:
-	lda [.word L551]
-	rclr dd
-	std ,b -63
+	ldt [.word L551]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -2		# reg-mem int 
@@ -566,9 +636,10 @@ L562:
 L564:
 	jmp i [.word L563 ]
 L567:
-	lda [.word L555]
-	rclr dd
-	std ,b -63
+	ldt [.word L555]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -3		# reg-mem int 
@@ -589,9 +660,10 @@ L569:
 	sta ,b -60
 	lda ,b -2		# opltype oreg
 	sta ,b -61
-	lda [.word L571]
-	rclr dd
-	std ,b -63
+	ldt [.word L571]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda ,b -4		# opltype oreg
 	sta i [.word _last_result]		# reg-mem int 
@@ -608,9 +680,10 @@ _do_mul:
 L577:
 L573:
 L574:
-	lda [.word L551]
-	rclr dd
-	std ,b -63
+	ldt [.word L551]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -2		# reg-mem int 
@@ -622,9 +695,10 @@ L574:
 L576:
 	jmp i [.word L575 ]
 L579:
-	lda [.word L555]
-	rclr dd
-	std ,b -63
+	ldt [.word L555]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -3		# reg-mem int 
@@ -644,9 +718,10 @@ L581:
 	sta ,b -60
 	lda ,b -2		# opltype oreg
 	sta ,b -61
-	lda [.word L583]
-	rclr dd
-	std ,b -63
+	ldt [.word L583]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda ,b -4		# opltype oreg
 	sta i [.word _last_result]		# reg-mem int 
@@ -663,9 +738,10 @@ _do_div:
 L589:
 L585:
 L586:
-	lda [.word L551]
-	rclr dd
-	std ,b -63
+	ldt [.word L551]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -2		# reg-mem int 
@@ -677,9 +753,10 @@ L586:
 L588:
 	jmp i [.word L587 ]
 L591:
-	lda [.word L555]
-	rclr dd
-	std ,b -63
+	ldt [.word L555]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -3		# reg-mem int 
@@ -689,9 +766,10 @@ L591:
 	jmp i [.word L593 ]
 	jmp L590
 L590:
-	lda [.word L595]
-	rclr dd
-	std ,b -63
+	ldt [.word L595]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jmp i [.word L587 ]
 L593:
@@ -708,9 +786,10 @@ L593:
 	sta ,b -60
 	lda ,b -2		# opltype oreg
 	sta ,b -61
-	lda [.word L597]
-	rclr dd
-	std ,b -63
+	ldt [.word L597]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda ,b -4		# opltype oreg
 	sta i [.word _last_result]		# reg-mem int 
@@ -727,9 +806,10 @@ _do_mod:
 L603:
 L599:
 L600:
-	lda [.word L551]
-	rclr dd
-	std ,b -63
+	ldt [.word L551]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -2		# reg-mem int 
@@ -741,9 +821,10 @@ L600:
 L602:
 	jmp i [.word L601 ]
 L605:
-	lda [.word L555]
-	rclr dd
-	std ,b -63
+	ldt [.word L555]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -3		# reg-mem int 
@@ -753,9 +834,10 @@ L605:
 	jmp i [.word L607 ]
 	jmp L604
 L604:
-	lda [.word L595]
-	rclr dd
-	std ,b -63
+	ldt [.word L595]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jmp i [.word L601 ]
 L607:
@@ -773,9 +855,10 @@ L607:
 	sta ,b -60
 	lda ,b -2		# opltype oreg
 	sta ,b -61
-	lda [.word L609]
-	rclr dd
-	std ,b -63
+	ldt [.word L609]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda ,b -4		# opltype oreg
 	sta i [.word _last_result]		# reg-mem int 
@@ -792,9 +875,10 @@ _do_factorial:
 L615:
 L611:
 L612:
-	lda [.word L617]
-	rclr dd
-	std ,b -63
+	ldt [.word L617]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -2		# reg-mem int 
@@ -812,9 +896,10 @@ L619:
 	jmp i [.word L621 ]
 	jmp L616
 L616:
-	lda [.word L623]
-	rclr dd
-	std ,b -63
+	ldt [.word L623]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	saa 07		# opltype char con
 	sta ,b -2		# reg-mem int 
@@ -842,9 +927,10 @@ L627:
 	sta ,b -60
 	lda ,b -2		# opltype oreg
 	sta ,b -61
-	lda [.word L629]
-	rclr dd
-	std ,b -63
+	ldt [.word L629]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda ,b -4		# opltype oreg
 	sta i [.word _last_result]		# reg-mem int 
@@ -862,45 +948,55 @@ L637:
 L635:
 L631:
 L632:
-	lda [.word L441]
-	rclr dd
-	std ,b -63
+	ldt [.word L441]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L641]
-	rclr dd
-	std ,b -63
+	ldt [.word L641]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L643]
-	rclr dd
-	std ,b -63
+	ldt [.word L643]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L645]
-	rclr dd
-	std ,b -63
+	ldt [.word L645]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L647]
-	rclr dd
-	std ,b -63
+	ldt [.word L647]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L649]
-	rclr dd
-	std ,b -63
+	ldt [.word L649]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L651]
-	rclr dd
-	std ,b -63
+	ldt [.word L651]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L653]
-	rclr dd
-	std ,b -63
+	ldt [.word L653]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L525]
-	rclr dd
-	std ,b -63
+	ldt [.word L525]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L527]
-	rclr dd
-	std ,b -63
+	ldt [.word L527]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -2		# reg-mem int 
@@ -934,9 +1030,10 @@ L671:
 	jpl i [.word _do_factorial]
 	jmp i [.word L657 ]
 L673:
-	lda [.word L543]
-	rclr dd
-	std ,b -63
+	ldt [.word L543]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jmp i [.word L657 ]
 L659:
@@ -990,24 +1087,27 @@ _do_strlen_test:
 L679:
 L675:
 L676:
-	lda [.word L681]
-	rclr dd
-	std ,b -63
+	ldt [.word L681]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _strlen]
 	sta ,b -2		# reg-mem int 
 	sta ,b -61
-	lda [.word L683]
-	rclr dd
-	std ,b -63
+	ldt [.word L683]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda i [.word _verbose]		# opltype name
 	skp da ueq 0
 	jmp i [.word L685 ]
 	jmp L678
 L678:
-	lda [.word L687]
-	rclr dd
-	std ,b -63
+	ldt [.word L687]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 L685:
 	lda i [.word _total_ops]		# opltype name
@@ -1023,9 +1123,10 @@ _do_toupper_test:
 L693:
 L689:
 L690:
-	lda [.word L695]
-	rclr dd
-	std ,b -61
+	ldt [.word L695]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
 	rclr dx
 	copy sb dt
 	saa 026		# opltype char con
@@ -1098,18 +1199,20 @@ L699:
 	jpl i [.word cptr_sub ]
 	stt ,b -61
 	stx ,b -60
-	lda [.word L703]
-	rclr dd
-	std ,b -63
+	ldt [.word L703]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda i [.word _verbose]		# opltype name
 	skp da ueq 0
 	jmp i [.word L705 ]
 	jmp L698
 L698:
-	lda [.word L707]
-	rclr dd
-	std ,b -63
+	ldt [.word L707]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 L705:
 	lda i [.word _total_ops]		# opltype name
@@ -1125,9 +1228,10 @@ _do_reverse_test:
 L713:
 L709:
 L710:
-	lda [.word L715]
-	rclr dd
-	std ,b -61
+	ldt [.word L715]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
 	rclr dx
 	copy sb dt
 	saa 026		# opltype char con
@@ -1212,18 +1316,20 @@ L719:
 	jpl i [.word cptr_sub ]
 	stt ,b -61
 	stx ,b -60
-	lda [.word L721]
-	rclr dd
-	std ,b -63
+	ldt [.word L721]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda i [.word _verbose]		# opltype name
 	skp da ueq 0
 	jmp i [.word L723 ]
 	jmp L714
 L714:
-	lda [.word L725]
-	rclr dd
-	std ,b -63
+	ldt [.word L725]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 L723:
 	lda i [.word _total_ops]		# opltype name
@@ -1240,33 +1346,40 @@ L733:
 L731:
 L727:
 L728:
-	lda [.word L441]
-	rclr dd
-	std ,b -63
+	ldt [.word L441]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L737]
-	rclr dd
-	std ,b -63
+	ldt [.word L737]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L739]
-	rclr dd
-	std ,b -63
+	ldt [.word L739]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L741]
-	rclr dd
-	std ,b -63
+	ldt [.word L741]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L743]
-	rclr dd
-	std ,b -63
+	ldt [.word L743]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L525]
-	rclr dd
-	std ,b -63
+	ldt [.word L525]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L527]
-	rclr dd
-	std ,b -63
+	ldt [.word L527]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -2		# reg-mem int 
@@ -1305,9 +1418,10 @@ L736:
 	jpl i [.word _do_reverse_test]
 	jmp i [.word L757 ]
 L755:
-	lda [.word L543]
-	rclr dd
-	std ,b -63
+	ldt [.word L543]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 L749:
 L753:
@@ -1371,18 +1485,20 @@ L764:
 L771:
 	lda ,b -11		# opltype oreg
 	sta ,b -61
-	lda [.word L773]
-	rclr dd
-	std ,b -63
+	ldt [.word L773]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda i [.word _verbose]		# opltype name
 	skp da ueq 0
 	jmp i [.word L775 ]
 	jmp L766
 L766:
-	lda [.word L777]
-	rclr dd
-	std ,b -63
+	ldt [.word L777]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 L775:
 	lda i [.word _total_ops]		# opltype name
@@ -1482,9 +1598,10 @@ L791:
 	sta ,b -10		# reg-mem int 
 	jmp i [.word L785 ]
 L787:
-	lda [.word L795]
-	rclr dd
-	std ,b -63
+	ldt [.word L795]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	stz ,b -10		# 0->mem int
 L797:
@@ -1502,9 +1619,10 @@ L788:
 	sta ,b -60
 	lda ,b -10		# opltype oreg
 	sta ,b -61
-	lda [.word L801]
-	rclr dd
-	std ,b -63
+	ldt [.word L801]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda ,b -10		# opltype oreg
 	aaa 01
@@ -1582,17 +1700,19 @@ L810:
 	sta ,b -60
 	lda ,b -11		# opltype oreg
 	sta ,b -61
-	lda [.word L817]
-	rclr dd
-	std ,b -63
+	ldt [.word L817]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jmp i [.word L819 ]
 L815:
 	lda ,b -11		# opltype oreg
 	sta ,b -61
-	lda [.word L821]
-	rclr dd
-	std ,b -63
+	ldt [.word L821]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 L819:
 	lda i [.word _total_ops]		# opltype name
@@ -1609,33 +1729,40 @@ L829:
 L827:
 L823:
 L824:
-	lda [.word L441]
-	rclr dd
-	std ,b -63
+	ldt [.word L441]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L833]
-	rclr dd
-	std ,b -63
+	ldt [.word L833]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L835]
-	rclr dd
-	std ,b -63
+	ldt [.word L835]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L837]
-	rclr dd
-	std ,b -63
+	ldt [.word L837]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L839]
-	rclr dd
-	std ,b -63
+	ldt [.word L839]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L525]
-	rclr dd
-	std ,b -63
+	ldt [.word L525]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L527]
-	rclr dd
-	std ,b -63
+	ldt [.word L527]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -2		# reg-mem int 
@@ -1660,9 +1787,10 @@ L851:
 	jpl i [.word _do_search]
 	jmp i [.word L843 ]
 L853:
-	lda [.word L543]
-	rclr dd
-	std ,b -63
+	ldt [.word L543]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jmp i [.word L843 ]
 L845:
@@ -1698,9 +1826,10 @@ _do_fibonacci:
 L859:
 L855:
 L856:
-	lda [.word L617]
-	rclr dd
-	std ,b -63
+	ldt [.word L617]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -2		# reg-mem int 
@@ -1717,9 +1846,10 @@ L861:
 	jmp i [.word L863 ]
 	jmp L860
 L860:
-	lda [.word L865]
-	rclr dd
-	std ,b -63
+	ldt [.word L865]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	lda i [.word _total_ops]		# opltype name
 	aaa 01
@@ -1755,9 +1885,10 @@ L869:
 	sta ,b -60
 	lda ,b -2		# opltype oreg
 	sta ,b -61
-	lda [.word L871]
-	rclr dd
-	std ,b -63
+	ldt [.word L871]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda ,b -5		# opltype oreg
 	sta i [.word _last_result]		# reg-mem int 
@@ -1774,9 +1905,10 @@ _do_primes:
 L877:
 L873:
 L874:
-	lda [.word L879]
-	rclr dd
-	std ,b -63
+	ldt [.word L879]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -2		# reg-mem int 
@@ -1786,18 +1918,20 @@ L874:
 	jmp i [.word L881 ]
 	jmp L876
 L876:
-	lda [.word L883]
-	rclr dd
-	std ,b -63
+	ldt [.word L883]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	lda i [.word _total_ops]		# opltype name
 	aaa 01
 	sta i [.word _total_ops]		# reg-mem int 
 	jmp i [.word L875 ]
 L881:
-	lda [.word L885]
-	rclr dd
-	std ,b -63
+	ldt [.word L885]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	stz ,b -6		# 0->mem int
 	saa 02		# opltype char con
@@ -1849,9 +1983,10 @@ L893:
 L884:
 	lda ,b -3		# opltype oreg
 	sta ,b -61
-	lda [.word L899]
-	rclr dd
-	std ,b -63
+	ldt [.word L899]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda ,b -6		# opltype oreg
 	aaa 01
@@ -1864,9 +1999,10 @@ L897:
 L889:
 	lda ,b -6		# opltype oreg
 	sta ,b -61
-	lda [.word L901]
-	rclr dd
-	std ,b -63
+	ldt [.word L901]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda i [.word _total_ops]		# opltype name
 	aaa 01
@@ -1881,9 +2017,10 @@ _do_triangular:
 L907:
 L903:
 L904:
-	lda [.word L617]
-	rclr dd
-	std ,b -63
+	ldt [.word L617]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -2		# reg-mem int 
@@ -1918,9 +2055,10 @@ L913:
 	sta ,b -60
 	lda ,b -2		# opltype oreg
 	sta ,b -61
-	lda [.word L915]
-	rclr dd
-	std ,b -63
+	ldt [.word L915]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda i [.word _verbose]		# opltype name
 	skp da ueq 0
@@ -1943,9 +2081,10 @@ L910:
 	sta ,b -60
 	lda ,b -2		# opltype oreg
 	sta ,b -61
-	lda [.word L919]
-	rclr dd
-	std ,b -63
+	ldt [.word L919]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 L917:
 	lda ,b -4		# opltype oreg
@@ -1963,9 +2102,10 @@ _do_power:
 L925:
 L921:
 L922:
-	lda [.word L927]
-	rclr dd
-	std ,b -63
+	ldt [.word L927]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -2		# reg-mem int 
@@ -1977,9 +2117,10 @@ L922:
 L924:
 	jmp i [.word L923 ]
 L929:
-	lda [.word L931]
-	rclr dd
-	std ,b -63
+	ldt [.word L931]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -3		# reg-mem int 
@@ -2015,9 +2156,10 @@ L937:
 	sta ,b -60
 	lda ,b -2		# opltype oreg
 	sta ,b -61
-	lda [.word L939]
-	rclr dd
-	std ,b -63
+	ldt [.word L939]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda ,b -4		# opltype oreg
 	sta i [.word _last_result]		# reg-mem int 
@@ -2035,37 +2177,45 @@ L947:
 L945:
 L941:
 L942:
-	lda [.word L441]
-	rclr dd
-	std ,b -63
+	ldt [.word L441]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L951]
-	rclr dd
-	std ,b -63
+	ldt [.word L951]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L953]
-	rclr dd
-	std ,b -63
+	ldt [.word L953]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L955]
-	rclr dd
-	std ,b -63
+	ldt [.word L955]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L957]
-	rclr dd
-	std ,b -63
+	ldt [.word L957]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L959]
-	rclr dd
-	std ,b -63
+	ldt [.word L959]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L525]
-	rclr dd
-	std ,b -63
+	ldt [.word L525]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L527]
-	rclr dd
-	std ,b -63
+	ldt [.word L527]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -2		# reg-mem int 
@@ -2093,9 +2243,10 @@ L973:
 	jpl i [.word _do_power]
 	jmp i [.word L963 ]
 L975:
-	lda [.word L543]
-	rclr dd
-	std ,b -63
+	ldt [.word L543]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jmp i [.word L963 ]
 L965:
@@ -2143,17 +2294,19 @@ L978:
 	jmp L980
 L980:
 	stz i [.word _verbose]		# 0->mem int
-	lda [.word L985]
-	rclr dd
-	std ,b -63
+	ldt [.word L985]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jmp i [.word L987 ]
 L983:
 	saa 01		# opltype char con
 	sta i [.word _verbose]		# reg-mem int 
-	lda [.word L989]
-	rclr dd
-	std ,b -63
+	ldt [.word L989]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 L987:
 	lda i [.word _total_ops]		# opltype name
@@ -2170,9 +2323,10 @@ L995:
 L991:
 L992:
 	jpl i [.word _print_sep]
-	lda [.word L997]
-	rclr dd
-	std ,b -63
+	ldt [.word L997]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jpl i [.word _print_sep]
 	lda i [.word _verbose]		# opltype name
@@ -2180,28 +2334,32 @@ L992:
 	jmp i [.word L999 ]
 	jmp L994
 L994:
-	lda [.word L1001]
-	rclr dd
-	std ,b -63
+	ldt [.word L1001]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jmp i [.word L1003 ]
 L999:
-	lda [.word L1005]
-	rclr dd
-	std ,b -63
+	ldt [.word L1005]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 L1003:
 	lda i [.word _total_ops]		# opltype name
 	sta ,b -61
-	lda [.word L1007]
-	rclr dd
-	std ,b -63
+	ldt [.word L1007]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda i [.word _last_result]		# opltype name
 	sta ,b -61
-	lda [.word L1009]
-	rclr dd
-	std ,b -63
+	ldt [.word L1009]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _print_sep]
 	lda i [.word _total_ops]		# opltype name
@@ -2218,29 +2376,35 @@ L1017:
 L1015:
 L1011:
 L1012:
-	lda [.word L441]
-	rclr dd
-	std ,b -63
+	ldt [.word L441]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L1021]
-	rclr dd
-	std ,b -63
+	ldt [.word L1021]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L1023]
-	rclr dd
-	std ,b -63
+	ldt [.word L1023]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L1025]
-	rclr dd
-	std ,b -63
+	ldt [.word L1025]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L525]
-	rclr dd
-	std ,b -63
+	ldt [.word L525]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L527]
-	rclr dd
-	std ,b -63
+	ldt [.word L527]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -2		# reg-mem int 
@@ -2270,9 +2434,10 @@ L1018:
 	jpl i [.word _show_settings]
 	jmp i [.word L1035 ]
 L1033:
-	lda [.word L543]
-	rclr dd
-	std ,b -63
+	ldt [.word L543]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 L1031:
 L1035:
@@ -2289,48 +2454,58 @@ L1043:
 L1041:
 L1037:
 L1038:
-	lda [.word L441]
-	rclr dd
-	std ,b -63
+	ldt [.word L441]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jpl i [.word _print_sep]
-	lda [.word L1047]
-	rclr dd
-	std ,b -63
+	ldt [.word L1047]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jpl i [.word _print_sep]
-	lda [.word L1049]
-	rclr dd
-	std ,b -63
+	ldt [.word L1049]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L1051]
-	rclr dd
-	std ,b -63
+	ldt [.word L1051]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L1053]
-	rclr dd
-	std ,b -63
+	ldt [.word L1053]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L1055]
-	rclr dd
-	std ,b -63
+	ldt [.word L1055]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L1057]
-	rclr dd
-	std ,b -63
+	ldt [.word L1057]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L1059]
-	rclr dd
-	std ,b -63
+	ldt [.word L1059]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L1061]
-	rclr dd
-	std ,b -63
+	ldt [.word L1061]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jpl i [.word _print_sep]
-	lda [.word L527]
-	rclr dd
-	std ,b -63
+	ldt [.word L527]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jpl i [.word _read_digit]
 	sta ,b -2		# reg-mem int 
@@ -2340,19 +2515,22 @@ L1038:
 	jmp i [.word L1063 ]
 	jmp L1040
 L1040:
-	lda [.word L441]
-	rclr dd
-	std ,b -63
+	ldt [.word L441]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L1065]
-	rclr dd
-	std ,b -63
+	ldt [.word L1065]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	lda i [.word _total_ops]		# opltype name
 	sta ,b -61
-	lda [.word L1067]
-	rclr dd
-	std ,b -63
+	ldt [.word L1067]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	jmp i [.word L1039 ]
 L1063:
@@ -2378,9 +2556,10 @@ L1083:
 	jpl i [.word _settings_menu]
 	jmp i [.word L1069 ]
 L1085:
-	lda [.word L543]
-	rclr dd
-	std ,b -63
+	ldt [.word L543]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jmp i [.word L1069 ]
 L1071:
@@ -2437,13 +2616,15 @@ L1090:
 	stz i [.word _total_ops]		# 0->mem int
 	stz i [.word _verbose]		# 0->mem int
 	stz i [.word _last_result]		# 0->mem int
-	lda [.word L1095]
-	rclr dd
-	std ,b -63
+	ldt [.word L1095]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
-	lda [.word L1097]
-	rclr dd
-	std ,b -63
+	ldt [.word L1097]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _puts]
 	jpl i [.word _main_menu]
 	lda i [.word _total_ops]		# opltype name

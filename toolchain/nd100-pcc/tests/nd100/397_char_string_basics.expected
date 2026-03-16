@@ -126,9 +126,10 @@ _main:
 L295:
 L291:
 L292:
-	lda [.word L299]
-	rclr dd
-	std ,b -63
+	ldt [.word L299]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _my_strlen]
 	sat 05		# opltype char con
 	skp da ueq st
@@ -139,9 +140,10 @@ L294:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L293 ]
 L297:
-	lda [.word L303]
-	rclr dd
-	std ,b -63
+	ldt [.word L303]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _my_strlen]
 	skp da ueq 0
 	jmp i [.word L301 ]
@@ -151,9 +153,10 @@ L296:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L293 ]
 L301:
-	lda [.word L307]
-	rclr dd
-	std ,b -63
+	ldt [.word L307]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _my_strlen]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -164,12 +167,14 @@ L298:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L293 ]
 L305:
-	lda [.word L311]
-	rclr dd
-	std ,b -61
-	lda [.word L311]
-	rclr dd
-	std ,b -63
+	ldt [.word L311]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
+	ldt [.word L311]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _my_strcmp]
 	skp da ueq 0
 	jmp i [.word L309 ]
@@ -179,12 +184,14 @@ L300:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L293 ]
 L309:
-	lda [.word L315]
-	rclr dd
-	std ,b -61
-	lda [.word L311]
-	rclr dd
-	std ,b -63
+	ldt [.word L315]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
+	ldt [.word L311]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _my_strcmp]
 	skp da eql 0
 	jmp i [.word L313 ]
@@ -194,16 +201,19 @@ L302:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L293 ]
 L313:
-	lda [.word L317]
-	rclr dd
-	std ,b -61
-	lda [.word _buf1]
-	rclr dd
-	std ,b -63
+	ldt [.word L317]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
+	ldt [.word _buf1]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _my_strcpy]
-	lda [.word _buf1]
-	rclr dd
-	std ,b -63
+	ldt [.word _buf1]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _my_strlen]
 	sat 07		# opltype char con
 	skp da ueq st
@@ -214,9 +224,10 @@ L304:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L293 ]
 L319:
-	lda [.word _buf1]
-	rclr dd
-	std ,b -3
+	ldt [.word _buf1]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -3
 	ldx ,b -2
 	lbyt
@@ -282,19 +293,23 @@ L312:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L293 ]
 L327:
-	lda [.word L317]
-	rclr dd
-	std ,b -61
-	lda [.word _buf2]
-	rclr dd
-	std ,b -63
+	ldt [.word L317]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
+	ldt [.word _buf2]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _my_strcpy]
-	lda [.word _buf2]
-	rclr dd
-	std ,b -61
-	lda [.word _buf1]
-	rclr dd
-	std ,b -63
+	ldt [.word _buf2]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
+	ldt [.word _buf1]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _my_strcmp]
 	skp da ueq 0
 	jmp i [.word L329 ]
@@ -304,19 +319,23 @@ L314:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L293 ]
 L329:
-	lda [.word L331]
-	rclr dd
-	std ,b -61
-	lda [.word _buf2]
-	rclr dd
-	std ,b -63
+	ldt [.word L331]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
+	ldt [.word _buf2]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _my_strcpy]
-	lda [.word _buf2]
-	rclr dd
-	std ,b -61
-	lda [.word _buf1]
-	rclr dd
-	std ,b -63
+	ldt [.word _buf2]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
+	ldt [.word _buf1]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _my_strcmp]
 	skp da eql 0
 	jmp i [.word L333 ]

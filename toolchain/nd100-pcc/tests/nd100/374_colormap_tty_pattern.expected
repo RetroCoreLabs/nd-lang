@@ -27,6 +27,10 @@ L258:
 	jmp i [.word L259 ]
 L259:
 	ldd ,b -4
+	copy sa dt
+	copy sd dx
+	copy sa dt
+	copy sd dx
 	jmp i [.word cret ]
 	.globl _ttyrub
 _ttyrub:
@@ -91,6 +95,8 @@ L272:
 	aaa 06
 	sta ,b -63
 	jpl i [.word _nextc]
+	copy st da
+	copy sx dd
 	std ,b -3
 	lda ,b 3		# opltype oreg
 	sta ,b -62

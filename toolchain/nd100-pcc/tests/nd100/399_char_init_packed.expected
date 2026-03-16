@@ -27,9 +27,10 @@ _test_init_g2:
 L261:
 L257:
 L258:
-	lda [.word _g2]
-	rclr dd
-	std ,b -3
+	ldt [.word _g2]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -3
 	ldx ,b -2
 	lbyt
@@ -70,9 +71,10 @@ _test_init_g4:
 L273:
 L269:
 L270:
-	lda [.word _g4]
-	rclr dd
-	std ,b -3
+	ldt [.word _g4]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -3
 	ldx ,b -2
 	lbyt
@@ -144,9 +146,10 @@ _test_init_string:
 L289:
 L285:
 L286:
-	lda [.word _g_hello]
-	rclr dd
-	std ,b -3
+	ldt [.word _g_hello]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -3
 	ldx ,b -2
 	lbyt

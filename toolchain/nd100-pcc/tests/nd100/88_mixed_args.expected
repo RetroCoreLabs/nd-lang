@@ -30,9 +30,10 @@ L257:
 L258:
 	saa 024		# opltype char con
 	sta ,b -60
-	lda [.word L263]
-	rclr dd
-	std ,b -62
+	ldt [.word L263]
+	rclr dx
+	stt ,b -62
+	stx ,b -61
 	saa 012		# opltype char con
 	sta ,b -63
 	jpl i [.word _mixed]

@@ -16,6 +16,10 @@ L252:
 	jmp i [.word L253 ]
 L253:
 	ldd ,b -4
+	copy sa dt
+	copy sd dx
+	copy sa dt
+	copy sd dx
 	jmp i [.word cret ]
 	.globl _test_compound
 _test_compound:
@@ -28,6 +32,8 @@ L260:
 	saa 0144		# opltype char con
 	sta ,b -63
 	jpl i [.word _fake_alloc]
+	copy st da
+	copy sx dd
 	std ,b -6
 	ldd ,b -6
 	std ,b -3

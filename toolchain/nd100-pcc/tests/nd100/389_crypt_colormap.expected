@@ -123,9 +123,10 @@ L283:
 	min ,b 3 	# char *
 	jmp i [.word L287 ]
 L285:
-	lda [.word L273]
-	rclr dd
-	std ,b -63
+	ldt [.word L273]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _setkey]
 	stz ,b -2		# 0->mem int
 L299:
@@ -298,9 +299,10 @@ L323:
 L290:
 	saa 00		# opltype char con
 	sta ,b -61
-	lda [.word L273]
-	rclr dd
-	std ,b -63
+	ldt [.word L273]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _encrypt]
 L319:
 	lda ,b -2		# opltype oreg
@@ -424,12 +426,17 @@ L300:
 	copy sd da
 	sbyt
 L341:
-	lda [.word L275]
-	rclr dd
-	std ,b -26
+	ldt [.word L275]
+	rclr dx
+	stt ,b -26
+	stx ,b -25
 	jmp i [.word L269 ]
 L269:
 	ldd ,b -26
+	copy sa dt
+	copy sd dx
+	copy sa dt
+	copy sd dx
 	jmp i [.word cret ]
 	.globl _main
 _main:

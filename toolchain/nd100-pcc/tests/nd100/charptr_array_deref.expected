@@ -53,12 +53,14 @@ L264:
 	copy sa dx
 	rclr da
 	sbyt
-	lda [.word _buf0]
-	rclr dd
-	std i [.word _args]
-	lda [.word _buf1]
-	rclr dd
-	std i [.word _args+02]
+	ldt [.word _buf0]
+	rclr dx
+	stt i [.word _args]
+	stx i [.word _args+01]
+	ldt [.word _buf1]
+	rclr dx
+	stt i [.word _args+02]
+	stx i [.word _args+03]
 	stz i [.word _args+04]
 	stz i [.word _args+05]	# 0->mem charptr
 L265:

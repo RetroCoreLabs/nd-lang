@@ -100,9 +100,10 @@ _main:
 L289:
 L285:
 L286:
-	lda [.word L291]
-	rclr dd
-	std ,b -61
+	ldt [.word L291]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
 	rclr dx
 	copy sb dt
 	saa 026		# opltype char con
@@ -110,9 +111,10 @@ L286:
 	stt ,b -63
 	stx ,b -62
 	jpl i [.word _my_strcpy]
-	lda [.word L293]
-	rclr dd
-	std ,b -61
+	ldt [.word L293]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
 	rclr dx
 	copy sb dt
 	saa 026		# opltype char con
@@ -335,9 +337,10 @@ L296:
 	sta ,b -12		# reg-mem int 
 	jmp i [.word L287 ]
 L303:
-	lda [.word L305]
-	rclr dd
-	std ,b -61
+	ldt [.word L305]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
 	rclr dx
 	copy sb dt
 	saa 026		# opltype char con
@@ -406,9 +409,10 @@ L300:
 	sta ,b -12		# reg-mem int 
 	jmp i [.word L287 ]
 L309:
-	lda [.word L311]
-	rclr dd
-	std ,b -61
+	ldt [.word L311]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
 	rclr dx
 	copy sb dt
 	saa 026		# opltype char con
@@ -416,9 +420,10 @@ L309:
 	stt ,b -63
 	stx ,b -62
 	jpl i [.word _my_strcpy]
-	lda [.word L313]
-	rclr dd
-	std ,b -61
+	ldt [.word L313]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
 	rclr dx
 	copy sb dt
 	saa 026		# opltype char con

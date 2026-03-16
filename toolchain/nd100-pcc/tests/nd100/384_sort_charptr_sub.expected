@@ -13,6 +13,10 @@ L252:
 	jmp i [.word L253 ]
 L253:
 	ldd ,b -4
+	copy sa dt
+	copy sd dx
+	copy sa dt
+	copy sd dx
 	jmp i [.word cret ]
 	.globl _test_charptr_sub
 _test_charptr_sub:

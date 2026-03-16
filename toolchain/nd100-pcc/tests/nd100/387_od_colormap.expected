@@ -40,12 +40,14 @@ L258:
 	rdcr da
 	std ,b -5
 	# reg-mem long
-	lda [.word __icv_buf+040]
-	rclr dd
-	std ,b -7
-	lda [.word __digit]
-	rclr dd
-	std ,b -9
+	ldt [.word __icv_buf+040]
+	rclr dx
+	stt ,b -7
+	stx ,b -6
+	ldt [.word __digit]
+	rclr dx
+	stt ,b -9
+	stx ,b -8
 	ldd ,b -3
 	skp da ueq 0
 	skp dd eql 0
@@ -381,6 +383,10 @@ L289:
 	jmp i [.word L259 ]
 L259:
 	ldd ,b -30
+	copy sa dt
+	copy sd dx
+	copy sa dt
+	copy sd dx
 	jmp i [.word cret ]
 	.globl _main
 _main:

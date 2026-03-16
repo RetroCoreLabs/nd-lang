@@ -187,7 +187,18 @@ eoftn(struct interpass_prolog *ipp)
 	 */
 	{
 		TWORD rt = DECREF(ipp->ipp_type);
-		if (rt == FLOAT || rt == DOUBLE || rt == LDOUBLE)
+		if (rt == (PTR|CHAR) || rt == (PTR|UCHAR) ||
+		    rt == (PTR|VOID)) {
+			/*
+			 * Charptr return: the register allocator
+			 * may have placed the value in AD instead
+			 * of TX.  Emit unconditional AD->TX copy.
+			 * If already in TX, the copy is harmless.
+			 */
+			printf("	copy sa dt\n");
+			printf("	copy sd dx\n");
+			printf("	jmp i [.word cret ]\n");
+		} else if (rt == FLOAT || rt == DOUBLE || rt == LDOUBLE)
 			printf("	jmp i [.word fcret ]\n");
 		else
 			printf("	jmp i [.word cret ]\n");
@@ -1261,6 +1272,19 @@ zzzcode(NODE *p, int c)
 		ap = attr_find(p->n_ap, ATTR_P2STRUCT);
 		printf("	lda 1,[.word %d]\n", -(ap->iarg(0) >> 1));
 		printf("	jsr __stcpy\n");
+		break;
+
+	case 'Y': /* BREG to BREG charptr copy (emit move if different) */
+		{
+			int sr = regno(getlr(p, 'R'));
+			int dr = regno(getlr(p, 'L'));
+			if (sr != dr) {
+				printf("\tcopy s%c d%c\n",
+				    rnames[sr][0], rnames[dr][0]);
+				printf("\tcopy s%c d%c\n",
+				    rnames[sr][1], rnames[dr][1]);
+			}
+		}
 		break;
 
 	case 'b': /* Load byte from packed char NAME (global/static) */

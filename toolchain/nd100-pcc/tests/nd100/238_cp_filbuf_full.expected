@@ -13,6 +13,10 @@ L252:
 	jmp i [.word L253 ]
 L253:
 	ldd ,b -4
+	copy sa dt
+	copy sd dx
+	copy sa dt
+	copy sd dx
 	jmp i [.word cret ]
 	.globl _read
 _read:
@@ -70,8 +74,9 @@ L272:
 	lbyt
 	copy sa dt
 	stt ,b -13		# reg-mem int 
-	ldd i [.word __smallbuf]
-	skp da ueq 0
+	ldt i [.word __smallbuf]
+	ldx i [.word __smallbuf+01]
+	skp dt ueq 0
 	jmp i [.word L277 ]
 	jmp L274
 L274:
@@ -100,6 +105,8 @@ L275:
 	lda [.word 02000]		# opltype
 	sta ,b -63
 	jpl i [.word _malloc]
+	copy st da
+	copy sx dd
 	std ,b -10
 	lda ,b 2		# opltype oreg
 	ldt ,b -10

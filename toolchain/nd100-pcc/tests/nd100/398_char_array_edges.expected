@@ -8,9 +8,10 @@ _test_array_sizes:
 L265:
 L261:
 L262:
-	lda [.word _g1]
-	rclr dd
-	std ,b -3
+	ldt [.word _g1]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -3
 	ldx ,b -2
 	saa 052		# opltype char con
@@ -28,9 +29,10 @@ L264:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L263 ]
 L267:
-	lda [.word _g2]
-	rclr dd
-	std ,b -3
+	ldt [.word _g2]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -3
 	ldx ,b -2
 	saa 012		# opltype char con
@@ -67,9 +69,10 @@ L268:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L263 ]
 L271:
-	lda [.word _g3]
-	rclr dd
-	std ,b -3
+	ldt [.word _g3]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -3
 	ldx ,b -2
 	saa 036		# opltype char con
@@ -127,9 +130,10 @@ L274:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L263 ]
 L277:
-	lda [.word _g4]
-	rclr dd
-	std ,b -3
+	ldt [.word _g4]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -3
 	ldx ,b -2
 	saa 050		# opltype char con
@@ -181,9 +185,10 @@ L278:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L263 ]
 L281:
-	lda [.word _g5]
-	rclr dd
-	std ,b -3
+	ldt [.word _g5]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -3
 	ldx ,b -2
 	saa 062		# opltype char con
@@ -244,9 +249,10 @@ L282:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L263 ]
 L285:
-	lda [.word _g7]
-	rclr dd
-	std ,b -3
+	ldt [.word _g7]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
 	ldt ,b -3
 	ldx ,b -2
 	saa 0106		# opltype char con
@@ -306,12 +312,14 @@ _test_no_overlap:
 L301:
 L297:
 L298:
-	lda [.word _aa]
-	rclr dd
-	std ,b -3
-	lda [.word _bb]
-	rclr dd
-	std ,b -5
+	ldt [.word _aa]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
+	ldt [.word _bb]
+	rclr dx
+	stt ,b -5
+	stx ,b -4
 	ldt ,b -3
 	ldx ,b -2
 	saa 01		# opltype char con

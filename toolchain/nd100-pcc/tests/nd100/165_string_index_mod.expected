@@ -7,9 +7,10 @@ _f:
 L255:
 L251:
 L252:
-	lda [.word _buf]
-	rclr dd
-	std ,b -3
+	ldt [.word _buf]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
 	ldx ,b 2		# opltype oreg
 	ldt ,b 3		# opltype oreg
 	copy sx dd
@@ -45,9 +46,10 @@ _main:
 L265:
 L261:
 L262:
-	lda [.word _buf]
-	rclr dd
-	std ,b -3
+	ldt [.word _buf]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
 	saa 00		# opltype char con
 	sta ,b -61
 	saa 020		# opltype char con

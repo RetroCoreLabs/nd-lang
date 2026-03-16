@@ -41,9 +41,10 @@ L259:
 L261:
 	lda ,b -103		# opltype oreg
 	sta ,b -106
-	lda [.word L265]
-	rclr dd
-	std ,b -108
+	ldt [.word L265]
+	rclr dx
+	stt ,b -108
+	stx ,b -107
 	jpl i [.word _printf]
 	lda ,b -103		# opltype oreg
 	sta ,b -104		# reg-mem int 
@@ -83,9 +84,10 @@ L275:
 L277:
 	lda ,b -11		# opltype oreg
 	sta ,b -61
-	lda [.word L281]
-	rclr dd
-	std ,b -63
+	ldt [.word L281]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda ,b -11		# opltype oreg
 	sta ,b -63
@@ -108,9 +110,10 @@ L286:
 	jpl i [.word _medium_fn]
 	sta ,b -2		# reg-mem int 
 	sta ,b -61
-	lda [.word L291]
-	rclr dd
-	std ,b -63
+	ldt [.word L291]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda ,b -2		# opltype oreg
 	sta ,b -3		# reg-mem int 

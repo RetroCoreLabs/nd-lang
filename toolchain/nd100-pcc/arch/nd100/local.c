@@ -1202,8 +1202,10 @@ offcon(OFFSZ off, struct tdef *td)
 		    off, t, td->df, tsize(t, td->df, td->ss));
 
 	p = bcon(off/SZINT);
-	if (t == INCREF(CHAR) || t == INCREF(UCHAR) || t == INCREF(VOID))
-		slval(p, off/SZCHAR); /* pointer to char */
+	if (t == INCREF(CHAR) || t == INCREF(UCHAR) ||
+	    t == INCREF(VOID) ||
+	    t == INCREF(ARY|CHAR) || t == INCREF(ARY|UCHAR))
+		slval(p, off/SZCHAR); /* byte offset for char* */
 	return(p);
 }
 

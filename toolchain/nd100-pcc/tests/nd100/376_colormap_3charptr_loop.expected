@@ -71,9 +71,10 @@ L275:
 	jmp i [.word L287 ]
 	jmp L280
 L280:
-	rclr da
-	rclr dd
-	std ,b -63
+	rclr dt
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _execute]
 	jmp i [.word L289 ]
 L291:
@@ -136,9 +137,10 @@ _compile:
 L311:
 L307:
 L308:
-	lda [.word _expbuf]
-	rclr dd
-	std ,b -3
+	ldt [.word _expbuf]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
 	ldd ,b 2
 	std ,b -5
 	stz ,b -7
@@ -410,12 +412,14 @@ L317:
 	stz ,b -35		# 0->mem int
 	jmp i [.word L309 ]
 L351:
-	rclr da
-	rclr dd
-	std ,b -61
-	lda [.word L355]
-	rclr dd
-	std ,b -63
+	rclr dt
+	rclr dx
+	stt ,b -61
+	stx ,b -60
+	ldt [.word L355]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _errexit]
 	saa 0377		# opltype char con
 	sta ,b -35		# reg-mem int 
@@ -457,9 +461,10 @@ _main:
 L375:
 L371:
 L372:
-	lda [.word L377]
-	rclr dd
-	std ,b -63
+	ldt [.word L377]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _compile]
 	sta ,b -2		# reg-mem int 
 	skp da ueq 0

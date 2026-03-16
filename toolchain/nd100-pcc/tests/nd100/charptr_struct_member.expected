@@ -15,6 +15,10 @@ L250:
 	jmp i [.word L251 ]
 L251:
 	ldd ,b -4
+	copy sa dt
+	copy sd dx
+	copy sa dt
+	copy sd dx
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -32,6 +36,8 @@ L258:
 	aaa -(04)
 	sta ,b -63
 	jpl i [.word _get_cp]
+	copy st da
+	copy sx dd
 	skp da eql 0
 	jmp i [.word L263 ]
 	jmp L260

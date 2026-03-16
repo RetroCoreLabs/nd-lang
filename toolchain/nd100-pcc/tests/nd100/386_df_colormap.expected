@@ -13,6 +13,10 @@ L254:
 	jmp i [.word L255 ]
 L255:
 	ldd ,b -4
+	copy sa dt
+	copy sd dx
+	copy sa dt
+	copy sd dx
 	jmp i [.word cret ]
 	.globl _prtstat
 _prtstat:
@@ -240,16 +244,17 @@ L328:
 	jmp i [.word L325 ]
 	jmp L330
 L330:
-	lda [.word L327]
-	rclr dd
-	std ,b -120
+	ldt [.word L327]
+	rclr dx
+	stt ,b -120
+	stx ,b -119
 L325:
 	saa 0132		# opltype char con
 	sta ,b -124
 	lda ,b -118		# opltype oreg
 	rclr dx
 	copy sa dt
-	saa 032		# opltype char con
+	saa 064		# opltype char con
 	radd sa dx
 	stt ,b -126
 	stx ,b -125
@@ -261,7 +266,10 @@ L325:
 	lda ,b -118		# opltype oreg
 	rclr dx
 	copy sa dt
-	saa 0107		# opltype char con
+	lda [.word 0216]
+	jmp L332
+L332:
+	# opltype char con
 	radd sa dx
 	stt ,b -126
 	stx ,b -125
@@ -285,7 +293,7 @@ _main:
 	.word 076
 L335:
 L331:
-L332:
+L334:
 	stz ,b -2		# 0->mem int
 	jmp i [.word L333 ]
 L333:

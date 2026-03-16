@@ -62,12 +62,14 @@ L262:
 L267:
 	jmp i [.word L263 ]
 L265:
-	rclr da
-	rclr dd
-	std ,b -61
-	lda [.word L269]
-	rclr dd
-	std ,b -63
+	rclr dt
+	rclr dx
+	stt ,b -61
+	stx ,b -60
+	ldt [.word L269]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _errexit]
 	stz ,b -11		# 0->mem int
 	jmp i [.word L259 ]

@@ -57,9 +57,10 @@ L277:
 L273:
 L274:
 	stz i [.word _outpos]		# 0->mem int
-	lda [.word L279]
-	rclr dd
-	std ,b -63
+	ldt [.word L279]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _print]
 	ldt i [.word _outpos]		# opltype name
 	saa 05		# opltype char con

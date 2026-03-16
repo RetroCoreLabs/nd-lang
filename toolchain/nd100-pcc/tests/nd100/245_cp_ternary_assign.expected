@@ -72,9 +72,10 @@ _main:
 L267:
 L263:
 L264:
-	lda [.word _smallbuf]
-	rclr dd
-	std ,b -12
+	ldt [.word _smallbuf]
+	rclr dx
+	stt ,b -12
+	stx ,b -11
 	ldt ,b -12
 	ldx ,b -11
 	saa 00		# opltype char con

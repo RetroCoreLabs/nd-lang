@@ -53,6 +53,10 @@ L276:
 	jmp i [.word L277 ]
 L277:
 	ldd ,b -4
+	copy sa dt
+	copy sd dx
+	copy sa dt
+	copy sd dx
 	jmp i [.word cret ]
 	.globl _printf
 _printf:
@@ -115,8 +119,9 @@ L341:
 L339:
 	stz ,b -7		# 0->mem int
 L343:
-	ldd i [.word L335]
-	skp da eql 0
+	ldt i [.word L335]
+	ldx i [.word L335+01]
+	skp dt eql 0
 	jmp i [.word L345 ]
 	jmp L336
 L336:
@@ -126,9 +131,12 @@ L336:
 	sha zin 01
 	sta ,b -63
 	jpl i [.word _malloc]
+	copy st da
+	copy sx dd
 	std i [.word L335]
-	ldd i [.word L335]
-	skp da eql 0
+	ldt i [.word L335]
+	ldx i [.word L335+01]
+	skp dt eql 0
 	jmp i [.word L347 ]
 	jmp L338
 L338:
@@ -158,8 +166,10 @@ L342:
 L344:
 	std i [.word _blkno]
 	# reg-mem long
-	ldd i [.word L335]
-	std ,b -6
+	ldt i [.word L335]
+	ldx i [.word L335+01]
+	stt ,b -6
+	stx ,b -5
 	ldd ,b -6
 	std ,b -10
 	lda [.word _w]		# opltype
@@ -191,8 +201,10 @@ L346:
 	jmp i [.word L357 ]
 	jmp L348
 L348:
-	ldd i [.word L335]
-	std ,b -6
+	ldt i [.word L335]
+	ldx i [.word L335+01]
+	stt ,b -6
+	stx ,b -5
 L357:
 	ldt i [.word L335]
 	ldx i [.word L335+01]
@@ -590,8 +602,10 @@ L390:
 	jmp i [.word L435 ]
 	jmp L392
 L392:
-	ldd i [.word L335]
-	std ,b -6
+	ldt i [.word L335]
+	ldx i [.word L335+01]
+	stt ,b -6
+	stx ,b -5
 L435:
 	ldt i [.word L335]
 	ldx i [.word L335+01]
@@ -733,9 +747,10 @@ L459:
 L418:
 	ldd ,b 2
 	std ,b -61
-	lda [.word L465]
-	rclr dd
-	std ,b -63
+	ldt [.word L465]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 	lda ,b -7		# opltype oreg
 	sta ,b -63
@@ -755,9 +770,10 @@ L420:
 L422:
 	ldd ,b 2
 	std ,b -61
-	lda [.word L469]
-	rclr dd
-	std ,b -63
+	ldt [.word L469]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 L467:
 	lda i [.word _bflag]		# opltype name
@@ -792,9 +808,10 @@ L426:
 L428:
 	jpl i [.word __ldiv ]
 	std ,b -61
-	lda [.word L473]
-	rclr dd
-	std ,b -63
+	ldt [.word L473]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 L471:
 	lda i [.word _nflag]		# opltype name
@@ -804,9 +821,10 @@ L471:
 L430:
 	ldd i [.word _lnum]
 	std ,b -61
-	lda [.word L473]
-	rclr dd
-	std ,b -63
+	ldt [.word L473]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 L475:
 	ldt ,b -6
@@ -852,8 +870,10 @@ L434:
 	jpl i [.word _putchar]
 	jmp i [.word L479 ]
 L481:
-	ldd i [.word L335]
-	std ,b -10
+	ldt i [.word L335]
+	ldx i [.word L335+01]
+	stt ,b -10
+	stx ,b -9
 L483:
 L477:
 	ldt ,b -10
@@ -958,16 +978,18 @@ L446:
 L448:
 	ldd ,b 2
 	std ,b -61
-	lda [.word L469]
-	rclr dd
-	std ,b -63
+	ldt [.word L469]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 L493:
 	ldd i [.word _tln]
 	std ,b -61
-	lda [.word L495]
-	rclr dd
-	std ,b -63
+	ldt [.word L495]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _printf]
 L331:
 L491:

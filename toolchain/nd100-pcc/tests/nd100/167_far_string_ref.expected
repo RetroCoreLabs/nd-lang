@@ -7,9 +7,10 @@ _f:
 L257:
 L253:
 L254:
-	lda [.word L259]
-	rclr dd
-	std i [.word _msg]
+	ldt [.word L259]
+	rclr dx
+	stt i [.word _msg]
+	stx i [.word _msg+01]
 	lda i [.word _g]		# opltype name
 	aaa 01
 	sta i [.word _g]		# reg-mem int 
@@ -35,10 +36,10 @@ L254:
 	aaa 010
 	sta i [.word _g]		# reg-mem int 
 	lda i [.word _g]		# opltype name
-	aaa 011
-	sta i [.word _g]		# reg-mem int 
 	jmp LF0
 LF0:
+	aaa 011
+	sta i [.word _g]		# reg-mem int 
 	lda i [.word _g]		# opltype name
 	aaa 012
 	sta i [.word _g]		# reg-mem int 
@@ -67,10 +68,10 @@ LF0:
 	aaa 022
 	sta i [.word _g]		# reg-mem int 
 	lda i [.word _g]		# opltype name
-	aaa 023
-	sta i [.word _g]		# reg-mem int 
 	jmp LF1
 LF1:
+	aaa 023
+	sta i [.word _g]		# reg-mem int 
 	lda i [.word _g]		# opltype name
 	aaa 024
 	sta i [.word _g]		# reg-mem int 
@@ -99,10 +100,10 @@ LF1:
 	aaa 034
 	sta i [.word _g]		# reg-mem int 
 	lda i [.word _g]		# opltype name
-	aaa 035
-	sta i [.word _g]		# reg-mem int 
 	jmp LF2
 LF2:
+	aaa 035
+	sta i [.word _g]		# reg-mem int 
 	lda i [.word _g]		# opltype name
 	aaa 036
 	sta i [.word _g]		# reg-mem int 
@@ -131,10 +132,10 @@ LF2:
 	aaa 046
 	sta i [.word _g]		# reg-mem int 
 	lda i [.word _g]		# opltype name
-	aaa 047
-	sta i [.word _g]		# reg-mem int 
 	jmp LF3
 LF3:
+	aaa 047
+	sta i [.word _g]		# reg-mem int 
 	lda i [.word _g]		# opltype name
 	aaa 050
 	sta i [.word _g]		# reg-mem int 

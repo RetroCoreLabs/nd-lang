@@ -27,6 +27,10 @@ L257:
 	jmp i [.word L251 ]
 L251:
 	ldd ,b -6
+	copy sa dt
+	copy sd dx
+	copy sa dt
+	copy sd dx
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -36,10 +40,13 @@ _main:
 L265:
 L261:
 L262:
-	lda [.word L267]
-	rclr dd
-	std ,b -63
+	ldt [.word L267]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
 	jpl i [.word _skip_spaces]
+	copy st da
+	copy sx dd
 	std ,b -3
 	ldt ,b -3
 	ldx ,b -2
