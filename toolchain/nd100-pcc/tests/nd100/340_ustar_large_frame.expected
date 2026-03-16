@@ -1,6 +1,6 @@
 	.file "340_ustar_large_frame.c"
 	.text
-	.comm LL250_ovf,036
+	.comm LL250_ovf,05
 	.globl _test
 _test:
 	copy sl da
@@ -36,7 +36,10 @@ L256:
 	stt i [.word LL250_ovf+01]		# reg-mem char
 	rclr dx
 	copy sb dt
-	lda [.word 0460]		# opltype
+	lda [.word 0376]
+	jmp L258
+L258:
+	# opltype char con
 	jpl i [.word cptr_sub ]
 	lda ,b -4		# opltype oreg
 	radd sa dx
@@ -55,11 +58,14 @@ L265:
 	lda ,b 4		# opltype oreg
 	skp dt lst sa
 	jmp i [.word L263 ]
-	jmp L258
-L258:
+	jmp L260
+L260:
 	rclr dx
 	copy sb dt
-	lda [.word 0460]		# opltype
+	lda [.word 0376]
+	jmp L262
+L262:
+	# opltype char con
 	jpl i [.word cptr_sub ]
 	lda ,b -4		# opltype oreg
 	radd sa dx

@@ -38,4 +38,4 @@ L259:
 L253:
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
-	.comm _g,01
+	.comm _g,02

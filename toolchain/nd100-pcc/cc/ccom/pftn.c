@@ -1184,20 +1184,9 @@ tsize(TWORD ty, union dimfun *d, struct ssdesc *ss)
 
 	if (ty == VOID)
 		ty = CHAR;
-	if (ty <= LDOUBLE) {
+	if (ty <= LDOUBLE)
 		sz = sztable[ty];
-#if ALCHAR > SZCHAR
-		/*
-		 * On word-addressed machines (ALCHAR > SZCHAR),
-		 * each char occupies a full word in memory.
-		 * Array stride must reflect actual storage, not
-		 * the logical bit-width, so use ALCHAR for arrays.
-		 */
-		if (mult > 1 && (ty == CHAR || ty == UCHAR ||
-		    ty == BOOL))
-			sz = ALCHAR;
-#endif
-	} else if (ISSOU(ty)) {
+	else if (ISSOU(ty)) {
 		if (ss == NULL || ss->al == 0) {
 			uerror("unknown structure/union/enum");
 			sz = SZINT;

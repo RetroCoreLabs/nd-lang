@@ -82,7 +82,7 @@ L275:
 	jpl i [.word _exit]
 L261:
 	jmp i [.word cret ]
-	.comm _errors,01
+	.comm _errors,02
 	.data
 L267:
 	.ascii "world\0"

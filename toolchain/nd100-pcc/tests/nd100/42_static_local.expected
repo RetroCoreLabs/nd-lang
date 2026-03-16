@@ -1,5 +1,5 @@
 	.local L255
-	.comm L255,01
+	.comm L255,02
 	.text
 	.globl _counter
 _counter:

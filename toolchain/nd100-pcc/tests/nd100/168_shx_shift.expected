@@ -79,4 +79,4 @@ L271:
 L261:
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
-	.comm _result,01
+	.comm _result,02

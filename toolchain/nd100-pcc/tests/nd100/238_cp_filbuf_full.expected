@@ -269,4 +269,4 @@ L294:
 L295:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
-	.comm __smallbuf,02
+	.comm __smallbuf,04

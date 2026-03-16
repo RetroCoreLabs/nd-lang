@@ -729,6 +729,6 @@ L381:
 L257:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
-	.comm _a,03
-	.comm _b,03
-	.comm _c,03
+	.comm _a,06
+	.comm _b,06
+	.comm _c,06

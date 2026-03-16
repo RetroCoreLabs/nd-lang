@@ -425,8 +425,8 @@ L316:
 L317:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
-	.comm _x,062
-	.comm _y,062
-	.comm _diag,01
-	.comm _r,01
-	.comm _n,01
+	.comm _x,0144
+	.comm _y,0144
+	.comm _diag,02
+	.comm _r,02
+	.comm _n,02

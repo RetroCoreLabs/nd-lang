@@ -102,6 +102,6 @@ L271:
 L267:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
-	.comm _used,02
-	.comm _availblks,02
-	.comm _pct,01
+	.comm _used,04
+	.comm _availblks,04
+	.comm _pct,02

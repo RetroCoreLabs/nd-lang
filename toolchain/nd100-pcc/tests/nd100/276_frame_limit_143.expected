@@ -1,6 +1,6 @@
 	.file "276_frame_limit_143.c"
 	.text
-	.comm LL250_ovf,0213
+	.comm LL250_ovf,013
 	.globl _main
 _main:
 	copy sl da
@@ -20,7 +20,7 @@ L259:
 L254:
 	rclr dx
 	copy sb dt
-	lda [.word 01002]		# opltype
+	lda [.word 0402]		# opltype
 	jpl i [.word cptr_sub ]
 	stt i [.word LL250_ovf+02]
 	stx i [.word LL250_ovf+03]
@@ -54,7 +54,7 @@ L265:
 L256:
 	rclr dx
 	copy sb dt
-	lda [.word 01002]		# opltype
+	lda [.word 0402]		# opltype
 	jpl i [.word cptr_sub ]
 	lda i [.word LL250_ovf+010]		# opltype oreg
 	radd sa dx

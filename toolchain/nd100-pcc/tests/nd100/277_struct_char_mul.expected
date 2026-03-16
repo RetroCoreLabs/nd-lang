@@ -222,5 +222,5 @@ L299:
 L287:
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
-	.comm _arr3,017
-	.comm _arr4,017
+	.comm _arr3,036
+	.comm _arr4,036

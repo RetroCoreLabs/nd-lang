@@ -360,4 +360,4 @@ L272:
 L271:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
-	.comm _global,0202
+	.comm _global,0404

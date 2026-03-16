@@ -62,18 +62,10 @@ L264:
 	rinc dx
 	rdcr dt
 	rinc dx
-	rdcr dt
-	rinc dx
-	rdcr dt
-	rinc dx
 	sbyt
 	rclr dx
 	copy sb dt
 	saa 024		# opltype char con
-	rdcr dt
-	rinc dx
-	rdcr dt
-	rinc dx
 	rdcr dt
 	rinc dx
 	rdcr dt
@@ -96,22 +88,18 @@ L264:
 	rinc dx
 	rdcr dt
 	rinc dx
-	rdcr dt
-	rinc dx
-	rdcr dt
-	rinc dx
 	sbyt
 	saa 03		# opltype char con
 	sta ,b -61
 	rclr dx
 	copy sb dt
-	saa 010		# opltype char con
+	saa 06		# opltype char con
 	jpl i [.word cptr_sub ]
 	stt ,b -63
 	stx ,b -62
 	jpl i [.word _sum_bytes]
-	sta ,b -5		# reg-mem int 
+	sta ,b -4		# reg-mem int 
 	jmp i [.word L265 ]
 L265:
-	lda ,b -5		# opltype oreg
+	lda ,b -4		# opltype oreg
 	jmp i [.word cret ]

@@ -97,4 +97,4 @@ L279:
 L271:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
-	.comm _signals,04
+	.comm _signals,010

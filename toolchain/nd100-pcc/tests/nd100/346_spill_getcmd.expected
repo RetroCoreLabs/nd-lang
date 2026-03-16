@@ -1,6 +1,6 @@
 	.file "346_spill_getcmd.c"
 	.text
-	.comm LL250_ovf,0737
+	.comm LL250_ovf,0666
 	.globl _test
 _test:
 	copy sl da
@@ -10,13 +10,13 @@ L253:
 L249:
 L252:
 	lda ,b 2		# opltype oreg
-	sta i [.word LL250_ovf+0135]		# reg-mem int 
+	sta i [.word LL250_ovf+064]		# reg-mem int 
 	lda ,b 2		# opltype oreg
 	aaa 01
-	sta i [.word LL250_ovf+0136]		# reg-mem int 
+	sta i [.word LL250_ovf+065]		# reg-mem int 
 	rclr dx
 	copy sb dt
-	lda [.word 02246]		# opltype
+	lda [.word 02124]		# opltype
 	jpl i [.word cptr_sub ]
 	stt i [.word LL250_ovf+011]
 	stx i [.word LL250_ovf+012]
@@ -53,7 +53,7 @@ L257:
 	stz i [.word LL250_ovf+07]		# 0->mem int
 	rclr dx
 	copy sb dt
-	lda [.word 02246]		# opltype
+	lda [.word 02124]		# opltype
 	jpl i [.word cptr_sub ]
 	stt i [.word LL250_ovf+011]
 	stx i [.word LL250_ovf+012]
@@ -84,9 +84,9 @@ L261:
 	jmp i [.word L265 ]
 L263:
 	lda i [.word LL250_ovf+07]		# opltype oreg
-	ldt i [.word LL250_ovf+0135]		# opltype oreg
+	ldt i [.word LL250_ovf+064]		# opltype oreg
 	radd st da	# opsimp
-	ldt i [.word LL250_ovf+0136]		# opltype oreg
+	ldt i [.word LL250_ovf+065]		# opltype oreg
 	radd st da	# opsimp
 	sta i [.word LL250_ovf+00]		# reg-mem int 
 	jmp i [.word L251 ]

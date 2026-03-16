@@ -121,7 +121,7 @@ L273:
 L263:
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
-	.comm _digits,02
+	.comm _digits,04
 	.data
 L257:
 	.ascii "0123456789ABCDEF\0"

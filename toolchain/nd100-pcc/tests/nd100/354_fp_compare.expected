@@ -204,6 +204,6 @@ L285:
 L257:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
-	.comm _small,03
-	.comm _big,03
-	.comm _result,01
+	.comm _small,06
+	.comm _big,06
+	.comm _result,02

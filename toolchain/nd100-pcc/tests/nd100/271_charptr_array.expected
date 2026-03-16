@@ -82,7 +82,7 @@ L275:
 L263:
 	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
-	.comm _nulp,02
+	.comm _nulp,04
 	.data
 L269:
 	.ascii "world\0"
