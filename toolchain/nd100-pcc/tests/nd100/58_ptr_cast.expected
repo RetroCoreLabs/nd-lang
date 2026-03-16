@@ -14,16 +14,18 @@ L250:
 	sta ,b -3		# reg-mem int 
 	rclr dx
 	copy sa dt
-	stt ,b -5
-	stx ,b -4
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -8
+	std ,b -5
 	ldt ,b -5
 	ldx ,b -4
 	lbyt
 	copy sa dt
-	stt ,b -6		# reg-mem int 
+	stt ,b -9		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -6		# opltype oreg
+	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:

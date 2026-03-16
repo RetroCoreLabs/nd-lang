@@ -45,8 +45,20 @@ L260:
 	aaa -(07)
 	sta ,b -63
 	jpl i [.word _assign_both]
-	ldd ,b -6
-	skp da ueq 0
+	stz ,b -10
+	stz ,b -9	# 0->mem charptr
+	ldd ,b -10
+	std ,b -12
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -12
+	sha zin 1
+	radd sd da
+	copy sa dd
+	copy st da
+	sha zin 1
+	radd sx da
+	skp da ueq sd
 	jmp i [.word L269 ]
 	jmp L262
 L262:
@@ -54,8 +66,20 @@ L262:
 	aaa 01
 	sta i [.word _errors]		# reg-mem int 
 L269:
-	ldd ,b -4
-	skp da ueq 0
+	stz ,b -14
+	stz ,b -13	# 0->mem charptr
+	ldd ,b -14
+	std ,b -16
+	ldt ,b -4
+	ldx ,b -3
+	ldd ,b -16
+	sha zin 1
+	radd sd da
+	copy sa dd
+	copy st da
+	sha zin 1
+	radd sx da
+	skp da ueq sd
 	jmp i [.word L271 ]
 	jmp L264
 L264:

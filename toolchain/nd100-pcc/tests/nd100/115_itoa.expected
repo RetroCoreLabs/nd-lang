@@ -67,10 +67,14 @@ L269:
 	jpl i [.word cptr_sub ]
 	stt ,b -3
 	stx ,b -2
+	ldd ,b -3
+	std ,b -6
+	ldd ,b -6
+	std ,b -8
 L271:
 	ldt ,b 2
 	ldx ,b 3
-	ldd ,b -3
+	ldd ,b -8
 	sha zin 1
 	radd sd da
 	copy sa dd
@@ -90,10 +94,10 @@ L266:
 	ldx ,b -2
 	lbyt
 	copy sa dt
-	stt ,b -5		# reg-mem char
+	stt ,b -9		# reg-mem char
 	ldt ,b 2
 	ldx ,b 3
-	lda ,b -5		# opltype oreg
+	lda ,b -9		# opltype oreg
 	sbyt
 	ldt ,b -3
 	ldx ,b -2

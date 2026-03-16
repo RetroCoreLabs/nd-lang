@@ -1,0 +1,1 @@
+run: (char*)int_const creates wrong charptr (T=int, should be T=int/2)

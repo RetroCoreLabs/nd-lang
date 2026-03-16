@@ -8,27 +8,29 @@ _t31:
 L253:
 L249:
 L250:
+	ldd ,b 4
+	std ,b -4
 	ldt ,b 2
 	ldx ,b 3
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -4
-	stx ,b -3
+	stt ,b -6
+	stx ,b -5
 	# reg-mem long
-	ldd ,b 4
-	std ,b -6
+	ldd ,b -4
+	std ,b -8
 	# reg-mem long
-	lda ,b -4
-	sub ,b -6
+	lda ,b -6
+	sub ,b -8
 	radd sa da
 	sta ,b -63
-	lda ,b -3
-	sub ,b -5
+	lda ,b -5
+	sub ,b -7
 	add ,b -63
-	sta ,b -7		# reg-mem int 
+	sta ,b -9		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -7		# opltype oreg
+	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]
 	.globl _t32
 _t32:
@@ -38,27 +40,29 @@ _t32:
 L261:
 L257:
 L258:
-	ldd ,b 2
-	std ,b -4
-	# reg-mem long
 	ldt ,b 4
 	ldx ,b 5
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -6
-	stx ,b -5
+	stt ,b -4
+	stx ,b -3
+	ldd ,b 2
+	std ,b -6
 	# reg-mem long
-	lda ,b -4
-	sub ,b -6
+	ldd ,b -4
+	std ,b -8
+	# reg-mem long
+	lda ,b -6
+	sub ,b -8
 	radd sa da
 	sta ,b -63
-	lda ,b -3
-	sub ,b -5
+	lda ,b -5
+	sub ,b -7
 	add ,b -63
-	sta ,b -7		# reg-mem int 
+	sta ,b -9		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -7		# opltype oreg
+	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]
 	.globl _t33
 _t33:
@@ -68,31 +72,33 @@ _t33:
 L269:
 L265:
 L266:
-	ldt ,b 2
-	ldx ,b 3
+	ldt ,b 4
+	ldx ,b 5
 	lda ,b 6		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
-	# reg-mem long
-	ldt ,b 4
-	ldx ,b 5
+	ldt ,b 2
+	ldx ,b 3
 	lda ,b 6		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -6
 	stx ,b -5
 	# reg-mem long
-	lda ,b -4
-	sub ,b -6
+	ldd ,b -4
+	std ,b -8
+	# reg-mem long
+	lda ,b -6
+	sub ,b -8
 	radd sa da
 	sta ,b -63
-	lda ,b -3
-	sub ,b -5
+	lda ,b -5
+	sub ,b -7
 	add ,b -63
-	sta ,b -7		# reg-mem int 
+	sta ,b -9		# reg-mem int 
 	jmp i [.word L267 ]
 L267:
-	lda ,b -7		# opltype oreg
+	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:

@@ -10,19 +10,21 @@ L249:
 L250:
 	ldx ,b 2		# opltype oreg
 	lda ,x 0		# umul
-	sta ,b -4		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	ldt ,b 3
 	ldx ,b 4
-	lda ,b -4		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
 	ldd ,b -3
 	std ,b -6
+	ldd ,b -6
+	std ,b -10
 	ldx ,b 2		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
-	ldd ,b -6
+	ldd ,b -10
 	sha zin 1
 	radd sd da
 	copy sa dd
@@ -34,13 +36,13 @@ L250:
 	jmp L252
 L252:
 	saa 01		# opltype char con
-	sta ,b -7		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	jmp i [.word L251 ]
 L255:
-	stz ,b -7		# 0->mem int
+	stz ,b -11		# 0->mem int
 	jmp i [.word L251 ]
 L251:
-	lda ,b -7		# opltype oreg
+	lda ,b -11		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:

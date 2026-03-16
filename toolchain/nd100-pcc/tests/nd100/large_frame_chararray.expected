@@ -1,36 +1,49 @@
 	.text
+	.comm LL252_ovf,02
 	.globl _main
 _main:
 	copy sl da
 	jpl i [.word csav ]
-	.word 0174
+	.word 0177
 L255:
 L251:
-L252:
+L254:
+	stz ,b -124
+	stz ,b -123	# 0->mem charptr
+	ldd ,b -124
+	std i [.word LL252_ovf+01]
 	rclr dx
 	copy sb dt
 	lda [.word 0362]
-	jmp L254
-L254:
+	jmp L256
+L256:
 	# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -125
-	stx ,b -124
+	stt ,b -128
+	stx ,b -127
 	jpl i [.word _foo]
 	copy st da
 	copy sx dd
-	skp da eql 0
+	ldt i [.word LL252_ovf+01]
+	ldx ,b -125
+	sha zin 1
+	radd sd da
+	copy sa dd
+	copy st da
+	sha zin 1
+	radd sx da
+	skp dd eql sa
 	jmp i [.word L257 ]
-	jmp L256
-L256:
+	jmp L258
+L258:
 	saa 01		# opltype char con
-	sta ,b -122		# reg-mem int 
+	sta i [.word LL252_ovf+00]		# reg-mem int 
 	jmp i [.word L253 ]
 L257:
-	stz ,b -122		# 0->mem int
+	stz i [.word LL252_ovf+00]		# 0->mem int
 	jmp i [.word L253 ]
 L253:
-	lda ,b -122		# opltype oreg
+	lda i [.word LL252_ovf+00]		# opltype oreg
 	jmp i [.word cret ]
 	.globl _foo
 _foo:
@@ -42,9 +55,11 @@ L259:
 L260:
 	ldd ,b 2
 	std ,b -4
+	ldd ,b -4
+	std ,b -6
 	jmp i [.word L261 ]
 L261:
-	ldd ,b -4
+	ldd ,b -6
 	copy sa dt
 	copy sd dx
 	copy sa dt

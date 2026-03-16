@@ -17,8 +17,10 @@ L255:
 	aaa -(011)
 	rclr dx
 	copy sa dt
-	stt ,b -11
-	stx ,b -10
+	stt ,b -18
+	stx ,b -17
+	ldd ,b -18
+	std ,b -11
 	stz ,b -9		# 0->mem int
 	stz ,b -3		# 0->mem int
 	copy sb da

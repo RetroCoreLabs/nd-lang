@@ -10,9 +10,11 @@ L251:
 L252:
 	ldd ,b 2
 	std ,b -4
+	ldd ,b -4
+	std ,b -6
 	jmp i [.word L253 ]
 L253:
-	ldd ,b -4
+	ldd ,b -6
 	copy sa dt
 	copy sd dx
 	copy sa dt
@@ -44,14 +46,31 @@ L262:
 	stx ,b -3
 	jmp i [.word L265 ]
 L267:
-	lda ,b -4		# opltype oreg
-	ldt i [.word _lspace]		# opltype name
-	rsub st da	# opsimp
+	lda i [.word _lspace]		# opltype name
+	rclr dx
+	copy sa dt
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -8
+	ldd ,b -4
+	std ,b -10
+	# reg-mem long
+	ldd ,b -8
+	std ,b -12
+	# reg-mem long
+	lda ,b -10
+	sub ,b -12
+	radd sa da
+	sta ,b -63
+	lda ,b -9
+	sub ,b -11
+	add ,b -63
 	sta ,b -2		# reg-mem int 
-	sta ,b -5		# reg-mem int 
+	sta ,b -13		# reg-mem int 
 	jmp i [.word L261 ]
 L261:
-	lda ,b -5		# opltype oreg
+	lda ,b -13		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:

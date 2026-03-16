@@ -56,7 +56,7 @@ L262:
 	jmp L264
 L264:
 	saa 01		# opltype char con
-	sta ,b -8		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	jmp i [.word L263 ]
 L271:
 	saa 0167		# opltype char con
@@ -69,22 +69,34 @@ L271:
 	jmp L266
 L266:
 	saa 02		# opltype char con
-	sta ,b -8		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	jmp i [.word L263 ]
 L273:
-	ldd ,b -3
-	skp da ueq 0
+	stz ,b -10
+	stz ,b -9	# 0->mem charptr
+	ldd ,b -10
+	std ,b -14
+	ldt ,b -3
+	ldx ,b -2
+	ldd ,b -14
+	sha zin 1
+	radd sd da
+	copy sa dd
+	copy st da
+	sha zin 1
+	radd sx da
+	skp da ueq sd
 	jmp i [.word L275 ]
 	jmp L268
 L268:
 	saa 03		# opltype char con
-	sta ,b -8		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	jmp i [.word L263 ]
 L275:
-	stz ,b -8		# 0->mem int
+	stz ,b -11		# 0->mem int
 	jmp i [.word L263 ]
 L263:
-	lda ,b -8		# opltype oreg
+	lda ,b -11		# opltype oreg
 	jmp i [.word cret ]
 	.comm _nulp,02
 	.data

@@ -1059,8 +1059,7 @@ classb_reduce(P1ND *p, int max)
 		     BTYPE(r->n_type) == BOOL);
 
 		if (l_is_charptr && r_is_charptr &&
-		    is_nontrivial(r) && is_nontrivial(l) &&
-		    (has_indirect_access(r) || has_indirect_access(l))) {
+		    (is_nontrivial(r) || is_nontrivial(l))) {
 #ifdef PCC_DEBUG
 			if (xdebug)
 				printf("classb_reduce L2: extracting "

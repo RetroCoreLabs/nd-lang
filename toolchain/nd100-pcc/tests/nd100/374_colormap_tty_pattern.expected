@@ -27,9 +27,11 @@ L258:
 	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
+	ldd ,b -4
+	std ,b -6
 	jmp i [.word L259 ]
 L259:
-	ldd ,b -4
+	ldd ,b -6
 	copy sa dt
 	copy sd dx
 	copy sa dt
@@ -82,8 +84,20 @@ L273:
 	stt ,b -3
 	stx ,b -2
 L275:
-	ldd ,b -3
-	skp da ueq 0
+	stz ,b -8
+	stz ,b -7	# 0->mem charptr
+	ldd ,b -8
+	std ,b -10
+	ldt ,b -3
+	ldx ,b -2
+	ldd ,b -10
+	sha zin 1
+	radd sd da
+	copy sa dd
+	copy st da
+	sha zin 1
+	radd sx da
+	skp da ueq sd
 	jmp i [.word L277 ]
 	jmp L272
 L272:

@@ -39,23 +39,23 @@ L262:
 	copy sx dd
 	rclr da
 	rdiv st da
-	sta ,b -19		# reg-mem int 
+	sta ,b -21		# reg-mem int 
 	lda i [.word _qsz]		# opltype name
-	ldt ,b -19		# opltype oreg
+	ldt ,b -21		# opltype oreg
 	copy st dd
 	shd zin -01
 	rmpy sd da
 	copy sd da
-	sta ,b -20		# reg-mem int 
+	sta ,b -22		# reg-mem int 
 	ldt ,b 2
 	ldx ,b 3
-	lda ,b -20		# opltype oreg
+	lda ,b -22		# opltype oreg
 	jpl i [.word cptr_add ]
-	stt ,b -22
-	stx ,b -21
-	ldd ,b -22
+	stt ,b -24
+	stx ,b -23
+	ldd ,b -24
 	std ,b -3
-	ldd ,b -22
+	ldd ,b -24
 	std ,b -11
 	ldd ,b -3
 	std ,b -61
@@ -82,9 +82,13 @@ L267:
 L269:
 	ldd ,b -14
 	std ,b -5
+	ldd ,b -3
+	std ,b -20
+	ldd ,b -20
+	std ,b -26
 	ldt ,b -5
 	ldx ,b -4
-	ldd ,b -3
+	ldd ,b -26
 	sha zin 1
 	radd sd da
 	copy sa dd
@@ -107,7 +111,7 @@ L277:
 	ldx ,b -4
 	lbyt
 	copy sa dt
-	stt ,b -23		# reg-mem char
+	stt ,b -27		# reg-mem char
 	ldd ,b -3
 	std ,b -16
 	ldt ,b -3
@@ -118,7 +122,7 @@ L277:
 	stx ,b -2
 	ldt ,b -16
 	ldx ,b -15
-	lda ,b -23		# opltype oreg
+	lda ,b -27		# opltype oreg
 	sbyt
 	ldd ,b -5
 	std ,b -18
