@@ -311,9 +311,10 @@ LF5:
 	sta i [.word _global+0176 ]
 	lda ,x 127
 	sta i [.word _global+0177 ]
-	lda ,x 128
+	aax 0177
+	lda ,x 1
 	sta i [.word _global+0200 ]
-	lda ,x 129
+	lda ,x 2
 	sta i [.word _global+0201 ]
 	jmp L264
 L264:

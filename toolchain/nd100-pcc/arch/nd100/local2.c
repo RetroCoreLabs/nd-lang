@@ -555,6 +555,36 @@ lcmp(NODE *p)
 	}
 }
 
+/*
+ * Emit X-relative load/store with automatic re-basing.
+ * ND100 X-relative offsets are limited to [-128, 127].
+ * For struct copies > 127 words, advance X periodically.
+ * xbase tracks the accumulated X advance.
+ */
+static void
+emit_lda_x(int i, int *xbase)
+{
+	int off = i - *xbase;
+	while (off > 127) {
+		printf("\taax 0177\n");
+		*xbase += 127;
+		off -= 127;
+	}
+	printf("\tlda ,x %d\n", off);
+}
+
+static void
+emit_sta_x(int i, int *xbase)
+{
+	int off = i - *xbase;
+	while (off > 127) {
+		printf("\taax 0177\n");
+		*xbase += 127;
+		off -= 127;
+	}
+	printf("\tsta ,x %d\n", off);
+}
+
 void
 zzzcode(NODE *p, int c)
 {
@@ -1017,12 +1047,15 @@ zzzcode(NODE *p, int c)
 
 			/* A holds source address, copy to X */
 			printf("\tcopy sa dx\n");
-			for (i = 0; i < sz; i++) {
-				printf("\tlda ,x %d\n", i);
-				setlval(lp, lv_save + i);
-				printf("\tsta i [.word ");
-				conput(stdout, lp);
-				printf(" ]\n");
+			{
+				int xbase = 0;
+				for (i = 0; i < sz; i++) {
+					emit_lda_x(i, &xbase);
+					setlval(lp, lv_save + i);
+					printf("\tsta i [.word ");
+					conput(stdout, lp);
+					printf(" ]\n");
+				}
 			}
 			setlval(lp, lv_save);
 			/* literal fence */
@@ -1102,16 +1135,24 @@ zzzcode(NODE *p, int c)
 			/* Phase 1: deref source ptr, copy to scratch area */
 			printf("\tlda ,b %d\n", src_ptr_off);
 			printf("\tcopy sa dx\n");
-			for (i = 0; i < sz; i++) {
-				printf("\tlda ,x %d\n", i);
-				printf("\tsta ,b %d\n", stkcallpos + i);
+			{
+				int xbase = 0;
+				for (i = 0; i < sz; i++) {
+					emit_lda_x(i, &xbase);
+					printf("\tsta ,b %d\n",
+					    stkcallpos + i);
+				}
 			}
 			/* Phase 2: deref dest ptr, copy from scratch area */
 			printf("\tlda ,b %d\n", dst_ptr_off);
 			printf("\tcopy sa dx\n");
-			for (i = 0; i < sz; i++) {
-				printf("\tlda ,b %d\n", stkcallpos + i);
-				printf("\tsta ,x %d\n", i);
+			{
+				int xbase = 0;
+				for (i = 0; i < sz; i++) {
+					printf("\tlda ,b %d\n",
+					    stkcallpos + i);
+					emit_sta_x(i, &xbase);
+				}
 			}
 		}
 		break;

@@ -8,8 +8,16 @@
  */
 static char E[48];
 
-void encrypt();
-void setkey();
+void encrypt(block, edflag)
+char *block;
+int edflag;
+{
+}
+
+void setkey(key)
+char *key;
+{
+}
 
 char *
 crypt(pw, salt)

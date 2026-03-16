@@ -1,0 +1,104 @@
+	.file "391_fp_mul_mixed.c"
+L265:
+	.word 040002
+	.word 0100000
+	.word 00
+L267:
+	.word 040004
+	.word 0120000
+	.word 00
+L269:
+	.word 040003
+	.word 0120000
+	.word 00
+L271:
+	.word 040001
+	.word 0100040
+	.word 0142234
+	.text
+	.globl _foo
+_foo:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L263:
+L259:
+L260:
+	saa 0144		# opltype char con
+	sta i [.word _m]		# reg-mem int 
+	ldf i [.word L265]		# fp load name
+	jmp L262
+L262:
+	stf i [.word _hi1]		# fp store name
+	jmp L264
+L264:
+	ldf i [.word L267]		# fp load name
+	jmp L266
+L266:
+	stf i [.word _x_ub]		# fp store name
+	jmp L268
+L268:
+	ldf i [.word L269]		# fp load name
+	jmp L270
+L270:
+	stf i [.word _x_lb]		# fp store name
+	jmp L272
+L272:
+	lda i [.word _m]
+	nlz 020
+	stf ,b -6		# fp store oreg
+	ldf i [.word _hi1]		# fp load name
+	jmp L274
+L274:
+	stf ,b -9		# fp store oreg
+	ldf i [.word _x_ub]		# fp load name
+	jmp L276
+L276:
+	fsb i [.word _x_lb]		# fp sub name
+	jmp L278
+L278:
+	stf ,b -12		# fp store oreg
+	ldf i [.word L271]		# fp load name
+	jmp L280
+L280:
+	fmu ,b -6		# fp mul
+	fmu ,b -9		# fp mul
+	fdv ,b -12		# fp div
+	stf ,b -15		# fp store oreg
+	ldf ,b -15		# fp load oreg
+	dnz -020
+	copy sa dx
+	stx i [.word _m]		# reg-mem int 
+	lda i [.word _m]		# opltype name
+	sta i [.word _result]		# reg-mem int 
+L261:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L279:
+L275:
+L282:
+	jpl i [.word _foo]
+	ldt i [.word _result]		# opltype name
+	saa 050		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L281 ]
+	jmp L284
+L284:
+	saa 01		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L277 ]
+L281:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L277 ]
+L277:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.comm _hi1,06
+	.comm _x_ub,06
+	.comm _x_lb,06
+	.comm _m,02
+	.comm _result,02

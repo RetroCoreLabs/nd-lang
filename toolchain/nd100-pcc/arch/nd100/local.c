@@ -491,19 +491,20 @@ clocal(P1ND *p)
 	 * it can't go directly to memory.  Extract it to TEMP
 	 * so the allocator spills it to stack (OREG).
 	 *
-	 * Also handles mixed int/FP: x/n where n is int gets
-	 * SCONV(int->double) which becomes a TEMP via the SCONV
-	 * handler above, but the containing div may still have
-	 * a non-leaf right operand (the SCONV node itself).
+	 * Also handles mixed int/FP: x/n where n is int or long
+	 * gets SCONV(int->double) which produces a SCREG value.
+	 * SCONV must be explicitly checked since is_nontrivial()
+	 * treats SCONV-wrapping-a-leaf as trivial.
 	 */
 	if ((p->n_op == PLUS || p->n_op == MINUS ||
 	     p->n_op == MUL || p->n_op == DIV) &&
 	    (p->n_type == FLOAT || p->n_type == DOUBLE ||
 	     p->n_type == LDOUBLE)) {
 		r = p->n_right;
-		if (r != NULL && is_nontrivial(r) &&
+		if (r != NULL &&
 		    (r->n_type == FLOAT || r->n_type == DOUBLE ||
-		     r->n_type == LDOUBLE)) {
+		     r->n_type == LDOUBLE) &&
+		    (r->n_op == SCONV || is_nontrivial(r))) {
 			extract_to_temp(&p->n_right);
 		}
 	}
@@ -608,8 +609,11 @@ subtree_has_mul(P1ND *p)
 		return 0;
 	if (p->n_op == MUL) {
 		if (p->n_right && p->n_right->n_op == ICON &&
-		    getlval(p->n_right) == 1)
-			return 0;
+		    getlval(p->n_right) == 1) {
+			/* MUL-by-1 (ptr scaling); skip but
+			 * check left subtree for real MUL */
+			return subtree_has_mul(p->n_left);
+		}
 		return 1;
 	}
 	switch (coptype(p->n_op)) {
@@ -769,6 +773,9 @@ is_nontrivial(P1ND *p)
 	case NAME:
 	case OREG:
 		return 0;
+	case SCONV:
+		/* SCONV wrapping a leaf is trivial */
+		return is_nontrivial(p->n_left);
 	default:
 		return 1;
 	}
@@ -859,18 +866,22 @@ classb_reduce(P1ND *p, int max)
 		 * Find the non-charptr (int) child that needs
 		 * non-trivial evaluation and conflicts with CLASSB.
 		 *
-		 * Two conflict patterns:
+		 * Three conflict patterns:
 		 * 1. Indirect access (nested UMUL): charptr in TX
 		 *    blocks X for struct member access.
 		 * 2. DIV/MOD (RDIV): needs A, D, T which overlaps
 		 *    both CLASSB pairs (AD and TX).
+		 * 3. MUL (RMPY): compound index like 6*i+j or
+		 *    2*blksize needs extra AREG, conflicts with
+		 *    CLASSB charptr pairs.
 		 *
-		 * Extract non-trivial int children with either
-		 * pattern to a TEMP so they're evaluated before
-		 * the charptr is loaded.
+		 * Extract non-trivial int children with any of
+		 * these patterns to a TEMP so they're evaluated
+		 * before the charptr is loaded.
 		 */
 		if (!needs_classb(r->n_type) && is_nontrivial(r) &&
-		    (has_indirect_access(r) || has_divmod(r))) {
+		    (has_indirect_access(r) || has_divmod(r) ||
+		    subtree_has_mul(r))) {
 			/*
 			 * Two-step for DIV/MOD: extract DIV/MOD
 			 * nodes first to avoid RDIV clobbering
@@ -890,7 +901,8 @@ classb_reduce(P1ND *p, int max)
 			return p;
 		}
 		if (!needs_classb(l->n_type) && is_nontrivial(l) &&
-		    (has_indirect_access(l) || has_divmod(l))) {
+		    (has_indirect_access(l) || has_divmod(l) ||
+		    subtree_has_mul(l))) {
 			if (has_divmod(l))
 				extract_divmod(&p->n_left);
 #ifdef PCC_DEBUG

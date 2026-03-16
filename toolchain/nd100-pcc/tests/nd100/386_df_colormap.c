@@ -39,9 +39,55 @@ union {
 	char dummy[512];
 } sb;
 
-char *getmntpt();
-void prtstat();
-int bread();
+char *
+getmntpt(file)
+char *file;
+{
+	return (char *)0;
+}
+
+void
+prtstat(sfsp, maxwidth)
+struct statfs *sfsp;
+int maxwidth;
+{
+}
+
+int
+bread(off, buf, cnt)
+long off;
+char *buf;
+int cnt;
+{
+	return 0;
+}
+
+void
+bcopy(src, dst, n)
+char *src, *dst;
+int n;
+{
+}
+
+int
+open(f, m)
+char *f;
+int m;
+{
+	return -1;
+}
+
+int
+close(f)
+int f;
+{
+	return 0;
+}
+
+void
+sync()
+{
+}
 
 void
 ufs_df(file, maxwidth)

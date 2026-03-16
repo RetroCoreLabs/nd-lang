@@ -6,7 +6,12 @@
  * From sort.c line 429.
  */
 int *lspace;
-char *somefunc();
+char *
+somefunc(ep)
+char *ep;
+{
+	return ep;
+}
 
 int
 test_charptr_sub()

@@ -7,7 +7,14 @@
  * lookups for case-insensitive matching.
  * From fgrep.c line 255 (execute function).
  */
-extern char _ctype_[];
+char _ctype_[129];
+
+int open(f, m) char *f; int m; { return -1; }
+int read(f, b, n) int f; char *b; int n; { return 0; }
+int close(f) int f; { return 0; }
+char *malloc(n) int n; { return (char *)0; }
+int printf() { return 0; }
+int putchar(c) int c; { return c; }
 
 struct words {
 	char inp;

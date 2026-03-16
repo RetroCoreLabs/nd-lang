@@ -1,0 +1,61 @@
+	.file "390_fp_div_int_conv.c"
+L261:
+	.word 040012
+	.word 0175000
+	.word 00
+	.text
+	.globl _foo
+_foo:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L259:
+L255:
+L256:
+	saa 04		# opltype char con
+	sta i [.word _ival]		# reg-mem int 
+	lda i [.word _ival]
+	nlz 020
+	stf ,b -6		# fp store oreg
+	ldf i [.word L261]		# fp load name
+	jmp L258
+L258:
+	fdv ,b -6		# fp div
+	stf i [.word _d]		# fp store name
+	jmp L260
+L260:
+	ldf i [.word _d]		# fp load name
+	jmp L262
+L262:
+	stf i [.word _fval]		# fp store name
+	jmp L264
+L257:
+L264:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L269:
+L265:
+L266:
+	jpl i [.word _foo]
+	ldt i [.word _ival]		# opltype name
+	saa 04		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L271 ]
+	jmp L268
+L268:
+	saa 01		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L267 ]
+L271:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L267 ]
+L267:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.comm _d,06
+	.comm _ival,02
+	.comm _fval,06
