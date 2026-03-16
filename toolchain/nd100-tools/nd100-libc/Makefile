@@ -16,7 +16,7 @@ EMU	= $(ND100_EMU)
 
 CPPFLAGS = -I include
 CFLAGS	= -xuchar
-ASFLAGS	= -u
+ASFLAGS	= -u -ag
 
 BUILDDIR = build
 LIBDIR	= lib

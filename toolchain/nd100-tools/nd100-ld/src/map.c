@@ -485,6 +485,75 @@ map_generate_srcmap(const char *srcmapfile,
         }
     }
 
+    /*
+     * Second pass: emit FUNC entries for N_TEXT symbols that don't
+     * already have one from N_FUN stabs.  This gives assembly-only
+     * functions (libc, CRT) proper FUNC entries so the debugger can
+     * resolve their names and the end_address fixup can bound them.
+     */
+    {
+        /* Collect addresses that already have FUNC entries */
+        uint16_t func_addrs[512];
+        int nfunc_addrs = 0;
+
+        /* Re-read the file we just wrote to collect existing FUNC addrs.
+         * Instead, just re-scan stabs for N_FUN addresses. */
+        for (i = 0; i < nobj; i++) {
+            for (j = 0; j < objs[i]->nsyms; j++) {
+                uint8_t stype = objs[i]->syms[j].n_type & 0xFF;
+                if (stype == 0x24 && nfunc_addrs < 512) {
+                    uint16_t addr = objs[i]->syms[j].n_value +
+                                    objs[i]->text_base;
+                    func_addrs[nfunc_addrs++] = addr;
+                }
+            }
+        }
+
+        /* Collect all global symbols */
+        sym_array = NULL;
+        sym_count = 0;
+        sym_cap = 0;
+        sym_foreach(collect_sym, NULL);
+
+        if (sym_count > 0) {
+            qsort(sym_array, sym_count, sizeof(struct sym_entry),
+                  cmp_sym_by_value);
+
+            for (i = 0; i < sym_count; i++) {
+                int k;
+                int already;
+
+                /* Only N_TEXT symbols */
+                if ((sym_array[i].type & N_TYPE_MASK) != N_TEXT)
+                    continue;
+
+                /* Skip if already covered by N_FUN stabs */
+                already = 0;
+                for (k = 0; k < nfunc_addrs; k++) {
+                    if (func_addrs[k] == sym_array[i].value) {
+                        already = 1;
+                        break;
+                    }
+                }
+                if (already)
+                    continue;
+
+                /* Strip leading underscore */
+                const char *name = sym_array[i].name;
+                if (name[0] == '_')
+                    name++;
+
+                fprintf(f, "FUNC:%s -> %06o\n", name,
+                        sym_array[i].value);
+                count++;
+            }
+        }
+
+        free(sym_array);
+        sym_array = NULL;
+        sym_count = 0;
+    }
+
     fclose(f);
 
     if (verbose_flag)
