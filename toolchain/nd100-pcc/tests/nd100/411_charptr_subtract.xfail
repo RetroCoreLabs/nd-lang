@@ -1,1 +1,1 @@
-run: charptr subtraction q-p returns wrong byte count
+run: charptr subtraction q-p returns word diff instead of byte diff
