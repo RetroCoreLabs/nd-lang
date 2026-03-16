@@ -137,8 +137,10 @@ prologue(struct interpass_prolog *ipp)
 		 * and reject; indirect recursion is not detected.
 		 */
 		if (is_self_recursive(ipp->ipp_name))
-			uerror("frame too large (%d words) for "
-			    "recursive function", actual_NNN);
+			werror("frame too large (%d words) for "
+			    "recursive function %s; static spill "
+			    "may corrupt on re-entry",
+			    actual_NNN, ipp->ipp_name);
 
 		spill_label = getlab2();
 		spill_p2max = p2maxautooff;
