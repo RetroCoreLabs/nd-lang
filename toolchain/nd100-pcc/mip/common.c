@@ -227,8 +227,8 @@ struct Warning Warnings[] = {
 		"uninitialized variable"
 #ifdef mach_nd100
 	}, {
-		"charptr-cast", 1, 1,
-		"cast from char * to non-char * drops byte offset"
+		"charptr-cast", 1, 0,
+		"cast from char * to non-char * extracts word address"
 #endif
 	}, {	NULL	}
 };
