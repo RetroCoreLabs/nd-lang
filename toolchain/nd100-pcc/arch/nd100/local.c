@@ -301,8 +301,11 @@ clocal(P1ND *p)
 			 */
 			TWORD dt = cleanary(p->n_type);
 			if (ISPTR(dt) && dt != INCREF(CHAR) &&
-			    dt != INCREF(UCHAR) && dt != INCREF(VOID))
+			    dt != INCREF(UCHAR) && dt != INCREF(VOID) &&
+			    !(p->n_qual & 0x80)) {
 				warner(Wcharptr_cast);
+				p->n_qual |= 0x80; /* once */
+			}
 			break;
 		}
 		if (p->n_type <= UCHAR || l->n_type <= UCHAR)
