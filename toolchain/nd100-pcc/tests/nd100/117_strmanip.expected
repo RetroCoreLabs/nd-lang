@@ -264,16 +264,13 @@ L316:
 	ldt ,b -13
 	ldx ,b -12
 	ldd ,b -18
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da eql sd
+	skp dx eql sd
 	jmp i [.word L323 ]
-	jmp L318
+	skp dt eql sa
+	jmp i [.word L323 ]
+	jmp L320
 L318:
+L320:
 	saa 01		# opltype char con
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L317 ]
@@ -285,8 +282,8 @@ L323:
 	saa 0157		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L325 ]
-	jmp L320
-L320:
+	jmp L322
+L322:
 	saa 02		# opltype char con
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L317 ]
@@ -305,8 +302,8 @@ L325:
 	saa 03		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L327 ]
-	jmp L322
-L322:
+	jmp L324
+L324:
 	saa 03		# opltype char con
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L317 ]
@@ -323,8 +320,8 @@ L327:
 	sta ,b -14		# reg-mem int 
 	skp da ueq 0
 	jmp i [.word L329 ]
-	jmp L324
-L324:
+	jmp L326
+L326:
 	saa 04		# opltype char con
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L317 ]
@@ -341,8 +338,8 @@ L329:
 	saa 02		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L333 ]
-	jmp L326
-L326:
+	jmp L328
+L328:
 	saa 05		# opltype char con
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L317 ]
@@ -416,8 +413,8 @@ L333:
 	saa 0101		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L337 ]
-	jmp L328
-L328:
+	jmp L330
+L330:
 	saa 06		# opltype char con
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L317 ]
@@ -471,8 +468,8 @@ L337:
 	saa 0102		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L339 ]
-	jmp L330
-L330:
+	jmp L332
+L332:
 	saa 07		# opltype char con
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L317 ]
@@ -524,8 +521,8 @@ L339:
 	saa 0103		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L341 ]
-	jmp L332
-L332:
+	jmp L334
+L334:
 	saa 010		# opltype char con
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L317 ]
@@ -575,8 +572,8 @@ L341:
 	saa 0104		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L343 ]
-	jmp L334
-L334:
+	jmp L336
+L336:
 	saa 011		# opltype char con
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L317 ]
@@ -624,8 +621,8 @@ L343:
 	saa 0105		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L345 ]
-	jmp L336
-L336:
+	jmp L338
+L338:
 	saa 012		# opltype char con
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L317 ]
@@ -671,8 +668,8 @@ L345:
 	saa 0106		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L347 ]
-	jmp L338
-L338:
+	jmp L340
+L340:
 	saa 013		# opltype char con
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L317 ]
@@ -696,16 +693,13 @@ L347:
 	ldt ,b -13
 	ldx ,b -12
 	ldd ,b -24
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da ueq sd
+	skp dx eql sd
+	jmp i [.word L342 ]
+	skp dt ueq sa
 	jmp i [.word L349 ]
-	jmp L340
-L340:
+	jmp L344
+L342:
+L344:
 	saa 014		# opltype char con
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L317 ]
@@ -740,8 +734,8 @@ L349:
 	saa 0171		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L353 ]
-	jmp L342
-L342:
+	jmp L346
+L346:
 	saa 015		# opltype char con
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L317 ]
@@ -759,8 +753,8 @@ L353:
 	saa 0172		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L355 ]
-	jmp L344
-L344:
+	jmp L348
+L348:
 	saa 016		# opltype char con
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L317 ]

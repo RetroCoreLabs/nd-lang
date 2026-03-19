@@ -206,16 +206,13 @@ L325:
 	ldt ,b -7
 	ldx ,b -6
 	ldd ,b -36
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da eql sd
+	skp dx eql sd
 	jmp i [.word L327 ]
-	jmp L314
+	skp dt eql sa
+	jmp i [.word L327 ]
+	jmp L316
 L314:
+L316:
 	jmp i [.word L329 ]
 L327:
 	ldt ,b -7
@@ -241,8 +238,8 @@ L331:
 	copy sa dd
 	skp dd ueq 0
 	jmp i [.word L333 ]
-	jmp L316
-L316:
+	jmp L318
+L318:
 	jmp i [.word L329 ]
 L333:
 	ldd ,b -3
@@ -288,8 +285,8 @@ L335:
 	saa 0136		# opltype char con
 	skp dt eql sa
 	jmp i [.word L337 ]
-	jmp L318
-L318:
+	jmp L320
+L320:
 	ldd ,b -5
 	std ,b -23
 	ldt ,b -5
@@ -347,9 +344,9 @@ L341:
 	saa 0135		# opltype char con
 	skp dt eql sa
 	jmp i [.word L343 ]
-	jmp L320
+	jmp L322
 L339:
-L320:
+L322:
 	lda ,b -9		# opltype oreg
 	sat 0377
 	rand st da
@@ -374,14 +371,14 @@ L345:
 	saa 050		# opltype char con
 	skp dt eql sa
 	jmp i [.word L347 ]
-	jmp L322
-L322:
+	jmp L324
+L324:
 	ldt i [.word _nbra]		# opltype name
 	saa 011		# opltype char con
 	skp dt gre sa
 	jmp i [.word L349 ]
-	jmp L324
-L324:
+	jmp L326
+L326:
 	jmp i [.word L351 ]
 L349:
 	lda i [.word _nbra]		# opltype name
@@ -454,32 +451,32 @@ L321:
 	saa 044		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L331 ]
-	jmp L326
-L326:
+	jmp L328
+L328:
 	ldt ,b -33		# opltype oreg
 	saa 052		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L325 ]
-	jmp L328
-L328:
+	jmp L330
+L330:
 	ldt ,b -33		# opltype oreg
 	saa 056		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L323 ]
-	jmp L330
-L330:
+	jmp L332
+L332:
 	ldt ,b -33		# opltype oreg
 	saa 0133		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L335 ]
-	jmp L332
-L332:
+	jmp L334
+L334:
 	ldt ,b -33		# opltype oreg
 	saa 0134		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L345 ]
-	jmp L334
-L334:
+	jmp L336
+L336:
 	jmp i [.word L353 ]
 L319:
 	jmp i [.word L315 ]

@@ -174,6 +174,26 @@ clocal(P1ND *p)
 		    l->n_left->n_right->n_op == ICON) {
 			extract_to_temp(&l->n_left);
 		}
+		/*
+		 * LHS array index with DIV/MOD: extract the index
+		 * expression containing DIV/MOD to a TEMP.
+		 * RDIV clobbers A+D, destroying the RHS value
+		 * that was already loaded into A.
+		 * Pattern: ASSIGN(UMUL(PLUS(base, index)), rhs)
+		 * where index subtree contains DIV or MOD.
+		 */
+		if (l->n_op == UMUL &&
+		    l->n_left->n_op == PLUS &&
+		    !needs_classb(l->n_type)) {
+			P1ND *addr = l->n_left;
+			if (addr->n_right->n_type <= BTMASK &&
+			    has_divmod(addr->n_right)) {
+				extract_to_temp(&addr->n_right);
+			} else if (addr->n_left->n_type <= BTMASK &&
+			    has_divmod(addr->n_left)) {
+				extract_to_temp(&addr->n_left);
+			}
+		}
 		if (p->n_right->n_op == ASSIGN) {
 			P1ND *inner, *tmp1, *tmp2;
 

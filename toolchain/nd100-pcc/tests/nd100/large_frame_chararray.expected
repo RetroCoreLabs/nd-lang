@@ -26,16 +26,13 @@ L256:
 	copy sx dd
 	ldt i [.word LL252_ovf+01]
 	ldx ,b -125
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp dd eql sa
+	skp dd eql sx
 	jmp i [.word L257 ]
-	jmp L258
+	skp da eql st
+	jmp i [.word L257 ]
+	jmp L260
 L258:
+L260:
 	saa 01		# opltype char con
 	sta i [.word LL252_ovf+00]		# reg-mem int 
 	jmp i [.word L253 ]
@@ -52,7 +49,7 @@ _foo:
 	.word 076
 L263:
 L259:
-L260:
+L262:
 	ldd ,b 2
 	std ,b -4
 	ldd ,b -4

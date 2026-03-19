@@ -1,0 +1,146 @@
+	.text
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 0111
+L253:
+L249:
+L250:
+	copy sb da
+	aaa -(050)
+	rclr dx
+	copy sa dt
+	stt ,b -66
+	stx ,b -65
+	ldd ,b -66
+	std ,b -4
+	ldd ,b -4
+	std ,b -6
+	ldd ,b -6
+	std ,b -42
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -44
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -46
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -48
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -50
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -52
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -54
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -56
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -58
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -60
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -62
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -64
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -4
+	std ,b -68
+	ldd ,b -6
+	std ,b -70
+	# reg-mem long
+	ldd ,b -68
+	std ,b -72
+	# reg-mem long
+	lda ,b -70
+	sub ,b -72
+	radd sa da
+	sta ,b -74
+	lda ,b -69
+	sub ,b -71
+	add ,b -74
+	sta ,b -8		# reg-mem int 
+	copy sa dt
+	saa 014		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L255 ]
+	jmp L252
+L252:
+	lda ,b -8		# opltype oreg
+	sta ,b -73		# reg-mem int 
+	jmp i [.word L251 ]
+L255:
+	stz ,b -73		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -73		# opltype oreg
+	jmp i [.word cret ]

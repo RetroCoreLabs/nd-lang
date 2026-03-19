@@ -24,3 +24,4 @@ cc/cpp/nd100-nd-bsd-cpp
 # Assembled/linked binaries
 lib/nd100/*.out
 tests/nd100/*.out
+tools/pcc-docgen

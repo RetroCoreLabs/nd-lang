@@ -1,0 +1,114 @@
+	.file "449_charptr_diff_basic.c"
+	.text
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L255:
+L251:
+L252:
+	ldt [.word _buf]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
+	ldd ,b -3
+	std ,b -5
+	ldd ,b -5
+	std ,b -8
+	ldt ,b -5
+	ldx ,b -4
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -5
+	std ,b -10
+	ldt ,b -5
+	ldx ,b -4
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -5
+	std ,b -12
+	ldt ,b -5
+	ldx ,b -4
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -3
+	std ,b -18
+	ldd ,b -5
+	std ,b -20
+	# reg-mem long
+	ldd ,b -18
+	std ,b -22
+	# reg-mem long
+	lda ,b -20
+	sub ,b -22
+	radd sa da
+	sta ,b -63
+	lda ,b -19
+	sub ,b -21
+	add ,b -63
+	sta ,b -6		# reg-mem int 
+	copy sa dt
+	saa 03		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L257 ]
+	jmp L254
+L254:
+	saa 01		# opltype char con
+	sta ,b -23		# reg-mem int 
+	jmp i [.word L253 ]
+L257:
+	ldd ,b -5
+	std ,b -14
+	ldt ,b -5
+	ldx ,b -4
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -5
+	std ,b -16
+	ldt ,b -5
+	ldx ,b -4
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -3
+	std ,b -26
+	ldd ,b -5
+	std ,b -28
+	# reg-mem long
+	ldd ,b -26
+	std ,b -30
+	# reg-mem long
+	lda ,b -28
+	sub ,b -30
+	radd sa da
+	sta ,b -63
+	lda ,b -27
+	sub ,b -29
+	add ,b -63
+	sta ,b -6		# reg-mem int 
+	copy sa dt
+	saa 05		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L259 ]
+	jmp L256
+L256:
+	saa 02		# opltype char con
+	sta ,b -23		# reg-mem int 
+	jmp i [.word L253 ]
+L259:
+	stz ,b -23		# 0->mem int
+	jmp i [.word L253 ]
+L253:
+	lda ,b -23		# opltype oreg
+	jmp i [.word cret ]
+	.comm _buf,062

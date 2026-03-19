@@ -1,0 +1,134 @@
+	.file "453_charptr_diff_as_arg.c"
+	.text
+	.globl _write
+_write:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L257:
+L253:
+L254:
+	lda ,b 5		# opltype oreg
+	sta i [.word _last_n]		# reg-mem int 
+	lda ,b 5		# opltype oreg
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L255 ]
+L255:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.globl _flush
+_flush:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L265:
+L261:
+L262:
+	ldx ,b 2		# opltype oreg
+	ldt ,x 3
+	ldx ,x 4	# umul charptr
+	stt ,b -3
+	stx ,b -2
+	ldd ,b -3
+	std ,b -6
+	ldx ,b 2		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	stt ,b -8
+	stx ,b -7
+	# reg-mem long
+	ldd ,b -6
+	std ,b -10
+	# reg-mem long
+	lda ,b -8
+	sub ,b -10
+	radd sa da
+	sta ,b -63
+	lda ,b -7
+	sub ,b -9
+	add ,b -63
+	sta ,b -60
+	ldd ,b -3
+	std ,b -62
+	saa 01		# opltype char con
+	sta ,b -63
+	jpl i [.word _write]
+L263:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L273:
+L269:
+L270:
+	ldt [.word _buf]
+	rclr dx
+	stt ,b -4
+	stx ,b -3
+	ldt [.word _buf]
+	rclr dx
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -9
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -11
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -13
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -15
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -17
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	copy sb da
+	aaa -(07)
+	sta ,b -63
+	jpl i [.word _flush]
+	ldt i [.word _last_n]		# opltype name
+	saa 05		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L275 ]
+	jmp L272
+L272:
+	saa 01		# opltype char con
+	sta ,b -18		# reg-mem int 
+	jmp i [.word L271 ]
+L275:
+	stz ,b -18		# 0->mem int
+	jmp i [.word L271 ]
+L271:
+	lda ,b -18		# opltype oreg
+	jmp i [.word cret ]
+	.comm _buf,0400
+	.comm _last_n,01

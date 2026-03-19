@@ -245,16 +245,13 @@ L328:
 	stt ,b -120
 	stx ,b -119
 	ldd i [.word LL310_ovf+02]
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da eql sd
+	skp dx eql sd
 	jmp i [.word L325 ]
-	jmp L330
+	skp dt eql sa
+	jmp i [.word L325 ]
+	jmp L332
 L330:
+L332:
 	ldt [.word L327]
 	rclr dx
 	stt ,b -120
@@ -278,8 +275,8 @@ L325:
 	rclr dx
 	copy sa dt
 	lda [.word 0216]
-	jmp L332
-L332:
+	jmp L334
+L334:
 	# opltype char con
 	jpl i [.word cptr_add ]
 	stt ,b -126
@@ -304,7 +301,7 @@ _main:
 	.word 076
 L335:
 L331:
-L334:
+L336:
 	stz ,b -2		# 0->mem int
 	jmp i [.word L333 ]
 L333:

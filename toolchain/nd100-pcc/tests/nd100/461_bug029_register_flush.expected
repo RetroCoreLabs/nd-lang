@@ -1,0 +1,198 @@
+	.text
+	.globl _flush
+_flush:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L257:
+L253:
+L254:
+	ldx ,b 2		# opltype oreg
+	ldt ,x 3
+	ldx ,x 4	# umul charptr
+	stt ,b -3
+	stx ,b -2
+	ldd ,b -3
+	std ,b -6
+	ldx ,b 2		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	stt ,b -8
+	stx ,b -7
+	# reg-mem long
+	ldd ,b -6
+	std ,b -10
+	# reg-mem long
+	lda ,b -8
+	sub ,b -10
+	radd sa da
+	sta ,b -63
+	lda ,b -7
+	sub ,b -9
+	add ,b -63
+	sta ,b -4		# reg-mem int 
+	sta i [.word _result]		# reg-mem int 
+	lda ,b -4		# opltype oreg
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L255 ]
+L255:
+	lda ,b -11		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L265:
+L261:
+L262:
+	stz ,b -9		# 0->mem int
+	lda [.word _buf]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -36
+	stx ,b -35
+	ldd ,b -36
+	std ,b -6
+	ldd ,b -6
+	std ,b -8
+	saa 0100		# opltype char con
+	sta ,b -4		# reg-mem int 
+	stz ,b -3		# 0->mem int
+	copy sb da
+	aaa -(011)
+	rclr dx
+	copy sa dt
+	saa 01		# opltype char con
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	sbyt
+	ldd ,b -8
+	std ,b -11
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -8
+	std ,b -13
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -8
+	std ,b -15
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -8
+	std ,b -17
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -8
+	std ,b -19
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -8
+	std ,b -21
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -8
+	std ,b -23
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -8
+	std ,b -25
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -8
+	std ,b -27
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -8
+	std ,b -29
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -8
+	std ,b -31
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -8
+	std ,b -33
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	copy sb da
+	aaa -(011)
+	sta ,b -63
+	jpl i [.word _flush]
+	ldt i [.word _result]		# opltype name
+	saa 014		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L267 ]
+	jmp L264
+L264:
+	lda i [.word _result]		# opltype name
+	sta ,b -37		# reg-mem int 
+	jmp i [.word L263 ]
+L267:
+	stz ,b -37		# 0->mem int
+	jmp i [.word L263 ]
+L263:
+	lda ,b -37		# opltype oreg
+	jmp i [.word cret ]
+	.comm _buf,040
+	.comm _result,01

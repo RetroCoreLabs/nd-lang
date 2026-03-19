@@ -1,0 +1,197 @@
+	.text
+	.globl _partition
+_partition:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L255:
+L251:
+L252:
+	ldd ,b 2
+	std ,b -4
+	ldd ,b -4
+	std ,b -6
+	ldt ,b -4
+	ldx ,b -3
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -4
+	stx ,b -3
+	ldd ,b -4
+	std ,b -8
+	ldt ,b -4
+	ldx ,b -3
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -4
+	stx ,b -3
+	ldd ,b -4
+	std ,b -10
+	ldt ,b -4
+	ldx ,b -3
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -4
+	stx ,b -3
+	ldd ,b 2
+	std ,b -12
+	ldd ,b 4
+	std ,b -14
+	# reg-mem long
+	ldd ,b -12
+	std ,b -16
+	# reg-mem long
+	lda ,b -14
+	sub ,b -16
+	radd sa da
+	sta ,b -63
+	lda ,b -13
+	sub ,b -15
+	add ,b -63
+	sta ,b -2		# reg-mem int 
+	copy sa dt
+	saa 012		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L257 ]
+	jmp L254
+L254:
+	saa 01		# opltype char con
+	sta ,b -17		# reg-mem int 
+	jmp i [.word L253 ]
+L257:
+	ldd ,b 2
+	std ,b -20
+	ldd ,b -4
+	std ,b -22
+	# reg-mem long
+	ldd ,b -20
+	std ,b -24
+	# reg-mem long
+	lda ,b -22
+	sub ,b -24
+	radd sa da
+	sta ,b -63
+	lda ,b -21
+	sub ,b -23
+	add ,b -63
+	sta ,b -2		# reg-mem int 
+	copy sa dt
+	saa 03		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L259 ]
+	jmp L256
+L256:
+	saa 02		# opltype char con
+	sta ,b -17		# reg-mem int 
+	jmp i [.word L253 ]
+L259:
+	stz ,b -17		# 0->mem int
+	jmp i [.word L253 ]
+L253:
+	lda ,b -17		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L267:
+L263:
+L264:
+	ldt [.word _arr]
+	rclr dx
+	stt ,b -3
+	stx ,b -2
+	ldd ,b -3
+	std ,b -5
+	ldd ,b -5
+	std ,b -7
+	ldt ,b -5
+	ldx ,b -4
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -5
+	std ,b -9
+	ldt ,b -5
+	ldx ,b -4
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -5
+	std ,b -11
+	ldt ,b -5
+	ldx ,b -4
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -5
+	std ,b -13
+	ldt ,b -5
+	ldx ,b -4
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -5
+	std ,b -15
+	ldt ,b -5
+	ldx ,b -4
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -5
+	std ,b -17
+	ldt ,b -5
+	ldx ,b -4
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -5
+	std ,b -19
+	ldt ,b -5
+	ldx ,b -4
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -5
+	std ,b -21
+	ldt ,b -5
+	ldx ,b -4
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -5
+	std ,b -23
+	ldt ,b -5
+	ldx ,b -4
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -5
+	std ,b -25
+	ldt ,b -5
+	ldx ,b -4
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -5
+	std ,b -61
+	ldd ,b -3
+	std ,b -63
+	jpl i [.word _partition]
+	sta ,b -26		# reg-mem int 
+	jmp i [.word L265 ]
+L265:
+	lda ,b -26		# opltype oreg
+	jmp i [.word cret ]
+	.comm _arr,062

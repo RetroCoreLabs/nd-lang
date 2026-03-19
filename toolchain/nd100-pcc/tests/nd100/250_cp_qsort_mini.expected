@@ -89,16 +89,13 @@ L269:
 	ldt ,b -5
 	ldx ,b -4
 	ldd ,b -26
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da ueq sd
+	skp dx eql sd
+	jmp i [.word L266 ]
+	skp dt ueq sa
 	jmp i [.word L271 ]
-	jmp L266
+	jmp L268
 L266:
+L268:
 	lda i [.word _qsz]		# opltype name
 	sta ,b -8		# reg-mem int 
 L277:
@@ -141,11 +138,11 @@ L275:
 	sta ,b -8		# reg-mem int 
 	skp da eql 0
 	jmp i [.word L277 ]
-	jmp L268
+	jmp L270
 L263:
 L271:
 L273:
-L268:
+L270:
 	jmp i [.word cret ]
 	.globl _main
 _main:

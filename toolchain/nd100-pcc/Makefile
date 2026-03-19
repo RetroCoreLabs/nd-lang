@@ -35,6 +35,16 @@ tests: all
 	@echo "===> tests/nd100 (menu test)"
 	@tests/nd100/build_menu_test.sh
 
+docs: tools/pcc-docgen
+	mkdir -p docs/pcc-nd100-backend
+	tools/pcc-docgen --srcdir=. --outdir=docs/pcc-nd100-backend
+
+tools/pcc-docgen: tools/pcc-docgen.c
+	$(CC) -O2 -Wall -Wno-format-truncation -o $@ $<
+
+clean-docs:
+	rm -rf docs/pcc-nd100-backend tools/pcc-docgen
+
 distclean:
 	@for subdir in $(DIST_SUBDIRS); do \
 		_nextdir_=$${_thisdir_+$$_thisdir_/}$$subdir; \

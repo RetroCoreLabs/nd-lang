@@ -1,0 +1,109 @@
+	.file "443_explicit_cast_charptr_arg.c"
+	.text
+	.globl _my_copy
+_my_copy:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L253:
+L249:
+L250:
+	lda ,b 2		# opltype oreg
+	sta ,b -2		# reg-mem int 
+	lda ,b 4		# opltype oreg
+	sta ,b -3		# reg-mem int 
+	lda ,b 6		# opltype oreg
+	sha -01
+	sta ,b -4		# reg-mem int 
+L255:
+	lda ,b -4		# opltype oreg
+	sta ,b -5		# reg-mem int 
+	lda ,b -4		# opltype oreg
+	aaa -(01)
+	sta ,b -4		# reg-mem int 
+	ldt ,b -5		# opltype oreg
+	saa 00		# opltype char con
+	skp da lst st
+	jmp i [.word L257 ]
+	jmp L252
+L252:
+	lda ,b -3		# opltype oreg
+	sta ,b -6		# reg-mem int 
+	min ,b -3	# int *
+	lda ,b -2		# opltype oreg
+	sta ,b -7		# reg-mem int 
+	min ,b -2	# int *
+	ldx ,b -7		# opltype oreg
+	lda ,x 0		# umul
+	ldx ,b -6		# opltype oreg
+	sta ,x 0		# reg-mem int 
+	jmp i [.word L255 ]
+L251:
+L257:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L269:
+L265:
+L266:
+	saa 0144		# opltype char con
+	sta i [.word _src]		# reg-mem int 
+	lda [.word 0310]
+	jmp L268
+L268:
+	# opltype char con
+	sta i [.word _src+01]		# reg-mem int 
+	stz i [.word _dst]		# 0->mem int
+	stz i [.word _dst+01]		# 0->mem int
+	lda [.word _src]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -4
+	stx ,b -3
+	lda [.word _dst]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -6
+	stx ,b -5
+	saa 04		# opltype char con
+	sta ,b -59
+	ldd ,b -6
+	std ,b -61
+	ldd ,b -4
+	std ,b -63
+	jpl i [.word _my_copy]
+	ldt i [.word _dst]		# opltype name
+	saa 0144		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L271 ]
+	jmp L270
+L270:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L267 ]
+L271:
+	ldt i [.word _dst+01]		# opltype name
+	lda [.word 0310]
+	jmp L272
+L272:
+	# opltype char con
+	skp dt ueq sa
+	jmp i [.word L273 ]
+	jmp L274
+L274:
+	saa 02		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L267 ]
+L273:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L267 ]
+L267:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.local _src
+	.comm _src,04
+	.local _dst
+	.comm _dst,04

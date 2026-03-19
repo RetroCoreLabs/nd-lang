@@ -1,0 +1,154 @@
+	.text
+	.globl _write
+_write:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L257:
+L253:
+L254:
+	lda ,b 5		# opltype oreg
+	sta i [.word _last_n]		# reg-mem int 
+	lda ,b 5		# opltype oreg
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L255 ]
+L255:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.globl _flsbuf
+_flsbuf:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L265:
+L261:
+L262:
+	ldx ,b 3		# opltype oreg
+	ldt ,x 3
+	ldx ,x 4	# umul charptr
+	stt ,b -3
+	stx ,b -2
+	ldx ,b 3		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -10
+	stx ,b -9
+	ldx ,b 3		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	stt ,b -7
+	stx ,b -6
+	ldt ,b 3		# opltype oreg
+	ldd ,b -10
+	copy st dx
+	std ,x 1
+	lda ,b 2		# opltype oreg
+	sat 0377
+	rand st da
+	ldt ,b -7
+	ldx ,b -6
+	sbyt
+	ldd ,b -3
+	std ,b -12
+	ldx ,b 3		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	stt ,b -14
+	stx ,b -13
+	# reg-mem long
+	ldd ,b -12
+	std ,b -16
+	# reg-mem long
+	lda ,b -14
+	sub ,b -16
+	radd sa da
+	sta ,b -63
+	lda ,b -13
+	sub ,b -15
+	add ,b -63
+	sta ,b -5		# reg-mem int 
+	sta ,b -60
+	ldd ,b -3
+	std ,b -62
+	saa 01		# opltype char con
+	sta ,b -63
+	jpl i [.word _write]
+	sta ,b -4		# reg-mem int 
+	ldd ,b -3
+	std ,b -18
+	ldt ,b 3		# opltype oreg
+	ldd ,b -18
+	copy st dx
+	std ,x 1
+	lda ,b 2		# opltype oreg
+	sta ,b -19		# reg-mem int 
+	jmp i [.word L263 ]
+L263:
+	lda ,b -19		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L273:
+L269:
+L270:
+	stz ,b -9		# 0->mem int
+	ldt [.word _buf]
+	rclr dx
+	stt ,b -6
+	stx ,b -5
+	ldt [.word _buf]
+	rclr dx
+	stt ,b -8
+	stx ,b -7
+	lda [.word 01000]		# opltype
+	sta ,b -4		# reg-mem int 
+	stz ,b -3		# 0->mem int
+	copy sb da
+	aaa -(011)
+	rclr dx
+	copy sa dt
+	saa 01		# opltype char con
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	sbyt
+	copy sb da
+	aaa -(011)
+	sta ,b -62
+	saa 0101		# opltype char con
+	sta ,b -63
+	jpl i [.word _flsbuf]
+	ldt i [.word _last_n]		# opltype name
+	saa 01		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L275 ]
+	jmp L272
+L272:
+	lda i [.word _last_n]		# opltype name
+	aaa 012
+	sta ,b -10		# reg-mem int 
+	jmp i [.word L271 ]
+L275:
+	stz ,b -10		# 0->mem int
+	jmp i [.word L271 ]
+L271:
+	lda ,b -10		# opltype oreg
+	jmp i [.word cret ]
+	.comm _buf,0400
+	.comm _last_n,01

@@ -69,16 +69,15 @@ L259:
 	ldt i [.word LL252_ovf+011]
 	ldx i [.word LL252_ovf+012]
 	ldd i [.word LL252_ovf+01]
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da mlst sd
+	skp da mgre st
 	jmp i [.word L263 ]
-	jmp L258
+	skp dt mgre sa
+	jmp i [.word L258 ]
+	skp dx mlst sd
+	jmp i [.word L263 ]
+	jmp L260
 L258:
+L260:
 	saa 01		# opltype char con
 	sta i [.word _result]		# reg-mem int 
 	jmp i [.word L265 ]

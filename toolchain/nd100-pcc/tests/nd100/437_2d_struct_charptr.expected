@@ -109,16 +109,13 @@ L274:
 	ldt i [.word _table]
 	ldx i [.word _table+01]
 	ldd ,b -8
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da ueq sd
+	skp dx eql sd
+	jmp i [.word L276 ]
+	skp dt ueq sa
 	jmp i [.word L281 ]
-	jmp L276
+	jmp L278
 L276:
+L278:
 	saa 01		# opltype char con
 	sta ,b -13		# reg-mem int 
 	jmp i [.word L275 ]
@@ -130,16 +127,13 @@ L281:
 	ldt i [.word _table+054]
 	ldx i [.word _table+055]
 	ldd ,b -12
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da ueq sd
+	skp dx eql sd
+	jmp i [.word L280 ]
+	skp dt ueq sa
 	jmp i [.word L283 ]
-	jmp L278
-L278:
+	jmp L282
+L280:
+L282:
 	saa 02		# opltype char con
 	sta ,b -13		# reg-mem int 
 	jmp i [.word L275 ]
@@ -151,16 +145,13 @@ L283:
 	ldt i [.word _table+026]
 	ldx i [.word _table+027]
 	ldd ,b -18
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da ueq sd
+	skp dx eql sd
+	jmp i [.word L284 ]
+	skp dt ueq sa
 	jmp i [.word L285 ]
-	jmp L280
-L280:
+	jmp L286
+L284:
+L286:
 	saa 03		# opltype char con
 	sta ,b -13		# reg-mem int 
 	jmp i [.word L275 ]

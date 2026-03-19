@@ -1421,83 +1421,19 @@ zzzcode(NODE *p, int c)
 		}
 		break;
 
-	case 'v': /* char ptr comparison via scalar byte addresses */
+	case 'v': /* char ptr comparison via word-by-word */
 		/*
-		 * Convert AD and TX byte ptrs to scalar byte addrs.
-		 * Register-only: no memory scratch needed.
+		 * Compare two char pointers word-by-word.
+		 * MSW = word address (A/T), LSW = byte offset (D/X).
+		 * Same register layout as long in BREG pairs, so
+		 * reuse twolcomp which does MSW-first comparison.
 		 *
-		 * Step 1: AD byte addr = A*2 + D, save in D.
-		 * Step 2: TX byte addr = T*2 + X, result in A.
-		 * After: A = TX_byte_addr, D = AD_byte_addr.
-		 *
-		 * SKP format: skp <dr> <cond> <sr>
+		 * This replaces the old sha-zin-1 byte-address
+		 * conversion which overflows for word addresses
+		 * >= 32768 (0x8000): word_addr*2 wraps to 0 in
+		 * 16 bits, causing false NULL matches (Bug #91).
 		 */
-		{
-			int lab;
-			const char *ld, *ls, *rd, *rs;
-
-			/* AD byte addr: A<<1 + D -> save in D */
-			printf("\tsha zin 1\n");
-			printf("\tradd sd da\n");
-			printf("\tcopy sa dd\n");
-			/* TX byte addr: T<<1 + X -> result in A */
-			printf("\tcopy st da\n");
-			printf("\tsha zin 1\n");
-			printf("\tradd sx da\n");
-			/*
-			 * A = TX_byte_addr, D = AD_byte_addr.
-			 * If left is RegAD: left=D, right=A.
-			 * If left is RegTX: left=A, right=D.
-			 */
-			if (regno(getlr(p, 'L')) == RegAD) {
-				ld = "dd"; ls = "sd";
-				rd = "da"; rs = "sa";
-			} else {
-				ld = "da"; ls = "sa";
-				rd = "dd"; rs = "sd";
-			}
-			/* skip when condition FALSE */
-			switch (p->n_op) {
-			case EQ:
-				printf("\tskp %s ueq %s\n", ld, rs);
-				break;
-			case NE:
-				printf("\tskp %s eql %s\n", ld, rs);
-				break;
-			case LT:
-				printf("\tskp %s gre %s\n", ld, rs);
-				break;
-			case LE:
-				printf("\tskp %s lst %s\n", rd, ls);
-				break;
-			case GT:
-				printf("\tskp %s gre %s\n", rd, ls);
-				break;
-			case GE:
-				printf("\tskp %s lst %s\n", ld, rs);
-				break;
-			case ULT:
-				printf("\tskp %s mgre %s\n", ld, rs);
-				break;
-			case ULE:
-				printf("\tskp %s mlst %s\n", rd, ls);
-				break;
-			case UGT:
-				printf("\tskp %s mgre %s\n", rd, ls);
-				break;
-			case UGE:
-				printf("\tskp %s mlst %s\n", ld, rs);
-				break;
-			default:
-				comperr("bad op in Zv: %d", p->n_op);
-			}
-			printf("\t  jmp i [.word " LABFMT " ]\n",
-			    p->n_label);
-			/* literal fence */
-			lab = getlab2();
-			printf("\tjmp " LABFMT "\n", lab);
-			deflab(lab);
-		}
+		twolcomp(p);
 		break;
 
 	case 'Z': /* compare long against 0 */

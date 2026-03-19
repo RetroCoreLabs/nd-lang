@@ -1,0 +1,136 @@
+	.text
+	.globl _sprintf
+_sprintf:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L255:
+L251:
+L252:
+	saa 012		# opltype char con
+	sta ,b -3		# reg-mem int 
+	ldd ,b 2
+	std ,b -8
+	lda [.word 077777]		# opltype
+	sta ,b -9		# reg-mem int 
+	copy sb da
+	aaa -(011)
+	sta ,b -60
+	copy sb da
+	aaa 06
+	sta ,b -61
+	ldd ,b 4
+	std ,b -63
+	jpl i [.word __doprnt]
+	ldt ,b -8
+	ldx ,b -7
+	saa 00		# opltype char con
+	sbyt
+	ldd ,b 2
+	std ,b -12
+	ldd ,b -8
+	std ,b -14
+	# reg-mem long
+	ldd ,b -12
+	std ,b -16
+	# reg-mem long
+	lda ,b -14
+	sub ,b -16
+	radd sa da
+	sta ,b -63
+	lda ,b -13
+	sub ,b -15
+	add ,b -63
+	sta ,b -10		# reg-mem int 
+	sta ,b -17		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -17		# opltype oreg
+	jmp i [.word cret ]
+	.globl __doprnt
+__doprnt:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L263:
+L259:
+L260:
+	ldx ,b 5		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldx ,b 5		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	stt ,b -3
+	stx ,b -2
+	ldt ,b 5		# opltype oreg
+	ldd ,b -8
+	copy st dx
+	std ,x 1
+	ldt ,b -3
+	ldx ,b -2
+	saa 0110		# opltype char con
+	sbyt
+	ldx ,b 5		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -10
+	stx ,b -9
+	ldx ,b 5		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	stt ,b -5
+	stx ,b -4
+	ldt ,b 5		# opltype oreg
+	ldd ,b -10
+	copy st dx
+	std ,x 1
+	ldt ,b -5
+	ldx ,b -4
+	saa 0151		# opltype char con
+	sbyt
+L261:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L271:
+L267:
+L268:
+	ldt [.word L273]
+	rclr dx
+	stt ,b -61
+	stx ,b -60
+	ldt [.word _result]
+	rclr dx
+	stt ,b -63
+	stx ,b -62
+	jpl i [.word _sprintf]
+	sta ,b -2		# reg-mem int 
+	copy sa dt
+	saa 02		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L275 ]
+	jmp L270
+L270:
+	saa 01		# opltype char con
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L269 ]
+L275:
+	stz ,b -3		# 0->mem int
+	jmp i [.word L269 ]
+L269:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.comm _result,062
+	.data
+L273:
+	.ascii "test\0"

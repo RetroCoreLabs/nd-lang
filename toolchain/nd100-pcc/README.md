@@ -22,13 +22,14 @@ into a **working compiler** that passes all 123 tests at every level
 
 | Area | Original (ragge) | This fork |
 |------|-------------------|-----------|
-| **Code-gen templates** (`table.c`) | 680 lines, partial | 895 lines, 121 templates covering all C operators |
-| **Backend** (`local.c`, `local2.c`, `code.c`, `order.c`) | Basic scaffolding | Full calling convention, char/byte handling, branch relaxation, struct-by-value args, struct return by value |
+| **Code-gen templates** (`table.c`) | 680 lines, partial | 1,900+ lines, 208 templates covering all C operators |
+| **Backend** (`local.c`, `local2.c`, `code.c`, `order.c`) | Basic scaffolding | Full calling convention, char/byte handling, branch relaxation, struct-by-value args, struct return by value, classb pressure reduction |
 | **Peephole optimizer** (`cc2/cc2.nd100.c`) | 533 lines, minimal | 957 lines with fence removal, store-load forwarding, dead-store elimination |
-| **Runtime library** (`lib/nd100/`) | None | 9 assembly files (crt0, csav/cret, shifts, byte-pointer helpers) |
-| **Test suite** (`tests/nd100/`) | None | 123 C test programs, 3-level test runner (compile/assemble/run) |
-| **Documentation** (`docs/`) | None | 8 technical guides (~9,800 lines) |
-| **Bug fixes** | -- | 40 documented fixes across assembler, compiler, and toolchain |
+| **Runtime library** (`lib/nd100/`) | None | 9+ assembly files (crt0, csav/cret, shifts, byte-pointer helpers, long div/mul/rem) |
+| **Test suite** (`tests/nd100/`) | None | 469 C test programs, 3-level test runner (compile/assemble/run) |
+| **Documentation** (`docs/`) | None | 15 auto-generated backend docs + 8 design guides |
+| **Docgen tool** (`tools/pcc-docgen.c`) | None | Parses source to generate backend reference documentation (`make docs`) |
+| **Bug fixes** | -- | 91 documented fixes across assembler, compiler, and toolchain |
 
 ### Key problems solved
 
@@ -132,7 +133,7 @@ tests/nd100/run_tests.sh hello
 tests/nd100/run_tests.sh --level=run --quiet
 ```
 
-**Current status:** 123 PASS, 0 XFAIL at all levels.
+**Current status:** 469 PASS, 3 XFAIL at all levels.
 
 This includes a stress test (`menu_test`) -- a 530-line interactive menu system
 that exercises functions, structs, arrays, strings, arithmetic, and control flow.
@@ -153,34 +154,73 @@ The menu test requires the full toolchain: ND-100 assembler, linker and libc
 ## Project Structure
 
 ```
-arch/nd100/          ND-100 backend (3,366 lines)
+arch/nd100/          ND-100 backend
   macdefs.h            Register definitions, type sizes, classes
-  table.c              Code-generation templates (121 entries)
+  table.c              Code-generation templates (208 entries with @doc annotations)
   local2.c             Zzzcode dispatch, prologue/epilogue, COLORMAP
-  local.c              First-pass AST rewrites for ND-100 constraints
+  local.c              First-pass AST rewrites, classb_reduce()
   code.c               Calling convention, stack frame setup
   order.c              Evaluation ordering, operand placement
 
 cc2/cc2.nd100.c      Peephole optimizer (957 lines)
 
-lib/nd100/           Runtime assembly stubs (319 lines)
+lib/nd100/           Runtime assembly stubs
   crt0.s               Program entry point
   csav.s / cret.s      Function prologue / epilogue
   __lsh.s / __rsh.s    Left / arithmetic right shift
   __ursh.s             Unsigned (zero-input) right shift
   cptr_add.s           Byte-pointer addition
   cptr_sub.s           Byte-pointer subtraction
-  cptr_norm.s          Byte-pointer normalization
+
+tools/pcc-docgen.c   Documentation generator (parses source, emits Markdown)
 
 cc/ccom/             Compiler frontend + backend
 cc/cpp/              C preprocessor
 mip/                 Machine-independent pass (register allocator, pattern matcher)
 common/              Shared utilities (softfloat, compat)
-tests/nd100/         Test suite (123 tests)
-docs/                Technical documentation
+tests/nd100/         Test suite (469 tests)
+docs/                Design guides + generated backend reference
 ```
 
 ## Documentation
+
+### Generated Backend Reference
+
+The [PCC ND-100 Backend Reference](docs/pcc-nd100-backend/index.md) is a
+15-document set auto-generated from the compiler source by `tools/pcc-docgen.c`.
+It covers every code-generation template, zzzcode, key function, register model,
+and the char pointer system.  Regenerate after modifying the backend:
+
+```sh
+make docs          # build tools/pcc-docgen and generate docs/pcc-nd100-backend/
+make clean-docs    # remove generated docs and binary
+```
+
+The generator parses `arch/nd100/table.c`, `local2.c`, `local.c`, `code.c`,
+`order.c`, `macdefs.h`, `mip/pass2.h`, `mip/node.h`, and `cc2/cc2.nd100.c`
+to extract templates, zzzcodes, functions, operators, shapes, types, and
+peephole rules.  Templates annotated with `@doc` / `@example` comments in
+`table.c` get human-readable headings; unannotated ones get auto-generated
+titles.
+
+| Document | Contents |
+|----------|----------|
+| [01 Pipeline](docs/pcc-nd100-backend/01-pipeline.md) | C source to assembly flowchart |
+| [02 Two-Pass Architecture](docs/pcc-nd100-backend/02-two-pass.md) | Pass 1 (frontend) and Pass 2 (backend) data flow |
+| [03 Template Matching](docs/pcc-nd100-backend/03-matching.md) | How PCC picks templates via qtable, shapes, and scoring |
+| [04 Template Reference](docs/pcc-nd100-backend/04-templates.md) | All ~208 table.c entries with NEEDS expansion and annotated assembly |
+| [05 Template Format](docs/pcc-nd100-backend/05-template-format.md) | How to read template strings (AL, ZX, UL, CR, etc.) |
+| [06 Zzzcode Reference](docs/pcc-nd100-backend/06-zzzcodes.md) | All 44 zzzcode letters with cross-references to templates |
+| [07 Key Functions](docs/pcc-nd100-backend/07-functions.md) | Important backend functions with file/line locations |
+| [08 Operators and Types](docs/pcc-nd100-backend/08-operators.md) | All operator codes, shapes, types, cookies, and rewrites |
+| [09 Register Model](docs/pcc-nd100-backend/09-registers.md) | A/D/T/X registers, pairs, classes, and overlap |
+| [10 OREG Formation](docs/pcc-nd100-backend/10-oreg.md) | How UMUL nodes become register+offset addressing |
+| [11 Char Pointer System](docs/pcc-nd100-backend/11-charptr.md) | 2-word byte pointers, CLASSB pressure, classb_reduce |
+| [12 Spill Mechanism](docs/pcc-nd100-backend/12-spill.md) | Static .bss overflow for large stack frames |
+| [13 Peephole Optimizer](docs/pcc-nd100-backend/13-peephole.md) | cc2 optimization passes |
+| [Glossary](docs/pcc-nd100-backend/glossary.md) | PCC-specific terminology |
+
+### Design Guides
 
 Detailed technical guides covering the design decisions, challenges, and
 solutions encountered while bringing up a C compiler for a word-addressed
@@ -195,7 +235,7 @@ solutions encountered while bringing up a C compiler for a word-addressed
 | [Byte Pointer Strategy](docs/nd100-byte-pointer-strategy.md) | Deep dive into the char pointer problem -- explores seven options for byte access on a word-addressed architecture and explains the chosen TX-pair approach |
 | [Byte Operation Challenges](docs/nd100-byte-challenges.md) | Technical reference for the mismatches between C's byte model and the ND-100 memory architecture, with worked examples |
 | [Stack Frames and Calling Convention](docs/nd100-stack-frames.md) | How the compiler creates, uses, and tears down stack frames -- the 64-word fixed frame, csav/cret helpers, and why the L register is free for general use |
-| [Bug Fix Log](docs/nd100-assembler-fixes.md) | All 40 bug fixes documented during development, covering the assembler, compiler templates, runtime helpers, and toolchain integration |
+| [Bug Fix Log](docs/nd100-assembler-fixes.md) | All 91 bug fixes documented during development, covering the assembler, compiler templates, runtime helpers, and toolchain integration |
 
 ## Supported Architectures
 

@@ -47,15 +47,18 @@ struct optab table[] = {
 /*
  * Conversions.
  */
-/* (u)char to (u)int */
-/* signed char is sign extended when loaded into reg */
+/* @doc char to int (no-op, char already in full register)
+ * @example int x = (int)c;
+ */
 { SCONV,	INAREG,
 	SAREG,	TCHAR|TUCHAR,
 	SAREG,	TINT|TUNSIGNED,
 		0,	RLEFT,
 		"",	},
 
-/* signed char -> (u)long: sign-extend 16->32 same as int->long */
+/* @doc signed char to long (sign-extend via rclr/bskp/rdcr)
+ * @example long x = (long)c;
+ */
 { SCONV,	INBREG,
 	SAREG,	TCHAR,
 	SBREG,	TLONG|TULONG,
@@ -65,41 +68,53 @@ struct optab table[] = {
 		"	bskp zro 0170 dd\n"
 		"	  rdcr da\n",	},
 
-/* unsigned char -> (u)long: zero-extend 16->32 same as uint->ulong */
+/* @doc unsigned char to long (zero-extend, just clear MSW)
+ * @example unsigned long x = (unsigned long)uc;
+ */
 { SCONV,	INBREG,
 	SAREG,	TUCHAR,
 	SBREG,	TLONG|TULONG,
 		NEEDS(NREG(B,1), NSL(B), NLEFT(RegD)),	RESC1,
 		"	rclr da\n",	},
 
+/* @doc int/pointer to int (no-op, same size)
+ * @example int x = (int)ptr;
+ */
 { SCONV,	INAREG,
 	SAREG,	TINT|TUNSIGNED|TPOINT,
 	SAREG,	TINT|TUNSIGNED,
 		0,	RLEFT,
 		"",	},
 
-/* (u)long -> (u)long */
+/* @doc long to long (no-op, same type)
+ */
 { SCONV,	INBREG,
 	SBREG,	TLONG|TULONG,
 	SBREG,	TLONG|TULONG,
 		0,	RLEFT,
 		"",	},
 
-/* charptr -> (u)long: both are CLASSB pairs, reinterpret */
+/* @doc char pointer to long (reinterpret CLASSB pair)
+ * @example long x = (long)cp;
+ */
 { SCONV,	INBREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SBREG,	TLONG|TULONG,
 		0,	RLEFT,
 		"",	},
 
-/* (u)long -> int */
+/* @doc long to int (take LSW from register pair)
+ * @example int x = (int)l;
+ */
 { SCONV,	INAREG,
 	SBREG,	TLONG|TULONG,
 	SAREG,	TWORD,
 		NEEDS(NREG(A,1), NSL(A), NRES(RegD)),	RESC1,
 		"", },
 
-/* int -> (u)long */
+/* @doc signed int to long (sign-extend via rclr/bskp/rdcr)
+ * @example long x = (long)i;
+ */
 { SCONV,	INBREG,
 	SAREG,	TSWORD,
 	SBREG,	TLONG|TULONG,
@@ -109,7 +124,9 @@ struct optab table[] = {
 		"	bskp zro 0170 dd\n"
 		"	  rdcr da\n",	},
 
-/* int -> uchar */
+/* @doc int to unsigned char (mask low byte with AND 0377)
+ * @example unsigned char c = (unsigned char)i;
+ */
 { SCONV,	INAREG,
 	SAREG,	TWORD,
 	SAREG,	TCHAR|TUCHAR,
@@ -117,22 +134,27 @@ struct optab table[] = {
 		"	saZA 0377\n"
 		"	rand sZA dZD\n", },
 
-/* unsigned int -> (u)long */
+/* @doc unsigned int to long (zero-extend, just clear MSW)
+ * @example unsigned long x = (unsigned long)u;
+ */
 { SCONV,	INBREG,
 	SAREG,	TUWORD,
 	SBREG,	TLONG|TULONG,
 		NEEDS(NREG(B,1), NSL(B), NLEFT(RegD)),	RESC1,
 		"	rclr da\n", },
 
-/* (u)long in memory -> int: load LSW (NEVER(RegD): ldd is double!) */
+/* @doc long in memory to int (load LSW only)
+ * @example int x = (int)stack_long;
+ */
 { SCONV,	INAREG,
 	SOREG,	TLONG|TULONG,
 	SAREG,	TWORD,
 		NEEDS(NREG(A,1), NEVER(RegD)),	RESC1,
 		"Zf\tldZA UL\t\t# (u)long mem -> int\n", },
 
-/* (u)long in memory -> (u)char: load LSW, mask to byte */
-/* ZA=RESC1 (value), Za=RESC2 (mask); no SAD instr, so NEVER(RegD) */
+/* @doc long in memory to char (load LSW, mask to byte)
+ * @example char c = (char)stack_long;
+ */
 { SCONV,	INAREG,
 	SOREG,	TLONG|TULONG,
 	SAREG,	TCHAR|TUCHAR,
@@ -144,7 +166,9 @@ struct optab table[] = {
 /*
  * Floating point conversions.
  */
-/* int in memory -> double: load to A, NLZ */
+/* @doc int to double (NLZ fixed-to-float instruction)
+ * @example double d = (double)i;
+ */
 { SCONV,	INCREG,
 	SOREG|SNAME,	TWORD,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
@@ -152,21 +176,27 @@ struct optab table[] = {
 		"	lda AL\n"
 		"	nlz 020\n", },
 
-/* long in memory -> double: Zm zzzcode handles 32-bit conversion */
+/* @doc long to double (32-bit conversion via Zm zzzcode)
+ * @example double d = (double)l;
+ */
 { SCONV,	INCREG,
 	SOREG|SNAME,	TLONG|TULONG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NREG(C,1), NRES(RegADT)),	RESC1,
 		"Zm", },
 
-/* double -> int in A: DNZ */
+/* @doc double to int (DNZ float-to-fixed instruction)
+ * @example int i = (int)d;
+ */
 { SCONV,	INAREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SAREG,	TWORD,
 		NEEDS(NREG(A,1), NLEFT(RegADT), NRES(RegA)),	RESC1,
 		"	dnz -020\n", },
 
-/* double -> long: DNZ to int, sign-extend to 32-bit AD */
+/* @doc double to long (DNZ then sign-extend to 32-bit AD)
+ * @example long l = (long)d;
+ */
 { SCONV,	INBREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SBREG,	TLONG|TULONG,
@@ -177,42 +207,52 @@ struct optab table[] = {
 		"	bskp zro 070 dd\n"
 		"	  radd cm1 cld ad1 sa da\n", },
 
-/* double in memory -> double in FP reg: load via LDF */
+/* @doc double in memory to double register (LDF load)
+ * @example double d = stack_double;
+ */
 { SCONV,	INCREG,
 	SOREG|SNAME,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NREG(C,1), NRES(RegADT)),	RESC1,
 		"	ldf AL\n", },
 
-/* float -> float (same format, no-op) */
+/* @doc float to float (no-op, same format) */
 { SCONV,	INCREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		0,	RLEFT,
 		"", },
 
-/* word ptr to word ptr (int/struct/union pointer casts - no-op) */
+/* @doc word pointer to word pointer (no-op cast)
+ * @example struct foo *p = (struct foo *)q;
+ */
 { PCONV,	INAREG,
 	SAREG,	TPOINT|TWORD,
 	SAREG,	TPOINT|TWORD,
 		0,	RLEFT,
 		"",	},
 
-/* char ptr to char ptr */
+/* @doc char pointer to char pointer (no-op, both CLASSB)
+ * @example char *p = (char *)q;
+ */
 { PCONV,	INBREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 		0,	RLEFT,
 		"",	},
 
-/* char ptr to word ptr */
+/* @doc char pointer to word pointer (extract word address from TX)
+ * @example int *p = (int *)cp;
+ */
 { PCONV,	INAREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SAREG,	TPOINT|TWORD,
 		NEEDS(NREG(A, 1)),	RESC1,
 		"	copy sZI dA1 # cp2wp\n",	},
 
-/* word ptr / int to char ptr: T=word_addr, X=0 */
+/* @doc word pointer to char pointer (T=word_addr, X=0)
+ * @example char *cp = (char *)p;
+ */
 { PCONV,	INBREG,
 	SAREG,	TPOINT|TWORD,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
@@ -224,36 +264,54 @@ struct optab table[] = {
  * Zw zzzcode emits the branch logic.
  * Right operand from memory (only 1 CREG available).
  */
+/* @doc FP == (subtract and test zero via Zw)
+ * @example if (d1 == d2)
+ */
 { EQ,	FOREFF|FORCC,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SNAME|SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT)),	RNOP,
 		"	fsb AR	# fp cmp\nZw", },
 
+/* @doc FP != (subtract and test non-zero via Zw)
+ * @example if (d1 != d2)
+ */
 { NE,	FOREFF|FORCC,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SNAME|SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT)),	RNOP,
 		"	fsb AR	# fp cmp\nZw", },
 
+/* @doc FP < (subtract and test sign via Zw)
+ * @example if (d1 < d2)
+ */
 { LT,	FOREFF|FORCC,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SNAME|SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT)),	RNOP,
 		"	fsb AR	# fp cmp\nZw", },
 
+/* @doc FP <= (subtract and test sign/zero via Zw)
+ * @example if (d1 <= d2)
+ */
 { LE,	FOREFF|FORCC,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SNAME|SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT)),	RNOP,
 		"	fsb AR	# fp cmp\nZw", },
 
+/* @doc FP > (subtract and test sign via Zw)
+ * @example if (d1 > d2)
+ */
 { GT,	FOREFF|FORCC,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SNAME|SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT)),	RNOP,
 		"	fsb AR	# fp cmp\nZw", },
 
+/* @doc FP >= (subtract and test sign/zero via Zw)
+ * @example if (d1 >= d2)
+ */
 { GE,	FOREFF|FORCC,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SNAME|SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
@@ -263,44 +321,63 @@ struct optab table[] = {
 /*
  * logops
  */
-/* char ptr EQ/NE: convert to scalar byte addrs, compare */
+/* @doc char pointer equality (word-by-word comparison via Zv)
+ * @example if (cp1 == cp2)
+ */
 { EQ,	FOREFF,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 		0,	RNOP,
 		"Zv", },
 
+/* @doc char pointer inequality (word-by-word comparison via Zv)
+ * @example if (cp1 != cp2)
+ */
 { NE,	FOREFF,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 		0,	RNOP,
 		"Zv", },
 
-/* char pointer null check: test word address (MSW) only */
+/* @doc char pointer == NULL (test word address only)
+ * @example if (cp == NULL)
+ */
 { EQ,	FOREFF,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SZERO,	TANY,
 		0,	RNOP,
 		"ZF", },
 
+/* @doc char pointer != NULL (test word address only)
+ * @example if (cp != NULL)
+ */
 { NE,	FOREFF,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SZERO,	TANY,
 		0,	RNOP,
 		"	skp dAL eql 0\n	  jmp i [.word LC ]\nZq", },
 
+/* @doc int/pointer == 0 test
+ * @example if (x == 0)
+ */
 { EQ,	FOREFF,
 	SAREG,	TWORD|TPOINT,
 	SZERO,	TANY,
 		0,	RNOP,
 		"ZF",	},
 
+/* @doc int/pointer equality (register vs register)
+ * @example if (a == b)
+ */
 { EQ,	FOREFF,
 	SAREG,	TPOINT|TWORD,
 	SAREG,	TPOINT|TWORD,
 		0,	RNOP,
 		"	skp dAL ueq sAR\n	  jmp i [.word LC ]\nZq", },
 
+/* @doc long == 0 (OR both halves, test result)
+ * @example if (l == 0L)
+ */
 { EQ,	FOREFF,
 	SBREG,	TLONG|TULONG,
 	SZERO,	TANY,
@@ -310,19 +387,27 @@ struct optab table[] = {
 		"	skp dA1 ueq 0\n"
 		"	  jmp i [.word LC ]\nZq", },
 
+/* @doc int/pointer inequality (register vs register)
+ * @example if (a != b)
+ */
 { NE,	FOREFF,
 	SAREG,	TPOINT|TWORD,
 	SAREG,	TPOINT|TWORD,
 		0,	RNOP,
 		"	skp dAL eql sAR\n	  jmp i [.word LC ]\nZq", },
 
-/* NE with zero: avoid loading constant into register for != 0 test */
+/* @doc int/pointer != 0 test
+ * @example if (x != 0)
+ */
 { NE,	FOREFF,
 	SAREG,	TWORD|TPOINT,
 	SZERO,	TANY,
 		0,	RNOP,
 		"	skp dAL eql 0\n	  jmp i [.word LC ]\nZq", },
 
+/* @doc long != 0 (test both halves separately)
+ * @example if (l != 0L)
+ */
 { NE,	FOREFF,
 	SBREG,	TLONG|TULONG,
 	SZERO,	TANY,
@@ -331,13 +416,18 @@ struct optab table[] = {
 		"	skp dUL eql 0\n"
 		"	  jmp i [.word LC ]\nZq", },
 
-/* GE signed: skip if NOT(a >= b) = skip if a < b */
+/* @doc signed int >= (skip if a < b)
+ * @example if (a >= b)
+ */
 { GE,	FOREFF,
 	SAREG,	TSWORD,
 	SAREG,	TSWORD,
 		0,	RNOP,
 		"	skp dAL lst sAR\n	  jmp i [.word LC ]\nZq", },
 
+/* @doc long >= 0 (test sign bit of MSW)
+ * @example if (l >= 0L)
+ */
 { GE,	FOREFF,
 	SBREG,	TLONG,
 	SZERO,	TANY,
@@ -352,112 +442,144 @@ struct optab table[] = {
  * comparing high then low words.
  */
 
-/* LT: signed less than */
+/* @doc long signed < (MSW-first comparison via twolcomp)
+ * @example if (l1 < l2)
+ */
 { LT,	FOREFF,
 	SBREG,	TLONG,
 	SBREG,	TLONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* LE: signed less than or equal */
+/* @doc long signed <= (MSW-first comparison via twolcomp)
+ * @example if (l1 <= l2)
+ */
 { LE,	FOREFF,
 	SBREG,	TLONG,
 	SBREG,	TLONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* GT: signed greater than */
+/* @doc long signed > (MSW-first comparison via twolcomp)
+ * @example if (l1 > l2)
+ */
 { GT,	FOREFF,
 	SBREG,	TLONG,
 	SBREG,	TLONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* GE: signed greater than or equal */
+/* @doc long signed >= (MSW-first comparison via twolcomp)
+ * @example if (l1 >= l2)
+ */
 { GE,	FOREFF,
 	SBREG,	TLONG,
 	SBREG,	TLONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* ULT: unsigned less than */
+/* @doc unsigned long < (MSW-first comparison via twolcomp)
+ * @example if (ul1 < ul2)
+ */
 { ULT,	FOREFF,
 	SBREG,	TULONG,
 	SBREG,	TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* ULE: unsigned less than or equal */
+/* @doc unsigned long <= (MSW-first comparison via twolcomp)
+ * @example if (ul1 <= ul2)
+ */
 { ULE,	FOREFF,
 	SBREG,	TULONG,
 	SBREG,	TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* UGT: unsigned greater than */
+/* @doc unsigned long > (MSW-first comparison via twolcomp)
+ * @example if (ul1 > ul2)
+ */
 { UGT,	FOREFF,
 	SBREG,	TULONG,
 	SBREG,	TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* UGE: unsigned greater than or equal */
+/* @doc unsigned long >= (MSW-first comparison via twolcomp)
+ * @example if (ul1 >= ul2)
+ */
 { UGE,	FOREFF,
 	SBREG,	TULONG,
 	SBREG,	TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* Fix #48: EQ for long types via twolcomp() */
+/* @doc long == long (MSW-first comparison via twolcomp)
+ * @example if (l1 == l2)
+ */
 { EQ,	FOREFF,
 	SBREG,	TLONG|TULONG,
 	SBREG,	TLONG|TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* Fix #48: NE for long types via twolcomp() */
+/* @doc long != long (MSW-first comparison via twolcomp)
+ * @example if (l1 != l2)
+ */
 { NE,	FOREFF,
 	SBREG,	TLONG|TULONG,
 	SBREG,	TLONG|TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RNOP,
 		"ZJ", },
 
-/* LE signed: skip if NOT(a <= b) = skip if b < a */
+/* @doc signed int <= (skip if b < a)
+ * @example if (a <= b)
+ */
 { LE,	FOREFF,
 	SAREG,	TSWORD,
 	SAREG,	TSWORD,
 		0,	RNOP,
 		"	skp dAR lst sAL\n	  jmp i [.word LC ]\nZq", },
 
-/* LT signed: skip if NOT(a < b) = skip if a >= b */
+/* @doc signed int < (skip if a >= b)
+ * @example if (a < b)
+ */
 { LT,	FOREFF,
 	SAREG,	TSWORD,
 	SAREG,	TSWORD,
 		0,	RNOP,
 		"	skp dAL gre sAR\n	  jmp i [.word LC ]\nZq", },
 
-/* GT signed: skip if NOT(a > b) = skip if b >= a */
+/* @doc signed int > (skip if b >= a)
+ * @example if (a > b)
+ */
 { GT,	FOREFF,
 	SAREG,	TSWORD,
 	SAREG,	TSWORD,
 		0,	RNOP,
 		"	skp dAR gre sAL\n	  jmp i [.word LC ]\nZq", },
 
-/* ULE unsigned: skip if NOT(a <= b) = skip if b < a (unsigned) */
+/* @doc unsigned int <= (skip if b < a, unsigned)
+ * @example if (ua <= ub)
+ */
 { ULE,	FOREFF,
 	SAREG,	TUWORD,
 	SAREG,	TUWORD,
 		0,	RNOP,
 		"	skp dAR mlst sAL\n	  jmp i [.word LC ]\nZq", },
 
-/* ULT unsigned: skip if NOT(a < b) = skip if a >= b (unsigned) */
+/* @doc unsigned int < (skip if a >= b, unsigned)
+ * @example if (ua < ub)
+ */
 { ULT,	FOREFF,
 	SAREG,	TUWORD,
 	SAREG,	TUWORD,
 		0,	RNOP,
 		"	skp dAL mgre sAR\n	  jmp i [.word LC ]\nZq", },
 
-/* UGT unsigned: skip if NOT(a > b) = skip if b >= a (unsigned) */
+/* @doc unsigned int > (skip if b >= a, unsigned)
+ * @example if (ua > ub)
+ */
 { UGT,	FOREFF,
 	SAREG,	TUWORD,
 	SAREG,	TUWORD,
@@ -511,7 +633,9 @@ struct optab table[] = {
 /*
  * All ASSIGN entries.
  */
-/* SNAME charptr = SNAME charptr: word copy (no BREG needed) */
+/* @doc global char* = global char* (2-word copy via A scratch)
+ * @example char *g1 = g2;
+ */
 { ASSIGN,	FOREFF,
 	SNAME,	TPTRTO|TCHAR|TUCHAR,
 	SNAME,	TPTRTO|TCHAR|TUCHAR,
@@ -519,14 +643,18 @@ struct optab table[] = {
 		"	lda AR\n	sta AL\n"
 		"	lda UR\n	sta UL\nZq", },
 
-/* reg->mem for char pointers (NEVER(RegD): ZK uses D as scratch for TX conflict) */
+/* @doc store char pointer register to memory (via ZK zzzcode)
+ * @example *p = cp;
+ */
 { ASSIGN,	FOREFF|INBREG,
 	SNAME|SOREG,	TPTRTO|TCHAR|TUCHAR,
 	SBREG,		TPTRTO|TCHAR|TUCHAR,
 		NEEDS(NEVER(RegD)),	RDEST,
 		"ZK", },
 
-/* 0->mem for char pointer (2 words: word addr + byte offset) */
+/* @doc store NULL to char pointer memory (2-word zero)
+ * @example char *cp = NULL;
+ */
 { ASSIGN,	FOREFF,
 	SNAME|SOREG,	TPTRTO|TCHAR|TUCHAR,
 	SZERO,		TANY,
@@ -534,7 +662,9 @@ struct optab table[] = {
 		    NOLEFT(RegD), NOLEFT(RegT)),	RNOP,
 		"	stz AL\n	stz UL	# 0->mem charptr\n", },
 
-/* reg->mem for int */
+/* @doc store zero to int/pointer memory
+ * @example int x = 0;
+ */
 { ASSIGN,	FOREFF,
 	SNAME|SOREG,	TWORD|TPOINT,
 	SZERO,		TWORD|TPOINT,
@@ -542,7 +672,9 @@ struct optab table[] = {
 		    NOLEFT(RegD), NOLEFT(RegT)),	RNOP,
 		"	stz AL		# 0->mem int\n", },
 
-/* reg->mem for int */
+/* @doc store int register to memory
+ * @example x = expr;
+ */
 { ASSIGN,	INAREG|FOREFF,
 	SNAME|SOREG,	TWORD|TPOINT,
 	SAREG,		TWORD|TPOINT,
@@ -550,14 +682,18 @@ struct optab table[] = {
 		    NOLEFT(RegD), NOLEFT(RegT)),	RDEST,
 		"	Ze AL		# reg-mem int \n", },
 
-/* char ptr to char ptr (may need AD<->TX move) */
+/* @doc char pointer reg-to-reg copy (AD<->TX move if needed)
+ * @example char *p = q;
+ */
 { ASSIGN,	FOREFF|INBREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 		0,	RDEST,
 		"ZY", },
 
-/* reg->mem for char on word-addressed stack (B-relative only) */
+/* @doc store char register to stack variable (B-relative)
+ * @example char c = expr;
+ */
 { ASSIGN,	FOREFF|INAREG,
 	SSOREG,	TCHAR|TUCHAR,
 	SAREG,	TCHAR|TUCHAR,
@@ -566,7 +702,9 @@ struct optab table[] = {
 		    NORIGHT(RegD)),	RDEST,
 		"	Ze AL		# reg-mem char\n", },
 
-/* store char to global NAME (byte-packed via Zc zzzcode) */
+/* @doc store zero to global char (byte-packed via Zc zzzcode)
+ * @example char g = 0;
+ */
 { ASSIGN,	FOREFF,
 	SNAME,	TCHAR|TUCHAR,
 	SZERO,	TCHAR|TUCHAR,
@@ -574,6 +712,9 @@ struct optab table[] = {
 		    NOLEFT(RegD), NOLEFT(RegT)),	RNOP,
 		"Zc", },
 
+/* @doc store char register to global NAME (byte-packed via Zc)
+ * @example char g = expr;
+ */
 { ASSIGN,	FOREFF|INAREG,
 	SNAME,	TCHAR|TUCHAR,
 	SAREG,	TCHAR|TUCHAR,
@@ -581,56 +722,81 @@ struct optab table[] = {
 		    NOLEFT(RegD), NOLEFT(RegT)),	RDEST,
 		"Zc", },
 
-/* reg->mem for char (byte pointer via TX) */
+/* @doc store char via byte pointer (SBYT instruction)
+ * @example *cp = val;
+ */
 { ASSIGN,	FOREFF|INAREG,
 	SNAME|SOREG,	TCHAR|TUCHAR,
 	SAREG,		TCHAR|TUCHAR,
 		NEEDS(NLEFT(RegTX), NRIGHT(RegA)),	RDEST,
 		"ZS\n", },
 
-/* reg->mem for int */
+/* @doc store int register to stack variable (OREG only)
+ * @example stack_var = a;
+ */
 { ASSIGN,	FOREFF,
 	SOREG,	TWORD|TPOINT,
 	SAREG,	TWORD|TPOINT,
 		NEEDS(NORIGHT(RegD)),	RDEST,
 		"	Ze AL\n", },
 
-/* reg->reg for int */
+/* @doc int register-to-register copy
+ * @example a = b;
+ */
 { ASSIGN,	FOREFF|INAREG,
 	SAREG,	TWORD|TPOINT,
 	SAREG,	TWORD|TPOINT,
 		0,	RDEST,
 		"	copy sAR dAL\n", },
 
+/* @doc char register-to-register copy (same as int)
+ * @example char c = d;
+ */
+{ ASSIGN,	FOREFF|INAREG,
+	SAREG,	TCHAR|TUCHAR,
+	SAREG,	TCHAR|TUCHAR,
+		0,	RDEST,
+		"	copy sAR dAL\n", },
 
-/* reg->mem for (u)long (AD via std, TX via stt+stx) */
+
+/* @doc store long register pair to memory (AD via std, TX via stt+stx)
+ * @example long l = expr;
+ */
 { ASSIGN,	INBREG|FOREFF,
 	SNAME|SOREG,	TLONG|TULONG,
 	SBREG,		TLONG|TULONG,
 		0,	RDEST,
 		"ZK		# reg-mem long\n", },
 
-/* reg->reg for (u)long */
+/* @doc long register-to-register copy (both words)
+ * @example long a = b;
+ */
 { ASSIGN,	FOREFF|INBREG,
 	SBREG,	TLONG|TULONG,
 	SBREG,	TLONG|TULONG,
 		0,	RDEST,
 		"	copy sAR dAL\n	copy sUR dUL\n", },
-/* FP reg->mem (store TAD to stack via STF) */
+
+/* @doc store float register to stack (STF 3-word store)
+ * @example double d = expr;
+ */
 { ASSIGN,	INCREG|FOREFF,
 	SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NRIGHT(RegADT)),	RDEST,
 		"	stf AL		# fp store oreg\n", },
 
-/* FP reg->global (store TAD to NAME via STF indirect) */
+/* @doc store float register to global (STF indirect)
+ * @example double g = expr;
+ */
 { ASSIGN,	INCREG|FOREFF,
 	SNAME,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NRIGHT(RegADT)),	RDEST,
 		"	stf AL		# fp store name\nZq", },
 
-/* FP reg->reg (no-op, only one CREG) */
+/* @doc float register-to-register (no-op, only one CREG)
+ */
 { ASSIGN,	INCREG|FOREFF,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
@@ -640,28 +806,36 @@ struct optab table[] = {
 /*
  * LEAF type movements.
  */
-/* constant -> B */
+/* @doc load char pointer constant into TX pair
+ * @example char *cp = "hello";
+ */
 { OPLTYPE,	INBREG,
 	SANY,	TANY,
 	SCON,	TPTRTO|TCHAR|TUCHAR,
 		NEEDS(NREG(B,1), NRES(RegTX)),	RESC1,
 		"ZM", },
 
-/* small constant -> Areg (uses saa for 0-255, lda for negative) */
+/* @doc load small constant (0-255 or negative) into register
+ * @example int x = 42;
+ */
 { OPLTYPE,	INAREG,
 	SANY,	TANY,
 	SCCON,	TWORD|TCHAR|TUCHAR|TPOINT,
 		NEEDS(NREG(A,1), NEVER(RegD)),	RESC1,
 		"Zl		# opltype char con\n", },
 
-/* constant -> Areg */
+/* @doc load word constant into register (via indirect .word)
+ * @example int x = 1000;
+ */
 { OPLTYPE,	INAREG,
 	SANY,	TANY,
 	SCON,	TWORD|TCHAR|TUCHAR|TPOINT,
 		NEEDS(NREG(A,1), NEVER(RegD)),	RESC1,
 		"	ldZA AR		# opltype\n", },
 
-/* Fix #44: long constant -> Areg (32-bit int constants like -32768) */
+/* @doc load long constant into A register (32-bit, take LSW)
+ * @example int x = (int)(-32768L);
+ */
 { OPLTYPE,	INAREG,
 	SANY,	TANY,
 	SCON,	TLONG|TULONG,
@@ -670,84 +844,107 @@ struct optab table[] = {
 		"	copy sa dd\n"
 		"	ldZA AR		# long con lower\n", },
 
-/* Reg -> Reg (A class) */
+/* @doc copy A-class register to another A-class register
+ * @example (internal register move)
+ */
 { OPLTYPE,	INAREG,
 	SANY,	TANY,
 	SAREG,	TWORD|TPOINT,
 		XSL(A),	RESC1,
 		"	copy sAL dA1\n", },
 
-/* A-Reg -> Reg (B class) */
+/* @doc promote A-class to B-class (zero-extend to pair)
+ * @example (internal: int -> long register promotion)
+ */
 { OPLTYPE,	INBREG,
 	SANY,	TANY,
 	SAREG,	TWORD|TPOINT,
 		NEEDS(NREG(B,1)),	RESC1,
 		"	copy sAL dA1\n	rclr dU1\n", },
 
-/* NAME char -> Reg: byte-packed access via Zb zzzcode */
+/* @doc load global char via byte-packed access (Zb zzzcode)
+ * @example char c = global_char;
+ */
 { OPLTYPE,	INAREG,
 	SANY,	TANY,
 	SNAME,	TCHAR|TUCHAR,
 		NEEDS(NREG(A, 1), NEVER(RegD)),	RESC1,
 		"Zb", },
 
-/* OREG -> Reg (A class) */
+/* @doc load stack variable into register (B-relative OREG)
+ * @example int x = local_var;
+ */
 { OPLTYPE,	INAREG,
 	SANY,	TANY,
 	SAREG|SOREG,	TWORD|TPOINT|TCHAR|TUCHAR,
 		NEEDS(NREG(A, 1), NEVER(RegD)),	RESC1,
 		"Zf	ldZA AL		# opltype oreg\n", },
 
-/* NAME -> Reg (A class) for globals/statics */
+/* @doc load global/static variable into register
+ * @example int x = global_var;
+ */
 { OPLTYPE,	INAREG,
 	SANY,	TANY,
 	SNAME,	TWORD|TPOINT,
 		NEEDS(NREG(A, 1), NEVER(RegD)),	RESC1,
 		"	ldZA AL		# opltype name\n", },
 
-/* OREG -> B for charptr */
+/* @doc load char pointer from stack into TX pair
+ * @example char *cp = local_charptr;
+ */
 { OPLTYPE,	INBREG,
 	SANY,	TANY,
 	SOREG,	TPTRTO|TCHAR|TUCHAR,
 		NEEDS(NREG(B,1)),	RESC1,
 		"ZH", },
 
-/* OREG -> Breg (AD via ldd, TX via ldt+ldx) */
+/* @doc load long from stack into register pair (AD via ldd, TX via ldt+ldx)
+ * @example long l = local_long;
+ */
 { OPLTYPE,	INBREG,
 	SANY,	TANY,
 	SOREG,	TLONG|TULONG,
 		NEEDS(NREG(B,1)),	RESC1,
 		"ZH", },
 
-/* TXreg -> TXreg ??? */
+/* @doc char pointer register to char pointer register (no-op)
+ */
 { OPLTYPE,	INBREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 		0,	RLEFT,
 		"", },
 
-/* Breg -> Breg */
+/* @doc long register pair to register pair copy
+ * @example (internal register move)
+ */
 { OPLTYPE,	INBREG,
 	SBREG,	TLONG|TULONG,
 	SBREG,	TLONG|TULONG,
 		NEEDS(NREG(B,1), NSL(B)),	RESC1,
 		"	copy sAL dA1\n	copy sUL dU1\n", },
 
-/* long constant -> Breg (AD or TX based on allocation) */
+/* @doc load long constant into register pair (Zy zzzcode)
+ * @example long l = 100000L;
+ */
 { OPLTYPE,	INBREG,
 	SANY,	TANY,
 	SCON,	TLONG|TULONG,
 		NEEDS(NREG(B,1)),	RESC1,
 		"ZyZq", },
 
-/* NAME -> Breg for long globals/statics (AD via ldd, TX via ldt+ldx) */
+/* @doc load long global/static into register pair
+ * @example long l = global_long;
+ */
 { OPLTYPE,	INBREG,
 	SANY,	TANY,
 	SNAME,	TLONG|TULONG,
 		NEEDS(NREG(B,1)),	RESC1,
 		"ZH", },
 
-/* NAME -> TX for global/static char pointers */
+/* @doc load global char pointer into TX pair
+ * @example char *cp = global_charptr;
+ */
 { OPLTYPE,	INBREG,
 	SANY,	TANY,
 	SNAME,	TPTRTO|TCHAR|TUCHAR,
@@ -788,7 +985,9 @@ struct optab table[] = {
  * Arithmetics
  */
 
-/* char pointer add one: normalize via cptr_add */
+/* @doc char pointer + 1 (normalize via cptr_add helper)
+ * @example cp++;
+ */
 { PLUS,		INBREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SONE,	TWORD,
@@ -796,28 +995,36 @@ struct optab table[] = {
 		"	saa 01\n"
 		"	jpl i [.word cptr_add ]\n", },
 
-/* char pointer add const in reg: normalize via cptr_add */
+/* @doc char pointer + int (normalize via cptr_add helper)
+ * @example cp += n;
+ */
 { PLUS,		INBREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SAREG,	TWORD,
 		NEEDS(NLEFT(RegTX), NRIGHT(RegA)),	RLEFT,
 		"	jpl i [.word cptr_add ]\n", },
 
-/* any pointer add small constant (-128..127) */
+/* @doc pointer/int + small constant (inline add -128..127)
+ * @example p += 5;
+ */
 { PLUS,		INAREG,
 	SAREG,	TPOINT|TWORD,
 	S8BIT,	TWORD,
 		NEEDS(NEVER(RegD)),	RLEFT,
 		"	aaZD CR\n", },
 
-/* any pointer add large constant (outside -128..127) */
+/* @doc pointer/int + large constant (indirect add)
+ * @example p += 1000;
+ */
 { PLUS,		INAREG,
 	SAREG,	TPOINT|TWORD,
 	SCON,	TWORD,
 		NEEDS(NLEFT(RegA), NEVER(RegD)),	RLEFT,
 		"	add AR\nZq", },
 
-/* char pointer on stack plus 1: normalize via cptr_add */
+/* @doc char pointer in memory + 1 (load, add, store back)
+ * @example stack_charptr++;
+ */
 { PLUS,	FOREFF,
 	SOREG,	TPTRTO|TCHAR|TUCHAR,
 	SONE,	TANY,
@@ -829,35 +1036,45 @@ struct optab table[] = {
 		"	stt AL\n"
 		"	stx UL\n", },
 
-/* any other pointer on stack plus 1 */
+/* @doc pointer in memory + 1 (increment via MIN instruction)
+ * @example (*p)++;
+ */
 { PLUS,	FOREFF,
 	SOREG,	TPOINT,
 	SONE,	TANY,
 		0,	RLEFT,
 		"Zf	min AL	# int *\n", },
 
-/* charptr diff: byte count from two LONG OREGs (via Zr) */
+/* @doc char pointer difference (byte count via Zr zzzcode)
+ * @example ptrdiff_t d = cp1 - cp2;
+ */
 { MINUS,	INAREG,
 	SSOREG,	TLONG|TULONG,
 	SSOREG,	TLONG|TULONG,
 		NEEDS(NREG(A, 1), NRES(RegA)),	RESC1,
 		"Zr", },
 
-/* any pointer in reg sub small constant */
+/* @doc pointer/int - small constant (inline subtract -128..127)
+ * @example p -= 3;
+ */
 { MINUS,	INAREG,
 	SAREG,	TPOINT|TWORD,
 	S8BIT,	TWORD,
 		NEEDS(NEVER(RegD)),	RLEFT,
 		"	aaZD -(CR)\n", },
 
-/* any pointer sub large constant (outside -128..127) */
+/* @doc pointer/int - large constant (indirect subtract)
+ * @example p -= 1000;
+ */
 { MINUS,	INAREG,
 	SAREG,	TPOINT|TWORD,
 	SCON,	TWORD,
 		NEEDS(NLEFT(RegA), NEVER(RegD)),	RLEFT,
 		"	sub AR\nZq", },
 
-/* char pointer sub 1: normalize via cptr_sub */
+/* @doc char pointer - 1 (normalize via cptr_sub helper)
+ * @example cp--;
+ */
 { MINUS,	INBREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SONE,	TWORD,
@@ -865,21 +1082,27 @@ struct optab table[] = {
 		"	saa 01\n"
 		"	jpl i [.word cptr_sub ]\n", },
 
-/* char pointer sub const in reg */
+/* @doc char pointer - int (normalize via cptr_sub helper)
+ * @example cp -= n;
+ */
 { MINUS,	INBREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SAREG,	TWORD,
 		NEEDS(NRIGHT(RegA), NLEFT(RegTX)),	RLEFT,
 		"	jpl i [.word cptr_sub ]\n", },
 
-/* bitwise NOT (one's complement) */
+/* @doc bitwise NOT (one's complement)
+ * @example x = ~x;
+ */
 { COMPL,	INAREG,
 	SAREG,	TWORD,
 	SANY,	TANY,
 		0,	RLEFT,
 		"	copy cm1 sAL dAL\n", },
 
-/* long bitwise NOT */
+/* @doc long bitwise NOT (complement both halves)
+ * @example l = ~l;
+ */
 { COMPL,	INBREG,
 	SBREG,	TLONG|TULONG,
 	SANY,	TANY,
@@ -887,14 +1110,18 @@ struct optab table[] = {
 		"	copy cm1 sAL dAL\n"
 		"	copy cm1 sUL dUL\n", },
 
-/* negate const in reg */
+/* @doc int negate (two's complement)
+ * @example x = -x;
+ */
 { UMINUS,	INAREG,
 	SAREG,	TWORD,
 	SAREG,	TWORD,
 		XSL(A),	RESC1,
 		"	radd cm1 cld ad1 sZD dZA\n", },
 
-/* negate long const in reg */
+/* @doc long negate (two's complement, carry propagation)
+ * @example l = -l;
+ */
 { UMINUS,	INBREG,
 	SBREG,	TLONG|TULONG,
 	SBREG,	TLONG|TULONG,
@@ -902,7 +1129,9 @@ struct optab table[] = {
 		"	radd cm1 cld ad1 sd dd\n"
 		"	radd cm1 adc sa da\n", },
 
-/* long addition */
+/* @doc long addition (add LSW with carry to MSW)
+ * @example l1 + l2
+ */
 { PLUS,		INBREG,
 	SBREG,	TLONG|TULONG,
 	SBREG,	TLONG|TULONG,
@@ -910,7 +1139,9 @@ struct optab table[] = {
 		"	radd sUR dUL\n"
 		"	radd adc sAR dAL\n", },
 
-/* long subtraction */
+/* @doc long subtraction (subtract LSW with borrow to MSW)
+ * @example l1 - l2
+ */
 { MINUS,	INBREG,
 	SBREG,	TLONG|TULONG,
 	SBREG,	TLONG|TULONG,
@@ -918,7 +1149,9 @@ struct optab table[] = {
 		"	rsub sUR dUL\n"
 		"	radd cm1 adc sAR dAL\n", },
 
-/* long bitwise AND */
+/* @doc long bitwise AND (both halves)
+ * @example l1 & l2
+ */
 { AND,		INBREG,
 	SBREG,	TLONG|TULONG,
 	SBREG,	TLONG|TULONG,
@@ -926,7 +1159,9 @@ struct optab table[] = {
 		"	rand sAR dAL\n"
 		"	rand sUR dUL\n", },
 
-/* long bitwise OR */
+/* @doc long bitwise OR (both halves)
+ * @example l1 | l2
+ */
 { OR,		INBREG,
 	SBREG,	TLONG|TULONG,
 	SBREG,	TLONG|TULONG,
@@ -934,7 +1169,9 @@ struct optab table[] = {
 		"	rora sAR dAL\n"
 		"	rora sUR dUL\n", },
 
-/* long bitwise XOR */
+/* @doc long bitwise XOR (both halves)
+ * @example l1 ^ l2
+ */
 { ER,		INBREG,
 	SBREG,	TLONG|TULONG,
 	SBREG,	TLONG|TULONG,
@@ -947,66 +1184,90 @@ struct optab table[] = {
  * All FP instructions are accumulator-based: TAD op= mem[ea].
  * FAD/FSB/FMU/FDV read 3 words from memory (T,A,D at ea,ea+1,ea+2).
  */
-/* FP add: TAD += mem */
+/* @doc FP add from stack (FAD instruction)
+ * @example d += stack_double;
+ */
 { PLUS,		INCREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT), NRES(RegADT)),	RLEFT,
 		"	fad AR		# fp add\n", },
 
+/* @doc FP add from global (FAD indirect)
+ * @example d += global_double;
+ */
 { PLUS,		INCREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SNAME,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT), NRES(RegADT)),	RLEFT,
 		"	fad AR		# fp add name\nZq", },
 
-/* FP subtract: TAD -= mem */
+/* @doc FP subtract from stack (FSB instruction)
+ * @example d -= stack_double;
+ */
 { MINUS,	INCREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT), NRES(RegADT)),	RLEFT,
 		"	fsb AR		# fp sub\n", },
 
+/* @doc FP subtract from global (FSB indirect)
+ * @example d -= global_double;
+ */
 { MINUS,	INCREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SNAME,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT), NRES(RegADT)),	RLEFT,
 		"	fsb AR		# fp sub name\nZq", },
 
-/* FP multiply: TAD *= mem */
+/* @doc FP multiply from stack (FMU instruction)
+ * @example d *= stack_double;
+ */
 { MUL,		INCREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT), NRES(RegADT)),	RLEFT,
 		"	fmu AR		# fp mul\n", },
 
+/* @doc FP multiply from global (FMU indirect)
+ * @example d *= global_double;
+ */
 { MUL,		INCREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SNAME,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT), NRES(RegADT)),	RLEFT,
 		"	fmu AR		# fp mul name\nZq", },
 
-/* FP divide: TAD /= mem */
+/* @doc FP divide from stack (FDV instruction)
+ * @example d /= stack_double;
+ */
 { DIV,		INCREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT), NRES(RegADT)),	RLEFT,
 		"	fdv AR		# fp div\n", },
 
+/* @doc FP divide from global (FDV indirect)
+ * @example d /= global_double;
+ */
 { DIV,		INCREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SNAME,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT), NRES(RegADT)),	RLEFT,
 		"	fdv AR		# fp div name\nZq", },
 
-/* FP negate: flip sign bit (bit 15) of T register */
+/* @doc FP negate (flip sign bit of T register)
+ * @example d = -d;
+ */
 { UMINUS,	INCREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT), NRES(RegADT)),	RLEFT,
 		"	bset bcm 0170 dt	# fp negate\n", },
 
-/* Catch the rest */
+/* @doc generic simple binary op (OPSIMP catches AND/OR/XOR/PLUS/MINUS)
+ * @example x = a + b;
+ */
 { OPSIMP,	INAREG,
 	SAREG,	TPOINT|TWORD,
 	SAREG,	TPOINT|TWORD,
@@ -1016,21 +1277,27 @@ struct optab table[] = {
 /*
  * MUL/DIV/MOD
  */
-/* Int mul */
+/* @doc int multiply from memory (MPY instruction)
+ * @example x = stack_val * y;
+ */
 { MUL,	INAREG,
 	SOREG,	TINT,
 	SAREG,	TINT,
 		NEEDS(NRIGHT(RegA)),	RRIGHT,
 		"Zf	mpy AL\n", },
 
-/* Int mul reg * reg via RMPY: AD = right * left, low 16 in D */
+/* @doc int multiply reg * reg (RMPY, result low 16 bits in D)
+ * @example x = a * b;
+ */
 { MUL,	INAREG,
 	SAREG,	TWORD,
 	SAREG,	TWORD,
 		NEEDS(NLEFT(RegA), NEVER(RegD)),	RLEFT,
 		"	rmpy sAR da\n	copy sd da\n", },
 
-/* Signed int division: quotient = AD / divisor */
+/* @doc signed int division (sign-extend to AD, RDIV)
+ * @example x = a / b;
+ */
 { DIV,	INAREG,
 	SAREG,	TSWORD,
 	SAREG,	TSWORD,
@@ -1041,7 +1308,9 @@ struct optab table[] = {
 		"	  rdcr da\n"
 		"	rdiv st da\n", },
 
-/* Unsigned int division */
+/* @doc unsigned int division (zero-extend to AD, RDIV)
+ * @example x = ua / ub;
+ */
 { DIV,	INAREG,
 	SAREG,	TUWORD,
 	SAREG,	TUWORD,
@@ -1050,7 +1319,9 @@ struct optab table[] = {
 		"	rclr da\n"
 		"	rdiv st da\n", },
 
-/* Signed int modulo: remainder = AD % divisor */
+/* @doc signed int modulo (RDIV, remainder in D, copy to A)
+ * @example x = a % b;
+ */
 { MOD,	INAREG,
 	SAREG,	TSWORD,
 	SAREG,	TSWORD,
@@ -1062,7 +1333,9 @@ struct optab table[] = {
 		"	rdiv st da\n"
 		"	copy sd da\n", },
 
-/* Unsigned int modulo */
+/* @doc unsigned int modulo (RDIV, remainder in D, copy to A)
+ * @example x = ua % ub;
+ */
 { MOD,	INAREG,
 	SAREG,	TUWORD,
 	SAREG,	TUWORD,
@@ -1077,14 +1350,18 @@ struct optab table[] = {
  * Input: AD = dividend (A=MSW, D=LSW), TX = divisor (T=MSW, X=LSW)
  * Output: AD = result (A=MSW, D=LSW)
  */
-/* long mod: signed and unsigned */
+/* @doc long modulo via __lrem helper (AD = AD % TX)
+ * @example long r = l1 % l2;
+ */
 { MOD,	INBREG,
 	SBREG,	TLONG|TULONG,
 	SBREG,	TLONG|TULONG,
 		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RLEFT,
 		"	jpl i [.word __lrem ]\n", },
 
-/* long div: signed and unsigned */
+/* @doc long division via __ldiv helper (AD = AD / TX)
+ * @example long q = l1 / l2;
+ */
 { DIV,	INBREG,
 	SBREG,	TLONG|TULONG,
 	SBREG,	TLONG|TULONG,
@@ -1094,6 +1371,9 @@ struct optab table[] = {
 /*
  * Indirections
  */
+/* @doc unsigned char dereference via LBYT byte-pointer load
+ * @example unsigned char c = *ucp;
+ */
 { UMUL,	INAREG,
 	SBREG,	TPTRTO|TUCHAR,
 	SOREG,	TUCHAR,
@@ -1101,6 +1381,9 @@ struct optab table[] = {
 		    NEVER(RegA), NLEFT(RegTX)), RESC1,
 		"ZR\n", },
 
+/* @doc signed char dereference via LBYT + sign extension
+ * @example char c = *cp;
+ */
 { UMUL,	INAREG,
 	SBREG,	TPTRTO|TCHAR,
 	SOREG,	TCHAR,
@@ -1111,36 +1394,44 @@ struct optab table[] = {
 		"	bskp zro 070 A1\n"
 		"	  radd cm1 sZa dZA\n", },
 
+/* @doc word pointer dereference (load from OREG)
+ * @example int x = *p;
+ */
 { UMUL,	INAREG,
 	SANY,	TANY,
 	SOREG,	TPOINT|TWORD,
 		NEEDS(NREG(A, 1), NSL(A), NLEFT(RegX), NEVER(RegD)), RESC1,
 		"	ldZA AR		# umul\n", },
 
+/* @doc char pointer dereference to TX pair (load 2-word charptr)
+ * @example char *cp = *cpp;
+ */
 { UMUL,	INBREG,
 	SAREG,	TPOINT|TWORD,
 	SOREG,	TPTRTO|TCHAR|TUCHAR,
 		NEEDS(NREG(B,1), NSL(B), NLEFT(RegX), NRES(RegTX)),	RESC1,
 		"	ldt AL\n	ldx UL	# umul charptr\n", },
 
-/* *double - load 3 words (FP) via LDF */
+/* @doc double dereference (LDF loads 3 words into TAD)
+ * @example double d = *dp;
+ */
 { UMUL,	INCREG,
 	SANY,	TANY,
 	SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NREG(C,1), NSL(C), NRES(RegADT)),	RESC1,
 		"	ldf AR		# umul float\n", },
 
-/* *(u)long - load 2 words into result BREG pair */
+/* @doc long dereference (load 2 words into BREG pair)
+ * @example long l = *lp;
+ */
 { UMUL,	INBREG,
 	SAREG,	TPOINT|TLONG|TULONG,
 	SOREG,	TLONG|TULONG,
 		NEEDS(NREG(B,1), NSL(B), NLEFT(RegX)),	RESC1,
 		"Zh		# umul long\n", },
 
-/*
- * Long signed multiply via __lmul helper.
- * Input: AD = left (A=MSW, D=LSW), TX = right (T=MSW, X=LSW)
- * Output: AD = result (A=MSW, D=LSW)
+/* @doc long multiply via __lmul helper (AD = AD * TX)
+ * @example long r = l1 * l2;
  */
 { MUL,	INBREG,
 	SBREG,	TLONG|TULONG,
@@ -1152,18 +1443,27 @@ struct optab table[] = {
  * Subroutine calls.
  */
 
+/* @doc direct function call (result discarded)
+ * @example foo();
+ */
 { CALL,		FOREFF,
 	SCON,	TANY,
 	SANY,	TANY,
 		0,	0,
 		"	jpl i [.word CL]\n", },
 
+/* @doc direct function call, no args (result discarded)
+ * @example foo();
+ */
 { UCALL,	FOREFF,
 	SCON,	TANY,
 	SANY,	TANY,
 		0,	0,
 		"	jpl i [.word CL]\n", },
 
+/* @doc indirect function call via pointer (result discarded)
+ * @example (*fp)();
+ */
 { CALL,		FOREFF,
 	SAREG,	TANY,
 	SANY,	TANY,
@@ -1171,6 +1471,9 @@ struct optab table[] = {
 		"	copy sAL dx\n"
 		"	jpl ,x 0\n", },
 
+/* @doc indirect function call via pointer, no args (result discarded)
+ * @example (*fp)();
+ */
 { UCALL,	FOREFF,
 	SAREG,	TANY,
 	SANY,	TANY,
@@ -1326,156 +1629,207 @@ struct optab table[] = {
 		"	copy sAL dx\n"
 		"	jpl ,x 0\n", },
 
+/* @doc unconditional jump to label
+ * @example goto label;
+ */
 { GOTO,		FOREFF,
 	SCON,	TANY,
 	SANY,	TANY,
 		0,	RNOP,
 		"	jmp i [.word LL ]\n", },
 
-/* struct arg: copy struct to outgoing arg area */
+/* @doc push struct argument to call stack (via ZO zzzcode)
+ * @example foo(my_struct);
+ */
 { FUNARG,	FOREFF,
 	SAREG,	TANY,
 	SANY,	TSTRUCT,
 		NEEDS(NLEFT(RegA), NEVER(RegX)),	RNULL,
 		"ZO", },
 
+/* @doc push char pointer argument (2 words via ZC)
+ * @example foo(cp);
+ */
 { FUNARG,	FOREFF,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SANY,	TPTRTO|TCHAR|TUCHAR,
 		0,	RNULL,
 		"ZC", },
 
+/* @doc push long argument (2 words via ZC)
+ * @example foo(l);
+ */
 { FUNARG,	FOREFF,
 	SBREG,	TLONG|TULONG,
 	SANY,	TLONG|TULONG,
 		0,	RNULL,
 		"ZC", },
 
+/* @doc push float/double argument (3 words via STF)
+ * @example foo(d);
+ */
 { FUNARG,	FOREFF,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SANY,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NLEFT(RegADT)),	RNULL,
 		"Zp", },
 
+/* @doc push int/pointer argument (1 word via ZB)
+ * @example foo(x);
+ */
 { FUNARG,	FOREFF,
 	SAREG,	TWORD|TPOINT,
 	SANY,	TWORD|TPOINT,
 		NOTL,	RNULL,
 		"ZB", },
 
-/* have char separate to avoid conflict with char pointers */
+/* @doc push char argument (1 word via ZB, separate from charptr)
+ * @example foo(c);
+ */
 { FUNARG,	FOREFF,
 	SAREG,	TCHAR|TUCHAR,
 	SANY,	TCHAR|TUCHAR,
 		NOTL,	RNULL,
 		"ZB", },
 
-/* long left shift by constant */
+/* @doc long left shift by constant (SAD double-word shift)
+ * @example l <<= 3;
+ */
 { LS,	INBREG,
 	SBREG,	TLONG|TULONG,
 	SCON,	TANY,
 		NEEDS(NLEFT(RegAD)),	RLEFT,
 		"	sad zin ZG\n", },
 
-/* long left shift by variable (helper function) */
+/* @doc long left shift by variable (via __llsh helper)
+ * @example l <<= n;
+ */
 { LS,	INBREG,
 	SBREG,	TLONG|TULONG,
 	SAREG,	TANY,
 		NEEDS(NLEFT(RegAD)),	RLEFT,
 		"	copy sAR dt\n	jpl i [.word __llsh ]\n", },
 
-/* long left shift by variable from stack (helper function) */
+/* @doc long left shift by stack variable (via __llsh helper)
+ * @example l <<= stack_var;
+ */
 { LS,	INBREG,
 	SBREG,	TLONG|TULONG,
 	SOREG,	TANY,
 		NEEDS(NLEFT(RegAD)),	RLEFT,
 		"Zj	ldt AR\n	jpl i [.word __llsh ]\n", },
 
-/* long right shift signed by constant (arithmetic) */
+/* @doc long signed right shift by constant (arithmetic, sign-preserving)
+ * @example l >>= 3;
+ */
 { RS,	INBREG,
 	SBREG,	TLONG,
 	SCON,	TANY,
 		NEEDS(NLEFT(RegAD)),	RLEFT,
 		"	sad Zg\n", },
 
-/* long right shift unsigned by constant (logical, zero fill) */
+/* @doc unsigned long right shift by constant (logical, zero fill)
+ * @example ul >>= 3;
+ */
 { RS,	INBREG,
 	SBREG,	TULONG,
 	SCON,	TANY,
 		NEEDS(NLEFT(RegAD)),	RLEFT,
 		"	sad zin Zg\n", },
 
-/* long right shift signed by variable (helper function) */
+/* @doc long signed right shift by variable (via __lrsh helper)
+ * @example l >>= n;
+ */
 { RS,	INBREG,
 	SBREG,	TLONG,
 	SAREG,	TANY,
 		NEEDS(NLEFT(RegAD)),	RLEFT,
 		"	copy sAR dt\n	jpl i [.word __lrsh ]\n", },
 
-/* long right shift signed by variable from stack (helper function) */
+/* @doc long signed right shift by stack variable
+ * @example l >>= stack_var;
+ */
 { RS,	INBREG,
 	SBREG,	TLONG,
 	SOREG,	TANY,
 		NEEDS(NLEFT(RegAD)),	RLEFT,
 		"Zj	ldt AR\n	jpl i [.word __lrsh ]\n", },
 
-/* long right shift unsigned by variable (helper function) */
+/* @doc unsigned long right shift by variable (via __lursh helper)
+ * @example ul >>= n;
+ */
 { RS,	INBREG,
 	SBREG,	TULONG,
 	SAREG,	TANY,
 		NEEDS(NLEFT(RegAD)),	RLEFT,
 		"	copy sAR dt\n	jpl i [.word __lursh ]\n", },
 
-/* long right shift unsigned by variable from stack (helper function) */
+/* @doc unsigned long right shift by stack variable
+ * @example ul >>= stack_var;
+ */
 { RS,	INBREG,
 	SBREG,	TULONG,
 	SOREG,	TANY,
 		NEEDS(NLEFT(RegAD)),	RLEFT,
 		"Zj	ldt AR\n	jpl i [.word __lursh ]\n", },
 
-/* left shift by 1 */
+/* @doc int left shift by constant (SH instruction)
+ * @example x <<= 3;
+ */
 { LS,	INAREG,
 	SAREG,	TWORD|TPOINT,
 	SONE,	TANY,
 		NEEDS(NEVER(RegX)),	RLEFT,
 		"	shAL zin ZG\n", },
 
-/* left shift by constant */
+/* @doc int left shift by constant (SH instruction)
+ * @example x <<= n;
+ */
 { LS,	INAREG,
 	SAREG,	TWORD|TPOINT,
 	SCON,	TANY,
 		NEEDS(NEVER(RegX)),	RLEFT,
 		"	shAL zin ZG\n", },
 
-/* left shift by variable (helper function) */
+/* @doc int left shift by variable (via __lsh helper)
+ * @example x <<= y;
+ */
 { LS,	INAREG,
 	SAREG,	TWORD|TPOINT,
 	SAREG,	TANY,
 		NEEDS(NLEFT(RegA), NRIGHT(RegT)),	RLEFT,
 		"	jpl i [.word __lsh ]\n", },
 
-/* right shift signed by constant (arithmetic) */
+/* @doc signed int right shift by constant (arithmetic, sign-preserving)
+ * @example x >>= 3;
+ */
 { RS,	INAREG,
 	SAREG,	TSWORD,
 	SCON,	TANY,
 		NEEDS(NEVER(RegX)),	RLEFT,
 		"	shAL Zg\n", },
 
-/* right shift unsigned by constant (logical, zero fill) */
+/* @doc unsigned int right shift by constant (logical, zero fill)
+ * @example ux >>= 3;
+ */
 { RS,	INAREG,
 	SAREG,	TUWORD,
 	SCON,	TANY,
 		NEEDS(NEVER(RegX)),	RLEFT,
 		"	shAL zin Zg\n", },
 
-/* right shift signed by variable (helper function) */
+/* @doc signed int right shift by variable (via __rsh helper)
+ * @example x >>= y;
+ */
 { RS,	INAREG,
 	SAREG,	TSWORD,
 	SAREG,	TANY,
 		NEEDS(NLEFT(RegA), NRIGHT(RegT)),	RLEFT,
 		"	jpl i [.word __rsh ]\n", },
 
-/* right shift unsigned by variable (helper function) */
+/* @doc unsigned int right shift by variable (via __ursh helper)
+ * @example ux >>= y;
+ */
 { RS,	INAREG,
 	SAREG,	TUWORD,
 	SAREG,	TANY,
@@ -1489,42 +1843,54 @@ struct optab table[] = {
 
 { ASSIGN, DF(ASSIGN), },
 
-/* struct copy: one or both sides are globals (NAME/ICON) */
+/* @doc struct copy: global = global (word-by-word via Zn)
+ * @example struct s g1 = g2;
+ */
 { STASG,	FOREFF,
 	SNAME,	TANY,
 	SCON,	TANY,
 		NEEDS(NEVER(RegX)),	0,
 		"Zn", },
 
-/* struct copy: global = local/reg (NAME dest, addr in A) */
+/* @doc struct copy: global = local (NAME dest, addr in A via ZU)
+ * @example global_struct = local_struct;
+ */
 { STASG,	FOREFF,
 	SNAME,	TANY,
 	SAREG,	TANY,
 		NEEDS(NRIGHT(RegA), NEVER(RegX)),	0,
 		"ZU", },
 
-/* struct copy: local = global (OREG dest, NAME src) */
+/* @doc struct copy: local = global (OREG dest, NAME src via Zk)
+ * @example local_struct = global_struct;
+ */
 { STASG,	FOREFF,
 	SOREG,	TANY,
 	SNAME,	TANY,
 		NEEDS(NEVER(RegX)),	0,
 		"Zk", },
 
-/* struct assign: dest B-relative, source addr in A reg (caller side) */
+/* @doc struct assign: stack dest, source addr in A (via ZP)
+ * @example local_struct = *ptr;
+ */
 { STASG,	FOREFF,
 	SOREG,	TANY,
 	SAREG,	TANY,
 		NEEDS(NRIGHT(RegA), NEVER(RegX)),	RDEST,
 		"ZP", },
 
-/* struct copy: B-to-B (return statement, local struct assign) */
+/* @doc struct copy: stack-to-stack (local struct assign via ZV)
+ * @example local1 = local2;
+ */
 { STASG,	FOREFF,
 	SOREG,	TSTRUCT,
 	SOREG,	TANY,
 		NEEDS(NEVER(RegA)),	0,
 		"ZV", },
 
-/* efcode struct copy: both sides are B-relative OREGs holding pointers */
+/* @doc struct copy via pointer dereference (both sides B-relative via ZW)
+ * @example *dst_ptr = *src_ptr;
+ */
 { STASG,	FOREFF,
 	SOREG,	TWORD,
 	SOREG,	TANY,

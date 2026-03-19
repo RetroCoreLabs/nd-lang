@@ -47,24 +47,21 @@ L268:
 	ldt ,x 3
 	ldx ,x 4	# umul charptr
 	ldd ,b -10
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da eql sd
+	skp dx eql sd
 	jmp i [.word L273 ]
-	jmp L270
+	skp dt eql sa
+	jmp i [.word L273 ]
+	jmp L272
 L270:
+L272:
 	ldx ,b 2		# opltype oreg
 	lda ,x 6		# umul
 	sat 04		# opltype char con
 	rand st da	# opsimp
 	skp da ueq 0
 	jmp i [.word L275 ]
-	jmp L272
-L272:
+	jmp L274
+L274:
 	lda ,b 2		# opltype oreg
 	rclr dx
 	copy sa dt
@@ -89,8 +86,8 @@ L272:
 	ldx i [.word __smallbuf+01]
 	skp dt ueq 0
 	jmp i [.word L277 ]
-	jmp L274
-L274:
+	jmp L276
+L276:
 	ldt i [.word __smallbuf]
 	ldx i [.word __smallbuf+01]
 	lda ,b -23		# opltype oreg
@@ -133,16 +130,13 @@ L275:
 	sta ,x 4
 	copy sd dx
 	ldd ,b -18
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da eql sd
+	skp dx eql sd
 	jmp i [.word L281 ]
-	jmp L276
-L276:
+	skp dt eql sa
+	jmp i [.word L281 ]
+	jmp L280
+L278:
+L280:
 	ldx ,b 2		# opltype oreg
 	lda ,x 6		# umul
 	sat 04		# opltype char con
@@ -160,8 +154,8 @@ L273:
 	rand st da	# opsimp
 	skp da ueq 0
 	jmp i [.word L283 ]
-	jmp L278
-L278:
+	jmp L282
+L282:
 	saa 01		# opltype char con
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L285 ]
@@ -222,22 +216,19 @@ L285:
 	rand st da	# opsimp
 	skp da ueq 0
 	jmp i [.word L287 ]
-	jmp L280
-L280:
+	jmp L284
+L284:
 	ldx ,b 2		# opltype oreg
 	ldt ,x 3
 	ldx ,x 4	# umul charptr
 	ldd ,b -26
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da eql sd
+	skp dx eql sd
 	jmp i [.word L287 ]
-	jmp L282
-L282:
+	skp dt eql sa
+	jmp i [.word L287 ]
+	jmp L288
+L286:
+L288:
 	ldx ,b 2		# opltype oreg
 	stz ,x 3
 	stz ,x 4	# 0->mem charptr
@@ -250,8 +241,8 @@ L287:
 	sat 00		# opltype char con
 	skp da lst st
 	jmp i [.word L289 ]
-	jmp L284
-L284:
+	jmp L290
+L290:
 	ldx ,b 2		# opltype oreg
 	stz ,x 0		# 0->mem int
 	saa 0377		# opltype char con
@@ -279,8 +270,8 @@ L289:
 	lbyt
 	copy sa dt
 	lda [.word 0377]
-	jmp L286
-L286:
+	jmp L292
+L292:
 	# opltype char con
 	rand sa dt	# opsimp
 	stt ,b -27		# reg-mem int 

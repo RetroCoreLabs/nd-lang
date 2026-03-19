@@ -1,0 +1,112 @@
+	.file "451_charptr_diff_struct.c"
+	.text
+	.globl _flush
+_flush:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L255:
+L251:
+L252:
+	ldx ,b 2		# opltype oreg
+	ldt ,x 3
+	ldx ,x 4	# umul charptr
+	stt ,b -4
+	stx ,b -3
+	ldx ,b 2		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	stt ,b -6
+	stx ,b -5
+	# reg-mem long
+	ldd ,b -4
+	std ,b -8
+	# reg-mem long
+	lda ,b -6
+	sub ,b -8
+	radd sa da
+	sta ,b -63
+	lda ,b -5
+	sub ,b -7
+	add ,b -63
+	sta ,b -2		# reg-mem int 
+	sta ,b -9		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -9		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L263:
+L259:
+L260:
+	ldt [.word _buf]
+	rclr dx
+	stt ,b -4
+	stx ,b -3
+	ldt [.word _buf]
+	rclr dx
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -9
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -11
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -13
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -15
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -17
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	copy sb da
+	aaa -(07)
+	sta ,b -63
+	jpl i [.word _flush]
+	sat 05		# opltype char con
+	skp da ueq st
+	jmp i [.word L265 ]
+	jmp L262
+L262:
+	saa 01		# opltype char con
+	sta ,b -18		# reg-mem int 
+	jmp i [.word L261 ]
+L265:
+	stz ,b -18		# 0->mem int
+	jmp i [.word L261 ]
+L261:
+	lda ,b -18		# opltype oreg
+	jmp i [.word cret ]
+	.comm _buf,062

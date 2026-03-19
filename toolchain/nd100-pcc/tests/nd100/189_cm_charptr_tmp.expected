@@ -25,16 +25,15 @@ L250:
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
 	ldd ,b -10
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da mgre sd
+	skp dt mgre sa
 	jmp i [.word L255 ]
-	jmp L252
+	skp da mgre st
+	jmp i [.word L252 ]
+	skp dx mgre sd
+	jmp i [.word L255 ]
+	jmp L254
 L252:
+L254:
 	saa 01		# opltype char con
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L251 ]

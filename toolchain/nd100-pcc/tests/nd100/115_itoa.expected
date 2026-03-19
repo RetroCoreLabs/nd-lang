@@ -75,16 +75,15 @@ L271:
 	ldt ,b 2
 	ldx ,b 3
 	ldd ,b -8
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da mlst sd
+	skp da mgre st
 	jmp i [.word L273 ]
-	jmp L266
+	skp dt mgre sa
+	jmp i [.word L266 ]
+	skp dx mlst sd
+	jmp i [.word L273 ]
+	jmp L268
 L266:
+L268:
 	ldt ,b 2
 	ldx ,b 3
 	lbyt

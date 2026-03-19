@@ -2290,3 +2290,166 @@ moving the char pointer to TX before `ZR` (lbyt) executes.
 
 **Test:** 277_struct_char_mul
 **Full suite:** 337 tests: 336 PASS, 0 FAIL, 1 XFAIL
+
+---
+
+## Fix #88: Missing ASSIGN SAREG TCHAR/TUCHAR template (Bug #046)
+
+**Date:** 2026-03-17
+
+**Reported by:** Userland team (Bourne shell `name.c` compilation)
+
+**Problem:** PCC crashed with "Cannot generate code, node ... op =" when
+compiling the Bourne shell's `name.c`. The crash occurred when a function
+returning `char` (like `chkid()`, declared as `BOOL` which is `typedef char`)
+was called in an `if` condition, and the same function also contained a
+`char*` to `struct*` assignment (`nscan = malloc(sizeof *nscan)`).
+
+**Root cause:** Missing code generation template in `table.c`. There was
+a reg-to-reg ASSIGN template for `TWORD|TPOINT` (line 599):
+```c
+{ ASSIGN, FOREFF|INAREG,
+    SAREG, TWORD|TPOINT,
+    SAREG, TWORD|TPOINT,
+        0, RDEST,
+        "	copy sAR dAL\n", },
+```
+But no equivalent for `TCHAR|TUCHAR`. When a `char`-returning function's
+result was stored in a TEMP that the register allocator mapped to a register
+(instead of spilling to stack), the ASSIGN needed a reg-to-reg template
+for char type. The combination of char* arguments (CLASSB pressure) and
+char* to struct* conversion (PCONV) created enough register pressure to
+force the char TEMP into a register.
+
+**Trigger pattern (all three required in same function):**
+1. Function call returning `char` (not `int`) used in a condition
+2. `char*` to non-`char*` pointer assignment (e.g. `malloc()` to `struct*`)
+3. Enough register pressure to keep char result in register
+
+**Minimal reproducer:**
+```c
+struct foo { int a; int b; };
+char chkid();
+char *malloc();
+struct foo *test(p) char *p; {
+    struct foo *nscan;
+    if (chkid(p)) {
+        nscan = malloc(sizeof *nscan);
+        return(nscan);
+    }
+    return(0);
+}
+```
+
+**Fix:** Added one template entry in `arch/nd100/table.c` after line 603:
+```c
+{ ASSIGN, FOREFF|INAREG,
+    SAREG, TCHAR|TUCHAR,
+    SAREG, TCHAR|TUCHAR,
+        0, RDEST,
+        "	copy sAR dAL\n", },
+```
+
+**File changed:** `arch/nd100/table.c` (6 lines added)
+
+**Tests added:** 438_char_ret_if_malloc, 439_char_fn_struct_assign,
+440_char_ret_assign_reg
+
+**Full suite:** 448 tests: 445 PASS, 0 FAIL, 3 XFAIL
+
+---
+
+## Fix #89: K&R int* to char* argument size mismatch (Bug #047) -- NOT A BUG
+
+**Date:** 2026-03-17
+
+**Reported by:** Kernel team (bcopy/bzero/copyin/copyout corruption)
+
+**Problem:** When calling a K&R function that takes `char*` parameters
+and passing `int*` arguments without an explicit cast, PCC pushes only
+1 word (the word address) instead of 2 words (word_addr + byte_offset=0).
+This shifts all subsequent arguments down by 1 word, corrupting the
+entire argument list.
+
+Example: `bcopy(src, fs_buf, DEV_BSIZE)` where src and fs_buf are `int*`
+but bcopy declares `char *s, *d`. The caller pushes 3 words total instead
+of 5 (2+2+1), so bcopy reads garbage for destination and length.
+
+**Root cause:** This is **correct C behavior**, not a compiler bug.
+K&R (old-style) function definitions do NOT create prototypes in PCC.
+`pftn.c` line 444 explicitly clears parameter info: `if (ISFTN(type) &&
+oldstyle) p->sdf->dlst = 0;`. Without a prototype, the compiler applies
+only default argument promotions (float->double, char->int). Pointer
+size adjustment is not a default promotion.
+
+On PDP-11/VAX this is invisible (all pointers same size). On ND-100,
+`char*` is 2 words and `int*` is 1 word, making it catastrophic.
+
+**NOT FIXED in compiler.** Changing PCC to preserve K&R parameter types
+would violate C semantics and risk other breakage.
+
+**Required fix at call sites (one of):**
+1. Explicit cast: `bcopy((char *)src, (char *)dst, len)`
+2. ANSI prototype: `int bcopy(char *, char *, unsigned);`
+3. Change function signature to `int*` where byte access not needed
+
+**Impact:** ALL kernel/userland functions taking `char*`/`caddr_t` params
+called with `int*`/`struct*` args: bcopy, bzero, bcmp, copyin, copyout,
+sleep, wakeup, and any libc function taking `char*`.
+
+**Tests added:** 441_intptr_to_charptr_arg (rc=1, documents limitation),
+442_charptr_arg_3params (rc=1, documents arg shift),
+443_explicit_cast_charptr_arg (rc=0, verifies workaround)
+
+**Full suite:** 448 tests: 445 PASS, 0 FAIL, 3 XFAIL
+
+---
+
+## Fix #90: LHS array index with DIV/MOD clobbers RHS value (Bug #027)
+
+**Date:** 2026-03-17
+
+**Reported by:** Kernel team (dir_enter in kern_fs.c)
+
+**Problem:** When a complex expression with DIV or MOD is used as an array
+index on the LEFT side of an assignment, PCC generates code that writes
+the wrong value. Example:
+
+```c
+data[base / 2 + 3 + k] = name[k];   /* BROKEN: writes wrong value */
+idx = base / 2 + 3 + k;
+data[idx] = name[k];                  /* WORKS: temp var is fine */
+```
+
+With base=100, k=0: index should be 53. The temp-var version correctly
+writes `name[0]` to `data[53]`. The direct expression version writes the
+division result instead.
+
+**Root cause:** PCC evaluates the RHS (`name[k]`) first, loading the value
+into register A. Then it evaluates the LHS index expression (`base/2+3+k`).
+The ND-100 RDIV instruction clobbers both A and D registers for the
+division. This destroys the RHS value sitting in A. The final store writes
+the division result (base/2) instead of name[k].
+
+Generated code sequence (before fix):
+```asm
+lda ,x 0        # A = name[k]  -- value we want to store
+...
+rclr da          # A = 0        -- CLOBBERED for sign-extend
+rdiv st da       # A = base/2   -- A now has quotient, not name[k]
+...
+sta ,x 0         # stores base/2, NOT name[k]
+```
+
+**Fix:** Added handler in `clocal()` ASSIGN case. When LHS is
+`UMUL(PLUS(...))` (array dereference) and the PLUS subtree contains DIV
+or MOD, the index expression is extracted to a TEMP. This forces the
+division to complete and be saved to the stack before the RHS is
+evaluated, preventing the A register clobber.
+
+**File changed:** `arch/nd100/local.c` (14 lines added in ASSIGN handler)
+
+**Tests added:** 444_complex_lhs_index, 445_lhs_mod_index,
+446_lhs_div_rhs_call
+
+**Full suite:** 451 tests: 448 PASS, 0 FAIL, 3 XFAIL

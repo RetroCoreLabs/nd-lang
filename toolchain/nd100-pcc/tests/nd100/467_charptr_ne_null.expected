@@ -1,0 +1,99 @@
+	.local L255
+	.comm L255,04
+	.text
+	.globl _get_ptr
+_get_ptr:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L253:
+L249:
+L250:
+	lda [.word L255]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -4
+	stx ,b -3
+	ldd ,b -4
+	std ,b -6
+	jmp i [.word L251 ]
+L251:
+	ldd ,b -6
+	copy sa dt
+	copy sd dx
+	copy sa dt
+	copy sd dx
+	jmp i [.word cret ]
+	.globl _get_null
+_get_null:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L263:
+L259:
+L260:
+	stz ,b -4
+	stz ,b -3	# 0->mem charptr
+	jmp i [.word L261 ]
+L261:
+	ldd ,b -4
+	copy sa dt
+	copy sd dx
+	copy sa dt
+	copy sd dx
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L271:
+L267:
+L268:
+	jpl i [.word _get_ptr]
+	stt ,b -3
+	stx ,b -2
+	stz ,b -6
+	stz ,b -5	# 0->mem charptr
+	ldd ,b -6
+	std ,b -8
+	ldt ,b -3
+	ldx ,b -2
+	ldd ,b -8
+	skp dx eql sd
+	jmp i [.word L270 ]
+	skp dt ueq sa
+	jmp i [.word L273 ]
+	jmp L272
+L270:
+L272:
+	jpl i [.word _get_null]
+	stt ,b -3
+	stx ,b -2
+	stz ,b -10
+	stz ,b -9	# 0->mem charptr
+	ldd ,b -10
+	std ,b -12
+	ldt ,b -3
+	ldx ,b -2
+	ldd ,b -12
+	skp dx eql sd
+	jmp i [.word L274 ]
+	skp dt ueq sa
+	jmp i [.word L275 ]
+	jmp L276
+L274:
+L276:
+	saa 01		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L269 ]
+L275:
+	stz ,b -13		# 0->mem int
+	jmp i [.word L269 ]
+L273:
+	saa 02		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L269 ]
+L269:
+	lda ,b -13		# opltype oreg
+	jmp i [.word cret ]

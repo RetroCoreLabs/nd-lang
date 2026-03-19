@@ -91,16 +91,13 @@ L275:
 	ldt ,b -3
 	ldx ,b -2
 	ldd ,b -10
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da ueq sd
+	skp dx eql sd
+	jmp i [.word L272 ]
+	skp dt ueq sa
 	jmp i [.word L277 ]
-	jmp L272
+	jmp L274
 L272:
+L274:
 	ldt ,b -3
 	ldx ,b -2
 	lbyt

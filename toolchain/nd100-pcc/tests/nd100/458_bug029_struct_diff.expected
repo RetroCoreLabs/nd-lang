@@ -1,0 +1,145 @@
+	.text
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L255:
+L251:
+L252:
+	ldt [.word _buf]
+	rclr dx
+	stt ,b -34
+	stx ,b -33
+	ldd ,b -34
+	std ,b -4
+	ldd ,b -4
+	std ,b -6
+	ldd ,b -6
+	std ,b -10
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -12
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -14
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -16
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -18
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -20
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -22
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -24
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -26
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -28
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -30
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -32
+	ldt ,b -6
+	ldx ,b -5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -4
+	std ,b -36
+	ldd ,b -6
+	std ,b -38
+	# reg-mem long
+	ldd ,b -36
+	std ,b -40
+	# reg-mem long
+	lda ,b -38
+	sub ,b -40
+	radd sa da
+	sta ,b -63
+	lda ,b -37
+	sub ,b -39
+	add ,b -63
+	sta ,b -8		# reg-mem int 
+	copy sa dt
+	saa 014		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L257 ]
+	jmp L254
+L254:
+	saa 01		# opltype char con
+	sta ,b -41		# reg-mem int 
+	jmp i [.word L253 ]
+L257:
+	stz ,b -41		# 0->mem int
+	jmp i [.word L253 ]
+L253:
+	lda ,b -41		# opltype oreg
+	jmp i [.word cret ]
+	.comm _buf,040

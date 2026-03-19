@@ -46,16 +46,13 @@ L258:
 	copy sx dd
 	ldt ,b -8
 	ldx ,b -7
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp dd eql sa
+	skp dd eql sx
 	jmp i [.word L263 ]
-	jmp L260
+	skp da eql st
+	jmp i [.word L263 ]
+	jmp L262
 L260:
+L262:
 	saa 052		# opltype char con
 	sta ,b -9		# reg-mem int 
 	jmp i [.word L259 ]

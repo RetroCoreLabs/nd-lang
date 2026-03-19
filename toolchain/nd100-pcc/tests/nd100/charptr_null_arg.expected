@@ -14,16 +14,13 @@ L250:
 	ldt ,b 2
 	ldx ,b 3
 	ldd ,b -6
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da eql sd
+	skp dx eql sd
 	jmp i [.word L255 ]
-	jmp L252
+	skp dt eql sa
+	jmp i [.word L255 ]
+	jmp L254
 L252:
+L254:
 	saa 052		# opltype char con
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L251 ]

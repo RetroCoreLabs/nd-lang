@@ -1,0 +1,53 @@
+	.file "450_uchar_param.c"
+	.text
+	.globl _test_uchar
+_test_uchar:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L253:
+L249:
+L250:
+	ldt ,b 2		# opltype oreg
+	saa 0101		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L255 ]
+	jmp L252
+L252:
+	saa 01		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L251 ]
+L255:
+	ldt ,b 3		# opltype oreg
+	saa 052		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L257 ]
+	jmp L254
+L254:
+	saa 02		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L251 ]
+L257:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+L265:
+L261:
+L262:
+	saa 052		# opltype char con
+	sta ,b -62
+	saa 0101		# opltype char con
+	sta ,b -63
+	jpl i [.word _test_uchar]
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L263 ]
+L263:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]

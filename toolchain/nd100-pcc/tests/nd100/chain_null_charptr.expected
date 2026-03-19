@@ -52,16 +52,13 @@ L260:
 	ldt ,b -6
 	ldx ,b -5
 	ldd ,b -12
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da ueq sd
+	skp dx eql sd
+	jmp i [.word L262 ]
+	skp dt ueq sa
 	jmp i [.word L269 ]
-	jmp L262
+	jmp L264
 L262:
+L264:
 	lda i [.word _errors]		# opltype name
 	aaa 01
 	sta i [.word _errors]		# reg-mem int 
@@ -73,16 +70,13 @@ L269:
 	ldt ,b -4
 	ldx ,b -3
 	ldd ,b -16
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da ueq sd
+	skp dx eql sd
+	jmp i [.word L266 ]
+	skp dt ueq sa
 	jmp i [.word L271 ]
-	jmp L264
-L264:
+	jmp L268
+L266:
+L268:
 	lda i [.word _errors]		# opltype name
 	aaa 01
 	sta i [.word _errors]		# reg-mem int 
@@ -91,8 +85,8 @@ L271:
 	saa 052		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L273 ]
-	jmp L266
-L266:
+	jmp L270
+L270:
 	lda i [.word _errors]		# opltype name
 	aaa 012
 	sta i [.word _errors]		# reg-mem int 
@@ -101,8 +95,8 @@ L273:
 	saa 0143		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L275 ]
-	jmp L268
-L268:
+	jmp L272
+L272:
 	lda i [.word _errors]		# opltype name
 	aaa 012
 	sta i [.word _errors]		# reg-mem int 

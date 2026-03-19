@@ -28,16 +28,15 @@ L255:
 	ldt ,b -3
 	ldx ,b -2
 	ldd ,b -14
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da mlst sd
+	skp da mgre st
 	jmp i [.word L257 ]
-	jmp L252
+	skp dt mgre sa
+	jmp i [.word L252 ]
+	skp dx mlst sd
+	jmp i [.word L257 ]
+	jmp L254
 L252:
+L254:
 	ldt ,b -5
 	ldx ,b -4
 	lbyt
@@ -49,8 +48,8 @@ L252:
 	copy sa dd
 	skp dd ueq 0
 	jmp i [.word L257 ]
-	jmp L254
-L254:
+	jmp L256
+L256:
 	ldt ,b -3
 	ldx ,b -2
 	lbyt
@@ -58,8 +57,8 @@ L254:
 	saa 072		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L257 ]
-	jmp L256
-L256:
+	jmp L258
+L258:
 	ldd ,b -3
 	std ,b -7
 	ldt ,b -3

@@ -34,16 +34,13 @@ L252:
 	ldt ,b -3
 	ldx ,b -2
 	ldd ,b -14
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da ueq sd
+	skp dx eql sd
+	jmp i [.word L254 ]
+	skp dt ueq sa
 	jmp i [.word L257 ]
-	jmp L254
+	jmp L256
 L254:
+L256:
 	saa 01		# opltype char con
 	sta ,b -15		# reg-mem int 
 	jmp i [.word L253 ]
@@ -55,8 +52,8 @@ L257:
 	saa 0101		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L259 ]
-	jmp L256
-L256:
+	jmp L258
+L258:
 	saa 02		# opltype char con
 	sta ,b -15		# reg-mem int 
 	jmp i [.word L253 ]

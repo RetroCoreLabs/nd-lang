@@ -23,16 +23,15 @@ L250:
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
 	ldd ,b -8
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da mlst sd
+	skp da mgre st
 	jmp i [.word L255 ]
-	jmp L252
+	skp dt mgre sa
+	jmp i [.word L252 ]
+	skp dx mlst sd
+	jmp i [.word L255 ]
+	jmp L254
 L252:
+L254:
 	saa 01		# opltype char con
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L257 ]
@@ -68,16 +67,15 @@ L262:
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
 	ldd ,b -8
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp dd mgre sa
+	skp da mgre st
 	jmp i [.word L267 ]
-	jmp L264
+	skp dt mgre sa
+	jmp i [.word L264 ]
+	skp dd mgre sx
+	jmp i [.word L267 ]
+	jmp L266
 L264:
+L266:
 	saa 01		# opltype char con
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L269 ]
@@ -113,16 +111,15 @@ L274:
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
 	ldd ,b -8
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp dd mlst sa
+	skp dt mgre sa
 	jmp i [.word L279 ]
-	jmp L276
+	skp da mgre st
+	jmp i [.word L276 ]
+	skp dd mlst sx
+	jmp i [.word L279 ]
+	jmp L278
 L276:
+L278:
 	saa 01		# opltype char con
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L281 ]
@@ -158,16 +155,15 @@ L286:
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
 	ldd ,b -8
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da mgre sd
+	skp dt mgre sa
 	jmp i [.word L291 ]
-	jmp L288
+	skp da mgre st
+	jmp i [.word L288 ]
+	skp dx mgre sd
+	jmp i [.word L291 ]
+	jmp L290
 L288:
+L290:
 	saa 01		# opltype char con
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L293 ]
@@ -203,16 +199,13 @@ L298:
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
 	ldd ,b -8
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da eql sd
+	skp dx eql sd
 	jmp i [.word L303 ]
-	jmp L300
+	skp dt eql sa
+	jmp i [.word L303 ]
+	jmp L302
 L300:
+L302:
 	saa 01		# opltype char con
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L305 ]
@@ -248,16 +241,13 @@ L310:
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
 	ldd ,b -8
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da ueq sd
+	skp dx eql sd
+	jmp i [.word L312 ]
+	skp dt ueq sa
 	jmp i [.word L315 ]
-	jmp L312
+	jmp L314
 L312:
+L314:
 	saa 01		# opltype char con
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L317 ]

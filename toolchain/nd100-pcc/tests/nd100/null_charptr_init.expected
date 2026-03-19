@@ -37,16 +37,13 @@ L261:
 	ldt i [.word _names]
 	ldx i [.word _names+01]
 	ldd ,b -6
-	sha zin 1
-	radd sd da
-	copy sa dd
-	copy st da
-	sha zin 1
-	radd sx da
-	skp da ueq sd
+	skp dx eql sd
+	jmp i [.word L260 ]
+	skp dt ueq sa
 	jmp i [.word L263 ]
-	jmp L260
+	jmp L262
 L260:
+L262:
 	lda ,b -2		# opltype oreg
 	aaa 02
 	sta ,b -2		# reg-mem int 
