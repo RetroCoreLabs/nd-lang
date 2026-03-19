@@ -117,7 +117,7 @@ if [ -n "$MMDC" ]; then
 					pngfile="$IMGDIR/diagram_${DIAGRAM_COUNT}.png"
 					printf '%s\n' "$block" > "$mmdfile"
 					if "$MMDC" -i "$mmdfile" -o "$pngfile" \
-					    -b white -w 1600 -s 2 2>/dev/null; then
+					    -b white -w 2400 -s 2 2>/dev/null; then
 						printf '  %d: %s (%s)\n' \
 						    "$DIAGRAM_COUNT" \
 						    "$(diagram_caption $DIAGRAM_COUNT)" \
@@ -164,25 +164,63 @@ numbersections: true
 colorlinks: true
 linkcolor: "blue"
 urlcolor: "blue"
-header-includes:
-  - \usepackage{fancyhdr}
-  - \pagestyle{fancy}
-  - \fancyhead[L]{}
-  - \fancyhead[C]{}
-  - \fancyhead[R]{\nouppercase{\leftmark}}
-  - \fancyfoot[L]{\small PCC ND-100 Backend Reference}
-  - \fancyfoot[C]{}
-  - \fancyfoot[R]{\thepage}
-  - \renewcommand{\headrulewidth}{0.4pt}
-  - \renewcommand{\footrulewidth}{0.4pt}
-  - \usepackage{listings}
-  - \lstset{basicstyle=\ttfamily\small, breaklines=true}
-  - \usepackage{graphicx}
-  - \usepackage{grffile}
-  - \usepackage{float}
 ---
 
 HEADER
+
+# Write preamble snippet: redefine 'plain' page style so chapter-opening
+# pages and TOC pages get the same footer as regular pages.
+# Loads fancyhdr itself since -H is inserted before header-includes.
+PREAMBLE="$OUTDIR/_preamble.tex"
+cat > "$PREAMBLE" << 'PREAMBLE_TEX'
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{graphicx}
+\usepackage{grffile}
+\usepackage{float}
+\usepackage[export]{adjustbox}
+
+\lstset{basicstyle=\ttfamily\small, breaklines=true}
+
+\pagestyle{fancy}
+\fancyhead[L]{}
+\fancyhead[C]{}
+\fancyhead[R]{\nouppercase{\leftmark}}
+\fancyfoot[L]{\small PCC ND-100 Backend Reference}
+\fancyfoot[C]{}
+\fancyfoot[R]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+
+% Redefine 'plain' style used on chapter-opening and TOC pages
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[L]{\small PCC ND-100 Backend Reference}%
+  \fancyfoot[R]{\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0.4pt}%
+}
+
+% Dark blue monospaced text for code blocks (assembly, template strings)
+\usepackage{fancyvrb}
+\definecolor{codeblue}{HTML}{0D47A1}
+\definecolor{codebg}{HTML}{F5F5F5}
+
+% Restyle verbatim (used by pandoc for untagged code blocks)
+\RecustomVerbatimEnvironment{verbatim}{Verbatim}{%
+  formatcom=\color{codeblue},
+  fontsize=\small,
+  frame=single,
+  rulecolor=\color{codebg},
+  fillcolor=\color{codebg},
+  framesep=4pt,
+  xleftmargin=6pt,
+  xrightmargin=6pt
+}
+
+% Title page has no header/footer
+\AtBeginDocument{\thispagestyle{empty}}
+PREAMBLE_TEX
 
 diagram_idx=0
 
@@ -224,8 +262,14 @@ for f in $FILES; do
 				if [ -n "$MMDC" ] && [ -f "$pngfile" ]; then
 					abspath="$(cd "$(dirname "$pngfile")" && pwd)/$(basename "$pngfile")"
 					caption="$(diagram_caption $diagram_idx)"
-					printf '\n![%s](%s){width=100%%}\n\n' \
-					    "$caption" "$abspath" >> "$COMBINED"
+					# Use max width so wide diagrams shrink to fit
+					# but narrow ones don't stretch
+					printf '\n\\begin{figure}[H]\n' >> "$COMBINED"
+					printf '\\centering\n' >> "$COMBINED"
+					printf '\\includegraphics[max width=\\textwidth,max height=0.85\\textheight,keepaspectratio]{%s}\n' \
+					    "$abspath" >> "$COMBINED"
+					printf '\\caption{%s}\n' "$caption" >> "$COMBINED"
+					printf '\\end{figure}\n\n' >> "$COMBINED"
 				fi
 			else
 				# Apply link transformations
@@ -278,12 +322,13 @@ pandoc "$COMBINED" \
 	-o "$PDF" \
 	--pdf-engine=xelatex \
 	--highlight-style=tango \
+	-H "$PREAMBLE" \
 	-V mainfont="DejaVu Sans" \
 	-V monofont="DejaVu Sans Mono" \
 	2>&1 | grep -v "Could not parse YAML" || true
 
 # Clean up intermediate files
-rm -f "$COMBINED"
+rm -f "$COMBINED" "$PREAMBLE"
 rm -rf "$IMGDIR"
 
 echo "Generated: $PDF"

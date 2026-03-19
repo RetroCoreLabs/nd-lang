@@ -2297,16 +2297,16 @@ gen_registers(void)
 	fprintf(fp, "```mermaid\n");
 	fprintf(fp, "block-beta\n");
 	fprintf(fp, "    columns 4\n");
-	fprintf(fp, "    A[\"A (RegA=0)\\nCLASSA\"]:1\n");
-	fprintf(fp, "    D[\"D (RegD=1)\\nCLASSA\"]:1\n");
-	fprintf(fp, "    T[\"T (RegT=2)\\nCLASSA\"]:1\n");
-	fprintf(fp, "    X[\"X (RegX=3)\\nCLASSA\"]:1\n");
-	fprintf(fp, "    AD[\"AD (RegAD=7) - CLASSB pair\\n"
-	    "32-bit long, char*\"]:2\n");
-	fprintf(fp, "    TX[\"TX (RegTX=9) - CLASSB pair\\n"
-	    "char* byte pointer\"]:2\n");
-	fprintf(fp, "    ADT[\"ADT (RegADT=8) - CLASSC triple\\n"
-	    "48-bit floating point\"]:3\n");
+	fprintf(fp, "    A[\"A\\nCLASSA\"]:1\n");
+	fprintf(fp, "    D[\"D\\nCLASSA\"]:1\n");
+	fprintf(fp, "    T[\"T\\nCLASSA\"]:1\n");
+	fprintf(fp, "    X[\"X\\nCLASSA\"]:1\n");
+	fprintf(fp, "    AD[\"AD - CLASSB\\n"
+	    "32-bit long\"]:2\n");
+	fprintf(fp, "    TX[\"TX - CLASSB\\n"
+	    "char* byte ptr\"]:2\n");
+	fprintf(fp, "    ADT[\"ADT - CLASSC\\n"
+	    "48-bit float\"]:3\n");
 	fprintf(fp, "    space:1\n\n");
 	fprintf(fp, "    style A fill:#E3F2FD,stroke:#0D47A1,color:#000\n");
 	fprintf(fp, "    style D fill:#E3F2FD,stroke:#0D47A1,color:#000\n");
