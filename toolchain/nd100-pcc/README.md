@@ -58,6 +58,9 @@ into a **working compiler** that passes all 123 tests at every level
 - GCC or Clang (host compiler)
 - Bison and Flex
 - Make
+- For `make docs` (optional): pandoc, xelatex (texlive-latex-base, texlive-latex-extra,
+  lmodern), and [mermaid-cli](https://github.com/mermaid-js/mermaid-cli)
+  (`npm install @mermaid-js/mermaid-cli`) for diagram rendering in the PDF
 
 ### Configure and build
 
