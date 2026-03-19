@@ -38,6 +38,7 @@ tests: all
 docs: tools/pcc-docgen
 	mkdir -p docs/pcc-nd100-backend
 	tools/pcc-docgen --srcdir=. --outdir=docs/pcc-nd100-backend
+	tools/build-pdf.sh
 
 tools/pcc-docgen: tools/pcc-docgen.c
 	$(CC) -O2 -Wall -Wno-format-truncation -o $@ $<

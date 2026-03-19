@@ -189,10 +189,13 @@ docs/                Design guides + generated backend reference
 The [PCC ND-100 Backend Reference](docs/pcc-nd100-backend/index.md) is a
 15-document set auto-generated from the compiler source by `tools/pcc-docgen.c`.
 It covers every code-generation template, zzzcode, key function, register model,
-and the char pointer system.  Regenerate after modifying the backend:
+and the char pointer system.  A combined
+[PDF version](docs/pcc-nd100-backend/pcc-nd100-backend-reference.pdf) (129 pages)
+with clickable table of contents and internal cross-references is also generated.
+Regenerate after modifying the backend:
 
 ```sh
-make docs          # build tools/pcc-docgen and generate docs/pcc-nd100-backend/
+make docs          # build tools/pcc-docgen, generate Markdown + PDF
 make clean-docs    # remove generated docs and binary
 ```
 
