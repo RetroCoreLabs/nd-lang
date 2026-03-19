@@ -167,9 +167,14 @@ urlcolor: "blue"
 header-includes:
   - \usepackage{fancyhdr}
   - \pagestyle{fancy}
-  - \fancyhead[L]{PCC ND-100 Backend Reference}
-  - \fancyhead[R]{\leftmark}
-  - \fancyfoot[C]{\thepage}
+  - \fancyhead[L]{}
+  - \fancyhead[C]{}
+  - \fancyhead[R]{\nouppercase{\leftmark}}
+  - \fancyfoot[L]{\small PCC ND-100 Backend Reference}
+  - \fancyfoot[C]{}
+  - \fancyfoot[R]{\thepage}
+  - \renewcommand{\headrulewidth}{0.4pt}
+  - \renewcommand{\footrulewidth}{0.4pt}
   - \usepackage{listings}
   - \lstset{basicstyle=\ttfamily\small, breaklines=true}
   - \usepackage{graphicx}
