@@ -1845,7 +1845,7 @@ gen_templates(void)
 
 		/* Skip DF() default entries - document them briefly */
 		if (startswith(t->visit, "DF(")) {
-			fprintf(fp, "### #%d: %s (default)\n\n", i, t->op);
+			fprintf(fp, "### %s (default)\n\n", t->op);
 			fprintf(fp, "- **Line**: %d\n", t->line);
 			fprintf(fp, "- **Type**: Default/fallback entry "
 			    "(%s)\n\n", t->visit);
@@ -1854,18 +1854,18 @@ gen_templates(void)
 
 		/* Section header */
 		if (t->doc[0]) {
-			fprintf(fp, "### #%d: %s -- %s\n\n", i, t->op,
+			fprintf(fp, "### %s -- %s\n\n", t->op,
 			    t->doc);
 		} else {
 			const char *opdesc = op_desc_by_name(t->op);
 			if (opdesc)
-				fprintf(fp, "### #%d: %s (%s) %s -> %s\n\n",
-				    i, t->op, opdesc,
+				fprintf(fp, "### %s (%s) %s -> %s\n\n",
+				    t->op, opdesc,
 				    t->ltype[0] ? t->ltype : "?",
 				    t->visit);
 			else
-				fprintf(fp, "### #%d: %s %s -> %s\n\n",
-				    i, t->op,
+				fprintf(fp, "### %s %s -> %s\n\n",
+				    t->op,
 				    t->ltype[0] ? t->ltype : "?",
 				    t->visit);
 		}
