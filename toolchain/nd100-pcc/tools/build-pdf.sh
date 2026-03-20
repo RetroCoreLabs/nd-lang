@@ -218,6 +218,12 @@ cat > "$PREAMBLE" << 'PREAMBLE_TEX'
   xrightmargin=6pt
 }
 
+% Widen TOC number column so "5.0.100" doesn't overlap the title text
+\usepackage{tocloft}
+\setlength{\cftsecnumwidth}{3.5em}
+\setlength{\cftsubsecnumwidth}{4.5em}
+\setlength{\cftsubsubsecnumwidth}{5.5em}
+
 % Title page has no header/footer
 \AtBeginDocument{\thispagestyle{empty}}
 PREAMBLE_TEX
