@@ -218,11 +218,17 @@ cat > "$PREAMBLE" << 'PREAMBLE_TEX'
   xrightmargin=6pt
 }
 
-% Widen TOC number column so "5.0.100" doesn't overlap the title text
+% TOC layout: pandoc report class maps # -> chapter, ## -> section,
+% ### -> subsection.  Template headings (###) produce subsection TOC
+% entries like "5.0.208" that need a wide number column.
+% Keep indentation tight to avoid snake/staircase effect.
 \usepackage{tocloft}
-\setlength{\cftsecnumwidth}{3.5em}
-\setlength{\cftsubsecnumwidth}{4.5em}
-\setlength{\cftsubsubsecnumwidth}{5.5em}
+\setlength{\cftchapindent}{0em}
+\setlength{\cftchapnumwidth}{2em}
+\setlength{\cftsecindent}{2em}
+\setlength{\cftsecnumwidth}{2.5em}
+\setlength{\cftsubsecindent}{2.5em}
+\setlength{\cftsubsecnumwidth}{6em}
 
 % Title page has no header/footer
 \AtBeginDocument{\thispagestyle{empty}}
