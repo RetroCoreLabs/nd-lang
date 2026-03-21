@@ -6,7 +6,7 @@
 
 Auto-generated documentation for the PCC cross-compiler targeting the ND-100 minicomputer.
 
-**Generated**: 2026-03-20 08:48
+**Generated**: 2026-03-21 10:04
 
 **Statistics**: 208 templates, 44 zzzcodes, 128 functions, 55 operators
 
@@ -25,7 +25,8 @@ Auto-generated documentation for the PCC cross-compiler targeting the ND-100 min
 11. [Char Pointer System](11-charptr.md)
 12. [Spill Mechanism](12-spill.md)
 13. [Peephole Optimizer](13-peephole.md)
-14. [Glossary](glossary.md)
+14. [Register Strategy](14-regstrategy.md)
+15. [Glossary](glossary.md)
 
 ## Related Documentation
 

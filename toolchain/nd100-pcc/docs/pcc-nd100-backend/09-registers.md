@@ -10,13 +10,13 @@ Understanding this overlap is critical for register allocation.
 ```mermaid
 block-beta
     columns 4
-    A["A (RegA=0)\nCLASSA"]:1
-    D["D (RegD=1)\nCLASSA"]:1
-    T["T (RegT=2)\nCLASSA"]:1
-    X["X (RegX=3)\nCLASSA"]:1
-    AD["AD (RegAD=7) - CLASSB pair\n32-bit long, char*"]:2
-    TX["TX (RegTX=9) - CLASSB pair\nchar* byte pointer"]:2
-    ADT["ADT (RegADT=8) - CLASSC triple\n48-bit floating point"]:3
+    A["A\nCLASSA"]:1
+    D["D\nCLASSA"]:1
+    T["T\nCLASSA"]:1
+    X["X\nCLASSA"]:1
+    AD["AD - CLASSB\n32-bit long"]:2
+    TX["TX - CLASSB\nchar* byte ptr"]:2
+    ADT["ADT - CLASSC\n48-bit float"]:3
     space:1
 
     style A fill:#E3F2FD,stroke:#0D47A1,color:#000

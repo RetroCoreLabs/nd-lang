@@ -133,6 +133,13 @@ static int ncc2rules;
 static struct classb_level classb_levels[MAX_CLASSB_LVL];
 static int nclassb_levels;
 
+/* Dynamic stats for register strategy chapter */
+static int copy_template_count;	/* templates containing "copy" */
+static int accum_template_count;	/* templates with radd/rsub/rmpy/rdiv */
+static int rmove_line;		/* line of rmove() in local2.c */
+static int colormap_line;		/* line of COLORMAP() in local2.c */
+static int setorder_line;		/* line of setorder() in order.c */
+
 static char srcdir[512] = ".";
 static char outdir[512] = "docs/pcc-nd100-backend";
 
@@ -1441,6 +1448,65 @@ parse_classb_levels(void)
 	printf("  Parsed %d classb_reduce levels\n", nclassb_levels);
 }
 
+/* ---- parse_regstrategy: count copy/accum templates, find key lines ---- */
+
+static void
+parse_regstrategy(void)
+{
+	FILE *fp;
+	char line[MAX_LINE];
+	int lineno, i;
+
+	/* Count templates with copy and accumulator instructions */
+	copy_template_count = 0;
+	accum_template_count = 0;
+	for (i = 0; i < ntemplates; i++) {
+		if (strstr(templates[i].asmstr, "copy"))
+			copy_template_count++;
+		if (strstr(templates[i].asmstr, "radd") ||
+		    strstr(templates[i].asmstr, "rsub") ||
+		    strstr(templates[i].asmstr, "rmpy") ||
+		    strstr(templates[i].asmstr, "rdiv") ||
+		    strstr(templates[i].asmstr, "rand") ||
+		    strstr(templates[i].asmstr, "rora") ||
+		    strstr(templates[i].asmstr, "rexo"))
+			accum_template_count++;
+	}
+
+	/* Find rmove() and COLORMAP() line numbers in local2.c */
+	rmove_line = 0;
+	colormap_line = 0;
+	fp = open_src("arch/nd100/local2.c");
+	if (fp) {
+		lineno = 0;
+		while (fgets(line, sizeof(line), fp)) {
+			lineno++;
+			if (!rmove_line && startswith(line, "rmove("))
+				rmove_line = lineno;
+			if (!colormap_line && startswith(line, "COLORMAP("))
+				colormap_line = lineno;
+		}
+		fclose(fp);
+	}
+
+	/* Find setorder() line in order.c */
+	setorder_line = 0;
+	fp = open_src("arch/nd100/order.c");
+	if (fp) {
+		lineno = 0;
+		while (fgets(line, sizeof(line), fp)) {
+			lineno++;
+			if (!setorder_line && startswith(line, "setorder("))
+				setorder_line = lineno;
+		}
+		fclose(fp);
+	}
+
+	printf("  Parsed register strategy: %d copy templates, "
+	    "%d accumulator templates\n",
+	    copy_template_count, accum_template_count);
+}
+
 /* ======== Output Helpers ======== */
 
 static const char *nav_titles[] = {
@@ -1448,7 +1514,7 @@ static const char *nav_titles[] = {
 	"04-templates", "05-template-format", "06-zzzcodes",
 	"07-functions", "08-operators", "09-registers",
 	"10-oreg", "11-charptr", "12-spill", "13-peephole",
-	"glossary", NULL
+	"14-regstrategy", "glossary", NULL
 };
 
 static const char *nav_labels[] = {
@@ -1456,7 +1522,7 @@ static const char *nav_labels[] = {
 	"Template Reference", "Template Format", "Zzzcode Reference",
 	"Key Functions", "Operators & Types", "Register Model",
 	"OREG Formation", "Char Pointer System", "Spill Mechanism",
-	"Peephole Optimizer", "Glossary", NULL
+	"Peephole Optimizer", "Register Strategy", "Glossary", NULL
 };
 
 static FILE *
@@ -2589,6 +2655,365 @@ gen_peephole(void)
 	printf("  Generated 13-peephole.md\n");
 }
 
+/* ---- gen_regstrategy (14-regstrategy.md) ---- */
+
+static void
+gen_regstrategy(void)
+{
+	FILE *fp;
+	int i, copy_assign = 0, copy_sconv = 0, copy_pconv = 0;
+	int copy_arith = 0, copy_load = 0;
+
+	fp = open_doc("14-regstrategy",
+	    "Register Emulation Strategy", 14);
+	if (!fp)
+		return;
+
+	fprintf(fp, "The ND-100 has a non-orthogonal register file: "
+	    "arithmetic is tied to the A\n"
+	    "accumulator, byte operations require the TX pair, and "
+	    "long operations need the\n"
+	    "AD pair.  PCC's code generator expects general-purpose "
+	    "registers where any\n"
+	    "operation can use any register.  This chapter documents "
+	    "the three-layer strategy\n"
+	    "that bridges this gap.\n\n");
+
+	fprintf(fp, "## The Three-Layer Strategy\n\n");
+
+	fprintf(fp, "```mermaid\n");
+	fprintf(fp, "flowchart LR\n");
+	fprintf(fp, "    A[\"PCC Register\\nAllocator\\n"
+	    "(general-purpose)\"] -->|\"emits liberal\\n"
+	    "COPY instructions\"| B[\"ccom\\nCode Generation\\n"
+	    "(%d templates)\"]\n", ntemplates);
+	fprintf(fp, "    B -->|\"assembly with\\nredundant copies\"| "
+	    "C[\"cc2\\nPeephole Optimizer\\n"
+	    "(%d rules)\"]\n", ncc2rules);
+	fprintf(fp, "    C -->|\"cleaned assembly\"| "
+	    "D[\"ND-100\\nAssembly\"]\n\n");
+	fprintf(fp, "    style A fill:#E3F2FD,stroke:#0D47A1,color:#000\n");
+	fprintf(fp, "    style B fill:#E0F7FA,stroke:#00838F,color:#000\n");
+	fprintf(fp, "    style C fill:#FFF3E0,stroke:#E65100,color:#000\n");
+	fprintf(fp, "    style D fill:#E8F5E9,stroke:#2E7D32,color:#000\n");
+	fprintf(fp, "```\n\n");
+
+	fprintf(fp, "**Layer 1 -- Pretend registers are general-purpose.**  "
+	    "The backend declares\n"
+	    "all four single-word registers (A, D, T, X) as equivalent "
+	    "CLASSA temporaries.\n"
+	    "PCC's allocator assigns registers freely without knowing "
+	    "that, for example,\n"
+	    "only A can be used for arithmetic.\n\n");
+
+	fprintf(fp, "**Layer 2 -- Emit COPY instructions.**  "
+	    "When a value ends up in the wrong\n"
+	    "register, the backend emits ND-100 `copy` instructions to "
+	    "swap it into place.\n"
+	    "This happens both in templates (%d of %d contain `copy`) "
+	    "and in `rmove()`\n"
+	    "(local2.c:%d), which PCC calls whenever the allocator "
+	    "needs a register-to-register\nmove.\n\n",
+	    copy_template_count, ntemplates, rmove_line);
+
+	fprintf(fp, "**Layer 3 -- Clean up in cc2.**  "
+	    "The peephole optimizer removes redundant\n"
+	    "copies by converting store-load pairs into direct "
+	    "register moves (optload),\n"
+	    "eliminating dead stores (optdead), and removing "
+	    "unnecessary literal fence\n"
+	    "jumps (optfence).\n\n");
+
+	/* --- Section: Register Presentation --- */
+
+	fprintf(fp, "## How Registers Are Presented to PCC\n\n");
+
+	fprintf(fp, "The `RSTATUS` array in macdefs.h declares which "
+	    "registers are allocatable\n"
+	    "and what class they belong to:\n\n");
+
+	fprintf(fp, "| Register | Number | Class | Role | "
+	    "Allocatable |\n");
+	fprintf(fp, "|----------|--------|-------|------|"
+	    "-------------|\n");
+	fprintf(fp, "| A  | 0 | CLASSA | Accumulator "
+	    "(arithmetic) | Yes |\n");
+	fprintf(fp, "| D  | 1 | CLASSA | Data register "
+	    "(div remainder) | Yes |\n");
+	fprintf(fp, "| T  | 2 | CLASSA | Tag / char ptr "
+	    "word addr | Yes |\n");
+	fprintf(fp, "| X  | 3 | CLASSA | Index / char ptr "
+	    "byte offset | Yes |\n");
+	fprintf(fp, "| L  | 4 | --     | Link (return addr) "
+	    "| No |\n");
+	fprintf(fp, "| B  | 5 | --     | Frame pointer "
+	    "| No |\n");
+	fprintf(fp, "| AD | 7 | CLASSB | 32-bit long pair "
+	    "| Yes |\n");
+	fprintf(fp, "| TX | 9 | CLASSB | char* byte pointer "
+	    "pair | Yes |\n");
+	fprintf(fp, "| ADT| 8 | CLASSC | 48-bit float "
+	    "triple | Yes |\n\n");
+
+	fprintf(fp, "The `ROVERLAP` table tells PCC which registers "
+	    "conflict: allocating AD\n"
+	    "consumes both A and D; allocating TX consumes both T and X.  "
+	    "The critical\n"
+	    "constraint is that **2 CLASSB pairs exhaust all 4 CLASSA "
+	    "registers**, leaving\n"
+	    "none for scratch values.\n\n");
+
+	/* --- Section: rmove --- */
+
+	fprintf(fp, "## The rmove() Copy Emitter\n\n");
+
+	fprintf(fp, "When PCC's register allocator decides a value must "
+	    "move from one register\n"
+	    "to another, it calls `rmove()` "
+	    "(local2.c:%d).  This function\n"
+	    "emits the ND-100 `copy` instruction:\n\n", rmove_line);
+
+	fprintf(fp, "| Move Type | Instructions Emitted | Example |\n");
+	fprintf(fp, "|-----------|---------------------|---------|\n");
+	fprintf(fp, "| CLASSA to CLASSA | `copy sR dS` | "
+	    "`copy sa dd` (A to D) |\n");
+	fprintf(fp, "| CLASSB to CLASSB | `copy sM dN` + "
+	    "`copy sL dK` | `copy sa dt` + `copy sd dx` "
+	    "(AD to TX) |\n");
+	fprintf(fp, "| Frame pointer (B) | *(ignored)* | "
+	    "OREG base, template handles load |\n\n");
+
+	fprintf(fp, "CLASSB pair copies require **two** instructions "
+	    "because the ND-100 `copy`\n"
+	    "instruction moves one word at a time.  For AD-to-TX: "
+	    "first copy A to T\n(MSW), then copy D to X (LSW).\n\n");
+
+	/* --- Section: Templates with copy --- */
+
+	fprintf(fp, "## Templates That Emit COPY Instructions\n\n");
+
+	fprintf(fp, "Of the %d code generation templates, **%d** "
+	    "contain explicit `copy`\n"
+	    "instructions in their assembly strings.  These fall into "
+	    "several categories:\n\n", ntemplates, copy_template_count);
+
+	/* Categorize copy templates */
+	for (i = 0; i < ntemplates; i++) {
+		if (!strstr(templates[i].asmstr, "copy"))
+			continue;
+		if (startswith(templates[i].op, "ASSIGN"))
+			copy_assign++;
+		else if (startswith(templates[i].op, "SCONV"))
+			copy_sconv++;
+		else if (startswith(templates[i].op, "PCONV"))
+			copy_pconv++;
+		else if (startswith(templates[i].op, "PLUS") ||
+		    startswith(templates[i].op, "MINUS") ||
+		    startswith(templates[i].op, "MUL") ||
+		    startswith(templates[i].op, "MOD") ||
+		    startswith(templates[i].op, "DIV") ||
+		    startswith(templates[i].op, "RS") ||
+		    startswith(templates[i].op, "LS"))
+			copy_arith++;
+		else if (startswith(templates[i].op, "OPLTYPE"))
+			copy_load++;
+	}
+
+	fprintf(fp, "| Category | Count | Why COPY Is Needed |\n");
+	fprintf(fp, "|----------|-------|-----------"
+	    "--------------------|\n");
+	fprintf(fp, "| ASSIGN (reg-to-reg) | %d | Value in wrong "
+	    "register for store |\n", copy_assign);
+	fprintf(fp, "| SCONV (type convert) | %d | Size change "
+	    "requires different register class |\n", copy_sconv);
+	fprintf(fp, "| PCONV (ptr convert) | %d | Word ptr (CLASSA) "
+	    "vs char ptr (CLASSB) |\n", copy_pconv);
+	fprintf(fp, "| Arithmetic | %d | Result in A/D, needed "
+	    "elsewhere |\n", copy_arith);
+	fprintf(fp, "| OPLTYPE (load) | %d | Register promotion "
+	    "(A-class to B-class) |\n\n", copy_load);
+
+	/* --- Section: Accumulator constraint --- */
+
+	fprintf(fp, "## Accumulator-Only Instructions\n\n");
+
+	fprintf(fp, "The ND-100 performs arithmetic through the A "
+	    "register.  The following\n"
+	    "instructions modify A in-place, requiring COPY to move "
+	    "operands and results:\n\n");
+
+	fprintf(fp, "| Instruction | Operation | Result Register "
+	    "| Emitted By |\n");
+	fprintf(fp, "|-------------|-----------|----------"
+	    "-------|-----------|\n");
+	fprintf(fp, "| `radd` | A = A + operand | A | "
+	    "hopcode() PLUS |\n");
+	fprintf(fp, "| `rsub` | A = A - operand | A | "
+	    "hopcode() MINUS |\n");
+	fprintf(fp, "| `rmpy` | AD = A * operand | A (MSW), "
+	    "D (LSW) | templates |\n");
+	fprintf(fp, "| `rdiv` | A = A / operand, D = remainder | "
+	    "A (quot), D (rem) | templates |\n");
+	fprintf(fp, "| `rand` | A = A AND operand | A | "
+	    "hopcode() AND |\n");
+	fprintf(fp, "| `rora` | A = A OR operand | A | "
+	    "hopcode() OR |\n");
+	fprintf(fp, "| `rexo` | A = A XOR operand | A | "
+	    "hopcode() XOR |\n\n");
+
+	fprintf(fp, "**%d templates** use these accumulator "
+	    "instructions.  When the result\n"
+	    "is needed in a register other than A (or the remainder "
+	    "from D), a `copy`\n"
+	    "instruction transfers it.\n\n", accum_template_count);
+
+	/* --- Section: COLORMAP --- */
+
+	fprintf(fp, "## COLORMAP -- Register Allocation Feasibility\n\n");
+
+	fprintf(fp, "`COLORMAP()` (local2.c:%d) tells PCC's graph-"
+	    "coloring register allocator\n"
+	    "whether a register assignment is feasible given the "
+	    "interference from\n"
+	    "neighboring live values:\n\n", colormap_line);
+
+	fprintf(fp, "| Situation | CLASSA Colorable? | "
+	    "CLASSB Colorable? |\n");
+	fprintf(fp, "|-----------|-------------------|"
+	    "-------------------|\n");
+	fprintf(fp, "| No neighbors | Yes (4 free) | "
+	    "Yes (2 pairs free) |\n");
+	fprintf(fp, "| 1 CLASSB neighbor | Yes if <2 CLASSA "
+	    "neighbors | Yes if <=2 CLASSA neighbors |\n");
+	fprintf(fp, "| 2 CLASSB neighbors | **No** (all 4 "
+	    "AREG consumed) | Only if 0 CLASSA neighbors |\n");
+	fprintf(fp, "| 1 CLASSC neighbor | Only if 0 others | "
+	    "**No** |\n\n");
+
+	fprintf(fp, "The critical bottleneck: **2 simultaneous "
+	    "CLASSB values** (e.g., two live\n"
+	    "char pointers) consume all four CLASSA registers, "
+	    "leaving none for scratch.\n"
+	    "This is why `classb_reduce()` in clocal() extracts "
+	    "sub-expressions to\n"
+	    "temporaries before register allocation sees them.\n\n");
+
+	/* --- Section: setorder --- */
+
+	fprintf(fp, "## Evaluation Ordering\n\n");
+
+	fprintf(fp, "`setorder()` (order.c:%d) controls which side "
+	    "of a binary expression\n"
+	    "is evaluated first, reducing register pressure:\n\n",
+	    setorder_line);
+
+	fprintf(fp, "| Rule | Direction | Rationale |\n");
+	fprintf(fp, "|------|-----------|----------|\n");
+	fprintf(fp, "| Comparison with constant | Right first | "
+	    "Pre-load constant into register for SKP |\n");
+	fprintf(fp, "| Left is SCONV | Left first | Complete type "
+	    "conversion before using result |\n");
+	fprintf(fp, "| One side CLASSB | CLASSB first | Claim "
+	    "register pair before CLASSA consumes individuals |\n\n");
+
+	/* --- Section: cc2 cleanup --- */
+
+	fprintf(fp, "## Peephole Cleanup of Redundant Copies\n\n");
+
+	fprintf(fp, "The cc2 peephole optimizer "
+	    "([13-peephole.md](13-peephole.md)) removes\n"
+	    "redundant code introduced by liberal COPY emission:\n\n");
+
+	fprintf(fp, "| Pass | Pattern | Result |\n");
+	fprintf(fp, "|------|---------|--------|\n");
+	fprintf(fp, "| optload | `sta ,b N` then `lda ,b N` | "
+	    "Remove load (value already in A) |\n");
+	fprintf(fp, "| optload | `sta ,b N` then `ldd ,b N` | "
+	    "Replace load with `copy sa dd` |\n");
+	fprintf(fp, "| optdead | `sta ,b N` ... `sta ,b N` "
+	    "(no read) | Remove first store |\n");
+	fprintf(fp, "| optfence | `jmp L` then `L:` "
+	    "(no literals) | Remove no-op fence jump |\n\n");
+
+	/* --- Section: Worked Example --- */
+
+	fprintf(fp, "## Worked Example\n\n");
+
+	fprintf(fp, "Consider `int x = a + b;` where `a` is in "
+	    "memory and `b` is in <drive-D>/n\n");
+
+	fprintf(fp, "**Before cc2** (ccom output):\n");
+	fprintf(fp, "```\n");
+	fprintf(fp, "lda ,b -2        ; load a into A\n");
+	fprintf(fp, "radd sd da       ; A = A + D\n");
+	fprintf(fp, "sta ,b -3        ; store result to x\n");
+	fprintf(fp, "lda ,b -3        ; reload x (allocator wants "
+	    "it in A)\n");
+	fprintf(fp, "```\n\n");
+
+	fprintf(fp, "**After cc2** (optload removes redundant "
+	    "reload):\n");
+	fprintf(fp, "```\n");
+	fprintf(fp, "lda ,b -2        ; load a into A\n");
+	fprintf(fp, "radd sd da       ; A = A + D\n");
+	fprintf(fp, "sta ,b -3        ; store result to x\n");
+	fprintf(fp, "```\n\n");
+
+	fprintf(fp, "The store-load forwarding in optload detects "
+	    "that the `lda ,b -3`\n"
+	    "immediately follows `sta ,b -3` with the same register "
+	    "and offset,\n"
+	    "so the load is redundant and removed.\n\n");
+
+	/* --- Section: Cost model / future --- */
+
+	fprintf(fp, "## Cost Model and Future Directions\n\n");
+
+	fprintf(fp, "PCC's template matching uses a simple cost model "
+	    "based on operand shapes:\n"
+	    "register operands (SRDIR, cost 1) are preferred over "
+	    "memory operands\n"
+	    "(SROREG, cost 2) which are preferred over operands that "
+	    "need register\n"
+	    "allocation (SRREG, cost 3).  The template with the "
+	    "lowest total cost wins.\n\n");
+
+	fprintf(fp, "A more advanced approach would use "
+	    "instruction-level cost modeling,\n"
+	    "where each ND-100 instruction has a cycle cost and the "
+	    "allocator finds\n"
+	    "the minimum-cost register assignment for entire "
+	    "expression trees.  This\n"
+	    "would reduce the number of COPY instructions emitted "
+	    "at the source,\n"
+	    "rather than cleaning them up afterward.  However, PCC's "
+	    "architecture\n"
+	    "does not support per-instruction cost functions, so the "
+	    "current\n"
+	    "approach of liberal copies plus peephole cleanup is the "
+	    "pragmatic choice.\n\n");
+
+	/* --- Section: Summary Stats --- */
+
+	fprintf(fp, "## Summary\n\n");
+
+	fprintf(fp, "| Metric | Count |\n");
+	fprintf(fp, "|--------|-------|\n");
+	fprintf(fp, "| Total templates | %d |\n", ntemplates);
+	fprintf(fp, "| Templates with COPY | %d (%d%%) |\n",
+	    copy_template_count,
+	    ntemplates ? (copy_template_count * 100 / ntemplates) : 0);
+	fprintf(fp, "| Templates with accumulator ops | %d |\n",
+	    accum_template_count);
+	fprintf(fp, "| cc2 optimization passes | %d |\n", ncc2rules);
+	fprintf(fp, "| CLASSA registers | 4 (A, D, T, X) |\n");
+	fprintf(fp, "| CLASSB pairs | 2 (AD, TX) |\n");
+	fprintf(fp, "| CLASSC triples | 1 (ADT) |\n");
+
+	close_doc(fp, 14);
+	printf("  Generated 14-regstrategy.md\n");
+}
+
 /* ---- gen_glossary (glossary.md) ---- */
 
 static void
@@ -2596,7 +3021,7 @@ gen_glossary(void)
 {
 	FILE *fp;
 
-	fp = open_doc("glossary", "PCC Glossary", 14);
+	fp = open_doc("glossary", "PCC Glossary", 15);
 	if (!fp)
 		return;
 
@@ -2640,10 +3065,15 @@ gen_glossary(void)
 	    "larger than 127 words via static overflow area. |\n");
 	fprintf(fp, "| **Template** | An entry in table.c that maps an "
 	    "IR pattern to ND-100 assembly. |\n");
+	fprintf(fp, "| **rmove()** | Function that emits COPY instructions "
+	    "when the allocator moves a value between registers. |\n");
+	fprintf(fp, "| **Register emulation** | Strategy of treating "
+	    "non-orthogonal registers as general-purpose, then cleaning "
+	    "up with a peephole optimizer. |\n");
 	fprintf(fp, "| **Zzzcode** | Custom code generation routine called "
 	    "from template assembly strings via `ZX` notation. |\n");
 
-	close_doc(fp, 14);
+	close_doc(fp, 15);
 	printf("  Generated glossary.md\n");
 }
 
@@ -2693,6 +3123,7 @@ main(int argc, char *argv[])
 	parse_operators();
 	parse_cc2();
 	parse_classb_levels();
+	parse_regstrategy();
 
 	printf("\nGenerating documentation...\n");
 
@@ -2711,8 +3142,9 @@ main(int argc, char *argv[])
 	gen_charptr();
 	gen_spill();
 	gen_peephole();
+	gen_regstrategy();
 	gen_glossary();
 
-	printf("\nDone! Generated 15 documents in %s/\n", outdir);
+	printf("\nDone! Generated 16 documents in %s/\n", outdir);
 	return 0;
 }

@@ -1,7 +1,7 @@
 # cc2 Peephole Optimizer
 
 ---
-[< Spill Mechanism](12-spill.md) | [Index](index.md) | [Glossary >](glossary.md)
+[< Spill Mechanism](12-spill.md) | [Index](index.md) | [Register Strategy >](14-regstrategy.md)
 ---
 
 The peephole optimizer (`cc2/cc2.nd100.c`) is a stdin/stdout filter that
@@ -61,4 +61,4 @@ Move literal constants from inline .word to end-of-function literal pool
   windows
 
 ---
-[< Spill Mechanism](12-spill.md) | [Index](index.md) | [Glossary >](glossary.md)
+[< Spill Mechanism](12-spill.md) | [Index](index.md) | [Register Strategy >](14-regstrategy.md)

@@ -27,7 +27,7 @@ into a **working compiler** that passes all 123 tests at every level
 | **Peephole optimizer** (`cc2/cc2.nd100.c`) | 533 lines, minimal | 957 lines with fence removal, store-load forwarding, dead-store elimination |
 | **Runtime library** (`lib/nd100/`) | None | 9+ assembly files (crt0, csav/cret, shifts, byte-pointer helpers, long div/mul/rem) |
 | **Test suite** (`tests/nd100/`) | None | 469 C test programs, 3-level test runner (compile/assemble/run) |
-| **Documentation** (`docs/`) | None | 15 auto-generated backend docs + 8 design guides |
+| **Documentation** (`docs/`) | None | 16 auto-generated backend docs + 8 design guides |
 | **Docgen tool** (`tools/pcc-docgen.c`) | None | Parses source to generate backend reference documentation (`make docs`) |
 | **Bug fixes** | -- | 91 documented fixes across assembler, compiler, and toolchain |
 
@@ -190,7 +190,7 @@ docs/                Design guides + generated backend reference
 ### Generated Backend Reference
 
 The [PCC ND-100 Backend Reference](docs/pcc-nd100-backend/index.md) is a
-15-document set auto-generated from the compiler source by `tools/pcc-docgen.c`.
+16-document set auto-generated from the compiler source by `tools/pcc-docgen.c`.
 It covers every code-generation template, zzzcode, key function, register model,
 and the char pointer system.  A combined
 [PDF version](docs/pcc-nd100-backend/pcc-nd100-backend-reference.pdf) (129 pages)
@@ -224,6 +224,7 @@ titles.
 | [11 Char Pointer System](docs/pcc-nd100-backend/11-charptr.md) | 2-word byte pointers, CLASSB pressure, classb_reduce |
 | [12 Spill Mechanism](docs/pcc-nd100-backend/12-spill.md) | Static .bss overflow for large stack frames |
 | [13 Peephole Optimizer](docs/pcc-nd100-backend/13-peephole.md) | cc2 optimization passes |
+| [14 Register Strategy](docs/pcc-nd100-backend/14-regstrategy.md) | Register emulation: pretend general-purpose, emit copies, peephole cleanup |
 | [Glossary](docs/pcc-nd100-backend/glossary.md) | PCC-specific terminology |
 
 ### Design Guides

@@ -62,6 +62,7 @@ index.md
 11-charptr.md
 12-spill.md
 13-peephole.md
+14-regstrategy.md
 glossary.md
 "
 
@@ -76,6 +77,7 @@ diagram_caption() {
 	6) echo "OREG Formation Pipeline" ;;
 	7) echo "Char Pointer Data Flow" ;;
 	8) echo "cc2 Peephole Optimizer Pipeline" ;;
+	9) echo "Register Emulation Strategy" ;;
 	*) echo "Diagram $1" ;;
 	esac
 }
@@ -302,6 +304,7 @@ for f in $FILES; do
 				    -e 's/\](11-charptr\.md)/](#char-pointer-system)/g' \
 				    -e 's/\](12-spill\.md)/](#spill-mechanism)/g' \
 				    -e 's/\](13-peephole\.md)/](#cc2-peephole-optimizer)/g' \
+				    -e 's/\](14-regstrategy\.md)/](#register-emulation-strategy)/g' \
 				    -e 's/\](glossary\.md)/](#pcc-glossary)/g' \
 				    >> "$COMBINED"
 			fi

@@ -1,7 +1,7 @@
 # PCC Glossary
 
 ---
-[< Peephole Optimizer](13-peephole.md) | [Index](index.md) | End >
+[< Register Strategy](14-regstrategy.md) | [Index](index.md) | End >
 ---
 
 | Term | Definition |
@@ -25,7 +25,9 @@
 | **SOREG** | Shape for variables accessed via register+offset (stack variables). |
 | **Spill** | Mechanism for handling stack frames larger than 127 words via static overflow area. |
 | **Template** | An entry in table.c that maps an IR pattern to ND-100 assembly. |
+| **rmove()** | Function that emits COPY instructions when the allocator moves a value between registers. |
+| **Register emulation** | Strategy of treating non-orthogonal registers as general-purpose, then cleaning up with a peephole optimizer. |
 | **Zzzcode** | Custom code generation routine called from template assembly strings via `ZX` notation. |
 
 ---
-[< Peephole Optimizer](13-peephole.md) | [Index](index.md) | End >
+[< Register Strategy](14-regstrategy.md) | [Index](index.md) | End >
