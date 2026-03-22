@@ -149,14 +149,16 @@ else
 fi
 
 # Test: REL_UNDEXT - cross-file undefined external via literal pool
-# File A refs _external (defined in B at text offset 5).
-# Literal for _external at text[3] should = 0005.
+# File A refs _external (defined in B).
+# Literal pool layout: text[2]=.word _external (UNDEXT),
+#                      text[3]=.word done (TEXT).
+# File A is 5 words, so _external in file B is at absolute address 5.
 assemble t_rel_undext_a.s "$TMPDIR/rua.o" -u
 assemble t_rel_undext_b.s "$TMPDIR/rub.o"
 if link_ok "$TMPDIR/ru.out" "$TMPDIR/rua.o" "$TMPDIR/rub.o"; then
-    val=$(get_text_word "$TMPDIR/ru.out" "000003")
+    val=$(get_text_word "$TMPDIR/ru.out" "000002")
     if [ "$val" = "0005" ]; then
-        pass "REL_UNDEXT: literal[3]=0005 (_external resolved)"
+        pass "REL_UNDEXT: literal[2]=0005 (_external resolved)"
     else
         vfail "REL_UNDEXT content" "expected 0005, got $val" "$TMPDIR/ru.out"
     fi
@@ -690,6 +692,81 @@ if link_fail "$TMPDIR/r8ovf.out" "$TMPDIR/r8ovf_a.o" "$TMPDIR/r8ovf_b.o"; then
     fi
 else
     fail "8-bit displacement overflow" "linker should fail on 8-bit overflow"
+fi
+
+echo
+
+# ============================================================
+# Category: Literal Pool Relocations (regression tests)
+# ============================================================
+echo "--- Literal Pool Relocations ---"
+
+# Test: Multiple external literal pool entries resolve correctly
+# Layout: text[4]=.word _alpha, text[5]=.word _beta, text[6]=.word _gamma
+# File A = 8 words, so B starts at 8. _alpha=8, _beta=9, _gamma=10.
+assemble t_litpool_multi_a.s "$TMPDIR/lm_a.o" -u
+assemble t_litpool_multi_b.s "$TMPDIR/lm_b.o"
+if link_ok "$TMPDIR/litpool_multi.out" "$TMPDIR/lm_a.o" "$TMPDIR/lm_b.o"; then
+    va=$(get_text_word "$TMPDIR/litpool_multi.out" "000004")
+    vb=$(get_text_word "$TMPDIR/litpool_multi.out" "000005")
+    vc=$(get_text_word "$TMPDIR/litpool_multi.out" "000006")
+    if [ "$va" = "0008" ] && [ "$vb" = "0009" ] && [ "$vc" = "000A" ]; then
+        pass "multi literal pool: _alpha=8 _beta=9 _gamma=10"
+    else
+        vfail "multi literal pool" "expected 0008/0009/000A, got $va/$vb/$vc" "$TMPDIR/litpool_multi.out"
+    fi
+else
+    fail "multi literal pool link"
+fi
+
+# Test: Literal pool with -T origin (high addresses)
+# File A = 4 words, B = 1 word. With -T 010000:
+# _far_func at 010000 + 4 = 010004. Literal at text[2] = 010004.
+assemble t_litpool_large_a.s "$TMPDIR/ll_a.o" -u
+assemble t_litpool_large_b.s "$TMPDIR/ll_b.o"
+if link_ok "$TMPDIR/litpool_large.out" -T 010000 "$TMPDIR/ll_a.o" "$TMPDIR/ll_b.o"; then
+    val=$(get_text_word "$TMPDIR/litpool_large.out" "000002")
+    if [ "$val" = "1004" ]; then
+        pass "literal pool -T 010000: _far_func=010004 (0x1004)"
+    else
+        vfail "literal pool -T" "expected 1004, got $val" "$TMPDIR/litpool_large.out"
+    fi
+else
+    fail "literal pool -T link"
+fi
+
+# Test: Literal pool with large text offset (padding file before caller)
+# pad.o = 257 words, A = 4 words, B = 1 word.
+# _far_func at 257 + 4 = 261 = 0405 octal.
+# Literal at text[257+2] = text[259] should contain 0405.
+assemble t_litpool_pad.s "$TMPDIR/pad.o"
+if link_ok "$TMPDIR/litpool_pad.out" "$TMPDIR/pad.o" "$TMPDIR/ll_a.o" "$TMPDIR/ll_b.o"; then
+    val=$(get_text_word "$TMPDIR/litpool_pad.out" "000403")
+    exp_sym=$($NDUMP -s "$TMPDIR/litpool_pad.out" 2>/dev/null | awk '$NF == "_far_func" {print $2}')
+    # Convert 7-digit octal sym value to 4-digit hex for comparison
+    exp_hex=$(printf "%04X" "$((8#${exp_sym##0}))")
+    if [ "$val" = "$exp_hex" ]; then
+        pass "literal pool padded: _far_func at $exp_sym (0x$exp_hex)"
+    else
+        vfail "literal pool padded" "expected $exp_hex, got $val" "$TMPDIR/litpool_pad.out"
+    fi
+else
+    fail "literal pool padded link"
+fi
+
+# Test: Literal pool with padding + high origin (-T 010000)
+# Total text_base for B = 010000 + 257 + 4 = 010405 octal.
+if link_ok "$TMPDIR/litpool_pad_t.out" -T 010000 "$TMPDIR/pad.o" "$TMPDIR/ll_a.o" "$TMPDIR/ll_b.o"; then
+    val=$(get_text_word "$TMPDIR/litpool_pad_t.out" "000403")
+    exp_sym=$($NDUMP -s "$TMPDIR/litpool_pad_t.out" 2>/dev/null | awk '$NF == "_far_func" {print $2}')
+    exp_hex=$(printf "%04X" "$((8#${exp_sym##0}))")
+    if [ "$val" = "$exp_hex" ]; then
+        pass "literal pool padded -T: _far_func at $exp_sym (0x$exp_hex)"
+    else
+        vfail "literal pool padded -T" "expected $exp_hex, got $val" "$TMPDIR/litpool_pad_t.out"
+    fi
+else
+    fail "literal pool padded -T link"
 fi
 
 echo
