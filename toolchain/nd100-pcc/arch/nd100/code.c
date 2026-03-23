@@ -336,12 +336,24 @@ mycallspec(struct callspec *cs)
 		parmoff += SZPOINT(INT);  /* skip hidden arg (1 word) */
 	for (i = 0; i < cs->nargs; i++) {
 		struct rdef *rd = &cs->av[i];
+		int asz;
 
 		rd->flags |= AV_STK;
 		rd->reg[0] = parmoff;
 		if ((cs->rv.flags & RV_CALLEE) == 0)
 			rd->reg[0] -= ARGINIT; /* remove offset for caller */
-		parmoff += (int)tsize(rd->type, rd->df, rd->ss);
+		asz = (int)tsize(rd->type, rd->df, rd->ss);
+		/*
+		 * C default argument promotion: char/uchar/short
+		 * are promoted to int.  On ND-100, SZCHAR=8 but
+		 * all stack slots are word-sized (SZINT=16).
+		 * Without this, a char arg gets 0-word width
+		 * (8/16 truncates to 0), causing subsequent args
+		 * to overlap.  Bug #031.
+		 */
+		if (asz < SZINT)
+			asz = SZINT;
+		parmoff += asz;
 		rd->rtp[0] = rd->type;
 	}
 	cs->stkadj = (parmoff-ARGINIT)/SZINT;

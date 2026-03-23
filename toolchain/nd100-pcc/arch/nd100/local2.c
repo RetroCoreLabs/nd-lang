@@ -1083,6 +1083,7 @@ zzzcode(NODE *p, int c)
 	case 'k': /* struct copy: OREG dest, NAME src */
 		{
 			int sz, i, dst_off;
+			int dst_base;
 			NODE *rp;
 			CONSZ lv_save;
 
@@ -1093,16 +1094,47 @@ zzzcode(NODE *p, int c)
 
 			rp = getlr(p, 'R');
 			dst_off = (int)getlval(getlr(p, 'L'));
+			dst_base = regno(getlr(p, 'L'));
 			lv_save = getlval(rp);
 
-			for (i = 0; i < sz; i++) {
-				setlval(rp, lv_save + i);
-				printf("\tlda i [.word ");
-				conput(stdout, rp);
-				printf(" ]\n");
-				printf("\tsta ,b %d\n", dst_off + i);
+			if (dst_base != RegB) {
+				/*
+				 * Non-B dest (register pointer deref).
+				 * Load source words via inline literals,
+				 * store to scratch, then copy to dest
+				 * via X.  Bug #033.
+				 */
+				for (i = 0; i < sz; i++) {
+					setlval(rp, lv_save + i);
+					printf("\tlda i [.word ");
+					conput(stdout, rp);
+					printf(" ]\n");
+					printf("\tsta ,b %d\n",
+					    stkcallpos + i);
+				}
+				setlval(rp, lv_save);
+				if (dst_base == RegX)
+					;
+				else
+					printf("\tcopy s%c dx\n",
+					    rnames[dst_base][0]);
+				for (i = 0; i < sz; i++) {
+					printf("\tlda ,b %d\n",
+					    stkcallpos + i);
+					printf("\tsta ,x %d\n",
+					    dst_off + i);
+				}
+			} else {
+				for (i = 0; i < sz; i++) {
+					setlval(rp, lv_save + i);
+					printf("\tlda i [.word ");
+					conput(stdout, rp);
+					printf(" ]\n");
+					printf("\tsta ,b %d\n",
+					    dst_off + i);
+				}
+				setlval(rp, lv_save);
 			}
-			setlval(rp, lv_save);
 			/* literal fence */
 			{
 				int f = getlab2();
@@ -1170,21 +1202,52 @@ zzzcode(NODE *p, int c)
 		}
 		break;
 
-	case 'P': /* struct assign: src addr in A, dest is B-relative OREG */
+	case 'P': /* struct assign: src addr in A, dest is OREG */
 		{
 			int sz, i, off;
 			int need_fence = 0;
+			int dst_base;
 
 			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
 			if (ap == NULL)
 				comperr("ZP: no P2STRUCT");
 			sz = ap->iarg(0) / 2; /* struct size in words */
 
+			off = (int)getlval(getlr(p, 'L'));
+			dst_base = regno(getlr(p, 'L'));
+
+			/*
+			 * If dest OREG base is not B (e.g., register
+			 * pointer dereference where base=T or A),
+			 * use two-phase copy: source -> scratch,
+			 * then scratch -> dest via X.  Bug #033.
+			 */
+			if (dst_base != RegB) {
+				/* Phase 1: source -> scratch via X */
+				printf("\tcopy sa dx\n");
+				for (i = 0; i < sz; i++) {
+					printf("\tlda ,x %d\n", i);
+					printf("\tsta ,b %d\n",
+					    stkcallpos + i);
+				}
+				/* Phase 2: scratch -> dest via X */
+				if (dst_base == RegX)
+					; /* X already has dest ptr */
+				else
+					printf("\tcopy s%c dx\n",
+					    rnames[dst_base][0]);
+				for (i = 0; i < sz; i++) {
+					printf("\tlda ,b %d\n",
+					    stkcallpos + i);
+					printf("\tsta ,x %d\n", off + i);
+				}
+				break;
+			}
+
 			/* Move source addr to X for indexed access */
 			printf("\tcopy sa dx\n");
 
 			/* dest is B-relative OREG */
-			off = (int)getlval(getlr(p, 'L'));
 			for (i = 0; i < sz; i++) {
 				int doff = off + i;
 				int drange = (doff >= -128 && doff <= 127);

@@ -165,11 +165,12 @@ L283:
 	sta ,b -4		# reg-mem int 
 L285:
 	lda ,b -4		# opltype oreg
-	sta ,b -61
+	sta ,b -60
 	ldx ,b 2		# opltype oreg
 	ldt ,x 3
 	ldx ,x 4	# umul charptr
-	stx ,b -62
+	stt ,b -62
+	stx ,b -61
 	lda ,b 2		# opltype oreg
 	rclr dx
 	copy sa dt
