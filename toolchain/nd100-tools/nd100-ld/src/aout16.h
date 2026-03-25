@@ -11,8 +11,10 @@
 
 #include <stdint.h>
 
-/* a.out magic number */
-#define A_MAGIC     0407
+/* a.out magic numbers */
+#define A_MAGIC1    0407    /* combined text+data (OMAGIC) */
+#define A_MAGIC3    0411    /* separate text and data (split I/D) */
+#define A_MAGIC     A_MAGIC1
 
 /* On-disk sizes in bytes */
 #define AOUTHDRSZ   16      /* header: 8 x 16-bit words */
@@ -107,6 +109,12 @@ struct obj_file {
     uint16_t text_base;
     uint16_t data_base;
     uint16_t bss_base;
+
+    /* Set when this object was loaded from an archive library.
+     * Multiply-defined symbols from archive members are not fatal;
+     * the first definition (from an earlier .o or archive member)
+     * takes precedence, matching traditional Unix ld semantics. */
+    int from_archive;
 };
 
 /*
