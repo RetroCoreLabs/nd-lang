@@ -47,6 +47,7 @@ static uint16_t data_origin_user = 0;
 static int opt_strip = 0;
 static int opt_strip_local = 0;
 static int opt_relocatable = 0;
+static int opt_split_id = 0;
 static int opt_mapfile = 0;
 
 /* Library search paths */
@@ -84,6 +85,7 @@ usage(void)
         "  -e symbol     Set entry point symbol (default: start)\n"
         "  -T addr       Set text segment base address (octal)\n"
         "  -D addr       Set data segment base address (octal)\n"
+        "  -i            Split I/D (magic 0411, separate address spaces)\n"
         "  -r            Output relocatable (preserve relocations)\n"
         "  -s            Strip all symbols\n"
         "  -x            Discard local symbols\n"
@@ -151,6 +153,10 @@ parse_args(int argc, char *argv[])
                 if (i + 1 >= argc) fatal("-D requires an argument");
                 user_set_data = 1;
                 data_origin_user = (uint16_t)strtoul(argv[++i], NULL, 8);
+                break;
+
+            case 'i':
+                opt_split_id = 1;
                 break;
 
             case 'r':
@@ -502,6 +508,8 @@ main(int argc, char *argv[])
 
     if (user_set_data)
         data_org = data_origin_user;
+    else if (opt_split_id)
+        data_org = 0;   /* split I/D: data has its own address space */
     else
         data_org = text_origin + total_text;
 
@@ -587,13 +595,16 @@ main(int argc, char *argv[])
     }
 
     if (verbose_flag) {
-        fprintf(stderr, "\nSegment layout:\n");
+        fprintf(stderr, "\nSegment layout%s:\n",
+                opt_split_id ? " (split I/D)" : "");
         fprintf(stderr, "  text: %06o - %06o (%u words)\n",
                 text_origin, text_origin + total_text - 1, total_text);
-        fprintf(stderr, "  data: %06o - %06o (%u words)\n",
-                data_org, data_org + total_data - 1, total_data);
-        fprintf(stderr, "  bss:  %06o - %06o (%u words)\n",
-                bss_org, bss_org + total_bss - 1, total_bss);
+        fprintf(stderr, "  data: %06o - %06o (%u words)%s\n",
+                data_org, data_org + total_data - 1, total_data,
+                opt_split_id ? " [D-space]" : "");
+        fprintf(stderr, "  bss:  %06o - %06o (%u words)%s\n",
+                bss_org, bss_org + total_bss - 1, total_bss,
+                opt_split_id ? " [D-space]" : "");
         fprintf(stderr, "  entry: %06o (%s)\n", entry_addr, entry_sym);
     }
 
@@ -629,6 +640,7 @@ main(int argc, char *argv[])
         if (aout16_write_exec(outfile, objs, nobj,
                               total_text, total_data, total_bss,
                               entry_addr, opt_strip,
+                              opt_split_id ? A_MAGIC3 : A_MAGIC1,
                               ld_defsyms, nld_defsyms) < 0)
             fatal("error writing output file");
     }

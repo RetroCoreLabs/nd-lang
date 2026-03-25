@@ -19,13 +19,16 @@ The boot block reads a payload from disk and jumps to it.
 ```
 Sector  Word Addr  Contents
 ------  ---------  ----------------------------------
-0-3     0000-3777  Boot block (loaded by emulator)
-4..N    4000+      Payload (text+data, raw BE words)
+0       0000-0777  Boot block (loaded by microcode, 512 words)
+1       1000-1777  Disk label (2.11BSD disklabel, LABELSECTOR=1)
+2       2000-2777  Superblock (SBLOCK=2)
+3..N    3000+      Inode table, then data blocks
 ```
 
 - Each sector = 1024 bytes = 512 words
-- Boot block is zero-padded to fill all 4 sectors
-- Payload word count is rounded up to a sector boundary
+- Microcode loads only sector 0 (512 words)
+- Stage 1 boot reads filesystem to find and load /boot
+- nd100-disklabel tool writes/reads labels at sector 1
 
 
 ## SMD Controller IOX Protocol

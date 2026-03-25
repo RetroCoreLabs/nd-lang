@@ -132,7 +132,7 @@ int aout16_write_exec(const char *outfile,
                       struct obj_file **objs, int nobj,
                       uint16_t text_size, uint16_t data_size,
                       uint16_t bss_size, uint16_t entry,
-                      int strip_syms,
+                      int strip_syms, uint16_t magic,
                       struct ld_defsym *defsyms, int ndefsyms);
 int aout16_write_reloc(const char *outfile,
                        struct obj_file **objs, int nobj,

@@ -208,7 +208,7 @@ aout16_write_exec(const char *outfile,
                   struct obj_file **objs, int nobj,
                   uint16_t text_size, uint16_t data_size,
                   uint16_t bss_size, uint16_t entry,
-                  int strip_syms,
+                  int strip_syms, uint16_t magic,
                   struct ld_defsym *defsyms, int ndefsyms)
 {
     FILE *f;
@@ -250,7 +250,7 @@ aout16_write_exec(const char *outfile,
     }
 
     /* Write header */
-    write_word(f, A_MAGIC);
+    write_word(f, magic);
     write_word(f, text_size);
     write_word(f, data_size);
     write_word(f, bss_size);
