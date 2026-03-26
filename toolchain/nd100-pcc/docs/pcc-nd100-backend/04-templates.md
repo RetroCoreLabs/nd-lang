@@ -3960,7 +3960,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
   ```
 - **Annotated**:
   ```
-[ZP: struct assign: src addr in A, dest is B-relative OREG]  ```
+[ZP: struct assign: src addr in A, dest is OREG]  ```
 - **Zzzcodes used**: [ZP](06-zzzcodes.md#zP)
 
 ### STASG -- struct copy: stack-to-stack (local struct assign via ZV)

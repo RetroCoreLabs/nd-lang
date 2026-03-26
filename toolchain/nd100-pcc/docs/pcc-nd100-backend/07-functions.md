@@ -60,13 +60,13 @@ This section documents the most important functions in the ND-100 backend.
 
 ### adrput()
 
-- **File**: `arch/nd100/local2.c:1597`
+- **File**: `arch/nd100/local2.c:1661`
 - **Returns**: `void`
 - **Description**: Emit an address operand in ND-100 assembly format (B-relative, indirect, NAME).
 
 ### conput()
 
-- **File**: `arch/nd100/local2.c:1529`
+- **File**: `arch/nd100/local2.c:1593`
 - **Returns**: `void`
 - **Description**: Emit a constant or symbol reference in assembly format.
 
@@ -74,54 +74,54 @@ This section documents the most important functions in the ND-100 backend.
 
 - **File**: `arch/nd100/local2.c:114`
 - **Returns**: `void`
-- **Description**: Generate function entry code: stack frame setup, register saves, spill detection.
+- **Description**: Generate function entry code: ldt NNN (P-relative, I-space safe for split I/D), copy sl da, jpl csav. Computes actual_NNN, spill detection, literal fence.
 
 ### eoftn()
 
-- **File**: `arch/nd100/local2.c:178`
+- **File**: `arch/nd100/local2.c:179`
 - **Returns**: `void`
 - **Description**: Generate function exit code: struct return handling.
 
 ### zzzcode()
 
-- **File**: `arch/nd100/local2.c:602`
+- **File**: `arch/nd100/local2.c:603`
 - **Returns**: `void`
 - **Description**: Dispatch table for template assembly special codes (40+ cases).
 
 ### COLORMAP()
 
-- **File**: `arch/nd100/local2.c:2075`
+- **File**: `arch/nd100/local2.c:2139`
 - **Returns**: `int`
 - **Description**: Register allocation feasibility check: can the interference graph be colored?
 
 ### myreader()
 
-- **File**: `arch/nd100/local2.c:1952`
+- **File**: `arch/nd100/local2.c:2016`
 - **Returns**: `void`
 - **Description**: ND-100 pre-processing of IR before register allocation. Computes spill state.
 
 ### rmove()
 
-- **File**: `arch/nd100/local2.c:2043`
+- **File**: `arch/nd100/local2.c:2107`
 - **Returns**: `void`
 - **Description**: Generate register-to-register move instructions.
 
 ### hopcode()
 
-- **File**: `arch/nd100/local2.c:217`
+- **File**: `arch/nd100/local2.c:218`
 - **Returns**: `void`
 - **Description**: Emit branch instruction for comparison operator.
 
 ### twolcomp()
 
-- **File**: `arch/nd100/local2.c:311`
+- **File**: `arch/nd100/local2.c:312`
 - **Returns**: `static void`
 - **Scope**: static
-- **Description**: Generate code for 32-bit long comparisons (MSW-first algorithm).
+- **Description**: Generate code for 32-bit long comparisons AND char pointer comparisons (MSW-first word-by-word). Used by Zv zzzcode for charptr EQ/NE/LT/GT/LE/GE.
 
 ### classb_demote_excess()
 
-- **File**: `arch/nd100/local2.c:1868`
+- **File**: `arch/nd100/local2.c:1932`
 - **Returns**: `static void`
 - **Scope**: static
 - **Description**: Whole-function pass to demote excess CLASSB TEMPs to CLASSA when possible.

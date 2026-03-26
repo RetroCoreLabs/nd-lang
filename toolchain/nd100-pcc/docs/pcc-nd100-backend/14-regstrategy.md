@@ -32,7 +32,7 @@ only A can be used for arithmetic.
 **Layer 2 -- Emit COPY instructions.**  When a value ends up in the wrong
 register, the backend emits ND-100 `copy` instructions to swap it into place.
 This happens both in templates (31 of 208 contain `copy`) and in `rmove()`
-(local2.c:2043), which PCC calls whenever the allocator needs a register-to-register
+(local2.c:2107), which PCC calls whenever the allocator needs a register-to-register
 move.
 
 **Layer 3 -- Clean up in cc2.**  The peephole optimizer removes redundant
@@ -65,7 +65,7 @@ none for scratch values.
 ## The rmove() Copy Emitter
 
 When PCC's register allocator decides a value must move from one register
-to another, it calls `rmove()` (local2.c:2043).  This function
+to another, it calls `rmove()` (local2.c:2107).  This function
 emits the ND-100 `copy` instruction:
 
 | Move Type | Instructions Emitted | Example |
@@ -112,7 +112,7 @@ instruction transfers it.
 
 ## COLORMAP -- Register Allocation Feasibility
 
-`COLORMAP()` (local2.c:2075) tells PCC's graph-coloring register allocator
+`COLORMAP()` (local2.c:2139) tells PCC's graph-coloring register allocator
 whether a register assignment is feasible given the interference from
 neighboring live values:
 

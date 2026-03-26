@@ -2190,8 +2190,9 @@ static const struct {
 	{"adrput", "Emit an address operand in ND-100 assembly format "
 	    "(B-relative, indirect, NAME)."},
 	{"conput", "Emit a constant or symbol reference in assembly format."},
-	{"prologue", "Generate function entry code: stack frame setup, "
-	    "register saves, spill detection."},
+	{"prologue", "Generate function entry code: ldt NNN (P-relative, "
+	    "I-space safe for split I/D), copy sl da, jpl csav. "
+	    "Computes actual_NNN, spill detection, literal fence."},
 	{"eoftn", "Generate function exit code: struct return handling."},
 	{"zzzcode", "Dispatch table for template assembly special codes "
 	    "(40+ cases)."},
@@ -2202,7 +2203,8 @@ static const struct {
 	{"rmove", "Generate register-to-register move instructions."},
 	{"hopcode", "Emit branch instruction for comparison operator."},
 	{"twolcomp", "Generate code for 32-bit long comparisons "
-	    "(MSW-first algorithm)."},
+	    "AND char pointer comparisons (MSW-first word-by-word). "
+	    "Used by Zv zzzcode for charptr EQ/NE/LT/GT/LE/GE."},
 	{"classb_demote_excess", "Whole-function pass to demote excess "
 	    "CLASSB TEMPs to CLASSA when possible."},
 	{"fun_leave", "Generate function return sequence with register restore."},
