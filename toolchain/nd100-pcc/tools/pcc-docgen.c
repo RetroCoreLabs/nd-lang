@@ -2358,32 +2358,45 @@ gen_registers(void)
 	if (!fp)
 		return;
 
-	fprintf(fp, "The ND-100 has a small register file with overlapping "
-	    "pairs and triples.\nUnderstanding this overlap is critical for "
-	    "register allocation.\n\n");
+	fprintf(fp, "The ND-100 has 7 programmer-visible registers. PCC can "
+	    "allocate 4 of them\n(A, D, T, X) for expression evaluation. "
+	    "B and L are reserved for the\nstack frame. P is the program "
+	    "counter. The 4 allocatable registers form\noverlapping pairs "
+	    "and triples that are critical for register allocation.\n\n");
 
 	fprintf(fp, "```mermaid\n");
 	fprintf(fp, "block-beta\n");
-	fprintf(fp, "    columns 4\n");
-	fprintf(fp, "    A[\"A\\nCLASSA\"]:1\n");
-	fprintf(fp, "    D[\"D\\nCLASSA\"]:1\n");
-	fprintf(fp, "    T[\"T\\nCLASSA\"]:1\n");
-	fprintf(fp, "    X[\"X\\nCLASSA\"]:1\n");
-	fprintf(fp, "    AD[\"AD - CLASSB\\n"
-	    "32-bit long\"]:2\n");
-	fprintf(fp, "    TX[\"TX - CLASSB\\n"
-	    "char* byte ptr\"]:2\n");
-	fprintf(fp, "    ADT[\"ADT - CLASSC\\n"
-	    "48-bit float\"]:3\n");
-	fprintf(fp, "    space:1\n\n");
+	fprintf(fp, "    columns 7\n");
+	fprintf(fp, "    A[\"A\"]:1\n");
+	fprintf(fp, "    D[\"D\"]:1\n");
+	fprintf(fp, "    T[\"T\"]:1\n");
+	fprintf(fp, "    X[\"X\"]:1\n");
+	fprintf(fp, "    B[\"B\"]:1\n");
+	fprintf(fp, "    L[\"L\"]:1\n");
+	fprintf(fp, "    P[\"P\"]:1\n");
+	fprintf(fp, "    AD[\"AD pair\\n32-bit long\"]:2\n");
+	fprintf(fp, "    TX[\"TX pair\\nchar* ptr\"]:2\n");
+	fprintf(fp, "    BLP[\"B, L, P\\nframe + PC\"]:3\n");
+	fprintf(fp, "    ADT[\"ADT triple\\n48-bit float\"]:3\n");
+	fprintf(fp, "    space:4\n\n");
 	fprintf(fp, "    style A fill:#E3F2FD,stroke:#0D47A1,color:#000\n");
 	fprintf(fp, "    style D fill:#E3F2FD,stroke:#0D47A1,color:#000\n");
 	fprintf(fp, "    style T fill:#E3F2FD,stroke:#0D47A1,color:#000\n");
 	fprintf(fp, "    style X fill:#E3F2FD,stroke:#0D47A1,color:#000\n");
+	fprintf(fp, "    style B fill:#E0F2F1,stroke:#00695C,color:#000\n");
+	fprintf(fp, "    style L fill:#E0F2F1,stroke:#00695C,color:#000\n");
+	fprintf(fp, "    style P fill:#E0F2F1,stroke:#00695C,color:#000\n");
 	fprintf(fp, "    style AD fill:#F3E5F5,stroke:#7B1FA2,color:#000\n");
 	fprintf(fp, "    style TX fill:#F3E5F5,stroke:#7B1FA2,color:#000\n");
+	fprintf(fp, "    style BLP fill:#E0F2F1,stroke:#00695C,color:#000\n");
 	fprintf(fp, "    style ADT fill:#FFF3E0,stroke:#E65100,color:#000\n");
 	fprintf(fp, "```\n\n");
+
+	fprintf(fp, "**Color key:** "
+	    "Blue = CLASSA (allocatable singles), "
+	    "Purple = CLASSB (allocatable pairs), "
+	    "Orange = CLASSC (allocatable triple), "
+	    "Teal = non-allocatable (frame/PC).\n\n");
 
 	fprintf(fp, "## Register Details\n\n");
 	fprintf(fp, "| Register | Number | Class | Size | Usage |\n");
@@ -2392,8 +2405,9 @@ gen_registers(void)
 	fprintf(fp, "| D | 1 | CLASSA | 16-bit | LSW of AD pair |\n");
 	fprintf(fp, "| T | 2 | CLASSA | 16-bit | MSW of TX pair, part of ADT triple |\n");
 	fprintf(fp, "| X | 3 | CLASSA | 16-bit | Index, LSW of TX pair |\n");
-	fprintf(fp, "| L | 4 | - | 16-bit | Frame pointer temp (not allocatable) |\n");
+	fprintf(fp, "| L | 4 | - | 16-bit | Return address / link (not allocatable) |\n");
 	fprintf(fp, "| B | 5 | - | 16-bit | Frame pointer (not allocatable) |\n");
+	fprintf(fp, "| P | 6 | - | 16-bit | Program counter (not allocatable) |\n");
 	fprintf(fp, "| AD | 7 | CLASSB | 32-bit | Long words (A=MSW, D=LSW) |\n");
 	fprintf(fp, "| ADT | 8 | CLASSC | 48-bit | Float/double (T,A,D) |\n");
 	fprintf(fp, "| TX | 9 | CLASSB | 32-bit | Char pointer (T=word addr, X=byte offset) |\n");
