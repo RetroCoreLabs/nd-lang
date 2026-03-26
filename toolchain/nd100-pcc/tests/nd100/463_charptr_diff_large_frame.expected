@@ -1,9 +1,11 @@
 	.text
 	.globl _write
 _write:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L256
 L259:
 L255:
 L256:
@@ -22,9 +24,11 @@ L257:
 	jmp i [.word cret ]
 	.globl _fstat
 _fstat:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L264
 L267:
 L263:
 L264:
@@ -36,9 +40,11 @@ L265:
 	jmp i [.word cret ]
 	.globl _isatty
 _isatty:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L272
 L275:
 L271:
 L272:
@@ -49,9 +55,11 @@ L273:
 	jmp i [.word cret ]
 	.globl _malloc
 _malloc:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L280
 L283:
 L279:
 L280:
@@ -67,9 +75,11 @@ L281:
 	jmp i [.word cret ]
 	.globl _real_flsbuf
 _real_flsbuf:
+	ldt [.word 0124 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 0124
+	jmp L288
 L291:
 L287:
 L288:
@@ -515,9 +525,11 @@ L289:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L328
 L331:
 L327:
 L328:

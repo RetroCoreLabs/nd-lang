@@ -3,9 +3,11 @@
 	.comm LL254_ovf,0212
 	.globl _recurse
 _recurse:
+	ldt [.word 0177 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 0177
+	jmp L256
 L257:
 L253:
 L256:
@@ -74,9 +76,11 @@ L267:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L272
 L275:
 L271:
 L272:

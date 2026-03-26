@@ -2,9 +2,11 @@
 	.text
 	.globl _returns_one
 _returns_one:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L250
 L253:
 L249:
 L250:
@@ -16,9 +18,11 @@ L251:
 	jmp i [.word cret ]
 	.globl _returns_zero
 _returns_zero:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L258
 L261:
 L257:
 L258:
@@ -29,9 +33,11 @@ L259:
 	jmp i [.word cret ]
 	.globl _test_if_nonzero
 _test_if_nonzero:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L266
 L269:
 L265:
 L266:
@@ -53,9 +59,11 @@ L267:
 	jmp i [.word cret ]
 	.globl _test_if_zero
 _test_if_zero:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L276
 L279:
 L275:
 L276:
@@ -77,9 +85,11 @@ L277:
 	jmp i [.word cret ]
 	.globl _test_if_direct
 _test_if_direct:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L286
 L289:
 L285:
 L286:
@@ -100,9 +110,11 @@ L287:
 	jmp i [.word cret ]
 	.globl _test_if_not
 _test_if_not:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L296
 L299:
 L295:
 L296:
@@ -124,9 +136,11 @@ L297:
 	jmp i [.word cret ]
 	.globl _test_while
 _test_while:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L306
 L309:
 L305:
 L306:
@@ -151,9 +165,11 @@ L307:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L318
 L321:
 L317:
 L318:

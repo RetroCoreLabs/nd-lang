@@ -1,9 +1,11 @@
 	.text
 	.globl _add_globals
 _add_globals:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L256
 L259:
 L255:
 L256:
@@ -17,9 +19,11 @@ L257:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L264
 L267:
 L263:
 L264:

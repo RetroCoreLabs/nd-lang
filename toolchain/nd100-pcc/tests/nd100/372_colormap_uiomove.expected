@@ -2,9 +2,11 @@
 	.text
 	.globl _uiomove
 _uiomove:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L254
 L257:
 L253:
 L254:
@@ -148,9 +150,11 @@ L255:
 	jmp i [.word cret ]
 	.globl _copyout
 _copyout:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L274
 L277:
 L273:
 L274:
@@ -161,9 +165,11 @@ L275:
 	jmp i [.word cret ]
 	.globl _copyin
 _copyin:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L280
 L283:
 L279:
 L280:
@@ -174,9 +180,11 @@ L281:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L288
 L291:
 L287:
 L288:

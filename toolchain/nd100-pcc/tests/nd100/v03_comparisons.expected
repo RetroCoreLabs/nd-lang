@@ -1,9 +1,11 @@
 	.text
 	.globl _test_lt_gt
 _test_lt_gt:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L250
 L253:
 L249:
 L250:
@@ -86,9 +88,11 @@ L251:
 	jmp i [.word cret ]
 	.globl _test_le_ge
 _test_le_ge:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L270
 L273:
 L269:
 L270:
@@ -171,9 +175,11 @@ L271:
 	jmp i [.word cret ]
 	.globl _test_signed
 _test_signed:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L290
 L293:
 L289:
 L290:
@@ -245,9 +251,11 @@ L291:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L308
 L311:
 L307:
 L308:

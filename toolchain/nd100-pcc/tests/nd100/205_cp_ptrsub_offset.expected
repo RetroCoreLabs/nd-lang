@@ -2,9 +2,11 @@
 	.text
 	.globl _t31
 _t31:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L250
 L253:
 L249:
 L250:
@@ -34,9 +36,11 @@ L251:
 	jmp i [.word cret ]
 	.globl _t32
 _t32:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L258
 L261:
 L257:
 L258:
@@ -66,9 +70,11 @@ L259:
 	jmp i [.word cret ]
 	.globl _t33
 _t33:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L266
 L269:
 L265:
 L266:
@@ -102,9 +108,11 @@ L267:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L274
 L277:
 L273:
 L274:

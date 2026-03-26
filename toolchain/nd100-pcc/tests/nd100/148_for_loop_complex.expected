@@ -1,8 +1,10 @@
 	.text
 _loop_test:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L250
 L253:
 L249:
 L250:
@@ -37,9 +39,11 @@ L251:
 	lda ,b -5		# opltype oreg
 	jmp i [.word cret ]
 _nested_loop_test:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L264
 L267:
 L263:
 L264:
@@ -87,9 +91,11 @@ L265:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L284
 L287:
 L283:
 L284:

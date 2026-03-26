@@ -6,9 +6,11 @@ L263:
 	.text
 	.globl _recip
 _recip:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L258
 L261:
 L257:
 L258:
@@ -127,9 +129,11 @@ L353:
 	.word 00
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L268
 L271:
 L267:
 L268:

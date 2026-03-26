@@ -1,9 +1,11 @@
 	.text
 	.globl _sum_for
 _sum_for:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L250
 L253:
 L249:
 L250:
@@ -38,9 +40,11 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L264
 L267:
 L263:
 L264:

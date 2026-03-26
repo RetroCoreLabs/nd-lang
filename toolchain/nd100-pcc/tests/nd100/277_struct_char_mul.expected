@@ -2,9 +2,11 @@
 	.text
 	.globl _test3
 _test3:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L254
 L257:
 L253:
 L254:
@@ -31,9 +33,11 @@ L255:
 	jmp i [.word cret ]
 	.globl _test4
 _test4:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L262
 L265:
 L261:
 L262:
@@ -60,9 +64,11 @@ L263:
 	jmp i [.word cret ]
 	.globl _set3
 _set3:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L270
 L273:
 L269:
 L270:
@@ -90,9 +96,11 @@ L271:
 	jmp i [.word cret ]
 	.globl _set4
 _set4:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L278
 L281:
 L277:
 L278:
@@ -120,9 +128,11 @@ L279:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L286
 L289:
 L285:
 L286:

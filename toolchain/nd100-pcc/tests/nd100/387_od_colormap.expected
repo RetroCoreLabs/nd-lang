@@ -24,9 +24,11 @@ __mask:
 	.text
 	.globl _icvt
 _icvt:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L258
 L261:
 L257:
 L258:
@@ -406,9 +408,11 @@ L259:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L294
 L297:
 L293:
 L294:

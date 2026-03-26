@@ -2,9 +2,11 @@
 	.text
 	.globl _test_sizeof
 _test_sizeof:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L250
 L253:
 L249:
 L250:
@@ -45,9 +47,11 @@ L251:
 	jmp i [.word cret ]
 	.globl _test_runtime
 _test_runtime:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L272
 L275:
 L271:
 L272:
@@ -185,9 +189,11 @@ _gs1:
 	.text
 	.globl _test_struct_single_char
 _test_struct_single_char:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L292
 L295:
 L291:
 L292:
@@ -221,9 +227,11 @@ L293:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L304
 L307:
 L303:
 L304:

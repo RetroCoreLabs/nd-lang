@@ -2,9 +2,11 @@
 	.text
 	.globl _getmntpt
 _getmntpt:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L254
 L257:
 L253:
 L254:
@@ -20,9 +22,11 @@ L255:
 	jmp i [.word cret ]
 	.globl _prtstat
 _prtstat:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L262
 L263:
 L265:
 L261:
@@ -30,9 +34,11 @@ L262:
 	jmp i [.word cret ]
 	.globl _bread
 _bread:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L270
 L273:
 L269:
 L270:
@@ -43,9 +49,11 @@ L271:
 	jmp i [.word cret ]
 	.globl _bcopy
 _bcopy:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L278
 L279:
 L281:
 L277:
@@ -53,9 +61,11 @@ L278:
 	jmp i [.word cret ]
 	.globl _open
 _open:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L286
 L289:
 L285:
 L286:
@@ -67,9 +77,11 @@ L287:
 	jmp i [.word cret ]
 	.globl _close
 _close:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L294
 L297:
 L293:
 L294:
@@ -80,9 +92,11 @@ L295:
 	jmp i [.word cret ]
 	.globl _sync
 _sync:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L302
 L303:
 L305:
 L301:
@@ -93,9 +107,11 @@ L302:
 	.comm LL310_ovf,014
 	.globl _ufs_df
 _ufs_df:
+	ldt [.word 0177 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 0177
+	jmp L312
 L313:
 L309:
 L312:
@@ -296,9 +312,11 @@ L311:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L336
 L335:
 L331:
 L336:

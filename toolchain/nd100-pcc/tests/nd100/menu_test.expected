@@ -2,9 +2,11 @@
 	.text
 	.globl _read_digit
 _read_digit:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L334
 L337:
 L333:
 L334:
@@ -71,9 +73,11 @@ L335:
 	jmp i [.word cret ]
 	.globl _print_sep
 _print_sep:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L350
 L353:
 L349:
 L350:
@@ -86,9 +90,11 @@ L351:
 	jmp i [.word cret ]
 	.globl _show_cpu_regs
 _show_cpu_regs:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L358
 L361:
 L357:
 L358:
@@ -146,9 +152,11 @@ L359:
 	jmp i [.word cret ]
 	.globl _show_cpu
 _show_cpu:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L384
 L387:
 L383:
 L384:
@@ -198,9 +206,11 @@ L385:
 	jmp i [.word cret ]
 	.globl _show_mem_ptrs
 _show_mem_ptrs:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L404
 L407:
 L403:
 L404:
@@ -238,9 +248,11 @@ L405:
 	jmp i [.word cret ]
 	.globl _show_memory
 _show_memory:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L422
 L425:
 L421:
 L422:
@@ -295,9 +307,11 @@ L423:
 	jmp i [.word cret ]
 	.globl _show_arch_branch
 _show_arch_branch:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L444
 L447:
 L443:
 L444:
@@ -340,9 +354,11 @@ L445:
 	jmp i [.word cret ]
 	.globl _show_arch_mem
 _show_arch_mem:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L462
 L465:
 L461:
 L462:
@@ -380,9 +396,11 @@ L463:
 	jmp i [.word cret ]
 	.globl _show_arch
 _show_arch:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L480
 L483:
 L479:
 L480:
@@ -463,9 +481,11 @@ L481:
 	jmp i [.word cret ]
 	.globl _system_menu
 _system_menu:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L508
 L513:
 L511:
 L507:
@@ -556,9 +576,11 @@ L515:
 	jmp i [.word cret ]
 	.globl _do_add
 _do_add:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L546
 L549:
 L545:
 L546:
@@ -615,9 +637,11 @@ L547:
 	jmp i [.word cret ]
 	.globl _do_sub
 _do_sub:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L562
 L565:
 L561:
 L562:
@@ -674,9 +698,11 @@ L563:
 	jmp i [.word cret ]
 	.globl _do_mul
 _do_mul:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L574
 L577:
 L573:
 L574:
@@ -732,9 +758,11 @@ L575:
 	jmp i [.word cret ]
 	.globl _do_div
 _do_div:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L586
 L589:
 L585:
 L586:
@@ -800,9 +828,11 @@ L587:
 	jmp i [.word cret ]
 	.globl _do_mod
 _do_mod:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L600
 L603:
 L599:
 L600:
@@ -869,9 +899,11 @@ L601:
 	jmp i [.word cret ]
 	.globl _do_factorial
 _do_factorial:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L612
 L615:
 L611:
 L612:
@@ -941,9 +973,11 @@ L613:
 	jmp i [.word cret ]
 	.globl _calc_menu
 _calc_menu:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L632
 L637:
 L635:
 L631:
@@ -1081,9 +1115,11 @@ L639:
 	jmp i [.word cret ]
 	.globl _do_strlen_test
 _do_strlen_test:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L676
 L679:
 L675:
 L676:
@@ -1117,9 +1153,11 @@ L677:
 	jmp i [.word cret ]
 	.globl _do_toupper_test
 _do_toupper_test:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L690
 L693:
 L689:
 L690:
@@ -1222,9 +1260,11 @@ L691:
 	jmp i [.word cret ]
 	.globl _do_reverse_test
 _do_reverse_test:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L710
 L713:
 L709:
 L710:
@@ -1339,9 +1379,11 @@ L711:
 	jmp i [.word cret ]
 	.globl _string_menu
 _string_menu:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L728
 L733:
 L731:
 L727:
@@ -1432,9 +1474,11 @@ L735:
 	jmp i [.word cret ]
 	.globl _do_fill
 _do_fill:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L760
 L763:
 L759:
 L760:
@@ -1508,9 +1552,11 @@ L761:
 	jmp i [.word cret ]
 	.globl _do_sort
 _do_sort:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L780
 L783:
 L779:
 L780:
@@ -1636,9 +1682,11 @@ L781:
 	jmp i [.word cret ]
 	.globl _do_search
 _do_search:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L804
 L807:
 L803:
 L804:
@@ -1722,9 +1770,11 @@ L805:
 	jmp i [.word cret ]
 	.globl _array_menu
 _array_menu:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L824
 L829:
 L827:
 L823:
@@ -1820,9 +1870,11 @@ L831:
 	jmp i [.word cret ]
 	.globl _do_fibonacci
 _do_fibonacci:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L856
 L859:
 L855:
 L856:
@@ -1899,9 +1951,11 @@ L857:
 	jmp i [.word cret ]
 	.globl _do_primes
 _do_primes:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L874
 L877:
 L873:
 L874:
@@ -2011,9 +2065,11 @@ L875:
 	jmp i [.word cret ]
 	.globl _do_triangular
 _do_triangular:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L904
 L907:
 L903:
 L904:
@@ -2096,9 +2152,11 @@ L905:
 	jmp i [.word cret ]
 	.globl _do_power
 _do_power:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L922
 L925:
 L921:
 L922:
@@ -2170,9 +2228,11 @@ L923:
 	jmp i [.word cret ]
 	.globl _game_menu
 _game_menu:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L942
 L947:
 L945:
 L941:
@@ -2282,9 +2342,11 @@ L949:
 	jmp i [.word cret ]
 	.globl _toggle_verbose
 _toggle_verbose:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L978
 L981:
 L977:
 L978:
@@ -2316,9 +2378,11 @@ L979:
 	jmp i [.word cret ]
 	.globl _show_settings
 _show_settings:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L992
 L995:
 L991:
 L992:
@@ -2369,9 +2433,11 @@ L993:
 	jmp i [.word cret ]
 	.globl _settings_menu
 _settings_menu:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L1012
 L1017:
 L1015:
 L1011:
@@ -2447,9 +2513,11 @@ L1019:
 	jmp i [.word cret ]
 	.globl _main_menu
 _main_menu:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L1038
 L1043:
 L1041:
 L1037:
@@ -2607,9 +2675,11 @@ L1045:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L1090
 L1093:
 L1089:
 L1090:

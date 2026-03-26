@@ -55,9 +55,11 @@ _bittab:
 	.text
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L316
 L321:
 L319:
 L315:
@@ -644,9 +646,11 @@ L317:
 	jmp i [.word cret ]
 	.globl _compile
 _compile:
+	ldt [.word 0137 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 0137
+	jmp L422
 L425:
 L421:
 L422:
@@ -1523,9 +1527,11 @@ L423:
 	jmp i [.word cret ]
 	.globl _execute
 _execute:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L524
 L527:
 L523:
 L524:
@@ -1860,9 +1866,11 @@ L539:
 	jmp i [.word cret ]
 	.globl _advance
 _advance:
+	ldt [.word 0143 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 0143
+	jmp L612
 L621:
 L615:
 L611:
@@ -2819,9 +2827,11 @@ L619:
 	jmp i [.word cret ]
 	.globl _succeed
 _succeed:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L746
 L749:
 L745:
 L746:
@@ -2942,9 +2952,11 @@ L747:
 	jmp i [.word cret ]
 	.globl _ecmp
 _ecmp:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L782
 L785:
 L781:
 L782:
@@ -3002,9 +3014,11 @@ L783:
 	jmp i [.word cret ]
 	.globl _errexit
 _errexit:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L796
 L799:
 L795:
 L796:

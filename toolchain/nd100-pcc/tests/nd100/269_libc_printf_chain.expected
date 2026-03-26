@@ -2,9 +2,11 @@
 	.text
 	.globl _large_fn
 _large_fn:
+	ldt [.word 0153 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 0153
+	jmp L254
 L257:
 L253:
 L254:
@@ -54,9 +56,11 @@ L255:
 	jmp i [.word cret ]
 	.globl _medium_fn
 _medium_fn:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L270
 L273:
 L269:
 L270:
@@ -99,9 +103,11 @@ L271:
 	jmp i [.word cret ]
 	.globl _small_fn
 _small_fn:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L286
 L289:
 L285:
 L286:
@@ -123,9 +129,11 @@ L287:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L296
 L299:
 L295:
 L296:

@@ -1,9 +1,11 @@
 	.text
 	.globl _my_memset
 _my_memset:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L250
 L255:
 L253:
 L249:
@@ -35,9 +37,11 @@ L257:
 	jmp i [.word cret ]
 	.globl _my_memcpy
 _my_memcpy:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L262
 L267:
 L265:
 L261:
@@ -77,9 +81,11 @@ L269:
 	jmp i [.word cret ]
 	.globl _my_memcmp
 _my_memcmp:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L274
 L279:
 L277:
 L273:
@@ -146,9 +152,11 @@ L275:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L290
 L293:
 L289:
 L290:

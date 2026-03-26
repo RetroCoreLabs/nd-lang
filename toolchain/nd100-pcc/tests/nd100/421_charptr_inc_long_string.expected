@@ -2,9 +2,11 @@
 	.text
 	.globl _test_fill_and_walk
 _test_fill_and_walk:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L252
 L255:
 L251:
 L252:
@@ -104,9 +106,11 @@ L253:
 	jmp i [.word cret ]
 	.globl _test_strlen_long
 _test_strlen_long:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L274
 L277:
 L273:
 L274:
@@ -367,9 +371,11 @@ L275:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L288
 L291:
 L287:
 L288:

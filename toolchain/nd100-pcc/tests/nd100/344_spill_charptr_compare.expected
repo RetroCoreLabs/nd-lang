@@ -3,9 +3,11 @@
 	.comm LL252_ovf,0666
 	.globl _test
 _test:
+	ldt [.word 0177 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 0177
+	jmp L254
 L255:
 L251:
 L254:
@@ -94,9 +96,11 @@ L253:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L270
 L273:
 L269:
 L270:

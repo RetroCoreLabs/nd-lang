@@ -2,9 +2,11 @@
 	.text
 	.globl _test_boundary
 _test_boundary:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L252
 L255:
 L251:
 L252:
@@ -85,9 +87,11 @@ L253:
 	jmp i [.word cret ]
 	.globl _test_walk
 _test_walk:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L274
 L277:
 L273:
 L274:
@@ -185,9 +189,11 @@ L275:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L284
 L287:
 L283:
 L284:

@@ -158,9 +158,10 @@ prologue(struct interpass_prolog *ipp)
 	if (ipp->ipp_flags & IF_VISIBLE)
 		printf("	.globl %s\n", ipp->ipp_name);
 	printf("%s:\n", ipp->ipp_name);
+	printf("	ldt [.word 0%o ]\n", actual_NNN); /* NNN via P-rel (I-space safe for split I/D) */
 	printf("	copy sl da\n"); /* put ret P in L */
 	printf("	jpl i [.word csav ]\n");	/* jump to prolog */
-	printf("	.word 0%o\n", actual_NNN);
+	printf("	.word 0%o\n", actual_NNN); /* kept for non-split compat */
 	/* Literal fence: flush the csav delayed literal.
 	 * The assembler only dumps [.word] literals after a
 	 * non-skip-preceded jmp.  Without this, the csav literal

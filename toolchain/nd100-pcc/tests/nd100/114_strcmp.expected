@@ -1,9 +1,11 @@
 	.text
 	.globl _my_strcmp
 _my_strcmp:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L250
 L255:
 L253:
 L249:
@@ -109,9 +111,11 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L270
 L273:
 L269:
 L270:

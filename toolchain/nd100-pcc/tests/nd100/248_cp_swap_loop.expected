@@ -2,9 +2,11 @@
 	.text
 	.globl _myswap
 _myswap:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L254
 L257:
 L253:
 L254:
@@ -57,9 +59,11 @@ L256:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L268
 L271:
 L267:
 L268:

@@ -1,1 +1,1 @@
-run: (char*)int_const - byte addr to word addr conversion called multiple times by clocal
+run: charptr cast subtraction runtime failure

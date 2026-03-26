@@ -1,13 +1,15 @@
 # csav - C function prologue for ND100 (variable frame size)
 #
 # Called via:
+#   ldt [.word NNN ]      # NNN via P-relative (I-space safe)
 #   copy sl da            # save caller's return addr in A
 #   jpl i [.word csav ]   # L = addr of .word NNN, jump here
-#   .word NNN             # callee's frame size
+#   .word NNN             # callee's frame size (kept for compat)
 #
 # On entry:
+#   T = callee's NNN (frame size, loaded by prologue via P-relative)
 #   A = caller's return address (where to go when function returns)
-#   L = address of the .word NNN (callee's frame size parameter)
+#   L = address of the .word NNN (after JPL)
 #   B = caller's frame pointer (old B)
 #
 # Stack frame layout (after csav completes):
@@ -35,9 +37,8 @@
 	.globl csav
 csav:
 	copy sa dd	# D = return address (save A)
-	copy sl dx	# X = addr of .word callee_NNN
-	lda ,x 0	# A = callee_NNN (from .word)
-	copy sa dt	# T = callee_NNN (save for later)
+	# T = callee_NNN (loaded by prologue via P-relative,
+	# I-space safe for split I/D with PTM=1)
 	lda ,b -1	# A = caller_NNN (from caller's B-1)
 	rinc da		# A = caller_NNN + 1
 	rinc da		# A = caller_NNN + 2

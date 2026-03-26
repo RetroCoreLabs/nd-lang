@@ -1,8 +1,10 @@
 	.text
 _process_array:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L250
 L253:
 L249:
 L250:
@@ -42,9 +44,11 @@ L251:
 	lda ,b -4		# opltype oreg
 	jmp i [.word cret ]
 _filter_array:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L266
 L269:
 L265:
 L266:
@@ -94,9 +98,11 @@ L267:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L282
 L285:
 L281:
 L282:

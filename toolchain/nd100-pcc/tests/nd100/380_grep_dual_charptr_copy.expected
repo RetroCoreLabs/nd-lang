@@ -2,9 +2,11 @@
 	.text
 	.globl _toupper_copy
 _toupper_copy:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L252
 L257:
 L255:
 L251:
@@ -100,9 +102,11 @@ L253:
 	jmp i [.word cret ]
 	.globl _streq
 _streq:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L268
 L273:
 L271:
 L267:
@@ -182,9 +186,11 @@ L269:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L286
 L289:
 L285:
 L286:

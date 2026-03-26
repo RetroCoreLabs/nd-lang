@@ -2,9 +2,11 @@
 	.text
 	.globl _test_ptrsub
 _test_ptrsub:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L252
 L255:
 L251:
 L252:
@@ -113,9 +115,11 @@ L253:
 	jmp i [.word cret ]
 	.globl _test_ptrsub_const
 _test_ptrsub_const:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L266
 L269:
 L265:
 L266:
@@ -170,9 +174,11 @@ L267:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L276
 L279:
 L275:
 L276:

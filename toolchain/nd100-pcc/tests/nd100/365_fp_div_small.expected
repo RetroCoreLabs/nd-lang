@@ -106,9 +106,11 @@ L329:
 	.text
 	.globl _main
 _main:
+	ldt [.word 0110 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 0110
+	jmp L254
 L257:
 L253:
 L254:

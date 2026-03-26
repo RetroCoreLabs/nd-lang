@@ -18,9 +18,11 @@ L271:
 	.text
 	.globl _foo
 _foo:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L260
 L263:
 L259:
 L260:
@@ -79,9 +81,11 @@ L261:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L280
 L279:
 L275:
 L280:

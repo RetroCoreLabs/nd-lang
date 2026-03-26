@@ -1,9 +1,11 @@
 	.text
 	.globl _sort
 _sort:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L250
 L253:
 L249:
 L250:
@@ -81,9 +83,11 @@ L257:
 	jmp i [.word cret ]
 	.globl _main
 _main:
+	ldt [.word 076 ]
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
+	jmp L272
 L275:
 L271:
 L272:
