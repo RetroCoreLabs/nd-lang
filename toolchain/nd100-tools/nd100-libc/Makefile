@@ -32,6 +32,10 @@ CRT_SRCS = \
 	src/crt/cptr_add.s \
 	src/crt/cptr_sub.s
 
+# CRT C sources (compiled by PCC, get csav prologue for split I/D)
+CRT_C_SRCS = \
+	src/crt/crt0_helper.c
+
 # Hand-optimized assembly library sources
 LIB_ASM_SRCS = \
 	src/stdio/putchar.s \
@@ -65,7 +69,7 @@ LIB_C_SRCS = \
 	src/assert/assert.c
 
 # Derive object file paths
-CRT_OBJS = $(CRT_SRCS:src/%.s=$(BUILDDIR)/%.o)
+CRT_OBJS = $(CRT_SRCS:src/%.s=$(BUILDDIR)/%.o) $(CRT_C_SRCS:src/%.c=$(BUILDDIR)/%.o)
 LIB_ASM_OBJS = $(LIB_ASM_SRCS:src/%.s=$(BUILDDIR)/%.o)
 LIB_C_OBJS = $(LIB_C_SRCS:src/%.c=$(BUILDDIR)/%.o)
 LIB_OBJS = $(LIB_ASM_OBJS) $(LIB_C_OBJS)
