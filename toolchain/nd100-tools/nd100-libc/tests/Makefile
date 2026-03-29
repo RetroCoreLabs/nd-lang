@@ -29,15 +29,23 @@ CRT_OBJS = \
 TESTS = test_hello test_string test_printf test_ctype test_fputs \
 	test_sbyt test_sprintf test_strn
 
-.PHONY: all test clean $(TESTS)
+.PHONY: all test test-splitid test-both clean $(TESTS)
 
 all: $(TESTS)
 
 test: $(TESTS)
 	@echo ""
-	@echo "All tests completed."
+	@echo "All tests completed (0407 mode)."
 
-# Pattern rule: build and run any test_* target
+test-splitid:
+	@echo "=== Split I/D (0411) tests ==="
+	./run_tests.sh -I
+
+test-both:
+	@echo "=== All tests: 0407 + 0411 ==="
+	./run_tests.sh -i
+
+# Pattern rule: build and run any test_* target (0407 mode)
 $(TESTS): %: %.c
 	$(CPP) $(CPPFLAGS) $< $(BUILDDIR)/$*.i
 	$(CC) $(CFLAGS) $(BUILDDIR)/$*.i | sed '/^[[:space:]]*\.file/d' > $(BUILDDIR)/$*.s
@@ -50,4 +58,5 @@ $(TESTS): %: %.c
 	@echo ""
 
 clean:
-	rm -f $(BUILDDIR)/test_*.s $(BUILDDIR)/test_*.i $(BUILDDIR)/test_*.o $(BUILDDIR)/test_*.out
+	rm -f $(BUILDDIR)/test_*.s $(BUILDDIR)/test_*.i $(BUILDDIR)/test_*.o
+	rm -f $(BUILDDIR)/test_*.out $(BUILDDIR)/test_*_splitid.out

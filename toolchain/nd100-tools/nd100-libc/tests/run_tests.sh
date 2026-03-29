@@ -1,7 +1,9 @@
 #!/bin/sh
 # run_tests.sh - Run ND-100 libc tests
 #
-# Usage: ./run_tests.sh [test_name]
+# Usage: ./run_tests.sh [options] [test_name]
+#   -i    Also run each test as 0411 (split I/D)
+#   -I    Only run split I/D (0411) tests
 # If no test_name given, runs all tests.
 
 SCRIPTDIR="$(cd "$(dirname "$0")" && pwd)"
@@ -27,14 +29,26 @@ CRT_OBJS="$CRT_OBJS $BUILDDIR/crt/cptr_add.o $BUILDDIR/crt/cptr_sub.o"
 
 PASS=0
 FAIL=0
+SKIP=0
 
-run_test() {
+# Parse options
+RUN_0407=1
+RUN_0411=0
+while [ "${1:-}" = "-i" ] || [ "${1:-}" = "-I" ]; do
+	case "$1" in
+		-i) RUN_0411=1 ;;
+		-I) RUN_0411=1; RUN_0407=0 ;;
+	esac
+	shift
+done
+
+# Compile a test source to .o (shared between 0407 and 0411 runs)
+compile_test() {
 	name="$1"
 	src="$SCRIPTDIR/${name}.c"
 
 	if [ ! -f "$src" ]; then
-		echo "SKIP  $name (source not found)"
-		return
+		return 1
 	fi
 
 	# Preprocess
@@ -42,7 +56,7 @@ run_test() {
 	if [ $? -ne 0 ]; then
 		echo "FAIL  $name (preprocess error)"
 		FAIL=$((FAIL + 1))
-		return
+		return 1
 	fi
 
 	# Compile (ccom reads .i, outputs asm to stdout)
@@ -50,7 +64,7 @@ run_test() {
 	if [ $? -ne 0 ]; then
 		echo "FAIL  $name (compile error)"
 		FAIL=$((FAIL + 1))
-		return
+		return 1
 	fi
 
 	# Assemble
@@ -58,31 +72,72 @@ run_test() {
 	if [ $? -ne 0 ]; then
 		echo "FAIL  $name (assemble error)"
 		FAIL=$((FAIL + 1))
-		return
+		return 1
+	fi
+
+	return 0
+}
+
+# Link and run a test in the specified mode
+# Usage: link_and_run name mode
+#   mode: "0407" or "0411"
+link_and_run() {
+	name="$1"
+	mode="$2"
+
+	if [ "$mode" = "0411" ]; then
+		suffix="_splitid"
+		ldflags="-i"
+		label="$name [0411]"
+	else
+		suffix=""
+		ldflags=""
+		label="$name"
 	fi
 
 	# Link
-	$LD -o "$BUILDDIR/${name}.out" \
+	$LD $ldflags -o "$BUILDDIR/${name}${suffix}.out" \
 		$CRT_OBJS "$BUILDDIR/${name}.o" \
 		-L "$LIBDIR" -lc 2>/dev/null
 	if [ $? -ne 0 ]; then
-		echo "FAIL  $name (link error)"
+		echo "FAIL  $label (link error)"
 		FAIL=$((FAIL + 1))
 		return
 	fi
 
 	# Run
-	echo "=== $name ==="
-	timeout 10 $EMU -b aout -i "$BUILDDIR/${name}.out" < /dev/null
+	echo "=== $label ==="
+	timeout 10 $EMU -b aout -i "$BUILDDIR/${name}${suffix}.out" < /dev/null
 	rc=$?
 	echo ""
 
 	if [ $rc -eq 0 ]; then
-		echo "PASS  $name"
+		echo "PASS  $label"
 		PASS=$((PASS + 1))
 	else
-		echo "FAIL  $name (exit code $rc)"
+		echo "FAIL  $label (exit code $rc)"
 		FAIL=$((FAIL + 1))
+	fi
+}
+
+# Run a test in configured modes (0407 and/or 0411)
+run_test() {
+	name="$1"
+	src="$SCRIPTDIR/${name}.c"
+
+	if [ ! -f "$src" ]; then
+		echo "SKIP  $name (source not found)"
+		SKIP=$((SKIP + 1))
+		return
+	fi
+
+	compile_test "$name" || return
+
+	if [ $RUN_0407 -eq 1 ]; then
+		link_and_run "$name" "0407"
+	fi
+	if [ $RUN_0411 -eq 1 ]; then
+		link_and_run "$name" "0411"
 	fi
 }
 
@@ -91,8 +146,17 @@ echo "Building library..."
 (cd "$PROJDIR" && make) || { echo "Build failed"; exit 1; }
 echo ""
 
+if [ $RUN_0407 -eq 1 ] && [ $RUN_0411 -eq 1 ]; then
+	echo "Running tests in both 0407 and 0411 (split I/D) modes"
+elif [ $RUN_0411 -eq 1 ]; then
+	echo "Running tests in 0411 (split I/D) mode only"
+else
+	echo "Running tests in 0407 mode (use -i for split I/D)"
+fi
+echo ""
+
 # Run tests
-if [ -n "$1" ]; then
+if [ -n "${1:-}" ]; then
 	run_test "$1"
 else
 	for src in "$SCRIPTDIR"/test_*.c; do
@@ -102,5 +166,5 @@ else
 fi
 
 echo ""
-echo "Results: $PASS passed, $FAIL failed"
+echo "Results: $PASS passed, $FAIL failed, $SKIP skipped"
 [ $FAIL -eq 0 ] || exit 1
