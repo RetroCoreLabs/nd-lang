@@ -47,7 +47,7 @@ fail() {
     FAIL=$((FAIL + 1))
     TEST_NUM=$((TEST_NUM + 1))
     printf "  FAIL %3d: %s\n" "$TEST_NUM" "$1"
-    if [ -n "$2" ]; then
+    if [ -n "${2:-}" ]; then
         echo "           $2"
     fi
 }
@@ -176,6 +176,38 @@ get_section_word() {
 
 get_text_word() { get_section_word "$1" "TEXT" "$2"; }
 get_data_word() { get_section_word "$1" "DATA" "$2"; }
+
+# --- Raw binary extraction (for 0411 files nd100-dump can't read) ---
+
+# Get the magic number from a binary file (octal).
+# Usage: get_magic file
+get_magic() {
+    local file=$1
+    od -A n -t o2 -N 2 "$file" | tr -d ' '
+}
+
+# Get a header field from the raw binary (16-bit LE words).
+# Usage: get_raw_header file field_index
+#   field_index: 0=magic, 1=text, 2=data, 3=bss, 4=syms, 5=entry
+get_raw_header_word() {
+    local file=$1
+    local idx=$2
+    dd if="$file" bs=2 skip="$idx" count=1 2>/dev/null | od -A n -t u2 | tr -d ' '
+}
+
+# Get a data word from a raw a.out binary by index.
+# Computes file offset from header fields (handles padded text for 0411).
+# Usage: get_raw_data_word file word_index
+# Returns: 4-digit uppercase hex value
+get_raw_data_word() {
+    local file=$1
+    local idx=$2
+    local a_text
+    a_text=$(get_raw_header_word "$file" 1)
+    # Data starts at: header(8 words) + text(a_text words)
+    local skip=$((8 + a_text + idx))
+    dd if="$file" bs=2 skip="$skip" count=1 2>/dev/null | od -A n -t x2 | tr -d ' ' | tr 'a-f' 'A-F'
+}
 
 # --- Symbol table checks (via nd100-dump -s) ---
 

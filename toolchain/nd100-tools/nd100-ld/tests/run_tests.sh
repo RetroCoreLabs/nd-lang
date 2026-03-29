@@ -961,6 +961,107 @@ fi
 echo
 
 # ============================================================
+# Category: Split I/D (0411) Linking
+# ============================================================
+echo "--- Split I/D (0411) ---"
+
+# Test: -i flag produces magic 0411
+assemble t_splitid_text_a.s "$TMPDIR/si_a.o"
+assemble t_splitid_text_b.s "$TMPDIR/si_b.o"
+if link_ok "$TMPDIR/si_407.out" "$TMPDIR/si_a.o" "$TMPDIR/si_b.o"; then
+    magic407=$(get_magic "$TMPDIR/si_407.out")
+    if [ "$magic407" = "000407" ]; then
+        pass "default link: magic 0407"
+    else
+        fail "default link magic" "expected 000407, got $magic407"
+    fi
+else
+    fail "default link for split I/D test"
+fi
+
+if link_ok "$TMPDIR/si_411.out" -i "$TMPDIR/si_a.o" "$TMPDIR/si_b.o"; then
+    magic411=$(get_magic "$TMPDIR/si_411.out")
+    if [ "$magic411" = "000411" ]; then
+        pass "-i flag: magic 0411"
+    else
+        fail "-i flag magic" "expected 000411, got $magic411"
+    fi
+else
+    fail "-i link"
+fi
+
+# Test: Split I/D text is click-aligned (padded to 1024 words)
+a_text_407=$(get_raw_header_word "$TMPDIR/si_407.out" 1)
+a_text_411=$(get_raw_header_word "$TMPDIR/si_411.out" 1)
+if [ "$a_text_411" = "1024" ]; then
+    pass "-i: text padded to 1024 (click-aligned)"
+else
+    fail "-i text padding" "expected a_text=1024, got $a_text_411"
+fi
+
+# Test: REL_TEXT in data produces same text addr for 0407 and 0411
+# File B has _func_b at text offset 0, text_base=8.
+# data[0] should be 8 (= 0x0008) in both modes.
+val407=$(get_raw_data_word "$TMPDIR/si_407.out" 0)
+val411=$(get_raw_data_word "$TMPDIR/si_411.out" 0)
+if [ "$val407" = "$val411" ]; then
+    pass "split I/D REL_TEXT in data: 0407=$val407 == 0411=$val411"
+else
+    fail "split I/D REL_TEXT in data" "0407=$val407 != 0411=$val411 (text addrs must match)"
+fi
+
+# Test: REL_UNDEXT in data (external function pointers) same for 0407/0411
+# _ext1 at offset 4, _ext2 at offset 101, both in file A's text.
+# Use raw extraction for both since data base address differs between modes.
+assemble t_splitid_undext_a.s "$TMPDIR/siu_a.o"
+assemble t_splitid_undext_b.s "$TMPDIR/siu_b.o" -u
+if link_ok "$TMPDIR/siu_407.out" "$TMPDIR/siu_a.o" "$TMPDIR/siu_b.o" && \
+   link_ok "$TMPDIR/siu_411.out" -i "$TMPDIR/siu_a.o" "$TMPDIR/siu_b.o"; then
+    ext1_407=$(get_raw_data_word "$TMPDIR/siu_407.out" 0)
+    ext2_407=$(get_raw_data_word "$TMPDIR/siu_407.out" 1)
+    ext1_411=$(get_raw_data_word "$TMPDIR/siu_411.out" 0)
+    ext2_411=$(get_raw_data_word "$TMPDIR/siu_411.out" 1)
+    if [ "$ext1_407" = "$ext1_411" ] && [ "$ext2_407" = "$ext2_411" ]; then
+        pass "split I/D UNDEXT in data: _ext1=$ext1_407 _ext2=$ext2_407 (match)"
+    else
+        fail "split I/D UNDEXT in data" "_ext1: 0407=$ext1_407 0411=$ext1_411, _ext2: 0407=$ext2_407 0411=$ext2_411"
+    fi
+else
+    fail "split I/D UNDEXT link"
+fi
+
+# Test: REL_DATA in data (data self-references) correct for split I/D
+# In 0407: _table at text_size (4), data_ptr should be 0x0004.
+# In 0411: _table at D-space 0, data_ptr should be 0x0000.
+assemble t_splitid_data_ref.s "$TMPDIR/sid.o"
+if link_ok "$TMPDIR/sid_407.out" "$TMPDIR/sid.o" && \
+   link_ok "$TMPDIR/sid_411.out" -i "$TMPDIR/sid.o"; then
+    ptr_407=$(get_raw_data_word "$TMPDIR/sid_407.out" 2)
+    ptr_411=$(get_raw_data_word "$TMPDIR/sid_411.out" 2)
+    # 0407: data starts at text_size=4, so _table addr = 4 -> hex 0004
+    # 0411: data starts at D-space 0, so _table addr = 0 -> hex 0000
+    if [ "$ptr_407" = "0004" ] && [ "$ptr_411" = "0000" ]; then
+        pass "split I/D REL_DATA in data: 0407=0004 0411=0000 (correct D-space)"
+    else
+        fail "split I/D REL_DATA in data" "expected 0407=0004 0411=0000, got 0407=$ptr_407 0411=$ptr_411"
+    fi
+else
+    fail "split I/D REL_DATA link"
+fi
+
+# Test: Split I/D data_org=0 (data starts at D-space 0)
+# Verify a_data in header is the same for both modes
+a_data_407=$(get_raw_header_word "$TMPDIR/si_407.out" 2)
+a_data_411=$(get_raw_header_word "$TMPDIR/si_411.out" 2)
+if [ "$a_data_407" = "$a_data_411" ]; then
+    pass "split I/D: a_data identical ($a_data_407 words)"
+else
+    fail "split I/D a_data mismatch" "0407=$a_data_407 0411=$a_data_411"
+fi
+
+echo
+
+# ============================================================
 # Cleanup and report
 # ============================================================
 cleanup_tmpdir
