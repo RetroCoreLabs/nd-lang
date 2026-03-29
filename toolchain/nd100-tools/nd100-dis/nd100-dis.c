@@ -36,8 +36,9 @@
 #include "iodevs.h"
 #include "moncalls.h"
 
-/* a.out magic number (octal 0407) */
-#define A_MAGIC     0407
+/* a.out magic numbers */
+#define A_MAGIC     0407    /* combined text+data (OMAGIC) */
+#define A_MAGIC3    0411    /* separate text and data (split I/D) */
 
 /* Header size in bytes */
 #define AOUTHDRSZ   16
@@ -180,9 +181,9 @@ aout16_read(FILE *f, const char *filename, struct aout16_file *af)
 		return -1;
 	}
 
-	if (af->a_magic != A_MAGIC) {
-		fprintf(stderr, "nd100-dis: %s: bad magic 0%o (expected 0%o)\n",
-			filename, af->a_magic, A_MAGIC);
+	if (af->a_magic != A_MAGIC && af->a_magic != A_MAGIC3) {
+		fprintf(stderr, "nd100-dis: %s: bad magic 0%o (expected 0%o or 0%o)\n",
+			filename, af->a_magic, A_MAGIC, A_MAGIC3);
 		return -1;
 	}
 
@@ -379,7 +380,7 @@ detect_aout16(FILE *f)
 	fseek(f, 0, SEEK_SET);
 	rc = read_word(f, &magic);
 	fseek(f, 0, SEEK_SET);
-	return (rc && magic == A_MAGIC);
+	return (rc && (magic == A_MAGIC || magic == A_MAGIC3));
 }
 
 /* ------------------------------------------------------------------ */

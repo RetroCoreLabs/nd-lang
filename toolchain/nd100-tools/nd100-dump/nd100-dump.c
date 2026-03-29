@@ -22,8 +22,9 @@
 #include <string.h>
 #include <unistd.h>
 
-/* a.out magic number (octal 0407) */
-#define A_MAGIC     0407
+/* a.out magic numbers */
+#define A_MAGIC     0407    /* combined text+data (OMAGIC) */
+#define A_MAGIC3    0411    /* separate text and data (split I/D) */
 
 /* Header size in bytes */
 #define AOUTHDRSZ   16
@@ -187,9 +188,9 @@ aout16_read(FILE *f, const char *filename, struct aout16_file *af)
 		return -1;
 	}
 
-	if (af->a_magic != A_MAGIC) {
-		fprintf(stderr, "nd100-dump: %s: bad magic 0%o (expected 0%o)\n",
-			filename, af->a_magic, A_MAGIC);
+	if (af->a_magic != A_MAGIC && af->a_magic != A_MAGIC3) {
+		fprintf(stderr, "nd100-dump: %s: bad magic 0%o (expected 0%o or 0%o)\n",
+			filename, af->a_magic, A_MAGIC, A_MAGIC3);
 		return -1;
 	}
 
@@ -321,6 +322,8 @@ file_type_str(struct aout16_file *af)
 	int has_undef = 0;
 	int i;
 
+	if (af->a_flag && af->a_magic == A_MAGIC3)
+		return "executable, split I/D (reloc stripped)";
 	if (af->a_flag)
 		return "executable (reloc stripped)";
 
@@ -355,6 +358,8 @@ file_type_str(struct aout16_file *af)
 		return "object (has unresolved externals)";
 	if (has_reloc)
 		return "object (relocatable)";
+	if (af->a_magic == A_MAGIC3)
+		return "executable, split I/D";
 	return "executable";
 }
 
@@ -369,7 +374,8 @@ dump_header(const char *filename, struct aout16_file *af)
 
 	printf("=== HEADER ===\n");
 	printf("  magic   = 0%06o (0x%04X)%s\n", af->a_magic, af->a_magic,
-	       af->a_magic == A_MAGIC ? "" : "  *** BAD MAGIC ***");
+	       (af->a_magic == A_MAGIC || af->a_magic == A_MAGIC3)
+	       ? "" : "  *** BAD MAGIC ***");
 	printf("  type    = %s\n", file_type_str(af));
 	printf("  a_text  = %5u words  (%u bytes)\n",
 	       af->a_text, af->a_text * 2);
@@ -386,17 +392,33 @@ dump_header(const char *filename, struct aout16_file *af)
 
 	/* Memory layout */
 	printf("\n=== MEMORY LAYOUT ===\n");
-	printf("  TEXT:  0%06o - 0%06o  (%u words)\n",
-	       0, af->a_text > 0 ? af->a_text - 1 : 0, af->a_text);
-	printf("  DATA:  0%06o - 0%06o  (%u words)\n",
-	       af->a_text,
-	       af->a_data > 0 ? af->a_text + af->a_data - 1 : af->a_text,
-	       af->a_data);
-	if (af->a_bss > 0) {
-		printf("  BSS:   0%06o - 0%06o  (%u words)\n",
-		       af->a_text + af->a_data,
-		       af->a_text + af->a_data + af->a_bss - 1,
-		       af->a_bss);
+	if (af->a_magic == A_MAGIC3) {
+		/* Split I/D: text in I-space, data/bss in D-space at 0 */
+		printf("  TEXT:  0%06o - 0%06o  (%u words) [I-space]\n",
+		       0, af->a_text > 0 ? af->a_text - 1 : 0, af->a_text);
+		printf("  DATA:  0%06o - 0%06o  (%u words) [D-space]\n",
+		       0,
+		       af->a_data > 0 ? af->a_data - 1 : 0,
+		       af->a_data);
+		if (af->a_bss > 0) {
+			printf("  BSS:   0%06o - 0%06o  (%u words) [D-space]\n",
+			       af->a_data,
+			       af->a_data + af->a_bss - 1,
+			       af->a_bss);
+		}
+	} else {
+		printf("  TEXT:  0%06o - 0%06o  (%u words)\n",
+		       0, af->a_text > 0 ? af->a_text - 1 : 0, af->a_text);
+		printf("  DATA:  0%06o - 0%06o  (%u words)\n",
+		       af->a_text,
+		       af->a_data > 0 ? af->a_text + af->a_data - 1 : af->a_text,
+		       af->a_data);
+		if (af->a_bss > 0) {
+			printf("  BSS:   0%06o - 0%06o  (%u words)\n",
+			       af->a_text + af->a_data,
+			       af->a_text + af->a_data + af->a_bss - 1,
+			       af->a_bss);
+		}
 	}
 
 	/* File layout */
@@ -626,7 +648,8 @@ dump_hex(struct aout16_file *af)
 {
 	printf("=== SECTION DUMP ===\n");
 	dump_hex_section("TEXT", af->text, af->a_text, 0, af, N_TEXT);
-	dump_hex_section("DATA", af->data, af->a_data, af->a_text, af, N_DATA);
+	dump_hex_section("DATA", af->data, af->a_data,
+	                 af->a_magic == A_MAGIC3 ? 0 : af->a_text, af, N_DATA);
 	if (af->a_bss > 0)
 		printf("  BSS: %u words (uninitialized, zero-filled)\n",
 		       af->a_bss);
