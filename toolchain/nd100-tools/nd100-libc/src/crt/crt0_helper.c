@@ -12,7 +12,7 @@
 int main();
 int exit();
 
-_start2(initial_b)
+start2(initial_b)
 int initial_b;
 {
 	int argc;
