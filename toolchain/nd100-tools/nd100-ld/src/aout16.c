@@ -260,9 +260,18 @@ aout16_write_exec(const char *outfile,
     write_word(f, strip_syms ? 1 : 0);  /* a_flag */
 
     /* Write text segments (concatenated in order) */
-    for (i = 0; i < nobj; i++) {
-        for (j = 0; j < objs[i]->hdr.a_text; j++)
-            write_word(f, objs[i]->text[j]);
+    {
+        uint16_t text_written = 0;
+        for (i = 0; i < nobj; i++) {
+            for (j = 0; j < objs[i]->hdr.a_text; j++)
+                write_word(f, objs[i]->text[j]);
+            text_written += objs[i]->hdr.a_text;
+        }
+        /* Pad text to declared text_size (for split I/D click alignment) */
+        while (text_written < text_size) {
+            write_word(f, 0);
+            text_written++;
+        }
     }
 
     /* Write data segments (concatenated in order) */

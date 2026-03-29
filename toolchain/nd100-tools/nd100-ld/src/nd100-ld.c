@@ -499,6 +499,20 @@ main(int argc, char *argv[])
         total_bss += objs[i]->hdr.a_bss;
     }
 
+    /* For split I/D, pad text to click boundary (1024 words).
+     * The kernel maps text and data to separate page tables.
+     * Pages are 1024 words. If text is not click-aligned, the
+     * data segment would start mid-click and D-space VPN 0
+     * would not point to data[0]. Padding ensures data starts
+     * at a clean page boundary in the a.out file. */
+    if (opt_split_id && (total_text & 1023)) {
+        uint16_t padded = (total_text + 1023) & ~1023;
+        if (verbose_flag)
+            fprintf(stderr, "  split I/D: padding text from %u to %u words (click-align)\n",
+                    total_text, padded);
+        total_text = padded;
+    }
+
     /* In relocatable mode, force origins to 0 so that per-file
      * bases are just accumulated offsets within merged segments. */
     if (opt_relocatable) {
