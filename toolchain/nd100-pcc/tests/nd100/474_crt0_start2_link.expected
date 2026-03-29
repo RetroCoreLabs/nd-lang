@@ -1,0 +1,17 @@
+	.file "474_crt0_start2_link.c"
+	.text
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L250
+L253:
+L249:
+L250:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
