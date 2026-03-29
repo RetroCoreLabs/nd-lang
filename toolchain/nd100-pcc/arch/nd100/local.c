@@ -1181,10 +1181,19 @@ level3:
 		    l->n_op == UMUL && rr->n_op == UMUL &&
 		    is_nontrivial(r)) {
 			/*
-			 * Skip if RHS is simple *localptr
-			 * (UMUL of UMUL(REG+/-ICON)).
-			 * Extracting this hoists the deref
-			 * out of loops -> stale values.
+			 * Skip if extracting would hoist a
+			 * side-effecting dereference out of
+			 * a loop.  Two patterns:
+			 *
+			 * 1. *localptr (UMUL of UMUL(REG+/-ICON))
+			 * 2. *charptr++ (UMUL of COMOP/PLUS on
+			 *    charptr, e.g. while (*s1++ = *s2++))
+			 *
+			 * Case 2 (Bug #034): the RHS charptr has
+			 * post-increment.  extract_to_temp emits
+			 * the read via ecomp() BEFORE the while
+			 * loop's continue label, so the read runs
+			 * once and the loop writes stale data.
 			 */
 			int skip = 0;
 			P1ND *rc = rr->n_left;
@@ -1197,6 +1206,14 @@ level3:
 				if (co == REG || co == TEMP)
 					skip = 1;
 			}
+			/*
+			 * Skip if RHS charptr child is COMOP
+			 * (post-increment side effect, Bug #034).
+			 * PLUS/MINUS alone is safe (array indexing).
+			 */
+			if (rc && rc->n_op == COMOP &&
+			    needs_classb(rc->n_type))
+				skip = 1;
 			if (skip)
 				goto level5;
 			TWORD lt = l->n_left->n_type;

@@ -66,6 +66,14 @@ L258:
 	sbyt
 	jmp i [.word L263 ]
 L261:
+	ldd ,b 2
+	std ,b -7
+	ldt ,b 2
+	ldx ,b 3
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b 2
+	stx ,b 3
 	ldd ,b 4
 	std ,b -9
 	ldt ,b 4
@@ -77,19 +85,10 @@ L261:
 	ldt ,b -9
 	ldx ,b -8
 	lbyt
-	copy sa dt
-	stt ,b -10		# reg-mem char
-	ldd ,b 2
-	std ,b -7
-	ldt ,b 2
-	ldx ,b 3
-	saa 01
-	jpl i [.word cptr_add ]
-	stt ,b 2
-	stx ,b 3
+	copy sa dd
 	ldt ,b -7
 	ldx ,b -6
-	lda ,b -10		# opltype oreg
+	copy sd da
 	sbyt
 L263:
 	jmp i [.word L257 ]

@@ -1,6 +1,6 @@
 	.file "340_ustar_large_frame.c"
 	.text
-	.comm LL250_ovf,05
+	.comm LL250_ovf,011
 	.globl _test
 _test:
 	ldt [.word 0177 ]
@@ -29,18 +29,13 @@ L259:
 	jmp L256
 L256:
 	ldd ,b -3
-	std i [.word LL250_ovf+02]
+	std i [.word LL250_ovf+06]
 	ldt ,b -3
 	ldx ,b -2
 	saa 01
 	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
-	ldt i [.word LL250_ovf+02]
-	ldx i [.word LL250_ovf+03]
-	lbyt
-	copy sa dt
-	stt i [.word LL250_ovf+01]		# reg-mem char
 	rclr dx
 	copy sb dt
 	lda [.word 0376]
@@ -48,9 +43,21 @@ L256:
 L258:
 	# opltype char con
 	jpl i [.word cptr_sub ]
+	stt i [.word LL250_ovf+02]
+	stx i [.word LL250_ovf+03]
+	ldt i [.word LL250_ovf+02]
+	ldx i [.word LL250_ovf+03]	# umul charptr
 	lda ,b -4		# opltype oreg
 	jpl i [.word cptr_add ]
-	lda i [.word LL250_ovf+01]		# opltype oreg
+	stt i [.word LL250_ovf+00]
+	stx i [.word LL250_ovf+01]
+	ldt i [.word LL250_ovf+06]
+	ldx i [.word LL250_ovf+07]
+	lbyt
+	copy sa dd
+	ldt i [.word LL250_ovf+00]
+	ldx i [.word LL250_ovf+01]	# umul charptr
+	copy sd da
 	sbyt
 L255:
 	lda ,b -4		# opltype oreg
@@ -58,7 +65,7 @@ L255:
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L259 ]
 L257:
-	stz i [.word LL250_ovf+04]		# 0->mem int
+	stz i [.word LL250_ovf+010]		# 0->mem int
 	stz ,b -4		# 0->mem int
 L265:
 	ldt ,b -4		# opltype oreg
@@ -78,20 +85,20 @@ L262:
 	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
-	lda i [.word LL250_ovf+04]		# opltype oreg
+	lda i [.word LL250_ovf+010]		# opltype oreg
 	radd st da	# opsimp
-	sta i [.word LL250_ovf+04]		# reg-mem int 
+	sta i [.word LL250_ovf+010]		# reg-mem int 
 L261:
 	lda ,b -4		# opltype oreg
 	aaa 01
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L265 ]
 L263:
-	lda i [.word LL250_ovf+04]		# opltype oreg
-	sta i [.word LL250_ovf+00]		# reg-mem int 
+	lda i [.word LL250_ovf+010]		# opltype oreg
+	sta i [.word LL250_ovf+05]		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda i [.word LL250_ovf+00]		# opltype oreg
+	lda i [.word LL250_ovf+05]		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:

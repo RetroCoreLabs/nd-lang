@@ -33,6 +33,14 @@ L252:
 	jmp i [.word L257 ]
 	jmp L254
 L254:
+	ldd ,b -3
+	std ,b -7
+	ldt ,b -3
+	ldx ,b -2
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -3
+	stx ,b -2
 	ldd ,b 2
 	std ,b -9
 	ldt ,b 2
@@ -44,19 +52,10 @@ L254:
 	ldt ,b -9
 	ldx ,b -8
 	lbyt
-	copy sa dt
-	stt ,b -15		# reg-mem char
-	ldd ,b -3
-	std ,b -7
-	ldt ,b -3
-	ldx ,b -2
-	saa 01
-	jpl i [.word cptr_add ]
-	stt ,b -3
-	stx ,b -2
+	copy sa dd
 	ldt ,b -7
 	ldx ,b -6
-	lda ,b -15		# opltype oreg
+	copy sd da
 	sbyt
 	jmp i [.word L255 ]
 L257:
@@ -76,11 +75,11 @@ L256:
 	ldx ,b 3
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -18
-	stx ,b -17
-	ldd ,b -18
+	stt ,b -16
+	stx ,b -15
+	ldd ,b -16
 	std ,b 2
-	ldd ,b -18
+	ldd ,b -16
 	std ,b -11
 	jmp i [.word L261 ]
 L259:
@@ -90,10 +89,10 @@ L261:
 	ldd ,b -11
 	std ,b -14
 	ldd ,b -14
-	std ,b -20
+	std ,b -18
 	jmp i [.word L251 ]
 L251:
-	ldd ,b -20
+	ldd ,b -18
 	copy sa dt
 	copy sd dx
 	copy sa dt

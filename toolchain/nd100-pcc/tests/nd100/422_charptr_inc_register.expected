@@ -97,6 +97,14 @@ L276:
 	jmp i [.word L283 ]
 	jmp L278
 L278:
+	ldd ,b 2
+	std ,b -3
+	ldt ,b 2
+	ldx ,b 3
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b 2
+	stx ,b 3
 	ldd ,b 4
 	std ,b -5
 	ldt ,b 4
@@ -108,19 +116,10 @@ L278:
 	ldt ,b -5
 	ldx ,b -4
 	lbyt
-	copy sa dt
-	stt ,b -6		# reg-mem char
-	ldd ,b 2
-	std ,b -3
-	ldt ,b 2
-	ldx ,b 3
-	saa 01
-	jpl i [.word cptr_add ]
-	stt ,b 2
-	stx ,b 3
+	copy sa dd
 	ldt ,b -3
 	ldx ,b -2
-	lda ,b -6		# opltype oreg
+	copy sd da
 	sbyt
 	jmp i [.word L281 ]
 L283:
@@ -128,10 +127,10 @@ L283:
 	ldx ,b 3
 	saa 00		# opltype char con
 	sbyt
-	stz ,b -7		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L277 ]
 L277:
-	lda ,b -7		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
