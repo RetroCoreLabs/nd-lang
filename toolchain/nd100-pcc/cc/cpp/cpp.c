@@ -382,7 +382,7 @@ main(int argc, char **argv)
 
 	if (argc == 2) {
 		close(1);
-		if (open(argv[1], O_WRONLY|O_CREAT, 0600) < 0)
+		if (open(argv[1], O_WRONLY|O_CREAT|O_TRUNC, 0600) < 0)
 			error("Can't creat %s", argv[1]);
 	}
 	istty = isatty(1);
