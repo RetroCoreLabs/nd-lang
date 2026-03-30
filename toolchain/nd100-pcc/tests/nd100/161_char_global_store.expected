@@ -58,11 +58,8 @@ L268:
 	copy sd da
 	sbyt
 	jpl i [.word _f]
-	lda [.word _flag]
-	copy sa dt
-	rclr da
-	copy sa dx
-	lbyt
+	lda i [.word _flag]	# opltype char
+	sha zin -010
 	skp da ueq 0
 	jmp i [.word L273 ]
 	jmp L270
@@ -74,11 +71,8 @@ L273:
 	saa 052		# opltype char con
 	sta ,b -63
 	jpl i [.word _g]
-	lda [.word _flag]
-	copy sa dt
-	rclr da
-	copy sa dx
-	lbyt
+	lda i [.word _flag]	# opltype char
+	sha zin -010
 	sat 052		# opltype char con
 	skp da ueq st
 	jmp i [.word L275 ]

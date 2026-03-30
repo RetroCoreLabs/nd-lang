@@ -19,11 +19,8 @@ _main:
 L259:
 L255:
 L256:
-	lda [.word _flag]
-	copy sa dt
-	rclr da
-	copy sa dx
-	lbyt
+	lda i [.word _flag]	# opltype char
+	sha zin -010
 	sat 01		# opltype char con
 	skp da ueq st
 	jmp i [.word L261 ]
@@ -33,11 +30,8 @@ L258:
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L257 ]
 L261:
-	lda [.word _zero]
-	copy sa dt
-	rclr da
-	copy sa dx
-	lbyt
+	lda i [.word _zero]	# opltype char
+	sha zin -010
 	skp da ueq 0
 	jmp i [.word L263 ]
 	jmp L260
@@ -46,11 +40,8 @@ L260:
 	sta ,b -2		# reg-mem int 
 	jmp i [.word L257 ]
 L263:
-	lda [.word _big]
-	copy sa dt
-	rclr da
-	copy sa dx
-	lbyt
+	lda i [.word _big]	# opltype char
+	sha zin -010
 	sat 0101		# opltype char con
 	skp da ueq st
 	jmp i [.word L265 ]

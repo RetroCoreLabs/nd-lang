@@ -74,11 +74,8 @@ L252:
 	rinc dx
 	rinc dx
 	sbyt
-	lda [.word _g]
-	copy sa dt
-	rclr da
-	copy sa dx
-	lbyt
+	lda i [.word _g]	# opltype char
+	sha zin -010
 	sat 012		# opltype char con
 	skp da ueq st
 	jmp i [.word L257 ]

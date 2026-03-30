@@ -862,14 +862,19 @@ struct optab table[] = {
 		NEEDS(NREG(B,1)),	RESC1,
 		"	copy sAL dA1\n	rclr dU1\n", },
 
-/* @doc load global char via byte-packed access (Zb zzzcode)
+/* @doc load global char via word read + shift (Bug #036)
  * @example char c = global_char;
+ *
+ * Zg: word read into A + sha zin -010 (shift right 8) to extract
+ * HIGH byte, then copy to assigned register.  Always uses A for
+ * the shift (sha only operates on A), then moves result out.
+ * Does NOT clobber T or X, unlike the old Zb LBYT approach.
  */
 { OPLTYPE,	INAREG,
 	SANY,	TANY,
 	SNAME,	TCHAR|TUCHAR,
 		NEEDS(NREG(A, 1), NEVER(RegD)),	RESC1,
-		"Zb", },
+		"ZT", },
 
 /* @doc load stack variable into register (B-relative OREG)
  * @example int x = local_var;

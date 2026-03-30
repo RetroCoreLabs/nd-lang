@@ -428,11 +428,8 @@ L327:
 	jmp i [.word L341 ]
 	jmp L300
 L300:
-	lda [.word L275]
-	copy sa dt
-	rclr da
-	copy sa dx
-	lbyt
+	lda i [.word L275]	# opltype char
+	sha zin -010
 	sta ,b -24		# reg-mem char
 	copy sa dd
 	lda [.word L275]

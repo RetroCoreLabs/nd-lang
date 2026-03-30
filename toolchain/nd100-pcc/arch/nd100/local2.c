@@ -686,6 +686,71 @@ zzzcode(NODE *p, int c)
 		}
 		break;
 
+	case 'T': /* load global char: word read or LBYT */
+		/*
+		 * Load a byte-packed global char.  Two cases:
+		 *
+		 * 1. Simple global (lval==0): word read + shift
+		 *    right 8.  Does NOT clobber T or X.  When
+		 *    target != A, save/restore A (sha only
+		 *    operates on A).  Bug #036.
+		 *
+		 * 2. Array element (lval>0): compute word offset
+		 *    (lval/2) and byte position (lval%2), use
+		 *    LBYT.  Same as old Zb but with save/restore
+		 *    when target != A.
+		 */
+		{
+			NODE *rn = getlr(p, 'R');
+			int dst = regno(getlr(p, '1'));
+			CONSZ byteoff = getlval(rn);
+
+			if (byteoff == 0) {
+				/* Simple global: word read + shift */
+				if (dst == RegA) {
+					printf("\tlda ");
+					adrput(stdout, rn);
+					printf("\t# opltype char\n");
+					printf("\tsha zin -010\n");
+				} else {
+					printf("\tcopy sa dd\n");
+					printf("\tlda ");
+					adrput(stdout, rn);
+					printf("\t# opltype char\n");
+					printf("\tsha zin -010\n");
+					printf("\tcopy sa d%c\n",
+					    rnames[dst][0]);
+					printf("\tcopy sd da\n");
+				}
+			} else {
+				/* Array element: LBYT approach */
+				int woff = (int)(byteoff / 2);
+				int bidx = (int)(byteoff % 2);
+				CONSZ sav = getlval(rn);
+
+				if (dst != RegA)
+					printf("\tcopy sa dd\n");
+				setlval(rn, woff);
+				printf("\tlda [.word ");
+				conput(stdout, rn);
+				printf("]\n");
+				setlval(rn, sav);
+				printf("\tcopy sa dt\n");
+				if (bidx)
+					printf("\tsaa 01\n");
+				else
+					printf("\trclr da\n");
+				printf("\tcopy sa dx\n");
+				printf("\tlbyt\n");
+				if (dst != RegA) {
+					printf("\tcopy sa d%c\n",
+					    rnames[dst][0]);
+					printf("\tcopy sd da\n");
+				}
+			}
+		}
+		break;
+
 	case 'F': /* == 0 */
 		expand(p, 0, "	skp dAL ueq 0\n");
 		expand(p, 0, "	  jmp i [.word LC ]\n");

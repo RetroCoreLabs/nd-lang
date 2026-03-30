@@ -30,11 +30,8 @@ L252:
 	lbyt
 	copy sa dt
 	stt ,b -4		# reg-mem int 
-	lda [.word _smallbuf]
-	copy sa dt
-	rclr da
-	copy sa dx
-	lbyt
+	lda i [.word _smallbuf]	# opltype char
+	sha zin -010
 	skp da ueq 0
 	jmp i [.word L257 ]
 	jmp L254

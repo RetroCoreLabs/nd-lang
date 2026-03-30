@@ -20,11 +20,8 @@ _main:
 L257:
 L253:
 L254:
-	lda [.word _buf]
-	copy sa dt
-	rclr da
-	copy sa dx
-	lbyt
+	lda i [.word _buf]	# opltype char
+	sha zin -010
 	sat 0110		# opltype char con
 	skp da ueq st
 	jmp i [.word L259 ]
