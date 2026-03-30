@@ -115,46 +115,54 @@ install: all
 	for f in $(CRT_OBJS); do install -m 644 $$f $(DESTDIR)$(PREFIX)/lib/nd100/; done
 	cp -r include/* $(DESTDIR)$(PREFIX)/include/nd100/
 
+# CRT objects for linking (shared by run, run-sample, tests)
+# Use SPLITID=1 for split I/D (0411) mode.
+LINK_CRT_COMMON = \
+	$(BUILDDIR)/crt/crt0_helper.o \
+	$(BUILDDIR)/crt/csav.o \
+	$(BUILDDIR)/crt/cret.o \
+	$(BUILDDIR)/crt/__lsh.o \
+	$(BUILDDIR)/crt/__rsh.o \
+	$(BUILDDIR)/crt/__ursh.o \
+	$(BUILDDIR)/crt/cptr_add.o \
+	$(BUILDDIR)/crt/cptr_sub.o
+
+ifdef SPLITID
+LINK_CRT = $(BUILDDIR)/crt/crt0_splitid.o $(LINK_CRT_COMMON)
+LDFLAGS_MODE = -i
+else
+LINK_CRT = $(BUILDDIR)/crt/crt0.o $(LINK_CRT_COMMON)
+LDFLAGS_MODE =
+endif
+
 # Test targets
 test: all
 	@$(MAKE) -C tests test
 
 # Build and run a single test: make run TEST=tests/test_hello
+# Add SPLITID=1 for split I/D: make run TEST=tests/test_hello SPLITID=1
 run: all
 	@if [ -z "$(TEST)" ]; then echo "Usage: make run TEST=tests/test_hello"; exit 1; fi
 	@rm -f $(BUILDDIR)/test_tmp.i $(BUILDDIR)/test_tmp.s $(BUILDDIR)/test_tmp.o
 	$(CPP) $(CPPFLAGS) $(TEST).c $(BUILDDIR)/test_tmp.i
 	$(CC) $(CFLAGS) $(BUILDDIR)/test_tmp.i | sed '/^[[:space:]]*\.file/d' > $(BUILDDIR)/test_tmp.s
 	$(AS) $(ASFLAGS) -o $(BUILDDIR)/test_tmp.o $(BUILDDIR)/test_tmp.s
-	$(LD) -m -o $(BUILDDIR)/test_tmp.out \
-		$(BUILDDIR)/crt/crt0.o \
-		$(BUILDDIR)/crt/csav.o \
-		$(BUILDDIR)/crt/cret.o \
-		$(BUILDDIR)/crt/__lsh.o \
-		$(BUILDDIR)/crt/__rsh.o \
-		$(BUILDDIR)/crt/__ursh.o \
-		$(BUILDDIR)/crt/cptr_add.o \
-		$(BUILDDIR)/crt/cptr_sub.o \
+	$(LD) $(LDFLAGS_MODE) -m -o $(BUILDDIR)/test_tmp.out \
+		$(LINK_CRT) \
 		$(BUILDDIR)/test_tmp.o \
 		-L $(LIBDIR) -lc
 	timeout 10 $(EMU) -b aout -i $(BUILDDIR)/test_tmp.out
 
 # Build and run a sample: make run-sample SAMPLE=samples/demo
+# Add SPLITID=1 for split I/D: make run-sample SAMPLE=samples/demo SPLITID=1
 run-sample: all
 	@if [ -z "$(SAMPLE)" ]; then echo "Usage: make run-sample SAMPLE=samples/demo"; exit 1; fi
 	@rm -f $(BUILDDIR)/sample_tmp.i $(BUILDDIR)/sample_tmp.s $(BUILDDIR)/sample_tmp.o
 	$(CPP) $(CPPFLAGS) $(SAMPLE).c $(BUILDDIR)/sample_tmp.i
 	$(CC) $(CFLAGS) $(BUILDDIR)/sample_tmp.i | sed '/^[[:space:]]*\.file/d' > $(BUILDDIR)/sample_tmp.s
 	$(AS) $(ASFLAGS) -o $(BUILDDIR)/sample_tmp.o $(BUILDDIR)/sample_tmp.s
-	$(LD) -m -o $(BUILDDIR)/sample_tmp.out \
-		$(BUILDDIR)/crt/crt0.o \
-		$(BUILDDIR)/crt/csav.o \
-		$(BUILDDIR)/crt/cret.o \
-		$(BUILDDIR)/crt/__lsh.o \
-		$(BUILDDIR)/crt/__rsh.o \
-		$(BUILDDIR)/crt/__ursh.o \
-		$(BUILDDIR)/crt/cptr_add.o \
-		$(BUILDDIR)/crt/cptr_sub.o \
+	$(LD) $(LDFLAGS_MODE) -m -o $(BUILDDIR)/sample_tmp.out \
+		$(LINK_CRT) \
 		$(BUILDDIR)/sample_tmp.o \
 		-L $(LIBDIR) -lc
-	timeout 10 $(EMU) -b aout -i $(BUILDDIR)/sample_tmp.out
+	timeout 15 $(EMU) -b aout -i $(BUILDDIR)/sample_tmp.out
