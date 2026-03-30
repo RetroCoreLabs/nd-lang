@@ -1,1 +1,1 @@
-run: charptr cast subtraction runtime failure
+run: (char*)100 is word addr 100 = byte addr 200 on ND-100. Test expects 100 (PDP-11 byte addr assumption). Not a bug.
