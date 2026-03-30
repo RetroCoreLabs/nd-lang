@@ -1,91 +1,71 @@
-# memcmp.s - Compare memory (leaf, hand-optimized)
+# memcmp.s - Compare memory (split I/D safe)
 #
 # int memcmp(void *s1, void *s2, size_t n)
 #
-# Leaf function using LBYT for byte-by-byte comparison.
+# Uses csav/cret frame to access args and scratch via B-indexed
+# addressing. Byte-by-byte comparison using LBYT.
 #
-# On entry (leaf convention):
-#   L = return address
-#   B = caller's frame pointer
-#   arg0 (s1): s1.T at arg_base+0, s1.X at arg_base+1
-#   arg1 (s2): s2.T at arg_base+2, s2.X at arg_base+3
-#   arg2 (n):  size_t (byte count) at arg_base+4
-#     where arg_base = B - (NNN + 1), NNN = MEM[B-1]
+# On entry (csav convention):
+#   B+2 = s1.T, B+3 = s1.X, B+4 = s2.T, B+5 = s2.X, B+6 = n
 #
-# Returns: difference in A register (0 if equal, <0 or >0 if different)
+# Returns: difference in A (0 if equal, <0 or >0 if different)
 #
 # Copyright (c) 2026, Ronny Hansen
 # BSD 3-Clause License. See LICENSE.
 
 	.text
 	.globl _memcmp
+	.globl csav
+	.globl cret
 _memcmp:
-	# Dynamic arg access
-	lda ,b -1
-	rinc da
-	copy sa dt
-	copy sb da
-	rsub st da
-	copy sa dx	# X = arg base
-	# Load all args to .data scratch
-	lda ,x 0	# s1.T
-	sta i Lcm_s1T
-	lda ,x 1	# s1.X
-	sta i Lcm_s1X
-	lda ,x 2	# s2.T
-	sta i Lcm_s2T
-	lda ,x 3	# s2.X
-	sta i Lcm_s2X
-	lda ,x 4	# n
-	sta i Lcm_n
+	ldt [.word 06 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 06
+	jmp mc_body
+mc_body:
+	# B-2=s1.X running  B-3=s2.X running  B-4=n remaining
+	lda ,b 3
+	sta ,b -2	# s1.X running
+	lda ,b 5
+	sta ,b -3	# s2.X running
+	lda ,b 6
+	sta ,b -4	# n remaining
 	jaz mc_eq	# if n == 0, equal
 mc1:
 	# Read byte from s1
-	lda i Lcm_s1T
-	copy sa dt	# T = s1.T
-	lda i Lcm_s1X
-	copy sa dx	# X = s1.X
-	lbyt		# A = *s1 byte
-	copy sa dd	# D = *s1 byte (save)
+	lda ,b 2	# s1.T
+	copy sa dt
+	lda ,b -2	# s1.X running
+	copy sa dx
+	lbyt		# A = *s1
+	copy sa dd	# D = *s1
 	# Read byte from s2
-	lda i Lcm_s2T
-	copy sa dt	# T = s2.T
-	lda i Lcm_s2X
-	copy sa dx	# X = s2.X
-	lbyt		# A = *s2 byte
+	lda ,b 4	# s2.T
+	copy sa dt
+	lda ,b -3	# s2.X running
+	copy sa dx
+	lbyt		# A = *s2
 	# Compare D (*s1) vs A (*s2)
 	skp dd ueq sa	# skip if *s1 != *s2
-	jmp mc2		# equal: decrement count and continue
+	jmp mc2		# equal: continue
 	# Not equal: return *s1 - *s2
 	rsub sa dd	# D = *s1 - *s2
-	copy sd da	# A = *s1 - *s2
-	exit		# return difference
+	copy sd da
+	jmp i [.word cret ]
 mc2:
-	# Bytes equal: advance both counters, decrement n
-	lda i Lcm_s1X
+	# Bytes equal: advance counters, decrement n
+	lda ,b -2
 	rinc da
-	sta i Lcm_s1X	# s1.X++
-	lda i Lcm_s2X
+	sta ,b -2	# s1.X++
+	lda ,b -3
 	rinc da
-	sta i Lcm_s2X	# s2.X++
-	lda i Lcm_n
-	aaa -1		# A = n - 1
-	sta i Lcm_n	# save n
-	jaz mc_eq	# if n == 0, all bytes equal
-	jmp mc1		# compare next byte
+	sta ,b -3	# s2.X++
+	lda ,b -4
+	aaa -1
+	sta ,b -4	# n--
+	jaz mc_eq
+	jmp mc1
 mc_eq:
-	saa 0		# A = 0 (equal)
-	exit		# return 0
-
-Lcm_s1T: .word cm_s1T
-Lcm_s1X: .word cm_s1X
-Lcm_s2T: .word cm_s2T
-Lcm_s2X: .word cm_s2X
-Lcm_n:   .word cm_n
-
-	.data
-cm_s1T:	.word 0
-cm_s1X:	.word 0
-cm_s2T:	.word 0
-cm_s2X:	.word 0
-cm_n:	.word 0
+	saa 0		# A = 0
+	jmp i [.word cret ]

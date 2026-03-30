@@ -1,16 +1,10 @@
-# strchr.s - Find character in string (leaf, hand-optimized)
+# strchr.s - Find character in string (split I/D safe)
 #
 # char *strchr(char *s, int c)
 # char *strrchr(char *s, int c)
 #
-# Leaf functions using LBYT + RINC DX running counter.
-#
-# On entry (leaf convention):
-#   L = return address
-#   B = caller's frame pointer
-#   arg0 (s): s.T at arg_base+0, s.X at arg_base+1
-#   arg1 (c): at arg_base+2
-#     where arg_base = B - (NNN + 1), NNN = MEM[B-1]
+# strchr: leaf function, pure register ops (already split I/D safe).
+# strrchr: csav/cret with B-indexed scratch for last match position.
 #
 # Returns char*: A = word address, D = byte index
 # Returns NULL: A = 0, D = 0
@@ -21,6 +15,7 @@
 	.text
 
 	# --- strchr ---
+	# Leaf function: no data section access, split I/D safe as-is.
 
 	.globl _strchr
 _strchr:
@@ -59,31 +54,31 @@ sc3:
 	exit		# return NULL
 
 	# --- strrchr ---
-	# Uses .data scratch for last match position
+	# Uses csav/cret for split I/D safe scratch access.
 
 	.globl _strrchr
+	.globl csav
+	.globl cret
 _strrchr:
-	# Dynamic arg access
-	lda ,b -1
-	rinc da
-	copy sa dt
-	copy sb da
-	rsub st da
-	copy sa dx	# X = arg base
-	lda ,x 2	# A = c
-	copy sa dd	# D = c
-	lda ,x 0	# A = s.T
-	sta i Lsr_sT	# save s.T
-	lda ,x 1	# A = s.X
-	sta i Lsr_sX	# save s.X (needed for return)
+	ldt [.word 04 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 04
+	jmp sr_body
+sr_body:
+	# B+2=s.T  B+3=s.X  B+4=c
+	# B-2=last.T  B-3=last.X
+
+	lda ,b 4	# c
+	copy sa dd	# D = c (stays in D throughout scan)
 	# Initialize last match to NULL
 	saa 0
-	sta i Lsr_lT	# last.T = 0
-	sta i Lsr_lX	# last.X = 0
+	sta ,b -2	# last.T = 0
+	sta ,b -3	# last.X = 0
 	# Load T:X for scanning
-	lda i Lsr_sT
+	lda ,b 2	# s.T
 	copy sa dt
-	lda i Lsr_sX
+	lda ,b 3	# s.X
 	copy sa dx
 sr1:
 	lbyt		# A = byte at (T, X)
@@ -91,37 +86,26 @@ sr1:
 	skp dd ueq sa	# skip if D(c) != A(byte)
 	jmp sr2		# match found
 	rinc dx		# X++ (advance)
-	jmp sr1		# continue scanning
+	jmp sr1
 sr2:
 	# Save current position as last match
 	copy st da
-	sta i Lsr_lT	# last.T = current T
+	sta ,b -2	# last.T = current T
 	copy sx da
-	sta i Lsr_lX	# last.X = current X
+	sta ,b -3	# last.X = current X
 	rinc dx		# X++ (advance past match)
-	jmp sr1		# continue scanning
+	jmp sr1
 sr3:
 	# Hit null. If c == '\0', return pointer to the null byte
 	copy sd da	# A = c
 	jaz sr4		# c == 0: return pointer to null terminator
 	# Return last match (or NULL if never matched)
-	lda i Lsr_lX	# A = last.X
+	lda ,b -3	# last.X
 	copy sa dd	# D = last.X (byte index)
-	lda i Lsr_lT	# A = last.T (word addr)
-	exit		# return char* in A:D (or NULL if 0:0)
+	lda ,b -2	# last.T (word addr)
+	jmp i [.word cret ]
 sr4:
 	# c == '\0': return pointer to the null terminator
 	copy sx dd	# D = X (byte index of null)
 	copy st da	# A = T (word address of null)
-	exit		# return char* in A:D
-
-Lsr_sT:	.word sr_sT
-Lsr_sX:	.word sr_sX
-Lsr_lT:	.word sr_lT
-Lsr_lX:	.word sr_lX
-
-	.data
-sr_sT:	.word 0
-sr_sX:	.word 0
-sr_lT:	.word 0
-sr_lX:	.word 0
+	jmp i [.word cret ]

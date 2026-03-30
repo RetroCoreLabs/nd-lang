@@ -1,18 +1,15 @@
-# strcat.s - Concatenate strings (leaf, hand-optimized)
+# strcat.s - Concatenate strings (split I/D safe)
 #
 # char *strcat(char *dst, char *src)
 # char *strncat(char *dst, char *src, size_t n)
 #
-# strcat: find end of dst, then copy src using LBYT/SBYT loop.
-# strncat: bounded copy, always null-terminates.
+# Uses csav/cret frame to access args and scratch via B-indexed
+# addressing (D-space), avoiding indirect literal pool references
+# to data section variables which break in split I/D mode (PTM=1).
 #
-# On entry (leaf convention):
-#   L = return address
-#   B = caller's frame pointer
-#   arg0 (dst): dst.T at arg_base+0, dst.X at arg_base+1
-#   arg1 (src): src.T at arg_base+2, src.X at arg_base+3
-#   strncat also: arg2 (n): at arg_base+4
-#     where arg_base = B - (NNN + 1), NNN = MEM[B-1]
+# On entry (csav convention):
+#   B+2 = dst.T, B+3 = dst.X, B+4 = src.T, B+5 = src.X
+#   strncat: B+6 = n
 #
 # Returns char*: A = dst.T (word addr), D = dst.X (byte index)
 #
@@ -24,116 +21,92 @@
 	# --- strcat ---
 
 	.globl _strcat
+	.globl csav
+	.globl cret
 _strcat:
-	# Dynamic arg access
-	lda ,b -1
-	rinc da
+	ldt [.word 06 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 06
+	jmp ca_body
+ca_body:
+	# B-2=dst_end.T  B-3=dst_end.X  B-4=src.X_running
+
+	# Phase 1: find end of dst
+	lda ,b 2	# dst.T
 	copy sa dt
-	copy sb da
-	rsub st da
-	copy sa dx	# X = arg base
-	# Load all args to .data scratch
-	lda ,x 0	# dst.T
-	sta i Lca_dT
-	lda ,x 1	# dst.X
-	sta i Lca_dX
-	lda ,x 2	# src.T
-	sta i Lca_sT
-	lda ,x 3	# src.X
-	sta i Lca_sX
-	# Phase 1: find end of dst (scan for null)
-	lda i Lca_dT
-	copy sa dt	# T = dst.T
-	lda i Lca_dX
-	copy sa dx	# X = dst.X
+	lda ,b 3	# dst.X
+	copy sa dx
 ca1:
-	lbyt		# A = byte at dst
-	jaz ca2		# null? found end of dst
-	rinc dx		# X++
+	lbyt
+	jaz ca2
+	rinc dx
 	jmp ca1
 ca2:
-	# T:X now points to null terminator of dst
 	# Save dst end position
 	copy st da
-	sta i Lca_deT	# dst_end.T
+	sta ,b -2	# dst_end.T
 	copy sx da
-	sta i Lca_deX	# dst_end.X
+	sta ,b -3	# dst_end.X
 
-	# Phase 2: copy src to dst end using LBYT/SBYT
-	lda i Lca_sX
-	sta i Lca_srX	# src.X running counter
+	# Phase 2: copy src byte by byte
+	lda ,b 5	# src.X
+	sta ,b -4	# src.X_running
 ca3:
-	# Read src byte
-	lda i Lca_sT
+	lda ,b 4	# src.T
 	copy sa dt
-	lda i Lca_srX	# src.X running
+	lda ,b -4	# src.X_running
 	copy sa dx
-	lbyt		# A = src byte
-	jaz ca4		# null? done copying
+	lbyt
+	jaz ca4		# null? done
 	copy sa dd	# D = src byte
 	# Write to dst end
-	lda i Lca_deT
+	lda ,b -2	# dst_end.T
 	copy sa dt
-	lda i Lca_deX
+	lda ,b -3	# dst_end.X
 	copy sa dx
-	copy sd da	# A = src byte
-	sbyt		# store byte at dst end
+	copy sd da
+	sbyt
 	# Advance both pointers
-	lda i Lca_srX
+	lda ,b -4
 	rinc da
-	sta i Lca_srX	# src.X++
-	lda i Lca_deX
+	sta ,b -4	# src.X++
+	lda ,b -3
 	rinc da
-	sta i Lca_deX	# dst_end.X++
+	sta ,b -3	# dst_end.X++
 	jmp ca3
 ca4:
 	# Write null terminator
-	lda i Lca_deT
+	lda ,b -2
 	copy sa dt
-	lda i Lca_deX
+	lda ,b -3
 	copy sa dx
-	saa 0		# A = 0 (null)
-	sbyt		# store null terminator
-	# Return original dst in A:D (A=word addr, D=byte index)
-	lda i Lca_dX
-	copy sa dd	# D = dst.X (byte index)
-	lda i Lca_dT	# A = dst.T (word addr)
-	exit
-
-Lca_dT:	 .word ca_dT
-Lca_dX:	 .word ca_dX
-Lca_sT:	 .word ca_sT
-Lca_sX:	 .word ca_sX
-Lca_deT: .word ca_deT
-Lca_deX: .word ca_deX
-Lca_srX: .word ca_srX
+	saa 0
+	sbyt
+	# Return original dst
+	lda ,b 3	# dst.X
+	copy sa dd
+	lda ,b 2	# dst.T
+	jmp i [.word cret ]
 
 	# --- strncat ---
 
 	.globl _strncat
 _strncat:
-	# Dynamic arg access
-	lda ,b -1
-	rinc da
-	copy sa dt
-	copy sb da
-	rsub st da
-	copy sa dx	# X = arg base
-	# Load all args to .data scratch
-	lda ,x 0	# dst.T
-	sta i Lna_dT
-	lda ,x 1	# dst.X
-	sta i Lna_dX
-	lda ,x 2	# src.T
-	sta i Lna_sT
-	lda ,x 3	# src.X
-	sta i Lna_sX
-	lda ,x 4	# n
-	sta i Lna_n
+	ldt [.word 010 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 010
+	jmp na_body
+na_body:
+	# B-2=dst_end.T  B-3=dst_end.X  B-4=src.X_running  B-5=n_remaining
+	lda ,b 6
+	sta ,b -5	# n_remaining
+
 	# Phase 1: find end of dst
-	lda i Lna_dT
+	lda ,b 2
 	copy sa dt
-	lda i Lna_dX
+	lda ,b 3
 	copy sa dx
 na1:
 	lbyt
@@ -141,80 +114,50 @@ na1:
 	rinc dx
 	jmp na1
 na2:
-	# Save dst end position
 	copy st da
-	sta i Lna_deT	# dst_end.T
+	sta ,b -2	# dst_end.T
 	copy sx da
-	sta i Lna_deX	# dst_end.X
+	sta ,b -3	# dst_end.X
 
-	# Phase 2: copy up to n bytes from src
-	lda i Lna_sX
-	sta i Lna_srX	# src.X running counter
+	# Phase 2: copy up to n bytes
+	lda ,b 5
+	sta ,b -4	# src.X_running
 na3:
-	lda i Lna_n	# n
-	jaz na4		# count exhausted
-	# Read src byte
-	lda i Lna_sT
+	lda ,b -5	# n_remaining
+	jaz na4
+	lda ,b 4	# src.T
 	copy sa dt
-	lda i Lna_srX	# src.X running
+	lda ,b -4
 	copy sa dx
 	lbyt
 	jaz na4		# src null? stop
-	copy sa dd	# D = byte
-	# Write to dst end
-	lda i Lna_deT
+	copy sa dd
+	lda ,b -2
 	copy sa dt
-	lda i Lna_deX
+	lda ,b -3
 	copy sa dx
 	copy sd da
 	sbyt
-	# Advance pointers and decrement n
-	lda i Lna_srX
+	lda ,b -4
 	rinc da
-	sta i Lna_srX	# src.X++
-	lda i Lna_deX
+	sta ,b -4	# src.X++
+	lda ,b -3
 	rinc da
-	sta i Lna_deX	# dst_end.X++
-	lda i Lna_n
+	sta ,b -3	# dst_end.X++
+	lda ,b -5
 	aaa -1
-	sta i Lna_n	# n--
+	sta ,b -5	# n--
 	jmp na3
 na4:
-	# Write null terminator
-	lda i Lna_deT
+	# Null terminate
+	lda ,b -2
 	copy sa dt
-	lda i Lna_deX
+	lda ,b -3
 	copy sa dx
 	saa 0
 	sbyt
-	# Return original dst in A:D (A=word addr, D=byte index)
-	lda i Lna_dX
-	copy sa dd	# D = dst.X (byte index)
-	lda i Lna_dT	# A = dst.T (word addr)
-	exit
-
-Lna_dT:	 .word na_dT
-Lna_dX:	 .word na_dX
-Lna_sT:	 .word na_sT
-Lna_sX:	 .word na_sX
-Lna_deT: .word na_deT
-Lna_deX: .word na_deX
-Lna_srX: .word na_srX
-Lna_n:	 .word na_n
-
-	.data
-ca_dT:	.word 0
-ca_dX:	.word 0
-ca_sT:	.word 0
-ca_sX:	.word 0
-ca_deT:	.word 0
-ca_deX:	.word 0
-ca_srX:	.word 0
-na_dT:	.word 0
-na_dX:	.word 0
-na_sT:	.word 0
-na_sX:	.word 0
-na_deT:	.word 0
-na_deX:	.word 0
-na_srX:	.word 0
-na_n:	.word 0
+	# Return original dst
+	lda ,b 3
+	copy sa dd
+	lda ,b 2
+	jmp i [.word cret ]
