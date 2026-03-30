@@ -61,8 +61,14 @@ cp2:
 
 	# Phase 2: MOVBF block copy (byte_count bytes including null)
 	lda ,b -2	# byte_count
-	copy sa dt	# T = byte_count (dst descriptor: bit15=0=MSB)
-	copy sa dd	# D = byte_count (src descriptor: bit15=0=MSB)
+	copy sa dt	# T = byte_count (dst descriptor)
+	copy sa dd	# D = byte_count (src descriptor)
+	# Set APT bit (bit 14) so MOVBF routes through D-space.
+	# Safe for both 0407 (ignored) and 0411 (required).
+	saa 01
+	sha zin 016	# A = 040000 (bit 14)
+	rora sa dd	# D |= 040000 (src APT)
+	rora sa dt	# T |= 040000 (dst APT)
 	# Set byte position bits
 	lda ,b 5	# src.X (byte index)
 	jaz cp3		# if src.X == 0, src starts at MSB (bit15=0)
@@ -134,6 +140,11 @@ np2:
 	jaz np4		# nothing to copy? skip to zero pad
 	copy sa dt	# T = copy_len (dst descriptor)
 	copy sa dd	# D = copy_len (src descriptor)
+	# Set APT bit (bit 14) for D-space routing
+	saa 01
+	sha zin 016	# A = 040000 (bit 14)
+	rora sa dd	# D |= 040000 (src APT)
+	rora sa dt	# T |= 040000 (dst APT)
 	# Set byte position bits
 	lda ,b 5	# src.X
 	jaz np2a

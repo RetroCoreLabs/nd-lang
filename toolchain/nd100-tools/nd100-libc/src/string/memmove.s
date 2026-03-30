@@ -37,6 +37,10 @@ mm_body:
 	lda ,b 6	# n
 	copy sa dt	# T = n (dst descriptor)
 	copy sa dd	# D = n (src descriptor)
+	saa 01
+	sha zin 016	# A = 040000 (bit 14 = APT)
+	rora sa dd	# D |= 040000 (src APT)
+	rora sa dt	# T |= 040000 (dst APT)
 	lda ,b 3	# dst.X
 	jaz mm1b
 	saa 01
@@ -59,6 +63,10 @@ mm_fwd:
 	lda ,b 6	# n
 	copy sa dt	# T = n (dst descriptor)
 	copy sa dd	# D = n (src descriptor)
+	saa 01
+	sha zin 016	# A = 040000 (bit 14 = APT)
+	rora sa dd	# D |= 040000 (src APT)
+	rora sa dt	# T |= 040000 (dst APT)
 	lda ,b 3	# dst.X
 	jaz mm1f
 	saa 01

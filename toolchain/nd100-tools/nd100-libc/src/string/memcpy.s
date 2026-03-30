@@ -30,8 +30,13 @@ _memcpy:
 mc0:
 	lda ,b 6	# A = n (byte count)
 	jaz mc3		# if n == 0, skip copy
-	copy sa dt	# T = n (dst descriptor: bit15=0=MSB start)
-	copy sa dd	# D = n (src descriptor: bit15=0=MSB start)
+	copy sa dt	# T = n (dst descriptor)
+	copy sa dd	# D = n (src descriptor)
+	# Set APT bit (bit 14) for D-space routing under split I/D
+	saa 01
+	sha zin 016	# A = 040000 (bit 14)
+	rora sa dd	# D |= 040000 (src APT)
+	rora sa dt	# T |= 040000 (dst APT)
 	# Set byte position bit for dst
 	lda ,b 3	# A = dst.X (byte index)
 	jaz mc1		# if dst.X == 0, MSB start, T is correct
