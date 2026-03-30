@@ -35,7 +35,6 @@ K_pcr_pil1:	.word 0216		# PT=0, APT=1, level=1, ring 2, MMS2
 K_pie:		.word 040003		# levels 0, 1, 14
 K_iie:		.word 003776		# all internal interrupts except MON
 K_panic14:	.word panic14		# panic handler address
-K_panic_stk:	.word panic_stk		# panic stack address
 K_start2:	.word _start2		# program entry
 K_stack_top:	.word 01777		# top of D-space click 0
 
@@ -115,8 +114,6 @@ pt1_loop:
 	# === Phase 6: Set up PIL 14 (panic handler) ===
 	lda K_panic14
 	irw 0160 dp		# PIL 14 P
-	lda K_panic_stk
-	irw 0160 db		# PIL 14 B
 
 	# === Phase 7: Set remaining PCRs ===
 	lda K_pcr_pil14
@@ -155,21 +152,162 @@ pt1_loop:
 	halt
 
 # === Panic handler for PIL 14 ===
-# After halt: A=IIC, D=IIC, T=faulting PC, X=PGS
+# Disables interrupts and paging, prints diagnostic dump, waits.
+# Output:
+#   PANIC IIC=NNNNNN PVL=NNNNNN PGS=NNNNNN
+#   PIL1: P=NNNNNN A=NNNNNN D=NNNNNN T=NNNNNN X=NNNNNN B=NNNNNN L=NNNNNN S=NNNNNN
 panic14:
+	jmp panic_code
+	# Scratch (text segment, writable via PT0)
+Kp_iic:		.word 0
+Kp_pgs:		.word 0
+	# Strings (1 char per word, 0-terminated)
+Ks_panic:	.word 0120,0101,0116,0111,0103,040,0
+Ks_iic:		.word 0111,0111,0103,075,0
+Ks_pvl:		.word 040,0120,0126,0114,075,0
+Ks_pgs:		.word 040,0120,0107,0123,075,0
+Ks_pil1:	.word 012,0120,0111,0114,061,072,0
+Ks_nl:		.word 012,0
+	# String address table
+Ka_panic:	.word Ks_panic
+Ka_iic:		.word Ks_iic
+Ka_pvl:		.word Ks_pvl
+Ka_pgs:		.word Ks_pgs
+Ka_pil1:	.word Ks_pil1
+Ka_nl:		.word Ks_nl
+panic_code:
+	# Save one-shot registers (cleared on read)
 	tra iic
-	copy sa dd		# D = IIC
-	tra pcr			# A = PGS
-	copy sa dx		# X = PGS
-	irr 010 dp		# A = PIL 1 P
-	copy sa dt		# T = faulting PC
-	tra pvl			# A = PVL
-	copy sd da		# A = IIC
+	sta Kp_iic
+	tra pcr
+	sta Kp_pgs
+	# Disable interrupts and paging for safe console I/O
+	iof
 	pof
-	halt
-
-# Panic stack
-	.data
-	.space 64
-panic_stk:
-	.word 0
+	# === Line 1: PANIC IIC=... PVL=... PGS=... ===
+	lda Ka_panic
+	copy sa dx
+	jpl print_str
+	lda Ka_iic
+	copy sa dx
+	jpl print_str
+	lda Kp_iic
+	jpl print_oct6
+	lda Ka_pvl
+	copy sa dx
+	jpl print_str
+	tra pvl
+	jpl print_oct6
+	lda Ka_pgs
+	copy sa dx
+	jpl print_str
+	lda Kp_pgs
+	jpl print_oct6
+	# === Line 2: PIL 1 register dump ===
+	lda Ka_pil1
+	copy sa dx
+	jpl print_str
+	sat 0120
+	irr 010 dp
+	jpl print_reg
+	sat 0101
+	irr 010 da
+	jpl print_reg
+	sat 0104
+	irr 010 dd
+	jpl print_reg
+	sat 0124
+	irr 010 dt
+	jpl print_reg
+	sat 0130
+	irr 010 dx
+	jpl print_reg
+	sat 0102
+	irr 010 db
+	jpl print_reg
+	sat 0114
+	irr 010 dl
+	jpl print_reg
+	sat 0123
+	irr 010
+	jpl print_reg
+	lda Ka_nl
+	copy sa dx
+	jpl print_str
+	wait
+#
+# putch - write character in A to console UART, wait for ready
+# Leaf. Entry: A = char. Clobbers: A, D.
+#
+putch:
+	copy sa dd
+	iox 0306
+	bskp one 030 da
+	jmp .-2
+	copy sd da
+	iox 0305
+	exit
+#
+# print_str - print 0-terminated string (1 char per word)
+# Leaf (uses IOX directly). Entry: X = string addr. Clobbers: A.
+#
+print_str:
+	lda ,x 0
+	jaz pstr_done
+	iox 0305
+	rinc dx
+	jmp print_str
+pstr_done:
+	exit
+#
+# print_reg - print " X=NNNNNN"
+# Leaf (uses IOX directly). Entry: T = name char, A = value.
+# Clobbers: A, D. Tail-calls print_oct6.
+#
+print_reg:
+	copy sa dd
+	saa 040
+	iox 0305
+	copy st da
+	iox 0305
+	saa 075
+	iox 0305
+	copy sd da
+	jmp print_oct6
+#
+# print_oct6 - print A as 6-digit octal
+# Leaf (uses IOX directly). Entry: A = value. Clobbers: A, D.
+#
+print_oct6:
+	jmp oct6_body
+Kp_mask7:	.word 07
+oct6_body:
+	copy sa dd
+	sha zin shr 017
+	aaa 060
+	iox 0305
+	copy sd da
+	sha zin shr 014
+	and Kp_mask7
+	aaa 060
+	iox 0305
+	copy sd da
+	sha zin shr 011
+	and Kp_mask7
+	aaa 060
+	iox 0305
+	copy sd da
+	sha zin shr 06
+	and Kp_mask7
+	aaa 060
+	iox 0305
+	copy sd da
+	sha zin shr 03
+	and Kp_mask7
+	aaa 060
+	iox 0305
+	copy sd da
+	and Kp_mask7
+	aaa 060
+	iox 0305
+	exit
