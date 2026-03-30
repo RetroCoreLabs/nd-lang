@@ -6,176 +6,169 @@
 #
 # Emulator loads 0411:  text at phys 0, data at phys 0200000 (64K)
 #
-# PT 0 (I-space): VPN 0..63 -> PPN 0..63 (fetch+read, ring 2)
-# PT 1 (D-space): VPN 0..63 -> PPN 64..127 (read+write, ring 2)
+# Page tables:
+#   PT 0: VPN 0..63 -> PPN 0..63   (fetch+read+write, ring 3)
+#   PT 1: VPN 0..63 -> PPN 64..127 (read+write, ring 2)
 #
-# PIL 1: PT=0, APT=1, ring 2, PTM=1, SEXI=1
-# PIL 14: panic handler (dumps IIC, PVL, PGS, faulting PC)
+# PCR: PIL 0 = PT0/ring3, PIL 1 = PT0+APT1/ring2, PIL 14 = PT0/ring3
+# SEXI is machine-global. PTM set for PIL 1 only.
+#
+# All constants loaded from data-before-code block to avoid
+# literal pool distance issues.
 
 	.text
 	.globl start
 	.globl _start2
 
 start:
-	# === Phase 0: Clear internal registers ===
-	# Clear internal registers: PES, PGS (via pcr), PEA, IIC
-	tra pes			# read+clear PES
-	tra pcr			# read+clear PGS (function code 03)
-	tra pea			# read+clear PEA
-	tra iic			# read+clear IIC
+	jmp boot_code
 
-	# === Phase 1: Enable SEXI (MMS-2 extended, 16 page tables) ===
+	# === Constants (data-before-code, P-relative accessible) ===
+K_shadow_pt0:	.word 0174000		# PT 0 shadow RAM base
+K_shadow_pt1:	.word 0174200		# PT 1 shadow RAM base
+K_shadow_end:	.word 0174400		# end of PT 1
+K_pte_ispace:	.word 0162000		# FPM+RPM+WPM, ring 2
+K_pte_dspace:	.word 0142000		# WPM+RPM, ring 2
+K_pcr_pil0:	.word 07		# PT=0, APT=0, level=0, ring 3, MMS2
+K_pcr_pil14:	.word 0167		# PT=0, APT=0, level=14, ring 3, MMS2
+K_pcr_pil1:	.word 0216		# PT=0, APT=1, level=1, ring 2, MMS2
+K_pie:		.word 040003		# levels 0, 1, 14
+K_iie:		.word 003776		# all internal interrupts except MON
+K_panic14:	.word panic14		# panic handler address
+K_panic_stk:	.word panic_stk		# panic stack address
+K_start2:	.word _start2		# program entry
+K_stack_top:	.word 01777		# top of D-space click 0
+
+boot_code:
+	# === Phase 0: Clear internal registers ===
+	tra pes
+	tra pcr			# clears PGS
+	tra pea
+	tra iic
+
+	# === Phase 1: Enable SEXI (machine-global) ===
 	sex
 
-	# === Phase 2: Clear page tables 0 and 1 ===
-	lda [.word 0174000]
-	copy sa dx			# X = shadow RAM base (PT 0)
+	# === Phase 2: Set PCR for PIL 0 BEFORE shadow RAM writes ===
+	# The hardware uses PCR bit 2 (MMS-2 flag) to route
+	# addresses 0xF800+ to 16PT shadow RAM. Without it,
+	# writes miss shadow RAM and go to regular memory.
+	lda K_pcr_pil0
+	trr pcr			# PCR[0]: PT=0, ring 3, MMS2
+
+	# === Phase 3: Clear page tables 0 and 1 ===
+	lda K_shadow_pt0
+	copy sa dx		# X = shadow RAM base
 	saa 0
-	copy sa dd			# D = counter
+	copy sa dd		# A=0, D=0
 pt_clr:
-	stz ,x 0
+	std ,x 0		# clear 2 words
 	rinc dx
-	rinc dd
-	lda [.word 0400]		# 256 words (2 PTs * 128 words)
-	skp dd ueq sa			# skip if D == 256
+	rinc dx
+	lda K_shadow_end
+	skp dx eql sa		# X == end? skip to exit
+	jmp pt_clr_body
+	jmp pt0_setup
+pt_clr_body:
+	saa 0
+	copy sa dd
 	jmp pt_clr
 
-	# === Phase 3: Set up PT 0 (I-space: text) ===
-	# PTE hi: FPM(13)+RPM(14), ring 2 = 061000
-	# PTE lo: PPN = VPN (identity map, text at phys 0)
-	lda [.word 0174000]
-	copy sa dx			# X = PT 0 base
+	# === Phase 4: Set up PT 0 (I-space + kernel) ===
+	# FPM+RPM+WPM, ring 3 -> identity map PPN=VPN
+pt0_setup:
+	lda K_shadow_pt0
+	copy sa dx		# X = PT 0 base
 	saa 0
-	copy sa dd			# D = VPN counter
+	copy sa dt		# T = VPN/PPN counter (0..63)
 pt0_loop:
-	lda [.word 061000]		# PTE hi: fetch+read, ring 2
-	sta ,x 0
-	copy sd da			# A = VPN = PPN
-	sta ,x 1
+	lda K_pte_ispace	# A = PTE hi
+	copy st dd		# D = PPN = VPN
+	std ,x 0
 	rinc dx
-	rinc dx				# next PTE (2 words each)
-	rinc dd				# next VPN
-	saa 077
-	skp dd gre sa			# skip if D > 63
+	rinc dx
+	rinc dt
+	saa 0100		# A = 64
+	skp dt gre sa		# T >= 64? done
 	jmp pt0_loop
-	jmp pt1_start			# flush literal pool
 
-	# === Phase 4: Set up PT 1 (D-space: data at phys 64K) ===
-pt1_start:
-	# PTE hi: WPM(15)+RPM(14), ring 2 = 0141000
-	# PTE lo: PPN = VPN + 64
-	lda [.word 0174200]
-	copy sa dx			# X = PT 1 base
+	# === Phase 5: Set up PT 1 (D-space at phys 64K) ===
+	# WPM+RPM, ring 2 -> PPN = VPN + 64
+pt1_setup:
+	lda K_shadow_pt1
+	copy sa dx		# X = PT 1 base
 	saa 0
-	copy sa dd			# D = VPN counter
+	copy sa dt		# T = VPN counter (0..63)
 pt1_loop:
-	lda [.word 0141000]		# PTE hi: read+write, ring 2
-	sta ,x 0
-	copy sd da			# A = VPN
-	aaa 0100			# A = VPN + 64 = PPN
-	sta ,x 1
+	copy st da		# A = VPN
+	aaa 0100		# A = VPN + 64 = PPN
+	copy sa dd		# D = PPN
+	lda K_pte_dspace	# A = PTE hi
+	std ,x 0
 	rinc dx
 	rinc dx
-	rinc dd
-	saa 077
-	skp dd gre sa
+	rinc dt
+	saa 0100		# A = 64
+	skp dt gre sa		# T >= 64? done
 	jmp pt1_loop
 
-	# === Phase 5: Set up PIL 14 (panic/trap handler) ===
-	lda [.word panic14]
-	irw 0160 dp			# PIL 14 P = panic handler
-	lda [.word panic_stk]
-	irw 0160 db			# PIL 14 B = panic stack
+	# === Phase 6: Set up PIL 14 (panic handler) ===
+	lda K_panic14
+	irw 0160 dp		# PIL 14 P
+	lda K_panic_stk
+	irw 0160 db		# PIL 14 B
 
-	# === Phase 6: Set up PIL 1 (user program) ===
-	# First set PIL 1 PCR to ring 3 (for SEX privilege)
-	saa 017				# level=1, MMS2, ring 3
-	trr pcr
+	# === Phase 7: Set remaining PCRs ===
+	lda K_pcr_pil14
+	trr pcr			# PCR[14]: PT=0, ring 3
+	lda K_pcr_pil1
+	trr pcr			# PCR[1]: PT=0, APT=1, ring 2
 
-	# Trampoline: PIL 1 runs SEX then WAITs
-	lda [.word sex_tramp]
-	irw 010 dp			# PIL 1 P = trampoline
+	# === Phase 8: Set PTM in PIL 1 STS ===
+	irr 010			# A = PIL 1 STS
+	copy sa dt		# T = old STS
+	saa 01
+	rora st da		# A = STS | PTM
+	irw 010			# PIL 1 STS
 
-	# === Phase 7: Enable PIE for levels 0, 1, 14 ===
-	# PIE bits: bit 0=PIL 0, bit 1=PIL 1, bit 14=PIL 14
-	# 040003 = 0100 0000 0000 0011
-	lda [.word 040003]
-	mst pie				# PIE |= levels 0,1,14
+	# === Phase 9: Set PIL 1 registers ===
+	lda K_stack_top
+	irw 010 db		# PIL 1 B = stack top
+	lda K_start2
+	irw 010 dp		# PIL 1 P = _start2
 
-	# === Phase 8: Enable IIE (internal interrupt sources) ===
-	# Enable: MPV(1), PageFault(2), IllegalInst(3), ZError(4)
-	# IIE bits 1-4 = 036 (octal) ... actually IIE = 003776
-	# from kernel: IIE = 003776 (all internal interrupts except MON)
-	lda [.word 003776]
-	trr iie				# IIE = A
+	# === Phase 10: Set PIE and IIE ===
+	lda K_pie
+	trr pie			# PIE = exact value
+	lda K_iie
+	trr iie			# IIE = exact value
 
-	# === Phase 9: Activate PIL 1 for SEX, WAIT for return ===
-	saa 03				# PID bits 0+1
-	mst pid
-	ion				# enable interrupts
-	wait				# PIL 0 drops -> PIL 1 SEX+WAIT -> PIL 0 resumes
-	iof				# disable interrupts
-
-	# === Phase 10: Set real PCR for PIL 1 ===
-	# PT=0(I), APT=1(D), level=1, ring 2, MMS2
-	# (0<<11)|(1<<7)|(1<<3)|4|2 = 0216
-	lda [.word 0216]
-	trr pcr
-
-	# === Phase 11: Set PTM in PIL 1 STS ===
-	irr 010				# A = PIL 1 STS
-	copy sa dt			# T = old STS
-	saa 01				# A = 1 (PTM bit)
-	rora st da			# A = STS | 1
-	irw 010				# PIL 1 STS = A
-
-	# === Phase 12: Enable paging ===
+	# === Phase 11: Enable paging and run ===
 	pon
-
-	# === Phase 13: Set PIL 1 registers for program ===
-	lda [.word 01777]
-	irw 010 db			# PIL 1 B = top of D-space click 0
-
-	lda [.word _start2]
-	irw 010 dp			# PIL 1 P = program entry
-
-	# === Phase 14: Start program at PIL 1 ===
-	saa 02				# PID bit 1 = PIL 1
+	saa 02			# PID bit 1
 	mst pid
 	ion
-	wait				# PIL 0 drops, PIL 1 runs program
+	wait			# PIL 0 drops, PIL 1 runs
 
-	# Program exited. Turn off paging and halt.
-	pof				# disable paging
-	halt
-
-# === SEX trampoline for PIL 1 ===
-sex_tramp:
-	sex				# set SEXI in PIL 1 STS
-	wait				# drop back to PIL 0
-
-# === Panic handler for PIL 14 ===
-# On entry: internal interrupt triggered PIL 14.
-# Reads diagnostics into registers for DAP inspection, then halts.
-#   A = IIC (interrupt cause)
-#   D = PGS (page status)
-#   T = faulting PC (PIL 1)
-#   X = PVL (previous level info)
-panic14:
-	tra iic				# A = IIC code (clears IID)
-	copy sa dd			# D = IIC (save)
-	tra pcr				# A = PGS (page status, function 03)
-	copy sa dx			# X = PGS (save)
-	irr 010 dp			# A = PIL 1 P (faulting PC)
-	copy sa dt			# T = faulting PC
-	tra pvl				# A = PVL
-	copy sd da			# A = IIC (for easy inspection)
-	# Registers now: A=IIC, D=IIC, T=PC, X=PGS
-	# DAP can read these. Turn off paging and halt.
+	# Program exited.
 	pof
 	halt
 
-# Panic stack (small, just for the handler)
+# === Panic handler for PIL 14 ===
+# After halt: A=IIC, D=IIC, T=faulting PC, X=PGS
+panic14:
+	tra iic
+	copy sa dd		# D = IIC
+	tra pcr			# A = PGS
+	copy sa dx		# X = PGS
+	irr 010 dp		# A = PIL 1 P
+	copy sa dt		# T = faulting PC
+	tra pvl			# A = PVL
+	copy sd da		# A = IIC
+	pof
+	halt
+
+# Panic stack
 	.data
 	.space 64
 panic_stk:
