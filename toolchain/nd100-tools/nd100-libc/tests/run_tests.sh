@@ -23,7 +23,7 @@ CPPFLAGS="-I $PROJDIR/include"
 CFLAGS="-xuchar"
 ASFLAGS="-u"
 
-CRT_OBJS="$BUILDDIR/crt/crt0.o $BUILDDIR/crt/csav.o $BUILDDIR/crt/cret.o"
+CRT_OBJS="$BUILDDIR/crt/crt0.o $BUILDDIR/crt/crt0_helper.o $BUILDDIR/crt/csav.o $BUILDDIR/crt/cret.o"
 CRT_OBJS="$CRT_OBJS $BUILDDIR/crt/__lsh.o $BUILDDIR/crt/__rsh.o $BUILDDIR/crt/__ursh.o"
 CRT_OBJS="$CRT_OBJS $BUILDDIR/crt/cptr_add.o $BUILDDIR/crt/cptr_sub.o"
 

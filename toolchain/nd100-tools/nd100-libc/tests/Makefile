@@ -18,6 +18,7 @@ LIBDIR	= ../lib
 # CRT objects needed for linking
 CRT_OBJS = \
 	$(BUILDDIR)/crt/crt0.o \
+	$(BUILDDIR)/crt/crt0_helper.o \
 	$(BUILDDIR)/crt/csav.o \
 	$(BUILDDIR)/crt/cret.o \
 	$(BUILDDIR)/crt/__lsh.o \
