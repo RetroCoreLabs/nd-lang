@@ -24,6 +24,7 @@ LIBDIR	= lib
 # CRT assembly sources (assembled only, not archived)
 CRT_SRCS = \
 	src/crt/crt0.s \
+	src/crt/crt0_splitid.s \
 	src/crt/csav.s \
 	src/crt/cret.s \
 	src/crt/__lsh.s \
@@ -74,7 +75,7 @@ LIB_ASM_OBJS = $(LIB_ASM_SRCS:src/%.s=$(BUILDDIR)/%.o)
 LIB_C_OBJS = $(LIB_C_SRCS:src/%.c=$(BUILDDIR)/%.o)
 LIB_OBJS = $(LIB_ASM_OBJS) $(LIB_C_OBJS)
 
-.PHONY: all clean test dirs
+.PHONY: all clean test dirs install
 
 all: dirs $(CRT_OBJS) $(LIBDIR)/libc.a
 
@@ -106,6 +107,13 @@ $(BUILDDIR)/%.o: src/%.s
 
 clean:
 	rm -rf $(BUILDDIR) $(LIBDIR)
+
+install: all
+	install -d $(DESTDIR)$(PREFIX)/lib/nd100
+	install -d $(DESTDIR)$(PREFIX)/include/nd100
+	install -m 644 $(LIBDIR)/libc.a $(DESTDIR)$(PREFIX)/lib/nd100/
+	for f in $(CRT_OBJS); do install -m 644 $$f $(DESTDIR)$(PREFIX)/lib/nd100/; done
+	cp -r include/* $(DESTDIR)$(PREFIX)/include/nd100/
 
 # Test targets
 test: all

@@ -89,15 +89,21 @@ link_and_run() {
 		suffix="_splitid"
 		ldflags="-i"
 		label="$name [0411]"
+		# Split I/D: use crt0_splitid (sets up MMU page tables)
+		crt_objs="$BUILDDIR/crt/crt0_splitid.o $BUILDDIR/crt/crt0_helper.o"
+		crt_objs="$crt_objs $BUILDDIR/crt/csav.o $BUILDDIR/crt/cret.o"
+		crt_objs="$crt_objs $BUILDDIR/crt/__lsh.o $BUILDDIR/crt/__rsh.o $BUILDDIR/crt/__ursh.o"
+		crt_objs="$crt_objs $BUILDDIR/crt/cptr_add.o $BUILDDIR/crt/cptr_sub.o"
 	else
 		suffix=""
 		ldflags=""
 		label="$name"
+		crt_objs="$CRT_OBJS"
 	fi
 
 	# Link
 	$LD $ldflags -o "$BUILDDIR/${name}${suffix}.out" \
-		$CRT_OBJS "$BUILDDIR/${name}.o" \
+		$crt_objs "$BUILDDIR/${name}.o" \
 		-L "$LIBDIR" -lc 2>/dev/null
 	if [ $? -ne 0 ]; then
 		echo "FAIL  $label (link error)"
