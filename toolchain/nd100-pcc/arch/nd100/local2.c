@@ -1166,30 +1166,25 @@ zzzcode(NODE *p, int c)
 			if (dst_base != RegB) {
 				/*
 				 * Non-B dest (register pointer deref).
-				 * Load source words via inline literals,
-				 * store to scratch, then copy to dest
-				 * via X.  Bug #033.
+				 * Copy word-by-word: load source via
+				 * inline literal (P-relative, no X),
+				 * set X from dest ptr, store via X.
+				 * No scratch buffer needed.  Bug #033/#037.
 				 */
 				for (i = 0; i < sz; i++) {
 					setlval(rp, lv_save + i);
 					printf("\tlda i [.word ");
 					conput(stdout, rp);
 					printf(" ]\n");
-					printf("\tsta ,b %d\n",
-					    stkcallpos + i);
-				}
-				setlval(rp, lv_save);
-				if (dst_base == RegX)
-					;
-				else
-					printf("\tcopy s%c dx\n",
-					    rnames[dst_base][0]);
-				for (i = 0; i < sz; i++) {
-					printf("\tlda ,b %d\n",
-					    stkcallpos + i);
+					if (dst_base == RegX)
+						;
+					else
+						printf("\tcopy s%c dx\n",
+						    rnames[dst_base][0]);
 					printf("\tsta ,x %d\n",
 					    dst_off + i);
 				}
+				setlval(rp, lv_save);
 			} else {
 				for (i = 0; i < sz; i++) {
 					setlval(rp, lv_save + i);
@@ -1289,23 +1284,21 @@ zzzcode(NODE *p, int c)
 			 * then scratch -> dest via X.  Bug #033.
 			 */
 			if (dst_base != RegB) {
-				/* Phase 1: source -> scratch via X */
-				printf("\tcopy sa dx\n");
+				/*
+				 * Non-B dest: copy word-by-word.
+				 * Use D to swap X between source and
+				 * dest for each word.  No scratch
+				 * buffer needed.  Bug #033/#037.
+				 */
+				printf("\tcopy sa dx\n"); /* X = src */
 				for (i = 0; i < sz; i++) {
 					printf("\tlda ,x %d\n", i);
-					printf("\tsta ,b %d\n",
-					    stkcallpos + i);
-				}
-				/* Phase 2: scratch -> dest via X */
-				if (dst_base == RegX)
-					; /* X already has dest ptr */
-				else
-					printf("\tcopy s%c dx\n",
-					    rnames[dst_base][0]);
-				for (i = 0; i < sz; i++) {
-					printf("\tlda ,b %d\n",
-					    stkcallpos + i);
+					printf("\tcopy sx dd\n");
+					if (dst_base != RegX)
+						printf("\tcopy s%c dx\n",
+						    rnames[dst_base][0]);
 					printf("\tsta ,x %d\n", off + i);
+					printf("\tcopy sd dx\n");
 				}
 				break;
 			}

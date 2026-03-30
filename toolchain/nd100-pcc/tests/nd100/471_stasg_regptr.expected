@@ -13,22 +13,25 @@ L252:
 	lda [.word _zero]		# opltype
 	copy sa dx
 	lda ,x 0
-	sta ,b -63
-	lda ,x 1
-	sta ,b -62
-	lda ,x 2
-	sta ,b -61
-	lda ,x 3
-	sta ,b -60
+	copy sx dd
 	copy st dx
-	lda ,b -63
 	sta ,x 0
-	lda ,b -62
+	copy sd dx
+	lda ,x 1
+	copy sx dd
+	copy st dx
 	sta ,x 1
-	lda ,b -61
+	copy sd dx
+	lda ,x 2
+	copy sx dd
+	copy st dx
 	sta ,x 2
-	lda ,b -60
+	copy sd dx
+	lda ,x 3
+	copy sx dd
+	copy st dx
 	sta ,x 3
+	copy sd dx
 	ldx ,b 2		# opltype oreg
 	lda ,x 0		# umul
 	sta ,b -2		# reg-mem int 
