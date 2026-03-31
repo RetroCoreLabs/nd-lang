@@ -12,12 +12,22 @@
 int main();
 int exit();
 
+/* Stack limit for csav overflow check.
+ * csav compares the new B against this value.
+ * If B drops below stacklim, csav halts (stack overflow).
+ * Set to end + 64 words margin above BSS.
+ */
+int stacklim;
+
+extern int end;
+
 start2(initial_b)
 int initial_b;
 {
 	int argc;
 	int *argv;
 
+	stacklim = (int)&end + 64;
 	argc = *(int *)initial_b;
 	argv = (int *)(initial_b + 1);
 	exit(main(argc, argv, 0));

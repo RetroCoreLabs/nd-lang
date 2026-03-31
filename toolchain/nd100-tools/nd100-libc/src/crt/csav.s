@@ -35,6 +35,7 @@
 
 	.text
 	.globl csav
+	.globl _stacklim
 csav:
 	copy sa dd	# D = return address (save A)
 	# T = callee_NNN (loaded by prologue via P-relative,
@@ -45,6 +46,14 @@ csav:
 	rinc da		# A = caller_NNN + 3
 	copy sb dx	# X = old_B
 	rsub sa dx	# X = old_B - (caller_NNN + 3) = callee_B
+	# Stack limit check: if callee_B < _stacklim, overflow
+	jmp csav_chk
+Kcsav_lim:	.word _stacklim
+csav_chk:
+	lda i Kcsav_lim	# A = [_stacklim] (limit value)
+	skp dx mgre sa	# skip if X >= A (unsigned: B above limit)
+	jmp csav_ovfl	# B below limit -> stack overflow
+	# Normal path continues
 	copy sb da	# A = old_B
 	sta ,x 0	# callee_B[0] = old_B (save frame pointer)
 	copy sd da	# A = return address
@@ -57,3 +66,8 @@ csav:
 	rinc da		# A = L + 1
 	copy sa dl	# L = L + 1
 	exit		# PC = L (continue after .word)
+csav_ovfl:
+	# Stack overflow: halt immediately.
+	# Registers at halt: X = callee_B (faulting frame),
+	# D = return address, B = caller's frame.
+	halt
