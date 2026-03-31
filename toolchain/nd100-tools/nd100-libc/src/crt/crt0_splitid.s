@@ -36,7 +36,7 @@ K_pie:		.word 040003		# levels 0, 1, 14
 K_iie:		.word 003776		# all internal interrupts except MON
 K_panic14:	.word panic14		# panic handler address
 K_start2:	.word _start2		# program entry
-K_stack_top:	.word 01777		# top of D-space click 0
+K_stack_top:	.word 077777		# top of D-space (well above data+bss)
 
 boot_code:
 	# === Phase 0: Clear internal registers ===
