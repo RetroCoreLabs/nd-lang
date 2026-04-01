@@ -1215,12 +1215,26 @@ level3:
 			 * ASSIGN as right child -- extracting is
 			 * safe because the side effect and value
 			 * are in a single ASSIGN node.
+			 *
+			 * Exception: if LHS ALSO has a charptr
+			 * COMOP with pre-inc/dec (ASSIGN right
+			 * child), both sides need TX and we MUST
+			 * extract RHS to serialize.  This handles
+			 * *--d = *s++ (Bug #095).
 			 */
 			if (rc && rc->n_op == COMOP &&
 			    needs_classb(rc->n_type) &&
 			    rc->n_right &&
-			    rc->n_right->n_op == COMOP)
-				skip = 1;
+			    rc->n_right->n_op == COMOP) {
+				P1ND *lc = l->n_left;
+				if (lc && lc->n_op == COMOP &&
+				    needs_classb(lc->n_type) &&
+				    lc->n_right &&
+				    lc->n_right->n_op == ASSIGN)
+					skip = 0;
+				else
+					skip = 1;
+			}
 			if (skip)
 				goto level5;
 			TWORD lt = l->n_left->n_type;
