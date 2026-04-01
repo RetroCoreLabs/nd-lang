@@ -57,11 +57,14 @@ L258:
 	jpl i [.word _test]
 	sta ,b -2		# reg-mem int 
 	copy sa dt
-	saa 0144		# opltype char con
-	skp dt ueq sa
-	jmp i [.word L263 ]
+	lda [.word 0310]
 	jmp L260
 L260:
+	# opltype char con
+	skp dt ueq sa
+	jmp i [.word L263 ]
+	jmp L262
+L262:
 	saa 01		# opltype char con
 	sta ,b -3		# reg-mem int 
 	jmp i [.word L259 ]

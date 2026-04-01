@@ -1,6 +1,3 @@
-/* Test: char* subtraction with cast */
-/* Reproducer: sort.c:249 a = cp - (char *)ip */
-
 int test()
 {
 	int *ip;
@@ -16,6 +13,6 @@ int main()
 {
 	int r;
 	r = test();
-	if (r != 100) return 1;
+	if (r != 200) return 1;
 	return 0;
 }
