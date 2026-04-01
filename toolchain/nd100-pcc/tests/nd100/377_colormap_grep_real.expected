@@ -641,10 +641,10 @@ L317:
 	jmp i [.word cret ]
 	.globl _compile
 _compile:
-	ldt [.word 0136 ]
+	ldt [.word 0137 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0136
+	.word 0137
 	jmp L422
 L425:
 L421:
@@ -1360,6 +1360,15 @@ L509:
 	ldx ,b -42
 	saa 014		# opltype char con
 	sbyt
+	ldt ,b -18
+	ldx ,b -17
+	saa 01
+	jpl i [.word cptr_sub ]
+	stt ,b -18
+	stx ,b -17
+	lbyt
+	copy sa dt
+	stt ,b -91		# reg-mem char
 	ldd ,b -4
 	std ,b -45
 	ldt ,b -4
@@ -1368,17 +1377,9 @@ L509:
 	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
-	ldt ,b -18
-	ldx ,b -17
-	saa 01
-	jpl i [.word cptr_sub ]
-	stt ,b -18
-	stx ,b -17
-	lbyt
-	copy sa dd
 	ldt ,b -45
 	ldx ,b -44
-	copy sd da
+	lda ,b -91		# opltype oreg
 	sbyt
 	lda ,b -19		# opltype oreg
 	sta ,b -46		# reg-mem int 
@@ -1510,12 +1511,12 @@ L439:
 L433:
 	rclr dt
 	rclr dx
-	stt ,b -93
-	stx ,b -92
+	stt ,b -94
+	stx ,b -93
 	ldt [.word L519]
 	rclr dx
-	stt ,b -95
-	stx ,b -94
+	stt ,b -96
+	stx ,b -95
 	jpl i [.word _errexit]
 L423:
 	jmp i [.word cret ]

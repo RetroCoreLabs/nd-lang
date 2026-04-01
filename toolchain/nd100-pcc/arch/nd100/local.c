@@ -1208,11 +1208,18 @@ level3:
 			}
 			/*
 			 * Skip if RHS charptr child is COMOP
-			 * (post-increment side effect, Bug #034).
-			 * PLUS/MINUS alone is safe (array indexing).
+			 * with a nested COMOP as its right child
+			 * (post-increment/decrement, Bug #034).
+			 *
+			 * Pre-increment/decrement has COMOP with
+			 * ASSIGN as right child -- extracting is
+			 * safe because the side effect and value
+			 * are in a single ASSIGN node.
 			 */
 			if (rc && rc->n_op == COMOP &&
-			    needs_classb(rc->n_type))
+			    needs_classb(rc->n_type) &&
+			    rc->n_right &&
+			    rc->n_right->n_op == COMOP)
 				skip = 1;
 			if (skip)
 				goto level5;
