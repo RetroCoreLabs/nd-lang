@@ -30,7 +30,11 @@ _memset:
 ms_body:
 	lda ,b 5	# n
 	jaz ms3		# if n == 0, skip fill
-	copy sa dt	# T = n (field descriptor: bit15=0=MSB start)
+	copy sa dt	# T = n (field descriptor)
+	# Set APT bit (bit 14) for D-space routing under split I/D
+	saa 01
+	sha zin 016	# A = 040000 (bit 14)
+	rora sa dt	# T |= 040000 (dest APT)
 	# Set byte position bit in T based on s.X
 	lda ,b 3	# s.X (byte index)
 	jaz ms1		# if s.X == 0, start at MSB (bit15=0), T is correct
