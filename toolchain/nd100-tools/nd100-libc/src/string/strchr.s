@@ -6,8 +6,8 @@
 # strchr: leaf function, pure register ops (already split I/D safe).
 # strrchr: csav/cret with B-indexed scratch for last match position.
 #
-# Returns char*: A = word address, D = byte index
-# Returns NULL: A = 0, D = 0
+# Returns char* in T:X (PCC convention): T = word address, X = byte index
+# Returns NULL: T = 0, X = 0
 #
 # Copyright (c) 2026, Ronny Hansen
 # BSD 3-Clause License. See LICENSE.
@@ -40,18 +40,17 @@ sc1:
 	rinc dx		# X++ (advance to next byte)
 	jmp sc1		# continue scanning
 sc2:
-	# Found match: return char* in A:D (A=word addr, D=byte index)
-	copy sx dd	# D = X (byte index)
-	copy st da	# A = T (word address)
-	exit		# return char* in A:D
+	# Found match: return char* in T:X (PCC convention)
+	# T already = word addr, X already = byte index
+	exit
 sc3:
 	# Hit null terminator. If c == '\0', return pointer to it
 	copy sd da	# A = c
 	jaz sc2		# if c == 0, the null IS the match
-	# Not found: return NULL (A=0, D=0)
-	saa 0		# A = 0 (NULL word addr)
-	copy sa dd	# D = 0 (NULL byte index)
-	exit		# return NULL
+	# Not found: return NULL (T=0, X=0)
+	sat 0
+	sax 0
+	exit
 
 	# --- strrchr ---
 	# Uses csav/cret for split I/D safe scratch access.
@@ -100,12 +99,14 @@ sr3:
 	copy sd da	# A = c
 	jaz sr4		# c == 0: return pointer to null terminator
 	# Return last match (or NULL if never matched)
-	lda ,b -3	# last.X
-	copy sa dd	# D = last.X (byte index)
-	lda ,b -2	# last.T (word addr)
+	# PCC char* return convention: A=word addr, X=byte index
+	# cret preserves A (via T) and X, so caller sees T:X
+	lda ,b -3	# A = last.X
+	copy sa dx	# X = byte index
+	lda ,b -2	# A = last.T (word addr)
 	jmp i [.word cret ]
 sr4:
 	# c == '\0': return pointer to the null terminator
-	copy sx dd	# D = X (byte index of null)
-	copy st da	# A = T (word address of null)
+	# T:X already point to the null byte
+	copy st da	# A = T (word addr) for cret
 	jmp i [.word cret ]
