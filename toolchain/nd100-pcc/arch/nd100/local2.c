@@ -1048,10 +1048,29 @@ zzzcode(NODE *p, int c)
 
 	case 'M': /* constant into char * */
 		if (p->n_name[0]) {
-			/* named symbol: load word addr, zero byte index */
+			/*
+			 * Named symbol with offset (e.g. &buf[4]).
+			 * The offset is in BYTES (from offcon for char
+			 * pointer arithmetic), but the assembler's
+			 * sym+N syntax treats N as WORDS.  Convert:
+			 *   word_offset = byte_offset / 2
+			 *   byte_index  = byte_offset % 2
+			 * Then emit ldt with the word offset and set X
+			 * to the byte index.
+			 */
+			CONSZ bytoff = getlval(p);
+			CONSZ woff = bytoff >> 1;
+			int bidx = (int)(bytoff & 1);
+			char lsw = rnames[regno(getlr(p, '1'))][1];
+			setlval(p, woff);
 			expand(p, 0, "	ldZi AL\n");
-			printf("	rclr d%c\n",
-			    rnames[regno(getlr(p, '1'))][1]);
+			setlval(p, bytoff);
+			if (bidx) {
+				printf("	saa 01\n");
+				printf("	copy sa d%c\n", lsw);
+			} else {
+				printf("	rclr d%c\n", lsw);
+			}
 		} else {
 			/* numeric constant: word addr = value, byte idx = 0 */
 			int cv = (int)getlval(p);

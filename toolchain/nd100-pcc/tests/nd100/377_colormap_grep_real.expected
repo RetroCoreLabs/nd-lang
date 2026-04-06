@@ -404,8 +404,9 @@ L377:
 	lbyt
 	copy sa dt
 	stt ,b -20		# reg-mem int 
-	ldt [.word __ctype_+01]
-	rclr dx
+	ldt [.word __ctype_]
+	saa 01
+	copy sa dx
 	lda ,b -20		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -512,8 +513,9 @@ L385:
 L375:
 L383:
 L387:
-	ldt [.word _ybuf+0373]
-	rclr dx
+	ldt [.word _ybuf+0175]
+	saa 01
+	copy sa dx
 	stt ,b -18
 	stx ,b -17
 	ldd ,b -18
@@ -708,7 +710,7 @@ L426:
 	sbyt
 L435:
 L429:
-	ldt [.word _expbuf+0400]
+	ldt [.word _expbuf+0200]
 	rclr dx
 	stt ,b -50
 	stx ,b -49
@@ -893,7 +895,7 @@ L463:
 	sbyt
 	jmp i [.word L431 ]
 L465:
-	ldt [.word _expbuf+0400]
+	ldt [.word _expbuf+0200]
 	rclr dx
 	stt ,b -60
 	stx ,b -59
@@ -1687,8 +1689,9 @@ L553:
 	ldt ,b -13
 	ldx ,b -12
 	sbyt
-	ldt [.word _linebuf+01777]
-	rclr dx
+	ldt [.word _linebuf+0777]
+	saa 01
+	copy sa dx
 	stt ,b -24
 	stx ,b -23
 	ldd ,b -24
@@ -2580,8 +2583,9 @@ L725:
 	lbyt
 	copy sa dt
 	stt ,b -90		# reg-mem int 
-	ldt [.word __ctype_+01]
-	rclr dx
+	ldt [.word __ctype_]
+	saa 01
+	copy sa dx
 	lda ,b -89		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -2601,8 +2605,9 @@ L674:
 	jmp i [.word L729 ]
 	jmp L676
 L676:
-	ldt [.word __ctype_+01]
-	rclr dx
+	ldt [.word __ctype_]
+	saa 01
+	copy sa dx
 	lda ,b -90		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -2628,8 +2633,9 @@ L678:
 	lbyt
 	copy sa dt
 	stt ,b -92		# reg-mem int 
-	ldt [.word __ctype_+01]
-	rclr dx
+	ldt [.word __ctype_]
+	saa 01
+	copy sa dx
 	lda ,b -91		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -2651,8 +2657,9 @@ L680:
 	jmp i [.word L731 ]
 	jmp L682
 L682:
-	ldt [.word __ctype_+01]
-	rclr dx
+	ldt [.word __ctype_]
+	saa 01
+	copy sa dx
 	lda ,b -92		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -2679,8 +2686,9 @@ L733:
 	lbyt
 	copy sa dt
 	stt ,b -94		# reg-mem int 
-	ldt [.word __ctype_+01]
-	rclr dx
+	ldt [.word __ctype_]
+	saa 01
+	copy sa dx
 	lda ,b -93		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -2700,8 +2708,9 @@ L686:
 	jmp i [.word L735 ]
 	jmp L688
 L688:
-	ldt [.word __ctype_+01]
-	rclr dx
+	ldt [.word __ctype_]
+	saa 01
+	copy sa dx
 	lda ,b -94		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt

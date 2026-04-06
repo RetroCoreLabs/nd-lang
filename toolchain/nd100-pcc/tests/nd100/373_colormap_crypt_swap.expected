@@ -38,7 +38,7 @@ L258:
 	lbyt
 	copy sa dt
 	stt ,b -5		# reg-mem int 
-	ldt [.word _E+030]
+	ldt [.word _E+014]
 	rclr dx
 	lda ,b -6		# opltype oreg
 	jpl i [.word cptr_add ]
@@ -51,7 +51,7 @@ L258:
 	jpl i [.word cptr_add ]
 	lda ,b -10		# opltype oreg
 	sbyt
-	ldt [.word _E+030]
+	ldt [.word _E+014]
 	rclr dx
 	lda ,b -6		# opltype oreg
 	jpl i [.word cptr_add ]

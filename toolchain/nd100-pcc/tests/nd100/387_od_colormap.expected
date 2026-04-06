@@ -42,7 +42,7 @@ L258:
 	rdcr da
 	std ,b -5
 	# reg-mem long
-	ldt [.word __icv_buf+040]
+	ldt [.word __icv_buf+020]
 	rclr dx
 	stt ,b -7
 	stx ,b -6
@@ -313,7 +313,7 @@ L276:
 L281:
 	ldd ,b -7
 	std ,b -24
-	ldt [.word __icv_buf+040]
+	ldt [.word __icv_buf+020]
 	rclr dx
 	stt ,b -32
 	stx ,b -31

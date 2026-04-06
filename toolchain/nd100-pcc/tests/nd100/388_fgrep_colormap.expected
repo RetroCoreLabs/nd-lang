@@ -338,8 +338,9 @@ L355:
 	jmp i [.word L371 ]
 	jmp L362
 L362:
-	ldt [.word __ctype_+01]
-	rclr dx
+	ldt [.word __ctype_]
+	saa 01
+	copy sa dx
 	lda ,b -63		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -366,8 +367,9 @@ L375:
 	copy sa dt
 	stt ,b -12		# reg-mem int 
 L377:
-	ldt [.word __ctype_+01]
-	rclr dx
+	ldt [.word __ctype_]
+	saa 01
+	copy sa dx
 	lda ,b -64		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -480,8 +482,9 @@ L397:
 	jmp i [.word L401 ]
 	jmp L378
 L378:
-	ldt [.word __ctype_+01]
-	rclr dx
+	ldt [.word __ctype_]
+	saa 01
+	copy sa dx
 	lda ,b -65		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -508,8 +511,9 @@ L405:
 	copy sa dt
 	stt ,b -17		# reg-mem int 
 L407:
-	ldt [.word __ctype_+01]
-	rclr dx
+	ldt [.word __ctype_]
+	saa 01
+	copy sa dx
 	lda ,b -66		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
