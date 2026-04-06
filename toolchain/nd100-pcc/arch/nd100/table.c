@@ -1018,11 +1018,29 @@ struct optab table[] = {
 		NEEDS(NEVER(RegD)),	RLEFT,
 		"	aaZD CR\n", },
 
-/* @doc pointer/int + large constant (indirect add)
- * @example p += 1000;
+/* @doc pointer + large constant (indirect add, address for OREG)
+ * @example ptr += 1000;
+ *
+ * For pointer arithmetic, also mirror the result into X.
+ * When this PLUS computes an address that will be used as an
+ * OREG base (p->field stores with offset > 127), adrput emits
+ * the store with X as base.  The framework doesn't update the
+ * OREG's n_rval after NLEFT(RegA) rmove for OREG left operands,
+ * so X has the stale loaded base, not the computed address.
+ * The copy sa dx mirrors the address to X so the store works
+ * correctly (Bug #096).
  */
 { PLUS,		INAREG,
-	SAREG,	TPOINT|TWORD,
+	SAREG,	TPOINT,
+	SCON,	TWORD,
+		NEEDS(NLEFT(RegA), NEVER(RegD)),	RLEFT,
+		"	add AR\n	copy sa dx\nZq", },
+
+/* @doc int + large constant (indirect add)
+ * @example x += 1000;
+ */
+{ PLUS,		INAREG,
+	SAREG,	TWORD,
 	SCON,	TWORD,
 		NEEDS(NLEFT(RegA), NEVER(RegD)),	RLEFT,
 		"	add AR\nZq", },
