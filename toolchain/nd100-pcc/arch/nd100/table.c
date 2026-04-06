@@ -1309,13 +1309,18 @@ struct optab table[] = {
 		NEEDS(NRIGHT(RegA)),	RRIGHT,
 		"Zf	mpy AL\n", },
 
-/* @doc int multiply reg * reg (RMPY, result low 16 bits in D)
+/* @doc int multiply reg * reg (RMPY, result low 16 bits in A)
  * @example x = a * b;
+ *
+ * RMPY puts MSW in A, LSW in D.  The copy sd da then moves the
+ * LSW to A.  Result is in A.  NRES(RegA) tells PCC to emit a
+ * post-template rmove if the allocator assigned a different
+ * register to this node (Bug #097).
  */
 { MUL,	INAREG,
 	SAREG,	TWORD,
 	SAREG,	TWORD,
-		NEEDS(NLEFT(RegA), NEVER(RegD)),	RLEFT,
+		NEEDS(NLEFT(RegA), NEVER(RegD), NRES(RegA)),	RLEFT,
 		"	rmpy sAR da\n	copy sd da\n", },
 
 /* @doc signed int division (sign-extend to AD, RDIV)

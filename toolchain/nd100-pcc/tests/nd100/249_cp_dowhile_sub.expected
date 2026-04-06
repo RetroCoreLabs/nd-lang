@@ -36,9 +36,8 @@ L259:
 	sta ,b -17		# reg-mem int 
 	lda ,b 6		# opltype oreg
 	ldt ,b -17		# opltype oreg
-	copy st dd
-	shd zin -01
-	rmpy sd da
+	sht zin -01
+	rmpy st da
 	copy sd da
 	sta ,b -18		# reg-mem int 
 	ldt ,b 2

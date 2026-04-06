@@ -46,9 +46,8 @@ L262:
 	sta ,b -21		# reg-mem int 
 	lda i [.word _qsz]		# opltype name
 	ldt ,b -21		# opltype oreg
-	copy st dd
-	shd zin -01
-	rmpy sd da
+	sht zin -01
+	rmpy st da
 	copy sd da
 	sta ,b -22		# reg-mem int 
 	ldt ,b 2
