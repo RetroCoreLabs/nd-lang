@@ -53,6 +53,8 @@ static void extract_to_temp(P1ND **);
 static int is_nontrivial(P1ND *);
 static int has_complex_index(P1ND *);
 static int subtree_has_mul(P1ND *);
+static int subtree_has_sconv_charptr(P1ND *);
+static int subtree_has_temp(P1ND *);
 
 /*	this file contains code which is dependent on the target machine */
 
@@ -501,6 +503,48 @@ clocal(P1ND *p)
 			     BTYPE(rc->n_left->n_type) == UCHAR)) {
 				extract_to_temp(&p->n_right);
 			}
+			/*
+			 * char* +/- <int_expr containing (int)cp>
+			 * Pattern: cp - ((int)cp & N) where the SCONV
+			 * is nested inside an int sub-expression.  The
+			 * LHS char* holds CLASSB (TX) and the nested
+			 * SCONV needs CLASSB briefly to load its source
+			 * char* -- two CLASSB live ranges, only one
+			 * physical pair available.  Extract the int
+			 * sub-expression to a TEMP so the SCONV runs
+			 * before the LHS char* is loaded.
+			 */
+			/*
+			 * char* +/- <int_expr containing (int)cp>
+			 * The (int)cp gets extracted to a TEMP earlier
+			 * (above in this case), but the surrounding
+			 * int math (e.g. ((int)cp) & N) still has to
+			 * coexist with the LHS char* load through TX,
+			 * which can defeat COLORMAP.  Detect a TEMP int
+			 * leaf inside a non-trivial int subtree and
+			 * extract the whole subtree to its own TEMP so
+			 * the int math runs as a separate statement
+			 * before the char* load. (PCC bug filed by
+			 * userland team for the cp - ((int)cp & N)
+			 * pattern in tty_subr.c clist code.)
+			 */
+			if (needs_classb(p->n_type)) {
+				P1ND *rr = p->n_right;
+				P1ND *ll = p->n_left;
+				if (rr && !needs_classb(rr->n_type) &&
+				    rr->n_op != ICON && rr->n_op != NAME &&
+				    rr->n_op != OREG && rr->n_op != TEMP &&
+				    rr->n_op != REG &&
+				    subtree_has_temp(rr)) {
+					extract_to_temp(&p->n_right);
+				} else if (ll && !needs_classb(ll->n_type) &&
+				    ll->n_op != ICON && ll->n_op != NAME &&
+				    ll->n_op != OREG && ll->n_op != TEMP &&
+				    ll->n_op != REG &&
+				    subtree_has_temp(ll)) {
+					extract_to_temp(&p->n_left);
+				}
+			}
 		}
 		break;
 #endif
@@ -861,6 +905,59 @@ has_complex_index(P1ND *p)
 		    has_complex_index(p->n_right);
 	case UTYPE:
 		return has_complex_index(p->n_left);
+	}
+	return 0;
+}
+
+/*
+ * Check if a tree contains a SCONV from a char pointer to int
+ * (the byte-address-extraction form added by Bug #098).  Used to
+ * decide when to extract an int sub-expression to a TEMP, since
+ * such SCONVs need a CLASSB pair briefly during evaluation and
+ * conflict with a parent char* arithmetic that holds CLASSB.
+ */
+static int
+subtree_has_sconv_charptr(P1ND *p)
+{
+	if (p == NULL)
+		return 0;
+	if (p->n_op == SCONV && p->n_left &&
+	    (p->n_type == INT || p->n_type == UNSIGNED) &&
+	    ISPTR(p->n_left->n_type) &&
+	    (BTYPE(p->n_left->n_type) == CHAR ||
+	     BTYPE(p->n_left->n_type) == UCHAR))
+		return 1;
+	switch (coptype(p->n_op)) {
+	case BITYPE:
+		return subtree_has_sconv_charptr(p->n_left) ||
+		    subtree_has_sconv_charptr(p->n_right);
+	case UTYPE:
+		return subtree_has_sconv_charptr(p->n_left);
+	}
+	return 0;
+}
+
+/*
+ * Check if a tree contains a TEMP leaf.  A TEMP usually marks a
+ * value that was extracted earlier in clocal because the original
+ * was complex (e.g. SCONV(charptr->int)).  When such a TEMP shows
+ * up inside an int subtree feeding char* arithmetic, the
+ * surrounding char* live ranges plus the int math can still
+ * defeat COLORMAP, so we extract again.
+ */
+static int
+subtree_has_temp(P1ND *p)
+{
+	if (p == NULL)
+		return 0;
+	if (p->n_op == TEMP)
+		return 1;
+	switch (coptype(p->n_op)) {
+	case BITYPE:
+		return subtree_has_temp(p->n_left) ||
+		    subtree_has_temp(p->n_right);
+	case UTYPE:
+		return subtree_has_temp(p->n_left);
 	}
 	return 0;
 }
