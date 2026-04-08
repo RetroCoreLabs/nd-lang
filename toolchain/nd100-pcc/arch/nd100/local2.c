@@ -1260,9 +1260,18 @@ zzzcode(NODE *p, int c)
 			dst_off = (int)getlval(getlr(p, 'L'));
 			src_off = (int)getlval(getlr(p, 'R'));
 
+			/*
+			 * Per-word B-relative copy with spill awareness
+			 * on BOTH sides.  The spill remap can split a
+			 * multi-word struct between near (stack) and far
+			 * (.bss) storage; if we used X-relative reads
+			 * via a precomputed source address, the spilled
+			 * words would be read from dead stack slots.
+			 * (Bug #105 follow-up #2.)
+			 */
 			for (i = 0; i < sz; i++) {
-				printf("\tlda ,b %d\n", src_off + i);
-				printf("\tsta ,b %d\n", dst_off + i);
+				emit_b_op("lda", src_off + i);
+				emit_b_op("sta", dst_off + i);
 			}
 		}
 		break;
@@ -1917,12 +1926,30 @@ sumasz(NODE *p, void *v)
 {
 	struct attr *ap;
 
-	if (p->n_op != CALL)
+	if (p->n_op == CALL) {
+		if ((ap = attr_find(p->n_ap, ATTR_STKADJ)) == NULL)
+			comperr("sumasz");
+		if (maxargsz < ap->iarg(0))
+			maxargsz = ap->iarg(0);
 		return;
-	if ((ap = attr_find(p->n_ap, ATTR_STKADJ)) == NULL)
-		comperr("sumasz");
-	if (maxargsz < ap->iarg(0))
-		maxargsz = ap->iarg(0);
+	}
+	/*
+	 * STASG via the ZW template uses the call-args scratch
+	 * zone (stkcallpos..stkcallpos+sz-1) as a two-phase copy
+	 * buffer.  Account for the struct size in maxargsz so the
+	 * scratch doesn't overlap with locals/TEMPs.  Without this
+	 * accounting, scratch writes can clobber TEMPs that hold
+	 * the source/dest pointers, breaking the copy.
+	 * (Bug #105 follow-up #2.)
+	 */
+	if (p->n_op == STASG) {
+		ap = attr_find(p->n_ap, ATTR_P2STRUCT);
+		if (ap != NULL) {
+			int sz = ap->iarg(0) / 2; /* size in words */
+			if (maxargsz < sz)
+				maxargsz = sz;
+		}
+	}
 }
 
 /*

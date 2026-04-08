@@ -1,6 +1,8 @@
 	.file "340_ustar_large_frame.c"
-	.local L261
-	.comm L261,031
+	.local L255
+	.comm L255,0142
+	.local L263
+	.comm L263,031
 	.text
 	.comm LL250_ovf,07
 	.globl _test
@@ -18,16 +20,16 @@ L252:
 	lda [.word 00]
 	jmp L254
 L254:
-	std ,b -102
+	std i [.word L255]
 	# reg-mem long
 	ldd ,b 2
 	std ,b -3
 	stz ,b -4		# 0->mem int
-L259:
+L261:
 	ldt ,b -4		# opltype oreg
 	lda ,b 4		# opltype oreg
 	skp dt lst sa
-	jmp i [.word L257 ]
+	jmp i [.word L259 ]
 	jmp L256
 L256:
 	ldd ,b -3
@@ -38,7 +40,7 @@ L256:
 	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
-	ldt [.word L261]
+	ldt [.word L263]
 	rclr dx
 	lda ,b -4		# opltype oreg
 	jpl i [.word cptr_add ]
@@ -52,22 +54,22 @@ L256:
 	ldx i [.word LL250_ovf+01]	# umul charptr
 	copy sd da
 	sbyt
-L255:
+L257:
 	lda ,b -4		# opltype oreg
 	aaa 01
 	sta ,b -4		# reg-mem int 
-	jmp i [.word L259 ]
-L257:
+	jmp i [.word L261 ]
+L259:
 	stz i [.word LL250_ovf+06]		# 0->mem int
 	stz ,b -4		# 0->mem int
-L267:
+L269:
 	ldt ,b -4		# opltype oreg
 	lda ,b 4		# opltype oreg
 	skp dt lst sa
-	jmp i [.word L265 ]
+	jmp i [.word L267 ]
 	jmp L258
 L258:
-	ldt [.word L261]
+	ldt [.word L263]
 	rclr dx
 	lda ,b -4		# opltype oreg
 	jpl i [.word cptr_add ]
@@ -76,12 +78,12 @@ L258:
 	lda i [.word LL250_ovf+06]		# opltype oreg
 	radd st da	# opsimp
 	sta i [.word LL250_ovf+06]		# reg-mem int 
-L263:
+L265:
 	lda ,b -4		# opltype oreg
 	aaa 01
 	sta ,b -4		# reg-mem int 
-	jmp i [.word L267 ]
-L265:
+	jmp i [.word L269 ]
+L267:
 	lda i [.word LL250_ovf+06]		# opltype oreg
 	sta i [.word LL250_ovf+03]		# reg-mem int 
 	jmp i [.word L251 ]
@@ -94,13 +96,13 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L272
-L275:
-L271:
-L272:
+	jmp L274
+L277:
+L273:
+L274:
 	saa 05		# opltype char con
 	sta ,b -61
-	ldt [.word L277]
+	ldt [.word L279]
 	rclr dx
 	stt ,b -63
 	stx ,b -62
@@ -109,18 +111,18 @@ L272:
 	copy sa dt
 	lda [.word 0517]		# opltype
 	skp dt ueq sa
-	jmp i [.word L279 ]
-	jmp L274
-L274:
+	jmp i [.word L281 ]
+	jmp L276
+L276:
 	saa 01		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp i [.word L273 ]
-L279:
+	jmp i [.word L275 ]
+L281:
 	stz ,b -3		# 0->mem int
-	jmp i [.word L273 ]
-L273:
+	jmp i [.word L275 ]
+L275:
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
 	.data
-L277:
+L279:
 	.ascii "ABCDE\0"

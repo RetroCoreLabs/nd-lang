@@ -1,6 +1,8 @@
 	.file "346_spill_getcmd.c"
 	.local L255
-	.comm L255,051
+	.comm L255,01000
+	.local L257
+	.comm L257,051
 	.text
 	.comm LL250_ovf,0666
 	.globl _test
@@ -14,20 +16,20 @@ L253:
 L249:
 L252:
 	lda ,b 2		# opltype oreg
-	sta i [.word LL250_ovf+064]		# reg-mem int 
+	sta i [.word L255]		# reg-mem int 
 	lda ,b 2		# opltype oreg
 	aaa 01
-	sta i [.word LL250_ovf+065]		# reg-mem int 
-	ldt [.word L255]
+	sta i [.word L255+01]		# reg-mem int 
+	ldt [.word L257]
 	rclr dx
 	stt i [.word LL250_ovf+011]
 	stx i [.word LL250_ovf+012]
 	stz i [.word LL250_ovf+010]		# 0->mem int
-L261:
+L263:
 	ldt i [.word LL250_ovf+010]		# opltype oreg
 	saa 012		# opltype char con
 	skp dt lst sa
-	jmp i [.word L259 ]
+	jmp i [.word L261 ]
 	jmp L254
 L254:
 	ldd i [.word LL250_ovf+011]
@@ -45,29 +47,29 @@ L254:
 	ldt i [.word LL250_ovf+04]
 	ldx i [.word LL250_ovf+05]
 	sbyt
-L257:
+L259:
 	lda i [.word LL250_ovf+010]		# opltype oreg
 	sta i [.word LL250_ovf+06]		# reg-mem int 
 	lda i [.word LL250_ovf+010]		# opltype oreg
 	aaa 01
 	sta i [.word LL250_ovf+010]		# reg-mem int 
-	jmp i [.word L261 ]
-L259:
+	jmp i [.word L263 ]
+L261:
 	ldt i [.word LL250_ovf+011]
 	ldx i [.word LL250_ovf+012]
 	saa 00		# opltype char con
 	sbyt
 	stz i [.word LL250_ovf+07]		# 0->mem int
-	ldt [.word L255]
+	ldt [.word L257]
 	rclr dx
 	stt i [.word LL250_ovf+011]
 	stx i [.word LL250_ovf+012]
 	stz i [.word LL250_ovf+010]		# 0->mem int
-L267:
+L269:
 	ldt i [.word LL250_ovf+010]		# opltype oreg
 	saa 012		# opltype char con
 	skp dt lst sa
-	jmp i [.word L265 ]
+	jmp i [.word L267 ]
 	jmp L256
 L256:
 	ldt i [.word LL250_ovf+011]
@@ -85,18 +87,18 @@ L256:
 	jpl i [.word cptr_add ]
 	stt i [.word LL250_ovf+011]
 	stx i [.word LL250_ovf+012]
-L263:
+L265:
 	lda i [.word LL250_ovf+010]		# opltype oreg
 	sta i [.word LL250_ovf+03]		# reg-mem int 
 	lda i [.word LL250_ovf+010]		# opltype oreg
 	aaa 01
 	sta i [.word LL250_ovf+010]		# reg-mem int 
-	jmp i [.word L267 ]
-L265:
+	jmp i [.word L269 ]
+L267:
 	lda i [.word LL250_ovf+07]		# opltype oreg
-	ldt i [.word LL250_ovf+064]		# opltype oreg
+	ldt i [.word L255]		# opltype name
 	radd st da	# opsimp
-	ldt i [.word LL250_ovf+065]		# opltype oreg
+	ldt i [.word L255+01]		# opltype name
 	radd st da	# opsimp
 	sta i [.word LL250_ovf+00]		# reg-mem int 
 	jmp i [.word L251 ]
@@ -109,10 +111,10 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L272
-L275:
-L271:
-L272:
+	jmp L274
+L277:
+L273:
+L274:
 	saa 05		# opltype char con
 	sta ,b -63
 	jpl i [.word _test]
@@ -120,15 +122,15 @@ L272:
 	copy sa dt
 	lda [.word 01030]		# opltype
 	skp dt ueq sa
-	jmp i [.word L277 ]
-	jmp L274
-L274:
+	jmp i [.word L279 ]
+	jmp L276
+L276:
 	saa 01		# opltype char con
 	sta ,b -3		# reg-mem int 
-	jmp i [.word L273 ]
-L277:
+	jmp i [.word L275 ]
+L279:
 	stz ,b -3		# 0->mem int
-	jmp i [.word L273 ]
-L273:
+	jmp i [.word L275 ]
+L275:
 	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]

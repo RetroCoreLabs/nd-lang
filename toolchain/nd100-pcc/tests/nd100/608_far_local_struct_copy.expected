@@ -1,6 +1,8 @@
 	.file "608_far_local_struct_copy.c"
+	.local L257
+	.comm L257,0360
 	.text
-	.comm LL252_ovf,0166
+	.comm LL252_ovf,0172
 	.globl _test
 _test:
 	ldt [.word 0177 ]
@@ -11,65 +13,63 @@ _test:
 L255:
 L251:
 L254:
-	copy sb da
-	sub [.word 0265]
-	jmp L256
-L256:
-	sta i [.word LL252_ovf+03]		# reg-mem int 
-	lda i [.word LL252_ovf+03]		# opltype oreg
-	sta i [.word LL252_ovf+02]		# reg-mem int 
-	lda [.word _src]		# opltype
+	lda [.word L257+074]		# opltype
 	sta i [.word LL252_ovf+01]		# reg-mem int 
-	lda i [.word LL252_ovf+01]
+	ldt i [.word LL252_ovf+01]		# opltype oreg
+	lda [.word _src]		# opltype
 	copy sa dx
 	lda ,x 0
-	sta ,b -128
-	lda ,x 1
-	sta ,b -127
-	lda ,x 2
-	sta ,b -126
-	lda ,x 3
-	sta ,b -125
-	lda ,x 4
-	sta ,b -124
-	lda ,x 5
-	sta ,b -123
-	lda i [.word LL252_ovf+02]
-	copy sa dx
-	lda ,b -128
+	copy sx dd
+	copy st dx
 	sta ,x 0
-	lda ,b -127
+	copy sd dx
+	lda ,x 1
+	copy sx dd
+	copy st dx
 	sta ,x 1
-	lda ,b -126
+	copy sd dx
+	lda ,x 2
+	copy sx dd
+	copy st dx
 	sta ,x 2
-	lda ,b -125
+	copy sd dx
+	lda ,x 3
+	copy sx dd
+	copy st dx
 	sta ,x 3
-	lda ,b -124
+	copy sd dx
+	lda ,x 4
+	copy sx dd
+	copy st dx
 	sta ,x 4
-	lda ,b -123
+	copy sd dx
+	lda ,x 5
+	copy sx dd
+	copy st dx
 	sta ,x 5
-	ldx i [.word LL252_ovf+03]		# opltype oreg
+	copy sd dx
+	ldx i [.word LL252_ovf+01]		# opltype oreg
 	ldt ,x 0		# umul
 	lda i [.word _src]		# opltype name
 	skp dt ueq sa
-	jmp i [.word L257 ]
-	jmp L258
-L258:
+	jmp i [.word L259 ]
+	jmp L256
+L256:
 	saa 01		# opltype char con
 	sta i [.word LL252_ovf+00]		# reg-mem int 
 	jmp i [.word L253 ]
-L257:
-	ldx i [.word LL252_ovf+03]		# opltype oreg
+L259:
+	ldx i [.word LL252_ovf+01]		# opltype oreg
 	ldt ,x 5		# umul
 	lda i [.word _src+05]		# opltype name
 	skp dt ueq sa
-	jmp i [.word L259 ]
-	jmp L260
-L260:
+	jmp i [.word L261 ]
+	jmp L258
+L258:
 	saa 02		# opltype char con
 	sta i [.word LL252_ovf+00]		# reg-mem int 
 	jmp i [.word L253 ]
-L259:
+L261:
 	stz i [.word LL252_ovf+00]		# 0->mem int
 	jmp i [.word L253 ]
 L253:
@@ -81,10 +81,10 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L264
-L267:
-L263:
-L264:
+	jmp L266
+L269:
+L265:
+L266:
 	saa 013		# opltype char con
 	sta i [.word _src]		# reg-mem int 
 	saa 026		# opltype char con
@@ -99,8 +99,8 @@ L264:
 	sta i [.word _src+05]		# reg-mem int 
 	jpl i [.word _test]
 	sta ,b -2		# reg-mem int 
-	jmp i [.word L265 ]
-L265:
+	jmp i [.word L267 ]
+L267:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
 	.comm _src,06

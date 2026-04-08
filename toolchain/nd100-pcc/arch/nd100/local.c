@@ -80,6 +80,32 @@ clocal(P1ND *p)
 		case PARAM:
 		case AUTO:
 #ifdef WORD_ADDRESSED
+			/*
+			 * Bug #105 / #105 follow-up: any AUTO local
+			 * (not just char arrays) whose base offset
+			 * would land deep in the spill zone gets
+			 * promoted to a hidden static.  This prevents
+			 * struct/array contents from being split
+			 * between stack and spill bss, which would
+			 * defeat the per-word ZV/ZP/ZW copy paths
+			 * because the source's X-relative reads see
+			 * dead stack slots when the data lives in bss.
+			 * Threshold of -100 words leaves room for
+			 * args; only triggers when there's already a
+			 * very large local pushing other locals far
+			 * down.  Skip simple int/word locals (which
+			 * are addressed via OREG and routed through
+			 * adrput's spill check correctly).
+			 */
+			if (q->sclass == AUTO &&
+			    (q->soffset / SZINT) < -100 &&
+			    (ISARY(q->stype) || ISSOU(q->stype))) {
+				q->sclass = STATIC;
+				q->soffset = getlab();
+				q->slevel = 1;
+				defzero(q);
+				break;
+			}
 			if (p->n_type == CHAR || p->n_type == UCHAR ||
 			    p->n_type == BOOL) {
 				/*
@@ -276,8 +302,17 @@ clocal(P1ND *p)
 		 * matches and emits a proper two-phase pointer-deref
 		 * struct copy.
 		 */
+		/*
+		 * Only strip+extract when BOTH sides are pointer
+		 * dereferences (the *p = *q case from Bug #101).
+		 * If the RHS is a NAME (e.g. *p = global_struct)
+		 * the original ZP/ZN path handles it correctly via
+		 * a different template; stripping here would route
+		 * through ZW which can't handle a NAME source.
+		 */
 		if (p->n_left->n_op == UMUL && p->n_left->n_left &&
-		    p->n_left->n_left->n_op == UMUL) {
+		    p->n_left->n_left->n_op == UMUL &&
+		    p->n_right && p->n_right->n_op == UMUL) {
 			P1ND *kept;
 
 			/* Strip the outer UMUL: keep the address. */
@@ -287,9 +322,7 @@ clocal(P1ND *p)
 			p->n_left = kept;
 			extract_to_temp(&p->n_left);
 			if (p->n_right && p->n_right->n_op != TEMP &&
-			    p->n_right->n_op != REG &&
-			    p->n_right->n_op != NAME &&
-			    p->n_right->n_op != ICON)
+			    p->n_right->n_op != REG)
 				extract_to_temp(&p->n_right);
 		}
 		/*

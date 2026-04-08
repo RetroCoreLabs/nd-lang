@@ -1,4 +1,6 @@
 	.file "267_libc_printf_large_frame.c"
+	.local L265
+	.comm L265,0144
 	.text
 	.globl _test_large
 _test_large:
@@ -18,8 +20,7 @@ L263:
 	jmp i [.word L261 ]
 	jmp L256
 L256:
-	copy sb dx
-	aax -(0145)
+	ldx [.word L265]		# opltype
 	lda ,b -102		# opltype oreg
 	radd sa dx	# opsimp
 	lda ,b -102		# opltype oreg
@@ -30,15 +31,15 @@ L259:
 	sta ,b -102		# reg-mem int 
 	jmp i [.word L263 ]
 L261:
-	lda ,b -2		# opltype oreg
+	lda i [.word L265+0143]		# opltype name
 	sta ,b -105
-	ldt [.word L265]
+	ldt [.word L267]
 	rclr dx
 	stt ,b -107
 	stx ,b -106
 	jpl i [.word _printf]
-	lda ,b -101		# opltype oreg
-	ldt ,b -2		# opltype oreg
+	lda i [.word L265]		# opltype name
+	ldt i [.word L265+0143]		# opltype name
 	radd st da	# opsimp
 	sta ,b -103		# reg-mem int 
 	jmp i [.word L255 ]
@@ -51,27 +52,27 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L270
-L273:
-L269:
-L270:
+	jmp L272
+L275:
+L271:
+L272:
 	jpl i [.word _test_large]
 	sta ,b -2		# reg-mem int 
 	copy sa dt
 	saa 0143		# opltype char con
 	skp dt ueq sa
-	jmp i [.word L275 ]
-	jmp L272
-L272:
+	jmp i [.word L277 ]
+	jmp L274
+L274:
 	saa 01		# opltype char con
 	sta ,b -63
 	jpl i [.word _exit]
-L275:
+L277:
 	saa 00		# opltype char con
 	sta ,b -63
 	jpl i [.word _exit]
-L271:
+L273:
 	jmp i [.word cret ]
 	.data
-L265:
+L267:
 	.ascii "val=%d\012\0"

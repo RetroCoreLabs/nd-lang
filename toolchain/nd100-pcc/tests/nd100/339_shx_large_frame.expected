@@ -98,6 +98,8 @@ L251:
 	copy sa dt
 	copy sd dx
 	jmp i [.word cret ]
+	.local L271
+	.comm L271,0200
 	.comm LL266_ovf,021
 	.globl _main
 _main:
@@ -109,9 +111,9 @@ _main:
 L269:
 L265:
 L268:
-	stz i [.word LL266_ovf+015]
-	stz i [.word LL266_ovf+016]	# 0->mem charptr
-	ldt [.word L271]
+	stz i [.word L271]
+	stz i [.word L271+01]	# 0->mem charptr
+	ldt [.word L273]
 	rclr dx
 	stt ,b -128
 	stx ,b -127
@@ -127,30 +129,30 @@ L268:
 	ldx i [.word LL266_ovf+014]
 	ldd i [.word LL266_ovf+06]
 	skp dx eql sd
-	jmp i [.word L273 ]
+	jmp i [.word L275 ]
 	skp dt eql sa
-	jmp i [.word L273 ]
+	jmp i [.word L275 ]
 	jmp L272
 L270:
 L272:
 	saa 01		# opltype char con
 	sta i [.word LL266_ovf+05]		# reg-mem int 
 	jmp i [.word L267 ]
-L273:
+L275:
 	ldt i [.word LL266_ovf+013]
 	ldx i [.word LL266_ovf+014]
 	lbyt
 	copy sa dt
 	saa 0143		# opltype char con
 	skp dt ueq sa
-	jmp i [.word L275 ]
+	jmp i [.word L277 ]
 	jmp L274
 L274:
 	saa 02		# opltype char con
 	sta i [.word LL266_ovf+05]		# reg-mem int 
 	jmp i [.word L267 ]
-L275:
-	ldt [.word L277]
+L277:
+	ldt [.word L279]
 	rclr dx
 	stt ,b -128
 	stx ,b -127
@@ -168,21 +170,21 @@ L275:
 	skp dx eql sd
 	jmp i [.word L276 ]
 	skp dt ueq sa
-	jmp i [.word L279 ]
+	jmp i [.word L281 ]
 	jmp L278
 L276:
 L278:
 	saa 03		# opltype char con
 	sta i [.word LL266_ovf+05]		# reg-mem int 
 	jmp i [.word L267 ]
-L279:
+L281:
 	stz i [.word LL266_ovf+05]		# 0->mem int
 	jmp i [.word L267 ]
 L267:
 	lda i [.word LL266_ovf+05]		# opltype oreg
 	jmp i [.word cret ]
 	.data
-L277:
+L279:
 	.ascii "ef\0"
-L271:
+L273:
 	.ascii "ab:cd\0"

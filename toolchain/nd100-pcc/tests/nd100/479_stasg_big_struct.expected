@@ -9,85 +9,99 @@ _clear:
 L255:
 L251:
 L252:
-	lda ,b 2		# opltype oreg
-	sta ,b -2		# reg-mem int 
+	ldt ,b 2		# opltype oreg
 	lda [.word _zero]		# opltype
-	sta ,b -3		# reg-mem int 
 	copy sa dx
 	lda ,x 0
-	sta ,b -63
-	lda ,x 1
-	sta ,b -62
-	lda ,x 2
-	sta ,b -61
-	lda ,x 3
-	sta ,b -60
-	lda ,x 4
-	sta ,b -59
-	lda ,x 5
-	sta ,b -58
-	lda ,x 6
-	sta ,b -57
-	lda ,x 7
-	sta ,b -56
-	lda ,x 8
-	sta ,b -55
-	lda ,x 9
-	sta ,b -54
-	lda ,x 10
-	sta ,b -53
-	lda ,x 11
-	sta ,b -52
-	lda ,x 12
-	sta ,b -51
-	lda ,x 13
-	sta ,b -50
-	lda ,x 14
-	sta ,b -49
-	lda ,x 15
-	sta ,b -48
-	lda ,x 16
-	sta ,b -47
-	lda ,x 17
-	sta ,b -46
-	lda ,b -2
-	copy sa dx
-	lda ,b -63
+	copy sx dd
+	copy st dx
 	sta ,x 0
-	lda ,b -62
+	copy sd dx
+	lda ,x 1
+	copy sx dd
+	copy st dx
 	sta ,x 1
-	lda ,b -61
+	copy sd dx
+	lda ,x 2
+	copy sx dd
+	copy st dx
 	sta ,x 2
-	lda ,b -60
+	copy sd dx
+	lda ,x 3
+	copy sx dd
+	copy st dx
 	sta ,x 3
-	lda ,b -59
+	copy sd dx
+	lda ,x 4
+	copy sx dd
+	copy st dx
 	sta ,x 4
-	lda ,b -58
+	copy sd dx
+	lda ,x 5
+	copy sx dd
+	copy st dx
 	sta ,x 5
-	lda ,b -57
+	copy sd dx
+	lda ,x 6
+	copy sx dd
+	copy st dx
 	sta ,x 6
-	lda ,b -56
+	copy sd dx
+	lda ,x 7
+	copy sx dd
+	copy st dx
 	sta ,x 7
-	lda ,b -55
+	copy sd dx
+	lda ,x 8
+	copy sx dd
+	copy st dx
 	sta ,x 8
-	lda ,b -54
+	copy sd dx
+	lda ,x 9
+	copy sx dd
+	copy st dx
 	sta ,x 9
-	lda ,b -53
+	copy sd dx
+	lda ,x 10
+	copy sx dd
+	copy st dx
 	sta ,x 10
-	lda ,b -52
+	copy sd dx
+	lda ,x 11
+	copy sx dd
+	copy st dx
 	sta ,x 11
-	lda ,b -51
+	copy sd dx
+	lda ,x 12
+	copy sx dd
+	copy st dx
 	sta ,x 12
-	lda ,b -50
+	copy sd dx
+	lda ,x 13
+	copy sx dd
+	copy st dx
 	sta ,x 13
-	lda ,b -49
+	copy sd dx
+	lda ,x 14
+	copy sx dd
+	copy st dx
 	sta ,x 14
-	lda ,b -48
+	copy sd dx
+	lda ,x 15
+	copy sx dd
+	copy st dx
 	sta ,x 15
-	lda ,b -47
+	copy sd dx
+	lda ,x 16
+	copy sx dd
+	copy st dx
 	sta ,x 16
-	lda ,b -46
+	copy sd dx
+	lda ,x 17
+	copy sx dd
+	copy st dx
 	sta ,x 17
+	copy sd dx
 L253:
 	jmp i [.word cret ]
 	.globl _main
