@@ -171,6 +171,16 @@ struct optab table[] = {
 		NEEDS(NREG(B,1), NSL(B), NLEFT(RegD)),	RESC1,
 		"	rclr da\n", },
 
+/* @doc word pointer to long (zero-extend; non-char ptrs are word
+ *      addresses and always non-negative)
+ * @example long off = (long)structptr;
+ */
+{ SCONV,	INBREG,
+	SAREG,	TPOINT,
+	SBREG,	TLONG|TULONG,
+		NEEDS(NREG(B,1), NSL(B), NLEFT(RegD)),	RESC1,
+		"	rclr da\n", },
+
 /* @doc long in memory to int (load LSW only)
  * @example int x = (int)stack_long;
  */
