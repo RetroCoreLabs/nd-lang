@@ -175,7 +175,13 @@ for t in $TESTS; do
 		XFAIL_REASON="$(cat "${t}.xfail")"
 	fi
 
-	if [ ! -f "${t}.expected" ] && [ $IS_XFAIL -eq 0 ]; then
+	IS_COMPILE_FAIL=0
+	if [ -f "${t}.compile_fail" ]; then
+		IS_COMPILE_FAIL=1
+	fi
+
+	if [ ! -f "${t}.expected" ] && [ $IS_XFAIL -eq 0 ] && \
+	    [ $IS_COMPILE_FAIL -eq 0 ]; then
 		SKIP=$((SKIP + 1))
 		[ $QUIET -eq 0 ] && echo "SKIP  ${t} (no expected output)"
 		continue
@@ -242,6 +248,19 @@ for t in $TESTS; do
 		fi
 	else
 		ACTUAL=""
+	fi
+
+	# Compile-fail test: compile MUST fail (negative test for diagnostics).
+	if [ $IS_COMPILE_FAIL -eq 1 ]; then
+		if [ $COMPILE_RC -ne 0 ]; then
+			PASS=$((PASS + 1))
+			[ $QUIET -eq 0 ] && echo "PASS  ${t} (compile failed as expected)"
+		else
+			FAIL=$((FAIL + 1))
+			ERRORS="${ERRORS} ${t}"
+			echo "FAIL  ${t} (expected compile failure but it succeeded)"
+		fi
+		continue
 	fi
 
 	if [ $IS_XFAIL -eq 1 ]; then

@@ -1,1 +1,0 @@
-default error: charptr-cast must error without -Wno-error

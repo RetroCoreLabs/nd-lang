@@ -27,7 +27,8 @@ toolchain/nd100-pcc/tests/nd100/
 ├── <name>.preprocess         # Enable/configure cpp preprocessing (optional)
 ├── <name>.linklibs           # Extra linker flags for run level (optional)
 ├── <name>.input              # stdin for emulator (optional, default: /dev/null)
-└── <name>.xfail              # Mark expected compile failure (optional)
+├── <name>.xfail              # Known limitation, expected compile failure (rare)
+└── <name>.compile_fail       # Negative test: compile MUST fail (e.g. diagnostic)
 ```
 
 ---
@@ -217,18 +218,40 @@ Text file with input lines, one per line (newlines preserved).
 ...
 ```
 
-#### `<name>.xfail` - Expected Compile Failure
-Marker file indicating the test is expected to fail at compile time.
+#### `<name>.xfail` - Known Limitation Marker
+Marker file indicating the test is expected to fail at compile time
+because of a known compiler limitation. The runner counts these as
+XFAIL (not PASS), which makes them visible as "we know this is broken".
 
 **When to create:**
-- Testing error detection/reporting
-- Very rare; no current tests use this
+- A real bug that you cannot fix yet but want a reproducer in tree.
+- Use sparingly; the goal is zero XFAILs in steady state.
 
 **Format:**
-Optional reason text, e.g.:
+Reason text, e.g.:
 ```
-Feature not yet implemented
+Bug #102 deferred: float-via-struct-pointer X-base codegen
 ```
+
+#### `<name>.compile_fail` - Negative Test (Compile MUST Fail)
+Marker file indicating the test is a *negative* test: the compiler
+must reject it. This is used to verify diagnostics that should fire
+as errors, e.g. the `Wcharptr-cast` hard error. The runner counts a
+compile failure as PASS for these tests, and a compile success as FAIL.
+
+**When to create:**
+- Verifying a diagnostic correctly fires as an error.
+- Checking that the compiler rejects malformed input it should reject.
+
+**Format:**
+Reason text, e.g.:
+```
+charptr-cast must error by default (Bug #099 hardening)
+```
+
+Do **not** create both `.xfail` and `.compile_fail` for the same test.
+`.compile_fail` is for *intentional* error tests; `.xfail` is for
+*unintentional* compiler limitations.
 
 ---
 
