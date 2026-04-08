@@ -1,0 +1,9 @@
+	.text
+COMPILER_ERROR
+0x5be39486dde0) STASG size=4 align=2, PTR strty, REG a , SU= 0(@REG,,,,)
+    0x5be39486de40) OREG ,b -7, strty, REG a , SU= 0(@REG,,,,)
+    0x5be39486dfa0) STASG size=4 align=2, PTR strty, REG a , SU= 0(@REG,,,,)
+	0x5be39486e000) OREG ,b -5, strty, REG a , SU= 0(@REG,,,,)
+	0x5be39486e160) -, PTR strty, REG a , SU= 0(@REG,,,,)
+	    0x5be39486e1c0) REG b, PTR strty, REG a , SU= 0(@REG,,,,)
+	    0x5be39486e220) ICON [.word 03], int, REG a , SU= 0(@REG,,,,)
