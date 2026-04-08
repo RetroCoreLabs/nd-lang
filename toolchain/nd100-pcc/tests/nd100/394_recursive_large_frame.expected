@@ -1,6 +1,8 @@
 	.file "394_recursive_large_frame.c"
+	.local L265
+	.comm L265,0400
 	.text
-	.comm LL254_ovf,0212
+	.comm LL254_ovf,0210
 	.globl _recurse
 _recurse:
 	ldt [.word 0177 ]
@@ -13,23 +15,17 @@ L253:
 L256:
 	lda ,b 2		# opltype oreg
 	sta i [.word _depth]		# reg-mem int 
-	stz i [.word LL254_ovf+06]		# 0->mem int
+	stz i [.word LL254_ovf+04]		# 0->mem int
 L263:
-	ldt i [.word LL254_ovf+06]		# opltype oreg
+	ldt i [.word LL254_ovf+04]		# opltype oreg
 	lda [.word 01000]		# opltype
 	skp dt lst sa
 	jmp i [.word L261 ]
 	jmp L258
 L258:
+	ldt [.word L265]
 	rclr dx
-	copy sb dt
-	lda [.word 01002]		# opltype
-	jpl i [.word cptr_sub ]
-	stt i [.word LL254_ovf+02]
-	stx i [.word LL254_ovf+03]
-	ldt i [.word LL254_ovf+02]
-	ldx i [.word LL254_ovf+03]	# umul charptr
-	lda i [.word LL254_ovf+06]		# opltype oreg
+	lda i [.word LL254_ovf+04]		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt i [.word LL254_ovf+00]
 	stx i [.word LL254_ovf+01]
@@ -40,39 +36,35 @@ L258:
 	ldx i [.word LL254_ovf+01]	# umul charptr
 	sbyt
 L259:
-	lda i [.word LL254_ovf+06]		# opltype oreg
-	sta i [.word LL254_ovf+05]		# reg-mem int 
-	lda i [.word LL254_ovf+06]		# opltype oreg
+	lda i [.word LL254_ovf+04]		# opltype oreg
+	sta i [.word LL254_ovf+03]		# reg-mem int 
+	lda i [.word LL254_ovf+04]		# opltype oreg
 	aaa 01
-	sta i [.word LL254_ovf+06]		# reg-mem int 
+	sta i [.word LL254_ovf+04]		# reg-mem int 
 	jmp i [.word L263 ]
 L261:
 	ldt ,b 2		# opltype oreg
 	saa 00		# opltype char con
 	skp da lst st
-	jmp i [.word L265 ]
+	jmp i [.word L267 ]
 	jmp L260
 L260:
 	lda ,b 2		# opltype oreg
 	aaa -(01)
 	sta ,b -128
 	jpl i [.word _recurse]
-L265:
-	rclr dx
-	copy sb dt
-	lda [.word 01002]		# opltype
-	jpl i [.word cptr_sub ]
-	lbyt
-	copy sa dt
-	lda ,b 2		# opltype oreg
-	skp dt ueq sa
-	jmp i [.word L267 ]
+L267:
+	lda i [.word L265]	# opltype char
+	sha zin -010
+	ldt ,b 2		# opltype oreg
+	skp da ueq st
+	jmp i [.word L269 ]
 	jmp L262
 L262:
 	saa 01		# opltype char con
 	sta i [.word _result]		# reg-mem int 
 L255:
-L267:
+L269:
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -80,18 +72,18 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L272
-L275:
-L271:
-L272:
+	jmp L274
+L277:
+L273:
+L274:
 	stz i [.word _result]		# 0->mem int
 	saa 00		# opltype char con
 	sta ,b -63
 	jpl i [.word _recurse]
 	lda i [.word _result]		# opltype name
 	sta ,b -2		# reg-mem int 
-	jmp i [.word L273 ]
-L273:
+	jmp i [.word L275 ]
+L275:
 	lda ,b -2		# opltype oreg
 	jmp i [.word cret ]
 	.comm _depth,01

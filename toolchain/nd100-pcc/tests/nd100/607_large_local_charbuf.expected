@@ -1,0 +1,121 @@
+	.file "607_large_local_charbuf.c"
+	.local L263
+	.comm L263,0200
+	.text
+	.comm LL252_ovf,05
+	.globl _main
+_main:
+	ldt [.word 0177 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 0177
+	jmp L254
+L255:
+L251:
+L254:
+	stz i [.word LL252_ovf+02]		# 0->mem int
+L261:
+	ldt i [.word LL252_ovf+02]		# opltype oreg
+	lda [.word 0400]		# opltype
+	skp dt lst sa
+	jmp i [.word L259 ]
+	jmp L256
+L256:
+	ldt [.word L263]
+	rclr dx
+	lda i [.word LL252_ovf+02]		# opltype oreg
+	jpl i [.word cptr_add ]
+	saa 00		# opltype char con
+	sbyt
+L257:
+	lda i [.word LL252_ovf+02]		# opltype oreg
+	sta i [.word LL252_ovf+01]		# reg-mem int 
+	lda i [.word LL252_ovf+02]		# opltype oreg
+	aaa 01
+	sta i [.word LL252_ovf+02]		# reg-mem int 
+	jmp i [.word L261 ]
+L259:
+	saa 0130		# opltype char con
+	copy sa dd
+	lda [.word L263]
+	copy sa dt
+	rclr da
+	copy sa dx
+	copy sd da
+	sbyt
+	saa 0131		# opltype char con
+	copy sa dd
+	lda [.word L263+04]
+	copy sa dt
+	rclr da
+	copy sa dx
+	copy sd da
+	sbyt
+	saa 0132		# opltype char con
+	copy sa dd
+	lda [.word L263+07]
+	copy sa dt
+	saa 01
+	copy sa dx
+	copy sd da
+	sbyt
+	jpl i [.word _test]
+	lda i [.word L263]	# opltype char
+	sha zin -010
+	sat 0130		# opltype char con
+	skp da ueq st
+	jmp i [.word L265 ]
+	jmp L258
+L258:
+	saa 01		# opltype char con
+	sta i [.word LL252_ovf+00]		# reg-mem int 
+	jmp i [.word L253 ]
+L265:
+	lda [.word L263+04]
+	copy sa dt
+	rclr da
+	copy sa dx
+	lbyt
+	sat 0131		# opltype char con
+	skp da ueq st
+	jmp i [.word L267 ]
+	jmp L260
+L260:
+	saa 02		# opltype char con
+	sta i [.word LL252_ovf+00]		# reg-mem int 
+	jmp i [.word L253 ]
+L267:
+	lda [.word L263+07]
+	copy sa dt
+	saa 01
+	copy sa dx
+	lbyt
+	sat 0132		# opltype char con
+	skp da ueq st
+	jmp i [.word L269 ]
+	jmp L262
+L262:
+	saa 03		# opltype char con
+	sta i [.word LL252_ovf+00]		# reg-mem int 
+	jmp i [.word L253 ]
+L269:
+	stz i [.word LL252_ovf+00]		# 0->mem int
+	jmp i [.word L253 ]
+L253:
+	lda i [.word LL252_ovf+00]		# opltype oreg
+	jmp i [.word cret ]
+	.globl _test
+_test:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L272
+L275:
+L271:
+L272:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L273 ]
+L273:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]

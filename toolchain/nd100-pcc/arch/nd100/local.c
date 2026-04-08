@@ -53,7 +53,6 @@ static void extract_to_temp(P1ND **);
 static int is_nontrivial(P1ND *);
 static int has_complex_index(P1ND *);
 static int subtree_has_mul(P1ND *);
-static int subtree_has_sconv_charptr(P1ND *);
 static int subtree_has_temp(P1ND *);
 
 /*	this file contains code which is dependent on the target machine */
@@ -111,10 +110,40 @@ clocal(P1ND *p)
 				 * char locals which live in LSB).
 				 * PCONV wrapping prevents the PLUS
 				 * handler from re-transforming.
+				 *
+				 * Bug #105: if the array's word offset
+				 * would push the frame past the 127-word
+				 * `,b N' displacement range AND into the
+				 * outgoing-args zone, the existing OREG
+				 * spill mechanism cannot rescue us
+				 * because char* arithmetic uses cptr_add
+				 * helpers that bypass the spill remap.
+				 * Promote the array to a hidden static
+				 * .comm so accesses become absolute
+				 * NAME-based instead of B-relative.
+				 * Threshold of 100 words leaves room for
+				 * args; conservative but cheap.
 				 */
 				OFFSZ woff = q->soffset / SZINT;
-				OFFSZ boff = 2 * woff;
+				OFFSZ boff;
 				t = INCREF(BTYPE(p->n_type));
+				{
+					/* AUTO soffset is in bits, NEGATIVE
+					 * for stack locals (offset from B
+					 * going down).  The array's MOST
+					 * NEGATIVE word is at q->soffset
+					 * (which is its base address closer
+					 * to the bottom of the frame). */
+					OFFSZ base_woff = q->soffset / SZINT;
+					if (base_woff < -100) {
+						q->sclass = STATIC;
+						q->soffset = getlab();
+						q->slevel = 1;
+						defzero(q);
+						break;
+					}
+				}
+				boff = 2 * woff;
 				p1nfree(p);
 				r = block(REG, NULL, NULL, INT, 0, 0);
 				slval(r, 0);
@@ -942,34 +971,6 @@ has_complex_index(P1ND *p)
 		    has_complex_index(p->n_right);
 	case UTYPE:
 		return has_complex_index(p->n_left);
-	}
-	return 0;
-}
-
-/*
- * Check if a tree contains a SCONV from a char pointer to int
- * (the byte-address-extraction form added by Bug #098).  Used to
- * decide when to extract an int sub-expression to a TEMP, since
- * such SCONVs need a CLASSB pair briefly during evaluation and
- * conflict with a parent char* arithmetic that holds CLASSB.
- */
-static int
-subtree_has_sconv_charptr(P1ND *p)
-{
-	if (p == NULL)
-		return 0;
-	if (p->n_op == SCONV && p->n_left &&
-	    (p->n_type == INT || p->n_type == UNSIGNED) &&
-	    ISPTR(p->n_left->n_type) &&
-	    (BTYPE(p->n_left->n_type) == CHAR ||
-	     BTYPE(p->n_left->n_type) == UCHAR))
-		return 1;
-	switch (coptype(p->n_op)) {
-	case BITYPE:
-		return subtree_has_sconv_charptr(p->n_left) ||
-		    subtree_has_sconv_charptr(p->n_right);
-	case UTYPE:
-		return subtree_has_sconv_charptr(p->n_left);
 	}
 	return 0;
 }
