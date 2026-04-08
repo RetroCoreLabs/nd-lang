@@ -1,0 +1,224 @@
+	.text
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L252
+L255:
+L251:
+L252:
+	saa 07		# opltype char con
+	sta ,b -6		# reg-mem int 
+	lda [.word _data]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -14
+	stx ,b -13
+	ldd ,b -14
+	std ,b -3
+	lda [.word _data]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -16
+	stx ,b -15
+	ldt ,b -16
+	ldx ,b -15
+	saa 010		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -3
+	std ,b -18
+	lda ,b -18
+	sha zin 01
+	add ,b -17
+	sta ,b -7		# reg-mem int 
+	ldd ,b -5
+	std ,b -20
+	lda ,b -20
+	sha zin 01
+	add ,b -19
+	sta ,b -8		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	ldt ,b -6		# opltype oreg
+	copy cm1 st dt
+	rand st da	# opsimp
+	sta ,b -9		# reg-mem int 
+	lda ,b -8		# opltype oreg
+	ldt ,b -6		# opltype oreg
+	copy cm1 st dt
+	rand st da	# opsimp
+	sta ,b -10		# reg-mem int 
+	ldt ,b -9		# opltype oreg
+	rsub st da	# opsimp
+	sat 010		# opltype char con
+	skp da ueq st
+	jmp i [.word L257 ]
+	jmp L254
+L254:
+	saa 01		# opltype char con
+	sta ,b -41		# reg-mem int 
+	jmp i [.word L253 ]
+L257:
+	lda [.word _data]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -22
+	stx ,b -21
+	ldd ,b -22
+	std ,b -3
+	lda [.word _data]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -24
+	stx ,b -23
+	ldt ,b -24
+	ldx ,b -23
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -3
+	std ,b -26
+	lda ,b -26
+	sha zin 01
+	add ,b -25
+	sta ,b -7		# reg-mem int 
+	ldd ,b -5
+	std ,b -28
+	lda ,b -28
+	sha zin 01
+	add ,b -27
+	sta ,b -8		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	ldt ,b -6		# opltype oreg
+	rand st da	# opsimp
+	sta ,b -11		# reg-mem int 
+	lda ,b -8		# opltype oreg
+	ldt ,b -6		# opltype oreg
+	rand st da	# opsimp
+	sta ,b -12		# reg-mem int 
+	ldt ,b -11		# opltype oreg
+	rsub st da	# opsimp
+	ldt ,b -6		# opltype oreg
+	rand st da	# opsimp
+	sat 01		# opltype char con
+	skp da ueq st
+	jmp i [.word L259 ]
+	jmp L256
+L256:
+	saa 02		# opltype char con
+	sta ,b -41		# reg-mem int 
+	jmp i [.word L253 ]
+L259:
+	lda [.word _data]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -30
+	stx ,b -29
+	ldt ,b -30
+	ldx ,b -29
+	saa 02		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -3
+	stx ,b -2
+	lda [.word _data]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -32
+	stx ,b -31
+	ldt ,b -32
+	ldx ,b -31
+	saa 05		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -3
+	std ,b -34
+	lda ,b -34
+	sha zin 01
+	add ,b -33
+	sta ,b -7		# reg-mem int 
+	ldd ,b -5
+	std ,b -36
+	lda ,b -36
+	sha zin 01
+	add ,b -35
+	sta ,b -8		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	ldt ,b -6		# opltype oreg
+	rand st da	# opsimp
+	sta ,b -11		# reg-mem int 
+	lda ,b -8		# opltype oreg
+	ldt ,b -6		# opltype oreg
+	rand st da	# opsimp
+	sta ,b -12		# reg-mem int 
+	ldt ,b -11		# opltype oreg
+	rsub st da	# opsimp
+	ldt ,b -6		# opltype oreg
+	rand st da	# opsimp
+	sat 03		# opltype char con
+	skp da ueq st
+	jmp i [.word L261 ]
+	jmp L258
+L258:
+	saa 03		# opltype char con
+	sta ,b -41		# reg-mem int 
+	jmp i [.word L253 ]
+L261:
+	lda [.word _data]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -38
+	stx ,b -37
+	ldd ,b -38
+	std ,b -3
+	lda [.word _data]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -40
+	stx ,b -39
+	ldt ,b -40
+	ldx ,b -39
+	saa 010		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -5
+	stx ,b -4
+	ldd ,b -3
+	std ,b -44
+	lda ,b -44
+	sha zin 01
+	add ,b -43
+	sta ,b -45		# reg-mem int 
+	ldd ,b -5
+	std ,b -48
+	lda ,b -48
+	sha zin 01
+	add ,b -47
+	sta ,b -49		# reg-mem int 
+	ldt ,b -45		# opltype oreg
+	lda ,b -6		# opltype oreg
+	copy cm1 sa da
+	rand sa dt	# opsimp
+	lda ,b -49		# opltype oreg
+	ldx ,b -6		# opltype oreg
+	copy cm1 sx dx
+	rand sx da	# opsimp
+	aaa -(010)
+	skp dt ueq sa
+	jmp i [.word L263 ]
+	jmp L260
+L260:
+	saa 04		# opltype char con
+	sta ,b -41		# reg-mem int 
+	jmp i [.word L253 ]
+L263:
+	saa 025		# opltype char con
+	sta ,b -41		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -41		# opltype oreg
+	jmp i [.word cret ]
+	.comm _data,050

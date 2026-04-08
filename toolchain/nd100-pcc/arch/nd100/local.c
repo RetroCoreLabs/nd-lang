@@ -344,6 +344,54 @@ clocal(P1ND *p)
 		p = p1nfree(p);
 		break;
 
+	case EQ:
+	case NE:
+	case LT:
+	case LE:
+	case GT:
+	case GE:
+	case ULT:
+	case ULE:
+	case UGT:
+	case UGE:
+	case AND:
+	case OR:
+	case ER:
+	case LS:
+	case RS:
+	case DIV:
+	case MUL:
+		/*
+		 * (int)cp OP <anything> -- SCONV(charptr) result
+		 * lives in register A and gets clobbered if the
+		 * other operand also computes via A.  Extract any
+		 * SCONV(charptr) operand to a TEMP int so the
+		 * parent sees an OREG int (Bug #098).
+		 */
+		{
+			P1ND *lc = p->n_left;
+			P1ND *rc = p->n_right;
+			if (lc && lc->n_op == SCONV &&
+			    (lc->n_type == INT ||
+			     lc->n_type == UNSIGNED) &&
+			    lc->n_left &&
+			    ISPTR(lc->n_left->n_type) &&
+			    (BTYPE(lc->n_left->n_type) == CHAR ||
+			     BTYPE(lc->n_left->n_type) == UCHAR)) {
+				extract_to_temp(&p->n_left);
+			}
+			if (rc && rc->n_op == SCONV &&
+			    (rc->n_type == INT ||
+			     rc->n_type == UNSIGNED) &&
+			    rc->n_left &&
+			    ISPTR(rc->n_left->n_type) &&
+			    (BTYPE(rc->n_left->n_type) == CHAR ||
+			     BTYPE(rc->n_left->n_type) == UCHAR)) {
+				extract_to_temp(&p->n_right);
+			}
+		}
+		break;
+
 #ifdef WORD_ADDRESSED
 	case PLUS:
 	case MINUS:
@@ -382,6 +430,32 @@ clocal(P1ND *p)
 				break;
 			}
 		}
+		/*
+		 * (int)cp +/- <anything> -- extract SCONV(charptr)
+		 * operands (Bug #098, see EQ/NE comment).
+		 */
+		{
+			P1ND *lc = p->n_left;
+			P1ND *rc = p->n_right;
+			if (lc && lc->n_op == SCONV &&
+			    (lc->n_type == INT ||
+			     lc->n_type == UNSIGNED) &&
+			    lc->n_left &&
+			    ISPTR(lc->n_left->n_type) &&
+			    (BTYPE(lc->n_left->n_type) == CHAR ||
+			     BTYPE(lc->n_left->n_type) == UCHAR)) {
+				extract_to_temp(&p->n_left);
+			}
+			if (rc && rc->n_op == SCONV &&
+			    (rc->n_type == INT ||
+			     rc->n_type == UNSIGNED) &&
+			    rc->n_left &&
+			    ISPTR(rc->n_left->n_type) &&
+			    (BTYPE(rc->n_left->n_type) == CHAR ||
+			     BTYPE(rc->n_left->n_type) == UCHAR)) {
+				extract_to_temp(&p->n_right);
+			}
+		}
 		break;
 #endif
 
@@ -401,11 +475,21 @@ clocal(P1ND *p)
 
 	case SCONV:
 		/*
-		 * Charptr -> int/unsigned: the SCONV templates
-		 * for SBREG/SOREG charptr -> SAREG int compute
-		 * the byte address (T*2 + X) directly.  No need
-		 * for PCONV insertion (Bug #098).
+		 * Charptr -> int/unsigned (Bug #098).  Extract any
+		 * non-leaf charptr child so the SCONV templates see
+		 * a clean OREG/TEMP and the byte address (T*2 + X)
+		 * computation works.
 		 */
+		l = p->n_left;
+		if ((p->n_type == INT || p->n_type == UNSIGNED) &&
+		    ISPTR(l->n_type) &&
+		    (BTYPE(l->n_type) == CHAR ||
+		     BTYPE(l->n_type) == UCHAR)) {
+			if (l->n_op != TEMP && l->n_op != NAME &&
+			    l->n_op != OREG && l->n_op != ICON) {
+				extract_to_temp(&p->n_left);
+			}
+		}
 		/*
 		 * Long -> char/uchar: split into long -> int, int -> char.
 		 * Direct long-to-char has no table entry; both sub-steps

@@ -29,7 +29,6 @@ _test_charptr_sub:
 	jpl i [.word csav ]
 	.word 076
 	jmp L260
-L265:
 L263:
 L259:
 L260:
@@ -38,9 +37,13 @@ L260:
 	jpl i [.word _somefunc]
 	copy st da
 	copy sx dd
-	copy sa dt
+	std ,b -6
+	lda ,b -6
 	sha zin 01
-	radd sd dt
+	add ,b -5
+	sta ,b -7		# reg-mem int 
+L265:
+	ldt ,b -7		# opltype oreg
 	saa 0377		# opltype char con
 	skp dt eql sa
 	jmp i [.word L267 ]
@@ -57,28 +60,28 @@ L267:
 	lda i [.word _lspace]		# opltype name
 	rclr dx
 	copy sa dt
-	stt ,b -6
-	stx ,b -5
-	ldd ,b -6
-	std ,b -8
-	ldd ,b -4
-	std ,b -10
-	# reg-mem long
-	ldd ,b -8
+	stt ,b -10
+	stx ,b -9
+	ldd ,b -10
 	std ,b -12
+	ldd ,b -4
+	std ,b -14
 	# reg-mem long
-	lda ,b -10
-	sub ,b -12
+	ldd ,b -12
+	std ,b -16
+	# reg-mem long
+	lda ,b -14
+	sub ,b -16
 	radd sa da
 	sta ,b -63
-	lda ,b -9
-	sub ,b -11
+	lda ,b -13
+	sub ,b -15
 	add ,b -63
 	sta ,b -2		# reg-mem int 
-	sta ,b -13		# reg-mem int 
+	sta ,b -17		# reg-mem int 
 	jmp i [.word L261 ]
 L261:
-	lda ,b -13		# opltype oreg
+	lda ,b -17		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:

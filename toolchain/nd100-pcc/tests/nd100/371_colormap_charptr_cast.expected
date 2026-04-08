@@ -22,16 +22,26 @@ L256:
 	lda ,b 4		# opltype oreg
 	sta ,b -2		# reg-mem int 
 L259:
+	ldd ,b 2
+	std ,b -4
+	lda ,b -4
+	sha zin 01
+	add ,b -3
+	sta ,b -5		# reg-mem int 
+	ldx ,b 5		# opltype oreg
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	stt ,b -8
+	stx ,b -7
+	lda ,b -8
+	sha zin 01
+	add ,b -7
+	sta ,b -9		# reg-mem int 
 	lda ,b -2		# opltype oreg
-	lda ,b 2
-	sha zin 01
-	add ,b 3
+	ldt ,b -5		# opltype oreg
 	rora st da	# opsimp
-	ldt ,b 5		# opltype oreg
-	lda ,x 0
-	sha zin 01
-	add ,x 1
-	rora sx da	# opsimp
+	ldt ,b -9		# opltype oreg
+	rora st da	# opsimp
 	sat 01		# opltype char con
 	rand st da	# opsimp
 	skp da ueq 0
@@ -72,10 +82,10 @@ L265:
 	ldx ,x 1	# umul charptr
 	lda ,b -2		# opltype oreg
 	jpl i [.word cptr_add ]
-	stt ,b -4
-	stx ,b -3
+	stt ,b -12
+	stx ,b -11
 	ldt ,b 5		# opltype oreg
-	ldd ,b -4
+	ldd ,b -12
 	copy st dx
 	std ,x 0
 	ldt ,b 2
@@ -84,10 +94,10 @@ L265:
 	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
-	stz ,b -5		# 0->mem int
+	stz ,b -13		# 0->mem int
 	jmp i [.word L255 ]
 L255:
-	lda ,b -5		# opltype oreg
+	lda ,b -13		# opltype oreg
 	jmp i [.word cret ]
 	.globl _copyout
 _copyout:

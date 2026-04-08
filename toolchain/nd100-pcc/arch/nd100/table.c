@@ -115,7 +115,7 @@ struct optab table[] = {
 { SCONV,	INAREG,
 	SOREG,	TPTRTO|TCHAR|TUCHAR,
 	SAREG,	TWORD,
-		NEEDS(NREG(A,1), NEVER(RegD)),	RESC1,
+		NEEDS(NREG(A,1), NEVER(RegD), NRES(RegA)),	RESC1,
 		"	lda AL\n"
 		"	sha zin 01\n"
 		"	add UL\n", },
@@ -126,7 +126,7 @@ struct optab table[] = {
 { SCONV,	INAREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SAREG,	TWORD,
-		NEEDS(NREG(A,1), NEVER(RegD)),	RESC1,
+		NEEDS(NREG(A,1), NEVER(RegD), NRES(RegA)),	RESC1,
 		"	copy sZD dA1\n"
 		"	sha zin 01\n"
 		"	radd sZd dA1\n", },

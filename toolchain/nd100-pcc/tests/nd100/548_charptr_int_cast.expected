@@ -15,13 +15,15 @@ L252:
 	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
-	lda ,b -3
+	ldd ,b -3
+	std ,b -6
+	lda ,b -6
 	sha zin 01
-	add ,b -2
-	sta ,b -4		# reg-mem int 
+	add ,b -5
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L253 ]
 L253:
-	lda ,b -4		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_align
 _test_align:
@@ -39,16 +41,18 @@ L260:
 	jpl i [.word cptr_add ]
 	stt ,b -3
 	stx ,b -2
-	lda ,b -3
+	ldd ,b -3
+	std ,b -6
+	lda ,b -6
 	sha zin 01
-	add ,b -2
+	add ,b -5
 	sta ,b -4		# reg-mem int 
 	sat 0374		# opltype char con
 	rand st da	# opsimp
-	sta ,b -5		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L261 ]
 L261:
-	lda ,b -5		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
