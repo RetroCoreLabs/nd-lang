@@ -685,9 +685,14 @@ explicitly.
 
 ## 6. Where the project is right now
 
-**Test suite:** 604 tests, 604 PASS, 0 FAIL, 0 XFAIL at compile,
-assemble, and run levels. First fully clean run with zero
-exceptions of any kind. (As of 2026-04-08, end of day 3.)
+**Test suite:** 605 tests, 605 PASS, 0 FAIL, 0 XFAIL at compile,
+assemble, and run levels. Zero deferred bugs in the queue. First
+fully clean run with zero exceptions of any kind. (As of
+2026-04-08, end of day 3.)
+
+**Project policy:** no bugs deferred. Every bug discovered gets
+a fix before end of day. The deferred queue is empty and is
+expected to stay that way.
 
 The test runner now has two distinct markers for "test should not
 produce assembly": `.xfail` (known compiler limitation, should be
