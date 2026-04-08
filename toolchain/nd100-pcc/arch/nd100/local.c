@@ -223,6 +223,29 @@ clocal(P1ND *p)
 		}
 		break;
 
+	case STASG:
+		/*
+		 * Chain struct assignment: z = y = x becomes
+		 *   STASG(z, STASG(y, &x)).
+		 * Pass2 has no template for STASG-of-STASG.  Split
+		 * by emitting the inner STASG as its own statement,
+		 * then make the outer STASG copy from the inner's
+		 * destination.  (Bug #100.)
+		 */
+		if (p->n_right->n_op == STASG) {
+			P1ND *inner = p->n_right;
+			P1ND *inner_dest;
+
+			/* Take a fresh copy of inner's destination LHS to
+			 * use as the outer's new source.  buildtree(ADDROF)
+			 * gives us the address (the form STASG expects on
+			 * its right). */
+			inner_dest = p1tcopy(inner->n_left);
+			ecomp(inner);
+			p->n_right = buildtree(ADDROF, inner_dest, NULL);
+		}
+		break;
+
 	case PMCONV:
 	case PVCONV:
 		if( p->n_right->n_op != ICON ) cerror( "bad conversion", 0);
