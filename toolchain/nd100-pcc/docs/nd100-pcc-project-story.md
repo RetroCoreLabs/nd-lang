@@ -685,10 +685,16 @@ explicitly.
 
 ## 6. Where the project is right now
 
-**Test suite:** 602 tests, 601 PASS, 0 FAIL, 1 intentional XFAIL
-(test 603 verifies that `(int *)char_ptr` errors out by default
-under the hardened `charptr-cast` diagnostic) at compile, assemble,
-and run levels. (As of 2026-04-08.)
+**Test suite:** 604 tests, 604 PASS, 0 FAIL, 0 XFAIL at compile,
+assemble, and run levels. First fully clean run with zero
+exceptions of any kind. (As of 2026-04-08, end of day 3.)
+
+The test runner now has two distinct markers for "test should not
+produce assembly": `.xfail` (known compiler limitation, should be
+zero in steady state) and `.compile_fail` (negative test verifying
+a diagnostic fires as an error -- counted as PASS when compile
+fails, FAIL when compile succeeds). Test 603 (the charptr-cast
+hard error verification) uses `.compile_fail`.
 
 **Diagnostics hardening:** the pre-existing `Wcharptr_cast` warning
 ("cast from char * to non-char * loses byte offset") is now an

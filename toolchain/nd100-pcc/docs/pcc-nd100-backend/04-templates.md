@@ -4108,7 +4108,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 - **Line**: 1971
 - **C example**: `*dst_ptr = *src_ptr;`
 - **Cookie**: FOREFF
-- **Left**: SOREG TWORD
+- **Left**: SOREG TWORD|TPOINT
 - **Right**: SOREG TANY
 - **NEEDS**: `NEEDS(NEVER(RegA), NEVER(RegX))`
   - Never allocate RegA for this instruction; Never allocate RegX for this instruction

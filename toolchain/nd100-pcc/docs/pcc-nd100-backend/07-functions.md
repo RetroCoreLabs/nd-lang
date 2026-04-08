@@ -8,19 +8,19 @@ This section documents the most important functions in the ND-100 backend.
 
 ### clocal()
 
-- **File**: `arch/nd100/local.c:60`
+- **File**: `arch/nd100/local.c:62`
 - **Returns**: `P1ND *`
 - **Description**: Machine-dependent tree transformations (Pass 1). Rewrites expression trees before IR emission.
 
 ### offcon()
 
-- **File**: `arch/nd100/local.c:1505`
+- **File**: `arch/nd100/local.c:1639`
 - **Returns**: `P1ND *`
 - **Description**: Convert bit offset to address offset for struct member access.
 
 ### ninval()
 
-- **File**: `arch/nd100/local.c:1667`
+- **File**: `arch/nd100/local.c:1801`
 - **Returns**: `int`
 - **Description**: Emit initialized data for global/static variables.
 
@@ -32,7 +32,7 @@ This section documents the most important functions in the ND-100 backend.
 
 ### classb_reduce()
 
-- **File**: `arch/nd100/local.c:1129`
+- **File**: `arch/nd100/local.c:1263`
 - **Returns**: `static P1ND *`
 - **Scope**: static
 - **Description**: Register pressure reduction for char pointer expressions. Extracts sub-expressions to TEMPs.

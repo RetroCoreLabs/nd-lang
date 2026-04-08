@@ -130,7 +130,7 @@ temporaries before register allocation sees them.
 
 ## Evaluation Ordering
 
-`setorder()` (order.c:214) controls which side of a binary expression
+`setorder()` (order.c:215) controls which side of a binary expression
 is evaluated first, reducing register pressure:
 
 | Rule | Direction | Rationale |
