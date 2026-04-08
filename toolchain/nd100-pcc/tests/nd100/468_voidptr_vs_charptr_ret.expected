@@ -39,7 +39,9 @@ L266:
 	jpl i [.word _ret_charptr]
 	stt ,b -3
 	stx ,b -2
-	lda ,b -3		# opltype oreg
+	lda ,b -3
+	sha zin 01
+	add ,b -2
 	sta ,b -4		# reg-mem int 
 	skp da eql 0
 	jmp i [.word L271 ]

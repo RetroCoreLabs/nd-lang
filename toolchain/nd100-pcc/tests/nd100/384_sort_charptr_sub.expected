@@ -36,9 +36,13 @@ L260:
 	ldd ,b -4
 	std ,b -63
 	jpl i [.word _somefunc]
-	copy st da # cp2wp
-	sat 0377		# opltype char con
-	skp da eql st
+	copy st da
+	copy sx dd
+	copy sa dt
+	sha zin 01
+	radd sd dt
+	saa 0377		# opltype char con
+	skp dt eql sa
 	jmp i [.word L267 ]
 	jmp L262
 L262:

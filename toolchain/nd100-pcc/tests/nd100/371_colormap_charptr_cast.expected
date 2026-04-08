@@ -23,11 +23,15 @@ L256:
 	sta ,b -2		# reg-mem int 
 L259:
 	lda ,b -2		# opltype oreg
-	ldt ,b 2		# opltype oreg
+	lda ,b 2
+	sha zin 01
+	add ,b 3
 	rora st da	# opsimp
-	ldx ,b 5		# opltype oreg
-	ldt ,x 0		# umul
-	rora st da	# opsimp
+	ldt ,b 5		# opltype oreg
+	lda ,x 0
+	sha zin 01
+	add ,x 1
+	rora sx da	# opsimp
 	sat 01		# opltype char con
 	rand st da	# opsimp
 	skp da ueq 0

@@ -103,6 +103,34 @@ struct optab table[] = {
 		0,	RLEFT,
 		"",	},
 
+/* @doc char pointer to int -- compute byte address (T*2 + X)
+ * @example int n = (int)cp;
+ *
+ * On ND-100 char* is (T=word_addr, X=byte_offset).  Cast to
+ * int returns the byte address: T*2 + X.  This matches PDP-11 /
+ * VAX semantics where char* and int are interchangeable as byte
+ * addresses, and lets upstream code do (int)cp & ~CROUND etc.
+ * (Bug #098).
+ */
+{ SCONV,	INAREG,
+	SOREG,	TPTRTO|TCHAR|TUCHAR,
+	SAREG,	TWORD,
+		NEEDS(NREG(A,1), NEVER(RegD)),	RESC1,
+		"	lda AL\n"
+		"	sha zin 01\n"
+		"	add UL\n", },
+
+/* @doc char pointer in register to int -- compute byte address
+ * @example int n = (int)cp; (when cp is in TX after cptr_add)
+ */
+{ SCONV,	INAREG,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+	SAREG,	TWORD,
+		NEEDS(NREG(A,1), NEVER(RegD)),	RESC1,
+		"	copy sZD dA1\n"
+		"	sha zin 01\n"
+		"	radd sZd dA1\n", },
+
 /* @doc long to int (take LSW from register pair)
  * @example int x = (int)l;
  */
