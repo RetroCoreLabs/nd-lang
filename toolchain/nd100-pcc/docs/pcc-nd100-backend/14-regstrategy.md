@@ -14,7 +14,7 @@ that bridges this gap.
 
 ```mermaid
 flowchart LR
-    A["PCC Register\nAllocator\n(general-purpose)"] -->|"emits liberal\nCOPY instructions"| B["ccom\nCode Generation\n(208 templates)"]
+    A["PCC Register\nAllocator\n(general-purpose)"] -->|"emits liberal\nCOPY instructions"| B["ccom\nCode Generation\n(213 templates)"]
     B -->|"assembly with\nredundant copies"| C["cc2\nPeephole Optimizer\n(6 rules)"]
     C -->|"cleaned assembly"| D["ND-100\nAssembly"]
 
@@ -31,8 +31,8 @@ only A can be used for arithmetic.
 
 **Layer 2 -- Emit COPY instructions.**  When a value ends up in the wrong
 register, the backend emits ND-100 `copy` instructions to swap it into place.
-This happens both in templates (31 of 208 contain `copy`) and in `rmove()`
-(local2.c:2107), which PCC calls whenever the allocator needs a register-to-register
+This happens both in templates (34 of 213 contain `copy`) and in `rmove()`
+(local2.c:2184), which PCC calls whenever the allocator needs a register-to-register
 move.
 
 **Layer 3 -- Clean up in cc2.**  The peephole optimizer removes redundant
@@ -65,7 +65,7 @@ none for scratch values.
 ## The rmove() Copy Emitter
 
 When PCC's register allocator decides a value must move from one register
-to another, it calls `rmove()` (local2.c:2107).  This function
+to another, it calls `rmove()` (local2.c:2184).  This function
 emits the ND-100 `copy` instruction:
 
 | Move Type | Instructions Emitted | Example |
@@ -80,15 +80,15 @@ instruction moves one word at a time.  For AD-to-TX: first copy A to T
 
 ## Templates That Emit COPY Instructions
 
-Of the 208 code generation templates, **31** contain explicit `copy`
+Of the 213 code generation templates, **34** contain explicit `copy`
 instructions in their assembly strings.  These fall into several categories:
 
 | Category | Count | Why COPY Is Needed |
 |----------|-------|-------------------------------|
 | ASSIGN (reg-to-reg) | 3 | Value in wrong register for store |
-| SCONV (type convert) | 1 | Size change requires different register class |
+| SCONV (type convert) | 3 | Size change requires different register class |
 | PCONV (ptr convert) | 2 | Word ptr (CLASSA) vs char ptr (CLASSB) |
-| Arithmetic | 6 | Result in A/D, needed elsewhere |
+| Arithmetic | 7 | Result in A/D, needed elsewhere |
 | OPLTYPE (load) | 4 | Register promotion (A-class to B-class) |
 
 ## Accumulator-Only Instructions
@@ -106,13 +106,13 @@ instructions modify A in-place, requiring COPY to move operands and results:
 | `rora` | A = A OR operand | A | hopcode() OR |
 | `rexo` | A = A XOR operand | A | hopcode() XOR |
 
-**17 templates** use these accumulator instructions.  When the result
+**19 templates** use these accumulator instructions.  When the result
 is needed in a register other than A (or the remainder from D), a `copy`
 instruction transfers it.
 
 ## COLORMAP -- Register Allocation Feasibility
 
-`COLORMAP()` (local2.c:2139) tells PCC's graph-coloring register allocator
+`COLORMAP()` (local2.c:2216) tells PCC's graph-coloring register allocator
 whether a register assignment is feasible given the interference from
 neighboring live values:
 
@@ -193,9 +193,9 @@ approach of liberal copies plus peephole cleanup is the pragmatic choice.
 
 | Metric | Count |
 |--------|-------|
-| Total templates | 208 |
-| Templates with COPY | 31 (14%) |
-| Templates with accumulator ops | 17 |
+| Total templates | 213 |
+| Templates with COPY | 34 (15%) |
+| Templates with accumulator ops | 19 |
 | cc2 optimization passes | 6 |
 | CLASSA registers | 4 (A, D, T, X) |
 | CLASSB pairs | 2 (AD, TX) |

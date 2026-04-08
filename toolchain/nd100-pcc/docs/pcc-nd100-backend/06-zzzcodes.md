@@ -16,46 +16,47 @@ encounters `ZX` in a template, it calls `zzzcode(p, 'X')`.
 | [Za](#za) | 614 | Emit a/t/x depending on assigned reg 2 | 2 templates |
 | [ZB](#zB) | 618 | emit store in a FUNARG (word) | 2 templates |
 | [ZC](#zC) | 623 | emit store in a FUNARG (char *) | 2 templates |
-| [ZD](#zD) | 631 | Argument naming printout | 5 templates |
-| [Zd](#zd) | 635 | Upper naming printout | 1 templates |
+| [ZD](#zD) | 631 | Argument naming printout | 6 templates |
+| [Zd](#zd) | 635 | Upper naming printout | 2 templates |
 | [ZE](#zE) | 639 | Emit a/d/t/x depending on assigned reg | 0 templates |
 | [Ze](#ze) | 643 | Emit store instruction for right reg | 3 templates |
 | [Zf](#zf) | 665 | fix left OREG base: copy A/T to X | 6 templates |
 | [Zj](#zj) | 677 | fix right OREG base: copy A/T to X | 3 templates |
-| [ZF](#zF) | 689 | == 0 | 2 templates |
-| [Zq](#zq) | 694 | literal fence: flush assembler delay pool | 30 templates |
-| [Zw](#zw) | 702 | FP comparison: after FSB, test T register | 6 templates |
-| [Zm](#zm) | 793 | long in memory -> double via NLZ | 1 templates |
-| [Zp](#zp) | 842 | emit STF in a FUNARG (double/float) | 1 templates |
-| [ZG](#zG) | 846 | shift constant | 3 templates |
-| [Zg](#zg) | 851 | negated shift constant (for right shift) | 4 templates |
-| [ZH](#zH) | 856 | load into B class | 4 templates |
-| [Zh](#zh) | 878 | load long from right SOREG into result BREG | 1 templates |
-| [Zy](#zy) | 896 | load long constant into result BREG pair | 1 templates |
-| [ZI](#zI) | 905 | AL from a B class | 1 templates |
-| [Zi](#zi) | 909 | A1 from a B class | 0 templates |
-| [ZJ](#zJ) | 913 | long comparison | 10 templates |
-| [ZK](#zK) | 917 | Store B reg | 2 templates |
-| [Zl](#zl) | 960 | small constant load: saa for -128..127, lda otherwise | 1 templates |
-| [ZL](#zL) | 980 | small numeric constant | 0 templates |
-| [ZM](#zM) | 984 | constant into char * | 1 templates |
-| [ZN](#zN) | 1005 | compare two long | 0 templates |
-| [Zn](#zn) | 1009 | struct copy with NAME/ICON (global) support | 1 templates |
-| [ZU](#zU) | 1048 | struct copy: NAME dest, src addr in A | 1 templates |
-| [Zk](#zk) | 1084 | struct copy: OREG dest, NAME src | 1 templates |
-| [ZV](#zV) | 1148 | B-to-B struct copy: both sides are B-relative OREGs | 1 templates |
-| [ZW](#zW) | 1167 | efcode struct copy: both sides hold pointers to struct | 1 templates |
-| [ZP](#zP) | 1206 | struct assign: src addr in A, dest is OREG | 1 templates |
-| [ZO](#zO) | 1286 | struct FUNARG: copy to outgoing arg area | 1 templates |
-| [ZQ](#zQ) | 1325 | struct assign | 0 templates |
-| [Zr](#zr) | 1341 | charptr diff: byte count from two SOREG charptrs | 1 templates |
-| [ZY](#zY) | 1357 | BREG to BREG charptr copy (emit move if different) | 1 templates |
-| [Zb](#zb) | 1370 | Load byte from packed char NAME (global/static) | 1 templates |
-| [Zc](#zc) | 1403 | Store byte to packed char NAME (global/static) | 2 templates |
-| [ZR](#zR) | 1447 | LBYT with byte pointer offset adjustment | 2 templates |
-| [ZS](#zS) | 1467 | SBYT with byte pointer offset adjustment | 1 templates |
-| [Zv](#zv) | 1488 | char ptr comparison via word-by-word | 3 templates |
-| [ZZ](#zZ) | 1503 | compare long against 0 | 0 templates |
+| [ZT](#zT) | 689 | load global char: word read or LBYT | 1 templates |
+| [ZF](#zF) | 754 | == 0 | 2 templates |
+| [Zq](#zq) | 759 | literal fence: flush assembler delay pool | 31 templates |
+| [Zw](#zw) | 767 | FP comparison: after FSB, test T register | 6 templates |
+| [Zm](#zm) | 858 | long in memory -> double via NLZ | 1 templates |
+| [Zp](#zp) | 907 | emit STF in a FUNARG (double/float) | 1 templates |
+| [ZG](#zG) | 911 | shift constant | 3 templates |
+| [Zg](#zg) | 916 | negated shift constant (for right shift) | 4 templates |
+| [ZH](#zH) | 921 | load into B class | 4 templates |
+| [Zh](#zh) | 943 | load long from right SOREG into result BREG | 1 templates |
+| [Zy](#zy) | 961 | load long constant into result BREG pair | 1 templates |
+| [ZI](#zI) | 970 | AL from a B class | 1 templates |
+| [Zi](#zi) | 974 | A1 from a B class | 0 templates |
+| [ZJ](#zJ) | 978 | long comparison | 10 templates |
+| [ZK](#zK) | 982 | Store B reg | 2 templates |
+| [Zl](#zl) | 1025 | small constant load: saa for -128..127, lda otherwise | 1 templates |
+| [ZL](#zL) | 1045 | small numeric constant | 0 templates |
+| [ZM](#zM) | 1049 | constant into char * | 1 templates |
+| [ZN](#zN) | 1089 | compare two long | 0 templates |
+| [Zn](#zn) | 1093 | struct copy with NAME/ICON (global) support | 1 templates |
+| [ZU](#zU) | 1132 | struct copy: NAME dest, src addr in A | 1 templates |
+| [Zk](#zk) | 1168 | struct copy: OREG dest, NAME src | 1 templates |
+| [ZV](#zV) | 1227 | B-to-B struct copy: both sides are B-relative OREGs | 1 templates |
+| [ZW](#zW) | 1246 | efcode struct copy: both sides hold pointers to struct | 1 templates |
+| [ZP](#zP) | 1285 | struct assign: src addr in A, dest is OREG | 1 templates |
+| [ZO](#zO) | 1363 | struct FUNARG: copy to outgoing arg area | 1 templates |
+| [ZQ](#zQ) | 1402 | struct assign | 0 templates |
+| [Zr](#zr) | 1418 | charptr diff: byte count from two SOREG charptrs | 1 templates |
+| [ZY](#zY) | 1434 | BREG to BREG charptr copy (emit move if different) | 1 templates |
+| [Zb](#zb) | 1447 | Load byte from packed char NAME (global/static) | 0 templates |
+| [Zc](#zc) | 1480 | Store byte to packed char NAME (global/static) | 2 templates |
+| [ZR](#zR) | 1524 | LBYT with byte pointer offset adjustment | 2 templates |
+| [ZS](#zS) | 1544 | SBYT with byte pointer offset adjustment | 1 templates |
+| [Zv](#zv) | 1565 | char ptr comparison via word-by-word | 3 templates |
+| [ZZ](#zZ) | 1580 | compare long against 0 | 0 templates |
 
 ## Detailed Reference
 
@@ -64,42 +65,42 @@ encounters `ZX` in a template, it calls `zzzcode(p, 'X')`.
 - **Letter**: `A`
 - **Line**: `arch/nd100/local2.c:610`
 - **Description**: Emit a/t/x depending on assigned reg
-- **Used by templates**: [#9 SCONV](04-templates.md#9-SCONV), [#11 SCONV](04-templates.md#11-SCONV), [#12 SCONV](04-templates.md#12-SCONV), [#82 OPLTYPE](04-templates.md#82-OPLTYPE), [#83 OPLTYPE](04-templates.md#83-OPLTYPE), [#87 OPLTYPE](04-templates.md#87-OPLTYPE), [#88 OPLTYPE](04-templates.md#88-OPLTYPE), [#113 UMINUS](04-templates.md#113-UMINUS), [#139 UMUL](04-templates.md#139-UMUL), [#140 UMUL](04-templates.md#140-UMUL)
+- **Used by templates**: [#11 SCONV](04-templates.md#11-SCONV), [#14 SCONV](04-templates.md#14-SCONV), [#15 SCONV](04-templates.md#15-SCONV), [#86 OPLTYPE](04-templates.md#86-OPLTYPE), [#87 OPLTYPE](04-templates.md#87-OPLTYPE), [#91 OPLTYPE](04-templates.md#91-OPLTYPE), [#92 OPLTYPE](04-templates.md#92-OPLTYPE), [#118 UMINUS](04-templates.md#118-UMINUS), [#144 UMUL](04-templates.md#144-UMUL), [#145 UMUL](04-templates.md#145-UMUL)
 
 ### Za
 
 - **Letter**: `a`
 - **Line**: `arch/nd100/local2.c:614`
 - **Description**: Emit a/t/x depending on assigned reg 2
-- **Used by templates**: [#12 SCONV](04-templates.md#12-SCONV), [#139 UMUL](04-templates.md#139-UMUL)
+- **Used by templates**: [#15 SCONV](04-templates.md#15-SCONV), [#144 UMUL](04-templates.md#144-UMUL)
 
 ### ZB
 
 - **Letter**: `B`
 - **Line**: `arch/nd100/local2.c:618`
 - **Description**: emit store in a FUNARG (word)
-- **Used by templates**: [#176 FUNARG](04-templates.md#176-FUNARG), [#177 FUNARG](04-templates.md#177-FUNARG)
+- **Used by templates**: [#181 FUNARG](04-templates.md#181-FUNARG), [#182 FUNARG](04-templates.md#182-FUNARG)
 
 ### ZC
 
 - **Letter**: `C`
 - **Line**: `arch/nd100/local2.c:623`
 - **Description**: emit store in a FUNARG (char *)
-- **Used by templates**: [#173 FUNARG](04-templates.md#173-FUNARG), [#174 FUNARG](04-templates.md#174-FUNARG)
+- **Used by templates**: [#178 FUNARG](04-templates.md#178-FUNARG), [#179 FUNARG](04-templates.md#179-FUNARG)
 
 ### ZD
 
 - **Letter**: `D`
 - **Line**: `arch/nd100/local2.c:631`
 - **Description**: Argument naming printout
-- **Used by templates**: [#9 SCONV](04-templates.md#9-SCONV), [#34 EQ](04-templates.md#34-EQ), [#102 PLUS](04-templates.md#102-PLUS), [#107 MINUS](04-templates.md#107-MINUS), [#113 UMINUS](04-templates.md#113-UMINUS)
+- **Used by templates**: [#8 SCONV](04-templates.md#8-SCONV), [#11 SCONV](04-templates.md#11-SCONV), [#38 EQ](04-templates.md#38-EQ), [#106 PLUS](04-templates.md#106-PLUS), [#112 MINUS](04-templates.md#112-MINUS), [#118 UMINUS](04-templates.md#118-UMINUS)
 
 ### Zd
 
 - **Letter**: `d`
 - **Line**: `arch/nd100/local2.c:635`
 - **Description**: Upper naming printout
-- **Used by templates**: [#34 EQ](04-templates.md#34-EQ)
+- **Used by templates**: [#8 SCONV](04-templates.md#8-SCONV), [#38 EQ](04-templates.md#38-EQ)
 
 ### ZE
 
@@ -112,253 +113,259 @@ encounters `ZX` in a template, it calls `zzzcode(p, 'X')`.
 - **Letter**: `e`
 - **Line**: `arch/nd100/local2.c:643`
 - **Description**: Emit store instruction for right reg
-- **Used by templates**: [#66 ASSIGN](04-templates.md#66-ASSIGN), [#68 ASSIGN](04-templates.md#68-ASSIGN), [#72 ASSIGN](04-templates.md#72-ASSIGN)
+- **Used by templates**: [#70 ASSIGN](04-templates.md#70-ASSIGN), [#72 ASSIGN](04-templates.md#72-ASSIGN), [#76 ASSIGN](04-templates.md#76-ASSIGN)
 
 ### Zf
 
 - **Letter**: `f`
 - **Line**: `arch/nd100/local2.c:665`
 - **Description**: fix left OREG base: copy A/T to X
-- **Used by templates**: [#11 SCONV](04-templates.md#11-SCONV), [#12 SCONV](04-templates.md#12-SCONV), [#87 OPLTYPE](04-templates.md#87-OPLTYPE), [#104 PLUS](04-templates.md#104-PLUS), [#105 PLUS](04-templates.md#105-PLUS), [#130 MUL](04-templates.md#130-MUL)
+- **Used by templates**: [#14 SCONV](04-templates.md#14-SCONV), [#15 SCONV](04-templates.md#15-SCONV), [#91 OPLTYPE](04-templates.md#91-OPLTYPE), [#109 PLUS](04-templates.md#109-PLUS), [#110 PLUS](04-templates.md#110-PLUS), [#135 MUL](04-templates.md#135-MUL)
 
 ### Zj
 
 - **Letter**: `j`
 - **Line**: `arch/nd100/local2.c:677`
 - **Description**: fix right OREG base: copy A/T to X
-- **Used by templates**: [#180 LS](04-templates.md#180-LS), [#184 RS](04-templates.md#184-RS), [#186 RS](04-templates.md#186-RS)
+- **Used by templates**: [#185 LS](04-templates.md#185-LS), [#189 RS](04-templates.md#189-RS), [#191 RS](04-templates.md#191-RS)
+
+### ZT
+
+- **Letter**: `T`
+- **Line**: `arch/nd100/local2.c:689`
+- **Description**: load global char: word read or LBYT
+- **Used by templates**: [#90 OPLTYPE](04-templates.md#90-OPLTYPE)
 
 ### ZF
 
 - **Letter**: `F`
-- **Line**: `arch/nd100/local2.c:689`
+- **Line**: `arch/nd100/local2.c:754`
 - **Description**: == 0
-- **Used by templates**: [#30 EQ](04-templates.md#30-EQ), [#32 EQ](04-templates.md#32-EQ)
+- **Used by templates**: [#34 EQ](04-templates.md#34-EQ), [#36 EQ](04-templates.md#36-EQ)
 
 ### Zq
 
 - **Letter**: `q`
-- **Line**: `arch/nd100/local2.c:694`
+- **Line**: `arch/nd100/local2.c:759`
 - **Description**: literal fence: flush assembler delay pool
-- **Used by templates**: [#31 NE](04-templates.md#31-NE), [#33 EQ](04-templates.md#33-EQ), [#34 EQ](04-templates.md#34-EQ), [#35 NE](04-templates.md#35-NE), [#36 NE](04-templates.md#36-NE), [#37 NE](04-templates.md#37-NE), [#38 GE](04-templates.md#38-GE), [#39 GE](04-templates.md#39-GE), [#50 LE](04-templates.md#50-LE), [#51 LT](04-templates.md#51-LT), [#52 GT](04-templates.md#52-GT), [#53 ULE](04-templates.md#53-ULE), [#54 ULT](04-templates.md#54-ULT), [#55 UGT](04-templates.md#55-UGT), [#57 UGE](04-templates.md#57-UGE), [#58 ULT](04-templates.md#58-ULT), [#59 ULE](04-templates.md#59-ULE), [#60 UGT](04-templates.md#60-UGT), [#61 UGE](04-templates.md#61-UGE), [#62 ASSIGN](04-templates.md#62-ASSIGN), [#78 ASSIGN](04-templates.md#78-ASSIGN), [#93 OPLTYPE](04-templates.md#93-OPLTYPE), [#97 OPLTYPE](04-templates.md#97-OPLTYPE), [#99 OPLTYPE](04-templates.md#99-OPLTYPE), [#103 PLUS](04-templates.md#103-PLUS), [#108 MINUS](04-templates.md#108-MINUS), [#121 PLUS](04-templates.md#121-PLUS), [#123 MINUS](04-templates.md#123-MINUS), [#125 MUL](04-templates.md#125-MUL), [#127 DIV](04-templates.md#127-DIV)
+- **Used by templates**: [#35 NE](04-templates.md#35-NE), [#37 EQ](04-templates.md#37-EQ), [#38 EQ](04-templates.md#38-EQ), [#39 NE](04-templates.md#39-NE), [#40 NE](04-templates.md#40-NE), [#41 NE](04-templates.md#41-NE), [#42 GE](04-templates.md#42-GE), [#43 GE](04-templates.md#43-GE), [#54 LE](04-templates.md#54-LE), [#55 LT](04-templates.md#55-LT), [#56 GT](04-templates.md#56-GT), [#57 ULE](04-templates.md#57-ULE), [#58 ULT](04-templates.md#58-ULT), [#59 UGT](04-templates.md#59-UGT), [#61 UGE](04-templates.md#61-UGE), [#62 ULT](04-templates.md#62-ULT), [#63 ULE](04-templates.md#63-ULE), [#64 UGT](04-templates.md#64-UGT), [#65 UGE](04-templates.md#65-UGE), [#66 ASSIGN](04-templates.md#66-ASSIGN), [#82 ASSIGN](04-templates.md#82-ASSIGN), [#97 OPLTYPE](04-templates.md#97-OPLTYPE), [#101 OPLTYPE](04-templates.md#101-OPLTYPE), [#103 OPLTYPE](04-templates.md#103-OPLTYPE), [#107 PLUS](04-templates.md#107-PLUS), [#108 PLUS](04-templates.md#108-PLUS), [#113 MINUS](04-templates.md#113-MINUS), [#126 PLUS](04-templates.md#126-PLUS), [#128 MINUS](04-templates.md#128-MINUS), [#130 MUL](04-templates.md#130-MUL), [#132 DIV](04-templates.md#132-DIV)
 
 ### Zw
 
 - **Letter**: `w`
-- **Line**: `arch/nd100/local2.c:702`
+- **Line**: `arch/nd100/local2.c:767`
 - **Description**: FP comparison: after FSB, test T register
-- **Used by templates**: [#22 EQ](04-templates.md#22-EQ), [#23 NE](04-templates.md#23-NE), [#24 LT](04-templates.md#24-LT), [#25 LE](04-templates.md#25-LE), [#26 GT](04-templates.md#26-GT), [#27 GE](04-templates.md#27-GE)
+- **Used by templates**: [#26 EQ](04-templates.md#26-EQ), [#27 NE](04-templates.md#27-NE), [#28 LT](04-templates.md#28-LT), [#29 LE](04-templates.md#29-LE), [#30 GT](04-templates.md#30-GT), [#31 GE](04-templates.md#31-GE)
 
 ### Zm
 
 - **Letter**: `m`
-- **Line**: `arch/nd100/local2.c:793`
+- **Line**: `arch/nd100/local2.c:858`
 - **Description**: long in memory -> double via NLZ
-- **Used by templates**: [#14 SCONV](04-templates.md#14-SCONV)
+- **Used by templates**: [#17 SCONV](04-templates.md#17-SCONV)
 
 ### Zp
 
 - **Letter**: `p`
-- **Line**: `arch/nd100/local2.c:842`
+- **Line**: `arch/nd100/local2.c:907`
 - **Description**: emit STF in a FUNARG (double/float)
-- **Used by templates**: [#175 FUNARG](04-templates.md#175-FUNARG)
+- **Used by templates**: [#180 FUNARG](04-templates.md#180-FUNARG)
 
 ### ZG
 
 - **Letter**: `G`
-- **Line**: `arch/nd100/local2.c:846`
+- **Line**: `arch/nd100/local2.c:911`
 - **Description**: shift constant
-- **Used by templates**: [#178 LS](04-templates.md#178-LS), [#187 LS](04-templates.md#187-LS), [#188 LS](04-templates.md#188-LS)
+- **Used by templates**: [#183 LS](04-templates.md#183-LS), [#192 LS](04-templates.md#192-LS), [#193 LS](04-templates.md#193-LS)
 
 ### Zg
 
 - **Letter**: `g`
-- **Line**: `arch/nd100/local2.c:851`
+- **Line**: `arch/nd100/local2.c:916`
 - **Description**: negated shift constant (for right shift)
-- **Used by templates**: [#181 RS](04-templates.md#181-RS), [#182 RS](04-templates.md#182-RS), [#190 RS](04-templates.md#190-RS), [#191 RS](04-templates.md#191-RS)
+- **Used by templates**: [#186 RS](04-templates.md#186-RS), [#187 RS](04-templates.md#187-RS), [#195 RS](04-templates.md#195-RS), [#196 RS](04-templates.md#196-RS)
 
 ### ZH
 
 - **Letter**: `H`
-- **Line**: `arch/nd100/local2.c:856`
+- **Line**: `arch/nd100/local2.c:921`
 - **Description**: load into B class
-- **Used by templates**: [#89 OPLTYPE](04-templates.md#89-OPLTYPE), [#90 OPLTYPE](04-templates.md#90-OPLTYPE), [#94 OPLTYPE](04-templates.md#94-OPLTYPE), [#95 OPLTYPE](04-templates.md#95-OPLTYPE)
+- **Used by templates**: [#93 OPLTYPE](04-templates.md#93-OPLTYPE), [#94 OPLTYPE](04-templates.md#94-OPLTYPE), [#98 OPLTYPE](04-templates.md#98-OPLTYPE), [#99 OPLTYPE](04-templates.md#99-OPLTYPE)
 
 ### Zh
 
 - **Letter**: `h`
-- **Line**: `arch/nd100/local2.c:878`
+- **Line**: `arch/nd100/local2.c:943`
 - **Description**: load long from right SOREG into result BREG
-- **Used by templates**: [#143 UMUL](04-templates.md#143-UMUL)
+- **Used by templates**: [#148 UMUL](04-templates.md#148-UMUL)
 
 ### Zy
 
 - **Letter**: `y`
-- **Line**: `arch/nd100/local2.c:896`
+- **Line**: `arch/nd100/local2.c:961`
 - **Description**: load long constant into result BREG pair
-- **Used by templates**: [#93 OPLTYPE](04-templates.md#93-OPLTYPE)
+- **Used by templates**: [#97 OPLTYPE](04-templates.md#97-OPLTYPE)
 
 ### ZI
 
 - **Letter**: `I`
-- **Line**: `arch/nd100/local2.c:905`
+- **Line**: `arch/nd100/local2.c:970`
 - **Description**: AL from a B class
-- **Used by templates**: [#20 PCONV](04-templates.md#20-PCONV)
+- **Used by templates**: [#24 PCONV](04-templates.md#24-PCONV)
 
 ### Zi
 
 - **Letter**: `i`
-- **Line**: `arch/nd100/local2.c:909`
+- **Line**: `arch/nd100/local2.c:974`
 - **Description**: A1 from a B class
 
 ### ZJ
 
 - **Letter**: `J`
-- **Line**: `arch/nd100/local2.c:913`
+- **Line**: `arch/nd100/local2.c:978`
 - **Description**: long comparison
-- **Used by templates**: [#40 LT](04-templates.md#40-LT), [#41 LE](04-templates.md#41-LE), [#42 GT](04-templates.md#42-GT), [#43 GE](04-templates.md#43-GE), [#44 ULT](04-templates.md#44-ULT), [#45 ULE](04-templates.md#45-ULE), [#46 UGT](04-templates.md#46-UGT), [#47 UGE](04-templates.md#47-UGE), [#48 EQ](04-templates.md#48-EQ), [#49 NE](04-templates.md#49-NE)
+- **Used by templates**: [#44 LT](04-templates.md#44-LT), [#45 LE](04-templates.md#45-LE), [#46 GT](04-templates.md#46-GT), [#47 GE](04-templates.md#47-GE), [#48 ULT](04-templates.md#48-ULT), [#49 ULE](04-templates.md#49-ULE), [#50 UGT](04-templates.md#50-UGT), [#51 UGE](04-templates.md#51-UGE), [#52 EQ](04-templates.md#52-EQ), [#53 NE](04-templates.md#53-NE)
 
 ### ZK
 
 - **Letter**: `K`
-- **Line**: `arch/nd100/local2.c:917`
+- **Line**: `arch/nd100/local2.c:982`
 - **Description**: Store B reg
-- **Used by templates**: [#63 ASSIGN](04-templates.md#63-ASSIGN), [#75 ASSIGN](04-templates.md#75-ASSIGN)
+- **Used by templates**: [#67 ASSIGN](04-templates.md#67-ASSIGN), [#79 ASSIGN](04-templates.md#79-ASSIGN)
 
 ### Zl
 
 - **Letter**: `l`
-- **Line**: `arch/nd100/local2.c:960`
+- **Line**: `arch/nd100/local2.c:1025`
 - **Description**: small constant load: saa for -128..127, lda otherwise
-- **Used by templates**: [#81 OPLTYPE](04-templates.md#81-OPLTYPE)
+- **Used by templates**: [#85 OPLTYPE](04-templates.md#85-OPLTYPE)
 
 ### ZL
 
 - **Letter**: `L`
-- **Line**: `arch/nd100/local2.c:980`
+- **Line**: `arch/nd100/local2.c:1045`
 - **Description**: small numeric constant
 
 ### ZM
 
 - **Letter**: `M`
-- **Line**: `arch/nd100/local2.c:984`
+- **Line**: `arch/nd100/local2.c:1049`
 - **Description**: constant into char *
-- **Used by templates**: [#80 OPLTYPE](04-templates.md#80-OPLTYPE)
+- **Used by templates**: [#84 OPLTYPE](04-templates.md#84-OPLTYPE)
 
 ### ZN
 
 - **Letter**: `N`
-- **Line**: `arch/nd100/local2.c:1005`
+- **Line**: `arch/nd100/local2.c:1089`
 - **Description**: compare two long
 
 ### Zn
 
 - **Letter**: `n`
-- **Line**: `arch/nd100/local2.c:1009`
+- **Line**: `arch/nd100/local2.c:1093`
 - **Description**: struct copy with NAME/ICON (global) support
-- **Used by templates**: [#196 STASG](04-templates.md#196-STASG)
+- **Used by templates**: [#201 STASG](04-templates.md#201-STASG)
 
 ### ZU
 
 - **Letter**: `U`
-- **Line**: `arch/nd100/local2.c:1048`
+- **Line**: `arch/nd100/local2.c:1132`
 - **Description**: struct copy: NAME dest, src addr in A
-- **Used by templates**: [#197 STASG](04-templates.md#197-STASG)
+- **Used by templates**: [#202 STASG](04-templates.md#202-STASG)
 
 ### Zk
 
 - **Letter**: `k`
-- **Line**: `arch/nd100/local2.c:1084`
+- **Line**: `arch/nd100/local2.c:1168`
 - **Description**: struct copy: OREG dest, NAME src
-- **Used by templates**: [#198 STASG](04-templates.md#198-STASG)
+- **Used by templates**: [#203 STASG](04-templates.md#203-STASG)
 
 ### ZV
 
 - **Letter**: `V`
-- **Line**: `arch/nd100/local2.c:1148`
+- **Line**: `arch/nd100/local2.c:1227`
 - **Description**: B-to-B struct copy: both sides are B-relative OREGs
-- **Used by templates**: [#200 STASG](04-templates.md#200-STASG)
+- **Used by templates**: [#205 STASG](04-templates.md#205-STASG)
 
 ### ZW
 
 - **Letter**: `W`
-- **Line**: `arch/nd100/local2.c:1167`
+- **Line**: `arch/nd100/local2.c:1246`
 - **Description**: efcode struct copy: both sides hold pointers to struct
-- **Used by templates**: [#201 STASG](04-templates.md#201-STASG)
+- **Used by templates**: [#206 STASG](04-templates.md#206-STASG)
 
 ### ZP
 
 - **Letter**: `P`
-- **Line**: `arch/nd100/local2.c:1206`
+- **Line**: `arch/nd100/local2.c:1285`
 - **Description**: struct assign: src addr in A, dest is OREG
-- **Used by templates**: [#199 STASG](04-templates.md#199-STASG)
+- **Used by templates**: [#204 STASG](04-templates.md#204-STASG)
 
 ### ZO
 
 - **Letter**: `O`
-- **Line**: `arch/nd100/local2.c:1286`
+- **Line**: `arch/nd100/local2.c:1363`
 - **Description**: struct FUNARG: copy to outgoing arg area
-- **Used by templates**: [#172 FUNARG](04-templates.md#172-FUNARG)
+- **Used by templates**: [#177 FUNARG](04-templates.md#177-FUNARG)
 
 ### ZQ
 
 - **Letter**: `Q`
-- **Line**: `arch/nd100/local2.c:1325`
+- **Line**: `arch/nd100/local2.c:1402`
 - **Description**: struct assign
 
 ### Zr
 
 - **Letter**: `r`
-- **Line**: `arch/nd100/local2.c:1341`
+- **Line**: `arch/nd100/local2.c:1418`
 - **Description**: charptr diff: byte count from two SOREG charptrs
-- **Used by templates**: [#106 MINUS](04-templates.md#106-MINUS)
+- **Used by templates**: [#111 MINUS](04-templates.md#111-MINUS)
 
 ### ZY
 
 - **Letter**: `Y`
-- **Line**: `arch/nd100/local2.c:1357`
+- **Line**: `arch/nd100/local2.c:1434`
 - **Description**: BREG to BREG charptr copy (emit move if different)
-- **Used by templates**: [#67 ASSIGN](04-templates.md#67-ASSIGN)
+- **Used by templates**: [#71 ASSIGN](04-templates.md#71-ASSIGN)
 
 ### Zb
 
 - **Letter**: `b`
-- **Line**: `arch/nd100/local2.c:1370`
+- **Line**: `arch/nd100/local2.c:1447`
 - **Description**: Load byte from packed char NAME (global/static)
-- **Used by templates**: [#86 OPLTYPE](04-templates.md#86-OPLTYPE)
 
 ### Zc
 
 - **Letter**: `c`
-- **Line**: `arch/nd100/local2.c:1403`
+- **Line**: `arch/nd100/local2.c:1480`
 - **Description**: Store byte to packed char NAME (global/static)
-- **Used by templates**: [#69 ASSIGN](04-templates.md#69-ASSIGN), [#70 ASSIGN](04-templates.md#70-ASSIGN)
+- **Used by templates**: [#73 ASSIGN](04-templates.md#73-ASSIGN), [#74 ASSIGN](04-templates.md#74-ASSIGN)
 
 ### ZR
 
 - **Letter**: `R`
-- **Line**: `arch/nd100/local2.c:1447`
+- **Line**: `arch/nd100/local2.c:1524`
 - **Description**: LBYT with byte pointer offset adjustment
-- **Used by templates**: [#138 UMUL](04-templates.md#138-UMUL), [#139 UMUL](04-templates.md#139-UMUL)
+- **Used by templates**: [#143 UMUL](04-templates.md#143-UMUL), [#144 UMUL](04-templates.md#144-UMUL)
 
 ### ZS
 
 - **Letter**: `S`
-- **Line**: `arch/nd100/local2.c:1467`
+- **Line**: `arch/nd100/local2.c:1544`
 - **Description**: SBYT with byte pointer offset adjustment
-- **Used by templates**: [#71 ASSIGN](04-templates.md#71-ASSIGN)
+- **Used by templates**: [#75 ASSIGN](04-templates.md#75-ASSIGN)
 
 ### Zv
 
 - **Letter**: `v`
-- **Line**: `arch/nd100/local2.c:1488`
+- **Line**: `arch/nd100/local2.c:1565`
 - **Description**: char ptr comparison via word-by-word
-- **Used by templates**: [#28 EQ](04-templates.md#28-EQ), [#29 NE](04-templates.md#29-NE), [#56 OPLOG](04-templates.md#56-OPLOG)
+- **Used by templates**: [#32 EQ](04-templates.md#32-EQ), [#33 NE](04-templates.md#33-NE), [#60 OPLOG](04-templates.md#60-OPLOG)
 
 ### ZZ
 
 - **Letter**: `Z`
-- **Line**: `arch/nd100/local2.c:1503`
+- **Line**: `arch/nd100/local2.c:1580`
 - **Description**: compare long against 0
 
 

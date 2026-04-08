@@ -6,9 +6,9 @@
 
 Auto-generated documentation for the PCC cross-compiler targeting the ND-100 minicomputer.
 
-**Generated**: 2026-03-26 12:10
+**Generated**: 2026-04-08 15:40
 
-**Statistics**: 208 templates, 44 zzzcodes, 128 functions, 55 operators
+**Statistics**: 213 templates, 45 zzzcodes, 128 functions, 55 operators
 
 ## Table of Contents
 

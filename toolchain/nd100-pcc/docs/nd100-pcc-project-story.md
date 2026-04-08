@@ -685,9 +685,22 @@ explicitly.
 
 ## 6. Where the project is right now
 
-**Test suite:** 601 tests, 601 PASS, 0 FAIL, 0 XFAIL at compile,
-assemble, and run levels. First fully clean run since the project
-started. (As of 2026-04-08.)
+**Test suite:** 602 tests, 601 PASS, 0 FAIL, 1 intentional XFAIL
+(test 603 verifies that `(int *)char_ptr` errors out by default
+under the hardened `charptr-cast` diagnostic) at compile, assemble,
+and run levels. (As of 2026-04-08.)
+
+**Diagnostics hardening:** the pre-existing `Wcharptr_cast` warning
+("cast from char * to non-char * loses byte offset") is now an
+**error by default** as of the day-3 changes, with `-Wno-error=
+charptr-cast` available as an override. This was prompted by the
+Bug #099 episode: silent miscompilation where consumer code (the
+SMD disk driver) relied on the byte index being implicitly
+dropped. The cast is always lossy on nd100 because char* is 2
+words and other pointers are 1 word; making it an error surfaces
+the pattern at compile time instead of as silent data corruption
+at runtime. Heads-up was sent to kernel and userland teams; they
+have an audit pass to do.
 
 **Open bugs (deferred, low priority):**
 - Bug #099 -- needs a one-line kernel-side fix in
