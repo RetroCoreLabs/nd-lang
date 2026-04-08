@@ -110,6 +110,30 @@ deflab(int label)
  */
 #define MIN_NNN 62
 
+/*
+ * Emit `op ,b N' (lda/sta/ldd/std/etc) with spill awareness.
+ * If N is in the 8-bit displacement range, emit directly.
+ * Otherwise, when spill is active, redirect to the static
+ * overflow .bss area via Mode 2 indirect P-relative.
+ * Bug #105 follow-up: ZW STASG and other emit sites that
+ * directly printed `,b %d' bypassed adrput's spill check.
+ */
+static void
+emit_b_op(const char *op, int boff)
+{
+	if (boff >= -128 && boff <= 127) {
+		printf("\t%s ,b %d\n", op, boff);
+	} else if (spill_active && boff < -(spill_near_limit)) {
+		int adj = spill_p2max + boff;
+		printf("\t%s i [.word " STABLBL "_ovf+0%o]\n",
+		    op, spill_label, adj);
+	} else {
+		comperr("emit_b_op: %s offset %d out of range "
+		    "(spill_active=%d, near_limit=%d)",
+		    op, boff, spill_active, spill_near_limit);
+	}
+}
+
 void
 prologue(struct interpass_prolog *ipp)
 {
@@ -1258,7 +1282,7 @@ zzzcode(NODE *p, int c)
 			src_ptr_off = (int)getlval(getlr(p, 'R'));
 
 			/* Phase 1: deref source ptr, copy to scratch area */
-			printf("\tlda ,b %d\n", src_ptr_off);
+			emit_b_op("lda", src_ptr_off);
 			printf("\tcopy sa dx\n");
 			{
 				int xbase = 0;
@@ -1269,7 +1293,7 @@ zzzcode(NODE *p, int c)
 				}
 			}
 			/* Phase 2: deref dest ptr, copy from scratch area */
-			printf("\tlda ,b %d\n", dst_ptr_off);
+			emit_b_op("lda", dst_ptr_off);
 			printf("\tcopy sa dx\n");
 			{
 				int xbase = 0;

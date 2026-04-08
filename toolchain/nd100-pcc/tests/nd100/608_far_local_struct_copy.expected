@@ -1,0 +1,106 @@
+	.file "608_far_local_struct_copy.c"
+	.text
+	.comm LL252_ovf,0166
+	.globl _test
+_test:
+	ldt [.word 0177 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 0177
+	jmp L254
+L255:
+L251:
+L254:
+	copy sb da
+	sub [.word 0265]
+	jmp L256
+L256:
+	sta i [.word LL252_ovf+03]		# reg-mem int 
+	lda i [.word LL252_ovf+03]		# opltype oreg
+	sta i [.word LL252_ovf+02]		# reg-mem int 
+	lda [.word _src]		# opltype
+	sta i [.word LL252_ovf+01]		# reg-mem int 
+	lda i [.word LL252_ovf+01]
+	copy sa dx
+	lda ,x 0
+	sta ,b -128
+	lda ,x 1
+	sta ,b -127
+	lda ,x 2
+	sta ,b -126
+	lda ,x 3
+	sta ,b -125
+	lda ,x 4
+	sta ,b -124
+	lda ,x 5
+	sta ,b -123
+	lda i [.word LL252_ovf+02]
+	copy sa dx
+	lda ,b -128
+	sta ,x 0
+	lda ,b -127
+	sta ,x 1
+	lda ,b -126
+	sta ,x 2
+	lda ,b -125
+	sta ,x 3
+	lda ,b -124
+	sta ,x 4
+	lda ,b -123
+	sta ,x 5
+	ldx i [.word LL252_ovf+03]		# opltype oreg
+	ldt ,x 0		# umul
+	lda i [.word _src]		# opltype name
+	skp dt ueq sa
+	jmp i [.word L257 ]
+	jmp L258
+L258:
+	saa 01		# opltype char con
+	sta i [.word LL252_ovf+00]		# reg-mem int 
+	jmp i [.word L253 ]
+L257:
+	ldx i [.word LL252_ovf+03]		# opltype oreg
+	ldt ,x 5		# umul
+	lda i [.word _src+05]		# opltype name
+	skp dt ueq sa
+	jmp i [.word L259 ]
+	jmp L260
+L260:
+	saa 02		# opltype char con
+	sta i [.word LL252_ovf+00]		# reg-mem int 
+	jmp i [.word L253 ]
+L259:
+	stz i [.word LL252_ovf+00]		# 0->mem int
+	jmp i [.word L253 ]
+L253:
+	lda i [.word LL252_ovf+00]		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L264
+L267:
+L263:
+L264:
+	saa 013		# opltype char con
+	sta i [.word _src]		# reg-mem int 
+	saa 026		# opltype char con
+	sta i [.word _src+01]		# reg-mem int 
+	saa 041		# opltype char con
+	sta i [.word _src+02]		# reg-mem int 
+	saa 054		# opltype char con
+	sta i [.word _src+03]		# reg-mem int 
+	saa 067		# opltype char con
+	sta i [.word _src+04]		# reg-mem int 
+	saa 0102		# opltype char con
+	sta i [.word _src+05]		# reg-mem int 
+	jpl i [.word _test]
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L265 ]
+L265:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.comm _src,06
