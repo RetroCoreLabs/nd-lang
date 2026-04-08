@@ -1,0 +1,182 @@
+	.file "606_float_via_struct_ptr.c"
+	.text
+	.globl _is_int
+_is_int:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L250
+L253:
+L249:
+L250:
+	ldx ,b 2		# opltype oreg
+	ldf ,x 0		# umul float
+	stf ,b -21		# fp store oreg
+	ldf ,b -21
+	stf ,b -6		# fp store oreg
+	ldf ,b -6
+	dnz -020
+	copy sa dd
+	rclr da
+	bskp zro 070 dd
+	radd cm1 cld ad1 sa da
+	std ,b -8
+	# reg-mem long
+	ldx ,b 2		# opltype oreg
+	ldf ,x 0		# umul float
+	stf ,b -24		# fp store oreg
+	ldf ,b -24
+	stf ,b -12		# fp store oreg
+	lda ,b -8
+	nlz 020
+	stf ,b -63
+	lda ,b -7
+	nlz 020
+	bskp one 0170 dt
+	jmp L254
+	fad i [.word L252 ]
+L254:
+	stf ,b -60
+	ldf ,b -63
+	fmu i [.word L252 ]
+	fad ,b -60
+	jmp L256
+L252:
+	.word 040021
+	.word 0100000
+	.word 0
+L256:
+	stf ,b -15		# fp store oreg
+	ldf ,b -15		# fp load oreg
+	fsb ,b -12	# fp cmp
+	skp dt eql 0
+	jmp i [.word L255 ]
+	skp da eql 0
+	jmp i [.word L255 ]
+	skp dd eql 0
+	jmp i [.word L255 ]
+	jmp L258
+L258:
+	saa 01		# opltype char con
+	sta ,b -16		# reg-mem int 
+	jmp i [.word L251 ]
+L255:
+	stz ,b -16		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -16		# opltype oreg
+	jmp i [.word cret ]
+	.globl _store_double
+_store_double:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L260
+L263:
+L259:
+L260:
+	ldx ,b 2		# opltype oreg
+	ldf ,x 0		# umul float
+	stf ,b -12		# fp store oreg
+	ldf ,b -12
+	stf ,b -6		# fp store oreg
+	ldf ,b -6
+	dnz -020
+	copy sa dd
+	rclr da
+	bskp zro 070 dd
+	radd cm1 cld ad1 sa da
+	std ,b -3
+	# reg-mem long
+	ldd ,b -3
+	ldt [.word 00]
+	ldx [.word 05 ]
+	jmp L262
+L262:
+	skp dd eql sx
+	jmp i [.word L264 ]
+	skp da ueq st
+	jmp i [.word L265 ]
+	jmp L266
+L264:
+L266:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L261 ]
+L265:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L261 ]
+L261:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+L275:
+	.word 040003
+	.word 0120000
+	.word 00
+L281:
+	.word 040003
+	.word 0130000
+	.word 00
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L270
+L273:
+L269:
+L270:
+	ldf i [.word L275]		# fp load name
+	jmp L272
+L272:
+	stf ,b -5		# fp store oreg
+	stz ,b -2		# 0->mem int
+	copy sb da
+	aaa -(05)
+	sta ,b -63
+	jpl i [.word _store_double]
+	skp da ueq 0
+	jmp i [.word L277 ]
+	jmp L274
+L274:
+	saa 01		# opltype char con
+	sta ,b -6		# reg-mem int 
+	jmp i [.word L271 ]
+L277:
+	copy sb da
+	aaa -(05)
+	sta ,b -63
+	jpl i [.word _is_int]
+	sat 01		# opltype char con
+	skp da ueq st
+	jmp i [.word L279 ]
+	jmp L276
+L276:
+	saa 02		# opltype char con
+	sta ,b -6		# reg-mem int 
+	jmp i [.word L271 ]
+L279:
+	ldf i [.word L281]		# fp load name
+	jmp L278
+L278:
+	stf ,b -5		# fp store oreg
+	copy sb da
+	aaa -(05)
+	sta ,b -63
+	jpl i [.word _is_int]
+	skp da ueq 0
+	jmp i [.word L283 ]
+	jmp L280
+L280:
+	saa 03		# opltype char con
+	sta ,b -6		# reg-mem int 
+	jmp i [.word L271 ]
+L283:
+	stz ,b -6		# 0->mem int
+	jmp i [.word L271 ]
+L271:
+	lda ,b -6		# opltype oreg
+	jmp i [.word cret ]

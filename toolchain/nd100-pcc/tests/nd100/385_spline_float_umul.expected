@@ -44,10 +44,10 @@ L269:
 	radd sa dx	# opsimp
 	ldf ,x 0
 	stf ,b -9		# fp store oreg
-	ldt [.word _y+024]		# opltype
+	ldx [.word _y+024]		# opltype
 	saa 03		# opltype char con
 	mpy ,b 2
-	radd sa dt	# opsimp
+	radd sa dx	# opsimp
 	ldf ,x 0		# umul float
 	stf ,b -60		# fp store oreg
 	ldf ,b -60
@@ -61,10 +61,10 @@ L269:
 	radd sa dx	# opsimp
 	ldf ,x 0
 	stf ,b -15		# fp store oreg
-	ldt [.word _x+024]		# opltype
+	ldx [.word _x+024]		# opltype
 	saa 03		# opltype char con
 	mpy ,b 2
-	radd sa dt	# opsimp
+	radd sa dx	# opsimp
 	ldf ,x 0		# umul float
 	stf ,b -63		# fp store oreg
 	ldf ,b -63
@@ -78,10 +78,10 @@ L269:
 	ldf ,b -24		# fp load oreg
 	fdv ,b -21		# fp div
 	stf ,b -5		# fp store oreg
-	ldt [.word _y+024]		# opltype
+	ldx [.word _y+024]		# opltype
 	saa 03		# opltype char con
 	mpy ,b -2
-	radd sa dt	# opsimp
+	radd sa dx	# opsimp
 	ldf ,x 0		# umul float
 	stf ,b -66		# fp store oreg
 	ldf ,b -66
@@ -95,10 +95,10 @@ L269:
 	radd sa dx	# opsimp
 	ldf ,x 0
 	stf ,b -30		# fp store oreg
-	ldt [.word _x+024]		# opltype
+	ldx [.word _x+024]		# opltype
 	saa 03		# opltype char con
 	mpy ,b 2
-	radd sa dt	# opsimp
+	radd sa dx	# opsimp
 	ldf ,x 0		# umul float
 	stf ,b -69		# fp store oreg
 	ldf ,b -69
@@ -175,10 +175,10 @@ L280:
 	radd sa dx	# opsimp
 	ldf ,x 0
 	stf ,b -45		# fp store oreg
-	ldt [.word _x+024]		# opltype
+	ldx [.word _x+024]		# opltype
 	saa 03		# opltype char con
 	mpy ,b -36
-	radd sa dt	# opsimp
+	radd sa dx	# opsimp
 	ldf ,x 0		# umul float
 	stf i [.word LL276_ovf+017]		# fp store oreg
 	ldf i [.word LL276_ovf+017]
@@ -186,10 +186,10 @@ L280:
 	ldf ,b -48		# fp load oreg
 	fsb ,b -45		# fp sub
 	stf ,b -16		# fp store oreg
-	ldt [.word _x+024]		# opltype
+	ldx [.word _x+024]		# opltype
 	saa 03		# opltype char con
 	mpy ,b -36
-	radd sa dt	# opsimp
+	radd sa dx	# opsimp
 	ldf ,x 0		# umul float
 	stf i [.word LL276_ovf+014]		# fp store oreg
 	ldf i [.word LL276_ovf+014]
@@ -368,10 +368,10 @@ L299:
 L301:
 	lda ,b -37		# opltype oreg
 	sta ,b -32		# reg-mem int 
-	ldt [.word _x+024]		# opltype
+	ldx [.word _x+024]		# opltype
 	saa 03		# opltype char con
 	mpy ,b -36
-	radd sa dt	# opsimp
+	radd sa dx	# opsimp
 	ldf ,x 0		# umul float
 	stf i [.word LL276_ovf+011]		# fp store oreg
 	ldf i [.word LL276_ovf+011]
@@ -405,10 +405,10 @@ L290:
 	radd sa dx	# opsimp
 	ldf ,x 0
 	stf i [.word LL276_ovf+0110]		# fp store oreg
-	ldt [.word _x+024]		# opltype
+	ldx [.word _x+024]		# opltype
 	saa 03		# opltype char con
 	mpy ,b -36
-	radd sa dt	# opsimp
+	radd sa dx	# opsimp
 	ldf ,x 0		# umul float
 	stf i [.word LL276_ovf+06]		# fp store oreg
 	ldf i [.word LL276_ovf+06]
@@ -449,10 +449,10 @@ L309:
 	ldf i [.word LL276_ovf+063]		# fp load oreg
 	fmu i [.word LL276_ovf+066]		# fp mul
 	stf i [.word LL276_ovf+060]		# fp store oreg
-	ldt i [.word _r]		# opltype name
+	ldx i [.word _r]		# opltype name
 	saa 03		# opltype char con
 	mpy ,b -36
-	radd sa dt	# opsimp
+	radd sa dx	# opsimp
 	ldf ,x 0		# umul float
 	stf i [.word LL276_ovf+03]		# fp store oreg
 	ldf i [.word LL276_ovf+03]
@@ -469,10 +469,10 @@ L309:
 	stf i [.word LL276_ovf+041]		# fp store oreg
 	ldf ,b -35
 	stf i [.word LL276_ovf+036]		# fp store oreg
-	ldt i [.word _diag]		# opltype name
+	ldx i [.word _diag]		# opltype name
 	saa 03		# opltype char con
 	mpy ,b -36
-	radd sa dt	# opsimp
+	radd sa dx	# opsimp
 	ldf ,x 0		# umul float
 	stf i [.word LL276_ovf+00]		# fp store oreg
 	jmp LF0

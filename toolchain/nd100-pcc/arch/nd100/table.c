@@ -1491,11 +1491,17 @@ struct optab table[] = {
 
 /* @doc double dereference (LDF loads 3 words into TAD)
  * @example double d = *dp;
+ *
+ * NLEFT(RegX) forces the address into X so adrput emits the
+ * `,x N' addressing form (Bug #102: without it, the allocator
+ * could put the pointer in A but adrput still emits ,x because
+ * NSL/NREG don't constrain the OREG base, leaving X stale and
+ * the LDF reading from random memory).
  */
 { UMUL,	INCREG,
-	SANY,	TANY,
+	SAREG,	TPOINT,
 	SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
-		NEEDS(NREG(C,1), NSL(C), NRES(RegADT)),	RESC1,
+		NEEDS(NREG(C,1), NSL(C), NLEFT(RegX), NRES(RegADT)),	RESC1,
 		"	ldf AR		# umul float\n", },
 
 /* @doc long dereference (load 2 words into BREG pair)
