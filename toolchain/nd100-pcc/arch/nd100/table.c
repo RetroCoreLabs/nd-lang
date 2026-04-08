@@ -226,6 +226,17 @@ struct optab table[] = {
  * @example long l = (long)d;
  */
 { SCONV,	INBREG,
+	SOREG|SNAME,	TFLOAT|TDOUBLE|TLDOUBLE,
+	SBREG,	TLONG|TULONG,
+		NEEDS(NREG(B,1), NEVER(RegT), NRES(RegAD)),	RESC1,
+		"	ldf AL\n"
+		"	dnz -020\n"
+		"	copy sa dd\n"
+		"	rclr da\n"
+		"	bskp zro 070 dd\n"
+		"	  radd cm1 cld ad1 sa da\n", },
+
+{ SCONV,	INBREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SBREG,	TLONG|TULONG,
 		NEEDS(NREG(B,1), NLEFT(RegADT), NRES(RegAD)),	RESC1,

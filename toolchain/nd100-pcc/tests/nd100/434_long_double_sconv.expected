@@ -1,3 +1,110 @@
 	.file "434_long_double_sconv.c"
 	.text
-COMPILER_ERROR
+	.globl _truncates_exact
+_truncates_exact:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L254
+L257:
+L253:
+L254:
+	ldf ,b 2
+	stf ,b -9		# fp store oreg
+	ldf ,b -9
+	dnz -020
+	copy sa dd
+	rclr da
+	bskp zro 070 dd
+	radd cm1 cld ad1 sa da
+	std ,b -3
+	# reg-mem long
+	ldd ,b -3
+	std i [.word _glob_l]
+	# reg-mem long
+	ldf ,b 2
+	stf i [.word _glob_d]		# fp store name
+	jmp L256
+L256:
+	ldf i [.word _glob_d]
+	dnz -020
+	copy sa dd
+	rclr da
+	bskp zro 070 dd
+	radd cm1 cld ad1 sa da
+	std ,b -12
+	# reg-mem long
+	ldd ,b -3
+	ldt ,b -12
+	ldx ,b -11
+	skp dd eql sx
+	jmp i [.word L259 ]
+	skp da eql st
+	jmp i [.word L259 ]
+	jmp L260
+L258:
+L260:
+	saa 01		# opltype char con
+	sta ,b -4		# reg-mem int 
+	jmp i [.word L261 ]
+L259:
+	stz ,b -4		# 0->mem int
+L261:
+	lda ,b -4		# opltype oreg
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L255 ]
+L255:
+	lda ,b -13		# opltype oreg
+	jmp i [.word cret ]
+L273:
+	.word 040003
+	.word 0120000
+	.word 00
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L266
+L269:
+L265:
+L266:
+	ldf i [.word L273]		# fp load name
+	jmp L268
+L268:
+	stf ,b -63
+	jpl i [.word _truncates_exact]
+	sat 01		# opltype char con
+	skp da ueq st
+	jmp i [.word L271 ]
+	jmp L270
+L270:
+	saa 01		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L267 ]
+L271:
+	ldd i [.word _glob_l]
+	ldt [.word 00]
+	ldx [.word 05 ]
+	jmp L272
+L272:
+	skp dd eql sx
+	jmp i [.word L274 ]
+	skp da ueq st
+	jmp i [.word L275 ]
+	jmp L276
+L274:
+L276:
+	saa 02		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L267 ]
+L275:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L267 ]
+L267:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.comm _glob_d,03
+	.comm _glob_l,02

@@ -389,6 +389,29 @@ clocal(P1ND *p)
 			     BTYPE(rc->n_left->n_type) == UCHAR)) {
 				extract_to_temp(&p->n_right);
 			}
+			/*
+			 * SCONV(double->long) lives in AD which overlaps
+			 * the TAD triple a sibling double operand needs.
+			 * Extract such SCONV to a TEMP long so the
+			 * comparison sees an OREG long instead.
+			 * (XFAIL 434 / 435 — long vs double COLORMAP.)
+			 */
+			if (lc && lc->n_op == SCONV &&
+			    (lc->n_type == LONG || lc->n_type == ULONG) &&
+			    lc->n_left &&
+			    (lc->n_left->n_type == FLOAT ||
+			     lc->n_left->n_type == DOUBLE ||
+			     lc->n_left->n_type == LDOUBLE)) {
+				extract_to_temp(&p->n_left);
+			}
+			if (rc && rc->n_op == SCONV &&
+			    (rc->n_type == LONG || rc->n_type == ULONG) &&
+			    rc->n_left &&
+			    (rc->n_left->n_type == FLOAT ||
+			     rc->n_left->n_type == DOUBLE ||
+			     rc->n_left->n_type == LDOUBLE)) {
+				extract_to_temp(&p->n_right);
+			}
 		}
 		break;
 
@@ -544,15 +567,17 @@ clocal(P1ND *p)
 			extract_to_temp(&p->n_left);
 		}
 		/*
-		 * Double -> int: extract double operand to TEMP
-		 * so it's loaded from memory via LDF before DNZ.
+		 * Double -> int/long: extract double operand to TEMP
+		 * so it's loaded from a B-relative OREG via LDF.
+		 * For long target this also avoids the X-relative
+		 * OREG codegen pitfall in the SCONV double->long
+		 * SOREG template (XFAIL 434/435).
 		 */
 		l = p->n_left;
 		if ((l->n_type == FLOAT || l->n_type == DOUBLE ||
 		    l->n_type == LDOUBLE) &&
-		    (p->n_type <= UNSIGNED) &&
-		    l->n_op != OREG && l->n_op != NAME &&
-		    l->n_op != TEMP) {
+		    (p->n_type <= ULONG) &&
+		    l->n_op != NAME && l->n_op != TEMP) {
 			extract_to_temp(&p->n_left);
 		}
 		break;
