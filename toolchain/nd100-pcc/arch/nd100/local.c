@@ -227,6 +227,43 @@ clocal(P1ND *p)
 
 	case STASG:
 		/*
+		 * *to = *from struct copy via pointer dereference.
+		 * trees.c builds the LHS as UMUL(addr_of_dest_ptr)
+		 * because the LHS is the struct lvalue.  Pass2's
+		 * shumul folds the inner UMUL into an OREG that
+		 * unfortunately uses the pointer storage's stack
+		 * offset as the OREG offset, which the existing ZV
+		 * stack-to-stack template then treats as the struct
+		 * location.  The result is silent miscompilation:
+		 * the destination is dropped, the source is read
+		 * from the pointer slot, and the data lands in the
+		 * prologue/locals area.  (Bug #101.)
+		 *
+		 * Fix: strip the LHS UMUL (so the LHS is just the
+		 * pointer-storage OREG) and force both sides through
+		 * TEMPs so they become (TEMP, 0) OREGs that don't
+		 * collide with stack-local offsets.  The ZW template
+		 * (extended to accept TPOINT below in table.c) then
+		 * matches and emits a proper two-phase pointer-deref
+		 * struct copy.
+		 */
+		if (p->n_left->n_op == UMUL && p->n_left->n_left &&
+		    p->n_left->n_left->n_op == UMUL) {
+			P1ND *kept;
+
+			/* Strip the outer UMUL: keep the address. */
+			kept = p->n_left->n_left;
+			p->n_left->n_left = NULL;
+			p1nfree(p->n_left);
+			p->n_left = kept;
+			extract_to_temp(&p->n_left);
+			if (p->n_right && p->n_right->n_op != TEMP &&
+			    p->n_right->n_op != REG &&
+			    p->n_right->n_op != NAME &&
+			    p->n_right->n_op != ICON)
+				extract_to_temp(&p->n_right);
+		}
+		/*
 		 * Chain struct assignment: z = y = x becomes
 		 *   STASG(z, STASG(y, &x)).
 		 * Pass2 has no template for STASG-of-STASG.  Split

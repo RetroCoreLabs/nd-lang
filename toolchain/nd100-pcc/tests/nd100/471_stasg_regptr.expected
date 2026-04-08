@@ -9,35 +9,35 @@ _gstat:
 L255:
 L251:
 L252:
-	ldt ,b 2		# opltype oreg
+	lda ,b 2		# opltype oreg
+	sta ,b -2		# reg-mem int 
 	lda [.word _zero]		# opltype
+	sta ,b -3		# reg-mem int 
 	copy sa dx
 	lda ,x 0
-	copy sx dd
-	copy st dx
-	sta ,x 0
-	copy sd dx
+	sta ,b -63
 	lda ,x 1
-	copy sx dd
-	copy st dx
-	sta ,x 1
-	copy sd dx
+	sta ,b -62
 	lda ,x 2
-	copy sx dd
-	copy st dx
-	sta ,x 2
-	copy sd dx
+	sta ,b -61
 	lda ,x 3
-	copy sx dd
-	copy st dx
+	sta ,b -60
+	lda ,b -2
+	copy sa dx
+	lda ,b -63
+	sta ,x 0
+	lda ,b -62
+	sta ,x 1
+	lda ,b -61
+	sta ,x 2
+	lda ,b -60
 	sta ,x 3
-	copy sd dx
 	ldx ,b 2		# opltype oreg
 	lda ,x 0		# umul
-	sta ,b -2		# reg-mem int 
+	sta ,b -4		# reg-mem int 
 	jmp i [.word L253 ]
 L253:
-	lda ,b -2		# opltype oreg
+	lda ,b -4		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:

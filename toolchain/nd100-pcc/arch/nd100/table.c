@@ -1969,7 +1969,7 @@ struct optab table[] = {
  * @example *dst_ptr = *src_ptr;
  */
 { STASG,	FOREFF,
-	SOREG,	TWORD,
+	SOREG,	TWORD|TPOINT,
 	SOREG,	TANY,
 		NEEDS(NEVER(RegA), NEVER(RegX)),	0,
 		"ZW", },
