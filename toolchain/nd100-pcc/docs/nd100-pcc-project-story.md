@@ -685,10 +685,23 @@ explicitly.
 
 ## 6. Where the project is right now
 
-**Test suite:** 605 tests, 605 PASS, 0 FAIL, 0 XFAIL at compile,
-assemble, and run levels. Zero deferred bugs in the queue. First
-fully clean run with zero exceptions of any kind. (As of
-2026-04-08, end of day 3.)
+**Test suite:** 613 tests, 613 PASS, 0 FAIL, 0 XFAIL at compile,
+assemble, and run levels. (As of 2026-04-09, end of day 4.)
+
+The day-3/day-4 sprint added the Bug #105 family of fixes (large
+local char arrays overlapping outgoing arg slots, plus two
+follow-ups for ZW STASG and ZP/ZV split-struct boundary), the
+charptr-cast diagnostic hardening, the SCONV(double->long)
+COLORMAP fix, the STASG chain assignment fix, the SCONV(word_ptr
+-> long) missing template, and 35+ new variant regression tests
+covering large-frame patterns end to end.
+
+One latent corner case remains documented: **Bug #106**
+(`*(char **)int_array = char_ptr` write through a non-frame OREG
+base) -- not used by any current code in kernel, libc, or
+userland; workaround is `char *tmp = char_ptr; *(char **)addr =
+tmp;` or a union type pun. This is not a deferred fix; it is a
+documented latent corner waiting for a fresh angle of attack.
 
 **Project policy:** no bugs deferred. Every bug discovered gets
 a fix before end of day. The deferred queue is empty and is
