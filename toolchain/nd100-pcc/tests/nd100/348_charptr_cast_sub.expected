@@ -23,12 +23,12 @@ L250:
 	copy sa dt
 	stt ,b -10
 	stx ,b -9
-	ldd ,b -10
-	std ,b -12
 	ldd ,b -4
+	std ,b -12
+	ldd ,b -12
 	std ,b -14
 	# reg-mem long
-	ldd ,b -12
+	ldd ,b -10
 	std ,b -16
 	# reg-mem long
 	lda ,b -14

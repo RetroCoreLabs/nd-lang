@@ -128,7 +128,7 @@ L290:
 	jmp L292
 L292:
 	saa 01		# opltype char con
-	sta ,b -19		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	jmp i [.word L291 ]
 L295:
 	ldt ,b -5
@@ -141,7 +141,7 @@ L295:
 	jmp L294
 L294:
 	saa 02		# opltype char con
-	sta ,b -19		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	jmp i [.word L291 ]
 L297:
 	ldt ,b -7
@@ -154,7 +154,7 @@ L297:
 	jmp L296
 L296:
 	saa 03		# opltype char con
-	sta ,b -19		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	jmp i [.word L291 ]
 L299:
 	ldt ,b -7
@@ -168,7 +168,7 @@ L299:
 	jmp L298
 L298:
 	saa 04		# opltype char con
-	sta ,b -19		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	jmp i [.word L291 ]
 L301:
 	ldt ,b -9
@@ -181,7 +181,7 @@ L301:
 	jmp L300
 L300:
 	saa 05		# opltype char con
-	sta ,b -19		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	jmp i [.word L291 ]
 L303:
 	ldt ,b -9
@@ -204,16 +204,12 @@ L303:
 	jmp L302
 L302:
 	saa 06		# opltype char con
-	sta ,b -19		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	jmp i [.word L291 ]
 L305:
-	ldd ,b -5
-	std ,b -12
-	ldd ,b -12
-	std ,b -14
 	ldt ,b -3
 	ldx ,b -2
-	ldd ,b -14
+	ldd ,b -5
 	skp dx eql sd
 	jmp i [.word L307 ]
 	skp dt eql sa
@@ -222,16 +218,12 @@ L305:
 L304:
 L306:
 	saa 07		# opltype char con
-	sta ,b -19		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	jmp i [.word L291 ]
 L307:
-	ldd ,b -7
-	std ,b -16
-	ldd ,b -16
-	std ,b -18
 	ldt ,b -5
 	ldx ,b -4
-	ldd ,b -18
+	ldd ,b -7
 	skp dx eql sd
 	jmp i [.word L309 ]
 	skp dt eql sa
@@ -240,16 +232,12 @@ L307:
 L308:
 L310:
 	saa 010		# opltype char con
-	sta ,b -19		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	jmp i [.word L291 ]
 L309:
-	ldd ,b -9
-	std ,b -22
-	ldd ,b -22
-	std ,b -24
 	ldt ,b -3
 	ldx ,b -2
-	ldd ,b -24
+	ldd ,b -9
 	skp dx eql sd
 	jmp i [.word L311 ]
 	skp dt eql sa
@@ -258,13 +246,13 @@ L309:
 L312:
 L314:
 	saa 011		# opltype char con
-	sta ,b -19		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	jmp i [.word L291 ]
 L311:
-	stz ,b -19		# 0->mem int
+	stz ,b -10		# 0->mem int
 	jmp i [.word L291 ]
 L291:
-	lda ,b -19		# opltype oreg
+	lda ,b -10		# opltype oreg
 	jmp i [.word cret ]
 	.data
 L285:

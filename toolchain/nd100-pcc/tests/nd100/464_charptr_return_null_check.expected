@@ -39,44 +39,30 @@ L260:
 	jpl i [.word _get_ptr]
 	stt ,b -3
 	stx ,b -2
-	stz ,b -6
-	stz ,b -5	# 0->mem charptr
+	ldd ,b -3
+	std ,b -6
 	ldd ,b -6
-	std ,b -8
-	ldt ,b -3
-	ldx ,b -2
-	ldd ,b -8
-	skp dx eql sd
+	skp da eql 0
 	jmp i [.word L265 ]
-	skp dt eql sa
-	jmp i [.word L265 ]
-	jmp L264
+	jmp L262
 L262:
-L264:
 	saa 01		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L261 ]
 L265:
-	stz ,b -12
-	stz ,b -11	# 0->mem charptr
-	ldd ,b -12
-	std ,b -14
-	ldt ,b -3
-	ldx ,b -2
-	ldd ,b -14
-	skp dx eql sd
-	jmp i [.word L266 ]
-	skp dt ueq sa
+	ldd ,b -3
+	std ,b -10
+	ldd ,b -10
+	skp da ueq 0
 	jmp i [.word L267 ]
-	jmp L268
-L266:
-L268:
-	stz ,b -9		# 0->mem int
+	jmp L264
+L264:
+	stz ,b -7		# 0->mem int
 	jmp i [.word L261 ]
 L267:
 	saa 02		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L261 ]
 L261:
-	lda ,b -9		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]

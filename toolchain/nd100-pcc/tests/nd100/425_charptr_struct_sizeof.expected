@@ -24,12 +24,12 @@ L250:
 	jpl i [.word cptr_add ]
 	stt ,b -12
 	stx ,b -11
-	ldd ,b -12
+	ldd ,b -3
 	std ,b -14
 L255:
-	ldt ,b -3
-	ldx ,b -2
-	ldd ,b -14
+	ldt ,b -14
+	ldx ,b -13
+	ldd ,b -12
 	skp da mgre st
 	jmp i [.word L257 ]
 	skp dt mgre sa

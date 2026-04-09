@@ -9,29 +9,22 @@ _foo:
 L253:
 L249:
 L250:
-	stz ,b -4
-	stz ,b -3	# 0->mem charptr
+	ldd ,b 2
+	std ,b -4
 	ldd ,b -4
-	std ,b -6
-	ldt ,b 2
-	ldx ,b 3
-	ldd ,b -6
-	skp dx eql sd
+	skp da eql 0
 	jmp i [.word L255 ]
-	skp dt eql sa
-	jmp i [.word L255 ]
-	jmp L254
+	jmp L252
 L252:
-L254:
 	saa 052		# opltype char con
-	sta ,b -7		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L251 ]
 L255:
 	saa 01		# opltype char con
-	sta ,b -7		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -7		# opltype oreg
+	lda ,b -5		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:

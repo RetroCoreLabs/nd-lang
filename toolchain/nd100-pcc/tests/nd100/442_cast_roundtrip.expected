@@ -29,13 +29,9 @@ L252:
 	stx ,b -9
 	ldd ,b -10
 	std ,b -5
-	ldd ,b -5
-	std ,b -12
-	ldd ,b -12
-	std ,b -14
 	ldt ,b -3
 	ldx ,b -2
-	ldd ,b -14
+	ldd ,b -5
 	skp dx eql sd
 	jmp i [.word L254 ]
 	skp dt ueq sa
@@ -44,7 +40,7 @@ L252:
 L254:
 L256:
 	saa 01		# opltype char con
-	sta ,b -15		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L257:
 	ldt ,b -5
@@ -57,13 +53,13 @@ L257:
 	jmp L258
 L258:
 	saa 02		# opltype char con
-	sta ,b -15		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L259:
-	stz ,b -15		# 0->mem int
+	stz ,b -11		# 0->mem int
 	jmp i [.word L253 ]
 L253:
-	lda ,b -15		# opltype oreg
+	lda ,b -11		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_funcptr_through_int
 _test_funcptr_through_int:

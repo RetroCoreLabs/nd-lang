@@ -28,26 +28,24 @@ L252:
 	ldx ,b -7
 	saa 00		# opltype char con
 	sbyt
-	ldd ,b 2
-	std ,b -12
 	ldd ,b -8
+	std ,b -12
+	# reg-mem long
+	ldd ,b 2
 	std ,b -14
 	# reg-mem long
-	ldd ,b -12
-	std ,b -16
-	# reg-mem long
-	lda ,b -14
-	sub ,b -16
+	lda ,b -12
+	sub ,b -14
 	radd sa da
 	sta ,b -63
-	lda ,b -13
-	sub ,b -15
+	lda ,b -11
+	sub ,b -13
 	add ,b -63
 	sta ,b -10		# reg-mem int 
-	sta ,b -17		# reg-mem int 
+	sta ,b -15		# reg-mem int 
 	jmp i [.word L253 ]
 L253:
-	lda ,b -17		# opltype oreg
+	lda ,b -15		# opltype oreg
 	jmp i [.word cret ]
 	.globl __doprnt
 __doprnt:

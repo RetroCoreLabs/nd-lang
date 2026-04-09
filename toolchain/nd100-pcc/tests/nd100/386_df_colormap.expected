@@ -252,23 +252,21 @@ L328:
 	copy st dx
 	std ,x 14
 	# reg-mem long
-	stz i [.word LL310_ovf+012]
-	stz i [.word LL310_ovf+013]	# 0->mem charptr
-	ldd i [.word LL310_ovf+012]
-	std i [.word LL310_ovf+02]
 	ldd ,b 2
 	std ,b -128
 	jpl i [.word _getmntpt]
-	stt ,b -120
-	stx ,b -119
+	copy st da
+	copy sx dd
+	std i [.word LL310_ovf+02]
 	ldd i [.word LL310_ovf+02]
-	skp dx eql sd
+	std ,b -120
+	ldd i [.word LL310_ovf+02]
+	std i [.word LL310_ovf+012]
+	ldd i [.word LL310_ovf+012]
+	skp da eql 0
 	jmp i [.word L327 ]
-	skp dt eql sa
-	jmp i [.word L327 ]
-	jmp L332
+	jmp L330
 L330:
-L332:
 	ldt [.word L329]
 	rclr dx
 	stt ,b -120
@@ -292,8 +290,8 @@ L327:
 	rclr dx
 	copy sa dt
 	lda [.word 0216]
-	jmp L334
-L334:
+	jmp L332
+L332:
 	# opltype char con
 	jpl i [.word cptr_add ]
 	stt ,b -126
@@ -317,10 +315,10 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L336
+	jmp L334
 L337:
 L333:
-L336:
+L334:
 	stz ,b -2		# 0->mem int
 	jmp i [.word L335 ]
 L335:

@@ -17,14 +17,10 @@ L250:
 	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
-	ldd ,b -5
-	std ,b -8
-	ldd ,b -8
-	std ,b -10
 L255:
 	ldt ,b -3
 	ldx ,b -2
-	ldd ,b -10
+	ldd ,b -5
 	skp da mgre st
 	jmp i [.word L257 ]
 	skp dt mgre sa
@@ -52,7 +48,7 @@ L254:
 	jmp i [.word L259 ]
 	jmp L256
 L256:
-	stz ,b -11		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L251 ]
 L259:
 	ldt ,b -3
@@ -64,10 +60,10 @@ L259:
 	jmp i [.word L255 ]
 L257:
 	saa 01		# opltype char con
-	sta ,b -11		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -11		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:

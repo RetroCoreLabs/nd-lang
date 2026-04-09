@@ -19,12 +19,14 @@ L250:
 	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
-	ldd ,b -4
-	std ,b -8
 	ldx ,b 2		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
-	ldd ,b -8
+	stt ,b -8
+	stx ,b -7
+	ldt ,b -8
+	ldx ,b -7
+	ldd ,b -4
 	skp da mgre st
 	jmp i [.word L255 ]
 	skp dt mgre sa
@@ -65,12 +67,14 @@ L262:
 	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
-	ldd ,b -4
-	std ,b -8
 	ldx ,b 2		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
-	ldd ,b -8
+	stt ,b -8
+	stx ,b -7
+	ldt ,b -8
+	ldx ,b -7
+	ldd ,b -4
 	skp da mgre st
 	jmp i [.word L267 ]
 	skp dt mgre sa
@@ -111,12 +115,14 @@ L274:
 	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
-	ldd ,b -4
-	std ,b -8
 	ldx ,b 2		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
-	ldd ,b -8
+	stt ,b -8
+	stx ,b -7
+	ldt ,b -8
+	ldx ,b -7
+	ldd ,b -4
 	skp dt mgre sa
 	jmp i [.word L279 ]
 	skp da mgre st
@@ -157,12 +163,14 @@ L286:
 	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
-	ldd ,b -4
-	std ,b -8
 	ldx ,b 2		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
-	ldd ,b -8
+	stt ,b -8
+	stx ,b -7
+	ldt ,b -8
+	ldx ,b -7
+	ldd ,b -4
 	skp dt mgre sa
 	jmp i [.word L291 ]
 	skp da mgre st
@@ -203,12 +211,14 @@ L298:
 	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
-	ldd ,b -4
-	std ,b -8
 	ldx ,b 2		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
-	ldd ,b -8
+	stt ,b -8
+	stx ,b -7
+	ldt ,b -8
+	ldx ,b -7
+	ldd ,b -4
 	skp dx eql sd
 	jmp i [.word L303 ]
 	skp dt eql sa
@@ -247,12 +257,14 @@ L310:
 	jpl i [.word cptr_add ]
 	stt ,b -4
 	stx ,b -3
-	ldd ,b -4
-	std ,b -8
 	ldx ,b 2		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
-	ldd ,b -8
+	stt ,b -8
+	stx ,b -7
+	ldt ,b -8
+	ldx ,b -7
+	ldd ,b -4
 	skp dx eql sd
 	jmp i [.word L312 ]
 	skp dt ueq sa

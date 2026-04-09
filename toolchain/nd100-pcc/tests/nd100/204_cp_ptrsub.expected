@@ -10,25 +10,23 @@ _t30:
 L253:
 L249:
 L250:
-	ldd ,b 4
-	std ,b -4
 	ldd ,b 2
+	std ,b -4
+	# reg-mem long
+	ldd ,b 4
 	std ,b -6
 	# reg-mem long
-	ldd ,b -4
-	std ,b -8
-	# reg-mem long
-	lda ,b -6
-	sub ,b -8
+	lda ,b -4
+	sub ,b -6
 	radd sa da
 	sta ,b -63
-	lda ,b -5
-	sub ,b -7
+	lda ,b -3
+	sub ,b -5
 	add ,b -63
-	sta ,b -9		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -9		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:

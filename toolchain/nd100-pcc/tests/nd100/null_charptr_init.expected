@@ -32,29 +32,24 @@ L258:
 	saa 01		# opltype char con
 	sta ,b -2		# reg-mem int 
 L261:
-	stz ,b -4
-	stz ,b -3	# 0->mem charptr
-	ldd ,b -4
-	std ,b -6
 	ldt i [.word _names]
 	ldx i [.word _names+01]
-	ldd ,b -6
-	skp dx eql sd
-	jmp i [.word L260 ]
-	skp dt ueq sa
+	stt ,b -4
+	stx ,b -3
+	ldd ,b -4
+	skp da ueq 0
 	jmp i [.word L263 ]
-	jmp L262
+	jmp L260
 L260:
-L262:
 	lda ,b -2		# opltype oreg
 	aaa 02
 	sta ,b -2		# reg-mem int 
 L263:
 	lda ,b -2		# opltype oreg
-	sta ,b -7		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L257 ]
 L257:
-	lda ,b -7		# opltype oreg
+	lda ,b -5		# opltype oreg
 	jmp i [.word cret ]
 	.data
 L251:

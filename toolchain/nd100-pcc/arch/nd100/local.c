@@ -49,7 +49,8 @@ static int has_divmod(P1ND *);
 static void extract_divmod(P1ND **);
 static int needs_classb(TWORD);
 static P1ND *classb_reduce(P1ND *, int);
-static void extract_to_temp(P1ND **);
+static void extract_to_temp_at(P1ND **, int);
+#define extract_to_temp(p) extract_to_temp_at((p), __LINE__)
 static int is_nontrivial(P1ND *);
 static int has_complex_index(P1ND *);
 static int subtree_has_mul(P1ND *);
@@ -1272,12 +1273,40 @@ is_nontrivial(P1ND *p)
 }
 
 /*
+ * Specifically a stack-local variable read (UMUL of B-relative
+ * PLUS/MINUS-with-ICON or UMUL of NAME/REG/TEMP).  These fold to
+ * a single OREG in pass2 canon and add no register pressure on
+ * their own -- treat as if they were a leaf for classb_reduce
+ * decisions.  Bug #107.
+ */
+static int
+umul_is_local_read(P1ND *p)
+{
+	if (p == NULL || p->n_op != UMUL || p->n_left == NULL)
+		return 0;
+	if (p->n_left->n_op == NAME ||
+	    p->n_left->n_op == REG ||
+	    p->n_left->n_op == TEMP)
+		return 1;
+	if ((p->n_left->n_op == PLUS ||
+	     p->n_left->n_op == MINUS) &&
+	    p->n_left->n_right &&
+	    p->n_left->n_right->n_op == ICON &&
+	    p->n_left->n_left &&
+	    (p->n_left->n_left->n_op == NAME ||
+	     p->n_left->n_left->n_op == REG ||
+	     p->n_left->n_left->n_op == TEMP))
+		return 1;
+	return 0;
+}
+
+/*
  * Extract a subtree into a TEMP variable.
  * Emits an ASSIGN(TEMP, *pp) statement via ecomp(),
  * then replaces *pp with a reference to that TEMP.
  */
 static void
-extract_to_temp(P1ND **pp)
+extract_to_temp_at(P1ND **pp, int site)
 {
 	P1ND *p = *pp;
 	P1ND *tmp1, *tmp2;
@@ -1436,14 +1465,27 @@ classb_reduce(P1ND *p, int max)
 		     BTYPE(r->n_type) == BOOL);
 
 		if (l_is_charptr && r_is_charptr &&
-		    (is_nontrivial(r) || is_nontrivial(l))) {
+		    (is_nontrivial(r) || is_nontrivial(l)) &&
+		    !(umul_is_local_read(l) && umul_is_local_read(r))) {
 #ifdef PCC_DEBUG
 			if (xdebug)
 				printf("classb_reduce L2: extracting "
 				    "right charptr child (op %d) to "
 				    "TEMP\n", r->n_op);
 #endif
-			extract_to_temp(&p->n_right);
+			/*
+			 * Extract whichever side is actually non-trivial.
+			 * Extracting an already-trivial side (e.g. a TEMP
+			 * from a previous L2 pass on the high half of a
+			 * twolcomp-split comparison) creates a useless
+			 * copy AND can produce wrong codegen if the copy's
+			 * source is read before the original is initialized.
+			 * Bug #107 (qsort byte-swap loop infinite restart).
+			 */
+			if (is_nontrivial(r))
+				extract_to_temp(&p->n_right);
+			else
+				extract_to_temp(&p->n_left);
 			return p;
 		}
 	}

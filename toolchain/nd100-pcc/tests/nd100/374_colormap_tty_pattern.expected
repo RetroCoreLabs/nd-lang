@@ -90,20 +90,13 @@ L273:
 	stt ,b -3
 	stx ,b -2
 L275:
-	stz ,b -8
-	stz ,b -7	# 0->mem charptr
+	ldd ,b -3
+	std ,b -8
 	ldd ,b -8
-	std ,b -10
-	ldt ,b -3
-	ldx ,b -2
-	ldd ,b -10
-	skp dx eql sd
-	jmp i [.word L272 ]
-	skp dt ueq sa
+	skp da ueq 0
 	jmp i [.word L277 ]
-	jmp L274
+	jmp L272
 L272:
-L274:
 	ldt ,b -3
 	ldx ,b -2
 	lbyt

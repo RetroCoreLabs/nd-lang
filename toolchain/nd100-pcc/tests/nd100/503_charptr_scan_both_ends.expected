@@ -20,14 +20,10 @@ L250:
 	stt ,b -5
 	stx ,b -4
 	stz ,b -6		# 0->mem int
-	ldd ,b -5
-	std ,b -8
-	ldd ,b -8
-	std ,b -10
 L255:
 	ldt ,b -3
 	ldx ,b -2
-	ldd ,b -10
+	ldd ,b -5
 	skp da mgre st
 	jmp i [.word L257 ]
 	skp dt mgre sa
@@ -50,7 +46,7 @@ L254:
 	jmp L256
 L256:
 	lda ,b -6		# opltype oreg
-	sta ,b -11		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L251 ]
 L259:
 	ldt ,b -3
@@ -71,10 +67,10 @@ L259:
 	jmp i [.word L255 ]
 L257:
 	saa 0377		# opltype char con
-	sta ,b -11		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -11		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:

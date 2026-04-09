@@ -71,14 +71,10 @@ L269:
 	jpl i [.word cptr_sub ]
 	stt ,b -3
 	stx ,b -2
-	ldd ,b -3
-	std ,b -6
-	ldd ,b -6
-	std ,b -8
 L271:
 	ldt ,b 2
 	ldx ,b 3
-	ldd ,b -8
+	ldd ,b -3
 	skp da mgre st
 	jmp i [.word L273 ]
 	skp dt mgre sa

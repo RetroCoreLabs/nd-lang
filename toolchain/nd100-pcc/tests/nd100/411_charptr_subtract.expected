@@ -24,20 +24,18 @@ L252:
 	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
-	ldd ,b -3
-	std ,b -8
 	ldd ,b -5
+	std ,b -8
+	# reg-mem long
+	ldd ,b -3
 	std ,b -10
 	# reg-mem long
-	ldd ,b -8
-	std ,b -12
-	# reg-mem long
-	lda ,b -10
-	sub ,b -12
+	lda ,b -8
+	sub ,b -10
 	radd sa da
 	sta ,b -63
-	lda ,b -9
-	sub ,b -11
+	lda ,b -7
+	sub ,b -9
 	add ,b -63
 	sta ,b -6		# reg-mem int 
 	copy sa dt
@@ -47,7 +45,7 @@ L252:
 	jmp L254
 L254:
 	saa 01		# opltype char con
-	sta ,b -13		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L257:
 	ldt ,b -5
@@ -56,12 +54,34 @@ L257:
 	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
+	ldd ,b -5
+	std ,b -14
+	# reg-mem long
 	ldd ,b -3
 	std ,b -16
-	ldd ,b -5
+	# reg-mem long
+	lda ,b -14
+	sub ,b -16
+	radd sa da
+	sta ,b -63
+	lda ,b -13
+	sub ,b -15
+	add ,b -63
+	sta ,b -6		# reg-mem int 
+	copy sa dt
+	saa 010		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L259 ]
+	jmp L256
+L256:
+	saa 02		# opltype char con
+	sta ,b -11		# reg-mem int 
+	jmp i [.word L253 ]
+L259:
+	ldd ,b -3
 	std ,b -18
 	# reg-mem long
-	ldd ,b -16
+	ldd ,b -5
 	std ,b -20
 	# reg-mem long
 	lda ,b -18
@@ -73,45 +93,19 @@ L257:
 	add ,b -63
 	sta ,b -6		# reg-mem int 
 	copy sa dt
-	saa 010		# opltype char con
-	skp dt ueq sa
-	jmp i [.word L259 ]
-	jmp L256
-L256:
-	saa 02		# opltype char con
-	sta ,b -13		# reg-mem int 
-	jmp i [.word L253 ]
-L259:
-	ldd ,b -5
-	std ,b -22
-	ldd ,b -3
-	std ,b -24
-	# reg-mem long
-	ldd ,b -22
-	std ,b -26
-	# reg-mem long
-	lda ,b -24
-	sub ,b -26
-	radd sa da
-	sta ,b -63
-	lda ,b -23
-	sub ,b -25
-	add ,b -63
-	sta ,b -6		# reg-mem int 
-	copy sa dt
 	saa 0370		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L261 ]
 	jmp L258
 L258:
 	saa 03		# opltype char con
-	sta ,b -13		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L261:
-	stz ,b -13		# 0->mem int
+	stz ,b -11		# 0->mem int
 	jmp i [.word L253 ]
 L253:
-	lda ,b -13		# opltype oreg
+	lda ,b -11		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_ptrsub_const
 _test_ptrsub_const:
