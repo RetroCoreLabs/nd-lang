@@ -1,0 +1,83 @@
+	.file "615_charptr_indirect_write.c"
+	.data
+	.globl _tab
+_tab:
+	.byte 83
+	.byte 117
+	.byte 110
+	.byte 77
+	.byte 111
+	.byte 110
+	.byte 84
+	.byte 117
+	.byte 101
+	.byte 87
+	.byte 101
+	.byte 100
+	.byte 84
+	.byte 104
+	.byte 117
+	.byte 70
+	.byte 114
+	.byte 105
+	.byte 83
+	.byte 97
+	.byte 116
+	.text
+	.globl _callee
+_callee:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L266
+L269:
+L265:
+L266:
+	lda ,b 2		# opltype oreg
+	sta ,b -4		# reg-mem int 
+	copy sa dx
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
+	stt ,b -3
+	stx ,b -2
+	ldt ,b -3
+	ldx ,b -2
+	lbyt
+	copy sa dt
+	stt ,b -5		# reg-mem int 
+	jmp i [.word L267 ]
+L267:
+	lda ,b -5		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L274
+L277:
+L273:
+L274:
+	copy sb da
+	aaa -(03)
+	sta ,b -4		# reg-mem int 
+	ldt [.word _tab+01]
+	saa 01
+	copy sa dx
+	stt ,b -6
+	stx ,b -5
+	ldt ,b -4		# opltype oreg
+	ldd ,b -6
+	copy st dx
+	std ,x 0
+	copy sb da
+	aaa -(03)
+	sta ,b -63
+	jpl i [.word _callee]
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L275 ]
+L275:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]

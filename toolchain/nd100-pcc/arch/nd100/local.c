@@ -202,6 +202,26 @@ clocal(P1ND *p)
 
 	case ASSIGN:
 		/*
+		 * Bug #106: ASSIGN to a UMUL char* lvalue where the
+		 * UMUL inner is a TEMP (typically from `*(char **)
+		 * <int_array>' patterns where array decay extracted
+		 * the address into a TEMP).  ZK's special branch for
+		 * OREG base in A/T computes the destination but
+		 * doesn't preserve it across source eval.  Force the
+		 * source into a TEMP so its memory representation is
+		 * stable; the destination address can then be
+		 * loaded right before the store without conflict.
+		 */
+		if (p->n_left->n_op == UMUL && p->n_left->n_left &&
+		    needs_classb(p->n_left->n_type) &&
+		    p->n_left->n_left->n_op == TEMP &&
+		    p->n_right->n_op != TEMP &&
+		    p->n_right->n_op != REG &&
+		    p->n_right->n_op != NAME &&
+		    p->n_right->n_op != ICON) {
+			extract_to_temp(&p->n_right);
+		}
+		/*
 		 * Split chain assignment to char pointer targets.
 		 * Chain: outer = inner = val creates
 		 *   ASSIGN(outer, ASSIGN(inner, val)).
