@@ -71,11 +71,9 @@ L264:
 	sta i [.word L271]		# reg-mem int 
 	ldd ,b -3
 	std ,b -8
-	ldd ,b -8
-	std ,b -10
 	jmp i [.word L265 ]
 L265:
-	ldd ,b -10
+	ldd ,b -8
 	copy sa dt
 	copy sd dx
 	copy sa dt
@@ -101,20 +99,20 @@ L274:
 	ldx ,b 3
 	lbyt
 	copy sa dt
-	stt ,b -7		# reg-mem char
+	stt ,b -4		# reg-mem char
 	ldt ,b -3
 	ldx ,b -2
-	lda ,b -7		# opltype oreg
+	lda ,b -4		# opltype oreg
 	sbyt
 	ldt ,b 2
 	ldx ,b 3
 	rinc dx
 	lbyt
 	copy sa dt
-	stt ,b -8		# reg-mem char
+	stt ,b -5		# reg-mem char
 	ldt ,b -3
 	ldx ,b -2
-	lda ,b -8		# opltype oreg
+	lda ,b -5		# opltype oreg
 	rinc dx
 	sbyt
 	ldt ,b -3
@@ -124,12 +122,10 @@ L274:
 	rinc dx
 	sbyt
 	ldd ,b -3
-	std ,b -6
-	ldd ,b -6
-	std ,b -10
+	std ,b -8
 	jmp i [.word L275 ]
 L275:
-	ldd ,b -10
+	ldd ,b -8
 	copy sa dt
 	copy sd dx
 	copy sa dt

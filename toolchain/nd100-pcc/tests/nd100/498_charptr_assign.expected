@@ -75,8 +75,6 @@ L261:
 	ldd ,b -3
 	std ,b -5
 	ldd ,b -5
-	std ,b -12
-	ldd ,b -12
 	skp da ueq 0
 	jmp i [.word L263 ]
 	jmp L260
@@ -91,9 +89,9 @@ L263:
 	lda ,b -6		# opltype oreg
 	rclr dx
 	copy sa dt
-	stt ,b -14
-	stx ,b -13
-	ldd ,b -14
+	stt ,b -12
+	stx ,b -11
+	ldd ,b -12
 	std ,b -3
 	ldt ,b -3
 	ldx ,b -2

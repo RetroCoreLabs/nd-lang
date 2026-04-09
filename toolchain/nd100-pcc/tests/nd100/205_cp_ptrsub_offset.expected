@@ -10,16 +10,16 @@ _t31:
 L253:
 L249:
 L250:
-	ldd ,b 4
-	std ,b -4
 	ldt ,b 2
 	ldx ,b 3
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -6
-	stx ,b -5
-	# reg-mem long
+	stt ,b -4
+	stx ,b -3
 	ldd ,b -4
+	std ,b -6
+	# reg-mem long
+	ldd ,b 4
 	std ,b -8
 	# reg-mem long
 	lda ,b -6

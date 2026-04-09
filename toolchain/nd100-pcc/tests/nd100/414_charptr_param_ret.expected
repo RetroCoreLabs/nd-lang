@@ -12,11 +12,9 @@ L251:
 L252:
 	ldd ,b 2
 	std ,b -4
-	ldd ,b -4
-	std ,b -6
 	jmp i [.word L253 ]
 L253:
-	ldd ,b -6
+	ldd ,b -4
 	copy sa dt
 	copy sd dx
 	copy sa dt

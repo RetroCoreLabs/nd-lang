@@ -106,15 +106,13 @@ L274:
 	ldd ,b -3
 	std i [.word _strs+06]
 	jpl i [.word _fill_table]
-	ldd ,b -3
-	std ,b -6
 	ldt i [.word _table]
 	ldx i [.word _table+01]
-	stt ,b -8
-	stx ,b -7
-	ldt ,b -8
-	ldx ,b -7
-	ldd ,b -6
+	stt ,b -6
+	stx ,b -5
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -3
 	skp dx eql sd
 	jmp i [.word L276 ]
 	skp dt ueq sa
@@ -123,18 +121,16 @@ L274:
 L276:
 L278:
 	saa 01		# opltype char con
-	sta ,b -11		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L275 ]
 L281:
-	ldd ,b -3
-	std ,b -10
 	ldt i [.word _table+054]
 	ldx i [.word _table+055]
-	stt ,b -14
-	stx ,b -13
-	ldt ,b -14
-	ldx ,b -13
-	ldd ,b -10
+	stt ,b -10
+	stx ,b -9
+	ldt ,b -10
+	ldx ,b -9
+	ldd ,b -3
 	skp dx eql sd
 	jmp i [.word L280 ]
 	skp dt ueq sa
@@ -143,26 +139,26 @@ L281:
 L280:
 L282:
 	saa 02		# opltype char con
-	sta ,b -11		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L275 ]
 L283:
 	ldt i [.word _table+026]
 	ldx i [.word _table+027]
-	stt ,b -16
-	stx ,b -15
-	ldd ,b -16
+	stt ,b -12
+	stx ,b -11
+	ldd ,b -12
 	skp da ueq 0
 	jmp i [.word L285 ]
 	jmp L284
 L284:
 	saa 03		# opltype char con
-	sta ,b -11		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L275 ]
 L285:
-	stz ,b -11		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L275 ]
 L275:
-	lda ,b -11		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.comm _table,0100
 	.comm _strs,010

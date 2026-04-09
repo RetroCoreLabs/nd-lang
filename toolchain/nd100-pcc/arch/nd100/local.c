@@ -1507,17 +1507,16 @@ classb_reduce(P1ND *p, int max)
 				    "TEMP\n", r->n_op);
 #endif
 			/*
-			 * Extract whichever side is actually non-trivial.
-			 * Extracting an already-trivial side (e.g. a TEMP
-			 * from a previous L2 pass on the high half of a
-			 * twolcomp-split comparison) creates a useless
-			 * copy AND can produce wrong codegen if the copy's
-			 * source is read before the original is initialized.
-			 * Bug #107 (qsort byte-swap loop infinite restart).
+			 * Only extract a side that is itself non-trivial.
+			 * Extracting a trivial local-read side (e.g. a
+			 * for-loop iteration variable) creates a stale
+			 * TEMP snapshot that the loop body's update of
+			 * the variable never propagates to.  Bug #107
+			 * second follow-up (qsort.c bsort variant).
 			 */
-			if (is_nontrivial(r))
+			if (is_nontrivial(r) && !umul_is_local_read(r))
 				extract_to_temp(&p->n_right);
-			else
+			else if (is_nontrivial(l) && !umul_is_local_read(l))
 				extract_to_temp(&p->n_left);
 			return p;
 		}

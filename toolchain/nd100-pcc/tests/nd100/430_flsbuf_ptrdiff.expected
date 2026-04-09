@@ -123,14 +123,14 @@ LF1:
 	lda i [.word _myiob]		# opltype name
 	aaa -(01)
 	sta i [.word _myiob]		# reg-mem int 
-	ldd ,b -3
-	std ,b -22
 	ldt i [.word _myiob+01]
 	ldx i [.word _myiob+02]
-	stt ,b -24
-	stx ,b -23
-	# reg-mem long
+	stt ,b -22
+	stx ,b -21
 	ldd ,b -22
+	std ,b -24
+	# reg-mem long
+	ldd ,b -3
 	std ,b -26
 	# reg-mem long
 	lda ,b -24

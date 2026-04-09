@@ -224,14 +224,14 @@ L277:
 	ldx i [.word _myiob+04]
 	stt ,b -4
 	stx ,b -3
-	ldd ,b -4
-	std ,b -32
 	ldt i [.word _myiob+01]
 	ldx i [.word _myiob+02]
-	stt ,b -34
-	stx ,b -33
-	# reg-mem long
+	stt ,b -32
+	stx ,b -31
 	ldd ,b -32
+	std ,b -34
+	# reg-mem long
+	ldd ,b -4
 	std ,b -36
 	# reg-mem long
 	lda ,b -34

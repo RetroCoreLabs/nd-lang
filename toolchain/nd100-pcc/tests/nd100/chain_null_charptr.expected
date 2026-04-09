@@ -50,8 +50,6 @@ L260:
 	sta ,b -63
 	jpl i [.word _assign_both]
 	ldd ,b -6
-	std ,b -10
-	ldd ,b -10
 	skp da ueq 0
 	jmp i [.word L269 ]
 	jmp L262
@@ -61,8 +59,6 @@ L262:
 	sta i [.word _errors]		# reg-mem int 
 L269:
 	ldd ,b -4
-	std ,b -12
-	ldd ,b -12
 	skp da ueq 0
 	jmp i [.word L271 ]
 	jmp L264

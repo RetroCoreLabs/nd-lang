@@ -188,15 +188,15 @@ L300:
 	jmp L302
 L303:
 L302:
-	ldd ,b -3
-	std ,b -48
 	ldx ,b 3		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
-	stt ,b -62
-	stx ,b -61
-	# reg-mem long
+	stt ,b -48
+	stx ,b -47
 	ldd ,b -48
+	std ,b -62
+	# reg-mem long
+	ldd ,b -3
 	std ,b -64
 	# reg-mem long
 	lda ,b -62
@@ -399,15 +399,15 @@ L317:
 	sta ,b -5		# reg-mem int 
 	jmp i [.word L319 ]
 L313:
-	ldd ,b -3
-	std ,b -56
 	ldx ,b 3		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
-	stt ,b -68
-	stx ,b -67
-	# reg-mem long
+	stt ,b -56
+	stx ,b -55
 	ldd ,b -56
+	std ,b -68
+	# reg-mem long
+	ldd ,b -3
 	std ,b -70
 	# reg-mem long
 	lda ,b -68

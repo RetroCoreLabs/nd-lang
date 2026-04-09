@@ -20,8 +20,6 @@ L254:
 	jmp i [.word L253 ]
 L257:
 	ldd ,b 3
-	std ,b -4
-	ldd ,b -4
 	skp da eql 0
 	jmp i [.word L259 ]
 	jmp L256

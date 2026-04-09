@@ -91,14 +91,14 @@ L262:
 	ldx i [.word _myiob+04]
 	stt ,b -3
 	stx ,b -2
-	ldd ,b -3
-	std ,b -6
 	ldt i [.word _myiob+01]
 	ldx i [.word _myiob+02]
-	stt ,b -8
-	stx ,b -7
-	# reg-mem long
+	stt ,b -6
+	stx ,b -5
 	ldd ,b -6
+	std ,b -8
+	# reg-mem long
+	ldd ,b -3
 	std ,b -10
 	# reg-mem long
 	lda ,b -8

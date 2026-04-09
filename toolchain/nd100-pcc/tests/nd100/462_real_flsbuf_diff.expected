@@ -182,15 +182,15 @@ L296:
 	jmp L298
 L299:
 L298:
-	ldd ,b -3
-	std ,b -38
 	ldx ,b 3		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
-	stt ,b -50
-	stx ,b -49
-	# reg-mem long
+	stt ,b -38
+	stx ,b -37
 	ldd ,b -38
+	std ,b -50
+	# reg-mem long
+	ldd ,b -3
 	std ,b -52
 	# reg-mem long
 	lda ,b -50
@@ -351,15 +351,15 @@ L311:
 	sta ,b -5		# reg-mem int 
 	jmp i [.word L313 ]
 L309:
-	ldd ,b -3
-	std ,b -44
 	ldx ,b 3		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
-	stt ,b -56
-	stx ,b -55
-	# reg-mem long
+	stt ,b -44
+	stx ,b -43
 	ldd ,b -44
+	std ,b -56
+	# reg-mem long
+	ldd ,b -3
 	std ,b -58
 	# reg-mem long
 	lda ,b -56

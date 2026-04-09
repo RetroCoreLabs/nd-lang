@@ -1,0 +1,117 @@
+	.file "617_kr_arg_shift.c"
+	.text
+	.globl _my_cb
+_my_cb:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L254
+L257:
+L253:
+L254:
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dt
+	stt ,b -2		# reg-mem int 
+	jmp i [.word L255 ]
+L255:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.globl _target
+_target:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L262
+L265:
+L261:
+L262:
+	lda ,b 2		# opltype oreg
+	rclr dx
+	copy sa dt
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
+	std ,b -3
+	ldt ,b 3		# opltype oreg
+	lda [.word 045376]		# opltype
+	skp dt eql sa
+	jmp i [.word L267 ]
+	jmp L264
+L264:
+	saa 01		# opltype char con
+	sta i [.word _saw_marker]		# reg-mem int 
+L267:
+	ldt ,b 4		# opltype oreg
+	lda [.word _my_cb]		# opltype
+	skp dt eql sa
+	jmp i [.word L269 ]
+	jmp L266
+L266:
+	saa 01		# opltype char con
+	sta i [.word _saw_cb]		# reg-mem int 
+L269:
+	ldt ,b -3
+	ldx ,b -2
+	lbyt
+	copy sa dt
+	stt ,b -7		# reg-mem int 
+	jmp i [.word L263 ]
+L263:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.local L279
+	.comm L279,01
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L274
+L277:
+L273:
+L274:
+	stz i [.word _saw_marker]		# 0->mem int
+	stz i [.word _saw_cb]		# 0->mem int
+	saa 0101		# opltype char con
+	sta i [.word L279]		# reg-mem int 
+	lda [.word _my_cb]		# opltype
+	sta ,b -61
+	lda [.word 045376]		# opltype
+	sta ,b -62
+	lda [.word L279]		# opltype
+	sta ,b -63
+	jpl i [.word _target]
+	ldt i [.word _saw_marker]		# opltype name
+	saa 01		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L281 ]
+	jmp L276
+L276:
+	saa 01		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L275 ]
+L281:
+	ldt i [.word _saw_cb]		# opltype name
+	saa 01		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L283 ]
+	jmp L278
+L278:
+	saa 02		# opltype char con
+	sta ,b -2		# reg-mem int 
+	jmp i [.word L275 ]
+L283:
+	stz ,b -2		# 0->mem int
+	jmp i [.word L275 ]
+L275:
+	lda ,b -2		# opltype oreg
+	jmp i [.word cret ]
+	.local _saw_marker
+	.comm _saw_marker,01
+	.local _saw_cb
+	.comm _saw_cb,01

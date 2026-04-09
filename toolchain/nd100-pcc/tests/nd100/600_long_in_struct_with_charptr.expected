@@ -42,8 +42,6 @@ L260:
 	jmp i [.word L253 ]
 L257:
 	ldd ,b -4
-	std ,b -12
-	ldd ,b -12
 	skp da eql 0
 	jmp i [.word L259 ]
 	jmp L262

@@ -55,15 +55,15 @@ L262:
 	ldt ,b -7
 	ldx ,b -6
 	sbyt
-	ldd ,b -3
-	std ,b -12
 	ldx ,b 3		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
-	stt ,b -14
-	stx ,b -13
-	# reg-mem long
+	stt ,b -12
+	stx ,b -11
 	ldd ,b -12
+	std ,b -14
+	# reg-mem long
+	ldd ,b -3
 	std ,b -16
 	# reg-mem long
 	lda ,b -14

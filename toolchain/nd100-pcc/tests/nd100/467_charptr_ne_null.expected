@@ -60,8 +60,6 @@ L268:
 	stt ,b -3
 	stx ,b -2
 	ldd ,b -3
-	std ,b -6
-	ldd ,b -6
 	skp da ueq 0
 	jmp i [.word L273 ]
 	jmp L270
@@ -70,22 +68,20 @@ L270:
 	stt ,b -3
 	stx ,b -2
 	ldd ,b -3
-	std ,b -8
-	ldd ,b -8
 	skp da ueq 0
 	jmp i [.word L275 ]
 	jmp L272
 L272:
 	saa 01		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -4		# reg-mem int 
 	jmp i [.word L269 ]
 L275:
-	stz ,b -9		# 0->mem int
+	stz ,b -4		# 0->mem int
 	jmp i [.word L269 ]
 L273:
 	saa 02		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -4		# reg-mem int 
 	jmp i [.word L269 ]
 L269:
-	lda ,b -9		# opltype oreg
+	lda ,b -4		# opltype oreg
 	jmp i [.word cret ]

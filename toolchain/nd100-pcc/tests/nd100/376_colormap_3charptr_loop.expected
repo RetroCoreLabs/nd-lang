@@ -204,8 +204,6 @@ L323:
 	jmp i [.word L315 ]
 L325:
 	ldd ,b -7
-	std ,b -34
-	ldd ,b -34
 	skp da eql 0
 	jmp i [.word L327 ]
 	jmp L314
@@ -220,12 +218,12 @@ L327:
 	rora sa dt	# opsimp
 	saa 0377
 	rand sa dt
-	stt ,b -35		# reg-mem char
+	stt ,b -32		# reg-mem char
 	ldd ,b -7
-	std ,b -38
-	ldt ,b -38
-	ldx ,b -37
-	lda ,b -35		# opltype oreg
+	std ,b -34
+	ldt ,b -34
+	ldx ,b -33
+	lda ,b -32		# opltype oreg
 	sbyt
 	jmp i [.word L315 ]
 L331:
@@ -490,7 +488,7 @@ L317:
 	ldx ,b -14
 	saa 013		# opltype char con
 	sbyt
-	stz ,b -39		# 0->mem int
+	stz ,b -35		# 0->mem int
 	jmp i [.word L309 ]
 L351:
 	rclr dt
@@ -503,10 +501,10 @@ L351:
 	stx ,b -62
 	jpl i [.word _errexit]
 	saa 0377		# opltype char con
-	sta ,b -39		# reg-mem int 
+	sta ,b -35		# reg-mem int 
 	jmp i [.word L309 ]
 L309:
-	lda ,b -39		# opltype oreg
+	lda ,b -35		# opltype oreg
 	jmp i [.word cret ]
 	.globl _execute
 _execute:

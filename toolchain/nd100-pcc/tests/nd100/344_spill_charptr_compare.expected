@@ -4,7 +4,7 @@
 	.local L259
 	.comm L259,051
 	.text
-	.comm LL252_ovf,0666
+	.comm LL252_ovf,0664
 	.globl _test
 _test:
 	ldt [.word 0177 ]
@@ -19,56 +19,54 @@ L254:
 	sta i [.word L257]		# reg-mem int 
 	ldt [.word L259]
 	rclr dx
-	stt i [.word LL252_ovf+011]
-	stx i [.word LL252_ovf+012]
-	stz i [.word LL252_ovf+010]		# 0->mem int
+	stt i [.word LL252_ovf+07]
+	stx i [.word LL252_ovf+010]
+	stz i [.word LL252_ovf+06]		# 0->mem int
 L265:
-	ldt i [.word LL252_ovf+010]		# opltype oreg
+	ldt i [.word LL252_ovf+06]		# opltype oreg
 	saa 012		# opltype char con
 	skp dt lst sa
 	jmp i [.word L263 ]
 	jmp L256
 L256:
-	ldd i [.word LL252_ovf+011]
-	std i [.word LL252_ovf+05]
-	ldt i [.word LL252_ovf+011]
-	ldx i [.word LL252_ovf+012]
+	ldd i [.word LL252_ovf+07]
+	std i [.word LL252_ovf+03]
+	ldt i [.word LL252_ovf+07]
+	ldx i [.word LL252_ovf+010]
 	saa 01
 	jpl i [.word cptr_add ]
-	stt i [.word LL252_ovf+011]
-	stx i [.word LL252_ovf+012]
-	lda i [.word LL252_ovf+010]		# opltype oreg
+	stt i [.word LL252_ovf+07]
+	stx i [.word LL252_ovf+010]
+	lda i [.word LL252_ovf+06]		# opltype oreg
 	aaa 0101
 	sat 0377
 	rand st da
-	ldt i [.word LL252_ovf+05]
-	ldx i [.word LL252_ovf+06]
+	ldt i [.word LL252_ovf+03]
+	ldx i [.word LL252_ovf+04]
 	sbyt
 L261:
-	lda i [.word LL252_ovf+010]		# opltype oreg
-	sta i [.word LL252_ovf+07]		# reg-mem int 
-	lda i [.word LL252_ovf+010]		# opltype oreg
+	lda i [.word LL252_ovf+06]		# opltype oreg
+	sta i [.word LL252_ovf+05]		# reg-mem int 
+	lda i [.word LL252_ovf+06]		# opltype oreg
 	aaa 01
-	sta i [.word LL252_ovf+010]		# reg-mem int 
+	sta i [.word LL252_ovf+06]		# reg-mem int 
 	jmp i [.word L265 ]
 L263:
-	ldt i [.word LL252_ovf+011]
-	ldx i [.word LL252_ovf+012]
+	ldt i [.word LL252_ovf+07]
+	ldx i [.word LL252_ovf+010]
 	saa 00		# opltype char con
 	sbyt
 	ldt [.word L259]
 	rclr dx
-	stt i [.word LL252_ovf+011]
-	stx i [.word LL252_ovf+012]
+	stt i [.word LL252_ovf+07]
+	stx i [.word LL252_ovf+010]
 	ldt [.word L259+040]
 	rclr dx
-	stt i [.word LL252_ovf+03]
-	stx i [.word LL252_ovf+04]
-	ldd i [.word LL252_ovf+011]
-	std i [.word LL252_ovf+01]
-	ldt i [.word LL252_ovf+01]
-	ldx i [.word LL252_ovf+02]
-	ldd i [.word LL252_ovf+03]
+	stt i [.word LL252_ovf+01]
+	stx i [.word LL252_ovf+02]
+	ldt i [.word LL252_ovf+07]
+	ldx i [.word LL252_ovf+010]
+	ldd i [.word LL252_ovf+01]
 	skp da mgre st
 	jmp i [.word L267 ]
 	skp dt mgre sa
