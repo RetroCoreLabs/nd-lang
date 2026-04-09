@@ -59,11 +59,9 @@ L263:
 L265:
 	ldd ,b -5
 	std ,b -8
-	ldd ,b -8
-	std ,b -10
 	jmp i [.word L259 ]
 L259:
-	ldd ,b -10
+	ldd ,b -8
 	copy sa dt
 	copy sd dx
 	copy sa dt

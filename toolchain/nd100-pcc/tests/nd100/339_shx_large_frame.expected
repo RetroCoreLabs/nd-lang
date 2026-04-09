@@ -75,11 +75,11 @@ L256:
 	ldx ,b 3
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -16
-	stx ,b -15
-	ldd ,b -16
+	stt ,b -14
+	stx ,b -13
+	ldd ,b -14
 	std ,b 2
-	ldd ,b -16
+	ldd ,b -14
 	std ,b -11
 	jmp i [.word L261 ]
 L259:
@@ -87,12 +87,10 @@ L259:
 	stz ,b -10	# 0->mem charptr
 L261:
 	ldd ,b -11
-	std ,b -14
-	ldd ,b -14
-	std ,b -18
+	std ,b -16
 	jmp i [.word L251 ]
 L251:
-	ldd ,b -18
+	ldd ,b -16
 	copy sa dt
 	copy sd dx
 	copy sa dt

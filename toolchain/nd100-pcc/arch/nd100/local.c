@@ -1319,6 +1319,38 @@ extract_to_temp_at(P1ND **pp, int site)
 }
 
 /*
+ * Check if a tree contains an op that has visible side effects
+ * (assignments, increments, function calls).  Such trees cannot
+ * be safely hoisted out of a loop test by extract_to_temp,
+ * because ecomp() inserts the extracted statement at the current
+ * statement position which may be ABOVE the loop body in source
+ * order (e.g. before the for-loop init).  Bug #107 follow-up.
+ */
+static int
+has_side_effects(P1ND *p)
+{
+	if (p == NULL)
+		return 0;
+	switch (p->n_op) {
+	case ASSIGN:
+	case PLUSEQ: case MINUSEQ: case MULEQ: case DIVEQ:
+	case MODEQ: case ANDEQ: case OREQ: case EREQ:
+	case LSEQ: case RSEQ:
+	case CALL: case UCALL: case STCALL: case USTCALL:
+	case INCR: case DECR:
+		return 1;
+	}
+	switch (coptype(p->n_op)) {
+	case BITYPE:
+		return has_side_effects(p->n_left) ||
+		    has_side_effects(p->n_right);
+	case UTYPE:
+		return has_side_effects(p->n_left);
+	}
+	return 0;
+}
+
+/*
  * Reduce CLASSB register pressure in a binary expression tree.
  *
  * Two-level strategy:
@@ -1466,7 +1498,8 @@ classb_reduce(P1ND *p, int max)
 
 		if (l_is_charptr && r_is_charptr &&
 		    (is_nontrivial(r) || is_nontrivial(l)) &&
-		    !(umul_is_local_read(l) && umul_is_local_read(r))) {
+		    !(umul_is_local_read(l) && umul_is_local_read(r)) &&
+		    !has_side_effects(l) && !has_side_effects(r)) {
 #ifdef PCC_DEBUG
 			if (xdebug)
 				printf("classb_reduce L2: extracting "

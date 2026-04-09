@@ -39,49 +39,46 @@ L260:
 	stz ,b -3
 	stz ,b -2	# 0->mem charptr
 	jpl i [.word _alloc]
-	stt ,b -14
-	stx ,b -13
-	ldd ,b -14
+	stt ,b -10
+	stx ,b -9
+	ldd ,b -10
 	std ,b -6
-	ldd ,b -14
-	std ,b -16
-	ldd ,b -16
-	std ,b -3
-	ldd ,b -16
-	std ,b -8
-	ldd ,b -8
-	skp da eql 0
+	ldt ,b -10
+	ldx ,b -9
+	stt ,b -3
+	stx ,b -2
+	skp dt eql 0
 	jmp i [.word L265 ]
 	jmp L262
 L262:
 	saa 01		# opltype char con
-	sta ,b -17		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	jmp i [.word L261 ]
 L265:
 	ldd ,b -6
-	std ,b -10
-	ldd ,b -10
+	std ,b -8
+	ldd ,b -8
 	skp da eql 0
 	jmp i [.word L267 ]
 	jmp L264
 L264:
 	saa 02		# opltype char con
-	sta ,b -17		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	jmp i [.word L261 ]
 L267:
 	ldd ,b -3
-	std ,b -12
-	ldd ,b -12
+	std ,b -14
+	ldd ,b -14
 	skp da eql 0
 	jmp i [.word L269 ]
 	jmp L266
 L266:
 	saa 03		# opltype char con
-	sta ,b -17		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	jmp i [.word L261 ]
 L269:
-	stz ,b -17		# 0->mem int
+	stz ,b -11		# 0->mem int
 	jmp i [.word L261 ]
 L261:
-	lda ,b -17		# opltype oreg
+	lda ,b -11		# opltype oreg
 	jmp i [.word cret ]

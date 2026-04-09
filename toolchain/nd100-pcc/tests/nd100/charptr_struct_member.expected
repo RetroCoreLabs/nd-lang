@@ -44,19 +44,17 @@ L258:
 	jpl i [.word _get_cp]
 	copy st da
 	copy sx dd
-	std ,b -6
-	ldd ,b -6
 	skp da eql 0
 	jmp i [.word L263 ]
 	jmp L260
 L260:
 	saa 052		# opltype char con
-	sta ,b -7		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L259 ]
 L263:
 	saa 01		# opltype char con
-	sta ,b -7		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -7		# opltype oreg
+	lda ,b -5		# opltype oreg
 	jmp i [.word cret ]

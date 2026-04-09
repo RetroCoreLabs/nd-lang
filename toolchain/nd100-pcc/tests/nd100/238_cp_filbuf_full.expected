@@ -82,7 +82,7 @@ L272:
 	rinc dx
 	lbyt
 	copy sa dt
-	stt ,b -21		# reg-mem int 
+	stt ,b -17		# reg-mem int 
 	ldt i [.word __smallbuf]
 	ldx i [.word __smallbuf+01]
 	skp dt ueq 0
@@ -91,7 +91,7 @@ L272:
 L274:
 	ldt i [.word __smallbuf]
 	ldx i [.word __smallbuf+01]
-	lda ,b -21		# opltype oreg
+	lda ,b -17		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -5
 	stx ,b -4
@@ -117,16 +117,16 @@ L275:
 	copy st da
 	copy sx dd
 	std ,b -12
-	ldd ,b -12
-	std ,b -24
-	ldt ,b 2		# opltype oreg
-	ldd ,b -24
-	copy st dx
-	std ,x 3
-	ldd ,b -24
-	std ,b -14
-	ldd ,b -14
-	skp da eql 0
+	lda ,b 2		# opltype oreg
+	ldt ,b -12
+	ldx ,b -11
+	copy sx dd
+	copy sa dx
+	stt ,x 3
+	copy sd da
+	sta ,x 4
+	copy sd dx
+	skp dt eql 0
 	jmp i [.word L281 ]
 	jmp L276
 L276:
@@ -190,18 +190,18 @@ L285:
 	ldx ,b 2		# opltype oreg
 	ldt ,x 3
 	ldx ,x 4	# umul charptr
-	stt ,b -16
-	stx ,b -15
+	stt ,b -14
+	stx ,b -13
 	ldt ,b 2		# opltype oreg
-	ldd ,b -16
+	ldd ,b -14
 	copy st dx
 	std ,x 1
 	rclr dx
 	copy sb dt
 	saa 05		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -18
-	stx ,b -17
+	stt ,b -16
+	stx ,b -15
 	ldx ,b 2		# opltype oreg
 	ldt ,x 3
 	ldx ,x 4	# umul charptr
@@ -217,7 +217,7 @@ L285:
 L280:
 	ldt ,b -20
 	ldx ,b -19
-	ldd ,b -18
+	ldd ,b -16
 	skp dx eql sd
 	jmp i [.word L287 ]
 	skp dt eql sa
@@ -242,7 +242,7 @@ L286:
 	ldx ,b 2		# opltype oreg
 	stz ,x 0		# 0->mem int
 	saa 0377		# opltype char con
-	sta ,b -25		# reg-mem int 
+	sta ,b -21		# reg-mem int 
 	jmp i [.word L269 ]
 L289:
 	ldx ,b 2		# opltype oreg
@@ -250,15 +250,15 @@ L289:
 	ldx ,x 2	# umul charptr
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -28
-	stx ,b -27
+	stt ,b -24
+	stx ,b -23
 	ldx ,b 2		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
 	stt ,b -6
 	stx ,b -5
 	ldt ,b 2		# opltype oreg
-	ldd ,b -28
+	ldd ,b -24
 	copy st dx
 	std ,x 1
 	ldt ,b -6
@@ -270,10 +270,10 @@ L289:
 L288:
 	# opltype char con
 	rand sa dt	# opsimp
-	stt ,b -25		# reg-mem int 
+	stt ,b -21		# reg-mem int 
 	jmp i [.word L269 ]
 L269:
-	lda ,b -25		# opltype oreg
+	lda ,b -21		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
