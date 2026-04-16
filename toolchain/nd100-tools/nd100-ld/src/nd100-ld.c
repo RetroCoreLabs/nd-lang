@@ -251,12 +251,26 @@ process_symbols(struct obj_file *obj, int obj_index)
         uint8_t base_type = ntype & N_TYPE_MASK;
         const char *name;
 
-        /* Skip non-external symbols for the global table */
-        if (!(ntype & N_EXT))
+        /*
+         * Skip stabs debug symbols FIRST.  The stab type value
+         * (N_SO = 0x64, N_SOL = 0x84, N_SLINE = 0x44, N_FUN = 0x24,
+         * etc.) has the high bits set above the regular symbol
+         * range, but ITS low 5 bits collide with N_TEXT / N_DATA /
+         * N_BSS / N_ABS.  The previous check compared `base_type'
+         * (= ntype & N_TYPE_MASK), which discards exactly the bits
+         * that distinguish stabs from real symbols, so stabs like
+         * `.file "tty_subr.c"' (N_SO = 0x64) were entered into the
+         * global symbol table with type=0x64 and then flowed into
+         * segment-base adjustment as if they were N_BSS|N_EXT.
+         * That injected bogus symbols into the final link and made
+         * the integrity pass fire.  Compare the UNMASKED type
+         * against the same boundary aout16_write_exec uses.
+         */
+        if (ntype > (N_ZREL | N_EXT))
             continue;
 
-        /* Skip stabs debug symbols (base type > N_ZREL) */
-        if (base_type > N_ZREL)
+        /* Skip non-external symbols for the global table */
+        if (!(ntype & N_EXT))
             continue;
 
         if (!obj->strtab || obj->syms[i].n_strx >= obj->strtab_size)
