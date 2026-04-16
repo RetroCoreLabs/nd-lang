@@ -305,6 +305,8 @@ process_symbols(struct obj_file *obj, int obj_index)
 struct common_state {
     uint16_t bss_offset;  /* current end of BSS (word offset from BSS start) */
     uint16_t bss_base;    /* absolute start of BSS segment */
+    int      allocated;   /* how many common symbols were placed */
+    uint32_t total_words; /* total words of common storage placed */
 };
 
 static void
@@ -318,10 +320,86 @@ alloc_common_sym(struct ld_symbol *sym, void *arg)
         sym->type = N_BSS | N_EXT;
         sym->defined = 1;
         cs->bss_offset += sym->common_size;
+        cs->allocated++;
+        cs->total_words += sym->common_size;
 
         if (verbose_flag)
             fprintf(stderr, "  common '%s': %u words at 0%o\n",
                     sym->name, sym->common_size, sym->value);
+    }
+}
+
+/*
+ * Post-allocation integrity check: every symbol should now be
+ * either defined (N_ABS / N_TEXT / N_DATA / N_BSS, possibly +N_EXT)
+ * or a truly undefined external.  If we find symbols that are still
+ * undefined but carry common_size information, something went wrong
+ * during allocation.
+ *
+ * Also counts symbols that look suspicious after merge: e.g. a
+ * symbol whose final type is N_BSS but whose value falls OUTSIDE
+ * the declared BSS region.  That pattern is the direct signature of
+ * the failure mode seen on the ND-100 kernel boot (kernel text held
+ * a function-pointer reference resolved to 0147140 -- a common
+ * address beyond BSS end, because the corresponding real definition
+ * never took precedence).
+ */
+struct integrity_state {
+    uint16_t bss_lo;
+    uint16_t bss_hi;
+    uint16_t text_lo;
+    uint16_t text_hi;
+    uint16_t data_lo;
+    uint16_t data_hi;
+    int      out_of_range;
+    int      still_common;
+};
+
+static void
+integrity_check_sym(struct ld_symbol *sym, void *arg)
+{
+    struct integrity_state *is = arg;
+    uint8_t base;
+
+    if (!sym->defined) {
+        if (sym->common_size > 0) {
+            warning("symbol '%s' is still common (%u words) after "
+                    "allocation pass -- linker bug",
+                    sym->name, sym->common_size);
+            is->still_common++;
+        }
+        return;
+    }
+
+    base = sym->type & N_TYPE_MASK;
+    switch (base) {
+    case N_TEXT:
+        if (sym->value < is->text_lo || sym->value >= is->text_hi) {
+            warning("symbol '%s' marked TEXT has value 0%o outside "
+                    "TEXT range [0%o..0%o)",
+                    sym->name, sym->value, is->text_lo, is->text_hi);
+            is->out_of_range++;
+        }
+        break;
+    case N_DATA:
+        if (sym->value < is->data_lo || sym->value >= is->data_hi) {
+            warning("symbol '%s' marked DATA has value 0%o outside "
+                    "DATA range [0%o..0%o)",
+                    sym->name, sym->value, is->data_lo, is->data_hi);
+            is->out_of_range++;
+        }
+        break;
+    case N_BSS:
+        if (sym->value < is->bss_lo || sym->value >= is->bss_hi) {
+            warning("symbol '%s' marked BSS has value 0%o outside "
+                    "BSS range [0%o..0%o) -- this is the "
+                    "common/definition-collision bug pattern",
+                    sym->name, sym->value, is->bss_lo, is->bss_hi);
+            is->out_of_range++;
+        }
+        break;
+    default:
+        break;  /* N_ABS and N_UNDF need no range check */
     }
 }
 
@@ -561,8 +639,51 @@ main(int argc, char *argv[])
     /* Allocate common symbols at end of BSS */
     cs.bss_offset = total_bss;
     cs.bss_base = bss_org;
+    cs.allocated = 0;
+    cs.total_words = 0;
     sym_foreach(alloc_common_sym, &cs);
     total_bss = cs.bss_offset;
+
+    if (verbose_flag && cs.allocated > 0)
+        fprintf(stderr,
+                "  allocated %d common symbol(s), %u words total\n",
+                cs.allocated, cs.total_words);
+
+    /*
+     * Run a post-allocation integrity check.  This catches the
+     * class of bug where a common symbol's placement (in BSS, by
+     * the merge loop above) ends up at an address that is NOT
+     * actually allocated for storage -- either because another
+     * object redefined the same name with an incompatible size, or
+     * because the linker promoted a `common' past where the final
+     * BSS ends.  When that happens, relocations pointing at the
+     * bogus address get baked into text and the resulting a.out
+     * looks valid but runs off the rails on first call through the
+     * affected pointer.
+     */
+    if (!opt_relocatable) {
+        struct integrity_state is;
+        is.text_lo = text_origin;
+        is.text_hi = text_origin + total_text;
+        is.data_lo = data_org;
+        is.data_hi = data_org + total_data;
+        is.bss_lo  = bss_org;
+        is.bss_hi  = bss_org + total_bss;
+        is.out_of_range = 0;
+        is.still_common = 0;
+        sym_foreach(integrity_check_sym, &is);
+        if (is.out_of_range > 0 || is.still_common > 0) {
+            fprintf(stderr,
+                    "%s: symbol integrity check: "
+                    "%d out-of-range, %d still-common.\n",
+                    progname, is.out_of_range, is.still_common);
+            fprintf(stderr,
+                    "%s: the output a.out will link but will "
+                    "likely crash -- check for conflicting "
+                    "extern vs. definition of the named symbols.\n",
+                    progname);
+        }
+    }
 
     /*
      * Define linker boundary symbols for final executables.

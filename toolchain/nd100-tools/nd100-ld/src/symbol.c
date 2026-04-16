@@ -102,6 +102,32 @@ sym_enter(const char *name, uint16_t type, uint16_t value, int obj_index)
 
     if (is_defined && !sp->defined) {
         /* Was undefined, now defined: update */
+        /*
+         * If the previous (undefined) reference was a common with
+         * a nonzero size request, warn if the defined symbol's size
+         * does not match.  This is the class of bug that produces
+         * a silently-corrupted kernel image: one .c file declares
+         *   extern struct inode inode[];          -> .comm _inode 0
+         * another declares
+         *   struct inode inode[NINODE];           -> .bss 256 words
+         * If the two sizes disagree (or if the real def appears
+         * AFTER the commons), the linker may pick the common size
+         * and leave a dangling reference baked into text relocs.
+         */
+        if (sp->common_size != 0) {
+            /*
+             * We cannot check the defined symbol's real size from
+             * here (that information lives in the emitting object
+             * file's BSS segment, not in the symbol entry).  Log
+             * the promotion in verbose mode so the user can spot
+             * unexpected common-to-defined conversions.
+             */
+            if (trace_flag)
+                fprintf(stderr,
+                        "  %s: common (size=%u) replaced by "
+                        "definition in obj %d (value=0%o)\n",
+                        name, sp->common_size, obj_index, value);
+        }
         sp->type = type;
         sp->value = value;
         sp->defined = 1;
@@ -114,6 +140,21 @@ sym_enter(const char *name, uint16_t type, uint16_t value, int obj_index)
 
     if (!is_defined && !sp->defined && value != 0) {
         /* Both undefined, common symbol: keep max size */
+        /*
+         * Size-mismatch warning: if two .comm declarations of the
+         * same name disagree on size, the larger one wins but this
+         * almost always indicates a header/source inconsistency.
+         * Typical cause: `struct X foo` (1 instance) in one file vs
+         * `struct X foo[N]` (array) in another.  Downstream code
+         * that expects the smaller interpretation will read past
+         * its intended bounds.
+         */
+        if (sp->common_size != 0 && value != sp->common_size) {
+            warning("common symbol '%s' size mismatch: "
+                    "obj %d requests %u words, previous was %u; "
+                    "using larger",
+                    name, obj_index, value, sp->common_size);
+        }
         if (value > sp->common_size)
             sp->common_size = value;
         return sp;
