@@ -582,13 +582,42 @@ main(int argc, char *argv[])
 
     /* First pass: just accumulate sizes from non-library objects
      * (library objects were already counted above) */
-    total_text = 0;
-    total_data = 0;
-    total_bss = 0;
-    for (i = 0; i < nobj; i++) {
-        total_text += objs[i]->hdr.a_text;
-        total_data += objs[i]->hdr.a_data;
-        total_bss += objs[i]->hdr.a_bss;
+    /*
+     * Accumulate input-segment sizes in uint32_t so we can *detect*
+     * overflow of the 16-bit segment limit.  The running segment
+     * bases (text_pos / data_pos / bss_pos) and obj->*_base fields
+     * are uint16_t by design -- ND-100 has a 16-bit virtual
+     * address space per segment -- but a silent wraparound here
+     * produces an a.out that links cleanly and crashes immediately
+     * on the first out-of-segment symbol reference.
+     */
+    {
+        uint32_t sum_text = 0, sum_data = 0, sum_bss = 0;
+        for (i = 0; i < nobj; i++) {
+            sum_text += objs[i]->hdr.a_text;
+            sum_data += objs[i]->hdr.a_data;
+            sum_bss  += objs[i]->hdr.a_bss;
+        }
+        if (sum_text > 65535u || sum_data > 65535u || sum_bss > 65535u) {
+            fprintf(stderr,
+                "%s: input sizes exceed 16-bit segment limit:\n"
+                "%s:   text = %u words (max 65535)\n"
+                "%s:   data = %u words (max 65535)\n"
+                "%s:   bss  = %u words (max 65535)\n"
+                "%s: the output a.out would silently wrap segment\n"
+                "%s: bases and symbol addresses; refusing to link.\n"
+                "%s: reduce the combined size of the input objects\n"
+                "%s: (split into multiple modules, retire dead code,\n"
+                "%s: or compile with -Os) and re-link.\n",
+                progname, progname, sum_text,
+                progname, sum_data,
+                progname, sum_bss,
+                progname, progname, progname, progname, progname);
+            fatal("input too large for 16-bit a.out segments");
+        }
+        total_text = (uint16_t)sum_text;
+        total_data = (uint16_t)sum_data;
+        total_bss  = (uint16_t)sum_bss;
     }
 
     /* For split I/D, pad text to click boundary (1024 words).
