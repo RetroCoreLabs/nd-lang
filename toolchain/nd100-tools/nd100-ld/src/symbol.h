@@ -23,10 +23,23 @@
 struct ld_symbol {
     char *name;             /* symbol name (allocated copy) */
     uint16_t type;          /* N_UNDF/N_ABS/N_TEXT/N_DATA/N_BSS | N_EXT */
-    uint16_t value;         /* resolved word address */
+    uint16_t value;         /* resolved word address (= thunk VA for
+                             * overlay TEXT syms; callers see this) */
     int defined;            /* 0=undefined, 1=defined */
     int obj_index;          /* which object file defined it (-1 if undef) */
     uint16_t common_size;   /* common block: largest requested size */
+
+    /* Auto-overlay: PDP-11 ld `-Z` scheme.
+     *   overlay_no = 0  : BASE symbol, value is its final VA.
+     *   overlay_no >= 1 : symbol is defined in that overlay group.
+     *                     `value` holds the THUNK address in BASE
+     *                     so callers resolve to the thunk.
+     *                     `sovalue` holds the symbol's actual VA in
+     *                     the overlay window (used by thunk emission
+     *                     as the .word <overlay_va> operand). */
+    uint8_t overlay_no;
+    uint16_t sovalue;
+
     struct ld_symbol *next; /* hash chain pointer */
 };
 

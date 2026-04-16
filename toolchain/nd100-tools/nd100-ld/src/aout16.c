@@ -209,12 +209,16 @@ aout16_write_exec(const char *outfile,
                   uint16_t text_size, uint16_t data_size,
                   uint16_t bss_size, uint16_t entry,
                   int strip_syms, uint16_t magic,
-                  struct ld_defsym *defsyms, int ndefsyms)
+                  struct ld_defsym *defsyms, int ndefsyms,
+                  struct ld_overlay *overlays, int novl,
+                  struct ld_thunks *thunks)
 {
     FILE *f;
     int i, j;
     int nsyms_out = 0;
     uint32_t str_offset;
+    int is_xexec = (magic == A_MAGIC_XEXEC);
+    int has_thunks = (thunks != NULL && thunks->n > 0);
 
     f = fopen(outfile, "wb");
     if (!f) {
@@ -259,25 +263,115 @@ aout16_write_exec(const char *outfile,
     write_word(f, 0);               /* a_zp = 0 */
     write_word(f, strip_syms ? 1 : 0);  /* a_flag */
 
-    /* Write text segments (concatenated in order) */
+    /*
+     * xexec: emit 16-word ovlhdr immediately after the 8-word exec
+     * header.  Layout matches 2.11BSD h/exec.h struct ovlhdr:
+     *   word 0      max_ovl (size of largest overlay, words)
+     *   word 1..15  ov_siz[0..14] (size of each overlay, 0 = absent)
+     */
+    if (is_xexec) {
+        uint16_t max_ovl = 0;
+        uint16_t ov_siz[LD_NOVL];
+        int k;
+        for (k = 0; k < LD_NOVL; k++)
+            ov_siz[k] = 0;
+        for (k = 0; k < novl; k++) {
+            int idx = overlays[k].index - 1;
+            if (idx < 0 || idx >= LD_NOVL)
+                continue;
+            ov_siz[idx] = overlays[k].a_text;
+            if (overlays[k].a_text > max_ovl)
+                max_ovl = overlays[k].a_text;
+        }
+        write_word(f, max_ovl);
+        for (k = 0; k < LD_NOVL; k++)
+            write_word(f, ov_siz[k]);
+    }
+
+    /*
+     * Write text section.
+     *
+     * In --overlay-group mode (is_xexec && has_thunks), text_size
+     * covers ONLY base .o's + thunks.  Overlay .o's get their bytes
+     * emitted separately in the overlay-text phase below.  Without
+     * --overlay-group, text_size covers every .o (base case).
+     */
     {
         uint16_t text_written = 0;
         for (i = 0; i < nobj; i++) {
+            if (has_thunks && objs[i]->overlay_no != 0)
+                continue;  /* overlay .o -- emitted as overlay text */
             for (j = 0; j < objs[i]->hdr.a_text; j++)
                 write_word(f, objs[i]->text[j]);
             text_written += objs[i]->hdr.a_text;
         }
-        /* Pad text to declared text_size (for split I/D click alignment) */
+
+        /* Emit auto-generated thunks after BASE text.  One 4-word
+         * stub per overlay TEXT|EXT in the exact same order the
+         * linker used when assigning thunk VAs. */
+        if (has_thunks) {
+            int t;
+            for (t = 0; t < thunks->n; t++) {
+                /* word 0: SAA N -- 0170400 + overlay_no */
+                write_word(f, 0170400u | thunks->overlay_no[t]);
+                /* word 1: JPL I [P+2]  (literal at word 3) */
+                write_word(f, 0135002u);
+                /* word 2: .word <overlay VA> -- read by _ovhndlr */
+                write_word(f, thunks->sovalue[t]);
+                /* word 3: literal pool -- &_ovhndlr */
+                write_word(f, thunks->ovhndlr_addr);
+                text_written += 4;
+            }
+        }
+
+        /* Pad text to declared text_size (for split I/D click alignment). */
         while (text_written < text_size) {
             write_word(f, 0);
             text_written++;
         }
     }
 
-    /* Write data segments (concatenated in order) */
+    /* Write data segments (concatenated in order, ALL .o's share). */
     for (i = 0; i < nobj; i++) {
         for (j = 0; j < objs[i]->hdr.a_data; j++)
             write_word(f, objs[i]->data[j]);
+    }
+
+    /*
+     * xexec: write overlay text sections after BASE data and BEFORE
+     * the reloc arrays.  Ordered by overlay index (ov_siz[0] first,
+     * etc.) so stage 2 reads them in that order.
+     *
+     * Sources:
+     *   --overlay (pre-linked): bytes come from overlays[k].text.
+     *   --overlay-group:        bytes come from objs[i]->text for
+     *                           each obj with overlay_no == slot.
+     */
+    if (is_xexec) {
+        int slot;
+        for (slot = 1; slot <= LD_NOVL; slot++) {
+            int k, emitted = 0;
+
+            /* Pre-linked bank matching this slot? */
+            for (k = 0; k < novl; k++) {
+                if (overlays[k].index != slot || !overlays[k].text)
+                    continue;
+                for (j = 0; j < overlays[k].a_text; j++)
+                    write_word(f, overlays[k].text[j]);
+                emitted = 1;
+                break;
+            }
+            if (emitted)
+                continue;
+
+            /* --overlay-group objects in this slot, in input order. */
+            for (i = 0; i < nobj; i++) {
+                if (objs[i]->overlay_no != slot)
+                    continue;
+                for (j = 0; j < objs[i]->hdr.a_text; j++)
+                    write_word(f, objs[i]->text[j]);
+            }
+        }
     }
 
     /*

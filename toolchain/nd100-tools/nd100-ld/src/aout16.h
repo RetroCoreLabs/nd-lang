@@ -115,6 +115,15 @@ struct obj_file {
      * the first definition (from an earlier .o or archive member)
      * takes precedence, matching traditional Unix ld semantics. */
     int from_archive;
+
+    /* Overlay group membership for auto-overlay linking.
+     *   0            = BASE text (normal .o)
+     *   1..LD_NOVL   = overlay group; text is placed at OVBASE and
+     *                  every TEXT|EXT symbol defined here gets a
+     *                  thunk synthesized in BASE.
+     * Set during argument parsing when an .o follows an
+     * --overlay-group flag.  See nd100-ld -Z semantics. */
+    int overlay_no;
 };
 
 /*
@@ -126,6 +135,62 @@ struct ld_defsym {
     uint16_t value;
 };
 
+/* xexec overlay descriptor.
+ *
+ * Two modes:
+ *
+ *   --overlay N <file.out>      (pre-linked image, path != NULL)
+ *     Reads a previously-linked .out at 050000 and appends its text
+ *     after BASE data.  Used for simple self-contained overlays where
+ *     the build system pre-links each overlay separately.  No thunks
+ *     are generated -- the user runs gen_overlay_thunks.py externally.
+ *
+ *   --overlay-group N <.o files...> (per-.o placement, one-pass)
+ *     .o files are linked TOGETHER with BASE in a single invocation.
+ *     Their text is placed at the overlay window VA (OVBASE), the
+ *     linker auto-generates thunks in BASE text for every TEXT|EXT
+ *     defined in the group, and all symbol references (both intra-
+ *     and cross-overlay) resolve to thunk addresses.  Matches the
+ *     2.11BSD PDP-11 ld `-Z` semantics.
+ *
+ *     In this mode, path == NULL.  Group membership is tracked via
+ *     obj_file.overlay_no (set during argument parsing).
+ *
+ * NOVL = 15 matches h/exec.h struct ovlhdr. */
+#define LD_NOVL 15
+struct ld_overlay {
+    const char *path;           /* pre-linked .out, or NULL for -Z mode */
+    uint16_t    index;          /* overlay number 1..LD_NOVL */
+    uint16_t    a_text;         /* logical text size in words */
+    uint16_t    a_text_disk;    /* on-disk text size (may be padded) */
+    uint16_t   *text;           /* text bytes (words), malloc'd, owned */
+    /* -Z mode only: overlay VA base and running offset into overlay
+     * text during layout.  Set to OVBASE for first .o in the group
+     * and advanced as more .o's get placed. */
+    uint16_t    va_base;        /* first VA for this overlay's text */
+    uint16_t    cur_offset;     /* cumulative text size assigned so far */
+};
+
+/*
+ * Thunk info for auto-overlay output.  When emitting xexec with
+ * --overlay-group, the writer appends N auto-generated 4-word stubs
+ * at the end of BASE text (before BASE data).  Each stub:
+ *     word 0: 0170400 | overlay_no    (SAA instruction)
+ *     word 1: 0135002                 (JPL I [PC+2] literal ref)
+ *     word 2: sovalue                 (target function overlay VA)
+ *     word 3: ovhndlr_addr            (literal pool for JPL)
+ *
+ * overlay_no[] and sovalue[] are parallel arrays of length n.
+ * base_va is the VA of word 0 of thunk 0.
+ */
+struct ld_thunks {
+    uint16_t base_va;           /* first thunk VA (BASE text) */
+    int      n;                 /* thunk count */
+    uint16_t ovhndlr_addr;      /* &_ovhndlr in BASE */
+    uint8_t  *overlay_no;       /* [n] */
+    uint16_t *sovalue;          /* [n] */
+};
+
 /* aout16.c functions */
 struct obj_file *aout16_read(const char *filename);
 int aout16_write_exec(const char *outfile,
@@ -133,12 +198,17 @@ int aout16_write_exec(const char *outfile,
                       uint16_t text_size, uint16_t data_size,
                       uint16_t bss_size, uint16_t entry,
                       int strip_syms, uint16_t magic,
-                      struct ld_defsym *defsyms, int ndefsyms);
+                      struct ld_defsym *defsyms, int ndefsyms,
+                      struct ld_overlay *overlays, int novl,
+                      struct ld_thunks *thunks);
 int aout16_write_reloc(const char *outfile,
                        struct obj_file **objs, int nobj,
                        uint16_t text_size, uint16_t data_size,
                        uint16_t bss_size);
 const char *aout16_sym_name(struct obj_file *obj, int symidx);
 void aout16_free(struct obj_file *obj);
+
+/* xexec magic (auto-overlay separate I/D) -- see h/exec.h A_MAGIC6. */
+#define A_MAGIC_XEXEC   0431
 
 #endif /* AOUT16_H */

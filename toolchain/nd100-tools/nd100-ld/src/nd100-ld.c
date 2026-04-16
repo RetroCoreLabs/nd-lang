@@ -28,6 +28,8 @@
 /* Forward declarations */
 static void usage(void);
 static int process_symbols(struct obj_file *obj, int obj_index);
+static int load_shared_bank(const char *filename);
+static int load_overlay(struct ld_overlay *ovl);
 
 /* map.c */
 extern void map_generate(const char *mapfile,
@@ -60,11 +62,58 @@ static int nlibdirs = 0;
 static const char *forced_undef[MAX_UNDEF];
 static int nforced_undef = 0;
 
+/* Shared-bank imports.  Each bank is a previously-linked .out file
+ * whose TEXT/DATA/BSS exports become ABS externs in this link, so
+ * references to them resolve to absolute addresses without pulling
+ * in the bank's bytes.  See --shared-bank in usage(). */
+#define MAX_BANKS 4
+static const char *bank_files[MAX_BANKS];
+static int nbanks = 0;
+
+/* xexec output mode -- when set, output file has magic 0431 with a
+ * 16-word ovlhdr after the exec header, and overlay text blocks are
+ * appended after BASE data.  Used to build an auto-overlay kernel
+ * image (2.11BSD h/exec.h struct xexec). */
+static int opt_xexec = 0;
+
+/* Overlay imports.  Each --overlay N <file.out> entry records an
+ * overlay's index and source; the linker:
+ *   (a) buffers the overlay's text bytes for emission after BASE data
+ *       in the xexec output file (symbols are NOT imported -- thunks
+ *       generated separately by tools/gen_overlay_thunks.py handle
+ *       name resolution). */
+#define MAX_OVERLAYS 15
+static struct ld_overlay overlay_banks[MAX_OVERLAYS];
+static int noverlays = 0;
+
+/* Current overlay group for --overlay-group N mode.  When set to
+ * 1..LD_NOVL, subsequent positional .o files and -l libraries are
+ * tagged as belonging to that overlay; the linker places their text
+ * at OVBASE (the overlay window VA) and auto-generates thunks in
+ * BASE text for every TEXT|EXT defined therein.
+ *
+ * Reset to 0 by --end-overlay (-Y in PDP-11 ld).  Each new
+ * --overlay-group N closes the previous group and starts a new one. */
+static int curov = 0;
+
+/* OVBASE -- VA at which overlay text lives.  Fixed at 050000 octal
+ * (= 20480 decimal) to match nd100/mch_overlay.s OVBASE_VPN = 40.
+ * Can be overridden at compile time if the overlay window moves. */
+#ifndef OVBASE
+#define OVBASE 0130000   /* VPN 44 * 1024; overlay window VPN 44..51 */
+#endif
+
+/* Thunk size in words: SAA N + JPL I [pool] + .word overlay_va +
+ * literal-pool slot for _ovhndlr address.  Matches PDP-11 THUNKSIZ=8
+ * bytes (4 words) adapted to ND-100 16-bit instructions. */
+#define THUNK_WORDS 4
+
 /* Input files and libraries (in order) */
 #define MAX_INPUTS 256
 struct input_entry {
     const char *path;
     int is_lib;     /* 1 = library (-l), 0 = object file */
+    int overlay_no; /* 0 = BASE, 1..LD_NOVL = -Z overlay group */
 };
 static struct input_entry inputs[MAX_INPUTS];
 static int ninputs = 0;
@@ -94,7 +143,34 @@ usage(void)
         "  -lname        Link library lib<name>.a\n"
         "  -L dir        Add library search path\n"
         "  -v            Verbose output\n"
-        "  -t            Trace symbol resolution\n",
+        "  -t            Trace symbol resolution\n"
+        "  --shared-bank <file.out>\n"
+        "                Import symbols from a previously-linked a.out as\n"
+        "                absolute externs.  Each TEXT/DATA/BSS|EXT symbol\n"
+        "                in the bank is installed as ABS|EXT at its final\n"
+        "                address, so references from input .o files resolve\n"
+        "                without linking in the bank's bytes.  Used to share\n"
+        "                text between multiple images via MMU page mapping.\n"
+        "  --xexec       Emit xexec format (magic 0431) with 16-word ovlhdr\n"
+        "                after the exec header.  Implied by --overlay-group.\n"
+        "                See 2.11BSD h/exec.h struct xexec / ovlhdr.\n"
+        "  --overlay <N> <file.out>\n"
+        "                Register pre-linked overlay bank N (1..15).  The\n"
+        "                overlay's text is buffered for inclusion in the\n"
+        "                xexec output; symbols are NOT imported.  Use\n"
+        "                tools/gen_overlay_thunks.py to generate thunks\n"
+        "                externally when using this mode.\n"
+        "  --overlay-group <N>\n"
+        "                Begin overlay group N (1..15).  Subsequent positional\n"
+        "                .o files and -l libraries until --end-overlay or the\n"
+        "                next --overlay-group are tagged as belonging to this\n"
+        "                overlay.  The linker places their text at OVBASE\n"
+        "                (050000 octal) and auto-generates thunks in BASE\n"
+        "                text for every TEXT|EXT symbol in the group.\n"
+        "                PDP-11 ld equivalent: -Z.\n"
+        "  --end-overlay\n"
+        "                Close the current --overlay-group (return to BASE).\n"
+        "                PDP-11 ld equivalent: -Y.\n",
         progname);
     exit(1);
 }
@@ -132,6 +208,95 @@ parse_args(int argc, char *argv[])
     int i;
 
     for (i = 1; i < argc; i++) {
+        if (argv[i][0] == '-' && argv[i][1] == '-') {
+            if (strcmp(argv[i], "--shared-bank") == 0) {
+                if (i + 1 >= argc)
+                    fatal("--shared-bank requires a filename argument");
+                if (nbanks >= MAX_BANKS)
+                    fatal("too many --shared-bank options (max %d)",
+                          MAX_BANKS);
+                bank_files[nbanks++] = argv[++i];
+                continue;
+            }
+            if (strcmp(argv[i], "--xexec") == 0) {
+                opt_xexec = 1;
+                continue;
+            }
+            if (strcmp(argv[i], "--overlay") == 0) {
+                long idx;
+                char *endp;
+                if (i + 2 >= argc)
+                    fatal("--overlay requires <N> <file.out> arguments");
+                if (noverlays >= MAX_OVERLAYS)
+                    fatal("too many --overlay options (max %d)",
+                          MAX_OVERLAYS);
+                idx = strtol(argv[++i], &endp, 10);
+                if (*endp != '\0' || idx < 1 || idx > LD_NOVL)
+                    fatal("--overlay index must be 1..%d (got %s)",
+                          LD_NOVL, argv[i]);
+                overlay_banks[noverlays].index = (uint16_t)idx;
+                overlay_banks[noverlays].path = argv[++i];
+                overlay_banks[noverlays].a_text = 0;
+                overlay_banks[noverlays].a_text_disk = 0;
+                overlay_banks[noverlays].text = NULL;
+                overlay_banks[noverlays].va_base = OVBASE;
+                overlay_banks[noverlays].cur_offset = 0;
+                noverlays++;
+                continue;
+            }
+            if (strcmp(argv[i], "--overlay-group") == 0) {
+                /* Start of overlay group N.  Subsequent positional
+                 * .o's and -l libraries until the next
+                 * --overlay-group or --end-overlay are tagged as
+                 * belonging to this group.
+                 *
+                 * PDP-11 ld equivalent: -Z flag before each group. */
+                long idx;
+                char *endp;
+                if (i + 1 >= argc)
+                    fatal("--overlay-group requires <N> argument");
+                idx = strtol(argv[++i], &endp, 10);
+                if (*endp != '\0' || idx < 1 || idx > LD_NOVL)
+                    fatal("--overlay-group index must be 1..%d (got %s)",
+                          LD_NOVL, argv[i]);
+                curov = (int)idx;
+                /* Ensure a ld_overlay entry exists for this group,
+                 * even if --overlay-group is used without any explicit
+                 * --overlay (so we always have somewhere to track
+                 * cumulative text size). */
+                {
+                    int j, found = -1;
+                    for (j = 0; j < noverlays; j++) {
+                        if (overlay_banks[j].index == curov) {
+                            found = j;
+                            break;
+                        }
+                    }
+                    if (found < 0) {
+                        if (noverlays >= MAX_OVERLAYS)
+                            fatal("too many overlay groups");
+                        overlay_banks[noverlays].index = (uint16_t)curov;
+                        overlay_banks[noverlays].path = NULL;
+                        overlay_banks[noverlays].a_text = 0;
+                        overlay_banks[noverlays].a_text_disk = 0;
+                        overlay_banks[noverlays].text = NULL;
+                        overlay_banks[noverlays].va_base = OVBASE;
+                        overlay_banks[noverlays].cur_offset = 0;
+                        noverlays++;
+                    }
+                }
+                /* --overlay-group implies --xexec (output must carry
+                 * ovlhdr so stage2 knows how to load). */
+                opt_xexec = 1;
+                continue;
+            }
+            if (strcmp(argv[i], "--end-overlay") == 0) {
+                /* Close current overlay group.  PDP-11 ld -Y. */
+                curov = 0;
+                continue;
+            }
+            fatal("unknown long option: %s", argv[i]);
+        }
         if (argv[i][0] == '-') {
             switch (argv[i][1]) {
             case 'o':
@@ -191,6 +356,7 @@ parse_args(int argc, char *argv[])
                     inputs[ninputs].path = argv[++i];
                 }
                 inputs[ninputs].is_lib = 1;
+                inputs[ninputs].overlay_no = curov;
                 ninputs++;
                 break;
 
@@ -220,6 +386,7 @@ parse_args(int argc, char *argv[])
             if (ninputs >= MAX_INPUTS) fatal("too many input files");
             inputs[ninputs].path = argv[i];
             inputs[ninputs].is_lib = 0;
+            inputs[ninputs].overlay_no = curov;
             ninputs++;
         }
     }
@@ -228,6 +395,169 @@ parse_args(int argc, char *argv[])
         fprintf(stderr, "%s: no input files\n", progname);
         usage();
     }
+}
+
+/*
+ * Load a shared-bank a.out file and install its exported symbols
+ * as ABS|EXT entries in the global symbol table.
+ *
+ * The bank is a previously-linked executable whose text/data live
+ * at their final absolute addresses.  For each defined external
+ * symbol (TEXT|EXT, DATA|EXT, BSS|EXT, ABS|EXT), we register it
+ * here as an absolute address so references from the current link's
+ * input .o files resolve correctly -- without linking the bank's
+ * bytes into the output.
+ *
+ * At runtime, the loader is responsible for mapping the bank's
+ * physical pages into the process's address space at the same VAs.
+ * Typical use: two images (unix.out + monitor.out) share a common
+ * text bank via MMU page mapping so PIL 2 and PIL 3 both execute
+ * the same physical code.
+ *
+ * Returns 0 on success, -1 on error.
+ */
+static int
+load_shared_bank(const char *filename)
+{
+    struct obj_file *bank;
+    int i, imported = 0;
+
+    bank = aout16_read(filename);
+    if (!bank) {
+        fprintf(stderr, "%s: --shared-bank: cannot read %s\n",
+                progname, filename);
+        return -1;
+    }
+
+    for (i = 0; i < bank->nsyms; i++) {
+        uint16_t ntype = bank->syms[i].n_type & 0xFF;
+        uint16_t nvalue = bank->syms[i].n_value;
+        uint8_t base = ntype & N_TYPE_MASK;
+        const char *name;
+
+        /* Skip stabs debug entries (same heuristic as process_symbols):
+         * stab types have the high bits above the regular range. */
+        if (ntype & 0xE0 && (ntype & 0xE0) != N_EXT)
+            continue;
+
+        /* Only import externals; internal/local symbols aren't useful. */
+        if (!(ntype & N_EXT))
+            continue;
+
+        /* Must be defined.  An UNDF|EXT in the bank is just an
+         * external the bank itself didn't resolve -- skip it. */
+        if (base == N_UNDF)
+            continue;
+
+        /* Known-good defined types. */
+        if (base != N_TEXT && base != N_DATA &&
+            base != N_BSS && base != N_ABS)
+            continue;
+
+        name = aout16_sym_name(bank, i);
+        if (!name || !*name)
+            continue;
+
+        /* Skip linker-synthesized boundary symbols.  Each bank has
+         * its own _etext/_edata/_end reflecting ITS segment ends --
+         * those aren't meaningful to the consumer, and every bank
+         * exports them, so two banks would multiply-define. */
+        if (strcmp(name, "_etext") == 0 ||
+            strcmp(name, "_edata") == 0 ||
+            strcmp(name, "_end") == 0)
+            continue;
+
+        /* If this exact symbol is already in the table (e.g. imported
+         * from an earlier --shared-bank at the SAME address), skip
+         * silently.  A real conflict -- same name, different value --
+         * still errors via sym_enter below. */
+        {
+            struct ld_symbol *existing = sym_lookup(name);
+            if (existing && existing->defined &&
+                existing->type == (N_ABS | N_EXT) &&
+                existing->value == nvalue) {
+                continue;
+            }
+        }
+
+        /* Install as ABS|EXT at its absolute address.  obj_index -1
+         * marks this as linker-synthesized (not from any input .o). */
+        if (!sym_enter(name, N_ABS | N_EXT, nvalue, -1)) {
+            fprintf(stderr,
+                    "%s: --shared-bank: cannot import '%s' "
+                    "(conflicting definition in current link?)\n",
+                    progname, name);
+            aout16_free(bank);
+            return -1;
+        }
+        imported++;
+    }
+
+    if (verbose_flag)
+        fprintf(stderr, "  shared bank %s: imported %d symbol(s)\n",
+                filename, imported);
+
+    aout16_free(bank);
+    return 0;
+}
+
+/*
+ * Load a --overlay bank.  Buffers the overlay's text bytes for
+ * later emission into the xexec output; does NOT import symbols.
+ *
+ * An overlay bank is a pre-linked .out file whose text was placed at
+ * the overlay VA (typically 050000).  Name resolution for overlay
+ * functions is handled by the accompanying thunks file (produced by
+ * tools/gen_overlay_thunks.py) which defines the user-visible name
+ * and bakes the overlay VA in as a literal.  If --overlay also
+ * imported the overlay's symbols as ABS|EXT, they would collide
+ * with the thunk's TEXT|EXT definitions.
+ *
+ * If you want symbol imports (e.g. for direct calls bypassing the
+ * overlay switch), use --shared-bank instead.
+ *
+ * Returns 0 on success, -1 on error.
+ */
+static int
+load_overlay(struct ld_overlay *ovl)
+{
+    struct obj_file *bank;
+
+    bank = aout16_read(ovl->path);
+    if (!bank) {
+        fprintf(stderr, "%s: --overlay %d: cannot read %s\n",
+                progname, ovl->index, ovl->path);
+        return -1;
+    }
+
+    /* Validate: overlay must have text. */
+    if (bank->hdr.a_text == 0) {
+        fprintf(stderr,
+                "%s: --overlay %d: %s has no text section\n",
+                progname, ovl->index, ovl->path);
+        aout16_free(bank);
+        return -1;
+    }
+
+    /* Buffer the text bytes.  aout16_read has them in bank->text as
+     * a uint16_t* array; we copy so aout16_free can release the
+     * obj_file. */
+    ovl->a_text = bank->hdr.a_text;
+    ovl->a_text_disk = bank->hdr.a_text;
+    if (ovl->text) {
+        free(ovl->text);
+        ovl->text = NULL;
+    }
+    ovl->text = xmalloc(ovl->a_text * sizeof(uint16_t));
+    memcpy(ovl->text, bank->text, ovl->a_text * sizeof(uint16_t));
+
+    if (verbose_flag)
+        fprintf(stderr,
+                "  overlay %d: %s -- %u text words buffered (symbols NOT imported)\n",
+                ovl->index, ovl->path, (unsigned)ovl->a_text);
+
+    aout16_free(bank);
+    return 0;
 }
 
 /*
@@ -441,6 +771,36 @@ main(int argc, char *argv[])
     objs = xmalloc(maxobj * sizeof(struct obj_file *));
     nobj = 0;
 
+    /* Load shared banks.  Their exported symbols become ABS|EXT
+     * entries so references from input .o files resolve to the
+     * bank's final absolute addresses.  Must happen before any
+     * forced_undef / input processing so archive resolution sees
+     * the imports. */
+    for (i = 0; i < nbanks; i++) {
+        if (load_shared_bank(bank_files[i]) < 0)
+            fatal("--shared-bank failed for %s", bank_files[i]);
+    }
+
+    /* Load pre-linked overlay banks (from --overlay <file.out>).
+     * Entries with path == NULL are --overlay-group placeholders
+     * (their text comes from obj_files tagged with overlay_no); skip
+     * those here -- the layout pass below handles them. */
+    for (i = 0; i < noverlays; i++) {
+        if (overlay_banks[i].path == NULL)
+            continue;
+        if (load_overlay(&overlay_banks[i]) < 0)
+            fatal("--overlay failed for %s", overlay_banks[i].path);
+    }
+
+    /* Sanity: --overlay without --xexec is suspicious (overlay bytes
+     * would be imported as symbols but not emitted into the image). */
+    if (noverlays > 0 && !opt_xexec) {
+        fprintf(stderr,
+                "%s: warning: --overlay used without --xexec; "
+                "overlay texts will NOT be embedded in output\n",
+                progname);
+    }
+
     /* Add forced undefined symbols */
     for (i = 0; i < nforced_undef; i++)
         sym_enter(forced_undef[i], N_UNDF | N_EXT, 0, -1);
@@ -506,6 +866,10 @@ main(int argc, char *argv[])
             }
             objs[nobj] = obj;
             nobj++;
+
+            /* Tag overlay membership from the command-line context.
+             * 0 = BASE; 1..LD_NOVL = --overlay-group N. */
+            obj->overlay_no = inputs[i].overlay_no;
 
             /* Process symbols now so that later -l library
              * searches can see this file's undefined references
@@ -591,14 +955,85 @@ main(int argc, char *argv[])
      * produces an a.out that links cleanly and crashes immediately
      * on the first out-of-segment symbol reference.
      */
+    /*
+     * Segment size accounting.
+     *
+     * BASE text = sum of all .o's whose overlay_no == 0.
+     * Overlay text (per group N) = sum of .o's with overlay_no == N.
+     *
+     * For --overlay-group mode the linker also reserves THUNK_WORDS
+     * words per overlay TEXT|EXT symbol in BASE text (the auto-
+     * generated stubs through which every overlay call is mediated,
+     * matching PDP-11 ld -Z semantics).
+     *
+     * Data and BSS are segment-unified (shared between BASE and
+     * overlays) because ND-100 PT 3 covers both kernel-image and
+     * monitor-image kernel D-space.
+     */
+    uint32_t sum_text_base = 0;     /* sum of base .o's text sizes */
+    uint32_t sum_data = 0;
+    uint32_t sum_bss = 0;
+    uint32_t ov_text_total[LD_NOVL + 1];
+    int nthunks = 0;
     {
-        uint32_t sum_text = 0, sum_data = 0, sum_bss = 0;
+        uint32_t sum_text_all = 0;
+        int n;
+
+        for (n = 0; n <= LD_NOVL; n++)
+            ov_text_total[n] = 0;
+
         for (i = 0; i < nobj; i++) {
-            sum_text += objs[i]->hdr.a_text;
-            sum_data += objs[i]->hdr.a_data;
-            sum_bss  += objs[i]->hdr.a_bss;
+            uint8_t ov = objs[i]->overlay_no;
+            sum_text_all += objs[i]->hdr.a_text;
+            sum_data     += objs[i]->hdr.a_data;
+            sum_bss      += objs[i]->hdr.a_bss;
+
+            if (ov == 0) {
+                sum_text_base += objs[i]->hdr.a_text;
+            } else if (ov <= LD_NOVL) {
+                ov_text_total[ov] += objs[i]->hdr.a_text;
+                /* Count TEXT|EXT symbols -- one thunk per. */
+                int j;
+                for (j = 0; j < objs[i]->nsyms; j++) {
+                    uint16_t nt = objs[i]->syms[j].n_type & 0xFF;
+                    if ((nt & 0xE0) && (nt & 0xE0) != N_EXT)
+                        continue;  /* stabs */
+                    if ((nt & N_EXT) &&
+                        (nt & N_TYPE_MASK) == N_TEXT)
+                        nthunks++;
+                }
+            }
         }
-        if (sum_text > 65535u || sum_data > 65535u || sum_bss > 65535u) {
+
+        /* Reserve thunk space in BASE text. */
+        uint32_t base_with_thunks =
+            sum_text_base + (uint32_t)nthunks * THUNK_WORDS;
+
+        /* --overlay-group requires base+thunks to fit in the
+         * [text_origin, OVBASE) window so overlay text at OVBASE
+         * doesn't collide with BASE.  */
+        if (opt_xexec && nthunks > 0) {
+            uint32_t ov_start_needed = text_origin + base_with_thunks;
+            if (ov_start_needed > OVBASE) {
+                fprintf(stderr,
+                    "%s: BASE text (%u) + %d thunks (%d words each) = %u words\n"
+                    "%s: starting at 0%o would push past OVBASE (0%o).\n"
+                    "%s: move code out of BASE into an overlay, or raise\n"
+                    "%s: OVBASE at build time.\n",
+                    progname, sum_text_base, nthunks, THUNK_WORDS,
+                    (unsigned)base_with_thunks,
+                    progname, (unsigned)text_origin, (unsigned)OVBASE,
+                    progname, progname);
+                fatal("BASE + thunks overflows overlay window");
+            }
+        }
+
+        /* Cap check against 16-bit segment limits.  For xexec mode
+         * the effective 'text' we carry in the header is base+thunks
+         * (overlays are stored separately per ov_siz[]).  Otherwise
+         * it's the full sum. */
+        uint32_t final_text = opt_xexec ? base_with_thunks : sum_text_all;
+        if (final_text > 65535u || sum_data > 65535u || sum_bss > 65535u) {
             fprintf(stderr,
                 "%s: input sizes exceed 16-bit segment limit:\n"
                 "%s:   text = %u words (max 65535)\n"
@@ -609,13 +1044,14 @@ main(int argc, char *argv[])
                 "%s: reduce the combined size of the input objects\n"
                 "%s: (split into multiple modules, retire dead code,\n"
                 "%s: or compile with -Os) and re-link.\n",
-                progname, progname, sum_text,
-                progname, sum_data,
-                progname, sum_bss,
+                progname, progname, (unsigned)final_text,
+                progname, (unsigned)sum_data,
+                progname, (unsigned)sum_bss,
                 progname, progname, progname, progname, progname);
             fatal("input too large for 16-bit a.out segments");
         }
-        total_text = (uint16_t)sum_text;
+
+        total_text = (uint16_t)final_text;
         total_data = (uint16_t)sum_data;
         total_bss  = (uint16_t)sum_bss;
     }
@@ -650,20 +1086,73 @@ main(int argc, char *argv[])
 
     bss_org = data_org + total_data;
 
-    /* Assign per-file base addresses */
+    /*
+     * Assign per-file base addresses.
+     *
+     * BASE .o's: packed starting at text_origin.
+     * Overlay .o's: packed per-group starting at OVBASE; every
+     * overlay group shares the same VA range because at runtime
+     * they are banked into the same I-space window by the MMU.
+     * Two overlays' functions occupy the same VAs; they're
+     * distinguished by which physical frames PT3 maps in.
+     *
+     * For data/bss all .o's (base + overlays) contribute to the
+     * shared kernel D-space.  This matches the PDP-11 model where
+     * overlays share data segment with base.
+     */
     {
         uint16_t text_pos = text_origin;
+        uint16_t ov_pos[LD_NOVL + 1];
         uint16_t data_pos = data_org;
         uint16_t bss_pos = bss_org;
+        int n;
+
+        for (n = 0; n <= LD_NOVL; n++)
+            ov_pos[n] = OVBASE;
 
         for (i = 0; i < nobj; i++) {
-            objs[i]->text_base = text_pos;
+            uint8_t ov = objs[i]->overlay_no;
+            if (ov == 0) {
+                objs[i]->text_base = text_pos;
+                text_pos += objs[i]->hdr.a_text;
+            } else if (ov <= LD_NOVL) {
+                objs[i]->text_base = ov_pos[ov];
+                ov_pos[ov] += objs[i]->hdr.a_text;
+            }
             objs[i]->data_base = data_pos;
             objs[i]->bss_base = bss_pos;
 
-            text_pos += objs[i]->hdr.a_text;
             data_pos += objs[i]->hdr.a_data;
-            bss_pos += objs[i]->hdr.a_bss;
+            bss_pos  += objs[i]->hdr.a_bss;
+        }
+
+        /* Record per-overlay text totals into overlay_banks[] so
+         * the writer emits them as ovlhdr.ov_siz[] in xexec. */
+        for (n = 1; n <= LD_NOVL; n++) {
+            if (ov_text_total[n] == 0)
+                continue;
+            /* Ensure an overlay_banks entry exists for this group. */
+            int found = -1;
+            int k;
+            for (k = 0; k < noverlays; k++) {
+                if (overlay_banks[k].index == n) {
+                    found = k;
+                    break;
+                }
+            }
+            if (found < 0) {
+                if (noverlays >= MAX_OVERLAYS)
+                    fatal("internal: overlay table overflow");
+                overlay_banks[noverlays].index = (uint16_t)n;
+                overlay_banks[noverlays].path = NULL;
+                overlay_banks[noverlays].a_text_disk = 0;
+                overlay_banks[noverlays].text = NULL;
+                overlay_banks[noverlays].va_base = OVBASE;
+                overlay_banks[noverlays].cur_offset = 0;
+                found = noverlays;
+                noverlays++;
+            }
+            overlay_banks[found].a_text = (uint16_t)ov_text_total[n];
         }
     }
 
@@ -671,12 +1160,111 @@ main(int argc, char *argv[])
     sym_free();
     sym_init();
 
+    /* Re-import shared-bank + overlay symbols into the cleared
+     * symbol table so pass-2 resolution sees them as ABS|EXT. */
+    for (i = 0; i < nbanks; i++) {
+        if (load_shared_bank(bank_files[i]) < 0)
+            fatal("--shared-bank reload failed for %s", bank_files[i]);
+    }
+    for (i = 0; i < noverlays; i++) {
+        if (overlay_banks[i].path == NULL)
+            continue;
+        if (load_overlay(&overlay_banks[i]) < 0)
+            fatal("--overlay reload failed for %s",
+                  overlay_banks[i].path);
+    }
+
     for (i = 0; i < nforced_undef; i++)
         sym_enter(forced_undef[i], N_UNDF | N_EXT, 0, -1);
 
     for (i = 0; i < nobj; i++) {
         if (process_symbols(objs[i], i) < 0)
             errors++;
+    }
+
+    /*
+     * Auto-overlay symbol rewriting + thunk table construction.
+     *
+     * After process_symbols, every TEXT|EXT symbol defined in an
+     * overlay .o has value = OVBASE + offset_in_overlay (its final
+     * overlay VA in I-space).  That's what the THUNK will jump to
+     * via its inline `.word <sovalue>` operand.
+     *
+     * For the CALLER'S view, however, references must resolve to
+     * the thunk's address in BASE text, not to the overlay VA.
+     * Walk all overlay .o's and for each TEXT|EXT symbol:
+     *   1. Set sp->overlay_no = <group>
+     *   2. Set sp->sovalue    = sp->value  (overlay VA, kept for thunk)
+     *   3. Set sp->value      = thunk VA in BASE text
+     *
+     * We simultaneously build a `struct ld_thunks` table in the
+     * same walk order so the output writer can emit the thunk
+     * bytes in a matching sequence.
+     */
+    struct ld_thunks thunks_info;
+    memset(&thunks_info, 0, sizeof(thunks_info));
+
+    if (opt_xexec && nthunks > 0) {
+        uint16_t thunk_area_base =
+            (uint16_t)(text_origin + sum_text_base);
+        int thunk_index = 0;
+
+        thunks_info.base_va = thunk_area_base;
+        thunks_info.n = nthunks;
+        thunks_info.overlay_no = xmalloc(nthunks * sizeof(uint8_t));
+        thunks_info.sovalue    = xmalloc(nthunks * sizeof(uint16_t));
+
+        for (i = 0; i < nobj; i++) {
+            uint8_t ov = objs[i]->overlay_no;
+            int j;
+            if (ov == 0)
+                continue;
+            for (j = 0; j < objs[i]->nsyms; j++) {
+                uint16_t nt = objs[i]->syms[j].n_type & 0xFF;
+                if ((nt & 0xE0) && (nt & 0xE0) != N_EXT)
+                    continue;
+                if (!(nt & N_EXT))
+                    continue;
+                if ((nt & N_TYPE_MASK) != N_TEXT)
+                    continue;
+
+                const char *name = aout16_sym_name(objs[i], j);
+                if (!name || !*name)
+                    continue;
+                struct ld_symbol *sp = sym_lookup(name);
+                if (!sp || !sp->defined)
+                    continue;
+
+                /* Record overlay info. */
+                sp->overlay_no = ov;
+                sp->sovalue    = sp->value;
+                sp->value      = (uint16_t)(thunk_area_base +
+                                 thunk_index * THUNK_WORDS);
+
+                /* Populate thunks_info entry at matching index. */
+                thunks_info.overlay_no[thunk_index] = ov;
+                thunks_info.sovalue[thunk_index]    = sp->sovalue;
+
+                thunk_index++;
+            }
+        }
+
+        if (verbose_flag)
+            fprintf(stderr,
+                    "  auto-overlay: %d thunks at 0%o..0%o (BASE end)\n",
+                    thunk_index, thunk_area_base,
+                    thunk_area_base + thunk_index * THUNK_WORDS - 1);
+
+        /* Resolve _ovhndlr now so writer can bake it into word 3. */
+        {
+            struct ld_symbol *sp = sym_lookup("_ovhndlr");
+            if (!sp || !sp->defined) {
+                fatal("--overlay-group requires _ovhndlr to be defined "
+                      "in BASE (provide nd100/mch_overlay.o or "
+                      "equivalent)");
+            }
+            thunks_info.ovhndlr_addr = sp->value;
+        }
     }
 
     /* Allocate common symbols at end of BSS */
@@ -815,12 +1403,24 @@ main(int argc, char *argv[])
                                total_text, total_data, total_bss) < 0)
             fatal("error writing relocatable output");
     } else {
-        if (aout16_write_exec(outfile, objs, nobj,
-                              total_text, total_data, total_bss,
-                              entry_addr, opt_strip,
-                              opt_split_id ? A_MAGIC3 : A_MAGIC1,
-                              ld_defsyms, nld_defsyms) < 0)
-            fatal("error writing output file");
+        {
+            uint16_t out_magic;
+            if (opt_xexec)
+                out_magic = A_MAGIC_XEXEC;
+            else if (opt_split_id)
+                out_magic = A_MAGIC3;
+            else
+                out_magic = A_MAGIC1;
+            if (aout16_write_exec(outfile, objs, nobj,
+                                  total_text, total_data, total_bss,
+                                  entry_addr, opt_strip,
+                                  out_magic,
+                                  ld_defsyms, nld_defsyms,
+                                  overlay_banks, noverlays,
+                                  (thunks_info.n > 0
+                                   ? &thunks_info : NULL)) < 0)
+                fatal("error writing output file");
+        }
     }
 
     /* Generate map file if requested */
