@@ -74,7 +74,8 @@ struct optab table[] = {
 { SCONV,	INBREG,
 	SAREG,	TUCHAR,
 	SBREG,	TLONG|TULONG,
-		NEEDS(NREG(B,1), NSL(B), NLEFT(RegD)),	RESC1,
+		NEEDS(NREG(B,1), NSL(B), NLEFT(RegD),
+		    NRES(RegAD)),	RESC1,
 		"	rclr da\n",	},
 
 /* @doc int/pointer to int (no-op, same size)
@@ -168,7 +169,8 @@ struct optab table[] = {
 { SCONV,	INBREG,
 	SAREG,	TUWORD,
 	SBREG,	TLONG|TULONG,
-		NEEDS(NREG(B,1), NSL(B), NLEFT(RegD)),	RESC1,
+		NEEDS(NREG(B,1), NSL(B), NLEFT(RegD),
+		    NRES(RegAD)),	RESC1,
 		"	rclr da\n", },
 
 /* @doc word pointer to long (zero-extend; non-char ptrs are word
@@ -178,7 +180,8 @@ struct optab table[] = {
 { SCONV,	INBREG,
 	SAREG,	TPOINT,
 	SBREG,	TLONG|TULONG,
-		NEEDS(NREG(B,1), NSL(B), NLEFT(RegD)),	RESC1,
+		NEEDS(NREG(B,1), NSL(B), NLEFT(RegD),
+		    NRES(RegAD)),	RESC1,
 		"	rclr da\n", },
 
 /* @doc long in memory to int (load LSW only)

@@ -178,10 +178,12 @@ L321:
 	lda i [.word _sb]		# opltype name
 	copy sa dd
 	rclr da
-	ldd i [.word _sb+01]
-	rsub sx dd
-	radd cm1 adc st da
-	std i [.word LL310_ovf+06]
+	ldt i [.word _sb+01]
+	ldx i [.word _sb+02]
+	rsub sd dx
+	radd cm1 adc sa dt
+	stt i [.word LL310_ovf+06]
+	stx i [.word LL310_ovf+07]
 	# reg-mem long
 	ldt ,b -118		# opltype oreg
 	ldd i [.word LL310_ovf+06]
