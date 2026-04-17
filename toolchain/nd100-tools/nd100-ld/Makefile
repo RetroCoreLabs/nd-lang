@@ -41,7 +41,8 @@ test: $(TARGET)
 	cd tests && ./run_tests.sh
 
 install: $(TARGET)
-	install -m 755 $(TARGET) /usr/local/bin/
+	install -d $(DESTDIR)$(PREFIX)/bin
+	install -m 755 $(TARGET) $(DESTDIR)$(PREFIX)/bin/
 
 # Dependencies (auto-generated would be better, but these suffice)
 $(OBJDIR)/nd100-ld.o: $(SRCDIR)/nd100-ld.c $(SRCDIR)/aout16.h \

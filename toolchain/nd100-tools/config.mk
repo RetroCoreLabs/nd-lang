@@ -3,6 +3,9 @@
 # All variables use ?= so they can be overridden from the environment
 # or on the make command line.
 
+# Install prefix (override with PREFIX=/opt/nd100 etc.)
+PREFIX ?= /usr/local
+
 # Repository root (auto-detected)
 REPO_ROOT ?= $(dir $(lastword $(MAKEFILE_LIST)))
 

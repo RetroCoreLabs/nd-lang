@@ -18,4 +18,8 @@ clean:
 test: $(TARGET)
 	cd tests && ./run_tests.sh
 
-.PHONY: all clean test
+install: $(TARGET)
+	install -d $(DESTDIR)$(PREFIX)/bin
+	install -m 755 $(TARGET) $(DESTDIR)$(PREFIX)/bin/
+
+.PHONY: all clean test install

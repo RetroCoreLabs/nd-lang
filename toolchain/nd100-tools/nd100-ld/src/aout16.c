@@ -322,15 +322,18 @@ aout16_write_exec(const char *outfile,
         if (has_thunks) {
             int t;
             for (t = 0; t < thunks->n; t++) {
-                /* word 0: LDA *3 -- 044003 */
+                /* word 0: LDA *3 -- load overlay VA from I-space */
                 write_word(f, 0044003u);
-                /* word 1: SAT N -- 0171000 + overlay_no */
+                /* word 1: SAT N -- overlay number in T */
                 write_word(f, 0171000u | thunks->overlay_no[t]);
-                /* word 2: JPL I *2 -- 0135002 */
-                write_word(f, 0135002u);
-                /* word 3: .word <overlay VA> -- read by LDA at word 0 */
+                /* word 2: JMP I *2 -- JUMP (not JPL!) to handler.
+                 * Using JMP preserves caller's L register, which
+                 * is the return address from the original JPL to
+                 * this thunk. _ovhndlr doesn't need to save/bump L. */
+                write_word(f, 0125002u);  /* JMP I *2 */
+                /* word 3: .word <overlay VA> */
                 write_word(f, thunks->sovalue[t]);
-                /* word 4: literal pool -- &_ovhndlr */
+                /* word 4: &_ovhndlr */
                 write_word(f, thunks->ovhndlr_addr);
                 text_written += 5;
             }

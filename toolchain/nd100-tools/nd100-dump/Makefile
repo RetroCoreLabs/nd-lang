@@ -10,4 +10,8 @@ $(TARGET): nd100-dump.c
 clean:
 	rm -f $(TARGET)
 
-.PHONY: all clean
+install: $(TARGET)
+	install -d $(DESTDIR)$(PREFIX)/bin
+	install -m 755 $(TARGET) $(DESTDIR)$(PREFIX)/bin/
+
+.PHONY: all clean install
