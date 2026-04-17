@@ -306,21 +306,33 @@ aout16_write_exec(const char *outfile,
             text_written += objs[i]->hdr.a_text;
         }
 
-        /* Emit auto-generated thunks after BASE text.  One 4-word
+        /* Emit auto-generated thunks after BASE text.  One 5-word
          * stub per overlay TEXT|EXT in the exact same order the
-         * linker used when assigning thunk VAs. */
+         * linker used when assigning thunk VAs.
+         *
+         * 5-word split-I/D-safe format:
+         *   word 0: LDA *3    -- A = overlay_va from I-space (mode 0)
+         *   word 1: SAT N     -- T = overlay number
+         *   word 2: JPL I *2  -- jump to [[P+2]] = _ovhndlr; L = P+1
+         *   word 3: overlay_va        (data, read by LDA at word 0)
+         *   word 4: _ovhndlr address  (data, read by JPL I at word 2)
+         *
+         * After thunk: A = function VA, T = overlay number,
+         *   L = addr+3 (must be bumped by 2 in _ovhndlr). */
         if (has_thunks) {
             int t;
             for (t = 0; t < thunks->n; t++) {
-                /* word 0: SAA N -- 0170400 + overlay_no */
-                write_word(f, 0170400u | thunks->overlay_no[t]);
-                /* word 1: JPL I [P+2]  (literal at word 3) */
+                /* word 0: LDA *3 -- 044003 */
+                write_word(f, 0044003u);
+                /* word 1: SAT N -- 0171000 + overlay_no */
+                write_word(f, 0171000u | thunks->overlay_no[t]);
+                /* word 2: JPL I *2 -- 0135002 */
                 write_word(f, 0135002u);
-                /* word 2: .word <overlay VA> -- read by _ovhndlr */
+                /* word 3: .word <overlay VA> -- read by LDA at word 0 */
                 write_word(f, thunks->sovalue[t]);
-                /* word 3: literal pool -- &_ovhndlr */
+                /* word 4: literal pool -- &_ovhndlr */
                 write_word(f, thunks->ovhndlr_addr);
-                text_written += 4;
+                text_written += 5;
             }
         }
 

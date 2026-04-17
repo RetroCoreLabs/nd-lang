@@ -103,10 +103,18 @@ static int curov = 0;
 #define OVBASE 0130000   /* VPN 44 * 1024; overlay window VPN 44..51 */
 #endif
 
-/* Thunk size in words: SAA N + JPL I [pool] + .word overlay_va +
- * literal-pool slot for _ovhndlr address.  Matches PDP-11 THUNKSIZ=8
- * bytes (4 words) adapted to ND-100 16-bit instructions. */
-#define THUNK_WORDS 4
+/* Thunk size in words.  5-word format required for split I/D:
+ *   word 0: LDA *3    -- load overlay VA from I-space literal (mode 0)
+ *   word 1: SAT N     -- overlay number in T
+ *   word 2: JPL I *2  -- jump to _ovhndlr; L = addr+3
+ *   word 3: overlay_va        (data, read by LDA at word 0)
+ *   word 4: _ovhndlr address  (data, read by JPL I at word 2)
+ *
+ * The old 4-word format used SAA N + JPL I + inline VA + literal.
+ * _ovhndlr read the inline VA via X-relative (mode 4 = D-space),
+ * but with split I/D the inline word is in I-space.  The new format
+ * loads the VA at thunk time using mode 0 P-relative (I-space). */
+#define THUNK_WORDS 5
 
 /* Input files and libraries (in order) */
 #define MAX_INPUTS 256
