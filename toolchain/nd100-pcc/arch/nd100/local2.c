@@ -105,8 +105,8 @@ deflab(int label)
  *   __ldiv/__lrem: B-43..B-50
  *   __lmul:        B-46..B-50
  *   cptr_norm:     B-60..B-62
- * With AUTOINIT=16, locals start at B-2, so NNN=62 covers
- * B-1 (frame size) through B-63 (outgoing args bottom).
+ * With AUTOINIT=32, locals start at B-3 (B-1=NNN, B-2=_ovno),
+ * so NNN=62 covers B-1 (frame size) through B-63 (outgoing args bottom).
  */
 #define MIN_NNN 62
 
@@ -1248,30 +1248,135 @@ zzzcode(NODE *p, int c)
 		}
 		break;
 
-	case 'V': /* B-to-B struct copy: both sides are B-relative OREGs */
+	case 'V': /* struct copy: both sides are OREGs */
 		{
 			int sz, i, dst_off, src_off;
+			int dst_base, src_base;
+			int src_direct, dst_direct;
+			NODE *lp, *rp;
 
 			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
 			if (ap == NULL)
 				comperr("ZV: no P2STRUCT");
 			sz = ap->iarg(0) / 2; /* struct size in words */
 
-			dst_off = (int)getlval(getlr(p, 'L'));
-			src_off = (int)getlval(getlr(p, 'R'));
+			lp = getlr(p, 'L');
+			rp = getlr(p, 'R');
+			dst_off = (int)getlval(lp);
+			src_off = (int)getlval(rp);
+			dst_base = regno(lp);
+			src_base = regno(rp);
 
 			/*
-			 * Per-word B-relative copy with spill awareness
-			 * on BOTH sides.  The spill remap can split a
-			 * multi-word struct between near (stack) and far
-			 * (.bss) storage; if we used X-relative reads
-			 * via a precomputed source address, the spilled
-			 * words would be read from dead stack slots.
-			 * (Bug #105 follow-up #2.)
+			 * Determine if each side is a direct
+			 * B-relative struct slot or needs pointer
+			 * dereference.  Non-B base means oreg2
+			 * resolved a pointer (e.g., OREG ,a 8).
+			 * B-relative with PTR type means the
+			 * slot holds a pointer value that must
+			 * be dereferenced.  Bug #102/#103.
 			 */
-			for (i = 0; i < sz; i++) {
-				emit_b_op("lda", src_off + i);
-				emit_b_op("sta", dst_off + i);
+			src_direct = (src_base == RegB &&
+			    !ISPTR(rp->n_type));
+			dst_direct = (dst_base == RegB &&
+			    !ISPTR(lp->n_type));
+
+			if (src_direct && dst_direct) {
+				/*
+				 * Both B-relative direct structs.
+				 * Per-word copy with spill awareness.
+				 * (Bug #105 follow-up #2.)
+				 */
+				for (i = 0; i < sz; i++) {
+					emit_b_op("lda", src_off + i);
+					emit_b_op("sta", dst_off + i);
+				}
+			} else {
+				/*
+				 * One or both sides need pointer
+				 * dereference.  Use two-phase copy
+				 * through scratch area at stkcallpos
+				 * (same approach as ZW).  Bug #102/#103.
+				 *
+				 * Scratch layout: [0..sz-1] = struct
+				 * words, [sz] = saved dest ptr (if
+				 * dest is non-B and would be clobbered
+				 * by phase 1).
+				 */
+
+				/*
+				 * Save dest base register to scratch
+				 * if it will be clobbered by phase 1.
+				 * Non-B base (e.g. RegA) means the
+				 * regalloc put the computed dest addr
+				 * in that register, but phase 1 loads
+				 * will overwrite it.
+				 */
+				if (!dst_direct && dst_base != RegB) {
+					printf("\tcopy s%c da\n",
+					    rnames[dst_base][0]);
+					printf("\tsta ,b %d\n",
+					    stkcallpos + sz);
+				}
+
+				/* Phase 1: read source into scratch */
+				if (src_direct) {
+					for (i = 0; i < sz; i++) {
+						emit_b_op("lda",
+						    src_off + i);
+						printf("\tsta ,b %d\n",
+						    stkcallpos + i);
+					}
+				} else if (src_base == RegB) {
+					/* B-relative PTR: load ptr */
+					emit_b_op("lda", src_off);
+					printf("\tcopy sa dx\n");
+					for (i = 0; i < sz; i++) {
+						printf("\tlda ,x %d\n", i);
+						printf("\tsta ,b %d\n",
+						    stkcallpos + i);
+					}
+				} else {
+					/* Non-B base register */
+					printf("\tcopy s%c dx\n",
+					    rnames[src_base][0]);
+					for (i = 0; i < sz; i++) {
+						printf("\tlda ,x %d\n",
+						    src_off + i);
+						printf("\tsta ,b %d\n",
+						    stkcallpos + i);
+					}
+				}
+
+				/* Phase 2: write scratch to dest */
+				if (dst_direct) {
+					for (i = 0; i < sz; i++) {
+						printf("\tlda ,b %d\n",
+						    stkcallpos + i);
+						emit_b_op("sta",
+						    dst_off + i);
+					}
+				} else if (dst_base == RegB) {
+					/* B-relative PTR: load ptr */
+					emit_b_op("lda", dst_off);
+					printf("\tcopy sa dx\n");
+					for (i = 0; i < sz; i++) {
+						printf("\tlda ,b %d\n",
+						    stkcallpos + i);
+						printf("\tsta ,x %d\n", i);
+					}
+				} else {
+					/* Non-B: reload saved ptr */
+					printf("\tlda ,b %d\n",
+					    stkcallpos + sz);
+					printf("\tcopy sa dx\n");
+					for (i = 0; i < sz; i++) {
+						printf("\tlda ,b %d\n",
+						    stkcallpos + i);
+						printf("\tsta ,x %d\n",
+						    dst_off + i);
+					}
+				}
 			}
 		}
 		break;
@@ -1946,9 +2051,14 @@ sumasz(NODE *p, void *v)
 		ap = attr_find(p->n_ap, ATTR_P2STRUCT);
 		if (ap != NULL) {
 			int sz = ap->iarg(0) / 2; /* size in words */
-			if (maxargsz < sz)
-				maxargsz = sz;
+			/*
+			 * ZV may need sz+1 words: sz for struct data
+			 * plus 1 for saved dest pointer.  Bug #103.
+			 */
+			if (maxargsz < sz + 1)
+				maxargsz = sz + 1;
 		}
+		/* Bug #102: UMUL strip in mycanon(), after OREG formation */
 	}
 }
 
@@ -2220,10 +2330,49 @@ strip_starg(NODE *p, void *v)
 	}
 }
 
+/*
+ * Strip UMUL from STASG LHS when it dereferences a pointer
+ * stored in an OREG.  Without this, ZV (B-to-B stack copy)
+ * matches because shumul() lets UMUL pass as SOREG, and
+ * getlval on the UMUL node returns 0, generating sta ,b 0
+ * which overwrites the frame header.  After stripping, the
+ * OREG with PTR type makes ZW (pointer deref both sides)
+ * match instead.  Bug #102.
+ *
+ * Must run in mycanon (after OREG formation), not myreader,
+ * because TEMPs have not been converted to OREGs yet in
+ * myreader.
+ */
+static void
+strip_stasg_umul(NODE *p, void *v)
+{
+	NODE *l, *oreg;
+
+	if (p->n_op != STASG)
+		return;
+	l = p->n_left;
+	if (l->n_op != UMUL)
+		return;
+	oreg = l->n_left;
+	if (oreg->n_op != OREG || !ISPTR(oreg->n_type))
+		return;
+	/*
+	 * Only strip when RHS is also a pointer OREG, so ZW
+	 * (pointer deref both sides) matches.  If RHS is SNAME
+	 * or direct struct OREG, leave the UMUL for ZP/Zk.
+	 */
+	if (p->n_right->n_op != OREG || !ISPTR(p->n_right->n_type))
+		return;
+	l->n_left = NULL;
+	nfree(l);
+	p->n_left = oreg;
+}
+
 void
 mycanon(NODE *p)
 {
 	walkf(p, strip_starg, 0);
+	walkf(p, strip_stasg_umul, 0);
 }
 
 void
