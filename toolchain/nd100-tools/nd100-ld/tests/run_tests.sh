@@ -1352,26 +1352,26 @@ else:
     fi
 fi
 
-# Test: callers resolve _ov1_func to a THUNK in BASE, not raw 050000.
+# Test: callers resolve _ov1_func to a THUNK in BASE, not raw OVBASE.
 # The first `.word` referenced by the caller's `jpl i [.word _ov1_func]`
 # (stored as a literal in BASE text's literal pool) must point into
-# BASE range [010000..040000), not OVBASE 050000.
+# BASE range [010000..OVBASE), not OVBASE 0130000.
 if [ -f "$TMPDIR/ovg_single.out" ]; then
     first_literal=$(python3 -c "
 import struct
 with open('$TMPDIR/ovg_single.out','rb') as f: b=f.read()
 w = struct.unpack('<' + 'H' * (len(b)//2), b)
 # Scan base text (word 24 onwards) for any literal whose value
-# equals an in-BASE thunk address or the overlay VA 050000.
+# equals an in-BASE thunk address or the overlay VA (OVBASE range).
 # A 'BASE' result means the caller's call resolves to a thunk
 # (desired); 'OVERLAY' means caller jumps direct to overlay (wrong).
 hit_base = hit_ov = 0
 a_text = w[1]
 for i in range(24, 24 + a_text):
     v = w[i]
-    if 0o10000 <= v < 0o40000:
+    if 0o10000 <= v < 0o130000:
         hit_base = 1
-    elif 0o50000 <= v < 0o70000:
+    elif 0o130000 <= v < 0o170000:
         hit_ov = 1
 if hit_base and not hit_ov:
     print('BASE_ONLY')
@@ -1394,8 +1394,8 @@ else:
     esac
 fi
 
-# Test: thunks exist in BASE text.  Look for SAA N encoding (0170400+N).
-# With --overlay-group 1, SAA 1 = 0170401 should appear somewhere in
+# Test: thunks exist in BASE text.  Look for SAT N encoding (0171000+N).
+# With --overlay-group 1, SAT 1 = 0171001 should appear somewhere in
 # the BASE text region.
 if [ -f "$TMPDIR/ovg_single.out" ]; then
     found_thunk=$(python3 -c "
@@ -1405,9 +1405,9 @@ if len(b) >= 80:
     w = struct.unpack('<' + 'H' * (len(b)//2), b)
     hdr = w[:8]
     a_text = hdr[1]
-    # Scan BASE text for SAA 1 (0170401)
+    # Scan BASE text for SAT 1 (0171001)
     for i in range(24, 24 + a_text):
-        if w[i] == 0o170401:
+        if w[i] == 0o171001:
             print('YES')
             break
     else:
@@ -1416,9 +1416,9 @@ else:
     print('SHORT')
 ")
     if [ "$found_thunk" = "YES" ]; then
-        pass "overlay-group: thunk SAA 1 emitted in BASE"
+        pass "overlay-group: thunk SAT 1 emitted in BASE"
     else
-        fail "overlay-group: no thunk in BASE [XFAIL: impl not done]"
+        fail "overlay-group: no thunk in BASE"
     fi
 fi
 
@@ -1452,8 +1452,8 @@ fi
 # Test: intra-overlay call (OV1 internal) goes through thunk.
 # _ov1_func2 calls _ov1_func; both in same overlay.  After impl,
 # the call literal should resolve to _ov1_func's THUNK, not to
-# its raw overlay VA.  Because overlay text starts at 050000, a raw
-# VA would be 050000; a thunk would be in BASE range.
+# its raw overlay VA.  Because overlay text starts at OVBASE (0130000),
+# a raw VA would be 0130000; a thunk would be in BASE range.
 
 # Test: --end-overlay returns to BASE.  An .o file after --end-overlay
 # must be tagged overlay_no = 0.  Verify by having a second file
@@ -1535,26 +1535,29 @@ else
     fail "overlay-group: legacy no-overlay link"
 fi
 
-# Test: _ov1_func's sovalue (VA in overlay window) = 050000.
-# Inspect the thunk bytes in the output: word 2 of each thunk is
-# .word <overlay_va>.  First thunk (_ov1_func) should have 050000.
+# Test: _ov1_func's sovalue (VA in overlay window) = OVBASE (0130000).
+# Inspect the thunk bytes in the output: the 5-word thunk format is:
+#   word 0: LDA *3       (044003)
+#   word 1: SAT N        (0171000+N)
+#   word 2: JMP I *2     (0125002)
+#   word 3: overlay_va   <-- this is what we check
+#   word 4: _ovhndlr addr
+# Find first SAT 1 (0171001) and read word 2 after it (= word 3 of thunk).
 if [ -f "$TMPDIR/ovg_single.out" ]; then
     thunk_va=$(python3 -c "
 import struct
 with open('$TMPDIR/ovg_single.out','rb') as f: b=f.read()
 w = struct.unpack('<' + 'H' * (len(b)//2), b)
 # Skip 24-word xexec header; base text starts at word 24.
-# Find first SAA 0170401 (SAA 1 opcode) and read 2 words further
-# -- that's the .word <overlay_va>.
 for i in range(24, 24 + w[1]):
-    if w[i] == 0o170401:
+    if w[i] == 0o171001:
         print(oct(w[i+2])[2:])
         break
 ")
-    if [ "$thunk_va" = "50000" ] || [ "$thunk_va" = "050000" ]; then
-        pass "overlay-group: _ov1_func's overlay VA = 050000"
+    if [ "$thunk_va" = "130000" ] || [ "$thunk_va" = "0130000" ]; then
+        pass "overlay-group: _ov1_func's overlay VA = 0130000 (OVBASE)"
     else
-        fail "overlay-group: first thunk overlay VA = 0$thunk_va, expected 050000"
+        fail "overlay-group: first thunk overlay VA = 0$thunk_va, expected 0130000"
     fi
 fi
 

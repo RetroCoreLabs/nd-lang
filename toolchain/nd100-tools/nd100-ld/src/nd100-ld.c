@@ -1221,6 +1221,8 @@ main(int argc, char *argv[])
         thunks_info.n = nthunks;
         thunks_info.overlay_no = xmalloc(nthunks * sizeof(uint8_t));
         thunks_info.sovalue    = xmalloc(nthunks * sizeof(uint16_t));
+        memset(thunks_info.overlay_no, 0, nthunks * sizeof(uint8_t));
+        memset(thunks_info.sovalue, 0, nthunks * sizeof(uint16_t));
 
         for (i = 0; i < nobj; i++) {
             uint8_t ov = objs[i]->overlay_no;
@@ -1249,6 +1251,13 @@ main(int argc, char *argv[])
                 sp->value      = (uint16_t)(thunk_area_base +
                                  thunk_index * THUNK_WORDS);
 
+                if (verbose_flag)
+                    fprintf(stderr,
+                            "  thunk[%d]: '%s' ov=%d sovalue=0%o -> thunk VA 0%o\n",
+                            thunk_index, name, ov,
+                            (unsigned)sp->sovalue,
+                            (unsigned)sp->value);
+
                 /* Populate thunks_info entry at matching index. */
                 thunks_info.overlay_no[thunk_index] = ov;
                 thunks_info.sovalue[thunk_index]    = sp->sovalue;
@@ -1256,6 +1265,12 @@ main(int argc, char *argv[])
                 thunk_index++;
             }
         }
+
+        if (thunk_index != nthunks && verbose_flag)
+            fprintf(stderr,
+                    "  warning: counted %d overlay TEXT|EXT symbols "
+                    "but assigned only %d thunks\n",
+                    nthunks, thunk_index);
 
         if (verbose_flag)
             fprintf(stderr,
@@ -1401,6 +1416,72 @@ main(int argc, char *argv[])
 
     if (errors)
         fatal("relocation errors");
+
+    /*
+     * Verify overlay sovalue-vs-blob alignment.
+     *
+     * For each overlay TEXT|EXT symbol, its sovalue (overlay VA) must
+     * equal OVBASE + accumulated text offset of prior .o files in the
+     * same group + the symbol's file-relative n_value.  If these
+     * disagree, the thunk will jump to the wrong code.
+     *
+     * This check runs after relocation and before output.
+     */
+    if (opt_xexec && thunks_info.n > 0 && verbose_flag) {
+        uint16_t verify_pos[LD_NOVL + 1];
+        int n, mismatches = 0;
+
+        for (n = 0; n <= LD_NOVL; n++)
+            verify_pos[n] = OVBASE;
+
+        for (i = 0; i < nobj; i++) {
+            uint8_t ov = objs[i]->overlay_no;
+            int j;
+            if (ov == 0 || ov > LD_NOVL)
+                continue;
+
+            for (j = 0; j < objs[i]->nsyms; j++) {
+                uint16_t nt = objs[i]->syms[j].n_type & 0xFF;
+                if ((nt & 0xE0) && (nt & 0xE0) != N_EXT)
+                    continue;
+                if (!(nt & N_EXT))
+                    continue;
+                if ((nt & N_TYPE_MASK) != N_TEXT)
+                    continue;
+
+                const char *name = aout16_sym_name(objs[i], j);
+                if (!name || !*name)
+                    continue;
+                struct ld_symbol *sp = sym_lookup(name);
+                if (!sp || !sp->defined || sp->overlay_no == 0)
+                    continue;
+
+                uint16_t expected_va =
+                    verify_pos[ov] + objs[i]->syms[j].n_value;
+                if (sp->sovalue != expected_va) {
+                    fprintf(stderr,
+                            "  SOVALUE MISMATCH: '%s' ov=%d "
+                            "sovalue=0%o expected=0%o "
+                            "(verify_pos=0%o n_value=0%o)\n",
+                            name, ov,
+                            (unsigned)sp->sovalue,
+                            (unsigned)expected_va,
+                            (unsigned)verify_pos[ov],
+                            (unsigned)objs[i]->syms[j].n_value);
+                    mismatches++;
+                }
+            }
+            verify_pos[ov] += objs[i]->hdr.a_text;
+        }
+
+        if (mismatches > 0)
+            fprintf(stderr,
+                    "  WARNING: %d sovalue mismatch(es) detected -- "
+                    "thunks may jump to wrong overlay code\n",
+                    mismatches);
+        else
+            fprintf(stderr, "  overlay sovalue verify: all OK\n");
+    }
 
     /* Write output */
     if (verbose_flag)

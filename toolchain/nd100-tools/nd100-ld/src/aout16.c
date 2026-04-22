@@ -346,16 +346,15 @@ aout16_write_exec(const char *outfile,
         }
     }
 
-    /* Write data segments (concatenated in order, ALL .o's share). */
-    for (i = 0; i < nobj; i++) {
-        for (j = 0; j < objs[i]->hdr.a_data; j++)
-            write_word(f, objs[i]->data[j]);
-    }
-
     /*
-     * xexec: write overlay text sections after BASE data and BEFORE
-     * the reloc arrays.  Ordered by overlay index (ov_siz[0] first,
-     * etc.) so stage 2 reads them in that order.
+     * xexec: write overlay text sections after BASE text and BEFORE
+     * data.  This matches the 2.11BSD xexec file layout:
+     *
+     *   exec hdr | ovlhdr | base text | ov1 text | ov2 text | ... |
+     *   data | text reloc | data reloc | symtab | strtab
+     *
+     * Overlay sections are ordered by index (ov_siz[0] first, etc.)
+     * so the loader reads them in that order.
      *
      * Sources:
      *   --overlay (pre-linked): bytes come from overlays[k].text.
@@ -387,6 +386,12 @@ aout16_write_exec(const char *outfile,
                     write_word(f, objs[i]->text[j]);
             }
         }
+    }
+
+    /* Write data segments (concatenated in order, ALL .o's share). */
+    for (i = 0; i < nobj; i++) {
+        for (j = 0; j < objs[i]->hdr.a_data; j++)
+            write_word(f, objs[i]->data[j]);
     }
 
     /*
