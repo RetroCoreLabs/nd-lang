@@ -46,16 +46,18 @@ else
     fail "single-file link"
 fi
 
-# Test: Multi-file link (crt0 + csav + cret + test program)
+# Test: Multi-file link (crt0 + crt0_helper + csav + cret + test program)
+# crt0 references _start2 (in crt0_helper) and csav references _stacklim
+# (defined as .comm in crt0_helper).
 assemble test_link.s "$TMPDIR/test_link.o" -u
-if link_ok "$TMPDIR/multifile.out" "$CRT_DIR/crt0.o" "$CRT_DIR/csav.o" "$CRT_DIR/cret.o" "$TMPDIR/test_link.o"; then
+if link_ok "$TMPDIR/multifile.out" "$CRT_DIR/crt0.o" "$CRT_DIR/crt0_helper.o" "$CRT_DIR/csav.o" "$CRT_DIR/cret.o" "$TMPDIR/test_link.o"; then
     pass "multi-file link succeeds"
 else
     fail "multi-file link"
 fi
 
 # Test: Multi-file link with shift helpers
-if link_ok "$TMPDIR/threefile.out" "$CRT_DIR/crt0.o" "$CRT_DIR/csav.o" "$CRT_DIR/cret.o" "$CRT_DIR/__lsh.o" "$TMPDIR/test_link.o"; then
+if link_ok "$TMPDIR/threefile.out" "$CRT_DIR/crt0.o" "$CRT_DIR/crt0_helper.o" "$CRT_DIR/csav.o" "$CRT_DIR/cret.o" "$CRT_DIR/__lsh.o" "$TMPDIR/test_link.o"; then
     pass "multi-file link with helpers succeeds"
 else
     fail "multi-file link with helpers"
