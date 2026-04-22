@@ -37,16 +37,16 @@ L266:
 	ldx ,b 2		# opltype oreg
 	ldt ,x 0
 	ldx ,x 1	# umul charptr
-	stt ,b -3
-	stx ,b -2
-	ldt ,b -3
-	ldx ,b -2
+	stt ,b -4
+	stx ,b -3
+	ldt ,b -4
+	ldx ,b -3
 	lbyt
 	copy sa dt
-	stt ,b -4		# reg-mem int 
+	stt ,b -5		# reg-mem int 
 	jmp i [.word L267 ]
 L267:
-	lda ,b -4		# opltype oreg
+	lda ,b -5		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -59,23 +59,23 @@ L277:
 L273:
 L274:
 	copy sb da
-	aaa -(03)
-	sta ,b -4		# reg-mem int 
+	aaa -(04)
+	sta ,b -5		# reg-mem int 
 	ldt [.word _tab+01]
 	saa 01
 	copy sa dx
-	stt ,b -6
-	stx ,b -5
-	ldt ,b -4		# opltype oreg
-	ldd ,b -6
+	stt ,b -8
+	stx ,b -7
+	ldt ,b -5		# opltype oreg
+	ldd ,b -8
 	copy st dx
 	std ,x 0
 	copy sb da
-	aaa -(03)
+	aaa -(04)
 	sta ,b -63
 	jpl i [.word _callee]
-	sta ,b -7		# reg-mem int 
+	sta ,b -9		# reg-mem int 
 	jmp i [.word L275 ]
 L275:
-	lda ,b -7		# opltype oreg
+	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]

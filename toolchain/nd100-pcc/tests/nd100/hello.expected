@@ -11,9 +11,9 @@ L253:
 L249:
 L250:
 	iox 0306
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 L257:
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	sat 010		# opltype char con
 	rand st da	# opsimp
 	skp da ueq 0
@@ -45,15 +45,15 @@ L264:
 	jmp L266
 L266:
 	ldd ,b 2
-	std ,b -3
+	std ,b -4
 	ldt ,b 2
 	ldx ,b 3
 	saa 01
 	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
-	ldt ,b -3
-	ldx ,b -2
+	ldt ,b -4
+	ldx ,b -3
 	lbyt
 	copy sa dt
 	stt ,b -63

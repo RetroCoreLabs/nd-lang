@@ -26,17 +26,17 @@ L261:
 L257:
 L258:
 	copy sb da
-	aaa -(02)
-	sta ,b -3		# reg-mem int 
+	aaa -(03)
+	sta ,b -4		# reg-mem int 
 	saa 0115		# opltype char con
 	sta ,b -62
 	copy sb da
-	aaa -(03)
+	aaa -(04)
 	sta ,b -63
 	jpl i [.word _set_indirect]
-	lda ,b -2		# opltype oreg
-	sta ,b -4		# reg-mem int 
+	lda ,b -3		# opltype oreg
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -4		# opltype oreg
+	lda ,b -5		# opltype oreg
 	jmp i [.word cret ]

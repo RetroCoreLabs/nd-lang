@@ -17,9 +17,9 @@ L250:
 	stt ,b -6
 	stx ,b -5
 	ldd ,b -6
-	std ,b -3
-	ldt ,b -3
-	ldx ,b -2
+	std ,b -4
+	ldt ,b -4
+	ldx ,b -3
 	lbyt
 	copy sa dd
 	skp dd eql 0
@@ -46,15 +46,15 @@ L263:
 L259:
 L260:
 	saa 0144		# opltype char con
-	sta ,b -5		# reg-mem int 
-	stz ,b -4		# 0->mem int
+	sta ,b -6		# reg-mem int 
+	stz ,b -5		# 0->mem int
 	lda [.word 0310]
 	jmp L262
 L262:
 	# opltype char con
-	sta ,b -3		# reg-mem int 
+	sta ,b -4		# reg-mem int 
 	copy sb da
-	aaa -(05)
+	aaa -(06)
 	sta ,b -63
 	jpl i [.word _test]
 	sat 01		# opltype char con
@@ -63,11 +63,11 @@ L262:
 	jmp L264
 L264:
 	saa 01		# opltype char con
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L261 ]
 L265:
-	stz ,b -6		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L261 ]
 L261:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]

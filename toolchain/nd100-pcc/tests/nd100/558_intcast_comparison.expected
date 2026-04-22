@@ -15,16 +15,16 @@ L252:
 	stt ,b -8
 	stx ,b -7
 	ldd ,b -8
-	std ,b -3
-	ldt ,b -3
-	ldx ,b -2
+	std ,b -4
+	ldt ,b -4
+	ldx ,b -3
 	saa 05		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -5
-	stx ,b -4
-	ldd ,b -5
+	stt ,b -6
+	stx ,b -5
+	ldd ,b -6
 	std ,b -10
-	ldd ,b -3
+	ldd ,b -4
 	std ,b -12
 	lda ,b -10
 	sha zin 01
@@ -44,9 +44,9 @@ L254:
 	sta ,b -31		# reg-mem int 
 	jmp i [.word L253 ]
 L257:
-	ldd ,b -5
+	ldd ,b -6
 	std ,b -14
-	ldd ,b -3
+	ldd ,b -4
 	std ,b -16
 	lda ,b -14
 	sha zin 01
@@ -66,9 +66,9 @@ L256:
 	sta ,b -31		# reg-mem int 
 	jmp i [.word L253 ]
 L259:
-	ldd ,b -3
+	ldd ,b -4
 	std ,b -18
-	ldd ,b -5
+	ldd ,b -6
 	std ,b -20
 	lda ,b -18
 	sha zin 01
@@ -88,9 +88,9 @@ L258:
 	sta ,b -31		# reg-mem int 
 	jmp i [.word L253 ]
 L261:
-	ldd ,b -3
+	ldd ,b -4
 	std ,b -22
-	ldd ,b -5
+	ldd ,b -6
 	std ,b -24
 	lda ,b -22
 	sha zin 01
@@ -110,9 +110,9 @@ L260:
 	sta ,b -31		# reg-mem int 
 	jmp i [.word L253 ]
 L263:
-	ldd ,b -5
+	ldd ,b -6
 	std ,b -26
-	ldd ,b -3
+	ldd ,b -4
 	std ,b -28
 	lda ,b -26
 	sha zin 01
@@ -132,9 +132,9 @@ L262:
 	sta ,b -31		# reg-mem int 
 	jmp i [.word L253 ]
 L265:
-	ldd ,b -5
+	ldd ,b -6
 	std ,b -42
-	ldd ,b -3
+	ldd ,b -4
 	std ,b -44
 	lda ,b -42
 	sha zin 01

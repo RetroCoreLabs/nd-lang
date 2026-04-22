@@ -33,19 +33,23 @@ L257:
 L258:
 	rclr dx
 	copy sb dt
-	saa 06		# opltype char con
+	saa 010		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -5
-	stx ,b -4
+	stt ,b -6
+	stx ,b -5
 	jpl i [.word _getval]
 	copy sd da
 	sat 0377
 	rand st da
-	ldt ,b -5
-	ldx ,b -4
+	ldt ,b -6
+	ldx ,b -5
 	sbyt
 	rclr dx
 	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	rdcr dt
 	rinc dx
 	rdcr dt
@@ -66,11 +70,11 @@ L258:
 	jmp L260
 L260:
 	saa 01		# opltype char con
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L259 ]
 L263:
-	stz ,b -6		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L259 ]
 L259:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]

@@ -11,11 +11,11 @@ L249:
 L250:
 	jmp i [.word L255 ]
 	saa 01		# opltype char con
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	jmp i [.word L251 ]
 L255:
-	stz ,b -2		# 0->mem int
+	stz ,b -3		# 0->mem int
 	jmp i [.word L251 ]
 L251:
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]

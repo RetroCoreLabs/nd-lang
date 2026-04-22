@@ -17,10 +17,10 @@ L252:
 	rinc dx
 	rinc dx
 	sbyt
-	stz ,b -2		# 0->mem int
+	stz ,b -3		# 0->mem int
 	jmp i [.word L253 ]
 L253:
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_read_int
 _test_read_int:
@@ -33,10 +33,10 @@ L263:
 L259:
 L260:
 	lda i [.word _g]		# opltype name
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	jmp i [.word L261 ]
 L261:
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_read_char
 _test_read_char:
@@ -55,10 +55,10 @@ L268:
 	rinc dx
 	lbyt
 	copy sa dt
-	stt ,b -2		# reg-mem int 
+	stt ,b -3		# reg-mem int 
 	jmp i [.word L269 ]
 L269:
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -92,7 +92,7 @@ L278:
 	jmp L280
 L280:
 	saa 01		# opltype char con
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	jmp i [.word L277 ]
 L281:
 	jpl i [.word _test_read_char]
@@ -102,12 +102,12 @@ L281:
 	jmp L282
 L282:
 	saa 02		# opltype char con
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	jmp i [.word L277 ]
 L283:
-	stz ,b -2		# 0->mem int
+	stz ,b -3		# 0->mem int
 	jmp i [.word L277 ]
 L277:
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
 	.comm _g,03

@@ -10,24 +10,24 @@ _fill_table:
 L257:
 L253:
 L254:
-	stz ,b -2		# 0->mem int
+	stz ,b -3		# 0->mem int
 L263:
-	ldt ,b -2		# opltype oreg
+	ldt ,b -3		# opltype oreg
 	saa 04		# opltype char con
 	skp dt lst sa
 	jmp i [.word L261 ]
 	jmp L256
 L256:
-	stz ,b -3		# 0->mem int
+	stz ,b -4		# 0->mem int
 L269:
-	ldt ,b -3		# opltype oreg
+	ldt ,b -4		# opltype oreg
 	saa 04		# opltype char con
 	skp dt lst sa
 	jmp i [.word L267 ]
 	jmp L258
 L258:
 	lda [.word _strs]		# opltype
-	ldt ,b -3		# opltype oreg
+	ldt ,b -4		# opltype oreg
 	sht zin 01
 	radd st da	# opsimp
 	copy sa dx
@@ -36,10 +36,10 @@ L258:
 	stt ,b -8
 	stx ,b -7
 	lda [.word _table]		# opltype
-	ldt ,b -2		# opltype oreg
+	ldt ,b -3		# opltype oreg
 	sht zin 04
 	radd st da	# opsimp
-	ldt ,b -3		# opltype oreg
+	ldt ,b -4		# opltype oreg
 	sht zin 02
 	radd st da	# opsimp
 	ldt ,b -8
@@ -51,11 +51,11 @@ L258:
 	sta ,x 1
 	copy sd dx
 	lda [.word _table]		# opltype
-	ldt ,b -2		# opltype oreg
+	ldt ,b -3		# opltype oreg
 	sht zin 04
 	radd st da	# opsimp
 	sta ,b -9		# reg-mem int 
-	lda ,b -3		# opltype oreg
+	lda ,b -4		# opltype oreg
 	sha zin 02
 	sta ,b -10		# reg-mem int 
 	lda ,b -9		# umul
@@ -66,19 +66,19 @@ L258:
 	stz ,x 2
 	stz ,x 3	# 0->mem charptr
 L265:
+	lda ,b -4		# opltype oreg
+	sta ,b -6		# reg-mem int 
+	lda ,b -4		# opltype oreg
+	aaa 01
+	sta ,b -4		# reg-mem int 
+	jmp i [.word L269 ]
+L259:
+L267:
 	lda ,b -3		# opltype oreg
 	sta ,b -5		# reg-mem int 
 	lda ,b -3		# opltype oreg
 	aaa 01
 	sta ,b -3		# reg-mem int 
-	jmp i [.word L269 ]
-L259:
-L267:
-	lda ,b -2		# opltype oreg
-	sta ,b -4		# reg-mem int 
-	lda ,b -2		# opltype oreg
-	aaa 01
-	sta ,b -2		# reg-mem int 
 	jmp i [.word L263 ]
 L255:
 L261:
@@ -95,15 +95,15 @@ L273:
 L274:
 	ldt [.word L279]
 	rclr dx
-	stt ,b -3
-	stx ,b -2
-	ldd ,b -3
+	stt ,b -4
+	stx ,b -3
+	ldd ,b -4
 	std i [.word _strs]
-	ldd ,b -3
+	ldd ,b -4
 	std i [.word _strs+02]
-	ldd ,b -3
+	ldd ,b -4
 	std i [.word _strs+04]
-	ldd ,b -3
+	ldd ,b -4
 	std i [.word _strs+06]
 	jpl i [.word _fill_table]
 	ldt i [.word _table]
@@ -112,7 +112,7 @@ L274:
 	stx ,b -5
 	ldt ,b -6
 	ldx ,b -5
-	ldd ,b -3
+	ldd ,b -4
 	skp dx eql sd
 	jmp i [.word L276 ]
 	skp dt ueq sa
@@ -130,7 +130,7 @@ L281:
 	stx ,b -9
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -3
+	ldd ,b -4
 	skp dx eql sd
 	jmp i [.word L280 ]
 	skp dt ueq sa

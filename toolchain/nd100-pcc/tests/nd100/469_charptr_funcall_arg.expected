@@ -17,7 +17,7 @@ L250:
 	jmp L252
 L252:
 	saa 01		# opltype char con
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	jmp i [.word L251 ]
 L255:
 	ldt ,b 5		# opltype oreg
@@ -27,13 +27,13 @@ L255:
 	jmp L254
 L254:
 	saa 02		# opltype char con
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	jmp i [.word L251 ]
 L257:
-	stz ,b -2		# 0->mem int
+	stz ,b -3		# 0->mem int
 	jmp i [.word L251 ]
 L251:
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -50,28 +50,28 @@ L262:
 	jpl i [.word _malloc]
 	copy st da
 	copy sx dd
-	std ,b -3
+	std ,b -4
 	saa 012		# opltype char con
-	sta ,b -4		# reg-mem int 
-	stz ,b -5		# 0->mem int
+	sta ,b -5		# reg-mem int 
+	stz ,b -6		# 0->mem int
 	copy sb da
-	aaa -(07)
+	aaa -(010)
 	rclr dx
 	copy sa dt
 	saa 01		# opltype char con
 	rinc dx
 	rinc dx
 	sbyt
-	lda ,b -4		# opltype oreg
-	sta ,b -60
-	ldt ,b -3
-	ldx ,b -2
 	lda ,b -5		# opltype oreg
+	sta ,b -60
+	ldt ,b -4
+	ldx ,b -3
+	lda ,b -6		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -62
 	stx ,b -61
 	copy sb da
-	aaa -(07)
+	aaa -(010)
 	rclr dx
 	copy sa dt
 	rinc dx
@@ -80,9 +80,9 @@ L262:
 	copy sa dt
 	stt ,b -63
 	jpl i [.word _check]
-	sta ,b -8		# reg-mem int 
 	sta ,b -9		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	jmp i [.word L263 ]
 L263:
-	lda ,b -9		# opltype oreg
+	lda ,b -10		# opltype oreg
 	jmp i [.word cret ]

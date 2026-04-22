@@ -9,7 +9,7 @@ _sum_bytes:
 L255:
 L251:
 L252:
-	stz ,b -2		# 0->mem int
+	stz ,b -3		# 0->mem int
 L257:
 	ldt ,b 4		# opltype oreg
 	saa 00		# opltype char con
@@ -21,9 +21,9 @@ L254:
 	ldx ,b 3
 	lbyt
 	copy sa dt
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	radd st da	# opsimp
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	ldt ,b 2
 	ldx ,b 3
 	saa 01
@@ -35,11 +35,11 @@ L254:
 	sta ,b 4		# reg-mem int 
 	jmp i [.word L257 ]
 L259:
-	lda ,b -2		# opltype oreg
-	sta ,b -3		# reg-mem int 
+	lda ,b -3		# opltype oreg
+	sta ,b -4		# reg-mem int 
 	jmp i [.word L253 ]
 L253:
-	lda ,b -3		# opltype oreg
+	lda ,b -4		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -60,16 +60,16 @@ L264:
 	lda [.word _data]		# opltype
 	rclr dx
 	copy sa dt
-	stt ,b -6
-	stx ,b -5
-	ldd ,b -6
-	std ,b -3
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -8
+	std ,b -4
 	saa 06		# opltype char con
 	sta ,b -61
-	ldd ,b -3
+	ldd ,b -4
 	std ,b -63
 	jpl i [.word _sum_bytes]
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	copy sa dt
 	saa 025		# opltype char con
 	skp dt ueq sa
@@ -77,22 +77,22 @@ L264:
 	jmp L266
 L266:
 	saa 01		# opltype char con
-	sta ,b -7		# reg-mem int 
+	sta ,b -9		# reg-mem int 
 	jmp i [.word L265 ]
 L269:
 	lda [.word _data]		# opltype
 	rclr dx
 	copy sa dt
-	stt ,b -10
-	stx ,b -9
-	ldd ,b -10
-	std ,b -3
+	stt ,b -12
+	stx ,b -11
+	ldd ,b -12
+	std ,b -4
 	saa 02		# opltype char con
 	sta ,b -61
-	ldd ,b -3
+	ldd ,b -4
 	std ,b -63
 	jpl i [.word _sum_bytes]
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	copy sa dt
 	saa 03		# opltype char con
 	skp dt ueq sa
@@ -100,28 +100,28 @@ L269:
 	jmp L268
 L268:
 	saa 02		# opltype char con
-	sta ,b -7		# reg-mem int 
+	sta ,b -9		# reg-mem int 
 	jmp i [.word L265 ]
 L271:
 	lda [.word _data]		# opltype
 	rclr dx
 	copy sa dt
-	stt ,b -12
-	stx ,b -11
-	ldd ,b -12
-	std ,b -3
-	ldt ,b -3
-	ldx ,b -2
+	stt ,b -14
+	stx ,b -13
+	ldd ,b -14
+	std ,b -4
+	ldt ,b -4
+	ldx ,b -3
 	saa 04		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -3
-	stx ,b -2
+	stt ,b -4
+	stx ,b -3
 	saa 02		# opltype char con
 	sta ,b -61
-	ldd ,b -3
+	ldd ,b -4
 	std ,b -63
 	jpl i [.word _sum_bytes]
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	copy sa dt
 	saa 013		# opltype char con
 	skp dt ueq sa
@@ -129,13 +129,13 @@ L271:
 	jmp L270
 L270:
 	saa 03		# opltype char con
-	sta ,b -7		# reg-mem int 
+	sta ,b -9		# reg-mem int 
 	jmp i [.word L265 ]
 L273:
 	saa 025		# opltype char con
-	sta ,b -7		# reg-mem int 
+	sta ,b -9		# reg-mem int 
 	jmp i [.word L265 ]
 L265:
-	lda ,b -7		# opltype oreg
+	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]
 	.comm _data,03

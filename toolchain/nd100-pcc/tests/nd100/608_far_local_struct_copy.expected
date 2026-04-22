@@ -2,7 +2,7 @@
 	.local L257
 	.comm L257,0360
 	.text
-	.comm LL252_ovf,0172
+	.comm LL252_ovf,0174
 	.globl _test
 _test:
 	ldt [.word 0177 ]
@@ -98,9 +98,9 @@ L266:
 	saa 0102		# opltype char con
 	sta i [.word _src+05]		# reg-mem int 
 	jpl i [.word _test]
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	jmp i [.word L267 ]
 L267:
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
 	.comm _src,06

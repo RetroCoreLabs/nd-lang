@@ -1,146 +1,146 @@
 	.text
 	.globl _main
 _main:
-	ldt [.word 0107 ]
+	ldt [.word 0111 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0107
+	.word 0111
 	jmp L250
 L253:
 L249:
 L250:
 	copy sb da
-	aaa -(050)
+	aaa -(051)
 	rclr dx
 	copy sa dt
-	stt ,b -66
-	stx ,b -65
-	ldd ,b -66
-	std ,b -4
-	ldd ,b -4
-	std ,b -6
-	ldd ,b -6
-	std ,b -42
-	ldt ,b -6
-	ldx ,b -5
+	stt ,b -68
+	stx ,b -67
+	ldd ,b -68
+	std ,b -5
+	ldd ,b -5
+	std ,b -7
+	ldd ,b -7
+	std ,b -43
+	ldt ,b -7
+	ldx ,b -6
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -6
-	stx ,b -5
-	ldd ,b -6
-	std ,b -44
-	ldt ,b -6
-	ldx ,b -5
+	stt ,b -7
+	stx ,b -6
+	ldd ,b -7
+	std ,b -45
+	ldt ,b -7
+	ldx ,b -6
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -6
-	stx ,b -5
-	ldd ,b -6
-	std ,b -46
-	ldt ,b -6
-	ldx ,b -5
+	stt ,b -7
+	stx ,b -6
+	ldd ,b -7
+	std ,b -47
+	ldt ,b -7
+	ldx ,b -6
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -6
-	stx ,b -5
-	ldd ,b -6
-	std ,b -48
-	ldt ,b -6
-	ldx ,b -5
+	stt ,b -7
+	stx ,b -6
+	ldd ,b -7
+	std ,b -49
+	ldt ,b -7
+	ldx ,b -6
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -6
-	stx ,b -5
-	ldd ,b -6
-	std ,b -50
-	ldt ,b -6
-	ldx ,b -5
+	stt ,b -7
+	stx ,b -6
+	ldd ,b -7
+	std ,b -51
+	ldt ,b -7
+	ldx ,b -6
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -6
-	stx ,b -5
-	ldd ,b -6
-	std ,b -52
-	ldt ,b -6
-	ldx ,b -5
+	stt ,b -7
+	stx ,b -6
+	ldd ,b -7
+	std ,b -53
+	ldt ,b -7
+	ldx ,b -6
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -6
-	stx ,b -5
-	ldd ,b -6
-	std ,b -54
-	ldt ,b -6
-	ldx ,b -5
+	stt ,b -7
+	stx ,b -6
+	ldd ,b -7
+	std ,b -55
+	ldt ,b -7
+	ldx ,b -6
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -6
-	stx ,b -5
-	ldd ,b -6
-	std ,b -56
-	ldt ,b -6
-	ldx ,b -5
+	stt ,b -7
+	stx ,b -6
+	ldd ,b -7
+	std ,b -57
+	ldt ,b -7
+	ldx ,b -6
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -6
-	stx ,b -5
-	ldd ,b -6
-	std ,b -58
-	ldt ,b -6
-	ldx ,b -5
+	stt ,b -7
+	stx ,b -6
+	ldd ,b -7
+	std ,b -59
+	ldt ,b -7
+	ldx ,b -6
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -6
-	stx ,b -5
-	ldd ,b -6
-	std ,b -60
-	ldt ,b -6
-	ldx ,b -5
+	stt ,b -7
+	stx ,b -6
+	ldd ,b -7
+	std ,b -61
+	ldt ,b -7
+	ldx ,b -6
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -6
-	stx ,b -5
-	ldd ,b -6
-	std ,b -62
-	ldt ,b -6
-	ldx ,b -5
+	stt ,b -7
+	stx ,b -6
+	ldd ,b -7
+	std ,b -63
+	ldt ,b -7
+	ldx ,b -6
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -6
-	stx ,b -5
-	ldd ,b -6
-	std ,b -64
-	ldt ,b -6
-	ldx ,b -5
+	stt ,b -7
+	stx ,b -6
+	ldd ,b -7
+	std ,b -65
+	ldt ,b -7
+	ldx ,b -6
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -6
-	stx ,b -5
-	ldd ,b -6
-	std ,b -68
-	# reg-mem long
-	ldd ,b -4
+	stt ,b -7
+	stx ,b -6
+	ldd ,b -7
 	std ,b -70
 	# reg-mem long
-	lda ,b -68
-	sub ,b -70
+	ldd ,b -5
+	std ,b -72
+	# reg-mem long
+	lda ,b -70
+	sub ,b -72
 	radd sa da
-	sta ,b -72
-	lda ,b -67
-	sub ,b -69
-	add ,b -72
-	sta ,b -8		# reg-mem int 
+	sta ,b -74
+	lda ,b -69
+	sub ,b -71
+	add ,b -74
+	sta ,b -9		# reg-mem int 
 	copy sa dt
 	saa 014		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L255 ]
 	jmp L252
 L252:
-	lda ,b -8		# opltype oreg
-	sta ,b -71		# reg-mem int 
+	lda ,b -9		# opltype oreg
+	sta ,b -73		# reg-mem int 
 	jmp i [.word L251 ]
 L255:
-	stz ,b -71		# 0->mem int
+	stz ,b -73		# 0->mem int
 	jmp i [.word L251 ]
 L251:
-	lda ,b -71		# opltype oreg
+	lda ,b -73		# opltype oreg
 	jmp i [.word cret ]

@@ -11,15 +11,15 @@ L253:
 L249:
 L250:
 	saa 0144		# opltype char con
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da
-	std ,b -5
+	std ,b -6
 	# reg-mem long
-	lda ,b -4		# (u)long mem -> int
-	sta ,b -3		# reg-mem int 
+	lda ,b -5		# (u)long mem -> int
+	sta ,b -4		# reg-mem int 
 	copy sa dt
 	saa 0144		# opltype char con
 	skp dt ueq sa
@@ -27,19 +27,19 @@ L250:
 	jmp L252
 L252:
 	saa 01		# opltype char con
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L251 ]
 L255:
 	saa 0377		# opltype char con
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da
-	std ,b -5
+	std ,b -6
 	# reg-mem long
-	lda ,b -4		# (u)long mem -> int
-	sta ,b -3		# reg-mem int 
+	lda ,b -5		# (u)long mem -> int
+	sta ,b -4		# reg-mem int 
 	copy sa dt
 	saa 0377		# opltype char con
 	skp dt ueq sa
@@ -47,19 +47,19 @@ L255:
 	jmp L254
 L254:
 	saa 02		# opltype char con
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L251 ]
 L257:
 	lda [.word 077777]		# opltype
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da
-	std ,b -5
+	std ,b -6
 	# reg-mem long
-	lda ,b -4		# (u)long mem -> int
-	sta ,b -3		# reg-mem int 
+	lda ,b -5		# (u)long mem -> int
+	sta ,b -4		# reg-mem int 
 	copy sa dt
 	lda [.word 077777]		# opltype
 	skp dt ueq sa
@@ -67,11 +67,11 @@ L257:
 	jmp L256
 L256:
 	saa 03		# opltype char con
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L251 ]
 L259:
-	stz ,b -6		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L251 ]
 L251:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]

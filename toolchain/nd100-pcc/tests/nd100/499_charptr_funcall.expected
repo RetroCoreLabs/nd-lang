@@ -13,10 +13,10 @@ L252:
 	ldx ,b 3
 	lbyt
 	copy sa dt
-	stt ,b -2		# reg-mem int 
+	stt ,b -3		# reg-mem int 
 	jmp i [.word L253 ]
 L253:
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
 	.globl _advance
 _advance:
@@ -58,17 +58,17 @@ L268:
 	ldx ,b 3
 	lbyt
 	copy sa dt
-	stt ,b -3		# reg-mem int 
+	stt ,b -4		# reg-mem int 
 	ldt ,b 4
 	ldx ,b 5
 	lbyt
 	copy sa dt
-	lda ,b -3		# umul
+	lda ,b -4		# umul
 	radd st da	# opsimp
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	jmp i [.word L269 ]
 L269:
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -92,8 +92,8 @@ L276:
 	stt ,b -8
 	stx ,b -7
 	ldd ,b -8
-	std ,b -3
-	ldd ,b -3
+	std ,b -4
+	ldd ,b -4
 	std ,b -63
 	jpl i [.word _read_byte]
 	sat 0101		# opltype char con
@@ -107,13 +107,13 @@ L278:
 L281:
 	saa 03		# opltype char con
 	sta ,b -61
-	ldd ,b -3
+	ldd ,b -4
 	std ,b -63
 	jpl i [.word _advance]
 	copy st da
 	copy sx dd
-	std ,b -5
-	ldd ,b -5
+	std ,b -6
+	ldd ,b -6
 	std ,b -63
 	jpl i [.word _read_byte]
 	sat 0104		# opltype char con
@@ -127,13 +127,13 @@ L280:
 L283:
 	saa 00		# opltype char con
 	sta ,b -61
-	ldd ,b -3
+	ldd ,b -4
 	std ,b -63
 	jpl i [.word _advance]
 	copy st da
 	copy sx dd
-	std ,b -5
-	ldd ,b -5
+	std ,b -6
+	ldd ,b -6
 	std ,b -63
 	jpl i [.word _read_byte]
 	sat 0101		# opltype char con
@@ -145,13 +145,13 @@ L282:
 	sta ,b -9		# reg-mem int 
 	jmp i [.word L277 ]
 L285:
-	ldt ,b -3
-	ldx ,b -2
+	ldt ,b -4
+	ldx ,b -3
 	saa 01
 	jpl i [.word cptr_add ]
 	stt ,b -61
 	stx ,b -60
-	ldd ,b -3
+	ldd ,b -4
 	std ,b -63
 	jpl i [.word _sum_two]
 	ldt [.word 0203]
@@ -168,15 +168,15 @@ L286:
 L287:
 	saa 05		# opltype char con
 	sta ,b -61
-	ldd ,b -3
+	ldd ,b -4
 	std ,b -63
 	jpl i [.word _advance]
 	copy st da
 	copy sx dd
-	std ,b -5
-	ldd ,b -5
+	std ,b -6
+	ldd ,b -6
 	std ,b -61
-	ldd ,b -3
+	ldd ,b -4
 	std ,b -63
 	jpl i [.word _sum_two]
 	ldt [.word 0207]

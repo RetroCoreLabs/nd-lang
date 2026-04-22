@@ -9,34 +9,34 @@ _sum_for:
 L253:
 L249:
 L250:
-	stz ,b -3		# 0->mem int
+	stz ,b -4		# 0->mem int
 	saa 01		# opltype char con
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 L259:
-	ldt ,b -2		# opltype oreg
+	ldt ,b -3		# opltype oreg
 	lda ,b 2		# opltype oreg
 	aaa 01
 	skp dt ueq sa
 	jmp i [.word L257 ]
 	jmp L252
 L252:
-	lda ,b -3		# opltype oreg
-	ldt ,b -2		# opltype oreg
+	lda ,b -4		# opltype oreg
+	ldt ,b -3		# opltype oreg
 	radd st da	# opsimp
-	sta ,b -3		# reg-mem int 
-L255:
-	lda ,b -2		# opltype oreg
 	sta ,b -4		# reg-mem int 
-	lda ,b -2		# opltype oreg
-	aaa 01
-	sta ,b -2		# reg-mem int 
-	jmp i [.word L259 ]
-L257:
+L255:
 	lda ,b -3		# opltype oreg
 	sta ,b -5		# reg-mem int 
+	lda ,b -3		# opltype oreg
+	aaa 01
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L259 ]
+L257:
+	lda ,b -4		# opltype oreg
+	sta ,b -6		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -5		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -51,8 +51,8 @@ L264:
 	saa 05		# opltype char con
 	sta ,b -63
 	jpl i [.word _sum_for]
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	jmp i [.word L265 ]
 L265:
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]

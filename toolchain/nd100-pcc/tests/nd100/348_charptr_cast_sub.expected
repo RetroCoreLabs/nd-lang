@@ -10,20 +10,20 @@ _test:
 L253:
 L249:
 L250:
-	stz ,b -2		# 0->mem int
+	stz ,b -3		# 0->mem int
 	saa 0144		# opltype char con
 	rclr dx
 	copy sa dt
 	stt ,b -8
 	stx ,b -7
 	ldd ,b -8
-	std ,b -4
-	lda ,b -2		# opltype oreg
+	std ,b -5
+	lda ,b -3		# opltype oreg
 	rclr dx
 	copy sa dt
 	stt ,b -10
 	stx ,b -9
-	ldd ,b -4
+	ldd ,b -5
 	std ,b -12
 	# reg-mem long
 	ldd ,b -10
@@ -36,7 +36,7 @@ L250:
 	lda ,b -11
 	sub ,b -13
 	add ,b -63
-	sta ,b -5		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	sta ,b -15		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
@@ -53,7 +53,7 @@ L261:
 L257:
 L258:
 	jpl i [.word _test]
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	copy sa dt
 	lda [.word 0310]
 	jmp L260
@@ -64,11 +64,11 @@ L260:
 	jmp L262
 L262:
 	saa 01		# opltype char con
-	sta ,b -3		# reg-mem int 
+	sta ,b -4		# reg-mem int 
 	jmp i [.word L259 ]
 L263:
-	stz ,b -3		# 0->mem int
+	stz ,b -4		# 0->mem int
 	jmp i [.word L259 ]
 L259:
-	lda ,b -3		# opltype oreg
+	lda ,b -4		# opltype oreg
 	jmp i [.word cret ]

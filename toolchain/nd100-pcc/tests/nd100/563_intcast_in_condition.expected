@@ -46,19 +46,19 @@ L262:
 	stt ,b -8
 	stx ,b -7
 	ldd ,b -8
-	std ,b -3
-	stz ,b -4		# 0->mem int
+	std ,b -4
 	stz ,b -5		# 0->mem int
+	stz ,b -6		# 0->mem int
 L271:
-	ldt ,b -5		# opltype oreg
+	ldt ,b -6		# opltype oreg
 	saa 010		# opltype char con
 	skp dt lst sa
 	jmp i [.word L269 ]
 	jmp L264
 L264:
-	ldt ,b -3
-	ldx ,b -2
-	lda ,b -5		# opltype oreg
+	ldt ,b -4
+	ldx ,b -3
+	lda ,b -6		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -63
 	stx ,b -62
@@ -67,17 +67,17 @@ L264:
 	jmp i [.word L273 ]
 	jmp L266
 L266:
-	lda ,b -4		# opltype oreg
-	aaa 01
-	sta ,b -4		# reg-mem int 
-L267:
-L273:
 	lda ,b -5		# opltype oreg
 	aaa 01
 	sta ,b -5		# reg-mem int 
+L267:
+L273:
+	lda ,b -6		# opltype oreg
+	aaa 01
+	sta ,b -6		# reg-mem int 
 	jmp i [.word L271 ]
 L269:
-	ldt ,b -4		# opltype oreg
+	ldt ,b -5		# opltype oreg
 	saa 04		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L275 ]
@@ -87,7 +87,7 @@ L268:
 	sta ,b -9		# reg-mem int 
 	jmp i [.word L263 ]
 L275:
-	ldd ,b -3
+	ldd ,b -4
 	std ,b -63
 	jpl i [.word _classify]
 	skp da ueq 0
@@ -98,8 +98,8 @@ L270:
 	sta ,b -9		# reg-mem int 
 	jmp i [.word L263 ]
 L277:
-	ldt ,b -3
-	ldx ,b -2
+	ldt ,b -4
+	ldx ,b -3
 	saa 01
 	jpl i [.word cptr_add ]
 	stt ,b -63
@@ -114,8 +114,8 @@ L272:
 	sta ,b -9		# reg-mem int 
 	jmp i [.word L263 ]
 L279:
-	ldt ,b -3
-	ldx ,b -2
+	ldt ,b -4
+	ldx ,b -3
 	saa 02		# opltype char con
 	jpl i [.word cptr_add ]
 	stt ,b -63
@@ -129,8 +129,8 @@ L274:
 	sta ,b -9		# reg-mem int 
 	jmp i [.word L263 ]
 L281:
-	ldt ,b -3
-	ldx ,b -2
+	ldt ,b -4
+	ldx ,b -3
 	saa 03		# opltype char con
 	jpl i [.word cptr_add ]
 	stt ,b -63

@@ -43,11 +43,11 @@ L260:
 L262:
 	std ,b -63
 	jpl i [.word _add_ulong]
-	std ,b -3
+	std ,b -4
 	# reg-mem long
-	lda ,b -2		# (u)long mem -> int
-	sta ,b -4		# reg-mem int 
+	lda ,b -3		# (u)long mem -> int
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -4		# opltype oreg
+	lda ,b -5		# opltype oreg
 	jmp i [.word cret ]

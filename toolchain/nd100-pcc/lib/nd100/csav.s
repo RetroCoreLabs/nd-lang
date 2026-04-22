@@ -20,8 +20,9 @@
 #   B+1:  saved return address
 #   B+0:  saved old B (previous frame pointer)
 #   B-1:  callee NNN (frame size, stored by csav)
-#   B-2:  local 0
-#   B-3:  local 1
+#   B-2:  saved _ovno (overlay number, zeroed by csav)
+#   B-3:  local 0
+#   B-4:  local 1
 #   ...
 #   B-(NNN+1): last local / outgoing args area
 #

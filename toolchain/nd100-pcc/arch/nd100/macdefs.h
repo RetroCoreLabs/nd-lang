@@ -97,7 +97,7 @@
 #define	MYALIGN		/* provide private alignment function */
 #undef	FIELDOPS	/* no bit-field instructions */
 #define TARGET_ENDIAN	TARGET_BE
-#define	AUTOINIT	16	/* B-1 reserved for frame size; first var at B-2 */
+#define	AUTOINIT	32	/* B-1 NNN, B-2 _ovno; first var at B-3 */
 #define	ARGINIT		32	/* start args two word above B */
 #define FINDMOPS		/* cannot in/decrement memory directly. */
 

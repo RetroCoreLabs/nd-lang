@@ -15,15 +15,15 @@ L252:
 	stt ,b -10
 	stx ,b -9
 	ldd ,b -10
-	std ,b -3
-	ldd ,b -3
+	std ,b -4
+	ldd ,b -4
 	std ,b -12
 	lda ,b -12
 	sha zin 01
 	add ,b -11
-	sta ,b -4		# reg-mem int 
-	ldt ,b -3
-	ldx ,b -2
+	sta ,b -5		# reg-mem int 
+	ldt ,b -4
+	ldx ,b -3
 	saa 01
 	jpl i [.word cptr_add ]
 	stt ,b -14
@@ -31,9 +31,9 @@ L252:
 	lda ,b -14
 	sha zin 01
 	add ,b -13
-	sta ,b -5		# reg-mem int 
-	ldt ,b -3
-	ldx ,b -2
+	sta ,b -6		# reg-mem int 
+	ldt ,b -4
+	ldx ,b -3
 	saa 05		# opltype char con
 	jpl i [.word cptr_add ]
 	stt ,b -16
@@ -41,9 +41,9 @@ L252:
 	lda ,b -16
 	sha zin 01
 	add ,b -15
-	sta ,b -6		# reg-mem int 
-	ldt ,b -3
-	ldx ,b -2
+	sta ,b -7		# reg-mem int 
+	ldt ,b -4
+	ldx ,b -3
 	saa 010		# opltype char con
 	jpl i [.word cptr_add ]
 	stt ,b -18
@@ -51,9 +51,9 @@ L252:
 	lda ,b -18
 	sha zin 01
 	add ,b -17
-	sta ,b -7		# reg-mem int 
-	lda ,b -5		# opltype oreg
-	ldt ,b -4		# opltype oreg
+	sta ,b -8		# reg-mem int 
+	lda ,b -6		# opltype oreg
+	ldt ,b -5		# opltype oreg
 	rsub st da	# opsimp
 	sat 01		# opltype char con
 	skp da ueq st
@@ -64,8 +64,8 @@ L254:
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L253 ]
 L257:
-	lda ,b -6		# opltype oreg
-	ldt ,b -4		# opltype oreg
+	lda ,b -7		# opltype oreg
+	ldt ,b -5		# opltype oreg
 	rsub st da	# opsimp
 	sat 05		# opltype char con
 	skp da ueq st
@@ -76,8 +76,8 @@ L256:
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L253 ]
 L259:
-	lda ,b -7		# opltype oreg
-	ldt ,b -4		# opltype oreg
+	lda ,b -8		# opltype oreg
+	ldt ,b -5		# opltype oreg
 	rsub st da	# opsimp
 	sat 010		# opltype char con
 	skp da ueq st
@@ -88,8 +88,8 @@ L258:
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L253 ]
 L261:
-	lda ,b -7		# opltype oreg
-	ldt ,b -6		# opltype oreg
+	lda ,b -8		# opltype oreg
+	ldt ,b -7		# opltype oreg
 	rsub st da	# opsimp
 	sat 03		# opltype char con
 	skp da ueq st
@@ -100,8 +100,8 @@ L260:
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L253 ]
 L263:
-	lda ,b -6		# opltype oreg
-	ldt ,b -5		# opltype oreg
+	lda ,b -7		# opltype oreg
+	ldt ,b -6		# opltype oreg
 	rsub st da	# opsimp
 	sat 04		# opltype char con
 	skp da ueq st

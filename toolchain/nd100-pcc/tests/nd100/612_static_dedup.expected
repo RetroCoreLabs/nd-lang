@@ -179,10 +179,10 @@ L267:
 L263:
 L264:
 	jpl i [.word _get_a]
-	stt ,b -3
-	stx ,b -2
-	ldt ,b -3
-	ldx ,b -2
+	stt ,b -4
+	stx ,b -3
+	ldt ,b -4
+	ldx ,b -3
 	lbyt
 	copy sa dt
 	saa 0115		# opltype char con
@@ -191,11 +191,11 @@ L264:
 	jmp L266
 L266:
 	saa 01		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L265 ]
 L269:
-	ldt ,b -3
-	ldx ,b -2
+	ldt ,b -4
+	ldx ,b -3
 	rinc dx
 	lbyt
 	copy sa dt
@@ -205,11 +205,11 @@ L269:
 	jmp L268
 L268:
 	saa 02		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L265 ]
 L271:
-	ldt ,b -3
-	ldx ,b -2
+	ldt ,b -4
+	ldx ,b -3
 	rinc dx
 	rinc dx
 	lbyt
@@ -220,11 +220,11 @@ L271:
 	jmp L270
 L270:
 	saa 03		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L265 ]
 L273:
-	ldt ,b -3
-	ldx ,b -2
+	ldt ,b -4
+	ldx ,b -3
 	rinc dx
 	rinc dx
 	rinc dx
@@ -236,11 +236,11 @@ L273:
 	jmp L272
 L272:
 	saa 04		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L265 ]
 L275:
-	ldt ,b -3
-	ldx ,b -2
+	ldt ,b -4
+	ldx ,b -3
 	rinc dx
 	rinc dx
 	rinc dx
@@ -253,11 +253,11 @@ L275:
 	jmp L274
 L274:
 	saa 05		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L265 ]
 L277:
-	ldt ,b -3
-	ldx ,b -2
+	ldt ,b -4
+	ldx ,b -3
 	rinc dx
 	rinc dx
 	rinc dx
@@ -272,11 +272,11 @@ L277:
 	jmp L276
 L276:
 	saa 06		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L265 ]
 L279:
-	ldt ,b -3
-	ldx ,b -2
+	ldt ,b -4
+	ldx ,b -3
 	rinc dx
 	rinc dx
 	rinc dx
@@ -292,11 +292,11 @@ L279:
 	jmp L278
 L278:
 	saa 07		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L265 ]
 L281:
-	stz ,b -4		# 0->mem int
+	stz ,b -5		# 0->mem int
 	jmp i [.word L265 ]
 L265:
-	lda ,b -4		# opltype oreg
+	lda ,b -5		# opltype oreg
 	jmp i [.word cret ]

@@ -33,15 +33,15 @@ L258:
 	lda [.word 00]
 	jmp L260
 L260:
-	std ,b -3
+	std ,b -4
 	# reg-mem long
 	copy sb da
-	aaa -(03)
+	aaa -(04)
 	sta ,b -63
 	jpl i [.word _deref_long]
 	copy sd da
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -4		# opltype oreg
+	lda ,b -5		# opltype oreg
 	jmp i [.word cret ]

@@ -15,22 +15,22 @@ L252:
 	stt ,b -10
 	stx ,b -9
 	ldd ,b -10
-	std ,b -3
-	ldt ,b -3
-	ldx ,b -2
+	std ,b -4
+	ldt ,b -4
+	ldx ,b -3
 	saa 02		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -5
-	stx ,b -4
-	ldt ,b -3
-	ldx ,b -2
+	stt ,b -6
+	stx ,b -5
+	ldt ,b -4
+	ldx ,b -3
 	saa 05		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -7
-	stx ,b -6
-	ldt ,b -5
-	ldx ,b -4
-	ldd ,b -7
+	stt ,b -8
+	stx ,b -7
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -8
 	skp dx eql sd
 	jmp i [.word L257 ]
 	skp dt eql sa
@@ -42,9 +42,9 @@ L256:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L257:
-	ldt ,b -5
-	ldx ,b -4
-	ldd ,b -7
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -8
 	skp dx eql sd
 	jmp i [.word L259 ]
 	skp dt eql sa
@@ -56,9 +56,9 @@ L260:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L259:
-	ldt ,b -5
-	ldx ,b -4
-	ldd ,b -7
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -8
 	skp dt mgre sa
 	jmp i [.word L261 ]
 	skp da mgre st
@@ -72,9 +72,9 @@ L264:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L261:
-	ldt ,b -5
-	ldx ,b -4
-	ldd ,b -7
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -8
 	skp dt mgre sa
 	jmp i [.word L263 ]
 	skp da mgre st
@@ -88,9 +88,9 @@ L268:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L263:
-	ldt ,b -5
-	ldx ,b -4
-	ldd ,b -7
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -8
 	skp dt mgre sa
 	jmp i [.word L265 ]
 	skp da mgre st
@@ -104,9 +104,9 @@ L272:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L265:
-	ldt ,b -5
-	ldx ,b -4
-	ldd ,b -7
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -8
 	skp dt mgre sa
 	jmp i [.word L267 ]
 	skp da mgre st
@@ -120,15 +120,15 @@ L276:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L267:
-	ldt ,b -3
-	ldx ,b -2
+	ldt ,b -4
+	ldx ,b -3
 	saa 02		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -7
-	stx ,b -6
-	ldt ,b -5
-	ldx ,b -4
-	ldd ,b -7
+	stt ,b -8
+	stx ,b -7
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -8
 	skp dx eql sd
 	jmp i [.word L278 ]
 	skp dt ueq sa
@@ -140,9 +140,9 @@ L280:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L269:
-	ldt ,b -5
-	ldx ,b -4
-	ldd ,b -7
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -8
 	skp dx eql sd
 	jmp i [.word L282 ]
 	skp dt ueq sa
@@ -154,9 +154,9 @@ L284:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L271:
-	ldt ,b -5
-	ldx ,b -4
-	ldd ,b -7
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -8
 	skp dt mgre sa
 	jmp i [.word L273 ]
 	skp da mgre st
@@ -170,9 +170,9 @@ L288:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L273:
-	ldt ,b -5
-	ldx ,b -4
-	ldd ,b -7
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -8
 	skp da mgre st
 	jmp i [.word L275 ]
 	skp dt mgre sa
@@ -186,9 +186,9 @@ L292:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L275:
-	ldt ,b -5
-	ldx ,b -4
-	ldd ,b -7
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -8
 	skp da mgre st
 	jmp i [.word L277 ]
 	skp dt mgre sa
@@ -202,9 +202,9 @@ L296:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L277:
-	ldt ,b -5
-	ldx ,b -4
-	ldd ,b -7
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -8
 	skp dt mgre sa
 	jmp i [.word L279 ]
 	skp da mgre st
@@ -218,15 +218,15 @@ L300:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L279:
-	ldt ,b -3
-	ldx ,b -2
+	ldt ,b -4
+	ldx ,b -3
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -7
-	stx ,b -6
-	ldt ,b -5
-	ldx ,b -4
-	ldd ,b -7
+	stt ,b -8
+	stx ,b -7
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -8
 	skp dx eql sd
 	jmp i [.word L281 ]
 	skp dt eql sa
@@ -238,9 +238,9 @@ L304:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L281:
-	ldt ,b -5
-	ldx ,b -4
-	ldd ,b -7
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -8
 	skp da mgre st
 	jmp i [.word L283 ]
 	skp dt mgre sa
@@ -254,9 +254,9 @@ L308:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L283:
-	ldt ,b -5
-	ldx ,b -4
-	ldd ,b -7
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -8
 	skp da mgre st
 	jmp i [.word L285 ]
 	skp dt mgre sa
@@ -270,9 +270,9 @@ L312:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L285:
-	ldt ,b -5
-	ldx ,b -4
-	ldd ,b -7
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -8
 	skp da mgre st
 	jmp i [.word L287 ]
 	skp dt mgre sa
@@ -286,9 +286,9 @@ L316:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L253 ]
 L287:
-	ldt ,b -5
-	ldx ,b -4
-	ldd ,b -7
+	ldt ,b -6
+	ldx ,b -5
+	ldd ,b -8
 	skp da mgre st
 	jmp i [.word L289 ]
 	skp dt mgre sa

@@ -12,10 +12,10 @@ L255:
 L251:
 L252:
 	lda i [.word _arr]		# opltype name
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	jmp i [.word L253 ]
 L253:
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -28,19 +28,19 @@ L263:
 L259:
 L260:
 	jpl i [.word _load_direct]
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	copy sa dt
 	saa 052		# opltype char con
 	skp dt eql sa
 	jmp i [.word L265 ]
 	jmp L262
 L262:
-	stz ,b -3		# 0->mem int
+	stz ,b -4		# 0->mem int
 	jmp i [.word L261 ]
 L265:
 	saa 01		# opltype char con
-	sta ,b -3		# reg-mem int 
+	sta ,b -4		# reg-mem int 
 	jmp i [.word L261 ]
 L261:
-	lda ,b -3		# opltype oreg
+	lda ,b -4		# opltype oreg
 	jmp i [.word cret ]

@@ -14,10 +14,10 @@ L256:
 	ldx ,x 3	# umul charptr
 	lbyt
 	copy sa dt
-	stt ,b -2		# reg-mem int 
+	stt ,b -3		# reg-mem int 
 	jmp i [.word L257 ]
 L257:
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
 	.globl _setup
 _setup:
@@ -83,10 +83,10 @@ L272:
 	lda [.word _args]		# opltype
 	sta ,b -63
 	jpl i [.word _bar]
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	jmp i [.word L273 ]
 L273:
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
 	.comm _buf0,02
 	.comm _buf1,02

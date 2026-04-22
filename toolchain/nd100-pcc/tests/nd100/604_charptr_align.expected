@@ -53,14 +53,14 @@ L260:
 	jpl i [.word _align]
 	copy st da
 	copy sx dd
-	std ,b -3
+	std ,b -4
 	ldt [.word _buf+03]
 	saa 01
 	copy sa dx
 	stt ,b -6
 	stx ,b -5
-	ldt ,b -3
-	ldx ,b -2
+	ldt ,b -4
+	ldx ,b -3
 	ldd ,b -6
 	skp dt mgre sa
 	jmp i [.word L265 ]
@@ -83,7 +83,7 @@ L265:
 	ldd ,b -10
 	std ,b -12
 	# reg-mem long
-	ldd ,b -3
+	ldd ,b -4
 	std ,b -14
 	# reg-mem long
 	lda ,b -12
@@ -102,7 +102,7 @@ L266:
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L261 ]
 L267:
-	ldd ,b -3
+	ldd ,b -4
 	std ,b -16
 	lda ,b -16
 	sha zin 01

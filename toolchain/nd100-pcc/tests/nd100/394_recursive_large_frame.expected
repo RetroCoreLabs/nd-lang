@@ -15,9 +15,9 @@ L253:
 L256:
 	lda ,b 2		# opltype oreg
 	sta i [.word _depth]		# reg-mem int 
-	stz i [.word LL254_ovf+04]		# 0->mem int
+	stz i [.word LL254_ovf+03]		# 0->mem int
 L263:
-	ldt i [.word LL254_ovf+04]		# opltype oreg
+	ldt i [.word LL254_ovf+03]		# opltype oreg
 	lda [.word 01000]		# opltype
 	skp dt lst sa
 	jmp i [.word L261 ]
@@ -25,7 +25,7 @@ L263:
 L258:
 	ldt [.word L265]
 	rclr dx
-	lda i [.word LL254_ovf+04]		# opltype oreg
+	lda i [.word LL254_ovf+03]		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt i [.word LL254_ovf+00]
 	stx i [.word LL254_ovf+01]
@@ -36,11 +36,11 @@ L258:
 	ldx i [.word LL254_ovf+01]	# umul charptr
 	sbyt
 L259:
-	lda i [.word LL254_ovf+04]		# opltype oreg
-	sta i [.word LL254_ovf+03]		# reg-mem int 
-	lda i [.word LL254_ovf+04]		# opltype oreg
+	lda i [.word LL254_ovf+03]		# opltype oreg
+	sta i [.word LL254_ovf+02]		# reg-mem int 
+	lda i [.word LL254_ovf+03]		# opltype oreg
 	aaa 01
-	sta i [.word LL254_ovf+04]		# reg-mem int 
+	sta i [.word LL254_ovf+03]		# reg-mem int 
 	jmp i [.word L263 ]
 L261:
 	ldt ,b 2		# opltype oreg
@@ -81,10 +81,10 @@ L274:
 	sta ,b -63
 	jpl i [.word _recurse]
 	lda i [.word _result]		# opltype name
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	jmp i [.word L275 ]
 L275:
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
 	.comm _depth,01
 	.comm _result,01

@@ -2,7 +2,7 @@
 	.local L263
 	.comm L263,0200
 	.text
-	.comm LL252_ovf,05
+	.comm LL252_ovf,06
 	.globl _main
 _main:
 	ldt [.word 0177 ]
@@ -114,8 +114,8 @@ _test:
 L275:
 L271:
 L272:
-	stz ,b -2		# 0->mem int
+	stz ,b -3		# 0->mem int
 	jmp i [.word L273 ]
 L273:
-	lda ,b -2		# opltype oreg
+	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]

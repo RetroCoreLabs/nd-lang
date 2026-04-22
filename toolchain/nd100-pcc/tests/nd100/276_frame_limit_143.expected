@@ -2,7 +2,7 @@
 	.local L261
 	.comm L261,0200
 	.text
-	.comm LL250_ovf,011
+	.comm LL250_ovf,013
 	.globl _main
 _main:
 	ldt [.word 0177 ]
@@ -13,10 +13,10 @@ _main:
 L253:
 L249:
 L252:
-	stz i [.word LL250_ovf+05]		# 0->mem int
 	stz i [.word LL250_ovf+06]		# 0->mem int
+	stz i [.word LL250_ovf+07]		# 0->mem int
 L259:
-	ldt i [.word LL250_ovf+06]		# opltype oreg
+	ldt i [.word LL250_ovf+07]		# opltype oreg
 	lda [.word 0400]		# opltype
 	skp dt lst sa
 	jmp i [.word L257 ]
@@ -24,27 +24,27 @@ L259:
 L254:
 	ldt [.word L261]
 	rclr dx
-	lda i [.word LL250_ovf+06]		# opltype oreg
+	lda i [.word LL250_ovf+07]		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt i [.word LL250_ovf+00]
 	stx i [.word LL250_ovf+01]
-	lda i [.word LL250_ovf+06]		# opltype oreg
+	lda i [.word LL250_ovf+07]		# opltype oreg
 	sat 0377
 	rand st da
 	ldt i [.word LL250_ovf+00]
 	ldx i [.word LL250_ovf+01]	# umul charptr
 	sbyt
 L255:
-	lda i [.word LL250_ovf+06]		# opltype oreg
-	sta i [.word LL250_ovf+04]		# reg-mem int 
-	lda i [.word LL250_ovf+06]		# opltype oreg
+	lda i [.word LL250_ovf+07]		# opltype oreg
+	sta i [.word LL250_ovf+05]		# reg-mem int 
+	lda i [.word LL250_ovf+07]		# opltype oreg
 	aaa 01
-	sta i [.word LL250_ovf+06]		# reg-mem int 
+	sta i [.word LL250_ovf+07]		# reg-mem int 
 	jmp i [.word L259 ]
 L257:
-	stz i [.word LL250_ovf+06]		# 0->mem int
+	stz i [.word LL250_ovf+07]		# 0->mem int
 L267:
-	ldt i [.word LL250_ovf+06]		# opltype oreg
+	ldt i [.word LL250_ovf+07]		# opltype oreg
 	lda [.word 0400]		# opltype
 	skp dt lst sa
 	jmp i [.word L265 ]
@@ -52,33 +52,33 @@ L267:
 L256:
 	ldt [.word L261]
 	rclr dx
-	lda i [.word LL250_ovf+06]		# opltype oreg
+	lda i [.word LL250_ovf+07]		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
-	lda i [.word LL250_ovf+05]		# opltype oreg
+	lda i [.word LL250_ovf+06]		# opltype oreg
 	radd st da	# opsimp
-	sta i [.word LL250_ovf+05]		# reg-mem int 
-L263:
-	lda i [.word LL250_ovf+06]		# opltype oreg
-	sta i [.word LL250_ovf+03]		# reg-mem int 
-	lda i [.word LL250_ovf+06]		# opltype oreg
-	aaa 01
 	sta i [.word LL250_ovf+06]		# reg-mem int 
+L263:
+	lda i [.word LL250_ovf+07]		# opltype oreg
+	sta i [.word LL250_ovf+04]		# reg-mem int 
+	lda i [.word LL250_ovf+07]		# opltype oreg
+	aaa 01
+	sta i [.word LL250_ovf+07]		# reg-mem int 
 	jmp i [.word L267 ]
 L265:
-	ldt i [.word LL250_ovf+05]		# opltype oreg
+	ldt i [.word LL250_ovf+06]		# opltype oreg
 	lda [.word 077600]		# opltype
 	skp dt ueq sa
 	jmp i [.word L269 ]
 	jmp L258
 L258:
 	saa 01		# opltype char con
-	sta i [.word LL250_ovf+02]		# reg-mem int 
+	sta i [.word LL250_ovf+03]		# reg-mem int 
 	jmp i [.word L251 ]
 L269:
-	stz i [.word LL250_ovf+02]		# 0->mem int
+	stz i [.word LL250_ovf+03]		# 0->mem int
 	jmp i [.word L251 ]
 L251:
-	lda i [.word LL250_ovf+02]		# opltype oreg
+	lda i [.word LL250_ovf+03]		# opltype oreg
 	jmp i [.word cret ]

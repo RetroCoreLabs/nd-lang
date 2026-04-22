@@ -12,31 +12,31 @@ L249:
 L250:
 	ldx ,b 2		# opltype oreg
 	lda ,x 4		# umul
-	sta ,b -2		# reg-mem int 
+	sta ,b -3		# reg-mem int 
 	ldx ,b 2		# opltype oreg
 	lda ,x 4		# umul
-	sta ,b -3		# reg-mem int 
+	sta ,b -4		# reg-mem int 
 	ldx ,b 2		# opltype oreg
 	ldt ,x 0
 	ldx ,x 1	# umul charptr
-	lda ,b -2		# opltype oreg
-	jpl i [.word cptr_add ]
-	lbyt
-	copy sa dt
-	stt ,b -5		# reg-mem int 
-	ldx ,b 2		# opltype oreg
-	ldt ,x 2
-	ldx ,x 3	# umul charptr
 	lda ,b -3		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
-	lda ,b -5		# umul
+	stt ,b -6		# reg-mem int 
+	ldx ,b 2		# opltype oreg
+	ldt ,x 2
+	ldx ,x 3	# umul charptr
+	lda ,b -4		# opltype oreg
+	jpl i [.word cptr_add ]
+	lbyt
+	copy sa dt
+	lda ,b -6		# umul
 	radd st da	# opsimp
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -4		# opltype oreg
+	lda ,b -5		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -83,6 +83,10 @@ L258:
 	rinc dx
 	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	sbyt
 	rclr dx
 	copy sb dt
@@ -127,22 +131,26 @@ L258:
 	rinc dx
 	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	sbyt
 	rclr dx
 	copy sb dt
-	saa 020		# opltype char con
+	saa 022		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -6
-	stx ,b -5
+	stt ,b -7
+	stx ,b -6
 	rclr dx
 	copy sb dt
-	saa 024		# opltype char con
+	saa 026		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -4
-	stx ,b -3
-	stz ,b -2		# 0->mem int
+	stt ,b -5
+	stx ,b -4
+	stz ,b -3		# 0->mem int
 	copy sb da
-	aaa -(06)
+	aaa -(07)
 	sta ,b -63
 	jpl i [.word _t112]
 	sat 036		# opltype char con
@@ -151,11 +159,11 @@ L258:
 	jmp L260
 L260:
 	saa 01		# opltype char con
-	sta ,b -11		# reg-mem int 
+	sta ,b -12		# reg-mem int 
 	jmp i [.word L259 ]
 L263:
-	stz ,b -11		# 0->mem int
+	stz ,b -12		# 0->mem int
 	jmp i [.word L259 ]
 L259:
-	lda ,b -11		# opltype oreg
+	lda ,b -12		# opltype oreg
 	jmp i [.word cret ]

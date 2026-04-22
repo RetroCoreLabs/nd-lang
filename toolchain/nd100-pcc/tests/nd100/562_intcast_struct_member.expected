@@ -15,15 +15,15 @@ L254:
 	stt ,b -6
 	stx ,b -5
 	ldd ,b -6
-	std ,b -3
-	ldd ,b -3
+	std ,b -4
+	ldd ,b -4
 	std ,b -8
 	lda ,b -8
 	sha zin 01
 	add ,b -7
 	sta i [.word _r]		# reg-mem int 
-	ldt ,b -3
-	ldx ,b -2
+	ldt ,b -4
+	ldx ,b -3
 	saa 04		# opltype char con
 	jpl i [.word cptr_add ]
 	stt ,b -10
@@ -44,8 +44,8 @@ L256:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L255 ]
 L259:
-	ldt ,b -3
-	ldx ,b -2
+	ldt ,b -4
+	ldx ,b -3
 	saa 01
 	jpl i [.word cptr_add ]
 	stt ,b -14
@@ -54,8 +54,8 @@ L259:
 	sha zin 01
 	add ,b -13
 	sta i [.word _r]		# reg-mem int 
-	ldt ,b -3
-	ldx ,b -2
+	ldt ,b -4
+	ldx ,b -3
 	saa 07		# opltype char con
 	jpl i [.word cptr_add ]
 	stt ,b -16

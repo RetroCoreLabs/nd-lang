@@ -11,36 +11,36 @@ L249:
 L250:
 	lda [.word 077777]		# opltype
 	aaa 01
-	sta ,b -2		# reg-mem int 
-	lda [.word 0100000]		# opltype
 	sta ,b -3		# reg-mem int 
-	ldt ,b -2		# opltype oreg
-	lda ,b -3		# opltype oreg
+	lda [.word 0100000]		# opltype
+	sta ,b -4		# reg-mem int 
+	ldt ,b -3		# opltype oreg
+	lda ,b -4		# opltype oreg
 	skp dt ueq sa
 	jmp i [.word L255 ]
 	jmp L252
 L252:
 	saa 01		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L251 ]
 L255:
 	lda [.word 0100000]		# opltype
 	aaa -(01)
-	sta ,b -2		# reg-mem int 
-	lda [.word 077777]		# opltype
 	sta ,b -3		# reg-mem int 
-	ldt ,b -2		# opltype oreg
-	lda ,b -3		# opltype oreg
+	lda [.word 077777]		# opltype
+	sta ,b -4		# reg-mem int 
+	ldt ,b -3		# opltype oreg
+	lda ,b -4		# opltype oreg
 	skp dt ueq sa
 	jmp i [.word L257 ]
 	jmp L254
 L254:
 	saa 02		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -5		# reg-mem int 
 	jmp i [.word L251 ]
 L257:
-	stz ,b -4		# 0->mem int
+	stz ,b -5		# 0->mem int
 	jmp i [.word L251 ]
 L251:
-	lda ,b -4		# opltype oreg
+	lda ,b -5		# opltype oreg
 	jmp i [.word cret ]
