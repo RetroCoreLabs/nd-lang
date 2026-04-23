@@ -178,7 +178,9 @@ usage(void)
         "                PDP-11 ld equivalent: -Z.\n"
         "  --end-overlay\n"
         "                Close the current --overlay-group (return to BASE).\n"
-        "                PDP-11 ld equivalent: -Y.\n",
+        "                PDP-11 ld equivalent: -Y.\n"
+        "  --big-endian  Write all output words in big-endian (ND-100 native)\n"
+        "                byte order.  Default is little-endian (PDP-11 a.out).\n",
         progname);
     exit(1);
 }
@@ -296,6 +298,10 @@ parse_args(int argc, char *argv[])
                 /* --overlay-group implies --xexec (output must carry
                  * ovlhdr so stage2 knows how to load). */
                 opt_xexec = 1;
+                continue;
+            }
+            if (strcmp(argv[i], "--big-endian") == 0) {
+                big_endian_flag = 1;
                 continue;
             }
             if (strcmp(argv[i], "--end-overlay") == 0) {

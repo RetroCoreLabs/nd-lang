@@ -678,6 +678,39 @@ else
     fail "missing library" "linker should fail when library not found"
 fi
 
+# Test: common-vs-defined warning (defined first, common second)
+# When a small DATA definition precedes a large .comm for the same
+# symbol, the linker should warn that the common was ignored.
+cat > "$TMPDIR/def_small.s" <<'ASMEOF'
+	.data
+	.globl _proc
+_proc:
+	.word 0
+	.text
+	.globl start
+start:
+	exit
+ASMEOF
+cat > "$TMPDIR/comm_large.s" <<'ASMEOF'
+	.text
+	.globl _init
+_init:
+	exit
+	.comm _proc, 50
+ASMEOF
+assemble "$TMPDIR/def_small.s" "$TMPDIR/def_small.o"
+assemble "$TMPDIR/comm_large.s" "$TMPDIR/comm_large.o" -u
+LINK_STDERR=$($LD -o "$TMPDIR/comm_warn.out" "$TMPDIR/def_small.o" "$TMPDIR/comm_large.o" 2>&1)
+if [ $? -eq 0 ]; then
+    if echo "$LINK_STDERR" | grep -qi "common.*ignored.*already defined"; then
+        pass "common-vs-defined: warns when common ignored"
+    else
+        fail "common-vs-defined: no warning emitted" "$LINK_STDERR"
+    fi
+else
+    fail "common-vs-defined: link should succeed (with warning)"
+fi
+
 # Test: 8-bit displacement overflow -> linker error
 printf '\x07\x01\x02\x00\x00\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00' > "$TMPDIR/r8ovf_a.o"
 printf '\x00\x24\x80\xc0' >> "$TMPDIR/r8ovf_a.o"
@@ -1579,6 +1612,60 @@ if link_fail "$TMPDIR/ovg_of.out" -T 010000 -i \
     fi
 else
     fail "overlay-group: OVBASE overflow should have failed link"
+fi
+
+# ============================================================
+# Category: Big-Endian Output
+# ============================================================
+echo "--- Big-Endian Output ---"
+
+# Test: --big-endian swaps header magic byte order.
+# LE magic 0407 = bytes 07 01; BE magic 0407 = bytes 01 07.
+assemble test_minimal.s "$TMPDIR/be_min.o"
+if link_ok "$TMPDIR/be_min.out" --big-endian "$TMPDIR/be_min.o"; then
+    magic_bytes=$(xxd -p -l 2 "$TMPDIR/be_min.out")
+    if [ "$magic_bytes" = "0107" ]; then
+        pass "--big-endian: magic bytes are BE (01 07)"
+    else
+        fail "--big-endian: magic bytes = $magic_bytes, expected 0107"
+    fi
+else
+    fail "--big-endian: link failed"
+fi
+
+# Test: --big-endian data word byte order.
+# Assemble a file with known .data value and verify BE byte order.
+cat > "$TMPDIR/be_data.s" <<'EOF'
+	.text
+	.globl start
+start:
+	exit
+	.data
+	.word 0x1234
+EOF
+assemble "$TMPDIR/be_data.s" "$TMPDIR/be_data.o" -u
+if link_ok "$TMPDIR/be_data.out" --big-endian "$TMPDIR/be_data.o"; then
+    # Data follows header (16 bytes) + text (1 word = 2 bytes) = offset 18.
+    data_bytes=$(xxd -p -s 18 -l 2 "$TMPDIR/be_data.out")
+    if [ "$data_bytes" = "1234" ]; then
+        pass "--big-endian: data word 0x1234 stored as BE (12 34)"
+    else
+        fail "--big-endian: data bytes = $data_bytes, expected 1234"
+    fi
+else
+    fail "--big-endian: data link failed"
+fi
+
+# Test: default (no flag) remains little-endian.
+if link_ok "$TMPDIR/le_min.out" "$TMPDIR/be_min.o"; then
+    magic_bytes=$(xxd -p -l 2 "$TMPDIR/le_min.out")
+    if [ "$magic_bytes" = "0701" ]; then
+        pass "default LE: magic bytes are LE (07 01)"
+    else
+        fail "default LE: magic bytes = $magic_bytes, expected 0701"
+    fi
+else
+    fail "default LE: link failed"
 fi
 
 echo

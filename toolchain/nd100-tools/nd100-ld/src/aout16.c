@@ -507,10 +507,17 @@ aout16_write_exec(const char *outfile,
         }
 
         /* Fill in the size field */
-        strbuf[0] = strbuf_size & 0xFF;
-        strbuf[1] = (strbuf_size >> 8) & 0xFF;
-        strbuf[2] = (strbuf_size >> 16) & 0xFF;
-        strbuf[3] = (strbuf_size >> 24) & 0xFF;
+        if (big_endian_flag) {
+            strbuf[0] = (strbuf_size >> 24) & 0xFF;
+            strbuf[1] = (strbuf_size >> 16) & 0xFF;
+            strbuf[2] = (strbuf_size >> 8) & 0xFF;
+            strbuf[3] = strbuf_size & 0xFF;
+        } else {
+            strbuf[0] = strbuf_size & 0xFF;
+            strbuf[1] = (strbuf_size >> 8) & 0xFF;
+            strbuf[2] = (strbuf_size >> 16) & 0xFF;
+            strbuf[3] = (strbuf_size >> 24) & 0xFF;
+        }
 
         /* Write string table */
         fwrite(strbuf, 1, strbuf_size, f);

@@ -160,7 +160,25 @@ sym_enter(const char *name, uint16_t type, uint16_t value, int obj_index)
         return sp;
     }
 
-    /* Undefined reference to already-defined symbol: no action needed */
+    /* Undefined reference to already-defined symbol: no action needed.
+     * But if the incoming undefined symbol is a common with a nonzero
+     * size, warn: the existing definition may be smaller than the
+     * storage the caller expects.  This catches the classic K&R bug
+     * where one file has `int foo = 0;` (1 word DATA) and another
+     * has `struct big foo[N];` (.comm _foo, LARGE).  The 1-word def
+     * wins, and writes through the large struct clobber neighbours. */
+    if (!is_defined && sp->defined && value != 0) {
+        uint8_t sp_base = sp->type & N_TYPE_MASK;
+        const char *seg = (sp_base == N_DATA) ? "DATA" :
+                          (sp_base == N_BSS)  ? "BSS"  :
+                          (sp_base == N_TEXT) ? "TEXT" : "ABS";
+        warning("symbol '%s': common (size=%u words, obj %d) "
+                "ignored; already defined as %s in obj %d "
+                "(value=0%o) -- if the definition is smaller "
+                "than the common, runtime corruption will occur",
+                name, value, obj_index, seg, sp->obj_index,
+                sp->value);
+    }
     return sp;
 }
 

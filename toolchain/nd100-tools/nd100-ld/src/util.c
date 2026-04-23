@@ -10,6 +10,7 @@
 
 int verbose_flag = 0;
 int trace_flag = 0;
+int big_endian_flag = 0;
 const char *progname = "nd100-ld";
 
 void
@@ -90,8 +91,13 @@ read_word(FILE *f, uint16_t *out)
 void
 write_word(FILE *f, uint16_t val)
 {
-    fputc(val & 0xFF, f);
-    fputc((val >> 8) & 0xFF, f);
+    if (big_endian_flag) {
+        fputc((val >> 8) & 0xFF, f);
+        fputc(val & 0xFF, f);
+    } else {
+        fputc(val & 0xFF, f);
+        fputc((val >> 8) & 0xFF, f);
+    }
 }
 
 /*
@@ -119,8 +125,15 @@ read_long(FILE *f, uint32_t *out)
 void
 write_long(FILE *f, uint32_t val)
 {
-    fputc(val & 0xFF, f);
-    fputc((val >> 8) & 0xFF, f);
-    fputc((val >> 16) & 0xFF, f);
-    fputc((val >> 24) & 0xFF, f);
+    if (big_endian_flag) {
+        fputc((val >> 24) & 0xFF, f);
+        fputc((val >> 16) & 0xFF, f);
+        fputc((val >> 8) & 0xFF, f);
+        fputc(val & 0xFF, f);
+    } else {
+        fputc(val & 0xFF, f);
+        fputc((val >> 8) & 0xFF, f);
+        fputc((val >> 16) & 0xFF, f);
+        fputc((val >> 24) & 0xFF, f);
+    }
 }

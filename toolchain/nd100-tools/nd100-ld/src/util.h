@@ -43,6 +43,7 @@ void write_long(FILE *f, uint32_t val);
 /* Global flags */
 extern int verbose_flag;
 extern int trace_flag;
+extern int big_endian_flag;
 extern const char *progname;
 
 #endif /* UTIL_H */
