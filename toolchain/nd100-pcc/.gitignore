@@ -28,6 +28,10 @@ cc/ccom/nd100-nd-bsd-ccom
 cc/ccom/nd100-nd-bsd-cc2
 cc/cpp/nd100-nd-bsd-cpp
 
+# macOS build artifacts
+*.o.tmp
+*.dSYM/
+
 # Assembled/linked binaries
 lib/nd100/*.out
 tests/nd100/*.out
