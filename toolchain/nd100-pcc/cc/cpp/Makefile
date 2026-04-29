@@ -13,10 +13,10 @@ bindir = ${exec_prefix}/bin
 libexecdir = ${exec_prefix}/libexec
 datarootdir = ${prefix}/share
 mandir = ${datarootdir}/man
-CC = gcc
+CC = gcc -std=gnu23
 EXEEXT = 
 CFLAGS = -g -O2  -Wall -Wmissing-prototypes -Wstrict-prototypes -Wshadow -Wsign-compare
-CPPFLAGS =   -D_DEFAULT_SOURCE -DGCC_COMPAT -DPCC_DEBUG \
+CPPFLAGS =   -DGCC_COMPAT -DPCC_DEBUG \
 	-I$(srcdir) -I$(top_builddir) -I$(builddir) -I$(MIPDIR) -I$(MDIR) \
 	-I$(COMMONDIR) -DNVMPGS=4
 LIBS = 

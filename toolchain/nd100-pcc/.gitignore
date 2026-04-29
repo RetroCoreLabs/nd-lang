@@ -1,3 +1,10 @@
+# Configure-generated files (platform-specific, always run ./configure before building)
+config.h
+config.log
+config.status
+configure~
+autom4te.cache/
+
 # Object files
 *.o
 *.lo

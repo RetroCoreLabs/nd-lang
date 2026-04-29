@@ -5,7 +5,7 @@
 
 
 
-ALL_SUBDIRS=	cc cpp ccom
+ALL_SUBDIRS=	cc cpp ccom 
 DIST_SUBDIRS=	cc cpp ccom cxxcom driver
 
 all install clean:

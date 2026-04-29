@@ -14,7 +14,7 @@ libexecdir = ${exec_prefix}/libexec
 includedir = ${prefix}/include
 datarootdir = ${prefix}/share
 mandir = ${datarootdir}/man
-CC = gcc
+CC = gcc -std=gnu23
 EXEEXT = 
 BINPREFIX = nd100-nd-bsd-
 TARGOS = bsd
@@ -27,7 +27,7 @@ PCCLIBDIR = $(libdir)/pcc/$(TARGET)/$(VERSION)/lib
 PCCINCDIR = $(libdir)/pcc/$(TARGET)/$(VERSION)/include
 CFLAGS = -g -O2  -Wall -Wmissing-prototypes -Wstrict-prototypes -Wshadow -Wsign-compare
 CPPFLAGS =  -DLIBEXECDIR=\"$(libexecdir)/\" \
-	 -D_DEFAULT_SOURCE -DGCC_COMPAT -DPCC_DEBUG -DINCLUDEDIR=\"$(includedir)/\" \
+	 -DGCC_COMPAT -DPCC_DEBUG -DINCLUDEDIR=\"$(includedir)/\" \
 	-DPCCINCDIR=\"$(PCCINCDIR)/\" -DPCCLIBDIR=\"$(PCCLIBDIR)/\" \
 	-Dos_$(TARGOS) -Dmach_$(TARGMACH) -DTARGOSVER=$(TARGOSVER) \
 	-DCXXPROGNAME=\"$(BINPREFIX)p++$(EXEEXT)\" \
@@ -53,7 +53,7 @@ all: $(DEST)
 OBJS=	cc.o compat.o strlist.o xalloc.o
 
 cc.o:	$(srcdir)/cc.c
-	$(CC) $(CFLAGS) $(CPPFLAGS) -DBUILD_DATE="\"$$(date '+%Y-%m-%d %H:%M:%S')\"" -c -o $@ $(srcdir)/cc.c
+	$(CC) $(CFLAGS) $(CPPFLAGS) -c -o $@ $(srcdir)/cc.c
 
 compat.o: $(COMMONDIR)/compat.c
 	$(CC) $(CFLAGS) $(CPPFLAGS) -c -o $@ $(COMMONDIR)/compat.c

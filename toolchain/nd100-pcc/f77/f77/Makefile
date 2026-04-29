@@ -11,7 +11,7 @@ bindir = ${exec_prefix}/bin
 libdir = ${exec_prefix}/lib
 libexecdir = ${exec_prefix}/libexec
 includedir = ${prefix}/include
-CC = gcc
+CC = gcc -std=gnu23
 TARGOS = bsd
 TARGOSVER = 0
 TARGMACH = nd100
@@ -21,7 +21,7 @@ PCCLIBDIR = $(libdir)/pcc/$(TARGET)/$(VERSION)/lib
 PCCINCDIR = $(libdir)/pcc/$(TARGET)/$(VERSION)/include
 F77LIBDIR=-L$(prefix)/lib
 CFLAGS = -g -O2  -Wall -Wmissing-prototypes -Wstrict-prototypes -Wshadow -Wsign-compare
-CPPFLAGS =   -D_DEFAULT_SOURCE -DGCC_COMPAT -DPCC_DEBUG -DLANG_F77 \
+CPPFLAGS =   -DGCC_COMPAT -DPCC_DEBUG -DLANG_F77 \
 	-DLIBEXECDIR=\"$(libexecdir)\" -DINCLUDEDIR=\"$(includedir)\" \
 	-DPCCINCDIR=\"$(PCCINCDIR)/\" -DPCCLIBDIR=\"$(PCCLIBDIR)/\" \
 	-Dmach_$(TARGMACH) -Dos_$(TARGOS) \

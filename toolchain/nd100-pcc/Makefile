@@ -17,16 +17,6 @@ all install clean:
 		echo "<=== $$_nextdir_"; \
 	done
 
-PREFIX ?= /usr/local
-
-# Create symlinks so the PCC driver can find nd100-as and nd100-ld
-# The driver calls nd100-nd-bsd-as and nd100-nd-bsd-ld (compiled into config.h),
-# but the actual binaries are nd100-as and nd100-ld.
-install-symlinks:
-	ln -sf nd100-as $(DESTDIR)$(PREFIX)/bin/nd100-nd-bsd-as
-	ln -sf nd100-ld $(DESTDIR)$(PREFIX)/bin/nd100-nd-bsd-ld
-	@echo "Created symlinks: nd100-nd-bsd-as -> nd100-as, nd100-nd-bsd-ld -> nd100-ld"
-
 tests: all
 	@echo "===> tests/nd100 (compile level)"
 	@tests/nd100/run_tests.sh --quiet
@@ -34,17 +24,6 @@ tests: all
 	@tests/nd100/run_tests.sh --level=run --quiet
 	@echo "===> tests/nd100 (menu test)"
 	@tests/nd100/build_menu_test.sh
-
-docs: tools/pcc-docgen
-	mkdir -p docs/pcc-nd100-backend
-	tools/pcc-docgen --srcdir=. --outdir=docs/pcc-nd100-backend
-	tools/build-pdf.sh
-
-tools/pcc-docgen: tools/pcc-docgen.c
-	$(CC) -O2 -Wall -Wno-format-truncation -o $@ $<
-
-clean-docs:
-	rm -rf docs/pcc-nd100-backend tools/pcc-docgen
 
 distclean:
 	@for subdir in $(DIST_SUBDIRS); do \

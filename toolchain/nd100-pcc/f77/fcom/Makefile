@@ -6,10 +6,10 @@ srcdir=.
 top_srcdir=../..
 builddir=.
 top_builddir=../..
-CC = gcc
-CC_FOR_BUILD = gcc
+CC = gcc -std=gnu23
+CC_FOR_BUILD = gcc -std=gnu23
 CFLAGS = -g -O2  -Wall -Wmissing-prototypes -Wstrict-prototypes -Wshadow -Wsign-compare
-CPPFLAGS =   -D_DEFAULT_SOURCE -DGCC_COMPAT -DPCC_DEBUG -DFCOM -DLANG_F77 \
+CPPFLAGS =   -DGCC_COMPAT -DPCC_DEBUG -DFCOM -DLANG_F77 \
 	-Dos_$(TARGOS) -Dmach_$(TARGMACH) -I$(top_srcdir)/common \
 	-I$(srcdir) -I$(builddir) -I$(top_builddir) \
 	-I$(MIPDIR) -I$(MDIR) -I$(top_srcdir)/os/$(TARGOS)

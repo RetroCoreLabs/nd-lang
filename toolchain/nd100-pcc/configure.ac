@@ -682,6 +682,12 @@ AC_FUNC_ALLOCA
 
 AC_EXEEXT
 
+CXX_SUBDIR=cxxcom
+case "$targmach" in
+    nd100) CXX_SUBDIR= ;;
+esac
+AC_SUBST(CXX_SUBDIR)
+
 AC_SUBST(targos)
 AC_SUBST(targosver)
 AC_SUBST(targmach)

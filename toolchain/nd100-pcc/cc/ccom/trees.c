@@ -2128,7 +2128,7 @@ fixbranch(P1ND *p, int label)
  * Write out logical expressions as branches.
  */
 static void
-andorbr(P1ND *p, int true, int false)
+andorbr(P1ND *p, int tlab, int flab)
 {
 	P1ND *q;
 	int o, lab;
@@ -2140,7 +2140,7 @@ andorbr(P1ND *p, int true, int false)
 		/*
 		 * Remove redundant EQ/NE nodes.
 		 */
-		while (((o = p->n_left->n_op) == EQ || o == NE) && 
+		while (((o = p->n_left->n_op) == EQ || o == NE) &&
 		    p->n_right->n_op == ICON) {
 			o = p->n_op;
 			q = p->n_left;
@@ -2164,27 +2164,27 @@ andorbr(P1ND *p, int true, int false)
 #endif
 			} else
 				break; /* XXX - should always be false */
-			
+
 		}
 		/* FALLTHROUGH */
 	case LE:
 	case LT:
 	case GE:
 	case GT:
-calc:		if (true < 0) {
+calc:		if (tlab < 0) {
 			p->n_op = p1negrel[p->n_op - EQ];
 			p->n_ap = attr_add(p->n_ap,
 			    attr_new(ATTR_FP_SWAPPED, 3));
 			p->n_ap->aa[0].iarg = 1;
-			true = false;
-			false = -1;
+			tlab = flab;
+			flab = -1;
 		}
 
 		rmcops(p->n_left);
 		rmcops(p->n_right);
-		fixbranch(p, true);
-		if (false >= 0)
-			branch(false);
+		fixbranch(p, tlab);
+		if (flab >= 0)
+			branch(flab);
 		break;
 
 	case ULE:
@@ -2198,55 +2198,55 @@ calc:		if (true < 0) {
 	case ULT:
 		/* Already true/false by definition */
 		if (nncon(p->n_right) && glval(p->n_right) == 0) {
-			if (true < 0) {
+			if (tlab < 0) {
 				o = o == ULT ? UGE : ULT;
-				true = false;
+				tlab = flab;
 			}
 			rmcops(p->n_left);
 			ecode(p->n_left);
 			rmcops(p->n_right);
 			ecode(p->n_right);
 			p1nfree(p);
-			if (o == UGE) /* true */
-				branch(true);
+			if (o == UGE) /* tlab */
+				branch(tlab);
 			break;
 		}
 		goto calc;
 
 	case ANDAND:
-		lab = false<0 ? getlab() : false ;
+		lab = flab<0 ? getlab() : flab ;
 		andorbr(p->n_left, -1, lab);
 		comops(p->n_right);
-		andorbr(p->n_right, true, false);
-		if (false < 0)
+		andorbr(p->n_right, tlab, flab);
+		if (flab < 0)
 			plabel( lab);
 		p1nfree(p);
 		break;
 
 	case OROR:
-		lab = true<0 ? getlab() : true;
+		lab = tlab<0 ? getlab() : tlab;
 		andorbr(p->n_left, lab, -1);
 		comops(p->n_right);
-		andorbr(p->n_right, true, false);
-		if (true < 0)
+		andorbr(p->n_right, tlab, flab);
+		if (tlab < 0)
 			plabel( lab);
 		p1nfree(p);
 		break;
 
 	case NOT:
-		andorbr(p->n_left, false, true);
+		andorbr(p->n_left, flab, tlab);
 		p1nfree(p);
 		break;
 
 	default:
 		rmcops(p);
-		if (true >= 0)
-			fixbranch(p, true);
-		if (false >= 0) {
-			if (true >= 0)
-				branch(false);
+		if (tlab >= 0)
+			fixbranch(p, tlab);
+		if (flab >= 0) {
+			if (tlab >= 0)
+				branch(flab);
 			else
-				fixbranch(buildtree(EQ, p, bcon(0)), false);
+				fixbranch(buildtree(EQ, p, bcon(0)), flab);
 		}
 	}
 }

@@ -5,8 +5,8 @@
 
 @SET_MAKE@
 
-ALL_SUBDIRS=	cc cpp ccom cxxcom
-DIST_SUBDIRS=	$(ALL_SUBDIRS) driver
+ALL_SUBDIRS=	cc cpp ccom @CXX_SUBDIR@
+DIST_SUBDIRS=	cc cpp ccom cxxcom driver
 
 all install clean:
 	@for subdir in $(ALL_SUBDIRS); do \

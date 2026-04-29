@@ -7,12 +7,12 @@ srcdir=.
 top_srcdir=../..
 builddir=.
 top_builddir=../..
-CC = gcc
+CC = gcc -std=gnu23
 EXEEXT = 
 BINPREFIX = nd100-nd-bsd-
-CC_FOR_BUILD = gcc
+CC_FOR_BUILD = gcc -std=gnu23
 CFLAGS = -g -O2  -Wall -Wmissing-prototypes -Wstrict-prototypes -Wshadow -Wsign-compare
-CPPFLAGS =   -D_DEFAULT_SOURCE -DGCC_COMPAT -DPCC_DEBUG -D_ISOC99_SOURCE \
+CPPFLAGS =   -DGCC_COMPAT -DPCC_DEBUG -D_ISOC99_SOURCE \
 	-Dos_$(TARGOS) -Dmach_$(TARGMACH) \
 	-I$(srcdir) -I$(builddir) -I$(top_builddir) -I$(MIPDIR) -I$(MDIR) \
 	-I$(top_srcdir)/os/$(TARGOS) -I$(COMMONDIR)
@@ -155,7 +155,7 @@ local2.o: $(MDIR)/local2.c
 	$(CC) $(CF1) $(CFLAGS) $(CPPFLAGS) -c -o $@ $(MDIR)/local2.c
 
 main.o: $(srcdir)/main.c
-	$(CC) $(CF0) $(CFLAGS) $(CPPFLAGS) -DBUILD_DATE="\"$$(date '+%Y-%m-%d %H:%M:%S')\"" -c -o $@ $(srcdir)/main.c
+	$(CC) $(CF0) $(CFLAGS) $(CPPFLAGS) -c -o $@ $(srcdir)/main.c
 
 main2.o: $(srcdir)/main.c
 	$(CC) $(CF1) $(CFLAGS) $(CPPFLAGS) -c -o $@ $(srcdir)/main.c
