@@ -90,7 +90,7 @@ dirs:
 
 # Archive library objects
 $(LIBDIR)/libc.a: $(LIB_OBJS)
-	$(AR) rcs $@ $(LIB_OBJS)
+	$(AR) rcS $@ $(LIB_OBJS)
 	@echo "Built $@"
 
 # Compile C source: preprocess -> compile (stdout, strip .file) -> assemble

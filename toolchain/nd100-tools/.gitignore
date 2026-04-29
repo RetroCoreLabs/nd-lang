@@ -5,6 +5,7 @@ build/
 *.map
 *.srcmap
 *.i
+*.dSYM/
 
 # Compiled binaries
 nd100-ld/nd100-ld
