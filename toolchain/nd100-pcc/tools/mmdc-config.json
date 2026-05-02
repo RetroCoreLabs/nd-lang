@@ -1,0 +1,8 @@
+{
+  "flowchart": { "useMaxWidth": false },
+  "block": { "useMaxWidth": false },
+  "sequence": { "useMaxWidth": false },
+  "themeVariables": {
+    "fontSize": "14px"
+  }
+}
