@@ -1093,7 +1093,10 @@ parse_functions_file(const char *relpath)
 			    startswith(ps, "static") ||
 			    startswith(ps, "char") ||
 			    startswith(ps, "NODE") ||
-			    startswith(ps, "P1ND"))) {
+			    startswith(ps, "P1ND") ||
+			    startswith(ps, "TWORD") ||
+			    startswith(ps, "OFFSZ") ||
+			    startswith(ps, "unsigned"))) {
 				if (nfuncs >= MAX_FUNCS)
 					goto done_func;
 
@@ -2411,6 +2414,51 @@ gen_registers(void)
 	fprintf(fp, "| AD | 7 | CLASSB | 32-bit | Long words (A=MSW, D=LSW) |\n");
 	fprintf(fp, "| ADT | 8 | CLASSC | 48-bit | Float/double (T,A,D) |\n");
 	fprintf(fp, "| TX | 9 | CLASSB | 32-bit | Char pointer (T=word addr, X=byte offset) |\n");
+
+	fprintf(fp, "\n## B as Frame Pointer AND Stack Pointer "
+	    "(PDP-11 R5/R6 Mapping)\n\n");
+	fprintf(fp, "The PDP-11, which BSD was originally written for, has "
+	    "two separate registers\nfor stack management:\n\n");
+	fprintf(fp, "- **R5** = frame pointer (BP) -- points to the current "
+	    "stack frame\n");
+	fprintf(fp, "- **R6** = stack pointer (SP) -- points to the top of "
+	    "the stack\n\n");
+	fprintf(fp, "The ND-100 has **no separate hardware stack pointer "
+	    "register**. The B register\nserves as the **frame pointer**, "
+	    "and there is no equivalent of the PDP-11's R6.\n"
+	    "The entire \"stack\" is managed through B and the csav/cret "
+	    "frame chain:\n\n");
+	fprintf(fp, "- **csav** computes `new_B = old_B - (frame_size + 2)`"
+	    ", which effectively\n  \"grows the stack\" downward and sets B "
+	    "to point at the new frame.\n");
+	fprintf(fp, "- **cret** restores the saved old_B from the frame, "
+	    "which \"pops\" the frame.\n");
+	fprintf(fp, "- All local variables and arguments are accessed via "
+	    "B-relative addressing\n  (e.g., `,b -1` for locals, `,b 2` "
+	    "for arguments).\n\n");
+	fprintf(fp, "Because B serves **both** the frame pointer and stack "
+	    "pointer roles, the BSD\nkernel's PDP-11 register constants "
+	    "must map as follows:\n\n");
+	fprintf(fp, "| PDP-11 | Role | ND-100 Mapping |\n");
+	fprintf(fp, "|--------|------|----------------|\n");
+	fprintf(fp, "| R5 | Frame pointer | B (REG_B) |\n");
+	fprintf(fp, "| R6 | Stack pointer | B (REG_B) |\n\n");
+	fprintf(fp, "**Both R5 and R6 map to B.** This is correct because "
+	    "there is no separate SP\non the ND-100 -- B is the only "
+	    "register that tracks stack position.\n\n");
+	fprintf(fp, "This mapping matters in BSD kernel code such as "
+	    "`exec()`, which sets\n`u.u_ar0[R6] = ap` to point the user "
+	    "stack pointer at the argc/argv layout it\nbuilt. On the ND-100,"
+	    " this sets B to that address, which is exactly what crt0\n"
+	    "expects -- it reads argc and argv from B-relative offsets.\n\n");
+	fprintf(fp, "The ND-100 does have a hardware stack mechanism (the L "
+	    "register used by\n`bsav`/`bret` instructions, and the "
+	    "ENTR/LEAVE frame model), but PCC and the\nBSD port do not use "
+	    "them. The csav/cret software frame chain is used instead\n"
+	    "because it has only 2 words of overhead per frame versus 128 "
+	    "words for the\nhardware ENTR model. See "
+	    "[Stack Frames](../nd100-stack-frames.md) for full\ndetails "
+	    "on the csav/cret frame layout.\n");
 
 	fprintf(fp, "\n## Register Overlap\n\n");
 	fprintf(fp, "Allocating a pair/triple **consumes** its component "

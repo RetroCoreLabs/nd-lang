@@ -8,31 +8,30 @@ This section documents the most important functions in the ND-100 backend.
 
 ### clocal()
 
-- **File**: `arch/nd100/local.c:61`
+- **File**: `arch/nd100/local.c:62`
 - **Returns**: `P1ND *`
 - **Description**: Machine-dependent tree transformations (Pass 1). Rewrites expression trees before IR emission.
 
 ### offcon()
 
-- **File**: `arch/nd100/local.c:1673`
+- **File**: `arch/nd100/local.c:1767`
 - **Returns**: `P1ND *`
 - **Description**: Convert bit offset to address offset for struct member access.
 
 ### ninval()
 
-- **File**: `arch/nd100/local.c:1835`
+- **File**: `arch/nd100/local.c:1929`
 - **Returns**: `int`
 - **Description**: Emit initialized data for global/static variables.
 
 ### defzero()
 
-- **File**: `arch/nd100/code.c:101`
-- **Returns**: `void`
 - **Description**: Emit BSS (uninitialized data) allocations via .comm/.local directives.
+- *(not found in parsed files)*
 
 ### classb_reduce()
 
-- **File**: `arch/nd100/local.c:1297`
+- **File**: `arch/nd100/local.c:1378`
 - **Returns**: `static P1ND *`
 - **Scope**: static
 - **Description**: Register pressure reduction for char pointer expressions. Extracts sub-expressions to TEMPs.
@@ -59,13 +58,13 @@ This section documents the most important functions in the ND-100 backend.
 
 ### adrput()
 
-- **File**: `arch/nd100/local2.c:1771`
+- **File**: `arch/nd100/local2.c:1876`
 - **Returns**: `void`
 - **Description**: Emit an address operand in ND-100 assembly format (B-relative, indirect, NAME).
 
 ### conput()
 
-- **File**: `arch/nd100/local2.c:1703`
+- **File**: `arch/nd100/local2.c:1808`
 - **Returns**: `void`
 - **Description**: Emit a constant or symbol reference in assembly format.
 
@@ -89,19 +88,19 @@ This section documents the most important functions in the ND-100 backend.
 
 ### COLORMAP()
 
-- **File**: `arch/nd100/local2.c:2267`
+- **File**: `arch/nd100/local2.c:2416`
 - **Returns**: `int`
 - **Description**: Register allocation feasibility check: can the interference graph be colored?
 
 ### myreader()
 
-- **File**: `arch/nd100/local2.c:2144`
+- **File**: `arch/nd100/local2.c:2254`
 - **Returns**: `void`
 - **Description**: ND-100 pre-processing of IR before register allocation. Computes spill state.
 
 ### rmove()
 
-- **File**: `arch/nd100/local2.c:2235`
+- **File**: `arch/nd100/local2.c:2384`
 - **Returns**: `void`
 - **Description**: Generate register-to-register move instructions.
 
@@ -120,7 +119,7 @@ This section documents the most important functions in the ND-100 backend.
 
 ### classb_demote_excess()
 
-- **File**: `arch/nd100/local2.c:2060`
+- **File**: `arch/nd100/local2.c:2170`
 - **Returns**: `static void`
 - **Scope**: static
 - **Description**: Whole-function pass to demote excess CLASSB TEMPs to CLASSA when possible.

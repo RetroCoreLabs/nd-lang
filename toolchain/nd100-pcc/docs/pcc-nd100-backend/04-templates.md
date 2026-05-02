@@ -52,8 +52,9 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 - **Cookie**: INBREG
 - **Left**: SAREG TUCHAR
 - **Right**: SBREG TLONG|TULONG
-- **NEEDS**: `NEEDS(NREG(B,1), NSL(B), NLEFT(RegD))`
-  - Allocate 1 CLASSB register; No separate left for CLASSB (reuse existing); Left operand must be in RegD
+- **NEEDS**: `NEEDS(NREG(B,1), NSL(B), NLEFT(RegD),
+ 		    NRES(RegAD))`
+  - Allocate 1 CLASSB register; No separate left for CLASSB (reuse existing); Left operand must be in RegD; Result must go in RegAD
 - **Rewrite**: RESC1
 - **Assembly**:
   ```
@@ -67,7 +68,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### SCONV -- int/pointer to int (no-op, same size)
 
-- **Line**: 83
+- **Line**: 84
 - **C example**: `int x = (int)ptr;`
 - **Cookie**: INAREG
 - **Left**: SAREG TINT|TUNSIGNED|TPOINT
@@ -76,7 +77,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### SCONV -- long to long (no-op, same type)
 
-- **Line**: 91
+- **Line**: 92
 - **Cookie**: INBREG
 - **Left**: SBREG TLONG|TULONG
 - **Right**: SBREG TLONG|TULONG
@@ -84,7 +85,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### SCONV -- char pointer to long (reinterpret CLASSB pair)
 
-- **Line**: 100
+- **Line**: 101
 - **C example**: `long x = (long)cp;`
 - **Cookie**: INBREG
 - **Left**: SBREG TPTRTO|TCHAR|TUCHAR
@@ -93,7 +94,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### SCONV -- char pointer to int -- compute byte address (T*2 + X)
 
-- **Line**: 115
+- **Line**: 116
 - **C example**: `int n = (int)cp;`
 - **Cookie**: INAREG
 - **Left**: SOREG TPTRTO|TCHAR|TUCHAR
@@ -117,7 +118,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### SCONV -- char pointer in register to int -- compute byte address
 
-- **Line**: 126
+- **Line**: 127
 - **C example**: `int n = (int)cp; (when cp is in TX after cptr_add)`
 - **Cookie**: INAREG
 - **Left**: SBREG TPTRTO|TCHAR|TUCHAR
@@ -142,7 +143,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### SCONV -- long to int (take LSW from register pair)
 
-- **Line**: 137
+- **Line**: 138
 - **C example**: `int x = (int)l;`
 - **Cookie**: INAREG
 - **Left**: SBREG TLONG|TULONG
@@ -153,7 +154,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### SCONV -- signed int to long (sign-extend via rclr/bskp/rdcr)
 
-- **Line**: 146
+- **Line**: 147
 - **C example**: `long x = (long)i;`
 - **Cookie**: INBREG
 - **Left**: SAREG TSWORD
@@ -178,7 +179,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### SCONV -- int to unsigned char (mask low byte with AND 0377)
 
-- **Line**: 158
+- **Line**: 159
 - **C example**: `unsigned char c = (unsigned char)i;`
 - **Cookie**: INAREG
 - **Left**: SAREG TWORD
@@ -201,13 +202,14 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### SCONV -- unsigned int to long (zero-extend, just clear MSW)
 
-- **Line**: 168
+- **Line**: 169
 - **C example**: `unsigned long x = (unsigned long)u;`
 - **Cookie**: INBREG
 - **Left**: SAREG TUWORD
 - **Right**: SBREG TLONG|TULONG
-- **NEEDS**: `NEEDS(NREG(B,1), NSL(B), NLEFT(RegD))`
-  - Allocate 1 CLASSB register; No separate left for CLASSB (reuse existing); Left operand must be in RegD
+- **NEEDS**: `NEEDS(NREG(B,1), NSL(B), NLEFT(RegD),
+ 		    NRES(RegAD))`
+  - Allocate 1 CLASSB register; No separate left for CLASSB (reuse existing); Left operand must be in RegD; Result must go in RegAD
 - **Rewrite**: RESC1
 - **Assembly**:
   ```
@@ -221,13 +223,14 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### SCONV -- word pointer to long (zero-extend; non-char ptrs are word
 
-- **Line**: 178
+- **Line**: 180
 - **C example**: `long off = (long)structptr;`
 - **Cookie**: INBREG
 - **Left**: SAREG TPOINT
 - **Right**: SBREG TLONG|TULONG
-- **NEEDS**: `NEEDS(NREG(B,1), NSL(B), NLEFT(RegD))`
-  - Allocate 1 CLASSB register; No separate left for CLASSB (reuse existing); Left operand must be in RegD
+- **NEEDS**: `NEEDS(NREG(B,1), NSL(B), NLEFT(RegD),
+ 		    NRES(RegAD))`
+  - Allocate 1 CLASSB register; No separate left for CLASSB (reuse existing); Left operand must be in RegD; Result must go in RegAD
 - **Rewrite**: RESC1
 - **Assembly**:
   ```
@@ -241,7 +244,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### SCONV -- long in memory to int (load LSW only)
 
-- **Line**: 187
+- **Line**: 190
 - **C example**: `int x = (int)stack_long;`
 - **Cookie**: INAREG
 - **Left**: SOREG TLONG|TULONG
@@ -262,7 +265,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### SCONV -- long in memory to char (load LSW, mask to byte)
 
-- **Line**: 196
+- **Line**: 199
 - **C example**: `char c = (char)stack_long;`
 - **Cookie**: INAREG
 - **Left**: SOREG TLONG|TULONG
@@ -287,7 +290,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### SCONV -- int to double (NLZ fixed-to-float instruction)
 
-- **Line**: 210
+- **Line**: 213
 - **C example**: `double d = (double)i;`
 - **Cookie**: INCREG
 - **Left**: SOREG|SNAME TWORD
@@ -309,7 +312,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### SCONV -- long to double (32-bit conversion via Zm zzzcode)
 
-- **Line**: 220
+- **Line**: 223
 - **C example**: `double d = (double)l;`
 - **Cookie**: INCREG
 - **Left**: SOREG|SNAME TLONG|TULONG
@@ -328,7 +331,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### SCONV -- double to int (DNZ float-to-fixed instruction)
 
-- **Line**: 229
+- **Line**: 232
 - **C example**: `int i = (int)d;`
 - **Cookie**: INAREG
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -348,7 +351,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### SCONV -- double to long (DNZ then sign-extend to 32-bit AD)
 
-- **Line**: 238
+- **Line**: 241
 - **C example**: `long l = (long)d;`
 - **Cookie**: INBREG
 - **Left**: SOREG|SNAME TFLOAT|TDOUBLE|TLDOUBLE
@@ -376,9 +379,10 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 	  radd cm1 cld ad1 sa da
   ```
 
-### SCONV (type conversion) TFLOAT|TDOUBLE|TLDOUBLE -> INBREG
+### SCONV -- convert double register to long
 
-- **Line**: 249
+- **Line**: 255
+- **C example**: `long l = (long)dbl;`
 - **Cookie**: INBREG
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
 - **Right**: SBREG TLONG|TULONG
@@ -405,7 +409,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### SCONV -- double in memory to double register (LDF load)
 
-- **Line**: 262
+- **Line**: 268
 - **C example**: `double d = stack_double;`
 - **Cookie**: INCREG
 - **Left**: SOREG|SNAME TFLOAT|TDOUBLE|TLDOUBLE
@@ -425,7 +429,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### PCONV -- word pointer to word pointer (no-op cast)
 
-- **Line**: 278
+- **Line**: 284
 - **C example**: `struct foo *p = (struct foo *)q;`
 - **Cookie**: INAREG
 - **Left**: SAREG TPOINT|TWORD
@@ -434,7 +438,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### PCONV -- char pointer to char pointer (no-op, both CLASSB)
 
-- **Line**: 287
+- **Line**: 293
 - **C example**: `char *p = (char *)q;`
 - **Cookie**: INBREG
 - **Left**: SBREG TPTRTO|TCHAR|TUCHAR
@@ -443,7 +447,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### PCONV -- char pointer to word pointer (extract word address from TX)
 
-- **Line**: 296
+- **Line**: 302
 - **C example**: `int *p = (int *)cp;`
 - **Cookie**: INAREG
 - **Left**: SBREG TPTRTO|TCHAR|TUCHAR
@@ -464,7 +468,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### PCONV -- word pointer to char pointer (T=word_addr, X=0)
 
-- **Line**: 305
+- **Line**: 311
 - **C example**: `char *cp = (char *)p;`
 - **Cookie**: INBREG
 - **Left**: SAREG TPOINT|TWORD
@@ -486,7 +490,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### EQ -- FP == (subtract and test zero via Zw)
 
-- **Line**: 319
+- **Line**: 325
 - **C example**: `if (d1 == d2)`
 - **Cookie**: FOREFF|FORCC
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -507,7 +511,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### NE -- FP != (subtract and test non-zero via Zw)
 
-- **Line**: 328
+- **Line**: 334
 - **C example**: `if (d1 != d2)`
 - **Cookie**: FOREFF|FORCC
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -528,7 +532,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### LT -- FP < (subtract and test sign via Zw)
 
-- **Line**: 337
+- **Line**: 343
 - **C example**: `if (d1 < d2)`
 - **Cookie**: FOREFF|FORCC
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -549,7 +553,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### LE -- FP <= (subtract and test sign/zero via Zw)
 
-- **Line**: 346
+- **Line**: 352
 - **C example**: `if (d1 <= d2)`
 - **Cookie**: FOREFF|FORCC
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -570,7 +574,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### GT -- FP > (subtract and test sign via Zw)
 
-- **Line**: 355
+- **Line**: 361
 - **C example**: `if (d1 > d2)`
 - **Cookie**: FOREFF|FORCC
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -591,7 +595,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### GE -- FP >= (subtract and test sign/zero via Zw)
 
-- **Line**: 364
+- **Line**: 370
 - **C example**: `if (d1 >= d2)`
 - **Cookie**: FOREFF|FORCC
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -612,7 +616,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### EQ -- char pointer equality (word-by-word comparison via Zv)
 
-- **Line**: 376
+- **Line**: 382
 - **C example**: `if (cp1 == cp2)`
 - **Cookie**: FOREFF
 - **Left**: SBREG TPTRTO|TCHAR|TUCHAR
@@ -629,7 +633,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### NE -- char pointer inequality (word-by-word comparison via Zv)
 
-- **Line**: 385
+- **Line**: 391
 - **C example**: `if (cp1 != cp2)`
 - **Cookie**: FOREFF
 - **Left**: SBREG TPTRTO|TCHAR|TUCHAR
@@ -646,7 +650,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### EQ -- char pointer == NULL (test word address only)
 
-- **Line**: 394
+- **Line**: 400
 - **C example**: `if (cp == NULL)`
 - **Cookie**: FOREFF
 - **Left**: SBREG TPTRTO|TCHAR|TUCHAR
@@ -663,7 +667,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### NE -- char pointer != NULL (test word address only)
 
-- **Line**: 403
+- **Line**: 409
 - **C example**: `if (cp != NULL)`
 - **Cookie**: FOREFF
 - **Left**: SBREG TPTRTO|TCHAR|TUCHAR
@@ -684,7 +688,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### EQ -- int/pointer == 0 test
 
-- **Line**: 412
+- **Line**: 418
 - **C example**: `if (x == 0)`
 - **Cookie**: FOREFF
 - **Left**: SAREG TWORD|TPOINT
@@ -701,7 +705,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### EQ -- int/pointer equality (register vs register)
 
-- **Line**: 421
+- **Line**: 427
 - **C example**: `if (a == b)`
 - **Cookie**: FOREFF
 - **Left**: SAREG TPOINT|TWORD
@@ -722,7 +726,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### EQ -- long == 0 (OR both halves, test result)
 
-- **Line**: 430
+- **Line**: 436
 - **C example**: `if (l == 0L)`
 - **Cookie**: FOREFF
 - **Left**: SBREG TLONG|TULONG
@@ -749,7 +753,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### NE -- int/pointer inequality (register vs register)
 
-- **Line**: 442
+- **Line**: 448
 - **C example**: `if (a != b)`
 - **Cookie**: FOREFF
 - **Left**: SAREG TPOINT|TWORD
@@ -770,7 +774,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### NE -- int/pointer != 0 test
 
-- **Line**: 451
+- **Line**: 457
 - **C example**: `if (x != 0)`
 - **Cookie**: FOREFF
 - **Left**: SAREG TWORD|TPOINT
@@ -791,7 +795,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### NE -- long != 0 (test both halves separately)
 
-- **Line**: 460
+- **Line**: 466
 - **C example**: `if (l != 0L)`
 - **Cookie**: FOREFF
 - **Left**: SBREG TLONG|TULONG
@@ -814,7 +818,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### GE -- signed int >= (skip if a < b)
 
-- **Line**: 471
+- **Line**: 477
 - **C example**: `if (a >= b)`
 - **Cookie**: FOREFF
 - **Left**: SAREG TSWORD
@@ -835,7 +839,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### GE -- long >= 0 (test sign bit of MSW)
 
-- **Line**: 480
+- **Line**: 486
 - **C example**: `if (l >= 0L)`
 - **Cookie**: FOREFF
 - **Left**: SBREG TLONG
@@ -856,7 +860,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### LT -- long signed < (MSW-first comparison via twolcomp)
 
-- **Line**: 497
+- **Line**: 503
 - **C example**: `if (l1 < l2)`
 - **Cookie**: FOREFF
 - **Left**: SBREG TLONG
@@ -875,7 +879,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### LE -- long signed <= (MSW-first comparison via twolcomp)
 
-- **Line**: 506
+- **Line**: 512
 - **C example**: `if (l1 <= l2)`
 - **Cookie**: FOREFF
 - **Left**: SBREG TLONG
@@ -894,7 +898,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### GT -- long signed > (MSW-first comparison via twolcomp)
 
-- **Line**: 515
+- **Line**: 521
 - **C example**: `if (l1 > l2)`
 - **Cookie**: FOREFF
 - **Left**: SBREG TLONG
@@ -913,7 +917,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### GE -- long signed >= (MSW-first comparison via twolcomp)
 
-- **Line**: 524
+- **Line**: 530
 - **C example**: `if (l1 >= l2)`
 - **Cookie**: FOREFF
 - **Left**: SBREG TLONG
@@ -932,7 +936,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ULT -- unsigned long < (MSW-first comparison via twolcomp)
 
-- **Line**: 533
+- **Line**: 539
 - **C example**: `if (ul1 < ul2)`
 - **Cookie**: FOREFF
 - **Left**: SBREG TULONG
@@ -951,7 +955,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ULE -- unsigned long <= (MSW-first comparison via twolcomp)
 
-- **Line**: 542
+- **Line**: 548
 - **C example**: `if (ul1 <= ul2)`
 - **Cookie**: FOREFF
 - **Left**: SBREG TULONG
@@ -970,7 +974,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### UGT -- unsigned long > (MSW-first comparison via twolcomp)
 
-- **Line**: 551
+- **Line**: 557
 - **C example**: `if (ul1 > ul2)`
 - **Cookie**: FOREFF
 - **Left**: SBREG TULONG
@@ -989,7 +993,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### UGE -- unsigned long >= (MSW-first comparison via twolcomp)
 
-- **Line**: 560
+- **Line**: 566
 - **C example**: `if (ul1 >= ul2)`
 - **Cookie**: FOREFF
 - **Left**: SBREG TULONG
@@ -1008,7 +1012,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### EQ -- long == long (MSW-first comparison via twolcomp)
 
-- **Line**: 569
+- **Line**: 575
 - **C example**: `if (l1 == l2)`
 - **Cookie**: FOREFF
 - **Left**: SBREG TLONG|TULONG
@@ -1027,7 +1031,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### NE -- long != long (MSW-first comparison via twolcomp)
 
-- **Line**: 578
+- **Line**: 584
 - **C example**: `if (l1 != l2)`
 - **Cookie**: FOREFF
 - **Left**: SBREG TLONG|TULONG
@@ -1046,7 +1050,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### LE -- signed int <= (skip if b < a)
 
-- **Line**: 587
+- **Line**: 593
 - **C example**: `if (a <= b)`
 - **Cookie**: FOREFF
 - **Left**: SAREG TSWORD
@@ -1067,7 +1071,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### LT -- signed int < (skip if a >= b)
 
-- **Line**: 596
+- **Line**: 602
 - **C example**: `if (a < b)`
 - **Cookie**: FOREFF
 - **Left**: SAREG TSWORD
@@ -1088,7 +1092,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### GT -- signed int > (skip if b >= a)
 
-- **Line**: 605
+- **Line**: 611
 - **C example**: `if (a > b)`
 - **Cookie**: FOREFF
 - **Left**: SAREG TSWORD
@@ -1109,7 +1113,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ULE -- unsigned int <= (skip if b < a, unsigned)
 
-- **Line**: 614
+- **Line**: 620
 - **C example**: `if (ua <= ub)`
 - **Cookie**: FOREFF
 - **Left**: SAREG TUWORD
@@ -1130,7 +1134,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ULT -- unsigned int < (skip if a >= b, unsigned)
 
-- **Line**: 623
+- **Line**: 629
 - **C example**: `if (ua < ub)`
 - **Cookie**: FOREFF
 - **Left**: SAREG TUWORD
@@ -1151,7 +1155,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### UGT -- unsigned int > (skip if b >= a, unsigned)
 
-- **Line**: 632
+- **Line**: 638
 - **C example**: `if (ua > ub)`
 - **Cookie**: FOREFF
 - **Left**: SAREG TUWORD
@@ -1170,9 +1174,10 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 [Zq: literal fence: flush assembler delay pool]  ```
 - **Zzzcodes used**: [Zq](06-zzzcodes.md#zq)
 
-### OPLOG TPTRTO|TCHAR|TUCHAR -> FOREFF
+### OPLOG -- char pointer comparison (EQ/NE/LT/LE/GT/GE) via word-by-word
 
-- **Line**: 639
+- **Line**: 647
+- **C example**: `if (cp1 == cp2)`
 - **Cookie**: FOREFF
 - **Left**: SBREG TPTRTO|TCHAR|TUCHAR
 - **Right**: SBREG TPTRTO|TCHAR|TUCHAR
@@ -1185,11 +1190,11 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
   ```
 [Zv: char ptr comparison via word-by-word]  ```
 - **Zzzcodes used**: [Zv](06-zzzcodes.md#zv)
-- **Note**: /* char pointer */
 
-### UGE (greater or equal (unsigned)) TUWORD -> FOREFF
+### UGE -- unsigned int comparison (>=)
 
-- **Line**: 646
+- **Line**: 656
+- **C example**: `if (u1 >= u2)`
 - **Cookie**: FOREFF
 - **Left**: SAREG TUWORD
 - **Right**: SAREG TUWORD
@@ -1206,11 +1211,11 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 	  jmp i [.word [label] ]
 [Zq: literal fence: flush assembler delay pool]  ```
 - **Zzzcodes used**: [Zq](06-zzzcodes.md#zq)
-- **Note**: /* UGE unsigned: skip if NOT(a >= b) = skip if a < b (unsigned) */
 
-### ULT (less than (unsigned)) TPOINT -> FOREFF
+### ULT -- pointer < pointer (unsigned)
 
-- **Line**: 658
+- **Line**: 671
+- **C example**: `if (p < q)`
 - **Cookie**: FOREFF
 - **Left**: SAREG TPOINT
 - **Right**: SAREG TPOINT
@@ -1227,11 +1232,11 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 	  jmp i [.word [label] ]
 [Zq: literal fence: flush assembler delay pool]  ```
 - **Zzzcodes used**: [Zq](06-zzzcodes.md#zq)
-- **Note**: /* * Pointer comparison operators (register vs register, non-char pointers). * Use SAREG for both operands to match pointer-to-int, pointer-to-struct, * etc.  Exclude char pointer templates which use SBREG. */
 
-### ULE (less or equal (unsigned)) TPOINT -> FOREFF
+### ULE -- pointer <= pointer (unsigned)
 
-- **Line**: 664
+- **Line**: 680
+- **C example**: `if (p <= q)`
 - **Cookie**: FOREFF
 - **Left**: SAREG TPOINT
 - **Right**: SAREG TPOINT
@@ -1249,9 +1254,10 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 [Zq: literal fence: flush assembler delay pool]  ```
 - **Zzzcodes used**: [Zq](06-zzzcodes.md#zq)
 
-### UGT (greater than (unsigned)) TPOINT -> FOREFF
+### UGT -- pointer > pointer (unsigned)
 
-- **Line**: 670
+- **Line**: 689
+- **C example**: `if (p > q)`
 - **Cookie**: FOREFF
 - **Left**: SAREG TPOINT
 - **Right**: SAREG TPOINT
@@ -1269,9 +1275,10 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 [Zq: literal fence: flush assembler delay pool]  ```
 - **Zzzcodes used**: [Zq](06-zzzcodes.md#zq)
 
-### UGE (greater or equal (unsigned)) TPOINT -> FOREFF
+### UGE -- pointer >= pointer (unsigned)
 
-- **Line**: 676
+- **Line**: 698
+- **C example**: `if (p >= q)`
 - **Cookie**: FOREFF
 - **Left**: SAREG TPOINT
 - **Right**: SAREG TPOINT
@@ -1291,7 +1298,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ASSIGN -- global char* = global char* (2-word copy via A scratch)
 
-- **Line**: 688
+- **Line**: 710
 - **C example**: `char *g1 = g2;`
 - **Cookie**: FOREFF
 - **Left**: SNAME TPTRTO|TCHAR|TUCHAR
@@ -1318,7 +1325,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ASSIGN -- store char pointer register to memory (via ZK zzzcode)
 
-- **Line**: 698
+- **Line**: 720
 - **C example**: `*p = cp;`
 - **Cookie**: FOREFF|INBREG
 - **Left**: SNAME|SOREG TPTRTO|TCHAR|TUCHAR
@@ -1337,7 +1344,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ASSIGN -- store NULL to char pointer memory (2-word zero)
 
-- **Line**: 707
+- **Line**: 729
 - **C example**: `char *cp = NULL;`
 - **Cookie**: FOREFF
 - **Left**: SNAME|SOREG TPTRTO|TCHAR|TUCHAR
@@ -1360,7 +1367,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ASSIGN -- store zero to int/pointer memory
 
-- **Line**: 717
+- **Line**: 739
 - **C example**: `int x = 0;`
 - **Cookie**: FOREFF
 - **Left**: SNAME|SOREG TWORD|TPOINT
@@ -1381,7 +1388,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ASSIGN -- store int register to memory
 
-- **Line**: 727
+- **Line**: 749
 - **C example**: `x = expr;`
 - **Cookie**: INAREG|FOREFF
 - **Left**: SNAME|SOREG TWORD|TPOINT
@@ -1403,7 +1410,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ASSIGN -- char pointer reg-to-reg copy (AD<->TX move if needed)
 
-- **Line**: 737
+- **Line**: 759
 - **C example**: `char *p = q;`
 - **Cookie**: FOREFF|INBREG
 - **Left**: SBREG TPTRTO|TCHAR|TUCHAR
@@ -1420,7 +1427,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ASSIGN -- store char register to stack variable (B-relative)
 
-- **Line**: 746
+- **Line**: 768
 - **C example**: `char c = expr;`
 - **Cookie**: FOREFF|INAREG
 - **Left**: SSOREG TCHAR|TUCHAR
@@ -1443,7 +1450,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ASSIGN -- store zero to global char (byte-packed via Zc zzzcode)
 
-- **Line**: 757
+- **Line**: 779
 - **C example**: `char g = 0;`
 - **Cookie**: FOREFF
 - **Left**: SNAME TCHAR|TUCHAR
@@ -1463,7 +1470,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ASSIGN -- store char register to global NAME (byte-packed via Zc)
 
-- **Line**: 767
+- **Line**: 789
 - **C example**: `char g = expr;`
 - **Cookie**: FOREFF|INAREG
 - **Left**: SNAME TCHAR|TUCHAR
@@ -1483,7 +1490,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ASSIGN -- store char via byte pointer (SBYT instruction)
 
-- **Line**: 777
+- **Line**: 799
 - **C example**: `*cp = val;`
 - **Cookie**: FOREFF|INAREG
 - **Left**: SNAME|SOREG TCHAR|TUCHAR
@@ -1504,7 +1511,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ASSIGN -- store int register to stack variable (OREG only)
 
-- **Line**: 786
+- **Line**: 808
 - **C example**: `stack_var = a;`
 - **Cookie**: FOREFF
 - **Left**: SOREG TWORD|TPOINT
@@ -1525,7 +1532,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ASSIGN -- int register-to-register copy
 
-- **Line**: 795
+- **Line**: 817
 - **C example**: `a = b;`
 - **Cookie**: FOREFF|INAREG
 - **Left**: SAREG TWORD|TPOINT
@@ -1543,7 +1550,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ASSIGN -- char register-to-register copy (same as int)
 
-- **Line**: 804
+- **Line**: 826
 - **C example**: `char c = d;`
 - **Cookie**: FOREFF|INAREG
 - **Left**: SAREG TCHAR|TUCHAR
@@ -1561,7 +1568,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ASSIGN -- store long register pair to memory (AD via std, TX via stt+stx)
 
-- **Line**: 814
+- **Line**: 836
 - **C example**: `long l = expr;`
 - **Cookie**: INBREG|FOREFF
 - **Left**: SNAME|SOREG TLONG|TULONG
@@ -1580,7 +1587,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ASSIGN -- long register-to-register copy (both words)
 
-- **Line**: 823
+- **Line**: 845
 - **C example**: `long a = b;`
 - **Cookie**: FOREFF|INBREG
 - **Left**: SBREG TLONG|TULONG
@@ -1600,7 +1607,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ASSIGN -- store float register to stack (STF 3-word store)
 
-- **Line**: 832
+- **Line**: 854
 - **C example**: `double d = expr;`
 - **Cookie**: INCREG|FOREFF
 - **Left**: SOREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -1620,7 +1627,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ASSIGN -- store float register to global (STF indirect)
 
-- **Line**: 841
+- **Line**: 863
 - **C example**: `double g = expr;`
 - **Cookie**: INCREG|FOREFF
 - **Left**: SNAME TFLOAT|TDOUBLE|TLDOUBLE
@@ -1641,7 +1648,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ASSIGN -- float register-to-register (no-op, only one CREG)
 
-- **Line**: 849
+- **Line**: 871
 - **Cookie**: INCREG|FOREFF
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
 - **Right**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -1649,7 +1656,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### OPLTYPE -- load char pointer constant into TX pair
 
-- **Line**: 861
+- **Line**: 883
 - **C example**: `char *cp = "hello";`
 - **Cookie**: INBREG
 - **Left**: SANY TANY
@@ -1668,7 +1675,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### OPLTYPE -- load small constant (0-255 or negative) into register
 
-- **Line**: 870
+- **Line**: 892
 - **C example**: `int x = 42;`
 - **Cookie**: INAREG
 - **Left**: SANY TANY
@@ -1689,7 +1696,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### OPLTYPE -- load word constant into register (via indirect .word)
 
-- **Line**: 879
+- **Line**: 901
 - **C example**: `int x = 1000;`
 - **Cookie**: INAREG
 - **Left**: SANY TANY
@@ -1710,7 +1717,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### OPLTYPE -- load long constant into A register (32-bit, take LSW)
 
-- **Line**: 888
+- **Line**: 910
 - **C example**: `int x = (int)(-32768L);`
 - **Cookie**: INAREG
 - **Left**: SANY TANY
@@ -1735,7 +1742,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### OPLTYPE -- copy A-class register to another A-class register
 
-- **Line**: 899
+- **Line**: 921
 - **C example**: `(internal register move)`
 - **Cookie**: INAREG
 - **Left**: SANY TANY
@@ -1755,7 +1762,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### OPLTYPE -- promote A-class to B-class (zero-extend to pair)
 
-- **Line**: 908
+- **Line**: 930
 - **C example**: `(internal: int -> long register promotion)`
 - **Cookie**: INBREG
 - **Left**: SANY TANY
@@ -1777,7 +1784,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### OPLTYPE -- load global char via word read + shift (Bug #036)
 
-- **Line**: 922
+- **Line**: 944
 - **C example**: `char c = global_char;`
 - **Cookie**: INAREG
 - **Left**: SANY TANY
@@ -1796,7 +1803,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### OPLTYPE -- load stack variable into register (B-relative OREG)
 
-- **Line**: 931
+- **Line**: 953
 - **C example**: `int x = local_var;`
 - **Cookie**: INAREG
 - **Left**: SANY TANY
@@ -1817,7 +1824,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### OPLTYPE -- load global/static variable into register
 
-- **Line**: 940
+- **Line**: 962
 - **C example**: `int x = global_var;`
 - **Cookie**: INAREG
 - **Left**: SANY TANY
@@ -1838,7 +1845,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### OPLTYPE -- load char pointer from stack into TX pair
 
-- **Line**: 949
+- **Line**: 971
 - **C example**: `char *cp = local_charptr;`
 - **Cookie**: INBREG
 - **Left**: SANY TANY
@@ -1857,7 +1864,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### OPLTYPE -- load long from stack into register pair (AD via ldd, TX via ldt+ldx)
 
-- **Line**: 958
+- **Line**: 980
 - **C example**: `long l = local_long;`
 - **Cookie**: INBREG
 - **Left**: SANY TANY
@@ -1876,7 +1883,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### OPLTYPE -- char pointer register to char pointer register (no-op)
 
-- **Line**: 966
+- **Line**: 988
 - **Cookie**: INBREG
 - **Left**: SBREG TPTRTO|TCHAR|TUCHAR
 - **Right**: SBREG TPTRTO|TCHAR|TUCHAR
@@ -1884,7 +1891,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### OPLTYPE -- long register pair to register pair copy
 
-- **Line**: 975
+- **Line**: 997
 - **C example**: `(internal register move)`
 - **Cookie**: INBREG
 - **Left**: SBREG TLONG|TULONG
@@ -1906,7 +1913,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### OPLTYPE -- load long constant into register pair (Zy zzzcode)
 
-- **Line**: 984
+- **Line**: 1006
 - **C example**: `long l = 100000L;`
 - **Cookie**: INBREG
 - **Left**: SANY TANY
@@ -1925,7 +1932,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### OPLTYPE -- load long global/static into register pair
 
-- **Line**: 993
+- **Line**: 1015
 - **C example**: `long l = global_long;`
 - **Cookie**: INBREG
 - **Left**: SANY TANY
@@ -1944,7 +1951,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### OPLTYPE -- load global char pointer into TX pair
 
-- **Line**: 1002
+- **Line**: 1024
 - **C example**: `char *cp = global_charptr;`
 - **Cookie**: INBREG
 - **Left**: SANY TANY
@@ -1961,9 +1968,10 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 [ZH: load into B class]  ```
 - **Zzzcodes used**: [ZH](06-zzzcodes.md#zH)
 
-### OPLTYPE TANY -> INCREG
+### OPLTYPE -- load float/double from stack into ADT triple
 
-- **Line**: 1011
+- **Line**: 1035
+- **C example**: `double d = local_double;`
 - **Cookie**: INCREG
 - **Left**: SANY TANY
 - **Right**: SOREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -1979,11 +1987,11 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
   ```
 	ldf [left addr]		# fp load oreg
   ```
-- **Note**: /* OREG -> Creg (load FP from stack) */
 
-### OPLTYPE TANY -> INCREG
+### OPLTYPE -- load float/double from global/static into ADT triple
 
-- **Line**: 1018
+- **Line**: 1044
+- **C example**: `double d = global_double;`
 - **Cookie**: INCREG
 - **Left**: SANY TANY
 - **Right**: SNAME TFLOAT|TDOUBLE|TLDOUBLE
@@ -2000,20 +2008,20 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 	ldf [left addr]		# fp load name
 [Zq: literal fence: flush assembler delay pool]  ```
 - **Zzzcodes used**: [Zq](06-zzzcodes.md#zq)
-- **Note**: /* NAME -> Creg (load FP from global/static) */
 
-### OPLTYPE TANY -> INCREG
+### OPLTYPE -- float/double register to register (no-op, only one CREG)
 
-- **Line**: 1025
+- **Line**: 1053
+- **C example**: `d = d;`
 - **Cookie**: INCREG
 - **Left**: SANY TANY
 - **Right**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
 - **Rewrite**: RLEFT
-- **Note**: /* Creg -> Creg (register copy, no-op since only one CREG) */
 
-### OPLTYPE TANY -> INCREG
+### OPLTYPE -- load float/double constant into ADT triple
 
-- **Line**: 1032
+- **Line**: 1062
+- **C example**: `double d = 3.14;`
 - **Cookie**: INCREG
 - **Left**: SANY TANY
 - **Right**: SCON TFLOAT|TDOUBLE|TLDOUBLE
@@ -2030,11 +2038,10 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 	ldf [left addr]		# fp load const
 [Zq: literal fence: flush assembler delay pool]  ```
 - **Zzzcodes used**: [Zq](06-zzzcodes.md#zq)
-- **Note**: /* FP constant -> Creg (load from static label) */
 
 ### PLUS -- char pointer + 1 (normalize via cptr_add helper)
 
-- **Line**: 1045
+- **Line**: 1075
 - **C example**: `cp++;`
 - **Cookie**: INBREG
 - **Left**: SBREG TPTRTO|TCHAR|TUCHAR
@@ -2056,7 +2063,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### PLUS -- char pointer + int (normalize via cptr_add helper)
 
-- **Line**: 1055
+- **Line**: 1085
 - **C example**: `cp += n;`
 - **Cookie**: INBREG
 - **Left**: SBREG TPTRTO|TCHAR|TUCHAR
@@ -2076,7 +2083,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### PLUS -- pointer/int + small constant (inline add -128..127)
 
-- **Line**: 1064
+- **Line**: 1094
 - **C example**: `p += 5;`
 - **Cookie**: INAREG
 - **Left**: SAREG TPOINT|TWORD
@@ -2097,7 +2104,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### PLUS -- pointer + large constant (indirect add, address for OREG)
 
-- **Line**: 1082
+- **Line**: 1112
 - **C example**: `ptr += 1000;`
 - **Cookie**: INAREG
 - **Left**: SAREG TPOINT
@@ -2120,7 +2127,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### PLUS -- int + large constant (indirect add)
 
-- **Line**: 1091
+- **Line**: 1121
 - **C example**: `x += 1000;`
 - **Cookie**: INAREG
 - **Left**: SAREG TWORD
@@ -2141,7 +2148,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### PLUS -- char pointer in memory + 1 (load, add, store back)
 
-- **Line**: 1100
+- **Line**: 1130
 - **C example**: `stack_charptr++;`
 - **Cookie**: FOREFF
 - **Left**: SOREG TPTRTO|TCHAR|TUCHAR
@@ -2170,7 +2177,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### PLUS -- pointer in memory + 1 (increment via MIN instruction)
 
-- **Line**: 1114
+- **Line**: 1144
 - **C example**: `(*p)++;`
 - **Cookie**: FOREFF
 - **Left**: SOREG TPOINT
@@ -2189,7 +2196,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### MINUS -- char pointer difference (byte count via Zr zzzcode)
 
-- **Line**: 1123
+- **Line**: 1153
 - **C example**: `ptrdiff_t d = cp1 - cp2;`
 - **Cookie**: INAREG
 - **Left**: SSOREG TLONG|TULONG
@@ -2208,7 +2215,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### MINUS -- pointer/int - small constant (inline subtract -128..127)
 
-- **Line**: 1132
+- **Line**: 1162
 - **C example**: `p -= 3;`
 - **Cookie**: INAREG
 - **Left**: SAREG TPOINT|TWORD
@@ -2229,7 +2236,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### MINUS -- pointer/int - large constant (indirect subtract)
 
-- **Line**: 1141
+- **Line**: 1171
 - **C example**: `p -= 1000;`
 - **Cookie**: INAREG
 - **Left**: SAREG TPOINT|TWORD
@@ -2250,7 +2257,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### MINUS -- char pointer - 1 (normalize via cptr_sub helper)
 
-- **Line**: 1150
+- **Line**: 1180
 - **C example**: `cp--;`
 - **Cookie**: INBREG
 - **Left**: SBREG TPTRTO|TCHAR|TUCHAR
@@ -2272,7 +2279,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### MINUS -- char pointer - int (normalize via cptr_sub helper)
 
-- **Line**: 1160
+- **Line**: 1190
 - **C example**: `cp -= n;`
 - **Cookie**: INBREG
 - **Left**: SBREG TPTRTO|TCHAR|TUCHAR
@@ -2292,7 +2299,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### COMPL -- bitwise NOT (one's complement)
 
-- **Line**: 1169
+- **Line**: 1199
 - **C example**: `x = ~x;`
 - **Cookie**: INAREG
 - **Left**: SAREG TWORD
@@ -2310,7 +2317,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### COMPL -- long bitwise NOT (complement both halves)
 
-- **Line**: 1178
+- **Line**: 1208
 - **C example**: `l = ~l;`
 - **Cookie**: INBREG
 - **Left**: SBREG TLONG|TULONG
@@ -2330,7 +2337,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### UMINUS -- int negate (two's complement)
 
-- **Line**: 1188
+- **Line**: 1218
 - **C example**: `x = -x;`
 - **Cookie**: INAREG
 - **Left**: SAREG TWORD
@@ -2351,7 +2358,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### UMINUS -- long negate (two's complement, carry propagation)
 
-- **Line**: 1197
+- **Line**: 1227
 - **C example**: `l = -l;`
 - **Cookie**: INBREG
 - **Left**: SBREG TLONG|TULONG
@@ -2371,7 +2378,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### PLUS -- long addition (add LSW with carry to MSW)
 
-- **Line**: 1207
+- **Line**: 1237
 - **C example**: `l1 + l2`
 - **Cookie**: INBREG
 - **Left**: SBREG TLONG|TULONG
@@ -2391,7 +2398,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### MINUS -- long subtraction (subtract LSW with borrow to MSW)
 
-- **Line**: 1217
+- **Line**: 1247
 - **C example**: `l1 - l2`
 - **Cookie**: INBREG
 - **Left**: SBREG TLONG|TULONG
@@ -2411,7 +2418,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### AND -- long bitwise AND (both halves)
 
-- **Line**: 1227
+- **Line**: 1257
 - **C example**: `l1 & l2`
 - **Cookie**: INBREG
 - **Left**: SBREG TLONG|TULONG
@@ -2431,7 +2438,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### OR -- long bitwise OR (both halves)
 
-- **Line**: 1237
+- **Line**: 1267
 - **C example**: `l1 | l2`
 - **Cookie**: INBREG
 - **Left**: SBREG TLONG|TULONG
@@ -2451,7 +2458,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### ER -- long bitwise XOR (both halves)
 
-- **Line**: 1247
+- **Line**: 1277
 - **C example**: `l1 ^ l2`
 - **Cookie**: INBREG
 - **Left**: SBREG TLONG|TULONG
@@ -2471,7 +2478,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### PLUS -- FP add from stack (FAD instruction)
 
-- **Line**: 1262
+- **Line**: 1292
 - **C example**: `d += stack_double;`
 - **Cookie**: INCREG
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -2491,7 +2498,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### PLUS -- FP add from global (FAD indirect)
 
-- **Line**: 1271
+- **Line**: 1301
 - **C example**: `d += global_double;`
 - **Cookie**: INCREG
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -2512,7 +2519,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### MINUS -- FP subtract from stack (FSB instruction)
 
-- **Line**: 1280
+- **Line**: 1310
 - **C example**: `d -= stack_double;`
 - **Cookie**: INCREG
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -2532,7 +2539,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### MINUS -- FP subtract from global (FSB indirect)
 
-- **Line**: 1289
+- **Line**: 1319
 - **C example**: `d -= global_double;`
 - **Cookie**: INCREG
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -2553,7 +2560,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### MUL -- FP multiply from stack (FMU instruction)
 
-- **Line**: 1298
+- **Line**: 1328
 - **C example**: `d *= stack_double;`
 - **Cookie**: INCREG
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -2573,7 +2580,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### MUL -- FP multiply from global (FMU indirect)
 
-- **Line**: 1307
+- **Line**: 1337
 - **C example**: `d *= global_double;`
 - **Cookie**: INCREG
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -2594,7 +2601,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### DIV -- FP divide from stack (FDV instruction)
 
-- **Line**: 1316
+- **Line**: 1346
 - **C example**: `d /= stack_double;`
 - **Cookie**: INCREG
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -2614,7 +2621,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### DIV -- FP divide from global (FDV indirect)
 
-- **Line**: 1325
+- **Line**: 1355
 - **C example**: `d /= global_double;`
 - **Cookie**: INCREG
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -2635,7 +2642,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### UMINUS -- FP negate (flip sign bit of T register)
 
-- **Line**: 1334
+- **Line**: 1364
 - **C example**: `d = -d;`
 - **Cookie**: INCREG
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -2655,7 +2662,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### OPSIMP -- generic simple binary op (OPSIMP catches AND/OR/XOR/PLUS/MINUS)
 
-- **Line**: 1343
+- **Line**: 1373
 - **C example**: `x = a + b;`
 - **Cookie**: INAREG
 - **Left**: SAREG TPOINT|TWORD
@@ -2673,7 +2680,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### MUL -- int multiply from memory (MPY instruction)
 
-- **Line**: 1355
+- **Line**: 1385
 - **C example**: `x = stack_val * y;`
 - **Cookie**: INAREG
 - **Left**: SOREG TINT
@@ -2694,7 +2701,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### MUL -- int multiply reg * reg (RMPY, result low 16 bits in A)
 
-- **Line**: 1369
+- **Line**: 1399
 - **C example**: `x = a * b;`
 - **Cookie**: INAREG
 - **Left**: SAREG TWORD
@@ -2716,7 +2723,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### DIV -- signed int division (sign-extend to AD, RDIV)
 
-- **Line**: 1378
+- **Line**: 1408
 - **C example**: `x = a / b;`
 - **Cookie**: INAREG
 - **Left**: SAREG TSWORD
@@ -2743,7 +2750,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### DIV -- unsigned int division (zero-extend to AD, RDIV)
 
-- **Line**: 1391
+- **Line**: 1421
 - **C example**: `x = ua / ub;`
 - **Cookie**: INAREG
 - **Left**: SAREG TUWORD
@@ -2766,7 +2773,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### MOD -- signed int modulo (RDIV, remainder in D, copy to A)
 
-- **Line**: 1402
+- **Line**: 1432
 - **C example**: `x = a % b;`
 - **Cookie**: INAREG
 - **Left**: SAREG TSWORD
@@ -2795,7 +2802,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### MOD -- unsigned int modulo (RDIV, remainder in D, copy to A)
 
-- **Line**: 1416
+- **Line**: 1446
 - **C example**: `x = ua % ub;`
 - **Cookie**: INAREG
 - **Left**: SAREG TUWORD
@@ -2820,7 +2827,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### MOD -- long modulo via __lrem helper (AD = AD % TX)
 
-- **Line**: 1433
+- **Line**: 1463
 - **C example**: `long r = l1 % l2;`
 - **Cookie**: INBREG
 - **Left**: SBREG TLONG|TULONG
@@ -2840,7 +2847,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### DIV -- long division via __ldiv helper (AD = AD / TX)
 
-- **Line**: 1442
+- **Line**: 1472
 - **C example**: `long q = l1 / l2;`
 - **Cookie**: INBREG
 - **Left**: SBREG TLONG|TULONG
@@ -2860,7 +2867,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### UMUL -- unsigned char dereference via LBYT byte-pointer load
 
-- **Line**: 1454
+- **Line**: 1484
 - **C example**: `unsigned char c = *ucp;`
 - **Cookie**: INAREG
 - **Left**: SBREG TPTRTO|TUCHAR
@@ -2882,7 +2889,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### UMUL -- signed char dereference via LBYT + sign extension
 
-- **Line**: 1464
+- **Line**: 1494
 - **C example**: `char c = *cp;`
 - **Cookie**: INAREG
 - **Left**: SBREG TPTRTO|TCHAR
@@ -2910,7 +2917,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### UMUL -- word pointer dereference (load from OREG)
 
-- **Line**: 1477
+- **Line**: 1507
 - **C example**: `int x = *p;`
 - **Cookie**: INAREG
 - **Left**: SANY TANY
@@ -2931,7 +2938,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### UMUL -- char pointer dereference to TX pair (load 2-word charptr)
 
-- **Line**: 1486
+- **Line**: 1516
 - **C example**: `char *cp = *cpp;`
 - **Cookie**: INBREG
 - **Left**: SAREG TPOINT|TWORD
@@ -2953,7 +2960,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### UMUL -- double dereference (LDF loads 3 words into TAD)
 
-- **Line**: 1501
+- **Line**: 1531
 - **C example**: `double d = *dp;`
 - **Cookie**: INCREG
 - **Left**: SAREG TPOINT
@@ -2973,7 +2980,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### UMUL -- long dereference (load 2 words into BREG pair)
 
-- **Line**: 1510
+- **Line**: 1540
 - **C example**: `long l = *lp;`
 - **Cookie**: INBREG
 - **Left**: SAREG TPOINT|TLONG|TULONG
@@ -2994,7 +3001,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### MUL -- long multiply via __lmul helper (AD = AD * TX)
 
-- **Line**: 1519
+- **Line**: 1549
 - **C example**: `long r = l1 * l2;`
 - **Cookie**: INBREG
 - **Left**: SBREG TLONG|TULONG
@@ -3014,7 +3021,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### CALL -- direct function call (result discarded)
 
-- **Line**: 1532
+- **Line**: 1562
 - **C example**: `foo();`
 - **Cookie**: FOREFF
 - **Left**: SCON TANY
@@ -3032,7 +3039,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### UCALL -- direct function call, no args (result discarded)
 
-- **Line**: 1541
+- **Line**: 1571
 - **C example**: `foo();`
 - **Cookie**: FOREFF
 - **Left**: SCON TANY
@@ -3050,7 +3057,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### CALL -- indirect function call via pointer (result discarded)
 
-- **Line**: 1550
+- **Line**: 1580
 - **C example**: `(*fp)();`
 - **Cookie**: FOREFF
 - **Left**: SAREG TANY
@@ -3070,7 +3077,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### UCALL -- indirect function call via pointer, no args (result discarded)
 
-- **Line**: 1560
+- **Line**: 1590
 - **C example**: `(*fp)();`
 - **Cookie**: FOREFF
 - **Left**: SAREG TANY
@@ -3088,9 +3095,10 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 	jpl ,x 0
   ```
 
-### CALL (function call) TANY -> INAREG
+### CALL -- direct call returning int (result in A)
 
-- **Line**: 1567
+- **Line**: 1600
+- **C example**: `x = func();`
 - **Cookie**: INAREG
 - **Left**: SCON TANY
 - **Right**: SANY TANY
@@ -3107,9 +3115,10 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 	jpl i [.word [const left]]
   ```
 
-### UCALL (function call (no args)) TANY -> INAREG
+### UCALL -- direct call returning int, no args
 
-- **Line**: 1573
+- **Line**: 1609
+- **C example**: `x = func();`
 - **Cookie**: INAREG
 - **Left**: SCON TANY
 - **Right**: SANY TANY
@@ -3126,30 +3135,10 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 	jpl i [.word [const left]]
   ```
 
-### CALL (function call) TANY -> INAREG
+### CALL -- indirect call returning int via function pointer
 
-- **Line**: 1579
-- **Cookie**: INAREG
-- **Left**: SAREG TANY
-- **Right**: SANY TANY
-- **NEEDS**: `XSL(A)`
-  - XSL(A)
-- **Rewrite**: RESC1
-- **Assembly**:
-  ```
-  	copy sAL dx
-  	jpl ,x 0
-  
-  ```
-- **Annotated**:
-  ```
-	copy s[left addr] dx
-	jpl ,x 0
-  ```
-
-### UCALL (function call (no args)) TANY -> INAREG
-
-- **Line**: 1586
+- **Line**: 1618
+- **C example**: `x = (*fp)(args);`
 - **Cookie**: INAREG
 - **Left**: SAREG TANY
 - **Right**: SANY TANY
@@ -3168,93 +3157,18 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 	jpl ,x 0
   ```
 
-### CALL (function call) TANY -> INAREG
+### UCALL -- indirect call returning int via function pointer, no args
 
-- **Line**: 1593
+- **Line**: 1628
+- **C example**: `x = (*fp)();`
 - **Cookie**: INAREG
-- **Left**: SCON TANY
+- **Left**: SAREG TANY
 - **Right**: SANY TANY
 - **NEEDS**: `XSL(A)`
   - XSL(A)
 - **Rewrite**: RESC1
 - **Assembly**:
   ```
-  	jpl i [.word CL]
-  
-  ```
-- **Annotated**:
-  ```
-	jpl i [.word [const left]]
-  ```
-
-### UCALL (function call (no args)) TANY -> INAREG
-
-- **Line**: 1599
-- **Cookie**: INAREG
-- **Left**: SCON TANY
-- **Right**: SANY TANY
-- **NEEDS**: `XSL(A)`
-  - XSL(A)
-- **Rewrite**: RESC1
-- **Assembly**:
-  ```
-  	jpl i [.word CL]
-  
-  ```
-- **Annotated**:
-  ```
-	jpl i [.word [const left]]
-  ```
-
-### CALL (function call) TANY -> INBREG
-
-- **Line**: 1605
-- **Cookie**: INBREG
-- **Left**: SCON TANY
-- **Right**: SANY TANY
-- **NEEDS**: `XSL(B)`
-  - XSL(B)
-- **Rewrite**: RESC1
-- **Assembly**:
-  ```
-  	jpl i [.word CL]
-  
-  ```
-- **Annotated**:
-  ```
-	jpl i [.word [const left]]
-  ```
-
-### UCALL (function call (no args)) TANY -> INBREG
-
-- **Line**: 1611
-- **Cookie**: INBREG
-- **Left**: SCON TANY
-- **Right**: SANY TANY
-- **NEEDS**: `XSL(B)`
-  - XSL(B)
-- **Rewrite**: RESC1
-- **Assembly**:
-  ```
-  	jpl i [.word CL]
-  
-  ```
-- **Annotated**:
-  ```
-	jpl i [.word [const left]]
-  ```
-
-### CALL (function call) TANY -> INBREG
-
-- **Line**: 1617
-- **Cookie**: INBREG
-- **Left**: SAREG TANY
-- **Right**: SANY TANY
-- **NEEDS**: `XSL(B)`
-  - XSL(B)
-- **Rewrite**: RESC1
-- **Assembly**:
-  ```
   	copy sAL dx
   	jpl ,x 0
   
@@ -3265,51 +3179,90 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 	jpl ,x 0
   ```
 
-### UCALL (function call (no args)) TANY -> INBREG
-
-- **Line**: 1624
-- **Cookie**: INBREG
-- **Left**: SAREG TANY
-- **Right**: SANY TANY
-- **NEEDS**: `XSL(B)`
-  - XSL(B)
-- **Rewrite**: RESC1
-- **Assembly**:
-  ```
-  	copy sAL dx
-  	jpl ,x 0
-  
-  ```
-- **Annotated**:
-  ```
-	copy s[left addr] dx
-	jpl ,x 0
-  ```
-
-### CALL (function call) TANY -> INBREG
-
-- **Line**: 1631
-- **Cookie**: INBREG
-- **Left**: SAREG TANY
-- **Right**: SANY TANY
-- **NEEDS**: `XSL(B)`
-  - XSL(B)
-- **Rewrite**: RESC1
-- **Assembly**:
-  ```
-  	copy sAL dx
-  	jpl ,x 0
-  
-  ```
-- **Annotated**:
-  ```
-	copy s[left addr] dx
-	jpl ,x 0
-  ```
-
-### UCALL (function call (no args)) TANY -> INBREG
+### CALL -- direct call returning int (duplicate for type variants)
 
 - **Line**: 1638
+- **C example**: `x = func();`
+- **Cookie**: INAREG
+- **Left**: SCON TANY
+- **Right**: SANY TANY
+- **NEEDS**: `XSL(A)`
+  - XSL(A)
+- **Rewrite**: RESC1
+- **Assembly**:
+  ```
+  	jpl i [.word CL]
+  
+  ```
+- **Annotated**:
+  ```
+	jpl i [.word [const left]]
+  ```
+
+### UCALL -- direct call returning int, no args (duplicate)
+
+- **Line**: 1647
+- **C example**: `x = func();`
+- **Cookie**: INAREG
+- **Left**: SCON TANY
+- **Right**: SANY TANY
+- **NEEDS**: `XSL(A)`
+  - XSL(A)
+- **Rewrite**: RESC1
+- **Assembly**:
+  ```
+  	jpl i [.word CL]
+  
+  ```
+- **Annotated**:
+  ```
+	jpl i [.word [const left]]
+  ```
+
+### CALL -- direct call returning long/charptr (result in AD or TX)
+
+- **Line**: 1656
+- **C example**: `long l = lfunc();`
+- **Cookie**: INBREG
+- **Left**: SCON TANY
+- **Right**: SANY TANY
+- **NEEDS**: `XSL(B)`
+  - XSL(B)
+- **Rewrite**: RESC1
+- **Assembly**:
+  ```
+  	jpl i [.word CL]
+  
+  ```
+- **Annotated**:
+  ```
+	jpl i [.word [const left]]
+  ```
+
+### UCALL -- direct call returning long/charptr, no args
+
+- **Line**: 1665
+- **C example**: `long l = lfunc();`
+- **Cookie**: INBREG
+- **Left**: SCON TANY
+- **Right**: SANY TANY
+- **NEEDS**: `XSL(B)`
+  - XSL(B)
+- **Rewrite**: RESC1
+- **Assembly**:
+  ```
+  	jpl i [.word CL]
+  
+  ```
+- **Annotated**:
+  ```
+	jpl i [.word [const left]]
+  ```
+
+### CALL -- indirect call returning long/charptr via function pointer
+
+- **Line**: 1674
+- **C example**: `long l = (*fp)(args);`
 - **Cookie**: INBREG
 - **Left**: SAREG TANY
 - **Right**: SANY TANY
@@ -3328,9 +3281,76 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 	jpl ,x 0
   ```
 
-### CALL (function call) TANY -> INBREG
+### UCALL -- indirect call returning long/charptr, no args
 
-- **Line**: 1645
+- **Line**: 1684
+- **C example**: `long l = (*fp)();`
+- **Cookie**: INBREG
+- **Left**: SAREG TANY
+- **Right**: SANY TANY
+- **NEEDS**: `XSL(B)`
+  - XSL(B)
+- **Rewrite**: RESC1
+- **Assembly**:
+  ```
+  	copy sAL dx
+  	jpl ,x 0
+  
+  ```
+- **Annotated**:
+  ```
+	copy s[left addr] dx
+	jpl ,x 0
+  ```
+
+### CALL -- indirect call returning long/charptr (duplicate)
+
+- **Line**: 1694
+- **C example**: `long l = (*fp)(args);`
+- **Cookie**: INBREG
+- **Left**: SAREG TANY
+- **Right**: SANY TANY
+- **NEEDS**: `XSL(B)`
+  - XSL(B)
+- **Rewrite**: RESC1
+- **Assembly**:
+  ```
+  	copy sAL dx
+  	jpl ,x 0
+  
+  ```
+- **Annotated**:
+  ```
+	copy s[left addr] dx
+	jpl ,x 0
+  ```
+
+### UCALL -- indirect call returning long/charptr, no args (duplicate)
+
+- **Line**: 1704
+- **C example**: `long l = (*fp)();`
+- **Cookie**: INBREG
+- **Left**: SAREG TANY
+- **Right**: SANY TANY
+- **NEEDS**: `XSL(B)`
+  - XSL(B)
+- **Rewrite**: RESC1
+- **Assembly**:
+  ```
+  	copy sAL dx
+  	jpl ,x 0
+  
+  ```
+- **Annotated**:
+  ```
+	copy s[left addr] dx
+	jpl ,x 0
+  ```
+
+### CALL -- direct call returning long/charptr (SCON variant)
+
+- **Line**: 1714
+- **C example**: `char *s = strfunc();`
 - **Cookie**: INBREG
 - **Left**: SCON TANY
 - **Right**: SANY TANY
@@ -3347,9 +3367,10 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 	jpl i [.word [const left]]	# scon d
   ```
 
-### UCALL (function call (no args)) TANY -> INBREG
+### UCALL -- direct call returning long/charptr, no args (SCON variant)
 
-- **Line**: 1651
+- **Line**: 1723
+- **C example**: `char *s = strfunc();`
 - **Cookie**: INBREG
 - **Left**: SCON TANY
 - **Right**: SANY TANY
@@ -3366,9 +3387,10 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 	jpl i [.word [const left]]	# u scon d
   ```
 
-### CALL (function call) TANY -> INCREG
+### CALL -- direct call returning float/double (result in ADT)
 
-- **Line**: 1658
+- **Line**: 1732
+- **C example**: `double d = fpfunc();`
 - **Cookie**: INCREG
 - **Left**: SCON TANY
 - **Right**: SANY TANY
@@ -3384,11 +3406,11 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
   ```
 	jpl i [.word [const left]]	# fp call
   ```
-- **Note**: /* FP-returning call (direct) */
 
-### UCALL (function call (no args)) TANY -> INCREG
+### UCALL -- direct call returning float/double, no args
 
-- **Line**: 1664
+- **Line**: 1741
+- **C example**: `double d = fpfunc();`
 - **Cookie**: INCREG
 - **Left**: SCON TANY
 - **Right**: SANY TANY
@@ -3405,9 +3427,10 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 	jpl i [.word [const left]]	# fp ucall
   ```
 
-### CALL (function call) TANY -> INCREG
+### CALL -- indirect call returning float/double via function pointer
 
-- **Line**: 1671
+- **Line**: 1750
+- **C example**: `double d = (*fp)(args);`
 - **Cookie**: INCREG
 - **Left**: SAREG TANY
 - **Right**: SANY TANY
@@ -3425,11 +3448,11 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 	copy s[left addr] dx
 	jpl ,x 0	# fp call indirect
   ```
-- **Note**: /* FP-returning call (indirect via fn ptr) */
 
-### UCALL (function call (no args)) TANY -> INCREG
+### UCALL -- indirect call returning float/double, no args
 
-- **Line**: 1678
+- **Line**: 1760
+- **C example**: `double d = (*fp)();`
 - **Cookie**: INCREG
 - **Left**: SAREG TANY
 - **Right**: SANY TANY
@@ -3448,9 +3471,10 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 	jpl ,x 0	# fp ucall indirect
   ```
 
-### USTCALL (struct-returning call (no args)) TANY -> INAREG
+### USTCALL -- struct-returning direct call, result ptr in A
 
-- **Line**: 1686
+- **Line**: 1770
+- **C example**: `s = structfunc();`
 - **Cookie**: INAREG
 - **Left**: SCON TANY
 - **Right**: SANY TANY
@@ -3466,11 +3490,11 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
   ```
 	jpl i [.word [const left]]
   ```
-- **Note**: /* struct-returning call (direct), result ptr in A */
 
-### USTCALL (struct-returning call (no args)) TANY -> INAREG
+### USTCALL -- struct-returning indirect call via fn ptr, result ptr in A
 
-- **Line**: 1693
+- **Line**: 1779
+- **C example**: `s = (*fp)();`
 - **Cookie**: INAREG
 - **Left**: SAREG TANY
 - **Right**: SANY TANY
@@ -3488,11 +3512,11 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 	copy s[left addr] dx
 	jpl ,x 0
   ```
-- **Note**: /* struct-returning call (indirect via fn ptr), result ptr in A */
 
-### USTCALL (struct-returning call (no args)) TANY -> FOREFF
+### USTCALL -- struct-returning direct call, result discarded
 
-- **Line**: 1701
+- **Line**: 1789
+- **C example**: `structfunc();`
 - **Cookie**: FOREFF
 - **Left**: SCON TANY
 - **Right**: SANY TANY
@@ -3506,11 +3530,11 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
   ```
 	jpl i [.word [const left]]
   ```
-- **Note**: /* struct-returning call (direct), result discarded */
 
-### USTCALL (struct-returning call (no args)) TANY -> FOREFF
+### USTCALL -- struct-returning indirect call, result discarded
 
-- **Line**: 1708
+- **Line**: 1798
+- **C example**: `(*fp)();`
 - **Cookie**: FOREFF
 - **Left**: SAREG TANY
 - **Right**: SANY TANY
@@ -3526,11 +3550,10 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 	copy s[left addr] dx
 	jpl ,x 0
   ```
-- **Note**: /* struct-returning call (indirect), result discarded */
 
 ### GOTO -- unconditional jump to label
 
-- **Line**: 1718
+- **Line**: 1808
 - **C example**: `goto label;`
 - **Cookie**: FOREFF
 - **Left**: SCON TANY
@@ -3548,7 +3571,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### FUNARG -- push struct argument to call stack (via ZO zzzcode)
 
-- **Line**: 1727
+- **Line**: 1817
 - **C example**: `foo(my_struct);`
 - **Cookie**: FOREFF
 - **Left**: SAREG TANY
@@ -3567,7 +3590,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### FUNARG -- push char pointer argument (2 words via ZC)
 
-- **Line**: 1736
+- **Line**: 1826
 - **C example**: `foo(cp);`
 - **Cookie**: FOREFF
 - **Left**: SBREG TPTRTO|TCHAR|TUCHAR
@@ -3584,7 +3607,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### FUNARG -- push long argument (2 words via ZC)
 
-- **Line**: 1745
+- **Line**: 1835
 - **C example**: `foo(l);`
 - **Cookie**: FOREFF
 - **Left**: SBREG TLONG|TULONG
@@ -3601,7 +3624,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### FUNARG -- push float/double argument (3 words via STF)
 
-- **Line**: 1754
+- **Line**: 1844
 - **C example**: `foo(d);`
 - **Cookie**: FOREFF
 - **Left**: SCREG TFLOAT|TDOUBLE|TLDOUBLE
@@ -3620,7 +3643,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### FUNARG -- push int/pointer argument (1 word via ZB)
 
-- **Line**: 1763
+- **Line**: 1853
 - **C example**: `foo(x);`
 - **Cookie**: FOREFF
 - **Left**: SAREG TWORD|TPOINT
@@ -3639,7 +3662,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### FUNARG -- push char argument (1 word via ZB, separate from charptr)
 
-- **Line**: 1772
+- **Line**: 1862
 - **C example**: `foo(c);`
 - **Cookie**: FOREFF
 - **Left**: SAREG TCHAR|TUCHAR
@@ -3658,7 +3681,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### LS -- long left shift by constant (SAD double-word shift)
 
-- **Line**: 1781
+- **Line**: 1871
 - **C example**: `l <<= 3;`
 - **Cookie**: INBREG
 - **Left**: SBREG TLONG|TULONG
@@ -3679,7 +3702,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### LS -- long left shift by variable (via __llsh helper)
 
-- **Line**: 1790
+- **Line**: 1880
 - **C example**: `l <<= n;`
 - **Cookie**: INBREG
 - **Left**: SBREG TLONG|TULONG
@@ -3701,7 +3724,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### LS -- long left shift by stack variable (via __llsh helper)
 
-- **Line**: 1799
+- **Line**: 1889
 - **C example**: `l <<= stack_var;`
 - **Cookie**: INBREG
 - **Left**: SBREG TLONG|TULONG
@@ -3724,7 +3747,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### RS -- long signed right shift by constant (arithmetic, sign-preserving)
 
-- **Line**: 1808
+- **Line**: 1898
 - **C example**: `l >>= 3;`
 - **Cookie**: INBREG
 - **Left**: SBREG TLONG
@@ -3745,7 +3768,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### RS -- unsigned long right shift by constant (logical, zero fill)
 
-- **Line**: 1817
+- **Line**: 1907
 - **C example**: `ul >>= 3;`
 - **Cookie**: INBREG
 - **Left**: SBREG TULONG
@@ -3766,7 +3789,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### RS -- long signed right shift by variable (via __lrsh helper)
 
-- **Line**: 1826
+- **Line**: 1916
 - **C example**: `l >>= n;`
 - **Cookie**: INBREG
 - **Left**: SBREG TLONG
@@ -3788,7 +3811,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### RS -- long signed right shift by stack variable
 
-- **Line**: 1835
+- **Line**: 1925
 - **C example**: `l >>= stack_var;`
 - **Cookie**: INBREG
 - **Left**: SBREG TLONG
@@ -3811,7 +3834,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### RS -- unsigned long right shift by variable (via __lursh helper)
 
-- **Line**: 1844
+- **Line**: 1934
 - **C example**: `ul >>= n;`
 - **Cookie**: INBREG
 - **Left**: SBREG TULONG
@@ -3833,7 +3856,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### RS -- unsigned long right shift by stack variable
 
-- **Line**: 1853
+- **Line**: 1943
 - **C example**: `ul >>= stack_var;`
 - **Cookie**: INBREG
 - **Left**: SBREG TULONG
@@ -3856,7 +3879,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### LS -- int left shift by constant (SH instruction)
 
-- **Line**: 1862
+- **Line**: 1952
 - **C example**: `x <<= 3;`
 - **Cookie**: INAREG
 - **Left**: SAREG TWORD|TPOINT
@@ -3877,7 +3900,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### LS -- int left shift by constant (SH instruction)
 
-- **Line**: 1871
+- **Line**: 1961
 - **C example**: `x <<= n;`
 - **Cookie**: INAREG
 - **Left**: SAREG TWORD|TPOINT
@@ -3898,7 +3921,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### LS -- int left shift by variable (via __lsh helper)
 
-- **Line**: 1880
+- **Line**: 1970
 - **C example**: `x <<= y;`
 - **Cookie**: INAREG
 - **Left**: SAREG TWORD|TPOINT
@@ -3918,7 +3941,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### RS -- signed int right shift by constant (arithmetic, sign-preserving)
 
-- **Line**: 1889
+- **Line**: 1979
 - **C example**: `x >>= 3;`
 - **Cookie**: INAREG
 - **Left**: SAREG TSWORD
@@ -3939,7 +3962,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### RS -- unsigned int right shift by constant (logical, zero fill)
 
-- **Line**: 1898
+- **Line**: 1988
 - **C example**: `ux >>= 3;`
 - **Cookie**: INAREG
 - **Left**: SAREG TUWORD
@@ -3960,7 +3983,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### RS -- signed int right shift by variable (via __rsh helper)
 
-- **Line**: 1907
+- **Line**: 1997
 - **C example**: `x >>= y;`
 - **Cookie**: INAREG
 - **Left**: SAREG TSWORD
@@ -3980,7 +4003,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### RS -- unsigned int right shift by variable (via __ursh helper)
 
-- **Line**: 1916
+- **Line**: 2006
 - **C example**: `ux >>= y;`
 - **Cookie**: INAREG
 - **Left**: SAREG TUWORD
@@ -4000,17 +4023,17 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### UMUL (default)
 
-- **Line**: 1925
+- **Line**: 2015
 - **Type**: Default/fallback entry (DF( UMUL ))
 
 ### ASSIGN (default)
 
-- **Line**: 1927
+- **Line**: 2017
 - **Type**: Default/fallback entry (DF(ASSIGN))
 
 ### STASG -- struct copy: global = global (word-by-word via Zn)
 
-- **Line**: 1932
+- **Line**: 2022
 - **C example**: `struct s g1 = g2;`
 - **Cookie**: FOREFF
 - **Left**: SNAME TANY
@@ -4029,7 +4052,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### STASG -- struct copy: global = local (NAME dest, addr in A via ZU)
 
-- **Line**: 1941
+- **Line**: 2031
 - **C example**: `global_struct = local_struct;`
 - **Cookie**: FOREFF
 - **Left**: SNAME TANY
@@ -4048,7 +4071,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### STASG -- struct copy: local = global (OREG dest, NAME src via Zk)
 
-- **Line**: 1950
+- **Line**: 2040
 - **C example**: `local_struct = global_struct;`
 - **Cookie**: FOREFF
 - **Left**: SOREG TANY
@@ -4067,7 +4090,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### STASG -- struct assign: stack dest, source addr in A (via ZP)
 
-- **Line**: 1959
+- **Line**: 2049
 - **C example**: `local_struct = *ptr;`
 - **Cookie**: FOREFF
 - **Left**: SOREG TANY
@@ -4086,7 +4109,7 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### STASG -- struct copy: stack-to-stack (local struct assign via ZV)
 
-- **Line**: 1968
+- **Line**: 2058
 - **C example**: `local1 = local2;`
 - **Cookie**: FOREFF
 - **Left**: SOREG TSTRUCT
@@ -4100,12 +4123,12 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
   ```
 - **Annotated**:
   ```
-[ZV: B-to-B struct copy: both sides are B-relative OREGs]  ```
+[ZV: struct copy: both sides are OREGs]  ```
 - **Zzzcodes used**: [ZV](06-zzzcodes.md#zV)
 
 ### STASG -- struct copy via pointer dereference (both sides B-relative via ZW)
 
-- **Line**: 1977
+- **Line**: 2067
 - **C example**: `*dst_ptr = *src_ptr;`
 - **Cookie**: FOREFF
 - **Left**: SOREG TWORD|TPOINT
@@ -4124,32 +4147,32 @@ See [Zzzcode Reference](06-zzzcodes.md) for what each `ZX` code does.
 
 ### STASG (default)
 
-- **Line**: 1983
+- **Line**: 2073
 - **Type**: Default/fallback entry (DF(STASG))
 
 ### FLD (default)
 
-- **Line**: 1985
+- **Line**: 2075
 - **Type**: Default/fallback entry (DF(FLD))
 
 ### OPLEAF (default)
 
-- **Line**: 1987
+- **Line**: 2077
 - **Type**: Default/fallback entry (DF(NAME))
 
 ### OPUNARY (default)
 
-- **Line**: 1989
+- **Line**: 2079
 - **Type**: Default/fallback entry (DF(UMINUS))
 
 ### OPANY (default)
 
-- **Line**: 1991
+- **Line**: 2081
 - **Type**: Default/fallback entry (DF(BITYPE))
 
 ### FREE (freed node) FREE -> FREE
 
-- **Line**: 1993
+- **Line**: 2083
 - **Cookie**: FREE
 - **Left**: FREE FREE
 - **Right**: FREE FREE

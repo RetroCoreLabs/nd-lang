@@ -25,6 +25,19 @@ tests: all
 	@echo "===> tests/nd100 (menu test)"
 	@tests/nd100/build_menu_test.sh
 
+.PHONY: docs clean-docs
+
+docs:
+	gcc -O2 -Wall -Wno-format-truncation -o tools/pcc-docgen tools/pcc-docgen.c
+	./tools/pcc-docgen
+	./tools/build-pdf.sh
+
+clean-docs:
+	rm -f tools/pcc-docgen
+	rm -f docs/pcc-nd100-backend/_combined.md docs/pcc-nd100-backend/_preamble.tex
+	rm -rf docs/pcc-nd100-backend/_diagrams
+	rm -f docs/pcc-nd100-backend/pcc-nd100-backend-reference.pdf
+
 distclean:
 	@for subdir in $(DIST_SUBDIRS); do \
 		_nextdir_=$${_thisdir_+$$_thisdir_/}$$subdir; \

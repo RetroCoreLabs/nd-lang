@@ -249,6 +249,9 @@ struct optab table[] = {
 		"	bskp zro 070 dd\n"
 		"	  radd cm1 cld ad1 sa da\n", },
 
+/* @doc convert double register to long
+ * @example long l = (long)dbl;
+ */
 { SCONV,	INBREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SBREG,	TLONG|TULONG,
@@ -638,14 +641,18 @@ struct optab table[] = {
 		0,	RNOP,
 		"	skp dAR mgre sAL\n	  jmp i [.word LC ]\nZq", },
 
-/* char pointer */
+/* @doc char pointer comparison (EQ/NE/LT/LE/GT/GE) via word-by-word
+ * @example if (cp1 == cp2)
+ */
 { OPLOG,	FOREFF,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 		0,	RNOP,
 		"Zv", },
 
-/* UGE unsigned: skip if NOT(a >= b) = skip if a < b (unsigned) */
+/* @doc unsigned int comparison (>=)
+ * @example if (u1 >= u2)
+ */
 { UGE,	FOREFF,
 	SAREG,	TUWORD,
 	SAREG,	TUWORD,
@@ -658,24 +665,36 @@ struct optab table[] = {
  * etc.  Exclude char pointer templates which use SBREG.
  */
 
+/* @doc pointer < pointer (unsigned)
+ * @example if (p < q)
+ */
 { ULT,	FOREFF,
 	SAREG,	TPOINT,
 	SAREG,	TPOINT,
 		0,	RNOP,
 		"	skp dAL mgre sAR\n	  jmp i [.word LC ]\nZq", },
 
+/* @doc pointer <= pointer (unsigned)
+ * @example if (p <= q)
+ */
 { ULE,	FOREFF,
 	SAREG,	TPOINT,
 	SAREG,	TPOINT,
 		0,	RNOP,
 		"	skp dAR mlst sAL\n	  jmp i [.word LC ]\nZq", },
 
+/* @doc pointer > pointer (unsigned)
+ * @example if (p > q)
+ */
 { UGT,	FOREFF,
 	SAREG,	TPOINT,
 	SAREG,	TPOINT,
 		0,	RNOP,
 		"	skp dAR mgre sAL\n	  jmp i [.word LC ]\nZq", },
 
+/* @doc pointer >= pointer (unsigned)
+ * @example if (p >= q)
+ */
 { UGE,	FOREFF,
 	SAREG,	TPOINT,
 	SAREG,	TPOINT,
@@ -1010,28 +1029,36 @@ struct optab table[] = {
 /*
  * Floating point load/store (CLASSC = RegADT triple)
  */
-/* OREG -> Creg (load FP from stack) */
+/* @doc load float/double from stack into ADT triple
+ * @example double d = local_double;
+ */
 { OPLTYPE,	INCREG,
 	SANY,	TANY,
 	SOREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NREG(C,1), NRES(RegADT)),	RESC1,
 		"	ldf AL		# fp load oreg\n", },
 
-/* NAME -> Creg (load FP from global/static) */
+/* @doc load float/double from global/static into ADT triple
+ * @example double d = global_double;
+ */
 { OPLTYPE,	INCREG,
 	SANY,	TANY,
 	SNAME,	TFLOAT|TDOUBLE|TLDOUBLE,
 		NEEDS(NREG(C,1), NRES(RegADT)),	RESC1,
 		"	ldf AL		# fp load name\nZq", },
 
-/* Creg -> Creg (register copy, no-op since only one CREG) */
+/* @doc float/double register to register (no-op, only one CREG)
+ * @example d = d;
+ */
 { OPLTYPE,	INCREG,
 	SANY,	TANY,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 		0,	RLEFT,
 		"", },
 
-/* FP constant -> Creg (load from static label) */
+/* @doc load float/double constant into ADT triple
+ * @example double d = 3.14;
+ */
 { OPLTYPE,	INCREG,
 	SANY,	TANY,
 	SCON,	TFLOAT|TDOUBLE|TLDOUBLE,
@@ -1567,18 +1594,27 @@ struct optab table[] = {
 		"	copy sAL dx\n"
 		"	jpl ,x 0\n", },
 
+/* @doc direct call returning int (result in A)
+ * @example x = func();
+ */
 { CALL,		INAREG,
 	SCON,	TANY,
 	SANY,	TANY,
 		XSL(A),	RESC1,
 		"	jpl i [.word CL]\n", },
 
+/* @doc direct call returning int, no args
+ * @example x = func();
+ */
 { UCALL,	INAREG,
 	SCON,	TANY,
 	SANY,	TANY,
 		XSL(A),	RESC1,
 		"	jpl i [.word CL]\n", },
 
+/* @doc indirect call returning int via function pointer
+ * @example x = (*fp)(args);
+ */
 { CALL,		INAREG,
 	SAREG,	TANY,
 	SANY,	TANY,
@@ -1586,6 +1622,9 @@ struct optab table[] = {
 		"	copy sAL dx\n"
 		"	jpl ,x 0\n", },
 
+/* @doc indirect call returning int via function pointer, no args
+ * @example x = (*fp)();
+ */
 { UCALL,	INAREG,
 	SAREG,	TANY,
 	SANY,	TANY,
@@ -1593,30 +1632,45 @@ struct optab table[] = {
 		"	copy sAL dx\n"
 		"	jpl ,x 0\n", },
 
+/* @doc direct call returning int (duplicate for type variants)
+ * @example x = func();
+ */
 { CALL,		INAREG,
 	SCON,	TANY,
 	SANY,	TANY,
 		XSL(A),	RESC1,
 		"	jpl i [.word CL]\n", },
 
+/* @doc direct call returning int, no args (duplicate)
+ * @example x = func();
+ */
 { UCALL,	INAREG,
 	SCON,	TANY,
 	SANY,	TANY,
 		XSL(A),	RESC1,
 		"	jpl i [.word CL]\n", },
 
+/* @doc direct call returning long/charptr (result in AD or TX)
+ * @example long l = lfunc();
+ */
 { CALL,		INBREG,
 	SCON,	TANY,
 	SANY,	TANY,
 		XSL(B),	RESC1,
 		"	jpl i [.word CL]\n", },
 
+/* @doc direct call returning long/charptr, no args
+ * @example long l = lfunc();
+ */
 { UCALL,	INBREG,
 	SCON,	TANY,
 	SANY,	TANY,
 		XSL(B),	RESC1,
 		"	jpl i [.word CL]\n", },
 
+/* @doc indirect call returning long/charptr via function pointer
+ * @example long l = (*fp)(args);
+ */
 { CALL,		INBREG,
 	SAREG,	TANY,
 	SANY,	TANY,
@@ -1624,6 +1678,9 @@ struct optab table[] = {
 		"	copy sAL dx\n"
 		"	jpl ,x 0\n", },
 
+/* @doc indirect call returning long/charptr, no args
+ * @example long l = (*fp)();
+ */
 { UCALL,	INBREG,
 	SAREG,	TANY,
 	SANY,	TANY,
@@ -1631,6 +1688,9 @@ struct optab table[] = {
 		"	copy sAL dx\n"
 		"	jpl ,x 0\n", },
 
+/* @doc indirect call returning long/charptr (duplicate)
+ * @example long l = (*fp)(args);
+ */
 { CALL,		INBREG,
 	SAREG,	TANY,
 	SANY,	TANY,
@@ -1638,6 +1698,9 @@ struct optab table[] = {
 		"	copy sAL dx\n"
 		"	jpl ,x 0\n", },
 
+/* @doc indirect call returning long/charptr, no args (duplicate)
+ * @example long l = (*fp)();
+ */
 { UCALL,	INBREG,
 	SAREG,	TANY,
 	SANY,	TANY,
@@ -1645,32 +1708,45 @@ struct optab table[] = {
 		"	copy sAL dx\n"
 		"	jpl ,x 0\n", },
 
+/* @doc direct call returning long/charptr (SCON variant)
+ * @example char *s = strfunc();
+ */
 { CALL,		INBREG,
 	SCON,	TANY,
 	SANY,	TANY,
 		XSL(B),	RESC1,
 		"	jpl i [.word CL]	# scon d\n", },
 
+/* @doc direct call returning long/charptr, no args (SCON variant)
+ * @example char *s = strfunc();
+ */
 { UCALL,	INBREG,
 	SCON,	TANY,
 	SANY,	TANY,
 		XSL(B),	RESC1,
 		"	jpl i [.word CL]	# u scon d\n", },
 
-/* FP-returning call (direct) */
+/* @doc direct call returning float/double (result in ADT)
+ * @example double d = fpfunc();
+ */
 { CALL,		INCREG,
 	SCON,	TANY,
 	SANY,	TANY,
 		XSL(C),	RESC1,
 		"	jpl i [.word CL]	# fp call\n", },
 
+/* @doc direct call returning float/double, no args
+ * @example double d = fpfunc();
+ */
 { UCALL,	INCREG,
 	SCON,	TANY,
 	SANY,	TANY,
 		XSL(C),	RESC1,
 		"	jpl i [.word CL]	# fp ucall\n", },
 
-/* FP-returning call (indirect via fn ptr) */
+/* @doc indirect call returning float/double via function pointer
+ * @example double d = (*fp)(args);
+ */
 { CALL,		INCREG,
 	SAREG,	TANY,
 	SANY,	TANY,
@@ -1678,6 +1754,9 @@ struct optab table[] = {
 		"	copy sAL dx\n"
 		"	jpl ,x 0	# fp call indirect\n", },
 
+/* @doc indirect call returning float/double, no args
+ * @example double d = (*fp)();
+ */
 { UCALL,	INCREG,
 	SAREG,	TANY,
 	SANY,	TANY,
@@ -1685,14 +1764,18 @@ struct optab table[] = {
 		"	copy sAL dx\n"
 		"	jpl ,x 0	# fp ucall indirect\n", },
 
-/* struct-returning call (direct), result ptr in A */
+/* @doc struct-returning direct call, result ptr in A
+ * @example s = structfunc();
+ */
 { USTCALL,	INAREG,
 	SCON,	TANY,
 	SANY,	TANY,
 		XSL(A),	RESC1,
 		"	jpl i [.word CL]\n", },
 
-/* struct-returning call (indirect via fn ptr), result ptr in A */
+/* @doc struct-returning indirect call via fn ptr, result ptr in A
+ * @example s = (*fp)();
+ */
 { USTCALL,	INAREG,
 	SAREG,	TANY,
 	SANY,	TANY,
@@ -1700,14 +1783,18 @@ struct optab table[] = {
 		"	copy sAL dx\n"
 		"	jpl ,x 0\n", },
 
-/* struct-returning call (direct), result discarded */
+/* @doc struct-returning direct call, result discarded
+ * @example structfunc();
+ */
 { USTCALL,	FOREFF,
 	SCON,	TANY,
 	SANY,	TANY,
 		0,	0,
 		"	jpl i [.word CL]\n", },
 
-/* struct-returning call (indirect), result discarded */
+/* @doc struct-returning indirect call, result discarded
+ * @example (*fp)();
+ */
 { USTCALL,	FOREFF,
 	SAREG,	TANY,
 	SANY,	TANY,

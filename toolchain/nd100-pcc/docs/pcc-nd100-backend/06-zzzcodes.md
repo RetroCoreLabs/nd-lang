@@ -44,19 +44,19 @@ encounters `ZX` in a template, it calls `zzzcode(p, 'X')`.
 | [Zn](#zn) | 1117 | struct copy with NAME/ICON (global) support | 1 templates |
 | [ZU](#zU) | 1156 | struct copy: NAME dest, src addr in A | 1 templates |
 | [Zk](#zk) | 1192 | struct copy: OREG dest, NAME src | 1 templates |
-| [ZV](#zV) | 1251 | B-to-B struct copy: both sides are B-relative OREGs | 1 templates |
-| [ZW](#zW) | 1279 | efcode struct copy: both sides hold pointers to struct | 1 templates |
-| [ZP](#zP) | 1318 | struct assign: src addr in A, dest is OREG | 1 templates |
-| [ZO](#zO) | 1396 | struct FUNARG: copy to outgoing arg area | 1 templates |
-| [ZQ](#zQ) | 1435 | struct assign | 0 templates |
-| [Zr](#zr) | 1451 | charptr diff: byte count from two SOREG charptrs | 1 templates |
-| [ZY](#zY) | 1467 | BREG to BREG charptr copy (emit move if different) | 1 templates |
-| [Zb](#zb) | 1480 | Load byte from packed char NAME (global/static) | 0 templates |
-| [Zc](#zc) | 1513 | Store byte to packed char NAME (global/static) | 2 templates |
-| [ZR](#zR) | 1557 | LBYT with byte pointer offset adjustment | 2 templates |
-| [ZS](#zS) | 1577 | SBYT with byte pointer offset adjustment | 1 templates |
-| [Zv](#zv) | 1598 | char ptr comparison via word-by-word | 3 templates |
-| [ZZ](#zZ) | 1613 | compare long against 0 | 0 templates |
+| [ZV](#zV) | 1251 | struct copy: both sides are OREGs | 1 templates |
+| [ZW](#zW) | 1384 | efcode struct copy: both sides hold pointers to struct | 1 templates |
+| [ZP](#zP) | 1423 | struct assign: src addr in A, dest is OREG | 1 templates |
+| [ZO](#zO) | 1501 | struct FUNARG: copy to outgoing arg area | 1 templates |
+| [ZQ](#zQ) | 1540 | struct assign | 0 templates |
+| [Zr](#zr) | 1556 | charptr diff: byte count from two SOREG charptrs | 1 templates |
+| [ZY](#zY) | 1572 | BREG to BREG charptr copy (emit move if different) | 1 templates |
+| [Zb](#zb) | 1585 | Load byte from packed char NAME (global/static) | 0 templates |
+| [Zc](#zc) | 1618 | Store byte to packed char NAME (global/static) | 2 templates |
+| [ZR](#zR) | 1662 | LBYT with byte pointer offset adjustment | 2 templates |
+| [ZS](#zS) | 1682 | SBYT with byte pointer offset adjustment | 1 templates |
+| [Zv](#zv) | 1703 | char ptr comparison via word-by-word | 3 templates |
+| [ZZ](#zZ) | 1718 | compare long against 0 | 0 templates |
 
 ## Detailed Reference
 
@@ -284,88 +284,88 @@ encounters `ZX` in a template, it calls `zzzcode(p, 'X')`.
 
 - **Letter**: `V`
 - **Line**: `arch/nd100/local2.c:1251`
-- **Description**: B-to-B struct copy: both sides are B-relative OREGs
+- **Description**: struct copy: both sides are OREGs
 - **Used by templates**: [#205 STASG](04-templates.md#205-STASG)
 
 ### ZW
 
 - **Letter**: `W`
-- **Line**: `arch/nd100/local2.c:1279`
+- **Line**: `arch/nd100/local2.c:1384`
 - **Description**: efcode struct copy: both sides hold pointers to struct
 - **Used by templates**: [#206 STASG](04-templates.md#206-STASG)
 
 ### ZP
 
 - **Letter**: `P`
-- **Line**: `arch/nd100/local2.c:1318`
+- **Line**: `arch/nd100/local2.c:1423`
 - **Description**: struct assign: src addr in A, dest is OREG
 - **Used by templates**: [#204 STASG](04-templates.md#204-STASG)
 
 ### ZO
 
 - **Letter**: `O`
-- **Line**: `arch/nd100/local2.c:1396`
+- **Line**: `arch/nd100/local2.c:1501`
 - **Description**: struct FUNARG: copy to outgoing arg area
 - **Used by templates**: [#177 FUNARG](04-templates.md#177-FUNARG)
 
 ### ZQ
 
 - **Letter**: `Q`
-- **Line**: `arch/nd100/local2.c:1435`
+- **Line**: `arch/nd100/local2.c:1540`
 - **Description**: struct assign
 
 ### Zr
 
 - **Letter**: `r`
-- **Line**: `arch/nd100/local2.c:1451`
+- **Line**: `arch/nd100/local2.c:1556`
 - **Description**: charptr diff: byte count from two SOREG charptrs
 - **Used by templates**: [#111 MINUS](04-templates.md#111-MINUS)
 
 ### ZY
 
 - **Letter**: `Y`
-- **Line**: `arch/nd100/local2.c:1467`
+- **Line**: `arch/nd100/local2.c:1572`
 - **Description**: BREG to BREG charptr copy (emit move if different)
 - **Used by templates**: [#71 ASSIGN](04-templates.md#71-ASSIGN)
 
 ### Zb
 
 - **Letter**: `b`
-- **Line**: `arch/nd100/local2.c:1480`
+- **Line**: `arch/nd100/local2.c:1585`
 - **Description**: Load byte from packed char NAME (global/static)
 
 ### Zc
 
 - **Letter**: `c`
-- **Line**: `arch/nd100/local2.c:1513`
+- **Line**: `arch/nd100/local2.c:1618`
 - **Description**: Store byte to packed char NAME (global/static)
 - **Used by templates**: [#73 ASSIGN](04-templates.md#73-ASSIGN), [#74 ASSIGN](04-templates.md#74-ASSIGN)
 
 ### ZR
 
 - **Letter**: `R`
-- **Line**: `arch/nd100/local2.c:1557`
+- **Line**: `arch/nd100/local2.c:1662`
 - **Description**: LBYT with byte pointer offset adjustment
 - **Used by templates**: [#143 UMUL](04-templates.md#143-UMUL), [#144 UMUL](04-templates.md#144-UMUL)
 
 ### ZS
 
 - **Letter**: `S`
-- **Line**: `arch/nd100/local2.c:1577`
+- **Line**: `arch/nd100/local2.c:1682`
 - **Description**: SBYT with byte pointer offset adjustment
 - **Used by templates**: [#75 ASSIGN](04-templates.md#75-ASSIGN)
 
 ### Zv
 
 - **Letter**: `v`
-- **Line**: `arch/nd100/local2.c:1598`
+- **Line**: `arch/nd100/local2.c:1703`
 - **Description**: char ptr comparison via word-by-word
 - **Used by templates**: [#32 EQ](04-templates.md#32-EQ), [#33 NE](04-templates.md#33-NE), [#60 OPLOG](04-templates.md#60-OPLOG)
 
 ### ZZ
 
 - **Letter**: `Z`
-- **Line**: `arch/nd100/local2.c:1613`
+- **Line**: `arch/nd100/local2.c:1718`
 - **Description**: compare long against 0
 
 
