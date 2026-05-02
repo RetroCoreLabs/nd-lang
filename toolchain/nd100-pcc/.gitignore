@@ -1,9 +1,23 @@
 # Configure-generated files (platform-specific, always run ./configure before building)
+# After cloning, run: ./configure --target=nd100-nd-bsd && make
 config.h
 config.log
 config.status
 configure~
 autom4te.cache/
+
+# Generated Makefiles (created by configure from *.in templates)
+Makefile
+cc/Makefile
+cc/cc/Makefile
+cc/ccom/Makefile
+cc/cpp/Makefile
+cc/cxxcom/Makefile
+cc/driver/Makefile
+f77/Makefile
+f77/f77/Makefile
+f77/fcom/Makefile
+lib/nd100/Makefile
 
 # Object files
 *.o
