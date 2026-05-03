@@ -106,7 +106,7 @@ L302:
 	.comm L315,01
 	.local L323
 	.comm L323,0164
-	.comm LL310_ovf,010
+	.comm LL310_ovf,013
 	.globl _ufs_df
 _ufs_df:
 	ldt [.word 0177 ]
@@ -118,11 +118,11 @@ L313:
 L309:
 L312:
 	lda i [.word L315]		# opltype name
-	sta ,b -122		# reg-mem int 
+	sta i [.word LL310_ovf+010]		# reg-mem int 
 	lda i [.word L315]		# opltype name
 	aaa 01
 	sta i [.word L315]		# reg-mem int 
-	lda ,b -122		# opltype oreg
+	lda i [.word LL310_ovf+010]		# opltype oreg
 	skp da eql 0
 	jmp i [.word L317 ]
 	jmp L314
@@ -257,16 +257,16 @@ L328:
 	ldd ,b 2
 	std ,b -128
 	jpl i [.word _getmntpt]
-	stt ,b -121
-	stx ,b -120
+	stt i [.word LL310_ovf+011]
+	stx i [.word LL310_ovf+012]
 	skp dt eql 0
 	jmp i [.word L327 ]
 	jmp L330
 L330:
 	ldt [.word L329]
 	rclr dx
-	stt ,b -121
-	stx ,b -120
+	stt i [.word LL310_ovf+011]
+	stx i [.word LL310_ovf+012]
 L327:
 	saa 0132		# opltype char con
 	sta ,b -124
@@ -277,7 +277,7 @@ L327:
 	jpl i [.word cptr_add ]
 	stt ,b -126
 	stx ,b -125
-	ldd ,b -121
+	ldd i [.word LL310_ovf+011]
 	std ,b -128
 	jpl i [.word _bcopy]
 	saa 0132		# opltype char con

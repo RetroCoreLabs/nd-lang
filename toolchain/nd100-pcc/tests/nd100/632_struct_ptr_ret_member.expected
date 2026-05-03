@@ -1,0 +1,62 @@
+	.file "632_struct_ptr_ret_member.c"
+	.text
+	.globl _get_thing
+_get_thing:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L252
+L255:
+L251:
+L252:
+	lda [.word _g_thing]		# opltype
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L260
+L263:
+L259:
+L260:
+	saa 052		# opltype char con
+	sta i [.word _g_thing+012]		# reg-mem int 
+	saa 0143		# opltype char con
+	sta i [.word _g_thing+013]		# reg-mem int 
+	jpl i [.word _get_thing]
+	sta ,b -3		# reg-mem int 
+	copy sa dx
+	ldt ,x 10		# umul
+	saa 052		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L265 ]
+	jmp L262
+L262:
+	saa 01		# opltype char con
+	sta ,b -4		# reg-mem int 
+	jmp i [.word L261 ]
+L265:
+	ldx ,b -3		# opltype oreg
+	ldt ,x 11		# umul
+	saa 0143		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L267 ]
+	jmp L264
+L264:
+	saa 02		# opltype char con
+	sta ,b -4		# reg-mem int 
+	jmp i [.word L261 ]
+L267:
+	stz ,b -4		# 0->mem int
+	jmp i [.word L261 ]
+L261:
+	lda ,b -4		# opltype oreg
+	jmp i [.word cret ]
+	.comm _g_thing,014

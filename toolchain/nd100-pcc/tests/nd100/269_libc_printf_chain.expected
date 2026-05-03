@@ -4,10 +4,10 @@
 	.text
 	.globl _large_fn
 _large_fn:
-	ldt [.word 0154 ]
+	ldt [.word 0161 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0154
+	.word 0161
 	jmp L254
 L257:
 L253:
@@ -42,11 +42,11 @@ L259:
 	jmp i [.word L263 ]
 L261:
 	lda ,b -104		# opltype oreg
-	sta ,b -107
+	sta ,b -112
 	ldt [.word L267]
 	rclr dx
-	stt ,b -109
-	stx ,b -108
+	stt ,b -114
+	stx ,b -113
 	jpl i [.word _printf]
 	lda ,b -104		# opltype oreg
 	sta ,b -105		# reg-mem int 

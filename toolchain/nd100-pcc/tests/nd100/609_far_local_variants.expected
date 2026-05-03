@@ -27,10 +27,10 @@ _g_buf:
 	.text
 	.globl _t1
 _t1:
-	ldt [.word 0150 ]
+	ldt [.word 0160 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0150
+	.word 0160
 	jmp L260
 L263:
 L259:
@@ -44,10 +44,10 @@ L261:
 	jmp i [.word cret ]
 	.globl _t2
 _t2:
-	ldt [.word 0151 ]
+	ldt [.word 0161 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0151
+	.word 0161
 	jmp L268
 L271:
 L267:
@@ -76,10 +76,10 @@ L269:
 	jmp i [.word cret ]
 	.globl _t3
 _t3:
-	ldt [.word 0151 ]
+	ldt [.word 0161 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0151
+	.word 0161
 	jmp L278
 L281:
 L277:
@@ -129,10 +129,10 @@ L279:
 	.comm L297,06
 	.globl _t4
 _t4:
-	ldt [.word 0176 ]
+	ldt [.word 0177 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0176
+	.word 0177
 	jmp L290
 L293:
 L289:
@@ -180,30 +180,30 @@ L290:
 	sta ,b -118		# reg-mem int 
 	copy sa dx
 	lda ,x 0
-	sta ,b -127
+	sta ,b -128
 	lda ,x 1
-	sta ,b -126
+	sta ,b -127
 	lda ,x 2
-	sta ,b -125
+	sta ,b -126
 	lda ,x 3
-	sta ,b -124
+	sta ,b -125
 	lda ,x 4
-	sta ,b -123
+	sta ,b -124
 	lda ,x 5
-	sta ,b -122
+	sta ,b -123
 	lda ,b -117
 	copy sa dx
-	lda ,b -127
+	lda ,b -128
 	sta ,x 0
-	lda ,b -126
+	lda ,b -127
 	sta ,x 1
-	lda ,b -125
+	lda ,b -126
 	sta ,x 2
-	lda ,b -124
+	lda ,b -125
 	sta ,x 3
-	lda ,b -123
+	lda ,b -124
 	sta ,x 4
-	lda ,b -122
+	lda ,b -123
 	sta ,x 5
 	ldx ,b -116		# opltype oreg
 	ldt ,x 0		# umul
@@ -236,10 +236,10 @@ L291:
 	.comm L311,06
 	.globl _t5
 _t5:
-	ldt [.word 0164 ]
+	ldt [.word 0165 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0164
+	.word 0165
 	jmp L306
 L309:
 L305:
@@ -299,10 +299,10 @@ L307:
 	.comm L325,06
 	.globl _t6
 _t6:
-	ldt [.word 0164 ]
+	ldt [.word 0165 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0164
+	.word 0165
 	jmp L320
 L323:
 L319:
@@ -393,10 +393,10 @@ L335:
 	.comm L347,06
 	.globl _t7
 _t7:
-	ldt [.word 0163 ]
+	ldt [.word 0165 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0163
+	.word 0165
 	jmp L342
 L345:
 L341:
@@ -416,17 +416,17 @@ L342:
 	lda [.word L347]		# opltype
 	copy sa dx
 	lda ,x 0
-	sta ,b -116
+	sta ,b -118
 	lda ,x 1
-	sta ,b -115
+	sta ,b -117
 	lda ,x 2
-	sta ,b -114
+	sta ,b -116
 	lda ,x 3
-	sta ,b -113
+	sta ,b -115
 	lda ,x 4
-	sta ,b -112
+	sta ,b -114
 	lda ,x 5
-	sta ,b -111
+	sta ,b -113
 	jpl i [.word _sum6]
 	sat 025		# opltype char con
 	skp da ueq st
@@ -444,10 +444,10 @@ L343:
 	jmp i [.word cret ]
 	.globl _t8
 _t8:
-	ldt [.word 0151 ]
+	ldt [.word 0161 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0151
+	.word 0161
 	jmp L354
 L357:
 L353:
@@ -476,10 +476,10 @@ L355:
 	jmp i [.word cret ]
 	.globl _t9
 _t9:
-	ldt [.word 0153 ]
+	ldt [.word 0163 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0153
+	.word 0163
 	jmp L364
 L367:
 L363:
@@ -547,10 +547,10 @@ L365:
 	.comm L387,012
 	.globl _t10
 _t10:
-	ldt [.word 0163 ]
+	ldt [.word 0173 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0163
+	.word 0173
 	jmp L382
 L379:
 L375:
@@ -603,10 +603,10 @@ L377:
 	jmp i [.word cret ]
 	.globl _t11
 _t11:
-	ldt [.word 0151 ]
+	ldt [.word 0161 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0151
+	.word 0161
 	jmp L396
 L399:
 L395:
@@ -677,10 +677,10 @@ L409:
 	jmp i [.word cret ]
 	.globl _t12
 _t12:
-	ldt [.word 0151 ]
+	ldt [.word 0160 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0151
+	.word 0160
 	jmp L416
 L419:
 L415:
@@ -688,7 +688,7 @@ L416:
 	lda [.word _helper]		# opltype
 	sta ,b -103		# reg-mem int 
 	saa 07		# opltype char con
-	sta ,b -106
+	sta ,b -113
 	lda ,b -103		# opltype oreg
 	copy sa dx
 	jpl ,x 0
@@ -708,10 +708,10 @@ L417:
 	jmp i [.word cret ]
 	.globl _t13
 _t13:
-	ldt [.word 0151 ]
+	ldt [.word 0161 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0151
+	.word 0161
 	jmp L426
 L429:
 L425:
@@ -759,10 +759,10 @@ L427:
 	jmp i [.word cret ]
 	.globl _t14
 _t14:
-	ldt [.word 0152 ]
+	ldt [.word 0162 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0152
+	.word 0162
 	jmp L444
 L447:
 L443:
@@ -810,7 +810,7 @@ L445:
 	.comm L467,06
 	.local L469
 	.comm L469,06
-	.comm LL460_ovf,01
+	.comm LL460_ovf,02
 	.globl _t15
 _t15:
 	ldt [.word 0177 ]
@@ -888,10 +888,10 @@ L461:
 	jmp i [.word cret ]
 	.globl _t16
 _t16:
-	ldt [.word 0150 ]
+	ldt [.word 0160 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0150
+	.word 0160
 	jmp L478
 L481:
 L477:
@@ -936,17 +936,17 @@ L489:
 	jmp i [.word cret ]
 	.globl _t17
 _t17:
-	ldt [.word 0151 ]
+	ldt [.word 0160 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0151
+	.word 0160
 	jmp L496
 L499:
 L495:
 L496:
 	copy sb da
 	aaa -(0147)
-	sta ,b -106
+	sta ,b -113
 	jpl i [.word _set42]
 	ldt ,b -103		# opltype oreg
 	saa 052		# opltype char con
@@ -965,10 +965,10 @@ L497:
 	jmp i [.word cret ]
 	.globl _t18helper
 _t18helper:
-	ldt [.word 0150 ]
+	ldt [.word 0160 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0150
+	.word 0160
 	jmp L506
 L509:
 L505:
@@ -1010,10 +1010,10 @@ L515:
 	.comm L529,06
 	.globl _t19
 _t19:
-	ldt [.word 0156 ]
+	ldt [.word 0166 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0156
+	.word 0166
 	jmp L524
 L527:
 L523:
@@ -1055,10 +1055,10 @@ L525:
 	.comm L543,04
 	.globl _t20
 _t20:
-	ldt [.word 0155 ]
+	ldt [.word 0165 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0155
+	.word 0165
 	jmp L538
 L541:
 L537:

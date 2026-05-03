@@ -1,0 +1,112 @@
+	.file "635_struct_ptr_ret_noderef.c"
+	.text
+	.globl _iget
+_iget:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L252
+L255:
+L251:
+L252:
+	ldt [.word _inodes]		# opltype
+	saa 05		# opltype char con
+	mpy ,b 2
+	radd sa dt	# opsimp
+	stt ,b -3		# reg-mem int 
+	copy st dx
+	lda ,b 2		# opltype oreg
+	sta ,x 2		# reg-mem int 
+	lda ,b -3		# opltype oreg
+	sta ,b -4		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -4		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L260
+L263:
+L259:
+L260:
+	lda [.word 040755]		# opltype
+	sta i [.word _inodes+015]		# reg-mem int 
+	saa 03		# opltype char con
+	sta i [.word _inodes+016]		# reg-mem int 
+	saa 02		# opltype char con
+	sta ,b -63
+	jpl i [.word _iget]
+	sta ,b -3		# reg-mem int 
+	copy sa dx
+	ldt ,x 2		# umul
+	saa 02		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L265 ]
+	jmp L262
+L262:
+	saa 01		# opltype char con
+	sta ,b -5		# reg-mem int 
+	jmp i [.word L261 ]
+L265:
+	ldx ,b -3		# opltype oreg
+	ldt ,x 3		# umul
+	lda [.word 040755]		# opltype
+	skp dt ueq sa
+	jmp i [.word L267 ]
+	jmp L264
+L264:
+	saa 02		# opltype char con
+	sta ,b -5		# reg-mem int 
+	jmp i [.word L261 ]
+L267:
+	ldx ,b -3		# opltype oreg
+	ldt ,x 4		# umul
+	saa 03		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L269 ]
+	jmp L266
+L266:
+	saa 03		# opltype char con
+	sta ,b -5		# reg-mem int 
+	jmp i [.word L261 ]
+L269:
+	lda ,b -3		# opltype oreg
+	sta ,b -4		# reg-mem int 
+	ldt ,b -3		# opltype oreg
+	skp da ueq st
+	jmp i [.word L271 ]
+	jmp L268
+L268:
+	saa 04		# opltype char con
+	sta ,b -5		# reg-mem int 
+	jmp i [.word L261 ]
+L271:
+	saa 00		# opltype char con
+	sta ,b -63
+	jpl i [.word _iget]
+	sta ,b -6		# reg-mem int 
+	saa 03		# opltype char con
+	sta ,b -63
+	jpl i [.word _iget]
+	ldt ,b -6		# umul
+	rsub st da	# opsimp
+	sat 017		# opltype char con
+	skp da ueq st
+	jmp i [.word L273 ]
+	jmp L270
+L270:
+	saa 05		# opltype char con
+	sta ,b -5		# reg-mem int 
+	jmp i [.word L261 ]
+L273:
+	stz ,b -5		# 0->mem int
+	jmp i [.word L261 ]
+L261:
+	lda ,b -5		# opltype oreg
+	jmp i [.word cret ]
+	.comm _inodes,050

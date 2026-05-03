@@ -2,10 +2,10 @@
 	.text
 	.globl _medium_frame
 _medium_frame:
-	ldt [.word 076 ]
+	ldt [.word 0106 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 0106
 	jmp L250
 L253:
 L249:

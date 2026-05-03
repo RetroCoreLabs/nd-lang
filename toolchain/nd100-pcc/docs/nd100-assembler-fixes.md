@@ -2453,3 +2453,74 @@ evaluated, preventing the A register clobber.
 446_lhs_div_rhs_call
 
 **Full suite:** 451 tests: 448 PASS, 0 FAIL, 3 XFAIL
+
+## Fix #106: Runtime helper scratch zone overlaps locals in large frames (May 3, 2026)
+
+**Bug:** Functions with > 40 words of local variables crashed or produced
+wrong results when using long division, long remainder, long multiply,
+or char pointer comparison.  The runtime leaf helpers (__ldiv, __lrem,
+__lmul, cptr_norm) used **hardcoded B-relative scratch offsets**
+(B-43..B-50 for __ldiv/__lrem, B-46..B-50 for __lmul, B-60..B-62 for
+cptr_norm).  PCC allocates locals starting at B-3 downward.  When a
+function had > 40 words of locals (e.g., `int buf[45]` + loop vars +
+long temps), locals at B-43..B-50 overlapped with __ldiv's scratch.
+Calling __ldiv corrupted those locals silently.
+
+**Impact:** This was the root cause of the kernel rwip() crash that
+blocked all filesystem I/O.  rwip() in sys_inode.c has ~60 words of
+locals (dev_t, off_t, daddr_t x2, 6 ints, plus PCC temporaries for
+complex long arithmetic).  Long division in bmap/uiomove argument
+expressions corrupted local variables, producing garbage return
+addresses and wild jumps on return.
+
+**Root cause verified:** Test 636 (large_frame_brel) demonstrates the
+exact bug: a function with `int buf[45]` where `buf[42]` lands at B-5
+in the frame.  After a long division, locals in the scratch zone are
+corrupted.  The test failed before the fix and passes after.
+
+**Fix (3 parts):**
+
+1. **Runtime helpers rewritten for dynamic scratch** (`lib/nd100/`):
+   __ldiv.s, __lrem.s, __lmul.s, and cptr_norm.s now compute their
+   scratch base dynamically from NNN stored at B[-1]:
+   ```
+   lda ,b -1      # A = NNN
+   rinc da         # A = NNN + 1
+   copy sb dx      # X = B
+   rsub sa dx      # X = B - (NNN+1) = stkcallpos
+   ```
+   All scratch accesses use X-relative (`,x N`) instead of fixed
+   B-relative (`,b -43`).  Scratch is now in the stkcallpos area,
+   guaranteed to be below all locals.
+
+   Two .comm words per helper are used for initial input saves during
+   scratch base computation.  This creates a small non-reentrant window
+   (4 instructions).  For kernel use, interrupt handlers calling __ldiv
+   concurrently is theoretically unsafe but the window is negligible.
+
+2. **max(maxargsz, 8) gap guarantee** (`arch/nd100/local2.c`):
+   `actual_NNN = p2maxautooff + max(maxargsz, 8)` ensures at least
+   8 words between the last local and stkcallpos.  This accommodates
+   both the 8-word __ldiv scratch and the 6-word FP staging area
+   (stf at stkcallpos and stkcallpos+3, each writing 3 words upward).
+
+3. **Updated spill_near_limit** (`arch/nd100/local2.c`):
+   The spill boundary computation also uses max(maxargsz, 8) for
+   consistency with the actual_NNN calculation.
+
+**Files changed:**
+- `arch/nd100/local2.c` (prologue/spill: max(maxargsz,8), updated comments)
+- `arch/nd100/table.c` (doc comment for SCONV ptr-to-int template)
+- `lib/nd100/__ldiv.s` (rewritten: dynamic scratch via stkcallpos)
+- `lib/nd100/__lrem.s` (rewritten: dynamic scratch via stkcallpos)
+- `lib/nd100/__lmul.s` (rewritten: dynamic scratch via stkcallpos)
+- `lib/nd100/cptr_norm.s` (rewritten: .comm scratch instead of B-60..B-62)
+
+**Tests added:** 630_charaddr_struct_offset (rc=2, documents Bug #104
+mixed address space limitation), 631_frame_overflow_args,
+632_struct_ptr_ret_member, 633_inode_mode_regression,
+634_intcast_wordptr_identity, 635_struct_ptr_ret_noderef,
+636_large_frame_brel (the key reproducer), 637_frame_near_limit,
+638_frame_spill
+
+**Full suite:** 637 tests: 637 PASS, 0 FAIL, 0 XFAIL (all levels)

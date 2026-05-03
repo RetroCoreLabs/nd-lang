@@ -170,10 +170,10 @@ L383:
 	.text
 	.globl _main
 _main:
-	ldt [.word 0113 ]
+	ldt [.word 0123 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0113
+	.word 0123
 	jmp L256
 L259:
 L255:

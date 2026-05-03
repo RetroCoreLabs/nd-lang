@@ -12,10 +12,10 @@ L271:
 	.text
 	.globl _rhs
 _rhs:
-	ldt [.word 0110 ]
+	ldt [.word 0120 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0110
+	.word 0120
 	jmp L262
 L265:
 L261:
@@ -145,7 +145,7 @@ L305:
 	.word 040002
 	.word 0100000
 	.word 00
-	.comm LL276_ovf,0151
+	.comm LL276_ovf,0160
 	.globl _spline
 _spline:
 	ldt [.word 0177 ]
@@ -286,16 +286,16 @@ L280:
 	stf ,b -117		# fp store oreg
 	ldf ,b -114		# fp load oreg
 	fmu ,b -111		# fp mul
-	stf ,b -120		# fp store oreg
-	ldf ,b -120		# fp load oreg
+	stf i [.word LL276_ovf+0157]		# fp store oreg
+	ldf i [.word LL276_ovf+0157]		# fp load oreg
 	fdv ,b -117		# fp div
 	stf ,b -8		# fp store oreg
 	ldf ,b -20
-	stf ,b -123		# fp store oreg
+	stf i [.word LL276_ovf+0154]		# fp store oreg
 	ldf ,b -17
-	stf ,b -126		# fp store oreg
-	ldf ,b -126		# fp load oreg
-	fad ,b -123		# fp add
+	stf i [.word LL276_ovf+0151]		# fp store oreg
+	ldf i [.word LL276_ovf+0151]		# fp load oreg
+	fad i [.word LL276_ovf+0154]		# fp add
 	stf i [.word LL276_ovf+0146]		# fp store oreg
 	ldf i [.word L287]		# fp load name
 	jmp L282

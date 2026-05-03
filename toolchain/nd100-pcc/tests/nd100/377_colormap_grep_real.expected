@@ -641,10 +641,10 @@ L317:
 	jmp i [.word cret ]
 	.globl _compile
 _compile:
-	ldt [.word 0125 ]
+	ldt [.word 0131 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0125
+	.word 0131
 	jmp L422
 L425:
 L421:
@@ -1496,12 +1496,12 @@ L439:
 L433:
 	rclr dt
 	rclr dx
-	stt ,b -84
-	stx ,b -83
+	stt ,b -88
+	stx ,b -87
 	ldt [.word L519]
 	rclr dx
-	stt ,b -86
-	stx ,b -85
+	stt ,b -90
+	stx ,b -89
 	jpl i [.word _errexit]
 L423:
 	jmp i [.word cret ]
@@ -1834,10 +1834,10 @@ L539:
 	jmp i [.word cret ]
 	.globl _advance
 _advance:
-	ldt [.word 0113 ]
+	ldt [.word 0116 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0113
+	.word 0116
 	jmp L612
 L621:
 L615:
@@ -2093,16 +2093,16 @@ L651:
 	lda ,b -50
 	sub ,b -52
 	radd sa da
-	sta ,b -76
+	sta ,b -79
 	lda ,b -49
 	sub ,b -51
-	add ,b -76
+	add ,b -79
 	sta ,b -8		# reg-mem int 
-	sta ,b -72
+	sta ,b -75
 	ldd ,b 2
-	std ,b -74
+	std ,b -77
 	ldd ,b -7
-	std ,b -76
+	std ,b -79
 	jpl i [.word _ecmp]
 	skp da ueq 0
 	jmp i [.word L653 ]
@@ -2175,20 +2175,20 @@ L659:
 	lda ,b -56
 	sub ,b -58
 	radd sa da
-	sta ,b -76
+	sta ,b -79
 	lda ,b -55
 	sub ,b -57
-	add ,b -76
+	add ,b -79
 	sta ,b -8		# reg-mem int 
 	ldd ,b 2
 	std ,b -4
 L661:
 	lda ,b -8		# opltype oreg
-	sta ,b -72
+	sta ,b -75
 	ldd ,b 2
-	std ,b -74
+	std ,b -77
 	ldd ,b -7
-	std ,b -76
+	std ,b -79
 	jpl i [.word _ecmp]
 	skp da ueq 0
 	jmp i [.word L663 ]
@@ -2216,9 +2216,9 @@ L663:
 L630:
 L632:
 	ldd ,b 4
-	std ,b -74
+	std ,b -77
 	ldd ,b 2
-	std ,b -76
+	std ,b -79
 	jpl i [.word _advance]
 	skp da ueq 0
 	jmp i [.word L669 ]
@@ -2397,9 +2397,9 @@ L648:
 	jmp i [.word L699 ]
 L703:
 	ldd ,b 4
-	std ,b -74
+	std ,b -77
 	ldd ,b 2
-	std ,b -76
+	std ,b -79
 	jpl i [.word _advance]
 	skp da ueq 0
 	jmp i [.word L705 ]
@@ -2447,9 +2447,9 @@ L656:
 L715:
 L695:
 	ldd ,b 4
-	std ,b -74
+	std ,b -77
 	ldd ,b 2
-	std ,b -76
+	std ,b -79
 	jpl i [.word _advance]
 	skp da ueq 0
 	jmp i [.word L717 ]
@@ -2666,12 +2666,12 @@ L735:
 L737:
 	rclr dt
 	rclr dx
-	stt ,b -74
-	stx ,b -73
+	stt ,b -77
+	stx ,b -76
 	ldt [.word L741]
 	rclr dx
-	stt ,b -76
-	stx ,b -75
+	stt ,b -79
+	stx ,b -78
 	jpl i [.word _errexit]
 	jmp i [.word L623 ]
 L625:

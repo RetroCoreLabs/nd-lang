@@ -130,10 +130,10 @@ L297:
 	.word 00
 	.globl _mandel_iter
 _mandel_iter:
-	ldt [.word 0116 ]
+	ldt [.word 0126 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0116
+	.word 0126
 	jmp L280
 L283:
 L279:

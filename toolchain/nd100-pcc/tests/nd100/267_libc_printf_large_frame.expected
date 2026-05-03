@@ -4,10 +4,10 @@
 	.text
 	.globl _test_large
 _test_large:
-	ldt [.word 0153 ]
+	ldt [.word 0160 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0153
+	.word 0160
 	jmp L254
 L257:
 L253:
@@ -32,11 +32,11 @@ L259:
 	jmp i [.word L263 ]
 L261:
 	lda i [.word L265+0143]		# opltype name
-	sta ,b -106
+	sta ,b -111
 	ldt [.word L267]
 	rclr dx
-	stt ,b -108
-	stx ,b -107
+	stt ,b -113
+	stx ,b -112
 	jpl i [.word _printf]
 	lda i [.word L265]		# opltype name
 	ldt i [.word L265+0143]		# opltype name

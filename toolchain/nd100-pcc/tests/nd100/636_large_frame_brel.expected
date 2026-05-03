@@ -1,0 +1,130 @@
+	.file "636_large_frame_brel.c"
+	.text
+	.globl _test_scratch_overlap
+_test_scratch_overlap:
+	ldt [.word 0111 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 0111
+	jmp L252
+L255:
+L251:
+L252:
+	stz ,b -48		# 0->mem int
+L261:
+	ldt ,b -48		# opltype oreg
+	saa 055		# opltype char con
+	skp dt lst sa
+	jmp i [.word L259 ]
+	jmp L254
+L254:
+	copy sb dx
+	aax -(057)
+	lda ,b -48		# opltype oreg
+	radd sa dx	# opsimp
+	lda ,b -48		# opltype oreg
+	aaa 01
+	sta ,x 0		# reg-mem int 
+L257:
+	lda ,b -48		# opltype oreg
+	sta ,b -64		# reg-mem int 
+	lda ,b -48		# opltype oreg
+	aaa 01
+	sta ,b -48		# reg-mem int 
+	jmp i [.word L261 ]
+L259:
+	lda ,b -47		# opltype oreg
+	sta ,b -56		# reg-mem int 
+	lda ,b -37		# opltype oreg
+	sta ,b -57		# reg-mem int 
+	lda ,b -27		# opltype oreg
+	sta ,b -58		# reg-mem int 
+	lda ,b -17		# opltype oreg
+	sta ,b -59		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	sta ,b -60		# reg-mem int 
+	lda ,b -6		# opltype oreg
+	sta ,b -61		# reg-mem int 
+	lda ,b -5		# opltype oreg
+	sta ,b -62		# reg-mem int 
+	lda ,b -4		# opltype oreg
+	sta ,b -63		# reg-mem int 
+	lda ,b -56		# opltype oreg
+	ldt ,b -57		# opltype oreg
+	radd st da	# opsimp
+	sta ,b -49		# reg-mem int 
+	lda ,b -58		# opltype oreg
+	copy sa dd
+	rclr da
+	bskp zro 0170 dd
+	rdcr da
+	ldt [.word 00]
+	ldx [.word 0144 ]
+	jmp L256
+L256:
+	jpl i [.word __lmul ]
+	std ,b -51
+	# reg-mem long
+	lda ,b -59		# opltype oreg
+	copy sa dd
+	rclr da
+	bskp zro 0170 dd
+	rdcr da
+	std ,b -53
+	# reg-mem long
+	ldd ,b -51
+	ldt ,b -53
+	ldx ,b -52
+	jpl i [.word __ldiv ]
+	std ,b -55
+	# reg-mem long
+	ldd ,b -55
+	std i [.word _g_result]
+	# reg-mem long
+	lda ,b -49		# opltype oreg
+	ldt ,b -60		# opltype oreg
+	radd st da	# opsimp
+	ldt ,b -61		# opltype oreg
+	radd st da	# opsimp
+	ldt ,b -62		# opltype oreg
+	radd st da	# opsimp
+	ldt ,b -63		# opltype oreg
+	radd st da	# opsimp
+	ldt ,b -54		# (u)long mem -> int
+	radd st da	# opsimp
+	sta ,b -65		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -65		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L266
+L269:
+L265:
+L266:
+	jpl i [.word _test_scratch_overlap]
+	sta ,b -3		# reg-mem int 
+	copy sa dt
+	lda [.word 0371]
+	jmp L268
+L268:
+	# opltype char con
+	skp dt ueq sa
+	jmp i [.word L271 ]
+	jmp L270
+L270:
+	saa 01		# opltype char con
+	sta ,b -4		# reg-mem int 
+	jmp i [.word L267 ]
+L271:
+	stz ,b -4		# 0->mem int
+	jmp i [.word L267 ]
+L267:
+	lda ,b -4		# opltype oreg
+	jmp i [.word cret ]
+	.comm _g_result,02

@@ -80,6 +80,9 @@ struct optab table[] = {
 
 /* @doc int/pointer to int (no-op, same size)
  * @example int x = (int)ptr;
+ * Note: (int)wordptr returns word address, (int)charptr returns
+ * byte address (T*2+X, see below).  These are different address
+ * spaces -- do not subtract mixed pointer casts.
  */
 { SCONV,	INAREG,
 	SAREG,	TINT|TUNSIGNED|TPOINT,

@@ -2,10 +2,10 @@
 	.text
 	.globl _test_sprintf
 _test_sprintf:
-	ldt [.word 0117 ]
+	ldt [.word 0122 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0117
+	.word 0122
 	jmp L256
 L259:
 L255:
@@ -34,17 +34,17 @@ L261:
 	jmp i [.word L265 ]
 L263:
 	saa 052		# opltype char con
-	sta ,b -76
+	sta ,b -79
 	ldt [.word L267]
 	rclr dx
-	stt ,b -78
-	stx ,b -77
+	stt ,b -81
+	stx ,b -80
 	rclr dx
 	copy sb dt
 	saa 054		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -80
-	stx ,b -79
+	stt ,b -83
+	stx ,b -82
 	jpl i [.word _sprintf]
 	ldt ,b -72		# opltype oreg
 	lda [.word 01750]		# opltype
@@ -68,14 +68,14 @@ L264:
 L271:
 	ldt [.word L275]
 	rclr dx
-	stt ,b -78
-	stx ,b -77
+	stt ,b -81
+	stx ,b -80
 	rclr dx
 	copy sb dt
 	saa 054		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -80
-	stx ,b -79
+	stt ,b -83
+	stx ,b -82
 	jpl i [.word _strcmp]
 	skp da ueq 0
 	jmp i [.word L273 ]

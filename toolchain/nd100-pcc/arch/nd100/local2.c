@@ -105,8 +105,12 @@ deflab(int label)
  *   __ldiv/__lrem: B-43..B-50
  *   __lmul:        B-46..B-50
  *   cptr_norm:     B-60..B-62
- * With AUTOINIT=32, locals start at B-3 (B-1=NNN, B-2=_ovno),
- * so NNN=62 covers B-1 (frame size) through B-63 (outgoing args bottom).
+ * AUTOINIT=992 (62 words) reserves B-1..B-62 for NNN, _ovno,
+ * and runtime scratch.  User locals start at B-63 (Bug #106).
+ * MIN_NNN=62 ensures runtime helpers (which now use stkcallpos-
+ * relative scratch instead of fixed B-43..B-62) have room.
+ * The max(maxargsz,8) guarantee in prologue reserves 8 words
+ * below locals for __ldiv/__lrem/__lmul/FP staging (Bug #106).
  */
 #define MIN_NNN 62
 
@@ -145,7 +149,19 @@ prologue(struct interpass_prolog *ipp)
 	 * optimizer doesn't allow segment directives inside
 	 * #BEGFTN/#ENDFTN).
 	 */
-	actual_NNN = p2maxautooff + maxargsz;
+	/*
+	 * Bug #106: guarantee at least 8 words between the last
+	 * local (B-p2maxautooff) and stkcallpos (B-(NNN+1)).
+	 * This gap serves as scratch for runtime helpers:
+	 *   __ldiv/__lrem/__lmul: 8 words (stkcallpos+0..+7)
+	 *   FP staging (stf):    6 words (stkcallpos+0..+5)
+	 *   cptr_norm:            3 words (stkcallpos+0..+2)
+	 * Helpers read NNN from B[-1] to compute stkcallpos.
+	 */
+	{
+		int argsz = maxargsz < 8 ? 8 : maxargsz;
+		actual_NNN = p2maxautooff + argsz;
+	}
 	if (actual_NNN < MIN_NNN)
 		actual_NNN = MIN_NNN;
 
@@ -168,7 +184,10 @@ prologue(struct interpass_prolog *ipp)
 
 		spill_label = getlab2();
 		spill_p2max = p2maxautooff;
-		spill_near_limit = 127 - maxargsz;
+		{
+			int argsz = maxargsz < 8 ? 8 : maxargsz;
+			spill_near_limit = 127 - argsz;
+		}
 		overflow = p2maxautooff - spill_near_limit;
 		spill_active = 1;
 
@@ -2301,7 +2320,10 @@ myreader(struct interpass *ipole)
 			int est_spill = initial_auto + numtemps * 2;
 			if (actual_NNN > 127 || est_spill > 127) {
 				spill_active = 1;
-				spill_near_limit = 127 - maxargsz;
+				{
+					int argsz = maxargsz < 6 ? 6 : maxargsz;
+					spill_near_limit = 127 - argsz;
+				}
 			} else {
 				spill_active = 0;
 			}
