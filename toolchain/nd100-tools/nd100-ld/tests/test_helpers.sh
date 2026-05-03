@@ -7,7 +7,7 @@
 # Uses nd100-dump for binary content validation.
 
 # Paths to tools
-AS=${AS:-toolchain/nd100-as/as}
+AS=${AS:-nd100-as}
 LD=${LD:-../nd100-ld}
 NDUMP=${NDUMP:-../../nd100-dump/nd100-dump}
 

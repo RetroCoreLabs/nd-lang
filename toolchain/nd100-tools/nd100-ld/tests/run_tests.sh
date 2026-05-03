@@ -1615,6 +1615,110 @@ else
 fi
 
 # ============================================================
+# Category: nd100-dump xexec (0431) support
+# ============================================================
+echo "--- nd100-dump xexec ---"
+
+# These tests verify nd100-dump correctly parses xexec overlay files.
+# We reuse the xexec binary built earlier ($TMPDIR/ovg_single.out).
+
+if [ -f "$TMPDIR/ovg_single.out" ]; then
+    # Test: nd100-dump -h accepts xexec magic without error
+    DUMP_OUT=$($NDUMP -h "$TMPDIR/ovg_single.out" 2>&1)
+    if [ $? -eq 0 ]; then
+        pass "nd100-dump: accepts xexec (0431) magic"
+    else
+        fail "nd100-dump: rejects xexec magic" "$DUMP_OUT"
+    fi
+
+    # Test: header shows magic 0431
+    if echo "$DUMP_OUT" | grep -q "000431"; then
+        pass "nd100-dump: displays magic 0431"
+    else
+        fail "nd100-dump: magic not shown as 0431"
+    fi
+
+    # Test: file type says xexec
+    if echo "$DUMP_OUT" | grep -qi "xexec"; then
+        pass "nd100-dump: file type says xexec"
+    else
+        fail "nd100-dump: file type missing xexec"
+    fi
+
+    # Test: overlay header section present
+    if echo "$DUMP_OUT" | grep -q "OVERLAY HEADER"; then
+        pass "nd100-dump: OVERLAY HEADER section shown"
+    else
+        fail "nd100-dump: OVERLAY HEADER section missing"
+    fi
+
+    # Test: ov[1] shown with non-zero size
+    if echo "$DUMP_OUT" | grep "ov\[" | grep -q " 1]"; then
+        pass "nd100-dump: ov[1] entry shown"
+    else
+        fail "nd100-dump: ov[1] entry missing"
+    fi
+
+    # Test: overlay VA range shown (0130000)
+    if echo "$DUMP_OUT" | grep -q "0130000"; then
+        pass "nd100-dump: overlay VA 0130000 shown"
+    else
+        fail "nd100-dump: overlay VA 0130000 missing"
+    fi
+
+    # Test: file layout includes overlay header offset
+    if echo "$DUMP_OUT" | grep -q "overlay header:"; then
+        pass "nd100-dump: file layout shows overlay header"
+    else
+        fail "nd100-dump: file layout missing overlay header"
+    fi
+
+    # Test: file layout includes overlay text section
+    if echo "$DUMP_OUT" | grep -q "overlay.*text:"; then
+        pass "nd100-dump: file layout shows overlay text section"
+    else
+        fail "nd100-dump: file layout missing overlay text"
+    fi
+
+    # Test: -x hex dump includes overlay text section
+    DUMP_HEX=$($NDUMP -x "$TMPDIR/ovg_single.out" 2>&1)
+    if echo "$DUMP_HEX" | grep -q "OVERLAY 1"; then
+        pass "nd100-dump: hex dump shows OVERLAY 1 section"
+    else
+        fail "nd100-dump: hex dump missing OVERLAY 1"
+    fi
+
+    # Test: overlay text displayed at OVBASE VA
+    if echo "$DUMP_HEX" | grep -q "130000"; then
+        pass "nd100-dump: overlay text at VA 130000"
+    else
+        fail "nd100-dump: overlay text VA wrong"
+    fi
+
+    # Test: -s symbol table shows overlay function symbols
+    DUMP_SYM=$($NDUMP -s "$TMPDIR/ovg_single.out" 2>&1)
+    if echo "$DUMP_SYM" | grep -q "_ov1_func"; then
+        pass "nd100-dump: symbol table shows _ov1_func"
+    else
+        fail "nd100-dump: symbol _ov1_func missing"
+    fi
+
+    # Test: multi-group xexec (two overlay groups)
+    if [ -f "$TMPDIR/ovg_multi.out" ]; then
+        DUMP_MULTI=$($NDUMP -h "$TMPDIR/ovg_multi.out" 2>&1)
+        ov1_found=$(echo "$DUMP_MULTI" | grep "ov\[" | grep -c " 1]")
+        ov2_found=$(echo "$DUMP_MULTI" | grep "ov\[" | grep -c " 2]")
+        if [ "$ov1_found" -gt 0 ] && [ "$ov2_found" -gt 0 ]; then
+            pass "nd100-dump: multi-group xexec shows both overlays"
+        else
+            fail "nd100-dump: multi-group missing overlays"
+        fi
+    fi
+else
+    skip_test "nd100-dump xexec tests (no xexec binary built)"
+fi
+
+# ============================================================
 # Category: Big-Endian Output
 # ============================================================
 echo "--- Big-Endian Output ---"

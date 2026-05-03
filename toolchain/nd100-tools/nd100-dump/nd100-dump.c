@@ -25,9 +25,13 @@
 /* a.out magic numbers */
 #define A_MAGIC     0407    /* combined text+data (OMAGIC) */
 #define A_MAGIC3    0411    /* separate text and data (split I/D) */
+#define A_MAGIC_XEXEC 0431  /* auto-overlay (xexec) */
 
 /* Header size in bytes */
 #define AOUTHDRSZ   16
+#define OVLHDRSZ    32      /* 16-word overlay header (xexec only) */
+#define LD_NOVL     15      /* max overlay groups */
+#define OVBASE      0130000 /* overlay window VA */
 
 /* Relocation type constants (bits 1-3 of relocation word) */
 #define REL_8       001
@@ -81,6 +85,12 @@ struct aout16_file {
 
 	char *strtab;
 	uint32_t strtab_size;
+
+	/* xexec overlay header (magic 0431 only) */
+	uint16_t ov_max;            /* max overlay size */
+	uint16_t ov_siz[LD_NOVL];  /* per-group text sizes */
+	int novl;                   /* number of non-zero overlays */
+	uint16_t *ovl_text[LD_NOVL]; /* overlay text sections */
 };
 
 /*
@@ -188,19 +198,56 @@ aout16_read(FILE *f, const char *filename, struct aout16_file *af)
 		return -1;
 	}
 
-	if (af->a_magic != A_MAGIC && af->a_magic != A_MAGIC3) {
-		fprintf(stderr, "nd100-dump: %s: bad magic 0%o (expected 0%o or 0%o)\n",
-			filename, af->a_magic, A_MAGIC, A_MAGIC3);
+	if (af->a_magic != A_MAGIC && af->a_magic != A_MAGIC3 &&
+	    af->a_magic != A_MAGIC_XEXEC) {
+		fprintf(stderr, "nd100-dump: %s: bad magic 0%o "
+			"(expected 0%o, 0%o, or 0%o)\n",
+			filename, af->a_magic, A_MAGIC, A_MAGIC3,
+			A_MAGIC_XEXEC);
 		return -1;
 	}
 
-	/* File layout offsets (bytes) */
-	off_text = AOUTHDRSZ + af->a_zp * 2;
-	off_data = off_text + af->a_text * 2;
-	off_trel = off_data + af->a_data * 2 + af->a_zp * 2;
-	off_drel = off_trel + af->a_text * 2;
-	off_syms = off_drel + af->a_data * 2;
-	off_str  = off_syms + af->a_syms * 2;
+	/* Read xexec overlay header if present */
+	if (af->a_magic == A_MAGIC_XEXEC) {
+		int k;
+		if (!read_word(f, &af->ov_max)) {
+			fprintf(stderr, "%s: truncated overlay header\n",
+				filename);
+			return -1;
+		}
+		af->novl = 0;
+		for (k = 0; k < LD_NOVL; k++) {
+			if (!read_word(f, &af->ov_siz[k])) {
+				fprintf(stderr,
+					"%s: truncated overlay header\n",
+					filename);
+				return -1;
+			}
+			if (af->ov_siz[k] > 0)
+				af->novl++;
+		}
+	}
+
+	/* Compute total overlay text size on disk */
+	{
+		long ovl_total = 0;
+		int is_xexec = (af->a_magic == A_MAGIC_XEXEC);
+		long hdr_extra = is_xexec ? OVLHDRSZ : 0;
+		int k;
+
+		if (is_xexec) {
+			for (k = 0; k < LD_NOVL; k++)
+				ovl_total += af->ov_siz[k];
+		}
+
+		/* File layout offsets (bytes) */
+		off_text = AOUTHDRSZ + hdr_extra + af->a_zp * 2;
+		off_data = off_text + af->a_text * 2 + ovl_total * 2;
+		off_trel = off_data + af->a_data * 2 + af->a_zp * 2;
+		off_drel = off_trel + af->a_text * 2;
+		off_syms = off_drel + af->a_data * 2;
+		off_str  = off_syms + af->a_syms * 2;
+	}
 
 	af->nsyms = af->a_syms / 4;
 
@@ -218,6 +265,32 @@ aout16_read(FILE *f, const char *filename, struct aout16_file *af)
 					filename, i);
 				return -1;
 			}
+		}
+	}
+
+	/* Read overlay text sections (xexec: between BASE text and data) */
+	if (af->a_magic == A_MAGIC_XEXEC) {
+		int k;
+		/* overlay text follows BASE text immediately */
+		long ovl_off = off_text + af->a_text * 2;
+		for (k = 0; k < LD_NOVL; k++) {
+			if (af->ov_siz[k] == 0) {
+				af->ovl_text[k] = NULL;
+				continue;
+			}
+			af->ovl_text[k] = malloc(af->ov_siz[k] * sizeof(uint16_t));
+			if (!af->ovl_text[k])
+				return -1;
+			fseek(f, ovl_off, SEEK_SET);
+			for (i = 0; i < af->ov_siz[k]; i++) {
+				if (!read_word(f, &af->ovl_text[k][i])) {
+					fprintf(stderr,
+						"%s: truncated overlay %d text\n",
+						filename, k + 1);
+					return -1;
+				}
+			}
+			ovl_off += af->ov_siz[k] * 2;
 		}
 	}
 
@@ -302,6 +375,7 @@ aout16_read(FILE *f, const char *filename, struct aout16_file *af)
 static void
 aout16_free(struct aout16_file *af)
 {
+	int k;
 	free(af->text);
 	free(af->data);
 	free(af->trel);
@@ -310,6 +384,8 @@ aout16_free(struct aout16_file *af)
 	free(af->sym_type);
 	free(af->sym_value);
 	free(af->strtab);
+	for (k = 0; k < LD_NOVL; k++)
+		free(af->ovl_text[k]);
 }
 
 /*
@@ -322,6 +398,10 @@ file_type_str(struct aout16_file *af)
 	int has_undef = 0;
 	int i;
 
+	if (af->a_magic == A_MAGIC_XEXEC && af->a_flag)
+		return "executable, xexec overlay (reloc stripped)";
+	if (af->a_magic == A_MAGIC_XEXEC)
+		return "executable, xexec overlay";
 	if (af->a_flag && af->a_magic == A_MAGIC3)
 		return "executable, split I/D (reloc stripped)";
 	if (af->a_flag)
@@ -374,7 +454,8 @@ dump_header(const char *filename, struct aout16_file *af)
 
 	printf("=== HEADER ===\n");
 	printf("  magic   = 0%06o (0x%04X)%s\n", af->a_magic, af->a_magic,
-	       (af->a_magic == A_MAGIC || af->a_magic == A_MAGIC3)
+	       (af->a_magic == A_MAGIC || af->a_magic == A_MAGIC3 ||
+	        af->a_magic == A_MAGIC_XEXEC)
 	       ? "" : "  *** BAD MAGIC ***");
 	printf("  type    = %s\n", file_type_str(af));
 	printf("  a_text  = %5u words  (%u bytes)\n",
@@ -390,9 +471,59 @@ dump_header(const char *filename, struct aout16_file *af)
 	printf("  a_flag  = %5u%s\n", af->a_flag,
 	       af->a_flag ? "  (reloc stripped)" : "  (reloc present)");
 
+	/* Overlay header (xexec) */
+	if (af->a_magic == A_MAGIC_XEXEC) {
+		int k;
+		long ovl_total = 0;
+		printf("\n=== OVERLAY HEADER ===\n");
+		printf("  max_ovl  = %5u words  (%u bytes)\n",
+		       af->ov_max, af->ov_max * 2);
+		printf("  groups   = %5d non-empty\n", af->novl);
+		for (k = 0; k < LD_NOVL; k++) {
+			if (af->ov_siz[k] > 0) {
+				printf("  ov[%2d]   = %5u words  (%5u bytes)"
+				       "  VA 0%06o - 0%06o\n",
+				       k + 1, af->ov_siz[k],
+				       af->ov_siz[k] * 2,
+				       (unsigned)OVBASE,
+				       (unsigned)(OVBASE + af->ov_siz[k] - 1));
+				ovl_total += af->ov_siz[k];
+			}
+		}
+		printf("  total    = %5ld words  (%5ld bytes)\n",
+		       ovl_total, ovl_total * 2);
+	}
+
 	/* Memory layout */
 	printf("\n=== MEMORY LAYOUT ===\n");
-	if (af->a_magic == A_MAGIC3) {
+	if (af->a_magic == A_MAGIC_XEXEC) {
+		/* xexec: split I/D with overlay window */
+		printf("  TEXT:  0%06o - 0%06o  (%5u words) [I-space, BASE]\n",
+		       0, af->a_text > 0 ? af->a_text - 1 : 0, af->a_text);
+		{
+			int k;
+			for (k = 0; k < LD_NOVL; k++) {
+				if (af->ov_siz[k] > 0)
+					printf("  OV%d:%*s 0%06o - 0%06o  "
+					       "(%5u words) [I-space, overlay]\n",
+					       k + 1,
+					       (k + 1 < 10) ? 2 : 1, "",
+					       (unsigned)OVBASE,
+					       (unsigned)(OVBASE + af->ov_siz[k] - 1),
+					       af->ov_siz[k]);
+			}
+		}
+		printf("  DATA:  0%06o - 0%06o  (%5u words) [D-space]\n",
+		       0,
+		       af->a_data > 0 ? af->a_data - 1 : 0,
+		       af->a_data);
+		if (af->a_bss > 0) {
+			printf("  BSS:   0%06o - 0%06o  (%5u words) [D-space]\n",
+			       af->a_data,
+			       af->a_data + af->a_bss - 1,
+			       af->a_bss);
+		}
+	} else if (af->a_magic == A_MAGIC3) {
 		/* Split I/D: text in I-space, data/bss in D-space at 0 */
 		printf("  TEXT:  0%06o - 0%06o  (%u words) [I-space]\n",
 		       0, af->a_text > 0 ? af->a_text - 1 : 0, af->a_text);
@@ -422,29 +553,58 @@ dump_header(const char *filename, struct aout16_file *af)
 	}
 
 	/* File layout */
-	off_text = AOUTHDRSZ + af->a_zp * 2;
-	off_data = off_text + af->a_text * 2;
-	off_trel = off_data + af->a_data * 2 + af->a_zp * 2;
-	off_drel = off_trel + af->a_text * 2;
-	off_syms = off_drel + af->a_data * 2;
-	off_str  = off_syms + af->a_syms * 2;
+	{
+		long ovl_total = 0;
+		long hdr_extra = 0;
+		int k;
 
-	printf("\n=== FILE LAYOUT ===\n");
-	printf("  header:          0x%04x  (%d bytes)\n", 0, AOUTHDRSZ);
-	printf("  text segment:    0x%04lx  (%u words, %u bytes)\n",
-	       off_text, af->a_text, af->a_text * 2);
-	printf("  data segment:    0x%04lx  (%u words, %u bytes)\n",
-	       off_data, af->a_data, af->a_data * 2);
-	if (!af->a_flag) {
-		printf("  text relocation: 0x%04lx  (%u words)\n",
-		       off_trel, af->a_text);
-		printf("  data relocation: 0x%04lx  (%u words)\n",
-		       off_drel, af->a_data);
+		if (af->a_magic == A_MAGIC_XEXEC) {
+			hdr_extra = OVLHDRSZ;
+			for (k = 0; k < LD_NOVL; k++)
+				ovl_total += af->ov_siz[k];
+		}
+
+		off_text = AOUTHDRSZ + hdr_extra + af->a_zp * 2;
+		off_data = off_text + af->a_text * 2 + ovl_total * 2;
+		off_trel = off_data + af->a_data * 2 + af->a_zp * 2;
+		off_drel = off_trel + af->a_text * 2;
+		off_syms = off_drel + af->a_data * 2;
+		off_str  = off_syms + af->a_syms * 2;
+
+		printf("\n=== FILE LAYOUT ===\n");
+		printf("  header:          0x%04x  (%d bytes)\n",
+		       0, AOUTHDRSZ);
+		if (af->a_magic == A_MAGIC_XEXEC)
+			printf("  overlay header:  0x%04x  (%d bytes)\n",
+			       AOUTHDRSZ, OVLHDRSZ);
+		printf("  text segment:    0x%04lx  (%u words, %u bytes)\n",
+		       off_text, af->a_text, af->a_text * 2);
+		if (af->a_magic == A_MAGIC_XEXEC) {
+			long ovl_off = off_text + af->a_text * 2;
+			for (k = 0; k < LD_NOVL; k++) {
+				if (af->ov_siz[k] > 0) {
+					printf("  overlay %2d text: 0x%04lx"
+					       "  (%u words, %u bytes)\n",
+					       k + 1, ovl_off,
+					       af->ov_siz[k],
+					       af->ov_siz[k] * 2);
+					ovl_off += af->ov_siz[k] * 2;
+				}
+			}
+		}
+		printf("  data segment:    0x%04lx  (%u words, %u bytes)\n",
+		       off_data, af->a_data, af->a_data * 2);
+		if (!af->a_flag) {
+			printf("  text relocation: 0x%04lx  (%u words)\n",
+			       off_trel, af->a_text);
+			printf("  data relocation: 0x%04lx  (%u words)\n",
+			       off_drel, af->a_data);
+		}
+		printf("  symbol table:    0x%04lx  (%d symbols)\n",
+		       off_syms, af->nsyms);
+		printf("  string table:    0x%04lx  (%u bytes)\n",
+		       off_str, af->strtab_size);
 	}
-	printf("  symbol table:    0x%04lx  (%d symbols)\n",
-	       off_syms, af->nsyms);
-	printf("  string table:    0x%04lx  (%u bytes)\n",
-	       off_str, af->strtab_size);
 	printf("\n");
 }
 
@@ -648,8 +808,23 @@ dump_hex(struct aout16_file *af)
 {
 	printf("=== SECTION DUMP ===\n");
 	dump_hex_section("TEXT", af->text, af->a_text, 0, af, N_TEXT);
+	if (af->a_magic == A_MAGIC_XEXEC) {
+		int k;
+		for (k = 0; k < LD_NOVL; k++) {
+			if (af->ov_siz[k] > 0 && af->ovl_text[k]) {
+				char label[32];
+				snprintf(label, sizeof(label),
+					 "OVERLAY %d", k + 1);
+				dump_hex_section(label, af->ovl_text[k],
+				                 af->ov_siz[k], OVBASE,
+				                 af, N_TEXT);
+			}
+		}
+	}
 	dump_hex_section("DATA", af->data, af->a_data,
-	                 af->a_magic == A_MAGIC3 ? 0 : af->a_text, af, N_DATA);
+	                 (af->a_magic == A_MAGIC3 ||
+	                  af->a_magic == A_MAGIC_XEXEC) ? 0 : af->a_text,
+	                 af, N_DATA);
 	if (af->a_bss > 0)
 		printf("  BSS: %u words (uninitialized, zero-filled)\n",
 		       af->a_bss);

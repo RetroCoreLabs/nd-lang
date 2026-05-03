@@ -276,6 +276,101 @@ echo "$OUTPUT" | grep -q "VERSN" && pass "ND-110 VERSN decoded" || fail "ND-110 
 echo "$OUTPUT" | grep -q "ND-110" && pass "ND-110 mode indicated" || fail "ND-110 mode indicated"
 echo ""
 
+# --- Test 11: xexec (0431) overlay format ---
+echo "Test group: xexec overlay format"
+
+if [ "$HAS_AS" -eq 1 ] && [ "$HAS_LD" -eq 1 ]; then
+	# Overlay function source
+	cat > "$TMPDIR/xexec_ov1.s" << 'TESTEOF'
+	.text
+	.globl _ov1_func
+_ov1_func:
+	saa 0x11
+	exit
+
+	.globl _ov1_func2
+_ov1_func2:
+	saa 0x22
+	exit
+TESTEOF
+
+	# BASE code calling overlay function
+	cat > "$TMPDIR/xexec_base.s" << 'TESTEOF'
+	.text
+	.globl start
+start:
+	jpl	i [.word _ov1_func ]
+	saa	0
+	exit
+
+	.globl _ovhndlr
+_ovhndlr:
+	exit
+TESTEOF
+
+	"$AS" "$TMPDIR/xexec_ov1.s" -o "$TMPDIR/xexec_ov1.o" 2>/dev/null
+	"$AS" -u "$TMPDIR/xexec_base.s" -o "$TMPDIR/xexec_base.o" 2>/dev/null
+
+	if [ $? -eq 0 ]; then
+		"$LD" -T 010000 -i \
+		    --overlay-group 1 "$TMPDIR/xexec_ov1.o" --end-overlay \
+		    "$TMPDIR/xexec_base.o" \
+		    -o "$TMPDIR/xexec_test.out" 2>/dev/null
+
+		if [ $? -eq 0 ]; then
+			OUTPUT=$("$DIS" -a -S "$TMPDIR/xexec_test.out" 2>&1)
+
+			# Test: format detected as xexec
+			echo "$OUTPUT" | grep -q "xexec" \
+				&& pass "xexec format detected" \
+				|| fail "xexec format detected"
+
+			# Test: overlay header info in comment
+			echo "$OUTPUT" | grep -q "overlay" \
+				&& pass "xexec overlay info in header" \
+				|| fail "xexec overlay info in header"
+
+			# Test: overlay section disassembled at OVBASE
+			echo "$OUTPUT" | grep -q "130000" \
+				&& pass "xexec overlay text at VA 0130000" \
+				|| fail "xexec overlay text at VA 0130000"
+
+			# Test: overlay symbols shown
+			echo "$OUTPUT" | grep -q "_ov1_func:" \
+				&& pass "xexec overlay symbol _ov1_func shown" \
+				|| fail "xexec overlay symbol _ov1_func shown"
+
+			# Test: _ov1_func2 also visible
+			echo "$OUTPUT" | grep -q "_ov1_func2:" \
+				&& pass "xexec overlay symbol _ov1_func2 shown" \
+				|| fail "xexec overlay symbol _ov1_func2 shown"
+
+			# Test: thunk instructions visible in BASE text
+			# LDA *3 = 044003 octal
+			echo "$OUTPUT" | grep -q "LDA" \
+				&& pass "xexec thunk LDA in BASE" \
+				|| fail "xexec thunk LDA in BASE"
+
+			# Test: SAT instruction in thunk
+			echo "$OUTPUT" | grep "SAT" | grep -q "1" \
+				&& pass "xexec thunk SAT 1 in BASE" \
+				|| fail "xexec thunk SAT 1 in BASE"
+
+			# Test: SAA in overlay section (the actual function body)
+			echo "$OUTPUT" | grep "130000" | grep -q "SAA" \
+				&& pass "xexec overlay function body disassembled" \
+				|| fail "xexec overlay function body disassembled"
+		else
+			skip "xexec link" "nd100-ld failed"
+		fi
+	else
+		skip "xexec assemble" "assembler failed"
+	fi
+else
+	skip "xexec tests" "assembler or linker not available"
+fi
+echo ""
+
 # --- Summary ---
 echo "===================="
 TOTAL=$((PASS + FAIL + SKIP))
