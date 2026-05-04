@@ -17,7 +17,7 @@ int exit();
  * If B drops below stacklim, csav halts (stack overflow).
  * Set to end + 64 words margin above BSS.
  */
-int stacklim;
+int stacklim = 0;
 
 extern int end;
 

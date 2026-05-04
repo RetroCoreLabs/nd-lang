@@ -28,6 +28,20 @@ start:
 	saa 0177		# A = 0x7F (127)
 	sha zin 011		# A <<= 9, A = 0xFE00
 	copy sa db		# B = 0xFE00
+	# Zero BSS (_edata.._end). K&R C requires uninitialized
+	# globals to start at 0. Without this, _stacklim in csav
+	# contains garbage and the stack overflow check halts.
+	lda [.word _edata]
+	copy sa dx		# X = cursor (start of BSS)
+	lda [.word _end]
+	copy sa dt		# T = end of BSS
+Lbss:
+	skp dx mlst st		# X < T?
+	jmp Lbss_done		# done
+	stz ,x 0		# zero word
+	rinc dx
+	jmp Lbss
+Lbss_done:
 	# Set up a minimal frame for _start2.
 	stz ,b -2		# MEM[B-2] = 0 (no previous frame)
 	stz ,b -1		# MEM[B-1] = 0 (return addr)

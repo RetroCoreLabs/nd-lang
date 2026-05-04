@@ -31,6 +31,9 @@ PASS=0
 FAIL=0
 SKIP=0
 
+# Tests that expect a halt (non-zero exit) instead of normal exit
+EXPECT_HALT="test_stack_overflow"
+
 # Parse options
 RUN_0407=1
 RUN_0411=0
@@ -117,13 +120,28 @@ link_and_run() {
 	rc=$?
 	echo ""
 
-	if [ $rc -eq 0 ]; then
-		echo "PASS  $label"
-		PASS=$((PASS + 1))
-	else
-		echo "FAIL  $label (exit code $rc)"
-		FAIL=$((FAIL + 1))
-	fi
+	# Tests listed in EXPECT_HALT expect non-zero exit (csav halt).
+	# Zero exit means the overflow check didn't fire = regression.
+	case " $EXPECT_HALT " in
+	*" $name "*)
+		if [ $rc -ne 0 ]; then
+			echo "PASS  $label (halt detected)"
+			PASS=$((PASS + 1))
+		else
+			echo "FAIL  $label (expected halt, got exit 0)"
+			FAIL=$((FAIL + 1))
+		fi
+		;;
+	*)
+		if [ $rc -eq 0 ]; then
+			echo "PASS  $label"
+			PASS=$((PASS + 1))
+		else
+			echo "FAIL  $label (exit code $rc)"
+			FAIL=$((FAIL + 1))
+		fi
+		;;
+	esac
 }
 
 # Run a test in configured modes (0407 and/or 0411)
