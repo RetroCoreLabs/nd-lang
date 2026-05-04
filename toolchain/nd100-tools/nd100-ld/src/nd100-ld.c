@@ -857,6 +857,9 @@ main(int argc, char *argv[])
                         objs[j]->data_base = 0;
                         objs[j]->bss_base = 0;
 
+                        /* Propagate overlay group from the -l input. */
+                        objs[j]->overlay_no = inputs[i].overlay_no;
+
                         if (process_symbols(objs[j], j) < 0)
                             errors++;
 
@@ -933,6 +936,9 @@ main(int argc, char *argv[])
                         objs[j]->text_base = total_text + text_origin;
                         objs[j]->data_base = 0;
                         objs[j]->bss_base = 0;
+
+                        /* Propagate overlay group from the -l input. */
+                        objs[j]->overlay_no = inputs[i].overlay_no;
 
                         if (process_symbols(objs[j], j) < 0)
                             errors++;

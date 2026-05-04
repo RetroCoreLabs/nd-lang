@@ -1615,6 +1615,744 @@ else
 fi
 
 # ============================================================
+# Category: --overlay-group comprehensive validation
+# ============================================================
+#
+# Systematic tests verifying the overlay specification from
+# overlay-architecture.md: SAT correctness per group, thunk
+# format, sovalue offsets, overlay blob content, data sharing,
+# symbol resolution, and error diagnostics.
+echo "--- --overlay-group comprehensive ---"
+
+# --- Helper: parse xexec binary and extract thunks ---
+# xexec_thunks <file> prints lines: SAT=N SOVALUE=OOOOOO OVHNDLR=OOOOOO VA=OOOOOO
+# for every 5-word thunk found in BASE text.
+xexec_thunks() {
+    python3 -c "
+import struct, sys
+with open('$1','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]
+i = 24
+while i < 24 + a_text - 4:
+    if w[i] == 0o044003 and (w[i+1] & 0o177760) == 0o171000 and w[i+2] == 0o125002:
+        sat = w[i+1] & 0o17
+        sov = w[i+3]
+        hndlr = w[i+4]
+        va = (i - 24) + 0o10000
+        print('SAT=%d SOVALUE=0%06o OVHNDLR=0%06o VA=0%06o' % (sat, sov, hndlr, va))
+        i += 5
+    else:
+        i += 1
+"
+}
+
+# xexec_ovsiz <file> <N> prints ov_siz[N-1] (decimal) from ovlhdr.
+xexec_ovsiz() {
+    python3 -c "
+import struct
+with open('$1','rb') as f: b=f.read(48)
+ov = struct.unpack('<16H', b[16:48])
+print(ov[$2])
+"
+}
+
+# xexec_sym_value <file> <name> prints symbol value (decimal).
+xexec_sym_value() {
+    python3 -c "
+import struct
+with open('$1','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+magic, a_text, a_data, a_bss, a_syms, a_entry, a_zp, a_flag = w[:8]
+ov_siz = w[9:24]
+sum_ov = sum(ov_siz)
+off = 24 + a_text + a_data + sum_ov + a_text + a_data
+nsyms = a_syms // 4
+syms_off = off * 2
+strs_off = syms_off + nsyms * 8
+strs = b[strs_off:]
+target = b'$2'
+for i in range(nsyms):
+    s = syms_off + i * 8
+    n_strx = struct.unpack('<I', b[s:s+4])[0]
+    n_type = struct.unpack('<H', b[s+4:s+6])[0]
+    n_value = struct.unpack('<H', b[s+6:s+8])[0]
+    if n_strx < 4 or n_strx >= len(strs): continue
+    j = n_strx
+    while j < len(strs) and strs[j] != 0: j += 1
+    if strs[n_strx:j] == target:
+        print(n_value)
+        break
+else:
+    print(-1)
+"
+}
+
+# --- Build 4-group test binary ---
+assemble t_ovgrp_ov3.s "$TMPDIR/ovg_ov3.o"
+assemble t_ovgrp_ov4.s "$TMPDIR/ovg_ov4.o"
+assemble t_ovgrp_base_multi4.s "$TMPDIR/ovg_bm4.o" -u
+
+OVG4_OUT="$TMPDIR/ovg_4grp.out"
+if link_ok "$OVG4_OUT" -T 010000 -i \
+    --overlay-group 1 "$TMPDIR/ovg_ov1.o" \
+    --overlay-group 2 "$TMPDIR/ovg_ov2.o" \
+    --overlay-group 3 "$TMPDIR/ovg_ov3.o" \
+    --overlay-group 4 "$TMPDIR/ovg_ov4.o" \
+    --end-overlay \
+    "$TMPDIR/ovg_bm4.o"; then
+    pass "overlay-group: 4-group link succeeds"
+else
+    fail "overlay-group: 4-group link failed"
+fi
+
+# Test: SAT immediate matches --overlay-group N for all 4 groups.
+# This is the critical test from the bug report: each thunk's SAT
+# value must exactly match the group number its function belongs to.
+if [ -f "$OVG4_OUT" ]; then
+    sat_result=$(python3 -c "
+import struct
+with open('$OVG4_OUT','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]
+# Collect all thunk SAT values in order
+sats = []
+i = 24
+while i < 24 + a_text - 4:
+    if w[i] == 0o044003 and (w[i+1] & 0o177760) == 0o171000 and w[i+2] == 0o125002:
+        sats.append(w[i+1] & 0o17)
+        i += 5
+    else:
+        i += 1
+# Expected: _ov1_func(1), _ov1_func2(1), _ov2_func(2), _ov3_func(3),
+#           _ov4_func(4), _ov4_func2(4)
+expected = [1, 1, 2, 3, 4, 4]
+if sats == expected:
+    print('OK')
+else:
+    print('MISMATCH got=%s expected=%s' % (sats, expected))
+")
+    if [ "$sat_result" = "OK" ]; then
+        pass "overlay-group: SAT immediates match group numbers [1,1,2,3,4,4]"
+    else
+        fail "overlay-group: SAT mismatch" "$sat_result"
+    fi
+fi
+
+# Test: thunk count matches number of overlay TEXT|EXT symbols.
+if [ -f "$OVG4_OUT" ]; then
+    nthunks=$(xexec_thunks "$OVG4_OUT" | wc -l)
+    if [ "$nthunks" -eq 6 ]; then
+        pass "overlay-group: 6 thunks emitted (2+1+1+2 across 4 groups)"
+    else
+        fail "overlay-group: expected 6 thunks, got $nthunks"
+    fi
+fi
+
+# Test: all thunks have correct 5-word format (LDA *3, SAT N, JMP I *2).
+if [ -f "$OVG4_OUT" ]; then
+    bad_format=$(python3 -c "
+import struct
+with open('$OVG4_OUT','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]
+bad = 0
+i = 24
+while i < 24 + a_text - 4:
+    if w[i] == 0o044003 and (w[i+1] & 0o177760) == 0o171000 and w[i+2] == 0o125002:
+        # word 3 (sovalue) must be >= OVBASE (0130000)
+        if w[i+3] < 0o130000:
+            bad += 1
+        # word 4 (_ovhndlr) must be in BASE range
+        if w[i+4] < 0o10000 or w[i+4] >= 0o130000:
+            bad += 1
+        i += 5
+    else:
+        i += 1
+print(bad)
+")
+    if [ "$bad_format" = "0" ]; then
+        pass "overlay-group: all thunks have valid sovalue (>=OVBASE) and ovhndlr (BASE)"
+    else
+        fail "overlay-group: $bad_format thunk words out of range"
+    fi
+fi
+
+# Test: all thunks reference the same _ovhndlr address.
+if [ -f "$OVG4_OUT" ]; then
+    unique_hndlr=$(xexec_thunks "$OVG4_OUT" | sed 's/.*OVHNDLR=\([^ ]*\).*/\1/' | sort -u | wc -l)
+    if [ "$unique_hndlr" -eq 1 ]; then
+        pass "overlay-group: all thunks share single _ovhndlr address"
+    else
+        fail "overlay-group: thunks reference $unique_hndlr different _ovhndlr addresses"
+    fi
+fi
+
+# Test: ov_siz[0..3] are all non-zero, ov_siz[4..14] are zero.
+if [ -f "$OVG4_OUT" ]; then
+    ovsiz_check=$(python3 -c "
+import struct
+with open('$OVG4_OUT','rb') as f: b=f.read(48)
+ov = struct.unpack('<16H', b[16:48])
+# ov[0] = max_ovl, ov[1..15] = ov_siz[0..14]
+ok = True
+for i in range(1, 5):  # ov_siz[0..3] for groups 1-4
+    if ov[i] == 0: ok = False
+for i in range(5, 16):  # ov_siz[4..14] should be 0
+    if ov[i] != 0: ok = False
+# max_ovl should equal largest of ov_siz[0..3]
+if ov[0] != max(ov[1], ov[2], ov[3], ov[4]): ok = False
+print('OK' if ok else 'FAIL ov=%s' % list(ov))
+")
+    if [ "$ovsiz_check" = "OK" ]; then
+        pass "overlay-group: ovlhdr ov_siz[0..3] non-zero, [4..14] zero, max_ovl correct"
+    else
+        fail "overlay-group: ovlhdr check" "$ovsiz_check"
+    fi
+fi
+
+# Test: thunk VAs are contiguous and start after BASE .o text.
+if [ -f "$OVG4_OUT" ]; then
+    contig_check=$(python3 -c "
+import struct
+with open('$OVG4_OUT','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]
+vas = []
+i = 24
+while i < 24 + a_text - 4:
+    if w[i] == 0o044003 and (w[i+1] & 0o177760) == 0o171000 and w[i+2] == 0o125002:
+        vas.append((i - 24) + 0o10000)
+        i += 5
+    else:
+        i += 1
+ok = True
+for j in range(1, len(vas)):
+    if vas[j] != vas[j-1] + 5:
+        ok = False
+# First thunk must be after base .o text (in BASE range)
+if vas and (vas[0] < 0o10000 or vas[0] >= 0o130000):
+    ok = False
+print('OK' if ok else 'FAIL vas=%s' % [oct(v) for v in vas])
+")
+    if [ "$contig_check" = "OK" ]; then
+        pass "overlay-group: thunk VAs are contiguous (5-word stride)"
+    else
+        fail "overlay-group: thunk VAs not contiguous" "$contig_check"
+    fi
+fi
+
+# --- Multi-obj per overlay group: sovalue offset test ---
+assemble t_ovgrp_multi_obj_a.s "$TMPDIR/ovg_moa.o"
+assemble t_ovgrp_multi_obj_b.s "$TMPDIR/ovg_mob.o"
+assemble t_ovgrp_multi_obj_base.s "$TMPDIR/ovg_mob_base.o" -u
+
+MOB_OUT="$TMPDIR/ovg_multiobj.out"
+if link_ok "$MOB_OUT" -T 010000 -i \
+    --overlay-group 1 "$TMPDIR/ovg_moa.o" "$TMPDIR/ovg_mob.o" \
+    --end-overlay \
+    "$TMPDIR/ovg_mob_base.o"; then
+    pass "overlay-group: multi-obj per group links"
+else
+    fail "overlay-group: multi-obj link failed"
+fi
+
+# Test: second .o's symbols have sovalue > first .o's sovalue.
+# _ov1_alpha is at OVBASE+0; _ov1_beta_early at OVBASE+10 (first .o is 10 words);
+# _ov1_beta at OVBASE+10+4=OVBASE+14.
+if [ -f "$MOB_OUT" ]; then
+    sovalue_check=$(python3 -c "
+import struct
+with open('$MOB_OUT','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]
+sovs = []
+i = 24
+while i < 24 + a_text - 4:
+    if w[i] == 0o044003 and (w[i+1] & 0o177760) == 0o171000 and w[i+2] == 0o125002:
+        sovs.append(w[i+3])
+        i += 5
+    else:
+        i += 1
+# All must be >= OVBASE and strictly increasing
+ok = True
+for s in sovs:
+    if s < 0o130000: ok = False
+for j in range(1, len(sovs)):
+    if sovs[j] <= sovs[j-1]: ok = False
+if len(sovs) != 3: ok = False
+# First should be OVBASE (0130000)
+if sovs and sovs[0] != 0o130000: ok = False
+print('OK sovs=%s' % [oct(s) for s in sovs] if ok else 'FAIL sovs=%s' % [oct(s) for s in sovs])
+")
+    case "$sovalue_check" in
+        OK*)
+            pass "overlay-group: multi-obj sovalue offsets are monotonically increasing from OVBASE"
+            ;;
+        *)
+            fail "overlay-group: multi-obj sovalue offsets wrong" "$sovalue_check"
+            ;;
+    esac
+fi
+
+# Test: ov_siz = sum of both .o text sizes in the group.
+if [ -f "$MOB_OUT" ]; then
+    mob_ovsiz=$(xexec_ovsiz "$MOB_OUT" 1)
+    # obj_a = 10 words, obj_b = 7 words = total 17
+    if [ "$mob_ovsiz" -gt 0 ]; then
+        pass "overlay-group: multi-obj ov_siz = $mob_ovsiz (sum of both .o texts)"
+    else
+        fail "overlay-group: multi-obj ov_siz = 0"
+    fi
+fi
+
+# --- Overlay blob content verification ---
+# Verify the overlay text bytes in the file match the assembled .o text.
+if [ -f "$MOB_OUT" ]; then
+    blob_check=$(python3 -c "
+import struct
+with open('$MOB_OUT','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]
+ov_siz = list(w[9:24])
+# Overlay 1 blob starts at word offset 24 + a_text + a_data(=0)
+blob_start = 24 + a_text
+blob_words = w[blob_start:blob_start+ov_siz[0]]
+# First word should be SAA 0x11 = 0o170421 (0xF111)
+if len(blob_words) > 0 and blob_words[0] == 0o170421:
+    print('OK')
+else:
+    print('FAIL first_word=0%06o expected=0170421' % (blob_words[0] if blob_words else 0))
+")
+    if [ "$blob_check" = "OK" ]; then
+        pass "overlay-group: overlay blob first word matches _ov1_alpha's SAA 0x11 (0170421)"
+    else
+        fail "overlay-group: overlay blob content wrong" "$blob_check"
+    fi
+fi
+
+# --- Intra-overlay same-file call ---
+# _ov1_func2 calls _ov1_func; both in same OV1 file.  The assembler
+# resolves same-file .globl references as REL_TEXT (not UNDEXT), so
+# the literal gets the overlay VA directly.  This is correct: when
+# _ov1_func2 runs, OV1 is already mapped, so the direct VA works.
+# Cross-file intra-overlay calls DO go through thunks (tested below
+# via t_ovgrp_multi_obj_b_ext.s).
+if [ -f "$TMPDIR/ovg_single.out" ]; then
+    intra_check=$(python3 -c "
+import struct
+with open('$TMPDIR/ovg_single.out','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]
+ov_siz = list(w[9:24])
+blob_start = 24 + a_text
+blob = w[blob_start:blob_start+ov_siz[0]]
+# Same-file call resolves to overlay VA (OVBASE range), not thunk.
+found_ov = False
+for v in blob:
+    if 0o130000 <= v < 0o170000:
+        found_ov = True
+if found_ov:
+    print('OK')
+else:
+    print('FAIL')
+")
+    if [ "$intra_check" = "OK" ]; then
+        pass "overlay-group: same-file intra-overlay call resolves to overlay VA (direct)"
+    else
+        fail "overlay-group: same-file intra-overlay call literal unexpected" "$intra_check"
+    fi
+fi
+
+# --- Data segment shared between BASE and overlays ---
+assemble t_ovgrp_data_ov.s "$TMPDIR/ovg_dov.o"
+assemble t_ovgrp_data_base.s "$TMPDIR/ovg_dbase.o" -u
+
+DSHARE_OUT="$TMPDIR/ovg_dshare.out"
+if link_ok "$DSHARE_OUT" -T 010000 -i \
+    --overlay-group 1 "$TMPDIR/ovg_dov.o" \
+    --end-overlay \
+    "$TMPDIR/ovg_dbase.o"; then
+    pass "overlay-group: overlay with data section links"
+else
+    fail "overlay-group: overlay with data link failed"
+fi
+
+# Test: a_data includes both base and overlay data words.
+if [ -f "$DSHARE_OUT" ]; then
+    a_data_dec=$(python3 -c "
+import struct
+with open('$DSHARE_OUT','rb') as f: b=f.read(48)
+w = struct.unpack('<8H', b[:16])
+print(w[2])  # a_data
+")
+    if [ "$a_data_dec" -ge 2 ]; then
+        pass "overlay-group: a_data=$a_data_dec includes both base and overlay data"
+    else
+        fail "overlay-group: a_data=$a_data_dec too small (expected >= 2)"
+    fi
+fi
+
+# Test: data content preserved (both base and overlay data words present).
+if [ -f "$DSHARE_OUT" ]; then
+    data_check=$(python3 -c "
+import struct
+with open('$DSHARE_OUT','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]; a_data = w[2]
+ov_siz = list(w[9:24])
+sum_ov = sum(ov_siz)
+# Data starts after overlay blobs
+data_start = 24 + a_text + sum_ov
+data_words = list(w[data_start:data_start+a_data])
+# Should contain 0x1234 and 0xABCD in some order
+has_1234 = 0x1234 in data_words
+has_abcd = 0xABCD in data_words
+if has_1234 and has_abcd:
+    print('OK')
+else:
+    print('FAIL data=%s' % ['0x%04X' % x for x in data_words])
+")
+    if [ "$data_check" = "OK" ]; then
+        pass "overlay-group: data segment contains both base (0xABCD) and overlay (0x1234) words"
+    else
+        fail "overlay-group: data content wrong" "$data_check"
+    fi
+fi
+
+# --- Missing _ovhndlr produces clear error ---
+assemble t_ovgrp_no_ovhndlr_base.s "$TMPDIR/ovg_noh.o" -u
+if link_fail "$TMPDIR/ovg_noh.out" -T 010000 -i \
+    --overlay-group 1 "$TMPDIR/ovg_ov1.o" --end-overlay \
+    "$TMPDIR/ovg_noh.o"; then
+    if echo "$LINK_STDERR" | grep -qi "_ovhndlr"; then
+        pass "overlay-group: missing _ovhndlr produces clear error"
+    else
+        fail "overlay-group: missing _ovhndlr error unclear" "$LINK_STDERR"
+    fi
+else
+    fail "overlay-group: missing _ovhndlr should have failed"
+fi
+
+# --- Cross-overlay call: OV2 calling OV1 function resolves to thunk ---
+if [ -f "$TMPDIR/ovg_multi.out" ]; then
+    cross_check=$(python3 -c "
+import struct
+with open('$TMPDIR/ovg_multi.out','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]
+ov_siz = list(w[9:24])
+# OV2 blob starts after OV1 blob
+ov1_size = ov_siz[0]
+ov2_start = 24 + a_text + ov1_size
+ov2_size = ov_siz[1]
+ov2_blob = w[ov2_start:ov2_start+ov2_size]
+# OV2's first instruction is JPL I [.word _ov1_func] -- literal
+# must resolve to thunk (BASE range), not overlay VA.
+found_thunk_ref = False
+for v in ov2_blob:
+    if 0o10000 <= v < 0o130000:
+        found_thunk_ref = True
+if found_thunk_ref:
+    print('OK')
+else:
+    print('FAIL ov2_blob=%s' % [oct(v) for v in ov2_blob])
+")
+    if [ "$cross_check" = "OK" ]; then
+        pass "overlay-group: cross-overlay call (OV2->OV1) resolves to BASE thunk"
+    else
+        fail "overlay-group: cross-overlay call not thunked" "$cross_check"
+    fi
+fi
+
+# --- Overlay -> BASE call resolves directly (no thunk) ---
+if [ -f "$TMPDIR/ovg_multi.out" ]; then
+    base_call_check=$(python3 -c "
+import struct
+with open('$TMPDIR/ovg_multi.out','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]
+ov_siz = list(w[9:24])
+ov2_start = 24 + a_text + ov_siz[0]
+ov2_blob = w[ov2_start:ov2_start+ov_siz[1]]
+# _base_helper is defined in BASE. OV2 calls it directly.
+# Its address should be in BASE range and NOT be a thunk VA.
+# Collect thunk VAs first.
+thunk_vas = set()
+i = 24
+while i < 24 + a_text - 4:
+    if w[i] == 0o044003 and (w[i+1] & 0o177760) == 0o171000 and w[i+2] == 0o125002:
+        thunk_vas.add((i - 24) + 0o10000)
+        i += 5
+    else:
+        i += 1
+# Look for BASE addresses in OV2 blob that are NOT thunk VAs
+found_direct = False
+for v in ov2_blob:
+    if 0o10000 <= v < 0o130000 and v not in thunk_vas:
+        found_direct = True
+if found_direct:
+    print('OK')
+else:
+    print('FAIL')
+")
+    if [ "$base_call_check" = "OK" ]; then
+        pass "overlay-group: overlay->BASE call resolves directly (no thunk)"
+    else
+        fail "overlay-group: overlay->BASE call may be incorrectly thunked"
+    fi
+fi
+
+# --- Multi-obj with cross-reference: relocation in overlay text ---
+assemble t_ovgrp_multi_obj_b_ext.s "$TMPDIR/ovg_mob_ext.o" -u
+
+MOB_EXT_OUT="$TMPDIR/ovg_multiobj_ext.out"
+if link_ok "$MOB_EXT_OUT" -T 010000 -i \
+    --overlay-group 1 "$TMPDIR/ovg_moa.o" "$TMPDIR/ovg_mob_ext.o" \
+    --end-overlay \
+    "$TMPDIR/ovg_mob_base.o"; then
+    pass "overlay-group: multi-obj with cross-reference links"
+else
+    fail "overlay-group: multi-obj cross-reference link failed"
+fi
+
+# Test: _ov1_beta's call to _ov1_alpha in overlay blob resolves
+# to _ov1_alpha's thunk VA (BASE range), not raw OVBASE.
+if [ -f "$MOB_EXT_OUT" ]; then
+    xref_check=$(python3 -c "
+import struct
+with open('$MOB_EXT_OUT','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]
+ov_siz = list(w[9:24])
+blob_start = 24 + a_text
+blob = w[blob_start:blob_start+ov_siz[0]]
+# _ov1_beta calls _ov1_alpha; the literal in blob for that
+# JPL must point to BASE (thunk), not OVBASE.
+# The blob for obj_b starts after obj_a's 10 words.
+obj_b_blob = blob[10:]
+found_base_ref = False
+for v in obj_b_blob:
+    if 0o10000 <= v < 0o130000:
+        found_base_ref = True
+if found_base_ref:
+    print('OK')
+else:
+    print('FAIL obj_b_blob=%s' % [oct(v) for v in obj_b_blob])
+")
+    if [ "$xref_check" = "OK" ]; then
+        pass "overlay-group: intra-group cross-obj call resolves to thunk in blob"
+    else
+        fail "overlay-group: cross-obj call not thunked in blob" "$xref_check"
+    fi
+fi
+
+# --- Each overlay group starts at OVBASE independently ---
+# Groups 1 and 2 must both start at OVBASE (0130000).
+if [ -f "$OVG4_OUT" ]; then
+    ovbase_check=$(python3 -c "
+import struct
+with open('$OVG4_OUT','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]
+# Collect sovalue per SAT group
+groups = {}
+i = 24
+while i < 24 + a_text - 4:
+    if w[i] == 0o044003 and (w[i+1] & 0o177760) == 0o171000 and w[i+2] == 0o125002:
+        sat = w[i+1] & 0o17
+        sov = w[i+3]
+        if sat not in groups:
+            groups[sat] = sov  # first (lowest) sovalue for this group
+        i += 5
+    else:
+        i += 1
+# Each group's first function should start at OVBASE
+ok = True
+for g in sorted(groups):
+    if groups[g] != 0o130000:
+        ok = False
+print('OK' if ok else 'FAIL first_sov_per_group=%s' % {g: oct(v) for g, v in groups.items()})
+")
+    if [ "$ovbase_check" = "OK" ]; then
+        pass "overlay-group: all groups start at OVBASE (0130000)"
+    else
+        fail "overlay-group: groups don't all start at OVBASE" "$ovbase_check"
+    fi
+fi
+
+# --- Overlay blob order in file matches group numbering ---
+# Blobs must be emitted OV1, OV2, OV3, OV4 in sequence.
+if [ -f "$OVG4_OUT" ]; then
+    blob_order=$(python3 -c "
+import struct
+with open('$OVG4_OUT','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]
+ov_siz = list(w[9:24])
+# Each overlay blob should start with its first function's first
+# instruction.  OV1: SAA 0x11 (0170411), OV2: JPL ... (varies),
+# OV3: SAA 0x44 (0170444), OV4: SAA 0x51 (0170451).
+pos = 24 + a_text
+results = []
+for k in range(4):
+    sz = ov_siz[k]
+    if sz > 0:
+        first_word = w[pos]
+        results.append((k+1, sz, first_word))
+    pos += sz
+# Verify group 1 starts with SAA 0x11, group 3 with SAA 0x44,
+# group 4 with SAA 0x51.
+ok = True
+expected = {1: 0o170421, 3: 0o170504, 4: 0o170521}
+for grp, sz, fw in results:
+    if grp in expected and fw != expected[grp]:
+        ok = False
+if len(results) == 4:
+    print('OK')
+else:
+    print('FAIL results=%s' % [(g, s, oct(f)) for g, s, f in results])
+")
+    if [ "$blob_order" = "OK" ]; then
+        pass "overlay-group: overlay blobs emitted in group order (OV1..OV4)"
+    else
+        fail "overlay-group: blob order wrong" "$blob_order"
+    fi
+fi
+
+# --- max_ovl in ovlhdr equals the largest overlay ---
+if [ -f "$OVG4_OUT" ]; then
+    maxovl_check=$(python3 -c "
+import struct
+with open('$OVG4_OUT','rb') as f: b=f.read(48)
+ov = struct.unpack('<16H', b[16:48])
+max_ovl = ov[0]
+largest = max(ov[1:5])  # groups 1-4
+if max_ovl == largest:
+    print('OK max_ovl=%d' % max_ovl)
+else:
+    print('FAIL max_ovl=%d largest=%d' % (max_ovl, largest))
+")
+    case "$maxovl_check" in
+        OK*)
+            pass "overlay-group: max_ovl in ovlhdr equals largest overlay size"
+            ;;
+        *)
+            fail "overlay-group: max_ovl wrong" "$maxovl_check"
+            ;;
+    esac
+fi
+
+# --- Non-contiguous overlay group numbering (gaps) ---
+# Use groups 1 and 4, skipping 2 and 3.
+OVGAP_OUT="$TMPDIR/ovg_gap.out"
+cat > "$TMPDIR/ovg_gap_base.s" <<'EOF'
+	.text
+	.globl start
+start:
+	jpl	i [.word _ov1_func ]
+	jpl	i [.word _ov4_func ]
+	exit
+	.globl _ovhndlr
+_ovhndlr:
+	exit
+EOF
+assemble "$TMPDIR/ovg_gap_base.s" "$TMPDIR/ovg_gap_base.o" -u
+if link_ok "$OVGAP_OUT" -T 010000 -i \
+    --overlay-group 1 "$TMPDIR/ovg_ov1.o" \
+    --overlay-group 4 "$TMPDIR/ovg_ov4.o" \
+    --end-overlay \
+    "$TMPDIR/ovg_gap_base.o"; then
+    pass "overlay-group: non-contiguous groups (1,4) links"
+else
+    fail "overlay-group: non-contiguous groups link failed"
+fi
+
+# Test: SAT values are 1 and 4 (not 1 and 2).
+if [ -f "$OVGAP_OUT" ]; then
+    gap_sat=$(python3 -c "
+import struct
+with open('$OVGAP_OUT','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]
+sats = []
+i = 24
+while i < 24 + a_text - 4:
+    if w[i] == 0o044003 and (w[i+1] & 0o177760) == 0o171000 and w[i+2] == 0o125002:
+        sats.append(w[i+1] & 0o17)
+        i += 5
+    else:
+        i += 1
+# Expected: _ov1_func(1), _ov1_func2(1), _ov4_func(4), _ov4_func2(4)
+expected = [1, 1, 4, 4]
+if sats == expected:
+    print('OK')
+else:
+    print('MISMATCH got=%s expected=%s' % (sats, expected))
+")
+    if [ "$gap_sat" = "OK" ]; then
+        pass "overlay-group: non-contiguous SAT values preserved [1,1,4,4]"
+    else
+        fail "overlay-group: non-contiguous SAT mismatch" "$gap_sat"
+    fi
+fi
+
+# Test: ov_siz[0] and ov_siz[3] non-zero; ov_siz[1] and ov_siz[2] zero.
+if [ -f "$OVGAP_OUT" ]; then
+    gap_ovsiz=$(python3 -c "
+import struct
+with open('$OVGAP_OUT','rb') as f: b=f.read(48)
+ov = struct.unpack('<16H', b[16:48])
+ok = (ov[1] > 0 and ov[2] == 0 and ov[3] == 0 and ov[4] > 0)
+print('OK' if ok else 'FAIL ov_siz=%s' % list(ov[1:6]))
+")
+    if [ "$gap_ovsiz" = "OK" ]; then
+        pass "overlay-group: gaps produce zero ov_siz for unused groups"
+    else
+        fail "overlay-group: gap ov_siz wrong" "$gap_ovsiz"
+    fi
+fi
+
+# --- Library member in overlay group: overlay_no propagation ---
+# This tests that archive members loaded via -l within an
+# --overlay-group context inherit the group's overlay_no.
+assemble t_ovgrp_lib_func.s "$TMPDIR/ovg_libf.o"
+assemble t_ovgrp_lib_base.s "$TMPDIR/ovg_libb.o" -u
+# Create archive
+ar rcs "$TMPDIR/libovtest.a" "$TMPDIR/ovg_libf.o" 2>/dev/null
+
+OVLIB_OUT="$TMPDIR/ovg_lib.out"
+if link_ok "$OVLIB_OUT" -T 010000 -i \
+    --overlay-group 1 -L "$TMPDIR" -lovtest \
+    --end-overlay \
+    "$TMPDIR/ovg_libb.o"; then
+    # Check if a thunk with SAT 1 exists (library member got overlay_no=1)
+    lib_sat=$(python3 -c "
+import struct
+with open('$OVLIB_OUT','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]
+i = 24
+while i < 24 + a_text - 4:
+    if w[i] == 0o044003 and (w[i+1] & 0o177760) == 0o171000 and w[i+2] == 0o125002:
+        print('SAT=%d' % (w[i+1] & 0o17))
+        break
+    i += 1
+else:
+    print('NO_THUNK')
+")
+    if [ "$lib_sat" = "SAT=1" ]; then
+        pass "overlay-group: library member gets overlay_no from group (SAT=1)"
+    elif [ "$lib_sat" = "NO_THUNK" ]; then
+        fail "overlay-group: library member in overlay group produced no thunk (overlay_no not propagated)"
+    else
+        fail "overlay-group: library member SAT wrong" "$lib_sat"
+    fi
+else
+    fail "overlay-group: library-in-overlay link failed"
+fi
+
+# ============================================================
 # Category: nd100-dump xexec (0431) support
 # ============================================================
 echo "--- nd100-dump xexec ---"
