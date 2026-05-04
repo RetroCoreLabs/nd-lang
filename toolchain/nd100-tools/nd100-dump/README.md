@@ -1,8 +1,9 @@
 # nd100-dump
 
 A standalone inspector for ND-100 a.out16 object files and executables.
-Displays headers, symbols, relocation entries, string tables, and section
-contents in human-readable form.
+Supports all three a.out16 magic numbers: 0407 (OMAGIC), 0411 (split I/D),
+and 0431 (xexec auto-overlay). Displays headers, symbols, relocation entries,
+string tables, overlay headers, and section contents in human-readable form.
 
 ## Building
 
@@ -28,7 +29,7 @@ nd100-dump [-hsrtxua] file.o [file2.o ...]
 | `-u` | Show unresolved (undefined external) symbols only |
 | `-r` | Show relocation information for text and data sections |
 | `-t` | Show string table contents |
-| `-x` | Show octal/hex dump of text and data sections with symbol labels |
+| `-x` | Show octal/hex dump of text, overlay, and data sections with symbol labels |
 | `-a` | Show all (equivalent to `-hsrtx`) |
 
 Multiple files can be specified on the command line.
@@ -102,10 +103,44 @@ $ nd100-dump -x build/test_hello.out
     000255  062000  6400  |d.|
 ```
 
+**Inspect an xexec overlay executable:**
+```
+$ nd100-dump -h kernel.out
+
+=== HEADER ===
+  magic   = 0000431 (0x0119)
+  type    = executable, xexec overlay
+  a_text  =  1024 words  (2048 bytes)
+  ...
+
+=== OVERLAY HEADER ===
+  max_ovl  =     6 words  (12 bytes)
+  groups   =     1 non-empty
+  ov[ 1]   =     6 words  (   12 bytes)  VA 0130000 - 0130005
+  total    =     6 words  (   12 bytes)
+
+=== MEMORY LAYOUT ===
+  TEXT:  0000000 - 0001777  ( 1024 words) [I-space, BASE]
+  OV1:   0130000 - 0130005  (    6 words) [I-space, overlay]
+  DATA:  0000000 - 0000000  (    0 words) [D-space]
+```
+
 ## a.out16 File Format
 
 The ND-100 a.out16 format uses a 16-byte header with all sizes in 16-bit words.
-Fields are stored little-endian on disk. The file layout is:
+Fields are stored little-endian on disk.
+
+### Magic Numbers
+
+| Magic | Name | Description |
+|-------|------|-------------|
+| 0407 | OMAGIC | Combined text+data |
+| 0411 | Split I/D | Separate text and data address spaces |
+| 0431 | xexec | Auto-overlay with overlay header and per-group text sections |
+
+### File Layout (0407/0411)
+
+The standard file layout is:
 
 | Section | Offset | Size |
 |---------|--------|------|
@@ -118,6 +153,29 @@ Fields are stored little-endian on disk. The file layout is:
 | Data relocation | ... | a_data * 2 bytes |
 | Symbol table | ... | a_syms * 2 bytes |
 | String table | ... | variable |
+
+### File Layout (0431 xexec)
+
+Xexec files add a 16-word overlay header after the exec header, and overlay
+text sections between BASE text and data:
+
+| Section | Offset | Size |
+|---------|--------|------|
+| Header | 0 | 16 bytes (8 words) |
+| Overlay header | 16 | 32 bytes (16 words) |
+| BASE text segment | 48 | a_text * 2 bytes |
+| Overlay 1 text | ... | ov_siz[0] * 2 bytes |
+| Overlay 2 text | ... | ov_siz[1] * 2 bytes |
+| ... | ... | ... |
+| Data segment | ... | a_data * 2 bytes |
+| Text relocation | ... | a_text * 2 bytes |
+| Data relocation | ... | a_data * 2 bytes |
+| Symbol table | ... | a_syms * 2 bytes |
+| String table | ... | variable |
+
+The overlay header contains `max_ovl` (size of the largest overlay) followed
+by `ov_siz[0..14]` (per-group text sizes, 0 = absent). All overlay groups
+share the same VA window starting at OVBASE (0130000).
 
 ### Relocation Types
 

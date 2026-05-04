@@ -18,7 +18,7 @@
  *   -110       ND-110 instruction set mode
  *
  * Supported file formats:
- *   - a.out16:  ND-100 object files and executables (magic 0407/0411/0431)
+ *   - a.out16:  ND-100 object files and executables (magic 0407/0411/0431 xexec)
  *   - BPUN:     Bootstrap punch files (ASCII preamble + binary data)
  *   - Raw:      Plain binary files (16-bit words, little-endian)
  *

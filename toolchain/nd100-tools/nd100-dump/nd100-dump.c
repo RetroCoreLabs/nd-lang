@@ -2,7 +2,8 @@
  * nd100-dump - ND-100 a.out16 file inspector
  *
  * Displays metadata from ND-100 object files and executables
- * in the a.out16 format produced by the ND-100 assembler and linker.
+ * in the a.out16 format (magic 0407, 0411, 0431) produced by the
+ * ND-100 assembler and linker.
  *
  * Usage: nd100-dump [-hsrtxua] file.o [file2.o ...]
  *   -h  Show header and file layout (default)

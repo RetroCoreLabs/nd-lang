@@ -6,7 +6,7 @@ branch target resolution, relocation annotations, and MON call identification.
 
 Supports three input formats:
 
-- **a.out16** - Object files and executables produced by the ND-100 assembler and linker
+- **a.out16** - Object files and executables (magic 0407, 0411, 0431 xexec) produced by the ND-100 assembler and linker
 - **BPUN** - Bootstrap punch files (standard and FloMon floppy boot sectors)
 - **Raw binary** - Plain 16-bit little-endian word files
 
@@ -111,11 +111,38 @@ $ nd100-dis -a -s 10 -n 5 program.out
 $ nd100-dis -110 nd110_code.bin
 ```
 
+**Disassemble an xexec overlay executable:**
+```
+$ nd100-dis -a -S kernel.out
+
+; nd100-dis: kernel.out (a.out16 xexec overlay executable)
+; entry: 010000
+; text: 1024 words, data: 0 words, bss: 0 words
+; overlays: 1 group(s), max_ovl: 6 words
+;   ov1: 6 words at 130000
+
+start:
+000000  135005  	JPL I 5
+...
+000007  044003  	LDA 3
+000010  171001  	SAT 1
+000011  125002  	JMP I 2
+
+; --- overlay 1 text (VA 0130000) ---
+_ov1_func:
+130000  170421  	SAA 21
+130001  146142  	EXIT
+```
+
+Overlay sections are disassembled at their virtual address (OVBASE = 0130000)
+with symbol labels. Thunk stubs in BASE text are visible as LDA/SAT/JMP
+sequences.
+
 ## File Format Detection
 
 nd100-dis automatically detects the input format:
 
-1. **a.out16** - First two bytes match magic number 0407 (octal)
+1. **a.out16** - First two bytes match magic number 0407, 0411, or 0431 (octal)
 2. **BPUN** - ASCII preamble containing octal digits and `/` delimiter, terminated by `!`.
    Handles both standard BPUN files and FloMon floppy boot sectors (where each byte
    is padded with a leading 0x00 byte)
@@ -135,6 +162,7 @@ nd100-dis automatically detects the input format:
   covering RTC, ND500, LP, CON, PTR, SMD, and FLP controllers
 - **Relocation comments** - Object file relocation types shown for each relocated word
 - **Data segment** - Displayed as `.word` directives with ASCII characters in comments
+- **Overlay sections** - xexec (0431) overlay text disassembled at OVBASE VA with symbol labels
 
 ## ND-100 vs ND-110
 
@@ -153,9 +181,9 @@ differ between the two processors:
 make test
 ```
 
-Runs 25 tests covering memory reference instructions, branch targets, symbol labels,
+Runs 33 tests covering memory reference instructions, branch targets, symbol labels,
 raw binary mode, address display, number formats, range limiting, relocation display,
-file output, and ND-110 mode.
+file output, ND-110 mode, and xexec overlay format handling.
 
 ## Related Tools
 
