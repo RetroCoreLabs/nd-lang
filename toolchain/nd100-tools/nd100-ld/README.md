@@ -11,6 +11,7 @@ A linker for the Norsk Data ND-100 minicomputer, targeting the a.out16 object fi
 - Two-pass linking with global symbol resolution
 - BSD archive (`.a`) library support with `-l` and `-L`
 - Relocatable output (`-r`) for incremental linking
+- Auto-overlay linking (`--overlay-group`) with xexec (0431) output and thunk generation
 - Common symbol allocation in BSS
 - Map file generation for debugging (`.map` and `.srcmap` for the nd100x emulator)
 - Extended `.srcmap` with C debug info (functions, parameters, local variables) from STABS
@@ -55,7 +56,7 @@ make test
 cd tests && ./run_tests.sh
 ```
 
-The test suite covers single-file linking, multi-file linking, library resolution, relocatable output round-trips, symbol stripping, relocation types, and common symbol allocation.
+The test suite (119 tests) covers single-file linking, multi-file linking, library resolution, relocatable output round-trips, symbol stripping, relocation types, common symbol allocation, xexec overlay linking, thunk generation, and nd100-dump xexec support.
 
 ## Project Structure
 

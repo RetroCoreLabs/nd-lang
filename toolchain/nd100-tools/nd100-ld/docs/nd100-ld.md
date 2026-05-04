@@ -113,6 +113,53 @@ resolution.
     specific archive member from a library even when no object file
     references it.  Maximum 64 forced symbols.
 
+### Auto-Overlay (xexec)
+
+**--xexec**
+:   Produce an xexec (magic 0431) overlay executable.  Implied
+    automatically by `--overlay-group`.  The output contains a 16-word
+    overlay header after the exec header, and per-group overlay text
+    sections between BASE text and data.
+
+**--overlay-group** *N*
+:   Begin an overlay group numbered *N* (1..15).  All object files
+    and libraries following this flag are assigned to overlay group *N*.
+    Their text segments are placed at OVBASE (0130000) in the overlay
+    window rather than in BASE text.
+
+    For each TEXT|EXT symbol defined in an overlay group, the linker
+    auto-generates a 5-word thunk stub in BASE text.  All references
+    to the overlay function resolve to the thunk, not the overlay VA.
+    The thunk loads the function's overlay VA and group number, then
+    jumps to `_ovhndlr` which is responsible for mapping the correct
+    overlay group before transferring control.
+
+    Requires `_ovhndlr` to be defined in a BASE object file.
+
+    Thunk format (5 words):
+    ```
+    LDA *3          ; A = overlay function VA (from inline literal)
+    SAT N           ; T = overlay group number
+    JMP I *2        ; jump to _ovhndlr (indirect through next word)
+    .word <ov_va>   ; target function VA in overlay window
+    .word <_ovhndlr>; overlay handler address
+    ```
+
+**--end-overlay**
+:   End the current overlay group.  Object files following this flag
+    are assigned to BASE (overlay group 0).  May appear multiple times
+    to interleave BASE and overlay files.
+
+    Example:
+    ```
+    nd100-ld --xexec -i -T 010000 -o kernel.out \
+        base.o startup.o \
+        --overlay-group 1 ov1_a.o ov1_b.o \
+        --overlay-group 2 ov2_a.o \
+        --end-overlay \
+        post_overlay.o -L lib -lc
+    ```
+
 ### Diagnostics
 
 **-m**

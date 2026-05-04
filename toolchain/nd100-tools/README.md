@@ -20,7 +20,7 @@ The host tools (nd100-ld, nd100-dump, nd100-dis) build with any standard C compi
 |------|--------------|--------------------|
 | C preprocessor (PCC) | `~/repos/nd100-pcc/cc/cpp/nd100-nd-bsd-cpp` | `ND100_CPP` |
 | C compiler (PCC) | `~/repos/nd100-pcc/cc/ccom/nd100-nd-bsd-ccom` | `ND100_CC` |
-| Assembler | `~/repos/norsk_data/nd100-as/as` | `ND100_AS` |
+| Assembler | `nd100-as` (from PATH, or `~/repos/norsk_data/nd100-as/nd100-as`) | `ND100_AS` |
 | Emulator | `~/repos/nd100x/build/bin/nd100x` | `ND100_EMU` |
 
 ## Building
