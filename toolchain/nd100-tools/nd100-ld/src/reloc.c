@@ -90,6 +90,34 @@ apply_segment(uint16_t *words, uint16_t *relocs, int nwords,
 
         case REL_TEXT:
             delta = obj->text_base;
+            /*
+             * For overlay objects: DATA section TEXT-type references
+             * need thunk VA substitution.  Without this, function
+             * pointers in struct initializers (e.g., struct fileops)
+             * get the overlay VA instead of the thunk VA.  Calls
+             * through such pointers jump into the overlay window
+             * without dispatch, causing crashes when the wrong
+             * overlay is mapped.
+             *
+             * Look up the resolved address in the symbol table.
+             * If it matches a thunked symbol's sovalue, substitute
+             * with the thunk VA.
+             */
+            if (obj->overlay_no != 0 &&
+                segname[0] == 'd') {  /* "data" segment */
+                uint16_t target = (uint16_t)(word + delta);
+                extern struct ld_symbol *sym_lookup_by_sovalue(uint16_t);
+                struct ld_symbol *sp = sym_lookup_by_sovalue(target);
+                if (sp) {
+                    delta = sp->value - word;
+                    if (trace_flag)
+                        fprintf(stderr, "  %s: data[%d]: TEXT->thunk "
+                                "'%s' sovalue=0%o -> thunk=0%o\n",
+                                obj->filename, i, sp->name,
+                                (unsigned)target,
+                                (unsigned)sp->value);
+                }
+            }
             break;
 
         case REL_DATA:

@@ -48,6 +48,26 @@ sym_lookup(const char *name)
 }
 
 /*
+ * Lookup a symbol by its overlay sovalue (original overlay VA).
+ * Used to find thunk VA for function pointers in DATA sections.
+ * Returns the symbol with matching sovalue, or NULL.
+ */
+struct ld_symbol *
+sym_lookup_by_sovalue(uint16_t sovalue)
+{
+    int i;
+    struct ld_symbol *sp;
+
+    for (i = 0; i < SYM_HTSIZE; i++) {
+        for (sp = hashtab[i]; sp; sp = sp->next) {
+            if (sp->overlay_no != 0 && sp->sovalue == sovalue)
+                return sp;
+        }
+    }
+    return NULL;
+}
+
+/*
  * Create a new symbol entry and insert into the hash table.
  */
 static struct ld_symbol *

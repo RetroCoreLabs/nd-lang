@@ -49,6 +49,10 @@ void sym_init(void);
 /* Look up a symbol by name.  Returns NULL if not found. */
 struct ld_symbol *sym_lookup(const char *name);
 
+/* Look up a symbol by its overlay sovalue (original overlay VA).
+ * Used to find thunk VA for DATA section function pointer fixups. */
+struct ld_symbol *sym_lookup_by_sovalue(uint16_t sovalue);
+
 /*
  * Enter or update a symbol in the global table.
  *
