@@ -10,48 +10,13 @@ _test:
 L255:
 L251:
 L252:
-	lda [.word 0162000]		# opltype
-	rclr dx
-	copy sa dt
-	saa 024		# opltype char con
-	jpl i [.word cptr_add ]
-	stt ,b -4
-	stx ,b -3
 	jpl i [.word _f]
-	sat 0377
-	rand st da
-	ldt ,b -4
-	ldx ,b -3
-	sbyt
-	lda [.word 0162000]		# opltype
-	rclr dx
-	copy sa dt
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	lbyt
-	copy sa dt
-	stt ,b -5		# reg-mem int 
+	sta i [.word 0162012]		# reg-mem int 
+	lda i [.word 0162012]		# opltype name
+	sta ,b -3		# reg-mem int 
 	jmp i [.word L253 ]
 L253:
-	lda ,b -5		# opltype oreg
+	lda ,b -3		# opltype oreg
 	jmp i [.word cret ]
 	.globl _f
 _f:

@@ -1,0 +1,65 @@
+	.file "645_char_absaddr_compare.c"
+	.text
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L250
+L253:
+L249:
+L250:
+	stz i [.word 0101]		# 0->mem int
+	saa 05		# opltype char con
+	sta i [.word 0100]		# reg-mem int 
+	lda i [.word 0101]		# opltype name
+	skp da ueq 0
+	jmp i [.word L255 ]
+	jmp L252
+L252:
+	saa 01		# opltype char con
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L251 ]
+L255:
+	saa 052		# opltype char con
+	sta i [.word 0101]		# reg-mem int 
+	ldt i [.word 0101]		# opltype name
+	saa 052		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L257 ]
+	jmp L254
+L254:
+	saa 02		# opltype char con
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L251 ]
+L257:
+	saa 052		# opltype char con
+	sta i [.word 0102]		# reg-mem int 
+	ldt i [.word 0101]		# opltype name
+	lda i [.word 0102]		# opltype name
+	skp dt ueq sa
+	jmp i [.word L259 ]
+	jmp L256
+L256:
+	saa 03		# opltype char con
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L251 ]
+L259:
+	saa 012		# opltype char con
+	sta i [.word 0101]		# reg-mem int 
+	ldt i [.word 0101]		# opltype name
+	lda i [.word 0102]		# opltype name
+	skp dt mgre sa
+	jmp i [.word L261 ]
+	jmp L258
+L258:
+	saa 04		# opltype char con
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L251 ]
+L261:
+	stz ,b -3		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]

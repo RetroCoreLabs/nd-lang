@@ -861,6 +861,52 @@ clocal(P1ND *p)
 				extract_to_temp(&l->n_left);
 			}
 		}
+		/*
+		 * Char struct member at constant address:
+		 * UMUL(PLUS(PCONV(ICON base), ICON byte_off)) type CHAR/UCHAR
+		 * On ND-100 ALCHAR=16 so struct char members are word-aligned
+		 * (byte_off is always even).  Fold to UMUL(ICON word_addr)
+		 * typed UNSIGNED so codegen uses direct sta/lda instead of
+		 * going through the charptr (T:X, sbyt/lbyt) path.
+		 */
+		t = p->n_type;
+		if ((t == CHAR || t == UCHAR) &&
+		    p->n_left->n_op == PLUS) {
+			/* UMUL(PLUS(PCONV(ICON base), ICON byte_off)) */
+			P1ND *pl = p->n_left;
+			P1ND *pll = pl->n_left;
+			P1ND *plr = pl->n_right;
+			if (pll->n_op == PCONV &&
+			    pll->n_left->n_op == ICON &&
+			    pll->n_left->n_sp == NULL &&
+			    plr->n_op == ICON &&
+			    plr->n_sp == NULL &&
+			    (getlval(plr) & 1) == 0) {
+				CONSZ waddr = getlval(pll->n_left) +
+				    getlval(plr) / 2;
+				p1nfree(pll->n_left);
+				p1nfree(pll);
+				p1nfree(plr);
+				pl->n_op = ICON;
+				pl->n_left = NULL;
+				pl->n_right = NULL;
+				slval(pl, waddr);
+				pl->n_sp = NULL;
+				pl->n_type = INCREF(UNSIGNED);
+				p->n_type = UNSIGNED;
+			}
+		} else if ((t == CHAR || t == UCHAR) &&
+		    p->n_left->n_op == PCONV) {
+			/* UMUL(PCONV(ICON base)) -- char at offset 0 */
+			P1ND *pv = p->n_left;
+			P1ND *ic = pv->n_left;
+			if (ic->n_op == ICON && ic->n_sp == NULL) {
+				ic->n_type = INCREF(UNSIGNED);
+				p->n_left = ic;
+				p->n_type = UNSIGNED;
+				p1nfree(pv);
+			}
+		}
 		break;
 
 	case FORCE:
