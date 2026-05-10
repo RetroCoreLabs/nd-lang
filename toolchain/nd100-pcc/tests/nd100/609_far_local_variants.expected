@@ -810,7 +810,8 @@ L445:
 	.comm L467,06
 	.local L469
 	.comm L469,06
-	.comm LL460_ovf,02
+	.local LL460_ovf
+	.comm LL460_ovf,03
 	.globl _t15
 _t15:
 	ldt [.word 0177 ]

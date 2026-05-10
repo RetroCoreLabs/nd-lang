@@ -1,0 +1,239 @@
+	.file "660_spill_near_survives_far.c"
+	.text
+	.globl _use_val
+_use_val:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L252
+L255:
+L251:
+L252:
+	lda ,b 2		# opltype oreg
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.local L269
+	.comm L269,0170
+	.local LL260_ovf
+	.comm LL260_ovf,015
+	.globl _test_near_far
+_test_near_far:
+	ldt [.word 0177 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 0177
+	jmp L262
+L263:
+L259:
+L262:
+	saa 0144		# opltype char con
+	sta i [.word LL260_ovf+06]		# reg-mem int 
+	lda [.word 0310]
+	jmp L264
+L264:
+	# opltype char con
+	sta i [.word LL260_ovf+05]		# reg-mem int 
+	lda [.word 0454]		# opltype
+	sta i [.word LL260_ovf+04]		# reg-mem int 
+	lda [.word 0620]		# opltype
+	sta i [.word LL260_ovf+03]		# reg-mem int 
+	lda [.word 0764]		# opltype
+	sta i [.word LL260_ovf+02]		# reg-mem int 
+	stz i [.word LL260_ovf+01]		# 0->mem int
+L265:
+	ldt i [.word LL260_ovf+01]		# opltype oreg
+	saa 0170		# opltype char con
+	skp dt lst sa
+	jmp i [.word L267 ]
+	jmp L266
+L266:
+	ldx [.word L269]		# opltype
+	lda i [.word LL260_ovf+01]		# opltype oreg
+	radd sa dx	# opsimp
+	lda i [.word LL260_ovf+01]		# opltype oreg
+	ldt ,b 2		# opltype oreg
+	radd st da	# opsimp
+	sta ,x 0		# reg-mem int 
+	lda i [.word LL260_ovf+01]		# opltype oreg
+	aaa 01
+	sta i [.word LL260_ovf+01]		# reg-mem int 
+	jmp i [.word L265 ]
+L267:
+	ldt i [.word LL260_ovf+06]		# opltype oreg
+	saa 0144		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L271 ]
+	jmp L268
+L268:
+	saa 01		# opltype char con
+	sta i [.word LL260_ovf+00]		# reg-mem int 
+	jmp i [.word L261 ]
+L271:
+	ldt i [.word LL260_ovf+05]		# opltype oreg
+	lda [.word 0310]
+	jmp L270
+L270:
+	# opltype char con
+	skp dt ueq sa
+	jmp i [.word L273 ]
+	jmp L272
+L272:
+	saa 02		# opltype char con
+	sta i [.word LL260_ovf+00]		# reg-mem int 
+	jmp i [.word L261 ]
+L273:
+	lda [.word 01 ]
+	copy sa dd
+	lda [.word 01]
+	jmp L274
+L274:
+	std i [.word LL260_ovf+07]
+	# reg-mem long
+	ldt i [.word LL260_ovf+04]		# opltype oreg
+	lda [.word 0454]		# opltype
+	skp dt ueq sa
+	jmp i [.word L275 ]
+	jmp L276
+L276:
+	saa 03		# opltype char con
+	sta i [.word LL260_ovf+00]		# reg-mem int 
+	jmp i [.word L261 ]
+L275:
+	ldt i [.word LL260_ovf+03]		# opltype oreg
+	lda [.word 0620]		# opltype
+	skp dt ueq sa
+	jmp i [.word L277 ]
+	jmp L278
+L278:
+	saa 04		# opltype char con
+	sta i [.word LL260_ovf+00]		# reg-mem int 
+	jmp i [.word L261 ]
+L277:
+	lda i [.word L269]		# opltype name
+	ldt i [.word L269+074]		# opltype name
+	radd st da	# opsimp
+	ldt i [.word L269+0167]		# opltype name
+	radd st da	# opsimp
+	sta i [.word _g_val]		# reg-mem int 
+	ldt i [.word LL260_ovf+02]		# opltype oreg
+	lda [.word 0764]		# opltype
+	skp dt ueq sa
+	jmp i [.word L279 ]
+	jmp L280
+L280:
+	saa 05		# opltype char con
+	sta i [.word LL260_ovf+00]		# reg-mem int 
+	jmp i [.word L261 ]
+L279:
+	ldt i [.word LL260_ovf+06]		# opltype oreg
+	saa 0144		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L281 ]
+	jmp L282
+L282:
+	saa 06		# opltype char con
+	sta i [.word LL260_ovf+00]		# reg-mem int 
+	jmp i [.word L261 ]
+L281:
+	lda [.word 01747]		# opltype
+	sta i [.word LL260_ovf+06]		# reg-mem int 
+	lda [.word 01570]		# opltype
+	sta i [.word LL260_ovf+05]		# reg-mem int 
+	ldt i [.word L269]		# opltype name
+	lda ,b 2		# opltype oreg
+	skp dt ueq sa
+	jmp i [.word L283 ]
+	jmp L284
+L284:
+	saa 07		# opltype char con
+	sta i [.word LL260_ovf+00]		# reg-mem int 
+	jmp i [.word L261 ]
+L283:
+	ldt i [.word L269+0167]		# opltype name
+	lda ,b 2		# opltype oreg
+	aaa 0167
+	skp dt ueq sa
+	jmp i [.word L285 ]
+	jmp L286
+L286:
+	saa 010		# opltype char con
+	sta i [.word LL260_ovf+00]		# reg-mem int 
+	jmp i [.word L261 ]
+L285:
+	ldd i [.word LL260_ovf+07]
+	ldt [.word 01]
+	ldx [.word 01 ]
+	jmp L288
+L288:
+	skp dd eql sx
+	jmp i [.word L290 ]
+	skp da ueq st
+	jmp i [.word L287 ]
+	jmp L292
+L290:
+L292:
+	saa 011		# opltype char con
+	sta i [.word LL260_ovf+00]		# reg-mem int 
+	jmp i [.word L261 ]
+L287:
+	lda i [.word L269+062]		# opltype name
+	sta ,b -128
+	jpl i [.word _use_val]
+	ldt i [.word LL260_ovf+04]		# opltype oreg
+	lda [.word 0454]		# opltype
+	skp dt ueq sa
+	jmp i [.word L289 ]
+	jmp L294
+L294:
+	saa 012		# opltype char con
+	sta i [.word LL260_ovf+00]		# reg-mem int 
+	jmp i [.word L261 ]
+L289:
+	ldt i [.word LL260_ovf+03]		# opltype oreg
+	lda [.word 0620]		# opltype
+	skp dt ueq sa
+	jmp i [.word L291 ]
+	jmp L296
+L296:
+	saa 013		# opltype char con
+	sta i [.word LL260_ovf+00]		# reg-mem int 
+	jmp i [.word L261 ]
+L291:
+	ldt i [.word LL260_ovf+02]		# opltype oreg
+	lda [.word 0764]		# opltype
+	skp dt ueq sa
+	jmp i [.word L293 ]
+	jmp L298
+L298:
+	saa 014		# opltype char con
+	sta i [.word LL260_ovf+00]		# reg-mem int 
+	jmp i [.word L261 ]
+L293:
+	stz i [.word LL260_ovf+00]		# 0->mem int
+	jmp i [.word L261 ]
+L261:
+	lda i [.word LL260_ovf+00]		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L300
+L301:
+L297:
+L300:
+	saa 01		# opltype char con
+	sta ,b -63
+	jpl i [.word _test_near_far]
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L299 ]
+L299:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.comm _g_val,01

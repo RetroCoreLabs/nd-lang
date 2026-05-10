@@ -347,7 +347,8 @@ L311:
 	.comm L327,011
 	.local L329
 	.comm L329,011
-	.comm LL322_ovf,04
+	.local LL322_ovf
+	.comm LL322_ovf,05
 	.globl _t6
 _t6:
 	ldt [.word 0177 ]
@@ -626,7 +627,8 @@ L387:
 	.comm L415,010
 	.local L417
 	.comm L417,010
-	.comm LL400_ovf,023
+	.local LL400_ovf
+	.comm LL400_ovf,024
 	.globl _t10
 _t10:
 	ldt [.word 0177 ]

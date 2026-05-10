@@ -2,7 +2,8 @@
 	.local L263
 	.comm L263,0200
 	.text
-	.comm LL252_ovf,016
+	.local LL252_ovf
+	.comm LL252_ovf,017
 	.globl _main
 _main:
 	ldt [.word 0177 ]

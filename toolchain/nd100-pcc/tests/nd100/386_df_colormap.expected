@@ -106,7 +106,8 @@ L302:
 	.comm L315,01
 	.local L323
 	.comm L323,0164
-	.comm LL310_ovf,013
+	.local LL310_ovf
+	.comm LL310_ovf,014
 	.globl _ufs_df
 _ufs_df:
 	ldt [.word 0177 ]

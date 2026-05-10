@@ -4,7 +4,8 @@
 	.local L263
 	.comm L263,031
 	.text
-	.comm LL250_ovf,017
+	.local LL250_ovf
+	.comm LL250_ovf,020
 	.globl _test
 _test:
 	ldt [.word 0177 ]

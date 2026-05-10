@@ -116,21 +116,30 @@ deflab(int label)
 
 /*
  * Emit `op ,b N' (lda/sta/ldd/std/etc) with spill awareness.
- * If N is in the 8-bit displacement range, emit directly.
- * Otherwise, when spill is active, redirect to the static
+ * When spill is active, check if the offset falls in the far
+ * zone (beyond spill_near_limit) and redirect to the static
  * overflow .bss area via Mode 2 indirect P-relative.
+ * Otherwise, if N is in the 8-bit displacement range, emit
+ * direct B-relative addressing.
+ *
  * Bug #105 follow-up: ZW STASG and other emit sites that
  * directly printed `,b %d' bypassed adrput's spill check.
+ *
+ * Bug #107: the spill check MUST come before the 8-bit range
+ * check.  With NNN clamped to 127, far-zone offsets (e.g. -124
+ * with spill_near_limit=106) fit in 8 bits but must still be
+ * redirected to _ovf.  The old order emitted direct ,b for
+ * these offsets, clobbering the wrong stack locations.
  */
 static void
 emit_b_op(const char *op, int boff)
 {
-	if (boff >= -128 && boff <= 127) {
-		printf("\t%s ,b %d\n", op, boff);
-	} else if (spill_active && boff < -(spill_near_limit)) {
+	if (spill_active && boff < -(spill_near_limit)) {
 		int adj = spill_p2max + boff;
 		printf("\t%s i [.word " STABLBL "_ovf+0%o]\n",
 		    op, spill_label, adj);
+	} else if (boff >= -128 && boff <= 127) {
+		printf("\t%s ,b %d\n", op, boff);
 	} else {
 		comperr("emit_b_op: %s offset %d out of range "
 		    "(spill_active=%d, near_limit=%d)",
@@ -189,8 +198,17 @@ prologue(struct interpass_prolog *ipp)
 			spill_near_limit = 127 - argsz;
 		}
 		overflow = p2maxautooff - spill_near_limit;
+		/*
+		 * Add 1 extra word for double-word instructions
+		 * (std/ldd) at the boundary.  std at adj=overflow-1
+		 * stores A to _ovf+(overflow-1) and D to _ovf+overflow.
+		 * Without this, D overwrites the next BSS symbol.
+		 */
+		overflow += 1;
 		spill_active = 1;
 
+		printf("	.local " STABLBL "_ovf\n",
+		    spill_label);
 		printf("	.comm " STABLBL "_ovf,0%o\n",
 		    spill_label, overflow);
 
@@ -1253,8 +1271,7 @@ zzzcode(NODE *p, int c)
 					printf("\tlda i [.word ");
 					conput(stdout, rp);
 					printf(" ]\n");
-					printf("\tsta ,b %d\n",
-					    dst_off + i);
+					emit_b_op("sta", dst_off + i);
 				}
 				setlval(rp, lv_save);
 			}
@@ -1316,6 +1333,22 @@ zzzcode(NODE *p, int c)
 				 * dereference.  Use two-phase copy
 				 * through scratch area at stkcallpos
 				 * (same approach as ZW).  Bug #102/#103.
+				 *
+				 * Bug #107: the scratch area at
+				 * stkcallpos has at most argsz+1
+				 * words before it overlaps near-zone
+				 * locals.  For structs that exceed
+				 * the safe limit, use a 2-word-only
+				 * scratch approach that stores just
+				 * the source and dest pointers.
+				 */
+				int argsz = maxargsz < 8 ? 8 : maxargsz;
+				int safe_scratch = argsz + 1;
+
+				if (sz + 1 <= safe_scratch) {
+				/*
+				 * Small struct: fits in scratch gap.
+				 * Use the fast two-phase copy.
 				 *
 				 * Scratch layout: [0..sz-1] = struct
 				 * words, [sz] = saved dest ptr (if
@@ -1396,6 +1429,79 @@ zzzcode(NODE *p, int c)
 						    dst_off + i);
 					}
 				}
+
+				} else {
+				/*
+				 * Bug #107: Large struct that exceeds
+				 * safe scratch.  Use 2-word scratch
+				 * (source and dest pointers only) and
+				 * word-by-word copy alternating X
+				 * between source and dest.  Uses D
+				 * as value register during transfer.
+				 */
+				int sp, dp;
+
+				/* Resolve source pointer */
+				if (src_direct) {
+					/*
+					 * Source is direct B-relative:
+					 * no pointer deref needed.
+					 * Use emit_b_op (preserves X).
+					 */
+					sp = -1;
+				} else {
+					if (src_base == RegB) {
+						emit_b_op("lda", src_off);
+					} else {
+						printf("\tcopy s%c da\n",
+						    rnames[src_base][0]);
+					}
+					printf("\tsta ,b %d\n",
+					    stkcallpos);
+					sp = 0;
+				}
+
+				/* Resolve dest pointer */
+				if (dst_direct) {
+					dp = -1;
+				} else {
+					if (dst_base == RegB) {
+						emit_b_op("lda", dst_off);
+					} else {
+						printf("\tcopy s%c da\n",
+						    rnames[dst_base][0]);
+					}
+					printf("\tsta ,b %d\n",
+					    stkcallpos + 1);
+					dp = 1;
+				}
+
+				for (i = 0; i < sz; i++) {
+					/* Load source word */
+					if (sp < 0) {
+						emit_b_op("lda",
+						    src_off + i);
+					} else {
+						printf("\tlda ,b %d\n",
+						    stkcallpos);
+						printf("\tcopy sa dx\n");
+						printf("\tlda ,x %d\n", i);
+					}
+					/* Store to dest */
+					if (dp < 0) {
+						emit_b_op("sta",
+						    dst_off + i);
+					} else {
+						printf("\tcopy sa dd\n");
+						printf("\tlda ,b %d\n",
+						    stkcallpos + 1);
+						printf("\tcopy sa dx\n");
+						printf("\tcopy sd da\n");
+						printf("\tsta ,x %d\n", i);
+					}
+				}
+
+				}
 			}
 		}
 		break;
@@ -1403,6 +1509,7 @@ zzzcode(NODE *p, int c)
 	case 'W': /* efcode struct copy: both sides hold pointers to struct */
 		{
 			int sz, i, src_ptr_off, dst_ptr_off;
+			int argsz_w, safe_w;
 
 			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
 			if (ap == NULL)
@@ -1414,26 +1521,56 @@ zzzcode(NODE *p, int c)
 			/* Right is OREG: B-relative temp holding src ptr */
 			src_ptr_off = (int)getlval(getlr(p, 'R'));
 
-			/* Phase 1: deref source ptr, copy to scratch area */
-			emit_b_op("lda", src_ptr_off);
-			printf("\tcopy sa dx\n");
-			{
-				int xbase = 0;
-				for (i = 0; i < sz; i++) {
-					emit_lda_x(i, &xbase);
-					printf("\tsta ,b %d\n",
-					    stkcallpos + i);
+			argsz_w = maxargsz < 8 ? 8 : maxargsz;
+			safe_w = argsz_w + 1;
+
+			if (sz <= safe_w) {
+				/*
+				 * Small struct: fits in scratch gap.
+				 * Two-phase copy through scratch.
+				 */
+				emit_b_op("lda", src_ptr_off);
+				printf("\tcopy sa dx\n");
+				{
+					int xbase = 0;
+					for (i = 0; i < sz; i++) {
+						emit_lda_x(i, &xbase);
+						printf("\tsta ,b %d\n",
+						    stkcallpos + i);
+					}
 				}
-			}
-			/* Phase 2: deref dest ptr, copy from scratch area */
-			emit_b_op("lda", dst_ptr_off);
-			printf("\tcopy sa dx\n");
-			{
-				int xbase = 0;
+				emit_b_op("lda", dst_ptr_off);
+				printf("\tcopy sa dx\n");
+				{
+					int xbase = 0;
+					for (i = 0; i < sz; i++) {
+						printf("\tlda ,b %d\n",
+						    stkcallpos + i);
+						emit_sta_x(i, &xbase);
+					}
+				}
+			} else {
+				/*
+				 * Bug #107: Large struct exceeds
+				 * safe scratch.  Use 2-word scratch
+				 * for pointers only.
+				 */
+				emit_b_op("lda", src_ptr_off);
+				printf("\tsta ,b %d\n", stkcallpos);
+				emit_b_op("lda", dst_ptr_off);
+				printf("\tsta ,b %d\n",
+				    stkcallpos + 1);
 				for (i = 0; i < sz; i++) {
 					printf("\tlda ,b %d\n",
-					    stkcallpos + i);
-					emit_sta_x(i, &xbase);
+					    stkcallpos);
+					printf("\tcopy sa dx\n");
+					printf("\tlda ,x %d\n", i);
+					printf("\tcopy sa dd\n");
+					printf("\tlda ,b %d\n",
+					    stkcallpos + 1);
+					printf("\tcopy sa dx\n");
+					printf("\tcopy sd da\n");
+					printf("\tsta ,x %d\n", i);
 				}
 			}
 		}
@@ -1867,15 +2004,29 @@ upput(NODE *p, int size)
 
 	case NAME:
 	case OREG:
-		setlval(p, getlval(p) + 1);
-		adrput(stdout, p);
-		setlval(p, getlval(p) - 1);
+		/*
+		 * For spill mode: if the ORIGINAL offset is in
+		 * the spill zone, the +1 word must also go to
+		 * _ovf.  If we just add +1 and call adrput, the
+		 * +1 offset might fall exactly at the boundary
+		 * and NOT trigger the spill redirect, causing
+		 * the MSW and LSW to go to different memory
+		 * areas (BSS vs stack).  Handle this explicitly.
+		 */
+		if (p->n_op == OREG && spill_active &&
+		    regno(p) == RegB &&
+		    (int)getlval(p) < -(spill_near_limit)) {
+			int adj = spill_p2max +
+			    (int)getlval(p) + 1;
+			fprintf(stdout,
+			    "i [.word " STABLBL "_ovf+0%o]",
+			    spill_label, adj);
+		} else {
+			setlval(p, getlval(p) + 1);
+			adrput(stdout, p);
+			setlval(p, getlval(p) - 1);
+		}
 		break;
-	/* Note: for spill mode, the +1 offset is handled
-	 * correctly by adrput's spill check because the
-	 * mapping formula (spill_p2max + offset) is linear:
-	 * if offset maps to adj, offset+1 maps to adj+1.
-	 */
 	case ICON:
 		if (p->n_type == LONG || p->n_type == ULONG)
 			printf("[.word 0%o ]",
@@ -2321,7 +2472,7 @@ myreader(struct interpass *ipole)
 			if (actual_NNN > 127 || est_spill > 127) {
 				spill_active = 1;
 				{
-					int argsz = maxargsz < 6 ? 6 : maxargsz;
+					int argsz = maxargsz < 8 ? 8 : maxargsz;
 					spill_near_limit = 127 - argsz;
 				}
 			} else {

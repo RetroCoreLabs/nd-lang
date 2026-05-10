@@ -145,7 +145,8 @@ L305:
 	.word 040002
 	.word 0100000
 	.word 00
-	.comm LL276_ovf,0160
+	.local LL276_ovf
+	.comm LL276_ovf,0161
 	.globl _spline
 _spline:
 	ldt [.word 0177 ]

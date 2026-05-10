@@ -22,7 +22,8 @@ L253:
 	jmp i [.word cret ]
 	.local L271
 	.comm L271,0156
-	.comm LL260_ovf,04
+	.local LL260_ovf
+	.comm LL260_ovf,05
 	.globl _spill_frame
 _spill_frame:
 	ldt [.word 0177 ]

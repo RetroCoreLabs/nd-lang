@@ -28,7 +28,8 @@ L251:
 	jmp i [.word cret ]
 	.local L265
 	.comm L265,076
-	.comm LL260_ovf,010
+	.local LL260_ovf
+	.comm LL260_ovf,011
 	.globl _main
 _main:
 	ldt [.word 0177 ]

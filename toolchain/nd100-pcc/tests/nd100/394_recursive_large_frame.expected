@@ -2,7 +2,8 @@
 	.local L265
 	.comm L265,0400
 	.text
-	.comm LL254_ovf,0217
+	.local LL254_ovf
+	.comm LL254_ovf,0220
 	.globl _recurse
 _recurse:
 	ldt [.word 0177 ]
