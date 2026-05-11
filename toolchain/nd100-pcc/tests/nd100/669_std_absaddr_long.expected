@@ -1,0 +1,45 @@
+	.file "669_std_absaddr_long.c"
+	.text
+	.globl _test_std_absaddr
+_test_std_absaddr:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L250
+L253:
+L249:
+L250:
+	saa 052		# opltype char con
+	sta i [.word 050144]		# reg-mem int 
+	lda [.word 030071 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L252
+L252:
+	std i [.word 050145]
+	# reg-mem long
+	saa 07		# opltype char con
+	sta i [.word 050147]		# reg-mem int 
+	saa 03		# opltype char con
+	sta i [.word 050150]		# reg-mem int 
+	stz ,b -3		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L258
+L261:
+L257:
+L258:
+	stz ,b -3		# 0->mem int
+	jmp i [.word L259 ]
+L259:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]

@@ -2063,7 +2063,18 @@ adrput(FILE *io, NODE *p)
 	case ICON:
 		fputc('[', io);
 		fprintf(io, ".word ");
-		if ((p->n_type == LONG || p->n_type == ULONG) &&
+		/*
+		 * Bug #108: the >> 16 extraction is for inline long
+		 * CONSTANTS (ICON with type LONG), emitting the MSW.
+		 * It must NOT apply to NAME nodes, which represent
+		 * memory addresses for indirect access.  A NAME with
+		 * type LONG means "address of a long variable", not
+		 * "a long constant value".  Without the n_op check,
+		 * std i [.word addr] emits addr>>16 (=0 for small
+		 * addresses) instead of the actual address.
+		 */
+		if (p->n_op == ICON &&
+		    (p->n_type == LONG || p->n_type == ULONG) &&
 		    p->n_name[0] == '\0')
 			printf(CONFMT, getlval(p) >> 16);
 		else
