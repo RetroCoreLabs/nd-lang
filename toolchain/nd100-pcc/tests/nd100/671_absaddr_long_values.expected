@@ -1,0 +1,81 @@
+	.file "671_absaddr_long_values.c"
+	.text
+	.globl _test_long_values
+_test_long_values:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L250
+L253:
+L249:
+L250:
+	lda [.word 00 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L252
+L252:
+	std i [.word 020062]
+	# reg-mem long
+	lda [.word 01 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L254
+L254:
+	std i [.word 020062]
+	# reg-mem long
+	lda [.word 0177777 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L256
+L256:
+	std i [.word 020062]
+	# reg-mem long
+	lda [.word 00 ]
+	copy sa dd
+	lda [.word 01]
+	jmp L258
+L258:
+	std i [.word 020062]
+	# reg-mem long
+	lda [.word 00 ]
+	copy sa dd
+	lda [.word 02]
+	jmp L260
+L260:
+	std i [.word 020062]
+	# reg-mem long
+	lda [.word 0177777 ]
+	copy sa dd
+	lda [.word 01777777777777777777777]
+	jmp L262
+L262:
+	std i [.word 020062]
+	# reg-mem long
+	lda [.word 0100000 ]
+	copy sa dd
+	lda [.word 01777777777777777777777]
+	jmp L264
+L264:
+	std i [.word 020062]
+	# reg-mem long
+	stz ,b -3		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L266
+L261:
+L257:
+L266:
+	stz ,b -3		# 0->mem int
+	jmp i [.word L259 ]
+L259:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]

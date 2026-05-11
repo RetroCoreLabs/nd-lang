@@ -1,0 +1,74 @@
+	.file "670_absaddr_long_offsets.c"
+	.text
+	.globl _test_long_offsets
+_test_long_offsets:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L250
+L253:
+L249:
+L250:
+	lda [.word 0144 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L252
+L252:
+	std i [.word 010000]
+	# reg-mem long
+	lda [.word 0310 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L254
+L254:
+	std i [.word 010001]
+	# reg-mem long
+	lda [.word 0454 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L256
+L256:
+	std i [.word 010012]
+	# reg-mem long
+	lda [.word 0620 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L258
+L258:
+	std i [.word 010144]
+	# reg-mem long
+	lda [.word 0764 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L260
+L260:
+	std i [.word 010310]
+	# reg-mem long
+	lda [.word 01130 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L262
+L262:
+	std i [.word 010764]
+	# reg-mem long
+	stz ,b -3		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L264
+L261:
+L257:
+L264:
+	stz ,b -3		# 0->mem int
+	jmp i [.word L259 ]
+L259:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]

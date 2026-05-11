@@ -1,0 +1,63 @@
+	.file "682_absaddr_long_zero_base.c"
+	.text
+	.globl _test_zero_base
+_test_zero_base:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L250
+L253:
+L249:
+L250:
+	lda [.word 052 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L252
+L252:
+	std i [.word 012]
+	# reg-mem long
+	saa 0143		# opltype char con
+	sta i [.word 014]		# reg-mem int 
+	stz ,b -3		# 0->mem int
+	jmp i [.word L251 ]
+L251:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.globl _test_one_base
+_test_one_base:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L258
+L261:
+L257:
+L258:
+	lda [.word 0124 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L260
+L260:
+	std i [.word 013]
+	# reg-mem long
+	stz ,b -3		# 0->mem int
+	jmp i [.word L259 ]
+L259:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L266
+L269:
+L265:
+L266:
+	stz ,b -3		# 0->mem int
+	jmp i [.word L267 ]
+L267:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
