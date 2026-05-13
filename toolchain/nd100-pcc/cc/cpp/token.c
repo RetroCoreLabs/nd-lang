@@ -1116,7 +1116,7 @@ prtline(int nl)
 			if (MPflag &&
 			    strcmp((const char *)ifiles->fname, (char *)MPfile))
 				bsheap(ob, "%s:\n", ifiles->fname);
-			write(1, ob->buf, ob->cptr);
+			xwrite(1, ob->buf, ob->cptr);
 			bufree(ob);
 		}
 	} else if (!Pflag) {
@@ -1416,7 +1416,7 @@ prwoe(void)
 static void
 cpperror(void)
 {
-	write(1, pbbeg, pbinp-pbbeg);
+	xwrite(1, pbbeg, pbinp-pbbeg);
 
 	fprintf(stderr, "#error");
 	prwoe();

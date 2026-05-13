@@ -289,6 +289,13 @@ struct savbc {
 %type <rp>	str_head
 %type <symp>	xnfdeclarator clbrace enum_head
 
+/*
+ * C grammar inherently has 6 shift/reduce conflicts
+ * (dangling else, typedef/identifier ambiguity, etc).
+ * These all resolve correctly by preferring shift.
+ */
+%expect 6
+
 %%
 
 ext_def_list:	   ext_def_list external_def

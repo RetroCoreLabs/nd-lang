@@ -101,6 +101,14 @@ int warnings, Mxlen, skpows, readinc;
 usch pbbeg[MINBUF], *pbinp = pbbeg, *pbend = pbbeg + MINBUF;
 
 static void macstr(const usch *s);
+void
+xwrite(int fd, const void *buf, size_t n)
+{
+	if (write(fd, buf, n) != (ssize_t)n) {
+		fprintf(stderr, "write error\n");
+		_exit(2);
+	}
+}
 int lckmacbuf;
 #if LIBVMF
 struct vspace ibspc, macspc;
@@ -396,7 +404,7 @@ main(int argc, char **argv)
 
 	/* initialization defines */
 	if (dMflag)
-		write(1, fb->buf, fb->cptr);
+		xwrite(1, fb->buf, fb->cptr);
 	fb->buf[fb->cptr] = 0;
 	memset(&bic, 0, sizeof(bic));
 	bic.fname = bic.orgfn = (const usch *)"<command line>";
@@ -417,7 +425,7 @@ main(int argc, char **argv)
 	if (Mflag == 0) {
 		if (skpows)
 			*pbinp++ = '\n';
-		write(1, pbbeg, pbinp - pbbeg);
+		xwrite(1, pbbeg, pbinp - pbbeg);
 	}
 #ifdef TIMING
 	(void)gettimeofday(&t2, NULL);
@@ -1353,7 +1361,7 @@ error(const char *fmt, ...)
 {
 	va_list ap;
 
-	write(1, pbbeg, pbinp-pbbeg);
+	xwrite(1, pbbeg, pbinp-pbbeg);
 	pbinp = pbbeg;
 	if (ifiles != NULL)
 		fprintf(stderr, "%s:%d: error: ",
@@ -2400,7 +2408,7 @@ cntline(void)
 		for (; skpows > 0; skpows--) {
 			if (pbinp == pbend) {
 				if (Mflag == 0)
-					(void)write(1, pbbeg, pbinp - pbbeg);
+					xwrite(1, pbbeg, pbinp - pbbeg);
 				pbinp = pbbeg;
 			}
 			*pbinp++ = '\n';
@@ -2425,12 +2433,12 @@ putch(register int ch)
 	}
 	if (pbinp == pbend) {
 		if (Mflag == 0)
-			(void)write(1, pbbeg, pbinp - pbbeg);
+			xwrite(1, pbbeg, pbinp - pbbeg);
 		pbinp = pbbeg;
 	}
 	*pbinp++ = ch;
 	if (ch == '\n' && istty && Mflag == 0)
-		(void)write(1, pbbeg, pbinp - pbbeg), pbinp = pbbeg;
+		xwrite(1, pbbeg, pbinp - pbbeg), pbinp = pbbeg;
 }
 
 void
@@ -2441,7 +2449,7 @@ putstr(const usch *s)
 	while (*s) {
 		if (pbinp == pbend) {
 			if (Mflag == 0)
-				(void)write(1, pbbeg, pbinp - pbbeg);
+				xwrite(1, pbbeg, pbinp - pbbeg);
 			pbinp = pbbeg;
 		}
 		*pbinp++ = *s++;

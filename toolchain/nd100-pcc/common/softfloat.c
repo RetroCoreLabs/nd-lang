@@ -1573,7 +1573,7 @@ void
 strtosf(SFP sfp, char *str, TWORD tw)
 {
 	MINT m;
-	int e;
+	int e = 0;
 	int rv;
 
 	MINTDECL(m);

@@ -67,7 +67,8 @@ segvcatch(int a)
 
 	snprintf(buf, sizeof buf, "%sinternal compiler error: %s, line %d\n",
 	    nerrors ? "" : "major ", ftitle, lineno);
-	(void)write(STDERR_FILENO, buf, strlen(buf));
+	if (write(STDERR_FILENO, buf, strlen(buf)) < 0)
+		_exit(2);
 	_exit(1);
 }
 
@@ -420,7 +421,7 @@ prtstats(void)
 	fprintf(stderr, "Inline control block size:	%d B\n",
 	    inlstatcnt * istatsz);
 	fprintf(stderr, "Argument list size:		%d B\n",
-	    arglistcnt/sizeof(int));
+	    (int)(arglistcnt/sizeof(int)));
 	fprintf(stderr, "Dimension/function size:	%d B\n",
 	    dimfuncnt * (int)sizeof(union dimfun));
 	fprintf(stderr, "Permanent symtab size:		%d B\n",

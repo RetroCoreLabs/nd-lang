@@ -963,7 +963,7 @@ void
 soumemb(NODE *n, char *name, int class)
 {
 	struct symtab *sp, *lsp;
-	int incomp, tsz, al;
+	int incomp, tsz, al = 0;
 	TWORD t;
  
 	if (rpole == NULL)
@@ -1878,7 +1878,7 @@ tylkadd(union dimfun dim, union dimfun *df)
 static void
 tyreduce(NODE *p, union dimfun *df)
 {
-	union dimfun dim;
+	union dimfun dim = { 0 };
 	NODE *r = NULL;
 	int o;
 	TWORD t, q;
