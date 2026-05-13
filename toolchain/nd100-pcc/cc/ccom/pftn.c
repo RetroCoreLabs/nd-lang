@@ -1004,30 +1004,6 @@ soumemb(NODE *n, char *name, int class)
 
 		al = talign(sp->stype, sp->sss);
 		tsz = (int)tsize(sp->stype, sp->sdf, sp->sss);
-#ifdef WORD_ADDRESSED
-		/*
-		 * On word-addressed machines, char array members
-		 * occupy one word per element (ALCHAR bits), not
-		 * one byte (SZCHAR bits).  tsize() returns the
-		 * byte-packed size; expand to word-per-char here.
-		 * (Bug #112: .comm too small for struct mount)
-		 */
-		{
-			TWORD mt = sp->stype;
-			int is_chararray = 0;
-			while (ISARY(mt)) {
-				is_chararray = 1;
-				mt = DECREF(mt);
-			}
-			if (is_chararray &&
-			    (mt == CHAR || mt == UCHAR) &&
-			    SZCHAR < ALCHAR) {
-				/* tsz is in bits with SZCHAR per elem;
-				 * convert to ALCHAR per elem */
-				tsz = tsz / SZCHAR * ALCHAR;
-			}
-		}
-#endif
 
 		if (rpole->pack && al > rpole->pack)
 			al = rpole->pack;

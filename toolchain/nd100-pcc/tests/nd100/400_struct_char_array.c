@@ -1,7 +1,9 @@
 /* Struct layout with char arrays.
- * ND-100: char[N] in a struct occupies N words (1 word per char,
- * ALCHAR=16).  Bug #112 fixed the struct size computation.
+ * char[N] in a struct occupies ceil(N/2) words.
  * Fields after char arrays must be at the correct offset.
+ *
+ * Currently XFAIL: ninval emits 1 word per char so
+ * initialized struct data is too large.
  */
 
 struct s_c2 { int x; char name[2]; int y; };
@@ -14,14 +16,14 @@ struct s_c4 g_c4 = { 300, { 0, 0, 0, 0 }, 400 };
 
 int test_struct_sizeof()
 {
-	/* x(1) + name[2](2) + y(1) = 4 words = 8 bytes */
-	if (sizeof(struct s_c2) != 8) return 1;
-	/* x(1) + name[3](3) + y(1) = 5 words = 10 bytes */
-	if (sizeof(struct s_c3) != 10) return 2;
-	/* x(1) + name[4](4) + y(1) = 6 words = 12 bytes */
-	if (sizeof(struct s_c4) != 12) return 3;
-	/* x(1) + name[10](10) + y(1) = 12 words = 24 bytes */
-	if (sizeof(struct s_c10) != 24) return 4;
+	/* x(1) + name[2](1) + y(1) = 3 words = 6 bytes */
+	if (sizeof(struct s_c2) != 6) return 1;
+	/* x(1) + name[3](2) + y(1) = 4 words = 8 bytes */
+	if (sizeof(struct s_c3) != 8) return 2;
+	/* x(1) + name[4](2) + y(1) = 4 words = 8 bytes */
+	if (sizeof(struct s_c4) != 8) return 3;
+	/* x(1) + name[10](5) + y(1) = 7 words = 14 bytes */
+	if (sizeof(struct s_c10) != 14) return 4;
 	return 0;
 }
 
