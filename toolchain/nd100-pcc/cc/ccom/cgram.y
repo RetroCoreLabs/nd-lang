@@ -2202,9 +2202,30 @@ eve(P1ND *p)
 
 	case SZOF:
 		x = xinline; xinline = 0; /* XXX hack */
-		if (glval(p2) == 0)
+		if (glval(p2) == 0) {
+#ifdef WORD_ADDRESSED
+			/*
+			 * On word-addressed machines, clocal() may
+			 * convert char arrays to byte pointers during
+			 * eve().  For sizeof we need the original
+			 * array type from the symbol table entry.
+			 * If p1 is a simple NAME, build a node with
+			 * the symbol's declared type directly.
+			 */
+			if (p1->n_op == NAME && p1->n_sp != NULL) {
+				struct symtab *ssp;
+				ssp = lookup((char *)p1->n_sp, 0);
+				if (ssp->stype != UNDEF) {
+					p1nfree(p1);
+					p1 = blk(NAME, NULL, NULL, ssp->td);
+					p1->n_sp = ssp;
+				} else {
+					p1 = eve(p1);
+				}
+			} else
+#endif
 			p1 = eve(p1);
-		else
+		} else
 			TYMFIX(p1);
 		p1nfree(p2);
 		r = doszof(p1);
