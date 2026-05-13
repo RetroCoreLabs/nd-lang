@@ -100,14 +100,13 @@ defloc(struct symtab *sp)
 void
 defzero(struct symtab *sp)
 {
-	int off, al;
+	int off;
 	char *name;
 
 	name = getexname(sp);
 	off = tsize(sp->stype, sp->sdf, sp->sap);
 	SETOFF(off, SZINT);
 	off /= SZINT;
-	al = talign(sp->stype, sp->sap)/SZCHAR;
 
 	if (sp->sclass == STATIC) {
 		if (sp->slevel == 0) {
@@ -133,7 +132,6 @@ efcode(void)
 {
 	extern P1ND *cftnod;
 	P1ND *p, *q, *dst, *src;
-	int sz, i;
 
 	if (cftnsp->stype != STRTY+FTN && cftnsp->stype != UNIONTY+FTN)
 		return;
@@ -141,9 +139,6 @@ efcode(void)
 	/* cftnod is NULL if function never executes "return val" */
 	if (cftnod == NULL)
 		goto retptr;
-
-	sz = (int)tsize(BTYPE(cftnsp->stype), cftnsp->sdf,
-	    cftnsp->sss) / SZINT;  /* struct size in words */
 
 	/*
 	 * Create STASG to copy struct from *cftnod to *strtemp.

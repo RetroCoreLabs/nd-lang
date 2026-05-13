@@ -1837,12 +1837,12 @@ zzzcode(NODE *p, int c)
 
 	case 'S': /* SBYT with byte pointer offset adjustment */
 		{
-			NODE *l = p->n_left;
+			NODE *sl = p->n_left;
 			CONSZ off;
 			int i;
 
-			if (l->n_op == OREG)
-				off = getlval(l);
+			if (sl->n_op == OREG)
+				off = getlval(sl);
 			else
 				off = 0;
 			if (off > 0) {
@@ -2141,7 +2141,6 @@ adrput(FILE *io, NODE *p)
 		 */
 		{
 			NODE *child = p->n_left;
-			CONSZ addr;
 
 			if (child->n_op == REG) {
 				/* Address in register: use ,R 0 */

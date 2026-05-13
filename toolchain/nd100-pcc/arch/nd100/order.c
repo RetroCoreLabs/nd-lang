@@ -186,8 +186,6 @@ setbin(NODE *p)
 int
 setasg(NODE *p, int cookie)
 {
-	NODE *l;
-
 	if (x2debug)
 		printf("setasg(%p)\n", p);
 
