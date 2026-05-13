@@ -99,10 +99,6 @@ L276:
 	rclr dx
 	lda ,b -3		# opltype oreg
 	jpl i [.word cptr_add ]
-	stt ,b -16
-	stx ,b -15
-	ldt ,b -16
-	ldx ,b -15
 	lda ,b -17		# opltype oreg
 	sbyt
 L289:
@@ -347,15 +343,16 @@ L335:
 L294:
 	lda ,b -5		# opltype oreg
 	sha zin 01
+	sta ,b -23		# reg-mem int 
 	sta ,b -5		# reg-mem int 
 	saa 06		# opltype char con
 	mpy ,b -3
 	ldt ,b -4		# opltype oreg
 	radd st da	# opsimp
-	sta ,b -23		# reg-mem int 
+	sta ,b -24		# reg-mem int 
 	ldt [.word L273]
 	rclr dx
-	lda ,b -23		# opltype oreg
+	lda ,b -24		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
@@ -430,7 +427,7 @@ L327:
 L300:
 	lda i [.word L275]	# opltype char
 	sha zin -010
-	sta ,b -24		# reg-mem char
+	sta ,b -25		# reg-mem char
 	copy sa dd
 	lda [.word L275]
 	copy sa dt
@@ -441,9 +438,9 @@ L300:
 L341:
 	ldt [.word L275]
 	rclr dx
-	stt ,b -26
-	stx ,b -25
-	ldd ,b -26
+	stt ,b -16
+	stx ,b -15
+	ldd ,b -16
 	std ,b -28
 	jmp i [.word L269 ]
 L269:

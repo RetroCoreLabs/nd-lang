@@ -16,6 +16,7 @@ L250:
 	sta ,b -4		# reg-mem int 
 	lda ,b 6		# opltype oreg
 	sha zin -01
+	sta ,b -9		# reg-mem int 
 	sta ,b -5		# reg-mem int 
 L255:
 	lda ,b -5		# opltype oreg

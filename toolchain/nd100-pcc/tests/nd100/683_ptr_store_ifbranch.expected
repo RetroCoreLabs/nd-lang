@@ -1,0 +1,150 @@
+	.file "683_ptr_store_ifbranch.c"
+	.text
+_compute:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L254
+L257:
+L253:
+L254:
+	ldx ,b 2		# opltype oreg
+	lda ,x 9		# umul
+	sta ,b -3		# reg-mem int 
+	lda i [.word _flag]		# opltype name
+	skp da ueq 0
+	jmp i [.word L259 ]
+	jmp L256
+L256:
+	lda i [.word _base]		# opltype name
+	ldt ,b -3		# opltype oreg
+	sht zin -012
+	radd st da	# opsimp
+	sta ,b -5		# reg-mem int 
+	sta ,b -4		# reg-mem int 
+	sat 077		# opltype char con
+	rand st da	# opsimp
+	sha zin 012
+	ldt ,b -3		# opltype oreg
+	ldx [.word 01777]		# opltype
+	rand sx dt	# opsimp
+	rora st da	# opsimp
+	sta ,b -6		# reg-mem int 
+	ldx ,b 3		# opltype oreg
+	lda ,b -6		# opltype oreg
+	sta ,x 0		# reg-mem int 
+	lda ,b -4		# opltype oreg
+	sha zin -06
+	sta ,b -7		# reg-mem int 
+	ldx ,b 4		# opltype oreg
+	lda ,b -7		# opltype oreg
+	sta ,x 0		# reg-mem int 
+	jmp i [.word L261 ]
+L259:
+	ldx ,b 3		# opltype oreg
+	lda ,b -3		# opltype oreg
+	sta ,x 0		# reg-mem int 
+	ldx ,b 2		# opltype oreg
+	lda ,x 14		# umul
+	ldx ,b 4		# opltype oreg
+	sta ,x 0		# reg-mem int 
+L255:
+L261:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L266
+L269:
+L265:
+L266:
+	saa 01		# opltype char con
+	sta i [.word _flag]		# reg-mem int 
+	saa 0143		# opltype char con
+	sta i [.word _base]		# reg-mem int 
+	lda [.word 0134000]		# opltype
+	sta ,b -13		# reg-mem int 
+	stz ,b -23		# 0->mem int
+	stz ,b -24		# 0->mem int
+	copy sb da
+	aaa -(030)
+	sta ,b -61
+	copy sb da
+	aaa -(027)
+	sta ,b -62
+	copy sb da
+	aaa -(026)
+	sta ,b -63
+	jpl i [.word _compute]
+	ldt ,b -24		# opltype oreg
+	saa 02		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L271 ]
+	jmp L268
+L268:
+	saa 01		# opltype char con
+	sta ,b -25		# reg-mem int 
+	jmp i [.word L267 ]
+L271:
+	ldt ,b -23		# opltype oreg
+	lda [.word 042000]		# opltype
+	skp dt ueq sa
+	jmp i [.word L273 ]
+	jmp L270
+L270:
+	saa 02		# opltype char con
+	sta ,b -25		# reg-mem int 
+	jmp i [.word L267 ]
+L273:
+	stz i [.word _flag]		# 0->mem int
+	stz ,b -23		# 0->mem int
+	stz ,b -24		# 0->mem int
+	copy sb da
+	aaa -(030)
+	sta ,b -61
+	copy sb da
+	aaa -(027)
+	sta ,b -62
+	copy sb da
+	aaa -(026)
+	sta ,b -63
+	jpl i [.word _compute]
+	lda ,b -23		# opltype oreg
+	copy sa dd
+	rclr da
+	ldt [.word 00]
+	ldx [.word 0134000 ]
+	jmp L272
+L272:
+	skp dd eql sx
+	jmp i [.word L274 ]
+	skp da ueq st
+	jmp i [.word L275 ]
+	jmp L276
+L274:
+L276:
+	saa 03		# opltype char con
+	sta ,b -25		# reg-mem int 
+	jmp i [.word L267 ]
+L275:
+	ldt ,b -24		# opltype oreg
+	lda ,b -8		# opltype oreg
+	skp dt ueq sa
+	jmp i [.word L277 ]
+	jmp L278
+L278:
+	saa 04		# opltype char con
+	sta ,b -25		# reg-mem int 
+	jmp i [.word L267 ]
+L277:
+	stz ,b -25		# 0->mem int
+	jmp i [.word L267 ]
+L267:
+	lda ,b -25		# opltype oreg
+	jmp i [.word cret ]
+	.comm _flag,01
+	.comm _base,01

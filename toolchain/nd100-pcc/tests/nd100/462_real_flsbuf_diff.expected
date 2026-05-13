@@ -69,10 +69,10 @@ L277:
 	copy sd dx
 	jmp i [.word cret ]
 _real_flsbuf:
-	ldt [.word 0106 ]
+	ldt [.word 0110 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0106
+	.word 0110
 	jmp L284
 L287:
 L283:
@@ -196,10 +196,10 @@ L298:
 	lda ,b -52
 	sub ,b -54
 	radd sa da
-	sta ,b -71
+	sta ,b -73
 	lda ,b -51
 	sub ,b -53
-	add ,b -71
+	add ,b -73
 	sta ,b -6		# reg-mem int 
 	lda ,b 3		# opltype oreg
 	rclr dx
@@ -222,11 +222,11 @@ L298:
 	copy sa dt
 	stt ,b -31		# reg-mem int 
 	lda ,b -6		# opltype oreg
-	sta ,b -68
+	sta ,b -70
 	ldd ,b -4
-	std ,b -70
+	std ,b -72
 	lda ,b -31		# opltype oreg
-	sta ,b -71
+	sta ,b -73
 	jpl i [.word _write]
 	sta ,b -5		# reg-mem int 
 	ldd ,b -4
@@ -257,6 +257,7 @@ L300:
 	sha zin 010
 	sat 0377
 	rand st da
+	sta ,b -55		# reg-mem char
 	sta ,b -7		# reg-mem char
 	saa 01		# opltype char con
 	sta ,b -6		# reg-mem int 
@@ -287,11 +288,11 @@ L300:
 	stt ,b -44
 	stx ,b -43
 	lda ,b -6		# opltype oreg
-	sta ,b -68
+	sta ,b -70
 	ldd ,b -44
-	std ,b -70
+	std ,b -72
 	lda ,b -29		# opltype oreg
-	sta ,b -71
+	sta ,b -73
 	jpl i [.word _write]
 	sta ,b -5		# reg-mem int 
 	ldx ,b 3		# opltype oreg
@@ -309,16 +310,16 @@ L305:
 L302:
 	lda [.word 02000]		# opltype
 	sta ,b -8		# reg-mem int 
-	sta ,b -71
+	sta ,b -73
 	jpl i [.word _malloc]
 	copy st da
 	copy sx dd
-	std ,b -56
-	ldd ,b -56
+	std ,b -58
+	ldd ,b -58
 	std ,b -4
 	lda ,b 3		# opltype oreg
-	ldt ,b -56
-	ldx ,b -55
+	ldt ,b -58
+	ldx ,b -57
 	copy sx dd
 	copy sa dx
 	stt ,x 3
@@ -357,18 +358,18 @@ L309:
 	stt ,b -46
 	stx ,b -45
 	ldd ,b -46
-	std ,b -58
-	# reg-mem long
-	ldd ,b -4
 	std ,b -60
 	# reg-mem long
-	lda ,b -58
-	sub ,b -60
+	ldd ,b -4
+	std ,b -62
+	# reg-mem long
+	lda ,b -60
+	sub ,b -62
 	radd sa da
-	sta ,b -71
-	lda ,b -57
-	sub ,b -59
-	add ,b -71
+	sta ,b -73
+	lda ,b -59
+	sub ,b -61
+	add ,b -73
 	sta ,b -5		# reg-mem int 
 	sta ,b -6		# reg-mem int 
 	sat 00		# opltype char con
@@ -403,11 +404,11 @@ L306:
 	copy sa dt
 	stt ,b -29		# reg-mem int 
 	lda ,b -5		# opltype oreg
-	sta ,b -68
+	sta ,b -70
 	ldd ,b -4
-	std ,b -70
+	std ,b -72
 	lda ,b -29		# opltype oreg
-	sta ,b -71
+	sta ,b -73
 	jpl i [.word _write]
 	sta ,b -5		# reg-mem int 
 L313:
@@ -432,9 +433,9 @@ L315:
 	ldx ,b -29
 	sbyt
 	ldd ,b -4
-	std ,b -62
+	std ,b -64
 	ldt ,b 3		# opltype oreg
-	ldd ,b -62
+	ldd ,b -64
 	copy st dx
 	std ,x 1
 L303:

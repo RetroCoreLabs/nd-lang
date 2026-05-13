@@ -126,6 +126,7 @@ L271:
 	stz ,b -3		# 0->mem int
 	lda ,b -3		# opltype oreg
 	sha zin 05
+	sta ,b -5		# reg-mem int 
 	sta ,b -3		# reg-mem int 
 	skp da ueq 0
 	jmp i [.word L273 ]

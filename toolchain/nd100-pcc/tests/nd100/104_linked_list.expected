@@ -27,6 +27,7 @@ L252:
 	ldt ,x 0		# umul
 	lda ,b -3		# opltype oreg
 	radd st da	# opsimp
+	sta ,b -5		# reg-mem int 
 	sta ,b -3		# reg-mem int 
 	lda ,b 2		# opltype oreg
 	ldt ,b -4		# opltype oreg
@@ -34,14 +35,15 @@ L252:
 	radd st da	# opsimp
 	copy sa dx
 	lda ,x 1		# umul
+	sta ,b -6		# reg-mem int 
 	sta ,b -4		# reg-mem int 
 	jmp i [.word L255 ]
 L257:
 	lda ,b -3		# opltype oreg
-	sta ,b -5		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -5		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
