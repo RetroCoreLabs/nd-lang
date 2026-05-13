@@ -2120,6 +2120,21 @@ ninval(CONSZ off, int fsz, P1ND *p)
 		}
 	}
 
+	/*
+	 * PCONV(ICON) for pointer type narrowing in initializers.
+	 * Handles (char*)0 used to initialize a non-char pointer field.
+	 * The Bourne shell uses #define NIL ((char*)0) as a generic
+	 * null pointer, but NAMPTR fields are struct pointers (1 word).
+	 * Fold PCONV(ICON 0) to a 1-word zero for non-charptr targets.
+	 * (Bug #046)
+	 */
+	if (p->n_op == PCONV && p->n_left->n_op == ICON &&
+	    glval(p->n_left) == 0 && p->n_left->n_sp == NULL &&
+	    ISPTR(t) && !needs_classb(t)) {
+		printf("\t.word 00\n");
+		return 1;
+	}
+
 	switch (t) {
 	case LONGLONG:
 	case ULONGLONG:
