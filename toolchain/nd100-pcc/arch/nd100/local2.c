@@ -196,6 +196,14 @@ prologue(struct interpass_prolog *ipp)
 		{
 			int argsz = maxargsz < 8 ? 8 : maxargsz;
 			spill_near_limit = 127 - argsz;
+			/*
+			 * Clamp to 0: negative near_limit inverts the
+			 * spill check and redirects POSITIVE offsets
+			 * (parameters at B+N) to the overflow area.
+			 * Parameters are never spilled.  (Bug #113)
+			 */
+			if (spill_near_limit < 0)
+				spill_near_limit = 0;
 		}
 		overflow = p2maxautooff - spill_near_limit;
 		/*
