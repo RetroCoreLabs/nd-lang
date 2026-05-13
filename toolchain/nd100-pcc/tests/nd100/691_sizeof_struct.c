@@ -53,8 +53,8 @@ main()
 	/* char field: int(1w) + char(1w, padded to word) + int(1w) = 3w = 6 bytes */
 	if (sizeof(struct s_charfield) != 6) return 4;
 
-	/* char array: int(1w) + char[12](6w) + int(1w) = 8w = 16 bytes */
-	if (sizeof(struct s_chararray) != 16) return 5;
+	/* char array: int(1w) + char[12](12w) + int(1w) = 14w = 28 bytes */
+	if (sizeof(struct s_chararray) != 28) return 5;
 
 	/* charptr field: int(1w) + char*(2w) + int(1w) = 4w = 8 bytes */
 	if (sizeof(struct s_charptr) != 8) return 6;

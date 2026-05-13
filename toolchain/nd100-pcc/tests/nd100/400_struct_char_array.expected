@@ -5,6 +5,7 @@ _g_c2:
 	.word 0144
 	.byte 0
 	.byte 0
+	.space 01
 	.word 0310
 	.globl _g_c4
 _g_c4:
@@ -13,6 +14,7 @@ _g_c4:
 	.byte 0
 	.byte 0
 	.byte 0
+	.space 02
 	.word 0620
 	.text
 	.globl _test_struct_sizeof
@@ -61,47 +63,47 @@ L273:
 L269:
 L270:
 	saa 062		# opltype char con
-	sta ,b -6		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	saa 074		# opltype char con
 	sta ,b -3		# reg-mem int 
 	copy sb da
-	aaa -(06)
+	aaa -(010)
 	rclr dx
 	copy sa dt
 	saa 02		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -8
-	stx ,b -7
-	ldt ,b -8
-	ldx ,b -7
+	stt ,b -10
+	stx ,b -9
+	ldt ,b -10
+	ldx ,b -9
 	saa 0101		# opltype char con
 	sbyt
-	ldt ,b -8
-	ldx ,b -7
+	ldt ,b -10
+	ldx ,b -9
 	saa 0102		# opltype char con
 	rinc dx
 	sbyt
-	ldt ,b -8
-	ldx ,b -7
+	ldt ,b -10
+	ldx ,b -9
 	saa 0103		# opltype char con
 	rinc dx
 	rinc dx
 	sbyt
-	ldt ,b -8
-	ldx ,b -7
+	ldt ,b -10
+	ldx ,b -9
 	saa 0104		# opltype char con
 	rinc dx
 	rinc dx
 	rinc dx
 	sbyt
-	ldt ,b -6		# opltype oreg
+	ldt ,b -8		# opltype oreg
 	saa 062		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L275 ]
 	jmp L272
 L272:
 	saa 012		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	jmp i [.word L271 ]
 L275:
 	ldt ,b -3		# opltype oreg
@@ -111,11 +113,11 @@ L275:
 	jmp L274
 L274:
 	saa 013		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	jmp i [.word L271 ]
 L277:
-	ldt ,b -8
-	ldx ,b -7
+	ldt ,b -10
+	ldx ,b -9
 	lbyt
 	copy sa dt
 	saa 0101		# opltype char con
@@ -124,11 +126,11 @@ L277:
 	jmp L276
 L276:
 	saa 014		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	jmp i [.word L271 ]
 L279:
-	ldt ,b -8
-	ldx ,b -7
+	ldt ,b -10
+	ldx ,b -9
 	rinc dx
 	rinc dx
 	rinc dx
@@ -140,13 +142,13 @@ L279:
 	jmp L278
 L278:
 	saa 015		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	jmp i [.word L271 ]
 L281:
-	stz ,b -9		# 0->mem int
+	stz ,b -11		# 0->mem int
 	jmp i [.word L271 ]
 L271:
-	lda ,b -9		# opltype oreg
+	lda ,b -11		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_struct_init
 _test_struct_init:
@@ -168,7 +170,7 @@ L288:
 	sta ,b -3		# reg-mem int 
 	jmp i [.word L287 ]
 L291:
-	ldt i [.word _g_c2+02]		# opltype name
+	ldt i [.word _g_c2+03]		# opltype name
 	lda [.word 0310]
 	jmp L290
 L290:
@@ -191,7 +193,7 @@ L294:
 	sta ,b -3		# reg-mem int 
 	jmp i [.word L287 ]
 L295:
-	ldt i [.word _g_c4+03]		# opltype name
+	ldt i [.word _g_c4+05]		# opltype name
 	lda [.word 0620]		# opltype
 	skp dt ueq sa
 	jmp i [.word L297 ]

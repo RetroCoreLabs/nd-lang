@@ -116,4 +116,4 @@ L271:
 L261:
 	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
-	.comm _cb,0314
+	.comm _cb,0320
