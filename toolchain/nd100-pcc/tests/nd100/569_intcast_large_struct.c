@@ -18,10 +18,15 @@ main()
 	b2 = (int)&s.c2;
 	b3 = (int)&s.c3;
 
-	if (b1 - b0 != 2) return 1;
-	if (b2 - b0 != 4) return 2;
-	if (b3 - b0 != 6) return 3;
-	if (b3 - b1 != 4) return 4;
+	/*
+	 * (int)&s.cN returns the WORD address of the member.
+	 * Each standalone char occupies 1 word (ALCHAR=16),
+	 * so the word offset between adjacent chars is 1.
+	 */
+	if (b1 - b0 != 1) return 1;
+	if (b2 - b0 != 2) return 2;
+	if (b3 - b0 != 3) return 3;
+	if (b3 - b1 != 2) return 4;
 
 	return 21;
 }

@@ -55,6 +55,7 @@ static int is_nontrivial(P1ND *);
 static int has_complex_index(P1ND *);
 static int subtree_has_mul(P1ND *);
 static int subtree_has_temp(P1ND *);
+static int has_shift_op(P1ND *);
 
 /*	this file contains code which is dependent on the target machine */
 
@@ -220,6 +221,25 @@ clocal(P1ND *p)
 		    p->n_right->n_op != REG &&
 		    p->n_right->n_op != NAME &&
 		    p->n_right->n_op != ICON) {
+			extract_to_temp(&p->n_right);
+		}
+		/*
+		 * Store through word pointer with RHS containing
+		 * a shift: *ptr = expr_with_shift.
+		 * Shift templates use NEVER(RegX) which poisons
+		 * RegX for all live temps.  The ASSIGN template
+		 * forces the pointer into X via NOLEFT(A/D/T).
+		 * When both are live simultaneously, X is both
+		 * required and forbidden, making the graph
+		 * uncolorable.  The spill code then incorrectly
+		 * reads *ptr instead of storing through it.
+		 * Fix: extract the RHS to a TEMP so the shift
+		 * runs in a separate statement where its
+		 * NEVER(RegX) cannot interfere with the pointer.
+		 */
+		if (p->n_left->n_op == UMUL &&
+		    !needs_classb(p->n_left->n_type) &&
+		    has_shift_op(p->n_right)) {
 			extract_to_temp(&p->n_right);
 		}
 		/*
@@ -685,10 +705,58 @@ clocal(P1ND *p)
 
 	case SCONV:
 		/*
-		 * Charptr -> int/unsigned (Bug #098).  Extract any
-		 * non-leaf charptr child so the SCONV templates see
-		 * a clean OREG/TEMP and the byte address (T*2 + X)
-		 * computation works.
+		 * Charptr -> int/unsigned (Bug #098).
+		 *
+		 * Special case: SCONV(PLUS(PCONV(base), ICON off))
+		 * where base is a non-charptr (word pointer or global
+		 * NAME).  This pattern arises from &struct->char_member.
+		 * The byte offset is always 0 (ALCHAR=16), so the word
+		 * address base + off/2 is the correct result.  Using
+		 * the general T*2+X linearization here would double the
+		 * base address, breaking (int)&s.c - (int)&s.
+		 * (Bug #033 char-struct-offset-address)
+		 */
+		l = p->n_left;
+		if ((p->n_type == INT || p->n_type == UNSIGNED) &&
+		    ISPTR(l->n_type) &&
+		    (BTYPE(l->n_type) == CHAR ||
+		     BTYPE(l->n_type) == UCHAR) &&
+		    l->n_op == PLUS &&
+		    l->n_right->n_op == ICON &&
+		    l->n_right->n_sp == NULL &&
+		    l->n_left->n_op == PCONV &&
+		    l->n_left->n_left != NULL &&
+		    !needs_classb(l->n_left->n_left->n_type)) {
+			/*
+			 * base is a word pointer.  off is in bytes.
+			 * Result = (int)base + off/2  (word offset).
+			 */
+			P1ND *base = l->n_left->n_left;
+			CONSZ byteoff = getlval(l->n_right);
+			CONSZ wordoff = byteoff / 2;
+
+			/* Rewrite: SCONV(PLUS(PCONV(base),off))
+			 *       => PLUS(SCONV(base,INT), wordoff)
+			 */
+			l->n_left->n_left = NULL;
+			p1nfree(l->n_right);
+			p1nfree(l->n_left); /* PCONV */
+			p1nfree(l);         /* PLUS */
+			base = block(SCONV, base, NULL,
+			    p->n_type, p->n_df, p->n_ap);
+			r = block(ICON, NULL, NULL, INT, 0, 0);
+			setlval(r, wordoff);
+			r->n_sp = NULL;
+			p->n_op = PLUS;
+			p->n_left = base;
+			p->n_right = r;
+			break;
+		}
+		/*
+		 * General charptr -> int/unsigned (Bug #098).
+		 * Extract any non-leaf charptr child so the SCONV
+		 * templates see a clean OREG/TEMP and the byte
+		 * address (T*2 + X) computation works.
 		 */
 		l = p->n_left;
 		if ((p->n_type == INT || p->n_type == UNSIGNED) &&
@@ -1142,6 +1210,27 @@ has_divmod(P1ND *p)
 		return has_divmod(p->n_left) || has_divmod(p->n_right);
 	case UTYPE:
 		return has_divmod(p->n_left);
+	}
+	return 0;
+}
+
+/*
+ * Check if a tree contains a LS or RS (shift) node.
+ * Shift templates use NEVER(RegX) which poisons RegX
+ * for all live temps during the shift instruction.
+ */
+static int
+has_shift_op(P1ND *p)
+{
+	if (p == NULL)
+		return 0;
+	if (p->n_op == LS || p->n_op == RS)
+		return 1;
+	switch (coptype(p->n_op)) {
+	case BITYPE:
+		return has_shift_op(p->n_left) || has_shift_op(p->n_right);
+	case UTYPE:
+		return has_shift_op(p->n_left);
 	}
 	return 0;
 }

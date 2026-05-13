@@ -1,8 +1,6 @@
-/* XFAIL: (int)&struct->char_member - (int)&struct mixes units */
-/* (int)wordptr returns word addr, (int)charptr returns byte addr. */
-/* Subtracting the two mixes address spaces = garbage. */
-/* NOT FIXABLE without breaking (int)wordptr semantics. */
-/* Workaround: cast both to (char*) first, or use offsetof(). */
+/* FIXED: (int)&struct->char_member now returns word address. */
+/* Both (int)wordptr and (int)&struct->char_member return word */
+/* addresses, so subtraction gives the correct word offset. */
 
 struct big {
 	int arr[200];
