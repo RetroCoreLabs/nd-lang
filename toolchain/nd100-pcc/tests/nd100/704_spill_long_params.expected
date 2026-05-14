@@ -1,0 +1,128 @@
+	.file "704_spill_long_params.c"
+	.text
+	.globl _dummy
+_dummy:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L250
+L253:
+L249:
+L250:
+	lda ,b 2		# opltype oreg
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L251 ]
+L251:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
+	.local L263
+	.comm L263,0170
+	.local LL258_ovf
+	.comm LL258_ovf,07
+	.globl _test_long_params
+_test_long_params:
+	ldt [.word 0177 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 0177
+	jmp L260
+L261:
+L257:
+L260:
+	saa 01		# opltype char con
+	sta i [.word L263]		# reg-mem int 
+	saa 02		# opltype char con
+	sta i [.word L263+0167]		# reg-mem int 
+	lda i [.word L263]		# opltype name
+	sta ,b -128
+	jpl i [.word _dummy]
+	ldd ,b 2
+	ldt ,b 4
+	ldx ,b 5
+	radd sx dd
+	radd adc st da
+	std i [.word LL258_ovf+01]
+	# reg-mem long
+	ldd ,b 2
+	ldt [.word 01]
+	ldx [.word 0103240 ]
+	jmp L262
+L262:
+	skp dd eql sx
+	jmp i [.word L264 ]
+	skp da ueq st
+	jmp i [.word L265 ]
+	jmp L266
+L264:
+L266:
+	saa 01		# opltype char con
+	sta i [.word LL258_ovf+00]		# reg-mem int 
+	jmp i [.word L259 ]
+L265:
+	ldd ,b 4
+	ldt [.word 03]
+	ldx [.word 06500 ]
+	jmp L268
+L268:
+	skp dd eql sx
+	jmp i [.word L270 ]
+	skp da ueq st
+	jmp i [.word L267 ]
+	jmp L272
+L270:
+L272:
+	saa 02		# opltype char con
+	sta i [.word LL258_ovf+00]		# reg-mem int 
+	jmp i [.word L259 ]
+L267:
+	ldd i [.word LL258_ovf+01]
+	ldt [.word 04]
+	ldx [.word 0111740 ]
+	jmp L274
+L274:
+	skp dd eql sx
+	jmp i [.word L276 ]
+	skp da ueq st
+	jmp i [.word L269 ]
+	jmp L278
+L276:
+L278:
+	saa 03		# opltype char con
+	sta i [.word LL258_ovf+00]		# reg-mem int 
+	jmp i [.word L259 ]
+L269:
+	saa 025		# opltype char con
+	sta i [.word LL258_ovf+00]		# reg-mem int 
+	jmp i [.word L259 ]
+L259:
+	lda i [.word LL258_ovf+00]		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L280
+L277:
+L273:
+L280:
+	lda [.word 06500 ]
+	copy sa dd
+	lda [.word 03]
+	jmp L282
+L282:
+	std ,b -61
+	lda [.word 0103240 ]
+	copy sa dd
+	lda [.word 01]
+	jmp L284
+L284:
+	std ,b -63
+	jpl i [.word _test_long_params]
+	sta ,b -3		# reg-mem int 
+	jmp i [.word L275 ]
+L275:
+	lda ,b -3		# opltype oreg
+	jmp i [.word cret ]
