@@ -1350,11 +1350,15 @@ main(int argc, char *argv[])
             }
         }
 
-        if (thunk_index != nthunks && verbose_flag)
-            fprintf(stderr,
-                    "  warning: counted %d overlay TEXT|EXT symbols "
-                    "but assigned only %d thunks\n",
+        if (thunk_index != nthunks) {
+            warning("counted %d overlay TEXT|EXT symbols "
+                    "but assigned only %d thunks "
+                    "(extra slots zero-filled)",
                     nthunks, thunk_index);
+            /* Use actual count so the writer doesn't emit
+             * orphan zero-target thunks. */
+            thunks_info.n = thunk_index;
+        }
 
         if (verbose_flag)
             fprintf(stderr,
@@ -1502,7 +1506,7 @@ main(int argc, char *argv[])
         fatal("relocation errors");
 
     /*
-     * Verify overlay sovalue-vs-blob alignment.
+     * Verify overlay sovalue-vs-blob alignment (always-on for xexec).
      *
      * For each overlay TEXT|EXT symbol, its sovalue (overlay VA) must
      * equal OVBASE + accumulated text offset of prior .o files in the
@@ -1511,9 +1515,9 @@ main(int argc, char *argv[])
      *
      * This check runs after relocation and before output.
      */
-    if (opt_xexec && thunks_info.n > 0 && verbose_flag) {
+    if (opt_xexec && thunks_info.n > 0) {
         uint16_t verify_pos[LD_NOVL + 1];
-        int n, mismatches = 0;
+        int n, mismatches = 0, collisions = 0;
 
         for (n = 0; n <= LD_NOVL; n++)
             verify_pos[n] = OVBASE;
@@ -1544,10 +1548,10 @@ main(int argc, char *argv[])
                     verify_pos[ov] + objs[i]->syms[j].n_value;
                 if (sp->sovalue != expected_va) {
                     fprintf(stderr,
-                            "  SOVALUE MISMATCH: '%s' ov=%d "
+                            "%s: SOVALUE MISMATCH: '%s' ov=%d "
                             "sovalue=0%o expected=0%o "
                             "(verify_pos=0%o n_value=0%o)\n",
-                            name, ov,
+                            progname, name, ov,
                             (unsigned)sp->sovalue,
                             (unsigned)expected_va,
                             (unsigned)verify_pos[ov],
@@ -1558,13 +1562,68 @@ main(int argc, char *argv[])
             verify_pos[ov] += objs[i]->hdr.a_text;
         }
 
+        /*
+         * Detect sovalue collisions across overlay groups.
+         *
+         * All overlays start at OVBASE, so functions at the same offset
+         * in different groups share the same overlay VA.  This is
+         * expected (the MMU switches physical pages), but it means
+         * sym_lookup_by_sovalue must filter by overlay_no.  Log
+         * collisions in verbose mode so users can see the overlap.
+         */
+        if (verbose_flag) {
+            for (i = 0; i < nobj; i++) {
+                uint8_t ov = objs[i]->overlay_no;
+                int j;
+                if (ov == 0 || ov > LD_NOVL)
+                    continue;
+                for (j = 0; j < objs[i]->nsyms; j++) {
+                    uint16_t nt = objs[i]->syms[j].n_type & 0xFF;
+                    if ((nt & 0xE0) && (nt & 0xE0) != N_EXT)
+                        continue;
+                    if (!(nt & N_EXT))
+                        continue;
+                    if ((nt & N_TYPE_MASK) != N_TEXT)
+                        continue;
+                    const char *name = aout16_sym_name(objs[i], j);
+                    if (!name || !*name)
+                        continue;
+                    struct ld_symbol *sp = sym_lookup(name);
+                    if (!sp || !sp->defined || sp->overlay_no == 0)
+                        continue;
+                    /* Simple collision check: scan all thunks for
+                     * matching sovalue with different overlay. */
+                    {
+                        int t;
+                        for (t = 0; t < thunks_info.n; t++) {
+                            if (thunks_info.sovalue[t] == sp->sovalue &&
+                                thunks_info.overlay_no[t] != ov) {
+                                fprintf(stderr,
+                                    "  sovalue collision: '%s' ov=%d "
+                                    "and thunk[%d] ov=%d both at 0%o\n",
+                                    name, ov, t,
+                                    thunks_info.overlay_no[t],
+                                    (unsigned)sp->sovalue);
+                                collisions++;
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         if (mismatches > 0)
-            fprintf(stderr,
-                    "  WARNING: %d sovalue mismatch(es) detected -- "
-                    "thunks may jump to wrong overlay code\n",
-                    mismatches);
-        else
+            fatal("%d sovalue mismatch(es) -- thunks would jump "
+                  "to wrong overlay code", mismatches);
+        if (verbose_flag) {
+            if (collisions > 0)
+                fprintf(stderr,
+                        "  %d sovalue collision(s) across overlay "
+                        "groups (harmless -- resolved by overlay_no)\n",
+                        collisions);
             fprintf(stderr, "  overlay sovalue verify: all OK\n");
+        }
     }
 
     /* Write output */

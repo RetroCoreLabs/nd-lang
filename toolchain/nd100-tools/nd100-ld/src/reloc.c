@@ -106,8 +106,8 @@ apply_segment(uint16_t *words, uint16_t *relocs, int nwords,
             if (obj->overlay_no != 0 &&
                 segname[0] == 'd') {  /* "data" segment */
                 uint16_t target = (uint16_t)(word + delta);
-                extern struct ld_symbol *sym_lookup_by_sovalue(uint16_t);
-                struct ld_symbol *sp = sym_lookup_by_sovalue(target);
+                struct ld_symbol *sp =
+                    sym_lookup_by_sovalue(target, obj->overlay_no);
                 if (sp) {
                     delta = sp->value - word;
                     if (trace_flag)
