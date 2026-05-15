@@ -775,6 +775,16 @@ main(int argc, char *argv[])
     struct ld_defsym ld_defsyms[3];
     int nld_defsyms = 0;
     int errors = 0;
+    int read_errors = 0;
+    int sym_errors = 0;
+    int lib_errors = 0;
+
+    /* Pass 1 overlay-aware text position tracking.
+     * Base text accumulates in pass1_base_text (uint32_t to avoid
+     * uint16_t wrap when total base+overlay text > 65535 words).
+     * Overlay text is tracked per-group starting at OVBASE. */
+    uint32_t pass1_base_text = 0;
+    uint16_t pass1_ov_pos[LD_NOVL + 1];
 
     progname = argv[0];
     parse_args(argc, argv);
@@ -827,6 +837,12 @@ main(int argc, char *argv[])
     if (verbose_flag)
         fprintf(stderr, "Pass 1: reading input files\n");
 
+    {
+        int n;
+        for (n = 0; n <= LD_NOVL; n++)
+            pass1_ov_pos[n] = OVBASE;
+    }
+
     for (i = 0; i < ninputs; i++) {
         if (inputs[i].is_lib) {
             /* Library: search for file and load needed members */
@@ -849,19 +865,34 @@ main(int argc, char *argv[])
                 int prev_nobj, j;
                 do {
                     prev_nobj = nobj;
-                    if (ar_load_needed(libpath, &objs, &nobj, &maxobj) < 0)
+                    if (ar_load_needed(libpath, &objs, &nobj, &maxobj) < 0) {
+                        lib_errors++;
                         errors++;
+                    }
 
                     for (j = prev_nobj; j < nobj; j++) {
-                        objs[j]->text_base = total_text + text_origin;
+                        /* Propagate overlay group from the -l input
+                         * BEFORE computing text_base (overlay objects
+                         * go at OVBASE, not after base text). */
+                        objs[j]->overlay_no = inputs[i].overlay_no;
+
+                        if (objs[j]->overlay_no == 0) {
+                            objs[j]->text_base =
+                                (uint16_t)(pass1_base_text + text_origin);
+                            pass1_base_text += objs[j]->hdr.a_text;
+                        } else {
+                            objs[j]->text_base =
+                                pass1_ov_pos[objs[j]->overlay_no];
+                            pass1_ov_pos[objs[j]->overlay_no] +=
+                                objs[j]->hdr.a_text;
+                        }
                         objs[j]->data_base = 0;
                         objs[j]->bss_base = 0;
 
-                        /* Propagate overlay group from the -l input. */
-                        objs[j]->overlay_no = inputs[i].overlay_no;
-
-                        if (process_symbols(objs[j], j) < 0)
+                        if (process_symbols(objs[j], j) < 0) {
+                            sym_errors++;
                             errors++;
+                        }
 
                         total_text += objs[j]->hdr.a_text;
                         total_data += objs[j]->hdr.a_data;
@@ -873,6 +904,9 @@ main(int argc, char *argv[])
             /* Regular object file */
             struct obj_file *obj = aout16_read(inputs[i].path);
             if (!obj) {
+                fprintf(stderr, "%s: error reading %s\n",
+                        progname, inputs[i].path);
+                read_errors++;
                 errors++;
                 continue;
             }
@@ -891,12 +925,28 @@ main(int argc, char *argv[])
             /* Process symbols now so that later -l library
              * searches can see this file's undefined references
              * and defined symbols.  Bases are temporary here;
-             * they get recomputed after all files are loaded. */
-            obj->text_base = total_text + text_origin;
+             * they get recomputed after all files are loaded.
+             *
+             * Overlay objects get text_base at OVBASE (their
+             * runtime VA), not cumulative after base text.
+             * This prevents uint16_t overflow when total
+             * base+overlay text exceeds 65535 words. */
+            if (obj->overlay_no == 0) {
+                obj->text_base =
+                    (uint16_t)(pass1_base_text + text_origin);
+                pass1_base_text += obj->hdr.a_text;
+            } else {
+                obj->text_base =
+                    pass1_ov_pos[obj->overlay_no];
+                pass1_ov_pos[obj->overlay_no] +=
+                    obj->hdr.a_text;
+            }
             obj->data_base = 0;
             obj->bss_base = 0;
-            if (process_symbols(obj, nobj - 1) < 0)
+            if (process_symbols(obj, nobj - 1) < 0) {
+                sym_errors++;
                 errors++;
+            }
             total_text += obj->hdr.a_text;
             total_data += obj->hdr.a_data;
             total_bss += obj->hdr.a_bss;
@@ -929,19 +979,32 @@ main(int argc, char *argv[])
 
                 do {
                     prev_nobj = nobj;
-                    if (ar_load_needed(libpath, &objs, &nobj, &maxobj) < 0)
+                    if (ar_load_needed(libpath, &objs, &nobj, &maxobj) < 0) {
+                        lib_errors++;
                         errors++;
+                    }
 
                     for (j = prev_nobj; j < nobj; j++) {
-                        objs[j]->text_base = total_text + text_origin;
+                        /* Propagate overlay group BEFORE text_base. */
+                        objs[j]->overlay_no = inputs[i].overlay_no;
+
+                        if (objs[j]->overlay_no == 0) {
+                            objs[j]->text_base =
+                                (uint16_t)(pass1_base_text + text_origin);
+                            pass1_base_text += objs[j]->hdr.a_text;
+                        } else {
+                            objs[j]->text_base =
+                                pass1_ov_pos[objs[j]->overlay_no];
+                            pass1_ov_pos[objs[j]->overlay_no] +=
+                                objs[j]->hdr.a_text;
+                        }
                         objs[j]->data_base = 0;
                         objs[j]->bss_base = 0;
 
-                        /* Propagate overlay group from the -l input. */
-                        objs[j]->overlay_no = inputs[i].overlay_no;
-
-                        if (process_symbols(objs[j], j) < 0)
+                        if (process_symbols(objs[j], j) < 0) {
+                            sym_errors++;
                             errors++;
+                        }
 
                         total_text += objs[j]->hdr.a_text;
                         total_data += objs[j]->hdr.a_data;
@@ -952,8 +1015,17 @@ main(int argc, char *argv[])
         } while (nobj > rescan_prev);
     }
 
-    if (errors)
-        fatal("errors reading input files, cannot continue");
+    if (errors) {
+        fprintf(stderr, "%s: %d error(s) in pass 1", progname, errors);
+        if (read_errors)
+            fprintf(stderr, ", %d file read error(s)", read_errors);
+        if (sym_errors)
+            fprintf(stderr, ", %d multiply-defined symbol(s)", sym_errors);
+        if (lib_errors)
+            fprintf(stderr, ", %d library error(s)", lib_errors);
+        fprintf(stderr, "\n");
+        fatal("cannot continue; see errors above");
+    }
 
     /*
      * Compute segment layout and assign per-file base addresses.
