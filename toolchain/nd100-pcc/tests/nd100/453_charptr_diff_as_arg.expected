@@ -13,10 +13,10 @@ L254:
 	lda ,b 5		# opltype oreg
 	sta i [.word _last_n]		# reg-mem int 
 	lda ,b 5		# opltype oreg
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	jmp i [.word L255 ]
 L255:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _flush
 _flush:
@@ -31,28 +31,28 @@ L262:
 	ldx ,b 2		# opltype oreg
 	ldt ,x 3
 	ldx ,x 4	# umul charptr
-	stt ,b -4
-	stx ,b -3
+	stt ,b -7
+	stx ,b -6
 	ldx ,b 2		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
-	stt ,b -6
-	stx ,b -5
-	ldd ,b -6
-	std ,b -8
+	stt ,b -10
+	stx ,b -9
+	ldd ,b -10
+	std ,b -12
 	# reg-mem long
-	ldd ,b -4
-	std ,b -10
+	ldd ,b -7
+	std ,b -14
 	# reg-mem long
-	lda ,b -8
-	sub ,b -10
+	lda ,b -12
+	sub ,b -14
 	radd sa da
 	sta ,b -63
-	lda ,b -7
-	sub ,b -9
+	lda ,b -11
+	sub ,b -13
 	add ,b -63
 	sta ,b -60
-	ldd ,b -4
+	ldd ,b -7
 	std ,b -62
 	saa 01		# opltype char con
 	sta ,b -63
@@ -71,54 +71,54 @@ L269:
 L270:
 	ldt [.word _buf]
 	rclr dx
-	stt ,b -5
-	stx ,b -4
+	stt ,b -8
+	stx ,b -7
 	ldt [.word _buf]
 	rclr dx
-	stt ,b -7
-	stx ,b -6
-	ldd ,b -7
-	std ,b -10
-	ldt ,b -7
-	ldx ,b -6
+	stt ,b -10
+	stx ,b -9
+	ldd ,b -10
+	std ,b -13
+	ldt ,b -10
+	ldx ,b -9
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -7
-	stx ,b -6
-	ldd ,b -7
-	std ,b -12
-	ldt ,b -7
-	ldx ,b -6
+	stt ,b -10
+	stx ,b -9
+	ldd ,b -10
+	std ,b -15
+	ldt ,b -10
+	ldx ,b -9
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -7
-	stx ,b -6
-	ldd ,b -7
-	std ,b -14
-	ldt ,b -7
-	ldx ,b -6
+	stt ,b -10
+	stx ,b -9
+	ldd ,b -10
+	std ,b -17
+	ldt ,b -10
+	ldx ,b -9
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -7
-	stx ,b -6
-	ldd ,b -7
-	std ,b -16
-	ldt ,b -7
-	ldx ,b -6
+	stt ,b -10
+	stx ,b -9
+	ldd ,b -10
+	std ,b -19
+	ldt ,b -10
+	ldx ,b -9
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -7
-	stx ,b -6
-	ldd ,b -7
-	std ,b -18
-	ldt ,b -7
-	ldx ,b -6
+	stt ,b -10
+	stx ,b -9
+	ldd ,b -10
+	std ,b -21
+	ldt ,b -10
+	ldx ,b -9
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -7
-	stx ,b -6
+	stt ,b -10
+	stx ,b -9
 	copy sb da
-	aaa -(010)
+	aaa -(013)
 	sta ,b -63
 	jpl i [.word _flush]
 	ldt i [.word _last_n]		# opltype name
@@ -128,13 +128,13 @@ L270:
 	jmp L272
 L272:
 	saa 01		# opltype char con
-	sta ,b -19		# reg-mem int 
+	sta ,b -22		# reg-mem int 
 	jmp i [.word L271 ]
 L275:
-	stz ,b -19		# 0->mem int
+	stz ,b -22		# 0->mem int
 	jmp i [.word L271 ]
 L271:
-	lda ,b -19		# opltype oreg
+	lda ,b -22		# opltype oreg
 	jmp i [.word cret ]
 	.comm _buf,0400
 	.comm _last_n,01

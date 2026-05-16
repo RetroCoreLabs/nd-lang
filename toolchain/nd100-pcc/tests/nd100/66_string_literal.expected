@@ -13,10 +13,10 @@ L250:
 	ldx ,b 3
 	lbyt
 	copy sa dt
-	stt ,b -3		# reg-mem int 
+	stt ,b -6		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -30,15 +30,15 @@ L257:
 L258:
 	ldt [.word L263]
 	rclr dx
-	stt ,b -4
-	stx ,b -3
-	ldd ,b -4
+	stt ,b -7
+	stx ,b -6
+	ldd ,b -7
 	std ,b -63
 	jpl i [.word _first_char]
-	sta ,b -5		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -5		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
 	.data
 L263:

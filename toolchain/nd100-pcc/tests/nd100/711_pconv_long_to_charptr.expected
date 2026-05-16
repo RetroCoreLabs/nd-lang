@@ -20,8 +20,8 @@ L254:
 	radd cm1 adc sa da
 	rclr dx
 	copy sd dt
-	stt ,b -6
-	stx ,b -5
+	stt ,b -8
+	stx ,b -7
 	saa 00		# opltype char con
 	sta ,b -54
 	saa 00		# opltype char con
@@ -37,9 +37,9 @@ L254:
 	rdcr da
 	sad zin 013
 	std ,b -59
-	ldd ,b -6
+	ldd ,b -8
 	std ,b -61
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	sta ,b -62
 	saa 00		# opltype char con
 	sta ,b -63

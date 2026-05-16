@@ -12,11 +12,11 @@ L250:
 	ldx ,b 2		# opltype oreg
 	ldd ,x 0
 	# umul long
-	std ,b -4
+	std ,b -8
 	# reg-mem long
 	jmp i [.word L251 ]
 L251:
-	ldd ,b -4
+	ldd ,b -8
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -33,15 +33,15 @@ L258:
 	lda [.word 00]
 	jmp L260
 L260:
-	std ,b -4
+	std ,b -7
 	# reg-mem long
 	copy sb da
-	aaa -(04)
+	aaa -(07)
 	sta ,b -63
 	jpl i [.word _deref_long]
 	copy sd da
-	sta ,b -5		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -5		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]

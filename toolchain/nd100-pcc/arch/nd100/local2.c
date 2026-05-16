@@ -131,13 +131,73 @@ deflab(int label)
  * redirected to _ovf.  The old order emitted direct ,b for
  * these offsets, clobbering the wrong stack locations.
  */
+/* Emit add-immediate to A: aaa for small, add [.word] for large */
+static void
+emit_add_imm(int val)
+{
+	if (val >= -128 && val <= 127)
+		printf("\taaa %d\n", val);
+	else
+		printf("\tadd [.word 0%o]\n", val & 0xFFFF);
+}
+
 static void
 emit_b_op(const char *op, int boff)
 {
 	if (spill_active && boff < -(spill_near_limit)) {
-		int adj = spill_p2max + boff;
-		printf("\t%s i [.word " STABLBL "_ovf+0%o]\n",
-		    op, spill_label, adj);
+		/*
+		 * Far B-relative via indirect B[-3]/B[-4].
+		 * emit_b_op knows the full instruction mnemonic.
+		 */
+		int is_store = (op[0] == 's' && op[1] == 't');
+		int is_dbl = (op[2] == 'd' || op[2] == 'f');
+
+		if (is_store && is_dbl) {
+			/* std/stf: save AD to B[-3..], compute, restore */
+			printf("\tstd ,b -3\n");
+			printf("\tcopy sb da\n");
+			printf("\tadd [.word 0%o]\n", boff & 0xFFFF);
+			printf("\tsta ,b -5\n");
+			printf("\tldd ,b -3\n");
+			printf("\t%s i ,b -5\n", op);
+		} else if (is_store) {
+			/* sta/stx/stt/stz */
+			if (op[2] == 'z') {
+				/* stz: no value to save */
+				printf("\tcopy sb da\n");
+				printf("\tadd [.word 0%o]\n",
+				    boff & 0xFFFF);
+				printf("\tsta ,b -3\n");
+				printf("\tstz i ,b -3\n");
+			} else {
+				printf("\t%s ,b -3\n", op);
+				printf("\tcopy sb da\n");
+				printf("\tadd [.word 0%o]\n",
+				    boff & 0xFFFF);
+				printf("\tsta ,b -4\n");
+				if (op[2] == 'a')
+					printf("\tlda ,b -3\n");
+				else if (op[2] == 'x')
+					printf("\tldx ,b -3\n");
+				else
+					printf("\tldt ,b -3\n");
+				printf("\t%s i ,b -4\n", op);
+			}
+		} else if (op[2] == 'a' || is_dbl) {
+			/* lda/ldd/ldf: A being loaded, no save */
+			printf("\tcopy sb da\n");
+			printf("\tadd [.word 0%o]\n", boff & 0xFFFF);
+			printf("\tsta ,b -3\n");
+			printf("\t%s i ,b -3\n", op);
+		} else {
+			/* ldx/ldt: A might be live, save it */
+			printf("\tsta ,b -4\n");
+			printf("\tcopy sb da\n");
+			printf("\tadd [.word 0%o]\n", boff & 0xFFFF);
+			printf("\tsta ,b -3\n");
+			printf("\tlda ,b -4\n");
+			printf("\t%s i ,b -3\n", op);
+		}
 	} else if (boff >= -128 && boff <= 127) {
 		printf("\t%s ,b %d\n", op, boff);
 	} else {
@@ -176,51 +236,20 @@ prologue(struct interpass_prolog *ipp)
 
 	spill_active = 0;
 	if (actual_NNN > 127) {
-		int overflow;
-
 		/*
-		 * Static spill uses .bss storage shared across
-		 * all invocations.  This is unsafe for recursive
-		 * functions (two active frames would corrupt each
-		 * other's spilled locals).  Detect direct self-calls
-		 * and reject; indirect recursion is not detected.
+		 * Large frame: far-zone locals are on the STACK
+		 * (re-entrant).  Accessed via indirect B[-3] with
+		 * address computation preamble in adrput/upput.
+		 * NNN is the TRUE frame size (no clamping).
 		 */
-		if (is_self_recursive(ipp->ipp_name))
-			werror("frame too large (%d words) for "
-			    "recursive function %s; static spill "
-			    "may corrupt on re-entry",
-			    actual_NNN, ipp->ipp_name);
-
-		spill_label = getlab2();
 		spill_p2max = p2maxautooff;
 		{
 			int argsz = maxargsz < 8 ? 8 : maxargsz;
 			spill_near_limit = 127 - argsz;
-			/*
-			 * Clamp to 0: negative near_limit inverts the
-			 * spill check and redirects POSITIVE offsets
-			 * (parameters at B+N) to the overflow area.
-			 * Parameters are never spilled.  (Bug #113)
-			 */
 			if (spill_near_limit < 0)
 				spill_near_limit = 0;
 		}
-		overflow = p2maxautooff - spill_near_limit;
-		/*
-		 * Add 1 extra word for double-word instructions
-		 * (std/ldd) at the boundary.  std at adj=overflow-1
-		 * stores A to _ovf+(overflow-1) and D to _ovf+overflow.
-		 * Without this, D overwrites the next BSS symbol.
-		 */
-		overflow += 1;
 		spill_active = 1;
-
-		printf("	.local " STABLBL "_ovf\n",
-		    spill_label);
-		printf("	.comm " STABLBL "_ovf,0%o\n",
-		    spill_label, overflow);
-
-		actual_NNN = 127;
 	}
 
 	printf("#BEGFTN\n");
@@ -677,7 +706,14 @@ zzzcode(NODE *p, int c)
 
 	switch (c) {
 	case 'A': /* Emit a/t/x depending on assigned reg */
-		printf("%s", rnames[regno(getlr(p, '1'))]);
+		{
+			const char *rn = rnames[regno(getlr(p, '1'))];
+			printf("%s", rn);
+			/* Append to mnemonic tracker for far B-rel */
+			while (*rn && expand_mnem_pos <
+			    (int)sizeof(expand_mnem)-1)
+				expand_mnem[expand_mnem_pos++] = *rn++;
+		}
 		break;
 
 	case 'a': /* Emit a/t/x depending on assigned reg 2 */
@@ -685,16 +721,22 @@ zzzcode(NODE *p, int c)
 		break;
 
 	case 'B': /* emit store in a FUNARG (word) */
-		printf("\tst%s ,b %d\n", rnames[regno(getlr(p, 'L'))],
-		    stkcallpos+p->n_rval);
+		{
+			char mnem[8];
+			int off = stkcallpos + p->n_rval;
+			snprintf(mnem, sizeof(mnem), "st%s",
+			    rnames[regno(getlr(p, 'L'))]);
+			emit_b_op(mnem, off);
+		}
 		break;
 
 	case 'C': /* emit store in a FUNARG (char *) */
 		if (regno(getlr(p, 'L')) == RegAD) {
-			printf("\tstd ,b %d\n", stkcallpos+p->n_rval);
-		} else
-			printf("\tstt ,b %d\n\tstx ,b %d\n",
-			    stkcallpos+p->n_rval, stkcallpos+p->n_rval+1);
+			emit_b_op("std", stkcallpos+p->n_rval);
+		} else {
+			emit_b_op("stt", stkcallpos+p->n_rval);
+			emit_b_op("stx", stkcallpos+p->n_rval+1);
+		}
 		break;
 
 	case 'D': /* Argument naming printout */
@@ -712,6 +754,7 @@ zzzcode(NODE *p, int c)
 	case 'e': /* Emit store instruction for right reg */
 		{
 			NODE *lp = getlr(p, 'L');
+			const char *s;
 
 			/*
 			 * If OREG base is A or T, copy to X first.
@@ -721,13 +764,31 @@ zzzcode(NODE *p, int c)
 				printf("copy s%s dx\n\t",
 				    rnames[regno(lp)]);
 				lp->n_rval = RegX;
+				expand_mnem_pos = 0;
 			}
 			n = regno(getlr(p, 'R'));
 			if (n == RegB) {
 				/* no STB instruction; copy B to A first */
-				printf("copy sb da\n\tsta");
-			} else
+				printf("copy sb da\n\t");
+				expand_mnem_pos = 0;
+				s = "sta";
+			} else {
+				s = NULL;
 				printf("st%s", rnames[n]);
+			}
+			/* Track mnemonic for far B-relative */
+			if (s == NULL) {
+				expand_mnem_pos = 0;
+				expand_mnem[expand_mnem_pos++] = 's';
+				expand_mnem[expand_mnem_pos++] = 't';
+				expand_mnem[expand_mnem_pos++] =
+				    rnames[n][0];
+			} else {
+				expand_mnem_pos = 0;
+				while (*s)
+					expand_mnem[expand_mnem_pos++] =
+					    *s++;
+			}
 		}
 		break;
 
@@ -739,6 +800,7 @@ zzzcode(NODE *p, int c)
 				printf("\tcopy s%s dx\n",
 				    rnames[regno(sp)]);
 				sp->n_rval = RegX;
+				expand_mnem_pos = 0; /* newline resets */
 			}
 		}
 		break;
@@ -940,7 +1002,7 @@ zzzcode(NODE *p, int c)
 			expand(p, 0, "	lda AL\n");
 			printf("	nlz 020\n");
 			/* save to scratch */
-			printf("	stf ,b %d\n", stkcallpos);
+			emit_b_op("stf", stkcallpos);
 
 			/* LSW -> unsigned FP */
 			expand(p, 0, "	lda UL\n");
@@ -955,11 +1017,11 @@ zzzcode(NODE *p, int c)
 			deflab(skip);
 
 			/* save LSW FP, load MSW FP, mul 65536, add */
-			printf("	stf ,b %d\n", stkcallpos + 3);
-			printf("	ldf ,b %d\n", stkcallpos);
+			emit_b_op("stf", stkcallpos + 3);
+			emit_b_op("ldf", stkcallpos);
 			printf("	fmu i [.word " LABFMT
 			    " ]\n", flab);
-			printf("	fad ,b %d\n", stkcallpos + 3);
+			emit_b_op("fad", stkcallpos + 3);
 
 			/* literal fence + 65536.0 constant */
 			f2 = getlab2();
@@ -974,7 +1036,7 @@ zzzcode(NODE *p, int c)
 		break;
 
 	case 'p': /* emit STF in a FUNARG (double/float) */
-		printf("\tstf ,b %d\n", stkcallpos + p->n_rval);
+		emit_b_op("stf", stkcallpos + p->n_rval);
 		break;
 
 	case 'G': /* shift constant */
@@ -1375,7 +1437,7 @@ zzzcode(NODE *p, int c)
 				if (!dst_direct && dst_base != RegB) {
 					printf("\tcopy s%c da\n",
 					    rnames[dst_base][0]);
-					printf("\tsta ,b %d\n",
+					emit_b_op("sta",
 					    stkcallpos + sz);
 				}
 
@@ -1384,7 +1446,7 @@ zzzcode(NODE *p, int c)
 					for (i = 0; i < sz; i++) {
 						emit_b_op("lda",
 						    src_off + i);
-						printf("\tsta ,b %d\n",
+						emit_b_op("sta",
 						    stkcallpos + i);
 					}
 				} else if (src_base == RegB) {
@@ -1393,7 +1455,7 @@ zzzcode(NODE *p, int c)
 					printf("\tcopy sa dx\n");
 					for (i = 0; i < sz; i++) {
 						printf("\tlda ,x %d\n", i);
-						printf("\tsta ,b %d\n",
+						emit_b_op("sta",
 						    stkcallpos + i);
 					}
 				} else {
@@ -1403,7 +1465,7 @@ zzzcode(NODE *p, int c)
 					for (i = 0; i < sz; i++) {
 						printf("\tlda ,x %d\n",
 						    src_off + i);
-						printf("\tsta ,b %d\n",
+						emit_b_op("sta",
 						    stkcallpos + i);
 					}
 				}
@@ -1411,7 +1473,7 @@ zzzcode(NODE *p, int c)
 				/* Phase 2: write scratch to dest */
 				if (dst_direct) {
 					for (i = 0; i < sz; i++) {
-						printf("\tlda ,b %d\n",
+						emit_b_op("lda",
 						    stkcallpos + i);
 						emit_b_op("sta",
 						    dst_off + i);
@@ -1421,17 +1483,17 @@ zzzcode(NODE *p, int c)
 					emit_b_op("lda", dst_off);
 					printf("\tcopy sa dx\n");
 					for (i = 0; i < sz; i++) {
-						printf("\tlda ,b %d\n",
+						emit_b_op("lda",
 						    stkcallpos + i);
 						printf("\tsta ,x %d\n", i);
 					}
 				} else {
 					/* Non-B: reload saved ptr */
-					printf("\tlda ,b %d\n",
+					emit_b_op("lda",
 					    stkcallpos + sz);
 					printf("\tcopy sa dx\n");
 					for (i = 0; i < sz; i++) {
-						printf("\tlda ,b %d\n",
+						emit_b_op("lda",
 						    stkcallpos + i);
 						printf("\tsta ,x %d\n",
 						    dst_off + i);
@@ -1464,7 +1526,7 @@ zzzcode(NODE *p, int c)
 						printf("\tcopy s%c da\n",
 						    rnames[src_base][0]);
 					}
-					printf("\tsta ,b %d\n",
+					emit_b_op("sta",
 					    stkcallpos);
 					sp = 0;
 				}
@@ -1479,7 +1541,7 @@ zzzcode(NODE *p, int c)
 						printf("\tcopy s%c da\n",
 						    rnames[dst_base][0]);
 					}
-					printf("\tsta ,b %d\n",
+					emit_b_op("sta",
 					    stkcallpos + 1);
 					dp = 1;
 				}
@@ -1490,7 +1552,7 @@ zzzcode(NODE *p, int c)
 						emit_b_op("lda",
 						    src_off + i);
 					} else {
-						printf("\tlda ,b %d\n",
+						emit_b_op("lda",
 						    stkcallpos);
 						printf("\tcopy sa dx\n");
 						printf("\tlda ,x %d\n", i);
@@ -1501,7 +1563,7 @@ zzzcode(NODE *p, int c)
 						    dst_off + i);
 					} else {
 						printf("\tcopy sa dd\n");
-						printf("\tlda ,b %d\n",
+						emit_b_op("lda",
 						    stkcallpos + 1);
 						printf("\tcopy sa dx\n");
 						printf("\tcopy sd da\n");
@@ -1543,7 +1605,7 @@ zzzcode(NODE *p, int c)
 					int xbase = 0;
 					for (i = 0; i < sz; i++) {
 						emit_lda_x(i, &xbase);
-						printf("\tsta ,b %d\n",
+						emit_b_op("sta",
 						    stkcallpos + i);
 					}
 				}
@@ -1552,7 +1614,7 @@ zzzcode(NODE *p, int c)
 				{
 					int xbase = 0;
 					for (i = 0; i < sz; i++) {
-						printf("\tlda ,b %d\n",
+						emit_b_op("lda",
 						    stkcallpos + i);
 						emit_sta_x(i, &xbase);
 					}
@@ -1564,17 +1626,17 @@ zzzcode(NODE *p, int c)
 				 * for pointers only.
 				 */
 				emit_b_op("lda", src_ptr_off);
-				printf("\tsta ,b %d\n", stkcallpos);
+				emit_b_op("sta", stkcallpos);
 				emit_b_op("lda", dst_ptr_off);
-				printf("\tsta ,b %d\n",
+				emit_b_op("sta",
 				    stkcallpos + 1);
 				for (i = 0; i < sz; i++) {
-					printf("\tlda ,b %d\n",
+					emit_b_op("lda",
 					    stkcallpos);
 					printf("\tcopy sa dx\n");
 					printf("\tlda ,x %d\n", i);
 					printf("\tcopy sa dd\n");
-					printf("\tlda ,b %d\n",
+					emit_b_op("lda",
 					    stkcallpos + 1);
 					printf("\tcopy sa dx\n");
 					printf("\tcopy sd da\n");
@@ -1632,27 +1694,19 @@ zzzcode(NODE *p, int c)
 				int doff = off + i;
 				int drange = (doff >= -128 && doff <= 127);
 				printf("\tlda ,x %d\n", i);
-				if (spill_active &&
-				    doff < -(spill_near_limit)) {
-					printf("\tsta i [.word "
-					    STABLBL "_ovf+0%o]\n",
-					    spill_label,
-					    spill_p2max + doff);
-					need_fence = 1;
-				} else if (!drange) {
+				if (!drange) {
 					printf("\tcopy sa dt\n");
 					printf("\tcopy sb da\n");
-					printf("\taaa %d\n", doff);
+					emit_add_imm(doff);
 					printf("\tcopy sa dx\n");
 					printf("\tcopy st da\n");
 					printf("\tsta ,x 0\n");
 					/* restore X to source addr */
 					printf("\tcopy sd da\n");
-					printf("\taaa %d\n",
-					    -(doff) + i + 1);
+					emit_add_imm(-(doff) + i + 1);
 					printf("\tcopy sa dx\n");
 				} else
-					printf("\tsta ,b %d\n", doff);
+					emit_b_op("sta", doff);
 			}
 			if (need_fence) {
 				int f = getlab2();
@@ -1678,25 +1732,18 @@ zzzcode(NODE *p, int c)
 				int drange = (doff >= -128 &&
 				    doff <= 127);
 				printf("\tlda ,x %d\n", i);
-				if (spill_active &&
-				    doff < -(spill_near_limit)) {
-					printf("\tsta i [.word "
-					    STABLBL "_ovf+0%o]\n",
-					    spill_label,
-					    spill_p2max + doff);
-				} else if (!drange) {
+				if (!drange) {
 					printf("\tcopy sa dt\n");
 					printf("\tcopy sb da\n");
-					printf("\taaa %d\n", doff);
+					emit_add_imm(doff);
 					printf("\tcopy sa dx\n");
 					printf("\tcopy st da\n");
 					printf("\tsta ,x 0\n");
 					printf("\tcopy sd da\n");
-					printf("\taaa %d\n",
-					    -(doff) + i + 1);
+					emit_add_imm(-(doff) + i + 1);
 					printf("\tcopy sa dx\n");
 				} else
-					printf("\tsta ,b %d\n", doff);
+					emit_b_op("sta", doff);
 			}
 		}
 		break;
@@ -1727,10 +1774,10 @@ zzzcode(NODE *p, int c)
 		expand(p, 0, "	lda AL\n");    /* A = left.T */
 		expand(p, 0, "	sub AR\n");    /* A = left.T - right.T */
 		printf("\tradd sa da\n");       /* A = word_diff * 2 */
-		printf("\tsta ,b %d\n", stkcallpos); /* save */
+		emit_b_op("sta", stkcallpos); /* save */
 		expand(p, 0, "	lda UL\n");    /* A = left.X */
 		expand(p, 0, "	sub UR\n");    /* A = left.X - right.X */
-		printf("\tadd ,b %d\n", stkcallpos); /* A = diff */
+		emit_b_op("add", stkcallpos); /* A = diff */
 		break;
 
 	case 'Y': /* BREG to BREG charptr copy (emit move if different) */
@@ -2024,11 +2071,63 @@ upput(NODE *p, int size)
 		if (p->n_op == OREG && spill_active &&
 		    regno(p) == RegB &&
 		    (int)getlval(p) < -(spill_near_limit)) {
-			int adj = spill_p2max +
-			    (int)getlval(p) + 1;
-			fprintf(stdout,
-			    "i [.word " STABLBL "_ovf+0%o]",
-			    spill_label, adj);
+			/*
+			 * Far upper word: compute addr of base+1
+			 * and use indirect B[-3].
+			 */
+			int boff = (int)getlval(p) + 1;
+			char mnem[12];
+			char *mp;
+
+			mp = expand_mnem;
+			while (*mp == '\t' || *mp == ' ')
+				mp++;
+			{
+				int i = 0;
+				while (*mp && *mp != ' ' && *mp != '\t'
+				    && i < (int)sizeof(mnem)-1)
+					mnem[i++] = *mp++;
+				mnem[i] = '\0';
+			}
+
+			/* Upper word: same as adrput far but offset+1 */
+			if (mnem[0] == 's' && mnem[1] == 't') {
+				/* store upper word */
+				fprintf(stdout, ",b -3\n");
+				printf("\tcopy sb da\n");
+				printf("\tadd [.word 0%o]\n",
+				    boff & 0xFFFF);
+				printf("\tsta ,b -4\n");
+				if (mnem[2] == 'x')
+					printf("\tldx ,b -3\n");
+				else if (mnem[2] == 't')
+					printf("\tldt ,b -3\n");
+				else
+					printf("\tlda ,b -3\n");
+				printf("\t%s i ,b -4", mnem);
+			} else {
+				/* load upper word */
+				if (mnem[2] == 'a' ||
+				    (mnem[2] == 'd' || mnem[2] == 'f')) {
+					/* lda/ldd/ldf: A overwritten */
+					fprintf(stdout, ",b -3\n");
+					printf("\tcopy sb da\n");
+					printf("\tadd [.word 0%o]\n",
+					    boff & 0xFFFF);
+					printf("\tsta ,b -3\n");
+					printf("\t%s i ,b -3", mnem);
+				} else {
+					/* ldx/ldt: save A */
+					fprintf(stdout, ",b -3\n");
+					printf("\tsta ,b -4\n");
+					printf("\tcopy sb da\n");
+					printf("\tadd [.word 0%o]\n",
+					    boff & 0xFFFF);
+					printf("\tsta ,b -3\n");
+					printf("\tlda ,b -4\n");
+					printf("\t%s i ,b -3", mnem);
+				}
+			}
 		} else {
 			setlval(p, getlval(p) + 1);
 			adrput(stdout, p);
@@ -2099,18 +2198,83 @@ adrput(FILE *io, NODE *p)
 			comperr("bad OREG base reg %d (%s)",
 			    regno(p), rnames[regno(p)]);
 		/*
-		 * Static overflow spill: far-zone B-relative OREGs
-		 * are redirected to the .bss overflow area via
-		 * indirect P-relative addressing (Mode 2).
-		 * Mapping: static_offset = spill_p2max + oreg_offset
-		 * (oreg_offset is negative, so this gives a small
-		 * non-negative index into the overflow area).
+		 * Far B-relative: offset beyond 8-bit range.
+		 * Use indirect through near-zone scratch slot:
+		 * 1. Complete current instruction to B[-3] (harmless)
+		 * 2. Compute target address into B[-3] (or B[-4])
+		 * 3. Re-emit instruction with indirect B[-3]
+		 *
+		 * For stores: first op saves value to B[-3],
+		 * preamble computes addr to B[-4], restore, store.
+		 * For loads: first op is garbage (overwritten).
 		 */
 		if (spill_active && regno(p) == RegB &&
 		    (int)getlval(p) < -(spill_near_limit)) {
-			int adj = spill_p2max + (int)getlval(p);
-			fprintf(io, "i [.word " STABLBL "_ovf+0%o]",
-			    spill_label, adj);
+			int boff = (int)getlval(p);
+			char mnem[12];
+			int is_store, is_dbl;
+			char *mp;
+
+			/* Extract mnemonic from expand_mnem[] */
+			mp = expand_mnem;
+			while (*mp == '\t' || *mp == ' ')
+				mp++;
+			{
+				int i = 0;
+				while (*mp && *mp != ' ' && *mp != '\t'
+				    && i < (int)sizeof(mnem)-1)
+					mnem[i++] = *mp++;
+				mnem[i] = '\0';
+			}
+
+			is_store = (mnem[0] == 's' && mnem[1] == 't');
+			is_dbl = (mnem[2] == 'd' || mnem[2] == 'f');
+
+			if (is_store && is_dbl) {
+				/* std/stf: save A,D (or T,A,D) to B[-3..] */
+				fprintf(io, ",b -3\n");
+				printf("\tcopy sb da\n");
+				printf("\tadd [.word 0%o]\n",
+				    boff & 0xFFFF);
+				printf("\tsta ,b -5\n");
+				printf("\tldd ,b -3\n");
+				printf("\t%s i ,b -5", mnem);
+			} else if (is_store) {
+				/* sta/stx/stt: value saved by first op */
+				fprintf(io, ",b -3\n");
+				printf("\tcopy sb da\n");
+				printf("\tadd [.word 0%o]\n",
+				    boff & 0xFFFF);
+				printf("\tsta ,b -4\n");
+				/* restore value and store through ptr */
+				if (mnem[2] == 'a')
+					printf("\tlda ,b -3\n");
+				else if (mnem[2] == 'x')
+					printf("\tldx ,b -3\n");
+				else if (mnem[2] == 't')
+					printf("\tldt ,b -3\n");
+				else /* stz */
+					; /* no restore needed */
+				printf("\t%s i ,b -4", mnem);
+			} else if (mnem[2] == 'a' || is_dbl) {
+				/* lda/ldd/ldf: A being loaded, no save */
+				fprintf(io, ",b -3\n");
+				printf("\tcopy sb da\n");
+				printf("\tadd [.word 0%o]\n",
+				    boff & 0xFFFF);
+				printf("\tsta ,b -3\n");
+				printf("\t%s i ,b -3", mnem);
+			} else {
+				/* ldx/ldt: A might be live, save it */
+				fprintf(io, ",b -3\n");
+				printf("\tsta ,b -4\n");
+				printf("\tcopy sb da\n");
+				printf("\tadd [.word 0%o]\n",
+				    boff & 0xFFFF);
+				printf("\tsta ,b -3\n");
+				printf("\tlda ,b -4\n");
+				printf("\t%s i ,b -3", mnem);
+			}
 		} else {
 			int base = regno(p);
 			if (base == RegA || base == RegT)

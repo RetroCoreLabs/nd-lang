@@ -186,13 +186,13 @@ L287:
 	jmp L316
 L316:
 	saa 01		# opltype char con
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	jmp i [.word L257 ]
 L289:
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L257 ]
 L257:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.comm _a,03
 	.comm _b,03

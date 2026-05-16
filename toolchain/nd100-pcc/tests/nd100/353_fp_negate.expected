@@ -38,27 +38,27 @@ L262:
 	ldf i [.word L263]		# fp load name
 	jmp L264
 L264:
-	stf ,b -6		# fp store oreg
+	stf ,b -9		# fp store oreg
 	ldf i [.word _b]		# fp load name
 	jmp L266
 L266:
-	fsb ,b -6	# fp cmp
+	fsb ,b -9	# fp cmp
 	bskp one 0170 dt
 	jmp i [.word L261 ]
 	jmp L268
 L268:
 	saa 01		# opltype char con
-	sta ,b -7		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	jmp i [.word L255 ]
 L261:
 	ldf i [.word L267]		# fp load name
 	jmp L270
 L270:
-	stf ,b -12		# fp store oreg
+	stf ,b -15		# fp store oreg
 	ldf i [.word _b]		# fp load name
 	jmp L272
 L272:
-	fsb ,b -12	# fp cmp
+	fsb ,b -15	# fp cmp
 	bskp zro 0170 dt
 	jmp i [.word L265 ]
 	skp dt eql 0
@@ -72,13 +72,13 @@ L274:
 	jmp L276
 L276:
 	saa 02		# opltype char con
-	sta ,b -7		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	jmp i [.word L255 ]
 L265:
-	stz ,b -7		# 0->mem int
+	stz ,b -10		# 0->mem int
 	jmp i [.word L255 ]
 L255:
-	lda ,b -7		# opltype oreg
+	lda ,b -10		# opltype oreg
 	jmp i [.word cret ]
 	.comm _a,03
 	.comm _b,03

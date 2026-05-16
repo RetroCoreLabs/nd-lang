@@ -20,21 +20,21 @@ L252:
 	rclr da
 	rdiv st da
 	copy sd da
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	lda ,b 4		# opltype oreg
-	ldt ,b -3		# opltype oreg
+	ldt ,b -6		# opltype oreg
 	radd st da	# opsimp
-	sta ,b -4		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	ldt i [.word _digits]
 	ldx i [.word _digits+01]
-	lda ,b -4		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
-	stt ,b -5		# reg-mem int 
+	stt ,b -8		# reg-mem int 
 	jmp i [.word L253 ]
 L253:
-	lda ,b -5		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -56,7 +56,7 @@ L264:
 	# opltype char con
 	sta ,b -63
 	jpl i [.word _f]
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	copy sa dt
 	saa 0106		# opltype char con
 	skp dt ueq sa
@@ -64,7 +64,7 @@ L264:
 	jmp L266
 L266:
 	saa 01		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L263 ]
 L267:
 	saa 00		# opltype char con
@@ -74,7 +74,7 @@ L267:
 	saa 012		# opltype char con
 	sta ,b -63
 	jpl i [.word _f]
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	copy sa dt
 	saa 0101		# opltype char con
 	skp dt ueq sa
@@ -82,7 +82,7 @@ L267:
 	jmp L268
 L268:
 	saa 02		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L263 ]
 L269:
 	saa 00		# opltype char con
@@ -92,7 +92,7 @@ L269:
 	saa 00		# opltype char con
 	sta ,b -63
 	jpl i [.word _f]
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	copy sa dt
 	saa 060		# opltype char con
 	skp dt ueq sa
@@ -100,7 +100,7 @@ L269:
 	jmp L270
 L270:
 	saa 03		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L263 ]
 L271:
 	saa 02		# opltype char con
@@ -110,7 +110,7 @@ L271:
 	saa 03		# opltype char con
 	sta ,b -63
 	jpl i [.word _f]
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	copy sa dt
 	saa 065		# opltype char con
 	skp dt ueq sa
@@ -118,13 +118,13 @@ L271:
 	jmp L272
 L272:
 	saa 04		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L263 ]
 L273:
-	stz ,b -4		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L263 ]
 L263:
-	lda ,b -4		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.comm _digits,02
 	.data

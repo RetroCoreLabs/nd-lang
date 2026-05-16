@@ -28,7 +28,7 @@ L254:
 	jmp L256
 L256:
 	saa 01		# opltype char con
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	jmp i [.word L253 ]
 L257:
 	ldd i [.word _myfs+01]
@@ -44,7 +44,7 @@ L258:
 L260:
 L262:
 	saa 02		# opltype char con
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	jmp i [.word L253 ]
 L259:
 	ldt i [.word _myfs+03]		# opltype name
@@ -54,13 +54,13 @@ L259:
 	jmp L264
 L264:
 	saa 03		# opltype char con
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	jmp i [.word L253 ]
 L261:
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L253 ]
 L253:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.local _myfs
 	.comm _myfs,04

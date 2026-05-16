@@ -18,13 +18,13 @@ L256:
 	sta i [.word _ival]		# reg-mem int 
 	lda i [.word _ival]
 	nlz 020
-	stf ,b -6		# fp store oreg
+	stf ,b -9		# fp store oreg
 	ldf i [.word L261]		# fp load name
 	jmp L258
 L258:
-	stf ,b -9		# fp store oreg
-	ldf ,b -9		# fp load oreg
-	fdv ,b -6		# fp div
+	stf ,b -12		# fp store oreg
+	ldf ,b -12		# fp load oreg
+	fdv ,b -9		# fp div
 	stf i [.word _d]		# fp store name
 	jmp L260
 L260:
@@ -52,13 +52,13 @@ L266:
 	jmp L268
 L268:
 	saa 01		# opltype char con
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	jmp i [.word L267 ]
 L271:
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L267 ]
 L267:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.comm _d,03
 	.comm _ival,01

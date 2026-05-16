@@ -12,10 +12,10 @@ L271:
 	.text
 	.globl _rhs
 _rhs:
-	ldt [.word 0120 ]
+	ldt [.word 0123 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0120
+	.word 0123
 	jmp L262
 L265:
 L261:
@@ -27,14 +27,14 @@ L262:
 	jmp i [.word L267 ]
 	jmp L264
 L264:
-	stz ,b -7		# 0->mem int
+	stz ,b -10		# 0->mem int
 	jmp i [.word L269 ]
 L267:
 	lda ,b 2		# opltype oreg
-	sta ,b -7		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 L269:
-	lda ,b -7		# opltype oreg
-	sta ,b -3		# reg-mem int 
+	lda ,b -10		# opltype oreg
+	sta ,b -6		# reg-mem int 
 	lda ,b 2		# opltype oreg
 	aaa -(01)
 	sat 03		# opltype char con
@@ -43,50 +43,50 @@ L269:
 	ldx [.word _y+024]		# opltype
 	radd sa dx	# opsimp
 	ldf ,x 0
-	stf ,b -12		# fp store oreg
-	ldx [.word _y+024]		# opltype
-	saa 03		# opltype char con
-	mpy ,b 2
-	radd sa dx	# opsimp
-	ldf ,x 0		# umul float
-	stf ,b -63		# fp store oreg
-	ldf ,b -63
 	stf ,b -15		# fp store oreg
-	lda ,b 2		# opltype oreg
-	aaa -(01)
-	sat 03		# opltype char con
-	rmpy st da
-	copy sd da
-	ldx [.word _x+024]		# opltype
-	radd sa dx	# opsimp
-	ldf ,x 0
-	stf ,b -18		# fp store oreg
-	ldx [.word _x+024]		# opltype
+	ldx [.word _y+024]		# opltype
 	saa 03		# opltype char con
 	mpy ,b 2
 	radd sa dx	# opsimp
 	ldf ,x 0		# umul float
 	stf ,b -66		# fp store oreg
 	ldf ,b -66
+	stf ,b -18		# fp store oreg
+	lda ,b 2		# opltype oreg
+	aaa -(01)
+	sat 03		# opltype char con
+	rmpy st da
+	copy sd da
+	ldx [.word _x+024]		# opltype
+	radd sa dx	# opsimp
+	ldf ,x 0
 	stf ,b -21		# fp store oreg
-	ldf ,b -21		# fp load oreg
-	fsb ,b -18		# fp sub
-	stf ,b -24		# fp store oreg
-	ldf ,b -15		# fp load oreg
-	fsb ,b -12		# fp sub
-	stf ,b -27		# fp store oreg
-	ldf ,b -27		# fp load oreg
-	fdv ,b -24		# fp div
-	stf ,b -6		# fp store oreg
-	ldx [.word _y+024]		# opltype
+	ldx [.word _x+024]		# opltype
 	saa 03		# opltype char con
-	mpy ,b -3
+	mpy ,b 2
 	radd sa dx	# opsimp
 	ldf ,x 0		# umul float
 	stf ,b -69		# fp store oreg
 	ldf ,b -69
+	stf ,b -24		# fp store oreg
+	ldf ,b -24		# fp load oreg
+	fsb ,b -21		# fp sub
+	stf ,b -27		# fp store oreg
+	ldf ,b -18		# fp load oreg
+	fsb ,b -15		# fp sub
 	stf ,b -30		# fp store oreg
-	lda ,b -3		# opltype oreg
+	ldf ,b -30		# fp load oreg
+	fdv ,b -27		# fp div
+	stf ,b -9		# fp store oreg
+	ldx [.word _y+024]		# opltype
+	saa 03		# opltype char con
+	mpy ,b -6
+	radd sa dx	# opsimp
+	ldf ,x 0		# umul float
+	stf ,b -72		# fp store oreg
+	ldf ,b -72
+	stf ,b -33		# fp store oreg
+	lda ,b -6		# opltype oreg
 	aaa 01
 	sat 03		# opltype char con
 	rmpy st da
@@ -94,15 +94,15 @@ L269:
 	ldx [.word _y+024]		# opltype
 	radd sa dx	# opsimp
 	ldf ,x 0
-	stf ,b -33		# fp store oreg
+	stf ,b -36		# fp store oreg
 	ldx [.word _x+024]		# opltype
 	saa 03		# opltype char con
 	mpy ,b 2
 	radd sa dx	# opsimp
 	ldf ,x 0		# umul float
-	stf ,b -72		# fp store oreg
-	ldf ,b -72
-	stf ,b -36		# fp store oreg
+	stf ,b -75		# fp store oreg
+	ldf ,b -75
+	stf ,b -39		# fp store oreg
 	lda ,b 2		# opltype oreg
 	aaa 01
 	sat 03		# opltype char con
@@ -111,31 +111,31 @@ L269:
 	ldx [.word _x+024]		# opltype
 	radd sa dx	# opsimp
 	ldf ,x 0
-	stf ,b -39		# fp store oreg
-	ldf ,b -39		# fp load oreg
-	fsb ,b -36		# fp sub
 	stf ,b -42		# fp store oreg
-	ldf ,b -33		# fp load oreg
-	fsb ,b -30		# fp sub
+	ldf ,b -42		# fp load oreg
+	fsb ,b -39		# fp sub
 	stf ,b -45		# fp store oreg
-	ldf ,b -6
+	ldf ,b -36		# fp load oreg
+	fsb ,b -33		# fp sub
 	stf ,b -48		# fp store oreg
-	ldf ,b -45		# fp load oreg
-	fdv ,b -42		# fp div
+	ldf ,b -9
 	stf ,b -51		# fp store oreg
-	ldf ,b -51		# fp load oreg
-	fsb ,b -48		# fp sub
+	ldf ,b -48		# fp load oreg
+	fdv ,b -45		# fp div
 	stf ,b -54		# fp store oreg
+	ldf ,b -54		# fp load oreg
+	fsb ,b -51		# fp sub
+	stf ,b -57		# fp store oreg
 	ldf i [.word L271]		# fp load name
 	jmp L266
 L266:
-	stf ,b -57		# fp store oreg
-	ldf ,b -57		# fp load oreg
-	fmu ,b -54		# fp mul
 	stf ,b -60		# fp store oreg
+	ldf ,b -60		# fp load oreg
+	fmu ,b -57		# fp mul
+	stf ,b -63		# fp store oreg
 	jmp i [.word L263 ]
 L263:
-	ldf ,b -60
+	ldf ,b -63
 	jmp i [.word fcret ]
 L287:
 	.word 040002
@@ -145,29 +145,27 @@ L305:
 	.word 040002
 	.word 0100000
 	.word 00
-	.local LL276_ovf
-	.comm LL276_ovf,0161
 	.globl _spline
 _spline:
-	ldt [.word 0177 ]
+	ldt [.word 0362 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0177
-	jmp L278
+	.word 0362
+	jmp L276
 L279:
 L275:
-L278:
-	stz ,b -37		# 0->mem int
+L276:
+	stz ,b -40		# 0->mem int
 L285:
-	lda ,b -37		# opltype oreg
+	lda ,b -40		# opltype oreg
 	aaa 01
-	sta ,b -37		# reg-mem int 
+	sta ,b -40		# reg-mem int 
 	ldt i [.word _n]		# opltype name
 	skp da lst st
 	jmp i [.word L283 ]
-	jmp L280
-L280:
-	lda ,b -37		# opltype oreg
+	jmp L278
+L278:
+	lda ,b -40		# opltype oreg
 	aaa -(01)
 	sat 03		# opltype char con
 	rmpy st da
@@ -175,27 +173,45 @@ L280:
 	ldx [.word _x+024]		# opltype
 	radd sa dx	# opsimp
 	ldf ,x 0
-	stf ,b -45		# fp store oreg
-	ldx [.word _x+024]		# opltype
-	saa 03		# opltype char con
-	mpy ,b -37
-	radd sa dx	# opsimp
-	ldf ,x 0		# umul float
-	stf i [.word LL276_ovf+017]		# fp store oreg
-	ldf i [.word LL276_ovf+017]
 	stf ,b -48		# fp store oreg
-	ldf ,b -48		# fp load oreg
-	fsb ,b -45		# fp sub
-	stf ,b -17		# fp store oreg
 	ldx [.word _x+024]		# opltype
 	saa 03		# opltype char con
-	mpy ,b -37
+	mpy ,b -40
 	radd sa dx	# opsimp
 	ldf ,x 0		# umul float
-	stf i [.word LL276_ovf+014]		# fp store oreg
-	ldf i [.word LL276_ovf+014]
+	stf ,b -3
+	copy sb da
+	add [.word 0177445]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177445]
+	sta ,b -3
+	ldf i ,b -3
 	stf ,b -51		# fp store oreg
-	lda ,b -37		# opltype oreg
+	ldf ,b -51		# fp load oreg
+	fsb ,b -48		# fp sub
+	stf ,b -20		# fp store oreg
+	ldx [.word _x+024]		# opltype
+	saa 03		# opltype char con
+	mpy ,b -40
+	radd sa dx	# opsimp
+	ldf ,x 0		# umul float
+	stf ,b -3
+	copy sb da
+	add [.word 0177442]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177442]
+	sta ,b -3
+	ldf i ,b -3
+	stf ,b -54		# fp store oreg
+	lda ,b -40		# opltype oreg
 	aaa 01
 	sat 03		# opltype char con
 	rmpy st da
@@ -203,52 +219,28 @@ L280:
 	ldx [.word _x+024]		# opltype
 	radd sa dx	# opsimp
 	ldf ,x 0
-	stf ,b -54		# fp store oreg
-	ldf ,b -54		# fp load oreg
-	fsb ,b -51		# fp sub
-	stf ,b -20		# fp store oreg
-	ldf ,b -8
 	stf ,b -57		# fp store oreg
-	ldf ,b -8
-	stf ,b -60		# fp store oreg
-	ldf ,b -5
-	stf ,b -63		# fp store oreg
-	ldf ,b -60		# fp load oreg
-	fmu ,b -57		# fp mul
-	stf ,b -66		# fp store oreg
-	ldf ,b -66		# fp load oreg
-	fdv ,b -63		# fp div
-	stf ,b -69		# fp store oreg
+	ldf ,b -57		# fp load oreg
+	fsb ,b -54		# fp sub
+	stf ,b -23		# fp store oreg
 	ldf ,b -11
-	stf ,b -72		# fp store oreg
-	ldf ,b -72		# fp load oreg
-	fsb ,b -69		# fp sub
-	stf ,b -11		# fp store oreg
-	lda ,b -37		# opltype oreg
-	aaa -(01)
-	sat 03		# opltype char con
-	rmpy st da
-	copy sd da
-	ldx i [.word _r]		# opltype name
-	radd sa dx	# opsimp
-	ldf ,x 0
-	stf ,b -75		# fp store oreg
+	stf ,b -60		# fp store oreg
+	ldf ,b -11
+	stf ,b -63		# fp store oreg
 	ldf ,b -8
-	stf ,b -78		# fp store oreg
-	ldf ,b -5
-	stf ,b -81		# fp store oreg
-	ldf ,b -78		# fp load oreg
-	fmu ,b -75		# fp mul
-	stf ,b -84		# fp store oreg
-	ldf ,b -84		# fp load oreg
-	fdv ,b -81		# fp div
-	stf ,b -87		# fp store oreg
+	stf ,b -66		# fp store oreg
+	ldf ,b -63		# fp load oreg
+	fmu ,b -60		# fp mul
+	stf ,b -69		# fp store oreg
+	ldf ,b -69		# fp load oreg
+	fdv ,b -66		# fp div
+	stf ,b -72		# fp store oreg
 	ldf ,b -14
-	stf ,b -90		# fp store oreg
-	ldf ,b -90		# fp load oreg
-	fsb ,b -87		# fp sub
+	stf ,b -75		# fp store oreg
+	ldf ,b -75		# fp load oreg
+	fsb ,b -72		# fp sub
 	stf ,b -14		# fp store oreg
-	lda ,b -37		# opltype oreg
+	lda ,b -40		# opltype oreg
 	aaa -(01)
 	sat 03		# opltype char con
 	rmpy st da
@@ -256,128 +248,291 @@ L280:
 	ldx i [.word _r]		# opltype name
 	radd sa dx	# opsimp
 	ldf ,x 0
-	stf ,b -93		# fp store oreg
+	stf ,b -78		# fp store oreg
+	ldf ,b -11
+	stf ,b -81		# fp store oreg
+	ldf ,b -8
+	stf ,b -84		# fp store oreg
+	ldf ,b -81		# fp load oreg
+	fmu ,b -78		# fp mul
+	stf ,b -87		# fp store oreg
+	ldf ,b -87		# fp load oreg
+	fdv ,b -84		# fp div
+	stf ,b -90		# fp store oreg
 	ldf ,b -17
+	stf ,b -93		# fp store oreg
+	ldf ,b -93		# fp load oreg
+	fsb ,b -90		# fp sub
+	stf ,b -17		# fp store oreg
+	lda ,b -40		# opltype oreg
+	aaa -(01)
+	sat 03		# opltype char con
+	rmpy st da
+	copy sd da
+	ldx i [.word _r]		# opltype name
+	radd sa dx	# opsimp
+	ldf ,x 0
 	stf ,b -96		# fp store oreg
-	ldf ,b -5
+	ldf ,b -20
 	stf ,b -99		# fp store oreg
-	ldf ,b -96		# fp load oreg
-	fmu ,b -93		# fp mul
+	ldf ,b -8
 	stf ,b -102		# fp store oreg
-	ldf ,b -102		# fp load oreg
-	fdv ,b -99		# fp div
+	ldf ,b -99		# fp load oreg
+	fmu ,b -96		# fp mul
 	stf ,b -105		# fp store oreg
-	lda ,b -37		# opltype oreg
-	sta ,b -128
-	jpl i [.word _rhs]	# fp ucall
+	ldf ,b -105		# fp load oreg
+	fdv ,b -102		# fp div
 	stf ,b -108		# fp store oreg
+	lda ,b -40		# opltype oreg
+	sta ,b -3
+	copy sb da
+	add [.word 0177415]
+	sta ,b -4
+	lda ,b -3
+	sta i ,b -4
+	jpl i [.word _rhs]	# fp ucall
+	stf ,b -111		# fp store oreg
 	ldx i [.word _r]		# opltype name
 	saa 03		# opltype char con
-	mpy ,b -37
+	mpy ,b -40
 	radd sa dx	# opsimp
-	ldf ,b -108		# fp load oreg
-	fsb ,b -105		# fp sub
+	ldf ,b -111		# fp load oreg
+	fsb ,b -108		# fp sub
 	stf ,x 0		# fp store oreg
-	ldf ,b -8
-	stf ,b -111		# fp store oreg
-	ldf ,b -17		# fp load oreg
-	bset bcm 0170 dt	# fp negate
+	ldf ,b -11
 	stf ,b -114		# fp store oreg
-	ldf ,b -5
+	ldf ,b -20		# fp load oreg
+	bset bcm 0170 dt	# fp negate
 	stf ,b -117		# fp store oreg
-	ldf ,b -114		# fp load oreg
-	fmu ,b -111		# fp mul
-	stf i [.word LL276_ovf+0157]		# fp store oreg
-	ldf i [.word LL276_ovf+0157]		# fp load oreg
-	fdv ,b -117		# fp div
-	stf ,b -8		# fp store oreg
-	ldf ,b -20
-	stf i [.word LL276_ovf+0154]		# fp store oreg
-	ldf ,b -17
-	stf i [.word LL276_ovf+0151]		# fp store oreg
-	ldf i [.word LL276_ovf+0151]		# fp load oreg
-	fad i [.word LL276_ovf+0154]		# fp add
-	stf i [.word LL276_ovf+0146]		# fp store oreg
-	ldf i [.word L287]		# fp load name
-	jmp L282
-L282:
-	stf i [.word LL276_ovf+0143]		# fp store oreg
-	ldf i [.word LL276_ovf+0143]		# fp load oreg
-	fmu i [.word LL276_ovf+0146]		# fp mul
-	stf ,b -23		# fp store oreg
-	ldf ,b -17
-	stf i [.word LL276_ovf+0140]		# fp store oreg
-	ldf ,b -17
-	stf i [.word LL276_ovf+0135]		# fp store oreg
-	ldf ,b -5
-	stf i [.word LL276_ovf+0132]		# fp store oreg
-	ldf i [.word LL276_ovf+0135]		# fp load oreg
-	fmu i [.word LL276_ovf+0140]		# fp mul
-	stf i [.word LL276_ovf+0127]		# fp store oreg
-	ldf i [.word LL276_ovf+0127]		# fp load oreg
-	fdv i [.word LL276_ovf+0132]		# fp div
-	stf i [.word LL276_ovf+0124]		# fp store oreg
+	ldf ,b -8
+	stf ,b -3
+	copy sb da
+	add [.word 0177610]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -117		# fp load oreg
+	fmu ,b -114		# fp mul
+	stf ,b -3
+	copy sb da
+	add [.word 0177605]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177605]
+	sta ,b -3
+	ldf i ,b -3		# fp load oreg
+	fdv ,b -3
+	sta ,b -4
+	copy sb da
+	add [.word 0177610]
+	sta ,b -3
+	lda ,b -4
+	fdv i ,b -3		# fp div
+	stf ,b -11		# fp store oreg
 	ldf ,b -23
-	stf i [.word LL276_ovf+0121]		# fp store oreg
-	ldt ,b -37		# opltype oreg
+	stf ,b -3
+	copy sb da
+	add [.word 0177602]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -20
+	stf ,b -3
+	copy sb da
+	add [.word 0177577]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177577]
+	sta ,b -3
+	ldf i ,b -3		# fp load oreg
+	fad ,b -3
+	copy sb da
+	add [.word 0177602]
+	jmp LF0
+LF0:
+	sta ,b -3
+	fad i ,b -3		# fp add
+	stf ,b -3
+	copy sb da
+	add [.word 0177574]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf i [.word L287]		# fp load name
+	jmp L280
+L280:
+	stf ,b -3
+	copy sb da
+	add [.word 0177571]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177571]
+	sta ,b -3
+	ldf i ,b -3		# fp load oreg
+	fmu ,b -3
+	sta ,b -4
+	copy sb da
+	add [.word 0177574]
+	sta ,b -3
+	lda ,b -4
+	fmu i ,b -3		# fp mul
+	stf ,b -26		# fp store oreg
+	ldf ,b -20
+	stf ,b -3
+	copy sb da
+	add [.word 0177566]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -20
+	stf ,b -3
+	copy sb da
+	add [.word 0177563]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -8
+	stf ,b -3
+	copy sb da
+	add [.word 0177560]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177563]
+	sta ,b -3
+	ldf i ,b -3		# fp load oreg
+	fmu ,b -3
+	sta ,b -4
+	copy sb da
+	add [.word 0177566]
+	sta ,b -3
+	lda ,b -4
+	fmu i ,b -3		# fp mul
+	stf ,b -3
+	copy sb da
+	add [.word 0177555]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177555]
+	sta ,b -3
+	ldf i ,b -3		# fp load oreg
+	fdv ,b -3
+	sta ,b -4
+	copy sb da
+	add [.word 0177560]
+	sta ,b -3
+	lda ,b -4
+	fdv i ,b -3		# fp div
+	stf ,b -3
+	copy sb da
+	add [.word 0177552]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -26
+	stf ,b -3
+	copy sb da
+	add [.word 0177547]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldt ,b -40		# opltype oreg
 	saa 01		# opltype char con
 	skp dt eql sa
 	jmp i [.word L289 ]
-	jmp L284
-L284:
-	ldf ,b -23
-	stf ,b -40		# fp store oreg
+	jmp L282
+L282:
+	ldf ,b -26
+	stf ,b -43		# fp store oreg
 	jmp i [.word L291 ]
 L289:
-	ldf i [.word LL276_ovf+0121]		# fp load oreg
-	fsb i [.word LL276_ovf+0124]		# fp sub
-	stf ,b -40		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177547]
+	sta ,b -3
+	ldf i ,b -3		# fp load oreg
+	fsb ,b -3
+	sta ,b -4
+	copy sb da
+	add [.word 0177552]
+	sta ,b -3
+	lda ,b -4
+	fsb i ,b -3		# fp sub
+	stf ,b -43		# fp store oreg
 L291:
 	ldx i [.word _diag]		# opltype name
 	saa 03		# opltype char con
-	mpy ,b -37
+	mpy ,b -40
 	radd sa dx	# opsimp
-	ldf ,b -40
-	stf ,b -5		# fp store oreg
+	ldf ,b -43
+	stf ,b -8		# fp store oreg
 	stf ,x 0		# fp store oreg
 L281:
 	jmp i [.word L285 ]
 L283:
 	lda i [.word _n]		# opltype name
-	sta ,b -37		# reg-mem int 
+	sta ,b -40		# reg-mem int 
 L297:
-	lda ,b -37		# opltype oreg
+	lda ,b -40		# opltype oreg
 	aaa -(01)
-	sta ,b -37		# reg-mem int 
+	sta ,b -40		# reg-mem int 
 	sat 00		# opltype char con
 	skp da gre st
 	jmp i [.word L295 ]
-	jmp L286
-L286:
-	ldt ,b -37		# opltype oreg
+	jmp L284
+L284:
+	ldt ,b -40		# opltype oreg
 	lda i [.word _n]		# opltype name
 	aaa -(01)
 	skp dt eql sa
 	jmp i [.word L299 ]
-	jmp L288
-L288:
+	jmp L286
+L286:
 	saa 01		# opltype char con
-	sta ,b -38		# reg-mem int 
+	sta ,b -41		# reg-mem int 
 	jmp i [.word L301 ]
 L299:
-	stz ,b -38		# 0->mem int
+	stz ,b -41		# 0->mem int
 L301:
-	lda ,b -38		# opltype oreg
-	sta ,b -33		# reg-mem int 
+	lda ,b -41		# opltype oreg
+	sta ,b -36		# reg-mem int 
 	ldx [.word _x+024]		# opltype
 	saa 03		# opltype char con
-	mpy ,b -37
+	mpy ,b -40
 	radd sa dx	# opsimp
 	ldf ,x 0		# umul float
-	stf i [.word LL276_ovf+011]		# fp store oreg
-	ldf i [.word LL276_ovf+011]
-	stf i [.word LL276_ovf+0116]		# fp store oreg
-	lda ,b -37		# opltype oreg
+	stf ,b -3
+	copy sb da
+	add [.word 0177437]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177437]
+	sta ,b -3
+	ldf i ,b -3
+	stf ,b -3
+	copy sb da
+	add [.word 0177544]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	lda ,b -40		# opltype oreg
 	aaa 01
 	sat 03		# opltype char con
 	rmpy st da
@@ -385,19 +540,34 @@ L301:
 	ldx [.word _x+024]		# opltype
 	radd sa dx	# opsimp
 	ldf ,x 0
-	stf i [.word LL276_ovf+0113]		# fp store oreg
-	ldf i [.word LL276_ovf+0113]		# fp load oreg
-	fsb i [.word LL276_ovf+0116]		# fp sub
-	stf ,b -20		# fp store oreg
-	ldf ,b -26
-	stf ,b -29		# fp store oreg
-	ldt ,b -37		# opltype oreg
+	stf ,b -3
+	copy sb da
+	add [.word 0177541]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177541]
+	sta ,b -3
+	ldf i ,b -3		# fp load oreg
+	fsb ,b -3
+	sta ,b -4
+	copy sb da
+	add [.word 0177544]
+	sta ,b -3
+	lda ,b -4
+	fsb i ,b -3		# fp sub
+	stf ,b -23		# fp store oreg
+	ldf ,b -29
+	stf ,b -32		# fp store oreg
+	ldt ,b -40		# opltype oreg
 	saa 00		# opltype char con
 	skp da lst st
 	jmp i [.word L303 ]
-	jmp L290
-L290:
-	lda ,b -37		# opltype oreg
+	jmp L288
+L288:
+	lda ,b -40		# opltype oreg
 	aaa -(01)
 	sat 03		# opltype char con
 	rmpy st da
@@ -405,107 +575,319 @@ L290:
 	ldx [.word _x+024]		# opltype
 	radd sa dx	# opsimp
 	ldf ,x 0
-	stf i [.word LL276_ovf+0110]		# fp store oreg
+	stf ,b -3
+	copy sb da
+	add [.word 0177536]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
 	ldx [.word _x+024]		# opltype
 	saa 03		# opltype char con
-	mpy ,b -37
+	mpy ,b -40
 	radd sa dx	# opsimp
 	ldf ,x 0		# umul float
-	stf i [.word LL276_ovf+06]		# fp store oreg
-	ldf i [.word LL276_ovf+06]
-	stf i [.word LL276_ovf+0105]		# fp store oreg
-	ldf i [.word LL276_ovf+0105]		# fp load oreg
-	fsb i [.word LL276_ovf+0110]		# fp sub
-	stf ,b -17		# fp store oreg
-	ldf ,b -8
-	stf i [.word LL276_ovf+0102]		# fp store oreg
-	ldf i [.word L305]		# fp load name
-	jmp L292
-L292:
-	stf i [.word LL276_ovf+077]		# fp store oreg
+	stf ,b -3
+	copy sb da
+	add [.word 0177434]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177434]
+	sta ,b -3
+	ldf i ,b -3
+	stf ,b -3
+	copy sb da
+	add [.word 0177533]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177533]
+	sta ,b -3
+	ldf i ,b -3		# fp load oreg
+	fsb ,b -3
+	sta ,b -4
+	copy sb da
+	add [.word 0177536]
+	sta ,b -3
+	lda ,b -4
+	fsb i ,b -3		# fp sub
+	stf ,b -20		# fp store oreg
 	ldf ,b -11
-	stf i [.word LL276_ovf+074]		# fp store oreg
-	ldf i [.word LL276_ovf+077]		# fp load oreg
-	fmu i [.word LL276_ovf+0102]		# fp mul
-	stf i [.word LL276_ovf+071]		# fp store oreg
-	lda ,b -33		# opltype oreg
+	stf ,b -3
+	copy sb da
+	add [.word 0177530]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf i [.word L305]		# fp load name
+	jmp L290
+L290:
+	stf ,b -3
+	copy sb da
+	add [.word 0177525]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -14
+	stf ,b -3
+	copy sb da
+	add [.word 0177522]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177525]
+	sta ,b -3
+	ldf i ,b -3		# fp load oreg
+	fmu ,b -3
+	sta ,b -4
+	copy sb da
+	add [.word 0177530]
+	sta ,b -3
+	lda ,b -4
+	fmu i ,b -3		# fp mul
+	stf ,b -3
+	copy sb da
+	add [.word 0177517]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	lda ,b -36		# opltype oreg
 	skp da ueq 0
 	jmp i [.word L307 ]
-	jmp L294
-L294:
-	ldf i [.word LL276_ovf+071]		# fp load oreg
-	fad i [.word LL276_ovf+074]		# fp add
-	stf ,b -41		# fp store oreg
+	jmp L292
+L292:
+	ldf ,b -3
+	copy sb da
+	add [.word 0177517]
+	sta ,b -3
+	ldf i ,b -3		# fp load oreg
+	fad ,b -3
+	copy sb da
+	add [.word 0177522]
+	sta ,b -3
+	fad i ,b -3		# fp add
+	stf ,b -44		# fp store oreg
 	jmp i [.word L309 ]
 L307:
 	ldf i [.word _zero]
-	stf ,b -41		# fp store oreg
+	stf ,b -44		# fp store oreg
 L309:
-	ldf ,b -41
-	stf ,b -36		# fp store oreg
-	ldf ,b -29
-	stf i [.word LL276_ovf+066]		# fp store oreg
-	ldf ,b -20
-	stf i [.word LL276_ovf+063]		# fp store oreg
-	ldf i [.word LL276_ovf+063]		# fp load oreg
-	fmu i [.word LL276_ovf+066]		# fp mul
-	stf i [.word LL276_ovf+060]		# fp store oreg
+	ldf ,b -44
+	stf ,b -39		# fp store oreg
+	ldf ,b -32
+	stf ,b -3
+	copy sb da
+	add [.word 0177514]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -23
+	stf ,b -3
+	copy sb da
+	add [.word 0177511]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177511]
+	sta ,b -3
+	ldf i ,b -3		# fp load oreg
+	fmu ,b -3
+	sta ,b -4
+	copy sb da
+	add [.word 0177514]
+	sta ,b -3
+	lda ,b -4
+	fmu i ,b -3		# fp mul
+	stf ,b -3
+	copy sb da
+	add [.word 0177506]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
 	ldx i [.word _r]		# opltype name
 	saa 03		# opltype char con
-	mpy ,b -37
+	mpy ,b -40
 	radd sa dx	# opsimp
 	ldf ,x 0		# umul float
-	stf i [.word LL276_ovf+03]		# fp store oreg
-	ldf i [.word LL276_ovf+03]
-	stf i [.word LL276_ovf+055]		# fp store oreg
-	ldf ,b -32
-	stf i [.word LL276_ovf+052]		# fp store oreg
-	ldf ,b -8
-	stf i [.word LL276_ovf+047]		# fp store oreg
-	ldf i [.word LL276_ovf+047]		# fp load oreg
-	fmu i [.word LL276_ovf+052]		# fp mul
-	stf i [.word LL276_ovf+044]		# fp store oreg
-	ldf i [.word LL276_ovf+055]		# fp load oreg
-	fsb i [.word LL276_ovf+060]		# fp sub
-	stf i [.word LL276_ovf+041]		# fp store oreg
-	ldf ,b -36
-	stf i [.word LL276_ovf+036]		# fp store oreg
+	stf ,b -3
+	copy sb da
+	add [.word 0177431]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177431]
+	sta ,b -3
+	ldf i ,b -3
+	stf ,b -3
+	copy sb da
+	add [.word 0177503]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -35
+	stf ,b -3
+	copy sb da
+	add [.word 0177500]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -11
+	stf ,b -3
+	copy sb da
+	add [.word 0177475]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177475]
+	sta ,b -3
+	ldf i ,b -3		# fp load oreg
+	fmu ,b -3
+	sta ,b -4
+	copy sb da
+	add [.word 0177500]
+	sta ,b -3
+	lda ,b -4
+	fmu i ,b -3		# fp mul
+	stf ,b -3
+	copy sb da
+	add [.word 0177472]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177503]
+	sta ,b -3
+	ldf i ,b -3		# fp load oreg
+	fsb ,b -3
+	sta ,b -4
+	copy sb da
+	add [.word 0177506]
+	sta ,b -3
+	lda ,b -4
+	fsb i ,b -3		# fp sub
+	stf ,b -3
+	copy sb da
+	add [.word 0177467]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -39
+	stf ,b -3
+	copy sb da
+	add [.word 0177464]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
 	ldx i [.word _diag]		# opltype name
 	saa 03		# opltype char con
-	mpy ,b -37
+	mpy ,b -40
 	radd sa dx	# opsimp
 	ldf ,x 0		# umul float
-	stf i [.word LL276_ovf+00]		# fp store oreg
-	jmp LF0
-LF0:
-	ldf i [.word LL276_ovf+00]
-	stf i [.word LL276_ovf+033]		# fp store oreg
-	ldf i [.word LL276_ovf+033]		# fp load oreg
-	fad i [.word LL276_ovf+036]		# fp add
-	stf i [.word LL276_ovf+030]		# fp store oreg
-	ldf i [.word LL276_ovf+041]		# fp load oreg
-	fsb i [.word LL276_ovf+044]		# fp sub
-	stf i [.word LL276_ovf+025]		# fp store oreg
-	ldf i [.word LL276_ovf+025]		# fp load oreg
-	fdv i [.word LL276_ovf+030]		# fp div
-	stf ,b -26		# fp store oreg
-	lda ,b -33		# opltype oreg
+	stf ,b -3
+	copy sb da
+	add [.word 0177426]
+	jmp LF1
+LF1:
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177426]
+	sta ,b -3
+	ldf i ,b -3
+	stf ,b -3
+	copy sb da
+	add [.word 0177461]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177461]
+	sta ,b -3
+	ldf i ,b -3		# fp load oreg
+	fad ,b -3
+	copy sb da
+	add [.word 0177464]
+	sta ,b -3
+	fad i ,b -3		# fp add
+	stf ,b -3
+	copy sb da
+	add [.word 0177456]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177467]
+	sta ,b -3
+	ldf i ,b -3		# fp load oreg
+	fsb ,b -3
+	sta ,b -4
+	copy sb da
+	add [.word 0177472]
+	sta ,b -3
+	lda ,b -4
+	fsb i ,b -3		# fp sub
+	stf ,b -3
+	copy sb da
+	add [.word 0177453]
+	sta ,b -5
+	ldd ,b -3
+	stf i ,b -5		# fp store oreg
+	ldf ,b -3
+	copy sb da
+	add [.word 0177453]
+	sta ,b -3
+	ldf i ,b -3		# fp load oreg
+	fdv ,b -3
+	sta ,b -4
+	copy sb da
+	add [.word 0177456]
+	sta ,b -3
+	lda ,b -4
+	fdv i ,b -3		# fp div
+	stf ,b -29		# fp store oreg
+	lda ,b -36		# opltype oreg
 	skp da ueq 0
 	jmp i [.word L311 ]
-	jmp L296
-L296:
-	ldf ,b -26
-	stf ,b -32		# fp store oreg
+	jmp L294
+L294:
+	ldf ,b -29
+	stf ,b -35		# fp store oreg
 L293:
 L303:
 L311:
 	jmp i [.word L297 ]
 L295:
 	saa 01		# opltype char con
-	sta i [.word LL276_ovf+024]		# reg-mem int 
+	sta ,b -3
+	copy sb da
+	add [.word 0177452]
+	sta ,b -4
+	lda ,b -3
+	sta i ,b -4		# reg-mem int 
 	jmp i [.word L277 ]
 L277:
-	lda i [.word LL276_ovf+024]		# opltype oreg
+	lda ,b -3
+	copy sb da
+	add [.word 0177452]
+	sta ,b -3
+	lda i ,b -3		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -517,10 +899,10 @@ _main:
 L319:
 L315:
 L316:
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L317 ]
 L317:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.comm _x,062
 	.comm _y,062

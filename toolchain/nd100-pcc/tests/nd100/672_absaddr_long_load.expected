@@ -11,15 +11,15 @@ L255:
 L251:
 L252:
 	ldd i [.word 030120]
-	std ,b -4
+	std ,b -7
 	# reg-mem long
-	ldd ,b -4
+	ldd ,b -7
 	std i [.word _g_result]
 	# reg-mem long
-	stz ,b -5		# 0->mem int
+	stz ,b -8		# 0->mem int
 	jmp i [.word L253 ]
 L253:
-	lda ,b -5		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_long_load_arith
 _test_long_load_arith:
@@ -32,25 +32,25 @@ L263:
 L259:
 L260:
 	ldd i [.word 030120]
-	std ,b -4
+	std ,b -7
 	# reg-mem long
 	lda i [.word 030122]		# opltype name
-	sta ,b -5		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da
-	ldt ,b -4
-	ldx ,b -3
+	ldt ,b -7
+	ldx ,b -6
 	radd sd dx
 	radd adc sa dt
 	stt i [.word _g_result]
 	stx i [.word _g_result+01]
 	# reg-mem long
-	stz ,b -6		# 0->mem int
+	stz ,b -9		# 0->mem int
 	jmp i [.word L261 ]
 L261:
-	lda ,b -6		# opltype oreg
+	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -62,9 +62,9 @@ _main:
 L271:
 L267:
 L268:
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L269 ]
 L269:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.comm _g_result,02

@@ -11,11 +11,11 @@ L253:
 L249:
 L250:
 	ldd ,b 2
-	std ,b -4
+	std ,b -8
 	# reg-mem long
 	jmp i [.word L251 ]
 L251:
-	ldd ,b -4
+	ldd ,b -8
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -46,28 +46,40 @@ L258:
 	rinc dx
 	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	sbyt
 	rclr dx
 	copy sb dt
-	saa 010		# opltype char con
+	saa 016		# opltype char con
 	jpl i [.word cptr_sub ]
 	stt ,b -63
 	stx ,b -62
 	jpl i [.word _cast_charptr]
-	std ,b -6
+	std ,b -9
 	# reg-mem long
-	ldd ,b -6
+	ldd ,b -9
 	skp da ueq 0
 	skp dd eql 0
 	jmp i [.word L263 ]
 	jmp L260
 L260:
 	saa 01		# opltype char con
-	sta ,b -7		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	jmp i [.word L259 ]
 L263:
-	stz ,b -7		# 0->mem int
+	stz ,b -10		# 0->mem int
 	jmp i [.word L259 ]
 L259:
-	lda ,b -7		# opltype oreg
+	lda ,b -10		# opltype oreg
 	jmp i [.word cret ]

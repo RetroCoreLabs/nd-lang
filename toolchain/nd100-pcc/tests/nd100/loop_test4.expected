@@ -21,42 +21,42 @@ _match:
 L257:
 L253:
 L254:
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 L263:
-	ldt ,b -3		# opltype oreg
+	ldt ,b -6		# opltype oreg
 	lda ,b 3		# opltype oreg
 	skp dt lst sa
 	jmp i [.word L261 ]
 	jmp L256
 L256:
 	ldx ,b 2		# opltype oreg
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	radd sa dx	# opsimp
 	lda ,x 0		# umul
 	ldx ,b 4		# opltype oreg
-	ldt ,b -3		# opltype oreg
+	ldt ,b -6		# opltype oreg
 	radd st dx	# opsimp
 	ldt ,x 0		# umul
 	skp da ueq st
 	jmp i [.word L265 ]
 	jmp L258
 L258:
-	stz ,b -5		# 0->mem int
+	stz ,b -8		# 0->mem int
 	jmp i [.word L255 ]
 L259:
 L265:
-	lda ,b -3		# opltype oreg
-	sta ,b -4		# reg-mem int 
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
+	sta ,b -7		# reg-mem int 
+	lda ,b -6		# opltype oreg
 	aaa 01
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	jmp i [.word L263 ]
 L261:
 	saa 01		# opltype char con
-	sta ,b -5		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L255 ]
 L255:
-	lda ,b -5		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -80,12 +80,12 @@ L270:
 	jmp i [.word L275 ]
 	jmp L272
 L272:
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L271 ]
 L275:
 	saa 01		# opltype char con
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	jmp i [.word L271 ]
 L271:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]

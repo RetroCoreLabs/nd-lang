@@ -22,10 +22,10 @@ L254:
 	ldd i [.word 025050]
 	std i [.word _g_copy]
 	# reg-mem long
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L253 ]
 L253:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_modify
 _test_modify:
@@ -38,24 +38,24 @@ L263:
 L259:
 L260:
 	ldd i [.word 025050]
-	std ,b -4
+	std ,b -7
 	# reg-mem long
-	ldd ,b -4
+	ldd ,b -7
 	ldt [.word 00]
 	ldx [.word 01 ]
 	jmp L262
 L262:
 	radd sx dd
 	radd adc st da
-	std ,b -4
+	std ,b -7
 	# reg-mem long
-	ldd ,b -4
+	ldd ,b -7
 	std i [.word 025050]
 	# reg-mem long
-	stz ,b -5		# 0->mem int
+	stz ,b -8		# 0->mem int
 	jmp i [.word L261 ]
 L261:
-	lda ,b -5		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -67,9 +67,9 @@ _main:
 L271:
 L267:
 L268:
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L269 ]
 L269:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.comm _g_copy,02

@@ -10,14 +10,14 @@ L253:
 L249:
 L250:
 	saa 05		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	saa 012		# opltype char con
-	sta ,b -3		# reg-mem int 
-	lda ,b -4		# opltype oreg
-	ldt ,b -3		# opltype oreg
+	sta ,b -6		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	ldt ,b -6		# opltype oreg
 	radd st da	# opsimp
-	sta ,b -5		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -5		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]

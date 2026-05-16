@@ -29,10 +29,10 @@ L252:
 	rinc dx
 	lbyt
 	copy sa dt
-	stt ,b -3		# reg-mem int 
+	stt ,b -6		# reg-mem int 
 	jmp i [.word L253 ]
 L253:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -115,7 +115,7 @@ L260:
 	jmp L262
 L262:
 	saa 012		# opltype char con
-	sta ,b -5		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L261 ]
 L265:
 	lda [.word _iob+010]		# opltype
@@ -127,7 +127,7 @@ L265:
 	jmp L264
 L264:
 	saa 013		# opltype char con
-	sta ,b -5		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L261 ]
 L267:
 	lda [.word _iob+020]		# opltype
@@ -139,12 +139,12 @@ L267:
 	jmp L266
 L266:
 	saa 014		# opltype char con
-	sta ,b -5		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L261 ]
 L269:
-	stz ,b -5		# 0->mem int
+	stz ,b -8		# 0->mem int
 	jmp i [.word L261 ]
 L261:
-	lda ,b -5		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
 	.comm _iob,030

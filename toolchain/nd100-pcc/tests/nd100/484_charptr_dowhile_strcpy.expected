@@ -11,41 +11,41 @@ L253:
 L249:
 L250:
 	ldd ,b 4
-	std ,b -5
+	std ,b -8
 	ldt ,b 4
 	ldx ,b 5
 	saa 01
 	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
-	ldt ,b -5
-	ldx ,b -4
+	ldt ,b -8
+	ldx ,b -7
 	lbyt
 	copy sa dt
-	stt ,b -3		# reg-mem char
+	stt ,b -6		# reg-mem char
 	ldd ,b 2
-	std ,b -7
+	std ,b -10
 	ldt ,b 2
 	ldx ,b 3
 	saa 01
 	jpl i [.word cptr_add ]
 	stt ,b 2
 	stx ,b 3
-	ldt ,b -7
-	ldx ,b -6
-	lda ,b -3		# opltype oreg
+	ldt ,b -10
+	ldx ,b -9
+	lda ,b -6		# opltype oreg
 	sbyt
 L257:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	skp da eql 0
 	jmp i [.word L259 ]
 	jmp L252
 L255:
 L252:
-	stz ,b -8		# 0->mem int
+	stz ,b -11		# 0->mem int
 	jmp i [.word L251 ]
 L251:
-	lda ,b -8		# opltype oreg
+	lda ,b -11		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -71,20 +71,20 @@ L270:
 	lda [.word _src]		# opltype
 	rclr dx
 	copy sa dt
-	stt ,b -8
-	stx ,b -7
-	ldd ,b -8
-	std ,b -4
+	stt ,b -12
+	stx ,b -11
+	ldd ,b -12
+	std ,b -7
 	lda [.word _dst]		# opltype
 	rclr dx
 	copy sa dt
-	stt ,b -10
-	stx ,b -9
-	ldd ,b -10
-	std ,b -6
-	ldd ,b -4
+	stt ,b -14
+	stx ,b -13
+	ldd ,b -14
+	std ,b -9
+	ldd ,b -7
 	std ,b -61
-	ldd ,b -6
+	ldd ,b -9
 	std ,b -63
 	jpl i [.word _my_strcpy]
 	ldt i [.word _dst]		# opltype name
@@ -94,7 +94,7 @@ L270:
 	jmp L272
 L272:
 	saa 01		# opltype char con
-	sta ,b -11		# reg-mem int 
+	sta ,b -15		# reg-mem int 
 	jmp i [.word L271 ]
 L275:
 	ldt i [.word _dst+01]		# opltype name
@@ -107,7 +107,7 @@ L274:
 	jmp L276
 L276:
 	saa 02		# opltype char con
-	sta ,b -11		# reg-mem int 
+	sta ,b -15		# reg-mem int 
 	jmp i [.word L271 ]
 L277:
 	ldt i [.word _canary]		# opltype name
@@ -117,14 +117,14 @@ L277:
 	jmp L278
 L278:
 	saa 03		# opltype char con
-	sta ,b -11		# reg-mem int 
+	sta ,b -15		# reg-mem int 
 	jmp i [.word L271 ]
 L279:
 	saa 025		# opltype char con
-	sta ,b -11		# reg-mem int 
+	sta ,b -15		# reg-mem int 
 	jmp i [.word L271 ]
 L271:
-	lda ,b -11		# opltype oreg
+	lda ,b -15		# opltype oreg
 	jmp i [.word cret ]
 	.comm _src,03
 	.comm _dst,03

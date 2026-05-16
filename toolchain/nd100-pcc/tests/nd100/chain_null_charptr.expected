@@ -10,14 +10,14 @@ _assign_both:
 L255:
 L251:
 L252:
-	stz ,b -4
-	stz ,b -3	# 0->mem charptr
+	stz ,b -8
+	stz ,b -7	# 0->mem charptr
 	ldt ,b 2		# opltype oreg
-	ldd ,b -4
+	ldd ,b -8
 	copy st dx
 	std ,x 1
 	ldt ,b 2		# opltype oreg
-	ldd ,b -4
+	ldd ,b -8
 	copy st dx
 	std ,x 3
 L253:
@@ -34,22 +34,22 @@ L259:
 L260:
 	stz i [.word _errors]		# 0->mem int
 	saa 052		# opltype char con
-	sta ,b -8		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	saa 0143		# opltype char con
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	ldt [.word L265]
 	rclr dx
-	stt ,b -7
-	stx ,b -6
+	stt ,b -10
+	stx ,b -9
 	ldt [.word L267]
 	rclr dx
-	stt ,b -5
-	stx ,b -4
+	stt ,b -8
+	stx ,b -7
 	copy sb da
-	aaa -(010)
+	aaa -(013)
 	sta ,b -63
 	jpl i [.word _assign_both]
-	ldd ,b -7
+	ldd ,b -10
 	skp da ueq 0
 	jmp i [.word L269 ]
 	jmp L262
@@ -58,7 +58,7 @@ L262:
 	aaa 01
 	sta i [.word _errors]		# reg-mem int 
 L269:
-	ldd ,b -5
+	ldd ,b -8
 	skp da ueq 0
 	jmp i [.word L271 ]
 	jmp L264
@@ -67,7 +67,7 @@ L264:
 	aaa 01
 	sta i [.word _errors]		# reg-mem int 
 L271:
-	ldt ,b -8		# opltype oreg
+	ldt ,b -11		# opltype oreg
 	saa 052		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L273 ]
@@ -77,7 +77,7 @@ L266:
 	aaa 012
 	sta i [.word _errors]		# reg-mem int 
 L273:
-	ldt ,b -3		# opltype oreg
+	ldt ,b -6		# opltype oreg
 	saa 0143		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L275 ]

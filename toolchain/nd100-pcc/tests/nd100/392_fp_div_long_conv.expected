@@ -47,7 +47,7 @@ L262:
 	.word 0100000
 	.word 0
 L266:
-	stf ,b -6		# fp store oreg
+	stf ,b -9		# fp store oreg
 	lda i [.word _used]
 	nlz 020
 	stf ,b -63
@@ -67,18 +67,18 @@ L268:
 	.word 0100000
 	.word 0
 L272:
-	stf ,b -9		# fp store oreg
+	stf ,b -12		# fp store oreg
 	ldf i [.word L261]		# fp load name
 	jmp L274
 L274:
-	stf ,b -12		# fp store oreg
-	ldf ,b -9		# fp load oreg
-	fdv ,b -6		# fp div
 	stf ,b -15		# fp store oreg
-	ldf ,b -15		# fp load oreg
-	fmu ,b -12		# fp mul
+	ldf ,b -12		# fp load oreg
+	fdv ,b -9		# fp div
 	stf ,b -18		# fp store oreg
 	ldf ,b -18		# fp load oreg
+	fmu ,b -15		# fp mul
+	stf ,b -21		# fp store oreg
+	ldf ,b -21		# fp load oreg
 	dnz -020
 	copy sa dx
 	stx i [.word _pct]		# reg-mem int 
@@ -102,13 +102,13 @@ L276:
 	jmp L278
 L278:
 	saa 01		# opltype char con
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	jmp i [.word L267 ]
 L271:
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L267 ]
 L267:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.comm _used,02
 	.comm _availblks,02

@@ -342,6 +342,18 @@ ttype(TWORD t, int tword)
 #define	FLDSHF(x)	(SZINT - FLDSZ(x) - UPKFOFF(x))
 #endif
 
+#ifdef WORD_ADDRESSED
+/*
+ * Mnemonic tracking for far B-relative indirect addressing.
+ * expand() accumulates characters into expand_mnem[].  Before
+ * calling adrput/upput, the buffer is NUL-terminated so the
+ * callee can extract the instruction mnemonic (e.g., "	lda ").
+ * After adrput/upput returns, the position is reset to 0.
+ */
+char expand_mnem[16];
+int expand_mnem_pos;
+#endif
+
 /*
  * generate code by interpreting table entry
  */
@@ -360,6 +372,14 @@ expand(NODE *p, int cookie, char *cp)
 
 		default:
 			putchar(*cp);
+#ifdef WORD_ADDRESSED
+			/* Track instruction mnemonic for far B-relative.
+			 * Reset at newline so only current line is tracked. */
+			if (*cp == '\n')
+				expand_mnem_pos = 0;
+			else if (expand_mnem_pos < (int)sizeof(expand_mnem)-1)
+				expand_mnem[expand_mnem_pos++] = *cp;
+#endif
 			continue;  /* this is the usual case... */
 
 		case 'Z':  /* special machine dependent operations */
@@ -429,11 +449,23 @@ expand(NODE *p, int cookie, char *cp)
 			continue;
 
 		case 'A': /* address of */
+#ifdef WORD_ADDRESSED
+			expand_mnem[expand_mnem_pos] = '\0';
+#endif
 			adrput(stdout, getlr( p, *++cp ) );
+#ifdef WORD_ADDRESSED
+			expand_mnem_pos = 0;
+#endif
 			continue;
 
 		case 'U': /* for upper half of address, only */
+#ifdef WORD_ADDRESSED
+			expand_mnem[expand_mnem_pos] = '\0';
+#endif
 			upput(getlr(p, *++cp), SZLONG);
+#ifdef WORD_ADDRESSED
+			expand_mnem_pos = 0;
+#endif
 			continue;
 
 			}

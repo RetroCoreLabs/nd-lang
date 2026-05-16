@@ -15,10 +15,10 @@ L250:
 	lda ,b 3		# opltype oreg
 	mpy ,b 3
 	radd sa dt	# opsimp
-	stt ,b -3		# reg-mem int 
+	stt ,b -6		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -31,19 +31,19 @@ L261:
 L257:
 L258:
 	saa 03		# opltype char con
-	sta ,b -4		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	saa 04		# opltype char con
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	copy sb da
-	aaa -(04)
+	aaa -(07)
 	copy sa dx
 	lda ,x 0
 	sta ,b -63
 	lda ,x 1
 	sta ,b -62
 	jpl i [.word _distance_sq]
-	sta ,b -5		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -5		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]

@@ -10,17 +10,17 @@ L253:
 L249:
 L250:
 	ldd ,b 2
-	std ,b -4
+	std ,b -7
 	ldt ,b 2
 	ldx ,b 3
 	lda ,b 4		# opltype oreg
 	jpl i [.word cptr_add ]
-	stt ,b -6
-	stx ,b -5
+	stt ,b -9
+	stx ,b -8
 L255:
-	ldt ,b -4
-	ldx ,b -3
-	ldd ,b -6
+	ldt ,b -7
+	ldx ,b -6
+	ldd ,b -9
 	skp da mgre st
 	jmp i [.word L257 ]
 	skp dt mgre sa
@@ -30,40 +30,40 @@ L255:
 	jmp L254
 L252:
 L254:
-	ldt ,b -6
-	ldx ,b -5
+	ldt ,b -9
+	ldx ,b -8
 	saa 01
 	jpl i [.word cptr_sub ]
-	stt ,b -6
-	stx ,b -5
-	ldt ,b -4
-	ldx ,b -3
+	stt ,b -9
+	stx ,b -8
+	ldt ,b -7
+	ldx ,b -6
 	lbyt
 	copy sa dd
-	ldt ,b -6
-	ldx ,b -5
+	ldt ,b -9
+	ldx ,b -8
 	lbyt
 	copy sa dt
 	skp dd ueq st
 	jmp i [.word L259 ]
 	jmp L256
 L256:
-	stz ,b -7		# 0->mem int
+	stz ,b -10		# 0->mem int
 	jmp i [.word L251 ]
 L259:
-	ldt ,b -4
-	ldx ,b -3
+	ldt ,b -7
+	ldx ,b -6
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -4
-	stx ,b -3
+	stt ,b -7
+	stx ,b -6
 	jmp i [.word L255 ]
 L257:
 	saa 01		# opltype char con
-	sta ,b -7		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -7		# opltype oreg
+	lda ,b -10		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -82,13 +82,13 @@ L268:
 	lda [.word _buf1]		# opltype
 	rclr dx
 	copy sa dt
-	stt ,b -6
-	stx ,b -5
-	ldd ,b -6
-	std ,b -4
+	stt ,b -10
+	stx ,b -9
+	ldd ,b -10
+	std ,b -7
 	saa 04		# opltype char con
 	sta ,b -61
-	ldd ,b -4
+	ldd ,b -7
 	std ,b -63
 	jpl i [.word _is_palindrome]
 	skp da eql 0
@@ -96,7 +96,7 @@ L268:
 	jmp L270
 L270:
 	saa 01		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -13		# reg-mem int 
 	jmp i [.word L269 ]
 L273:
 	lda [.word 040502]		# opltype
@@ -106,13 +106,13 @@ L273:
 	lda [.word _buf2]		# opltype
 	rclr dx
 	copy sa dt
-	stt ,b -8
-	stx ,b -7
-	ldd ,b -8
-	std ,b -4
+	stt ,b -12
+	stx ,b -11
+	ldd ,b -12
+	std ,b -7
 	saa 04		# opltype char con
 	sta ,b -61
-	ldd ,b -4
+	ldd ,b -7
 	std ,b -63
 	jpl i [.word _is_palindrome]
 	skp da ueq 0
@@ -120,7 +120,7 @@ L273:
 	jmp L272
 L272:
 	saa 02		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -13		# reg-mem int 
 	jmp i [.word L269 ]
 L275:
 	lda [.word 040400]		# opltype
@@ -128,13 +128,13 @@ L275:
 	lda [.word _buf1]		# opltype
 	rclr dx
 	copy sa dt
-	stt ,b -12
-	stx ,b -11
-	ldd ,b -12
-	std ,b -4
+	stt ,b -16
+	stx ,b -15
+	ldd ,b -16
+	std ,b -7
 	saa 01		# opltype char con
 	sta ,b -61
-	ldd ,b -4
+	ldd ,b -7
 	std ,b -63
 	jpl i [.word _is_palindrome]
 	skp da eql 0
@@ -142,7 +142,7 @@ L275:
 	jmp L274
 L274:
 	saa 03		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -13		# reg-mem int 
 	jmp i [.word L269 ]
 L277:
 	lda [.word 040502]		# opltype
@@ -152,13 +152,13 @@ L277:
 	lda [.word _buf1]		# opltype
 	rclr dx
 	copy sa dt
-	stt ,b -14
-	stx ,b -13
-	ldd ,b -14
-	std ,b -4
+	stt ,b -18
+	stx ,b -17
+	ldd ,b -18
+	std ,b -7
 	saa 03		# opltype char con
 	sta ,b -61
-	ldd ,b -4
+	ldd ,b -7
 	std ,b -63
 	jpl i [.word _is_palindrome]
 	skp da eql 0
@@ -166,14 +166,14 @@ L277:
 	jmp L276
 L276:
 	saa 04		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -13		# reg-mem int 
 	jmp i [.word L269 ]
 L279:
 	saa 025		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -13		# reg-mem int 
 	jmp i [.word L269 ]
 L269:
-	lda ,b -9		# opltype oreg
+	lda ,b -13		# opltype oreg
 	jmp i [.word cret ]
 	.comm _buf1,02
 	.comm _buf2,02

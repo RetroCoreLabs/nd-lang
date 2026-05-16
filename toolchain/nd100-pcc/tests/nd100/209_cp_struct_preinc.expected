@@ -15,11 +15,11 @@ L250:
 	ldx ,x 1	# umul charptr
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -4
-	stx ,b -3
+	stt ,b -8
+	stx ,b -7
 	lda ,b 2		# opltype oreg
-	ldt ,b -4
-	ldx ,b -3
+	ldt ,b -8
+	ldx ,b -7
 	copy sx dd
 	copy sa dx
 	stt ,x 0
@@ -28,10 +28,10 @@ L250:
 	copy sd dx
 	lbyt
 	copy sa dt
-	stt ,b -5		# reg-mem int 
+	stt ,b -9		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -5		# opltype oreg
+	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -46,6 +46,18 @@ L258:
 	rclr dx
 	copy sb dt
 	saa 0115		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	rdcr dt
 	rinc dx
 	rdcr dt
@@ -120,15 +132,27 @@ L258:
 	rinc dx
 	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	sbyt
 	rclr dx
 	copy sb dt
-	saa 022		# opltype char con
+	saa 030		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -7
-	stx ,b -6
+	stt ,b -10
+	stx ,b -9
 	copy sb da
-	aaa -(07)
+	aaa -(012)
 	sta ,b -63
 	jpl i [.word _t52]
 	sat 0130		# opltype char con
@@ -137,11 +161,11 @@ L258:
 	jmp L260
 L260:
 	saa 01		# opltype char con
-	sta ,b -10		# reg-mem int 
+	sta ,b -13		# reg-mem int 
 	jmp i [.word L259 ]
 L263:
-	stz ,b -10		# 0->mem int
+	stz ,b -13		# 0->mem int
 	jmp i [.word L259 ]
 L259:
-	lda ,b -10		# opltype oreg
+	lda ,b -13		# opltype oreg
 	jmp i [.word cret ]

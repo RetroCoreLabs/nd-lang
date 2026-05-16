@@ -10,10 +10,10 @@ _ttyoutput:
 L253:
 L249:
 L250:
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L251 ]
 L251:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _nextc
 _nextc:
@@ -29,13 +29,13 @@ L258:
 	ldx ,b 4
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -4
-	stx ,b -3
-	ldd ,b -4
-	std ,b -6
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -8
+	std ,b -10
 	jmp i [.word L259 ]
 L259:
-	ldd ,b -6
+	ldd ,b -10
 	copy sa dt
 	copy sd dx
 	copy sa dt
@@ -77,7 +77,7 @@ L270:
 L273:
 	ldx ,b 3		# opltype oreg
 	lda ,x 2		# umul
-	sta ,b -5		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	ldx ,b 3		# opltype oreg
 	lda ,x 1		# umul
 	sat 010		# opltype char con
@@ -87,20 +87,20 @@ L273:
 	ldx ,b 3		# opltype oreg
 	ldt ,x 7
 	ldx ,x 8	# umul charptr
-	stt ,b -4
-	stx ,b -3
+	stt ,b -7
+	stx ,b -6
 L275:
-	ldd ,b -4
+	ldd ,b -7
 	skp da ueq 0
 	jmp i [.word L277 ]
 	jmp L272
 L272:
-	ldt ,b -4
-	ldx ,b -3
+	ldt ,b -7
+	ldx ,b -6
 	lbyt
 	copy sa dt
 	stt ,b 2		# reg-mem int 
-	ldd ,b -4
+	ldd ,b -7
 	std ,b -62
 	lda ,b 3		# opltype oreg
 	aaa 06
@@ -108,7 +108,7 @@ L272:
 	jpl i [.word _nextc]
 	copy st da
 	copy sx dd
-	std ,b -4
+	std ,b -7
 	lda ,b 3		# opltype oreg
 	sta ,b -62
 	lda ,b 2		# opltype oreg
@@ -117,11 +117,11 @@ L272:
 	jmp i [.word L275 ]
 L277:
 	ldx ,b 3		# opltype oreg
-	lda ,b -5		# opltype oreg
+	lda ,b -8		# opltype oreg
 	sta ,x 2		# reg-mem int 
 	ldx ,b 3		# opltype oreg
 	lda ,x 4		# umul
-	sta ,b -7		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	ldx ,b 3		# opltype oreg
 	lda ,x 4		# umul
 	aaa -(01)
@@ -139,18 +139,18 @@ _main:
 L285:
 L281:
 L282:
-	stz ,b -11		# 0->mem int
-	stz ,b -7		# 0->mem int
+	stz ,b -14		# 0->mem int
+	stz ,b -10		# 0->mem int
 	saa 010		# opltype char con
-	sta ,b -8		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	copy sb da
-	aaa -(013)
+	aaa -(016)
 	sta ,b -62
 	saa 0101		# opltype char con
 	sta ,b -63
 	jpl i [.word _ttyrub]
-	stz ,b -12		# 0->mem int
+	stz ,b -15		# 0->mem int
 	jmp i [.word L283 ]
 L283:
-	lda ,b -12		# opltype oreg
+	lda ,b -15		# opltype oreg
 	jmp i [.word cret ]

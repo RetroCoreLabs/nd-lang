@@ -42,10 +42,10 @@ L256:
 L258:
 	std i [.word 060010]
 	# reg-mem long
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L251 ]
 L251:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_multi_load
 _test_multi_load:
@@ -58,21 +58,21 @@ L261:
 L257:
 L260:
 	ldd i [.word 060001]
-	std ,b -4
+	std ,b -7
 	# reg-mem long
 	ldd i [.word 060003]
-	std ,b -6
+	std ,b -9
 	# reg-mem long
 	ldd i [.word 060005]
-	std ,b -8
+	std ,b -11
 	# reg-mem long
 	ldd i [.word 060010]
-	std ,b -10
+	std ,b -13
 	# reg-mem long
-	stz ,b -11		# 0->mem int
+	stz ,b -14		# 0->mem int
 	jmp i [.word L259 ]
 L259:
-	lda ,b -11		# opltype oreg
+	lda ,b -14		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -84,8 +84,8 @@ _main:
 L269:
 L265:
 L266:
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L267 ]
 L267:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]

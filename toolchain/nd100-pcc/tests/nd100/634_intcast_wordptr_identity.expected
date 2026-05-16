@@ -11,24 +11,24 @@ L259:
 L255:
 L256:
 	lda [.word _g_val]		# opltype
-	sta ,b -3		# reg-mem int 
-	sta ,b -4		# reg-mem int 
+	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	lda [.word _g_val]		# opltype
-	sta ,b -5		# reg-mem int 
-	ldt ,b -4		# opltype oreg
-	lda ,b -5		# opltype oreg
+	sta ,b -8		# reg-mem int 
+	ldt ,b -7		# opltype oreg
+	lda ,b -8		# opltype oreg
 	skp dt ueq sa
 	jmp i [.word L261 ]
 	jmp L258
 L258:
 	saa 01		# opltype char con
-	sta ,b -6		# reg-mem int 
+	sta ,b -9		# reg-mem int 
 	jmp i [.word L257 ]
 L261:
-	stz ,b -6		# 0->mem int
+	stz ,b -9		# 0->mem int
 	jmp i [.word L257 ]
 L257:
-	lda ,b -6		# opltype oreg
+	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]
 	.globl _check_array_ptr
 _check_array_ptr:
@@ -41,12 +41,12 @@ L269:
 L265:
 L266:
 	lda [.word _g_arr]		# opltype
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	lda [.word _g_arr+05]		# opltype
-	sta ,b -4		# reg-mem int 
-	ldt ,b -3		# opltype oreg
+	sta ,b -7		# reg-mem int 
+	ldt ,b -6		# opltype oreg
 	rsub st da	# opsimp
-	sta ,b -5		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	copy sa dt
 	saa 05		# opltype char con
 	skp dt ueq sa
@@ -54,13 +54,13 @@ L266:
 	jmp L268
 L268:
 	saa 02		# opltype char con
-	sta ,b -6		# reg-mem int 
+	sta ,b -9		# reg-mem int 
 	jmp i [.word L267 ]
 L271:
-	stz ,b -6		# 0->mem int
+	stz ,b -9		# 0->mem int
 	jmp i [.word L267 ]
 L267:
-	lda ,b -6		# opltype oreg
+	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]
 	.globl _check_struct_ptr
 _check_struct_ptr:
@@ -73,21 +73,21 @@ L279:
 L275:
 L276:
 	lda [.word _g_s]		# opltype
-	sta ,b -3		# reg-mem int 
-	sta ,b -4		# reg-mem int 
-	ldt ,b -3		# opltype oreg
+	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
+	ldt ,b -6		# opltype oreg
 	skp da ueq st
 	jmp i [.word L281 ]
 	jmp L278
 L278:
 	saa 03		# opltype char con
-	sta ,b -5		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L277 ]
 L281:
-	stz ,b -5		# 0->mem int
+	stz ,b -8		# 0->mem int
 	jmp i [.word L277 ]
 L277:
-	lda ,b -5		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
 	.globl _check_funcptr
 _check_funcptr:
@@ -100,21 +100,21 @@ L289:
 L285:
 L286:
 	lda [.word _check_int_ptr]		# opltype
-	sta ,b -3		# reg-mem int 
-	sta ,b -4		# reg-mem int 
-	ldt ,b -3		# opltype oreg
+	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
+	ldt ,b -6		# opltype oreg
 	skp da ueq st
 	jmp i [.word L291 ]
 	jmp L288
 L288:
 	saa 04		# opltype char con
-	sta ,b -5		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L287 ]
 L291:
-	stz ,b -5		# 0->mem int
+	stz ,b -8		# 0->mem int
 	jmp i [.word L287 ]
 L287:
-	lda ,b -5		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -127,49 +127,49 @@ L299:
 L295:
 L296:
 	jpl i [.word _check_int_ptr]
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	skp da ueq 0
 	jmp i [.word L301 ]
 	jmp L298
 L298:
-	lda ,b -3		# opltype oreg
-	sta ,b -4		# reg-mem int 
+	lda ,b -6		# opltype oreg
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L297 ]
 L301:
 	jpl i [.word _check_array_ptr]
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	skp da ueq 0
 	jmp i [.word L303 ]
 	jmp L300
 L300:
-	lda ,b -3		# opltype oreg
-	sta ,b -4		# reg-mem int 
+	lda ,b -6		# opltype oreg
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L297 ]
 L303:
 	jpl i [.word _check_struct_ptr]
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	skp da ueq 0
 	jmp i [.word L305 ]
 	jmp L302
 L302:
-	lda ,b -3		# opltype oreg
-	sta ,b -4		# reg-mem int 
+	lda ,b -6		# opltype oreg
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L297 ]
 L305:
 	jpl i [.word _check_funcptr]
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	skp da ueq 0
 	jmp i [.word L307 ]
 	jmp L304
 L304:
-	lda ,b -3		# opltype oreg
-	sta ,b -4		# reg-mem int 
+	lda ,b -6		# opltype oreg
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L297 ]
 L307:
-	stz ,b -4		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L297 ]
 L297:
-	lda ,b -4		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.comm _g_val,01
 	.comm _g_arr,012

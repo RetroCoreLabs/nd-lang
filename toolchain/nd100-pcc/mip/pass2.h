@@ -231,6 +231,10 @@ int nsucomp(NODE *);
 int setorder(NODE *);
 int geninsn(NODE *, int cookie);
 void adrput(FILE *, NODE *);
+#ifdef WORD_ADDRESSED
+extern char expand_mnem[16];
+extern int expand_mnem_pos;
+#endif
 void comperr(char *str, ...);
 void genregs(NODE *p);
 void ngenregs(struct p2env *);

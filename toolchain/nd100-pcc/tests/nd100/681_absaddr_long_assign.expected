@@ -13,10 +13,10 @@ L252:
 	ldd i [.word 020036]
 	std i [.word 020040]
 	# reg-mem long
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L253 ]
 L253:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_cross_struct
 _test_cross_struct:
@@ -31,10 +31,10 @@ L260:
 	ldd i [.word 020036]
 	std i [.word 022040]
 	# reg-mem long
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L261 ]
 L261:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_member_to_global
 _test_member_to_global:
@@ -49,10 +49,10 @@ L268:
 	ldd i [.word 020036]
 	std i [.word _g_long]
 	# reg-mem long
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L269 ]
 L269:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_global_to_member
 _test_global_to_member:
@@ -67,10 +67,10 @@ L276:
 	ldd i [.word _g_long]
 	std i [.word 020040]
 	# reg-mem long
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L277 ]
 L277:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -82,9 +82,9 @@ _main:
 L287:
 L283:
 L284:
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L285 ]
 L285:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.comm _g_long,02

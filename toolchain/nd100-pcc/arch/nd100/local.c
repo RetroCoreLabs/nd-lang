@@ -83,31 +83,10 @@ clocal(P1ND *p)
 		case AUTO:
 #ifdef WORD_ADDRESSED
 			/*
-			 * Bug #105 / #105 follow-up: any AUTO local
-			 * (not just char arrays) whose base offset
-			 * would land deep in the spill zone gets
-			 * promoted to a hidden static.  This prevents
-			 * struct/array contents from being split
-			 * between stack and spill bss, which would
-			 * defeat the per-word ZV/ZP/ZW copy paths
-			 * because the source's X-relative reads see
-			 * dead stack slots when the data lives in bss.
-			 * Threshold of -100 words leaves room for
-			 * args; only triggers when there's already a
-			 * very large local pushing other locals far
-			 * down.  Skip simple int/word locals (which
-			 * are addressed via OREG and routed through
-			 * adrput's spill check correctly).
+			 * Large AUTO locals (arrays/structs) stay on
+			 * the stack.  Far-zone access uses indirect
+			 * B-relative (re-entrant).  No static promotion.
 			 */
-			if (q->sclass == AUTO &&
-			    (q->soffset / SZINT) < -100 &&
-			    (ISARY(q->stype) || ISSOU(q->stype))) {
-				q->sclass = STATIC;
-				q->soffset = getlab();
-				q->slevel = 1;
-				defzero(q);
-				break;
-			}
 			if (p->n_type == CHAR || p->n_type == UCHAR ||
 			    p->n_type == BOOL) {
 				/*
@@ -155,22 +134,7 @@ clocal(P1ND *p)
 				OFFSZ woff = q->soffset / SZINT;
 				OFFSZ boff;
 				t = INCREF(BTYPE(p->n_type));
-				{
-					/* AUTO soffset is in bits, NEGATIVE
-					 * for stack locals (offset from B
-					 * going down).  The array's MOST
-					 * NEGATIVE word is at q->soffset
-					 * (which is its base address closer
-					 * to the bottom of the frame). */
-					OFFSZ base_woff = q->soffset / SZINT;
-					if (base_woff < -100) {
-						q->sclass = STATIC;
-						q->soffset = getlab();
-						q->slevel = 1;
-						defzero(q);
-						break;
-					}
-				}
+				/* Large char arrays stay on stack (re-entrant) */
 				boff = 2 * woff;
 				p1nfree(p);
 				r = block(REG, NULL, NULL, INT, 0, 0);

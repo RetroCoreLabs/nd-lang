@@ -26,10 +26,10 @@ L256:
 	# reg-mem long
 	saa 01		# opltype char con
 	sta i [.word 040100]		# reg-mem int 
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L253 ]
 L253:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_ulong_load
 _test_ulong_load:
@@ -44,10 +44,10 @@ L260:
 	ldd i [.word 040074]
 	std i [.word _g_blocks]
 	# reg-mem long
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L261 ]
 L261:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_ulong_compare
 _test_ulong_compare:
@@ -66,7 +66,7 @@ L268:
 	jmp L270
 L270:
 	saa 01		# opltype char con
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	jmp i [.word L269 ]
 L273:
 	ldd i [.word 040076]
@@ -77,13 +77,13 @@ L273:
 	jmp L272
 L272:
 	saa 02		# opltype char con
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	jmp i [.word L269 ]
 L275:
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L269 ]
 L269:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -95,9 +95,9 @@ _main:
 L283:
 L279:
 L280:
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L281 ]
 L281:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.comm _g_blocks,02

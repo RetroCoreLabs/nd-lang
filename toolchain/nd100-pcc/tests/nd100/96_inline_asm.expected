@@ -10,11 +10,11 @@ L253:
 L249:
 L250:
 	iox 0306
-	sta ,b -3		# reg-mem int 
-	sta ,b -4		# reg-mem int 
+	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -4		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -27,8 +27,8 @@ L261:
 L257:
 L258:
 	jpl i [.word _read_iox]
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]

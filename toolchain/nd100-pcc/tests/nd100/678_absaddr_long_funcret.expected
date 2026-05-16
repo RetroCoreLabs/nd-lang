@@ -24,12 +24,12 @@ L252:
 	rdcr da
 	radd sd dx
 	radd adc sa dt
-	stt ,b -4
-	stx ,b -3
+	stt ,b -8
+	stx ,b -7
 	# reg-mem long
 	jmp i [.word L253 ]
 L253:
-	ldd ,b -4
+	ldd ,b -8
 	jmp i [.word cret ]
 	.globl _get_size
 _get_size:
@@ -46,11 +46,11 @@ L258:
 	lda [.word 00]
 	jmp L260
 L260:
-	std ,b -4
+	std ,b -8
 	# reg-mem long
 	jmp i [.word L259 ]
 L259:
-	ldd ,b -4
+	ldd ,b -8
 	jmp i [.word cret ]
 	.globl _test_funcret_store
 _test_funcret_store:
@@ -74,10 +74,10 @@ L266:
 	# reg-mem long
 	saa 03		# opltype char con
 	sta i [.word 035112]		# reg-mem int 
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L267 ]
 L267:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -89,8 +89,8 @@ _main:
 L277:
 L273:
 L274:
-	stz ,b -3		# 0->mem int
+	stz ,b -6		# 0->mem int
 	jmp i [.word L275 ]
 L275:
-	lda ,b -3		# opltype oreg
+	lda ,b -6		# opltype oreg
 	jmp i [.word cret ]

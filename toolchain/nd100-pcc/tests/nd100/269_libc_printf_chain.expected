@@ -1,58 +1,58 @@
 	.file "269_libc_printf_chain.c"
-	.local L265
-	.comm L265,0144
 	.text
 	.globl _large_fn
 _large_fn:
-	ldt [.word 0161 ]
+	ldt [.word 0164 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0161
+	.word 0164
 	jmp L254
 L257:
 L253:
 L254:
-	stz ,b -104		# 0->mem int
-	stz ,b -103		# 0->mem int
+	stz ,b -107		# 0->mem int
+	stz ,b -106		# 0->mem int
 L263:
-	ldt ,b -103		# opltype oreg
+	ldt ,b -106		# opltype oreg
 	saa 0144		# opltype char con
 	skp dt lst sa
 	jmp i [.word L261 ]
 	jmp L256
 L256:
-	ldx [.word L265]		# opltype
-	lda ,b -103		# opltype oreg
+	copy sb dx
+	aax -(0151)
+	lda ,b -106		# opltype oreg
 	radd sa dx	# opsimp
 	lda ,b 2		# opltype oreg
-	ldt ,b -103		# opltype oreg
+	ldt ,b -106		# opltype oreg
 	radd st da	# opsimp
 	sta ,x 0		# reg-mem int 
-	ldx [.word L265]		# opltype
-	lda ,b -103		# opltype oreg
+	copy sb dx
+	aax -(0151)
+	lda ,b -106		# opltype oreg
 	radd sa dx	# opsimp
 	ldt ,x 0		# umul
-	lda ,b -104		# opltype oreg
+	lda ,b -107		# opltype oreg
 	radd st da	# opsimp
-	sta ,b -104		# reg-mem int 
+	sta ,b -107		# reg-mem int 
 L259:
-	lda ,b -103		# opltype oreg
+	lda ,b -106		# opltype oreg
 	aaa 01
-	sta ,b -103		# reg-mem int 
+	sta ,b -106		# reg-mem int 
 	jmp i [.word L263 ]
 L261:
-	lda ,b -104		# opltype oreg
-	sta ,b -112
-	ldt [.word L267]
+	lda ,b -107		# opltype oreg
+	sta ,b -115
+	ldt [.word L265]
 	rclr dx
-	stt ,b -114
-	stx ,b -113
+	stt ,b -117
+	stx ,b -116
 	jpl i [.word _printf]
-	lda ,b -104		# opltype oreg
-	sta ,b -105		# reg-mem int 
+	lda ,b -107		# opltype oreg
+	sta ,b -108		# reg-mem int 
 	jmp i [.word L255 ]
 L255:
-	lda ,b -105		# opltype oreg
+	lda ,b -108		# opltype oreg
 	jmp i [.word cret ]
 	.globl _medium_fn
 _medium_fn:
@@ -60,46 +60,46 @@ _medium_fn:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L272
-L275:
-L271:
-L272:
-	stz ,b -13		# 0->mem int
-L281:
-	ldt ,b -13		# opltype oreg
+	jmp L270
+L273:
+L269:
+L270:
+	stz ,b -16		# 0->mem int
+L279:
+	ldt ,b -16		# opltype oreg
 	saa 012		# opltype char con
 	skp dt lst sa
-	jmp i [.word L279 ]
-	jmp L274
-L274:
+	jmp i [.word L277 ]
+	jmp L272
+L272:
 	copy sb dx
-	aax -(014)
-	lda ,b -13		# opltype oreg
+	aax -(017)
+	lda ,b -16		# opltype oreg
 	radd sa dx	# opsimp
 	lda ,b 2		# opltype oreg
-	ldt ,b -13		# opltype oreg
+	ldt ,b -16		# opltype oreg
 	radd st da	# opsimp
 	sta ,x 0		# reg-mem int 
-L277:
-	lda ,b -13		# opltype oreg
+L275:
+	lda ,b -16		# opltype oreg
 	aaa 01
-	sta ,b -13		# reg-mem int 
-	jmp i [.word L281 ]
-L279:
-	lda ,b -12		# opltype oreg
+	sta ,b -16		# reg-mem int 
+	jmp i [.word L279 ]
+L277:
+	lda ,b -15		# opltype oreg
 	sta ,b -61
-	ldt [.word L283]
+	ldt [.word L281]
 	rclr dx
 	stt ,b -63
 	stx ,b -62
 	jpl i [.word _printf]
-	lda ,b -12		# opltype oreg
+	lda ,b -15		# opltype oreg
 	sta ,b -63
 	jpl i [.word _large_fn]
-	sta ,b -14		# reg-mem int 
-	jmp i [.word L273 ]
-L273:
-	lda ,b -14		# opltype oreg
+	sta ,b -17		# reg-mem int 
+	jmp i [.word L271 ]
+L271:
+	lda ,b -17		# opltype oreg
 	jmp i [.word cret ]
 	.globl _small_fn
 _small_fn:
@@ -107,25 +107,25 @@ _small_fn:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L288
-L291:
-L287:
-L288:
+	jmp L286
+L289:
+L285:
+L286:
 	lda ,b 2		# opltype oreg
 	sta ,b -63
 	jpl i [.word _medium_fn]
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	sta ,b -61
-	ldt [.word L293]
+	ldt [.word L291]
 	rclr dx
 	stt ,b -63
 	stx ,b -62
 	jpl i [.word _printf]
-	lda ,b -3		# opltype oreg
-	sta ,b -4		# reg-mem int 
-	jmp i [.word L289 ]
-L289:
-	lda ,b -4		# opltype oreg
+	lda ,b -6		# opltype oreg
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L287 ]
+L287:
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -133,33 +133,33 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 076
-	jmp L298
-L301:
-L297:
-L298:
+	jmp L296
+L299:
+L295:
+L296:
 	saa 01		# opltype char con
 	sta ,b -63
 	jpl i [.word _small_fn]
-	sta ,b -3		# reg-mem int 
+	sta ,b -6		# reg-mem int 
 	copy sa dt
 	lda [.word 011672]		# opltype
 	skp dt ueq sa
-	jmp i [.word L303 ]
-	jmp L300
-L300:
+	jmp i [.word L301 ]
+	jmp L298
+L298:
 	saa 01		# opltype char con
 	sta ,b -63
 	jpl i [.word _exit]
-L303:
+L301:
 	saa 00		# opltype char con
 	sta ,b -63
 	jpl i [.word _exit]
-L299:
+L297:
 	jmp i [.word cret ]
 	.data
-L293:
+L291:
 	.ascii "small got=%d\012\0"
-L283:
+L281:
 	.ascii "medium first=%d\012\0"
-L267:
+L265:
 	.ascii "large sum=%d\012\0"
