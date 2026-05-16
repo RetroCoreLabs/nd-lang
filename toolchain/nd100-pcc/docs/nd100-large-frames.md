@@ -145,6 +145,34 @@ and stores it in B[-3], then uses indirect B-relative to access through it.
     stz i ,b -4             ; MEM[target address] = 0
 ```
 
+### Literal Fences (Split I/D Safety)
+
+Each `add [.word offset]` in the preamble creates a literal pool entry.
+In large functions (e.g., `namei()` with 289 far accesses), these literals
+can drift beyond the 128-word P-relative displacement range.  When the
+assembler switches to absolute mode (mode 2), the `ADD` instruction
+reads from **D-space** instead of **I-space** under PTM=1 (split I/D),
+returning garbage.
+
+**Fix**: `emit_add_imm()` emits a **literal fence** (`jmp L; L:`) after
+each `add [.word]`.  This forces the assembler to dump the literal pool
+immediately, guaranteeing the literal stays within P-relative range and
+is always fetched from I-space.
+
+```asm
+    ; Far load with literal fence (actual generated code):
+    copy sb da
+    add [.word 0177576]      ; literal pool entry for -130
+    jmp L999                 ; literal fence: forces pool dump
+L999:
+    sta ,b -3
+    lda i ,b -3
+```
+
+The fence is a no-op at runtime (jump to next instruction) but prevents
+the critical literal-drift bug that caused the kernel to read dp->i_size
+as 131072 instead of 1024 in namei().
+
 ### Re-Entrancy
 
 The frame is entirely on the stack.  Each function invocation gets its own
@@ -159,16 +187,18 @@ used a single `.comm` BSS block shared across all invocations.
 
 | Access type | Near zone | Far zone |
 |-------------|-----------|----------|
-| Load to A (lda) | 1 instruction | 4 instructions |
-| Load to T/X (ldt/ldx) | 1 instruction | 6 instructions |
-| Store from A (sta) | 1 instruction | 6 instructions |
-| Store from T/X (stt/stx) | 1 instruction | 6 instructions |
-| Double load (ldd) | 1 instruction | 4 instructions |
-| Double store (std) | 1 instruction | 6 instructions |
-| Store zero (stz) | 1 instruction | 6 instructions |
+| Load to A (lda) | 1 instruction | 6 instructions (incl. fence) |
+| Load to T/X (ldt/ldx) | 1 instruction | 8 instructions (incl. fence + A save) |
+| Store from A (sta) | 1 instruction | 8 instructions (incl. fence) |
+| Store from T/X (stt/stx) | 1 instruction | 8 instructions (incl. fence) |
+| Double load (ldd) | 1 instruction | 6 instructions (incl. fence) |
+| Double store (std) | 1 instruction | 8 instructions (incl. fence) |
+| Store zero (stz) | 1 instruction | 8 instructions (incl. fence) |
 
-Functions with NNN <= 127 have zero far-zone accesses and no overhead.
-Only functions with large local buffers (arrays, structs) incur the penalty.
+Code size increases ~25% for functions with NNN > 127 due to fence
+instructions.  Functions with NNN <= 127 have zero far-zone accesses
+and no overhead.
+
 In practice, hot-path variables should be declared before large arrays so
 they land in the near zone.
 
@@ -211,11 +241,14 @@ From `arch/nd100/macdefs.h`:
 - Test 276 (`276_frame_limit_143`): 143-word frame with char[256] + loops.
 - Test 713 (`713_large_frame_reentrant`): char path[256] + int locals.
   Verifies far-zone read/write on emulator.
-- Tests 609, 610: far-zone variants with structs, longs, charpters.
+- Test 714 (`714_far_struct_field`): struct field access through pointer
+  with large frame.  Reproduces the kernel dp->i_size regression pattern
+  (namei-like: many locals, function calls, long field read).
+- Tests 609, 610: far-zone variants with structs, longs, charptrs.
 - Tests 636-668: various spill patterns (boundary, struct copy, etc.)
 - Tests 701-710: spill mechanism edge cases.
 
-All 708 tests pass at compile, assemble, and run levels.
+All 709 tests pass at compile, assemble, and run levels.
 
 ---
 
