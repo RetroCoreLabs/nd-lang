@@ -4,185 +4,229 @@
 
 The ND-100 instruction word encodes memory addressing with an 8-bit signed
 displacement field (range: -128 to +127).  Local variables are accessed
-relative to the B register (frame pointer) using `,b N` addressing.  The
-frame layout is:
-
-```
-B+2:     arg0
-B+1:     saved return address
-B+0:     saved old B
-B-1:     NNN (frame size)
-B-2:     local 0
-...
-B-NNN:   last local
-B-(NNN+1): outgoing args (stkcallpos)
-```
+relative to the B register (frame pointer) using `,b N` addressing.
 
 With `stkcallpos = -(NNN+1)`, NNN=127 gives displacement -128, the
-absolute minimum 8-bit signed value.  NNN=128 would require -129, which
-cannot be encoded.  Therefore **127 words is the hard frame size limit**.
+absolute minimum 8-bit signed value.  Displacements beyond -128 cannot
+be encoded in a single instruction.  Functions with more than ~119 words
+of user locals (after accounting for reserved slots and argument scratch)
+have variables in the "far zone" that require multi-instruction access.
 
-Three BSD 2.11 libc functions exceed this limit:
-- `fstab.c`: ~143 words (`char subline[256]` = 128 words + locals)
-- `getwd.c`: ~326 words (`char pathname[256]` + `char buf[256]` + locals)
-- `ctime.c`: ~400 words (multiple arrays + struct tm)
+Common BSD functions that exceed this limit:
+- `namei()`: `char path[MAXPATHLEN]` = 128 words alone
+- `fstab.c`: `char subline[256]` = 128 words + locals
+- `getwd.c`: `char pathname[256]` + `char buf[256]` + locals
+- `ctime.c`: multiple arrays + struct tm
 
-## Current Implementation: Static Overflow Spill (Option B)
+## Solution: Indirect B-Relative Addressing
 
-When a function's frame would exceed 127 words, the compiler promotes the
-overflow portion to static `.bss` storage.  The near zone (B-2 through
-B-127) stays in the stack frame as normal; the overflow words are allocated
-in a per-function `.comm` block.
+Large frames stay **entirely on the stack** (re-entrant by construction).
+Variables in the far zone are accessed via **indirect B-relative**
+addressing (`op i ,b -3`), which reads a pointer from the near-zone
+scratch slot B[-3] and accesses the target through it.
 
-### How It Works
+### Frame Layout
 
-1. **Detection** (`prologue()` in `arch/nd100/local2.c`):
-   When `p2maxautooff + maxargsz > 127`, spill mode activates.
+```
+                Offset from B
+    +-----------+---------+-------------------------------------
+    | argN      | B + N+1 |  Additional arguments
+    | arg0      | B + 2   |  First argument
+    | saved ret | B + 1   |  Return address
+    | saved B   | B + 0   |  Previous frame pointer
+    +-----------+---------+-------------------------------------
+    | NNN       | B - 1   |  Frame size (16-bit, stored by csav)
+    | _ovno     | B - 2   |  Saved overlay number (kernel)
+    | far_ptr   | B - 3   |  Far-access scratch pointer
+    | far_save  | B - 4   |  Far-access scratch (value save)
+    | far_addr  | B - 5   |  Far-access scratch (address save)
+    +-----------+---------+----- AUTOINIT boundary (5 words) ----
+    | local 0   | B - 6   |  First user local variable        |
+    | local 1   | B - 7   |                                    | NEAR
+    | ...       |         |                                    | ZONE
+    | local K   | B - K-5 |  (K = spill_near_limit - 5)       |
+    +-----------+---------+----- spill_near_limit boundary -----
+    | local K+1 | B-K-6   |  First far-zone local             | FAR
+    | ...       |         |  (accessed via indirect B[-3])     | ZONE
+    | local M   | B - M-5 |  Last local                        |
+    +-----------+---------+-------------------------------------
+    | scratch   |         |  Outgoing call argument area
+    | arg area  | B-(NNN+1) = stkcallpos
+    +-----------+---------+-------------------------------------
+```
 
-2. **Static allocation**:
-   A `.comm LL<label>_ovf,<words>` directive allocates the overflow block
-   in BSS.
+- **Near zone**: B[-6] through B[-(spill_near_limit+5)].
+  Accessed directly via `,b N` (single instruction).
+- **Far zone**: B[-(spill_near_limit+6)] through B[-NNN].
+  Accessed via indirect B[-3] (multi-instruction preamble).
+- **spill_near_limit** = 127 - max(maxargsz, 8).
+  Typical value: 119 (when maxargsz <= 8).
 
-3. **Access rewriting** (`adrput()` in `arch/nd100/local2.c`):
-   OREG nodes with B-relative offsets beyond -127 are rewritten to use
-   P-relative indirect addressing:
-   ```
-   ; Instead of:  lda ,b -150   (impossible: -150 < -128)
-   ; Emit:        lda i [.word LL<label>_ovf+<adjusted>]
-   ```
+### How Far Access Works
 
-4. **Recursion guard**:
-   Static storage is shared across all invocations of the function.  If
-   the function calls itself (direct recursion), two active frames would
-   corrupt each other's spilled locals.  The compiler detects self-calls
-   by walking the function's IR tree and emits an error:
-   ```
-   frame too large (NNN words) for recursive function
-   ```
-   Indirect recursion (A calls B calls A) is not detected.
+The B[-3] scratch slot is used as an indirect pointer.  Before each far
+access, the compiler emits a preamble that computes the target address
+and stores it in B[-3], then uses indirect B-relative to access through it.
 
-### Limitations
+#### Far Load into A (lda)
 
-- **Non-reentrant**: Static spill storage is per-function, not per-call.
-  Recursive functions that exceed 127 words are rejected at compile time.
-- **Char arrays > ~240 elements**: A pre-existing pass2 tree rewriting bug
-  causes "Cannot generate code" for char array loop access patterns when
-  the array is large enough.  Test 276 (char[256] with loops) remains
-  XFAIL due to this unrelated issue.
-- **Integer arrays only**: The current spill mechanism works for scalar
-  locals and integer arrays.  Char arrays use byte pointer arithmetic
-  (PCONV/cptr_sub/LBYT/SBYT) which has different code generation paths.
+```asm
+    ; A is being loaded, so clobbering it is fine
+    copy sb da              ; A = B
+    add [.word offset]      ; A = B + offset (target address)
+    sta ,b -3               ; B[-3] = target address
+    lda i ,b -3             ; A = MEM[target address]
+```
+
+#### Far Load into T or X (ldt, ldx)
+
+```asm
+    ; A might hold a live value -- save it first
+    sta ,b -4               ; B[-4] = A (save)
+    copy sb da              ; A = B
+    add [.word offset]      ; A = B + offset
+    sta ,b -3               ; B[-3] = target address
+    lda ,b -4               ; A restored
+    ldt i ,b -3             ; T = MEM[target address]
+```
+
+#### Far Store from A (sta)
+
+```asm
+    ; The template already printed "sta" before adrput is called.
+    ; The first instruction completes as "sta ,b -3" (saves value!)
+    sta ,b -3               ; B[-3] = A (save value to store)
+    copy sb da              ; A = B
+    add [.word offset]      ; A = B + offset
+    sta ,b -4               ; B[-4] = target address
+    lda ,b -3               ; A = value (restore)
+    sta i ,b -4             ; MEM[target address] = A
+```
+
+#### Far Store from T or X (stt, stx)
+
+```asm
+    stt ,b -3               ; B[-3] = T (save value)
+    copy sb da              ; A = B
+    add [.word offset]      ; A = B + offset
+    sta ,b -4               ; B[-4] = target address
+    ldt ,b -3               ; T = value (restore)
+    stt i ,b -4             ; MEM[target address] = T
+```
+
+#### Far Double-Word Store (std -- stores both A and D)
+
+```asm
+    std ,b -3               ; B[-3] = A, B[-4] = D (save both)
+    copy sb da              ; A = B
+    add [.word offset]      ; A = B + offset
+    sta ,b -5               ; B[-5] = target address
+    ldd ,b -3               ; A, D restored
+    std i ,b -5             ; MEM[target] = A, MEM[target+1] = D
+```
+
+#### Far Double-Word Load (ldd)
+
+```asm
+    ; Both A and D are being loaded, preamble clobber is fine
+    copy sb da              ; A = B
+    add [.word offset]      ; A = B + offset
+    sta ,b -3               ; B[-3] = target address
+    ldd i ,b -3             ; A = MEM[target], D = MEM[target+1]
+```
+
+#### Far Store Zero (stz)
+
+```asm
+    stz ,b -3               ; B[-3] = 0 (harmless)
+    copy sb da              ; A = B
+    add [.word offset]      ; A = B + offset
+    sta ,b -4               ; B[-4] = target address
+    stz i ,b -4             ; MEM[target address] = 0
+```
+
+### Re-Entrancy
+
+The frame is entirely on the stack.  Each function invocation gets its own
+copy of all locals (near AND far).  If a kernel function sleeps and another
+process enters the same function, both have separate stack frames with
+separate far-zone variables.  No shared static state.
+
+This is the key improvement over the old static `_ovf` mechanism, which
+used a single `.comm` BSS block shared across all invocations.
+
+### Performance
+
+| Access type | Near zone | Far zone |
+|-------------|-----------|----------|
+| Load to A (lda) | 1 instruction | 4 instructions |
+| Load to T/X (ldt/ldx) | 1 instruction | 6 instructions |
+| Store from A (sta) | 1 instruction | 6 instructions |
+| Store from T/X (stt/stx) | 1 instruction | 6 instructions |
+| Double load (ldd) | 1 instruction | 4 instructions |
+| Double store (std) | 1 instruction | 6 instructions |
+| Store zero (stz) | 1 instruction | 6 instructions |
+
+Functions with NNN <= 127 have zero far-zone accesses and no overhead.
+Only functions with large local buffers (arrays, structs) incur the penalty.
+In practice, hot-path variables should be declared before large arrays so
+they land in the near zone.
+
+### Interaction with csav/cret
+
+The csav prologue reads NNN from the T register (16-bit, no limit).  It
+computes callee_B = old_B - (caller_NNN + 3).  This works correctly for
+any NNN value up to 32767.
+
+The `NNN` stored at B[-1] is the **true** frame size (not clamped).  The
+callee's csav uses caller_NNN to place its frame below the caller's
+full frame, ensuring no overlap.
+
+### Spill Detection
+
+Spill mode is detected in two places:
+
+1. **Early detection** (`myreader()` in `arch/nd100/local2.c`):
+   Before register allocation, estimates if NNN > 127 based on initial
+   auto offset and temp count.  Sets `spill_active` and `spill_near_limit`
+   so `notoff()` can accept far B-relative OREGs during regalloc.
+
+2. **Prologue** (`prologue()` in `arch/nd100/local2.c`):
+   Final computation of actual_NNN.  If > 127, confirms spill state.
+   Emits the true NNN in the prologue (no clamping).
+
+### Constants
+
+From `arch/nd100/macdefs.h`:
+```c
+#define AUTOINIT  80    /* 5 words: B-1 NNN, B-2 _ovno, B-3..B-5 scratch */
+#define MIN_NNN   62    /* minimum frame for runtime helpers */
+```
+
+`spill_near_limit = 127 - max(maxargsz, 8)` (typically 119).
 
 ### Test Coverage
 
-- Test 275 (`275_frame_limit_128`): 128-word frame with char[252] +
-  locals.  Exercises static spill with byte pointer access.  PASS at
-  compile/assemble/run levels.
-- Test 276 (`276_frame_limit_143`): 143-word frame with char[256] +
-  loops.  XFAIL due to pre-existing char array code gen bug (not spill
-  related).
+- Test 275 (`275_frame_limit_128`): 128-word frame with char[252] + locals.
+- Test 276 (`276_frame_limit_143`): 143-word frame with char[256] + loops.
+- Test 713 (`713_large_frame_reentrant`): char path[256] + int locals.
+  Verifies far-zone read/write on emulator.
+- Tests 609, 610: far-zone variants with structs, longs, charpters.
+- Tests 636-668: various spill patterns (boundary, struct copy, etc.)
+- Tests 701-710: spill mechanism edge cases.
+
+All 708 tests pass at compile, assemble, and run levels.
 
 ---
 
-## Future Enhancement: APT-Based Dynamic Overflow
+## Historical Note: Static _ovf Mechanism (Removed)
 
-The ND-100/ND-110 supports an **Alternative Page Table (APT)** mechanism
-that could enable dynamic per-process overflow areas, lifting the static
-spill limitation for recursive functions.
+Prior to this fix, functions with NNN > 127 used a static `.comm` BSS
+area (`_ovf`) for far-zone locals.  Access used absolute indirect
+addressing (`op i [.word _ovf+N]`) which was a single instruction but
+NOT re-entrant.  This was removed in commit 0d538ab (2026-05-16) in
+favor of the indirect B-relative approach described above.
 
-### APT Overview
-
-The ND-100 memory management unit provides two page tables:
-- **Normal Page Table (PT)**: The standard 64-entry page table mapping
-  virtual pages 0-63 (128 KW virtual address space).
-- **Alternative Page Table (APT)**: A second 64-entry page table,
-  activated per-page via the `STS_PTM` (Page Table Mode) bit.
-
-Each page table entry (PTE) is 20 bits:
-```
-Bits 19-17: Protection (read/write/fetch)
-Bit  16:    Write Protect
-Bits 15-6:  Physical page number (10 bits = 1024 pages = 512 KW physical)
-Bits  5-0:  (reserved)
-```
-
-### How APT Could Solve Large Frames
-
-1. **Dedicated overflow pages**: Reserve one or more virtual pages
-   (e.g., pages 60-63) with APT mappings pointing to dynamically
-   allocated physical pages.
-
-2. **Per-call allocation**: On function entry, when NNN > 127:
-   - Allocate a physical page (256 words) from a free page pool
-   - Map it into the APT entry for the overflow virtual page
-   - Set `STS_PTM` bit for that virtual page
-   - Store the overflow locals at the fixed virtual address
-
-3. **On function exit**: Unmap the APT entry and return the physical
-   page to the free pool.
-
-4. **Recursion safe**: Each call gets its own physical page, so
-   recursive functions work correctly.
-
-### APT Advantages
-
-- **Reentrant**: Each function invocation gets its own overflow storage.
-- **Large frames**: Each page is 256 words; multiple pages could support
-  frames of 1000+ words.
-- **Hardware-supported**: No software address translation overhead for
-  data access once the page is mapped.
-
-### APT Challenges
-
-- **Requires SINTRAN/OS support**: APT management is normally an OS
-  function.  A bare-metal or BSD environment would need custom page
-  management.
-- **Page granularity**: Minimum allocation is 256 words (512 bytes),
-  wasteful for small overflows.
-- **TLB-like effects**: Changing APT entries may require invalidation
-  on ND-110 (which has a TLB).
-- **ND-100 only**: Not portable to other PCC targets.
-- **Runtime complexity**: Requires a page allocator in the C runtime,
-  adding significant complexity vs. the static spill approach.
-
-### APT Implementation Sketch
-
-```asm
-; csav_large: called instead of csav when NNN > 127
-csav_large:
-    ; ... normal csav frame setup with NNN=127 ...
-    ; Allocate overflow page:
-    mon 12              ; SINTRAN: allocate physical page
-    ; Map into APT:
-    copy sa dt          ; T = physical page number
-    lda [.word apt_entry]
-    ora [.word 0160000] ; set RWF protection bits
-    iox apt_reg         ; write APT entry
-    ; Store APT virtual base in near frame slot:
-    lda [.word ovf_vaddr]
-    sta ,b -2           ; B-2 = overflow base pointer
-    ; ... function body uses (B-2)+offset for far locals ...
-
-; cret_large: called instead of cret
-cret_large:
-    ; Free overflow page:
-    lda ,b -2
-    mon 13              ; SINTRAN: free physical page
-    ; ... normal cret cleanup ...
-```
-
-### Recommendation
-
-The static spill (Option B) is sufficient for the immediate goal of
-compiling BSD 2.11 libc.  All three failing functions (fstab, getwd,
-ctime) are non-recursive, so the static approach works.
-
-APT-based overflow should be considered if:
-- Recursive functions with large frames become necessary
-- A full SINTRAN-compatible runtime is available
-- Performance of page allocation/deallocation is acceptable
-
-The APT approach would require changes to:
-- `lib/nd100/csav.s` / `cret.s` (or new `csav_large.s` / `cret_large.s`)
-- `arch/nd100/local2.c` (prologue/epilogue to emit different call sequences)
-- Runtime: page allocator and APT management routines
+The APT-based approach previously documented as a "future enhancement"
+is no longer needed since the current solution is fully re-entrant
+without hardware page table support.

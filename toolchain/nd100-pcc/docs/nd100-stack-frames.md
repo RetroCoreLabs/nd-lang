@@ -79,25 +79,35 @@ The PCC compiler uses a compact frame inspired by the Nova's csav/cret:
 
 ```
                 Offset from B
-    +-----------+---------+
-    | saved ret | B + 1   |  Return address (2 words above B)
-    | saved old | B + 0   |  Previous frame pointer
+    +-----------+---------+----------------------------------------
+    | argN      | B + N+1 |  Additional arguments (caller-placed)
+    | arg0      | B + 2   |  First argument
+    | saved ret | B + 1   |  Return address
+    | saved B   | B + 0   |  Previous frame pointer
     +-----------+---------+  <-- B points here
-    | local 0   | B - 1   |  First local variable
-    | local 1   | B - 2   |  Second local variable
+    | NNN       | B - 1   |  Frame size (16-bit, stored by csav)
+    | _ovno     | B - 2   |  Saved overlay number (kernel only)
+    | far_ptr   | B - 3   |  Far-access scratch pointer
+    | far_save  | B - 4   |  Far-access value save
+    | far_addr  | B - 5   |  Far-access address save
+    +-----------+---------+  <-- AUTOINIT boundary (5 words reserved)
+    | local 0   | B - 6   |  First user local variable
+    | local 1   | B - 7   |  Second user local variable
     | ...       |         |
-    | local N   | B - N   |  Last local variable
-    | call arg0 | B-(N+1) |  Pre-allocated argument space
-    | call arg1 | B-(N+2) |  for outgoing function calls
+    | local M   | B - M-5 |  Last local variable
+    | arg area  | B-(NNN+1) = stkcallpos (outgoing call args)
     +-----------+---------+
 ```
 
-Overhead: **2 words** per frame (saved return address + saved old B).
-This is 64x more efficient than the hardware ENTR model.
+Overhead: **5 words** per frame (return address, saved B, NNN, _ovno,
+3 far-access scratch slots).  For functions with NNN <= 127, all locals
+are in the "near zone" and accessed via single-instruction `,b N`.
+For larger frames, far-zone locals use indirect B-relative (see
+[nd100-large-frames.md](nd100-large-frames.md) for details).
 
-Source: `toolchain/nd100-pcc/arch/nd100/local2.c` lines 47-62
-(prologue), Nova model in `toolchain/nd100-pcc/arch/nova/README`
-lines 34-110
+Source: `toolchain/nd100-pcc/arch/nd100/local2.c` prologue(),
+`toolchain/nd100-pcc/arch/nd100/macdefs.h` AUTOINIT,
+Nova model in `toolchain/nd100-pcc/arch/nova/README`
 
 ### Why Not ENTR/LEAVE?
 

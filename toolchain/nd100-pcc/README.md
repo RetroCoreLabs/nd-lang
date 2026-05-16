@@ -257,7 +257,8 @@ solutions encountered while bringing up a C compiler for a word-addressed
 | [Challenges Explained](docs/nd100-challenges-explained.md) | Plain-language guide to why compiling C for the ND-100 is hard, aimed at readers less familiar with compiler internals |
 | [Byte Pointer Strategy](docs/nd100-byte-pointer-strategy.md) | Deep dive into the char pointer problem -- explores seven options for byte access on a word-addressed architecture and explains the chosen TX-pair approach |
 | [Byte Operation Challenges](docs/nd100-byte-challenges.md) | Technical reference for the mismatches between C's byte model and the ND-100 memory architecture, with worked examples |
-| [Stack Frames and Calling Convention](docs/nd100-stack-frames.md) | How the compiler creates, uses, and tears down stack frames -- the 64-word fixed frame, csav/cret helpers, and why the L register is free for general use |
+| [Stack Frames and Calling Convention](docs/nd100-stack-frames.md) | How the compiler creates, uses, and tears down stack frames -- csav/cret, variable NNN, and why the L register is free for general use |
+| [Large Frame Support](docs/nd100-large-frames.md) | How frames > 127 words work -- indirect B-relative addressing for far-zone locals, re-entrant across sleep/wakeup |
 | [Bug Fix Log](docs/nd100-assembler-fixes.md) | All 91 bug fixes documented during development, covering the assembler, compiler templates, runtime helpers, and toolchain integration |
 
 ## Supported Architectures
