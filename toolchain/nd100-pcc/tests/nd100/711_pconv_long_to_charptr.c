@@ -3,18 +3,25 @@
 
 typedef char *caddr_t;
 
-int rdwri();
-
 struct u_struct {
 	int u_ssize;
 };
 
-extern struct u_struct u;
+struct u_struct u;
+
+int sink;
 
 void test()
 {
-	int ip;
+	caddr_t cp;
 
-	rdwri(0, ip, (caddr_t)(-((long)(u.u_ssize) << 11)),
-	      (long)(u.u_ssize) << 11, 0, 0, 0, 0);
+	u.u_ssize = 3;
+	cp = (caddr_t)(-((long)(u.u_ssize) << 11));
+	sink = (int)cp;
+}
+
+int main()
+{
+	test();
+	return 7;
 }
