@@ -473,6 +473,17 @@ clocal(P1ND *p)
 			if (l->n_op == ICON && getlval(l) == 0 &&
 			    l->n_sp == NULL)
 				goto delp;
+			/*
+			 * PCONV(long_expr) to char pointer:
+			 * no table entry for long -> charptr.
+			 * Insert SCONV to truncate to INT first,
+			 * then the existing PCONV INT -> charptr
+			 * template handles the rest.
+			 */
+			if (l->n_type == LONG || l->n_type == ULONG) {
+				p->n_left = block(SCONV, l, NULL,
+				    INT, 0, 0);
+			}
 			break;
 		}
 		l = p->n_left;

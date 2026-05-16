@@ -1650,8 +1650,11 @@ typwalk(NODE *p, void *arg)
 	case CLASS:
 		if (p->n_type == 0)
 			break;	/* inline hack */
-		if (tc->class)
-			tc->err = 1; /* max 1 class */
+		if (tc->class) {
+			if (tc->class != p->n_type)
+				tc->err = 1; /* conflicting classes */
+			break; /* duplicate same class: ignore */
+		}
 		tc->class = p->n_type;
 		break;
 
