@@ -131,14 +131,27 @@ deflab(int label)
  * redirected to _ovf.  The old order emitted direct ,b for
  * these offsets, clobbering the wrong stack locations.
  */
-/* Emit add-immediate to A: aaa for small, add [.word] for large */
+/* Emit literal fence: jmp L; L: forces assembler to dump pool */
+static void
+emit_literal_fence(void)
+{
+	int lab = getlab2();
+	printf("\tjmp " LABFMT "\n", lab);
+	printf(LABFMT ":\n", lab);
+}
+
+/* Emit add-immediate to A: aaa for small, add [.word] for large.
+ * Large values create a literal pool entry; emit a fence after
+ * to prevent drift beyond P-relative range (split I/D safety). */
 static void
 emit_add_imm(int val)
 {
 	if (val >= -128 && val <= 127)
 		printf("\taaa %d\n", val);
-	else
+	else {
 		printf("\tadd [.word 0%o]\n", val & 0xFFFF);
+		emit_literal_fence();
+	}
 }
 
 static void
@@ -156,7 +169,7 @@ emit_b_op(const char *op, int boff)
 			/* std/stf: save AD to B[-3..], compute, restore */
 			printf("\tstd ,b -3\n");
 			printf("\tcopy sb da\n");
-			printf("\tadd [.word 0%o]\n", boff & 0xFFFF);
+			emit_add_imm(boff);
 			printf("\tsta ,b -5\n");
 			printf("\tldd ,b -3\n");
 			printf("\t%s i ,b -5\n", op);
@@ -165,15 +178,13 @@ emit_b_op(const char *op, int boff)
 			if (op[2] == 'z') {
 				/* stz: no value to save */
 				printf("\tcopy sb da\n");
-				printf("\tadd [.word 0%o]\n",
-				    boff & 0xFFFF);
+				emit_add_imm(boff);
 				printf("\tsta ,b -3\n");
 				printf("\tstz i ,b -3\n");
 			} else {
 				printf("\t%s ,b -3\n", op);
 				printf("\tcopy sb da\n");
-				printf("\tadd [.word 0%o]\n",
-				    boff & 0xFFFF);
+				emit_add_imm(boff);
 				printf("\tsta ,b -4\n");
 				if (op[2] == 'a')
 					printf("\tlda ,b -3\n");
@@ -186,14 +197,14 @@ emit_b_op(const char *op, int boff)
 		} else if (op[2] == 'a' || is_dbl) {
 			/* lda/ldd/ldf: A being loaded, no save */
 			printf("\tcopy sb da\n");
-			printf("\tadd [.word 0%o]\n", boff & 0xFFFF);
+			emit_add_imm(boff);
 			printf("\tsta ,b -3\n");
 			printf("\t%s i ,b -3\n", op);
 		} else {
 			/* ldx/ldt: A might be live, save it */
 			printf("\tsta ,b -4\n");
 			printf("\tcopy sb da\n");
-			printf("\tadd [.word 0%o]\n", boff & 0xFFFF);
+			emit_add_imm(boff);
 			printf("\tsta ,b -3\n");
 			printf("\tlda ,b -4\n");
 			printf("\t%s i ,b -3\n", op);
@@ -2094,8 +2105,7 @@ upput(NODE *p, int size)
 				/* store upper word */
 				fprintf(stdout, ",b -3\n");
 				printf("\tcopy sb da\n");
-				printf("\tadd [.word 0%o]\n",
-				    boff & 0xFFFF);
+				emit_add_imm(boff);
 				printf("\tsta ,b -4\n");
 				if (mnem[2] == 'x')
 					printf("\tldx ,b -3\n");
@@ -2111,7 +2121,7 @@ upput(NODE *p, int size)
 					/* lda/ldd/ldf: A overwritten */
 					fprintf(stdout, ",b -3\n");
 					printf("\tcopy sb da\n");
-					printf("\tadd [.word 0%o]\n",
+					emit_add_imm(
 					    boff & 0xFFFF);
 					printf("\tsta ,b -3\n");
 					printf("\t%s i ,b -3", mnem);
@@ -2120,7 +2130,7 @@ upput(NODE *p, int size)
 					fprintf(stdout, ",b -3\n");
 					printf("\tsta ,b -4\n");
 					printf("\tcopy sb da\n");
-					printf("\tadd [.word 0%o]\n",
+					emit_add_imm(
 					    boff & 0xFFFF);
 					printf("\tsta ,b -3\n");
 					printf("\tlda ,b -4\n");
@@ -2233,8 +2243,7 @@ adrput(FILE *io, NODE *p)
 				/* std/stf: save A,D (or T,A,D) to B[-3..] */
 				fprintf(io, ",b -3\n");
 				printf("\tcopy sb da\n");
-				printf("\tadd [.word 0%o]\n",
-				    boff & 0xFFFF);
+				emit_add_imm(boff);
 				printf("\tsta ,b -5\n");
 				printf("\tldd ,b -3\n");
 				printf("\t%s i ,b -5", mnem);
@@ -2242,8 +2251,7 @@ adrput(FILE *io, NODE *p)
 				/* sta/stx/stt: value saved by first op */
 				fprintf(io, ",b -3\n");
 				printf("\tcopy sb da\n");
-				printf("\tadd [.word 0%o]\n",
-				    boff & 0xFFFF);
+				emit_add_imm(boff);
 				printf("\tsta ,b -4\n");
 				/* restore value and store through ptr */
 				if (mnem[2] == 'a')
@@ -2259,8 +2267,7 @@ adrput(FILE *io, NODE *p)
 				/* lda/ldd/ldf: A being loaded, no save */
 				fprintf(io, ",b -3\n");
 				printf("\tcopy sb da\n");
-				printf("\tadd [.word 0%o]\n",
-				    boff & 0xFFFF);
+				emit_add_imm(boff);
 				printf("\tsta ,b -3\n");
 				printf("\t%s i ,b -3", mnem);
 			} else {
@@ -2268,8 +2275,7 @@ adrput(FILE *io, NODE *p)
 				fprintf(io, ",b -3\n");
 				printf("\tsta ,b -4\n");
 				printf("\tcopy sb da\n");
-				printf("\tadd [.word 0%o]\n",
-				    boff & 0xFFFF);
+				emit_add_imm(boff);
 				printf("\tsta ,b -3\n");
 				printf("\tlda ,b -4\n");
 				printf("\t%s i ,b -3", mnem);

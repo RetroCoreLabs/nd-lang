@@ -33,14 +33,14 @@ L258:
 	lda [.word 01744]		# opltype
 	sta ,b -3
 	copy sb da
-	add [.word 0177604]
+	aaa -124
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
 	lda [.word 01745]		# opltype
 	sta ,b -3
 	copy sb da
-	add [.word 0177603]
+	aaa -125
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
@@ -50,6 +50,8 @@ L258:
 	sta ,b -3
 	copy sb da
 	add [.word 0177571]
+	jmp L260
+L260:
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4
@@ -58,12 +60,12 @@ L258:
 	saa 0144		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L263 ]
-	jmp L260
-L260:
+	jmp L262
+L262:
 	saa 01		# opltype char con
 	sta ,b -3
 	copy sb da
-	add [.word 0177602]
+	aaa -126
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
@@ -72,19 +74,19 @@ L263:
 	ldt ,b -3
 	sta ,b -4
 	copy sb da
-	add [.word 0177603]
+	aaa -125
 	sta ,b -3
 	lda ,b -4
 	ldt i ,b -3		# opltype oreg
 	lda [.word 01745]		# opltype
 	skp dt ueq sa
 	jmp i [.word L265 ]
-	jmp L262
-L262:
+	jmp L264
+L264:
 	saa 02		# opltype char con
 	sta ,b -3
 	copy sb da
-	add [.word 0177602]
+	aaa -126
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
@@ -94,12 +96,12 @@ L265:
 	lda [.word 0764]		# opltype
 	skp dt ueq sa
 	jmp i [.word L267 ]
-	jmp L264
-L264:
+	jmp L266
+L266:
 	saa 03		# opltype char con
 	sta ,b -3
 	copy sb da
-	add [.word 0177602]
+	aaa -126
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
@@ -109,7 +111,7 @@ L267:
 	ldt ,b -3
 	sta ,b -4
 	copy sb da
-	add [.word 0177603]
+	aaa -125
 	sta ,b -3
 	lda ,b -4
 	ldt i ,b -3		# opltype oreg
@@ -119,12 +121,12 @@ L267:
 	ldt [.word 03075]		# opltype
 	skp da ueq st
 	jmp i [.word L269 ]
-	jmp L266
-L266:
+	jmp L268
+L268:
 	saa 04		# opltype char con
 	sta ,b -3
 	copy sb da
-	add [.word 0177602]
+	aaa -126
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
@@ -133,7 +135,7 @@ L269:
 	saa 025		# opltype char con
 	sta ,b -3
 	copy sb da
-	add [.word 0177602]
+	aaa -126
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
@@ -141,7 +143,7 @@ L269:
 L259:
 	lda ,b -3
 	copy sb da
-	add [.word 0177602]
+	aaa -126
 	sta ,b -3
 	lda i ,b -3		# opltype oreg
 	jmp i [.word cret ]

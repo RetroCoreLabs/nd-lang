@@ -12,14 +12,14 @@ L249:
 L250:
 	stz ,b -3
 	copy sb da
-	add [.word 0177607]
+	aaa -121
 	sta ,b -4
 	stz i ,b -4		# 0->mem int
 L259:
 	ldt ,b -3
 	sta ,b -4
 	copy sb da
-	add [.word 0177607]
+	aaa -121
 	sta ,b -3
 	lda ,b -4
 	ldt i ,b -3		# opltype oreg
@@ -32,26 +32,26 @@ L252:
 	aax -(0170)
 	lda ,b -3
 	copy sb da
-	add [.word 0177607]
+	aaa -121
 	sta ,b -3
 	lda i ,b -3		# opltype oreg
 	radd sa dx	# opsimp
 	lda ,b -3
 	copy sb da
-	add [.word 0177607]
+	aaa -121
 	sta ,b -3
 	lda i ,b -3		# opltype oreg
 	sta ,x 0		# reg-mem int 
 L255:
 	lda ,b -3
 	copy sb da
-	add [.word 0177607]
+	aaa -121
 	sta ,b -3
 	lda i ,b -3		# opltype oreg
 	aaa 01
 	sta ,b -3
 	copy sb da
-	add [.word 0177607]
+	aaa -121
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
@@ -59,14 +59,14 @@ L255:
 L257:
 	lda ,b -3
 	copy sb da
-	add [.word 0177610]
+	aaa -120
 	sta ,b -3
 	lda i ,b -3		# opltype oreg
 	ldt ,b -6		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -3
 	copy sb da
-	add [.word 0177606]
+	aaa -122
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
@@ -74,7 +74,7 @@ L257:
 L251:
 	lda ,b -3
 	copy sb da
-	add [.word 0177606]
+	aaa -122
 	sta ,b -3
 	lda i ,b -3		# opltype oreg
 	jmp i [.word cret ]
