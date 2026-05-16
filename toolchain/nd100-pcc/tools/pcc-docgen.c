@@ -2195,7 +2195,8 @@ static const struct {
 	{"conput", "Emit a constant or symbol reference in assembly format."},
 	{"prologue", "Generate function entry code: ldt NNN (P-relative, "
 	    "I-space safe for split I/D), copy sl da, jpl csav. "
-	    "Computes actual_NNN, spill detection, literal fence."},
+	    "Computes actual_NNN (true value, not clamped), spill detection "
+	    "for far-zone indirect B-relative, literal fence."},
 	{"eoftn", "Generate function exit code: struct return handling."},
 	{"zzzcode", "Dispatch table for template assembly special codes "
 	    "(40+ cases)."},
@@ -2620,42 +2621,113 @@ gen_spill(void)
 	FILE *fp;
 
 	fp = open_doc("12-spill",
-	    "Spill Mechanism (Large Frame Overflow)", 12);
+	    "Large Frame Support (Far-Zone Indirect Access)", 12);
 	if (!fp)
 		return;
 
 	fprintf(fp, "When a function's stack frame exceeds the ND-100 "
-	    "8-bit displacement limit\n(127 words), the compiler switches "
-	    "to a **static overflow spill** mechanism.\n\n");
+	    "8-bit displacement limit\n(127 words), variables in the "
+	    "**far zone** are accessed via indirect B-relative\n"
+	    "addressing (`op i ,b -3`). The frame stays entirely on "
+	    "the stack (re-entrant).\n\n");
 
-	fprintf(fp, "## How It Works\n\n");
-	fprintf(fp, "1. `prologue()` detects that `p2maxautooff` exceeds "
-	    "the near-zone limit\n");
-	fprintf(fp, "2. It allocates a `.bss` static area "
-	    "(`LL<n>_ovf`) for far-zone variables\n");
-	fprintf(fp, "3. `adrput()` redirects OREG nodes with far B-relative "
-	    "offsets to\n   `i [.word LL<n>_ovf+offset]` "
-	    "(P-relative indirect)\n\n");
+	fprintf(fp, "## Stack Frame Layout\n\n");
+	fprintf(fp, "```\n");
+	fprintf(fp, "              Offset from B\n");
+	fprintf(fp, "  +-----------+---------+"
+	    "--------------------------------------\n");
+	fprintf(fp, "  | argN      | B + N+1 |"
+	    "  Additional arguments\n");
+	fprintf(fp, "  | arg0      | B + 2   |"
+	    "  First argument\n");
+	fprintf(fp, "  | saved ret | B + 1   |"
+	    "  Return address\n");
+	fprintf(fp, "  | saved B   | B + 0   |"
+	    "  Previous frame pointer\n");
+	fprintf(fp, "  +-----------+---------+"
+	    "--------------------------------------\n");
+	fprintf(fp, "  | NNN       | B - 1   |"
+	    "  Frame size (16-bit, stored by csav)\n");
+	fprintf(fp, "  | _ovno     | B - 2   |"
+	    "  Saved overlay number (kernel)\n");
+	fprintf(fp, "  | far_ptr   | B - 3   |"
+	    "  Far-access scratch pointer\n");
+	fprintf(fp, "  | far_save  | B - 4   |"
+	    "  Far-access value save\n");
+	fprintf(fp, "  | far_addr  | B - 5   |"
+	    "  Far-access address save\n");
+	fprintf(fp, "  +-----------+---------+"
+	    "-- AUTOINIT boundary (5 words) -------\n");
+	fprintf(fp, "  | local 0   | B - 6   |"
+	    "  First user local              NEAR\n");
+	fprintf(fp, "  | local 1   | B - 7   |"
+	    "                                ZONE\n");
+	fprintf(fp, "  | ...       |         |"
+	    "  (direct ,b N access)\n");
+	fprintf(fp, "  +-----------+---------+"
+	    "-- spill_near_limit boundary ----------\n");
+	fprintf(fp, "  | far local | B-K-6   |"
+	    "  Far-zone locals               FAR\n");
+	fprintf(fp, "  | ...       |         |"
+	    "  (indirect via B[-3])          ZONE\n");
+	fprintf(fp, "  | last local| B-M-5   |"
+	    "\n");
+	fprintf(fp, "  +-----------+---------+"
+	    "--------------------------------------\n");
+	fprintf(fp, "  | arg area  | B-(NNN+1)|"
+	    " stkcallpos (outgoing call args)\n");
+	fprintf(fp, "  +-----------+---------+"
+	    "--------------------------------------\n");
+	fprintf(fp, "```\n\n");
+
+	fprintf(fp, "## How Far Access Works\n\n");
+	fprintf(fp, "For each far-zone access, the compiler emits a "
+	    "multi-instruction preamble:\n\n");
+	fprintf(fp, "1. Compute target address: "
+	    "`copy sb da; add [.word offset]`\n");
+	fprintf(fp, "2. Store in scratch slot: `sta ,b -3`\n");
+	fprintf(fp, "3. Access through it: `op i ,b -3`\n\n");
+	fprintf(fp, "For loads into T/X (where A might be live), A is "
+	    "saved to B[-4] first\nand restored after the address "
+	    "computation.\n\n");
+	fprintf(fp, "For stores, the first instruction of the sequence "
+	    "saves the value to B[-3],\nthen the preamble computes the "
+	    "address into B[-4], restores the value,\nand stores through "
+	    "the indirect pointer.\n\n");
 
 	fprintf(fp, "## Key Variables\n\n");
 	fprintf(fp, "| Variable | Type | Description |\n");
 	fprintf(fp, "|----------|------|-------------|\n");
-	fprintf(fp, "| `spill_active` | int | Nonzero when spill mode "
-	    "is active |\n");
-	fprintf(fp, "| `spill_near_limit` | int | Maximum absolute offset "
-	    "in the near zone |\n");
-	fprintf(fp, "| `spill_label` | int | Label number for the "
-	    "overflow area |\n");
-	fprintf(fp, "| `spill_p2max` | int | p2maxautooff when spill "
-	    "was set up |\n");
+	fprintf(fp, "| `spill_active` | int | Nonzero when frame "
+	    "exceeds 127 words |\n");
+	fprintf(fp, "| `spill_near_limit` | int | Max absolute offset "
+	    "for direct ,b access (typically 119) |\n");
+	fprintf(fp, "| `spill_p2max` | int | p2maxautooff at spill "
+	    "setup |\n\n");
 
-	fprintf(fp, "\n## Limitations\n\n");
-	fprintf(fp, "- **Recursive functions**: Cannot use static spill "
-	    "because the static area would\n  be shared between call "
-	    "instances. `is_self_recursive()` detects this.\n");
-	fprintf(fp, "- **Timing**: `spill_active` must be computed early "
-	    "in `myreader()` so that\n  `offstar()` and `notoff()` can "
-	    "accept far-zone OREGs during register allocation.\n");
+	fprintf(fp, "## Re-Entrancy\n\n");
+	fprintf(fp, "The frame is entirely on the stack. Each function "
+	    "invocation gets its own\ncopy of all locals (near AND far). "
+	    "If a kernel function calls `sleep()` and\nanother process "
+	    "enters the same function, both have separate stack frames.\n"
+	    "No shared static state. Safe for recursive functions.\n\n");
+
+	fprintf(fp, "## Performance\n\n");
+	fprintf(fp, "| Access | Near zone | Far zone |\n");
+	fprintf(fp, "|--------|-----------|----------|\n");
+	fprintf(fp, "| Load A | 1 instr | 4 instr |\n");
+	fprintf(fp, "| Load T/X | 1 instr | 6 instr |\n");
+	fprintf(fp, "| Store A | 1 instr | 6 instr |\n");
+	fprintf(fp, "| Store double | 1 instr | 6 instr |\n\n");
+	fprintf(fp, "Functions with NNN <= 127 have no far-zone "
+	    "accesses (zero overhead).\n");
+
+	fprintf(fp, "\n## Detection Timing\n\n");
+	fprintf(fp, "`spill_active` is computed early in `myreader()` "
+	    "so that `offstar()` and\n`notoff()` can accept far-zone "
+	    "OREGs during register allocation. The actual\nNNN emission "
+	    "happens later in `prologue()` with the true (unclamped) "
+	    "value.\n");
 
 	close_doc(fp, 12);
 	printf("  Generated 12-spill.md\n");
