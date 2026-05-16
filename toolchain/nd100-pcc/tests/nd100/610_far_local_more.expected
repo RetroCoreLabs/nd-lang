@@ -209,6 +209,7 @@ L287:
 L296:
 	lda [.word _g_s8]		# opltype
 	copy sa dx
+	copy sa dd
 	lda ,x 0
 	sta ,b -113
 	lda ,x 1
@@ -309,6 +310,7 @@ L308:
 	copy sb da
 	aaa -(0161)
 	copy sa dx
+	copy sa dd
 	lda ,x 0
 	sta ,b -123
 	lda ,x 1
@@ -359,6 +361,7 @@ L318:
 	copy sb da
 	aaa -(0162)
 	copy sa dx
+	copy sa dd
 	lda ,x 0
 	sta ,b -3
 	copy sb da
@@ -796,6 +799,7 @@ L395:
 	copy sb da
 	aaa -(0161)
 	copy sa dx
+	copy sa dd
 	lda ,x 0
 	sta ,b -3
 	copy sb da
@@ -830,6 +834,7 @@ L395:
 	copy sb da
 	aaa -(0171)
 	copy sa dx
+	copy sa dd
 	lda ,x 0
 	copy sa dt
 	copy sb da
@@ -837,9 +842,7 @@ L395:
 	copy sa dx
 	copy st da
 	sta ,x 0
-	copy sd da
-	add [.word 0202]
-	copy sa dx
+	copy sd dx
 	lda ,x 1
 	sta ,b -3
 	copy sb da
@@ -894,6 +897,7 @@ L395:
 	jmp L392
 L392:
 	copy sa dx
+	copy sa dd
 	lda ,x 0
 	copy sa dt
 	copy sb da
@@ -901,9 +905,7 @@ L392:
 	copy sa dx
 	copy st da
 	sta ,x 0
-	copy sd da
-	add [.word 0212]
-	copy sa dx
+	copy sd dx
 	lda ,x 1
 	copy sa dt
 	copy sb da
@@ -911,9 +913,7 @@ L392:
 	copy sa dx
 	copy st da
 	sta ,x 0
-	copy sd da
-	add [.word 0212]
-	copy sa dx
+	copy sd dx
 	lda ,x 2
 	copy sa dt
 	copy sb da
@@ -921,9 +921,7 @@ L392:
 	copy sa dx
 	copy st da
 	sta ,x 0
-	copy sd da
-	add [.word 0212]
-	copy sa dx
+	copy sd dx
 	lda ,x 3
 	copy sa dt
 	copy sb da
@@ -931,9 +929,7 @@ L392:
 	copy sa dx
 	copy st da
 	sta ,x 0
-	copy sd da
-	add [.word 0212]
-	copy sa dx
+	copy sd dx
 	lda ,x 4
 	copy sa dt
 	copy sb da
@@ -941,9 +937,7 @@ L392:
 	copy sa dx
 	copy st da
 	sta ,x 0
-	copy sd da
-	add [.word 0212]
-	copy sa dx
+	copy sd dx
 	lda ,x 5
 	copy sa dt
 	copy sb da
@@ -951,9 +945,7 @@ L392:
 	copy sa dx
 	copy st da
 	sta ,x 0
-	copy sd da
-	add [.word 0212]
-	copy sa dx
+	copy sd dx
 	lda ,x 6
 	copy sa dt
 	copy sb da
@@ -961,9 +953,7 @@ L392:
 	copy sa dx
 	copy st da
 	sta ,x 0
-	copy sd da
-	add [.word 0212]
-	copy sa dx
+	copy sd dx
 	lda ,x 7
 	copy sa dt
 	copy sb da
@@ -971,9 +961,7 @@ L392:
 	copy sa dx
 	copy st da
 	sta ,x 0
-	copy sd da
-	add [.word 0212]
-	copy sa dx
+	copy sd dx
 	ldt ,b -3
 	sta ,b -4
 	copy sb da

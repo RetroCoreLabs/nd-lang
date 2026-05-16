@@ -1688,6 +1688,7 @@ zzzcode(NODE *p, int c)
 
 			/* Move source addr to X for indexed access */
 			printf("\tcopy sa dx\n");
+			printf("\tcopy sa dd\n"); /* save source base in D */
 
 			/* dest is B-relative OREG */
 			for (i = 0; i < sz; i++) {
@@ -1702,9 +1703,7 @@ zzzcode(NODE *p, int c)
 					printf("\tcopy st da\n");
 					printf("\tsta ,x 0\n");
 					/* restore X to source addr */
-					printf("\tcopy sd da\n");
-					emit_add_imm(-(doff) + i + 1);
-					printf("\tcopy sa dx\n");
+					printf("\tcopy sd dx\n");
 				} else
 					emit_b_op("sta", doff);
 			}
@@ -1727,6 +1726,7 @@ zzzcode(NODE *p, int c)
 			offset = stkcallpos + p->n_rval;
 
 			printf("\tcopy sa dx\n"); /* X = source addr */
+			printf("\tcopy sa dd\n"); /* save source base in D */
 			for (i = 0; i < sz; i++) {
 				int doff = offset + i;
 				int drange = (doff >= -128 &&
@@ -1739,9 +1739,8 @@ zzzcode(NODE *p, int c)
 					printf("\tcopy sa dx\n");
 					printf("\tcopy st da\n");
 					printf("\tsta ,x 0\n");
-					printf("\tcopy sd da\n");
-					emit_add_imm(-(doff) + i + 1);
-					printf("\tcopy sa dx\n");
+					/* restore X to source addr */
+					printf("\tcopy sd dx\n");
 				} else
 					emit_b_op("sta", doff);
 			}

@@ -23,6 +23,7 @@ L252:
 	copy sb da
 	aaa -(011)
 	copy sa dx
+	copy sa dd
 	lda ,x 0
 	sta ,b -13
 	lda ,x 1

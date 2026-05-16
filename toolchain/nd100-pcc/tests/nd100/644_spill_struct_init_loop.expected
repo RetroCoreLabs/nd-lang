@@ -64,6 +64,7 @@ L256:
 L261:
 	lda [.word _zeroed]		# opltype
 	copy sa dx
+	copy sa dd
 	lda ,x 0
 	sta ,b -3
 	copy sb da

@@ -50,6 +50,7 @@ L257:
 L259:
 	lda [.word _arr+04]		# opltype
 	copy sa dx
+	copy sa dd
 	lda ,x 0
 	sta ,b -7
 	lda ,x 1

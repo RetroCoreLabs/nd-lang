@@ -19,6 +19,7 @@ L252:
 	sta i [.word _g+03]		# reg-mem int 
 	lda [.word _g]		# opltype
 	copy sa dx
+	copy sa dd
 	lda ,x 0
 	sta ,b -9
 	lda ,x 1

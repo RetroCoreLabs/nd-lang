@@ -37,6 +37,7 @@ L258:
 	copy sb da
 	aaa -(07)
 	copy sa dx
+	copy sa dd
 	lda ,x 0
 	sta ,b -63
 	lda ,x 1
