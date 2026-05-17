@@ -14,6 +14,63 @@ Every C function uses the csav/cret prologue/epilogue pair.
 The caller prepares arguments, then the callee executes a 4-instruction
 prologue that calls csav to set up the frame.
 
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#0D47A1','secondaryColor': '#E0F7FA', 'secondaryBorderColor': '#00838F','tertiaryColor': '#F3E5F5', 'tertiaryBorderColor': '#7B1FA2'}}}%%
+sequenceDiagram
+    participant C as Caller
+    participant F as Callee Entry
+    participant S as csav
+    participant B as Function Body
+    participant R as cret
+    Note over C: Store args at<br/>B-(NNN+1)..B-(NNN+n)
+    C->>F: jpl i [.word _func]
+    Note over F: ldt [.word NNN]<br/>copy sl da
+    F->>S: jpl i [.word csav]
+    Note over S: Compute new_B =<br/>old_B - caller_NNN - 3
+    Note over S: Store old_B, ret_addr,<br/>callee_NNN in frame
+    Note over S: B = new_B
+    S->>B: exit (skip .word, jmp Lcode)
+    Note over B: Execute function<br/>locals at B-6..<br/>args at B+2..
+    B->>R: jmp i [.word cret]
+    Note over R: A = return value<br/>Restore B, L from frame
+    R->>C: exit (PC = saved L)
+```
+
+```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#E3F2FD', 'primaryBorderColor': '#0D47A1'}}}%%
+block-beta
+    columns 1
+    block:caller["Caller Frame"]
+        columns 3
+        ca["arg area"] cb["B-(NNN+1)"]:1 cc["Outgoing args for callee"]:1
+    end
+    block:header["Frame Header (stored by csav)"]
+        columns 3
+        h0["saved B"] h1["B+0"]:1 h2["Previous frame pointer"]:1
+        h3["saved L"] h4["B+1"]:1 h5["Return address"]:1
+        h6["NNN"] h7["B-1"]:1 h8["Frame size word"]:1
+    end
+    block:near["Near Zone (direct ,b N)"]
+        columns 3
+        n0["reserved"] n1["B-2"]:1 n2["Overlay slot"]:1
+        n3["scratch"] n4["B-3..B-5"]:1 n5["Spill mechanism"]:1
+        n6["locals"] n7["B-6..B-128"]:1 n8["User variables"]:1
+    end
+    block:far["Far Zone (via static BSS _ovf)"]
+        columns 3
+        f0["far locals"] f1["B-129.."]:1 f2["Redirected to _ovf area"]:1
+    end
+    block:args["Outgoing Arg Area"]
+        columns 3
+        a0["call args"] a1["B-(NNN+1)"]:1 a2["Next callee reads as B+2"]:1
+    end
+    style caller fill:#E3F2FD,stroke:#0D47A1
+    style header fill:#E8F5E9,stroke:#2E7D32
+    style near fill:#E0F7FA,stroke:#00838F
+    style far fill:#FFF3E0,stroke:#E65100
+    style args fill:#F3E5F5,stroke:#7B1FA2
+```
+
 ### Prologue (caller + callee entry)
 
 | Step | Instruction | Purpose |

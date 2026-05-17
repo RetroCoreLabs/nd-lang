@@ -2637,6 +2637,84 @@ gen_spill(void)
 	    "The caller prepares arguments, then the callee executes a "
 	    "4-instruction\nprologue that calls csav to set up the "
 	    "frame.\n\n");
+
+	/* Diagram: Function call sequence flow */
+	fprintf(fp, "```mermaid\n");
+	fprintf(fp, "%%%%{init: {'theme': 'base', 'themeVariables': {"
+	    "'primaryColor': '#E3F2FD', 'primaryBorderColor': '#0D47A1',"
+	    "'secondaryColor': '#E0F7FA', 'secondaryBorderColor': '#00838F',"
+	    "'tertiaryColor': '#F3E5F5', 'tertiaryBorderColor': '#7B1FA2'"
+	    "}}}%%%%\n");
+	fprintf(fp, "sequenceDiagram\n");
+	fprintf(fp, "    participant C as Caller\n");
+	fprintf(fp, "    participant F as Callee Entry\n");
+	fprintf(fp, "    participant S as csav\n");
+	fprintf(fp, "    participant B as Function Body\n");
+	fprintf(fp, "    participant R as cret\n");
+	fprintf(fp, "    Note over C: Store args at<br/>B-(NNN+1)..B-(NNN+n)\n");
+	fprintf(fp, "    C->>F: jpl i [.word _func]\n");
+	fprintf(fp, "    Note over F: ldt [.word NNN]<br/>copy sl da\n");
+	fprintf(fp, "    F->>S: jpl i [.word csav]\n");
+	fprintf(fp, "    Note over S: Compute new_B =<br/>"
+	    "old_B - caller_NNN - 3\n");
+	fprintf(fp, "    Note over S: Store old_B, ret_addr,<br/>"
+	    "callee_NNN in frame\n");
+	fprintf(fp, "    Note over S: B = new_B\n");
+	fprintf(fp, "    S->>B: exit (skip .word, jmp Lcode)\n");
+	fprintf(fp, "    Note over B: Execute function<br/>"
+	    "locals at B-6..<br/>args at B+2..\n");
+	fprintf(fp, "    B->>R: jmp i [.word cret]\n");
+	fprintf(fp, "    Note over R: A = return value<br/>"
+	    "Restore B, L from frame\n");
+	fprintf(fp, "    R->>C: exit (PC = saved L)\n");
+	fprintf(fp, "```\n\n");
+
+	/* Diagram: Stack frame spatial layout */
+	fprintf(fp, "```mermaid\n");
+	fprintf(fp, "%%%%{init: {'theme': 'base', 'themeVariables': {"
+	    "'primaryColor': '#E3F2FD', 'primaryBorderColor': '#0D47A1'"
+	    "}}}%%%%\n");
+	fprintf(fp, "block-beta\n");
+	fprintf(fp, "    columns 1\n");
+	fprintf(fp, "    block:caller[\"Caller Frame\"]\n");
+	fprintf(fp, "        columns 3\n");
+	fprintf(fp, "        ca[\"arg area\"] cb[\"B-(NNN+1)\"]:1 "
+	    "cc[\"Outgoing args for callee\"]:1\n");
+	fprintf(fp, "    end\n");
+	fprintf(fp, "    block:header[\"Frame Header (stored by csav)\"]\n");
+	fprintf(fp, "        columns 3\n");
+	fprintf(fp, "        h0[\"saved B\"] h1[\"B+0\"]:1 "
+	    "h2[\"Previous frame pointer\"]:1\n");
+	fprintf(fp, "        h3[\"saved L\"] h4[\"B+1\"]:1 "
+	    "h5[\"Return address\"]:1\n");
+	fprintf(fp, "        h6[\"NNN\"] h7[\"B-1\"]:1 "
+	    "h8[\"Frame size word\"]:1\n");
+	fprintf(fp, "    end\n");
+	fprintf(fp, "    block:near[\"Near Zone (direct ,b N)\"]\n");
+	fprintf(fp, "        columns 3\n");
+	fprintf(fp, "        n0[\"reserved\"] n1[\"B-2\"]:1 "
+	    "n2[\"Overlay slot\"]:1\n");
+	fprintf(fp, "        n3[\"scratch\"] n4[\"B-3..B-5\"]:1 "
+	    "n5[\"Spill mechanism\"]:1\n");
+	fprintf(fp, "        n6[\"locals\"] n7[\"B-6..B-128\"]:1 "
+	    "n8[\"User variables\"]:1\n");
+	fprintf(fp, "    end\n");
+	fprintf(fp, "    block:far[\"Far Zone (via static BSS _ovf)\"]\n");
+	fprintf(fp, "        columns 3\n");
+	fprintf(fp, "        f0[\"far locals\"] f1[\"B-129..\"]:1 "
+	    "f2[\"Redirected to _ovf area\"]:1\n");
+	fprintf(fp, "    end\n");
+	fprintf(fp, "    block:args[\"Outgoing Arg Area\"]\n");
+	fprintf(fp, "        columns 3\n");
+	fprintf(fp, "        a0[\"call args\"] a1[\"B-(NNN+1)\"]:1 "
+	    "a2[\"Next callee reads as B+2\"]:1\n");
+	fprintf(fp, "    end\n");
+	fprintf(fp, "    style caller fill:#E3F2FD,stroke:#0D47A1\n");
+	fprintf(fp, "    style header fill:#E8F5E9,stroke:#2E7D32\n");
+	fprintf(fp, "    style near fill:#E0F7FA,stroke:#00838F\n");
+	fprintf(fp, "    style far fill:#FFF3E0,stroke:#E65100\n");
+	fprintf(fp, "    style args fill:#F3E5F5,stroke:#7B1FA2\n");
+	fprintf(fp, "```\n\n");
 	fprintf(fp, "### Prologue (caller + callee entry)\n\n");
 	fprintf(fp, "| Step | Instruction | Purpose |\n");
 	fprintf(fp, "|------|-------------|---------|\n");
