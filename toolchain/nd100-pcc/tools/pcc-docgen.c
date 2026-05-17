@@ -2631,54 +2631,92 @@ gen_spill(void)
 	    "addressing (`op i ,b -3`). The frame stays entirely on "
 	    "the stack (re-entrant).\n\n");
 
+	fprintf(fp, "## csav Calling Convention\n\n");
+	fprintf(fp, "Every C function uses the csav/cret prologue/epilogue "
+	    "pair.\n"
+	    "The caller prepares arguments, then the callee executes a "
+	    "4-instruction\nprologue that calls csav to set up the "
+	    "frame.\n\n");
+	fprintf(fp, "### Prologue (caller + callee entry)\n\n");
+	fprintf(fp, "| Step | Instruction | Purpose |\n");
+	fprintf(fp, "|------|-------------|---------|\n");
+	fprintf(fp, "| 1 | Caller pushes args at B-(NNN+1)..B-(NNN+nargs)"
+	    " | Arguments placed by caller before call |\n");
+	fprintf(fp, "| 2 | `jpl i [.word _func]` | Call the function "
+	    "(L = return addr) |\n");
+	fprintf(fp, "| 3 | `ldt [.word NNN]` | Load frame size into T "
+	    "(P-relative, I-space safe) |\n");
+	fprintf(fp, "| 4 | `copy sl da` | Save return address in A |\n");
+	fprintf(fp, "| 5 | `jpl i [.word csav]` | Jump to csav "
+	    "(L = addr of .word NNN) |\n");
+	fprintf(fp, "| 6 | `.word NNN` | Frame size literal "
+	    "(backward compat, skipped by csav) |\n");
+	fprintf(fp, "| 7 | `jmp Lcode` | Literal fence / jump to "
+	    "function body |\n\n");
+	fprintf(fp, "### csav internals\n\n");
+	fprintf(fp, "| Step | Code | Effect |\n");
+	fprintf(fp, "|------|------|---------|\n");
+	fprintf(fp, "| 1 | `copy sa dd` | D = return address |\n");
+	fprintf(fp, "| 2 | `lda ,b -1` | A = caller's NNN |\n");
+	fprintf(fp, "| 3 | A += 3 (3x rinc) | A = caller_NNN + 3 |\n");
+	fprintf(fp, "| 4 | `copy sb dx; rsub sa dx` | "
+	    "X = old_B - (caller_NNN+3) = new_B |\n");
+	fprintf(fp, "| 5 | `sta ,x 0` | new_B[0] = old_B "
+	    "(save frame pointer) |\n");
+	fprintf(fp, "| 6 | `sta ,x 1` | new_B[1] = return address |\n");
+	fprintf(fp, "| 7 | `sta ,x -1` | new_B[-1] = callee_NNN "
+	    "(frame size) |\n");
+	fprintf(fp, "| 8 | `copy sx db` | B = new_B |\n");
+	fprintf(fp, "| 9 | L += 1, exit | Skip .word NNN, resume at "
+	    "jmp Lcode |\n\n");
+	fprintf(fp, "### cret (function return)\n\n");
+	fprintf(fp, "| Step | Code | Effect |\n");
+	fprintf(fp, "|------|------|---------|\n");
+	fprintf(fp, "| 1 | `copy sa dt` | T = return value (save A) |\n");
+	fprintf(fp, "| 2 | `lda ,b 1; copy sa dl` | "
+	    "L = saved return address |\n");
+	fprintf(fp, "| 3 | `lda ,b 0; copy sa db` | "
+	    "B = saved old B (restore caller frame) |\n");
+	fprintf(fp, "| 4 | `copy st da; exit` | "
+	    "A = return value, PC = L |\n\n");
+
 	fprintf(fp, "## Stack Frame Layout\n\n");
-	fprintf(fp, "```\n");
-	fprintf(fp, "              Offset from B\n");
-	fprintf(fp, "  +-----------+---------+"
-	    "--------------------------------------\n");
-	fprintf(fp, "  | argN      | B + N+1 |"
-	    "  Additional arguments\n");
-	fprintf(fp, "  | arg0      | B + 2   |"
-	    "  First argument\n");
-	fprintf(fp, "  | saved ret | B + 1   |"
-	    "  Return address\n");
-	fprintf(fp, "  | saved B   | B + 0   |"
-	    "  Previous frame pointer\n");
-	fprintf(fp, "  +-----------+---------+"
-	    "--------------------------------------\n");
-	fprintf(fp, "  | NNN       | B - 1   |"
-	    "  Frame size (16-bit, stored by csav)\n");
-	fprintf(fp, "  | _ovno     | B - 2   |"
-	    "  Saved overlay number (kernel)\n");
-	fprintf(fp, "  | far_ptr   | B - 3   |"
-	    "  Far-access scratch pointer\n");
-	fprintf(fp, "  | far_save  | B - 4   |"
-	    "  Far-access value save\n");
-	fprintf(fp, "  | far_addr  | B - 5   |"
-	    "  Far-access address save\n");
-	fprintf(fp, "  +-----------+---------+"
-	    "-- AUTOINIT boundary (5 words) -------\n");
-	fprintf(fp, "  | local 0   | B - 6   |"
-	    "  First user local              NEAR\n");
-	fprintf(fp, "  | local 1   | B - 7   |"
-	    "                                ZONE\n");
-	fprintf(fp, "  | ...       |         |"
-	    "  (direct ,b N access)\n");
-	fprintf(fp, "  +-----------+---------+"
-	    "-- spill_near_limit boundary ----------\n");
-	fprintf(fp, "  | far local | B-K-6   |"
-	    "  Far-zone locals               FAR\n");
-	fprintf(fp, "  | ...       |         |"
-	    "  (indirect via B[-3])          ZONE\n");
-	fprintf(fp, "  | last local| B-M-5   |"
-	    "\n");
-	fprintf(fp, "  +-----------+---------+"
-	    "--------------------------------------\n");
-	fprintf(fp, "  | arg area  | B-(NNN+1)|"
-	    " stkcallpos (outgoing call args)\n");
-	fprintf(fp, "  +-----------+---------+"
-	    "--------------------------------------\n");
-	fprintf(fp, "```\n\n");
+	fprintf(fp, "After csav completes, B points to the new frame. "
+	    "All offsets are relative\nto B. Positive offsets are "
+	    "arguments (placed by the caller). Negative offsets\nare "
+	    "the frame header and local variables.\n\n");
+	fprintf(fp, "| Offset | Content | Notes |\n");
+	fprintf(fp, "|--------|---------|-------|\n");
+	fprintf(fp, "| B+N+1 | argN | Last argument (rightmost) |\n");
+	fprintf(fp, "| ... | ... | Additional arguments |\n");
+	fprintf(fp, "| B+2 | arg0 | First argument "
+	    "(char* args take 2 words) |\n");
+	fprintf(fp, "| B+1 | saved L | Return address "
+	    "(stored by csav) |\n");
+	fprintf(fp, "| B+0 | saved B | Previous frame pointer "
+	    "(stored by csav) |\n");
+	fprintf(fp, "| B-1 | NNN | Frame size in words "
+	    "(stored by csav) |\n");
+	fprintf(fp, "| B-2 | (reserved) | Overlay number slot "
+	    "(kernel use) |\n");
+	fprintf(fp, "| B-3 | (scratch) | Spill scratch pointer |\n");
+	fprintf(fp, "| B-4 | (scratch) | Spill value save |\n");
+	fprintf(fp, "| B-5 | (scratch) | Spill address save |\n");
+	fprintf(fp, "| B-6 | local 0 | First user local "
+	    "(NEAR zone, direct `,b N`) |\n");
+	fprintf(fp, "| B-7 | local 1 | |\n");
+	fprintf(fp, "| ... | ... | Up to B-128 (8-bit signed limit)"
+	    " |\n");
+	fprintf(fp, "| B-(spill+6) | far local | FAR zone: "
+	    "redirected to static BSS _ovf |\n");
+	fprintf(fp, "| ... | ... | |\n");
+	fprintf(fp, "| B-(NNN+1) | arg area | Outgoing call arguments "
+	    "(stkcallpos) |\n\n");
+	fprintf(fp, "**Frame placement:** csav computes "
+	    "`new_B = old_B - caller_NNN - 3`.\n"
+	    "This places the callee frame directly below the caller's "
+	    "outgoing argument\narea, so callee B+2 = the first argument "
+	    "the caller stored.\n\n");
 
 	fprintf(fp, "## How Far Access Works\n\n");
 	fprintf(fp, "For each far-zone access, the compiler emits a "
