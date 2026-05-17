@@ -8,33 +8,75 @@ When a function's stack frame exceeds the ND-100 8-bit displacement limit
 (127 words), variables in the **far zone** are accessed via indirect B-relative
 addressing (`op i ,b -3`). The frame stays entirely on the stack (re-entrant).
 
+## csav Calling Convention
+
+Every C function uses the csav/cret prologue/epilogue pair.
+The caller prepares arguments, then the callee executes a 4-instruction
+prologue that calls csav to set up the frame.
+
+### Prologue (caller + callee entry)
+
+| Step | Instruction | Purpose |
+|------|-------------|---------|
+| 1 | Caller pushes args at B-(NNN+1)..B-(NNN+nargs) | Arguments placed by caller before call |
+| 2 | `jpl i [.word _func]` | Call the function (L = return addr) |
+| 3 | `ldt [.word NNN]` | Load frame size into T (P-relative, I-space safe) |
+| 4 | `copy sl da` | Save return address in A |
+| 5 | `jpl i [.word csav]` | Jump to csav (L = addr of .word NNN) |
+| 6 | `.word NNN` | Frame size literal (backward compat, skipped by csav) |
+| 7 | `jmp Lcode` | Literal fence / jump to function body |
+
+### csav internals
+
+| Step | Code | Effect |
+|------|------|---------|
+| 1 | `copy sa dd` | D = return address |
+| 2 | `lda ,b -1` | A = caller's NNN |
+| 3 | A += 3 (3x rinc) | A = caller_NNN + 3 |
+| 4 | `copy sb dx; rsub sa dx` | X = old_B - (caller_NNN+3) = new_B |
+| 5 | `sta ,x 0` | new_B[0] = old_B (save frame pointer) |
+| 6 | `sta ,x 1` | new_B[1] = return address |
+| 7 | `sta ,x -1` | new_B[-1] = callee_NNN (frame size) |
+| 8 | `copy sx db` | B = new_B |
+| 9 | L += 1, exit | Skip .word NNN, resume at jmp Lcode |
+
+### cret (function return)
+
+| Step | Code | Effect |
+|------|------|---------|
+| 1 | `copy sa dt` | T = return value (save A) |
+| 2 | `lda ,b 1; copy sa dl` | L = saved return address |
+| 3 | `lda ,b 0; copy sa db` | B = saved old B (restore caller frame) |
+| 4 | `copy st da; exit` | A = return value, PC = L |
+
 ## Stack Frame Layout
 
-```
-              Offset from B
-  +-----------+---------+--------------------------------------
-  | argN      | B + N+1 |  Additional arguments
-  | arg0      | B + 2   |  First argument
-  | saved ret | B + 1   |  Return address
-  | saved B   | B + 0   |  Previous frame pointer
-  +-----------+---------+--------------------------------------
-  | NNN       | B - 1   |  Frame size (16-bit, stored by csav)
-  | _ovno     | B - 2   |  Saved overlay number (kernel)
-  | far_ptr   | B - 3   |  Far-access scratch pointer
-  | far_save  | B - 4   |  Far-access value save
-  | far_addr  | B - 5   |  Far-access address save
-  +-----------+---------+-- AUTOINIT boundary (5 words) -------
-  | local 0   | B - 6   |  First user local              NEAR
-  | local 1   | B - 7   |                                ZONE
-  | ...       |         |  (direct ,b N access)
-  +-----------+---------+-- spill_near_limit boundary ----------
-  | far local | B-K-6   |  Far-zone locals               FAR
-  | ...       |         |  (indirect via B[-3])          ZONE
-  | last local| B-M-5   |
-  +-----------+---------+--------------------------------------
-  | arg area  | B-(NNN+1)| stkcallpos (outgoing call args)
-  +-----------+---------+--------------------------------------
-```
+After csav completes, B points to the new frame. All offsets are relative
+to B. Positive offsets are arguments (placed by the caller). Negative offsets
+are the frame header and local variables.
+
+| Offset | Content | Notes |
+|--------|---------|-------|
+| B+N+1 | argN | Last argument (rightmost) |
+| ... | ... | Additional arguments |
+| B+2 | arg0 | First argument (char* args take 2 words) |
+| B+1 | saved L | Return address (stored by csav) |
+| B+0 | saved B | Previous frame pointer (stored by csav) |
+| B-1 | NNN | Frame size in words (stored by csav) |
+| B-2 | (reserved) | Overlay number slot (kernel use) |
+| B-3 | (scratch) | Spill scratch pointer |
+| B-4 | (scratch) | Spill value save |
+| B-5 | (scratch) | Spill address save |
+| B-6 | local 0 | First user local (NEAR zone, direct `,b N`) |
+| B-7 | local 1 | |
+| ... | ... | Up to B-128 (8-bit signed limit) |
+| B-(spill+6) | far local | FAR zone: redirected to static BSS _ovf |
+| ... | ... | |
+| B-(NNN+1) | arg area | Outgoing call arguments (stkcallpos) |
+
+**Frame placement:** csav computes `new_B = old_B - caller_NNN - 3`.
+This places the callee frame directly below the caller's outgoing argument
+area, so callee B+2 = the first argument the caller stored.
 
 ## How Far Access Works
 
