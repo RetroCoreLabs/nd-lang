@@ -20,6 +20,7 @@
 #include <string.h>
 
 #include "aout16.h"
+#include "symbol.h"
 #include "util.h"
 
 /*
@@ -198,6 +199,57 @@ aout16_sym_name(struct obj_file *obj, int symidx)
 }
 
 /*
+ * Callback state for counting/writing common-allocated symbols.
+ * These symbols exist only in the global linker table (not in any
+ * per-object symbol array) so aout16_write_exec must emit them
+ * separately.
+ */
+struct common_emit_state {
+    int count;              /* number of common-allocated symbols */
+    FILE *f;                /* output file (NULL during count pass) */
+    char *strbuf;           /* string table buffer */
+    uint32_t strbuf_size;   /* current string table size */
+    uint32_t strbuf_cap;    /* string table buffer capacity */
+};
+
+static void
+count_common_sym(struct ld_symbol *sym, void *arg)
+{
+    struct common_emit_state *cs = arg;
+    if (sym->common_allocated)
+        cs->count++;
+}
+
+static void
+write_common_sym(struct ld_symbol *sym, void *arg)
+{
+    struct common_emit_state *cs = arg;
+    const char *name;
+    size_t namelen;
+    uint32_t str_offset;
+
+    if (!sym->common_allocated)
+        return;
+
+    name = sym->name;
+    namelen = strlen(name) + 1;
+
+    str_offset = cs->strbuf_size;
+
+    while (cs->strbuf_size + namelen > cs->strbuf_cap) {
+        cs->strbuf_cap *= 2;
+        cs->strbuf = xrealloc(cs->strbuf, cs->strbuf_cap);
+    }
+
+    memcpy(cs->strbuf + cs->strbuf_size, name, namelen);
+    cs->strbuf_size += namelen;
+
+    write_long(cs->f, str_offset);
+    write_word(cs->f, sym->type);       /* N_BSS | N_EXT */
+    write_word(cs->f, sym->value);      /* BSS address */
+}
+
+/*
  * Write the final linked executable.
  *
  * Segments have already been relocated in-place in each obj_file.
@@ -250,6 +302,16 @@ aout16_write_exec(const char *outfile,
                     nsyms_out++;
             }
         }
+        /* Count common-allocated symbols from the global table.
+         * These have no per-object entry with a defined type, so the
+         * loop above skips them.  They must be emitted separately. */
+        {
+            struct common_emit_state ces;
+            ces.count = 0;
+            sym_foreach(count_common_sym, &ces);
+            nsyms_out += ces.count;
+        }
+
         nsyms_out += ndefsyms;
     }
 
@@ -475,6 +537,20 @@ aout16_write_exec(const char *outfile,
                 write_word(f, objs[i]->syms[j].n_type);
                 write_word(f, nvalue);
             }
+        }
+
+        /* Write common-allocated symbols from global table */
+        {
+            struct common_emit_state ces;
+            ces.count = 0;
+            ces.f = f;
+            ces.strbuf = strbuf;
+            ces.strbuf_size = strbuf_size;
+            ces.strbuf_cap = strbuf_cap;
+            sym_foreach(write_common_sym, &ces);
+            strbuf = ces.strbuf;
+            strbuf_size = ces.strbuf_size;
+            strbuf_cap = ces.strbuf_cap;
         }
 
         /* Write linker-defined symbols */

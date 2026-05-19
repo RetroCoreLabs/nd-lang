@@ -677,6 +677,7 @@ alloc_common_sym(struct ld_symbol *sym, void *arg)
         sym->value = cs->bss_base + cs->bss_offset;
         sym->type = N_BSS | N_EXT;
         sym->defined = 1;
+        sym->common_allocated = 1;
         cs->bss_offset += sym->common_size;
         cs->allocated++;
         cs->total_words += sym->common_size;

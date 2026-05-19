@@ -40,6 +40,8 @@ struct ld_symbol {
     uint8_t overlay_no;
     uint16_t sovalue;
 
+    int common_allocated;   /* 1 if placed in BSS by alloc_common_sym */
+
     struct ld_symbol *next; /* hash chain pointer */
 };
 
