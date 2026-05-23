@@ -97,7 +97,7 @@
 #define	MYALIGN		/* provide private alignment function */
 #undef	FIELDOPS	/* no bit-field instructions */
 #define TARGET_ENDIAN	TARGET_BE
-#define	AUTOINIT	80	/* B-1 NNN, B-2 _ovno, B-3..B-5 far scratch; first var at B-6 */
+#define	AUTOINIT	96	/* B-1 NNN, B-2 (pad), B-3..B-5 far scratch, B-6 _ovno; first var at B-7 */
 #define	ARGINIT		32	/* start args two word above B */
 #define FINDMOPS		/* cannot in/decrement memory directly. */
 
