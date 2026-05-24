@@ -56,6 +56,7 @@ static int has_complex_index(P1ND *);
 static int subtree_has_mul(P1ND *);
 static int subtree_has_temp(P1ND *);
 static int has_shift_op(P1ND *);
+static int has_funccall(P1ND *);
 
 /*	this file contains code which is dependent on the target machine */
 
@@ -185,6 +186,22 @@ clocal(P1ND *p)
 		    p->n_right->n_op != REG &&
 		    p->n_right->n_op != NAME &&
 		    p->n_right->n_op != ICON) {
+			extract_to_temp(&p->n_right);
+		}
+		/*
+		 * Bug #112: ASSIGN char/uchar via charptr UMUL
+		 * where RHS has a function call.  The call sets
+		 * DORIGHT, which pre-computes the charptr to an
+		 * OREG, but gencode cannot handle UMUL(OREG
+		 * charptr) on the ASSIGN LHS.
+		 * Extract RHS to TEMP to avoid DORIGHT.
+		 */
+		l = p->n_left;
+		if (l->n_op == UMUL &&
+		    (l->n_type == CHAR || l->n_type == UCHAR) &&
+		    l->n_left &&
+		    needs_classb(l->n_left->n_type) &&
+		    has_funccall(p->n_right)) {
 			extract_to_temp(&p->n_right);
 		}
 		/*
@@ -1380,6 +1397,28 @@ is_nontrivial(P1ND *p)
 	default:
 		return 1;
 	}
+}
+
+/*
+ * Check if a subtree contains a function call (CALL or UCALL).
+ * Used to detect when DORIGHT will be forced on an ASSIGN.
+ */
+static int
+has_funccall(P1ND *p)
+{
+	if (p == NULL)
+		return 0;
+	if (p->n_op == CALL || p->n_op == UCALL ||
+	    p->n_op == STCALL || p->n_op == USTCALL)
+		return 1;
+	switch (coptype(p->n_op)) {
+	case BITYPE:
+		return has_funccall(p->n_left) ||
+		    has_funccall(p->n_right);
+	case UTYPE:
+		return has_funccall(p->n_left);
+	}
+	return 0;
 }
 
 /*
