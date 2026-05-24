@@ -86,23 +86,26 @@ The PCC compiler uses a compact frame inspired by the Nova's csav/cret:
     | saved B   | B + 0   |  Previous frame pointer
     +-----------+---------+  <-- B points here
     | NNN       | B - 1   |  Frame size (16-bit, stored by csav)
-    | _ovno     | B - 2   |  Saved overlay number (kernel only)
+    | (pad)     | B - 2   |  Padding (absorbs STD ,b -3 D spill)
     | far_ptr   | B - 3   |  Far-access scratch pointer
-    | far_save  | B - 4   |  Far-access value save
-    | far_addr  | B - 5   |  Far-access address save
-    +-----------+---------+  <-- AUTOINIT boundary (5 words reserved)
-    | local 0   | B - 6   |  First user local variable
-    | local 1   | B - 7   |  Second user local variable
+    | far_addr  | B - 4   |  Far-access address save
+    | far_save  | B - 5   |  Far-access value save
+    | _ovno     | B - 6   |  Saved overlay number (kernel only)
+    +-----------+---------+  <-- AUTOINIT boundary (6 words reserved)
+    | local 0   | B - 7   |  First user local variable
+    | local 1   | B - 8   |  Second user local variable
     | ...       |         |
-    | local M   | B - M-5 |  Last local variable
+    | local M   | B - M-6 |  Last local variable
     | arg area  | B-(NNN+1) = stkcallpos (outgoing call args)
     +-----------+---------+
 ```
 
-Overhead: **5 words** per frame (return address, saved B, NNN, _ovno,
-3 far-access scratch slots).  For functions with NNN <= 127, all locals
-are in the "near zone" and accessed via single-instruction `,b N`.
-For larger frames, far-zone locals use indirect B-relative (see
+Overhead: **6 words** per frame (return address, saved B, NNN, padding,
+3 far-access scratch slots, _ovno).  The padding word at B[-2] absorbs
+the D register spill from `std ,b -3` during far-zone double-word stores.
+For functions with NNN <= 127, all locals are in the "near zone" and
+accessed via single-instruction `,b N`.  For larger frames, far-zone
+locals use indirect B-relative (see
 [nd100-large-frames.md](nd100-large-frames.md) for details).
 
 Source: `toolchain/nd100-pcc/arch/nd100/local2.c` prologue(),
@@ -269,14 +272,18 @@ printf("    .word 0%o\n", p2maxautooff + maxargsz);
 
 From `toolchain/nd100-pcc/arch/nd100/macdefs.h`:
 ```c
-#define AUTOINIT    0       /* locals start at offset 0 from B */
+#define AUTOINIT    96      /* 6 words reserved: NNN, pad, 3 scratch, _ovno */
 #define ARGINIT     32      /* args start at offset 32 bits = 2 words from B */
 ```
 
 - **ARGINIT = 32** (bits) = 2 words. Arguments start at B+2 because
   B+0 and B+1 are used by the saved frame info.
-- **AUTOINIT = 0**. Local variables start immediately below B (at B-1,
-  B-2, ...). The offset grows downward.
+- **AUTOINIT = 96** (bits) = 6 words. Six words are reserved below B
+  for the frame header (NNN at B[-1], padding at B[-2], three far-access
+  scratch slots at B[-3] through B[-5], and _ovno at B[-6]).  User local
+  variables start at B[-7] and grow downward.  The padding word at B[-2]
+  absorbs the D register spill when `std ,b -3` is used for far-zone
+  double-word stores (long, char*).
 
 ---
 

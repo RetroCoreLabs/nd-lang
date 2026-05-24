@@ -20,9 +20,13 @@
 #   B+1:  saved return address
 #   B+0:  saved old B (previous frame pointer)
 #   B-1:  callee NNN (frame size, stored by csav)
-#   B-2:  saved _ovno (overlay number, zeroed by csav)
-#   B-3:  local 0
-#   B-4:  local 1
+#   B-2:  padding (absorbs STD ,b -3 D register spill)
+#   B-3:  far-access scratch (far_ptr)
+#   B-4:  far-access scratch (far_addr)
+#   B-5:  far-access scratch (far_save)
+#   B-6:  saved _ovno (overlay number, kernel only)
+#   B-7:  local 0
+#   B-8:  local 1
 #   ...
 #   B-(NNN+1): last local / outgoing args area
 #

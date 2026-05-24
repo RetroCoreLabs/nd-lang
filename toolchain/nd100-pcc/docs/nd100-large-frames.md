@@ -36,28 +36,29 @@ scratch slot B[-3] and accesses the target through it.
     | saved B   | B + 0   |  Previous frame pointer
     +-----------+---------+-------------------------------------
     | NNN       | B - 1   |  Frame size (16-bit, stored by csav)
-    | _ovno     | B - 2   |  Saved overlay number (kernel)
+    | (pad)     | B - 2   |  Padding (absorbs STD ,b -3 D spill)
     | far_ptr   | B - 3   |  Far-access scratch pointer
-    | far_save  | B - 4   |  Far-access scratch (value save)
-    | far_addr  | B - 5   |  Far-access scratch (address save)
-    +-----------+---------+----- AUTOINIT boundary (5 words) ----
-    | local 0   | B - 6   |  First user local variable        |
-    | local 1   | B - 7   |                                    | NEAR
+    | far_addr  | B - 4   |  Far-access scratch (address save)
+    | far_save  | B - 5   |  Far-access scratch (value save)
+    | _ovno     | B - 6   |  Saved overlay number (kernel only)
+    +-----------+---------+----- AUTOINIT boundary (6 words) ----
+    | local 0   | B - 7   |  First user local variable        |
+    | local 1   | B - 8   |                                    | NEAR
     | ...       |         |                                    | ZONE
-    | local K   | B - K-5 |  (K = spill_near_limit - 5)       |
+    | local K   | B - K-6 |  (K = spill_near_limit - 6)       |
     +-----------+---------+----- spill_near_limit boundary -----
-    | local K+1 | B-K-6   |  First far-zone local             | FAR
+    | local K+1 | B-K-7   |  First far-zone local             | FAR
     | ...       |         |  (accessed via indirect B[-3])     | ZONE
-    | local M   | B - M-5 |  Last local                        |
+    | local M   | B - M-6 |  Last local                        |
     +-----------+---------+-------------------------------------
     | scratch   |         |  Outgoing call argument area
     | arg area  | B-(NNN+1) = stkcallpos
     +-----------+---------+-------------------------------------
 ```
 
-- **Near zone**: B[-6] through B[-(spill_near_limit+5)].
+- **Near zone**: B[-7] through B[-(spill_near_limit+6)].
   Accessed directly via `,b N` (single instruction).
-- **Far zone**: B[-(spill_near_limit+6)] through B[-NNN].
+- **Far zone**: B[-(spill_near_limit+7)] through B[-NNN].
   Accessed via indirect B[-3] (multi-instruction preamble).
 - **spill_near_limit** = 127 - max(maxargsz, 8).
   Typical value: 119 (when maxargsz <= 8).
@@ -117,7 +118,7 @@ and stores it in B[-3], then uses indirect B-relative to access through it.
 #### Far Double-Word Store (std -- stores both A and D)
 
 ```asm
-    std ,b -3               ; B[-3] = A, B[-4] = D (save both)
+    std ,b -3               ; B[-3] = A, B[-2] = D (save both; B[-2] is padding)
     copy sb da              ; A = B
     add [.word offset]      ; A = B + offset
     sta ,b -5               ; B[-5] = target address
@@ -229,7 +230,7 @@ Spill mode is detected in two places:
 
 From `arch/nd100/macdefs.h`:
 ```c
-#define AUTOINIT  80    /* 5 words: B-1 NNN, B-2 _ovno, B-3..B-5 scratch */
+#define AUTOINIT  96    /* 6 words: B-1 NNN, B-2 pad, B-3..B-5 scratch, B-6 _ovno */
 #define MIN_NNN   62    /* minimum frame for runtime helpers */
 ```
 
