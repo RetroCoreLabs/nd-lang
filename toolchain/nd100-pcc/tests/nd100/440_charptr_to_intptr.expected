@@ -17,12 +17,12 @@ L252:
 	lda [.word _g_thing]		# opltype
 	rclr dx
 	copy sa dt
-	stt ,b -10
-	stx ,b -9
-	ldd ,b -10
-	std ,b -7
-	lda ,b -7		# opltype oreg
-	sta ,b -8		# reg-mem int 
+	stt ,b -12
+	stx ,b -11
+	ldd ,b -12
+	std ,b -8
+	lda ,b -8		# opltype oreg
+	sta ,b -9		# reg-mem int 
 	copy sa dx
 	ldt ,x 0		# umul
 	saa 052		# opltype char con
@@ -31,10 +31,10 @@ L252:
 	jmp L254
 L254:
 	saa 01		# opltype char con
-	sta ,b -11		# reg-mem int 
+	sta ,b -13		# reg-mem int 
 	jmp i [.word L253 ]
 L257:
-	ldx ,b -8		# opltype oreg
+	ldx ,b -9		# opltype oreg
 	ldt ,x 1		# umul
 	saa 0143		# opltype char con
 	skp dt ueq sa
@@ -42,13 +42,13 @@ L257:
 	jmp L256
 L256:
 	saa 02		# opltype char con
-	sta ,b -11		# reg-mem int 
+	sta ,b -13		# reg-mem int 
 	jmp i [.word L253 ]
 L259:
-	stz ,b -11		# 0->mem int
+	stz ,b -13		# 0->mem int
 	jmp i [.word L253 ]
 L253:
-	lda ,b -11		# opltype oreg
+	lda ,b -13		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_cast_charptr_to_intptr
 _test_cast_charptr_to_intptr:
@@ -61,21 +61,21 @@ L267:
 L263:
 L264:
 	saa 012		# opltype char con
-	sta ,b -11		# reg-mem int 
+	sta ,b -12		# reg-mem int 
 	saa 024		# opltype char con
-	sta ,b -10		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	saa 036		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	copy sb da
-	aaa -(013)
+	aaa -(014)
 	rclr dx
 	copy sa dt
 	stt ,b -14
 	stx ,b -13
 	ldd ,b -14
-	std ,b -7
-	lda ,b -7		# opltype oreg
-	sta ,b -8		# reg-mem int 
+	std ,b -8
+	lda ,b -8		# opltype oreg
+	sta ,b -9		# reg-mem int 
 	copy sa dx
 	ldt ,x 0		# umul
 	saa 012		# opltype char con
@@ -87,7 +87,7 @@ L266:
 	sta ,b -15		# reg-mem int 
 	jmp i [.word L265 ]
 L269:
-	ldx ,b -8		# opltype oreg
+	ldx ,b -9		# opltype oreg
 	ldt ,x 1		# umul
 	saa 024		# opltype char con
 	skp dt ueq sa
@@ -98,7 +98,7 @@ L268:
 	sta ,b -15		# reg-mem int 
 	jmp i [.word L265 ]
 L271:
-	ldx ,b -8		# opltype oreg
+	ldx ,b -9		# opltype oreg
 	ldt ,x 2		# umul
 	saa 036		# opltype char con
 	skp dt ueq sa
@@ -124,16 +124,16 @@ _test_cblock_pattern:
 L281:
 L277:
 L278:
-	stz ,b -8		# 0->mem int
+	stz ,b -9		# 0->mem int
 	lda [.word _g_thing]		# opltype
 	rclr dx
 	copy sa dt
 	stt ,b -12
 	stx ,b -11
 	ldd ,b -12
-	std ,b -7
-	lda ,b -7		# opltype oreg
-	sta ,b -9		# reg-mem int 
+	std ,b -8
+	lda ,b -8		# opltype oreg
+	sta ,b -10		# reg-mem int 
 	copy sa dx
 	ldt ,x 0		# umul
 	saa 052		# opltype char con
@@ -161,38 +161,38 @@ L291:
 L287:
 L288:
 	jpl i [.word _test_cast_charptr_to_structptr]
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	skp da ueq 0
 	jmp i [.word L293 ]
 	jmp L290
 L290:
-	lda ,b -6		# opltype oreg
-	sta ,b -7		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L289 ]
 L293:
 	jpl i [.word _test_cast_charptr_to_intptr]
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	skp da ueq 0
 	jmp i [.word L295 ]
 	jmp L292
 L292:
-	lda ,b -6		# opltype oreg
-	sta ,b -7		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L289 ]
 L295:
 	jpl i [.word _test_cblock_pattern]
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	skp da ueq 0
 	jmp i [.word L297 ]
 	jmp L294
 L294:
-	lda ,b -6		# opltype oreg
-	sta ,b -7		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L289 ]
 L297:
-	stz ,b -7		# 0->mem int
+	stz ,b -8		# 0->mem int
 	jmp i [.word L289 ]
 L289:
-	lda ,b -7		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
 	.comm _g_thing,02

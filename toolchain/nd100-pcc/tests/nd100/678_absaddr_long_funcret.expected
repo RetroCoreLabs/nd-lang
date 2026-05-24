@@ -74,10 +74,10 @@ L266:
 	# reg-mem long
 	saa 03		# opltype char con
 	sta i [.word 035112]		# reg-mem int 
-	stz ,b -6		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L267 ]
 L267:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -89,8 +89,8 @@ _main:
 L277:
 L273:
 L274:
-	stz ,b -6		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L275 ]
 L275:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]

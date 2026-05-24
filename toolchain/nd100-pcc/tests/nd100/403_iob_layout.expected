@@ -12,21 +12,21 @@ L249:
 L250:
 	jmp i [.word L255 ]
 	saa 01		# opltype char con
-	sta ,b -19		# reg-mem int 
+	sta ,b -20		# reg-mem int 
 	jmp i [.word L251 ]
 L255:
 	copy sb da
-	aaa -(015)
+	aaa -(016)
 	rclr dx
 	copy sa dt
 	stt ,b -22
 	stx ,b -21
 	ldd ,b -22
-	std ,b -15
-	stz ,b -13		# 0->mem int
-	stz ,b -7		# 0->mem int
+	std ,b -16
+	stz ,b -14		# 0->mem int
+	stz ,b -8		# 0->mem int
 	copy sb da
-	aaa -(015)
+	aaa -(016)
 	rclr dx
 	copy sa dt
 	saa 00		# opltype char con
@@ -47,11 +47,11 @@ L255:
 	sbyt
 	jmp i [.word L257 ]
 	saa 02		# opltype char con
-	sta ,b -19		# reg-mem int 
+	sta ,b -20		# reg-mem int 
 	jmp i [.word L251 ]
 L257:
-	stz ,b -19		# 0->mem int
+	stz ,b -20		# 0->mem int
 	jmp i [.word L251 ]
 L251:
-	lda ,b -19		# opltype oreg
+	lda ,b -20		# opltype oreg
 	jmp i [.word cret ]

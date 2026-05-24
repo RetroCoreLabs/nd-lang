@@ -9,14 +9,14 @@ _main:
 L253:
 L249:
 L250:
-	stz ,b -9		# 0->mem int
+	stz ,b -10		# 0->mem int
 	saa 05		# opltype char con
-	sta ,b -8		# reg-mem char
+	sta ,b -9		# reg-mem char
 	copy sa dd
 	rclr da
-	std ,b -7
+	std ,b -8
 	# reg-mem long
-	ldd ,b -7
+	ldd ,b -8
 	ldt [.word 00]
 	ldx [.word 05 ]
 	jmp L252
@@ -28,22 +28,22 @@ L252:
 	jmp L256
 L254:
 L256:
-	lda ,b -9		# opltype oreg
+	lda ,b -10		# opltype oreg
 	aaa 01
-	sta ,b -9		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 L255:
 	lda [.word 0373]
 	jmp L258
 L258:
 	# opltype char con
-	sta ,b -8		# reg-mem char
+	sta ,b -9		# reg-mem char
 	copy sa dd
 	rclr da
-	std ,b -7
+	std ,b -8
 	# reg-mem long
-	lda ,b -9		# opltype oreg
-	sta ,b -10		# reg-mem int 
+	lda ,b -10		# opltype oreg
+	sta ,b -11		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -10		# opltype oreg
+	lda ,b -11		# opltype oreg
 	jmp i [.word cret ]

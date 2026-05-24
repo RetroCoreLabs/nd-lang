@@ -19,10 +19,10 @@ L252:
 	# reg-mem long
 	saa 052		# opltype char con
 	sta i [.word 0162642]		# reg-mem int 
-	stz ,b -6		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L251 ]
 L251:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_highaddr_large_offset
 _test_highaddr_large_offset:
@@ -41,10 +41,10 @@ L258:
 L260:
 	std i [.word 0164000]
 	# reg-mem long
-	stz ,b -6		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L259 ]
 L259:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_highaddr_near_end
 _test_highaddr_near_end:
@@ -63,10 +63,10 @@ L266:
 L268:
 	std i [.word 0170400]
 	# reg-mem long
-	stz ,b -6		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L267 ]
 L267:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -78,8 +78,8 @@ _main:
 L277:
 L273:
 L274:
-	stz ,b -6		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L275 ]
 L275:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]

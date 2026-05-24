@@ -29,107 +29,107 @@ L252:
 	radd st da	# opsimp
 	ldt ,b 11		# opltype oreg
 	radd st da	# opsimp
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L253 ]
 L253:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _huge_locals
 _huge_locals:
-	ldt [.word 0174 ]
+	ldt [.word 0175 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0174
+	.word 0175
 	jmp L260
 L263:
 L259:
 L260:
-	stz ,b -106		# 0->mem int
+	stz ,b -107		# 0->mem int
 L269:
-	ldt ,b -106		# opltype oreg
+	ldt ,b -107		# opltype oreg
 	saa 0144		# opltype char con
 	skp dt lst sa
 	jmp i [.word L267 ]
 	jmp L262
 L262:
 	copy sb dx
-	aax -(0151)
-	lda ,b -106		# opltype oreg
+	aax -(0152)
+	lda ,b -107		# opltype oreg
 	radd sa dx	# opsimp
-	lda ,b -106		# opltype oreg
+	lda ,b -107		# opltype oreg
 	ldt ,b 2		# opltype oreg
 	radd st da	# opsimp
 	sta ,x 0		# reg-mem int 
 L265:
-	lda ,b -106		# opltype oreg
-	sta ,b -113		# reg-mem int 
-	lda ,b -106		# opltype oreg
+	lda ,b -107		# opltype oreg
+	sta ,b -114		# reg-mem int 
+	lda ,b -107		# opltype oreg
 	aaa 01
-	sta ,b -106		# reg-mem int 
+	sta ,b -107		# reg-mem int 
 	jmp i [.word L269 ]
 L267:
-	lda ,b -105		# opltype oreg
+	lda ,b -106		# opltype oreg
 	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da
 	copy sa dt
 	copy sd dx
-	lda ,b -55		# opltype oreg
+	lda ,b -56		# opltype oreg
 	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da
 	radd sd dx
 	radd adc sa dt
-	stt ,b -110
-	stx ,b -109
+	stt ,b -111
+	stx ,b -110
 	# reg-mem long
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da
-	ldt ,b -110
-	ldx ,b -109
+	ldt ,b -111
+	ldx ,b -110
 	radd sd dx
 	radd adc sa dt
-	stt ,b -112
-	stx ,b -111
+	stt ,b -113
+	stx ,b -112
 	# reg-mem long
-	lda ,b -111		# (u)long mem -> int
-	sta ,b -107		# reg-mem int 
-	lda ,b -15		# opltype oreg
-	sta ,b -116
-	lda ,b -25		# opltype oreg
-	sta ,b -117
-	lda ,b -35		# opltype oreg
-	sta ,b -118
-	lda ,b -45		# opltype oreg
-	sta ,b -119
-	lda ,b -55		# opltype oreg
-	sta ,b -120
-	lda ,b -65		# opltype oreg
-	sta ,b -121
-	lda ,b -75		# opltype oreg
-	sta ,b -122
-	lda ,b -85		# opltype oreg
-	sta ,b -123
-	lda ,b -95		# opltype oreg
-	sta ,b -124
-	lda ,b -105		# opltype oreg
-	sta ,b -125
-	jpl i [.word _big_call]
+	lda ,b -112		# (u)long mem -> int
 	sta ,b -108		# reg-mem int 
-	lda ,b -107		# opltype oreg
-	ldt ,b -108		# opltype oreg
+	lda ,b -16		# opltype oreg
+	sta ,b -117
+	lda ,b -26		# opltype oreg
+	sta ,b -118
+	lda ,b -36		# opltype oreg
+	sta ,b -119
+	lda ,b -46		# opltype oreg
+	sta ,b -120
+	lda ,b -56		# opltype oreg
+	sta ,b -121
+	lda ,b -66		# opltype oreg
+	sta ,b -122
+	lda ,b -76		# opltype oreg
+	sta ,b -123
+	lda ,b -86		# opltype oreg
+	sta ,b -124
+	lda ,b -96		# opltype oreg
+	sta ,b -125
+	lda ,b -106		# opltype oreg
+	sta ,b -126
+	jpl i [.word _big_call]
+	sta ,b -109		# reg-mem int 
+	lda ,b -108		# opltype oreg
+	ldt ,b -109		# opltype oreg
 	radd st da	# opsimp
 	sta i [.word _g_check]		# reg-mem int 
 	lda i [.word _g_check]		# opltype name
-	sta ,b -114		# reg-mem int 
+	sta ,b -115		# reg-mem int 
 	jmp i [.word L261 ]
 L261:
-	lda ,b -114		# opltype oreg
+	lda ,b -115		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -144,7 +144,7 @@ L274:
 	saa 01		# opltype char con
 	sta ,b -63
 	jpl i [.word _huge_locals]
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	copy sa dt
 	lda [.word 01144]		# opltype
 	skp dt ueq sa
@@ -152,12 +152,12 @@ L274:
 	jmp L276
 L276:
 	saa 01		# opltype char con
-	sta ,b -7		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L275 ]
 L279:
-	stz ,b -7		# 0->mem int
+	stz ,b -8		# 0->mem int
 	jmp i [.word L275 ]
 L275:
-	lda ,b -7		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
 	.comm _g_check,01

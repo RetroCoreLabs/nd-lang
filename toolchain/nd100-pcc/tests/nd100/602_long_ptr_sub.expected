@@ -21,29 +21,29 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 0124 ]
+	ldt [.word 0125 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0124
+	.word 0125
 	jmp L258
 L261:
 L257:
 L258:
 	copy sb da
-	aaa -(0107)
-	sta ,b -85
+	aaa -(0110)
+	sta ,b -86
 	jpl i [.word _pl]
-	std ,b -73
+	std ,b -74
 	# reg-mem long
 	copy sb da
-	aaa -(061)
-	sta ,b -85
+	aaa -(062)
+	sta ,b -86
 	jpl i [.word _pl]
-	std ,b -75
+	std ,b -76
 	# reg-mem long
-	ldd ,b -75
-	ldt ,b -73
-	ldx ,b -72
+	ldd ,b -76
+	ldt ,b -74
+	ldx ,b -73
 	radd cm1 cld ad1 sd dd
 	radd cm1 adc sa da
 	radd sx dd
@@ -54,11 +54,11 @@ L258:
 	jmp L260
 L260:
 	saa 01		# opltype char con
-	sta ,b -76		# reg-mem int 
+	sta ,b -77		# reg-mem int 
 	jmp i [.word L259 ]
 L263:
-	stz ,b -76		# 0->mem int
+	stz ,b -77		# 0->mem int
 	jmp i [.word L259 ]
 L259:
-	lda ,b -76		# opltype oreg
+	lda ,b -77		# opltype oreg
 	jmp i [.word cret ]

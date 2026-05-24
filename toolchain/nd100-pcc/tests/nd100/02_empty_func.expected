@@ -22,8 +22,8 @@ L261:
 L257:
 L258:
 	jpl i [.word _foo]
-	stz ,b -6		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L259 ]
 L259:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]

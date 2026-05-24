@@ -25,28 +25,28 @@ L252:
 	ldf i [.word L257]		# fp load name
 	jmp L254
 L254:
-	stf ,b -8		# fp store oreg
+	stf ,b -9		# fp store oreg
 	ldf i [.word L259]		# fp load name
 	jmp L256
 L256:
-	stf ,b -11		# fp store oreg
-	ldf ,b -11
+	stf ,b -12		# fp store oreg
+	ldf ,b -12
 	stf ,b -21		# fp store oreg
-	ldf ,b -8
+	ldf ,b -9
 	stf ,b -24		# fp store oreg
 	ldf ,b -24		# fp load oreg
 	fmu ,b -21		# fp mul
-	stf ,b -14		# fp store oreg
+	stf ,b -15		# fp store oreg
 	ldf i [.word L261]		# fp load name
 	jmp L258
 L258:
 	stf ,b -27		# fp store oreg
-	ldf ,b -14
+	ldf ,b -15
 	stf ,b -30		# fp store oreg
 	ldf ,b -30		# fp load oreg
 	fad ,b -27		# fp add
-	stf ,b -17		# fp store oreg
-	ldf ,b -17
+	stf ,b -18		# fp store oreg
+	ldf ,b -18
 	stf ,b -33		# fp store oreg
 	jmp i [.word L253 ]
 L253:

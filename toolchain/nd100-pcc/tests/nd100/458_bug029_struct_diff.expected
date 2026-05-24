@@ -11,122 +11,122 @@ L251:
 L252:
 	ldt [.word _buf]
 	rclr dx
-	stt ,b -38
-	stx ,b -37
-	ldd ,b -38
-	std ,b -8
-	ldd ,b -8
-	std ,b -10
-	ldd ,b -10
-	std ,b -14
-	ldt ,b -10
-	ldx ,b -9
+	stt ,b -40
+	stx ,b -39
+	ldd ,b -40
+	std ,b -9
+	ldd ,b -9
+	std ,b -11
+	ldd ,b -11
+	std ,b -15
+	ldt ,b -11
+	ldx ,b -10
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -10
-	stx ,b -9
-	ldd ,b -10
-	std ,b -16
-	ldt ,b -10
-	ldx ,b -9
+	stt ,b -11
+	stx ,b -10
+	ldd ,b -11
+	std ,b -17
+	ldt ,b -11
+	ldx ,b -10
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -10
-	stx ,b -9
-	ldd ,b -10
-	std ,b -18
-	ldt ,b -10
-	ldx ,b -9
+	stt ,b -11
+	stx ,b -10
+	ldd ,b -11
+	std ,b -19
+	ldt ,b -11
+	ldx ,b -10
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -10
-	stx ,b -9
-	ldd ,b -10
-	std ,b -20
-	ldt ,b -10
-	ldx ,b -9
+	stt ,b -11
+	stx ,b -10
+	ldd ,b -11
+	std ,b -21
+	ldt ,b -11
+	ldx ,b -10
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -10
-	stx ,b -9
-	ldd ,b -10
-	std ,b -22
-	ldt ,b -10
-	ldx ,b -9
+	stt ,b -11
+	stx ,b -10
+	ldd ,b -11
+	std ,b -23
+	ldt ,b -11
+	ldx ,b -10
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -10
-	stx ,b -9
-	ldd ,b -10
-	std ,b -24
-	ldt ,b -10
-	ldx ,b -9
+	stt ,b -11
+	stx ,b -10
+	ldd ,b -11
+	std ,b -25
+	ldt ,b -11
+	ldx ,b -10
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -10
-	stx ,b -9
-	ldd ,b -10
-	std ,b -26
-	ldt ,b -10
-	ldx ,b -9
+	stt ,b -11
+	stx ,b -10
+	ldd ,b -11
+	std ,b -27
+	ldt ,b -11
+	ldx ,b -10
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -10
-	stx ,b -9
-	ldd ,b -10
-	std ,b -28
-	ldt ,b -10
-	ldx ,b -9
+	stt ,b -11
+	stx ,b -10
+	ldd ,b -11
+	std ,b -29
+	ldt ,b -11
+	ldx ,b -10
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -10
-	stx ,b -9
-	ldd ,b -10
-	std ,b -30
-	ldt ,b -10
-	ldx ,b -9
+	stt ,b -11
+	stx ,b -10
+	ldd ,b -11
+	std ,b -31
+	ldt ,b -11
+	ldx ,b -10
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -10
-	stx ,b -9
-	ldd ,b -10
-	std ,b -32
-	ldt ,b -10
-	ldx ,b -9
+	stt ,b -11
+	stx ,b -10
+	ldd ,b -11
+	std ,b -33
+	ldt ,b -11
+	ldx ,b -10
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -10
-	stx ,b -9
-	ldd ,b -10
-	std ,b -34
-	ldt ,b -10
-	ldx ,b -9
+	stt ,b -11
+	stx ,b -10
+	ldd ,b -11
+	std ,b -35
+	ldt ,b -11
+	ldx ,b -10
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -10
-	stx ,b -9
-	ldd ,b -10
-	std ,b -36
-	ldt ,b -10
-	ldx ,b -9
+	stt ,b -11
+	stx ,b -10
+	ldd ,b -11
+	std ,b -37
+	ldt ,b -11
+	ldx ,b -10
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -10
-	stx ,b -9
-	ldd ,b -10
-	std ,b -40
-	# reg-mem long
-	ldd ,b -8
+	stt ,b -11
+	stx ,b -10
+	ldd ,b -11
 	std ,b -42
 	# reg-mem long
-	lda ,b -40
-	sub ,b -42
+	ldd ,b -9
+	std ,b -44
+	# reg-mem long
+	lda ,b -42
+	sub ,b -44
 	radd sa da
 	sta ,b -63
-	lda ,b -39
-	sub ,b -41
+	lda ,b -41
+	sub ,b -43
 	add ,b -63
-	sta ,b -12		# reg-mem int 
+	sta ,b -13		# reg-mem int 
 	copy sa dt
 	saa 014		# opltype char con
 	skp dt ueq sa
@@ -134,12 +134,12 @@ L252:
 	jmp L254
 L254:
 	saa 01		# opltype char con
-	sta ,b -43		# reg-mem int 
+	sta ,b -45		# reg-mem int 
 	jmp i [.word L253 ]
 L257:
-	stz ,b -43		# 0->mem int
+	stz ,b -45		# 0->mem int
 	jmp i [.word L253 ]
 L253:
-	lda ,b -43		# opltype oreg
+	lda ,b -45		# opltype oreg
 	jmp i [.word cret ]
 	.comm _buf,040

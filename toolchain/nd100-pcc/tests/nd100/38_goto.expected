@@ -9,7 +9,7 @@ _test_goto:
 L253:
 L249:
 L250:
-	stz ,b -6		# 0->mem int
+	stz ,b -7		# 0->mem int
 	ldt ,b 2		# opltype oreg
 	saa 00		# opltype char con
 	skp da lst st
@@ -19,17 +19,17 @@ L252:
 	jmp i [.word L257 ]
 L255:
 	saa 0377		# opltype char con
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L259 ]
 L257:
 	saa 01		# opltype char con
-	sta ,b -6		# reg-mem int 
-L259:
-	lda ,b -6		# opltype oreg
 	sta ,b -7		# reg-mem int 
+L259:
+	lda ,b -7		# opltype oreg
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -7		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -44,8 +44,8 @@ L264:
 	saa 05		# opltype char con
 	sta ,b -63
 	jpl i [.word _test_goto]
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L265 ]
 L265:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]

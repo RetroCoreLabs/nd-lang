@@ -12,12 +12,12 @@ L250:
 	lda ,b 2		# opltype oreg
 	sat 0377
 	rand st da
-	sta ,b -6		# reg-mem char
-	sta ,b -7		# reg-mem int 
+	sta ,b -7		# reg-mem char
 	sta ,b -8		# reg-mem int 
+	sta ,b -9		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -8		# opltype oreg
+	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -32,8 +32,8 @@ L258:
 	saa 0101		# opltype char con
 	sta ,b -63
 	jpl i [.word _int_to_char]
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]

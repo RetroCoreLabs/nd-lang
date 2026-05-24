@@ -37,28 +37,28 @@ L263:
 L259:
 L260:
 	jpl i [.word _get_ptr]
-	stt ,b -7
-	stx ,b -6
-	ldd ,b -7
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -8
 	skp da eql 0
 	jmp i [.word L265 ]
 	jmp L262
 L262:
 	saa 01		# opltype char con
-	sta ,b -8		# reg-mem int 
+	sta ,b -9		# reg-mem int 
 	jmp i [.word L261 ]
 L265:
-	ldd ,b -7
+	ldd ,b -8
 	skp da ueq 0
 	jmp i [.word L267 ]
 	jmp L264
 L264:
-	stz ,b -8		# 0->mem int
+	stz ,b -9		# 0->mem int
 	jmp i [.word L261 ]
 L267:
 	saa 02		# opltype char con
-	sta ,b -8		# reg-mem int 
+	sta ,b -9		# reg-mem int 
 	jmp i [.word L261 ]
 L261:
-	lda ,b -8		# opltype oreg
+	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]

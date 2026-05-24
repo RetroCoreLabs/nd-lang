@@ -1,24 +1,24 @@
 	.text
 	.globl _main
 _main:
-	ldt [.word 0206 ]
+	ldt [.word 0207 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0206
+	.word 0207
 	jmp L252
 L255:
 L251:
 L252:
 	rclr dx
 	copy sb dt
-	lda [.word 0372]
+	lda [.word 0374]
 	jmp L254
 L254:
 	# opltype char con
 	jpl i [.word cptr_sub ]
 	stt ,b -3
 	copy sb da
-	add [.word 0177571]
+	add [.word 0177570]
 	jmp L256
 L256:
 	sta ,b -4
@@ -26,7 +26,7 @@ L256:
 	stt i ,b -4
 	stx ,b -3
 	copy sb da
-	add [.word 0177572]
+	add [.word 0177571]
 	jmp L258
 L258:
 	sta ,b -4
@@ -42,7 +42,7 @@ L260:
 	saa 01		# opltype char con
 	sta ,b -3
 	copy sb da
-	aaa -126
+	aaa -127
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
@@ -50,14 +50,14 @@ L260:
 L257:
 	stz ,b -3
 	copy sb da
-	aaa -126
+	aaa -127
 	sta ,b -4
 	stz i ,b -4		# 0->mem int
 	jmp i [.word L253 ]
 L253:
 	lda ,b -3
 	copy sb da
-	aaa -126
+	aaa -127
 	sta ,b -3
 	lda i ,b -3		# opltype oreg
 	jmp i [.word cret ]

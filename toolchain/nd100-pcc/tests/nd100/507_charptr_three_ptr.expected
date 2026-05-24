@@ -20,23 +20,23 @@ L252:
 	ldx ,b 5
 	lbyt
 	copy sa dt
-	stt ,b -6		# reg-mem int 
+	stt ,b -7		# reg-mem int 
 	ldt ,b 6
 	ldx ,b 7
 	lbyt
 	copy sa dt
-	stt ,b -7		# reg-mem int 
-	lda ,b -6		# opltype oreg
-	ldt ,b -7		# opltype oreg
+	stt ,b -8		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	ldt ,b -8		# opltype oreg
 	rexo st da	# opsimp
 	sat 0377
 	rand st da
-	sta ,b -8		# reg-mem char
+	sta ,b -9		# reg-mem char
 	ldd ,b 2
-	std ,b -10
-	ldt ,b -10
-	ldx ,b -9
-	lda ,b -8		# opltype oreg
+	std ,b -12
+	ldt ,b -12
+	ldx ,b -11
+	lda ,b -9		# opltype oreg
 	sbyt
 	ldt ,b 2
 	ldx ,b 3
@@ -61,10 +61,10 @@ L252:
 	sta ,b 8		# reg-mem int 
 	jmp i [.word L255 ]
 L257:
-	stz ,b -11		# 0->mem int
+	stz ,b -13		# 0->mem int
 	jmp i [.word L251 ]
 L251:
-	lda ,b -11		# opltype oreg
+	lda ,b -13		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -94,28 +94,28 @@ L270:
 	stt ,b -14
 	stx ,b -13
 	ldd ,b -14
-	std ,b -7
+	std ,b -8
 	lda [.word _src2]		# opltype
 	rclr dx
 	copy sa dt
 	stt ,b -16
 	stx ,b -15
 	ldd ,b -16
-	std ,b -9
+	std ,b -10
 	lda [.word _dst]		# opltype
 	rclr dx
 	copy sa dt
 	stt ,b -18
 	stx ,b -17
 	ldd ,b -18
-	std ,b -11
+	std ,b -12
 	saa 04		# opltype char con
 	sta ,b -57
-	ldd ,b -9
+	ldd ,b -10
 	std ,b -59
-	ldd ,b -7
+	ldd ,b -8
 	std ,b -61
-	ldd ,b -11
+	ldd ,b -12
 	std ,b -63
 	jpl i [.word _xor_copy]
 	ldt i [.word _dst]		# opltype name

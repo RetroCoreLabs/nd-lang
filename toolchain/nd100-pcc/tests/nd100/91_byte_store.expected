@@ -28,19 +28,19 @@ L261:
 L257:
 L258:
 	saa 00		# opltype char con
-	sta ,b -6		# reg-mem char
+	sta ,b -7		# reg-mem char
 	saa 0101		# opltype char con
 	sta ,b -61
 	rclr dx
 	copy sb dt
-	saa 013		# opltype char con
+	saa 015		# opltype char con
 	jpl i [.word cptr_sub ]
 	stt ,b -63
 	stx ,b -62
 	jpl i [.word _write_byte]
-	lda ,b -6		# opltype oreg
-	sta ,b -7		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -7		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]

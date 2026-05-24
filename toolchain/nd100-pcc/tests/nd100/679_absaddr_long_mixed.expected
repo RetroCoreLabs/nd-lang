@@ -39,10 +39,10 @@ L254:
 L256:
 	std i [.word 044010]
 	# reg-mem long
-	stz ,b -6		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L251 ]
 L251:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_mixed_load
 _test_mixed_load:
@@ -56,22 +56,22 @@ L257:
 L258:
 	lda i [.word 044000]		# opltype name
 	ldd i [.word 044001]
-	std ,b -8
+	std ,b -9
 	# reg-mem long
 	lda i [.word 044003]		# opltype name
 	ldd i [.word 044004]
-	std ,b -8
+	std ,b -9
 	# reg-mem long
 	lda i [.word 044006]		# opltype name
 	lda i [.word 044007]		# opltype name
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	ldd i [.word 044010]
-	std ,b -8
+	std ,b -9
 	# reg-mem long
-	stz ,b -9		# 0->mem int
+	stz ,b -10		# 0->mem int
 	jmp i [.word L259 ]
 L259:
-	lda ,b -9		# opltype oreg
+	lda ,b -10		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -83,8 +83,8 @@ _main:
 L269:
 L265:
 L266:
-	stz ,b -6		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L267 ]
 L267:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]

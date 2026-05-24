@@ -15,10 +15,10 @@ L250:
 	aaa 01
 	sta i [.word L255]		# reg-mem int 
 	lda i [.word L255]		# opltype name
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -33,8 +33,8 @@ L260:
 	jpl i [.word _counter]
 	jpl i [.word _counter]
 	jpl i [.word _counter]
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L261 ]
 L261:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]

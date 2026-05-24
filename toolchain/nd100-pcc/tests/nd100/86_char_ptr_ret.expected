@@ -20,7 +20,7 @@ L250:
 	jmp L252
 L252:
 	ldd ,b 2
-	std ,b -7
+	std ,b -8
 	ldt ,b 2
 	ldx ,b 3
 	saa 01
@@ -56,15 +56,15 @@ L262:
 	jpl i [.word _skip_spaces]
 	copy st da
 	copy sx dd
-	std ,b -7
-	ldt ,b -7
-	ldx ,b -6
+	std ,b -8
+	ldt ,b -8
+	ldx ,b -7
 	lbyt
 	copy sa dt
-	stt ,b -8		# reg-mem int 
+	stt ,b -9		# reg-mem int 
 	jmp i [.word L263 ]
 L263:
-	lda ,b -8		# opltype oreg
+	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]
 	.data
 L267:

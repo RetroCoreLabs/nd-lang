@@ -13,23 +13,23 @@ L252:
 	lda ,b 2		# opltype oreg
 	sta i [.word _sink]		# reg-mem int 
 	lda ,b 2		# opltype oreg
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L253 ]
 L253:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test_long_straddle
 _test_long_straddle:
-	ldt [.word 0202 ]
+	ldt [.word 0203 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0202
+	.word 0203
 	jmp L260
 L263:
 L259:
 L260:
 	saa 01		# opltype char con
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	lda [.word 0103240 ]
 	copy sa dd
 	lda [.word 01]
@@ -37,14 +37,14 @@ L260:
 L262:
 	std ,b -3
 	copy sb da
-	aaa -121
+	aaa -122
 	sta ,b -5
 	ldd ,b -3
 	std i ,b -5
 	# reg-mem long
 	ldd ,b -3
 	copy sb da
-	aaa -121
+	aaa -122
 	sta ,b -3
 	ldd i ,b -3
 	ldt [.word 01]
@@ -61,7 +61,7 @@ L268:
 	saa 01		# opltype char con
 	sta ,b -3
 	copy sb da
-	aaa -122
+	aaa -123
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
@@ -69,7 +69,7 @@ L268:
 L265:
 	ldd ,b -3
 	copy sb da
-	aaa -121
+	aaa -122
 	sta ,b -3
 	ldd i ,b -3
 	ldt [.word 01]
@@ -88,16 +88,16 @@ L274:
 	saa 02		# opltype char con
 	sta ,b -3
 	copy sb da
-	aaa -122
+	aaa -123
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L261 ]
 L267:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	sta ,b -3
 	copy sb da
-	add [.word 0177575]
+	add [.word 0177574]
 	jmp L276
 L276:
 	sta ,b -4
@@ -106,7 +106,7 @@ L276:
 	jpl i [.word _nop]
 	ldd ,b -3
 	copy sb da
-	aaa -121
+	aaa -122
 	sta ,b -3
 	ldd i ,b -3
 	ldt [.word 01]
@@ -123,7 +123,7 @@ L282:
 	saa 03		# opltype char con
 	sta ,b -3
 	copy sb da
-	aaa -122
+	aaa -123
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
@@ -131,7 +131,7 @@ L282:
 L269:
 	ldd ,b -3
 	copy sb da
-	aaa -121
+	aaa -122
 	sta ,b -3
 	ldd i ,b -3
 	ldt [.word 00]
@@ -142,14 +142,14 @@ L284:
 	radd adc st da
 	std ,b -3
 	copy sb da
-	aaa -121
+	aaa -122
 	sta ,b -5
 	ldd ,b -3
 	std i ,b -5
 	# reg-mem long
 	ldd ,b -3
 	copy sb da
-	aaa -121
+	aaa -122
 	sta ,b -3
 	ldd i ,b -3
 	ldt [.word 01]
@@ -166,7 +166,7 @@ L290:
 	saa 04		# opltype char con
 	sta ,b -3
 	copy sb da
-	aaa -122
+	aaa -123
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
@@ -175,7 +175,7 @@ L271:
 	saa 055		# opltype char con
 	sta ,b -3
 	copy sb da
-	aaa -122
+	aaa -123
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
@@ -183,7 +183,7 @@ L271:
 L261:
 	lda ,b -3
 	copy sb da
-	aaa -122
+	aaa -123
 	sta ,b -3
 	lda i ,b -3		# opltype oreg
 	jmp i [.word cret ]
@@ -198,9 +198,9 @@ L279:
 L275:
 L292:
 	jpl i [.word _test_long_straddle]
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L277 ]
 L277:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.comm _sink,01

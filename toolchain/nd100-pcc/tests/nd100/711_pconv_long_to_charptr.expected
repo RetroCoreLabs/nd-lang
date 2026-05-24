@@ -25,8 +25,8 @@ L254:
 	stt ,b -10
 	stx ,b -9
 	ldd ,b -10
-	std ,b -7
-	ldd ,b -7
+	std ,b -8
+	ldd ,b -8
 	std ,b -12
 	lda ,b -12
 	sha zin 01
@@ -46,10 +46,10 @@ L261:
 L262:
 	jpl i [.word _test]
 	saa 07		# opltype char con
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L263 ]
 L263:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.comm _u,01
 	.comm _sink,01

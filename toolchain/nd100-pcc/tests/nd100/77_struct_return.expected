@@ -9,30 +9,30 @@ _make_pair:
 L249:
 L250:
 	lda ,b 2		# opltype oreg
-	sta ,b -8		# reg-mem int 
+	sta ,b -9		# reg-mem int 
 L253:
 	lda ,b 3		# opltype oreg
-	sta ,b -7		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	lda ,b 4		# opltype oreg
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	copy sb da
-	aaa -(07)
-	sta ,b -9		# reg-mem int 
+	aaa -(010)
+	sta ,b -10		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -9
+	lda ,b -10
 	copy sa dx
 	lda ,x 0
 	sta ,b -63
 	lda ,x 1
 	sta ,b -62
-	lda ,b -8
+	lda ,b -9
 	copy sa dx
 	lda ,b -63
 	sta ,x 0
 	lda ,b -62
 	sta ,x 1
-	lda ,b -8		# opltype oreg
+	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -49,20 +49,20 @@ L258:
 	saa 012		# opltype char con
 	sta ,b -62
 	copy sb da
-	aaa -(011)
+	aaa -(012)
 	sta ,b -63
 	jpl i [.word _make_pair]
 	copy sa dx
 	copy sa dd
 	lda ,x 0
-	sta ,b -7
+	sta ,b -8
 	lda ,x 1
-	sta ,b -6
-	lda ,b -7		# opltype oreg
-	ldt ,b -6		# opltype oreg
+	sta ,b -7
+	lda ,b -8		# opltype oreg
+	ldt ,b -7		# opltype oreg
 	radd st da	# opsimp
-	sta ,b -10		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -10		# opltype oreg
+	lda ,b -11		# opltype oreg
 	jmp i [.word cret ]

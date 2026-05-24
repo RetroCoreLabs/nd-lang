@@ -15,17 +15,17 @@ L252:
 	jmp L254
 L254:
 	saa 01		# opltype char con
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L253 ]
 L257:
 	lda ,b 2		# opltype oreg
 	aaa -(01)
 	sta ,b -63
 	jpl i [.word _is_odd]
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L253 ]
 L253:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _is_odd
 _is_odd:
@@ -42,17 +42,17 @@ L260:
 	jmp i [.word L265 ]
 	jmp L262
 L262:
-	stz ,b -6		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L261 ]
 L265:
 	lda ,b 2		# opltype oreg
 	aaa -(01)
 	sta ,b -63
 	jpl i [.word _is_even]
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L261 ]
 L261:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -67,8 +67,8 @@ L270:
 	saa 012		# opltype char con
 	sta ,b -63
 	jpl i [.word _is_even]
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L271 ]
 L271:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]

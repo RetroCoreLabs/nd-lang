@@ -58,28 +58,32 @@ L258:
 	rinc dx
 	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	sbyt
 	rclr dx
 	copy sb dt
-	saa 016		# opltype char con
+	saa 020		# opltype char con
 	jpl i [.word cptr_sub ]
 	stt ,b -63
 	stx ,b -62
 	jpl i [.word _cast_charptr]
-	std ,b -9
+	std ,b -10
 	# reg-mem long
-	ldd ,b -9
+	ldd ,b -10
 	skp da ueq 0
 	skp dd eql 0
 	jmp i [.word L263 ]
 	jmp L260
 L260:
 	saa 01		# opltype char con
-	sta ,b -10		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	jmp i [.word L259 ]
 L263:
-	stz ,b -10		# 0->mem int
+	stz ,b -11		# 0->mem int
 	jmp i [.word L259 ]
 L259:
-	lda ,b -10		# opltype oreg
+	lda ,b -11		# opltype oreg
 	jmp i [.word cret ]

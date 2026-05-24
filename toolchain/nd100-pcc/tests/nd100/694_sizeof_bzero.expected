@@ -22,7 +22,7 @@ L252:
 	saa 00		# opltype char con
 	sbyt
 	ldd ,b 2
-	std ,b -7
+	std ,b -8
 	ldt ,b 2
 	ldx ,b 3
 	saa 01
@@ -30,7 +30,7 @@ L252:
 	stt ,b 2
 	stx ,b 3
 	lda ,b 4		# opltype oreg
-	sta ,b -8		# reg-mem int 
+	sta ,b -9		# reg-mem int 
 	lda ,b 4		# opltype oreg
 	aaa -(01)
 	sta ,b 4		# reg-mem int 
@@ -49,54 +49,54 @@ L265:
 L261:
 L262:
 	copy sb da
-	aaa -(015)
-	sta ,b -21		# reg-mem int 
-	stz ,b -20		# 0->mem int
+	aaa -(016)
+	sta ,b -22		# reg-mem int 
+	stz ,b -21		# 0->mem int
 L267:
-	ldt ,b -20		# opltype oreg
+	ldt ,b -21		# opltype oreg
 	saa 010		# opltype char con
 	skp dt lst sa
 	jmp i [.word L269 ]
 	jmp L264
 L264:
-	ldx ,b -21		# opltype oreg
-	lda ,b -20		# opltype oreg
+	ldx ,b -22		# opltype oreg
+	lda ,b -21		# opltype oreg
 	radd sa dx	# opsimp
 	lda [.word 052525]		# opltype
 	sta ,x 0		# reg-mem int 
-	lda ,b -20		# opltype oreg
-	sta ,b -22		# reg-mem int 
-	lda ,b -20		# opltype oreg
+	lda ,b -21		# opltype oreg
+	sta ,b -23		# reg-mem int 
+	lda ,b -21		# opltype oreg
 	aaa 01
-	sta ,b -20		# reg-mem int 
+	sta ,b -21		# reg-mem int 
 	jmp i [.word L267 ]
 L269:
 	lda [.word 011064]		# opltype
-	sta ,b -14		# reg-mem int 
+	sta ,b -15		# reg-mem int 
 	copy sb da
-	aaa -(015)
+	aaa -(016)
 	rclr dx
 	copy sa dt
-	stt ,b -24
-	stx ,b -23
+	stt ,b -26
+	stx ,b -25
 	saa 020		# opltype char con
 	sta ,b -61
-	ldd ,b -24
+	ldd ,b -26
 	std ,b -63
 	jpl i [.word _bzero]
 	copy sb da
-	aaa -(015)
-	sta ,b -21		# reg-mem int 
-	stz ,b -20		# 0->mem int
+	aaa -(016)
+	sta ,b -22		# reg-mem int 
+	stz ,b -21		# 0->mem int
 L271:
-	ldt ,b -20		# opltype oreg
+	ldt ,b -21		# opltype oreg
 	saa 010		# opltype char con
 	skp dt lst sa
 	jmp i [.word L273 ]
 	jmp L266
 L266:
-	ldx ,b -21		# opltype oreg
-	lda ,b -20		# opltype oreg
+	ldx ,b -22		# opltype oreg
+	lda ,b -21		# opltype oreg
 	radd sa dx	# opsimp
 	lda ,x 0		# umul
 	skp da ueq 0
@@ -104,80 +104,80 @@ L266:
 	jmp L268
 L268:
 	saa 01		# opltype char con
-	sta ,b -25		# reg-mem int 
+	sta ,b -27		# reg-mem int 
 	jmp i [.word L263 ]
 L275:
-	lda ,b -20		# opltype oreg
-	sta ,b -22		# reg-mem int 
-	lda ,b -20		# opltype oreg
+	lda ,b -21		# opltype oreg
+	sta ,b -23		# reg-mem int 
+	lda ,b -21		# opltype oreg
 	aaa 01
-	sta ,b -20		# reg-mem int 
+	sta ,b -21		# reg-mem int 
 	jmp i [.word L271 ]
 L273:
-	ldt ,b -14		# opltype oreg
+	ldt ,b -15		# opltype oreg
 	lda [.word 011064]		# opltype
 	skp dt ueq sa
 	jmp i [.word L277 ]
 	jmp L270
 L270:
 	saa 02		# opltype char con
-	sta ,b -25		# reg-mem int 
+	sta ,b -27		# reg-mem int 
 	jmp i [.word L263 ]
 L277:
 	lda [.word 010421]		# opltype
-	sta ,b -18		# reg-mem int 
+	sta ,b -19		# reg-mem int 
 	lda [.word 031463 ]
 	copy sa dd
 	lda [.word 021042]
 	jmp L272
 L272:
-	std ,b -17
+	std ,b -18
 	# reg-mem long
 	lda [.word 042104]		# opltype
-	sta ,b -15		# reg-mem int 
+	sta ,b -16		# reg-mem int 
 	lda [.word 0125715]		# opltype
-	sta ,b -19		# reg-mem int 
+	sta ,b -20		# reg-mem int 
 	copy sb da
-	aaa -(022)
+	aaa -(023)
 	rclr dx
 	copy sa dt
-	stt ,b -28
-	stx ,b -27
+	stt ,b -30
+	stx ,b -29
 	saa 010		# opltype char con
 	sta ,b -61
-	ldd ,b -28
+	ldd ,b -30
 	std ,b -63
 	jpl i [.word _bzero]
-	lda ,b -18		# opltype oreg
+	lda ,b -19		# opltype oreg
 	skp da ueq 0
 	jmp i [.word L279 ]
 	jmp L274
 L274:
 	saa 03		# opltype char con
-	sta ,b -25		# reg-mem int 
+	sta ,b -27		# reg-mem int 
 	jmp i [.word L263 ]
 L279:
-	lda ,b -15		# opltype oreg
+	lda ,b -16		# opltype oreg
 	skp da ueq 0
 	jmp i [.word L281 ]
 	jmp L276
 L276:
 	saa 04		# opltype char con
-	sta ,b -25		# reg-mem int 
+	sta ,b -27		# reg-mem int 
 	jmp i [.word L263 ]
 L281:
-	lda ,b -19		# opltype oreg
+	lda ,b -20		# opltype oreg
 	ldt [.word 0125715]		# opltype
 	skp da ueq st
 	jmp i [.word L283 ]
 	jmp L278
 L278:
 	saa 05		# opltype char con
-	sta ,b -25		# reg-mem int 
+	sta ,b -27		# reg-mem int 
 	jmp i [.word L263 ]
 L283:
-	stz ,b -25		# 0->mem int
+	stz ,b -27		# 0->mem int
 	jmp i [.word L263 ]
 L263:
-	lda ,b -25		# opltype oreg
+	lda ,b -27		# opltype oreg
 	jmp i [.word cret ]

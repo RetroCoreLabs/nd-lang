@@ -14,23 +14,23 @@ L250:
 	lda [.word 00]
 	jmp L252
 L252:
-	std ,b -7
+	std ,b -8
 	# reg-mem long
 	lda [.word 0144 ]
 	copy sa dd
 	lda [.word 00]
 	jmp L254
 L254:
-	std ,b -9
+	std ,b -10
 	# reg-mem long
-	ldd ,b -7
-	ldt ,b -9
-	ldx ,b -8
+	ldd ,b -8
+	ldt ,b -10
+	ldx ,b -9
 	jpl i [.word __lmul ]
-	std ,b -11
+	std ,b -12
 	# reg-mem long
-	stz ,b -12		# 0->mem int
+	stz ,b -13		# 0->mem int
 	jmp i [.word L251 ]
 L251:
-	lda ,b -12		# opltype oreg
+	lda ,b -13		# opltype oreg
 	jmp i [.word cret ]

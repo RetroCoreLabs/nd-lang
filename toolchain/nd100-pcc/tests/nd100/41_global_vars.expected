@@ -28,9 +28,9 @@ L260:
 	jpl i [.word _increment]
 	jpl i [.word _increment]
 	lda i [.word _counter]		# opltype name
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L261 ]
 L261:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.comm _counter,01

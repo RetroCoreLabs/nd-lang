@@ -21,9 +21,9 @@ L252:
 	stt ,b -10
 	stx ,b -9
 	ldd ,b -10
-	std ,b -7
-	ldt ,b -7
-	ldx ,b -6
+	std ,b -8
+	ldt ,b -8
+	ldx ,b -7
 	lbyt
 	copy sa dt
 	saa 040		# opltype char con
@@ -31,7 +31,7 @@ L252:
 	saa 0377
 	rand sa dt
 	stt ,b -21		# reg-mem char
-	ldd ,b -7
+	ldd ,b -8
 	std ,b -12
 	ldt ,b -12
 	ldx ,b -11
@@ -53,15 +53,15 @@ L257:
 	stt ,b -14
 	stx ,b -13
 	ldd ,b -14
-	std ,b -7
-	ldt ,b -7
-	ldx ,b -6
+	std ,b -8
+	ldt ,b -8
+	ldx ,b -7
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -7
-	stx ,b -6
-	ldt ,b -7
-	ldx ,b -6
+	stt ,b -8
+	stx ,b -7
+	ldt ,b -8
+	ldx ,b -7
 	lbyt
 	copy sa dt
 	saa 040		# opltype char con
@@ -69,7 +69,7 @@ L257:
 	saa 0377
 	rand sa dt
 	stt ,b -23		# reg-mem char
-	ldd ,b -7
+	ldd ,b -8
 	std ,b -16
 	ldt ,b -16
 	ldx ,b -15
@@ -91,15 +91,15 @@ L259:
 	stt ,b -18
 	stx ,b -17
 	ldd ,b -18
-	std ,b -7
-	ldt ,b -7
-	ldx ,b -6
+	std ,b -8
+	ldt ,b -8
+	ldx ,b -7
 	saa 02		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -7
-	stx ,b -6
-	ldt ,b -7
-	ldx ,b -6
+	stt ,b -8
+	stx ,b -7
+	ldt ,b -8
+	ldx ,b -7
 	lbyt
 	copy sa dt
 	saa 017		# opltype char con
@@ -107,7 +107,7 @@ L259:
 	saa 0377
 	rand sa dt
 	stt ,b -24		# reg-mem char
-	ldd ,b -7
+	ldd ,b -8
 	std ,b -20
 	ldt ,b -20
 	ldx ,b -19
@@ -129,15 +129,15 @@ L261:
 	stt ,b -26
 	stx ,b -25
 	ldd ,b -26
-	std ,b -7
-	ldt ,b -7
-	ldx ,b -6
+	std ,b -8
+	ldt ,b -8
+	ldx ,b -7
 	saa 03		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -7
-	stx ,b -6
-	ldt ,b -7
-	ldx ,b -6
+	stt ,b -8
+	stx ,b -7
+	ldt ,b -8
+	ldx ,b -7
 	lbyt
 	copy sa dt
 	lda [.word 0377]
@@ -148,7 +148,7 @@ L260:
 	saa 0377
 	rand sa dt
 	stt ,b -27		# reg-mem char
-	ldd ,b -7
+	ldd ,b -8
 	std ,b -30
 	ldt ,b -30
 	ldx ,b -29

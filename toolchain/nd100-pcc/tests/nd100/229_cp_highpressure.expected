@@ -11,7 +11,7 @@ L253:
 L249:
 L250:
 	ldd ,b 2
-	std ,b -7
+	std ,b -8
 	ldt ,b 2
 	ldx ,b 3
 	saa 01
@@ -19,7 +19,7 @@ L250:
 	stt ,b 2
 	stx ,b 3
 	ldd ,b 4
-	std ,b -9
+	std ,b -10
 	ldt ,b 4
 	ldx ,b 5
 	saa 01
@@ -27,35 +27,35 @@ L250:
 	stt ,b 4
 	stx ,b 5
 	ldd ,b 6
-	std ,b -11
+	std ,b -12
 	ldt ,b 6
 	ldx ,b 7
 	saa 01
 	jpl i [.word cptr_add ]
 	stt ,b 6
 	stx ,b 7
-	ldt ,b -7
-	ldx ,b -6
+	ldt ,b -8
+	ldx ,b -7
 	lbyt
 	copy sa dt
-	stt ,b -14		# reg-mem int 
-	ldt ,b -9
-	ldx ,b -8
+	stt ,b -15		# reg-mem int 
+	ldt ,b -10
+	ldx ,b -9
+	lbyt
+	copy sa dt
+	lda ,b -15		# umul
+	radd st da	# opsimp
+	sta ,b -14		# reg-mem int 
+	ldt ,b -12
+	ldx ,b -11
 	lbyt
 	copy sa dt
 	lda ,b -14		# umul
 	radd st da	# opsimp
 	sta ,b -13		# reg-mem int 
-	ldt ,b -11
-	ldx ,b -10
-	lbyt
-	copy sa dt
-	lda ,b -13		# umul
-	radd st da	# opsimp
-	sta ,b -12		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -12		# opltype oreg
+	lda ,b -13		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -98,10 +98,18 @@ L258:
 	rinc dx
 	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	sbyt
 	rclr dx
 	copy sb dt
 	saa 024		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	rdcr dt
 	rinc dx
 	rdcr dt
@@ -186,22 +194,26 @@ L258:
 	rinc dx
 	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	sbyt
 	rclr dx
 	copy sb dt
-	saa 026		# opltype char con
+	saa 030		# opltype char con
 	jpl i [.word cptr_sub ]
 	stt ,b -59
 	stx ,b -58
 	rclr dx
 	copy sb dt
-	saa 022		# opltype char con
+	saa 024		# opltype char con
 	jpl i [.word cptr_sub ]
 	stt ,b -61
 	stx ,b -60
 	rclr dx
 	copy sb dt
-	saa 016		# opltype char con
+	saa 020		# opltype char con
 	jpl i [.word cptr_sub ]
 	stt ,b -63
 	stx ,b -62
@@ -212,11 +224,11 @@ L258:
 	jmp L260
 L260:
 	saa 01		# opltype char con
-	sta ,b -12		# reg-mem int 
+	sta ,b -13		# reg-mem int 
 	jmp i [.word L259 ]
 L263:
-	stz ,b -12		# 0->mem int
+	stz ,b -13		# 0->mem int
 	jmp i [.word L259 ]
 L259:
-	lda ,b -12		# opltype oreg
+	lda ,b -13		# opltype oreg
 	jmp i [.word cret ]

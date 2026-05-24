@@ -10,18 +10,18 @@ L253:
 L249:
 L250:
 	lda [.word 040502]		# opltype
-	sta ,b -6		# reg-mem int 
-	copy sb da
-	aaa -(06)
 	sta ,b -7		# reg-mem int 
+	copy sb da
+	aaa -(07)
+	sta ,b -8		# reg-mem int 
 	rclr dx
 	copy sa dt
 	stt ,b -12
 	stx ,b -11
 	ldd ,b -12
-	std ,b -9
-	ldt ,b -9
-	ldx ,b -8
+	std ,b -10
+	ldt ,b -10
+	ldx ,b -9
 	lbyt
 	copy sa dt
 	stt ,b -13		# reg-mem int 
@@ -40,8 +40,8 @@ L261:
 L257:
 L258:
 	jpl i [.word _test_ptr_cast]
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]

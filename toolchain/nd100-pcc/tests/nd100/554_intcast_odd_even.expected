@@ -38,8 +38,8 @@ L260:
 	stt ,b -10
 	stx ,b -9
 	ldd ,b -10
-	std ,b -7
-	ldd ,b -7
+	std ,b -8
+	ldd ,b -8
 	std ,b -63
 	jpl i [.word _is_odd]
 	skp da ueq 0
@@ -50,8 +50,8 @@ L262:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L261 ]
 L265:
-	ldt ,b -7
-	ldx ,b -6
+	ldt ,b -8
+	ldx ,b -7
 	saa 01
 	jpl i [.word cptr_add ]
 	stt ,b -63
@@ -66,8 +66,8 @@ L264:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L261 ]
 L267:
-	ldt ,b -7
-	ldx ,b -6
+	ldt ,b -8
+	ldx ,b -7
 	saa 02		# opltype char con
 	jpl i [.word cptr_add ]
 	stt ,b -63
@@ -81,8 +81,8 @@ L266:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L261 ]
 L269:
-	ldt ,b -7
-	ldx ,b -6
+	ldt ,b -8
+	ldx ,b -7
 	saa 03		# opltype char con
 	jpl i [.word cptr_add ]
 	stt ,b -63
@@ -97,8 +97,8 @@ L268:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L261 ]
 L271:
-	ldt ,b -7
-	ldx ,b -6
+	ldt ,b -8
+	ldx ,b -7
 	saa 04		# opltype char con
 	jpl i [.word cptr_add ]
 	stt ,b -63
@@ -112,8 +112,8 @@ L270:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L261 ]
 L273:
-	ldt ,b -7
-	ldx ,b -6
+	ldt ,b -8
+	ldx ,b -7
 	saa 07		# opltype char con
 	jpl i [.word cptr_add ]
 	stt ,b -63

@@ -1,57 +1,57 @@
 	.text
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 077 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 077
 	jmp L252
 L255:
 L251:
 L252:
 	saa 07		# opltype char con
-	sta ,b -10		# reg-mem int 
-	lda [.word _data]		# opltype
-	rclr dx
-	copy sa dt
-	stt ,b -18
-	stx ,b -17
-	ldd ,b -18
-	std ,b -7
+	sta ,b -11		# reg-mem int 
 	lda [.word _data]		# opltype
 	rclr dx
 	copy sa dt
 	stt ,b -20
 	stx ,b -19
-	ldt ,b -20
-	ldx ,b -19
+	ldd ,b -20
+	std ,b -8
+	lda [.word _data]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -22
+	stx ,b -21
+	ldt ,b -22
+	ldx ,b -21
 	saa 010		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -9
-	stx ,b -8
-	ldd ,b -7
-	std ,b -22
-	lda ,b -22
-	sha zin 01
-	add ,b -21
-	sta ,b -11		# reg-mem int 
-	ldd ,b -9
+	stt ,b -10
+	stx ,b -9
+	ldd ,b -8
 	std ,b -24
 	lda ,b -24
 	sha zin 01
 	add ,b -23
 	sta ,b -12		# reg-mem int 
-	lda ,b -11		# opltype oreg
-	ldt ,b -10		# opltype oreg
-	copy cm1 st dt
-	rand st da	# opsimp
+	ldd ,b -10
+	std ,b -26
+	lda ,b -26
+	sha zin 01
+	add ,b -25
 	sta ,b -13		# reg-mem int 
 	lda ,b -12		# opltype oreg
-	ldt ,b -10		# opltype oreg
+	ldt ,b -11		# opltype oreg
 	copy cm1 st dt
 	rand st da	# opsimp
 	sta ,b -14		# reg-mem int 
-	ldt ,b -13		# opltype oreg
+	lda ,b -13		# opltype oreg
+	ldt ,b -11		# opltype oreg
+	copy cm1 st dt
+	rand st da	# opsimp
+	sta ,b -15		# reg-mem int 
+	ldt ,b -14		# opltype oreg
 	rsub st da	# opsimp
 	sat 010		# opltype char con
 	skp da ueq st
@@ -59,50 +59,50 @@ L252:
 	jmp L254
 L254:
 	saa 01		# opltype char con
-	sta ,b -45		# reg-mem int 
+	sta ,b -47		# reg-mem int 
 	jmp i [.word L253 ]
 L257:
 	lda [.word _data]		# opltype
 	rclr dx
 	copy sa dt
-	stt ,b -26
-	stx ,b -25
-	ldd ,b -26
-	std ,b -7
+	stt ,b -28
+	stx ,b -27
+	ldd ,b -28
+	std ,b -8
 	lda [.word _data]		# opltype
 	rclr dx
 	copy sa dt
-	stt ,b -28
-	stx ,b -27
-	ldt ,b -28
-	ldx ,b -27
+	stt ,b -30
+	stx ,b -29
+	ldt ,b -30
+	ldx ,b -29
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -9
-	stx ,b -8
-	ldd ,b -7
-	std ,b -30
-	lda ,b -30
-	sha zin 01
-	add ,b -29
-	sta ,b -11		# reg-mem int 
-	ldd ,b -9
+	stt ,b -10
+	stx ,b -9
+	ldd ,b -8
 	std ,b -32
 	lda ,b -32
 	sha zin 01
 	add ,b -31
 	sta ,b -12		# reg-mem int 
-	lda ,b -11		# opltype oreg
-	ldt ,b -10		# opltype oreg
-	rand st da	# opsimp
-	sta ,b -15		# reg-mem int 
+	ldd ,b -10
+	std ,b -34
+	lda ,b -34
+	sha zin 01
+	add ,b -33
+	sta ,b -13		# reg-mem int 
 	lda ,b -12		# opltype oreg
-	ldt ,b -10		# opltype oreg
+	ldt ,b -11		# opltype oreg
 	rand st da	# opsimp
 	sta ,b -16		# reg-mem int 
-	ldt ,b -15		# opltype oreg
+	lda ,b -13		# opltype oreg
+	ldt ,b -11		# opltype oreg
+	rand st da	# opsimp
+	sta ,b -17		# reg-mem int 
+	ldt ,b -16		# opltype oreg
 	rsub st da	# opsimp
-	ldt ,b -10		# opltype oreg
+	ldt ,b -11		# opltype oreg
 	rand st da	# opsimp
 	sat 01		# opltype char con
 	skp da ueq st
@@ -110,20 +110,9 @@ L257:
 	jmp L256
 L256:
 	saa 02		# opltype char con
-	sta ,b -45		# reg-mem int 
+	sta ,b -47		# reg-mem int 
 	jmp i [.word L253 ]
 L259:
-	lda [.word _data]		# opltype
-	rclr dx
-	copy sa dt
-	stt ,b -34
-	stx ,b -33
-	ldt ,b -34
-	ldx ,b -33
-	saa 02		# opltype char con
-	jpl i [.word cptr_add ]
-	stt ,b -7
-	stx ,b -6
 	lda [.word _data]		# opltype
 	rclr dx
 	copy sa dt
@@ -131,33 +120,44 @@ L259:
 	stx ,b -35
 	ldt ,b -36
 	ldx ,b -35
+	saa 02		# opltype char con
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	lda [.word _data]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -38
+	stx ,b -37
+	ldt ,b -38
+	ldx ,b -37
 	saa 05		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -9
-	stx ,b -8
-	ldd ,b -7
-	std ,b -38
-	lda ,b -38
-	sha zin 01
-	add ,b -37
-	sta ,b -11		# reg-mem int 
-	ldd ,b -9
+	stt ,b -10
+	stx ,b -9
+	ldd ,b -8
 	std ,b -40
 	lda ,b -40
 	sha zin 01
 	add ,b -39
 	sta ,b -12		# reg-mem int 
-	lda ,b -11		# opltype oreg
-	ldt ,b -10		# opltype oreg
-	rand st da	# opsimp
-	sta ,b -15		# reg-mem int 
+	ldd ,b -10
+	std ,b -42
+	lda ,b -42
+	sha zin 01
+	add ,b -41
+	sta ,b -13		# reg-mem int 
 	lda ,b -12		# opltype oreg
-	ldt ,b -10		# opltype oreg
+	ldt ,b -11		# opltype oreg
 	rand st da	# opsimp
 	sta ,b -16		# reg-mem int 
-	ldt ,b -15		# opltype oreg
+	lda ,b -13		# opltype oreg
+	ldt ,b -11		# opltype oreg
+	rand st da	# opsimp
+	sta ,b -17		# reg-mem int 
+	ldt ,b -16		# opltype oreg
 	rsub st da	# opsimp
-	ldt ,b -10		# opltype oreg
+	ldt ,b -11		# opltype oreg
 	rand st da	# opsimp
 	sat 03		# opltype char con
 	skp da ueq st
@@ -165,45 +165,45 @@ L259:
 	jmp L258
 L258:
 	saa 03		# opltype char con
-	sta ,b -45		# reg-mem int 
+	sta ,b -47		# reg-mem int 
 	jmp i [.word L253 ]
 L261:
 	lda [.word _data]		# opltype
 	rclr dx
 	copy sa dt
-	stt ,b -42
-	stx ,b -41
-	ldd ,b -42
-	std ,b -7
+	stt ,b -44
+	stx ,b -43
+	ldd ,b -44
+	std ,b -8
 	lda [.word _data]		# opltype
 	rclr dx
 	copy sa dt
-	stt ,b -44
-	stx ,b -43
-	ldt ,b -44
-	ldx ,b -43
+	stt ,b -46
+	stx ,b -45
+	ldt ,b -46
+	ldx ,b -45
 	saa 010		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -9
-	stx ,b -8
-	ldd ,b -7
-	std ,b -48
-	lda ,b -48
+	stt ,b -10
+	stx ,b -9
+	ldd ,b -8
+	std ,b -50
+	lda ,b -50
 	sha zin 01
-	add ,b -47
-	sta ,b -49		# reg-mem int 
-	ldd ,b -9
-	std ,b -52
-	lda ,b -52
+	add ,b -49
+	sta ,b -51		# reg-mem int 
+	ldd ,b -10
+	std ,b -54
+	lda ,b -54
 	sha zin 01
-	add ,b -51
-	sta ,b -53		# reg-mem int 
-	ldt ,b -49		# opltype oreg
-	lda ,b -10		# opltype oreg
+	add ,b -53
+	sta ,b -55		# reg-mem int 
+	ldt ,b -51		# opltype oreg
+	lda ,b -11		# opltype oreg
 	copy cm1 sa da
 	rand sa dt	# opsimp
-	lda ,b -53		# opltype oreg
-	ldx ,b -10		# opltype oreg
+	lda ,b -55		# opltype oreg
+	ldx ,b -11		# opltype oreg
 	copy cm1 sx dx
 	rand sx da	# opsimp
 	aaa -(010)
@@ -212,13 +212,13 @@ L261:
 	jmp L260
 L260:
 	saa 04		# opltype char con
-	sta ,b -45		# reg-mem int 
+	sta ,b -47		# reg-mem int 
 	jmp i [.word L253 ]
 L263:
 	saa 025		# opltype char con
-	sta ,b -45		# reg-mem int 
+	sta ,b -47		# reg-mem int 
 	jmp i [.word L253 ]
 L253:
-	lda ,b -45		# opltype oreg
+	lda ,b -47		# opltype oreg
 	jmp i [.word cret ]
 	.comm _data,050

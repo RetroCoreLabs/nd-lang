@@ -15,17 +15,17 @@ L252:
 	copy sa dt
 	lbyt
 	copy sa dt
-	stt ,b -6		# reg-mem int 
+	stt ,b -7		# reg-mem int 
 	ldt [.word _buf]
 	rclr dx
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
-	stt ,b -7		# reg-mem int 
+	stt ,b -8		# reg-mem int 
 	jmp i [.word L253 ]
 L253:
-	lda ,b -7		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test1
 _test1:
@@ -44,17 +44,17 @@ L260:
 	rinc dx
 	lbyt
 	copy sa dt
-	stt ,b -6		# reg-mem int 
+	stt ,b -7		# reg-mem int 
 	ldt [.word _buf]
 	rclr dx
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
-	stt ,b -7		# reg-mem int 
+	stt ,b -8		# reg-mem int 
 	jmp i [.word L261 ]
 L261:
-	lda ,b -7		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test3
 _test3:
@@ -77,17 +77,17 @@ L268:
 	rinc dx
 	lbyt
 	copy sa dt
-	stt ,b -6		# reg-mem int 
+	stt ,b -7		# reg-mem int 
 	ldt [.word _buf]
 	rclr dx
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
-	stt ,b -7		# reg-mem int 
+	stt ,b -8		# reg-mem int 
 	jmp i [.word L269 ]
 L269:
-	lda ,b -7		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
 	.globl _test7
 _test7:
@@ -118,17 +118,17 @@ L276:
 	rinc dx
 	lbyt
 	copy sa dt
-	stt ,b -6		# reg-mem int 
+	stt ,b -7		# reg-mem int 
 	ldt [.word _buf]
 	rclr dx
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
-	stt ,b -7		# reg-mem int 
+	stt ,b -8		# reg-mem int 
 	jmp i [.word L277 ]
 L277:
-	lda ,b -7		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -142,32 +142,32 @@ L283:
 L284:
 	ldt [.word _buf]
 	rclr dx
-	stt ,b -22
-	stx ,b -21
-	ldt ,b -22
-	ldx ,b -21
+	stt ,b -23
+	stx ,b -22
+	ldt ,b -23
+	ldx ,b -22
 	saa 012		# opltype char con
 	sbyt
-	ldt ,b -22
-	ldx ,b -21
+	ldt ,b -23
+	ldx ,b -22
 	saa 024		# opltype char con
 	rinc dx
 	sbyt
-	ldt ,b -22
-	ldx ,b -21
+	ldt ,b -23
+	ldx ,b -22
 	saa 036		# opltype char con
 	rinc dx
 	rinc dx
 	sbyt
-	ldt ,b -22
-	ldx ,b -21
+	ldt ,b -23
+	ldx ,b -22
 	saa 050		# opltype char con
 	rinc dx
 	rinc dx
 	rinc dx
 	sbyt
-	ldt ,b -22
-	ldx ,b -21
+	ldt ,b -23
+	ldx ,b -22
 	saa 062		# opltype char con
 	rinc dx
 	rinc dx
@@ -175,13 +175,13 @@ L284:
 	rinc dx
 	sbyt
 	copy sb da
-	aaa -(06)
+	aaa -(07)
 	rclr dx
 	copy sa dt
 	saa 00		# opltype char con
 	sbyt
 	copy sb da
-	aaa -(06)
+	aaa -(07)
 	sta ,b -63
 	jpl i [.word _test0]
 	sat 012		# opltype char con
@@ -190,11 +190,11 @@ L284:
 	jmp L286
 L286:
 	saa 01		# opltype char con
-	sta ,b -23		# reg-mem int 
+	sta ,b -24		# reg-mem int 
 	jmp i [.word L285 ]
 L289:
 	copy sb da
-	aaa -(010)
+	aaa -(011)
 	rclr dx
 	copy sa dt
 	saa 01		# opltype char con
@@ -202,7 +202,7 @@ L289:
 	rinc dx
 	sbyt
 	copy sb da
-	aaa -(010)
+	aaa -(011)
 	sta ,b -63
 	jpl i [.word _test1]
 	sat 024		# opltype char con
@@ -211,11 +211,11 @@ L289:
 	jmp L288
 L288:
 	saa 02		# opltype char con
-	sta ,b -23		# reg-mem int 
+	sta ,b -24		# reg-mem int 
 	jmp i [.word L285 ]
 L291:
 	copy sb da
-	aaa -(014)
+	aaa -(015)
 	rclr dx
 	copy sa dt
 	saa 02		# opltype char con
@@ -227,7 +227,7 @@ L291:
 	rinc dx
 	sbyt
 	copy sb da
-	aaa -(014)
+	aaa -(015)
 	sta ,b -63
 	jpl i [.word _test3]
 	sat 036		# opltype char con
@@ -236,11 +236,11 @@ L291:
 	jmp L290
 L290:
 	saa 03		# opltype char con
-	sta ,b -23		# reg-mem int 
+	sta ,b -24		# reg-mem int 
 	jmp i [.word L285 ]
 L293:
 	copy sb da
-	aaa -(024)
+	aaa -(025)
 	rclr dx
 	copy sa dt
 	saa 04		# opltype char con
@@ -260,7 +260,7 @@ L293:
 	rinc dx
 	sbyt
 	copy sb da
-	aaa -(024)
+	aaa -(025)
 	sta ,b -63
 	jpl i [.word _test7]
 	sat 062		# opltype char con
@@ -269,12 +269,12 @@ L293:
 	jmp L292
 L292:
 	saa 04		# opltype char con
-	sta ,b -23		# reg-mem int 
+	sta ,b -24		# reg-mem int 
 	jmp i [.word L285 ]
 L295:
-	stz ,b -23		# 0->mem int
+	stz ,b -24		# 0->mem int
 	jmp i [.word L285 ]
 L285:
-	lda ,b -23		# opltype oreg
+	lda ,b -24		# opltype oreg
 	jmp i [.word cret ]
 	.comm _buf,05

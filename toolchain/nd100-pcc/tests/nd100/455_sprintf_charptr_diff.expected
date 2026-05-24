@@ -10,13 +10,13 @@ L255:
 L251:
 L252:
 	saa 012		# opltype char con
-	sta ,b -7		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	ldd ,b 2
-	std ,b -12
+	std ,b -13
 	lda [.word 077777]		# opltype
-	sta ,b -13		# reg-mem int 
+	sta ,b -14		# reg-mem int 
 	copy sb da
-	aaa -(015)
+	aaa -(016)
 	sta ,b -60
 	copy sb da
 	aaa 06
@@ -24,28 +24,28 @@ L252:
 	ldd ,b 4
 	std ,b -63
 	jpl i [.word __doprnt]
-	ldt ,b -12
-	ldx ,b -11
+	ldt ,b -13
+	ldx ,b -12
 	saa 00		# opltype char con
 	sbyt
-	ldd ,b -12
-	std ,b -16
-	# reg-mem long
-	ldd ,b 2
+	ldd ,b -13
 	std ,b -18
 	# reg-mem long
-	lda ,b -16
-	sub ,b -18
+	ldd ,b 2
+	std ,b -20
+	# reg-mem long
+	lda ,b -18
+	sub ,b -20
 	radd sa da
 	sta ,b -63
-	lda ,b -15
-	sub ,b -17
+	lda ,b -17
+	sub ,b -19
 	add ,b -63
-	sta ,b -14		# reg-mem int 
-	sta ,b -19		# reg-mem int 
+	sta ,b -15		# reg-mem int 
+	sta ,b -21		# reg-mem int 
 	jmp i [.word L253 ]
 L253:
-	lda ,b -19		# opltype oreg
+	lda ,b -21		# opltype oreg
 	jmp i [.word cret ]
 	.globl __doprnt
 __doprnt:
@@ -67,14 +67,14 @@ L260:
 	ldx ,b 5		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
-	stt ,b -7
-	stx ,b -6
+	stt ,b -8
+	stx ,b -7
 	ldt ,b 5		# opltype oreg
 	ldd ,b -12
 	copy st dx
 	std ,x 1
-	ldt ,b -7
-	ldx ,b -6
+	ldt ,b -8
+	ldx ,b -7
 	saa 0110		# opltype char con
 	sbyt
 	ldx ,b 5		# opltype oreg
@@ -87,14 +87,14 @@ L260:
 	ldx ,b 5		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
-	stt ,b -9
-	stx ,b -8
+	stt ,b -10
+	stx ,b -9
 	ldt ,b 5		# opltype oreg
 	ldd ,b -14
 	copy st dx
 	std ,x 1
-	ldt ,b -9
-	ldx ,b -8
+	ldt ,b -10
+	ldx ,b -9
 	saa 0151		# opltype char con
 	sbyt
 L261:
@@ -118,7 +118,7 @@ L268:
 	stt ,b -63
 	stx ,b -62
 	jpl i [.word _sprintf]
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	copy sa dt
 	saa 02		# opltype char con
 	skp dt ueq sa
@@ -126,13 +126,13 @@ L268:
 	jmp L270
 L270:
 	saa 01		# opltype char con
-	sta ,b -7		# reg-mem int 
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L269 ]
 L275:
-	stz ,b -7		# 0->mem int
+	stz ,b -8		# 0->mem int
 	jmp i [.word L269 ]
 L269:
-	lda ,b -7		# opltype oreg
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
 	.comm _result,062
 	.data

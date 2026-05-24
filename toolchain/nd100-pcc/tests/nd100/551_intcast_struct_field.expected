@@ -9,9 +9,9 @@ _main:
 L253:
 L249:
 L250:
-	stz ,b -21		# 0->mem int
+	stz ,b -22		# 0->mem int
 	copy sb da
-	aaa -(025)
+	aaa -(026)
 	rclr dx
 	copy sa dt
 	saa 0101		# opltype char con
@@ -19,7 +19,7 @@ L250:
 	rinc dx
 	sbyt
 	copy sb da
-	aaa -(025)
+	aaa -(026)
 	rclr dx
 	copy sa dt
 	saa 02		# opltype char con
@@ -29,9 +29,9 @@ L250:
 	lda ,b -28
 	sha zin 01
 	add ,b -27
-	sta ,b -22		# reg-mem int 
+	sta ,b -23		# reg-mem int 
 	copy sb da
-	aaa -(025)
+	aaa -(026)
 	rclr dx
 	copy sa dt
 	saa 03		# opltype char con
@@ -41,9 +41,9 @@ L250:
 	lda ,b -30
 	sha zin 01
 	add ,b -29
-	sta ,b -23		# reg-mem int 
+	sta ,b -24		# reg-mem int 
 	copy sb da
-	aaa -(025)
+	aaa -(026)
 	rclr dx
 	copy sa dt
 	saa 07		# opltype char con
@@ -53,9 +53,9 @@ L250:
 	lda ,b -32
 	sha zin 01
 	add ,b -31
-	sta ,b -24		# reg-mem int 
+	sta ,b -25		# reg-mem int 
 	copy sb da
-	aaa -(025)
+	aaa -(026)
 	rclr dx
 	copy sa dt
 	saa 021		# opltype char con
@@ -65,9 +65,9 @@ L250:
 	lda ,b -34
 	sha zin 01
 	add ,b -33
-	sta ,b -25		# reg-mem int 
-	lda ,b -23		# opltype oreg
-	ldt ,b -22		# opltype oreg
+	sta ,b -26		# reg-mem int 
+	lda ,b -24		# opltype oreg
+	ldt ,b -23		# opltype oreg
 	rsub st da	# opsimp
 	sat 01		# opltype char con
 	skp da ueq st
@@ -78,8 +78,8 @@ L252:
 	sta ,b -35		# reg-mem int 
 	jmp i [.word L251 ]
 L255:
-	lda ,b -24		# opltype oreg
-	ldt ,b -22		# opltype oreg
+	lda ,b -25		# opltype oreg
+	ldt ,b -23		# opltype oreg
 	rsub st da	# opsimp
 	sat 05		# opltype char con
 	skp da ueq st
@@ -90,8 +90,8 @@ L254:
 	sta ,b -35		# reg-mem int 
 	jmp i [.word L251 ]
 L257:
-	lda ,b -25		# opltype oreg
-	ldt ,b -22		# opltype oreg
+	lda ,b -26		# opltype oreg
+	ldt ,b -23		# opltype oreg
 	rsub st da	# opsimp
 	sat 017		# opltype char con
 	skp da ueq st
@@ -102,8 +102,8 @@ L256:
 	sta ,b -35		# reg-mem int 
 	jmp i [.word L251 ]
 L259:
-	lda ,b -25		# opltype oreg
-	ldt ,b -24		# opltype oreg
+	lda ,b -26		# opltype oreg
+	ldt ,b -25		# opltype oreg
 	rsub st da	# opsimp
 	sat 012		# opltype char con
 	skp da ueq st

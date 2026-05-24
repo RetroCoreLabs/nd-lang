@@ -9,16 +9,16 @@ _sum_odd:
 L253:
 L249:
 L250:
+	stz ,b -8		# 0->mem int
 	stz ,b -7		# 0->mem int
-	stz ,b -6		# 0->mem int
 L259:
-	ldt ,b -6		# opltype oreg
+	ldt ,b -7		# opltype oreg
 	lda ,b 2		# opltype oreg
 	skp dt ueq sa
 	jmp i [.word L257 ]
 	jmp L252
 L252:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	sat 01		# opltype char con
 	rand st da	# opsimp
 	skp da eql 0
@@ -27,23 +27,23 @@ L252:
 L254:
 	jmp i [.word L255 ]
 L261:
-	lda ,b -7		# opltype oreg
-	ldt ,b -6		# opltype oreg
+	lda ,b -8		# opltype oreg
+	ldt ,b -7		# opltype oreg
 	radd st da	# opsimp
-	sta ,b -7		# reg-mem int 
-L255:
-	lda ,b -6		# opltype oreg
 	sta ,b -8		# reg-mem int 
-	lda ,b -6		# opltype oreg
-	aaa 01
-	sta ,b -6		# reg-mem int 
-	jmp i [.word L259 ]
-L257:
+L255:
 	lda ,b -7		# opltype oreg
 	sta ,b -9		# reg-mem int 
+	lda ,b -7		# opltype oreg
+	aaa 01
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L259 ]
+L257:
+	lda ,b -8		# opltype oreg
+	sta ,b -10		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -9		# opltype oreg
+	lda ,b -10		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
@@ -58,8 +58,8 @@ L266:
 	saa 012		# opltype char con
 	sta ,b -63
 	jpl i [.word _sum_odd]
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L267 ]
 L267:
-	lda ,b -6		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]

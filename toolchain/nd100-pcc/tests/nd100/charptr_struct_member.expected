@@ -35,11 +35,11 @@ L261:
 L257:
 L258:
 	saa 0143		# opltype char con
-	sta ,b -8		# reg-mem int 
-	stz ,b -7
-	stz ,b -6	# 0->mem charptr
+	sta ,b -9		# reg-mem int 
+	stz ,b -8
+	stz ,b -7	# 0->mem charptr
 	copy sb da
-	aaa -(010)
+	aaa -(011)
 	sta ,b -63
 	jpl i [.word _get_cp]
 	copy st da
@@ -49,12 +49,12 @@ L258:
 	jmp L260
 L260:
 	saa 052		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	jmp i [.word L259 ]
 L263:
 	saa 01		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
-	lda ,b -9		# opltype oreg
+	lda ,b -10		# opltype oreg
 	jmp i [.word cret ]

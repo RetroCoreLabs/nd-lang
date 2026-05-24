@@ -11,7 +11,7 @@ L257:
 L253:
 L254:
 	lda ,b 2		# opltype oreg
-	sta ,b -6		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	nlz 020
 	stf i [.word _glob_d]		# fp store name
 	jmp L256
