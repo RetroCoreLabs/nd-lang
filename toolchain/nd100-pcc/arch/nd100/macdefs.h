@@ -56,7 +56,7 @@
 /*
  * Alignment constraints
  */
-#define ALCHAR		16
+#define ALCHAR		8
 #define ALBOOL		16
 #define ALINT		16
 #define ALFLOAT		16

@@ -1304,6 +1304,16 @@ oalloc(struct symtab *p, int *poff )
 #ifdef STACK_DOWN
 	if (p->sclass == AUTO) {
 		/* negative part of stack */
+#ifdef WORD_ADDRESSED
+		/*
+		 * On word-addressed machines, stack locals are
+		 * accessed via word-level B-relative addressing.
+		 * Force word alignment so sub-word types (char)
+		 * don't end up at fractional word offsets.
+		 */
+		if (al < ALINT)
+			al = ALINT;
+#endif
 		noff += tsz;
 		SETOFF(noff, al);
 		off = -noff;

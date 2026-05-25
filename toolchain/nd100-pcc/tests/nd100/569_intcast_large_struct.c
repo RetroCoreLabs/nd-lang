@@ -20,13 +20,14 @@ main()
 
 	/*
 	 * (int)&s.cN returns the WORD address of the member.
-	 * Each standalone char occupies 1 word (ALCHAR=16),
-	 * so the word offset between adjacent chars is 1.
+	 * With ALCHAR=8, chars pack 2 per word:
+	 *   c0,c1 in word 140; c2,c3 in word 141.
+	 * (int) cast drops byte offset, so c0==c1, c2==c3.
 	 */
-	if (b1 - b0 != 1) return 1;
-	if (b2 - b0 != 2) return 2;
-	if (b3 - b0 != 3) return 3;
-	if (b3 - b1 != 2) return 4;
+	if (b1 - b0 != 0) return 1;
+	if (b2 - b0 != 1) return 2;
+	if (b3 - b0 != 1) return 3;
+	if (b3 - b1 != 1) return 4;
 
 	return 21;
 }

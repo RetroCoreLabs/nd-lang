@@ -702,7 +702,7 @@ clocal(P1ND *p)
 		 * Special case: SCONV(PLUS(PCONV(base), ICON off))
 		 * where base is a non-charptr (word pointer or global
 		 * NAME).  This pattern arises from &struct->char_member.
-		 * The byte offset is always 0 (ALCHAR=16), so the word
+		 * The byte offset within the word (ALCHAR=8: 0 or 1), so the word
 		 * address base + off/2 is the correct result.  Using
 		 * the general T*2+X linearization here would double the
 		 * base address, breaking (int)&s.c - (int)&s.
@@ -924,11 +924,15 @@ clocal(P1ND *p)
 		/*
 		 * Char struct member at constant address:
 		 * UMUL(PLUS(PCONV(ICON base), ICON byte_off)) type CHAR/UCHAR
-		 * On ND-100 ALCHAR=16 so struct char members are word-aligned
-		 * (byte_off is always even).  Fold to UMUL(ICON word_addr)
-		 * typed UNSIGNED so codegen uses direct sta/lda instead of
-		 * going through the charptr (T:X, sbyt/lbyt) path.
+		 *
+		 * When ALCHAR >= ALINT, each char has its own word
+		 * (byte_off always even).  Fold to UMUL(ICON word_addr)
+		 * typed UNSIGNED so codegen uses direct sta/lda.
+		 *
+		 * When ALCHAR < ALINT (packed chars), chars share words.
+		 * Must NOT fold -- leave as charptr for sbyt/lbyt access.
 		 */
+#if ALCHAR >= ALINT
 		t = p->n_type;
 		if ((t == CHAR || t == UCHAR) &&
 		    p->n_left->n_op == PLUS) {
@@ -967,6 +971,7 @@ clocal(P1ND *p)
 				p1nfree(pv);
 			}
 		}
+#endif
 		break;
 
 	case FORCE:
