@@ -12,11 +12,18 @@ L249:
 L250:
 	saa 01		# opltype char con
 	sta i [.word 0100]		# reg-mem int 
+	saa 0101		# opltype char con
+	rclr dx
+	copy sa dt
 	saa 0115		# opltype char con
-	sta i [.word 0101]		# reg-mem int 
+	sbyt
 	saa 0143		# opltype char con
 	sta i [.word 0102]		# reg-mem int 
-	ldt i [.word 0101]		# opltype name
+	saa 0101		# opltype char con
+	rclr dx
+	copy sa dt
+	lbyt
+	copy sa dt
 	saa 0115		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L255 ]

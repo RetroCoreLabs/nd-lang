@@ -423,23 +423,23 @@ L385:
 	jmp L370
 L370:
 	ldx ,b -7		# opltype oreg
-	lda ,x 2		# umul
+	lda ,x 1		# umul
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L391 ]
 L369:
 	ldx ,b -7		# opltype oreg
-	lda ,x 3		# umul
+	lda ,x 2		# umul
 	skp da ueq 0
 	jmp i [.word L393 ]
 	jmp L372
 L372:
 	ldx ,b -7		# opltype oreg
-	lda ,x 3		# umul
+	lda ,x 2		# umul
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L367 ]
 L393:
 	ldx ,b -7		# opltype oreg
-	lda ,x 4		# umul
+	lda ,x 3		# umul
 	sta ,b -7		# reg-mem int 
 	saa 01		# opltype char con
 	sta ,b -13		# reg-mem int 
@@ -567,18 +567,18 @@ L415:
 	jmp L386
 L386:
 	ldx ,b -7		# opltype oreg
-	lda ,x 2		# umul
+	lda ,x 1		# umul
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L421 ]
 L399:
 	ldx ,b -7		# opltype oreg
-	lda ,x 3		# umul
+	lda ,x 2		# umul
 	skp da ueq 0
 	jmp i [.word L423 ]
 	jmp L388
 L388:
 	ldx ,b -7		# opltype oreg
-	lda ,x 3		# umul
+	lda ,x 2		# umul
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L397 ]
 L421:
@@ -591,7 +591,6 @@ L425:
 	lda ,b -7		# opltype oreg
 	rclr dx
 	copy sa dt
-	rinc dx
 	rinc dx
 	lbyt
 	copy sa dd
@@ -1085,7 +1084,7 @@ L501:
 	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.comm __ctype_,0101
-	.comm _w,072460
+	.comm _w,056700
 	.comm _lnum,02
 	.comm _bflag,01
 	.comm _cflag,01

@@ -10,14 +10,21 @@ _main:
 L253:
 L249:
 L250:
+	saa 0100		# opltype char con
+	rclr dx
+	copy sa dt
 	saa 067		# opltype char con
-	sta i [.word 0100]		# reg-mem int 
+	sbyt
 	lda [.word 0310]
 	jmp L252
 L252:
 	# opltype char con
 	sta i [.word 0101]		# reg-mem int 
-	ldt i [.word 0100]		# opltype name
+	saa 0100		# opltype char con
+	rclr dx
+	copy sa dt
+	lbyt
+	copy sa dt
 	saa 067		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L255 ]

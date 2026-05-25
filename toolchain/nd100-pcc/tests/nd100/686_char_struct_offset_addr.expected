@@ -20,13 +20,13 @@ L254:
 	rsub st da	# opsimp
 	sta ,b -7		# reg-mem int 
 	lda [.word _g]		# opltype
-	add [.word 0311]
+	add [.word 0310]
 	jmp L256
 L256:
 	ldt ,b -10		# opltype oreg
 	rsub st da	# opsimp
 	sta ,b -8		# reg-mem int 
-	lda [.word _g+0312]		# opltype
+	lda [.word _g+0311]		# opltype
 	ldt ,b -10		# opltype oreg
 	rsub st da	# opsimp
 	sta ,b -9		# reg-mem int 
@@ -44,7 +44,7 @@ L260:
 	jmp i [.word L253 ]
 L257:
 	ldt ,b -8		# opltype oreg
-	lda [.word 0311]
+	lda [.word 0310]
 	jmp L262
 L262:
 	# opltype char con
@@ -57,7 +57,7 @@ L264:
 	jmp i [.word L253 ]
 L259:
 	ldt ,b -9		# opltype oreg
-	lda [.word 0312]
+	lda [.word 0311]
 	jmp L266
 L266:
 	# opltype char con
@@ -75,4 +75,4 @@ L261:
 L253:
 	lda ,b -11		# opltype oreg
 	jmp i [.word cret ]
-	.comm _g,0313
+	.comm _g,0312
