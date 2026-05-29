@@ -185,6 +185,12 @@ struct ld_overlay {
  */
 struct ld_thunks {
     uint16_t base_va;           /* first thunk VA (BASE text) */
+    uint16_t text_offset;       /* word offset within text section where
+                                 * thunks start (= base_va - text_origin).
+                                 * The writer zero-pads to this offset
+                                 * before emitting thunk words, creating
+                                 * a gap when --thunk-base places thunks
+                                 * past the end of BASE .o text. */
     int      n;                 /* thunk count */
     uint16_t ovhndlr_addr;      /* &_ovhndlr in BASE */
     uint8_t  *overlay_no;       /* [n] */

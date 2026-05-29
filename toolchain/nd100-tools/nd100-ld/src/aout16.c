@@ -383,6 +383,15 @@ aout16_write_exec(const char *outfile,
          *   L = addr+3 (must be bumped by 2 in _ovhndlr). */
         if (has_thunks) {
             int t;
+            /* Pad to thunk start offset.  When --thunk-base places
+             * thunks at a fixed VA beyond the end of BASE .o text,
+             * text_offset > text_written and we zero-fill the gap.
+             * Without --thunk-base, text_offset == text_written and
+             * this loop is a no-op. */
+            while (text_written < thunks->text_offset) {
+                write_word(f, 0);
+                text_written++;
+            }
             for (t = 0; t < thunks->n; t++) {
                 /* word 0: LDA *3 -- load overlay VA from I-space */
                 write_word(f, 0044003u);

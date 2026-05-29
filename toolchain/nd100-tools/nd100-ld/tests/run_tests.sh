@@ -2510,6 +2510,197 @@ else
     fail "default LE: link failed"
 fi
 
+# ============================================================
+# Category: --thunk-base (fixed thunk VA)
+# ============================================================
+echo
+echo "--- --thunk-base (fixed thunk VA) ---"
+
+# Assemble BASE and overlay objects for --thunk-base tests.
+assemble t_ovgrp_base.s "$TMPDIR/tb_base.o" -u
+assemble t_ovgrp_ov1.s "$TMPDIR/tb_ov1.o"
+
+# Test: --thunk-base places thunks at specified address.
+# Link with --thunk-base 0120000 and verify first thunk VA.
+TB_OUT="$TMPDIR/tb_fixed.out"
+if link_ok "$TB_OUT" -T 010000 -i \
+    --thunk-base 0120000 \
+    --overlay-group 1 "$TMPDIR/tb_ov1.o" \
+    --end-overlay \
+    "$TMPDIR/tb_base.o"; then
+    pass "thunk-base: link with --thunk-base 0120000 succeeds"
+else
+    fail "thunk-base: link with --thunk-base failed"
+fi
+
+# Test: first thunk is at 0120000, not right after BASE text.
+if [ -f "$TB_OUT" ]; then
+    tb_check=$(python3 -c "
+import struct
+with open('$TB_OUT','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]
+# Find first SAT 1 (0171001) preceded by LDA *3 (0044003)
+text_start = 24  # words past header (8) + ovlhdr (16)
+for i in range(text_start, text_start + a_text - 4):
+    if w[i] == 0o044003 and w[i+1] == 0o171001 and w[i+2] == 0o125002:
+        va = (i - text_start) + 0o10000  # text_origin = 010000
+        print('VA=0%o' % va)
+        break
+else:
+    print('NOT_FOUND')
+")
+    if [ "$tb_check" = "VA=0120000" ]; then
+        pass "thunk-base: first thunk at 0120000 (fixed)"
+    else
+        fail "thunk-base: first thunk at $tb_check, expected VA=0120000"
+    fi
+fi
+
+# Test: thunk VA is stable across BASE text size changes.
+# Create a bigger BASE file (extra padding) and verify thunks stay put.
+cat > "$TMPDIR/tb_big_base.s" <<'EOF'
+	.text
+	.globl start
+start:
+	jpl	i [.word _ov1_func ]
+	jpl	i [.word _ov1_func2 ]
+	saa	0
+	exit
+
+	.globl _ovhndlr
+_ovhndlr:
+	exit
+
+	# Extra padding to change BASE text size
+	.word 0x1111
+	.word 0x2222
+	.word 0x3333
+	.word 0x4444
+	.word 0x5555
+	.word 0x6666
+	.word 0x7777
+	.word 0x8888
+EOF
+assemble "$TMPDIR/tb_big_base.s" "$TMPDIR/tb_big_base.o" -u
+TB2_OUT="$TMPDIR/tb_fixed2.out"
+if link_ok "$TB2_OUT" -T 010000 -i \
+    --thunk-base 0120000 \
+    --overlay-group 1 "$TMPDIR/tb_ov1.o" \
+    --end-overlay \
+    "$TMPDIR/tb_big_base.o"; then
+    tb2_check=$(python3 -c "
+import struct
+with open('$TB2_OUT','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]
+text_start = 24
+for i in range(text_start, text_start + a_text - 4):
+    if w[i] == 0o044003 and w[i+1] == 0o171001 and w[i+2] == 0o125002:
+        va = (i - text_start) + 0o10000
+        print('VA=0%o' % va)
+        break
+else:
+    print('NOT_FOUND')
+")
+    if [ "$tb2_check" = "VA=0120000" ]; then
+        pass "thunk-base: thunk stays at 0120000 with bigger BASE (stable)"
+    else
+        fail "thunk-base: bigger BASE moved thunk to $tb2_check, expected VA=0120000"
+    fi
+else
+    fail "thunk-base: link with bigger BASE failed"
+fi
+
+# Test: gap between BASE text and thunks is zero-filled.
+if [ -f "$TB_OUT" ]; then
+    gap_check=$(python3 -c "
+import struct
+with open('$TB_OUT','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]
+text_start = 24
+# Find where BASE .o code ends (last non-zero before thunk region)
+thunk_offset = 0o120000 - 0o10000  # words from text_origin
+# Check that words from some point up to thunk_offset are all zero
+all_zero = True
+for i in range(text_start + thunk_offset - 10, text_start + thunk_offset):
+    if i >= text_start and w[i] != 0:
+        all_zero = False
+        break
+print('OK' if all_zero else 'FAIL')
+")
+    if [ "$gap_check" = "OK" ]; then
+        pass "thunk-base: gap before thunks is zero-filled"
+    else
+        fail "thunk-base: gap not zero-filled"
+    fi
+fi
+
+# Test: --thunk-base below BASE text end is rejected.
+if link_fail "$TMPDIR/tb_overflow.out" -T 010000 -i \
+    --thunk-base 010002 \
+    --overlay-group 1 "$TMPDIR/tb_ov1.o" \
+    --end-overlay \
+    "$TMPDIR/tb_base.o"; then
+    if echo "$LINK_STDERR" | grep -qi "overflow\|overflows"; then
+        pass "thunk-base: BASE overflow into thunk region rejected"
+    else
+        fail "thunk-base: overflow error unclear" "$LINK_STDERR"
+    fi
+else
+    fail "thunk-base: BASE overflow should have failed"
+fi
+
+# Test: --thunk-base that pushes thunks past OVBASE is rejected.
+if link_fail "$TMPDIR/tb_ovbase.out" -T 010000 -i \
+    --thunk-base 0127770 \
+    --overlay-group 1 "$TMPDIR/tb_ov1.o" \
+    --end-overlay \
+    "$TMPDIR/tb_base.o"; then
+    if echo "$LINK_STDERR" | grep -qi "overflow\|OVBASE\|overlay"; then
+        pass "thunk-base: thunks past OVBASE rejected"
+    else
+        fail "thunk-base: OVBASE overflow error unclear" "$LINK_STDERR"
+    fi
+else
+    fail "thunk-base: thunks past OVBASE should have failed"
+fi
+
+# Test: without --thunk-base, thunks still follow BASE text (compat).
+TB_COMPAT_OUT="$TMPDIR/tb_compat.out"
+if link_ok "$TB_COMPAT_OUT" -T 010000 -i \
+    --overlay-group 1 "$TMPDIR/tb_ov1.o" \
+    --end-overlay \
+    "$TMPDIR/tb_base.o"; then
+    compat_check=$(python3 -c "
+import struct
+with open('$TB_COMPAT_OUT','rb') as f: b=f.read()
+w = struct.unpack('<' + 'H' * (len(b)//2), b)
+a_text = w[1]
+text_start = 24
+# Find first thunk
+for i in range(text_start, text_start + a_text - 4):
+    if w[i] == 0o044003 and w[i+1] == 0o171001 and w[i+2] == 0o125002:
+        va = (i - text_start) + 0o10000
+        # Should be close to BASE text end, not at a high fixed address
+        if va < 0o100000:
+            print('OK')
+        else:
+            print('HIGH=%o' % va)
+        break
+else:
+    print('NOT_FOUND')
+")
+    if [ "$compat_check" = "OK" ]; then
+        pass "thunk-base: without --thunk-base, thunks follow BASE text (compat)"
+    else
+        fail "thunk-base: compat check: $compat_check"
+    fi
+else
+    fail "thunk-base: compat link failed"
+fi
+
 echo
 
 # ============================================================

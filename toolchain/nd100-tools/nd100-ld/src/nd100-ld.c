@@ -51,6 +51,8 @@ static int opt_strip_local = 0;
 static int opt_relocatable = 0;
 static int opt_split_id = 0;
 static int opt_mapfile = 0;
+static int opt_thunk_base = 0;
+static uint16_t thunk_base_addr = 0;
 
 /* Library search paths */
 #define MAX_LIBDIRS 32
@@ -179,6 +181,13 @@ usage(void)
         "  --end-overlay\n"
         "                Close the current --overlay-group (return to BASE).\n"
         "                PDP-11 ld equivalent: -Y.\n"
+        "  --thunk-base <addr>\n"
+        "                Place overlay thunks at fixed VA (octal), independent\n"
+        "                of BASE text size.  Prevents thunk addresses from\n"
+        "                shifting when BASE text grows or shrinks.  The gap\n"
+        "                between BASE text end and thunk start is zero-filled.\n"
+        "                Must satisfy: text_origin+base_text <= addr and\n"
+        "                addr + nthunks*5 <= OVBASE.\n"
         "  --big-endian  Write all output words in big-endian (ND-100 native)\n"
         "                byte order.  Default is little-endian (PDP-11 a.out).\n",
         progname);
@@ -298,6 +307,14 @@ parse_args(int argc, char *argv[])
                 /* --overlay-group implies --xexec (output must carry
                  * ovlhdr so stage2 knows how to load). */
                 opt_xexec = 1;
+                continue;
+            }
+            if (strcmp(argv[i], "--thunk-base") == 0) {
+                if (i + 1 >= argc)
+                    fatal("--thunk-base requires an address argument");
+                opt_thunk_base = 1;
+                thunk_base_addr =
+                    (uint16_t)strtoul(argv[++i], NULL, 8);
                 continue;
             }
             if (strcmp(argv[i], "--big-endian") == 0) {
@@ -1068,6 +1085,7 @@ main(int argc, char *argv[])
     uint32_t sum_bss = 0;
     uint32_t ov_text_total[LD_NOVL + 1];
     int nthunks = 0;
+    uint32_t thunk_region_start = 0;
     {
         uint32_t sum_text_all = 0;
         int n;
@@ -1098,26 +1116,56 @@ main(int argc, char *argv[])
             }
         }
 
-        /* Reserve thunk space in BASE text. */
-        uint32_t base_with_thunks =
-            sum_text_base + (uint32_t)nthunks * THUNK_WORDS;
+        /* Reserve thunk space in BASE text.
+         *
+         * --thunk-base <addr>: place thunks at a fixed VA, independent
+         * of BASE text size.  The gap between BASE text end and the
+         * thunk region is zero-filled by the output writer.  This
+         * prevents thunk VAs from shifting when BASE text grows/shrinks.
+         *
+         * Without --thunk-base: thunks are packed immediately after
+         * BASE text (original behaviour). */
+        uint32_t base_with_thunks;
+
+        if (opt_thunk_base && nthunks > 0) {
+            /* Validate: BASE text must not overflow into fixed thunks. */
+            uint32_t base_end = text_origin + sum_text_base;
+            if (base_end > thunk_base_addr) {
+                fprintf(stderr,
+                    "%s: BASE text ends at 0%o but --thunk-base is 0%o\n"
+                    "%s: BASE text overflows the thunk region.\n"
+                    "%s: move code out of BASE, or raise --thunk-base.\n",
+                    progname, (unsigned)base_end,
+                    (unsigned)thunk_base_addr,
+                    progname, progname);
+                fatal("BASE text overflows --thunk-base");
+            }
+            thunk_region_start = thunk_base_addr;
+            base_with_thunks = (thunk_base_addr - text_origin)
+                             + (uint32_t)nthunks * THUNK_WORDS;
+        } else {
+            thunk_region_start = text_origin + sum_text_base;
+            base_with_thunks =
+                sum_text_base + (uint32_t)nthunks * THUNK_WORDS;
+        }
 
         /* --overlay-group requires base+thunks to fit in the
          * [text_origin, OVBASE) window so overlay text at OVBASE
          * doesn't collide with BASE.  */
         if (opt_xexec && nthunks > 0) {
-            uint32_t ov_start_needed = text_origin + base_with_thunks;
-            if (ov_start_needed > OVBASE) {
+            uint32_t thunk_end =
+                thunk_region_start + (uint32_t)nthunks * THUNK_WORDS;
+            if (thunk_end > OVBASE) {
                 fprintf(stderr,
-                    "%s: BASE text (%u) + %d thunks (%d words each) = %u words\n"
-                    "%s: starting at 0%o would push past OVBASE (0%o).\n"
+                    "%s: thunks at 0%o + %d thunks (%d words each) = end 0%o\n"
+                    "%s: would push past OVBASE (0%o).\n"
                     "%s: move code out of BASE into an overlay, or raise\n"
                     "%s: OVBASE at build time.\n",
-                    progname, sum_text_base, nthunks, THUNK_WORDS,
-                    (unsigned)base_with_thunks,
-                    progname, (unsigned)text_origin, (unsigned)OVBASE,
+                    progname, (unsigned)thunk_region_start,
+                    nthunks, THUNK_WORDS, (unsigned)thunk_end,
+                    progname, (unsigned)OVBASE,
                     progname, progname);
-                fatal("BASE + thunks overflows overlay window");
+                fatal("thunks overflow overlay window");
             }
         }
 
@@ -1298,11 +1346,12 @@ main(int argc, char *argv[])
     memset(&thunks_info, 0, sizeof(thunks_info));
 
     if (opt_xexec && nthunks > 0) {
-        uint16_t thunk_area_base =
-            (uint16_t)(text_origin + sum_text_base);
+        uint16_t thunk_area_base = (uint16_t)thunk_region_start;
         int thunk_index = 0;
 
         thunks_info.base_va = thunk_area_base;
+        thunks_info.text_offset =
+            (uint16_t)(thunk_area_base - text_origin);
         thunks_info.n = nthunks;
         thunks_info.overlay_no = xmalloc(nthunks * sizeof(uint8_t));
         thunks_info.sovalue    = xmalloc(nthunks * sizeof(uint16_t));
