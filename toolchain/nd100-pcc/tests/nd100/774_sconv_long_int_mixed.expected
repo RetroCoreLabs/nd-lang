@@ -1,0 +1,222 @@
+	.file "774_sconv_long_int_mixed.c"
+	.text
+	.globl _extract_count
+_extract_count:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L252
+L255:
+L251:
+L252:
+	lda ,b 2		# opltype oreg
+	copy sa dx
+	ldt ,x 1		# (u)long mem -> int
+	stt ,b -7		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.globl _loop_with_sconv
+_loop_with_sconv:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L260
+L263:
+L259:
+L260:
+	stz ,b -7		# 0->mem int
+	lda ,b 3		# (u)long mem -> int
+	sta ,b -9		# reg-mem int 
+	stz ,b -8		# 0->mem int
+L265:
+	ldt ,b -8		# opltype oreg
+	lda ,b -9		# opltype oreg
+	skp dt lst sa
+	jmp i [.word L267 ]
+	jmp L262
+L262:
+	lda ,b -7		# opltype oreg
+	aaa 01
+	sta ,b -7		# reg-mem int 
+	lda ,b -8		# opltype oreg
+	aaa 01
+	sta ,b -8		# reg-mem int 
+	jmp i [.word L265 ]
+L267:
+	lda ,b -7		# opltype oreg
+	sta ,b -10		# reg-mem int 
+	jmp i [.word L261 ]
+L261:
+	lda ,b -10		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 076 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 076
+	jmp L272
+L275:
+L271:
+L272:
+	lda [.word 052 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L274
+L274:
+	std ,b -9
+	# reg-mem long
+	stz ,b -7		# 0->mem int
+	copy sb da
+	aaa -(011)
+	sta ,b -63
+	jpl i [.word _extract_count]
+	sta ,b -16		# reg-mem int 
+	copy sa dt
+	saa 052		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L277 ]
+	jmp L276
+L276:
+	saa 01		# opltype char con
+	sta ,b -17		# reg-mem int 
+	jmp i [.word L273 ]
+L277:
+	saa 012		# opltype char con
+	sta ,b -13		# reg-mem int 
+	saa 024		# opltype char con
+	sta ,b -12		# reg-mem int 
+	saa 036		# opltype char con
+	sta ,b -11		# reg-mem int 
+	saa 050		# opltype char con
+	sta ,b -10		# reg-mem int 
+	lda [.word 02 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L278
+L278:
+	std ,b -15
+	# reg-mem long
+	copy sb dx
+	aax -(015)
+	lda ,b -14		# (u)long mem -> int
+	radd sa dx	# opsimp
+	lda ,x 0		# umul
+	sta ,b -16		# reg-mem int 
+	copy sa dt
+	saa 036		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L279 ]
+	jmp L280
+L280:
+	saa 02		# opltype char con
+	sta ,b -17		# reg-mem int 
+	jmp i [.word L273 ]
+L279:
+	lda [.word 05 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L282
+L282:
+	std ,b -63
+	jpl i [.word _loop_with_sconv]
+	sta ,b -16		# reg-mem int 
+	copy sa dt
+	saa 05		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L281 ]
+	jmp L284
+L284:
+	saa 03		# opltype char con
+	sta ,b -17		# reg-mem int 
+	jmp i [.word L273 ]
+L281:
+	lda [.word 0115 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L286
+L286:
+	std i [.word _gresult]
+	# reg-mem long
+	ldd i [.word _gresult]
+	copy sd da
+	sta ,b -16		# reg-mem int 
+	copy sa dt
+	saa 0115		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L283 ]
+	jmp L288
+L288:
+	saa 04		# opltype char con
+	sta ,b -17		# reg-mem int 
+	jmp i [.word L273 ]
+L283:
+	lda [.word 02 ]
+	copy sa dd
+	lda [.word 00]
+	jmp L290
+L290:
+	std ,b -15
+	# reg-mem long
+	stz ,b -16		# 0->mem int
+	lda ,b -14		# (u)long mem -> int
+	sta ,b -18		# reg-mem int 
+	jmp i [.word L287 ]
+L289:
+	saa 012		# opltype char con
+	sta ,b -16		# reg-mem int 
+	jmp i [.word L285 ]
+L291:
+	saa 025		# opltype char con
+	sta ,b -16		# reg-mem int 
+	jmp i [.word L285 ]
+L293:
+	saa 036		# opltype char con
+	sta ,b -16		# reg-mem int 
+	jmp i [.word L285 ]
+L295:
+	saa 0143		# opltype char con
+	sta ,b -16		# reg-mem int 
+	jmp i [.word L285 ]
+L287:
+	ldt ,b -18		# opltype oreg
+	saa 01		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L289 ]
+	jmp L292
+L292:
+	ldt ,b -18		# opltype oreg
+	saa 02		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L291 ]
+	jmp L294
+L294:
+	ldt ,b -18		# opltype oreg
+	saa 03		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L293 ]
+	jmp L296
+L296:
+	jmp i [.word L295 ]
+L285:
+	ldt ,b -16		# opltype oreg
+	saa 025		# opltype char con
+	skp dt ueq sa
+	jmp i [.word L297 ]
+	jmp L298
+L298:
+	saa 05		# opltype char con
+	sta ,b -17		# reg-mem int 
+	jmp i [.word L273 ]
+L297:
+	lda ,b -16		# opltype oreg
+	sta ,b -17		# reg-mem int 
+	jmp i [.word L273 ]
+L273:
+	lda ,b -17		# opltype oreg
+	jmp i [.word cret ]
+	.comm _gresult,02

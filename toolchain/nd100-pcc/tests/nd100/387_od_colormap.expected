@@ -233,6 +233,8 @@ L272:
 	ldx ,b -19
 	rsub sd dx
 	radd cm1 adc sa dt
+	copy st da
+	copy sx dd
 	copy sd da
 	sta ,b -30		# reg-mem int 
 	ldt ,b -14
@@ -274,6 +276,8 @@ L274:
 	ldx ,b -7
 	rsub sd dx
 	radd cm1 adc sa dt
+	copy st da
+	copy sx dd
 	copy sd da
 	sta ,b -32		# reg-mem int 
 	ldt ,b -14

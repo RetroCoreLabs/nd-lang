@@ -135,13 +135,26 @@ struct optab table[] = {
 		"	sha zin 01\n"
 		"	radd sZd dA1\n", },
 
-/* @doc long to int (take LSW from register pair)
+/* @doc long to int (take LSW from AD pair)
  * @example int x = (int)l;
+ * AD pair: LSW is D, result is D (no code needed)
  */
 { SCONV,	INAREG,
 	SBREG,	TLONG|TULONG,
 	SAREG,	TWORD,
-		NEEDS(NREG(A,1), NSL(A), NRES(RegD)),	RESC1,
+		NEEDS(NREG(A,1), NSL(A), NLEFT(RegAD),
+		    NRES(RegD)),	RESC1,
+		"", },
+
+/* @doc long to int (take LSW from TX pair)
+ * @example int x = (int)l;  (when long is in TX, e.g. after RORA)
+ * TX pair: LSW is X, result is X (no code needed)
+ */
+{ SCONV,	INAREG,
+	SBREG,	TLONG|TULONG,
+	SAREG,	TWORD,
+		NEEDS(NREG(A,1), NSL(A), NLEFT(RegTX),
+		    NRES(RegX)),	RESC1,
 		"", },
 
 /* @doc signed int to long (sign-extend via rclr/bskp/rdcr)
