@@ -2701,6 +2701,26 @@ else
     fail "thunk-base: compat link failed"
 fi
 
+# Test: --thunk-base + xexec produces click-aligned a_text.
+# If a_text is not a multiple of 1024, ov_click = (text_start + a_text) >> 10
+# truncates and overlay_init reads from the wrong physical address.
+TB_ALIGN_OUT="$TMPDIR/tb_align.out"
+if link_ok "$TB_ALIGN_OUT" -T 010000 -i \
+    --thunk-base 0120000 \
+    --overlay-group 1 "$TMPDIR/tb_ov1.o" \
+    --end-overlay \
+    "$TMPDIR/tb_base.o"; then
+    tb_atext=$($NDUMP -h "$TB_ALIGN_OUT" 2>/dev/null | sed -n 's/.*a_text *= *\([0-9]*\).*/\1/p')
+    tb_rem=$((tb_atext % 1024))
+    if [ "$tb_rem" -eq 0 ]; then
+        pass "thunk-base: xexec a_text is click-aligned (a_text=$tb_atext)"
+    else
+        fail "thunk-base: a_text=$tb_atext not click-aligned (rem=$tb_rem)"
+    fi
+else
+    fail "thunk-base: click-align test link failed"
+fi
+
 echo
 
 # ============================================================

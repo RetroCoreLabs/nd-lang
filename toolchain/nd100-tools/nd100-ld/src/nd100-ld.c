@@ -1197,16 +1197,18 @@ main(int argc, char *argv[])
         total_bss  = (uint16_t)sum_bss;
     }
 
-    /* For split I/D, pad text to click boundary (1024 words).
-     * The kernel maps text and data to separate page tables.
-     * Pages are 1024 words. If text is not click-aligned, the
-     * data segment would start mid-click and D-space VPN 0
-     * would not point to data[0]. Padding ensures data starts
-     * at a clean page boundary in the a.out file. */
-    if (opt_split_id && (total_text & 1023)) {
+    /* For split I/D or xexec, pad text to click boundary (1024 words).
+     * Pages are 1024 words.  If text is not click-aligned:
+     *   - split I/D: D-space VPN 0 would not point to data[0].
+     *   - xexec: overlay blobs follow text in the file, so
+     *     ov_click = (text_start + a_text) >> 10 truncates and
+     *     overlay_init reads from the wrong physical address.
+     * Padding ensures both data and overlays start at clean
+     * page boundaries. */
+    if ((opt_split_id || opt_xexec) && (total_text & 1023)) {
         uint16_t padded = (total_text + 1023) & ~1023;
         if (verbose_flag)
-            fprintf(stderr, "  split I/D: padding text from %u to %u words (click-align)\n",
+            fprintf(stderr, "  click-align: padding text from %u to %u words\n",
                     total_text, padded);
         total_text = padded;
     }
