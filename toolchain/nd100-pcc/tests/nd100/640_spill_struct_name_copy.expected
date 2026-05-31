@@ -248,10 +248,10 @@ L304:
 	jmp i [.word cret ]
 	.globl _dummy
 _dummy:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L306
 L279:
 L275:
@@ -264,16 +264,16 @@ L277:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L308
 L287:
 L283:
 L308:
 	lda [.word 01750]		# opltype
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _test_spill_struct]
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L285 ]

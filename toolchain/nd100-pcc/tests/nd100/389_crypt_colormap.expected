@@ -2,10 +2,10 @@
 	.text
 	.globl _encrypt
 _encrypt:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L252
 L253:
 L255:
@@ -14,10 +14,10 @@ L252:
 	jmp i [.word cret ]
 	.globl _setkey
 _setkey:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L260
 L261:
 L263:
@@ -30,10 +30,10 @@ L260:
 	.comm L275,010
 	.globl _crypt
 _crypt:
-	ldt [.word 076 ]
+	ldt [.word 056 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 056
 	jmp L268
 L271:
 L267:
@@ -132,8 +132,8 @@ L283:
 L285:
 	ldt [.word L273]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -47
+	stx ,b -46
 	jpl i [.word _setkey]
 	stz ,b -7		# 0->mem int
 L299:
@@ -310,11 +310,11 @@ L323:
 	jmp L290
 L290:
 	saa 00		# opltype char con
-	sta ,b -61
+	sta ,b -45
 	ldt [.word L273]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -47
+	stx ,b -46
 	jpl i [.word _encrypt]
 L319:
 	lda ,b -7		# opltype oreg
@@ -452,10 +452,10 @@ L269:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L346
 L349:
 L345:

@@ -2,10 +2,10 @@
 	.text
 	.globl _test_signed_basic
 _test_signed_basic:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L258
 L261:
 L257:
@@ -124,10 +124,10 @@ L259:
 	jmp i [.word cret ]
 	.globl _test_signed_negative
 _test_signed_negative:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L292
 L277:
 L273:
@@ -247,10 +247,10 @@ L275:
 	jmp i [.word cret ]
 	.globl _test_signed_large
 _test_signed_large:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L326
 L293:
 L289:
@@ -343,10 +343,10 @@ L291:
 	jmp i [.word cret ]
 	.globl _test_unsigned_basic
 _test_unsigned_basic:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L352
 L307:
 L303:
@@ -439,10 +439,10 @@ L305:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L378
 L321:
 L317:

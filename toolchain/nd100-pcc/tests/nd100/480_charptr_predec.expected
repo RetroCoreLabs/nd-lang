@@ -1,10 +1,10 @@
 	.text
 	.globl _backward_copy
 _backward_copy:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L250
 L253:
 L249:
@@ -57,10 +57,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L264
 L267:
 L263:
@@ -87,11 +87,11 @@ L264:
 	stt ,b -10
 	stx ,b -9
 	saa 04		# opltype char con
-	sta ,b -59
+	sta ,b -20
 	ldd ,b -10
-	std ,b -61
+	std ,b -22
 	ldd ,b -8
-	std ,b -63
+	std ,b -24
 	jpl i [.word _backward_copy]
 	ldx ,b -11		# opltype oreg
 	ldt ,x 2		# umul

@@ -2,10 +2,10 @@
 	.text
 	.globl _small_func
 _small_func:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L250
 L253:
 L249:
@@ -69,16 +69,16 @@ L259:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L272
 L275:
 L271:
 L272:
 	saa 00		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _big_func]
 	sta ,b -7		# reg-mem int 
 	copy sa dt
@@ -92,7 +92,7 @@ L274:
 	jmp i [.word L273 ]
 L277:
 	saa 01		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _big_func]
 	sta ,b -7		# reg-mem int 
 	copy sa dt

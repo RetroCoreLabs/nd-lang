@@ -2,10 +2,10 @@
 	.text
 	.globl _fileno
 _fileno:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L256
 L259:
 L255:
@@ -36,10 +36,10 @@ L257:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 037 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 037
 	jmp L264
 L267:
 L263:
@@ -109,21 +109,21 @@ L264:
 	# reg-mem long
 	copy sb da
 	aaa -(016)
-	sta ,b -63
+	sta ,b -32
 	jpl i [.word _fileno]
 	copy sa dt
 	lda ,b -20
 	sub ,b -22
 	radd sa da
-	sta ,b -63
+	sta ,b -32
 	lda ,b -19
 	sub ,b -21
-	add ,b -63
+	add ,b -32
 	sta ,b -17		# reg-mem int 
-	sta ,b -60
+	sta ,b -29
 	ldd ,b -16
-	std ,b -62
-	stt ,b -63
+	std ,b -31
+	stt ,b -32
 	jpl i [.word _mywrite]
 	sta ,b -18		# reg-mem int 
 	ldt i [.word _written_fd]		# opltype name
@@ -163,10 +163,10 @@ L265:
 	jmp i [.word cret ]
 	.globl _mywrite
 _mywrite:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L280
 L283:
 L279:

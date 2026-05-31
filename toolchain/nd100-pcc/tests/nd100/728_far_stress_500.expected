@@ -2,10 +2,10 @@
 	.text
 	.globl _nop
 _nop:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L252
 L255:
 L251:
@@ -319,10 +319,10 @@ L326:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L328
 L285:
 L281:

@@ -1,10 +1,10 @@
 	.text
 	.globl _distance_sq
 _distance_sq:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L250
 L253:
 L249:
@@ -22,10 +22,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L258
 L261:
 L257:
@@ -39,9 +39,9 @@ L258:
 	copy sa dx
 	copy sa dd
 	lda ,x 0
-	sta ,b -63
+	sta ,b -18
 	lda ,x 1
-	sta ,b -62
+	sta ,b -17
 	jpl i [.word _distance_sq]
 	sta ,b -9		# reg-mem int 
 	jmp i [.word L259 ]

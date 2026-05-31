@@ -101,18 +101,20 @@ deflab(int label)
 }
 
 /*
- * Minimum frame size: runtime helpers use B-relative scratch:
- *   __ldiv/__lrem: B-43..B-50
- *   __lmul:        B-46..B-50
- *   cptr_norm:     B-60..B-62
- * AUTOINIT=992 (62 words) reserves B-1..B-62 for NNN, _ovno,
- * and runtime scratch.  User locals start at B-63 (Bug #106).
- * MIN_NNN=62 ensures runtime helpers (which now use stkcallpos-
- * relative scratch instead of fixed B-43..B-62) have room.
- * The max(maxargsz,8) guarantee in prologue reserves 8 words
- * below locals for __ldiv/__lrem/__lmul/FP staging (Bug #106).
+ * Frame size computation: NNN = p2maxautooff + max(maxargsz, 8).
+ *
+ * p2maxautooff = ipp_autos from pass1 = AUTOINIT/SZINT = 96/16 = 6
+ * for void functions with no locals (covering B-1..B-6: NNN, pad,
+ * far scratch x3, _ovno).  User locals grow from B-7 onward.
+ *
+ * The max(maxargsz, 8) guarantee reserves at least 8 words below
+ * locals for runtime helper scratch (__ldiv/__lrem/__lmul/FP staging).
+ * All helpers compute scratch via stkcallpos = B - (NNN + 1),
+ * reading NNN from B[-1] dynamically.  cptr_norm uses .comm (BSS).
+ *
+ * Minimum NNN with 0 locals, 0 call args: 6 + 8 = 14 words.
+ * No additional floor is needed (was MIN_NNN=62, removed).
  */
-#define MIN_NNN 62
 
 /*
  * Emit `op ,b N' (lda/sta/ldd/std/etc) with spill awareness.
@@ -242,8 +244,6 @@ prologue(struct interpass_prolog *ipp)
 		int argsz = maxargsz < 8 ? 8 : maxargsz;
 		actual_NNN = p2maxautooff + argsz;
 	}
-	if (actual_NNN < MIN_NNN)
-		actual_NNN = MIN_NNN;
 
 	spill_active = 0;
 	if (actual_NNN > 127) {
@@ -2643,9 +2643,8 @@ myreader(struct interpass *ipole)
 	 */
 	{
 		int initial_auto = p2env.epp->ipp_autos;
-		actual_NNN = initial_auto + maxargsz;
-		if (actual_NNN < MIN_NNN)
-			actual_NNN = MIN_NNN;
+		int argsz_est = maxargsz < 8 ? 8 : maxargsz;
+		actual_NNN = initial_auto + argsz_est;
 		/*
 		 * Also estimate spill growth from TEMPs.
 		 * Each TEMP may need ~2-3 words of stack

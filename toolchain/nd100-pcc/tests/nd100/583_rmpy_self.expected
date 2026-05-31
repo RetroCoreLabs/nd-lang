@@ -1,10 +1,10 @@
 	.text
 	.globl _square
 _square:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L252
 L255:
 L251:
@@ -22,16 +22,16 @@ L253:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L260
 L263:
 L259:
 L260:
 	saa 00		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _square]
 	skp da ueq 0
 	jmp i [.word L265 ]
@@ -42,7 +42,7 @@ L262:
 	jmp i [.word L261 ]
 L265:
 	saa 01		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _square]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -54,7 +54,7 @@ L264:
 	jmp i [.word L261 ]
 L267:
 	saa 02		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _square]
 	sat 04		# opltype char con
 	skp da ueq st
@@ -66,7 +66,7 @@ L266:
 	jmp i [.word L261 ]
 L269:
 	saa 07		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _square]
 	sat 061		# opltype char con
 	skp da ueq st
@@ -78,7 +78,7 @@ L268:
 	jmp i [.word L261 ]
 L271:
 	saa 0144		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _square]
 	ldt [.word 023420]		# opltype
 	skp da ueq st
@@ -90,7 +90,7 @@ L270:
 	jmp i [.word L261 ]
 L273:
 	saa 0375		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _square]
 	sat 011		# opltype char con
 	skp da ueq st
@@ -102,7 +102,7 @@ L272:
 	jmp i [.word L261 ]
 L275:
 	saa 0366		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _square]
 	sat 0144		# opltype char con
 	skp da ueq st

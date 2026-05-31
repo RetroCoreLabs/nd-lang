@@ -2,10 +2,10 @@
 	.text
 	.globl _myswap
 _myswap:
-	ldt [.word 076 ]
+	ldt [.word 024 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 024
 	jmp L254
 L257:
 L253:
@@ -59,10 +59,10 @@ L256:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 023 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 023
 	jmp L268
 L271:
 L267:
@@ -106,15 +106,15 @@ L268:
 	rinc dx
 	sbyt
 	saa 03		# opltype char con
-	sta ,b -59
+	sta ,b -16
 	ldt [.word _buf2]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -18
+	stx ,b -17
 	ldt [.word _buf1]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -20
+	stx ,b -19
 	jpl i [.word _myswap]
 	ldt [.word _buf1]
 	rclr dx

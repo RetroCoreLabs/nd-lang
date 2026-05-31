@@ -1,10 +1,10 @@
 	.text
 	.globl _counted_copy
 _counted_copy:
-	ldt [.word 076 ]
+	ldt [.word 023 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 023
 	jmp L250
 L255:
 L253:
@@ -52,10 +52,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 034 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 034
 	jmp L268
 L271:
 L267:
@@ -83,11 +83,11 @@ L268:
 	ldd ,b -14
 	std ,b -10
 	saa 03		# opltype char con
-	sta ,b -59
+	sta ,b -25
 	ldd ,b -8
-	std ,b -61
+	std ,b -27
 	ldd ,b -10
-	std ,b -63
+	std ,b -29
 	jpl i [.word _counted_copy]
 	ldt i [.word _dst]		# opltype name
 	lda [.word 040502]		# opltype
@@ -126,11 +126,11 @@ L275:
 	ldd ,b -20
 	std ,b -10
 	saa 01		# opltype char con
-	sta ,b -59
+	sta ,b -25
 	ldd ,b -8
-	std ,b -61
+	std ,b -27
 	ldd ,b -10
-	std ,b -63
+	std ,b -29
 	jpl i [.word _counted_copy]
 	ldt i [.word _dst]		# opltype name
 	lda [.word 040400]		# opltype

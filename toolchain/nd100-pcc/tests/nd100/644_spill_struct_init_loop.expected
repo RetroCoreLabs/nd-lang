@@ -298,18 +298,18 @@ _testdir:
 	.text
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L302
 L281:
 L277:
 L302:
 	saa 044		# opltype char con
-	sta ,b -62
+	sta ,b -15
 	lda [.word _testdir]		# opltype
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _test_namei_pattern]
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L279 ]

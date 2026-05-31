@@ -2,10 +2,10 @@
 	.text
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 023 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 023
 	jmp L252
 L255:
 L251:
@@ -64,7 +64,7 @@ L256:
 	jmp L258
 L258:
 	saa 01		# opltype char con
-	sta ,b -63
+	sta ,b -20
 	jpl i [.word _exit]
 L263:
 	ldt i [.word _digits]		# opltype name
@@ -74,7 +74,7 @@ L263:
 	jmp L260
 L260:
 	saa 02		# opltype char con
-	sta ,b -63
+	sta ,b -20
 	jpl i [.word _exit]
 L267:
 	ldt i [.word _digits+01]		# opltype name
@@ -84,7 +84,7 @@ L267:
 	jmp L262
 L262:
 	saa 03		# opltype char con
-	sta ,b -63
+	sta ,b -20
 	jpl i [.word _exit]
 L269:
 	ldt i [.word _digits+02]		# opltype name
@@ -94,7 +94,7 @@ L269:
 	jmp L264
 L264:
 	saa 04		# opltype char con
-	sta ,b -63
+	sta ,b -20
 	jpl i [.word _exit]
 L271:
 	lda [.word 030071 ]
@@ -151,7 +151,7 @@ L268:
 	jmp L270
 L270:
 	saa 05		# opltype char con
-	sta ,b -63
+	sta ,b -20
 	jpl i [.word _exit]
 L279:
 	ldt i [.word _digits]		# opltype name
@@ -161,7 +161,7 @@ L279:
 	jmp L272
 L272:
 	saa 06		# opltype char con
-	sta ,b -63
+	sta ,b -20
 	jpl i [.word _exit]
 L281:
 	ldt i [.word _digits+01]		# opltype name
@@ -171,7 +171,7 @@ L281:
 	jmp L274
 L274:
 	saa 07		# opltype char con
-	sta ,b -63
+	sta ,b -20
 	jpl i [.word _exit]
 L283:
 	ldt i [.word _digits+02]		# opltype name
@@ -181,7 +181,7 @@ L283:
 	jmp L276
 L276:
 	saa 010		# opltype char con
-	sta ,b -63
+	sta ,b -20
 	jpl i [.word _exit]
 L285:
 	ldt i [.word _digits+03]		# opltype name
@@ -191,7 +191,7 @@ L285:
 	jmp L278
 L278:
 	saa 011		# opltype char con
-	sta ,b -63
+	sta ,b -20
 	jpl i [.word _exit]
 L287:
 	ldt i [.word _digits+04]		# opltype name
@@ -201,7 +201,7 @@ L287:
 	jmp L280
 L280:
 	saa 012		# opltype char con
-	sta ,b -63
+	sta ,b -20
 	jpl i [.word _exit]
 L289:
 	lda [.word 0253 ]
@@ -258,7 +258,7 @@ L284:
 	jmp L286
 L286:
 	saa 013		# opltype char con
-	sta ,b -63
+	sta ,b -20
 	jpl i [.word _exit]
 L297:
 	ldt i [.word _digits]		# opltype name
@@ -268,7 +268,7 @@ L297:
 	jmp L288
 L288:
 	saa 014		# opltype char con
-	sta ,b -63
+	sta ,b -20
 	jpl i [.word _exit]
 L299:
 	ldt i [.word _digits+01]		# opltype name
@@ -278,11 +278,11 @@ L299:
 	jmp L290
 L290:
 	saa 015		# opltype char con
-	sta ,b -63
+	sta ,b -20
 	jpl i [.word _exit]
 L301:
 	saa 025		# opltype char con
-	sta ,b -63
+	sta ,b -20
 	jpl i [.word _exit]
 L253:
 	jmp i [.word cret ]

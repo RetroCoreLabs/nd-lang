@@ -2,10 +2,10 @@
 	.text
 	.globl _uiomove
 _uiomove:
-	ldt [.word 076 ]
+	ldt [.word 033 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 033
 	jmp L254
 L257:
 L253:
@@ -54,26 +54,26 @@ L258:
 	jmp L260
 L260:
 	lda ,b -7		# opltype oreg
-	sta ,b -59
+	sta ,b -24
 	ldx ,b 5		# opltype oreg
 	ldt ,x 0
 	ldx ,x 1	# umul charptr
-	stt ,b -61
-	stx ,b -60
+	stt ,b -26
+	stx ,b -25
 	ldd ,b 2
-	std ,b -63
+	std ,b -28
 	jpl i [.word _copyout]
 	jmp i [.word L265 ]
 L263:
 	lda ,b -7		# opltype oreg
-	sta ,b -59
+	sta ,b -24
 	ldd ,b 2
-	std ,b -61
+	std ,b -26
 	ldx ,b 5		# opltype oreg
 	ldt ,x 0
 	ldx ,x 1	# umul charptr
-	stt ,b -63
-	stx ,b -62
+	stt ,b -28
+	stx ,b -27
 	jpl i [.word _copyin]
 L261:
 L265:
@@ -101,10 +101,10 @@ L255:
 	jmp i [.word cret ]
 	.globl _copyout
 _copyout:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L268
 L271:
 L267:
@@ -116,10 +116,10 @@ L269:
 	jmp i [.word cret ]
 	.globl _copyin
 _copyin:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L274
 L277:
 L273:
@@ -131,10 +131,10 @@ L275:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L282
 L285:
 L281:
@@ -148,18 +148,18 @@ L282:
 	saa 05		# opltype char con
 	sta ,b -12		# reg-mem int 
 	saa 00		# opltype char con
-	sta ,b -59
+	sta ,b -20
 	copy sb da
 	aaa -(016)
-	sta ,b -60
+	sta ,b -21
 	saa 012		# opltype char con
-	sta ,b -61
+	sta ,b -22
 	rclr dx
 	copy sb dt
 	saa 026		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -24
+	stx ,b -23
 	jpl i [.word _uiomove]
 	skp da ueq 0
 	jmp i [.word L287 ]

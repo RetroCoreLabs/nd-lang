@@ -26,10 +26,10 @@ L279:
 	.text
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 035 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 035
 	jmp L260
 L263:
 L259:

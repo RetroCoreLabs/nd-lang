@@ -216,20 +216,20 @@ L290:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L292
 L273:
 L269:
 L292:
 	saa 05		# opltype char con
-	sta ,b -61
+	sta ,b -15
 	ldt [.word L275]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -17
+	stx ,b -16
 	jpl i [.word _test]
 	sta ,b -7		# reg-mem int 
 	copy sa dt

@@ -2,10 +2,10 @@
 	.text
 	.globl _test_greater
 _test_greater:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L254
 L257:
 L253:
@@ -137,10 +137,10 @@ L255:
 	jmp i [.word cret ]
 	.globl _test_equal
 _test_equal:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L288
 L273:
 L269:
@@ -302,10 +302,10 @@ L271:
 	jmp i [.word cret ]
 	.globl _test_less
 _test_less:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L330
 L291:
 L287:
@@ -437,10 +437,10 @@ L289:
 	jmp i [.word cret ]
 	.globl _test_boundary
 _test_boundary:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L364
 L307:
 L303:
@@ -572,10 +572,10 @@ L305:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L398
 L323:
 L319:

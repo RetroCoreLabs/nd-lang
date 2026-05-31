@@ -2,10 +2,10 @@
 	.text
 	.globl _test_reverse_walk
 _test_reverse_walk:
-	ldt [.word 076 ]
+	ldt [.word 030 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 030
 	jmp L252
 L255:
 L251:
@@ -102,10 +102,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L274
 L277:
 L273:

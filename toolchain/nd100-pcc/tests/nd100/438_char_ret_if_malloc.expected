@@ -2,10 +2,10 @@
 	.text
 	.globl _chkid
 _chkid:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L254
 L257:
 L253:
@@ -34,25 +34,25 @@ L255:
 	jmp i [.word cret ]
 	.globl _test
 _test:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L266
 L269:
 L265:
 L266:
 	ldd ,b 2
-	std ,b -63
+	std ,b -17
 	jpl i [.word _chkid]
 	skp da ueq 0
 	jmp i [.word L271 ]
 	jmp L268
 L268:
 	ldd ,b 2
-	std ,b -63
+	std ,b -17
 	jpl i [.word _length]
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _malloc]
 	copy st da
 	copy sx dd
@@ -69,18 +69,18 @@ L267:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L276
 L279:
 L275:
 L276:
 	ldt [.word L281]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -17
+	stx ,b -16
 	jpl i [.word _test]
 	sta ,b -7		# reg-mem int 
 	skp da eql 0
@@ -93,8 +93,8 @@ L278:
 L283:
 	ldt [.word L285]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -17
+	stx ,b -16
 	jpl i [.word _test]
 	sta ,b -7		# reg-mem int 
 	skp da ueq 0
@@ -112,10 +112,10 @@ L277:
 	jmp i [.word cret ]
 	.globl _length
 _length:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L290
 L293:
 L289:
@@ -152,10 +152,10 @@ L291:
 	.comm L307,01
 	.globl _malloc
 _malloc:
-	ldt [.word 076 ]
+	ldt [.word 024 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 024
 	jmp L300
 L303:
 L299:

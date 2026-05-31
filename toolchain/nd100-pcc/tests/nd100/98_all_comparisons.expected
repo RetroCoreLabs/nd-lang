@@ -1,10 +1,10 @@
 	.text
 	.globl _test_eq
 _test_eq:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L250
 L253:
 L249:
@@ -29,10 +29,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _test_ne
 _test_ne:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L262
 L265:
 L261:
@@ -57,10 +57,10 @@ L263:
 	jmp i [.word cret ]
 	.globl _test_lt
 _test_lt:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L274
 L277:
 L273:
@@ -82,10 +82,10 @@ L275:
 	jmp i [.word cret ]
 	.globl _test_gt
 _test_gt:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L284
 L287:
 L283:
@@ -107,10 +107,10 @@ L285:
 	jmp i [.word cret ]
 	.globl _test_le
 _test_le:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L294
 L297:
 L293:
@@ -132,10 +132,10 @@ L295:
 	jmp i [.word cret ]
 	.globl _test_ge
 _test_ge:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L304
 L307:
 L303:
@@ -157,60 +157,60 @@ L305:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L314
 L317:
 L313:
 L314:
 	saa 05		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	saa 05		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _test_eq]
 	sta ,b -7		# reg-mem int 
 	saa 04		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	saa 03		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _test_ne]
 	copy sa dt
 	lda ,b -7		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -7		# reg-mem int 
 	saa 03		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	saa 02		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _test_lt]
 	copy sa dt
 	lda ,b -7		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -7		# reg-mem int 
 	saa 02		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	saa 05		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _test_gt]
 	copy sa dt
 	lda ,b -7		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -7		# reg-mem int 
 	saa 03		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	saa 03		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _test_le]
 	copy sa dt
 	lda ,b -7		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -7		# reg-mem int 
 	saa 04		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	saa 04		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _test_ge]
 	copy sa dt
 	lda ,b -7		# opltype oreg

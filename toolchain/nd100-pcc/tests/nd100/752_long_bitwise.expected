@@ -2,10 +2,10 @@
 	.text
 	.globl _test_and
 _test_and:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L256
 L259:
 L255:
@@ -187,10 +187,10 @@ L257:
 	jmp i [.word cret ]
 	.globl _test_or
 _test_or:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L296
 L277:
 L273:
@@ -345,10 +345,10 @@ L275:
 	jmp i [.word cret ]
 	.globl _test_xor
 _test_xor:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L334
 L293:
 L289:
@@ -530,10 +530,10 @@ L291:
 	jmp i [.word cret ]
 	.globl _test_not
 _test_not:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L374
 L311:
 L307:
@@ -652,10 +652,10 @@ L309:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L404
 L327:
 L323:

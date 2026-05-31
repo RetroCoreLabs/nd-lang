@@ -2,10 +2,10 @@
 	.text
 	.globl _tlt
 _tlt:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L250
 L253:
 L249:
@@ -50,10 +50,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _tle
 _tle:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L262
 L265:
 L261:
@@ -98,10 +98,10 @@ L263:
 	jmp i [.word cret ]
 	.globl _tgt
 _tgt:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L274
 L277:
 L273:
@@ -146,10 +146,10 @@ L275:
 	jmp i [.word cret ]
 	.globl _tge
 _tge:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L286
 L289:
 L285:
@@ -194,10 +194,10 @@ L287:
 	jmp i [.word cret ]
 	.globl _teq
 _teq:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L298
 L301:
 L297:
@@ -240,10 +240,10 @@ L299:
 	jmp i [.word cret ]
 	.globl _tne
 _tne:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L310
 L313:
 L309:
@@ -286,10 +286,10 @@ L311:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L322
 L325:
 L321:
@@ -306,11 +306,11 @@ L322:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _tlt]
 	skp da ueq 0
 	jmp i [.word L327 ]
@@ -324,11 +324,11 @@ L327:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _tle]
 	skp da ueq 0
 	jmp i [.word L329 ]
@@ -342,11 +342,11 @@ L329:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _tgt]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -361,11 +361,11 @@ L331:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _tge]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -380,11 +380,11 @@ L333:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _teq]
 	skp da ueq 0
 	jmp i [.word L335 ]
@@ -398,11 +398,11 @@ L335:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _tne]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -423,11 +423,11 @@ L337:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _tlt]
 	skp da ueq 0
 	jmp i [.word L339 ]
@@ -441,11 +441,11 @@ L339:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _tle]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -460,11 +460,11 @@ L341:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _tgt]
 	skp da ueq 0
 	jmp i [.word L343 ]
@@ -478,11 +478,11 @@ L343:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _tge]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -497,11 +497,11 @@ L345:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _teq]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -516,11 +516,11 @@ L347:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _tne]
 	skp da ueq 0
 	jmp i [.word L349 ]
@@ -540,11 +540,11 @@ L349:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _tlt]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -559,11 +559,11 @@ L351:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _tle]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -578,11 +578,11 @@ L353:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _tgt]
 	skp da ueq 0
 	jmp i [.word L355 ]
@@ -596,11 +596,11 @@ L355:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _tge]
 	skp da ueq 0
 	jmp i [.word L357 ]
@@ -614,11 +614,11 @@ L357:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _teq]
 	skp da ueq 0
 	jmp i [.word L359 ]
@@ -632,11 +632,11 @@ L359:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _tne]
 	sat 01		# opltype char con
 	skp da ueq st

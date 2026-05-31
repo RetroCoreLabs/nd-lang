@@ -1,10 +1,10 @@
 	.text
 	.globl _first_mismatch
 _first_mismatch:
-	ldt [.word 076 ]
+	ldt [.word 024 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 024
 	jmp L250
 L253:
 L249:
@@ -74,10 +74,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 032 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 032
 	jmp L266
 L269:
 L265:
@@ -94,9 +94,9 @@ L266:
 	ldd ,b -12
 	std ,b -8
 	saa 04		# opltype char con
-	sta ,b -61
+	sta ,b -25
 	ldd ,b -8
-	std ,b -63
+	std ,b -27
 	jpl i [.word _first_mismatch]
 	sta ,b -9		# reg-mem int 
 	copy sa dt
@@ -121,9 +121,9 @@ L271:
 	ldd ,b -16
 	std ,b -8
 	saa 04		# opltype char con
-	sta ,b -61
+	sta ,b -25
 	ldd ,b -8
-	std ,b -63
+	std ,b -27
 	jpl i [.word _first_mismatch]
 	sta ,b -9		# reg-mem int 
 	copy sa dt
@@ -148,9 +148,9 @@ L273:
 	ldd ,b -18
 	std ,b -8
 	saa 04		# opltype char con
-	sta ,b -61
+	sta ,b -25
 	ldd ,b -8
-	std ,b -63
+	std ,b -27
 	jpl i [.word _first_mismatch]
 	sta ,b -9		# reg-mem int 
 	skp da ueq 0

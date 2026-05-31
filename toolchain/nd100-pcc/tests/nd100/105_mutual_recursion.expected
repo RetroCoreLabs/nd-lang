@@ -1,10 +1,10 @@
 	.text
 	.globl _is_even
 _is_even:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L252
 L255:
 L251:
@@ -20,7 +20,7 @@ L254:
 L257:
 	lda ,b 2		# opltype oreg
 	aaa -(01)
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _is_odd]
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L253 ]
@@ -29,10 +29,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _is_odd
 _is_odd:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L260
 L263:
 L259:
@@ -47,7 +47,7 @@ L262:
 L265:
 	lda ,b 2		# opltype oreg
 	aaa -(01)
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _is_even]
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L261 ]
@@ -56,16 +56,16 @@ L261:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L270
 L273:
 L269:
 L270:
 	saa 012		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _is_even]
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L271 ]

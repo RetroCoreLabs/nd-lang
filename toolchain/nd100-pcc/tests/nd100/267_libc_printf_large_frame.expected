@@ -47,10 +47,10 @@ L255:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L270
 L273:
 L269:
@@ -64,11 +64,11 @@ L270:
 	jmp L272
 L272:
 	saa 01		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _exit]
 L275:
 	saa 00		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _exit]
 L271:
 	jmp i [.word cret ]

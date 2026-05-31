@@ -2,10 +2,10 @@
 	.text
 	.globl _make_long
 _make_long:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L250
 L253:
 L249:
@@ -46,10 +46,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _nop
 _nop:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L260
 L263:
 L259:
@@ -281,10 +281,10 @@ L269:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L306
 L287:
 L283:

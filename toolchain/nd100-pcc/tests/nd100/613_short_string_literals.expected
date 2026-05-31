@@ -2,10 +2,10 @@
 	.text
 	.globl _get_x
 _get_x:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L250
 L253:
 L249:
@@ -26,10 +26,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _get_y
 _get_y:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L260
 L263:
 L259:
@@ -50,10 +50,10 @@ L261:
 	jmp i [.word cret ]
 	.globl _get_z
 _get_z:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L270
 L273:
 L269:
@@ -74,10 +74,10 @@ L271:
 	jmp i [.word cret ]
 	.globl _get_long
 _get_long:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L280
 L283:
 L279:
@@ -98,10 +98,10 @@ L281:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L290
 L293:
 L289:

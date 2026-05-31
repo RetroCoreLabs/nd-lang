@@ -2,10 +2,10 @@
 	.text
 	.globl _readone
 _readone:
-	ldt [.word 076 ]
+	ldt [.word 025 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 025
 	jmp L250
 L253:
 L249:
@@ -54,10 +54,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 037 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 037
 	jmp L262
 L265:
 L261:
@@ -236,22 +236,22 @@ L262:
 	sta ,b -18		# reg-mem int 
 	copy sb da
 	aaa -(022)
-	sta ,b -63
+	sta ,b -32
 	jpl i [.word _readone]
 	sta ,b -19		# reg-mem int 
 	copy sb da
 	aaa -(022)
-	sta ,b -63
+	sta ,b -32
 	jpl i [.word _readone]
 	sta ,b -20		# reg-mem int 
 	copy sb da
 	aaa -(022)
-	sta ,b -63
+	sta ,b -32
 	jpl i [.word _readone]
 	sta ,b -21		# reg-mem int 
 	copy sb da
 	aaa -(022)
-	sta ,b -63
+	sta ,b -32
 	jpl i [.word _readone]
 	sta ,b -22		# reg-mem int 
 	ldt ,b -19		# opltype oreg

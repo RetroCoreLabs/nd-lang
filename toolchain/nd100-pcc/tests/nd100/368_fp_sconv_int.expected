@@ -2,10 +2,10 @@
 	.text
 	.globl _test_itod
 _test_itod:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L254
 L257:
 L253:
@@ -20,10 +20,10 @@ L256:
 	jmp i [.word cret ]
 	.globl _test_dtoi
 _test_dtoi:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L262
 L265:
 L261:
@@ -62,16 +62,16 @@ L295:
 	.word 00
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 035 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 035
 	jmp L270
 L273:
 L269:
 L270:
 	saa 052		# opltype char con
-	sta ,b -63
+	sta ,b -30
 	jpl i [.word _test_itod]
 	ldf i [.word L277]		# fp load name
 	jmp L272
@@ -116,7 +116,7 @@ L279:
 	ldf i [.word L283]		# fp load name
 	jmp L286
 L286:
-	stf ,b -63
+	stf ,b -30
 	jpl i [.word _test_dtoi]
 	ldt i [.word _glob_i]		# opltype name
 	saa 07		# opltype char con
@@ -129,7 +129,7 @@ L288:
 	jmp i [.word L271 ]
 L285:
 	saa 0366		# opltype char con
-	sta ,b -63
+	sta ,b -30
 	jpl i [.word _test_itod]
 	ldf i [.word L289]		# fp load name
 	jmp L290
@@ -174,7 +174,7 @@ L291:
 	ldf i [.word L295]		# fp load name
 	jmp L304
 L304:
-	stf ,b -63
+	stf ,b -30
 	jpl i [.word _test_dtoi]
 	ldt i [.word _glob_i]		# opltype name
 	saa 0143		# opltype char con

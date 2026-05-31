@@ -2,10 +2,10 @@
 	.text
 	.globl _my_strlen
 _my_strlen:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L250
 L253:
 L249:
@@ -39,10 +39,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _my_streq
 _my_streq:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L262
 L267:
 L265:
@@ -93,18 +93,18 @@ L263:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L276
 L279:
 L275:
 L276:
 	ldt [.word L283]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -18
+	stx ,b -17
 	jpl i [.word _my_strlen]
 	skp da ueq 0
 	jmp i [.word L281 ]
@@ -116,8 +116,8 @@ L278:
 L281:
 	ldt [.word L287]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -18
+	stx ,b -17
 	jpl i [.word _my_strlen]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -130,8 +130,8 @@ L280:
 L285:
 	ldt [.word L291]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -18
+	stx ,b -17
 	jpl i [.word _my_strlen]
 	sat 02		# opltype char con
 	skp da ueq st
@@ -144,8 +144,8 @@ L282:
 L289:
 	ldt [.word L295]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -18
+	stx ,b -17
 	jpl i [.word _my_strlen]
 	sat 05		# opltype char con
 	skp da ueq st
@@ -191,12 +191,12 @@ L288:
 L301:
 	ldt [.word L305]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -16
+	stx ,b -15
 	ldt [.word L305]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -18
+	stx ,b -17
 	jpl i [.word _my_streq]
 	skp da eql 0
 	jmp i [.word L303 ]
@@ -208,12 +208,12 @@ L290:
 L303:
 	ldt [.word L309]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -16
+	stx ,b -15
 	ldt [.word L305]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -18
+	stx ,b -17
 	jpl i [.word _my_streq]
 	skp da ueq 0
 	jmp i [.word L307 ]

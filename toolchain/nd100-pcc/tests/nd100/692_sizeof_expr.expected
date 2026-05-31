@@ -2,10 +2,10 @@
 	.text
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 034 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 034
 	jmp L256
 L259:
 L255:

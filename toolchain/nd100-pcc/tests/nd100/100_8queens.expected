@@ -1,10 +1,10 @@
 	.text
 	.globl _queens
 _queens:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L260
 L263:
 L259:
@@ -81,7 +81,7 @@ L270:
 L273:
 	lda ,b 2		# opltype oreg
 	aaa 01
-	sta ,b -63
+	sta ,b -18
 	jpl i [.word _queens]
 L275:
 	ldx [.word _rows]		# opltype
@@ -116,10 +116,10 @@ L267:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L280
 L283:
 L279:
@@ -173,7 +173,7 @@ L291:
 	jmp i [.word L295 ]
 L293:
 	saa 00		# opltype char con
-	sta ,b -63
+	sta ,b -19
 	jpl i [.word _queens]
 	lda i [.word _count]		# opltype name
 	sta ,b -10		# reg-mem int 

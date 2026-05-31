@@ -2,10 +2,10 @@
 	.text
 	.globl _truncates_exact
 _truncates_exact:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L254
 L257:
 L253:
@@ -63,10 +63,10 @@ L273:
 	.word 00
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L266
 L269:
 L265:
@@ -74,7 +74,7 @@ L266:
 	ldf i [.word L273]		# fp load name
 	jmp L268
 L268:
-	stf ,b -63
+	stf ,b -16
 	jpl i [.word _truncates_exact]
 	sat 01		# opltype char con
 	skp da ueq st

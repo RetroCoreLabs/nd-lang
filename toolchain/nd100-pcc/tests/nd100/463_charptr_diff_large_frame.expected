@@ -1,10 +1,10 @@
 	.text
 	.globl _write
 _write:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L256
 L259:
 L255:
@@ -24,10 +24,10 @@ L257:
 	jmp i [.word cret ]
 	.globl _fstat
 _fstat:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L264
 L267:
 L263:
@@ -40,10 +40,10 @@ L265:
 	jmp i [.word cret ]
 	.globl _isatty
 _isatty:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L272
 L275:
 L271:
@@ -55,10 +55,10 @@ L273:
 	jmp i [.word cret ]
 	.globl _malloc
 _malloc:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L280
 L283:
 L279:
@@ -512,10 +512,10 @@ L289:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 033 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 033
 	jmp L328
 L331:
 L327:
@@ -571,10 +571,10 @@ L337:
 L334:
 	copy sb da
 	aaa -(016)
-	sta ,b -62
+	sta ,b -27
 	lda ,b -15		# opltype oreg
 	aaa 0101
-	sta ,b -63
+	sta ,b -28
 	jpl i [.word _real_flsbuf]
 L333:
 	lda ,b -15		# opltype oreg
@@ -586,9 +586,9 @@ L333:
 L335:
 	copy sb da
 	aaa -(016)
-	sta ,b -62
+	sta ,b -27
 	saa 012		# opltype char con
-	sta ,b -63
+	sta ,b -28
 	jpl i [.word _real_flsbuf]
 	ldt i [.word _write_n]		# opltype name
 	saa 015		# opltype char con

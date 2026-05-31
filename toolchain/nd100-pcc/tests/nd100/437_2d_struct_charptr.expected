@@ -2,10 +2,10 @@
 	.text
 	.globl _fill_table
 _fill_table:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L254
 L257:
 L253:
@@ -85,10 +85,10 @@ L261:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 030 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 030
 	jmp L274
 L277:
 L273:

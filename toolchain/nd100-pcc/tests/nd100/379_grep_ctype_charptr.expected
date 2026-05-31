@@ -2,10 +2,10 @@
 	.text
 	.globl _is_lower
 _is_lower:
-	ldt [.word 076 ]
+	ldt [.word 023 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 023
 	jmp L250
 L253:
 L249:

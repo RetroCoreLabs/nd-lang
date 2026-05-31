@@ -3,10 +3,10 @@
 	.text
 	.globl _ret_charptr
 _ret_charptr:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L256
 L259:
 L255:
@@ -28,10 +28,10 @@ L257:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 025 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 025
 	jmp L266
 L269:
 L265:

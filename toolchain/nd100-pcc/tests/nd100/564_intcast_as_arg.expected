@@ -1,10 +1,10 @@
 	.text
 	.globl _double_it
 _double_it:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L252
 L255:
 L251:
@@ -18,10 +18,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _sum
 _sum:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L260
 L263:
 L259:
@@ -36,10 +36,10 @@ L261:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 057 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 057
 	jmp L268
 L271:
 L267:
@@ -56,7 +56,7 @@ L268:
 	lda ,b -14
 	sha zin 01
 	add ,b -13
-	sta ,b -63
+	sta ,b -48
 	jpl i [.word _double_it]
 	sta ,b -9		# reg-mem int 
 	ldd ,b -8
@@ -87,11 +87,11 @@ L273:
 	lda ,b -20
 	sha zin 01
 	add ,b -19
-	sta ,b -62
+	sta ,b -47
 	lda ,b -18
 	sha zin 01
 	add ,b -17
-	sta ,b -63
+	sta ,b -48
 	jpl i [.word _sum]
 	sta ,b -9		# reg-mem int 
 	ldd ,b -8
@@ -134,11 +134,11 @@ L275:
 	lda ,b -28
 	sha zin 01
 	add ,b -27
-	sta ,b -62
+	sta ,b -47
 	lda ,b -26
 	sha zin 01
 	add ,b -25
-	sta ,b -63
+	sta ,b -48
 	jpl i [.word _sum]
 	sta ,b -9		# reg-mem int 
 	ldd ,b -8

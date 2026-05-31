@@ -2,10 +2,10 @@
 	.text
 	.globl _verify_write_read
 _verify_write_read:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L252
 L255:
 L251:
@@ -17,10 +17,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 023 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 023
 	jmp L266
 L269:
 L265:
@@ -38,16 +38,16 @@ L268:
 	sta ,b -10		# reg-mem int 
 	ldt [.word L273]
 	rclr dx
-	stt ,b -59
-	stx ,b -58
+	stt ,b -16
+	stx ,b -15
 	saa 010		# opltype char con
-	sta ,b -60
+	sta ,b -17
 	lda [.word _pat_alpha]		# opltype
-	sta ,b -61
+	sta ,b -18
 	ldt [.word L271]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -20
+	stx ,b -19
 	jpl i [.word _verify_write_read]
 	ldt i [.word _wbuf_val]		# opltype name
 	saa 0144		# opltype char con
@@ -61,16 +61,16 @@ L270:
 L275:
 	ldt [.word L279]
 	rclr dx
-	stt ,b -59
-	stx ,b -58
+	stt ,b -16
+	stx ,b -15
 	saa 010		# opltype char con
-	sta ,b -60
+	sta ,b -17
 	lda [.word _pat_zeros]		# opltype
-	sta ,b -61
+	sta ,b -18
 	ldt [.word L277]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -20
+	stx ,b -19
 	jpl i [.word _verify_write_read]
 	ldt i [.word _wbuf_val]		# opltype name
 	lda [.word 0310]
@@ -87,16 +87,16 @@ L274:
 L281:
 	ldt [.word L285]
 	rclr dx
-	stt ,b -59
-	stx ,b -58
+	stt ,b -16
+	stx ,b -15
 	saa 010		# opltype char con
-	sta ,b -60
+	sta ,b -17
 	lda [.word _pat_ones]		# opltype
-	sta ,b -61
+	sta ,b -18
 	ldt [.word L283]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -20
+	stx ,b -19
 	jpl i [.word _verify_write_read]
 	ldt i [.word _wbuf_val]		# opltype name
 	lda [.word 0454]		# opltype
@@ -110,17 +110,17 @@ L276:
 L287:
 	ldt [.word L291]
 	rclr dx
-	stt ,b -59
-	stx ,b -58
+	stt ,b -16
+	stx ,b -15
 	saa 010		# opltype char con
-	sta ,b -60
+	sta ,b -17
 	copy sb da
 	aaa -(012)
-	sta ,b -61
+	sta ,b -18
 	ldt [.word L289]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -20
+	stx ,b -19
 	jpl i [.word _verify_write_read]
 	ldt i [.word _wbuf_val]		# opltype name
 	lda [.word 0620]		# opltype

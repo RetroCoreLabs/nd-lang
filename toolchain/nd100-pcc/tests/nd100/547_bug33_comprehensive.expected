@@ -1,10 +1,10 @@
 	.text
 	.globl _byte_at
 _byte_at:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L252
 L255:
 L251:
@@ -20,10 +20,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 024 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 024
 	jmp L260
 L263:
 L259:
@@ -177,8 +177,8 @@ L287:
 	ldt [.word _arr+01]
 	saa 01
 	copy sa dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -21
+	stx ,b -20
 	jpl i [.word _byte_at]
 	sat 0104		# opltype char con
 	skp da ueq st
@@ -191,8 +191,8 @@ L278:
 L289:
 	ldt [.word _arr+05]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -21
+	stx ,b -20
 	jpl i [.word _byte_at]
 	sat 0113		# opltype char con
 	skp da ueq st

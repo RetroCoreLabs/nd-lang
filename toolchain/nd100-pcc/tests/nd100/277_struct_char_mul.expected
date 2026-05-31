@@ -2,10 +2,10 @@
 	.text
 	.globl _test3
 _test3:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L254
 L257:
 L253:
@@ -33,10 +33,10 @@ L255:
 	jmp i [.word cret ]
 	.globl _test4
 _test4:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L262
 L265:
 L261:
@@ -64,10 +64,10 @@ L263:
 	jmp i [.word cret ]
 	.globl _set3
 _set3:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L270
 L273:
 L269:
@@ -96,10 +96,10 @@ L271:
 	jmp i [.word cret ]
 	.globl _set4
 _set4:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L278
 L281:
 L277:
@@ -128,41 +128,41 @@ L279:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L286
 L289:
 L285:
 L286:
 	saa 012		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	saa 00		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _set3]
 	saa 024		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	saa 01		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _set3]
 	saa 036		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	saa 02		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _set3]
 	saa 050		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	saa 00		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _set4]
 	saa 062		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	saa 03		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _set4]
 	saa 00		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _test3]
 	sta ,b -7		# reg-mem int 
 	copy sa dt
@@ -176,7 +176,7 @@ L288:
 	jmp i [.word L287 ]
 L291:
 	saa 01		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _test3]
 	sta ,b -7		# reg-mem int 
 	copy sa dt
@@ -190,7 +190,7 @@ L290:
 	jmp i [.word L287 ]
 L293:
 	saa 02		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _test3]
 	sta ,b -7		# reg-mem int 
 	copy sa dt
@@ -204,7 +204,7 @@ L292:
 	jmp i [.word L287 ]
 L295:
 	saa 00		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _test4]
 	sta ,b -7		# reg-mem int 
 	copy sa dt
@@ -218,7 +218,7 @@ L294:
 	jmp i [.word L287 ]
 L297:
 	saa 03		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _test4]
 	sta ,b -7		# reg-mem int 
 	copy sa dt

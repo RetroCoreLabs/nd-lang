@@ -2,10 +2,10 @@
 	.text
 	.globl _test
 _test:
-	ldt [.word 076 ]
+	ldt [.word 024 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 024
 	jmp L254
 L257:
 L253:
@@ -36,10 +36,10 @@ L255:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L262
 L265:
 L261:

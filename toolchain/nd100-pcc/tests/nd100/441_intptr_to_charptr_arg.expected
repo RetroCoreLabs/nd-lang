@@ -2,10 +2,10 @@
 	.text
 	.globl _my_bcopy
 _my_bcopy:
-	ldt [.word 076 ]
+	ldt [.word 025 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 025
 	jmp L250
 L253:
 L249:
@@ -46,10 +46,10 @@ L257:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L266
 L269:
 L265:
@@ -64,11 +64,11 @@ L268:
 	stz i [.word _dst]		# 0->mem int
 	stz i [.word _dst+01]		# 0->mem int
 	saa 04		# opltype char con
-	sta ,b -61
+	sta ,b -14
 	lda [.word _dst]		# opltype
-	sta ,b -62
+	sta ,b -15
 	lda [.word _src]		# opltype
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _my_bcopy]
 	ldt i [.word _dst]		# opltype name
 	saa 0144		# opltype char con

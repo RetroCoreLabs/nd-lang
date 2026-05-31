@@ -2,10 +2,10 @@
 	.text
 	.globl _callee
 _callee:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L250
 L253:
 L249:
@@ -92,10 +92,10 @@ L259:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L272
 L275:
 L271:
@@ -104,7 +104,7 @@ L272:
 	sta ,b -7		# reg-mem int 
 	copy sb da
 	aaa -(07)
-	sta ,b -63
+	sta ,b -18
 	jpl i [.word _large_caller]
 	sta ,b -8		# reg-mem int 
 	copy sa dt

@@ -2,10 +2,10 @@
 	.text
 	.globl _setpte
 _setpte:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L254
 L257:
 L253:
@@ -22,10 +22,10 @@ L255:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L262
 L265:
 L261:
@@ -44,13 +44,13 @@ L264:
 	lda ,b -8		# opltype oreg
 	ldt ,b -7		# opltype oreg
 	radd st da	# opsimp
-	sta ,b -60
+	sta ,b -16
 	lda [.word 0160000]		# opltype
-	sta ,b -61
+	sta ,b -17
 	lda ,b -7		# opltype oreg
-	sta ,b -62
+	sta ,b -18
 	saa 01		# opltype char con
-	sta ,b -63
+	sta ,b -19
 	jpl i [.word _setpte]
 L267:
 	lda ,b -7		# opltype oreg

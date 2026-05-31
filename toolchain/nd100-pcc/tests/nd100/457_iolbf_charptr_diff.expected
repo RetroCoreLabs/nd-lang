@@ -1,10 +1,10 @@
 	.text
 	.globl _write
 _write:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L254
 L257:
 L253:
@@ -19,10 +19,10 @@ L255:
 	jmp i [.word cret ]
 	.globl _flsbuf
 _flsbuf:
-	ldt [.word 076 ]
+	ldt [.word 037 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 037
 	jmp L262
 L265:
 L261:
@@ -68,16 +68,16 @@ L262:
 	lda ,b -18
 	sub ,b -20
 	radd sa da
-	sta ,b -63
+	sta ,b -32
 	lda ,b -17
 	sub ,b -19
-	add ,b -63
+	add ,b -32
 	sta ,b -10		# reg-mem int 
-	sta ,b -60
+	sta ,b -29
 	ldd ,b -8
-	std ,b -62
+	std ,b -31
 	saa 01		# opltype char con
-	sta ,b -63
+	sta ,b -32
 	jpl i [.word _write]
 	sta ,b -9		# reg-mem int 
 	ldd ,b -8
@@ -94,10 +94,10 @@ L263:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L270
 L273:
 L269:
@@ -136,9 +136,9 @@ L270:
 	sbyt
 	copy sb da
 	aaa -(016)
-	sta ,b -62
+	sta ,b -23
 	saa 0101		# opltype char con
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _flsbuf]
 	ldt i [.word _last_n]		# opltype name
 	saa 01		# opltype char con

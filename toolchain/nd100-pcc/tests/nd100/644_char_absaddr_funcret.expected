@@ -2,10 +2,10 @@
 	.text
 	.globl _get_error
 _get_error:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L250
 L253:
 L249:
@@ -18,10 +18,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _check_error
 _check_error:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L258
 L261:
 L257:
@@ -61,10 +61,10 @@ L259:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 026 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 026
 	jmp L266
 L269:
 L265:

@@ -2,10 +2,10 @@
 	.text
 	.globl _iget
 _iget:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L254
 L257:
 L253:
@@ -35,34 +35,34 @@ L254:
 	sta ,b -14		# reg-mem int 
 	lda ,b 4		# opltype oreg
 	copy sa da
-	sta ,b -57
+	sta ,b -18
 	lda ,b 5
 	copy sa dx
 	lda ,x 0
-	sta ,b -63
+	sta ,b -24
 	lda ,x 1
-	sta ,b -62
+	sta ,b -23
 	lda ,x 2
-	sta ,b -61
+	sta ,b -22
 	lda ,x 3
-	sta ,b -60
+	sta ,b -21
 	lda ,x 4
-	sta ,b -59
+	sta ,b -20
 	lda ,x 5
-	sta ,b -58
-	lda ,b -57
+	sta ,b -19
+	lda ,b -18
 	copy sa dx
-	lda ,b -63
+	lda ,b -24
 	sta ,x 8
-	lda ,b -62
+	lda ,b -23
 	sta ,x 9
-	lda ,b -61
+	lda ,b -22
 	sta ,x 10
-	lda ,b -60
+	lda ,b -21
 	sta ,x 11
-	lda ,b -59
+	lda ,b -20
 	sta ,x 12
-	lda ,b -58
+	lda ,b -19
 	sta ,x 13
 	lda ,b -14		# opltype oreg
 	ldx ,b 4		# opltype oreg
@@ -75,10 +75,10 @@ L255:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L262
 L265:
 L261:
@@ -102,13 +102,13 @@ L262:
 	ldx ,b -7		# opltype oreg
 	stz ,x 8		# 0->mem int
 	lda ,b -8		# opltype oreg
-	sta ,b -60
+	sta ,b -15
 	lda ,b -7		# opltype oreg
-	sta ,b -61
+	sta ,b -16
 	saa 02		# opltype char con
-	sta ,b -62
+	sta ,b -17
 	saa 01		# opltype char con
-	sta ,b -63
+	sta ,b -18
 	jpl i [.word _iget]
 	ldx ,b -7		# opltype oreg
 	ldt ,x 8		# umul

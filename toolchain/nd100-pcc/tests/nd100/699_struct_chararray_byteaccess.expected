@@ -2,10 +2,10 @@
 	.text
 	.globl _copy
 _copy:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L250
 L255:
 L253:
@@ -53,10 +53,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 030 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 030
 	jmp L262
 L265:
 L261:
@@ -139,16 +139,16 @@ L268:
 L271:
 	ldt [.word L273]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -23
+	stx ,b -22
 	copy sb da
 	aaa -(013)
 	rclr dx
 	copy sa dt
 	saa 02		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -25
+	stx ,b -24
 	jpl i [.word _copy]
 	copy sb da
 	aaa -(013)

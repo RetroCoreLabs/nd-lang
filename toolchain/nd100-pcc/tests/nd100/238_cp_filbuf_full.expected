@@ -2,10 +2,10 @@
 	.text
 	.globl _malloc
 _malloc:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L252
 L255:
 L251:
@@ -22,10 +22,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _read
 _read:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L260
 L263:
 L259:
@@ -37,10 +37,10 @@ L261:
 	jmp i [.word cret ]
 	.globl _filbuf
 _filbuf:
-	ldt [.word 076 ]
+	ldt [.word 046 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 046
 	jmp L268
 L271:
 L267:
@@ -112,7 +112,7 @@ L279:
 	std ,x 3
 L275:
 	lda [.word 02000]		# opltype
-	sta ,b -63
+	sta ,b -39
 	jpl i [.word _malloc]
 	copy st da
 	copy sx dd
@@ -158,12 +158,12 @@ L283:
 	sta ,b -9		# reg-mem int 
 L285:
 	lda ,b -9		# opltype oreg
-	sta ,b -60
+	sta ,b -36
 	ldx ,b 2		# opltype oreg
 	ldt ,x 3
 	ldx ,x 4	# umul charptr
-	stt ,b -62
-	stx ,b -61
+	stt ,b -38
+	stx ,b -37
 	lda ,b 2		# opltype oreg
 	rclr dx
 	copy sa dt
@@ -183,7 +183,7 @@ L285:
 	rinc dx
 	lbyt
 	copy sa dt
-	stt ,b -63
+	stt ,b -39
 	jpl i [.word _read]
 	ldx ,b 2		# opltype oreg
 	sta ,x 0		# reg-mem int 
@@ -277,10 +277,10 @@ L269:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L294
 L297:
 L293:

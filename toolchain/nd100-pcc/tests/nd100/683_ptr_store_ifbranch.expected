@@ -1,10 +1,10 @@
 	.file "683_ptr_store_ifbranch.c"
 	.text
 _compute:
-	ldt [.word 076 ]
+	ldt [.word 023 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 023
 	jmp L254
 L257:
 L253:
@@ -54,10 +54,10 @@ L261:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 045 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 045
 	jmp L266
 L269:
 L265:
@@ -72,13 +72,13 @@ L266:
 	stz ,b -28		# 0->mem int
 	copy sb da
 	aaa -(034)
-	sta ,b -61
+	sta ,b -36
 	copy sb da
 	aaa -(033)
-	sta ,b -62
+	sta ,b -37
 	copy sb da
 	aaa -(032)
-	sta ,b -63
+	sta ,b -38
 	jpl i [.word _compute]
 	ldt ,b -28		# opltype oreg
 	saa 02		# opltype char con
@@ -105,13 +105,13 @@ L273:
 	stz ,b -28		# 0->mem int
 	copy sb da
 	aaa -(034)
-	sta ,b -61
+	sta ,b -36
 	copy sb da
 	aaa -(033)
-	sta ,b -62
+	sta ,b -37
 	copy sb da
 	aaa -(032)
-	sta ,b -63
+	sta ,b -38
 	jpl i [.word _compute]
 	lda ,b -27		# opltype oreg
 	copy sa dd

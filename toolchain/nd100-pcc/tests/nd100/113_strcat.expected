@@ -1,10 +1,10 @@
 	.text
 	.globl _my_strlen
 _my_strlen:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L250
 L253:
 L249:
@@ -38,10 +38,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _my_strcpy
 _my_strcpy:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L262
 L267:
 L265:
@@ -85,10 +85,10 @@ L263:
 	jmp i [.word cret ]
 	.globl _my_strcat
 _my_strcat:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L274
 L279:
 L277:
@@ -111,50 +111,50 @@ L276:
 	jmp i [.word L279 ]
 L281:
 	ldd ,b 4
-	std ,b -61
+	std ,b -13
 	ldd ,b 2
-	std ,b -63
+	std ,b -15
 	jpl i [.word _my_strcpy]
 L275:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 031 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 031
 	jmp L286
 L289:
 L285:
 L286:
 	ldt [.word L291]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -24
+	stx ,b -23
 	rclr dx
 	copy sb dt
 	saa 040		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -26
+	stx ,b -25
 	jpl i [.word _my_strcpy]
 	ldt [.word L293]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -24
+	stx ,b -23
 	rclr dx
 	copy sb dt
 	saa 040		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -26
+	stx ,b -25
 	jpl i [.word _my_strcat]
 	rclr dx
 	copy sb dt
 	saa 040		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -26
+	stx ,b -25
 	jpl i [.word _my_strlen]
 	sat 06		# opltype char con
 	skp da ueq st
@@ -446,21 +446,21 @@ L296:
 L303:
 	ldt [.word L305]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -24
+	stx ,b -23
 	rclr dx
 	copy sb dt
 	saa 040		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -26
+	stx ,b -25
 	jpl i [.word _my_strcat]
 	rclr dx
 	copy sb dt
 	saa 040		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -26
+	stx ,b -25
 	jpl i [.word _my_strlen]
 	sat 07		# opltype char con
 	skp da ueq st
@@ -538,25 +538,25 @@ L300:
 L309:
 	ldt [.word L311]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -24
+	stx ,b -23
 	rclr dx
 	copy sb dt
 	saa 040		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -26
+	stx ,b -25
 	jpl i [.word _my_strcpy]
 	ldt [.word L313]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -24
+	stx ,b -23
 	rclr dx
 	copy sb dt
 	saa 040		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -26
+	stx ,b -25
 	jpl i [.word _my_strcat]
 	rclr dx
 	copy sb dt
@@ -714,8 +714,8 @@ L317:
 	copy sb dt
 	saa 040		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -26
+	stx ,b -25
 	jpl i [.word _my_strlen]
 	sat 02		# opltype char con
 	skp da ueq st

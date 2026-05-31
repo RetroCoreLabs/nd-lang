@@ -2,10 +2,10 @@
 	.text
 	.globl _getlen
 _getlen:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L254
 L257:
 L253:
@@ -18,10 +18,10 @@ L255:
 	jmp i [.word cret ]
 	.globl _getval
 _getval:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L262
 L265:
 L261:
@@ -42,10 +42,10 @@ L263:
 	jmp i [.word cret ]
 	.globl _usestr
 _usestr:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L270
 L273:
 L269:
@@ -56,23 +56,23 @@ L271:
 	jmp i [.word cret ]
 	.globl _substr
 _substr:
-	ldt [.word 076 ]
+	ldt [.word 030 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 030
 	jmp L278
 L281:
 L277:
 L278:
 	ldx ,b 2		# opltype oreg
 	lda ,x 0		# umul
-	sta ,b -63
+	sta ,b -25
 	jpl i [.word _getval]
 	copy st da
 	copy sx dd
 	std ,b -8
 	ldd ,b -8
-	std ,b -63
+	std ,b -25
 	jpl i [.word _getlen]
 	aaa 01
 	sta ,b -10		# reg-mem int 
@@ -110,8 +110,8 @@ L278:
 	jpl i [.word cptr_add ]
 	saa 01
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -25
+	stx ,b -24
 	jpl i [.word _usestr]
 	lda ,b -12		# opltype oreg
 	ldt ,b -11		# opltype oreg
@@ -131,10 +131,10 @@ L279:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L286
 L289:
 L285:
@@ -185,7 +185,7 @@ L286:
 	stz i [.word _result]		# 0->mem int
 	copy sb da
 	aaa -(07)
-	sta ,b -63
+	sta ,b -19
 	jpl i [.word _substr]
 	ldt i [.word _result]		# opltype name
 	saa 01		# opltype char con

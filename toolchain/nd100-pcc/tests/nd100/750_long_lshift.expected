@@ -2,10 +2,10 @@
 	.text
 	.globl _test_shift_zero
 _test_shift_zero:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L254
 L257:
 L253:
@@ -69,10 +69,10 @@ L255:
 	jmp i [.word cret ]
 	.globl _test_shift_small
 _test_shift_small:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L272
 L269:
 L265:
@@ -192,10 +192,10 @@ L267:
 	jmp i [.word cret ]
 	.globl _test_shift_word
 _test_shift_word:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L306
 L285:
 L281:
@@ -261,10 +261,10 @@ L283:
 	jmp i [.word cret ]
 	.globl _test_shift_cross_word
 _test_shift_cross_word:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L324
 L297:
 L293:
@@ -357,10 +357,10 @@ L295:
 	jmp i [.word cret ]
 	.globl _test_shift_values
 _test_shift_values:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L350
 L311:
 L307:
@@ -453,10 +453,10 @@ L309:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L376
 L325:
 L321:

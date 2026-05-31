@@ -1,10 +1,10 @@
 	.text
 	.globl _lrem_fn
 _lrem_fn:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L250
 L253:
 L249:
@@ -26,22 +26,22 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L258
 L261:
 L257:
 L258:
 	saa 02		# opltype char con
-	sta ,b -61
+	sta ,b -16
 	lda [.word 00 ]
 	copy sa dd
 	lda [.word 01]
 	jmp L260
 L260:
-	std ,b -63
+	std ,b -18
 	jpl i [.word _lrem_fn]
 	std ,b -8
 	# reg-mem long
@@ -57,13 +57,13 @@ L262:
 	jmp i [.word L259 ]
 L263:
 	saa 02		# opltype char con
-	sta ,b -61
+	sta ,b -16
 	lda [.word 01 ]
 	copy sa dd
 	lda [.word 01]
 	jmp L264
 L264:
-	std ,b -63
+	std ,b -18
 	jpl i [.word _lrem_fn]
 	std ,b -8
 	# reg-mem long
@@ -84,13 +84,13 @@ L270:
 	jmp i [.word L259 ]
 L265:
 	saa 03		# opltype char con
-	sta ,b -61
+	sta ,b -16
 	lda [.word 0103240 ]
 	copy sa dd
 	lda [.word 01]
 	jmp L272
 L272:
-	std ,b -63
+	std ,b -18
 	jpl i [.word _lrem_fn]
 	std ,b -8
 	# reg-mem long
@@ -111,13 +111,13 @@ L278:
 	jmp i [.word L259 ]
 L267:
 	saa 07		# opltype char con
-	sta ,b -61
+	sta ,b -16
 	lda [.word 0103240 ]
 	copy sa dd
 	lda [.word 01]
 	jmp L280
 L280:
-	std ,b -63
+	std ,b -18
 	jpl i [.word _lrem_fn]
 	std ,b -8
 	# reg-mem long
@@ -138,13 +138,13 @@ L286:
 	jmp i [.word L259 ]
 L269:
 	saa 07		# opltype char con
-	sta ,b -61
+	sta ,b -16
 	lda [.word 041100 ]
 	copy sa dd
 	lda [.word 017]
 	jmp L288
 L288:
-	std ,b -63
+	std ,b -18
 	jpl i [.word _lrem_fn]
 	std ,b -8
 	# reg-mem long
@@ -165,13 +165,13 @@ L294:
 	jmp i [.word L259 ]
 L271:
 	saa 03		# opltype char con
-	sta ,b -61
+	sta ,b -16
 	lda [.word 041100 ]
 	copy sa dd
 	lda [.word 017]
 	jmp L296
 L296:
-	std ,b -63
+	std ,b -18
 	jpl i [.word _lrem_fn]
 	std ,b -8
 	# reg-mem long
@@ -192,13 +192,13 @@ L302:
 	jmp i [.word L259 ]
 L273:
 	saa 02		# opltype char con
-	sta ,b -61
+	sta ,b -16
 	lda [.word 0177777 ]
 	copy sa dd
 	lda [.word 01]
 	jmp L304
 L304:
-	std ,b -63
+	std ,b -18
 	jpl i [.word _lrem_fn]
 	std ,b -8
 	# reg-mem long
@@ -219,13 +219,13 @@ L310:
 	jmp i [.word L259 ]
 L275:
 	saa 012		# opltype char con
-	sta ,b -61
+	sta ,b -16
 	lda [.word 011 ]
 	copy sa dd
 	lda [.word 00]
 	jmp L312
 L312:
-	std ,b -63
+	std ,b -18
 	jpl i [.word _lrem_fn]
 	std ,b -8
 	# reg-mem long

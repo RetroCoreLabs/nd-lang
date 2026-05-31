@@ -2,10 +2,10 @@
 	.text
 	.globl _my_cb
 _my_cb:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L254
 L257:
 L253:
@@ -21,10 +21,10 @@ L255:
 	jmp i [.word cret ]
 	.globl _target
 _target:
-	ldt [.word 076 ]
+	ldt [.word 023 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 023
 	jmp L262
 L265:
 L261:
@@ -67,10 +67,10 @@ L263:
 	.comm L279,01
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L274
 L277:
 L273:
@@ -80,11 +80,11 @@ L274:
 	saa 0101		# opltype char con
 	sta i [.word L279]		# reg-mem int 
 	lda [.word _my_cb]		# opltype
-	sta ,b -61
+	sta ,b -14
 	lda [.word 045376]		# opltype
-	sta ,b -62
+	sta ,b -15
 	lda [.word L279]		# opltype
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _target]
 	ldt i [.word _saw_marker]		# opltype name
 	saa 01		# opltype char con

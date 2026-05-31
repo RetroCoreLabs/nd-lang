@@ -1,10 +1,10 @@
 	.text
 	.globl _identity
 _identity:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L252
 L255:
 L251:
@@ -17,10 +17,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _add_two
 _add_two:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L260
 L263:
 L259:
@@ -35,10 +35,10 @@ L261:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L268
 L271:
 L267:
@@ -57,7 +57,7 @@ L268:
 L270:
 	copy sa dx
 	lda ,x 0		# umul
-	sta ,b -63
+	sta ,b -18
 	jpl i [.word _identity]
 	sta ,b -8		# reg-mem int 
 	copy sa dt
@@ -77,7 +77,7 @@ L273:
 L274:
 	copy sa dx
 	lda ,x 0		# umul
-	sta ,b -63
+	sta ,b -18
 	jpl i [.word _identity]
 	sta ,b -8		# reg-mem int 
 	copy sa dt
@@ -97,7 +97,7 @@ L275:
 L278:
 	copy sa dx
 	lda ,x 0		# umul
-	sta ,b -62
+	sta ,b -17
 	lda ,b -7		# opltype oreg
 	add [.word 0214]
 	copy sa dx
@@ -105,7 +105,7 @@ L278:
 L280:
 	copy sa dx
 	lda ,x 0		# umul
-	sta ,b -63
+	sta ,b -18
 	jpl i [.word _add_two]
 	sta ,b -8		# reg-mem int 
 	copy sa dt

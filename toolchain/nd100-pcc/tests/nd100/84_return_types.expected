@@ -1,10 +1,10 @@
 	.text
 	.globl _ret_int
 _ret_int:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L250
 L253:
 L249:
@@ -17,10 +17,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _ret_char
 _ret_char:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L258
 L261:
 L257:
@@ -33,10 +33,10 @@ L259:
 	jmp i [.word cret ]
 	.globl _ret_ptr
 _ret_ptr:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L266
 L269:
 L265:
@@ -49,10 +49,10 @@ L267:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L274
 L277:
 L273:
@@ -65,7 +65,7 @@ L274:
 	stt ,b -7		# reg-mem int 
 	copy sb da
 	aaa -(07)
-	sta ,b -63
+	sta ,b -18
 	jpl i [.word _ret_ptr]
 	sta ,b -8		# reg-mem int 
 	copy sa dx

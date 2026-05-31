@@ -2,53 +2,53 @@
 	.text
 	.globl _test
 _test:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L254
 L257:
 L253:
 L254:
 	lda ,b 2		# opltype oreg
 	copy sa da
-	sta ,b -57
+	sta ,b -9
 	lda ,b 3
 	copy sa dx
 	lda ,x 0
-	sta ,b -63
+	sta ,b -15
 	lda ,x 1
-	sta ,b -62
+	sta ,b -14
 	lda ,x 2
-	sta ,b -61
+	sta ,b -13
 	lda ,x 3
-	sta ,b -60
+	sta ,b -12
 	lda ,x 4
-	sta ,b -59
+	sta ,b -11
 	lda ,x 5
-	sta ,b -58
-	lda ,b -57
+	sta ,b -10
+	lda ,b -9
 	copy sa dx
-	lda ,b -63
+	lda ,b -15
 	sta ,x 8
-	lda ,b -62
+	lda ,b -14
 	sta ,x 9
-	lda ,b -61
+	lda ,b -13
 	sta ,x 10
-	lda ,b -60
+	lda ,b -12
 	sta ,x 11
-	lda ,b -59
+	lda ,b -11
 	sta ,x 12
-	lda ,b -58
+	lda ,b -10
 	sta ,x 13
 L255:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L262
 L265:
 L261:
@@ -74,9 +74,9 @@ L262:
 	ldx ,b -7		# opltype oreg
 	stz ,x 9		# 0->mem int
 	lda ,b -8		# opltype oreg
-	sta ,b -62
+	sta ,b -17
 	lda ,b -7		# opltype oreg
-	sta ,b -63
+	sta ,b -18
 	jpl i [.word _test]
 	ldx ,b -7		# opltype oreg
 	ldt ,x 8		# umul

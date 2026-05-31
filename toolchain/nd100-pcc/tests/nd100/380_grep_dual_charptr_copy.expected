@@ -2,10 +2,10 @@
 	.text
 	.globl _toupper_copy
 _toupper_copy:
-	ldt [.word 076 ]
+	ldt [.word 026 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 026
 	jmp L252
 L257:
 L255:
@@ -101,10 +101,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _streq
 _streq:
-	ldt [.word 076 ]
+	ldt [.word 023 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 023
 	jmp L268
 L273:
 L271:
@@ -185,10 +185,10 @@ L269:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L286
 L289:
 L285:
@@ -527,21 +527,21 @@ L286:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -61
-	stx ,b -60
+	stt ,b -22
+	stx ,b -21
 	ldt [.word _ybuf]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -24
+	stx ,b -23
 	jpl i [.word _toupper_copy]
 	ldt [.word L293]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -22
+	stx ,b -21
 	ldt [.word _ybuf]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -24
+	stx ,b -23
 	jpl i [.word _streq]
 	skp da eql 0
 	jmp i [.word L291 ]
@@ -783,21 +783,21 @@ L291:
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -61
-	stx ,b -60
+	stt ,b -22
+	stx ,b -21
 	ldt [.word _ybuf]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -24
+	stx ,b -23
 	jpl i [.word _toupper_copy]
 	ldt [.word L297]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -22
+	stx ,b -21
 	ldt [.word _ybuf]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -24
+	stx ,b -23
 	jpl i [.word _streq]
 	skp da eql 0
 	jmp i [.word L295 ]

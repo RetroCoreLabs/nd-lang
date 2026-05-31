@@ -2,10 +2,10 @@
 	.text
 	.globl _open
 _open:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L252
 L255:
 L251:
@@ -18,10 +18,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _read
 _read:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L260
 L263:
 L259:
@@ -33,10 +33,10 @@ L261:
 	jmp i [.word cret ]
 	.globl _close
 _close:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L268
 L271:
 L267:
@@ -48,10 +48,10 @@ L269:
 	jmp i [.word cret ]
 	.globl _malloc
 _malloc:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L276
 L279:
 L275:
@@ -68,10 +68,10 @@ L277:
 	jmp i [.word cret ]
 	.globl _printf
 _printf:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L284
 L287:
 L283:
@@ -83,10 +83,10 @@ L285:
 	jmp i [.word cret ]
 	.globl _putchar
 _putchar:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L292
 L295:
 L291:
@@ -1070,10 +1070,10 @@ L491:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L500
 L503:
 L499:

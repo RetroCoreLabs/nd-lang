@@ -1,10 +1,10 @@
 	.text
 	.globl _is_odd
 _is_odd:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L252
 L255:
 L251:
@@ -24,10 +24,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 023 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 023
 	jmp L260
 L263:
 L259:
@@ -40,7 +40,7 @@ L260:
 	ldd ,b -10
 	std ,b -8
 	ldd ,b -8
-	std ,b -63
+	std ,b -20
 	jpl i [.word _is_odd]
 	skp da ueq 0
 	jmp i [.word L265 ]
@@ -54,8 +54,8 @@ L265:
 	ldx ,b -7
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -20
+	stx ,b -19
 	jpl i [.word _is_odd]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -70,8 +70,8 @@ L267:
 	ldx ,b -7
 	saa 02		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -20
+	stx ,b -19
 	jpl i [.word _is_odd]
 	skp da ueq 0
 	jmp i [.word L269 ]
@@ -85,8 +85,8 @@ L269:
 	ldx ,b -7
 	saa 03		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -20
+	stx ,b -19
 	jpl i [.word _is_odd]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -101,8 +101,8 @@ L271:
 	ldx ,b -7
 	saa 04		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -20
+	stx ,b -19
 	jpl i [.word _is_odd]
 	skp da ueq 0
 	jmp i [.word L273 ]
@@ -116,8 +116,8 @@ L273:
 	ldx ,b -7
 	saa 07		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -20
+	stx ,b -19
 	jpl i [.word _is_odd]
 	sat 01		# opltype char con
 	skp da ueq st

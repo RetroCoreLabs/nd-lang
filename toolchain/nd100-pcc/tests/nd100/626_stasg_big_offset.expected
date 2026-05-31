@@ -2,10 +2,10 @@
 	.text
 	.globl _copy_medium_member
 _copy_medium_member:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L250
 L253:
 L249:

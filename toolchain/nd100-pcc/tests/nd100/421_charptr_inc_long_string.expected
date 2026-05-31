@@ -2,10 +2,10 @@
 	.text
 	.globl _test_fill_and_walk
 _test_fill_and_walk:
-	ldt [.word 076 ]
+	ldt [.word 031 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 031
 	jmp L252
 L255:
 L251:
@@ -106,10 +106,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _test_strlen_long
 _test_strlen_long:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L274
 L277:
 L273:
@@ -371,10 +371,10 @@ L275:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L288
 L291:
 L287:

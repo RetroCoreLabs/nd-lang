@@ -6,10 +6,10 @@ L257:
 	.text
 	.globl _fabs
 _fabs:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L250
 L253:
 L249:
@@ -62,10 +62,10 @@ L289:
 	.word 00
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 035 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 035
 	jmp L266
 L269:
 L265:
@@ -79,7 +79,7 @@ L270:
 	ldf i [.word _a]		# fp load name
 	jmp L272
 L272:
-	stf ,b -63
+	stf ,b -30
 	jpl i [.word _fabs]	# fp ucall
 	stf i [.word _b]		# fp store name
 	jmp L274
@@ -133,7 +133,7 @@ L292:
 	ldf i [.word _a]		# fp load name
 	jmp L294
 L294:
-	stf ,b -63
+	stf ,b -30
 	jpl i [.word _fabs]	# fp ucall
 	stf i [.word _b]		# fp store name
 	jmp L296

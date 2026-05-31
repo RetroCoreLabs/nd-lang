@@ -2,10 +2,10 @@
 	.text
 	.globl _fake_alloc
 _fake_alloc:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L252
 L255:
 L251:
@@ -25,16 +25,16 @@ L253:
 	jmp i [.word cret ]
 	.globl _test_compound
 _test_compound:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L260
 L263:
 L259:
 L260:
 	saa 0144		# opltype char con
-	sta ,b -63
+	sta ,b -19
 	jpl i [.word _fake_alloc]
 	copy st da
 	copy sx dd
@@ -49,10 +49,10 @@ L261:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L268
 L271:
 L267:
@@ -60,7 +60,7 @@ L268:
 	stz i [.word _call_count]		# 0->mem int
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -19
 	jpl i [.word _test_compound]
 	ldt i [.word _call_count]		# opltype name
 	saa 01		# opltype char con

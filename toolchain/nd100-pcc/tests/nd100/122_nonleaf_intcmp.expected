@@ -1,9 +1,9 @@
 	.text
 _intcmp:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L250
 L253:
 L249:
@@ -47,10 +47,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L266
 L269:
 L265:
@@ -78,13 +78,13 @@ L270:
 	lda [.word 0620]		# opltype
 	sta ,b -11		# reg-mem int 
 	saa 04		# opltype char con
-	sta ,b -61
+	sta ,b -22
 	copy sb da
 	aaa -(016)
-	sta ,b -62
+	sta ,b -23
 	copy sb da
 	aaa -(012)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _intcmp]
 	skp da ueq 0
 	jmp i [.word L271 ]

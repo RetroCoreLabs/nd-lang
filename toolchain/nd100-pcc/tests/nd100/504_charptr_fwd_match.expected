@@ -1,10 +1,10 @@
 	.text
 	.globl _find_mismatch
 _find_mismatch:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L250
 L253:
 L249:
@@ -61,10 +61,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 042 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 042
 	jmp L268
 L271:
 L267:
@@ -92,11 +92,11 @@ L268:
 	ldd ,b -16
 	std ,b -10
 	saa 04		# opltype char con
-	sta ,b -59
+	sta ,b -31
 	ldd ,b -10
-	std ,b -61
+	std ,b -33
 	ldd ,b -8
-	std ,b -63
+	std ,b -35
 	jpl i [.word _find_mismatch]
 	sta ,b -11		# reg-mem int 
 	copy sa dt
@@ -126,11 +126,11 @@ L273:
 	ldd ,b -20
 	std ,b -10
 	saa 04		# opltype char con
-	sta ,b -59
+	sta ,b -31
 	ldd ,b -10
-	std ,b -61
+	std ,b -33
 	ldd ,b -8
-	std ,b -63
+	std ,b -35
 	jpl i [.word _find_mismatch]
 	sta ,b -11		# reg-mem int 
 	copy sa dt
@@ -160,11 +160,11 @@ L275:
 	ldd ,b -26
 	std ,b -10
 	saa 04		# opltype char con
-	sta ,b -59
+	sta ,b -31
 	ldd ,b -10
-	std ,b -61
+	std ,b -33
 	ldd ,b -8
-	std ,b -63
+	std ,b -35
 	jpl i [.word _find_mismatch]
 	sta ,b -11		# reg-mem int 
 	skp da ueq 0

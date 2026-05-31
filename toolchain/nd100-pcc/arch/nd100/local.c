@@ -52,6 +52,14 @@ static P1ND *classb_reduce(P1ND *, int);
 static void extract_to_temp_at(P1ND **, int);
 #define extract_to_temp(p) extract_to_temp_at((p), __LINE__)
 static int is_nontrivial(P1ND *);
+
+/*
+ * Bug #114: flag set during eve() for while/for loop conditions.
+ * When set, classb_reduce Level 3 skips extraction of compound
+ * assignment charptr patterns to avoid hoisting cptr_add before
+ * the loop's contlab.
+ */
+int in_loop_cond;
 static int has_complex_index(P1ND *);
 static int subtree_has_mul(P1ND *);
 static int subtree_has_temp(P1ND *);
@@ -1455,6 +1463,73 @@ umul_is_local_read(P1ND *p)
 }
 
 /*
+ * Find the innermost register in a UMUL chain.
+ * Handles: UMUL(REG), UMUL(PLUS(REG, ICON)),
+ *          UMUL(PLUS(UMUL(...(REG)...), ICON))
+ * Returns the register number, or -1 if no register found.
+ */
+static int
+umul_base_reg(P1ND *p)
+{
+	P1ND *addr;
+
+	while (p != NULL && p->n_op == UMUL && p->n_left != NULL) {
+		addr = p->n_left;
+		if (addr->n_op == REG)
+			return addr->n_rval;
+		if ((addr->n_op == PLUS || addr->n_op == MINUS) &&
+		    addr->n_left != NULL) {
+			if (addr->n_left->n_op == REG)
+				return addr->n_left->n_rval;
+			/* Recurse into nested UMUL */
+			p = addr->n_left;
+			continue;
+		}
+		break;
+	}
+	return -1;
+}
+
+/*
+ * Check if subtree p contains a UMUL with the given base register.
+ */
+static int
+subtree_has_umul_reg(P1ND *p, int reg)
+{
+	if (p == NULL)
+		return 0;
+	if (umul_base_reg(p) == reg)
+		return 1;
+	switch (coptype(p->n_op)) {
+	case BITYPE:
+		if (subtree_has_umul_reg(p->n_right, reg))
+			return 1;
+		/* FALLTHROUGH */
+	case UTYPE:
+		return subtree_has_umul_reg(p->n_left, reg);
+	}
+	return 0;
+}
+
+/*
+ * Check if the RHS of an ASSIGN reads from the same indirect base
+ * as the LHS.  This detects compound assignment patterns like
+ * ptr->member = ptr->member + 1 (from PLUSEQ rewriting), where
+ * extraction to TEMP would break data dependencies across
+ * loop iterations.  Bug #114.
+ */
+static int
+rhs_reads_lhs_base(P1ND *lhs, P1ND *rhs)
+{
+	int reg;
+
+	reg = umul_base_reg(lhs);
+	if (reg < 0)
+		return 0;
+	return subtree_has_umul_reg(rhs, reg);
+}
+
+/*
  * Extract a subtree into a TEMP variable.
  * Emits an ASSIGN(TEMP, *pp) statement via ecomp(),
  * then replaces *pp with a reference to that TEMP.
@@ -1686,9 +1761,63 @@ level3:
 	 * non-trivial (e.g. ternary or arithmetic), extract it
 	 * to a TEMP first.  This shortens the charptr live
 	 * range, reducing function-level register pressure.
+	 *
+	 * EXCEPTION (Bug #114): compound assignment rewriting
+	 * (PLUSEQ/MINUSEQ) creates ASSIGN(ptr, PLUS(copy(ptr), N))
+	 * where the RHS reads the same struct member the LHS
+	 * writes.  If this ASSIGN is part of a while(&&) condition,
+	 * extract_to_temp emits the RHS computation BEFORE the
+	 * loop's contlab (during eve() in whprefix).  The TEMP
+	 * value is computed once and reused on each iteration,
+	 * so the pointer never advances past the second byte.
+	 * Skip extraction when the RHS reads from the same
+	 * indirect base as the LHS (compound assignment pattern).
 	 */
 	if (o == ASSIGN && needs_classb(p->n_type) &&
 	    has_indirect_access(l) && is_nontrivial(r)) {
+		/*
+		 * Bug #114: compound assignment (PLUSEQ rewrite)
+		 * to a charptr struct member inside a while(&&)
+		 * condition.  extract_to_temp calls ecomp() which
+		 * emits the computation BEFORE contlab during
+		 * eve() in whprefix.  The TEMP is computed once
+		 * before the loop, so _ptr never advances past
+		 * the second byte.
+		 *
+		 * Fix: when in a loop condition AND the RHS reads
+		 * the same indirect base as the LHS (compound
+		 * assignment from PLUSEQ/MINUSEQ), embed the TEMP
+		 * as a COMOP inside the tree instead of emitting
+		 * via ecomp().  The COMOP stays in the tree and
+		 * gets evaluated at the right place (inside the
+		 * loop condition) when rmcops/ecode processes it.
+		 */
+		if (in_loop_cond && rhs_reads_lhs_base(l, r)) {
+			P1ND *tmp1, *tmp2;
+#ifdef PCC_DEBUG
+			if (xdebug)
+				printf("classb_reduce L3: inline "
+				    "COMOP for compound assign "
+				    "in loop cond (Bug #114)\n");
+#endif
+			tmp1 = tempnode(0, r->n_type,
+			    r->n_df, r->n_ap);
+			tmp2 = tempnode(regno(tmp1), r->n_type,
+			    r->n_df, r->n_ap);
+			/*
+			 * Rewrite: ASSIGN(lhs, rhs)
+			 *      --> COMOP(ASSIGN(TEMP, rhs),
+			 *               ASSIGN(lhs, TEMP))
+			 * The COMOP left-side computes the value;
+			 * the COMOP right-side stores it.  Both
+			 * stay in the tree for deferred emission.
+			 */
+			p->n_right = tmp2;
+			p = block(COMOP,
+			    buildtree(ASSIGN, tmp1, r),
+			    p, p->n_type, p->n_df, p->n_ap);
+			return p;
+		}
 #ifdef PCC_DEBUG
 		if (xdebug)
 			printf("classb_reduce L3: extracting "

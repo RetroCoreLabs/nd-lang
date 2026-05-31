@@ -422,16 +422,16 @@ L344:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L346
 L273:
 L269:
 L346:
 	saa 05		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _test]
 	sta ,b -7		# reg-mem int 
 	copy sa dt

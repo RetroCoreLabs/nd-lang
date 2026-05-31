@@ -2,10 +2,10 @@
 	.text
 	.globl _extract_count
 _extract_count:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L252
 L255:
 L251:
@@ -20,10 +20,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _loop_with_sconv
 _loop_with_sconv:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L260
 L263:
 L259:
@@ -55,10 +55,10 @@ L261:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 032 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 032
 	jmp L272
 L275:
 L271:
@@ -73,7 +73,7 @@ L274:
 	stz ,b -7		# 0->mem int
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -27
 	jpl i [.word _extract_count]
 	sta ,b -16		# reg-mem int 
 	copy sa dt
@@ -122,7 +122,7 @@ L279:
 	lda [.word 00]
 	jmp L282
 L282:
-	std ,b -63
+	std ,b -27
 	jpl i [.word _loop_with_sconv]
 	sta ,b -16		# reg-mem int 
 	copy sa dt

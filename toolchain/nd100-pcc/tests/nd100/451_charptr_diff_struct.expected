@@ -2,10 +2,10 @@
 	.text
 	.globl _flush
 _flush:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L252
 L255:
 L251:
@@ -27,10 +27,10 @@ L252:
 	lda ,b -12
 	sub ,b -14
 	radd sa da
-	sta ,b -63
+	sta ,b -24
 	lda ,b -11
 	sub ,b -13
-	add ,b -63
+	add ,b -24
 	sta ,b -7		# reg-mem int 
 	sta ,b -15		# reg-mem int 
 	jmp i [.word L253 ]
@@ -39,10 +39,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 037 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 037
 	jmp L260
 L263:
 L259:
@@ -97,7 +97,7 @@ L260:
 	stx ,b -10
 	copy sb da
 	aaa -(014)
-	sta ,b -63
+	sta ,b -32
 	jpl i [.word _flush]
 	sat 05		# opltype char con
 	skp da ueq st

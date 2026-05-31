@@ -2,10 +2,10 @@
 	.text
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L254
 L257:
 L253:
@@ -41,7 +41,7 @@ L258:
 L260:
 L262:
 	saa 01		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L259:
 	lda [.word 0144 ]
@@ -75,7 +75,7 @@ L266:
 L268:
 L270:
 	saa 02		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L263:
 	lda [.word 023420 ]
@@ -109,11 +109,11 @@ L274:
 L276:
 L278:
 	saa 03		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L265:
 	saa 025		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L255:
 	jmp i [.word cret ]

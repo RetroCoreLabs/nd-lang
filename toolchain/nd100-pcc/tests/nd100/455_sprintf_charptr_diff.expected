@@ -1,10 +1,10 @@
 	.text
 	.globl _sprintf
 _sprintf:
-	ldt [.word 076 ]
+	ldt [.word 035 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 035
 	jmp L252
 L255:
 L251:
@@ -17,12 +17,12 @@ L252:
 	sta ,b -14		# reg-mem int 
 	copy sb da
 	aaa -(016)
-	sta ,b -60
+	sta ,b -27
 	copy sb da
 	aaa 06
-	sta ,b -61
+	sta ,b -28
 	ldd ,b 4
-	std ,b -63
+	std ,b -30
 	jpl i [.word __doprnt]
 	ldt ,b -13
 	ldx ,b -12
@@ -37,10 +37,10 @@ L252:
 	lda ,b -18
 	sub ,b -20
 	radd sa da
-	sta ,b -63
+	sta ,b -30
 	lda ,b -17
 	sub ,b -19
-	add ,b -63
+	add ,b -30
 	sta ,b -15		# reg-mem int 
 	sta ,b -21		# reg-mem int 
 	jmp i [.word L253 ]
@@ -49,10 +49,10 @@ L253:
 	jmp i [.word cret ]
 	.globl __doprnt
 __doprnt:
-	ldt [.word 076 ]
+	ldt [.word 026 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 026
 	jmp L260
 L263:
 L259:
@@ -101,22 +101,22 @@ L261:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L268
 L271:
 L267:
 L268:
 	ldt [.word L273]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -15
+	stx ,b -14
 	ldt [.word _result]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -17
+	stx ,b -16
 	jpl i [.word _sprintf]
 	sta ,b -7		# reg-mem int 
 	copy sa dt

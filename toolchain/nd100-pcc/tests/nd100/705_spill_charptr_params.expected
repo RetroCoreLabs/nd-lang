@@ -2,10 +2,10 @@
 	.text
 	.globl _dummy
 _dummy:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L250
 L253:
 L249:
@@ -189,10 +189,10 @@ L282:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 023 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 023
 	jmp L284
 L277:
 L273:
@@ -429,14 +429,14 @@ L284:
 	copy sb dt
 	saa 024		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -61
-	stx ,b -60
+	stt ,b -18
+	stx ,b -17
 	rclr dx
 	copy sb dt
 	saa 020		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -20
+	stx ,b -19
 	jpl i [.word _test_charptr]
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L275 ]

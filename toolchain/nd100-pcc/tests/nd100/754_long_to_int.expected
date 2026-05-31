@@ -2,10 +2,10 @@
 	.text
 	.globl _test_small_values
 _test_small_values:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L252
 L255:
 L251:
@@ -95,10 +95,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _test_negative
 _test_negative:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L270
 L271:
 L267:
@@ -179,10 +179,10 @@ L269:
 	jmp i [.word cret ]
 	.globl _test_truncation
 _test_truncation:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L288
 L285:
 L281:
@@ -292,10 +292,10 @@ L283:
 	jmp i [.word cret ]
 	.globl _test_unsigned_trunc
 _test_unsigned_trunc:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L310
 L303:
 L299:
@@ -372,10 +372,10 @@ L301:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L328
 L317:
 L313:

@@ -2,10 +2,10 @@
 	.text
 	.globl _test_struct_member
 _test_struct_member:
-	ldt [.word 076 ]
+	ldt [.word 023 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 023
 	jmp L252
 L255:
 L251:
@@ -110,10 +110,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _test_array
 _test_array:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L282
 L273:
 L269:
@@ -212,10 +212,10 @@ L271:
 	jmp i [.word cret ]
 	.globl _test_global_array
 _test_global_array:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L312
 L289:
 L285:
@@ -319,10 +319,10 @@ L287:
 	jmp i [.word cret ]
 	.globl _test_pointer
 _test_pointer:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L346
 L305:
 L301:
@@ -412,10 +412,10 @@ L303:
 	jmp i [.word cret ]
 	.globl _test_struct_pointer
 _test_struct_pointer:
-	ldt [.word 076 ]
+	ldt [.word 024 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 024
 	jmp L372
 L319:
 L315:
@@ -504,10 +504,10 @@ L317:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L396
 L333:
 L329:

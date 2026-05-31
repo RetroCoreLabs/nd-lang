@@ -2,10 +2,10 @@
 	.text
 	.globl _test_global_init
 _test_global_init:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L264
 L267:
 L263:
@@ -173,10 +173,10 @@ L265:
 	jmp i [.word cret ]
 	.globl _test_local_init
 _test_local_init:
-	ldt [.word 076 ]
+	ldt [.word 035 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 035
 	jmp L318
 L289:
 L285:
@@ -344,10 +344,10 @@ L287:
 	jmp i [.word cret ]
 	.globl _test_other_constants
 _test_other_constants:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L372
 L311:
 L307:
@@ -474,10 +474,10 @@ L309:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L414
 L329:
 L325:

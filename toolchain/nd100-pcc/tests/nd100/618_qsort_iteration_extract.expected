@@ -2,10 +2,10 @@
 	.text
 	.globl _cmp_int_at
 _cmp_int_at:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L250
 L253:
 L249:
@@ -26,10 +26,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _bsort
 _bsort:
-	ldt [.word 076 ]
+	ldt [.word 043 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 043
 	jmp L258
 L261:
 L257:
@@ -84,9 +84,9 @@ L273:
 L264:
 L266:
 	ldd ,b -11
-	std ,b -61
+	std ,b -34
 	ldd ,b -17
-	std ,b -63
+	std ,b -36
 	jpl i [.word _cmp_int_at]
 	sat 00		# opltype char con
 	skp dt lst sa
@@ -180,10 +180,10 @@ L259:
 	.comm L291,05
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L286
 L289:
 L285:
@@ -204,11 +204,11 @@ L286:
 	stt ,b -8
 	stx ,b -7
 	saa 02		# opltype char con
-	sta ,b -60
+	sta ,b -15
 	saa 05		# opltype char con
-	sta ,b -61
+	sta ,b -16
 	ldd ,b -8
-	std ,b -63
+	std ,b -18
 	jpl i [.word _bsort]
 	ldt i [.word L291]		# opltype name
 	saa 01		# opltype char con

@@ -1,10 +1,10 @@
 	.text
 	.globl _many_args
 _many_args:
-	ldt [.word 076 ]
+	ldt [.word 025 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 025
 	jmp L250
 L253:
 L249:
@@ -55,30 +55,30 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L258
 L261:
 L257:
 L258:
 	saa 010		# opltype char con
-	sta ,b -56
+	sta ,b -10
 	saa 07		# opltype char con
-	sta ,b -57
+	sta ,b -11
 	saa 06		# opltype char con
-	sta ,b -58
+	sta ,b -12
 	saa 05		# opltype char con
-	sta ,b -59
+	sta ,b -13
 	saa 04		# opltype char con
-	sta ,b -60
+	sta ,b -14
 	saa 03		# opltype char con
-	sta ,b -61
+	sta ,b -15
 	saa 02		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	saa 01		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _many_args]
 	sta ,b -7		# reg-mem int 
 	copy sa dt

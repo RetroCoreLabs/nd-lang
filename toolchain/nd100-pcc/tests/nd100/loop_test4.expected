@@ -13,10 +13,10 @@ _name_b:
 	.word 00
 	.text
 _match:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L254
 L257:
 L253:
@@ -60,20 +60,20 @@ L255:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L270
 L273:
 L269:
 L270:
 	lda [.word _name_b]		# opltype
-	sta ,b -61
+	sta ,b -14
 	saa 04		# opltype char con
-	sta ,b -62
+	sta ,b -15
 	lda [.word _name_a]		# opltype
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _match]
 	sat 01		# opltype char con
 	skp da eql st

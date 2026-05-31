@@ -1,9 +1,9 @@
 	.text
 _process_array:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L250
 L253:
 L249:
@@ -44,10 +44,10 @@ L251:
 	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]
 _filter_array:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L266
 L269:
 L265:
@@ -98,10 +98,10 @@ L267:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 032 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 032
 	jmp L282
 L285:
 L281:
@@ -117,12 +117,12 @@ L282:
 	saa 036		# opltype char con
 	sta ,b -7		# reg-mem int 
 	saa 024		# opltype char con
-	sta ,b -61
+	sta ,b -25
 	saa 05		# opltype char con
-	sta ,b -62
+	sta ,b -26
 	copy sb da
 	aaa -(013)
-	sta ,b -63
+	sta ,b -27
 	jpl i [.word _process_array]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -134,12 +134,12 @@ L284:
 	jmp i [.word L283 ]
 L287:
 	saa 0143		# opltype char con
-	sta ,b -61
+	sta ,b -25
 	saa 05		# opltype char con
-	sta ,b -62
+	sta ,b -26
 	copy sb da
 	aaa -(013)
-	sta ,b -63
+	sta ,b -27
 	jpl i [.word _process_array]
 	sat 0377		# opltype char con
 	skp da ueq st
@@ -151,15 +151,15 @@ L286:
 	jmp i [.word L283 ]
 L289:
 	saa 017		# opltype char con
-	sta ,b -60
+	sta ,b -24
 	saa 05		# opltype char con
-	sta ,b -61
+	sta ,b -25
 	copy sb da
 	aaa -(020)
-	sta ,b -62
+	sta ,b -26
 	copy sb da
 	aaa -(013)
-	sta ,b -63
+	sta ,b -27
 	jpl i [.word _filter_array]
 	sta ,b -17		# reg-mem int 
 	copy sa dt

@@ -1,10 +1,10 @@
 	.text
 	.globl _sum_to
 _sum_to:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L250
 L253:
 L249:
@@ -36,16 +36,16 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L262
 L265:
 L261:
 L262:
 	saa 05		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _sum_to]
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L263 ]

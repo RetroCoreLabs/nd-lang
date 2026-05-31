@@ -1,10 +1,10 @@
 	.text
 	.globl _sum_list
 _sum_list:
-	ldt [.word 076 ]
+	ldt [.word 023 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 023
 	jmp L250
 L253:
 L249:
@@ -47,10 +47,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L262
 L265:
 L261:
@@ -72,10 +72,10 @@ L262:
 	saa 0377		# opltype char con
 	sta ,b -7		# reg-mem int 
 	saa 00		# opltype char con
-	sta ,b -62
+	sta ,b -23
 	copy sb da
 	aaa -(016)
-	sta ,b -63
+	sta ,b -24
 	jpl i [.word _sum_list]
 	sta ,b -15		# reg-mem int 
 	jmp i [.word L263 ]

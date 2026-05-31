@@ -1,10 +1,10 @@
 	.text
 	.globl _putch
 _putch:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L250
 L259:
 L253:
@@ -27,10 +27,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _putstr
 _putstr:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L264
 L269:
 L267:
@@ -56,7 +56,7 @@ L266:
 	ldx ,b -7
 	lbyt
 	copy sa dt
-	stt ,b -63
+	stt ,b -17
 	jpl i [.word _putch]
 	jmp i [.word L269 ]
 L265:
@@ -64,18 +64,18 @@ L271:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L276
 L279:
 L275:
 L276:
 	ldt [.word L281]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -15
+	stx ,b -14
 	jpl i [.word _putstr]
 L277:
 	jmp i [.word cret ]

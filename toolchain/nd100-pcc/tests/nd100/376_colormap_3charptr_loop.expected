@@ -2,10 +2,10 @@
 	.text
 	.globl _mymain
 _mymain:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L268
 L273:
 L271:
@@ -75,8 +75,8 @@ L275:
 L280:
 	rclr dt
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -18
+	stx ,b -17
 	jpl i [.word _execute]
 	jmp i [.word L289 ]
 L291:
@@ -97,8 +97,8 @@ L282:
 	copy sa dx
 	ldt ,x 0
 	ldx ,x 1	# umul charptr
-	stt ,b -63
-	stx ,b -62
+	stt ,b -18
+	stx ,b -17
 	jpl i [.word _execute]
 	jmp i [.word L291 ]
 L289:
@@ -127,16 +127,16 @@ L303:
 	sta ,b -7		# reg-mem int 
 L299:
 	lda ,b -7		# opltype oreg
-	sta ,b -63
+	sta ,b -18
 	jpl i [.word _exit]
 L269:
 	jmp i [.word cret ]
 	.globl _compile
 _compile:
-	ldt [.word 076 ]
+	ldt [.word 061 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 061
 	jmp L308
 L311:
 L307:
@@ -493,12 +493,12 @@ L317:
 L351:
 	rclr dt
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -48
+	stx ,b -47
 	ldt [.word L355]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -50
+	stx ,b -49
 	jpl i [.word _errexit]
 	saa 0377		# opltype char con
 	sta ,b -41		# reg-mem int 
@@ -508,10 +508,10 @@ L309:
 	jmp i [.word cret ]
 	.globl _execute
 _execute:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L358
 L361:
 L357:
@@ -523,10 +523,10 @@ L359:
 	jmp i [.word cret ]
 	.globl _errexit
 _errexit:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L364
 L367:
 L363:
@@ -538,18 +538,18 @@ L365:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L372
 L375:
 L371:
 L372:
 	ldt [.word L377]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -17
+	stx ,b -16
 	jpl i [.word _compile]
 	sta ,b -7		# reg-mem int 
 	skp da ueq 0

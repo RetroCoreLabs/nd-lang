@@ -2,10 +2,10 @@
 	.text
 	.globl _test_ulong_store
 _test_ulong_store:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L252
 L255:
 L251:
@@ -33,10 +33,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _test_ulong_load
 _test_ulong_load:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L260
 L263:
 L259:
@@ -51,10 +51,10 @@ L261:
 	jmp i [.word cret ]
 	.globl _test_ulong_compare
 _test_ulong_compare:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L268
 L271:
 L267:
@@ -87,10 +87,10 @@ L269:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L280
 L283:
 L279:

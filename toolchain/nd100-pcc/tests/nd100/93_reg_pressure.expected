@@ -1,10 +1,10 @@
 	.text
 	.globl _pressure
 _pressure:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L250
 L253:
 L249:
@@ -43,20 +43,20 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L264
 L267:
 L263:
 L264:
 	saa 03		# opltype char con
-	sta ,b -61
+	sta ,b -14
 	ldt [.word L269]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -16
+	stx ,b -15
 	jpl i [.word _pressure]
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L265 ]

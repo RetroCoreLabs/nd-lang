@@ -2,10 +2,10 @@
 	.text
 	.globl _valid
 _valid:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L254
 L257:
 L253:
@@ -48,10 +48,10 @@ L255:
 	.comm L271,01
 	.globl _alloc
 _alloc:
-	ldt [.word 076 ]
+	ldt [.word 024 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 024
 	jmp L264
 L267:
 L263:
@@ -81,16 +81,16 @@ L265:
 	jmp i [.word cret ]
 	.globl _copy
 _copy:
-	ldt [.word 076 ]
+	ldt [.word 024 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 024
 	jmp L274
 L277:
 L273:
 L274:
 	saa 012		# opltype char con
-	sta ,b -63
+	sta ,b -21
 	jpl i [.word _alloc]
 	copy st da
 	copy sx dd
@@ -133,16 +133,16 @@ L275:
 	jmp i [.word cret ]
 	.globl _lookup
 _lookup:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L282
 L285:
 L281:
 L282:
 	ldd ,b 2
-	std ,b -63
+	std ,b -19
 	jpl i [.word _valid]
 	skp da eql 0
 	jmp i [.word L287 ]
@@ -152,14 +152,14 @@ L284:
 	jmp i [.word L283 ]
 L287:
 	saa 012		# opltype char con
-	sta ,b -63
+	sta ,b -19
 	jpl i [.word _alloc]
 	copy st da
 	copy sx dd
 	copy sa dt # cp2wp
 	stt ,b -7		# reg-mem int 
 	ldd ,b 2
-	std ,b -63
+	std ,b -19
 	jpl i [.word _copy]
 	copy st da
 	copy sx dd
@@ -183,18 +183,18 @@ L283:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L292
 L295:
 L291:
 L292:
 	ldt [.word L297]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -17
+	stx ,b -16
 	jpl i [.word _lookup]
 	sta ,b -7		# reg-mem int 
 	skp da eql 0
@@ -218,8 +218,8 @@ L296:
 L301:
 	ldt [.word L303]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -17
+	stx ,b -16
 	jpl i [.word _lookup]
 	sta ,b -7		# reg-mem int 
 	skp da ueq 0

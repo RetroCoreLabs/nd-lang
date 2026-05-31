@@ -2,10 +2,10 @@
 	.text
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L256
 L259:
 L255:
@@ -43,7 +43,7 @@ L260:
 L262:
 L264:
 	saa 01		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L261:
 	lda [.word 052 ]
@@ -79,7 +79,7 @@ L268:
 L270:
 L272:
 	saa 02		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L265:
 	lda [.word 052 ]
@@ -113,7 +113,7 @@ L276:
 L278:
 L280:
 	saa 03		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L267:
 	lda [.word 052 ]
@@ -147,7 +147,7 @@ L284:
 L286:
 L288:
 	saa 04		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L269:
 	lda [.word 0144 ]
@@ -178,7 +178,7 @@ L294:
 L296:
 L298:
 	saa 05		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L271:
 	lda [.word 0144 ]
@@ -209,7 +209,7 @@ L304:
 L306:
 L308:
 	saa 06		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L273:
 	lda [.word 0144 ]
@@ -240,7 +240,7 @@ L314:
 L316:
 L318:
 	saa 07		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L275:
 	lda [.word 0144 ]
@@ -271,7 +271,7 @@ L324:
 L326:
 L328:
 	saa 010		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L277:
 	lda [.word 0144 ]
@@ -302,7 +302,7 @@ L334:
 L336:
 L338:
 	saa 011		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L279:
 	lda [.word 0144 ]
@@ -333,7 +333,7 @@ L344:
 L346:
 L348:
 	saa 012		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L281:
 	lda [.word 072460 ]
@@ -367,7 +367,7 @@ L352:
 L354:
 L356:
 	saa 013		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L283:
 	lda [.word 072460 ]
@@ -396,7 +396,7 @@ L358:
 	jmp L360
 L360:
 	saa 014		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L285:
 	lda [.word 0377 ]
@@ -430,7 +430,7 @@ L364:
 L366:
 L368:
 	saa 015		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L287:
 	lda [.word 0377 ]
@@ -464,11 +464,11 @@ L372:
 L374:
 L376:
 	saa 016		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L289:
 	saa 025		# opltype char con
-	sta ,b -63
+	sta ,b -15
 	jpl i [.word _exit]
 L257:
 	jmp i [.word cret ]

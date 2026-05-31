@@ -2,10 +2,10 @@
 	.text
 	.globl _check_bit
 _check_bit:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L250
 L253:
 L249:
@@ -40,10 +40,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L260
 L263:
 L259:
@@ -345,19 +345,19 @@ L260:
 	rinc dx
 	sbyt
 	saa 00		# opltype char con
-	sta ,b -59
+	sta ,b -20
 	rclr dx
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -61
-	stx ,b -60
+	stt ,b -22
+	stx ,b -21
 	rclr dx
 	copy sb dt
 	saa 024		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -24
+	stx ,b -23
 	jpl i [.word _check_bit]
 	skp da ueq 0
 	jmp i [.word L265 ]
@@ -368,19 +368,19 @@ L262:
 	jmp i [.word L261 ]
 L265:
 	saa 03		# opltype char con
-	sta ,b -59
+	sta ,b -20
 	rclr dx
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -61
-	stx ,b -60
+	stt ,b -22
+	stx ,b -21
 	rclr dx
 	copy sb dt
 	saa 024		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -24
+	stx ,b -23
 	jpl i [.word _check_bit]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -436,19 +436,19 @@ L267:
 	rinc dx
 	sbyt
 	saa 00		# opltype char con
-	sta ,b -59
+	sta ,b -20
 	rclr dx
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -61
-	stx ,b -60
+	stt ,b -22
+	stx ,b -21
 	rclr dx
 	copy sb dt
 	saa 024		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -24
+	stx ,b -23
 	jpl i [.word _check_bit]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -460,19 +460,19 @@ L266:
 	jmp i [.word L261 ]
 L269:
 	saa 01		# opltype char con
-	sta ,b -59
+	sta ,b -20
 	rclr dx
 	copy sb dt
 	saa 034		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -61
-	stx ,b -60
+	stt ,b -22
+	stx ,b -21
 	rclr dx
 	copy sb dt
 	saa 024		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -24
+	stx ,b -23
 	jpl i [.word _check_bit]
 	skp da ueq 0
 	jmp i [.word L271 ]

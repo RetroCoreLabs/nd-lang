@@ -1,10 +1,10 @@
 	.text
 	.globl _classify
 _classify:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L252
 L255:
 L251:
@@ -32,10 +32,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 025 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 025
 	jmp L262
 L265:
 L261:
@@ -60,8 +60,8 @@ L264:
 	ldx ,b -7
 	lda ,b -10		# opltype oreg
 	jpl i [.word cptr_add ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -22
+	stx ,b -21
 	jpl i [.word _classify]
 	skp da eql 0
 	jmp i [.word L273 ]
@@ -88,7 +88,7 @@ L268:
 	jmp i [.word L263 ]
 L275:
 	ldd ,b -8
-	std ,b -63
+	std ,b -22
 	jpl i [.word _classify]
 	skp da ueq 0
 	jmp i [.word L277 ]
@@ -102,8 +102,8 @@ L277:
 	ldx ,b -7
 	saa 01
 	jpl i [.word cptr_add ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -22
+	stx ,b -21
 	jpl i [.word _classify]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -118,8 +118,8 @@ L279:
 	ldx ,b -7
 	saa 02		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -22
+	stx ,b -21
 	jpl i [.word _classify]
 	skp da ueq 0
 	jmp i [.word L281 ]
@@ -133,8 +133,8 @@ L281:
 	ldx ,b -7
 	saa 03		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -22
+	stx ,b -21
 	jpl i [.word _classify]
 	sat 01		# opltype char con
 	skp da ueq st

@@ -2,10 +2,10 @@
 	.text
 	.globl _iter_to_char
 _iter_to_char:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L252
 L255:
 L251:
@@ -268,10 +268,10 @@ L313:
 	.word 0146315
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 063 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 063
 	jmp L302
 L305:
 L301:
@@ -314,12 +314,12 @@ L325:
 	jmp L314
 L314:
 	ldf ,b -12		# fp load oreg
-	stf ,b -60
+	stf ,b -49
 	ldf ,b -9		# fp load oreg
-	stf ,b -63
+	stf ,b -52
 	jpl i [.word _mandel_iter]
 	sta ,b -27		# reg-mem int 
-	sta ,b -63
+	sta ,b -52
 	jpl i [.word _iter_to_char]
 	sta ,b -28		# reg-mem int 
 	lda i [.word _checksum]		# opltype name

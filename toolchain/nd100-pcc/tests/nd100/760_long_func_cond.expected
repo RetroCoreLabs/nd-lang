@@ -2,10 +2,10 @@
 	.text
 	.globl _add_long
 _add_long:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L250
 L253:
 L249:
@@ -23,10 +23,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _identity
 _identity:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L258
 L261:
 L257:
@@ -40,10 +40,10 @@ L259:
 	jmp i [.word cret ]
 	.globl _test_func_arg_ret
 _test_func_arg_ret:
-	ldt [.word 076 ]
+	ldt [.word 025 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 025
 	jmp L266
 L269:
 L265:
@@ -63,9 +63,9 @@ L270:
 	std ,b -12
 	# reg-mem long
 	ldd ,b -12
-	std ,b -61
+	std ,b -20
 	ldd ,b -10
-	std ,b -63
+	std ,b -22
 	jpl i [.word _add_long]
 	std ,b -8
 	# reg-mem long
@@ -100,9 +100,9 @@ L280:
 	std ,b -12
 	# reg-mem long
 	ldd ,b -12
-	std ,b -61
+	std ,b -20
 	ldd ,b -10
-	std ,b -63
+	std ,b -22
 	jpl i [.word _add_long]
 	std ,b -8
 	# reg-mem long
@@ -137,9 +137,9 @@ L290:
 	std ,b -12
 	# reg-mem long
 	ldd ,b -12
-	std ,b -61
+	std ,b -20
 	ldd ,b -10
-	std ,b -63
+	std ,b -22
 	jpl i [.word _add_long]
 	std ,b -8
 	# reg-mem long
@@ -169,9 +169,9 @@ L296:
 	std ,b -12
 	# reg-mem long
 	ldd ,b -12
-	std ,b -61
+	std ,b -20
 	ldd ,b -10
-	std ,b -63
+	std ,b -22
 	jpl i [.word _add_long]
 	std ,b -8
 	# reg-mem long
@@ -198,10 +198,10 @@ L267:
 	jmp i [.word cret ]
 	.globl _test_identity
 _test_identity:
-	ldt [.word 076 ]
+	ldt [.word 023 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 023
 	jmp L304
 L285:
 L281:
@@ -214,7 +214,7 @@ L306:
 	std ,b -10
 	# reg-mem long
 	ldd ,b -10
-	std ,b -63
+	std ,b -20
 	jpl i [.word _identity]
 	std ,b -8
 	# reg-mem long
@@ -237,7 +237,7 @@ L310:
 	std ,b -10
 	# reg-mem long
 	ldd ,b -10
-	std ,b -63
+	std ,b -20
 	jpl i [.word _identity]
 	std ,b -8
 	# reg-mem long
@@ -265,7 +265,7 @@ L318:
 	std ,b -10
 	# reg-mem long
 	ldd ,b -10
-	std ,b -63
+	std ,b -20
 	jpl i [.word _identity]
 	std ,b -8
 	# reg-mem long
@@ -293,7 +293,7 @@ L326:
 	std ,b -10
 	# reg-mem long
 	ldd ,b -10
-	std ,b -63
+	std ,b -20
 	jpl i [.word _identity]
 	std ,b -8
 	# reg-mem long
@@ -320,10 +320,10 @@ L283:
 	jmp i [.word cret ]
 	.globl _test_conditional
 _test_conditional:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L334
 L301:
 L297:
@@ -438,10 +438,10 @@ L299:
 	jmp i [.word cret ]
 	.globl _test_ternary
 _test_ternary:
-	ldt [.word 076 ]
+	ldt [.word 025 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 025
 	jmp L360
 L321:
 L317:
@@ -547,10 +547,10 @@ L319:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L386
 L341:
 L337:

@@ -1,10 +1,10 @@
 	.text
 	.globl _partition
 _partition:
-	ldt [.word 076 ]
+	ldt [.word 042 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 042
 	jmp L252
 L255:
 L251:
@@ -44,10 +44,10 @@ L252:
 	lda ,b -18
 	sub ,b -20
 	radd sa da
-	sta ,b -63
+	sta ,b -35
 	lda ,b -17
 	sub ,b -19
-	add ,b -63
+	add ,b -35
 	sta ,b -7		# reg-mem int 
 	copy sa dt
 	saa 012		# opltype char con
@@ -68,10 +68,10 @@ L257:
 	lda ,b -24
 	sub ,b -26
 	radd sa da
-	sta ,b -63
+	sta ,b -35
 	lda ,b -23
 	sub ,b -25
-	add ,b -63
+	add ,b -35
 	sta ,b -7		# reg-mem int 
 	copy sa dt
 	saa 03		# opltype char con
@@ -90,10 +90,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 047 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 047
 	jmp L264
 L267:
 L263:
@@ -185,9 +185,9 @@ L264:
 	stt ,b -10
 	stx ,b -9
 	ldd ,b -10
-	std ,b -61
+	std ,b -38
 	ldd ,b -8
-	std ,b -63
+	std ,b -40
 	jpl i [.word _partition]
 	sta ,b -31		# reg-mem int 
 	jmp i [.word L265 ]

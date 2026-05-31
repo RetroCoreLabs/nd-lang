@@ -1,10 +1,10 @@
 	.text
 	.globl _test_gt_same_msw
 _test_gt_same_msw:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L254
 L257:
 L253:
@@ -257,10 +257,10 @@ L255:
 	jmp i [.word cret ]
 	.globl _test_gt_diff_msw
 _test_gt_diff_msw:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L320
 L281:
 L277:
@@ -453,10 +453,10 @@ L279:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L370
 L301:
 L297:

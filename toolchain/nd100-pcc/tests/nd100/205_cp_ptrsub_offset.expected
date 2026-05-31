@@ -2,10 +2,10 @@
 	.text
 	.globl _t31
 _t31:
-	ldt [.word 076 ]
+	ldt [.word 025 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 025
 	jmp L250
 L253:
 L249:
@@ -25,10 +25,10 @@ L250:
 	lda ,b -10
 	sub ,b -12
 	radd sa da
-	sta ,b -63
+	sta ,b -22
 	lda ,b -9
 	sub ,b -11
-	add ,b -63
+	add ,b -22
 	sta ,b -13		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
@@ -36,10 +36,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _t32
 _t32:
-	ldt [.word 076 ]
+	ldt [.word 025 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 025
 	jmp L258
 L261:
 L257:
@@ -59,10 +59,10 @@ L258:
 	lda ,b -10
 	sub ,b -12
 	radd sa da
-	sta ,b -63
+	sta ,b -22
 	lda ,b -9
 	sub ,b -11
-	add ,b -63
+	add ,b -22
 	sta ,b -13		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
@@ -70,10 +70,10 @@ L259:
 	jmp i [.word cret ]
 	.globl _t33
 _t33:
-	ldt [.word 076 ]
+	ldt [.word 025 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 025
 	jmp L266
 L269:
 L265:
@@ -97,10 +97,10 @@ L266:
 	lda ,b -10
 	sub ,b -12
 	radd sa da
-	sta ,b -63
+	sta ,b -22
 	lda ,b -9
 	sub ,b -11
-	add ,b -63
+	add ,b -22
 	sta ,b -13		# reg-mem int 
 	jmp i [.word L267 ]
 L267:
@@ -108,10 +108,10 @@ L267:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L274
 L277:
 L273:

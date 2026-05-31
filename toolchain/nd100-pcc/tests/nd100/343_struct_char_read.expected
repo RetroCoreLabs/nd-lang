@@ -2,10 +2,10 @@
 	.text
 	.globl _test_write
 _test_write:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L252
 L255:
 L251:
@@ -24,10 +24,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _test_read_int
 _test_read_int:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L260
 L263:
 L259:
@@ -40,10 +40,10 @@ L261:
 	jmp i [.word cret ]
 	.globl _test_read_char
 _test_read_char:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L268
 L271:
 L267:
@@ -62,10 +62,10 @@ L269:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L276
 L279:
 L275:

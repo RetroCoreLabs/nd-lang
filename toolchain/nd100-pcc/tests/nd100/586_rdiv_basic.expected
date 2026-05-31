@@ -1,10 +1,10 @@
 	.text
 	.globl _divide
 _divide:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L254
 L257:
 L253:
@@ -27,18 +27,18 @@ L255:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L262
 L265:
 L261:
 L262:
 	saa 04		# opltype char con
-	sta ,b -62
+	sta ,b -15
 	saa 024		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _divide]
 	sat 05		# opltype char con
 	skp da ueq st
@@ -50,9 +50,9 @@ L264:
 	jmp i [.word L263 ]
 L267:
 	saa 012		# opltype char con
-	sta ,b -62
+	sta ,b -15
 	saa 0144		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _divide]
 	sat 012		# opltype char con
 	skp da ueq st
@@ -64,9 +64,9 @@ L266:
 	jmp i [.word L263 ]
 L269:
 	saa 02		# opltype char con
-	sta ,b -62
+	sta ,b -15
 	saa 07		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _divide]
 	sat 03		# opltype char con
 	skp da ueq st
@@ -78,9 +78,9 @@ L268:
 	jmp i [.word L263 ]
 L271:
 	saa 04		# opltype char con
-	sta ,b -62
+	sta ,b -15
 	saa 0354		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _divide]
 	sat 0373		# opltype char con
 	skp da ueq st
@@ -92,9 +92,9 @@ L270:
 	jmp i [.word L263 ]
 L273:
 	saa 0374		# opltype char con
-	sta ,b -62
+	sta ,b -15
 	saa 024		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _divide]
 	sat 0373		# opltype char con
 	skp da ueq st
@@ -106,9 +106,9 @@ L272:
 	jmp i [.word L263 ]
 L275:
 	saa 0374		# opltype char con
-	sta ,b -62
+	sta ,b -15
 	saa 0354		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _divide]
 	sat 05		# opltype char con
 	skp da ueq st
@@ -120,9 +120,9 @@ L274:
 	jmp i [.word L263 ]
 L277:
 	saa 012		# opltype char con
-	sta ,b -62
+	sta ,b -15
 	saa 00		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _divide]
 	skp da ueq 0
 	jmp i [.word L279 ]
@@ -133,9 +133,9 @@ L276:
 	jmp i [.word L263 ]
 L279:
 	saa 01		# opltype char con
-	sta ,b -62
+	sta ,b -15
 	saa 017		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _divide]
 	sat 017		# opltype char con
 	skp da ueq st

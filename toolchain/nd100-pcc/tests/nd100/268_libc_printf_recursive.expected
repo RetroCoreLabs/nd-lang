@@ -2,10 +2,10 @@
 	.text
 	.globl _recurse
 _recurse:
-	ldt [.word 076 ]
+	ldt [.word 044 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 044
 	jmp L256
 L259:
 L255:
@@ -43,15 +43,15 @@ L263:
 	jmp i [.word L267 ]
 L265:
 	lda ,b 2		# opltype oreg
-	sta ,b -61
+	sta ,b -35
 	ldt [.word L269]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -37
+	stx ,b -36
 	jpl i [.word _printf]
 	lda ,b 2		# opltype oreg
 	aaa -(01)
-	sta ,b -63
+	sta ,b -37
 	jpl i [.word _recurse]
 	sta ,b -27		# reg-mem int 
 	ldt ,b -26		# opltype oreg
@@ -90,17 +90,17 @@ L257:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L278
 L281:
 L277:
 L278:
 	stz i [.word _depth_ok]		# 0->mem int
 	saa 05		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _recurse]
 	sta ,b -7		# reg-mem int 
 	copy sa dt
@@ -110,7 +110,7 @@ L278:
 	jmp L280
 L280:
 	saa 01		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _exit]
 L283:
 	ldt i [.word _depth_ok]		# opltype name
@@ -120,11 +120,11 @@ L283:
 	jmp L282
 L282:
 	saa 02		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _exit]
 L285:
 	saa 00		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _exit]
 L279:
 	jmp i [.word cret ]

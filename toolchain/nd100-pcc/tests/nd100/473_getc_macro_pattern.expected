@@ -2,10 +2,10 @@
 	.text
 	.globl _nd_getc
 _nd_getc:
-	ldt [.word 076 ]
+	ldt [.word 025 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 025
 	jmp L250
 L253:
 L249:
@@ -54,10 +54,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 032 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 032
 	jmp L262
 L265:
 L261:
@@ -294,7 +294,7 @@ L262:
 	sta ,b -17		# reg-mem int 
 	copy sb da
 	aaa -(016)
-	sta ,b -63
+	sta ,b -27
 	jpl i [.word _nd_getc]
 	sta ,b -15		# reg-mem int 
 	copy sa dt
@@ -309,7 +309,7 @@ L264:
 L267:
 	copy sb da
 	aaa -(016)
-	sta ,b -63
+	sta ,b -27
 	jpl i [.word _nd_getc]
 	sta ,b -15		# reg-mem int 
 	copy sa dt
@@ -324,7 +324,7 @@ L266:
 L269:
 	copy sb da
 	aaa -(016)
-	sta ,b -63
+	sta ,b -27
 	jpl i [.word _nd_getc]
 	sta ,b -15		# reg-mem int 
 	copy sa dt
@@ -339,7 +339,7 @@ L268:
 L271:
 	copy sb da
 	aaa -(016)
-	sta ,b -63
+	sta ,b -27
 	jpl i [.word _nd_getc]
 	sta ,b -15		# reg-mem int 
 	copy sa dt
@@ -354,7 +354,7 @@ L270:
 L273:
 	copy sb da
 	aaa -(016)
-	sta ,b -63
+	sta ,b -27
 	jpl i [.word _nd_getc]
 	sta ,b -15		# reg-mem int 
 	copy sa dt
@@ -369,7 +369,7 @@ L272:
 L275:
 	copy sb da
 	aaa -(016)
-	sta ,b -63
+	sta ,b -27
 	jpl i [.word _nd_getc]
 	sta ,b -15		# reg-mem int 
 	copy sa dt

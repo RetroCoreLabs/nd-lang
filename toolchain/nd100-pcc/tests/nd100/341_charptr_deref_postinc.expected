@@ -2,10 +2,10 @@
 	.text
 	.globl _cnputc
 _cnputc:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L254
 L257:
 L253:
@@ -22,10 +22,10 @@ L255:
 	jmp i [.word cret ]
 	.globl _print
 _print:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L262
 L267:
 L265:
@@ -51,7 +51,7 @@ L264:
 	ldx ,b -7
 	lbyt
 	copy sa dt
-	stt ,b -63
+	stt ,b -17
 	jpl i [.word _cnputc]
 	jmp i [.word L267 ]
 L263:
@@ -59,10 +59,10 @@ L269:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L274
 L277:
 L273:
@@ -70,8 +70,8 @@ L274:
 	stz i [.word _outpos]		# 0->mem int
 	ldt [.word L279]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -17
+	stx ,b -16
 	jpl i [.word _print]
 	ldt i [.word _outpos]		# opltype name
 	saa 05		# opltype char con

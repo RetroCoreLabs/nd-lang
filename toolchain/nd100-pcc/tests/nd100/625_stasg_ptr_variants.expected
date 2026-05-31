@@ -2,10 +2,10 @@
 	.text
 	.globl _copy_deref
 _copy_deref:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L256
 L259:
 L255:
@@ -16,23 +16,23 @@ L256:
 	sta ,b -8		# reg-mem int 
 	copy sa dx
 	lda ,x 0
-	sta ,b -63
+	sta ,b -17
 	lda ,x 1
-	sta ,b -62
+	sta ,b -16
 	lda ,b -7
 	copy sa dx
-	lda ,b -63
+	lda ,b -17
 	sta ,x 0
-	lda ,b -62
+	lda ,b -16
 	sta ,x 1
 L257:
 	jmp i [.word cret ]
 	.globl _copy_to_ptr
 _copy_to_ptr:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L264
 L267:
 L263:
@@ -59,10 +59,10 @@ L265:
 	jmp i [.word cret ]
 	.globl _copy_from_ptr
 _copy_from_ptr:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L272
 L275:
 L271:
@@ -70,12 +70,12 @@ L272:
 	lda ,b 2
 	copy sa dx
 	lda ,x 0
-	sta ,b -63
+	sta ,b -17
 	lda ,x 1
-	sta ,b -62
-	lda ,b -63
+	sta ,b -16
+	lda ,b -17
 	sta ,b -8
-	lda ,b -62
+	lda ,b -16
 	sta ,b -7
 	ldx ,b 3		# opltype oreg
 	lda ,b -8		# opltype oreg
@@ -87,10 +87,10 @@ L273:
 	jmp i [.word cret ]
 	.globl _copy_member
 _copy_member:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L280
 L283:
 L279:
@@ -113,10 +113,10 @@ L281:
 	jmp i [.word cret ]
 	.globl _copy_postinc
 _copy_postinc:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L288
 L291:
 L287:
@@ -134,23 +134,23 @@ L288:
 	lda ,b -8
 	copy sa dx
 	lda ,x 0
-	sta ,b -63
+	sta ,b -17
 	lda ,x 1
-	sta ,b -62
+	sta ,b -16
 	lda ,b -7
 	copy sa dx
-	lda ,b -63
+	lda ,b -17
 	sta ,x 0
-	lda ,b -62
+	lda ,b -16
 	sta ,x 1
 L289:
 	jmp i [.word cret ]
 	.globl _copy_predec
 _copy_predec:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L296
 L299:
 L295:
@@ -176,10 +176,10 @@ L297:
 	jmp i [.word cret ]
 	.globl _copy_arr_from_ptr
 _copy_arr_from_ptr:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L304
 L307:
 L303:
@@ -189,27 +189,27 @@ L304:
 	sht zin 01
 	radd st da	# opsimp
 	copy sa da
-	sta ,b -61
+	sta ,b -13
 	lda ,b 3
 	copy sa dx
 	lda ,x 0
-	sta ,b -63
+	sta ,b -15
 	lda ,x 1
-	sta ,b -62
-	lda ,b -61
+	sta ,b -14
+	lda ,b -13
 	copy sa dx
-	lda ,b -63
+	lda ,b -15
 	sta ,x 0
-	lda ,b -62
+	lda ,b -14
 	sta ,x 1
 L305:
 	jmp i [.word cret ]
 	.globl _copy_global_to_ptr
 _copy_global_to_ptr:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L312
 L315:
 L311:
@@ -231,10 +231,10 @@ L313:
 	jmp i [.word cret ]
 	.globl _copy_ptr_to_global
 _copy_ptr_to_global:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L320
 L323:
 L319:
@@ -251,10 +251,10 @@ L322:
 	jmp i [.word cret ]
 	.globl _shift_right
 _shift_right:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L328
 L331:
 L327:
@@ -285,14 +285,14 @@ L330:
 	lda ,b -10
 	copy sa dx
 	lda ,x 0
-	sta ,b -63
+	sta ,b -19
 	lda ,x 1
-	sta ,b -62
+	sta ,b -18
 	lda ,b -9
 	copy sa dx
-	lda ,b -63
+	lda ,b -19
 	sta ,x 0
-	lda ,b -62
+	lda ,b -18
 	sta ,x 1
 	jmp i [.word L337 ]
 L329:
@@ -300,10 +300,10 @@ L335:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 035 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 035
 	jmp L342
 L345:
 L341:
@@ -316,10 +316,10 @@ L342:
 	stz ,b -9		# 0->mem int
 	copy sb da
 	aaa -(010)
-	sta ,b -62
+	sta ,b -29
 	copy sb da
 	aaa -(012)
-	sta ,b -63
+	sta ,b -30
 	jpl i [.word _copy_deref]
 	ldt ,b -10		# opltype oreg
 	saa 012		# opltype char con
@@ -345,7 +345,7 @@ L349:
 	stz ,b -9		# 0->mem int
 	copy sb da
 	aaa -(012)
-	sta ,b -63
+	sta ,b -30
 	jpl i [.word _copy_to_ptr]
 	ldt ,b -10		# opltype oreg
 	saa 052		# opltype char con
@@ -375,13 +375,13 @@ L353:
 	stz ,b -20		# 0->mem int
 	copy sb da
 	aaa -(024)
-	sta ,b -61
+	sta ,b -28
 	copy sb da
 	aaa -(023)
-	sta ,b -62
+	sta ,b -29
 	copy sb da
 	aaa -(010)
-	sta ,b -63
+	sta ,b -30
 	jpl i [.word _copy_from_ptr]
 	ldt ,b -19		# opltype oreg
 	saa 067		# opltype char con
@@ -417,10 +417,10 @@ L357:
 	stz ,b -15		# 0->mem int
 	copy sb da
 	aaa -(016)
-	sta ,b -62
+	sta ,b -29
 	copy sb da
 	aaa -(022)
-	sta ,b -63
+	sta ,b -30
 	jpl i [.word _copy_member]
 	ldt ,b -17		# opltype oreg
 	saa 0115		# opltype char con
@@ -468,9 +468,9 @@ L365:
 	sta ,b -7		# reg-mem int 
 	copy sb da
 	aaa -(010)
-	sta ,b -62
+	sta ,b -29
 	lda [.word _arr]		# opltype
-	sta ,b -63
+	sta ,b -30
 	jpl i [.word _copy_postinc]
 	ldt i [.word _arr]		# opltype name
 	saa 041		# opltype char con
@@ -500,9 +500,9 @@ L369:
 	sta ,b -7		# reg-mem int 
 	copy sb da
 	aaa -(06)
-	sta ,b -62
+	sta ,b -29
 	lda [.word _arr+04]		# opltype
-	sta ,b -63
+	sta ,b -30
 	jpl i [.word _copy_predec]
 	ldt i [.word _arr+02]		# opltype name
 	saa 067		# opltype char con
@@ -535,7 +535,7 @@ L372:
 	stz ,b -9		# 0->mem int
 	copy sb da
 	aaa -(012)
-	sta ,b -63
+	sta ,b -30
 	jpl i [.word _copy_global_to_ptr]
 	ldt ,b -10		# opltype oreg
 	saa 0157		# opltype char con
@@ -568,7 +568,7 @@ L377:
 	stz i [.word _g2+01]		# 0->mem int
 	copy sb da
 	aaa -(010)
-	sta ,b -63
+	sta ,b -30
 	jpl i [.word _copy_ptr_to_global]
 	ldt i [.word _g2]		# opltype name
 	lda [.word 0515]		# opltype
@@ -608,9 +608,9 @@ L384:
 	stz i [.word _arr+06]		# 0->mem int
 	stz i [.word _arr+07]		# 0->mem int
 	lda [.word _arr+06]		# opltype
-	sta ,b -62
+	sta ,b -29
 	lda [.word _arr]		# opltype
-	sta ,b -63
+	sta ,b -30
 	jpl i [.word _shift_right]
 	ldt i [.word _arr+02]		# opltype name
 	saa 012		# opltype char con

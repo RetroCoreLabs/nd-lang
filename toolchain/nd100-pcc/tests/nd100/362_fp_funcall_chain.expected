@@ -2,10 +2,10 @@
 	.text
 	.globl _add
 _add:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L250
 L253:
 L249:
@@ -23,10 +23,10 @@ L251:
 	jmp i [.word fcret ]
 	.globl _mul
 _mul:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L258
 L261:
 L257:
@@ -44,18 +44,18 @@ L259:
 	jmp i [.word fcret ]
 	.globl _square
 _square:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L266
 L269:
 L265:
 L266:
 	ldf ,b 2		# fp load oreg
-	stf ,b -60
+	stf ,b -15
 	ldf ,b 2		# fp load oreg
-	stf ,b -63
+	stf ,b -18
 	jpl i [.word _mul]	# fp ucall
 	stf ,b -9		# fp store oreg
 	jmp i [.word L267 ]
@@ -112,10 +112,10 @@ L319:
 	.word 00
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 051 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 051
 	jmp L280
 L283:
 L279:
@@ -123,7 +123,7 @@ L280:
 	ldf i [.word L285]		# fp load name
 	jmp L282
 L282:
-	stf ,b -63
+	stf ,b -42
 	jpl i [.word _square]	# fp ucall
 	stf i [.word _a]		# fp store name
 	jmp L284
@@ -171,19 +171,19 @@ L291:
 	ldf i [.word L297]		# fp load name
 	jmp L300
 L300:
-	stf ,b -63
+	stf ,b -42
 	jpl i [.word _square]	# fp ucall
 	stf ,b -30		# fp store oreg
 	ldf i [.word L295]		# fp load name
 	jmp L302
 L302:
-	stf ,b -63
+	stf ,b -42
 	jpl i [.word _square]	# fp ucall
 	stf ,b -33		# fp store oreg
 	ldf ,b -30		# umul float
-	stf ,b -60
+	stf ,b -39
 	ldf ,b -33		# umul float
-	stf ,b -63
+	stf ,b -42
 	jpl i [.word _add]	# fp ucall
 	stf i [.word _b]		# fp store name
 	jmp L304
@@ -231,17 +231,17 @@ L303:
 	ldf i [.word L311]		# fp load name
 	jmp L320
 L320:
-	stf ,b -60
+	stf ,b -39
 	ldf i [.word L309]		# fp load name
 	jmp L322
 L322:
-	stf ,b -63
+	stf ,b -42
 	jpl i [.word _add]	# fp ucall
-	stf ,b -60
+	stf ,b -39
 	ldf i [.word L307]		# fp load name
 	jmp L324
 L324:
-	stf ,b -63
+	stf ,b -42
 	jpl i [.word _mul]	# fp ucall
 	stf i [.word _c]		# fp store name
 	jmp L326

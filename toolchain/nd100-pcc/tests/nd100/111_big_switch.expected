@@ -1,10 +1,10 @@
 	.text
 	.globl _pick
 _pick:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L250
 L253:
 L249:
@@ -325,16 +325,16 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L324
 L327:
 L323:
 L324:
 	saa 021		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _pick]
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L325 ]

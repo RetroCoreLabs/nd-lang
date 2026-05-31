@@ -2,10 +2,10 @@
 	.text
 	.globl _check_null
 _check_null:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L250
 L253:
 L249:
@@ -42,10 +42,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _chain_assign
 _chain_assign:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L262
 L265:
 L261:
@@ -64,10 +64,10 @@ L263:
 	jmp i [.word cret ]
 	.globl _sep_assign
 _sep_assign:
-	ldt [.word 076 ]
+	ldt [.word 016 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 016
 	jmp L270
 L273:
 L269:
@@ -82,10 +82,10 @@ L271:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 036 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 036
 	jmp L278
 L281:
 L277:
@@ -134,12 +134,12 @@ L278:
 	sta ,x 5		# reg-mem int 
 	copy sb da
 	aaa -(014)
-	sta ,b -63
+	sta ,b -31
 	jpl i [.word _chain_assign]
 	saa 01		# opltype char con
-	sta ,b -62
+	sta ,b -30
 	lda ,b -19		# opltype oreg
-	sta ,b -63
+	sta ,b -31
 	jpl i [.word _check_null]
 	sta ,b -21		# reg-mem int 
 	copy sa dt
@@ -163,9 +163,9 @@ L282:
 	jmp i [.word L279 ]
 L285:
 	saa 03		# opltype char con
-	sta ,b -62
+	sta ,b -30
 	lda ,b -19		# opltype oreg
-	sta ,b -63
+	sta ,b -31
 	jpl i [.word _check_null]
 	sta ,b -21		# reg-mem int 
 	copy sa dt
@@ -190,12 +190,12 @@ L286:
 L289:
 	copy sb da
 	aaa -(022)
-	sta ,b -63
+	sta ,b -31
 	jpl i [.word _sep_assign]
 	saa 01		# opltype char con
-	sta ,b -62
+	sta ,b -30
 	lda ,b -20		# opltype oreg
-	sta ,b -63
+	sta ,b -31
 	jpl i [.word _check_null]
 	sta ,b -21		# reg-mem int 
 	skp da ueq 0
@@ -207,9 +207,9 @@ L288:
 	jmp i [.word L279 ]
 L291:
 	saa 03		# opltype char con
-	sta ,b -62
+	sta ,b -30
 	lda ,b -20		# opltype oreg
-	sta ,b -63
+	sta ,b -31
 	jpl i [.word _check_null]
 	sta ,b -21		# reg-mem int 
 	skp da ueq 0

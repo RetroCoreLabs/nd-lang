@@ -2,10 +2,10 @@
 	.text
 	.globl _test_long_plus_int
 _test_long_plus_int:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L254
 L257:
 L253:
@@ -120,10 +120,10 @@ L255:
 	jmp i [.word cret ]
 	.globl _test_long_minus_int
 _test_long_minus_int:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L276
 L271:
 L267:
@@ -243,10 +243,10 @@ L269:
 	jmp i [.word cret ]
 	.globl _test_long_mul_int
 _test_long_mul_int:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L302
 L285:
 L281:
@@ -363,10 +363,10 @@ L283:
 	jmp i [.word cret ]
 	.globl _test_long_div_int
 _test_long_div_int:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L328
 L299:
 L295:
@@ -448,10 +448,10 @@ L297:
 	jmp i [.word cret ]
 	.globl _test_int_assigned_to_long
 _test_int_assigned_to_long:
-	ldt [.word 076 ]
+	ldt [.word 023 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 023
 	jmp L346
 L311:
 L307:
@@ -545,10 +545,10 @@ L309:
 	jmp i [.word cret ]
 	.globl _test_comparison_mixed
 _test_comparison_mixed:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L368
 L325:
 L321:
@@ -670,10 +670,10 @@ L323:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L394
 L341:
 L337:

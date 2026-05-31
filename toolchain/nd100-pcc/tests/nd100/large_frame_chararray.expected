@@ -63,10 +63,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _foo
 _foo:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L262
 L263:
 L259:

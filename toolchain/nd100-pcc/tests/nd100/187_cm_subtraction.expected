@@ -2,10 +2,10 @@
 	.text
 	.globl _test1
 _test1:
-	ldt [.word 076 ]
+	ldt [.word 025 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 025
 	jmp L250
 L253:
 L249:
@@ -24,10 +24,10 @@ L250:
 	lda ,b -10
 	sub ,b -12
 	radd sa da
-	sta ,b -63
+	sta ,b -22
 	lda ,b -9
 	sub ,b -11
-	add ,b -63
+	add ,b -22
 	sta ,b -13		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
@@ -35,10 +35,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _test2
 _test2:
-	ldt [.word 076 ]
+	ldt [.word 025 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 025
 	jmp L258
 L261:
 L257:
@@ -60,10 +60,10 @@ L258:
 	lda ,b -10
 	sub ,b -12
 	radd sa da
-	sta ,b -63
+	sta ,b -22
 	lda ,b -9
 	sub ,b -11
-	add ,b -63
+	add ,b -22
 	sta ,b -13		# reg-mem int 
 	jmp i [.word L259 ]
 L259:
@@ -71,10 +71,10 @@ L259:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 031 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 031
 	jmp L266
 L269:
 L265:
@@ -96,11 +96,11 @@ L266:
 	copy sb dt
 	saa 040		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -62
-	stx ,b -61
+	stt ,b -25
+	stx ,b -24
 	copy sb da
 	aaa -(013)
-	sta ,b -63
+	sta ,b -26
 	jpl i [.word _test1]
 	sat 06		# opltype char con
 	skp da ueq st
@@ -113,7 +113,7 @@ L268:
 L271:
 	copy sb da
 	aaa -(013)
-	sta ,b -63
+	sta ,b -26
 	jpl i [.word _test2]
 	sat 06		# opltype char con
 	skp da ueq st

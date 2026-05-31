@@ -2,10 +2,10 @@
 	.text
 	.globl _set_bits
 _set_bits:
-	ldt [.word 076 ]
+	ldt [.word 024 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 024
 	jmp L250
 L253:
 L249:
@@ -49,10 +49,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 045 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 045
 	jmp L258
 L261:
 L257:
@@ -890,19 +890,19 @@ L265:
 	rinc dx
 	sbyt
 	saa 00		# opltype char con
-	sta ,b -59
+	sta ,b -34
 	rclr dx
 	copy sb dt
 	saa 064		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -61
-	stx ,b -60
+	stt ,b -36
+	stx ,b -35
 	rclr dx
 	copy sb dt
 	saa 054		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -38
+	stx ,b -37
 	jpl i [.word _set_bits]
 	rclr dx
 	copy sb dt
@@ -1006,19 +1006,19 @@ L262:
 	jmp i [.word L259 ]
 L269:
 	saa 03		# opltype char con
-	sta ,b -59
+	sta ,b -34
 	rclr dx
 	copy sb dt
 	saa 064		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -61
-	stx ,b -60
+	stt ,b -36
+	stx ,b -35
 	rclr dx
 	copy sb dt
 	saa 054		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -38
+	stx ,b -37
 	jpl i [.word _set_bits]
 	rclr dx
 	copy sb dt
@@ -1122,19 +1122,19 @@ L264:
 	jmp i [.word L259 ]
 L271:
 	saa 05		# opltype char con
-	sta ,b -59
+	sta ,b -34
 	rclr dx
 	copy sb dt
 	saa 064		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -61
-	stx ,b -60
+	stt ,b -36
+	stx ,b -35
 	rclr dx
 	copy sb dt
 	saa 054		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -38
+	stx ,b -37
 	jpl i [.word _set_bits]
 	rclr dx
 	copy sb dt
@@ -1238,19 +1238,19 @@ L266:
 	jmp i [.word L259 ]
 L273:
 	saa 010		# opltype char con
-	sta ,b -59
+	sta ,b -34
 	rclr dx
 	copy sb dt
 	saa 064		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -61
-	stx ,b -60
+	stt ,b -36
+	stx ,b -35
 	rclr dx
 	copy sb dt
 	saa 054		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -38
+	stx ,b -37
 	jpl i [.word _set_bits]
 	rclr dx
 	copy sb dt

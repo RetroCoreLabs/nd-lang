@@ -2,10 +2,10 @@
 	.text
 	.globl _test
 _test:
-	ldt [.word 076 ]
+	ldt [.word 021 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 021
 	jmp L250
 L253:
 L249:
@@ -39,28 +39,28 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 024 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 024
 	jmp L260
 L263:
 L259:
 L260:
 	saa 03		# opltype char con
-	sta ,b -59
+	sta ,b -17
 	rclr dx
 	copy sb dt
 	saa 026		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -61
-	stx ,b -60
+	stt ,b -19
+	stx ,b -18
 	rclr dx
 	copy sb dt
 	saa 020		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -21
+	stx ,b -20
 	jpl i [.word _test]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -72,19 +72,19 @@ L262:
 	jmp i [.word L261 ]
 L265:
 	saa 03		# opltype char con
-	sta ,b -59
+	sta ,b -17
 	rclr dx
 	copy sb dt
 	saa 026		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -61
-	stx ,b -60
+	stt ,b -19
+	stx ,b -18
 	rclr dx
 	copy sb dt
 	saa 024		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -21
+	stx ,b -20
 	jpl i [.word _test]
 	skp da ueq 0
 	jmp i [.word L267 ]
@@ -95,19 +95,19 @@ L264:
 	jmp i [.word L261 ]
 L267:
 	saa 03		# opltype char con
-	sta ,b -59
+	sta ,b -17
 	rclr dx
 	copy sb dt
 	saa 026		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -61
-	stx ,b -60
+	stt ,b -19
+	stx ,b -18
 	rclr dx
 	copy sb dt
 	saa 023		# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -63
-	stx ,b -62
+	stt ,b -21
+	stx ,b -20
 	jpl i [.word _test]
 	sat 01		# opltype char con
 	skp da ueq st

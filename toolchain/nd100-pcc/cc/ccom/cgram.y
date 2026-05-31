@@ -1068,8 +1068,11 @@ ifelprefix:	  ifprefix statement C_ELSE {
 		;
 
 whprefix:	  C_WHILE  '('  e  ')' {
+			extern int in_loop_cond;
 			savebc();
+			in_loop_cond = 1;
 			$3 = eve($3);
+			in_loop_cond = 0;
 			if ($3->n_op == ICON && glval($3) != 0)
 				flostat = FLOOP | (flostat & FP_CONTR_CBR);
 			plabel( contlab = getlab());

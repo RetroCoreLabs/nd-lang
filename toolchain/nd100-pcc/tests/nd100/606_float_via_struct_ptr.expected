@@ -2,10 +2,10 @@
 	.text
 	.globl _is_int
 _is_int:
-	ldt [.word 076 ]
+	ldt [.word 043 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 043
 	jmp L250
 L253:
 L249:
@@ -30,17 +30,17 @@ L250:
 	stf ,b -15		# fp store oreg
 	lda ,b -12
 	nlz 020
-	stf ,b -63
+	stf ,b -36
 	lda ,b -11
 	nlz 020
 	bskp one 0170 dt
 	jmp L254
 	fad i [.word L252 ]
 L254:
-	stf ,b -60
-	ldf ,b -63
+	stf ,b -33
+	ldf ,b -36
 	fmu i [.word L252 ]
-	fad ,b -60
+	fad ,b -33
 	jmp L256
 L252:
 	.word 040021
@@ -69,10 +69,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _store_double
 _store_double:
-	ldt [.word 076 ]
+	ldt [.word 032 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 032
 	jmp L260
 L263:
 L259:
@@ -121,10 +121,10 @@ L281:
 	.word 00
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 023 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 023
 	jmp L270
 L273:
 L269:
@@ -136,7 +136,7 @@ L272:
 	stz ,b -7		# 0->mem int
 	copy sb da
 	aaa -(012)
-	sta ,b -63
+	sta ,b -20
 	jpl i [.word _store_double]
 	skp da ueq 0
 	jmp i [.word L277 ]
@@ -148,7 +148,7 @@ L274:
 L277:
 	copy sb da
 	aaa -(012)
-	sta ,b -63
+	sta ,b -20
 	jpl i [.word _is_int]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -165,7 +165,7 @@ L278:
 	stf ,b -10		# fp store oreg
 	copy sb da
 	aaa -(012)
-	sta ,b -63
+	sta ,b -20
 	jpl i [.word _is_int]
 	skp da ueq 0
 	jmp i [.word L283 ]

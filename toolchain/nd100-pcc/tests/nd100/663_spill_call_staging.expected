@@ -2,10 +2,10 @@
 	.text
 	.globl _big_call
 _big_call:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L250
 L253:
 L249:
@@ -501,16 +501,16 @@ L259:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L320
 L291:
 L287:
 L320:
 	saa 01		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _test_call_staging]
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L289 ]

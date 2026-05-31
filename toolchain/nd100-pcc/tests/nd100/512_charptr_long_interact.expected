@@ -1,10 +1,10 @@
 	.text
 	.globl _sum_bytes
 _sum_bytes:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L252
 L255:
 L251:
@@ -43,10 +43,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 032 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 032
 	jmp L264
 L267:
 L263:
@@ -65,9 +65,9 @@ L264:
 	ldd ,b -12
 	std ,b -8
 	saa 06		# opltype char con
-	sta ,b -61
+	sta ,b -25
 	ldd ,b -8
-	std ,b -63
+	std ,b -27
 	jpl i [.word _sum_bytes]
 	sta ,b -9		# reg-mem int 
 	copy sa dt
@@ -88,9 +88,9 @@ L269:
 	ldd ,b -16
 	std ,b -8
 	saa 02		# opltype char con
-	sta ,b -61
+	sta ,b -25
 	ldd ,b -8
-	std ,b -63
+	std ,b -27
 	jpl i [.word _sum_bytes]
 	sta ,b -9		# reg-mem int 
 	copy sa dt
@@ -117,9 +117,9 @@ L271:
 	stt ,b -8
 	stx ,b -7
 	saa 02		# opltype char con
-	sta ,b -61
+	sta ,b -25
 	ldd ,b -8
-	std ,b -63
+	std ,b -27
 	jpl i [.word _sum_bytes]
 	sta ,b -9		# reg-mem int 
 	copy sa dt

@@ -2,10 +2,10 @@
 	.text
 	.globl _test_cast_charptr_to_structptr
 _test_cast_charptr_to_structptr:
-	ldt [.word 076 ]
+	ldt [.word 025 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 025
 	jmp L252
 L255:
 L251:
@@ -52,10 +52,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _test_cast_charptr_to_intptr
 _test_cast_charptr_to_intptr:
-	ldt [.word 076 ]
+	ldt [.word 027 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 027
 	jmp L264
 L267:
 L263:
@@ -116,10 +116,10 @@ L265:
 	jmp i [.word cret ]
 	.globl _test_cblock_pattern
 _test_cblock_pattern:
-	ldt [.word 076 ]
+	ldt [.word 025 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 025
 	jmp L278
 L281:
 L277:
@@ -152,10 +152,10 @@ L279:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L288
 L291:
 L287:

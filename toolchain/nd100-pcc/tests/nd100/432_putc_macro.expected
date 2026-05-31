@@ -2,10 +2,10 @@
 	.text
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 063 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 063
 	jmp L254
 L257:
 L253:
@@ -237,10 +237,10 @@ L277:
 	lda ,b -40
 	sub ,b -42
 	radd sa da
-	sta ,b -63
+	sta ,b -52
 	lda ,b -39
 	sub ,b -41
-	add ,b -63
+	add ,b -52
 	sta ,b -10		# reg-mem int 
 	copy sa dt
 	saa 05		# opltype char con

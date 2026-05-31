@@ -2,10 +2,10 @@
 	.text
 	.globl _test_unsigned_compare
 _test_unsigned_compare:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L256
 L259:
 L255:
@@ -163,10 +163,10 @@ L257:
 	jmp i [.word cret ]
 	.globl _test_unsigned_add
 _test_unsigned_add:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L298
 L277:
 L273:
@@ -252,10 +252,10 @@ L275:
 	jmp i [.word cret ]
 	.globl _test_unsigned_sub
 _test_unsigned_sub:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L320
 L289:
 L285:
@@ -341,10 +341,10 @@ L287:
 	jmp i [.word cret ]
 	.globl _test_unsigned_mul
 _test_unsigned_mul:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L342
 L301:
 L297:
@@ -428,10 +428,10 @@ L299:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L364
 L313:
 L309:

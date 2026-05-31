@@ -2,10 +2,10 @@
 	.text
 	.globl _test_equal
 _test_equal:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L254
 L257:
 L253:
@@ -213,10 +213,10 @@ L255:
 	jmp i [.word cret ]
 	.globl _test_not_equal
 _test_not_equal:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L312
 L279:
 L275:
@@ -340,10 +340,10 @@ L277:
 	jmp i [.word cret ]
 	.globl _test_msw_only_diff
 _test_msw_only_diff:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L346
 L295:
 L291:
@@ -439,10 +439,10 @@ L293:
 	jmp i [.word cret ]
 	.globl _test_lsw_only_diff
 _test_lsw_only_diff:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L372
 L309:
 L305:
@@ -538,10 +538,10 @@ L307:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L398
 L323:
 L319:

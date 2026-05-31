@@ -2,10 +2,10 @@
 	.text
 	.globl _test_roundtrip_aligned
 _test_roundtrip_aligned:
-	ldt [.word 076 ]
+	ldt [.word 031 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 031
 	jmp L252
 L255:
 L251:
@@ -63,10 +63,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _test_funcptr_through_int
 _test_funcptr_through_int:
-	ldt [.word 076 ]
+	ldt [.word 025 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 025
 	jmp L264
 L267:
 L263:
@@ -96,10 +96,10 @@ L265:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L274
 L277:
 L273:

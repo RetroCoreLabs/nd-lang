@@ -336,10 +336,10 @@ L310:
 	jmp i [.word cret ]
 	.globl _dummy
 _dummy:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L312
 L279:
 L275:
@@ -352,16 +352,16 @@ L277:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L314
 L287:
 L283:
 L314:
 	lda [.word 0764]		# opltype
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _test_long_boundary]
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L285 ]

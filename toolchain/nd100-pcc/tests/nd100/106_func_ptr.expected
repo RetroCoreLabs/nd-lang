@@ -1,10 +1,10 @@
 	.text
 	.globl _add
 _add:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L250
 L253:
 L249:
@@ -19,10 +19,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _sub
 _sub:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L258
 L261:
 L257:
@@ -37,18 +37,18 @@ L259:
 	jmp i [.word cret ]
 	.globl _apply
 _apply:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L266
 L269:
 L265:
 L266:
 	lda ,b 4		# opltype oreg
-	sta ,b -62
+	sta ,b -15
 	lda ,b 3		# opltype oreg
-	sta ,b -63
+	sta ,b -16
 	lda ,b 2		# opltype oreg
 	copy sa dx
 	jpl ,x 0
@@ -59,28 +59,28 @@ L267:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L274
 L277:
 L273:
 L274:
 	saa 05		# opltype char con
-	sta ,b -61
+	sta ,b -15
 	saa 012		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	lda [.word _add]		# opltype
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _apply]
 	sta ,b -7		# reg-mem int 
 	saa 07		# opltype char con
-	sta ,b -61
+	sta ,b -15
 	saa 024		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	lda [.word _sub]		# opltype
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _apply]
 	copy sa dt
 	lda ,b -7		# opltype oreg

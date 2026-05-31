@@ -1,10 +1,10 @@
 	.text
 	.globl _mul
 _mul:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L252
 L255:
 L251:
@@ -22,18 +22,18 @@ L253:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L260
 L263:
 L259:
 L260:
 	saa 05		# opltype char con
-	sta ,b -62
+	sta ,b -15
 	saa 0375		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _mul]
 	sat 0361		# opltype char con
 	skp da ueq st
@@ -45,9 +45,9 @@ L262:
 	jmp i [.word L261 ]
 L265:
 	saa 0375		# opltype char con
-	sta ,b -62
+	sta ,b -15
 	saa 05		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _mul]
 	sat 0361		# opltype char con
 	skp da ueq st
@@ -59,9 +59,9 @@ L264:
 	jmp i [.word L261 ]
 L267:
 	saa 0373		# opltype char con
-	sta ,b -62
+	sta ,b -15
 	saa 0375		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _mul]
 	sat 017		# opltype char con
 	skp da ueq st
@@ -73,9 +73,9 @@ L266:
 	jmp i [.word L261 ]
 L269:
 	saa 0144		# opltype char con
-	sta ,b -62
+	sta ,b -15
 	saa 0377		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _mul]
 	sat 0234		# opltype char con
 	skp da ueq st
@@ -87,9 +87,9 @@ L268:
 	jmp i [.word L261 ]
 L271:
 	saa 0377		# opltype char con
-	sta ,b -62
+	sta ,b -15
 	saa 0144		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _mul]
 	sat 0234		# opltype char con
 	skp da ueq st
@@ -101,9 +101,9 @@ L270:
 	jmp i [.word L261 ]
 L273:
 	saa 0377		# opltype char con
-	sta ,b -62
+	sta ,b -15
 	saa 0340		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _mul]
 	sat 040		# opltype char con
 	skp da ueq st

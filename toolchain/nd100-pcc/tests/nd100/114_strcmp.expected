@@ -1,10 +1,10 @@
 	.text
 	.globl _my_strcmp
 _my_strcmp:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L250
 L255:
 L253:
@@ -111,10 +111,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 032 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 032
 	jmp L270
 L273:
 L269:
@@ -125,10 +125,10 @@ L270:
 	stx ,b -15
 	ldt [.word L275]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -25
+	stx ,b -24
 	ldd ,b -16
-	std ,b -63
+	std ,b -27
 	jpl i [.word _my_strcmp]
 	sta ,b -17		# reg-mem int 
 	skp da ueq 0
@@ -141,12 +141,12 @@ L272:
 L277:
 	ldt [.word L279]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -25
+	stx ,b -24
 	ldt [.word L275]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -27
+	stx ,b -26
 	jpl i [.word _my_strcmp]
 	sta ,b -17		# reg-mem int 
 	copy sa dt
@@ -161,12 +161,12 @@ L274:
 L281:
 	ldt [.word L275]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -25
+	stx ,b -24
 	ldt [.word L279]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -27
+	stx ,b -26
 	jpl i [.word _my_strcmp]
 	sta ,b -17		# reg-mem int 
 	copy sa dt
@@ -181,12 +181,12 @@ L276:
 L283:
 	ldt [.word L275]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -25
+	stx ,b -24
 	ldt [.word L285]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -27
+	stx ,b -26
 	jpl i [.word _my_strcmp]
 	sta ,b -17		# reg-mem int 
 	copy sa dt
@@ -201,12 +201,12 @@ L278:
 L287:
 	ldt [.word L285]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -25
+	stx ,b -24
 	ldt [.word L275]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -27
+	stx ,b -26
 	jpl i [.word _my_strcmp]
 	sta ,b -17		# reg-mem int 
 	copy sa dt
@@ -221,12 +221,12 @@ L280:
 L289:
 	ldt [.word L291]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -25
+	stx ,b -24
 	ldt [.word L291]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -27
+	stx ,b -26
 	jpl i [.word _my_strcmp]
 	sta ,b -17		# reg-mem int 
 	skp da ueq 0
@@ -239,12 +239,12 @@ L282:
 L293:
 	ldt [.word L295]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -25
+	stx ,b -24
 	ldt [.word L291]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -27
+	stx ,b -26
 	jpl i [.word _my_strcmp]
 	sta ,b -17		# reg-mem int 
 	copy sa dt
@@ -259,12 +259,12 @@ L284:
 L297:
 	ldt [.word L291]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -25
+	stx ,b -24
 	ldt [.word L295]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -27
+	stx ,b -26
 	jpl i [.word _my_strcmp]
 	sta ,b -17		# reg-mem int 
 	copy sa dt
@@ -279,12 +279,12 @@ L286:
 L299:
 	ldt [.word L301]
 	rclr dx
-	stt ,b -61
-	stx ,b -60
+	stt ,b -25
+	stx ,b -24
 	ldt [.word L301]
 	rclr dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -27
+	stx ,b -26
 	jpl i [.word _my_strcmp]
 	sta ,b -17		# reg-mem int 
 	skp da ueq 0

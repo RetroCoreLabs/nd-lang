@@ -1,10 +1,10 @@
 	.text
 	.globl _test_byte_addr
 _test_byte_addr:
-	ldt [.word 076 ]
+	ldt [.word 023 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 023
 	jmp L252
 L255:
 L251:
@@ -27,10 +27,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _test_align
 _test_align:
-	ldt [.word 076 ]
+	ldt [.word 025 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 025
 	jmp L260
 L263:
 L259:
@@ -56,10 +56,10 @@ L261:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 055 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 055
 	jmp L268
 L271:
 L267:
@@ -89,39 +89,39 @@ L268:
 	ldd ,b -34
 	std ,b -24
 	saa 00		# opltype char con
-	sta ,b -61
+	sta ,b -44
 	ldd ,b -24
-	std ,b -63
+	std ,b -46
 	jpl i [.word _test_byte_addr]
 	sta ,b -25		# reg-mem int 
 	saa 01		# opltype char con
-	sta ,b -61
+	sta ,b -44
 	ldd ,b -24
-	std ,b -63
+	std ,b -46
 	jpl i [.word _test_byte_addr]
 	sta ,b -26		# reg-mem int 
 	saa 02		# opltype char con
-	sta ,b -61
+	sta ,b -44
 	ldd ,b -24
-	std ,b -63
+	std ,b -46
 	jpl i [.word _test_byte_addr]
 	sta ,b -27		# reg-mem int 
 	saa 03		# opltype char con
-	sta ,b -61
+	sta ,b -44
 	ldd ,b -24
-	std ,b -63
+	std ,b -46
 	jpl i [.word _test_byte_addr]
 	sta ,b -28		# reg-mem int 
 	saa 04		# opltype char con
-	sta ,b -61
+	sta ,b -44
 	ldd ,b -24
-	std ,b -63
+	std ,b -46
 	jpl i [.word _test_byte_addr]
 	sta ,b -29		# reg-mem int 
 	saa 05		# opltype char con
-	sta ,b -61
+	sta ,b -44
 	ldd ,b -24
-	std ,b -63
+	std ,b -46
 	jpl i [.word _test_byte_addr]
 	sta ,b -30		# reg-mem int 
 	lda ,b -26		# opltype oreg
@@ -185,15 +185,15 @@ L278:
 	jmp i [.word L269 ]
 L281:
 	saa 04		# opltype char con
-	sta ,b -61
+	sta ,b -44
 	ldd ,b -24
-	std ,b -63
+	std ,b -46
 	jpl i [.word _test_align]
 	sta ,b -36		# reg-mem int 
 	saa 05		# opltype char con
-	sta ,b -61
+	sta ,b -44
 	ldd ,b -24
-	std ,b -63
+	std ,b -46
 	jpl i [.word _test_align]
 	ldt ,b -36		# umul
 	rsub st da	# opsimp
@@ -207,15 +207,15 @@ L280:
 	jmp i [.word L269 ]
 L283:
 	saa 00		# opltype char con
-	sta ,b -61
+	sta ,b -44
 	ldd ,b -24
-	std ,b -63
+	std ,b -46
 	jpl i [.word _test_align]
 	sta ,b -37		# reg-mem int 
 	saa 010		# opltype char con
-	sta ,b -61
+	sta ,b -44
 	ldd ,b -24
-	std ,b -63
+	std ,b -46
 	jpl i [.word _test_align]
 	ldt ,b -37		# umul
 	rsub st da	# opsimp

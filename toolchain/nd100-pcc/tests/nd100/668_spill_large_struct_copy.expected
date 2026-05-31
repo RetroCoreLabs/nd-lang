@@ -622,18 +622,18 @@ L253:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L354
 L287:
 L283:
 L354:
 	lda [.word _g_dst]		# opltype
-	sta ,b -62
+	sta ,b -15
 	lda [.word _g_src]		# opltype
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _test_large_copy]
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L285 ]

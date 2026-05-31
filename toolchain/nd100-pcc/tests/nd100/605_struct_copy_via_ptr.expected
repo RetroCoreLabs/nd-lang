@@ -2,10 +2,10 @@
 	.text
 	.globl _copy_struct
 _copy_struct:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L250
 L253:
 L249:
@@ -16,27 +16,27 @@ L250:
 	sta ,b -8		# reg-mem int 
 	copy sa dx
 	lda ,x 0
-	sta ,b -63
+	sta ,b -17
 	lda ,x 1
-	sta ,b -62
+	sta ,b -16
 	lda ,x 2
-	sta ,b -61
+	sta ,b -15
 	lda ,b -7
 	copy sa dx
-	lda ,b -63
+	lda ,b -17
 	sta ,x 0
-	lda ,b -62
+	lda ,b -16
 	sta ,x 1
-	lda ,b -61
+	lda ,b -15
 	sta ,x 2
 L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 025 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 025
 	jmp L258
 L261:
 L257:
@@ -52,10 +52,10 @@ L258:
 	stz ,b -10		# 0->mem int
 	copy sb da
 	aaa -(011)
-	sta ,b -62
+	sta ,b -21
 	copy sb da
 	aaa -(014)
-	sta ,b -63
+	sta ,b -22
 	jpl i [.word _copy_struct]
 	ldt ,b -12		# opltype oreg
 	saa 013		# opltype char con

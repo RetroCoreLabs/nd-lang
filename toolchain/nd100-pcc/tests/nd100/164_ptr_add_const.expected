@@ -1,10 +1,10 @@
 	.text
 	.globl _f
 _f:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L252
 L255:
 L251:
@@ -18,10 +18,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _g
 _g:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L260
 L263:
 L259:
@@ -35,10 +35,10 @@ L261:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L268
 L271:
 L267:
@@ -63,7 +63,7 @@ L270:
 	jmp i [.word L273 ]
 L275:
 	lda [.word _arr]		# opltype
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _f]
 	sat 036		# opltype char con
 	skp da ueq st
@@ -75,7 +75,7 @@ L272:
 	jmp i [.word L269 ]
 L277:
 	lda [.word _arr+01]		# opltype
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _f]
 	sat 050		# opltype char con
 	skp da ueq st
@@ -87,7 +87,7 @@ L274:
 	jmp i [.word L269 ]
 L279:
 	lda [.word _arr+03]		# opltype
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _g]
 	sat 024		# opltype char con
 	skp da ueq st

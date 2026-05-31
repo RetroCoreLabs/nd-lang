@@ -2,10 +2,10 @@
 	.text
 	.globl _set_tag
 _set_tag:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L250
 L253:
 L249:
@@ -27,10 +27,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _get_tag
 _get_tag:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L258
 L261:
 L257:
@@ -49,10 +49,10 @@ L259:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L266
 L269:
 L265:
@@ -70,14 +70,14 @@ L266:
 	saa 024		# opltype char con
 	sta ,b -7		# reg-mem int 
 	saa 0130		# opltype char con
-	sta ,b -62
+	sta ,b -18
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -19
 	jpl i [.word _set_tag]
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -19
 	jpl i [.word _get_tag]
 	sat 0130		# opltype char con
 	skp da ueq st
@@ -89,14 +89,14 @@ L268:
 	jmp i [.word L267 ]
 L271:
 	saa 00		# opltype char con
-	sta ,b -62
+	sta ,b -18
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -19
 	jpl i [.word _set_tag]
 	copy sb da
 	aaa -(011)
-	sta ,b -63
+	sta ,b -19
 	jpl i [.word _get_tag]
 	skp da ueq 0
 	jmp i [.word L273 ]

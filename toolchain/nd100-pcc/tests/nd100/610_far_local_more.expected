@@ -253,10 +253,10 @@ L289:
 	jmp i [.word cret ]
 	.globl _sum8
 _sum8:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L302
 L303:
 L299:
@@ -481,10 +481,10 @@ L319:
 	jmp i [.word cret ]
 	.globl _g_helper
 _g_helper:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L332
 L335:
 L331:
@@ -679,10 +679,10 @@ L351:
 	jmp i [.word cret ]
 	.globl _set_kvp
 _set_kvp:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L368
 L371:
 L367:
@@ -1249,10 +1249,10 @@ L419:
 	jmp i [.word cret ]
 	.globl _multby
 _multby:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L462
 L439:
 L435:
@@ -1307,10 +1307,10 @@ L445:
 	jmp i [.word cret ]
 	.globl _double_it
 _double_it:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L468
 L457:
 L453:
@@ -1324,10 +1324,10 @@ L455:
 	jmp i [.word cret ]
 	.globl _triple_it
 _triple_it:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L470
 L465:
 L461:
@@ -1539,10 +1539,10 @@ L481:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L502
 L505:
 L501:

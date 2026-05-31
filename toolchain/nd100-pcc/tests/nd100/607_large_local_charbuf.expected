@@ -190,10 +190,10 @@ L288:
 	jmp i [.word cret ]
 	.globl _test
 _test:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L290
 L273:
 L269:

@@ -1,10 +1,10 @@
 	.text
 	.globl _test_and
 _test_and:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L250
 L253:
 L249:
@@ -30,10 +30,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _test_or
 _test_or:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L260
 L263:
 L259:
@@ -60,24 +60,24 @@ L261:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L272
 L275:
 L271:
 L272:
 	saa 01		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	saa 01		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _test_and]
 	sta ,b -7		# reg-mem int 
 	saa 01		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	saa 00		# opltype char con
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _test_or]
 	copy sa dt
 	lda ,b -7		# opltype oreg

@@ -2,10 +2,10 @@
 	.text
 	.globl _compute_pos
 _compute_pos:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L252
 L255:
 L251:
@@ -33,10 +33,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _get_size
 _get_size:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L258
 L261:
 L257:
@@ -54,18 +54,18 @@ L259:
 	jmp i [.word cret ]
 	.globl _test_funcret_store
 _test_funcret_store:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L266
 L269:
 L265:
 L266:
 	saa 062		# opltype char con
-	sta ,b -62
+	sta ,b -15
 	saa 0144		# opltype char con
-	sta ,b -63
+	sta ,b -16
 	jpl i [.word _compute_pos]
 	std i [.word 035106]
 	# reg-mem long
@@ -81,10 +81,10 @@ L267:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L274
 L277:
 L273:

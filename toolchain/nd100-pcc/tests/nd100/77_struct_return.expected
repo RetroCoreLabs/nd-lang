@@ -1,10 +1,10 @@
 	.text
 	.globl _make_pair
 _make_pair:
-	ldt [.word 076 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 022
 	jmp L250
 L249:
 L250:
@@ -23,34 +23,34 @@ L251:
 	lda ,b -10
 	copy sa dx
 	lda ,x 0
-	sta ,b -63
+	sta ,b -19
 	lda ,x 1
-	sta ,b -62
+	sta ,b -18
 	lda ,b -9
 	copy sa dx
-	lda ,b -63
+	lda ,b -19
 	sta ,x 0
-	lda ,b -62
+	lda ,b -18
 	sta ,x 1
 	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 023 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 023
 	jmp L258
 L261:
 L257:
 L258:
 	saa 024		# opltype char con
-	sta ,b -61
+	sta ,b -18
 	saa 012		# opltype char con
-	sta ,b -62
+	sta ,b -19
 	copy sb da
 	aaa -(012)
-	sta ,b -63
+	sta ,b -20
 	jpl i [.word _make_pair]
 	copy sa dx
 	copy sa dd

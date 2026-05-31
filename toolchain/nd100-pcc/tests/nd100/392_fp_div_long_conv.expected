@@ -6,10 +6,10 @@ L261:
 	.text
 	.globl _foo
 _foo:
-	ldt [.word 076 ]
+	ldt [.word 035 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 035
 	jmp L256
 L259:
 L255:
@@ -30,17 +30,17 @@ L260:
 	# reg-mem long
 	lda i [.word _availblks]
 	nlz 020
-	stf ,b -63
+	stf ,b -30
 	lda i [.word _availblks+01]
 	nlz 020
 	bskp one 0170 dt
 	jmp L264
 	fad i [.word L262 ]
 L264:
-	stf ,b -60
-	ldf ,b -63
+	stf ,b -27
+	ldf ,b -30
 	fmu i [.word L262 ]
-	fad ,b -60
+	fad ,b -27
 	jmp L266
 L262:
 	.word 040021
@@ -50,17 +50,17 @@ L266:
 	stf ,b -9		# fp store oreg
 	lda i [.word _used]
 	nlz 020
-	stf ,b -63
+	stf ,b -30
 	lda i [.word _used+01]
 	nlz 020
 	bskp one 0170 dt
 	jmp L270
 	fad i [.word L268 ]
 L270:
-	stf ,b -60
-	ldf ,b -63
+	stf ,b -27
+	ldf ,b -30
 	fmu i [.word L268 ]
-	fad ,b -60
+	fad ,b -27
 	jmp L272
 L268:
 	.word 040021
@@ -86,10 +86,10 @@ L257:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L276
 L269:
 L265:

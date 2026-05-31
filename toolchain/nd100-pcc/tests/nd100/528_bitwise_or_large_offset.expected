@@ -1,10 +1,10 @@
 	.text
 	.globl _set_bit
 _set_bit:
-	ldt [.word 076 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 017
 	jmp L252
 L255:
 L251:
@@ -31,10 +31,10 @@ L253:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 020
 	jmp L260
 L263:
 L259:
@@ -45,27 +45,27 @@ L260:
 	lda [.word _s]		# opltype
 	sta ,b -7		# reg-mem int 
 	saa 01		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	lda ,b -7		# opltype oreg
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _set_bit]
 	saa 02		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	lda ,b -7		# opltype oreg
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _set_bit]
 	saa 020		# opltype char con
-	sta ,b -62
+	sta ,b -16
 	lda ,b -7		# opltype oreg
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _set_bit]
 	lda [.word 0200]
 	jmp L262
 L262:
 	# opltype char con
-	sta ,b -62
+	sta ,b -16
 	lda ,b -7		# opltype oreg
-	sta ,b -63
+	sta ,b -17
 	jpl i [.word _set_bit]
 	ldt i [.word _s+0214]		# opltype name
 	lda [.word 0223]

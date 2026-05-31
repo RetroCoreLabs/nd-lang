@@ -2,10 +2,10 @@
 	.text
 	.globl _align
 _align:
-	ldt [.word 076 ]
+	ldt [.word 026 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 026
 	jmp L250
 L253:
 L249:
@@ -37,10 +37,10 @@ L251:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 076 ]
+	ldt [.word 035 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 076
+	.word 035
 	jmp L260
 L263:
 L259:
@@ -48,8 +48,8 @@ L260:
 	ldt [.word _buf+03]
 	saa 01
 	copy sa dx
-	stt ,b -63
-	stx ,b -62
+	stt ,b -30
+	stx ,b -29
 	jpl i [.word _align]
 	copy st da
 	copy sx dd
@@ -89,10 +89,10 @@ L265:
 	lda ,b -16
 	sub ,b -18
 	radd sa da
-	sta ,b -63
+	sta ,b -30
 	lda ,b -15
 	sub ,b -17
-	add ,b -63
+	add ,b -30
 	sat 037		# opltype char con
 	skp dt lst sa
 	jmp i [.word L267 ]
