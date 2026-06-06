@@ -1,0 +1,1 @@
+-L toolchain/nd100-tools/nd100-libc/lib -lc toolchain/nd100-pcc/tests/nd100/qsort_lib.o
