@@ -30,7 +30,7 @@ L252:
 	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
-	stt ,b -13		# reg-mem char
+	stt ,b -13		# reg-mem int 
 	ldd ,b -8
 	std ,b -10
 	ldt ,b -8

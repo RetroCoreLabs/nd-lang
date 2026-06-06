@@ -849,7 +849,7 @@ L455:
 	rora sa dt	# opsimp
 	saa 0377
 	rand sa dt
-	stt ,b -70		# reg-mem char
+	stt ,b -70		# reg-mem int 
 	ldd ,b -15
 	std ,b -58
 	ldt ,b -58
@@ -1034,7 +1034,7 @@ L464:
 	rora sa dt	# opsimp
 	saa 0377
 	rand sa dt
-	stt ,b -74		# reg-mem char
+	stt ,b -74		# reg-mem int 
 	ldt ,b -9
 	ldx ,b -8
 	lda ,b -71		# opltype oreg
@@ -1086,7 +1086,7 @@ L479:
 	rora sa dt	# opsimp
 	saa 0377
 	rand sa dt
-	stt ,b -78		# reg-mem char
+	stt ,b -78		# reg-mem int 
 	ldt ,b -9
 	ldx ,b -8
 	lda ,b -75		# opltype oreg
@@ -1143,7 +1143,7 @@ L472:
 	rexo sa dt	# opsimp
 	saa 0377
 	rand sa dt
-	stt ,b -79		# reg-mem char
+	stt ,b -79		# reg-mem int 
 	ldt ,b -9
 	ldx ,b -8
 	lda ,b -16		# opltype oreg
@@ -1173,7 +1173,7 @@ L474:
 	rand sa dt	# opsimp
 	saa 0377
 	rand sa dt
-	stt ,b -80		# reg-mem char
+	stt ,b -80		# reg-mem int 
 	ldd ,b -9
 	std ,b -82
 	ldt ,b -82
@@ -1353,7 +1353,7 @@ L509:
 	stx ,b -22
 	lbyt
 	copy sa dt
-	stt ,b -85		# reg-mem char
+	stt ,b -85		# reg-mem int 
 	ldd ,b -9
 	std ,b -50
 	ldt ,b -9

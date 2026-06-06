@@ -41,7 +41,7 @@ L258:
 	copy sd da
 	sat 0377
 	rand st da
-	sta ,b -11		# reg-mem char
+	sta ,b -11		# reg-mem int 
 	ldt ,b -10
 	ldx ,b -9
 	lda ,b -11		# opltype oreg

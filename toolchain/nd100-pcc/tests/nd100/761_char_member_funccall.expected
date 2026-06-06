@@ -32,7 +32,7 @@ L260:
 	jpl i [.word _get_speed]
 	sat 0377
 	rand st da
-	sta ,b -7		# reg-mem char
+	sta ,b -7		# reg-mem int 
 	lda [.word _tmode]		# opltype
 	rclr dx
 	copy sa dt
@@ -55,7 +55,7 @@ L268:
 	jpl i [.word _get_speed]
 	sat 0377
 	rand st da
-	sta ,b -7		# reg-mem char
+	sta ,b -7		# reg-mem int 
 	lda [.word _tmode]		# opltype
 	rclr dx
 	copy sa dt
@@ -79,7 +79,7 @@ L276:
 	jpl i [.word _get_speed]
 	sat 0377
 	rand st da
-	sta ,b -7		# reg-mem char
+	sta ,b -7		# reg-mem int 
 	lda ,b 2		# opltype oreg
 	rclr dx
 	copy sa dt
@@ -102,7 +102,7 @@ L284:
 	jpl i [.word _get_speed]
 	sat 0377
 	rand st da
-	sta ,b -7		# reg-mem char
+	sta ,b -7		# reg-mem int 
 	lda [.word _tmode]		# opltype
 	rclr dx
 	copy sa dt
@@ -113,7 +113,7 @@ L284:
 	jpl i [.word _get_speed]
 	sat 0377
 	rand st da
-	sta ,b -8		# reg-mem char
+	sta ,b -8		# reg-mem int 
 	lda [.word _tmode]		# opltype
 	rclr dx
 	copy sa dt
@@ -125,7 +125,7 @@ L284:
 	jpl i [.word _get_speed]
 	sat 0377
 	rand st da
-	sta ,b -9		# reg-mem char
+	sta ,b -9		# reg-mem int 
 	lda [.word _tmode]		# opltype
 	rclr dx
 	copy sa dt
@@ -138,7 +138,7 @@ L284:
 	jpl i [.word _get_speed]
 	sat 0377
 	rand st da
-	sta ,b -10		# reg-mem char
+	sta ,b -10		# reg-mem int 
 	lda [.word _tmode]		# opltype
 	rclr dx
 	copy sa dt

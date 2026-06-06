@@ -96,7 +96,7 @@ L252:
 	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
-	stt ,b -15		# reg-mem char
+	stt ,b -15		# reg-mem int 
 	rclr dx
 	copy sb dt
 	saa 014		# opltype char con

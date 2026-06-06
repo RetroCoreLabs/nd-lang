@@ -257,8 +257,8 @@ L300:
 	sha zin 010
 	sat 0377
 	rand st da
-	sta ,b -59		# reg-mem char
-	sta ,b -11		# reg-mem char
+	sta ,b -59		# reg-mem int 
+	sbyt
 	saa 01		# opltype char con
 	sta ,b -10		# reg-mem int 
 	lda ,b 3		# opltype oreg

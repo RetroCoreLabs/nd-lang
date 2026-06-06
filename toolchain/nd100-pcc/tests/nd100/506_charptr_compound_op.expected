@@ -30,7 +30,7 @@ L252:
 	rora sa dt	# opsimp
 	saa 0377
 	rand sa dt
-	stt ,b -21		# reg-mem char
+	stt ,b -21		# reg-mem int 
 	ldd ,b -8
 	std ,b -12
 	ldt ,b -12
@@ -68,7 +68,7 @@ L257:
 	rora sa dt	# opsimp
 	saa 0377
 	rand sa dt
-	stt ,b -23		# reg-mem char
+	stt ,b -23		# reg-mem int 
 	ldd ,b -8
 	std ,b -16
 	ldt ,b -16
@@ -106,7 +106,7 @@ L259:
 	rand sa dt	# opsimp
 	saa 0377
 	rand sa dt
-	stt ,b -24		# reg-mem char
+	stt ,b -24		# reg-mem int 
 	ldd ,b -8
 	std ,b -20
 	ldt ,b -20
@@ -147,7 +147,7 @@ L260:
 	rexo sa dt	# opsimp
 	saa 0377
 	rand sa dt
-	stt ,b -27		# reg-mem char
+	stt ,b -27		# reg-mem int 
 	ldd ,b -8
 	std ,b -30
 	ldt ,b -30

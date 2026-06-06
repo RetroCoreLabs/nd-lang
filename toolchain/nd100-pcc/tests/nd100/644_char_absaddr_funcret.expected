@@ -95,7 +95,7 @@ L271:
 	jpl i [.word _get_error]
 	sat 0377
 	rand st da
-	sta ,b -10		# reg-mem char
+	sta ,b -10		# reg-mem int 
 	lda [.word 0200]
 	jmp L272
 L272:

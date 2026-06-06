@@ -1885,7 +1885,13 @@ zzzcode(NODE *p, int c)
 			CONSZ off;
 			int i;
 
-			if (p->n_op == OREG)
+			/*
+			 * B-relative OREGs hold charptrs loaded into TX
+			 * by NLEFT(RegTX).  The offset is the stack word
+			 * position, NOT a byte offset -- skip adjustment.
+			 */
+			if (p->n_op == OREG &&
+			    p->n_rval != FPREG)
 				off = getlval(p);
 			else
 				off = 0;
@@ -1906,7 +1912,13 @@ zzzcode(NODE *p, int c)
 			CONSZ off;
 			int i;
 
-			if (sl->n_op == OREG)
+			/*
+			 * B-relative OREGs hold charptrs loaded into TX
+			 * by NLEFT(RegTX).  The offset is the stack word
+			 * position, NOT a byte offset -- skip adjustment.
+			 */
+			if (sl->n_op == OREG &&
+			    sl->n_rval != FPREG)
 				off = getlval(sl);
 			else
 				off = 0;

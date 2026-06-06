@@ -1,0 +1,175 @@
+	.text
+	.globl _swap
+_swap:
+	ldt [.word 026 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 026
+	jmp L254
+L253:
+L254:
+	
+	
+	
+L259:
+L257:
+	lda ,b 6		# umul
+	ldt ,b 6		# umul
+	aat -(01)
+	stt ,b 6		# reg-mem int 
+	sat 00		# opltype char con
+	skp dt lst sa
+	jmp i [.word L261 ]
+	jmp L256
+L256:
+	ldt ,b 2
+	ldx ,b 3	# umul charptr
+	lbyt
+	copy sa dt
+	stt ,b -7		# reg-mem char
+	ldt ,b 4
+	ldx ,b 5	# umul charptr
+	lbyt
+	copy sa dt
+	stt ,b -13		# reg-mem int 
+	ldt ,b 2
+	ldx ,b 3	# umul charptr
+	stt ,b -10
+	stx ,b -9
+	ldt ,b 2
+	ldx ,b 3
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b 2
+	stx ,b 3
+	ldt ,b -10
+	ldx ,b -9
+	lbyt
+	copy sa dd
+	copy sd da
+	sbyt
+	lda ,b -13		# umul
+	sbyt
+	ldt ,b 4
+	ldx ,b 5	# umul charptr
+	stt ,b -12
+	stx ,b -11
+	ldt ,b 4
+	ldx ,b 5
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b 4
+	stx ,b 5
+	ldt ,b -12
+	ldx ,b -11
+	lda ,b -7		# opltype oreg
+	sbyt
+	jmp i [.word L259 ]
+L255:
+L261:
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 016 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 016
+	jmp L266
+L269:
+L265:
+L266:
+	saa 0101		# opltype char con
+	copy sa dd
+	lda [.word _buf1]
+	copy sa dt
+	rclr da
+	copy sa dx
+	copy sd da
+	sbyt
+	saa 0102		# opltype char con
+	copy sa dd
+	lda [.word _buf1]
+	copy sa dt
+	saa 01
+	copy sa dx
+	copy sd da
+	sbyt
+	saa 0130		# opltype char con
+	copy sa dd
+	lda [.word _buf2]
+	copy sa dt
+	rclr da
+	copy sa dx
+	copy sd da
+	sbyt
+	saa 0131		# opltype char con
+	copy sa dd
+	lda [.word _buf2]
+	copy sa dt
+	saa 01
+	copy sa dx
+	copy sd da
+	sbyt
+	saa 02		# opltype char con
+	sta ,b -11
+	ldt [.word _buf2]
+	rclr dx
+	stt ,b -13
+	stx ,b -12
+	ldt [.word _buf1]
+	rclr dx
+	stt ,b -15
+	stx ,b -14
+	jpl i [.word _swap]
+	lda i [.word _buf1]	# opltype char
+	sha zin -010
+	sat 0130		# opltype char con
+	skp da ueq st
+	jmp i [.word L271 ]
+	jmp L268
+L268:
+	saa 01		# opltype char con
+	jmp i [.word L267 ]
+L271:
+	lda [.word _buf1]
+	copy sa dt
+	saa 01
+	copy sa dx
+	lbyt
+	sat 0131		# opltype char con
+	skp da ueq st
+	jmp i [.word L273 ]
+	jmp L270
+L270:
+	saa 02		# opltype char con
+	jmp i [.word L267 ]
+L273:
+	lda i [.word _buf2]	# opltype char
+	sha zin -010
+	sat 0101		# opltype char con
+	skp da ueq st
+	jmp i [.word L275 ]
+	jmp L272
+L272:
+	saa 03		# opltype char con
+	jmp i [.word L267 ]
+L275:
+	lda [.word _buf2]
+	copy sa dt
+	saa 01
+	copy sa dx
+	lbyt
+	sat 0102		# opltype char con
+	skp da ueq st
+	jmp i [.word L277 ]
+	jmp L274
+L274:
+	saa 04		# opltype char con
+	jmp i [.word L267 ]
+L277:
+	saa 025		# opltype char con
+	jmp i [.word L267 ]
+L267:
+	jmp i [.word cret ]
+	.comm _buf1,02
+	.comm _buf2,02

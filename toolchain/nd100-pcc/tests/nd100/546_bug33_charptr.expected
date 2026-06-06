@@ -69,7 +69,7 @@ L252:
 	stx ,b -7
 	lbyt
 	copy sa dt
-	stt ,b -11		# reg-mem char
+	stt ,b -11		# reg-mem int 
 	ldt ,b -10
 	ldx ,b -9
 	saa 01
@@ -86,7 +86,7 @@ L252:
 	stx ,b -7
 	lbyt
 	copy sa dt
-	stt ,b -12		# reg-mem char
+	stt ,b -12		# reg-mem int 
 	ldt ,b -10
 	ldx ,b -9
 	saa 01
@@ -103,7 +103,7 @@ L252:
 	stx ,b -7
 	lbyt
 	copy sa dt
-	stt ,b -13		# reg-mem char
+	stt ,b -13		# reg-mem int 
 	ldt ,b -10
 	ldx ,b -9
 	saa 01
@@ -120,7 +120,7 @@ L252:
 	stx ,b -7
 	lbyt
 	copy sa dt
-	stt ,b -14		# reg-mem char
+	stt ,b -14		# reg-mem int 
 	ldt ,b -10
 	ldx ,b -9
 	saa 01

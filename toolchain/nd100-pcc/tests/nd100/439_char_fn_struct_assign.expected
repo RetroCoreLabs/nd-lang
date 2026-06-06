@@ -99,7 +99,7 @@ L274:
 	ldx ,b 3
 	lbyt
 	copy sa dt
-	stt ,b -9		# reg-mem char
+	stt ,b -9		# reg-mem int 
 	ldt ,b -8
 	ldx ,b -7
 	lda ,b -9		# opltype oreg
@@ -109,7 +109,7 @@ L274:
 	rinc dx
 	lbyt
 	copy sa dt
-	stt ,b -10		# reg-mem char
+	stt ,b -10		# reg-mem int 
 	ldt ,b -8
 	ldx ,b -7
 	lda ,b -10		# opltype oreg

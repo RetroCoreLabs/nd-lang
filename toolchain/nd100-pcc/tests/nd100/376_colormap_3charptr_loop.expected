@@ -218,7 +218,7 @@ L327:
 	rora sa dt	# opsimp
 	saa 0377
 	rand sa dt
-	stt ,b -37		# reg-mem char
+	stt ,b -37		# reg-mem int 
 	ldd ,b -12
 	std ,b -40
 	ldt ,b -40

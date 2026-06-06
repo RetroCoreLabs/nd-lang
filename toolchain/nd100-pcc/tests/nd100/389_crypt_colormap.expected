@@ -94,7 +94,7 @@ L276:
 	rand st da	# opsimp
 	sat 0377
 	rand st da
-	sta ,b -21		# reg-mem char
+	sta ,b -21		# reg-mem int 
 	ldt [.word L273]
 	rclr dx
 	lda ,b -7		# opltype oreg
@@ -259,7 +259,7 @@ L288:
 	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
-	stt ,b -25		# reg-mem char
+	stt ,b -25		# reg-mem int 
 	ldt [.word _E]
 	rclr dx
 	lda ,b -23		# opltype oreg
@@ -427,7 +427,7 @@ L327:
 L300:
 	lda i [.word L275]	# opltype char
 	sha zin -010
-	sta ,b -29		# reg-mem char
+	sta ,b -29		# reg-mem int 
 	copy sa dd
 	lda [.word L275]
 	copy sa dt

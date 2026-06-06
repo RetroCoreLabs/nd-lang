@@ -577,6 +577,48 @@ clocal(P1ND *p)
 			     rc->n_left->n_type == LDOUBLE)) {
 				extract_to_temp(&p->n_right);
 			}
+			/*
+			 * Bug #116: compound charptr-diff comparison.
+			 * (lo = cp1-cp2) <= (hi = cp3-cp4)
+			 * Both ASSIGN RHS produce results in A via the
+			 * Zr charptr-diff template (NRES(RegA)).  The
+			 * second clobbers the first.  Extract the left
+			 * ASSIGN to a TEMP so its value is on the stack
+			 * before the right side is computed.
+			 */
+			/*
+			 * Bug #116: compound charptr-diff comparison.
+			 * (lo = cp1-cp2) <= (hi = cp3-cp4)
+			 * Both ASSIGN RHS produce results in A via the
+			 * Zr charptr-diff template (NRES(RegA)).  The
+			 * second clobbers the first.  Extract the left
+			 * ASSIGN to a TEMP so its value is on the stack
+			 * before the right side is computed.
+			 * The RHS may be wrapped in SCONV (e.g. int->uint).
+			 */
+			lc = p->n_left;
+			rc = p->n_right;
+			if (lc && lc->n_op == ASSIGN &&
+			    rc && rc->n_op == ASSIGN) {
+				P1ND *lr, *rr;
+				lr = lc->n_right;
+				rr = rc->n_right;
+				/* look through SCONV */
+				if (lr && lr->n_op == SCONV)
+					lr = lr->n_left;
+				if (rr && rr->n_op == SCONV)
+					rr = rr->n_left;
+				if (lr && lr->n_op == MINUS &&
+				    lr->n_left &&
+				    (lr->n_left->n_type == LONG ||
+				     lr->n_left->n_type == ULONG) &&
+				    rr && rr->n_op == MINUS &&
+				    rr->n_left &&
+				    (rr->n_left->n_type == LONG ||
+				     rr->n_left->n_type == ULONG)) {
+					extract_to_temp(&p->n_left);
+				}
+			}
 		}
 		break;
 
@@ -1539,9 +1581,25 @@ extract_to_temp_at(P1ND **pp, int site)
 {
 	P1ND *p = *pp;
 	P1ND *tmp1, *tmp2;
+	TWORD t = p->n_type;
 
-	tmp1 = tempnode(0, p->n_type, p->n_df, p->n_ap);
-	tmp2 = tempnode(regno(tmp1), p->n_type,
+#ifdef WORD_ADDRESSED
+	/*
+	 * Promote char/uchar TEMPs to int/unsigned.  On word-addressed
+	 * machines, if a char TEMP is spilled to stack, PCC creates
+	 * UMUL(OREG PTR|UCHAR) that matches charptr byte-deref
+	 * templates (lbyt/sbyt), treating the 1-word stack slot as a
+	 * 2-word char pointer and corrupting memory.  Using int type
+	 * makes spilled TEMPs match word-level templates instead.
+	 */
+	if (t == CHAR)
+		t = INT;
+	else if (t == UCHAR)
+		t = UNSIGNED;
+#endif
+
+	tmp1 = tempnode(0, t, p->n_df, p->n_ap);
+	tmp2 = tempnode(regno(tmp1), t,
 	    p->n_df, p->n_ap);
 	ecomp(buildtree(ASSIGN, tmp1, p));
 	*pp = tmp2;
@@ -2029,11 +2087,21 @@ andable(P1ND *p)
 
 /*
  * Return 1 if a variable of type type is OK to put in register.
+ *
+ * Plain char/uchar must NOT be register-allocated on word-addressed
+ * machines.  When a char TEMP is spilled to stack, PCC creates
+ * UMUL(OREG) nodes that match the charptr byte-deref templates
+ * (lbyt/sbyt).  Those templates treat the 1-word stack slot as a
+ * 2-word charptr, reading garbage into TX and corrupting memory.
+ * Char pointers (PTR|CHAR) are fine -- they are SBREG class with
+ * proper 2-word spill handling.
  */
 int
 cisreg(TWORD t)
 {
-	return 1; /* try to put anything in a register */
+	if (t == CHAR || t == UCHAR)
+		return 0;
+	return 1;
 }
 
 /*

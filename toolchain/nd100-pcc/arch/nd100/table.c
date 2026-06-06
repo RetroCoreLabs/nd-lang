@@ -804,17 +804,18 @@ struct optab table[] = {
  */
 { ASSIGN,	FOREFF|INAREG,
 	SNAME,	TCHAR|TUCHAR,
-	SAREG,	TCHAR|TUCHAR,
+	SAREG,	TCHAR|TUCHAR|TWORD,
 		NEEDS(NORIGHT(RegD), NOLEFT(RegA),
 		    NOLEFT(RegD), NOLEFT(RegT)),	RDEST,
 		"Zc", },
 
 /* @doc store char via byte pointer (SBYT instruction)
  * @example *cp = val;
+ * RHS accepts TWORD for promoted char TEMPs (extract_to_temp).
  */
 { ASSIGN,	FOREFF|INAREG,
 	SNAME|SOREG,	TCHAR|TUCHAR,
-	SAREG,		TCHAR|TUCHAR,
+	SAREG,		TCHAR|TUCHAR|TWORD,
 		NEEDS(NLEFT(RegTX), NRIGHT(RegA)),	RDEST,
 		"ZS\n", },
 
@@ -1087,21 +1088,23 @@ struct optab table[] = {
 
 /* @doc char pointer + 1 (normalize via cptr_add helper)
  * @example cp++;
+ * cptr_add clobbers A and D.
  */
 { PLUS,		INBREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SONE,	TWORD,
-		NEEDS(NLEFT(RegTX)),	RLEFT,
+		NEEDS(NLEFT(RegTX), NEVER(RegA), NEVER(RegD)),	RLEFT,
 		"	saa 01\n"
 		"	jpl i [.word cptr_add ]\n", },
 
 /* @doc char pointer + int (normalize via cptr_add helper)
  * @example cp += n;
+ * cptr_add clobbers A and D.
  */
 { PLUS,		INBREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SAREG,	TWORD,
-		NEEDS(NLEFT(RegTX), NRIGHT(RegA)),	RLEFT,
+		NEEDS(NLEFT(RegTX), NRIGHT(RegA), NEVER(RegD)),	RLEFT,
 		"	jpl i [.word cptr_add ]\n", },
 
 /* @doc pointer/int + small constant (inline add -128..127)
@@ -1142,11 +1145,12 @@ struct optab table[] = {
 
 /* @doc char pointer in memory + 1 (load, add, store back)
  * @example stack_charptr++;
+ * cptr_add clobbers A and D.
  */
 { PLUS,	FOREFF,
 	SOREG,	TPTRTO|TCHAR|TUCHAR,
 	SONE,	TANY,
-		0,	RLEFT,
+		NEEDS(NEVER(RegA), NEVER(RegD)),	RLEFT,
 		"Zf	ldt AL\n"
 		"	ldx UL\n"
 		"	saa 01\n"
@@ -1192,21 +1196,23 @@ struct optab table[] = {
 
 /* @doc char pointer - 1 (normalize via cptr_sub helper)
  * @example cp--;
+ * cptr_sub clobbers A and D.
  */
 { MINUS,	INBREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SONE,	TWORD,
-		NEEDS(NLEFT(RegTX)),	RLEFT,
+		NEEDS(NLEFT(RegTX), NEVER(RegA), NEVER(RegD)),	RLEFT,
 		"	saa 01\n"
 		"	jpl i [.word cptr_sub ]\n", },
 
 /* @doc char pointer - int (normalize via cptr_sub helper)
  * @example cp -= n;
+ * cptr_sub clobbers A and D.
  */
 { MINUS,	INBREG,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
 	SAREG,	TWORD,
-		NEEDS(NRIGHT(RegA), NLEFT(RegTX)),	RLEFT,
+		NEEDS(NRIGHT(RegA), NLEFT(RegTX), NEVER(RegD)),	RLEFT,
 		"	jpl i [.word cptr_sub ]\n", },
 
 /* @doc bitwise NOT (one's complement)

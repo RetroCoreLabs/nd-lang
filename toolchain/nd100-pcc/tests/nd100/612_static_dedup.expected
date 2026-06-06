@@ -66,7 +66,7 @@ L250:
 	sbyt
 	lda i [.word L255]	# opltype char
 	sha zin -010
-	sta ,b -9		# reg-mem char
+	sta ,b -9		# reg-mem int 
 	copy sa dd
 	lda [.word L259]
 	copy sa dt
@@ -76,7 +76,7 @@ L250:
 	sbyt
 	lda i [.word L257]	# opltype char
 	sha zin -010
-	sta ,b -10		# reg-mem char
+	sta ,b -10		# reg-mem int 
 	copy sa dd
 	lda [.word L259]
 	copy sa dt
@@ -97,7 +97,7 @@ L250:
 	saa 01
 	copy sa dx
 	lbyt
-	sta ,b -11		# reg-mem char
+	sta ,b -11		# reg-mem int 
 	copy sa dd
 	lda [.word L259+01]
 	copy sa dt
@@ -110,7 +110,7 @@ L250:
 	saa 01
 	copy sa dx
 	lbyt
-	sta ,b -12		# reg-mem char
+	sta ,b -12		# reg-mem int 
 	copy sa dd
 	lda [.word L259+02]
 	copy sa dt
@@ -131,7 +131,7 @@ L250:
 	rclr da
 	copy sa dx
 	lbyt
-	sta ,b -13		# reg-mem char
+	sta ,b -13		# reg-mem int 
 	copy sa dd
 	lda [.word L259+03]
 	copy sa dt
@@ -144,7 +144,7 @@ L250:
 	rclr da
 	copy sa dx
 	lbyt
-	sta ,b -14		# reg-mem char
+	sta ,b -14		# reg-mem int 
 	copy sa dd
 	lda [.word L259+03]
 	jmp LF0

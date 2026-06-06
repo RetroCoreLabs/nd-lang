@@ -1315,7 +1315,7 @@ L712:
 	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
-	stt ,b -21		# reg-mem char
+	stt ,b -21		# reg-mem int 
 	rclr dx
 	copy sb dt
 	saa 040		# opltype char con

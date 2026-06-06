@@ -34,7 +34,7 @@ L250:
 	rora sa dt	# opsimp
 	saa 0377
 	rand sa dt
-	stt ,b -10		# reg-mem char
+	stt ,b -10		# reg-mem int 
 	ldt ,b 2
 	ldx ,b 3
 	lda ,b -7		# opltype oreg
