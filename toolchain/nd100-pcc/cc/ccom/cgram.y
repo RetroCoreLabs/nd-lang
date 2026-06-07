@@ -2434,17 +2434,30 @@ eve(P1ND *p)
 			/* inside ({ }), eve already called */
 			r = buildtree(p->n_op, p1, p2);
 		} else {
+			p1 = eve(p1);
 			/*
-			 * Bug #118: emit the left side of the comma
-			 * operator before evaluating the right side.
-			 * The C standard requires left-to-right
-			 * evaluation.  Without this, extract_to_temp
-			 * (called during eve(p2) via clocal) may emit
-			 * reads from the right side before the left
-			 * side's assignment takes effect.
+			 * Bug #118: The comma operator requires
+			 * left-to-right evaluation.  Emit the left
+			 * side before evaluating the right side so
+			 * that extract_to_temp (called during eve(p2)
+			 * via clocal) cannot emit reads from the
+			 * right side before the left side's assignment
+			 * takes effect.
+			 *
+			 * Only do this when the left side is a real
+			 * user-visible assignment (not ICON 0 from
+			 * internal PLUSEQ/INCR rewrites, and not a
+			 * TEMP assignment from has_se() address
+			 * saving).  Internal COMOPs use the standard
+			 * path to avoid codegen regressions.
 			 */
-			ecomp(eve(p1));
-			r = eve(p2);
+			if (p1->n_op == ASSIGN &&
+			    p1->n_left->n_op != TEMP) {
+				ecomp(p1);
+				r = eve(p2);
+			} else {
+				r = buildtree(p->n_op, p1, eve(p2));
+			}
 		}
 		break;
 
