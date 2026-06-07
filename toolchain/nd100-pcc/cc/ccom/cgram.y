@@ -2434,8 +2434,17 @@ eve(P1ND *p)
 			/* inside ({ }), eve already called */
 			r = buildtree(p->n_op, p1, p2);
 		} else {
-			p1 = eve(p1);
-			r = buildtree(p->n_op, p1, eve(p2));
+			/*
+			 * Bug #118: emit the left side of the comma
+			 * operator before evaluating the right side.
+			 * The C standard requires left-to-right
+			 * evaluation.  Without this, extract_to_temp
+			 * (called during eve(p2) via clocal) may emit
+			 * reads from the right side before the left
+			 * side's assignment takes effect.
+			 */
+			ecomp(eve(p1));
+			r = eve(p2);
 		}
 		break;
 

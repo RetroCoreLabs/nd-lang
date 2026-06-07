@@ -24,10 +24,10 @@ __mask:
 	.text
 	.globl _icvt
 _icvt:
-	ldt [.word 077 ]
+	ldt [.word 0102 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 077
+	.word 0102
 	jmp L258
 L261:
 L257:
@@ -62,6 +62,10 @@ L260:
 	jpl i [.word cptr_sub ]
 	stt ,b -12
 	stx ,b -11
+	stt ,b -30
+	stx ,b -29
+	ldt ,b -30
+	ldx ,b -29
 	saa 060		# opltype char con
 	sbyt
 	stz ,b -23		# 0->mem int
@@ -104,21 +108,25 @@ L266:
 	rsub sx dd
 	radd cm1 adc st da
 	copy sd da
-	sta ,b -28		# reg-mem int 
-	ldt ,b -14
-	ldx ,b -13
-	lda ,b -28		# opltype oreg
-	jpl i [.word cptr_add ]
-	lbyt
-	copy sa dt
-	stt ,b -29		# reg-mem int 
+	sta ,b -41		# reg-mem int 
 	ldt ,b -12
 	ldx ,b -11
 	saa 01
 	jpl i [.word cptr_sub ]
 	stt ,b -12
 	stx ,b -11
-	lda ,b -29		# opltype oreg
+	stt ,b -32
+	stx ,b -31
+	ldt ,b -14
+	ldx ,b -13
+	lda ,b -41		# opltype oreg
+	jpl i [.word cptr_add ]
+	lbyt
+	copy sa dt
+	stt ,b -42		# reg-mem int 
+	ldt ,b -32
+	ldx ,b -31
+	lda ,b -42		# opltype oreg
 	sbyt
 	ldd ,b -16
 	radd cm1 cld ad1 sd dd
@@ -174,23 +182,23 @@ L270:
 	ldx ,b -21
 	rsub sd dx
 	radd cm1 adc sa dt
-	stt ,b -44
-	stx ,b -43
+	stt ,b -56
+	stx ,b -55
 	# reg-mem long
 	ldd ,b -18
 	ldt ,b -10
 	ldx ,b -9
 	jpl i [.word __lmul ]
-	std ,b -48
+	std ,b -58
 	# reg-mem long
 	ldd ,b -8
-	ldt ,b -48
-	ldx ,b -47
+	ldt ,b -58
+	ldx ,b -57
 	# umul long
 	rsub sx dd
 	radd cm1 adc st da
-	ldt ,b -44
-	ldx ,b -43
+	ldt ,b -56
+	ldx ,b -55
 	# umul long
 	radd sd dx
 	radd adc sa dt
@@ -236,21 +244,25 @@ L272:
 	copy st da
 	copy sx dd
 	copy sd da
-	sta ,b -30		# reg-mem int 
-	ldt ,b -14
-	ldx ,b -13
-	lda ,b -30		# opltype oreg
-	jpl i [.word cptr_add ]
-	lbyt
-	copy sa dt
-	stt ,b -31		# reg-mem int 
+	sta ,b -43		# reg-mem int 
 	ldt ,b -12
 	ldx ,b -11
 	saa 01
 	jpl i [.word cptr_sub ]
 	stt ,b -12
 	stx ,b -11
-	lda ,b -31		# opltype oreg
+	stt ,b -34
+	stx ,b -33
+	ldt ,b -14
+	ldx ,b -13
+	lda ,b -43		# opltype oreg
+	jpl i [.word cptr_add ]
+	lbyt
+	copy sa dt
+	stt ,b -44		# reg-mem int 
+	ldt ,b -34
+	ldx ,b -33
+	lda ,b -44		# opltype oreg
 	sbyt
 L277:
 L273:
@@ -279,21 +291,25 @@ L274:
 	copy st da
 	copy sx dd
 	copy sd da
-	sta ,b -32		# reg-mem int 
-	ldt ,b -14
-	ldx ,b -13
-	lda ,b -32		# opltype oreg
-	jpl i [.word cptr_add ]
-	lbyt
-	copy sa dt
-	stt ,b -33		# reg-mem int 
+	sta ,b -45		# reg-mem int 
 	ldt ,b -12
 	ldx ,b -11
 	saa 01
 	jpl i [.word cptr_sub ]
 	stt ,b -12
 	stx ,b -11
-	lda ,b -33		# opltype oreg
+	stt ,b -36
+	stx ,b -35
+	ldt ,b -14
+	ldx ,b -13
+	lda ,b -45		# opltype oreg
+	jpl i [.word cptr_add ]
+	lbyt
+	copy sa dt
+	stt ,b -46		# reg-mem int 
+	ldt ,b -36
+	ldx ,b -35
+	lda ,b -46		# opltype oreg
 	sbyt
 	ldd ,b -16
 	std ,b -8
@@ -312,27 +328,31 @@ L276:
 	jpl i [.word cptr_sub ]
 	stt ,b -12
 	stx ,b -11
+	stt ,b -38
+	stx ,b -37
+	ldt ,b -38
+	ldx ,b -37
 	saa 055		# opltype char con
 	sbyt
 L281:
 	ldt [.word __icv_buf+020]
 	rclr dx
-	stt ,b -36
-	stx ,b -35
-	ldd ,b -36
-	std ,b -38
+	stt ,b -40
+	stx ,b -39
+	ldd ,b -40
+	std ,b -48
 	# reg-mem long
 	ldd ,b -12
-	std ,b -40
+	std ,b -50
 	# reg-mem long
 	ldt ,b 6		# opltype oreg
-	lda ,b -38
-	sub ,b -40
+	lda ,b -48
+	sub ,b -50
 	radd sa da
-	sta ,b -64
-	lda ,b -37
-	sub ,b -39
-	add ,b -64
+	sta ,b -67
+	lda ,b -47
+	sub ,b -49
+	add ,b -67
 	rsub sa dt	# opsimp
 	copy st dd
 	rclr da
@@ -374,32 +394,19 @@ L280:
 	jmp L284
 L282:
 L284:
-	lda ,b -17		# (u)long mem -> int
-	sta ,b -45		# reg-mem int 
-	sat 0377
-	rand st da
-	sbyt
 	ldt ,b -12
 	ldx ,b -11
 	saa 01
 	jpl i [.word cptr_sub ]
-	stt ,b -52
-	stx ,b -51
-	ldt ,b -52
-	ldx ,b -51	# umul charptr
 	stt ,b -12
 	stx ,b -11
-	stt ,b -54
-	stx ,b -53
-	ldt ,b -54
-	ldx ,b -53	# umul charptr
-	lbyt
-	copy sa dd
-	copy sd da
-	sbyt
-	lbyt
-	copy sa dd
-	copy sd da
+	stt ,b -52
+	stx ,b -51
+	lda ,b -17		# (u)long mem -> int
+	sat 0377
+	rand st da
+	ldt ,b -52
+	ldx ,b -51
 	sbyt
 	ldd ,b -16
 	std ,b -27
@@ -416,10 +423,10 @@ L286:
 	jmp i [.word L287 ]
 L289:
 	ldd ,b -12
-	std ,b -42
+	std ,b -54
 	jmp i [.word L259 ]
 L259:
-	ldd ,b -42
+	ldd ,b -54
 	copy sa dt
 	copy sd dx
 	copy sa dt

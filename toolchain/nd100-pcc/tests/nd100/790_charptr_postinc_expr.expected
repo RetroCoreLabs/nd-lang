@@ -1,0 +1,135 @@
+	.file "790_charptr_postinc_expr.c"
+	.text
+	.globl _test
+_test:
+	ldt [.word 051 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 051
+	jmp L252
+L255:
+L251:
+L252:
+	lda [.word _buf]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -20
+	stx ,b -19
+	ldd ,b -20
+	std ,b -8
+	lda ,b 2		# opltype oreg
+	ldt [.word 0200]
+	jmp L254
+L254:
+	# opltype char con
+	rora st da	# opsimp
+	sat 0377
+	rand st da
+	sta ,b -25		# reg-mem int 
+	ldd ,b -8
+	std ,b -11
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -11
+	std ,b -22
+	ldt ,b -22
+	ldx ,b -21
+	lda ,b -25		# opltype oreg
+	sbyt
+	lda ,b 2		# opltype oreg
+	sat 0177		# opltype char con
+	rand st da	# opsimp
+	sat 0377
+	rand st da
+	sta ,b -26		# reg-mem int 
+	ldd ,b -8
+	std ,b -13
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -13
+	std ,b -24
+	ldt ,b -24
+	ldx ,b -23
+	lda ,b -26		# opltype oreg
+	sbyt
+	ldd ,b -8
+	std ,b -15
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	lda ,b 2		# opltype oreg
+	aaa 01
+	sat 0377
+	rand st da
+	ldt ,b -15
+	ldx ,b -14
+	sbyt
+	ldd ,b -8
+	std ,b -17
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	lda ,b 2		# opltype oreg
+	aaa -(01)
+	sat 0377
+	rand st da
+	ldt ,b -17
+	ldx ,b -16
+	sbyt
+	ldd ,b -8
+	std ,b -28
+	lda [.word _buf]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -30
+	stx ,b -29
+	lda ,b -28
+	sha zin 01
+	add ,b -27
+	sta ,b -31		# reg-mem int 
+	lda ,b -30
+	sha zin 01
+	add ,b -29
+	sta ,b -32		# reg-mem int 
+	lda ,b -31		# opltype oreg
+	ldt ,b -32		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -9		# reg-mem int 
+	sta ,b -33		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -33		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L260
+L263:
+L259:
+L260:
+	saa 0101		# opltype char con
+	sta ,b -16
+	jpl i [.word _test]
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L261 ]
+L261:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.comm _buf,012

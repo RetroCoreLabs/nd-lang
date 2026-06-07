@@ -213,6 +213,29 @@ clocal(P1ND *p)
 			extract_to_temp(&p->n_right);
 		}
 		/*
+		 * Bug #117: *++p = c and *--p = c on char pointers.
+		 * Pre-inc/dec rewrites PLUSEQ to COMOP(0,
+		 * ASSIGN(p, PLUS(p,1))), then UMUL wraps it:
+		 * UMUL(COMOP(0, ASSIGN(p, PLUS(p,1)))).
+		 * Code generator evaluates the outer sbyt before
+		 * the inner cptr_add, storing c at the old
+		 * position.
+		 * Fix: extract the COMOP subtree to a TEMP so
+		 * the pointer update runs first.  Only match
+		 * when COMOP's right child is ASSIGN (pre-inc);
+		 * post-inc has TEMP as right child (safe).
+		 */
+		l = p->n_left;
+		if (l->n_op == UMUL &&
+		    (l->n_type == CHAR || l->n_type == UCHAR) &&
+		    l->n_left &&
+		    needs_classb(l->n_left->n_type) &&
+		    l->n_left->n_op == COMOP &&
+		    l->n_left->n_right &&
+		    l->n_left->n_right->n_op == ASSIGN) {
+			extract_to_temp(&l->n_left);
+		}
+		/*
 		 * Store through word pointer with RHS containing
 		 * a shift: *ptr = expr_with_shift.
 		 * Shift templates use NEVER(RegX) which poisons

@@ -1,0 +1,114 @@
+	.file "793_charptr_postinc_cast.c"
+	.text
+	.globl _test
+_test:
+	ldt [.word 045 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 045
+	jmp L252
+L255:
+L251:
+L252:
+	lda [.word _buf]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -18
+	stx ,b -17
+	ldd ,b -18
+	std ,b -8
+	ldd ,b -8
+	std ,b -11
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	lda ,b 2		# opltype oreg
+	sat 0377
+	rand st da
+	ldt ,b -11
+	ldx ,b -10
+	sbyt
+	ldd ,b -8
+	std ,b -13
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	lda ,b 2		# opltype oreg
+	aaa 01
+	sat 0377
+	rand st da
+	ldt ,b -13
+	ldx ,b -12
+	sbyt
+	lda ,b 2		# opltype oreg
+	ldt [.word 0200]
+	jmp L254
+L254:
+	# opltype char con
+	rora st da	# opsimp
+	sat 0377
+	rand st da
+	sta ,b -21		# reg-mem int 
+	ldd ,b -8
+	std ,b -15
+	ldt ,b -8
+	ldx ,b -7
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
+	ldd ,b -15
+	std ,b -20
+	ldt ,b -20
+	ldx ,b -19
+	lda ,b -21		# opltype oreg
+	sbyt
+	ldd ,b -8
+	std ,b -24
+	lda [.word _buf]		# opltype
+	rclr dx
+	copy sa dt
+	stt ,b -26
+	stx ,b -25
+	lda ,b -24
+	sha zin 01
+	add ,b -23
+	sta ,b -27		# reg-mem int 
+	lda ,b -26
+	sha zin 01
+	add ,b -25
+	sta ,b -28		# reg-mem int 
+	lda ,b -27		# opltype oreg
+	ldt ,b -28		# opltype oreg
+	rsub st da	# opsimp
+	sta ,b -9		# reg-mem int 
+	sta ,b -29		# reg-mem int 
+	jmp i [.word L253 ]
+L253:
+	lda ,b -29		# opltype oreg
+	jmp i [.word cret ]
+	.globl _main
+_main:
+	ldt [.word 017 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 017
+	jmp L260
+L263:
+L259:
+L260:
+	saa 0101		# opltype char con
+	sta ,b -16
+	jpl i [.word _test]
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L261 ]
+L261:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.comm _buf,012
