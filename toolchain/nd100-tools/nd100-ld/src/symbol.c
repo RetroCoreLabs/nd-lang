@@ -92,6 +92,8 @@ sym_create(const char *name, uint16_t type, uint16_t value, int obj_index)
     sp->obj_index = obj_index;
     sp->common_size = 0;
     sp->common_allocated = 0;
+    sp->overlay_no = 0;
+    sp->sovalue = 0;
     sp->next = hashtab[h];
     hashtab[h] = sp;
 

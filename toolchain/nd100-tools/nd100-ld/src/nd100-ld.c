@@ -105,18 +105,24 @@ static int curov = 0;
 #define OVBASE 0130000   /* VPN 44 * 1024; overlay window VPN 44..51 */
 #endif
 
-/* Thunk size in words.  5-word format required for split I/D:
- *   word 0: LDA *3    -- load overlay VA from I-space literal (mode 0)
- *   word 1: SAT N     -- overlay number in T
- *   word 2: JPL I *2  -- jump to _ovhndlr; L = addr+3
- *   word 3: overlay_va        (data, read by LDA at word 0)
- *   word 4: _ovhndlr address  (data, read by JPL I at word 2)
+/* Thunk sizes in words.
  *
- * The old 4-word format used SAA N + JPL I + inline VA + literal.
- * _ovhndlr read the inline VA via X-relative (mode 4 = D-space),
- * but with split I/D the inline word is in I-space.  The new format
- * loads the VA at thunk time using mode 0 P-relative (I-space). */
-#define THUNK_WORDS 5
+ * Overlay thunks (5 words, split I/D safe):
+ *   word 0: LDA *3    -- load overlay VA from I-space literal
+ *   word 1: SAT N     -- overlay number in T
+ *   word 2: JMP I *2  -- jump to _ovhndlr
+ *   word 3: overlay_va
+ *   word 4: _ovhndlr address
+ *
+ * BASE thunks (2 words, simple redirect):
+ *   word 0: JMP I *1  -- jump indirect through next word
+ *   word 1: real_addr
+ *
+ * BASE functions are always resident -- no overlay dispatch.
+ * The 2-word JMP preserves L so leaf functions called from
+ * interrupt handlers (non-PCC frames) work correctly. */
+#define THUNK_WORDS_OVL  5
+#define THUNK_WORDS_BASE 2
 
 /* Input files and libraries (in order) */
 #define MAX_INPUTS 256
@@ -1085,6 +1091,9 @@ main(int argc, char *argv[])
     uint32_t sum_bss = 0;
     uint32_t ov_text_total[LD_NOVL + 1];
     int nthunks = 0;
+    int nthunks_base = 0;   /* BASE TEXT|EXT: 2-word JMP redirect */
+    int nthunks_ovl = 0;    /* overlay TEXT|EXT: 5-word dispatch */
+    uint32_t thunk_total_words = 0;
     uint32_t thunk_region_start = 0;
     {
         uint32_t sum_text_all = 0;
@@ -1103,18 +1112,37 @@ main(int argc, char *argv[])
                 sum_text_base += objs[i]->hdr.a_text;
             } else if (ov <= LD_NOVL) {
                 ov_text_total[ov] += objs[i]->hdr.a_text;
-                /* Count TEXT|EXT symbols -- one thunk per. */
+            }
+
+            /* Count TEXT|EXT symbols for thunk generation.
+             * BASE objects get 2-word JMP redirects.
+             * Overlay objects get 5-word overlay dispatch stubs.
+             * Must match the assignment loop filters. */
+            {
                 int j;
                 for (j = 0; j < objs[i]->nsyms; j++) {
                     uint16_t nt = objs[i]->syms[j].n_type & 0xFF;
+                    const char *sname;
                     if ((nt & 0xE0) && (nt & 0xE0) != N_EXT)
                         continue;  /* stabs */
-                    if ((nt & N_EXT) &&
-                        (nt & N_TYPE_MASK) == N_TEXT)
-                        nthunks++;
+                    if (!(nt & N_EXT))
+                        continue;
+                    if ((nt & N_TYPE_MASK) != N_TEXT)
+                        continue;
+                    sname = aout16_sym_name(objs[i], j);
+                    if (!sname || !*sname)
+                        continue;
+                    if (ov == 0)
+                        nthunks_base++;
+                    else
+                        nthunks_ovl++;
                 }
             }
         }
+
+        nthunks = nthunks_base + nthunks_ovl;
+        thunk_total_words = (uint32_t)nthunks_base * THUNK_WORDS_BASE
+                          + (uint32_t)nthunks_ovl * THUNK_WORDS_OVL;
 
         /* Reserve thunk space in BASE text.
          *
@@ -1142,11 +1170,10 @@ main(int argc, char *argv[])
             }
             thunk_region_start = thunk_base_addr;
             base_with_thunks = (thunk_base_addr - text_origin)
-                             + (uint32_t)nthunks * THUNK_WORDS;
+                             + thunk_total_words;
         } else {
             thunk_region_start = text_origin + sum_text_base;
-            base_with_thunks =
-                sum_text_base + (uint32_t)nthunks * THUNK_WORDS;
+            base_with_thunks = sum_text_base + thunk_total_words;
         }
 
         /* --overlay-group requires base+thunks to fit in the
@@ -1154,15 +1181,16 @@ main(int argc, char *argv[])
          * doesn't collide with BASE.  */
         if (opt_xexec && nthunks > 0) {
             uint32_t thunk_end =
-                thunk_region_start + (uint32_t)nthunks * THUNK_WORDS;
+                thunk_region_start + thunk_total_words;
             if (thunk_end > OVBASE) {
                 fprintf(stderr,
-                    "%s: thunks at 0%o + %d thunks (%d words each) = end 0%o\n"
+                    "%s: thunks at 0%o + %d thunks (%u words) = end 0%o\n"
                     "%s: would push past OVBASE (0%o).\n"
                     "%s: move code out of BASE into an overlay, or raise\n"
                     "%s: OVBASE at build time.\n",
                     progname, (unsigned)thunk_region_start,
-                    nthunks, THUNK_WORDS, (unsigned)thunk_end,
+                    nthunks, (unsigned)thunk_total_words,
+                    (unsigned)thunk_end,
                     progname, (unsigned)OVBASE,
                     progname, progname);
                 fatal("thunks overflow overlay window");
@@ -1328,21 +1356,21 @@ main(int argc, char *argv[])
     /*
      * Auto-overlay symbol rewriting + thunk table construction.
      *
-     * After process_symbols, every TEXT|EXT symbol defined in an
-     * overlay .o has value = OVBASE + offset_in_overlay (its final
-     * overlay VA in I-space).  That's what the THUNK will jump to
-     * via its inline `.word <sovalue>` operand.
+     * Two kinds of thunks:
      *
-     * For the CALLER'S view, however, references must resolve to
-     * the thunk's address in BASE text, not to the overlay VA.
-     * Walk all overlay .o's and for each TEXT|EXT symbol:
-     *   1. Set sp->overlay_no = <group>
-     *   2. Set sp->sovalue    = sp->value  (overlay VA, kept for thunk)
-     *   3. Set sp->value      = thunk VA in BASE text
+     *   BASE TEXT|EXT (overlay_no == 0):
+     *     2-word JMP I redirect.  The symbol's value is rewritten
+     *     to the thunk VA; sovalue holds the original BASE address.
+     *     This provides stable addresses at --thunk-base for leaf
+     *     functions called from interrupt handlers (no csav/cret).
      *
-     * We simultaneously build a `struct ld_thunks` table in the
-     * same walk order so the output writer can emit the thunk
-     * bytes in a matching sequence.
+     *   Overlay TEXT|EXT (overlay_no > 0):
+     *     5-word overlay dispatch stub.  The symbol's value becomes
+     *     the thunk VA; sovalue holds the overlay VA.
+     *
+     * Walk ALL objects (BASE first, then overlays) and for each
+     * TEXT|EXT symbol, assign a thunk at the current position.
+     * BASE thunks advance by 2 words, overlay by 5.
      */
     struct ld_thunks thunks_info;
     memset(&thunks_info, 0, sizeof(thunks_info));
@@ -1350,16 +1378,66 @@ main(int argc, char *argv[])
     if (opt_xexec && nthunks > 0) {
         uint16_t thunk_area_base = (uint16_t)thunk_region_start;
         int thunk_index = 0;
+        uint32_t thunk_pos = 0;  /* cumulative word offset for VA */
 
         thunks_info.base_va = thunk_area_base;
         thunks_info.text_offset =
             (uint16_t)(thunk_area_base - text_origin);
         thunks_info.n = nthunks;
+        thunks_info.total_words = thunk_total_words;
         thunks_info.overlay_no = xmalloc(nthunks * sizeof(uint8_t));
         thunks_info.sovalue    = xmalloc(nthunks * sizeof(uint16_t));
+        thunks_info.thunk_va   = xmalloc(nthunks * sizeof(uint16_t));
         memset(thunks_info.overlay_no, 0, nthunks * sizeof(uint8_t));
         memset(thunks_info.sovalue, 0, nthunks * sizeof(uint16_t));
+        memset(thunks_info.thunk_va, 0, nthunks * sizeof(uint16_t));
 
+        /* Pass 1: BASE objects -- 2-word JMP redirects. */
+        for (i = 0; i < nobj; i++) {
+            uint8_t ov = objs[i]->overlay_no;
+            int j;
+            if (ov != 0)
+                continue;
+            for (j = 0; j < objs[i]->nsyms; j++) {
+                uint16_t nt = objs[i]->syms[j].n_type & 0xFF;
+                if ((nt & 0xE0) && (nt & 0xE0) != N_EXT)
+                    continue;
+                if (!(nt & N_EXT))
+                    continue;
+                if ((nt & N_TYPE_MASK) != N_TEXT)
+                    continue;
+
+                const char *name = aout16_sym_name(objs[i], j);
+                if (!name || !*name)
+                    continue;
+                struct ld_symbol *sp = sym_lookup(name);
+                if (!sp || !sp->defined)
+                    continue;
+
+                uint16_t tva = (uint16_t)(thunk_area_base + thunk_pos);
+
+                /* Save original BASE address, redirect to thunk. */
+                sp->sovalue    = sp->value;
+                sp->value      = tva;
+                /* overlay_no stays 0 for BASE thunks. */
+
+                if (verbose_flag)
+                    fprintf(stderr,
+                            "  thunk[%d]: '%s' BASE sovalue=0%o -> thunk VA 0%o\n",
+                            thunk_index, name,
+                            (unsigned)sp->sovalue,
+                            (unsigned)sp->value);
+
+                thunks_info.overlay_no[thunk_index] = 0;
+                thunks_info.sovalue[thunk_index]    = sp->sovalue;
+                thunks_info.thunk_va[thunk_index]   = tva;
+
+                thunk_index++;
+                thunk_pos += THUNK_WORDS_BASE;
+            }
+        }
+
+        /* Pass 2: Overlay objects -- 5-word dispatch stubs. */
         for (i = 0; i < nobj; i++) {
             uint8_t ov = objs[i]->overlay_no;
             int j;
@@ -1381,11 +1459,12 @@ main(int argc, char *argv[])
                 if (!sp || !sp->defined)
                     continue;
 
+                uint16_t tva = (uint16_t)(thunk_area_base + thunk_pos);
+
                 /* Record overlay info. */
                 sp->overlay_no = ov;
                 sp->sovalue    = sp->value;
-                sp->value      = (uint16_t)(thunk_area_base +
-                                 thunk_index * THUNK_WORDS);
+                sp->value      = tva;
 
                 if (verbose_flag)
                     fprintf(stderr,
@@ -1394,32 +1473,34 @@ main(int argc, char *argv[])
                             (unsigned)sp->sovalue,
                             (unsigned)sp->value);
 
-                /* Populate thunks_info entry at matching index. */
                 thunks_info.overlay_no[thunk_index] = ov;
                 thunks_info.sovalue[thunk_index]    = sp->sovalue;
+                thunks_info.thunk_va[thunk_index]   = tva;
 
                 thunk_index++;
+                thunk_pos += THUNK_WORDS_OVL;
             }
         }
 
         if (thunk_index != nthunks) {
-            warning("counted %d overlay TEXT|EXT symbols "
-                    "but assigned only %d thunks "
-                    "(extra slots zero-filled)",
+            warning("counted %d TEXT|EXT symbols "
+                    "but assigned only %d thunks",
                     nthunks, thunk_index);
-            /* Use actual count so the writer doesn't emit
-             * orphan zero-target thunks. */
             thunks_info.n = thunk_index;
+            thunks_info.total_words = thunk_pos;
         }
 
         if (verbose_flag)
             fprintf(stderr,
-                    "  auto-overlay: %d thunks at 0%o..0%o (BASE end)\n",
-                    thunk_index, thunk_area_base,
-                    thunk_area_base + thunk_index * THUNK_WORDS - 1);
+                    "  auto-overlay: %d thunks (%d BASE + %d overlay) "
+                    "at 0%o..0%o (%u words)\n",
+                    thunk_index, nthunks_base, nthunks_ovl,
+                    thunk_area_base,
+                    (unsigned)(thunk_area_base + thunk_pos - 1),
+                    (unsigned)thunk_pos);
 
-        /* Resolve _ovhndlr now so writer can bake it into word 3. */
-        {
+        /* Resolve _ovhndlr now so writer can bake it into overlay thunks. */
+        if (nthunks_ovl > 0) {
             struct ld_symbol *sp = sym_lookup("_ovhndlr");
             if (!sp || !sp->defined) {
                 fatal("--overlay-group requires _ovhndlr to be defined "

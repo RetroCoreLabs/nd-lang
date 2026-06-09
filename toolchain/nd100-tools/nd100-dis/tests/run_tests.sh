@@ -335,15 +335,18 @@ TESTEOF
 				&& pass "xexec overlay text at VA 0130000" \
 				|| fail "xexec overlay text at VA 0130000"
 
-			# Test: overlay symbols shown
-			echo "$OUTPUT" | grep -q "_ov1_func:" \
-				&& pass "xexec overlay symbol _ov1_func shown" \
-				|| fail "xexec overlay symbol _ov1_func shown"
+			# Test: overlay function bodies present in overlay section.
+			# Symbols now point to thunk VAs (BASE text), not overlay
+			# VAs, so labels appear at thunks rather than in the
+			# overlay section.  Verify the function code is present
+			# by checking for SAA 21 (0x11) and SAA 42 (0x22).
+			echo "$OUTPUT" | grep "130000" | grep -q "SAA.*21" \
+				&& pass "xexec overlay _ov1_func body (SAA 21) at VA 130000" \
+				|| fail "xexec overlay _ov1_func body (SAA 21) at VA 130000"
 
-			# Test: _ov1_func2 also visible
-			echo "$OUTPUT" | grep -q "_ov1_func2:" \
-				&& pass "xexec overlay symbol _ov1_func2 shown" \
-				|| fail "xexec overlay symbol _ov1_func2 shown"
+			echo "$OUTPUT" | grep "130002" | grep -q "SAA.*42" \
+				&& pass "xexec overlay _ov1_func2 body (SAA 42) at VA 130002" \
+				|| fail "xexec overlay _ov1_func2 body (SAA 42) at VA 130002"
 
 			# Test: thunk instructions visible in BASE text
 			# LDA *3 = 044003 octal

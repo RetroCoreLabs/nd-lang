@@ -173,14 +173,21 @@ struct ld_overlay {
 
 /*
  * Thunk info for auto-overlay output.  When emitting xexec with
- * --overlay-group, the writer appends N auto-generated 4-word stubs
- * at the end of BASE text (before BASE data).  Each stub:
- *     word 0: 0170400 | overlay_no    (SAA instruction)
- *     word 1: 0135002                 (JPL I [PC+2] literal ref)
- *     word 2: sovalue                 (target function overlay VA)
- *     word 3: ovhndlr_addr            (literal pool for JPL)
+ * --overlay-group, the writer appends thunk stubs at the end of
+ * BASE text (or at --thunk-base).  Two formats:
  *
- * overlay_no[] and sovalue[] are parallel arrays of length n.
+ *   overlay_no[t] == 0 (BASE thunk, 2 words):
+ *     word 0: JMP I *1   -- jump indirect through next word
+ *     word 1: real_addr  -- target function in BASE text
+ *
+ *   overlay_no[t] > 0 (overlay thunk, 5 words):
+ *     word 0: LDA *3     -- load overlay VA from I-space
+ *     word 1: SAT N      -- overlay number in T
+ *     word 2: JMP I *2   -- jump to _ovhndlr
+ *     word 3: sovalue    -- target function overlay VA
+ *     word 4: ovhndlr    -- _ovhndlr address
+ *
+ * overlay_no[], sovalue[], and thunk_va[] are parallel arrays.
  * base_va is the VA of word 0 of thunk 0.
  */
 struct ld_thunks {
@@ -192,9 +199,11 @@ struct ld_thunks {
                                  * a gap when --thunk-base places thunks
                                  * past the end of BASE .o text. */
     int      n;                 /* thunk count */
+    uint32_t total_words;       /* total words across all thunks */
     uint16_t ovhndlr_addr;      /* &_ovhndlr in BASE */
-    uint8_t  *overlay_no;       /* [n] */
-    uint16_t *sovalue;          /* [n] */
+    uint8_t  *overlay_no;       /* [n] -- 0 = BASE, >0 = overlay group */
+    uint16_t *sovalue;          /* [n] -- target address */
+    uint16_t *thunk_va;         /* [n] -- pre-computed VA per thunk */
 };
 
 /* aout16.c functions */

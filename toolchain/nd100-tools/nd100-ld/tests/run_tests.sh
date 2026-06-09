@@ -2534,26 +2534,27 @@ else
 fi
 
 # Test: first thunk is at 0120000, not right after BASE text.
+# With BASE thunks (JMP I *1 = 0125001), the first thunk may be
+# a BASE redirect; overlay thunks (LDA *3) follow after.
 if [ -f "$TB_OUT" ]; then
     tb_check=$(python3 -c "
 import struct
 with open('$TB_OUT','rb') as f: b=f.read()
 w = struct.unpack('<' + 'H' * (len(b)//2), b)
 a_text = w[1]
-# Find first SAT 1 (0171001) preceded by LDA *3 (0044003)
 text_start = 24  # words past header (8) + ovlhdr (16)
-for i in range(text_start, text_start + a_text - 4):
-    if w[i] == 0o044003 and w[i+1] == 0o171001 and w[i+2] == 0o125002:
-        va = (i - text_start) + 0o10000  # text_origin = 010000
-        print('VA=0%o' % va)
-        break
+thunk_off = 0o120000 - 0o10000  # thunk region offset in text
+idx = text_start + thunk_off
+# First word at thunk-base should be a thunk: JMP I *1 (BASE) or LDA *3 (overlay)
+if idx < len(w) and (w[idx] == 0o125001 or w[idx] == 0o044003):
+    print('OK')
 else:
-    print('NOT_FOUND')
+    print('NOT_FOUND w[%d]=0%o' % (idx, w[idx] if idx < len(w) else 0))
 ")
-    if [ "$tb_check" = "VA=0120000" ]; then
+    if [ "$tb_check" = "OK" ]; then
         pass "thunk-base: first thunk at 0120000 (fixed)"
     else
-        fail "thunk-base: first thunk at $tb_check, expected VA=0120000"
+        fail "thunk-base: first thunk at $tb_check"
     fi
 fi
 
@@ -2595,18 +2596,17 @@ with open('$TB2_OUT','rb') as f: b=f.read()
 w = struct.unpack('<' + 'H' * (len(b)//2), b)
 a_text = w[1]
 text_start = 24
-for i in range(text_start, text_start + a_text - 4):
-    if w[i] == 0o044003 and w[i+1] == 0o171001 and w[i+2] == 0o125002:
-        va = (i - text_start) + 0o10000
-        print('VA=0%o' % va)
-        break
+thunk_off = 0o120000 - 0o10000
+idx = text_start + thunk_off
+if idx < len(w) and (w[idx] == 0o125001 or w[idx] == 0o044003):
+    print('OK')
 else:
     print('NOT_FOUND')
 ")
-    if [ "$tb2_check" = "VA=0120000" ]; then
+    if [ "$tb2_check" = "OK" ]; then
         pass "thunk-base: thunk stays at 0120000 with bigger BASE (stable)"
     else
-        fail "thunk-base: bigger BASE moved thunk to $tb2_check, expected VA=0120000"
+        fail "thunk-base: bigger BASE moved thunk: $tb2_check"
     fi
 else
     fail "thunk-base: link with bigger BASE failed"
@@ -2719,6 +2719,142 @@ if link_ok "$TB_ALIGN_OUT" -T 010000 -i \
     fi
 else
     fail "thunk-base: click-align test link failed"
+fi
+
+echo
+
+# ============================================================
+# Thunk overwrite regression (BASE text preservation)
+# ============================================================
+echo "--- Thunk BASE Text Preservation ---"
+
+# Assemble test files: BASE with leaf functions + 2 overlay groups
+assemble t_thunk_preserve_base.s "$TMPDIR/tp_base.o" -u
+assemble t_thunk_preserve_ov1.s "$TMPDIR/tp_ov1.o"
+assemble t_thunk_preserve_ov2.s "$TMPDIR/tp_ov2.o"
+
+TP_OUT="$TMPDIR/tp_preserve.out"
+if link_ok "$TP_OUT" -T 010000 -i \
+    --thunk-base 0120000 \
+    --overlay-group 1 "$TMPDIR/tp_ov1.o" \
+    --overlay-group 2 "$TMPDIR/tp_ov2.o" \
+    --end-overlay \
+    "$TMPDIR/tp_base.o"; then
+    pass "thunk-preserve: link with 2 overlay groups succeeds"
+else
+    fail "thunk-preserve: link failed"
+fi
+
+# Helper: convert symbol VA to text-section dump offset (subtract text_origin).
+# nd100-dump -x shows text offsets from 0, not from text_origin.
+sym_to_textoff() {
+    local sym_oct=$1
+    local origin_oct=$2
+    local sym_dec=$(printf "%d" "0$sym_oct")
+    local org_dec=$(printf "%d" "0$origin_oct")
+    printf "%06o" $((sym_dec - org_dec))
+}
+
+# Test: _leaf_spl0 symbol -> BASE thunk (JMP I *1) whose target has 0150007.
+if [ -f "$TP_OUT" ]; then
+    spl0_val=$(get_symbol_value "$TP_OUT" "_leaf_spl0")
+    spl0_off=$(sym_to_textoff "$spl0_val" "010000")
+    spl0_thunk=$(get_text_word "$TP_OUT" "$spl0_off")
+    # JMP I *1 = 0125001 = hex AA01
+    if [ "$spl0_thunk" = "AA01" ]; then
+        # Next word is the target address; check original code there
+        next_off=$(printf "%06o" $((0$spl0_off + 1)))
+        target_hex=$(get_text_word "$TP_OUT" "$next_off")
+        # Convert target VA to text offset and check signature
+        target_dec=$(printf "%d" "0x$target_hex")
+        sig_off=$(printf "%06o" $((target_dec - 4096)))
+        sig_word=$(get_text_word "$TP_OUT" "$sig_off")
+        if [ "$sig_word" = "D007" ]; then
+            pass "thunk-preserve: _leaf_spl0 -> JMP I thunk -> original 0150007 intact"
+        else
+            fail "thunk-preserve: _leaf_spl0 target code wrong (got $sig_word, expected D007)"
+        fi
+    else
+        fail "thunk-preserve: _leaf_spl0 thunk is $spl0_thunk, expected AA01 (JMP I *1)"
+    fi
+fi
+
+# Test: _leaf_spl7 symbol -> BASE thunk whose target has 0150003.
+if [ -f "$TP_OUT" ]; then
+    spl7_val=$(get_symbol_value "$TP_OUT" "_leaf_spl7")
+    spl7_off=$(sym_to_textoff "$spl7_val" "010000")
+    spl7_thunk=$(get_text_word "$TP_OUT" "$spl7_off")
+    if [ "$spl7_thunk" = "AA01" ]; then
+        next_off=$(printf "%06o" $((0$spl7_off + 1)))
+        target_hex=$(get_text_word "$TP_OUT" "$next_off")
+        target_dec=$(printf "%d" "0x$target_hex")
+        sig_off=$(printf "%06o" $((target_dec - 4096)))
+        sig_word=$(get_text_word "$TP_OUT" "$sig_off")
+        if [ "$sig_word" = "D003" ]; then
+            pass "thunk-preserve: _leaf_spl7 -> JMP I thunk -> original 0150003 intact"
+        else
+            fail "thunk-preserve: _leaf_spl7 target code wrong (got $sig_word, expected D003)"
+        fi
+    else
+        fail "thunk-preserve: _leaf_spl7 thunk is $spl7_thunk, expected AA01 (JMP I *1)"
+    fi
+fi
+
+# Test: _base_cfunc symbol -> BASE thunk whose target has 0044764.
+if [ -f "$TP_OUT" ]; then
+    cf_val=$(get_symbol_value "$TP_OUT" "_base_cfunc")
+    cf_off=$(sym_to_textoff "$cf_val" "010000")
+    cf_thunk=$(get_text_word "$TP_OUT" "$cf_off")
+    if [ "$cf_thunk" = "AA01" ]; then
+        next_off=$(printf "%06o" $((0$cf_off + 1)))
+        target_hex=$(get_text_word "$TP_OUT" "$next_off")
+        target_dec=$(printf "%d" "0x$target_hex")
+        sig_off=$(printf "%06o" $((target_dec - 4096)))
+        sig_word=$(get_text_word "$TP_OUT" "$sig_off")
+        if [ "$sig_word" = "49F4" ]; then
+            pass "thunk-preserve: _base_cfunc -> JMP I thunk -> original 0044764 intact"
+        else
+            fail "thunk-preserve: _base_cfunc target code wrong (got $sig_word, expected 49F4)"
+        fi
+    else
+        fail "thunk-preserve: _base_cfunc thunk is $cf_thunk, expected AA01 (JMP I *1)"
+    fi
+fi
+
+# Test: overlay symbol _ov1_func resolves to thunk VA (in BASE), not overlay VA.
+if [ -f "$TP_OUT" ]; then
+    ov1_val=$(get_symbol_value "$TP_OUT" "_ov1_func")
+    ov1_dec=$(printf "%d" "0$ov1_val")
+    # Thunk VA should be in BASE range [010000..0130000), NOT at OVBASE (0130000+)
+    if [ "$ov1_dec" -ge 4096 ] && [ "$ov1_dec" -lt 45056 ]; then
+        pass "thunk-preserve: _ov1_func symbol -> thunk VA $ov1_val (in BASE)"
+    else
+        fail "thunk-preserve: _ov1_func symbol at $ov1_val (expected BASE thunk, got overlay VA?)"
+    fi
+fi
+
+# Test: overlay symbol _ov2_func also resolves to thunk VA.
+if [ -f "$TP_OUT" ]; then
+    ov2_val=$(get_symbol_value "$TP_OUT" "_ov2_func")
+    ov2_dec=$(printf "%d" "0$ov2_val")
+    if [ "$ov2_dec" -ge 4096 ] && [ "$ov2_dec" -lt 45056 ]; then
+        pass "thunk-preserve: _ov2_func symbol -> thunk VA $ov2_val (in BASE)"
+    else
+        fail "thunk-preserve: _ov2_func symbol at $ov2_val (expected BASE thunk, got overlay VA?)"
+    fi
+fi
+
+# Test: thunk at _ov1_func's address has correct LDA *3 (0044003) header.
+if [ -f "$TP_OUT" ]; then
+    ov1_val=$(get_symbol_value "$TP_OUT" "_ov1_func")
+    ov1_off=$(sym_to_textoff "$ov1_val" "010000")
+    thunk_word=$(get_text_word "$TP_OUT" "$ov1_off")
+    # LDA *3 = 0044003 = hex 4803
+    if [ "$thunk_word" = "4803" ]; then
+        pass "thunk-preserve: thunk at _ov1_func (VA $ov1_val) starts with LDA *3"
+    else
+        fail "thunk-preserve: thunk at _ov1_func (VA $ov1_val off=$ov1_off) wrong (got $thunk_word, expected 4803)"
+    fi
 fi
 
 echo

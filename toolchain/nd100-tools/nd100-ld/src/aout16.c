@@ -393,20 +393,29 @@ aout16_write_exec(const char *outfile,
                 text_written++;
             }
             for (t = 0; t < thunks->n; t++) {
-                /* word 0: LDA *3 -- load overlay VA from I-space */
-                write_word(f, 0044003u);
-                /* word 1: SAT N -- overlay number in T */
-                write_word(f, 0171000u | thunks->overlay_no[t]);
-                /* word 2: JMP I *2 -- JUMP (not JPL!) to handler.
-                 * Using JMP preserves caller's L register, which
-                 * is the return address from the original JPL to
-                 * this thunk. _ovhndlr doesn't need to save/bump L. */
-                write_word(f, 0125002u);  /* JMP I *2 */
-                /* word 3: .word <overlay VA> */
-                write_word(f, thunks->sovalue[t]);
-                /* word 4: &_ovhndlr */
-                write_word(f, thunks->ovhndlr_addr);
-                text_written += 5;
+                if (thunks->overlay_no[t] == 0) {
+                    /* BASE thunk: 2-word JMP I redirect.
+                     * Preserves L (return address) so leaf functions
+                     * called from interrupt handlers work correctly.
+                     *   word 0: JMP I *1  (jump indirect, next word)
+                     *   word 1: real function address */
+                    write_word(f, 0125001u);  /* JMP I *1 */
+                    write_word(f, thunks->sovalue[t]);
+                    text_written += 2;
+                } else {
+                    /* Overlay thunk: 5-word dispatch stub.
+                     *   word 0: LDA *3    (A = overlay VA)
+                     *   word 1: SAT N     (T = overlay number)
+                     *   word 2: JMP I *2  (jump to _ovhndlr)
+                     *   word 3: overlay VA
+                     *   word 4: _ovhndlr address */
+                    write_word(f, 0044003u);
+                    write_word(f, 0171000u | thunks->overlay_no[t]);
+                    write_word(f, 0125002u);
+                    write_word(f, thunks->sovalue[t]);
+                    write_word(f, thunks->ovhndlr_addr);
+                    text_written += 5;
+                }
             }
         }
 
@@ -514,8 +523,24 @@ aout16_write_exec(const char *outfile,
 
                 /* Adjust value by per-file base (obj->syms
                  * stores the original file-relative value) */
+                name = aout16_sym_name(objs[i], j);
+
                 switch (base_type) {
                 case N_TEXT:
+                    /*
+                     * When thunks are active, ALL TEXT|EXT symbols
+                     * (both BASE and overlay) have been redirected to
+                     * thunk VAs in the global table.  Use the global
+                     * table value so the output symbol table carries
+                     * the thunk VA, not the original address.
+                     */
+                    if (has_thunks) {
+                        struct ld_symbol *sp = sym_lookup(name);
+                        if (sp && sp->defined && sp->sovalue != 0) {
+                            nvalue = sp->value;  /* thunk VA */
+                            break;
+                        }
+                    }
                     nvalue += objs[i]->text_base;
                     break;
                 case N_DATA:
@@ -525,8 +550,6 @@ aout16_write_exec(const char *outfile,
                     nvalue = nvalue - objs[i]->hdr.a_text - objs[i]->hdr.a_data + objs[i]->bss_base;
                     break;
                 }
-
-                name = aout16_sym_name(objs[i], j);
                 namelen = strlen(name) + 1;  /* include null */
 
                 /* Record current string offset for this symbol */
