@@ -1084,21 +1084,39 @@ whprefix:	  C_WHILE  '('  e  ')' {
 				xcbranch($3, brklab);
 		}
 		;
-forprefix:	  C_FOR  '('  .e  ';' .e  ';' {
+forprefix:	  C_FOR  '(' {
+			/*
+			 * Bug #119: mark the for-loop init/condition as a
+			 * loop controlling context so eve() keeps a comma
+			 * operator's left operand in the tree (it must be
+			 * re-evaluated every iteration, emitted by
+			 * xcbranch after the loop-test label below).
+			 */
+			extern int in_loop_cond;
+			in_loop_cond = 1;
+		} .e  ';' .e  ';' {
+			extern int in_loop_cond;
+			in_loop_cond = 0;
 			++blevel;
-			if ($3)
-				ecomp($3);
+			if ($4)
+				ecomp($4);
 			savebc();
 			contlab = getlab();
 			brklab = getlab();
 			plabel( $$ = getlab());
 			reached = 1;
-			if ($5)
-				xcbranch($5, brklab);
+			if ($6)
+				xcbranch($6, brklab);
 			else
 				flostat |= FLOOP;
 		}
-		|  C_FOR '(' { ++blevel; } declaration .e ';' {
+		|  C_FOR '(' {
+			extern int in_loop_cond;
+			++blevel;
+			in_loop_cond = 1;
+		} declaration .e ';' {
+			extern int in_loop_cond;
+			in_loop_cond = 0;
 			savebc();
 			contlab = getlab();
 			brklab = getlab();
@@ -2160,6 +2178,7 @@ eve(P1ND *p)
 	struct symtab *sp;
 	P1ND *r, *p1, *p2;
 	int x;
+	extern int in_loop_cond;
 
 	p1 = p->n_left;
 	p2 = p->n_right;
@@ -2450,8 +2469,22 @@ eve(P1ND *p)
 			 * TEMP assignment from has_se() address
 			 * saving).  Internal COMOPs use the standard
 			 * path to avoid codegen regressions.
+			 *
+			 * Bug #119: do NOT eager-emit when evaluating a
+			 * loop controlling expression (in_loop_cond).  In
+			 * a while/for condition the whole comma must be
+			 * re-evaluated every iteration, so the left
+			 * operand has to stay in the tree and be emitted
+			 * (by xcbranch) after the loop-test label that the
+			 * back-edge targets.  Eager ecomp() would hoist
+			 * the side effect into the preheader and freeze
+			 * it.  in_loop_cond already suppresses the
+			 * extract_to_temp early reads (Bug #114) that
+			 * motivated the eager path, so keeping the tree is
+			 * both correct and safe here.
 			 */
-			if (p1->n_op == ASSIGN &&
+			if (!in_loop_cond &&
+			    p1->n_op == ASSIGN &&
 			    p1->n_left->n_op != TEMP) {
 				ecomp(p1);
 				r = eve(p2);
