@@ -17,6 +17,7 @@ L250:
 	stx ,b -7
 	ldd ,b 3
 	std ,b -10
+L255:
 	lda ,b 2		# opltype oreg
 	rclr dx
 	copy sa dt
@@ -24,7 +25,6 @@ L250:
 	jpl i [.word cptr_add ]
 	stt ,b -16
 	stx ,b -15
-L255:
 	ldt ,b -8
 	ldx ,b -7
 	ldd ,b -16

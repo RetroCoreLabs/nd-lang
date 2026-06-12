@@ -47,6 +47,7 @@
 static TWORD cleanary(TWORD);
 static int has_divmod(P1ND *);
 static void extract_divmod(P1ND **);
+static void spill_to_temp(P1ND **, TWORD);
 static int needs_classb(TWORD);
 static P1ND *classb_reduce(P1ND *, int);
 static void extract_to_temp_at(P1ND **, int);
@@ -925,7 +926,7 @@ clocal(P1ND *p)
 		t = p->n_type;
 		if ((t == CHAR || t == UCHAR) &&
 		    p->n_left->n_op == PLUS) {
-			P1ND *idx, *tmp1, *tmp2;
+			P1ND *idx;
 			int which;
 
 			l = p->n_left;
@@ -953,17 +954,13 @@ clocal(P1ND *p)
 				idx = (which == 1) ?
 				    l->n_right : l->n_left;
 
-				/* step 2: extract entire integer expr */
-				tmp1 = tempnode(0, idx->n_type,
-				    idx->n_df, idx->n_ap);
-				tmp2 = tempnode(regno(tmp1),
-				    idx->n_type,
-				    idx->n_df, idx->n_ap);
-				ecomp(buildtree(ASSIGN, tmp1, idx));
+				/* step 2: extract entire integer expr
+				 * (loop-safe: COMOP inline under in_loop_cond,
+				 * Bug #120) */
 				if (which == 1)
-					l->n_right = tmp2;
+					extract_to_temp(&l->n_right);
 				else
-					l->n_left = tmp2;
+					extract_to_temp(&l->n_left);
 			}
 
 			/*
@@ -1315,17 +1312,13 @@ static void
 extract_divmod(P1ND **pp)
 {
 	P1ND *p = *pp;
-	P1ND *tmp1, *tmp2;
 
 	if (p == NULL)
 		return;
 
 	if (p->n_op == MOD || p->n_op == DIV) {
-		tmp1 = tempnode(0, p->n_type, p->n_df, p->n_ap);
-		tmp2 = tempnode(regno(tmp1), p->n_type,
-		    p->n_df, p->n_ap);
-		ecomp(buildtree(ASSIGN, tmp1, p));
-		*pp = tmp2;
+		/* Bug #120: loop-safe (COMOP inline when in_loop_cond) */
+		spill_to_temp(pp, p->n_type);
 		return;
 	}
 
@@ -1599,11 +1592,51 @@ rhs_reads_lhs_base(P1ND *lhs, P1ND *rhs)
  * Emits an ASSIGN(TEMP, *pp) statement via ecomp(),
  * then replaces *pp with a reference to that TEMP.
  */
+/*
+ * Replace *pp with a TEMP holding its value.
+ *
+ * Normally the value is computed by a separate statement emitted via
+ * ecomp() and *pp becomes a plain TEMP leaf.
+ *
+ * Bug #120: inside a loop controlling expression (in_loop_cond) the
+ * extracted computation MUST stay in the tree, not be emitted via
+ * ecomp().  ecomp() inserts a statement at the current output position,
+ * which for a while/for condition is BEFORE the loop-test label that
+ * the back-edge targets.  An extracted value that reads a variable
+ * modified in the loop -- e.g. the masked array index in
+ *   while (c = nextv(), arr[(c)&0377] & M)
+ * or the MOD index in  while (c = nextv(), tbl[c % 8]) -- would then be
+ * computed once in the preheader and frozen, so the loop spins on a
+ * stale element.  Rewrite *pp into COMOP(ASSIGN(TEMP, expr), TEMP)
+ * instead: the value is still computed into a TEMP first (preserving
+ * the CLASSB register-pressure reduction) but stays inline in the
+ * condition tree, so it is re-evaluated at the correct place every
+ * iteration.  Same deferral technique as the Bug #114 Level-3 case.
+ *
+ * t is the TEMP type (callers may promote char->int, see below).
+ */
+static void
+spill_to_temp(P1ND **pp, TWORD t)
+{
+	P1ND *p = *pp;
+	P1ND *tmp1, *tmp2;
+
+	tmp1 = tempnode(0, t, p->n_df, p->n_ap);
+	tmp2 = tempnode(regno(tmp1), t, p->n_df, p->n_ap);
+
+	if (in_loop_cond) {
+		*pp = block(COMOP, buildtree(ASSIGN, tmp1, p), tmp2,
+		    tmp2->n_type, tmp2->n_df, tmp2->n_ap);
+	} else {
+		ecomp(buildtree(ASSIGN, tmp1, p));
+		*pp = tmp2;
+	}
+}
+
 static void
 extract_to_temp_at(P1ND **pp, int site)
 {
 	P1ND *p = *pp;
-	P1ND *tmp1, *tmp2;
 	TWORD t = p->n_type;
 
 #ifdef WORD_ADDRESSED
@@ -1621,11 +1654,7 @@ extract_to_temp_at(P1ND **pp, int site)
 		t = UNSIGNED;
 #endif
 
-	tmp1 = tempnode(0, t, p->n_df, p->n_ap);
-	tmp2 = tempnode(regno(tmp1), t,
-	    p->n_df, p->n_ap);
-	ecomp(buildtree(ASSIGN, tmp1, p));
-	*pp = tmp2;
+	spill_to_temp(pp, t);
 }
 
 /*
