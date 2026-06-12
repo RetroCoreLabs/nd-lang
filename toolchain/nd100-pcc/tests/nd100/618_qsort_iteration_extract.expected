@@ -1,28 +1,31 @@
 	.file "618_qsort_iteration_extract.c"
 	.text
-	.globl _cmp_int_at
-_cmp_int_at:
-	ldt [.word 021 ]
+	.globl _cmp_at
+_cmp_at:
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 021
+	.word 017
 	jmp L250
 L253:
 L249:
 L250:
-	lda ,b 2		# opltype oreg
-	sta ,b -7		# reg-mem int 
-	lda ,b 4		# opltype oreg
-	sta ,b -8		# reg-mem int 
-	ldx ,b -7		# opltype oreg
-	lda ,x 0		# umul
-	ldx ,b -8		# opltype oreg
-	ldt ,x 0		# umul
-	rsub st da	# opsimp
-	sta ,b -9		# reg-mem int 
+	ldt ,b 2
+	ldx ,b 3
+	lbyt
+	copy sa dd
+	ldt ,b 4
+	ldx ,b 5
+	lbyt
+	copy sa dt
+	rsub st dd	# opsimp
+	copy sd da
+	sat 0377
+	rand st da
+	sta ,b -7		# reg-mem char
 	jmp i [.word L251 ]
 L251:
-	lda ,b -9		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]
 	.globl _bsort
 _bsort:
@@ -43,15 +46,15 @@ L258:
 	jpl i [.word cptr_add ]
 	stt ,b -19
 	stx ,b -18
+	ldd ,b 2
+	std ,b -17
+L267:
 	ldt ,b -19
 	ldx ,b -18
 	lda ,b 5		# opltype oreg
 	jpl i [.word cptr_sub ]
 	stt ,b -26
 	stx ,b -25
-	ldd ,b 2
-	std ,b -17
-L267:
 	ldt ,b -17
 	ldx ,b -16
 	ldd ,b -26
@@ -87,7 +90,7 @@ L266:
 	std ,b -34
 	ldd ,b -17
 	std ,b -36
-	jpl i [.word _cmp_int_at]
+	jpl i [.word _cmp_at]
 	sat 00		# opltype char con
 	skp dt lst sa
 	jmp i [.word L275 ]
@@ -177,91 +180,135 @@ L259:
 	lda ,b -27		# opltype oreg
 	jmp i [.word cret ]
 	.local L291
-	.comm L291,05
+	.comm L291,03
 	.globl _main
 _main:
-	ldt [.word 021 ]
+	ldt [.word 017 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 021
+	.word 017
 	jmp L286
 L289:
 L285:
 L286:
 	saa 05		# opltype char con
-	sta i [.word L291]		# reg-mem int 
-	saa 03		# opltype char con
-	sta i [.word L291+01]		# reg-mem int 
-	saa 01		# opltype char con
-	sta i [.word L291+02]		# reg-mem int 
-	saa 04		# opltype char con
-	sta i [.word L291+03]		# reg-mem int 
-	saa 02		# opltype char con
-	sta i [.word L291+04]		# reg-mem int 
-	lda [.word L291]		# opltype
-	rclr dx
+	copy sa dd
+	lda [.word L291]
 	copy sa dt
-	stt ,b -8
-	stx ,b -7
-	saa 02		# opltype char con
-	sta ,b -15
-	saa 05		# opltype char con
-	sta ,b -16
-	ldd ,b -8
-	std ,b -18
-	jpl i [.word _bsort]
-	ldt i [.word L291]		# opltype name
+	rclr da
+	copy sa dx
+	copy sd da
+	sbyt
+	saa 03		# opltype char con
+	copy sa dd
+	lda [.word L291]
+	copy sa dt
+	saa 01
+	copy sa dx
+	copy sd da
+	sbyt
 	saa 01		# opltype char con
-	skp dt ueq sa
+	copy sa dd
+	lda [.word L291+01]
+	copy sa dt
+	rclr da
+	copy sa dx
+	copy sd da
+	sbyt
+	saa 04		# opltype char con
+	copy sa dd
+	lda [.word L291+01]
+	copy sa dt
+	saa 01
+	copy sa dx
+	copy sd da
+	sbyt
+	saa 02		# opltype char con
+	copy sa dd
+	lda [.word L291+02]
+	copy sa dt
+	rclr da
+	copy sa dx
+	copy sd da
+	sbyt
+	saa 01		# opltype char con
+	sta ,b -13
+	saa 05		# opltype char con
+	sta ,b -14
+	ldt [.word L291]
+	rclr dx
+	stt ,b -16
+	stx ,b -15
+	jpl i [.word _bsort]
+	lda i [.word L291]	# opltype char
+	sha zin -010
+	sat 01		# opltype char con
+	skp da ueq st
 	jmp i [.word L293 ]
 	jmp L288
 L288:
 	saa 01		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L287 ]
 L293:
-	ldt i [.word L291+01]		# opltype name
-	saa 02		# opltype char con
-	skp dt ueq sa
+	lda [.word L291]
+	copy sa dt
+	saa 01
+	copy sa dx
+	lbyt
+	sat 02		# opltype char con
+	skp da ueq st
 	jmp i [.word L295 ]
 	jmp L290
 L290:
 	saa 02		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L287 ]
 L295:
-	ldt i [.word L291+02]		# opltype name
-	saa 03		# opltype char con
-	skp dt ueq sa
+	lda [.word L291+01]
+	copy sa dt
+	rclr da
+	copy sa dx
+	lbyt
+	sat 03		# opltype char con
+	skp da ueq st
 	jmp i [.word L297 ]
 	jmp L292
 L292:
 	saa 03		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L287 ]
 L297:
-	ldt i [.word L291+03]		# opltype name
-	saa 04		# opltype char con
-	skp dt ueq sa
+	lda [.word L291+01]
+	copy sa dt
+	saa 01
+	copy sa dx
+	lbyt
+	sat 04		# opltype char con
+	skp da ueq st
 	jmp i [.word L299 ]
 	jmp L294
 L294:
 	saa 04		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L287 ]
 L299:
-	ldt i [.word L291+04]		# opltype name
-	saa 05		# opltype char con
-	skp dt ueq sa
+	lda [.word L291+02]
+	copy sa dt
+	rclr da
+	copy sa dx
+	lbyt
+	sat 05		# opltype char con
+	skp da ueq st
 	jmp i [.word L301 ]
 	jmp L296
 L296:
 	saa 05		# opltype char con
-	sta ,b -9		# reg-mem int 
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L287 ]
 L301:
-	stz ,b -9		# 0->mem int
+	stz ,b -7		# 0->mem int
 	jmp i [.word L287 ]
 L287:
-	lda ,b -9		# opltype oreg
+	lda ,b -7		# opltype oreg
 	jmp i [.word cret ]

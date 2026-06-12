@@ -1,3 +1,10 @@
+/*
+ * NEGATIVE TEST (.compile_fail): a char* -> non-char* pointer cast
+ * loses the byte-offset word and is now a hard compile error on
+ * ND-100 (no -Wno-error=charptr-cast escape hatch).  This test
+ * PASSES when compilation FAILS.  The original runtime body is
+ * kept below so the rejected pattern is visible.
+ */
 /* Bug 047: int* passed to char* param pushes 1 word instead of 2.
  * K&R function definitions do NOT create prototypes in PCC, so the
  * caller has no type info and pushes int* as 1 word. char* needs 2.

@@ -1,3 +1,10 @@
+/*
+ * NEGATIVE TEST (.compile_fail): a char* -> non-char* pointer cast
+ * loses the byte-offset word and is now a hard compile error on
+ * ND-100 (no -Wno-error=charptr-cast escape hatch).  This test
+ * PASSES when compilation FAILS.  The original runtime body is
+ * kept below so the rejected pattern is visible.
+ */
 /* Bug 047 control: explicit (char*) cast at call site works correctly.
  * This is the workaround the kernel team uses. Verifies it still works.
  */

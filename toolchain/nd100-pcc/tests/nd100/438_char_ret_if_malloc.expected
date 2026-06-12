@@ -53,12 +53,8 @@ L268:
 	std ,b -17
 	jpl i [.word _length]
 	sta ,b -17
-	jpl i [.word _malloc]
-	copy st da
-	copy sx dd
-	copy sa dt # cp2wp
-	stt ,b -7		# reg-mem int 
-	copy st da
+	jpl i [.word _getfoo]
+	sta ,b -7		# reg-mem int 
 	sta ,b -8		# reg-mem int 
 	jmp i [.word L267 ]
 L271:
@@ -147,41 +143,32 @@ L291:
 	lda ,b -9		# opltype oreg
 	jmp i [.word cret ]
 	.local L305
-	.comm L305,0144
+	.comm L305,050
 	.local L307
 	.comm L307,01
-	.globl _malloc
-_malloc:
-	ldt [.word 024 ]
+	.globl _getfoo
+_getfoo:
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 024
+	.word 020
 	jmp L300
 L303:
 L299:
 L300:
 	lda [.word L305]		# opltype
 	ldt i [.word L307]		# opltype name
+	sht zin 01
 	radd st da	# opsimp
-	rclr dx
-	copy sa dt
-	stt ,b -10
-	stx ,b -9
-	ldd ,b -10
-	std ,b -8
+	sta ,b -7		# reg-mem int 
 	lda i [.word L307]		# opltype name
-	ldt ,b 2		# opltype oreg
-	radd st da	# opsimp
+	aaa 01
 	sta i [.word L307]		# reg-mem int 
-	ldd ,b -8
-	std ,b -12
+	lda ,b -7		# opltype oreg
+	sta ,b -8		# reg-mem int 
 	jmp i [.word L301 ]
 L301:
-	ldd ,b -12
-	copy sa dt
-	copy sd dx
-	copy sa dt
-	copy sd dx
+	lda ,b -8		# opltype oreg
 	jmp i [.word cret ]
 	.data
 L285:

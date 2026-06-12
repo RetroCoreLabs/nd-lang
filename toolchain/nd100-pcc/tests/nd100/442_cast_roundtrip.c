@@ -1,3 +1,10 @@
+/*
+ * NEGATIVE TEST (.compile_fail): a char* -> non-char* pointer cast
+ * loses the byte-offset word and is now a hard compile error on
+ * ND-100 (no -Wno-error=charptr-cast escape hatch).  This test
+ * PASSES when compilation FAILS.  The original runtime body is
+ * kept below so the rejected pattern is visible.
+ */
 /* Cast roundtrip: char* -> int* -> char* loses byte offset.
  * Starting from word-aligned char* (X=0), the roundtrip
  * is safe. Starting from odd byte (X=1), the roundtrip

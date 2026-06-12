@@ -11,12 +11,14 @@ int test_intptr_to_charptr()
 	char *cp;
 
 	ip = arr;
-	ip[0] = 100;
+	ip[0] = 0x0064;		/* low byte 0x64 = 100, high byte 0 */
 
+	/* int* -> char* is the safe widening direction; verify the
+	 * bytes are reachable through the char* view (no reverse cast,
+	 * which would lose the byte offset). */
 	cp = (char *)ip;
-	ip = (int *)cp;
-
-	if (ip[0] != 100) return 1;
+	if (cp[0] != 0) return 1;
+	if (cp[1] != 0x64) return 2;
 	return 0;
 }
 
