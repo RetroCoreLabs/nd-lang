@@ -2,10 +2,10 @@
 	.text
 	.globl _cmp_at
 _cmp_at:
-	ldt [.word 017 ]
+	ldt [.word 020 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 017
+	.word 020
 	jmp L250
 L253:
 L249:
@@ -13,16 +13,15 @@ L250:
 	ldt ,b 2
 	ldx ,b 3
 	lbyt
-	copy sa dd
+	copy sa dt
+	stt ,b -8		# reg-mem int 
 	ldt ,b 4
 	ldx ,b 5
 	lbyt
 	copy sa dt
-	rsub st dd	# opsimp
-	copy sd da
-	sat 0377
-	rand st da
-	sta ,b -7		# reg-mem char
+	lda ,b -8		# umul
+	rsub st da	# opsimp
+	sta ,b -7		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
 	lda ,b -7		# opltype oreg

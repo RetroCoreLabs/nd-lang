@@ -21,7 +21,7 @@ L254:
 	stt i [.word _argp]
 	stx i [.word _argp+01]
 	lda ,b 2		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -8
 	ldx ,b -7
@@ -32,7 +32,7 @@ L254:
 L256:
 	# opltype char con
 	rora st da	# opsimp
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -13		# reg-mem int 
 	ldt i [.word _argp]
@@ -54,7 +54,7 @@ L256:
 	lda ,b 2		# opltype oreg
 	sat 0177		# opltype char con
 	rand st da	# opsimp
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -17		# reg-mem int 
 	ldt i [.word _argp]

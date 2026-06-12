@@ -32,7 +32,7 @@ L250:
 	copy sa dt
 	lda ,b -9		# opltype oreg
 	rora sa dt	# opsimp
-	saa 0377
+	lda [.word 0377]
 	rand sa dt
 	stt ,b -10		# reg-mem int 
 	ldt ,b 2

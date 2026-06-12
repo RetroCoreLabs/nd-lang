@@ -210,7 +210,7 @@ L290:
 	stx ,b -25
 	lda ,b -20		# opltype oreg
 	aaa 0101
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -26
 	ldx ,b -25	# umul charptr

@@ -180,7 +180,7 @@ L284:
 	stt ,b -10		# reg-mem int 
 	copy st da
 	aaa 060
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -8
 	ldx ,b -7

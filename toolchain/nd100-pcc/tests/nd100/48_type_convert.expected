@@ -10,7 +10,7 @@ L253:
 L249:
 L250:
 	lda ,b 2		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -7		# reg-mem char
 	sta ,b -8		# reg-mem int 

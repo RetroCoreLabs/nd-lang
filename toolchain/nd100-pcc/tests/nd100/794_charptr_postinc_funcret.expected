@@ -51,7 +51,7 @@ L268:
 	ldd ,b -18
 	std ,b -8
 	jpl i [.word _getval]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -19		# reg-mem int 
 	ldd ,b -8
@@ -69,7 +69,7 @@ L268:
 	saa 012		# opltype char con
 	sta ,b -38
 	jpl i [.word _getval2]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -20		# reg-mem int 
 	ldd ,b -8
@@ -85,7 +85,7 @@ L268:
 	lda ,b -20		# opltype oreg
 	sbyt
 	jpl i [.word _getval]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -21		# reg-mem int 
 	ldd ,b -8

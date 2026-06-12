@@ -150,7 +150,7 @@ L296:
 	copy st dx
 	std ,x 1
 	lda ,b 2		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -44
 	ldx ,b -43
@@ -261,7 +261,7 @@ L299:
 L304:
 	lda ,b 2		# opltype oreg
 	sha zin 010
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -71		# reg-mem int 
 	sbyt
@@ -475,7 +475,7 @@ L321:
 	stt ,b -8
 	stx ,b -7
 	lda ,b 2		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -44
 	ldx ,b -43

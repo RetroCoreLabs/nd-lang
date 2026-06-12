@@ -39,7 +39,7 @@ L258:
 	stx ,b -9
 	jpl i [.word _getval]
 	copy sd da
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -11		# reg-mem int 
 	ldt ,b -10

@@ -218,7 +218,7 @@ L308:
 	lda ,b -7		# opltype oreg
 	aaa -(040)
 	sta ,b -7		# reg-mem int 
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b 2
 	ldx ,b 3

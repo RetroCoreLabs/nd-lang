@@ -443,7 +443,7 @@ L360:
 	copy sa dt
 	aat -(040)
 	copy st da
-	sax 0377
+	ldx [.word 0377]
 	rand sx da
 	ldt ,b -14
 	ldx ,b -13
@@ -847,7 +847,7 @@ L455:
 	copy sa dt
 	saa 01		# opltype char con
 	rora sa dt	# opsimp
-	saa 0377
+	lda [.word 0377]
 	rand sa dt
 	stt ,b -70		# reg-mem int 
 	ldd ,b -15
@@ -1032,7 +1032,7 @@ L464:
 	copy sa dt
 	lda ,b -73		# opltype oreg
 	rora sa dt	# opsimp
-	saa 0377
+	lda [.word 0377]
 	rand sa dt
 	stt ,b -74		# reg-mem int 
 	ldt ,b -9
@@ -1084,7 +1084,7 @@ L479:
 	copy sa dt
 	lda ,b -77		# opltype oreg
 	rora sa dt	# opsimp
-	saa 0377
+	lda [.word 0377]
 	rand sa dt
 	stt ,b -78		# reg-mem int 
 	ldt ,b -9
@@ -1141,7 +1141,7 @@ L470:
 L472:
 	# opltype char con
 	rexo sa dt	# opsimp
-	saa 0377
+	lda [.word 0377]
 	rand sa dt
 	stt ,b -79		# reg-mem int 
 	ldt ,b -9
@@ -1171,7 +1171,7 @@ L491:
 L474:
 	# opltype char con
 	rand sa dt	# opsimp
-	saa 0377
+	lda [.word 0377]
 	rand sa dt
 	stt ,b -80		# reg-mem int 
 	ldd ,b -9
@@ -1298,7 +1298,7 @@ L505:
 	sta ,b -53		# reg-mem char
 	lda ,b -25		# opltype oreg
 	aaa 01
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -25		# reg-mem char
 	ldt ,b -52
@@ -1416,7 +1416,7 @@ L513:
 	stt ,b -9
 	stx ,b -8
 	lda ,b -7		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -50
 	ldx ,b -49
@@ -1446,7 +1446,7 @@ L511:
 	stt ,b -9
 	stx ,b -8
 	lda ,b -7		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -50
 	ldx ,b -49
@@ -1656,7 +1656,7 @@ L553:
 	stt ,b -8
 	stx ,b -7
 	lda ,b -11		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -18
 	ldx ,b -17
@@ -1943,7 +1943,7 @@ L641:
 	copy sa dt
 	saa 0177		# opltype char con
 	rand sa dt	# opsimp
-	saa 0377
+	lda [.word 0377]
 	rand sa dt
 	stt ,b -9		# reg-mem char
 	copy st da
@@ -2314,7 +2314,7 @@ L691:
 	copy sa dt
 	saa 0177		# opltype char con
 	rand sa dt	# opsimp
-	saa 0377
+	lda [.word 0377]
 	rand sa dt
 	stt ,b -9		# reg-mem char
 L689:

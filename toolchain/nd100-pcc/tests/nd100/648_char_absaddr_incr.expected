@@ -52,7 +52,7 @@ L252:
 	copy sa dt
 	aat 01
 	copy st da
-	sax 0377
+	ldx [.word 0377]
 	rand sx da
 	ldt ,b -10
 	ldx ,b -9
@@ -91,7 +91,7 @@ L259:
 	copy sa dt
 	aat -(02)
 	copy st da
-	sax 0377
+	ldx [.word 0377]
 	rand sx da
 	ldt ,b -14
 	ldx ,b -13

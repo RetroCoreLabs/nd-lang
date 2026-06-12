@@ -59,7 +59,7 @@ L258:
 	copy sa dt
 	aat -(040)
 	copy st da
-	sax 0377
+	ldx [.word 0377]
 	rand sx da
 	ldt ,b -8
 	ldx ,b -7

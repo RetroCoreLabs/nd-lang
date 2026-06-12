@@ -109,7 +109,7 @@ L272:
 	sta ,b -7		# reg-mem char
 L277:
 	jpl i [.word _nextv]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -7		# reg-mem char
 	ldt [.word 0377]
@@ -185,7 +185,7 @@ L288:
 	sta ,b -7		# reg-mem char
 L297:
 	jpl i [.word _nextv]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -7		# reg-mem char
 	ldt [.word 0377]
@@ -276,7 +276,7 @@ L308:
 L313:
 L317:
 	jpl i [.word _nextv]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -7		# reg-mem char
 	ldt [.word 0377]
@@ -358,7 +358,7 @@ L326:
 	jmp L328
 L328:
 	jpl i [.word _nextv]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -7		# reg-mem char
 	lda ,b -8		# opltype oreg
@@ -417,7 +417,7 @@ L340:
 	stz ,b -9		# 0->mem int
 L345:
 	jpl i [.word _nextv]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -7		# reg-mem char
 	ldt [.word 0377]

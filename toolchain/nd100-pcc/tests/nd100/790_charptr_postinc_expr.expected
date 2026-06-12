@@ -23,7 +23,7 @@ L252:
 L254:
 	# opltype char con
 	rora st da	# opsimp
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -25		# reg-mem int 
 	ldd ,b -8
@@ -43,7 +43,7 @@ L254:
 	lda ,b 2		# opltype oreg
 	sat 0177		# opltype char con
 	rand st da	# opsimp
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -26		# reg-mem int 
 	ldd ,b -8
@@ -70,7 +70,7 @@ L254:
 	stx ,b -7
 	lda ,b 2		# opltype oreg
 	aaa 01
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -15
 	ldx ,b -14
@@ -85,7 +85,7 @@ L254:
 	stx ,b -7
 	lda ,b 2		# opltype oreg
 	aaa -(01)
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -17
 	ldx ,b -16

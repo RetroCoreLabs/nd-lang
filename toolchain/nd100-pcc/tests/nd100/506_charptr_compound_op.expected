@@ -28,7 +28,7 @@ L252:
 	copy sa dt
 	saa 040		# opltype char con
 	rora sa dt	# opsimp
-	saa 0377
+	lda [.word 0377]
 	rand sa dt
 	stt ,b -21		# reg-mem int 
 	ldd ,b -8
@@ -66,7 +66,7 @@ L257:
 	copy sa dt
 	saa 040		# opltype char con
 	rora sa dt	# opsimp
-	saa 0377
+	lda [.word 0377]
 	rand sa dt
 	stt ,b -23		# reg-mem int 
 	ldd ,b -8
@@ -104,7 +104,7 @@ L259:
 	copy sa dt
 	saa 017		# opltype char con
 	rand sa dt	# opsimp
-	saa 0377
+	lda [.word 0377]
 	rand sa dt
 	stt ,b -24		# reg-mem int 
 	ldd ,b -8
@@ -145,7 +145,7 @@ L261:
 L260:
 	# opltype char con
 	rexo sa dt	# opsimp
-	saa 0377
+	lda [.word 0377]
 	rand sa dt
 	stt ,b -27		# reg-mem int 
 	ldd ,b -8

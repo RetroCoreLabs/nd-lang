@@ -29,7 +29,7 @@ L252:
 	lda ,b -7		# opltype oreg
 	ldt ,b -8		# opltype oreg
 	rexo st da	# opsimp
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -9		# reg-mem int 
 	ldd ,b 2

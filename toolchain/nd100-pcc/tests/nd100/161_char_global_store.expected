@@ -28,7 +28,7 @@ L263:
 L259:
 L260:
 	lda ,b 2		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	copy sa dd
 	lda [.word _flag]

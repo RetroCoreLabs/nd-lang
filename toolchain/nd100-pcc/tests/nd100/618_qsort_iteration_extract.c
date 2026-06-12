@@ -11,7 +11,9 @@
  * any char* -> non-char* cast.
  */
 
-char cmp_at(p, q) char *p; char *q; { return *p - *q; }
+/* returns int: a comparator must preserve the sign of the difference.
+ * (char return would truncate a negative *p-*q to an unsigned byte.) */
+int cmp_at(p, q) char *p; char *q; { return *p - *q; }
 
 bsort(base, n, qsz) char *base; int n; int qsz; {
   char c, *i, *j, *lo, *hi;

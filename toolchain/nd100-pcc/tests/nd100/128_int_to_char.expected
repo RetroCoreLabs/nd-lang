@@ -11,7 +11,7 @@ L249:
 L250:
 	saa 0101		# opltype char con
 	sta ,b -7		# reg-mem int 
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -8		# reg-mem char
 	sat 0101		# opltype char con

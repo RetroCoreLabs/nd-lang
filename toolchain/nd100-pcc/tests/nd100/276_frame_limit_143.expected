@@ -108,7 +108,7 @@ L272:
 L274:
 	sta ,b -3
 	lda i ,b -3		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -3
 	sta ,b -4

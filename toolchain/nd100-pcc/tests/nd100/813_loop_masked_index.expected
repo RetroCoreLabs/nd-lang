@@ -40,7 +40,7 @@ L267:
 L263:
 L264:
 	jpl i [.word _nextv]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -7		# reg-mem char
 	ldt [.word 0200]
@@ -91,7 +91,7 @@ L279:
 L275:
 L276:
 	jpl i [.word _nextv]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -7		# reg-mem char
 	ldt [.word 0200]
@@ -158,7 +158,7 @@ L290:
 	jmp L292
 L292:
 	jpl i [.word _nextv]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -7		# reg-mem char
 	lda ,b -8		# opltype oreg

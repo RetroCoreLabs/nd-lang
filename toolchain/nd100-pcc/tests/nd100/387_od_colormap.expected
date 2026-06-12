@@ -403,7 +403,7 @@ L284:
 	stt ,b -52
 	stx ,b -51
 	lda ,b -17		# (u)long mem -> int
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -52
 	ldx ,b -51

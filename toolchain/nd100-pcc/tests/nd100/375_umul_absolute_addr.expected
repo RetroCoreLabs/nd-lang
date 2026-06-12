@@ -11,7 +11,7 @@ L255:
 L251:
 L252:
 	jpl i [.word _f]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -7		# reg-mem int 
 	lda [.word 0162000]		# opltype

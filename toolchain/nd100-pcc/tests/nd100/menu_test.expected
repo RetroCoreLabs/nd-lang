@@ -1220,7 +1220,7 @@ L696:
 	stx ,b -21
 	lda ,b -18		# opltype oreg
 	aaa -(040)
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -22
 	ldx ,b -21	# umul charptr
@@ -1337,7 +1337,7 @@ L712:
 	stt ,b -26
 	stx ,b -25
 	lda ,b -20		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -26
 	ldx ,b -25	# umul charptr

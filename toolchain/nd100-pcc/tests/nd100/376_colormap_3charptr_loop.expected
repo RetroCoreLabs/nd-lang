@@ -216,7 +216,7 @@ L327:
 	copy sa dt
 	saa 01		# opltype char con
 	rora sa dt	# opsimp
-	saa 0377
+	lda [.word 0377]
 	rand sa dt
 	stt ,b -37		# reg-mem int 
 	ldd ,b -12
@@ -312,7 +312,7 @@ L337:
 	stt ,b -8
 	stx ,b -7
 	lda ,b -13		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -28
 	ldx ,b -27
@@ -343,7 +343,7 @@ L341:
 L339:
 L320:
 	lda ,b -14		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -12
 	ldx ,b -11
@@ -402,7 +402,7 @@ L349:
 	stt ,b -8
 	stx ,b -7
 	lda i [.word _nbra]		# opltype name
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -35
 	ldx ,b -34
@@ -435,7 +435,7 @@ L329:
 	stt ,b -8
 	stx ,b -7
 	lda ,b -13		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -34
 	ldx ,b -33

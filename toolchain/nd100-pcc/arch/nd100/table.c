@@ -171,12 +171,18 @@ struct optab table[] = {
 
 /* @doc int to unsigned char (mask low byte with AND 0377)
  * @example unsigned char c = (unsigned char)i;
+ *
+ * Bug #121: the mask must be loaded from the literal pool.  The
+ * set-immediate instruction (saa/sat) sign-extends its 8-bit field,
+ * so "saa 0377" loads 0xFFFF (bit 7 set -> all high bits set), not
+ * 0x00FF -- the AND then preserves bits 8..15 and no truncation
+ * happens.  "ld [.word 0377]" loads the full 16-bit 0x00FF mask.
  */
 { SCONV,	INAREG,
 	SAREG,	TWORD,
 	SAREG,	TCHAR|TUCHAR,
 		NEEDS(NREG(A,1), NEVER(RegD)),	RLEFT,
-		"	saZA 0377\n"
+		"	ldZA [.word 0377]\n"
 		"	rand sZA dZD\n", },
 
 /* @doc unsigned int to long (zero-extend, just clear MSW)
@@ -217,7 +223,7 @@ struct optab table[] = {
 	SAREG,	TCHAR|TUCHAR,
 		NEEDS(NREG(A,2), NEVER(RegD)),	RESC1,
 		"Zf\tldZA UL\n"
-		"	saZa 0377\n"
+		"	ldZa [.word 0377]\n"	/* Bug #121: literal mask, not sign-extended saa */
 		"	rand sZa dZA\n", },
 
 /*
@@ -1519,7 +1525,7 @@ struct optab table[] = {
 		NEEDS(NREG(A, 2), NRES(RegA),
 		    NSL(A), NEVER(RegA), NEVER(RegD), NLEFT(RegTX)), RESC1,
 		"ZR\n"
-		"	saZa 0377\n"
+		"	ldZa [.word 0377]\n"	/* Bug #121: literal mask, not sign-extended saa */
 		"	bskp zro 070 A1\n"
 		"	  radd cm1 sZa dZA\n", },
 

@@ -18,7 +18,7 @@ L252:
 	std ,b -8
 	# reg-mem long
 	lda ,b -7		# (u)long mem -> int
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -9		# reg-mem char
 	sta ,b -10		# reg-mem int 

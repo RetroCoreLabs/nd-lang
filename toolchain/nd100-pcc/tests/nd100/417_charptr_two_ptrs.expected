@@ -30,7 +30,7 @@ L256:
 	stx ,b -19
 	lda ,b -11		# opltype oreg
 	aaa 0101
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -20
 	ldx ,b -19	# umul charptr
@@ -200,7 +200,7 @@ L280:
 	copy sd da
 	sbyt
 	lda ,b -11		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -10
 	ldx ,b -9

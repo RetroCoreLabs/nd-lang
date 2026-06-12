@@ -19,7 +19,7 @@ L254:
 	stt ,b -8
 	stx ,b -7
 	lda ,b 2		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -8
 	ldx ,b -7
@@ -34,7 +34,7 @@ L254:
 	stx ,b -9
 	lda ,b 2		# opltype oreg
 	aaa 01
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -10
 	ldx ,b -9

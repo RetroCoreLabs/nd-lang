@@ -10,7 +10,7 @@ L253:
 L249:
 L250:
 	lda ,b 4		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b 2
 	ldx ,b 3

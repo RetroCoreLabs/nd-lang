@@ -145,7 +145,7 @@ L286:
 	# reg-mem long
 	ldd i [.word _ga]
 	copy sd da
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -7		# reg-mem char
 	skp da ueq 0
@@ -165,7 +165,7 @@ L290:
 	# reg-mem long
 	ldd i [.word _ga]
 	copy sd da
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -7		# reg-mem char
 	sat 01		# opltype char con
@@ -186,7 +186,7 @@ L294:
 	# reg-mem long
 	ldd i [.word _ga]
 	copy sd da
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -7		# reg-mem char
 	sat 0177		# opltype char con
@@ -207,7 +207,7 @@ L298:
 	# reg-mem long
 	ldd i [.word _ga]
 	copy sd da
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -7		# reg-mem char
 	ldt [.word 0377]
@@ -245,7 +245,7 @@ L304:
 	saa 00		# opltype char con
 	ldd i [.word _ga]
 	copy sd da
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -7		# reg-mem char
 	sat 052		# opltype char con
@@ -268,7 +268,7 @@ L308:
 	saa 00		# opltype char con
 	ldd i [.word _ga]
 	copy sd da
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -7		# reg-mem char
 	ldt [.word 0310]

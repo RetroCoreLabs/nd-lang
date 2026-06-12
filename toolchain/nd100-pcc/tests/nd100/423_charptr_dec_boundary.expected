@@ -33,7 +33,7 @@ L254:
 	stt ,b -16
 	stx ,b -15
 	lda ,b -13		# umul
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -16
 	ldx ,b -15	# umul charptr

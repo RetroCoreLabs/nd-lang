@@ -92,7 +92,7 @@ L276:
 	jpl i [.word __rsh ]
 	sat 01		# opltype char con
 	rand st da	# opsimp
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -21		# reg-mem int 
 	ldt [.word L273]
@@ -185,7 +185,7 @@ L280:
 	stt ,b -34
 	stx ,b -33
 	lda ,b -9		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -34
 	ldx ,b -33	# umul charptr
@@ -279,7 +279,7 @@ L288:
 	stt ,b -36
 	stx ,b -35
 	lda ,b -10		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -36
 	ldx ,b -35	# umul charptr
@@ -397,7 +397,7 @@ L339:
 	stt ,b -38
 	stx ,b -37
 	lda ,b -9		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -38
 	ldx ,b -37	# umul charptr

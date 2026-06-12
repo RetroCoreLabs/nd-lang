@@ -37,7 +37,7 @@ L256:
 	sat 0177		# opltype char con
 	rand st da	# opsimp
 	aaa 01
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -13
 	ldx ,b -12

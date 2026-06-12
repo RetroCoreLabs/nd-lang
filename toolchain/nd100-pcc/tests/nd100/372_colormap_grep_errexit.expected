@@ -73,7 +73,7 @@ L262:
 	stt ,b 2
 	stx ,b 3
 	lda ,b -9		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -15
 	ldx ,b -14
@@ -127,7 +127,7 @@ L276:
 	stx ,b -23
 	lda ,b -17		# opltype oreg
 	aaa 0101
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -24
 	ldx ,b -23	# umul charptr

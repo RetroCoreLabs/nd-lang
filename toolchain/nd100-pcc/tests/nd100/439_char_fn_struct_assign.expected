@@ -35,7 +35,7 @@ L261:
 	stz ,b -7		# 0->mem int
 L263:
 	lda ,b -7		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -8		# reg-mem char
 	jmp i [.word L257 ]

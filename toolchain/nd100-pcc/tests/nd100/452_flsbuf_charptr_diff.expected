@@ -50,7 +50,7 @@ L262:
 	copy st dx
 	std ,x 1
 	lda ,b 2		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -12
 	ldx ,b -11

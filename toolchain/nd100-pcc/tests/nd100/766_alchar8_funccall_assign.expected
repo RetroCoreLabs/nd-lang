@@ -30,7 +30,7 @@ L260:
 	saa 01		# opltype char con
 	sta ,b -19
 	jpl i [.word _get_val]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -7		# reg-mem int 
 	lda [.word _g]		# opltype
@@ -41,7 +41,7 @@ L260:
 	saa 02		# opltype char con
 	sta ,b -19
 	jpl i [.word _get_val]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -8		# reg-mem int 
 	lda [.word _g]		# opltype
@@ -53,7 +53,7 @@ L260:
 	saa 03		# opltype char con
 	sta ,b -19
 	jpl i [.word _get_val]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -9		# reg-mem int 
 	lda [.word _g]		# opltype
@@ -66,7 +66,7 @@ L260:
 	saa 04		# opltype char con
 	sta ,b -19
 	jpl i [.word _get_val]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -10		# reg-mem int 
 	lda [.word _g]		# opltype
@@ -96,7 +96,7 @@ L268:
 	saa 012		# opltype char con
 	sta ,b -19
 	jpl i [.word _get_val]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -7		# reg-mem int 
 	lda ,b 2		# opltype oreg
@@ -107,7 +107,7 @@ L268:
 	saa 024		# opltype char con
 	sta ,b -19
 	jpl i [.word _get_val]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -8		# reg-mem int 
 	lda ,b 2		# opltype oreg
@@ -119,7 +119,7 @@ L268:
 	saa 036		# opltype char con
 	sta ,b -19
 	jpl i [.word _get_val]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -9		# reg-mem int 
 	lda ,b 2		# opltype oreg
@@ -132,7 +132,7 @@ L268:
 	saa 050		# opltype char con
 	sta ,b -19
 	jpl i [.word _get_val]
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	sta ,b -10		# reg-mem int 
 	lda ,b 2		# opltype oreg

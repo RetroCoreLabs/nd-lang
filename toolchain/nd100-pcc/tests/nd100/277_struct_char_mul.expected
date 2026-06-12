@@ -83,7 +83,7 @@ L270:
 	stt ,b -10
 	stx ,b -9
 	lda ,b 3		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -10
 	ldx ,b -9	# umul charptr
@@ -115,7 +115,7 @@ L278:
 	stt ,b -10
 	stx ,b -9
 	lda ,b 3		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -10
 	ldx ,b -9	# umul charptr

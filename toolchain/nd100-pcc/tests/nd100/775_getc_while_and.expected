@@ -69,7 +69,7 @@ L256:
 	stt ,b -18
 	stx ,b -17
 	lda ,b -7		# opltype oreg
-	sat 0377
+	ldt [.word 0377]
 	rand st da
 	ldt ,b -18
 	ldx ,b -17	# umul charptr
