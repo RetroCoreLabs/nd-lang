@@ -25,18 +25,18 @@ L256:
 	bskp zro 0170 dd
 	rdcr da
 	rdiv st da
-	aaa 03
-	ldt ,b -7		# opltype oreg
-	radd st da	# opsimp
 	sta ,b -9		# reg-mem int 
 	ldx [.word _name]		# opltype
 	lda ,b -7		# opltype oreg
 	radd sa dx	# opsimp
-	lda ,x 0		# umul
+	ldt ,x 0		# umul
+	lda ,b -9		# opltype oreg
+	aaa 03
+	ldx ,b -7		# opltype oreg
+	radd sx da	# opsimp
 	ldx [.word _data]		# opltype
-	ldt ,b -9		# opltype oreg
-	radd st dx	# opsimp
-	sta ,x 0		# reg-mem int 
+	radd sa dx	# opsimp
+	stt ,x 0		# reg-mem int 
 L259:
 	lda ,b -7		# opltype oreg
 	sta ,b -8		# reg-mem int 

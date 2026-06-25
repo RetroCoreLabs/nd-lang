@@ -43,16 +43,17 @@ L262:
 	bskp zro 0170 dd
 	rdcr da
 	rdiv st da
-	ldt ,b -7		# opltype oreg
-	radd st da	# opsimp
 	sta ,b -9		# reg-mem int 
 	lda ,b -7		# opltype oreg
 	sta ,b -18
 	jpl i [.word _compute]
+	copy sa dt
+	lda ,b -9		# opltype oreg
+	ldx ,b -7		# opltype oreg
+	radd sx da	# opsimp
 	ldx [.word _data]		# opltype
-	ldt ,b -9		# opltype oreg
-	radd st dx	# opsimp
-	sta ,x 0		# reg-mem int 
+	radd sa dx	# opsimp
+	stt ,x 0		# reg-mem int 
 L265:
 	lda ,b -7		# opltype oreg
 	sta ,b -8		# reg-mem int 

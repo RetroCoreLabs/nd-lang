@@ -2524,3 +2524,44 @@ mixed address space limitation), 631_frame_overflow_args,
 638_frame_spill
 
 **Full suite:** 637 tests: 637 PASS, 0 FAIL, 0 XFAIL (all levels)
+
+## Fix #122: double-indexed long load STRUCT_ARRAY[var].MEMBER[expr] reads wrong address (Jun 25, 2026)
+
+**Symptom:** A long load through two array indices where the outer index
+is into an array of structs and the inner index is into a member array,
+e.g. `ibits[which].fds_bits[i/NFDBITS]`, computed a garbage effective
+address.  Taking the address of the outer element alone (`&ibits[which]`)
+was correct; the trailing `.member[expr]` long access introduced the
+corruption.  Bit 2.11BSD `selscan()`: `select()` returned a wrong count
+and an all-zero fd_set.
+
+**Root cause:** The address of the outer element
+`base + outer_index * sizeof(struct)` is computed into register A.  The
+inner index expression `i/NFDBITS` uses RDIV, which clobbers A and D
+(`rclr da` / `rdiv st da`).  Since the base address was being held in A
+across the inner-index computation, it was destroyed -- the final
+effective address became a function of the inner index only, with no
+base.  The bug was register-pressure sensitive and only appeared for
+non-char loads; the existing UMUL DIV/MOD extraction in `clocal()` only
+ran for CHAR/UCHAR (char pointer) dereferences.
+
+**Fix:** `arch/nd100/local.c` `clocal()`, UMUL case.  Added a general
+DIV/MOD extraction (mirroring the existing char-pointer logic) for
+non-char UMUL loads: when the address is `PLUS(base, index)` and the
+integer index child contains DIV/MOD, extract the DIV/MOD to a TEMP via
+`extract_divmod()` so the division runs before the address is formed and
+the base survives in A.
+
+**Files changed:**
+- `arch/nd100/local.c` (clocal UMUL: non-char DIV/MOD index extraction)
+
+**Tests added:** 817_double_index_struct_long (rc=0, runtime
+self-checking; faithful selscan-style pointer-to-struct-array reproducer
+with register pressure)
+
+**Note:** Regenerated 444_complex_lhs_index and 446_lhs_div_rhs_call
+.expected files -- their LHS array stores with DIV indices now also route
+through the extraction; codegen changed but both remain runtime-correct.
+
+**Full suite:** 812 tests: 812 PASS, 0 FAIL, 0 XFAIL (compile and run levels)
+

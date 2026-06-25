@@ -905,6 +905,32 @@ clocal(P1ND *p)
 
 	case UMUL:
 		/*
+		 * Bug #122: long/int load through a double index
+		 * STRUCT_ARRAY[var].MEMBER_ARRAY[expr] where the inner
+		 * index contains DIV/MOD.  The base address of the outer
+		 * element (base + outer*sizeof(struct)) is computed into
+		 * A, then RDIV for the inner index clobbers A, losing the
+		 * base -- the load reads a garbage address.  Extract the
+		 * DIV/MOD index to a TEMP before the address is formed so
+		 * the division runs first and the base survives.
+		 * (The CHAR/UCHAR case is handled separately below.)
+		 */
+		t = p->n_type;
+		if (t != CHAR && t != UCHAR &&
+		    p->n_left->n_op == PLUS) {
+			l = p->n_left;
+			if (l->n_right != NULL &&
+			    l->n_right->n_type <= BTMASK &&
+			    has_divmod(l->n_right)) {
+				extract_divmod(&l->n_right);
+			} else if (l->n_left != NULL &&
+			    l->n_left->n_type <= BTMASK &&
+			    has_divmod(l->n_left)) {
+				extract_divmod(&l->n_left);
+			}
+		}
+
+		/*
 		 * Reduce register pressure for char pointer dereferences
 		 * involving MOD or DIV.  The char pointer needs CLASSB (TX)
 		 * and MOD/DIV needs T for the divisor, causing an
