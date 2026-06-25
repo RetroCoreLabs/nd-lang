@@ -336,6 +336,89 @@ clocal(P1ND *p)
 
 	case STASG:
 		/*
+		 * Bug #127: copy of a char-aligned aggregate.  With char
+		 * packing (2 chars/word) a struct whose members are all char
+		 * is char-aligned and can begin at an odd char offset.  The
+		 * default word-by-word struct copy uses a word pointer, which
+		 * cannot encode a mid-word base, so it writes to the wrong
+		 * place (or nowhere) -- e.g. 2.11BSD ttychars()'s
+		 * tp->t_chars = ttydefaults; left every control char 0.
+		 * Decompose into per-byte char copies, which use the
+		 * (word base, byte index) addressing fixed in #126.
+		 *
+		 * p->n_left  = destination struct lvalue.
+		 * p->n_right = address of the source struct (ADDROF, built by
+		 *              trees.c before the STASG).
+		 */
+		if (p->pss != NULL && talign(STRTY, p->pss) == SZCHAR) {
+			struct tdef ctd[1];
+			P1ND *da;
+
+			ctd->type = INCREF(UCHAR);
+			ctd->qual = 0;
+			ctd->df = NULL;
+			ctd->ss = NULL;
+
+			/*
+			 * Build the destination as a char pointer (from a copy
+			 * so the STASG stays intact if we bail out).  The word
+			 * copy is correct only when the destination starts at a
+			 * zero byte offset (top-level objects and struct-return
+			 * buffers); decompose only when the offset is non-zero
+			 * -- the actual odd/mid-word case the word copy breaks.
+			 */
+			da = makety(buildtree(ADDROF,
+			    p1tcopy(p->n_left), NULL), ctd);
+			if (da->n_op == PLUS && da->n_right->n_op == ICON &&
+			    da->n_right->n_sp == NULL && getlval(da->n_right) != 0) {
+				OFFSZ bsize =
+				    tsize(STRTY, p->n_df, p->pss) / SZCHAR;
+				P1ND *dl, *sr, *sa, *dtmp, *stmp;
+				int dno, sno, i;
+
+				dl = p->n_left;
+				sr = p->n_right;
+				p->n_left = p->n_right = NULL;
+				p1nfree(p);
+
+				/* &src as char pointer */
+				sa = makety(sr, ctd);
+
+				/*
+				 * Evaluate each base address once into a temp,
+				 * then copy byte by byte.  Emit as separate
+				 * statements with ecomp() so evaluation order is
+				 * fixed (a COMOP chain lets the char-pointer
+				 * reads be hoisted before the temp inits).
+				 */
+				dtmp = tempnode(0, INCREF(UCHAR), 0, 0);
+				dno = regno(dtmp);
+				stmp = tempnode(0, INCREF(UCHAR), 0, 0);
+				sno = regno(stmp);
+				ecomp(buildtree(ASSIGN, dtmp, da));
+				ecomp(buildtree(ASSIGN, stmp, sa));
+
+				for (i = 0; i < (int)bsize; i++) {
+					P1ND *dref, *sref;
+
+					dref = buildtree(UMUL, buildtree(PLUS,
+					    tempnode(dno, INCREF(UCHAR), 0, 0),
+					    bcon(i)), NULL);
+					sref = buildtree(UMUL, buildtree(PLUS,
+					    tempnode(sno, INCREF(UCHAR), 0, 0),
+					    bcon(i)), NULL);
+					ecomp(buildtree(ASSIGN, dref, sref));
+				}
+				/*
+				 * Struct-assignment value (rarely used): the
+				 * destination address.  trees.c wraps it in
+				 * UMUL, discarded for-effect.
+				 */
+				return buildtree(ADDROF, dl, NULL);
+			}
+			p1tfree(da);
+		}
+		/*
 		 * *to = *from struct copy via pointer dereference.
 		 * trees.c builds the LHS as UMUL(addr_of_dest_ptr)
 		 * because the LHS is the struct lvalue.  Pass2's

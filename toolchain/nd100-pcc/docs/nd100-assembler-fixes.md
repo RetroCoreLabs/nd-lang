@@ -2722,3 +2722,35 @@ tests whose char-aligned struct accesses now use byte offsets
 737_struct_char_init); all remain runtime-correct.
 
 **Full suite:** 815 tests: 815 PASS, 0 FAIL, 0 XFAIL (compile and run levels)
+
+## Fix #127: char-aligned struct copy at an odd offset wrote zeros (Jun 26, 2026)
+
+**Symptom (follow-on to #126):** A whole-struct assignment to a char-aligned
+nested struct at a non-zero (odd or even) char offset copied to the wrong place,
+typically writing zeros. 2.11BSD's ttychars() is just
+`tp->t_chars = ttydefaults;`, and with `t_chars` at odd offset 7 every control
+char (t_kill, t_intrc, ...) came back 0.
+
+**Root cause:** The struct copy lowering (Zn/ZU/Zk/ZV/ZW zzzcodes) copies
+word-by-word and used the destination's byte offset (made a byte offset by #126)
+as a *word* offset. A word pointer also cannot encode a mid-word (odd char) base.
+Both make the copy land at the wrong address. The word copy is correct only when
+the aggregate starts at byte offset 0.
+
+**Fix (arch/nd100/local.c, clocal() STASG):** When the struct being copied is
+char-aligned (talign == SZCHAR) and its destination starts at a non-zero byte
+offset, decompose the copy into per-byte char copies. The two base addresses are
+taken as char pointers (byte-correct via #126), held in temps, and copied byte
+by byte, emitted as separate statements with ecomp() so the evaluation order is
+fixed (a COMOP chain lets the char reads be hoisted before the temp inits).
+Offset-0 copies (top-level objects, struct-return buffers) keep the existing
+word copy, which is correct there and preserves struct return/argument value
+semantics.
+
+**Verification:** New run-level test `821_struct_copy_odd_offset_charstruct`
+covers global copy at odd offsets 7 and 1, an even non-zero offset 2, copy
+through a pointer (the ttychars shape), and neighbour-non-clobber. The reporter's
+values (0177, 025, 03, 034) read back correctly. Struct return and pass-by-value
+of char structs verified unaffected. Regenerated 737_struct_char_init.
+
+**Full suite:** 816 tests: 816 PASS, 0 FAIL, 0 XFAIL (compile and run levels)
