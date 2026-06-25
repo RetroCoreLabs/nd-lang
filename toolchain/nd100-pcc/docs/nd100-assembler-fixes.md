@@ -2653,3 +2653,31 @@ Regenerated 602_long_ptr_sub.expected (UMINUS there now correctly uses TX).
 
 **Full suite:** 814 tests: 814 PASS, 0 FAIL, 0 XFAIL (compile and run levels)
 
+## Fix #125: in-tree __ldiv/__lrem wrong for negative divisor (Jun 25, 2026)
+
+**Symptom (separate from #124, surfaced while verifying it):** nd100-pcc's
+in-tree `lib/nd100/__ldiv.s` and `__lrem.s` gave the wrong result for any
+*negative divisor*, independent of the compiler. E.g. `100000 / -86400` and
+`100000 % -86400` (= 16544 instead of 13600) were both wrong. The old helper
+used RDIV (a 32/16 instruction) and ignored the divisor MSW, and it
+mishandled the divisor sign. The run-test suite never exercised signed long
+division by a negative value, so it went unnoticed; the 2.11BSD port carried
+its own corrected helper.
+
+**Fix:** Replaced both files with a full 32/32 shift-subtract implementation
+(ported from the 2.11BSD port's tree). `__ldiv.s` now defines *both* `__ldiv`
+and `__lrem` from a single shared file-local divide core (`__dm_core`);
+`__lrem.s` is now an empty stub (the `__lrem` symbol resolves from
+`__ldiv.o`). Signs are computed correctly: the quotient sign is the XOR of the
+operand signs and the remainder takes the sign of the dividend (C semantics,
+`a % -b == a % b`). Handles the whole signed 32-bit range except 0x80000000
+(INT32_MIN), whose two's-complement absolute value overflows. Scratch sits at
+`B-(NNN+20)`, keeping the routine reentrant.
+
+**Verification:** With this helper, run-level test `819_long_uminus_divisor`
+(upgraded from compile-level) checks `100000 % -86400 = 13600`,
+`-100000 % 86400 = -13600`, `100000 / -86400 = -1`, `-100000 / 86400 = -1`,
+`7 % -3 = 1`, `7 / -3 = -2` on the emulator. All existing long div/mod tests
+still pass.
+
+**Full suite:** 814 tests: 814 PASS, 0 FAIL, 0 XFAIL (compile and run levels)

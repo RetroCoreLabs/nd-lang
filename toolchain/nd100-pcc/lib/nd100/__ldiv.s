@@ -1,184 +1,265 @@
-# __ldiv - signed long (32-bit) division
+# __ldiv / __lrem - signed long (32-bit) division and remainder
 #
-# On entry: AD=dividend, TX=divisor. L=return.
-# On exit:  AD=quotient.
-# Clobbers: T, X
+# Both entry points live in this one source file and share a single
+# file-local divide core (__dm_core), so the __lrem symbol is provided from
+# here; __lrem.s is intentionally empty.
 #
-# Bug #106: scratch at stkcallpos (dynamic, via B[-1]).
-# Two .comm words used for input save during scratch setup.
-# NON-REENTRANT during setup (4 instructions). For kernel
-# use, ensure interrupt handlers don't call __ldiv concurrently.
+# On entry: A:D=dividend (A=MSW, D=LSW), T:X=divisor (T=MSW, X=LSW). L=return.
+# On exit:  A:D=result (quotient for __ldiv, remainder for __lrem).
+# Clobbers: T, X.
 #
-# Scratch layout (X-relative, 8 words at stkcallpos):
-#   +0=div_MSW +1=div_LSW +2=divisor +3=q_hi
-#   +4=r_hi/half_rem +5=bit0 +6=neg_count +7=half_q/q_lo
+# Full 32-bit / 32-bit division via shift-subtract. The previous version used
+# RDIV (32/16) and ignored the divisor MSW (T), giving wrong results for any
+# divisor > 16 bits (e.g. SECS_PER_DAY = 86400), and it mishandled the sign of
+# a negative divisor. This version computes correct signs for both operands:
+# the quotient sign is the XOR of the operand signs and the remainder takes the
+# sign of the dividend (C semantics, a % -b == a % b). Handles the whole signed
+# 32-bit range except 0x80000000 (INT32_MIN), whose two's-complement absolute
+# value overflows.
+#
+# Bug #106: scratch sits well below the caller frame (B-(NNN+20)), keeping the
+# routine reentrant. Three .comm words are used only during the short setup
+# window before the scratch base is computed.
+#
+# Scratch layout (X-relative, 9 words):
+#   +0=rem_hi +1=rem_lo +2=q_hi +3=q_lo +4=div_hi +5=div_lo
+#   +6=quot_neg +7=count +8=carry_lo  (+ separate __dm_rem_neg .comm)
 
 	.text
 	.globl __ldiv
 __ldiv:
-	# Save inputs to .comm (non-reentrant window)
-	sta i [.word __ldiv_sa]
+	sta i [.word __dm_sa]		# dividend MSW
+	rclr da
+	sta i [.word __dm_mode]		# mode 0 = quotient
+	jmp __dm_core
+
+	.globl __lrem
+__lrem:
+	sta i [.word __dm_sa]		# dividend MSW
+	saa 01
+	sta i [.word __dm_mode]		# mode 1 = remainder
+	jmp __dm_core
+
+__dm_core:
+	# regs now: D=dividend LSW, T=divisor MSW, X=divisor LSW
 	copy sx da
-	sta i [.word __ldiv_sx]
-	# Compute X = stkcallpos = B - (NNN + 1)
+	sta i [.word __dm_sx]		# divisor LSW
+	# X = scratch base = B - (NNN + 20), clear of caller locals/linkage
 	lda ,b -1
-	rinc da
+	aaa 024
 	copy sb dx
-	rsub sa dx		# X = scratch base
-	# Move inputs to scratch
-	lda i [.word __ldiv_sa]
-	sta ,x 0		# dividend MSW
-	copy sd da		# D still has dividend LSW
-	sta ,x 1		# dividend LSW
-	lda i [.word __ldiv_sx]
-	sta ,x 2		# divisor
-	rclr da
-	sta ,x 6		# neg_count = 0
-
-	# === Make dividend absolute ===
-	lda ,x 0
-	skp da lst 0
-	jmp __ldiv_dp
-	lda ,x 6
-	rinc da
-	sta ,x 6
-	rclr da
-	copy sa dd
-	lda ,x 1
-	rsub sa dd
+	rsub sa dx
 	copy sd da
-	sta ,x 1
-	skp da eql 0
-	jmp __ldiv_d_nc
-	rclr da
-	copy sa dd
-	lda ,x 0
-	rsub sa dd
-	copy sd da
-	sta ,x 0
-	jmp __ldiv_dp
-__ldiv_d_nc:
-	lda ,x 0
-	rinc da
-	copy sa dd
-	rclr da
-	rsub sd da
-	sta ,x 0
+	sta ,x 3			# q_lo = dividend LSW
+	lda i [.word __dm_sa]
+	sta ,x 2			# q_hi = dividend MSW
+	copy st da
+	sta ,x 4			# div_hi = divisor MSW
+	lda i [.word __dm_sx]
+	sta ,x 5			# div_lo = divisor LSW
 
-__ldiv_dp:
-	# === Make divisor absolute ===
+	# === signs; make dividend and divisor absolute ===
+	rclr da
+	sta ,x 6			# quot_neg = 0
+	sta ,x 0			# rem_hi = 0
+	sta ,x 1			# rem_lo = 0
+	sta i [.word __dm_rem_neg]	# rem_neg = 0
+	# dividend sign -> rem_neg and quot_neg both toggle
 	lda ,x 2
-	skp da lst 0
-	jmp __ldiv_do_div
+	jap __dm_dpos
+	saa 01
+	sta i [.word __dm_rem_neg]	# remainder follows dividend sign
 	lda ,x 6
 	rinc da
-	sta ,x 6
+	sta ,x 6			# quot_neg ^= dividend sign
+	rclr da
+	copy sa dd
+	lda ,x 3
+	rsub sa dd			# D = -q_lo
+	copy sd da
+	sta ,x 3
+	skp da eql 0
+	jmp __dm_dn_nc
 	rclr da
 	copy sa dd
 	lda ,x 2
 	rsub sa dd
 	copy sd da
 	sta ,x 2
-
-__ldiv_do_div:
-	# Step 1: 0:abs_MSW / abs_divisor
-	lda ,x 0
+	jmp __dm_dpos
+__dm_dn_nc:
+	lda ,x 2
+	rinc da
 	copy sa dd
 	rclr da
-	ldt ,x 2
-	rdiv st da		# A=q_hi, D=r_hi
-	sta ,x 3		# q_hi
-
-	# Save r_hi
-	copy sd da
-	sta ,x 4
-
-	# Save bit 0 of abs_LSW
-	lda ,x 1
-	copy sa dd
-	saa 01
-	rand sa dd
-	copy sd da
-	sta ,x 5		# bit0
-
-	# Halve r_hi:abs_LSW
-	lda ,x 1
-	copy sa dd
+	rsub sd da
+	sta ,x 2
+__dm_dpos:
+	# divisor sign -> quot_neg toggles (remainder unaffected)
 	lda ,x 4
-	sad zin shr 1
-
-	# RDIV halved / divisor
-	ldt ,x 2
-	rdiv st da		# A=half_q, D=half_rem
-	sta ,x 7		# half_q
-	copy sd da
-	sta ,x 4		# half_rem
-
-	# remainder = half_rem*2 + bit0
-	sha zin 1
+	jap __dm_vpos
+	lda ,x 6
+	rinc da
+	sta ,x 6
+	rclr da
 	copy sa dd
 	lda ,x 5
-	radd sd da
-
-	# q_lo = half_q * 2
-	copy sa dt		# T = raw_remainder
-	lda ,x 7
-	sha zin 1
-	sta ,x 7		# q_lo
-
-	# If remainder >= divisor: q_lo++
-	copy st da
-	copy sa dt
-	lda ,x 2
-	skp dt mgre sa
-	jmp __ldiv_s2done
-	lda ,x 7
-	rinc da
-	sta ,x 7
-
-__ldiv_s2done:
-	lda ,x 7
-	sta ,x 4		# q_lo -> slot 4
-
-	# === Apply sign ===
-	lda ,x 6
-	rdcr da
+	rsub sa dd			# D = -div_lo
+	copy sd da
+	sta ,x 5
 	skp da eql 0
-	jmp __ldiv_pos
-
-	# Negate quotient
-	lda ,x 4
-	skp da eql 0
-	jmp __ldiv_rn_nc
+	jmp __dm_vn_nc
 	rclr da
 	copy sa dd
-	lda ,x 3
+	lda ,x 4
 	rsub sa dd
 	copy sd da
-	rclr dd
-	exit
-
-__ldiv_rn_nc:
+	sta ,x 4
+	jmp __dm_vpos
+__dm_vn_nc:
+	lda ,x 4
+	rinc da
 	copy sa dd
 	rclr da
 	rsub sd da
 	sta ,x 4
+__dm_vpos:
+
+	# === shift-subtract loop, 32 iterations ===
+	saa 040
+	sta ,x 7			# count = 32
+__dm_loop:
+	lda ,x 2
+	sha zin shr 017			# carry_lo = q_hi bit15
+	sta ,x 8
+	ldd ,x 2
+	sad zin 1
+	std ,x 2			# low 32 <<= 1
+	ldd ,x 0
+	sad zin 1
+	std ,x 0			# rem <<= 1
+	lda ,x 8
+	jaz __dm_nocar
+	lda ,x 1
+	aaa 1
+	sta ,x 1
+__dm_nocar:
+	# compare rem >= divisor (unsigned 32-bit)
+	lda ,x 4
+	copy sa dt			# T = div_hi
+	lda ,x 0			# A = rem_hi
+	skp da ueq st
+	jmp __dm_cmplo			# rem_hi == div_hi -> compare low
+	skp da mgre st
+	jmp __dm_nosub			# rem_hi < div_hi
+	jmp __dm_dosub			# rem_hi > div_hi
+__dm_cmplo:
+	lda ,x 5
+	copy sa dt			# T = div_lo
+	lda ,x 1			# A = rem_lo
+	skp da mgre st
+	jmp __dm_nosub			# rem_lo < div_lo
+__dm_dosub:
+	lda ,x 5
+	copy sa dt			# T = div_lo
+	lda ,x 1			# A = rem_lo
+	skp da mgre st
+	jmp __dm_borrow			# rem_lo < div_lo -> borrow
+	rsub st da			# rem_lo - div_lo
+	sta ,x 1
+	lda ,x 4
+	copy sa dt
+	lda ,x 0
+	rsub st da			# rem_hi - div_hi
+	sta ,x 0
+	jmp __dm_qbit
+__dm_borrow:
+	rsub st da			# rem_lo - div_lo (wraps)
+	sta ,x 1
+	lda ,x 4
+	copy sa dt
+	lda ,x 0
+	rsub st da			# rem_hi - div_hi
+	rdcr da				# - borrow
+	sta ,x 0
+__dm_qbit:
 	lda ,x 3
+	aaa 1				# set quotient bit0
+	sta ,x 3
+__dm_nosub:
+	lda ,x 7
+	rdcr da
+	sta ,x 7
+	jaz __dm_done
+	jmp __dm_loop
+__dm_done:
+	# === select result and apply sign ===
+	lda i [.word __dm_mode]
+	jaz __dm_quot
+
+	# --- remainder in (rem_hi:rem_lo) at x0:x1 ---
+	lda i [.word __dm_rem_neg]
+	jaz __dm_rem_ready
+	rclr da
+	copy sa dd
+	lda ,x 1
+	rsub sa dd			# D = -rem_lo
+	copy sd da
+	sta ,x 1
+	skp da eql 0
+	jmp __dm_rem_nc
+	rclr da
+	copy sa dd
+	lda ,x 0
+	rsub sa dd
+	copy sd da
+	sta ,x 0
+	jmp __dm_rem_ready
+__dm_rem_nc:
+	lda ,x 0
 	rinc da
 	copy sa dd
 	rclr da
 	rsub sd da
-	copy sa dt
-	lda ,x 4
-	copy sa dd
-	copy st da
+	sta ,x 0
+__dm_rem_ready:
+	ldd ,x 0			# A=rem_hi (MSW), D=rem_lo (LSW)
 	exit
 
-__ldiv_pos:
-	lda ,x 4
+__dm_quot:
+	# --- quotient in (q_hi:q_lo) at x2:x3 ---
+	lda ,x 6
+	bskp zro 0 da			# bit0==0 (even) -> positive
+	jmp __dm_qneg
+	jmp __dm_quot_ready
+__dm_qneg:
+	rclr da
 	copy sa dd
 	lda ,x 3
+	rsub sa dd			# D = -q_lo
+	copy sd da
+	sta ,x 3
+	skp da eql 0
+	jmp __dm_q_nc
+	rclr da
+	copy sa dd
+	lda ,x 2
+	rsub sa dd
+	copy sd da
+	sta ,x 2
+	jmp __dm_quot_ready
+__dm_q_nc:
+	lda ,x 2
+	rinc da
+	copy sa dd
+	rclr da
+	rsub sd da
+	sta ,x 2
+__dm_quot_ready:
+	ldd ,x 2			# A=q_hi (MSW), D=q_lo (LSW)
 	exit
 
-	.comm __ldiv_sa, 1
-	.comm __ldiv_sx, 1
+	.comm __dm_sa, 1
+	.comm __dm_sx, 1
+	.comm __dm_mode, 1
+	.comm __dm_rem_neg, 1
