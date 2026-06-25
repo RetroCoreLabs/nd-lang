@@ -2681,3 +2681,44 @@ operand signs and the remainder takes the sign of the dividend (C semantics,
 still pass.
 
 **Full suite:** 814 tests: 814 PASS, 0 FAIL, 0 XFAIL (compile and run levels)
+
+## Fix #126: char member of a nested char-struct at an odd char offset clobbered (Jun 25, 2026)
+
+**Symptom:** With char packing (2 chars per 16-bit word), a struct with leading
+char members followed by a nested struct whose members are also char can place
+the nested struct at an *odd* char offset. Accessing the nested struct's char
+members then resolved to the wrong byte: the member's address was floored to the
+enclosing word, dropping the odd char. A store to the preceding leading char and
+a store to the nested struct's first char hit the same byte, so one clobbered
+the other. Reported from the 2.11BSD port: struct tty has 7 leading char fields
+then struct ttychars t_chars at odd offset 7, so writing t_rocol corrupted
+t_erase and Backspace stopped erasing.
+
+**Root cause:** `offcon()` (arch/nd100/local.c) returned a *word* offset
+(`off/SZINT`) for pointers to non-char types, including a pointer to a nested
+struct. A nested struct whose members are all packed chars is char-aligned
+(talign == SZCHAR) and can begin at an odd char offset, so `off/SZINT` floored
+away the sub-word char. The eventual (necessarily char) member access then formed
+a byte pointer from that floored word address with byte index 0.
+
+**Fix (two parts, both in arch/nd100/local.c):**
+1. `offcon()`: for a pointer to a char-aligned aggregate (talign == SZCHAR),
+   return the *byte* offset (`off/SZCHAR`) so the odd char is preserved.
+2. `clocal()` PCONV(... -> char ptr): split that byte offset back into a word
+   base plus a byte index when the char members are accessed -- the same
+   (word base, byte index) form a direct char member already uses. Two cases:
+   - `PCONV(ICON char_aligned_struct_sym + boff)` (global/static): move boff out
+     of the symbol's lval into a separate byte addend.
+   - `PCONV(PLUS(char_aligned_struct_ptr, boff))` (through a pointer, p->m.f):
+     distribute the PCONV so boff is added as a byte index (cptr_add), not a
+     word add.
+
+**Verification:** New run-level test `820_nested_char_struct_odd_offset` covers
+the minimal case (1 leading char), the struct tty shape (7 leading chars), the
+even-offset control case, all four nested members, and pointer-based access
+(p->ch.e). Also verified for an array of such structs. Regenerated four existing
+tests whose char-aligned struct accesses now use byte offsets
+(244_cp_char_struct_index, 251_cp_indirect_char, 272_2d_chararray_colormap,
+737_struct_char_init); all remain runtime-correct.
+
+**Full suite:** 815 tests: 815 PASS, 0 FAIL, 0 XFAIL (compile and run levels)

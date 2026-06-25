@@ -175,13 +175,13 @@ L284:
 	rinc dx
 	sbyt
 	copy sb da
-	aaa -(07)
+	aaa -(016)
 	rclr dx
 	copy sa dt
 	saa 02		# opltype char con
 	sbyt
 	copy sb da
-	aaa -(07)
+	aaa -(016)
 	sta ,b -33
 	jpl i [.word _test0]
 	sat 036		# opltype char con

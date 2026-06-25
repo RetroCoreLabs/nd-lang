@@ -497,6 +497,57 @@ clocal(P1ND *p)
 				p->n_left = block(SCONV, l, NULL,
 				    INT, 0, 0);
 			}
+			/*
+			 * Bug #126: PCONV(ICON char_aligned_struct_sym + boff)
+			 * -> char ptr.  offcon() stored boff as a BYTE offset
+			 * (a char-aligned aggregate can start at an odd char
+			 * offset).  If left as the symbol's lval it would be
+			 * read as a WORD offset, flooring away the odd char.
+			 * Move the byte offset out into a separate addend so the
+			 * char access forms a (word base, byte index) pointer,
+			 * exactly like a direct char member.
+			 */
+			if (l->n_op == ICON && l->n_sp != NULL &&
+			    ISPTR(l->n_type) &&
+			    (BTYPE(l->n_type) == STRTY ||
+			     BTYPE(l->n_type) == UNIONTY) &&
+			    talign(DECREF(l->n_type), l->pss) == SZCHAR &&
+			    getlval(l) != 0) {
+				CONSZ boff = getlval(l);
+				slval(l, 0);
+				r = block(ICON, NULL, NULL, INT, 0, 0);
+				slval(r, boff);
+				p = block(PLUS, p, r, p->n_type,
+				    p->n_df, p->n_ap);
+				break;
+			}
+			/*
+			 * Bug #126: PCONV(PLUS(char_aligned_struct_ptr, boff))
+			 * -> char ptr (the p->member access through a pointer).
+			 * boff is the BYTE offset from offcon().  Distribute the
+			 * PCONV so the base becomes a char pointer and boff is
+			 * added as a byte index (via cptr_add), not a word add:
+			 *   PCONV(PLUS(base, boff)) => PLUS(PCONV(base), boff)
+			 */
+			if (l->n_op == PLUS && l->n_right->n_op == ICON &&
+			    l->n_right->n_sp == NULL &&
+			    ISPTR(l->n_type) &&
+			    (BTYPE(l->n_type) == STRTY ||
+			     BTYPE(l->n_type) == UNIONTY) &&
+			    talign(DECREF(l->n_type), l->pss) == SZCHAR) {
+				P1ND *base = l->n_left;
+				P1ND *boff = l->n_right;
+				TWORD ct = p->n_type;
+				union dimfun *cdf = p->n_df;
+				struct attr *cap = p->n_ap;
+				p1nfree(l);     /* free the PLUS shell */
+				p1nfree(p);     /* free the PCONV shell */
+				base = block(PCONV, base, NULL, ct, cdf, cap);
+				base = clocal(base);
+				p = block(PLUS, base, boff, base->n_type,
+				    base->n_df, base->n_ap);
+				p = clocal(p);
+			}
 			break;
 		}
 		l = p->n_left;
@@ -2207,6 +2258,16 @@ offcon(OFFSZ off, struct tdef *td)
 	    t == INCREF(VOID) ||
 	    t == INCREF(ARY|CHAR) || t == INCREF(ARY|UCHAR))
 		slval(p, off/SZCHAR); /* byte offset for char* */
+	else if (ISPTR(t) && talign(DECREF(t), td->ss) == SZCHAR)
+		/*
+		 * Bug #126: pointer to a char-aligned aggregate (a struct
+		 * whose members are all packed chars, so it can begin at an
+		 * odd char offset).  A word offset would floor away the odd
+		 * char.  Return the byte offset; clocal()'s PCONV handler
+		 * splits it back into a word symbol offset plus a byte index
+		 * when the (necessarily char) members are accessed.
+		 */
+		slval(p, off/SZCHAR);
 	return(p);
 }
 
