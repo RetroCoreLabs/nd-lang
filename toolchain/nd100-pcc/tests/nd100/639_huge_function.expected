@@ -502,7 +502,7 @@ L288:
 L290:
 	ldd ,b -55
 	radd cm1 cld ad1 sd dd
-	radd cm1 adc sa da
+	radd cm1 cld adc sa da
 	std ,b -55
 	# reg-mem long
 L279:

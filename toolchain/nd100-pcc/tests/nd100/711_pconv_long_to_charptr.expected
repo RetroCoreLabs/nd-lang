@@ -19,7 +19,7 @@ L254:
 	rdcr da
 	sad zin 013
 	radd cm1 cld ad1 sd dd
-	radd cm1 adc sa da
+	radd cm1 cld adc sa da
 	rclr dx
 	copy sd dt
 	stt ,b -10

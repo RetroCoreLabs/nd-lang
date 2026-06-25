@@ -2565,3 +2565,91 @@ through the extraction; codegen changed but both remain runtime-correct.
 
 **Full suite:** 812 tests: 812 PASS, 0 FAIL, 0 XFAIL (compile and run levels)
 
+## Fix #123: 32-bit unary minus -(long) wrong high word -- missing cld (Jun 25, 2026)
+
+**Symptom:** Negating any `long` whose high word is non-zero produced a wrong
+result. It was correct only when the high word was 0 (where `~0 = 0xFFFF`
+coincidentally equals `0xFFFF + 0`). Reported by the ND-100 2.11BSD port; it
+also corrupted the dividend in `x / -longvar` (PCC rewrites that as
+`(-x) / longvar`).
+
+**Root cause:** The long unary-minus pattern (`UMINUS INBREG`, table.c) emits a
+two-instruction two's complement: negate the low word, then negate the high
+word with carry. The low-word instruction correctly clears the destination
+(`cld`), but the high-word instruction did not:
+
+```
+radd cm1 cld ad1 sd dd    # low:  D = 0 + ~D + 1        (correct)
+radd cm1 adc sa da        # high: A = A + ~A + carry    (WRONG)
+```
+
+`radd` always accumulates into the destination, so `radd cm1 adc sa da`
+computes `A + ~A + carry = 0xFFFF + carry`, independent of A.
+
+**Fix:** Add `cld` to the high-word negate so it clears the destination first,
+matching the low-word instruction:
+
+```
+radd cm1 cld adc sa da    # high: A = 0 + ~A + carry    (correct)
+```
+
+One-line change in `arch/nd100/table.c` (`UMINUS INBREG` template, ~line 1260).
+
+**Verification:** New runtime test `818_long_uminus_highword` checks
+`-86400L`, `-65536L`, and `-3L` high/low words on the emulator. Regenerated
+.expected for 4 tests whose codegen now includes the `cld`
+(387_od_colormap, 602_long_ptr_sub, 639_huge_function,
+711_pconv_long_to_charptr, ulong_negate).
+
+**Full suite:** 813 tests: 813 PASS, 0 FAIL, 0 XFAIL (compile and run levels)
+
+## Fix #124: long DIV/MOD with negated divisor negated the wrong operand (Jun 25, 2026)
+
+**Symptom:** `a % -b` on 32-bit longs computed `(-a) % b` -- wrong sign for
+modulo (C requires the remainder to take the sign of the dividend, and
+`a % -b == a % b`). For example `100000L % -day` (day = 86400) gave -13600
+instead of +13600. `a / -b` came out correct only by the division identity
+`a / -b == (-a) / b`. Reported by the ND-100 2.11BSD port while verifying
+Fix #123.
+
+**Root cause:** The long `UMINUS` template (`UMINUS INBREG`, table.c)
+hardcoded the AD register pair in its negate instructions:
+
+```
+radd cm1 cld ad1 sd dd    # LSW: always D
+radd cm1 cld adc sa da    # MSW: always A
+```
+
+Every other long template (COMPL, PLUS, MINUS, AND, OR, ...) uses register
+substitution (`sUL`/`dUL` for the LSW, `sAL`/`dAL` for the MSW) so the op
+acts on whichever BREG pair (AD or TX) the operand actually occupies. The
+UMINUS template did not. When the negate's operand was placed in the TX pair
+-- e.g. as the divisor of a long MOD/DIV, whose template requires
+`NRIGHT(RegTX)` -- the negate still operated on AD, clobbering the dividend
+and leaving the divisor un-negated. The result was `__lrem(-a, +b)` instead
+of `__lrem(a, -b)`.
+
+This was latent: a standalone `l = -l` puts the operand in AD, so the
+hardcoded form happened to be correct. Only UMINUS-as-a-subexpression (where
+the allocator places the operand in TX) exposed it.
+
+**Fix:** Use register substitution in the long UMINUS template so the negate
+follows the operand's actual register pair:
+
+```
+radd cm1 cld ad1 sUL dUL
+radd cm1 cld adc sAL dAL
+```
+
+(This also keeps the `cld` from Fix #123.) One-line change in
+`arch/nd100/table.c` (`UMINUS INBREG` template).
+
+**Verification:** New compile-level test `819_long_uminus_divisor` asserts the
+negate now operates on the TX divisor pair (`radd ... sx dx` / `radd ... st dt`)
+while the dividend stays in AD. Runtime behavior was verified separately
+against a correct __ldiv/__lrem helper: `100000 % -86400 = 13600`,
+`-100000 % 86400 = -13600`, `100000 / -86400 = -1`, `7 % -3 = 1` all correct.
+Regenerated 602_long_ptr_sub.expected (UMINUS there now correctly uses TX).
+
+**Full suite:** 814 tests: 814 PASS, 0 FAIL, 0 XFAIL (compile and run levels)
+

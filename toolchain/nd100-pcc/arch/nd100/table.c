@@ -1256,8 +1256,8 @@ struct optab table[] = {
 	SBREG,	TLONG|TULONG,
 	SBREG,	TLONG|TULONG,
 		0,	RLEFT,
-		"	radd cm1 cld ad1 sd dd\n"
-		"	radd cm1 adc sa da\n", },
+		"	radd cm1 cld ad1 sUL dUL\n"
+		"	radd cm1 cld adc sAL dAL\n", },
 
 /* @doc long addition (add LSW with carry to MSW)
  * @example l1 + l2

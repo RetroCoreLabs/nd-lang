@@ -44,8 +44,8 @@ L258:
 	ldd ,b -76
 	ldt ,b -74
 	ldx ,b -73
-	radd cm1 cld ad1 sd dd
-	radd cm1 adc sa da
+	radd cm1 cld ad1 sx dx
+	radd cm1 cld adc st dt
 	radd sx dd
 	radd adc st da
 	skp da ueq 0

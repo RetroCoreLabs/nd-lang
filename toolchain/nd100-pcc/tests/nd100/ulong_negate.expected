@@ -12,7 +12,7 @@ L249:
 L250:
 	ldd ,b 2
 	radd cm1 cld ad1 sd dd
-	radd cm1 adc sa da
+	radd cm1 cld adc sa da
 	std ,b -8
 	# reg-mem long
 	jmp i [.word L251 ]
