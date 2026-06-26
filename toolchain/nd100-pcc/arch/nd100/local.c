@@ -373,8 +373,8 @@ clocal(P1ND *p)
 			    da->n_right->n_sp == NULL && getlval(da->n_right) != 0) {
 				OFFSZ bsize =
 				    tsize(STRTY, p->n_df, p->pss) / SZCHAR;
-				P1ND *dl, *sr, *sa, *dtmp, *stmp;
-				int dno, sno, i;
+				P1ND *dl, *sr, *sa, *dt, *st, *ct, *rn;
+				int ltop, lend, save_ilc;
 
 				dl = p->n_left;
 				sr = p->n_right;
@@ -385,30 +385,56 @@ clocal(P1ND *p)
 				sa = makety(sr, ctd);
 
 				/*
-				 * Evaluate each base address once into a temp,
-				 * then copy byte by byte.  Emit as separate
-				 * statements with ecomp() so evaluation order is
-				 * fixed (a COMOP chain lets the char-pointer
-				 * reads be hoisted before the temp inits).
+				 * Emit a compact byte-copy loop rather than a
+				 * fully unrolled per-byte copy (which bloats the
+				 * code at every call site):
+				 *   dt = &dst; st = &src; ct = n;
+				 *   while (ct > 0) { *dt = *st; dt++; st++; ct--; }
+				 * Built as one COMOP tree with explicit
+				 * labels/branches (cf. builtins.c); no function
+				 * call, so it is self-contained and mode-agnostic.
 				 */
-				dtmp = tempnode(0, INCREF(UCHAR), 0, 0);
-				dno = regno(dtmp);
-				stmp = tempnode(0, INCREF(UCHAR), 0, 0);
-				sno = regno(stmp);
-				ecomp(buildtree(ASSIGN, dtmp, da));
-				ecomp(buildtree(ASSIGN, stmp, sa));
+				dt = tempnode(0, INCREF(UCHAR), 0, 0);
+				st = tempnode(0, INCREF(UCHAR), 0, 0);
+				ct = tempnode(0, INT, 0, 0);
+				ltop = getlab();
+				lend = getlab();
 
-				for (i = 0; i < (int)bsize; i++) {
-					P1ND *dref, *sref;
+				/*
+				 * Suppress CLASSB hoisting of the in-loop char
+				 * dereferences (they must run every iteration).
+				 */
+				save_ilc = in_loop_cond;
+				in_loop_cond = 1;
 
-					dref = buildtree(UMUL, buildtree(PLUS,
-					    tempnode(dno, INCREF(UCHAR), 0, 0),
-					    bcon(i)), NULL);
-					sref = buildtree(UMUL, buildtree(PLUS,
-					    tempnode(sno, INCREF(UCHAR), 0, 0),
-					    bcon(i)), NULL);
-					ecomp(buildtree(ASSIGN, dref, sref));
-				}
+				rn = buildtree(ASSIGN, dt, da);
+				rn = buildtree(COMOP, rn,
+				    buildtree(ASSIGN, st, sa));
+				rn = buildtree(COMOP, rn,
+				    buildtree(ASSIGN, ct, bcon((int)bsize)));
+				rn = buildtree(COMOP, rn, nlabel(ltop));
+				rn = buildtree(COMOP, rn,
+				    buildtree(CBRANCH,
+				    buildtree(LE, p1tcopy(ct), bcon(0)),
+				    bcon(lend)));
+				rn = buildtree(COMOP, rn,
+				    buildtree(ASSIGN,
+				    buildtree(UMUL, p1tcopy(dt), NULL),
+				    buildtree(UMUL, p1tcopy(st), NULL)));
+				rn = buildtree(COMOP, rn,
+				    buildtree(ASSIGN, p1tcopy(dt),
+				    buildtree(PLUS, p1tcopy(dt), bcon(1))));
+				rn = buildtree(COMOP, rn,
+				    buildtree(ASSIGN, p1tcopy(st),
+				    buildtree(PLUS, p1tcopy(st), bcon(1))));
+				rn = buildtree(COMOP, rn,
+				    buildtree(ASSIGN, p1tcopy(ct),
+				    buildtree(MINUS, p1tcopy(ct), bcon(1))));
+				rn = buildtree(COMOP, rn,
+				    block(GOTO, bcon(ltop), NULL, INT, 0, 0));
+				rn = buildtree(COMOP, rn, nlabel(lend));
+				in_loop_cond = save_ilc;
+				ecomp(rn);
 				/*
 				 * Struct-assignment value (rarely used): the
 				 * destination address.  trees.c wraps it in
@@ -2169,6 +2195,14 @@ level3:
 				else
 					skip = 1;
 			}
+			/*
+			 * Inside a loop body we build ourselves (Fix #127
+			 * char-aligned struct copy), extracting the RHS
+			 * deref would hoist the source read out of the loop.
+			 * Keep it inline.
+			 */
+			if (in_loop_cond)
+				skip = 1;
 			if (skip)
 				goto level5;
 			TWORD lt = l->n_left->n_type;

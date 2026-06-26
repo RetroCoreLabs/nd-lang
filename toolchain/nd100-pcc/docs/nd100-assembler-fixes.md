@@ -2739,18 +2739,32 @@ the aggregate starts at byte offset 0.
 
 **Fix (arch/nd100/local.c, clocal() STASG):** When the struct being copied is
 char-aligned (talign == SZCHAR) and its destination starts at a non-zero byte
-offset, decompose the copy into per-byte char copies. The two base addresses are
-taken as char pointers (byte-correct via #126), held in temps, and copied byte
-by byte, emitted as separate statements with ecomp() so the evaluation order is
-fixed (a COMOP chain lets the char reads be hoisted before the temp inits).
-Offset-0 copies (top-level objects, struct-return buffers) keep the existing
-word copy, which is correct there and preserves struct return/argument value
-semantics.
+offset, emit a compact byte-copy *loop* (not a fully unrolled copy):
+`dt = &dst; st = &src; ct = n; while (ct > 0) { *dt = *st; dt++; st++; ct--; }`.
+The two base addresses are char pointers (byte-correct via #126); the loop is
+built as one COMOP tree with explicit labels/branches (cf. builtins.c), so it
+needs no function call and is self-contained and mode-agnostic. `in_loop_cond`
+is set while building it so the CLASSB reducer (L4) does not hoist the in-loop
+char dereferences out of the loop. Offset-0 copies (top-level objects,
+struct-return buffers) keep the word copy, which is correct there and preserves
+struct return/argument value semantics.
+
+The copy site is now a fixed ~48 instructions regardless of struct size (was
+~10 per byte fully unrolled), which keeps the kernel BASE segment within its
+overlay-window size budget.
+
+**Why not a runtime helper / MOVBF:** a helper call built from clocal via
+buildtree(CALL) corrupts the pass1 callspec state when more than one such copy
+appears in a function (the same latent issue affects the ULONG-mod helper path),
+so it crashes; MOVBF needs all of A/D/T/X (clashing with the struct-copy
+templates' register reservations) and its APT bit is split-I/D-sensitive. The
+inline loop avoids all three.
 
 **Verification:** New run-level test `821_struct_copy_odd_offset_charstruct`
 covers global copy at odd offsets 7 and 1, an even non-zero offset 2, copy
 through a pointer (the ttychars shape), and neighbour-non-clobber. The reporter's
-values (0177, 025, 03, 034) read back correctly. Struct return and pass-by-value
-of char structs verified unaffected. Regenerated 737_struct_char_init.
+values (0177, 025, 03, 034) read back correctly. Multiple char-struct copies in
+one function, struct return, and pass-by-value of char structs verified.
+Regenerated 737_struct_char_init.
 
 **Full suite:** 816 tests: 816 PASS, 0 FAIL, 0 XFAIL (compile and run levels)
