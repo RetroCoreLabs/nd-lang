@@ -67,6 +67,37 @@ A correct fix needs char-aligned struct whole-copy addressing to be consistent
 (byte everywhere, with destination liveness preserved) for all src/dst storage
 forms -- a non-trivial rework of the char-aligned addressing path.
 
+## Update after a fix attempt (deeper than first thought)
+
+The sharper finding: for a char-aligned struct LOCAL, #126's addressing places
+the nested members at word-ALIGNED slots rather than at their true byte offsets.
+Direct member access (read and write) is self-consistent against that layout, so
+`LO.ch = GD; ... LO.ch.e` works -- but `&LO`-based / pointer access uses the
+TRUE byte offset, so the two disagree.  Concretely:
+
+  struct outer L; L.ch = GD;   /* writes L.ch to an aligned slot          */
+  getp(&L);                    /* reads p->ch at the true byte offset 7   */
+                               /* -> the two locations differ -> garbage  */
+
+So the local's in-memory layout does not match the struct's defined layout.
+
+Attempted fix: extend Fix #127 to also decompose copies whose destination is a
+local (detecting the PCONV(PLUS(B,off)) form).  This makes it WORSE: writing a
+local destination through a char pointer defeats liveness analysis, so the
+copy-loop's counter temp is allocated over the destination's stack slot --
+several previously-working cases then hang or corrupt.  Reverted.
+
+A correct fix has to lay out char-aligned struct locals at their true byte
+offsets and access them by byte addressing (matching globals/pointers), OR
+byte-copy local destinations while pinning the destination's stack slot.  Either
+is a real rework of the char-aligned local path; deferred.
+
+The committed state is the most stable: locals are self-consistent (direct
+member access works), the kernel's `tp->t_chars = ttydefaults` works, and tests
+822-827 guard all the working scenarios.  The failing shapes (cross-access
+between local-member and pointer, pass-by-value, return-value/pointer-member
+sources) remain miscompiled and are tracked here.
+
 ## Test status
 
 tests/nd100/822-827 guard the WORKING scenarios (offsets 0-9, sizes 1-13,
