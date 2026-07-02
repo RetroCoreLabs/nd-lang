@@ -98,12 +98,16 @@ static int noverlays = 0;
  * --overlay-group N closes the previous group and starts a new one. */
 static int curov = 0;
 
-/* OVBASE -- VA at which overlay text lives.  Fixed at 050000 octal
- * (= 20480 decimal) to match nd100/mch_overlay.s OVBASE_VPN = 40.
- * Can be overridden at compile time if the overlay window moves. */
-#ifndef OVBASE
-#define OVBASE 0130000   /* VPN 44 * 1024; overlay window VPN 44..51 */
+/* OVBASE -- VA at which overlay text lives.  MUST match the kernel's
+ * overlay window base (nd100/ovparam.inc OVBASE_VPN and machparam.h),
+ * since the window maps exactly this VA range to overlay physical frames.
+ * Default 0130000 (VPN 44); override per-link with --overlay-base <octal>
+ * when the overlay window is relocated. */
+#ifndef OVBASE_DEFAULT
+#define OVBASE_DEFAULT 0130000   /* VPN 44 * 1024 */
 #endif
+static long g_ovbase = OVBASE_DEFAULT;
+#define OVBASE g_ovbase
 
 /* Thunk sizes in words.
  *
@@ -194,6 +198,11 @@ usage(void)
         "                between BASE text end and thunk start is zero-filled.\n"
         "                Must satisfy: text_origin+base_text <= addr and\n"
         "                addr + nthunks*5 <= OVBASE.\n"
+        "  --overlay-base <addr>\n"
+        "                VA (octal) where overlay text is placed and the\n"
+        "                overlay window maps.  MUST match the kernel's\n"
+        "                OVBASE_VPN (ovparam.inc / machparam.h).  Default\n"
+        "                0130000 (VPN 44).\n"
         "  --big-endian  Write all output words in big-endian (ND-100 native)\n"
         "                byte order.  Default is little-endian (PDP-11 a.out).\n",
         progname);
@@ -321,6 +330,12 @@ parse_args(int argc, char *argv[])
                 opt_thunk_base = 1;
                 thunk_base_addr =
                     (uint16_t)strtoul(argv[++i], NULL, 8);
+                continue;
+            }
+            if (strcmp(argv[i], "--overlay-base") == 0) {
+                if (i + 1 >= argc)
+                    fatal("--overlay-base requires an address argument");
+                g_ovbase = strtoul(argv[++i], NULL, 8);
                 continue;
             }
             if (strcmp(argv[i], "--big-endian") == 0) {
