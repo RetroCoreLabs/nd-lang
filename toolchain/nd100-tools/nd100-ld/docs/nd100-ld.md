@@ -79,6 +79,12 @@ resolution.
 
     Ignored in `-r` (relocatable) mode.
 
+**-i**
+:   Split instruction/data (I/D).  Produces a `0411` magic executable in
+    which text and data occupy **separate address spaces** rather than a
+    single combined one.  Used when the hardware maps text and data
+    through different MMU windows.
+
 **-e** *symbol*
 :   Set the entry point to the address of *symbol*.  Default: `start`.
 
@@ -148,7 +154,7 @@ resolution.
 **--end-overlay**
 :   End the current overlay group.  Object files following this flag
     are assigned to BASE (overlay group 0).  May appear multiple times
-    to interleave BASE and overlay files.
+    to interleave BASE and overlay files.  PDP-11 `ld` equivalent: `-Y`.
 
     Example:
     ```
@@ -159,6 +165,48 @@ resolution.
         --end-overlay \
         post_overlay.o -L lib -lc
     ```
+
+**--overlay** *N* *file.out*
+:   Register a **pre-linked** overlay bank numbered *N* (1..15).  The
+    overlay's text is buffered for inclusion in the xexec output, but its
+    symbols are **not** imported.  When linking overlays this way, thunks
+    must be generated externally (see `tools/gen_overlay_thunks.py`).
+
+    This differs from `--overlay-group`, which links the group from raw
+    `.o` files and auto-generates thunks.  May be repeated for multiple
+    banks.
+
+**--thunk-base** *addr*
+:   Place the auto-generated overlay thunks at a fixed VA *addr* (parsed
+    as **octal**), independent of the BASE text size.  This prevents thunk
+    addresses from shifting when BASE text grows or shrinks.  The gap
+    between the end of BASE text and the thunk start is zero-filled.
+
+    Must satisfy `text_origin + base_text <= addr` and
+    `addr + nthunks*5 <= OVBASE`.
+
+**--overlay-base** *addr*
+:   Set the VA *addr* (parsed as **octal**) where overlay text is placed
+    and where the overlay window maps.  This **must** match the kernel's
+    `OVBASE_VPN` (`ovparam.inc` / `machparam.h`).  Default: `0130000`
+    (VPN 44).
+
+### Shared Text Banks
+
+**--shared-bank** *file.out*
+:   Import symbols from a previously-linked a.out (*file.out*) as
+    **absolute externs**.  Each `TEXT`/`DATA`/`BSS` external symbol in the
+    bank is installed as `ABS|EXT` at its final address, so references
+    from the input `.o` files resolve without linking in the bank's bytes.
+
+    This is used to share text between multiple images through MMU page
+    mapping.  May be repeated to import from several banks.
+
+### Byte Order
+
+**--big-endian**
+:   Write all output words in big-endian (ND-100 native) byte order.
+    The default is little-endian (PDP-11 a.out) byte order.
 
 ### Diagnostics
 
