@@ -661,6 +661,16 @@ process_symbols(struct obj_file *obj, int obj_index)
         if (!name[0])
             continue;
 
+        /* N_GSYM stabs (stab type 0x20) collide EXACTLY with N_EXT
+         * (0x20) in this a.out variant, so a `.stabs "_x:G1",32,...'
+         * debug entry reaches here looking like an undefined external
+         * and gets reported as `undefined symbol '_x:G1''.  Real symbol
+         * names never contain ':'; stab names do (name:letter...).
+         * Skip them, matching the ':' disambiguation aout16.c already
+         * uses for the N_FUN/N_BSS|N_EXT collision. */
+        if (strchr(name, ':'))
+            continue;
+
         /* Adjust value by segment base for defined symbols.
          * Only adjust the local variable for sym_enter; do NOT
          * modify obj->syms[i].n_value because process_symbols
