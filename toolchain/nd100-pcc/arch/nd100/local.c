@@ -2514,22 +2514,46 @@ ninval_charptr(P1ND *ic)
 
 	sp = ic->n_sp;
 	lv = (long)glval(ic);
-	/* word 1: word address */
+	/*
+	 * word 1: word address, word 2: byte offset.
+	 *
+	 * For a symbol + addend (`char *p = arr + N`, `&arr[N]`) the addend
+	 * lv is in BYTES, but the symbol is a WORD address, so the addend
+	 * must be split: word addend = lv/2, byte offset = lv%2.  Emitting
+	 * lv directly as a word addend overshoots by 2x (the pointer lands
+	 * N words -- 2N bytes -- past the base) and drops any odd byte.
+	 * This mirrors the PLUS(PCONV(ICON),ICON) &struct.member case in
+	 * ninval() below.
+	 *
+	 * The split must FLOOR, not truncate toward zero as C's / and %
+	 * do: for lv = -1 truncation yields woff = 0, boff = -1, and a
+	 * negative byte offset is not representable.  Flooring yields
+	 * woff = -1, boff = 1, which is the same address.
+	 */
 	if (sp != NULL) {
+		long woff, boff;
+
+		woff = lv >= 0 ? lv / 2 : -((-lv + 1) / 2);
+		boff = lv - woff * 2;
 		printf("\t.word ");
 		if ((sp->sclass == STATIC && sp->slevel > 0)) {
 			int o = sp->soffset;
 			printf(LABFMT, o < 0 ? -o : o);
 		} else
 			printf("%s", getexname(sp));
-		if (lv)
-			printf("+%ld", lv);
+		if (woff)
+			printf("+%ld", woff);
 		printf("\n");
+		printf("\t.word 0%lo\n", boff);
 	} else {
+		/*
+		 * Pure integer constant (NULL, (char *)const): no symbol to
+		 * split against, so the value is emitted as-is with a zero
+		 * byte offset.
+		 */
 		printf("\t.word " CONFMT "\n", lv & 0xffff);
+		printf("\t.word 00\n");
 	}
-	/* word 2: byte offset (always 0 for static initializers) */
-	printf("\t.word 00\n");
 }
 
 int
