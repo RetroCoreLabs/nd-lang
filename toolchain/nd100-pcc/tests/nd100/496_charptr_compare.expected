@@ -30,9 +30,10 @@ L252:
 	stx ,b -11
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -12
-	skp dx eql sd
+	lda ,b -11
+	skp dx eql sa
 	jmp i [.word L257 ]
+	lda ,b -12
 	skp dt eql sa
 	jmp i [.word L257 ]
 	jmp L256
@@ -44,9 +45,10 @@ L256:
 L257:
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -12
-	skp dx eql sd
+	lda ,b -11
+	skp dx eql sa
 	jmp i [.word L259 ]
+	lda ,b -12
 	skp dt eql sa
 	jmp i [.word L259 ]
 	jmp L260
@@ -58,12 +60,13 @@ L260:
 L259:
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -12
+	lda ,b -12
 	skp dt mgre sa
 	jmp i [.word L261 ]
 	skp da mgre st
 	jmp i [.word L262 ]
-	skp dx mgre sd
+	lda ,b -11
+	skp dx mgre sa
 	jmp i [.word L261 ]
 	jmp L264
 L262:
@@ -74,12 +77,13 @@ L264:
 L261:
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -12
+	lda ,b -12
 	skp dt mgre sa
 	jmp i [.word L263 ]
 	skp da mgre st
 	jmp i [.word L266 ]
-	skp dd mlst sx
+	lda ,b -11
+	skp da mlst sx
 	jmp i [.word L263 ]
 	jmp L268
 L266:
@@ -90,12 +94,13 @@ L268:
 L263:
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -12
+	lda ,b -12
 	skp dt mgre sa
 	jmp i [.word L265 ]
 	skp da mgre st
 	jmp i [.word L270 ]
-	skp dd mlst sx
+	lda ,b -11
+	skp da mlst sx
 	jmp i [.word L265 ]
 	jmp L272
 L270:
@@ -106,12 +111,13 @@ L272:
 L265:
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -12
+	lda ,b -12
 	skp dt mgre sa
 	jmp i [.word L267 ]
 	skp da mgre st
 	jmp i [.word L274 ]
-	skp dx mgre sd
+	lda ,b -11
+	skp dx mgre sa
 	jmp i [.word L267 ]
 	jmp L276
 L274:
@@ -128,9 +134,10 @@ L267:
 	stx ,b -11
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -12
-	skp dx eql sd
+	lda ,b -11
+	skp dx eql sa
 	jmp i [.word L278 ]
+	lda ,b -12
 	skp dt ueq sa
 	jmp i [.word L269 ]
 	jmp L280
@@ -142,9 +149,10 @@ L280:
 L269:
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -12
-	skp dx eql sd
+	lda ,b -11
+	skp dx eql sa
 	jmp i [.word L282 ]
+	lda ,b -12
 	skp dt ueq sa
 	jmp i [.word L271 ]
 	jmp L284
@@ -156,12 +164,13 @@ L284:
 L271:
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -12
+	lda ,b -12
 	skp dt mgre sa
 	jmp i [.word L273 ]
 	skp da mgre st
 	jmp i [.word L286 ]
-	skp dd mlst sx
+	lda ,b -11
+	skp da mlst sx
 	jmp i [.word L273 ]
 	jmp L288
 L286:
@@ -172,12 +181,13 @@ L288:
 L273:
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -12
+	lda ,b -12
 	skp da mgre st
 	jmp i [.word L275 ]
 	skp dt mgre sa
 	jmp i [.word L290 ]
-	skp dx mlst sd
+	lda ,b -11
+	skp dx mlst sa
 	jmp i [.word L275 ]
 	jmp L292
 L290:
@@ -188,12 +198,13 @@ L292:
 L275:
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -12
+	lda ,b -12
 	skp da mgre st
 	jmp i [.word L277 ]
 	skp dt mgre sa
 	jmp i [.word L294 ]
-	skp dx mlst sd
+	lda ,b -11
+	skp dx mlst sa
 	jmp i [.word L277 ]
 	jmp L296
 L294:
@@ -204,12 +215,13 @@ L296:
 L277:
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -12
+	lda ,b -12
 	skp dt mgre sa
 	jmp i [.word L279 ]
 	skp da mgre st
 	jmp i [.word L298 ]
-	skp dd mlst sx
+	lda ,b -11
+	skp da mlst sx
 	jmp i [.word L279 ]
 	jmp L300
 L298:
@@ -226,9 +238,10 @@ L279:
 	stx ,b -11
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -12
-	skp dx eql sd
+	lda ,b -11
+	skp dx eql sa
 	jmp i [.word L281 ]
+	lda ,b -12
 	skp dt eql sa
 	jmp i [.word L281 ]
 	jmp L304
@@ -240,12 +253,13 @@ L304:
 L281:
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -12
+	lda ,b -12
 	skp da mgre st
 	jmp i [.word L283 ]
 	skp dt mgre sa
 	jmp i [.word L306 ]
-	skp dx mlst sd
+	lda ,b -11
+	skp dx mlst sa
 	jmp i [.word L283 ]
 	jmp L308
 L306:
@@ -256,12 +270,13 @@ L308:
 L283:
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -12
+	lda ,b -12
 	skp da mgre st
 	jmp i [.word L285 ]
 	skp dt mgre sa
 	jmp i [.word L310 ]
-	skp dd mgre sx
+	lda ,b -11
+	skp da mgre sx
 	jmp i [.word L285 ]
 	jmp L312
 L310:
@@ -272,12 +287,13 @@ L312:
 L285:
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -12
+	lda ,b -12
 	skp da mgre st
 	jmp i [.word L287 ]
 	skp dt mgre sa
 	jmp i [.word L314 ]
-	skp dd mgre sx
+	lda ,b -11
+	skp da mgre sx
 	jmp i [.word L287 ]
 	jmp L316
 L314:
@@ -288,12 +304,13 @@ L316:
 L287:
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -12
+	lda ,b -12
 	skp da mgre st
 	jmp i [.word L289 ]
 	skp dt mgre sa
 	jmp i [.word L318 ]
-	skp dx mlst sd
+	lda ,b -11
+	skp dx mlst sa
 	jmp i [.word L289 ]
 	jmp L320
 L318:

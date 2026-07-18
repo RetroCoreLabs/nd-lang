@@ -112,9 +112,10 @@ L274:
 	stx ,b -9
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -8
-	skp dx eql sd
+	lda ,b -7
+	skp dx eql sa
 	jmp i [.word L276 ]
+	lda ,b -8
 	skp dt ueq sa
 	jmp i [.word L281 ]
 	jmp L278
@@ -130,9 +131,10 @@ L281:
 	stx ,b -13
 	ldt ,b -14
 	ldx ,b -13
-	ldd ,b -8
-	skp dx eql sd
+	lda ,b -7
+	skp dx eql sa
 	jmp i [.word L280 ]
+	lda ,b -8
 	skp dt ueq sa
 	jmp i [.word L283 ]
 	jmp L282

@@ -61,9 +61,10 @@ L269:
 	stx ,b -11
 	ldt ,b -12
 	ldx ,b -11
-	ldd ,b -8
-	skp dx eql sd
+	lda ,b -7
+	skp dx eql sa
 	jmp i [.word L268 ]
+	lda ,b -8
 	skp dt ueq sa
 	jmp i [.word L271 ]
 	jmp L270

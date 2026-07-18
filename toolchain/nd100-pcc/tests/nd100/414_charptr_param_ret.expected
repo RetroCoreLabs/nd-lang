@@ -105,9 +105,10 @@ L276:
 	std ,b -10
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -8
-	skp dx eql sd
+	lda ,b -7
+	skp dx eql sa
 	jmp i [.word L278 ]
+	lda ,b -8
 	skp dt ueq sa
 	jmp i [.word L281 ]
 	jmp L280

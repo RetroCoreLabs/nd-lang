@@ -209,9 +209,10 @@ L302:
 L305:
 	ldt ,b -8
 	ldx ,b -7
-	ldd ,b -10
-	skp dx eql sd
+	lda ,b -9
+	skp dx eql sa
 	jmp i [.word L307 ]
+	lda ,b -10
 	skp dt eql sa
 	jmp i [.word L307 ]
 	jmp L306
@@ -223,9 +224,10 @@ L306:
 L307:
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -12
-	skp dx eql sd
+	lda ,b -11
+	skp dx eql sa
 	jmp i [.word L309 ]
+	lda ,b -12
 	skp dt eql sa
 	jmp i [.word L309 ]
 	jmp L310
@@ -237,9 +239,10 @@ L310:
 L309:
 	ldt ,b -8
 	ldx ,b -7
-	ldd ,b -14
-	skp dx eql sd
+	lda ,b -13
+	skp dx eql sa
 	jmp i [.word L311 ]
+	lda ,b -14
 	skp dt eql sa
 	jmp i [.word L311 ]
 	jmp L314

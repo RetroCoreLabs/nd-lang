@@ -54,9 +54,10 @@ L256:
 	stx ,b -11
 	ldt ,b -12
 	ldx ,b -11
-	ldd ,b -10
-	skp dx eql sd
+	lda ,b -9
+	skp dx eql sa
 	jmp i [.word L258 ]
+	lda ,b -10
 	skp dt ueq sa
 	jmp i [.word L261 ]
 	jmp L260

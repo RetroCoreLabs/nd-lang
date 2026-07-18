@@ -217,9 +217,10 @@ L285:
 L280:
 	ldt ,b -26
 	ldx ,b -25
-	ldd ,b -22
-	skp dx eql sd
+	lda ,b -21
+	skp dx eql sa
 	jmp i [.word L287 ]
+	lda ,b -22
 	skp dt eql sa
 	jmp i [.word L287 ]
 	jmp L284

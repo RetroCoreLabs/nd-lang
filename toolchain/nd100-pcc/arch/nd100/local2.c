@@ -531,6 +531,147 @@ twolcomp(NODE *p)
 	deflab(s);
 }
 
+/*
+ * Char-pointer comparison skip strings for chpcomp(), where the LEFT
+ * operand is held in a register pair and the RIGHT operand word has just
+ * been loaded into scratch register A.  skpWL compares MSW halves
+ * (left via AL, right = a); skpWU compares LSW halves (left via UL,
+ * right = a).  Mirrors skpbrL/skpbrU with the right side pinned to a.
+ */
+static char *skpWL[] = {
+	"	skp dAL ueq sa\n", /* EQ == */
+	"	skp dAL eql sa\n", /* NE != */
+	"	skp dAL gre sa\n", /* LE <= */
+	"	skp da lst sAL\n", /* LT < */
+	"	skp da gre sAL\n", /* GE >= */
+	"	skp dAL lst sa\n", /* GT > */
+	"	skp dAL mgre sa\n", /* ULE <= */
+	"	skp da mlst sAL\n", /* ULT < */
+	"	skp da mgre sAL\n", /* UGE >= */
+	"	skp dAL mlst sa\n", /* UGT > */
+};
+
+static char *skpWU[] = {
+	"	skp dUL ueq sa\n", /* EQ == */
+	"	skp dUL eql sa\n", /* NE != */
+	"	skp dUL gre sa\n", /* LE <= */
+	"	skp da lst sUL\n", /* LT < */
+	"	skp da gre sUL\n", /* GE >= */
+	"	skp dUL lst sa\n", /* GT > */
+	"	skp dUL mgre sa\n", /* ULE <= */
+	"	skp da mlst sUL\n", /* ULT < */
+	"	skp da mgre sUL\n", /* UGE >= */
+	"	skp dUL mlst sa\n", /* UGT > */
+};
+
+/*
+ * Compare a char pointer held in a register pair (left, via AL/UL) against
+ * a char pointer that stays in memory (right, an SNAME or SOREG).  The
+ * right operand's MSW (word address) and LSW (byte offset) are read one at
+ * a time into scratch register A, so only one CLASSB pair is needed.
+ *
+ * MSW = word address, LSW = byte offset; same MSW-first, LSW-tiebreak
+ * ordering as twolcomp.  "lda AR" loads the right MSW, "lda UR" the LSW.
+ */
+static void
+chpcomp(NODE *p)
+{
+	int u;
+	int s = getlab2();
+	int e = p->n_label;
+	int cb1, cb2;
+
+	cb1 = cb2 = 0;
+	u = p->n_op;
+	switch (p->n_op) {
+	case EQ:
+		cb1 = NE;
+		cb2 = 0;
+		break;
+	case NE:
+		cb1 = 0;
+		cb2 = NE;
+		break;
+	case LT:
+		cb2 = LE;
+		cb1 = GE;
+		u = ULE;
+		break;
+	case LE:
+		cb2 = LE;
+		cb1 = GE;
+		u = ULT;
+		break;
+	case GT:
+		cb2 = GE;
+		cb1 = LE;
+		u = UGE;
+		break;
+	case GE:
+		cb2 = GE;
+		cb1 = LE;
+		u = UGT;
+		break;
+	case ULT:
+		cb2 = ULE;
+		cb1 = UGE;
+		u = ULE;
+		break;
+	case ULE:
+		cb2 = ULE;
+		cb1 = UGE;
+		u = ULT;
+		break;
+	case UGT:
+		cb2 = UGE;
+		cb1 = ULE;
+		u = UGE;
+		break;
+	case UGE:
+		cb2 = UGE;
+		cb1 = ULE;
+		u = UGT;
+		break;
+	}
+
+	if (p->n_op == EQ || p->n_op == NE) {
+		/* EQ/NE: LSW first, MSW tiebreaker (as twolcomp). */
+		expand(p, 0, "	lda UR\n");
+		if (cb1) {
+			expand(p, 0, skpWU[cb1-EQ]);
+			printf("	  jmp i [.word " LABFMT " ]\n", s);
+		}
+		if (cb2) {
+			expand(p, 0, skpWU[cb2-EQ]);
+			printf("	  jmp i [.word " LABFMT " ]\n", e);
+		}
+		expand(p, 0, "	lda AR\n");
+		expand(p, 0, skpWL[u-EQ]);
+		printf("	  jmp i [.word " LABFMT " ]\n", e);
+	} else {
+		/* Ordered: MSW first, LSW tiebreaker (unsigned). */
+		expand(p, 0, "	lda AR\n");
+		if (cb2) {
+			expand(p, 0, skpWL[cb2-EQ]);
+			printf("	  jmp i [.word " LABFMT " ]\n", e);
+		}
+		if (cb1) {
+			expand(p, 0, skpWL[cb1-EQ]);
+			printf("	  jmp i [.word " LABFMT " ]\n", s);
+		}
+		expand(p, 0, "	lda UR\n");
+		expand(p, 0, skpWU[u-EQ]);
+		printf("	  jmp i [.word " LABFMT " ]\n", e);
+	}
+	/* literal fence: flush all accumulated [.word] literals */
+	{
+		int f = getlab2();
+		printf("	jmp " LABFMT "\n", f);
+		deflab(f);
+	}
+	deflab(s);
+}
+
 
 int
 fldexpand(NODE *p, int cookie, char **cp)
@@ -1946,6 +2087,17 @@ zzzcode(NODE *p, int c)
 		 * 16 bits, causing false NULL matches (Bug #91).
 		 */
 		twolcomp(p);
+		break;
+
+	case 'u': /* char ptr comparison, right operand in memory */
+		/*
+		 * Left char pointer in a register pair, right char pointer
+		 * still in memory (SNAME/SOREG).  Only one CLASSB pair is
+		 * needed; the right operand's words are read into scratch A.
+		 * Avoids the two-NRES(RegTX)-load conflict that arises when
+		 * both operands are global/constant char pointers.
+		 */
+		chpcomp(p);
 		break;
 
 	case 'Z': /* compare long against 0 */

@@ -520,12 +520,13 @@ L387:
 	stx ,b -23
 	ldt ,b -10
 	ldx ,b -9
-	ldd ,b -24
+	lda ,b -24
 	skp dt mgre sa
 	jmp i [.word L389 ]
 	skp da mgre st
 	jmp i [.word L362 ]
-	skp dx mgre sd
+	lda ,b -23
+	skp dx mgre sa
 	jmp i [.word L389 ]
 	jmp L364
 L362:
@@ -714,12 +715,13 @@ L429:
 	stx ,b -55
 	ldt ,b -9
 	ldx ,b -8
-	ldd ,b -56
+	lda ,b -56
 	skp dt mgre sa
 	jmp i [.word L437 ]
 	skp da mgre st
 	jmp i [.word L428 ]
-	skp dx mgre sd
+	lda ,b -55
+	skp dx mgre sa
 	jmp i [.word L437 ]
 	jmp L430
 L428:
@@ -894,12 +896,13 @@ L465:
 	stx ,b -61
 	ldt ,b -62
 	ldx ,b -61
-	ldd ,b -60
+	lda ,b -60
 	skp dt mgre sa
 	jmp i [.word L467 ]
 	skp da mgre st
 	jmp i [.word L448 ]
-	skp dx mgre sd
+	lda ,b -59
+	skp dx mgre sa
 	jmp i [.word L467 ]
 	jmp L450
 L448:
@@ -972,12 +975,13 @@ L477:
 L456:
 	ldt ,b -11
 	ldx ,b -10
-	ldd ,b -13
+	lda ,b -13
 	skp dt mgre sa
 	jmp i [.word L479 ]
 	skp da mgre st
 	jmp i [.word L458 ]
-	skp dd mlst sx
+	lda ,b -12
+	skp da mlst sx
 	jmp i [.word L479 ]
 	jmp L460
 L458:
@@ -1321,12 +1325,13 @@ L486:
 	stx ,b -83
 	ldt ,b -23
 	ldx ,b -22
-	ldd ,b -84
+	lda ,b -84
 	skp da mgre st
 	jmp i [.word L509 ]
 	skp dt mgre sa
 	jmp i [.word L488 ]
-	skp dd mgre sx
+	lda ,b -83
+	skp da mgre sx
 	jmp i [.word L509 ]
 	jmp L490
 L488:
@@ -1668,12 +1673,13 @@ L553:
 	stx ,b -21
 	ldt ,b -8
 	ldx ,b -7
-	ldd ,b -22
+	lda ,b -22
 	skp dt mgre sa
 	jmp i [.word L567 ]
 	skp da mgre st
 	jmp i [.word L546 ]
-	skp dx mgre sd
+	lda ,b -21
+	skp dx mgre sa
 	jmp i [.word L567 ]
 	jmp L548
 L546:
@@ -2205,12 +2211,13 @@ L665:
 L663:
 	ldt ,b 2
 	ldx ,b 3
-	ldd ,b -8
+	lda ,b -8
 	skp dt mgre sa
 	jmp i [.word L667 ]
 	skp da mgre st
 	jmp i [.word L630 ]
-	skp dx mgre sd
+	lda ,b -7
+	skp dx mgre sa
 	jmp i [.word L667 ]
 	jmp L632
 L630:
@@ -2359,9 +2366,10 @@ L677:
 	jpl i [.word cptr_sub ]
 	stt ,b 2
 	stx ,b 3
-	ldd ,b -8
-	skp dx eql sd
+	lda ,b -7
+	skp dx eql sa
 	jmp i [.word L693 ]
+	lda ,b -8
 	skp dt eql sa
 	jmp i [.word L693 ]
 	jmp L644
@@ -2420,12 +2428,13 @@ L705:
 	stx ,b 3
 	ldt ,b -38
 	ldx ,b -37
-	ldd ,b -8
+	lda ,b -8
 	skp dt mgre sa
 	jmp i [.word L707 ]
 	skp da mgre st
 	jmp i [.word L652 ]
-	skp dd mlst sx
+	lda ,b -7
+	skp da mlst sx
 	jmp i [.word L707 ]
 	jmp L654
 L652:
@@ -2470,12 +2479,13 @@ L717:
 	stx ,b 3
 	ldt ,b -38
 	ldx ,b -37
-	ldd ,b -8
+	lda ,b -8
 	skp dt mgre sa
 	jmp i [.word L719 ]
 	skp da mgre st
 	jmp i [.word L660 ]
-	skp dd mlst sx
+	lda ,b -7
+	skp da mlst sx
 	jmp i [.word L719 ]
 	jmp L662
 L660:
@@ -2501,9 +2511,10 @@ L723:
 	stx ,b -67
 	ldt ,b 2
 	ldx ,b 3
-	ldd ,b -68
-	skp dx eql sd
+	lda ,b -67
+	skp dx eql sa
 	jmp i [.word L725 ]
+	lda ,b -68
 	skp dt eql sa
 	jmp i [.word L725 ]
 	jmp L668

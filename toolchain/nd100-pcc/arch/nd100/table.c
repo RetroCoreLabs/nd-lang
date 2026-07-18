@@ -663,8 +663,28 @@ struct optab table[] = {
 		0,	RNOP,
 		"	skp dAR mgre sAL\n	  jmp i [.word LC ]\nZq", },
 
-/* @doc char pointer comparison (EQ/NE/LT/LE/GT/GE) via word-by-word
+/* @doc char pointer comparison, right operand in memory (EQ/NE/LT/LE/GT/GE)
+ * @example if (cp1 == global_cp)
+ *
+ * Only the left operand is loaded into a register (TX); the right stays
+ * in memory and is read one word at a time into scratch A by Zw.  This
+ * avoids needing a second CLASSB pair, which is impossible when both
+ * operands are global/constant char pointers: their loads carry
+ * NRES(RegTX) and cannot both be produced in TX -- forcing one into AD
+ * yields a bogus rmove that clobbers the other operand.
+ */
+{ OPLOG,	FOREFF,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+	SNAME|SOREG,	TPTRTO|TCHAR|TUCHAR,
+		NEEDS(NLEFT(RegTX), NREG(A, 1)),	RNOP,
+		"Zu", },
+
+/* @doc char pointer comparison, both operands in registers
  * @example if (cp1 == cp2)
+ *
+ * At most one operand is a global/constant (NRES(RegTX)) load here; the
+ * allocator gives it TX and the other pair the remaining AD, so no bogus
+ * relocation occurs.  twolcomp adapts to whichever pair holds each side.
  */
 { OPLOG,	FOREFF,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,

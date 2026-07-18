@@ -265,12 +265,13 @@ L298:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L267 ]
 L285:
-	ldd ,b -8
-	ldt i [.word _s_sml]
-	ldx i [.word _s_sml+01]
-	skp dd eql sx
+	ldt ,b -8
+	ldx ,b -7
+	lda i [.word _s_sml+01]
+	skp dx eql sa
 	jmp i [.word L300 ]
-	skp da ueq st
+	lda i [.word _s_sml]
+	skp dt ueq sa
 	jmp i [.word L287 ]
 	jmp L302
 L300:
@@ -307,12 +308,13 @@ L306:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L267 ]
 L289:
-	ldd ,b -8
-	ldt i [.word _s_odd]
-	ldx i [.word _s_odd+01]
-	skp dd eql sx
+	ldt ,b -8
+	ldx ,b -7
+	lda i [.word _s_odd+01]
+	skp dx eql sa
 	jmp i [.word L308 ]
-	skp da ueq st
+	lda i [.word _s_odd]
+	skp dt ueq sa
 	jmp i [.word L291 ]
 	jmp L310
 L308:
@@ -357,9 +359,10 @@ L293:
 	stx ,b -9
 	ldt i [.word _s_zero]
 	ldx i [.word _s_zero+01]
-	ldd ,b -10
-	skp dx eql sd
+	lda ,b -9
+	skp dx eql sa
 	jmp i [.word L318 ]
+	lda ,b -10
 	skp dt ueq sa
 	jmp i [.word L295 ]
 	jmp L320
@@ -376,9 +379,10 @@ L295:
 	stx ,b -13
 	ldt i [.word _s_amp]
 	ldx i [.word _s_amp+01]
-	ldd ,b -14
-	skp dx eql sd
+	lda ,b -13
+	skp dx eql sa
 	jmp i [.word L322 ]
+	lda ,b -14
 	skp dt ueq sa
 	jmp i [.word L297 ]
 	jmp L324
@@ -395,9 +399,10 @@ L297:
 	stx ,b -15
 	ldt i [.word _s_one]
 	ldx i [.word _s_one+01]
-	ldd ,b -16
-	skp dx eql sd
+	lda ,b -15
+	skp dx eql sa
 	jmp i [.word L326 ]
+	lda ,b -16
 	skp dt ueq sa
 	jmp i [.word L299 ]
 	jmp L328
