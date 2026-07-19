@@ -1,10 +1,10 @@
 	.text
 	.globl _readbuf
 _readbuf:
-	ldt [.word 032 ]
+	ldt [.word 034 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 032
+	.word 034
 	jmp L250
 L253:
 L249:
@@ -41,8 +41,10 @@ L254:
 	jpl i [.word cptr_add ]
 	stt ,b -14
 	stx ,b -13
-	ldt ,b 5		# opltype oreg
 	ldd ,b -14
+	std ,b -16
+	ldt ,b 5		# opltype oreg
+	ldd ,b -16
 	copy st dx
 	std ,x 1
 	ldt ,b -10
@@ -66,13 +68,13 @@ L256:
 	ldx ,b 3
 	lda ,b -8		# opltype oreg
 	jpl i [.word cptr_add ]
-	stt ,b -18
-	stx ,b -17
+	stt ,b -20
+	stx ,b -19
 	lda ,b -7		# opltype oreg
 	ldt [.word 0377]
 	rand st da
-	ldt ,b -18
-	ldx ,b -17	# umul charptr
+	ldt ,b -20
+	ldx ,b -19	# umul charptr
 	sbyt
 	lda ,b -8		# opltype oreg
 	aaa 01
@@ -88,10 +90,10 @@ L263:
 	jmp i [.word L255 ]
 L257:
 	lda ,b -8		# opltype oreg
-	sta ,b -15		# reg-mem int 
+	sta ,b -17		# reg-mem int 
 	jmp i [.word L251 ]
 L251:
-	lda ,b -15		# opltype oreg
+	lda ,b -17		# opltype oreg
 	jmp i [.word cret ]
 	.globl _main
 _main:

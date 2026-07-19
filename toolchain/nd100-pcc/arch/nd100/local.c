@@ -214,6 +214,34 @@ clocal(P1ND *p)
 			extract_to_temp(&p->n_right);
 		}
 		/*
+		 * Bug #128: post-inc/dec or compound assign of a
+		 * char*[] element -- ASSIGN(UMUL(computed charptr
+		 * address), charptr arithmetic).  The RHS char*
+		 * PLUS/MINUS lowers in pass2 to a cptr_add/cptr_sub
+		 * HELPER CALL that clobbers A/D.  Combined with the
+		 * computed element address on the LHS, gencode drops
+		 * the store-back entirely (the cptr result lands in a
+		 * dead scratch slot and the element is never updated;
+		 * a following read then sees the stale value).  This
+		 * is the char*-valued sibling of Bug #112, but the
+		 * helper call does not exist yet at pass1 (the RHS is
+		 * still a MINUS/PLUS), so has_funccall() cannot see it.
+		 * Extract the RHS to a TEMP so the pointer arithmetic
+		 * runs first into a stable temp; the element address is
+		 * then computed and the value stored cleanly.
+		 */
+		l = p->n_left;
+		if (l->n_op == UMUL &&
+		    (l->n_type == INCREF(CHAR) || l->n_type == INCREF(UCHAR)) &&
+		    l->n_left && l->n_left->n_op == PLUS &&
+		    (is_nontrivial(l->n_left->n_left) ||
+		    is_nontrivial(l->n_left->n_right)) &&
+		    (p->n_right->n_op == PLUS || p->n_right->n_op == MINUS) &&
+		    (p->n_right->n_type == INCREF(CHAR) ||
+		    p->n_right->n_type == INCREF(UCHAR))) {
+			extract_to_temp(&p->n_right);
+		}
+		/*
 		 * Bug #117: *++p = c and *--p = c on char pointers.
 		 * Pre-inc/dec rewrites PLUSEQ to COMOP(0,
 		 * ASSIGN(p, PLUS(p,1))), then UMUL wraps it:
