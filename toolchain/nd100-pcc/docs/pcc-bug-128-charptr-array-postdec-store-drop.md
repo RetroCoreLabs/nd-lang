@@ -146,3 +146,53 @@ The post-in/decrement of a `char *[]` element must store its computed value back
 element (the lvalue side effect), independent of whether the result is also consumed by a
 following expression, and the following read must observe the updated value -- in loop
 context as well as straight-line.
+
+## Requested regression test (verified against current ccom)
+
+Please add a run-level regression test to `tests/nd100/`. The following case is
+self-contained (no libc), mirrors the failing pattern, and is observable purely via
+exit code. **Verified now:** current ccom builds it and it exits **4** (the dropped
+store), while the correct exit code is **3** -- so it fails today and will pass once
+the store-back is emitted.
+
+`tests/nd100/NNN_charptr_array_postdec.c` (with an empty `NNN_charptr_array_postdec.preprocess`
+marker, and `NNN_charptr_array_postdec.rc` containing `3`):
+
+```c
+/* Bug #128: in-place post-decrement of a char*[] element (global int index)
+ * inside a loop whose condition contains a call must store the decremented
+ * pointer back to the element. */
+char buf[8];
+char *cp[4];
+int idx;
+int calls;
+
+feed()
+{
+	return (calls++ == 0);		/* true once -> loop body runs exactly once */
+}
+
+main()
+{
+	idx = 0;
+	cp[idx] = &buf[4];
+	while (feed()) {
+		cp[idx]--;			/* must become &buf[3] */
+		if (cp[idx] < buf)
+			cp[idx] = &buf[7];
+	}
+	return (cp[idx] - buf);		/* 3 if stored back, 4 if dropped */
+}
+```
+
+Verified with:
+
+```
+sh run_tests.sh --level=run --no-compare NNN_charptr_array_postdec
+# current ccom:  FAIL  (exit code 4, expected 3)
+# after fix:     PASS  (exit code 3)
+```
+
+The `.expected` assembly assertion, if you want one, should show a
+`stt ,x 0 / sta ,x 1` store-back to the `cp[idx]` element immediately after the
+`cptr_sub` call (it is absent today).
