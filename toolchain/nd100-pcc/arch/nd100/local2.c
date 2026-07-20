@@ -849,6 +849,90 @@ emit_sta_x(int i, int *xbase)
 	printf("\tsta ,x %d\n", off);
 }
 
+/*
+ * Bug #130: convert the double in TAD to a fixed point integer.
+ *
+ * DNZ produces only a 16-bit result in A and sets the Z error
+ * indicator when the magnitude exceeds 32767, so a single
+ * `dnz -020' cannot express a 32-bit long.  The value is instead
+ * taken apart in the floating accumulator, one in-range piece at
+ * a time (DNZ with scaling s yields value * 2^(16+s)):
+ *
+ *	hi  = |d| / 65536		dnz -040   (0..32767)
+ *	r   = |d| - hi * 65536
+ *	mid = r / 256			dnz -030   (0..255)
+ *	lo  = r - mid * 256		dnz -020   (0..255)
+ *
+ * giving AD = (hi, mid*256+lo), negated afterwards if the source
+ * was negative.  No step can overflow, so Z is never raised for a
+ * value that fits.  With islong == 0 only the low word is kept.
+ *
+ * Scratch is the helper area at stkcallpos (8 words guaranteed):
+ *	+0..+2	original d (sign)	+3..+5	working value
+ *	+6	hi			+7	mid / low word
+ */
+int dtofix_lab;		/* label of the -65536.0 constant, 0 = unused */
+int dtofix_lab2;	/* label of the -256.0 constant */
+
+static void
+dtofix(int islong)
+{
+	int pos, done, flab, flab2;
+
+	if (dtofix_lab == 0) {
+		dtofix_lab = getlab2();
+		dtofix_lab2 = getlab2();
+	}
+	flab = dtofix_lab;
+	flab2 = dtofix_lab2;
+	pos = getlab2();
+	done = getlab2();
+
+	emit_b_op("stf", stkcallpos);		/* keep sign of original */
+	printf("	bskp one 0170 dt\n");
+	printf("	  jmp " LABFMT "\n", pos);
+	printf("	bset bcm 0170 dt	# |d|\n");
+	deflab(pos);
+	emit_b_op("stf", stkcallpos + 3);
+
+	printf("	dnz -040		# hi = |d| / 65536\n");
+	emit_b_op("sta", stkcallpos + 6);
+	printf("	nlz 020\n");
+	printf("	fmu i [.word " LABFMT " ]\n", flab);
+	emit_b_op("fad", stkcallpos + 3);	/* r = |d| - hi * 65536 */
+	emit_b_op("stf", stkcallpos + 3);
+
+	printf("	dnz -030		# mid = r / 256\n");
+	emit_b_op("sta", stkcallpos + 7);
+	printf("	nlz 020\n");
+	printf("	fmu i [.word " LABFMT " ]\n", flab2);
+	emit_b_op("fad", stkcallpos + 3);	/* r - mid * 256 */
+
+	printf("	dnz -020		# lo\n");
+	emit_b_op("sta", stkcallpos + 3);
+	emit_b_op("lda", stkcallpos + 7);
+	printf("	sha zin 010\n");
+	emit_b_op("add", stkcallpos + 3);	/* A = mid * 256 + lo */
+
+	if (islong) {
+		printf("	copy sa dd\n");
+		emit_b_op("lda", stkcallpos + 6);
+	}
+
+	/* restore the sign of the original value */
+	emit_b_op("ldt", stkcallpos);
+	printf("	bskp one 0170 dt\n");
+	printf("	  jmp " LABFMT "\n", done);
+	if (islong) {
+		printf("	radd cm1 cld ad1 sd dd\n");
+		printf("	radd cm1 cld adc sa da\n");
+	} else {
+		printf("	radd cm1 cld ad1 sa da\n");
+	}
+	deflab(done);
+
+}
+
 void
 zzzcode(NODE *p, int c)
 {
@@ -1185,6 +1269,14 @@ zzzcode(NODE *p, int c)
 			printf("	.word 0\n");
 			deflab(f2);
 		}
+		break;
+
+	case 'X': /* double in TAD -> 32-bit long in AD */
+		dtofix(1);
+		break;
+
+	case 'x': /* double in TAD -> 16-bit int in A */
+		dtofix(0);
 		break;
 
 	case 'p': /* emit STF in a FUNARG (double/float) */

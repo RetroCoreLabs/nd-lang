@@ -188,3 +188,7 @@ int COLORMAP(int c, int *r);
 /* ND-100 48-bit floating point format */
 #define	NDFLOAT
 #define	DEFAULT_FPI_DEFS { &fpi_ndfloat, &fpi_ndfloat, &fpi_ndfloat }
+
+/* bug #131: shared .data labels for the double->fixed scaling constants */
+extern int dtofix_lab;
+extern int dtofix_lab2;

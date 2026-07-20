@@ -1,0 +1,248 @@
+	.file "847_double_to_long_32bit.c"
+L261:
+	.word 040021
+	.word 0141520
+	.word 00
+L265:
+	.word 0140021
+	.word 0141520
+	.word 00
+L269:
+	.word 040012
+	.word 0175000
+	.word 00
+L273:
+	.word 0140012
+	.word 0175040
+	.word 00
+	.text
+	.globl _main
+_main:
+	ldt [.word 040 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 040
+	jmp L256
+L259:
+L255:
+L256:
+	ldf i [.word L261]		# fp load name
+	jmp L258
+L258:
+	stf ,b -9		# fp store oreg
+	ldf ,b -9
+	stf ,b -12		# fp store oreg
+	ldf ,b -12
+	stf ,b -33
+	bskp one 0170 dt
+	jmp L264
+	bset bcm 0170 dt	# |d|
+L264:
+	stf ,b -30
+	dnz -040		# hi = |d| / 65536
+	sta ,b -27
+	nlz 020
+	fmu i [.word L260 ]
+	fad ,b -30
+	stf ,b -30
+	dnz -030		# mid = r / 256
+	sta ,b -26
+	nlz 020
+	fmu i [.word L262 ]
+	fad ,b -30
+	dnz -020		# lo
+	sta ,b -30
+	lda ,b -26
+	sha zin 010
+	add ,b -30
+	copy sa dd
+	lda ,b -27
+	ldt ,b -33
+	bskp one 0170 dt
+	jmp L266
+	radd cm1 cld ad1 sd dd
+	radd cm1 cld adc sa da
+L266:
+	std i [.word _v]
+	# reg-mem long
+	ldd i [.word _v]
+	ldt [.word 01]
+	ldx [.word 0103240 ]
+	jmp L268
+L268:
+	skp dd eql sx
+	jmp i [.word L270 ]
+	skp da ueq st
+	jmp i [.word L263 ]
+	jmp L272
+L270:
+L272:
+	saa 04		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L257 ]
+L263:
+	ldf i [.word L265]		# fp load name
+	jmp L274
+L274:
+	stf ,b -9		# fp store oreg
+	ldf ,b -9
+	stf ,b -18		# fp store oreg
+	ldf ,b -18
+	stf ,b -33
+	bskp one 0170 dt
+	jmp L276
+	bset bcm 0170 dt	# |d|
+L276:
+	stf ,b -30
+	dnz -040		# hi = |d| / 65536
+	sta ,b -27
+	nlz 020
+	fmu i [.word L260 ]
+	fad ,b -30
+	stf ,b -30
+	dnz -030		# mid = r / 256
+	sta ,b -26
+	nlz 020
+	fmu i [.word L262 ]
+	fad ,b -30
+	dnz -020		# lo
+	sta ,b -30
+	lda ,b -26
+	sha zin 010
+	add ,b -30
+	copy sa dd
+	lda ,b -27
+	ldt ,b -33
+	bskp one 0170 dt
+	jmp L278
+	radd cm1 cld ad1 sd dd
+	radd cm1 cld adc sa da
+L278:
+	std i [.word _w]
+	# reg-mem long
+	ldd i [.word _w]
+	ldt [.word 01777777777777777777776]
+	ldx [.word 074540 ]
+	jmp L280
+L280:
+	skp dd eql sx
+	jmp i [.word L282 ]
+	skp da ueq st
+	jmp i [.word L267 ]
+	jmp L284
+L282:
+L284:
+	saa 05		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L257 ]
+L267:
+	ldf i [.word L269]		# fp load name
+	jmp L286
+L286:
+	stf ,b -9		# fp store oreg
+	ldf ,b -9
+	stf ,b -21		# fp store oreg
+	ldf ,b -21		# fp load oreg
+	stf ,b -33
+	bskp one 0170 dt
+	jmp L288
+	bset bcm 0170 dt	# |d|
+L288:
+	stf ,b -30
+	dnz -040		# hi = |d| / 65536
+	sta ,b -27
+	nlz 020
+	fmu i [.word L260 ]
+	fad ,b -30
+	stf ,b -30
+	dnz -030		# mid = r / 256
+	sta ,b -26
+	nlz 020
+	fmu i [.word L262 ]
+	fad ,b -30
+	dnz -020		# lo
+	sta ,b -30
+	lda ,b -26
+	sha zin 010
+	add ,b -30
+	ldt ,b -33
+	bskp one 0170 dt
+	jmp L290
+	radd cm1 cld ad1 sa da
+L290:
+	copy sa dx
+	stx i [.word _i]		# reg-mem int 
+	ldt i [.word _i]		# opltype name
+	lda [.word 01750]		# opltype
+	skp dt ueq sa
+	jmp i [.word L271 ]
+	jmp L292
+L292:
+	saa 06		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L257 ]
+L271:
+	ldf i [.word L273]		# fp load name
+	jmp L294
+L294:
+	stf ,b -9		# fp store oreg
+	ldf ,b -9
+	stf ,b -24		# fp store oreg
+	ldf ,b -24		# fp load oreg
+	stf ,b -33
+	bskp one 0170 dt
+	jmp L296
+	bset bcm 0170 dt	# |d|
+L296:
+	stf ,b -30
+	dnz -040		# hi = |d| / 65536
+	sta ,b -27
+	nlz 020
+	fmu i [.word L260 ]
+	fad ,b -30
+	stf ,b -30
+	dnz -030		# mid = r / 256
+	sta ,b -26
+	nlz 020
+	fmu i [.word L262 ]
+	fad ,b -30
+	dnz -020		# lo
+	sta ,b -30
+	lda ,b -26
+	sha zin 010
+	add ,b -30
+	ldt ,b -33
+	bskp one 0170 dt
+	jmp L298
+	radd cm1 cld ad1 sa da
+L298:
+	copy sa dx
+	stx i [.word _i]		# reg-mem int 
+	ldt i [.word _i]		# opltype name
+	lda [.word 0176030]		# opltype
+	skp dt ueq sa
+	jmp i [.word L275 ]
+	jmp L300
+L300:
+	saa 07		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L257 ]
+L275:
+	saa 03		# opltype char con
+	sta ,b -13		# reg-mem int 
+	jmp i [.word L257 ]
+L257:
+	lda ,b -13		# opltype oreg
+	jmp i [.word cret ]
+	.comm _v,02
+	.comm _w,02
+	.comm _i,01
+	.data
+L260:
+	.word 0140021
+	.word 0100000
+	.word 0
+L262:
+	.word 0140011
+	.word 0100000
+	.word 0

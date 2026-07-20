@@ -209,6 +209,24 @@ bfcode(struct symtab **a, int n)
 void
 ejobcode(int flag)
 {
+	/*
+	 * Bug #131: the scaling constants used by the double->fixed
+	 * expansion (Zx/ZX, see dtofix() in local2.c) are emitted once
+	 * per file in .data.  Inline in the text stream they would need
+	 * a literal fence inside the function, which miscompiles when a
+	 * function holds more than one conversion (libc _dp_fnum).
+	 */
+	if (dtofix_lab != 0) {
+		printf("	.data\n");
+		printf(LABFMT ":\n", dtofix_lab);
+		printf("	.word 0140021\n");	/* -65536.0 */
+		printf("	.word 0100000\n");
+		printf("	.word 0\n");
+		printf(LABFMT ":\n", dtofix_lab2);
+		printf("	.word 0140011\n");	/* -256.0 */
+		printf("	.word 0100000\n");
+		printf("	.word 0\n");
+	}
 }
 
 void

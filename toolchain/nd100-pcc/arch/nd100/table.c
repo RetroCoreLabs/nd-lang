@@ -248,16 +248,16 @@ struct optab table[] = {
 		NEEDS(NREG(C,1), NRES(RegADT)),	RESC1,
 		"Zm", },
 
-/* @doc double to int (DNZ float-to-fixed instruction)
+/* @doc double to int (Zx: piecewise float-to-fixed, bug #130)
  * @example int i = (int)d;
  */
 { SCONV,	INAREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SAREG,	TWORD,
 		NEEDS(NREG(A,1), NLEFT(RegADT), NRES(RegA)),	RESC1,
-		"	dnz -020\n", },
+		"Zx", },
 
-/* @doc double to long (DNZ then sign-extend to 32-bit AD)
+/* @doc double to long (ZX: full 32-bit float-to-fixed, bug #130)
  * @example long l = (long)d;
  */
 { SCONV,	INBREG,
@@ -265,24 +265,16 @@ struct optab table[] = {
 	SBREG,	TLONG|TULONG,
 		NEEDS(NREG(B,1), NEVER(RegT), NRES(RegAD)),	RESC1,
 		"	ldf AL\n"
-		"	dnz -020\n"
-		"	copy sa dd\n"
-		"	rclr da\n"
-		"	bskp zro 070 dd\n"
-		"	  radd cm1 cld ad1 sa da\n", },
+		"ZX", },
 
-/* @doc convert double register to long
+/* @doc convert double register to long (ZX, full 32-bit)
  * @example long l = (long)dbl;
  */
 { SCONV,	INBREG,
 	SCREG,	TFLOAT|TDOUBLE|TLDOUBLE,
 	SBREG,	TLONG|TULONG,
 		NEEDS(NREG(B,1), NLEFT(RegADT), NRES(RegAD)),	RESC1,
-		"	dnz -020\n"
-		"	copy sa dd\n"
-		"	rclr da\n"
-		"	bskp zro 070 dd\n"
-		"	  radd cm1 cld ad1 sa da\n", },
+		"ZX", },
 
 /* @doc double in memory to double register (LDF load)
  * @example double d = stack_double;

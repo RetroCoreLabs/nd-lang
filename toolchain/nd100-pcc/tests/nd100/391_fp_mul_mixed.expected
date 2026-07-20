@@ -72,7 +72,33 @@ L278:
 	fdv ,b -21		# fp div
 	stf ,b -27		# fp store oreg
 	ldf ,b -27		# fp load oreg
-	dnz -020
+	stf ,b -36
+	bskp one 0170 dt
+	jmp L284
+	bset bcm 0170 dt	# |d|
+L284:
+	stf ,b -33
+	dnz -040		# hi = |d| / 65536
+	sta ,b -30
+	nlz 020
+	fmu i [.word L280 ]
+	fad ,b -33
+	stf ,b -33
+	dnz -030		# mid = r / 256
+	sta ,b -29
+	nlz 020
+	fmu i [.word L282 ]
+	fad ,b -33
+	dnz -020		# lo
+	sta ,b -33
+	lda ,b -29
+	sha zin 010
+	add ,b -33
+	ldt ,b -36
+	bskp one 0170 dt
+	jmp L286
+	radd cm1 cld ad1 sa da
+L286:
 	copy sa dx
 	stx i [.word _m]		# reg-mem int 
 	lda i [.word _m]		# opltype name
@@ -85,17 +111,17 @@ _main:
 	copy sl da
 	jpl i [.word csav ]
 	.word 017
-	jmp L280
+	jmp L288
 L279:
 L275:
-L280:
+L288:
 	jpl i [.word _foo]
 	ldt i [.word _result]		# opltype name
 	saa 050		# opltype char con
 	skp dt ueq sa
 	jmp i [.word L281 ]
-	jmp L282
-L282:
+	jmp L290
+L290:
 	saa 01		# opltype char con
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L277 ]
@@ -110,3 +136,12 @@ L277:
 	.comm _x_lb,03
 	.comm _m,01
 	.comm _result,01
+	.data
+L280:
+	.word 0140021
+	.word 0100000
+	.word 0
+L282:
+	.word 0140011
+	.word 0100000
+	.word 0
