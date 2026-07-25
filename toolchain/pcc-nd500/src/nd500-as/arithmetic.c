@@ -406,7 +406,14 @@ struct typval *l_p, *r_p;	/* input left and right values	*/
 struct typval *result_p;	/* output result value		*/
 {
 	if ((result_p->type = match(l_p, r_p)) == T_S_INT) {
-		result_p->value.i = l_p->value.i >> r_p->value.i;
+		/* Logical (unsigned) right shift. The `>>` of a negative signed int is
+		 * implementation-defined in C; the original ND K&R compiler zero-filled
+		 * (logical), modern gcc/clang sign-extend (arithmetic). Force logical so
+		 * top-bit-set address constants fold as the kernel expects - e.g. the asm
+		 * `(_u>>SGSHIFT)` in __resume must match the C `btos()` macro's
+		 * `((unsigned)x)>>SGSHIFT` (both give segment 29, not -3). Without this the
+		 * u-area capability write lands in pcb_pc[] instead of pcb_dc[]. */
+		result_p->value.i = (int)((unsigned)l_p->value.i >> r_p->value.i);
 	} else {
 #		ifdef DEBUG
 		fprintf(stderr,"Illegal types of >> operator\n");
