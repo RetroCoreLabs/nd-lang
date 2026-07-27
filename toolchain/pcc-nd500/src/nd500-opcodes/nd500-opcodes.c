@@ -897,6 +897,24 @@ const char* build_operand_metadata(uint32_t template) {
 }
 
 /* Print C# instruction */
+/*
+ * Map the raw codes[] index (ordered DATATYPE-MAJOR, displacement-minor - see
+ * nd500-as/codetab.h; e.g. loopd: BY:B,BY:H,H:B,H:H,W:B,...) to a DISPLACEMENT-MAJOR
+ * variant number, so a consumer recovers the data type as (variantNumber % dataTypeCount)
+ * and the displacement size as (variantNumber / dataTypeCount). codes[] index =
+ * datatype_idx*dir + disp_idx; displacement-major number = disp_idx*dts + datatype_idx.
+ * For single-axis instructions (dir==1) this is the identity, so ONLY the dual-axis
+ * LOOP/LOOPI/LOOPD families change (H LOOPD:B, codes index 2, becomes variant 1 not 2 -
+ * matching the assembler OpcodeTable and RetroCore DetermineDataType which assume this).
+ */
+static int logical_variant_number(struct instr *instr, int variant_num) {
+    int dts = (instr->variants & 0x07) ? (instr->variants & 0x07) : 1;
+    int dir = (instr->variants >> 3) ? (instr->variants >> 3) : 1;
+    int datatype_idx = variant_num / dir;
+    int disp_idx = variant_num % dir;
+    return disp_idx * dts + datatype_idx;
+}
+
 void print_csharp_instruction(FILE *out, struct instr *instr, int variant_num) {
     uint16_t opcode = instr->codes[variant_num];
     const char *func_name = map_mnemonic_to_csharp(instr->name);
@@ -927,7 +945,7 @@ void print_csharp_instruction(FILE *out, struct instr *instr, int variant_num) {
     } else {
         fprintf(out, "                AddressingModes.NONE,  // repeatingOperandModes\n");
     }
-    fprintf(out, "                %d,  // variantNumber\n", variant_num);
+    fprintf(out, "                %d,  // variantNumber\n", logical_variant_number(instr, variant_num));
     fprintf(out, "                %d,  // totalVariants\n", total_variants);
     
     /* Operand templates array */
@@ -1097,7 +1115,7 @@ void print_json_instruction(FILE *out, struct instr *instr, int variant_num, int
         unsigned int rep_template = get_repeating_template(instr);
         fprintf(out, "      \"repeatingOperandModes\": \"%s\",\n", build_addressing_modes(rep_template));
     }
-    fprintf(out, "      \"variantNumber\": %d,\n", variant_num);
+    fprintf(out, "      \"variantNumber\": %d,\n", logical_variant_number(instr, variant_num));
     fprintf(out, "      \"totalVariants\": %d", total_variants);
     
     if (fixed_count > 0) {
