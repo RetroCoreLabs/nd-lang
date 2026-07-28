@@ -33,8 +33,7 @@
 
 /* a.out header structure - ND-500 IMAGIC format (32 bytes total) */
 struct exec {
-    unsigned short  a_magic;    /* Magic number (16-bit) - offset 0 */
-    unsigned short  a_pad;      /* Padding - offset 2 */
+    unsigned int    a_magic;    /* Magic number (32-bit, = kernel Ux_mag) - offset 0 */
     unsigned int    a_text;     /* Size of text segment - offset 4 */
     unsigned int    a_data;     /* Size of initialized data - offset 8 */
     unsigned int    a_bss;      /* Size of uninitialized data - offset 12 */
@@ -54,6 +53,38 @@ struct exec {
 static void pad(int fd, long actual, int padto);
 static long copy_data(int fdi, int fdo, long n);
 static void usage(const char *progname);
+
+/*
+ * The ND-500 is a big-endian machine and stores a.out header metadata
+ * big-endian on disk. This tool runs on a little-endian host, so the
+ * 32-byte header must be decoded big-endian rather than read raw.
+ * All eight fields are 32-bit big-endian at offsets 0,4,8,12,16,20,24,28
+ * (a_magic is a 32-bit field at offset 0, matching the kernel Ux_mag).
+ */
+static unsigned short be16(const unsigned char *p)
+{
+    return (unsigned short)(((unsigned short)p[0] << 8) | (unsigned short)p[1]);
+}
+static unsigned int be32(const unsigned char *p)
+{
+    return ((unsigned int)p[0] << 24) | ((unsigned int)p[1] << 16) |
+           ((unsigned int)p[2] << 8)  |  (unsigned int)p[3];
+}
+static int read_exec_be(int fd, struct exec *hdr)
+{
+    unsigned char buf[32];
+    if (read(fd, buf, sizeof(buf)) != (ssize_t)sizeof(buf))
+        return -1;
+    hdr->a_magic  = be32(buf + 0);
+    hdr->a_text   = be32(buf + 4);
+    hdr->a_data   = be32(buf + 8);
+    hdr->a_bss    = be32(buf + 12);
+    hdr->a_syms   = be32(buf + 16);
+    hdr->a_entry  = be32(buf + 20);
+    hdr->a_trsize = be32(buf + 24);
+    hdr->a_drsize = be32(buf + 28);
+    return 0;
+}
 
 int main(int argc, char *argv[])
 {
@@ -78,9 +109,9 @@ int main(int argc, char *argv[])
         exit(1);
     }
 
-    /* Read a.out header */
-    bytes_read = read(fda, &hdr, sizeof(struct exec));
-    if (bytes_read != sizeof(struct exec)) {
+    /* Read a.out header (stored big-endian, ND-500 target byte order) */
+    bytes_read = read_exec_be(fda, &hdr);
+    if (bytes_read != 0) {
         fprintf(stderr, "nd500-splitseg: cannot read a.out header\n");
         close(fda);
         exit(1);

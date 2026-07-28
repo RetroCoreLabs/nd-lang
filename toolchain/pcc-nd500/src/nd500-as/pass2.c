@@ -330,7 +330,12 @@ mk_header()
     hdr.a_drsize = seg_info.rel_items[DATFILE] *
                    sizeof(struct relocation_info);
 
-    putobj((char *)&hdr, sizeof(hdr), 1);
+    /* Serialize the header big-endian (ND-500 target byte order) */
+    {
+	unsigned char hdrbuf[AOUT_EXEC_DISK_SIZE];
+	aout_pack_exec(hdrbuf, &hdr);
+	putobj((char *)hdrbuf, AOUT_EXEC_DISK_SIZE, 1);
+    }
 
 #   ifdef DEBUG
     TRACE("mk_header",2,"a_magic=%x, a_text=%x, a_data=%x, a_bss=%x",
@@ -856,8 +861,13 @@ int file_nr;		/* should be RETXTFILE or REDATFILE */
 			rel_inf.r_pcrel = rel_dat.pcrel_poss;
 		}
 		rel_inf.r_length = rel_dat.r_length;
-		
-		putobj(&rel_inf, sizeof(struct relocation_info), 1);
+
+		/* Serialize the relocation big-endian (ND-500 target order) */
+		{
+			unsigned char relbuf[AOUT_RELOC_DISK_SIZE];
+			aout_pack_reloc(relbuf, &rel_inf);
+			putobj((char *)relbuf, AOUT_RELOC_DISK_SIZE, 1);
+		}
 		rel_count++;
 	}
 	if (file_nr == RETXTFILE) {
@@ -874,14 +884,17 @@ FILE *stream;
 {
 	long ftell();
 	long current;
+	unsigned char vbuf[4];			/* a_trsize/a_drsize are header fields */
 
 	fflush(stream);				/* Flush buffer */
 	current = ftell(stream);		/* Remember where we are */
   	fseek (stream, (long)location, 0);	/* move to new position */
-	putobj (&value, sizeof(value), 1);
+	/* These are 32-bit exec header fields - write big-endian (target order) */
+	aout_be_put32(vbuf, (uint32_t)value);
+	putobj ((char *)vbuf, 4, 1);
 	fflush(stream);				/* Flush buffer */
 	fseek (stream, current, 0);		/* Back to original place */
-} 	
+}
 
 /* ------------------------- mk_symbol_table() ----------------------------- */
 
@@ -934,7 +947,12 @@ mk_symbol_table()
 		fprintf(stderr, "[AS-DEBUG] Writing symbol: name=%s strx=%d n_type=0x%02x n_value=0x%08x (disk_size=%d)\n",
 			sym->name, disk_entry.n_strx, disk_entry.n_type, disk_entry.n_value, NLIST_SIZE);
 #endif
-		putobj(&disk_entry, NLIST_SIZE, 1);
+		/* Serialize the symbol big-endian (ND-500 target byte order) */
+		{
+			unsigned char symbuf[AOUT_NLIST_DISK_SIZE];
+			aout_pack_nlist(symbuf, &disk_entry);
+			putobj((char *)symbuf, AOUT_NLIST_DISK_SIZE, 1);
+		}
 	}
 
 	/* set up index into string table for next symbol table entry */
@@ -962,8 +980,12 @@ int32_t size;
 	struct symtab *sym;
 	char *stabstr = NULL;
 
-	/* Write exactly 4 bytes for string table size header */
-	putobj (&size, 4, 1);
+	/* Write exactly 4 bytes for string table size header (big-endian) */
+	{
+		unsigned char szbuf[4];
+		aout_be_put32(szbuf, (uint32_t)size);
+		putobj ((char *)szbuf, 4, 1);
+	}
 
 #	ifdef DEBUG
 	TRACE("mk_string_table",1,"size of string table = %d", size);

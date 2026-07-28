@@ -1058,7 +1058,12 @@ load1(libflg, loc)
 	loc += N_SYMOFF(filhdr);
 	dseek(&text, loc, filhdr.a_syms);
 	dseek(&reloc, loc + filhdr.a_syms, STRTAB_HDR_SIZE);
-	mget(&size, sizeof (size), &reloc);
+	{
+		/* String table size prefix is stored big-endian (target order) */
+		unsigned char szbuf[STRTAB_HDR_SIZE];
+		mget((char *)szbuf, STRTAB_HDR_SIZE, &reloc);
+		size = (int)aout_be_get32(szbuf);
+	}
 	if (Zflag) {
 		fprintf(stderr, "[DEBUG]   String table size=%d (0x%x)\n", size, size);
 		fprintf(stderr, "[DEBUG]   N_SYMOFF=%ld N_STROFF=%ld\n",
@@ -1077,7 +1082,9 @@ load1(libflg, loc)
 	string_tables[num_string_tables++] = curstr;
 	while (text.size > 0) {
 		struct nlist_ondisk disk_sym;
-		mget((char *)&disk_sym, NLIST_SIZE, &text);
+		unsigned char symbuf[AOUT_NLIST_DISK_SIZE];
+		mget((char *)symbuf, NLIST_SIZE, &text);
+		aout_unpack_nlist(symbuf, &disk_sym);  /* big-endian on disk */
 		nlist_from_disk(&disk_sym, &cursym);
 		if (cursym.n_un.n_strx) {
 			if (Zflag) {
@@ -1127,6 +1134,17 @@ load1(libflg, loc)
 		dsize += ld_round(filhdr.a_data, sizeof (long));
 		bsize += ld_round(filhdr.a_bss, sizeof (long));
 		ssize += nlocal;
+		/*
+		 * Account for the file symbol that mkfsym() writes to the
+		 * symbol table in pass 2 for each included module.  Without
+		 * this, a_syms is undersized by one nlist per module and the
+		 * symbol-table region overruns the string table (losing symbol
+		 * names in the linked executable).  Also keeps nsym (= local
+		 * symbol count, used for relocation symbol indexing) correct.
+		 * Guard matches mkfsym(): it emits nothing under -s or -x.
+		 */
+		if (!sflag && !xflag)
+			ssize += NLIST_SIZE;
 		trsize += filhdr.a_trsize;
 		drsize += filhdr.a_drsize;
 		if (funding)
@@ -1371,12 +1389,22 @@ setupout()
 		filhdr.a_entry = 0;
 	filhdr.a_trsize = (rflag ? trsize:0);
 	filhdr.a_drsize = (rflag ? drsize:0);
-	bwrite((char *)&filhdr, sizeof (filhdr), tout);
-	if (zflag) {
-		bflush1(tout);
-		biobufs = 0;
-		bopen(tout, pagesize);
+	/* Serialize the header big-endian (ND-500 target byte order) */
+	{
+		unsigned char hdrbuf[AOUT_EXEC_DISK_SIZE];
+		aout_pack_exec(hdrbuf, &filhdr);
+		bwrite((char *)hdrbuf, AOUT_EXEC_DISK_SIZE, tout);
 	}
+	/*
+	 * This toolchain places the text segment immediately after the 32-byte
+	 * header for every format (see N_TXTOFF in nd500/a.out.h); all readers
+	 * (nd500-dump, nd500-dis, the nd500x loader, and N_SYMOFF below) rely on
+	 * that.  The historical ZMAGIC "reopen text at pagesize" behavior wrote
+	 * the code to file offset 2048 while N_SYMOFF still assumed it began at
+	 * sizeof(exec), leaving the code mislaid and overlapping the symbol
+	 * table.  Keep text contiguous with the header so the layout is
+	 * self-consistent.
+	 */
 	wroff = N_TXTOFF(filhdr) + filhdr.a_text;
 	outb(&dout, filhdr.a_data);
 	if (rflag) {
@@ -1470,7 +1498,12 @@ long loc;
 	loc += N_TXTOFF(filhdr);
 	dseek(&text, loc+filhdr.a_text+filhdr.a_data+
 		filhdr.a_trsize+filhdr.a_drsize+filhdr.a_syms, STRTAB_HDR_SIZE);
-	mget(&size, sizeof(size), &text);
+	{
+		/* String table size prefix is stored big-endian (target order) */
+		unsigned char szbuf[STRTAB_HDR_SIZE];
+		mget((char *)szbuf, STRTAB_HDR_SIZE, &text);
+		size = (int)aout_be_get32(szbuf);
+	}
 	dseek(&text, loc+filhdr.a_text+filhdr.a_data+
 		filhdr.a_trsize+filhdr.a_drsize+filhdr.a_syms+STRTAB_HDR_SIZE,
 		size - STRTAB_HDR_SIZE);
@@ -1496,9 +1529,11 @@ long loc;
 		filhdr.a_trsize+filhdr.a_drsize, filhdr.a_syms);
 	while (text.size > 0) {
 		struct nlist_ondisk disk_sym;
+		unsigned char symbuf[AOUT_NLIST_DISK_SIZE];
 		int32_t saved_strx;  /* Save n_strx before pointer conversion */
 		symno++;
-		mget((char *)&disk_sym, NLIST_SIZE, &text);
+		mget((char *)symbuf, NLIST_SIZE, &text);
+		aout_unpack_nlist(symbuf, &disk_sym);  /* big-endian on disk */
 		nlist_from_disk(&disk_sym, &cursym);
 		if (cursym.n_un.n_strx) {
 			if (cursym.n_un.n_strx<sizeof(size) ||
@@ -1700,6 +1735,16 @@ load2td(creloc, position, b1, b2)
 	fprintf(stderr, "[DEBUG] load2td: allocated codep=%p, about to mget %ld bytes\n",
 		codep, codesz);
 	mget((char *)relp, relsz, &reloc);
+	/* Relocations are stored big-endian on disk; unpack each in place */
+	{
+		long ri, nrel = relsz / AOUT_RELOC_DISK_SIZE;
+		unsigned char *rawr = (unsigned char *)relp;
+		for (ri = 0; ri < nrel; ri++) {
+			struct relocation_info tmp;
+			aout_unpack_reloc(rawr + ri * AOUT_RELOC_DISK_SIZE, &tmp);
+			relp[ri] = tmp;
+		}
+	}
 	rpend = &relp[relsz / sizeof (struct relocation_info)];
 	fprintf(stderr, "[DEBUG] load2td: before final mget, text.size=%ld\n", text.size);
 	mget(codep, codesz, &text);
@@ -1847,8 +1892,17 @@ load2td(creloc, position, b1, b2)
 			rp->r_address += position;
 	}
 	bwrite(codep, codesz, b1);
-	if (rflag)
+	if (rflag) {
+		/* Re-serialize relocations big-endian before writing them out */
+		long ri, nrel = relsz / AOUT_RELOC_DISK_SIZE;
+		unsigned char *rawr = (unsigned char *)relp;
+		for (ri = 0; ri < nrel; ri++) {
+			unsigned char tmp[AOUT_RELOC_DISK_SIZE];
+			aout_pack_reloc(tmp, &relp[ri]);
+			memcpy(rawr + ri * AOUT_RELOC_DISK_SIZE, tmp, AOUT_RELOC_DISK_SIZE);
+		}
 		bwrite(relp, relsz, b2);
+	}
 	free((char *)relp);
 	free(codep);
 }
@@ -2068,7 +2122,12 @@ finishout()
 		printf("[finishout] Writing string table size = %d (0x%x) to strsizeout at offset 0x%lx\n",
 		       strtab_size, strtab_size, (long)strsizeout->b_off);
 #endif
-		bwrite(&strtab_size, sizeof(strtab_size), strsizeout);
+		{
+			/* String table size prefix is stored big-endian (target order) */
+			unsigned char szbuf[4];
+			aout_be_put32(szbuf, (uint32_t)strtab_size);
+			bwrite((char *)szbuf, 4, strsizeout);
+		}
 	}
 	if (!ofilfnd) {
 		unlink("a.out");
@@ -2172,7 +2231,12 @@ symwrite(sp, bp)
 		offset += len;
 	}
 	nlist_to_disk(sp, &disk_sym);
-	bwrite(&disk_sym, NLIST_SIZE, bp);
+	/* Serialize the symbol big-endian (ND-500 target byte order) */
+	{
+		unsigned char symbuf[AOUT_NLIST_DISK_SIZE];
+		aout_pack_nlist(symbuf, &disk_sym);
+		bwrite((char *)symbuf, AOUT_NLIST_DISK_SIZE, bp);
+	}
 	sp->n_un.n_name = str;
 }
 
@@ -2506,8 +2570,13 @@ readhdr(loc)
 off_t loc;
 {
 
-	dseek(&text, loc, (long)sizeof(filhdr));
-	mget((short *)&filhdr, sizeof(filhdr), &text);
+	{
+		/* The a.out header is stored big-endian (ND-500 target order) */
+		unsigned char hdrbuf[AOUT_EXEC_DISK_SIZE];
+		dseek(&text, loc, (long)AOUT_EXEC_DISK_SIZE);
+		mget((char *)hdrbuf, AOUT_EXEC_DISK_SIZE, &text);
+		aout_unpack_exec(hdrbuf, &filhdr);
+	}
 	if (N_BADMAG(filhdr)){
 		if (filhdr.a_magic == OARMAG)
 			error(1, "old archive");

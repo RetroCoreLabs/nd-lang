@@ -20,8 +20,9 @@
 
 dom_file_type_t dom_detect_file_type(int fd)
 {
-    uint8_t header[16];
-    off_t orig_pos;
+    uint8_t header[32];
+    off_t orig_pos, fsize;
+    ssize_t n;
 
     /* Save current position */
     orig_pos = lseek(fd, 0, SEEK_CUR);
@@ -29,18 +30,23 @@ dom_file_type_t dom_detect_file_type(int fd)
         return DOM_FTYPE_UNKNOWN;
     }
 
-    /* Seek to beginning and read first 16 bytes */
+    /* File size, used for descriptor sanity-checking below */
+    fsize = lseek(fd, 0, SEEK_END);
+
+    /* Seek to beginning and read the header prefix (incl. the SEG program
+     * descriptor at 0x14/0x18) */
     if (lseek(fd, 0, SEEK_SET) < 0) {
         return DOM_FTYPE_UNKNOWN;
     }
 
-    if (read(fd, header, 16) != 16) {
-        lseek(fd, orig_pos, SEEK_SET);
-        return DOM_FTYPE_UNKNOWN;
-    }
+    n = read(fd, header, sizeof(header));
 
     /* Restore original position */
     lseek(fd, orig_pos, SEEK_SET);
+
+    if (n < 16) {
+        return DOM_FTYPE_UNKNOWN;
+    }
 
     /* Check flags byte at offset 0x06 */
     uint8_t flags = header[6];
@@ -53,9 +59,25 @@ dom_file_type_t dom_detect_file_type(int fd)
     /* Check if DOM or SEG based on IS_DOMAIN_FILE bit */
     if (flags & DOM_FLAG_IS_DOMAIN_FILE) {
         return DOM_FTYPE_DOM;
-    } else {
-        return DOM_FTYPE_SEG;
     }
+
+    /* SEG: the IS_ND500 flag byte alone is a weak signature and false-positives
+     * on non-linker ND-500 images - e.g. a SINTRAN in-memory segment carved
+     * from SEGFIL0, whose byte 6 (0xAA) has bit 7 set but which carries no
+     * linker header. Reject when the program descriptor (LB @0x14, SZ @0x18,
+     * big-endian) cannot fit inside the file; a genuine linker SEG file always
+     * has LB + SZ <= file size. Rejected files fall through to RAW disassembly. */
+    if (n >= 0x1c && fsize > 0) {
+        uint32_t prog_lb = dom_read32(header + 0x14);
+        uint32_t prog_sz = dom_read32(header + 0x18);
+        if ((uint64_t)prog_lb > (uint64_t)fsize ||
+            (uint64_t)prog_sz > (uint64_t)fsize ||
+            (uint64_t)prog_lb + (uint64_t)prog_sz > (uint64_t)fsize) {
+            return DOM_FTYPE_UNKNOWN;
+        }
+    }
+
+    return DOM_FTYPE_SEG;
 }
 
 /*============================================================================

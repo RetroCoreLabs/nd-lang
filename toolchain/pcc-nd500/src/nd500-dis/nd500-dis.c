@@ -104,110 +104,240 @@ typedef struct {
 } MonCallInfo;
 
 static const MonCallInfo mon_calls[] = {
-    /* Basic I/O */
-    {0x00, "0B",   "EXITT",   "Exit to monitor (terminate)"},
-    {0x01, "1B",   "INBT",    "Read byte from terminal"},
-    {0x02, "2B",   "OUTBT",   "Write byte to terminal"},
-    {0x03, "3B",   "EXIT",    "Exit from program"},
-    {0x04, "4B",   "LEAVE",   "Leave to monitor"},
-    {0x05, "5B",   "WAITF",   "Wait for operator"},
-    {0x06, "6B",   "TRACE",   "Trace mode control"},
-    {0x07, "7B",   "ERRMON",  "Set error monitor"},
-    {0x08, "10B",  "WRBK",    "Write block"},
-    {0x09, "11B",  "TIME",    "Get basic time"},
-    {0x0A, "12B",  "CMDBU",   "Set command buffer"},
-    {0x0B, "13B",  "CIBUF",   "Clear input buffer"},
-    {0x0C, "14B",  "COBUF",   "Clear output buffer"},
-    {0x0D, "15B",  "BRKMD",   "Break mode control"},
-    {0x0E, "16B",  "GTRM",    "Get terminal type"},
-    {0x0F, "17B",  "STRM",    "Set terminal type"},
-    /* File operations */
-    {0x21, "41B",  "OPEN",    "Open file (sequential)"},
-    {0x22, "42B",  "OPENA",   "Open file (random access)"},
-    {0x23, "43B",  "CLOSE",   "Close file"},
-    {0x24, "44B",  "SETPS",   "Set file position"},
-    {0x25, "45B",  "GETPS",   "Get file position"},
-    {0x26, "46B",  "SETBL",   "Set block size"},
-    {0x27, "47B",  "GETBL",   "Get block size"},
-    {0x28, "50B",  "CRALF",   "Create alphabetic file"},
-    {0x29, "51B",  "DELF",    "Delete file"},
-    {0x2A, "52B",  "ENTRF",   "Enter file"},
-    {0x2B, "53B",  "GETF",    "Get file information"},
-    {0x2C, "54B",  "SETF",    "Set file information"},
-    {0x2D, "55B",  "CRBIF",   "Create binary file"},
-    /* Read/Write */
-    {0x4C, "114B", "TUSED",   "Get time used"},
-    {0x4F, "117B", "RFILE",   "Read from file"},
-    {0x50, "120B", "WFILE",   "Write to file"},
-    {0x52, "122B", "RESRV",   "Reserve resource"},
-    {0x53, "123B", "RELES",   "Release resource"},
-    /* Current time */
-    {0x4B, "113B", "CLOCK",   "Get current time"},
-    {0x62, "142B", "ERMON",   "To error device"},
-    {0x63, "143B", "RSIO",    "Execution info"},
-    /* Memory/Segment */
-    {0x67, "147B", "CAMAC",   "CAMAC function"},
-    {0x6D, "155B", "GRFNC",   "Graphic function"},
-    {0x71, "161B", "INSTR",   "Input string"},
-    {0x75, "165B", "GETIR",   "Get interrupt registers"},
-    {0x77, "167B", "ATSEG",   "Attach segment"},
-    /* User functions */
-    {0x78, "170B", "USR0",    "User defined 0"},
-    {0x79, "171B", "USR1",    "User defined 1"},
-    {0x7A, "172B", "USR2",    "User defined 2"},
-    {0x7B, "173B", "USR3",    "User defined 3"},
-    {0x7C, "174B", "USR4",    "User defined 4"},
-    {0x7D, "175B", "USR5",    "User defined 5"},
-    {0x7E, "176B", "USR6",    "User defined 6"},
-    {0x7F, "177B", "USR7",    "User defined 7"},
-    /* Real-time */
-    {0x40, "100B", "STRTP",   "Start RT program"},
-    {0x41, "101B", "DLYST",   "Delay start"},
-    {0x42, "102B", "STTIM",   "Startup time"},
-    {0x43, "103B", "STINT",   "Startup interval"},
-    {0x44, "104B", "SUSPN",   "Suspend program"},
-    {0x45, "105B", "STOPP",   "Stop RT program"},
-    /* Device control */
-    {0x61, "141B", "DVCTR",   "Device control"},
-    {0x64, "144B", "DVFNC",   "Device function"},
-    /* More I/O */
-    {0x11, "21B",  "IN8BY",   "Input up to 8 bytes"},
-    {0x13, "23B",  "IN8B",    "Input 8 bytes"},
-    {0x16, "26B",  "GLBYT",   "Get last byte"},
-    {0x18, "30B",  "ECHOM",   "Echo mode control"},
-    {0x1A, "32B",  "RDBK",    "Read block"},
-    {0x32, "62B",  "RMAX",    "Get max bytes in file"},
-    {0x34, "64B",  "ERMSG",   "Error message"},
-    {0x3B, "73B",  "SMAX",    "Set max bytes in file"},
-    {0x3E, "76B",  "GFILE",   "Get file info"},
-    /* Extended file ops */
-    {0x90, "220B", "DOPEN",   "Direct open"},
-    {0x91, "221B", "CRALF",   "Create alphabetic file"},
-    {0x9D, "235B", "SCROP",   "Scratch open"},
-    {0xCF, "317B", "UECOM",   "Execute command"},
-    /* File info */
-    {0xAD, "255B", "PIOCF",   "PIOC function"},
-    {0xAE, "256B", "FNAME",   "Full file name"},
-    {0xB3, "263B", "GDVTP",   "Get device type"},
-    {0xB7, "267B", "TIMOT",   "Timeout"},
-    /* ROBJE - Read object entry */
-    {0x8D, "215B", "ROBJE",   "Read object entry"},
-    /* Extended MON calls (400B range - decimal 256+) */
-    {0x10A, "412B", "FSCNT",  "File as segment"},
-    {0x10B, "413B", "FSCDNT", "File not as segment"},
-    {0x112, "422B", "GSWSP",  "Get scratch segment"},
-    {0x140, "500B", "STAPR",  "Start process"},
-    {0x141, "501B", "STOPR",  "Stop process"},
-    {0x142, "502B", "SWIPR",  "Switch process"},
-    {0x143, "503B", "DVINST", "Input string from device"},
-    {0x144, "504B", "DVOUTS", "Output string to device"},
-    {0x145, "505B", "GTRAP",  "Get trap reason"},
-    {0x147, "507B", "SPRPR",  "Set process priority"},
-    {0x14C, "514B", "TMOUT",  "ND-500 timeout"},
-    /* Extended file info */
-    {0x0B2, "262B", "CPUST",  "Get system info"},
-    {0x0CA, "312B", "MOINF",  "Check MON call"},
-    {0x0D1, "321B", "UEADM",  "UE administrator"},
+    {0x0,   "0B",   "LEAVE",  "Terminates the program. Returns to SINTRAN III. Batch jobs continues"},
+    {0x1,   "1B",   "INBT",   "Reads one byte from a character device, e.g. a terminal or an opened"},
+    {0x2,   "2B",   "OUTBT",  "Writes one byte to a character device, e.g. a terminal or an opened"},
+    {0x3,   "3B",   "ECHOM",  "When you press a key on the terminal, a character is normally displa"},
+    {0x4,   "4B",   "BRKM",   "Sets the break characters for a terminal. Normally, a program waits"},
+    {0x5,   "5B",   "RDISK",  "Reads randomly from the scratch file. One block is transferred. Ther"},
+    {0x6,   "6B",   "WDISK",  "Writes randomly to the scratch file. One block is transferred. There"},
+    {0x7,   "7B",   "RPAGE",  "Reads randomly from a file. You read one block at a time. The file m"},
+    {0x8,   "10B",  "WPAGE",  "Writes randomly to a file. You write one block at a time. The file m"},
+    {0x9,   "11B",  "TIME",   "Time Gets the current internal time. The internal time is specified"},
+    {0xA,   "12B",  "SETCM",  "Transfers a string to the command buffer. The command buffer contain"},
+    {0xB,   "13B",  "CIBUF",  "Clears a device input buffer. Input from character devices, e.g. ter"},
+    {0xC,   "14B",  "COBUF",  "Clears a device output buffer. Output to character devices, e.g. ter"},
+    {0xE,   "16B",  "MGTTY",  "Gets the terminal type. The terminal type tells SINTRAN III how to h"},
+    {0xF,   "17B",  "MSTTY",  "Sets the type of a terminal. The terminal type tells SINTRAN III how"},
+    {0x11,  "21B",  "M8INB",  "See also In8Bytes, InByte, InString, In4x2Bytes, and Out8Bytes."},
+    {0x12,  "22B",  "M8OUT",  "Writes up to 8 characters to a device, e.g. a terminal or an interna"},
+    {0x13,  "23B",  "B8INB",  "Reads 8 bytes from a device. The input is fast, but the monitor call"},
+    {0x14,  "24B",  "B8OUT",  "Writes 8 bytes to a character device, e.g. a terminal. All 8 bytes a"},
+    {0x16,  "26B",  "LASTC",  "Gets the last character typed on a terminal. The monitor call can be"},
+    {0x17,  "27B",  "RTDSC",  "Reads an RT description. The RT description contains various informa"},
+    {0x18,  "30B",  "GETRT",  "Gets the address of the calling program's RT description. Background"},
+    {0x19,  "31B",  "EXIOX",  "Executes an IOX machine instruction. The IOX instruction handles the"},
+    {0x1A,  "32B",  "MSG",    "Writes a message to the user's terminal. This is convenient for erro"},
+    {0x1B,  "33B",  "ALTON",  "Switches page table. Each page table allows you to access 128 Kbyte"},
+    {0x1C,  "34B",  "ALTOFF", "Sets the alternative page table equal to the normal page table. All"},
+    {0x1D,  "35B",  "IOUT",   "Writes a number to the user's terminal. The number can be output as"},
+    {0x1E,  "36B",  "NOWT",   "Switches No Wait on and off. No Wait is useful for input from, and o"},
+    {0x1F,  "37B",  "AIRDW",  "Reads an analog to digital channel. ### PARAMETERS"},
+    {0x20,  "40B",  "SPCLO",  "Appends an opened file to a spooling queue. You specify a text to be"},
+    {0x21,  "41B",  "ROBJE",  "Gets information about an opened file. An object entry describes eac"},
+    {0x23,  "43B",  "CLOSE",  "Closes one or more files. Files must be opened before they are acces"},
+    {0x24,  "44B",  "RUSER",  "Gets information about a user. The user entry in the directory is re"},
+    {0x28,  "50B",  "OPEN",   "Opens a file. You cannot access a file before you open it. Specify w"},
+    {0x2A,  "52B",  "TERMO",  "Selects various terminal functions. You may stop output on full page"},
+    {0x2B,  "53B",  "RSEGM",  "Gets information about a segment in the ND-100. The monitor call ret"},
+    {0x2C,  "54B",  "MDLFI",  "Deletes a file. The pages of the file are released. - You must have"},
+    {0x2D,  "55B",  "RSQPE",  "Gets the next spooling queue entry, that is, the next file to be pri"},
+    {0x2E,  "56B",  "PASET",  "Sets information about a background program. Use GetUserParam to rea"},
+    {0x2F,  "57B",  "PAGEI",  "Gets information about why the last program terminated. There are 5"},
+    {0x30,  "60B",  "ND500Function", "ND-500 Monitor Function - The primary way ND-100 programs control th"},
+    {0x31,  "61B",  "FIXC5",  "Fixes or unfixes ND-100 segments to be used by the ND-500 Monitor. Y"},
+    {0x32,  "62B",  "RMAX",   "Gets the number of bytes in a file. Only the bytes containing data a"},
+    {0x33,  "63B",  "B41NW",  "Reads 8 bytes from a word-oriented or character-oriented device, e.g"},
+    {0x34,  "64B",  "ERMSG",  "Outputs a file system error message. Appendix A shows the messages c"},
+    {0x35,  "65B",  "QERMS",  "Displays a file system error message. Appendix A shows the messages"},
+    {0x36,  "66B",  "ISIZE",  "Gets the current number of bytes in the input buffer. Terminals and"},
+    {0x37,  "67B",  "OSIZE",  "Gets the number of free bytes in the output buffer (number of bytes"},
+    {0x38,  "70B",  "COMMND", "Executes a SINTRAN III command from a program. The program terminate"},
+    {0x39,  "71B",  "DESCF",  "The ESCAPE key on the terminal normally terminates a program. This i"},
+    {0x3A,  "72B",  "EESCF",  "Enables the ESCAPE key on the terminal. The ESCAPE key normally term"},
+    {0x3B,  "73B",  "SMAX",   "Sets the value of the maximum byte pointer in an opened file (i.e. t"},
+    {0x3C,  "74B",  "SETBT",  "Sets the next byte to be read or written in an opened mass-storage f"},
+    {0x3D,  "75B",  "REABT",  "Gets the number of the next byte to access in a file. The bytes in a"},
+    {0x3E,  "76B",  "SETBS",  "Sets the block size of an opened file. Monitor calls which read rand"},
+    {0x3F,  "77B",  "SETBL",  "Sets the next block to be read or written in an opened file. You may"},
+    {0x40,  "100B", "RT",     "Starts an RT program. The program is moved to the execution queue. I"},
+    {0x41,  "101B", "SET",    "Starts an RT program after a specified time. The RT program is put i"},
+    {0x42,  "102B", "ABSET",  "Starts an RT program at a specified time of the day. The RT program"},
+    {0x43,  "103B", "INTV",   "Prepares an RT program for periodic execution. The interval between"},
+    {0x44,  "104B", "HOLD",   "Suspends the execution of your program for a given time. The executi"},
+    {0x45,  "105B", "ABORT",  "Stops an RT program. It is removed from the time or execution queue."},
+    {0x46,  "106B", "CONCT",  "StartOnInterrupt connects an RT program to interrupts from a device."},
+    {0x47,  "107B", "DSCNT",  "StartOnInterrupt connects an RT program to interrupts from a device."},
+    {0x48,  "110B", "PRIOR",  "Sets the priority of an RT program. RT programs may be given priorit"},
+    {0x49,  "111B", "UPDAT",  "Gives new values to the computer's clock and calendar. If the comput"},
+    {0x4A,  "112B", "CLADJ",  "Sets the computer's clock (i.e. the current system time) forward or"},
+    {0x4B,  "113B", "CLOCK",  "Gets the current system time and date. - The current system time is"},
+    {0x4C,  "114B", "TUSED",  "Gets the time you have used the CPU since you logged in. In batch jo"},
+    {0x4D,  "115B", "FIX",    "Place a segment in physical memory. Its pages will no longer be swap"},
+    {0x4E,  "116B", "UNFIX",  "Releases a fixed segment and removes it from the Page Index Table (P"},
+    {0x4F,  "117B", "RFILE",  "Reads any number of bytes from a file. The read operation must start"},
+    {0x50,  "120B", "WFILE",  "Writes any number of bytes to a file. The read operation must start"},
+    {0x51,  "121B", "WAITF",  "Checks that a data transfer to or from a mass-storage file is comple"},
+    {0x52,  "122B", "RESRV",  "Reserves a device or file for your program only. You release it with"},
+    {0x53,  "123B", "RELES",  "Releases a reserved device or file. The resource can then be used by"},
+    {0x54,  "124B", "PRSRV",  "Reserves a device for an RT program other than that which is calling"},
+    {0x55,  "125B", "PRLRS",  "Releases a device reserved by an RT program other than that which is"},
+    {0x56,  "126B", "DSET",   "Sets an RT program to start after a given period. It is then moved f"},
+    {0x57,  "127B", "DABST",  "Starts an RT program at a specific time. The time is given in basic"},
+    {0x58,  "130B", "DINTV",  "Prepares an RT program for periodic execution. The interval between"},
+    {0x59,  "131B", "ABSTR",  "Transfers data between physical memory and a mass-storage device, e."},
+    {0x5A,  "132B", "MCALL",  "Calls a routine on another segment in the ND-100. You can divide an"},
+    {0x5B,  "133B", "MEXIT",  "Exchanges one or both current segments. Commonly used to return afte"},
+    {0x5C,  "134B", "RTEXT",  "Terminates the calling RT or background program. Releases all reserv"},
+    {0x5D,  "135B", "RTWT",   "Sets the RT program in a waiting state. It is restarted by StartRTPr"},
+    {0x5E,  "136B", "RTON",   "RTON RT programs cannot be started after DisableRTStart has been exe"},
+    {0x5F,  "137B", "RTOFF",  "Disables start of RT programs. No RT program can be started before E"},
+    {0x60,  "140B", "WHDEV",  "Checks that a device is not reserved. If it is reserved, you will re"},
+    {0x61,  "141B", "IOSET",  "Sets control information for a character device, e.g. a terminal or"},
+    {0x62,  "142B", "ERMON",  "Outputs a user-defined, real-time error. The error message is output"},
+    {0x63,  "143B", "RSIO",   "Gets information about the execution of the calling program. You are"},
+    {0x64,  "144B", "MAGTP",  "Performs various operations on floppy disks, magnetic tapes, Versate"},
+    {0x66,  "146B", "IPRIV",  "Executes a privileged machine instruction on the ND-100. Privileged"},
+    {0x67,  "147B", "CAMAC",  "Operates the CAMAC, i.e. executes the NAF register. CAMAC is a stand"},
+    {0x68,  "150B", "GL",     "Read the CAMAC GL (Graded LAM - /'look at me/') register or the last"},
+    {0x69,  "151B", "GRTDA",  "Gets the address of an RT description. You specify the name of the R"},
+    {0x6A,  "152B", "GRTNA",  "Gets the name of an RT program. You specify the RT description addre"},
+    {0x6B,  "153B", "IOXN",   "Executes a single IOX instruction for CAMAC. See under CAMACFunction"},
+    {0x6C,  "154B", "ASSIG",  "Assigns a graded LAM in the CAMAC identification table to a logical"},
+    {0x6D,  "155B", "GRAPH",  "Executes various functions on a graphic peripheral, such as a NORDCO"},
+    {0x6F,  "157B", "ENTSG",  "Enters a routine as a direct task or as a device driver, and /'remem"},
+    {0x70,  "160B", "FIXC",   "Places a segment in physical memory. Its pages will no longer be swa"},
+    {0x71,  "161B", "INSTR",  "Reads a string of characters from a peripheral device, e.g. a termin"},
+    {0x72,  "162B", "OUTST",  "Writes a string of characters to a peripheral file, e.g., a terminal"},
+    {0x74,  "164B", "WSEG",   "Saves a segment in the ND-100. All pages in physical memory which ha"},
+    {0x75,  "165B", "DIW",    "Reads the device interface registers."},
+    {0x77,  "167B", "REENT",  "Attaches a reentrant segment to your two current segments. The addre"},
+    {0x78,  "170B", "US0",    "User-defined monitor call. You can implement up to 8 monitor calls y"},
+    {0x79,  "171B", "US1",    "User-defined monitor call. You can implement up to 8 monitor calls y"},
+    {0x7A,  "172B", "US2",    "User-defined monitor call. You can implement up to 8 monitor calls y"},
+    {0x7B,  "173B", "US3",    "User-defined monitor call. You can implement up to 8 monitor calls y"},
+    {0x7C,  "174B", "US4",    "User-defined monitor call. You can implement up to 8 monitor calls y"},
+    {0x7D,  "175B", "US5",    "User-defined monitor call. You can implement up to 8 monitor calls y"},
+    {0x7E,  "176B", "US6",    "User-defined monitor call. You can implement up to 8 monitor calls y"},
+    {0x7F,  "177B", "US7",    "User-defined monitor call. You can implement up to 8 monitor calls y"},
+    {0x80,  "200B", "XMSG",   "Performs various data communication functions. All types of programs"},
+    {0x81,  "201B", "MHDLC",  "Performs various HDLC functions. A HDLC is a high-level data link to"},
+    {0x86,  "206B", "EDTRM",  "Switches termination handling on and off."},
+    {0x87,  "207B", "RERRP",  "Gets information about the last real-time error. The monitor call re"},
+    {0x8A,  "212B", "SREEN",  "Connects a reentrant segment to your two current segments. All modif"},
+    {0x8B,  "213B", "MUIDI",  "Gets a directory index and a user index. You have to specify a direc"},
+    {0x8C,  "214B", "GUSNA",  "Gets the name of a user. The user may be on a remote computer if the"},
+    {0x8D,  "215B", "DROBJ",  "Gets information about a file. An object entry describes each file."},
+    {0x8E,  "216B", "DWOBJ",  "Changes the description of a file. An object entry describes each fi"},
+    {0x8F,  "217B", "GUIOI",  "Gets the directory index, the user index, and the object index of a"},
+    {0x90,  "220B", "DOPEN",  "Opens a file. Files must be opened before they can be accessed. For"},
+    {0x91,  "221B", "CRALF",  "Creates a file. The file may be indexed, contiguous, or allocated. M"},
+    {0x92,  "222B", "GBSIZ",  "Gets the size of your address area. Your address area may consist of"},
+    {0x97,  "227B", "MSDAE",  "You can terminate most programs with the ESCAPE key. A LOCAL key has"},
+    {0x98,  "230B", "MGDAE",  "Gets ESCAPE and LOCAL characters. You can terminate most programs wi"},
+    {0x99,  "231B", "EXPFI",  "Expands the file size. You use this monitor call to increase the siz"},
+    {0x9A,  "232B", "MRNFI",  "See also @RENAME-FILE."},
+    {0x9B,  "233B", "STEFI",  "Defines a file to store information temporarily. The file can be rea"},
+    {0x9C,  "234B", "SPEFI",  "Defines a peripheral file, e.g. a printer. You connect a file name t"},
+    {0x9D,  "235B", "SCROP",  "Opens a file as a scratch file. A maximum of 64 pages of the file is"},
+    {0x9E,  "236B", "SPERD",  "Sets a file permanently open. The file is not closed by CloseFile wi"},
+    {0x9F,  "237B", "SFACC",  "Sets the access protection for a file. You should specify the access"},
+    {0xA0,  "240B", "APSPE",  "Prints a file. The printer has a queue of files waiting to be output"},
+    {0xA1,  "241B", "SUSCN",  "Switches the user name you are logged in under. The command is simil"},
+    {0xA2,  "242B", "RUSCN",  "Switches back to the user name you were logged in under before NewUs"},
+    {0xA3,  "243B", "FDINA",  "Gets directory index and name index. The name index identifies the d"},
+    {0xA4,  "244B", "GDIEN",  "Gets information about a directory. The directory entry is returned."},
+    {0xA5,  "245B", "GNAEN",  "Gets information about devices, e.g. disks and floppy disks. The mon"},
+    {0xA6,  "246B", "REDIR",  "Reserves a directory for special use. The directory must be entered."},
+    {0xA7,  "247B", "RLDIR",  "Releases a directory. The directory must have been reserved with Res"},
+    {0xA8,  "250B", "FDFDI",  "Gets the user?s default directory. The directory index and the user"},
+    {0xA9,  "251B", "COPAG",  "Copies file pages between two opened files. One of the files may be"},
+    {0xAA,  "252B", "BCLOS",  "Closes a file. The version number and the last date accessed are unc"},
+    {0xAB,  "253B", "CRALN",  "Creates new versions of a file. You may create new versions for both"},
+    {0xAC,  "254B", "GERDV",  "Gets the logical device number of the error device. The error device"},
+    {0xAD,  "255B", "PIOCM",  "PIOC is a programmable input and output processor primarily used in"},
+    {0xAE,  "256B", "DEABF",  "Returns a complete file name from an abbreviated one. The directory,"},
+    {0xAF,  "257B", "FOPEN",  "Gets information about an open file. You specify the file name. The"},
+    {0xB2,  "262B", "CPUST",  "Gets various system information. The system number, the CPU type, th"},
+    {0xB3,  "263B", "GDEVT",  "Gets the device type, e.g. terminal, floppy disk, mass-storage file,"},
+    {0xB7,  "267B", "TMOUT",  "Suspends the execution of your program for a given time. The executi"},
+    {0xB8,  "270B", "RDPAG",  "Reads one or more directory pages. Any page can be read. - The direc"},
+    {0xB9,  "271B", "WDPAG",  "Writes to one or more pages in a directory. Any page can be written"},
+    {0xBA,  "272B", "DELPG",  "Deletes pages from a file. Pages between two page numbers are remove"},
+    {0xBB,  "273B", "MGFIL",  "Gets the name of a file. You specify the directory index, the user i"},
+    {0xBC,  "274B", "FOBJN",  "Gets the directory index, the user index, and the object index of a"},
+    {0xBD,  "275B", "STRFI",  "Defines the file name to be used for terminals. This is normally `TE"},
+    {0xBE,  "276B", "ELOFU",  "You may log in on remote computers through the COSMOS data network."},
+    {0xBF,  "277B", "DLOFU",  "You may log in on remote computers through the COSMOS data network."},
+    {0xC0,  "300B", "EUSEL",  "Enables user-defined escape handling. When the ESCAPE key is pressed"},
+    {0xC1,  "301B", "DUSEL",  "Disables user-defined escape handling. The ESCAPE key terminates the"},
+    {0xC2,  "302B", "ELON",   "Enables delayed escape and local functions for your terminal. The ES"},
+    {0xC3,  "303B", "ELOFF",  "Delays the escape and local functions for your terminal. Then the ES"},
+    {0xC6,  "306B", "GTMOD",  "Gets the terminal mode. The terminal mode tells how the terminal fun"},
+    {0xC7,  "307B", "TNOWAI", "Switches No Wait on and off. No Wait is useful for input from, and o"},
+    {0xC8,  "310B", "TBIN8",  "Reads 8 bytes from a device, e.g., a terminal. The monitor call appl"},
+    {0xC9,  "311B", "WDIEN",  "Changes the information about a directory. The complete contents of"},
+    {0xCA,  "312B", "MOINF",  "Some monitor calls are optional or only available in later versions"},
+    {0xCB,  "313B", "IBRISZ", "Gets information about an input buffer. The current number of bytes"},
+    {0xCC,  "314B", "SRUSI",  "Sets default values for COSMOS remote file access. You can specify t"},
+    {0xCD,  "315B", "MLAMU",  "Performs various functions on the LAMU system. A LAMU is a logically"},
+    {0xCE,  "316B", "SRLMO",  "Switches remote file access on and off. The COSMOS network allows yo"},
+    {0xCF,  "317B", "UECOM",  "Executes a SINTRAN III command. Specify the command name and the par"},
+    {0xD1,  "321B", "UEADM",  "DEPRECATED: This MON call is no longer supported."},
+    {0xD2,  "322B", "GSGNO",  "Gets the number of a segment in the ND-100. You specify the segment"},
+    {0xD3,  "323B", "SPLRE",  "Used to build multisegment programs in the ND-100. It is mainly for"},
+    {0xD4,  "324B", "OCTIO",  "Performs various functions on an old Octobus (earlier than version 3"},
+    {0xD5,  "325B", "MBECH",  "Controls echo of input and output if the program is executed in a ba"},
+    {0xD6,  "326B", "MLOGI",  "Logs in a user on a terminal and starts a subsystem."},
+    {0xD7,  "327B", "FSMTY",  "Multifunction monitor call to make sure that an uncontrolled system"},
+    {0xD8,  "330B", "TERST",  "Gets information about a terminal. The user logged in, the time logg"},
+    {0xDA,  "332B", "TREPP",  "Gets information about a terminal line. You may also enable programs"},
+    {0xDB,  "333B", "UDMA",   "Various DMA functions for Direct Memory Access operations. Function"},
+    {0xDC,  "334B", "GETXM",  "Gets a SINTRAN III error message text. Appendix A shows the messages"},
+    {0xDD,  "335B", "EXABS",  "Transfers data between physical memory and a mass-storage device, e."},
+    {0xDE,  "336B", "IOMTY",  "This I/O multifunction monitor call is used to change the attributes"},
+    {0xDF,  "337B", "SPCHG",  "Changes the segment and the page table your program uses. The monito"},
+    {0xE0,  "340B", "RSREC",  "Used to read the system record into a buffer."},
+    {0xE1,  "341B", "SGMTY",  "This is a multifunction monitor call used to change the active segme"},
+    {0x100, "400B", "MACROE", "Terminates the program and sets an error code. The error code can be"},
+    {0x101, "401B", "DIASS",  "Disassembles one machine instruction on the ND-500. Output is the in"},
+    {0x102, "402B", "RFLAG",  "ND-100 and ND-500 programs may communicate through two 32-bit flag a"},
+    {0x103, "403B", "WFLAG",  "ND-100 and ND-500 programs may communicate through two 32-bit flag a"},
+    {0x104, "404B", "IOFIX",  "Fixes an address area in a domain in physical memory. The memory are"},
+    {0x105, "405B", "USTRK",  "Switches user-defined escape handling on and off. The user-defined e"},
+    {0x106, "406B", "RWRTC",  "Reads from or writes to RT common from an ND-500 program. RT common"},
+    {0x108, "410B", "FIXMEM", "Fixes a logical segment (either whole or in part) of a user's domain"},
+    {0x109, "411B", "UNFIXM", "Releases a fixed segment in your domain from physical memory. A fixe"},
+    {0x10A, "412B", "FSCNT",  "Connects a file as a segment to your domain. You can then access the"},
+    {0x10B, "413B", "FSCDNT", "Disconnects a file as a segment in your domain. FileAsSegment allows"},
+    {0x10C, "414B", "BCNAF",  "Special CAMAC function on the ND-500. (Same as mon 156 TRACB.)"},
+    {0x10D, "415B", "BCNAF1", "Special CAMAC monitor call for the ND-500. (Same as mon 176 - user-d"},
+    {0x10E, "416B", "WSEGN",  "Writes all modified pages of a segment back to the disk. - Not allow"},
+    {0x10F, "417B", "MXPISG", "Sets the maximum number of pages a segment may have in physical memo"},
+    {0x110, "420B", "GRBLK",  "SwitchUserBreak allows you to save the registers when you terminate"},
+    {0x111, "421B", "GASGM",  "Gets the name of the segments in your domain. A 2048 byte buffer is"},
+    {0x112, "422B", "GSWSP",  "Connects an empty data segment to the user's domain and reserves spa"},
+    {0x113, "423B", "CAPCOP", "Copies a capability for a segment. The segment itself is also copied"},
+    {0x114, "424B", "CAPCLE", "Clears a capability. A capability describes each logical segment in"},
+    {0x115, "425B", "SPRNAM", "Defines a new name for your process. - Process names may be up to 16"},
+    {0x116, "426B", "GPRNAM", "Gets the number of a process in the ND-500. You specify the process"},
+    {0x117, "427B", "GPRNME", "Gets the name and number of your own process in the ND-500. You get"},
+    {0x118, "430B", "ADR100", "Translates an ND-500 logical address to an ND-100 physical address."},
+    {0x119, "431B", "MWAITF", "Checks that a data transfer to or from a mass-storage file is comple"},
+    {0x11D, "435B", "PRT",    "Forces a programmed trap to occur in another ND-500 process. The tra"},
+    {0x11E, "436B", "5PASET", "Sets information about an ND-500 program. Use GetND500Param to read"},
+    {0x11F, "437B", "5PAGET", "Gets information about why the last ND-500 program terminated. There"},
+    {0x120, "440B", "AT5SGM", "Maps a logical ND-500 data segment onto shared ND-100/ND-500(0) phys"},
+    {0x140, "500B", "STARTP", "Starts a process in the ND-500. You identify the process with the pr"},
+    {0x141, "501B", "STOPPR", "Sets the current process in a wait state. StartProcess restarts the"},
+    {0x142, "502B", "SWITCHP", "Sets the current process in a wait state. Restarts another process."},
+    {0x143, "503B", "DVINST", "Reads a string from a device, e.g. a terminal or an opened file. Thi"},
+    {0x144, "504B", "DVOUTS", "Writes a string to a device, e.g. a terminal or an opened file. - Th"},
+    {0x145, "505B", "GERRCOD", "Gets the error code from the swapper process. This is only relevant"},
+    {0x146, "506B", "5SIBMO", "Services a SIBAS-server request coming from the ND-500. Validates th"},
+    {0x147, "507B", "SPRIO",  "Sets the priority for a process in the ND-500. The priorities vary f"},
+    {0x148, "510B", "SWMC",   "Monitor call to the ND-500 swapper. Packs a swapper trap/function co"},
+    {0x14C, "514B", "5TMOUT", "Suspends the execution of an ND-500 program for a given time. The ex"},
     {0, NULL, NULL, NULL}  /* Sentinel */
 };
 
@@ -385,13 +515,26 @@ int read_symbols(int fd, struct exec *hdr) {
         free(nlist_table);
         return -1;
     }
-    
+
+    /* Records are stored big-endian on disk; unpack each in place */
+    for (int i = 0; i < nsyms; i++) {
+        struct nlist_ondisk tmp;
+        aout_unpack_nlist((unsigned char *)nlist_table + i * AOUT_NLIST_DISK_SIZE, &tmp);
+        nlist_table[i] = tmp;
+    }
+
     /* Read string table */
     char *string_table = NULL;
     uint32_t str_size = 0;
     
     lseek(fd, N_STROFF(*hdr), SEEK_SET);
-    if (read(fd, &str_size, sizeof(str_size)) == sizeof(str_size) && str_size > 4) {
+    {
+        /* String table size prefix is stored big-endian (target order) */
+        unsigned char szbuf[4];
+        if (read(fd, szbuf, sizeof(szbuf)) == (ssize_t)sizeof(szbuf))
+            str_size = aout_be_get32(szbuf);
+    }
+    if (str_size > 4) {
         string_table = malloc(str_size);
         if (string_table) {
             lseek(fd, N_STROFF(*hdr), SEEK_SET);
@@ -522,7 +665,14 @@ int read_relocations(int fd, struct exec *hdr) {
         free(reloc_table);
         return -1;
     }
-    
+
+    /* Records are stored big-endian on disk; unpack each in place */
+    for (int i = 0; i < nrelocs; i++) {
+        struct relocation_info tmp;
+        aout_unpack_reloc((unsigned char *)reloc_table + i * AOUT_RELOC_DISK_SIZE, &tmp);
+        reloc_table[i] = tmp;
+    }
+
     /* Allocate relocation array */
     text_relocations = malloc(nrelocs * sizeof(Relocation));
     if (!text_relocations) {
@@ -637,12 +787,16 @@ FileType detect_file_type(int fd) {
         return FTYPE_SEG;
     }
 
-    /* Try to read a.out header */
+    /* Try to read a.out header (stored big-endian, ND-500 target order) */
     lseek(fd, 0, SEEK_SET);
-    if (read(fd, &hdr, sizeof(hdr)) != sizeof(hdr)) {
-        /* Can't read header, assume raw binary */
-        lseek(fd, 0, SEEK_SET);
-        return FTYPE_RAW;
+    {
+        unsigned char hdrbuf[AOUT_EXEC_DISK_SIZE];
+        if (read(fd, hdrbuf, sizeof(hdrbuf)) != (ssize_t)sizeof(hdrbuf)) {
+            /* Can't read header, assume raw binary */
+            lseek(fd, 0, SEEK_SET);
+            return FTYPE_RAW;
+        }
+        aout_unpack_exec(hdrbuf, &hdr);
     }
 
     /* Check for valid a.out magic */
@@ -1396,7 +1550,14 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
         /* Check if first operand is a direct operand (branch displacement or call address) */
         int is_direct = (instr->direct_operand_mask & 1) != 0;
 
-        if (is_direct && num_operands > 0) {
+        /* CALLG takes its target as a GENERAL operand, so it has no direct
+         * operand and the test above misses it. When the general operand is a
+         * word constant (address code 0CFH) the constant IS the subroutine
+         * address, exactly as for CALL - and that is the form the ND LINKER
+         * uses for its monitor calls. Handle it alongside the direct case. */
+        int is_callg = (strcmp(instr->mnemonic, "callg") == 0);
+
+        if ((is_direct || is_callg) && num_operands > 0) {
             /* Determine if this is PC-relative (branch) or absolute (call) */
             int is_pc_relative = (strcmp(instr->mnemonic, "call") != 0 &&
                                 strcmp(instr->mnemonic, "callg") != 0);
@@ -1425,6 +1586,17 @@ int disassemble_instruction(uint8_t *code, size_t code_size, size_t start_offset
                 if (found_target) {
                     /* Calculate PC-relative target */
                     target = (uint32_t)((int32_t)start_offset + (int32_t)(offset - start_offset) + disp);
+                }
+            } else if (is_callg) {
+                /* CALLG: an address-code byte precedes the operand data.
+                 * Only a word constant (0CFH) names the routine directly; every
+                 * other mode supplies a pointer to fetch the routine address
+                 * from at run time, so there is no static target to report. */
+                size_t ac_offset = start_offset + (is_long_opcode ? 2 : 1);
+                if (ac_offset < code_size && code[ac_offset] == 0xCF &&
+                    ac_offset + 4 < code_size) {
+                    target = read_dword(code, ac_offset + 1);
+                    found_target = 1;
                 }
             } else {
                 /* Absolute address (call): target is in first operand */
@@ -2176,12 +2348,16 @@ int main(int argc, char *argv[]) {
         return 0;
     }
 
-    /* a.out format file */
-    if (read(fd, &hdr, sizeof(hdr)) != sizeof(hdr)) {
-        fprintf(stderr, "Error: Cannot read header\n");
-        close(fd);
-        if (output_fp != stdout) fclose(output_fp);
-        return 1;
+    /* a.out format file (header stored big-endian, ND-500 target order) */
+    {
+        unsigned char hdrbuf[AOUT_EXEC_DISK_SIZE];
+        if (read(fd, hdrbuf, sizeof(hdrbuf)) != (ssize_t)sizeof(hdrbuf)) {
+            fprintf(stderr, "Error: Cannot read header\n");
+            close(fd);
+            if (output_fp != stdout) fclose(output_fp);
+            return 1;
+        }
+        aout_unpack_exec(hdrbuf, &hdr);
     }
 
     if (N_BADMAG(hdr)) {
@@ -2225,10 +2401,9 @@ int main(int argc, char *argv[]) {
             fprintf(output_fp, "; All symbols resolved\n");
             if (hdr.a_entry != 0) {
                 fprintf(output_fp, "; Entry Point:  0x%x\n", hdr.a_entry);
-                /* Use entry point as default start offset if not explicitly set by user */
-                if (!start_offset_set) {
-                    start_offset = hdr.a_entry;
-                }
+                /* Report the entry point but still disassemble the ENTIRE text
+                 * segment from the text base (offset 0); do not skip the bytes
+                 * before the entry. */
             }
         } else {
             fprintf(output_fp, "\n");

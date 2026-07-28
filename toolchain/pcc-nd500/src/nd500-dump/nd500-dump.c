@@ -40,7 +40,7 @@ int show_unresolved = 0;
 /* Display header information */
 void dump_header(int fd, struct exec *hdr) {
     printf("=== A.OUT HEADER ===\n");
-    printf("Magic number:   0x%04lx  %s\n", hdr->a_magic, aout_magic_name(hdr->a_magic));
+    printf("Magic number:   0x%04lx  %s\n", (unsigned long)hdr->a_magic, aout_magic_name(hdr->a_magic));
 
     /* Detect and display file type using shared library */
     aout_file_type_t file_type = aout_detect_file_type(fd, hdr);
@@ -136,20 +136,26 @@ void dump_symbols(int fd, struct exec *hdr) {
         return;
     }
     for (i = 0; i < nsyms; i++) {
-        symbols[i].n_un.n_strx = symbols_disk[i].n_strx;
-        symbols[i].n_type = symbols_disk[i].n_type;
-        symbols[i].n_other = symbols_disk[i].n_other;
-        symbols[i].n_desc = symbols_disk[i].n_desc;
-        symbols[i].n_value = symbols_disk[i].n_value;
+        struct nlist_ondisk ds;
+        aout_unpack_nlist((unsigned char *)symbols_disk + i * AOUT_NLIST_DISK_SIZE, &ds);
+        symbols[i].n_un.n_strx = ds.n_strx;
+        symbols[i].n_type = ds.n_type;
+        symbols[i].n_other = ds.n_other;
+        symbols[i].n_desc = ds.n_desc;
+        symbols[i].n_value = ds.n_value;
     }
     free(symbols_disk);
-    
-    /* Read string table */
+
+    /* Read string table size prefix (stored big-endian, target order) */
     lseek(fd, N_STROFF(*hdr), SEEK_SET);
-    if (read(fd, &strsize, sizeof(strsize)) != sizeof(strsize)) {
-        fprintf(stderr, "Error: Cannot read string table size\n");
-        free(symbols);
-        return;
+    {
+        unsigned char szbuf[4];
+        if (read(fd, szbuf, sizeof(szbuf)) != (ssize_t)sizeof(szbuf)) {
+            fprintf(stderr, "Error: Cannot read string table size\n");
+            free(symbols);
+            return;
+        }
+        strsize = (int)aout_be_get32(szbuf);
     }
     
     strings = malloc(strsize);
@@ -235,20 +241,26 @@ void dump_unresolved_symbols(int fd, struct exec *hdr) {
         return;
     }
     for (i = 0; i < nsyms; i++) {
-        symbols[i].n_un.n_strx = symbols_disk[i].n_strx;
-        symbols[i].n_type = symbols_disk[i].n_type;
-        symbols[i].n_other = symbols_disk[i].n_other;
-        symbols[i].n_desc = symbols_disk[i].n_desc;
-        symbols[i].n_value = symbols_disk[i].n_value;
+        struct nlist_ondisk ds;
+        aout_unpack_nlist((unsigned char *)symbols_disk + i * AOUT_NLIST_DISK_SIZE, &ds);
+        symbols[i].n_un.n_strx = ds.n_strx;
+        symbols[i].n_type = ds.n_type;
+        symbols[i].n_other = ds.n_other;
+        symbols[i].n_desc = ds.n_desc;
+        symbols[i].n_value = ds.n_value;
     }
     free(symbols_disk);
 
-    /* Read string table */
+    /* Read string table size prefix (stored big-endian, target order) */
     lseek(fd, N_STROFF(*hdr), SEEK_SET);
-    if (read(fd, &strsize, sizeof(strsize)) != sizeof(strsize)) {
-        fprintf(stderr, "Error: Cannot read string table size\n");
-        free(symbols);
-        return;
+    {
+        unsigned char szbuf[4];
+        if (read(fd, szbuf, sizeof(szbuf)) != (ssize_t)sizeof(szbuf)) {
+            fprintf(stderr, "Error: Cannot read string table size\n");
+            free(symbols);
+            return;
+        }
+        strsize = (int)aout_be_get32(szbuf);
     }
 
     strings = malloc(strsize);
@@ -374,7 +386,14 @@ void dump_reloc(int fd, struct exec *hdr) {
             free(reloc);
             return;
         }
-        
+
+        /* Records are stored big-endian on disk; unpack each in place */
+        for (i = 0; i < nreloc; i++) {
+            struct relocation_info tmp;
+            aout_unpack_reloc((unsigned char *)reloc + i * AOUT_RELOC_DISK_SIZE, &tmp);
+            reloc[i] = tmp;
+        }
+
         printf("\nText Relocations: %d entries\n", nreloc);
         printf("%-10s %-10s %-8s %-8s %-8s\n", "Address", "Symbol", "PCrel", "Length", "Extern");
         printf("%-10s %-10s %-8s %-8s %-8s\n", "-------", "------", "-----", "------", "------");
@@ -408,7 +427,14 @@ void dump_reloc(int fd, struct exec *hdr) {
             free(reloc);
             return;
         }
-        
+
+        /* Records are stored big-endian on disk; unpack each in place */
+        for (i = 0; i < nreloc; i++) {
+            struct relocation_info tmp;
+            aout_unpack_reloc((unsigned char *)reloc + i * AOUT_RELOC_DISK_SIZE, &tmp);
+            reloc[i] = tmp;
+        }
+
         printf("\nData Relocations: %d entries\n", nreloc);
         printf("%-10s %-10s %-8s %-8s %-8s\n", "Address", "Symbol", "PCrel", "Length", "Extern");
         printf("%-10s %-10s %-8s %-8s %-8s\n", "-------", "------", "-----", "------", "------");
@@ -474,11 +500,16 @@ void dump_strings(int fd, struct exec *hdr) {
     int strsize, pos;
     
     lseek(fd, N_STROFF(*hdr), SEEK_SET);
-    if (read(fd, &strsize, sizeof(strsize)) != sizeof(strsize)) {
-        fprintf(stderr, "Error: Cannot read string table size\n");
-        return;
+    {
+        /* String table size prefix is stored big-endian (target order) */
+        unsigned char szbuf[4];
+        if (read(fd, szbuf, sizeof(szbuf)) != (ssize_t)sizeof(szbuf)) {
+            fprintf(stderr, "Error: Cannot read string table size\n");
+            return;
+        }
+        strsize = (int)aout_be_get32(szbuf);
     }
-    
+
     strings = malloc(strsize);
     if (!strings) {
         fprintf(stderr, "Error: Cannot allocate memory for strings\n");
@@ -573,17 +604,21 @@ int main(int argc, char *argv[]) {
         return 1;
     }
     
-    /* Read header */
-    if (read(fd, &hdr, sizeof(hdr)) != sizeof(hdr)) {
-        fprintf(stderr, "Error: Cannot read a.out header from '%s'\n", filename);
-        close(fd);
-        return 1;
+    /* Read header (stored big-endian, ND-500 target byte order) */
+    {
+        unsigned char hdrbuf[AOUT_EXEC_DISK_SIZE];
+        if (read(fd, hdrbuf, sizeof(hdrbuf)) != (ssize_t)sizeof(hdrbuf)) {
+            fprintf(stderr, "Error: Cannot read a.out header from '%s'\n", filename);
+            close(fd);
+            return 1;
+        }
+        aout_unpack_exec(hdrbuf, &hdr);
     }
     
     /* Validate magic number */
     if (N_BADMAG(hdr)) {
-        fprintf(stderr, "Error: '%s' is not a valid a.out file (bad magic: 0x%04lx)\n", 
-                filename, hdr.a_magic);
+        fprintf(stderr, "Error: '%s' is not a valid a.out file (bad magic: 0x%04lx)\n",
+                filename, (unsigned long)hdr.a_magic);
         close(fd);
         return 1;
     }

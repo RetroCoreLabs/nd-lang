@@ -59,25 +59,27 @@ int aout_has_relocations(const struct exec *hdr) {
 }
 
 int aout_has_undefined_externals(int fd, const struct exec *hdr) {
-    struct nlist *symbols;
+    unsigned char *raw;
     int nsyms, i;
     int has_undef = 0;
+    off_t saved_pos;
 
     if (hdr->a_syms == 0) {
         return 0;  /* No symbols = no undefined externals */
     }
 
-    nsyms = hdr->a_syms / sizeof(struct nlist);
-    symbols = malloc(hdr->a_syms);
-    if (!symbols) {
+    /* On-disk symbol records are a fixed 12 bytes each (big-endian). */
+    nsyms = hdr->a_syms / AOUT_NLIST_DISK_SIZE;
+    raw = malloc(hdr->a_syms);
+    if (!raw) {
         return 0;  /* Can't tell, assume no undefined */
     }
 
     /* Save current position and read symbol table */
-    off_t saved_pos = lseek(fd, 0, SEEK_CUR);
+    saved_pos = lseek(fd, 0, SEEK_CUR);
     lseek(fd, N_SYMOFF(*hdr), SEEK_SET);
-    if (read(fd, symbols, hdr->a_syms) != (ssize_t)hdr->a_syms) {
-        free(symbols);
+    if (read(fd, raw, hdr->a_syms) != (ssize_t)hdr->a_syms) {
+        free(raw);
         lseek(fd, saved_pos, SEEK_SET);
         return 0;
     }
@@ -85,8 +87,11 @@ int aout_has_undefined_externals(int fd, const struct exec *hdr) {
 
     /* Check for ANY undefined external symbols (including common symbols) */
     for (i = 0; i < nsyms; i++) {
-        unsigned char type = symbols[i].n_type & N_TYPE;
-        if (type == N_UNDF && (symbols[i].n_type & N_EXT)) {
+        struct nlist_ondisk ds;
+        unsigned char type;
+        aout_unpack_nlist(raw + i * AOUT_NLIST_DISK_SIZE, &ds);
+        type = ds.n_type & N_TYPE;
+        if (type == N_UNDF && (ds.n_type & N_EXT)) {
             /* Found UNDF|EXT symbol - could be:
              * - True undefined external (n_value == 0)
              * - Common symbol (n_value != 0, size for BSS allocation)
@@ -96,7 +101,7 @@ int aout_has_undefined_externals(int fd, const struct exec *hdr) {
         }
     }
 
-    free(symbols);
+    free(raw);
     return has_undef;
 }
 
@@ -125,7 +130,9 @@ const char *aout_file_type_name(aout_file_type_t type) {
 
 aout_symbol_table_t *aout_read_symbol_table(int fd, const struct exec *hdr) {
     aout_symbol_table_t *symtab;
+    unsigned char *raw;
     int strsize;
+    int i;
 
     if (hdr->a_syms == 0) {
         return NULL;  /* No symbol table */
@@ -138,29 +145,52 @@ aout_symbol_table_t *aout_read_symbol_table(int fd, const struct exec *hdr) {
     }
     memset(symtab, 0, sizeof(aout_symbol_table_t));
 
-    /* Calculate symbol count */
-    symtab->count = hdr->a_syms / sizeof(struct nlist);
+    /* Calculate symbol count - on-disk records are a fixed 12 bytes each */
+    symtab->count = hdr->a_syms / AOUT_NLIST_DISK_SIZE;
 
-    /* Allocate and read symbol table */
-    symtab->symbols = malloc(hdr->a_syms);
-    if (!symtab->symbols) {
+    /* Read raw on-disk symbol bytes (big-endian) */
+    raw = malloc(hdr->a_syms);
+    if (!raw) {
         free(symtab);
         return NULL;
     }
 
     lseek(fd, N_SYMOFF(*hdr), SEEK_SET);
-    if (read(fd, symtab->symbols, hdr->a_syms) != (ssize_t)hdr->a_syms) {
-        free(symtab->symbols);
+    if (read(fd, raw, hdr->a_syms) != (ssize_t)hdr->a_syms) {
+        free(raw);
         free(symtab);
         return NULL;
     }
 
-    /* Read string table */
-    lseek(fd, N_STROFF(*hdr), SEEK_SET);
-    if (read(fd, &strsize, sizeof(strsize)) != sizeof(strsize)) {
-        free(symtab->symbols);
+    /* Allocate in-memory symbol array and unpack each big-endian record */
+    symtab->symbols = malloc(symtab->count * sizeof(struct nlist));
+    if (!symtab->symbols) {
+        free(raw);
         free(symtab);
         return NULL;
+    }
+    for (i = 0; i < symtab->count; i++) {
+        struct nlist_ondisk ds;
+        aout_unpack_nlist(raw + i * AOUT_NLIST_DISK_SIZE, &ds);
+        symtab->symbols[i].n_un.n_strx = ds.n_strx;
+        symtab->symbols[i].n_type = ds.n_type;
+        symtab->symbols[i].n_other = ds.n_other;
+        symtab->symbols[i].n_desc = ds.n_desc;
+        symtab->symbols[i].n_value = ds.n_value;
+        symtab->symbols[i].n_hash = 0;
+    }
+    free(raw);
+
+    /* Read string table size prefix (stored big-endian, target order) */
+    lseek(fd, N_STROFF(*hdr), SEEK_SET);
+    {
+        unsigned char szbuf[4];
+        if (read(fd, szbuf, sizeof(szbuf)) != (ssize_t)sizeof(szbuf)) {
+            free(symtab->symbols);
+            free(symtab);
+            return NULL;
+        }
+        strsize = (int)aout_be_get32(szbuf);
     }
 
     symtab->string_size = strsize;
@@ -282,7 +312,7 @@ aout_reloc_table_t *aout_read_text_relocations(int fd, const struct exec *hdr) {
     }
     memset(reloctab, 0, sizeof(aout_reloc_table_t));
 
-    reloctab->count = hdr->a_trsize / sizeof(struct relocation_info);
+    reloctab->count = hdr->a_trsize / AOUT_RELOC_DISK_SIZE;
     reloctab->relocations = malloc(hdr->a_trsize);
     if (!reloctab->relocations) {
         free(reloctab);
@@ -295,6 +325,17 @@ aout_reloc_table_t *aout_read_text_relocations(int fd, const struct exec *hdr) {
         free(reloctab->relocations);
         free(reloctab);
         return NULL;
+    }
+
+    /* Records are stored big-endian on disk; unpack each in place */
+    {
+        int i;
+        unsigned char *rawr = (unsigned char *)reloctab->relocations;
+        for (i = 0; i < reloctab->count; i++) {
+            struct relocation_info tmp;
+            aout_unpack_reloc(rawr + i * AOUT_RELOC_DISK_SIZE, &tmp);
+            reloctab->relocations[i] = tmp;
+        }
     }
 
     return reloctab;
@@ -313,7 +354,7 @@ aout_reloc_table_t *aout_read_data_relocations(int fd, const struct exec *hdr) {
     }
     memset(reloctab, 0, sizeof(aout_reloc_table_t));
 
-    reloctab->count = hdr->a_drsize / sizeof(struct relocation_info);
+    reloctab->count = hdr->a_drsize / AOUT_RELOC_DISK_SIZE;
     reloctab->relocations = malloc(hdr->a_drsize);
     if (!reloctab->relocations) {
         free(reloctab);
@@ -326,6 +367,17 @@ aout_reloc_table_t *aout_read_data_relocations(int fd, const struct exec *hdr) {
         free(reloctab->relocations);
         free(reloctab);
         return NULL;
+    }
+
+    /* Records are stored big-endian on disk; unpack each in place */
+    {
+        int i;
+        unsigned char *rawr = (unsigned char *)reloctab->relocations;
+        for (i = 0; i < reloctab->count; i++) {
+            struct relocation_info tmp;
+            aout_unpack_reloc(rawr + i * AOUT_RELOC_DISK_SIZE, &tmp);
+            reloctab->relocations[i] = tmp;
+        }
     }
 
     return reloctab;
@@ -347,9 +399,14 @@ int aout_valid_magic(const struct exec *hdr) {
 }
 
 int aout_read_header(int fd, struct exec *hdr) {
-    if (read(fd, hdr, sizeof(*hdr)) != sizeof(*hdr)) {
+    unsigned char buf[AOUT_EXEC_DISK_SIZE];
+
+    if (read(fd, buf, sizeof(buf)) != (ssize_t)sizeof(buf)) {
         return -1;
     }
+
+    /* The a.out header is stored big-endian (ND-500 target order) */
+    aout_unpack_exec(buf, hdr);
 
     if (!aout_valid_magic(hdr)) {
         return -1;

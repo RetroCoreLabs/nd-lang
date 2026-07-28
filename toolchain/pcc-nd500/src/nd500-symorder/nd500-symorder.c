@@ -49,7 +49,7 @@ static void show_usage(const char *progname);
 
 /* Global state */
 struct nlist order[SPACE];
-struct nlist nl1, nl2;
+struct nlist_ondisk nl1, nl2;	/* on-disk symbol records (12 bytes, big-endian) */
 struct exec exec;
 FILE *strf;
 off_t sa, ss;
@@ -117,8 +117,16 @@ main(int argc, char *argv[])
 		exit(1);
 	}
 
-	/* Read and validate a.out header */
-	if ((fread(&exec, sizeof exec, 1, f)) != 1 || N_BADMAG(exec)) {
+	/* Read and validate a.out header (stored big-endian, target order) */
+	{
+		unsigned char hdrbuf[AOUT_EXEC_DISK_SIZE];
+		if (fread(hdrbuf, AOUT_EXEC_DISK_SIZE, 1, f) != 1) {
+			fprintf(stderr, "nd500-symorder: %s: bad format\n", argv[2]);
+			exit(1);
+		}
+		aout_unpack_exec(hdrbuf, &exec);
+	}
+	if (N_BADMAG(exec)) {
 		fprintf(stderr, "nd500-symorder: %s: bad format\n", argv[2]);
 		exit(1);
 	}
@@ -144,21 +152,25 @@ main(int argc, char *argv[])
 	/* Main reordering loop */
 repeat:
 	while (n && symfound < nsym) {
-		/* Read symbol table entry */
-		if (fread(&nl1, sizeof nl1, 1, f) != 1) {
-			fprintf(stderr, "nd500-symorder: short file ");
-			perror(argv[2]);
-			exit(1);
+		/* Read symbol table entry (12-byte big-endian on-disk record) */
+		{
+			unsigned char symbuf[AOUT_NLIST_DISK_SIZE];
+			if (fread(symbuf, AOUT_NLIST_DISK_SIZE, 1, f) != 1) {
+				fprintf(stderr, "nd500-symorder: short file ");
+				perror(argv[2]);
+				exit(1);
+			}
+			aout_unpack_nlist(symbuf, &nl1);
 		}
-		na += sizeof nl1;
-		n -= sizeof nl1;
+		na += AOUT_NLIST_DISK_SIZE;
+		n -= AOUT_NLIST_DISK_SIZE;
 
 		/* Skip undefined symbols and STAB debug symbols */
-		if (nl1.n_un.n_strx == 0 || nl1.n_type & N_STAB)
+		if (nl1.n_strx == 0 || nl1.n_type & N_STAB)
 			continue;
 
 		/* Read symbol name from string table */
-		fseek(strf, ss + nl1.n_un.n_strx, 0);
+		fseek(strf, ss + nl1.n_strx, 0);
 		if (fread(asym, maxlen + 1, 1, strf) != 1) {
 			/* Don't fail on partial read at end of string table */
 			asym[0] = 0;
@@ -184,27 +196,39 @@ repeat:
 			symfound++;
 
 			/* Calculate target position for this symbol */
-			i = (sa + (j * sizeof nl1));
+			i = (sa + (j * AOUT_NLIST_DISK_SIZE));
 
 			/* Read symbol currently at target position */
 			fseek(f, i, 0);
-			if (fread(&nl2, sizeof nl2, 1, f) != 1) {
-				fprintf(stderr, "nd500-symorder: read error on 2nd symbol\n");
-				exit(1);
+			{
+				unsigned char symbuf[AOUT_NLIST_DISK_SIZE];
+				if (fread(symbuf, AOUT_NLIST_DISK_SIZE, 1, f) != 1) {
+					fprintf(stderr, "nd500-symorder: read error on 2nd symbol\n");
+					exit(1);
+				}
+				aout_unpack_nlist(symbuf, &nl2);
 			}
 
-			/* Write current symbol to target position */
+			/* Write current symbol to target position (repack big-endian) */
 			lseek(o, i, 0);
-			if (write(o, &nl1, sizeof nl1) == -1) {
-				perror("nd500-symorder: write1");
-				exit(1);
+			{
+				unsigned char symbuf[AOUT_NLIST_DISK_SIZE];
+				aout_pack_nlist(symbuf, &nl1);
+				if (write(o, symbuf, AOUT_NLIST_DISK_SIZE) == -1) {
+					perror("nd500-symorder: write1");
+					exit(1);
+				}
 			}
 
-			/* Write target symbol to current position */
-			lseek(o, na - sizeof nl1, 0);
-			if (write(o, &nl2, sizeof nl2) == -1) {
-				perror("nd500-symorder: write2");
-				exit(1);
+			/* Write target symbol to current position (repack big-endian) */
+			lseek(o, na - AOUT_NLIST_DISK_SIZE, 0);
+			{
+				unsigned char symbuf[AOUT_NLIST_DISK_SIZE];
+				aout_pack_nlist(symbuf, &nl2);
+				if (write(o, symbuf, AOUT_NLIST_DISK_SIZE) == -1) {
+					perror("nd500-symorder: write2");
+					exit(1);
+				}
 			}
 
 			/* Reopen files to ensure consistency */
@@ -220,8 +244,8 @@ repeat:
 			}
 
 			/* Reset position and continue from where we left off */
-			na -= sizeof(nl1);
-			n += sizeof(nl1);
+			na -= AOUT_NLIST_DISK_SIZE;
+			n += AOUT_NLIST_DISK_SIZE;
 			fseek(f, na, 0);
 			goto repeat;
 
