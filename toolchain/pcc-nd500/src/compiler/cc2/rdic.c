@@ -464,6 +464,33 @@ genswitch( p, n ) register struct sw *p; {
 	register CONSZ j, range;
 	register dlab, swlab;
 
+	/* Normalize the case values to the TARGET's signed 32-bit form and re-sort.
+	 *
+	 * Pass 1 sorts the cases with CONSZ (host long, 64-bit on a modern host), so
+	 * a target constant like 0x80067409 - which is NEGATIVE as a 32-bit int -
+	 * arrives as a large positive value sorted ABOVE the 0x4xxxxxxx cases. The
+	 * comparisons emitted here and by walkheap() are the target's SIGNED 32-bit
+	 * tests ("if >"), so ordering and tests disagreed and the binary search took
+	 * the wrong branch for every such case. Real-world symptom: the NDIX kernel's
+	 * ttioctl() switch mis-dispatched every ioctl whose command carries IOC_IN
+	 * (0x8.......) and fell through to "default: ENOTTY", so TIOCGETP/gtty failed
+	 * on a perfectly good tty - no shell prompt, isatty()==0, ls -l crashing.
+	 * Re-establishing the agreement here fixes the direct-jump range test, the
+	 * heap layout and the comparisons in one place. */
+	for( i=1; i<=n; ++i ){
+		CONSZ v = p[i].sval & 0xFFFFFFFF;
+		if( v & 0x80000000 ) v -= 0x100000000;
+		p[i].sval = v;
+		}
+	for( i=2; i<=n; ++i ){		/* insertion sort: n is small, keeps value/label paired */
+		struct sw tmp;
+		register int k;
+		tmp = p[i];
+		for( k=i-1; k>=1 && p[k].sval > tmp.sval; --k )
+			p[k+1] = p[k];
+		p[k+1] = tmp;
+		}
+
 	range = p[n].sval-p[1].sval;
 
 	if( range>0 && range <= 3*n && n>=4 ){ /* implement a direct switch */
@@ -637,7 +664,11 @@ walkheap(start, limit)
 
 
 	if( start > limit ) return;
-	output("\tw1 comp $%d\n",  heapsw[start].sval);
+	/* CONFMT, not %d: sval is CONSZ (long) and passing it to %d truncates
+	 * through varargs on a 64-bit host. */
+	output("\tw1 comp $");
+	output(CONFMT, heapsw[start].sval);
+	output("\n");
 	output("\tif = go L%d:h\n", heapsw[start].slab);
 	if( (2*start) > limit ) {
 		output(TJMPLABN, heapsw[0].slab);
