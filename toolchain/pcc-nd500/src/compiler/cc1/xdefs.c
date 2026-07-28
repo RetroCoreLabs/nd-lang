@@ -5,9 +5,9 @@
 
 /*	communication between lexical routines	*/
 
-char	ftitle[100] = "\"\"";   	/* title of the file */
+char	ftitle[1024] = "\"\"";   	/* title of the file */
 # ifdef DBX
-char	ititle[100] = "";		/* title of initial file */
+char	ititle[1024] = "";		/* title of initial file */
 # endif DBX
 int	lineno;		/* line number of the input file */
 

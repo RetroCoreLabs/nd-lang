@@ -1193,8 +1193,10 @@ lxtitle(){
 		lineno = val;
 		lxget( ' ', LEXWS );
 		if( (c=getc(fp)) != '\n' ){
-			for( cp=ftitle; c!='\n'; c=getc(fp),++cp ){
-				*cp = (char)c;
+			/* bound the copy: ftitle[1024]; an over-long path used to
+			   run past the buffer into adjacent globals (tmpname) */
+			for( cp=ftitle; c!='\n'; c=getc(fp) ){
+				if( cp < &ftitle[1023] ) *cp++ = (char)c;
 				}
 			*cp = '\0';
 #ifdef DBX

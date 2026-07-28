@@ -66,7 +66,7 @@ static char *sccs_id = "@(#)reader.c	3.1(NDIX 1.1)	88/08/24" ;
 # include "messages.h"
 # else ONEPASS
 char	*prog_name;
-char	filename[100] = "" ;	/* the name of the source file */
+char	filename[1024] = "" ;	/* the name of the source file */
 int	ftnno = 0 ;		/* number of current function */
 int	lineno = 0 ;	/* line no. in source file */
 int	language = 0 ;	/* source language */
@@ -348,8 +348,10 @@ mainp2( argc, argv ) char *argv[]; {
 
 	case EXPR:  /* expression */
 		lineno = rdin( 10 );
-		for( cp=filename; (*cp=(char)getc( fp )) != '\n'; ++cp )
-			/* VOID, reads filename */ ;
+		/* bound the copy: filename[1024]; an over-long path used to
+		   run past the buffer into adjacent globals */
+		for( cp=filename; (c=getc( fp )) != '\n'; )
+			if( cp < &filename[1023] ) *cp++ = (char)c;
 		*cp = '\0';
 		if( lflag ) lineid( lineno, filename );
 
