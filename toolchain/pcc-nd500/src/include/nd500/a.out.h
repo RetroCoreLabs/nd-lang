@@ -55,11 +55,15 @@ struct exec {
     ((x).a_magic != OMAGIC && (x).a_magic != NMAGIC && \
      (x).a_magic != ZMAGIC && (x).a_magic != IMAGIC)
 
-/* Text segment file offset  
- * NOTE: NDIX-C assembler writes text immediately after header for all formats
- * The 2048 offset is only used by the linker for final executables
- */
-#define N_TXTOFF(x) sizeof(struct exec)
+/* Text segment file offset.
+ * ZMAGIC (0413, demand-paged executables) places text at the first NBPG
+ * (2048-byte) page boundary: the NDIX kernel maps text pages directly from
+ * file pages starting at page 1 (sys/vm_pt.c vgetvm -> vinifod(...,bn=1,...)
+ * with CLBYTES=2048) and data at page 1+btoc(tsize).  Everything else
+ * (IMAGIC/OMAGIC objects) keeps text immediately after the 32-byte header. */
+#define AOUT_PAGSIZ 2048
+#define N_TXTOFF(x) \
+    ((x).a_magic == ZMAGIC ? AOUT_PAGSIZ : (uint32_t)sizeof(struct exec))
 
 /* Symbol table file offset */
 #define N_SYMOFF(x) \

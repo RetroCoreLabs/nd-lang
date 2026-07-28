@@ -1396,15 +1396,25 @@ setupout()
 		bwrite((char *)hdrbuf, AOUT_EXEC_DISK_SIZE, tout);
 	}
 	/*
-	 * This toolchain places the text segment immediately after the 32-byte
-	 * header for every format (see N_TXTOFF in nd500/a.out.h); all readers
-	 * (nd500-dump, nd500-dis, the nd500x loader, and N_SYMOFF below) rely on
-	 * that.  The historical ZMAGIC "reopen text at pagesize" behavior wrote
-	 * the code to file offset 2048 while N_SYMOFF still assumed it began at
-	 * sizeof(exec), leaving the code mislaid and overlapping the symbol
-	 * table.  Keep text contiguous with the header so the layout is
-	 * self-consistent.
+	 * Text file offset is magic-dependent (N_TXTOFF in nd500/a.out.h):
+	 * ZMAGIC demand-paged executables place text at the first 2048-byte
+	 * page boundary - the NDIX kernel maps text pages from file pages
+	 * starting at page 1 (vinifod bn=1) and data at page 1+btoc(tsize) -
+	 * while IMAGIC keeps text right after the 32-byte header.  Pad the
+	 * gap between the header and the ZMAGIC text with zeros so the text
+	 * stream lands at N_TXTOFF; N_SYMOFF uses the same macro so all
+	 * readers stay consistent.
 	 */
+	{
+		uint32_t txtoff = N_TXTOFF(filhdr);
+		uint32_t gap = txtoff - AOUT_EXEC_DISK_SIZE;
+		while (gap > 0) {
+			static char zpad[256];
+			uint32_t n = gap > sizeof(zpad) ? sizeof(zpad) : gap;
+			bwrite(zpad, n, tout);
+			gap -= n;
+		}
+	}
 	wroff = N_TXTOFF(filhdr) + filhdr.a_text;
 	outb(&dout, filhdr.a_data);
 	if (rflag) {
