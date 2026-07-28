@@ -13,7 +13,7 @@ INSTALL_BINDIR ?= $(PREFIX)/bin
 # Export for sub-makes
 export PREFIX TOOLPREFIX
 
-.PHONY: all libaout libdom compiler assembler linker tools nd500-dump nd500-dis nd500-opcodes nd500-splitseg nd500-symorder clean install uninstall test help
+.PHONY: all libaout libdom compiler assembler linker tools nd500-dump nd500-dis nd500-opcodes nd500-splitseg nd500-symorder nd500-mkfs nd500-mkproto clean install uninstall test help
 
 # Build everything
 all: libaout compiler assembler linker tools
@@ -55,7 +55,7 @@ linker:
 # Note: nd500-dis depends on nd500-opcodes (generates nd500_instructions.h)
 # Note: nd500-dump depends on libaout
 # Note: nd500-dis depends on libaout and libdom
-tools: libaout libdom nd500-dump nd500-opcodes nd500-dis nd500-splitseg nd500-symorder nd500-gentest
+tools: libaout libdom nd500-dump nd500-opcodes nd500-dis nd500-splitseg nd500-symorder nd500-gentest nd500-mkfs nd500-mkproto
 
 nd500-dump: libaout
 	@echo "Building nd500-dump..."
@@ -87,6 +87,16 @@ nd500-gentest:
 	@$(MAKE) -C src/nd500-gentest
 	@echo "✓ nd500-gentest built and installed to bin/"
 
+nd500-mkfs:
+	@echo "Building nd500-mkfs..."
+	@$(MAKE) -C src/nd500-mkfs
+	@echo "✓ nd500-mkfs built and installed to bin/"
+
+nd500-mkproto:
+	@echo "Building nd500-mkproto..."
+	@$(MAKE) -C src/nd500-mkproto
+	@echo "✓ nd500-mkproto built and installed to bin/"
+
 # Install to system (requires sudo for /usr/local)
 install: all
 	@echo "Installing to $(INSTALL_BINDIR)..."
@@ -102,8 +112,10 @@ install: all
 	@install -m 755 bin/$(TOOLPREFIX)opcodes $(INSTALL_BINDIR)/
 	@install -m 755 bin/$(TOOLPREFIX)splitseg $(INSTALL_BINDIR)/
 	@install -m 755 bin/$(TOOLPREFIX)symorder $(INSTALL_BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)mkfs $(INSTALL_BINDIR)/
+	@install -m 755 bin/$(TOOLPREFIX)mkproto $(INSTALL_BINDIR)/
 	@echo "✓ Installed to $(INSTALL_BINDIR)/"
-	@echo "  $(TOOLPREFIX){cc,cc1,cc2,cpp,as,ld,dump,dis,opcodes,splitseg,symorder}"
+	@echo "  $(TOOLPREFIX){cc,cc1,cc2,cpp,as,ld,dump,dis,opcodes,splitseg,symorder,mkfs,mkproto}"
 
 # Uninstall from system
 uninstall:
@@ -119,6 +131,8 @@ uninstall:
 	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)opcodes
 	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)splitseg
 	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)symorder
+	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)mkfs
+	@rm -f $(INSTALL_BINDIR)/$(TOOLPREFIX)mkproto
 	@echo "✓ Uninstalled"
 
 # Run tests
@@ -140,6 +154,8 @@ clean:
 	@$(MAKE) -C src/nd500-splitseg clean
 	@$(MAKE) -C src/nd500-symorder clean
 	@$(MAKE) -C src/nd500-gentest clean
+	@$(MAKE) -C src/nd500-mkfs clean
+	@$(MAKE) -C src/nd500-mkproto clean
 	@$(MAKE) -C tests/tools clean
 	@echo "✓ Clean complete"
 
