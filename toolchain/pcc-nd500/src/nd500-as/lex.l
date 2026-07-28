@@ -2,7 +2,7 @@ DECD	[0-9]
 HEXD	[0-9a-fA-F]
 OCTD	[0-7]
 EXP	[eE][+-]?{DECD}+
-STRING	\"[^"]*\"		/* Simplified - see rule definition */
+STRING	\"[^"]*\"		/* first-quote match; \" continuation in the action */
 ID	[_A-Za-z][_A-Za-z0-9]*
 SPC	[ \t\014]
 ACOND	"="|"><"|">"|"<"|">="|"<="|">>"|">>="|"<<"|"<<="
@@ -448,35 +448,7 @@ addr	{
 	return (FLOATNUM);
 	}
 
-{STRING}	{
-/* STRING has been simplified and coding has been expanded to cope with '\"'. */
-			if (yytext[yyleng-2] == '\\')
-			{
-				/*
-				 * check for odd number of '\' chars.
-				 */
-				int bsindex, bscount = 1;
-				bsindex = yyleng-2;
-				while ( --bsindex && yytext[bsindex] == '\\' )
-					++bscount;
-				if ( bscount & 0x1 )
-				{
-					yyless(yyleng-1); yymore();
-				}
-				else
-				{
-					yytext[yyleng-1] = '\0';
-					yylval.str = savename(&yytext[1]);
-					return(STRING);
-				}
-			}
-			else
-			{
-				yytext[yyleng-1] = '\0';
-				yylval.str = savename(&yytext[1]);
-				return(STRING);
-			}
-		}
+
 
 ".ABORT"	{
 	iflag = 0;

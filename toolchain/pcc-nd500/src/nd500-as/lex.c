@@ -517,32 +517,33 @@ case 59:
 break;
 case 60:
 	/* Simplified - see rule definition */	{
-/* STRING has been simplified and coding has been expanded to cope with '\"'. */
-			if (yytext[yyleng-2] == '\\')
+/* The AT&T pattern stops at the FIRST '"'. If that quote was ESCAPED (odd
+ * number of preceding backslashes), continue consuming with input() until
+ * the real closing quote. The old yyless(yyleng-1);yymore() continuation
+ * cannot work with the modern compat stubs (yyless only truncates yytext,
+ * nothing is pushed back), so any \" inside a string was a fatal syntax
+ * error. Escape sequences pass through RAW for the downstream .asciz
+ * processing, exactly as a single-match string does. */
 			{
-				/*
-				 * check for odd number of '\' chars.
-				 */
-				int bsindex, bscount = 1;
-				bsindex = yyleng-2;
-				while ( --bsindex && yytext[bsindex] == '\\' )
-					++bscount;
-				if ( bscount & 0x1 )
-				{
-					yyless(yyleng-1); yymore();
+			static char sbuf[4096];
+			int slen = 0, i, bs, c = '"';
+			for (i = 1; i < yyleng - 1 && slen < (int)sizeof(sbuf) - 1; i++)
+				sbuf[slen++] = yytext[i];
+			bs = 0; i = slen; while (i > 0 && sbuf[i-1] == '\\') { bs++; i--; }
+			while (bs & 1) {   /* matched close-quote was escaped */
+				if (slen < (int)sizeof(sbuf) - 1) sbuf[slen++] = '"';
+				for (;;) {
+					c = input();
+					if (c <= 0 || c == '\n') { yyerror("unterminated string"); break; }
+					if (c == '"') break;
+					if (slen < (int)sizeof(sbuf) - 1) sbuf[slen++] = (char)c;
 				}
-				else
-				{
-					yytext[yyleng-1] = '\0';
-					yylval.str = savename(&yytext[1]);
-					return(STRING);
-				}
+				if (c != '"') break;
+				bs = 0; i = slen; while (i > 0 && sbuf[i-1] == '\\') { bs++; i--; }
 			}
-			else
-			{
-				yytext[yyleng-1] = '\0';
-				yylval.str = savename(&yytext[1]);
-				return(STRING);
+			sbuf[slen] = '\0';
+			yylval.str = savename(sbuf);
+			return(STRING);
 			}
 		}
 break;
