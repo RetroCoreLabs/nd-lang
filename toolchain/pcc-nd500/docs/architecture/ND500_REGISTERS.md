@@ -149,13 +149,13 @@ For double-precision (64-bit) operations, accumulators and extensions are **pair
 ```
 Double Register D1 (64 bits):
 ┌─────────────────┬─────────────────┐
-│  E1 (high 32)   │  A1 (low 32)    │
+│  A1 (high 32)   │  E1 (low 32)    │
 └─────────────────┴─────────────────┘
   Bits 63-32        Bits 31-0
 
 Double Register D2:
 ┌─────────────────┬─────────────────┐
-│  E2 (high 32)   │  A2 (low 32)    │
+│  A2 (high 32)   │  E2 (low 32)    │
 └─────────────────┴─────────────────┘
 
 (and so on for D3, D4)
@@ -165,10 +165,10 @@ Double Register D2:
 
 | Accumulator (32-bit) | Extension (32-bit) | Single (32-bit) | Double (64-bit) |
 |----------------------|--------------------|-----------------|-----------------|
-| **A1** | **E1** | **F1** (uses A1) | **D1** (A1+E1 pair) |
-| **A2** | **E2** | **F2** (uses A2) | **D2** (A2+E2 pair) |
-| **A3** | **E3** | **F3** (uses A3) | **D3** (A3+E3 pair) |
-| **A4** | **E4** | **F4** (uses A4) | **D4** (A4+E4 pair) |
+| **A1** | **E1** | **F1** (= A1) | **D1** (A1 high : E1 low) |
+| **A2** | **E2** | **F2** (= A2) | **D2** (A2 high : E2 low) |
+| **A3** | **E3** | **F3** (= A3) | **D3** (A3 high : E3 low) |
+| **A4** | **E4** | **F4** (= A4) | **D4** (A4 high : E4 low) |
 
 ### How Float Registers Work
 
