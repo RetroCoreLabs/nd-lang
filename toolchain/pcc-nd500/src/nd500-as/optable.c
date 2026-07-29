@@ -12,6 +12,7 @@ static char *sccsid = "@(#) optable.c 3.1 87/12/15\n";
 #endif	/* lint */
 
 
+#include <stdlib.h>
 #include "literals.h"
 #include "structs.h"
 #include "externals.h"
@@ -26,6 +27,20 @@ static struct pdop__parsed_operand *curr_op = NULL;
 
 static int op_count = 0; 	/* number of operands encountered */
 static int op_rep_count;	/* number of repeating operands still to come */
+/* Operand-emission tracing, left over from the O_SS / lit_add investigation.
+ * It fired for every operand of every instruction, so a single assembly buried
+ * the real output in thousands of lines. Kept because that code is fiddly, but
+ * silent unless ND500AS_DEBUG is set in the environment. */
+static int as_opdbg(void)
+{
+	static int on = -1;
+	if (on < 0) {
+		char *e = getenv("ND500AS_DEBUG");
+		on = (e && e[0] && e[0] != '0') ? 1 : 0;
+	}
+	return on;
+}
+
 static unsigned int prefixes = 0;	/* [O_ALT] + [O_DESC + rn] */
 
 zops()
@@ -942,15 +957,17 @@ ops_out()
 	/* ------------------ Output Data Part ------------------- */
 
 	i = op->sz >> 1;	/* This gives 0 if O_SS, but is fixed later */
-	fprintf(stderr, "[DEBUG] ops_out: op->eval=%d op->expr=%p op->sz=0x%x op->mask=0x%x\n",
-		op->eval, op->expr, op->sz, op->mask);
+	if (as_opdbg())
+		fprintf(stderr, "[DEBUG] ops_out: op->eval=%d op->expr=%p op->sz=0x%x op->mask=0x%x\n",
+			op->eval, op->expr, op->sz, op->mask);
 	if (op->eval && op->expr) {
 	    /*
 	     * If the Data Part is a 6-bit (:s) non-Constant,
 	     * the address code will be the top 2 bits.
 	     */
 	    if (op->sz == O_SS) {
-		fprintf(stderr, "[DEBUG] O_SS detected! value before=%d\n", op->expr->x.num.value.i);
+		if (as_opdbg())
+			fprintf(stderr, "[DEBUG] O_SS detected! value before=%d\n", op->expr->x.num.value.i);
 		/*
 		 * The displacement must become a word displacement.
 		 */
@@ -964,18 +981,22 @@ ops_out()
 		/* ------ OR in the address code (top 2 bits) ------ */
 		op->expr->x.num.value.i |=
 			op_code [prbit(op->mask >> N_DPLS)] [OC_S];
-		fprintf(stderr, "[DEBUG] O_SS value after OR=%d (0x%x)\n",
-			op->expr->x.num.value.i, op->expr->x.num.value.i);
+		if (as_opdbg())
+			fprintf(stderr, "[DEBUG] O_SS value after OR=%d (0x%x)\n",
+				op->expr->x.num.value.i, op->expr->x.num.value.i);
 	    }
-	    fprintf(stderr, "[DEBUG] Calling lit_add with i=%d\n", i);
+	    if (as_opdbg())
+		fprintf(stderr, "[DEBUG] Calling lit_add with i=%d\n", i);
 	    lit_add (if_nr, i, v_str_cvt (op->dptype, i, &(op->expr->x.num)));
 	    INC_SEG(C_SEG,i);
 
 	} else if (op->expr) {
-	    fprintf(stderr, "[DEBUG] Taking else branch (put_expr)\n");
+	    if (as_opdbg())
+		fprintf(stderr, "[DEBUG] Taking else branch (put_expr)\n");
 	    put_expr (if_nr, op->expr, op->dptype, i, op->maybe_pcrel);
 	} else {
-	    fprintf(stderr, "[DEBUG] NO EXPR! Skipping output\n");
+	    if (as_opdbg())
+		fprintf(stderr, "[DEBUG] NO EXPR! Skipping output\n");
 	}
 	clr_to_xnode(op->expr);
     }
