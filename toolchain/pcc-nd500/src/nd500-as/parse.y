@@ -971,25 +971,38 @@ _expr :
 	}
     |	INTNUM
 	{
+	    /* num_node's 4th parameter is a "union uval" passed BY VALUE and
+	     * there is no prototype (K&R).  Handing it a bare int/double lets
+	     * the caller and callee disagree about where the argument lives:
+	     * on the SysV AMD64 ABI the union classifies INTEGER (its int
+	     * member wins the merge) and travels in a general register, while
+	     * a bare double travels in xmm0 - so every .double/.float in the
+	     * source assembled to garbage.  Always build the union first. */
+	    union uval uv;
+	    uv.i = $1;
 #	    ifdef DEBUG
 	    TRACE("_expr",17,"0x%x", $1);
 #	    endif
-	    $$ = num_node (N_ABS, NULL, T_S_INT, $1);
+	    $$ = num_node (N_ABS, NULL, T_S_INT, uv);
 	}
     |	FLOATNUM
 	{
+	    union uval uv;
+	    uv.d = $1;			/* see the INTNUM note above */
 #	    ifdef DEBUG
 	    TRACE("_expr",18,"%e", $1);
 #	    endif
-	    $$ = num_node(N_ABS, NULL, T_DOUBLE, $1);
+	    $$ = num_node(N_ABS, NULL, T_DOUBLE, uv);
 	}
     |	BIGNUM
 	{
+	    union uval uv;
+	    uv.i = 0;			/* see the INTNUM note above */
 #	    ifdef DEBUG
 	    TRACE("_expr",19,"bad bignum 0x%x %x", $1.high, $1.low);
 #	    endif
 	    yyerror("number is too large for expression");
-	    $$ = num_node(N_ABS, NULL, T_S_INT, 0);
+	    $$ = num_node(N_ABS, NULL, T_S_INT, uv);
 	}
 
 _esize :

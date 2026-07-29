@@ -800,8 +800,14 @@ struct pdop__parsed_operand *or_p;
 	 * The direct operand is a displacement, so subtract the current
 	 * size of the current segment from the RPN expression.
 	 */
-	/* puts a numeric value at end of RPN list */
-	num_node(N_ABS, NULL, T_S_INT, SEG_SIZE(C_SEG));
+	/* puts a numeric value at end of RPN list.  num_node's last parameter
+	 * is a "union uval" BY VALUE with no prototype in scope - pass the
+	 * union, never a bare scalar (see the note in parse.y:_expr INTNUM). */
+	{
+	    union uval uv;
+	    uv.i = SEG_SIZE(C_SEG);
+	    num_node(N_ABS, NULL, T_S_INT, uv);
+	}
 
 	op_node(OP_SUB);		/* subtract it */
 	if (P1_LIT(x = last_xnode())) {

@@ -495,6 +495,49 @@ struct typval *result_p;	/* output result value		*/
 	return(OK);
 }
 
+
+/*
+ * Convert an IEEE-754 host double to the ND-500 native double bit pattern.
+ *
+ *   ND-500 (Reference Manual 2.5.3.6):  (-1)^S * 2^(E-256) * 0.1F
+ *      bit 63     sign
+ *      bits 62-54 exponent, 9 bits, bias 256, 0 means EXACTLY zero
+ *      bits 53-0  mantissa, 54 bits, value M = 0.5 + F/2^55
+ *   IEEE-754 double:                   (-1)^S * 2^(E-1023) * 1.F
+ *
+ * The leading 1 of IEEE becomes ND's implicit "0.1", so the exponent gains
+ * one: E_nd = E_ieee - 1023 + 256 + 1 = E_ieee - 766, and the 52-bit IEEE
+ * mantissa widens to 54 bits by shifting left 2.  Same arithmetic as the
+ * original dblconv() in xfloat.c, but written without assuming a big-endian
+ * host.  Verified against the 1988 libc: genlib/atof.o holds 10.0 as
+ * 0x4110000000000000 and 1.0 as 0x4040000000000000, which is what this
+ * produces.
+ *
+ * Out-of-range exponents saturate rather than abort the assembly: too large
+ * -> largest magnitude with the sign kept, too small -> zero.
+ */
+static unsigned long long
+nd500_double_bits(v)
+double v;
+{
+	union { double d; unsigned long long u; } cvt;
+	unsigned long long ieee, sign, mant;
+	int e;
+
+	if (v == 0.0)
+		return (0ULL);
+	cvt.d = v;
+	ieee = cvt.u;
+	sign = ieee & 0x8000000000000000ULL;
+	e = (int)((ieee >> 52) & 0x7FF) - 766;
+	mant = (ieee & 0x000FFFFFFFFFFFFFULL) << 2;
+	if (e > 511)
+		return (sign | 0x7FC0000000000000ULL | 0x003FFFFFFFFFFFFFULL);
+	if (e < 1)
+		return (sign);
+	return (sign | ((unsigned long long)e << 54) | mant);
+}
+
 unsigned char *			/* pointer to bytes of value, NULL if failed */
 v_str_cvt (type, size, v_p)
 int type;			/* Type required (T_S_INT,T_FLOAT,etc.)	*/
@@ -561,30 +604,34 @@ struct typval *v_p;		/* Points to Value to be converted	*/
 
 	    return result;
 	}
-	case T_FLOAT:
+	case T_FLOAT: {
 	    /*
-	     * Do not convert Bleasdale float to ND500 float as not Cross-ass.
-	     *
-	    if (dblconv(v_p->value.f,&num.val.d)) {
-		return (NULL);
-	    } else {
-		return ((unsigned char *)&num.val.d);
-	    }
-	    */
-		num.val.f = v_p->value.f;
-		return ((unsigned char *)&num.val.f);
-	case T_DOUBLE:
-	    /*
-	     * Do not convert Bleasdale double to ND500 double as not Cross-ass.
-	     *
-	    if (dblconv(v_p->value.d,&num.val.d)) {
-		return (NULL);
-	    } else {
-		return ((unsigned char *)&num.val.d);
-	    }
-	    */
-		num.val.d = v_p->value.d;
-		return ((unsigned char *)&num.val.d);
+	     * The 1988 assembler ran NATIVELY on an ND-500, where a host
+	     * double already WAS an ND-500 double - hence the original
+	     * "do not convert ... as not Cross-ass." note and the disabled
+	     * dblconv() in xfloat.c.  Cross-assembling on an IEEE-754
+	     * little-endian host, the conversion is mandatory: without it
+	     * every .float/.double landed in the object as raw host bytes
+	     * and printf("%f") in the guest printed garbage.
+	     */
+	    static unsigned char result[4];
+	    unsigned long long nd = nd500_double_bits((double)v_p->value.f);
+	    unsigned long single = (unsigned long)(nd >> 32);   /* S|E9|M22 */
+	    int i;
+
+	    for (i = 0; i < 4; i++)
+		result[3 - i] = (unsigned char)((single >> (i * 8)) & 0xFF);
+	    return result;
+	}
+	case T_DOUBLE: {
+	    static unsigned char result[8];
+	    unsigned long long nd = nd500_double_bits(v_p->value.d);
+	    int i;
+
+	    for (i = 0; i < 8; i++)
+		result[7 - i] = (unsigned char)((nd >> (i * 8)) & 0xFF);
+	    return result;
+	}
 	}
 }
 
