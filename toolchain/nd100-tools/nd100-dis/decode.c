@@ -63,6 +63,10 @@ static const char *bop_str[] = {
 	"BSTC","BSTA","BLDC","BLDA","BANC","BAND","BORC","BORA"
 };
 
+static const char *tx_str[] = {
+	"LDATX","LDXTX","LDDTX","LDBTX","STATX","STZTX","STDTX"
+};
+
 /* Forward declarations */
 static uint16_t extract_opcode(uint16_t instr, int cpu_mode);
 static uint16_t decode_140k(uint16_t instr, int cpu_mode);
@@ -387,25 +391,18 @@ nd100_disasm(uint16_t operand, char *return_string, int max_len, int cpu_mode)
 		(void)snprintf(opstr, BUFSTRSIZE, "MIX3");
 		break;
 	case 0143300: /* LDATX */
-		(void)snprintf(opstr, BUFSTRSIZE, "LDATX");
-		break;
 	case 0143301: /* LDXTX */
-		(void)snprintf(opstr, BUFSTRSIZE, "LDXTX");
-		break;
 	case 0143302: /* LDDTX */
-		(void)snprintf(opstr, BUFSTRSIZE, "LDDTX");
-		break;
 	case 0143303: /* LDBTX */
-		(void)snprintf(opstr, BUFSTRSIZE, "LDBTX");
-		break;
 	case 0143304: /* STATX */
-		(void)snprintf(opstr, BUFSTRSIZE, "STATX");
-		break;
 	case 0143305: /* STZTX */
-		(void)snprintf(opstr, BUFSTRSIZE, "STZTX");
-		break;
 	case 0143306: /* STDTX */
-		(void)snprintf(opstr, BUFSTRSIZE, "STDTX");
+		/* bits 3-5 are a displacement added to X: EL = (T & 0xFF)<<16 | (X + disp) */
+		if ((operand >> 3) & 07)
+			(void)snprintf(opstr, BUFSTRSIZE, "%s %o",
+				tx_str[instr & 07], (operand >> 3) & 07);
+		else
+			(void)snprintf(opstr, BUFSTRSIZE, "%s", tx_str[instr & 07]);
 		break;
 	case 0143500: /* LWCS */
 		(void)snprintf(opstr, BUFSTRSIZE, "LWCS");
