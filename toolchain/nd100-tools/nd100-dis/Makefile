@@ -6,6 +6,10 @@ OBJS = $(SRCS:.c=.o)
 
 all: $(TARGET)
 
+# iodevs.c is generated from the canonical io-devices.json spec.
+iodevs.c: io-devices.json gen_iodevs.py
+	python3 gen_iodevs.py io-devices.json > $@
+
 $(TARGET): $(OBJS)
 	$(HOST_CC) $(HOST_CFLAGS) -o $@ $(OBJS)
 

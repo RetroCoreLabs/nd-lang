@@ -1,0 +1,1291 @@
+{
+  "_encoding": "Base addresses in each device_type 'bases' array are OCTAL, written as strings with a leading '0' (e.g. \"0540\", \"01540\", \"0140360\"). Register 'offset' values are decimal offsets from the device base (0..register_count-1). Source of truth: RetroCore Emulated.HW/ND/CPU/NDBUS/*.cs drivers.",
+  "device_types": {
+    "rtc": {
+      "description": "Real-Time Clock",
+      "register_count": 4,
+      "bases": ["010", "014", "020"],
+      "notes": "Bases from NDBusRTC.cs:168-182 (thumbwheel 0/1/2 -> 010/014/020). Interrupt level 13. Idents 01/02/06.",
+      "registers": [
+        {
+          "offset": 0,
+          "label_suffix": "READ_DATA",
+          "name": "Read Data Register",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0-15", "name": "Returns 0" }
+          ]
+        },
+        {
+          "offset": 1,
+          "label_suffix": "CLEAR_COUNTER",
+          "name": "Clear Counter",
+          "direction": "Write",
+          "description": "Clear real-time clock counter.\nNext clock pulse occurs exactly 20 ms later.\nRepeated execution prevents counter increment."
+        },
+        {
+          "offset": 2,
+          "label_suffix": "READ_STATUS",
+          "name": "Read Status Register",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "Interrupt Enabled - clock will interrupt on next pulse" },
+            { "bits": "1", "name": "(unused)" },
+            { "bits": "2", "name": "External Hold Pulse received" },
+            { "bits": "3", "name": "Ready for Transfer - clock pulse occurred" },
+            { "bits": "4-15", "name": "(unused)" }
+          ]
+        },
+        {
+          "offset": 3,
+          "label_suffix": "WRITE_CONTROL",
+          "name": "Write Control Register",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "Enable interrupt on Ready for Transfer" },
+            { "bits": "1", "name": "Return address on opcom segment (RETSG)" },
+            { "bits": "2-9", "name": "(unused)" },
+            { "bits": "10-11", "name": "Frequency select (0=Stop, 1=100us, 2=10us, 3=1us)" },
+            { "bits": "12", "name": "External Hold Enable (1=enable, 0=disable)" },
+            { "bits": "13", "name": "Clear Ready for Transfer flag" },
+            { "bits": "14", "name": "Clear External Hold signal" },
+            { "bits": "15", "name": "Restart clock (preset to N-1)" }
+          ]
+        }
+      ]
+    },
+    "terminal": {
+      "description": "Terminal / Async Serial Line",
+      "register_count": 8,
+      "bases": [
+        "0300", "0310", "0320", "0330", "0340", "0350", "0360", "0370",
+        "01300", "01310", "01320", "01330", "01340", "01350", "01360", "01370",
+        "0200", "0210", "0220", "0230", "0240", "0250", "0260", "0270",
+        "01200", "01210", "01220", "01230", "01240", "01250", "01260", "01270",
+        "0640", "0650", "0660", "0670",
+        "01100", "01110", "01120", "01130", "01140", "01150", "01160", "01170",
+        "01400", "01410", "01420", "01430",
+        "01500", "01510", "01520", "01530"
+      ],
+      "notes": "52 terminal groups from NDBusTerminal.cs DeviceDefinitions[] (lines 342-410). Base 0300 = CONSOLE TERMINAL 1. Interrupt level 10/12. Register window length 8.",
+      "registers": [
+        {
+          "offset": 0,
+          "label_suffix": "READ_INPUT",
+          "name": "Read Input Data",
+          "direction": "Read",
+          "description": "Read input data character from terminal"
+        },
+        {
+          "offset": 1,
+          "label_suffix": "WRITE_NOP",
+          "name": "Write (No Operation)",
+          "direction": "Write",
+          "description": "No operation"
+        },
+        {
+          "offset": 2,
+          "label_suffix": "READ_INPUT_STATUS",
+          "name": "Read Input Status",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "Interrupt Enabled - data available gives interrupt" },
+            { "bits": "1", "name": "(unused)" },
+            { "bits": "2", "name": "Device Activated" },
+            { "bits": "3", "name": "Ready for Transfer - data available" },
+            { "bits": "4", "name": "Error OR - inclusive OR of bits 5-7" },
+            { "bits": "5", "name": "Framing Error" },
+            { "bits": "6", "name": "Parity Error" },
+            { "bits": "7", "name": "Overrun" },
+            { "bits": "8-10", "name": "(unused)" },
+            { "bits": "11", "name": "Carrier Missing" },
+            { "bits": "12-15", "name": "(unused)" }
+          ]
+        },
+        {
+          "offset": 3,
+          "label_suffix": "WRITE_INPUT_CTRL",
+          "name": "Write Input Control",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "Enable interrupt on data available" },
+            { "bits": "1", "name": "(unused)" },
+            { "bits": "2", "name": "Activate Device" },
+            { "bits": "3", "name": "Test Mode" },
+            { "bits": "4", "name": "Device Clear" },
+            { "bits": "5-10", "name": "(unused)" },
+            { "bits": "11-12", "name": "Character Length (0=8, 1=7, 2=6, 3=5)" },
+            { "bits": "13", "name": "Stop Bits (0=2 bits, 1=1 bit)" },
+            { "bits": "14", "name": "Parity (0=none, 1=even parity)" },
+            { "bits": "15", "name": "(unused)" }
+          ]
+        },
+        {
+          "offset": 4,
+          "label_suffix": "READ_ZERO",
+          "name": "Read (Returns 0)",
+          "direction": "Read",
+          "description": "Returns 0 in A register, no other effect"
+        },
+        {
+          "offset": 5,
+          "label_suffix": "WRITE_DATA",
+          "name": "Write Output Data",
+          "direction": "Write",
+          "description": "Write data character to terminal output"
+        },
+        {
+          "offset": 6,
+          "label_suffix": "READ_OUTPUT_STATUS",
+          "name": "Read Output Status",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "Interrupt Enabled - ready gives interrupt" },
+            { "bits": "1-2", "name": "(unused)" },
+            { "bits": "3", "name": "Ready for Transfer" },
+            { "bits": "4-15", "name": "(unused)" }
+          ]
+        },
+        {
+          "offset": 7,
+          "label_suffix": "WRITE_OUTPUT_CTRL",
+          "name": "Write Output Control",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "Enable interrupt on ready for transfer" },
+            { "bits": "1-15", "name": "(unused)" }
+          ]
+        }
+      ]
+    },
+    "paper_tape": {
+      "description": "Paper Tape Reader",
+      "register_count": 4,
+      "bases": ["0400", "0404"],
+      "notes": "Bases from NDBusPapertapeReader.cs:169/177 (thumbwheel 0/1 -> 0400/0404). Interrupt level 12. Idents 02/022.",
+      "registers": [
+        {
+          "offset": 0,
+          "label_suffix": "READ_DATA",
+          "name": "Read Data",
+          "direction": "Read",
+          "description": "Read data byte from tape"
+        },
+        {
+          "offset": 1,
+          "label_suffix": "WRITE_DATA",
+          "name": "Write Data Buffer",
+          "direction": "Write"
+        },
+        {
+          "offset": 2,
+          "label_suffix": "READ_STATUS",
+          "name": "Read Status",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "Interrupt Enabled" },
+            { "bits": "1", "name": "(unused)" },
+            { "bits": "2", "name": "Read Active" },
+            { "bits": "3", "name": "Ready for Transfer" },
+            { "bits": "4-15", "name": "(unused)" }
+          ]
+        },
+        {
+          "offset": 3,
+          "label_suffix": "WRITE_CONTROL",
+          "name": "Write Control",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "Interrupt Enable" },
+            { "bits": "1", "name": "(unused)" },
+            { "bits": "2", "name": "Activate" },
+            { "bits": "3", "name": "Ready for Transfer" },
+            { "bits": "4", "name": "Device Clear" },
+            { "bits": "5-15", "name": "(unused)" }
+          ]
+        }
+      ]
+    },
+    "paper_tape_writer": {
+      "description": "Paper Tape Punch (Writer)",
+      "register_count": 4,
+      "bases": ["0410", "0414"],
+      "notes": "Bases from NDBusPaperTapeWriter.cs:132/140 (thumbwheel 0/1 -> 0410/0414). Interrupt level 10. Idents 02/022. Register enum NDBusPaperTapeWriter.cs:58-79.",
+      "registers": [
+        {
+          "offset": 0,
+          "label_suffix": "READ_DATA",
+          "name": "Read Data Register (test mode)",
+          "direction": "Read",
+          "description": "Returns buffer contents only when control bit 3 (Test Mode) is set"
+        },
+        {
+          "offset": 1,
+          "label_suffix": "WRITE_DATA",
+          "name": "Write Data Buffer",
+          "direction": "Write",
+          "description": "Write 8-bit character to punch buffer"
+        },
+        {
+          "offset": 2,
+          "label_suffix": "READ_STATUS",
+          "name": "Read Status",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "Interrupt Enabled" },
+            { "bits": "1", "name": "(unused)" },
+            { "bits": "2", "name": "Device Active" },
+            { "bits": "3", "name": "Ready for Transfer" },
+            { "bits": "4-15", "name": "(unused)" }
+          ]
+        },
+        {
+          "offset": 3,
+          "label_suffix": "WRITE_CONTROL",
+          "name": "Write Control Word",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "Enable interrupt" },
+            { "bits": "1", "name": "(unused)" },
+            { "bits": "2", "name": "Activate device (punch buffered character)" },
+            { "bits": "3", "name": "Test mode (read back buffer)" },
+            { "bits": "4", "name": "Device Clear" },
+            { "bits": "5-15", "name": "(unused)" }
+          ]
+        }
+      ]
+    },
+    "line_printer": {
+      "description": "Line Printer",
+      "register_count": 4,
+      "bases": ["0430", "0434"],
+      "notes": "Driver NDBusLinePrinter.cs:206/214 defines ONLY thumbwheel 0/1 -> 0430/0434 (interrupt level 10, idents 03/023). The existing device_instances also list line printers at 0160/0164/0170/0174 (idents 032-036); those base addresses are NOT produced by this driver's thumbwheel switch - treat as a separate/legacy config.",
+      "registers": [
+        {
+          "offset": 0,
+          "label_suffix": "READ_DATA",
+          "name": "Read Data",
+          "direction": "Read",
+          "description": "Read back data in buffer (only valid in test mode, bit 3 in control)"
+        },
+        {
+          "offset": 1,
+          "label_suffix": "WRITE_DATA",
+          "name": "Write Data",
+          "direction": "Write",
+          "description": "Write character to buffer register\nCodes 0-037 (octal) are illegal except:\n  011: HT (horizontal tab)\n  012: LF (line feed)\n  014: FF (form feed)\n  015: CR (carriage return)\n  020-033: VFU channels (020=FF via channel 1)"
+        },
+        {
+          "offset": 2,
+          "label_suffix": "READ_STATUS",
+          "name": "Read Status",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "Interrupt enabled on ready" },
+            { "bits": "1", "name": "Interrupt enabled on error" },
+            { "bits": "2", "name": "(unused)" },
+            { "bits": "3", "name": "Ready for Transfer" },
+            { "bits": "4", "name": "Error (bit 5 or 6 set)" },
+            { "bits": "5", "name": "Line printer not ready" },
+            { "bits": "6", "name": "Out of paper" },
+            { "bits": "7", "name": "Compressed pitch" },
+            { "bits": "8", "name": "LP9 (format/control code mode)" },
+            { "bits": "9", "name": "Inhibit (illegal character in buffer)" },
+            { "bits": "10", "name": "(unused)" },
+            { "bits": "11-12", "name": "Band detect (00=128ch, 01=96ch, 10=64ch, 11=48ch)" },
+            { "bits": "13-15", "name": "(unused)" }
+          ]
+        },
+        {
+          "offset": 3,
+          "label_suffix": "WRITE_CONTROL",
+          "name": "Write Control",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "Enable interrupt on ready for transfer" },
+            { "bits": "1", "name": "Enable interrupt on error" },
+            { "bits": "2", "name": "Activate (print character in buffer)" },
+            { "bits": "3", "name": "Test mode" },
+            { "bits": "4", "name": "Device and interface clear" },
+            { "bits": "5-15", "name": "(unused)" }
+          ]
+        }
+      ]
+    },
+    "smd": {
+      "description": "SMD / ECC Disk Controller (ND632)",
+      "register_count": 8,
+      "bases": ["01540", "01550", "0540", "0550"],
+      "notes": "Bases from NDBusDiscControllerSMD.cs:669-695 (thumbwheel 0/1/2/3 -> 01540/01550/0540/0550). Interrupt level 11. Idents 017/020/023/06.",
+      "registers": [
+        {
+          "offset": 0,
+          "label_suffix": "READ_MEM_ADDR",
+          "name": "Read Core Address",
+          "direction": "Read",
+          "description": "Read current memory (core) address register"
+        },
+        {
+          "offset": 1,
+          "label_suffix": "LOAD_MEM_ADDR",
+          "name": "Load Core Address",
+          "direction": "Write",
+          "description": "Load memory (core) address for DMA transfer"
+        },
+        {
+          "offset": 2,
+          "label_suffix": "READ_SEEK_COND",
+          "name": "Read Seek Condition (CWR=0) / Read ECC Count (CWR=1)",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0-7", "name": "Seek Complete status for units 0-7" },
+            { "bits": "8-10", "name": "Unit number from last control word" },
+            { "bits": "11", "name": "Seek Error for selected unit" },
+            { "bits": "12", "name": "SMD 15MHz (always 1 for ND632)" },
+            { "bits": "13", "name": "ECC error is correctable" },
+            { "bits": "14", "name": "ECC parity error (HW fault)" },
+            { "bits": "15", "name": "Last field read was address field" }
+          ],
+          "description": "--- CWR bit 15 = 0: Seek Condition ---\n--- CWR bit 15 = 1: ECC Count ---"
+        },
+        {
+          "offset": 3,
+          "label_suffix": "LOAD_BLOCK_ADDR",
+          "name": "Load Block Address I (CWR=0) / Load Block Address II (CWR=1)",
+          "direction": "Write",
+          "description": "CWR=0: Load sector/track address\nCWR=1: Load cylinder number (triggers seek when Active bit set)"
+        },
+        {
+          "offset": 4,
+          "label_suffix": "READ_STATUS",
+          "name": "Read Status (CWR=0) / Read ECC Pattern (CWR=1)",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "Interrupt Enabled" },
+            { "bits": "1", "name": "Error Interrupt Enabled" },
+            { "bits": "2", "name": "Active (controller busy)" },
+            { "bits": "3", "name": "Ready for Transfer" },
+            { "bits": "4", "name": "Hardware Error (inclusive OR)" },
+            { "bits": "5", "name": "Illegal Load" },
+            { "bits": "6", "name": "Timeout" },
+            { "bits": "7", "name": "Hardware Error 2 (disk fault)" },
+            { "bits": "8", "name": "Address Mismatch" },
+            { "bits": "9", "name": "(reserved)" },
+            { "bits": "10", "name": "Comparer Error" },
+            { "bits": "11-12", "name": "(reserved)" },
+            { "bits": "13", "name": "Disk Unit Not Ready" },
+            { "bits": "14", "name": "On Cylinder" },
+            { "bits": "15", "name": "CWR bit (register multiplex)" }
+          ],
+          "description": "--- CWR bit 15 = 0: Status Register ---"
+        },
+        {
+          "offset": 5,
+          "label_suffix": "LOAD_CONTROL",
+          "name": "Load Control Word",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "Enable interrupt on Not Active" },
+            { "bits": "1", "name": "Enable interrupt on Errors" },
+            { "bits": "2", "name": "Active (start operation, triggers seek)" },
+            { "bits": "3", "name": "Test Mode" },
+            { "bits": "4", "name": "Device Clear" },
+            { "bits": "5-6", "name": "Core address bits 16-17" },
+            { "bits": "7-9", "name": "Unit Select (max 4 units)" },
+            { "bits": "10", "name": "Marginal Recovery Cycle" },
+            { "bits": "11-14", "name": "Operation Code: 0=Read 1=Write 2=ReadParity 3=Compare 4=Seek 5=Format 6=SeekComplete 7=ReturnToZero 8=RunECC 9=SelectRelease" },
+            { "bits": "15", "name": "CWR bit (register multiplex)" }
+          ]
+        },
+        {
+          "offset": 6,
+          "label_suffix": "READ_BLOCK_ADDR",
+          "name": "Read Block Address I (CWR=0) / Read Block Address II (CWR=1)",
+          "direction": "Read",
+          "description": "CWR=0: Read sector/track address\nCWR=1: Read cylinder number"
+        },
+        {
+          "offset": 7,
+          "label_suffix": "LOAD_WORD_COUNT",
+          "name": "Load Word Count (CWR=0) / Load ECC Control (CWR=1)",
+          "direction": "Write",
+          "description": "CWR=0: Set number of words for DMA transfer\nCWR=1: Load ECC control register"
+        }
+      ]
+    },
+    "winchester": {
+      "description": "Winchester (ST506) Disk Controller ND-3041 / ND-3038",
+      "register_count": 8,
+      "bases": ["0500", "0510"],
+      "notes": "Bases from NDBusDiscControllerWinchester.cs:230/239 (thumbwheel 0/1 -> 0500/0510). Register enum lines 149-214. CONFLICTS with Hawk controller which uses the same 0500/0510 (mutually exclusive hardware).",
+      "registers": [
+        { "offset": 0, "label_suffix": "READ_MEM_ADDR", "name": "Read Memory Address", "direction": "Read", "description": "24-bit memory address read as two reads: least 16 bits, then MS 8 bits" },
+        { "offset": 1, "label_suffix": "LOAD_MEM_ADDR", "name": "Load Memory Address", "direction": "Write", "description": "Two writes: MS 8 bits first, then least 16 bits" },
+        { "offset": 2, "label_suffix": "READ_SECTOR_COUNTER", "name": "Read Sector Counter", "direction": "Read" },
+        { "offset": 3, "label_suffix": "LOAD_BLOCK_ADDR", "name": "Load Block Address", "direction": "Write", "bit_fields": [ { "bits": "0-4", "name": "Sector" }, { "bits": "5-15", "name": "Cylinder" } ] },
+        {
+          "offset": 4,
+          "label_suffix": "READ_STATUS",
+          "name": "Read Status Register",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "Ready for transfer / interrupt enabled" },
+            { "bits": "1", "name": "Error interrupt enabled" },
+            { "bits": "2", "name": "Device active" },
+            { "bits": "3", "name": "Device ready for transfer" },
+            { "bits": "4", "name": "Inclusive OR of errors (bits 5-11)" },
+            { "bits": "5", "name": "Write protect violation" },
+            { "bits": "6", "name": "Timeout" },
+            { "bits": "7", "name": "Missing clock / disk fault / seek error" },
+            { "bits": "8", "name": "Address mismatch" },
+            { "bits": "9", "name": "Parity error" },
+            { "bits": "10", "name": "Compare error" },
+            { "bits": "11", "name": "DMA error" },
+            { "bits": "12", "name": "(unused)" },
+            { "bits": "13", "name": "3041: always 1; 3038: read/write gate active (distinguishes 3038 from 3041)" },
+            { "bits": "14", "name": "On cylinder" },
+            { "bits": "15", "name": "Always 0 (distinguishes from 10MB Hawk controller)" }
+          ]
+        },
+        {
+          "offset": 5,
+          "label_suffix": "LOAD_CONTROL",
+          "name": "Load Control Word",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "Enable interrupt on device ready" },
+            { "bits": "1", "name": "Enable interrupt on errors" },
+            { "bits": "2", "name": "Activate device" },
+            { "bits": "3", "name": "Test mode" },
+            { "bits": "4", "name": "Device clear" },
+            { "bits": "5-8", "name": "Head number" },
+            { "bits": "9", "name": "Unit number (max 2 units)" },
+            { "bits": "10", "name": "(unused)" },
+            { "bits": "11-13", "name": "Operation: 0=ReadTransfer 1=WriteTransfer 2=ReadParity 3=Compare 4=Seek 5=WriteFormat 6=LoadAddlControl(3038) 7=ReturnToZeroSeek" },
+            { "bits": "14", "name": "Seek direction (0=toward cylinder 0), active during Seek only" },
+            { "bits": "15", "name": "Bad track (read reallocated track)" }
+          ],
+          "description": "UNCERTAIN: source comment header for bits 13/14 is internally inconsistent; decode uses bits 11-13 for op and bit 14 for seek direction. Code line 1215 seek test looks like a bug (14<<0 vs 1<<14)."
+        },
+        { "offset": 6, "label_suffix": "READ_BLOCK_ADDR", "name": "Read Block Address (maintenance)", "direction": "Read", "description": "Test mode only (control bit 3 set): returns previously loaded block address" },
+        { "offset": 7, "label_suffix": "LOAD_WORD_COUNT", "name": "Load Word Counter Register", "direction": "Write", "description": "Min 1 sector (200 octal words), max one track (25 sectors)" }
+      ]
+    },
+    "hawk": {
+      "description": "Hawk 10MB Disk Controller",
+      "register_count": 8,
+      "bases": ["0500", "0510"],
+      "notes": "Bases from NDBusDiscControllerHawk.cs:247/258 (thumbwheel 0/1 -> 0500/0510). Register enum lines 114-155. CONFLICTS with Winchester controller (same 0500/0510, mutually exclusive hardware). Status bit 15 distinguishes Hawk from Winchester.",
+      "registers": [
+        { "offset": 0, "label_suffix": "READ_CORE_ADDR", "name": "Read Core Address", "direction": "Read", "description": "Returns low 16 bits of core address" },
+        { "offset": 1, "label_suffix": "LOAD_CORE_ADDR", "name": "Load Core Address", "direction": "Write" },
+        { "offset": 2, "label_suffix": "READ_SECTOR_COUNTER", "name": "Read Sector Counter", "direction": "Read" },
+        { "offset": 3, "label_suffix": "LOAD_BLOCK_ADDR", "name": "Load Block Address", "direction": "Write", "bit_fields": [ { "bits": "0-4", "name": "Sector" }, { "bits": "5", "name": "Surface (0=upper, 1=lower)" }, { "bits": "6-14", "name": "Cylinder" }, { "bits": "15", "name": "Disk (1=fixed, 0=removable)" } ], "description": "UNCERTAIN: ExecuteGo (code) decodes cylinder differently (>>8 & 0x7F) than the documented bits 6-14." },
+        {
+          "offset": 4,
+          "label_suffix": "READ_STATUS",
+          "name": "Read Status Register",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "Ready for transfer / interrupt enabled" },
+            { "bits": "1", "name": "Error interrupt enabled" },
+            { "bits": "2", "name": "Device active" },
+            { "bits": "3", "name": "Device ready for transfer" },
+            { "bits": "4", "name": "Inclusive OR of errors (bits 5-11)" },
+            { "bits": "5", "name": "Write protect violation" },
+            { "bits": "6", "name": "Timeout" },
+            { "bits": "7", "name": "Hardware error" },
+            { "bits": "8", "name": "Address mismatch" },
+            { "bits": "9", "name": "Parity error" },
+            { "bits": "10", "name": "Compare error" },
+            { "bits": "11", "name": "Missing clock(s)" },
+            { "bits": "12", "name": "Transfer complete (word count reached 0)" },
+            { "bits": "13", "name": "Transfer on (read/write gate active)" },
+            { "bits": "14", "name": "On cylinder" },
+            { "bits": "15", "name": "Loaded by previous control word / Write format" }
+          ]
+        },
+        {
+          "offset": 5,
+          "label_suffix": "LOAD_CONTROL",
+          "name": "Load Control Word",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "Enable interrupt on device ready" },
+            { "bits": "1", "name": "Enable interrupt on errors" },
+            { "bits": "2", "name": "Activate device" },
+            { "bits": "3", "name": "Test mode" },
+            { "bits": "4", "name": "Device clear" },
+            { "bits": "5", "name": "Address bit 16" },
+            { "bits": "6", "name": "Address bit 17" },
+            { "bits": "7-8", "name": "(not assigned)" },
+            { "bits": "9-10", "name": "Unit select (00=Unit0 .. 11=Unit3) per doc" },
+            { "bits": "11-12", "name": "Operation: 00=ReadTransfer 01=WriteTransfer 10=ReadParity 11=Compare" },
+            { "bits": "13", "name": "(not assigned)" },
+            { "bits": "14", "name": "Marginal recovery" },
+            { "bits": "15", "name": "Write format" }
+          ],
+          "description": "UNCERTAIN: code decodes unit/high-addr bits from bits 5-6 (lines 464-466), inconsistent with the doc comment's bits 9-10 unit select."
+        },
+        { "offset": 6, "label_suffix": "READ_BLOCK_ADDR", "name": "Read Block Address (Seek instruction)", "direction": "Read", "description": "Returns low 16 bits of block address" },
+        { "offset": 7, "label_suffix": "LOAD_WORD_COUNT", "name": "Load Word Counter Register", "direction": "Write", "description": "Word count 200-6000 octal" }
+      ]
+    },
+    "scsi": {
+      "description": "SCSI Disk Controller (NCR 5386) ND-3201/3204/3205/3206/3207",
+      "register_count": 62,
+      "bases": ["0144300", "0144400", "0144500", "0144600"],
+      "notes": "Bases from NDBusDiscControllerSCSI.cs:649-681 (thumbwheel TW2 0/1/2/3). SPARSE register map: NDBusAddressLength=63 (offsets 0-62 octal 0-76). Offsets 0-10 are the ND-100 DMA/control block; offsets 32-61 (octal 40-75) proxy the NCR 5386 chip registers. Gaps 11-31, 47-49, 51-55, 62 are unused (unused IOX -> connect error, undefined data). Register enum lines 403-610.",
+      "registers": [
+        { "offset": 0, "label_suffix": "RLMAR", "name": "Read Memory Address bits 0-15", "direction": "Read", "description": "In test mode increments MAR" },
+        { "offset": 1, "label_suffix": "WLMAR", "name": "Write Memory Address bits 0-15", "direction": "Write" },
+        { "offset": 2, "label_suffix": "REDAT", "name": "Read Data (IOX mode, 16-bit)", "direction": "Read" },
+        { "offset": 3, "label_suffix": "WRDAT", "name": "Write Data (IOX mode, 16-bit)", "direction": "Write" },
+        {
+          "offset": 4,
+          "label_suffix": "RSTAU",
+          "name": "Read Status",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "Interrupt enabled (from control word bit 0)" },
+            { "bits": "1", "name": "(unused)" },
+            { "bits": "2", "name": "Busy / Active" },
+            { "bits": "3", "name": "Ready for transfer" },
+            { "bits": "4", "name": "OR of errors (only BERROR bit 11) - never set in emulator" },
+            { "bits": "5", "name": "Reset on SCSI bus (interrupts if bit 0 set)" },
+            { "bits": "6", "name": "NCR 5386 disabled" },
+            { "bits": "7", "name": "Single-ended SCSI driver selected" },
+            { "bits": "8", "name": "Data request from NCR 5386" },
+            { "bits": "9", "name": "Interrupt from NCR 5386 (interrupts if bit 0 set)" },
+            { "bits": "10", "name": "Data acknowledge to NCR 5386" },
+            { "bits": "11", "name": "BERROR (ND-100 bus DMA error) - never set in emulator" },
+            { "bits": "12", "name": "BSY from SCSI bus" },
+            { "bits": "13", "name": "REQ from SCSI bus" },
+            { "bits": "14", "name": "ACK from SCSI bus" },
+            { "bits": "15", "name": "Differential SCSI receivers selected" }
+          ]
+        },
+        {
+          "offset": 5,
+          "label_suffix": "WCONT",
+          "name": "Write Control",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "Enable interrupt" },
+            { "bits": "1", "name": "(unused)" },
+            { "bits": "2", "name": "Activate" },
+            { "bits": "3", "name": "Test" },
+            { "bits": "4", "name": "Clear device" },
+            { "bits": "5", "name": "ND-100 DMA enable" },
+            { "bits": "6", "name": "Write ND-100 memory" },
+            { "bits": "7-9", "name": "(not used; 8,9 must be zero)" },
+            { "bits": "10", "name": "Reset SCSI to bus" },
+            { "bits": "11-15", "name": "(not used)" }
+          ]
+        },
+        { "offset": 6, "label_suffix": "RHMAR", "name": "Read Memory Address bits 16-23", "direction": "Read" },
+        { "offset": 7, "label_suffix": "WHMAR", "name": "Write Memory Address bits 16-23", "direction": "Write" },
+        { "offset": 8, "label_suffix": "RXWC_HI", "name": "Read External Wordcount bits 16-23 (ND-3204)", "direction": "Read" },
+        { "offset": 9, "label_suffix": "NOT_USED_09", "name": "(Not Used)", "direction": "None" },
+        { "offset": 10, "label_suffix": "RXWC", "name": "Read External Wordcount bits 0-15 (ND-3204)", "direction": "Read" },
+        { "offset": 32, "label_suffix": "RNDAT", "name": "NCR 5386 Data Register (read)", "direction": "Read", "description": "8-bit, double-buffered" },
+        { "offset": 33, "label_suffix": "WNDAT", "name": "NCR 5386 Data Register (write)", "direction": "Write" },
+        { "offset": 34, "label_suffix": "RNCOM", "name": "NCR Command Register (read)", "direction": "Read" },
+        { "offset": 35, "label_suffix": "WNCOM", "name": "NCR Command Register (write)", "direction": "Write", "description": "Writing executes the command" },
+        { "offset": 36, "label_suffix": "RNCNT", "name": "NCR Control Register (read)", "direction": "Read", "bit_fields": [ { "bits": "0", "name": "Select enable" }, { "bits": "1", "name": "Reselect enable" }, { "bits": "2", "name": "Parity enable" }, { "bits": "3-7", "name": "(unused)" } ] },
+        { "offset": 37, "label_suffix": "WNCNT", "name": "NCR Control Register (write)", "direction": "Write" },
+        { "offset": 38, "label_suffix": "RDESI", "name": "Destination ID Register (read)", "direction": "Read" },
+        { "offset": 39, "label_suffix": "WDESI", "name": "Destination ID Register (write)", "direction": "Write" },
+        { "offset": 40, "label_suffix": "RAUXS", "name": "Auxiliary Status (read)", "direction": "Read" },
+        { "offset": 41, "label_suffix": "WAUXS", "name": "Auxiliary Status (write)", "direction": "Write" },
+        { "offset": 42, "label_suffix": "ROIDN", "name": "Own ID Number (read)", "direction": "Read" },
+        { "offset": 43, "label_suffix": "WOIDN", "name": "Own ID Number (write)", "direction": "Write", "description": "Writing before Control Register selects programmed-ID mode" },
+        { "offset": 44, "label_suffix": "RITRG", "name": "Interrupt Register (read)", "direction": "Read" },
+        { "offset": 45, "label_suffix": "NOT_USED_2D", "name": "(Not Used)", "direction": "None" },
+        { "offset": 46, "label_suffix": "RSOUI", "name": "Source ID (read)", "direction": "Read" },
+        { "offset": 50, "label_suffix": "RDIST", "name": "Diagnostic Status (read)", "direction": "Read" },
+        { "offset": 56, "label_suffix": "RTCM", "name": "Transfer Counter MSB (read)", "direction": "Read" },
+        { "offset": 57, "label_suffix": "WTCM", "name": "Transfer Counter MSB (write)", "direction": "Write" },
+        { "offset": 58, "label_suffix": "RTC2", "name": "Transfer Counter 2nd byte (read)", "direction": "Read" },
+        { "offset": 59, "label_suffix": "WTC2", "name": "Transfer Counter 2nd byte (write)", "direction": "Write" },
+        { "offset": 60, "label_suffix": "RTCL", "name": "Transfer Counter LSB (read)", "direction": "Read" },
+        { "offset": 61, "label_suffix": "WTCL", "name": "Transfer Counter LSB (write)", "direction": "Write" }
+      ]
+    },
+    "floppy_dma": {
+      "description": "Floppy DMA Controller",
+      "register_count": 8,
+      "bases": ["01560", "01570"],
+      "notes": "Bases from NDBusFloppyDMA.cs:355/361 (thumbwheel 0/1 -> 01560/01570). Interrupt level 11. Idents 021/022. CONFLICTS with floppy_pio (same 01560/01570, mutually exclusive controller variant).",
+      "registers": [
+        {
+          "offset": 0,
+          "label_suffix": "READ_DATA",
+          "name": "Read Data Register",
+          "direction": "Read",
+          "description": "Read data from floppy controller"
+        },
+        {
+          "offset": 1,
+          "label_suffix": "UNUSED1",
+          "name": "(Not Used)",
+          "direction": "None",
+          "description": "This register is not used"
+        },
+        {
+          "offset": 2,
+          "label_suffix": "READ_STATUS1",
+          "name": "Read Status Register 1",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "(unused)" },
+            { "bits": "1", "name": "Interrupt Enabled" },
+            { "bits": "2", "name": "Device Active (controller busy)" },
+            { "bits": "3", "name": "Ready for Transfer" },
+            { "bits": "4", "name": "Error OR (inclusive OR of errors)" },
+            { "bits": "5", "name": "Deleted Record / EOF marker" },
+            { "bits": "6", "name": "Internal retry (no error)" },
+            { "bits": "7", "name": "Hard Error (no memory contact)" },
+            { "bits": "8-14", "name": "Error code from controller" },
+            { "bits": "15", "name": "Dual Density controller" }
+          ]
+        },
+        {
+          "offset": 3,
+          "label_suffix": "LOAD_CONTROL",
+          "name": "Load Control Word",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "(unused)" },
+            { "bits": "1", "name": "Enable Interrupt" },
+            { "bits": "2", "name": "Activate Autoload" },
+            { "bits": "3", "name": "Test Mode" },
+            { "bits": "4", "name": "Device Clear" },
+            { "bits": "5", "name": "Enable Streamer" },
+            { "bits": "6-7", "name": "(unused)" },
+            { "bits": "8", "name": "Execute Command (from command block in memory)" },
+            { "bits": "9-13", "name": "Test Data (when test mode active)" },
+            { "bits": "14-15", "name": "(unused)" }
+          ]
+        },
+        {
+          "offset": 4,
+          "label_suffix": "READ_STATUS2",
+          "name": "Read Status Register 2",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0-1", "name": "Bytes per Sector encoding" },
+            { "bits": "2", "name": "Double Sided diskette" },
+            { "bits": "3", "name": "Double Density format" },
+            { "bits": "4-15", "name": "(unused)" }
+          ]
+        },
+        {
+          "offset": 5,
+          "label_suffix": "LOAD_PTR_HI",
+          "name": "Load Pointer High",
+          "direction": "Write",
+          "description": "Load command block pointer high bits (23-16)"
+        },
+        {
+          "offset": 6,
+          "label_suffix": "UNUSED6",
+          "name": "(Not Used)",
+          "direction": "None",
+          "description": "This register is not used"
+        },
+        {
+          "offset": 7,
+          "label_suffix": "LOAD_PTR_LO",
+          "name": "Load Pointer Low / Load Data",
+          "direction": "Write",
+          "description": "Load command block pointer low bits (15-0)"
+        }
+      ]
+    },
+    "floppy_pio": {
+      "description": "Floppy PIO Controller",
+      "register_count": 8,
+      "bases": ["01560", "01570"],
+      "notes": "Bases from NDBusFloppyPIO.cs:401/407 (thumbwheel 0/1 -> 01560/01570). Interrupt level 11. Register enum lines 50-110. CONFLICTS with floppy_dma (same base addresses, mutually exclusive controller variant).",
+      "registers": [
+        { "offset": 0, "label_suffix": "READ_DATA", "name": "Read Data Buffer (RDAT)", "direction": "Read", "description": "Reads one 16-bit word; buffer address auto-increments" },
+        { "offset": 1, "label_suffix": "WRITE_DATA", "name": "Write Data Buffer", "direction": "Write", "description": "Writes one 16-bit word; buffer address auto-increments" },
+        {
+          "offset": 2,
+          "label_suffix": "READ_STATUS1",
+          "name": "Read Status Register 1 (RSR1)",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "(not used)" },
+            { "bits": "1", "name": "Interrupt enabled" },
+            { "bits": "2", "name": "Device busy" },
+            { "bits": "3", "name": "Device ready for transfer" },
+            { "bits": "4", "name": "Inclusive OR of status register 2 (error occurred)" },
+            { "bits": "5", "name": "Deleted data address mark (deleted record)" },
+            { "bits": "6", "name": "Read or write operation completed" },
+            { "bits": "7", "name": "Seek or recalibrate completed" },
+            { "bits": "8", "name": "Timeout (~1.5s)" },
+            { "bits": "9-11", "name": "UNCERTAIN (doc: formatting; emulator derives from buffer-address bits)" }
+          ]
+        },
+        {
+          "offset": 3,
+          "label_suffix": "WRITE_CONTROL",
+          "name": "Write Control Word (WCWD)",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "(not used)" },
+            { "bits": "1", "name": "Enable interrupt" },
+            { "bits": "2", "name": "Autoload" },
+            { "bits": "3", "name": "Test mode" },
+            { "bits": "4", "name": "Device clear (deselects drive)" },
+            { "bits": "5", "name": "Clear interface buffer address" },
+            { "bits": "6", "name": "Enable timeout" },
+            { "bits": "7", "name": "(not used)" },
+            { "bits": "8", "name": "Format track command" },
+            { "bits": "9", "name": "Write data command" },
+            { "bits": "10", "name": "Write deleted data command" },
+            { "bits": "11", "name": "Read ID command" },
+            { "bits": "12", "name": "Read data command" },
+            { "bits": "13", "name": "Seek command" },
+            { "bits": "14", "name": "Recalibrate command" },
+            { "bits": "15", "name": "Control reset" }
+          ]
+        },
+        {
+          "offset": 4,
+          "label_suffix": "READ_STATUS2",
+          "name": "Read Status Register 2 (RSR2)",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0-7", "name": "(not used)" },
+            { "bits": "8", "name": "Drive not ready (unpowered, door open, no diskette, invalid address)" },
+            { "bits": "9", "name": "Write protected diskette" },
+            { "bits": "10", "name": "(not used)" },
+            { "bits": "11", "name": "Sector missing" },
+            { "bits": "12", "name": "CRC error" },
+            { "bits": "13", "name": "(not used)" },
+            { "bits": "14", "name": "Data overrun" }
+          ]
+        },
+        {
+          "offset": 5,
+          "label_suffix": "WRITE_DRIVE_ADDR",
+          "name": "Write Drive Address / Difference (WDAD)",
+          "direction": "Write",
+          "description": "Bit 0=1: write drive address (bits 8-10 unit, bit 11 deselect, bits 14-15 format select). Bit 0=0: write track difference (bits 8-14 difference, bit 15 direction)."
+        },
+        { "offset": 6, "label_suffix": "READ_TEST_DATA", "name": "Read Test Data (RTST)", "direction": "Read", "description": "Test mode only; injects one 8-bit byte into interface buffer per execution" },
+        {
+          "offset": 7,
+          "label_suffix": "WRITE_SECTOR",
+          "name": "Write Sector (WSCT)",
+          "direction": "Write",
+          "description": "Test mode: bits 8-15 = test byte for RTST. Normal: bits 8-14 sector number, bit 15 sector auto-increment."
+        }
+      ]
+    },
+    "magtape": {
+      "description": "Magnetic Tape Controller (ND-3020)",
+      "register_count": 8,
+      "bases": ["0520", "0530"],
+      "notes": "Bases from NDBusMagTape.cs:62/70 (thumbwheel 0/1 -> 0520/0530). Interrupt level 11, ident 8. Register window length 8, but only 4 registers (offsets 0-3) are defined in the enum (NDBusMagTape.cs:33-55); offsets 4-7 are undefined/unimplemented. Read/Write handlers are stubs (Read returns 0).",
+      "registers": [
+        { "offset": 0, "label_suffix": "READ_DATA", "name": "Read Data Register (8-bit)", "direction": "Read" },
+        { "offset": 1, "label_suffix": "WRITE_DATA", "name": "Write Data Buffer", "direction": "Write" },
+        { "offset": 2, "label_suffix": "READ_STATUS", "name": "Read Status Register", "direction": "Read", "bit_fields": [ { "bits": "0", "name": "Interrupt enabled" }, { "bits": "3", "name": "Ready for transfer" } ] },
+        { "offset": 3, "label_suffix": "WRITE_CONTROL", "name": "Write Control Word", "direction": "Write", "bit_fields": [ { "bits": "2", "name": "Activate" } ] },
+        { "offset": 4, "label_suffix": "UNDEFINED4", "name": "(Undefined)", "direction": "None", "description": "UNCERTAIN: within 8-word address window but not defined in driver enum" },
+        { "offset": 5, "label_suffix": "UNDEFINED5", "name": "(Undefined)", "direction": "None", "description": "UNCERTAIN: not defined in driver enum" },
+        { "offset": 6, "label_suffix": "UNDEFINED6", "name": "(Undefined)", "direction": "None", "description": "UNCERTAIN: not defined in driver enum" },
+        { "offset": 7, "label_suffix": "UNDEFINED7", "name": "(Undefined)", "direction": "None", "description": "UNCERTAIN: not defined in driver enum" }
+      ]
+    },
+    "ethernet": {
+      "description": "Ethernet II Controller (PCB 3094)",
+      "register_count": 4,
+      "bases": ["0140360", "0140364", "0140370", "0140374"],
+      "notes": "Bases from NDBusEthernetII.cs:493-520 (thumbwheel 0/1/2/3). Interrupt level 12. Register enum NDBusEthernetII.cs:1422-1443. The IOX side is thin; the real work happens through the shared 68000 memory window, not IOX registers.",
+      "registers": [
+        { "offset": 0, "label_suffix": "READ_DATA", "name": "Read Data Register", "direction": "Read", "description": "UNCERTAIN: source comment flags this as unknown ('used by SINTRAN when loading the ND-100 driver rt enns0'). Case falls through and returns the Status Register value." },
+        { "offset": 1, "label_suffix": "WRITE_DATA", "name": "Write Data Buffer", "direction": "Write", "description": "Code falls through to Write Control Word; treated identically to the control word" },
+        {
+          "offset": 2,
+          "label_suffix": "READ_STATUS",
+          "name": "Read Status Register",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "Interrupt enabled onto ND-100 bus" },
+            { "bits": "2", "name": "Interrupt set for ND-100 on level 12" },
+            { "bits": "4", "name": "Reset active" },
+            { "bits": "5", "name": "Halt" },
+            { "bits": "6", "name": "Memory is 512 Kbytes (always 0)" },
+            { "bits": "8-15", "name": "Bank number (memoryBank, =16)" }
+          ]
+        },
+        {
+          "offset": 3,
+          "label_suffix": "WRITE_CONTROL",
+          "name": "Write Control Word",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "Enable SCIP interrupt" },
+            { "bits": "1", "name": "(not used)" },
+            { "bits": "2", "name": "ND Interrupt (set interrupt on MFP from ND)" },
+            { "bits": "3", "name": "Start OPCOM" },
+            { "bits": "4", "name": "Reset" },
+            { "bits": "5", "name": "Halt" },
+            { "bits": "6", "name": "Power low" },
+            { "bits": "7", "name": "(not used)" },
+            { "bits": "8", "name": "Disable check bit" },
+            { "bits": "9-15", "name": "(not used)" }
+          ]
+        }
+      ]
+    },
+    "hdlc": {
+      "description": "HDLC / MegaLink Controller (PCB 3015 / 3023)",
+      "register_count": 16,
+      "bases": ["01640", "01660", "01700", "01720", "01740"],
+      "notes": "Bases from NDBusHDLC.cs:237-253 (thumbwheel 0-4 -> 01640/01660/01700/01720/01740, each a 16-word window). Register enum in HDLC/Enums.cs:861-1036. Offsets 0-7 access the COM5025 chip; offsets 8-15 (octal 10-17) are ND controller/DMA registers.",
+      "registers": [
+        { "offset": 0, "label_suffix": "READ_RX_DATA", "name": "Receiver Data Register (RxDR)", "direction": "Read", "description": "Received char right-justified into A (low byte of RDSRL)" },
+        { "offset": 1, "label_suffix": "WRITE_PCR", "name": "Parameter Control Register", "direction": "Write", "bit_fields": [ { "bits": "0", "name": "CRC-X" }, { "bits": "1", "name": "CRC-Y" }, { "bits": "2", "name": "CRC-Z" }, { "bits": "3", "name": "Idle mode" }, { "bits": "4", "name": "Select A mode" }, { "bits": "5", "name": "Strip GO" }, { "bits": "6", "name": "Protocol select 1" }, { "bits": "7", "name": "All parties address" } ] },
+        { "offset": 2, "label_suffix": "READ_RX_STATUS", "name": "Receiver Status Register (RDSRH)", "direction": "Read" },
+        { "offset": 3, "label_suffix": "WRITE_SAR", "name": "Sync/Address Register", "direction": "Write", "description": "Secondary station address / SYNC char" },
+        { "offset": 4, "label_suffix": "READ_CHAR_LENGTH", "name": "Character Length", "direction": "Read", "description": "rx bits 0-2, tx bits 5-7. NOTE: enum named WRITE but physically handled as a READ (even offset); emulator forces 8-bit." },
+        { "offset": 5, "label_suffix": "WRITE_TX_DATA", "name": "Transmitter Data Register", "direction": "Write" },
+        { "offset": 6, "label_suffix": "READ_TX_STATUS", "name": "Transmitter Status Register (TDSRH)", "direction": "Read" },
+        { "offset": 7, "label_suffix": "WRITE_TX_CONTROL", "name": "Transmitter Control Register", "direction": "Write" },
+        {
+          "offset": 8,
+          "label_suffix": "READ_RX_TRANSFER_STATUS",
+          "name": "Read Receiver Transfer Status (RRTS)",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "Data available" },
+            { "bits": "1", "name": "Status available" },
+            { "bits": "2", "name": "Receiver active" },
+            { "bits": "3", "name": "Sync flag received" },
+            { "bits": "4", "name": "DMA module request" },
+            { "bits": "5", "name": "Signal detector (SD)" },
+            { "bits": "6", "name": "Data set ready (DSR)" },
+            { "bits": "7", "name": "Ring indicator (RI)" },
+            { "bits": "8", "name": "Block end" },
+            { "bits": "9", "name": "Frame end" },
+            { "bits": "10", "name": "List end" },
+            { "bits": "11", "name": "List empty" },
+            { "bits": "12", "name": "(undefined)" },
+            { "bits": "13", "name": "X21D" },
+            { "bits": "14", "name": "X21S" },
+            { "bits": "15", "name": "Receiver overrun" }
+          ]
+        },
+        {
+          "offset": 9,
+          "label_suffix": "WRITE_RX_TRANSFER_CONTROL",
+          "name": "Write Receiver Transfer Control",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "Data available IE" },
+            { "bits": "1", "name": "Status available IE" },
+            { "bits": "2", "name": "Enable receiver" },
+            { "bits": "3", "name": "Enable receiver DMA" },
+            { "bits": "4", "name": "DMA module IE" },
+            { "bits": "5", "name": "Device clear / select maintenance" },
+            { "bits": "6", "name": "DTR" },
+            { "bits": "7", "name": "Modem status change IE" },
+            { "bits": "8", "name": "Block end IE" },
+            { "bits": "9", "name": "Frame end IE" },
+            { "bits": "10", "name": "List end IE" },
+            { "bits": "15", "name": "Bit 15" }
+          ]
+        },
+        {
+          "offset": 10,
+          "label_suffix": "READ_TX_TRANSFER_STATUS",
+          "name": "Read Transmitter Transfer Status (RTTS)",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "Transmit buffer empty" },
+            { "bits": "1", "name": "Transmitter underrun" },
+            { "bits": "2", "name": "Transmitter active" },
+            { "bits": "4", "name": "DMA module request" },
+            { "bits": "6", "name": "Ready for sending (CTS/RFS)" },
+            { "bits": "8", "name": "Block end" },
+            { "bits": "9", "name": "Frame end" },
+            { "bits": "10", "name": "List end" },
+            { "bits": "11", "name": "Transmission finished" },
+            { "bits": "15", "name": "Illegal" }
+          ]
+        },
+        {
+          "offset": 11,
+          "label_suffix": "WRITE_TX_TRANSFER_CONTROL",
+          "name": "Write Transmitter Transfer Control",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "Transmit buffer empty IE" },
+            { "bits": "1", "name": "Transmitter underrun IE" },
+            { "bits": "2", "name": "Transmitter enabled" },
+            { "bits": "3", "name": "Enable transmitter DMA" },
+            { "bits": "4", "name": "DMA module IE" },
+            { "bits": "5", "name": "Half duplex" },
+            { "bits": "6", "name": "Request to send" },
+            { "bits": "7", "name": "Modem status change IE" },
+            { "bits": "8", "name": "Block end IE" },
+            { "bits": "9", "name": "Frame end IE" },
+            { "bits": "10", "name": "List end IE" },
+            { "bits": "15", "name": "Bit 15" }
+          ]
+        },
+        { "offset": 12, "label_suffix": "READ_DMA_ADDR", "name": "Read DMA Address", "direction": "Read", "description": "Reads back last value written by offset 13 (DMAAddressLO)" },
+        { "offset": 13, "label_suffix": "WRITE_DMA_ADDR", "name": "Write DMA Address", "direction": "Write", "description": "16 LSBs of first load/dump / buffer-descriptor address (DMA reg M3)" },
+        { "offset": 14, "label_suffix": "READ_DMA_COMMAND", "name": "Read DMA Command Register", "direction": "Read", "description": "Poll for zero before issuing a new command" },
+        { "offset": 15, "label_suffix": "WRITE_DMA_COMMAND", "name": "Write DMA Command", "direction": "Write", "description": "2 MSBs of address + 3-bit command (M2). DMACommand=(value>>8)&0x07, bank bits=value&0x0F" }
+      ]
+    },
+    "nd500_interface": {
+      "description": "ND-500 Interface",
+      "register_count": 16,
+      "bases": ["060", "01060", "0660", "0760", "0560"],
+      "notes": "Bases from NDBusND500IF.cs:879-897 (thumbwheel 0/1/2/3/4 -> 060/01060/0660/0760/0560). Interrupt level 12. CONFLICTS: base 060 collides with nord50_regs; base 0660 collides with terminal group at 0660; base 01060 collides with nord50_regs 01060.",
+      "registers": [
+        {
+          "offset": 0,
+          "label_suffix": "READ_MAR",
+          "name": "Read MAR x2",
+          "direction": "Read",
+          "description": "Read Memory Address Register bits 0-15 (doubled)"
+        },
+        {
+          "offset": 1,
+          "label_suffix": "LOAD_MAR",
+          "name": "Load MAR x2",
+          "direction": "Write",
+          "description": "Load Memory Address Register bits 0-15 (doubled)"
+        },
+        {
+          "offset": 2,
+          "label_suffix": "READ_STATUS",
+          "name": "Read Status",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "Interrupt enabled" },
+            { "bits": "1", "name": "(unused)" },
+            { "bits": "2", "name": "ND-500 busy" },
+            { "bits": "3", "name": "ND-500 finished" },
+            { "bits": "4", "name": "Error" },
+            { "bits": "5", "name": "Interface locked (ND-500 running)" },
+            { "bits": "6", "name": "DMA error" },
+            { "bits": "7", "name": "ND-500 power fault" },
+            { "bits": "8", "name": "ND-500 power off" },
+            { "bits": "9", "name": "ND-500 micro clock stopped" },
+            { "bits": "10-14", "name": "ND-500 stop reason" },
+            { "bits": "15", "name": "CONTROL register bit 15" }
+          ]
+        },
+        {
+          "offset": 3,
+          "label_suffix": "LOAD_STATUS",
+          "name": "Load Status (test mode only)",
+          "direction": "Write",
+          "description": "Load status register for testing (only in Not Locked + Test mode)"
+        },
+        {
+          "offset": 4,
+          "label_suffix": "READ_CONTROL",
+          "name": "Read Control",
+          "direction": "Read",
+          "description": "Read back the control register (only in Locked Test or Not Locked Test mode)"
+        },
+        {
+          "offset": 5,
+          "label_suffix": "LOAD_CONTROL",
+          "name": "Load Control",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "Enable interrupt from ND-500" },
+            { "bits": "1", "name": "(unused)" },
+            { "bits": "2", "name": "Activate ND-500 operation (locks communication)" },
+            { "bits": "3", "name": "Test mode" },
+            { "bits": "4", "name": "ND-500 programmed clear" },
+            { "bits": "5", "name": "Disable TAG-IN decoding when locked" },
+            { "bits": "6", "name": "DMA error" },
+            { "bits": "7", "name": "Command chaining" },
+            { "bits": "8-14", "name": "ND-500 operation code" },
+            { "bits": "15", "name": "(unused)" }
+          ]
+        },
+        {
+          "offset": 6,
+          "label_suffix": "MASTER_CLEAR",
+          "name": "Master Clear / Read Data (test)",
+          "direction": "Write/Read",
+          "description": "Normal: Master clear of interface\nTest: Read data register"
+        },
+        {
+          "offset": 7,
+          "label_suffix": "TERMINATE",
+          "name": "Terminate / Load Data (test)",
+          "direction": "Write",
+          "description": "Normal: Terminate current operation\nTest: Load data register"
+        },
+        {
+          "offset": 8,
+          "label_suffix": "READ_TAG_IN",
+          "name": "Read TAG-IN / Read Upper Limit (test)",
+          "direction": "Read",
+          "description": "Normal: Read TAG-IN (message from ND-500)\nTest: Read upper memory limit register"
+        },
+        {
+          "offset": 9,
+          "label_suffix": "WRITE_TAG_OUT",
+          "name": "Write TAG-OUT / Load Upper Limit (test)",
+          "direction": "Write",
+          "description": "Normal: Write TAG-OUT (command to ND-500)\nTest: Load upper memory limit register"
+        },
+        {
+          "offset": 10,
+          "label_suffix": "READ_LOWER_LIM",
+          "name": "Read Lower Limit (test only)",
+          "direction": "Read",
+          "description": "Read lower memory limit register (test mode only)"
+        },
+        {
+          "offset": 11,
+          "label_suffix": "WRITE_DATAX",
+          "name": "Write DATAX / Load Lower Limit (test)",
+          "direction": "Write",
+          "description": "Normal: Write DATAX\nTest: Load lower memory limit register"
+        },
+        {
+          "offset": 12,
+          "label_suffix": "READ_LOCKED1",
+          "name": "Read Locked (test only)",
+          "direction": "Read",
+          "description": "Read interface locked status"
+        },
+        {
+          "offset": 13,
+          "label_suffix": "WRITE_DATA",
+          "name": "Write Data",
+          "direction": "Write",
+          "description": "Write data to ND-500"
+        },
+        {
+          "offset": 14,
+          "label_suffix": "READ_LOCKED2",
+          "name": "Read Locked",
+          "direction": "Read",
+          "description": "Read interface locked status"
+        },
+        {
+          "offset": 15,
+          "label_suffix": "RETURN_GATE",
+          "name": "Return Gate (RETG5)",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "1", "name": "Stop microclock (halts ND-500 CPU)" }
+          ],
+          "description": "Microclock control"
+        }
+      ]
+    },
+    "nord50": {
+      "description": "NORD-50/1 Registers",
+      "register_count": 4,
+      "bases": ["030"],
+      "notes": "Base from NDBusNord50.cs:34 (fixed 030, window 030-033). Interrupt level 12, ident 016. Register enum is EMPTY; Read always returns 0, Write only logs. Class comment: 'Don't know what this is used for, but the test program (in ND50 mode) accesses it.'",
+      "registers": [
+        { "offset": 0, "label_suffix": "REG0", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN: no enum, no comments. Read returns 0." },
+        { "offset": 1, "label_suffix": "REG1", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN" },
+        { "offset": 2, "label_suffix": "REG2", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN" },
+        { "offset": 3, "label_suffix": "REG3", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN" }
+      ]
+    },
+    "nord50_regs": {
+      "description": "NORD-50/n Registers",
+      "register_count": 16,
+      "bases": ["060", "01060"],
+      "notes": "Bases from NDBusNord50Regs.cs:36/41 (thumbwheel 0/1 -> 060/01060, window 16). Register enum is EMPTY; Read always returns 0, Write only logs. CONFLICTS: 060 collides with nd500_interface 060; 01060 collides with nd500_interface 01060. All offsets UNCERTAIN.",
+      "registers": [
+        { "offset": 0, "label_suffix": "REG0", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN: no enum, no comments. Read returns 0." },
+        { "offset": 1, "label_suffix": "REG1", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN" },
+        { "offset": 2, "label_suffix": "REG2", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN" },
+        { "offset": 3, "label_suffix": "REG3", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN" },
+        { "offset": 4, "label_suffix": "REG4", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN" },
+        { "offset": 5, "label_suffix": "REG5", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN" },
+        { "offset": 6, "label_suffix": "REG6", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN" },
+        { "offset": 7, "label_suffix": "REG7", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN" },
+        { "offset": 8, "label_suffix": "REG8", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN" },
+        { "offset": 9, "label_suffix": "REG9", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN" },
+        { "offset": 10, "label_suffix": "REG10", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN" },
+        { "offset": 11, "label_suffix": "REG11", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN" },
+        { "offset": 12, "label_suffix": "REG12", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN" },
+        { "offset": 13, "label_suffix": "REG13", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN" },
+        { "offset": 14, "label_suffix": "REG14", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN" },
+        { "offset": 15, "label_suffix": "REG15", "name": "(Undefined)", "direction": "Read/Write", "description": "UNCERTAIN" }
+      ]
+    },
+    "octobus": {
+      "description": "Octobus Controller (PCB 3109 / 3096)",
+      "register_count": 8,
+      "bases": ["0100400", "0100410", "0100420", "0100430"],
+      "notes": "Bases from NDBusOctobus.cs:1000-1030 (thumbwheel 0/1/2/3). Interrupt level 13. Two sub-controllers of 4 registers: Input (offsets 0-3, ident 40/42/44/46) and Output (offsets 4-7, ident 41/43/45/47). Register enum lines 495-571.",
+      "registers": [
+        { "offset": 0, "label_suffix": "INPUT_READ_DATA", "name": "Input: Read Data", "direction": "Read", "description": "Pop received data word from receive FIFO" },
+        { "offset": 1, "label_suffix": "INPUT_WRITE_DATA", "name": "Input: Write Data", "direction": "Write" },
+        {
+          "offset": 2,
+          "label_suffix": "INPUT_READ_STATUS",
+          "name": "Input: Read Status",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "Interrupt enable" },
+            { "bits": "1", "name": "(not used)" },
+            { "bits": "2", "name": "FIFO not full (INVERTED: 1=space available, 0=full)" },
+            { "bits": "3", "name": "Ready for transfer (RFT)" },
+            { "bits": "4-5", "name": "Speed field" },
+            { "bits": "6-7", "name": "(not used)" },
+            { "bits": "8-13", "name": "Station number (6-bit)" }
+          ]
+        },
+        {
+          "offset": 3,
+          "label_suffix": "INPUT_WRITE_CONTROL",
+          "name": "Input: Write Control",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "Interrupt enable" },
+            { "bits": "1", "name": "Reserved" },
+            { "bits": "2", "name": "Transmit enable" },
+            { "bits": "3", "name": "Receive enable" },
+            { "bits": "4", "name": "Master clear (CMMACLE)" },
+            { "bits": "5", "name": "Continue ACCP (CMACONT)" },
+            { "bits": "6", "name": "Reset" },
+            { "bits": "7", "name": "Test mode" }
+          ]
+        },
+        { "offset": 4, "label_suffix": "OUTPUT_READ_DATA", "name": "Output: Read Data", "direction": "Read" },
+        { "offset": 5, "label_suffix": "OUTPUT_WRITE_COMMAND", "name": "Output: Write Command", "direction": "Write", "description": "Command/transmit word. Command codes: Nop=0, MasterClear=0x10, ContinueACCP=0x20, CpuReset=0x40, IdleKick=0x80, ClearKick=0x100, N100Kick=0x200" },
+        {
+          "offset": 6,
+          "label_suffix": "OUTPUT_READ_STATUS",
+          "name": "Output: Read Status",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "Interrupt enable" },
+            { "bits": "1", "name": "(not used)" },
+            { "bits": "2", "name": "Request on" },
+            { "bits": "3", "name": "Ready for transfer (SAMSON detect)" },
+            { "bits": "4", "name": "Error" },
+            { "bits": "5", "name": "Retry counter 0" },
+            { "bits": "6", "name": "Not present" },
+            { "bits": "7", "name": "Busy" },
+            { "bits": "8", "name": "Parity error" },
+            { "bits": "9-14", "name": "(not used)" },
+            { "bits": "15", "name": "Master" }
+          ]
+        },
+        {
+          "offset": 7,
+          "label_suffix": "OUTPUT_WRITE_CONTROL",
+          "name": "Output: Write Control",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "Interrupt enable" },
+            { "bits": "1", "name": "Reserved" },
+            { "bits": "2", "name": "Transmit enable" },
+            { "bits": "3", "name": "Receive enable" },
+            { "bits": "4", "name": "Master clear (CMMACLE)" },
+            { "bits": "5", "name": "Continue ACCP (CMACONT)" },
+            { "bits": "6", "name": "Reset" },
+            { "bits": "7", "name": "Test mode" }
+          ]
+        }
+      ]
+    },
+    "memory_parity": {
+      "description": "Memory Parity Option (NORD-10 N-12 / N-42)",
+      "register_count": 4,
+      "bases": ["04"],
+      "notes": "Base from NDBusMemoryParity.cs:61 (fixed IOX 4, window 4-7). Interrupt level 13, ident 4. Hardware IOX numbers are 4/5/6/7 (offsets 0-3 relative to base). Register enum lines 21-52.",
+      "registers": [
+        { "offset": 0, "label_suffix": "READ_PEA", "name": "Read Parity Error Address (PEA / TRA PEA, IOX4)", "direction": "Read", "description": "Holds last used memory address, trapped on parity error until read" },
+        { "offset": 1, "label_suffix": "WRITE_DATA", "name": "Write Data Register (IOX5)", "direction": "Write" },
+        {
+          "offset": 2,
+          "label_suffix": "READ_STATUS",
+          "name": "Read Status (PES / TRA PES, IOX6)",
+          "direction": "Read",
+          "bit_fields": [
+            { "bits": "0", "name": "IF - Interrupt enabled" },
+            { "bits": "1", "name": "(not used)" },
+            { "bits": "2", "name": "F - Error during instruction fetch" },
+            { "bits": "3", "name": "DMA - Error during DMA" },
+            { "bits": "4", "name": "RB - Parity error right byte (bits 0-7)" },
+            { "bits": "5", "name": "LB - Parity error left byte (bits 8-15)" },
+            { "bits": "6", "name": "BLC - Parity error occurred; address and status registers locked while set" }
+          ],
+          "description": "Interrupt occurs if status bit 0 AND bit 6 = 1; bit 6 = bit4 OR bit5"
+        },
+        {
+          "offset": 3,
+          "label_suffix": "WRITE_CONTROL",
+          "name": "Write Control Register (IOX7)",
+          "direction": "Write",
+          "bit_fields": [
+            { "bits": "0", "name": "Enable interrupt" },
+            { "bits": "2", "name": "Activate (clear error condition, prepare for next error)" }
+          ]
+        }
+      ]
+    },
+    "rack_controller": {
+      "description": "Rack Controller (boot device stub)",
+      "register_count": 4,
+      "bases": ["0"],
+      "notes": "Base from NDBusRackController.cs:59 (fixed 0, window 0-3). Register enum lines 26-52. Offset 0 reads out a boot command string char-by-char; status bit 3 = OK. Base address 0 overlaps low IOX space.",
+      "registers": [
+        { "offset": 0, "label_suffix": "IOX0_READ_DATA", "name": "Read Data Register", "direction": "Read", "description": "Returns next char of the boot command string, cycling. UNCERTAIN as a true bitfield (7-bit char)." },
+        { "offset": 1, "label_suffix": "IOX1_WRITE_DATA", "name": "Write Data Buffer", "direction": "Write", "description": "Case exists but body empty (no-op). UNCERTAIN." },
+        { "offset": 2, "label_suffix": "IOX2_READ_STATUS", "name": "Read Status Register", "direction": "Read", "bit_fields": [ { "bits": "3", "name": "OK / ready (only defined bit)" } ], "description": "Other bits UNCERTAIN" },
+        { "offset": 3, "label_suffix": "IOX3_WRITE_CONTROL", "name": "Write Control Register", "direction": "Write", "description": "Stores value; boot floppy writes 044004 (octal) then reads status. Bit layout UNCERTAIN." }
+      ]
+    }
+  },
+  "device_instances": [
+    { "type": "rtc", "prefix": "RTC1", "unit": "1", "base_address_hex": "0x8", "octal_range": "010-013", "irq_level": "13", "ident_octal": "01" },
+    { "type": "rtc", "prefix": "RTC2", "unit": "2", "base_address_hex": "0xC", "octal_range": "014-017", "irq_level": "13", "ident_octal": "02" },
+    { "type": "rtc", "prefix": "RTC3", "unit": "3", "base_address_hex": "0x10", "octal_range": "020-023", "irq_level": "13", "ident_octal": "06" },
+
+    { "type": "terminal", "prefix": "CON", "unit": "Console (Terminal 1)", "base_address_hex": "0xC0", "octal_range": "0300-0307", "irq_level": "10/12", "ident_octal": "01" },
+
+    { "type": "paper_tape", "prefix": "PTR1", "unit": "1", "base_address_hex": "0x100", "octal_range": "0400-0403", "irq_level": "12", "ident_octal": "02" },
+    { "type": "paper_tape", "prefix": "PTR2", "unit": "2", "base_address_hex": "0x104", "octal_range": "0404-0407", "irq_level": "12", "ident_octal": "022" },
+
+    { "type": "line_printer", "prefix": "LP3", "unit": "3", "base_address_hex": "0x70", "octal_range": "0160-0163", "irq_level": "10", "ident_octal": "035" },
+    { "type": "line_printer", "prefix": "LP4", "unit": "4", "base_address_hex": "0x74", "octal_range": "0164-0167", "irq_level": "10", "ident_octal": "036" },
+    { "type": "line_printer", "prefix": "LP5", "unit": "5", "base_address_hex": "0x78", "octal_range": "0170-0173", "irq_level": "10", "ident_octal": "033" },
+    { "type": "line_printer", "prefix": "LP6", "unit": "6", "base_address_hex": "0x7C", "octal_range": "0174-0177", "irq_level": "10", "ident_octal": "032" },
+    { "type": "line_printer", "prefix": "LP1", "unit": "1", "base_address_hex": "0x118", "octal_range": "0430-0433", "irq_level": "10", "ident_octal": "03" },
+    { "type": "line_printer", "prefix": "LP2", "unit": "2", "base_address_hex": "0x11C", "octal_range": "0434-0437", "irq_level": "10", "ident_octal": "023" },
+
+    { "type": "smd", "prefix": "SMD3", "unit": "3", "base_address_hex": "0x160", "octal_range": "0540-0547", "irq_level": "11", "ident_octal": "023" },
+    { "type": "smd", "prefix": "SMD4", "unit": "4", "base_address_hex": "0x168", "octal_range": "0550-0557", "irq_level": "11", "ident_octal": "06" },
+
+    { "type": "nd500_interface", "prefix": "ND500_1", "unit": "1", "base_address_hex": "0x30", "octal_range": "060-077", "irq_level": "12", "ident_octal": "016" },
+    { "type": "nd500_interface", "prefix": "ND500_5", "unit": "5", "base_address_hex": "0x170", "octal_range": "0560-0577", "irq_level": "12", "ident_octal": "076" },
+    { "type": "nd500_interface", "prefix": "ND500_3", "unit": "3", "base_address_hex": "0x1B0", "octal_range": "0660-0677", "irq_level": "12", "ident_octal": "036" },
+    { "type": "nd500_interface", "prefix": "ND500_4", "unit": "4", "base_address_hex": "0x1F0", "octal_range": "0760-0777", "irq_level": "12", "ident_octal": "0114" },
+    { "type": "nd500_interface", "prefix": "ND500_2", "unit": "2", "base_address_hex": "0x230", "octal_range": "01060-01077", "irq_level": "12", "ident_octal": "0116" },
+
+    { "type": "smd", "prefix": "SMD1", "unit": "1", "base_address_hex": "0x360", "octal_range": "01540-01547", "irq_level": "11", "ident_octal": "017" },
+    { "type": "smd", "prefix": "SMD2", "unit": "2", "base_address_hex": "0x368", "octal_range": "01550-01557", "irq_level": "11", "ident_octal": "020" },
+
+    { "type": "floppy_dma", "prefix": "FLP1", "unit": "1", "base_address_hex": "0x370", "octal_range": "01560-01567", "irq_level": "11", "ident_octal": "021" },
+    { "type": "floppy_dma", "prefix": "FLP2", "unit": "2", "base_address_hex": "0x378", "octal_range": "01570-01577", "irq_level": "11", "ident_octal": "022" }
+  ]
+}
