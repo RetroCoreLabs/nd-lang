@@ -26,6 +26,7 @@ static const struct mon_call mon_call_table[] = {
 	{ 12, "COBUF", "ClearOutBuffer" },	/* 014B */
 	{ 14, "MGTTY", "GetTerminalType" },	/* 016B */
 	{ 15, "MSTTY", "SetTerminalType" },	/* 017B */
+	{ 16, "WCI", "WriteCommandLineImage" },	/* 020B */
 	{ 17, "M8INB", "InUpTo8Bytes" },	/* 021B */
 	{ 18, "M8OUT", "OutUpTo8Bytes" },	/* 022B */
 	{ 19, "B8INB", "In8Bytes" },	/* 023B */
@@ -44,7 +45,11 @@ static const struct mon_call mon_call_table[] = {
 	{ 33, "ROBJE", "ReadObjectEntry" },	/* 041B */
 	{ 35, "CLOSE", "CloseFile" },	/* 043B */
 	{ 36, "RUSER", "GetUserEntry" },	/* 044B */
+	{ 37, "DBRK", "DefineBreakpoint" },	/* 045B */
+	{ 38, "GBRK", "GetBreakpointInfo" },	/* 046B */
+	{ 39, "SBRK", "SetBreakpoint" },	/* 047B */
 	{ 40, "OPEN", "OpenFile" },	/* 050B */
+	{ 41, "DMAC", "DMACBreakpoint" },	/* 051B */
 	{ 42, "TERMO", "TerminalMode" },	/* 052B */
 	{ 43, "RSEGM", "GetSegmentEntry" },	/* 053B */
 	{ 44, "MDLFI", "DeleteFile" },	/* 054B */
@@ -116,8 +121,10 @@ static const struct mon_call mon_call_table[] = {
 	{ 112, "FIXC", "FixContiguous" },	/* 160B */
 	{ 113, "INSTR", "InString" },	/* 161B */
 	{ 114, "OUTST", "OutString" },	/* 162B */
+	{ 115, "WRQI", "AwaitRequest" },	/* 163B */
 	{ 116, "WSEG", "SaveSegment" },	/* 164B */
 	{ 117, "DIW", "GetInRegisters" },	/* 165B */
+	{ 118, "DOLW", "SetOutRegisters" },	/* 166B */
 	{ 119, "REENT", "AttachSegment" },	/* 167B */
 	{ 120, "US0", "UserDef0" },	/* 170B */
 	{ 121, "US1", "UserDef1" },	/* 171B */
@@ -165,8 +172,13 @@ static const struct mon_call mon_call_table[] = {
 	{ 173, "PIOCM", "PIOCFunction" },	/* 255B */
 	{ 174, "DEABF", "FullFileName" },	/* 256B */
 	{ 175, "FOPEN", "OpenFileInfo" },	/* 257B */
+	{ 176, "USCNT", "UserControl" },	/* 260B */
+	{ 177, "SYNCT", "SystemControl" },	/* 261B */
 	{ 178, "CPUST", "GetSystemInfo" },	/* 262B */
 	{ 179, "GDEVT", "GetDeviceType" },	/* 263B */
+	{ 180, "500RF", "ND500ReadFile" },	/* 264B */
+	{ 181, "500WF", "ND500WriteFile" },	/* 265B */
+	{ 182, "500MT", "ND500MagTape" },	/* 266B */
 	{ 183, "TMOUT", "TimeOut" },	/* 267B */
 	{ 184, "RDPAG", "ReadDiskPage" },	/* 270B */
 	{ 185, "WDPAG", "WriteDiskPage" },	/* 271B */
@@ -180,6 +192,8 @@ static const struct mon_call mon_call_table[] = {
 	{ 193, "DUSEL", "StopEscapeHandling" },	/* 301B */
 	{ 194, "ELON", "OnEscLocalFunction" },	/* 302B */
 	{ 195, "ELOFF", "OffEscLocalFunction" },	/* 303B */
+	{ 196, "MAPSIB", "SendSIBASMessage" },	/* 304B */
+	{ 197, "MSIBB", "GetSIBASMessage" },	/* 305B */
 	{ 198, "GTMOD", "GetTerminalMode" },	/* 306B */
 	{ 199, "TNOWAI", "TerminalNoWait" },	/* 307B */
 	{ 200, "TBIN8", "In8AndFlag" },	/* 310B */
@@ -190,6 +204,8 @@ static const struct mon_call mon_call_table[] = {
 	{ 205, "MLAMU", "LAMUFunction" },	/* 315B */
 	{ 206, "SRLMO", "SetRemoteAccess" },	/* 316B */
 	{ 207, "UECOM", "ExecuteCommand" },	/* 317B */
+	{ 208, "UELOG", "UELogin" },	/* 320B */
+	{ 209, "UEADM", "UEAdministrator" },	/* 321B */
 	{ 210, "GSGNO", "GetSegmentNo" },	/* 322B */
 	{ 211, "SPLRE", "SegmentOverlay" },	/* 323B */
 	{ 212, "OCTIO", "OctobusFunction" },	/* 324B */
@@ -197,6 +213,7 @@ static const struct mon_call mon_call_table[] = {
 	{ 214, "MLOGI", "LogInStart" },	/* 326B */
 	{ 215, "FSMTY", "FileSystemFunction" },	/* 327B */
 	{ 216, "TERST", "TerminalStatus" },	/* 330B */
+	{ 217, "MSYSU", "DiskMirroring" },	/* 331B */
 	{ 218, "TREPP", "TerminalLineInfo" },	/* 332B */
 	{ 219, "UDMA", "DMAFunction" },	/* 333B */
 	{ 220, "GETXM", "GetErrorMessage" },	/* 334B */
@@ -205,6 +222,14 @@ static const struct mon_call mon_call_table[] = {
 	{ 223, "SPCHG", "ChangeSegment" },	/* 337B */
 	{ 224, "RSREC", "ReadSystemRecord" },	/* 340B */
 	{ 225, "SGMTY", "SegmentFunction" },	/* 341B */
+	{ 226, "ADP", "UELAMUFunction" },	/* 342B */
+	{ 227, "CONFG", "Configuration" },	/* 343B */
+	{ 228, "PERF0", "Performance" },	/* 344B */
+	{ 229, "MTAD", "MTAFunction" },	/* 345B */
+	{ 231, "NUCL", "NucleusFunction" },	/* 347B */
+	{ 232, "RWSEG", "ReadWriteSegment" },	/* 350B */
+	{ 233, "IOPEN", "OpenFileByIndex" },	/* 351B */
+	{ 234, "EVENT", "EventSystem" },	/* 352B */
 	{ 256, "MACROE", "ErrorReturn" },	/* 400B */
 	{ 257, "DIASS", "DisAssemble" },	/* 401B */
 	{ 258, "RFLAG", "GetInputFlags" },	/* 402B */

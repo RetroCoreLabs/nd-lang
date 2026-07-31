@@ -136,6 +136,15 @@
       "nd500": true
     },
     {
+      "octal": "20B",
+      "decimal": 16,
+      "name": "WriteCommandLineImage",
+      "short_name": "WCI",
+      "description": "Writes the command line image (ND-100 command-processor support call).",
+      "nd100": true,
+      "nd500": false
+    },
+    {
       "octal": "21B",
       "decimal": 17,
       "name": "InUpTo8Bytes",
@@ -298,6 +307,33 @@
       "nd500": true
     },
     {
+      "octal": "45B",
+      "decimal": 37,
+      "name": "DefineBreakpoint",
+      "short_name": "DBRK",
+      "description": "ND-100 debugger call: define a breakpoint (native meaning, byte-verified MCTAB[45B]=BDBRK). ND-500 programs reuse 45B as GTYPR (GetTypeRing) via callg; on ND-100 it is DBRK.",
+      "nd100": true,
+      "nd500": false
+    },
+    {
+      "octal": "46B",
+      "decimal": 38,
+      "name": "GetBreakpointInfo",
+      "short_name": "GBRK",
+      "description": "ND-100 debugger call: read information about a defined breakpoint.",
+      "nd100": true,
+      "nd500": false
+    },
+    {
+      "octal": "47B",
+      "decimal": 39,
+      "name": "SetBreakpoint",
+      "short_name": "SBRK",
+      "description": "ND-100 debugger call: arm/set a breakpoint.",
+      "nd100": true,
+      "nd500": false
+    },
+    {
       "octal": "50B",
       "decimal": 40,
       "name": "OpenFile",
@@ -305,6 +341,15 @@
       "description": "Opens a file.",
       "nd100": true,
       "nd500": true
+    },
+    {
+      "octal": "51B",
+      "decimal": 41,
+      "name": "DMACBreakpoint",
+      "short_name": "DMAC",
+      "description": "ND-100 debugger call: assembly (DMAC) breakpoint. Part of the ND-100 debugger family (45/46/47/51).",
+      "nd100": true,
+      "nd500": false
     },
     {
       "octal": "52B",
@@ -946,6 +991,15 @@
       "nd500": true
     },
     {
+      "octal": "163B",
+      "decimal": 115,
+      "name": "AwaitRequest",
+      "short_name": "WRQI",
+      "description": "Wait for a request via ND-Net (manual section 2.14). Handler not located in source; contract unverified.",
+      "nd100": true,
+      "nd500": false
+    },
+    {
       "octal": "164B",
       "decimal": 116,
       "name": "SaveSegment",
@@ -962,6 +1016,15 @@
       "description": "Reads the device interface registers.",
       "nd100": true,
       "nd500": true
+    },
+    {
+      "octal": "166B",
+      "decimal": 118,
+      "name": "SetOutRegisters",
+      "short_name": "DOLW",
+      "description": "Set output registers (manual section 2.14).",
+      "nd100": true,
+      "nd500": false
     },
     {
       "octal": "167B",
@@ -1387,6 +1450,24 @@
       "nd500": true
     },
     {
+      "octal": "260B",
+      "decimal": 176,
+      "name": "UserControl",
+      "short_name": "USCNT",
+      "description": "User control monitor call.",
+      "nd100": true,
+      "nd500": false
+    },
+    {
+      "octal": "261B",
+      "decimal": 177,
+      "name": "SystemControl",
+      "short_name": "SYNCT",
+      "description": "System control monitor call.",
+      "nd100": true,
+      "nd500": false
+    },
+    {
       "octal": "262B",
       "decimal": 178,
       "name": "GetSystemInfo",
@@ -1403,6 +1484,33 @@
       "description": "Gets the device type, e.g. terminal, floppy disk, mass-storage file, etc. The monitor call also provides information on how to handle the device.",
       "nd100": true,
       "nd500": true
+    },
+    {
+      "octal": "264B",
+      "decimal": 180,
+      "name": "ND500ReadFile",
+      "short_name": "500RF",
+      "description": "ND-500 read-file service call issued from the ND-100 side.",
+      "nd100": true,
+      "nd500": false
+    },
+    {
+      "octal": "265B",
+      "decimal": 181,
+      "name": "ND500WriteFile",
+      "short_name": "500WF",
+      "description": "ND-500 write-file service call issued from the ND-100 side.",
+      "nd100": true,
+      "nd500": false
+    },
+    {
+      "octal": "266B",
+      "decimal": 182,
+      "name": "ND500MagTape",
+      "short_name": "500MT",
+      "description": "ND-500 magnetic-tape service call issued from the ND-100 side.",
+      "nd100": true,
+      "nd500": false
     },
     {
       "octal": "267B",
@@ -1522,6 +1630,24 @@
       "nd500": false
     },
     {
+      "octal": "304B",
+      "decimal": 196,
+      "name": "SendSIBASMessage",
+      "short_name": "MAPSIB",
+      "description": "Send a message to the SIBAS database system.",
+      "nd100": true,
+      "nd500": false
+    },
+    {
+      "octal": "305B",
+      "decimal": 197,
+      "name": "GetSIBASMessage",
+      "short_name": "MSIBB",
+      "description": "Receive a message from the SIBAS database system.",
+      "nd100": true,
+      "nd500": false
+    },
+    {
       "octal": "306B",
       "decimal": 198,
       "name": "GetTerminalMode",
@@ -1612,6 +1738,24 @@
       "nd500": true
     },
     {
+      "octal": "320B",
+      "decimal": 208,
+      "name": "UELogin",
+      "short_name": "UELOG",
+      "description": "User environment login monitor call.",
+      "nd100": true,
+      "nd500": true
+    },
+    {
+      "octal": "321B",
+      "decimal": 209,
+      "name": "UEAdministrator",
+      "short_name": "UEADM",
+      "description": "User environment administrator monitor call.",
+      "nd100": true,
+      "nd500": false
+    },
+    {
       "octal": "322B",
       "decimal": 210,
       "name": "GetSegmentNo",
@@ -1672,6 +1816,15 @@
       "short_name": "TERST",
       "description": "Gets information about a terminal.",
       "nd100": false,
+      "nd500": false
+    },
+    {
+      "octal": "331B",
+      "decimal": 217,
+      "name": "DiskMirroring",
+      "short_name": "MSYSU",
+      "description": "Disk mirroring control monitor call.",
+      "nd100": true,
       "nd500": false
     },
     {
@@ -1745,6 +1898,78 @@
       "description": "This is a multifunction monitor call used to change the active segments of a program, or the page index tables used by a program.",
       "nd100": true,
       "nd500": false
+    },
+    {
+      "octal": "342B",
+      "decimal": 226,
+      "name": "UELAMUFunction",
+      "short_name": "ADP",
+      "description": "User environment LAMU function monitor call.",
+      "nd100": true,
+      "nd500": false
+    },
+    {
+      "octal": "343B",
+      "decimal": 227,
+      "name": "Configuration",
+      "short_name": "CONFG",
+      "description": "System configuration monitor call.",
+      "nd100": true,
+      "nd500": false
+    },
+    {
+      "octal": "344B",
+      "decimal": 228,
+      "name": "Performance",
+      "short_name": "PERF0",
+      "description": "Performance measurement monitor call.",
+      "nd100": true,
+      "nd500": false
+    },
+    {
+      "octal": "345B",
+      "decimal": 229,
+      "name": "MTAFunction",
+      "short_name": "MTAD",
+      "description": "Magnetic-tape administration function monitor call.",
+      "nd100": true,
+      "nd500": false
+    },
+    {
+      "octal": "347B",
+      "decimal": 231,
+      "name": "NucleusFunction",
+      "short_name": "NUCL",
+      "description": "Nucleus function monitor call.",
+      "nd100": true,
+      "nd500": true
+    },
+    {
+      "octal": "350B",
+      "decimal": 232,
+      "name": "ReadWriteSegment",
+      "short_name": "RWSEG",
+      "description": "Read/write a segment monitor call.",
+      "nd100": true,
+      "nd500": true
+    },
+    {
+      "octal": "351B",
+      "decimal": 233,
+      "name": "OpenFileByIndex",
+      "short_name": "IOPEN",
+      "description": "Open a file by its index monitor call.",
+      "nd100": true,
+      "nd500": true
+    },
+    {
+      "octal": "352B",
+      "decimal": 234,
+      "name": "EventSystem",
+      "short_name": "EVENT",
+      "description": "Event system monitor call.",
+      "nd100": true,
+      "nd500": true
     },
     {
       "octal": "400B",
