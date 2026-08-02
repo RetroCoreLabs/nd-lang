@@ -196,6 +196,21 @@ echo "$OUTPUT" | grep -q "STA" && pass "Raw STA decoded" || fail "Raw STA decode
 echo "$OUTPUT" | grep -q "raw binary" && pass "Raw format detected" || fail "Raw format detected"
 echo ""
 
+# --- Test 4b: TX physical memory instructions (bits 3-5 displacement) ---
+echo "Test group: TX physical memory instructions"
+
+# LDATX   = 143300 octal = 0xC6C0 LE: C0 C6  (displacement 0)
+# LDATX 2 = 143320 octal = 0xC6D0 LE: D0 C6  (displacement 2)
+# STZTX   = 143305 octal = 0xC6C5 LE: C5 C6  (displacement 0)
+# STDTX 7 = 143376 octal = 0xC6FE LE: FE C6  (displacement 7)
+printf '\xc0\xc6\xd0\xc6\xc5\xc6\xfe\xc6' > "$TMPDIR/tx.bin"
+OUTPUT=$("$DIS" "$TMPDIR/tx.bin" 2>&1)
+echo "$OUTPUT" | grep -q "LDATX$" && pass "LDATX zero displacement bare" || fail "LDATX zero displacement bare"
+echo "$OUTPUT" | grep -q "LDATX 2$" && pass "LDATX displacement 2 shown" || fail "LDATX displacement 2 shown"
+echo "$OUTPUT" | grep -q "STZTX$" && pass "STZTX zero displacement bare" || fail "STZTX zero displacement bare"
+echo "$OUTPUT" | grep -q "STDTX 7$" && pass "STDTX displacement 7 shown" || fail "STDTX displacement 7 shown"
+echo ""
+
 # --- Test 5: Address display (-a flag) ---
 echo "Test group: Address display"
 
