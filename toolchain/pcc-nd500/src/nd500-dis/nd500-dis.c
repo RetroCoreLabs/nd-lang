@@ -1848,7 +1848,7 @@ void disassemble_segment(uint8_t *code, size_t code_size, size_t start, size_t l
 
 /* Usage */
 void usage(const char *prog) {
-    fprintf(stderr, "nd500-dis - ND-500/ND-5000 Disassembler\n");
+    fprintf(stderr, "nd500-dis - ND-500/ND-5000 Disassembler (built " __DATE__ " " __TIME__ ")\n");
     fprintf(stderr, "==========================================\n\n");
     fprintf(stderr, "A comprehensive disassembler for Norsk Data ND-500/ND-5000 machine code.\n");
     fprintf(stderr, "Supports both a.out object files and raw PSEG/DSEG binary formats.\n\n");
@@ -2096,7 +2096,7 @@ int main(int argc, char *argv[]) {
 
         if (!json_output) {
             fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
-            fprintf(output_fp, "; ND-500 Disassembly\n");
+            fprintf(output_fp, "; ND-500 Disassembly (nd500-dis built " __DATE__ " " __TIME__ ")\n");
             fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
             fprintf(output_fp, "; File: %s\n", filename);
             fprintf(output_fp, ";\n");
@@ -2166,7 +2166,7 @@ int main(int argc, char *argv[]) {
 
         if (!json_output) {
             fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
-            fprintf(output_fp, "; ND-500 Disassembly\n");
+            fprintf(output_fp, "; ND-500 Disassembly (nd500-dis built " __DATE__ " " __TIME__ ")\n");
             fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
             fprintf(output_fp, "; File: %s\n", filename);
             fprintf(output_fp, ";\n");
@@ -2381,7 +2381,7 @@ int main(int argc, char *argv[]) {
 
     if (!json_output) {
         fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
-        fprintf(output_fp, "; ND-500 Disassembly\n");
+        fprintf(output_fp, "; ND-500 Disassembly (nd500-dis built " __DATE__ " " __TIME__ ")\n");
         fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
         fprintf(output_fp, "; File: %s\n", filename);
 
