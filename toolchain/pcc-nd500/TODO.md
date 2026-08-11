@@ -12,6 +12,7 @@
 
 1. [Current Status](#current-status)
 2. [Critical Path Tasks](#critical-path-tasks)
+2a. [Legacy Format Support: NRF / DESC (nd500-dis, nd500-dump)](#legacy-format-support-nrf--desc-nd500-dis-nd500-dump)
 3. [Phase 1: Core Functionality](#phase-1-core-functionality)
 4. [Phase 2: Advanced Features](#phase-2-advanced-features)
 5. [Phase 3: BSD 2.11 Compatibility](#phase-3-bsd-211-compatibility)
@@ -201,6 +202,219 @@ int main() {
 ./ld main.o utils.o -o program
 ./emulator program  # Runs successfully
 ```
+
+---
+
+## Legacy Format Support: NRF / DESC (nd500-dis, nd500-dump)
+
+**Goal**: extend the existing toolchain to understand two vintage ND-500(0) formats it
+currently cannot read at all - `:NRF` (relocatable object code) and `DESCRIPTION-FILE:DESC`
+(the old domain format's per-user index) - so real vintage files (compiler output,
+installer floppies) can be inspected the same way `.o`/`.dom`/`.pseg` already are.
+
+**Format specs now exist** (2026-08-10) in NDInsight, both prose and machine-readable JSON:
+- `<drive-E>/Dev\Ronny\NDInsight\SINTRAN\File-Formats\NRF-FILE-FORMAT.md` + `nrf-format.json`
+- `<drive-E>/Dev\Ronny\NDInsight\SINTRAN\File-Formats\DESCRIPTION-FILE-FORMAT.md` + `desc-format.json`
+- `<drive-E>/Dev\Ronny\NDInsight\SINTRAN\File-Formats\DOM-FILE-FORMAT.md` + `dom-format.json`
+  (DOM was already supported by this toolchain - `src/include/nd500/dom.h` was in fact the
+  primary source used to write that doc; listed here since the JSON companion is new)
+
+### Architecture decision: extend the EXISTING lib-per-format pattern, no new binary
+
+This repo already has a clean, consistent convention for exactly this: `src/lib/aout/`
+(`aout_utils.h/.c` -> `libaout.a`) and `src/lib/dom/` (`dom_utils.h/.c` -> `libdom.a`),
+each consumed by both `nd500-dis` and `nd500-dump`. NRF and DESC should follow the same
+shape:
+
+- **`src/lib/nrf/nrf_utils.h/.c`** -> `libnrf.a`. Walks NRF control groups (BEG/END/LIB/
+  DEF/REF/LDI/PMO/DMO/.../EOF per `nrf-format.json`), giving two capabilities:
+  1. A **symbol/structure walk** (module names, LIB/DEF/REF symbol table, MSG banners) -
+     this is what `nd500-dump` needs.
+  2. A **linear code/data reconstruction** (apply LDI/REF/PMO/DMO/AJS in order to rebuild
+     what NLL would have written to `:PSEG`/`:DSEG`) - this is what `nd500-dis` needs
+     before it can disassemble NRF-embedded code at all. Blindly disassembling raw NRF
+     bytes (tried by hand this session against `nd-500-apf-lib-e.nrf`) decodes header/name
+     text as garbage instructions - the walk has to happen first.
+- **`src/lib/desc/desc_utils.h/.c`** -> `libdesc.a`. Parses Process/Domain/Segment/Symbol
+  entries per `desc-format.json`. NOTE: several Segment Entry field offsets (PLB/PSIZE/
+  DLB/DSIZE onward) are marked `unverified` in that JSON - see "Verify DESC field offsets"
+  below before trusting this library's segment-size/address output.
+
+### Tool-decision: which tool gets which capability (the "nd500-dump vs nd500-dis vs new
+tool" question)
+
+Decided by matching each format's content to each tool's existing mission - no new binary
+needed:
+
+- **`nd500-dump`** gets NRF and DESC support. Its mission is already "nm/readelf for
+  a.out" (headers, symbol table, relocations) - NRF's module/symbol structure and DESC's
+  process/domain/segment/symbol entries are the same *kind* of thing, just different
+  formats. Add `-N` (NRF mode) and a DESC mode (flag TBD, e.g. `-D` or auto-detect by
+  filename/magic) that print human-readable listings: module names, defined/referenced
+  symbols with their CW flags (NRF), and domain/segment trees with names, sizes, and
+  which fields are unverified (DESC) - `nd500-dump` should surface the `verified: false`
+  markers from `desc-format.json` in its own output, not silently present guessed offsets
+  as fact.
+- **`nd500-dis`** gets NRF support for the actual CODE bytes: use `libnrf`'s linear
+  reconstruction to turn an NRF file's LDI/immediate-load payload into a flat buffer,
+  then run the EXISTING PSEG-format disassembly path against that buffer. No new
+  disassembly logic needed - only the NRF-to-linear-buffer step is new.
+- DESC has no disassembly angle (it's pure metadata) - `nd500-dis` does not need DESC
+  support.
+
+### Tasks
+
+- [x] `src/lib/nrf/nrf_utils.{h,c}` - control-group walker, symbol table builder, linear
+      buffer reconstruction. Control-number table transcribed into `src/include/nd500/nrf.h`
+      directly from `nrf-format.json` (2026-08-11). Builds clean (`-Wall -Wextra`, no
+      warnings) as `libnrf.a`; `src/lib/nrf/nrf_test.c` is a standalone sanity-check demo
+      run against the real `nd-500-apf-lib-e.nrf` (18173 bytes) - correctly extracts all
+      53 modules and real symbol names (VADDXXX, VSUBXXX, VMULXXX, VSQRTXX, RFFTXXX,
+      CFFTXXX, ...), matching the .md's byte-level ground-truth trace exactly for the
+      first ~50 bytes. Caveats on the reconstructor (`nrf_reconstruct()`), documented in
+      `nrf_utils.h`'s file header comment:
+        - No symbol resolution: REF/DRF/LRF reserve space (BP advances correctly) but the
+          reserved bytes are left zero, not patched with a resolved value.
+        - MIS ADD/SUB/MUL/DIV (symbol arithmetic) are recognized and skipped, not applied.
+        - A REP wrapping a whole compound group (MIS CGR0..CGR1) is not expanded - only
+          REP wrapping a single simple group is. Inner groups of an unrepeated compound
+          group are still walked/applied once.
+        - LBB/LMB (fast-load vector) entries are recognized and skipped (belong to a later
+          loader pass, not PSEG/DSEG content).
+        - ADI (add-into-existing-bytes) and APA/ADA (store PP/DP+offset into ADL bytes) are
+          approximated (ADI writes the raw value instead of adding into existing content;
+          APA/ADA are flagged unhandled and only advance BP) - both counted in
+          `nrf_reconstructed_t.unhandled_count` so callers can see how much of a given file
+          was approximated. Against `nd-500-apf-lib-e.nrf`: 384 groups flagged unhandled
+          (mostly REF/DRF-under-FMO-mode and ADI), reconstructed PSEG=2106 bytes,
+          DSEG=1115012 bytes (the large DSEG reflects real DMO/SLA target addresses in the
+          file, not a bug - this library does not rebase to a zero page).
+- [x] `src/lib/desc/desc_utils.{h,c}` - Process/Domain/Segment entry reader (Symbol Entry
+      layout has zero verified fields beyond ELINK/SL, so no reader was added for it - see
+      below). Deliberately exposes ONLY the fields confirmed byte-exact against the real
+      sample (`seglink`+`dname` for Domain Entry, `seglink`+`sname` for Segment Entry) -
+      every other documented field (childDomains/mother/.../dbitmap, segtype/PLB/PSIZE/
+      DLB/DSIZE/the cross-domain-ref array) is left OUT of the structs entirely rather than
+      exposed with a guessed offset, since `desc-format.json` marks them all
+      `verified: false` and a prior static byte-scan already failed to pin down PLB/PSIZE/
+      DLB/DSIZE (see "Verify DESC field offsets" below - still open). Builds clean as
+      `libdesc.a`; `src/lib/desc/desc_test.c` parses the real
+      `description-file.desc` (22528 bytes) and asserts both domain names
+      (`SCRATCH-DOMAIN`, `LINKAGE-LOAD-H02`) and both segment SNAMEs
+      (`(210319H02:FLOPPY-USER)SCRATCH-SEG-01`, `(210319H02:FLOPPY-USER)LINKAGE-LOAD-H02`)
+      come out correct - PASS, 0 failures.
+      **Spec finding surfaced this pass, not yet fixed in NDInsight**: Domain Entry's
+      `dname` field uses the SAME undocumented `0x27` (apostrophe) terminator-then-zero-pad
+      convention already known for Segment Entry's `sname` - real bytes for the
+      `SCRATCH-DOMAIN` entry are `... 44 4f 4d 41 49 4e 27 00` ("DOMAIN" + 0x27 + one zero
+      pad byte). This was missed before because the only previously-checked `dname`
+      example (`LINKAGE-LOAD-H02`) is exactly 16 characters, leaving no room for a
+      terminator to appear. `desc-format.json`/`DESCRIPTION-FILE-FORMAT.md` should be
+      updated to note this (currently they only document the terminator for `sname`).
+      `libdesc` itself already handles it correctly (`desc_domain_entry_t.dname_terminated`).
+- [x] Real `assert()`-based regression tests for both libraries (2026-08-11), replacing the
+      earlier print-and-eyeball demos: `src/lib/nrf/nrf_test.c` asserts the exact
+      control-byte decode of the first 4 groups against `NRF-FILE-FORMAT.md`'s Validation
+      trace (MSG NL=0 SL=17 "ND-500-APF-LIB-E$", BEG NL=2 priority=0/language=0, LIB
+      SL=7 "VADDXXX", DEF SL=10 "#(+PROG0+)" hidden), asserts module count == 53 and that
+      VADDXXX/VSUBXXX/VMULXXX are found as DEF symbols, and asserts the reconstructor runs
+      to completion with a non-empty PSEG. `src/lib/desc/desc_test.c` asserts the 56/192
+      byte entry-size spacing between the two real domain/segment entries, the exact two
+      domain names + seglinks + the `dname_terminated` finding, and the exact two segment
+      SNAMEs + seglinks. Both run via `make test` in their respective directories and exit
+      non-zero on any assertion failure (verified by actually running them - see report).
+- [x] `nd500-dump`: add NRF mode (`-N` flag, also auto-detected from a `.nrf` extension).
+      Prints the FULL per-group decode from `nrf_read_group()` (control name, NL, raw
+      bytes, signed value, symbol) for every group in the file, not a filtered subset -
+      plus extra sub-decode for BEG (priority/language/ADL), END (checksum size), MSA
+      (resolved start address, computed via a small BP/PP/DP tracker duplicated in the CLI
+      layer for display purposes only - libnrf itself was not touched), and MSG (rendered
+      text with `$` shown as a line break). Also prints the module/symbol summary (same as
+      the old demo) and a reconstruction-summary section. Tested against
+      `nd-500-apf-lib-e.nrf`: 53 modules, correct symbol names, 5716 total groups.
+- [x] `nd500-dump`: add DESC mode (auto-detected: `.desc` extension or "DESCRIPTION-FILE"
+      in the filename, no flag needed). Prints ALL confirmed fields (seglink+dname for
+      every Domain Entry, seglink+sname for every Segment Entry) with an explicit one-line
+      note that PLB/PSIZE/DLB/DSIZE etc. are not decoded because they are unverified.
+      **Caveat, load-bearing for correctness**: since libdesc deliberately does not know
+      where the Domain/Segment Entry blocks start in an arbitrary file (see desc_utils.h),
+      this CLI mode locates them with a HEURISTIC byte scan (look for a plausible printable
+      name field, lock onto the stride, walk until the first empty slot). This heuristic
+      needed two real bug fixes during testing against the real sample (both in the CLI's
+      own scanning code, NOT in libdesc - libdesc's actual field reader was already correct,
+      confirmed by desc_test.c passing throughout): (1) an over-strict check requiring the
+      SNAME field to be fully zero-padded after its terminator - a real check against
+      SCRATCH-SEG-01 (a much shorter name than the .md's only worked example,
+      LINKAGE-LOAD-H02) showed the bytes after the terminator are NOT reliably zero, they
+      already look like the start of the next (unverified) field; (2) unbounded tolerance
+      for empty/zero slots while walking forward, which let the scan drift out of the
+      domain block entirely and misread fragments of segment SNAME text as bogus extra
+      "domain" entries. Fixed by stopping at the first empty slot and requiring a minimum
+      plausible name shape (segment SNAME must contain "(...)" with a filename after the
+      close-paren, not just a bare directory:user fragment). After both fixes: correctly
+      finds exactly 2 domains and 2 segments in the real sample, matching desc_test.c.
+      Explicitly labeled as a heuristic (not a verified offset) in the tool's own output.
+- [x] `nd500-dis`: NRF support via `libnrf`'s linear reconstruction + existing PSEG path
+      (2026-08-11). Auto-detected by `.nrf` extension once DOM/SEG/a.out magic checks fail
+      (NRF has no fixed magic to sniff - see the code comment on `detect_file_type()`).
+      Prints a module summary in the header comment (language + primary DEF symbol per
+      module, from `nrf_scan_modules()`) and a CAUTION note when `unhandled_count > 0`
+      warning that some instructions may disassemble from approximated/zero bytes. Per-
+      instruction annotation of exactly which bytes are unresolved was NOT implemented -
+      libnrf currently only tracks a running `unhandled_count`, not per-offset locations,
+      and extending it to do so was judged out of scope for this CLI-wiring pass (would be
+      a real libnrf.c change, not just wiring). Tested against `nd-500-apf-lib-e.nrf`:
+      produces 640 lines of real-looking ND-500 disassembly (recognizable mnemonics like
+      `entf`, `fconv`, `shl`, `call ... ; MON 500742424B`), terminates cleanly.
+- [x] Verify DESC field offsets - **marked UNABLE TO DETERMINE (2026-08-11)** after five
+      independent methods (static byte scanning, two rounds of disassembly carving of both
+      `CONVERT-DOM-A03` and NLL itself, live DAP breakpoint tracing of a real conversion run,
+      and a systematic NDInsight documentation/source search that surfaced an unresolved
+      conflict with `SINTRAN-DOMAIN-SETUP-DEEP-DIVE.md`) all failed to produce a confirmed
+      offset for `PLB`/`PSIZE`/`DLB`/`DSIZE`. Full writeup of everything tried:
+      `DESCRIPTION-FILE-FORMAT.md` section 4 status block. `desc-format.json`'s
+      `unverified: false` markers for these fields stand as-is - do not fill them in without
+      new primary evidence (a full interactive single-step trace through NLL's
+      `WRITE-SEGMENT-STATUS` handler, or an authoritative NLL symbol/listing file not
+      currently in this repository).
+- [ ] Regression fixture: `nd-500-apf-lib-e.nrf` (`<drive-E>/Dev\Ronny\ND500\Microcode\`, a real
+      compiler-produced APF vector-math library - `VADDXXX`/`VSUBXXX`/`VMULXXX`/... - used
+      to hand-verify the NRF control-byte bit order this session) and
+      `LINKAGE-LOAD-H02` (`<drive-E>/Dev\Ronny\ND500UC\Floppy\210319H02-XX-01D\` - real
+      `:PSEG`/`:DSEG`/`:LINK`/`DESCRIPTION-FILE:DESC` set, successfully converted to
+      `:DOM` by `CONVERT-DOM-A03` in `nd500x` on 2026-08-10, so a known-good `.DOM` exists
+      to cross-check `libdesc`'s segment-size output against once PLB/PSIZE are verified).
+
+### Follow-up finding: converted LINKAGE-LOAD-H02.DOM runs, confirms the conversion is
+correct
+
+2026-08-10, same session: ran the `LINKAGE-LOAD-H02.DOM` produced above directly under
+`nd500x` (not this repo, but relevant context for anyone touching NRF/DOM/DESC here). It
+placed at the correct start address and reached its own live `Nll:` command prompt before
+stopping on `[STOP] Unimplemented MON 405B (USTRK) with 2 args` - a real, fully documented
+MON call (`<drive-E>/Dev\Ronny\NDInsight\Developer\MON\calls\405B_SwitchUserBreak.yaml` -
+`SwitchUserBreak`, registers an ESCAPE-key handler, 2 INTEGER2 params: on/off flag +
+handler address).
+
+**RESOLVED same day.** The real handler (`external/ndmonlib/src/handlers/mon_405B_SwitchUserBreak.c`)
+already existed but was registered with `MON_STATUS_NOT_IMPLEMENTED` in
+`external/ndmonlib/src/core/mon_registry.c` line 2087, which forces a STOP regardless of
+the handler's actual code - fixed to `MON_STATUS_IN_PROGRESS` (the handler records
+on/off+address but doesn't deliver the async ESCAPE transfer, so `IN_PROGRESS` is accurate,
+not `VALIDATED`). Rebuilt and re-tested via `ND500X_MONLOG=1`: MON 405B now returns
+SUCCESS, and `Nll:` commands (`WRITE-DOMAIN-STATUS`, `EXIT`) run to completion at
+`MON 0B LEAVE` instead of stopping. Full details and the next open question (why
+`WRITE-DOMAIN-STATUS`/`LIST-DOMAIN` produce no visible console text - traced to a
+DESC-file-persist vs. terminal-print distinction) in
+`<drive-E>/Dev\Ronny\NDInsight\SINTRAN\ND500-APPS\CONVERT-DOM-A03\userguide.md`.
+
+### Stretch: generic browser/TypeScript viewer
+
+`nrf-format.json`/`dom-format.json`/`desc-format.json` were written as a
+single-source-of-truth for a possible future TypeScript viewer (parse+label any of these
+three formats in a browser or standalone tool, no C build needed) - same idea as
+`<drive-E>/Dev\Ronny\ND500UC\docs\microcode-500-def.json` driving the ND-500 microcode
+disassembler web app. Not started; the JSON exists, no viewer code does yet.
 
 ---
 

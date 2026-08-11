@@ -4,7 +4,7 @@
  * Displays metadata from ND-500/ND-5000 object files and executables
  * Similar to 'nm', 'objdump', and 'readelf' for a.out format
  *
- * Usage: nd500-dump [-hsrtdaxu] file.o
+ * Usage: nd500-dump [-hsrtdaxuN] file.o
  *   -h  Show header information (default)
  *   -s  Show symbol table
  *   -u  Show unresolved symbols only
@@ -13,6 +13,12 @@
  *   -d  Show detailed/debug information
  *   -x  Show hex dump of text and data sections
  *   -a  Show all (equivalent to -hsrt)
+ *   -N  Force NRF mode (also auto-detected from a ".nrf" filename extension)
+ *
+ * DESCRIPTION-FILE:DESC files are auto-detected by filename (a ".desc"
+ * extension, or "DESCRIPTION-FILE" appearing in the name, case-insensitive)
+ * and routed to a separate domain/segment listing - no flag needed, since
+ * none of the a.out flags above make sense for that format.
  */
 
 #include <stdio.h>
@@ -21,8 +27,11 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <errno.h>
+#include <sys/stat.h>
 #include "nd500/a.out.h"
 #include "aout_utils.h"
+#include "nrf_utils.h"
+#include "desc_utils.h"
 
 /* Command line flags */
 int show_header = 0;
@@ -32,6 +41,7 @@ int show_strings = 0;
 int show_debug = 0;
 int show_hex = 0;
 int show_unresolved = 0;
+int show_nrf = 0;
 
 /* Use shared library function for magic names */
 
@@ -543,9 +553,537 @@ void dump_strings(int fd, struct exec *hdr) {
     free(strings);
 }
 
+/* ========================================================================
+ * NRF mode (-N / ".nrf" extension) - full control-group listing
+ * ======================================================================== */
+
+/* Case-insensitive suffix match. */
+static int has_extension_ci(const char *filename, const char *ext) {
+    size_t flen = strlen(filename);
+    size_t elen = strlen(ext);
+    size_t i;
+
+    if (flen < elen) return 0;
+    for (i = 0; i < elen; i++) {
+        char a = filename[flen - elen + i];
+        char b = ext[i];
+        if (a >= 'A' && a <= 'Z') a += 'a' - 'A';
+        if (b >= 'A' && b <= 'Z') b += 'a' - 'A';
+        if (a != b) return 0;
+    }
+    return 1;
+}
+
+/* Case-insensitive substring match. */
+static int contains_ci(const char *haystack, const char *needle) {
+    size_t hlen = strlen(haystack);
+    size_t nlen = strlen(needle);
+    size_t i, j;
+
+    if (nlen == 0 || hlen < nlen) return 0;
+    for (i = 0; i + nlen <= hlen; i++) {
+        int match = 1;
+        for (j = 0; j < nlen; j++) {
+            char a = haystack[i + j];
+            char b = needle[j];
+            if (a >= 'A' && a <= 'Z') a += 'a' - 'A';
+            if (b >= 'A' && b <= 'Z') b += 'a' - 'A';
+            if (a != b) { match = 0; break; }
+        }
+        if (match) return 1;
+    }
+    return 0;
+}
+
+/* Load an entire file into a malloc'd buffer. Returns NULL on error. */
+static uint8_t *read_whole_file(const char *filename, size_t *out_size) {
+    FILE *f;
+    long size;
+    uint8_t *buf;
+
+    f = fopen(filename, "rb");
+    if (!f) return NULL;
+    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return NULL; }
+    size = ftell(f);
+    if (size < 0 || fseek(f, 0, SEEK_SET) != 0) { fclose(f); return NULL; }
+
+    buf = malloc((size_t)size > 0 ? (size_t)size : 1);
+    if (!buf) { fclose(f); return NULL; }
+    if (size > 0 && fread(buf, 1, (size_t)size, f) != (size_t)size) {
+        free(buf);
+        fclose(f);
+        return NULL;
+    }
+    fclose(f);
+    *out_size = (size_t)size;
+    return buf;
+}
+
+/*
+ * Dump every field nrf_read_group() decodes, for every group in the file -
+ * this is the raw, ungrouped view. Also tracks BP (via the same PP/DP/XP
+ * pointer model documented in NRF-FILE-FORMAT.md section 2) purely for
+ * DISPLAY purposes, so an MSA group's resolved start address can be shown -
+ * this duplicates a small slice of the pointer bookkeeping already in
+ * nrf_reconstruct() (libnrf itself is not touched; this is CLI-only display
+ * logic, not a new format fact).
+ */
+static void dump_nrf_groups(const uint8_t *buf, size_t len) {
+    nrf_iter_t it;
+    nrf_group_t g;
+    int rc, idx;
+    size_t pp, dp, xp;
+    typedef enum { BP_PMO, BP_DMO, BP_FMO } bp_mode_t;
+    bp_mode_t mode;
+    int adl;
+
+    pp = dp = xp = 0;
+    mode = BP_PMO;
+    adl = 1;
+
+    printf("=== NRF CONTROL GROUPS ===\n\n");
+
+    nrf_iter_init(&it, buf, len);
+    idx = 0;
+    while ((rc = nrf_read_group(&it, &g)) == 1) {
+        const nrf_control_info_t *info = nrf_control_lookup(g.control_number);
+        size_t *bpp = (mode == BP_PMO) ? &pp : (mode == BP_DMO) ? &dp : &xp;
+        int i;
+
+        printf("[%5d] 0x%06zx  %-4s NL=%d", idx, g.offset, info ? info->name : "?", g.numeric_length);
+        if (g.numeric_length > 0) {
+            printf(" raw=");
+            for (i = 0; i < g.numeric_length; i++) printf("%02x", g.numeric_raw[i]);
+            printf(" val=%lld", (long long)g.numeric_value);
+        }
+        if (g.has_symbol) {
+            printf(" sym(%d)=\"%s\"%s", g.symbol_length, g.symbol, g.symbol_hidden ? " [hidden]" : "");
+        }
+        printf("\n");
+
+        /* Extra decode for the groups the coordinator specifically called out. */
+        switch (g.control_number) {
+        case NRF_BEG: {
+            uint8_t pri = (g.numeric_length >= 1) ? g.numeric_raw[0] : 0;
+            uint8_t lang = (g.numeric_length >= 2) ? g.numeric_raw[1] : 0;
+            uint8_t adlv = (g.numeric_length >= 3) ? g.numeric_raw[2] : 1;
+            printf("           BEG: priority=%u language=%s(%u) ADL=%u\n",
+                   pri, nrf_language_name(lang), lang, adlv ? adlv : 1);
+            pp = dp = xp = 0;
+            mode = BP_PMO;
+            adl = adlv ? adlv : 1;
+            break;
+        }
+        case NRF_END:
+            printf("           END: checksum size=%d bytes (%s)\n",
+                   g.numeric_length, g.numeric_length == 0 ? "no check performed" : "checksum present");
+            break;
+        case NRF_MSA: {
+            size_t resolved = *bpp + (size_t)g.numeric_value;
+            printf("           MSA: start address = BP(0x%zx) + %lld = 0x%zx\n",
+                   *bpp, (long long)g.numeric_value, resolved);
+            break;
+        }
+        case NRF_MSG:
+            printf("           MSG text: \"");
+            for (i = 0; i < g.symbol_length; i++) {
+                if (g.symbol[i] == '$') printf("\\n");  /* $ renders as CR+LF per spec */
+                else putchar(g.symbol[i]);
+            }
+            printf("\"\n");
+            break;
+        default:
+            break;
+        }
+
+        /* BP bookkeeping (display-only - see function comment above). */
+        switch (g.control_number) {
+        case NRF_PMO:
+            pp = (size_t)((int64_t)pp + g.numeric_value);
+            mode = BP_PMO;
+            break;
+        case NRF_DMO:
+            dp = (size_t)((int64_t)dp + g.numeric_value);
+            mode = BP_DMO;
+            break;
+        case NRF_FMO:
+            xp = (size_t)((int64_t)(*bpp) + g.numeric_value);
+            mode = BP_FMO;
+            break;
+        case NRF_AJS:
+            *bpp = (size_t)((int64_t)*bpp + g.numeric_value);
+            break;
+        case NRF_SLA:
+            *bpp = (size_t)g.numeric_value;
+            break;
+        case NRF_REF:
+        case NRF_LRF:
+        case NRF_DRF: {
+            size_t n = g.numeric_length ? (size_t)g.numeric_length : (size_t)adl;
+            *bpp += n;
+            break;
+        }
+        case NRF_LDI:
+        case NRF_LDN:
+        case NRF_ADI:
+            *bpp += g.numeric_length;
+            break;
+        case NRF_APA:
+        case NRF_ADA:
+            *bpp += (size_t)adl;
+            break;
+        default:
+            break;
+        }
+
+        idx++;
+        if (g.control_number == NRF_EOF) break;
+    }
+    if (rc < 0) {
+        printf("[malformed group at file offset 0x%06zx - stopped]\n", it.pos);
+    }
+    printf("\nTotal groups: %d\n\n", idx);
+}
+
+/* Module/symbol summary (BEG..END spans with their LIB/DEF/REF/LRF/DDF/DRF/MSG groups),
+ * on top of the raw group listing above - both views are printed, not one or the other,
+ * per "expose everything, don't filter down to a subset." */
+static void dump_nrf_modules(const uint8_t *buf, size_t len) {
+    nrf_module_list_t *list;
+    int i, j;
+
+    list = nrf_scan_modules(buf, len);
+    if (!list) {
+        printf("=== NRF MODULES ===\n(allocation failure)\n\n");
+        return;
+    }
+
+    printf("=== NRF MODULES (%d) ===\n\n", list->count);
+    for (i = 0; i < list->count; i++) {
+        nrf_module_t *m = &list->modules[i];
+        printf("Module %d: language=%s(%u), BEG@0x%06zx", i, nrf_language_name(m->language),
+               m->language, m->beg_offset);
+        if (m->end_offset == (size_t)-1) {
+            printf(" END=(unclosed)\n");
+        } else {
+            printf(" END@0x%06zx\n", m->end_offset);
+        }
+        for (j = 0; j < m->symbol_count; j++) {
+            nrf_symbol_ref_t *s = &m->symbols[j];
+            const nrf_control_info_t *info = nrf_control_lookup(s->control_number);
+            printf("    %-4s %s%s\n", info ? info->name : "?", s->name, s->hidden ? " [hidden]" : "");
+        }
+    }
+    printf("\n");
+
+    nrf_free_module_list(list);
+}
+
+/* Reconstruction summary (PSEG/DSEG sizes, how much of the file libnrf's
+ * reconstructor had to approximate). See nd500-dis for actually
+ * disassembling the reconstructed PSEG bytes - nd500-dump only reports the
+ * sizes/caveats here. */
+static void dump_nrf_reconstruction_summary(const uint8_t *buf, size_t len) {
+    nrf_reconstructed_t *r;
+
+    r = nrf_reconstruct(buf, len);
+    if (!r) {
+        printf("=== NRF RECONSTRUCTION ===\n(allocation failure)\n\n");
+        return;
+    }
+
+    printf("=== NRF RECONSTRUCTION SUMMARY ===\n");
+    printf("Reconstructed PSEG: %zu bytes\n", r->pseg_size);
+    printf("Reconstructed DSEG: %zu bytes\n", r->dseg_size);
+    printf("Approximated/skipped groups: %d (unresolved refs, MIS arithmetic, LBB, ...)\n",
+           r->unhandled_count);
+    printf("Truncated (malformed tail): %s\n", r->truncated ? "yes" : "no");
+    printf("(use nd500-dis on this file to disassemble the reconstructed PSEG)\n\n");
+
+    nrf_free_reconstructed(r);
+}
+
+static void dump_nrf_file(const char *filename) {
+    uint8_t *buf;
+    size_t len;
+
+    buf = read_whole_file(filename, &len);
+    if (!buf) {
+        fprintf(stderr, "Error: Cannot read '%s': %s\n", filename, strerror(errno));
+        return;
+    }
+
+    printf("\nFile: %s\n", filename);
+    printf("File Type:      NRF (ND Relocatable Format)\n");
+    printf("Size:           %zu bytes\n", len);
+    printf("========================================\n\n");
+
+    dump_nrf_groups(buf, len);
+    dump_nrf_modules(buf, len);
+    dump_nrf_reconstruction_summary(buf, len);
+
+    free(buf);
+}
+
+/* ========================================================================
+ * DESC mode (auto-detected by filename) - domain/segment tree
+ * ======================================================================== */
+
+/*
+ * DESCRIPTION-FILE:DESC has no fixed, documented offset for where the
+ * Domain Entry and Segment Entry blocks start (the manual only says the
+ * process/domain areas are "fixed size", not how big) - see desc_utils.h.
+ * libdesc deliberately requires the caller to supply block-start offsets
+ * rather than guess. Since this CLI has no such offset for an arbitrary
+ * file, it locates the blocks itself with a HEURISTIC scan: walk the file
+ * looking for byte spans that look like a plausible Domain/Segment Entry
+ * name field (printable ASCII, optionally 0x27-terminated then zero
+ * padded, per the confirmed byte layout), then lock onto the entry stride
+ * (56 or 192 bytes) once the first plausible entry is found and keep
+ * reading forward while entries keep looking plausible (including tolerating
+ * all-zero "unused slot" entries as gaps, since the manual states entries
+ * are unlinked rather than compacted when removed).
+ *
+ * THIS IS A HEURISTIC, NOT A VERIFIED OFFSET - it happens to locate the
+ * real sample file's blocks correctly (domain block at 0x100, segment
+ * block at 0x4000), but has not been checked against a second real DESC
+ * file. It is printed as such in the output.
+ */
+
+#define DESC_SCAN_MAX_ENTRIES 4096  /* sanity bound, not a format fact */
+
+/*
+ * True if `len` bytes look like a plausible name field: every byte up to
+ * an 0x27 terminator (or a plain 0x00) is printable ASCII (0x20-0x7e). An
+ * all-zero field also counts (an unused/empty slot). If `require_first_byte`
+ * is non-zero, a NON-empty field must start with that byte (used for
+ * Segment Entry sname, which is documented to always start with '(' - see
+ * DESCRIPTION-FILE-FORMAT.md section 4).
+ *
+ * NOTE: this does NOT require the bytes AFTER the terminator to be zero,
+ * even though DESCRIPTION-FILE-FORMAT.md describes the field as
+ * "zero-padded to fill the field". A real check against the sample file
+ * found that's only true when the name nearly fills the field (as with
+ * LINKAGE-LOAD-H02); for a much shorter name (SCRATCH-SEG-01), the bytes
+ * between the terminator and the field's documented 54-byte end already
+ * contain what looks like the START of the next (unverified) field
+ * (SEGTYPE etc. - matches the raw bytes shown in that .md's own section 5
+ * worked example, `00 00 00 00 00 01 00 1f b0 01 ...`), landing several
+ * bytes earlier than the field's nominal end. Whether that is stale
+ * leftover data, a documentation inaccuracy about the padding, or a
+ * genuinely earlier SEGTYPE offset is unresolved - flagged here rather
+ * than silently assumed either way. Since libdesc's own field reader
+ * (desc_read_segment_entry) already only cares about the printable prefix
+ * up to the terminator (not what follows), this heuristic now matches
+ * that same, more robust behavior. */
+static int looks_like_desc_name(const uint8_t *buf, int len, int require_first_byte, uint8_t first_byte) {
+    int i;
+    int all_zero = 1;
+    int printable_len = 0;
+    int close_paren_idx = -1;
+
+    for (i = 0; i < len; i++) {
+        if (buf[i] != 0) { all_zero = 0; break; }
+    }
+    if (all_zero) return 1;  /* unused slot - tolerated as a gap */
+
+    /* The field must START with a printable character (or the required
+     * first byte) - a field beginning with an embedded NUL followed by
+     * unrelated bytes is not a name, it is just leading garbage that
+     * happens to break out of the scan loop immediately below. Without
+     * this check the scanner false-matched on entry SEGLINK fields (which
+     * legitimately start with 0x00) 4 bytes before the real name field. */
+    if (require_first_byte) {
+        if (buf[0] != first_byte) return 0;
+    } else {
+        if (buf[0] < 0x20 || buf[0] > 0x7e) return 0;
+    }
+
+    for (i = 0; i < len; i++) {
+        uint8_t b = buf[i];
+        if (b == 0x27 || b == 0) break;  /* terminator or plain NUL - stop checking, matches libdesc's own reader */
+        if (b < 0x20 || b > 0x7e) return 0;
+        if (b == ')' && close_paren_idx < 0) close_paren_idx = i;
+        printable_len++;
+    }
+
+    if (require_first_byte) {
+        /* Segment SNAME is documented as "(directory:user)filename" - require
+         * a closing paren with at least one character after it (the filename),
+         * not just a bare "(...)" fragment. Without this, the scanner
+         * false-matched on the literal text "(210319H02:FLOPPY-USER)" that
+         * appears standalone in a miscellaneous-info gap area (per
+         * DESCRIPTION-FILE-FORMAT.md: "gaps between blocks" hold auto-load
+         * file list / monitor name info) - not a real Segment Entry at all. */
+        if (close_paren_idx < 0) return 0;
+        if (close_paren_idx >= printable_len - 1) return 0;
+    } else {
+        /* Generic (Domain Entry) case: require at least 4 printable
+         * characters. A single stray printable byte inside an otherwise
+         * mostly-zero 4-byte field (e.g. SEGLINK 0x00004000 contains the
+         * printable byte 0x40 '@' with zeros on both sides) would otherwise
+         * pass as a plausible 1-character "name" - a real domain name is
+         * never that short. Without this, the scanner false-matched 2 bytes
+         * into the neighboring SEGLINK field. */
+        if (printable_len < 4) return 0;
+    }
+    return 1;
+}
+
+/*
+ * Scan the file for the first offset that looks like a valid, NON-EMPTY
+ * name field of the given size/shape, then walk forward at `stride` bytes
+ * collecting entries for as long as they keep looking like real, non-empty
+ * names. Returns the number of entries found and fills `*out_start`.
+ *
+ * Deliberately stops at the FIRST unused (all-zero) slot rather than
+ * tolerating gaps and continuing - the real Domain/Segment Entry areas are
+ * large, mostly-empty fixed tables (per DESCRIPTION-FILE-FORMAT.md, "fixed
+ * size to keep new-domain-number search fast"), and a scan that tolerates
+ * unlimited zero-gaps has no way to tell "still inside the real table,
+ * just sparsely used" apart from "drifted past the table into unrelated
+ * file content" - tried tolerating gaps first and it walked straight
+ * through into the segment-entry area, misreading fragments of SNAME text
+ * as bogus extra "domain" entries. Stopping at the first gap is honest
+ * about the limitation (a domain/segment table with real GAPS between
+ * assigned entries would only have its leading contiguous run listed) but
+ * does not fabricate entries that aren't really there. */
+static int desc_scan_block(const uint8_t *buf, size_t len, int name_field_offset, int name_field_size,
+                            int stride, int require_first_byte, uint8_t first_byte, size_t *out_start) {
+    size_t off;
+    int found_start = -1;
+
+    if ((size_t)(name_field_offset + name_field_size) > (size_t)stride) return 0;
+
+    for (off = 0; off + (size_t)stride <= len; off++) {
+        const uint8_t *name = buf + off + name_field_offset;
+        int all_zero = 1;
+        int i;
+        for (i = 0; i < name_field_size; i++) if (name[i] != 0) { all_zero = 0; break; }
+        if (all_zero) continue;  /* skip empty slots when looking for the FIRST real entry */
+        if (looks_like_desc_name(name, name_field_size, require_first_byte, first_byte)) {
+            found_start = (int)off;
+            break;
+        }
+    }
+    if (found_start < 0) return 0;
+
+    *out_start = (size_t)found_start;
+    int count = 0;
+    off = (size_t)found_start;
+    while (off + (size_t)stride <= len && count < DESC_SCAN_MAX_ENTRIES) {
+        const uint8_t *name = buf + off + name_field_offset;
+        int all_zero = 1;
+        int i;
+        for (i = 0; i < name_field_size; i++) if (name[i] != 0) { all_zero = 0; break; }
+        if (all_zero) break;  /* stop at the first unused slot - see function comment */
+        if (!looks_like_desc_name(name, name_field_size, require_first_byte, first_byte)) break;
+        count++;
+        off += (size_t)stride;
+    }
+    return count;
+}
+
+static void dump_desc_file(const char *filename) {
+    int fd;
+    struct stat st;
+    uint8_t *buf;
+    size_t len;
+    size_t domain_start = 0, segment_start = 0;
+    int domain_count, segment_count;
+    int i;
+
+    fd = open(filename, O_RDONLY);
+    if (fd < 0) {
+        fprintf(stderr, "Error: Cannot open '%s': %s\n", filename, strerror(errno));
+        return;
+    }
+    if (fstat(fd, &st) < 0) {
+        fprintf(stderr, "Error: Cannot stat '%s': %s\n", filename, strerror(errno));
+        close(fd);
+        return;
+    }
+    len = (size_t)st.st_size;
+    buf = malloc(len > 0 ? len : 1);
+    if (!buf || (len > 0 && read(fd, buf, len) != (ssize_t)len)) {
+        fprintf(stderr, "Error: Cannot read '%s'\n", filename);
+        free(buf);
+        close(fd);
+        return;
+    }
+
+    printf("\nFile: %s\n", filename);
+    printf("File Type:      DESCRIPTION-FILE:DESC (old-format domain index)\n");
+    printf("Size:           %zu bytes\n", len);
+    printf("========================================\n\n");
+    printf("NOTE: Domain/Segment block locations below were found by a heuristic byte\n");
+    printf("scan (looking for plausible printable name fields), not a documented fixed\n");
+    printf("offset - the format spec does not state the process/domain area sizes. See\n");
+    printf("DESCRIPTION-FILE-FORMAT.md and src/include/desc_utils.h for details. Fields\n");
+    printf("not listed below (PLB/PSIZE/DLB/DSIZE, etc.) are not yet byte-verified and\n");
+    printf("are not decoded by libdesc - see DESCRIPTION-FILE-FORMAT.md section 5.\n\n");
+
+    /* Domain entries: 56-byte stride, dname at offset 4, 16 bytes, any printable start. */
+    domain_count = desc_scan_block(buf, len, DESC_DOMAIN_DNAME_OFFSET, DESC_DOMAIN_DNAME_SIZE,
+                                    DESC_DOMAIN_ENTRY_SIZE, 0, 0, &domain_start);
+    printf("=== DOMAIN ENTRIES ===\n");
+    if (domain_count == 0) {
+        printf("(none found by heuristic scan)\n\n");
+    } else {
+        printf("Found %d domain entr%s starting at file offset 0x%06zx\n\n",
+               domain_count, domain_count == 1 ? "y" : "ies", domain_start);
+        for (i = 0; i < domain_count; i++) {
+            desc_domain_entry_t d;
+            uint32_t off = (uint32_t)(domain_start + (size_t)i * DESC_DOMAIN_ENTRY_SIZE);
+            if (desc_read_domain_entry(fd, off, &d) != 0) {
+                printf("  [%d] (read error at 0x%06x)\n", i, off);
+                continue;
+            }
+            if (d.dname[0] == '\0') {
+                printf("  [%d] (unused slot, offset 0x%06x)\n", i, off);
+                continue;
+            }
+            printf("  [%d] dname=\"%s\"%s  seglink=0x%08x  (offset 0x%06x)\n",
+                   i, d.dname, d.dname_terminated ? "" : " [full 16 bytes, no terminator]",
+                   d.seglink, off);
+        }
+        printf("\n");
+    }
+
+    /* Segment entries: 192-byte stride, sname at offset 4, 54 bytes, must start with '(' when non-empty. */
+    segment_count = desc_scan_block(buf, len, DESC_SEGMENT_SNAME_OFFSET, DESC_SEGMENT_SNAME_SIZE,
+                                     DESC_SEGMENT_ENTRY_SIZE, 1, (uint8_t)'(', &segment_start);
+    printf("=== SEGMENT ENTRIES ===\n");
+    if (segment_count == 0) {
+        printf("(none found by heuristic scan)\n\n");
+    } else {
+        printf("Found %d segment entr%s starting at file offset 0x%06zx\n\n",
+               segment_count, segment_count == 1 ? "y" : "ies", segment_start);
+        for (i = 0; i < segment_count; i++) {
+            desc_segment_entry_t s;
+            uint32_t off = (uint32_t)(segment_start + (size_t)i * DESC_SEGMENT_ENTRY_SIZE);
+            if (desc_read_segment_entry(fd, off, &s) != 0) {
+                printf("  [%d] (read error at 0x%06x)\n", i, off);
+                continue;
+            }
+            if (s.sname[0] == '\0') {
+                printf("  [%d] (unused slot, offset 0x%06x)\n", i, off);
+                continue;
+            }
+            printf("  [%d] sname=\"%s\"%s  seglink=0x%08x  (offset 0x%06x)\n",
+                   i, s.sname, s.sname_terminated ? "" : " [full 54 bytes, no terminator]",
+                   s.seglink, off);
+        }
+        printf("\n");
+    }
+
+    free(buf);
+    close(fd);
+}
+
 /* Usage information */
 void usage(const char *prog) {
-    fprintf(stderr, "Usage: %s [-hsrtdaxu] file.o\n", prog);
+    fprintf(stderr, "Usage: %s [-hsrtdaxuN] file.o\n", prog);
     fprintf(stderr, "\nOptions:\n");
     fprintf(stderr, "  -h  Show header information\n");
     fprintf(stderr, "  -s  Show symbol table\n");
@@ -555,7 +1093,12 @@ void usage(const char *prog) {
     fprintf(stderr, "  -d  Show detailed/debug information\n");
     fprintf(stderr, "  -x  Show hex dump of text and data sections\n");
     fprintf(stderr, "  -a  Show all (equivalent to -hsrt)\n");
+    fprintf(stderr, "  -N  Force NRF (ND Relocatable Format) mode\n");
+    fprintf(stderr, "      (auto-detected from a \".nrf\" filename extension too)\n");
     fprintf(stderr, "\nIf no options specified, shows header by default.\n");
+    fprintf(stderr, "\nDESCRIPTION-FILE:DESC files are auto-detected by filename\n");
+    fprintf(stderr, "(\".desc\" extension, or \"DESCRIPTION-FILE\" in the name) and\n");
+    fprintf(stderr, "routed to a domain/segment listing - no flag needed.\n");
     exit(1);
 }
 
@@ -564,9 +1107,9 @@ int main(int argc, char *argv[]) {
     int fd;
     int opt;
     const char *filename = NULL;
-    
+
     /* Parse command line options */
-    while ((opt = getopt(argc, argv, "hsrtdaxu")) != -1) {
+    while ((opt = getopt(argc, argv, "hsrtdaxuN")) != -1) {
         switch (opt) {
             case 'h': show_header = 1; break;
             case 's': show_symbols = 1; break;
@@ -575,6 +1118,7 @@ int main(int argc, char *argv[]) {
             case 't': show_strings = 1; break;
             case 'd': show_debug = 1; break;
             case 'x': show_hex = 1; break;
+            case 'N': show_nrf = 1; break;
             case 'a':
                 show_header = 1;
                 show_symbols = 1;
@@ -584,19 +1128,33 @@ int main(int argc, char *argv[]) {
             default: usage(argv[0]);
         }
     }
-    
+
     /* Get filename */
     if (optind >= argc) {
         fprintf(stderr, "Error: No input file specified\n");
         usage(argv[0]);
     }
     filename = argv[optind];
-    
+
     /* Default: show header if nothing else specified */
     if (!show_header && !show_symbols && !show_reloc && !show_strings && !show_unresolved) {
         show_header = 1;
     }
-    
+
+    /* DESCRIPTION-FILE:DESC is auto-detected by filename and handled entirely
+     * separately - it is not an a.out file at all, so none of the -hsrtdax
+     * flags apply to it. */
+    if (has_extension_ci(filename, ".desc") || contains_ci(filename, "DESCRIPTION-FILE")) {
+        dump_desc_file(filename);
+        return 0;
+    }
+
+    /* NRF mode: explicit -N, or auto-detected from a ".nrf" extension. */
+    if (show_nrf || has_extension_ci(filename, ".nrf")) {
+        dump_nrf_file(filename);
+        return 0;
+    }
+
     /* Open file */
     fd = open(filename, O_RDONLY);
     if (fd < 0) {

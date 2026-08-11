@@ -13,7 +13,7 @@ INSTALL_BINDIR ?= $(PREFIX)/bin
 # Export for sub-makes
 export PREFIX TOOLPREFIX
 
-.PHONY: all libaout libdom compiler assembler linker tools nd500-dump nd500-dis nd500-opcodes nd500-splitseg nd500-symorder nd500-mkfs nd500-mkproto clean install uninstall test help
+.PHONY: all libaout libdom libnrf libdesc compiler assembler linker tools nd500-dump nd500-dis nd500-opcodes nd500-splitseg nd500-symorder nd500-mkfs nd500-mkproto clean install uninstall test help
 
 # Build everything
 all: libaout compiler assembler linker tools
@@ -32,6 +32,18 @@ libdom:
 	@echo "Building libdom..."
 	@$(MAKE) -C src/lib/dom
 	@echo "✓ libdom.a built in src/lib/dom/"
+
+# Build shared NRF library (relocatable object format - not yet wired into a tool, see TODO.md)
+libnrf:
+	@echo "Building libnrf..."
+	@$(MAKE) -C src/lib/nrf
+	@echo "✓ libnrf.a built in src/lib/nrf/"
+
+# Build shared DESC library (old-format domain index - not yet wired into a tool, see TODO.md)
+libdesc:
+	@echo "Building libdesc..."
+	@$(MAKE) -C src/lib/desc
+	@echo "✓ libdesc.a built in src/lib/desc/"
 
 # Build compiler (nd500-cc, nd500-cc1, nd500-cc2, nd500-cpp)
 compiler:
@@ -55,9 +67,9 @@ linker:
 # Note: nd500-dis depends on nd500-opcodes (generates nd500_instructions.h)
 # Note: nd500-dump depends on libaout
 # Note: nd500-dis depends on libaout and libdom
-tools: libaout libdom nd500-dump nd500-opcodes nd500-dis nd500-splitseg nd500-symorder nd500-gentest nd500-mkfs nd500-mkproto
+tools: libaout libdom libnrf libdesc nd500-dump nd500-opcodes nd500-dis nd500-splitseg nd500-symorder nd500-gentest nd500-mkfs nd500-mkproto
 
-nd500-dump: libaout
+nd500-dump: libaout libnrf libdesc
 	@echo "Building nd500-dump..."
 	@$(MAKE) -C src/nd500-dump
 	@echo "✓ nd500-dump built and installed to bin/"
@@ -67,7 +79,7 @@ nd500-opcodes:
 	@$(MAKE) -C src/nd500-opcodes
 	@echo "✓ nd500-opcodes built and installed to bin/"
 
-nd500-dis: libaout libdom nd500-opcodes
+nd500-dis: libaout libdom libnrf nd500-opcodes
 	@echo "Building nd500-dis..."
 	@$(MAKE) -C src/nd500-dis
 	@echo "✓ nd500-dis built and installed to bin/"
@@ -145,6 +157,8 @@ clean:
 	@echo "Cleaning build artifacts..."
 	@$(MAKE) -C src/lib/aout clean
 	@$(MAKE) -C src/lib/dom clean
+	@$(MAKE) -C src/lib/nrf clean
+	@$(MAKE) -C src/lib/desc clean
 	@$(MAKE) -C src/compiler clean
 	@$(MAKE) -C src/nd500-as clean
 	@$(MAKE) -C src/nd500-ld clean

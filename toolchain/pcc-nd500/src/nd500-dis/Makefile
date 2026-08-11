@@ -2,7 +2,7 @@
 
 CC = gcc
 CFLAGS = -g -Wall -I../include
-LDFLAGS = -L../lib/aout -L../lib/dom -laout -ldom -lcjson
+LDFLAGS = -L../lib/aout -L../lib/dom -L../lib/nrf -laout -ldom -lnrf -lcjson
 
 TARGET = nd500-dis
 OPCODES_TOOL = ../../bin/nd500-opcodes
@@ -16,8 +16,8 @@ $(INSTRUCTION_TABLE): $(OPCODES_TOOL) ../nd500-as/instrtab.h ../nd500-as/oprndta
 	@echo "y" | $(OPCODES_TOOL) -f disasm -o $(INSTRUCTION_TABLE)
 	@echo "✓ Generated $(INSTRUCTION_TABLE)"
 
-# Build disassembler (depends on instruction table, color module, libaout, and libdom)
-$(TARGET): nd500-dis.c nd500_color.c nd500_color.h $(INSTRUCTION_TABLE) ../lib/aout/libaout.a ../lib/dom/libdom.a
+# Build disassembler (depends on instruction table, color module, libaout, libdom, and libnrf)
+$(TARGET): nd500-dis.c nd500_color.c nd500_color.h $(INSTRUCTION_TABLE) ../lib/aout/libaout.a ../lib/dom/libdom.a ../lib/nrf/libnrf.a
 	$(CC) $(CFLAGS) nd500-dis.c nd500_color.c -o $(TARGET) $(LDFLAGS)
 	cp $(TARGET) ../../bin/
 

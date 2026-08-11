@@ -23,6 +23,7 @@
 #include "nd500/dom.h"
 #include "aout_utils.h"
 #include "dom_utils.h"
+#include "nrf_utils.h"
 #include "nd500_instructions.h"
 #include "nd500_color.h"
 
@@ -34,7 +35,8 @@ typedef enum {
     FTYPE_AOUT,     /* a.out format with header */
     FTYPE_RAW,      /* Raw binary (PSEG/DSEG) */
     FTYPE_DOM,      /* ND-500 Domain file */
-    FTYPE_SEG       /* ND-500 Segment file */
+    FTYPE_SEG,      /* ND-500 Segment file */
+    FTYPE_NRF       /* ND Relocatable Format (relocatable object stream) */
 } FileType;
 
 /* Address mapping for display */
@@ -772,8 +774,33 @@ void free_symbols(void) {
     text_reloc_count = 0;
 }
 
-/* Detect file type by reading header */
-FileType detect_file_type(int fd) {
+/* Case-insensitive suffix match, used for the NRF extension sniff below. */
+static int has_extension_ci(const char *filename, const char *ext) {
+    size_t flen = strlen(filename);
+    size_t elen = strlen(ext);
+    if (flen < elen) return 0;
+    for (size_t i = 0; i < elen; i++) {
+        char a = filename[flen - elen + i];
+        char b = ext[i];
+        if (a >= 'A' && a <= 'Z') a += 'a' - 'A';
+        if (b >= 'A' && b <= 'Z') b += 'a' - 'A';
+        if (a != b) return 0;
+    }
+    return 1;
+}
+
+/*
+ * Detect file type by reading header (DOM/SEG and a.out both have a real
+ * magic to check, so they take priority and are tried first).
+ *
+ * NRF has no fixed magic - its first byte is just a control byte, whose top
+ * 5 bits (the control number, 0-31) can legitimately be almost any value,
+ * so there is nothing reliable to sniff at a fixed offset the way DOM/a.out
+ * can be. Once DOM/SEG/a.out are ruled out, fall back to the ".nrf" file
+ * extension (case-insensitive) - the same kind of extension-based fallback
+ * the tool's own usage text already documents for PSEG/DSEG raw binaries.
+ */
+FileType detect_file_type(int fd, const char *filename) {
     struct exec hdr;
 
     /* First check for DOM/SEG file (has priority - different magic location) */
@@ -792,8 +819,10 @@ FileType detect_file_type(int fd) {
     {
         unsigned char hdrbuf[AOUT_EXEC_DISK_SIZE];
         if (read(fd, hdrbuf, sizeof(hdrbuf)) != (ssize_t)sizeof(hdrbuf)) {
-            /* Can't read header, assume raw binary */
+            /* Can't read header - too short even for a.out. Fall through to
+             * the extension check below rather than assuming raw binary. */
             lseek(fd, 0, SEEK_SET);
+            if (has_extension_ci(filename, ".nrf")) return FTYPE_NRF;
             return FTYPE_RAW;
         }
         aout_unpack_exec(hdrbuf, &hdr);
@@ -801,8 +830,10 @@ FileType detect_file_type(int fd) {
 
     /* Check for valid a.out magic */
     if (N_BADMAG(hdr)) {
-        /* Not a valid a.out magic, assume raw binary */
+        /* Not a valid a.out magic - check for NRF by extension before
+         * falling back to raw binary (PSEG/DSEG). */
         lseek(fd, 0, SEEK_SET);
+        if (has_extension_ci(filename, ".nrf")) return FTYPE_NRF;
         return FTYPE_RAW;
     }
 
@@ -1875,6 +1906,13 @@ void usage(const char *prog) {
     fprintf(stderr, "                     DSEG: Data segment (initialized data - not disassembled)\n");
     fprintf(stderr, "                     Extensions: .pseg, .dseg, or any raw binary\n");
     fprintf(stderr, "                     Magic: 0x0000 (no magic, raw bytes)\n\n");
+    fprintf(stderr, "  NRF format       - ND Relocatable Format (compiler/assembler output)\n");
+    fprintf(stderr, "                     Extension: .nrf (no fixed magic - detected by extension\n");
+    fprintf(stderr, "                     only once DOM/SEG/a.out are ruled out)\n");
+    fprintf(stderr, "                     Code is reconstructed via libnrf's PP/DP/BP loader\n");
+    fprintf(stderr, "                     simulation, then disassembled the same as PSEG. Symbol\n");
+    fprintf(stderr, "                     references (REF/DRF/LRF) are NOT resolved - see the\n");
+    fprintf(stderr, "                     CAUTION note printed above the disassembly for a given file.\n\n");
 
     fprintf(stderr, "DISPLAY OPTIONS:\n");
     fprintf(stderr, "  -a               Show addresses and bytes for each instruction\n");
@@ -2073,7 +2111,7 @@ int main(int argc, char *argv[]) {
     }
 
     /* Detect file type */
-    file_type = detect_file_type(fd);
+    file_type = detect_file_type(fd, filename);
 
     if (file_type == FTYPE_RAW) {
         /* Raw binary file (PSEG/DSEG) */
@@ -2140,6 +2178,146 @@ int main(int argc, char *argv[]) {
         }
 
         free(code);
+        close(fd);
+        if (output_fp != stdout) fclose(output_fp);
+        return 0;
+    }
+
+    /*
+     * NRF format file (ND Relocatable Format) - not a fixed-layout code
+     * segment on disk. Use libnrf's linear reconstructor (nrf_reconstruct())
+     * to simulate the PP/DP/XP/BP loader model and rebuild the flat PSEG
+     * byte buffer NLL would have produced, then hand that buffer to the
+     * EXISTING PSEG disassembly path below (disassemble_segment /
+     * disassemble_segment_json) - no new disassembly logic needed.
+     *
+     * KNOWN LIMITATION (see nrf_utils.h for the full list): the
+     * reconstructor does not resolve REF/DRF/LRF symbol references or
+     * MIS ADD/SUB/MUL/DIV symbol arithmetic, so bytes at those spots are
+     * left zero rather than patched with a real value - disassembly at
+     * those offsets will show wrong/garbage instructions. This is flagged
+     * once below via nrf_reconstructed_t.unhandled_count rather than
+     * annotated per-instruction, since libnrf does not currently track
+     * which byte offsets were affected (only a running count) - annotating
+     * per-instruction would require extending libnrf itself, out of scope
+     * for this CLI-wiring pass.
+     */
+    if (file_type == FTYPE_NRF) {
+        struct stat st;
+        uint8_t *nrf_raw;
+        nrf_reconstructed_t *recon;
+        nrf_module_list_t *modules;
+
+        if (fstat(fd, &st) < 0) {
+            fprintf(stderr, "Error: Cannot stat file\n");
+            close(fd);
+            if (output_fp != stdout) fclose(output_fp);
+            return 1;
+        }
+
+        nrf_raw = malloc((size_t)st.st_size);
+        if (!nrf_raw) {
+            fprintf(stderr, "Error: Out of memory\n");
+            close(fd);
+            if (output_fp != stdout) fclose(output_fp);
+            return 1;
+        }
+        lseek(fd, 0, SEEK_SET);
+        if (read(fd, nrf_raw, (size_t)st.st_size) != (ssize_t)st.st_size) {
+            fprintf(stderr, "Error: Cannot read NRF file\n");
+            free(nrf_raw);
+            close(fd);
+            if (output_fp != stdout) fclose(output_fp);
+            return 1;
+        }
+
+        recon = nrf_reconstruct(nrf_raw, (size_t)st.st_size);
+        if (!recon) {
+            fprintf(stderr, "Error: NRF reconstruction failed (out of memory)\n");
+            free(nrf_raw);
+            close(fd);
+            if (output_fp != stdout) fclose(output_fp);
+            return 1;
+        }
+        modules = nrf_scan_modules(nrf_raw, (size_t)st.st_size);
+
+        addr_map.size = recon->pseg_size;
+
+        if (!json_output) {
+            fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
+            fprintf(output_fp, "; ND-500 Disassembly (nd500-dis built " __DATE__ " " __TIME__ ")\n");
+            fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
+            fprintf(output_fp, "; File: %s\n", filename);
+            fprintf(output_fp, ";\n");
+            fprintf(output_fp, "; File Type:    NRF (ND Relocatable Format)\n");
+            fprintf(output_fp, "; Reconstructed PSEG: %zu bytes\n", recon->pseg_size);
+            fprintf(output_fp, "; Reconstructed DSEG: %zu bytes (not disassembled)\n", recon->dseg_size);
+            if (modules) {
+                fprintf(output_fp, "; Modules:      %d\n", modules->count);
+                for (int i = 0; i < modules->count && i < 20; i++) {
+                    nrf_module_t *m = &modules->modules[i];
+                    /* Use the module's first DEF symbol (if any) as its display name -
+                     * that is typically the module's public entry point name. */
+                    const char *mod_name = NULL;
+                    for (int j = 0; j < m->symbol_count; j++) {
+                        if (m->symbols[j].control_number == NRF_DEF && !m->symbols[j].hidden) {
+                            mod_name = m->symbols[j].name;
+                            break;
+                        }
+                    }
+                    fprintf(output_fp, ";   [%d] %s lang=%s\n", i,
+                            mod_name ? mod_name : "(unnamed)",
+                            nrf_language_name(m->language));
+                }
+                if (modules->count > 20) {
+                    fprintf(output_fp, ";   ... and %d more (use nd500-dump -N for the full listing)\n",
+                            modules->count - 20);
+                }
+            }
+            if (recon->unhandled_count > 0) {
+                fprintf(output_fp, ";\n");
+                fprintf(output_fp, "; CAUTION: %d group(s) in this file were approximated or skipped\n",
+                        recon->unhandled_count);
+                fprintf(output_fp, "; during reconstruction (unresolved symbol references, MIS symbol\n");
+                fprintf(output_fp, "; arithmetic, fast-load-vector entries - see nrf_utils.h). Bytes at\n");
+                fprintf(output_fp, "; those spots are zero/approximate, not real code - the disassembly\n");
+                fprintf(output_fp, "; below may show wrong instructions at those specific offsets.\n");
+            }
+            if (recon->truncated) {
+                fprintf(output_fp, "; WARNING: malformed data - reconstruction stopped early.\n");
+            }
+            fprintf(output_fp, ";\n");
+            fprintf(output_fp, "; ═══════════════════════════════════════════════════════════════\n");
+            fprintf(output_fp, ";\n");
+        }
+
+        if (recon->pseg_size == 0) {
+            if (!json_output) {
+                fprintf(output_fp, "; (no PSEG content reconstructed)\n");
+            } else {
+                cJSON *root = cJSON_CreateObject();
+                cJSON_AddItemToObject(root, "instructions", cJSON_CreateArray());
+                cJSON_AddNumberToObject(root, "count", 0);
+                char *json_str = cJSON_Print(root);
+                fprintf(output_fp, "%s\n", json_str);
+                free(json_str);
+                cJSON_Delete(root);
+            }
+        } else {
+            size_t dis_size = recon->pseg_size;
+            if (max_bytes > 0 && max_bytes < dis_size) {
+                dis_size = max_bytes;
+            }
+            if (json_output) {
+                disassemble_segment_json(recon->pseg, dis_size, start_offset, dis_size - start_offset);
+            } else {
+                disassemble_segment(recon->pseg, dis_size, start_offset, dis_size - start_offset);
+            }
+        }
+
+        if (modules) nrf_free_module_list(modules);
+        nrf_free_reconstructed(recon);
+        free(nrf_raw);
         close(fd);
         if (output_fp != stdout) fclose(output_fp);
         return 0;
