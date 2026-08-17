@@ -1046,6 +1046,25 @@ static void dump_desc_file(const char *filename) {
         printf("  [%3d] %s%s\n", i, d.dname,
                d.dname_terminated ? "" : "  [full 16 bytes, no terminator]");
         printf("        entry at 0x%06x, first segment at 0x%08x\n", off, d.seglink);
+        printf("        start address 0x%08x   PSEG use 0x%08x   DSEG use 0x%08x\n",
+               d.stadr, d.pbitmap, d.dbitmap);
+        printf("        owner %u  childindex %u  prior %u  flags:%s%s%s\n",
+               d.mother, d.childindex, DESC_DOMAIN_PRIOR(d.flagprior),
+               DESC_DOMAIN_FLAG_ALTON(d.flagprior)  ? " alton"  : "",
+               DESC_DOMAIN_FLAG_DINUSE(d.flagprior) ? " dinuse" : "",
+               DESC_DOMAIN_FLAG_OCCUP(d.flagprior)  ? " occup"  : "");
+        if (d.childindex > 0) {
+            int c;
+            printf("        child domains:");
+            for (c = 0; c < (int)d.childindex && c < DESC_DOMAIN_CHILDDOMAINS_SIZE; c++) {
+                printf(" %u", d.childdomains[c]);
+            }
+            printf("\n");
+        }
+        if (d.enableint || d.tha || d.sysenabl) {
+            printf("        enableint 0x%08x  THA 0x%08x  sysenable 0x%08x\n",
+                   d.enableint, d.tha, d.sysenabl);
+        }
 
         if (d.seglink == 0) {
             printf("        (no segments)\n\n");
@@ -1075,6 +1094,19 @@ static void dump_desc_file(const char *filename) {
                    s->debuginfo, s->dlinkdate);
             printf("            ABSFIXAD %u  LOWLOGFIX %u  PLOLOGFIX %u  PUPLOGFIX %u\n",
                    s->absfixad, s->lowlogfix, s->plologfix, s->puplogfix);
+            if (s->comsegno > 0) {
+                int c;
+                printf("            COMSEGNO %u", s->comsegno);
+                for (c = 0; c < (int)s->comsegno && c < DESC_SEGMENT_MAX_COMMON_SEGMENTS; c++) {
+                    printf("  [%d] addr %u size %u n100seg %u",
+                           c, s->comsegaddr[c], s->comsegsize[c], s->n100segno[c]);
+                }
+                printf("\n");
+            }
+            if (s->logfix) {
+                printf("            INDPLOG %u  INDDLOG %u\n",
+                       DESC_SEGMENT_INDPLOG(s->logfix), DESC_SEGMENT_INDDLOG(s->logfix));
+            }
             printf("            next link 0x%08x\n", s->seglink);
             segment_count++;
         }

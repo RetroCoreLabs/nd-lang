@@ -62,6 +62,22 @@ int desc_read_domain_entry(int fd, uint32_t file_offset, desc_domain_entry_t *ou
     memcpy(out->dname, dname_raw, (size_t)i < DESC_DOMAIN_DNAME_SIZE ? (size_t)i : DESC_DOMAIN_DNAME_SIZE);
     out->dname[i] = '\0';
 
+    /* The rest of the entry. Every offset here is code-proven from the
+     * monitor's domain-entry printer; the flag/priority word is packed and is
+     * NOT decomposed into bytes, whatever the manual's field list suggests. */
+    memcpy(out->childdomains, raw + DESC_DOMAIN_CHILDDOMAINS_OFFSET,
+           DESC_DOMAIN_CHILDDOMAINS_SIZE);
+    out->mother     = raw[DESC_DOMAIN_MOTHER_OFFSET];
+    out->childindex = raw[DESC_DOMAIN_CHILDINDEX_OFFSET];
+    out->flagprior  = desc_read16(raw + DESC_DOMAIN_FLAGPRIOR_OFFSET);
+    out->stadr      = desc_read32(raw + DESC_DOMAIN_STADR_OFFSET);
+    out->enableint  = desc_read32(raw + DESC_DOMAIN_ENABLEINT_OFFSET);
+    out->tha        = desc_read32(raw + DESC_DOMAIN_THA_OFFSET);
+    out->sysenabl   = desc_read32(raw + DESC_DOMAIN_SYSENABL_OFFSET);
+    out->pbitmap    = desc_read32(raw + DESC_DOMAIN_PBITMAP_OFFSET);
+    out->dbitmap    = desc_read32(raw + DESC_DOMAIN_DBITMAP_OFFSET);
+    out->in_use     = (int)DESC_DOMAIN_FLAG_DINUSE(out->flagprior);
+
     return 0;
 }
 
@@ -107,6 +123,17 @@ int desc_read_segment_entry(int fd, uint32_t file_offset, desc_segment_entry_t *
     out->lowlogfix = desc_read16(raw + DESC_SEGMENT_LOWLOGFIX_OFFSET);
     out->plologfix = desc_read16(raw + DESC_SEGMENT_PLOLOGFIX_OFFSET);
     out->puplogfix = desc_read16(raw + DESC_SEGMENT_PUPLOGFIX_OFFSET);
+
+    /* The common-segment region. comsegno bounds the three arrays; the arrays
+     * are read in full regardless, since a stale element past the count is
+     * still what the file holds and hiding it would be a lie about the bytes. */
+    out->comsegno = desc_read16(raw + DESC_SEGMENT_COMSEGNO_OFFSET);
+    for (i = 0; i < DESC_SEGMENT_MAX_COMMON_SEGMENTS; i++) {
+        out->comsegaddr[i] = desc_read16(raw + DESC_SEGMENT_COMSEGADDR_OFFSET + 2 * i);
+        out->comsegsize[i] = raw[DESC_SEGMENT_COMSEGSIZE_OFFSET + i];
+        out->n100segno[i]  = raw[DESC_SEGMENT_N100SEGNO_OFFSET + i];
+    }
+    out->logfix = desc_read16(raw + DESC_SEGMENT_LOGFIX_OFFSET);
 
     return 0;
 }

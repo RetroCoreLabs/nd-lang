@@ -33,13 +33,21 @@
  *   Domain Entry's dname uses the same undocumented 0x27 terminator
  *   convention as sname, which is absent when the name fills all 16 bytes.
  *
+ *   As of 2026-08-17 the Domain Entry is fully decoded too, from the same
+ *   monitor's domain-entry printer, and the segment entry's common-segment
+ *   arrays are adjudicated in favour of the manual - COMSEGNO at byte 62 is
+ *   a count of common segments, not the character count an earlier reading
+ *   took it for. Both are exposed below. Two of the manual's domain-entry
+ *   field placements are wrong: PBITMAP/DBITMAP are at 48/52, and procPrior
+ *   and flag are one packed word. See nd500/desc.h.
+ *
  *   Still NOT checked against a real file, and therefore still absent from
- *   the structs below: Process Entry internals beyond "1 byte", Domain
- *   Entry fields past dname (childDomains/mother/.../dbitmap), Segment
- *   Entry bytes 58-87 and the unadjudicated 74-84 region, and the entire
- *   Symbol Entry layout. There is deliberately no "best-effort" field with
- *   a guessed offset - presenting an unverified offset as a number invites
- *   a caller to trust it.
+ *   the structs below: Process Entry internals beyond "1 byte", Segment
+ *   Entry bytes 58-61 and 86-129 other than the fields listed above, the
+ *   segment flags word at byte 60, the 12-byte ADDSGELEM elements at 132,
+ *   and the entire Symbol Entry layout. There is deliberately no
+ *   "best-effort" field with a guessed offset - presenting an unverified
+ *   offset as a number invites a caller to trust it.
  *
  * BLOCK LAYOUT: the file is 4 blocks in order - process entries, domain
  * entries, segment entries, symbol entries. Domain entries can now be
@@ -86,6 +94,25 @@ typedef struct {
     int      dname_terminated;     /* 1 if a 0x27 terminator byte was found within the field; 0 if
                                      * the name ran the full 16 bytes with no terminator (expected
                                      * when the name is exactly 16 characters, e.g. LINKAGE-LOAD-H02) */
+
+    /* The rest of the 56-byte entry, code-proven from the monitor's own
+     * domain-entry printer - per-field instruction addresses in nd500/desc.h.
+     * childdomains holds childindex valid entries. */
+    uint8_t  childdomains[DESC_DOMAIN_CHILDDOMAINS_SIZE]; /* offset 20 */
+    uint8_t  mother;               /* offset 26 - 0xFF on every root domain seen */
+    uint8_t  childindex;           /* offset 27 - also the child-list count */
+    uint16_t flagprior;            /* offset 28 - packed: use the DESC_DOMAIN_FLAG_*
+                                    * and DESC_DOMAIN_PRIOR macros, NOT two bytes */
+    uint32_t stadr;                /* offset 30 - start address */
+    uint32_t enableint;            /* offset 34 */
+    uint32_t tha;                  /* offset 38 */
+    uint32_t sysenabl;             /* offset 42 */
+    uint32_t pbitmap;              /* offset 48 - bit N = program segment N in use */
+    uint32_t dbitmap;              /* offset 52 - bit N = data segment N in use */
+    int      in_use;               /* convenience: the dinuse flag bit of flagprior, which is
+                                    * set on every used entry and no unused one across all 13
+                                    * sample files - the way to tell an occupied slot apart
+                                    * from an empty one */
 } desc_domain_entry_t;
 
 /*============================================================================
@@ -113,6 +140,15 @@ typedef struct {
     uint16_t lowlogfix;            /* offset 114 */
     uint16_t plologfix;            /* offset 126 */
     uint16_t puplogfix;            /* offset 128 */
+
+    /* The common-segment region, adjudicated 2026-08-17 in favour of the
+     * manual. comsegno bounds all of these; it is 0 in every sample file
+     * available, so these arrays are almost always empty in practice. */
+    uint16_t comsegno;                                     /* offset 62 - count, max 5 */
+    uint16_t comsegaddr[DESC_SEGMENT_MAX_COMMON_SEGMENTS]; /* offset 64 */
+    uint8_t  comsegsize[DESC_SEGMENT_MAX_COMMON_SEGMENTS]; /* offset 74 */
+    uint8_t  n100segno[DESC_SEGMENT_MAX_COMMON_SEGMENTS];  /* offset 80 */
+    uint16_t logfix;               /* offset 130 - packed, use DESC_SEGMENT_INDPLOG/INDDLOG */
 } desc_segment_entry_t;
 
 /*============================================================================

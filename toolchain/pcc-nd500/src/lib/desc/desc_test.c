@@ -86,6 +86,87 @@ static void test_domain_entries(int fd) {
     printf("  PASS\n\n");
 }
 
+/* Test 2b: the domain-entry fields past DNAME, code-proven 2026-08-17 from
+ * the monitor's own domain-entry printer. Two of the manual's placements are
+ * wrong, and these assertions are what would catch a regression back to them:
+ * PBITMAP/DBITMAP are at bytes 48/52 (not 46/50), and the flag bits and
+ * priority share ONE word at 28 rather than being two separate bytes.
+ *
+ * The bitmap reading is what makes these values worth asserting. NLL's start
+ * address is 0xB0000DD1, which is segment 22, and its bitmaps read 4194304 =
+ * 2^22 - bit 22 for segment 22. SCRATCH-DOMAIN's bitmaps read 2 for segment 1.
+ * Two independent segment numbers, so a bitmap misread cannot pass both. */
+static void test_domain_fields(int fd) {
+    desc_domain_entry_t d;
+
+    printf("== test_domain_fields ==\n");
+
+    assert(desc_read_domain_by_index(fd, 0, &d) == 0);
+    printf("  [0] %s stadr=0x%08x pbitmap=%u dbitmap=%u mother=%u childindex=%u"
+           " flagprior=0x%04x tha=0x%08x\n",
+           d.dname, d.stadr, d.pbitmap, d.dbitmap, d.mother, d.childindex,
+           d.flagprior, d.tha);
+    assert(d.stadr == 0x00000000);
+    assert(d.pbitmap == 2 && d.dbitmap == 2);      /* segment 1 */
+    assert(d.mother == 0xFF);                       /* root domain - no mother */
+    assert(d.childindex == 0);
+    assert(d.tha == 0x08000004);
+    assert(DESC_DOMAIN_FLAG_DINUSE(d.flagprior) == 1);   /* slot occupied */
+    assert(DESC_DOMAIN_FLAG_ALTON(d.flagprior) == 0);
+    assert(DESC_DOMAIN_FLAG_OCCUP(d.flagprior) == 0);
+    assert(DESC_DOMAIN_PRIOR(d.flagprior) == 0);
+    assert(d.in_use == 1);
+
+    assert(desc_read_domain_by_index(fd, 1, &d) == 0);
+    printf("  [1] %s stadr=0x%08x pbitmap=%u dbitmap=%u enableint=0x%08x tha=0x%08x\n",
+           d.dname, d.stadr, d.pbitmap, d.dbitmap, d.enableint, d.tha);
+    assert(d.stadr == 0xB0000DD1);                  /* segment 22 */
+    assert(d.pbitmap == 4194304 && d.dbitmap == 4194304);  /* 2^22 - bit 22 */
+    assert((d.stadr >> 27) == 22);                  /* the bitmap bit IS the segment number */
+    assert(d.pbitmap == (1u << (d.stadr >> 27)));
+    assert(d.mother == 0xFF);
+    assert(d.in_use == 1);
+
+    /* An unused slot must be distinguishable: empty name AND dinuse clear.
+     * Index 2 is unused in this sample - the process-entry test shows entries
+     * 2 and 3 read 255. */
+    assert(desc_read_domain_by_index(fd, 2, &d) == 0);
+    printf("  [2] unused: dname=\"%s\" dinuse=%u\n",
+           d.dname, DESC_DOMAIN_FLAG_DINUSE(d.flagprior));
+    assert(d.dname[0] == '\0');
+    assert(d.in_use == 0);
+
+    printf("  PASS\n\n");
+}
+
+/* Test 2c: the common-segment region, adjudicated in favour of the manual -
+ * word 37B (byte 62) is COMSEGNO, a count, not the character count an earlier
+ * reading took it for. Every sample available reads 0, so what this asserts is
+ * that the count is read from the right place and the arrays stay empty; a
+ * misread of that word as a character count would show up as a non-zero count
+ * here. */
+static void test_common_segments(int fd) {
+    desc_domain_entry_t d;
+    desc_segment_entry_t segs[DESC_WALK_CHAIN_MAX];
+    int nsegs, i;
+
+    printf("== test_common_segments ==\n");
+    assert(desc_read_domain_by_index(fd, 1, &d) == 0);
+    nsegs = desc_walk_segment_chain(fd, &d, segs, DESC_WALK_CHAIN_MAX);
+    assert(nsegs == 1);
+
+    printf("  %s: comsegno=%u logfix=0x%04x\n", segs[0].sname,
+           segs[0].comsegno, segs[0].logfix);
+    assert(segs[0].comsegno == 0);
+    for (i = 0; i < DESC_SEGMENT_MAX_COMMON_SEGMENTS; i++) {
+        assert(segs[0].comsegaddr[i] == 0);
+        assert(segs[0].comsegsize[i] == 0);
+        assert(segs[0].n100segno[i] == 0);
+    }
+
+    printf("  PASS\n\n");
+}
+
 /* Test 3: Segment Entries - exact SNAMEs (including the apostrophe-
  * terminator behavior), and seglink == 0 for both (last/only segment in
  * each domain, per DESCRIPTION-FILE-FORMAT.md section 4). */
@@ -223,6 +304,8 @@ int main(int argc, char **argv) {
 
     test_entry_sizes();
     test_domain_entries(fd);
+    test_domain_fields(fd);
+    test_common_segments(fd);
     test_segment_entries(fd);
     test_process_entries(fd);
     test_index_and_chain(fd);
