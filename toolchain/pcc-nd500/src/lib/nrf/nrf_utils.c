@@ -87,6 +87,35 @@ int nrf_read_group(nrf_iter_t *it, nrf_group_t *group) {
         p += sl;
     }
 
+    /* LDN (control 27): the numeric field is N itself (raw byte count,
+     * UNSIGNED, not the immediate data) - N more literal bytes follow the
+     * header and are not a second numeric or symbolic field. Every other
+     * control number's numeric field IS its payload; LDN is the one
+     * exception where more bytes follow the header. Missing this desyncs
+     * everything after the first LDN in the stream.
+     *
+     * Verified against a real file, NC-LIB-A06.NRF (2026-08-11): the
+     * bytes immediately after an LDN NL=1 num=52 header do not decode as
+     * a sane group (garbage symbol names, eventual "malformed group"
+     * error near EOF), but skipping exactly 52 more bytes lands on a DEF
+     * group with symbol "#.646" - the exact symbol already seen live
+     * earlier in the same module. With this fix the full 101442-byte
+     * file parses cleanly to EOF with zero malformed groups (previously
+     * failed at group #6098, offset 0x18c1e). Recompute the count from
+     * the raw bytes (unsigned) since group->numeric_value above was
+     * already sign-extended, which is wrong for a byte count. */
+    if (cn == NRF_LDN) {
+        uint64_t skip = 0;
+        int j;
+        for (j = 0; j < nl; j++) {
+            skip = (skip << 8) | group->numeric_raw[j];
+        }
+        if (p + skip > it->len) {
+            return -1;
+        }
+        p += skip;
+    }
+
     group->offset = start;
     group->length = p - start;
     it->pos = p;
