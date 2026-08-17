@@ -1068,9 +1068,11 @@ static void dump_desc_file(const char *filename) {
             printf("            DLB   %-12u  DSIZE %-12u  -> .dseg %llu bytes\n",
                    s->dlb, s->dsize,
                    (unsigned long long)DESC_DSEG_FILE_SIZE(s->dlb, s->dsize));
-            printf("            DEBUGINFO 0x%08x  DLINKDATE 0x%08x%s\n",
-                   s->debuginfo, s->dlinkdate,
-                   (s->debuginfo == 0 && s->dlinkdate == 0) ? "  (never really linked)" : "");
+            /* Offsets proven, meanings not - these are the monitor's own
+             * labels. Every real sample reads zero for all but DEBUGINFO,
+             * so no interpretation is printed alongside them. */
+            printf("            DEBUGINFO 0x%08x  DLINKDATE 0x%08x\n",
+                   s->debuginfo, s->dlinkdate);
             printf("            ABSFIXAD %u  LOWLOGFIX %u  PLOLOGFIX %u  PUPLOGFIX %u\n",
                    s->absfixad, s->lowlogfix, s->plologfix, s->puplogfix);
             printf("            next link 0x%08x\n", s->seglink);

@@ -32,8 +32,13 @@
  *     PLB + PSIZE + 1 = .pseg file size
  *     DLB + DSIZE + 1 = .dseg file size
  *
- * Satisfied by all four segment entries available across two independently
- * produced DESC files. The scan was looking for the file sizes themselves,
+ * Satisfied by all six segment entries across four DESC files from three
+ * independently produced product installs (NLL H02, LED B03, COBOL-85 K01),
+ * each checked against the real .pseg/.dseg file sitting beside it. The
+ * COBOL install was found after the offsets were already fixed, so it is a
+ * witness the conclusion was not fitted to, and it agrees.
+ *
+ * The scan was looking for the file sizes themselves,
  * which are never present. The same inclusive-last-index convention appears
  * twice more in the monitor's own reader (it reads the 192-byte segment
  * record with a length word of 277B = 191, and the 56-byte domain entry
@@ -170,12 +175,19 @@ static inline uint16_t desc_read16(const uint8_t *p) {
 #define DESC_SEGMENT_PSIZE_OFFSET     92   /* uint32 - LAST BYTE INDEX of the .pseg, not its size */
 #define DESC_SEGMENT_DLB_OFFSET       96   /* uint32 - data segment lower bound */
 #define DESC_SEGMENT_DSIZE_OFFSET    100   /* uint32 - LAST BYTE INDEX of the .dseg, not its size */
-#define DESC_SEGMENT_DEBUGINFO_OFFSET 104  /* uint32 - non-zero only for a really linked program */
-#define DESC_SEGMENT_DLINKDATE_OFFSET 108  /* uint32 - link date, likewise non-zero only when really linked */
-#define DESC_SEGMENT_ABSFIXAD_OFFSET  112  /* uint16 */
-#define DESC_SEGMENT_LOWLOGFIX_OFFSET 114  /* uint16 */
-#define DESC_SEGMENT_PLOLOGFIX_OFFSET 126  /* uint16 */
-#define DESC_SEGMENT_PUPLOGFIX_OFFSET 128  /* uint16 */
+#define DESC_SEGMENT_DEBUGINFO_OFFSET 104  /* uint32 - varies across real entries (0, 4, 157323, 201075) */
+
+/* CAUTION on the five below: the OFFSETS are proven (the monitor loads them
+ * at the addresses in the table above), but the MEANINGS are only the
+ * monitor's own printed labels. All five read zero in every one of the six
+ * real segment entries available, including shipped, linked products where a
+ * link date ought to be set. So "DLINKDATE" is what the monitor calls word
+ * 66B, not a decoded meaning. Do not present these as understood values. */
+#define DESC_SEGMENT_DLINKDATE_OFFSET 108  /* uint32 - labelled "Dlinkdate:"; zero in all six real entries */
+#define DESC_SEGMENT_ABSFIXAD_OFFSET  112  /* uint16 - labelled "Absfixad:"; zero in all six real entries */
+#define DESC_SEGMENT_LOWLOGFIX_OFFSET 114  /* uint16 - labelled "Lowlogfix:"; zero in all six real entries */
+#define DESC_SEGMENT_PLOLOGFIX_OFFSET 126  /* uint16 - labelled "Plologfix:"; zero in all six real entries */
+#define DESC_SEGMENT_PUPLOGFIX_OFFSET 128  /* uint16 - labelled "Puplogfix:"; zero in all six real entries */
 
 /* The size rule. Both are exact for every entry checked so far; a caller
  * that has the real .pseg/.dseg file size can use these to confirm it is
