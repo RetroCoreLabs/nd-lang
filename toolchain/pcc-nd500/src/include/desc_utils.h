@@ -4,51 +4,49 @@
  * Shared functions for reading the old ND-500(0) domain format's
  * per-SINTRAN-user index file (Process/Domain/Segment/Symbol entries).
  *
- * Reference: <drive-E>/Dev\Ronny\NDInsight\SINTRAN\File-Formats\DESCRIPTION-FILE-FORMAT.md
- *            <drive-E>/Dev\Ronny\NDInsight\SINTRAN\File-Formats\desc-format.json
+ * Reference: NDInsight repository, SINTRAN/File-Formats/DESCRIPTION-FILE-FORMAT.md
+ *            and SINTRAN/File-Formats/desc-format.json
  *
  * VERIFICATION STATUS - READ BEFORE TRUSTING ANY OUTPUT FROM THIS LIBRARY:
  *
- *   Only three facts about this format are confirmed against a real file:
- *     1. Domain Entry size = 56 bytes.
- *     2. Domain Entry's seglink (offset 0, u32) and dname (offset 4, 16
- *        bytes ASCII) fields.
- *     3. Segment Entry size = 192 bytes, and its seglink (offset 0, u32)
- *        and sname (offset 4, 54 bytes, "(directory:user)filename" + a
- *        0x27 terminator byte + zero padding) fields.
+ *   Confirmed against real files, and for the segment entry also against
+ *   the ND-500 Loader/Debug Monitor's own field-printing code (see the
+ *   per-field instruction addresses in nd500/desc.h):
+ *     1. Domain Entry size = 56 bytes; its seglink (offset 0, u32) and
+ *        dname (offset 4, 16 bytes ASCII) fields.
+ *     2. Segment Entry size = 192 bytes; its seglink (offset 0, u32) and
+ *        sname (offset 4, 54 bytes) fields, and the ten fields from offset
+ *        88 to 129 (PLB, PSIZE, DLB, DSIZE, DEBUGINFO, DLINKDATE,
+ *        ABSFIXAD, LOWLOGFIX, PLOLOGFIX, PUPLOGFIX).
+ *     3. The file geometry - 2048-byte pages of a 256-byte header plus 32
+ *        domain entries - and therefore the position of any domain entry
+ *        from its index.
+ *     4. That segment entries form a singly linked list rather than an
+ *        array: word 0 of a domain entry is the file byte position of its
+ *        first segment entry, word 0 of each segment entry points at the
+ *        next, and 0 ends the chain.
  *
- *   This pass additionally found that Domain Entry's dname field uses the
- *   SAME undocumented 0x27 terminator convention as sname (not previously
- *   noted in desc-format.json/.md, whose one checked example happened to
- *   be exactly 16 characters long, leaving no room to notice) - see
- *   nd500/desc.h for the byte evidence. This library's domain reader
- *   handles it; the NDInsight spec files should be updated to match.
+ *   The size fields hold the LAST BYTE INDEX, not a count:
+ *   PLB + PSIZE + 1 = .pseg file size, DLB + DSIZE + 1 = .dseg file size.
+ *   desc_check_sizes() below applies that rule.
  *
- *   Everything else in the format - Process Entry's internal layout beyond
- *   "1 byte", Domain Entry fields past dname (childDomains/mother/.../
- *   dbitmap), Segment Entry fields past sname (segtype/PLB/PSIZE/DLB/
- *   DSIZE/the cross-domain-ref array), and the entire Symbol Entry layout
- *   - is transcribed from the manual's prose only and has NOT been checked
- *   against a real file. An exhaustive byte-scan of the one real Segment
- *   Entry available (LINKAGE-LOAD-H02) against its known real .pseg/.dseg
- *   file sizes found NO match for PLB/PSIZE/DLB/DSIZE at any offset - see
- *   DESCRIPTION-FILE-FORMAT.md section 5.
+ *   Domain Entry's dname uses the same undocumented 0x27 terminator
+ *   convention as sname, which is absent when the name fills all 16 bytes.
  *
- *   Consequently this library ONLY exposes the confirmed fields in its
- *   structs (desc_domain_entry_t, desc_segment_entry_t). There is
- *   deliberately no "best-effort PLB/PSIZE" field with a guessed offset -
- *   presenting an unverified byte-offset as a number invites a caller to
- *   trust it. If/when the offsets are pinned down (see TODO.md "Verify
- *   DESC field offsets"), extend the structs then, not before.
+ *   Still NOT checked against a real file, and therefore still absent from
+ *   the structs below: Process Entry internals beyond "1 byte", Domain
+ *   Entry fields past dname (childDomains/mother/.../dbitmap), Segment
+ *   Entry bytes 58-87 and the unadjudicated 74-84 region, and the entire
+ *   Symbol Entry layout. There is deliberately no "best-effort" field with
+ *   a guessed offset - presenting an unverified offset as a number invites
+ *   a caller to trust it.
  *
  * BLOCK LAYOUT: the file is 4 blocks in order - process entries, domain
- * entries, segment entries, symbol entries. The manual does not state the
- * fixed size of the process/domain entry areas (only that they ARE fixed
- * size, "to keep new-domain-number search fast") - so this library does
- * NOT hardcode where the domain or segment entry blocks start. Callers
- * must supply the starting file offset for each block themselves (e.g.
- * found once for a given SINTRAN/NLL version, or discovered by scanning
- * for a known domain/segment name - see desc_test.c for exactly that).
+ * entries, segment entries, symbol entries. Domain entries can now be
+ * addressed by index through desc_read_domain_by_index(), and segment
+ * entries reached by following the chain, so neither needs a caller-supplied
+ * block offset any more. The older desc_walk_*_entries() functions, which do
+ * take one, are kept for callers that want a raw fixed-stride sweep.
  */
 
 #ifndef _DESC_UTILS_H_
@@ -61,6 +59,12 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+
+/* Upper bound on how many segment entries desc_walk_segment_chain() will
+ * follow, and the size of its cycle-guard table. Real chains seen so far are
+ * one entry long; this is a safety limit on malformed input, not a format
+ * constant. */
+#define DESC_WALK_CHAIN_MAX 256
 
 /*============================================================================
  * Process Entry (1 byte) - CONFIRMED size only; internal layout untouched
@@ -88,13 +92,27 @@ typedef struct {
  * Segment Entry (192 bytes) - only the CONFIRMED fields are exposed.
  *============================================================================*/
 typedef struct {
-    uint32_t seglink;              /* CONFIRMED: link to next segment in the domain (0 = last/only) */
+    uint32_t seglink;              /* CONFIRMED: file byte position of the next segment entry (0 = end of chain) */
     char     sname[DESC_SEGMENT_SNAME_SIZE + 1]; /* CONFIRMED: "(directory:user)filename", NUL-terminated,
                                                    * truncated at the 0x27 terminator byte if present */
     int      sname_terminated;     /* 1 if a 0x27 terminator byte was found within the field (the
                                      * documented/expected case); 0 if the name ran the full 54 bytes
                                      * with no terminator seen (unexpected - flagged rather than silently
                                      * accepted, since that would mean a name longer than any sample seen) */
+
+    /* The ten fields carved out of MON-DEBUG:PROG J04. Remember that psize
+     * and dsize are LAST BYTE INDEXES - use desc_check_sizes() rather than
+     * treating them as lengths. */
+    uint32_t plb;                  /* offset 88  - program segment lower bound */
+    uint32_t psize;                /* offset 92  - last byte index of the .pseg */
+    uint32_t dlb;                  /* offset 96  - data segment lower bound */
+    uint32_t dsize;                /* offset 100 - last byte index of the .dseg */
+    uint32_t debuginfo;            /* offset 104 - non-zero only for a really linked program */
+    uint32_t dlinkdate;            /* offset 108 - link date, likewise */
+    uint16_t absfixad;             /* offset 112 */
+    uint16_t lowlogfix;            /* offset 114 */
+    uint16_t plologfix;            /* offset 126 */
+    uint16_t puplogfix;            /* offset 128 */
 } desc_segment_entry_t;
 
 /*============================================================================
@@ -105,6 +123,36 @@ typedef struct {
 int desc_read_process_entry(int fd, uint32_t file_offset, desc_process_entry_t *out);
 int desc_read_domain_entry(int fd, uint32_t file_offset, desc_domain_entry_t *out);
 int desc_read_segment_entry(int fd, uint32_t file_offset, desc_segment_entry_t *out);
+
+/*============================================================================
+ * Index-addressed and chain-following readers
+ *============================================================================*/
+
+/* Read domain entry `index` (0..DESC_MAX_DOMAIN_INDEX), computing its file
+ * position the way the monitor's own READ-DOMAIN-ENTRY does. Returns 0 on
+ * success, -1 on I/O error, short read or an index past the monitor's own
+ * loop limit. An unused slot reads successfully with an empty dname - the
+ * caller decides what counts as "present". */
+int desc_read_domain_by_index(int fd, int index, desc_domain_entry_t *out);
+
+/* Follow one domain's segment chain: start at domain->seglink, read each
+ * segment entry, follow its seglink, stop at 0. Writes up to `max` entries
+ * into `out` and returns how many were read, or -1 on I/O error or a
+ * malformed chain (a link that repeats a position already visited, or one
+ * that is not 4-byte aligned to a plausible entry). A domain with
+ * seglink == 0 returns 0, which is not an error. */
+int desc_walk_segment_chain(int fd, const desc_domain_entry_t *domain,
+                            desc_segment_entry_t *out, int max);
+
+/*============================================================================
+ * The size rule: PLB + PSIZE + 1 = .pseg file size, DLB + DSIZE + 1 = .dseg
+ * file size. Pass the real file sizes if you have them; pass 0 for either to
+ * skip that half. Returns 1 if every size supplied matches, 0 if any does
+ * not. This is the cheapest available check that an entry was read from the
+ * right place.
+ *============================================================================*/
+int desc_check_sizes(const desc_segment_entry_t *seg,
+                     uint64_t pseg_file_size, uint64_t dseg_file_size);
 
 /*============================================================================
  * Block walkers - read `count` consecutive entries starting at

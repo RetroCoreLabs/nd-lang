@@ -2,8 +2,9 @@
  * desc_utils.c - ND-500 DESCRIPTION-FILE:DESC utility library implementation
  *
  * See desc_utils.h for the verification-status disclaimer - this file only
- * ever decodes the fields that were confirmed byte-exact against a real
- * file (Domain Entry seglink/dname, Segment Entry seglink/sname).
+ * ever decodes fields that were confirmed byte-exact against a real file,
+ * or (for the segment entry's ten fields from offset 88 on) against the
+ * ND-500 Loader/Debug Monitor's own field-printing code.
  */
 
 #include <stdio.h>
@@ -94,7 +95,77 @@ int desc_read_segment_entry(int fd, uint32_t file_offset, desc_segment_entry_t *
     memcpy(out->sname, sname_raw, (size_t)i < DESC_SEGMENT_SNAME_SIZE ? (size_t)i : DESC_SEGMENT_SNAME_SIZE);
     out->sname[i] = '\0';
 
+    /* The ten carved fields. Offsets are in nd500/desc.h with the address of
+     * the monitor instruction that loads each one. */
+    out->plb       = desc_read32(raw + DESC_SEGMENT_PLB_OFFSET);
+    out->psize     = desc_read32(raw + DESC_SEGMENT_PSIZE_OFFSET);
+    out->dlb       = desc_read32(raw + DESC_SEGMENT_DLB_OFFSET);
+    out->dsize     = desc_read32(raw + DESC_SEGMENT_DSIZE_OFFSET);
+    out->debuginfo = desc_read32(raw + DESC_SEGMENT_DEBUGINFO_OFFSET);
+    out->dlinkdate = desc_read32(raw + DESC_SEGMENT_DLINKDATE_OFFSET);
+    out->absfixad  = desc_read16(raw + DESC_SEGMENT_ABSFIXAD_OFFSET);
+    out->lowlogfix = desc_read16(raw + DESC_SEGMENT_LOWLOGFIX_OFFSET);
+    out->plologfix = desc_read16(raw + DESC_SEGMENT_PLOLOGFIX_OFFSET);
+    out->puplogfix = desc_read16(raw + DESC_SEGMENT_PUPLOGFIX_OFFSET);
+
     return 0;
+}
+
+/* ========================================================================
+ * Index-addressed and chain-following readers
+ * ======================================================================== */
+
+int desc_read_domain_by_index(int fd, int index, desc_domain_entry_t *out) {
+    if (index < 0 || index > DESC_MAX_DOMAIN_INDEX) {
+        return -1;
+    }
+    return desc_read_domain_entry(fd, DESC_DOMAIN_ENTRY_POSITION(index), out);
+}
+
+int desc_walk_segment_chain(int fd, const desc_domain_entry_t *domain,
+                            desc_segment_entry_t *out, int max) {
+    uint32_t visited[DESC_WALK_CHAIN_MAX];
+    uint32_t pos;
+    int n = 0;
+
+    pos = domain->seglink;
+    while (pos != 0 && n < max) {
+        int i;
+
+        /* Cycle guard. A corrupt or misread chain must terminate rather
+         * than spin: refuse a position already seen. The bound is small
+         * because no real domain has anywhere near this many segments. */
+        if (n >= DESC_WALK_CHAIN_MAX) {
+            return -1;
+        }
+        for (i = 0; i < n; i++) {
+            if (visited[i] == pos) {
+                return -1;
+            }
+        }
+        visited[n] = pos;
+
+        if (desc_read_segment_entry(fd, pos, &out[n]) != 0) {
+            return -1;
+        }
+        pos = out[n].seglink;
+        n++;
+    }
+
+    return n;
+}
+
+int desc_check_sizes(const desc_segment_entry_t *seg,
+                     uint64_t pseg_file_size, uint64_t dseg_file_size) {
+    if (pseg_file_size != 0 &&
+        DESC_PSEG_FILE_SIZE(seg->plb, seg->psize) != pseg_file_size) {
+        return 0;
+    }
+    if (dseg_file_size != 0 &&
+        DESC_DSEG_FILE_SIZE(seg->dlb, seg->dsize) != dseg_file_size) {
+        return 0;
+    }
+    return 1;
 }
 
 /* ========================================================================

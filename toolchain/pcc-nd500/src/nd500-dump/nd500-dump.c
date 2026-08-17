@@ -1016,66 +1016,95 @@ static void dump_desc_file(const char *filename) {
     printf("File Type:      DESCRIPTION-FILE:DESC (old-format domain index)\n");
     printf("Size:           %zu bytes\n", len);
     printf("========================================\n\n");
-    printf("NOTE: Domain/Segment block locations below were found by a heuristic byte\n");
-    printf("scan (looking for plausible printable name fields), not a documented fixed\n");
-    printf("offset - the format spec does not state the process/domain area sizes. See\n");
-    printf("DESCRIPTION-FILE-FORMAT.md and src/include/desc_utils.h for details. Fields\n");
-    printf("not listed below (PLB/PSIZE/DLB/DSIZE, etc.) are not yet byte-verified and\n");
-    printf("are not decoded by libdesc - see DESCRIPTION-FILE-FORMAT.md section 5.\n\n");
+    printf("Domain entries are addressed by index using the ND-500 Loader/Debug Monitor's\n");
+    printf("own formula, position = 56*index + 256*(index div 32 + 1), and each domain's\n");
+    printf("segments are reached by following the link chain rather than by scanning. The\n");
+    printf("size fields hold the LAST BYTE INDEX, so a segment's .pseg file size is\n");
+    printf("PLB + PSIZE + 1 and its .dseg is DLB + DSIZE + 1 - both shown below.\n\n");
 
-    /* Domain entries: 56-byte stride, dname at offset 4, 16 bytes, any printable start. */
-    domain_count = desc_scan_block(buf, len, DESC_DOMAIN_DNAME_OFFSET, DESC_DOMAIN_DNAME_SIZE,
-                                    DESC_DOMAIN_ENTRY_SIZE, 0, 0, &domain_start);
-    printf("=== DOMAIN ENTRIES ===\n");
+    printf("=== DOMAINS AND THEIR SEGMENTS ===\n\n");
+    domain_count = 0;
+    segment_count = 0;
+    for (i = 0; i <= DESC_MAX_DOMAIN_INDEX; i++) {
+        desc_domain_entry_t d;
+        desc_segment_entry_t segs[DESC_WALK_CHAIN_MAX];
+        uint32_t off = DESC_DOMAIN_ENTRY_POSITION(i);
+        int nsegs, j;
+
+        if ((size_t)off + DESC_DOMAIN_ENTRY_SIZE > len) {
+            break;  /* past end of file - this file holds fewer pages than the monitor's limit */
+        }
+        if (desc_read_domain_entry(fd, off, &d) != 0) {
+            printf("  [%3d] (read error at 0x%06x)\n", i, off);
+            continue;
+        }
+        if (d.dname[0] == '\0') {
+            continue;  /* unused slot - the table is fixed-size and mostly empty by design */
+        }
+
+        domain_count++;
+        printf("  [%3d] %s%s\n", i, d.dname,
+               d.dname_terminated ? "" : "  [full 16 bytes, no terminator]");
+        printf("        entry at 0x%06x, first segment at 0x%08x\n", off, d.seglink);
+
+        if (d.seglink == 0) {
+            printf("        (no segments)\n\n");
+            continue;
+        }
+
+        nsegs = desc_walk_segment_chain(fd, &d, segs, DESC_WALK_CHAIN_MAX);
+        if (nsegs < 0) {
+            printf("        (malformed segment chain - unreadable entry or a repeated link)\n\n");
+            continue;
+        }
+
+        for (j = 0; j < nsegs; j++) {
+            const desc_segment_entry_t *s = &segs[j];
+            printf("        segment %d: %s%s\n", j, s->sname,
+                   s->sname_terminated ? "" : "  [full 54 bytes, no terminator]");
+            printf("            PLB   %-12u  PSIZE %-12u  -> .pseg %llu bytes\n",
+                   s->plb, s->psize,
+                   (unsigned long long)DESC_PSEG_FILE_SIZE(s->plb, s->psize));
+            printf("            DLB   %-12u  DSIZE %-12u  -> .dseg %llu bytes\n",
+                   s->dlb, s->dsize,
+                   (unsigned long long)DESC_DSEG_FILE_SIZE(s->dlb, s->dsize));
+            printf("            DEBUGINFO 0x%08x  DLINKDATE 0x%08x%s\n",
+                   s->debuginfo, s->dlinkdate,
+                   (s->debuginfo == 0 && s->dlinkdate == 0) ? "  (never really linked)" : "");
+            printf("            ABSFIXAD %u  LOWLOGFIX %u  PLOLOGFIX %u  PUPLOGFIX %u\n",
+                   s->absfixad, s->lowlogfix, s->plologfix, s->puplogfix);
+            printf("            next link 0x%08x\n", s->seglink);
+            segment_count++;
+        }
+        printf("\n");
+    }
+
     if (domain_count == 0) {
-        printf("(none found by heuristic scan)\n\n");
+        printf("  (no domain entries - every slot in this file is unused)\n\n");
     } else {
-        printf("Found %d domain entr%s starting at file offset 0x%06zx\n\n",
-               domain_count, domain_count == 1 ? "y" : "ies", domain_start);
-        for (i = 0; i < domain_count; i++) {
-            desc_domain_entry_t d;
-            uint32_t off = (uint32_t)(domain_start + (size_t)i * DESC_DOMAIN_ENTRY_SIZE);
-            if (desc_read_domain_entry(fd, off, &d) != 0) {
-                printf("  [%d] (read error at 0x%06x)\n", i, off);
-                continue;
-            }
-            if (d.dname[0] == '\0') {
-                printf("  [%d] (unused slot, offset 0x%06x)\n", i, off);
-                continue;
-            }
-            printf("  [%d] dname=\"%s\"%s  seglink=0x%08x  (offset 0x%06x)\n",
-                   i, d.dname, d.dname_terminated ? "" : " [full 16 bytes, no terminator]",
-                   d.seglink, off);
-        }
-        printf("\n");
+        printf("%d domain entr%s, %d segment entr%s reached through the chains.\n\n",
+               domain_count, domain_count == 1 ? "y" : "ies",
+               segment_count, segment_count == 1 ? "y" : "ies");
     }
 
-    /* Segment entries: 192-byte stride, sname at offset 4, 54 bytes, must start with '(' when non-empty. */
-    segment_count = desc_scan_block(buf, len, DESC_SEGMENT_SNAME_OFFSET, DESC_SEGMENT_SNAME_SIZE,
-                                     DESC_SEGMENT_ENTRY_SIZE, 1, (uint8_t)'(', &segment_start);
-    printf("=== SEGMENT ENTRIES ===\n");
-    if (segment_count == 0) {
-        printf("(none found by heuristic scan)\n\n");
-    } else {
-        printf("Found %d segment entr%s starting at file offset 0x%06zx\n\n",
-               segment_count, segment_count == 1 ? "y" : "ies", segment_start);
-        for (i = 0; i < segment_count; i++) {
-            desc_segment_entry_t s;
-            uint32_t off = (uint32_t)(segment_start + (size_t)i * DESC_SEGMENT_ENTRY_SIZE);
-            if (desc_read_segment_entry(fd, off, &s) != 0) {
-                printf("  [%d] (read error at 0x%06x)\n", i, off);
-                continue;
-            }
-            if (s.sname[0] == '\0') {
-                printf("  [%d] (unused slot, offset 0x%06x)\n", i, off);
-                continue;
-            }
-            printf("  [%d] sname=\"%s\"%s  seglink=0x%08x  (offset 0x%06x)\n",
-                   i, s.sname, s.sname_terminated ? "" : " [full 54 bytes, no terminator]",
-                   s.seglink, off);
+    /* Cross-check: are there segment entries in the file that no domain chain
+     * reaches? The scan below is a heuristic (it looks for plausible printable
+     * sname fields), so a discrepancy is a prompt to look, not a defect on its
+     * own. Reporting it is how an unreferenced or orphaned entry becomes
+     * visible instead of being silently skipped by the chain walk. */
+    {
+        int scanned = desc_scan_block(buf, len, DESC_SEGMENT_SNAME_OFFSET, DESC_SEGMENT_SNAME_SIZE,
+                                      DESC_SEGMENT_ENTRY_SIZE, 1, (uint8_t)'(', &segment_start);
+        if (scanned > segment_count) {
+            printf("NOTE: a heuristic name scan finds %d segment-shaped entr%s from file offset\n",
+                   scanned, scanned == 1 ? "y" : "ies");
+            printf("0x%06zx, which is more than the %d reached by following the chains. Some entries\n",
+                   segment_start, segment_count);
+            printf("may be unreferenced, or the scan may be matching text that is not an entry.\n\n");
         }
-        printf("\n");
     }
+
+    (void)domain_start;
 
     free(buf);
     close(fd);
