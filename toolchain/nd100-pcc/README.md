@@ -100,10 +100,10 @@ also need:
 
 | Tool | Repository |
 |------|------------|
-| **ND-100 assembler** | [nd100-as](https://github.com/HackerCorpLabs/nd100-as) |
-| **ND-100 linker** | [nd100-ld](https://github.com/HackerCorpLabs/nd100-tools) |
-| **ND-100 emulator** | [nd100x](https://github.com/HackerCorpLabs/nd100x) |
-| **ND-100 C library** | [nd100-libc](https://github.com/HackerCorpLabs/nd100-tools) |
+| **ND-100 assembler** | [nd100-as](https://github.com/ragge0/norsk_data/tree/main/nd100-as) |
+| **ND-100 linker** | [nd100-ld](https://github.com/RetroCoreLabs/nd100-tools) |
+| **ND-100 emulator** | [nd100x](https://github.com/RetroCoreLabs/nd100x) |
+| **ND-100 C library** | [nd100-libc](https://github.com/RetroCoreLabs/nd100-tools) |
 
 ### Compile and run a program
 
@@ -167,8 +167,8 @@ tests/nd100/build_menu_test.sh -k     # build and save .out file for manual emul
 ```
 
 The menu test requires the full toolchain: ND-100 assembler, linker and libc
-(from [nd100-tools](https://github.com/HackerCorpLabs/nd100-tools)), and the
-[nd100x](https://github.com/HackerCorpLabs/nd100x) emulator.
+(from [nd100-tools](https://github.com/RetroCoreLabs/nd100-tools)), and the
+[nd100x](https://github.com/RetroCoreLabs/nd100x) emulator.
 
 ## Project Structure
 
