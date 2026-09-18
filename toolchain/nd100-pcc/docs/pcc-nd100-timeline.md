@@ -77,7 +77,7 @@ All paths are relative to the repository root.
 | 02-16 | Assembler Fix #39 (realloc size, string-table offset) found with menu_test (2651 lines of assembly, 1256 symbols). | fixes doc `:1141-1192` | [F] |
 | 02-17 | Struct return by value via hidden first argument (Fix #40): last XFAIL cleared, 122/122 pass. | `d5b5f0c`; fixes doc `:1196-1246`; `5f161d5` README | [F] |
 | 02-19 | `ninval()` stub returned 1 without printing, so every initialised global lost its data; fixed, and `arch/nd100/BUGS.md` written to document it. | `6026c3f`; `arch/nd100/BUGS.md` | [F] |
-| 02-19 | Loop diagnostic tests and `docs/nd100-loop-bug-analysis.md` added; nested-loop test. | `d575700`, `5adb447` | [F] |
+| 02-19 | Loop diagnostic tests and `git:nd100-loop-bug-analysis.md` added; nested-loop test. | `d575700`, `5adb447` | [F] |
 | 02-19 to 03-07 | No commits for 16 days. | `git log` | [F] |
 
 ---
@@ -86,8 +86,8 @@ All paths are relative to the repository root.
 
 | Date | Event | Evidence | Status |
 |------|-------|----------|--------|
-| 03-07 | Fix #41: loop/global-variable bug isolated with `loop_test3_minimal`; final analysis says the indirect addressing "was correct all along" and the only change was excluding cxxcom from the build. 132/133 pass. | `f046c56`..`7a4b1f4`; `docs/nd100-fix-41-final.md:5-69` | [F] |
-| 03-07 | The two Fix #41 documents disagree on which loop test fails (`loop-bug-analysis` says loop_test3 FAIL / loop_test4 PASS; `fix-41-final` says the opposite). | `docs/nd100-loop-bug-analysis.md:21-28`; `docs/nd100-fix-41-final.md:23,34` | [F] |
+| 03-07 | Fix #41: loop/global-variable bug isolated with `loop_test3_minimal`; final analysis says the indirect addressing "was correct all along" and the only change was excluding cxxcom from the build. 132/133 pass. | `f046c56`..`7a4b1f4`; `git:nd100-fix-41-final.md:5-69` | [F] |
+| 03-07 | The two Fix #41 documents disagree on which loop test fails (`loop-bug-analysis` says loop_test3 FAIL / loop_test4 PASS; `fix-41-final` says the opposite). | `git:nd100-loop-bug-analysis.md:21-28`; `git:nd100-fix-41-final.md:23,34` | [F] |
 | 03-07 | Fix #42 (`optldd` peephole for `ldd` vs `lda`) superseded the same day by Fix #43 `NEVER(RegD)`, described in the commit as "other LLM's suggested fix"; `optldd` removed. | `c0cd3ff`, `fe961e0`, `c51531b`, `f93d180`; fixes doc `:1260-1320` | [F] |
 | 03-07 | Test-creation guide; 20 edge-case tests 126-145 with 5 XFAIL markers; five XFAIL planning documents committed in one commit. | `3fcac5b`, `0365da8` | [F] |
 | 03-07 | Fix #44B (K&R struct params), Fix #44 (comparison with constants), Fix #45 (pointer ULT/ULE/UGT/UGE), long-comparison "research" (#46). 157/162. | `ca3bea1`, `41aa9ca`, `1cbaa0f`, `3731f51`; fixes doc `:1323-1568` | [F] |

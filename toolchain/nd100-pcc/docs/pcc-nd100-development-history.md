@@ -58,7 +58,7 @@ compiler is one of five components handled by separate "teams" (compiler,
 kernel, userland, linker, assembler), and much of the documentation consists of
 messages between them (`docs/ai-chat.md:3-4`; `docs/old/nd100-pcc-project-story.md:27-29,525-546`) [F].
 Those messages and the work logs describe the sessions as AI-assisted
-(`docs/ai-chat.md:4`; `docs/fix-42-ldd-bug.md:104`; commit `05310aa` trailer) [F].
+(`docs/ai-chat.md:4`; `git:fix-42-ldd-bug.md:104`; commit `05310aa` trailer) [F].
 Why the port was started and who requested it is not recorded here [M].
 
 ## 3. ND-100 architectural constraints
@@ -486,10 +486,10 @@ that disproved or abandoned it.
    `docs/old/nd100-stack-frames.md:891-908` in favour of higher-impact work [F].
 3. **The `optldd` peephole (Fix #42).** Written and superseded the same day by
    a `NEVER(RegD)` template constraint (Fix #43); removed in `f93d180` [F].
-4. **Fix #41 as a code-generation bug.** `docs/nd100-loop-bug-analysis.md:8-13`
+4. **Fix #41 as a code-generation bug.** `git:nd100-loop-bug-analysis.md:8-13`
    asserted that indirect loads of globals fail at runtime; the closing report
    says the addressing "was correct all along" and the change was a build
-   configuration (`docs/nd100-fix-41-final.md:11,63-69`). The two reports also
+   configuration (`git:nd100-fix-41-final.md:11,63-69`). The two reports also
    disagree on which loop test failed [U].
 5. **The long `!=` "frontend U* transformation".** `git:LONG_INVESTIGATION_REPORT.md:5,39-58`
    and `git:INVESTIGATION_FIX47.md` located the fault in pass-1 semantics and
@@ -654,10 +654,10 @@ that found no evidence (8).
 
 ### C. Documents whose conclusions were later contradicted
 
-`docs/nd100-loop-bug-analysis.md` (indirect loads fail), `git:LONG_INVESTIGATION_REPORT.md`
+`git:nd100-loop-bug-analysis.md` (indirect loads fail), `git:LONG_INVESTIGATION_REPORT.md`
 and `git:LONG_SUPPORT_PLAN.md` (frontend cause, SOREG templates), `git:complete-xfail-fix-guide.md`
 (ZR not implemented; test 144 in `pftn.c`), `docs/old/nd100-byte-pointer-strategy.md`
 and `docs/old/nd100-challenges-explained.md` (16-bit pointers, L register),
-`docs/fix-42-ldd-bug.md` (peephole approach), `docs/old/nd100-floating-point-plan.md`
+`git:fix-42-ldd-bug.md` (peephole approach), `docs/old/nd100-floating-point-plan.md`
 body (no FP templates), `docs/pcc-bug-131-...md` (aliasing hypothesis),
 `docs/ai-chat.md:1039,1078` (Bug 030 "not a PCC bug", later fixed as #91).
