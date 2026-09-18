@@ -58,35 +58,6 @@ and open bugs (`pcc-nd100-open-items.md`).
 | `bsd-kernel-frame-update-prompt.md` | HISTORY | the fixed-126-word convention values and the March syscall-stub prolog | superseded by Change #064 and AUTOINIT 96 |
 | `pcc-optimize-plan.md` | HISTORY (unstarted plan) | measured redundant cc2 patterns; the only plan for cc2 improvement | none of its functions exist; cc2 line numbers stale |
 
-## C. Files that can be deleted (31)
-
-Each has nothing that is not in git history, in another `old/` file, or in
-the new documents. Deleting them loses no information about the process
-because the episode is summarised, with line citations, in
-`pcc-nd100-development-history.md` section 15 and `pcc-nd100-timeline.md`.
-
-| File | Why it can go | Where the content survives |
-|------|---------------|----------------------------|
-| `XFAIL-FIXES-README.md` | index of four siblings, all dated 2026-03-07 and superseded two days later; internal count conflicts | timeline section 2; inventory |
-| `complete-xfail-fix-guide.md` | procedures for fixes that were done differently (ZR "not implemented" was wrong; test 144 fix landed in `cgram.y`, not `pftn.c`) | history section 15 items 5; `nd100-assembler-fixes.md` #44/#44B/#45 |
-| `xfail-analysis-design-questions.md` | design questions answered by the work of 2026-03-08/09 | history section 12 |
-| `xfail-fixes-progress.md` | same-day progress report, contradicted by its siblings on counts | `nd100-assembler-fixes.md` #45 |
-| `test-implementation-summary-mar2026.md` | list of tests 126-145; the tests themselves are in `tests/nd100/` | test files |
-| `LONG_INVESTIGATION_REPORT.md` | root-cause claim disproved by Fix #47/#48; template proposal abandoned | history section 15 item 5; `nd100-assembler-fixes.md` 1633-1777 |
-| `LONG_IMPLEMENTATION_STATUS.md` | "70% complete" status of 2026-03-08, superseded next day; inconsistent counts | same |
-| `LONG_SUPPORT_PLAN.md` | plan whose approach (explicit SOREG loads) was not used | same |
-| `INVESTIGATION_FIX47.md` | the `p1negrel` debug findings are the one unique bit; the rest superseded | timeline 03-08 row cites its commits; keep only if the debug trace matters |
-| `AUTONOMOUS_FIX_PLAN.md` | session plan; no evidence it was followed | -- |
-| `nd100-loop-bug-analysis.md` | asserts indirect global loads fail; contradicted by the closing report | history section 15 item 4 |
-| `nd100-fix-41-final.md` | says the only change was a build setting; arithmetic does not add up | same |
-| `fix-42-ldd-bug.md` | superseded the same day by Fix #43 (`NEVER(RegD)`) | `nd100-assembler-fixes.md` 1260-1320 |
-| `PROMPT-pcc-documentation-generator.md` | prompt superseded by `tools/pcc-docgen.c` three days later | the generator |
-| `pcc-bug-115-indirect-call-not-pcc-message.md` | "not a PCC bug" relay; the `SYS.h` macro analysis belongs to the port | port repository; timeline 06-06 row |
-| `pcc-bug-119-comma-loop-hoist-message.md`, `pcc-bug-120-loop-index-hoist-message.md`, `pcc-bug-121-char-truncate-message.md` | relays whose analysis twins are kept (B); the cast-ban notice and the `d[j+1]=d[j]` item are in `pcc-nd100-open-items.md` | the twins; open items |
-| `pcc-bug-123-long-uminus-highword-message.md`, `pcc-bug-124-long-uminus-divisor-message.md`, `pcc-bug-126-nested-char-struct-odd-offset-message.md`, `pcc-bug-127-struct-copy-odd-offset-charstruct-message.md`, `pcc-bug-127-compact-loop-message.md` | relays; the analyses are `nd100-assembler-fixes.md` #123-#127 (the compact-loop rationale is at its lines 2740-2761) | fix log |
-
-Counts: 4 bring back, 23 history, 31 delete = 58.
-
 ## D. What the value analysis does not decide
 
 - Whether `old/` itself stays or becomes something like `history/`.
