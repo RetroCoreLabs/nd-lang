@@ -223,3 +223,42 @@ The longer evidence tables from the first reconstruction are in
 13. Which of the 94 charptr patches in the port are still required after the June cast error and the fixes since?
 14. Is the "RetroCore (C#) emulator" mentioned in Fix 48 (fix log line 1758) a second emulator that was used, and where is it?
 15. Does Ronny want the book to name the three bug-numbering systems as such, or to renumber everything into one sequence for readability (with a crosswalk)?
+
+---
+
+## 12. Ronny's proposed introduction, checked claim by claim
+
+Ronny supplied a draft chapter 1 ("Teaching C to Speak Nord") on 2026-09-18.
+Under the no-invention rule each of its statements was checked against this
+tree or a citable outside source. Verdicts: **KEEP** (sourced), **REWORD**
+(the source supports a weaker or different statement), **CUT or ASK** (no
+source found; Ronny can supply one or the sentence goes).
+
+| Statement in the draft | Verdict | Source or problem |
+|------------------------|---------|-------------------|
+| "The project began with a sentence that should not have worked: let us run Berkeley Unix on a Norwegian minicomputer" | CUT or ASK | No record of how the project began (open question 1). If Ronny says this is how it started, it can stay as Ronny's own statement, attributed. |
+| 2.11BSD is "the last serious BSD for a 16-bit machine", PDP-11 software "down to its bones" | REWORD | 2.11BSD was released for the PDP-11 in 1991/1992 and was still receiving patches in the 1990s (patch level 195 by November 1994; this port uses "v481", `bsd:20d25e6a`). "Last serious" is opinion; say "the last BSD for the PDP-11". Sources: https://gunkies.org/wiki/2.11BSD , https://wfjm.github.io/home/211bsd/ |
+| "assumes separate instruction and data spaces, overlaid kernels" | KEEP | Same sources: 2.11BSD needs split I/D (64 KB text + 64 KB data) and uses kernel overlays. The port's own overlay work is in `bsd:4c6071bd` and `d18f733` (`_ovno` slot). |
+| "a C compiler that has been beaten into shape by a decade of people" | KEEP as voice | PCC "debuted in Seventh Edition Unix" (1979) and "shipped with BSD Unix until the release of 4.4BSD in 1994". Source: https://en.wikipedia.org/wiki/Portable_C_Compiler |
+| ND-100 "built by Norsk Data in Oslo from 1979" | KEEP | "introduced in 1979", "a 16-bit minicomputer series", "based on, and backward compatible with, the Nord-10 line"; Norsk Data "founded in 1967" in Oslo, "dissolved in 1992". Sources: https://en.wikipedia.org/wiki/ND-100 , https://en.wikipedia.org/wiki/Norsk_Data |
+| "16-bit, microcoded" | KEEP | "The ND-100 series had a microcoded CPU" (same ND-100 article). |
+| "CISC" | CUT | Not in the sources checked; nothing in this tree says it either. |
+| "thought about in octal" | KEEP, cite the tree | Every generated constant and displacement in the tests is octal (`tests/nd100/00_return_zero.expected`: `.word 017`); the CPU manual cited by the docs uses octal opcodes (`old/nd100-byte-challenges.md:110-211`). |
+| "fast, elegant" | CUT or ASK | Opinion with no benchmark in the record. |
+| "utterly uninterested in the conventions that C grew up with" | KEEP as voice | Supported by chapter 3 of the technical status (accumulator-bound arithmetic, word addressing, 8-bit displacements). |
+| "Norsk Data wrote its operating system in NORD PL and its applications in PLANC" | REWORD | NPL: "It shipped as a standard component of the operating system Sintran III ... the core and file system of which are written in NPL" (https://en.wikipedia.org/wiki/Nord_Programming_Language). PLANC: "the system language of Norsk Data" (Norsk Data article); compilers for "Nord-10 minicomputers and ND-500" (https://en.wikipedia.org/wiki/PLANC). "Applications in PLANC" is not what the sources say; write "SINTRAN III's core is in NPL; PLANC was the company's own system language". |
+| "C came to the ND world late, as a guest" | CUT or ASK | Nothing in this tree. Ronny's other projects mention an ND C compiler for the ND-500 (outside this record); if Ronny can source it, it belongs in the background chapter. |
+| "never meant to see a byte" / "quietly refusing to admit that bytes exist" | REWORD | Wrong as stated: the ND-100 has byte instructions `LBYT`, `SBYT`, `MOVB`, `MOVBF`, `BFILL` (`old/nd100-byte-challenges.md:104-244`). What is true: memory is addressed in words, a byte is reached only through the T:X register pair, and no addressing mode names a byte. That is the crux, and it is stronger than the joke. |
+| "A pointer is a word number" | KEEP | `arch/nd100/macdefs.h:48` (`SZPOINT`: 16 bits except `char *`). |
+| "C insists that a char * can point at any individual character ... sizeof(char) is 1" | KEEP | `macdefs.h:39` (`SZCHAR 8`), `old/nd100-byte-challenges.md:703-709`. |
+| "The tool chosen for the job was PCC, Stephen Johnson's Portable C Compiler" | KEEP | "written by Stephen C. Johnson of Bell Labs in the mid-1970s" (Wikipedia PCC). The starting point here is Anders Magnusson's 1.2.0.DEVEL (`configure.ac:5`); "Anders Magnusson and Peter A Jonsson restarted development of pcc in 2007". |
+| "by the start of the 1980s most C compilers in existence were derived from it" | KEEP | "at the beginning of the 1980s, the majority of C compilers were based on it" (same article). |
+| "It was written to be retargeted. That is the whole point of the P" | KEEP | Name of the compiler; `arch/` holds 21 targets (`git ls-tree 1a066c6 arch/`). |
+| "Choosing it was not nostalgia; it was the correct engineering decision, because PCC is small enough ... and because 2.11BSD already expects to be built by exactly this compiler" | CUT or ASK | The record does not say why PCC was chosen (open question 1). What the record shows: ragge had already written a skeleton in 2021-2023 (`$Id$` lines), and 2.11BSD's PDP-11 compiler is a pcc descendant (Wikipedia: BSD shipped pcc until 4.4BSD). Ronny can state the reason in the first person if it is Ronny's. |
+| "a machine from Østensjøveien" | CUT or ASK | No source found. Wikipedia names Oslo only; a search turns up Skullerud (Olaf Helsets vei) and Gamle Enebakkvei 61 as Norsk Data addresses, not Østensjøveien. Ronny can supply the source. |
+| "counting in words" | KEEP | `macdefs.h:93` (`WORD_ADDRESSED`). |
+
+Proposed use: keep the chapter's shape and voice, drop the four CUT items,
+reword the four REWORD items as above, and attribute the opening sentence to
+Ronny if Ronny confirms it. The rewritten chapter will be produced in step 2
+after the timeline above has been corrected.
