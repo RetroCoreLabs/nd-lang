@@ -1645,10 +1645,12 @@ gen_index(void)
 		    nav_titles[i]);
 
 	fprintf(fp, "\n## Related Documentation\n\n");
-	fprintf(fp, "- [ND100 Codegen Strategy](../nd100-codegen-strategy.md)\n");
-	fprintf(fp, "- [ND100 Implementation Notes](../nd100-implementation.md)\n");
-	fprintf(fp, "- [ND100 Assembler Fixes](../nd100-assembler-fixes.md)\n");
-	fprintf(fp, "- [Test Creation Guide](../test-creation-guide.md)\n");
+	fprintf(fp, "- [Documentation index](../README.md)\n");
+	fprintf(fp, "- [Calling convention](../nd100-calling-convention.md)\n");
+	fprintf(fp, "- [Large frames](../old/nd100-large-frames.md)\n");
+	fprintf(fp, "- [Floating point](../nd100-floating-point.md)\n");
+	fprintf(fp, "- [Bug fix log](../old/nd100-assembler-fixes.md)\n");
+	fprintf(fp, "- [Test creation guide](../old/test-creation-guide.md)\n");
 
 	close_doc(fp, 0);
 	printf("  Generated index.md\n");
@@ -2458,7 +2460,7 @@ gen_registers(void)
 	    "them. The csav/cret software frame chain is used instead\n"
 	    "because it has only 2 words of overhead per frame versus 128 "
 	    "words for the\nhardware ENTR model. See "
-	    "[Stack Frames](../nd100-stack-frames.md) for full\ndetails "
+	    "[Calling Convention](../nd100-calling-convention.md) for full\ndetails "
 	    "on the csav/cret frame layout.\n");
 
 	fprintf(fp, "\n## Register Overlap\n\n");
@@ -2662,7 +2664,7 @@ gen_spill(void)
 	fprintf(fp, "    Note over S: B = new_B\n");
 	fprintf(fp, "    S->>B: exit (skip .word, jmp Lcode)\n");
 	fprintf(fp, "    Note over B: Execute function<br/>"
-	    "locals at B-6..<br/>args at B+2..\n");
+	    "locals at B-7..<br/>args at B+2..\n");
 	fprintf(fp, "    B->>R: jmp i [.word cret]\n");
 	fprintf(fp, "    Note over R: A = return value<br/>"
 	    "Restore B, L from frame\n");
@@ -2692,17 +2694,19 @@ gen_spill(void)
 	fprintf(fp, "    end\n");
 	fprintf(fp, "    block:near[\"Near Zone (direct ,b N)\"]\n");
 	fprintf(fp, "        columns 3\n");
-	fprintf(fp, "        n0[\"reserved\"] n1[\"B-2\"]:1 "
-	    "n2[\"Overlay slot\"]:1\n");
+	fprintf(fp, "        n0[\"pad\"] n1[\"B-2\"]:1 "
+	    "n2[\"Absorbs STD ,b -3 D word\"]:1\n");
 	fprintf(fp, "        n3[\"scratch\"] n4[\"B-3..B-5\"]:1 "
-	    "n5[\"Spill mechanism\"]:1\n");
-	fprintf(fp, "        n6[\"locals\"] n7[\"B-6..B-128\"]:1 "
-	    "n8[\"User variables\"]:1\n");
+	    "n5[\"Far-access pointer/address/value\"]:1\n");
+	fprintf(fp, "        n9[\"_ovno\"] n10[\"B-6\"]:1 "
+	    "n11[\"Overlay number (kernel)\"]:1\n");
+	fprintf(fp, "        n6[\"locals\"] n7[\"B-7..B-127\"]:1 "
+	    "n8[\"User variables (direct ,b N)\"]:1\n");
 	fprintf(fp, "    end\n");
-	fprintf(fp, "    block:far[\"Far Zone (via static BSS _ovf)\"]\n");
+	fprintf(fp, "    block:far[\"Far Zone (indirect: op i ,b -3)\"]\n");
 	fprintf(fp, "        columns 3\n");
-	fprintf(fp, "        f0[\"far locals\"] f1[\"B-129..\"]:1 "
-	    "f2[\"Redirected to _ovf area\"]:1\n");
+	fprintf(fp, "        f0[\"far locals\"] f1[\"beyond -128\"]:1 "
+	    "f2[\"Address computed into B-3, then op i ,b -3\"]:1\n");
 	fprintf(fp, "    end\n");
 	fprintf(fp, "    block:args[\"Outgoing Arg Area\"]\n");
 	fprintf(fp, "        columns 3\n");
@@ -2775,18 +2779,19 @@ gen_spill(void)
 	    "(stored by csav) |\n");
 	fprintf(fp, "| B-1 | NNN | Frame size in words "
 	    "(stored by csav) |\n");
-	fprintf(fp, "| B-2 | (reserved) | Overlay number slot "
-	    "(kernel use) |\n");
-	fprintf(fp, "| B-3 | (scratch) | Spill scratch pointer |\n");
-	fprintf(fp, "| B-4 | (scratch) | Spill value save |\n");
-	fprintf(fp, "| B-5 | (scratch) | Spill address save |\n");
-	fprintf(fp, "| B-6 | local 0 | First user local "
-	    "(NEAR zone, direct `,b N`) |\n");
-	fprintf(fp, "| B-7 | local 1 | |\n");
-	fprintf(fp, "| ... | ... | Up to B-128 (8-bit signed limit)"
-	    " |\n");
-	fprintf(fp, "| B-(spill+6) | far local | FAR zone: "
-	    "redirected to static BSS _ovf |\n");
+	fprintf(fp, "| B-2 | (pad) | Absorbs the D word of `std ,b -3` "
+	    "so it cannot hit _ovno |\n");
+	fprintf(fp, "| B-3 | far_ptr | Far-access scratch: computed address |\n");
+	fprintf(fp, "| B-4 | far_addr | Far-access scratch: address save |\n");
+	fprintf(fp, "| B-5 | far_save | Far-access scratch: value save |\n");
+	fprintf(fp, "| B-6 | _ovno | Saved overlay number (kernel only) |\n");
+	fprintf(fp, "| B-7 | local 0 | First user local "
+	    "(NEAR zone, direct `,b N`; AUTOINIT=96) |\n");
+	fprintf(fp, "| B-8 | local 1 | |\n");
+	fprintf(fp, "| ... | ... | Direct `,b N` down to -128 "
+	    "(8-bit signed limit) |\n");
+	fprintf(fp, "| beyond -128 | far local | FAR zone: still on the stack; "
+	    "reached through `op i ,b -3` after an address preamble |\n");
 	fprintf(fp, "| ... | ... | |\n");
 	fprintf(fp, "| B-(NNN+1) | arg area | Outgoing call arguments "
 	    "(stkcallpos) |\n\n");
