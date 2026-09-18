@@ -6,7 +6,7 @@
 
 Auto-generated documentation for the PCC cross-compiler targeting the ND-100 minicomputer.
 
-**Generated**: 2026-09-18 12:12
+**Generated**: 2026-09-18 14:53
 
 **Statistics**: 215 templates, 48 zzzcodes, 128 functions, 55 operators
 
@@ -30,10 +30,12 @@ Auto-generated documentation for the PCC cross-compiler targeting the ND-100 min
 
 ## Related Documentation
 
-- [ND100 Codegen Strategy](../nd100-codegen-strategy.md)
-- [ND100 Implementation Notes](../nd100-implementation.md)
-- [ND100 Assembler Fixes](../nd100-assembler-fixes.md)
-- [Test Creation Guide](../test-creation-guide.md)
+- [Documentation index](../README.md)
+- [Calling convention](../nd100-calling-convention.md)
+- [Large frames](../old/nd100-large-frames.md)
+- [Floating point](../nd100-floating-point.md)
+- [Bug fix log](../old/nd100-assembler-fixes.md)
+- [Test creation guide](../old/test-creation-guide.md)
 
 ---
 < Start | [Index](index.md) | [Pipeline >](01-pipeline.md)

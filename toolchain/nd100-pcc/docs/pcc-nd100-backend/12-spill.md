@@ -30,7 +30,7 @@ sequenceDiagram
     Note over S: Store old_B, ret_addr,<br/>callee_NNN in frame
     Note over S: B = new_B
     S->>B: exit (skip .word, jmp Lcode)
-    Note over B: Execute function<br/>locals at B-6..<br/>args at B+2..
+    Note over B: Execute function<br/>locals at B-7..<br/>args at B+2..
     B->>R: jmp i [.word cret]
     Note over R: A = return value<br/>Restore B, L from frame
     R->>C: exit (PC = saved L)
@@ -52,13 +52,14 @@ block-beta
     end
     block:near["Near Zone (direct ,b N)"]
         columns 3
-        n0["reserved"] n1["B-2"]:1 n2["Overlay slot"]:1
-        n3["scratch"] n4["B-3..B-5"]:1 n5["Spill mechanism"]:1
-        n6["locals"] n7["B-6..B-128"]:1 n8["User variables"]:1
+        n0["pad"] n1["B-2"]:1 n2["Absorbs STD ,b -3 D word"]:1
+        n3["scratch"] n4["B-3..B-5"]:1 n5["Far-access pointer/address/value"]:1
+        n9["_ovno"] n10["B-6"]:1 n11["Overlay number (kernel)"]:1
+        n6["locals"] n7["B-7..B-127"]:1 n8["User variables (direct ,b N)"]:1
     end
-    block:far["Far Zone (via static BSS _ovf)"]
+    block:far["Far Zone (indirect: op i ,b -3)"]
         columns 3
-        f0["far locals"] f1["B-129.."]:1 f2["Redirected to _ovf area"]:1
+        f0["far locals"] f1["beyond -128"]:1 f2["Address computed into B-3, then op i ,b -3"]:1
     end
     block:args["Outgoing Arg Area"]
         columns 3
@@ -120,14 +121,15 @@ are the frame header and local variables.
 | B+1 | saved L | Return address (stored by csav) |
 | B+0 | saved B | Previous frame pointer (stored by csav) |
 | B-1 | NNN | Frame size in words (stored by csav) |
-| B-2 | (reserved) | Overlay number slot (kernel use) |
-| B-3 | (scratch) | Spill scratch pointer |
-| B-4 | (scratch) | Spill value save |
-| B-5 | (scratch) | Spill address save |
-| B-6 | local 0 | First user local (NEAR zone, direct `,b N`) |
-| B-7 | local 1 | |
-| ... | ... | Up to B-128 (8-bit signed limit) |
-| B-(spill+6) | far local | FAR zone: redirected to static BSS _ovf |
+| B-2 | (pad) | Absorbs the D word of `std ,b -3` so it cannot hit _ovno |
+| B-3 | far_ptr | Far-access scratch: computed address |
+| B-4 | far_addr | Far-access scratch: address save |
+| B-5 | far_save | Far-access scratch: value save |
+| B-6 | _ovno | Saved overlay number (kernel only) |
+| B-7 | local 0 | First user local (NEAR zone, direct `,b N`; AUTOINIT=96) |
+| B-8 | local 1 | |
+| ... | ... | Direct `,b N` down to -128 (8-bit signed limit) |
+| beyond -128 | far local | FAR zone: still on the stack; reached through `op i ,b -3` after an address preamble |
 | ... | ... | |
 | B-(NNN+1) | arg area | Outgoing call arguments (stkcallpos) |
 

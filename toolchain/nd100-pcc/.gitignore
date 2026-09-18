@@ -50,3 +50,6 @@ cc/cpp/nd100-nd-bsd-cpp
 lib/nd100/*.out
 tests/nd100/*.out
 tools/pcc-docgen
+
+# Generated documentation PDF (build with make docs; published as a GitHub release asset)
+docs/pcc-nd100-backend/pcc-nd100-backend-reference.pdf
