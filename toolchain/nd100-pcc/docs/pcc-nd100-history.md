@@ -72,10 +72,24 @@ be incremented, compared, and cast to `void *` and back, and that
 `sizeof(char)` is 1. The ND-100 insists that an address is a word. Reconciling
 those two positions is not a detail. It is most of this book.
 
-Why PCC was chosen, and who chose it, the record does not say. What it does
-say is that Magnusson had already written a skeleton ND-100 backend between
-2021 and 2023, and that it arrived as a tarball on 2026-02-12. That is where
-the record starts.
+This repository does not say why PCC was chosen. The port's planning
+repository does. It was created on 2025-10-10 with seven commits in one day;
+the compiler decision changed three times that day and ended with
+"PCC-500 does NOT support ND-100 ... Implementation is BLOCKED" until a PCC
+ND-100 back end existed, with an estimate of six to twelve months
+(`$BSD211_DIR/docs/bsd-nd100-port-history.md` section 2, citing planning
+commits 0369ed1, 969ddd3, dde7e61, 5056585). The planning log's first entry
+gives four reasons for PCC: it was the standard compiler for 2.11BSD on the
+PDP-11; it has a documented split between machine-independent and
+machine-dependent code; its intermediate representation is simple enough for
+a 16-bit target; and "historical authenticity"
+(`$BSD211_DIR/docs/history/planning-repo/porting-log/001-toolchain-foundation.md`,
+"The Portable C Compiler (PCC) was chosen because"). The same entry dates the
+toolchain work, compiler fork, assembler, linker, libc and emulator, to
+"2024 - February 2026"; that is a claim in a log, not something this tree
+can verify. What this tree does show is that Magnusson had written a skeleton
+ND-100 backend between 2021 and 2023, and that it arrived as a tarball on
+2026-02-12. That is where this record starts.
 
 ## 2. What was inherited
 
@@ -556,8 +570,13 @@ report written for it, `arch/nd100/BUGS.md`, is the only prose the skeleton
 ever got in its own directory (now `old/bug-ninval-...` is not a file; the
 report is `docs/old/` no, it stayed at `arch/nd100/BUGS.md`).
 
-Then nothing for sixteen days. The record does not say what happened between
-2026-02-19 and 03-07; the port repository does not exist until 03-08.
+Then nothing here for sixteen days. This repository does not say what
+happened between 2026-02-19 and 03-07. The port's history says the boot-chain
+repository (`nd-bsd`, stage-1 and stage-2 loaders) has commits from
+2026-02-19, and that the port repository itself starts on 03-08 with the
+first kernel boot to a banner on the emulator the same day
+(`$BSD211_DIR/docs/bsd-nd100-port-history.md` section 2; `bsd:b42bbe44`).
+So the compiler stood still while the loader that would need it was built.
 
 ## 9. The long-integer weekend
 
@@ -924,6 +943,71 @@ and #115 each name two different bugs in the record
 (`pcc-nd100-evidence-index.md`, section 6). This book uses the number as
 written in the source it cites.
 
+### 13.1 The port's own account
+
+The port repository carries its own reconstruction, written the same day as
+this book (`$BSD211_DIR/docs/bsd-nd100-port-history.md` and
+`bsd-nd100-timeline.md`, staged but uncommitted on 2026-09-18). Where it
+touches the compiler it is quoted here with its own evidence labels: [V]
+verified in git by its author, [C] claimed by a document, [I] inferred.
+
+- The first kernel boot to a banner on the emulator was 2026-03-08, the day
+  the sources were imported [C]; tag `v0.0.1`, "kernel boots and interactive
+  shell works", on 03-12 [V]; first login prompt with echo on 03-15 [C]
+  (`bsd:4b1d6018`). Eleven days after the compiler's first zero-XFAIL state,
+  the kernel it compiled was running a shell.
+- The `(int)charptr` problem was named "THE #1 PORTING BUG" on 2026-03-14 to
+  16, before the compiler changed its meaning on 04-08 [V]. The port's
+  handling of character pointers "changed direction ten times in two weeks"
+  between 03-17 and 03-31: console bypass, hand-coded syscall stubs,
+  compiler-side normalisation, typed word pointers, a reverted attempt to
+  change `char *` parameters to `int *` ("callers still push 2 words"),
+  explicit casts at every K&R call site, assembly helpers, CodeQL detection,
+  stub macro categories, and mechanical diff generation [V]. The final rule,
+  that `(anything)char_ptr` is forbidden and root types must be fixed, came
+  on 2026-05-31 with `typedef int caddr_t` (`bsd:257a70d1`) and the eight
+  char-pointer rules of 06-05 (`bsd:08c78f0d`), after which 178 cast patches
+  were deleted as harmful (`bsd:0e595f24`).
+- The `ls` saga: a crash "chased for 12+ hours through emulator traces before
+  reading ten lines of assembly showed PCC storing through a register struct
+  pointer as B-relative" (bug 033, 03-23, this repository's `3998d72`), then
+  a hang chased through two retracted linker reports and a retracted
+  char-global report to the compiler's `while (*s1++ = *s2++)` loop (bug 034,
+  03-29, `0925bad`), and finally to kernel `malloc` writing user data space
+  through the alternate page table (03-31) [V].
+- Kernel text reached 83,377 words on 2026-04-16, over the 64K limit; the
+  linker "had been wrapping silently"; the overlay scheme was chosen and the
+  first overlay kernel ran on 04-17 [V]. The per-frame `_ovno` slot at B-2
+  followed on 04-19/20 "with a PCC change" (`d23deee` here). On 05-22/23 a
+  ring-buffer trace "proves PCC `STD ,B -3` spill clobbers the csav `_ovno`
+  slot at B[-2]" and `AUTOINIT` went to 96 (`bsd:ccd0e1fb`, `bsd:57bc64b0`;
+  `d18f733` here) [V].
+- On 2026-05-12 an intermittent filesystem gate failure "was a PCC store
+  elision in `smd_buf_phys` writing kernel text over the superblock"
+  (`bsd:03a45112`); the store-through-pointer fix here is `7f0e426` of 05-13.
+- The port audited its compiler reports on 2026-05-13: 83 reports, 56 fixed,
+  9 open, 5 duplicate, 8 retracted (`bsd:76d01c3d`) [V]. Its reconstruction
+  counts 173 toolchain items across compiler, assembler, linker and
+  emulator: 117 fixed, 11 open with workarounds, 28 retracted or not a
+  toolchain bug, 3 not reproducible, 13 unknown; and notes that bug numbers
+  were reused for different bugs "at least fifteen times" [V].
+- On 2026-07-19 a six-program corruption family was traced to libc's own
+  `__llsh.s` storing scratch words into instruction space, and "the compiler
+  report retracted" (`bsd:9c9b8002`) [V]. The compiler fixes of 07-16 to
+  07-20 in this repository are separate from that.
+- The "kernel team", "userland team" and "PCC team" of the March
+  correspondence: the port's history finds nineteen team documents written
+  at its root between 2026-03-20 and 03-21 with "[Your name]" placeholders,
+  never updated and never referenced, and concludes that "the teams were
+  parallel assistant sessions coordinated by pasted messages" [I], with all
+  1,602 commits carrying one author [V]. This repository's 336 commits
+  likewise carry one author.
+- The physical machine: the port's history records that the real ND-100
+  "has the 74 MB Winchester (card 3041), not the SMD controller the emulator
+  had been booted with for five months", which is why the Winchester driver
+  became the default on 2026-08-10 (`bsd:85b980e1`) [V]. Whether a compiled
+  binary has run on it is not stated.
+
 What the compiler grew because BSD asked:
 
 - The variable frame, the split-I/D prologue, the overlay-number slot, the
@@ -968,15 +1052,19 @@ What BSD changed on its side because of the compiler (all in
 - CodeQL queries written to find the char-pointer byte-offset bug class in
   BSD sources (`bsd:4d6eafe2`).
 
-The port's own milestones, for orientation: kernel phases from 2026-03-09;
-"fixes stdio output!" on 03-16 (`bsd:60ad2984`); "FOUND IT: PCC compiles
-while(*s1++=*s2++) as infinite loop" on 03-29 (`bsd:af32cda4`, fixed here as
-Bug #034 the same day, `0925bad`); split I/D planned 04-03; boots to a shell
-prompt, 119 userland programs compiling, eight running via fork/exec by
-06-12 (`$BSD211_DIR/docs/PORT-STATUS.md`); multi-user login with init, getty
-and login on 07-05 (`bsd:6f4a2b17`); 92 of 120 userland commands green on
-07-10 (`bsd:0d5c45a6`). No statement in either tree says a binary has run on
-physical hardware.
+The port's milestones as its own history records them: first boot to a
+banner 2026-03-08 [C]; interactive shell (tag `v0.0.1`) 03-12; first login
+prompt 03-15 [C]; first stdio output 03-16 (`bsd:60ad2984`); split I/D
+kernel boots to login 04-04 (`bsd:cc76b1fc`); first overlay kernel 04-17
+(`bsd:a03d07fe`); exec of `/etc/init` on the overlay kernel 04-24
+(`bsd:5bfbfe7d`); kernel at ring 2 with `namei` working 05-06; production
+kernel to login and a TAP suite 05-11 (`bsd:da6627c1`); `caddr_t = int`
+05-31; interactive shell on the new ABI 06-04; multi-user login over telnet
+to a serial port 07-05 (`bsd:cba4794b`, tag `MULTIUSER-OK`); "the first
+trustworthy board" 91 of 120 on 07-11 (`bsd:9dbe22cf`); 107 of 120 with zero
+red on 07-20 (`bsd:373b2485`); both disk controllers at parity 08-10. No
+statement in either tree says a compiled binary has run on physical
+hardware.
 
 ## 14. Where it stands
 
@@ -1027,7 +1115,10 @@ occasions), and one such regeneration was later found to have baked in a bug
 Claims by chapter, with the commit, file or document that supports each.
 External web sources are listed once at the end.
 
-**Chapter 1.** ND-100 date, word size, microcode, Nord-10 compatibility,
+**Chapter 1.** Origin and the four stated reasons for PCC:
+`$BSD211_DIR/docs/bsd-nd100-port-history.md` section 2 and
+`$BSD211_DIR/docs/history/planning-repo/porting-log/001-toolchain-foundation.md`
+(the planning repository itself is outside both trees). ND-100 date, word size, microcode, Nord-10 compatibility,
 Sintran III: en.wikipedia.org/wiki/ND-100. Norsk Data 1967/1992, Oslo, PLANC
 as system language: en.wikipedia.org/wiki/Norsk_Data. NPL and Sintran III's
 core: en.wikipedia.org/wiki/Nord_Programming_Language. PLANC targets:
@@ -1106,7 +1197,14 @@ the old project notes "STD/LDD". 12.2: `old/worklog-2026-04.md:171-192,232-259`;
 `old/pcc-bug-131-double-to-long-regression-dp-fnum.md:93-98`; `e0fb42f`;
 `old/worklog-2026-07-20.md`.
 
-**Chapter 13.** `a012316`; `93c07e5`; `pcc-nd100-evidence-index.md` section 6;
+**Chapter 13.** `$BSD211_DIR/docs/bsd-nd100-port-history.md` sections 2,
+6 (phases 2-3), 7.1, 7.2, 12, 13 and `$BSD211_DIR/docs/bsd-nd100-timeline.md`
+(both staged, uncommitted drafts on 2026-09-18);
+`$BSD211_DIR/docs/history/planning-repo/porting-log/001-toolchain-foundation.md`;
+`bsd:b42bbe44`, `bsd:96716aa7`, `bsd:4b1d6018`, `bsd:257a70d1`, `bsd:08c78f0d`,
+`bsd:0e595f24`, `bsd:cc76b1fc`, `bsd:a03d07fe`, `bsd:5bfbfe7d`, `bsd:da6627c1`,
+`bsd:ccd0e1fb`, `bsd:57bc64b0`, `bsd:03a45112`, `bsd:76d01c3d`, `bsd:9c9b8002`,
+`bsd:cba4794b`, `bsd:9dbe22cf`, `bsd:373b2485`, `bsd:85b980e1`; `a012316`; `93c07e5`; `pcc-nd100-evidence-index.md` section 6;
 `3998d72`; `011d1e6`; `5849ad3`; `c1fcf5b`; `7eceab7`;
 `$BSD211_DIR/usr/src/sys/nd100/mch_csv.s`;
 `$BSD211_DIR/usr/src/lib/libc/nd100/sys/SYS.h:92-116`;
@@ -1131,25 +1229,32 @@ https://gunkies.org/wiki/2.11BSD , https://wfjm.github.io/home/211bsd/ .
 
 ## 16. Open questions for the maintainer
 
-1. Who initiated the port, and what was agreed with Anders Magnusson before
-   2026-02-12? Was the skeleton written for this project or earlier, for
-   something else?
-2. Which member of the ND-100 family is the target, and has any binary ever
-   run on physical hardware? Every run-level statement in both trees names
-   the emulator.
+1. The port's planning repository dates the decision to 2025-10-10 and
+   the toolchain work to "2024 - February 2026". What was agreed with Anders
+   Magnusson, and when? Was his 2021-2023 skeleton written for this project
+   or for something earlier?
+2. The port's history says the physical machine has a 74 MB Winchester
+   (card 3041). Which ND-100 family member is it, and has any compiled
+   binary run on it? Every run-level statement in both trees names the
+   emulator.
 3. Why was the 16-bit encoded byte pointer of the February analyses never
    attempted?
-4. What happened between 2026-02-19 and 03-07, and between 06-26 and 07-16?
+4. The `nd-bsd` boot-chain repository has commits from 2026-02-19
+   (per the port's history). Is that the whole of what happened between
+   02-19 and 03-07 on the compiler side? And between 06-26 and 07-16?
 5. Fix #41 (2026-03-07): what was the real cause of the failing loop tests?
    The closing report says a rebuild fixed it and the only code change was
    the cxxcom exclusion.
 6. Fix #43 is "other LLM's suggested fix"; Fix #42 credits "ChatGPT's
    analysis"; `old/ai-chat.md:4` says the correspondence was "collected from
-   AI-assisted development sessions". Does the book name the tools?
+   AI-assisted development sessions"; the port's history concludes the
+   "teams" were parallel assistant sessions. Does the book say this in so
+   many words, and does it name the tools?
 7. Commit `61ef80d` removes "failed sort/spline fix attempts". What were
    they?
-8. "The kernel team" committed `d18f733` directly. Who are the kernel and
-   userland teams: separate people, or roles?
+8. "The kernel team" committed `d18f733` directly. The port's history
+   infers the teams were parallel sessions of one author. Is that right,
+   and did any other person take part?
 9. Is the char-aligned struct copy regression of 2026-06-26 still open?
 10. Who provides `ulmod`?
 11. Was the qsort crash of 2026-06-06 ever explained?
