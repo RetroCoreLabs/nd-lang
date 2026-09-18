@@ -46,6 +46,21 @@ if [ -z "$MMDC" ]; then
 	echo "  Install: npm install @mermaid-js/mermaid-cli" >&2
 fi
 
+# mmdc renders through puppeteer, which only accepts the exact Chrome
+# build its own release was pinned to.  If that build is not in the
+# cache, mmdc fails every diagram.  Unless the caller already set
+# PUPPETEER_EXECUTABLE_PATH, point puppeteer at the newest Chrome found
+# in its cache directory so any installed build works.
+if [ -n "$MMDC" ] && [ -z "$PUPPETEER_EXECUTABLE_PATH" ]; then
+	PUPPETEER_CACHE="${PUPPETEER_CACHE_DIR:-$HOME/.cache/puppeteer}"
+	CHROME_BIN="$(ls -d "$PUPPETEER_CACHE"/chrome/*/chrome-linux64/chrome 2>/dev/null \
+	    | sort -V | tail -n 1)"
+	if [ -n "$CHROME_BIN" ] && [ -x "$CHROME_BIN" ]; then
+		PUPPETEER_EXECUTABLE_PATH="$CHROME_BIN"
+		export PUPPETEER_EXECUTABLE_PATH
+	fi
+fi
+
 # Ordered list of source files (index first, then numbered, then glossary)
 FILES="
 index.md
@@ -118,16 +133,22 @@ if [ -n "$MMDC" ]; then
 					mmdfile="$IMGDIR/diagram_${DIAGRAM_COUNT}.mmd"
 					pngfile="$IMGDIR/diagram_${DIAGRAM_COUNT}.png"
 					printf '%s\n' "$block" > "$mmdfile"
+					errfile="$IMGDIR/diagram_${DIAGRAM_COUNT}.err"
 					if "$MMDC" -i "$mmdfile" -o "$pngfile" \
-					    -b white -w 2400 -s 2 2>/dev/null; then
+					    -b white -w 2400 -s 2 >/dev/null 2>"$errfile"; then
 						printf '  %d: %s (%s)\n' \
 						    "$DIAGRAM_COUNT" \
 						    "$(diagram_caption $DIAGRAM_COUNT)" \
 						    "$f"
 					else
 						echo "  WARNING: Failed diagram $DIAGRAM_COUNT ($f)" >&2
+						# Show the first real error line so the cause
+						# (missing Chrome, syntax error) is visible.
+						grep -m 1 -E 'Error|error' "$errfile" \
+						    | sed 's/^/    /' >&2
 						rm -f "$pngfile"
 					fi
+					rm -f "$errfile"
 					in_mermaid=0
 					block=""
 				else

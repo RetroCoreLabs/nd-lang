@@ -25,7 +25,23 @@ tests: all
 	@echo "===> tests/nd100 (menu test)"
 	@tests/nd100/build_menu_test.sh
 
-.PHONY: docs clean-docs
+.PHONY: help docs clean-docs
+
+help:
+	@echo "PCC for ND100 - available make targets:"
+	@echo ""
+	@echo "  all          build the compiler (cc driver, cpp, ccom, cc2)  [default]"
+	@echo "  install      install the built binaries"
+	@echo "  clean        remove build artifacts in the cc/ subdirectories"
+	@echo "  distclean    full clean, including generated config files"
+	@echo "  tests        build, then run tests/nd100 at compile and run level"
+	@echo "               plus the menu stress test"
+	@echo "  docs         build tools/pcc-docgen and generate the backend"
+	@echo "               reference (Markdown + PDF, needs pandoc and xelatex)"
+	@echo "  clean-docs   remove generated docs and the pcc-docgen binary"
+	@echo "  help         show this list"
+	@echo ""
+	@echo "Configure first with: ./configure --target=nd100-nd-bsd"
 
 docs:
 	gcc -O2 -Wall -Wno-format-truncation -o tools/pcc-docgen tools/pcc-docgen.c
