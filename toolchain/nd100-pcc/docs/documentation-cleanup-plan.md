@@ -300,11 +300,11 @@ whole.
 | `docs/worklog-2026-07-20.md:8,69` | absolute paths to `pcc-bug-130/131` | `../../bugs/resolved/bug-130-...md`, `bug-131-...md` |
 | `docs/worklog-2026-03.md` | `ai-chat.md` (bare name) | leave or `../../archive/correspondence/ai-chat.md` |
 | `docs/HANDOFF-charstruct-copy.md:24,141-142` | regression report, fix log, messages | `../../bugs/open/charstruct-copy-source-byte-offset.md`, `../../development-history/bug-fix-log.md`, `../messages/` |
-| `docs/XFAIL-FIXES-README.md:16,23,31,39,143-147,221,285` | absolute paths to the four siblings and the test guide | siblings: bare names in the same folder; test guide: `../../../guides/test-creation.md` |
-| `docs/complete-xfail-fix-guide.md:459-460` | absolute paths | `../../../guides/test-creation.md`, `git:xfail-fixes-progress.md` |
-| `docs/xfail-fixes-progress.md:163` | absolute path | `../../../guides/test-creation.md` |
+| `git:XFAIL-FIXES-README.md:16,23,31,39,143-147,221,285` | absolute paths to the four siblings and the test guide | siblings: bare names in the same folder; test guide: `../../../guides/test-creation.md` |
+| `git:complete-xfail-fix-guide.md:459-460` | absolute paths | `../../../guides/test-creation.md`, `git:xfail-fixes-progress.md` |
+| `git:xfail-fixes-progress.md:163` | absolute path | `../../../guides/test-creation.md` |
 | `docs/test-creation-guide.md:637` | absolute path to the fix log | `../development-history/bug-fix-log.md` |
-| `docs/LONG_INVESTIGATION_REPORT.md:147-148` | root `git:LONG_SUPPORT_PLAN.md`, self | same folder after the move |
+| `git:LONG_INVESTIGATION_REPORT.md:147-148` | root `git:LONG_SUPPORT_PLAN.md`, self | same folder after the move |
 | `docs/nd100-pcc-project-story.md:105,461-462,508` | `docs/worklog-2026-*.md` | `worklogs/worklog-2026-*.md` |
 | the six new documents | `docs/<name>.md` cross-references | relative names per section 2.7 |
 
@@ -331,7 +331,7 @@ archived documents as they are, since editing quoted evidence has no benefit.
 |------|---------------|--------------|-------------|
 | `loop_test3_minimal` (repository root, 411 lines) | A copy of `tests/nd100/run_tests.sh` committed under a test's name on 2026-03-07 (`f046c56`); it is a shell script, not a test, and differs from the current runner. No file references it. | Nothing: the real test is `tests/nd100/loop_test3_minimal.c`; the old runner is in git history. | Move to `docs/archive/investigations/fix41-42-loops-2026-03/run_tests-2026-03-07.sh` |
 | `docs/pcc-nd100-backend/pcc-nd100-backend-reference.pdf` (tracked 1.3 MB binary, 21 versions, ~21 MB of the 40 MB `.git`) | Fully derived by `make docs`; every regeneration adds 1.3 MB to history. | Nothing recoverable from the tree; history keeps old versions. | Keep tracking it and accept growth; or publish it as a release asset |
-| `git:AUTONOMOUS_FIX_PLAN.md` (root) | A session plan whose content is entirely covered by `git:INVESTIGATION_FIX47.md` and `docs/LONG_IMPLEMENTATION_STATUS.md`; no evidence its steps were executed. | The record that an unattended debugging session was planned on 2026-03-08. | Archive under `archive/prompts/` (the default proposal above) |
+| `git:AUTONOMOUS_FIX_PLAN.md` (root) | A session plan whose content is entirely covered by `git:INVESTIGATION_FIX47.md` and `git:LONG_IMPLEMENTATION_STATUS.md`; no evidence its steps were executed. | The record that an unattended debugging session was planned on 2026-03-08. | Archive under `archive/prompts/` (the default proposal above) |
 
 No other file is proposed for deletion. In particular the 12 relay messages,
 the two prompts, the handoff and the correspondence log are proposed for
