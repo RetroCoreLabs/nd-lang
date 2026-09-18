@@ -262,3 +262,28 @@ Proposed use: keep the chapter's shape and voice, drop the four CUT items,
 reword the four REWORD items as above, and attribute the opening sentence to
 Ronny if Ronny confirms it. The rewritten chapter will be produced in step 2
 after the timeline above has been corrected.
+
+
+---
+
+## 13. Corrections received from the port session (2026-09-18)
+
+- Section 7, **BSD** 07-10 row: the 92/120 figure (`bsd:0d5c45a6`) was a
+  contaminated multi-boot run. The board went 79 (`bsd:968b5d7e`), 91 after
+  the disk-isolation fix on 07-11 (`bsd:9dbe22cf`), 100 on 07-18
+  (`bsd:f91b8fa5`), 107 with zero RED on 07-19 (`bsd:373b2485`), declared the
+  ceiling on 07-20 (`bsd:86104ff9`).
+- Section 5, 05-06 row: "4 months" is the report's own claim
+  (`docs/toolchain-bugs/fixed/pcc-bug-char-absaddr-bss-shadow.md` in the port);
+  the port's git shows the chase on 2026-05-06 only (`bsd:ba6207ba`).
+- Section 0: the planning commit `969ddd3` (2025-10-10) says "Anders is
+  developing ND-100 backend".
+- Section 9: the 94 charptr diffs are no longer referenced by the port's
+  userland Makefile; add `typedef int caddr_t`, `malloc`/`sbrk` returning
+  `int`, three extra user-stack words per syscall in `trap.c`,
+  `kern_loadword`/`kern_storeword`, `getc` to `fgetc`, stak alignment, 30
+  manual kernel diffs.
+- Section 11, question 5 (hardware): only `nd100x`; the one statement about
+  the real machine is `bsd:85b980e1` (74 MB Winchester).
+- Request dates for the frame changes: Change #064 03-26, `_ovno` slot 04-19,
+  re-entrant frames 05-16, far-access fences 05-17, `_ovno` to B-6 05-23.

@@ -78,7 +78,11 @@ the compiler decision changed three times that day and ended with
 "PCC-500 does NOT support ND-100 ... Implementation is BLOCKED" until a PCC
 ND-100 back end existed, with an estimate of six to twelve months
 (`$BSD211_DIR/docs/bsd-nd100-port-history.md` section 2, citing planning
-commits 0369ed1, 969ddd3, dde7e61, 5056585). The planning log's first entry
+commits 0369ed1, 969ddd3, dde7e61, 5056585). One of those commits, 969ddd3,
+says "Anders is developing ND-100 backend": on 2025-10-10 the skeleton was
+already being written, and its author is the only person the whole record
+names on the compiler side (reported by the port session, 2026-09-18). The
+planning log's first entry
 gives four reasons for PCC: it was the standard compiler for 2.11BSD on the
 PDP-11; it has a documented split between machine-independent and
 machine-dependent code; its intermediate representation is simple enough for
@@ -424,6 +428,18 @@ changed five more times, each for a reason the commit states:
 | 05-23 | `AUTOINIT` 96: `_ovno` moved from B-2 to B-6, because `STD ,B -3` writes its second word into B-2 and 173 places in the kernel did that, corrupting the overlay number ("bad dir I=0") | `d18f733` |
 | 05-31 | The `MIN_NNN=62` floor removed; minimum frame 14 words | `e69fec8` |
 
+The port's record supplies the request dates for the ones it asked for:
+Change #064 on 2026-03-26 (its planning file `pcc-bugs/064-split-id-csav-nnn.md`);
+the per-frame `_ovno` slot on 04-19 (`bsd:439924f1`, worklog of that day);
+re-entrant frames over 127 words on 05-16 (`docs/toolchain-bugs/pcc-bug-frame-nnn-limit.md`);
+the far-access fences on 05-17 (`docs/toolchain-bugs/pcc-bug-ovno-corruption.md`);
+the move of `_ovno` to B-6 on 05-23 (`docs/toolchain-bugs/retracted/pcc-bug-std-b-minus-3-spill.md`,
+which records "173 instances ... Took 1 full day of DAP watchpoints"). By
+the port's commit record the "layout fragility / bad dir I=0" family of
+2026-05-07 to 05-23 is the compiler-related problem that blocked the kernel
+longest (port session, 2026-09-18; `bsd:ccd0e1fb`, `bsd:57bc64b0`,
+`bsd:4fb5490c`).
+
 The 05-23 change has a footnote in the work log: it was committed to this
 repository by the kernel team without prior agreement, then validated and
 kept (`old/worklog-2026-05-23.md:23-40`). Who "the kernel team" is, the record
@@ -695,8 +711,13 @@ bugs the kernel team reported in April and May are frame-layout bugs:
   fixed address, was written through the byte-pointer path into a shadow
   address in BSS; the work log records that the kernel team had been
   debugging the symptom, `exec` returning a stale `ENOENT`, "after 4 months"
-  (`011d1e6`; `old/worklog-2026-05.md:5-48`). Ten kernel compilation units
-  each stored to a different wrong address.
+  (`011d1e6`; `old/worklog-2026-05.md:5-48`). The port's session points out
+  that "4 months" is the report's own claim: the port's git shows the chase
+  on 2026-05-06 only (`bsd:ba6207ba`, "identify exec ENOENT root cause --
+  PCC u.u_error BSS shadow"), after a same-day workaround changing
+  `char u_error` to `int` (`bsd:069f4b60`) was reverted (`bsd:2e852d16`)
+  and the compiler fix applied (`bsd:558832d4`). Ten kernel compilation
+  units each stored to a different wrong address.
 - #107A: `emit_b_op()` checked the 8-bit range before the spill condition,
   so a far-zone offset that happened to fit in eight bits got a direct `,b N`
   and read a stale slot; the kernel team caught `namei()`'s locals holding
@@ -1002,6 +1023,24 @@ verified in git by its author, [C] claimed by a document, [I] inferred.
   parallel assistant sessions coordinated by pasted messages" [I], with all
   1,602 commits carrying one author [V]. This repository's 336 commits
   likewise carry one author.
+- Permanent port-side changes the port session lists beyond those in the
+  table below: `typedef int caddr_t` (`kinclude/sys/types.h:39`);
+  `malloc`, `calloc`, `realloc` and `sbrk` returning `int`
+  (`bsd:9a429c6e`, `bsd:94768099`); the kernel reading three extra
+  user-stack words per system call (`usr/src/sys/nd100/trap.c:520-535`);
+  `kern_loadword`/`kern_storeword` accessors and `IOV_WADDR`/`CP_WADDR`;
+  `getc` routed to `fgetc` (`bsd:a0e3b14c`); `vfprintf`/`vprintf`/`vsprintf`
+  taking an `int *` argument list (`bsd:74d0c03a`); the shell's stak kept
+  even-word aligned (`bsd:012fa241`); 30 manual kernel diffs. Of the 94
+  char-pointer cast diffs, none is referenced by the userland Makefile any
+  more; the kernel's auto-generated layer was deleted on 2026-05-31
+  (`bsd:90c91dc6`) and 178 cast patches on 06-05 (`bsd:0e595f24`).
+- Two compiler blames the port later withdrew: the "regression" first
+  attributed to the Zv comparison fix of 03-19 was the port's own `sbrk`
+  byte/word bug (planning porting-log 080), and the July "argframe
+  collision" report was libc's `__llsh.s` storing scratch words into
+  instruction space (`docs/toolchain-bugs/retracted/pcc-bug-argframe-collision.md`;
+  `bsd:9c9b8002`).
 - The physical machine: the port's history records that the real ND-100
   "has the 74 MB Winchester (card 3041), not the SMD controller the emulator
   had been booted with for five months", which is why the Winchester driver
@@ -1061,8 +1100,11 @@ kernel boots to login 04-04 (`bsd:cc76b1fc`); first overlay kernel 04-17
 kernel to login and a TAP suite 05-11 (`bsd:da6627c1`); `caddr_t = int`
 05-31; interactive shell on the new ABI 06-04; multi-user login over telnet
 to a serial port 07-05 (`bsd:cba4794b`, tag `MULTIUSER-OK`); "the first
-trustworthy board" 91 of 120 on 07-11 (`bsd:9dbe22cf`); 107 of 120 with zero
-red on 07-20 (`bsd:373b2485`); both disk controllers at parity 08-10. No
+trustworthy board" 91 of 120 on 07-11 (`bsd:9dbe22cf`; the 92 recorded the
+day before was a contaminated multi-boot run, per the port session); then
+96, 97, 98, 99, 100 (`bsd:f91b8fa5`, 07-18), 105, and 107 of 120 with zero
+red on 07-19 (`bsd:373b2485`), declared the ceiling on 07-20
+(`bsd:86104ff9`); both disk controllers at parity 08-10. No
 statement in either tree says a compiled binary has run on physical
 hardware.
 
@@ -1204,7 +1246,13 @@ the old project notes "STD/LDD". 12.2: `old/worklog-2026-04.md:171-192,232-259`;
 `bsd:b42bbe44`, `bsd:96716aa7`, `bsd:4b1d6018`, `bsd:257a70d1`, `bsd:08c78f0d`,
 `bsd:0e595f24`, `bsd:cc76b1fc`, `bsd:a03d07fe`, `bsd:5bfbfe7d`, `bsd:da6627c1`,
 `bsd:ccd0e1fb`, `bsd:57bc64b0`, `bsd:03a45112`, `bsd:76d01c3d`, `bsd:9c9b8002`,
-`bsd:cba4794b`, `bsd:9dbe22cf`, `bsd:373b2485`, `bsd:85b980e1`; `a012316`; `93c07e5`; `pcc-nd100-evidence-index.md` section 6;
+`bsd:cba4794b`, `bsd:9dbe22cf`, `bsd:f91b8fa5`, `bsd:373b2485`,
+`bsd:86104ff9`, `bsd:85b980e1`, `bsd:ba6207ba`, `bsd:069f4b60`,
+`bsd:2e852d16`, `bsd:558832d4`, `bsd:439924f1`, `bsd:4fb5490c`,
+`bsd:9a429c6e`, `bsd:94768099`, `bsd:a0e3b14c`, `bsd:74d0c03a`,
+`bsd:012fa241`, `bsd:90c91dc6`, `bsd:9c9b8002`; the port session's written
+answer of 2026-09-18 (paths under `$BSD211_DIR/docs/toolchain-bugs/` and
+`docs/history/`, all staged and uncommitted there); `a012316`; `93c07e5`; `pcc-nd100-evidence-index.md` section 6;
 `3998d72`; `011d1e6`; `5849ad3`; `c1fcf5b`; `7eceab7`;
 `$BSD211_DIR/usr/src/sys/nd100/mch_csv.s`;
 `$BSD211_DIR/usr/src/lib/libc/nd100/sys/SYS.h:92-116`;
@@ -1229,13 +1277,15 @@ https://gunkies.org/wiki/2.11BSD , https://wfjm.github.io/home/211bsd/ .
 
 ## 16. Open questions for the maintainer
 
-1. The port's planning repository dates the decision to 2025-10-10 and
-   the toolchain work to "2024 - February 2026". What was agreed with Anders
+1. The port's planning repository dates the decision to 2025-10-10, says
+   "Anders is developing ND-100 backend" the same day, and dates the
+   toolchain work to "2024 - February 2026". What was agreed with Anders
    Magnusson, and when? Was his 2021-2023 skeleton written for this project
    or for something earlier?
-2. The port's history says the physical machine has a 74 MB Winchester
-   (card 3041). Which ND-100 family member is it, and has any compiled
-   binary run on it? Every run-level statement in both trees names the
+2. The only statement about a real machine in either tree is that "the
+   ND-100 this port is being brought up on has the 74 MB Winchester
+   controller" (`bsd:85b980e1`). Which ND-100 family member is it, and has
+   any compiled binary run on it? Every run-level statement names the
    emulator.
 3. Why was the 16-bit encoded byte pointer of the February analyses never
    attempted?
@@ -1259,7 +1309,9 @@ https://gunkies.org/wiki/2.11BSD , https://wfjm.github.io/home/211bsd/ .
 10. Who provides `ulmod`?
 11. Was the qsort crash of 2026-06-06 ever explained?
 12. Was `ALCHAR` 16 on 2026-02-14 a deliberate layout choice or a workaround?
-13. Which of the 94 charptr patches in the port are still needed?
+13. The 94 charptr patches are no longer referenced by the port's userland
+    Makefile (port session, 2026-09-18). Should the directory be removed, or
+    is it kept as a record?
 14. What is the "RetroCore (C#) emulator" of Fix 48, and where is it?
 15. Does the book keep the three bug-numbering systems as written, or
     renumber with a crosswalk?
