@@ -1,5 +1,10 @@
 # The ND-100 Backend of the Portable C Compiler: An Evidence-Based Development History
 
+> Citation note (2026-09-18): a reference written `git:<file>` names one of the 23
+> working documents deleted from `docs/old/` in commit `817b7a2`; read it with
+> `git show 4b03421:docs/old/<file>` (line numbers refer to that version).
+
+
 Prepared 2026-09-18 from the contents of this repository at commit `2f48fd1`.
 Companion files: `docs/pcc-nd100-timeline.md` (dated event table),
 `docs/pcc-nd100-evidence-index.md` (sources and their reliability),
@@ -389,7 +394,7 @@ in general (#102/#103, `strip_stasg_umul()`), large struct scratch overflow
 (#107B), and finally char-aligned structs at odd offsets (#126, #127) [F]. The
 #127 lowering was first a per-byte unrolled copy and was replaced the same day
 by a fixed ~48-instruction loop because the unrolled form pushed the kernel's
-BASE overlay over its window budget (`f10b6e5`; `docs/old/pcc-bug-127-compact-loop-message.md:10-22`) [F].
+BASE overlay over its window budget (`f10b6e5`; `git:pcc-bug-127-compact-loop-message.md:10-22`) [F].
 A helper-call lowering was rejected because `buildtree(CALL)` from `clocal()`
 corrupts pass-1 call state when a function contains two such copies
 (`docs/old/nd100-assembler-fixes.md:2756-2761`) [F].
@@ -486,8 +491,8 @@ that disproved or abandoned it.
    says the addressing "was correct all along" and the change was a build
    configuration (`docs/nd100-fix-41-final.md:11,63-69`). The two reports also
    disagree on which loop test failed [U].
-5. **The long `!=` "frontend U* transformation".** `docs/old/LONG_INVESTIGATION_REPORT.md:5,39-58`
-   and `INVESTIGATION_FIX47.md` located the fault in pass-1 semantics and
+5. **The long `!=` "frontend U* transformation".** `git:LONG_INVESTIGATION_REPORT.md:5,39-58`
+   and `git:INVESTIGATION_FIX47.md` located the fault in pass-1 semantics and
    proposed explicit SOREG load templates (`LONG_SUPPORT_PLAN.md:12-13`); the
    shipped fix removed UMUL-stripping blocks in `trees.c` and used SBREG
    register constraints (`docs/old/nd100-assembler-fixes.md:1644-1701`). The
@@ -514,7 +519,7 @@ that disproved or abandoned it.
     times (#032, #067), stale installed binaries (#066, wbuf/AUTOINIT), `SYS.h`
     macro (#115 indirect call), K&R prototypes (#089/#047), split I/D page
     faults in hand-written libc assembly (`docs/old/worklog-2026-03.md`,
-    `docs/ai-chat.md:639-690`, `docs/old/pcc-bug-115-indirect-call-not-pcc-message.md`) [F].
+    `docs/ai-chat.md:639-690`, `git:pcc-bug-115-indirect-call-not-pcc-message.md`) [F].
 
 ## 16. Major technical struggles and their resolutions
 
@@ -649,8 +654,8 @@ that found no evidence (8).
 
 ### C. Documents whose conclusions were later contradicted
 
-`docs/nd100-loop-bug-analysis.md` (indirect loads fail), `docs/old/LONG_INVESTIGATION_REPORT.md`
-and `LONG_SUPPORT_PLAN.md` (frontend cause, SOREG templates), `docs/old/complete-xfail-fix-guide.md`
+`docs/nd100-loop-bug-analysis.md` (indirect loads fail), `git:LONG_INVESTIGATION_REPORT.md`
+and `git:LONG_SUPPORT_PLAN.md` (frontend cause, SOREG templates), `git:complete-xfail-fix-guide.md`
 (ZR not implemented; test 144 in `pftn.c`), `docs/old/nd100-byte-pointer-strategy.md`
 and `docs/old/nd100-challenges-explained.md` (16-bit pointers, L register),
 `docs/fix-42-ldd-bug.md` (peephole approach), `docs/old/nd100-floating-point-plan.md`

@@ -1,9 +1,10 @@
 # Value analysis of the documents in `docs/old/`
 
-Purpose: give Ronny a verdict per file so each can be brought back, kept, or
-deleted. The 58 files in `docs/old/` are the 54 hand-written documents that
-were at the top of `docs/` plus the four working notes that were at the
-repository root, all unchanged. Full per-file evidence (dates, accuracy checks
+Purpose: a verdict per file. `docs/old/` held the 54 hand-written documents
+that were at the top of `docs/` plus the four working notes that were at the
+repository root, all unchanged; on 2026-09-18 the 23 files judged superseded
+(XFAIL and long-support investigations of March, the Fix #41/#42 reports, two
+prompts, nine relay messages) were deleted in commit `817b7a2` and 35 remain. Full per-file evidence (dates, accuracy checks
 with line numbers, references) is in `documentation-inventory.md`; this file
 only carries the verdict and the reason.
 
@@ -14,7 +15,7 @@ Three verdicts are used:
 - **HISTORY**: unique evidence of how the port was made, but not a current
   reference; keep in `old/` (or a folder Ronny chooses) and never edit.
 - **DELETE**: nothing in it that is not in git history, in another file, or
-  in the new documents; safe to remove from the tree.
+  in the new documents; removed from the tree (done, commit `817b7a2`).
 
 The new documents already replace these files for: current status
 (`pcc-nd100-technical-status.md`), the calling convention

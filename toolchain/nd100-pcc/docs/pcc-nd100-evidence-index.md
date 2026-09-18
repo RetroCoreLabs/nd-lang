@@ -1,5 +1,10 @@
 # PCC ND-100 Backend: Evidence Index
 
+> Citation note (2026-09-18): a reference written `git:<file>` names one of the 23
+> working documents deleted from `docs/old/` in commit `817b7a2`; read it with
+> `git show 4b03421:docs/old/<file>` (line numbers refer to that version).
+
+
 This file lists every source of evidence used by `docs/pcc-nd100-timeline.md`,
 `docs/pcc-nd100-development-history.md`, `docs/pcc-nd100-technical-status.md`
 and `docs/documentation-inventory.md`, and says what each source can and
@@ -91,7 +96,7 @@ Primary historical sources, in order of usefulness for the chronology:
 | `docs/old/nd100-compiler-challenges.md:1272-1461` (addendum dated 2026-02-13) | State after the first day of testing | The earliest dated snapshot of what worked. |
 | `docs/old/nd100-codegen-strategy.md`, `docs/old/nd100-implementation.md` | State around 2026-02-17 (121/122 tests, 39 fixes) | Accurate for that date; stale for frames, FP, peephole. |
 | `docs/old/nd100-byte-pointer-strategy.md`, `docs/old/nd100-byte-challenges.md`, `docs/old/nd100-challenges-explained.md` | Before the runtime existed (say csav/cret "do not exist yet") | Design-option analyses; their recommended end state (16-bit encoded byte pointers) was not adopted. |
-| `docs/old/XFAIL-FIXES-README.md` and four companions; `docs/LONG_*`; `LONG_SUPPORT_PLAN.md`, `INVESTIGATION_FIX47.md`, `AUTONOMOUS_FIX_PLAN.md` (root) | 2026-03-07/08 | Plans and investigations from the two-day long-support effort; several of their root-cause statements were later disproved (see history report section 15). |
+| `git:XFAIL-FIXES-README.md` and four companions; `docs/LONG_*`; `git:LONG_SUPPORT_PLAN.md`, `git:INVESTIGATION_FIX47.md`, `git:AUTONOMOUS_FIX_PLAN.md` (root) | 2026-03-07/08 | Plans and investigations from the two-day long-support effort; several of their root-cause statements were later disproved (see history report section 15). |
 | `docs/old/nd100-large-frames.md`, `docs/old/nd100-stack-frames.md` | to 2026-05-24 | Large-frames doc is current apart from `MIN_NNN` and the test count; stack-frames doc mixes February proposals with May layout. |
 | `docs/pcc-nd100-backend/*.md` (generated 2026-09-18) | Current templates, zzzcodes, functions | Parsed content is current; hand-written prose in `12-spill.md` still describes the removed static `_ovf` mechanism. |
 | `README.md`, the old project notes | -- | README status figures date from 2026-03-19 (469 tests, 3 XFAIL, 64-word frame, 44 zzzcodes); the old project notes says 770 tests (2026-05-31). |

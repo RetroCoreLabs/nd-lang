@@ -1,5 +1,10 @@
 # Documentation Cleanup Plan (proposal of 2026-09-18, NOT adopted)
 
+> Citation note (2026-09-18): a reference written `git:<file>` names one of the 23
+> working documents deleted from `docs/old/` in commit `817b7a2`; read it with
+> `git show 4b03421:docs/old/<file>` (line numbers refer to that version).
+
+
 > **Status:** the folder tree proposed below was executed and then rejected by
 > Ronny on 2026-09-18. What is in force instead: the new documents sit at the
 > top of `docs/`, every old hand-written document sits unchanged in
@@ -62,7 +67,7 @@ docs/
       xfail-2026-03/                5 files
       long-support-2026-03/         5 files (2 from docs, 3 from root)
       fix41-42-loops-2026-03/       3 files
-    plans/                          nd100-floating-point-plan.md, AUTONOMOUS_FIX_PLAN.md
+    plans/                          nd100-floating-point-plan.md, git:AUTONOMOUS_FIX_PLAN.md
 ```
 
 Deviations from the structure suggested in the request: `development-history/`
@@ -156,39 +161,39 @@ instruction formats, MMU/PT-APT analysis, L-register hardware tables, the
 
 `docs/archive/messages/` (12 relays, retain unchanged except the two stray-line fixes):
 
-`pcc-bug-115-indirect-call-not-pcc-message.md`, `pcc-bug-119-comma-loop-hoist-message.md`,
-`pcc-bug-120-loop-index-hoist-message.md`, `pcc-bug-121-char-truncate-message.md`,
-`pcc-bug-123-long-uminus-highword-message.md`, `pcc-bug-124-long-uminus-divisor-message.md`,
-`pcc-bug-126-nested-char-struct-odd-offset-message.md` (strip lines 56-57 "EOF"/"echo done"),
-`pcc-bug-127-struct-copy-odd-offset-charstruct-message.md` (strip lines 48-49),
-`pcc-bug-127-compact-loop-message.md`, plus a `README.md` index (file, date, to, subject, outcome).
+`git:pcc-bug-115-indirect-call-not-pcc-message.md`, `git:pcc-bug-119-comma-loop-hoist-message.md`,
+`git:pcc-bug-120-loop-index-hoist-message.md`, `git:pcc-bug-121-char-truncate-message.md`,
+`git:pcc-bug-123-long-uminus-highword-message.md`, `git:pcc-bug-124-long-uminus-divisor-message.md`,
+`git:pcc-bug-126-nested-char-struct-odd-offset-message.md` (strip lines 56-57 "EOF"/"echo done"),
+`git:pcc-bug-127-struct-copy-odd-offset-charstruct-message.md` (strip lines 48-49),
+`git:pcc-bug-127-compact-loop-message.md`, plus a `README.md` index (file, date, to, subject, outcome).
 
-Before archiving `pcc-bug-120-loop-index-hoist-message.md`, its sections 2-3
+Before archiving `git:pcc-bug-120-loop-index-hoist-message.md`, its sections 2-3
 (cast-error policy, variable-index struct copy) are already reflected in
 `status/technical-status.md`; no further merge needed.
 
-`docs/archive/prompts/`: `PROMPT-pcc-documentation-generator.md`,
+`docs/archive/prompts/`: `git:PROMPT-pcc-documentation-generator.md`,
 `bsd-kernel-frame-update-prompt.md` (header: "Convention of 2026-03-12; csav
 NNN handling changed again 2026-03-26 (Change #064) and AUTOINIT moved to
-32/80/96"), `AUTONOMOUS_FIX_PLAN.md` (from root).
+32/80/96"), `git:AUTONOMOUS_FIX_PLAN.md` (from root).
 
 `docs/archive/handoffs/`: `HANDOFF-charstruct-copy.md` unchanged (after its
 matrix is copied into the open-bug record).
 
-`docs/archive/investigations/xfail-2026-03/`: `XFAIL-FIXES-README.md`,
-`complete-xfail-fix-guide.md`, `xfail-analysis-design-questions.md`,
-`xfail-fixes-progress.md`, `test-implementation-summary-mar2026.md`. Moved
+`docs/archive/investigations/xfail-2026-03/`: `git:XFAIL-FIXES-README.md`,
+`git:complete-xfail-fix-guide.md`, `git:xfail-analysis-design-questions.md`,
+`git:xfail-fixes-progress.md`, `git:test-implementation-summary-mar2026.md`. Moved
 together so their mutual references stay meaningful; their absolute
 absolute home-directory links break in any case and are listed in section 4.
 
-`docs/archive/investigations/long-support-2026-03/`: `LONG_INVESTIGATION_REPORT.md`,
-`LONG_IMPLEMENTATION_STATUS.md`, and from the root `LONG_SUPPORT_PLAN.md`,
-`INVESTIGATION_FIX47.md`. One-paragraph `README.md` stating the outcome
+`docs/archive/investigations/long-support-2026-03/`: `git:LONG_INVESTIGATION_REPORT.md`,
+`git:LONG_IMPLEMENTATION_STATUS.md`, and from the root `git:LONG_SUPPORT_PLAN.md`,
+`git:INVESTIGATION_FIX47.md`. One-paragraph `README.md` stating the outcome
 (Fix #47/#48, `561da87`, `2d88fc6`) and that the frontend theory was not the
 shipped fix.
 
-`docs/archive/investigations/fix41-42-loops-2026-03/`: `nd100-loop-bug-analysis.md`,
-`nd100-fix-41-final.md`, `fix-42-ldd-bug.md`. `README.md` stating that the two
+`docs/archive/investigations/fix41-42-loops-2026-03/`: `git:nd100-loop-bug-analysis.md`,
+`git:nd100-fix-41-final.md`, `git:fix-42-ldd-bug.md`. `README.md` stating that the two
 Fix #41 reports contradict each other and that Fix #43 superseded #42.
 
 `docs/archive/plans/`: `nd100-floating-point-plan.md` (header: "Plan of
@@ -296,10 +301,10 @@ whole.
 | `docs/worklog-2026-03.md` | `ai-chat.md` (bare name) | leave or `../../archive/correspondence/ai-chat.md` |
 | `docs/HANDOFF-charstruct-copy.md:24,141-142` | regression report, fix log, messages | `../../bugs/open/charstruct-copy-source-byte-offset.md`, `../../development-history/bug-fix-log.md`, `../messages/` |
 | `docs/XFAIL-FIXES-README.md:16,23,31,39,143-147,221,285` | absolute paths to the four siblings and the test guide | siblings: bare names in the same folder; test guide: `../../../guides/test-creation.md` |
-| `docs/complete-xfail-fix-guide.md:459-460` | absolute paths | `../../../guides/test-creation.md`, `xfail-fixes-progress.md` |
+| `docs/complete-xfail-fix-guide.md:459-460` | absolute paths | `../../../guides/test-creation.md`, `git:xfail-fixes-progress.md` |
 | `docs/xfail-fixes-progress.md:163` | absolute path | `../../../guides/test-creation.md` |
 | `docs/test-creation-guide.md:637` | absolute path to the fix log | `../development-history/bug-fix-log.md` |
-| `docs/LONG_INVESTIGATION_REPORT.md:147-148` | root `LONG_SUPPORT_PLAN.md`, self | same folder after the move |
+| `docs/LONG_INVESTIGATION_REPORT.md:147-148` | root `git:LONG_SUPPORT_PLAN.md`, self | same folder after the move |
 | `docs/nd100-pcc-project-story.md:105,461-462,508` | `docs/worklog-2026-*.md` | `worklogs/worklog-2026-*.md` |
 | the six new documents | `docs/<name>.md` cross-references | relative names per section 2.7 |
 
@@ -326,7 +331,7 @@ archived documents as they are, since editing quoted evidence has no benefit.
 |------|---------------|--------------|-------------|
 | `loop_test3_minimal` (repository root, 411 lines) | A copy of `tests/nd100/run_tests.sh` committed under a test's name on 2026-03-07 (`f046c56`); it is a shell script, not a test, and differs from the current runner. No file references it. | Nothing: the real test is `tests/nd100/loop_test3_minimal.c`; the old runner is in git history. | Move to `docs/archive/investigations/fix41-42-loops-2026-03/run_tests-2026-03-07.sh` |
 | `docs/pcc-nd100-backend/pcc-nd100-backend-reference.pdf` (tracked 1.3 MB binary, 21 versions, ~21 MB of the 40 MB `.git`) | Fully derived by `make docs`; every regeneration adds 1.3 MB to history. | Nothing recoverable from the tree; history keeps old versions. | Keep tracking it and accept growth; or publish it as a release asset |
-| `AUTONOMOUS_FIX_PLAN.md` (root) | A session plan whose content is entirely covered by `INVESTIGATION_FIX47.md` and `docs/LONG_IMPLEMENTATION_STATUS.md`; no evidence its steps were executed. | The record that an unattended debugging session was planned on 2026-03-08. | Archive under `archive/prompts/` (the default proposal above) |
+| `git:AUTONOMOUS_FIX_PLAN.md` (root) | A session plan whose content is entirely covered by `git:INVESTIGATION_FIX47.md` and `docs/LONG_IMPLEMENTATION_STATUS.md`; no evidence its steps were executed. | The record that an unattended debugging session was planned on 2026-03-08. | Archive under `archive/prompts/` (the default proposal above) |
 
 No other file is proposed for deletion. In particular the 12 relay messages,
 the two prompts, the handoff and the correspondence log are proposed for
@@ -359,5 +364,5 @@ archiving because each contains at least one statement found nowhere else
 2. Stop tracking the PDF?
 3. Write the two merged architecture documents now, or only move files?
 4. Move `arch/nd100/BUGS.md` out of the source directory?
-5. Delete `loop_test3_minimal`, and delete or archive `AUTONOMOUS_FIX_PLAN.md`?
+5. Delete `loop_test3_minimal`, and delete or archive `git:AUTONOMOUS_FIX_PLAN.md`?
 6. Fix root-anchored paths in archived documents, or leave quoted evidence untouched?

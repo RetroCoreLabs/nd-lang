@@ -1,5 +1,10 @@
 # PCC ND-100 Backend: Technical Status (as of 2026-09-18)
 
+> Citation note (2026-09-18): a reference written `git:<file>` names one of the 23
+> working documents deleted from `docs/old/` in commit `817b7a2`; read it with
+> `git show 4b03421:docs/old/<file>` (line numbers refer to that version).
+
+
 Snapshot at commit `2f48fd1` (branch `doc-update`). Every statement is tagged:
 
 - **[F]** verified fact read from source, tests, or git;
@@ -89,7 +94,7 @@ level on the `nd100x` emulator. Paths are relative to the repository root.
 | `unsigned long` `%` | rewritten in pass 1 to a call of `ulmod` | `arch/nd100/local.c:945-957` [F]; no `ulmod` exists in `lib/nd100/`, and none was found under `nd100-tools:nd100-libc/src` [F]; who provides it is unknown [M] |
 | Long unary minus | fixed (#123 `cld`, #124 register substitution) | `c634bdb` [F] |
 | Struct assignment | STASG via zzzcodes Zn/ZU/Zk/ZV/ZW; through pointers (#101, #102/#103), chain assignment (#100), member through pointer (#103) all fixed | `13dd6f8`, `3f13346`, `0e09b31` [F] |
-| Struct copy with computed index (`d[j+1] = d[j]`) | reported as not fixed on 2026-06-12 | `docs/old/pcc-bug-120-loop-index-hoist-message.md:47-52` [F]; no later evidence [M] |
+| Struct copy with computed index (`d[j+1] = d[j]`) | reported as not fixed on 2026-06-12 | `git:pcc-bug-120-loop-index-hoist-message.md:47-52` [F]; no later evidence [M] |
 | Floating point | hardware FPP: load/store, add/sub/mul/div, negate, all six comparisons, int/long to double (`nlz`, Zm), double to int/long (`dtofix()`, piecewise `dnz`), FP arguments (Zp) and returns (`fcret`) | `fe962f1`, `e0fb42f`; `04-templates.md` SCONV/FP sections; tests 350-368, 391-392, 434-435, 606, 847 [F] |
 | FP constants | emitted as three `.word` values; the two `dtofix` scaling constants are emitted once per file by `ejobcode()` | `350_fp_sub.expected:2-16`; `docs/old/worklog-2026-07-20.md:96-107` [F] |
 | FP register pressure | only one CLASSC triple exists; mixed-type FP expressions extract the converted operand to a TEMP | `8d81373` [F] |
@@ -138,8 +143,8 @@ those eight were being run by July 2026 (`docs/pcc-bug-128..131*.md`,
 |---|------|---------------|--------|
 | 1 | Char-aligned struct copy whose source is at a non-zero byte offset (by-value parameter, pointer member, function return) miscompiles; local char-aligned structs are laid out at word-aligned slots while `&`-based access uses true byte offsets | `docs/old/pcc-bug-charstruct-copy-byte-offset-src-regression.md`, `docs/HANDOFF-charstruct-copy.md` (2026-06-26) | OPEN [F]; no later commit [M] |
 | 2 | Signed `char` dereference template emits an invalid instruction (`bskp zro 070 <reg>`); unreachable under `-xuchar` | `docs/old/pcc-bug-121-char-truncate.md:74-77` | OPEN [F] |
-| 3 | Struct array element copy with a computed index (`d[j+1] = d[j]`) | `docs/old/pcc-bug-120-loop-index-hoist-message.md:47-52` | OPEN [F] |
-| 4 | Taking the address of an odd-offset nested char struct and using it as a word pointer is unrepresentable | `docs/old/pcc-bug-126-nested-char-struct-odd-offset-message.md:51-55` | limitation [F] |
+| 3 | Struct array element copy with a computed index (`d[j+1] = d[j]`) | `git:pcc-bug-120-loop-index-hoist-message.md:47-52` | OPEN [F] |
+| 4 | Taking the address of an odd-offset nested char struct and using it as a word pointer is unrepresentable | `git:pcc-bug-126-nested-char-struct-odd-offset-message.md:51-55` | limitation [F] |
 | 5 | `unsigned long %` calls `ulmod`, which is not provided in this repository; `unsigned long /` uses the signed helper | `arch/nd100/local.c:945-957`; `table.c:1509` | [U] |
 | 6 | `long long` arithmetic has no templates | `table.c` | limitation [I] |
 | 7 | Store to a local char array element expands to a long `rdcr/rinc` run | `85_char_ptr_arg.expected` | code quality [F] |
