@@ -288,7 +288,7 @@ whole.
 | `tools/build-pdf.sh:17` | `OUTDIR="docs/pcc-nd100-backend"` | new generated dir (if moved) |
 | `tools/pcc-docgen.c:144` | `outdir` default | new generated dir (if moved) |
 | `tools/pcc-docgen.c:1648-1651` | `../nd100-codegen-strategy.md`, `../nd100-implementation.md`, `../nd100-assembler-fixes.md`, `../test-creation-guide.md` | `../../old/nd100-codegen-strategy.md` (or drop), drop implementation notes (superseded), `../../development-history/bug-fix-log.md`, `../../guides/test-creation.md` |
-| `INVESTIGATION_FIX47.md:189` | `docs/nd100-assembler-fixes.md` | `../../../development-history/bug-fix-log.md` (file itself moves to archive) |
+| `git:INVESTIGATION_FIX47.md:189` | `docs/nd100-assembler-fixes.md` | `../../../development-history/bug-fix-log.md` (file itself moves to archive) |
 
 ### 4.2 Links between documents (relative)
 

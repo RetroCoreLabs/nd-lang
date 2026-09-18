@@ -1,5 +1,10 @@
 # Teaching C to Speak Nord
 
+> Citation note (2026-09-18): a reference written `git:<file>` names one of the 23
+> working documents deleted from `docs/old/` in commit `817b7a2`; read it with
+> `git show 4b03421:docs/old/<file>` (line numbers refer to that version).
+
+
 ## The PCC port to the ND-100, and the compiler that carried 2.11BSD onto Norsk Data hardware
 
 Draft of 2026-09-18, written from the repository and its history.
@@ -324,7 +329,7 @@ other (Bug #126, `e30bc1e`). Copying such a struct then copied words at a
 byte offset misread as a word offset (Bug #127, `6b9207b`), and the first
 fix, a per-byte unrolled copy, pushed the kernel's BASE overlay over its
 window budget; it was re-lowered the same day to a fixed loop of about 48
-instructions (`f10b6e5`; `old/pcc-bug-127-compact-loop-message.md:10-22`). A
+instructions (`f10b6e5`; `git:pcc-bug-127-compact-loop-message.md:10-22`). A
 helper-call lowering was rejected because `buildtree(CALL)` from `clocal()`
 corrupts pass-1 call state when a function contains two such copies
 (`old/nd100-assembler-fixes.md:2756-2761`). The test sweep that followed
@@ -604,13 +609,13 @@ The documents of that weekend are the messiest part of the record and are
 kept for that reason. They disagree with each other about the template
 approach (register constraints versus explicit loads), about how many
 templates were added (18 or 10), and about whether `==` was affected
-(`old/LONG_IMPLEMENTATION_STATUS.md:26-30,100`;
-`old/LONG_INVESTIGATION_REPORT.md:57,71-72`; `old/LONG_SUPPORT_PLAN.md:12-13`).
+(`git:LONG_IMPLEMENTATION_STATUS.md:26-30,100`;
+`git:LONG_INVESTIGATION_REPORT.md:57,71-72`; `git:LONG_SUPPORT_PLAN.md:12-13`).
 Their shared diagnosis was that `a != b` on longs failed with "Cannot generate
 code, node op U*" because pass 1 transformed the comparison into a dereference.
 An interim workaround in `trees.c` made `!(a == b)` work (`3a4f0ae`,
 `16e2e1c`). A plan for an unattended debugging session was written
-(`old/AUTONOMOUS_FIX_PLAN.md`); nothing shows it was followed.
+(`git:AUTONOMOUS_FIX_PLAN.md`); nothing shows it was followed.
 
 The fix that shipped on the evening of 03-08 says something different. Fix #47
 (`561da87`) removed two blocks from `cc/ccom/trees.c` that had been added
@@ -658,7 +663,7 @@ because the second `RDIV` quotient could exceed 32767 (Fix 60, 03-10); and a
 full 32-by-32 shift-subtract core after the port found wrong results for a
 negative divisor (Fix #125, `500a4dd`, 2026-06-25), by which time the
 2.11BSD tree had already restructured the helpers on its own
-(`old/pcc-bug-124-long-uminus-divisor-message.md:61-68`).
+(`git:pcc-bug-124-long-uminus-divisor-message.md:61-68`).
 
 ## 10. COLORMAP, and the week the BSD programs started compiling
 
@@ -1073,7 +1078,7 @@ What BSD changed on its side because of the compiler (all in
   `SYSCALL_CPCP` in `usr/src/lib/libc/nd100/sys/SYS.h:92-116`. The kernel
   team's report that "indirect calls drop the second argument" was answered
   on 2026-06-06 as a bug in these macros, not the compiler
-  (`old/pcc-bug-115-indirect-call-not-pcc-message.md`).
+  (`git:pcc-bug-115-indirect-call-not-pcc-message.md`).
 - `nd_putc.c` and `nd_getc.s` replacing the stdio macros, written for a
   reported `_ptr++` bug (#066) that the compiler side could not reproduce and
   attributed to a stale installed binary (`old/worklog-2026-03.md:54-60`).
@@ -1192,7 +1197,7 @@ skeleton `table.c` `!!!!` lines 346-502; skeleton `cc2/cc2.nd100.c:1`;
 `53b2974`; `8ebfe34`; `$BSD211_DIR/usr/src/bin/nd100/patches/`;
 `git log -G'define\s+ALCHAR'`; `bbf1b82`; `bc2d012`; `5849ad3`;
 `old/worklog-2026-05-23.md:50-97`; `e30bc1e`; `6b9207b`; `f10b6e5`;
-`old/pcc-bug-127-compact-loop-message.md:10-22`;
+`git:pcc-bug-127-compact-loop-message.md:10-22`;
 `old/nd100-assembler-fixes.md:2756-2761`;
 `old/pcc-bug-charstruct-copy-byte-offset-src-regression.md`.
 
@@ -1215,12 +1220,12 @@ skeleton `table.c` `!!!!` lines 346-502; skeleton `cc2/cc2.nd100.c:1`;
 `2019269`; `4d5cdf4`; `3013955`; `05310aa`; `1f3b57c`; `0bd634b`; `341e40e`;
 `d5b5f0c`; `6026c3f`; `arch/nd100/BUGS.md`; `git log` for the gap.
 
-**Chapter 9.** `0365da8`; `old/LONG_IMPLEMENTATION_STATUS.md:26-30,100`;
-`old/LONG_INVESTIGATION_REPORT.md:57,71-72`; `old/LONG_SUPPORT_PLAN.md:12-13`;
-`3a4f0ae`; `16e2e1c`; `old/AUTONOMOUS_FIX_PLAN.md`; `561da87`;
+**Chapter 9.** `0365da8`; `git:LONG_IMPLEMENTATION_STATUS.md:26-30,100`;
+`git:LONG_INVESTIGATION_REPORT.md:57,71-72`; `git:LONG_SUPPORT_PLAN.md:12-13`;
+`3a4f0ae`; `16e2e1c`; `git:AUTONOMOUS_FIX_PLAN.md`; `561da87`;
 `tests/nd100/151_long_ge.expected`; `2d88fc6`;
 `old/nd100-assembler-fixes.md:1758,1898-1930,2001-2043,2092-2141`; `500a4dd`;
-`old/pcc-bug-124-long-uminus-divisor-message.md:61-68`.
+`git:pcc-bug-124-long-uminus-divisor-message.md:61-68`.
 
 **Chapter 10.** `old/ai-chat.md:63-98,197-238,300-340`; `4fcd294`;
 `2d9a717`; `14312a3`; `997f783`; `a75d303`; `61ef80d`; `22d20a2`; `0461acf`;
@@ -1256,7 +1261,7 @@ answer of 2026-09-18 (paths under `$BSD211_DIR/docs/toolchain-bugs/` and
 `3998d72`; `011d1e6`; `5849ad3`; `c1fcf5b`; `7eceab7`;
 `$BSD211_DIR/usr/src/sys/nd100/mch_csv.s`;
 `$BSD211_DIR/usr/src/lib/libc/nd100/sys/SYS.h:92-116`;
-`old/pcc-bug-115-indirect-call-not-pcc-message.md`;
+`git:pcc-bug-115-indirect-call-not-pcc-message.md`;
 `$BSD211_DIR/usr/src/lib/libc/nd100/stdio/nd_putc.c`, `nd_getc.s`,
 `gen/atol.c:27-30`, `stdio/vfprintf.c:6-18`; `old/worklog-2026-03.md:54-60`;
 `$BSD211_DIR/usr/src/bin/nd100/patches/`; `bsd:4d6eafe2`; `bsd:60ad2984`;

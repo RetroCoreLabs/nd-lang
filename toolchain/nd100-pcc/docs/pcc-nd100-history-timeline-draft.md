@@ -1,5 +1,10 @@
 # PCC on the ND-100: dated timeline (draft for correction)
 
+> Citation note (2026-09-18): a reference written `git:<file>` names one of the 23
+> working documents deleted from `docs/old/` in commit `817b7a2`; read it with
+> `git show 4b03421:docs/old/<file>` (line numbers refer to that version).
+
+
 Step 1 of the history book. Nothing below is prose yet; this is the skeleton
 that the chapters will hang on, shown for correction before a word of
 narrative is written. Every row names its evidence. Rows marked **BSD** come
@@ -55,10 +60,10 @@ The longer evidence tables from the first reconstruction are in
 
 | Date | Event | Evidence |
 |------|-------|----------|
-| 03-07 | Fix #41: loop/global bug chased through `loop_test3_minimal`; final report says the addressing "was correct all along" and the only change was excluding cxxcom from the build; the two reports disagree on which loop test failed | `f046c56`..`7a4b1f4`; `old/nd100-fix-41-final.md:11,63-69`; `old/nd100-loop-bug-analysis.md:21-28` |
+| 03-07 | Fix #41: loop/global bug chased through `loop_test3_minimal`; final report says the addressing "was correct all along" and the only change was excluding cxxcom from the build; the two reports disagree on which loop test failed | `f046c56`..`7a4b1f4`; `git:nd100-fix-41-final.md:11,63-69`; `git:nd100-loop-bug-analysis.md:21-28` |
 | 03-07 | Fix #42 (`optldd` peephole) superseded the same day by Fix #43 (`NEVER(RegD)`, "other LLM's suggested fix"); `optldd` removed | `c0cd3ff`, `fe961e0`, `c51531b`, `f93d180` |
 | 03-07 | Tests 126-145 with 5 XFAIL; five planning documents in one commit; Fixes #44B, #44, #45; long comparisons left as "research" | `0365da8`, `ca3bea1`, `41aa9ca`, `1cbaa0f` |
-| 03-08 | Twenty commits on 32-bit `long`: NE investigation, `oconvert()` workaround, `__lmul.s`, WIP SBREG templates, Fix #47 (ordered comparisons, `twolcomp()` MSW-first). Three plan/investigation files left at the repository root | `b9585b9`..`561da87`; `old/LONG_*`, `old/INVESTIGATION_FIX47.md` |
+| 03-08 | Twenty commits on 32-bit `long`: NE investigation, `oconvert()` workaround, `__lmul.s`, WIP SBREG templates, Fix #47 (ordered comparisons, `twolcomp()` MSW-first). Three plan/investigation files left at the repository root | `b9585b9`..`561da87`; `old/LONG_*`, `git:INVESTIGATION_FIX47.md` |
 | **BSD** 03-08 | The port repository starts: "original sources for bsd 2.11 v481", nd100 machine directory, kernel Makefile | `bsd:20d25e6a`..`bsd:8a7d3e61` |
 | 03-09 | Fix #48: long EQ/NE, `__lmul.s` rewrite, pair-aware `rmove()`; the `trees.c` NE hack removed; 168/168. Code restyled to KNF. "BSD kernel compilation support" Fixes #49-54 (long shifts, char global stores, STASG+SNAME, OREG base T/A, `__ldiv`/`__lrem`). #55, #56 | `2d88fc6`, `39173b8`, `df5fd57`, `31b3a36`, `a30e77d` |
 | **BSD** 03-09/10 | Kernel phases: traps, clock, console, MMS-2 paging, u-area, SMD driver, fork, user-mode entry, sysent dispatch, "add BSD 2.11 libc for ND-100" | `bsd:9fda0005`..`bsd:0c2f42a5` |
@@ -162,8 +167,8 @@ The longer evidence tables from the first reconstruction are in
 | 16-bit encoded byte pointers recommended as the end state | `old/nd100-byte-pointer-strategy.md:416`; `old/nd100-challenges-explained.md:1531-1539` | never implemented; **?** the record does not say why |
 | L register as a fifth general register | `old/nd100-challenges-explained.md:850-1038`; `old/nd100-stack-frames.md:891-908` | analysed, rejected in favour of higher-impact work |
 | `optldd` peephole (Fix #42) | `fe961e0`, `f93d180` | replaced the same day by a template constraint |
-| Fix #41 as a codegen bug | `old/nd100-loop-bug-analysis.md:8-13` vs `old/nd100-fix-41-final.md:11,68` | closing report: addressing was correct; **?** what the actual cause of the failing runs was |
-| Long `!=` as a "frontend U* transformation" with explicit SOREG templates | `old/LONG_INVESTIGATION_REPORT.md:5,39-58`; `old/LONG_SUPPORT_PLAN.md:12-13` | shipped fix removed UMUL-stripping blocks in `trees.c` and used SBREG constraints (`561da87`, fix log 1644-1701); interim `oconvert()` hack removed (`2d88fc6`) |
+| Fix #41 as a codegen bug | `git:nd100-loop-bug-analysis.md:8-13` vs `git:nd100-fix-41-final.md:11,68` | closing report: addressing was correct; **?** what the actual cause of the failing runs was |
+| Long `!=` as a "frontend U* transformation" with explicit SOREG templates | `git:LONG_INVESTIGATION_REPORT.md:5,39-58`; `git:LONG_SUPPORT_PLAN.md:12-13` | shipped fix removed UMUL-stripping blocks in `trees.c` and used SBREG constraints (`561da87`, fix log 1644-1701); interim `oconvert()` hack removed (`2d88fc6`) |
 | `sizeof(char[N])` = N words | `1f9a89b` then `0845aed` | reverted within the day |
 | One word per struct char member (#112, May) | `2873593` then `12e4452` | reverted the same day; eleven days later the opposite (`ALCHAR 8`) |
 | Static `_ovf` overflow area | `06043b5` | removed `0d538ab` (not re-entrant) |

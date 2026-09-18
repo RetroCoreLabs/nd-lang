@@ -493,7 +493,7 @@ that disproved or abandoned it.
    disagree on which loop test failed [U].
 5. **The long `!=` "frontend U* transformation".** `git:LONG_INVESTIGATION_REPORT.md:5,39-58`
    and `git:INVESTIGATION_FIX47.md` located the fault in pass-1 semantics and
-   proposed explicit SOREG load templates (`LONG_SUPPORT_PLAN.md:12-13`); the
+   proposed explicit SOREG load templates (`git:LONG_SUPPORT_PLAN.md:12-13`); the
    shipped fix removed UMUL-stripping blocks in `trees.c` and used SBREG
    register constraints (`docs/old/nd100-assembler-fixes.md:1644-1701`). The
    interim `oconvert()` workaround (`3a4f0ae`, `16e2e1c`) was removed by Fix #48 [F].

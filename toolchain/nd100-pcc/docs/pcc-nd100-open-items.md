@@ -1,5 +1,10 @@
 # Open items recorded in this repository (as of 2026-09-18)
 
+> Citation note (2026-09-18): a reference written `git:<file>` names one of the 23
+> working documents deleted from `docs/old/` in commit `817b7a2`; read it with
+> `git show 4b03421:docs/old/<file>` (line numbers refer to that version).
+
+
 None of these has a tracker entry; each is quoted from the document that
 recorded it. "Last evidence" is the newest commit or document that mentions
 the item. Nothing here was re-run for this list.
@@ -8,8 +13,8 @@ the item. Nothing here was re-run for this list.
 |---|------|-------------|---------------|--------|
 | 1 | Char-aligned struct copy whose source sits at a non-zero byte offset (by-value parameter, pointer member, function return, local member at odd offset) miscompiles; local char-aligned structs are laid out at word-aligned slots while `&`-based access uses true byte offsets | `old/pcc-bug-charstruct-copy-byte-offset-src-regression.md` | 2026-06-26 (`97f7479`); no later commit touches it | OPEN |
 | 2 | Signed `char` dereference template emits an invalid instruction (`bskp zro 070 <reg>`); unreachable under `-xuchar` | `old/pcc-bug-121-char-truncate.md` lines 74-77 | 2026-06-12 | OPEN |
-| 3 | Struct array element copy with a computed index (`d[j+1] = d[j]`) | `old/pcc-bug-120-loop-index-hoist-message.md` section 3 | 2026-06-12 | OPEN (reported "logged") |
-| 4 | Taking the address of an odd-offset nested char struct and using it as a word pointer is unrepresentable | `old/pcc-bug-126-nested-char-struct-odd-offset-message.md` | 2026-06-26 | limitation |
+| 3 | Struct array element copy with a computed index (`d[j+1] = d[j]`) | `git:pcc-bug-120-loop-index-hoist-message.md` section 3 | 2026-06-12 | OPEN (reported "logged") |
+| 4 | Taking the address of an odd-offset nested char struct and using it as a word pointer is unrepresentable | `git:pcc-bug-126-nested-char-struct-odd-offset-message.md` | 2026-06-26 | limitation |
 | 5 | `unsigned long %` is rewritten to a call of `ulmod` (`arch/nd100/local.c:945-957`); no `ulmod` exists in `lib/nd100/`; `unsigned long /` uses the signed `__ldiv` | source | 2026-09-18 inspection | unknown who provides it |
 | 6 | `long long` has no templates (`SZLONGLONG 64` defined, `TLONGLONG` absent from `table.c`) | source | -- | limitation |
 | 7 | Constant-index store into a local `char` array expands to a run of `rdcr dt; rinc dx` pairs (16 pairs in `tests/nd100/85_char_ptr_arg.expected`) | `.expected` file | -- | code quality |
