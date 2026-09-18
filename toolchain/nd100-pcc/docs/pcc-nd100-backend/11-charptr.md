@@ -56,14 +56,14 @@ cannot (too many live CLASSB values), compilation fails.
 The `classb_reduce()` function in `arch/nd100/local.c` extracts sub-expressions
 to TEMPs to reduce register pressure:
 
-- **Level 1** (line 1051): (see source)
-- **Level 2** (line 1057): (see source)
-- **Level 1** (line 1468): (see source)
-- **Level 2** (line 1475): (see source)
-- **Level 3** (line 1503): (see source)
-- **Level 1** (line 1518): (see source)
-- **Level 2** (line 1581): (see source)
-- **Level 3** (line 1637): (see source)
+- **Level 3** (line 59): (see source)
+- **Level 1** (line 1357): (see source)
+- **Level 2** (line 1363): (see source)
+- **Level 1** (line 1911): (see source)
+- **Level 2** (line 1918): (see source)
+- **Level 3** (line 1946): (see source)
+- **Level 1** (line 1961): (see source)
+- **Level 2** (line 2024): (see source)
 
 ---
 [< OREG Formation](10-oreg.md) | [Index](index.md) | [Spill Mechanism >](12-spill.md)

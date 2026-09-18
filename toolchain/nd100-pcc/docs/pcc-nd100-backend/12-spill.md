@@ -120,15 +120,14 @@ are the frame header and local variables.
 | B+1 | saved L | Return address (stored by csav) |
 | B+0 | saved B | Previous frame pointer (stored by csav) |
 | B-1 | NNN | Frame size in words (stored by csav) |
-| B-2 | (padding) | Absorbs D spill from `std ,b -3` |
-| B-3 | (scratch) | Spill scratch pointer (far_ptr) |
-| B-4 | (scratch) | Spill address save (far_addr) |
-| B-5 | (scratch) | Spill value save (far_save) |
-| B-6 | _ovno | Overlay number save (kernel only) |
-| B-7 | local 0 | First user local (NEAR zone, direct `,b N`) |
-| B-8 | local 1 | |
+| B-2 | (reserved) | Overlay number slot (kernel use) |
+| B-3 | (scratch) | Spill scratch pointer |
+| B-4 | (scratch) | Spill value save |
+| B-5 | (scratch) | Spill address save |
+| B-6 | local 0 | First user local (NEAR zone, direct `,b N`) |
+| B-7 | local 1 | |
 | ... | ... | Up to B-128 (8-bit signed limit) |
-| B-(spill+7) | far local | FAR zone: indirect via B[-3] |
+| B-(spill+6) | far local | FAR zone: redirected to static BSS _ovf |
 | ... | ... | |
 | B-(NNN+1) | arg area | Outgoing call arguments (stkcallpos) |
 

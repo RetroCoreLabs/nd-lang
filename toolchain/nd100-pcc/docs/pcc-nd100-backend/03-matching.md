@@ -11,7 +11,7 @@ for the best matching template. This section explains that algorithm.
 
 At build time, `mip/mkext.c` generates `qtable[]` -- an index that maps each
 operator code to the subset of templates that handle it. This avoids scanning
-all ~213 templates for every node.
+all ~215 templates for every node.
 
 ## Matching Entry Points
 
