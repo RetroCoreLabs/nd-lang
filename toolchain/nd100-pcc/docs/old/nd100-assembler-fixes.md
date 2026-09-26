@@ -3074,3 +3074,17 @@ the long in TX it tested an unrelated A. It now tests dAL (the MSW of the
 operand's register). It was the only compare template with a hardcoded
 register and no NLEFT. Found by the depth-4 random expression sweep
 (799/800 before, the other templates checked by pattern). Test 878.
+
+**Fix #160: store to a global char saved the wrong register (wrong code,
+also in HEAD bfa9f06).** Zc (arch/nd100/local2.c) began with a hardcoded
+"copy sa dd"; for c ^= l with a long l, the long-to-char mask left the value
+in T and 0377 in A, so the mask was stored. It now copies from the right
+operand's register. Found by the random sweep with compound assignments
+(80 of 400 programs wrong before). Test 879.
+
+**Fix #161: ?: of signed char and char was typed unsigned char (wrong code,
+also in HEAD bfa9f06).** tymatch() (cc/ccom/trees.c) skips the integer
+promotion for COLON; with operands of different small types the common type
+became unsigned char and c ? (signed char)-100 : uc gave 156. The promotion
+to int now applies when the two small types differ (the same small type
+still keeps its type, with the same values). Test 880.

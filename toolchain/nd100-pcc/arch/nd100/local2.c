@@ -2167,9 +2167,15 @@ zzzcode(NODE *p, int c)
 			int is_zero = (rn->n_op == ICON &&
 			    getlval(rn) == 0 && rn->n_name[0] == 0);
 
-			/* Save A (the value) if not zero store */
+			/*
+			 * Save the value in D if not zero store.  It is in
+			 * the right operand's register, not always A (x ^= l
+			 * with a long l left it in T and the 0377 mask in A,
+			 * and the mask was stored).
+			 */
 			if (!is_zero)
-				printf("\tcopy sa dd\n");
+				printf("\tcopy s%s dd\n",
+				    rn->n_op == REG ? rnames[regno(rn)] : "a");
 			/* T = word address */
 			printf("\tlda [.word ");
 			if (sym && *sym) {

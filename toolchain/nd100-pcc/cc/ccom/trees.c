@@ -1622,8 +1622,13 @@ tymatch(P1ND *p)
 		p->n_ap = l->n_ap;
 	} else {
 		t = tl > tr ? tl : tr; /* MAX */
-		/* This depends on ctype() called early */
-		if (o != COLON && t < INT)
+		/*
+		 * This depends on ctype() called early.  ?: of two values
+		 * of the same small type keeps that type (same values);
+		 * of different small types (signed char and char) it needs
+		 * the integer promotion, or -100 : 200 came out as 0234.
+		 */
+		if ((o != COLON || tl != tr) && t < INT)
 			t = INT;
 		if (tl != t) p->n_left = makety(p->n_left, mkqtyp(t));
 		if (tr != t) p->n_right = makety(p->n_right, mkqtyp(t));
