@@ -3066,3 +3066,11 @@ A early and the conversion through AD overwrote it. It now also uses
 interferes() (generated from ROVERLAP). Test 877; its checks 4 and 6 are
 also wrong in HEAD bfa9f06 and the Jul 2026 compiler. Random expression
 sweep 2400/2400 (2200 programs normal frame, 200 with a 150-word pad).
+
+**Fix #159: "long >= 0" template tested A whatever register held the long
+(wrong code, also in HEAD bfa9f06 and the Jul 2026 compiler).** The GE
+SBREG/SZERO template in arch/nd100/table.c emitted "bskp one 0170 da"; with
+the long in TX it tested an unrelated A. It now tests dAL (the MSW of the
+operand's register). It was the only compare template with a hardcoded
+register and no NLEFT. Found by the depth-4 random expression sweep
+(799/800 before, the other templates checked by pattern). Test 878.

@@ -537,12 +537,13 @@ struct optab table[] = {
 
 /* @doc long >= 0 (test sign bit of MSW)
  * @example if (l >= 0L)
+ * The MSW is AL: the long may be in TX (it was hardcoded "da").
  */
 { GE,	FOREFF,
 	SBREG,	TLONG,
 	SZERO,	TANY,
 		0,	RNOP,
-		"	bskp one 0170 da\n	  jmp i [.word LC ]\nZq", },
+		"	bskp one 0170 dAL\n	  jmp i [.word LC ]\nZq", },
 
 /*
  * Long (32-bit) ordered comparison templates.
