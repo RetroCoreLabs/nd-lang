@@ -337,11 +337,12 @@ L310:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L291 ]
 L297:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -123
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	jmp i [.word L291 ]
 L291:
 	lda ,b -3
@@ -1034,11 +1035,12 @@ L452:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L449 ]
 L455:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -125
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	jmp i [.word L449 ]
 L449:
 	lda ,b -3

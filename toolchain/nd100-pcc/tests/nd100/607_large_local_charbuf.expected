@@ -10,13 +10,14 @@ _main:
 L255:
 L251:
 L252:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177571]
 	jmp L254
 L254:
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L261:
 	ldt ,b -3
 	sta ,b -4
@@ -171,13 +172,14 @@ L284:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L253 ]
 L267:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177567]
 	jmp L286
 L286:
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	jmp i [.word L253 ]
 L253:
 	lda ,b -3

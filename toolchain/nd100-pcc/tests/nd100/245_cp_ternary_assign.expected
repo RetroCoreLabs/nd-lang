@@ -10,6 +10,12 @@ _setbase:
 L255:
 L251:
 L252:
+	lda i [.word _smallbuf]	# opltype char
+	sha zin -010
+	skp da ueq 0
+	jmp i [.word L257 ]
+	jmp L254
+L254:
 	lda ,b 2		# opltype oreg
 	rclr dx
 	copy sa dt
@@ -30,12 +36,6 @@ L252:
 	lbyt
 	copy sa dt
 	stt ,b -9		# reg-mem int 
-	lda i [.word _smallbuf]	# opltype char
-	sha zin -010
-	skp da ueq 0
-	jmp i [.word L257 ]
-	jmp L254
-L254:
 	ldt [.word _smallbuf]
 	rclr dx
 	lda ,b -9		# opltype oreg

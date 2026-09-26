@@ -10,13 +10,14 @@ _test_spill_struct:
 L259:
 L255:
 L256:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177576]
 	jmp L258
 L258:
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L261:
 	ldt ,b -3
 	sta ,b -4
@@ -229,13 +230,14 @@ L300:
 	lda ,b -3
 	sta i ,b -4
 	jpl i [.word _dummy]
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177575]
 	jmp L302
 L302:
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	jmp i [.word L257 ]
 L257:
 	lda ,b -3

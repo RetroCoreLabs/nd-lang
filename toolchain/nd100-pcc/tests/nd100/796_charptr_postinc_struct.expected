@@ -13,15 +13,15 @@ L252:
 	ldx ,b 2		# opltype oreg
 	ldt ,x 0
 	ldx ,x 1	# umul charptr
+	stt ,b -8
+	stx ,b -7
+	ldx ,b 2		# opltype oreg
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
 	saa 01
 	jpl i [.word cptr_add ]
 	stt ,b -14
 	stx ,b -13
-	ldx ,b 2		# opltype oreg
-	ldt ,x 0
-	ldx ,x 1	# umul charptr
-	stt ,b -8
-	stx ,b -7
 	ldt ,b 2		# opltype oreg
 	ldd ,b -14
 	copy st dx
@@ -35,15 +35,15 @@ L252:
 	ldx ,b 2		# opltype oreg
 	ldt ,x 0
 	ldx ,x 1	# umul charptr
+	stt ,b -10
+	stx ,b -9
+	ldx ,b 2		# opltype oreg
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
 	saa 01
 	jpl i [.word cptr_add ]
 	stt ,b -16
 	stx ,b -15
-	ldx ,b 2		# opltype oreg
-	ldt ,x 0
-	ldx ,x 1	# umul charptr
-	stt ,b -10
-	stx ,b -9
 	ldt ,b 2		# opltype oreg
 	ldd ,b -16
 	copy st dx
@@ -58,15 +58,15 @@ L252:
 	ldx ,b 2		# opltype oreg
 	ldt ,x 0
 	ldx ,x 1	# umul charptr
+	stt ,b -12
+	stx ,b -11
+	ldx ,b 2		# opltype oreg
+	ldt ,x 0
+	ldx ,x 1	# umul charptr
 	saa 01
 	jpl i [.word cptr_add ]
 	stt ,b -18
 	stx ,b -17
-	ldx ,b 2		# opltype oreg
-	ldt ,x 0
-	ldx ,x 1	# umul charptr
-	stt ,b -12
-	stx ,b -11
 	ldt ,b 2		# opltype oreg
 	ldd ,b -18
 	copy st dx

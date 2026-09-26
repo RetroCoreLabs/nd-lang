@@ -239,11 +239,12 @@ L274:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L275 ]
 L273:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -125
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L275:
 	ldt ,b -3
 	sta ,b -4

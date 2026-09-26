@@ -28,12 +28,14 @@ L250:
 	lbyt
 	copy sa dt
 	stt ,b -3
+	sta ,b -5
 	copy sb da
 	add [.word 0177567]
 	jmp L252
 L252:
 	sta ,b -4
 	ldt ,b -3
+	lda ,b -5
 	stt i ,b -4		# reg-mem int 
 	rclr dx
 	copy sb dt

@@ -11,24 +11,24 @@ L255:
 L251:
 L252:
 	ldx ,b 2		# opltype oreg
-	ldt ,x 3
-	ldx ,x 4	# umul charptr
-	stt ,b -10
-	stx ,b -9
-	ldx ,b 2		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
+	stt ,b -10
+	stx ,b -9
+	# reg-mem long
+	ldx ,b 2		# opltype oreg
+	ldt ,x 3
+	ldx ,x 4	# umul charptr
 	stt ,b -12
 	stx ,b -11
-	# reg-mem long
-	ldd ,b -10
+	ldd ,b -12
 	std ,b -14
 	# reg-mem long
-	lda ,b -12
+	lda ,b -10
 	sub ,b -14
 	radd sa da
 	sta ,b -24
-	lda ,b -11
+	lda ,b -9
 	sub ,b -13
 	add ,b -24
 	sta ,b -7		# reg-mem int 

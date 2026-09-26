@@ -91,6 +91,7 @@
 /* Default char is unsigned */
 #define	CHAR_UNSIGNED
 #define WORD_ADDRESSED
+#define	EXPAND_MNEM_DEFER	/* expand() holds line text; see adrput() */
 #define STACK_DOWN	/* nd100 stack grows downward */
 #define	STACK_TYPE	INT	/* type for accessing stack */
 #define	BOOL_TYPE	UCHAR

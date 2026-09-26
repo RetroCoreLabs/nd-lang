@@ -354,6 +354,31 @@ char expand_mnem[16];
 int expand_mnem_pos;
 #endif
 
+#ifdef EXPAND_MNEM_DEFER
+/*
+ * Deferred output of the current template line.  Plain template
+ * characters are held in expand_pend[] instead of being printed at
+ * once, so that adrput()/upput() can emit an address computation
+ * BEFORE the instruction that uses the operand (far B-relative on
+ * nd100).  Everything else that prints calls expand_flush() first.
+ * The line is still wholly unprinted when expand_pend holds exactly
+ * the tracked mnemonic (expand_pend_pos == expand_mnem_pos).
+ */
+char expand_pend[32];
+int expand_pend_pos;
+int expand_line_out;	/* part of the current line already printed */
+
+void
+expand_flush(void)
+{
+	if (expand_pend_pos > 0) {
+		fwrite(expand_pend, 1, expand_pend_pos, stdout);
+		expand_pend_pos = 0;
+		expand_line_out = 1;
+	}
+}
+#endif
+
 /*
  * generate code by interpreting table entry
  */
@@ -367,11 +392,32 @@ expand(NODE *p, int cookie, char *cp)
 	fwalk(p, e2print, 0);
 #endif
 
+#ifdef EXPAND_MNEM_DEFER
+	expand_flush();
+	expand_line_out = 0;
+#endif
 	for( ; *cp; ++cp ){
+#ifdef EXPAND_MNEM_DEFER
+		/* codes that print by themselves: flush held text first */
+		if (strchr("ZFSHMNLOBCI", *cp) != NULL)
+			expand_flush();
+#endif
 		switch( *cp ){
 
 		default:
+#ifdef EXPAND_MNEM_DEFER
+			if (*cp == '\n') {
+				expand_flush();
+				putchar('\n');
+				expand_line_out = 0;
+			} else {
+				if (expand_pend_pos >= (int)sizeof(expand_pend))
+					expand_flush();
+				expand_pend[expand_pend_pos++] = *cp;
+			}
+#else
 			putchar(*cp);
+#endif
 #ifdef WORD_ADDRESSED
 			/* Track instruction mnemonic for far B-relative.
 			 * Reset at newline so only current line is tracked. */
@@ -453,6 +499,9 @@ expand(NODE *p, int cookie, char *cp)
 			expand_mnem[expand_mnem_pos] = '\0';
 #endif
 			adrput(stdout, getlr( p, *++cp ) );
+#ifdef EXPAND_MNEM_DEFER
+			expand_flush();
+#endif
 #ifdef WORD_ADDRESSED
 			expand_mnem_pos = 0;
 #endif
@@ -463,6 +512,9 @@ expand(NODE *p, int cookie, char *cp)
 			expand_mnem[expand_mnem_pos] = '\0';
 #endif
 			upput(getlr(p, *++cp), SZLONG);
+#ifdef EXPAND_MNEM_DEFER
+			expand_flush();
+#endif
 #ifdef WORD_ADDRESSED
 			expand_mnem_pos = 0;
 #endif
@@ -471,6 +523,9 @@ expand(NODE *p, int cookie, char *cp)
 			}
 
 		}
+#ifdef EXPAND_MNEM_DEFER
+	expand_flush();
+#endif
 
 	}
 

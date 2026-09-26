@@ -67,10 +67,10 @@ L261:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 041 ]
+	ldt [.word 053 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 041
+	.word 053
 	jmp L266
 L269:
 L265:
@@ -107,9 +107,9 @@ L268:
 	stt ,b -18
 	stx ,b -17
 	saa 04		# opltype char con
-	sta ,b -19		# reg-mem int 
+	sta ,b -27		# reg-mem int 
 L271:
-	ldt ,b -19		# opltype oreg
+	ldt ,b -27		# opltype oreg
 	saa 00		# opltype char con
 	skp da lst st
 	jmp i [.word L273 ]
@@ -135,9 +135,9 @@ L270:
 	jpl i [.word cptr_add ]
 	stt ,b -18
 	stx ,b -17
-	lda ,b -19		# opltype oreg
+	lda ,b -27		# opltype oreg
 	aaa -(01)
-	sta ,b -19		# reg-mem int 
+	sta ,b -27		# reg-mem int 
 	jmp i [.word L271 ]
 L273:
 	lda [.word _G]		# opltype
@@ -265,229 +265,601 @@ L290:
 L277:
 L292:
 	saa 01		# opltype char con
-	sta ,b -20		# reg-mem int 
+	sta ,b -28		# reg-mem int 
 	jmp i [.word L267 ]
 L275:
-	copy sb da
-	aaa -(030)
 	rclr dx
-	copy sa dt
+	copy sb dt
 	lda [.word 0252]
 	jmp L294
 L294:
 	# opltype char con
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	sbyt
+	rclr dx
+	copy sb dt
+	saa 021		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -20
+	stx ,b -19
 	lda [.word _GD]		# opltype
-	copy sa dx
-	copy sa dd
-	lda ,x 0
-	sta ,b -17
-	lda ,x 1
-	sta ,b -16
-	copy sb da
-	aaa -(021)
 	rclr dx
 	copy sa dt
+	stt ,b -22
+	stx ,b -21
+	saa 04		# opltype char con
+	sta ,b -29		# reg-mem int 
+L279:
+	ldt ,b -29		# opltype oreg
+	saa 00		# opltype char con
+	skp da lst st
+	jmp i [.word L281 ]
+	jmp L296
+L296:
+	ldt ,b -22
+	ldx ,b -21
+	lbyt
+	copy sa dd
+	ldt ,b -20
+	ldx ,b -19
+	copy sd da
+	sbyt
+	ldt ,b -20
+	ldx ,b -19
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -20
+	stx ,b -19
+	ldt ,b -22
+	ldx ,b -21
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -22
+	stx ,b -21
+	lda ,b -29		# opltype oreg
+	aaa -(01)
+	sta ,b -29		# reg-mem int 
+	jmp i [.word L279 ]
+L281:
+	rclr dx
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	lbyt
 	copy sa dt
 	lda [.word 0377]
-	jmp L296
-L296:
+	jmp L298
+L298:
 	# opltype char con
 	rand sa dt	# opsimp
 	saa 0177		# opltype char con
 	skp dt eql sa
-	jmp i [.word L281 ]
-	jmp L298
-L298:
-	copy sb da
-	aaa -(021)
+	jmp i [.word L285 ]
+	jmp L300
+L300:
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	lbyt
 	copy sa dt
 	lda [.word 0377]
-	jmp L300
-L300:
+	jmp L302
+L302:
 	# opltype char con
 	rand sa dt	# opsimp
 	saa 025		# opltype char con
 	skp dt eql sa
-	jmp i [.word L281 ]
-	jmp L302
-L302:
-	copy sb da
-	aaa -(021)
+	jmp i [.word L285 ]
+	jmp L304
+L304:
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	lbyt
 	copy sa dt
 	lda [.word 0377]
-	jmp L304
-L304:
+	jmp L306
+L306:
 	# opltype char con
 	rand sa dt	# opsimp
 	saa 03		# opltype char con
 	skp dt eql sa
-	jmp i [.word L281 ]
-	jmp L306
-L306:
-	copy sb da
-	aaa -(021)
+	jmp i [.word L285 ]
+	jmp L308
+L308:
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	lbyt
 	copy sa dt
 	lda [.word 0377]
-	jmp L308
-L308:
+	jmp L310
+L310:
 	# opltype char con
 	rand sa dt	# opsimp
 	saa 034		# opltype char con
 	skp dt eql sa
-	jmp i [.word L281 ]
-	jmp L310
-L310:
-	copy sb da
-	aaa -(030)
+	jmp i [.word L285 ]
+	jmp L312
+L312:
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	lbyt
 	copy sa dt
 	lda [.word 0377]
-	jmp L312
-L312:
-	# opltype char con
-	rand sa dt	# opsimp
-	lda [.word 0252]
 	jmp L314
 L314:
 	# opltype char con
-	skp dt ueq sa
-	jmp i [.word L279 ]
+	rand sa dt	# opsimp
+	lda [.word 0252]
 	jmp L316
-L281:
 L316:
+	# opltype char con
+	skp dt ueq sa
+	jmp i [.word L283 ]
+	jmp L318
+L285:
+L318:
 	saa 02		# opltype char con
-	sta ,b -20		# reg-mem int 
+	sta ,b -28		# reg-mem int 
 	jmp i [.word L267 ]
-L279:
+L283:
 	lda [.word _GD]		# opltype
 	copy sa dx
 	copy sa dd
 	lda ,x 0
-	sta ,b -28
+	sta ,b -14
 	lda ,x 1
-	sta ,b -27
-	copy sb da
-	aaa -(034)
+	sta ,b -13
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	lbyt
 	copy sa dt
 	lda [.word 0377]
-	jmp L318
-L318:
+	jmp L320
+L320:
 	# opltype char con
 	rand sa dt	# opsimp
 	saa 0177		# opltype char con
 	skp dt eql sa
-	jmp i [.word L285 ]
-	jmp L320
-L320:
-	copy sb da
-	aaa -(034)
+	jmp i [.word L289 ]
+	jmp L322
+L322:
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	lbyt
 	copy sa dt
 	lda [.word 0377]
-	jmp L322
-L322:
+	jmp L324
+L324:
 	# opltype char con
 	rand sa dt	# opsimp
 	saa 025		# opltype char con
 	skp dt eql sa
-	jmp i [.word L285 ]
-	jmp L324
-L324:
-	copy sb da
-	aaa -(034)
+	jmp i [.word L289 ]
+	jmp L326
+L326:
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	lbyt
 	copy sa dt
 	lda [.word 0377]
-	jmp L326
-L326:
+	jmp L328
+L328:
 	# opltype char con
 	rand sa dt	# opsimp
 	saa 03		# opltype char con
 	skp dt eql sa
-	jmp i [.word L285 ]
-	jmp L328
-L328:
-	copy sb da
-	aaa -(034)
+	jmp i [.word L289 ]
+	jmp L330
+L330:
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	lbyt
 	copy sa dt
 	lda [.word 0377]
-	jmp L330
-L330:
+	jmp L332
+L332:
 	# opltype char con
 	rand sa dt	# opsimp
 	saa 034		# opltype char con
 	skp dt ueq sa
-	jmp i [.word L283 ]
-	jmp L332
-L285:
-L332:
+	jmp i [.word L287 ]
+	jmp L334
+L289:
+L334:
 	saa 03		# opltype char con
-	sta ,b -20		# reg-mem int 
+	sta ,b -28		# reg-mem int 
 	jmp i [.word L267 ]
-L283:
+L287:
 	lda [.word _G]		# opltype
 	rclr dx
 	copy sa dt
 	lda [.word 0252]
-	jmp L334
-L334:
+	jmp L336
+L336:
 	# opltype char con
 	rinc dx
 	rinc dx
@@ -518,48 +890,48 @@ L334:
 	copy sa dt
 	saa 07		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -22
-	stx ,b -21
-	copy sb da
-	aaa -(034)
-	rclr dx
-	copy sa dt
 	stt ,b -24
 	stx ,b -23
+	rclr dx
+	copy sb dt
+	saa 034		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -26
+	stx ,b -25
 	saa 04		# opltype char con
-	sta ,b -25		# reg-mem int 
-L287:
-	ldt ,b -25		# opltype oreg
+	sta ,b -30		# reg-mem int 
+L291:
+	ldt ,b -30		# opltype oreg
 	saa 00		# opltype char con
 	skp da lst st
-	jmp i [.word L289 ]
-	jmp L336
-L336:
-	ldt ,b -24
-	ldx ,b -23
+	jmp i [.word L293 ]
+	jmp L338
+L338:
+	ldt ,b -26
+	ldx ,b -25
 	lbyt
 	copy sa dd
-	ldt ,b -22
-	ldx ,b -21
+	ldt ,b -24
+	ldx ,b -23
 	copy sd da
 	sbyt
-	ldt ,b -22
-	ldx ,b -21
-	saa 01
-	jpl i [.word cptr_add ]
-	stt ,b -22
-	stx ,b -21
 	ldt ,b -24
 	ldx ,b -23
 	saa 01
 	jpl i [.word cptr_add ]
 	stt ,b -24
 	stx ,b -23
-	lda ,b -25		# opltype oreg
+	ldt ,b -26
+	ldx ,b -25
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -26
+	stx ,b -25
+	lda ,b -30		# opltype oreg
 	aaa -(01)
-	sta ,b -25		# reg-mem int 
-	jmp i [.word L287 ]
-L289:
+	sta ,b -30		# reg-mem int 
+	jmp i [.word L291 ]
+L293:
 	lda [.word _G]		# opltype
 	rclr dx
 	copy sa dt
@@ -573,175 +945,273 @@ L289:
 	lbyt
 	copy sa dt
 	lda [.word 0377]
-	jmp L338
-L338:
-	# opltype char con
-	rand sa dt	# opsimp
-	saa 0177		# opltype char con
-	skp dt eql sa
-	jmp i [.word L293 ]
 	jmp L340
 L340:
-	lda [.word _G]		# opltype
-	rclr dx
-	copy sa dt
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	lbyt
-	copy sa dt
-	lda [.word 0377]
-	jmp L342
-L342:
-	# opltype char con
-	rand sa dt	# opsimp
-	saa 025		# opltype char con
-	skp dt eql sa
-	jmp i [.word L293 ]
-	jmp L344
-L344:
-	lda [.word _G]		# opltype
-	rclr dx
-	copy sa dt
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	lbyt
-	copy sa dt
-	lda [.word 0377]
-	jmp L346
-L346:
-	# opltype char con
-	rand sa dt	# opsimp
-	saa 03		# opltype char con
-	skp dt eql sa
-	jmp i [.word L293 ]
-	jmp L348
-L348:
-	lda [.word _G]		# opltype
-	rclr dx
-	copy sa dt
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	lbyt
-	copy sa dt
-	lda [.word 0377]
-	jmp L350
-L350:
-	# opltype char con
-	rand sa dt	# opsimp
-	saa 034		# opltype char con
-	skp dt eql sa
-	jmp i [.word L293 ]
-	jmp L352
-L352:
-	lda [.word _G]		# opltype
-	rclr dx
-	copy sa dt
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	lbyt
-	copy sa dt
-	lda [.word 0377]
-	jmp L354
-L354:
-	# opltype char con
-	rand sa dt	# opsimp
-	lda [.word 0252]
-	jmp L356
-L356:
-	# opltype char con
-	skp dt ueq sa
-	jmp i [.word L291 ]
-	jmp L358
-L293:
-L358:
-	saa 04		# opltype char con
-	sta ,b -20		# reg-mem int 
-	jmp i [.word L267 ]
-L291:
-	copy sb da
-	aaa -(030)
-	rclr dx
-	copy sa dt
-	lda [.word 0252]
-	jmp L360
-L360:
-	# opltype char con
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	sbyt
-	copy sb da
-	aaa -(021)
-	rclr dx
-	copy sa dt
-	saa 00		# opltype char con
-	sbyt
-	copy sb da
-	aaa -(034)
-	copy sa dx
-	copy sa dd
-	lda ,x 0
-	sta ,b -17
-	lda ,x 1
-	sta ,b -16
-	copy sb da
-	aaa -(021)
-	rclr dx
-	copy sa dt
-	lbyt
-	copy sa dt
-	lda [.word 0377]
-	jmp L362
-L362:
 	# opltype char con
 	rand sa dt	# opsimp
 	saa 0177		# opltype char con
 	skp dt eql sa
 	jmp i [.word L297 ]
-	jmp L364
-L364:
-	copy sb da
-	aaa -(021)
+	jmp L342
+L342:
+	lda [.word _G]		# opltype
 	rclr dx
 	copy sa dt
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	lda [.word 0377]
+	jmp L344
+L344:
+	# opltype char con
+	rand sa dt	# opsimp
+	saa 025		# opltype char con
+	skp dt eql sa
+	jmp i [.word L297 ]
+	jmp L346
+L346:
+	lda [.word _G]		# opltype
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	lda [.word 0377]
+	jmp L348
+L348:
+	# opltype char con
+	rand sa dt	# opsimp
+	saa 03		# opltype char con
+	skp dt eql sa
+	jmp i [.word L297 ]
+	jmp L350
+L350:
+	lda [.word _G]		# opltype
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	lda [.word 0377]
+	jmp L352
+L352:
+	# opltype char con
+	rand sa dt	# opsimp
+	saa 034		# opltype char con
+	skp dt eql sa
+	jmp i [.word L297 ]
+	jmp L354
+L354:
+	lda [.word _G]		# opltype
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	lda [.word 0377]
+	jmp L356
+L356:
+	# opltype char con
+	rand sa dt	# opsimp
+	lda [.word 0252]
+	jmp L358
+L358:
+	# opltype char con
+	skp dt ueq sa
+	jmp i [.word L295 ]
+	jmp L360
+L297:
+L360:
+	saa 04		# opltype char con
+	sta ,b -28		# reg-mem int 
+	jmp i [.word L267 ]
+L295:
+	rclr dx
+	copy sb dt
+	lda [.word 0252]
+	jmp L362
+L362:
+	# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 00		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	sbyt
+	rclr dx
+	copy sb dt
+	saa 021		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -32
+	stx ,b -31
+	rclr dx
+	copy sb dt
+	saa 034		# opltype char con
+	jpl i [.word cptr_sub ]
+	stt ,b -34
+	stx ,b -33
+	saa 04		# opltype char con
+	sta ,b -35		# reg-mem int 
+L299:
+	ldt ,b -35		# opltype oreg
+	saa 00		# opltype char con
+	skp da lst st
+	jmp i [.word L301 ]
+	jmp L364
+L364:
+	ldt ,b -34
+	ldx ,b -33
+	lbyt
+	copy sa dd
+	ldt ,b -32
+	ldx ,b -31
+	copy sd da
+	sbyt
+	ldt ,b -32
+	ldx ,b -31
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -32
+	stx ,b -31
+	ldt ,b -34
+	ldx ,b -33
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -34
+	stx ,b -33
+	lda ,b -35		# opltype oreg
+	aaa -(01)
+	sta ,b -35		# reg-mem int 
+	jmp i [.word L299 ]
+L301:
+	rclr dx
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	lbyt
 	copy sa dt
@@ -750,16 +1220,44 @@ L364:
 L366:
 	# opltype char con
 	rand sa dt	# opsimp
-	saa 025		# opltype char con
+	saa 0177		# opltype char con
 	skp dt eql sa
-	jmp i [.word L297 ]
+	jmp i [.word L305 ]
 	jmp L368
 L368:
-	copy sb da
-	aaa -(021)
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	lbyt
 	copy sa dt
@@ -768,17 +1266,42 @@ L368:
 L370:
 	# opltype char con
 	rand sa dt	# opsimp
-	saa 03		# opltype char con
+	saa 025		# opltype char con
 	skp dt eql sa
-	jmp i [.word L297 ]
+	jmp i [.word L305 ]
 	jmp L372
 L372:
-	copy sb da
-	aaa -(021)
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	lbyt
 	copy sa dt
@@ -787,25 +1310,40 @@ L372:
 L374:
 	# opltype char con
 	rand sa dt	# opsimp
-	saa 034		# opltype char con
+	saa 03		# opltype char con
 	skp dt eql sa
-	jmp i [.word L297 ]
+	jmp i [.word L305 ]
 	jmp L376
 L376:
-	copy sb da
-	aaa -(030)
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	lbyt
 	copy sa dt
@@ -814,25 +1352,65 @@ L376:
 L378:
 	# opltype char con
 	rand sa dt	# opsimp
-	lda [.word 0252]
+	saa 034		# opltype char con
+	skp dt eql sa
+	jmp i [.word L305 ]
 	jmp L380
 L380:
+	rclr dx
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	lbyt
+	copy sa dt
+	lda [.word 0377]
+	jmp L382
+L382:
+	# opltype char con
+	rand sa dt	# opsimp
+	lda [.word 0252]
+	jmp L384
+L384:
 	# opltype char con
 	skp dt ueq sa
-	jmp i [.word L295 ]
-	jmp L382
-L297:
-L382:
+	jmp i [.word L303 ]
+	jmp L386
+L305:
+L386:
 	saa 05		# opltype char con
-	sta ,b -20		# reg-mem int 
+	sta ,b -28		# reg-mem int 
 	jmp i [.word L267 ]
-L295:
+L303:
 	lda [.word _G]		# opltype
 	rclr dx
 	copy sa dt
 	lda [.word 0252]
-	jmp L384
-L384:
+	jmp L388
+L388:
 	# opltype char con
 	rinc dx
 	rinc dx
@@ -859,7 +1437,7 @@ L384:
 	rinc dx
 	sbyt
 	lda [.word _G]		# opltype
-	sta ,b -34
+	sta ,b -44
 	jpl i [.word _setp]
 	lda [.word _G]		# opltype
 	rclr dx
@@ -874,42 +1452,18 @@ L384:
 	lbyt
 	copy sa dt
 	lda [.word 0377]
-	jmp L386
-L386:
-	# opltype char con
-	rand sa dt	# opsimp
-	saa 0177		# opltype char con
-	skp dt eql sa
-	jmp i [.word L301 ]
-	jmp L388
-L388:
-	lda [.word _G]		# opltype
-	rclr dx
-	copy sa dt
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	rinc dx
-	lbyt
-	copy sa dt
-	lda [.word 0377]
 	jmp L390
 L390:
 	# opltype char con
 	rand sa dt	# opsimp
-	saa 025		# opltype char con
+	saa 0177		# opltype char con
 	skp dt eql sa
-	jmp i [.word L301 ]
+	jmp i [.word L309 ]
 	jmp L392
 L392:
 	lda [.word _G]		# opltype
 	rclr dx
 	copy sa dt
-	rinc dx
 	rinc dx
 	rinc dx
 	rinc dx
@@ -925,15 +1479,14 @@ L392:
 L394:
 	# opltype char con
 	rand sa dt	# opsimp
-	saa 03		# opltype char con
+	saa 025		# opltype char con
 	skp dt eql sa
-	jmp i [.word L301 ]
+	jmp i [.word L309 ]
 	jmp L396
 L396:
 	lda [.word _G]		# opltype
 	rclr dx
 	copy sa dt
-	rinc dx
 	rinc dx
 	rinc dx
 	rinc dx
@@ -950,15 +1503,14 @@ L396:
 L398:
 	# opltype char con
 	rand sa dt	# opsimp
-	saa 034		# opltype char con
+	saa 03		# opltype char con
 	skp dt eql sa
-	jmp i [.word L301 ]
+	jmp i [.word L309 ]
 	jmp L400
 L400:
 	lda [.word _G]		# opltype
 	rclr dx
 	copy sa dt
-	rinc dx
 	rinc dx
 	rinc dx
 	rinc dx
@@ -976,22 +1528,48 @@ L400:
 L402:
 	# opltype char con
 	rand sa dt	# opsimp
-	lda [.word 0252]
+	saa 034		# opltype char con
+	skp dt eql sa
+	jmp i [.word L309 ]
 	jmp L404
 L404:
+	lda [.word _G]		# opltype
+	rclr dx
+	copy sa dt
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	rinc dx
+	lbyt
+	copy sa dt
+	lda [.word 0377]
+	jmp L406
+L406:
+	# opltype char con
+	rand sa dt	# opsimp
+	lda [.word 0252]
+	jmp L408
+L408:
 	# opltype char con
 	skp dt ueq sa
-	jmp i [.word L299 ]
-	jmp L406
-L301:
-L406:
+	jmp i [.word L307 ]
+	jmp L410
+L309:
+L410:
 	saa 06		# opltype char con
-	sta ,b -20		# reg-mem int 
+	sta ,b -28		# reg-mem int 
 	jmp i [.word L267 ]
-L299:
-	stz ,b -20		# 0->mem int
+L307:
+	stz ,b -28		# 0->mem int
 	jmp i [.word L267 ]
 L267:
-	lda ,b -20		# opltype oreg
+	lda ,b -28		# opltype oreg
 	jmp i [.word cret ]
 	.comm _G,06

@@ -60,15 +60,15 @@ L260:
 	ldx ,b 5		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
+	stt ,b -8
+	stx ,b -7
+	ldx ,b 5		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
 	saa 01
 	jpl i [.word cptr_add ]
 	stt ,b -12
 	stx ,b -11
-	ldx ,b 5		# opltype oreg
-	ldt ,x 1
-	ldx ,x 2	# umul charptr
-	stt ,b -8
-	stx ,b -7
 	ldt ,b 5		# opltype oreg
 	ldd ,b -12
 	copy st dx
@@ -80,15 +80,15 @@ L260:
 	ldx ,b 5		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
+	stt ,b -10
+	stx ,b -9
+	ldx ,b 5		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
 	saa 01
 	jpl i [.word cptr_add ]
 	stt ,b -14
 	stx ,b -13
-	ldx ,b 5		# opltype oreg
-	ldt ,x 1
-	ldx ,x 2	# umul charptr
-	stt ,b -10
-	stx ,b -9
 	ldt ,b 5		# opltype oreg
 	ldd ,b -14
 	copy st dx

@@ -52,11 +52,12 @@ L260:
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
 	stz i [.word _g_acc]		# 0->mem int
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -128
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L265:
 	ldt ,b -3
 	sta ,b -4
@@ -368,13 +369,14 @@ L300:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L261 ]
 L279:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177577]
 	jmp L302
 L302:
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	jmp i [.word L261 ]
 L261:
 	lda ,b -3

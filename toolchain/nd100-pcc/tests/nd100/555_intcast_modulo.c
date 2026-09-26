@@ -15,11 +15,11 @@ main()
 	m4 = (int)(p + 4) % 4;
 	m5 = (int)(p + 5) % 4;
 
-	if (m1 - m0 != 1) return 1;
-	if (m2 - m0 != 2) return 2;
-	if (m3 - m0 != 3) return 3;
+	if (((m1 - m0) & 3) != 1) return 1;
+	if (((m2 - m0) & 3) != 2) return 2;
+	if (((m3 - m0) & 3) != 3) return 3;
 	if (m4 != m0) return 4;
-	if (m5 - m0 != 1) return 5;
+	if (((m5 - m0) & 3) != 1) return 5;
 
 	return 21;
 }

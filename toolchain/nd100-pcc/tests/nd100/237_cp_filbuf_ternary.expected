@@ -10,6 +10,12 @@ _filbuf:
 L255:
 L251:
 L252:
+	ldt i [.word __smallbuf]
+	ldx i [.word __smallbuf+01]
+	skp dt ueq 0
+	jmp i [.word L257 ]
+	jmp L254
+L254:
 	lda ,b 2		# opltype oreg
 	rclr dx
 	copy sa dt
@@ -30,12 +36,6 @@ L252:
 	lbyt
 	copy sa dt
 	stt ,b -12		# reg-mem int 
-	ldt i [.word __smallbuf]
-	ldx i [.word __smallbuf+01]
-	skp dt ueq 0
-	jmp i [.word L257 ]
-	jmp L254
-L254:
 	ldt i [.word __smallbuf]
 	ldx i [.word __smallbuf+01]
 	lda ,b -12		# opltype oreg
@@ -60,15 +60,15 @@ L259:
 	ldx ,b 2		# opltype oreg
 	ldt ,x 1
 	ldx ,x 2	# umul charptr
+	stt ,b -11
+	stx ,b -10
+	ldx ,b 2		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
 	saa 01
 	jpl i [.word cptr_add ]
 	stt ,b -16
 	stx ,b -15
-	ldx ,b 2		# opltype oreg
-	ldt ,x 1
-	ldx ,x 2	# umul charptr
-	stt ,b -11
-	stx ,b -10
 	ldt ,b 2		# opltype oreg
 	ldd ,b -16
 	copy st dx

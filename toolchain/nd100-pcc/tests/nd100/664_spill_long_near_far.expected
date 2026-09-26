@@ -31,46 +31,47 @@ L252:
 	lda [.word 01]
 	jmp L254
 L254:
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177577]
 	jmp L256
 L256:
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	# reg-mem long
 	lda [.word 02 ]
 	copy sa dd
 	lda [.word 02]
 	jmp L258
 L258:
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -124
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	# reg-mem long
 	lda [.word 03 ]
 	copy sa dd
 	lda [.word 03]
 	jmp L260
 L260:
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -126
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	# reg-mem long
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177575]
 	jmp L262
 L262:
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L255:
 	ldt ,b -3
 	sta ,b -4
@@ -124,7 +125,6 @@ L274:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L255 ]
 L257:
-	ldd ,b -3
 	copy sb da
 	add [.word 0177577]
 	jmp L276
@@ -153,7 +153,6 @@ L284:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L251 ]
 L259:
-	ldd ,b -3
 	copy sb da
 	aaa -124
 	sta ,b -3
@@ -180,7 +179,6 @@ L292:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L251 ]
 L261:
-	ldd ,b -3
 	copy sb da
 	aaa -126
 	sta ,b -3
@@ -260,26 +258,25 @@ L267:
 	lda [.word 04]
 	jmp L312
 L312:
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -124
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	# reg-mem long
 	lda [.word 05 ]
 	copy sa dd
 	lda [.word 05]
 	jmp L314
 L314:
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -126
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	# reg-mem long
-	ldd ,b -3
 	copy sb da
 	add [.word 0177577]
 	jmp L316
@@ -338,16 +335,15 @@ L271:
 	lda [.word 06]
 	jmp L332
 L332:
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177577]
 	jmp L334
 L334:
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	# reg-mem long
-	ldd ,b -3
 	copy sb da
 	aaa -124
 	sta ,b -3
@@ -374,7 +370,6 @@ L342:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L251 ]
 L273:
-	ldd ,b -3
 	copy sb da
 	aaa -126
 	sta ,b -3
@@ -442,13 +437,14 @@ L358:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L251 ]
 L279:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177574]
 	jmp L360
 L360:
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	jmp i [.word L251 ]
 L251:
 	lda ,b -3

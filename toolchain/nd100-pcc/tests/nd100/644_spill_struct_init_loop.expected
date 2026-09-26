@@ -16,13 +16,14 @@ _test_namei_pattern:
 L257:
 L253:
 L254:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177576]
 	jmp L256
 L256:
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L259:
 	ldt ,b -3
 	sta ,b -4
@@ -98,17 +99,20 @@ L261:
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4
+	sta ,b -4
 	copy sb da
 	aaa -128
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	sta ,b -4
-	stz i ,b -4		# 0->mem int
-	stz ,b -3
 	copy sb da
 	add [.word 0177577]
 	jmp L270
 L270:
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L263:
 	ldt ,b -3
 	sta ,b -4
@@ -138,12 +142,14 @@ L272:
 	ldt ,b 2		# opltype oreg
 	radd sa dt	# opsimp
 	stt ,b -3
+	sta ,b -5
 	copy sb da
 	add [.word 0177575]
 	jmp L274
 L274:
 	sta ,b -4
 	ldt ,b -3
+	lda ,b -5
 	stt i ,b -4		# reg-mem int 
 	ldx ,b -3
 	sta ,b -4
@@ -257,13 +263,14 @@ L296:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L255 ]
 L271:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177574]
 	jmp L298
 L298:
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	jmp i [.word L255 ]
 L255:
 	lda ,b -3

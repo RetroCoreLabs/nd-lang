@@ -96,15 +96,18 @@ L272:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L261 ]
 L269:
+	sta ,b -4
 	copy sb da
 	aaa -128
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	sta ,b -4
-	stz i ,b -4		# 0->mem int
-	stz ,b -3
 	copy sb da
 	aaa -127
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L271:
 	ldt ,b -3
 	sta ,b -4
@@ -147,11 +150,12 @@ L274:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L271 ]
 L273:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -127
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L275:
 	ldt ,b -3
 	sta ,b -4

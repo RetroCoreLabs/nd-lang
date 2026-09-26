@@ -35,14 +35,13 @@ L260:
 	lda [.word 01]
 	jmp L262
 L262:
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -122
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	# reg-mem long
-	ldd ,b -3
 	copy sb da
 	aaa -122
 	sta ,b -3
@@ -67,7 +66,6 @@ L268:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L261 ]
 L265:
-	ldd ,b -3
 	copy sb da
 	aaa -122
 	sta ,b -3
@@ -104,7 +102,6 @@ L276:
 	lda ,b -3
 	sta i ,b -4
 	jpl i [.word _nop]
-	ldd ,b -3
 	copy sb da
 	aaa -122
 	sta ,b -3
@@ -129,7 +126,6 @@ L282:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L261 ]
 L269:
-	ldd ,b -3
 	copy sb da
 	aaa -122
 	sta ,b -3
@@ -140,14 +136,13 @@ L269:
 L284:
 	radd sx dd
 	radd adc st da
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -122
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	# reg-mem long
-	ldd ,b -3
 	copy sb da
 	aaa -122
 	sta ,b -3

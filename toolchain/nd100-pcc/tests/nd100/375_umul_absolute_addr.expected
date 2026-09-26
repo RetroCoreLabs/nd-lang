@@ -2,28 +2,28 @@
 	.text
 	.globl _test
 _test:
-	ldt [.word 023 ]
+	ldt [.word 022 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 023
+	.word 022
 	jmp L252
 L255:
 L251:
 L252:
-	jpl i [.word _f]
-	ldt [.word 0377]
-	rand st da
-	sta ,b -7		# reg-mem int 
 	lda [.word 0162000]		# opltype
 	rclr dx
 	copy sa dt
 	saa 024		# opltype char con
 	jpl i [.word cptr_add ]
-	stt ,b -10
-	stx ,b -9
-	ldt ,b -10
-	ldx ,b -9
-	lda ,b -7		# opltype oreg
+	stt ,b -8
+	stx ,b -7
+	jpl i [.word _f]
+	ldt [.word 0377]
+	rand st da
+	sta ,b -9		# reg-mem int 
+	ldt ,b -8
+	ldx ,b -7
+	lda ,b -9		# opltype oreg
 	sbyt
 	lda [.word 0162000]		# opltype
 	rclr dx
@@ -50,10 +50,10 @@ L252:
 	rinc dx
 	lbyt
 	copy sa dt
-	stt ,b -11		# reg-mem int 
+	stt ,b -10		# reg-mem int 
 	jmp i [.word L253 ]
 L253:
-	lda ,b -11		# opltype oreg
+	lda ,b -10		# opltype oreg
 	jmp i [.word cret ]
 	.globl _f
 _f:

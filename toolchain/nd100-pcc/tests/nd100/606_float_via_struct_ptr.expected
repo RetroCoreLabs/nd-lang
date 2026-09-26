@@ -48,11 +48,6 @@ L256:
 L258:
 	std ,b -12
 	# reg-mem long
-	ldx ,b 2		# opltype oreg
-	ldf ,x 0		# umul float
-	stf ,b -27		# fp store oreg
-	ldf ,b -27
-	stf ,b -15		# fp store oreg
 	lda ,b -12
 	nlz 020
 	stf ,b -36
@@ -72,9 +67,14 @@ L260:
 	.word 0100000
 	.word 0
 L264:
+	stf ,b -15		# fp store oreg
+	ldx ,b 2		# opltype oreg
+	ldf ,x 0		# umul float
+	stf ,b -27		# fp store oreg
+	ldf ,b -27
 	stf ,b -18		# fp store oreg
-	ldf ,b -18		# fp load oreg
-	fsb ,b -15	# fp cmp
+	ldf ,b -15		# fp load oreg
+	fsb ,b -18	# fp cmp
 	skp dt eql 0
 	jmp i [.word L255 ]
 	skp da eql 0

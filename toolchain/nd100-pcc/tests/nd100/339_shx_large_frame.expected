@@ -106,51 +106,55 @@ _main:
 L269:
 L265:
 L266:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177572]
 	jmp L268
 L268:
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3
 	sta ,b -4
-	stz i ,b -4
-	stz ,b -3
 	copy sb da
 	add [.word 0177573]
 	jmp L270
 L270:
-	sta ,b -4
-	lda ,b -3
-	stz i ,b -4	# 0->mem charptr
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3	# 0->mem charptr
 	ldt [.word L271]
 	rclr dx
 	stt ,b -3
+	sta ,b -5
 	copy sb da
 	add [.word 0177556]
 	jmp L272
 L272:
 	sta ,b -4
 	ldt ,b -3
+	lda ,b -5
 	stt i ,b -4
 	stx ,b -3
+	sta ,b -5
 	copy sb da
 	add [.word 0177557]
 	jmp L274
 L274:
 	sta ,b -4
 	ldx ,b -3
+	lda ,b -5
 	stx i ,b -4
 	jpl i [.word _build]
 	copy st da
 	copy sx dd
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177570]
 	jmp L276
 L276:
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
-	ldd ,b -3
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	copy sb da
 	add [.word 0177570]
 	jmp L278
@@ -172,7 +176,6 @@ L282:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L267 ]
 L273:
-	ldt ,b -3
 	sta ,b -4
 	copy sb da
 	add [.word 0177570]
@@ -181,7 +184,6 @@ L284:
 	sta ,b -3
 	lda ,b -4
 	ldt i ,b -3
-	ldx ,b -3
 	sta ,b -4
 	copy sb da
 	add [.word 0177571]
@@ -211,33 +213,36 @@ L275:
 	ldt [.word L277]
 	rclr dx
 	stt ,b -3
+	sta ,b -5
 	copy sb da
 	add [.word 0177556]
 	jmp L292
 L292:
 	sta ,b -4
 	ldt ,b -3
+	lda ,b -5
 	stt i ,b -4
 	stx ,b -3
+	sta ,b -5
 	copy sb da
 	add [.word 0177557]
 	jmp L294
 L294:
 	sta ,b -4
 	ldx ,b -3
+	lda ,b -5
 	stx i ,b -4
 	jpl i [.word _build]
 	copy st da
 	copy sx dd
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177570]
 	jmp L296
 L296:
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
-	ldd ,b -3
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	copy sb da
 	add [.word 0177570]
 	jmp L298
@@ -259,13 +264,14 @@ L302:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L267 ]
 L279:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177567]
 	jmp L304
 L304:
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	jmp i [.word L267 ]
 L267:
 	lda ,b -3

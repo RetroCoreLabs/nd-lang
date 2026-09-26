@@ -54,20 +54,24 @@ L260:
 	lbyt
 	copy sa dt
 	stt ,b -3
+	sta ,b -5
 	copy sb da
 	aaa -127
 	sta ,b -4
 	ldt ,b -3
+	lda ,b -5
 	stt i ,b -4		# reg-mem int 
 	ldt ,b 4
 	ldx ,b 5
 	lbyt
 	copy sa dt
 	stt ,b -3
+	sta ,b -5
 	copy sb da
 	aaa -128
 	sta ,b -4
 	ldt ,b -3
+	lda ,b -5
 	stt i ,b -4		# reg-mem int 
 	ldt ,b -3
 	sta ,b -4

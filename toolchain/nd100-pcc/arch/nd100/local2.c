@@ -178,13 +178,18 @@ emit_b_op(const char *op, int boff)
 		} else if (is_store) {
 			/* sta/stx/stt/stz */
 			if (op[2] == 'z') {
-				/* stz: no value to save */
+				/* stz: no value to save; keep A */
+				printf("\tsta ,b -4\n");
 				printf("\tcopy sb da\n");
 				emit_add_imm(boff);
 				printf("\tsta ,b -3\n");
+				printf("\tlda ,b -4\n");
 				printf("\tstz i ,b -3\n");
 			} else {
+				/* value to B[-3]; A kept in B[-5] */
 				printf("\t%s ,b -3\n", op);
+				if (op[2] != 'a')
+					printf("\tsta ,b -5\n");
 				printf("\tcopy sb da\n");
 				emit_add_imm(boff);
 				printf("\tsta ,b -4\n");
@@ -194,6 +199,8 @@ emit_b_op(const char *op, int boff)
 					printf("\tldx ,b -3\n");
 				else
 					printf("\tldt ,b -3\n");
+				if (op[2] != 'a')
+					printf("\tlda ,b -5\n");
 				printf("\t%s i ,b -4\n", op);
 			}
 		} else if (op[2] == 'a' || is_dbl) {
@@ -218,6 +225,57 @@ emit_b_op(const char *op, int boff)
 		    "(spill_active=%d, near_limit=%d)",
 		    op, boff, spill_active, spill_near_limit);
 	}
+}
+
+/*
+ * Far B-relative operand (offset beyond the near zone) of an
+ * instruction that expand() still holds unprinted: emit the address
+ * computation FIRST, then the held instruction as "<op> i ,b -3".
+ * A is saved in B[-4] and restored, so every instruction (loads,
+ * stores, mpy, add, sub, and, ora, ...) sees the registers exactly
+ * as the template left them.  Returns 0 when the line was already
+ * partly printed (mnemonic built by a Z code), leaving the caller to
+ * the older after-the-fact sequence.
+ */
+static int
+far_before_mnem(int boff)
+{
+	char *mp;
+	int aload;
+
+	if (expand_line_out || expand_pend_pos == 0 ||
+	    expand_pend_pos != expand_mnem_pos)
+		return 0;
+	mp = expand_mnem;
+	while (*mp == '\t' || *mp == ' ')
+		mp++;
+	/* lda/ldd/ldf overwrite A themselves: no save needed */
+	aload = (mp[0] == 'l' && mp[1] == 'd' &&
+	    (mp[2] == 'a' || mp[2] == 'd' || mp[2] == 'f'));
+	if (!aload)
+		printf("\tsta ,b -4\n");
+	printf("\tcopy sb da\n");
+	emit_add_imm(boff);
+	printf("\tsta ,b -3\n");
+	if (!aload)
+		printf("\tlda ,b -4\n");
+	expand_flush();
+	printf("i ,b -3");
+	return 1;
+}
+
+/*
+ * The older sequence completes an already printed mnemonic with
+ * ",b -3", which EXECUTES.  That is only harmless for loads and
+ * stores; for anything else it would change A (mpy, add, ...).
+ */
+static void
+far_after_check(const char *mnem)
+{
+	if (!((mnem[0] == 'l' && mnem[1] == 'd') ||
+	    (mnem[0] == 's' && mnem[1] == 't')))
+		comperr("far B-relative operand for '%s' after partial "
+		    "output", mnem);
 }
 
 void
@@ -1071,6 +1129,9 @@ zzzcode(NODE *p, int c)
 			NODE *rn = getlr(p, 'R');
 			int dst = regno(getlr(p, '1'));
 			CONSZ byteoff = getlval(rn);
+			/* signed char: arithmetic shift extends bit 15 */
+			const char *shr8 = rn->n_type == CHAR ?
+			    "\tsha -010\n" : "\tsha zin -010\n";
 
 			if (byteoff == 0) {
 				/* Simple global: word read + shift */
@@ -1078,13 +1139,13 @@ zzzcode(NODE *p, int c)
 					printf("\tlda ");
 					adrput(stdout, rn);
 					printf("\t# opltype char\n");
-					printf("\tsha zin -010\n");
+					printf("%s", shr8);
 				} else {
 					printf("\tcopy sa dd\n");
 					printf("\tlda ");
 					adrput(stdout, rn);
 					printf("\t# opltype char\n");
-					printf("\tsha zin -010\n");
+					printf("%s", shr8);
 					printf("\tcopy sa d%c\n",
 					    rnames[dst][0]);
 					printf("\tcopy sd da\n");
@@ -1109,6 +1170,8 @@ zzzcode(NODE *p, int c)
 					printf("\trclr da\n");
 				printf("\tcopy sa dx\n");
 				printf("\tlbyt\n");
+				if (rn->n_type == CHAR)
+					printf("\tsha 010\n\tsha -010\n");
 				if (dst != RegA) {
 					printf("\tcopy sa d%c\n",
 					    rnames[dst][0]);
@@ -1474,7 +1537,7 @@ zzzcode(NODE *p, int c)
 			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
 			if (ap == NULL)
 				comperr("Zn: no P2STRUCT");
-			sz = ap->iarg(0) / 2; /* struct size in words */
+			sz = (ap->iarg(0) + 1) / 2; /* struct size in words, rounded up */
 
 			lp = getlr(p, 'L');
 			rp = getlr(p, 'R');
@@ -1513,7 +1576,7 @@ zzzcode(NODE *p, int c)
 			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
 			if (ap == NULL)
 				comperr("ZU: no P2STRUCT");
-			sz = ap->iarg(0) / 2; /* struct size in words */
+			sz = (ap->iarg(0) + 1) / 2; /* struct size in words, rounded up */
 
 			lp = getlr(p, 'L');
 			lv_save = getlval(lp);
@@ -1550,7 +1613,7 @@ zzzcode(NODE *p, int c)
 			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
 			if (ap == NULL)
 				comperr("ZI: no P2STRUCT");
-			sz = ap->iarg(0) / 2; /* struct size in words */
+			sz = (ap->iarg(0) + 1) / 2; /* struct size in words, rounded up */
 
 			rp = getlr(p, 'R');
 			dst_off = (int)getlval(getlr(p, 'L'));
@@ -1608,7 +1671,7 @@ zzzcode(NODE *p, int c)
 			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
 			if (ap == NULL)
 				comperr("ZV: no P2STRUCT");
-			sz = ap->iarg(0) / 2; /* struct size in words */
+			sz = (ap->iarg(0) + 1) / 2; /* struct size in words, rounded up */
 
 			lp = getlr(p, 'L');
 			rp = getlr(p, 'R');
@@ -1828,7 +1891,7 @@ zzzcode(NODE *p, int c)
 			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
 			if (ap == NULL)
 				comperr("ZW: no P2STRUCT");
-			sz = ap->iarg(0) / 2; /* struct size in words */
+			sz = (ap->iarg(0) + 1) / 2; /* struct size in words, rounded up */
 
 			/* Left is OREG: B-relative temp holding dest ptr */
 			dst_ptr_off = (int)getlval(getlr(p, 'L'));
@@ -1899,7 +1962,7 @@ zzzcode(NODE *p, int c)
 			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
 			if (ap == NULL)
 				comperr("ZP: no P2STRUCT");
-			sz = ap->iarg(0) / 2; /* struct size in words */
+			sz = (ap->iarg(0) + 1) / 2; /* struct size in words, rounded up */
 
 			off = (int)getlval(getlr(p, 'L'));
 			dst_base = regno(getlr(p, 'L'));
@@ -1966,7 +2029,7 @@ zzzcode(NODE *p, int c)
 			ap = attr_find(p->n_ap, ATTR_P2STRUCT);
 			if (ap == NULL)
 				comperr("ZO: no P2STRUCT");
-			sz = ap->iarg(0) / 2; /* struct size in words */
+			sz = (ap->iarg(0) + 1) / 2; /* struct size in words, rounded up */
 			offset = stkcallpos + p->n_rval;
 
 			printf("\tcopy sa dx\n"); /* X = source addr */
@@ -2318,6 +2381,9 @@ upput(NODE *p, int size)
 {
 //printf("upput\n");
 //fwalk(p, e2print, 0);
+	if (!(p->n_op == OREG && spill_active && regno(p) == RegB &&
+	    (int)getlval(p) < -(spill_near_limit)))
+		expand_flush();
 	switch (p->n_op) {
 	case REG:
 		printf("%c", rnames[p->n_rval][1]);
@@ -2336,6 +2402,11 @@ upput(NODE *p, int size)
 		 */
 		if (p->n_op == OREG && spill_active &&
 		    regno(p) == RegB &&
+		    (int)getlval(p) < -(spill_near_limit) &&
+		    far_before_mnem((int)getlval(p) + 1)) {
+			/* address computed before the held mnemonic */
+		} else if (p->n_op == OREG && spill_active &&
+		    regno(p) == RegB &&
 		    (int)getlval(p) < -(spill_near_limit)) {
 			/*
 			 * Far upper word: compute addr of base+1
@@ -2344,6 +2415,8 @@ upput(NODE *p, int size)
 			int boff = (int)getlval(p) + 1;
 			char mnem[12];
 			char *mp;
+
+			expand_flush();
 
 			mp = expand_mnem;
 			while (*mp == '\t' || *mp == ' ')
@@ -2355,11 +2428,14 @@ upput(NODE *p, int size)
 					mnem[i++] = *mp++;
 				mnem[i] = '\0';
 			}
+			far_after_check(mnem);
 
 			/* Upper word: same as adrput far but offset+1 */
 			if (mnem[0] == 's' && mnem[1] == 't') {
-				/* store upper word */
+				/* store upper word; A kept in B[-5] */
 				fprintf(stdout, ",b -3\n");
+				if (mnem[2] != 'a')
+					printf("\tsta ,b -5\n");
 				printf("\tcopy sb da\n");
 				emit_add_imm(boff);
 				printf("\tsta ,b -4\n");
@@ -2369,6 +2445,8 @@ upput(NODE *p, int size)
 					printf("\tldt ,b -3\n");
 				else
 					printf("\tlda ,b -3\n");
+				if (mnem[2] != 'a')
+					printf("\tlda ,b -5\n");
 				printf("\t%s i ,b -4", mnem);
 			} else {
 				/* load upper word */
@@ -2427,6 +2505,14 @@ adrput(FILE *io, NODE *p)
 
 	if (p->n_op == FLD)
 		p = p->n_left;
+
+	if (p->n_op == OREG && spill_active && regno(p) == RegB &&
+	    (int)getlval(p) < -(spill_near_limit) &&
+	    far_before_mnem((int)getlval(p))) {
+		loop = 0;
+		return;
+	}
+	expand_flush();
 
 	switch (p->n_op) {
 	case NAME:
@@ -2492,11 +2578,23 @@ adrput(FILE *io, NODE *p)
 				mnem[i] = '\0';
 			}
 
+			far_after_check(mnem);
 			is_store = (mnem[0] == 's' && mnem[1] == 't');
 			is_dbl = (mnem[2] == 'd' || mnem[2] == 'f');
 
-			if (is_store && is_dbl) {
-				/* std/stf: save A,D (or T,A,D) to B[-3..] */
+			if (is_store && mnem[2] == 'f') {
+				/*
+				 * stf writes T,A,D: save to B[-5..-3] (at
+				 * ,b -3 it would overwrite B[-1] = NNN).
+				 */
+				fprintf(io, ",b -5\n");
+				printf("\tcopy sb da\n");
+				emit_add_imm(boff);
+				printf("\tsta ,b -2\n");
+				printf("\tldd ,b -4\n");
+				printf("\t%s i ,b -2", mnem);
+			} else if (is_store && is_dbl) {
+				/* std: save A,D to B[-3..-2] */
 				fprintf(io, ",b -3\n");
 				printf("\tcopy sb da\n");
 				emit_add_imm(boff);
@@ -2504,8 +2602,10 @@ adrput(FILE *io, NODE *p)
 				printf("\tldd ,b -3\n");
 				printf("\t%s i ,b -5", mnem);
 			} else if (is_store) {
-				/* sta/stx/stt: value saved by first op */
+				/* value saved by first op; A kept in B[-5] */
 				fprintf(io, ",b -3\n");
+				if (mnem[2] != 'a')
+					printf("\tsta ,b -5\n");
 				printf("\tcopy sb da\n");
 				emit_add_imm(boff);
 				printf("\tsta ,b -4\n");
@@ -2516,8 +2616,8 @@ adrput(FILE *io, NODE *p)
 					printf("\tldx ,b -3\n");
 				else if (mnem[2] == 't')
 					printf("\tldt ,b -3\n");
-				else /* stz */
-					; /* no restore needed */
+				if (mnem[2] != 'a')
+					printf("\tlda ,b -5\n");
 				printf("\t%s i ,b -4", mnem);
 			} else if (mnem[2] == 'a' || is_dbl) {
 				/* lda/ldd/ldf: A being loaded, no save */
@@ -2663,7 +2763,7 @@ sumasz(NODE *p, void *v)
 	if (p->n_op == STASG) {
 		ap = attr_find(p->n_ap, ATTR_P2STRUCT);
 		if (ap != NULL) {
-			int sz = ap->iarg(0) / 2; /* size in words */
+			int sz = (ap->iarg(0) + 1) / 2; /* size in words, rounded up */
 			/*
 			 * ZV may need sz+1 words: sz for struct data
 			 * plus 1 for saved dest pointer.  Bug #103.
@@ -3011,7 +3111,7 @@ rmove(int s, int d, TWORD t)
 	 * gencode() calls rmove(l->n_rval, lr, ...) for OREG nodes,
 	 * where n_rval is the base register, not a data register.
 	 * B is not allocatable (RSTATUS[5]=0), so this is always
-	 * from an OREG's base register — the template loads the
+	 * from an OREG's base register -- the template loads the
 	 * actual value.
 	 */
 	if (s == FPREG)
@@ -3055,9 +3155,9 @@ COLORMAP(int c, int *r)
 			/*
 			 * 2 CLASSB pairs (AD, TX) = 4 AREG regs.
 			 * 1 neighbor: uses 1 pair (2 AREG).  Free
-			 *   pair has 2 AREG → allow <=2 CLASSA.
+			 *   pair has 2 AREG -> allow <=2 CLASSA.
 			 * 2 neighbors: uses both pairs (4 AREG).
-			 *   No free AREG → allow 0 CLASSA.
+			 *   No free AREG -> allow 0 CLASSA.
 			 */
 			if (r[CLASSB] == 1 && r[CLASSA] <= 2)
 				num = 1;

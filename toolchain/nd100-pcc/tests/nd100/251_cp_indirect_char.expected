@@ -174,14 +174,40 @@ L284:
 	rinc dx
 	rinc dx
 	sbyt
-	copy sb da
-	aaa -(016)
 	rclr dx
-	copy sa dt
+	copy sb dt
 	saa 00		# opltype char con
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	sbyt
 	copy sb da
-	aaa -(016)
+	aaa -(07)
 	sta ,b -33
 	jpl i [.word _test0]
 	sat 012		# opltype char con

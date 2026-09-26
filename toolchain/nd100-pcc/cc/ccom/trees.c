@@ -2120,6 +2120,12 @@ fixbranch(P1ND *p, int label)
 	} else {
 		if (!clogop(p->n_op)) /* Always conditional */
 			p = buildtree(NE, p, bcon(0));
+		/*
+		 * clocal() may have added a COMOP while building the
+		 * test (nd100 TEMP split of a charptr operand); emit its
+		 * left side here, ahead of the branch.
+		 */
+		comops(p);
 		ecode(buildtree(CBRANCH, p, bcon(label)));
 	}
 }
@@ -2322,6 +2328,8 @@ rmcops(P1ND *p)
 		if (type != VOID) {
 			tval = cstknode(q->n_type, q->n_df, q->pss);
 			q = buildtree(ASSIGN, p1tcopy(tval), q);
+			/* clocal() may have added a COMOP (nd100 TEMP split) */
+			comops(q);
 		}
 		rmcops(q);
 		ecode(q); /* Done with assign */
@@ -2332,6 +2340,8 @@ rmcops(P1ND *p)
 		comops(q);
 		if (type != VOID) {
 			q = buildtree(ASSIGN, p1tcopy(tval), q);
+			/* clocal() may have added a COMOP (nd100 TEMP split) */
+			comops(q);
 		}
 		rmcops(q);
 		ecode(q); /* Done with assign */

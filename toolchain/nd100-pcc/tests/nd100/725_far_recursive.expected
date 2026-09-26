@@ -32,11 +32,12 @@ L250:
 	jmp i [.word L255 ]
 	jmp L252
 L252:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -124
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	jmp i [.word L251 ]
 L255:
 	lda ,b 2		# opltype oreg

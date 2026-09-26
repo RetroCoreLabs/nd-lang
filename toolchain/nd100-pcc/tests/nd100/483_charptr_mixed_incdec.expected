@@ -43,6 +43,14 @@ L252:
 	jpl i [.word cptr_add ]
 	stt ,b -10
 	stx ,b -9
+	ldd ,b -10
+	std ,b -12
+	ldt ,b -10
+	ldx ,b -9
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -10
+	stx ,b -9
 	ldt ,b -8
 	ldx ,b -7
 	saa 01
@@ -52,14 +60,6 @@ L252:
 	lbyt
 	copy sa dt
 	stt ,b -35		# reg-mem int 
-	ldd ,b -10
-	std ,b -12
-	ldt ,b -10
-	ldx ,b -9
-	saa 01
-	jpl i [.word cptr_add ]
-	stt ,b -10
-	stx ,b -9
 	ldt ,b -12
 	ldx ,b -11
 	lda ,b -35		# opltype oreg
@@ -218,6 +218,14 @@ L261:
 	jpl i [.word cptr_add ]
 	stt ,b -10
 	stx ,b -9
+	ldd ,b -10
+	std ,b -18
+	ldt ,b -10
+	ldx ,b -9
+	saa 01
+	jpl i [.word cptr_sub ]
+	stt ,b -10
+	stx ,b -9
 	ldt ,b -8
 	ldx ,b -7
 	saa 01
@@ -227,14 +235,6 @@ L261:
 	lbyt
 	copy sa dt
 	stt ,b -41		# reg-mem int 
-	ldd ,b -10
-	std ,b -18
-	ldt ,b -10
-	ldx ,b -9
-	saa 01
-	jpl i [.word cptr_sub ]
-	stt ,b -10
-	stx ,b -9
 	ldt ,b -18
 	ldx ,b -17
 	lda ,b -41		# opltype oreg

@@ -1,8 +1,10 @@
 # __ldiv / __lrem - signed long (32-bit) division and remainder
+# __uldiv / __ulrem - unsigned long (32-bit) division and remainder
 #
-# Both entry points live in this one source file and share a single
+# All four entry points live in this one source file and share a single
 # file-local divide core (__dm_core), so the __lrem symbol is provided from
-# here; __lrem.s is intentionally empty.
+# here; __lrem.s is intentionally empty.  __dm_mode bit0 = remainder,
+# bit1 = unsigned (no sign handling).
 #
 # On entry: A:D=dividend (A=MSW, D=LSW), T:X=divisor (T=MSW, X=LSW). L=return.
 # On exit:  A:D=result (quotient for __ldiv, remainder for __lrem).
@@ -21,9 +23,12 @@
 # routine reentrant. Three .comm words are used only during the short setup
 # window before the scratch base is computed.
 #
-# Scratch layout (X-relative, 9 words):
+# Scratch layout (X-relative, 10 words):
 #   +0=rem_hi +1=rem_lo +2=q_hi +3=q_lo +4=div_hi +5=div_lo
-#   +6=quot_neg +7=count +8=carry_lo  (+ separate __dm_rem_neg .comm)
+#   +6=quot_neg +7=count +8=carry_lo +9=carry_hi
+#   (+ separate __dm_rem_neg .comm)
+# carry_hi is the bit shifted out of rem_hi: with an unsigned divisor of
+# 2^31 or more, rem << 1 can pass 2^32, and then rem > divisor always.
 
 	.text
 	.globl __ldiv
@@ -38,6 +43,20 @@ __lrem:
 	sta i [.word __dm_sa]		# dividend MSW
 	saa 01
 	sta i [.word __dm_mode]		# mode 1 = remainder
+	jmp __dm_core
+
+	.globl __uldiv
+__uldiv:
+	sta i [.word __dm_sa]		# dividend MSW
+	saa 02
+	sta i [.word __dm_mode]		# mode 2 = unsigned quotient
+	jmp __dm_core
+
+	.globl __ulrem
+__ulrem:
+	sta i [.word __dm_sa]		# dividend MSW
+	saa 03
+	sta i [.word __dm_mode]		# mode 3 = unsigned remainder
 	jmp __dm_core
 
 __dm_core:
@@ -64,6 +83,10 @@ __dm_core:
 	sta ,x 0			# rem_hi = 0
 	sta ,x 1			# rem_lo = 0
 	sta i [.word __dm_rem_neg]	# rem_neg = 0
+	# unsigned (mode bit1): operands are already absolute
+	lda i [.word __dm_mode]
+	bskp zro 010 da			# bit1 == 0 -> signed, skip the jmp
+	jmp __dm_vpos
 	# dividend sign -> rem_neg and quot_neg both toggle
 	lda ,x 2
 	jap __dm_dpos
@@ -132,6 +155,9 @@ __dm_loop:
 	lda ,x 2
 	sha zin shr 017			# carry_lo = q_hi bit15
 	sta ,x 8
+	lda ,x 0
+	sha zin shr 017			# carry_hi = rem_hi bit15
+	sta ,x 9
 	ldd ,x 2
 	sad zin 1
 	std ,x 2			# low 32 <<= 1
@@ -144,6 +170,11 @@ __dm_loop:
 	aaa 1
 	sta ,x 1
 __dm_nocar:
+	# rem passed 2^32: it is above any divisor
+	lda ,x 9
+	jaz __dm_cmp
+	jmp __dm_dosub
+__dm_cmp:
 	# compare rem >= divisor (unsigned 32-bit)
 	lda ,x 4
 	copy sa dt			# T = div_hi
@@ -195,7 +226,8 @@ __dm_nosub:
 __dm_done:
 	# === select result and apply sign ===
 	lda i [.word __dm_mode]
-	jaz __dm_quot
+	bskp one 0 da			# bit0 == 1 (remainder) -> skip the jmp
+	jmp __dm_quot
 
 	# --- remainder in (rem_hi:rem_lo) at x0:x1 ---
 	lda i [.word __dm_rem_neg]

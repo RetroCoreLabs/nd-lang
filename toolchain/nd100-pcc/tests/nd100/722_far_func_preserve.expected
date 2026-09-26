@@ -102,12 +102,12 @@ L276:
 	lda [.word 01]
 	jmp L278
 L278:
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -124
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	# reg-mem long
 	saa 052		# opltype char con
 	sta ,b -3
@@ -279,7 +279,6 @@ L304:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L277 ]
 L285:
-	ldd ,b -3
 	copy sb da
 	aaa -124
 	sta ,b -3

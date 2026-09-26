@@ -50,6 +50,9 @@ static void extract_divmod(P1ND **);
 static void spill_to_temp(P1ND **, TWORD);
 static int needs_classb(TWORD);
 static P1ND *classb_reduce(P1ND *, int);
+static int has_side_effects(P1ND *);
+static int is_whole_named_struct(P1ND *, struct ssdesc *);
+static int charaddr_needs_bytecopy(P1ND *);
 static void extract_to_temp_at(P1ND **, int);
 #define extract_to_temp(p) extract_to_temp_at((p), __LINE__)
 static int is_nontrivial(P1ND *);
@@ -381,6 +384,8 @@ clocal(P1ND *p)
 		if (p->pss != NULL && talign(STRTY, p->pss) == SZCHAR) {
 			struct tdef ctd[1];
 			P1ND *da;
+			OFFSZ bsize;
+			P1ND *sat;
 
 			ctd->type = INCREF(UCHAR);
 			ctd->qual = 0;
@@ -397,10 +402,37 @@ clocal(P1ND *p)
 			 */
 			da = makety(buildtree(ADDROF,
 			    p1tcopy(p->n_left), NULL), ctd);
-			if (da->n_op == PLUS && da->n_right->n_op == ICON &&
-			    da->n_right->n_sp == NULL && getlval(da->n_right) != 0) {
-				OFFSZ bsize =
-				    tsize(STRTY, p->n_df, p->pss) / SZCHAR;
+			/*
+			 * A destination in the frame arrives as
+			 * MINUS(PCONV(B), boff) (see the PCONV handler); B is
+			 * word aligned, so the word copy is right exactly when
+			 * boff is even.
+			 */
+			bsize = tsize(STRTY, p->n_df, p->pss) / SZCHAR;
+			/*
+			 * An odd byte size also needs the byte loop: the word
+			 * copy moves whole words (rounded up), which for a
+			 * nested struct at offset 0 overwrites the byte of the
+			 * next member (test 863).  Exception: a destination
+			 * that is a whole named object (NAME whose symbol has
+			 * this struct type, e.g. g3 = x, or the struct-return
+			 * temp cftnod, whose address cannot be made a char
+			 * pointer here): its last word's low byte is padding,
+			 * so the rounded-up word copy is right.  An offset-0
+			 * member (gh.x) is a NAME whose symbol is the outer
+			 * struct, and takes the byte loop.
+			 */
+			/*
+			 * The source must start on a word boundary for the
+			 * word copy too: gI = L.ch with L.ch at an odd byte
+			 * (test 862).  Same test on a char-pointer copy of &src.
+			 */
+			sat = makety(p1tcopy(p->n_right), ctd);
+			if (((bsize & 1) && !is_whole_named_struct(p->n_left,
+			    p->pss)) ||
+			    charaddr_needs_bytecopy(da) ||
+			    charaddr_needs_bytecopy(sat)) {
+				p1tfree(sat);
 				P1ND *dl, *sr, *sa, *dt, *st, *ct, *rn;
 				int ltop, lend, save_ilc;
 
@@ -470,6 +502,7 @@ clocal(P1ND *p)
 				 */
 				return buildtree(ADDROF, dl, NULL);
 			}
+			p1tfree(sat);
 			p1tfree(da);
 		}
 		/*
@@ -665,8 +698,14 @@ clocal(P1ND *p)
 			 * PCONV so the base becomes a char pointer and boff is
 			 * added as a byte index (via cptr_add), not a word add:
 			 *   PCONV(PLUS(base, boff)) => PLUS(PCONV(base), boff)
+			 * A local (auto) char-aligned struct is MINUS(REG B,
+			 * boff): B is a word address and boff is bytes, so it
+			 * must go the same way (cptr_sub), or the struct lands
+			 * at B - boff WORDS, twice as far down as allocated,
+			 * on top of the spill slots (test 861).
 			 */
-			if (l->n_op == PLUS && l->n_right->n_op == ICON &&
+			if ((l->n_op == PLUS || l->n_op == MINUS) &&
+			    l->n_right->n_op == ICON &&
 			    l->n_right->n_sp == NULL &&
 			    ISPTR(l->n_type) &&
 			    (BTYPE(l->n_type) == STRTY ||
@@ -677,11 +716,12 @@ clocal(P1ND *p)
 				TWORD ct = p->n_type;
 				union dimfun *cdf = p->n_df;
 				struct attr *cap = p->n_ap;
-				p1nfree(l);     /* free the PLUS shell */
+				int bo = l->n_op;
+				p1nfree(l);     /* free the PLUS/MINUS shell */
 				p1nfree(p);     /* free the PCONV shell */
 				base = block(PCONV, base, NULL, ct, cdf, cap);
 				base = clocal(base);
-				p = block(PLUS, base, boff, base->n_type,
+				p = block(bo, base, boff, base->n_type,
 				    base->n_df, base->n_ap);
 				p = clocal(p);
 			}
@@ -771,7 +811,7 @@ clocal(P1ND *p)
 			 * the TAD triple a sibling double operand needs.
 			 * Extract such SCONV to a TEMP long so the
 			 * comparison sees an OREG long instead.
-			 * (XFAIL 434 / 435 — long vs double COLORMAP.)
+			 * (XFAIL 434 / 435 -- long vs double COLORMAP.)
 			 */
 			if (lc && lc->n_op == SCONV &&
 			    (lc->n_type == LONG || lc->n_type == ULONG) &&
@@ -943,20 +983,6 @@ clocal(P1ND *p)
 		break;
 #endif
 
-	case MOD:
-		if (p->n_type != ULONG)
-			break;
-		/* make function call instead */
-		r = block(NAME, NULL, NULL, FTN|ULONG, NULL, 0);
-		r->n_sp = q = lookup(addname("ulmod"), 0);
-		defid(r, EXTERN);
-		p1nfree(r);
-
-		p->n_op = CM;
-		p->n_type = INT;
-		p = doacall(q, nametree(q), p);
-		break;
-
 	case SCONV:
 		/*
 		 * Charptr -> int/unsigned (Bug #098).
@@ -1064,7 +1090,7 @@ clocal(P1ND *p)
 		 * is char*.  The char pointer is CLASSB (2 words).
 		 * The SCONV extracts the word address (CLASSA).
 		 * If the child is SCONV or has a CLASSB type,
-		 * extract it to TEMP to complete the CLASSB→CLASSA
+		 * extract it to TEMP to complete the CLASSB->CLASSA
 		 * conversion as a separate statement, shortening
 		 * the CLASSB live range.  Fixes expressions like
 		 * (cnt | (int)cp | (int)iov->base) & 1.
@@ -1628,6 +1654,54 @@ has_indirect_access(P1ND *p)
 }
 
 /*
+ * Search subtree for a NAME of pointer type, i.e. the value of a
+ * global or static pointer variable.
+ */
+static int
+subtree_has_ptr_name(P1ND *p)
+{
+	if (p == NULL)
+		return 0;
+	if (p->n_op == NAME && ISPTR(p->n_type))
+		return 1;
+	switch (coptype(p->n_op)) {
+	case BITYPE:
+		return subtree_has_ptr_name(p->n_left) ||
+		    subtree_has_ptr_name(p->n_right);
+	case UTYPE:
+		return subtree_has_ptr_name(p->n_left);
+	}
+	return 0;
+}
+
+/*
+ * Check if a tree dereferences a pointer held in a global or static
+ * variable: a UMUL whose address subtree contains a NAME of pointer
+ * type, e.g. *ip is UMUL(NAME ip) and gp->m is UMUL(PLUS(NAME gp,
+ * ICON)).  There is no nested UMUL, so has_indirect_access() misses
+ * it, but pass2 still loads the pointer value into X to address the
+ * operand (ldx i [.word _ip] / lda ,x 0).  X is half of the TX pair,
+ * so this conflicts with a char pointer live in TX.  BSD port
+ * bug #106.
+ */
+static int
+has_global_ptr_deref(P1ND *p)
+{
+	if (p == NULL)
+		return 0;
+	if (p->n_op == UMUL && subtree_has_ptr_name(p->n_left))
+		return 1;
+	switch (coptype(p->n_op)) {
+	case BITYPE:
+		return has_global_ptr_deref(p->n_left) ||
+		    has_global_ptr_deref(p->n_right);
+	case UTYPE:
+		return has_global_ptr_deref(p->n_left);
+	}
+	return 0;
+}
+
+/*
  * Count variable leaves (OREG, NAME, TEMP, REG) in a subtree.
  * ICON (constants) don't count. Used to detect compound
  * index expressions like n+m-1 (2 leaves) vs simple i (1 leaf).
@@ -1827,6 +1901,18 @@ rhs_reads_lhs_base(P1ND *lhs, P1ND *rhs)
  * condition tree, so it is re-evaluated at the correct place every
  * iteration.  Same deferral technique as the Bug #114 Level-3 case.
  *
+ * The same holds outside loops: the expression may be the right operand
+ * of && || or ?: (if (c && q[i++ + j]), if (gp && q[gp->x])), and an
+ * ecomp() statement would run its side effects, or read through the
+ * guarded pointer, even when that operand is skipped.  So the COMOP
+ * form is also used when the expression has side effects or reads
+ * through a pointer that is not the frame pointer.  comops() (called
+ * by ecomp() for the whole statement) emits the COMOP left side ahead
+ * of a straight-line statement, and andorbr()/rmcops() keep it inside
+ * its branch for && || ?:.  Plain variable arithmetic is harmless to
+ * compute early and keeps the direct ecomp(), whose statement order
+ * the existing code generation was tuned against.
+ *
  * t is the TEMP type (callers may promote char->int, see below).
  */
 static void
@@ -1838,7 +1924,8 @@ spill_to_temp(P1ND **pp, TWORD t)
 	tmp1 = tempnode(0, t, p->n_df, p->n_ap);
 	tmp2 = tempnode(regno(tmp1), t, p->n_df, p->n_ap);
 
-	if (in_loop_cond) {
+	if (in_loop_cond || has_side_effects(p) ||
+	    has_indirect_access(p) || has_global_ptr_deref(p)) {
 		*pp = block(COMOP, buildtree(ASSIGN, tmp1, p), tmp2,
 		    tmp2->n_type, tmp2->n_df, tmp2->n_ap);
 	} else {
@@ -1852,6 +1939,16 @@ extract_to_temp_at(P1ND **pp, int site)
 {
 	P1ND *p = *pp;
 	TWORD t = p->n_type;
+
+	/*
+	 * Already extracted by an earlier level: COMOP(ASSIGN(T, e), T)
+	 * is a TEMP value.  Extracting it again only nests COMOPs and adds
+	 * a redundant TEMP copy (seen in rogue init.c:
+	 * if (!*str) *str = md_malloc(n);).
+	 */
+	if (p->n_op == COMOP && p->n_right != NULL &&
+	    p->n_right->n_op == TEMP)
+		return;
 
 #ifdef WORD_ADDRESSED
 	/*
@@ -1901,6 +1998,92 @@ has_side_effects(P1ND *p)
 		return has_side_effects(p->n_left);
 	}
 	return 0;
+}
+
+/*
+ * Return 1 if p is the address of a global or static object:
+ * an ICON address constant or U&(NAME).
+ */
+static int
+is_global_addr(P1ND *p)
+{
+	if (p->n_op == ICON)
+		return 1;
+	if (p->n_op == ADDROF && p->n_left != NULL &&
+	    p->n_left->n_op == NAME)
+		return 1;
+	return 0;
+}
+
+/*
+ * Char-aligned struct copy (clocal STASG): return 1 if the char
+ * pointer a (&dst or &src) is not word aligned, so the word copy
+ * cannot be used.  A symbol or pointer plus a non-zero byte offset
+ * (PLUS ... ICON) is treated as unaligned (the Fix #127 rule); a frame
+ * address MINUS(PCONV(B), boff) is word aligned exactly when boff is
+ * even.
+ */
+static int
+charaddr_needs_bytecopy(P1ND *a)
+{
+	if (a->n_op != PLUS && a->n_op != MINUS)
+		return 0;
+	if (a->n_right == NULL || a->n_right->n_op != ICON ||
+	    a->n_right->n_sp != NULL)
+		return 0;
+	if (a->n_op == PLUS)
+		return (getlval(a->n_right) != 0);
+	return ((getlval(a->n_right) & 1) != 0);
+}
+
+/*
+ * Return 1 if p is a NAME for a whole object of struct type ss
+ * (not a member at offset 0 of an enclosing struct, which is also a
+ * NAME, of the outer symbol, with the member's type).
+ */
+static int
+is_whole_named_struct(P1ND *p, struct ssdesc *ss)
+{
+	struct symtab *sp;
+
+	if (p->n_op != NAME || (sp = p->n_sp) == NULL)
+		return 0;
+	return ((BTYPE(sp->stype) == STRTY || BTYPE(sp->stype) == UNIONTY) &&
+	    !ISPTR(sp->stype) && !ISARY(sp->stype) && sp->sss == ss);
+}
+
+/*
+ * Level 7 helper: return 1 if the int index idx of a char store
+ * through base + idx must be moved to a TEMP.
+ *
+ * Not needed for a plain variable read (it folds to one OREG in
+ * pass2), and not for a global array base with a word variable plus
+ * a constant (E[j+24]): that compiles, and the constant folds into
+ * the address.  The MUL by the element size is looked through.
+ */
+static int
+char_index_needs_temp(P1ND *base, P1ND *idx)
+{
+	P1ND *ix;
+
+	ix = idx;
+	if (ix->n_op == MUL && ix->n_right->n_op == ICON)
+		ix = ix->n_left;
+	/* already extracted by an earlier level: COMOP(ASSIGN(T, e), T) */
+	if (ix->n_op == COMOP && ix->n_right->n_op == TEMP)
+		return 0;
+	/* a char variable read (gb[cc]) is a byte load that needs TX */
+	if (ix->n_op == SCONV &&
+	    (ix->n_left->n_type == CHAR || ix->n_left->n_type == UCHAR))
+		return 1;
+	if (!is_nontrivial(ix) || umul_is_local_read(ix))
+		return 0;
+	if (is_global_addr(base) &&
+	    (ix->n_op == PLUS || ix->n_op == MINUS) &&
+	    ix->n_right->n_op == ICON &&
+	    (ix->n_left->n_op == NAME || umul_is_local_read(ix->n_left)))
+		return 0;
+	return 1;
 }
 
 /*
@@ -1969,23 +2152,35 @@ classb_reduce(P1ND *p, int max)
 		/*
 		 * Find the non-charptr (int) child that needs
 		 * non-trivial evaluation and conflicts with CLASSB.
+		 * The child must have an integer type: the address of
+		 * a char array member is PCONV(PTR ARY char), which
+		 * needs_classb() does not count, but it is an address,
+		 * not an index; moving it to a word TEMP loses its
+		 * byte offset (test 861).
 		 *
 		 * Three conflict patterns:
-		 * 1. Indirect access (nested UMUL): charptr in TX
+		 * 1. Indirect access (nested UMUL, or UMUL through
+		 *    a global pointer, bug #106): charptr in TX
 		 *    blocks X for struct member access.
 		 * 2. DIV/MOD (RDIV): needs A, D, T which overlaps
 		 *    both CLASSB pairs (AD and TX).
 		 * 3. MUL (RMPY): compound index like 6*i+j or
 		 *    2*blksize needs extra AREG, conflicts with
 		 *    CLASSB charptr pairs.
+		 * 4. Function call (q[f()]): the call clobbers all
+		 *    registers, so the charptr cannot stay in TX
+		 *    across it.
 		 *
 		 * Extract non-trivial int children with any of
 		 * these patterns to a TEMP so they're evaluated
 		 * before the charptr is loaded.
 		 */
-		if (!needs_classb(r->n_type) && is_nontrivial(r) &&
-		    (has_indirect_access(r) || has_divmod(r) ||
-		    subtree_has_mul(r) || count_var_leaves(r) > 1)) {
+		if (!needs_classb(r->n_type) && ISINTEGER(r->n_type) &&
+		    is_nontrivial(r) &&
+		    (has_indirect_access(r) || has_global_ptr_deref(r) ||
+		    has_funccall(r) ||
+		    has_divmod(r) || subtree_has_mul(r) ||
+		    count_var_leaves(r) > 1)) {
 			/*
 			 * Two-step for DIV/MOD: extract DIV/MOD
 			 * nodes first to avoid RDIV clobbering
@@ -2004,9 +2199,12 @@ classb_reduce(P1ND *p, int max)
 			extract_to_temp(&p->n_right);
 			return p;
 		}
-		if (!needs_classb(l->n_type) && is_nontrivial(l) &&
-		    (has_indirect_access(l) || has_divmod(l) ||
-		    subtree_has_mul(l) || count_var_leaves(l) > 1)) {
+		if (!needs_classb(l->n_type) && ISINTEGER(l->n_type) &&
+		    is_nontrivial(l) &&
+		    (has_indirect_access(l) || has_global_ptr_deref(l) ||
+		    has_funccall(l) ||
+		    has_divmod(l) || subtree_has_mul(l) ||
+		    count_var_leaves(l) > 1)) {
 			if (has_divmod(l))
 				extract_divmod(&p->n_left);
 #ifdef PCC_DEBUG
@@ -2324,6 +2522,73 @@ level5:
 		return p;
 	}
 
+	/*
+	 * Level 7: ASSIGN of a value wider than char through a
+	 * computed char pointer, BSD port bug #107.
+	 *
+	 * Pattern: desc[n+1] = v;  (v int/short/long, n a variable)
+	 * Tree: ASSIGN(UMUL(PLUS(desc, MUL(PLUS(n, 1), 1))), SCONV(v))
+	 * (the MUL by the element size is not folded yet here).
+	 * Also gb[cc] = v with a char index cc (the index read is a
+	 * byte load that needs TX itself), and gb[cc] += 2, which
+	 * arrives here as ASSIGN(UMUL(addr), SCONV(PLUS(.., 2))).
+	 *
+	 * The address sits in TX while the RHS is converted to char,
+	 * which needs the remaining CLASSA registers, and the spill
+	 * loop in pass2 does not converge.  Level 1 already moves a
+	 * compound index with 2+ variable leaves (desc[n+m]) to a
+	 * TEMP; other non-trivial indexes are left inline.  Extract
+	 * the int index to a TEMP here (see char_index_needs_temp()),
+	 * which gives the same tree as the desc[n+m] case.
+	 */
+	if (o == ASSIGN &&
+	    (p->n_type == CHAR || p->n_type == UCHAR) &&
+	    l->n_op == UMUL && l->n_left != NULL &&
+	    (l->n_left->n_op == PLUS || l->n_left->n_op == MINUS) &&
+	    needs_classb(l->n_left->n_type) &&
+	    r->n_op != ICON &&
+	    (r->n_op == SCONV || is_nontrivial(r))) {
+		P1ND *a = l->n_left;
+
+		/*
+		 * Walk down the char * PLUS/MINUS chain: *(q + X + 1)
+		 * is UMUL(PLUS(PLUS(q, X), 1)) and X is in the inner
+		 * node.  The char * operand of each node is the next.
+		 */
+		while (a != NULL &&
+		    (a->n_op == PLUS || a->n_op == MINUS) &&
+		    needs_classb(a->n_type)) {
+			if (!needs_classb(a->n_right->n_type) &&
+			    ISINTEGER(a->n_right->n_type) &&
+			    char_index_needs_temp(a->n_left, a->n_right)) {
+#ifdef PCC_DEBUG
+				if (xdebug)
+					printf("classb_reduce L7: extracting "
+					    "right int index of char store "
+					    "to TEMP\n");
+#endif
+				extract_to_temp(&a->n_right);
+				return p;
+			}
+			if (!needs_classb(a->n_left->n_type) &&
+			    ISINTEGER(a->n_left->n_type) &&
+			    char_index_needs_temp(a->n_right, a->n_left)) {
+#ifdef PCC_DEBUG
+				if (xdebug)
+					printf("classb_reduce L7: extracting "
+					    "left int index of char store "
+					    "to TEMP\n");
+#endif
+				extract_to_temp(&a->n_left);
+				return p;
+			}
+			if (needs_classb(a->n_left->n_type))
+				a = a->n_left;
+			else
+				a = a->n_right;
+		}
+	}
+
 	return p;
 }
 
@@ -2349,6 +2614,37 @@ myp2tree(P1ND *p)
 		p->n_op = NAME;
 		slval(p, 0);
 		p->n_sp = sp;
+		break;
+
+	case PLUS:
+	case MINUS:
+		/*
+		 * B +/- off typed as a (1-word) pointer to a char-aligned
+		 * struct/union: offcon() made off a BYTE offset (Bug #126),
+		 * and clocal()'s PCONV handler turns every char access into
+		 * char-pointer arithmetic on it.  What is left here is the
+		 * pointer value itself (&local_charstruct, word struct
+		 * copy), which is a word address: B +/- off/2.  oalloc()
+		 * word-aligns AUTOs on WORD_ADDRESSED targets and params
+		 * are word slots, so off is even for a whole struct.
+		 * Without this the value was B +/- off WORDS, twice as far
+		 * as the frame slot.  An odd off is a nested char struct
+		 * at an odd byte (&L.ch), which a word pointer cannot
+		 * express (the known #126 limitation); point at the word
+		 * that holds its first byte.  The byte-copy STASG path
+		 * returns such a value, normally discarded.
+		 */
+		if (p->n_left->n_op == REG && p->n_left->n_rval == FPREG &&
+		    p->n_right->n_op == ICON && p->n_right->n_sp == NULL &&
+		    ISPTR(p->n_type) &&
+		    (BTYPE(p->n_type) == STRTY || BTYPE(p->n_type) == UNIONTY) &&
+		    talign(DECREF(p->n_type), p->pss) == SZCHAR) {
+			if (o == MINUS)
+				slval(p->n_right, (getlval(p->n_right) + 1) / 2);
+			else
+				slval(p->n_right, getlval(p->n_right) / 2);
+		}
+		break;
 	}
 }
 

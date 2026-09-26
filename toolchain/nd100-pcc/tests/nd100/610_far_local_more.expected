@@ -466,11 +466,12 @@ L324:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L319 ]
 L327:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -125
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	jmp i [.word L319 ]
 L319:
 	lda ,b -3
@@ -751,13 +752,14 @@ _t10:
 L391:
 L387:
 L388:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177565]
 	jmp L390
 L390:
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L397:
 	ldt ,b -3
 	sta ,b -4
@@ -1068,13 +1070,14 @@ L440:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L389 ]
 L401:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177563]
 	jmp L442
 L442:
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	jmp i [.word L389 ]
 L389:
 	lda ,b -3
@@ -1395,65 +1398,57 @@ L482:
 L484:
 	# opltype char con
 	jpl i [.word cptr_sub ]
-	stt ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -120
+	sta ,b -3
+	lda ,b -4
+	stt i ,b -3
 	sta ,b -4
-	ldt ,b -3
-	stt i ,b -4
-	stx ,b -3
 	copy sb da
 	aaa -119
-	sta ,b -4
-	ldx ,b -3
-	stx i ,b -4
-	ldt ,b -3
+	sta ,b -3
+	lda ,b -4
+	stx i ,b -3
 	sta ,b -4
 	copy sb da
 	aaa -120
 	sta ,b -3
 	lda ,b -4
 	ldt i ,b -3
-	ldx ,b -3
 	sta ,b -4
 	copy sb da
-	add [.word 0177611]
-	jmp L486
-L486:
+	aaa -119
 	sta ,b -3
 	lda ,b -4
 	ldx i ,b -3	# umul charptr
 	lda ,b -115		# opltype oreg
 	jpl i [.word cptr_add ]
-	stt ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -122
+	sta ,b -3
+	lda ,b -4
+	stt i ,b -3
 	sta ,b -4
-	ldt ,b -3
-	stt i ,b -4
-	stx ,b -3
 	copy sb da
 	aaa -121
-	sta ,b -4
-	ldx ,b -3
-	stx i ,b -4
+	sta ,b -3
+	lda ,b -4
+	stx i ,b -3
 	lda ,b -115		# opltype oreg
 	aaa 0101
 	ldt [.word 0377]
 	rand st da
-	ldt ,b -3
 	sta ,b -4
 	copy sb da
 	aaa -122
 	sta ,b -3
 	lda ,b -4
 	ldt i ,b -3
-	ldx ,b -3
 	sta ,b -4
 	copy sb da
-	add [.word 0177607]
-	jmp L488
-L488:
+	aaa -121
 	sta ,b -3
 	lda ,b -4
 	ldx i ,b -3	# umul charptr
@@ -1470,8 +1465,8 @@ L487:
 	sta ,b -3
 	copy sb da
 	add [.word 0177577]
-	jmp L490
-L490:
+	jmp L486
+L486:
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4
@@ -1479,8 +1474,8 @@ L490:
 	sta ,b -3
 	copy sb da
 	add [.word 0177576]
-	jmp L492
-L492:
+	jmp L488
+L488:
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4
@@ -1488,8 +1483,8 @@ L492:
 	sta ,b -3
 	copy sb da
 	add [.word 0177575]
-	jmp L494
-L494:
+	jmp L490
+L490:
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4
@@ -1500,13 +1495,13 @@ L495:
 	saa 020		# opltype char con
 	skp dt lst sa
 	jmp i [.word L493 ]
-	jmp L496
-L496:
+	jmp L492
+L492:
 	rclr dx
 	copy sb dt
 	lda [.word 0344]
-	jmp L498
-L498:
+	jmp L494
+L494:
 	# opltype char con
 	jpl i [.word cptr_sub ]
 	lda ,b -115		# opltype oreg
@@ -1517,8 +1512,8 @@ L498:
 	aaa 0101
 	skp dt ueq sa
 	jmp i [.word L497 ]
-	jmp L500
-L500:
+	jmp L496
+L496:
 	lda ,b -115		# opltype oreg
 	aaa 01
 	sta ,b -118		# reg-mem int 

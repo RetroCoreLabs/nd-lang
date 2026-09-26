@@ -46,13 +46,6 @@ L254:
 	lda [.word _myiob]		# opltype
 	sta ,b -7		# reg-mem int 
 	copy sa dx
-	ldt ,x 1
-	ldx ,x 2	# umul charptr
-	saa 01
-	jpl i [.word cptr_add ]
-	stt ,b -28
-	stx ,b -27
-	ldx ,b -7		# opltype oreg
 	lda ,x 0		# umul
 	aaa -(01)
 	ldx ,b -7		# opltype oreg
@@ -67,6 +60,13 @@ L256:
 	ldx ,x 2	# umul charptr
 	stt ,b -12
 	stx ,b -11
+	ldx ,b -7		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -28
+	stx ,b -27
 	ldt ,b -7		# opltype oreg
 	ldd ,b -28
 	copy st dx
@@ -80,13 +80,6 @@ L256:
 L259:
 	stz ,b -13		# 0->mem int
 L261:
-	ldx ,b -7		# opltype oreg
-	ldt ,x 1
-	ldx ,x 2	# umul charptr
-	saa 01
-	jpl i [.word cptr_add ]
-	stt ,b -30
-	stx ,b -29
 	ldx ,b -7		# opltype oreg
 	lda ,x 0		# umul
 	aaa -(01)
@@ -102,6 +95,13 @@ L258:
 	ldx ,x 2	# umul charptr
 	stt ,b -15
 	stx ,b -14
+	ldx ,b -7		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -30
+	stx ,b -29
 	ldt ,b -7		# opltype oreg
 	ldd ,b -30
 	copy st dx
@@ -115,13 +115,6 @@ L258:
 L263:
 	stz ,b -16		# 0->mem int
 L265:
-	ldx ,b -7		# opltype oreg
-	ldt ,x 1
-	ldx ,x 2	# umul charptr
-	saa 01
-	jpl i [.word cptr_add ]
-	stt ,b -32
-	stx ,b -31
 	ldx ,b -7		# opltype oreg
 	lda ,x 0		# umul
 	aaa -(01)
@@ -137,6 +130,13 @@ L260:
 	ldx ,x 2	# umul charptr
 	stt ,b -18
 	stx ,b -17
+	ldx ,b -7		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -32
+	stx ,b -31
 	ldt ,b -7		# opltype oreg
 	ldd ,b -32
 	copy st dx
@@ -150,13 +150,6 @@ L260:
 L267:
 	stz ,b -19		# 0->mem int
 L269:
-	ldx ,b -7		# opltype oreg
-	ldt ,x 1
-	ldx ,x 2	# umul charptr
-	saa 01
-	jpl i [.word cptr_add ]
-	stt ,b -34
-	stx ,b -33
 	ldx ,b -7		# opltype oreg
 	lda ,x 0		# umul
 	aaa -(01)
@@ -172,6 +165,13 @@ L262:
 	ldx ,x 2	# umul charptr
 	stt ,b -21
 	stx ,b -20
+	ldx ,b -7		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -34
+	stx ,b -33
 	ldt ,b -7		# opltype oreg
 	ldd ,b -34
 	copy st dx
@@ -185,13 +185,6 @@ L262:
 L271:
 	stz ,b -22		# 0->mem int
 L273:
-	ldx ,b -7		# opltype oreg
-	ldt ,x 1
-	ldx ,x 2	# umul charptr
-	saa 01
-	jpl i [.word cptr_add ]
-	stt ,b -36
-	stx ,b -35
 	ldx ,b -7		# opltype oreg
 	lda ,x 0		# umul
 	aaa -(01)
@@ -207,6 +200,13 @@ L264:
 	ldx ,x 2	# umul charptr
 	stt ,b -24
 	stx ,b -23
+	ldx ,b -7		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -36
+	stx ,b -35
 	ldt ,b -7		# opltype oreg
 	ldd ,b -36
 	copy st dx

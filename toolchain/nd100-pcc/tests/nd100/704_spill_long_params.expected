@@ -54,12 +54,12 @@ L260:
 	ldx ,b 5
 	radd sx dd
 	radd adc st da
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -128
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	# reg-mem long
 	ldd ,b 2
 	ldt [.word 01]
@@ -107,7 +107,6 @@ L276:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L259 ]
 L265:
-	ldd ,b -3
 	copy sb da
 	aaa -128
 	sta ,b -3

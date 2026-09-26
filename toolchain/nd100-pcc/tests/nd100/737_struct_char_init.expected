@@ -56,13 +56,51 @@ L263:
 L259:
 L260:
 	copy sb da
-	aaa -(024)
+	aaa -(012)
 	sta ,b -20
 	jpl i [.word _ttychars]
-	copy sb da
-	aaa -(024)
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
 	lbyt
 	copy sa dt
 	saa 0177		# opltype char con
@@ -74,10 +112,45 @@ L262:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L261 ]
 L265:
-	copy sb da
-	aaa -(024)
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	lbyt
 	copy sa dt
@@ -90,11 +163,43 @@ L264:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L261 ]
 L267:
-	copy sb da
-	aaa -(024)
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	lbyt
 	copy sa dt
@@ -107,12 +212,41 @@ L266:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L261 ]
 L269:
-	copy sb da
-	aaa -(024)
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	lbyt
 	copy sa dt
@@ -125,13 +259,39 @@ L268:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L261 ]
 L271:
-	copy sb da
-	aaa -(024)
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	lbyt
 	copy sa dt
@@ -144,14 +304,37 @@ L270:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L261 ]
 L273:
-	copy sb da
-	aaa -(024)
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	lbyt
 	copy sa dt
@@ -164,15 +347,35 @@ L272:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L261 ]
 L275:
-	copy sb da
-	aaa -(024)
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	lbyt
 	copy sa dt
@@ -185,16 +388,33 @@ L274:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L261 ]
 L277:
-	copy sb da
-	aaa -(024)
 	rclr dx
-	copy sa dt
+	copy sb dt
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
 	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
+	rinc dx
+	rdcr dt
 	rinc dx
 	lbyt
 	copy sa dd

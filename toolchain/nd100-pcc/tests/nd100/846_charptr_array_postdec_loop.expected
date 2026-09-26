@@ -73,10 +73,8 @@ L272:
 	copy sa dx
 	ldt ,x 0
 	ldx ,x 1	# umul charptr
-	saa 01
-	jpl i [.word cptr_sub ]
-	stt ,b -12
-	stx ,b -11
+	stt ,b -8
+	stx ,b -7
 	lda [.word _colp]		# opltype
 	ldt i [.word _ncol]		# opltype name
 	sht zin 01
@@ -84,8 +82,10 @@ L272:
 	copy sa dx
 	ldt ,x 0
 	ldx ,x 1	# umul charptr
-	stt ,b -8
-	stx ,b -7
+	saa 01
+	jpl i [.word cptr_sub ]
+	stt ,b -12
+	stx ,b -11
 	lda [.word _colp]		# opltype
 	ldt i [.word _ncol]		# opltype name
 	sht zin 01

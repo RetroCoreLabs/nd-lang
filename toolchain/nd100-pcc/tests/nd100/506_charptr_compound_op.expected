@@ -1,10 +1,10 @@
 	.text
 	.globl _main
 _main:
-	ldt [.word 046 ]
+	ldt [.word 045 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 046
+	.word 045
 	jmp L252
 L255:
 L251:
@@ -22,6 +22,8 @@ L252:
 	stx ,b -9
 	ldd ,b -10
 	std ,b -8
+	ldd ,b -8
+	std ,b -12
 	ldt ,b -8
 	ldx ,b -7
 	lbyt
@@ -31,8 +33,6 @@ L252:
 	lda [.word 0377]
 	rand sa dt
 	stt ,b -21		# reg-mem int 
-	ldd ,b -8
-	std ,b -12
 	ldt ,b -12
 	ldx ,b -11
 	lda ,b -21		# opltype oreg
@@ -60,6 +60,8 @@ L257:
 	jpl i [.word cptr_add ]
 	stt ,b -8
 	stx ,b -7
+	ldd ,b -8
+	std ,b -16
 	ldt ,b -8
 	ldx ,b -7
 	lbyt
@@ -69,8 +71,6 @@ L257:
 	lda [.word 0377]
 	rand sa dt
 	stt ,b -23		# reg-mem int 
-	ldd ,b -8
-	std ,b -16
 	ldt ,b -16
 	ldx ,b -15
 	lda ,b -23		# opltype oreg
@@ -98,6 +98,8 @@ L259:
 	jpl i [.word cptr_add ]
 	stt ,b -8
 	stx ,b -7
+	ldd ,b -8
+	std ,b -20
 	ldt ,b -8
 	ldx ,b -7
 	lbyt
@@ -107,8 +109,6 @@ L259:
 	lda [.word 0377]
 	rand sa dt
 	stt ,b -24		# reg-mem int 
-	ldd ,b -8
-	std ,b -20
 	ldt ,b -20
 	ldx ,b -19
 	lda ,b -24		# opltype oreg
@@ -136,6 +136,8 @@ L261:
 	jpl i [.word cptr_add ]
 	stt ,b -8
 	stx ,b -7
+	ldd ,b -8
+	std ,b -28
 	ldt ,b -8
 	ldx ,b -7
 	lbyt
@@ -147,12 +149,10 @@ L260:
 	rexo sa dt	# opsimp
 	lda [.word 0377]
 	rand sa dt
-	stt ,b -27		# reg-mem int 
-	ldd ,b -8
-	std ,b -30
-	ldt ,b -30
-	ldx ,b -29
-	lda ,b -27		# opltype oreg
+	stt ,b -29		# reg-mem int 
+	ldt ,b -28
+	ldx ,b -27
+	lda ,b -29		# opltype oreg
 	sbyt
 	ldt i [.word _data+01]		# opltype name
 	lda [.word 01673]		# opltype

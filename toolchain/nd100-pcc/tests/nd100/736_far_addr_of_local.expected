@@ -76,10 +76,12 @@ _test_addr:
 L283:
 L279:
 L280:
+	sta ,b -4
 	copy sb da
 	aaa -122
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	saa 052		# opltype char con
 	sta ,b -3
 	copy sb da

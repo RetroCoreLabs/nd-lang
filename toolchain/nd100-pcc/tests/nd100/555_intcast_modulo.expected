@@ -123,6 +123,8 @@ L252:
 	lda ,b -10		# opltype oreg
 	ldt ,b -9		# opltype oreg
 	rsub st da	# opsimp
+	sat 03		# opltype char con
+	rand st da	# opsimp
 	sat 01		# opltype char con
 	skp da ueq st
 	jmp i [.word L257 ]
@@ -135,6 +137,8 @@ L257:
 	lda ,b -11		# opltype oreg
 	ldt ,b -9		# opltype oreg
 	rsub st da	# opsimp
+	sat 03		# opltype char con
+	rand st da	# opsimp
 	sat 02		# opltype char con
 	skp da ueq st
 	jmp i [.word L259 ]
@@ -147,6 +151,8 @@ L259:
 	lda ,b -12		# opltype oreg
 	ldt ,b -9		# opltype oreg
 	rsub st da	# opsimp
+	sat 03		# opltype char con
+	rand st da	# opsimp
 	sat 03		# opltype char con
 	skp da ueq st
 	jmp i [.word L261 ]
@@ -169,6 +175,8 @@ L263:
 	lda ,b -14		# opltype oreg
 	ldt ,b -9		# opltype oreg
 	rsub st da	# opsimp
+	sat 03		# opltype char con
+	rand st da	# opsimp
 	sat 01		# opltype char con
 	skp da ueq st
 	jmp i [.word L265 ]

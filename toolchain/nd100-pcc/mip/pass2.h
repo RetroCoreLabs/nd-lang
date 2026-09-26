@@ -235,6 +235,11 @@ void adrput(FILE *, NODE *);
 extern char expand_mnem[16];
 extern int expand_mnem_pos;
 #endif
+#ifdef EXPAND_MNEM_DEFER
+extern int expand_pend_pos;
+extern int expand_line_out;
+void expand_flush(void);
+#endif
 void comperr(char *str, ...);
 void genregs(NODE *p);
 void ngenregs(struct p2env *);

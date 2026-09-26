@@ -10,13 +10,14 @@ _test_multi_long:
 L255:
 L251:
 L252:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177576]
 	jmp L254
 L254:
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L257:
 	ldt ,b -3
 	sta ,b -4
@@ -77,74 +78,74 @@ L259:
 	lda [.word 01]
 	jmp L268
 L268:
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -123
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	# reg-mem long
 	lda [.word 01 ]
 	copy sa dd
 	lda [.word 02]
 	jmp L270
 L270:
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -125
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	# reg-mem long
 	lda [.word 01 ]
 	copy sa dd
 	lda [.word 01]
 	jmp L272
 L272:
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -123
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	# reg-mem long
 	lda [.word 02 ]
 	copy sa dd
 	lda [.word 02]
 	jmp L274
 L274:
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -125
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	# reg-mem long
 	lda [.word 03 ]
 	copy sa dd
 	lda [.word 03]
 	jmp L276
 L276:
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -127
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	# reg-mem long
 	lda [.word 04 ]
 	copy sa dd
 	lda [.word 04]
 	jmp L278
 L278:
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177577]
 	jmp L280
 L280:
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	# reg-mem long
 	ldt ,b -3
 	sta ,b -4
@@ -246,7 +247,6 @@ L304:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L253 ]
 L267:
-	ldd ,b -3
 	copy sb da
 	aaa -123
 	sta ,b -3
@@ -269,7 +269,6 @@ L308:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L253 ]
 L269:
-	ldd ,b -3
 	copy sb da
 	aaa -125
 	sta ,b -3
@@ -292,7 +291,6 @@ L312:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L253 ]
 L271:
-	ldd ,b -3
 	copy sb da
 	aaa -127
 	sta ,b -3
@@ -315,7 +313,6 @@ L316:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L253 ]
 L273:
-	ldd ,b -3
 	copy sb da
 	add [.word 0177577]
 	jmp L318
@@ -381,13 +378,14 @@ L330:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L253 ]
 L279:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177575]
 	jmp L332
 L332:
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	jmp i [.word L253 ]
 L253:
 	lda ,b -3

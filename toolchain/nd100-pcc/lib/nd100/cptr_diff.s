@@ -23,7 +23,7 @@
 	.globl cptr_diff
 cptr_diff:
 	# save right.X to stack scratch
-	copy sd da		# temporarily save D (right.X) — but this clobbers A (right.T)
+	copy sd da		# temporarily save D (right.X) -- but this clobbers A (right.T)
 	# Ugh, can't save D without clobbering A.
 	# Different approach: compute byte addresses separately.
 	#

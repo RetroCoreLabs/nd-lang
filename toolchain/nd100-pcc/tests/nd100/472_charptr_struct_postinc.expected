@@ -11,13 +11,6 @@ L253:
 L249:
 L250:
 	ldx ,b 2		# opltype oreg
-	ldt ,x 1
-	ldx ,x 2	# umul charptr
-	saa 01
-	jpl i [.word cptr_add ]
-	stt ,b -12
-	stx ,b -11
-	ldx ,b 2		# opltype oreg
 	lda ,x 0		# umul
 	aaa -(01)
 	ldx ,b 2		# opltype oreg
@@ -32,6 +25,13 @@ L252:
 	ldx ,x 2	# umul charptr
 	stt ,b -8
 	stx ,b -7
+	ldx ,b 2		# opltype oreg
+	ldt ,x 1
+	ldx ,x 2	# umul charptr
+	saa 01
+	jpl i [.word cptr_add ]
+	stt ,b -12
+	stx ,b -11
 	ldt ,b 2		# opltype oreg
 	ldd ,b -12
 	copy st dx

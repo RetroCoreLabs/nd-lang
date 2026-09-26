@@ -180,6 +180,15 @@ struct optab table[] = {
  */
 { SCONV,	INAREG,
 	SAREG,	TWORD,
+	SAREG,	TCHAR,
+		NEEDS(NREG(A,1), NEVER(RegD)),	RLEFT,
+		"	ldZA [.word 0377]\n"
+		"	rand sZA dZD\n"
+		"	bskp zro 070 dZD\n"	/* signed char: bit 7 set -> -256 */
+		"	  radd cm1 sZA dZD\n", },
+
+{ SCONV,	INAREG,
+	SAREG,	TWORD,
 	SAREG,	TCHAR|TUCHAR,
 		NEEDS(NREG(A,1), NEVER(RegD)),	RLEFT,
 		"	ldZA [.word 0377]\n"
@@ -218,6 +227,16 @@ struct optab table[] = {
 /* @doc long in memory to char (load LSW, mask to byte)
  * @example char c = (char)stack_long;
  */
+{ SCONV,	INAREG,
+	SOREG,	TLONG|TULONG,
+	SAREG,	TCHAR,
+		NEEDS(NREG(A,2), NEVER(RegD)),	RESC1,
+		"Zf\tldZA UL\n"
+		"	ldZa [.word 0377]\n"	/* Bug #121: literal mask, not sign-extended saa */
+		"	rand sZa dZA\n"
+		"	bskp zro 070 dZA\n"	/* signed char: bit 7 set -> -256 */
+		"	  radd cm1 sZa dZA\n", },
+
 { SCONV,	INAREG,
 	SOREG,	TLONG|TULONG,
 	SAREG,	TCHAR|TUCHAR,
@@ -798,10 +817,14 @@ struct optab table[] = {
 
 /* @doc store char register to stack variable (B-relative)
  * @example char c = expr;
+ * RHS accepts TWORD for promoted char TEMPs (extract_to_temp); a
+ * frame char owns a full word.  Without it the store fell through
+ * to the ZS byte-pointer template, which assumes TX holds the
+ * address and stored through stale T:X.
  */
 { ASSIGN,	FOREFF|INAREG,
 	SSOREG,	TCHAR|TUCHAR,
-	SAREG,	TCHAR|TUCHAR,
+	SAREG,	TCHAR|TUCHAR|TWORD,
 		NEEDS(NOLEFT(RegA), NOLEFT(RegD), NOLEFT(RegT), NOLEFT(RegX),
 		    NOLEFT(RegAD), NOLEFT(RegADT), NOLEFT(RegTX),
 		    NORIGHT(RegD)),	RDEST,
@@ -1497,6 +1520,24 @@ struct optab table[] = {
  * Input: AD = dividend (A=MSW, D=LSW), TX = divisor (T=MSW, X=LSW)
  * Output: AD = result (A=MSW, D=LSW)
  */
+/* @doc unsigned long modulo via __ulrem helper (AD = AD % TX)
+ * @example unsigned long r = u1 % u2;
+ */
+{ MOD,	INBREG,
+	SBREG,	TULONG,
+	SBREG,	TULONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RLEFT,
+		"	jpl i [.word __ulrem ]\n", },
+
+/* @doc unsigned long division via __uldiv helper (AD = AD / TX)
+ * @example unsigned long q = u1 / u2;
+ */
+{ DIV,	INBREG,
+	SBREG,	TULONG,
+	SBREG,	TULONG,
+		NEEDS(NLEFT(RegAD), NRIGHT(RegTX)),	RLEFT,
+		"	jpl i [.word __uldiv ]\n", },
+
 /* @doc long modulo via __lrem helper (AD = AD % TX)
  * @example long r = l1 % l2;
  */
@@ -1530,6 +1571,8 @@ struct optab table[] = {
 
 /* @doc signed char dereference via LBYT + sign extension
  * @example char c = *cp;
+ * LBYT leaves the byte in A (NRES(RegA)); extend A there: bit 7 set
+ * -> A += ~0377 (A - 256).  The mask goes to the second scratch reg.
  */
 { UMUL,	INAREG,
 	SBREG,	TPTRTO|TCHAR,
@@ -1538,8 +1581,8 @@ struct optab table[] = {
 		    NSL(A), NEVER(RegA), NEVER(RegD), NLEFT(RegTX)), RESC1,
 		"ZR\n"
 		"	ldZa [.word 0377]\n"	/* Bug #121: literal mask, not sign-extended saa */
-		"	bskp zro 070 A1\n"
-		"	  radd cm1 sZa dZA\n", },
+		"	bskp zro 070 da\n"
+		"	  radd cm1 sZa da\n", },
 
 /* @doc word pointer dereference (load from OREG)
  * @example int x = *p;

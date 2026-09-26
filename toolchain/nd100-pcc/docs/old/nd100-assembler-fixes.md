@@ -2768,3 +2768,189 @@ one function, struct return, and pass-by-value of char structs verified.
 Regenerated 737_struct_char_init.
 
 **Full suite:** 816 tests: 816 PASS, 0 FAIL, 0 XFAIL (compile and run levels)
+
+## Fixes #132-#138: char element access COLORMAP crashes and wrong results (Sep 22, 2026)
+
+Reported by the BSD 2.11 port as port bugs #106 and #107 (rogue: 12 of 22
+files stopped with "cannot color graph - COLORMAP() bug?"). A generated sweep
+of 9702 char-access programs (13 bases x 34 index forms x 22 operations, each
+run on nd100x and compared with host gcc) then found the rest. All fixes are in
+arch/nd100/local.c classb_reduce() and its helpers unless stated.
+
+**Fix #132 (port #106): char * plus an int read through a global pointer.**
+`q + *ip`, `w->y[w->cy][w->cx]` (curses winch()). Level 1 moves the int
+operand to a TEMP only if has_indirect_access() finds a nested UMUL; a pointer
+held in a global is UMUL(NAME ptr) with no inner UMUL, so it stayed inline, its
+address needed X while the char * was live in TX. New has_global_ptr_deref()
+added to the Level 1 condition. Tests 848, 849, 850.
+
+**Fix #133 (port #107): value wider than char stored at desc[n+1].**
+The address sits in TX while the RHS is masked to char; a variable-plus-constant
+index is not moved by Level 1 and the pass2 spill loop does not converge. New
+Level 7: for ASSIGN of char through a char * PLUS/MINUS with a non-constant
+RHS, move the int index to a TEMP (char_index_needs_temp()). Plain variable
+reads and global-array-plus-constant (E[j+24], folds into the address) are left
+alone. Tests 851, 852, 853.
+
+**Fix #134: extracted index ran before a && || ?: test.** spill_to_temp()
+emitted the TEMP assignment via ecomp() ahead of the whole statement, so in
+`if (c && q[i++ + j])` the i++ ran when c was 0, and in `gp && q[gp->x]` the
+member was read before the NULL test. Now uses the COMOP(ASSIGN(TEMP, e), TEMP)
+form (already used for loop conditions) when e has side effects or reads through
+a pointer that is not the frame pointer; comops()/andorbr() keep it in its
+branch. Regenerated the .expected of 51 tests whose code order changed (all
+run-level PASS before and after). Tests 854, 855.
+
+**Fix #135: char * plus a function call.** `q[f()]`: the char * was loaded
+into TX first and could not stay live across the call. Level 1 also moves an
+int operand containing a call (has_funccall()). Test 856.
+
+**Fix #136: char element indexed by a char variable, and += ++ -- on it.**
+`gb[cc] = v`: reading cc is a byte load that needs TX itself. Level 7 treats a
+SCONV of a char operand as needing a TEMP; `gb[cc] += 2` reaches Level 7 as the
+expanded ASSIGN. An index already extracted by Level 1 (COMOP ... TEMP) is not
+extracted twice. Test 857.
+
+**Fix #137: lib/nd100/cptr_add.s wrong for negative amounts (wrong code).**
+`q[-i]`, `gb[-i+8]`: cptr_add halved delta = X + A with a logical shift
+(sha zin -1), assuming delta >= 0, so a negative amount gave a huge positive
+word offset. cptr_add and cptr_sub now split the amount into h = A >> 1
+(arithmetic) and b = A & 1 and carry X +/- b separately, which is correct for
+every signed 16-bit amount and cannot overflow (cptr_sub previously overflowed
+for A = -32768). Tests 858, 859 (859 sweeps offsets -60..60 from even and odd
+starts; it fails with the old cptr_add). Test 555 compared byte-address
+remainders with plain subtraction and only passed while `data` sat at a byte
+address = 0 or 1 mod 4; the longer runtime moved it, so 555 now compares modulo 4.
+NOTE: the BSD port has its own copies of this routine
+(usr/src/lib/libc/nd100/crt/cptr_add.s, usr/src/sys/nd100/mch_csv.s) and
+nd100-libc builds its own crt/cptr_add.o; those are not changed by this fix.
+
+**Fix #138: index inside a nested char * PLUS.** `*(q + X + 1)` is
+UMUL(PLUS(PLUS(q, X), 1)); Level 7 now walks down the char * PLUS/MINUS chain
+to find X (-i, a char variable, (int) of a long). Test 860.
+
+**Fix #139: struct char-array address taken for an int index.** The address
+of a char array member is PCONV(PTR ARY char, ...), which needs_classb() does
+not count as a char pointer, so Level 1 and Level 7 treated it as the int
+operand and moved it into a word TEMP, losing the byte offset (a regression of
+#133/#135, found by the rerun sweep: ls.arr[i+j] = v stored into the wrong
+byte). Both levels now require ISINTEGER() on the operand they move. Test 861.
+
+**Fix #140: local char-aligned struct placed at twice its frame offset
+(wrong code, also in the Jul 2026 compiler).** offcon() gives a BYTE offset for
+a pointer to a char-aligned struct (Bug #126), but a local's address
+B - off was used as B - off WORDS, so the struct sat twice as far down as
+oalloc() allocated it, on top of the pass2 spill slots (ls.c was overwritten).
+Three parts: (1) the Bug #126 PCONV handler now also rewrites
+PCONV(MINUS(B, boff)) into char-pointer arithmetic, like the PLUS case;
+(2) myp2tree() halves the ICON of B +/- off when the node is still typed as a
+1-word pointer to a char-aligned struct (&local, word struct copy); AUTOs are
+word aligned (oalloc() under WORD_ADDRESSED), so off is even for a whole struct;
+(3) the Fix #127 STASG test accepts the frame form MINUS(PCONV(B), boff) and
+uses the byte loop when boff is odd. Tests 862 (and 861 check 3).
+Regenerated .expected: 244, 251, 737, 824, 825 (all run-level PASS).
+
+**Fix #141: copy of an odd-size char-aligned struct dropped the last byte
+(wrong code, also in the Jul 2026 compiler).** The word-copy zzzcodes
+(Zn ZU Zk ZV ZW ZP ZO, arch/nd100/local2.c) used size_in_bytes / 2 words. They
+now round up, which is right for a whole object (its last word's low byte is
+padding). A nested odd-size struct at offset 0 (gh.x with gh.tail next) would
+then overwrite the next member, so clocal STASG uses the byte loop for an odd
+size unless the destination is a whole named object of that struct type
+(is_whole_named_struct(); this also covers the struct-return temp cftnod, whose
+address cannot be made a char pointer there). Test 863.
+
+**Fix #142: char-aligned struct copy from a source at an odd byte offset.**
+gI = L.ch with L.ch at byte 3 of a local: Fix #127 checked only the
+destination's offset. The same alignment test (charaddr_needs_bytecopy()) is
+now applied to &src. Test 862 (copies()).
+
+**Fix #143: COMOP from a TEMP split left in the tree after comops() (a
+regression of #134).** rmcops() (the ?: branches) and fixbranch() build new
+nodes after comops() has already run on the statement, and clocal() on those
+nodes can now add a COMOP (spill_to_temp() in COMOP form). It reached rmcops()
+("compiler error: COMOP error", curses mvinch(): e == -1 ? -1 : w->y[w->cy][w->cx])
+or pass2 ("op 66 slipped through", rogue init.c: if (!(*str)) *str = f();).
+cc/ccom/trees.c now runs comops() on the ASSIGN built in each ?: branch and on
+the test built in fixbranch(), which emits the COMOP left side at that point,
+inside the branch. Found when rogue was rechecked: 11 of its files stopped this
+way. Test 864 (fails with the old trees.c).
+
+**Fix #144: no second TEMP split of an already split value.**
+extract_to_temp_at() now returns at once for COMOP(ASSIGN(TEMP, e), TEMP); a
+second level used to wrap it in another COMOP and TEMP copy. Regenerated the
+.expected of 33 tests (all run-level PASS before and after; 2% less code there).
+
+**Fix #145: instruction with a far B-relative operand ran twice, the first
+time on the wrong operand (wrong code, also in HEAD bfa9f06 and the Jul 2026
+compiler).** Found while checking port report pcc-bug-b-relative-overflow.md.
+In a frame over 127 words a local beyond the near zone is reached through
+B[-3]. adrput() and upput() (arch/nd100/local2.c) were called after expand()
+had already printed the mnemonic, so they completed it as "<op> ,b -3" (that
+instruction EXECUTES), then computed the address and repeated the instruction
+indirectly. That is harmless for loads, and for sta it saves A on purpose; for
+"mpy AL" it multiplied A by the scratch slot first: a[i] = i * 3 + k stored
+garbage. expand() (mip/match.c) now holds the text of the current template
+line when EXPAND_MNEM_DEFER is defined (only arch/nd100/macdefs.h), and
+everything that prints calls expand_flush() first. far_before_mnem() in
+local2.c emits "sta ,b -4 / copy sb da / add off / sta ,b -3 / lda ,b -4"
+before the held mnemonic and then "<op> i ,b -3", so every instruction sees
+the registers as the template left them. When a Z code has already printed
+part of the line the older sequence is still used; far_after_check() stops
+the compile (comperr) if that ever happens for anything but a load or store.
+Two faults of that older sequence are fixed as well: stt/stx/stz (also in
+emit_b_op()) lost A to the address computation, which is now kept in B[-5];
+and "stf ,b -3" saved T,A,D over B[-1] (the frame size NNN read by the
+runtime helpers), now saved at B[-5..-3]. Other WORD_ADDRESSED targets do not
+define EXPAND_MNEM_DEFER and are unchanged. Test 866 (fails with the old
+compiler). Regenerated .expected of 49 large-frame tests, plus 8 for the B[-5]
+save: every difference against the old compiler is inside a far-operand
+sequence or a label number (checked for all tests). Far-operand sweep:
+168 cases (int, unsigned, long, char x 10 operators x 5 operand forms), host
+gcc results: 168/168; the old compiler fails 11.
+
+**Fix #146: store of an int-typed value into a local char went through stale
+T:X (wrong code, also in HEAD bfa9f06 and the Jul 2026 compiler).** Found by
+the far-operand sweep; the frame size does not matter. A char value held in a
+TEMP is promoted to int (extract_to_temp_at()), so the assignment is
+ASSIGN(char OREG B-N, int reg). The "reg-mem char" template (arch/nd100/
+table.c) accepted only a char-typed right side, so matching fell through to
+the ZS byte-pointer template, which assumes the address is in T:X; for a
+B-relative local nothing loads T:X, SBYT stored the byte through stale
+registers and the local kept its old value (c = x >> 8, flsbuf pattern). The
+template now also accepts TWORD, as the Zc and ZS templates already do; a
+frame char owns a full word. Test 867 (fails with the old compiler).
+Regenerated .expected: 462, 463 (their old expected held the faulty SBYT).
+
+**Fix #147: unsigned long / and % (wrong code / link failure, also in HEAD
+bfa9f06 and the Jul 2026 compiler).** unsigned long / used the signed helper
+__ldiv, which takes the absolute value of each operand, so any value of 2^31
+or more gave a wrong quotient. unsigned long % was rewritten in clocal()
+(arch/nd100/local.c) into a call of "ulmod", which is defined nowhere: the
+link failed, and two such operations in one function crashed ccom ("major
+internal compiler error"). lib/nd100/__ldiv.s now also provides __uldiv and
+__ulrem (__dm_mode bit1 = unsigned, which skips the sign handling), and the
+divide loop keeps the bit shifted out of rem_hi (scratch +9): with a divisor
+of 2^31 or more, rem << 1 can pass 2^32, and then it is above any divisor.
+arch/nd100/table.c selects __ulrem/__uldiv for TULONG; the ulmod rewrite is
+removed. Test 868 (the old compiler fails to link it). A 456-pair sweep
+(unsigned edge values 0..2^32-1, 60 random pairs, signed pairs) matches host
+gcc on the emulator.
+
+**Fix #148: explicit signed char (also in HEAD bfa9f06 and the Jul 2026
+compiler).** The tree is compiled with -xuchar, so only an explicit
+"signed char" reaches these paths, and all of them were wrong:
+(1) the signed char dereference template (arch/nd100/table.c) emitted
+"bskp zro 070 A1", which prints "bskp zro 070 t" and does not assemble, and
+it sign-extended the result register while LBYT leaves the byte in A; it now
+tests and extends A ("bskp zro 070 da / radd cm1 sZa da").
+(2) The global char load ZT (arch/nd100/local2.c) zero-extended: it now uses
+"sha -010" (arithmetic, bit 15 is copied; nd100x cpu_documentation.md, SHA)
+instead of "sha zin -010" for a whole variable, and "sha 010 / sha -010"
+after LBYT for an array element, when the type is CHAR.
+(3) SCONV int -> char and (long in memory) -> char only masked with 0377, so a
+frame signed char (a full word read without extension) held 214 for -42; new
+TCHAR-only templates mask and then add ~0377 when bit 7 is set.
+Also replaced the non-ASCII characters (em dash, arrow) in comments of
+arch/nd100/local.c, arch/nd100/local2.c and lib/nd100/cptr_diff.s.
+Test 869 (the old compiler's output does not assemble).

@@ -26,13 +26,14 @@ _spill_fn:
 L263:
 L259:
 L260:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177565]
 	jmp L262
 L262:
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L265:
 	ldt ,b -3
 	sta ,b -4
@@ -100,14 +101,14 @@ L267:
 	lda [.word 01]
 	jmp L280
 L280:
-	std ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177566]
 	jmp L282
 L282:
-	sta ,b -5
-	ldd ,b -3
-	std i ,b -5
+	sta ,b -3
+	lda ,b -4
+	std i ,b -3
 	# reg-mem long
 	lda ,b -3
 	copy sb da
@@ -135,7 +136,6 @@ L288:
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
-	ldd ,b -3
 	copy sb da
 	add [.word 0177566]
 	jmp L290
@@ -217,13 +217,14 @@ L310:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L261 ]
 L273:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	add [.word 0177564]
 	jmp L312
 L312:
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	jmp i [.word L261 ]
 L261:
 	lda ,b -3

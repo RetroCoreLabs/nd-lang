@@ -10,15 +10,18 @@ _test_loops:
 L253:
 L249:
 L250:
+	sta ,b -4
 	copy sb da
 	aaa -122
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	sta ,b -4
-	stz i ,b -4		# 0->mem int
-	stz ,b -3
 	copy sb da
 	aaa -123
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L255:
 	ldt ,b -3
 	sta ,b -4
@@ -79,15 +82,18 @@ L254:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L251 ]
 L259:
+	sta ,b -4
 	copy sb da
 	aaa -121
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	sta ,b -4
-	stz i ,b -4		# 0->mem int
-	stz ,b -3
 	copy sb da
 	aaa -123
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L261:
 	ldt ,b -3
 	sta ,b -4
@@ -101,11 +107,12 @@ L261:
 	jmp i [.word L263 ]
 	jmp L256
 L256:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -124
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L265:
 	ldt ,b -3
 	sta ,b -4
@@ -187,11 +194,12 @@ L269:
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -125
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L271:
 	ldt ,b -3
 	sta ,b -4
@@ -252,10 +260,12 @@ L264:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L251 ]
 L275:
+	sta ,b -4
 	copy sb da
 	aaa -121
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 	lda [.word 01750]		# opltype
 	sta ,b -3
 	copy sb da
@@ -263,11 +273,12 @@ L275:
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -123
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L277:
 	ldt ,b -3
 	sta ,b -4

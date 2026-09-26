@@ -56,11 +56,12 @@ L262:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L267 ]
 L265:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -123
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L267:
 	ldt ,b -3
 	sta ,b -4
@@ -163,11 +164,12 @@ L272:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L281 ]
 L279:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -123
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L273:
 L277:
 L281:
@@ -228,11 +230,12 @@ L278:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L287 ]
 L285:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -123
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L287:
 	ldt ,b -3
 	sta ,b -4
@@ -294,11 +297,12 @@ L282:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L293 ]
 L291:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -123
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L293:
 	ldt ,b -3
 	sta ,b -4
@@ -348,11 +352,12 @@ L288:
 	sta i ,b -4		# reg-mem int 
 	jmp i [.word L299 ]
 L297:
-	stz ,b -3
+	sta ,b -4
 	copy sb da
 	aaa -123
-	sta ,b -4
-	stz i ,b -4		# 0->mem int
+	sta ,b -3
+	lda ,b -4
+	stz i ,b -3		# 0->mem int
 L299:
 	ldt ,b -3
 	sta ,b -4
