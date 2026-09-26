@@ -3057,3 +3057,12 @@ with a compiler error on it). arch/nd100/local2.c now defines storemod()
 is. Suite code 113 instructions smaller; 95 .expected regenerated (mostly
 "# umul" -> "# opltype oreg" comments). Test 876. The random expression
 sweep is now 600/600.
+
+**Fix #158: deferspecial() missed a register pair that contains the
+register (wrong code, regression of #152).** needsreg() compared register
+numbers only, so an operand that needs NLEFT(AD) (long to char conversion)
+did not count as needing A: guc1 / (cmp | (char)gul1) moved the dividend into
+A early and the conversion through AD overwrote it. It now also uses
+interferes() (generated from ROVERLAP). Test 877; its checks 4 and 6 are
+also wrong in HEAD bfa9f06 and the Jul 2026 compiler. Random expression
+sweep 2400/2400 (2200 programs normal frame, 200 with a 150-word pad).

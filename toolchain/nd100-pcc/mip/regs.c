@@ -1003,7 +1003,8 @@ setxarg(NODE *p)
 
 /*
  * Does evaluating tree p need physical register reg (a template that
- * names it in NLEFT/NRIGHT/NRES/NEVER, or a call)?
+ * names it, or a register overlapping it, in NLEFT/NRIGHT/NRES/NEVER,
+ * or a call)?
  */
 static int
 needsreg(NODE *p, int reg)
@@ -1020,7 +1021,9 @@ needsreg(NODE *p, int reg)
 		for (w = q->needs; w && *w; w += NEEDADD(w[0])) {
 			switch ((int)w[0]) {
 			case cNL: case cNR: case cNRES: case cNEVER:
-				if ((int)w[1] == reg)
+				/* also a pair that contains reg (AD has A) */
+				if ((int)w[1] == reg ||
+				    interferes((int)w[1], reg))
 					return 1;
 			}
 		}
