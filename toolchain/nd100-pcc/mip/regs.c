@@ -1001,6 +1001,72 @@ setxarg(NODE *p)
  * Moves to special regs are scheduled after the evaluation of both legs.
  */
 
+/*
+ * Does evaluating tree p need physical register reg (a template that
+ * names it in NLEFT/NRIGHT/NRES/NEVER, or a call)?
+ */
+static int
+needsreg(NODE *p, int reg)
+{
+	struct optab *q;
+	char *w;
+
+	if (p == NULL)
+		return 0;
+	if (callop(p->n_op))
+		return 1;
+	if (p->n_su != -1 && TBLIDX(p->n_su) != 0) {
+		q = &table[TBLIDX(p->n_su)];
+		for (w = q->needs; w && *w; w += NEEDADD(w[0])) {
+			switch ((int)w[0]) {
+			case cNL: case cNR: case cNRES: case cNEVER:
+				if ((int)w[1] == reg)
+					return 1;
+			}
+		}
+	}
+	switch (optype(p->n_op)) {
+	case BITYPE:
+		if (needsreg(p->n_right, reg))
+			return 1;
+		/* FALLTHROUGH */
+	case UTYPE:
+		return needsreg(p->n_left, reg);
+	}
+	return 0;
+}
+
+/*
+ * An RLEFT (isleft) or RRIGHT operand that must be in a special
+ * register (NLEFT/NRIGHT) is normally moved there as soon as it is
+ * computed, and stays there while the other leg is evaluated.  If the
+ * other leg needs that register too it would be overwritten:
+ * (a*b)*(c*d) and (a^b)%(c%d) lost the left value in A.  Then the move
+ * is deferred until both legs are done (gencode() in reader.c) and the
+ * operand's own temp is what stays live (insnwalk()).
+ */
+int
+deferspecial(NODE *p, int isleft)
+{
+	struct optab *q;
+	NODE *other;
+	char *w;
+
+	if (optype(p->n_op) != BITYPE || p->n_su == -1)
+		return 0;
+	q = &table[TBLIDX(p->n_su)];
+	if ((q->rewrite & (isleft ? RLEFT : RRIGHT)) == 0)
+		return 0;
+	if ((w = hasneed(q->needs, isleft ? cNL : cNR)) == NULL)
+		return 0;
+	/* the other leg is the one evaluated second */
+	if (isleft)
+		other = (p->n_su & DORIGHT) ? NULL : p->n_right;
+	else
+		other = (p->n_su & DORIGHT) ? p->n_left : NULL;
+	return needsreg(other, (int)w[1]);
+}
+
 static void
 insnwalk(NODE *p)
 {
@@ -1151,13 +1217,20 @@ insnwalk(NODE *p)
 		if (lr && rr)
 			AddEdge(lr, rr);
 	} else if (q->rewrite & RLEFT) {
+		/* see deferspecial() */
 		if (lr && rv)
-			moveadd(rv, lr), lrv = rv;
-		if (rv && rp)
+			moveadd(rv, lr), lrv = deferspecial(p, 1) ? NULL : rv;
+		/*
+		 * The right operand must not share the result (= left)
+		 * register, which the left is moved into early.  With a
+		 * deferred move the right is moved away first.
+		 */
+		if (rv && rp && !deferspecial(p, 1))
 			addedge_r(rp, rv);
 	} else if (q->rewrite & RRIGHT) {
+		/* the same for the right value, see RLEFT */
 		if (rr && rv)
-			moveadd(rv, rr), rrv = rv;
+			moveadd(rv, rr), rrv = deferspecial(p, 0) ? NULL : rv;
 		if (rv && lp)
 			addedge_r(lp, rv);
 	}
@@ -2644,6 +2717,27 @@ down:		switch (optype(p->n_op)) {
 		/* The node to spill is addressable, spill parent */
 		if (parent == NULL)
 			comperr("cannot spill TOP node!");
+		/*
+		 * A compare is only ever the operand of a CBRANCH; it
+		 * cannot be stored as a value (that left CBRANCH(U*),
+		 * "Cannot generate code").  Store its other operand.
+		 */
+		if (logop(parent->n_op)) {
+			if (!regcanaddr(parent->n_left)) {
+				parent->n_left = shstore(parent->n_left,
+				    cip, w);
+				RDEBUG(("Node %d stored compare left\n",
+				    ASGNUM(w)));
+				return 1;
+			}
+			if (!regcanaddr(parent->n_right)) {
+				parent->n_right = shstore(parent->n_right,
+				    cip, w);
+				RDEBUG(("Node %d stored compare right\n",
+				    ASGNUM(w)));
+				return 1;
+			}
+		}
 		p = parent;
 	}
 

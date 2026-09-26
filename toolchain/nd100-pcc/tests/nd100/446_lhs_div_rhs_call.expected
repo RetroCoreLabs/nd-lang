@@ -36,9 +36,9 @@ L269:
 	jmp i [.word L267 ]
 	jmp L262
 L262:
-	ldx ,b 2		# opltype oreg
+	lda ,b 2		# opltype oreg
 	ldt ,b 3		# opltype oreg
-	copy sx dd
+	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da

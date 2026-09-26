@@ -194,6 +194,28 @@ struct optab table[] = {
 		"	ldZA [.word 0377]\n"
 		"	rand sZA dZD\n", },
 
+/* @doc unsigned char to signed char (extend bit 7)
+ * @example signed char s = (signed char)uc;
+ * The unsigned char is 0..0377 in its register; bit 7 set -> -256.
+ */
+{ SCONV,	INAREG,
+	SAREG,	TUCHAR,
+	SAREG,	TCHAR,
+		NEEDS(NREG(A,1), NEVER(RegD)),	RLEFT,
+		"	ldZA [.word 0377]\n"
+		"	bskp zro 070 dZD\n"
+		"	  radd cm1 sZA dZD\n", },
+
+/* @doc signed char to unsigned char (mask low byte)
+ * @example unsigned char u = (unsigned char)sc;
+ */
+{ SCONV,	INAREG,
+	SAREG,	TCHAR,
+	SAREG,	TUCHAR,
+		NEEDS(NREG(A,1), NEVER(RegD)),	RLEFT,
+		"	ldZA [.word 0377]\n"
+		"	rand sZA dZD\n", },
+
 /* @doc unsigned int to long (zero-extend, just clear MSW)
  * @example unsigned long x = (unsigned long)u;
  */
@@ -1467,12 +1489,19 @@ struct optab table[] = {
 
 /* @doc signed int division (sign-extend to AD, RDIV)
  * @example x = a / b;
+ *
+ * RDIV works on A:D, so A and D are overwritten.  The dividend is
+ * taken in A (NLEFT(RegA) makes every live value leave A, like MUL)
+ * and copied to D; D is declared with NEVER.  The old form took the
+ * dividend in D and only asked for A as result, so a value live in A
+ * was destroyed: (a % 7) - (b % 7) lost the first remainder.
  */
 { DIV,	INAREG,
 	SAREG,	TSWORD,
 	SAREG,	TSWORD,
-		NEEDS(NREG(A,1), NLEFT(RegD), NRIGHT(RegT),
-		    NRES(RegA)),	RESC1,
+		NEEDS(NLEFT(RegA), NRIGHT(RegT), NEVER(RegD),
+		    NRES(RegA)),	RLEFT,
+		"	copy sa dd\n"
 		"	rclr da\n"
 		"	bskp zro 0170 dd\n"
 		"	  rdcr da\n"
@@ -1483,11 +1512,19 @@ struct optab table[] = {
  */
 { DIV,	INAREG,
 	SAREG,	TUWORD,
+	SCON,	TUWORD,
+		NEEDS(NREG(A,1), NLEFT(RegA), NEVER(RegA), NEVER(RegD)),
+		RESC1,
+		"	copy sa dd\n"
+		"Zs", },
+
+{ DIV,	INAREG,
 	SAREG,	TUWORD,
-		NEEDS(NREG(A,1), NLEFT(RegD), NRIGHT(RegT),
-		    NRES(RegA)),	RESC1,
-		"	rclr da\n"
-		"	rdiv st da\n", },
+	SAREG,	TUWORD,
+		NEEDS(NLEFT(RegA), NRIGHT(RegT), NEVER(RegD),
+		    NRES(RegA)),	RLEFT,
+		"	copy sa dd\n"
+		"Zo", },
 
 /* @doc signed int modulo (RDIV, remainder in D, copy to A)
  * @example x = a % b;
@@ -1495,8 +1532,9 @@ struct optab table[] = {
 { MOD,	INAREG,
 	SAREG,	TSWORD,
 	SAREG,	TSWORD,
-		NEEDS(NREG(A,1), NLEFT(RegD), NRIGHT(RegT),
-		    NRES(RegA)),	RESC1,
+		NEEDS(NLEFT(RegA), NRIGHT(RegT), NEVER(RegD),
+		    NRES(RegA)),	RLEFT,
+		"	copy sa dd\n"
 		"	rclr da\n"
 		"	bskp zro 0170 dd\n"
 		"	  rdcr da\n"
@@ -1508,11 +1546,19 @@ struct optab table[] = {
  */
 { MOD,	INAREG,
 	SAREG,	TUWORD,
+	SCON,	TUWORD,
+		NEEDS(NREG(A,1), NLEFT(RegA), NEVER(RegA), NEVER(RegD)),
+		RESC1,
+		"	copy sa dd\n"
+		"Zs", },
+
+{ MOD,	INAREG,
 	SAREG,	TUWORD,
-		NEEDS(NREG(A,1), NLEFT(RegD), NRIGHT(RegT),
-		    NRES(RegA)),	RESC1,
-		"	rclr da\n"
-		"	rdiv st da\n"
+	SAREG,	TUWORD,
+		NEEDS(NLEFT(RegA), NRIGHT(RegT), NEVER(RegD),
+		    NRES(RegA)),	RLEFT,
+		"	copy sa dd\n"
+		"Zo"
 		"	copy sd da\n", },
 
 /*

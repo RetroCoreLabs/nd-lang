@@ -14,11 +14,30 @@ L252:
 	rclr dx
 	stt i [.word _digits]
 	stx i [.word _digits+01]
-	ldx ,b 2		# opltype oreg
+	lda ,b 2		# opltype oreg
 	ldt ,b 3		# opltype oreg
-	copy sx dd
+	copy sa dd
+	rclr da
+	bskp zro 0170 dt
+	jmp L254
+	saa 01
+	skp dt ueq sa
+	jmp L256
 	rclr da
 	rdiv st da
+	jmp L260
+L256:
+	copy sd da
+	rclr dd
+	jmp L260
+L254:
+	skp dd mlst st
+	jmp L258
+	jmp L260
+L258:
+	rsub st dd
+	saa 01
+L260:
 	copy sd da
 	sta ,b -7		# reg-mem int 
 	lda ,b 4		# opltype oreg

@@ -801,9 +801,9 @@ L590:
 	jpl i [.word _puts]
 	jmp i [.word L587 ]
 L593:
-	ldx ,b -7		# opltype oreg
+	lda ,b -7		# opltype oreg
 	ldt ,b -8		# opltype oreg
-	copy sx dd
+	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da
@@ -871,9 +871,9 @@ L604:
 	jpl i [.word _puts]
 	jmp i [.word L601 ]
 L607:
-	ldx ,b -7		# opltype oreg
+	lda ,b -7		# opltype oreg
 	ldt ,b -8		# opltype oreg
-	copy sx dd
+	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da
@@ -2009,9 +2009,9 @@ L891:
 	jmp i [.word L893 ]
 	jmp L880
 L880:
-	ldx ,b -8		# opltype oreg
+	lda ,b -8		# opltype oreg
 	ldt ,b -9		# opltype oreg
-	copy sx dd
+	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da
@@ -2121,12 +2121,11 @@ L913:
 	jmp i [.word L917 ]
 	jmp L910
 L910:
-	ldx ,b -7		# opltype oreg
-	aax 01
-	copy sx da
+	lda ,b -7		# opltype oreg
+	aaa 01
 	mpy ,b -7
 	sat 02		# opltype char con
-	copy sx dd
+	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da

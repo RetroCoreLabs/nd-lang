@@ -217,8 +217,13 @@ again:	o = p->n_op;
 
 		sz = tsize(p->n_type, p->n_df, p->pss);
 
-		if (LO(p) == LS && RCON(p->n_left) && RCON(p)) {
-			/* two left-shift  by constants */
+		if (LO(p) == LS && RCON(p->n_left) && RCON(p) &&
+		    (RV(p) + RV(p->n_left)) < sz) {
+			/*
+			 * two left-shift by constants; as for RS, only
+			 * while the sum stays below the type size (the
+			 * target cannot shift by that many bits).
+			 */
 			RV(p) += RV(p->n_left);
 			p->n_left = zapleft(p->n_left);
 		}

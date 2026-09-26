@@ -126,15 +126,13 @@ L263:
 	jmp i [.word L265 ]
 	jmp L272
 L272:
-	ldx ,b -3
-	sta ,b -4
+	lda ,b -3
 	copy sb da
 	aaa -128
 	sta ,b -3
-	lda ,b -4
-	ldx i ,b -3		# opltype oreg
+	lda i ,b -3		# opltype oreg
 	sat 02		# opltype char con
-	copy sx dd
+	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da

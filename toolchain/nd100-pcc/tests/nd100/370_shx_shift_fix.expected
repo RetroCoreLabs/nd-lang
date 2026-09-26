@@ -32,8 +32,6 @@ L258:
 	bskp zro 0170 dd
 	rdcr da
 	rdiv st da
-	copy sa dd
-	copy sd da
 	ldx ,b -7		# opltype oreg
 	ldt ,x 2		# umul
 	radd st da	# opsimp

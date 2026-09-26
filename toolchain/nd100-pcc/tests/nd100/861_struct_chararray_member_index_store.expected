@@ -213,9 +213,9 @@ L295:
 	sta ,b -14		# reg-mem int 
 	jmp i [.word L299 ]
 L297:
-	ldx ,b 2		# opltype oreg
+	lda ,b 2		# opltype oreg
 	sat 05		# opltype char con
-	copy sx dd
+	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da
@@ -245,9 +245,9 @@ L297:
 	sbyt
 	lda ,b 4		# opltype oreg
 	sta ,b -53
-	ldx ,b 2		# opltype oreg
+	lda ,b 2		# opltype oreg
 	sat 05		# opltype char con
-	copy sx dd
+	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da

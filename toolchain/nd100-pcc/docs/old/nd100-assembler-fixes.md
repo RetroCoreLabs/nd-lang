@@ -2954,3 +2954,68 @@ TCHAR-only templates mask and then add ~0377 when bit 7 is set.
 Also replaced the non-ASCII characters (em dash, arrow) in comments of
 arch/nd100/local.c, arch/nd100/local2.c and lib/nd100/cptr_diff.s.
 Test 869 (the old compiler's output does not assemble).
+
+The next seven were found by a random expression sweep (random expressions
+over char, signed char, int, unsigned, long, unsigned long; expected values
+from an evaluator with 16-bit int rules; exit code = first mismatch). All
+seven are also in HEAD bfa9f06 and the Jul 2026 compiler.
+
+**Fix #149: spilling the operand of a compare stored the compare
+(ccom crash).** shorttemp() (mip/regs.c) spills the PARENT of a node that
+is directly addressable; when that parent was a compare (only ever the
+operand of a CBRANCH) the result was CBRANCH(U*), "Cannot generate code, op
+U*" (r = (lul > (gl0 >> 23)), long r). It now stores the compare's other,
+non-addressable operand. Same tree shape as the port's disklabel report.
+Test 874.
+
+**Fix #150: two left shifts by constants merged past the type size.**
+optim() (cc/ccom/optim.c) merged (x << 26) << 28 into x << 54; the target
+cannot shift by that many (the assembler rejects "sad zin 066"). The RS case
+already checked the sum against the type size; LS now does too. Test 872.
+
+**Fix #151: int / and % overwrote A without declaring it (wrong code).**
+The DIV/MOD templates (arch/nd100/table.c) took the dividend in D and only
+asked for A as result (NREG + NRES), but RDIV writes A: (a % 7) - (b % 7)
+lost the first remainder, which the allocator had left in A. They now take
+the dividend in A (NLEFT(RegA), like MUL), copy it to D and declare D with
+NEVER. Test 870.
+
+**Fix #152: an NLEFT operand was moved into its register before the other
+operand that needs the same register (wrong code).** gencode()
+(mip/reader.c) moves an RLEFT operand into its NLEFT register right after it
+is computed, and insnwalk() (mip/regs.c) models that register as live
+during the right operand; when the right operand's own templates also use
+that register the left value was overwritten: (a*b)*(c*d) and
+(a^b)%(c%d) (MUL/DIV/MOD all take the left in A). New deferspecial() in
+mip/regs.c decides, for both places alike, that the move waits until both
+operands are done when the other operand needs the register (its templates
+name it in NLEFT/NRIGHT/NRES/NEVER, or it contains a call); insnwalk() then
+keeps the operand's own temp live, the right-operand/result edge is not
+added, and gencode() leaves the moves to its NLEFT/NRIGHT block, which moves
+the right operand first (so the cross-register check only rejects a left
+operand in the right's register). Cost over the suite: none measurable.
+Test 870.
+
+**Fix #153: unsigned int / and % with a divisor of 0100000 or more, or a
+divisor of 1 (wrong code).** RDIV divides the signed A:D by a signed
+register, so 256 / 65534 gave -128, and 65535 / 1 overflowed. New Zo
+(arch/nd100/local2.c, divisor in a register) takes one subtract when the
+divisor has bit 15 set and copies the dividend when it is 1; new Zs (a
+constant divisor, SCON templates) picks the case at compile time and puts
+the constant in a scratch register that also receives the result, so a
+live value keeps a free register (NEVER(RegT) there made a nested
+a % (lu % 7) uncolourable). Suite code size +151 instructions (0.1%).
+Test 871.
+
+**Fix #154: constant folding used 64-bit values and the wrong shift type.**
+conval() (cc/ccom/trees.c) could get a constant typed unsigned that still
+held a negative CONSZ: (-128) % (unsigned)5278 folded as (2^64-128) % 5278
+= 70 instead of 2072. Both operands are now brought to their type's width
+with valcast() first. A folded shift also took the larger of both operand
+types instead of the promoted left type: (-2) >> (unsigned)1 gave 077777.
+Test 872.
+
+**Fix #155: no conversion between char and signed char (ccom crash).**
+(signed char) of an unsigned char stopped with "Cannot generate code, op
+SCONV". New templates in arch/nd100/table.c: unsigned char -> signed char
+extends bit 7, signed char -> unsigned char masks. Test 873.

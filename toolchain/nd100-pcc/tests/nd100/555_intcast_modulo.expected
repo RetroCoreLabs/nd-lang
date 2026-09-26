@@ -28,8 +28,7 @@ L252:
 	rdcr da
 	rdiv st da
 	copy sd da
-	copy sa dx
-	stx ,b -9		# reg-mem int 
+	sta ,b -9		# reg-mem int 
 	ldt ,b -8
 	ldx ,b -7
 	saa 01
@@ -46,8 +45,7 @@ L252:
 	rdcr da
 	rdiv st da
 	copy sd da
-	copy sa dx
-	stx ,b -10		# reg-mem int 
+	sta ,b -10		# reg-mem int 
 	ldt ,b -8
 	ldx ,b -7
 	saa 02		# opltype char con
@@ -64,8 +62,7 @@ L252:
 	rdcr da
 	rdiv st da
 	copy sd da
-	copy sa dx
-	stx ,b -11		# reg-mem int 
+	sta ,b -11		# reg-mem int 
 	ldt ,b -8
 	ldx ,b -7
 	saa 03		# opltype char con
@@ -82,8 +79,7 @@ L252:
 	rdcr da
 	rdiv st da
 	copy sd da
-	copy sa dx
-	stx ,b -12		# reg-mem int 
+	sta ,b -12		# reg-mem int 
 	ldt ,b -8
 	ldx ,b -7
 	saa 04		# opltype char con
@@ -100,8 +96,7 @@ L252:
 	rdcr da
 	rdiv st da
 	copy sd da
-	copy sa dx
-	stx ,b -13		# reg-mem int 
+	sta ,b -13		# reg-mem int 
 	ldt ,b -8
 	ldx ,b -7
 	saa 05		# opltype char con
@@ -118,8 +113,7 @@ L252:
 	rdcr da
 	rdiv st da
 	copy sd da
-	copy sa dx
-	stx ,b -14		# reg-mem int 
+	sta ,b -14		# reg-mem int 
 	lda ,b -10		# opltype oreg
 	ldt ,b -9		# opltype oreg
 	rsub st da	# opsimp

@@ -27,9 +27,9 @@ L267:
 	jmp i [.word L265 ]
 	jmp L256
 L256:
-	ldx ,b -7		# opltype oreg
+	lda ,b -7		# opltype oreg
 	sat 040		# opltype char con
-	copy sx dd
+	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da

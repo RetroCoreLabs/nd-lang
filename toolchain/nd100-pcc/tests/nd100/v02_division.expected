@@ -135,9 +135,8 @@ L272:
 L275:
 	lda [.word 01750]		# opltype
 	sta ,b -8		# reg-mem int 
-	copy sa dx
 	sat 012		# opltype char con
-	copy sx dd
+	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da

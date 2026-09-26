@@ -13,9 +13,9 @@ L254:
 	sta i [.word _ga]		# reg-mem int 
 	lda ,b 3		# opltype oreg
 	sta i [.word _gb]		# reg-mem int 
-	ldx i [.word _ga]		# opltype name
+	lda i [.word _ga]		# opltype name
 	ldt i [.word _gb]		# opltype name
-	copy sx dd
+	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da

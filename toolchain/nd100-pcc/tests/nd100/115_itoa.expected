@@ -166,9 +166,9 @@ L285:
 	jmp i [.word L289 ]
 	jmp L284
 L284:
-	ldx ,b 2		# opltype oreg
+	lda ,b 2		# opltype oreg
 	sat 012		# opltype char con
-	copy sx dd
+	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da
@@ -192,9 +192,9 @@ L284:
 	jpl i [.word cptr_add ]
 	stt ,b -8
 	stx ,b -7
-	ldx ,b 2		# opltype oreg
+	lda ,b 2		# opltype oreg
 	sat 012		# opltype char con
-	copy sx dd
+	copy sa dd
 	rclr da
 	bskp zro 0170 dd
 	rdcr da

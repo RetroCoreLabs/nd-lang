@@ -1243,6 +1243,7 @@ gencode(NODE *p, int cookie)
 	struct optab *q = &table[TBLIDX(p->n_su)];
 	NODE *p1, *l, *r;
 	int o = optype(p->n_op);
+	int dl, dr;
 #ifdef FINDMOPS
 	int ismops = (p->n_op == ASSIGN && (p->n_su & ISMOPS));
 #endif
@@ -1276,9 +1277,12 @@ gencode(NODE *p, int cookie)
 	}
 
 //printf("fore BITYPE p %p r %p\n", p, r);
+	/* deferspecial(): special-register move after both legs */
+	dl = deferspecial(p, 1);
+	dr = deferspecial(p, 0);
 	if (o == BITYPE && (p->n_su & DORIGHT)) {
 		gencode(r, INREGS);
-		if (q->rewrite & RRIGHT)
+		if ((q->rewrite & RRIGHT) && !dr)
 			ckmove(p, r);
 	}
 //printf("efter BITYPE p %p r %p\n", p, r);
@@ -1289,7 +1293,7 @@ gencode(NODE *p, int cookie)
 			;
 		else
 #endif
-		     if (q->rewrite & RLEFT)
+		     if ((q->rewrite & RLEFT) && !dl)
 			ckmove(p, l);
 	}
 	if (o == BITYPE && !(p->n_su & DORIGHT)) {
@@ -1297,6 +1301,7 @@ gencode(NODE *p, int cookie)
 		if (q->rewrite & RRIGHT)
 			ckmove(p, r);
 	}
+	/* dl/dr: the NLEFT/NRIGHT moves below, right first, do it */
 
 #ifdef FINDMOPS
 	if (ismops) {
@@ -1344,7 +1349,13 @@ gencode(NODE *p, int cookie)
 			if (l->n_op == REG)
 				l->n_rval = l->n_reg = lr;
 		}
-		if (rr >= 0 && lr >= 0 && (l->n_reg == rr || r->n_reg == lr))
+		/*
+		 * The right operand is moved first, so only a left operand
+		 * sitting in the right's special register is lost.  (A
+		 * right operand in the left's register is moved away
+		 * first; that happens with deferspecial().)
+		 */
+		if (rr >= 0 && lr >= 0 && l->n_reg == rr)
 			comperr("gencode: cross-reg-move");
 	}
 

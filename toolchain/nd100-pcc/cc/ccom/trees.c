@@ -917,13 +917,17 @@ conval(P1ND *p, int o, P1ND *q)
 
 	/* make both sides same type */
 	if (tl < BTMASK && tr < BTMASK) {
-		td = tl > tr ? tl : tr;
+		/* a shift has the type of its promoted left operand */
+		if (o == LS || o == RS)
+			td = tl;
+		else
+			td = tl > tr ? tl : tr;
 		if (td < INT)
 			td = INT;
 		u = ISUNSIGNED(td);
 		if (tl != td)
 			p = makety(p, mkqtyp(td));
-		if (tr != td)
+		if (tr != td && o != LS && o != RS)
 			q = makety(q, mkqtyp(td));
 	} else
 		u = ISUNSIGNED(tl) || ISUNSIGNED(tr);
@@ -935,6 +939,18 @@ conval(P1ND *p, int o, P1ND *q)
 		return(0);
 	if (p->n_sp != NULL && o != PLUS && o != MINUS)
 		return(0);
+
+	/*
+	 * A constant can reach here typed unsigned while still holding a
+	 * negative value (the type was set without a value cast, e.g.
+	 * (-128) % (unsigned)5278); in CONSZ that is 2^64 - 128, not the
+	 * 16-bit 0177600.  Bring both operands to their type's width.
+	 */
+	if (p->n_sp == NULL)
+		slval(p, valcast(glval(p), p->n_type));
+	if (q->n_sp == NULL)
+		slval(q, valcast(glval(q), q->n_type));
+	val = glval(q);
 
 	v1 = glval(p);
 	v2 = glval(q);

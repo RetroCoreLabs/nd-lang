@@ -230,6 +230,7 @@ int sucomp(NODE *);
 int nsucomp(NODE *);
 int setorder(NODE *);
 int geninsn(NODE *, int cookie);
+int deferspecial(NODE *p, int isleft);
 void adrput(FILE *, NODE *);
 #ifdef WORD_ADDRESSED
 extern char expand_mnem[16];

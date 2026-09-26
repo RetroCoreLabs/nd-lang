@@ -2176,6 +2176,91 @@ zzzcode(NODE *p, int c)
 		}
 		break;
 
+	case 's': /* unsigned 16-bit / or % by a constant, into resc1 */
+		/*
+		 * D = dividend, A free.  The constant goes into the scratch
+		 * register S (never A or D); the quotient (DIV) or remainder
+		 * (MOD) ends in S, which is the result.  A divisor of 1 or
+		 * with bit 15 set is handled without RDIV, see 'o'.
+		 */
+		{
+			NODE *rn = getlr(p, 'R');
+			const char *sr = rnames[regno(getlr(p, '1'))];
+			int v = (int)(getlval(rn) & 0177777);
+			int isdiv = (p->n_op == DIV);
+			int lsub, ldone;
+
+			if (v == 1) {
+				if (isdiv)
+					printf("\tcopy sd d%s\n", sr);
+				else
+					printf("\trclr d%s\n", sr);
+				break;
+			}
+			if (v <= 0177)
+				printf("\tsa%s 0%o\n", sr, v);
+			else
+				printf("\tld%s [.word 0%o]\n", sr, v);
+			printf("\trclr da\n");
+			if (v < 0100000) {
+				printf("\trdiv s%s da\n", sr);
+			} else {
+				lsub = getlab2();
+				ldone = getlab2();
+				printf("\tskp dd mlst s%s\n", sr);
+				printf("\tjmp " LABFMT "\n", lsub);
+				printf("\tjmp " LABFMT "\n", ldone);
+				printf(LABFMT ":\n", lsub);
+				printf("\trsub s%s dd\n", sr);
+				printf("\tsaa 01\n");
+				printf(LABFMT ":\n", ldone);
+			}
+			printf("\tcopy s%s d%s\n", isdiv ? "a" : "d", sr);
+		}
+		break;
+
+	case 'o': /* unsigned 16-bit divide: D = dividend, T = divisor */
+		/*
+		 * RDIV divides the SIGNED 32-bit A:D by the SIGNED T.
+		 * For unsigned int that is wrong when the divisor has
+		 * bit 15 set (it acts negative) and when the divisor is 1
+		 * with a dividend >= 0100000 (quotient overflows 16 bits).
+		 *   divisor bit 15 set: quotient 0 or 1, one subtract.
+		 *   divisor 1: quotient = dividend, remainder 0.
+		 * Leaves quotient in A, remainder in D, like RDIV.
+		 */
+		{
+			int lbig, lone, lsub, ldone;
+
+			lbig = getlab2();
+			lone = getlab2();
+			lsub = getlab2();
+			ldone = getlab2();
+
+			printf("\trclr da\n");
+			printf("\tbskp zro 0170 dt\n");
+			printf("\tjmp " LABFMT "\n", lbig);
+			printf("\tsaa 01\n");
+			printf("\tskp dt ueq sa\n");
+			printf("\tjmp " LABFMT "\n", lone);
+			printf("\trclr da\n");
+			printf("\trdiv st da\n");
+			printf("\tjmp " LABFMT "\n", ldone);
+			printf(LABFMT ":\n", lone);
+			printf("\tcopy sd da\n");
+			printf("\trclr dd\n");
+			printf("\tjmp " LABFMT "\n", ldone);
+			printf(LABFMT ":\n", lbig);
+			printf("\tskp dd mlst st\n");
+			printf("\tjmp " LABFMT "\n", lsub);
+			printf("\tjmp " LABFMT "\n", ldone);
+			printf(LABFMT ":\n", lsub);
+			printf("\trsub st dd\n");
+			printf("\tsaa 01\n");
+			printf(LABFMT ":\n", ldone);
+		}
+		break;
+
 	case 'R': /* LBYT with byte pointer offset adjustment */
 		{
 			CONSZ off;
