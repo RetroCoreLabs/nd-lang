@@ -22,7 +22,7 @@ L260:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -10
-	ldx ,b -9	# umul charptr
+	ldx ,b -9
 	sbyt
 L261:
 	jmp i [.word cret ]
@@ -49,7 +49,7 @@ L268:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -10
-	ldx ,b -9	# umul charptr
+	ldx ,b -9
 	sbyt
 L269:
 	jmp i [.word cret ]
@@ -79,11 +79,11 @@ L276:
 	jpl i [.word cptr_add ]
 	stt ,b -10
 	stx ,b -9
-	lda ,b -8		# umul
+	lda ,b -8		# opltype oreg
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -10
-	ldx ,b -9	# umul charptr
+	ldx ,b -9
 	sbyt
 L277:
 	jmp i [.word cret ]
@@ -120,11 +120,11 @@ L284:
 	jpl i [.word cptr_add ]
 	stt ,b -12
 	stx ,b -11
-	lda ,b -9		# umul
+	lda ,b -9		# opltype oreg
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -12
-	ldx ,b -11	# umul charptr
+	ldx ,b -11
 	sbyt
 L285:
 	jmp i [.word cret ]
@@ -164,11 +164,11 @@ L292:
 	jpl i [.word cptr_add ]
 	stt ,b -12
 	stx ,b -11
-	lda ,b -9		# umul
+	lda ,b -9		# opltype oreg
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -12
-	ldx ,b -11	# umul charptr
+	ldx ,b -11
 	sbyt
 L293:
 	jmp i [.word cret ]
@@ -194,7 +194,7 @@ L300:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -10
-	ldx ,b -9	# umul charptr
+	ldx ,b -9
 	sbyt
 L301:
 	jmp i [.word cret ]
@@ -221,7 +221,7 @@ L308:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -10
-	ldx ,b -9	# umul charptr
+	ldx ,b -9
 	sbyt
 L309:
 	jmp i [.word cret ]
@@ -268,7 +268,7 @@ L323:
 	stt ,b -22
 	stx ,b -21
 	ldt ,b -22
-	ldx ,b -21	# umul charptr
+	ldx ,b -21
 	lda ,b -18		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -26
@@ -277,7 +277,7 @@ L323:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -26
-	ldx ,b -25	# umul charptr
+	ldx ,b -25
 	sbyt
 	lda ,b 2		# opltype oreg
 	aaa 01
@@ -300,16 +300,16 @@ L323:
 	stt ,b -28
 	stx ,b -27
 	ldt ,b -28
-	ldx ,b -27	# umul charptr
+	ldx ,b -27
 	lda ,b -19		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -30
 	stx ,b -29
-	lda ,b -23		# umul
+	lda ,b -23		# opltype oreg
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -30
-	ldx ,b -29	# umul charptr
+	ldx ,b -29
 	sbyt
 	rclr dx
 	copy sb dt
@@ -404,7 +404,7 @@ L334:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -12
-	ldx ,b -11	# umul charptr
+	ldx ,b -11
 	sbyt
 L335:
 	jmp i [.word cret ]
@@ -437,7 +437,7 @@ L344:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -12
-	ldx ,b -11	# umul charptr
+	ldx ,b -11
 	sbyt
 L347:
 	lda ,b -7		# opltype oreg

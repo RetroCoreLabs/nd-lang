@@ -61,7 +61,7 @@ L268:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -12
-	ldx ,b -11	# umul charptr
+	ldx ,b -11
 	sbyt
 L269:
 	jmp i [.word cret ]
@@ -93,7 +93,7 @@ L276:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -12
-	ldx ,b -11	# umul charptr
+	ldx ,b -11
 	sbyt
 L277:
 	jmp i [.word cret ]
@@ -141,7 +141,7 @@ L291:
 	stt ,b -22
 	stx ,b -21
 	ldt ,b -22
-	ldx ,b -21	# umul charptr
+	ldx ,b -21
 	lda ,b -18		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -24
@@ -150,7 +150,7 @@ L291:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -24
-	ldx ,b -23	# umul charptr
+	ldx ,b -23
 	sbyt
 	stz ,b -15		# 0->mem int
 L299:
@@ -229,7 +229,7 @@ L311:
 	stt ,b -22
 	stx ,b -21
 	ldt ,b -22
-	ldx ,b -21	# umul charptr
+	ldx ,b -21
 	lda ,b -18		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -24
@@ -238,7 +238,7 @@ L311:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -24
-	ldx ,b -23	# umul charptr
+	ldx ,b -23
 	sbyt
 	stz ,b -15		# 0->mem int
 L319:
@@ -305,7 +305,7 @@ L326:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -12
-	ldx ,b -11	# umul charptr
+	ldx ,b -11
 	sbyt
 	skp da ueq 0
 	jmp i [.word L329 ]
@@ -351,7 +351,7 @@ L336:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -14
-	ldx ,b -13	# umul charptr
+	ldx ,b -13
 	sbyt
 	sta ,b -9		# reg-mem int 
 	jmp i [.word L341 ]

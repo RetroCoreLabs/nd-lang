@@ -93,7 +93,7 @@ L271:
 	saa 03		# opltype char con
 	sta ,b -19
 	jpl i [.word _iget]
-	ldt ,b -10		# umul
+	ldt ,b -10		# opltype oreg
 	rsub st da	# opsimp
 	sat 017		# opltype char con
 	skp da ueq st

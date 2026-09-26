@@ -108,7 +108,7 @@ L280:
 L282:
 	sta ,b -3
 	lda ,b -4
-	ldx i ,b -3	# umul charptr
+	ldx i ,b -3
 	lda ,b -3
 	copy sb da
 	add [.word 0177461]
@@ -157,7 +157,7 @@ L292:
 L294:
 	sta ,b -3
 	lda ,b -4
-	ldx i ,b -3	# umul charptr
+	ldx i ,b -3
 	sbyt
 L273:
 	lda ,b -3
@@ -359,7 +359,7 @@ L340:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -12
-	ldx ,b -11	# umul charptr
+	ldx ,b -11
 	sbyt
 L293:
 	lda ,b -7		# opltype oreg

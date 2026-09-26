@@ -104,7 +104,7 @@ L268:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -14
-	ldx ,b -13	# umul charptr
+	ldx ,b -13
 	sbyt
 L271:
 	lda ,b -7		# opltype oreg
@@ -134,7 +134,7 @@ L270:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -16
-	ldx ,b -15	# umul charptr
+	ldx ,b -15
 	sbyt
 L277:
 	lda ,b -7		# opltype oreg

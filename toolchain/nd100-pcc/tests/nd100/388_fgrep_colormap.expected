@@ -863,7 +863,6 @@ L434:
 	stx ,b -59
 	# reg-mem long
 	ldd ,b -60
-	# umul long
 	ldt [.word 00]
 	ldx [.word 01000 ]
 	jmp L436

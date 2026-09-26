@@ -163,7 +163,7 @@ L288:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -20
-	ldx ,b -19	# umul charptr
+	ldx ,b -19
 	sbyt
 L291:
 	lda ,b -15		# opltype oreg

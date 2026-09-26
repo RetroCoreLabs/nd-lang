@@ -70,7 +70,7 @@ L266:
 L268:
 	sta ,b -3
 	lda ,b -4
-	ldx i ,b -3	# umul charptr
+	ldx i ,b -3
 	lda ,b -3
 	copy sb da
 	add [.word 0177371]
@@ -113,7 +113,7 @@ L276:
 L278:
 	sta ,b -3
 	lda ,b -4
-	ldx i ,b -3	# umul charptr
+	ldx i ,b -3
 	sbyt
 L259:
 	lda ,b -3

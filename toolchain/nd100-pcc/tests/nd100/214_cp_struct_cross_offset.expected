@@ -31,7 +31,7 @@ L250:
 	jpl i [.word cptr_add ]
 	lbyt
 	copy sa dt
-	lda ,b -10		# umul
+	lda ,b -10		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -9		# reg-mem int 
 	jmp i [.word L251 ]

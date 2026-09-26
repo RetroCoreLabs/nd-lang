@@ -36,7 +36,7 @@ L250:
 	ldx ,x 1	# umul charptr
 	lbyt
 	copy sa dt
-	lda ,b -12		# umul
+	lda ,b -12		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L251 ]

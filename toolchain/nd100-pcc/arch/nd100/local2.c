@@ -278,6 +278,25 @@ far_after_check(const char *mnem)
 		    "output", mnem);
 }
 
+/*
+ * Turn q into the memory slot reg+off (a pass2 spill or a spilled
+ * TEMP).  The MI version builds UMUL(PLUS(reg, off)) typed as a pointer
+ * to q's type; for a char that is a 2-word char pointer here, so the
+ * store matched the SBYT byte-pointer template (ZS), which expects the
+ * address in T:X, and wrote through stale registers: the value
+ * (char)sc spilled in ((uc | -1L) - (char)sc) ^ (...) was lost.  A
+ * frame slot is a word at reg+off, which is exactly an OREG.
+ */
+void
+storemod(NODE *q, int off, int reg)
+{
+	q->n_op = OREG;
+	q->n_rval = reg;
+	setlval(q, off);
+	q->n_name = "";
+	q->n_su = 0;
+}
+
 void
 prologue(struct interpass_prolog *ipp)
 {

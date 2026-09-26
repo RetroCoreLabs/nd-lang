@@ -248,16 +248,16 @@ L266:
 	stt ,b -22
 	stx ,b -21
 	ldt ,b -22
-	ldx ,b -21	# umul charptr
+	ldx ,b -21
 	lda ,b -18		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -24
 	stx ,b -23
-	lda ,b -20		# umul
+	lda ,b -20		# opltype oreg
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -24
-	ldx ,b -23	# umul charptr
+	ldx ,b -23
 	sbyt
 	rclr dx
 	copy sb dt

@@ -210,10 +210,10 @@ L281:
 	jmp i [.word cret ]
 	.globl _main
 _main:
-	ldt [.word 025 ]
+	ldt [.word 023 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 025
+	.word 023
 	jmp L296
 L299:
 L295:
@@ -229,20 +229,16 @@ L298:
 	lda ,b -7		# opltype oreg
 	sha zin 01
 	sta ,b -10		# reg-mem int 
-	lda [.word _ents]		# opltype
-	ldt ,b -10		# umul
-	radd st da	# opsimp
-	sta ,b -12		# reg-mem int 
-	copy sa dx
+	ldx [.word _ents]		# opltype
+	lda ,b -10		# opltype oreg
+	radd sa dx	# opsimp
 	stz ,x 0		# 0->mem int
 	lda ,b -7		# opltype oreg
 	sha zin 01
 	sta ,b -11		# reg-mem int 
-	lda [.word _ents+01]		# opltype
-	ldt ,b -11		# umul
-	radd st da	# opsimp
-	sta ,b -13		# reg-mem int 
-	copy sa dx
+	ldx [.word _ents+01]		# opltype
+	lda ,b -11		# opltype oreg
+	radd sa dx	# opsimp
 	stz ,x 0		# 0->mem int
 L301:
 	lda ,b -7		# opltype oreg
@@ -262,11 +258,11 @@ L303:
 	jmp L300
 L300:
 	# opltype char con
-	sta ,b -20
+	sta ,b -18
 	lda [.word 03525]		# opltype
-	sta ,b -21
+	sta ,b -19
 	lda [.word _hdr]		# opltype
-	sta ,b -22
+	sta ,b -20
 	jpl i [.word _mfree]
 	ldt i [.word _ents]		# opltype name
 	lda [.word 03525]		# opltype

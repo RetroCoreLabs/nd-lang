@@ -77,7 +77,7 @@ L262:
 L264:
 	sta ,b -3
 	lda ,b -4
-	ldx i ,b -3	# umul charptr
+	ldx i ,b -3
 	lda ,b -9		# opltype oreg
 	jpl i [.word cptr_add ]
 	sta ,b -4
@@ -129,7 +129,7 @@ L274:
 L276:
 	sta ,b -3
 	lda ,b -4
-	ldx i ,b -3	# umul charptr
+	ldx i ,b -3
 	copy sd da
 	sbyt
 L255:

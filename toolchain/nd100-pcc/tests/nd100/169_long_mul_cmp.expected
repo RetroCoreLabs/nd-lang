@@ -20,7 +20,6 @@ L256:
 	ldd i [.word _a]
 	ldt ,b -10
 	ldx ,b -9
-	# umul long
 	skp da gre st
 	jmp i [.word L259 ]
 	skp dt gre sa

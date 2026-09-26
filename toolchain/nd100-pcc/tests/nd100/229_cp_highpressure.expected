@@ -43,14 +43,14 @@ L250:
 	ldx ,b -9
 	lbyt
 	copy sa dt
-	lda ,b -15		# umul
+	lda ,b -15		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -14		# reg-mem int 
 	ldt ,b -12
 	ldx ,b -11
 	lbyt
 	copy sa dt
-	lda ,b -14		# umul
+	lda ,b -14		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -13		# reg-mem int 
 	jmp i [.word L251 ]

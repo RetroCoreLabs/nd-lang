@@ -117,7 +117,7 @@ L288:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -10
-	ldx ,b -9	# umul charptr
+	ldx ,b -9
 	sbyt
 L289:
 	jmp i [.word cret ]
@@ -150,7 +150,7 @@ L298:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -12
-	ldx ,b -11	# umul charptr
+	ldx ,b -11
 	sbyt
 L301:
 	lda ,b -7		# opltype oreg

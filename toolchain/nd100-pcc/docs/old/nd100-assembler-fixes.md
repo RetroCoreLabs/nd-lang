@@ -3029,9 +3029,10 @@ move and the spill path were right for CLASSB, so deferspecial() now only
 applies to CLASSA registers. When the deferred operand is a plain load
 (after a spill it is), insnwalk() sets DORIGHT on the node so the load comes
 after the other operand (C does not order the operands of * / %).
-Known remaining limit: a three-level nested unsigned % with a char mask
-(((2 ^ sc) % (sc2 + 65534u)) % (char)(i & u)) still ends in "cannot color
-graph"; HEAD bfa9f06 compiled it into wrong code (0 instead of 2).
+A three-level nested unsigned % with a char mask
+(((2 ^ sc) % (sc2 + 65534u)) % (char)(i & u)) still ended in "cannot color
+graph" here (HEAD bfa9f06 compiled it into wrong code, 0 instead of 2);
+Fix #157 removed that.
 
 **Fix #156: result of an NLEFT+RLEFT template left in the special register
 (wrong code, also in HEAD bfa9f06 and the Jul 2026 compiler).** gencode()
@@ -3043,3 +3044,16 @@ NLEFT+RLEFT (and NRIGHT+RRIGHT) now count as NRES of that register. Costs one
 redundant copy in some large-offset PLUS sequences (17 tests regenerated).
 Test 875. The random expression sweep went from 531 to 594 of 600 correct
 with #152-#156.
+
+**Fix #157: pass 2 spill slots are OREGs (wrong code / ccom crash, also in
+HEAD bfa9f06 and the Jul 2026 compiler).** storemod() (mip/reader.c) turns a
+spilled node or TEMP into UMUL(PLUS(B, off)) typed as a pointer to the
+node's type. For a char that is a 2-word char pointer on the ND-100, so the
+store matched the SBYT byte-pointer template (ZS) and the reload LBYT (ZR),
+both of which expect the address in T:X: the value was written through
+stale registers ((uc | -1L) - (char)sc) ^ (...) was wrong, and HEAD stopped
+with a compiler error on it). arch/nd100/local2.c now defines storemod()
+(MYSTOREMOD in macdefs.h) and makes the slot an OREG reg+off, the word it
+is. Suite code 113 instructions smaller; 95 .expected regenerated (mostly
+"# umul" -> "# opltype oreg" comments). Test 876. The random expression
+sweep is now 600/600.

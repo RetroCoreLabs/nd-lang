@@ -344,7 +344,7 @@ L312:
 L314:
 	# opltype char con
 	rand sa dt	# opsimp
-	lda ,b -30		# umul
+	lda ,b -30		# opltype oreg
 	skp da ueq st
 	jmp i [.word L293 ]
 	jmp L316

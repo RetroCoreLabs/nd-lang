@@ -106,7 +106,7 @@ L261:
 	rinc dx
 	lbyt
 	copy sa dt
-	lda ,b -13		# umul
+	lda ,b -13		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -12		# reg-mem int 
 	saa 0100		# opltype char con
@@ -116,7 +116,7 @@ L261:
 	rinc dx
 	lbyt
 	copy sa dt
-	lda ,b -12		# umul
+	lda ,b -12		# opltype oreg
 	radd st da	# opsimp
 	sat 0102		# opltype char con
 	skp da ueq st

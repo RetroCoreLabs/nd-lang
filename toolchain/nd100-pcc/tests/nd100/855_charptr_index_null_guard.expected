@@ -133,7 +133,7 @@ L294:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -12
-	ldx ,b -11	# umul charptr
+	ldx ,b -11
 	sbyt
 L297:
 	lda ,b -7		# opltype oreg

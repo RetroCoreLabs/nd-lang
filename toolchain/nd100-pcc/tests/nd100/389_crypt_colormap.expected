@@ -188,7 +188,7 @@ L280:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -34
-	ldx ,b -33	# umul charptr
+	ldx ,b -33
 	sbyt
 	ldt ,b -9		# opltype oreg
 	saa 0132		# opltype char con
@@ -282,7 +282,7 @@ L288:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -36
-	ldx ,b -35	# umul charptr
+	ldx ,b -35
 	sbyt
 L311:
 L317:
@@ -400,7 +400,7 @@ L339:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -38
-	ldx ,b -37	# umul charptr
+	ldx ,b -37
 	sbyt
 L325:
 	lda ,b -7		# opltype oreg

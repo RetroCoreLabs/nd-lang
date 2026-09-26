@@ -120,7 +120,7 @@ L276:
 	stt ,b -22
 	stx ,b -21
 	ldt ,b -22
-	ldx ,b -21	# umul charptr
+	ldx ,b -21
 	lda ,b -17		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -24
@@ -130,7 +130,7 @@ L276:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -24
-	ldx ,b -23	# umul charptr
+	ldx ,b -23
 	sbyt
 L279:
 	lda ,b -17		# opltype oreg

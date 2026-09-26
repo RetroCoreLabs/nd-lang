@@ -13,27 +13,27 @@ L254:
 	
 L259:
 L257:
-	ldt ,b 6		# umul
+	ldt ,b 6		# opltype oreg
 	saa 00		# opltype char con
 	skp da lst st
 	jmp i [.word L261 ]
 	jmp L256
 L256:
 	ldt ,b 2
-	ldx ,b 3	# umul charptr
+	ldx ,b 3
 	lbyt
 	copy sa dt
 	stt ,b -7		# reg-mem char
 	ldt ,b 4
-	ldx ,b 5	# umul charptr
+	ldx ,b 5
 	lbyt
 	copy sa dd
 	copy sd da
 	ldt ,b 2
-	ldx ,b 3	# umul charptr
+	ldx ,b 3
 	sbyt
 	ldt ,b 4
-	ldx ,b 5	# umul charptr
+	ldx ,b 5
 	lda ,b -7		# opltype oreg
 	sbyt
 	ldt ,b 2
@@ -48,7 +48,7 @@ L256:
 	jpl i [.word cptr_add ]
 	stt ,b 4
 	stx ,b 5
-	lda ,b 6		# umul
+	lda ,b 6		# opltype oreg
 	aaa -(01)
 	sta ,b 6		# reg-mem int 
 	jmp i [.word L259 ]

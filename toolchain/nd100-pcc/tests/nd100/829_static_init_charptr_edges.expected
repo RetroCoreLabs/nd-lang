@@ -378,7 +378,7 @@ L330:
 L332:
 	# opltype char con
 	rand sa dt	# opsimp
-	lda ,b -24		# umul
+	lda ,b -24		# opltype oreg
 	skp da eql st
 	jmp i [.word L307 ]
 	jmp L334

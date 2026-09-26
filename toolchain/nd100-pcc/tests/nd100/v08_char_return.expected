@@ -56,7 +56,7 @@ L271:
 	jpl i [.word _get_char]
 	sta ,b -9		# reg-mem int 
 	jpl i [.word _get_char]
-	ldt ,b -9		# umul
+	ldt ,b -9		# opltype oreg
 	radd sa dt	# opsimp
 	stt ,b -7		# reg-mem int 
 	lda [.word 0202]

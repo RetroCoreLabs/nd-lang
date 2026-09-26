@@ -23,7 +23,7 @@ L254:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -10
-	ldx ,b -9	# umul charptr
+	ldx ,b -9
 	rinc dx
 	rinc dx
 	rinc dx
@@ -57,7 +57,7 @@ L262:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -10
-	ldx ,b -9	# umul charptr
+	ldx ,b -9
 	rinc dx
 	sbyt
 L263:
@@ -84,7 +84,7 @@ L270:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -10
-	ldx ,b -9	# umul charptr
+	ldx ,b -9
 	rinc dx
 	sbyt
 L271:
@@ -125,11 +125,11 @@ L278:
 	jpl i [.word cptr_add ]
 	stt ,b -10
 	stx ,b -9
-	lda ,b -8		# umul
+	lda ,b -8		# opltype oreg
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -10
-	ldx ,b -9	# umul charptr
+	ldx ,b -9
 	rinc dx
 	rinc dx
 	rinc dx
@@ -170,7 +170,7 @@ L288:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -12
-	ldx ,b -11	# umul charptr
+	ldx ,b -11
 	sbyt
 L291:
 	lda ,b -7		# opltype oreg

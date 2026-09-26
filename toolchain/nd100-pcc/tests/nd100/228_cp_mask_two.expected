@@ -37,7 +37,7 @@ L252:
 L254:
 	# opltype char con
 	rand sa dt	# opsimp
-	lda ,b -10		# umul
+	lda ,b -10		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -9		# reg-mem int 
 	jmp i [.word L251 ]

@@ -53,7 +53,7 @@ L266:
 	saa 02		# opltype char con
 	sta ,b -19
 	jpl i [.word _mul]
-	ldt ,b -9		# umul
+	ldt ,b -9		# opltype oreg
 	stt ,b -18
 	sta ,b -19
 	jpl i [.word _add]
@@ -83,7 +83,7 @@ L271:
 	saa 03		# opltype char con
 	sta ,b -19
 	jpl i [.word _mul]
-	ldt ,b -10		# umul
+	ldt ,b -10		# opltype oreg
 	stt ,b -18
 	sta ,b -19
 	jpl i [.word _add]

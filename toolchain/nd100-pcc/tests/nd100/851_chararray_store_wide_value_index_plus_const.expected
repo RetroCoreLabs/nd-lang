@@ -44,7 +44,7 @@ L259:
 	stt ,b -22
 	stx ,b -21
 	ldt ,b -22
-	ldx ,b -21	# umul charptr
+	ldx ,b -21
 	lda ,b -18		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -24
@@ -53,7 +53,7 @@ L259:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -24
-	ldx ,b -23	# umul charptr
+	ldx ,b -23
 	sbyt
 	rclr dx
 	copy sb dt
@@ -152,7 +152,7 @@ L277:
 	stt ,b -22
 	stx ,b -21
 	ldt ,b -22
-	ldx ,b -21	# umul charptr
+	ldx ,b -21
 	lda ,b -18		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -24
@@ -161,7 +161,7 @@ L277:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -24
-	ldx ,b -23	# umul charptr
+	ldx ,b -23
 	sbyt
 	rclr dx
 	copy sb dt
@@ -260,7 +260,7 @@ L295:
 	stt ,b -22
 	stx ,b -21
 	ldt ,b -22
-	ldx ,b -21	# umul charptr
+	ldx ,b -21
 	lda ,b -18		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -24
@@ -269,7 +269,7 @@ L295:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -24
-	ldx ,b -23	# umul charptr
+	ldx ,b -23
 	sbyt
 	rclr dx
 	copy sb dt
@@ -368,7 +368,7 @@ L313:
 	stt ,b -22
 	stx ,b -21
 	ldt ,b -22
-	ldx ,b -21	# umul charptr
+	ldx ,b -21
 	lda ,b -18		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -24
@@ -377,7 +377,7 @@ L313:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -24
-	ldx ,b -23	# umul charptr
+	ldx ,b -23
 	sbyt
 	rclr dx
 	copy sb dt
@@ -476,7 +476,7 @@ L331:
 	stt ,b -22
 	stx ,b -21
 	ldt ,b -22
-	ldx ,b -21	# umul charptr
+	ldx ,b -21
 	lda ,b -18		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -26
@@ -485,7 +485,7 @@ L331:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -26
-	ldx ,b -25	# umul charptr
+	ldx ,b -25
 	sbyt
 	lda ,b 2		# opltype oreg
 	aaa 02
@@ -497,7 +497,7 @@ L331:
 	stt ,b -24
 	stx ,b -23
 	ldt ,b -24
-	ldx ,b -23	# umul charptr
+	ldx ,b -23
 	lda ,b -19		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -28
@@ -507,7 +507,7 @@ L331:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -28
-	ldx ,b -27	# umul charptr
+	ldx ,b -27
 	sbyt
 	rclr dx
 	copy sb dt

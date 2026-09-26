@@ -98,7 +98,7 @@ L252:
 	jmp L254
 L254:
 	sta ,b -3
-	lda i ,b -3		# umul
+	lda i ,b -3		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -3
 	copy sb da

@@ -1,10 +1,10 @@
 	.text
 	.globl _qswap
 _qswap:
-	ldt [.word 036 ]
+	ldt [.word 035 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 036
+	.word 035
 	jmp L252
 L251:
 L252:
@@ -20,19 +20,17 @@ L255:
 	std ,b -20
 L261:
 	ldt ,b -18
-	ldx ,b -17	# umul charptr
+	ldx ,b -17
 	lbyt
 	copy sa dt
 	stt ,b -7		# reg-mem char
 	ldt ,b -20
-	ldx ,b -19	# umul charptr
+	ldx ,b -19
 	lbyt
 	copy sa dt
 	stt ,b -21		# reg-mem int 
-	ldt ,b -18
-	ldx ,b -17	# umul charptr
-	stt ,b -14
-	stx ,b -13
+	ldd ,b -18
+	std ,b -14
 	ldt ,b -18
 	ldx ,b -17
 	saa 01
@@ -41,16 +39,10 @@ L261:
 	stx ,b -17
 	ldt ,b -14
 	ldx ,b -13
-	lbyt
-	copy sa dd
-	copy sd da
+	lda ,b -21		# opltype oreg
 	sbyt
-	lda ,b -21		# umul
-	sbyt
-	ldt ,b -20
-	ldx ,b -19	# umul charptr
-	stt ,b -16
-	stx ,b -15
+	ldd ,b -20
+	std ,b -16
 	ldt ,b -20
 	ldx ,b -19
 	saa 01
@@ -62,7 +54,7 @@ L261:
 	lda ,b -7		# opltype oreg
 	sbyt
 L259:
-	lda ,b 6		# umul
+	lda ,b 6		# opltype oreg
 	aaa -(01)
 	sta ,b 6		# reg-mem int 
 	skp da eql 0

@@ -390,7 +390,7 @@ L344:
 L346:
 	sta ,b -3
 	lda ,b -4
-	ldx i ,b -3		# umul
+	ldx i ,b -3		# opltype oreg
 	lda ,x 0		# umul
 	sta ,b -3
 	copy sb da

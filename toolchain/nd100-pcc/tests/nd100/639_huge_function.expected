@@ -2,10 +2,10 @@
 	.text
 	.globl _huge_func
 _huge_func:
-	ldt [.word 0124 ]
+	ldt [.word 0114 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0124
+	.word 0114
 	jmp L254
 L257:
 L253:
@@ -84,13 +84,9 @@ L261:
 	rclr da
 	bskp zro 0170 dd
 	rdcr da
-	std ,b -70
-	# reg-mem long
+	copy sa dt
+	copy sd dx
 	ldd ,b -62
-	# umul long
-	ldt ,b -70
-	ldx ,b -69
-	# umul long
 	jpl i [.word __lmul ]
 	std ,b -49
 	# reg-mem long
@@ -106,13 +102,9 @@ L261:
 	rclr da
 	bskp zro 0170 dd
 	rdcr da
-	std ,b -72
-	# reg-mem long
+	copy sa dt
+	copy sd dx
 	ldd ,b -64
-	# umul long
-	ldt ,b -72
-	ldx ,b -71
-	# umul long
 	jpl i [.word __lmul ]
 	std ,b -51
 	# reg-mem long
@@ -296,13 +288,9 @@ L271:
 	rclr da
 	bskp zro 0170 dd
 	rdcr da
-	std ,b -74
-	# reg-mem long
+	copy sa dt
+	copy sd dx
 	ldd ,b -66
-	# umul long
-	ldt ,b -74
-	ldx ,b -73
-	# umul long
 	jpl i [.word __lmul ]
 	std ,b -49
 	# reg-mem long
@@ -387,13 +375,9 @@ L278:
 	rclr da
 	bskp zro 0170 dd
 	rdcr da
-	std ,b -76
-	# reg-mem long
+	copy sa dt
+	copy sd dx
 	ldd ,b -68
-	# umul long
-	ldt ,b -76
-	ldx ,b -75
-	# umul long
 	jpl i [.word __lmul ]
 	std ,b -49
 	# reg-mem long

@@ -31,7 +31,6 @@ L258:
 	ldd i [.word _lul]
 	ldt ,b -14
 	ldx ,b -13
-	# umul long
 	skp da mgre st
 	jmp i [.word L259 ]
 	skp dt mgre sa
@@ -79,7 +78,6 @@ L266:
 	ldd i [.word _lul]
 	ldt ,b -16
 	ldx ,b -15
-	# umul long
 	skp da mgre st
 	jmp i [.word L265 ]
 	skp dt mgre sa
@@ -132,7 +130,6 @@ L278:
 	ldd i [.word _gl0]
 	ldt ,b -18
 	ldx ,b -17
-	# umul long
 	skp da gre st
 	jmp i [.word L271 ]
 	skp dt gre sa

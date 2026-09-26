@@ -19,7 +19,7 @@ L250:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -8
-	ldx ,b -7	# umul charptr
+	ldx ,b -7
 	rinc dx
 	rinc dx
 	sbyt

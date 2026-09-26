@@ -1,0 +1,220 @@
+	.file "876_spilled_char_value.c"
+	.text
+	.globl _main
+_main:
+	ldt [.word 027 ]
+	copy sl da
+	jpl i [.word csav ]
+	.word 027
+	jmp L264
+L267:
+L263:
+L264:
+	saa 03		# opltype char con
+	sta i [.word _gi0]		# reg-mem int 
+	saa 0352		# opltype char con
+	copy sa dd
+	lda [.word _gsc1]
+	copy sa dt
+	rclr da
+	copy sa dx
+	copy sd da
+	sbyt
+	saa 07		# opltype char con
+	sta i [.word _gu1]		# reg-mem int 
+	lda [.word 0234]
+	jmp L266
+L266:
+	# opltype char con
+	copy sa dd
+	lda [.word _guc1]
+	copy sa dt
+	rclr da
+	copy sa dx
+	copy sd da
+	sbyt
+	saa 0144		# opltype char con
+	copy sa dd
+	lda [.word _luc]
+	copy sa dt
+	rclr da
+	copy sa dx
+	copy sd da
+	sbyt
+	lda [.word 0177425 ]
+	copy sa dd
+	lda [.word 01777777777777777777777]
+	jmp L268
+L268:
+	std i [.word _gl]
+	# reg-mem long
+	ldt i [.word _gi0]		# opltype name
+	lda [.word 0377]
+	rand sa dt
+	bskp zro 070 dt
+	radd cm1 sa dt
+	lda i [.word _gu1]		# opltype name
+	copy sa dd
+	lda i [.word _luc]	# opltype char
+	sha zin -010
+	copy sa dx
+	copy sd da
+	rmpy sx da
+	copy sd da
+	rand sa dt	# opsimp
+	copy st dd
+	rclr da
+	ldt i [.word _gl]
+	ldx i [.word _gl+01]
+	rexo sa dt
+	rexo sd dx
+	stt i [.word _r]
+	stx i [.word _r+01]
+	# reg-mem long
+	ldd i [.word _r]
+	ldt [.word 01777777777777777777777]
+	ldx [.word 0177425 ]
+	jmp L270
+L270:
+	skp dd eql sx
+	jmp i [.word L272 ]
+	skp da ueq st
+	jmp i [.word L269 ]
+	jmp L274
+L272:
+L274:
+	saa 01		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L265 ]
+L269:
+	lda i [.word _guc1]	# opltype char
+	sha zin -010
+	copy sa dd
+	rclr da
+	ldt [.word 01777777777777777777777]
+	ldx [.word 0177777 ]
+	jmp L276
+L276:
+	rora st da
+	rora sx dd
+	std ,b -14
+	# reg-mem long
+	lda i [.word _gsc1]	# opltype char
+	sha -010
+	ldt [.word 0377]
+	rand st da
+	copy sa dd
+	rclr da
+	ldt ,b -14
+	ldx ,b -13
+	rsub sd dx
+	radd cm1 adc sa dt
+	stt ,b -10
+	stx ,b -9
+	# reg-mem long
+	lda i [.word _gu1]		# opltype name
+	copy sa dd
+	lda i [.word _luc]	# opltype char
+	sha zin -010
+	copy sa dt
+	copy sd da
+	rmpy st da
+	copy sd da
+	copy sa dd
+	rclr da
+	ldt ,b -10
+	ldx ,b -9
+	rexo sa dt
+	rexo sd dx
+	stt i [.word _r]
+	stx i [.word _r+01]
+	# reg-mem long
+	ldd i [.word _r]
+	ldt [.word 01777777777777777777777]
+	ldx [.word 0176651 ]
+	jmp L278
+L278:
+	skp dd eql sx
+	jmp i [.word L280 ]
+	skp da ueq st
+	jmp i [.word L271 ]
+	jmp L282
+L280:
+L282:
+	saa 02		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L265 ]
+L271:
+	lda i [.word _gsc1]	# opltype char
+	sha -010
+	ldt [.word 0377]
+	rand st da
+	sta ,b -11		# reg-mem char
+	ldt i [.word _gi0]		# opltype name
+	lda [.word 0377]
+	rand sa dt
+	bskp zro 070 dt
+	radd cm1 sa dt
+	lda i [.word _gu1]		# opltype name
+	copy sa dd
+	lda i [.word _luc]	# opltype char
+	sha zin -010
+	copy sa dx
+	copy sd da
+	rmpy sx da
+	copy sd da
+	rand sa dt	# opsimp
+	stt ,b -15		# reg-mem int 
+	lda i [.word _guc1]	# opltype char
+	sha zin -010
+	copy sa dd
+	rclr da
+	ldt [.word 01777777777777777777777]
+	ldx [.word 0177777 ]
+	jmp L284
+L284:
+	rora st da
+	rora sx dd
+	copy sa dt
+	copy sd dx
+	lda ,b -11		# opltype oreg
+	copy sa dd
+	rclr da
+	rsub sd dx
+	radd cm1 adc sa dt
+	lda ,b -15		# opltype oreg
+	copy sa dd
+	rclr da
+	rexo sa dt
+	rexo sd dx
+	stt i [.word _r]
+	stx i [.word _r+01]
+	# reg-mem long
+	ldd i [.word _r]
+	ldt [.word 01777777777777777777777]
+	ldx [.word 0177425 ]
+	jmp L286
+L286:
+	skp dd eql sx
+	jmp i [.word L288 ]
+	skp da ueq st
+	jmp i [.word L273 ]
+	jmp L290
+L288:
+L290:
+	saa 03		# opltype char con
+	sta ,b -7		# reg-mem int 
+	jmp i [.word L265 ]
+L273:
+	stz ,b -7		# 0->mem int
+	jmp i [.word L265 ]
+L265:
+	lda ,b -7		# opltype oreg
+	jmp i [.word cret ]
+	.comm _gi0,01
+	.comm _gsc1,01
+	.comm _gu1,01
+	.comm _guc1,01
+	.comm _luc,01
+	.comm _gl,02
+	.comm _r,02

@@ -1213,7 +1213,7 @@ L696:
 	stt ,b -20
 	stx ,b -19
 	ldt ,b -20
-	ldx ,b -19	# umul charptr
+	ldx ,b -19
 	lda ,b -17		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -22
@@ -1223,7 +1223,7 @@ L696:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -22
-	ldx ,b -21	# umul charptr
+	ldx ,b -21
 	sbyt
 L701:
 	lda ,b -17		# opltype oreg
@@ -1331,7 +1331,7 @@ L712:
 	stt ,b -24
 	stx ,b -23
 	ldt ,b -24
-	ldx ,b -23	# umul charptr
+	ldx ,b -23
 	lda ,b -18		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -26
@@ -1340,7 +1340,7 @@ L712:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -26
-	ldx ,b -25	# umul charptr
+	ldx ,b -25
 	sbyt
 	lda ,b -17		# opltype oreg
 	aaa 01

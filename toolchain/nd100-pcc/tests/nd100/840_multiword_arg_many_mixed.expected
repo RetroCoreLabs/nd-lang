@@ -226,7 +226,7 @@ L308:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -12
-	ldx ,b -11	# umul charptr
+	ldx ,b -11
 	sbyt
 L295:
 	lda ,b -8		# opltype oreg

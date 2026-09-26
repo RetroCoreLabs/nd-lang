@@ -234,7 +234,7 @@ L282:
 L284:
 	sta ,b -3
 	lda ,b -4
-	ldx i ,b -3	# umul charptr
+	ldx i ,b -3
 	lda ,b -3
 	copy sb da
 	add [.word 0177571]
@@ -284,7 +284,7 @@ L294:
 L296:
 	sta ,b -3
 	lda ,b -4
-	ldx i ,b -3	# umul charptr
+	ldx i ,b -3
 	sbyt
 	lda ,b -3
 	copy sb da

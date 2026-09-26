@@ -540,10 +540,10 @@ L341:
 	jmp i [.word cret ]
 	.globl _t8
 _t8:
-	ldt [.word 0205 ]
+	ldt [.word 0203 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 0205
+	.word 0203
 	jmp L350
 L353:
 L349:
@@ -572,32 +572,19 @@ L352:
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
-	lda ,b -3
-	copy sb da
-	aaa -120
-	sta ,b -3
-	lda i ,b -3		# umul
-	ldt ,b -3
-	sta ,b -4
-	copy sb da
-	aaa -122
-	sta ,b -3
-	lda ,b -4
-	ldt i ,b -3		# umul
-	radd st da	# opsimp
-	sta ,b -3
-	copy sb da
-	aaa -124
-	sta ,b -4
-	lda ,b -3
-	sta i ,b -4		# reg-mem int 
 	ldx ,b -3
 	sta ,b -4
 	copy sb da
-	aaa -124
+	aaa -120
 	sta ,b -3
 	lda ,b -4
-	ldx i ,b -3		# umul
+	ldx i ,b -3		# opltype oreg
+	lda ,b -3
+	copy sb da
+	aaa -122
+	sta ,b -3
+	lda i ,b -3		# opltype oreg
+	radd sa dx	# opsimp
 	lda ,b -117		# opltype oreg
 	sta ,x 0		# reg-mem int 
 	copy sb da
@@ -616,32 +603,19 @@ L352:
 	sta ,b -4
 	lda ,b -3
 	sta i ,b -4		# reg-mem int 
-	lda ,b -3
-	copy sb da
-	aaa -121
-	sta ,b -3
-	lda i ,b -3		# umul
-	ldt ,b -3
-	sta ,b -4
-	copy sb da
-	aaa -123
-	sta ,b -3
-	lda ,b -4
-	ldt i ,b -3		# umul
-	radd st da	# opsimp
-	sta ,b -3
-	copy sb da
-	aaa -125
-	sta ,b -4
-	lda ,b -3
-	sta i ,b -4		# reg-mem int 
 	ldx ,b -3
 	sta ,b -4
 	copy sb da
-	aaa -125
+	aaa -121
 	sta ,b -3
 	lda ,b -4
-	ldx i ,b -3		# umul
+	ldx i ,b -3		# opltype oreg
+	lda ,b -3
+	copy sb da
+	aaa -123
+	sta ,b -3
+	lda i ,b -3		# opltype oreg
+	radd sa dx	# opsimp
 	lda ,b -117		# opltype oreg
 	mpy ,b -117
 	sta ,x 1		# reg-mem int 
@@ -1288,7 +1262,7 @@ L464:
 	saa 02		# opltype char con
 	sta ,b -118
 	jpl i [.word _multby]
-	ldt ,b -109		# umul
+	ldt ,b -109		# opltype oreg
 	stt ,b -117
 	sta ,b -118
 	jpl i [.word _multby]
@@ -1421,7 +1395,7 @@ L484:
 	aaa -119
 	sta ,b -3
 	lda ,b -4
-	ldx i ,b -3	# umul charptr
+	ldx i ,b -3
 	lda ,b -115		# opltype oreg
 	jpl i [.word cptr_add ]
 	sta ,b -4
@@ -1451,7 +1425,7 @@ L484:
 	aaa -121
 	sta ,b -3
 	lda ,b -4
-	ldx i ,b -3	# umul charptr
+	ldx i ,b -3
 	sbyt
 L485:
 	lda ,b -115		# opltype oreg

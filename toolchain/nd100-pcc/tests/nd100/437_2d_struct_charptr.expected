@@ -2,10 +2,10 @@
 	.text
 	.globl _fill_table
 _fill_table:
-	ldt [.word 027 ]
+	ldt [.word 026 ]
 	copy sl da
 	jpl i [.word csav ]
-	.word 027
+	.word 026
 	jmp L254
 L257:
 L253:
@@ -58,11 +58,9 @@ L258:
 	lda ,b -8		# opltype oreg
 	sha zin 02
 	sta ,b -14		# reg-mem int 
-	lda ,b -13		# umul
-	ldt ,b -14		# umul
-	radd st da	# opsimp
-	sta ,b -15		# reg-mem int 
-	copy sa dx
+	ldx ,b -13		# opltype oreg
+	lda ,b -14		# opltype oreg
+	radd sa dx	# opsimp
 	stz ,x 2
 	stz ,x 3	# 0->mem charptr
 L265:

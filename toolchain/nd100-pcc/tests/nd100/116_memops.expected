@@ -443,7 +443,7 @@ L300:
 	stt ,b -26
 	stx ,b -25
 	ldt ,b -26
-	ldx ,b -25	# umul charptr
+	ldx ,b -25
 	lda ,b -23		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -28
@@ -453,7 +453,7 @@ L300:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -28
-	ldx ,b -27	# umul charptr
+	ldx ,b -27
 	sbyt
 	lda ,b -23		# opltype oreg
 	aaa 01

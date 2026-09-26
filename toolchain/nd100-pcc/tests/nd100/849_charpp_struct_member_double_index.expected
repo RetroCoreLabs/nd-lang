@@ -115,7 +115,7 @@ L290:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -12
-	ldx ,b -11	# umul charptr
+	ldx ,b -11
 	sbyt
 	ldt [.word _line1]
 	rclr dx
@@ -128,7 +128,7 @@ L290:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -14
-	ldx ,b -13	# umul charptr
+	ldx ,b -13
 	sbyt
 	ldt [.word _line2]
 	rclr dx
@@ -141,7 +141,7 @@ L290:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -16
-	ldx ,b -15	# umul charptr
+	ldx ,b -15
 	sbyt
 L293:
 	lda ,b -7		# opltype oreg

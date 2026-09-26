@@ -51,7 +51,7 @@ L250:
 	ldx ,b -9
 	lbyt
 	copy sa dt
-	lda ,b -16		# umul
+	lda ,b -16		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -15		# reg-mem int 
 	jmp i [.word L251 ]

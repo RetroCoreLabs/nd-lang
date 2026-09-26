@@ -180,9 +180,9 @@ L302:
 	stf ,b -42
 	jpl i [.word _square]	# fp ucall
 	stf ,b -33		# fp store oreg
-	ldf ,b -30		# umul float
+	ldf ,b -30		# fp load oreg
 	stf ,b -39
-	ldf ,b -33		# umul float
+	ldf ,b -33		# fp load oreg
 	stf ,b -42
 	jpl i [.word _add]	# fp ucall
 	stf i [.word _b]		# fp store name

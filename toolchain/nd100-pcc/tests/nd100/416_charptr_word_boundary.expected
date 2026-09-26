@@ -33,7 +33,7 @@ L254:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -14
-	ldx ,b -13	# umul charptr
+	ldx ,b -13
 	sbyt
 L257:
 	lda ,b -9		# opltype oreg

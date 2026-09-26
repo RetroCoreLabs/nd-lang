@@ -31,7 +31,7 @@ L260:
 	stt ,b -10
 	stx ,b -9
 	ldt ,b -10
-	ldx ,b -9	# umul charptr
+	ldx ,b -9
 	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -12
@@ -41,7 +41,7 @@ L260:
 	ldt [.word 0377]
 	rand st da
 	ldt ,b -12
-	ldx ,b -11	# umul charptr
+	ldx ,b -11
 	sbyt
 L263:
 	lda ,b -7		# opltype oreg
