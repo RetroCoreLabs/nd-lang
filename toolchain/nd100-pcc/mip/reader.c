@@ -1394,6 +1394,21 @@ gencode(NODE *p, int cookie)
 		char *w;
 		int rr = ((w = hasneed(q->needs, cNRES)) ? w[1] : -1);
 
+		/*
+		 * RLEFT with NLEFT(reg) (RRIGHT with NRIGHT): the operand
+		 * was moved into reg and the result is left there, the same
+		 * as NRES(reg).  Without this move, when the node got
+		 * another register, the parent read that register's stale
+		 * value: ((gl1 & guc1) << 13) lost the shift.
+		 */
+		if (rr < 0 && p->n_reg != -1) {
+			if ((q->rewrite & RLEFT) &&
+			    (w = hasneed(q->needs, cNL)) != NULL)
+				rr = w[1];
+			else if ((q->rewrite & RRIGHT) &&
+			    (w = hasneed(q->needs, cNR)) != NULL)
+				rr = w[1];
+		}
 		if (rr >= 0 && DECRA(p->n_reg, 0) != rr) {
 			CDEBUG(("gencode(%p) nspec retreg\n", p));
 			rmove(rr, DECRA(p->n_reg, 0), p->n_type);

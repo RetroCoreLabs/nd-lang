@@ -23,6 +23,7 @@ L254:
 	copy sa dx
 	jmp L256
 L256:
+	copy sa dx
 	saa 012		# opltype char con
 	mpy ,b -7
 	aaa 01
@@ -33,6 +34,7 @@ L256:
 	copy sa dx
 	jmp L258
 L258:
+	copy sa dx
 	saa 012		# opltype char con
 	mpy ,b -7
 	aaa 02
@@ -43,6 +45,7 @@ L258:
 	copy sa dx
 	jmp L260
 L260:
+	copy sa dx
 	saa 012		# opltype char con
 	mpy ,b -7
 	aaa 03
@@ -53,6 +56,7 @@ L260:
 	copy sa dx
 	jmp L262
 L262:
+	copy sa dx
 	saa 012		# opltype char con
 	mpy ,b -7
 	aaa 04
@@ -99,6 +103,7 @@ L270:
 	copy sa dx
 	jmp L272
 L272:
+	copy sa dx
 	stt ,x 0		# reg-mem int 
 	stz ,b -8		# 0->mem int
 	jmp i [.word L253 ]

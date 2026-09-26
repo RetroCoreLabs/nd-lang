@@ -24,6 +24,7 @@ L252:
 	copy sa dx
 	jmp L254
 L254:
+	copy sa dx
 	stt ,x 0		# reg-mem int 
 	ldt i [.word _s+0214]		# opltype name
 	saa 036		# opltype char con
@@ -47,6 +48,7 @@ L257:
 	copy sa dx
 	jmp L258
 L258:
+	copy sa dx
 	stt ,x 0		# reg-mem int 
 	ldt i [.word _s+0214]		# opltype name
 	saa 052		# opltype char con
@@ -66,6 +68,7 @@ L259:
 	copy sa dx
 	jmp L262
 L262:
+	copy sa dx
 	saa 0144		# opltype char con
 	mpy ,b -8
 	sta ,x 0		# reg-mem int 

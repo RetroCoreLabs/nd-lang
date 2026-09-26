@@ -3019,3 +3019,27 @@ Test 872.
 (signed char) of an unsigned char stopped with "Cannot generate code, op
 SCONV". New templates in arch/nd100/table.c: unsigned char -> signed char
 extends bit 7, signed char -> unsigned char masks. Test 873.
+
+**Fix #152 addition: CLASSA only, and a deferred plain load goes after
+the other operand.** With deferspecial() a long (CLASSB) operand had to stay
+in a register pair across an operand that needs AD and TX (the ND-100 has
+two pairs), and the spill loop never converged (18 "cannot color graph" in
+600 random programs, e.g. (gi0 < gi1) * ((gl0 + gl1) >> 15)); the early
+move and the spill path were right for CLASSB, so deferspecial() now only
+applies to CLASSA registers. When the deferred operand is a plain load
+(after a spill it is), insnwalk() sets DORIGHT on the node so the load comes
+after the other operand (C does not order the operands of * / %).
+Known remaining limit: a three-level nested unsigned % with a char mask
+(((2 ^ sc) % (sc2 + 65534u)) % (char)(i & u)) still ends in "cannot color
+graph"; HEAD bfa9f06 compiled it into wrong code (0 instead of 2).
+
+**Fix #156: result of an NLEFT+RLEFT template left in the special register
+(wrong code, also in HEAD bfa9f06 and the Jul 2026 compiler).** gencode()
+(mip/reader.c) moves the result out of a template's special register into
+the node's register only for NRES. The long shift templates (NLEFT(RegAD),
+RLEFT, no NRES) leave the result in AD; when the allocator had given the node
+TX, the parent read TX's stale pre-shift value: ((gl1 & guc1) << 13) gave 1.
+NLEFT+RLEFT (and NRIGHT+RRIGHT) now count as NRES of that register. Costs one
+redundant copy in some large-offset PLUS sequences (17 tests regenerated).
+Test 875. The random expression sweep went from 531 to 594 of 600 correct
+with #152-#156.

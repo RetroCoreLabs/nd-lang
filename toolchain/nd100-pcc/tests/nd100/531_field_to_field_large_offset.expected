@@ -21,6 +21,7 @@ L254:
 	copy sa dx
 	jmp L256
 L256:
+	copy sa dx
 	stt ,x 0		# reg-mem int 
 	lda ,b 2		# opltype oreg
 	add [.word 0215]
@@ -35,6 +36,7 @@ L258:
 	copy sa dx
 	jmp L260
 L260:
+	copy sa dx
 	stt ,x 0		# reg-mem int 
 	stz ,b -7		# 0->mem int
 	jmp i [.word L253 ]

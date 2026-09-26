@@ -23,6 +23,7 @@ L254:
 	copy sa dx
 	jmp L256
 L256:
+	copy sa dx
 	lda ,b 3		# opltype oreg
 	mpy ,b -7
 	sta ,x 0		# reg-mem int 

@@ -60,6 +60,7 @@ L262:
 	copy sa dx
 	jmp L264
 L264:
+	copy sa dx
 	lda ,b -9		# opltype oreg
 	sta ,x 0		# reg-mem int 
 	lda ,b -9		# opltype oreg
@@ -72,6 +73,7 @@ L264:
 	copy sa dx
 	jmp L266
 L266:
+	copy sa dx
 	lda ,b -9		# opltype oreg
 	sta ,x 0		# reg-mem int 
 L263:

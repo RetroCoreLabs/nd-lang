@@ -41,6 +41,7 @@ L261:
 	copy sa dx
 	jmp L262
 L262:
+	copy sa dx
 	lda [.word 0104210]		# opltype
 	sta ,x 0		# reg-mem int 
 	lda i [.word _s+0214]		# opltype name

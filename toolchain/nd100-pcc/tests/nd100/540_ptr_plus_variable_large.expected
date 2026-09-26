@@ -122,6 +122,7 @@ L273:
 	copy sa dx
 	jmp L278
 L278:
+	copy sa dx
 	saa 052		# opltype char con
 	sta ,x 0		# reg-mem int 
 	ldt i [.word _arr+0226]		# opltype name
@@ -160,6 +161,7 @@ L279:
 	copy sa dx
 	jmp L286
 L286:
+	copy sa dx
 	saa 0143		# opltype char con
 	sta ,x 0		# reg-mem int 
 	ldt i [.word _arr+0307]		# opltype name

@@ -22,6 +22,7 @@ L254:
 	copy sa dx
 	jmp L256
 L256:
+	copy sa dx
 	stt ,x 0		# reg-mem int 
 	stt ,b -7		# reg-mem int 
 	jmp i [.word L253 ]

@@ -1059,12 +1059,39 @@ deferspecial(NODE *p, int isleft)
 		return 0;
 	if ((w = hasneed(q->needs, isleft ? cNL : cNR)) == NULL)
 		return 0;
+	/*
+	 * Only for CLASSA registers.  A deferred long (CLASSB) operand
+	 * has no pair left while the other leg needs AD and TX, and the
+	 * spill loop never converged (its reload is again live across
+	 * that leg); there the early move and the spill path work.
+	 */
+	if (GCLASS((int)w[1]) != CLASSA)
+		return 0;
 	/* the other leg is the one evaluated second */
 	if (isleft)
 		other = (p->n_su & DORIGHT) ? NULL : p->n_right;
 	else
 		other = (p->n_su & DORIGHT) ? p->n_left : NULL;
 	return needsreg(other, (int)w[1]);
+}
+
+/*
+ * A leaf or a load from an addressable place, possibly converted: no
+ * side effects and a few instructions, so it may be evaluated after
+ * the other operand.
+ */
+static int
+simpleload(NODE *p)
+{
+	switch (p->n_op) {
+	case OREG: case NAME: case ICON: case TEMP: case REG:
+		return 1;
+	case UMUL:
+		return optype(p->n_left->n_op) == LTYPE;
+	case SCONV: case PCONV:
+		return simpleload(p->n_left);
+	}
+	return 0;
 }
 
 static void
@@ -1237,6 +1264,15 @@ insnwalk(NODE *p)
 
 	switch (optype(o)) {
 	case BITYPE:
+		/*
+		 * A deferred left operand is live across the right one.
+		 * When it is a plain load (after a spill it is), load it
+		 * after the right operand instead: C does not order the
+		 * operands, and otherwise the spill loop could not
+		 * converge when the right operand needs every register.
+		 */
+		if (deferspecial(p, 1) && simpleload(p->n_left))
+			p->n_su |= DORIGHT;
 		if (p->n_op == ASSIGN &&
 		    (p->n_left->n_op == TEMP || p->n_left->n_op == REG)) {
 			/* only go down right node */
