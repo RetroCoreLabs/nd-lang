@@ -60,3 +60,13 @@ tmp/
 temp/
 *.tmp
 
+
+# Assembler/linker outputs in examples and generated tests (rebuilt by make)
+examples/**/*.map
+examples/05-c-kernel/kernel
+examples/05-c-kernel/kernel.pseg
+examples/05-c-kernel/kernel.dseg
+examples/05-c-kernel/kernel.zip
+examples/05-c-kernel/kernel_test
+tests/asm_generated/**/*.bin
+tests/asm_generated/**/*.map
