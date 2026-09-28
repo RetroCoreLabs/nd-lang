@@ -9,7 +9,10 @@ set -e  # Exit on error
 # ========================================
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
 REPORTS_DIR="$SCRIPT_DIR/reports"
+# .o and .bin files go under work/run_tests/<phase>/..., never next to the .s sources
+WORK_DIR="$SCRIPT_DIR/work/run_tests"
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
 
 # Tools
@@ -32,6 +35,10 @@ SKIPPED_TESTS=0
 # ========================================
 
 mkdir -p "$REPORTS_DIR"
+
+# Start each run with an empty work dir (output is left for inspection)
+rm -rf "$WORK_DIR"
+mkdir -p "$WORK_DIR"
 
 LOG_FILE="$REPORTS_DIR/test_run_$TIMESTAMP.log"
 RESULTS_FILE="$REPORTS_DIR/test_results_$TIMESTAMP.txt"
@@ -63,8 +70,13 @@ run_test() {
 
     log_only "Testing: $test_file"
 
+    # Output path mirrors the source path below SCRIPT_DIR, inside WORK_DIR
+    local rel_path="${test_file#$SCRIPT_DIR/}"
+    local out_base="$WORK_DIR/${rel_path%.s}"
+    mkdir -p "$(dirname "$out_base")"
+
     # Assemble
-    local obj_file="${test_file%.s}.o"
+    local obj_file="${out_base}.o"
     if ! "$AS" "$test_file" -o "$obj_file" 2>>"$LOG_FILE"; then
         log "  ✗ FAIL (assembly): $test_name"
         echo "$test_file: Assembly failed" >> "$FAILURES_FILE"
@@ -72,7 +84,7 @@ run_test() {
     fi
 
     # Link
-    local bin_file="${test_file%.s}.bin"
+    local bin_file="${out_base}.bin"
     if ! "$LD" "$obj_file" -o "$bin_file" 2>>"$LOG_FILE"; then
         log "  ✗ FAIL (linking): $test_name"
         echo "$test_file: Linking failed" >> "$FAILURES_FILE"

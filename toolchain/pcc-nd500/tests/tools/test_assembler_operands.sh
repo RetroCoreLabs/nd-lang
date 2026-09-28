@@ -11,6 +11,11 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+# Make a relative reference-file argument absolute before leaving the caller's cwd
+if [ -n "$1" ] && [ -f "$1" ]; then
+    set -- "$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+fi
+cd "$SCRIPT_DIR"
 PROJECT_ROOT="$SCRIPT_DIR/../.."
 TOOLS_DIR="$PROJECT_ROOT/bin"
 TEST_SOURCE="$SCRIPT_DIR/test_operand_bytes.s"
@@ -18,6 +23,10 @@ TEST_SOURCE="$SCRIPT_DIR/test_operand_bytes.s"
 AS="$TOOLS_DIR/nd500-as"
 DUMP="$TOOLS_DIR/nd500-dump"
 DIS="$TOOLS_DIR/nd500-dis"
+WORK_DIR="$SCRIPT_DIR/work/test_assembler_operands"
+# Start each run with an empty work dir (output is left for inspection)
+rm -rf "$WORK_DIR"
+mkdir -p "$WORK_DIR"
 
 echo "═══════════════════════════════════════════════════════════"
 echo "  ND-500 Assembler Operand Byte Generation Test"
@@ -43,7 +52,7 @@ fi
 echo "──────────────────────────────────────────────────────────"
 echo "Step 1: Assembling with our nd500-as..."
 echo "──────────────────────────────────────────────────────────"
-OUR_OUTPUT="/tmp/test_ours_$(date +%s).o"
+OUR_OUTPUT="$WORK_DIR/test_ours_$(date +%s).o"
 $AS "$TEST_SOURCE" -o "$OUR_OUTPUT" 2>&1 | grep -v "runtime error" || true
 
 if [ ! -f "$OUR_OUTPUT" ]; then

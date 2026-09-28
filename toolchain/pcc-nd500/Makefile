@@ -170,7 +170,7 @@ clean:
 	@$(MAKE) -C src/nd500-gentest clean
 	@$(MAKE) -C src/nd500-mkfs clean
 	@$(MAKE) -C src/nd500-mkproto clean
-	@$(MAKE) -C tests/tools clean
+	@$(MAKE) -C tests clean
 	@echo "✓ Clean complete"
 
 # Clean and rebuild

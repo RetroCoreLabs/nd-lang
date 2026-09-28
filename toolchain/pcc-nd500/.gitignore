@@ -38,6 +38,9 @@ tests/**/a.out
 tests/TEST_RESULTS.md
 tests/test-badge.json
 tests/coverage-badge.json
+tests/**/work/
+tests/asm_generated/reports/
+tests/test_*_output.txt
 
 # Exclude only auto-generated .s files from compiler tests
 tests/1_compiler/**/*.s

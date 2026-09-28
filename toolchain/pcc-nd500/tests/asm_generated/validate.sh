@@ -9,7 +9,13 @@ set -e
 # ========================================
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
 REPORTS_DIR="$SCRIPT_DIR/reports"
+# Scratch dump/disassembly text goes in this script's own work subdir
+# (a subdir, so it does not wipe the run_tests.sh output in work/)
+WORK_DIR="$SCRIPT_DIR/work/validate"
+DUMP_TXT="$WORK_DIR/dump.txt"
+DIS_TXT="$WORK_DIR/dis.txt"
 TIMESTAMP=$(date +"%Y%m%d_%H%M%S")
 
 # Tools
@@ -29,6 +35,10 @@ VALIDATION_FAILED=0
 # ========================================
 
 mkdir -p "$REPORTS_DIR"
+
+# Start each run with an empty work dir (output is left for inspection)
+rm -rf "$WORK_DIR"
+mkdir -p "$WORK_DIR"
 
 VALIDATION_LOG="$REPORTS_DIR/validation_$TIMESTAMP.log"
 VALIDATION_REPORT="$REPORTS_DIR/validation_report_$TIMESTAMP.txt"
@@ -64,43 +74,43 @@ validate_binary() {
     fi
 
     # Check 2: nd500-dump can read it
-    if ! "$DUMP" -a "$bin_file" > /tmp/dump_$$.txt 2>&1; then
+    if ! "$DUMP" -a "$bin_file" > "$DUMP_TXT" 2>&1; then
         log "  ✗ FAIL: Cannot dump binary: $test_name"
-        cat /tmp/dump_$$.txt >> "$VALIDATION_LOG"
-        rm -f /tmp/dump_$$.txt
+        cat "$DUMP_TXT" >> "$VALIDATION_LOG"
+        rm -f "$DUMP_TXT"
         return 1
     fi
 
     # Check 3: Contains .text section
-    if ! grep -q "\.text" /tmp/dump_$$.txt; then
+    if ! grep -q "\.text" "$DUMP_TXT"; then
         log "  ✗ FAIL: No .text section: $test_name"
-        rm -f /tmp/dump_$$.txt
+        rm -f "$DUMP_TXT"
         return 1
     fi
 
     # Check 4: nd500-dis can disassemble it
-    if ! "$DIS" -x "$bin_file" > /tmp/dis_$$.txt 2>&1; then
+    if ! "$DIS" -x "$bin_file" > "$DIS_TXT" 2>&1; then
         log "  ✗ FAIL: Cannot disassemble: $test_name"
-        cat /tmp/dis_$$.txt >> "$VALIDATION_LOG"
-        rm -f /tmp/dump_$$.txt /tmp/dis_$$.txt
+        cat "$DIS_TXT" >> "$VALIDATION_LOG"
+        rm -f "$DUMP_TXT" "$DIS_TXT"
         return 1
     fi
 
     # Check 5: Contains _start or _error labels (test structure)
-    if ! grep -qE "(_start|_error)" /tmp/dis_$$.txt; then
+    if ! grep -qE "(_start|_error)" "$DIS_TXT"; then
         log "  ⚠ WARN: No standard test labels: $test_name"
     fi
 
     # Check 6: Verify opcodes are valid (sample check)
-    local invalid_opcodes=$(grep -c "invalid" /tmp/dis_$$.txt || true)
+    local invalid_opcodes=$(grep -c "invalid" "$DIS_TXT" || true)
     if [ "$invalid_opcodes" -gt 0 ]; then
         log "  ✗ FAIL: Contains invalid opcodes: $test_name ($invalid_opcodes found)"
-        rm -f /tmp/dump_$$.txt /tmp/dis_$$.txt
+        rm -f "$DUMP_TXT" "$DIS_TXT"
         return 1
     fi
 
     # Clean up
-    rm -f /tmp/dump_$$.txt /tmp/dis_$$.txt
+    rm -f "$DUMP_TXT" "$DIS_TXT"
 
     log "  ✓ PASS: $test_name"
     return 0

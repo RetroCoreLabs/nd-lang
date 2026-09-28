@@ -4,9 +4,13 @@
 
 set -e
 
+# All paths are relative to this script's folder, not the caller's cwd
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
 # Configuration
-RESULTS_FILE="TEST_RESULTS.md"
-JSON_RESULTS="test_results.json"
+RESULTS_FILE="$SCRIPT_DIR/TEST_RESULTS.md"
+JSON_RESULTS="$SCRIPT_DIR/test_results.json"
 TIMESTAMP=$(date -u +"%Y-%m-%d %H:%M:%S UTC")
 COMMIT=$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")
 COMMIT_MSG=$(git log -1 --pretty=%B 2>/dev/null | head -1 || echo "No commit message")
@@ -32,7 +36,7 @@ echo "Commit: $COMMIT"
 echo ""
 
 # Initialize results file
-cat > $RESULTS_FILE << EOF
+cat > "$RESULTS_FILE" << EOF
 # PCC-ND500 Test Results
 
 **Last Updated:** $TIMESTAMP  
@@ -54,9 +58,9 @@ run_test_group() {
     echo "Group $group_num: $group_name"
     echo "========================================="
     
-    if [ ! -d "$group_dir" ]; then
+    if [ ! -d "$SCRIPT_DIR/$group_dir" ]; then
         echo "⚠️  Directory not found: $group_dir (skipping)"
-        cat >> $RESULTS_FILE << EOF
+        cat >> "$RESULTS_FILE" << EOF
 
 ## $group_num. $group_name
 
@@ -66,9 +70,9 @@ EOF
         return
     fi
     
-    if [ ! -f "$group_dir/run_tests.sh" ]; then
+    if [ ! -f "$SCRIPT_DIR/$group_dir/run_tests.sh" ]; then
         echo "⚠️  No run_tests.sh in $group_dir (skipping)"
-        cat >> $RESULTS_FILE << EOF
+        cat >> "$RESULTS_FILE" << EOF
 
 ## $group_num. $group_name
 
@@ -78,10 +82,10 @@ EOF
         return
     fi
     
-    cd "$group_dir"
+    cd "$SCRIPT_DIR/$group_dir"
     
     # Run tests and capture output
-    ./run_tests.sh > ../test_${group_num}_output.txt 2>&1 || true
+    ./run_tests.sh > "$SCRIPT_DIR/test_${group_num}_output.txt" 2>&1 || true
     local exit_code=$?
     
     # Parse results from test_results.txt
@@ -111,7 +115,7 @@ EOF
         echo -e "${status} Passed: ${pass}, Failed: ${fail}, Skipped: ${skip}"
         
         # Add to results markdown
-        cat >> ../$RESULTS_FILE << EOF
+        cat >> "$RESULTS_FILE" << EOF
 
 ## $group_num. $group_name
 
@@ -126,7 +130,7 @@ EOF
         echo "⚠️  No test_results.txt generated"
     fi
     
-    cd - > /dev/null
+    cd "$SCRIPT_DIR"
 }
 
 # Run all test groups
@@ -141,7 +145,7 @@ else
 fi
 
 # Add summary to markdown
-cat >> $RESULTS_FILE << EOF
+cat >> "$RESULTS_FILE" << EOF
 
 ---
 
@@ -163,9 +167,9 @@ EOF
 
 # Generate badge JSON (handle zero tests case)
 if [ $TOTAL_TESTS -gt 0 ]; then
-    ./generate_badge.sh $TOTAL_PASS $TOTAL_TESTS $TOTAL_FAIL 0
+    "$SCRIPT_DIR/generate_badge.sh" $TOTAL_PASS $TOTAL_TESTS $TOTAL_FAIL 0
 else
-    ./generate_badge.sh 0 1 0 0  # Show 0/1 when no tests run
+    "$SCRIPT_DIR/generate_badge.sh" 0 1 0 0  # Show 0/1 when no tests run
 fi
 
 # Print summary

@@ -11,7 +11,8 @@ cd tests/tools
 make clean          # removes work/
 ```
 
-Output files go to `tests/tools/work/` (ignored by git). The script exits 0 when every check
+Output files go to `tests/tools/work/run_tests/` (emptied at the start of each run, kept
+afterwards, ignored by git). The script exits 0 when every check
 passed and 1 otherwise. It starts with `set -e`, so a command that fails outside an `if` stops the
 script early.
 
@@ -43,7 +44,7 @@ Names as printed by the `test_header` lines in `run_tests.sh`:
 | 10 | Tool Output Format | `nd500-dump -h` prints `=== A.OUT HEADER ===`; the first line of `nd500-dis` output starts with `;` |
 
 Test 1 notes that the compiler ignores `-o` together with `-S` and writes `test_simple.s` in the
-current directory; the script moves it into `work/`.
+current directory; the script runs the compiler inside `work/run_tests/`.
 
 ## Other files in this directory
 
@@ -54,7 +55,7 @@ None of these are run by `make test`.
 | `test_simple.c` | K&R C input for test 1 (`add`, `subtract`, `multiply`, `divide`, `main`) |
 | `test_operand_bytes.s` | Addressing-mode samples for `test_assembler_operands.sh` |
 | `test_assembler_operands.sh` | Takes an object file made by another ND-500 assembler and compares its bytes with `nd500-as` output for `test_operand_bytes.s` |
-| `test_disasm_validation.sh` | Must be run from `tests/tools/` (it uses `../../bin/`). Assembles small `.s` snippets in `/tmp` and checks that `nd500-dis` gives the same instruction back |
+| `test_disasm_validation.sh` | Assembles small `.s` snippets in `work/test_disasm_validation/` and checks that `nd500-dis` gives the same instruction back |
 | `test_disassembler.sh` | Older disassembler demo; it calls `bin/as` and `bin/aoutdump`, and `bin/aoutdump` is not built any more |
 | `test_gentest.sh` | Runs `nd500-gentest` on an instruction JSON file given as the first argument (without one it looks for a fixed path outside the repo), then assembles the output. It passes `test_all_instructions.s` as the second argument, which `nd500-gentest` now treats as an output directory, so the script is out of date |
 | `sintran_tests/` | Five `.s` files for comparison with the original SINTRAN assembler, see [sintran_tests/README.md](sintran_tests/README.md) |

@@ -6,6 +6,14 @@
 
 set -e
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+BIN_DIR="$SCRIPT_DIR/../../bin"
+WORK_DIR="$SCRIPT_DIR/work/test_disasm_validation"
+# Start each run with an empty work dir (output is left for inspection)
+rm -rf "$WORK_DIR"
+mkdir -p "$WORK_DIR"
+
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 NC='\033[0m'
@@ -19,15 +27,15 @@ echo ""
 echo "Test 1: w move instruction"
 echo "----------------------------"
 
-cat > /tmp/test1.s << 'EOF'
+cat > "$WORK_DIR"/test1.s << 'EOF'
 .text
 _test:
     w move $8,b.16
 EOF
 
-../../bin/nd500-as /tmp/test1.s -o /tmp/test1.o 2>/dev/null
+"$BIN_DIR"/nd500-as "$WORK_DIR"/test1.s -o "$WORK_DIR"/test1.o 2>/dev/null
 
-DISASM=$(../../bin/nd500-dis /tmp/test1.o 2>/dev/null | grep -v "^;" | grep -v "^$" | head -1)
+DISASM=$("$BIN_DIR"/nd500-dis "$WORK_DIR"/test1.o 2>/dev/null | grep -v "^;" | grep -v "^$" | head -1)
 echo "Input:       w move \$8,b.16"
 echo "Disassembly: $DISASM"
 
@@ -44,15 +52,15 @@ echo ""
 echo "Test 2: w1 := instruction"
 echo "----------------------------"
 
-cat > /tmp/test2.s << 'EOF'
+cat > "$WORK_DIR"/test2.s << 'EOF'
 .text
 _test:
     w1 := b.20
 EOF
 
-../../bin/nd500-as /tmp/test2.s -o /tmp/test2.o 2>/dev/null
+"$BIN_DIR"/nd500-as "$WORK_DIR"/test2.s -o "$WORK_DIR"/test2.o 2>/dev/null
 
-DISASM=$(../../bin/nd500-dis /tmp/test2.o 2>/dev/null | grep -v "^;" | grep -v "^$" | head -1)
+DISASM=$("$BIN_DIR"/nd500-dis "$WORK_DIR"/test2.o 2>/dev/null | grep -v "^;" | grep -v "^$" | head -1)
 echo "Input:       w1 := b.20"
 echo "Disassembly: $DISASM"
 
@@ -69,15 +77,15 @@ echo ""
 echo "Test 3: w1 + instruction"
 echo "----------------------------"
 
-cat > /tmp/test3.s << 'EOF'
+cat > "$WORK_DIR"/test3.s << 'EOF'
 .text
 _test:
     w1 + b.24
 EOF
 
-../../bin/nd500-as /tmp/test3.s -o /tmp/test3.o 2>/dev/null
+"$BIN_DIR"/nd500-as "$WORK_DIR"/test3.s -o "$WORK_DIR"/test3.o 2>/dev/null
 
-DISASM=$(../../bin/nd500-dis /tmp/test3.o 2>/dev/null | grep -v "^;" | grep -v "^$" | head -1)
+DISASM=$("$BIN_DIR"/nd500-dis "$WORK_DIR"/test3.o 2>/dev/null | grep -v "^;" | grep -v "^$" | head -1)
 echo "Input:       w1 + b.24"
 echo "Disassembly: $DISASM"
 
@@ -94,15 +102,15 @@ echo ""
 echo "Test 4: ret instruction"
 echo "----------------------------"
 
-cat > /tmp/test4.s << 'EOF'
+cat > "$WORK_DIR"/test4.s << 'EOF'
 .text
 _test:
     ret
 EOF
 
-../../bin/nd500-as /tmp/test4.s -o /tmp/test4.o 2>/dev/null
+"$BIN_DIR"/nd500-as "$WORK_DIR"/test4.s -o "$WORK_DIR"/test4.o 2>/dev/null
 
-DISASM=$(../../bin/nd500-dis /tmp/test4.o 2>/dev/null | grep -v "^;" | grep -v "^$" | head -1)
+DISASM=$("$BIN_DIR"/nd500-dis "$WORK_DIR"/test4.o 2>/dev/null | grep -v "^;" | grep -v "^$" | head -1)
 echo "Input:       ret"
 echo "Disassembly: $DISASM"
 

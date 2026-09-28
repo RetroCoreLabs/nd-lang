@@ -2,10 +2,11 @@
 # Test suite for nd500-as map file generation (-am flag)
 
 SCRIPTDIR="$(cd "$(dirname "$0")" && pwd)"
+cd "$SCRIPTDIR"
 BINDIR="$SCRIPTDIR/../../../bin"
 ASSEMBLER="$BINDIR/nd500-as"
 TESTDIR="$SCRIPTDIR"
-TMPDIR="/tmp/nd500_map_tests_$$"
+TMPDIR="$SCRIPTDIR/work"
 
 # Colors for output
 RED='\033[0;31m'
@@ -18,14 +19,10 @@ TESTS_RUN=0
 TESTS_PASSED=0
 TESTS_FAILED=0
 
-# Create temporary directory
+# Create work directory, emptied at the start of each run and left in
+# place afterwards for inspection
+rm -rf "$TMPDIR"
 mkdir -p "$TMPDIR"
-
-# Cleanup function
-cleanup() {
-    rm -rf "$TMPDIR"
-}
-trap cleanup EXIT
 
 # Test result functions
 pass_test() {

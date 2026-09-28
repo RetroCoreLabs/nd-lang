@@ -7,7 +7,7 @@ set -e  # Exit on error
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$SCRIPT_DIR/../.."
 BIN_DIR="$ROOT_DIR/bin"
-TEST_DIR="$ROOT_DIR/tests/tools/gentest_output"
+WORK_DIR="$SCRIPT_DIR/work/test_gentest"
 
 # Colors for output
 RED='\033[0;31m'
@@ -19,9 +19,10 @@ NC='\033[0m' # No Color
 TESTS_PASSED=0
 TESTS_FAILED=0
 
-# Create test output directory
-mkdir -p "$TEST_DIR"
-cd "$TEST_DIR"
+# Create test output directory, emptied at the start of each run
+rm -rf "$WORK_DIR"
+mkdir -p "$WORK_DIR"
+cd "$WORK_DIR"
 
 echo "========================================"
 echo "ND-500 Assembly Test Generator - Full Pipeline Test"
@@ -173,7 +174,7 @@ if [ $TESTS_FAILED -eq 0 ]; then
     echo "Complete pipeline verified:"
     echo "  JSON → Assembly → Object → Binary → Disassembly"
     echo ""
-    echo "Files generated in: $TEST_DIR"
+    echo "Files generated in: $WORK_DIR"
     exit 0
 else
     echo -e "${YELLOW}⚠ Some tests failed${NC}"
@@ -183,6 +184,6 @@ else
     echo "  - Assembler bugs with certain instruction variants"
     echo "  - Missing instruction support"
     echo ""
-    echo "Generated files are in: $TEST_DIR"
+    echo "Generated files are in: $WORK_DIR"
     exit 1
 fi

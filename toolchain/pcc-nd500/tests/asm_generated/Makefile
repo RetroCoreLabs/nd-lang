@@ -26,7 +26,7 @@ COMMON_DIR    = common
 REPORTS_DIR   = reports
 
 # Instruction metadata
-JSON_FILE = ../../tmp/instructions.json
+JSON_FILE = work/instructions.json
 
 # ========================================
 # Main Targets
@@ -179,7 +179,7 @@ test-phase4: phase4
 # Generate instruction metadata JSON
 generate-json:
 	@echo "=== Generating Instruction Metadata ==="
-	@mkdir -p ../../tmp
+	@mkdir -p work
 	@$(OPCODES) -f json -o $(JSON_FILE)
 	@echo "Generated $(JSON_FILE)"
 
@@ -220,6 +220,7 @@ clean:
 	@[ -f $(PHASE3_DIR)/Makefile ] && $(MAKE) -C $(PHASE3_DIR) clean || true
 	@[ -f $(PHASE4_DIR)/Makefile ] && $(MAKE) -C $(PHASE4_DIR) clean || true
 	@rm -rf $(REPORTS_DIR)/*.log $(REPORTS_DIR)/*.txt
+	@rm -rf work
 	@echo "Clean complete"
 
 distclean: clean

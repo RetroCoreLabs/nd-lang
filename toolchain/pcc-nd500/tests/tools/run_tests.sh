@@ -12,10 +12,12 @@ GREEN='\033[0;32m'
 YELLOW='\033[1;33m'
 NC='\033[0m' # No Color
 
-# Paths
-TOOLS_DIR="../../bin"
-TEST_DIR="$(pwd)"
-WORK_DIR="${TEST_DIR}/work"
+# Paths (derived from this script's location, not the caller's cwd)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+TOOLS_DIR="${SCRIPT_DIR}/../../bin"
+TEST_DIR="${SCRIPT_DIR}"
+WORK_DIR="${TEST_DIR}/work/run_tests"
 
 # Tools
 CC="${TOOLS_DIR}/nd500-cc"
@@ -29,7 +31,8 @@ TESTS_RUN=0
 TESTS_PASSED=0
 TESTS_FAILED=0
 
-# Setup
+# Setup: start each run with an empty work dir (output is left for inspection)
+rm -rf "${WORK_DIR}"
 mkdir -p "${WORK_DIR}"
 
 # Test result functions
@@ -58,20 +61,20 @@ test_header() {
 # Test 1: Prepare Assembly Source and VALIDATE
 test_header "Test 1: Prepare Assembly Source"
 # Try to compile, but fall back to existing assembly if compiler not configured
-# Note: K&R C compiler ignores -o for -S flag, creates .s in current directory
-if ${CC} -S test_simple.c 2>/dev/null && [ -f "test_simple.s" ]; then
-    mv test_simple.s "${WORK_DIR}/test_simple.s"
-    rm -f test_simple.i  # Clean up preprocessor output
+# Note: K&R C compiler ignores -o for -S flag, creates .s in current directory,
+# so compile from inside the work dir to keep .s/.i out of the source tree
+if (cd "${WORK_DIR}" && "${CC}" -S "${SCRIPT_DIR}/test_simple.c") 2>/dev/null && [ -f "${WORK_DIR}/test_simple.s" ]; then
+    rm -f "${WORK_DIR}/test_simple.i"  # Clean up preprocessor output
     LINES=$(wc -l < "${WORK_DIR}/test_simple.s")
     pass "Compiled C to assembly ($LINES lines)"
 else
     # Use an existing test assembly file if available
-    if [ -f "../1_compiler/test_arithmetic.s" ]; then
-        cp "../1_compiler/test_arithmetic.s" "${WORK_DIR}/test_simple.s"
+    if [ -f "${SCRIPT_DIR}/../1_compiler/work/arithmetic/test_arithmetic.s" ]; then
+        cp "${SCRIPT_DIR}/../1_compiler/work/arithmetic/test_arithmetic.s" "${WORK_DIR}/test_simple.s"
         LINES=$(wc -l < "${WORK_DIR}/test_simple.s")
         pass "Using existing assembly for testing ($LINES lines)"
-    elif [ -f "../1_compiler/arithmetic/test_arithmetic.s" ]; then
-        cp "../1_compiler/arithmetic/test_arithmetic.s" "${WORK_DIR}/test_simple.s"
+    elif [ -f "${SCRIPT_DIR}/../1_compiler/arithmetic/test_arithmetic.s" ]; then
+        cp "${SCRIPT_DIR}/../1_compiler/arithmetic/test_arithmetic.s" "${WORK_DIR}/test_simple.s"
         LINES=$(wc -l < "${WORK_DIR}/test_simple.s")
         pass "Using existing assembly for testing ($LINES lines)"
     else

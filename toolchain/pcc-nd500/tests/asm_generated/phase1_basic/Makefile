@@ -94,7 +94,7 @@ package: all
 # Clean build artifacts (keep .o files for packaging)
 clean:
 	@echo "Cleaning Phase 1..."
-	@rm -f $(BINARIES) $(MAPFILES)
+	@rm -f $(BINARIES) $(MAPFILES) $(OBJECTS)
 	@rm -rf packages
 	@echo "Phase 1 cleaned."
 

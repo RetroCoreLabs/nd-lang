@@ -1,6 +1,10 @@
 #!/bin/bash
 # Generate shields.io endpoint JSON for dynamic badges
 
+# Badge files are written into this script's own folder, not the caller's cwd
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+
 PASS=$1
 TOTAL=$2
 FAIL=$3
@@ -28,7 +32,7 @@ else
 fi
 
 # Generate shields.io endpoint JSON
-cat > test-badge.json << EOF
+cat > "$SCRIPT_DIR/test-badge.json" << EOF
 {
   "schemaVersion": 1,
   "label": "tests",
@@ -49,7 +53,7 @@ if [ $COVERAGE -gt 0 ]; then
         COV_COLOR="red"
     fi
     
-    cat > coverage-badge.json << EOF
+    cat > "$SCRIPT_DIR/coverage-badge.json" << EOF
 {
   "schemaVersion": 1,
   "label": "coverage",

@@ -17,10 +17,18 @@ PASSED_TESTS=0
 FAILED_TESTS=0
 SKIPPED_TESTS=0
 
-# Get absolute paths
-TEST_DIR="$(pwd)"
-BIN_DIR="$(cd ../../bin && pwd)"
+# Get absolute paths (derived from this script's location, not the caller's cwd)
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$SCRIPT_DIR"
+TEST_DIR="$SCRIPT_DIR"
+BIN_DIR="$(cd "$SCRIPT_DIR/../../bin" && pwd)"
 COMPILER="$BIN_DIR/cc"
+
+# Generated assembly goes under work/<category>/, never next to the .c sources.
+# Emptied at the start of each run; left in place afterwards for inspection.
+WORK_DIR="$SCRIPT_DIR/work"
+rm -rf "$WORK_DIR"
+mkdir -p "$WORK_DIR"
 
 # Test results file
 RESULTS_FILE="$TEST_DIR/test_results.txt"
@@ -63,11 +71,13 @@ test_compile() {
         return
     fi
 
-    # Change to test directory (cc doesn't respect -o directory paths)
-    pushd "$category" > /dev/null 2>&1
+    # Change to the category's work directory (cc doesn't respect -o
+    # directory paths and writes the .s into the current directory)
+    mkdir -p "$WORK_DIR/$category"
+    pushd "$WORK_DIR/$category" > /dev/null 2>&1
     
     # Try to compile (use -B to specify pass locations)
-    if "$COMPILER" -B"$BIN_DIR"/ -S "$(basename "$test_file")" -o "$asm_file" 2>/dev/null; then
+    if "$COMPILER" -B"$BIN_DIR"/ -S "$SCRIPT_DIR/$relative_path" -o "$asm_file" 2>/dev/null; then
         # Check if assembly file was generated
         if [ -f "$asm_file" ] && [ -s "$asm_file" ]; then
             print_success "$relative_path"
@@ -81,7 +91,7 @@ test_compile() {
         FAILED_TESTS=$((FAILED_TESTS + 1))
         # Show compilation error
         echo "  Error:" >> "$RESULTS_FILE"
-        "$COMPILER" -B"$BIN_DIR"/ -S "$(basename "$test_file")" -o "$asm_file" 2>&1 | head -3 >> "$RESULTS_FILE"
+        "$COMPILER" -B"$BIN_DIR"/ -S "$SCRIPT_DIR/$relative_path" -o "$asm_file" 2>&1 | head -3 >> "$RESULTS_FILE"
     fi
     
     popd > /dev/null 2>&1

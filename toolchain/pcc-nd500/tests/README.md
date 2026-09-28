@@ -30,8 +30,8 @@ Details for each group are in [1_compiler/README.md](1_compiler/README.md),
 ### assembler/map_files
 
 `tests/assembler/map_files/run_tests.sh` finds the assembler at `bin/nd500-as` relative to its own
-location, assembles the files `test1_basic.s` to `test5_error.s` into a temporary directory under
-`/tmp`, and checks:
+location, assembles the files `test1_basic.s` to `test5_error.s` into `tests/assembler/map_files/work/`,
+and checks:
 
 1. `-am` creates a `.map` file with entries for `test1_basic.s`
 2. a file with comments and blank lines (`test2_gaps.s`) still gets entries
@@ -57,10 +57,18 @@ It exits 0 when all 8 pass, 1 otherwise. It has no README of its own.
 `TEST_RESULTS.md`, `test-badge.json` and the `test_results.txt` files are generated output and are
 not tracked in git.
 
+## Where test output goes
+
+Every script changes into its own folder first, so it can be started from anywhere. Files it
+generates go to a `work/` folder inside that test folder (never `/tmp`, never the repository
+root, never next to tracked sources). `work/` is emptied when the script starts and kept
+afterwards for debugging. All test output is ignored by git (`.gitignore`, `tests/.gitignore`).
+`make clean` at the repository root, or in `tests/`, removes it.
+
 ## Naming rules
 
 - Compiler tests: `tests/1_compiler/<category>/test_<feature>.c`. The generated
-  `test_<feature>.s` lands next to it and is ignored by git (`tests/.gitignore`).
+  `test_<feature>.s` is written to `tests/1_compiler/work/<category>/`.
 - Instruction tests: `tests/asm_generated/<phase>/<class>/test_<name>.s`.
 - Map file tests: `tests/assembler/map_files/test<N>_<name>.s`.
 

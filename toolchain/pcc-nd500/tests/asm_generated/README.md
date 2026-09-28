@@ -108,7 +108,8 @@ From `tests/asm_generated/`:
 ```
 
 `run_tests.sh` assembles each file with `nd500-as` (without `-am`), links it with `nd500-ld` to
-`<name>.bin`, and runs `nd500-dump -a` on the result. A test counts as passed when those three
+`<name>.bin`, and runs `nd500-dump -a` on the result. The `.o` and `.bin` files go to
+`work/run_tests/<phase>/<class>/` (emptied at the start of each run, kept afterwards, ignored by git). A test counts as passed when those three
 steps succeed. It does not run the program. Logs go to `reports/test_run_<timestamp>.log`,
 `reports/test_results_<timestamp>.txt` and `reports/failures.log`.
 
@@ -128,10 +129,10 @@ shows neither `_start` nor `_error`. Its reports also go to `reports/`.
 | `test-phase1` ... `test-phase4` | builds that phase, then runs `make test` in it |
 | `validate` | `test`, then `./validate.sh` |
 | `coverage` | `validate`, then `./generate_coverage.sh`, which does not exist, so this target fails |
-| `generate-json` | `bin/nd500-opcodes -f json -o ../../tmp/instructions.json` |
+| `generate-json` | `bin/nd500-opcodes -f json -o work/instructions.json` |
 | `generate-phase1` | `generate-json`, then creates `phase1_basic/{move,arithmetic,logical}` |
 | `regenerate` | asks for confirmation, then runs `nd500-gentest` on the JSON into `phase1_basic/` |
-| `clean` | `make clean` in each phase, removes `reports/*.log` and `reports/*.txt` |
+| `clean` | `make clean` in each phase, removes `reports/*.log`, `reports/*.txt` and `work/` |
 | `distclean` | `clean`, then **deletes the four phase directories, including the tracked `.s` sources**, `reports/` and the JSON |
 | `status` | shows which tools and phase directories exist |
 | `help` | prints a target list (partly out of date: it calls phases 2-4 "not implemented") |
@@ -144,7 +145,7 @@ shows neither `_start` nor `_error`. Its reports also go to `reports/`.
 | `test` | `all`, then `nd500-dump -a` and the first 20 lines of `nd500-dis -x` for each `.bin` |
 | `validate` | `all`, then lists which `.bin` files exist |
 | `package` | `all`, then zips each test's `.s`, `.o` and `.map` into `packages/` (needs `zip`) |
-| `clean` | removes `.bin`, `.map` and `packages/`; keeps `.o` |
+| `clean` | removes `.o`, `.bin`, `.map` and `packages/` |
 | `distclean` | `clean` plus the `.o` files |
 | `help` | target list |
 
