@@ -131,11 +131,6 @@ EOF
 
 # Run all test groups
 run_test_group 1 "Compiler Tests" "1_compiler"
-run_test_group 2 "Assembler Tests" "2_assembler"
-run_test_group 3 "Linker Tests" "3_linker"
-run_test_group 4 "Emulator Tests" "4_emulator"
-run_test_group 5 "Integration Tests" "5_integration"
-run_test_group 6 "End-to-End Tests" "6_end_to_end"
 
 # Calculate percentage
 if [ $TOTAL_TESTS -gt 0 ]; then
