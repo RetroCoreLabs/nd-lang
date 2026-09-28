@@ -114,7 +114,6 @@ finding in the code comment or document it belongs to.
 - [ ] `tests/tools/test_disassembler.sh:13` uses `bin/aoutdump`, which is no longer built
       (now `nd500-dump`).
 - [ ] `tests/tools/test_gentest.sh:54` reads its JSON input from an absolute path on one developer machine.
-- [ ] `tests/run_tests.sh:60` runs `../src/cc`, which does not exist.
 - [ ] `examples/04-c-math/Makefile:132-138` has an `install-pcc` target that runs
       `sudo ln -sf ... /lib/pcc1`; not needed since the pass paths are compiled in.
       `make clean` there (line 175) deletes `math.s` (`ASM_SRC`, line 24), which is

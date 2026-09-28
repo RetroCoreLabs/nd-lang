@@ -48,11 +48,9 @@ It exits 0 when all 8 pass, 1 otherwise. It has no README of its own.
 
 | File | What it does |
 |------|--------------|
-| `Makefile` | `make test` / `make test-all` run `run_all_tests.sh`; `make test-compiler` runs `1_compiler/run_tests.sh`; `make clean` cleans `1_compiler/` and removes `TEST_RESULTS.md` and the badge JSON |
+| `Makefile` | `make test` / `make test-all` run `run_all_tests.sh`; `make test-compiler` runs `1_compiler/run_tests.sh`; `make clean` removes all test output (every `work/` folder, reports, result files and badge JSON) |
 | `run_all_tests.sh` | Runs only group 1 (`1_compiler/run_tests.sh`), counts `PASS:`/`FAIL:`/`SKIP:` lines in `1_compiler/test_results.txt`, writes `tests/TEST_RESULTS.md`, and calls `generate_badge.sh` |
 | `generate_badge.sh` | Writes a shields.io endpoint JSON file (`test-badge.json`) from pass/total counts |
-| `update_readme_results.sh` | Reads `tests/test_results.txt` and edits the root `README.md`; nothing calls it |
-| `run_tests.sh` | Old compiler test runner that expects the compiler at `../src/cc`; that path no longer exists, so this script does not work |
 
 `TEST_RESULTS.md`, `test-badge.json` and the `test_results.txt` files are generated output and are
 not tracked in git.
