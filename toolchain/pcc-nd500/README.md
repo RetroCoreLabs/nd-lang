@@ -1,7 +1,7 @@
 # PCC-ND500: Complete C Toolchain for ND-500/ND-5000
 
-[![CI Status](https://github.com/RonnyA/pcc-nd500/workflows/ND-500%20Toolchain%20CI/badge.svg)](https://github.com/RonnyA/pcc-nd500/actions)
-[![Tests](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/RonnyA/pcc-nd500/main/tests/test-badge.json)](https://github.com/RonnyA/pcc-nd500/actions)
+[![CI Status](https://github.com/RetroCoreLabs/pcc-nd500/workflows/ND-500%20Toolchain%20CI/badge.svg)](https://github.com/RetroCoreLabs/pcc-nd500/actions)
+[![Tests](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/RetroCoreLabs/pcc-nd500/main/tests/test-badge.json)](https://github.com/RetroCoreLabs/pcc-nd500/actions)
 [![License](https://img.shields.io/badge/license-Historical-blue.svg)](LICENSE)
 
 A complete C compiler toolchain for the Norsk Data ND-500/ND-5000 (32-bit) architecture, integrating historical PCC-ND500 compiler with NDIX-C assembler and linker, plus modern inspection tools.
@@ -86,7 +86,7 @@ pcc-nd500/
 
 ```bash
 # Clone the repository
-git clone https://github.com/RonnyA/pcc-nd500.git
+git clone https://github.com/RetroCoreLabs/pcc-nd500.git
 cd pcc-nd500
 
 # Build everything
@@ -804,13 +804,13 @@ cd phase2_intermediate && make all && make package
 
 ### 🚧 In Progress
 
-- Emulator integration with [nd500x](https://github.com/HackerCorpLabs/nd500x)
+- Emulator integration with [nd500x](https://github.com/RetroCoreLabs/nd500x)
 - Complete runtime library
 - Full BSD 2.11 compatibility
 
 ### 🎯 Future Goals
 
-1. End-to-end execution testing with [nd500x emulator](https://github.com/HackerCorpLabs/nd500x)
+1. End-to-end execution testing with [nd500x emulator](https://github.com/RetroCoreLabs/nd500x)
 2. Complete C standard library (libc)
 3. BSD 2.11 source compilation
 4. Comprehensive assembly test suite (1078 instruction variants)
@@ -899,7 +899,7 @@ Current preservation and modernization for educational purposes.
 
 ## 🔗 Related Projects
 
-- **[nd500x Emulator](https://github.com/HackerCorpLabs/nd500x)** - Working ND-500/ND-5000 emulator in C#
+- **[nd500x Emulator](https://github.com/RetroCoreLabs/nd500x)** - Working ND-500/ND-5000 emulator in C#
 - **[Modern PCC](https://github.com/PortableCC/pcc)** - Anders Magnusson's PCC rewrite (2007+)
 - **[NDIX-C](https://github.com/RonnyA/ndix-c)** - NDIX-C operating system sources
 
@@ -908,8 +908,8 @@ Current preservation and modernization for educational purposes.
 ## 📞 Contact
 
 For questions, issues, or contributions:
-- **GitHub Issues**: [github.com/RonnyA/pcc-nd500/issues](https://github.com/RonnyA/pcc-nd500/issues)
-- **Discussions**: [github.com/RonnyA/pcc-nd500/discussions](https://github.com/RonnyA/pcc-nd500/discussions)
+- **GitHub Issues**: [github.com/RetroCoreLabs/pcc-nd500/issues](https://github.com/RetroCoreLabs/pcc-nd500/issues)
+- **Discussions**: [github.com/RetroCoreLabs/pcc-nd500/discussions](https://github.com/RetroCoreLabs/pcc-nd500/discussions)
 
 ---
 
