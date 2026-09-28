@@ -1,83 +1,44 @@
 # libaout - ND-500 a.out File Utility Library
 
-A shared library providing robust parsing and analysis of ND-500 a.out format files. Used by `nd500-dump`, `nd500-dis`, and other toolchain utilities to ensure consistent file handling.
+Static library (`libaout.a`) for reading ND-500 a.out files. Used by `nd500-dump` and `nd500-dis`.
 
 ## Overview
 
-The ND-500 uses the classic UNIX `a.out` (assembler output) format for object files and executables. This library abstracts the complexity of:
+The library reads ND-500 a.out object files and executables:
 
-- **Correct file type detection** - Distinguishing object files from executables
-- **Symbol table parsing** - Reading and analyzing symbol information
-- **Relocation table access** - Handling relocation entries
-- **Header validation** - Ensuring file integrity
+- file type detection (object file or executable)
+- symbol table and string table reading
+- text and data relocation table reading
+- header reading and magic number check
 
-## Why This Library?
+The format itself is described in
+[docs/reference/nd500/AOUT_FORMAT.md](../../../docs/reference/nd500/AOUT_FORMAT.md).
 
-Previously, `nd500-dump` and `nd500-dis` had different file type detection logic, leading to inconsistent results. The key issue: **both tools only checked for undefined symbols, ignoring the presence of relocations**.
+## Byte order
 
-### The Problem
+All a.out metadata on disk (header, symbol table, relocations, string table size word) is
+big-endian. The library never reads the structs raw; it uses the helpers in
+`src/include/nd500/a.out.h`:
 
-Consider a file with **IMAGIC (0411)** magic:
-- Could be an **object file** (needs linking) - has relocations
-- Could be an **executable** (ready to run) - no relocations
+- `aout_unpack_exec` - header (`aout_read_header`)
+- `aout_unpack_nlist` - 12-byte symbol entries (`aout_read_symbol_table`,
+  `aout_has_undefined_externals`)
+- `aout_unpack_reloc` - 8-byte relocation entries (`aout_read_text_relocations`,
+  `aout_read_data_relocations`)
 
-Simply checking the magic number or even symbol types isn't enough. The **presence of relocations** is the most reliable indicator.
+The matching writers (`aout_pack_exec`, `aout_pack_nlist`, `aout_pack_reloc`) and the
+`aout_be_get16/32`, `aout_be_put16/32` primitives are in the same header.
 
-### The Solution
+## File type detection
 
-This library implements the **correct detection algorithm**:
+`aout_detect_file_type()` does not use the magic number. It checks relocations, then
+undefined external symbols, then whether a symbol table exists. The exact rule is in
+[AOUT_FORMAT.md, "Object file or executable?"](../../../docs/reference/nd500/AOUT_FORMAT.md#object-file-or-executable).
 
-1. **Check relocations FIRST** (most reliable)
-   - If `a_trsize > 0` OR `a_drsize > 0` → **OBJECT FILE**
-
-2. **Check for undefined externals** (secondary confirmation)
-   - Any `UNDF|EXT` symbols (including common symbols) → **OBJECT FILE**
-
-3. **Check symbol table presence**
-   - If `a_syms == 0` → **STRIPPED EXECUTABLE**
-
-4. **Otherwise** → **EXECUTABLE**
-
-## File Type Detection
-
-### Object Files vs Executables
-
-**Object files** (.o):
-- Produced by assembler (nd500-as)
-- Contain **unresolved relocations** (`a_trsize > 0` or `a_drsize > 0`)
-- May have **undefined external symbols** (`UNDF|EXT`)
-- Need linking to become executable
-
-**Executables**:
-- Produced by linker (nd500-ld)
-- **No relocations** (all addresses resolved)
-- **No undefined externals** (all symbols resolved or allocated)
-- Ready to run on ND-500 hardware
-
-**Stripped executables**:
-- Like executables but with `a_syms == 0` (no symbol table)
-- Created with linker `-s` flag
-
-### Symbol Types Explained
-
-#### UNDF|EXT Symbols: Two Meanings
-
-The a.out format uses `UNDF|EXT` (undefined external) for two distinct purposes:
-
-1. **True undefined externals** - `n_value == 0`
-   ```
-   _console_out     UNDF|EXT     0x00000000
-   ```
-   Reference to external function/variable defined in another file.
-
-2. **Common symbols** - `n_value != 0` (size)
-   ```
-   _proctab         UNDF|EXT     0x00000c80    ; 3200 bytes
-   ```
-   BSS space reservation. Value indicates size, not address.
-   Linker allocates space and converts to `BSS|EXT`.
-
-**Both types indicate the file needs linking**, which is why our detection treats them the same.
+Note: the comment on `aout_has_undefined_externals()` in `src/include/aout_utils.h:67-70`
+says "true externals, not common symbols", but the function returns 1 for any `UNDF|EXT`
+symbol, common symbols (`n_value != 0`) included (`aout_utils.c:88-101`). Only
+`aout_analyze_symbols()` separates the two (`undefined_externals` vs `common_symbols`).
 
 ## API Reference
 
@@ -86,7 +47,7 @@ The a.out format uses `UNDF|EXT` (undefined external) for two distinct purposes:
 ```c
 aout_file_type_t aout_detect_file_type(int fd, const struct exec *hdr);
 ```
-Determines file type using the proper algorithm (relocations → symbols → stripped).
+Determines file type: relocations, then undefined externals, then symbol table presence.
 
 **Returns:**
 - `AOUT_TYPE_OBJECT` - Object file (needs linking)
@@ -121,9 +82,10 @@ Get file type name: `"OBJECT FILE"`, `"EXECUTABLE"`, or `"STRIPPED EXECUTABLE"`.
 ```c
 aout_symbol_table_t *aout_read_symbol_table(int fd, const struct exec *hdr);
 ```
-Read symbol table and string table into memory structure.
+Read symbol table and string table into memory. Each 12-byte big-endian entry is unpacked
+into an in-memory `struct nlist`.
 
-**Returns:** Allocated symbol table structure, or NULL on error.
+**Returns:** Allocated symbol table structure, or NULL on error or when `a_syms == 0`.
 
 **Caller must free with:** `aout_free_symbol_table()`
 
@@ -179,7 +141,7 @@ Validate magic number. Returns 1 if valid (OMAGIC, NMAGIC, ZMAGIC, or IMAGIC).
 ```c
 int aout_read_header(int fd, struct exec *hdr);
 ```
-Read and validate a.out header from file descriptor.
+Read the 32-byte big-endian header from the current file position, unpack it and check the magic.
 
 **Returns:** 0 on success, -1 on error.
 
@@ -315,69 +277,16 @@ if (aout_read_header(fd, &hdr) == 0) {
 }
 close(fd);
 ```
-
-## ND-500 a.out Format Overview
-
-### File Layout
-
-```
-+------------------------+
-| Header (32 bytes)      |  struct exec
-+------------------------+
-| Text Segment           |  Executable code (a_text bytes)
-+------------------------+
-| Data Segment           |  Initialized data (a_data bytes)
-+------------------------+
-| Text Relocations       |  (a_trsize bytes)
-+------------------------+
-| Data Relocations       |  (a_drsize bytes)
-+------------------------+
-| Symbol Table           |  struct nlist[] (a_syms bytes)
-+------------------------+
-| String Table           |  Null-terminated strings
-|   [size as 4 bytes]    |
-|   [strings...]         |
-+------------------------+
-```
-
-### Magic Numbers
-
-- **OMAGIC (0407)** - Old impure format (text+data writable)
-- **NMAGIC (0410)** - Read-only text, writable data
-- **ZMAGIC (0413)** - Demand-paged executable
-- **IMAGIC (0411)** - ND-500 specific format (used by NDIX-C)
-
-### Symbol Types (n_type field)
-
-Base types (N_TYPE mask = 0x1e):
-- **N_UNDF (0x00)** - Undefined
-- **N_ABS (0x02)** - Absolute address
-- **N_TEXT (0x04)** - Text segment
-- **N_DATA (0x06)** - Data segment
-- **N_BSS (0x08)** - BSS segment
-- **N_COMM (0x12)** - Common symbol
-
-Flags:
-- **N_EXT (0x01)** - External symbol (visible across files)
-- **N_STAB (0xe0)** - Debugging symbol (stabs format)
-
 ## Building
 
-The library is built automatically when building the toolchain:
+`make all` in the repository root builds the library (target `libaout` in the top-level
+`Makefile`). To build only the library:
 
 ```bash
-cd toolchain/pcc-nd500
-make all
+make -C src/lib/aout
 ```
 
-Or build just the library:
-
-```bash
-cd src/lib/aout
-make
-```
-
-This produces `libaout.a` which is linked into nd500-dump and nd500-dis.
+This produces `src/lib/aout/libaout.a`, which is linked into nd500-dump and nd500-dis.
 
 ## Integration
 
@@ -402,16 +311,7 @@ mytool: mytool.c
 
 ## See Also
 
-- **nd500-dump(1)** - Object file inspector using libaout
-- **nd500-dis(1)** - Disassembler using libaout
-- **docs/reference/nd500/AOUT_FORMAT.md** - Complete a.out format specification
-- **src/include/nd500/a.out.h** - Header structure definitions
-
-## Authors
-
-- Original ND-500 toolchain: ACE (Associated Computer Experts), Amsterdam (1985-1988)
-- libaout refactoring: 2025 (to fix file type detection inconsistencies)
-
-## License
-
-Part of the PCC-ND500 toolchain. See project README for licensing information.
+- `src/nd500-dump/nd500-dump.c`, `src/nd500-dis/nd500-dis.c` - the two users of the library
+- [docs/reference/nd500/AOUT_FORMAT.md](../../../docs/reference/nd500/AOUT_FORMAT.md) - a.out format reference
+- `src/include/nd500/a.out.h` - structures and pack/unpack helpers
+- `src/include/aout_utils.h` - this library's API

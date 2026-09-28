@@ -690,7 +690,7 @@ if, go, ret, alt, desc, ind, addr, prevb, reta, sp, aux, narg
 
 ## Common Mistakes
 
-### ❌ Using Semicolon for Comments
+### Mistake: Using Semicolon for Comments
 
 **Wrong:**
 ```asm
@@ -704,7 +704,7 @@ _start:; This causes problems
 _start:    # This is fine
 ```
 
-### ❌ Missing Colon on Labels
+### Mistake: Missing Colon on Labels
 
 **Wrong:**
 ```asm
@@ -718,7 +718,7 @@ _start:                     # Colon required
     ret
 ```
 
-### ❌ Case Mismatch
+### Mistake: Case Mismatch
 
 **Wrong:**
 ```asm
@@ -732,7 +732,7 @@ _start:
     w jmp _start            # Case must match
 ```
 
-### ❌ Missing Data Type Separator
+### Mistake: Missing Data Type Separator
 
 **Wrong:**
 ```asm
@@ -745,7 +745,7 @@ w move $0,r1                # Space after data type
 w1 := b.16                  # Or digit for register number
 ```
 
-### ❌ Wrong Constant Prefix
+### Mistake: Wrong Constant Prefix
 
 **Wrong:**
 ```asm
@@ -757,7 +757,7 @@ w move #42,r1               # Wrong prefix (this is ARM syntax)
 w move $42,r1               # Use dollar sign
 ```
 
-### ❌ Using Reserved Words as Labels
+### Mistake: Using Reserved Words as Labels
 
 **Wrong:**
 ```asm
@@ -771,7 +771,7 @@ _if_block:                  # Add prefix/suffix
     ret
 ```
 
-### ❌ Wrong Condition Operator (Not Equal)
+### Mistake: Wrong Condition Operator (Not Equal)
 
 **Wrong:**
 ```asm
@@ -797,51 +797,19 @@ if >< go _error:h           # Use >< for not-equal
 
 This assembler (nd500-as, 1988) has several known bugs that cause segmentation faults. Here are the documented issues and workarounds:
 
-### Bug #1: Register-to-Register Comparisons Crash
+### Register operands are written rN, not wN
 
-**Symptom**: Comparing two registers directly causes a segmentation fault.
+A register used as an operand is written `r1`-`r4`. `wN` in operand position is lexed as a
+data type plus a number, so the operand is missing and the statement is a syntax error,
+not a crash.
 
-**Invalid Code (CRASHES):**
 ```asm
-w2 := $42
-w3 := $42
-w2 comp w3                  # SEGFAULT!
+w4 := r2                    # assembles to 0F D1
+w2 comp r3                  # assembles to 35 D2
+w4 := w2                    # error: "Fatal: too few operands, should be 1"
 ```
 
-**Workaround**: Store one register to memory first:
-```asm
-w2 := $42
-w3 := $42
-w3 =: b.0                   # Store w3 to memory
-w2 comp b.0                 # Compare w2 with memory - works!
-```
-
-### Bug #2: Register-to-Register Arithmetic Crashes
-
-**Symptom**: Arithmetic operations between two registers cause segmentation faults.
-
-**Invalid Code (CRASHES):**
-```asm
-w4 := $10
-w3 := $20
-w4 + w3                     # SEGFAULT!
-w4 - w3                     # SEGFAULT!
-```
-
-**Workaround**: Store the second operand to memory first:
-```asm
-w4 := $10
-w3 := $20
-w3 =: b.4                   # Store operand to memory
-w4 + b.4                    # Arithmetic with memory - works!
-w4 - b.4                    # Works!
-```
-
-**Applies to all arithmetic operators:**
-- `+` (add)
-- `-` (subtract)
-- `*` (multiply)
-- `/` (divide)
+The same rule applies to arithmetic such as `w4 + r3`.
 
 ### Bug #3: Logical Operations Not Supported
 
@@ -874,7 +842,7 @@ if >< go _label:h           # Works!
 
 ### Best Practices to Avoid Crashes
 
-1. **Always use memory operands** for comparisons and arithmetic
+1. **Write register operands as `rN`** (`w2 comp r3`, not `w2 comp w3`)
 2. **Use `b.0`, `b.4`, `b.8` etc.** as scratch locations (requires proper base register setup)
 3. **Initialize base register** to point to writable data section:
    ```asm
@@ -895,12 +863,12 @@ temp_scratch3:  .long 0    # Scratch area at b.8
 _start:
     b := $temp_storage     # Point to scratch area
 
-    # Now safe to use b.0, b.4, b.8 for workarounds
+    # b.0, b.4, b.8 now address the scratch words
     w3 =: b.0              # Store for comparison
-    w2 comp b.0            # Compare safely
+    w2 comp b.0            # Compare with memory
 
     w3 =: b.4              # Store for arithmetic
-    w4 + b.4               # Add safely
+    w4 + b.4               # Add from memory
 ```
 
 ---
@@ -987,8 +955,9 @@ _array_data:
 
 ## Further Reading
 
-- **ND-500 Architecture**: `docs/architecture/ND500_COMPLETE_REFERENCE.md`
-- **Instruction Set**: `docs/reference/nd500/instructions.md`
+- **ND-500 Architecture**: [ND500_COMPLETE_REFERENCE.md](../../architecture/ND500_COMPLETE_REFERENCE.md)
+- **Instruction Set**: [instructions.md](../../reference/nd500/instructions.md)
+- **Generation rules**: [ASM-GEN-RULES.md](../../development/ASM-GEN-RULES.md)
 - **Assembler Implementation**: `src/nd500-as/parse.y` and `src/nd500-as/lex.l`
 - **Working Examples**: `examples/` directory
 
