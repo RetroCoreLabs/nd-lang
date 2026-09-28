@@ -306,7 +306,7 @@ struct pdop__parsed_operand *or_p;
     /*-----------------------------------------------------------------------:
     | Now process the expression associated with the operand.                |
     | If expr_p is NULL:                                                     |
-    |   or_p->expr = NULL  and  or_p->eval = TRUE.                           |
+    |   or_p->expr = NULL  and  or_p->eval = FALSE.                          |
     | If the expression at expr_p is evaluated:                              |
     |   The expression list will be compressed to 1 node at or_p->expr.      |
     |   or_p->eval is set to TRUE.                                           |
@@ -316,7 +316,11 @@ struct pdop__parsed_operand *or_p;
     `-----------------------------------------------------------------------*/
     or_p->expr = expr_p;
     /*-----------------------------------------------------------------------:
-    | If there is no expression, it is said to be evaluated.                 |
+    | If there is no expression, it is NOT marked as evaluated. The 1988     |
+    |   line had no NULL check and P1_LIT() dereferences expr_p, so a NULL   |
+    |   expr_p crashed (commit ee25853). eval must stay FALSE for NULL       |
+    |   because the evaluated branch below reads or_p->expr->x.num; the      |
+    |   size then comes from the not-evaluated branch (commit da6a8ce).      |
     | If there is an expression that has been evaluated so that its          |
     |   post-linker value is already known (ie: a non-relocating             |
     |   literal value) then it is safe to mark it as evaluated.              |

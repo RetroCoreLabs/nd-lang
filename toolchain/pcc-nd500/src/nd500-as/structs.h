@@ -44,6 +44,19 @@ struct xresult {
 				 */
 };
 
+/*
+ * Intermediate file format rule (struct xnode_disk and struct rldt_disk below):
+ * pass 1 (intfiles.c: xpr_add, xpr_end, rel_add) must write symbol NAMES into
+ * the intermediate files, never host pointers such as struct symtab *.
+ * pass 2 (pass2.c) reads the records back and turns each name into a symbol
+ * table entry again with lookup(). Until commit b31dc69 the 1988 code wrote
+ * struct xnode and struct rldt__relocation_datum, host pointers included,
+ * straight to the files with fwrite(); the b31dc69 commit message reports
+ * that this failed on 64-bit hosts. Pass 2 runs in the same process as
+ * pass 1 (as.c main), so the exact failure mechanism of the old raw-pointer
+ * records is not established.
+ */
+
 /* Maximum symbol name length for on-disk storage */
 #define MAXSYMLEN 256
 
