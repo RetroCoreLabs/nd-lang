@@ -1,208 +1,81 @@
-# PCC-ND500 Test Suite
+# PCC-ND500 Tests
 
-Comprehensive test suite for validating the PCC-ND500 compiler toolchain.
+This file lists every test directory under `tests/`, what it checks, and how it is run.
 
-## Test Groups
+## What runs automatically
 
-| Group | Tests | Status | Description |
-|-------|-------|--------|-------------|
-| **1. Compiler** | 34 | ✅ Active | C → assembly compilation |
-| **2. Assembler** | TBD | 🚧 Planned | Assembly → object files |
-| **3. Linker** | TBD | 🚧 Planned | Object files → executable |
-| **4. Emulator** | TBD | 🚧 Planned | Execution validation |
-| **5. Integration** | TBD | 🚧 Planned | Multi-phase pipelines |
-| **6. End-to-End** | TBD | 🚧 Planned | Real programs |
+- Top-level `make test` (repo root `Makefile`, target `test`) builds the toolchain and then runs
+  only `make -C tests/tools test`, which runs `tests/tools/run_tests.sh`.
+- CI (`.github/workflows/tests.yml`) runs `make all`, then `make test` (so again only
+  `tests/tools/run_tests.sh`), then `make all` in `examples/`. Both steps have
+  `continue-on-error: true`, so a test failure does not fail the CI job. CI uploads the binaries and a
+  short `test-summary.md` as artifacts. It does not commit results, update badges or post on pull requests.
 
-## Quick Start
+Everything else below is run by hand.
+
+## Test directories
+
+| Directory | What it checks | How to run | Run by `make test` / CI |
+|-----------|----------------|------------|-------------------------|
+| `tools/` | Compile or reuse a `.s`, assemble, link, and inspect with `nd500-dump` and `nd500-dis` (10 numbered test sections) | `cd tests/tools && ./run_tests.sh` (or `make test` there) | Yes |
+| `1_compiler/` | 34 C files compile to a non-empty `.s` file | `cd tests/1_compiler && ./run_tests.sh` | No |
+| `asm_generated/` | Hand-written ND-500 instruction tests assemble, link and can be read by `nd500-dump` | `cd tests/asm_generated && ./run_tests.sh` | No |
+| `assembler/map_files/` | `nd500-as -am` map file output (8 checks) | `tests/assembler/map_files/run_tests.sh` | No |
+| `tools/sintran_tests/` | Five small `.s` files for comparing `nd500-as` output with the original SINTRAN assembler | Nothing runs them; see its README | No |
+
+Details for each group are in [1_compiler/README.md](1_compiler/README.md),
+[tools/README.md](tools/README.md), [tools/sintran_tests/README.md](tools/sintran_tests/README.md) and
+[asm_generated/README.md](asm_generated/README.md).
+
+### assembler/map_files
+
+`tests/assembler/map_files/run_tests.sh` finds the assembler at `bin/nd500-as` relative to its own
+location, assembles the files `test1_basic.s` to `test5_error.s` into a temporary directory under
+`/tmp`, and checks:
+
+1. `-am` creates a `.map` file with entries for `test1_basic.s`
+2. a file with comments and blank lines (`test2_gaps.s`) still gets entries
+3. a file that switches between `.text` and `.data` (`test3_segments.s`) gets entries
+4. the addresses in the map are octal (digits 0-7 only)
+5. no `.map` file is left behind when assembly fails (`test5_error.s`)
+6. no `.map` file is written without `-am`
+7. map lines match the pattern `filename:line -> address`
+8. the map file starts with at least two `;` comment lines
+
+It exits 0 when all 8 pass, 1 otherwise. It has no README of its own.
+
+## tests/ top-level scripts
+
+| File | What it does |
+|------|--------------|
+| `Makefile` | `make test` / `make test-all` run `run_all_tests.sh`; `make test-compiler` runs `1_compiler/run_tests.sh`; `make clean` cleans `1_compiler/` and removes `TEST_RESULTS.md` and the badge JSON |
+| `run_all_tests.sh` | Runs only group 1 (`1_compiler/run_tests.sh`), counts `PASS:`/`FAIL:`/`SKIP:` lines in `1_compiler/test_results.txt`, writes `tests/TEST_RESULTS.md`, and calls `generate_badge.sh` |
+| `generate_badge.sh` | Writes a shields.io endpoint JSON file (`test-badge.json`) from pass/total counts |
+| `update_readme_results.sh` | Reads `tests/test_results.txt` and edits the root `README.md`; nothing calls it |
+| `run_tests.sh` | Old compiler test runner that expects the compiler at `../src/cc`; that path no longer exists, so this script does not work |
+
+`TEST_RESULTS.md`, `test-badge.json` and the `test_results.txt` files are generated output and are
+not tracked in git.
+
+## Naming rules
+
+- Compiler tests: `tests/1_compiler/<category>/test_<feature>.c`. The generated
+  `test_<feature>.s` lands next to it and is ignored by git (`tests/.gitignore`).
+- Instruction tests: `tests/asm_generated/<phase>/<class>/test_<name>.s`.
+- Map file tests: `tests/assembler/map_files/test<N>_<name>.s`.
+
+## Regenerating instruction tests with nd500-gentest
+
+`nd500-gentest` (`src/nd500-gentest/nd500-gentest.c`) takes an instruction JSON file (made by
+`nd500-opcodes -f json`) and an output directory, and writes one file per instruction class as
+`<output_dir>/<class>/test_<class>.s`:
 
 ```bash
-# Run all tests
-make test
-
-# Or directly
-./run_all_tests.sh
-
-# Run specific test group
-make test-compiler
-make test-assembler
-make test-linker
-make test-emulator
-make test-integration
-
-# Clean all test artifacts
-make clean
+bin/nd500-opcodes -f json -o instructions.json
+bin/nd500-gentest instructions.json <output_dir>
 ```
 
-## Test Structure
-
-```
-tests/
-├── 1_compiler/          34 tests - C compilation
-├── 2_assembler/         To be implemented
-├── 3_linker/            To be implemented (blocked by CP-3)
-├── 4_emulator/          To be implemented (needs emulator enhancements)
-├── 5_integration/       To be implemented
-├── 6_end_to_end/        To be implemented
-├── tools/               Test utilities
-├── common/              Shared test helpers
-├── run_all_tests.sh     Master test runner
-├── generate_badge.sh    Badge generation for CI/CD
-├── TEST_RESULTS.md      Auto-generated results ⭐
-└── README.md            This file
-```
-
-## Test Results
-
-Test results are automatically generated and saved to `TEST_RESULTS.md` after each run.
-
-### Viewing Results
-
-- **Locally:** `cat TEST_RESULTS.md`
-- **GitHub:** See README badges (auto-updated by CI/CD)
-- **Pull Requests:** Results posted as comments
-
-### CI/CD Integration
-
-GitHub Actions automatically:
-1. Runs tests on every push to `main`/`develop`
-2. Generates `TEST_RESULTS.md`
-3. Updates test badges
-4. Commits results back to repository
-5. Posts results on pull requests
-
-## Test Groups Details
-
-### 1. Compiler Tests (Active)
-
-**Status:** ✅ 34 tests running
-
-Tests C → assembly compilation for:
-- Arithmetic operations
-- Control flow (if, while, for, etc.)
-- Functions and recursion
-- Pointers and arrays
-- Structures and unions
-- Type system
-- Preprocessor directives
-
-**Run:** `cd 1_compiler && ./run_tests.sh`
-
-### 2. Assembler Tests (Planned)
-
-**Status:** 🚧 To be implemented
-
-Will test:
-- All ND-100 instructions
-- Relocation generation
-- Symbol table creation
-- Object file format
-
-### 3. Linker Tests (Planned)
-
-**Status:** 🚧 Blocked by CP-3 (Linker Implementation)
-
-Will test:
-- Multi-file linking
-- Symbol resolution
-- Relocation processing
-- Error handling (undefined symbols, multiply defined)
-
-### 4. Emulator Tests (Planned)
-
-**Status:** 🚧 Requires emulator enhancements
-
-Will test:
-- Program execution
-- Exit code validation
-- Output validation
-- Register state validation
-
-**Required:** Emulator test-mode support (see plan document)
-
-### 5. Integration Tests (Planned)
-
-**Status:** 🚧 To be implemented
-
-Will test complete pipelines:
-- C → object file (compiler + assembler)
-- C → executable (compiler + assembler + linker)
-- C → execution (full pipeline + emulator)
-
-### 6. End-to-End Tests (Planned)
-
-**Status:** 🚧 To be implemented
-
-Will compile and run real programs:
-- Unix utilities (cat, echo, true)
-- Algorithms (factorial, fibonacci, sorting)
-
-## Test Execution Flow
-
-```
-run_all_tests.sh
-├── 1_compiler/run_tests.sh     → test_results.txt
-├── 2_assembler/run_tests.sh    → test_results.txt
-├── 3_linker/run_tests.sh       → test_results.txt
-├── 4_emulator/run_emulator_tests.sh → test_results.txt
-├── 5_integration/run_tests.sh  → test_results.txt
-└── 6_end_to_end/run_tests.sh   → test_results.txt
-    
-↓ Aggregates results
-
-TEST_RESULTS.md (complete report)
-test-badge.json (shields.io endpoint)
-```
-
-## Adding New Tests
-
-### Compiler Tests
-
-1. Create test in appropriate category:
-   ```bash
-   vim 1_compiler/arithmetic/test_division.c
-   ```
-
-2. Run tests:
-   ```bash
-   cd 1_compiler && ./run_tests.sh
-   ```
-
-Tests are automatically discovered by the runner.
-
-### Other Test Groups
-
-See individual README files in each test group directory for specific guidelines.
-
-## Test Tools
-
-Utilities for testing are in `tools/`:
-- `run_in_emulator.sh` - Emulator wrapper
-- `objdump_nd100` - Object file inspector
-- `validate_aout` - Format validator
-
-See `tools/README.md` for details.
-
-## Known Issues
-
-Some tests may fail due to missing compiler features:
-- Recursion (CP-2: Calling Convention)
-- Byte pointers (CP-1: Byte Pointer Implementation)
-
-See [TODO.md](../TODO.md) for the complete blockers list.
-
-## CI/CD Status
-
-![Build Status](https://github.com/USERNAME/pcc-nd500/workflows/PCC-ND500%20Test%20Suite/badge.svg)
-![Test Results](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/USERNAME/pcc-nd500/main/tests/test-badge.json)
-
-_Note: Replace USERNAME with actual GitHub username_
-
-## Documentation
-
-- [Compiler Tests](1_compiler/README.md)
-- [Assembler Tests](2_assembler/README.md)
-- [Linker Tests](3_linker/README.md)
-- [Emulator Tests](4_emulator/README.md)
-- [Integration Tests](5_integration/README.md)
-- [End-to-End Tests](6_end_to_end/README.md)
-- [Test Tools](tools/README.md)
+The files now in `tests/asm_generated/` do not have that layout and were edited by hand (several carry
+`FIXME` notes that `nd500-gentest.c` never writes), so do not point `nd500-gentest` at
+`tests/asm_generated/` unless those edits may be lost. See
+[../docs/toolchain/tools/ND500-GENTEST.md](../docs/toolchain/tools/ND500-GENTEST.md).

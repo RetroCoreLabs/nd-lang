@@ -1,195 +1,65 @@
-# PCC-ND500 Tool Test Suite
+# Tool Tests
 
-Comprehensive integration tests for the ND-500 toolchain inspection tools.
+`run_tests.sh` in this directory is the only test that the top-level `make test` runs (repo root
+`Makefile`, target `test`: `$(MAKE) -C tests/tools test`). CI runs it the same way.
 
-## Overview
+## Running
 
-This test suite validates the complete toolchain workflow:
-
-```
-C source → Assembly → Object file → Executable
-                ↓         ↓            ↓
-              (inspect) (inspect)  (inspect)
-```
-
-## Tests Included
-
-### Test 1: Compilation
-- **Test:** Compile C to assembly using PCC
-- **Validates:** Compiler produces valid assembly output
-
-### Test 2: Assembly
-- **Test:** Assemble to object file
-- **Validates:** Assembler creates valid a.out object
-
-### Test 3: Header Inspection
-- **Test:** aoutdump header display
-- **Validates:** 
-  - Correct magic number (IMAGIC)
-  - Valid text segment size
-  - Proper file layout
-
-### Test 4: Symbol Table
-- **Test:** aoutdump symbol extraction
-- **Validates:**
-  - All functions present (_add, _subtract, _main)
-  - Correct symbol types (TEXT|EXT)
-  - Symbol addresses assigned
-
-### Test 5: Relocations
-- **Test:** aoutdump relocation display
-- **Validates:**
-  - Relocation entries present
-  - Proper count and format
-
-### Test 6: Disassembly
-- **Test:** nd500-dis basic operation
-- **Validates:**
-  - Disassembler produces output
-  - Addressing modes decoded
-  - Format is readable
-
-### Test 7: Linking
-- **Test:** Link object to executable
-- **Validates:**
-  - Linker runs (may have undefined symbols without runtime lib)
-  - Executable header valid if created
-
-### Test 8: Assembly/Disassembly Comparison
-- **Test:** Compare patterns between assembly and disassembly
-- **Validates:**
-  - Addressing modes match
-  - Similar patterns recognized
-
-### Test 9: Error Handling
-- **Test:** Tools with invalid input
-- **Validates:**
-  - Proper error handling
-  - Non-zero exit codes
-  - No crashes
-
-### Test 10: Output Format
-- **Test:** Output formatting
-- **Validates:**
-  - Headers and formatting present
-  - Readable output structure
-
-## Running Tests
-
-### Quick Run
 ```bash
 cd tests/tools
-make test
+./run_tests.sh      # or: make test
+make clean          # removes work/
 ```
 
-### Manual Run
-```bash
-cd tests/tools
-./run_tests.sh
-```
+Output files go to `tests/tools/work/` (ignored by git). The script exits 0 when every check
+passed and 1 otherwise. It starts with `set -e`, so a command that fails outside an `if` stops the
+script early.
 
-### Clean Artifacts
-```bash
-make clean
-```
+## Tools used
 
-## Test Output
+| Variable in `run_tests.sh` | Binary |
+|----------------------------|--------|
+| `CC` | `bin/nd500-cc` |
+| `AS` | `bin/nd500-as` |
+| `LD` | `bin/nd500-ld` |
+| `AOUTDUMP` | `bin/nd500-dump` |
+| `DISASM` | `bin/nd500-dis` |
 
-Success:
-```
-=== Test 1: Compile C to Assembly ===
-✓ PASS: Generated assembly with 45 lines
+## The 10 test sections
 
-=== TEST SUMMARY ===
-Tests run:    10
-Tests passed: 10
-Tests failed: 0
+Names as printed by the `test_header` lines in `run_tests.sh`:
 
-✓ ALL TESTS PASSED
-```
+| # | Name | What is checked |
+|---|------|-----------------|
+| 1 | Prepare Assembly Source | `nd500-cc -S test_simple.c`; if that fails, copy `../1_compiler/test_arithmetic.s` or `../1_compiler/arithmetic/test_arithmetic.s` instead (these exist only after the compiler tests have run). Then: the `.s` contains an ND-500 instruction line and a `.text` directive |
+| 2 | Assemble to Object File | `nd500-as` writes `test_simple.o`; `nd500-dump -h` shows magic `0x0109`; text size is greater than 0 |
+| 3 | aoutdump - Check Header | `nd500-dump -h` output contains `Magic number ... IMAGIC` and a non-zero `Text size` |
+| 4 | aoutdump - Check Symbols | `nd500-dump -s` lists `_add`, `_subtract` and `_main`, and `_add` has type `TEXT\|EXT` |
+| 5 | aoutdump - Check Relocations | `nd500-dump -r` output contains `Text Relocations` with a count |
+| 6 | Disassembler - Correctness Validation | `w move $8,b.16` assembled and disassembled with `nd500-dis -d -s 0` comes back as `move ... $8 ... b.16` |
+| 7 | Link Object File | `nd500-ld test_simple.o` writes an executable whose header `nd500-dump -h` can read. A link error that mentions an undefined `_end`/`start`, "too small" or "old format" is also counted as a pass |
+| 8 | Disassembler - ret instruction | `ret` assembled and disassembled comes back as `ret` |
+| 9 | Tool Error Handling | `nd500-dump` and `nd500-dis` exit non-zero for a missing file |
+| 10 | Tool Output Format | `nd500-dump -h` prints `=== A.OUT HEADER ===`; the first line of `nd500-dis` output starts with `;` |
 
-Failure:
-```
-=== Test 4: aoutdump - Check Symbols ===
-✗ FAIL: Symbol _add not found
+Test 1 notes that the compiler ignores `-o` together with `-S` and writes `test_simple.s` in the
+current directory; the script moves it into `work/`.
 
-=== TEST SUMMARY ===
-Tests run:    10
-Tests passed: 9
-Tests failed: 1
+## Other files in this directory
 
-✗ SOME TESTS FAILED
-```
+None of these are run by `make test`.
 
-## Test Files
+| File | What it is |
+|------|------------|
+| `test_simple.c` | K&R C input for test 1 (`add`, `subtract`, `multiply`, `divide`, `main`) |
+| `test_operand_bytes.s` | Addressing-mode samples for `test_assembler_operands.sh` |
+| `test_assembler_operands.sh` | Takes an object file made by another ND-500 assembler and compares its bytes with `nd500-as` output for `test_operand_bytes.s` |
+| `test_disasm_validation.sh` | Must be run from `tests/tools/` (it uses `../../bin/`). Assembles small `.s` snippets in `/tmp` and checks that `nd500-dis` gives the same instruction back |
+| `test_disassembler.sh` | Older disassembler demo; it calls `bin/as` and `bin/aoutdump`, and `bin/aoutdump` is not built any more |
+| `test_gentest.sh` | Runs `nd500-gentest` on an instruction JSON file given as the first argument (without one it looks for a fixed path outside the repo), then assembles the output. It passes `test_all_instructions.s` as the second argument, which `nd500-gentest` now treats as an output directory, so the script is out of date |
+| `sintran_tests/` | Five `.s` files for comparison with the original SINTRAN assembler, see [sintran_tests/README.md](sintran_tests/README.md) |
 
-- `test_simple.c` - Simple C program for testing
-- `run_tests.sh` - Main test script
-- `Makefile` - Test automation
-- `work/` - Working directory (created during tests)
+## Adding a test
 
-## Requirements
-
-All tools must be built:
-- `bin/nd500-as` - Assembler
-- `bin/nd500-ld` - Linker
-- `bin/nd500-dump` - Object file inspector
-- `bin/nd500-dis` - Disassembler
-- `pcc/ccom` - C compiler (optional, for compilation tests)
-
-## Exit Codes
-
-- `0` - All tests passed
-- `1` - Some tests failed
-
-## Continuous Integration
-
-This test suite can be run automatically:
-
-```bash
-# In GitHub Actions or similar
-cd tests/tools
-make test || exit 1
-```
-
-## Adding New Tests
-
-To add a test:
-
-1. Add test C file to `tests/tools/`
-2. Add test section to `run_tests.sh`
-3. Follow pattern:
-   ```bash
-   test_header "Test N: Description"
-   # Run test command
-   # Check result
-   # Call pass() or fail()
-   ```
-
-## Known Limitations
-
-- **Linker Test:** May fail if no runtime library available (expected)
-- **Disassembly Match:** Heuristic comparison (exact match requires full opcode table)
-- **Platform:** Assumes Linux/macOS for `stat` command
-
-## Debugging Failed Tests
-
-If tests fail:
-
-1. Check `work/` directory for artifacts
-2. Manually run failing command:
-   ```bash
-   cd work
-   ../../bin/nd500-dump -s test_simple.o
-   ```
-3. Compare expected vs actual output
-4. Check tool build status
-
-## Future Enhancements
-
-- [ ] Add more complex C test cases
-- [ ] Test with multiple object files
-- [ ] Test library linking
-- [ ] Add performance benchmarks
-- [ ] Test all addressing modes explicitly
-- [ ] Golden file comparison for exact matching
+Add a section to `run_tests.sh` that starts with `test_header "Test N: Description"` and calls
+`pass "<text>"` or `fail "<text>" [expected] [got]` for each check.

@@ -1,178 +1,117 @@
-# Example 04: C Math Example (PCC Compiler)
+# Example 04: C Math
 
-**Status:** ✅ **WORKING** - Two-step compilation process
+Compiles a small K&R C program to ND-500 assembly and assembles it to an object file.
 
----
-
-## Success! PCC Compiler Works!
-
-The PCC C compiler can generate ND-500 assembly code! The workflow is:
-
-1. **C → Assembly** - PCC generates ND-500 assembly (`.s` file)
-2. **Assembly → Object** - nd500-as assembles to object file (`.o`)
-
-### Quick Start:
-```bash
-make         # Compile math.c → math.s → math.o
-make demo    # Show generated code and disassembly
-make clean   # Clean generated files
-```
-
----
-
-## The Two-Step Process
-
-### Step 1: C to Assembly (PCC)
-```bash
-../../bin/cc -S math.c -o math.s
-```
-
-This generates ND-500 assembly code in `math.s`.
-
-### Step 2: Assembly to Object (nd500-as)
-```bash
-../../bin/nd500-as math.s -o math.o
-```
-
-This assembles to an object file.
-
----
-
-## Solution 1: Install PCC System-Wide (Recommended)
-
-This creates symlinks so `cc` can find its components:
-
-```bash
-make install-pcc
-```
-
-This runs (requires sudo):
-```bash
-sudo ln -sf $(pwd)/../../bin/cc1 /lib/pcc1
-sudo ln -sf $(pwd)/../../bin/cc2 /lib/pcc2
-```
-
-After installation, you can compile C code:
-```bash
-../../bin/cc -c math.c -o math.o
-```
-
----
-
-## Solution 2: Write Assembly Directly (Works Now!)
-
-Since the assembler works perfectly, you can write ND-500 assembly directly:
-
-### Create math.s:
-```assembly
-; Example: Simple math in assembly
-; Calculate: (12 * 5 + 7) - (12 / 2) = 67 - 6 = 61
-
-start:
-    w1 := 12        ; a = 12
-    w2 := 5         ; b = 5
-    w3 := w1        ; temp = a
-    * w2            ; w3 = a * b (multiply)
-    + 7             ; w3 = a * b + 7 (add)
-    w4 := w3        ; c = result
-    
-    w1 := 12        ; reload a
-    / 2             ; w1 = a / 2 (divide)
-    w2 := w1        ; save quotient
-    
-    w3 - w2 =: w4   ; d = c - (a/2)
-    
-    ret
-```
-
-### Assemble:
-```bash
-make asm
-```
-
----
-
-## Solution 3: Alternative - Native GCC Cross-Compile
-
-For testing C code logic (not for ND-500 target):
-
-```bash
-gcc -m32 -S math.c -o math-x86.s    # Generate x86 assembly for reference
-gcc -m32 math.c -o math-x86         # Compile for x86 to test logic
-```
-
----
-
-## What's in math.c
+## math.c
 
 ```c
+// K&R style add
+int add(a, b)
+int a;
+int b;
+{
+    return a + b;
+}
+
+// sub function
+int sub(a,b)
+int a;
+int b;
+{
+  return a-b;
+}
+
+// Main
 main()
 {
     int a, b, c, d;
+    char buf[32];
+    int i, n;
+    int x,y;
+
     a = 12;
     b = 5;
-    c = a * b + 7;    // 67
-    d = c - a / 2;    // 67 - 6 = 61
-    
-    // Print result (simplified)
-    write(1, "Result\n", 7);
+    c = a * b + 7;
+    d = c - a / 2;
+
+    /* convert integer to string manually */
+    i = 0;
+    if (d == 0)
+        buf[i++] = '0';
+    else {
+        n = d;
+        if (n < 0) {
+            buf[i++] = '-';
+            n = -n;
+        }
+        /* store digits in reverse order */
+        {
+            char tmp[16];
+            int j = 0;
+            while (n > 0) {
+                tmp[j++] = '0' + (n % 10);
+                n /= 10;
+            }
+            while (j > 0)
+                buf[i++] = tmp[--j];
+        }
+    }
+    buf[i++] = '\n';
+
+    x = add(5,7);
+    y = sub(x,2);
+
+    /* write result to stdout (file descriptor 1) */
+    write(1, buf, i);
 }
 ```
 
----
+`main` computes `d = (12 * 5 + 7) - 12 / 2`, turns it into decimal text in `buf`, calls `add` and
+`sub`, and calls `write`. There is no C library in this repository, so `_write` stays undefined.
 
-## Makefile Targets
+`math.s` in this directory is the compiler output checked into git (its first line is
+`# pcc2 : Version: 3.4`).
+
+## Building by hand
+
+From `examples/04-c-math/`, after `make all` in the repo root:
 
 ```bash
-make           # Show status and options
-make info      # Show PCC configuration details
-make install-pcc  # Install PCC to /lib/ (requires sudo)
-make try-compile  # Try to compile C file
-make asm       # Assemble from .s file (if you write it)
-make clean     # Clean generated files
+../../bin/nd500-cc -S math.c              # writes math.s
+../../bin/nd500-as math.s -o math.o
+../../bin/nd500-dump -a math.o
+../../bin/nd500-dis -x math.o
 ```
 
----
+With `-S` the driver writes `<source name>.s` in the current directory; `-o` is used only for the
+link step (`src/compiler/driver/cc.c`, the `case 'o'` and `sflag` handling). The driver finds its
+passes (`nd500-cpp`, `nd500-cc1`, `nd500-cc2`, `nd500-as`, `nd500-ld`) through paths into the repo
+`bin/` that are compiled in (`src/compiler/driver/Makefile`, `PASS_CFLAGS`), so nothing has to be
+installed.
 
-## Why PCC Isn't Ready
+Linking needs an entry point (`-e _main`) and a definition of `_write`. Nothing in the repository
+defines `_write`, so this link is expected to report it as undefined (not run):
 
-**Root Cause:** The PCC compiler driver has hardcoded paths baked in at compile time.
+```bash
+../../bin/nd500-ld -e _main math.o -o math
+```
 
-**Hardcoded paths in cc:**
-- `/lib/pcc1` - Compiler pass 1 (parsing, optimization)
-- `/lib/pcc2` - Compiler pass 2 (code generation)
-- `/lib/cpp` - C preprocessor
+## Makefile targets
 
-**Actual locations:**
-- `../../bin/cc1` - Compiler pass 1
-- `../../bin/cc2` - Compiler pass 2
+| Target | What it does |
+|--------|--------------|
+| `all` (default) | `math.c` -> `math.s` -> `math.o` |
+| `compile` | `all`, then `nd500-dump -h` and `nd500-dis` of `math.o` |
+| `test` | `compile` plus a file list |
+| `demo` | `test`, then the first 30 lines of `math.s` |
+| `try-link` / `math` | `nd500-ld -e _main math.o -o math`, and an explanation when it fails |
+| `asm` | assemble `math.s` and show header and disassembly |
+| `clean` | removes `math.o`, `math` and `math.s` (`math.s` is tracked in git) |
 
-**Solution:** Either install system-wide or rebuild PCC with configurable paths.
+The Makefile calls the compiler as `../../bin/cc` (`CC = ../../bin/cc`). The build installs it as
+`bin/nd500-cc`; no Makefile creates `bin/cc`. Either run `make CC=../../bin/nd500-cc` or create the
+link `ln -s nd500-cc bin/cc` in the repo root.
 
----
-
-## Recommended Workflow
-
-### For Now (Assembler Works!)
-1. Write ND-500 assembly in `.s` files
-2. Use the working `nd500-as` assembler
-3. Test with working toolchain
-
-### When PCC is Configured
-1. Run `make install-pcc` (one time)
-2. Compile C files: `../../bin/cc -c file.c`
-3. Link: `../../bin/nd500-ld file.o -o file`
-
----
-
-## Related Documentation
-
-- `../../docs/toolchain/compiler/` - PCC compiler documentation
-- `../../README.md` - Main project README
-- `../../TOOLCHAIN_STATUS.md` - Toolchain component status (if exists)
-
----
-
-*Created: 2025-01-11*  
-*Status: Assembler works, C compiler needs configuration*
-
+The targets `info`, `install-pcc` and `try-compile` and the Makefile header comment describe an old
+setup in which the driver looked for its passes in `/lib/pcc1` and `/lib/pcc2`. That no longer
+applies, and `install-pcc` (which runs `sudo ln -sf ... /lib/pcc1`) is not needed.
