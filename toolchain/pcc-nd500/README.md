@@ -106,7 +106,7 @@ int main() {
 EOF
 
 # 2. Compile to assembly
-bin/cc -S hello.c
+bin/nd500-cc -S hello.c
 
 # 3. Assemble to object file
 bin/nd500-as hello.s -o hello.o
@@ -135,13 +135,10 @@ bin/nd500-ld hello.o -o hello
 
 ```bash
 # Compile C to assembly
-bin/cc -S program.c -o program.s
-
-# Compile with optimization
-bin/cc -O -S program.c
+bin/nd500-cc -S program.c
 
 # See all compilation steps
-bin/cc -v -S program.c
+bin/nd500-cc -V -S program.c
 ```
 
 **Documentation:** [Introduction.md](Introduction.md), the old project notes
@@ -342,7 +339,7 @@ The ND-500 uses Harvard-style architecture with separate instruction and data ad
 **Example Usage:**
 ```bash
 # Complete kernel build pipeline
-bin/cc -S kernel.c -o kernel.s                  # Compile to assembly
+bin/nd500-cc -S kernel.c                        # Compile to assembly
 bin/nd500-as kernel.s -o kernel.o               # Assemble to object
 bin/nd500-ld -i -e _start -x -o kernel kernel.o # Link as IMAGIC (-i), needed by splitseg
 bin/nd500-splitseg kernel                       # Split into PSEG/DSEG
@@ -390,7 +387,7 @@ _cleanup
 EOF
 
 # Build executable
-bin/nd500-cc program.c -o program
+bin/nd500-cc -c program.c
 bin/nd500-ld program.o -o program
 
 # Reorder symbols
@@ -516,7 +513,7 @@ make install PREFIX=/opt/nd500
 After installation, the tools are available from any directory:
 
 ```bash
-nd500-cc program.c -o program       # Compile C to executable
+nd500-cc -c program.c               # Compile C to object
 nd500-as source.s -o program.o      # Assemble to object
 nd500-ld program.o -o program       # Link to executable
 nd500-dump -a program.o             # Inspect binary
@@ -552,7 +549,7 @@ sudo make uninstall
 
 ```bash
 # 1. Compile
-bin/cc -S program.c -o program.s
+bin/nd500-cc -S program.c
 
 # 2. Inspect assembly
 cat program.s
@@ -577,7 +574,7 @@ bin/nd500-dis -a program
 
 ```bash
 # Compile with verbose output
-bin/cc -v -S program.c
+bin/nd500-cc -V -S program.c
 
 # Assemble with debug symbols
 bin/nd500-as -g program.s -o program.o
@@ -598,8 +595,9 @@ Complete C-to-executable pipeline with map file generation for source-level debu
 
 ```bash
 # 1. Compile C to assembly with debug info
-bin/cc -Xg input.c > output.ic
-bin/cc2 < output.ic > output.s
+bin/nd500-cpp input.c input.i
+bin/nd500-cc1 -Xg input.i -o output.ic
+bin/nd500-cc2 output.ic -o output.s
 
 # 2. Assemble with map file generation
 bin/nd500-as -am output.s -o output.o
@@ -667,9 +665,10 @@ file2.c:5 (T) -> 000105  # TEXT - _main   ← relocated!
 
 | Component | Documentation |
 |-----------|---------------|
-| **Assembler** | [src/nd500-as/README_MAP_FILES.md](src/nd500-as/README_MAP_FILES.md)<br>[docs/toolchain/assembler/ND500_ASSEMBLER_SYNTAX.md](docs/toolchain/assembler/ND500_ASSEMBLER_SYNTAX.md) |
+| **Compiler** | [docs/toolchain/tools/ND500-CC.md](docs/toolchain/tools/ND500-CC.md) |
+| **Assembler** | [docs/toolchain/tools/ND500-AS.md](docs/toolchain/tools/ND500-AS.md)<br>[src/nd500-as/README_MAP_FILES.md](src/nd500-as/README_MAP_FILES.md)<br>[docs/toolchain/assembler/ND500_ASSEMBLER_SYNTAX.md](docs/toolchain/assembler/ND500_ASSEMBLER_SYNTAX.md) |
 | **Linker** | [docs/toolchain/tools/ND500-LD.md](docs/toolchain/tools/ND500-LD.md) |
-| **Tools** | [docs/toolchain/tools/ND500-DUMP.md](docs/toolchain/tools/ND500-DUMP.md)<br>[src/nd500-opcodes/README.md](src/nd500-opcodes/README.md)<br>[docs/toolchain/tools/ND500-SPLITSEG.md](docs/toolchain/tools/ND500-SPLITSEG.md)<br>[docs/toolchain/tools/ND500-SYMORDER.md](docs/toolchain/tools/ND500-SYMORDER.md)<br>[src/nd500-dis/README.md](src/nd500-dis/README.md) |
+| **Tools** | [docs/toolchain/tools/ND500-DUMP.md](docs/toolchain/tools/ND500-DUMP.md)<br>[src/nd500-opcodes/README.md](src/nd500-opcodes/README.md)<br>[docs/toolchain/tools/ND500-SPLITSEG.md](docs/toolchain/tools/ND500-SPLITSEG.md)<br>[docs/toolchain/tools/ND500-SYMORDER.md](docs/toolchain/tools/ND500-SYMORDER.md)<br>[src/nd500-dis/README.md](src/nd500-dis/README.md)<br>[docs/toolchain/tools/ND500-MKFS.md](docs/toolchain/tools/ND500-MKFS.md)<br>[docs/toolchain/tools/ND500-MKPROTO.md](docs/toolchain/tools/ND500-MKPROTO.md) |
 
 ### Testing Documentation
 
