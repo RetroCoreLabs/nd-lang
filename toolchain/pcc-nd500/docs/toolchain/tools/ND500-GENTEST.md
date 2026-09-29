@@ -58,58 +58,64 @@ of each instruction comes from the `class` field of the JSON, which
 Each file has:
 
 - a `#` comment header
-- a `.data` section with `test_var_0` to `test_var_3` and `error_code`
-- a `.text` section starting at label `_start` with `b := $_start`
-- the generated instructions (see below)
+- a `.data` section with `test_var_0` to `test_var_3`, `error_code` and
+  `local_area: .space 32`
+- a `.text` section starting at label `_start` with `b := $local_area`, so
+  `b.<n>` operands address `local_area`
+- the self-checking test blocks (MOVE, ARITHMETIC and LOGICAL only)
 - a `_success` block (`w1 := $0`, `bp`, `ret`) and an `_error` block
   (`w1 =: error_code`, `bp`, `ret`)
-- a final comment `# Total <CLASS> instructions: <n>`
+- a `_coverage:` label after `_error`, followed by one line per remaining
+  instruction. These lines are assembled but never executed.
+- a final comment `# Total <CLASS> instructions: <n> (self-checked: <m>)`
 
-### Instructions in MOVE, ARITHMETIC and LOGICAL
+Execution runs from `_start` through the test blocks to `_success`, or to
+`_error` on the first failed check.
 
-These classes get a self-checking test block per instruction
-(`generate_test_block()`):
+### Self-checking test blocks
 
-1. `w1` is set to the test number, `w2` to 42, `w3` to 10, `w4` to 0, and
-   `b.4` to 42.
-2. The instruction is executed. The value is moved through memory
-   (`w2 =: b.8`, `w4 := b.8`) instead of with a register-to-register move.
-   For ARITHMETIC and LOGICAL the line `w4 <mnemonic> w3` follows.
+Written by `generate_test_block()` for these mnemonics, when the instruction
+allows the `w` data type (`is_testable()`): MOVE `:=`, `=:`, `move`, `clr`;
+ARITHMETIC `+`, `-`, `*`, `/`, `neg`, `abs`, `incr`, `decr`; LOGICAL `and`,
+`or`, `xor`, `inv`.
+
+1. `w1` is set to the test number (1, 2, 3, ... per file), `w2` to 42, `w3`
+   to 10, `w4` to 0, and `b.4` to 42.
+2. The instruction is executed, for example `w4 + r3`, `w4 neg`,
+   `w incr b.8`. A register used as a source operand is written `rN`.
 3. `w3` is loaded with the expected value from `calculate_expected()`,
-   then `w4 comp w3` and `if <> go _error`.
+   then `w4 comp r3` and `if >< go _error`.
 
 On a mismatch execution reaches `_error` with the test number in `w1`,
 stores it in `error_code` and stops at `bp`. If every test passes, it
 reaches `_success` and stops at `bp` with `w1` = 0.
 
-### Instructions in all other classes
+### Coverage-only lines
 
-One line per instruction (`generate_instruction()`), no result check:
+Every other instruction gets one line after `_coverage:`
+(`generate_instruction()`), with no result check:
 
+- Operands are chosen from the instruction's operand templates (the
+  `operandTemplates` array in the JSON, taken from the assembler's own
+  tables). Registers are written `rN`.
 - The data-type prefix is the first of w, h, by, bi, f, d that the
-  instruction allows; if it has the R_N prefix, register number 1 is used.
-- For BRANCH and CALL a label `L<n>:` is written before the instruction and
-  the first operand is the same label with `:h`.
-- Other operands are chosen from the allowed addressing modes
-  (`generate_operand()`). If the instruction's `metadata` contains both
-  `Destination` and `Write`, its operands prefer, in order, `b.<n>`,
-  `r.<n>`, `test_var_<n>`, `test_var_<n>,w<r>`, `w<r>`. Otherwise they
-  prefer `w<r>`, then a constant, then the memory forms.
-- Constants depend on the class: ARITHMETIC 10, 5, 2, 3; LOGICAL 0xFF, 0x0F,
-  0xAA, 0x55; SHIFT 1, 2, 4, 8; COMPARE 100, 50, 0, -10; other instructions
-  with an F or D prefix a float such as `$1.5`; everything else 10, 20,
-  30, ...
-- A comment describing the expected effect follows each line.
+  instruction allows; if it has a register number, register 1 is used.
+- For branch and call instructions the target is a label `L<n>` placed
+  right after the instruction. `jumpg`, `callg` and `jumps` read their
+  operand and jump to its value, so their target is written as a constant,
+  `$L<n>`.
+- `call` and `callg` (variable argument list) get the count `$0` and no
+  arguments. `poly` gets degree `$1` followed by two coefficients.
+- A comment describing the instruction follows each line.
 
 ## Limits
 
-- Only the first operand of a BRANCH or CALL instruction is a label; the
-  generator does not know about direct operands or variable operand lists
-  (CALL, CALLG, POLY), so those lines may not assemble.
-- Whether every generated file assembles with `nd500-as` has not been
-  checked for this document.
-- The generated comments contain the non-ASCII character U+2192 (right
-  arrow) in some lines.
+- Only the `w` data type and register 1 are generated. The JSON rows for
+  the other data types and registers 2-4 produce identical lines.
+- The coverage-only lines are assembled, not run: many of them jump,
+  return, need privileged mode or need operands set up first.
+- On 29-SEP-2026 all 17 generated files assembled with `nd500-as` and
+  linked with `nd500-ld` without errors.
 
 ## See also
 

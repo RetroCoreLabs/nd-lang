@@ -98,12 +98,25 @@ document it belongs to.
       counts every `N_UNDF|N_EXT` symbol (`aout_utils.c:88-101`), which is the right
       behaviour (a file that still has commons is not fully linked). Fix the comments only.
       *Safe.*
-- [ ] **`nd500-gentest` output does not assemble (run).** 17 of the 18 generated files
-      fail in `nd500-as`: `w`-register sources (`w4 := w2`, `w4 + w3`; lines 124, 130, 139,
-      195, 432), `w b.4 := $42`, `.word`, `callg L..:h`, `smove` operands. It also writes a
-      non-ASCII arrow into comments (`:418`, `:421`, `:432`, `:438`, `:448`). The committed
-      files in `tests/asm_generated/` were not produced by the current gentest. *Safe:*
-      nothing uses its output.
+- [ ] **`nd500-gentest` generates only the `w` data type and register 1.**
+      `get_prefix()` and `get_register_suffix()` always return `w` and `1`, and the
+      test blocks hard-code `w`; the JSON rows for BI/BY/H/F/D and registers 2-4
+      (which differ only in `opcode` and `variantNumber`) give identical lines.
+      Generating them needs expected values per size (BY/H wrap, BI is 0/1, F/D
+      need exactly representable values). The unused `process_json()` can go.
+      *Safe:* nothing uses gentest output.
+- [ ] **RDUS and TSET accept register operands.** RDUS has template `O_GEN`
+      (`src/nd500-as/oprndtab.h:725`), which includes `O_REG` and `O_CON`; TSET
+      (`:551`) includes `O_REG`. The manual (ND-05.009.4 section 16.25, 8.13) says
+      register and constant operands to RDUS/TSET cause an illegal operand
+      specifier trap, and nd500x traps (`src/cpu/instructions/SYSTEM/Rdus.c:73-80`).
+      The table is identical to the 1988 NDIX assembler. Which of ALT/DESC are legal
+      is not stated in the manual. *Safe:* the compiler and NDIX never use rdus.
+- [ ] **`nd500-dis` decodes `loop`, `loopi` and `loopd` with the wrong
+      displacement size (run).** The assembler emits `E1 41 D1 00 05` for
+      `w loopi`; the manual lists 0E1H as W LOOPI:H (halfword displacement);
+      nd500-dis reads a byte displacement and loses step for the rest of the file.
+      *Safe:* nd500-dis text output only.
 
 ## Disk image tools
 
