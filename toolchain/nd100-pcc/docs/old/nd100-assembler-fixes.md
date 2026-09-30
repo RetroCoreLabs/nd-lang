@@ -3088,3 +3088,32 @@ promotion for COLON; with operands of different small types the common type
 became unsigned char and c ? (signed char)-100 : uc gave 156. The promotion
 to int now applies when the two small types differ (the same small type
 still keeps its type, with the same values). Test 880.
+
+**Fix #162: char pointer difference compared with 0 crashed ("Cannot generate
+code, op +"; 2.11BSD port Bug #037, dc.c length(p) == 0).** clocal()
+(arch/nd100/local.c) lowers a - b of two char pointers to MINUS int(long
+TEMP, long TEMP), which only the Zr template matches. For == 0 / != 0 pass 2
+first tries the MINUS for condition codes; the failed match made setbin()
+(arch/nd100/order.c) rewrite it to PLUS int(long, UMINUS long), which has no
+template. setbin() now leaves a MINUS alone when its operand types differ
+from the result type. The TEMP assignments in clocal() now carry an explicit
+SCONV to long, which removes the two "illegal combination of pointer and
+integer" warnings every char pointer difference gave. Test 881.
+
+**Fix #163: char pointer compared with a char pointer member through a
+global struct pointer read the wrong address (wrong code; 2.11BSD sh
+f->fnxt != f->fend with f global).** The OPLOG template "SBREG,
+SNAME|SOREG" (Zu, arch/nd100/table.c) keeps the left operand in T:X and reads
+the right one word at a time into scratch A. A right OREG based on A (the
+global pointer) has to be copied to X first, which holds the left operand:
+"lda i [.word _gf]; lda ,x 6". The template now accepts only a NAME or a
+B-relative OREG (new special shape SBOREG, macdefs.h and special() in
+local2.c); any other right operand goes through the register/register
+template. That exposed a second fault: the global char pointer load (ZH) and
+the char pointer constant load (ZM) write their scratch pair but carried
+NRES(RegTX), so when the pair was AD gencode appended "copy st da; copy sx
+dd" and overwrote the loaded value (gp == gf->fend). NRES(RegTX) is removed
+from both templates. ZM now sets the byte index before the word address,
+because for the AD pair "saa 01" would overwrite the word address in A; for
+TX it uses "sax 01". 147 expected files changed (the pair choice), generated
+code 0.6% smaller over the suite (143446 to 142619 instructions). Test 882.

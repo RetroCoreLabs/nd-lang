@@ -141,21 +141,18 @@ _main:
 L317:
 L313:
 L314:
-	ldt [.word _wday+04]
 	saa 01
-	copy sa dx
-	stt ,b -12
-	stx ,b -11
-	ldt [.word _mon+04]
+	copy sa dd
+	lda [.word _wday+04]
+	std ,b -12
 	saa 01
-	copy sa dx
-	stt ,b -14
-	stx ,b -13
-	ldt [.word _wday+01]
+	copy sa dd
+	lda [.word _mon+04]
+	std ,b -14
 	saa 01
-	copy sa dx
-	stt ,b -16
-	stx ,b -15
+	copy sa dd
+	lda [.word _wday+01]
+	std ,b -16
 	jpl i [.word _wrap3]
 	ldt [.word 0345]
 	jmp L316
@@ -169,18 +166,15 @@ L318:
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L315 ]
 L319:
-	ldt [.word _wday+011]
-	rclr dx
-	stt ,b -12
-	stx ,b -11
-	ldt [.word _mon]
-	rclr dx
-	stt ,b -14
-	stx ,b -13
-	ldt [.word _wday]
-	rclr dx
-	stt ,b -16
-	stx ,b -15
+	rclr dd
+	lda [.word _wday+011]
+	std ,b -12
+	rclr dd
+	lda [.word _mon]
+	std ,b -14
+	rclr dd
+	lda [.word _wday]
+	std ,b -16
 	jpl i [.word _wrap3]
 	ldt [.word 0360]
 	jmp L320
@@ -194,20 +188,17 @@ L322:
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L315 ]
 L321:
-	ldt [.word _wday+07]
 	saa 01
-	copy sa dx
-	stt ,b -12
-	stx ,b -11
-	ldt [.word _mon+020]
+	copy sa dd
+	lda [.word _wday+07]
+	std ,b -12
 	saa 01
-	copy sa dx
-	stt ,b -14
-	stx ,b -13
-	ldt [.word _wday+03]
-	rclr dx
-	stt ,b -16
-	stx ,b -15
+	copy sa dd
+	lda [.word _mon+020]
+	std ,b -14
+	rclr dd
+	lda [.word _wday+03]
+	std ,b -16
 	jpl i [.word _wrap3]
 	ldt [.word 0336]
 	jmp L324

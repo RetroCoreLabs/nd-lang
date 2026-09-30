@@ -51,14 +51,11 @@ L266:
 	sta ,b -9		# reg-mem int 
 	jmp i [.word L263 ]
 L269:
-	ldt [.word _hello]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
-	ldt i [.word _n1+02]
-	ldx i [.word _n1+03]
-	stt ,b -12
-	stx ,b -11
+	rclr dd
+	lda [.word _hello]
+	std ,b -8
+	ldd i [.word _n1+02]
+	std ,b -12
 	ldt ,b -12
 	ldx ,b -11
 	lda ,b -7

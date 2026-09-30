@@ -15,10 +15,9 @@ L270:
 	lda i [.word _calls]		# opltype name
 	aaa 01
 	sta i [.word _calls]		# reg-mem int 
-	ldt [.word _pool]
-	rclr dx
-	stt ,b -10
-	stx ,b -9
+	rclr dd
+	lda [.word _pool]
+	std ,b -10
 	ldd ,b -10
 	std ,b -12
 	jmp i [.word L271 ]
@@ -117,9 +116,8 @@ _guard:
 L303:
 L299:
 L300:
-	ldt i [.word _gcp]
-	ldx i [.word _gcp+01]
-	skp dt ueq 0
+	ldd i [.word _gcp]
+	skp da ueq 0
 	jmp i [.word L305 ]
 	jmp L302
 L302:
@@ -163,8 +161,8 @@ L319:
 	jmp i [.word L317 ]
 	jmp L312
 L312:
-	ldt [.word _l0]
 	rclr dx
+	ldt [.word _l0]
 	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -16
@@ -176,8 +174,8 @@ L312:
 	ldt ,b -16
 	ldx ,b -15
 	sbyt
-	ldt [.word _l1]
 	rclr dx
+	ldt [.word _l1]
 	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -18
@@ -197,14 +195,12 @@ L315:
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L319 ]
 L317:
-	ldt [.word _l0]
-	rclr dx
-	stt i [.word _lines]
-	stx i [.word _lines+01]
-	ldt [.word _l1]
-	rclr dx
-	stt i [.word _lines+02]
-	stx i [.word _lines+03]
+	rclr dd
+	lda [.word _l0]
+	std i [.word _lines]
+	rclr dd
+	lda [.word _l1]
+	std i [.word _lines+02]
 	lda [.word _lines]		# opltype
 	sta i [.word _win+02]		# reg-mem int 
 	lda [.word _win]		# opltype
@@ -246,10 +242,9 @@ L323:
 	aaa -(011)
 	sta ,b -27
 	jpl i [.word _init_str]
-	ldt [.word _pool]
-	rclr dx
-	stt ,b -14
-	stx ,b -13
+	rclr dd
+	lda [.word _pool]
+	std ,b -14
 	ldt ,b -9
 	ldx ,b -8
 	lda ,b -13
@@ -301,10 +296,9 @@ L326:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L311 ]
 L331:
-	ldt [.word _l0]
-	rclr dx
-	stt i [.word _gcp]
-	stx i [.word _gcp+01]
+	rclr dd
+	lda [.word _l0]
+	std i [.word _gcp]
 	jpl i [.word _guard]
 	sat 01		# opltype char con
 	skp da ueq st

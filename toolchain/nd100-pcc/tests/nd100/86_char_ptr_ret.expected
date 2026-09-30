@@ -49,10 +49,9 @@ _main:
 L265:
 L261:
 L262:
-	ldt [.word L267]
-	rclr dx
-	stt ,b -18
-	stx ,b -17
+	rclr dd
+	lda [.word L267]
+	std ,b -18
 	jpl i [.word _skip_spaces]
 	copy st da
 	copy sx dd

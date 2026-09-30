@@ -32,10 +32,9 @@ L259:
 L261:
 	lda ,b -7		# opltype oreg
 	sta ,b -115
-	ldt [.word L265]
-	rclr dx
-	stt ,b -117
-	stx ,b -116
+	rclr dd
+	lda [.word L265]
+	std ,b -117
 	jpl i [.word _printf]
 	lda ,b -106		# opltype oreg
 	ldt ,b -7		# opltype oreg

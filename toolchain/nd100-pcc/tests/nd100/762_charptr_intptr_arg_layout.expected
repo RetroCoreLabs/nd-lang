@@ -36,18 +36,16 @@ L268:
 	sta i [.word _pat_ones]		# reg-mem int 
 	lda [.word 0620]		# opltype
 	sta ,b -10		# reg-mem int 
-	ldt [.word L273]
-	rclr dx
-	stt ,b -16
-	stx ,b -15
+	rclr dd
+	lda [.word L273]
+	std ,b -16
 	saa 010		# opltype char con
 	sta ,b -17
 	lda [.word _pat_alpha]		# opltype
 	sta ,b -18
-	ldt [.word L271]
-	rclr dx
-	stt ,b -20
-	stx ,b -19
+	rclr dd
+	lda [.word L271]
+	std ,b -20
 	jpl i [.word _verify_write_read]
 	ldt i [.word _wbuf_val]		# opltype name
 	saa 0144		# opltype char con
@@ -59,18 +57,16 @@ L270:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L267 ]
 L275:
-	ldt [.word L279]
-	rclr dx
-	stt ,b -16
-	stx ,b -15
+	rclr dd
+	lda [.word L279]
+	std ,b -16
 	saa 010		# opltype char con
 	sta ,b -17
 	lda [.word _pat_zeros]		# opltype
 	sta ,b -18
-	ldt [.word L277]
-	rclr dx
-	stt ,b -20
-	stx ,b -19
+	rclr dd
+	lda [.word L277]
+	std ,b -20
 	jpl i [.word _verify_write_read]
 	ldt i [.word _wbuf_val]		# opltype name
 	lda [.word 0310]
@@ -85,18 +81,16 @@ L274:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L267 ]
 L281:
-	ldt [.word L285]
-	rclr dx
-	stt ,b -16
-	stx ,b -15
+	rclr dd
+	lda [.word L285]
+	std ,b -16
 	saa 010		# opltype char con
 	sta ,b -17
 	lda [.word _pat_ones]		# opltype
 	sta ,b -18
-	ldt [.word L283]
-	rclr dx
-	stt ,b -20
-	stx ,b -19
+	rclr dd
+	lda [.word L283]
+	std ,b -20
 	jpl i [.word _verify_write_read]
 	ldt i [.word _wbuf_val]		# opltype name
 	lda [.word 0454]		# opltype
@@ -108,19 +102,17 @@ L276:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L267 ]
 L287:
-	ldt [.word L291]
-	rclr dx
-	stt ,b -16
-	stx ,b -15
+	rclr dd
+	lda [.word L291]
+	std ,b -16
 	saa 010		# opltype char con
 	sta ,b -17
 	copy sb da
 	aaa -(012)
 	sta ,b -18
-	ldt [.word L289]
-	rclr dx
-	stt ,b -20
-	stx ,b -19
+	rclr dd
+	lda [.word L289]
+	std ,b -20
 	jpl i [.word _verify_write_read]
 	ldt i [.word _wbuf_val]		# opltype name
 	lda [.word 0620]		# opltype

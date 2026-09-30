@@ -244,10 +244,9 @@ _main:
 L319:
 L315:
 L316:
-	ldt [.word L321]
-	rclr dx
-	stt ,b -27
-	stx ,b -26
+	rclr dd
+	lda [.word L321]
+	std ,b -27
 	rclr dx
 	copy sb dt
 	saa 040		# opltype char con
@@ -329,10 +328,9 @@ L324:
 L329:
 	saa 0142		# opltype char con
 	sta ,b -27
-	ldt [.word L331]
-	rclr dx
-	stt ,b -29
-	stx ,b -28
+	rclr dd
+	lda [.word L331]
+	std ,b -29
 	jpl i [.word _count_char]
 	sta ,b -19		# reg-mem int 
 	copy sa dt
@@ -345,10 +343,9 @@ L326:
 	sta ,b -20		# reg-mem int 
 	jmp i [.word L317 ]
 L333:
-	ldt [.word L335]
-	rclr dx
-	stt ,b -27
-	stx ,b -26
+	rclr dd
+	lda [.word L335]
+	std ,b -27
 	rclr dx
 	copy sb dt
 	saa 040		# opltype char con
@@ -816,10 +813,9 @@ L340:
 	sta ,b -20		# reg-mem int 
 	jmp i [.word L317 ]
 L349:
-	ldt [.word L351]
-	rclr dx
-	stt ,b -27
-	stx ,b -26
+	rclr dd
+	lda [.word L351]
+	std ,b -27
 	rclr dx
 	copy sb dt
 	saa 040		# opltype char con

@@ -52,14 +52,12 @@ _main:
 L265:
 L261:
 L262:
-	ldt [.word _buffer]
-	rclr dx
-	stt i [.word _myiob+03]
-	stx i [.word _myiob+04]
-	ldt [.word _buffer]
-	rclr dx
-	stt i [.word _myiob+01]
-	stx i [.word _myiob+02]
+	rclr dd
+	lda [.word _buffer]
+	std i [.word _myiob+03]
+	rclr dd
+	lda [.word _buffer]
+	std i [.word _myiob+01]
 	saa 012		# opltype char con
 	sta i [.word _myiob]		# reg-mem int 
 	lda [.word _myiob]		# opltype
@@ -87,14 +85,10 @@ L262:
 	saa 0157		# opltype char con
 	sta ,b -26
 	jpl i [.word _my_putc]
-	ldt i [.word _myiob+03]
-	ldx i [.word _myiob+04]
-	stt ,b -8
-	stx ,b -7
-	ldt i [.word _myiob+01]
-	ldx i [.word _myiob+02]
-	stt ,b -12
-	stx ,b -11
+	ldd i [.word _myiob+03]
+	std ,b -8
+	ldd i [.word _myiob+01]
+	std ,b -12
 	ldd ,b -12
 	std ,b -14
 	# reg-mem long

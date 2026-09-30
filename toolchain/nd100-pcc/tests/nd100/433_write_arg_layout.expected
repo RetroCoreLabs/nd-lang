@@ -44,14 +44,12 @@ _main:
 L267:
 L263:
 L264:
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -11
-	stx ,b -10
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -13
-	stx ,b -12
+	rclr dd
+	lda [.word _buf]
+	std ,b -11
+	rclr dd
+	lda [.word _buf]
+	std ,b -13
 	copy sb da
 	aaa -(016)
 	rclr dx

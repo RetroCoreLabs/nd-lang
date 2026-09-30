@@ -237,10 +237,9 @@ L286:
 	sta ,b -13
 	saa 05		# opltype char con
 	sta ,b -14
-	ldt [.word L291]
-	rclr dx
-	stt ,b -16
-	stx ,b -15
+	rclr dd
+	lda [.word L291]
+	std ,b -16
 	jpl i [.word _bsort]
 	lda i [.word L291]	# opltype char
 	sha zin -010

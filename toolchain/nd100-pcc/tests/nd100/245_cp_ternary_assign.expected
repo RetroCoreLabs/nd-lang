@@ -36,8 +36,8 @@ L254:
 	lbyt
 	copy sa dt
 	stt ,b -9		# reg-mem int 
-	ldt [.word _smallbuf]
 	rclr dx
+	ldt [.word _smallbuf]
 	lda ,b -9		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -8
@@ -73,10 +73,9 @@ _main:
 L267:
 L263:
 L264:
-	ldt [.word _smallbuf]
-	rclr dx
-	stt ,b -17
-	stx ,b -16
+	rclr dd
+	lda [.word _smallbuf]
+	std ,b -17
 	ldt ,b -17
 	ldx ,b -16
 	saa 00		# opltype char con

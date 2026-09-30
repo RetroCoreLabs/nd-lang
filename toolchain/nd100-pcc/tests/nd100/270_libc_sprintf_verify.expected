@@ -35,10 +35,9 @@ L261:
 L263:
 	saa 052		# opltype char con
 	sta ,b -83
-	ldt [.word L267]
-	rclr dx
-	stt ,b -85
-	stx ,b -84
+	rclr dd
+	lda [.word L267]
+	std ,b -85
 	rclr dx
 	copy sb dt
 	saa 064		# opltype char con
@@ -66,10 +65,9 @@ L264:
 	sta ,b -78		# reg-mem int 
 	jmp i [.word L257 ]
 L271:
-	ldt [.word L275]
-	rclr dx
-	stt ,b -85
-	stx ,b -84
+	rclr dd
+	lda [.word L275]
+	std ,b -85
 	rclr dx
 	copy sb dt
 	saa 064		# opltype char con

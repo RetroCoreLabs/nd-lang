@@ -55,10 +55,9 @@ _test_runtime:
 L275:
 L271:
 L272:
-	ldt [.word _gbuf]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _gbuf]
+	std ,b -8
 	ldt ,b -8
 	ldx ,b -7
 	saa 0110		# opltype char con

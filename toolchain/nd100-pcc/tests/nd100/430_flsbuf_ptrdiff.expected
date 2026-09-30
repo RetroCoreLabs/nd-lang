@@ -10,24 +10,18 @@ _main:
 L257:
 L253:
 L254:
-	ldt [.word _buffer]
-	rclr dx
-	stt i [.word _myiob+03]
-	stx i [.word _myiob+04]
-	ldt [.word _buffer]
-	rclr dx
-	stt i [.word _myiob+01]
-	stx i [.word _myiob+02]
+	rclr dd
+	lda [.word _buffer]
+	std i [.word _myiob+03]
+	rclr dd
+	lda [.word _buffer]
+	std i [.word _myiob+01]
 	saa 012		# opltype char con
 	sta i [.word _myiob]		# reg-mem int 
-	ldt i [.word _myiob+03]
-	ldx i [.word _myiob+04]
-	stt ,b -8
-	stx ,b -7
-	ldt i [.word _myiob+01]
-	ldx i [.word _myiob+02]
-	stt ,b -11
-	stx ,b -10
+	ldd i [.word _myiob+03]
+	std ,b -8
+	ldd i [.word _myiob+01]
+	std ,b -11
 	ldt i [.word _myiob+01]
 	ldx i [.word _myiob+02]
 	saa 01
@@ -43,12 +37,8 @@ L254:
 	lda i [.word _myiob]		# opltype name
 	aaa -(01)
 	sta i [.word _myiob]		# reg-mem int 
-	ldt i [.word _myiob+01]
-	ldx i [.word _myiob+02]
-	jmp LF0
-LF0:
-	stt ,b -14
-	stx ,b -13
+	ldd i [.word _myiob+01]
+	std ,b -14
 	ldt i [.word _myiob+01]
 	ldx i [.word _myiob+02]
 	saa 01
@@ -60,14 +50,14 @@ LF0:
 	saa 0145		# opltype char con
 	sbyt
 	lda i [.word _myiob]		# opltype name
+	jmp LF0
+LF0:
 	sta ,b -15		# reg-mem int 
 	lda i [.word _myiob]		# opltype name
 	aaa -(01)
 	sta i [.word _myiob]		# reg-mem int 
-	ldt i [.word _myiob+01]
-	ldx i [.word _myiob+02]
-	stt ,b -17
-	stx ,b -16
+	ldd i [.word _myiob+01]
+	std ,b -17
 	ldt i [.word _myiob+01]
 	ldx i [.word _myiob+02]
 	saa 01
@@ -83,14 +73,10 @@ LF0:
 	lda i [.word _myiob]		# opltype name
 	aaa -(01)
 	sta i [.word _myiob]		# reg-mem int 
+	ldd i [.word _myiob+01]
+	std ,b -20
 	ldt i [.word _myiob+01]
 	ldx i [.word _myiob+02]
-	stt ,b -20
-	stx ,b -19
-	ldt i [.word _myiob+01]
-	ldx i [.word _myiob+02]
-	jmp LF1
-LF1:
 	saa 01
 	jpl i [.word cptr_add ]
 	stt i [.word _myiob+01]
@@ -104,11 +90,11 @@ LF1:
 	lda i [.word _myiob]		# opltype name
 	aaa -(01)
 	sta i [.word _myiob]		# reg-mem int 
+	ldd i [.word _myiob+01]
+	std ,b -23
 	ldt i [.word _myiob+01]
-	ldx i [.word _myiob+02]
-	stt ,b -23
-	stx ,b -22
-	ldt i [.word _myiob+01]
+	jmp LF1
+LF1:
 	ldx i [.word _myiob+02]
 	saa 01
 	jpl i [.word cptr_add ]
@@ -123,10 +109,8 @@ LF1:
 	lda i [.word _myiob]		# opltype name
 	aaa -(01)
 	sta i [.word _myiob]		# reg-mem int 
-	ldt i [.word _myiob+01]
-	ldx i [.word _myiob+02]
-	stt ,b -26
-	stx ,b -25
+	ldd i [.word _myiob+01]
+	std ,b -26
 	ldd ,b -26
 	std ,b -28
 	# reg-mem long

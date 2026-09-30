@@ -10,10 +10,9 @@ _mid:
 L257:
 L253:
 L254:
-	ldt [.word _buf+02]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _buf+02]
+	std ,b -8
 	ldd ,b -8
 	std ,b -10
 	jmp i [.word L255 ]
@@ -34,26 +33,22 @@ _main:
 L265:
 L261:
 L262:
-	ldt [.word _buf]
 	saa 01
-	copy sa dx
-	stt ,b -8
-	stx ,b -7
-	ldt [.word _buf+01]
+	copy sa dd
+	lda [.word _buf]
+	std ,b -8
 	saa 01
-	copy sa dx
-	stt ,b -10
-	stx ,b -9
-	ldt [.word _buf+02]
+	copy sa dd
+	lda [.word _buf+01]
+	std ,b -10
 	saa 01
-	copy sa dx
-	stt ,b -12
-	stx ,b -11
-	ldt [.word _buf+03]
+	copy sa dd
+	lda [.word _buf+02]
+	std ,b -12
 	saa 01
-	copy sa dx
-	stt ,b -14
-	stx ,b -13
+	copy sa dd
+	lda [.word _buf+03]
+	std ,b -14
 	ldt ,b -8
 	ldx ,b -7
 	lda ,b -10
@@ -270,10 +265,9 @@ L310:
 	sta ,b -22		# reg-mem int 
 	jmp i [.word L263 ]
 L299:
-	ldt [.word _buf+01]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _buf+01]
+	std ,b -8
 	jpl i [.word _mid]
 	ldd ,b -8
 	skp da mgre st
@@ -305,11 +299,10 @@ L318:
 	sta ,b -22		# reg-mem int 
 	jmp i [.word L263 ]
 L303:
-	ldt [.word _buf+04]
 	saa 01
-	copy sa dx
-	stt ,b -8
-	stx ,b -7
+	copy sa dd
+	lda [.word _buf+04]
+	std ,b -8
 	jpl i [.word _mid]
 	ldd ,b -8
 	skp dt mgre sa
@@ -341,10 +334,9 @@ L326:
 	sta ,b -22		# reg-mem int 
 	jmp i [.word L263 ]
 L307:
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _buf]
+	std ,b -8
 	ldd ,b -8
 	skp da eql 0
 	jmp i [.word L309 ]
@@ -365,9 +357,8 @@ L330:
 L311:
 	stz i [.word _gnull]
 	stz i [.word _gnull+01]	# 0->mem charptr
-	ldt i [.word _gnull]
-	ldx i [.word _gnull+01]
-	skp dt ueq 0
+	ldd i [.word _gnull]
+	skp da ueq 0
 	jmp i [.word L313 ]
 	jmp L332
 L332:
@@ -375,9 +366,8 @@ L332:
 	sta ,b -22		# reg-mem int 
 	jmp i [.word L263 ]
 L313:
-	ldt i [.word _gnull]
-	ldx i [.word _gnull+01]
-	skp dt ueq 0
+	ldd i [.word _gnull]
+	skp da ueq 0
 	jmp i [.word L315 ]
 	jmp L334
 L334:

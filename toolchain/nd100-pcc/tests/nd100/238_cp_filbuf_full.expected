@@ -63,9 +63,8 @@ L270:
 	jmp i [.word L275 ]
 	jmp L272
 L272:
-	ldt i [.word __smallbuf]
-	ldx i [.word __smallbuf+01]
-	skp dt ueq 0
+	ldd i [.word __smallbuf]
+	skp da ueq 0
 	jmp i [.word L277 ]
 	jmp L274
 L274:

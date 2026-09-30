@@ -143,10 +143,9 @@ L284:
 	copy sa dx
 	copy sd da
 	sbyt
-	ldt [.word _buf+01]
-	rclr dx
-	stt ,b -16
-	stx ,b -15
+	rclr dd
+	lda [.word _buf+01]
+	std ,b -16
 	lda [.word 01750 ]
 	copy sa dd
 	lda [.word 00]

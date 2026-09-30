@@ -122,8 +122,8 @@ L301:
 	jmp i [.word L299 ]
 	jmp L294
 L294:
-	ldt [.word _buf]
 	rclr dx
+	ldt [.word _buf]
 	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -12
@@ -143,10 +143,9 @@ L297:
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L301 ]
 L299:
-	ldt [.word _buf]
-	rclr dx
-	stt i [.word _q]
-	stx i [.word _q+01]
+	rclr dd
+	lda [.word _buf]
+	std i [.word _q]
 	saa 03		# opltype char con
 	sta i [.word _gs+01]		# reg-mem int 
 	stz i [.word _gp]		# 0->mem int

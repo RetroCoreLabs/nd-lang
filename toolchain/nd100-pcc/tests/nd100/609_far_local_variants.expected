@@ -84,10 +84,9 @@ _t3:
 L281:
 L277:
 L278:
-	ldt [.word _g_buf]
-	rclr dx
-	stt ,b -108
-	stx ,b -107
+	rclr dd
+	lda [.word _g_buf]
+	std ,b -108
 	ldt ,b -108
 	ldx ,b -107
 	lbyt
@@ -727,10 +726,9 @@ _t11:
 L387:
 L383:
 L384:
-	ldt [.word _g_buf]
-	rclr dx
-	stt ,b -108
-	stx ,b -107
+	rclr dd
+	lda [.word _g_buf]
+	std ,b -108
 	ldt ,b -108
 	ldx ,b -107
 	saa 02		# opltype char con

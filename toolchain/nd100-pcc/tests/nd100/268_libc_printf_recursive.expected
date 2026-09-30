@@ -44,10 +44,9 @@ L263:
 L265:
 	lda ,b 2		# opltype oreg
 	sta ,b -35
-	ldt [.word L269]
-	rclr dx
-	stt ,b -37
-	stx ,b -36
+	rclr dd
+	lda [.word L269]
+	std ,b -37
 	jpl i [.word _printf]
 	lda ,b 2		# opltype oreg
 	aaa -(01)

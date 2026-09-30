@@ -152,8 +152,8 @@ L295:
 	jmp i [.word L293 ]
 	jmp L288
 L288:
-	ldt [.word _buf]
 	rclr dx
+	ldt [.word _buf]
 	lda ,b -15		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -20
@@ -174,14 +174,12 @@ L291:
 	jmp i [.word L295 ]
 L293:
 	stz ,b -14		# 0->mem int
-	ldt [.word _buf+02]
-	rclr dx
-	stt ,b -10
-	stx ,b -9
-	ldt [.word _buf+03]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _buf+02]
+	std ,b -10
+	rclr dd
+	lda [.word _buf+03]
+	std ,b -8
 	copy sb da
 	aaa -(016)
 	sta ,b -29

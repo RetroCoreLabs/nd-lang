@@ -56,10 +56,9 @@ L252:
 	copy sa dx
 	rclr da
 	sbyt
-	ldt [.word _g_src]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _g_src]
+	std ,b -8
 	stz ,b -10		# 0->mem int
 	saa 0377		# opltype char con
 	sta ,b -9		# reg-mem int 

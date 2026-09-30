@@ -237,10 +237,9 @@ L294:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L267 ]
 L283:
-	ldt [.word _sbuf]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _sbuf]
+	std ,b -8
 	ldt ,b -8
 	ldx ,b -7
 	saa 0144		# opltype char con
@@ -280,10 +279,9 @@ L302:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L267 ]
 L287:
-	ldt [.word _sbuf]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _sbuf]
+	std ,b -8
 	ldt ,b -8
 	ldx ,b -7
 	lda [.word 07777]		# opltype
@@ -353,10 +351,9 @@ L316:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L267 ]
 L293:
-	ldt [.word _sbuf]
-	rclr dx
-	stt ,b -10
-	stx ,b -9
+	rclr dd
+	lda [.word _sbuf]
+	std ,b -10
 	ldt i [.word _s_zero]
 	ldx i [.word _s_zero+01]
 	lda ,b -9
@@ -372,11 +369,10 @@ L320:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L267 ]
 L295:
-	ldt [.word _sbuf+062]
 	saa 01
-	copy sa dx
-	stt ,b -14
-	stx ,b -13
+	copy sa dd
+	lda [.word _sbuf+062]
+	std ,b -14
 	ldt i [.word _s_amp]
 	ldx i [.word _s_amp+01]
 	lda ,b -13
@@ -392,11 +388,10 @@ L324:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L267 ]
 L297:
-	ldt [.word _sbuf]
 	saa 01
-	copy sa dx
-	stt ,b -16
-	stx ,b -15
+	copy sa dd
+	lda [.word _sbuf]
+	std ,b -16
 	ldt i [.word _s_one]
 	ldx i [.word _s_one+01]
 	lda ,b -15
@@ -476,15 +471,11 @@ L340:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L267 ]
 L305:
-	ldt i [.word _s_sml]
-	ldx i [.word _s_sml+01]
-	stt ,b -18
-	stx ,b -17
+	ldd i [.word _s_sml]
+	std ,b -18
 	# reg-mem long
-	ldt i [.word _s_zero]
-	ldx i [.word _s_zero+01]
-	stt ,b -20
-	stx ,b -19
+	ldd i [.word _s_zero]
+	std ,b -20
 	# reg-mem long
 	lda ,b -18
 	sub ,b -20
@@ -502,15 +493,11 @@ L342:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L267 ]
 L307:
-	ldt i [.word _s_amp]
-	ldx i [.word _s_amp+01]
-	stt ,b -22
-	stx ,b -21
+	ldd i [.word _s_amp]
+	std ,b -22
 	# reg-mem long
-	ldt i [.word _s_zero]
-	ldx i [.word _s_zero+01]
-	stt ,b -24
-	stx ,b -23
+	ldd i [.word _s_zero]
+	std ,b -24
 	# reg-mem long
 	lda ,b -22
 	sub ,b -24
@@ -528,15 +515,11 @@ L344:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L267 ]
 L309:
-	ldt i [.word _s_odd]
-	ldx i [.word _s_odd+01]
-	stt ,b -26
-	stx ,b -25
+	ldd i [.word _s_odd]
+	std ,b -26
 	# reg-mem long
-	ldt i [.word _s_zero]
-	ldx i [.word _s_zero+01]
-	stt ,b -28
-	stx ,b -27
+	ldd i [.word _s_zero]
+	std ,b -28
 	# reg-mem long
 	lda ,b -26
 	sub ,b -28

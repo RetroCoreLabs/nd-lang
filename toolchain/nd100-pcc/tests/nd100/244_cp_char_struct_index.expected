@@ -16,8 +16,8 @@ L252:
 	lbyt
 	copy sa dt
 	stt ,b -7		# reg-mem int 
-	ldt [.word _buf]
 	rclr dx
+	ldt [.word _buf]
 	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -45,8 +45,8 @@ L260:
 	lbyt
 	copy sa dt
 	stt ,b -7		# reg-mem int 
-	ldt [.word _buf]
 	rclr dx
+	ldt [.word _buf]
 	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -78,8 +78,8 @@ L268:
 	lbyt
 	copy sa dt
 	stt ,b -7		# reg-mem int 
-	ldt [.word _buf]
 	rclr dx
+	ldt [.word _buf]
 	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -119,8 +119,8 @@ L276:
 	lbyt
 	copy sa dt
 	stt ,b -7		# reg-mem int 
-	ldt [.word _buf]
 	rclr dx
+	ldt [.word _buf]
 	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -140,10 +140,9 @@ _main:
 L287:
 L283:
 L284:
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -23
-	stx ,b -22
+	rclr dd
+	lda [.word _buf]
+	std ,b -23
 	ldt ,b -23
 	ldx ,b -22
 	saa 012		# opltype char con

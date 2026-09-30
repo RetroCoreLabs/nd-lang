@@ -34,10 +34,9 @@ L257:
 L258:
 	saa 024		# opltype char con
 	sta ,b -13
-	ldt [.word L263]
-	rclr dx
-	stt ,b -15
-	stx ,b -14
+	rclr dd
+	lda [.word L263]
+	std ,b -15
 	saa 012		# opltype char con
 	sta ,b -16
 	jpl i [.word _mixed]

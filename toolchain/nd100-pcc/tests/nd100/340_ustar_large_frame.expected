@@ -221,10 +221,9 @@ L269:
 L292:
 	saa 05		# opltype char con
 	sta ,b -15
-	ldt [.word L275]
-	rclr dx
-	stt ,b -17
-	stx ,b -16
+	rclr dd
+	lda [.word L275]
+	std ,b -17
 	jpl i [.word _test]
 	sta ,b -7		# reg-mem int 
 	copy sa dt

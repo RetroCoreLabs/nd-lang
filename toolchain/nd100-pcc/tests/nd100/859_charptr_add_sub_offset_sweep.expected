@@ -108,8 +108,8 @@ L286:
 	jmp i [.word L291 ]
 	jmp L288
 L288:
-	ldt [.word _gb]
 	rclr dx
+	ldt [.word _gb]
 	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -10
@@ -150,8 +150,8 @@ L307:
 	jmp i [.word L305 ]
 	jmp L300
 L300:
-	ldt [.word _gb]
 	rclr dx
+	ldt [.word _gb]
 	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -10
@@ -230,8 +230,8 @@ L310:
 	ldt ,b -8		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -14		# reg-mem int 
-	ldt [.word _gb]
 	rclr dx
+	ldt [.word _gb]
 	lda ,b -14		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -261,8 +261,8 @@ L321:
 	ldt ,b -8		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -16		# reg-mem int 
-	ldt [.word _gb]
 	rclr dx
+	ldt [.word _gb]
 	lda ,b -15		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -18

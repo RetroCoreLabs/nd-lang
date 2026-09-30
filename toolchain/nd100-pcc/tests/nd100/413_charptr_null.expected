@@ -32,9 +32,8 @@ L256:
 L259:
 	stz i [.word _gp]
 	stz i [.word _gp+01]	# 0->mem charptr
-	ldt i [.word _gp]
-	ldx i [.word _gp+01]
-	skp dt ueq 0
+	ldd i [.word _gp]
+	skp da ueq 0
 	jmp i [.word L261 ]
 	jmp L258
 L258:
@@ -42,9 +41,8 @@ L258:
 	sta ,b -9		# reg-mem int 
 	jmp i [.word L253 ]
 L261:
-	ldt i [.word _gp]
-	ldx i [.word _gp+01]
-	skp dt ueq 0
+	ldd i [.word _gp]
+	skp da ueq 0
 	jmp i [.word L263 ]
 	jmp L260
 L260:

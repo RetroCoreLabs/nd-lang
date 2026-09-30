@@ -63,9 +63,8 @@ L270:
 	copy sa dx
 	copy sd da
 	sbyt
-	ldt i [.word _n_null]
-	ldx i [.word _n_null+01]
-	skp dt ueq 0
+	ldd i [.word _n_null]
+	skp da ueq 0
 	jmp i [.word L275 ]
 	jmp L272
 L272:
@@ -73,9 +72,8 @@ L272:
 	sta ,b -13		# reg-mem int 
 	jmp i [.word L271 ]
 L275:
-	ldt i [.word _n_cast]
-	ldx i [.word _n_cast+01]
-	skp dt ueq 0
+	ldd i [.word _n_cast]
+	skp da ueq 0
 	jmp i [.word L277 ]
 	jmp L274
 L274:
@@ -116,11 +114,10 @@ L282:
 	sta ,b -13		# reg-mem int 
 	jmp i [.word L271 ]
 L281:
-	ldt [.word _gbuf+031]
 	saa 01
-	copy sa dx
-	stt ,b -10
-	stx ,b -9
+	copy sa dd
+	lda [.word _gbuf+031]
+	std ,b -10
 	ldt i [.word _g_mid]
 	ldx i [.word _g_mid+01]
 	lda ,b -9
@@ -154,11 +151,10 @@ L290:
 	sta ,b -13		# reg-mem int 
 	jmp i [.word L271 ]
 L285:
-	ldt [.word _lbuf+031]
 	saa 01
-	copy sa dx
-	stt ,b -12
-	stx ,b -11
+	copy sa dd
+	lda [.word _lbuf+031]
+	std ,b -12
 	ldt i [.word _l_mid]
 	ldx i [.word _l_mid+01]
 	lda ,b -11
@@ -192,11 +188,10 @@ L298:
 	sta ,b -13		# reg-mem int 
 	jmp i [.word L271 ]
 L289:
-	ldt [.word _gbuf+0225]
 	saa 01
-	copy sa dx
-	stt ,b -16
-	stx ,b -15
+	copy sa dd
+	lda [.word _gbuf+0225]
+	std ,b -16
 	ldt i [.word _g_hi]
 	ldx i [.word _g_hi+01]
 	lda ,b -15
@@ -291,15 +286,11 @@ L318:
 	sta ,b -13		# reg-mem int 
 	jmp i [.word L271 ]
 L299:
-	ldt i [.word _lit3]
-	ldx i [.word _lit3+01]
-	stt ,b -20
-	stx ,b -19
+	ldd i [.word _lit3]
+	std ,b -20
 	# reg-mem long
-	ldt i [.word _lit]
-	ldx i [.word _lit+01]
-	stt ,b -22
-	stx ,b -21
+	ldd i [.word _lit]
+	std ,b -22
 	# reg-mem long
 	lda ,b -20
 	sub ,b -22
@@ -317,13 +308,12 @@ L320:
 	sta ,b -13		# reg-mem int 
 	jmp i [.word L271 ]
 L301:
-	ldt i [.word _n_null]
-	ldx i [.word _n_null+01]
-	ldt [.word _gbuf+031]
+	ldd i [.word _n_null]
+	std ,b -8
 	saa 01
-	copy sa dx
-	stt ,b -8
-	stx ,b -7
+	copy sa dd
+	lda [.word _gbuf+031]
+	std ,b -8
 	ldt ,b -8
 	ldx ,b -7
 	lbyt

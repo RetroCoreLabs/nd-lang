@@ -294,8 +294,8 @@ L268:
 	lbyt
 	copy sa dt
 	stt ,b -19		# reg-mem int 
-	ldt [.word _out]
 	rclr dx
+	ldt [.word _out]
 	lda ,b -16		# opltype oreg
 	jpl i [.word cptr_add ]
 	lda ,b -19		# opltype oreg

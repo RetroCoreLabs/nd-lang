@@ -109,14 +109,12 @@ _main:
 L271:
 L267:
 L268:
-	ldt [.word L273]
-	rclr dx
-	stt ,b -15
-	stx ,b -14
-	ldt [.word _result]
-	rclr dx
-	stt ,b -17
-	stx ,b -16
+	rclr dd
+	lda [.word L273]
+	std ,b -15
+	rclr dd
+	lda [.word _result]
+	std ,b -17
 	jpl i [.word _sprintf]
 	sta ,b -7		# reg-mem int 
 	copy sa dt

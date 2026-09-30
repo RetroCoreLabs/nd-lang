@@ -137,10 +137,9 @@ L268:
 	sta ,b -16		# reg-mem int 
 	jmp i [.word L263 ]
 L271:
-	ldt [.word L273]
-	rclr dx
-	stt ,b -23
-	stx ,b -22
+	rclr dd
+	lda [.word L273]
+	std ,b -23
 	copy sb da
 	aaa -(013)
 	rclr dx

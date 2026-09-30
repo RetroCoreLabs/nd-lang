@@ -48,10 +48,9 @@ _main:
 L265:
 L261:
 L262:
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _buf]
+	std ,b -8
 	ldt ,b -8
 	ldx ,b -7
 	saa 03		# opltype char con

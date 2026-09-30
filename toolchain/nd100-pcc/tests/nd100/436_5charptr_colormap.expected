@@ -80,10 +80,9 @@ _main:
 L275:
 L271:
 L272:
-	ldt [.word _buf1]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _buf1]
+	std ,b -8
 	ldt ,b -8
 	ldx ,b -7
 	saa 0101		# opltype char con
@@ -106,10 +105,9 @@ L272:
 	rinc dx
 	rinc dx
 	sbyt
-	ldt [.word _buf2]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _buf2]
+	std ,b -8
 	ldt ,b -8
 	ldx ,b -7
 	saa 0102		# opltype char con
@@ -119,14 +117,12 @@ L272:
 	saa 00		# opltype char con
 	rinc dx
 	sbyt
-	ldt [.word _buf2]
-	rclr dx
-	stt ,b -16
-	stx ,b -15
-	ldt [.word _buf1]
-	rclr dx
-	stt ,b -18
-	stx ,b -17
+	rclr dd
+	lda [.word _buf2]
+	std ,b -16
+	rclr dd
+	lda [.word _buf1]
+	std ,b -18
 	jpl i [.word _match_substr]
 	sat 01		# opltype char con
 	skp da ueq st

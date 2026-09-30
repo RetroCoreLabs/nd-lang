@@ -9,10 +9,9 @@ _f:
 L255:
 L251:
 L252:
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _buf]
+	std ,b -8
 	lda ,b 2		# opltype oreg
 	ldt ,b 3		# opltype oreg
 	copy sa dd
@@ -43,8 +42,8 @@ L260:
 	ldt ,b -11		# opltype oreg
 	radd st da	# opsimp
 	sta ,b -12		# reg-mem int 
-	ldt [.word L257]
 	rclr dx
+	ldt [.word L257]
 	lda ,b -12		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -74,10 +73,9 @@ _main:
 L265:
 L261:
 L262:
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _buf]
+	std ,b -8
 	saa 00		# opltype char con
 	sta ,b -16
 	saa 020		# opltype char con

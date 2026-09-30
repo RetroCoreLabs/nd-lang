@@ -10,10 +10,9 @@ _get_x:
 L253:
 L249:
 L250:
-	ldt [.word L255]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word L255]
+	std ,b -8
 	ldd ,b -8
 	std ,b -10
 	jmp i [.word L251 ]
@@ -34,10 +33,9 @@ _get_y:
 L263:
 L259:
 L260:
-	ldt [.word L265]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word L265]
+	std ,b -8
 	ldd ,b -8
 	std ,b -10
 	jmp i [.word L261 ]
@@ -58,10 +56,9 @@ _get_z:
 L273:
 L269:
 L270:
-	ldt [.word L275]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word L275]
+	std ,b -8
 	ldd ,b -8
 	std ,b -10
 	jmp i [.word L271 ]
@@ -82,10 +79,9 @@ _get_long:
 L283:
 L279:
 L280:
-	ldt [.word L285]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word L285]
+	std ,b -8
 	ldd ,b -8
 	std ,b -10
 	jmp i [.word L281 ]

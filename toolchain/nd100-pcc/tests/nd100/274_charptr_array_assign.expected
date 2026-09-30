@@ -10,16 +10,14 @@ _main:
 L253:
 L249:
 L250:
-	ldt [.word L255]
-	rclr dx
-	stt ,b -12
-	stx ,b -11
+	rclr dd
+	lda [.word L255]
+	std ,b -12
 	ldd ,b -12
 	std ,b -10
-	ldt [.word L257]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word L257]
+	std ,b -8
 	ldt ,b -10
 	ldx ,b -9
 	lbyt

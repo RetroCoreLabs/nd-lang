@@ -28,10 +28,9 @@ _main:
 L261:
 L257:
 L258:
-	ldt [.word L263]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word L263]
+	std ,b -8
 	ldd ,b -8
 	std ,b -18
 	jpl i [.word _first_char]

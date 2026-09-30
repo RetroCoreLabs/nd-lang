@@ -9,10 +9,9 @@ _main:
 L255:
 L251:
 L252:
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -40
-	stx ,b -39
+	rclr dd
+	lda [.word _buf]
+	std ,b -40
 	ldd ,b -40
 	std ,b -9
 	ldd ,b -9

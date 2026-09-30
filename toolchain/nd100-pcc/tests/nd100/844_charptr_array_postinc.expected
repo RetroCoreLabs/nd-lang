@@ -12,10 +12,9 @@ L255:
 L256:
 	saa 01		# opltype char con
 	sta i [.word _idx]		# reg-mem int 
-	ldt [.word _buf+02]
-	rclr dx
-	stt ,b -14
-	stx ,b -13
+	rclr dd
+	lda [.word _buf+02]
+	std ,b -14
 	lda [.word _cp]		# opltype
 	ldt i [.word _idx]		# opltype name
 	sht zin 01
@@ -60,10 +59,9 @@ L256:
 	copy sd da
 	sta ,x 1
 	copy sd dx
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -18
-	stx ,b -17
+	rclr dd
+	lda [.word _buf]
+	std ,b -18
 	lda [.word _cp]		# opltype
 	ldt i [.word _idx]		# opltype name
 	sht zin 01
@@ -125,10 +123,9 @@ L261:
 	copy sd da
 	sta ,x 1
 	copy sd dx
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -22
-	stx ,b -21
+	rclr dd
+	lda [.word _buf]
+	std ,b -22
 	lda [.word _cp]		# opltype
 	ldt i [.word _idx]		# opltype name
 	sht zin 01
@@ -181,10 +178,9 @@ L263:
 	copy sd da
 	sta ,x 1
 	copy sd dx
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -26
-	stx ,b -25
+	rclr dd
+	lda [.word _buf]
+	std ,b -26
 	lda [.word _cp]		# opltype
 	ldt i [.word _idx]		# opltype name
 	sht zin 01
@@ -246,10 +242,9 @@ L265:
 	copy sd da
 	sta ,x 1
 	copy sd dx
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -44
-	stx ,b -43
+	rclr dd
+	lda [.word _buf]
+	std ,b -44
 	lda [.word _cp]		# opltype
 	ldt i [.word _idx]		# opltype name
 	sht zin 01

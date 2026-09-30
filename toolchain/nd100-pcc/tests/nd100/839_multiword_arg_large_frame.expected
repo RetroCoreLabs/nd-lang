@@ -348,8 +348,8 @@ L297:
 	jmp i [.word L295 ]
 	jmp L340
 L340:
-	ldt [.word _buf]
 	rclr dx
+	ldt [.word _buf]
 	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -12
@@ -375,11 +375,10 @@ L295:
 	jmp L342
 L342:
 	std ,b -19
-	ldt [.word _buf+01]
 	saa 01
-	copy sa dx
-	stt ,b -21
-	stx ,b -20
+	copy sa dd
+	lda [.word _buf+01]
+	std ,b -21
 	jpl i [.word _big]
 	sta ,b -9		# reg-mem int 
 	jmp i [.word L289 ]

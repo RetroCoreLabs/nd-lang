@@ -40,14 +40,12 @@ _main:
 L263:
 L259:
 L260:
-	ldt [.word L267]
-	rclr dx
-	stt ,b -14
-	stx ,b -13
-	ldt [.word L265]
-	rclr dx
-	stt ,b -16
-	stx ,b -15
+	rclr dd
+	lda [.word L267]
+	std ,b -14
+	rclr dd
+	lda [.word L265]
+	std ,b -16
 	jpl i [.word _compare_first]
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L261 ]

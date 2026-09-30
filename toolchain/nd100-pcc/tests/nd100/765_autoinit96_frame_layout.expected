@@ -187,18 +187,16 @@ L310:
 L313:
 	lda [.word 0764]		# opltype
 	sta i [.word _pa]		# reg-mem int 
-	ldt [.word L317]
-	rclr dx
-	stt ,b -23
-	stx ,b -22
+	rclr dd
+	lda [.word L317]
+	std ,b -23
 	saa 07		# opltype char con
 	sta ,b -24
 	lda [.word _pa]		# opltype
 	sta ,b -25
-	ldt [.word L315]
-	rclr dx
-	stt ,b -27
-	stx ,b -26
+	rclr dd
+	lda [.word L315]
+	std ,b -27
 	jpl i [.word _mixed_args]
 	ldt i [.word _g_result]		# opltype name
 	lda [.word 0773]		# opltype
@@ -212,19 +210,17 @@ L312:
 L319:
 	lda [.word 01440]		# opltype
 	sta ,b -12		# reg-mem int 
-	ldt [.word L323]
-	rclr dx
-	stt ,b -23
-	stx ,b -22
+	rclr dd
+	lda [.word L323]
+	std ,b -23
 	saa 03		# opltype char con
 	sta ,b -24
 	copy sb da
 	aaa -(014)
 	sta ,b -25
-	ldt [.word L321]
-	rclr dx
-	stt ,b -27
-	stx ,b -26
+	rclr dd
+	lda [.word L321]
+	std ,b -27
 	jpl i [.word _mixed_args]
 	ldt i [.word _g_result]		# opltype name
 	lda [.word 01443]		# opltype

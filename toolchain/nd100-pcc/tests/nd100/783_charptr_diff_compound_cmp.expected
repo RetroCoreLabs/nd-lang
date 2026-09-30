@@ -81,14 +81,12 @@ _main:
 L265:
 L261:
 L262:
-	ldt [.word _buf+03]
-	rclr dx
-	stt ,b -15
-	stx ,b -14
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -17
-	stx ,b -16
+	rclr dd
+	lda [.word _buf+03]
+	std ,b -15
+	rclr dd
+	lda [.word _buf]
+	std ,b -17
 	jpl i [.word _test]
 	sta ,b -7		# reg-mem int 
 	copy sa dt

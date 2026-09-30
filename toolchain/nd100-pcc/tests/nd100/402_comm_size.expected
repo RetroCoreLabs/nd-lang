@@ -14,10 +14,9 @@ _main:
 L257:
 L253:
 L254:
-	ldt [.word _arr]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _arr]
+	std ,b -8
 	ldt ,b -8
 	ldx ,b -7
 	saa 01		# opltype char con

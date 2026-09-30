@@ -26,10 +26,9 @@ _getval:
 L265:
 L261:
 L262:
-	ldt [.word _gbuf]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _gbuf]
+	std ,b -8
 	ldd ,b -8
 	std ,b -10
 	jmp i [.word L263 ]
@@ -139,10 +138,9 @@ _main:
 L289:
 L285:
 L286:
-	ldt [.word _gbuf]
-	rclr dx
-	stt ,b -9
-	stx ,b -8
+	rclr dd
+	lda [.word _gbuf]
+	std ,b -9
 	ldt ,b -9
 	ldx ,b -8
 	saa 0101		# opltype char con

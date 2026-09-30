@@ -174,14 +174,12 @@ L284:
 	copy sa dx
 	copy sd da
 	sbyt
-	ldt [.word _buf+02]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
-	ldt [.word _buf+04]
-	rclr dx
-	stt ,b -10
-	stx ,b -9
+	rclr dd
+	lda [.word _buf+02]
+	std ,b -8
+	rclr dd
+	lda [.word _buf+04]
+	std ,b -10
 	ldd ,b -10
 	std ,b -33
 	ldd ,b -8
@@ -241,11 +239,10 @@ L294:
 	sta ,b -26		# reg-mem int 
 	jmp i [.word L285 ]
 L293:
-	ldt [.word _buf+02]
 	saa 01
-	copy sa dx
-	stt ,b -32
-	stx ,b -31
+	copy sa dd
+	lda [.word _buf+02]
+	std ,b -32
 	lda [.word 01750 ]
 	copy sa dd
 	lda [.word 00]
@@ -302,10 +299,9 @@ L297:
 L306:
 	std ,b -20
 	# reg-mem long
-	ldt [.word _buf+03]
-	rclr dx
-	stt ,b -18
-	stx ,b -17
+	rclr dd
+	lda [.word _buf+03]
+	std ,b -18
 	copy sb da
 	aaa -(024)
 	copy sa dx

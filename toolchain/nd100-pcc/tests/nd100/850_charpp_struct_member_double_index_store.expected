@@ -56,14 +56,14 @@ L279:
 	jmp i [.word L277 ]
 	jmp L272
 L272:
-	ldt [.word _line0]
 	rclr dx
+	ldt [.word _line0]
 	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	saa 056		# opltype char con
 	sbyt
-	ldt [.word _line1]
 	rclr dx
+	ldt [.word _line1]
 	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	saa 056		# opltype char con
@@ -76,14 +76,12 @@ L275:
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L279 ]
 L277:
-	ldt [.word _line0]
-	rclr dx
-	stt i [.word _lines]
-	stx i [.word _lines+01]
-	ldt [.word _line1]
-	rclr dx
-	stt i [.word _lines+02]
-	stx i [.word _lines+03]
+	rclr dd
+	lda [.word _line0]
+	std i [.word _lines]
+	rclr dd
+	lda [.word _line1]
+	std i [.word _lines+02]
 	lda [.word _lines]		# opltype
 	sta i [.word _win+02]		# reg-mem int 
 	lda [.word _win]		# opltype

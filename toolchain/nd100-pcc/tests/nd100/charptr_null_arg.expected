@@ -34,10 +34,9 @@ _main:
 L263:
 L259:
 L260:
-	rclr dt
-	rclr dx
-	stt ,b -16
-	stx ,b -15
+	rclr da
+	rclr dd
+	std ,b -16
 	jpl i [.word _foo]
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L261 ]

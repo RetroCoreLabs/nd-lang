@@ -10,10 +10,8 @@ _fill:
 L257:
 L253:
 L254:
-	ldt i [.word _argp]
-	ldx i [.word _argp+01]
-	stt ,b -8
-	stx ,b -7
+	ldd i [.word _argp]
+	std ,b -8
 	ldt i [.word _argp]
 	ldx i [.word _argp+01]
 	saa 01
@@ -35,10 +33,8 @@ L256:
 	ldt [.word 0377]
 	rand st da
 	sta ,b -13		# reg-mem int 
-	ldt i [.word _argp]
-	ldx i [.word _argp+01]
-	stt ,b -10
-	stx ,b -9
+	ldd i [.word _argp]
+	std ,b -10
 	ldt i [.word _argp]
 	ldx i [.word _argp+01]
 	saa 01
@@ -57,10 +53,8 @@ L256:
 	ldt [.word 0377]
 	rand st da
 	sta ,b -17		# reg-mem int 
-	ldt i [.word _argp]
-	ldx i [.word _argp+01]
-	stt ,b -12
-	stx ,b -11
+	ldd i [.word _argp]
+	std ,b -12
 	ldt i [.word _argp]
 	ldx i [.word _argp+01]
 	saa 01

@@ -37,14 +37,12 @@ L260:
 	sta ,b -12		# reg-mem int 
 	saa 0143		# opltype char con
 	sta ,b -7		# reg-mem int 
-	ldt [.word L265]
-	rclr dx
-	stt ,b -11
-	stx ,b -10
-	ldt [.word L267]
-	rclr dx
-	stt ,b -9
-	stx ,b -8
+	rclr dd
+	lda [.word L265]
+	std ,b -11
+	rclr dd
+	lda [.word L267]
+	std ,b -9
 	copy sb da
 	aaa -(014)
 	sta ,b -21

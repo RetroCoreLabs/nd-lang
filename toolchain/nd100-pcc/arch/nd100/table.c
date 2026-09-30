@@ -709,7 +709,18 @@ struct optab table[] = {
  */
 { OPLOG,	FOREFF,
 	SBREG,	TPTRTO|TCHAR|TUCHAR,
-	SNAME|SOREG,	TPTRTO|TCHAR|TUCHAR,
+	SNAME,	TPTRTO|TCHAR|TUCHAR,
+		NEEDS(NLEFT(RegTX), NREG(A, 1)),	RNOP,
+		"Zu", },
+
+/*
+ * Same, right operand B-relative.  An OREG based on any other register
+ * would need X as its index (taken by the left) or A (the scratch), so
+ * it is left to the register/register entry below.
+ */
+{ OPLOG,	FOREFF,
+	SBREG,	TPTRTO|TCHAR|TUCHAR,
+	SBOREG,	TPTRTO|TCHAR|TUCHAR,
 		NEEDS(NLEFT(RegTX), NREG(A, 1)),	RNOP,
 		"Zu", },
 
@@ -964,7 +975,7 @@ struct optab table[] = {
 { OPLTYPE,	INBREG,
 	SANY,	TANY,
 	SCON,	TPTRTO|TCHAR|TUCHAR,
-		NEEDS(NREG(B,1), NRES(RegTX)),	RESC1,
+		NEEDS(NREG(B,1)),	RESC1,
 		"ZM", },
 
 /* @doc load small constant (0-255 or negative) into register
@@ -1105,7 +1116,7 @@ struct optab table[] = {
 { OPLTYPE,	INBREG,
 	SANY,	TANY,
 	SNAME,	TPTRTO|TCHAR|TUCHAR,
-		NEEDS(NREG(B,1), NRES(RegTX)),	RESC1,
+		NEEDS(NREG(B,1)),	RESC1,
 		"ZH", },
 /*
  * Floating point load/store (CLASSC = RegADT triple)

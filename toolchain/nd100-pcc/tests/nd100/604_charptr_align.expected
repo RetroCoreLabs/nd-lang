@@ -45,20 +45,18 @@ _main:
 L263:
 L259:
 L260:
-	ldt [.word _buf+03]
 	saa 01
-	copy sa dx
-	stt ,b -30
-	stx ,b -29
+	copy sa dd
+	lda [.word _buf+03]
+	std ,b -30
 	jpl i [.word _align]
 	copy st da
 	copy sx dd
 	std ,b -8
-	ldt [.word _buf+03]
 	saa 01
-	copy sa dx
-	stt ,b -10
-	stx ,b -9
+	copy sa dd
+	lda [.word _buf+03]
+	std ,b -10
 	ldt ,b -8
 	ldx ,b -7
 	lda ,b -10
@@ -76,11 +74,10 @@ L264:
 	sta ,b -11		# reg-mem int 
 	jmp i [.word L261 ]
 L265:
-	ldt [.word _buf+03]
 	saa 01
-	copy sa dx
-	stt ,b -14
-	stx ,b -13
+	copy sa dd
+	lda [.word _buf+03]
+	std ,b -14
 	ldd ,b -14
 	std ,b -16
 	# reg-mem long

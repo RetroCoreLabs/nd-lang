@@ -10,14 +10,12 @@ _main:
 L259:
 L255:
 L256:
-	ldt [.word _buf+02]
-	rclr dx
-	stt i [.word _p]
-	stx i [.word _p+01]
-	ldt [.word _buf]
-	rclr dx
-	stt i [.word _q]
-	stx i [.word _q+01]
+	rclr dd
+	lda [.word _buf+02]
+	std i [.word _p]
+	rclr dd
+	lda [.word _buf]
+	std i [.word _q]
 	ldt i [.word _p]
 	ldx i [.word _p+01]
 	lda i [.word _q]
@@ -116,14 +114,12 @@ L280:
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L257 ]
 L271:
-	ldt [.word _buf]
-	rclr dx
-	stt i [.word _p]
-	stx i [.word _p+01]
-	ldt [.word _buf+04]
-	rclr dx
-	stt i [.word _q]
-	stx i [.word _q+01]
+	rclr dd
+	lda [.word _buf]
+	std i [.word _p]
+	rclr dd
+	lda [.word _buf+04]
+	std i [.word _q]
 	ldt i [.word _p]
 	ldx i [.word _p+01]
 	lda i [.word _q]
@@ -222,14 +218,12 @@ L304:
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L257 ]
 L283:
-	ldt [.word _buf+03]
-	rclr dx
-	stt i [.word _p]
-	stx i [.word _p+01]
-	ldt [.word _buf+03]
-	rclr dx
-	stt i [.word _q]
-	stx i [.word _q+01]
+	rclr dd
+	lda [.word _buf+03]
+	std i [.word _p]
+	rclr dd
+	lda [.word _buf+03]
+	std i [.word _q]
 	ldt i [.word _p]
 	ldx i [.word _p+01]
 	lda i [.word _q]
@@ -328,15 +322,13 @@ L328:
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L257 ]
 L295:
-	ldt [.word _buf]
 	saa 01
-	copy sa dx
-	stt i [.word _p]
-	stx i [.word _p+01]
-	ldt [.word _buf]
-	rclr dx
-	stt i [.word _q]
-	stx i [.word _q+01]
+	copy sa dd
+	lda [.word _buf]
+	std i [.word _p]
+	rclr dd
+	lda [.word _buf]
+	std i [.word _q]
 	ldt i [.word _p]
 	ldx i [.word _p+01]
 	lda i [.word _q]
@@ -435,15 +427,13 @@ L352:
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L257 ]
 L307:
-	ldt [.word _buf+02]
 	saa 01
-	copy sa dx
-	stt i [.word _p]
-	stx i [.word _p+01]
-	ldt [.word _buf+02]
-	rclr dx
-	stt i [.word _q]
-	stx i [.word _q+01]
+	copy sa dd
+	lda [.word _buf+02]
+	std i [.word _p]
+	rclr dd
+	lda [.word _buf+02]
+	std i [.word _q]
 	ldt i [.word _p]
 	ldx i [.word _p+01]
 	lda i [.word _q]
@@ -478,15 +468,13 @@ L360:
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L257 ]
 L311:
-	ldt [.word _buf+01]
-	rclr dx
-	stt i [.word _p]
-	stx i [.word _p+01]
-	ldt [.word _buf]
+	rclr dd
+	lda [.word _buf+01]
+	std i [.word _p]
 	saa 01
-	copy sa dx
-	stt i [.word _q]
-	stx i [.word _q+01]
+	copy sa dd
+	lda [.word _buf]
+	std i [.word _q]
 	ldt i [.word _p]
 	ldx i [.word _p+01]
 	lda i [.word _q]

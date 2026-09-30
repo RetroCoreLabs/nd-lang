@@ -73,10 +73,9 @@ _main:
 L279:
 L275:
 L276:
-	ldt [.word L281]
-	rclr dx
-	stt ,b -17
-	stx ,b -16
+	rclr dd
+	lda [.word L281]
+	std ,b -17
 	jpl i [.word _test]
 	sta ,b -7		# reg-mem int 
 	skp da eql 0
@@ -87,10 +86,9 @@ L278:
 	sta ,b -8		# reg-mem int 
 	jmp i [.word L277 ]
 L283:
-	ldt [.word L285]
-	rclr dx
-	stt ,b -17
-	stx ,b -16
+	rclr dd
+	lda [.word L285]
+	std ,b -17
 	jpl i [.word _test]
 	sta ,b -7		# reg-mem int 
 	skp da ueq 0

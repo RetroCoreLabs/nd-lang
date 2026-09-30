@@ -154,10 +154,9 @@ LF0:
 	copy sa dx
 	copy sd da
 	sbyt
-	ldt [.word L259]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word L259]
+	std ,b -8
 	ldd ,b -8
 	std ,b -16
 	jmp i [.word L251 ]

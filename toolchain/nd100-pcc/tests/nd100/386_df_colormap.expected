@@ -476,20 +476,14 @@ L356:
 	jmp i [.word L325 ]
 	jmp L358
 L358:
-	ldt [.word L327]
-	rclr dx
+	rclr dd
+	lda [.word L327]
 	sta ,b -4
 	copy sb da
 	aaa -125
 	sta ,b -3
 	lda ,b -4
-	stt i ,b -3
-	sta ,b -4
-	copy sb da
-	aaa -124
-	sta ,b -3
-	lda ,b -4
-	stx i ,b -3
+	std i ,b -3
 L325:
 	saa 0132		# opltype char con
 	sta ,b -3

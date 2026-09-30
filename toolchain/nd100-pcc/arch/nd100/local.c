@@ -604,16 +604,21 @@ clocal(P1ND *p)
 				    mr->n_left : mr;
 
 				/* Save charptrs to LONG-typed TEMPs
-				 * (2 words on stack, no BREG needed) */
+				 * (2 words on stack, no BREG needed).
+				 * Explicit SCONV: an implicit one from
+				 * buildtree(ASSIGN) warns "illegal
+				 * combination of pointer and integer". */
 				lt = tempnode(0, LONG, 0, 0);
 				lt2 = tempnode(regno(lt), LONG, 0, 0);
-				ecomp(buildtree(ASSIGN,
-				    p1tcopy(lt), cp_l));
+				ecomp(buildtree(ASSIGN, p1tcopy(lt),
+				    clocal(block(SCONV, cp_l, NULL,
+				    LONG, 0, 0))));
 
 				rt = tempnode(0, LONG, 0, 0);
 				rt2 = tempnode(regno(rt), LONG, 0, 0);
-				ecomp(buildtree(ASSIGN,
-				    p1tcopy(rt), cp_r));
+				ecomp(buildtree(ASSIGN, p1tcopy(rt),
+				    clocal(block(SCONV, cp_r, NULL,
+				    LONG, 0, 0))));
 
 				/* Strip PCONV wrappers */
 				if (ml->n_op == PCONV)

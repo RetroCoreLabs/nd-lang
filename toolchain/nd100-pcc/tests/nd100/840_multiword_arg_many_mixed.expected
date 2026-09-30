@@ -215,8 +215,8 @@ L299:
 	jmp i [.word L297 ]
 	jmp L308
 L308:
-	ldt [.word _buf]
 	rclr dx
+	ldt [.word _buf]
 	lda ,b -8		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -12
@@ -246,11 +246,10 @@ L310:
 	std ,b -16
 	saa 026		# opltype char con
 	sta ,b -17
-	ldt [.word _buf+02]
 	saa 01
-	copy sa dx
-	stt ,b -19
-	stx ,b -18
+	copy sa dd
+	lda [.word _buf+02]
+	std ,b -19
 	lda [.word 0103240 ]
 	copy sa dd
 	lda [.word 01]

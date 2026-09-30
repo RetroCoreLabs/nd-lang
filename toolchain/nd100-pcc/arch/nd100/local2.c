@@ -1519,15 +1519,19 @@ zzzcode(NODE *p, int c)
 			CONSZ woff = bytoff >> 1;
 			int bidx = (int)(bytoff & 1);
 			char lsw = rnames[regno(getlr(p, '1'))][1];
+			/*
+			 * Byte index first: for the AD pair it goes
+			 * through A, which then gets the word address.
+			 */
+			if (bidx == 0)
+				printf("	rclr d%c\n", lsw);
+			else if (lsw == 'x')
+				printf("	sax 01\n");
+			else
+				printf("	saa 01\n	copy sa d%c\n", lsw);
 			setlval(p, woff);
 			expand(p, 0, "	ldZi AL\n");
 			setlval(p, bytoff);
-			if (bidx) {
-				printf("	saa 01\n");
-				printf("	copy sa d%c\n", lsw);
-			} else {
-				printf("	rclr d%c\n", lsw);
-			}
 		} else {
 			/* numeric constant: word addr = value, byte idx = 0 */
 			int cv = (int)getlval(p);
@@ -3320,6 +3324,10 @@ special(NODE *p, int shape)
 		if (p->n_op != ICON || p->n_name[0] != '\0')
 			return SRNOPE;
 		return getlval(p) >= -128 && getlval(p) < 128;
+	case SBOREG:
+		if (p->n_op == OREG && regno(p) == RegB)
+			return SRDIR;
+		return SRNOPE;
 	}
 	return SRNOPE;
 }

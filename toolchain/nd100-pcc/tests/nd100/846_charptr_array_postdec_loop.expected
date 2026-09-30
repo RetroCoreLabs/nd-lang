@@ -44,10 +44,9 @@ L273:
 L269:
 L270:
 	stz i [.word _ncol]		# 0->mem int
-	ldt [.word _buffer+05]
-	rclr dx
-	stt ,b -10
-	stx ,b -9
+	rclr dd
+	lda [.word _buffer+05]
+	std ,b -10
 	lda [.word _colp]		# opltype
 	ldt i [.word _ncol]		# opltype name
 	sht zin 01
@@ -98,10 +97,9 @@ L272:
 	copy sd da
 	sta ,x 1
 	copy sd dx
-	ldt [.word _buffer]
-	rclr dx
-	stt ,b -14
-	stx ,b -13
+	rclr dd
+	lda [.word _buffer]
+	std ,b -14
 	lda [.word _colp]		# opltype
 	ldt i [.word _ncol]		# opltype name
 	sht zin 01
@@ -124,11 +122,10 @@ L272:
 	jmp L276
 L274:
 L276:
-	ldt [.word _buffer+07]
 	saa 01
-	copy sa dx
-	stt ,b -18
-	stx ,b -17
+	copy sa dd
+	lda [.word _buffer+07]
+	std ,b -18
 	lda [.word _colp]		# opltype
 	ldt i [.word _ncol]		# opltype name
 	sht zin 01
@@ -144,10 +141,9 @@ L276:
 L279:
 	jmp i [.word L275 ]
 L277:
-	ldt [.word _buffer]
-	rclr dx
-	stt ,b -20
-	stx ,b -19
+	rclr dd
+	lda [.word _buffer]
+	std ,b -20
 	lda [.word _colp]		# opltype
 	ldt i [.word _ncol]		# opltype name
 	sht zin 01

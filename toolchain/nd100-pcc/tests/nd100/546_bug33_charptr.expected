@@ -41,14 +41,12 @@ L252:
 	copy sa dx
 	copy sd da
 	sbyt
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
-	ldt [.word _buf+02]
-	rclr dx
-	stt ,b -10
-	stx ,b -9
+	rclr dd
+	lda [.word _buf]
+	std ,b -8
+	rclr dd
+	lda [.word _buf+02]
+	std ,b -10
 	ldt ,b -8
 	ldx ,b -7
 	saa 04		# opltype char con

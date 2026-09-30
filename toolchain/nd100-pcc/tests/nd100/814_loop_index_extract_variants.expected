@@ -17,8 +17,8 @@ L256:
 	sta i [.word _gi]		# reg-mem int 
 	lda ,b -7		# opltype oreg
 	sta ,b -8		# reg-mem int 
-	ldt [.word _ibuf]
 	rclr dx
+	ldt [.word _ibuf]
 	lda ,b -8		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -118,8 +118,8 @@ L274:
 	# opltype char con
 	rand st da	# opsimp
 	sta ,b -10		# reg-mem int 
-	ldt [.word _cls]
 	rclr dx
+	ldt [.word _cls]
 	lda ,b -10		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -194,8 +194,8 @@ L290:
 	# opltype char con
 	rand st da	# opsimp
 	sta ,b -10		# reg-mem int 
-	ldt [.word _cls]
 	rclr dx
+	ldt [.word _cls]
 	lda ,b -10		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -285,8 +285,8 @@ L310:
 	# opltype char con
 	rand st da	# opsimp
 	sta ,b -10		# reg-mem int 
-	ldt [.word _cls]
 	rclr dx
+	ldt [.word _cls]
 	lda ,b -10		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -347,8 +347,8 @@ L326:
 	# opltype char con
 	rand st da	# opsimp
 	sta ,b -10		# reg-mem int 
-	ldt [.word _cls]
 	rclr dx
+	ldt [.word _cls]
 	lda ,b -10		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt
@@ -426,8 +426,8 @@ L342:
 	# opltype char con
 	rand st da	# opsimp
 	sta ,b -12		# reg-mem int 
-	ldt [.word _cls]
 	rclr dx
+	ldt [.word _cls]
 	lda ,b -12		# opltype oreg
 	jpl i [.word cptr_add ]
 	lbyt

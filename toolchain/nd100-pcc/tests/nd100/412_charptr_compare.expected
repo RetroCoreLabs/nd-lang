@@ -10,14 +10,12 @@ _test_compare:
 L255:
 L251:
 L252:
-	ldt [.word _g]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
-	ldt [.word _g]
-	rclr dx
-	stt ,b -10
-	stx ,b -9
+	rclr dd
+	lda [.word _g]
+	std ,b -8
+	rclr dd
+	lda [.word _g]
+	std ,b -10
 	ldt ,b -10
 	ldx ,b -9
 	saa 05		# opltype char con

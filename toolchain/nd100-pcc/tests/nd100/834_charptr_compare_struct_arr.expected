@@ -59,20 +59,16 @@ _main:
 L269:
 L265:
 L266:
-	ldt [.word _buf]
 	saa 01
-	copy sa dx
-	stt i [.word _gp]
-	stx i [.word _gp+01]
-	ldt [.word _buf+04]
+	copy sa dd
+	lda [.word _buf]
+	std i [.word _gp]
 	saa 01
-	copy sa dx
-	stt i [.word _gp+02]
-	stx i [.word _gp+03]
-	ldt i [.word _gp+02]
-	ldx i [.word _gp+03]
-	stt ,b -24
-	stx ,b -23
+	copy sa dd
+	lda [.word _buf+04]
+	std i [.word _gp+02]
+	ldd i [.word _gp+02]
+	std ,b -24
 	ldt i [.word _gp]
 	ldx i [.word _gp+01]
 	lda ,b -24
@@ -90,10 +86,8 @@ L270:
 	sta ,b -57		# reg-mem int 
 	jmp i [.word L267 ]
 L271:
-	ldt i [.word _gp+02]
-	ldx i [.word _gp+03]
-	stt ,b -26
-	stx ,b -25
+	ldd i [.word _gp+02]
+	std ,b -26
 	ldt i [.word _gp]
 	ldx i [.word _gp+01]
 	lda ,b -26
@@ -111,10 +105,8 @@ L274:
 	sta ,b -57		# reg-mem int 
 	jmp i [.word L267 ]
 L273:
-	ldt i [.word _gp+02]
-	ldx i [.word _gp+03]
-	stt ,b -28
-	stx ,b -27
+	ldd i [.word _gp+02]
+	std ,b -28
 	ldt i [.word _gp]
 	ldx i [.word _gp+01]
 	lda ,b -27
@@ -130,10 +122,8 @@ L278:
 	sta ,b -57		# reg-mem int 
 	jmp i [.word L267 ]
 L275:
-	ldt i [.word _gp+02]
-	ldx i [.word _gp+03]
-	stt ,b -30
-	stx ,b -29
+	ldd i [.word _gp+02]
+	std ,b -30
 	ldt ,b -30
 	ldx ,b -29
 	lda i [.word _gp]
@@ -151,14 +141,12 @@ L282:
 	sta ,b -57		# reg-mem int 
 	jmp i [.word L267 ]
 L277:
-	ldt [.word _buf+01]
-	rclr dx
-	stt ,b -10
-	stx ,b -9
-	ldt [.word _buf+03]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _buf+01]
+	std ,b -10
+	rclr dd
+	lda [.word _buf+03]
+	std ,b -8
 	ldt ,b -10
 	ldx ,b -9
 	lda ,b -8
@@ -193,10 +181,8 @@ L290:
 	sta ,b -57		# reg-mem int 
 	jmp i [.word L267 ]
 L281:
-	ldt i [.word _gp+02]
-	ldx i [.word _gp+03]
-	stt ,b -32
-	stx ,b -31
+	ldd i [.word _gp+02]
+	std ,b -32
 	ldt ,b -10
 	ldx ,b -9
 	lda ,b -32
@@ -214,10 +200,8 @@ L294:
 	sta ,b -57		# reg-mem int 
 	jmp i [.word L267 ]
 L283:
-	ldt i [.word _gp+02]
-	ldx i [.word _gp+03]
-	stt ,b -34
-	stx ,b -33
+	ldd i [.word _gp+02]
+	std ,b -34
 	ldt ,b -34
 	ldx ,b -33
 	lda ,b -10
@@ -235,31 +219,27 @@ L298:
 	sta ,b -57		# reg-mem int 
 	jmp i [.word L267 ]
 L285:
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -36
-	stx ,b -35
+	rclr dd
+	lda [.word _buf]
+	std ,b -36
 	ldd ,b -36
 	std ,b -18
-	ldt [.word _buf+01]
 	saa 01
-	copy sa dx
-	stt ,b -38
-	stx ,b -37
+	copy sa dd
+	lda [.word _buf+01]
+	std ,b -38
 	ldd ,b -38
 	std ,b -16
-	ldt [.word _buf+01]
 	saa 01
-	copy sa dx
-	stt ,b -40
-	stx ,b -39
+	copy sa dd
+	lda [.word _buf+01]
+	std ,b -40
 	ldd ,b -40
 	std ,b -14
-	ldt [.word _buf+03]
 	saa 01
-	copy sa dx
-	stt ,b -42
-	stx ,b -41
+	copy sa dd
+	lda [.word _buf+03]
+	std ,b -42
 	ldd ,b -42
 	std ,b -12
 	ldd ,b -16
@@ -344,15 +324,13 @@ L314:
 	sta ,b -57		# reg-mem int 
 	jmp i [.word L267 ]
 L293:
-	ldt [.word _buf+02]
-	rclr dx
-	stt ,b -69
-	stx ,b -68
-	ldt [.word _buf]
+	rclr dd
+	lda [.word _buf+02]
+	std ,b -69
 	saa 01
-	copy sa dx
-	stt ,b -71
-	stx ,b -70
+	copy sa dd
+	lda [.word _buf]
+	std ,b -71
 	jpl i [.word _cmp_params]
 	sat 0377		# opltype char con
 	skp da ueq st
@@ -363,14 +341,12 @@ L316:
 	sta ,b -57		# reg-mem int 
 	jmp i [.word L267 ]
 L295:
-	ldt [.word _buf+01]
-	rclr dx
-	stt ,b -69
-	stx ,b -68
-	ldt [.word _buf+04]
-	rclr dx
-	stt ,b -71
-	stx ,b -70
+	rclr dd
+	lda [.word _buf+01]
+	std ,b -69
+	rclr dd
+	lda [.word _buf+04]
+	std ,b -71
 	jpl i [.word _cmp_params]
 	sat 01		# opltype char con
 	skp da ueq st
@@ -381,16 +357,14 @@ L318:
 	sta ,b -57		# reg-mem int 
 	jmp i [.word L267 ]
 L297:
-	ldt [.word _buf+02]
 	saa 01
-	copy sa dx
-	stt ,b -69
-	stx ,b -68
-	ldt [.word _buf+02]
+	copy sa dd
+	lda [.word _buf+02]
+	std ,b -69
 	saa 01
-	copy sa dx
-	stt ,b -71
-	stx ,b -70
+	copy sa dd
+	lda [.word _buf+02]
+	std ,b -71
 	jpl i [.word _cmp_params]
 	skp da ueq 0
 	jmp i [.word L299 ]
@@ -401,10 +375,9 @@ L320:
 	jmp i [.word L267 ]
 L299:
 	stz ,b -19		# 0->mem int
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -21
-	stx ,b -20
+	rclr dd
+	lda [.word _buf]
+	std ,b -21
 L305:
 	lda ,b -19		# opltype oreg
 	aaa 01
@@ -416,10 +389,9 @@ L305:
 	stt ,b -21
 	stx ,b -20
 L303:
-	ldt [.word _buf+02]
-	rclr dx
-	stt ,b -62
-	stx ,b -61
+	rclr dd
+	lda [.word _buf+02]
+	std ,b -62
 	ldt ,b -21
 	ldx ,b -20
 	lda ,b -62

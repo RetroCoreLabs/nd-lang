@@ -75,10 +75,9 @@ _main:
 L279:
 L275:
 L276:
-	ldt [.word _g]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _g]
+	std ,b -8
 	ldt ,b -8
 	ldx ,b -7
 	saa 0110		# opltype char con

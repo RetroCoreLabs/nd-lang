@@ -228,8 +228,8 @@ L333:
 	jmp i [.word L331 ]
 	jmp L326
 L326:
-	ldt [.word _buf]
 	rclr dx
+	ldt [.word _buf]
 	lda ,b -7		# opltype oreg
 	jpl i [.word cptr_add ]
 	stt ,b -12
@@ -249,10 +249,9 @@ L329:
 	sta ,b -7		# reg-mem int 
 	jmp i [.word L333 ]
 L331:
-	ldt [.word _buf]
-	rclr dx
-	stt i [.word _q]
-	stx i [.word _q+01]
+	rclr dd
+	lda [.word _buf]
+	std i [.word _q]
 	saa 01		# opltype char con
 	sta i [.word _j]		# reg-mem int 
 	stz i [.word _c]		# 0->mem int

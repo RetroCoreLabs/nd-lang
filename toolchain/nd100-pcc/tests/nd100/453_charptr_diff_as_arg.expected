@@ -69,14 +69,12 @@ _main:
 L273:
 L269:
 L270:
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -9
-	stx ,b -8
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -11
-	stx ,b -10
+	rclr dd
+	lda [.word _buf]
+	std ,b -9
+	rclr dd
+	lda [.word _buf]
+	std ,b -11
 	ldd ,b -11
 	std ,b -14
 	ldt ,b -11

@@ -10,10 +10,9 @@ _test_predec:
 L255:
 L251:
 L252:
-	ldt [.word _g]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _g]
+	std ,b -8
 	ldt ,b -8
 	ldx ,b -7
 	saa 012		# opltype char con
@@ -44,10 +43,9 @@ L252:
 	rinc dx
 	rinc dx
 	sbyt
-	ldt [.word _g]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _g]
+	std ,b -8
 	ldt ,b -8
 	ldx ,b -7
 	saa 04		# opltype char con
@@ -166,10 +164,9 @@ _test_postdec:
 L273:
 L269:
 L270:
-	ldt [.word _g]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _g]
+	std ,b -8
 	ldt ,b -8
 	ldx ,b -7
 	saa 012		# opltype char con
@@ -185,10 +182,9 @@ L270:
 	rinc dx
 	rinc dx
 	sbyt
-	ldt [.word _g]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _g]
+	std ,b -8
 	ldt ,b -8
 	ldx ,b -7
 	saa 02		# opltype char con

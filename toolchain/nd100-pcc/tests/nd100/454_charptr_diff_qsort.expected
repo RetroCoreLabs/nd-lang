@@ -98,10 +98,9 @@ _main:
 L267:
 L263:
 L264:
-	ldt [.word _arr]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _arr]
+	std ,b -8
 	ldd ,b -8
 	std ,b -10
 	ldd ,b -10

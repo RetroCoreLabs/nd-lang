@@ -529,19 +529,16 @@ L286:
 	jpl i [.word cptr_sub ]
 	stt ,b -22
 	stx ,b -21
-	ldt [.word _ybuf]
-	rclr dx
-	stt ,b -24
-	stx ,b -23
+	rclr dd
+	lda [.word _ybuf]
+	std ,b -24
 	jpl i [.word _toupper_copy]
-	ldt [.word L293]
-	rclr dx
-	stt ,b -22
-	stx ,b -21
-	ldt [.word _ybuf]
-	rclr dx
-	stt ,b -24
-	stx ,b -23
+	rclr dd
+	lda [.word L293]
+	std ,b -22
+	rclr dd
+	lda [.word _ybuf]
+	std ,b -24
 	jpl i [.word _streq]
 	skp da eql 0
 	jmp i [.word L291 ]
@@ -785,19 +782,16 @@ L291:
 	jpl i [.word cptr_sub ]
 	stt ,b -22
 	stx ,b -21
-	ldt [.word _ybuf]
-	rclr dx
-	stt ,b -24
-	stx ,b -23
+	rclr dd
+	lda [.word _ybuf]
+	std ,b -24
 	jpl i [.word _toupper_copy]
-	ldt [.word L297]
-	rclr dx
-	stt ,b -22
-	stx ,b -21
-	ldt [.word _ybuf]
-	rclr dx
-	stt ,b -24
-	stx ,b -23
+	rclr dd
+	lda [.word L297]
+	std ,b -22
+	rclr dd
+	lda [.word _ybuf]
+	std ,b -24
 	jpl i [.word _streq]
 	skp da eql 0
 	jmp i [.word L295 ]

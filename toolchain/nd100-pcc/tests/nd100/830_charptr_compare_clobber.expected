@@ -19,10 +19,9 @@ _main:
 L259:
 L255:
 L256:
-	ldt [.word _buf+02]
-	rclr dx
-	stt i [.word _bp]
-	stx i [.word _bp+01]
+	rclr dd
+	lda [.word _buf+02]
+	std i [.word _bp]
 	ldt i [.word _bp]
 	ldx i [.word _bp+01]
 	lda i [.word _base]
@@ -44,10 +43,9 @@ L261:
 L263:
 	lda ,b -9		# opltype oreg
 	sta ,b -7		# reg-mem int 
-	ldt [.word _buf]
-	rclr dx
-	stt i [.word _bp]
-	stx i [.word _bp+01]
+	rclr dd
+	lda [.word _buf]
+	std i [.word _bp]
 	ldt i [.word _bp]
 	ldx i [.word _bp+01]
 	lda i [.word _base]

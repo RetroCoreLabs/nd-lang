@@ -66,10 +66,9 @@ _main:
 L263:
 L259:
 L262:
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _buf]
+	std ,b -8
 	ldt ,b -8
 	ldx ,b -7
 	saa 012		# opltype char con
@@ -113,10 +112,9 @@ L262:
 	sta ,b -16
 	saa 012		# opltype char con
 	sta ,b -17
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -19
-	stx ,b -18
+	rclr dd
+	lda [.word _buf]
+	std ,b -19
 	jpl i [.word _midval]
 	sta ,b -9		# reg-mem int 
 	copy sa dt
@@ -133,10 +131,9 @@ L265:
 	sta ,b -16
 	saa 011		# opltype char con
 	sta ,b -17
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -19
-	stx ,b -18
+	rclr dd
+	lda [.word _buf]
+	std ,b -19
 	jpl i [.word _midval]
 	sta ,b -9		# reg-mem int 
 	copy sa dt
@@ -153,10 +150,9 @@ L267:
 	sta ,b -16
 	saa 06		# opltype char con
 	sta ,b -17
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -19
-	stx ,b -18
+	rclr dd
+	lda [.word _buf]
+	std ,b -19
 	jpl i [.word _midval]
 	sta ,b -9		# reg-mem int 
 	copy sa dt

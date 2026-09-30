@@ -105,10 +105,9 @@ L262:
 	saa 00		# opltype char con
 	sbyt
 	stz ,b -7		# 0->mem int
-	ldt [.word L267]
-	rclr dx
-	stt ,b -26
-	stx ,b -25
+	rclr dd
+	lda [.word L267]
+	std ,b -26
 	copy sb da
 	aaa -(017)
 	sta ,b -27

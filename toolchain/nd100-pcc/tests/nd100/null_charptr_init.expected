@@ -23,19 +23,16 @@ L259:
 L255:
 L256:
 	stz ,b -7		# 0->mem int
-	ldt i [.word _cp]
-	ldx i [.word _cp+01]
-	skp dt ueq 0
+	ldd i [.word _cp]
+	skp da ueq 0
 	jmp i [.word L261 ]
 	jmp L258
 L258:
 	saa 01		# opltype char con
 	sta ,b -7		# reg-mem int 
 L261:
-	ldt i [.word _names]
-	ldx i [.word _names+01]
-	stt ,b -10
-	stx ,b -9
+	ldd i [.word _names]
+	std ,b -10
 	ldd ,b -10
 	skp da ueq 0
 	jmp i [.word L263 ]

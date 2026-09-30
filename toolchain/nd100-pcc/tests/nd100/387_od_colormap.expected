@@ -42,14 +42,12 @@ L258:
 	rdcr da
 	std ,b -10
 	# reg-mem long
-	ldt [.word __icv_buf+020]
-	rclr dx
-	stt ,b -12
-	stx ,b -11
-	ldt [.word __digit]
-	rclr dx
-	stt ,b -14
-	stx ,b -13
+	rclr dd
+	lda [.word __icv_buf+020]
+	std ,b -12
+	rclr dd
+	lda [.word __digit]
+	std ,b -14
 	ldd ,b -8
 	skp da ueq 0
 	skp dd eql 0
@@ -328,10 +326,9 @@ L276:
 	saa 055		# opltype char con
 	sbyt
 L281:
-	ldt [.word __icv_buf+020]
-	rclr dx
-	stt ,b -40
-	stx ,b -39
+	rclr dd
+	lda [.word __icv_buf+020]
+	std ,b -40
 	ldd ,b -40
 	std ,b -48
 	# reg-mem long

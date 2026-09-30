@@ -105,14 +105,12 @@ L266:
 	sbyt
 	saa 02		# opltype char con
 	sta ,b -11
-	ldt [.word _buf2]
-	rclr dx
-	stt ,b -13
-	stx ,b -12
-	ldt [.word _buf1]
-	rclr dx
-	stt ,b -15
-	stx ,b -14
+	rclr dd
+	lda [.word _buf2]
+	std ,b -13
+	rclr dd
+	lda [.word _buf1]
+	std ,b -15
 	jpl i [.word _swap]
 	lda i [.word _buf1]	# opltype char
 	sha zin -010

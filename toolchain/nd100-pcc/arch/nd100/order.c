@@ -163,7 +163,14 @@ setbin(NODE *p)
 		/*
 		 * Convert MINUS to PLUS + UMINUS.
 		 * Some templates only exist for PLUS.
+		 * Not for a MINUS whose operands differ in type from the
+		 * result: the char pointer difference MINUS int(long, long)
+		 * built by clocal() only has the Zr template, and a
+		 * PLUS int(long, UMINUS long) matches nothing.
 		 */
+		if (p->n_left->n_type != p->n_type ||
+		    p->n_right->n_type != p->n_type)
+			return 0;
 		r = p->n_right;
 		if (r->n_op == ICON && r->n_name[0] == 0) {
 			setlval(r, -getlval(r));

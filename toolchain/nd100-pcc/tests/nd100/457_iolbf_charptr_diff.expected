@@ -103,14 +103,12 @@ L273:
 L269:
 L270:
 	stz ,b -14		# 0->mem int
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -11
-	stx ,b -10
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -13
-	stx ,b -12
+	rclr dd
+	lda [.word _buf]
+	std ,b -11
+	rclr dd
+	lda [.word _buf]
+	std ,b -13
 	lda [.word 01000]		# opltype
 	sta ,b -9		# reg-mem int 
 	stz ,b -8		# 0->mem int

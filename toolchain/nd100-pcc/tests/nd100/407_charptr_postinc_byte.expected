@@ -10,10 +10,9 @@ _test_postinc:
 L255:
 L251:
 L252:
-	ldt [.word _g]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _g]
+	std ,b -8
 	ldd ,b -8
 	std ,b -10
 	ldt ,b -8
@@ -68,14 +67,15 @@ L252:
 	ldx ,b -7
 	saa 01
 	jpl i [.word cptr_add ]
+	stt ,b -8
+	stx ,b -7
 	ldt ,b -18
 	ldx ,b -17
 	saa 062		# opltype char con
 	sbyt
-	ldt [.word _g]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _g]
+	std ,b -8
 	ldd ,b -8
 	std ,b -20
 	ldt ,b -8

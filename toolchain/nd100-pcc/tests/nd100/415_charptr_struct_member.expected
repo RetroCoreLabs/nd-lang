@@ -10,10 +10,9 @@ _test_struct_charptr:
 L257:
 L253:
 L254:
-	ldt [.word _buf]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _buf]
+	std ,b -8
 	ldt ,b -8
 	ldx ,b -7
 	saa 0101		# opltype char con
@@ -31,10 +30,9 @@ L254:
 	sbyt
 	saa 052		# opltype char con
 	sta i [.word _n1]		# reg-mem int 
-	ldt [.word _buf]
-	rclr dx
-	stt i [.word _n1+01]
-	stx i [.word _n1+02]
+	rclr dd
+	lda [.word _buf]
+	std i [.word _n1+01]
 	saa 0143		# opltype char con
 	sta i [.word _n1+03]		# reg-mem int 
 	ldt i [.word _n1]		# opltype name
@@ -57,10 +55,8 @@ L258:
 	sta ,b -9		# reg-mem int 
 	jmp i [.word L255 ]
 L261:
-	ldt i [.word _n1+01]
-	ldx i [.word _n1+02]
-	stt ,b -8
-	stx ,b -7
+	ldd i [.word _n1+01]
+	std ,b -8
 	ldt ,b -8
 	ldx ,b -7
 	lbyt

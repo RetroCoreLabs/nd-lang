@@ -183,6 +183,7 @@ int COLORMAP(int c, int *r);
 #define STKREG	SP	/* stack pointer */
 
 #define	S8BIT	(MAXSPECIAL+1)	/* argument instructions */
+#define	SBOREG	(MAXSPECIAL+2)	/* B-relative OREG (no index reg needed) */
 
 #define NEWPARAMS
 #define STAB_LINE_ABSOLUTE

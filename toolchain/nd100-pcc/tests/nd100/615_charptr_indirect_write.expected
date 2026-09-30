@@ -61,11 +61,10 @@ L274:
 	copy sb da
 	aaa -(010)
 	sta ,b -9		# reg-mem int 
-	ldt [.word _tab+01]
 	saa 01
-	copy sa dx
-	stt ,b -12
-	stx ,b -11
+	copy sa dd
+	lda [.word _tab+01]
+	std ,b -12
 	ldt ,b -9		# opltype oreg
 	ldd ,b -12
 	copy st dx

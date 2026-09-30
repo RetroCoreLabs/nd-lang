@@ -142,10 +142,9 @@ _main:
 L291:
 L287:
 L288:
-	ldt [.word _msg]
-	rclr dx
-	stt ,b -8
-	stx ,b -7
+	rclr dd
+	lda [.word _msg]
+	std ,b -8
 	ldt ,b -8
 	ldx ,b -7
 	saa 0110		# opltype char con
@@ -185,10 +184,9 @@ L288:
 	rinc dx
 	rinc dx
 	sbyt
-	ldt [.word _msg]
-	rclr dx
-	stt ,b -28
-	stx ,b -27
+	rclr dd
+	lda [.word _msg]
+	std ,b -28
 	jpl i [.word _reg_strlen]
 	sat 05		# opltype char con
 	skp da ueq st
@@ -199,10 +197,9 @@ L290:
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L289 ]
 L293:
-	ldt [.word _msg]
-	rclr dx
-	stt ,b -28
-	stx ,b -27
+	rclr dd
+	lda [.word _msg]
+	std ,b -28
 	jpl i [.word _reg_sum]
 	ldt [.word 0764]		# opltype
 	skp da ueq st
@@ -213,10 +210,9 @@ L292:
 	sta ,b -19		# reg-mem int 
 	jmp i [.word L289 ]
 L295:
-	ldt [.word _msg]
-	rclr dx
-	stt ,b -26
-	stx ,b -25
+	rclr dd
+	lda [.word _msg]
+	std ,b -26
 	rclr dx
 	copy sb dt
 	saa 044		# opltype char con
