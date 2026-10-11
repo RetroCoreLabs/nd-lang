@@ -277,3 +277,45 @@ whether the entries after it are still read. `PLANC-LIB-F00` has no such entry.
 - Not numbered, because nothing in an object file leads to them: segments other than
   number 1, free segments (`:SEG`), linking to other files, SET-TRAP-CONDITION, the
   compressed file layout, and the NRF writer of `docs/ndlink-design.md`.
+
+## host - the C back end and libplanc
+
+The gate is the ctest target `e2e_host`. Four programs are red; each is named here.
+
+### H1 - Monitor call 32B (OutMessage) is not in the host runtime (probe BE29)
+
+`MONITOR_CALL('OutMessage', msg)` with `BYTES : msg(0:9)` holding `HIJ` and seven zero bytes.
+Real: `ABCDEFFGHIJKLM       0`. Ours: `ABCDEFFG`, then
+`planc runtime: monitor call 32B is not in the host runtime`.
+
+Not known: where the text ends - at the highest index, or at a byte 0. The real program shows
+`HIJ` only, but the oracle's log never shows a byte 0 (docs/host/measurements.md 6), so the
+output does not tell. The library with `#MON_P` (Monitor Call Package ND-210913) is not on this
+machine, so its code was not read. To settle: read `#MON_P` and trace the call under nd500x.
+
+### H2 - A failed ASSERT without a handler prints `(HOST)` in place of the address
+
+Real `#FATA`: `ASSERT VIOLATION AT ` and the return address as 11 octal digits. The host has no
+ND-500 code address. `planc_fata` prints `ASSERT VIOLATION AT (HOST)`. No probe reaches it. Two
+bytes the real routine sends before the text were not worked out.
+
+### H3 - `/` and `MOD` on two-byte ranges without sign: divide by zero differs (probe HST01)
+
+`v1 / v2`, both `INTEGER RANGE (0:65535)`, 40000 and 0. Real: 2147483647. Ours: -1.
+The real compiler uses `UDIV` only for one-byte ranges; for two-byte ranges it widens and
+divides words with sign. The front end sets `no_sign` for both (`src/fe/lower.c`, the note at
+"narrow values that are never negative are divided without sign"), and both back ends follow
+it. The fix is in the front end. Every other value in HST01 is the same.
+
+### H4 - SHIFT of a narrow value by a wider count is done in the narrow size (probe HST02)
+
+`h1 SHIFT n`, `h1` INTEGER2 = 3, `n` INTEGER = 14. Real: 49152 (the value is widened, a word is
+shifted). Ours: -16384 (a halfword is shifted). The same for INTEGER1. The intermediate form
+gives `IRX_SHIFT` the size of the left operand; the fix is in the front end. With a constant
+count or a count of the same size the real compiler shifts in the narrow size too (HST04,
+which passes).
+
+### BE08 is red on the host path for C1
+
+Real `300 44`, ours `44 44`: the defect is C1 above, the host back end does what the ND-500
+back end does.

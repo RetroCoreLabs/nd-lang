@@ -1,0 +1,1398 @@
+/*
+ * emit_c.c - the host back end: the intermediate form (src/ir/ir.h) to plain C99.
+ *
+ * Design: docs/host/design.md. The short form:
+ *
+ *   - The program keeps the ND-500's view of storage. All data lies in one address space
+ *     that the runtime owns (planc_mem); a PLANC address is a 4-byte offset into it. A
+ *     data-element is read and written with planc_ld1/2/4 and planc_st1/2/4, which keep
+ *     the ND-500's byte order (the most significant byte first). No PLANC data-element is
+ *     a C variable.
+ *   - A routine is a C function "void f(uint32_t pb)". pb is the frame of the caller (the
+ *     B register at the CALL). The function makes its own frame on the PLANC stack the
+ *     way ENTS does and keeps its address in the C variable B. Parameters, the value
+ *     slot and locals are at the offsets the front end laid out (IRX_LOCAL).
+ *   - The registers a PLANC program can see across a call are globals of the runtime:
+ *     planc_w1 (in-value, out-value, error value), planc_k (the flag K: set by an error
+ *     exit, tested after a call), planc_tos. Everything else of an expression lives in C
+ *     temporaries t[n] of the function.
+ *   - This file follows src/be-nd500/emit.c step by step: the same order of working out
+ *     operands, the same moment at which storage is read, the same size of every
+ *     operation. Where emit.c writes an instruction, this file writes the C statement
+ *     that does what the ND-500 Reference Manual says the instruction does. "ND5 n" is a
+ *     line of that manual (ND-05.009.4), "CP n" a section of
+ *     docs/be-nd500/code-patterns.md, "HM n" a section of docs/host/measurements.md.
+ *
+ * HOW A VALUE IS HELD
+ *   gen() gives the text of a C expression of type uint32_t that stands for register 1
+ *   after the ND-500 code for the expression: the value in the low `size` bytes. A narrow
+ *   load and every narrow register operation leave the rest of the register zero (ND5
+ *   2718, 4183, 4636, 4680, 4758, 5006); a constant is loaded as a whole word; IRX_NARROW
+ *   of a value with a sign leaves the upper bytes as they were. uint32_t is right for
+ *   every one of them: an ND-500 integer register is 32 bits.
+ */
+#include "emit_c.h"
+
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+/* A short piece of C text: an expression. */
+typedef struct {
+    char s[128];
+} txt;
+
+typedef struct {
+    char   *text;                   /* the text being written */
+    size_t  len, cap;
+    const ir_unit *unit;
+    int     module;                 /* number of the module in the file, from 0 */
+    const ir_routine *rt;           /* the routine being written */
+    int     temps;                  /* C temporaries t[n] used so far in this function */
+    int     own_labels;             /* labels made here: their numbers start at nlabels */
+    unsigned char *label_used;      /* one byte per label: a goto names it */
+    size_t  label_cap;
+    int     resumes;                /* places a local subroutine can come back to */
+    int     uses_dispatch;
+    /* words in the frame after what the front end laid out: storage for values whose
+     * ADDRESS is passed (a STANDARD routine, a monitor call) - as in emit.c */
+    uint32_t ftemp_base;
+    int     ftemps, max_ftemps, ftemp_floor;
+    const char *why;                /* the first construct that was refused, or NULL */
+} cg;
+
+static char refusal[256];
+
+static void refuse(cg *g, const char *what)
+{
+    if (!g->why) {
+        snprintf(refusal, sizeof refusal, "the host back end does not compile %s yet", what);
+        g->why = refusal;
+    }
+}
+
+static void grow(cg *g, const char *s, size_t n)
+{
+    if (g->len + n + 1 > g->cap) {
+        g->cap = (g->len + n + 1) * 2;
+        g->text = realloc(g->text, g->cap);
+        if (!g->text) {
+            fputs("host back end: out of memory\n", stderr);
+            abort();
+        }
+    }
+    memcpy(g->text + g->len, s, n);
+    g->len += n;
+    g->text[g->len] = 0;
+}
+
+static void out(cg *g, const char *fmt, ...)
+{
+    char line[1024];
+    va_list ap;
+    int n;
+    va_start(ap, fmt);
+    n = vsnprintf(line, sizeof line, fmt, ap);
+    va_end(ap);
+    if (n < 0 || (size_t)n >= sizeof line) {
+        refuse(g, "a statement this long");
+        return;
+    }
+    grow(g, line, (size_t)n);
+}
+
+static txt mk(const char *fmt, ...)
+{
+    txt t;
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(t.s, sizeof t.s, fmt, ap);
+    va_end(ap);
+    return t;
+}
+
+/* ---- names -------------------------------------------------------------------------- */
+
+/* A PLANC name as part of a C name: letters, digits and '_' stay, anything else is '_'. */
+static const char *cname(const char *name, char *buf, size_t cap)
+{
+    size_t i;
+    for (i = 0; name[i] && i + 1 < cap; i++) {
+        char c = name[i];
+        int ok = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+                 c == '_';
+        buf[i] = ok ? c : '_';
+    }
+    buf[i] = 0;
+    return buf;
+}
+
+/* The C function of a routine. One that other modules reach (EXPORT) or that lies in
+ * another module (IMPORT) has the name every module agrees on: planc_p_NAME. */
+static const char *fn_name(cg *g, const ir_routine *r, char *buf, size_t cap)
+{
+    char n[96];
+    cname(r->name, n, sizeof n);
+    if (r->external || r->exported)
+        snprintf(buf, cap, "planc_p_%s", n);
+    else
+        snprintf(buf, cap, "p%d_%s", g->module, n);
+    return buf;
+}
+
+/* ---- labels ------------------------------------------------------------------------- */
+
+static void mark_label(cg *g, int id)
+{
+    if ((size_t)id >= g->label_cap) {
+        size_t want = ((size_t)id + 64) * 2;
+        g->label_used = realloc(g->label_used, want);
+        if (!g->label_used)
+            abort();
+        memset(g->label_used + g->label_cap, 0, want - g->label_cap);
+        g->label_cap = want;
+    }
+    g->label_used[id] = 1;
+}
+
+/* A label of the intermediate form has its own number; one made here comes after them.
+ * A C compiler warns about a label no goto names, so a label is first written as a line
+ * that starts with the byte 1 and is turned into "Jn:;" - or dropped - when the function
+ * is complete and it is known whether a goto names it. */
+static int own_label(cg *g) { return g->rt->nlabels + g->own_labels++; }
+
+static void go(cg *g, int id)
+{
+    mark_label(g, id);
+    out(g, "    goto J%d;\n", id);
+}
+
+static void define_label(cg *g, int id) { out(g, "\001%d\n", id); }
+
+/* ---- sizes and temporaries ---------------------------------------------------------- */
+
+static txt new_temp(cg *g) { return mk("t[%d]", g->temps++); }
+
+static int push_ftemp(cg *g)
+{
+    int at = (int)g->ftemp_base + 4 * (g->ftemp_floor + g->ftemps++);
+    if (g->ftemp_floor + g->ftemps > g->max_ftemps)
+        g->max_ftemps = g->ftemp_floor + g->ftemps;
+    return at;
+}
+
+static void pop_ftemps(cg *g, int n) { g->ftemps -= n; }
+
+/* ---- operands ----------------------------------------------------------------------- */
+
+static int is_direct(const ir_expr *e)
+{
+    return e && (e->kind == IRX_CONST || e->kind == IRX_VAR || e->kind == IRX_LOCAL);
+}
+
+/* Can the expression be the operand of an instruction of this size as it is (emit.c)? */
+static int is_operand(const ir_expr *e, int size)
+{
+    return e && (e->kind == IRX_CONST ||
+                 ((e->kind == IRX_VAR || e->kind == IRX_LOCAL) && e->size == size));
+}
+
+/* The address of a data-element of the module plus `add` bytes. The module's own data
+ * starts at D<m>; an imported data-element lies where its module says (X<m>_<n>, asked
+ * for once when the data of this file is placed). The sum wraps in 32 bits, as an ND-500
+ * address does. */
+static txt var_addr(cg *g, const ir_var *v, int32_t add)
+{
+    if (v->external)
+        return mk("(X%d_%lu + 0x%lxu)", g->module, (unsigned long)(v - g->unit->vars),
+                  (unsigned long)(uint32_t)add);
+    return mk("(D%d + 0x%lxu)", g->module, (unsigned long)(uint32_t)(v->offset + (uint32_t)add));
+}
+
+/* The address of IRX_VAR or IRX_LOCAL storage. */
+static txt direct_addr(cg *g, const ir_expr *e)
+{
+    if (e->kind == IRX_VAR)
+        return var_addr(g, e->var, e->value);
+    return mk("(B + 0x%lxu)", (unsigned long)(uint32_t)e->value);
+}
+
+/* A constant or directly addressed storage as an operand of an instruction of `size`
+ * bytes. The storage is read where the text is used - at the instruction, as on the
+ * ND-500. */
+static txt operand(cg *g, const ir_expr *e, int size)
+{
+    if (e->kind == IRX_CONST)
+        return mk("0x%lxu", (unsigned long)(uint32_t)e->value);
+    return mk("planc_ld%d%s", size, direct_addr(g, e).s);
+}
+
+static txt gen(cg *g, const ir_expr *e);
+
+/* A place that needs working out - an array element, a bit, storage behind an address -
+ * is used in two steps, as in emit.c: place_prepare works out the index or the address
+ * (into a temporary if that needs code; else it is read where the place is used),
+ * place_addr gives the address. */
+typedef struct {
+    txt inner;
+    int has;
+} prep;
+
+static prep place_prepare(cg *g, const ir_expr *p)
+{
+    const ir_expr *inner = p->kind == IRX_ELEM || p->kind == IRX_BIT ? p->b
+                           : p->kind == IRX_AT ? p->a : NULL;
+    prep r;
+    r.has = 0;
+    r.inner.s[0] = 0;
+    if (!inner)
+        return r;
+    r.has = 1;
+    r.inner = is_operand(inner, 4) ? operand(g, inner, 4) : gen(g, inner);
+    return r;
+}
+
+/* The address an array has for index 0 (IRX_ELEM.a, IRX_BIT.a). */
+static txt array_base(cg *g, const ir_expr *a)
+{
+    if (a->kind == IRX_VAR || a->kind == IRX_LOCAL)
+        return direct_addr(g, a);
+    if (a->kind == IRX_DESC && !a->var)         /* the first word of a descriptor in the frame */
+        return mk("planc_ld4(B + 0x%lxu)", (unsigned long)(uint32_t)a->value);
+    if (a->kind == IRX_DESC)                    /* ... of an array pointer of the module */
+        return mk("planc_ld4%s", var_addr(g, a->var, a->value).s);
+    refuse(g, "this kind of array");
+    return mk("0u");
+}
+
+static txt place_addr(cg *g, const ir_expr *p, prep pr)
+{
+    if (p->kind == IRX_ELEM)                    /* the index is scaled by the element size */
+        return mk("(%s + %s * %uu)", array_base(g, p->a).s, pr.inner.s, (unsigned)p->size);
+    if (p->kind == IRX_AT)
+        return mk("(%s + 0x%lxu)", pr.inner.s, (unsigned long)(uint32_t)p->value);
+    if (p->kind == IRX_VAR || p->kind == IRX_LOCAL)
+        return direct_addr(g, p);
+    refuse(g, "this kind of place");
+    return mk("0u");
+}
+
+/* ---- conditions --------------------------------------------------------------------- */
+
+static ir_cmp opposite(ir_cmp c)
+{
+    switch (c) {
+    case IRC_EQ: return IRC_NE;
+    case IRC_NE: return IRC_EQ;
+    case IRC_GT: return IRC_LE;
+    case IRC_LT: return IRC_GE;
+    case IRC_GE: return IRC_LT;
+    default:     return IRC_GT;
+    }
+}
+
+/* "a cmp b" on the low `size` bytes: with sign (planc_sN), or without (planc_zN) for
+ * the jumps IF >>, IF << and their kin (CP 7.5). Equality needs no sign. */
+static txt compare(ir_cmp c, int no_sign, int size, const char *a, const char *b)
+{
+    const char *op = c == IRC_EQ ? "==" : c == IRC_NE ? "!=" : c == IRC_GT ? ">"
+                     : c == IRC_LT ? "<" : c == IRC_GE ? ">=" : "<=";
+    char f = no_sign || c == IRC_EQ || c == IRC_NE ? 'z' : 's';
+    return mk("planc_%c%d(%s) %s planc_%c%d(%s)", f, size, a, op, f, size, b);
+}
+
+/* Jumps to the label if the BOOLEAN e is `when` (emit.c gen_jump; CP 5). */
+static void gen_jump(cg *g, const ir_expr *e, int target, int when)
+{
+    txt a, b;
+
+    if (!e)
+        return;
+    switch (e->kind) {
+    case IRX_CONST:
+        if ((e->value != 0) == (when != 0))
+            go(g, target);
+        return;
+    case IRX_BNOT:
+        gen_jump(g, e->a, target, !when);
+        return;
+    case IRX_AND:
+    case IRX_OR:
+        if (!e->is_bool)
+            break;
+        /* AND jumps away on the first part that is FALSE, OR on the first that is TRUE */
+        if ((e->kind == IRX_AND) == !when) {
+            gen_jump(g, e->a, target, when);
+            gen_jump(g, e->b, target, when);
+        } else {
+            int skip = own_label(g);
+            gen_jump(g, e->a, skip, !when);
+            gen_jump(g, e->b, target, when);
+            define_label(g, skip);
+        }
+        return;
+    case IRX_BIT: {
+        /* BI TEST set(Wn): the bit is 1 - a member (CP 9.2) */
+        prep pr = place_prepare(g, e);
+        out(g, "    if (%splanc_bit(%s, %s))", when ? "" : "!", array_base(g, e->a).s,
+            pr.inner.s);
+        go(g, target);
+        return;
+    }
+    case IRX_REL: {
+        int size = e->a->kind == IRX_CONST ? e->b->size : e->a->size;
+        ir_cmp c = when ? e->cmp : opposite(e->cmp);
+        if (is_operand(e->a, size) && is_operand(e->b, size)) {
+            a = operand(g, e->a, size);                 /* X COMP2 a,b */
+            b = operand(g, e->b, size);
+        } else if (is_operand(e->b, size)) {
+            a = gen(g, e->a);                           /* Xn COMP b */
+            b = operand(g, e->b, size);
+        } else {
+            /* the left side first; a plain left side is read at the compare */
+            if (is_operand(e->a, size))
+                a = operand(g, e->a, size);
+            else
+                a = gen(g, e->a);
+            b = gen(g, e->b);
+        }
+        out(g, "    if (%s)", compare(c, e->no_sign, size, a.s, b.s).s);
+        go(g, target);
+        return;
+    }
+    default:
+        break;
+    }
+    /* a BOOLEAN value: W TEST - the whole word against 0 (CP 5) */
+    a = is_operand(e, 4) ? operand(g, e, 4) : gen(g, e);
+    out(g, "    if (%s %s 0u)", a.s, when ? "!=" : "==");
+    go(g, target);
+}
+
+/* ---- expressions -------------------------------------------------------------------- */
+
+/* The two-operand instructions "Xn op operand": the result in the low `size` bytes, the
+ * rest of the register zero. `fn` is a C operator, or the name of a runtime routine that
+ * takes the size first. The order of the three cases is emit.c's gen_binary. */
+static txt gen_binary(cg *g, const ir_expr *e, const char *op, int is_fn)
+{
+    int size = e->size;
+    txt a, b, r;
+
+    if (is_operand(e->b, size)) {
+        a = gen(g, e->a);
+        b = operand(g, e->b, size);
+    } else if (is_operand(e->a, size)) {
+        b = gen(g, e->b);           /* the right side first, the plain left one is read last */
+        a = gen(g, e->a);
+    } else {
+        a = gen(g, e->a);
+        b = gen(g, e->b);
+    }
+    r = new_temp(g);
+    if (is_fn)
+        out(g, "    %s = %s(%d, %s, %s);\n", r.s, op, size, a.s, b.s);
+    else
+        out(g, "    %s = planc_z%d(%s %s %s);\n", r.s, size, a.s, op, b.s);
+    return r;
+}
+
+/* Both operands of a three-operand instruction (DIV4, UDIV, IXI) as emit.c's
+ * two_operands has them: a plain operand is read by the instruction itself, anything
+ * else is worked out first, the left one before the right one. */
+static void two_operands(cg *g, const ir_expr *e, txt *a, txt *b)
+{
+    int size = e->size;
+    *a = is_operand(e->a, size) ? operand(g, e->a, size) : gen(g, e->a);
+    *b = is_operand(e->b, size) ? operand(g, e->b, size) : gen(g, e->b);
+}
+
+static txt gen_call(cg *g, const ir_expr *e);
+static void gen_mon_call(cg *g, const ir_expr *e);
+static void gen_descriptor(cg *g, const ir_expr *e, const char *slot);
+static void after_call(cg *g, int handler, uint32_t leave_slot);
+static void call_sub(cg *g, int label);
+
+/* Stores the low `size` bytes of a value. */
+static void store(cg *g, int size, const char *addr, const char *value)
+{
+    out(g, "    planc_st%d(%s, %s);\n", size, addr, value);
+}
+
+static txt gen(cg *g, const ir_expr *e)
+{
+    txt a, b, r;
+    prep pr;
+
+    if (!e)
+        return mk("0u");
+    switch (e->kind) {
+    case IRX_CONST:                             /* W1 := constant: the whole word */
+        return mk("0x%lxu", (unsigned long)(uint32_t)e->value);
+    case IRX_VAR:
+    case IRX_LOCAL:
+        r = new_temp(g);
+        out(g, "    %s = %s;\n", r.s, operand(g, e, e->size).s);
+        return r;
+    case IRX_ELEM:
+    case IRX_AT:
+        pr = place_prepare(g, e);
+        r = new_temp(g);
+        out(g, "    %s = planc_ld%d(%s);\n", r.s, e->size, place_addr(g, e, pr).s);
+        return r;
+    case IRX_WIDEN:
+        if (e->a->nonneg) {
+            /* never negative: the register is used as it is (CP 4.4, probe GEN31) */
+            a = gen(g, e->a);
+            if (e->a->kind == IRX_STORE && e->a->a->size > e->a->size) {
+                /* the value of a store is the value stored (RM 6146) */
+                r = new_temp(g);
+                out(g, "    %s = planc_z%d(%s);\n", r.s, e->a->size, a.s);
+                return r;
+            }
+            return a;
+        }
+        /* BY WCONV / H WCONV / BY HCONV: the sign is carried up to `size` bytes (ND5 9330) */
+        if (is_direct(e->a) && e->a->kind != IRX_CONST)
+            a = operand(g, e->a, e->a->size);
+        else if (e->a->kind == IRX_ELEM || e->a->kind == IRX_AT) {
+            pr = place_prepare(g, e->a);
+            a = mk("planc_ld%d(%s)", e->a->size, place_addr(g, e->a, pr).s);
+        } else
+            a = gen(g, e->a);
+        r = new_temp(g);
+        out(g, "    %s = planc_z%d((uint32_t)planc_s%d(%s));\n", r.s, e->size, e->a->size, a.s);
+        return r;
+    case IRX_NARROW:
+        /* the low part of the register is the value; for a type that is never negative
+         * the rest is cleared (emit.c; CP 4.4) */
+        a = gen(g, e->a);
+        if (!e->nonneg)
+            return a;
+        r = new_temp(g);
+        out(g, "    %s = planc_z%d(%s);\n", r.s, e->size, a.s);
+        return r;
+    case IRX_NEG:                               /* Xn NEG: two's complement (ND5 4636) */
+        a = gen(g, e->a);
+        r = new_temp(g);
+        out(g, "    %s = planc_z%d(0u - %s);\n", r.s, e->size, a.s);
+        return r;
+    case IRX_ABS:                               /* Xn ABS (ND5 4758) */
+        a = gen(g, e->a);
+        r = new_temp(g);
+        out(g, "    %s = planc_abs(%d, %s);\n", r.s, e->size, a.s);
+        return r;
+    case IRX_INV:                               /* Xn INV: every bit turned (ND5 4680) */
+        a = gen(g, e->a);
+        r = new_temp(g);
+        out(g, "    %s = planc_z%d(~%s);\n", r.s, e->size, a.s);
+        return r;
+    case IRX_BNOT:                              /* BI1 INV: one bit, the rest cleared */
+        a = gen(g, e->a);
+        r = new_temp(g);
+        out(g, "    %s = (~%s) & 1u;\n", r.s, a.s);
+        return r;
+    case IRX_ADD: return gen_binary(g, e, "+", 0);
+    case IRX_SUB: return gen_binary(g, e, "-", 0);
+    case IRX_MUL: return gen_binary(g, e, "*", 0);
+    case IRX_AND: return gen_binary(g, e, "&", 0);
+    case IRX_OR:  return gen_binary(g, e, "|", 0);
+    case IRX_XOR: return gen_binary(g, e, "^", 0);
+    case IRX_DIV:
+        if (!e->no_sign)
+            return gen_binary(g, e, "planc_div", 1);    /* Xn / operand */
+        /* fall through */
+    case IRX_MOD:
+        /* Xn DIV4 a,b,c, or for values without sign BYn := a; BYn := b; Wn UDIV */
+        two_operands(g, e, &a, &b);
+        r = new_temp(g);
+        out(g, "    %s = planc_%s%s(%d, %s, %s);\n", r.s, e->no_sign ? "u" : "",
+            e->kind == IRX_DIV ? "div" : "mod", e->size, a.s, b.s);
+        return r;
+    case IRX_POW:                               /* Xn IXI base,exponent */
+        two_operands(g, e, &a, &b);
+        r = new_temp(g);
+        out(g, "    %s = planc_ixi(%d, %s, %s);\n", r.s, e->size, a.s, b.s);
+        return r;
+    case IRX_SHIFT:
+        /* X SHA Xn,count: the count is read as a byte with a sign (ND5 5161) */
+        if (e->b->kind == IRX_CONST || is_operand(e->b, 4)) {
+            a = gen(g, e->a);
+            b = operand(g, e->b, 4);
+        } else {
+            b = gen(g, e->b);
+            a = gen(g, e->a);
+        }
+        r = new_temp(g);
+        out(g, "    %s = planc_sha(%d, %s, %s);\n", r.s, e->size, a.s, b.s);
+        return r;
+    case IRX_BIT:
+    case IRX_REL: {
+        /* a relation as a value: 0, and a jump with the opposite condition over the
+         * statement that makes it 1 (CP 5) */
+        int skip = own_label(g);
+        r = new_temp(g);
+        out(g, "    %s = 0u;\n", r.s);
+        gen_jump(g, e, skip, 0);
+        out(g, "    %s = 1u;\n", r.s);
+        define_label(g, skip);
+        return r;
+    }
+    case IRX_STORE:
+        if (e->b->kind == IRX_BIT) {
+            /* INSERT / REMOVE: BI SET1 / BI STZ (CP 9.2) */
+            pr = place_prepare(g, e->b);
+            out(g, "    planc_bit_put(%s, %s, %d);\n", array_base(g, e->b->a).s, pr.inner.s,
+                e->a->value ? 1 : 0);
+            return mk("0x%lxu", (unsigned long)(uint32_t)e->a->value);
+        }
+        pr = place_prepare(g, e->b);
+        a = gen(g, e->a);
+        store(g, e->b->size, place_addr(g, e->b, pr).s, a.s);
+        return a;                               /* the register still holds the value */
+    case IRX_CHANGE:
+        /* X SWAP place,Xn: the place gets the value, the register what the place held */
+        pr = place_prepare(g, e->b);
+        a = gen(g, e->a);
+        b = place_addr(g, e->b, pr);
+        r = new_temp(g);
+        out(g, "    %s = planc_ld%d(%s);\n", r.s, e->b->size, b.s);
+        store(g, e->b->size, b.s, a.s);
+        return r;
+    case IRX_INCR:
+    case IRX_DECR:
+        /* X INCR place / X DECR place, then the new content is loaded (CP 4.2) */
+        pr = place_prepare(g, e->b);
+        b = place_addr(g, e->b, pr);
+        out(g, "    planc_st%d(%s, planc_ld%d(%s) %c 1u);\n", e->b->size, b.s, e->b->size, b.s,
+            e->kind == IRX_INCR ? '+' : '-');
+        r = new_temp(g);
+        out(g, "    %s = planc_ld%d(%s);\n", r.s, e->b->size, b.s);
+        return r;
+    case IRX_CALL:
+        return gen_call(g, e);
+    case IRX_MON_CALL:
+        gen_mon_call(g, e);
+        return mk("planc_w1");
+    case IRX_ADDR:
+        if (e->a->kind == IRX_VAR || e->a->kind == IRX_LOCAL)
+            return direct_addr(g, e->a);        /* a constant, or B + offset: no storage read */
+        pr = place_prepare(g, e->a);
+        r = new_temp(g);
+        out(g, "    %s = %s;\n", r.s, place_addr(g, e->a, pr).s);
+        return r;
+    case IRX_ADDR_RTN: {
+        /* the entry address of a routine: a 4-byte value the runtime gives out for a C
+         * function and takes back at a call through a routine pointer (design.md) */
+        char name[128];
+        r = new_temp(g);
+        out(g, "    %s = planc_routine_address(%s);\n", r.s,
+            fn_name(g, e->callee, name, sizeof name));
+        return r;
+    }
+    case IRX_DISPOSE:
+        /* W1 := pointer, CALL #DISPOSE,0B, then what stands after any call (BE19) */
+        a = gen(g, e->a);
+        out(g, "    planc_w1 = %s;\n    planc_dispose(B);\n", a.s);
+        after_call(g, e->handler, e->leave_slot);
+        return mk("planc_w1");
+    case IRX_LIST_INSERT:
+    case IRX_LIST_APPEND:
+    case IRX_LIST_REMOVE:
+        /* W2 := address of the list head, W1 := the record pointer (probe BE19) */
+        b = gen(g, e->b);
+        a = gen(g, e->a);
+        if (e->kind == IRX_LIST_INSERT) {
+            /* IF = GO over; W MOVE W2.0B,W1.link; W1 =: W2.0B - nothing for NIL */
+            out(g, "    if (%s != 0u) {\n", a.s);
+            out(g, "        planc_st4(%s + 0x%lxu, planc_ld4(%s));\n", a.s,
+                (unsigned long)(uint32_t)e->value, b.s);
+            out(g, "        planc_st4(%s, %s);\n    }\n", b.s, a.s);
+        } else {
+            /* W3 := link offset; CLRK; CALL #APPD,0B or #REMV */
+            out(g, "    planc_w2 = %s;\n    planc_w1 = %s;\n", b.s, a.s);
+            out(g, "    planc_w3 = 0x%lxu;\n    planc_k = 0;\n", (unsigned long)(uint32_t)e->value);
+            out(g, "    planc_%s(B);\n", e->kind == IRX_LIST_APPEND ? "appd" : "remv");
+            after_call(g, e->handler, e->leave_slot);
+        }
+        return mk("planc_w1");
+    case IRX_COPY: {
+        /* BY BMOVE source,target,count. The address of a target that is reached through
+         * an address is worked out first if it needs code, because the source may be a
+         * call (emit.c). */
+        txt target = mk("0u"), source;
+        int target_first = e->b->kind == IRX_AT && !is_operand(e->b->a, 4);
+        if (target_first)
+            target = gen(g, e->b->a);
+        if (e->a->kind == IRX_AT) {
+            source = is_operand(e->a->a, 4) ? operand(g, e->a->a, 4) : gen(g, e->a->a);
+            source = mk("(%s + 0x%lxu)", source.s, (unsigned long)(uint32_t)e->a->value);
+        } else if (e->a->kind == IRX_VAR || (e->a->kind == IRX_DESC && e->a->var))
+            source = var_addr(g, e->a->var, e->a->value);
+        else
+            source = mk("(B + 0x%lxu)", (unsigned long)(uint32_t)e->a->value);
+        if (e->b->kind == IRX_AT) {
+            if (!target_first)
+                target = operand(g, e->b->a, 4);
+            target = mk("(%s + 0x%lxu)", target.s, (unsigned long)(uint32_t)e->b->value);
+        } else if (e->b->kind == IRX_VAR || (e->b->kind == IRX_DESC && e->b->var))
+            target = var_addr(g, e->b->var, e->b->value);
+        else
+            target = mk("(B + 0x%lxu)", (unsigned long)(uint32_t)e->b->value);
+        out(g, "    planc_bmove(%s, %s, 0x%lxu);\n", source.s, target.s,
+            (unsigned long)(uint32_t)e->value);
+        return mk("planc_w1");
+    }
+    case IRX_NEW:
+        /* the size in W1, CALL #DEMAND; with IN array: the descriptor of the array as
+         * the parameter, CALL #NEW. The address comes back in W1 (CP 7.4). */
+        if (e->b) {
+            a = gen(g, e->b);
+            out(g, "    planc_w1 = %s;\n    planc_demand(B);\n", a.s);
+        } else {
+            if (e->a) {
+                out(g, "    R = planc_ld4(B + 8u);\n");
+                gen_descriptor(g, e->a, "R + 20u");
+            }
+            out(g, "    planc_w1 = 0x%lxu;\n    planc_%s(B);\n",
+                (unsigned long)(uint32_t)e->value, e->a ? "new" : "demand");
+        }
+        after_call(g, e->handler, e->leave_slot);
+        r = new_temp(g);
+        out(g, "    %s = planc_w1;\n", r.s);
+        return r;
+    default:
+        refuse(g, "this kind of expression");
+        return mk("0u");
+    }
+}
+
+/* One side of a text move or a fill as "address of the first byte, length in bytes" -
+ * what the string descriptor of emit.c's text_descriptor holds (CP 1.4). */
+static void text_span(cg *g, const ir_expr *e, txt *addr, txt *len)
+{
+    if (e->kind == IRX_ADDR_STR) {
+        uint32_t at = (g->unit->data_size + 3u) / 4u * 4u;
+        int32_t i;
+        for (i = 0; i < e->value; i++)
+            at += (g->unit->strings[i].len + 3u) / 4u * 4u;
+        *addr = mk("(D%d + 0x%lxu)", g->module, (unsigned long)at);
+        *len = mk("0x%lxu", (unsigned long)g->unit->strings[e->value].len);
+    } else if (e->kind == IRX_ADDR_ARR && (e->a->kind == IRX_VAR || e->a->kind == IRX_LOCAL)) {
+        /* e->a is the address for index 0; the text starts at index lo (CP 1.5) */
+        ir_expr first = *e->a;
+        first.value += e->lo;
+        *addr = direct_addr(g, &first);
+        *len = mk("0x%lxu", (unsigned long)(uint32_t)(e->hi - e->lo + 1));
+    } else {
+        refuse(g, "this kind of text in a text store");
+        *addr = *len = mk("0u");
+    }
+}
+
+/* An expression that is worked out only for what it does (a statement). */
+static void gen_effect(cg *g, const ir_expr *e)
+{
+    txt sa, sl, da, dl, v;
+    prep pr;
+
+    if (e->kind == IRX_TEXT_MOVE) {
+        /* W1 CLR; W2 CLR; BY SMOVE source,target (CP 1.4, 7.3; ND5 8334-8362) */
+        text_span(g, e->a, &sa, &sl);
+        text_span(g, e->b, &da, &dl);
+        out(g, "    planc_smove(%s, %s, %s, %s);\n", sa.s, sl.s, da.s, dl.s);
+        return;
+    }
+    if (e->kind == IRX_FILL) {
+        /* BY1 := value; W2 CLR; BY1 SFILL target (probe BE33; ND5 8598-8630) */
+        text_span(g, e->b, &da, &dl);
+        v = gen(g, e->a);
+        out(g, "    planc_sfill(%s, %s, %s);\n", da.s, dl.s, v.s);
+        return;
+    }
+    if (e->kind == IRX_INCR || e->kind == IRX_DECR) {
+        pr = place_prepare(g, e->b);
+        da = place_addr(g, e->b, pr);
+        out(g, "    planc_st%d(%s, planc_ld%d(%s) %c 1u);\n", e->b->size, da.s, e->b->size, da.s,
+            e->kind == IRX_INCR ? '+' : '-');
+        return;
+    }
+    gen(g, e);
+}
+
+/* The address for index 0 of the array a part is taken of (IRX_SUB_ARR.a). */
+static txt sub_array_base(cg *g, const ir_expr *a)
+{
+    if (a->kind == IRX_DESC || a->kind == IRX_VAR || a->kind == IRX_LOCAL)
+        return array_base(g, a);
+    refuse(g, "a part of this kind of array");
+    return mk("0u");
+}
+
+/* A part of an array as an argument: the three words of its descriptor are worked out
+ * before the parameter block is touched - the highest index first, then the lowest, then
+ * the address (probe BE23; emit.c build_sub_array). */
+static void build_sub_array(cg *g, const ir_expr *e, txt d[3])
+{
+    txt v;
+    d[2] = new_temp(g);
+    d[1] = new_temp(g);
+    d[0] = new_temp(g);
+    v = gen(g, e->c);
+    out(g, "    %s = %s;\n", d[2].s, v.s);
+    v = gen(g, e->b);
+    out(g, "    %s = %s;\n", d[1].s, v.s);
+    out(g, "    %s = %s;\n", d[0].s, sub_array_base(g, e->a).s);
+}
+
+static void store_descriptor(cg *g, const char *slot, const char *addr, const char *lo,
+                             const char *hi)
+{
+    out(g, "    planc_st4(%s, %s);\n", slot, addr);
+    out(g, "    planc_st4(%s + 4u, %s);\n", slot, lo);
+    out(g, "    planc_st4(%s + 8u, %s);\n", slot, hi);
+}
+
+/* Puts the 12-byte descriptor of an array - the address for index 0, the lowest and the
+ * highest index (CP 1.5) - into the storage at `slot` (CP 3.4; emit.c gen_descriptor). */
+static void gen_descriptor(cg *g, const ir_expr *e, const char *slot)
+{
+    txt a, l;
+    if (e->kind == IRX_ADDR_STR) {
+        text_span(g, e, &a, &l);
+        store_descriptor(g, slot, a.s, "0u",
+                         mk("0x%lxu", (unsigned long)(g->unit->strings[e->value].len - 1u)).s);
+    } else if (e->kind == IRX_DESC && e->var)
+        out(g, "    planc_bmove(%s, %s, 12u);\n", var_addr(g, e->var, e->value).s, slot);
+    else if (e->kind == IRX_DESC)
+        out(g, "    planc_bmove(B + 0x%lxu, %s, 12u);\n", (unsigned long)(uint32_t)e->value, slot);
+    else if (e->kind == IRX_ADDR_ARR && (e->a->kind == IRX_VAR || e->a->kind == IRX_LOCAL))
+        store_descriptor(g, slot, direct_addr(g, e->a).s,
+                         mk("0x%lxu", (unsigned long)(uint32_t)e->lo).s,
+                         mk("0x%lxu", (unsigned long)(uint32_t)e->hi).s);
+    else
+        refuse(g, "this kind of array argument");
+}
+
+/* Does the routine being written run on a stack of its own (ir_routine.stack)? */
+static int own_stack(const cg *g) { return g->rt->stack && !g->rt->is_main; }
+
+/* Leaves the routine: RET (the flag K cleared) or RETK (set) - ND5 8154. A routine with
+ * a stack of its own first puts the old top of stack back (CP 2.1):
+ *     R := B.0B:S; R := R.10B:S; TOS := R.0B:S */
+static void leave(cg *g, int k)
+{
+    if (g->rt->is_main) {
+        /* RET in the frame INIT made: PREVB is 0 there, so the instruction is a stack
+         * underflow (ND5 8188). Not measured, and nothing in the form asks for it. */
+        refuse(g, "ERRETURN in the main program");
+        return;
+    }
+    if (own_stack(g))
+        out(g, "    planc_tos = planc_ld4(planc_ld4(planc_ld4(B) + 8u));\n");
+    out(g, "    planc_k = %d;\n    return;\n", k);
+}
+
+/* What stands after every CALL of an ordinary routine (emit.c after_call; CP 3.1, 6.7):
+ *     IF K RET       return with the flag K still set (ND5 8158)
+ * and its three other forms. In the main program IF K RET with K set is a stack
+ * underflow, a trap condition a program as the linker makes it does not have enabled:
+ * nothing happens and the program goes on with K still set (HM 3). */
+static void after_call(cg *g, int handler, uint32_t leave_slot)
+{
+    if (leave_slot) {
+        /* IF -K GO over; JUMPG B.x - back through the return address of the routine
+         * inside a routine, the flag still set (probe BE15) */
+        g->uses_dispatch = 1;
+        out(g, "    if (planc_k) {\n        ret = planc_ld4(B + 0x%lxu);\n"
+               "        goto planc_dispatch;\n    }\n", (unsigned long)leave_slot);
+    } else if (handler) {
+        /* IF -K GO over; CALL handler,0B */
+        int over = own_label(g);
+        out(g, "    if (!planc_k)");
+        go(g, over);
+        call_sub(g, handler - 1);
+        define_label(g, over);
+    } else if (own_stack(g)) {
+        out(g, "    if (planc_k) {\n");
+        leave(g, 1);
+        out(g, "    }\n");
+    } else if (g->rt->is_main)
+        out(g, "    /* IF K RET in the main program: a stack underflow, not trapped */\n");
+    else
+        out(g, "    if (planc_k)\n        return;\n");
+}
+
+/* CALL of a local subroutine: ENTD puts the return address into L and the subroutine
+ * stores L into its slot of the frame. Here L is the C variable `ret` and a return
+ * address is the number of the place to come back to. */
+static void call_sub(cg *g, int label)
+{
+    int n = ++g->resumes;
+    out(g, "    ret = %du;\n", n);
+    go(g, label);
+    out(g, "RS%d:;\n", n);
+}
+
+/* An argument that is passed as an ADDRESS in the CALL instruction itself (emit.c
+ * ref_operand; CP 3.5, probe BE29). Gives a C temporary that holds the address. */
+static txt ref_operand(cg *g, const ir_arg *a, int *taken)
+{
+    txt r = new_temp(g), v;
+    if (is_operand(a->e, a->size) && a->e->kind != IRX_CONST)
+        out(g, "    %s = %s;\n", r.s, direct_addr(g, a->e).s);
+    else if ((a->e->kind == IRX_ELEM || a->e->kind == IRX_AT) && a->e->size == a->size) {
+        prep pr = place_prepare(g, a->e);
+        out(g, "    %s = %s;\n", r.s, place_addr(g, a->e, pr).s);
+    } else {
+        /* a value goes into a word of the frame, stored in the size of the parameter */
+        int t = push_ftemp(g);
+        (*taken)++;
+        v = gen(g, a->e);
+        out(g, "    planc_st%d(B + %du, %s);\n", a->size, t, v.s);
+        out(g, "    %s = B + %du;\n", r.s, t);
+    }
+    return r;
+}
+
+/* The CALL instruction with operands: the entry point finds the number of arguments in
+ * N and their addresses from B.24B on (ND5 "ENTS": number of arguments -> B.N, addresses
+ * of arguments -> B.ARG). The frame of the routine called will lie at R. */
+static void store_call_operands(cg *g, const txt *ops, int count)
+{
+    int i;
+    out(g, "    R = planc_ld4(B + 8u);\n");
+    out(g, "    planc_st4(R + 16u, %du);\n", count);
+    for (i = 0; i < count; i++)
+        out(g, "    planc_st4(R + %du, %s);\n", 20 + 4 * i, ops[i].s);
+}
+
+#define MAX_ARGS 64
+
+/* MONITOR_CALL (IRX_MON_CALL; emit.c gen_mon_call; probe BE29): CALL #MON_P with the
+ * number first and every operand as an address; an array is three operands. */
+static void gen_mon_call(cg *g, const ir_expr *e)
+{
+    txt ops[3 * MAX_ARGS + 1];
+    int taken = 0, count = 0, i, t;
+
+    if (e->nargs > MAX_ARGS) {
+        refuse(g, "a monitor call with this many parameters");
+        return;
+    }
+    ops[count] = new_temp(g);
+    if (e->a->kind == IRX_CONST) {
+        t = push_ftemp(g);
+        taken++;
+        out(g, "    planc_st4(B + %du, 0x%lxu);\n", t, (unsigned long)(uint32_t)e->a->value);
+        out(g, "    %s = B + %du;\n", ops[count].s, t);
+    } else if (e->a->kind == IRX_VAR || e->a->kind == IRX_LOCAL)
+        out(g, "    %s = %s;\n", ops[count].s, direct_addr(g, e->a).s);
+    else
+        refuse(g, "this kind of monitor call number");
+    count++;
+    for (i = 0; i < e->nargs; i++) {
+        const ir_arg *a = &e->args[i];
+        if (a->mode == IRA_DESC) {
+            char slot[32];
+            int j;
+            t = push_ftemp(g);
+            push_ftemp(g);
+            push_ftemp(g);
+            taken += 3;
+            snprintf(slot, sizeof slot, "B + %du", t);
+            gen_descriptor(g, a->e, slot);
+            for (j = 0; j < 3; j++) {           /* IND(B.t): the word itself is the address */
+                ops[count] = new_temp(g);
+                out(g, "    %s = planc_ld4(B + %du);\n", ops[count].s, t + 4 * j);
+                count++;
+            }
+        } else
+            ops[count++] = ref_operand(g, a, &taken);
+    }
+    store_call_operands(g, ops, count);
+    out(g, "    planc_mon_p(B);\n");
+    after_call(g, e->handler, e->leave_slot);
+    pop_ftemps(g, taken);
+}
+
+/* A call of a routine (emit.c gen_call; CP 3.1, 3.2, 2.4). */
+static txt gen_call(cg *g, const ir_expr *e)
+{
+    const ir_routine *callee = e->callee;
+    const char *base = callee->outer ? "B" : "R";
+    char name[128], slot[64];
+    txt value[MAX_ARGS], desc[MAX_ARGS][3], in_value, pointer, r;
+    int have[MAX_ARGS], i, taken = 0, copy_back = 0;
+
+    if (e->nargs > MAX_ARGS) {
+        refuse(g, "a call with this many parameters");
+        return mk("0u");
+    }
+    in_value = pointer = mk("0u");
+    /* through a routine pointer: a pointer that needs code is worked out first */
+    if (e->b && !is_operand(e->b, 4))
+        pointer = gen(g, e->b);
+    /* the in-value first, as it is written first */
+    if (e->a && !is_operand(e->a, callee->in_size))
+        in_value = gen(g, e->a);
+
+    if (callee->standard) {
+        /* a STANDARD routine (CP 3.5, probe GEN34): CALL routine,count,addresses - and
+         * no IF K RET after it */
+        txt ops[MAX_ARGS];
+        if (callee->outer || e->b) {
+            refuse(g, "this kind of call of a STANDARD routine");
+            return mk("0u");
+        }
+        for (i = 0; i < e->nargs; i++)
+            ops[i] = ref_operand(g, &e->args[i], &taken);
+        store_call_operands(g, ops, e->nargs);
+        if (e->a)
+            out(g, "    planc_w1 = %s;\n", is_operand(e->a, callee->in_size)
+                                              ? operand(g, e->a, callee->in_size).s : in_value.s);
+        out(g, "    %s(B);\n", fn_name(g, callee, name, sizeof name));
+        pop_ftemps(g, taken);
+        r = new_temp(g);
+        out(g, "    %s = planc_w1;\n", r.s);
+        return r;
+    }
+
+    /* values that need code are worked out before the parameter block is touched: a call
+     * inside one of them would use the same block */
+    for (i = 0; i < e->nargs; i++) {
+        const ir_arg *a = &e->args[i];
+        have[i] = 0;
+        if (a->mode == IRA_DESC && a->e && a->e->kind == IRX_SUB_ARR) {
+            build_sub_array(g, a->e, desc[i]);
+            have[i] = 1;
+        }
+        if ((a->mode == IRA_VALUE || a->mode == IRA_READWRITE) && !is_operand(a->e, a->size)) {
+            value[i] = gen(g, a->e);
+            have[i] = 1;
+        }
+        if (a->mode == IRA_WRITE || a->mode == IRA_READWRITE)
+            copy_back = 1;
+    }
+    if (e->nargs && !callee->outer)
+        out(g, "    R = planc_ld4(B + 8u);\n");         /* R := B.10B: the next frame */
+    for (i = 0; i < e->nargs; i++) {
+        const ir_arg *a = &e->args[i];
+        snprintf(slot, sizeof slot, "%s + %luu", base, (unsigned long)a->offset);
+        if (a->mode == IRA_DESC && have[i])
+            store_descriptor(g, slot, desc[i][0].s, desc[i][1].s, desc[i][2].s);
+        else if (a->mode == IRA_DESC)
+            gen_descriptor(g, a->e, slot);
+        else if (a->mode == IRA_WRITE)
+            continue;
+        else if (a->size != 1 && a->size != 2 && a->size != 4)
+            refuse(g, "a parameter of this size");
+        else
+            store(g, a->size, slot, have[i] ? value[i].s : operand(g, a->e, a->size).s);
+    }
+    if (e->a)
+        out(g, "    planc_w1 = %s;\n",
+            is_operand(e->a, callee->in_size) ? operand(g, e->a, callee->in_size).s : in_value.s);
+    if (e->b)                                   /* CALLG pointer,0B (CP 3.5) */
+        out(g, "    planc_call_pointer(%s, B);\n",
+            is_operand(e->b, 4) ? operand(g, e->b, 4).s : pointer.s);
+    else if (callee->outer)
+        call_sub(g, callee->sub_label);
+    else
+        out(g, "    %s(B);\n", fn_name(g, callee, name, sizeof name));
+    after_call(g, e->handler, e->leave_slot);
+    r = new_temp(g);
+    out(g, "    %s = planc_w1;\n", r.s);        /* the out-value, as the routine left W1 */
+    if (copy_back) {
+        if (!callee->outer)
+            out(g, "    R = planc_ld4(B + 8u);\n");
+        for (i = 0; i < e->nargs; i++) {
+            const ir_arg *a = &e->args[i];
+            if (a->mode != IRA_WRITE && a->mode != IRA_READWRITE)
+                continue;
+            if (a->e->kind != IRX_VAR && a->e->kind != IRX_LOCAL) {
+                refuse(g, "a WRITE parameter that is not a plain data-element");
+                continue;
+            }
+            out(g, "    planc_st%d(%s, planc_ld%d(%s + %luu));\n", a->size,
+                direct_addr(g, a->e).s, a->size, base, (unsigned long)a->offset);
+        }
+    }
+    return r;
+}
+
+/* ---- statements --------------------------------------------------------------------- */
+
+/* OUTPUT(device, format, value) - CP 8: the device at R.24B, the descriptor of the
+ * format text at R.30B, the value (a word, or the descriptor of a text) at R.44B, then
+ * CALL #UTI4, #UTBO or #UTBY and what stands after any call. */
+static void gen_output(cg *g, const ir_stmt *s)
+{
+    int is_text = s->kind == IRS_OUTPUT_TEXT, sub = 0;
+    txt dev, val, d[3];
+    ir_expr fmt;
+
+    dev = val = mk("0u");
+    if (!is_operand(s->e, 4))
+        dev = gen(g, s->e);
+    if (!is_text && !is_operand(s->e2, 4))
+        val = gen(g, s->e2);
+    if (is_text && s->e2 && s->e2->kind == IRX_SUB_ARR) {
+        build_sub_array(g, s->e2, d);
+        sub = 1;
+    }
+    out(g, "    R = planc_ld4(B + 8u);\n");
+    store(g, 4, "R + 20u", is_operand(s->e, 4) ? operand(g, s->e, 4).s : dev.s);
+    memset(&fmt, 0, sizeof fmt);
+    fmt.kind = IRX_ADDR_STR;
+    fmt.value = s->format;
+    gen_descriptor(g, &fmt, "R + 24u");
+    if (sub)
+        store_descriptor(g, "R + 36u", d[0].s, d[1].s, d[2].s);
+    else if (is_text)
+        gen_descriptor(g, s->e2, "R + 36u");
+    else
+        store(g, 4, "R + 36u", is_operand(s->e2, 4) ? operand(g, s->e2, 4).s : val.s);
+    out(g, "    planc_%s(B);\n", is_text ? "utby" : s->kind == IRS_OUTPUT_BOOL ? "utbo" : "uti4");
+    after_call(g, s->handler, s->leave_slot);
+}
+
+static void gen_statement(cg *g, const ir_stmt *s)
+{
+    txt a;
+
+    switch (s->kind) {
+    case IRS_EVAL:
+        if (s->e)
+            gen_effect(g, s->e);
+        return;
+    case IRS_OUTPUT_INT:
+    case IRS_OUTPUT_BOOL:
+    case IRS_OUTPUT_TEXT:
+        gen_output(g, s);
+        return;
+    case IRS_LABEL:
+        define_label(g, s->label);
+        return;
+    case IRS_JUMP:
+        go(g, s->label);
+        return;
+    case IRS_JUMP_UNLESS:
+    case IRS_JUMP_IF:
+        gen_jump(g, s->e, s->label, s->kind == IRS_JUMP_IF);
+        return;
+    case IRS_LOOP_UP:
+    case IRS_LOOP_DOWN: {
+        /* X LOOPI index,limit,back (ND5 7452-7460): the index is counted up by one and
+         * compared with the limit, in the size of the index and with sign; X LOOPD the
+         * other way (ND5 7534-7542) */
+        int size = s->e->size;
+        txt at = direct_addr(g, s->e);
+        if (!is_direct(s->e) || s->e->kind == IRX_CONST || !is_operand(s->e2, size)) {
+            refuse(g, "this kind of loop count");
+            return;
+        }
+        out(g, "    planc_st%d(%s, planc_ld%d(%s) %c 1u);\n", size, at.s, size, at.s,
+            s->kind == IRS_LOOP_UP ? '+' : '-');
+        out(g, "    if (planc_s%d(planc_ld%d(%s)) %s planc_s%d(%s))", size, size, at.s,
+            s->kind == IRS_LOOP_UP ? "<=" : ">=", size, operand(g, s->e2, size).s);
+        go(g, s->label);
+        return;
+    }
+    case IRS_RETURN:
+        if (s->e)
+            out(g, "    planc_w1 = %s;\n", gen(g, s->e).s);
+        if (g->rt->is_main)             /* CALL 37'0B,0B: the program ends (probe BE23) */
+            out(g, "    planc_leave();\n");
+        else
+            leave(g, 0);
+        return;
+    case IRS_ERRETURN:
+        out(g, "    planc_w1 = %s;\n", gen(g, s->e).s);
+        leave(g, 1);
+        return;
+    case IRS_SUB_END:
+        g->ftemp_floor = g->max_ftemps;
+        return;
+    case IRS_SUB_ENTRY:
+        /* ENTD and L =: B.x: the return address into a slot of the frame (CP 2.4) */
+        g->ftemp_floor = g->max_ftemps;
+        define_label(g, s->label);
+        out(g, "    planc_st4(B + 0x%lxu, ret);\n", (unsigned long)s->slot);
+        if (s->e) {                     /* a handler: W1 =: B.14B, the error value (CP 6.7) */
+            if (s->e->kind != IRX_VAR && s->e->kind != IRX_LOCAL)
+                refuse(g, "this place for the error value");
+            else
+                store(g, s->e->size, direct_addr(g, s->e).s, "planc_w1");
+        }
+        return;
+    case IRS_FATAL:
+        /* CALL handler,0B or CALL #FATA,0B; no IF K RET follows (CP 6.6, 6.7) */
+        if (s->handler)
+            call_sub(g, s->handler - 1);
+        else
+            out(g, "    planc_fata(B);\n");
+        return;
+    case IRS_SUB_CALL:
+        call_sub(g, s->label);
+        return;
+    case IRS_SUB_RETURN:
+        if (s->e) {
+            a = gen(g, s->e);
+            out(g, "    planc_w1 = %s;\n", a.s);
+        }
+        if (s->label)
+            out(g, "    planc_k = 0;\n");                       /* CLRK (CP 2.4) */
+        g->uses_dispatch = 1;
+        out(g, "    ret = planc_ld4(B + 0x%lxu);\n    goto planc_dispatch;\n",
+            (unsigned long)s->slot);                            /* JUMPG B.x */
+        return;
+    }
+}
+
+/* ---- one routine -------------------------------------------------------------------- */
+
+/* Copies the body of a function, turning the label lines into labels: "Jn:;" for one a
+ * goto names, nothing for the others. */
+static void put_body(cg *g, const char *body)
+{
+    const char *p = body;
+    while (*p) {
+        const char *nl = strchr(p, '\n');
+        size_t n = nl ? (size_t)(nl - p) + 1 : strlen(p);
+        if (*p == '\001') {
+            int id = atoi(p + 1);
+            if ((size_t)id < g->label_cap && g->label_used[id])
+                out(g, "J%d:;\n", id);
+        } else
+            grow(g, p, n);
+        p += n;
+    }
+}
+
+static void emit_routine(cg *g, const ir_routine *rt)
+{
+    const ir_stmt *s;
+    char *head = g->text, *body, name[128];
+    size_t head_len = g->len, head_cap = g->cap;
+    uint32_t demand;
+    int i;
+
+    /* the body first, into a buffer of its own: the stack demand and the number of
+     * temporaries are only known when it is done */
+    g->text = NULL;
+    g->len = g->cap = 0;
+    g->rt = rt;
+    g->temps = g->own_labels = g->resumes = g->uses_dispatch = 0;
+    g->ftemps = g->max_ftemps = g->ftemp_floor = 0;
+    if (g->label_used)
+        memset(g->label_used, 0, g->label_cap);
+    g->ftemp_base = (rt->frame_size + 3u) / 4u * 4u;
+    for (s = rt->body; s; s = s->next)
+        gen_statement(g, s);
+    body = g->text ? g->text : calloc(1, 1);
+    g->text = head;
+    g->len = head_len;
+    g->cap = head_cap;
+    demand = g->ftemp_base + 4u * (uint32_t)g->max_ftemps;
+
+    fn_name(g, rt, name, sizeof name);
+    out(g, "\n/* %s %s (line %lu) */\n", rt->is_main ? "PROGRAM" : "ROUTINE", rt->name,
+        (unsigned long)(rt->body ? rt->body->line : 0));
+    out(g, "%svoid %s(uint32_t pb)\n{\n", rt->exported ? "" : "static ", name);
+    out(g, "    uint32_t B = 0, R = 0, ret = 0;\n");
+    if (g->temps)
+        out(g, "    uint32_t t[%d];\n    (void)t;\n", g->temps);
+    out(g, "    (void)B;\n    (void)R;\n    (void)ret;\n");
+    if (rt->exported || rt->is_main)
+        out(g, "    planc_place_all();\n");
+    if (rt->is_main) {
+        /* INIT stack, demand of the main program, size of the stack (CP 2.1; ND5 "INIT") */
+        if (!rt->stack) {
+            refuse(g, "a main program without INISTACK");
+            free(body);
+            return;
+        }
+        out(g, "    (void)pb;\n");
+        out(g, "    B = planc_init(%s, %luu, %luu);\n", var_addr(g, rt->stack, 0).s,
+            (unsigned long)demand, (unsigned long)rt->stack->size);
+    } else if (rt->stack) {
+        /* ENTM: a stack of its own (CP 2.1, probes GEN34, BE28) */
+        out(g, "    B = planc_entm(pb, %s, %luu, %luu, %d);\n", var_addr(g, rt->stack, 0).s,
+            (unsigned long)demand, (unsigned long)rt->stack->size, rt->standard ? 1 : 0);
+        if (rt->param_bytes)            /* R := B.0B; R := R.10B; BY BMOVE R.24B,B.24B,n */
+            out(g, "    planc_bmove(planc_ld4(planc_ld4(B) + 8u) + 20u, B + 20u, %luu);\n",
+                (unsigned long)rt->param_bytes);
+    } else
+        out(g, "    B = planc_ents(pb, %luu, %d);\n", (unsigned long)demand, rt->standard ? 1 : 0);
+    if (!rt->is_main && rt->in_slot >= 0)       /* W1 =: B.x - the in-value (CP 2.2) */
+        out(g, "    planc_st%d(B + %ldu, planc_w1);\n", rt->in_size, (long)rt->in_slot);
+    put_body(g, body);
+    free(body);
+    if (rt->is_main)
+        out(g, "    planc_leave();\n");                         /* CALL 37'0B,0B (CP 2.1) */
+    else {
+        if (own_stack(g))
+            out(g, "    planc_tos = planc_ld4(planc_ld4(planc_ld4(B) + 8u));\n");
+        out(g, "    planc_k = 0;\n    return;\n");              /* ENDROUTINE: RET */
+    }
+    if (g->uses_dispatch) {
+        /* JUMPG B.x: on to the place whose number the slot holds */
+        out(g, "planc_dispatch:\n    switch (ret) {\n");
+        for (i = 1; i <= g->resumes; i++)
+            out(g, "    case %d: goto RS%d;\n", i, i);
+        out(g, "    default: planc_bad_return(ret);\n    }\n");
+    }
+    out(g, "}\n");
+}
+
+/* ---- one module --------------------------------------------------------------------- */
+
+static void emit_bytes(cg *g, const uint8_t *p, uint32_t n)
+{
+    uint32_t i;
+    for (i = 0; i < n; i++)
+        out(g, "%s%u%s", i % 20 == 0 ? "\n    " : " ", (unsigned)p[i], i + 1 < n ? "," : "");
+    out(g, "\n");
+}
+
+/* How many bytes the module needs: its data-elements, then the text of every string
+ * literal, each on a multiple of four (emit.c puts them in the same order). */
+static uint32_t module_size(const ir_unit *u)
+{
+    uint32_t at = (u->data_size + 3u) / 4u * 4u;
+    size_t i;
+    for (i = 0; i < u->nstrings; i++)
+        at += (u->strings[i].len + 3u) / 4u * 4u;
+    return at;
+}
+
+/* What stands before the functions of a module: its storage and the start values. */
+static void emit_declarations(cg *g, const ir_unit *u)
+{
+    size_t i;
+    char name[128];
+
+    out(g, "\n/* ---- module %s ---- */\n", u->module);
+    out(g, "static uint32_t D%d;           /* where the data of the module lies */\n", g->module);
+    for (i = 0; i < u->nvars; i++) {
+        const ir_var *v = &u->vars[i];
+        cname(v->name, name, sizeof name);
+        if (v->external) {
+            out(g, "static uint32_t X%d_%lu;        /* imported: %s */\n", g->module,
+                (unsigned long)i, v->name);
+            out(g, "uint32_t planc_x_%s(void);\n", name);
+        } else if (v->init && v->size) {
+            out(g, "static const uint8_t I%d_%lu[%lu] = { /* %s */", g->module, (unsigned long)i,
+                (unsigned long)v->size, v->name);
+            emit_bytes(g, v->init, v->size);
+            out(g, "};\n");
+        }
+    }
+    for (i = 0; i < u->nstrings; i++) {
+        if (!u->strings[i].len)
+            continue;
+        out(g, "static const uint8_t S%d_%lu[%lu] = {", g->module, (unsigned long)i,
+            (unsigned long)u->strings[i].len);
+        emit_bytes(g, (const uint8_t *)u->strings[i].text, u->strings[i].len);
+        out(g, "};\n");
+    }
+    for (i = 0; i < u->nroutines; i++) {
+        const ir_routine *r = &u->routines[i];
+        if (r->outer)
+            continue;
+        g->unit = u;
+        out(g, "%svoid %s(uint32_t pb);\n", r->external || r->exported ? "" : "static ",
+            fn_name(g, r, name, sizeof name));
+    }
+}
+
+/* The statements that put one module into the address space. */
+static void emit_placing(cg *g, const ir_unit *u)
+{
+    uint32_t at = (u->data_size + 3u) / 4u * 4u;
+    size_t i;
+
+    out(g, "    D%d = planc_place(%luu);\n", g->module, (unsigned long)module_size(u));
+    for (i = 0; i < u->nvars; i++) {
+        const ir_var *v = &u->vars[i];
+        if (!v->external && v->init && v->size)
+            out(g, "    planc_load(D%d + %luu, I%d_%lu, %luu);\n", g->module,
+                (unsigned long)v->offset, g->module, (unsigned long)i, (unsigned long)v->size);
+    }
+    for (i = 0; i < u->nstrings; i++) {
+        if (u->strings[i].len)
+            out(g, "    planc_load(D%d + %luu, S%d_%lu, %luu);\n", g->module, (unsigned long)at,
+                g->module, (unsigned long)i, (unsigned long)u->strings[i].len);
+        at += (u->strings[i].len + 3u) / 4u * 4u;
+    }
+}
+
+char *c_emit(const ir_unit *unit, size_t *len, const char **why)
+{
+    cg gs, *g = &gs;
+    const ir_unit *u;
+    const ir_routine *main_routine = NULL;
+    int main_module = 0;
+    char name[128];
+    size_t i;
+
+    memset(g, 0, sizeof *g);
+    out(g, "/* C code for PLANC module %s - made by the new PLANC compiler.\n"
+           " * Link with the runtime library libplanc. */\n#include \"planc_rt.h\"\n\n"
+           "static int planc_placed;\nstatic void planc_place_all(void);\n", unit->module);
+    for (u = unit, g->module = 0; u; u = u->next, g->module++)
+        emit_declarations(g, u);
+
+    /* Every module of the file is placed at once, in the order of the source; the
+     * addresses of imported data-elements are asked for after that, so that two files
+     * that import from each other both find their data placed. */
+    out(g, "\nstatic void planc_place_all(void)\n{\n    if (planc_placed)\n        return;\n"
+           "    planc_placed = 1;\n");
+    for (u = unit, g->module = 0; u; u = u->next, g->module++)
+        emit_placing(g, u);
+    for (u = unit, g->module = 0; u; u = u->next, g->module++)
+        for (i = 0; i < u->nvars; i++)
+            if (u->vars[i].external)
+                out(g, "    X%d_%lu = planc_x_%s();\n", g->module, (unsigned long)i,
+                    cname(u->vars[i].name, name, sizeof name));
+    out(g, "}\n");
+
+    for (u = unit, g->module = 0; u; u = u->next, g->module++) {
+        g->unit = u;
+        for (i = 0; i < u->nvars; i++) {
+            const ir_var *v = &u->vars[i];
+            if (!v->exported || v->external)
+                continue;
+            /* EXPORT of a data-element: other modules ask for its address */
+            out(g, "\nuint32_t planc_x_%s(void)\n{\n    planc_place_all();\n    return %s;\n}\n",
+                cname(v->name, name, sizeof name), var_addr(g, v, 0).s);
+        }
+        for (i = 0; i < u->nroutines; i++) {
+            const ir_routine *rt = &u->routines[i];
+            if (rt->outer || rt->external)
+                continue;
+            if (rt->is_main) {
+                main_routine = rt;
+                main_module = g->module;
+            }
+            emit_routine(g, rt);
+        }
+    }
+    if (main_routine) {
+        g->module = main_module;
+        out(g, "\nint main(void)\n{\n    planc_start();\n    %s(0u);\n    return 0;\n}\n",
+            fn_name(g, main_routine, name, sizeof name));
+    }
+    free(g->label_used);
+    if (g->why) {
+        free(g->text);
+        if (why)
+            *why = g->why;
+        return NULL;
+    }
+    if (len)
+        *len = g->len;
+    return g->text;
+}

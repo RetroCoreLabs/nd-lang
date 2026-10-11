@@ -33,6 +33,7 @@
 #include <string.h>
 
 #include "emit.h"
+#include "emit_c.h"
 #include "planc.h"
 #include "planc_lower.h"
 
@@ -119,7 +120,7 @@ static planc_source *find_include(void *user, const char *name)
 
 static void usage(void)
 {
-    fputs("usage: plancc [-I DIR]... [--target 100|500] SOURCE.PLNC -o OUT.s\n", stderr);
+    fputs("usage: plancc [-I DIR]... [--target 100|500] [--emit c] SOURCE.PLNC -o OUT\n", stderr);
 }
 
 int main(int argc, char **argv)
@@ -132,7 +133,8 @@ int main(int argc, char **argv)
     const planc_diag *diags;
     const ir_unit    *unit;
     FILE             *out;
-    int               a;
+    int               a, emit_c = 0;
+    const char       *why = NULL;
     include_dirs      dirs;
     planc_options     opt;
 
@@ -158,6 +160,13 @@ int main(int argc, char **argv)
                 return 1;
             }
             opt.target_machine = atoi(argv[a]);
+        } else if (strcmp(argv[a], "--emit") == 0) {
+            /* --emit c: C text for the host (src/be-c); --emit nd500: the default */
+            if (++a >= argc || (strcmp(argv[a], "c") != 0 && strcmp(argv[a], "nd500") != 0)) {
+                usage();
+                return 1;
+            }
+            emit_c = strcmp(argv[a], "c") == 0;
         } else if (argv[a][0] == '-' || in_path != NULL) {
             usage();
             return 1;
@@ -199,9 +208,12 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    assembly = nd500_emit(unit, &assembly_len);
+    assembly = emit_c ? c_emit(unit, &assembly_len, &why) : nd500_emit(unit, &assembly_len);
     if (assembly == NULL) {
-        fputs("plancc: the ND-500 back end gave no text\n", stderr);
+        if (emit_c)
+            fprintf(stderr, "plancc: %s\n", why ? why : "the host back end gave no text");
+        else
+            fputs("plancc: the ND-500 back end gave no text\n", stderr);
         planc_free(res);
         planc_source_free(src);
         return 1;

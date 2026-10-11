@@ -1,0 +1,171 @@
+/*
+ * planc_rt.h - what C code made by the host back end (src/be-c/emit_c.c) needs from the
+ * runtime library libplanc. Plain C99, nothing beyond the C library.
+ *
+ * Design: docs/host/design.md. Measured facts: docs/host/measurements.md ("HM n").
+ * "ND5 n" is a line of the ND-500 Reference Manual ND-05.009.4, "RM n" a line of the
+ * PLANC Reference Manual ND-60.117.5, "LIB name" the routine `name` of the real
+ * PLANC-LIB-F00 as read from its machine code (docs/host/measurements.md section 5).
+ *
+ * WHY THESE C TYPES
+ *   An ND-500 address, a W register and an INTEGER are 32 bits: uint32_t holds each of
+ *   them exactly and its arithmetic wraps the way the machine's does. A value with a
+ *   sign is only made where the sign matters (planc_s1/2/4 give an int32_t, which holds
+ *   every 8, 16 and 32 bit value). `int` and `long` are never used for a PLANC value:
+ *   their width is the host's.
+ */
+#ifndef PLANC_RT_H
+#define PLANC_RT_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+/* ---- the address space -------------------------------------------------------------- */
+
+/* All storage a PLANC program can address. A PLANC address is an offset into it; it is
+ * never a host pointer. Addresses below planc_mem_top are valid. The first 256 bytes are
+ * left free of data so that NIL (0) is the address of nothing a program declared; they
+ * can still be read and written, as the low addresses can on the ND-500 (HM 4). */
+extern uint8_t *planc_mem;
+extern uint32_t planc_mem_top;
+
+/* The registers a program can see across a call (ND5 chapter 2): W1 carries the
+ * in-value, the out-value and the error value; W2 and W3 are parameters of two library
+ * routines; TOS is the top of the stack in use; K is the flag an error exit sets. */
+extern uint32_t planc_w1, planc_w2, planc_w3, planc_tos;
+extern int planc_k;
+
+/* Stops the program: an address outside the address space was used. On the ND-500 the
+ * memory management system would stop the program there. */
+void planc_bad_address(uint32_t addr, uint32_t bytes);
+
+/* Stops the program: a return through a slot that holds no return address. */
+void planc_bad_return(uint32_t value);
+
+static inline uint8_t *planc_at(uint32_t addr, uint32_t bytes)
+{
+    if (addr >= planc_mem_top || planc_mem_top - addr < bytes)
+        planc_bad_address(addr, bytes);
+    return planc_mem + addr;
+}
+
+/* Load and store in the ND-500's byte order: the most significant byte lies first (ND5
+ * 2604). A narrow load fills the rest with zeros (ND5 2718); a narrow store takes the
+ * low bytes of the value. */
+static inline uint32_t planc_ld1(uint32_t a) { return planc_at(a, 1)[0]; }
+
+static inline uint32_t planc_ld2(uint32_t a)
+{
+    const uint8_t *p = planc_at(a, 2);
+    return ((uint32_t)p[0] << 8) | p[1];
+}
+
+static inline uint32_t planc_ld4(uint32_t a)
+{
+    const uint8_t *p = planc_at(a, 4);
+    return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3];
+}
+
+static inline void planc_st1(uint32_t a, uint32_t v) { planc_at(a, 1)[0] = (uint8_t)(v & 0xFFu); }
+
+static inline void planc_st2(uint32_t a, uint32_t v)
+{
+    uint8_t *p = planc_at(a, 2);
+    p[0] = (uint8_t)((v >> 8) & 0xFFu);
+    p[1] = (uint8_t)(v & 0xFFu);
+}
+
+static inline void planc_st4(uint32_t a, uint32_t v)
+{
+    uint8_t *p = planc_at(a, 4);
+    p[0] = (uint8_t)((v >> 24) & 0xFFu);
+    p[1] = (uint8_t)((v >> 16) & 0xFFu);
+    p[2] = (uint8_t)((v >> 8) & 0xFFu);
+    p[3] = (uint8_t)(v & 0xFFu);
+}
+
+/* The low 1, 2 or 4 bytes of a register without sign ... */
+static inline uint32_t planc_z1(uint32_t v) { return v & 0xFFu; }
+static inline uint32_t planc_z2(uint32_t v) { return v & 0xFFFFu; }
+static inline uint32_t planc_z4(uint32_t v) { return v; }
+
+/* ... and with sign. Written without a cast from an unsigned to a signed type of the
+ * same width, whose result C leaves to the compiler for values above the largest
+ * signed one. */
+static inline int32_t planc_s1(uint32_t v) { return (int32_t)((v & 0xFFu) ^ 0x80u) - 0x80; }
+static inline int32_t planc_s2(uint32_t v) { return (int32_t)((v & 0xFFFFu) ^ 0x8000u) - 0x8000; }
+
+static inline int32_t planc_s4(uint32_t v)
+{
+    return (v & 0x80000000u) ? -(int32_t)(~v) - 1 : (int32_t)v;
+}
+
+/* One bit of a row of bits: bit 0 is the top bit of the first byte (CP 1.2; the data
+ * type BI of ND5). */
+static inline uint32_t planc_bit(uint32_t base, uint32_t n)
+{
+    return (planc_ld1(base + (n >> 3)) >> (7u - (n & 7u))) & 1u;
+}
+
+static inline void planc_bit_put(uint32_t base, uint32_t n, int one)
+{
+    uint32_t a = base + (n >> 3), mask = 0x80u >> (n & 7u), v = planc_ld1(a);
+    planc_st1(a, one ? (v | mask) : (v & ~mask));
+}
+
+/* ---- arithmetic the machine does in one instruction (planc_arith.c) ------------------ */
+
+/* `size` is 1, 2 or 4: the bytes of the data type (BY, H, W). The operands are the low
+ * `size` bytes of a and b; the answer is a register, the rest of it zero. */
+uint32_t planc_div(int size, uint32_t a, uint32_t b);   /* Xn / b (ND5 5850)            */
+uint32_t planc_mod(int size, uint32_t a, uint32_t b);   /* Xn DIV4: the remainder       */
+uint32_t planc_udiv(int size, uint32_t a, uint32_t b);  /* Wn UDIV: the quotient        */
+uint32_t planc_umod(int size, uint32_t a, uint32_t b);  /* Wn UDIV: the remainder       */
+uint32_t planc_ixi(int size, uint32_t i, uint32_t j);   /* Xn IXI i,j: i ** j           */
+uint32_t planc_sha(int size, uint32_t v, uint32_t count);   /* X SHA v,count            */
+uint32_t planc_abs(int size, uint32_t v);               /* Xn ABS                       */
+
+/* ---- storage and frames (planc_core.c) ------------------------------------------------ */
+
+void planc_start(void);                                 /* before anything else         */
+uint32_t planc_place(uint32_t bytes);                   /* room for the data of a module */
+void planc_load(uint32_t addr, const uint8_t *image, uint32_t bytes);
+
+void planc_bmove(uint32_t source, uint32_t target, uint32_t bytes);     /* BY BMOVE     */
+void planc_smove(uint32_t source, uint32_t source_len, uint32_t target, uint32_t target_len);
+void planc_sfill(uint32_t target, uint32_t target_len, uint32_t value); /* BYn SFILL    */
+
+uint32_t planc_init(uint32_t bottom, uint32_t demand, uint32_t total);  /* INIT         */
+uint32_t planc_ents(uint32_t pb, uint32_t demand, int has_operands);    /* ENTS         */
+uint32_t planc_entm(uint32_t pb, uint32_t bottom, uint32_t demand, uint32_t total,
+                    int has_operands);                                  /* ENTM         */
+
+/* A routine as C code: it gets the frame of its caller. */
+typedef void planc_routine(uint32_t pb);
+
+uint32_t planc_routine_address(planc_routine *routine); /* "ADDR routine"               */
+void planc_call_pointer(uint32_t address, uint32_t pb); /* CALLG pointer,0B             */
+
+/* ---- the library routines the compiler calls (planc_io.c, planc_lib.c) ---------------- */
+
+void planc_uti4(uint32_t pb);       /* #UTI4    OUTPUT of an integer                      */
+void planc_utby(uint32_t pb);       /* #UTBY    OUTPUT of BYTES                           */
+void planc_utbo(uint32_t pb);       /* #UTBO    OUTPUT of a BOOLEAN                       */
+void planc_demand(uint32_t b);      /* #DEMAND  NEW type: storage from the stack          */
+void planc_new(uint32_t pb);        /* #NEW     NEW type IN array                         */
+void planc_dispose(uint32_t pb);    /* #DISPOSE                                           */
+void planc_appd(uint32_t b);        /* #APPD    record APPEND head:link                   */
+void planc_remv(uint32_t b);        /* #REMV    record REMOVE head:link                   */
+void planc_fata(uint32_t pb);       /* #FATA    an ASSERT that did not hold               */
+void planc_mon_p(uint32_t pb);      /* #MON_P   MONITOR_CALL                              */
+void planc_leave(void);             /* CALL 37'0B,0B: monitor call 0, the program ends     */
+
+/* For the runtime itself and its tests. */
+void planc_stop(const char *why);                       /* message, then the program ends */
+void planc_outbt(uint32_t device, uint32_t byte);       /* monitor call 2B, OutByte       */
+void planc_terminal_flush(void);
+void planc_clock_start(void);                           /* called by planc_start        */
+/* Tests only: every byte for device 1 is handed to `sink` in place of standard output. */
+void planc_terminal_sink(void (*sink)(uint8_t byte));
+
+#endif /* PLANC_RT_H */

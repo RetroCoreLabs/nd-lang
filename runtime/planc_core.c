@@ -1,0 +1,232 @@
+/*
+ * planc_core.c - the address space, the registers, stack frames, block and string
+ * moves, routine addresses. Design: docs/host/design.md.
+ *
+ * "ND5 n" is a line of the ND-500 Reference Manual ND-05.009.4; "HM n" a section of
+ * docs/host/measurements.md.
+ */
+#include "planc_rt.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+uint8_t *planc_mem;
+uint32_t planc_mem_top;
+uint32_t planc_w1, planc_w2, planc_w3, planc_tos;
+int planc_k;
+
+static uint32_t mem_room;               /* bytes allocated for planc_mem */
+
+/* Addresses from here on hold the data of modules. */
+#define FIRST_DATA 0x100u
+
+void planc_stop(const char *why)
+{
+    planc_terminal_flush();
+    fflush(stdout);
+    fprintf(stderr, "\nplanc runtime: %s\n", why);
+    exit(3);
+}
+
+void planc_bad_address(uint32_t addr, uint32_t bytes)
+{
+    char text[160];
+    snprintf(text, sizeof text,
+             "the program used %lu byte(s) at address %lXH, which is outside its storage "
+             "(%lXH bytes)", (unsigned long)bytes, (unsigned long)addr,
+             (unsigned long)planc_mem_top);
+    planc_stop(text);
+}
+
+void planc_bad_return(uint32_t value)
+{
+    char text[120];
+    snprintf(text, sizeof text,
+             "a return through a frame slot that holds %lXH, which is no return address",
+             (unsigned long)value);
+    planc_stop(text);
+}
+
+void planc_start(void)
+{
+    if (planc_mem)
+        return;
+    mem_room = 1u << 16;
+    planc_mem = calloc(mem_room, 1);
+    if (!planc_mem)
+        planc_stop("no memory for the storage of the program");
+    planc_mem_top = FIRST_DATA;
+    planc_clock_start();
+}
+
+/* Room for the data of one module, zero-filled, on a multiple of four (a module of the
+ * real linker's domain starts on a whole word too; src/be-nd500/emit.c does the same). */
+uint32_t planc_place(uint32_t bytes)
+{
+    uint32_t at, end;
+    planc_start();
+    at = (planc_mem_top + 3u) & ~3u;
+    end = at + bytes;
+    if (end < at || end > 0x7FFFFFFFu)
+        planc_stop("the data of the program does not fit in the address space");
+    if (end > mem_room) {
+        uint32_t want = mem_room;
+        uint8_t *bigger;
+        while (want < end)
+            want *= 2u;
+        bigger = realloc(planc_mem, want);
+        if (!bigger)
+            planc_stop("no memory for the storage of the program");
+        memset(bigger + mem_room, 0, want - mem_room);
+        planc_mem = bigger;
+        mem_room = want;
+    }
+    planc_mem_top = end;
+    return at;
+}
+
+void planc_load(uint32_t addr, const uint8_t *image, uint32_t bytes)
+{
+    if (bytes)
+        memcpy(planc_at(addr, bytes), image, bytes);
+}
+
+/* BY BMOVE source,target,m (ND5 9249-9262): m bytes are moved, "Overlap is taken care
+ * of" - so memmove, not memcpy. */
+void planc_bmove(uint32_t source, uint32_t target, uint32_t bytes)
+{
+    if (bytes)
+        memmove(planc_at(target, bytes), planc_at(source, bytes), bytes);
+}
+
+/*
+ * W1 CLR; W2 CLR; BY SMOVE source,target (ND5 8329-8362): "String elements are moved
+ * from the <source> operand to the <dest> operand until the end of <source> is reached
+ * or the <dest> is full. Overlap is taken care of." Nothing is filled up after a short
+ * source (probe BE14). The instruction also leaves the flag K: "Source empty: K=0",
+ * "Dest full: K=1". Which of the two holds when both end together the manual does not
+ * say and it was not measured; here the source is looked at first (K = 0).
+ */
+void planc_smove(uint32_t source, uint32_t source_len, uint32_t target, uint32_t target_len)
+{
+    uint32_t n = source_len < target_len ? source_len : target_len;
+    if (n)
+        memmove(planc_at(target, n), planc_at(source, n), n);
+    planc_k = source_len > target_len;
+}
+
+/* W2 CLR; BYn SFILL target (ND5 8598-8630): the low byte of the register goes into
+ * every element. "string filled: K=1" - the instruction leaves the flag K set. */
+void planc_sfill(uint32_t target, uint32_t target_len, uint32_t value)
+{
+    if (target_len)
+        memset(planc_at(target, target_len), (int)(value & 0xFFu), target_len);
+    planc_k = 1;
+}
+
+/* ---- frames --------------------------------------------------------------------------
+ *
+ * A frame is on the PLANC stack, which is the array the program named in INISTACK
+ * (RM 12329-12338; ND5 7758-7918):
+ *
+ *      B.0    PREVB   the frame of the caller
+ *      B.4    RETA    the return address: the host has none to put there
+ *      B.10B  SP      where the next frame will lie (PLANC calls it FREES)
+ *      B.14B  AUX     ERRCODE
+ *      B.20B  N       the number of operands of the CALL
+ *      B.24B  ...     the operands or parameters, then the locals
+ *
+ * The entry instructions test for stack overflow (the new SP against TOS). That is a
+ * trap condition and, like every trap condition, not enabled in a PLANC program as the
+ * linker makes it (table 10 of ND5: STO is of the kind that can be ignored): the
+ * program goes on and writes over what lies behind the stack. The host does the same;
+ * only a write outside the whole address space stops the program.
+ */
+
+/* INIT bottom, demand of the main program, size of the stack (ND5 "Initialize stack"):
+ * bottom -> B; bottom + size -> TOS; bottom + demand -> B.SP; 0 -> B.PREVB, B.RETA. */
+uint32_t planc_init(uint32_t bottom, uint32_t demand, uint32_t total)
+{
+    planc_tos = bottom + total;
+    planc_st4(bottom + 8u, bottom + demand);
+    planc_st4(bottom, 0u);
+    planc_st4(bottom + 4u, 0u);
+    return bottom;
+}
+
+/* ENTS demand (ND5 "ENTS"): B.SP -> B; oldB -> B.PREVB; newB + demand -> B.SP; number of
+ * arguments -> B.N; addresses of arguments -> B.ARG. The CALL of a STANDARD routine or
+ * of #MON_P has operands: the caller's code has put their number and addresses where the
+ * new frame lies (has_operands). Every other CALL has the count 0. */
+uint32_t planc_ents(uint32_t pb, uint32_t demand, int has_operands)
+{
+    uint32_t b = planc_ld4(pb + 8u);
+    planc_st4(b, pb);
+    planc_st4(b + 8u, b + demand);
+    if (!has_operands)
+        planc_st4(b + 16u, 0u);
+    return b;
+}
+
+/* ENTM bottom, demand, size (ND5 "ENTM"): a new stack. bottom -> B; oldB -> B.PREVB;
+ * TOS -> IND(oldB.SP); bottom + size -> TOS; bottom + demand -> B.SP; number and
+ * addresses of arguments -> B.N, B.ARG. */
+uint32_t planc_entm(uint32_t pb, uint32_t bottom, uint32_t demand, uint32_t total,
+                    int has_operands)
+{
+    uint32_t old_sp = planc_ld4(pb + 8u), n = 0, i;
+    if (has_operands)                   /* where the caller's code left them */
+        n = planc_ld4(old_sp + 16u);
+    planc_st4(bottom, pb);
+    planc_st4(bottom + 8u, bottom + demand);
+    planc_st4(bottom + 16u, n);
+    for (i = 0; i < n; i++)
+        planc_st4(bottom + 20u + 4u * i, planc_ld4(old_sp + 20u + 4u * i));
+    planc_st4(old_sp, planc_tos);
+    planc_tos = bottom + total;
+    return bottom;
+}
+
+/* ---- routine addresses ---------------------------------------------------------------
+ *
+ * "ADDR routine" is a 4-byte value on the ND-500, the entry address. A host function
+ * pointer does not fit in 4 bytes on every host, so the runtime keeps a table of the
+ * routines whose address was taken and gives out a number for each. The numbers start
+ * far above every data address, are never 0 (NIL) and the same routine always gets the
+ * same number, so pointers can be compared.
+ */
+#define ROUTINE_BASE 0xE0000000u
+
+static planc_routine **routines;
+static uint32_t nroutines, routine_room;
+
+uint32_t planc_routine_address(planc_routine *routine)
+{
+    uint32_t i;
+    for (i = 0; i < nroutines; i++)
+        if (routines[i] == routine)
+            return ROUTINE_BASE + 4u * i;
+    if (nroutines == routine_room) {
+        routine_room = routine_room ? routine_room * 2u : 32u;
+        routines = realloc(routines, routine_room * sizeof *routines);
+        if (!routines)
+            planc_stop("no memory for the table of routine addresses");
+    }
+    routines[nroutines] = routine;
+    return ROUTINE_BASE + 4u * nroutines++;
+}
+
+/* CALLG pointer,0B (CP 3.5). */
+void planc_call_pointer(uint32_t address, uint32_t pb)
+{
+    uint32_t i = (address - ROUTINE_BASE) / 4u;
+    if (address < ROUTINE_BASE || (address & 3u) || i >= nroutines) {
+        char text[120];
+        snprintf(text, sizeof text,
+                 "a call through a routine pointer that holds %lXH, which is no routine",
+                 (unsigned long)address);
+        planc_stop(text);
+    }
+    routines[i](pb);
+}

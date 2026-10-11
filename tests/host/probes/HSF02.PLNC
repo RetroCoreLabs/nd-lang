@@ -1,0 +1,51 @@
+MODULE hsf02
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID,VOID : bar
+  OUTPUT(1,'A','|')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'A5','abc')
+bar
+OUTPUT(1,'AL5','abc')
+bar
+OUTPUT(1,'A3','abcdef')
+bar
+OUTPUT(1,'AL3','abcdef')
+bar
+OUTPUT(1,'A','abc')
+bar
+OUTPUT(1,'AL','abc')
+bar
+OUTPUT(1,'a5','abc')
+bar
+OUTPUT(1,'al5','abc')
+bar
+OUTPUT(1,'X5','abc')
+bar
+OUTPUT(1,'A6','a$b')
+bar
+OUTPUT(1,'AL6','a$b')
+bar
+OUTPUT(1,'A','p$$q')
+bar
+OUTPUT(1,'A6','p$$q')
+bar
+OUTPUT(1,'A2','p$$q')
+bar
+OUTPUT(1,'A3','p$$q')
+bar
+OUTPUT(1,'A3','a$b$c')
+bar
+OUTPUT(1,'A0','abc')
+bar
+OUTPUT(1,'A12','abc')
+bar
+OUTPUT(1,'A4','abc$')
+bar
+OUTPUT(1,'AL1','abc')
+bar
+OUTPUT(1,'AL2','abc')
+bar
+ENDROUTINE
+ENDMODULE
