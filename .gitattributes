@@ -1,0 +1,6 @@
+# Shell scripts run in WSL and must keep LF line ends even on a Windows checkout
+# (bash rejects CR LF). The oracle harness converts PLANC sources itself, so .PLNC
+# files may carry either ending.
+*.sh    text eol=lf
+*.PLNC  text
+*.md    text
