@@ -1,0 +1,10 @@
+MODULE postfix
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+PROGRAM : main
+  INISTACK stack
+  3 =: a
+  a ++
+  OUTPUT(1,'I4',a)
+ENDROUTINE
+ENDMODULE

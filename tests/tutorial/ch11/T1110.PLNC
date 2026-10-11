@@ -1,0 +1,24 @@
+MODULE somebody
+INTEGER ARRAY : stack(0:300)
+
+ROUTINE VOID,VOID (INTEGER) : fail(code)
+  code ERRETURN
+ENDROUTINE
+
+ROUTINE VOID,VOID : middle
+  OUTPUT(1,'A','middle: before the call$')
+  fail(9)
+  OUTPUT(1,'A','middle: after the call$')
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','main: a routine failed, code') ; OUTPUT(1,'I3',ERRCODE)
+    OUTPUT(1,'A','$')
+  ENDON
+  OUTPUT(1,'A','main: before the call$')
+  middle
+  OUTPUT(1,'A','main: after the call$')
+ENDROUTINE
+ENDMODULE

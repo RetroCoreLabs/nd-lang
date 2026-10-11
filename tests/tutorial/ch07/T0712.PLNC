@@ -1,0 +1,22 @@
+MODULE week
+% Exercise: name the days of the week, and say for each one whether it is a
+% working day.
+TYPE day = ENUMERATION (monday, tuesday, wednesday, thursday, friday, saturday, sunday)
+INTEGER ARRAY : stack(0:300)
+day : d
+INTEGER : working
+PROGRAM : main
+  INISTACK stack
+  0 =: working
+  FOR d IN monday:sunday DO
+    OUTPUT(1,'A','day') ; OUTPUT(1,'I2',d CONVERT INTEGER)
+    IF d IN (saturday, sunday) THEN
+      OUTPUT(1,'A',' free$')
+    ELSE
+      OUTPUT(1,'A',' work$')
+      ++ working
+    ENDIF
+  ENDFOR
+  OUTPUT(1,'I2',working) ; OUTPUT(1,'A',' working days$')
+ENDROUTINE
+ENDMODULE

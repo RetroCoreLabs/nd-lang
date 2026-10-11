@@ -1,0 +1,20 @@
+MODULE toodeep
+INTEGER ARRAY : guard1(1:4) := (11, 22, 33, 44)
+INTEGER ARRAY : stack(0:60)
+INTEGER ARRAY : guard2(1:4) := (55, 66, 77, 88)
+INTEGER : i
+
+ROUTINE VOID,INTEGER (INTEGER) : depth(n)
+  IF n = 0 THEN 0 RETURN ENDIF
+  depth(n - 1) + 1 RETURN
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','5 calls deep:  ') ; OUTPUT(1,'I4',depth(5))
+  OUTPUT(1,'A','$40 calls deep: ') ; OUTPUT(1,'I4',depth(40))
+  OUTPUT(1,'A','$the array after the stack now holds:')
+  FOR i IN guard2 DO OUTPUT(1,'I12',guard2(i)) ENDFOR
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

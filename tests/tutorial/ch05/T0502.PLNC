@@ -1,0 +1,21 @@
+MODULE choose
+INTEGER ARRAY : stack(0:300)
+INTEGER : temp
+PROGRAM : main
+  INISTACK stack
+  17 =: temp
+  IF temp < 0 THEN
+    OUTPUT(1,'A','frost$')
+  ELSIF temp < 15 THEN
+    OUTPUT(1,'A','cold$')
+  ELSIF temp < 25 THEN
+    OUTPUT(1,'A','fine$')
+  ELSE
+    OUTPUT(1,'A','hot$')
+  ENDIF
+  IF temp >< 17 THEN
+    OUTPUT(1,'A','not seventeen$')
+  ENDIF
+  IF temp > 10 AND temp < 20 THEN OUTPUT(1,'A','between ten and twenty$') ENDIF
+ENDROUTINE
+ENDMODULE

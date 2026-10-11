@@ -1,0 +1,26 @@
+MODULE routines
+INTEGER ARRAY : stack(0:300)
+INTEGER : m
+
+ROUTINE VOID,INTEGER (INTEGER, INTEGER) : larger(a, b)
+  IF a > b THEN a RETURN ENDIF
+  b RETURN
+ENDROUTINE
+
+ROUTINE VOID,VOID (INTEGER) : show(n)
+  OUTPUT(1,'I6',n)
+ENDROUTINE
+
+ROUTINE VOID,VOID : newline
+  OUTPUT(1,'A','$')
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  larger(3, 9) =: m
+  show(m)
+  show(larger(m, 20) + 1)
+  show(larger(2, 1) * larger(5, 6))
+  newline
+ENDROUTINE
+ENDMODULE

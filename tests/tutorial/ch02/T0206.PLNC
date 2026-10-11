@@ -1,0 +1,12 @@
+MODULE startval
+INTEGER ARRAY : stack(0:300)
+INTEGER : small := 7, big := 2147483647, toobig := 2147483648, minus := -40
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I12',small)
+  OUTPUT(1,'I12',big)
+  OUTPUT(1,'I12',toobig)
+  OUTPUT(1,'I12',minus)
+  OUTPUT(1,'I12',4294967297)
+ENDROUTINE
+ENDMODULE

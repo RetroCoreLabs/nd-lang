@@ -1,0 +1,15 @@
+MODULE fmtlb
+INTEGER ARRAY : stack(0:300)
+BOOLEAN : yes := TRUE, no := FALSE
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','[') ; OUTPUT(1,'L',yes)   ; OUTPUT(1,'A',']  L of TRUE$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'L',no)    ; OUTPUT(1,'A',']  L of FALSE$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'L1',yes)  ; OUTPUT(1,'A',']  L1$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'L5',yes)  ; OUTPUT(1,'A',']  L5$')
+  72 =: n
+  OUTPUT(1,'A','[') ; OUTPUT(1,'B',n)     ; OUTPUT(1,'A',']  B of 72$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'B1',n)    ; OUTPUT(1,'A',']  B1 of 72$')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,24 @@
+MODULE locals
+INTEGER ARRAY : stack(0:300)
+
+ROUTINE VOID,INTEGER (INTEGER) : factorial(n)
+  IF n <= 1 THEN 1 RETURN ENDIF
+  n * factorial(n - 1) RETURN
+ENDROUTINE
+
+ROUTINE VOID,INTEGER (INTEGER) : sumto(n)
+  INTEGER : i, total         % these two live only while sumto runs
+  0 =: total
+  FOR i IN 1:n DO
+    total + i =: total
+  ENDFOR
+  total RETURN
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I8',factorial(10))
+  OUTPUT(1,'I8',sumto(100))
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

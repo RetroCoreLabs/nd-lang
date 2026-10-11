@@ -1,0 +1,21 @@
+MODULE fmti
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+  1234 =: n
+  OUTPUT(1,'A','[') ; OUTPUT(1,'I8',n)  ; OUTPUT(1,'A',']  I8$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'I4',n)  ; OUTPUT(1,'A',']  I4$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'I',n)   ; OUTPUT(1,'A',']  I$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'I0',n)  ; OUTPUT(1,'A',']  I0$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'I3',n)  ; OUTPUT(1,'A',']  I3, too small$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'I2',n)  ; OUTPUT(1,'A',']  I2, too small$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'I1',n)  ; OUTPUT(1,'A',']  I1, too small$')
+  -15 =: n
+  OUTPUT(1,'A','[') ; OUTPUT(1,'I5',n)  ; OUTPUT(1,'A',']  I5 of -15$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'I3',n)  ; OUTPUT(1,'A',']  I3 of -15$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'I2',n)  ; OUTPUT(1,'A',']  I2 of -15, too small$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'I1',n)  ; OUTPUT(1,'A',']  I1 of -15, too small$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'I',n)   ; OUTPUT(1,'A',']  I of -15$')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,21 @@
+MODULE bothsets
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+TYPE days = day SET
+INTEGER ARRAY : stack(0:300)
+days : early := (mon, tue, wed), middle := (wed, thu), either
+day : d
+PROGRAM : main
+  INISTACK stack
+  early OR middle =: either
+  FOR d IN mon:sun DO
+    OUTPUT(1,'A','day') ; OUTPUT(1,'I2',d CONVERT INTEGER)
+    IF d IN early AND d IN middle THEN
+      OUTPUT(1,'A',' in both$')
+    ELSIF d IN either THEN
+      OUTPUT(1,'A',' in one$')
+    ELSE
+      OUTPUT(1,'A',' in neither$')
+    ENDIF
+  ENDFOR
+ENDROUTINE
+ENDMODULE

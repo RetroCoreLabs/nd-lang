@@ -1,0 +1,8 @@
+MODULE dated
+INTEGER ARRAY : stack(0:300)
+BYTES : built := $DATE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A',built) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

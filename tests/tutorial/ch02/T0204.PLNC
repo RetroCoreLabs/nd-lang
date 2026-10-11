@@ -1,0 +1,10 @@
+MODULE longname
+INTEGER ARRAY : stack(0:300)
+INTEGER : temperature_inside, temperature_outside
+PROGRAM : main
+  INISTACK stack
+  20 =: temperature_inside
+  -5 =: temperature_outside
+  OUTPUT(1,'I4',temperature_inside)
+ENDROUTINE
+ENDMODULE

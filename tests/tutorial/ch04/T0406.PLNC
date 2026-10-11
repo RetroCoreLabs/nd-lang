@@ -1,0 +1,10 @@
+MODULE dollar
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','first$second$')
+  OUTPUT(1,'A','cost: 5$$$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'A6','a$b') ; OUTPUT(1,'A',']$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'I4$',7) ; OUTPUT(1,'A',']$')
+ENDROUTINE
+ENDMODULE

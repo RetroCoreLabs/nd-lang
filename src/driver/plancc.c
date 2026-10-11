@@ -1,7 +1,8 @@
 /*
  * plancc.c - the compiler driver, as far as the compiler goes today.
  *
- *     plancc [-I DIR]... [--target 100|500] SOURCE.PLNC -o OUT.s
+ *     plancc [-I DIR]... [--target 100|500] [--emit c] [--max-illegal-characters N]
+ *            SOURCE.PLNC -o OUT.s
  *
  * Reads one PLANC source, runs the front end on it, turns the result into the
  * intermediate form and that into ND-500 assembly text for nd500-as.
@@ -17,6 +18,12 @@
  *     --target N      what $TARGET-MACHINE gives in the source: 100 or 500 (RM 11180).
  *                     Without it: 500. The code that is written is ND-500 code either
  *                     way; the option only chooses what the source sees.
+ *     --max-illegal-characters N
+ *                     how many ILLEGAL CHARACTER errors in a row are reported before the
+ *                     compiler says nothing more for the rest of the source. Without the
+ *                     option: 4, which is what PLANC-500 G does (probes LEX48, LEX65,
+ *                     LEX66; docs/measurements/lexer-2026-10-11.md). 0: no limit, every
+ *                     message is printed.
  *
  * Every diagnostic of the front end goes to stderr as
  *
@@ -36,6 +43,9 @@
 #include "emit_c.h"
 #include "planc.h"
 #include "planc_lower.h"
+
+/* What PLANC-500 G does: four ILLEGAL CHARACTER errors in a row, then nothing more. */
+#define PLANCC_DEFAULT_MAX_ILLEGAL_CHARACTERS 4
 
 /* Read a whole file. Returns the bytes (to be freed) and sets *len, or NULL. */
 static char *read_file(const char *path, size_t *len)
@@ -120,7 +130,8 @@ static planc_source *find_include(void *user, const char *name)
 
 static void usage(void)
 {
-    fputs("usage: plancc [-I DIR]... [--target 100|500] [--emit c] SOURCE.PLNC -o OUT\n", stderr);
+    fputs("usage: plancc [-I DIR]... [--target 100|500] [--emit c]\n"
+          "              [--max-illegal-characters N] SOURCE.PLNC -o OUT\n", stderr);
 }
 
 int main(int argc, char **argv)
@@ -140,6 +151,9 @@ int main(int argc, char **argv)
 
     memset(&dirs, 0, sizeof dirs);
     memset(&opt, 0, sizeof opt);
+    /* the compiler gives up the way PLANC-500 G does: silence after the fourth ILLEGAL
+     * CHARACTER in a row (decided 2026-10-12; planc.h) */
+    opt.max_chained_illegal_characters = PLANCC_DEFAULT_MAX_ILLEGAL_CHARACTERS;
 
     for (a = 1; a < argc; a++) {
         if (strcmp(argv[a], "-o") == 0) {
@@ -160,6 +174,19 @@ int main(int argc, char **argv)
                 return 1;
             }
             opt.target_machine = atoi(argv[a]);
+        } else if (strcmp(argv[a], "--max-illegal-characters") == 0) {
+            char *end = NULL;
+            long  n;
+            if (++a >= argc) {
+                usage();
+                return 1;
+            }
+            n = strtol(argv[a], &end, 10);
+            if (end == argv[a] || *end != 0 || n < 0 || n > 1000000) {
+                usage();
+                return 1;
+            }
+            opt.max_chained_illegal_characters = (int)n;
         } else if (strcmp(argv[a], "--emit") == 0) {
             /* --emit c: C text for the host (src/be-c); --emit nd500: the default */
             if (++a >= argc || (strcmp(argv[a], "c") != 0 && strcmp(argv[a], "nd500") != 0)) {

@@ -1,0 +1,9 @@
+MODULE user
+IMPORT (INTEGER : nowhere), (ROUTINE VOID,VOID : nobody)
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+  nobody
+  OUTPUT(1,'I4',nowhere)
+ENDROUTINE
+ENDMODULE

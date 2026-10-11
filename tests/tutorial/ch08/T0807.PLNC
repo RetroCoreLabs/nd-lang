@@ -1,0 +1,13 @@
+MODULE fill
+INTEGER ARRAY : stack(0:300)
+BYTES : line(1:12)
+BYTES : two(0:1)
+PROGRAM : main
+  INISTACK stack
+  #- =: line
+  OUTPUT(1,'A',line) ; OUTPUT(1,'A','$')
+  'xy' =: two
+  #h =: two
+  OUTPUT(1,'A',two) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

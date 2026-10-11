@@ -1,0 +1,14 @@
+MODULE outside
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : a(1:3) := (1, 2, 3)
+INTEGER ARRAY : b(1:3) := (10, 20, 30)
+INTEGER : i
+PROGRAM : main
+  INISTACK stack
+  777 =: a(4)
+  888 =: a(0)
+  OUTPUT(1,'A','a:') ; FOR i IN a DO OUTPUT(1,'I5',a(i)) ENDFOR
+  OUTPUT(1,'A','$b:') ; FOR i IN b DO OUTPUT(1,'I5',b(i)) ENDFOR
+  OUTPUT(1,'A','$a(4) reads') ; OUTPUT(1,'I5',a(4)) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

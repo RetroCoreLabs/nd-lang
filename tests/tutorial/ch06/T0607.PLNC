@@ -1,0 +1,10 @@
+MODULE nolabel
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+  0 =: n
+  again : n + 1 =: n
+  IF n < 5 THEN GO again ENDIF
+ENDROUTINE
+ENDMODULE

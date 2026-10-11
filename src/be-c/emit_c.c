@@ -516,16 +516,19 @@ static txt gen(cg *g, const ir_expr *e)
         out(g, "    %s = planc_ixi(%d, %s, %s);\n", r.s, e->size, a.s, b.s);
         return r;
     case IRX_SHIFT:
-        /* X SHA Xn,count: the count is read as a byte with a sign (ND5 5161) */
-        if (e->b->kind == IRX_CONST || is_operand(e->b, 4)) {
+        /* X SHA Xn,count, or X SHL for a logical shift (no_sign): the count is read as
+         * a byte with a sign whatever its size (ND5 5124, 5169), so it is fetched in its
+         * own size and the helper looks at its low byte */
+        if (e->b->kind == IRX_CONST || is_operand(e->b, e->b->size)) {
             a = gen(g, e->a);
-            b = operand(g, e->b, 4);
+            b = operand(g, e->b, e->b->size);
         } else {
             b = gen(g, e->b);
             a = gen(g, e->a);
         }
         r = new_temp(g);
-        out(g, "    %s = planc_sha(%d, %s, %s);\n", r.s, e->size, a.s, b.s);
+        out(g, "    %s = planc_%s(%d, %s, %s);\n", r.s, e->no_sign ? "shl" : "sha", e->size,
+            a.s, b.s);
         return r;
     case IRX_BIT:
     case IRX_REL: {

@@ -703,24 +703,143 @@ static ir_expr *binary(lowerer *lw, const fe_node *at, ir_expr_kind kind, ir_exp
         /* two values that are never negative give one that is used as it is (probe GEN31
          * line 18: "u1 + 1 =: w" is BY1 := u1, BY1 + 1, W1 =: w) */
         e->nonneg = a->nonneg && b->nonneg && size < 4 &&
-                    (kind == IRX_ADD || kind == IRX_MUL || kind == IRX_DIV || kind == IRX_AND ||
-                     kind == IRX_OR || kind == IRX_XOR || kind == IRX_MOD);
+                    (kind == IRX_ADD || kind == IRX_MUL || kind == IRX_AND ||
+                     kind == IRX_OR || kind == IRX_XOR);
         e->is_bool = a->is_bool && b->is_bool &&
                      (kind == IRX_AND || kind == IRX_OR || kind == IRX_XOR);
-        if ((kind == IRX_DIV || kind == IRX_MOD) && size < 4 && (a->nonneg || b->nonneg)) {
-            /* narrow values that are never negative are divided without sign: probe
-             * BE15 has "u1 / 2" as BY2 := u1, BY3 := 2B, W3 UDIV W2,W3,W2 (100 for
-             * u1 = 200, where a byte divide would give -28). One operand with sign
-             * beside one without is not measured. */
-            if (a->nonneg && b->nonneg)
-                e->no_sign = 1;
-            else if ((a->nonneg && a->kind != IRX_CONST) || (b->nonneg && b->kind != IRX_CONST)) {
-                refuse(lw, at, "/ or MOD between a value that is never negative and one "
-                               "that can be");
-                return NULL;
-            }
+    }
+    (void)at;
+    return e;
+}
+
+/* An INTEGER RANGE that is never negative, lies in two bytes and whose highest value
+ * does not fit a halfword WITH sign: (0:65535), (0:40000), (0:32768), (1:65535). */
+static int is_wide_range(const fe_type *t)
+{
+    return t && t->kind == TY_INTEGER && t->has_range && t->range_known && t->lo >= 0 &&
+           t->hi > 32767 && t->hi <= 65535;
+}
+
+/*
+ * "a / b" and "a MOD b" (kind is IRX_DIV or IRX_MOD). `bn` is the node of the divisor.
+ *
+ * Which divide the real compiler takes was measured case by case (probes BE15, HST01,
+ * BE36, BE38, BE39, BE40; the table is in docs/measurements/backend-2026-10-11.md 1.23).
+ * It does not follow from the manual, and it is not what arithmetic would ask for in
+ * every case; this is what PLANC-500 G does:
+ *
+ * 1. The divisor is a data-element or the out-value of a call whose TYPE is a two-byte
+ *    range that does not fit a halfword with sign (is_wide_range): both operands are
+ *    widened to a word and the divide is the word divide WITH sign.
+ *        v1 / v2        H2 := v1; H3 := v2; W2 / W3              (HST01, BE40)
+ *        h1 / v2        H WCONV h1,W2; H3 := v2; W2 / W3         (BE36)
+ *        50000 / v2     H2 := v2; W3 := 50000; W3 / W2           (BE38)
+ *    So 40000 / 0 is 2147483647 there. A divisor of such a type that was worked out
+ *    ("v2 + 1") does not count: it goes by rule 2 (BE38: W2 UDIV W3,W2,W3).
+ * 2. Otherwise the operation is done in the size of the wider operand, a constant taking
+ *    the size of the other operand if it fits there (CP 4.4, as for every operator), and
+ *      a. both operands are never negative and had the SAME size before that (a
+ *         constant that fits counts as the same size): the divide WITHOUT sign,
+ *             u1 / u2   BY2 := u1; BY3 := u2; W3 UDIV W2,W3,W2    (HST01)
+ *             v1 / 7    H1 := v1; H2 := 7B; W2 UDIV W1,W2,W1      (BE36)
+ *             s1 / s2   (two (0:1000)) H loads, UDIV              (BE39)
+ *      b. anything else: the divide WITH sign in that size,
+ *             v1 / u1   BY2 := u1; H3 := v1; H3 / H2             (BE36: 40000 / 200
+ *                                                                 gives 65409)
+ *             u1 / b1   BY2 := u1; BY2 / b1                      (BE36)
+ *             u1 / -3   BY2 := u1; BY2 / -3B                     (BE38)
+ *    The result is used as the wide register without a conversion - it counts as never
+ *    negative - when every operand that is not a constant is never negative (BE36,
+ *    BE38: "W3 =: w" straight after "H3 / H2"); otherwise it is widened by sign.
+ */
+static ir_expr *divide(lowerer *lw, const fe_node *at, ir_expr_kind kind, ir_expr *a,
+                       ir_expr *b, const fe_node *bn)
+{
+    ir_expr *e;
+    int a_const, b_const, a_nn, b_nn, sa, sb, same, size;
+
+    if (!a || !b)
+        return NULL;
+    a_const = a->kind == IRX_CONST;
+    b_const = b->kind == IRX_CONST;
+    if (bn && is_wide_range(bn->type) && !b_const) {
+        switch (b->kind) {
+        case IRX_VAR: case IRX_LOCAL: case IRX_ELEM: case IRX_AT: case IRX_CALL:
+            /* rule 1: measured for a data-element of the module, a parameter, an array
+             * element, a record component, IND(pointer) and the out-value of a call
+             * (BE39, BE40) */
+            e = new_expr(lw, kind, 4);
+            e->a = fit(lw, a, 4);
+            e->b = fit(lw, b, 4);
+            return e;
+        case IRX_ADD: case IRX_SUB: case IRX_MUL: case IRX_DIV: case IRX_MOD: case IRX_AND:
+        case IRX_OR: case IRX_XOR: case IRX_SHIFT:
+            break;                      /* worked out by an operator: rule 2 (BE38, BE39) */
+        default:
+            refuse(lw, at, "/ or MOD by this kind of value of a two-byte range above 32767");
+            return NULL;
         }
     }
+    /* never negative: a narrow value marked so, or a constant from 0 up */
+    a_nn = a_const ? a->value >= 0 : (a->nonneg && a->size < 4);
+    b_nn = b_const ? b->value >= 0 : (b->nonneg && b->size < 4);
+    sa = a_const ? const_size(a->value) : a->size;
+    sb = b_const ? const_size(b->value) : b->size;
+    same = a_const ? (!b_const && sa <= sb) : b_const ? sb <= sa : sa == sb;
+    size = unify(lw, &a, &b);
+    e = new_expr(lw, kind, size);
+    e->a = a;
+    e->b = b;
+    if (size < 4 && !(a_const && b_const)) {
+        if (a_nn && b_nn && same)
+            e->no_sign = 1;                                         /* rule 2a */
+        e->nonneg = (a_const || a_nn) && (b_const || b_nn);
+    }
+    return e;
+}
+
+/*
+ * "a SHIFT b". Measured in probes HST02, HST04, HST05, BE37, BE38, BE39:
+ *
+ * - The shift is done in the size of the wider of the two operands, as for every other
+ *   operator (CP 4.4); a constant takes the size of the other operand if it fits.
+ *       b1 SHIFT n     (INTEGER1, INTEGER)  BY WCONV b1,W1; W2 := n; W SHA W1,BY2
+ *       b1 SHIFT h2    (INTEGER1, INTEGER2) BY HCONV b1,H2; H3 := h2; H SHA H2,BY3
+ *       b1 SHIFT 5                          BY SHA BY2,5B
+ *       300 SHIFT b2                        BY HCONV b2,H2; H3 := 454B; H SHA H3,BY2
+ * - The count is read as a byte with sign whatever its size (ND5 5124, 5169), so it is
+ *   left in its own size here.
+ * - A value that is never negative and is shifted in ITS OWN size is shifted logically
+ *   (SHL, ND5 5107-5124): zeros come in from the top on a right shift.
+ *       u1 SHIFT u2    BY2 := u1; BY SHL BY2,u2
+ *       v1 SHIFT -1    H2 := v1; H SHL H2,-1B          40000 gives 20000
+ *   Widened first, it is shifted with SHA (u1 SHIFT v2: H SHA; u1 SHIFT n: W SHA).
+ * - The result counts as never negative when the value shifted does (W2 =: w with no
+ *   conversion after the shift). For a CONSTANT that is shifted: 1 and 100 in a byte
+ *   are followed by BY WCONV, 200 in a byte is not (BE38) - a constant that does not
+ *   fit its size with sign counts as never negative. The shift itself is SHA for every
+ *   constant.
+ */
+static ir_expr *shift(lowerer *lw, ir_expr *a, ir_expr *b)
+{
+    ir_expr *e;
+    int a_const = a->kind == IRX_CONST, b_const = b->kind == IRX_CONST;
+    int sa, sb, size;
+
+    sa = a_const ? const_size(a->value) : a->size;
+    sb = b_const ? 0 : b->size;
+    size = a_const && b_const ? 4 : sa > sb ? sa : sb;
+    e = new_expr(lw, IRX_SHIFT, size);
+    if (a_const) {
+        e->nonneg = size < 4 && a->value > (size == 1 ? 127 : 32767);
+    } else {
+        e->no_sign = a->nonneg && a->size == size && size < 4;
+        e->nonneg = a->nonneg && size < 4;
+    }
+    e->a = fit(lw, a, size);
+    if (b_const)
+        b->size = 4;
+    e->b = b;
     return e;
 }
 
@@ -2250,20 +2369,14 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
         b = lower_expr(lw, n->kids[1]);
         if (!a || !b)
             return NULL;
-        if (k == IRX_SHIFT) {
-            /* the value is shifted in its own size; the count is a number of its own
-             * (CP 4.2: W SHA Wn,count with the count as a byte) */
-            if (a->kind == IRX_CONST)
-                a->size = 4;
-            e = new_expr(lw, IRX_SHIFT, a->size);
-            e->a = a;
-            e->b = fit(lw, b, 4);
-            return e;
-        }
         if (a->is_bool != b->is_bool) {
             refuse(lw, n, "an operator between a BOOLEAN and a number");
             return NULL;
         }
+        if (k == IRX_SHIFT)
+            return shift(lw, a, b);
+        if (k == IRX_MOD)
+            return divide(lw, n, k, a, b, n->kids[1]);
         return binary(lw, n, k, a, b);
     }
     refuse(lw, n, "this standard routine");
@@ -2366,6 +2479,8 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
             ir_expr *b = lower_expr(lw, n->kids[1]);
             if (!a || !b)
                 return NULL;
+            if (k == IRX_DIV)
+                return divide(lw, n, k, a, b, n->kids[1]);
             return binary(lw, n, k, a, b);
         }
     }

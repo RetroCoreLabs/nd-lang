@@ -1,0 +1,23 @@
+MODULE errors
+INTEGER ARRAY : stack(0:300)
+INTEGER : q
+
+ROUTINE VOID,INTEGER (INTEGER, INTEGER) : share(cakes, people)
+  IF people = 0 THEN 77 ERRETURN ENDIF
+  cakes / people RETURN
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','  (a routine failed, error code') ; OUTPUT(1,'I3',ERRCODE)
+    OUTPUT(1,'A',')')
+  ENDON
+  OUTPUT(1,'A','12 cakes, 4 people:')
+  share(12, 4) =: q
+  OUTPUT(1,'I3',q)
+  OUTPUT(1,'A','$12 cakes, 0 people:')
+  share(12, 0) =: q
+  OUTPUT(1,'A','$the program goes on after the call$')
+ENDROUTINE
+ENDMODULE

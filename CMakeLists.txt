@@ -9,11 +9,10 @@ set(CMAKE_C_STANDARD 99)
 set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_EXTENSIONS OFF)
 
-if(MSVC)
-  add_compile_options(/W4 /WX /D_CRT_SECURE_NO_WARNINGS)
-else()
-  add_compile_options(-Wall -Wextra -Wpedantic -Werror)
-endif()
+# One set of warning flags, for GCC and Clang. On Windows the tool chain of this project
+# family is MinGW GCC (w64devkit) with CMake and Ninja, as in the sibling repository
+# nd500x; no other Windows compiler is supported.
+add_compile_options(-Wall -Wextra -Wpedantic -Werror)
 
 # The front end: one library for the compiler driver, the linter and the language server.
 add_library(plancfe STATIC
@@ -46,6 +45,7 @@ add_executable(planc_unit_tests
   tests/unit/test_macros.c
   tests/unit/test_using.c
   tests/unit/test_types.c
+  tests/unit/test_symbols.c
 )
 target_link_libraries(planc_unit_tests PRIVATE plancfe plancbe500)
 # Where the checked-in test programs are. Passed in by the build so that no path is

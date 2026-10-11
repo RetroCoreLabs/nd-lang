@@ -178,10 +178,10 @@ void fe_keep(planc_result *res, void *block)
  * the lexer's messages are fitted in by their place. */
 static void order_diagnostics(planc_result *res)
 {
-    size_t *key, i, j, parser_key = 0;
-    if (res->ndiags < 2)
+    size_t *key, i, j, parser_key = 0, quiet_key, kept = 0;
+    if (res->ndiags < 2 && !res->quiet)
         return;
-    key = must(malloc(res->ndiags * sizeof *key));
+    key = must(malloc((res->ndiags + 1) * sizeof *key));
     for (i = 0; i < res->ndiags; i++) {
         key[i] = res->ntokens;
         for (j = 0; j < res->ntokens; j++)
@@ -195,6 +195,30 @@ static void order_diagnostics(planc_result *res)
                 key[i] = parser_key;
             parser_key = key[i];
         }
+    }
+    if (res->quiet) {
+        /* The limit on chained ILLEGAL CHARACTER errors was reached (planc.h,
+         * max_chained_illegal_characters): the real compiler prints nothing after the
+         * message that reached it. Taken out: every message made after that moment, and
+         * every message the lexer had already made for text that is read later than the
+         * token that reached the limit. */
+        quiet_key = res->ntokens;
+        for (j = 0; j < res->ntokens; j++)
+            if (res->tokens[j].file == res->quiet_file &&
+                res->tokens[j].offset >= res->quiet_offset) {
+                quiet_key = j;
+                break;
+            }
+        for (i = 0; i < res->ndiags; i++) {
+            if (i >= res->quiet_ndiags || (res->diag_lex[i] && key[i] > quiet_key))
+                continue;
+            res->diags[kept] = res->diags[i];
+            res->diag_file[kept] = res->diag_file[i];
+            res->diag_lex[kept] = res->diag_lex[i];
+            key[kept] = key[i];
+            kept++;
+        }
+        res->ndiags = kept;
     }
     for (i = 1; i < res->ndiags; i++) {
         planc_diag d = res->diags[i];
@@ -211,6 +235,117 @@ static void order_diagnostics(planc_result *res)
     free(key);
 }
 
+/* ---- symbols for the tools ---------------------------------------------------------- */
+
+/* A piece of a source as one line: the parity bit taken off every character, every run of
+ * blanks, tabs and line ends made one blank, none at either end. `first_line`: stop at
+ * the first line end. */
+static const char *source_piece(planc_result *res, uint16_t file, uint32_t offset,
+                                uint32_t length, int first_line)
+{
+    const planc_source *src = file < res->nfiles ? res->files[file] : NULL;
+    char *out;
+    uint32_t i, n = 0;
+    int gap = 0;
+
+    if (!src || offset > src->len)
+        return "";
+    if (length > src->len - offset)
+        length = (uint32_t)(src->len - offset);
+    out = fe_alloc(res, (size_t)length + 1);
+    for (i = 0; i < length; i++) {
+        char c = (char)(src->text[offset + i] & 0x7F);
+        if (first_line && (c == '\r' || c == '\n'))
+            break;
+        if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
+            gap = n > 0;
+            continue;
+        }
+        if (gap)
+            out[n++] = ' ';
+        gap = 0;
+        out[n++] = c;
+    }
+    out[n] = 0;
+    return out;
+}
+
+void fe_symbols_finish(planc_result *res)
+{
+    size_t i, k;
+
+    for (i = 0; i < res->nsymrecs; i++) {
+        fe_symrec *r = &res->symrecs[i];
+        planc_symbol_info *s = &r->info;
+
+        s->file_name = r->info.file < res->nfiles ? res->files[r->info.file]->name : "";
+        if (s->kind == PLANC_SYM_MACRO)
+            s->name = r->sym ? r->sym->name : "";
+        else
+            s->name = source_piece(res, s->file, s->name_offset, s->name_length, 0);
+        if (r->block || s->kind == PLANC_SYM_MACRO)
+            s->type_text = source_piece(res, s->file, s->decl_offset, r->head_length, 0);
+        else if (s->kind == PLANC_SYM_PARAMETER || s->kind == PLANC_SYM_ENUM_VALUE)
+            /* the heading, or the TYPE statement, it stands in: made before it, so its
+             * text is there already */
+            s->type_text = s->parent >= 0 && (size_t)s->parent < i
+                               ? res->symrecs[s->parent].info.type_text : s->name;
+        else
+            /* a TYPE with a body over several lines (a record) is shown by its first
+             * line */
+            s->type_text = source_piece(res, s->file, s->decl_offset, s->decl_length,
+                                        s->kind == PLANC_SYM_TYPE);
+        /* named in an EXPORT of the module it stands in */
+        for (k = 0; k < res->nexports; k++)
+            if (res->exports[k].module >= 0 && res->exports[k].module == s->parent &&
+                s->kind != PLANC_SYM_PARAMETER && strcmp(res->exports[k].key, r->key) == 0) {
+                s->exported = 1;
+                if (!s->alias)
+                    s->alias = res->exports[k].alias;
+            }
+    }
+}
+
+size_t planc_symbol_count(const planc_result *res) { return res->nsymrecs; }
+
+int planc_symbol_get(const planc_result *res, size_t index, planc_symbol_info *out)
+{
+    if (index >= res->nsymrecs)
+        return 0;
+    *out = res->symrecs[index].info;
+    return 1;
+}
+
+long planc_symbol_at(const planc_result *res, uint16_t file, uint32_t offset)
+{
+    size_t i, k;
+
+    for (i = res->nbinds; i > 0; i--) {
+        const fe_bind *b = &res->binds[i - 1];
+        const fe_sym *y = b->sym;
+        if (b->file != file || offset < b->offset || offset >= b->offset + b->length)
+            continue;
+        if (!y) {
+            /* a name in an EXPORT list: the declaration of that name in the same module;
+             * the real one if it was predeclared too */
+            const fe_export *x = b->export_id ? &res->exports[b->export_id - 1] : NULL;
+            long found = -1;
+            for (k = 0; x && k < res->nsymrecs; k++) {
+                const fe_symrec *r = &res->symrecs[k];
+                if (r->info.parent == x->module && r->info.kind != PLANC_SYM_PARAMETER &&
+                    strcmp(r->key, x->key) == 0 && (found < 0 || !r->info.predeclared))
+                    found = (long)k;
+            }
+            return found;
+        }
+        /* a component named alone inside USING stands for the component itself */
+        if (y->kind == SY_USING && y->using_field)
+            y = y->using_field;
+        return y->decl_id ? (long)y->decl_id - 1 : -1;
+    }
+    return -1;
+}
+
 planc_result *planc_analyse(const planc_source *src, const planc_options *opt)
 {
     planc_result *res = must(calloc(1, sizeof *res));
@@ -219,8 +354,10 @@ planc_result *planc_analyse(const planc_source *src, const planc_options *opt)
         res->opt = *opt;
     fe_add_file(res, src);
     fe_lex(res, src, 0, 0);
-    if (!res->opt.lexer_only)
+    if (!res->opt.lexer_only) {
         fe_parse(res);
+        fe_symbols_finish(res);
+    }
     order_diagnostics(res);
     return res;
 }
@@ -265,6 +402,9 @@ void planc_free(planc_result *res)
         planc_source_free((planc_source *)res->files[i]);
     for (i = 0; i < res->nkept; i++)
         free(res->kept[i]);
+    free(res->symrecs);
+    free(res->binds);
+    free(res->exports);
     free(res->data);
     free(res->files);
     free(res->kept);

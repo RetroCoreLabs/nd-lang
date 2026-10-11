@@ -1,0 +1,25 @@
+MODULE changing
+INTEGER ARRAY : stack(0:300)
+INTEGER : w
+INTEGER1 : b
+INTEGER2 : h
+TYPE colour = ENUMERATION (red, amber, green)
+colour : c
+PROGRAM : main
+  INISTACK stack
+  1000 =: w
+  w CONVERT INTEGER1 =: b
+  w CONVERT INTEGER2 =: h
+  OUTPUT(1,'I6',b) ; OUTPUT(1,'I6',h)
+  -3 =: b
+  b CONVERT INTEGER =: w
+  OUTPUT(1,'I6',w)
+  green =: c
+  c CONVERT INTEGER =: w
+  OUTPUT(1,'I6',w)
+  1 =: w
+  w FORCE colour =: c
+  IF c = amber THEN OUTPUT(1,'A','  number 1 is amber') ENDIF
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

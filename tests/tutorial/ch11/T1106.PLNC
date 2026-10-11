@@ -1,0 +1,12 @@
+MODULE fatal
+INTEGER ARRAY : stack(0:300)
+INTEGER : age
+
+PROGRAM : main
+  INISTACK stack
+  -4 =: age
+  OUTPUT(1,'A','before the ASSERT$')
+  ASSERT age >= 0
+  OUTPUT(1,'A','after the ASSERT$')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,31 @@
+MODULE digits
+% Exercise: add up the digits in a text. A character that is no digit makes
+% the routine fail; the caller counts the failures and carries on.
+INTEGER ARRAY : stack(0:300)
+BYTES : t := '4a71?9'
+INTEGER : i, sum, bad, d
+
+ROUTINE VOID,INTEGER (INTEGER) : digit(ch)
+  IF ch < #0 OR ch > #9 THEN ch ERRETURN ENDIF
+  ch - #0 RETURN
+ENDROUTINE
+
+PROGRAM : main
+  LABEL : next
+  INISTACK stack
+  ON ROUTINEERROR DO
+    ++ bad
+    OUTPUT(1,'A','no digit: character number') ; OUTPUT(1,'I4',ERRCODE)
+    OUTPUT(1,'A','$')
+    GO next
+  ENDON
+  0 =: sum ; 0 =: bad
+  FOR i IN t DO
+    digit(t(i)) =: d
+    sum + d =: sum
+    next : ;
+  ENDFOR
+  OUTPUT(1,'A','sum') ; OUTPUT(1,'I4',sum)
+  OUTPUT(1,'A',', not digits') ; OUTPUT(1,'I2',bad) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

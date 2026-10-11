@@ -1,0 +1,32 @@
+MODULE macros
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+
+$MACRO say (text)
+  OUTPUT(1,'A',"text")
+  OUTPUT(1,'A','$')
+$ENDMACRO
+
+$MACRO show (title, value)
+  OUTPUT(1,'A',"title")
+  OUTPUT(1,'I6',"value")
+  OUTPUT(1,'A','$')
+$ENDMACRO
+
+$MACRO square (x)
+(("x") * ("x")) $ENDMACRO
+
+$MACRO limit
+100 $ENDMACRO
+
+PROGRAM : main
+  INISTACK stack
+  say('macros work')
+  7 =: a
+  show('a is', a)
+  show('a + 1 squared is', "square(a + 1)")
+  square(3) + limit =: b
+  show('b is', b)
+  say("'a comma, and a parenthesis )'")
+ENDROUTINE
+ENDMODULE

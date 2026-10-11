@@ -226,6 +226,15 @@ typedef struct {
      * file. May be NULL: every $INCLUDE is then an error. */
     planc_source *(*include)(void *user, const char *name);
     void *include_user;
+    /* How many ILLEGAL CHARACTER errors in a row are reported; 0 = no limit. "In a row":
+     * with no statement between them that was read without an error. When the limit is
+     * reached, nothing more is reported for the rest of the source - no error and no
+     * warning. PLANC-500 G does this after the fourth (probes LEX48, LEX65, LEX66; five
+     * such errors with good statements between them are all reported, probe LEX69:
+     * docs/measurements/lexer-2026-10-11.md). The compiler driver sets 4; a linter or an
+     * editor leaves it 0 and sees every message. The count is kept by the parser: with
+     * lexer_only the option does nothing. */
+    int max_chained_illegal_characters;
 } planc_options;
 
 /* Runs every phase that exists so far on the source. Today: reader, lexer, parser + binder.
@@ -246,6 +255,65 @@ typedef struct {
 
 size_t planc_data_count(const planc_result *res);
 int    planc_data_get(const planc_result *res, size_t index, planc_data_info *out);
+
+/* ---- symbols ----------------------------------------------------------------------- */
+
+/* What the declarations of a source are, for an editor: the outline, hover, go to
+ * definition. Specified in docs/tools/needed-from-front-end.md. Everything handed out is
+ * owned by the result and freed by planc_free. With lexer_only there are no symbols. */
+typedef enum {
+    PLANC_SYM_MODULE, PLANC_SYM_ROUTINE, PLANC_SYM_PROGRAM, PLANC_SYM_DATA,
+    PLANC_SYM_CONSTANT, PLANC_SYM_TYPE, PLANC_SYM_PARAMETER, PLANC_SYM_FIELD,
+    PLANC_SYM_LABEL, PLANC_SYM_ENUM_VALUE, PLANC_SYM_MACRO
+} planc_symbol_kind;
+
+typedef struct {
+    planc_symbol_kind kind;
+    const char *name;        /* as written in the declaration: not upper-cased, not cut
+                                to ten characters. A MACRO: upper case, cut to ten (the
+                                name is read out of the $MACRO line, not from a token)   */
+    const char *alias;       /* the ALIAS text - of the declaration, or of the EXPORT that
+                                names it - or NULL                                       */
+    const char *type_text;   /* the declaration without its body, as source text on one
+                                line, for hover: "ROUTINE VOID,INTEGER (INTEGER) : f(n)",
+                                "INTEGER ARRAY : stack(0:200)". A parameter and an
+                                enumeration value: the heading or the TYPE statement
+                                they stand in                                            */
+    const char *file_name;   /* name of the source the declaration is in (as
+                                planc_diag.file)                                         */
+    uint16_t    file;        /* as planc_token.file                                      */
+    /* The name inside its declaration. A MACRO: the $MACRO command. */
+    uint32_t    name_offset, name_length, name_line, name_column;
+    /* The whole declaration: the statement it stands in. For a module, routine or
+     * program with a body: from the first token of the heading to the end of ENDMODULE /
+     * ENDROUTINE; length is 0 if the end is missing. A parameter and an enumeration
+     * value: the name alone. */
+    uint32_t    decl_offset, decl_length, decl_line, decl_column;
+    long        parent;      /* index of the module, routine or TYPE it is declared in
+                                (a component of a record type that has a name, a value
+                                of an enumeration type that has a name: that TYPE), or
+                                -1 at the outer level                                    */
+    int         predeclared; /* 1: this entry is a "?" predeclaration                    */
+    int         imported;    /* 1: declared by IMPORT                                    */
+    int         exported;    /* 1: named in an EXPORT of its module                      */
+    int         from_macro;  /* 1: the declaration was made by the text of a macro call.
+                                `file` is then no source file; file_name is the name of
+                                the file the call stands in, the lines and columns are
+                                those of the CALL, and the offsets are places in the
+                                text the call stands for, not in a source file           */
+} planc_symbol_info;
+
+/* Every declaration that was compiled (not the ones in text skipped by $IF), in the
+ * order the compiler read them. */
+size_t planc_symbol_count(const planc_result *res);
+int    planc_symbol_get(const planc_result *res, size_t index, planc_symbol_info *out);
+
+/* The declaration the name at this place is bound to: the index for planc_symbol_get,
+ * or -1 if there is no name there or it is bound to nothing that has a declaration in
+ * the source (a standard routine, a name that is not declared). `file` and `offset` are
+ * as in planc_token. At the name inside a declaration the answer is that declaration; a
+ * name that was predeclared with "?" gives its real declaration once that has come. */
+long planc_symbol_at(const planc_result *res, uint16_t file, uint32_t offset);
 
 const char *planc_keyword_name(planc_keyword kw);
 const char *planc_op_name(planc_op op);

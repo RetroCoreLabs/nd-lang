@@ -1,0 +1,16 @@
+MODULE numbers
+INTEGER ARRAY : stack(0:300)
+INTEGER : apples, pears
+PROGRAM : main
+  INISTACK stack
+  12 =: apples
+  30 =: pears
+  OUTPUT(1,'A','apples ')
+  OUTPUT(1,'I4',apples)
+  OUTPUT(1,'A','$pears  ')
+  OUTPUT(1,'I4',pears)
+  OUTPUT(1,'A','$both   ')
+  OUTPUT(1,'I4',apples + pears)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,19 @@
+MODULE collatz
+% Exercise: start at 27; halve an even number, treble an odd one and add 1.
+% How many steps until 1, and how high does it climb?
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, steps, top
+PROGRAM : main
+  INISTACK stack
+  27 =: n =: top
+  0 =: steps
+  DO
+    WHILE n >< 1
+    IF n MOD 2 = 0 THEN n / 2 =: n ELSE 3 * n + 1 =: n ENDIF
+    IF n > top THEN n =: top ENDIF
+    ++ steps
+  ENDDO
+  OUTPUT(1,'I4',steps) ; OUTPUT(1,'A',' steps, highest value') ; OUTPUT(1,'I5',top)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

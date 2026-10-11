@@ -1,0 +1,18 @@
+MODULE wraps
+INTEGER ARRAY : stack(0:300)
+INTEGER : big, zero, n
+
+PROGRAM : main
+  INISTACK stack
+  ON OVERFLOW DO
+    OUTPUT(1,'A','  OVERFLOW handler$')
+  ENDON
+  2147483647 =: big
+  0 =: zero
+  big + 1 =: n
+  OUTPUT(1,'A','largest + 1 =') ; OUTPUT(1,'I12',n)
+  big / zero =: n
+  OUTPUT(1,'A','$largest / 0 =') ; OUTPUT(1,'I12',n)
+  OUTPUT(1,'A','$the handler never ran$')
+ENDROUTINE
+ENDMODULE

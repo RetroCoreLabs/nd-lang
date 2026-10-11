@@ -1,0 +1,18 @@
+MODULE toolate
+INTEGER ARRAY : stack(0:300)
+
+ROUTINE VOID,VOID (INTEGER) : fail(code)
+  code ERRETURN
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','before the call$')
+  fail(4)
+  OUTPUT(1,'A','after the call$')
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','handler, code') ; OUTPUT(1,'I3',ERRCODE) ; OUTPUT(1,'A','$')
+  ENDON
+  OUTPUT(1,'A','end$')
+ENDROUTINE
+ENDMODULE

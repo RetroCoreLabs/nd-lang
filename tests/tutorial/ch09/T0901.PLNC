@@ -1,0 +1,25 @@
+MODULE people
+TYPE person = RECORD
+  BYTES : pname(1:8)
+  INTEGER : born
+  BOOLEAN : member
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+person : p1, p2
+PROGRAM : main
+  INISTACK stack
+  'Kari    ' =: p1.pname
+  1962 =: p1.born
+  TRUE =: p1.member
+  p1 =: p2                   % the whole record is copied
+  'Ola     ' =: p2.pname
+  p2.born + 3 =: p2.born
+  OUTPUT(1,'A',p1.pname) ; OUTPUT(1,'I5',p1.born) ; OUTPUT(1,'L1',p1.member)
+  OUTPUT(1,'A','$')
+  OUTPUT(1,'A',p2.pname) ; OUTPUT(1,'I5',p2.born) ; OUTPUT(1,'L1',p2.member)
+  OUTPUT(1,'A','$bytes in a person:') ; OUTPUT(1,'I3',SIZE(person)) ; OUTPUT(1,'A','$')
+  IF p1 = p2 THEN OUTPUT(1,'A','the same$') ELSE OUTPUT(1,'A','not the same$') ENDIF
+  p1 =: p2
+  IF p1 = p2 THEN OUTPUT(1,'A','the same$') ELSE OUTPUT(1,'A','not the same$') ENDIF
+ENDROUTINE
+ENDMODULE

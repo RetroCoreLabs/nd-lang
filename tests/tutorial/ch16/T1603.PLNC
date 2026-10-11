@@ -1,0 +1,17 @@
+MODULE moncall
+INTEGER ARRAY : stack(0:300)
+INTEGER : terminal := 1, ch
+BYTES : msg := 'sent with OutMessage'
+PROGRAM : main
+  INISTACK stack
+  FOR ch IN #A:#E DO
+    MONITOR_CALL(2B, terminal, ch)            % monitor call 2: send one character
+  ENDFOR
+  MONITOR_CALL('OutByte', terminal, #!)       % the same call, by its name
+  MONITOR_CALL(2B, terminal, 15B)
+  MONITOR_CALL(2B, terminal, 12B)             % carriage return, line feed
+  MONITOR_CALL('OutMessage', msg)
+  MONITOR_CALL(0B)                            % monitor call 0: leave the program
+  OUTPUT(1,'A','this line is never printed$')
+ENDROUTINE
+ENDMODULE

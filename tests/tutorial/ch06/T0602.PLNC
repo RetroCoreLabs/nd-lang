@@ -1,0 +1,24 @@
+MODULE forloop
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, n, sum
+PROGRAM : main
+  INISTACK stack
+  0 =: sum
+  FOR i IN 1:10 DO
+    sum + i =: sum
+  ENDFOR
+  OUTPUT(1,'A','sum of 1 to 10:') ; OUTPUT(1,'I4',sum)
+  OUTPUT(1,'A','$i after the loop:') ; OUTPUT(1,'I4',i)
+  4 =: n
+  OUTPUT(1,'A','$n to n+3:')
+  FOR i IN n:n+3 DO
+    OUTPUT(1,'I3',i)
+    100 =: n                 % changing n now does not change the loop
+  ENDFOR
+  OUTPUT(1,'A','$5 to 1:')
+  FOR i IN 5:1 DO
+    OUTPUT(1,'I3',i)
+  ENDFOR
+  OUTPUT(1,'A',' (nothing: the range is empty)$')
+ENDROUTINE
+ENDMODULE

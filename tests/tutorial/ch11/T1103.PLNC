@@ -1,0 +1,47 @@
+MODULE wayout
+INTEGER ARRAY : stack(0:300)
+
+ROUTINE VOID,VOID (INTEGER) : fail(code)
+  IF code = 0 THEN RETURN ENDIF
+  code ERRETURN
+ENDROUTINE
+
+ROUTINE VOID,VOID (INTEGER) : careful(code)
+  LABEL : giveup
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A',' careful: error') ; OUTPUT(1,'I3',ERRCODE)
+    GO giveup
+  ENDON
+  fail(code)
+  OUTPUT(1,'A',' careful: all went well$')
+  RETURN
+  giveup : OUTPUT(1,'A',', gave up$')
+ENDROUTINE
+
+ROUTINE VOID,VOID (INTEGER) : passon(code)
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A',' passon: error') ; OUTPUT(1,'I3',ERRCODE)
+    OUTPUT(1,'A',', sent up as') ; OUTPUT(1,'I4',ERRCODE + 100) ; OUTPUT(1,'A','$')
+    ERRCODE + 100 ERRETURN
+  ENDON
+  fail(code)
+  OUTPUT(1,'A',' passon: all went well$')
+ENDROUTINE
+
+ROUTINE VOID,VOID (INTEGER) : blind(code)
+  fail(code)
+  OUTPUT(1,'A',' blind: all went well$')
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A',' main: error') ; OUTPUT(1,'I4',ERRCODE) ; OUTPUT(1,'A','$')
+  ENDON
+  careful(0)
+  careful(5)
+  passon(6)
+  blind(0)
+  blind(7)
+ENDROUTINE
+ENDMODULE

@@ -205,10 +205,16 @@ static void initialize_says_what_the_server_can_do(void)
     }
     types = json_get(json_get(sem, "legend"), "tokenModifiers");
     CHECK(types != NULL && types->type == JSON_ARRAY && types->count == 0);
-    /* What waits for the front end is not offered. */
-    CHECK(json_get(caps, "hoverProvider") == NULL);
-    CHECK(json_get(caps, "definitionProvider") == NULL);
-    CHECK(json_get(caps, "documentSymbolProvider") == NULL);
+    /* Hover, go to definition and the outline are offered. */
+    CHECK(json_get(caps, "hoverProvider") != NULL &&
+          json_get(caps, "hoverProvider")->type == JSON_BOOL &&
+          json_get(caps, "hoverProvider")->boolean == 1);
+    CHECK(json_get(caps, "definitionProvider") != NULL &&
+          json_get(caps, "definitionProvider")->type == JSON_BOOL &&
+          json_get(caps, "definitionProvider")->boolean == 1);
+    CHECK(json_get(caps, "documentSymbolProvider") != NULL &&
+          json_get(caps, "documentSymbolProvider")->type == JSON_BOOL &&
+          json_get(caps, "documentSymbolProvider")->boolean == 1);
     CHECK_STR(json_str(json_get(json_get(json_get(v, "result"), "serverInfo"), "name")),
               "planc-lsp");
     json_free(v);
@@ -808,38 +814,344 @@ static void unknown_methods(void)
     lsp_server_free(s);
 }
 
-/* Hover, go to definition and the outline need symbols from the front end. Until
- * planc.h hands them out, each is answered "not available". */
-static void features_that_wait_for_the_front_end(void)
+/* ---- hover, go to definition, the outline ------------------------------------------ */
+
+static const char SYMBOLS_URI[] = "file:///work/SYM.PLNC";
+static const char SYMBOLS_TEXT[] =
+    "MODULE demo\n"                                     /* line 0 */
+    "EXPORT bump\n"                                     /* 1 */
+    "TYPE node = RECORD\n"                              /* 2 */
+    "  INTEGER : num\n"                                 /* 3 */
+    "ENDRECORD\n"                                       /* 4 */
+    "CONSTANT limit = 10\n"                             /* 5 */
+    "INTEGER ARRAY : stack(0:200)\n"                    /* 6 */
+    "INTEGER : counter\n"                               /* 7 */
+    "node : n1\n"                                       /* 8 */
+    "ROUTINE VOID,INTEGER (INTEGER) : bump(step)\n"     /* 9 */
+    "  INTEGER : loc\n"                                 /* 10 */
+    "  counter + step =: loc\n"                         /* 11 */
+    "  loc =: n1.num\n"                                 /* 12 */
+    "  loc RETURN\n"                                    /* 13 */
+    "ENDROUTINE\n"                                      /* 14 */
+    "PROGRAM : main\n"                                  /* 15 */
+    "INISTACK stack\n"                                  /* 16 */
+    "bump(limit) =: counter\n"                          /* 17 */
+    "ENDROUTINE\n"                                      /* 18 */
+    "ENDMODULE\n";                                      /* 19 */
+
+/* Sends a request with a position and gives the answer (to be freed). */
+static json_value *ask_at(lsp_server *s, lsp_out *out, const char *method, const char *uri,
+                          long line, long character)
 {
-    static const char *const methods[] = {
-        "textDocument/hover", "textDocument/definition", "textDocument/documentSymbol", NULL
-    };
-    lsp_out     out;
-    lsp_server *s = started(&out);
-    int         i;
+    char message[600];
+
+    snprintf(message, sizeof message,
+             "{\"jsonrpc\":\"2.0\",\"id\":7,\"method\":\"%s\",\"params\":{\"textDocument\":"
+             "{\"uri\":\"%s\"},\"position\":{\"line\":%ld,\"character\":%ld}}}",
+             method, uri, line, character);
+    send(s, message, out);
+    CHECK_INT(out->n, 1);
+    return answer(out, 0);
+}
+
+static lsp_server *started_with_symbols(lsp_out *out)
+{
+    lsp_server *s = started(out);
+    char       *m;
+
+    if (s == NULL)
+        return NULL;
+    m = document_message(1, SYMBOLS_URI, 1, SYMBOLS_TEXT);
+    send(s, m, out);
+    free(m);
+    return s;
+}
+
+/* The four numbers of a range. */
+static void check_range(const json_value *range, long l0, long c0, long l1, long c1)
+{
+    CHECK_INT(num(json_get(range, "start"), "line"), l0);
+    CHECK_INT(num(json_get(range, "start"), "character"), c0);
+    CHECK_INT(num(json_get(range, "end"), "line"), l1);
+    CHECK_INT(num(json_get(range, "end"), "character"), c1);
+}
+
+static void hover_shows_the_declaration(void)
+{
+    lsp_out           out;
+    lsp_server       *s = started_with_symbols(&out);
+    json_value       *v;
+    const json_value *contents;
 
     if (s == NULL)
         return;
-    for (i = 0; methods[i] != NULL; i++) {
-        char        message[400];
-        json_value *v;
-        const char *text;
+    /* "counter" in "counter + step =: loc" */
+    v = ask_at(s, &out, "textDocument/hover", SYMBOLS_URI, 11, 4);
+    CHECK_INT(error_code(v), 0);
+    contents = json_get(json_get(v, "result"), "contents");
+    CHECK_STR(json_str(json_get(contents, "kind")), "plaintext");
+    CHECK_STR(json_str(json_get(contents, "value")), "INTEGER : counter");
+    json_free(v);
+    /* "step": a parameter, shown with the heading it stands in */
+    v = ask_at(s, &out, "textDocument/hover", SYMBOLS_URI, 11, 12);
+    CHECK_STR(json_str(json_get(json_get(json_get(v, "result"), "contents"), "value")),
+              "ROUTINE VOID,INTEGER (INTEGER) : bump(step)\nparameter step");
+    json_free(v);
+    /* "bump" where it is called: the heading, and that it is exported */
+    v = ask_at(s, &out, "textDocument/hover", SYMBOLS_URI, 17, 1);
+    CHECK_STR(json_str(json_get(json_get(json_get(v, "result"), "contents"), "value")),
+              "ROUTINE VOID,INTEGER (INTEGER) : bump(step)\nexported");
+    json_free(v);
+    /* "num" after the point: the component */
+    v = ask_at(s, &out, "textDocument/hover", SYMBOLS_URI, 12, 12);
+    CHECK_STR(json_str(json_get(json_get(json_get(v, "result"), "contents"), "value")),
+              "INTEGER : num");
+    json_free(v);
+    /* a type name where it is used: its first line */
+    v = ask_at(s, &out, "textDocument/hover", SYMBOLS_URI, 8, 1);
+    CHECK_STR(json_str(json_get(json_get(json_get(v, "result"), "contents"), "value")),
+              "TYPE node = RECORD");
+    json_free(v);
+    /* a standard routine, a blank, a place outside the text: null */
+    v = ask_at(s, &out, "textDocument/hover", SYMBOLS_URI, 16, 2);
+    CHECK_INT(error_code(v), 0);
+    CHECK(json_get(v, "result") != NULL && json_get(v, "result")->type == JSON_NULL);
+    json_free(v);
+    v = ask_at(s, &out, "textDocument/hover", SYMBOLS_URI, 11, 9);
+    CHECK(json_get(v, "result") != NULL && json_get(v, "result")->type == JSON_NULL);
+    json_free(v);
+    v = ask_at(s, &out, "textDocument/hover", SYMBOLS_URI, 900, 0);
+    CHECK(json_get(v, "result") != NULL && json_get(v, "result")->type == JSON_NULL);
+    json_free(v);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
 
-        snprintf(message, sizeof message,
-                 "{\"jsonrpc\":\"2.0\",\"id\":%d,\"method\":\"%s\",\"params\":{\"textDocument\":"
-                 "{\"uri\":\"file:///x\"},\"position\":{\"line\":0,\"character\":0}}}",
-                 100 + i, methods[i]);
-        send(s, message, &out);
-        CHECK_INT(out.n, 1);
-        v = answer(&out, 0);
-        CHECK_INT(error_code(v), -32601);
-        CHECK_INT(num(v, "id"), 100 + i);
-        text = json_str(json_get(json_get(v, "error"), "message"));
-        CHECK(text != NULL && strstr(text, methods[i]) != NULL &&
-              strstr(text, "is not available") != NULL);
+static void definition_goes_to_the_name(void)
+{
+    lsp_out     out;
+    lsp_server *s = started_with_symbols(&out);
+    json_value *v;
+
+    if (s == NULL)
+        return;
+    /* "loc" in "loc =: n1.num" -> "INTEGER : loc" on line 10, columns 12 to 15 */
+    v = ask_at(s, &out, "textDocument/definition", SYMBOLS_URI, 12, 3);
+    CHECK_INT(error_code(v), 0);
+    CHECK_STR(json_str(json_get(json_get(v, "result"), "uri")), SYMBOLS_URI);
+    check_range(json_get(json_get(v, "result"), "range"), 10, 12, 10, 15);
+    json_free(v);
+    /* "bump" in the EXPORT list, which stands before the routine */
+    v = ask_at(s, &out, "textDocument/definition", SYMBOLS_URI, 1, 8);
+    check_range(json_get(json_get(v, "result"), "range"), 9, 33, 9, 37);
+    json_free(v);
+    /* "limit" in the call -> the CONSTANT */
+    v = ask_at(s, &out, "textDocument/definition", SYMBOLS_URI, 17, 6);
+    check_range(json_get(json_get(v, "result"), "range"), 5, 9, 5, 14);
+    json_free(v);
+    /* the name inside its own declaration is its own definition */
+    v = ask_at(s, &out, "textDocument/definition", SYMBOLS_URI, 7, 11);
+    check_range(json_get(json_get(v, "result"), "range"), 7, 10, 7, 17);
+    json_free(v);
+    /* nothing declared there */
+    v = ask_at(s, &out, "textDocument/definition", SYMBOLS_URI, 16, 2);
+    CHECK_INT(error_code(v), 0);
+    CHECK(json_get(v, "result") != NULL && json_get(v, "result")->type == JSON_NULL);
+    json_free(v);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+/* A name declared in an included file: the answer names that file. INCMAIN.PLNC has
+ * "$INCLUDE (lib)tdefs", found through includePaths, and stores into "fromdefs", which
+ * TDEFS.SYMB declares on its first line. */
+static void definition_in_an_included_file(void)
+{
+    static const char want[] = "/tools/data/inc/TDEFS.SYMB";
+    lsp_out     out;
+    lsp_server *s = lsp_server_new();
+    char        uri[1100], path[1100], dir[1100];
+    char       *text, *m;
+    size_t      len = 0;
+    json_value *v;
+    const char *got;
+    sbuf        b;
+
+    lsp_out_init(&out);
+    CHECK(s != NULL);
+    if (s == NULL)
+        return;
+    snprintf(dir, sizeof dir, "%s/tools/data/inc", TOOLS_TEST_DATA_DIR);
+    sbuf_init(&b);
+    sbuf_adds(&b, "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":"
+                  "{\"processId\":null,\"rootUri\":null,\"capabilities\":{},"
+                  "\"initializationOptions\":{\"includePaths\":[");
+    json_write_cstring(&b, dir);
+    sbuf_adds(&b, "]}}}");
+    send(s, b.data, &out);
+    sbuf_free(&b);
+    snprintf(path, sizeof path, "%s/tools/data/INCMAIN.PLNC", TOOLS_TEST_DATA_DIR);
+    snprintf(uri, sizeof uri, "file://%s/tools/data/INCMAIN.PLNC", TOOLS_TEST_DATA_DIR);
+    text = tool_read_file(path, &len);
+    CHECK(text != NULL);
+    if (text != NULL) {
+        m = document_message(1, uri, 1, text);
+        send(s, m, &out);
+        free(m);
+        /* line 5 is "1 =: fromdefs" */
+        v = ask_at(s, &out, "textDocument/definition", uri, 5, 6);
+        CHECK_INT(error_code(v), 0);
+        got = json_str(json_get(json_get(v, "result"), "uri"));
+        CHECK(got != NULL && strncmp(got, "file:///", 8) == 0 &&
+              strlen(got) > strlen(want) &&
+              strcmp(got + strlen(got) - strlen(want), want) == 0);
+        check_range(json_get(json_get(v, "result"), "range"), 0, 10, 0, 18);
         json_free(v);
+        /* and hover says where it is */
+        v = ask_at(s, &out, "textDocument/hover", uri, 5, 6);
+        got = json_str(json_get(json_get(json_get(v, "result"), "contents"), "value"));
+        CHECK(got != NULL && strncmp(got, "INTEGER : fromdefs\n", 19) == 0 &&
+              strstr(got, "TDEFS.SYMB:1") != NULL);
+        json_free(v);
+        free(text);
     }
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+/* One entry of an outline list by name, or NULL. */
+static const json_value *outline_entry(const json_value *list, const char *name)
+{
+    size_t i;
+
+    if (list == NULL || list->type != JSON_ARRAY)
+        return NULL;
+    for (i = 0; i < list->count; i++) {
+        const char *n = json_str(json_get(list->items[i], "name"));
+        if (n != NULL && strcmp(n, name) == 0)
+            return list->items[i];
+    }
+    return NULL;
+}
+
+static void outline_is_a_tree(void)
+{
+    lsp_out           out;
+    lsp_server       *s = started_with_symbols(&out);
+    json_value       *v;
+    const json_value *top, *module, *kids, *bump, *node, *e;
+    char              message[300];
+
+    if (s == NULL)
+        return;
+    snprintf(message, sizeof message,
+             "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"textDocument/documentSymbol\","
+             "\"params\":{\"textDocument\":{\"uri\":\"%s\"}}}", SYMBOLS_URI);
+    send(s, message, &out);
+    CHECK_INT(out.n, 1);
+    v = answer(&out, 0);
+    CHECK_INT(error_code(v), 0);
+    top = json_get(v, "result");
+    CHECK(top != NULL && top->type == JSON_ARRAY && top->count == 1);
+    module = outline_entry(top, "demo");
+    CHECK(module != NULL);
+    CHECK_INT(num(module, "kind"), 2);
+    CHECK_STR(json_str(json_get(module, "detail")), "MODULE demo");
+    check_range(json_get(module, "range"), 0, 0, 19, 9);
+    check_range(json_get(module, "selectionRange"), 0, 7, 0, 11);
+    kids = json_get(module, "children");
+    /* node, limit, stack, counter, n1, bump, main */
+    CHECK(kids != NULL && kids->type == JSON_ARRAY && kids->count == 7);
+
+    bump = outline_entry(kids, "bump");
+    CHECK(bump != NULL);
+    CHECK_INT(num(bump, "kind"), 12);
+    CHECK_STR(json_str(json_get(bump, "detail")), "ROUTINE VOID,INTEGER (INTEGER) : bump(step)");
+    check_range(json_get(bump, "range"), 9, 0, 14, 10);
+    check_range(json_get(bump, "selectionRange"), 9, 33, 9, 37);
+    /* its local is under it; its parameter is not a line of the outline */
+    e = json_get(bump, "children");
+    CHECK(e != NULL && e->type == JSON_ARRAY && e->count == 1);
+    CHECK(outline_entry(e, "loc") != NULL && outline_entry(e, "step") == NULL);
+    CHECK_INT(num(outline_entry(e, "loc"), "kind"), 13);
+
+    node = outline_entry(kids, "node");
+    CHECK(node != NULL);
+    CHECK_INT(num(node, "kind"), 23);
+    check_range(json_get(node, "range"), 2, 0, 4, 9);
+    e = json_get(node, "children");
+    CHECK(e != NULL && e->type == JSON_ARRAY && e->count == 1);
+    CHECK_INT(num(outline_entry(e, "num"), "kind"), 8);
+
+    CHECK_INT(num(outline_entry(kids, "limit"), "kind"), 14);
+    CHECK_INT(num(outline_entry(kids, "main"), "kind"), 12);
+    check_range(json_get(outline_entry(kids, "main"), "range"), 15, 0, 18, 10);
+    check_range(json_get(outline_entry(kids, "stack"), "range"), 6, 0, 6, 28);
+    json_free(v);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+/* A routine without its ENDROUTINE still has a line: its range ends with its name. */
+static void outline_of_a_broken_source(void)
+{
+    lsp_out           out;
+    lsp_server       *s = started(&out);
+    json_value       *v;
+    const json_value *module, *r1;
+    char             *m;
+
+    if (s == NULL)
+        return;
+    m = document_message(1, "file:///work/BRK.PLNC", 1,
+                         "MODULE brk\nROUTINE VOID,VOID : r1\n  1 =: ok\n");
+    send(s, m, &out);
+    free(m);
+    send(s, "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"textDocument/documentSymbol\","
+            "\"params\":{\"textDocument\":{\"uri\":\"file:///work/BRK.PLNC\"}}}", &out);
+    v = answer(&out, 0);
+    CHECK_INT(error_code(v), 0);
+    module = outline_entry(json_get(v, "result"), "brk");
+    CHECK(module != NULL);
+    check_range(json_get(module, "range"), 0, 0, 0, 10);
+    r1 = outline_entry(json_get(module, "children"), "r1");
+    CHECK(r1 != NULL);
+    check_range(json_get(r1, "range"), 1, 0, 1, 22);
+    check_range(json_get(r1, "selectionRange"), 1, 20, 1, 22);
+    json_free(v);
+    lsp_out_free(&out);
+    lsp_server_free(s);
+}
+
+/* What cannot be answered: no uri, a document that is not open, no position. */
+static void symbol_requests_that_cannot_be_used(void)
+{
+    lsp_out     out;
+    lsp_server *s = started_with_symbols(&out);
+    json_value *v;
+
+    if (s == NULL)
+        return;
+    send(s, "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"textDocument/hover\",\"params\":{}}", &out);
+    v = answer(&out, 0);
+    CHECK_INT(error_code(v), -32602);
+    json_free(v);
+    v = ask_at(s, &out, "textDocument/definition", "file:///not/open", 0, 0);
+    CHECK_INT(error_code(v), -32602);
+    json_free(v);
+    send(s, "{\"jsonrpc\":\"2.0\",\"id\":5,\"method\":\"textDocument/hover\",\"params\":"
+            "{\"textDocument\":{\"uri\":\"file:///work/SYM.PLNC\"}}}", &out);
+    v = answer(&out, 0);
+    CHECK_INT(error_code(v), -32602);
+    json_free(v);
+    send(s, "{\"jsonrpc\":\"2.0\",\"id\":6,\"method\":\"textDocument/documentSymbol\","
+            "\"params\":{\"textDocument\":{\"uri\":\"file:///not/open\"}}}", &out);
+    v = answer(&out, 0);
+    CHECK_INT(error_code(v), -32602);
+    json_free(v);
+    /* as a notification each of them is dropped */
+    send(s, "{\"jsonrpc\":\"2.0\",\"method\":\"textDocument/hover\",\"params\":{}}", &out);
+    CHECK_INT(out.n, 0);
     lsp_out_free(&out);
     lsp_server_free(s);
 }
@@ -936,7 +1248,12 @@ const ttest_case lsp_cases[] = {
     { "lsp.malformed_json_gets_an_error_and_the_server_goes_on",
       malformed_json_gets_an_error_and_the_server_goes_on },
     { "lsp.unknown_methods", unknown_methods },
-    { "lsp.features_that_wait_for_the_front_end", features_that_wait_for_the_front_end },
+    { "lsp.hover_shows_the_declaration", hover_shows_the_declaration },
+    { "lsp.definition_goes_to_the_name", definition_goes_to_the_name },
+    { "lsp.definition_in_an_included_file", definition_in_an_included_file },
+    { "lsp.outline_is_a_tree", outline_is_a_tree },
+    { "lsp.outline_of_a_broken_source", outline_of_a_broken_source },
+    { "lsp.symbol_requests_that_cannot_be_used", symbol_requests_that_cannot_be_used },
     { "lsp.survives_random_messages", survives_random_messages },
     { "lsp.bad_frame_answer", bad_frame_answer },
     { NULL, NULL }

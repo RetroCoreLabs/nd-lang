@@ -1,0 +1,24 @@
+MODULE colours
+TYPE colour = ENUMERATION (red, amber, green, blue)
+INTEGER ARRAY : stack(0:300)
+colour : light, c
+PROGRAM : main
+  INISTACK stack
+  amber =: light
+  IF light = amber THEN OUTPUT(1,'A','the light is amber$') ENDIF
+  IF light > red THEN OUTPUT(1,'A','amber comes after red$') ENDIF
+  SUCC light =: light
+  IF light = green THEN OUTPUT(1,'A','after amber comes green$') ENDIF
+  PRED light =: light
+  IF light = amber THEN OUTPUT(1,'A','before green comes amber$') ENDIF
+  FOR c IN red:blue DO
+    OUTPUT(1,'I2',c CONVERT INTEGER)
+    CASE c
+    INCASE red         ; OUTPUT(1,'A',' stop$')
+    INCASE amber       ; OUTPUT(1,'A',' wait$')
+    INCASE green, blue ; OUTPUT(1,'A',' go$')
+    ENDCASE
+  ENDFOR
+  OUTPUT(1,'A','bytes:') ; OUTPUT(1,'I2',SIZE(light)) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,17 @@
+MODULE exits
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, d
+PROGRAM : main
+  INISTACK stack
+  FOR n IN 91, 97 DO
+    OUTPUT(1,'I4',n)
+    FOR d IN 2:n-1 DO
+      WHILE n MOD d >< 0     % go on only while d does not divide n
+    EXITWHILE
+      OUTPUT(1,'A',' can be divided by') ; OUTPUT(1,'I3',d) ; OUTPUT(1,'A','$')
+    EXITFOR
+      OUTPUT(1,'A',' is a prime$')
+    ENDFOR
+  ENDFOR
+ENDROUTINE
+ENDMODULE

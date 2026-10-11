@@ -1,0 +1,8 @@
+MODULE lineno
+INTEGER ARRAY : stack(0:300)
+$INCLUDE T15INC1
+PROGRAM : main
+  INISTACK stack
+  1 =: nosuchname
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,30 @@
+MODULE ranges
+INTEGER ARRAY : stack(0:300)
+INTEGER RANGE (0:9)        : digit
+INTEGER RANGE (0:255)      : small
+INTEGER RANGE (0:65535)    : medium
+INTEGER RANGE (-100:100)   : signed
+INTEGER RANGE (-10:990000) : large
+BYTE : ch
+INTEGER : w
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','bytes: (0:9)') ; OUTPUT(1,'I2',SIZE(digit))
+  OUTPUT(1,'A','  (0:255)')    ; OUTPUT(1,'I2',SIZE(small))
+  OUTPUT(1,'A','  (0:65535)')  ; OUTPUT(1,'I2',SIZE(medium))
+  OUTPUT(1,'A','  (-100:100)') ; OUTPUT(1,'I2',SIZE(signed))
+  OUTPUT(1,'A','  (-10:990000)') ; OUTPUT(1,'I2',SIZE(large))
+  OUTPUT(1,'A','  BYTE')       ; OUTPUT(1,'I2',SIZE(ch))
+  200 =: small ; 200 =: ch
+  OUTPUT(1,'A','$200 in (0:255):') ; OUTPUT(1,'I5',small)
+  OUTPUT(1,'A','   200 in a BYTE:') ; OUTPUT(1,'I5',ch)
+  12 =: digit
+  OUTPUT(1,'A','$12 in (0:9):') ; OUTPUT(1,'I5',digit)
+  300 =: digit
+  OUTPUT(1,'A','   300 in (0:9):') ; OUTPUT(1,'I5',digit)
+  255 =: small
+  small + 1 =: w
+  OUTPUT(1,'A','$255 + 1 worked out in (0:255):') ; OUTPUT(1,'I5',w)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

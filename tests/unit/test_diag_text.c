@@ -46,7 +46,9 @@ static int golden_line(const char *line, char *out, size_t cap)
     return 1;
 }
 
-static int compare_probe(const char *name, int report)
+/* `limit` is planc_options.max_chained_illegal_characters. `need_summary`: 1 = a probe
+ * the real compiler did not finish is not compared (-1 is returned). */
+static int compare_probe_with(const char *name, int report, int limit, int need_summary)
 {
     char path[1024], dir[1024], want[256], got[256];
     char *text, *diag, *slash;
@@ -67,7 +69,7 @@ static int compare_probe(const char *name, int report)
         free(diag);
         return -1;
     }
-    if (!strstr(diag, "LINES COMPILED")) {       /* the real compiler never finished */
+    if (need_summary && !strstr(diag, "LINES COMPILED")) { /* the real compiler never finished */
         free(text);
         free(diag);
         return -1;
@@ -79,6 +81,7 @@ static int compare_probe(const char *name, int report)
         *slash = 0;
     opt.include = test_include;
     opt.include_user = dir;
+    opt.max_chained_illegal_characters = limit;
     src = planc_source_from_buffer(name, text, text_len);
     res = planc_analyse(src, &opt);
     d = planc_diagnostics(res, &ndiag);
@@ -127,7 +130,84 @@ static int compare_probe(const char *name, int report)
     return same;
 }
 
-static void t_texts_match(void)
+static int compare_probe(const char *name, int report, int limit)
+{
+    return compare_probe_with(name, report, limit, 1);
+}
+
+/* How many ILLEGAL CHARACTER messages a probe gets under a limit. */
+static int count_messages(const char *name, int limit)
+{
+    char path[1024];
+    char *text;
+    size_t text_len, ndiag, i;
+    planc_source *src;
+    planc_result *res;
+    const planc_diag *d;
+    planc_options opt;
+    int n = 0;
+
+    snprintf(path, sizeof path, "%s/oracle/%s.PLNC", PLANC_TEST_DATA_DIR, name);
+    text = test_read_file(path, &text_len);
+    if (!text)
+        return -1;
+    memset(&opt, 0, sizeof opt);
+    opt.max_chained_illegal_characters = limit;
+    src = planc_source_from_buffer(name, text, text_len);
+    res = planc_analyse(src, &opt);
+    d = planc_diagnostics(res, &ndiag);
+    for (i = 0; i < ndiag; i++)
+        n += d[i].id == PLANC_D_ILLEGAL_CHARACTER;
+    planc_free(res);
+    planc_source_free(src);
+    free(text);
+    return n;
+}
+
+/* The limit the compiler driver sets: after the fourth ILLEGAL CHARACTER in a row the
+ * real compiler prints nothing more and never gets to its summary line (probes LEX48,
+ * LEX65, LEX66). With the limit 4 our list is the real list, message for message, and
+ * ends where the real one ends. LEX69 has five such errors with good statements between
+ * them: all five are reported. */
+static void t_chain_limit_as_the_real_compiler(void)
+{
+    CHECK(compare_probe_with("lex/LEX48", 1, 4, 0) == 1);
+    CHECK(compare_probe_with("lex/LEX65", 1, 4, 0) == 1);
+    CHECK(compare_probe_with("lex/LEX66", 1, 4, 0) == 1);
+    CHECK(compare_probe_with("lex/LEX69", 1, 4, 1) == 1);
+    CHECK(count_messages("lex/LEX48", 4) == 4);
+    CHECK(count_messages("lex/LEX65", 4) == 4);
+    CHECK(count_messages("lex/LEX66", 4) == 4);
+    CHECK(count_messages("lex/LEX69", 4) == 5);
+}
+
+/* Without a limit (the linter, the language server) every malformed token is reported:
+ * LEX65 has six bad lines, LEX66 five, LEX48 eight (lines 9, 10, 12-17; line 11 is good
+ * text that the error on line 10 swallows). */
+static void t_chain_no_limit_reports_all(void)
+{
+    CHECK(count_messages("lex/LEX65", 0) == 6);
+    CHECK(count_messages("lex/LEX66", 0) == 5);
+    CHECK(count_messages("lex/LEX48", 0) == 8);
+    CHECK(count_messages("lex/LEX69", 0) == 5);
+    /* and the real compiler's list is the start of ours */
+    CHECK(compare_probe_with("lex/LEX65", 0, 0, 0) == 0);
+}
+
+/* The limit is a number, not a switch: other values cut at their own place. */
+static void t_chain_limit_other_values(void)
+{
+    CHECK(count_messages("lex/LEX65", 1) == 1);
+    CHECK(count_messages("lex/LEX65", 2) == 2);
+    CHECK(count_messages("lex/LEX65", 5) == 5);
+    CHECK(count_messages("lex/LEX65", 6) == 6);
+    CHECK(count_messages("lex/LEX65", 7) == 6);
+    /* LEX69: one error, then good statements - a limit of 1 stops at the first */
+    CHECK(count_messages("lex/LEX69", 1) == 1);
+    CHECK(count_messages("lex/LEX69", 2) == 5);
+}
+
+static void t_texts_match_with(int limit)
 {
     char path[1024], name[256];
     char *open_list;
@@ -151,7 +231,7 @@ static void t_texts_match(void)
         if (!name[0])
             continue;
         listed = is_open(open_list, name);
-        same = compare_probe(name, !listed);
+        same = compare_probe(name, !listed, limit);
         if (same < 0)
             continue;
         if (listed) {
@@ -168,11 +248,22 @@ static void t_texts_match(void)
     }
     fclose(m);
     free(open_list);
-    printf("    message texts: %d probes match word for word, %d still open\n", compared, open);
+    printf("    message texts (limit %d): %d probes match word for word, %d still open\n",
+           limit, compared, open);
     CHECK(compared >= 50);
 }
 
+/* The whole list twice: as the linter and the language server see a source (no limit),
+ * and as the compiler driver does (limit 4). Every probe that the real compiler finished
+ * must match under both; tests/oracle/TEXT-OPEN is the same list for both. */
+static void t_texts_match(void) { t_texts_match_with(0); }
+static void t_texts_match_limit_4(void) { t_texts_match_with(4); }
+
 const ptest_case diag_text_cases[] = {
     { "diag_text.messages_match_planc500_word_for_word", t_texts_match },
+    { "diag_text.messages_match_with_the_compilers_limit_of_4", t_texts_match_limit_4 },
+    { "diag_text.chain_limit_4_is_the_real_compilers_list", t_chain_limit_as_the_real_compiler },
+    { "diag_text.chain_no_limit_reports_every_illegal_character", t_chain_no_limit_reports_all },
+    { "diag_text.chain_limit_other_values", t_chain_limit_other_values },
     { NULL, NULL }
 };

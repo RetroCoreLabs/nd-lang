@@ -2,3 +2,5 @@
 oracle-out/
 # build output
 build/
+# scratch file the emulator makes when a probe opens SCRATCH64
+SCRATCH/

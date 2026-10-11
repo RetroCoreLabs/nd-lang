@@ -1,0 +1,16 @@
+MODULE whole
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : a(1:4) := (1, 2, 3, 4)
+INTEGER ARRAY : b(1:4)
+INTEGER : i
+PROGRAM : main
+  INISTACK stack
+  a =: b
+  OUTPUT(1,'A','b after a =: b:')
+  FOR i IN b DO OUTPUT(1,'I3',b(i)) ENDFOR
+  7 =: a
+  OUTPUT(1,'A','$a after 7 =: a:')
+  FOR i IN a DO OUTPUT(1,'I3',a(i)) ENDFOR
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

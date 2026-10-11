@@ -1,0 +1,28 @@
+MODULE shorter
+TYPE part = RECORD
+  BYTES : partname(1:12)
+  INTEGER : partno, instock
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+part ARRAY : store(1:2)
+INTEGER : i
+PROGRAM : main
+  INISTACK stack
+  USING store(1)
+    'Power supply' =: partname
+    19 =: partno
+    4 =: instock
+  ENDUSING
+  USING store(2)
+    'Fan         ' =: partname
+    20 =: partno
+    store(1).instock + 10 =: instock
+  ENDUSING
+  FOR i IN 1:2 DO
+    USING store(i)
+      OUTPUT(1,'A',partname) ; OUTPUT(1,'I4',partno) ; OUTPUT(1,'I4',instock)
+      OUTPUT(1,'A','$')
+    ENDUSING
+  ENDFOR
+ENDROUTINE
+ENDMODULE

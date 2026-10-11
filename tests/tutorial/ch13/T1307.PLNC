@@ -1,0 +1,22 @@
+MODULE howbig
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+TYPE days = day SET
+TYPE upto20 = INTEGER RANGE (0:20) SET
+TYPE upto99 = INTEGER RANGE (0:99) SET
+INTEGER ARRAY : stack(0:300)
+days : free := (sat, sun)
+upto20 : few
+upto99 : many
+INTEGER : n1, n2, n3
+PROGRAM : main
+  INISTACK stack
+  ABS free =: n1
+  ABS few =: n2
+  ABS many =: n3
+  OUTPUT(1,'A','ABS of a set of 7 days, holding 2:') ; OUTPUT(1,'I4',n1)
+  OUTPUT(1,'A','$ABS of an empty set of 0 to 20:   ') ; OUTPUT(1,'I4',n2)
+  OUTPUT(1,'A','$ABS of an empty set of 0 to 99:   ') ; OUTPUT(1,'I4',n3)
+  OUTPUT(1,'A','$bytes:') ; OUTPUT(1,'I3',SIZE(free)) ; OUTPUT(1,'I3',SIZE(few))
+  OUTPUT(1,'I3',SIZE(many)) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

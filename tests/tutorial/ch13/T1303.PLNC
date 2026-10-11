@@ -1,0 +1,26 @@
+MODULE numsets
+TYPE small = INTEGER RANGE (0:31)
+TYPE smalls = small SET
+INTEGER ARRAY : stack(0:300)
+smalls : odds := (1, 3, 5, 7, 9), picked
+INTEGER : i
+
+ROUTINE VOID,VOID : show
+  FOR i IN 0:12 DO
+    IF i IN picked THEN OUTPUT(1,'I3',i) ENDIF
+  ENDFOR
+  OUTPUT(1,'A','$')
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  odds =: picked                    ; show
+  (smalls (2, 4, 10:12) =: picked)  ; show
+  picked OR odds =: picked          ; show
+  smalls () =: picked               ; show
+  FOR i IN 1:4 DO
+    i * 3 INSERT picked
+  ENDFOR
+  show
+ENDROUTINE
+ENDMODULE

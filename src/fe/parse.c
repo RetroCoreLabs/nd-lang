@@ -88,6 +88,23 @@ typedef struct {
                                         measured and the statement is skipped */
     int                no_postfix;   /* 1: the operand read next takes no index list and
                                         no component after it (the operand of ADDR) */
+    /* chains of ILLEGAL CHARACTER (planc_options.max_chained_illegal_characters) */
+    unsigned           bad_tokens;   /* malformed tokens the parser has gone past so far */
+    int                chain;        /* ILLEGAL CHARACTER messages gone past since the last
+                                        statement that was read without an error */
+    struct counted_token {
+        uint16_t file;
+        uint32_t offset;
+    }                 *counted;      /* the malformed tokens counted so far: a token that
+                                        is read twice (parse_init reads its "(" again)
+                                        counts once */
+    size_t             ncounted, capcounted;
+    /* symbols for the tools (planc.h, planc_symbol_*) */
+    long               sym_parent;   /* index of the module, routine or TYPE whose
+                                        declarations are being read, or -1 */
+    long               sym_module;   /* index of the module being read, or -1 */
+    int                importing;    /* > 0: inside IMPORT */
+    const planc_token *stmt;         /* the first token of the statement being read */
 } parser;
 
 /* ---- tokens ------------------------------------------------------------------------ */
@@ -123,10 +140,70 @@ static const planc_token *peek1(parser *p)
     return r;
 }
 
+/* The parser goes past a malformed token. Counts the ILLEGAL CHARACTER messages that
+ * follow each other with no good statement between them, and when the limit the caller
+ * set is reached notes the place: from there on nothing more is reported (PLANC-500 G
+ * prints four and then nothing, probes LEX48, LEX65, LEX66). A token counts only if it
+ * has its message: the token a failed macro call leaves behind does not always have one
+ * (macros.inc). */
+static void bad_token_passed(parser *p, const planc_token *t)
+{
+    planc_result *res = p->res;
+    size_t i;
+    int has_message = 0;
+
+    for (i = 0; i < p->ncounted; i++)
+        if (p->counted[i].file == t->file && p->counted[i].offset == t->offset)
+            return;
+    if (p->ncounted == p->capcounted) {
+        size_t cap = p->capcounted ? p->capcounted * 2 : 16;
+        struct counted_token *bigger = fe_alloc(res, cap * sizeof *bigger);
+        if (p->ncounted)
+            memcpy(bigger, p->counted, p->ncounted * sizeof *bigger);
+        p->counted = bigger;
+        p->capcounted = cap;
+    }
+    p->counted[p->ncounted].file = t->file;
+    p->counted[p->ncounted].offset = t->offset;
+    p->ncounted++;
+    p->bad_tokens++;
+    if (t->sub != (int)PLANC_D_ILLEGAL_CHARACTER)
+        return;
+    for (i = 0; i < res->ndiags && !has_message; i++)
+        has_message = res->diags[i].id == PLANC_D_ILLEGAL_CHARACTER &&
+                      res->diag_file[i] == t->file && res->diags[i].offset == t->offset;
+    if (!has_message)
+        return;
+    p->chain++;
+    if (!res->quiet && res->opt.max_chained_illegal_characters > 0 &&
+        p->chain >= res->opt.max_chained_illegal_characters) {
+        res->quiet = 1;
+        res->quiet_ndiags = res->ndiags;
+        res->quiet_file = t->file;
+        res->quiet_offset = t->offset;
+    }
+}
+
+/* A statement was read to its end. If it had no error and no malformed token in it
+ * (`bad_before` is p->bad_tokens from before it), the chain of ILLEGAL CHARACTER errors
+ * is broken: probe LEX69 has five such errors with two good stores after each and gets
+ * all five messages. Measured only with stores as the good statements; a statement with
+ * an error of another kind between two malformed tokens is not measured and does not
+ * break the chain here. */
+static void statement_done(parser *p, unsigned bad_before)
+{
+    if (!p->failed && p->bad_tokens == bad_before)
+        p->chain = 0;
+}
+
 static void next(parser *p)
 {
-    if (tk(p)->kind != PLANC_TOK_EOF)
-        p->i++;
+    const planc_token *t = tk(p);
+    if (t->kind == PLANC_TOK_EOF)
+        return;
+    if (t->kind == PLANC_TOK_ERROR)
+        bad_token_passed(p, t);
+    p->i++;
 }
 
 static int is_kw(parser *p, planc_keyword kw)
@@ -373,15 +450,147 @@ static fe_sym *find_in(fe_sym *list, const char *name)
     return NULL;
 }
 
+static void sym_bind(parser *p, const planc_token *t, const fe_sym *y, size_t export_id);
+
 static fe_sym *lookup(parser *p, const char *name)
 {
     scope *s;
     for (s = p->sc; s; s = s->up) {
         fe_sym *y = find_in(s->syms, name);
-        if (y)
+        if (y) {
+            /* for the tools: the name the parser is at is bound to this symbol */
+            if (name == p->t[p->i].text)
+                sym_bind(p, &p->t[p->i], y, 0);
             return y;
+        }
     }
     return NULL;
+}
+
+/* ---- symbols for the tools ---------------------------------------------------------
+ *
+ * The parser notes every declaration it reads (sym_record) and every name it binds to
+ * a symbol (sym_bind). planc_symbol_get and planc_symbol_at (support.c) answer from the
+ * two lists. Nothing in the compiler itself reads them. */
+
+/* The end of the last token before the one the parser is at that is no statement end
+ * and no comment, if it lies in `file`; else 0. */
+static uint32_t prev_token_end(parser *p, uint16_t file)
+{
+    size_t j = p->i;
+    while (j > 0) {
+        const planc_token *t = &p->t[--j];
+        if (t->kind == PLANC_TOK_EOS || t->kind == PLANC_TOK_COMMENT)
+            continue;
+        return t->file == file ? t->offset + t->length : 0;
+    }
+    return 0;
+}
+
+static void sym_bind(parser *p, const planc_token *t, const fe_sym *y, size_t export_id)
+{
+    planc_result *res = p->res;
+    fe_bind *b;
+    size_t i;
+    /* the newest answer for a token holds: a name is looked up before it is declared */
+    for (i = res->nbinds; i > 0 && res->nbinds - i < 8; i--)
+        if (res->binds[i - 1].file == t->file && res->binds[i - 1].offset == t->offset) {
+            res->binds[i - 1].sym = y;
+            res->binds[i - 1].export_id = export_id;
+            return;
+        }
+    if (res->nbinds == res->capbinds) {
+        size_t cap = res->capbinds ? res->capbinds * 2 : 256;
+        fe_bind *bigger = realloc(res->binds, cap * sizeof *bigger);
+        if (!bigger)
+            return;                                   /* the tools get fewer answers */
+        res->binds = bigger;
+        res->capbinds = cap;
+    }
+    b = &res->binds[res->nbinds++];
+    b->file = t->file;
+    b->offset = t->offset;
+    b->length = t->length;
+    b->sym = y;
+    b->export_id = export_id;
+}
+
+/* Notes a declaration: `name` is the token of the name, `y` its symbol (NULL for a
+ * module). Returns its index, or -1. The declaration starts at the statement being read;
+ * its end is set by sym_close_statement, or by the caller for something with a body. */
+static long sym_record(parser *p, const planc_token *name, planc_symbol_kind kind, fe_sym *y)
+{
+    planc_result *res = p->res;
+    const planc_token *first = p->stmt ? p->stmt : name;
+    fe_symrec *r;
+    size_t n;
+
+    if (res->nsymrecs == res->capsymrecs) {
+        size_t cap = res->capsymrecs ? res->capsymrecs * 2 : 64;
+        fe_symrec *bigger = realloc(res->symrecs, cap * sizeof *bigger);
+        if (!bigger)
+            return -1;
+        res->symrecs = bigger;
+        res->capsymrecs = cap;
+    }
+    r = &res->symrecs[res->nsymrecs];
+    memset(r, 0, sizeof *r);
+    r->sym = y;
+    r->info.kind = kind;
+    r->info.file = name->file;
+    r->text_file = name->file;
+    r->info.name_offset = name->offset;
+    r->info.name_length = name->length;
+    r->info.name_line = name->line;
+    r->info.name_column = name->column;
+    if (first->file != name->file)
+        first = name;
+    r->info.decl_offset = first->offset;
+    r->info.decl_line = first->line;
+    r->info.decl_column = first->column;
+    r->info.parent = p->sym_parent;
+    r->info.imported = p->importing > 0;
+    r->info.from_macro = name->file < p->nfile_depth && p->file_depth[name->file] > 0;
+    n = strlen(name->text);
+    if (n > PLANC_IDENT_SIGNIFICANT)
+        n = PLANC_IDENT_SIGNIFICANT;
+    memcpy(r->key, name->text, n);
+    r->key[n] = 0;
+    if (kind == PLANC_SYM_PARAMETER || kind == PLANC_SYM_ENUM_VALUE) {
+        r->info.decl_offset = name->offset;           /* the name alone */
+        r->info.decl_line = name->line;
+        r->info.decl_column = name->column;
+        r->info.decl_length = name->length;
+        r->closed = 1;
+    }
+    if (y) {
+        y->decl_id = (uint32_t)res->nsymrecs + 1u;
+        sym_bind(p, name, y, 0);
+    }
+    return (long)res->nsymrecs++;
+}
+
+static fe_symrec *sym_rec_of(parser *p, const fe_sym *y)
+{
+    return y && y->decl_id ? &p->res->symrecs[y->decl_id - 1] : NULL;
+}
+
+/* A statement is done: the declarations it made, from number `first` on, end where it
+ * ends. Those that are closed already (a routine with its body, the statements inside
+ * it) are left alone. */
+static void sym_close_statement(parser *p, size_t first)
+{
+    planc_result *res = p->res;
+    size_t i;
+    for (i = first; i < res->nsymrecs; i++) {
+        fe_symrec *r = &res->symrecs[i];
+        uint32_t end;
+        if (r->closed || r->block)
+            continue;
+        end = prev_token_end(p, r->info.file);
+        r->info.decl_length = end > r->info.decl_offset ? end - r->info.decl_offset : 0;
+        r->closed = 1;
+    }
 }
 
 static fe_sym *new_sym(parser *p, const char *name, sy_kind kind, fe_type *type)
@@ -403,8 +612,9 @@ static fe_sym *new_sym(parser *p, const char *name, sy_kind kind, fe_type *type)
 static fe_sym *declare_how(parser *p, const planc_token *t, sy_kind kind, fe_type *type,
                            int formal)
 {
-    fe_sym *old, *y;
+    fe_sym *old, *y, *mark = NULL;
     scope *home = p->sc;
+    planc_symbol_kind sk;
 
     /* A name is looked for in every scope around the declaration, not only in its own:
      * PLANC-500 G has no hiding of an outer name by an inner one (RM 8593: a routine "may
@@ -436,17 +646,25 @@ static fe_sym *declare_how(parser *p, const planc_token *t, sy_kind kind, fe_typ
                 /* the name alone now means "a component" (probe DCL58: it hides a
                  * data-element declared before it). A type keeps its meaning (probe
                  * DCL60: "v.t1" is then read as "v." and the type). */
-                fe_sym *mark = new_sym(p, t->text, SY_COMPONENT, type);
+                mark = new_sym(p, t->text, SY_COMPONENT, type);
                 mark->next = home->syms;
                 home->syms = mark;
             }
         }
     } else
         old = lookup(p, t->text);
+    /* what the tools call it */
+    sk = kind == SY_CONST ? PLANC_SYM_CONSTANT : kind == SY_TYPE ? PLANC_SYM_TYPE
+       : kind == SY_LABEL ? PLANC_SYM_LABEL : kind == SY_ENUMLIT ? PLANC_SYM_ENUM_VALUE
+       : kind == SY_ROUTINE ? (type && (type->mods & MOD_MAIN) ? PLANC_SYM_PROGRAM
+                                                                : PLANC_SYM_ROUTINE)
+       : formal ? PLANC_SYM_PARAMETER
+       : p->sc->kind == SC_RECORD ? PLANC_SYM_FIELD : PLANC_SYM_DATA;
     if (old && old->pending) {
         old->pending = 0;
         old->kind = kind;
         old->type = type;
+        sym_record(p, t, sk, old);                    /* the real declaration */
         return old;
     }
     if (old && !(kind == SY_ROUTINE && old->kind == SY_ROUTINE)) {
@@ -464,6 +682,9 @@ static fe_sym *declare_how(parser *p, const planc_token *t, sy_kind kind, fe_typ
         y->family = old->family = 1;                  /* several routines, one name: R-014 */
     y->next = p->sc->syms;
     p->sc->syms = y;
+    sym_record(p, t, sk, y);
+    if (mark)
+        mark->decl_id = y->decl_id;                   /* the name alone means the component */
     return y;
 }
 
@@ -697,6 +918,8 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
     push_scope(p);
     p->sc->kind = SC_RECORD;
     for (;;) {
+        const planc_token *saved_stmt = p->stmt;
+        size_t first_sym = p->res->nsymrecs;
         separators(p);
         if (is_kw(p, PLANC_KW_ENDRECORD) || tk(p)->kind == PLANC_TOK_EOF)
             break;
@@ -706,7 +929,10 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
             p->failed = 0;
             continue;
         }
+        p->stmt = tk(p);                              /* a component: its own statement */
         parse_decl_statement(p, dummy);
+        sym_close_statement(p, first_sym);
+        p->stmt = saved_stmt;
     }
     expect_kw(p, PLANC_KW_ENDRECORD);
     {
@@ -1062,6 +1288,8 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
             }
             if (rec && rec->kind == TY_RECORD) {
                 fe_sym *fy = find_in(rec->fields, tk(p)->text);
+                if (fy)
+                    sym_bind(p, tk(p), fy, 0);
                 tk(p);
                 f->ivalue = (uint32_t)p->i;           /* for messages: expr_token */
                 if (!fy && tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text))
@@ -1694,6 +1922,7 @@ static fe_node *parse_expr(parser *p, int min)
                  * the component that links the records (RM 3332, 4281; probe BE19) */
                 fe_node *link = node(p, N_NAME);
                 link->sym = find_in(left->type->base->fields, tk(p)->text);
+                sym_bind(p, tk(p), link->sym, 0);
                 link->type = link->sym->type;
                 next(p);
                 add(p, bin, link);
@@ -1732,6 +1961,8 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     scope *outer = p->sc;
     fe_type *saved_in = p->in_type, *saved_out = p->out_type;
     const char *saved_routine = p->res->routine;
+    const char *alias = NULL;
+    long sym_index, saved_parent;
 
     if (name->kind != PLANC_TOK_IDENT && name->kind != PLANC_TOK_OP) {
         error_syntax(p);
@@ -1745,6 +1976,8 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
         if (!y)
             return;
         y->pending = 1;
+        if (sym_rec_of(p, y))
+            sym_rec_of(p, y)->info.predeclared = 1;
         r->sym = y;
         while (accept_punct(p, ',')) {                /* name? , name? ... (RM 14480) */
             if (tk(p)->kind == PLANC_TOK_IDENT) {
@@ -1752,6 +1985,8 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
                 if (!more)
                     return;
                 more->pending = 1;
+                if (sym_rec_of(p, more))
+                    sym_rec_of(p, more)->info.predeclared = 1;
                 next(p);
             }
             accept_op(p, PLANC_OP_QUESTION);
@@ -1771,9 +2006,10 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
         expect_punct(p, ')');
     }
     if (accept_kw(p, PLANC_KW_ALIAS)) {
-        if (tk(p)->kind == PLANC_TOK_STRING)
+        if (tk(p)->kind == PLANC_TOK_STRING) {
+            alias = tk(p)->text;
             next(p);
-        else
+        } else
             error_syntax(p);
     }
     y = declare(p, name, SY_ROUTINE, rt);
@@ -1783,8 +2019,20 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
          * MISPLACED STATEMENT at the outer level of the module) */
         return;
     r->sym = y;
+    sym_index = y->decl_id ? (long)y->decl_id - 1 : -1;
+    if (sym_index >= 0)
+        p->res->symrecs[sym_index].info.alias = alias;
     if (importing)
         return;
+    if (sym_index >= 0) {
+        /* for the tools: it has a body; the heading ends here */
+        fe_symrec *sr = &p->res->symrecs[sym_index];
+        uint32_t end = prev_token_end(p, sr->info.file);
+        sr->block = 1;
+        sr->head_length = end > sr->info.decl_offset ? end - sr->info.decl_offset : 0;
+    }
+    saved_parent = p->sym_parent;
+    p->sym_parent = sym_index;
 
     p->res->routine = y->name;
     p->in_type = rt->in;
@@ -1818,7 +2066,15 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     if (!accept_kw(p, PLANC_KW_ENDROUTINE)) {
         p->failed = 0;
         error_named(p, tk(p), PLANC_D_MISPLACED, "MISPLACED STATEMENT");
+    } else if (sym_index >= 0) {
+        /* for the tools: the declaration runs to the end of the ENDROUTINE */
+        fe_symrec *sr = &p->res->symrecs[sym_index];
+        uint32_t end = prev_token_end(p, sr->info.file);
+        sr->info.decl_length = end > sr->info.decl_offset ? end - sr->info.decl_offset : 0;
     }
+    if (sym_index >= 0)
+        p->res->symrecs[sym_index].closed = 1;
+    p->sym_parent = saved_parent;
     p->sc = outer;
     p->in_type = saved_in;
     p->out_type = saved_out;
@@ -1943,12 +2199,17 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
             add(p, d, parse_expr(p, 12));
             shares = 1;
         }
-        else if (accept_op(p, PLANC_OP_QUESTION))     /* predeclaration (probe DCL10) */
+        else if (accept_op(p, PLANC_OP_QUESTION)) {   /* predeclaration (probe DCL10) */
             y->pending = 1;
+            if (sym_rec_of(p, y))
+                sym_rec_of(p, y)->info.predeclared = 1;
+        }
         if (accept_kw(p, PLANC_KW_ALIAS)) {           /* M-031 */
-            if (tk(p)->kind == PLANC_TOK_STRING)
+            if (tk(p)->kind == PLANC_TOK_STRING) {
+                if (sym_rec_of(p, y))
+                    sym_rec_of(p, y)->info.alias = tk(p)->text;
                 next(p);
-            else
+            } else
                 error_syntax(p);
         }
         if (tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "MOD") == 0 &&
@@ -2010,9 +2271,15 @@ static void parse_typedef(parser *p, fe_node *parent)
      * name is known as a type while its body is read. */
     {
         fe_sym *y = declare(p, name, SY_TYPE, new_type(p, TY_ERROR));
+        long saved_parent = p->sym_parent;
         if (!y)
             return;                                   /* the name is taken: probe DCL42 */
+        /* for the tools: the components of a record and the values of an enumeration
+         * that are read now belong to this TYPE */
+        if (y->decl_id)
+            p->sym_parent = (long)y->decl_id - 1;
         ty = parse_type(p);
+        p->sym_parent = saved_parent;
         *y->type = *ty;
         if (ty->kind == TY_ENUM && !y->type->name)
             /* for messages: type_name. The literals point at `ty`, every later use of
@@ -2115,6 +2382,7 @@ static void parse_import(parser *p, fe_node *parent)
     fe_node *im = node(p, N_IMPORT);
     next(p);
     add(p, parent, im);
+    p->importing++;                                   /* for the tools: sym_record */
     if (is_punct(p, '(') && peek1(p)->kind == PLANC_TOK_IDENT &&
         (strcmp(peek1(p)->text, "SYSTEM") == 0 || strcmp(peek1(p)->text, "COMMON") == 0)) {
         im->flags |= NF_SYSTEM;                       /* kept for the lowering */
@@ -2125,11 +2393,14 @@ static void parse_import(parser *p, fe_node *parent)
     if (is_punct(p, '(')) {
         do {
             expect_punct(p, '(');
-            if (p->failed)
+            if (p->failed) {
+                p->importing--;
                 return;
+            }
             parse_declaration(p, im, parse_type(p), 1);
             expect_punct(p, ')');
         } while (!p->failed && accept_punct(p, ','));
+        p->importing--;
         return;
     }
     if (starts_type(p) && !(tk(p)->kind == PLANC_TOK_IDENT && is_eos(p))) {
@@ -2141,25 +2412,30 @@ static void parse_import(parser *p, fe_node *parent)
             do
                 next(p);
             while (accept_punct(p, ','));
+            p->importing--;
             return;
         }
         parse_declaration(p, im, parse_type(p), 1);
+        p->importing--;
         return;
     }
     /* constants of an outer module */
     do {
         if (tk(p)->kind != PLANC_TOK_IDENT) {
             error_syntax(p);
+            p->importing--;
             return;
         }
         next(p);
     } while (accept_punct(p, ','));
+    p->importing--;
 }
 
 /* EXPORT [ (SYSTEM) ] name { , name } [ ALIAS 'x' { OR 'y' } ] (M-014, M-021) */
 static void parse_export(parser *p, fe_node *parent)
 {
     fe_node *ex = node(p, N_EXPORT);
+    fe_export *made = NULL;
     next(p);
     add(p, parent, ex);
     if (is_punct(p, '(') && peek1(p)->kind == PLANC_TOK_IDENT && strcmp(peek1(p)->text, "SYSTEM") == 0) {
@@ -2175,10 +2451,33 @@ static void parse_export(parser *p, fe_node *parent)
         /* the node keeps the exported names: one N_NAME each, at the name's token. The
          * name is declared later in the module, so there is no symbol yet. */
         add(p, ex, node(p, N_NAME));
+        {
+            /* for the tools: the name is exported from this module; it is bound to its
+             * declaration when that is asked for (planc_symbol_at) */
+            planc_result *res = p->res;
+            if (res->nexports == res->capexports) {
+                size_t cap = res->capexports ? res->capexports * 2 : 16;
+                fe_export *bigger = realloc(res->exports, cap * sizeof *bigger);
+                if (bigger) {
+                    res->exports = bigger;
+                    res->capexports = cap;
+                }
+            }
+            if (res->nexports < res->capexports) {
+                made = &res->exports[res->nexports++];
+                made->module = p->sym_module;
+                make_key(made->key, tk(p)->text);
+                made->alias = NULL;
+                sym_bind(p, tk(p), NULL, res->nexports);
+            } else
+                made = NULL;
+        }
         next(p);
         if (accept_kw(p, PLANC_KW_ALIAS))
             while (tk(p)->kind == PLANC_TOK_STRING) {
                 ex->flags |= NF_ALIAS;
+                if (made && !made->alias)
+                    made->alias = tk(p)->text;
                 next(p);
                 if (tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "OR") == 0)
                     next(p);
@@ -2662,11 +2961,16 @@ static fe_node *parse_statements(parser *p)
 
     for (;;) {
         const planc_token *t;
+        unsigned bad_before;
+        size_t first_sym;
         separators(p);
         p->failed = 0;
         if (ends_block(p))
             break;
         t = tk(p);
+        bad_before = p->bad_tokens;
+        p->stmt = t;                                  /* for the tools: sym_record */
+        first_sym = p->res->nsymrecs;
         if (t->kind == PLANC_TOK_ERROR) {
             /* a malformed token: the real compiler drops the whole statement without a
              * second message (docs/measurements/lexer-2026-10-11.md) */
@@ -2692,6 +2996,7 @@ static fe_node *parse_statements(parser *p)
         } else
             add(p, block, parse_statement(p));
         p->resume = 0;
+        sym_close_statement(p, first_sym);
         if (p->failed) {
             skip_statement(p);
             continue;
@@ -2700,6 +3005,7 @@ static fe_node *parse_statements(parser *p)
             skip_statement(p);
             continue;
         }
+        statement_done(p, bad_before);
         /* Nothing is needed between two statements: where an expression cannot go on, the
          * next statement starts. Measured: "a ++ b" is the statement "a" followed by "++ b"
          * (probe LEX44, one warning for the first), "a @ b" is three statements (three
@@ -2759,9 +3065,14 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
 {
     for (;;) {
         const planc_token *t;
+        unsigned bad_before;
+        size_t first_sym;
         separators(p);
         p->failed = 0;
         t = tk(p);
+        bad_before = p->bad_tokens;
+        p->stmt = t;                                  /* for the tools: sym_record */
+        first_sym = p->res->nsymrecs;
         if (t->kind == PLANC_TOK_EOF)
             return;
         if (t->kind == PLANC_TOK_ERROR) {
@@ -2818,6 +3129,7 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             skip_statement(p);
             continue;
         }
+        sym_close_statement(p, first_sym);
         if (p->resume) {
             p->resume = 0;
             continue;
@@ -2831,7 +3143,9 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
         if (!is_eos(p)) {
             error_syntax(p);
             skip_statement(p);
+            continue;
         }
+        statement_done(p, bad_before);
     }
 }
 
@@ -2839,15 +3153,27 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
 static void parse_module(parser *p, fe_node *parent)
 {
     fe_node *m = node(p, N_MODULE);
+    long sym_index = -1, saved_parent = p->sym_parent, saved_module = p->sym_module;
     next(p);
     add(p, parent, m);
-    if (tk(p)->kind == PLANC_TOK_IDENT)
+    if (tk(p)->kind == PLANC_TOK_IDENT) {
+        /* for the tools: a module has no symbol in the compiler; it has an entry */
+        sym_index = sym_record(p, tk(p), PLANC_SYM_MODULE, NULL);
         next(p);
-    else
+        if (sym_index >= 0) {
+            fe_symrec *sr = &p->res->symrecs[sym_index];
+            uint32_t end = prev_token_end(p, sr->info.file);
+            sr->block = 1;
+            sr->head_length = end > sr->info.decl_offset ? end - sr->info.decl_offset : 0;
+        }
+    } else
         error_syntax(p);
     push_scope(p);
     p->sc->kind = SC_MODULE;
+    p->sym_parent = p->sym_module = sym_index;
     parse_module_items(p, m, 1);
+    p->sym_parent = saved_parent;
+    p->sym_module = saved_module;
     {
         /* The names whose declaration failed for want of bounds are named once more
          * when the module ends, as names that were never declared - a warning (probe
@@ -2867,7 +3193,13 @@ static void parse_module(parser *p, fe_node *parent)
     if (!accept_kw(p, PLANC_KW_ENDMODULE)) {           /* M-041 */
         p->failed = 0;
         error_text(p, tk(p), PLANC_D_MODULE_END, "ILLEGAL MODULE TERMINATION");
+    } else if (sym_index >= 0) {
+        fe_symrec *sr = &p->res->symrecs[sym_index];
+        uint32_t end = prev_token_end(p, sr->info.file);
+        sr->info.decl_length = end > sr->info.decl_offset ? end - sr->info.decl_offset : 0;
     }
+    if (sym_index >= 0)
+        p->res->symrecs[sym_index].closed = 1;
 }
 
 static void init_type(fe_type *t, ty_kind kind)
@@ -2895,6 +3227,7 @@ void fe_parse(planc_result *res)
     init_type(&p->ty_label, TY_LABEL);
     init_type(&p->ty_string, TY_STRING);
     init_type(&p->ty_any, TY_ERROR);
+    p->sym_parent = p->sym_module = -1;
     push_scope(p);
     predeclare(p);
     push_scope(p);

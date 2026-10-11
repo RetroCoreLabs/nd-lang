@@ -1,0 +1,48 @@
+MODULE be41
+INTEGER ARRAY : stack(0:400)
+TYPE node = RECORD
+  INTEGER : num
+  node POINTER : link
+ENDRECORD
+node : n1, n2, n5
+node POINTER : head, cur, q
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID : show
+  FOR cur IN head:link DO
+    p(cur.num)
+  ENDFOR
+  p(-1)
+ENDROUTINE
+ROUTINE VOID,VOID : take
+  ON ROUTINEERROR DO
+    p(777)
+  ENDON
+  q REMOVE head:link
+  p(55)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1 =: n1.num
+2 =: n2.num
+5 =: n5.num
+ADDR n1 =: q
+q APPEND head:link
+ADDR n2 =: q
+q APPEND head:link
+show
+NIL =: q
+q REMOVE head:link
+p(10)
+show
+NIL =: q
+q APPEND head:link
+p(20)
+show
+ADDR n5 =: q
+take
+p(30)
+show
+ENDROUTINE
+ENDMODULE

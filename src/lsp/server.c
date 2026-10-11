@@ -10,9 +10,9 @@
  *     textDocument/didOpen, didChange (whole document), didClose
  *     textDocument/publishDiagnostics     sent after every open and change
  *     textDocument/semanticTokens/full    from the token list of the front end
- * What is not, and is answered with "not available": hover, definition and
- * documentSymbol. They need the symbols of the front end, which planc.h does not hand
- * out yet (docs/tools/needed-from-front-end.md).
+ *     textDocument/hover, definition, documentSymbol
+ *                                         from the symbols of the front end (planc.h:
+ *                                         planc_symbol_count, _get, _at)
  *
  * POSITIONS. The protocol counts lines and characters from 0, and a character is a
  * UTF-16 code unit. PLANC source is 7-bit: every character is one byte and one UTF-16
@@ -516,7 +516,8 @@ static void do_initialize(lsp_server *s, const json_value *id, const json_value 
     sbuf_adds(&b, "{\"capabilities\":{\"textDocumentSync\":{\"openClose\":true,\"change\":1},"
                   "\"semanticTokensProvider\":{\"legend\":");
     sbuf_adds(&b, legend_json);
-    sbuf_adds(&b, ",\"full\":true}},\"serverInfo\":{\"name\":\"" SERVER_NAME
+    sbuf_adds(&b, ",\"full\":true},\"hoverProvider\":true,\"definitionProvider\":true,"
+                  "\"documentSymbolProvider\":true},\"serverInfo\":{\"name\":\"" SERVER_NAME
                   "\",\"version\":\"" SERVER_VERSION "\"}}");
     reply_result(o, id, b.data);
     sbuf_free(&b);
@@ -616,14 +617,391 @@ static void do_did_close(lsp_server *s, const json_value *params, lsp_out *o)
     close_document(s, d);
 }
 
-/* The requests that wait for the front end. Each is answered with an error that says
- * so; the capabilities do not offer them, so an editor that keeps to the protocol
- * never sends them. */
-static int waits_for_front_end(const char *method)
+/* ---- symbols: hover, go to definition, the outline --------------------------------- */
+
+/* A document run through the whole front end, with the files it includes. */
+typedef struct {
+    tool_files    files;
+    planc_source *src;
+    planc_result *res;
+} analysis;
+
+static void analysis_free(analysis *a)
 {
-    return strcmp(method, "textDocument/hover") == 0 ||
-           strcmp(method, "textDocument/definition") == 0 ||
-           strcmp(method, "textDocument/documentSymbol") == 0;
+    planc_free(a->res);
+    planc_source_free(a->src);
+    tool_files_free(&a->files);
+}
+
+/* 0: out of memory. $INCLUDE files are looked for as for the diagnostics. No limit on
+ * chained ILLEGAL CHARACTER errors is set: an editor sees the whole source. */
+static int analyse_document(lsp_server *s, const document *d, analysis *a)
+{
+    planc_options opt;
+    size_t        i;
+
+    tool_files_init(&a->files);
+    if (d->is_file) {
+        char dir[1024];
+        tool_dir_of(d->path, dir, sizeof dir);
+        tool_files_add_dir(&a->files, dir);
+    }
+    for (i = 0; i < s->ninclude; i++)
+        tool_files_add_dir(&a->files, s->include[i]);
+    memset(&opt, 0, sizeof opt);
+    opt.include      = tool_include;
+    opt.include_user = &a->files;
+    a->src = planc_source_from_buffer(d->path, d->text, d->len);
+    a->res = a->src != NULL ? planc_analyse(a->src, &opt) : NULL;
+    if (a->res == NULL) {
+        planc_source_free(a->src);
+        tool_files_free(&a->files);
+        return 0;
+    }
+    return 1;
+}
+
+/* The byte offset of a protocol position (line and character from 0) in the text of a
+ * document. A line end is CR LF, LF or CR. 0: the position lies outside the text; a
+ * character past the end of its line is the end of that line. */
+static int position_offset(const document *d, long line, long character, uint32_t *offset)
+{
+    size_t pos = 0;
+
+    if (line < 0 || character < 0)
+        return 0;
+    while (line > 0) {
+        while (pos < d->len && (d->text[pos] & 0x7F) != '\r' && (d->text[pos] & 0x7F) != '\n')
+            pos++;
+        if (pos >= d->len)
+            return 0;
+        if ((d->text[pos] & 0x7F) == '\r' && pos + 1 < d->len &&
+            (d->text[pos + 1] & 0x7F) == '\n')
+            pos++;
+        pos++;
+        line--;
+    }
+    while (character > 0 && pos < d->len && (d->text[pos] & 0x7F) != '\r' &&
+           (d->text[pos] & 0x7F) != '\n') {
+        pos++;
+        character--;
+    }
+    *offset = (uint32_t)pos;
+    return 1;
+}
+
+/* The protocol position of a byte offset in the text of a document. */
+static void write_offset_position(sbuf *b, const document *d, uint32_t offset)
+{
+    unsigned long line = 0, col = 0;
+    size_t        pos = 0, end = offset < d->len ? offset : d->len;
+
+    while (pos < end) {
+        char c = (char)(d->text[pos] & 0x7F);
+        pos++;
+        if (c == '\r' || c == '\n') {
+            if (c == '\r' && pos < end && (d->text[pos] & 0x7F) == '\n')
+                pos++;
+            line++;
+            col = 0;
+        } else
+            col++;
+    }
+    sbuf_addf(b, "{\"line\":%lu,\"character\":%lu}", line, col);
+}
+
+/* The range of a name that lies on one line: 1-based line and column, length in bytes. */
+static void write_name_range(sbuf *b, uint32_t line, uint32_t column, uint32_t length)
+{
+    sbuf_adds(b, "{\"start\":");
+    write_position(b, line, column);
+    sbuf_adds(b, ",\"end\":");
+    write_position(b, line, column + length);
+    sbuf_addc(b, '}');
+}
+
+/* A host path as a "file:" URI (RFC 8089): every byte that is not a letter, a digit,
+ * one of - . _ ~ or a slash is written %XX; a path that starts with a drive letter
+ * gets a slash in front. The other way round is uri_to_path. */
+static void write_path_uri(sbuf *b, const char *path)
+{
+    static const char hex[] = "0123456789ABCDEF";
+    sbuf u;
+
+    sbuf_init(&u);
+    sbuf_adds(&u, "file://");
+    if (path[0] != '/')
+        sbuf_addc(&u, '/');
+    for (; *path; path++) {
+        unsigned char c = (unsigned char)*path;
+        if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+            c == '-' || c == '.' || c == '_' || c == '~' || c == '/')
+            sbuf_addc(&u, (char)c);
+        else if (c == '\\')
+            sbuf_addc(&u, '/');                 /* a Windows path as the tool chain gives it */
+        else {
+            sbuf_addc(&u, '%');
+            sbuf_addc(&u, hex[c >> 4]);
+            sbuf_addc(&u, hex[c & 15]);
+        }
+    }
+    if (u.failed)
+        b->failed = 1;
+    else
+        json_write_string(b, u.data, u.len);
+    sbuf_free(&u);
+}
+
+/* Reads params.textDocument.uri and params.position. Answers the request with an error
+ * and returns NULL if something is missing or the document is not open. */
+static document *position_params(lsp_server *s, const json_value *id, const json_value *params,
+                                 int need_position, long *line, long *character, lsp_out *o)
+{
+    const char       *uri = json_str(json_get(json_get(params, "textDocument"), "uri"));
+    const json_value *pos = json_get(params, "position");
+    document         *d;
+
+    if (uri == NULL) {
+        reply_error(o, id, ERR_INVALID_PARAMS, "Invalid params: textDocument.uri is missing");
+        return NULL;
+    }
+    d = find_document(s, uri);
+    if (d == NULL) {
+        reply_error(o, id, ERR_INVALID_PARAMS, "Invalid params: the document is not open");
+        return NULL;
+    }
+    if (need_position &&
+        (!json_integer(json_get(pos, "line"), line) ||
+         !json_integer(json_get(pos, "character"), character))) {
+        reply_error(o, id, ERR_INVALID_PARAMS,
+                    "Invalid params: position.line or position.character is missing");
+        return NULL;
+    }
+    return d;
+}
+
+/* The symbol the name at a position is bound to; -1 if there is none. */
+static long symbol_at_position(const document *d, const analysis *a, long line, long character,
+                               planc_symbol_info *info)
+{
+    uint32_t offset;
+    long     index;
+
+    if (!position_offset(d, line, character, &offset))
+        return -1;
+    index = planc_symbol_at(a->res, 0, offset);
+    if (index < 0 || !planc_symbol_get(a->res, (size_t)index, info))
+        return -1;
+    return index;
+}
+
+/* textDocument/hover: the declaration of the name under the cursor as one line of
+ * source text, and where it is if that is not in this document. The answer is a Hover
+ * with `contents` a MarkupContent of kind "plaintext", or null. */
+static void do_hover(lsp_server *s, const json_value *id, const json_value *params, lsp_out *o)
+{
+    long              line = 0, character = 0;
+    document         *d = position_params(s, id, params, 1, &line, &character, o);
+    analysis          a;
+    planc_symbol_info y;
+    sbuf              b, text;
+
+    if (d == NULL)
+        return;
+    if (!analyse_document(s, d, &a)) {
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+        return;
+    }
+    if (symbol_at_position(d, &a, line, character, &y) < 0) {
+        reply_result(o, id, "null");
+        analysis_free(&a);
+        return;
+    }
+    sbuf_init(&text);
+    sbuf_adds(&text, y.type_text);
+    if (y.alias != NULL)
+        sbuf_addf(&text, "\nALIAS '%s'", y.alias);
+    if (y.kind == PLANC_SYM_PARAMETER)
+        sbuf_addf(&text, "\nparameter %s", y.name);
+    else if (y.kind == PLANC_SYM_ENUM_VALUE)
+        sbuf_addf(&text, "\nenumeration value %s", y.name);
+    if (y.predeclared)
+        sbuf_adds(&text, "\npredeclared with ?");
+    if (y.imported)
+        sbuf_adds(&text, "\nimported");
+    if (y.exported)
+        sbuf_adds(&text, "\nexported");
+    if (y.from_macro)
+        sbuf_addf(&text, "\ndeclared by the macro call at %s:%lu", y.file_name,
+                  (unsigned long)y.name_line);
+    else if (y.file != 0)
+        sbuf_addf(&text, "\n%s:%lu", y.file_name, (unsigned long)y.name_line);
+    sbuf_init(&b);
+    sbuf_adds(&b, "{\"contents\":{\"kind\":\"plaintext\",\"value\":");
+    if (text.failed)
+        b.failed = 1;
+    else
+        json_write_string(&b, text.data, text.len);
+    sbuf_adds(&b, "}}");
+    if (b.failed)
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+    else
+        reply_result(o, id, b.data);
+    sbuf_free(&b);
+    sbuf_free(&text);
+    analysis_free(&a);
+}
+
+/* textDocument/definition: where the name under the cursor was declared - a Location
+ * (uri, range of the name), or null. A declaration in an included file is answered with
+ * the URI of that file. One made by a macro call is answered with the place of the
+ * call. */
+static void do_definition(lsp_server *s, const json_value *id, const json_value *params,
+                          lsp_out *o)
+{
+    long              line = 0, character = 0;
+    document         *d = position_params(s, id, params, 1, &line, &character, o);
+    analysis          a;
+    planc_symbol_info y;
+    sbuf              b;
+
+    if (d == NULL)
+        return;
+    if (!analyse_document(s, d, &a)) {
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+        return;
+    }
+    if (symbol_at_position(d, &a, line, character, &y) < 0) {
+        reply_result(o, id, "null");
+        analysis_free(&a);
+        return;
+    }
+    sbuf_init(&b);
+    sbuf_adds(&b, "{\"uri\":");
+    if (strcmp(y.file_name, d->path) == 0)
+        json_write_cstring(&b, d->uri);
+    else
+        write_path_uri(&b, y.file_name);
+    sbuf_adds(&b, ",\"range\":");
+    write_name_range(&b, y.name_line, y.name_column, y.from_macro ? 0 : y.name_length);
+    sbuf_addc(&b, '}');
+    if (b.failed)
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+    else
+        reply_result(o, id, b.data);
+    sbuf_free(&b);
+    analysis_free(&a);
+}
+
+/* The SymbolKind (LSP 3.17) a declaration is shown as. */
+static int outline_kind(planc_symbol_kind k)
+{
+    switch (k) {
+    case PLANC_SYM_MODULE:     return 2;    /* Module */
+    case PLANC_SYM_ROUTINE:
+    case PLANC_SYM_PROGRAM:
+    case PLANC_SYM_MACRO:      return 12;   /* Function */
+    case PLANC_SYM_CONSTANT:   return 14;   /* Constant */
+    case PLANC_SYM_TYPE:       return 23;   /* Struct */
+    case PLANC_SYM_FIELD:      return 8;    /* Field */
+    case PLANC_SYM_ENUM_VALUE: return 22;   /* EnumMember */
+    case PLANC_SYM_LABEL:      return 20;   /* Key */
+    default:                   return 13;   /* Variable */
+    }
+}
+
+/* Is this declaration a line of the outline? The declarations of this document that
+ * are here: not the parameters, not a "?" predeclaration (the real declaration is
+ * listed), not what IMPORT declares (it lies somewhere else), not what an included file
+ * or a macro call declares. */
+static int in_outline(const planc_symbol_info *y)
+{
+    return y->file == 0 && !y->from_macro && !y->predeclared && !y->imported &&
+           y->kind != PLANC_SYM_PARAMETER;
+}
+
+/* The nearest thing around declaration `i` that is a line of the outline, or -1. */
+static long outline_parent(const planc_result *res, size_t i)
+{
+    planc_symbol_info y;
+    long              up;
+    int               guard = 64;
+
+    planc_symbol_get(res, i, &y);
+    for (up = y.parent; up >= 0 && guard-- > 0; up = y.parent) {
+        if (!planc_symbol_get(res, (size_t)up, &y))
+            return -1;
+        if (in_outline(&y))
+            return up;
+    }
+    return -1;
+}
+
+/* Writes the DocumentSymbol objects whose parent in the outline is `parent`. */
+static void write_outline(sbuf *b, const document *d, const planc_result *res, long parent,
+                          int depth)
+{
+    size_t i, n = planc_symbol_count(res);
+    int    any = 0;
+
+    for (i = 0; i < n; i++) {
+        planc_symbol_info y;
+        uint32_t          end;
+
+        planc_symbol_get(res, i, &y);
+        if (!in_outline(&y) || outline_parent(res, i) != parent)
+            continue;
+        if (any)
+            sbuf_addc(b, ',');
+        any = 1;
+        sbuf_adds(b, "{\"name\":");
+        json_write_cstring(b, y.name[0] ? y.name : "?");
+        sbuf_adds(b, ",\"detail\":");
+        json_write_cstring(b, y.type_text);
+        sbuf_addf(b, ",\"kind\":%d,\"range\":{\"start\":", outline_kind(y.kind));
+        /* The whole declaration; if its end is missing (no ENDROUTINE), up to the end of
+         * the name. The range must hold the range of the name. */
+        end = y.decl_offset + y.decl_length;
+        if (end < y.name_offset + y.name_length)
+            end = y.name_offset + y.name_length;
+        write_offset_position(b, d, y.decl_offset);
+        sbuf_adds(b, ",\"end\":");
+        write_offset_position(b, d, end);
+        sbuf_adds(b, "},\"selectionRange\":{\"start\":");
+        write_offset_position(b, d, y.name_offset);
+        sbuf_adds(b, ",\"end\":");
+        write_offset_position(b, d, y.name_offset + y.name_length);
+        sbuf_adds(b, "},\"children\":[");
+        if (depth < 32)
+            write_outline(b, d, res, (long)i, depth + 1);
+        sbuf_adds(b, "]}");
+    }
+}
+
+/* textDocument/documentSymbol: the outline, as a tree of DocumentSymbol. */
+static void do_document_symbol(lsp_server *s, const json_value *id, const json_value *params,
+                               lsp_out *o)
+{
+    document *d = position_params(s, id, params, 0, NULL, NULL, o);
+    analysis  a;
+    sbuf      b;
+
+    if (d == NULL)
+        return;
+    if (!analyse_document(s, d, &a)) {
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+        return;
+    }
+    sbuf_init(&b);
+    sbuf_addc(&b, '[');
+    write_outline(&b, d, a.res, -1, 0);
+    sbuf_addc(&b, ']');
+    if (b.failed)
+        reply_error(o, id, ERR_INTERNAL, "out of memory");
+    else
+        reply_result(o, id, b.data);
+    sbuf_free(&b);
+    analysis_free(&a);
 }
 
 /* ---- the server -------------------------------------------------------------------- */
@@ -758,10 +1136,15 @@ void lsp_handle(lsp_server *s, const char *message, size_t len, lsp_out *out)
             else
                 semantic_tokens(d, id, out);
         }
-    } else if (is_request && waits_for_front_end(method)) {
-        sbuf_addf(&m, "%s is not available: the front end library does not hand out "
-                      "symbols yet", method);
-        reply_error(out, id, ERR_METHOD_NOT_FOUND, m.failed ? "not available" : m.data);
+    } else if (strcmp(method, "textDocument/hover") == 0) {
+        if (is_request)
+            do_hover(s, id, params, out);
+    } else if (strcmp(method, "textDocument/definition") == 0) {
+        if (is_request)
+            do_definition(s, id, params, out);
+    } else if (strcmp(method, "textDocument/documentSymbol") == 0) {
+        if (is_request)
+            do_document_symbol(s, id, params, out);
     } else if (is_request) {
         /* Also for a request that starts with "$/", as the protocol asks. */
         sbuf_addf(&m, "Method not found: %s", method);

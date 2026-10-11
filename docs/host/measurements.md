@@ -26,12 +26,19 @@ nd500x). "ND5 n" is a line of the ND-500 Reference Manual ND-05.009.4. A fact ma
 | `0 ** 0` | 1 | **emulator only** |
 | `**` that overflows | the low 32 bits (`3 ** 40` = 689956897) | ND5 6696 |
 
-Two things in these probes are the front end's, not the host's (BUGS.md H3, H4):
+| logical shift (`SHL`) by a count of the size in bits or more | the value is not changed (HST05) | **emulator only** (ND5 5124: a trap condition) |
+
+Two things in these probes are the front end's, not the host's. Both are fixed there
+(BUGS.md H3 and H4, closed); what the real compiler does is in
+`docs/measurements/backend-2026-10-11.md` 1.23 and 1.24:
 
 - `v1 / v2` with both `INTEGER RANGE (0:65535)`: the real compiler widens and divides words with
-  sign (`W2 / W3`), so `40000 / 0` is 2147483647. It uses `UDIV` only for one-byte ranges.
+  sign (`W2 / W3`), so `40000 / 0` is 2147483647. The first reading - "`UDIV` only for
+  one-byte ranges" - was too short: `v1 / 7` and two `(0:1000)` operands are `UDIV` too. What
+  decides is the TYPE of the divisor (a two-byte range above 32767).
 - `h1 SHIFT n` with `h1` INTEGER2 and `n` INTEGER: the real compiler widens `h1` and shifts a
-  word (`3 SHIFT 14` = 49152).
+  word (`3 SHIFT 14` = 49152). The size is that of the wider operand, the count included; a
+  value that is never negative is shifted logically in its own size (`planc_shl`).
 
 ## 2. OUTPUT formats (HSF01, HSF02)
 
@@ -51,15 +58,17 @@ Manual: "a subroutine return is performed with the flag bit remaining set" (ND5 
 instruction trace of probe BE04 under nd500x shows it: `RETK` in `fail`, `IF K RET` in `mid`
 returns with K set, `IF K RET` in the main program does not return (PREVB is 0: a stack
 underflow, ND5 8188, a trap condition that is not enabled) and the program goes on with K
-set. `docs/measurements/backend-2026-10-11.md` 1.7 explains the same output another way
-("K is no longer set"); the trace does not support that.
+set. Checked again on the real program's trace on 2026-10-12 and found as said here;
+`docs/measurements/backend-2026-10-11.md` 1.7, which had explained the same output another
+way, is corrected.
 
 ## 4. REMOVE: what `#REMV` does
 
 The trace of probe BE19 ends inside `#REMV` in `CALL 37'0B,0B`: **a record that is not in the
-list ends the program with monitor call 0. There is no error exit.** `src/ir/ir.h` and
-`docs/measurements/backend-2026-10-11.md` 1.13 say "leaves through the error exit"; that is
-wrong, though the printed output is the same.
+list ends the program with monitor call 0. There is no error exit.** Checked again on
+2026-10-12 with two probes of its own (BE41: a handler around the `REMOVE` is not run; BE42:
+the same for an empty list, which differs from RM 6073); `src/ir/ir.h` and
+`docs/measurements/backend-2026-10-11.md` 1.13 are corrected and hold the routine's code.
 
 A `NIL` record is not tested for: it is found at the end of the list, and the routine reads
 and clears the word at address 0 + link offset. Under nd500x that word reads 0. What lies there

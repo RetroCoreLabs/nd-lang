@@ -1,0 +1,18 @@
+MODULE jumps
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+  LABEL : again, done
+  INISTACK stack
+  0 =: n
+  again : n + 1 =: n
+  OUTPUT(1,'I3',n)
+  IF n < 5 THEN GO again ENDIF
+  DO
+    n + 10 =: n
+    IF n > 30 THEN GO done ENDIF
+  ENDDO
+  OUTPUT(1,'A','$this line is jumped over')
+  done : OUTPUT(1,'A','$done at') ; OUTPUT(1,'I3',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

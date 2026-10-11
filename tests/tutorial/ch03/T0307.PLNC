@@ -1,0 +1,17 @@
+MODULE edges
+INTEGER ARRAY : stack(0:300)
+INTEGER : big, zero, n
+PROGRAM : main
+  INISTACK stack
+  2147483647 =: big
+  0 =: zero
+  OUTPUT(1,'A','largest + 1      ') ; OUTPUT(1,'I12', big + 1)
+  OUTPUT(1,'A','$largest * 2      ') ; OUTPUT(1,'I12', big * 2)
+  OUTPUT(1,'A','$65536 * 65536    ') ; 65536 =: n ; OUTPUT(1,'I12', n * n)
+  OUTPUT(1,'A','$ 10 / 0          ') ; 10 =: n ; OUTPUT(1,'I12', n / zero)
+  OUTPUT(1,'A','$-10 / 0          ') ; -10 =: n ; OUTPUT(1,'I12', n / zero)
+  OUTPUT(1,'A','$  0 / 0          ') ; 0 =: n ; OUTPUT(1,'I12', n / zero)
+  OUTPUT(1,'A','$ 10 MOD 0        ') ; 10 =: n ; OUTPUT(1,'I12', n MOD zero)
+  OUTPUT(1,'A','$and the program is still running$')
+ENDROUTINE
+ENDMODULE

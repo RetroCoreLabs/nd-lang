@@ -1,0 +1,15 @@
+MODULE divide
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A',' 7 / 2      ') ; OUTPUT(1,'I4', 7 / 2)
+  OUTPUT(1,'A','$-7 / 2      ') ; OUTPUT(1,'I4', -7 / 2)
+  OUTPUT(1,'A','$ 7 / -2     ') ; OUTPUT(1,'I4', 7 / -2)
+  OUTPUT(1,'A','$ 7 MOD 2    ') ; OUTPUT(1,'I4', 7 MOD 2)
+  OUTPUT(1,'A','$(-7) MOD 2  ') ; OUTPUT(1,'I4', (-7) MOD 2)
+  OUTPUT(1,'A','$-7 MOD 2    ') ; OUTPUT(1,'I4', -7 MOD 2)
+  OUTPUT(1,'A','$ 7 MOD -2   ') ; OUTPUT(1,'I4', 7 MOD -2)
+  OUTPUT(1,'A','$(-7) MOD -2 ') ; OUTPUT(1,'I4', (-7) MOD -2)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,13 @@
+MODULE names
+INTEGER ARRAY : stack(0:300)
+INTEGER : Total_Sum, x2, a_b_c
+PROGRAM : main
+  INISTACK stack
+  5 =: total_sum
+  TOTAL_SUM + 1 =: X2
+  x2 + 1 =: A_B_C
+  OUTPUT(1,'I4',Total_Sum)
+  output(1,'i4',x2)
+  Output(1,'I4',a_b_c)
+ENDROUTINE
+ENDMODULE

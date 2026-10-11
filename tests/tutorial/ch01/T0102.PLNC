@@ -1,0 +1,11 @@
+MODULE lines
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','one ')
+  OUTPUT(1,'A','two')
+  OUTPUT(1,'A','$')
+  OUTPUT(1,'A','three$four$')
+  OUTPUT(1,'A','price: 5$$')
+ENDROUTINE
+ENDMODULE

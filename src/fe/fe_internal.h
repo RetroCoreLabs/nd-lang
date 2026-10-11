@@ -20,8 +20,44 @@ typedef struct fe_block {
     /* the bytes follow */
 } fe_block;
 
+/* One declaration, as planc_symbol_get hands it out (planc.h). Made by the parser while
+ * it reads the declaration; the texts are filled in when the analysis is done. */
+typedef struct {
+    planc_symbol_info info;
+    const struct fe_sym *sym;   /* NULL for a module */
+    uint32_t head_length;       /* a module, routine or program with a body: bytes of the
+                                   heading, counted from decl_offset */
+    int      block;             /* 1: it has a body, the end is set at ENDMODULE /
+                                   ENDROUTINE */
+    int      closed;            /* 1: decl_length is final */
+    uint16_t text_file;         /* the file the offsets are places in (for from_macro:
+                                   the file of the call) */
+    char     key[PLANC_IDENT_SIGNIFICANT + 1];
+} fe_symrec;
+
+/* A name in the source and what the parser bound it to. */
+typedef struct {
+    uint16_t file;
+    uint32_t offset, length;
+    const struct fe_sym *sym;   /* NULL: a name in an EXPORT list, `export_id` says which */
+    size_t   export_id;
+} fe_bind;
+
+/* A name in an EXPORT statement: it is declared later in the same module. */
+typedef struct {
+    long        module;         /* index of the module's fe_symrec, or -1 */
+    char        key[PLANC_IDENT_SIGNIFICANT + 1];
+    const char *alias;          /* the first ALIAS text, or NULL */
+} fe_export;
+
 struct planc_result {
     const planc_source *src;
+    fe_symrec          *symrecs;
+    size_t              nsymrecs, capsymrecs;
+    fe_bind            *binds;
+    size_t              nbinds, capbinds;
+    fe_export          *exports;
+    size_t              nexports, capexports;
     planc_options       opt;
     fe_block           *blocks;
     planc_token        *tokens;
@@ -41,6 +77,14 @@ struct planc_result {
                                        pointers into them stay valid until planc_free */
     size_t              nkept;
     const char         *routine;   /* name of the routine being parsed, for diagnostics */
+    /* planc_options.max_chained_illegal_characters: set by the parser at the moment the
+     * limit is reached. Every message made after that moment, and every message of the
+     * lexer that lies behind the token that reached it, is taken out of the list when
+     * the analysis is done (planc_analyse). */
+    int                 quiet;        /* 1: the limit was reached */
+    size_t              quiet_ndiags; /* how many messages there were at that moment */
+    uint16_t            quiet_file;   /* the malformed token that reached the limit: */
+    uint32_t            quiet_offset; /*   its file and its place in that file */
 };
 
 /* A growable byte buffer for building one token's text. */
@@ -174,6 +218,10 @@ struct fe_sym {
     int         empty;       /* SY_VAR: an array without elements - its start value is the
                                 empty string (probe DCL67). `count` and `size` are 0 and
                                 the bounds are 0 and -1. */
+    uint32_t    decl_id;     /* 1 + the index of its newest entry in planc_result.symrecs
+                                (planc_symbol_get), or 0: it has no declaration in the
+                                source. A copy of the symbol (the components a variant
+                                record takes over) keeps the number. */
 };
 
 /* ---- syntax tree ---------------------------------------------------------------------- */
@@ -235,6 +283,9 @@ uint32_t fe_lex(planc_result *res, const planc_source *src, int file, uint32_t g
 void  fe_lex_expansion(planc_result *res, const planc_source *src, int file,
                        const planc_token *call);
 void  fe_parse(planc_result *res);
+/* Fills in the texts of the symbols (name, type_text, alias, exported) once the parser is
+ * done: support.c. */
+void  fe_symbols_finish(planc_result *res);
 /* planc_lower (planc_lower.h) is the next phase; only the compiler driver runs it. */
 
 #endif /* FE_INTERNAL_H */

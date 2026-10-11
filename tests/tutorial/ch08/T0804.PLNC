@@ -1,0 +1,24 @@
+MODULE texts
+INTEGER ARRAY : stack(0:300)
+BYTES : greeting := 'Hello'
+BYTES : name(1:10)
+INTEGER : i
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A',greeting)
+  OUTPUT(1,'A','$greeting runs from') ; OUTPUT(1,'I2',MININDEX(greeting,1))
+  OUTPUT(1,'A',' to') ; OUTPUT(1,'I2',MAXINDEX(greeting,1))
+  '..........' =: name
+  'Ada' =: name
+  OUTPUT(1,'A','$[') ; OUTPUT(1,'A',name) ; OUTPUT(1,'A',']')
+  'A much too long name' =: name
+  OUTPUT(1,'A','$[') ; OUTPUT(1,'A',name) ; OUTPUT(1,'A',']')
+  OUTPUT(1,'A','$the letters of the greeting as numbers:')
+  FOR i IN greeting DO
+    OUTPUT(1,'I4',greeting(i))
+  ENDFOR
+  #J =: greeting(0)
+  greeting(4) + 10 =: greeting(4)
+  OUTPUT(1,'A','$') ; OUTPUT(1,'A',greeting) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

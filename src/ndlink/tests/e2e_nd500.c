@@ -78,8 +78,12 @@ typedef struct {
 /* A program that needs nothing more. */
 #define P(path) { path, NULL, 0 }
 
+/* be/BE08 is NOT in the list, by decision (2026-10-12): it is the one documented
+ * difference from PLANC-500 G. Our program prints 44 where the real one prints 300; the
+ * manual supports ours. The probe, its .out and the listing lines that show the cause are
+ * kept: docs/measurements/backend-2026-10-11.md section 2. */
 static const program programs[] = {
-    P("be/BE01"), P("be/BE02"), P("be/BE03"), P("be/BE04"), P("be/BE05"), P("be/BE06"), P("be/BE07"), P("be/BE08"),
+    P("be/BE01"), P("be/BE02"), P("be/BE03"), P("be/BE04"), P("be/BE05"), P("be/BE06"), P("be/BE07"),
     P("be/BE09"), P("be/BE10"), P("be/BE11"), P("be/BE12"), P("be/BE13"), P("be/BE14"), P("be/BE15"), P("be/BE16"),
     P("be/BE17"), P("be/BE18"), P("be/BE19"), P("be/BE20"), P("be/BE21"), P("be/BE22"), P("be/BE23"), P("be/BE24"),
     P("be/BE26"), P("be/BE27"), P("be/BE28"),
@@ -104,6 +108,16 @@ static const program programs[] = {
     P("pre/MAC20"), P("pre/MAC22"), P("pre/MAC23"), P("pre/MAC26"),
     P("exp/USE01"), P("exp/USE02"), P("exp/USE06"),
     P("traps/TRAP1"), P("traps/TRAP2"), P("traps/TRAP3"),
+    P("be/BE36"),
+    P("be/BE37"),
+    P("be/BE38"),
+    P("be/BE39"),
+    P("be/BE40"),
+    /* probes of the host path (tests/host/probes) that show a choice of the FRONT END:
+     * which divide and which shift a source line gets (BUGS.md H3 and H4, closed) */
+    P("../host/probes/HST01"), P("../host/probes/HST02"), P("../host/probes/HST05"),
+    P("be/BE41"),
+    P("be/BE42"),
     { NULL, NULL, 0 }
 };
 

@@ -1,0 +1,9 @@
+MODULE verse
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','Roses are red,$')
+  OUTPUT(1,'A','violets are blue,$')
+  OUTPUT(1,'A','it''s 100%% true.$')
+ENDROUTINE
+ENDMODULE

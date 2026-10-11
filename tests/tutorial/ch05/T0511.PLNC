@@ -1,0 +1,18 @@
+MODULE leap
+% Exercise: is a year a leap year?
+INTEGER ARRAY : stack(0:300)
+INTEGER : year
+BOOLEAN : leap
+PROGRAM : main
+  INISTACK stack
+  FOR year IN 1900, 1984, 1987, 2000 DO
+    year MOD 4 = 0 AND year MOD 100 >< 0 OR year MOD 400 = 0 =: leap
+    OUTPUT(1,'I5',year)
+    IF leap THEN
+      OUTPUT(1,'A',' is a leap year$')
+    ELSE
+      OUTPUT(1,'A',' is not a leap year$')
+    ENDIF
+  ENDFOR
+ENDROUTINE
+ENDMODULE

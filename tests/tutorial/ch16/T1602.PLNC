@@ -1,0 +1,12 @@
+MODULE realmix
+INTEGER ARRAY : stack(0:300)
+REAL : r
+INTEGER : n := 7
+PROGRAM : main
+  INISTACK stack
+  n =: r
+  r + n =: r
+  .5 =: r
+  1.5E+2 =: r
+ENDROUTINE
+ENDMODULE

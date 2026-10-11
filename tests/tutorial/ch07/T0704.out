@@ -1,0 +1,4 @@
+200 > 100, range against INTEGER1: T
+200 > -50, range against range:    F
+-50 < 200, the other way round:     F
+

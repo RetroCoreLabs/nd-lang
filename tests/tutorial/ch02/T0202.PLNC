@@ -1,0 +1,19 @@
+MODULE octal
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+  10 =: n
+  OUTPUT(1,'I8',n)
+  10B =: n
+  OUTPUT(1,'I8',n)
+  777B =: n
+  OUTPUT(1,'I8',n)
+  10b =: n
+  OUTPUT(1,'I8',n)
+  #A =: n
+  OUTPUT(1,'I8',n)
+  #a =: n
+  OUTPUT(1,'I8',n)
+ENDROUTINE
+ENDMODULE

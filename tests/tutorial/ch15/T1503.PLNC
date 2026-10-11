@@ -1,0 +1,24 @@
+$CONSTANT language = 2
+MODULE choosing
+CONSTANT verbose = TRUE
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+$IF language = 1 $THEN
+  OUTPUT(1,'A','God dag$')
+$ELSIF language = 2 $THEN
+  OUTPUT(1,'A','Good day$')
+$ELSE
+  OUTPUT(1,'A','?$')
+$ENDIF
+$IF verbose AND NOT (language = 1) $THEN
+  OUTPUT(1,'A','(the long form, not in Norwegian)$')
+$ENDIF
+$IF $TARGET-MACHINE = 500 $THEN
+  OUTPUT(1,'A','compiled for the ND-500$')
+$ELSE
+  this line is not PLANC at all, and nobody minds
+$ENDIF
+  OUTPUT(1,'A','target machine:') ; OUTPUT(1,'I6',$TARGET-MACHINE ) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

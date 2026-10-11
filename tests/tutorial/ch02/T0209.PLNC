@@ -1,0 +1,8 @@
+MODULE badname
+INTEGER ARRAY : stack(0:300)
+INTEGER : count_
+PROGRAM : main
+  INISTACK stack
+  1 =: count_
+ENDROUTINE
+ENDMODULE

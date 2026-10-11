@@ -1,0 +1,12 @@
+MODULE mixed
+INTEGER ARRAY : stack(0:300)
+INTEGER : a := 6, n
+BOOLEAN : t := TRUE
+PROGRAM : main
+  INISTACK stack
+  a > 3 =: n
+  1 =: t
+  IF t AND a THEN OUTPUT(1,'A','x$') ENDIF
+  IF t = 1 THEN OUTPUT(1,'A','y$') ENDIF
+ENDROUTINE
+ENDMODULE

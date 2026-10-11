@@ -1,0 +1,32 @@
+MODULE counter
+EXPORT count, bump, reset
+INTEGER : count
+INTEGER : steps              % not exported: only this module can use it
+
+ROUTINE VOID,VOID (INTEGER) : bump(by)
+  count + by =: count
+  steps + 1 =: steps
+ENDROUTINE
+
+ROUTINE VOID,INTEGER : reset
+  INTEGER : was
+  steps =: was
+  0 =: count =: steps
+  was RETURN
+ENDROUTINE
+ENDMODULE
+
+MODULE user
+IMPORT (INTEGER : count), (ROUTINE VOID,VOID (INTEGER) : bump)
+IMPORT (ROUTINE VOID,INTEGER : reset)
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+  bump(5) ; bump(10) ; bump(1)
+  OUTPUT(1,'A','count is') ; OUTPUT(1,'I4',count)
+  reset =: n
+  OUTPUT(1,'A','$it took') ; OUTPUT(1,'I2',n) ; OUTPUT(1,'A',' steps')
+  OUTPUT(1,'A','$count is now') ; OUTPUT(1,'I2',count) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

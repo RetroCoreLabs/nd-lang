@@ -1,0 +1,13 @@
+MODULE compare
+INTEGER ARRAY : stack(0:300)
+BYTES : p(1:5), q(1:5)
+PROGRAM : main
+  INISTACK stack
+  'apple' =: p ; 'apply' =: q
+  OUTPUT(1,'A','apple = apply  ') ; OUTPUT(1,'L',p = q)
+  OUTPUT(1,'A','$apple < apply  ') ; OUTPUT(1,'L',p < q)
+  OUTPUT(1,'A','$apple = ''apple''') ; OUTPUT(1,'L',p = 'apple')
+  OUTPUT(1,'A','$apple >< apply ') ; OUTPUT(1,'L',p >< q)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

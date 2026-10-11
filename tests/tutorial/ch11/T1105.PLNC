@@ -1,0 +1,18 @@
+MODULE asserts
+INTEGER ARRAY : stack(0:300)
+INTEGER : age
+
+PROGRAM : main
+  INISTACK stack
+  ON ASSERTFALSE DO
+    OUTPUT(1,'A','  an ASSERT was false, age is') ; OUTPUT(1,'I5',age)
+    OUTPUT(1,'A','$')
+  ENDON
+  30 =: age
+  ASSERT age >= 0 AND age < 150
+  OUTPUT(1,'A','30 passed$')
+  -4 =: age
+  ASSERT age >= 0 AND age < 150
+  OUTPUT(1,'A','the program goes on after the ASSERT$')
+ENDROUTINE
+ENDMODULE

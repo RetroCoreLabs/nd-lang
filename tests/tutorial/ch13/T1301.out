@@ -1,0 +1,8 @@
+           m t w t f s s
+work       x x x x x . .
+free       . . . . . x x
+no change  . . . . . x x
+- sat      . . . . . . x
++ mon      x . . . . . x
++ mon      x . . . . . x
+

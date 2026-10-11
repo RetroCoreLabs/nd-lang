@@ -1,0 +1,38 @@
+MODULE gcds
+% Exercise: the greatest common divisor, once with a loop and once by a
+% routine that calls itself. And a routine with an in-value: n choose.
+INTEGER ARRAY : stack(0:300)
+
+ROUTINE VOID,INTEGER (INTEGER, INTEGER) : gcdloop(a, b)
+  INTEGER : p, q
+  a =: p ; b =: q
+  DO
+    WHILE q >< 0
+    p MOD q :=: q =: p       % q gets the rest, p gets the old q
+  ENDDO
+  p RETURN
+ENDROUTINE
+
+ROUTINE VOID,INTEGER (INTEGER, INTEGER) : gcd(a, b)
+  IF b = 0 THEN a RETURN ENDIF
+  gcd(b, a MOD b) RETURN
+ENDROUTINE
+
+ROUTINE INTEGER,INTEGER (INTEGER) : choose(k)
+  INTEGER : i, c
+  1 =: c
+  FOR i IN 1:k DO
+    c * (@ - k + i) / i =: c
+  ENDFOR
+  c RETURN
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I6',gcdloop(1071, 462))
+  OUTPUT(1,'I6',gcd(1071, 462))
+  OUTPUT(1,'I6',5 choose 2)
+  OUTPUT(1,'I6',10 choose 3)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

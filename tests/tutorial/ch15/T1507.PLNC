@@ -1,0 +1,11 @@
+MODULE freewords
+INTEGER ARRAY : stack(0:300)
+INTEGER : system, common, standard, special, inline, reference
+PROGRAM : main
+  INISTACK stack
+  1 =: system ; 2 =: common ; 3 =: standard
+  4 =: special ; 5 =: inline ; 6 =: reference
+  OUTPUT(1,'I4',system + common + standard + special + inline + reference)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

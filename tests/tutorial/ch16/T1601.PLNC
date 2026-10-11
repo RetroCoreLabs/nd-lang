@@ -1,0 +1,18 @@
+MODULE reals
+INTEGER ARRAY : stack(0:300)
+REAL : radius := 2.5, area, half
+REAL8 : exact
+INTEGER : n := 7
+CONSTANT pi = 3.14159
+PROGRAM : main
+  INISTACK stack
+  pi * radius * radius =: area
+  OUTPUT(1,'F10.3',area)
+  n CONVERT REAL / 2.0 =: half
+  OUTPUT(1,'F10.3',half)
+  1.0E-3 =: exact
+  OUTPUT(1,'E14.6',exact)
+  IF area > 19.0 THEN OUTPUT(1,'A','  big') ENDIF
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

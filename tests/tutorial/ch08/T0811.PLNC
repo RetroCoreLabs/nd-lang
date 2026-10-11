@@ -1,0 +1,13 @@
+MODULE readname
+INTEGER ARRAY : stack(0:300)
+BYTES : who(1:8)
+INTEGER : got
+PROGRAM : main
+  INISTACK stack
+  '********' =: who
+  OUTPUT(1,'A','your name: ')
+  INPUT(1,'A8',who) =: got
+  OUTPUT(1,'A','$hello [') ; OUTPUT(1,'A',who) ; OUTPUT(1,'A',']')
+  OUTPUT(1,'A','$characters read:') ; OUTPUT(1,'I2',got) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

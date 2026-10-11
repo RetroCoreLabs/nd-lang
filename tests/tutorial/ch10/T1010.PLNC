@@ -1,0 +1,18 @@
+MODULE hiding
+INTEGER ARRAY : stack(0:300)
+INTEGER : count, size
+
+ROUTINE VOID,VOID : work
+  INTEGER : count
+  1 =: count
+ENDROUTINE
+
+ROUTINE VOID,VOID (INTEGER) : work2(count)
+  OUTPUT(1,'I4',count)
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  work
+ENDROUTINE
+ENDMODULE

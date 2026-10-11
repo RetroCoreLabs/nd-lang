@@ -1,0 +1,16 @@
+MODULE consts
+CONSTANT maxrows = 24, maxcols = 80, cells = maxrows * maxcols
+CONSTANT first, second, third, tenth = 10, eleventh
+CONSTANT debug = FALSE
+INTEGER ARRAY : stack(0:300)
+INTEGER READ : limit := 99
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','cells:') ; OUTPUT(1,'I6',cells)
+  OUTPUT(1,'A','$counted:') ; OUTPUT(1,'I3',first) ; OUTPUT(1,'I3',second)
+  OUTPUT(1,'I3',third) ; OUTPUT(1,'I3',tenth) ; OUTPUT(1,'I3',eleventh)
+  OUTPUT(1,'A','$limit:') ; OUTPUT(1,'I4',limit)
+  IF debug THEN OUTPUT(1,'A','$debugging') ENDIF
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

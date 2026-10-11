@@ -1,0 +1,6 @@
+a list:          1  5 15  3
+mixed:           1  2  3  7 40 10 11 12
+backwards:       5  4  3  2  1
+i after it:      0
+mixed backwards:  3  2  1  7 12 11 10
+

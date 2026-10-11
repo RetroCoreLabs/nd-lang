@@ -1,0 +1,19 @@
+MODULE owner
+EXPORT amount, addto
+INTEGER : amount := 1000
+ROUTINE VOID,VOID (INTEGER, INTEGER) : addto(a, b)
+  amount + a + b =: amount
+ENDROUTINE
+ENDMODULE
+
+MODULE wrong
+IMPORT (INTEGER1 : amount), (ROUTINE VOID,VOID (INTEGER) : addto)
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','amount, read as one byte:') ; OUTPUT(1,'I5',amount)
+  addto(1)
+  OUTPUT(1,'A','$after addto(1), one parameter short:') ; OUTPUT(1,'I5',amount)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

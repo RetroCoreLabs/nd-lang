@@ -1,0 +1,20 @@
+MODULE nearest
+INTEGER ARRAY : stack(0:300)
+
+ROUTINE VOID,VOID (INTEGER) : fail(code)
+  code ERRETURN
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','first handler, code') ; OUTPUT(1,'I3',ERRCODE) ; OUTPUT(1,'A','$')
+  ENDON
+  fail(1)
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','second handler, code') ; OUTPUT(1,'I3',ERRCODE) ; OUTPUT(1,'A','$')
+  ENDON
+  fail(2)
+  fail(3)
+ENDROUTINE
+ENDMODULE

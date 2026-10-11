@@ -1,0 +1,10 @@
+MODULE rightleft
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+PROGRAM : main
+  INISTACK stack
+  a := 5
+  b =: 7
+  OUTPUT(1,'I4',a)
+ENDROUTINE
+ENDMODULE

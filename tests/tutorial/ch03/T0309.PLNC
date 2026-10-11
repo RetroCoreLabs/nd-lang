@@ -1,0 +1,11 @@
+MODULE nostore
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+PROGRAM : main
+  INISTACK stack
+  3 =: a
+  a + 1
+  b = a + 1
+  OUTPUT(1,'I4',a)
+ENDROUTINE
+ENDMODULE

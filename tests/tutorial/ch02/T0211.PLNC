@@ -1,0 +1,10 @@
+MODULE twonames
+INTEGER ARRAY : stack(0:300)
+INTEGER : total_count_a, total_count_b
+PROGRAM : main
+  INISTACK stack
+  1 =: total_count_a
+  2 =: total_count_b
+  OUTPUT(1,'I4',total_count_a)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,11 @@
+MODULE table
+% Exercise: print a small table with a heading, numbers in decimal and octal.
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','decimal   octal$')
+  OUTPUT(1,'I7',8)    ; OUTPUT(1,'O8',8)    ; OUTPUT(1,'A','$')
+  OUTPUT(1,'I7',64)   ; OUTPUT(1,'O8',64)   ; OUTPUT(1,'A','$')
+  OUTPUT(1,'I7',1000) ; OUTPUT(1,'O8',1000) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

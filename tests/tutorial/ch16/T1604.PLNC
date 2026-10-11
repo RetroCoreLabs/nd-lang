@@ -1,0 +1,8 @@
+MODULE nopackage
+INTEGER ARRAY : stack(0:300)
+INTEGER : terminal := 1
+PROGRAM : main
+  INISTACK stack
+  MONITOR_CALL('OutByte', terminal, #A)
+ENDROUTINE
+ENDMODULE

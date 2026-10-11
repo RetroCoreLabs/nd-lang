@@ -1,0 +1,7 @@
+MODULE hello
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','Hello, world!')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,12 @@
+MODULE names
+INTEGER ARRAY : stack(0:300)
+BYTES ARRAY : town(1:3,1:6) := ('Oslo  ','Bergen','Tromso')
+INTEGER : i
+PROGRAM : main
+  INISTACK stack
+  FOR i IN 1:3 DO
+    OUTPUT(1,'I2',i) ; OUTPUT(1,'A',' ') ; OUTPUT(1,'A',town(i)) ; OUTPUT(1,'A','$')
+  ENDFOR
+  OUTPUT(1,'A','third letter of town 2: ') ; OUTPUT(1,'B',town(2,3)) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

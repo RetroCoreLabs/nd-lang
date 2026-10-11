@@ -1,0 +1,32 @@
+MODULE packing
+TYPE loose = RECORD
+  INTEGER1 : la
+  INTEGER  : lb
+  INTEGER1 : lc
+  BOOLEAN  : ld, le
+  INTEGER RANGE (0:7) : lf
+ENDRECORD
+TYPE tight = RECORD PACKED
+  INTEGER1 : ta
+  INTEGER  : tb
+  INTEGER1 : tc
+  BOOLEAN  : td, te
+  INTEGER RANGE (0:7) : tf
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+tight : t1
+BOOLEAN ARRAY : flags(1:16)
+BOOLEAN ARRAY PACKED : pflags(1:16)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','bytes in loose:') ; OUTPUT(1,'I3',SIZE(loose))
+  OUTPUT(1,'A','$bytes in tight:') ; OUTPUT(1,'I3',SIZE(tight))
+  OUTPUT(1,'A','$16 BOOLEANs:') ; OUTPUT(1,'I3',SIZE(flags))
+  OUTPUT(1,'A','  packed:') ; OUTPUT(1,'I3',SIZE(pflags))
+  -5 =: t1.ta ; 123456 =: t1.tb ; TRUE =: t1.td ; FALSE =: t1.te ; 6 =: t1.tf
+  OUTPUT(1,'A','$') ; OUTPUT(1,'I4',t1.ta) ; OUTPUT(1,'I8',t1.tb)
+  OUTPUT(1,'L1',t1.td) ; OUTPUT(1,'L1',t1.te) ; OUTPUT(1,'I3',t1.tf)
+  TRUE =: pflags(3)
+  OUTPUT(1,'L1',pflags(3)) ; OUTPUT(1,'L1',pflags(4)) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,30 @@
+MODULE nested
+TYPE date = RECORD
+  INTEGER2 : year
+  INTEGER1 : month, dayno
+ENDRECORD
+TYPE book = RECORD
+  BYTES : title(1:12)
+  date : bought
+  INTEGER : pages
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+book : b1 := ('PLANC manual', (1986, 5, 17), 310)
+book ARRAY : shelf(1:3)
+INTEGER : i
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A',b1.title) ; OUTPUT(1,'I6',b1.bought.year)
+  OUTPUT(1,'I3',b1.bought.month) ; OUTPUT(1,'I3',b1.bought.dayno)
+  OUTPUT(1,'I5',b1.pages) ; OUTPUT(1,'A','$')
+  FOR i IN 1:3 DO
+    b1 =: shelf(i)
+    i * 100 =: shelf(i).pages
+    1986 + i =: shelf(i).bought.year
+  ENDFOR
+  FOR i IN 1:3 DO
+    OUTPUT(1,'A',shelf(i).title) ; OUTPUT(1,'I6',shelf(i).bought.year)
+    OUTPUT(1,'I5',shelf(i).pages) ; OUTPUT(1,'A','$')
+  ENDFOR
+ENDROUTINE
+ENDMODULE

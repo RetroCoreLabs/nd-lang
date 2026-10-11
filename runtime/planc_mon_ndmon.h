@@ -1,0 +1,48 @@
+/*
+ * planc_mon_ndmon.h - monitor calls of a native PLANC program: the library routine
+ * #MON_P as ND wrote it, on top of ndmonlib, which stands in for the SINTRAN III monitor.
+ *
+ * Design and sources: the comment at the top of planc_mon_ndmon.c, docs/host/design.md
+ * section "Monitor calls" and docs/host/ndmonlib-review.md.
+ *
+ * Only planc_lib.c and the tests use this file. Compiled PLANC code keeps calling
+ * planc_mon_p and planc_leave of planc_rt.h.
+ */
+#ifndef PLANC_MON_NDMON_H
+#define PLANC_MON_NDMON_H
+
+#include <stdint.h>
+
+/* Starts the monitor library. planc_start calls it (through planc_clock_start of
+ * planc_lib.c) before any code of the program runs. A second call while it is running
+ * does nothing. After planc_mon_stop it starts the library again from nothing. */
+void planc_mon_start(void);
+
+/* Closes every file the program opened through a monitor call, deletes its scratch
+ * files and gives the monitor library's storage back. planc_mon_start registers it with
+ * atexit, so it runs at every way a program ends through the C library: the end of the
+ * main program, monitor call 0, and planc_stop. A second call does nothing. */
+void planc_mon_stop(void);
+
+/* 0 before the first start, 1 while running, 2 after a stop. */
+int planc_mon_state(void);
+
+/* #MON_P: MONITOR_CALL(number, parameters). `pb` is the frame of the caller; the count
+ * and the operands lie where the CALL instruction of the ND-500 puts them. */
+void planc_mon_call(uint32_t pb);
+
+/* CALL 37'0B,0B: monitor call 0 with no operands, as the main program and the routines
+ * #APPD, #REMV and #FATA of the PLANC library make it. Does not come back. */
+void planc_mon_leave(void);
+
+/* ---- for the tests only ------------------------------------------------------------- */
+
+/* When set, a monitor call that must stop the program hands the message to `hook` in
+ * place of planc_stop. The hook must not come back (the tests leave with longjmp). */
+void planc_mon_stop_hook(void (*hook)(const char *why));
+
+/* When set, input for the terminal comes from `next` in place of standard input: one
+ * byte for each call, or -1 when there is no more. */
+void planc_mon_input_hook(int (*next)(void));
+
+#endif /* PLANC_MON_NDMON_H */

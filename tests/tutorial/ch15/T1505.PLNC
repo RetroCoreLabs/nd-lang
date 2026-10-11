@@ -1,0 +1,11 @@
+MODULE manualmac
+INTEGER ARRAY : stack(0:300)
+$MACRO exmac (param1,param2)
+"param1""param2"
+$ENDMACRO
+exmac(INTEGER,2) : i,j
+PROGRAM : main
+  INISTACK stack
+  1 =: i
+ENDROUTINE
+ENDMODULE

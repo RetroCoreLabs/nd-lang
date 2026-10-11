@@ -1,0 +1,37 @@
+MODULE chain
+TYPE node = RECORD
+  INTEGER : num
+  node POINTER : link
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : heap(0:199)
+node POINTER : head, cur, q, three
+INTEGER : i
+
+ROUTINE VOID,VOID : show
+  FOR cur IN head:link DO
+    OUTPUT(1,'I4',cur.num)
+  ENDFOR
+  OUTPUT(1,'A','$')
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  NIL =: head                % an empty list
+  FOR i IN 1:4 DO
+    NEW node IN heap =: q
+    i =: q.num
+    q APPEND head:link       % at the end
+    IF i = 3 THEN q =: three ENDIF
+  ENDFOR
+  show
+  NEW node IN heap =: q
+  99 =: q.num
+  q INSERT head:link         % at the front
+  show
+  three REMOVE head:link     % take the record with 3 out
+  show
+  head REMOVE head:link      % take the first one out
+  show
+ENDROUTINE
+ENDMODULE

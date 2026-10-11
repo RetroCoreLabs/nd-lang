@@ -1,0 +1,5 @@
+apple = apply  F
+apple < apply  T
+apple = 'apple'T
+apple >< apply T
+

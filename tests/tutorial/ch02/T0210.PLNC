@@ -1,0 +1,12 @@
+MODULE answer2
+% Exercise: what is 100B + 100, and what is the number of the letter Z?
+INTEGER ARRAY : stack(0:300)
+INTEGER : sum, letter := #Z
+PROGRAM : main
+  INISTACK stack
+  100B + 100 =: sum
+  OUTPUT(1,'A','100B + 100 = ') ; OUTPUT(1,'I4',sum)
+  OUTPUT(1,'A','$Z is number ') ; OUTPUT(1,'I4',letter)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

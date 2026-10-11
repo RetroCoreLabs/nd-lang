@@ -136,9 +136,24 @@ typedef enum {
     IRX_MOD,        /* a MOD b: the remainder the machine's divide leaves (ND5 6311).
                        IRX_DIV and IRX_MOD with `no_sign`: both operands are narrow values
                        that are never negative, and the division is done on them as
-                       numbers without sign (probe BE15: Wn UDIV, ND5 6395-6430)     */
+                       numbers without sign (probe BE15: Wn UDIV, ND5 6395-6430).
+                       WHICH divide a source line gets is the front end's business: the
+                       real compiler's choice was measured case by case (divide() in
+                       src/fe/lower.c; probes HST01, BE36, BE38, BE39, BE40). A back end
+                       does what `size` and `no_sign` say and nothing else.           */
     IRX_POW,        /* a ** b (CP 4.2: IXI)                                         */
-    IRX_SHIFT,      /* a SHIFT b: arithmetic shift, left for b > 0 (CP 4.2: SHA)    */
+    IRX_SHIFT,      /* a SHIFT b: a shift of a, left for a count > 0, right for a count
+                       < 0. a has `size` bytes. b is the count, a value of 1, 2 or 4
+                       bytes of ITS OWN size: only its low byte is read, as a number with
+                       sign (ND5 5124, 5169) - a back end never widens it. Without
+                       `no_sign` the shift is arithmetic (CP 4.2: X SHA, the sign fills
+                       from the top on a right shift); with `no_sign` it is logical
+                       (X SHL, ND5 5107-5124: zeros come in), which the real compiler
+                       takes for a value that is never negative and is shifted in its own
+                       size (probes BE37, HST05: BY2 := u1; BY SHL BY2,u2). A count of
+                       the size in bits or more leaves the value as it is under nd500x,
+                       for both kinds (probes HST02, HST05; a trap condition that is not
+                       enabled, ND5 5124).                                            */
     IRX_AND, IRX_OR, IRX_XOR,   /* a, b: bit by bit; on BOOLEANs as well (CP 5). As the
                                    condition of a jump, AND and OR between BOOLEANs stop
                                    as soon as the answer is known; as a value both sides
@@ -177,10 +192,25 @@ typedef enum {
                        ADDRESS of the pointer data-element that heads the list, a 4-byte
                        value; value = the offset of the link component in the record.
                        INSERT: nothing if a is NIL; else a.link := head, head := a.
-                       APPEND, REMOVE: calls of the library with two exits (handler,
-                       leave_slot); REMOVE of a record that is not in the list leaves
-                       through the error exit. All measured in probe BE19. Only as a
-                       statement.                                                      */
+                       APPEND, REMOVE: calls of the library (#APPD, #REMV). The compiler
+                       puts after them what it puts after any call (handler,
+                       leave_slot: CLRK before, IF K RET after, probe BE19), but the
+                       two routines never take the error exit - they are entered with
+                       ENTD, left with RETD, and do not touch the flag K. What they do
+                       instead, read from their code and from run traces (probes BE19,
+                       BE41, BE42; docs/measurements/backend-2026-10-11.md 1.13):
+                         REMOVE of a record that is not in the list - also from an
+                           empty list - ENDS THE PROGRAM with monitor call 0
+                           (CALL 37'0B,0B inside #REMV); an ON ROUTINEERROR handler in
+                           force is not run;
+                         APPEND of a record that is already in the list ends the
+                           program the same way;
+                         a NIL record: APPEND returns at once. REMOVE does not test for
+                           it: it finds "NIL" at the end of the list, reads and clears
+                           the word at address 0 + link offset and stores what it read
+                           into the last link. Under nd500x that word reads 0, so the
+                           list is left as it was (BE41 prints the same list after it).
+                       Only as a statement.                                            */
     IRX_COPY,       /* value bytes are copied from the place a to the place b: an array
                        pointer stored into another (12 bytes, probe BE20 "ap =: ap2"), a
                        record into a record (CP 7.2 line 23: BY BMOVE). a and b are
@@ -276,7 +306,7 @@ struct ir_expr {
     uint8_t      size;          /* 1, 2 or 4: see above */
     uint8_t      nonneg;        /* a narrow value that is never negative */
     uint8_t      is_bool;       /* a BOOLEAN: 0 or 1 */
-    uint8_t      no_sign;       /* IRX_REL, IRX_DIV, IRX_MOD: see there */
+    uint8_t      no_sign;       /* IRX_REL, IRX_DIV, IRX_MOD, IRX_SHIFT: see there */
     int32_t      value;
     int32_t      lo, hi;        /* IRX_ADDR_ARR: the bounds of the first dimension */
     ir_var      *var;

@@ -1,0 +1,15 @@
+MODULE layout
+% A comment starts with a percent sign and runs to the end of the line.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c      % three whole numbers
+PROGRAM : main
+  INISTACK stack
+  1 =: a ; 2 =: b ; 3 =: c      % three statements on one line
+  a + b + &                     % this statement goes on ...
+      c =: a                    % ... on the next line
+  OUTPUT(1,'I4',a)
+  3=:a;a+4=:b                   % no blanks are needed
+  OUTPUT(1,'I4',b)
+  ;;;
+ENDROUTINE
+ENDMODULE

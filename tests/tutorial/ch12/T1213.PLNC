@@ -1,0 +1,27 @@
+MODULE counting
+TYPE node = RECORD
+  INTEGER : num
+  node POINTER : link
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : heap(0:199)
+node POINTER : head, cur, q
+INTEGER : i, count, sum
+PROGRAM : main
+  INISTACK stack
+  NIL =: head
+  FOR i IN 1:6 DO
+    NEW node IN heap =: q
+    ASSERT q >< NIL
+    i * i =: q.num
+    q APPEND head:link
+  ENDFOR
+  0 =: count =: sum
+  FOR cur IN head:link DO
+    ++ count
+    sum + cur.num =: sum
+  ENDFOR
+  OUTPUT(1,'I3',count) ; OUTPUT(1,'A',' records, sum') ; OUTPUT(1,'I4',sum)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

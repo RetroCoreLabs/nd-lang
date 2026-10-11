@@ -1,0 +1,8 @@
+MODULE takenwords
+INTEGER ARRAY : stack(0:300)
+INTEGER : size, output, mod
+PROGRAM : main
+  INISTACK stack
+  1 =: size
+ENDROUTINE
+ENDMODULE

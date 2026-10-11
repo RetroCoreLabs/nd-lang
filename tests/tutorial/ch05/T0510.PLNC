@@ -1,0 +1,11 @@
+MODULE skipped
+INTEGER ARRAY : stack(0:300)
+INTEGER : a := 1, c := 0, d := 0
+PROGRAM : main
+  INISTACK stack
+  IF a = 1 OR (5 =: c) > 3 THEN OUTPUT(1,'A','first test: yes$') ENDIF
+  OUTPUT(1,'A','c is ') ; OUTPUT(1,'I2',c) ; OUTPUT(1,'A','$')
+  IF a = 2 AND (5 =: d) > 3 THEN OUTPUT(1,'A','second test: yes$') ENDIF
+  OUTPUT(1,'A','d is ') ; OUTPUT(1,'I2',d) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

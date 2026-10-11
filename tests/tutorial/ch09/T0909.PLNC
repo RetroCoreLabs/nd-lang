@@ -1,0 +1,12 @@
+MODULE pairs
+TYPE pair = RECORD
+  INTEGER : first, second
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+pair ARRAY : pt(1:2) := ((1, 2), (3, 4))
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I3',pt(1).first) ; OUTPUT(1,'I3',pt(1).second)
+  OUTPUT(1,'I3',pt(2).first) ; OUTPUT(1,'I3',pt(2).second)
+ENDROUTINE
+ENDMODULE

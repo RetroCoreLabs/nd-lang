@@ -1,0 +1,24 @@
+MODULE sieve
+% Exercise: the primes below 50 with the sieve of Eratosthenes.
+INTEGER ARRAY : stack(0:300)
+BOOLEAN ARRAY : gone(2:49)
+INTEGER : i, j
+PROGRAM : main
+  INISTACK stack
+  FOR i IN gone DO FALSE =: gone(i) ENDFOR
+  FOR i IN 2:7 DO
+    IF NOT gone(i) THEN
+      i * i =: j
+      DO
+        WHILE j <= 49
+        TRUE =: gone(j)
+        j + i =: j
+      ENDDO
+    ENDIF
+  ENDFOR
+  FOR i IN gone DO
+    IF NOT gone(i) THEN OUTPUT(1,'I3',i) ENDIF
+  ENDFOR
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

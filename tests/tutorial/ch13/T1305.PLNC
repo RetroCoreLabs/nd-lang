@@ -1,0 +1,22 @@
+MODULE letters
+% Exercise: which different capital letters are in a text, and how many?
+TYPE chars = INTEGER RANGE (0:255) SET
+INTEGER ARRAY : stack(0:300)
+BYTES : t := 'NORSK DATA NORD COMPUTER'
+chars : seen
+INTEGER : i, count
+PROGRAM : main
+  INISTACK stack
+  FOR i IN t DO
+    t(i) INSERT seen
+  ENDFOR
+  0 =: count
+  FOR i IN #A:#Z DO
+    IF i IN seen THEN
+      OUTPUT(1,'B',i)
+      ++ count
+    ENDIF
+  ENDFOR
+  OUTPUT(1,'A','$') ; OUTPUT(1,'I3',count) ; OUTPUT(1,'A',' different letters$')
+ENDROUTINE
+ENDMODULE

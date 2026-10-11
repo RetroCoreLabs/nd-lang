@@ -1,0 +1,20 @@
+MODULE nobody
+INTEGER ARRAY : stack(0:300)
+
+ROUTINE VOID,VOID (INTEGER) : fail(code)
+  code ERRETURN
+ENDROUTINE
+
+ROUTINE VOID,VOID : middle
+  OUTPUT(1,'A','middle: before the call$')
+  fail(9)
+  OUTPUT(1,'A','middle: after the call$')
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','main: before the call$')
+  middle
+  OUTPUT(1,'A','main: after the call$')
+ENDROUTINE
+ENDMODULE

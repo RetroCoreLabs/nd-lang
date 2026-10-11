@@ -1,0 +1,24 @@
+MODULE quietmac
+% The trace macro again, with tracing switched off.
+CONSTANT tracing = FALSE
+INTEGER ARRAY : stack(0:300)
+INTEGER : total, i
+
+$MACRO trace (name)
+$IF tracing $THEN
+  OUTPUT(1,'A','  trace: "name" =')
+  OUTPUT(1,'I5',"name")
+  OUTPUT(1,'A','$')
+$ENDIF
+$ENDMACRO
+
+PROGRAM : main
+  INISTACK stack
+  0 =: total
+  FOR i IN 1:3 DO
+    total + i * i =: total
+    trace(total)
+  ENDFOR
+  OUTPUT(1,'A','total') ; OUTPUT(1,'I5',total) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

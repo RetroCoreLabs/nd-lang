@@ -1,0 +1,66 @@
+MODULE be40
+TYPE wide = INTEGER RANGE (0:65535)
+TYPE rec = RECORD
+  INTEGER : first
+  wide : fld
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER : w
+wide : v1, v2
+INTEGER RANGE (0:32767) : k1, k2
+INTEGER RANGE (0:32768) : m1, m2
+INTEGER RANGE (1:65535) : q1, q2
+INTEGER RANGE (0:40000) : z1, z2
+rec : r1
+wide POINTER : vp
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I12',v)
+ENDROUTINE
+ROUTINE VOID,wide : fv
+  7 RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (wide, wide) : pv(x, y)
+  x / y =: w
+  p(w)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+40000 =: v1
+7 =: v2
+30000 =: k1
+7 =: k2
+32768 =: m1
+7 =: m2
+40000 =: q1
+7 =: q2
+40000 =: z1
+7 =: z2
+7 =: r1.fld
+ADDR v2 =: vp
+k1 / k2 =: w
+p(w)
+v1 / k2 =: w
+p(w)
+m1 / m2 =: w
+p(w)
+v1 / m2 =: w
+p(w)
+q1 / q2 =: w
+p(w)
+v1 / q2 =: w
+p(w)
+z1 / z2 =: w
+p(w)
+v1 / z2 =: w
+p(w)
+v1 / r1.fld =: w
+p(w)
+v1 / IND(vp) =: w
+p(w)
+v1 / fv =: w
+p(w)
+pv(v1, v2)
+v1 MOD r1.fld =: w
+p(w)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,15 @@
+MODULE count
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I',12345) =: n
+  OUTPUT(1,'A',' took') ; OUTPUT(1,'I3',n) ; OUTPUT(1,'A',' places$')
+  OUTPUT(1,'I8',12345) =: n
+  OUTPUT(1,'A',' took') ; OUTPUT(1,'I3',n) ; OUTPUT(1,'A',' places$')
+  OUTPUT(1,'I4',12345) =: n
+  OUTPUT(1,'A',' gave') ; OUTPUT(1,'I3',n) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'A','hello') =: n
+  OUTPUT(1,'A',' took') ; OUTPUT(1,'I3',n) ; OUTPUT(1,'A',' places$')
+ENDROUTINE
+ENDMODULE

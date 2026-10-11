@@ -1,0 +1,12 @@
+MODULE wrongif
+INTEGER ARRAY : stack(0:300)
+INTEGER : n := 5
+PROGRAM : main
+  INISTACK stack
+  IF n <> 5 THEN OUTPUT(1,'A','a$') ENDIF
+  IF n =< 5 THEN OUTPUT(1,'A','b$') ENDIF
+  IF n THEN OUTPUT(1,'A','c$') ENDIF
+  IF n = 5 OUTPUT(1,'A','d$') ENDIF
+  IF n = 5 THEN OUTPUT(1,'A','e$')
+ENDROUTINE
+ENDMODULE

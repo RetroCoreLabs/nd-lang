@@ -1,0 +1,14 @@
+MODULE forset
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+TYPE days = day SET
+INTEGER ARRAY : stack(0:300)
+days : free := (wed, sat, sun)
+day : d
+PROGRAM : main
+  INISTACK stack
+  FOR d IN free DO
+    OUTPUT(1,'I3',d CONVERT INTEGER)
+  ENDFOR
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

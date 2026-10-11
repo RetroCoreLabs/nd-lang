@@ -1,0 +1,25 @@
+MODULE oldest
+% Exercise: a table of people; find the one who was born first.
+TYPE human = RECORD
+  BYTES : hname(1:6)
+  INTEGER : hborn
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+human ARRAY : folk(1:4)
+INTEGER : i, best
+PROGRAM : main
+  INISTACK stack
+  'Anne  ' =: folk(1).hname ; 1971 =: folk(1).hborn
+  'Bjorn ' =: folk(2).hname ; 1958 =: folk(2).hborn
+  'Cecil ' =: folk(3).hname ; 1990 =: folk(3).hborn
+  'Dag   ' =: folk(4).hname ; 1963 =: folk(4).hborn
+  1 =: best
+  FOR i IN 2:4 DO
+    IF folk(i).hborn < folk(best).hborn THEN i =: best ENDIF
+  ENDFOR
+  USING folk(best)
+    OUTPUT(1,'A','the oldest is ') ; OUTPUT(1,'A',hname)
+    OUTPUT(1,'A',' born') ; OUTPUT(1,'I5',hborn) ; OUTPUT(1,'A','$')
+  ENDUSING
+ENDROUTINE
+ENDMODULE

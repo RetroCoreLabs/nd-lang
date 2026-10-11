@@ -123,6 +123,7 @@ uint32_t planc_udiv(int size, uint32_t a, uint32_t b);  /* Wn UDIV: the quotient
 uint32_t planc_umod(int size, uint32_t a, uint32_t b);  /* Wn UDIV: the remainder       */
 uint32_t planc_ixi(int size, uint32_t i, uint32_t j);   /* Xn IXI i,j: i ** j           */
 uint32_t planc_sha(int size, uint32_t v, uint32_t count);   /* X SHA v,count            */
+uint32_t planc_shl(int size, uint32_t v, uint32_t count);   /* X SHL v,count            */
 uint32_t planc_abs(int size, uint32_t v);               /* Xn ABS                       */
 
 /* ---- storage and frames (planc_core.c) ------------------------------------------------ */

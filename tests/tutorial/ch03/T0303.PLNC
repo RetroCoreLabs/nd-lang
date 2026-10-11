@@ -1,0 +1,18 @@
+MODULE strength
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','2+3*4       ') ; OUTPUT(1,'I6',2+3*4)
+  OUTPUT(1,'A','$(2+3)*4     ') ; OUTPUT(1,'I6',(2+3)*4)
+  OUTPUT(1,'A','$10-4-3      ') ; OUTPUT(1,'I6',10-4-3)
+  OUTPUT(1,'A','$2*3**2      ') ; OUTPUT(1,'I6',2*3**2)
+  OUTPUT(1,'A','$2**3**2     ') ; OUTPUT(1,'I6',2**3**2)
+  OUTPUT(1,'A','$7 MOD 4 * 2 ') ; OUTPUT(1,'I6',7 MOD 4 * 2)
+  OUTPUT(1,'A','$-2**2       ') ; OUTPUT(1,'I6',-2**2)
+  OUTPUT(1,'A','$-27 MOD 5   ') ; OUTPUT(1,'I6',-27 MOD 5)
+  OUTPUT(1,'A','$1 SHIFT 2+1 ') ; OUTPUT(1,'I6',1 SHIFT 2+1)
+  OUTPUT(1,'A','$100 SHIFT -2') ; OUTPUT(1,'I6',100 SHIFT -2)
+  OUTPUT(1,'A','$ABS -3 + 1  ') ; OUTPUT(1,'I6',ABS -3 + 1)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,14 @@
+MODULE fmta
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','[') ; OUTPUT(1,'A','abc')     ; OUTPUT(1,'A',']  A$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'A6','abc')    ; OUTPUT(1,'A',']  A6$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'AL6','abc')   ; OUTPUT(1,'A',']  AL6$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'A3','abcdef') ; OUTPUT(1,'A',']  A3 of abcdef$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'AL3','abcdef'); OUTPUT(1,'A',']  AL3 of abcdef$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'A0','abc')    ; OUTPUT(1,'A',']  A0$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'','abc')      ; OUTPUT(1,'A',']  empty format$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'X','abc')     ; OUTPUT(1,'A',']  X$')
+ENDROUTINE
+ENDMODULE

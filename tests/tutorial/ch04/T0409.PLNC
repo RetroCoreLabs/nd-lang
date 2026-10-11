@@ -1,0 +1,10 @@
+MODULE wrongfmt
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+  65 =: n
+  OUTPUT(1,'A','[') ; OUTPUT(1,'A',n)      ; OUTPUT(1,'A',']  A with a number$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'L',n)      ; OUTPUT(1,'A',']  L with a number$')
+ENDROUTINE
+ENDMODULE

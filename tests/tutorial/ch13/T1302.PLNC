@@ -1,0 +1,33 @@
+MODULE setops
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+TYPE days = day SET
+INTEGER ARRAY : stack(0:300)
+days : early := (mon, tue, wed), middle := (wed, thu), week := (mon:sun), mine
+day : d
+
+ROUTINE VOID,VOID (BYTES) : show(title)
+  OUTPUT(1,'AL19',title)
+  FOR d IN mon:sun DO
+    IF d IN mine THEN OUTPUT(1,'A',' x') ELSE OUTPUT(1,'A',' .') ENDIF
+  ENDFOR
+  OUTPUT(1,'A','$')
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','                    m t w t f s s$')
+  early =: mine              ; show('early')
+  middle =: mine             ; show('middle')
+  early OR middle =: mine    ; show('early OR middle')
+  early AND middle =: mine   ; show('early AND middle')
+  early XOR middle =: mine   ; show('early XOR middle')
+  NOT early =: mine          ; show('NOT early')
+  NOT early AND week =: mine ; show('NOT early AND week')
+  OUTPUT(1,'A','early <= week   ') ; OUTPUT(1,'L',early <= week)
+  OUTPUT(1,'A','$early <= middle ') ; OUTPUT(1,'L',early <= middle)
+  OUTPUT(1,'A','$week > early    ') ; OUTPUT(1,'L',week > early)
+  OUTPUT(1,'A','$early = middle  ') ; OUTPUT(1,'L',early = middle)
+  OUTPUT(1,'A','$early >< middle ') ; OUTPUT(1,'L',early >< middle)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

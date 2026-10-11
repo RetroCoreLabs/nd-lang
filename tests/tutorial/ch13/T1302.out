@@ -1,0 +1,14 @@
+                    m t w t f s s
+early               x x x . . . .
+middle              . . x x . . .
+early OR middle     x x x x . . .
+early AND middle    . . x . . . .
+early XOR middle    x x . x . . .
+NOT early           . . . x x x x
+NOT early AND week  . . . x x x x
+early <= week   T
+early <= middle F
+week > early    T
+early = middle  F
+early >< middle T
+

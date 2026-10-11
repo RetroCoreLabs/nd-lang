@@ -1,0 +1,15 @@
+MODULE counter
+EXPORT count, missing
+INTEGER : count
+INTEGER : steps
+ENDMODULE
+
+MODULE user
+INTEGER ARRAY : stack(0:300)
+IMPORT (INTEGER : count)
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+  steps =: n
+ENDROUTINE
+ENDMODULE

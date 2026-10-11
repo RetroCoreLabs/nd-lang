@@ -1,0 +1,87 @@
+# PLANC, step by step
+
+A tutorial for the PLANC programming language of Norsk Data, from "Hello, world!" to the
+whole language. It is for a reader who can program in some language and has never seen PLANC
+or a Norsk Data machine.
+
+Published by RetroCore Labs together with the new PLANC compiler of this repository.
+
+## How this tutorial was made and checked
+
+Nothing in these chapters was written from memory of the language. Every program is a real
+file under `tests/tutorial/`, and each one was compiled by the **real** Norsk Data compiler,
+PLANC-500 version G of 1986, linked by the real ND Linker with the real PLANC library, and
+run, all inside the nd500x emulator. Beside each source file lie the compiler's messages
+(`.diag`) and, when the program ran, what it printed (`.out`). The chapters do not hold
+typed-in copies: a script puts the files themselves into the text
+(`tests/tutorial/fill-chapters.py`), and the same script can check that nothing has drifted.
+Programs that are *meant* to fail are there too, with the message the real compiler gave.
+Where the real compiler does something else than the manual says, the chapter says so and
+names the measurement. Where something could not be run, the chapter says that instead of
+showing an output.
+
+Three things to know when you read the outputs:
+
+- Empty lines at the end of an output are not shown. (The emulator's shell also prints one
+  line end of its own after every program.)
+- A program that got any message from the compiler, a warning too, was not linked and run by
+  the test harness. Such programs are shown with their messages only.
+- The compiler says `LINES COMPILED` with one more than the number of lines in the file.
+
+"RM 5.1" means section 5.1 of the *PLANC Reference Manual*, ND-60.117.5 EN. The compiler
+commands are its chapter 10 and the compiler's messages its chapter 11.
+
+## The chapters
+
+| | Chapter | The new idea |
+|---|---|---|
+| 1 | [Hello world](01-hello.md) | a module, the stack, the main program, `OUTPUT`, the line end |
+| 2 | [Numbers and names](02-numbers-and-names.md) | `INTEGER`, decimal and octal, names, comments, lines |
+| 3 | [Storing and reckoning](03-storing-and-reckoning.md) | `=:` and `:=:`, the operators, overflow and division by zero |
+| 4 | [OUTPUT in depth](04-output.md) | the formats and what they really print; `INPUT` |
+| 5 | [Choices](05-choices.md) | `BOOLEAN`, comparisons, `IF`, `IN`, `CASE` |
+| 6 | [Loops](06-loops.md) | `DO`, `WHILE`, `FOR`, `EXITFOR`, `EXITWHILE`, `GO` |
+| 7 | [The sizes of things](07-sizes-of-things.md) | `INTEGER1/2/4`, `BYTE`, ranges, `CONSTANT`, `ENUMERATION`, `TYPE` |
+| 8 | [Arrays and text](08-arrays-and-text.md) | `ARRAY`, two dimensions, `BYTES`, parts of arrays |
+| 9 | [Records](09-records.md) | `RECORD`, the dot, `PACKED`, variants, `USING` |
+| 10 | [Routines](10-routines.md) | parameters, the in-value and `@`, `RETURN`, `WRITE`, inner routines, `?` |
+| 11 | [When things go wrong](11-when-things-go-wrong.md) | `ERRETURN`, `ERRCODE`, `ON ... ENDON`, `ASSERT` |
+| 12 | [Pointers and lists](12-pointers-and-lists.md) | `POINTER`, `ADDR`, `IND`, `NEW`, linked lists, routine pointers |
+| 13 | [Sets](13-sets.md) | `SET`, `IN`, `INSERT`, the set operators |
+| 14 | [Modules](14-modules.md) | several modules, `EXPORT`, `IMPORT` |
+| 15 | [The compiler's commands](15-compiler-commands.md) | `$INCLUDE`, `$IF`, `$MACRO`; words that are not reserved |
+| 16 | [Real numbers, monitor calls, inline assembly](16-reals-monitor-calls-assembly.md) | what the language offers, and what could not be checked |
+
+For the people who work on the compiler: [new-findings.md](new-findings.md) lists what the
+writing of this tutorial turned up about the real compiler that the measurement files of
+this repository did not have yet.
+
+## To come
+
+All sixteen chapters are written. These parts of them are thin, because they could not be
+run on this lane, and are to be filled in when they can:
+
+- **Real numbers** (chapter 16). No value could be trusted (`BUGS.md` B3). Wanted: arithmetic,
+  `CONVERT`, the `F`, `E` and `D` formats, `REAL PRECISION`.
+- **Monitor calls** (chapter 16). Only the calls the emulator answers were run. Wanted:
+  files (`OPEN`, `CLOSE` and the monitor calls behind them), on a real SINTRAN.
+- **Inline assembly** (chapter 16). One line was run.
+- **The other machines.** Every program was run for the ND-500 only. What differs on the
+  ND-100 (a 16-bit `INTEGER`, for one) is in `docs/be-nd100/nd100-vs-nd500.md` and is not
+  yet worked into the chapters.
+- **Not covered at all**: routine families (several routines with one name) and `ALIAS`;
+  `INLINE`, `STANDARD`, `SPECIAL` and `REFERENCE` routines; nested modules; `BITS`;
+  equivalence (`=` in a declaration); `REAL PRECISION`; `OPEN`, `CLOSE` and files; the
+  listing and library commands of the compiler.
+
+## Running the programs again
+
+```text
+tests/tutorial/run.sh                      run every program in tests/tutorial/MANIFEST
+python tests/tutorial/fill-chapters.py     put the files into the chapters
+python tests/tutorial/fill-chapters.py --check
+```
+
+`run.sh` needs the nd500x emulator and the SINTRAN root that `tools/oracle/README.md`
+describes. One program (`T1603`) needs the root with the Monitor Call Package; `run.sh` says
+how it is named.

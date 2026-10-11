@@ -1,0 +1,21 @@
+MODULE opnames
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+
+ROUTINE INTEGER,INTEGER (INTEGER) : +++(k)
+  @ * 10 + k RETURN
+ENDROUTINE
+
+ROUTINE VOID,INTEGER (INTEGER, INTEGER) : larger(a, b)
+  IF a > b THEN a RETURN ENDIF
+  b RETURN
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  1 +++ 2 +++ 3 =: n
+  OUTPUT(1,'I6',n)
+  larger(1, 2)               % the result is not used: no message
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

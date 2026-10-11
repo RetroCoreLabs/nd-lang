@@ -581,26 +581,30 @@ static void gen(emitter *em, const ir_expr *e)
         while (n-- > 0)
             pop_temp(em);
         return;
-    case IRX_SHIFT:
-        /* X SHA Xn,count; a count that is not a constant goes into register 4 and is
-         * read as a byte (CP 4.2 lines 13-15: W SHA W2,BY4) */
+    case IRX_SHIFT: {
+        /* X SHA Xn,count, or X SHL Xn,count for a logical shift (no_sign; probe BE37:
+         * BY SHL BY2,u2, H SHL H3,BY2). A count that is not a constant goes into
+         * register 4 in its own size and is read as a byte (CP 4.2 lines 13-15:
+         * W SHA W2,BY4; ND5 5124: "interpreted as a signed byte"). */
+        const char *op = e->no_sign ? "shl" : "sha";
         if (e->b->kind == IRX_CONST) {
             gen(em, e->a);
-            out(em, "        %s sha r1,$%ld\n", ty(e->size), (long)e->b->value);
-        } else if (is_operand(e->b, 4)) {
+            out(em, "        %s %s r1,$%ld\n", ty(e->size), op, (long)e->b->value);
+        } else if (is_operand(e->b, e->b->size)) {
             gen(em, e->a);
-            out(em, "        w4 := %s\n", operand(e->b, b, sizeof b));
-            out(em, "        %s sha r1,r4\n", ty(e->size));
+            out(em, "        %s4 := %s\n", ty(e->b->size), operand(e->b, b, sizeof b));
+            out(em, "        %s %s r1,r4\n", ty(e->size), op);
         } else {
             gen(em, e->b);
             t = push_temp(em);
             out(em, "        w1 =: b.%d\n", t);
             gen(em, e->a);
             out(em, "        w4 := b.%d\n", t);
-            out(em, "        %s sha r1,r4\n", ty(e->size));
+            out(em, "        %s %s r1,r4\n", ty(e->size), op);
             pop_temp(em);
         }
         return;
+    }
     case IRX_BIT:                       /* "member IN set" as a value: CP 9.2 line 13 */
     case IRX_REL: {
         /* a relation as a value: a temporary is set to 0, a jump with the opposite

@@ -1,0 +1,10 @@
+MODULE table2
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','decimal    octal$')
+  OUTPUT(1,'I7',8)    ; OUTPUT(1,'A','   ') ; OUTPUT(1,'Z6',8)    ; OUTPUT(1,'A','$')
+  OUTPUT(1,'I7',64)   ; OUTPUT(1,'A','   ') ; OUTPUT(1,'Z6',64)   ; OUTPUT(1,'A','$')
+  OUTPUT(1,'I7',1000) ; OUTPUT(1,'A','   ') ; OUTPUT(1,'Z6',1000) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

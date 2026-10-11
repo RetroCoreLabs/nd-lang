@@ -44,8 +44,10 @@ typedef struct {
 #define P(path) { path, 0, 0 }
 #define H(path) { path, 0, 1 }
 
+/* be/BE08 is NOT in the list, by decision (2026-10-12): it is the one documented
+ * difference from PLANC-500 G (docs/measurements/backend-2026-10-11.md section 2). */
 static const program programs[] = {
-    P("be/BE01"), P("be/BE02"), P("be/BE03"), P("be/BE04"), P("be/BE05"), P("be/BE06"), P("be/BE07"), P("be/BE08"),
+    P("be/BE01"), P("be/BE02"), P("be/BE03"), P("be/BE04"), P("be/BE05"), P("be/BE06"), P("be/BE07"),
     P("be/BE09"), P("be/BE10"), P("be/BE11"), P("be/BE12"), P("be/BE13"), P("be/BE14"), P("be/BE15"), P("be/BE16"),
     P("be/BE17"), P("be/BE18"), P("be/BE19"), P("be/BE20"), P("be/BE21"), P("be/BE22"), P("be/BE23"), P("be/BE24"),
     P("be/BE26"), P("be/BE27"), P("be/BE28"),
@@ -69,8 +71,16 @@ static const program programs[] = {
     P("pre/MAC20"), P("pre/MAC22"), P("pre/MAC23"), P("pre/MAC26"),
     P("exp/USE01"), P("exp/USE02"), P("exp/USE06"),
     P("traps/TRAP1"), P("traps/TRAP2"), P("traps/TRAP3"),
+    P("be/BE36"),
+    P("be/BE37"),
+    P("be/BE38"),
+    P("be/BE39"),
+    P("be/BE40"),
+    P("be/BE41"),
+    P("be/BE42"),
     /* the host path's own probes: arithmetic at its edges, OUTPUT formats */
     H("HST01"), H("HST02"), H("HST03"), H("HST04"), H("HSF01"), H("HSF02"),
+    H("HST05"),
     { NULL, 0, 0 }
 };
 

@@ -1,0 +1,18 @@
+MODULE capitals
+% Exercise: turn the small letters of a text into capitals, and count them.
+INTEGER ARRAY : stack(0:300)
+BYTES : t := 'PLANC was made at Norsk Data.'
+INTEGER : i, changed
+PROGRAM : main
+  INISTACK stack
+  0 =: changed
+  FOR i IN t DO
+    IF t(i) >= #a AND t(i) <= #z THEN
+      t(i) - 32 =: t(i)
+      ++ changed
+    ENDIF
+  ENDFOR
+  OUTPUT(1,'A',t) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'I3',changed) ; OUTPUT(1,'A',' letters changed$')
+ENDROUTINE
+ENDMODULE

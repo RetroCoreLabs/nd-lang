@@ -1,0 +1,17 @@
+MODULE cases2
+INTEGER ARRAY : stack(0:300)
+INTEGER RANGE (0:5) : digit
+PROGRAM : main
+  INISTACK stack
+  FOR digit IN 0:5 DO
+    OUTPUT(1,'I2',digit)
+    CASE digit
+    INCASE 0
+      OUTPUT(1,'A',' nothing')
+    INCASE 1, 3, 5
+      OUTPUT(1,'A',' odd')
+    ENDCASE
+    OUTPUT(1,'A','$')
+  ENDFOR
+ENDROUTINE
+ENDMODULE

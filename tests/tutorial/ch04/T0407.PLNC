@@ -1,0 +1,14 @@
+MODULE readnum
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, got
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','give a number: ')
+  INPUT(1,'I8',n) =: got
+  OUTPUT(1,'A','$twice that is ')
+  OUTPUT(1,'I',n * 2)
+  OUTPUT(1,'A','$characters read: ')
+  OUTPUT(1,'I',got)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

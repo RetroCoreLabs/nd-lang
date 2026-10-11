@@ -1,0 +1,9 @@
+largest + 1      -2147483648
+largest * 2                -2
+65536 * 65536               0
+ 10 / 0            2147483647
+-10 / 0          -2147483648
+  0 / 0                     0
+ 10 MOD 0                   0
+and the program is still running
+

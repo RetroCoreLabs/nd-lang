@@ -1,0 +1,18 @@
+MODULE store
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c
+PROGRAM : main
+  INISTACK stack
+  2 + 3 =: a                 % work out 2 + 3, then put it in a
+  OUTPUT(1,'I4',a)
+  9 =: a =: b                % one value, two places
+  OUTPUT(1,'I4',a) ; OUTPUT(1,'I4',b)
+  5 =: a
+  a =: b + 1 =: c            % b gets 5, then 5 + 1 goes on to c
+  OUTPUT(1,'I4',b) ; OUTPUT(1,'I4',c)
+  2 * a =: b + 1 =: c        % b gets 10, c gets 11
+  OUTPUT(1,'I4',b) ; OUTPUT(1,'I4',c)
+  (a =: b) + 1 =: c          % the same thing with parentheses
+  OUTPUT(1,'I4',b) ; OUTPUT(1,'I4',c)
+ENDROUTINE
+ENDMODULE

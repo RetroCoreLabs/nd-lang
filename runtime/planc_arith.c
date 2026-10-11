@@ -157,6 +157,28 @@ uint32_t planc_sha(int size, uint32_t v, uint32_t count)
     return x >> (-c);
 }
 
+/*
+ * X SHL operand,count (ND5 5107-5124): the logical shift - "<shiftcount> is interpreted
+ * as a signed byte. Positive <shiftcount> implies left shift, negative <shiftcount>
+ * implies right shift", and zeros come in at either end. The compiler takes it for a
+ * value that is never negative and is shifted in its own size (probes BE37, HST05).
+ * A count of the size in bits or more is the same trap condition as for SHA, not
+ * enabled; measured (probe HST05, emulator only): the operand is left as it is -
+ * 200 SHIFT 8 = 200 and 200 SHIFT -8 = 200 in a byte, 40000 SHIFT 16 = 40000 in a
+ * halfword, and the same for 127 and -128.
+ */
+uint32_t planc_shl(int size, uint32_t v, uint32_t count)
+{
+    int32_t c = planc_s1(count);
+    int bits = 8 * size;
+    uint32_t x = low(size, v);
+    if (c >= bits || c <= -bits)
+        return v;                       /* not shifted; the register is not written */
+    if (c >= 0)
+        return low(size, x << c);
+    return x >> (-c);
+}
+
 /* Xn ABS (ND5 4758): "Overflow occurs if and only if the greatest negative integer is
  * negated" - its low bits are that same integer. Measured: ABS of the lowest value is
  * the lowest value in every size (HM 1). */

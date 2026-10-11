@@ -1,0 +1,25 @@
+MODULE badparams
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+
+ROUTINE VOID,VOID (INTEGER) : readonly(v)
+  v * 3 =: v
+ENDROUTINE
+
+ROUTINE VOID,VOID (INTEGER READ WRITE) : treble(v)
+  v * 3 =: v
+ENDROUTINE
+
+ROUTINE VOID,INTEGER (INTEGER, INTEGER) : larger(a, b)
+  IF a > b THEN a RETURN ENDIF
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  treble(7)
+  treble(x + 1)
+  larger(1) =: x
+  larger(1, 2, 3) =: x
+  larger =: x
+ENDROUTINE
+ENDMODULE

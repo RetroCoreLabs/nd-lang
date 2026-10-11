@@ -1,0 +1,82 @@
+MODULE be39
+INTEGER ARRAY : stack(0:300)
+INTEGER : w
+INTEGER RANGE (0:255) : u1, u2
+INTEGER RANGE (0:65535) : v1, v2
+INTEGER RANGE (0:1000) : s1, s2
+INTEGER RANGE (0:100) : t1, t2
+INTEGER RANGE (0:65535) ARRAY : va(1:3)
+INTEGER RANGE (0:255) ARRAY : ua(1:3)
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I12',v)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+40000 =: v1
+7 =: v2
+200 =: u1
+3 =: u2
+900 =: s1
+7 =: s2
+90 =: t1
+4 =: t2
+50000 =: va(1)
+9 =: va(2)
+250 =: ua(1)
+6 =: ua(2)
+s1 / s2 =: w
+p(w)
+s1 MOD s2 =: w
+p(w)
+t1 / t2 =: w
+p(w)
+t1 MOD t2 =: w
+p(w)
+s1 / 7 =: w
+p(w)
+t1 / 7 =: w
+p(w)
+v1 / s2 =: w
+p(w)
+s1 / v2 =: w
+p(w)
+t1 / u2 =: w
+p(w)
+u1 / t2 =: w
+p(w)
+v1 / va(2) =: w
+p(w)
+va(1) / v2 =: w
+p(w)
+va(1) / va(2) =: w
+p(w)
+va(1) / 7 =: w
+p(w)
+ua(1) / ua(2) =: w
+p(w)
+ua(1) / u2 =: w
+p(w)
+u1 / (v2 + 1) =: w
+p(w)
+(u1 + 1) / (u2 + 1) =: w
+p(w)
+(v1 + 1) / (v2 + 1) =: w
+p(w)
+s1 SHIFT -1 =: w
+p(w)
+t1 SHIFT 2 =: w
+p(w)
+s1 SHIFT s2 =: w
+p(w)
+va(1) SHIFT -1 =: w
+p(w)
+ua(1) SHIFT u2 =: w
+p(w)
+0 =: s2
+s1 / s2 =: w
+p(w)
+0 =: t2
+t1 / t2 =: w
+p(w)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,14 @@
+MODULE parts
+INTEGER ARRAY : stack(0:300)
+BYTES : magic(1:20)
+BYTES : word(1:5)
+PROGRAM : main
+  INISTACK stack
+  '....................' =: magic
+  'abracadabra' =: magic(5:15)
+  OUTPUT(1,'A','[') ; OUTPUT(1,'A',magic) ; OUTPUT(1,'A',']$')
+  OUTPUT(1,'A','[') ; OUTPUT(1,'A',magic(5:8)) ; OUTPUT(1,'A',']$')
+  magic(9:13) =: word
+  OUTPUT(1,'A','[') ; OUTPUT(1,'A',word) ; OUTPUT(1,'A',']$')
+ENDROUTINE
+ENDMODULE

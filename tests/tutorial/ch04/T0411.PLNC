@@ -1,0 +1,11 @@
+MODULE device
+INTEGER ARRAY : stack(0:300)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','to device 1$')
+  OUTPUT(0,'A','to device 0$')
+  OUTPUT(1,'A','after device 0$')
+  OUTPUT(2,'A','to device 2$')
+  OUTPUT(1,'A','after device 2$')
+ENDROUTINE
+ENDMODULE

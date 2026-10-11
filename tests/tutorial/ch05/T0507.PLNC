@@ -1,0 +1,14 @@
+MODULE member
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+  FOR n IN 1:10 DO
+    OUTPUT(1,'I3',n)
+    IF n IN (2, 3, 5, 7) THEN OUTPUT(1,'A',' prime') ENDIF
+    IF n IN 4:6 THEN OUTPUT(1,'A',' middle') ENDIF
+    IF n IN (1, 8:10) THEN OUTPUT(1,'A',' edge') ENDIF
+    OUTPUT(1,'A','$')
+  ENDFOR
+ENDROUTINE
+ENDMODULE

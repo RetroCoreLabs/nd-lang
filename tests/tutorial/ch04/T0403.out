@@ -1,0 +1,9 @@
+[abc]  A
+[   abc]  A6
+[abc   ]  AL6
+[abc]  A3 of abcdef
+[abc **]  AL3 of abcdef
+[]  A0
+[abc]  empty format
+[abc]  X
+

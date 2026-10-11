@@ -1,0 +1,4 @@
+x + x:                      -56
+x CONVERT INTEGER + x:      200
+x CONVERT INTEGER + 100:    200
+

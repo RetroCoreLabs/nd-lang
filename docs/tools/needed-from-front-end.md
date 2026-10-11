@@ -1,13 +1,14 @@
-# What the tools need from the front end and do not have yet
+# What the tools need from the front end
 
 The linter and the language server use the front end through `src/fe/planc.h` only. That
-header hands out tokens, diagnostics and the data layout. It does not hand out symbols:
-what a name is, where it was declared, what it is bound to at a place in the text. Three
-features of the language server and six old lint rules wait for that.
+header hands out tokens, diagnostics, the data layout and - since 2026-10-12 - symbols:
+what a name is, where it was declared, what it is bound to at a place in the text.
 
-Until the functions below exist the server does not offer the three features in its
-capabilities, and answers a request for one with JSON-RPC error -32601 and the text
-"<method> is not available: the front end library does not hand out symbols yet".
+**State.** The three functions of section 2 are in the front end (`planc_symbol_count`,
+`planc_symbol_get`, `planc_symbol_at`; unit tests `tests/unit/test_symbols.c`), and the
+language server builds hover, go to definition and the outline on them (section 3). Where
+what was built differs from what was first asked for is listed in section 2a. Still open:
+the lint rules of the last three rows of the table in section 3.
 
 ## 1. Why the token list is not enough
 
@@ -30,10 +31,11 @@ worse than none:
 **Hover and go to definition.** Both need the declaration a name is bound to at a given
 place: scopes, the ten-character rule, `IMPORT`, included files.
 
-## 2. The functions asked for
+## 2. The functions
 
-To be added to `planc.h`. Everything a call hands out is owned by the `planc_result` and
-freed by `planc_free`, as with the tokens.
+In `planc.h`, as first asked for (the text below is the request; section 2a says where the
+header differs). Everything a call hands out is owned by the `planc_result` and freed by
+`planc_free`, as with the tokens.
 
 ```c
 typedef enum {
@@ -76,14 +78,30 @@ int    planc_symbol_get(const planc_result *res, size_t index, planc_symbol_info
 long planc_symbol_at(const planc_result *res, uint16_t file, uint32_t offset);
 ```
 
+## 2a. Where the front end gives something else than was asked for
+
+| asked for | what the front end gives | why |
+|---|---|---|
+| `name` as written for everything | a MACRO has its name in upper case, cut to ten characters, and `name_offset` / `name_length` are the place of the `$MACRO` command | the name of a macro is read out of the command line; it has no token of its own |
+| `parent`: the module, routine or record | the module, the routine, or the `TYPE` a component or an enumeration value stands in. A component of a record type that has no name (`RECORD ... ENDRECORD : r1`) has the module or routine around it as its parent | a record type without a name has no entry to point at |
+| `decl_*`: "the whole declaration" | the statement the declaration stands in (`INTEGER : a, b` is the declaration of both; a declaration inside `IMPORT ( ... )` is the whole `IMPORT` statement); a parameter and an enumeration value: the name alone; a module, routine or program with a body: heading to the end of its `ENDMODULE` / `ENDROUTINE`, length 0 if that is missing | - |
+| `type_text` | as asked; a `TYPE` that runs over several lines (a record) is its first line; a parameter has the heading of its routine, an enumeration value its `TYPE` statement | - |
+| `alias` | the ALIAS of the declaration, or the first ALIAS text of the `EXPORT` that names it | both forms exist (M-021, M-031) |
+| - | one more field, `from_macro`: the declaration was made by the text of a macro call. `file` is then no source file; `file_name`, the lines and the columns are those of the call; the offsets are places in the text the call stands for | such a declaration has no place of its own in any source file |
+| "in the order of the source" | in the order the compiler read them: the declarations of an included file stand where its `$INCLUDE` is | - |
+| `planc_symbol_at` | as asked. A name predeclared with `?` gives the real declaration once that has come; a name in an `EXPORT` list gives the declaration that follows in the same module; a component named alone inside `USING` gives the component; a standard routine (`OUTPUT`, `ADDR`) gives -1 | - |
+
+Not handed out: the uses of a name (find all references), and the type of a name as data.
+With `lexer_only` there are no symbols.
+
 ## 3. What each one unlocks
 
 | feature | needs |
 |---|---|
-| `textDocument/documentSymbol` (the outline) | `planc_symbol_count`, `planc_symbol_get` (`kind`, `name`, `parent`, the two ranges, `file` = 0) |
-| `textDocument/hover` | `planc_symbol_at`, then `type_text` and `file_name` |
-| `textDocument/definition` | `planc_symbol_at`, then `file_name` and the place of the name |
-| semantic tokens that tell a routine, a type, a parameter and a constant apart (today every name is `variable`) | `planc_symbol_at` for each name token |
+| `textDocument/documentSymbol` (the outline) - **done** | `planc_symbol_count`, `planc_symbol_get` (`kind`, `name`, `parent`, the two ranges, `file` = 0) |
+| `textDocument/hover` - **done** | `planc_symbol_at`, then `type_text` and `file_name` |
+| `textDocument/definition` - **done** | `planc_symbol_at`, then `file_name` and the place of the name |
+| semantic tokens that tell a routine, a type, a parameter and a constant apart (today every name is `variable`) - not done | `planc_symbol_at` for each name token |
 | lint: two exported names equal in 7 characters on the ND-100 (old rules 6 and 53) | `exported`, `alias`, `name` |
 | lint: `EXPORT` of a name nothing defines; `IMPORT` that differs from the exporter (old rules 54, 55) | `exported`, `imported`, `kind`, `type_text` of both files |
 | lint: a flag set in an `ON ROUTINEERROR` block and never read (old rule 19); `CASE` on a name without a range (old rule 16) | not covered by the functions above: these need the uses of a name and its type as data, which would be a second request once the first is in |

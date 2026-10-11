@@ -1,0 +1,16 @@
+MODULE caseint
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+  2 =: n
+  CASE n
+  INCASE 1
+    OUTPUT(1,'A','one$')
+  INCASE 2
+    OUTPUT(1,'A','two$')
+  ELSE
+    OUTPUT(1,'A','many$')
+  ENDCASE
+ENDROUTINE
+ENDMODULE

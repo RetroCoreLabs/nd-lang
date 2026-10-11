@@ -721,6 +721,25 @@ static void define_macro(parser *p)
     y->macro = m;
     y->next = p->sc->syms;
     p->sc->syms = y;
+    {
+        /* for the tools: the name is read out of the command line and has no token of
+         * its own, so the entry stands at the $MACRO command and runs to the end of the
+         * $ENDMACRO */
+        planc_token at_cmd = cmd;
+        const planc_token *saved_stmt = p->stmt;
+        long idx;
+        at_cmd.text = y->name;
+        p->stmt = NULL;
+        idx = sym_record(p, &at_cmd, PLANC_SYM_MACRO, y);
+        p->stmt = saved_stmt;
+        if (idx >= 0) {
+            fe_symrec *sr = &p->res->symrecs[idx];
+            uint32_t end = p->t[j].file == cmd.file ? p->t[j].offset + p->t[j].length : 0;
+            sr->head_length = cmd.length;
+            sr->info.decl_length = end > cmd.offset ? end - cmd.offset : 0;
+            sr->closed = 1;
+        }
+    }
     p->nmacros++;
     p->not_macro = 0;
     p->i = j + 1;

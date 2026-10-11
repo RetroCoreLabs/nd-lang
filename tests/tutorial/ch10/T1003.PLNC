@@ -1,0 +1,25 @@
+MODULE outparams
+INTEGER ARRAY : stack(0:300)
+INTEGER : q, r, x
+
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER WRITE, INTEGER WRITE) : divide(a, b, quot, rest)
+  a / b =: quot
+  a MOD b =: rest
+ENDROUTINE
+
+ROUTINE VOID,VOID (INTEGER READ WRITE) : treble(v)
+  v * 3 =: v
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  divide(47, 5, q, r)
+  OUTPUT(1,'I4',q) ; OUTPUT(1,'I4',r)
+  7 =: x
+  treble(x)
+  OUTPUT(1,'I4',x)
+  treble x
+  OUTPUT(1,'I4',x)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

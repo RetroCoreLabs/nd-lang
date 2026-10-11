@@ -1,0 +1,16 @@
+MODULE macparen
+INTEGER ARRAY : stack(0:300)
+INTEGER : a := 7
+
+$MACRO show (value)
+  OUTPUT(1,'I6',"value")
+$ENDMACRO
+
+$MACRO square (x)
+(("x") * ("x")) $ENDMACRO
+
+PROGRAM : main
+  INISTACK stack
+  show(square(a))
+ENDROUTINE
+ENDMODULE

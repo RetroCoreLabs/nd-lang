@@ -1,0 +1,18 @@
+MODULE shared
+TYPE human = RECORD
+  BYTES : hname(1:6)
+  INTEGER : hborn
+ENDRECORD
+TYPE horse = RECORD
+  INTEGER : hborn, hands
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER : hborn
+human : h1
+horse : h2
+PROGRAM : main
+  INISTACK stack
+  1970 =: h1.hborn
+  1980 =: h2.hborn
+ENDROUTINE
+ENDMODULE

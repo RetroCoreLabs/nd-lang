@@ -1,0 +1,19 @@
+MODULE variants
+TYPE vehicle = RECORD
+  INTEGER : wheels, weight
+ENDRECORD
+TYPE bus = vehicle RECORD
+  INTEGER : seats
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+vehicle : bike := (2, 15)
+bus : b9 := (6, 12000, 48)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','bike:') ; OUTPUT(1,'I3',bike.wheels) ; OUTPUT(1,'I7',bike.weight)
+  OUTPUT(1,'A','$bus: ') ; OUTPUT(1,'I3',b9.wheels) ; OUTPUT(1,'I7',b9.weight)
+  OUTPUT(1,'I4',b9.seats)
+  OUTPUT(1,'A','$bytes:') ; OUTPUT(1,'I3',SIZE(vehicle)) ; OUTPUT(1,'I3',SIZE(bus))
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

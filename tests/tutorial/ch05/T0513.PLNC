@@ -1,0 +1,12 @@
+MODULE bitwise
+INTEGER ARRAY : stack(0:300)
+INTEGER : a := 6, b := 3
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','6 AND 3 ') ; OUTPUT(1,'I4',a AND b)
+  OUTPUT(1,'A','$6 OR 3  ') ; OUTPUT(1,'I4',a OR b)
+  OUTPUT(1,'A','$6 XOR 3 ') ; OUTPUT(1,'I4',a XOR b)
+  OUTPUT(1,'A','$NOT 0   ') ; OUTPUT(1,'I4',NOT 0)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,15 @@
+MODULE answer3
+% Exercise: 200 minutes is how many hours and minutes?
+% And: swap two numbers without a third.
+INTEGER ARRAY : stack(0:300)
+INTEGER : minutes := 200, hours, rest, p := 11, q := 22
+PROGRAM : main
+  INISTACK stack
+  minutes / 60 =: hours
+  minutes MOD 60 =: rest
+  OUTPUT(1,'I4',hours) ; OUTPUT(1,'A',' hours and')
+  OUTPUT(1,'I3',rest) ; OUTPUT(1,'A',' minutes$')
+  p :=: q =: p
+  OUTPUT(1,'I4',p) ; OUTPUT(1,'I4',q) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

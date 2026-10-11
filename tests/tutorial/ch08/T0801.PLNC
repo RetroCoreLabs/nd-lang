@@ -1,0 +1,30 @@
+MODULE arrays
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : rain(1:6) := (12, 30, 7, 0, 45, 21)
+INTEGER ARRAY : primes := (2, 3, 5, 7, 11)
+INTEGER ARRAY : temp(-2:2)
+INTEGER : i, sum
+PROGRAM : main
+  INISTACK stack
+  0 =: sum
+  FOR i IN 1:6 DO
+    sum + rain(i) =: sum
+  ENDFOR
+  OUTPUT(1,'A','rain in all:') ; OUTPUT(1,'I4',sum)
+  99 =: rain(4)
+  OUTPUT(1,'A','$rain(4) is now') ; OUTPUT(1,'I3',rain(4))
+  OUTPUT(1,'A','$primes runs from') ; OUTPUT(1,'I2',MININDEX(primes,1))
+  OUTPUT(1,'A',' to') ; OUTPUT(1,'I2',MAXINDEX(primes,1)) ; OUTPUT(1,'A',':')
+  FOR i IN primes DO
+    OUTPUT(1,'I3',primes(i))
+  ENDFOR
+  FOR i IN temp DO
+    i * 10 =: temp(i)
+  ENDFOR
+  OUTPUT(1,'A','$temp:')
+  FOR i IN REVERSE temp DO
+    OUTPUT(1,'I4',temp(i))
+  ENDFOR
+  OUTPUT(1,'A','$bytes in rain:') ; OUTPUT(1,'I3',SIZE(rain)) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

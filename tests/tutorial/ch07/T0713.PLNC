@@ -1,0 +1,15 @@
+MODULE widen
+INTEGER ARRAY : stack(0:300)
+INTEGER1 : x := 100
+INTEGER : w
+PROGRAM : main
+  INISTACK stack
+  x + x =: w
+  OUTPUT(1,'A','x + x:                    ') ; OUTPUT(1,'I5',w)
+  x CONVERT INTEGER + x =: w
+  OUTPUT(1,'A','$x CONVERT INTEGER + x:    ') ; OUTPUT(1,'I5',w)
+  x CONVERT INTEGER + 100 =: w
+  OUTPUT(1,'A','$x CONVERT INTEGER + 100:  ') ; OUTPUT(1,'I5',w)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

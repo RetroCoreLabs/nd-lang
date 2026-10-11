@@ -1,0 +1,4 @@
+% The same program as T0101, written the way the compiler does not mind.
+module hello ; integer array : stack(0:300)
+program : main ; inistack stack
+output(1,'A','Hello, world!') ; endroutine ; endmodule

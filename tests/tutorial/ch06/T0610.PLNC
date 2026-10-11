@@ -1,0 +1,11 @@
+MODULE nowhile
+INTEGER ARRAY : stack(0:300)
+INTEGER : n := 3
+PROGRAM : main
+  INISTACK stack
+  WHILE n > 0
+  n - 1 =: n
+  EXITFOR
+  ENDDO
+ENDROUTINE
+ENDMODULE

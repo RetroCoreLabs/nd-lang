@@ -26,7 +26,10 @@ the citations. Not built yet: REAL, sets, array pointers, the textual form of se
   own: it is a local subroutine in the outer routine's list.
 - **Expressions** are trees with a size of 1, 2 or 4 bytes. Mixed sizes are made explicit by the
   front end with `IRX_WIDEN`; `nonneg` marks narrow values that are never negative, `no_sign`
-  compares and divisions that are done without sign.
+  compares and divisions that are done without sign and shifts that are logical. Which
+  divide and which shift a source line gets is decided by the front end alone, from what the
+  real compiler was measured to do (`docs/measurements/backend-2026-10-11.md` 1.23, 1.24); the
+  count of `IRX_SHIFT` stays in its own size, only its low byte is read.
   - places: `IRX_VAR`, `IRX_LOCAL`, `IRX_ELEM` (array element, index folded to one), `IRX_AT`
     (storage reached through an address: `IND`, pointer `.` component), `IRX_DESC` (an array
     parameter's descriptor)

@@ -1,0 +1,3 @@
+the heap has 200 bytes; the records start at byte  80  96 112 128 144 160 176
+records made: 7; then NEW gave NIL
+

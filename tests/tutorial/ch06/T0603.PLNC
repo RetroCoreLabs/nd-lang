@@ -1,0 +1,17 @@
+MODULE forlist
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, n := 40
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','a list:        ')
+  FOR i IN 1, 5, 15, 3 DO OUTPUT(1,'I3',i) ENDFOR
+  OUTPUT(1,'A','$mixed:         ')
+  FOR i IN 1:3, 7, n, 10:12 DO OUTPUT(1,'I3',i) ENDFOR
+  OUTPUT(1,'A','$backwards:     ')
+  FOR i IN REVERSE 1:5 DO OUTPUT(1,'I3',i) ENDFOR
+  OUTPUT(1,'A','$i after it:    ') ; OUTPUT(1,'I3',i)
+  OUTPUT(1,'A','$mixed backwards:')
+  FOR i IN REVERSE 1:3, 7, 10:12 DO OUTPUT(1,'I3',i) ENDFOR
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

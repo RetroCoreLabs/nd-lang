@@ -1,0 +1,27 @@
+MODULE sets
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+TYPE days = day SET
+INTEGER ARRAY : stack(0:300)
+days : work := (mon:fri), free := (sat, sun), mine
+day : d
+
+
+ROUTINE VOID,VOID (BYTES) : show(title)
+  OUTPUT(1,'AL10',title)
+  FOR d IN mon:sun DO
+    IF d IN mine THEN OUTPUT(1,'A',' x') ELSE OUTPUT(1,'A',' .') ENDIF
+  ENDFOR
+  OUTPUT(1,'A','$')
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','           m t w t f s s$')
+  work =: mine          ; show('work')
+  free =: mine          ; show('free')
+  wed REMOVE mine       ; show('no change')   % wed was not in it: no error
+  sat REMOVE mine       ; show('- sat')
+  mon INSERT mine       ; show('+ mon')
+  mon INSERT mine       ; show('+ mon')       % twice does no harm
+ENDROUTINE
+ENDMODULE

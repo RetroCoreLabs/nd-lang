@@ -1,0 +1,17 @@
+MODULE addrtrap
+TYPE point = RECORD
+  INTEGER : px, py
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : ia(1:5) := (10, 20, 30, 40, 50)
+point : corner
+INTEGER POINTER : ip
+INTEGER : i := 2
+PROGRAM : main
+  INISTACK stack
+  ADDR corner.py =: ip
+  ADDR ia(i) =: ip
+  5 =: ip
+  0 =: ip
+ENDROUTINE
+ENDMODULE

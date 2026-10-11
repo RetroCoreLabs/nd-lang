@@ -1,0 +1,10 @@
+MODULE noname
+INTEGER ARRAY : stack(0:300)
+INTEGER : apples
+PROGRAM : main
+  INISTACK stack
+  12 =: apples
+  30 =: pears
+  OUTPUT(1,'I8',apples)
+ENDROUTINE
+ENDMODULE

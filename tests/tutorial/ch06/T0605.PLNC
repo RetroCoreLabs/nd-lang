@@ -1,0 +1,19 @@
+MODULE whiles
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, sum
+PROGRAM : main
+  INISTACK stack
+  0 =: sum ; 0 =: i
+  DO
+    i + 1 =: i
+    WHILE i <= 20            % first way out
+    IF i MOD 2 = 0 THEN
+      sum + i =: sum
+      WHILE sum < 30         % second way out, inside an IF
+    ENDIF
+  EXITWHILE
+    OUTPUT(1,'A','left the loop with i =') ; OUTPUT(1,'I3',i)
+    OUTPUT(1,'A',' and sum =') ; OUTPUT(1,'I3',sum) ; OUTPUT(1,'A','$')
+  ENDDO
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,23 @@
+MODULE grid
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY ARRAY : m(1:3,1:4)
+INTEGER ARRAY ARRAY : k(1:2,1:3) := ((1,2,3),(4,5,6))
+INTEGER : row, col
+PROGRAM : main
+  INISTACK stack
+  FOR row IN 1:3 DO
+    FOR col IN 1:4 DO
+      row * 10 + col =: m(row,col)
+    ENDFOR
+  ENDFOR
+  FOR row IN 1:3 DO
+    FOR col IN 1:4 DO
+      OUTPUT(1,'I4',m(row,col))
+    ENDFOR
+    OUTPUT(1,'A','$')
+  ENDFOR
+  OUTPUT(1,'A','k(2,1) is') ; OUTPUT(1,'I2',k(2,1))
+  OUTPUT(1,'A','$rows') ; OUTPUT(1,'I2',MAXINDEX(m,1))
+  OUTPUT(1,'A',', columns') ; OUTPUT(1,'I2',MAXINDEX(m,2)) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

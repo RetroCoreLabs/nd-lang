@@ -1,0 +1,5 @@
+MODULE nostack
+PROGRAM : main
+  OUTPUT(1,'A','Hello, world!')
+ENDROUTINE
+ENDMODULE

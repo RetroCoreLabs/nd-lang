@@ -1,0 +1,22 @@
+MODULE tens
+% Exercise: the temperature program with CASE. The CASE needs a value with a
+% small range, so the tens are stored in such a data-element first.
+INTEGER ARRAY : stack(0:300)
+INTEGER : temp
+INTEGER RANGE (0:9) : tens
+PROGRAM : main
+  INISTACK stack
+  FOR temp IN 3, 12, 17, 31 DO
+    OUTPUT(1,'I3',temp)
+    temp / 10 =: tens
+    CASE tens
+    INCASE 0
+      OUTPUT(1,'A',' cold$')
+    INCASE 1
+      OUTPUT(1,'A',' fine$')
+    ELSE
+      OUTPUT(1,'A',' hot$')
+    ENDCASE
+  ENDFOR
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,27 @@
+MODULE pointing
+TYPE point = RECORD
+  INTEGER : px, py
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER : apples := 5, pears := 8
+INTEGER POINTER : ip
+point : corner
+point POINTER : pp
+PROGRAM : main
+  INISTACK stack
+  ADDR(apples) =: ip         % ip now points at apples
+  OUTPUT(1,'I4',IND(ip))     % the value ip points at
+  IND(ip) + 1 =: IND(ip)     % store through the pointer
+  OUTPUT(1,'I4',apples)
+  ADDR(pears) =: ip          % the same pointer, another target
+  100 =: IND(ip)
+  OUTPUT(1,'I4',pears)
+  ADDR(corner) =: pp
+  3 =: pp.px                 % a record pointer needs no IND before the dot
+  4 =: pp.py
+  OUTPUT(1,'I4',corner.px) ; OUTPUT(1,'I4',corner.py)
+  NIL =: ip
+  IF ip = NIL THEN OUTPUT(1,'A','  ip points at nothing') ENDIF
+  OUTPUT(1,'A','$bytes in a pointer:') ; OUTPUT(1,'I2',SIZE(ip)) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

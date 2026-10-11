@@ -1,0 +1,193 @@
+# The programs of the tutorial "PLANC, step by step" (docs/tutorial).
+#
+# One line for each program: its path below tests/tutorial, without .PLNC. After it may stand
+#   input=TEXT       the line the program is given to read
+#   needs=moncalls   run with the SINTRAN root that has the Monitor Call Package
+# (see run.sh). Beside each source lie the files the real PLANC-500 G tool chain made:
+#   NAME.diag   the compiler's messages; a clean compile is one summary line
+#   NAME.out    what the program printed (only for a program without any message that
+#               linked and ran to its end)
+#   NAME.link   the linker's lines about undefined names, for a program that did not link
+#
+# Programs without a .out, on purpose:
+#   - every program whose .diag holds an ERROR or a WARNING (they show the message);
+#   - T1014: the stack array is too small; the run did not end within the time limit;
+#   - T1308: the compiler stops without any message (the .diag is empty);
+#   - T1404, T1311: the link fails (see the .link file).
+# T1509 prints the date of the compilation: its .out changes from day to day.
+# T1601 is a REAL program: its .out is known to be WRONG on this lane (BUGS.md B3).
+# The include file ch15/T15INC1.SYMB belongs to T1501 and T1502.
+ch01/T0101
+ch01/T0102
+ch01/T0103
+ch01/T0104
+ch01/T0105
+ch02/T0201
+ch02/T0202
+ch02/T0203
+ch02/T0204
+ch02/T0205
+ch02/T0206
+ch02/T0207
+ch02/T0208
+ch02/T0209
+ch02/T0210
+ch02/T0211
+ch03/T0301
+ch03/T0302
+ch03/T0303
+ch03/T0304
+ch03/T0305
+ch03/T0306
+ch03/T0307
+ch03/T0308
+ch03/T0309
+ch03/T0310
+ch03/T0311
+ch03/T0312
+ch03/T0313
+ch04/T0401
+ch04/T0402
+ch04/T0403
+ch04/T0404
+ch04/T0405
+ch04/T0406
+ch04/T0407 input=21
+ch04/T0408
+ch04/T0409
+ch04/T0410
+ch04/T0411
+ch04/T0412
+ch05/T0501
+ch05/T0502
+ch05/T0503
+ch05/T0504
+ch05/T0505
+ch05/T0506
+ch05/T0507
+ch05/T0508
+ch05/T0509
+ch05/T0510
+ch05/T0511
+ch05/T0512
+ch05/T0513
+ch05/T0514
+ch06/T0601
+ch06/T0602
+ch06/T0603
+ch06/T0604
+ch06/T0605
+ch06/T0606
+ch06/T0607
+ch06/T0608
+ch06/T0609
+ch06/T0610
+ch06/T0611
+ch07/T0701
+ch07/T0702
+ch07/T0703
+ch07/T0704
+ch07/T0705
+ch07/T0706
+ch07/T0707
+ch07/T0708
+ch07/T0709
+ch07/T0710
+ch07/T0711
+ch07/T0712
+ch07/T0713
+ch08/T0801
+ch08/T0802
+ch08/T0803
+ch08/T0804
+ch08/T0805
+ch08/T0806
+ch08/T0807
+ch08/T0808
+ch08/T0809
+ch08/T0810
+ch08/T0811 input=Kari
+ch08/T0812
+ch08/T0813
+ch09/T0901
+ch09/T0902
+ch09/T0903
+ch09/T0904
+ch09/T0905
+ch09/T0906
+ch09/T0907
+ch09/T0908
+ch09/T0909
+ch09/T0910
+ch10/T1001
+ch10/T1002
+ch10/T1003
+ch10/T1004
+ch10/T1005
+ch10/T1006
+ch10/T1007
+ch10/T1008
+ch10/T1009
+ch10/T1010
+ch10/T1011
+ch10/T1012
+ch10/T1013
+ch10/T1014
+ch11/T1101
+ch11/T1102
+ch11/T1103
+ch11/T1104
+ch11/T1105
+ch11/T1106
+ch11/T1107
+ch11/T1108
+ch11/T1109
+ch11/T1110
+ch12/T1201
+ch12/T1202
+ch12/T1203
+ch12/T1204
+ch12/T1205
+ch12/T1206
+ch12/T1207
+ch12/T1208
+ch12/T1209
+ch12/T1210
+ch12/T1211
+ch12/T1212
+ch12/T1213
+ch13/T1301
+ch13/T1302
+ch13/T1303
+ch13/T1304
+ch13/T1305
+ch13/T1306
+ch13/T1307
+ch13/T1308
+ch13/T1309
+ch13/T1310
+ch13/T1311
+ch14/T1401
+ch14/T1402
+ch14/T1403
+ch14/T1404
+ch14/T1405
+ch14/T1406
+ch14/T1407
+ch15/T1501
+ch15/T1502
+ch15/T1503
+ch15/T1504
+ch15/T1505
+ch15/T1506
+ch15/T1507
+ch15/T1508
+ch15/T1509
+ch15/T1510
+ch15/T1511
+ch15/T1512
+ch16/T1601
+ch16/T1602
+ch16/T1603 needs=moncalls
+ch16/T1604
+ch16/T1605

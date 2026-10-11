@@ -1,0 +1,13 @@
+MODULE times
+INTEGER ARRAY : stack(0:300)
+INTEGER : row, col
+PROGRAM : main
+  INISTACK stack
+  FOR row IN 1:5 DO
+    FOR col IN 1:5 DO
+      OUTPUT(1,'I4',row * col)
+    ENDFOR
+    OUTPUT(1,'A','$')
+  ENDFOR
+ENDROUTINE
+ENDMODULE

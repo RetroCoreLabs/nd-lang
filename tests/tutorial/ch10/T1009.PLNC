@@ -1,0 +1,44 @@
+MODULE bigparams
+TYPE point = RECORD
+  INTEGER : px, py
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : marks(1:8) := (4, 8, 15, 16, 23, 42, 1, 2)
+point : corner
+BYTES : word := 'planc'
+
+ROUTINE VOID,INTEGER (INTEGER ARRAY) : total(v)
+  INTEGER : k, t
+  0 =: t
+  FOR k IN v DO t + v(k) =: t ENDFOR
+  OUTPUT(1,'A','[') ; OUTPUT(1,'I',MININDEX(v,1)) ; OUTPUT(1,'A',':')
+  OUTPUT(1,'I',MAXINDEX(v,1)) ; OUTPUT(1,'A',']')
+  t RETURN
+ENDROUTINE
+
+ROUTINE VOID,VOID (INTEGER ARRAY) : clear(v)
+  INTEGER : k
+  FOR k IN v DO 0 =: v(k) ENDFOR
+ENDROUTINE
+
+ROUTINE VOID,VOID (point WRITE, INTEGER) : place(pt, n)
+  n =: pt.px
+  n * 2 =: pt.py
+ENDROUTINE
+
+ROUTINE VOID,VOID (BYTES) : shout(t)
+  INTEGER : k
+  FOR k IN t DO OUTPUT(1,'B',t(k) - 32) ENDFOR
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I5',total(marks)) ; OUTPUT(1,'A','$')
+  OUTPUT(1,'I5',total(marks(2:4))) ; OUTPUT(1,'A','$')
+  clear(marks(3:8))
+  OUTPUT(1,'I5',total(marks)) ; OUTPUT(1,'A','$')
+  place(corner, 21)
+  OUTPUT(1,'I5',corner.px) ; OUTPUT(1,'I5',corner.py) ; OUTPUT(1,'A','$')
+  shout(word) ; shout('abc') ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

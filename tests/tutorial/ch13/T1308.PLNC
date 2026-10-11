@@ -1,0 +1,13 @@
+MODULE abscrash
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+TYPE days = day SET
+INTEGER ARRAY : stack(0:300)
+days : free := (sat, sun)
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','abc')
+  ABS free =: n
+  OUTPUT(1,'I2',n)
+ENDROUTINE
+ENDMODULE

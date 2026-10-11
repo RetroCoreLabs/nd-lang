@@ -1,0 +1,30 @@
+MODULE inner
+INTEGER ARRAY : stack(0:300)
+
+ROUTINE VOID,VOID (INTEGER) : box(width)
+  INTEGER : i
+
+  ROUTINE VOID,VOID : edge
+    INTEGER : k
+    OUTPUT(1,'A','+')
+    FOR k IN 1:width DO OUTPUT(1,'A','-') ENDFOR
+    OUTPUT(1,'A','+$')
+  ENDROUTINE
+
+  ROUTINE VOID,VOID (INTEGER) : middle(rowno)
+    OUTPUT(1,'A','|')
+    OUTPUT(1,'I',rowno)
+    OUTPUT(1,'A6','|')
+    OUTPUT(1,'A','$')
+  ENDROUTINE
+
+  edge
+  FOR i IN 1:2 DO middle(i) ENDFOR
+  edge
+ENDROUTINE
+
+PROGRAM : main
+  INISTACK stack
+  box(6)
+ENDROUTINE
+ENDMODULE

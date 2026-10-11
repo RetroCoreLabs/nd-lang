@@ -1,0 +1,22 @@
+MODULE sizes
+INTEGER ARRAY : stack(0:300)
+INTEGER1 : one
+INTEGER2 : two
+INTEGER4 : four
+INTEGER  : plain
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'A','bytes: INTEGER1') ; OUTPUT(1,'I2',SIZE(one))
+  OUTPUT(1,'A','  INTEGER2')      ; OUTPUT(1,'I2',SIZE(two))
+  OUTPUT(1,'A','  INTEGER4')      ; OUTPUT(1,'I2',SIZE(four))
+  OUTPUT(1,'A','  INTEGER')       ; OUTPUT(1,'I2',SIZE(plain))
+  127 =: one ; 32767 =: two ; 2147483647 =: four
+  OUTPUT(1,'A','$largest: ') ; OUTPUT(1,'I4',one) ; OUTPUT(1,'I6',two) ; OUTPUT(1,'I11',four)
+  300 =: one ; 70000 =: two
+  OUTPUT(1,'A','$300 in an INTEGER1:  ') ; OUTPUT(1,'I6',one)
+  OUTPUT(1,'A','$70000 in an INTEGER2:') ; OUTPUT(1,'I6',two)
+  200 =: one
+  OUTPUT(1,'A','$200 in an INTEGER1:  ') ; OUTPUT(1,'I6',one)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

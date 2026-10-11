@@ -1,0 +1,22 @@
+MODULE truth
+INTEGER ARRAY : stack(0:300)
+INTEGER : a := 3, b := 4
+BOOLEAN : yes, no, t
+PROGRAM : main
+  INISTACK stack
+  TRUE =: yes ; FALSE =: no
+  OUTPUT(1,'A','a < b       ') ; a < b =: t   ; OUTPUT(1,'L',t)
+  OUTPUT(1,'A','$a > b       ') ; a > b =: t   ; OUTPUT(1,'L',t)
+  OUTPUT(1,'A','$a = b       ') ; a = b =: t   ; OUTPUT(1,'L',t)
+  OUTPUT(1,'A','$a >< b      ') ; a >< b =: t  ; OUTPUT(1,'L',t)
+  OUTPUT(1,'A','$a <= 3      ') ; a <= 3 =: t  ; OUTPUT(1,'L',t)
+  OUTPUT(1,'A','$a >= 4      ') ; a >= 4 =: t  ; OUTPUT(1,'L',t)
+  OUTPUT(1,'A','$yes AND no  ') ; OUTPUT(1,'L',yes AND no)
+  OUTPUT(1,'A','$yes OR no   ') ; OUTPUT(1,'L',yes OR no)
+  OUTPUT(1,'A','$yes XOR yes ') ; OUTPUT(1,'L',yes XOR yes)
+  OUTPUT(1,'A','$NOT yes     ') ; OUTPUT(1,'L',NOT yes)
+  OUTPUT(1,'A','$a<b AND b<9 ') ; OUTPUT(1,'L',a < b AND b < 9)
+  OUTPUT(1,'A','$no OR yes AND no ') ; OUTPUT(1,'L',no OR yes AND no)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

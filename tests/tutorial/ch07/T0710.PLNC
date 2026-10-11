@@ -1,0 +1,18 @@
+MODULE ownertype
+TYPE percent = INTEGER RANGE (0:100)
+TYPE counter = INTEGER
+INTEGER ARRAY : stack(0:300)
+percent : done, left
+counter : visits
+TYPEOF done : third
+PROGRAM : main
+  INISTACK stack
+  40 =: done
+  100 - done =: left
+  7 =: visits
+  33 =: third
+  OUTPUT(1,'I4',done) ; OUTPUT(1,'I4',left) ; OUTPUT(1,'I4',visits) ; OUTPUT(1,'I4',third)
+  OUTPUT(1,'A','$bytes:') ; OUTPUT(1,'I2',SIZE(percent)) ; OUTPUT(1,'I2',SIZE(counter))
+  OUTPUT(1,'I2',SIZE(third)) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

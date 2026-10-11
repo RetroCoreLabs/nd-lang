@@ -1,0 +1,13 @@
+MODULE factor
+% Exercise: print n! for n = 1 to 14. Where does it go wrong, and why?
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, f
+PROGRAM : main
+  INISTACK stack
+  1 =: f
+  FOR n IN 1:14 DO
+    f * n =: f
+    OUTPUT(1,'I3',n) ; OUTPUT(1,'I14',f) ; OUTPUT(1,'A','$')
+  ENDFOR
+ENDROUTINE
+ENDMODULE

@@ -139,6 +139,17 @@ static void test_divide(void)
 
 static void test_shift(void)
 {
+    /* HST05: the logical shift, in a byte and in a halfword */
+    CHECK(planc_shl(1, 200u, 1u) == 144u && planc_shl(1, 200u, 2u) == 32u);
+    CHECK(planc_shl(1, 200u, 7u) == 0u && planc_shl(1, 200u, 8u) == 200u);
+    CHECK(planc_shl(1, 200u, 9u) == 200u && planc_shl(1, 200u, 127u) == 200u);
+    CHECK(planc_shl(1, 200u, 0xFFu) == 100u && planc_shl(1, 200u, 0xFEu) == 50u);
+    CHECK(planc_shl(1, 200u, 0xF9u) == 1u && planc_shl(1, 200u, 0xF8u) == 200u);
+    CHECK(planc_shl(1, 200u, 0x80u) == 200u);
+    CHECK(planc_shl(2, 40000u, 1u) == 14464u && planc_shl(2, 40000u, 15u) == 0u);
+    CHECK(planc_shl(2, 40000u, 16u) == 40000u && planc_shl(2, 40000u, 0xFFu) == 20000u);
+    CHECK(planc_shl(2, 40000u, 0xF1u) == 1u && planc_shl(2, 40000u, 0xF0u) == 40000u);
+    CHECK(planc_shl(2, 3u, 15u) == 32768u && planc_shl(1, 1u, 7u) == 128u);
     /* HST02: a word */
     CHECK(planc_sha(4, 1u, 31u) == 0x80000000u);
     CHECK(planc_sha(4, 1u, 32u) == 1u && planc_sha(4, 1u, 127u) == 1u);

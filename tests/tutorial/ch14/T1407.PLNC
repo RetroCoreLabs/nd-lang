@@ -1,0 +1,52 @@
+MODULE stackmod2
+% Exercise: the stack module with a routine peek. The three places: the
+% EXPORT, the routine itself, and the IMPORT of the module that uses it.
+EXPORT push, pop, depth, peek
+INTEGER ARRAY : items(1:10)
+INTEGER : top := 0
+
+ROUTINE VOID,VOID (INTEGER) : push(v)
+  IF top >= 10 THEN 1 ERRETURN ENDIF
+  top + 1 =: top
+  v =: items(top)
+ENDROUTINE
+
+ROUTINE VOID,INTEGER : pop
+  IF top = 0 THEN 2 ERRETURN ENDIF
+  top - 1 =: top
+  items(top + 1) RETURN
+ENDROUTINE
+
+ROUTINE VOID,INTEGER : peek
+  IF top = 0 THEN 2 ERRETURN ENDIF
+  items(top) RETURN
+ENDROUTINE
+
+ROUTINE VOID,INTEGER : depth
+  top RETURN
+ENDROUTINE
+ENDMODULE
+
+MODULE usepeek
+IMPORT (ROUTINE VOID,VOID (INTEGER) : push), (ROUTINE VOID,INTEGER : pop)
+IMPORT (ROUTINE VOID,INTEGER : depth), (ROUTINE VOID,INTEGER : peek)
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, v
+PROGRAM : main
+  LABEL : empty
+  INISTACK stack
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','$the stack is empty (error') ; OUTPUT(1,'I2',ERRCODE)
+    OUTPUT(1,'A',')$')
+    GO empty
+  ENDON
+  FOR i IN 1:4 DO push(i * i) ENDFOR
+  OUTPUT(1,'A','on top:') ; OUTPUT(1,'I3',peek) ; OUTPUT(1,'I3',peek)
+  OUTPUT(1,'A','$depth') ; OUTPUT(1,'I2',depth) ; OUTPUT(1,'A',':')
+  DO
+    pop =: v
+    OUTPUT(1,'I4',v)
+  ENDDO
+  empty : ;
+ENDROUTINE
+ENDMODULE

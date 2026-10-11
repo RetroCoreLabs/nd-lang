@@ -1,0 +1,9 @@
+MODULE badnum
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+  78B =: n
+  OUTPUT(1,'I8',n)
+ENDROUTINE
+ENDMODULE

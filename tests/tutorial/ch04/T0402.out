@@ -1,0 +1,11 @@
+[    10]  O6 of 8
+[000010]  Z6 of 8
+[10]  O of 8
+[ **]  O3 of 4095, too small
+[777]  Z3 of 4095, too small
+[   0]  O4 of 0
+[0000]  Z4 of 0
+[ 37777777777]  O12 of -1
+[          -1]  I12 of -1
+[255]  H8 of 255: there is no hexadecimal
+
