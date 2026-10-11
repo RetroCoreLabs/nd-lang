@@ -188,16 +188,29 @@ Conditions: `ROUTINEERROR` (software), `ASSERTFALSE` (software, default handler 
 - A test that fails names a real defect or goes into BUGS.md. No tolerated-failure counts.
 - The spec is the manuals. Agreeing with the real compiler is a regression check, not proof.
 
+## Decided by Ronny on 2026-10-12 - still to be built
+
+1. **Probe BE08 (BUGS.md C1): follow the manual.** Ours keeps giving 44. The real compiler gives
+   300 because of a fault in its register memory: after BY1 =: u1 it stores the whole of W1
+   again without cutting it to one byte (for INTEGER1 it widens the byte first and gets 44).
+   To do: take BE08 out of the run-and-compare list, keep the probe and its listing as a
+   documented difference from PLANC-500 G, close C1.
+2. **Chained ILLEGAL CHARACTER errors.** The compiler gives up the way the real one does by
+   default (silence after the fourth with no good statement between), with the limit settable;
+   the linter and the language server keep reporting. To do: an option in planc_options, the
+   compiler driver sets it, lint and LSP do not.
+
+## Monitor calls - design given, no go-ahead yet
+
+Ronny asked how one implementation of the SINTRAN monitor calls can serve the ND-500, the
+ND-100 and native host programs. The design given (in the conversation of 2026-10-12): handlers
+in ndmonlib see only typed parameters and one way to end a call; a small table of functions per
+target (fetch and store a parameter, read and write program memory, finish the call) holds
+everything that differs; a per-call table says where each parameter is on each target. The
+ND-500 call form becomes one of three bindings. No decision yet on whether new-planc takes
+ndmonlib as a submodule for the host runtime; until then the host runtime keeps its own code
+for the calls the probes use.
+
 ## Decisions waiting for Ronny
 
-1. **Four chained ILLEGAL CHARACTER errors.** PLANC-500 G goes silent to the end of the file
-   after the fourth (looks like a fault). Ours keeps reporting. Copy the fault or not?
-2. **BUGS.md C1, probe BE08.** With u1 an INTEGER RANGE (0:255), the statements
-   300 =: w; w =: u1; u1 =: w leave 300 in w under the real compiler, because it remembers that
-   the register still holds the value and stores the whole register again. By the manual the
-   result is 44, which is what ours gives. Copy the real compiler here (needs its register
-   memory), or accept the difference and take BE08 out of the run-and-compare list? The test
-   stays red until this is decided.
-3. **Four facts the syntax tree does not record** (formal parameter names, REVERSE, which of
-   EXITFOR/EXITWHILE opened a group, the ON condition): lower.c reads them back from the tokens.
-   Recording them in the parser is cleaner; planned, no decision needed unless you object.
+1. Whether libplanc binds to ndmonlib (see above).
