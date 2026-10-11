@@ -1,0 +1,4 @@
+# output of tools/oracle/planc500-oracle.sh when run with the default output directory
+oracle-out/
+# build output
+build/

@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+# planc500-oracle.sh - run one PLANC source through the REAL ND-500 tool chain under nd500x.
+#
+#   PLANC-500 G (compile, with the code listing switched on)
+#   ND Linker B01 (link, pulls in the real PLANC-LIB through LINKER-AUTO-PLNC:JOB)
+#   run the resulting :DOM and capture what it prints
+#
+# This is the differential oracle for the new compiler: same source in, compare diagnostics,
+# generated code ($OBLIST listing), the NRF and the program output against what we produce.
+#
+# Usage:
+#   planc500-oracle.sh <file.plnc> [out-dir]
+#
+# Environment (defaults fit the usual nd500x install; override as needed):
+#   ND500X          path to the nd500x binary        (default: ~/repos/nd500x/build/bin/nd500x)
+#   SINTRAN_ROOT    the emulator's SINTRAN root dir   (default: ~/ND500USERS)
+#   SINTRAN_USER    user directory to work in         (default: GUEST)
+#   ORACLE_TIMEOUT  seconds per emulator run          (default: 300)
+#   ORACLE_INPUT    text fed to the program on stdin after it starts (default: none)
+#
+# Output directory (default: ./oracle-out/<NAME>) receives:
+#   NAME.PLNC        the source as compiled (CR LF line ends, 7-bit)
+#   NAME.LIST        compiler listing incl. the generated code (LIST ON + OPTION OBLIST ON)
+#   NAME.NRF         relocatable object from PLANC-500
+#   NAME.DOM         linked domain from LINKER-B01
+#   compile.log      full console text of the compile run
+#   link.log         full console text of the link run (ANSI escapes stripped)
+#   run.log          full console text of the program run
+#   diagnostics.txt  the compiler's error/warning lines and its summary line
+#   output.txt       only what the program itself printed
+#   summary.txt      one line per stage: ok / failed
+#
+# Exit status: 0 if compile had 0 diagnostics, link produced a DOM and the program exited through
+# MON 0B; 1 otherwise. Partial results are still written so a failure can be read.
+#
+# Why it is a shell script and not a MODE file: the nd500x --monitor shell takes commands on stdin,
+# one per line, exactly as a user would type them, and prints "-- program exited" when a domain
+# ends. That is enough to sequence the three stages and to know where each stage's text begins.
+
+set -u
+
+ND500X="${ND500X:-$HOME/repos/nd500x/build/bin/nd500x}"
+SINTRAN_ROOT="${SINTRAN_ROOT:-$HOME/ND500USERS}"
+SINTRAN_USER="${SINTRAN_USER:-GUEST}"
+ORACLE_TIMEOUT="${ORACLE_TIMEOUT:-300}"
+ORACLE_INPUT="${ORACLE_INPUT:-}"
+
+die() { echo "planc500-oracle: $*" >&2; exit 2; }
+
+[ $# -ge 1 ] || die "usage: planc500-oracle.sh <file.plnc> [out-dir]"
+SRC="$1"
+[ -f "$SRC" ] || die "no such file: $SRC"
+[ -x "$ND500X" ] || die "nd500x not found or not executable: $ND500X (set ND500X)"
+[ -d "$SINTRAN_ROOT/$SINTRAN_USER" ] || die "no user dir: $SINTRAN_ROOT/$SINTRAN_USER"
+[ -f "$SINTRAN_ROOT/SYSTEM/PLANC-500-G00.DOM" ] || die "PLANC-500-G00.DOM not under $SINTRAN_ROOT/SYSTEM"
+[ -f "$SINTRAN_ROOT/SYSTEM/LINKER-B01.DOM" ] || die "LINKER-B01.DOM not under $SINTRAN_ROOT/SYSTEM"
+
+# SINTRAN file names: upper case, letters, digits and '-' only, at most 16 characters.
+BASE="$(basename "$SRC")"
+NAME="$(echo "${BASE%.*}" | tr '[:lower:]' '[:upper:]' | tr -c 'A-Z0-9-\n' '-')"
+[ ${#NAME} -le 16 ] || die "name '$NAME' is longer than SINTRAN's 16 characters"
+
+OUT="${2:-./oracle-out/$NAME}"
+mkdir -p "$OUT"
+USERDIR="$SINTRAN_ROOT/$SINTRAN_USER"
+
+# 1. Put the source where the emulator's SINTRAN sees it: CR LF line ends, 7-bit, type :SYMB
+#    (PLANC-500 looks for :SYMB first, then :PLNC). Old outputs are removed so a stale file can
+#    never be mistaken for a fresh result.
+tr -d '\r' < "$SRC" | sed 's/$/\r/' | tr -d '\200-\377' > "$USERDIR/$NAME.SYMB"
+rm -f "$USERDIR/$NAME.LIST" "$USERDIR/$NAME.NRF" "$USERDIR/$NAME.DOM"
+cp "$USERDIR/$NAME.SYMB" "$OUT/$NAME.PLNC"
+
+run_shell() {
+    # $1 = log file; stdin = the lines to type at the SINTRAN shell.
+    # ANSI escapes are stripped (the linker paints a screen), CRs dropped.
+    timeout "$ORACLE_TIMEOUT" "$ND500X" --monitor --user "$SINTRAN_USER" --sintran-root "$SINTRAN_ROOT" 2>&1 \
+        | sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g' -e 's/\r//g' > "$1"
+}
+
+: > "$OUT/summary.txt"
+status=0
+
+# 2. Compile. LIST ON writes the source listing; OPTION OBLIST ON adds the generated code under
+#    every source line (NRF groups and disassembled instructions) - that is what we diff against
+#    our own back end. In PLANC-500 version G the interactive form is OPTION OBLIST ON; a bare
+#    "OBLIST ON" answers INVALID COMMAND, and "$OBLIST ON" in the source leaves a stray "ON" error.
+#
+#    THE FILE TYPES MUST BE WRITTEN OUT. A listing parameter given as a bare name defaults to
+#    type :SYMB - the SAME FILE as the source - and the compiler then overwrites its own input with
+#    the listing (measured 2026-10-11: the next compile of that file reported 60 errors against
+#    listing text). Hence NAME:LIST and NAME:NRF, never NAME.
+printf 'CREATE-FILE %s:LIST\nCREATE-FILE %s:NRF\nPLANC-500\nLIST ON\nOPTION OBLIST ON\nCOMPILE %s,%s:LIST,%s:NRF\nEXIT\nEXIT\n' \
+    "$NAME" "$NAME" "$NAME" "$NAME" "$NAME" | run_shell "$OUT/compile.log"
+
+# The compiler prints its "N LINES COMPILED. D DIAGNOSTICS." summary twice (after COMPILE and
+# again at EXIT); keep the diagnostics up to and including the first one.
+awk '/\*\*\* (ERROR|WARNING)/ { print } /LINES COMPILED/ { print; exit }' "$OUT/compile.log" > "$OUT/diagnostics.txt"
+DIAG="$(grep -oE '[0-9]+ DIAGNOSTICS' "$OUT/compile.log" | head -1 | grep -oE '^[0-9]+')"
+cp -f "$USERDIR/$NAME.LIST" "$OUT/" 2>/dev/null || true
+cp -f "$USERDIR/$NAME.NRF"  "$OUT/" 2>/dev/null || true
+if [ -z "$DIAG" ]; then
+    echo "compile: failed (no summary line from PLANC-500)" >> "$OUT/summary.txt"; status=1
+elif [ "$DIAG" != "0" ]; then
+    echo "compile: $DIAG diagnostics" >> "$OUT/summary.txt"; status=1
+elif [ ! -s "$USERDIR/$NAME.NRF" ]; then
+    echo "compile: failed (empty NRF)" >> "$OUT/summary.txt"; status=1
+else
+    echo "compile: ok" >> "$OUT/summary.txt"
+fi
+
+# 3. Link. OPEN-DOMAIN "X" creates the domain; CLOSE runs LINKER-AUTO-PLNC:JOB, which
+#    SPECIAL-LOADs (SYSTEM)PLANC-LIB and so resolves #UTBY and friends.
+if [ "$status" -eq 0 ]; then
+    printf 'LINKER-B01\nOPEN-DOMAIN "%s"\nLOAD %s\nCLOSE\nEXIT\nEXIT\n' "$NAME" "$NAME" | run_shell "$OUT/link.log"
+    cp -f "$USERDIR/$NAME.DOM" "$OUT/" 2>/dev/null || true
+    if [ -s "$USERDIR/$NAME.DOM" ] && ! grep -qiE 'undefined|error' "$OUT/link.log"; then
+        echo "link: ok" >> "$OUT/summary.txt"
+    else
+        echo "link: failed (see link.log)" >> "$OUT/summary.txt"; status=1
+    fi
+fi
+
+# 4. Run. Everything between "-- NAME placed" and "-- program exited" is the program's own output.
+if [ "$status" -eq 0 ]; then
+    { printf '%s\n' "$NAME"; [ -n "$ORACLE_INPUT" ] && printf '%s\n' "$ORACLE_INPUT"; printf 'EXIT\n'; } \
+        | run_shell "$OUT/run.log"
+    awk -v name="$NAME" '
+        $0 ~ "^-- " name " placed" { on=1; next }
+        $0 ~ "^-- program exited"  { on=0 }
+        on { print }' "$OUT/run.log" > "$OUT/output.txt"
+    if grep -q '^-- program exited' "$OUT/run.log"; then
+        echo "run: ok ($(grep -oE '[0-9]+ instructions' "$OUT/run.log" | head -1))" >> "$OUT/summary.txt"
+    else
+        echo "run: failed (no clean exit, see run.log)" >> "$OUT/summary.txt"; status=1
+    fi
+fi
+
+cat "$OUT/summary.txt"
+exit "$status"

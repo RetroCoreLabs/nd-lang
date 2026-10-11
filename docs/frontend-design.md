@@ -1,0 +1,187 @@
+# Front end design - one library for the compiler, the linter and the LSP
+
+The front end is a C library (`libplancfe`) with a small C API. Three programs use it: the
+compiler driver, `planc-lint`, and `planc-lsp`. It is also built to WebAssembly so the VS Code
+extension can run it without a native binary. It produces the IR described in `docs/ir.md`.
+
+Citations: RM = `ND-60.117.5 EN PLANC Reference Manual.md`, UG = `ND-860117-6-EN PLANC - User
+Guide and Reference Manual.md`. The BNF is RM Appendix F (lines 14009-14562).
+
+## 1. Phases
+
+```
+source text
+  -> reader        line structure, CR/LF/CRLF, 7-bit vs parity, $ directive lines
+  -> preprocessor  $INCLUDE, $IF/$ELSIF/$ELSE/$ENDIF, $CONSTANT/$KILL, MACRO/ENDMACRO,
+                   $TARGET-MACHINE and $CPU-EXTENSION as constants  (RM App. A 0.8-0.11)
+  -> lexer         tokens with exact positions
+  -> parser        error-tolerant recursive descent -> AST (full fidelity: every token kept)
+  -> binder        declare-before-use symbol table, scopes, ? predeclarations, modules,
+                   EXPORT/IMPORT matching
+  -> checker       types, access modes, constant folding, layout (needs target facts)
+  -> lowering      AST -> IR (loops to blocks, handlers, two-exit calls, INLINE expansion)
+```
+
+Lint and LSP stop after the checker. The compiler continues to lowering. Every phase appends
+to one diagnostics list and **never stops early**: a file with 60 errors still gets a complete
+AST with error nodes, so the editor can colour and navigate it.
+
+## 2. Reader and preprocessor
+
+- Line ends: CR LF (SINTRAN), LF, CR all accepted. The parity bit is stripped (SINTRAN text
+  files carry it; the real compiler accepts 7-bit too - measured).
+- A line whose first non-blank character is `$` is a compiler command (RM 11188: "A blank or a
+  special character must precede the command, and a space must follow it"). Commands allowed in
+  source are the ones marked "Source" in RM 10486-10533. `$*` is an inline assembly line and
+  is passed to the IR verbatim (RM 10533, App. A 0.19). The same commands given interactively to
+  the real compiler (`COMPILE`, `OPTION`, `LIST`, ...) are command-line options of ours.
+- `$INCLUDE file` splices another file; positions keep the real file and line. `$EOF` ends the
+  file. Nesting limit matches the compiler's message `TOO MANY NESTED INCLUDES, MACRO/INLINE
+  EXPANSIONS`.
+- Conditional compilation `$IF expr $THEN ... $ELSIF ... $ELSE ... $ENDIF` evaluates constant
+  expressions over `$CONSTANT` names, `$TARGET-MACHINE` and `$CPU-EXTENSION` (UG 3312-3331).
+  Skipped text is still *tokenised* for colouring but not parsed.
+- `MACRO name(params) ... ENDMACRO` with textual parameter substitution (RM App. A 0.11); a
+  statement containing a macro call may be ended by `;` but nothing may follow it (RM App. G 1).
+- Column 72 and beyond: to check whether the real compiler ignores it (fixed-format heritage);
+  not assumed.
+
+## 3. Lexer
+
+From RM 14040-14062 and the operator table:
+
+- **Case**: lower case is converted to upper case everywhere except inside string and
+  character literals (RM 2.2 p.66). So keywords and identifiers are case-insensitive and the
+  lexer upper-cases identifier text while keeping the original spelling for the editor.
+- **Identifiers**: letter, then letters, digits, `_`; no trailing `_`, no `__`; **only the first
+  10 characters are significant** (RM 2.11 p.77), 7 across a BRF export on the ND-100 (RM App. G),
+  ALIAS names up to 29 (RM 7.1 p.131). `@` is the in-value identifier. The reserved-word list is
+  RM 2.3 p.67 (`ALIAS AND ARRAY ASSERT ... WHILE WRITE`, 60-odd words; `REVERSE` is among them).
+- **Numbers** (RM 2.7 p.71-72): decimal `123`, octal `777B`, real `3.14`, `1.23E2`, `1.32E-4` -
+  a decimal point is required, no `+` on the exponent, no space before `E`; `.0` and `12` are
+  not reals. `8`/`9` in an octal literal is the compiler's `Illegal number base`.
+- **Strings** `'text'` (RM 2.10 p.76-77): special characters are doubled inside - `''`, `%%`,
+  `&&`, and `$$` for a literal `$` (a single `$` means CR LF when printed by OUTPUT, RM 9.3.6).
+  **Character literal** `#a`, `#(` (RM 2.9 p.76, "the number sign character" - the OCR prints it
+  as `£`, RM 3754; it is `#`). Inside a character literal `%`, `&` and `'` are written once, not
+  doubled (RM 3766).
+- **Comments** `%` to end of line (RM 2.6 p.70). **Continuation** `&` at the *end* of a line
+  joins the next line (RM 2.5 p.69). **Separator** `;` ends a statement; several per line
+  (RM 2.4 p.69).
+- **Operators**: `=: :=: + - * / ** ABS MOD SHIFT AND OR XOR NOT = >< > < >= <= IN ++ -- : , ( ) ;`
+  and the word operators (`CONVERT`, `FORCE`, `INSERT`, `APPEND`, `REMOVE`, `ADDR`, `IND`).
+  Note `><` is "not equal"; there is no `=<` or `!=`.
+- Tokens carry byte offset, line, column and length. The lexer never fails: an unknown character
+  becomes an `error` token with the compiler's text `ILLEGAL CHARACTER`.
+
+## 4. Parser
+
+Recursive descent following RM Appendix F, with **precedence climbing** for expressions using
+PLANC's 14 priorities (RM ch. 5; table in the `planc-programming` skill `references/operators.md`).
+The two things that are unusual and must be right from the start:
+
+1. **Store operators bind differently on each side**: `=:` and `:=:` have priority 1 on the
+   left and 12 on the right (RM 5.1), so `2+a =: b` stores `2+a` and `a =: b + 1` stores `a`
+   into `b` then adds 1 to the result (`a`). Chaining `5 =: a =: b` works because the value of
+   a store is the stored value. The climber is given a left and a right binding power per
+   operator.
+2. **Routine invocation is postfix on the in-value**: `invalue rtn(p1,p2)` (RM 7953); the
+   in-value may be a parenthesised expression (RM 7995); with exactly one parameter the
+   parentheses may be omitted (RM 7993); a routine invocation has priority 11 unless it is named
+   like an operator (RM 7995). So after parsing a primary, the parser looks for an identifier
+   that is bound to a routine with an in-value - which requires the **binder to run during
+   parsing** (PLANC is single-pass, declare-before-use; RM 7585 and the `?` predeclaration,
+   RM 14138, 14478-14480).
+
+Hence the parser and binder are one pass, as in the real compiler. Statements are
+newline-terminated with `;` as an in-line separator; `,` separates actions in an action sequence
+(RM 14310).
+
+**Error tolerance.** On a syntax error the parser records the diagnostic (with the compiler's
+own text where one exists - the full list is in the PLANC-500 binary and in RM App. B), inserts
+an error node, and resynchronises at the next statement start: end of line, or a keyword that
+opens or closes a block (`IF ENDIF FOR ENDFOR DO ENDDO CASE ENDCASE ON ENDON ROUTINE ENDROUTINE
+MODULE ENDMODULE PROGRAM TYPE`). Block keywords are matched to their closers so one missing
+`ENDIF` produces one error, not thirty - the real compiler's `MISSING KEYWORD,
+ENDIF/ENDCASE/ENDFOR/ENDDO OR ENDON`.
+
+**Full-fidelity AST.** Every token, including comments and skipped `$IF` regions, is reachable
+from the tree (trivia on the following token). The LSP needs this for colouring, folding and
+formatting; the compiler ignores it.
+
+## 5. Binder and checker
+
+- Scopes: compilation (TYPE/CONSTANT before any module, RM 9608), module (nested, RM 9610-9616),
+  routine (nested routines see the enclosing routine's locals), record (field names, `USING`
+  blocks, dot notation).
+- EXPORT/IMPORT: names are matched by **ALIAS** when given (RM 8.4); the 7-character BRF limit
+  applies on the ND-100 and the 10-character internal limit everywhere (RM 14719-14721). Types
+  of matching EXPORT/IMPORT pairs are checked at compile time only when both are in the same
+  compilation (RM 9628).
+- Types and layout per `docs/ir.md` sections 2-3; `SIZE`, `BIT_SIZE`, `BIT_POSITION`,
+  `MININDEX`, `MAXINDEX` fold to constants where the operand is static.
+- Access modes: `READ` parameters and in-values cannot be stored to (UG 6198); `WRITE` without
+  `READ` cannot be read; the compiler's text is `INVALID ACTUAL PARAMETER, FORMAL PARAMETER
+  DECLARED AS WRITE` for the call side.
+- Handlers: record, for every call and every `ASSERT`, which `ON` block (if any) textually
+  precedes it in the same routine (RM 7549) - that is the `err:` edge of `docs/ir.md` section 6.
+- Warnings the real compiler gives and we must give too: `RANGEERROR`/`STACKERROR` not
+  implemented, `EXPRESSION DOES NOT STORE A VALUE`, `FOR-ENDFOR LOOP WITH MAXIMUM 1 ITERATION`,
+  `TEMPORARY STACK SPACE REQUIRED`.
+
+## 6. Diagnostics
+
+One list, each entry: severity, position range, message id, text. The texts are the real
+compiler's where they exist (RM App. B and the string table of PLANC-500 G - the compile
+diagnostics come out as `   <line>/<routine>  *** ERROR   - <text>`), so the oracle harness can
+compare `diagnostics.txt` line for line. Where we report something the real compiler does not
+(lint rules), the id says so and the oracle comparison ignores it.
+
+## 7. The C API (what the linter, the LSP and the driver call)
+
+```c
+planc_source*   planc_source_from_buffer(const char* name, const char* text, size_t len);
+planc_result*   planc_analyse(planc_source*, const planc_options*);   /* read..check */
+const planc_diag* planc_diagnostics(planc_result*, size_t* count);
+planc_token*    planc_tokens(planc_result*, size_t* count);           /* colouring */
+planc_node*     planc_root(planc_result*);                            /* AST walk */
+planc_symbol*   planc_symbol_at(planc_result*, uint32_t offset);      /* hover, go-to */
+planc_ir*       planc_lower(planc_result*, const planc_target_facts*);/* compiler only */
+void            planc_free(planc_result*);
+```
+
+No global state; all memory is owned by the result and freed in one call, so the LSP can re-run
+on every keystroke. The same API is exported from the WebAssembly build (emsdk is already in
+WSL for nd500x's `build-wasm`).
+
+`planc-lint` is `planc_analyse` plus printing, with extra rule checks ported from
+`planc-lint.py` (NDInsight `SINTRAN/XMSG/tools/`) - its 2 900 lines of regex rules are the test
+list, not the implementation. `planc-lsp` implements textDocument/publishDiagnostics,
+semanticTokens, hover, definition, documentSymbol over the same calls.
+
+## 8. Tests
+
+- **Unit tests only**, with a plain C test runner (no framework needed beyond assert and a
+  list of cases). Every lexer rule, every grammar production, every diagnostic text has a case.
+- **Golden files**: for each corpus program, the expected diagnostics (from the oracle harness
+  `diagnostics.txt`) and the expected IR text (`docs/ir.md` section 9) are checked in.
+- **The oracle is the gate**: a corpus program that the real compiler accepts and we reject, or
+  the other way round, fails the suite and is either fixed or written into `BUGS.md` by name.
+  No "known failures" bucket.
+- Fuzz the lexer and parser with random byte strings: they must never crash or hang; they must
+  always produce a tree.
+
+## 9. Order of implementation
+
+1. Reader + lexer, tests from RM 14040-14062 and the `planc` skill's rule list. Then run the
+   lexer over the whole corpus: zero `ILLEGAL CHARACTER` tokens except where the real compiler
+   reports one.
+2. Parser + binder for declarations and expressions (the store-operator and in-value rules
+   first - they shape everything). Milestone: the corpus parses with the same error count as the
+   real compiler.
+3. Statements, routines, modules, handlers. Milestone: full corpus, identical diagnostics.
+4. Checker and layout with ND-500 target facts; `SIZE`/`BIT_POSITION` checked against `$OBLIST`
+   listings.
+5. Lowering to IR; IR printer and round-trip test.
+6. `planc-lint` CLI; port the `planc-lint.py` rule list as tests.
+7. WebAssembly build; `planc-lsp`.

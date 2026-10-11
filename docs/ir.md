@@ -1,0 +1,245 @@
+# The IR - the contract between the front end and every back end
+
+This is the one data structure every part of the compiler agrees on. The front end produces it,
+the linter and LSP stop just before it, and every back end (C, ND-500 assembly, ND-100 assembly,
+later LLVM) consumes it. Nothing in the front end knows a target beyond the *layout facts* in
+section 2; nothing in a back end sees an AST.
+
+Rules for changing this file: a new PLANC construct that needs an operation is added here first,
+with the manual citation, before any back end implements it. Citations are to
+`ND-60.117.5 EN PLANC Reference Manual.md` (RM), `ND-860117-6-EN PLANC - User Guide and
+Reference Manual.md` (UG), `ND-20034-1-EN ND-Specific Programming & Advanced PLANC.md` (AP),
+`ND-05.009.4 EN ND-500 Reference Manual.md` (CPU) and `docs/measurements/`.
+
+## 1. Shape
+
+A **unit** is one compilation (one source file). It holds, in order:
+
+```
+unit
+  target_facts            section 2 - what was assumed about the target when laying out data
+  constants               compile-time constants ($CONSTANT and CONSTANT), kept for listings
+  types                   every named and anonymous type, laid out (size, alignment, fields)
+  modules[]               nested as in the source; only the innermost ones hold code (RM 9647)
+    exports[]  imports[]  name, alias, type, SYSTEM/COMMON flags (RM 8.3, 8.4)
+    globals[]             static data with optional initial value images
+    routines[]            section 4
+    main                  the PROGRAM, if any; marks the main start address (NRF MSA)
+```
+
+The IR is a **tree of basic blocks inside routines**, not SSA. Values live in named *slots*
+(locals, temporaries, parameters, globals) with a type; operations read and write slots. This
+matches both targets that matter first: the ND-500 is a memory-to-memory machine whose code
+generator wants addressable operands, and C is happy with named variables. An SSA form can be
+derived later for an LLVM back end; nothing here prevents it.
+
+Every IR node carries the **source position** (file, line, column) it came from. Listings, the
+`$OBLIST` comparison and the debugger all key on it.
+
+## 2. Target layout facts
+
+The front end lays out data, because PLANC exposes layout to the program (`SIZE`, `BIT_SIZE`,
+`BIT_POSITION`, `FORCE`, PACKED records, `$TARGET-MACHINE`). It does so from one small record
+the driver fills in per target. Nothing else about the target reaches the front end.
+
+| fact | ND-500/5000 | ND-100 | MC68000 (F and later) | host (64-bit) | source |
+|---|---|---|---|---|---|
+| `word_bytes` | 4 | 2 | 4 | 4 | RM 11614-11619 |
+| `addr_unit_bytes` | 1 | 2 (word addressed) | 1 | 1 | RM 11719 |
+| `INTEGER` bytes | 4 | 2 | 4 | 4 | UG 5717-5733 |
+| `BOOLEAN`/`ENUMERATION` bytes | 4 (2 with `$OPTION BOOLEAN2-ENUMERATION2`) | 2 | 4 (2 with option) | 4 | RM 11227, 11725-11733 |
+| `REAL` bytes / `REAL8` bytes | 4 / 8 | 4 or 6 (32- or 48-bit hardware) / 8 | 4 / 8 | 4 / 8 | RM 11911-11963 |
+| pointer bytes | 4 | 2 | 4 | 8 | UG 5732 |
+| array pointer (descriptor) bytes | 12 per dimension | - (to verify) | - (to verify) | 3 x pointer size per dimension | UG 5731, 6202 |
+| packed-record fill order | bit 31 down to 0, new word at next **byte** | bit 15 down to 0, new word at next **word** | as ND-100 | as ND-500 | UG 5655-5673 |
+| alignment table | UG 5735-5745 / AP 2556-2573 | RM App. C | RM App. C | natural | |
+| `$TARGET-MACHINE` value | 500 | 100 | 68000 | **to decide** - a new number, never 500 | RM 11186 |
+| byte order | big | big | big | host | |
+
+Host: integer sizes are the ND-500's on purpose, so a program compiled for Linux computes the same
+values as on the ND-500. Only pointers differ. Programs that `FORCE` a pointer into an INTEGER
+will not work on a 64-bit host; the front end warns when it sees that.
+
+## 3. Types
+
+```
+I(n, signed)      n in {8,16,32}; BYTE = I(8,unsigned); INTEGER1/2/4 = I(8/16/32,signed);
+                  INTEGER RANGE(l:u) = smallest I that holds l..u (UG 5727), plus the range for
+                  checked mode
+R(32) R(64)       REAL, REAL8 (REAL PRECISION(p) picks one, RM 4386)
+BOOL(n)           n from target_facts
+ENUM(n, names[])  value = position, first is 0 (RM 11733)
+PTR(T)            plain pointer; T may be a routine type
+ARRAYPTR(T, dims) descriptor: for each dimension (virtual origo, lower, upper), UG 6202
+ARRAY(T, dims[]) packed?   fixed bounds; element layout per target facts; BYTES = ARRAY(BYTE) packed,
+                  BITS = ARRAY(BOOL) packed bit-by-bit (UG 5649, 5820)
+SET(base)         (members+7)/8 bytes (UG 5733); base is ENUM or INTEGER RANGE; max 255 members (UG 5824)
+RECORD(fields[], base?, packed?)   fields have byte offset + bit offset + bit width; base = variant
+                  parent (RM 14229-14237); routines in records are fields of ROUTINE type
+ROUTINE(in, out, params[], modifiers)   see section 4
+LABEL             target of GO
+VOID
+```
+
+Access modes `READ`/`WRITE` are properties of a *declaration*, not of the type; the front end
+enforces them and the IR only records which locals are READ-only statics (RM 9659).
+
+## 4. Routines
+
+```
+routine
+  name, alias, exported?
+  modifiers      STANDARD | SPECIAL | INLINE | REFERENCE | NATIVE | MAINSTART  (AP 2600-2700)
+  in_type, out_type
+  params[]       name, type, access (READ | WRITE | READ WRITE)
+  statics[]      READ-only locals: static storage, may be initialised (RM 9659, 9679)
+  locals[]       stack-allocated slots, released on return (RM 9691)
+  frame          per-target: size, alignment, where ERRCODE and parameters sit (section 8)
+  nested[]       routines declared inside: they address the enclosing routine's frame directly
+                 (UG 5687-5691), so each nested routine carries `outer` and its slots can name
+                 `outer.slot`
+  blocks[]       basic blocks; the first is the entry
+  inistack?      the routine (or PROGRAM) performs INISTACK on a named global array (RM 9681-9691)
+```
+
+**Parameter passing** (UG 6194-6205, RM 7953-7983): scalars by value; `WRITE` scalars by address
+(the callee stores through it on return); ARRAYs as a descriptor (origo, lower, upper per
+dimension); RECORDs by pointer; the in-value (`@`) is a value in the routine's own slot. A
+routine with a `STANDARD` modifier uses the target's foreign-language convention (ND-500:
+`CALL`/`CALLG` with an explicit argument count, UG 5683, 5697; ND-100: T = count, A = list,
+RM 12214); `SPECIAL` has no prologue or epilogue at all - the body is inline assembly and the
+IR just carries it through (AP 2671-2680); `INLINE` is expanded at the call site by the front end,
+so the IR never sees a call to it; `REFERENCE` is a routine reachable through a routine pointer
+(to verify what the compiler does differently - check `$OBLIST` of AP 2645 against a plain one).
+
+## 5. Operations
+
+Every operation names a destination slot (or none) and operand slots/constants. Widths are
+explicit; nothing is implicit about size.
+
+**Data movement** `move dst, src` `load dst, [addr]` `store [addr], src` `addr dst, slot`
+`field dst, rec, field` (bit-exact for packed) `index dst, arrayptr, idx..., checked?`
+`descr dst, array` (make a descriptor) `conv dst, src, kind` (CONVERT: numeric; FORCE: bit copy,
+sizes must match, RM 5.5) `select dst, enum/int, ...`
+
+**Arithmetic on I and R** `add sub mul div neg abs mod pow shift inc dec` each with the result
+type and a `checked` flag (section 7). Integer `/` discards the remainder; `MOD` takes the sign
+of the dividend (`-27 MOD 5 = -2`, RM 5.2); `SHIFT` by a negative count shifts right with sign
+extension for signed operands (RM 5.2). `**` has an integer exponent only.
+
+**Logical / bitwise / set** `and or xor not` on BOOL, on I (bitwise) and on SET (intersection,
+union, symmetric difference, complement); `in` (member of set, of a range, or of a list); set
+`insert remove`; `card` (ABS of a set). BOOL `and`/`or` **may** short-circuit (RM 5.3 p.147) -
+the IR says `and_sc`/`or_sc` so a back end is free to, and the front end never relies on the
+right side being evaluated.
+
+**Comparison** `cmp dst, a, b, op` with op in `= >< > < >= <=` on I, R, ENUM, PTR, BYTES
+(lexical), SET (subset relations, RM 5.4 p.149), RECORD (= and >< only).
+
+**Store operators** are not operations: `a =: b` is `move b, a` and the expression's value is
+`a` (RM 5.1); `a :=: b` is a `move` with the expression value being the **previous** `b`
+(RM 5.1 p.140), so the front end emits a temp. Both bind left at priority 1 and right at 12.
+
+**Control** `br label` `brif cond, then, else` `switch value, cases..., else` (CASE/INCASE with
+member lists and ranges) `label` and `go` (PLANC `GO label`, labels are declared data-elements of
+type LABEL). Loops are lowered by the front end to blocks: `FOR x IN set DO ... WHILE c ...
+EXITFOR ... EXITWHILE ... ENDFOR` becomes an induction over the set's members with two exit
+blocks, so the IR has no loop node. The iteration order over a SET is ascending member value
+(to verify against `$OBLIST`).
+
+**Calls and exits** - see section 6.
+
+**Runtime services** are ordinary calls to names the runtime defines; the IR carries them as
+`call` with a `runtime` flag so a back end can inline or map them: `NEW`, `NEW ... IN`,
+`DISPOSE`, `INISTACK`, `INPUT`/`OUTPUT` with a format string (RM 9.2-9.3), `OPEN`/`CLOSE`/
+`BLOCKSIZE`/`FILESIZE` (RM 9.4-9.7), `APPEND`/`INSERT`/`REMOVE` on linked lists (RM 7.10),
+`ASSERT` (raises ASSERTFALSE, default handler `#FATA`/`5FATA`, RM 7612-7618), `MONITOR_CALL`
+(RM 8958). `MONITOR_CALL` is a target operation on the ND machines and a runtime call on the host.
+
+**Inline assembly** `asm text, target` - the `$*` lines (RM App. A 0.19), kept verbatim with the
+`$TARGET-MACHINE` value they were guarded by. A back end for another target rejects the unit if
+it meets an `asm` not for it.
+
+## 6. Two-exit calls and handlers - how PLANC errors are modelled
+
+PLANC has no unwinding exceptions. It has (RM 6.8, UG `ERRETURN`/`ON`, `docs/measurements/`):
+
+1. **Every routine has two exits.** `RETURN`/`ENDROUTINE` take the normal one; `expr ERRETURN`
+   takes the error one and leaves `expr` in the caller's `ERRCODE` slot (RM 12243, 12348, 12390).
+2. **A call therefore has two successors.** `call dst, routine, args..., ok: L1, err: L2`. The
+   front end decides `L2` **at compile time by text order**: the nearest `ON ROUTINEERROR` block
+   that textually precedes the call in the same routine (RM 7549), else the routine's own error
+   exit (RM 7585, UG 8037: the error is "simulated" one level up).
+3. **Handler blocks are local subroutines**, not jump targets: `ON ... DO stmts ENDON` runs and
+   then **returns to just after the statement that raised the condition** (RM 7579, UG 9405),
+   unless it leaves by `GO`, `RETURN` or `ERRETURN`. In the IR a handler is `handler H { blocks }`
+   with a `resume` terminator; a call whose error edge targets `H` is written
+   `call ..., err: handler H` and the back end implements "run H, then continue at the next
+   statement of the *call site*". On the ND-500 the real compiler does exactly this: the handler
+   body is an `ENTD` nested routine that returns through its saved link (measured, TRAP2.DOM).
+4. **Which conditions can reach a handler** (RM 7559-7577, UG 9397-9419): `ROUTINEERROR` (from
+   `ERRETURN`), `ASSERTFALSE` (from `ASSERT`), `OVERFLOW`/`POINTERERROR` only when the
+   hardware trap is enabled and only in the raising routine; `RANGEERROR`, `STACKERROR` are
+   "not implemented" by ND - the front end warns, as the real compiler does for `RANGEERROR`.
+
+What each target does with this is a back-end concern (section 8), and none of them need
+`setjmp`, signals or a stack unwinder.
+
+## 7. Checked arithmetic - measured, not assumed
+
+`docs/measurements/nd500-traps-2026-10-11.md`: a default-linked PLANC-500 program has **no**
+traps enabled. Integers wrap to their width; `x / 0` yields the largest value with the sign of
+`x`, and `0 / 0 = 0` (CPU 6.5 "Divide by Zero"); `ON OVERFLOW` is never entered.
+
+Therefore:
+
+- Every `add sub mul neg div mod shift inc dec` on I has `checked = false` by default and
+  **the semantics above are mandatory on every target**. The C back end must implement wrap with
+  unsigned arithmetic (signed overflow is undefined in C) and must guard every divide to
+  produce the ND result (x86 traps on `/0`, ARM returns 0). This is not optional.
+- `checked = true` is set by a compiler option (name to decide; it is the equivalent of the
+  linker's `SET-TRAP-CONDITION OWN ENABLE ... OVERFLOW DIVIDE-BY-ZERO`). A checked op that
+  overflows or divides by zero raises the PLANC condition: `ERRCODE := 7611B` (OVERFLOW) or
+  `7614B` (DIVIDE-BY-ZERO) and control goes to the nearest preceding `ON OVERFLOW` handler, else
+  the routine's error exit - the same numbers the ND exception library uses (ND Linker manual
+  6.7, table at 2854-2861), so a program written for `utDefineTraps` + `ON ROUTINEERROR`
+  reads the same codes.
+- `index ..., checked` follows `$OPTION ARRAY-INDEX-CHECK` (RM 11223) and raises
+  `7632B` (ILLEGAL-INDEX, bit 26) the same way.
+- Unsigned operands never raise OVERFLOW (RM App. G restriction 6).
+
+Still to measure on the real machine before the host runtime is written: what real SINTRAN does
+when a trap *is* enabled and reported to the monitor (the nd100x + ND-5000 lane), and the ND-500
+`REAL` rounding and `OUTPUT` formatting of reals.
+
+## 8. What a back end must supply
+
+| | ND-500 | ND-100 | host C |
+|---|---|---|---|
+| frame | B-relative: PREVB 0, RETA 4, FREES 10B, ERRCODE 14B, N 20B, params from 24B (RM 12329-12338); `ENTS`/`ENTM`/`INIT` prologue (UG 5685) | B-relative, fields at -200..-172 octal; `5INIT`/`5ENTR`, `5LEAV`/`5ERET` (RM 12199-12268) | C locals; a `struct frame` only where a nested routine or `NEW ... IN` needs addressable slots |
+| call | `CALL`/`CALLG`; ordinary calls followed by `IF K RET` (UG 5685) | `JPL`, skip return (RM 12268) | `if (f(...)) goto err_edge;` |
+| error exit | set K, value in I1 and caller's ERRCODE (AP 2581) | `5ERET` | return nonzero, ERRCODE in caller frame |
+| out-value | I1 / A1 / D1; arrays and big sets from the leaving frame (UG 5700-5701) | A / AD / TAD (RM 12230-12241) | C return value, or out-parameter for aggregates |
+| handler | `ENTD` nested routine, return via saved L (measured) | `JPL` to the group (RM 12268) | local block + per-site resume index |
+| checked ops | enable OTE bits + `ENTT` handler, or explicit `IF O`/`IF DZ` tests (to decide by `$OBLIST` comparison) | explicit tests | explicit tests, always |
+| INISTACK / NEW | `INIT`/`ENTM`, stack in the named array | `5INIT` | runtime keeps a PLANC stack in the named array so `NEW ... IN stack` and multiple stacks (UG 6172-6182) behave |
+| MONITOR_CALL | `CALL $F8000000+n` trampoline (nd500-dis annotates these) | `MON n` | `libplanc_mon(n, args...)` |
+
+## 9. Textual form
+
+For tests and for the `--emit-ir` switch the IR has a textual form, one node per line, S-expression
+style, round-trippable (`parse(print(ir)) == ir`). The unit tests for the front end compare
+emitted IR text against expected files; the unit tests for a back end start from IR text, so a
+back end can be tested without the front end. Exact syntax is defined by the implementation's
+printer and checked by the round-trip test; this document fixes only *what* is represented.
+
+## 10. Open items (each is a measurement or a decision, not a guess)
+
+- `REFERENCE` modifier: what differs in the generated code (`$OBLIST` of AP 2645).
+- Array descriptor exact byte layout on ND-500 (origo, lower, upper, then per extra dimension
+  "the number of elements in the previous dimension" plus bounds, UG 6202) - take from
+  `$OBLIST` of a two-dimensional array parameter.
+- SET iteration order in `FOR`.
+- Host `$TARGET-MACHINE` value.
+- The option name for checked arithmetic.
+- 48-bit ND-100 REAL (RM Table 1) - only matters for the ND-100 back end.
