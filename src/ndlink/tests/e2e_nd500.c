@@ -21,12 +21,17 @@
  *   SINTRAN_ROOT       the emulator's SINTRAN root directory
  *   SINTRAN_USER       the user directory under it to work in (GUEST if not set)
  *   ND500_AS           the assembler (nd500-as on the PATH if not set)
+ *   NDLINK_MON_LIB     optional: MON-CALL-LIB-A00.NRF of the SINTRAN III Monitor Call
+ *                      Package (ND-210913), the library with the routine #MON_P. The
+ *                      programs that use MONITOR_CALL need it; without it they are
+ *                      reported NOT RUN, each by name, and the test does not pass.
  *
  * If one of the first three is not set, or a tool is not there, the program prints
  * "NOT RUN" with the reason and exits with 77, which ctest shows as "Skipped". Nothing
  * was tested then and nothing counts as passed.
  *
- * Exit status: 0 every program printed the right text, 1 at least one did not, 77 not run.
+ * Exit status: 0 every program printed the right text, 1 at least one did not, 77 not run
+ * or - with none failed - at least one program was not run for want of its library.
  *
  * The commands are given to the shell with system(); the test runs where the emulator
  * and the assembler are, which is a Unix shell (the oracle harness is a shell script for
@@ -52,28 +57,51 @@
  *
  * A program belongs here as soon as plancc compiles it. One that fails stays in the list
  * and keeps the test red until the cause is fixed - that is what the test is for.
+ *
+ * Most programs need nothing but PLANC-LIB. One that needs more says so in its entry:
+ *
+ *   lib_env       the name of an environment variable that holds the path of one more
+ *                 library, which is given to ndlink BEFORE PLANC-LIB (the order the real
+ *                 linker was given them: docs/measurements/backend-2026-10-11.md 1.19).
+ *                 If that variable is not set, or its file cannot be read, the program is
+ *                 reported NOT RUN. It was not tested then; it never counts as passed.
+ *   own_include   1: plancc gets "-I <the directory the probe lies in>", so that a file
+ *                 the source asks for is found beside it (the MON-CALL-NAMES file that
+ *                 MONITOR_CALL with a name reads).
  */
-static const char *const programs[] = {
-    "be/BE01", "be/BE02", "be/BE03", "be/BE04", "be/BE05", "be/BE06", "be/BE07", "be/BE08",
-    "be/BE09", "be/BE10", "be/BE11", "be/BE12", "be/BE13", "be/BE14", "be/BE15", "be/BE16",
-    "be/BE17", "be/BE18", "be/BE19", "be/BE20", "be/BE21", "be/BE22", "be/BE23", "be/BE24",
-    "be/BE26", "be/BE27", "be/BE28",
-    "dcl/DCL01", "dcl/DCL02", "dcl/DCL04", "dcl/DCL07", "dcl/DCL10", "dcl/DCL13", "dcl/DCL15",
-    "dcl/DCL17", "dcl/DCL18", "dcl/DCL19", "dcl/DCL30",
-    "exp/EXP01", "exp/EXP02", "exp/EXP03", "exp/EXP04", "exp/EXP06", "exp/EXP08", "exp/EXP09",
-    "exp/EXP10",
-    "gen/GEN03", "gen/GEN04", "gen/GEN05", "gen/GEN07", "gen/GEN08", "gen/GEN09", "gen/GEN10",
-    "gen/GEN11",
-    "gen/GEN12", "gen/GEN13", "gen/GEN14", "gen/GEN15", "gen/GEN16", "gen/GEN17", "gen/GEN18",
-    "gen/GEN19", "gen/GEN20", "gen/GEN27", "gen/GEN30", "gen/GEN31", "gen/GEN32", "gen/GEN33",
-    "gen/GEN34", "gen/GEN35",
-    "kw/KW01", "kw/KW02", "kw/KW21", "kw/KW27", "kw/KW29", "kw/KW30", "kw/KW40", "kw/KW41",
-    "lex/LEX13", "lex/LEX14", "lex/LEX17", "lex/LEX18", "lex/LEX19", "lex/LEX22", "lex/LEX28",
-    "lex/LEX29", "lex/LEX30", "lex/LEX34", "lex/LEX35", "lex/LEX36", "lex/LEX37", "lex/LEX38",
-    "lex/LEX42", "lex/LEX43", "lex/LEX45", "lex/LEX59",
-    "pre/PRE03", "pre/PRE06",
-    "traps/TRAP1", "traps/TRAP2", "traps/TRAP3",
-    NULL
+typedef struct {
+    const char *path;
+    const char *lib_env;
+    int         own_include;
+} program;
+
+/* A program that needs nothing more. */
+#define P(path) { path, NULL, 0 }
+
+static const program programs[] = {
+    P("be/BE01"), P("be/BE02"), P("be/BE03"), P("be/BE04"), P("be/BE05"), P("be/BE06"), P("be/BE07"), P("be/BE08"),
+    P("be/BE09"), P("be/BE10"), P("be/BE11"), P("be/BE12"), P("be/BE13"), P("be/BE14"), P("be/BE15"), P("be/BE16"),
+    P("be/BE17"), P("be/BE18"), P("be/BE19"), P("be/BE20"), P("be/BE21"), P("be/BE22"), P("be/BE23"), P("be/BE24"),
+    P("be/BE26"), P("be/BE27"), P("be/BE28"),
+    /* MONITOR_CALL: the library with #MON_P, and the names file beside the probe */
+    { "be/BE29", "NDLINK_MON_LIB", 1 },
+    P("be/BE33"), P("be/BE35"),
+    P("dcl/DCL01"), P("dcl/DCL02"), P("dcl/DCL04"), P("dcl/DCL07"), P("dcl/DCL10"), P("dcl/DCL13"), P("dcl/DCL15"),
+    P("dcl/DCL17"), P("dcl/DCL18"), P("dcl/DCL19"), P("dcl/DCL30"),
+    P("exp/EXP01"), P("exp/EXP02"), P("exp/EXP03"), P("exp/EXP04"), P("exp/EXP06"), P("exp/EXP08"), P("exp/EXP09"),
+    P("exp/EXP10"),
+    P("gen/GEN03"), P("gen/GEN04"), P("gen/GEN05"), P("gen/GEN07"), P("gen/GEN08"), P("gen/GEN09"), P("gen/GEN10"),
+    P("gen/GEN11"),
+    P("gen/GEN12"), P("gen/GEN13"), P("gen/GEN14"), P("gen/GEN15"), P("gen/GEN16"), P("gen/GEN17"), P("gen/GEN18"),
+    P("gen/GEN19"), P("gen/GEN20"), P("gen/GEN22"), P("gen/GEN27"), P("gen/GEN30"), P("gen/GEN31"), P("gen/GEN32"), P("gen/GEN33"),
+    P("gen/GEN34"), P("gen/GEN35"),
+    P("kw/KW01"), P("kw/KW02"), P("kw/KW21"), P("kw/KW27"), P("kw/KW29"), P("kw/KW30"), P("kw/KW40"), P("kw/KW41"),
+    P("lex/LEX13"), P("lex/LEX14"), P("lex/LEX17"), P("lex/LEX18"), P("lex/LEX19"), P("lex/LEX22"), P("lex/LEX28"),
+    P("lex/LEX29"), P("lex/LEX30"), P("lex/LEX34"), P("lex/LEX35"), P("lex/LEX36"), P("lex/LEX37"), P("lex/LEX38"),
+    P("lex/LEX42"), P("lex/LEX43"), P("lex/LEX45"), P("lex/LEX59"),
+    P("pre/PRE03"), P("pre/PRE06"),
+    P("traps/TRAP1"), P("traps/TRAP2"), P("traps/TRAP3"),
+    { NULL, NULL, 0 }
 };
 
 static const char *planc_lib, *nd500x, *sintran_root, *sintran_user, *assembler;
@@ -242,16 +270,54 @@ static void show_log(const char *path)
     free(text);
 }
 
-/* One program through all five steps. Returns 1 if it printed the right text. */
-static int one_program(const char *program)
+/* 1 if the file can be opened for reading. */
+static int readable(const char *path)
 {
+    FILE *f = fopen(path, "rb");
+    if (f == NULL)
+        return 0;
+    fclose(f);
+    return 1;
+}
+
+/* What one_program answers. */
+enum { PROGRAM_FAILED = 0, PROGRAM_PASSED = 1, PROGRAM_NOT_RUN = 2 };
+
+/* One program through all five steps. PROGRAM_PASSED if it printed the right text;
+ * PROGRAM_NOT_RUN if a library it needs was not given to the test. */
+static int one_program(const program *prog)
+{
+    const char *program = prog->path;
     const char *name = strrchr(program, '/');
     char        src[1024], want_path[1024], work[1024], log[1100], dom_in_sintran[1024];
+    char        include_opt[1100], extra_lib[1100];
     char       *want, *run_log, *got;
     size_t      want_len = 0, log_len = 0;
     int         ok;
 
     name = name ? name + 1 : program;
+    include_opt[0] = '\0';
+    extra_lib[0]   = '\0';
+    if (prog->lib_env != NULL) {
+        const char *lib = getenv(prog->lib_env);
+        if (lib == NULL || lib[0] == '\0') {
+            printf("NOT RUN %s: it needs one more library and %s is not set. "
+                   "NOT TESTED.\n", name, prog->lib_env);
+            return PROGRAM_NOT_RUN;
+        }
+        if (!readable(lib)) {
+            printf("NOT RUN %s: the file %s names cannot be read. NOT TESTED.\n", name,
+                   prog->lib_env);
+            return PROGRAM_NOT_RUN;
+        }
+        snprintf(extra_lib, sizeof extra_lib, "-l \"%s\" ", lib);
+    }
+    if (prog->own_include) {
+        /* the directory part of the probe's path under the probe directory */
+        int dir_len = (int)(name - program);
+        snprintf(include_opt, sizeof include_opt, "-I \"%s/%.*s\" ", E2E_PROBE_DIR,
+                 dir_len > 0 ? dir_len - 1 : 0, program);
+    }
     snprintf(src, sizeof src, "%s/%s.PLNC", E2E_PROBE_DIR, program);
     snprintf(want_path, sizeof want_path, "%s/%s.out", E2E_PROBE_DIR, program);
     snprintf(work, sizeof work, "%s/%s", E2E_WORK_DIR, name);
@@ -266,7 +332,8 @@ static int one_program(const char *program)
 
     /* 1. compile */
     snprintf(log, sizeof log, "%s.plancc.log", work);
-    if (run("\"%s\" \"%s\" -o \"%s.s\" > \"%s\" 2>&1", E2E_PLANCC, src, work, log) != 0) {
+    if (run("\"%s\" %s\"%s\" -o \"%s.s\" > \"%s\" 2>&1", E2E_PLANCC, include_opt, src, work,
+            log) != 0) {
         printf("FAILED  %s: plancc did not compile it\n", name);
         show_log(log);
         free(want);
@@ -282,8 +349,8 @@ static int one_program(const char *program)
     }
     /* 3. link */
     snprintf(log, sizeof log, "%s.ndlink.log", work);
-    if (run("\"%s\" -o \"%s.DOM\" \"%s.o\" -l \"%s\" > \"%s\" 2>&1", E2E_NDLINK, work, work,
-            planc_lib, log) != 0) {
+    if (run("\"%s\" -o \"%s.DOM\" \"%s.o\" %s-l \"%s\" > \"%s\" 2>&1", E2E_NDLINK, work, work,
+            extra_lib, planc_lib, log) != 0) {
         printf("FAILED  %s: ndlink did not link it\n", name);
         show_log(log);
         free(want);
@@ -324,16 +391,6 @@ static int one_program(const char *program)
     return ok;
 }
 
-/* 1 if the file can be opened for reading. */
-static int readable(const char *path)
-{
-    FILE *f = fopen(path, "rb");
-    if (f == NULL)
-        return 0;
-    fclose(f);
-    return 1;
-}
-
 static int not_run(const char *why)
 {
     printf("NOT RUN: %s\n"
@@ -348,7 +405,7 @@ int main(void)
 {
     char  path[1024];
     FILE *f;
-    int   i, passed = 0, failed = 0;
+    int   i, passed = 0, failed = 0, skipped = 0;
 
     planc_lib    = getenv("NDLINK_PLANC_LIB");
     nd500x       = getenv("ND500X");
@@ -394,12 +451,20 @@ int main(void)
     fputs(DOMAIN_NAME "\nEXIT\n", f);
     fclose(f);
 
-    for (i = 0; programs[i] != NULL; i++) {
-        if (one_program(programs[i]))
-            passed++;
-        else
-            failed++;
+    for (i = 0; programs[i].path != NULL; i++) {
+        switch (one_program(&programs[i])) {
+        case PROGRAM_PASSED:  passed++;  break;
+        case PROGRAM_NOT_RUN: skipped++; break;
+        default:              failed++;  break;
+        }
     }
-    printf("%d programs: %d passed, %d failed\n", passed + failed, passed, failed);
-    return failed == 0 ? 0 : 1;
+    printf("%d programs: %d passed, %d failed", passed + failed + skipped, passed, failed);
+    if (skipped)
+        printf(", %d NOT RUN (a library they need was not given - see above)", skipped);
+    printf("\n");
+    /* A program that was not run is not a program that passed: with none failed the test
+     * still does not come out as passed, ctest shows it as "Skipped". */
+    if (failed)
+        return 1;
+    return skipped ? NOT_RUN : 0;
 }

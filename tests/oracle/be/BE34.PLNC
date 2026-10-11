@@ -1,0 +1,44 @@
+MODULE be34a
+EXPORT xtxt, xia, xfill
+BYTES : xtxt(0:7) := 'ABCDEFGH'
+INTEGER ARRAY : xia(2:5) := (11,22,33,44)
+ROUTINE VOID,VOID : xfill
+  'mnopqrst' =: xtxt
+ENDROUTINE
+ENDMODULE
+MODULE be34
+IMPORT (BYTES : xtxt)
+IMPORT (INTEGER ARRAY : xia)
+IMPORT (ROUTINE VOID,VOID : xfill)
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, n
+ROUTINE VOID,VOID (BYTES) : show(s)
+  OUTPUT(1,'I4',MININDEX(s,1))
+  OUTPUT(1,'I4',MAXINDEX(s,1))
+ENDROUTINE
+PROGRAM : main
+BYTES : c(0:0)
+INISTACK stack
+FOR i IN 0:4 DO
+  xtxt(i) =: c(0)
+  OUTPUT(1,'AL1',c)
+ENDFOR
+xfill
+2 =: i
+xtxt(i) =: c(0)
+OUTPUT(1,'AL1',c)
+88 =: xtxt(1)
+xtxt(1) =: c(0)
+OUTPUT(1,'AL1',c)
+xia(3) =: n
+OUTPUT(1,'I4',n)
+3 =: i
+77 =: xia(i)
+OUTPUT(1,'I4',xia(i))
+OUTPUT(1,'I4',MININDEX(xtxt,1))
+OUTPUT(1,'I4',MAXINDEX(xtxt,1))
+OUTPUT(1,'I4',MININDEX(xia,1))
+show(xtxt)
+OUTPUT(1,'A4',xtxt)
+ENDROUTINE
+ENDMODULE

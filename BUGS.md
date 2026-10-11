@@ -158,33 +158,6 @@ probe; putting an `IF` between the store and the use (the real compiler still us
 register). Decision needed: copy the remembering for this case, or accept the difference and
 take the probe out of the end-to-end list.
 
-### C2 - The end-to-end test cannot run a program that uses MONITOR_CALL
-
-**Seen in:** probe `tests/oracle/be/BE29.PLNC`. It is NOT in the list of `e2e_nd500`, so no test
-is red for it; nothing in the gate runs a monitor call.
-
-**What is right today:** the compiler writes for `MONITOR_CALL` what the real compiler writes -
-a call of `#MON_P` with the number and every parameter as an address
-(`docs/measurements/backend-2026-10-11.md` 1.19), checked as exact text in the unit test
-`be_nd500.monitor_call`. Run by hand, our BE29 prints what the real one prints
-(`ABCDEFFGHIJKLM       0`).
-
-**What is missing:** `#MON_P` is not in `PLANC-LIB`. It is in `MON-CALL-LIB-A00:NRF` of the
-SINTRAN III Monitor Call Package (ND-210913), and the name form needs that package's names file
-`MON-CALL-NAMES-A:DATA` on user SYSTEM when the real compiler runs. Neither file is in the
-SINTRAN root the oracle harness uses, the end-to-end test gives `ndlink` one library
-(`NDLINK_PLANC_LIB`), and it runs `plancc` without `-I`, so the names file beside the probe is
-not found either. `BE29.out` and the `.diag` files of BE29 to BE32 were made with the unchanged
-harness on a copy of the SINTRAN root that has the package (how: the same section 1.19).
-
-**The hand check:** `plancc -I tests/oracle/be tests/oracle/be/BE29.PLNC -o BE29.s`,
-`nd500-as`, `ndlink -o BE29.DOM BE29.o -l MON-CALL-LIB-A00.NRF -l PLANC-LIB.NRF`, run under
-nd500x, compare with `BE29.out`.
-
-**Decision needed:** put the package's two files into the oracle's SINTRAN root and let the
-end-to-end test link a second library and give `plancc` the probe's directory (a change to
-`src/ndlink/tests/e2e_nd500.c` beyond its list of programs) - then BE29 goes into that list.
-
 ### C3 - nd500-as crashes on a name that starts with L in an expression
 
 **Seen in:** the corpus program `tests/corpus/ndinsight/CHATVT.PLNC`, which imports
@@ -211,21 +184,49 @@ without the line; CHATVT now assembles.
 fixed. Why a capital `L` matters was not looked up (`l` is a register of the machine). Whoever
 writes assembly text by hand can still hit it.
 
-### C4 - Three programs of the corpus are not compiled yet
+### C4 - One program of the corpus cannot be compiled for the ND-500: SPLITB
 
-`plancc -I tests/corpus/include --target 100` compiles 16 of the 19 programs of
-`tests/corpus/MANIFEST`, and `nd500-as` takes the text of all 16. The other three are refused,
-each with a message that names the construct; none is compiled wrongly:
+**Seen in:** the unit test `corpus.compiles_and_assembles`
+(`tests/unit/test_corpus_compile.c`). It holds the corpus to "all 19 programs compile and
+`nd500-as` takes the text", has no list of programs that may fail, and is RED for this one
+program: 18 of 19 compile and assemble.
 
-| Program | Line | Source | Refused as |
-|---|---|---|---|
-| CHATMON | 480 | `inBuf(p + i) =: oneByte` (`BYTES : oneByte(0:0)`) | a store of a whole array or of text |
-| CHATSV | 1978 | `inBuf(nameAt + i - 1) =: oneByte` | the same |
-| SPLITB | 26, 52 | `IMPORT (BYTES : shrTxt)` without bounds, then `shrTxt(i)` | IMPORT of this kind of data-element; an array whose bounds are not known here |
+**The program:** `tests/corpus/ndinsight/SPLITB.PLNC`, written for PLANC-100.
 
-**Not known:** what the real compiler emits for an array element stored into a one-byte BYTES,
-and how it reaches an imported BYTES that has no bounds. Each needs a probe first. There is no
-unit test yet that holds the corpus to "all 19 compile and assemble".
+```text
+26    IMPORT (BYTES : shrTxt)          no bounds
+52    shrTxt(i) =: oneCh(0)
+```
+
+**What the real PLANC-500 G compiler says about it** (run through the oracle harness as it
+is, and probe `tests/oracle/be/BE34.PLNC` for `BYTES` and for `INTEGER ARRAY`):
+
+```text
+     26  *** ERROR   - ARRAY BOUNDS MISSING "SHRTXT"
+     61 LINES COMPILED.       1 DIAGNOSTICS.
+```
+
+So for the ND-500 this program is in error; the real compiler makes no code for it, and
+there is no listing to read how an index on such an array would be worked out.
+
+**What ours does:** for the ND-500 as target machine the front end gives the same message
+word for word (BE34 is in `tests/oracle/MANIFEST`). With `--target 100`, the way the corpus
+is compiled, the front end gives no message - that PLANC-100 takes the import is known only
+from the program itself, it was not measured - and the compiler then refuses it:
+`not compiled yet: IMPORT of an array without bounds (PLANC-500 G: ARRAY BOUNDS MISSING)`.
+Nothing is guessed about where the elements lie.
+
+**Decision needed:** (a) the right result for SPLITB on the ND-500 is the error, and the
+corpus test should expect exactly that for this program; or (b) measure on PLANC-100 (the
+nd100x lane, PLAN.md phase 0) what an index on an imported array without bounds does - the
+exporting module SPLITA declares `shrTxt(0:15)`, so the program does not tell "lowest index
+0" from "the bounds of the exporter" - and compile that for the ND-500 too when the target
+machine is 100.
+
+**Closed with this entry's first form:** the other two programs, CHATMON and CHATSV, stored
+an array element into a one-byte BYTES (`inBuf(p + i) =: oneByte`). Measured in probe BE33:
+a single value stored into a whole BYTES data-element fills every element with its low byte
+(`BYn SFILL`); both programs compile and assemble now.
 
 ## ndlink - what the linker does not do
 

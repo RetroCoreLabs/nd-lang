@@ -624,6 +624,7 @@ static const fe_type *set_type_of(const fe_node *n);
 static ir_expr *set_relation(lowerer *lw, const fe_node *n);
 static ir_expr *desc_word(lowerer *lw, const ir_expr *desc, int k);
 static int is_array_node(const fe_node *n);
+static ir_expr *field_elem_place(lowerer *lw, const fe_node *n);
 
 /* Brings a value to the size its user needs (CP 4.4): a narrower value is widened, a
  * constant simply takes the size, a wider value is left alone - its user takes the low
@@ -886,6 +887,8 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
     int32_t origin = 0;
     int nidx = (int)n->nkids - 1, k;
 
+    if (arr && arr->kind == N_FIELD)
+        return field_elem_place(lw, n);                  /* an array inside a record */
     base = ind_desc(lw, arr);
     if (base) {
         if (nidx != 1 || !n->kids[1] || n->kids[1]->kind == N_RANGE ||
@@ -1065,9 +1068,120 @@ static int record_where(lowerer *lw, const fe_node *n, recloc *loc)
         else
             loc->addr = lower_expr(lw, n);
         return loc->addr != NULL;
+    case N_INDEX: {
+        /* an element of an array of records: name ( index ). Its address is the address
+         * the array would have for index 0 plus index * size of the record; the real
+         * compiler multiplies the index and takes the address with a byte instruction, so
+         * that the index is not scaled again (CP 7.2 lines 31 and 36: W2 * 40B,
+         * BY4 LADDR ra(W2)). Arrays of the module and of the frame with one dimension;
+         * an array of records as a parameter is not measured. */
+        const fe_node *arr = n->nkids == 2 ? n->kids[0] : NULL;
+        const fe_sym *y = arr && arr->kind == N_NAME ? arr->sym : NULL;
+        const bounds *dims = NULL;
+        uint32_t rs = n->type->rec_size;
+        ir_expr *base, *index, *el;
+        if (!y || y->kind != SY_VAR || !y->type || y->type->kind != TY_ARRAY ||
+            array_dims(y->type) != 1 || !rs || !n->kids[1] || n->kids[1]->kind == N_RANGE)
+            return 0;
+        f = find_fsym(lw, y);
+        if (f && f->kind != F_SLOT)
+            return 0;
+        if (f)
+            dims = &f->dims;
+        else if (var_of(lw, y))
+            dims = &lw->gdims[var_of(lw, y) - lw->unit->vars];
+        if (!dims || dims->ndims != 1)
+            return 0;
+        index = fit(lw, lower_expr(lw, n->kids[1]), 4);
+        if (!index)
+            return 0;
+        index = binary(lw, n, IRX_MUL, index, new_const(lw, (int32_t)rs));
+        if (f)
+            base = new_local(lw, f->offset, 1);
+        else {
+            base = new_expr(lw, IRX_VAR, 1);
+            base->var = var_of(lw, y);
+        }
+        base->value -= dims->lo[0] * (int32_t)rs;
+        el = new_expr(lw, IRX_ELEM, 1);
+        el->a = base;
+        el->b = index;
+        loc->addr = new_expr(lw, IRX_ADDR, 4);
+        loc->addr->a = el;
+        return 1;
+    }
     default:
         return 0;
     }
+}
+
+/* An element of an array that is a component of a record: record . name ( index )
+ * (CP 7.2 lines 21, 22, 27). The real compiler takes the address of the array into a word
+ * of the frame and reaches the element through it: W1 LADDR R.10B:S, W1 =: B.24B:S,
+ * IND(B.24B)(W2). Here:
+ *     the record lies at a known place (module data, frame)   the element is addressed
+ *         as an element of an array at that place - no instruction is needed for the
+ *         address;
+ *     the record is reached through an address (a record pointer, a record parameter,
+ *         an element of an array of records)   the address of the element is worked out
+ *         - address of the record + offset of the array less lowest index * element
+ *         size + index * element size - and the element is the storage there (IRX_AT).
+ *         The real compiler keeps the address of the array in a word and indexes through
+ *         it; the storage reached is the same. */
+static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
+{
+    const fe_node *fn = n->kids[0];
+    const fe_sym *fld = fn->sym;
+    scalar s;
+    recloc loc;
+    ir_expr *e, *base, *index;
+    int32_t at;
+
+    if (n->nkids != 2 || !n->kids[1] || n->kids[1]->kind == N_RANGE || !fld || !fld->placed ||
+        !fld->type || fld->type->kind != TY_ARRAY || array_dims(fld->type) != 1 ||
+        fld->nbounds != 1 || !scalar_of(fld->type->base, &s) || !fn->nkids) {
+        refuse(lw, n, "this kind of array inside a record, or this number of indexes");
+        return NULL;
+    }
+    if (!record_where(lw, fn->kids[0], &loc)) {
+        refuse(lw, n, "a component of something that is not a record data-element");
+        return NULL;
+    }
+    index = fit(lw, lower_expr(lw, n->kids[1]), 4);
+    if (!index)
+        return NULL;
+    /* where the array would start if its lowest index were 0 (CP 1.5, 7.1) */
+    at = (int32_t)(loc.off + fld->offset) - fld->bound_lo[0] * (int32_t)s.size;
+    if (loc.addr) {
+        /* address of the record + where the array starts + index * element size, worked
+         * out where the element is used; the element lies at that address */
+        ir_expr *addr = loc.addr;
+        if (s.size > 1)
+            index = binary(lw, n, IRX_MUL, index, new_const(lw, s.size));
+        if (at)
+            addr = binary(lw, n, IRX_ADD, addr, new_const(lw, at));
+        addr = binary(lw, n, IRX_ADD, addr, index);
+        if (!addr)
+            return NULL;
+        e = new_expr(lw, IRX_AT, s.size);
+        e->a = addr;
+        e->nonneg = s.nonneg;
+        e->is_bool = s.is_bool;
+        return e;
+    } else if (loc.var) {
+        base = new_expr(lw, IRX_VAR, s.size);
+        base->var = loc.var;
+        base->value = at;
+    } else {
+        base = new_expr(lw, IRX_LOCAL, s.size);
+        base->value = at;
+    }
+    e = new_expr(lw, IRX_ELEM, s.size);
+    e->a = base;
+    e->b = index;
+    e->nonneg = s.nonneg;
+    e->is_bool = s.is_bool;
+    return e;
 }
 
 /* The address of a record as a 4-byte value: what is passed for a record parameter or
@@ -2990,6 +3104,38 @@ static void lower_statement(lowerer *lw, const fe_node *n)
             emit(lw, IRS_EVAL, n)->e = x;
             return;
         }
+        if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[0] &&
+            !is_array_node(e->kids[0]) && !is_sub_array(e->kids[0]) &&
+            is_array_node(e->kids[1]) && e->kids[1]->kind == N_NAME) {
+            /* a single value into a whole BYTES data-element: every element gets the
+             * low byte of the value (probe BE33: "buf(7) =: two" leaves 'hh' in
+             * two(0:1); BYn := value, W2 CLR, BYn SFILL descriptor). Measured for BYTES
+             * of the module and of the frame; a BYTES parameter and arrays of other
+             * elements are not measured. */
+            const fe_type *dt = array_element(e->kids[1]->sym->type);
+            ir_expr *v, *dst;
+            if (!dt || dt->kind != TY_BYTE || array_dims(e->kids[1]->sym->type) != 1) {
+                refuse(lw, e, "a store of a single value into a whole array that is not "
+                              "BYTES");
+                return;
+            }
+            v = lower_expr(lw, e->kids[0]);
+            dst = array_argument(lw, e->kids[1]);
+            if (!v || !dst)
+                return;
+            if (v->is_bool || dst->kind != IRX_ADDR_ARR) {
+                refuse(lw, e, "a store of a BOOLEAN into BYTES, or of a value into a "
+                              "BYTES parameter");
+                return;
+            }
+            if (v->kind == IRX_CONST)
+                v->size = 4;
+            x = new_expr(lw, IRX_FILL, 1);
+            x->a = v;
+            x->b = dst;
+            emit(lw, IRS_EVAL, n)->e = x;
+            return;
+        }
         x = lower_expr(lw, e);
         emit(lw, IRS_EVAL, n)->e = x;
         return;
@@ -3430,6 +3576,15 @@ static void lower_data(lowerer *lw, const fe_node *module)
             bounds dims;
             if (d->kind != N_DECL || !d->sym)
                 continue;                         /* a routine: collect_routines */
+            if (d->sym->type && d->sym->type->kind == TY_ARRAY &&
+                (!d->nkids || !d->kids[0] || d->kids[0]->kind != N_RANGE)) {
+                /* only reached with the ND-100 as target machine: for the ND-500 the
+                 * front end has given the real compiler's error (probe BE34). What an
+                 * index on such an array means is not measured on any compiler. */
+                refuse(lw, d, "IMPORT of an array without bounds (PLANC-500 G: ARRAY "
+                              "BOUNDS MISSING)");
+                continue;
+            }
             if (!storage_of(d->sym->type, &size, &align) || d->sym->count == 0 ||
                 !decl_bounds(d, &dims) || dims.ndims != array_dims(d->sym->type)) {
                 refuse(lw, d, "IMPORT of this kind of data-element");

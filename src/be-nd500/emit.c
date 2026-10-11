@@ -819,6 +819,23 @@ static void gen_effect(emitter *em, const ir_expr *e)
             pop_temp(em);
         return;
     }
+    if (e && e->kind == IRX_FILL) {
+        /* BYn := value; W2 CLR; BYn SFILL string-descriptor (probe BE33; ND5 8598-8630:
+         * the register goes into every element from element I2 on, FD 80 for BY1). The
+         * descriptor of BYTES in the frame is built first - that takes register 2 -
+         * and the value is worked out after it. The real compiler puts "IF < GO" over
+         * the fill after it has stored the length of BYTES in the frame; the length
+         * written here is a constant above zero, so that jump could never be taken and
+         * is left out. */
+        int taken = 0;
+        text_descriptor(em, e->b, a, sizeof a, &taken);
+        gen(em, e->a);
+        out(em, "        w2 clr\n");
+        out(em, "        by1 sfill %s\n", a);
+        while (taken-- > 0)
+            pop_temp(em);
+        return;
+    }
     if (e && (e->kind == IRX_INCR || e->kind == IRX_DECR)) {
         t = place_prepare(em, e->b);
         place_operand(em, e->b, t, a, sizeof a);

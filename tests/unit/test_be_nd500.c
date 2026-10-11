@@ -1197,6 +1197,138 @@ static void t_monitor_call(void)
     planc_source_free(source);
 }
 
+/* A single value stored into a whole BYTES data-element fills it (probe BE33):
+ * BYn := value; W2 CLR; BYn SFILL string-descriptor. */
+static void t_fill_bytes(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "BYTES : buf(0:9)\n"
+        "BYTES : one := ' '\n"
+        "BYTES : two(0:1)\n"
+        "INTEGER : i\n"
+        "PROGRAM : main\n"
+        "BYTES : loc(0:0)\n"
+        "INISTACK stack\n"
+        "buf(i) =: one\n"
+        "72 =: two\n"
+        "buf(2) =: loc\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* BYTES of the module: the descriptor - length, address - is data */
+        "        w2 := d_I\n"
+        "        by1 := d_BUF(r2)\n"
+        "        w2 clr\n"
+        "        by1 sfill vd_0\n",
+        "vd_0:   .long 1, d_ONE\n",
+        /* a constant: its low byte, into both bytes */
+        "        w1 := $72\n"
+        "        w2 clr\n"
+        "        by1 sfill vd_1\n",
+        "vd_1:   .long 2, d_TWO\n",
+        /* BYTES in the frame: the descriptor is built in two words of the frame first */
+        "        w2 laddr b.20\n"
+        "        w2 =: b.28\n"
+        "        w move $1,b.24\n"
+        "        w2 := $2\n"
+        "        by1 := d_BUF(r2)\n"
+        "        w2 clr\n"
+        "        by1 sfill b.24\n"
+    };
+    char *as = compile("fill", src, sizeof src - 1, 1);
+    size_t i;
+    for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
+        if (!strstr(as, want[i])) {
+            printf("    these lines are missing:\n%s    got:\n%s\n", want[i], as);
+            ptest_failed_checks++;
+        }
+    free(as);
+    /* not measured, so refused: a value into a whole array that is not BYTES */
+    {
+        static const char other[] =
+            "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER ARRAY : ia(0:3)\n"
+            "PROGRAM : main\nINISTACK stack\n5 =: ia\nENDROUTINE\nENDMODULE\n";
+        planc_source *source = planc_source_from_buffer("fill2", other, sizeof other - 1);
+        planc_result *res = planc_analyse(source, NULL);
+        const planc_diag *d;
+        size_t n;
+        CHECK(planc_lower(res) == NULL);
+        d = planc_diagnostics(res, &n);
+        CHECK_INT(n, 1);
+        if (n == 1)
+            CHECK_STR(d[0].text, "not compiled yet: a store of a single value into a whole "
+                                 "array that is not BYTES");
+        planc_free(res);
+        planc_source_free(source);
+    }
+}
+
+/* Arrays inside records and arrays of records (code-patterns 7.2, probe BE35). */
+static void t_arrays_and_records(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "TYPE rec = RECORD\n"
+        "  INTEGER : a\n"
+        "  INTEGER ARRAY : v(2:5)\n"
+        "ENDRECORD\n"
+        "rec : r1\n"
+        "rec POINTER : rp\n"
+        "INTEGER : x, i\n"
+        "rec ARRAY : ra(1:3)\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "r1.v(i) =: x\n"
+        "rp.v(i) =: x\n"
+        "ra(i).a =: x\n"
+        "ADDR(ra(2)) =: rp\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* the record lies at a known place: v starts 4 bytes in, its lowest index is 2,
+         * so index 0 would lie at r1 + 4 - 2 * 4 */
+        "        w2 := d_I\n"
+        "        w1 := d_R1-4(r2)\n"
+        "        w1 =: d_X\n",
+        /* through a pointer: pointer + (4 - 8) + index * 4 is the address of the element */
+        "        w1 := d_RP\n"
+        "        w1 + $-4\n"
+        "        w1 =: b.20\n"
+        "        w1 := d_I\n"
+        "        w1 * $4\n"
+        "        w1 + b.20\n"
+        "        w1 =: b.20\n"
+        "        r := b.20\n"
+        "        w1 := r.0\n"
+        "        w1 =: d_X\n",
+        /* an element of an array of records: index * 20, the size of the record, and
+         * its address with a byte instruction (CP 7.2 line 36: W2 * 40B, BY4 LADDR ra(W2));
+         * the lowest index is 1, so index 0 would lie 20 bytes before ra */
+        "        w1 := d_I\n"
+        "        w1 * $20\n"
+        "        w1 =: b.20\n"
+        "        w2 := b.20\n"
+        "        by1 laddr d_RA-20(r2)\n"
+        "        w1 =: b.20\n"
+        "        r := b.20\n"
+        "        w1 := r.0\n"
+        "        w1 =: d_X\n",
+        "        by1 laddr d_RA-20(r2)\n"
+        "        w1 =: d_RP\n"
+    };
+    char *as = compile("arrrec", src, sizeof src - 1, 1);
+    size_t i;
+    for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
+        if (!strstr(as, want[i])) {
+            printf("    these lines are missing:\n%s    got:\n%s\n", want[i], as);
+            ptest_failed_checks++;
+        }
+    free(as);
+}
+
 /* Whole probes through the real assembler. */
 static void t_probes_assemble(void)
 {
@@ -1204,7 +1336,7 @@ static void t_probes_assemble(void)
         "lex/LEX22", "lex/LEX34", "lex/LEX42", "exp/EXP01", "exp/EXP10", "gen/GEN04",
         "be/BE01", "be/BE03", "be/BE05", "be/BE07", "be/BE09", "be/BE10", "be/BE11", "be/BE12",
         "be/BE13", "be/BE14", "be/BE19", "be/BE20", "be/BE21", "be/BE22", "be/BE23", "be/BE24",
-        "be/BE26", "be/BE27", "be/BE28"
+        "be/BE26", "be/BE27", "be/BE28", "be/BE33", "be/BE35", "gen/GEN22"
     };
     char path[1024], cmd[2400];
     size_t i;
@@ -1282,6 +1414,8 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.records_as_parameters", t_records_as_parameters },
     { "be_nd500.routine_with_its_own_stack", t_routine_with_its_own_stack },
     { "be_nd500.monitor_call", t_monitor_call },
+    { "be_nd500.fill_bytes", t_fill_bytes },
+    { "be_nd500.arrays_and_records", t_arrays_and_records },
     { "be_nd500.probes_assemble_with_nd500_as", t_probes_assemble },
     { NULL, NULL }
 };

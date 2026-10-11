@@ -165,6 +165,8 @@ typedef enum {
                                         with the name of a monitor call, and the file that
                                         gives the names their numbers is not there */
     PLANC_D_INVALID_MON_NAME,        /* "INVALID MONITOR CALL NAME" */
+    PLANC_D_ARRAY_BOUNDS_MISSING,    /* "ARRAY BOUNDS MISSING \"<name>\"": an array in IMPORT
+                                        without bounds (probe BE34) */
     /* Ours: situations where the real compiler prints nothing useful. */
     PLANC_D_UNTERMINATED_STRING = 1000, /* the real compiler silently eats the rest of the file */
     PLANC_D_CONTROL_CHARACTER,          /* a control character we have no measurement for */

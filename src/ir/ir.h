@@ -28,7 +28,9 @@
  *             DISPOSE, calls through routine pointers, the linked-list operators; the
  *             set operators, IN, INSERT and REMOVE; records as parameters, in-values
  *             and out-values, and stores between records; INISTACK in a routine
- *             that is not the main program; MONITOR_CALL
+ *             that is not the main program; MONITOR_CALL; a value stored into a
+ *             whole BYTES data-element (it fills it); arrays inside records and
+ *             arrays of records (one dimension)
  */
 #ifndef PLANC_IR_H
 #define PLANC_IR_H
@@ -159,7 +161,10 @@ typedef enum {
                        out (in_size, out_size; it has no name and no body). The call has two exits (docs/ir.md section 6): after
                        an error exit the caller leaves through its own error exit, or
                        runs its handler if one is in force                           */
-    IRX_ADDR,       /* a = a place: its address, a 4-byte value (ADDR, CP 7.2)        */
+    IRX_ADDR,       /* a = a place: its address, a 4-byte value (ADDR, CP 7.2). With a =
+                       IRX_ELEM of size 1 whose index the front end has multiplied by the
+                       size of a record, it is the address of an element of an array of
+                       records (CP 7.2 line 36: W2 * 40B, BY4 LADDR ra(W2); probe BE35) */
     IRX_ADDR_RTN,   /* callee: the entry address of a routine, a 4-byte value - "ADDR
                        routine" (CP 3.5, probe GEN29 line 35)                         */
     IRX_DISPOSE,    /* a = a pointer value: DISPOSE pointer - the storage it points at,
@@ -208,7 +213,7 @@ typedef enum {
                        for index 0 with the new bounds: the elements keep their numbers
                        (probe BE23: "sum(ia(2:4))" sees MININDEX 2, MAXINDEX 4). Only as
                        an argument of a call or as the text of OUTPUT.               */
-    IRX_MON_CALL    /* MONITOR_CALL(number, parameters): a monitor call of the operating
+    IRX_MON_CALL,   /* MONITOR_CALL(number, parameters): a monitor call of the operating
                        system (RM 8750). On the ND-500 it is a call of the routine #MON_P
                        of the monitor call library, with every operand passed as an
                        ADDRESS in the CALL instruction, the number first (probe BE29):
@@ -227,6 +232,16 @@ typedef enum {
                        The count in the CALL is 1 + one per IRA_REF + three per IRA_DESC.
                        After it stands what stands after any call (handler, leave_slot).
                        Only as a statement.                                            */
+    IRX_FILL        /* "value =: BYTES data-element": EVERY element of the array gets the
+                       low byte of the value. a = the value, of 1, 2 or 4 bytes; b =
+                       IRX_ADDR_ARR, the BYTES array. Measured in probe BE33 (the manual
+                       does not say it): "buf(7) =: two" with two(0:1) leaves 'hh',
+                       "ia(2) =: one" with the INTEGER 66 leaves 'B', "72 =: one" leaves 'H'.
+                           BY3 := value; W2 CLR; BY3 SFILL string-descriptor
+                       The string descriptor is the one of a text move: two words, the
+                       length in bytes and the address of the first byte (CP 1.4). SFILL
+                       puts the register into every element from element I2 on (ND5
+                       8598-8630), so W2 is cleared first. Only as a statement.        */
 } ir_expr_kind;
 
 typedef enum { IRC_EQ, IRC_NE, IRC_GT, IRC_LT, IRC_GE, IRC_LE } ir_cmp;

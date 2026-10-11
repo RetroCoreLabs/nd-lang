@@ -1430,6 +1430,7 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
         d->type = type;
         add(p, parent, d);
         if (accept_punct(p, '(')) {                   /* bounds: lit-expr : lit-expr */
+            int dim = 0, known = 1;
             p->ranges++;
             y->count = 1;
             do {
@@ -1438,14 +1439,22 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
                 add(p, d, b);
                 /* each bound pair gives hi - lo + 1 elements (RM 4716) */
                 if (y->count && b && b->kind == N_RANGE && b->nkids == 2 &&
-                    eval(b->kids[0], &lo) == 1 && eval(b->kids[1], &hi) == 1 && hi >= lo)
+                    eval(b->kids[0], &lo) == 1 && eval(b->kids[1], &hi) == 1 && hi >= lo) {
                     y->count *= (uint32_t)(hi - lo) + 1u;
-                else
+                    if (dim < 2) {                    /* kept for the lowering */
+                        y->bound_lo[dim] = lo;
+                        y->bound_hi[dim] = hi;
+                    }
+                } else {
                     y->count = 0;                     /* not known at compile time */
+                    known = 0;
+                }
+                dim++;
             } while (accept_punct(p, ','));
             expect_punct(p, ')');
             p->ranges--;
             bounded = 1;
+            y->nbounds = known && dim <= 2 ? dim : 0;
         }
         if (accept_op(p, PLANC_OP_INIT)) {
             fe_node *init = parse_init(p);
@@ -1459,6 +1468,11 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
                 else if (init->kind == N_STRING)
                     y->count = p->t[init->tok].text_len;
                 bounded = y->count != 0;
+                if (bounded && type->base && type->base->kind != TY_ARRAY) {
+                    y->nbounds = 1;                   /* counted from 0 (probe GEN03) */
+                    y->bound_lo[0] = 0;
+                    y->bound_hi[0] = (int32_t)y->count - 1;
+                }
             }
         } else if (accept_op(p, PLANC_OP_EQ)) {         /* equivalence (RM 4541; probe DCL09) */
             add(p, d, parse_expr(p, 12));
@@ -1477,6 +1491,15 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
             next(p);
             parse_expr(p, 12);
         }
+        if (importing && !bounded && type->kind == TY_ARRAY &&
+            p->res->opt.target_machine != 100)
+            /* an imported array must have its bounds written: PLANC-500 G gives this
+             * error for "IMPORT (BYTES : xtxt)" and for "IMPORT (INTEGER ARRAY : xia)"
+             * and goes on with the next statement (probe BE34). The corpus program
+             * SPLITB, written for PLANC-100, has such an import; that PLANC-100 takes
+             * it is known only from that program and was not measured here, so with
+             * the ND-100 as target machine no message is given. */
+            error_named(p, name, PLANC_D_ARRAY_BOUNDS_MISSING, "ARRAY BOUNDS MISSING");
         if (!bounded)
             y->count = 1;
         place(p, y, shares || importing || y->pending);

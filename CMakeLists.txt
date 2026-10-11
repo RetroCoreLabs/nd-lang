@@ -37,6 +37,7 @@ add_executable(planc_unit_tests
   tests/unit/test_lexer.c
   tests/unit/test_lexer_oracle.c
   tests/unit/test_corpus.c
+  tests/unit/test_corpus_compile.c
   tests/unit/test_parser_oracle.c
   tests/unit/test_files.c
   tests/unit/test_diag_text.c

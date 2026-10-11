@@ -134,6 +134,15 @@ struct fe_sym {
     uint32_t    offset, size, count;
     int         placed;
     int         formal;      /* SY_VAR: a formal parameter of a routine */
+    /* SY_VAR, SY_FIELD that are arrays: the bounds written in the declaration - the lowest
+     * and the highest index of the first two dimensions - when every one of them is known
+     * at compile time. `nbounds` is the number of dimensions; 0: no array, more than two
+     * dimensions, or a bound that is not known. The lowering needs them for an array that
+     * is a component of a record (CP 7.2): a component has no declaration node of its own
+     * left when the record type is done. An array that takes its size from its start value
+     * is counted from 0 (probe GEN03). */
+    int         nbounds;
+    int32_t     bound_lo[2], bound_hi[2];
 };
 
 /* ---- syntax tree ---------------------------------------------------------------------- */
