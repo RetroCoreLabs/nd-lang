@@ -1,0 +1,12 @@
+MODULE dcl24
+INTEGER ARRAY : stack(0:300)
+BYTES READ : crlf := (15B,12B)
+INTEGER : n := 0
+LABEL : lab
+PROGRAM : main
+INISTACK stack
+lab : n + 1 =: n
+IF n < 3 THEN GO lab ENDIF
+OUTPUT(1,'I8',n)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,32 @@
+MODULE dcl01
+INTEGER ARRAY : stack(0:300)
+BYTES READ : crlf := (15B,12B)
+INTEGER : i1, i2 := 45, i3
+INTEGER1 : b1 := 100
+INTEGER2 : w1 := 1000
+INTEGER4 : d1 := 100000
+BOOLEAN : f1 := TRUE, f2
+CONSTANT four = 4, five, six, ten = 10, eleven
+INTEGER RANGE (0:200) : r1 := 150
+ENUMERATION (red, green, blue) : col := green
+TYPE colour = ENUMERATION (ash, yellow, white)
+colour : c1 := white
+INTEGER ARRAY : ia(1:5) := (1,2,3,4,5)
+BYTES : msg(0:4) := 'hello'
+BYTE : ch := #x
+INTEGER POINTER : ip := NIL
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I8',i2)
+OUTPUT(1,'I8',b1)
+OUTPUT(1,'I8',w1)
+OUTPUT(1,'I8',d1)
+OUTPUT(1,'I8',five)
+OUTPUT(1,'I8',six)
+OUTPUT(1,'I8',eleven)
+OUTPUT(1,'I8',r1)
+OUTPUT(1,'I8',ia(3))
+OUTPUT(1,'I8',ch)
+OUTPUT(1,'AL5',msg)
+ENDROUTINE
+ENDMODULE

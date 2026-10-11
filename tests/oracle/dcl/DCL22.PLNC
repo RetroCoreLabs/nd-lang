@@ -1,0 +1,12 @@
+MODULE dcl22
+INTEGER ARRAY : stack(0:300)
+BYTES READ : crlf := (15B,12B)
+TYPE day = ENUMERATION (mon, tue, wed, thu)
+day SET : week
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+ABS week =: n
+OUTPUT(1,'I8',n)
+ENDROUTINE
+ENDMODULE

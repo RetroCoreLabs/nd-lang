@@ -1,0 +1,16 @@
+MODULE dcl12
+INTEGER ARRAY : stack(0:300)
+BYTES READ : crlf := (15B,12B)
+TYPE person = RECORD
+  INTEGER : age
+  BYTES : name(1:8)
+ENDRECORD
+person : p1 := (33,'Fredrik ')
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I8',p1.age)
+OUTPUT(1,'AL8',p1.name)
+44 =: p1.age
+OUTPUT(1,'I8',p1.age)
+ENDROUTINE
+ENDMODULE

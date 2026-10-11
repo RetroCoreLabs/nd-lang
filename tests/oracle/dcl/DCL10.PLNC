@@ -1,0 +1,11 @@
+MODULE dcl10
+INTEGER ARRAY : stack(0:300)
+BYTES READ : crlf := (15B,12B)
+INTEGER : later?
+INTEGER : user := 1
+INTEGER : later := 7
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I8',later)
+ENDROUTINE
+ENDMODULE

@@ -7,3 +7,4 @@
 *.diag  text eol=lf
 # Real PLANC programs keep the line ends they were written with (CR LF, one CR-only)
 tests/corpus/** -text
+*.out   text eol=lf

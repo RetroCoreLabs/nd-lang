@@ -1,0 +1,15 @@
+MODULE dcl16
+INTEGER ARRAY : stack(0:300)
+BYTES READ : crlf := (15B,12B)
+TYPE mychar = INTEGER RANGE (0:127)
+INTEGER : n := 0
+PROGRAM : main
+INISTACK stack
+mychar : ch1
+65 =: ch1
+lab : n + 1 =: n
+IF n < 3 THEN GO lab ENDIF
+OUTPUT(1,'I8',ch1)
+OUTPUT(1,'I8',n)
+ENDROUTINE
+ENDMODULE

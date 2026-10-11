@@ -1,0 +1,13 @@
+MODULE dcl09
+INTEGER ARRAY : stack(0:300)
+BYTES READ : crlf := (15B,12B)
+INTEGER : i2 := 45
+INTEGER : e1 = i2
+REAL : rl1, rl2 = i2
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I8',e1)
+7 =: e1
+OUTPUT(1,'I8',i2)
+ENDROUTINE
+ENDMODULE
