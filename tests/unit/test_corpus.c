@@ -1,0 +1,101 @@
+/*
+ * test_corpus.c - runs the front end over real PLANC programs.
+ *
+ * tests/corpus/MANIFEST lists the files, one per line, relative to tests/corpus/. The
+ * programs under ndinsight/ were written for and compiled by the real ND compilers
+ * (PLANC-100 and PLANC-500), so a diagnostic from a phase that is finished is a defect
+ * in that phase.
+ *
+ * Today the finished phase is the lexer: no program may produce a lexer diagnostic.
+ */
+#include "ptest.h"
+#include "planc.h"
+
+#include <stdlib.h>
+
+static char *read_all(const char *path, size_t *len)
+{
+    FILE *f = fopen(path, "rb");
+    char *buf;
+    long n;
+    if (!f)
+        return NULL;
+    fseek(f, 0, SEEK_END);
+    n = ftell(f);
+    fseek(f, 0, SEEK_SET);
+    buf = malloc((size_t)n + 1);
+    if (buf && fread(buf, 1, (size_t)n, f) != (size_t)n) {
+        free(buf);
+        buf = NULL;
+    }
+    fclose(f);
+    if (buf) {
+        buf[n] = 0;
+        *len = (size_t)n;
+    }
+    return buf;
+}
+
+static void t_corpus_lexes_clean(void)
+{
+    char path[1024], name[512];
+    FILE *m;
+    int files = 0;
+
+    sprintf(path, "%s/corpus/MANIFEST", PLANC_TEST_DATA_DIR);
+    m = fopen(path, "r");
+    CHECK(m != NULL);
+    if (!m)
+        return;
+    while (fgets(name, sizeof name, m)) {
+        char *text;
+        size_t len, ndiag, i;
+        planc_source *src;
+        planc_result *res;
+        const planc_diag *d;
+
+        name[strcspn(name, "\r\n")] = 0;
+        if (!name[0])
+            continue;
+        sprintf(path, "%s/corpus/%s", PLANC_TEST_DATA_DIR, name);
+        text = read_all(path, &len);
+        if (!text) {
+            printf("    cannot read %s\n", name);
+            ptest_failed_checks++;
+            continue;
+        }
+        files++;
+        src = planc_source_from_buffer(name, text, len);
+        res = planc_analyse(src, NULL);
+        d = planc_diagnostics(res, &ndiag);
+        for (i = 0; i < ndiag && i < 5; i++) {
+            printf("    %s:%u:%u: %s\n", name, (unsigned)d[i].line, (unsigned)d[i].column,
+                   d[i].text);
+            ptest_failed_checks++;
+        }
+        if (ndiag > 5)
+            printf("    %s: ... %u diagnostics in all\n", name, (unsigned)ndiag);
+        {
+            /* A run of punctuation the lexer does not know is not a lexer diagnostic (the
+             * parser reports it), so it is counted here: a compiled program has none. */
+            size_t ntok, k;
+            const planc_token *t = planc_tokens(res, &ntok);
+            for (k = 0; k < ntok; k++)
+                if (t[k].kind == PLANC_TOK_OP && t[k].sub == PLANC_OP_UNKNOWN) {
+                    printf("    %s:%u:%u: unknown operator \"%s\"\n", name,
+                           (unsigned)t[k].line, (unsigned)t[k].column, t[k].text);
+                    ptest_failed_checks++;
+                }
+        }
+        planc_free(res);
+        planc_source_free(src);
+        free(text);
+    }
+    fclose(m);
+    CHECK(files >= 20);
+}
+
+const ptest_case corpus_cases[] = {
+    { "corpus.lexes_clean", t_corpus_lexes_clean },
+    { NULL, NULL }
+};

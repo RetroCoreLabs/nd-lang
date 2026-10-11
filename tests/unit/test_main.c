@@ -11,6 +11,7 @@ int ptest_failed_checks;
 static const ptest_case *const tables[] = {
     lexer_cases,
     lexer_oracle_cases,
+    corpus_cases,
     NULL
 };
 
