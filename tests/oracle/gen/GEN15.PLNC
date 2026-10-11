@@ -1,0 +1,32 @@
+MODULE gen15
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c
+PROGRAM : main
+INISTACK stack
+IF a = 1 THEN
+  2 =: b
+ENDIF
+IF a = 1 THEN
+  2 =: b
+ELSE
+  3 =: b
+ENDIF
+IF a = 1 THEN
+  2 =: b
+ELSIF a = 2 THEN
+  3 =: b
+ELSIF a = 3 THEN
+  4 =: b
+ELSE
+  5 =: b
+ENDIF
+IF a = 1 THEN
+  IF b = 2 THEN
+    3 =: c
+  ELSE
+    4 =: c
+  ENDIF
+ENDIF
+7 =: c
+ENDROUTINE
+ENDMODULE

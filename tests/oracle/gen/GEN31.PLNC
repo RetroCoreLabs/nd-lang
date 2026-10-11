@@ -1,0 +1,26 @@
+MODULE gen31
+INTEGER ARRAY : stack(0:300)
+INTEGER RANGE (0:255) : u1, u2
+INTEGER RANGE (0:65535) : v1, v2
+INTEGER RANGE (-100:100) : s1
+TYPE col = ENUMERATION (red, green, blue)
+col : e1, e2
+INTEGER : w
+BOOLEAN : f
+PROGRAM : main
+INISTACK stack
+u1 =: w
+w =: u1
+v1 =: w
+w =: v1
+s1 =: w
+u1 + u2 =: u1
+u1 + 1 =: w
+v1 * 2 =: w
+u1 =: v1
+green =: e1
+e1 =: e2
+e1 = blue =: f
+IF e1 > red THEN 1 =: w ENDIF
+ENDROUTINE
+ENDMODULE

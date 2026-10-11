@@ -1,0 +1,40 @@
+MODULE gen29
+INTEGER ARRAY : stack(0:300)
+TYPE rec = RECORD
+  INTEGER : a, b
+ENDRECORD
+INTEGER : g
+REAL : x
+BOOLEAN : f
+rec : r1, r2
+TYPE rtype = ROUTINE VOID,VOID (INTEGER)
+ROUTINE REAL,REAL : half
+  @ / 2.0 RETURN
+ENDROUTINE
+ROUTINE VOID,BOOLEAN (INTEGER) : pos(p)
+  p > 0 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : fact(n)
+  IF n <= 1 THEN 1 RETURN ENDIF
+  n * fact(n-1) RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : setg(p)
+  p =: g
+ENDROUTINE
+ROUTINE VOID,rec : getr
+  r1 RETURN
+ENDROUTINE
+rtype POINTER : rp
+PROGRAM : main
+INISTACK stack
+x half =: x
+IF pos(g) THEN 1 =: g ENDIF
+pos(g) =: f
+fact(5) =: g
+OUTPUT(1,'I8',g)
+ADDR setg =: rp
+IND(rp)(42)
+OUTPUT(1,'I8',g)
+getr =: r2
+ENDROUTINE
+ENDMODULE

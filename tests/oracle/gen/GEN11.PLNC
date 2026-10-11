@@ -1,0 +1,38 @@
+MODULE gen11
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c
+PROGRAM : main
+INISTACK stack
+a + b =: c
+a - b =: c
+a * b =: c
+a / b =: c
+a ** b =: c
+a ** 2 =: c
+a MOD b =: c
+a SHIFT b =: c
+a SHIFT 3 =: c
+a SHIFT -3 =: c
+ABS a =: c
+-a =: c
+++ a
+-- a
+a AND b =: c
+a OR b =: c
+a XOR b =: c
+NOT a =: c
+a + 1 =: a
+a - 1 =: a
+a + 5 =: a
+a + b =: a
+a * 2 =: c
+a + 100000 =: c
+a - 5 =: c
+5 - a =: c
+5 / a =: c
+a / 5 =: c
+a MOD 5 =: c
+a AND 7 =: c
+2 ** a =: c
+ENDROUTINE
+ENDMODULE

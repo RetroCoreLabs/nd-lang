@@ -1,0 +1,62 @@
+MODULE gen06
+INTEGER ARRAY : stack(0:300)
+INTEGER : g
+ROUTINE VOID,VOID : fa
+  INTEGER : x
+  1 =: x
+ENDROUTINE
+ROUTINE VOID,INTEGER : fb
+  INTEGER : x
+  1 =: x
+  x RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : fc(p)
+  INTEGER : x
+  p =: x
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : fd(p)
+  INTEGER : x
+  p =: x
+  x RETURN
+ENDROUTINE
+ROUTINE VOID,VOID : fe
+  INTEGER1 : a
+  INTEGER : b
+  INTEGER2 : c
+  INTEGER1 : d
+  REAL8 : e
+  INTEGER ARRAY : arr(0:3)
+  BYTES : s(0:4)
+  INTEGER1 : z
+  1 =: a
+  2 =: b
+  3 =: c
+  4 =: d
+  5 =: arr(2)
+  6 =: z
+ENDROUTINE
+ROUTINE INTEGER,VOID (INTEGER,INTEGER) : ff(p,q)
+  @ + p + q =: g
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER1,INTEGER2,BOOLEAN,REAL8,INTEGER1) : fg(a,b,c,d,e)
+  a =: g
+  b =: g
+  e =: g
+ENDROUTINE
+ROUTINE VOID,INTEGER1 (INTEGER1) : fh(p)
+  INTEGER1 : x
+  p =: x
+  x RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+fa
+fb =: g
+fc(1)
+fd(2) =: g
+fe
+3 ff(4,5)
+fg(1,2,TRUE,1.0,5)
+fh(6) =: g
+ENDROUTINE
+ENDMODULE

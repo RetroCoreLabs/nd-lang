@@ -1,0 +1,20 @@
+MODULE gen30
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d
+PROGRAM : main
+LABEL : l1
+INISTACK stack
+a + 1 =: b
+b =: c
+b + 2 =: d
+a =: d
+IF a = 0 THEN 1 =: c ENDIF
+b + 3 =: d
+a + 1 =: b
+l1 : b + 4 =: d
+a + 1 =: b
+5 =: a
+a + 1 =: c
+a =: d
+ENDROUTINE
+ENDMODULE

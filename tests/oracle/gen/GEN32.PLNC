@@ -1,0 +1,22 @@
+MODULE gen32
+INTEGER ARRAY : stack(0:300)
+INTEGER : s
+INTEGER2 : h
+ROUTINE VOID,VOID (INTEGER) : lp(n)
+  INTEGER : i, j, t
+  FOR i IN 1:n DO
+    FOR j IN 1:3 DO
+      t + i * j =: t
+    ENDFOR
+  ENDFOR
+  t =: s
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+FOR h IN 1:10 DO
+  s + h =: s
+ENDFOR
+lp(4)
+OUTPUT(1,'I8',s)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,23 @@
+MODULE gen07
+INTEGER ARRAY : stack(0:300)
+INTEGER : g
+ROUTINE VOID,INTEGER (INTEGER) : outer(p)
+  INTEGER : x
+  ROUTINE VOID,INTEGER (INTEGER) : inner(q)
+    INTEGER : y
+    q + x =: y
+    y + p RETURN
+  ENDROUTINE
+  ROUTINE VOID,VOID : in2
+    7 =: x
+  ENDROUTINE
+  p =: x
+  in2
+  inner(3) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(5) =: g
+OUTPUT(1,'I8',g)
+ENDROUTINE
+ENDMODULE

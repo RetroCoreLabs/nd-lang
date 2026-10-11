@@ -1,0 +1,25 @@
+MODULE gen23
+INTEGER ARRAY : stack(0:300)
+TYPE node = RECORD
+  INTEGER : val
+  node POINTER : next
+ENDRECORD
+node POINTER : np, head
+INTEGER POINTER : ip
+TYPE iarr = INTEGER ARRAY
+INTEGER ARRAY POINTER : ap
+INTEGER ARRAY : heap(0:100)
+INTEGER : x
+PROGRAM : main
+INISTACK stack
+NEW node =: np
+5 =: np.val
+NIL =: np.next
+np.next.val =: x
+NEW INTEGER =: ip
+NEW node IN heap =: head
+NEW iarr(1:5) =: ap
+IND(ap)(2) =: x
+7 =: IND(ap)(3)
+ENDROUTINE
+ENDMODULE

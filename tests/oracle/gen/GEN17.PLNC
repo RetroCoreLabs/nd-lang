@@ -1,0 +1,31 @@
+MODULE gen17
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+DO
+  ++ a
+  WHILE a < 10
+  ++ b
+ENDDO
+DO
+  WHILE a > 0
+  -- a
+ENDDO
+DO
+  ++ a
+  WHILE a < 5
+  ++ b
+  WHILE b < 7
+EXITWHILE
+  99 =: b
+ENDDO
+DO
+  ++ a
+  IF a > 3 THEN
+    WHILE FALSE
+  ENDIF
+ENDDO
+7 =: a
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,39 @@
+MODULE gen16
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+TYPE col = ENUMERATION (red, green, blue, pink)
+col : c
+INTEGER RANGE (0:7) : r
+PROGRAM : main
+INISTACK stack
+CASE c
+  INCASE red
+    1 =: b
+  INCASE green, blue
+    2 =: b
+  ELSE
+    3 =: b
+ENDCASE
+CASE r
+  INCASE 0
+    1 =: b
+  INCASE 2:4
+    2 =: b
+  INCASE 7
+    3 =: b
+  ELSE
+    4 =: b
+ENDCASE
+CASE c
+  INCASE red
+    1 =: b
+  INCASE green
+    2 =: b
+  INCASE blue
+    3 =: b
+  INCASE pink
+    4 =: b
+ENDCASE
+9 =: a
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,40 @@
+MODULE gen08
+INTEGER ARRAY : stack(0:300)
+TYPE rec = RECORD
+  INTEGER : a, b
+ENDRECORD
+INTEGER : g
+BYTE : c
+INTEGER ARRAY : ia(0:4)
+BYTES : bs(0:7)
+rec : r1
+ROUTINE VOID,VOID (INTEGER ARRAY) : pa(v)
+  v(1) =: g
+ENDROUTINE
+ROUTINE VOID,VOID (BYTES) : pb(s)
+  s(1) =: c
+ENDROUTINE
+ROUTINE VOID,VOID (rec) : pr(r)
+  r.b =: g
+ENDROUTINE
+ROUTINE VOID,VOID (rec WRITE) : pw(r)
+  5 =: r.b
+ENDROUTINE
+ROUTINE rec,VOID : pin
+  @.b =: g
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER ARRAY WRITE) : pv(v)
+  7 =: v(2)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+pa(ia)
+pb(bs)
+pb('abc')
+pr(r1)
+pw(r1)
+r1 pin
+pv(ia)
+pa(ia(1:2))
+ENDROUTINE
+ENDMODULE

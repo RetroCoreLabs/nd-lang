@@ -1,0 +1,32 @@
+MODULE gen10
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d
+PROGRAM : main
+INISTACK stack
+0 =: a
+1 =: a
+-1 =: a
+2 =: a
+63 =: a
+64 =: a
+127 =: a
+128 =: a
+255 =: a
+256 =: a
+-2 =: a
+-64 =: a
+-65 =: a
+-128 =: a
+-129 =: a
+32767 =: a
+32768 =: a
+-32768 =: a
+-32769 =: a
+65536 =: a
+1000000 =: a
+a =: b
+a =: b =: c
+a :=: b
+3 =: a =: b
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,18 @@
+MODULE gen33
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h
+ROUTINE VOID,VOID (INTEGER) : r1(p)
+  p =: g
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+r1(7)
+3 =: g
+g + 4 =: h
+IF g = 1 THEN
+  2 =: h
+ELSE
+  3 =: h
+ENDIF
+ENDROUTINE
+ENDMODULE

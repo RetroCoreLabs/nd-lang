@@ -1,0 +1,17 @@
+MODULE gen28
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+BYTES : s(0:4), t(0:4)
+BOOLEAN : f
+REAL : r
+PROGRAM : main
+INISTACK stack
+INPUT(1,'I8',a)
+OUTPUT(1,'I8',a)
+INPUT(1,'A5',s)
+OUTPUT(1,'A5',s)
+s = t =: f
+IF s = 'hello' THEN 1 =: a ENDIF
+s =: t
+ENDROUTINE
+ENDMODULE

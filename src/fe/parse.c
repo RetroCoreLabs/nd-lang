@@ -770,6 +770,14 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
             p->ranges = saved;
             ix->type = ty;
             n = ix;
+        } else if (is_punct(p, '(') && n->type && n->type->kind == TY_ROUTINE) {
+            /* a routine reached through a pointer is called with its parameters after
+             * it: IND(rp)(42) (R-074; probe GEN29) */
+            fe_node *call = node(p, N_CALL);
+            add(p, call, n);
+            parse_args(p, call);
+            call->type = n->type->out;
+            n = call;
         } else if (is_punct(p, '.')) {
             fe_node *f = node(p, N_FIELD);
             fe_type *rec = n->type;
@@ -1687,6 +1695,7 @@ static fe_node *parse_statements(parser *p)
         if (block->nkids && block->kids[block->nkids - 1]->kind == N_EXPR &&
             block->kids[block->nkids - 1]->nkids &&
             block->kids[block->nkids - 1]->kids[0]->kind == N_CALL &&
+            block->kids[block->nkids - 1]->kids[0]->sym &&
             block->kids[block->nkids - 1]->kids[0]->sym->std &&
             strcmp(block->kids[block->nkids - 1]->kids[0]->sym->key, "INISTACK") == 0 &&
             block->ivalue == block->nkids - 1)

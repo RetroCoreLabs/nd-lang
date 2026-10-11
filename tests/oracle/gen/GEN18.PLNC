@@ -1,0 +1,41 @@
+MODULE gen18
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, n, s
+INTEGER ARRAY : arr(1:5)
+PROGRAM : main
+INISTACK stack
+FOR i IN 1:10 DO
+  s + i =: s
+ENDFOR
+FOR i IN 1:n DO
+  s + i =: s
+ENDFOR
+FOR i IN n:n+3 DO
+  s + i =: s
+ENDFOR
+FOR i IN REVERSE 1:10 DO
+  s + i =: s
+ENDFOR
+FOR i IN REVERSE 1:n DO
+  s + i =: s
+ENDFOR
+FOR i IN 1,5,15 DO
+  s + i =: s
+ENDFOR
+FOR i IN 1:3,7,n DO
+  s + i =: s
+ENDFOR
+FOR i IN arr DO
+  s + arr(i) =: s
+ENDFOR
+FOR i IN 1:10 DO
+  s + i =: s
+  WHILE s < 20
+EXITFOR
+  1 =: n
+EXITWHILE
+  2 =: n
+ENDFOR
+7 =: s
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,21 @@
+MODULE gen03
+INTEGER ARRAY : stack(0:300)
+CONSTANT c5 = 5, c6
+CONSTANT big = 100000
+INTEGER READ : ro := 77
+BYTES READ : crlf := (15B,12B)
+INTEGER ARRAY READ : tab(0:2) := (7,8,9)
+INTEGER : a, b
+BYTES : s(0:9)
+PROGRAM : main
+INISTACK stack
+c5 =: a
+big =: b
+ro =: a
+tab(1) =: b
+'abc' =: s
+'abcde' =: s
+OUTPUT(1,'A3','xyz')
+OUTPUT(1,'A2',crlf)
+ENDROUTINE
+ENDMODULE

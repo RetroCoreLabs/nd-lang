@@ -1,0 +1,16 @@
+MODULE gen19
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+PROGRAM : main
+LABEL : top, out
+INISTACK stack
+top : ++ a
+IF a < 5 THEN GO top ENDIF
+IF a > 9 THEN GO out ENDIF
+2 =: b
+out : 3 =: b
+ASSERT a < 100
+ASSERT a < 100 AND b > 0
+4 =: b
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,32 @@
+MODULE gen26
+INTEGER ARRAY : stack(0:300)
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+TYPE dset = day SET
+dset : week := (mon:fri), wend := (sat, sun), u
+day : d
+TYPE nset = INTEGER RANGE (0:40) SET
+nset : odds := (1,3,5), evens, n3
+INTEGER : i
+BOOLEAN : f
+PROGRAM : main
+INISTACK stack
+d IN week =: f
+tue IN week =: f
+IF d IN wend THEN 1 =: i ENDIF
+week OR wend =: u
+week AND wend =: u
+week XOR wend =: u
+NOT week =: u
+week =: u
+week = wend =: f
+week <= u =: f
+d INSERT u
+sat REMOVE u
+i IN odds =: f
+3 IN odds =: f
+odds OR evens =: n3
+odds =: n3
+i INSERT n3
+dset (mon, wed) =: u
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,39 @@
+MODULE gen13
+INTEGER ARRAY : stack(0:300)
+INTEGER2 : h1, h2, h3
+INTEGER1 : b1, b2, b3
+INTEGER : w
+PROGRAM : main
+INISTACK stack
+h1 + h2 =: h3
+h1 * h2 =: h3
+b1 + b2 =: b3
+h1 =: w
+w =: h1
+b1 =: w
+w =: b1
+b1 =: h1
+h1 =: b1
+h1 + w =: w
+b1 + h1 =: w
+b1 + w =: h1
+5 =: h1
+5 =: b1
+0 =: h1
+1 =: h1
+0 =: b1
+300 =: h1
+++ h1
+-- b1
+h1 / h2 =: h3
+h1 MOD h2 =: h3
+-h1 =: h2
+ABS b1 =: b2
+h1 SHIFT 2 =: h2
+h1 =: h2
+b1 =: b2
+h1 :=: h2
+b1 - b2 =: b3
+h1 AND h2 =: h3
+ENDROUTINE
+ENDMODULE

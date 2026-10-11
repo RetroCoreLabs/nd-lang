@@ -1,0 +1,23 @@
+MODULE gen12
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d, e
+ROUTINE VOID,INTEGER (INTEGER) : f(p)
+  p + 1 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+(a + b) * (c + d) =: e
+(a + b) * (c + d) + (a - b) * (c - d) =: e
+((a+b)*(c+d)) / ((a-b)*(c-d) + (a*b) / (c*d+1)) =: e
+a + (b + (c + (d + (a + (b + (c + d)))))) =: e
+a - (b - (c - (d - (a - (b - (c - d)))))) =: e
+a * b + c * d + a * c + b * d =: e
+f(a) + f(b) =: e
+a + f(b) =: e
+(a + b) * f(c) + (c + d) * f(a) =: e
+f(f(a) + f(b)) =: e
+a =: b
+b + 1 =: c
+c + a =: d
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,42 @@
+MODULE gen14
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d
+BOOLEAN : f, g, h
+PROGRAM : main
+INISTACK stack
+a = b =: f
+a >< b =: f
+a > b =: f
+a < b =: f
+a >= b =: f
+a <= b =: f
+a = 0 =: f
+a > 0 =: f
+a < 5 =: f
+f AND g =: h
+f OR g =: h
+NOT f =: h
+f XOR g =: h
+TRUE =: f
+FALSE =: f
+f =: g
+a < b AND c < d =: f
+a < b OR c < d =: f
+NOT (a < b) =: f
+IF a < b AND c < d THEN 1 =: a ENDIF
+IF a < b OR c < d THEN 1 =: a ENDIF
+IF f THEN 1 =: a ENDIF
+IF NOT f THEN 1 =: a ENDIF
+IF f AND g THEN 1 =: a ENDIF
+IF f OR g THEN 1 =: a ENDIF
+IF a = b THEN 1 =: a ENDIF
+IF a >< b THEN 1 =: a ENDIF
+IF a > b THEN 1 =: a ENDIF
+IF a < b THEN 1 =: a ENDIF
+IF a >= b THEN 1 =: a ENDIF
+IF a <= b THEN 1 =: a ENDIF
+IF a = 0 THEN 1 =: a ENDIF
+IF a > 5 THEN 1 =: a ENDIF
+IF f = g THEN 1 =: a ENDIF
+ENDROUTINE
+ENDMODULE

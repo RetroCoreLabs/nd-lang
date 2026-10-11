@@ -1,0 +1,28 @@
+MODULE gen35
+INTEGER ARRAY : stack(0:300)
+INTEGER : g
+ROUTINE VOID,INTEGER (INTEGER ARRAY) : sum(v)
+  INTEGER : i, t
+  0 =: t
+  FOR i IN MININDEX(v,1):MAXINDEX(v,1) DO
+    t + v(i) =: t
+  ENDFOR
+  t RETURN
+ENDROUTINE
+ROUTINE VOID,VOID : user
+  INTEGER ARRAY : loc(1:4)
+  BYTES : nm(0:5)
+  INTEGER : k
+  FOR k IN 1:4 DO
+    k =: loc(k)
+  ENDFOR
+  sum(loc) =: g
+  'abcdef' =: nm
+  OUTPUT(1,'A6',nm)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+user
+OUTPUT(1,'I8',g)
+ENDROUTINE
+ENDMODULE
