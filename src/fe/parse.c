@@ -49,6 +49,11 @@ typedef struct {
     fe_type           *in_type;      /* in-value type of the routine being parsed, or NULL */
     int                failed;       /* the statement being parsed already has an error */
     int32_t            next_const;   /* value of the next CONSTANT written without one */
+    int                ranges;       /* > 0: "a : b" is an implied range here (index lists,
+                                        FOR and INCASE lists, IN, bounds, start values).
+                                        Elsewhere ':' cannot go on an expression: a
+                                        declaration after the first statement of a routine
+                                        gives ILLEGAL SYNTAX ":" (probes DCL20, DCL26) */
     fe_type            ty_int, ty_bool, ty_void, ty_err, ty_byte, ty_real, ty_label, ty_string,
                        ty_bytes, ty_any;
 } parser;
@@ -124,9 +129,11 @@ static int accept_word(parser *p, const char *word)
  * word means in the lines after that is not measured; here it keeps its built-in meaning. */
 static int name_token(parser *p, const planc_token *t)
 {
-    if (t->kind == PLANC_TOK_IDENT)
+    if (t->kind == PLANC_TOK_IDENT && strcmp(t->text, "PACK") != 0 &&
+        strcmp(t->text, "USING") != 0 && strcmp(t->text, "ENDUSING") != 0)
         return 1;
-    if (t->kind == PLANC_TOK_KEYWORD) {
+    /* PACK, USING and ENDUSING are predeclared in version G too (probes KW37-KW39) */
+    if (t->kind == PLANC_TOK_KEYWORD || t->kind == PLANC_TOK_IDENT) {
         char buf[120], key[PLANC_IDENT_SIGNIFICANT + 1];
         size_t n = strlen(t->text);
         if (n > PLANC_IDENT_SIGNIFICANT)
@@ -194,6 +201,13 @@ static void error_text(parser *p, const planc_token *t, planc_diag_id id, const 
 static void error_syntax(parser *p)
 {
     char buf[160];
+    /* A malformed token already has its ILLEGAL CHARACTER from the lexer; the real compiler
+     * says nothing more about it (probes LEX21, LEX33, LEX55-LEX57). The statement is
+     * still given up. */
+    if (tk(p)->kind == PLANC_TOK_ERROR) {
+        p->failed = 1;
+        return;
+    }
     snprintf(buf, sizeof buf, "ILLEGAL SYNTAX \"%.100s\"", tok_name(tk(p)));
     error_text(p, tk(p), PLANC_D_ILLEGAL_SYNTAX, buf);
 }
@@ -202,7 +216,11 @@ static void error_expects(parser *p, const char *what)
 {
     char buf[200];
     snprintf(buf, sizeof buf, "EXPECTS \"%s\" ILLEGAL SYNTAX \"%.100s\"", what, tok_name(tk(p)));
-    error_text(p, tk(p), PLANC_D_EXPECTS, buf);
+    /* The real compiler reports the missing word and carries on as if it had been there:
+     * "1 =: a (( 2" gives EXPECTS ")" twice, once for each open bracket (probe LEX54). So
+     * this message does not end the parsing of the statement. */
+    if (!p->failed)
+        diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_EXPECTS, buf);
 }
 
 static void error_named(parser *p, const planc_token *t, planc_diag_id id, const char *msg)
@@ -335,6 +353,14 @@ static fe_sym *new_sym(parser *p, const char *name, sy_kind kind, fe_type *type)
 static fe_sym *declare(parser *p, const planc_token *t, sy_kind kind, fe_type *type)
 {
     fe_sym *old = find_in(p->sc->syms, t->text), *y;
+    if (!old) {
+        /* the outermost scope holds the predeclared names; declaring one of them again
+         * anywhere is warned about (probe LEX58, inside a routine) */
+        scope *top = p->sc;
+        while (top->up)
+            top = top->up;
+        old = find_in(top->syms, t->text);
+    }
     if (old && old->pending) {
         old->pending = 0;
         old->kind = kind;
@@ -673,16 +699,22 @@ static fe_type *parse_type(parser *p)
 
 /* ---- expressions ------------------------------------------------------------------- */
 
-static fe_node *parse_args(parser *p, fe_node *call)
+static fe_node *parse_list(parser *p, fe_node *call, int ranges)
 {
+    int saved = p->ranges;
+    p->ranges = ranges;
     expect_punct(p, '(');
     if (!is_punct(p, ')'))
         do
             add(p, call, parse_expr(p, 2));
         while (accept_punct(p, ','));
     expect_punct(p, ')');
+    p->ranges = saved;
     return call;
 }
+
+/* The actual parameters of a call: plain expressions. */
+static fe_node *parse_args(parser *p, fe_node *call) { return parse_list(p, call, 0); }
 
 /* A start value: an expression, or a parenthesised list that may nest and may run over
  * several lines without '&' (probe DCL15). */
@@ -690,6 +722,8 @@ static fe_node *parse_init(parser *p)
 {
     if (is_punct(p, '(')) {
         fe_node *list = node(p, N_LIST);
+        int saved = p->ranges;
+        p->ranges = 1;                               /* set members: a : b (RM 5559) */
         next(p);
         for (;;) {
             while (tk(p)->kind == PLANC_TOK_EOS && tk(p)->sub == '\n')
@@ -703,6 +737,7 @@ static fe_node *parse_init(parser *p)
                 break;
         }
         expect_punct(p, ')');
+        p->ranges = saved;
         /* "(a + 1) * 2" as a start value begins with '(' too */
         if (list->nkids == 1 && !is_eos(p) && !is_punct(p, ',') && !is_punct(p, ')')) {
             p->i = list->tok;
@@ -720,6 +755,8 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
         if (is_punct(p, '(') && n->type && n->type->kind == TY_ARRAY) {
             fe_node *ix = node(p, N_INDEX);
             fe_type *ty = n->type;
+            int saved = p->ranges;
+            p->ranges = 1;                           /* sub-array: a(4:8) (RM 5003) */
             add(p, ix, n);
             next(p);
             do {
@@ -730,6 +767,7 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
                     ty = ty->base;
             } while (accept_punct(p, ','));
             expect_punct(p, ')');
+            p->ranges = saved;
             ix->type = ty;
             n = ix;
         } else if (is_punct(p, '.')) {
@@ -783,7 +821,7 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
         tn->type = parse_type(p);
         add(p, call, tn);
         if (is_punct(p, '('))
-            parse_args(p, call);
+            parse_list(p, call, 1);                  /* index sets */
         if (paren)
             expect_punct(p, ')');
         if (tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "IN") == 0) {
@@ -918,7 +956,9 @@ static fe_node *parse_operand(parser *p)
     case PLANC_TOK_IDENT: {
         fe_sym *y = lookup(p, t->text);
         if (!y) {
-            error_named(p, t, PLANC_D_NOT_DECLARED, "NOT PREVIOUSLY DECLARED");
+            /* an unknown name where a value is wanted: the real compiler calls it a syntax
+             * error and names it (probe DCL20 line 9, ILLEGAL SYNTAX "LATE") */
+            error_syntax(p);
             n = node(p, N_ERROR);
             next(p);
             return n;
@@ -930,7 +970,7 @@ static fe_node *parse_operand(parser *p)
             if (is_punct(p, '(')) {                   /* set constant: type ( members ) RM 5755 */
                 fe_node *list = node(p, N_LIST);
                 add(p, list, n);
-                parse_args(p, list);
+                parse_list(p, list, 1);
                 list->type = n->type;
                 return list;
             }
@@ -1029,8 +1069,14 @@ static fe_node *parse_expr(parser *p, int min)
                 tn->type = parse_type(p);
                 add(p, call, tn);
                 call->type = tn->type;
-            } else if (y->type->nparams == 1)
+            } else if (y->type->nparams == 1) {
+                /* the right side of IN is a set, a list or an implied range (RM 5645) */
+                int saved = p->ranges;
+                if (y->std && strcmp(y->key, "IN") == 0)
+                    p->ranges = 1;
                 add(p, call, parse_expr(p, y->prio + 1));
+                p->ranges = saved;
+            }
             else if (y->type->nparams != 0)
                 parse_args(p, call);
             left = call;
@@ -1056,6 +1102,13 @@ static fe_node *parse_expr(parser *p, int min)
             st = node(p, t->sub == PLANC_OP_STORE ? N_STORE : N_CHANGE);
             next(p);
             add(p, st, left);
+            if (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text)) {
+                /* probe LEX08: an unknown name as the target has its own message */
+                error_named(p, tk(p), PLANC_D_ILLEGAL_STORE_OPERAND,
+                            "ILLEGAL OPERAND FOR STORE OPERATOR");
+                next(p);
+                return st;
+            }
             add(p, st, parse_expr(p, 12));
             st->type = left->type;
             check_store(p, st);
@@ -1063,7 +1116,7 @@ static fe_node *parse_expr(parser *p, int min)
             continue;
         }
         {
-            int s = binary_strength(t->sub);
+            int s = (t->sub == PLANC_OP_COLON && !p->ranges) ? 0 : binary_strength(t->sub);
             fe_node *bin;
             if (s == 0 || s < min)
                 break;
@@ -1187,10 +1240,12 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
         d->type = type;
         add(p, parent, d);
         if (accept_punct(p, '(')) {                   /* bounds: lit-expr : lit-expr */
+            p->ranges++;
             do
                 add(p, d, parse_expr(p, 2));
             while (accept_punct(p, ','));
             expect_punct(p, ')');
+            p->ranges--;
         }
         if (accept_op(p, PLANC_OP_INIT))
             add(p, d, parse_init(p));
@@ -1445,9 +1500,11 @@ static fe_node *parse_statement(parser *p)
                 fe_node *arm = node(p, N_INCASE);
                 next(p);
                 p->failed = 0;
+                p->ranges++;
                 do
                     add(p, arm, parse_expr(p, 6));
                 while (accept_punct(p, ','));
+                p->ranges--;
                 add(p, arm, parse_statements(p));
                 add(p, n, arm);
             }
@@ -1465,9 +1522,11 @@ static fe_node *parse_statement(parser *p)
             else
                 error_expects(p, "IN");
             accept_kw(p, PLANC_KW_REVERSE);
+            p->ranges++;
             do
                 add(p, n, parse_expr(p, 6));
             while (accept_punct(p, ','));
+            p->ranges--;
             expect_kw(p, PLANC_KW_DO);
             add(p, n, parse_statements(p));
             for (;;) {                                /* either order: D-60 */
@@ -1543,6 +1602,13 @@ static fe_node *parse_statement(parser *p)
             return n;
         }
     }
+    /* an unknown name followed by ':' is neither a label nor a declaration: the real
+     * compiler names it in ILLEGAL SYNTAX (probe DCL16) */
+    if (t->kind == PLANC_TOK_IDENT && peek1(p)->kind == PLANC_TOK_OP &&
+        peek1(p)->sub == PLANC_OP_COLON && !lookup(p, t->text)) {
+        error_syntax(p);
+        return NULL;
+    }
     n = node(p, N_EXPR);
     add(p, n, parse_expr(p, 1));
     if (is_kw(p, PLANC_KW_RETURN)) {                  /* expression RETURN / ERRETURN */
@@ -1551,6 +1617,17 @@ static fe_node *parse_statement(parser *p)
     } else if (is_kw(p, PLANC_KW_ERRETURN)) {
         n->kind = N_ERRETURN;
         next(p);
+    } else if (!p->failed && n->nkids) {
+        /* A statement that is only a value. Measured: "a" alone, "1" before a bad
+         * operator, "n + 5" (probes LEX09, LEX23, LEX44, DCL25). A store, a call and
+         * "++ a" are not warned about (probes EXP06, DCL28; R-064 for calls). */
+        fe_node *e = n->kids[0];
+        int stores = e->kind == N_STORE || e->kind == N_CHANGE || e->kind == N_CALL ||
+                     e->kind == N_ERROR ||
+                     (e->kind == N_UNARY && e->op != PLANC_OP_MINUS);
+        if (!stores)
+            diag_at(p, &p->t[n->tok], PLANC_SEV_WARNING, PLANC_D_NO_STORE,
+                    "EXPRESSION DOES NOT STORE A VALUE");
     }
     return n;
 }

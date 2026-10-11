@@ -160,6 +160,7 @@ typedef enum {
     PLANC_D_MISSING_END,             /* "MISSING KEYWORD, ENDIF/ENDCASE/ENDFOR/ENDDO OR ENDON" */
     PLANC_D_MODULE_END,              /* "ILLEGAL MODULE TERMINATION" */
     PLANC_D_ILLEGAL_DATA_TYPE,       /* "ILLEGAL DATA TYPE \"<text>\"" */
+    PLANC_D_ILLEGAL_STORE_OPERAND,   /* "ILLEGAL OPERAND FOR STORE OPERATOR \"<name>\"" */
     /* Ours: situations where the real compiler prints nothing useful. */
     PLANC_D_UNTERMINATED_STRING = 1000, /* the real compiler silently eats the rest of the file */
     PLANC_D_CONTROL_CHARACTER,          /* a control character we have no measurement for */
