@@ -29,6 +29,8 @@ struct planc_result {
     planc_diag         *diags;
     size_t              ndiags, capdiags;
     struct fe_node     *root;
+    struct fe_sym     **data;       /* module-level data-elements in the order they lie */
+    size_t              ndata;
     const planc_source **files;    /* [0] the source given, [1..] included files (owned) */
     size_t              nfiles;
     uint16_t           *diag_file;  /* per diagnostic: the file it is in */
@@ -101,6 +103,9 @@ struct fe_type {
     fe_type **params;
     int       nparams;     /* -1: any number (OUTPUT, MONITOR_CALL, ...) */
     int       mods;        /* MOD_ bits */
+    int       range_known; /* INTEGER RANGE: lo and hi are known at compile time */
+    int32_t   lo, hi;
+    uint32_t  rec_size;    /* TY_RECORD: bytes, set when the body has been read */
 };
 
 /* ---- symbols -------------------------------------------------------------------------- */
@@ -122,6 +127,11 @@ struct fe_sym {
     int         has_value;   /* SY_CONST: the value is known at compile time */
     int32_t     value;
     int         is_bool;     /* SY_CONST with has_value: TRUE or FALSE */
+    /* where a data-element lies (SY_VAR at module level: in the data area of its module;
+     * SY_FIELD: in its record). `count` is the number of elements its bounds give, 1 for a
+     * data-element without bounds. `placed` is 0 when the size is not known at compile time. */
+    uint32_t    offset, size, count;
+    int         placed;
 };
 
 /* ---- syntax tree ---------------------------------------------------------------------- */

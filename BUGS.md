@@ -54,3 +54,21 @@ alone). Single cases that are understood but not built:
 
 **How to find the cause:** the same reading of the real compiler's parser as for B1, plus one
 probe per case.
+
+## B3 - Real literals come out wrong when the real compiler runs under nd500x
+
+**Seen in:** probes LEX46, GEN01 and the REAL probes of `docs/be-nd500/code-patterns.md` 9.1.
+
+**What happens:** PLANC-500 G, run in the nd500x emulator, turns `1.5` and `2.5` into the same
+bytes (`40 D0 00 00`), compiles `1.0 =: r` to a store of zero, and the programs print `0.00`.
+
+**Not known:** whether the fault is in the compiler or in the emulator's floating point (the
+compiler converts the literal with the machine's own real arithmetic while it runs).
+
+**Effect here:** the oracle cannot be used for REAL constants or REAL output until this is
+settled. Nothing in this repository works around it: REAL literals are kept as text by the
+front end and no back end converts them yet.
+
+**How to find the cause:** compile the same line with the real compiler on the second lane
+(real SINTRAN on nd100x with the ND-5000 CPU, PLAN.md phase 0) and compare the object bytes.
+If they differ, it is an nd500x defect and belongs in that repository's bug list.

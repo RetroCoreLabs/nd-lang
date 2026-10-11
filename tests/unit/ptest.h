@@ -48,6 +48,7 @@ extern const ptest_case lexer_oracle_cases[];
 extern const ptest_case corpus_cases[];
 extern const ptest_case parser_oracle_cases[];
 extern const ptest_case diag_text_cases[];
+extern const ptest_case layout_cases[];
 
 /* test_files.c */
 struct planc_source;

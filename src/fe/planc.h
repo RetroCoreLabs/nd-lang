@@ -206,6 +206,18 @@ const planc_token *planc_tokens(const planc_result *res, size_t *count);
 const planc_diag  *planc_diagnostics(const planc_result *res, size_t *count);
 void              planc_free(planc_result *res);
 
+/* Where the data-elements declared at the outer level of the modules lie, for the ND-500
+ * (sizes and alignment as measured from PLANC-500 G, docs/be-nd500/code-patterns.md
+ * section 1). In declaration order. */
+typedef struct {
+    const char *name;      /* upper case */
+    uint32_t    offset;    /* from the start of the module's data area */
+    uint32_t    size;      /* bytes */
+} planc_data_info;
+
+size_t planc_data_count(const planc_result *res);
+int    planc_data_get(const planc_result *res, size_t index, planc_data_info *out);
+
 const char *planc_keyword_name(planc_keyword kw);
 const char *planc_op_name(planc_op op);
 

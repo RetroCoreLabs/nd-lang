@@ -225,6 +225,18 @@ const planc_diag *planc_diagnostics(const planc_result *res, size_t *count)
     return res->diags;
 }
 
+size_t planc_data_count(const planc_result *res) { return res->ndata; }
+
+int planc_data_get(const planc_result *res, size_t index, planc_data_info *out)
+{
+    if (index >= res->ndata)
+        return 0;
+    out->name = res->data[index]->name;
+    out->offset = res->data[index]->offset;
+    out->size = res->data[index]->size;
+    return 1;
+}
+
 void planc_free(planc_result *res)
 {
     fe_block *b, *next;
@@ -239,6 +251,7 @@ void planc_free(planc_result *res)
         planc_source_free((planc_source *)res->files[i]);
     for (i = 0; i < res->nkept; i++)
         free(res->kept[i]);
+    free(res->data);
     free(res->files);
     free(res->kept);
     free(res->diag_file);

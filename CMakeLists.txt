@@ -33,6 +33,7 @@ add_executable(planc_unit_tests
   tests/unit/test_parser_oracle.c
   tests/unit/test_files.c
   tests/unit/test_diag_text.c
+  tests/unit/test_layout.c
 )
 target_link_libraries(planc_unit_tests PRIVATE plancfe)
 # Where the checked-in test programs are. Passed in by the build so that no path is

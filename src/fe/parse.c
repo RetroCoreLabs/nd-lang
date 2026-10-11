@@ -36,9 +36,13 @@
 
 /* ---- parser state ------------------------------------------------------------------ */
 
+typedef enum { SC_OUTER, SC_MODULE, SC_ROUTINE, SC_RECORD } scope_kind;
+
 typedef struct scope {
     struct scope *up;
     fe_sym       *syms;
+    scope_kind    kind;
+    uint32_t      data_size;    /* SC_MODULE: bytes of the data area used so far */
 } scope;
 
 typedef struct {
@@ -383,6 +387,8 @@ static void push_scope(parser *p)
     scope *s = fe_alloc(p->res, sizeof *s);
     s->up = p->sc;
     s->syms = NULL;
+    s->kind = SC_OUTER;
+    s->data_size = 0;
     p->sc = s;
 }
 
@@ -434,7 +440,10 @@ static void     parse_declaration(parser *p, fe_node *parent, fe_type *type, int
 static int      starts_declaration(parser *p);
 static void     separators(parser *p);
 static void     parse_constant(parser *p, fe_node *parent);
+static int      eval(fe_node *n, int32_t *v);
 static void     parse_decl_statement(parser *p, fe_node *parent);
+
+#include "layout.inc"
 
 /* ---- types ------------------------------------------------------------------------- */
 
@@ -489,8 +498,7 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
     /* The components are declared into a scope of their own, which becomes the field list.
      * A variant starts with the components of its base record (RM 5272). */
     push_scope(p);
-    if (base && base->kind == TY_RECORD)
-        p->sc->syms = base->fields;
+    p->sc->kind = SC_RECORD;
     for (;;) {
         separators(p);
         if (is_kw(p, PLANC_KW_ENDRECORD) || tk(p)->kind == PLANC_TOK_EOF)
@@ -504,13 +512,30 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
         parse_decl_statement(p, dummy);
     }
     expect_kw(p, PLANC_KW_ENDRECORD);
-    t->fields = p->sc->syms;
     {
-        fe_sym *f;
+        /* The scope holds the newest name first; the record wants declaration order, and
+         * a variant starts with the components of its base record (RM 5272). */
+        fe_sym *f, *list = NULL, **tail = &t->fields;
+        for (f = p->sc->syms; f;) {
+            fe_sym *nx = f->next;
+            f->next = list;
+            list = f;
+            f = nx;
+        }
+        if (base && base->kind == TY_RECORD)
+            for (f = base->fields; f; f = f->next) {
+                fe_sym *c = fe_alloc(p->res, sizeof *c);
+                *c = *f;
+                c->next = NULL;
+                *tail = c;
+                tail = &c->next;
+            }
+        *tail = list;
         for (f = t->fields; f; f = f->next)
             if (f->kind == SY_VAR)
                 f->kind = SY_FIELD;
     }
+    layout_record(t);
     p->sc = outer;
     return t;
 }
@@ -570,9 +595,12 @@ static fe_type *parse_type(parser *p)
             if (accept_kw(p, PLANC_KW_RANGE)) {          /* RM 4332; probe DCL19 */
                 ty->has_range = 1;
                 expect_punct(p, '(');
-                parse_expr(p, 8);
-                expect_op(p, PLANC_OP_COLON);
-                parse_expr(p, 8);
+                {
+                    fe_node *lo = parse_expr(p, 8), *hi;
+                    expect_op(p, PLANC_OP_COLON);
+                    hi = parse_expr(p, 8);
+                    ty->range_known = eval(lo, &ty->lo) == 1 && eval(hi, &ty->hi) == 1;
+                }
                 expect_punct(p, ')');
             }
             break;
@@ -1235,6 +1263,7 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
         fe_node *d = node(p, N_DECL);
         const planc_token *name = tk(p);
         fe_sym *y;
+        int bounded = 0, shares = 0;
 
         while (tk(p)->kind == PLANC_TOK_EOS && tk(p)->sub == '\n' && d->tok != p->i)
             next(p);
@@ -1249,16 +1278,28 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
         add(p, parent, d);
         if (accept_punct(p, '(')) {                   /* bounds: lit-expr : lit-expr */
             p->ranges++;
-            do
-                add(p, d, parse_expr(p, 2));
-            while (accept_punct(p, ','));
+            y->count = 1;
+            do {
+                fe_node *b = parse_expr(p, 2);
+                int32_t lo, hi;
+                add(p, d, b);
+                /* each bound pair gives hi - lo + 1 elements (RM 4716) */
+                if (y->count && b && b->kind == N_RANGE && b->nkids == 2 &&
+                    eval(b->kids[0], &lo) == 1 && eval(b->kids[1], &hi) == 1 && hi >= lo)
+                    y->count *= (uint32_t)(hi - lo) + 1u;
+                else
+                    y->count = 0;                     /* not known at compile time */
+            } while (accept_punct(p, ','));
             expect_punct(p, ')');
             p->ranges--;
+            bounded = 1;
         }
         if (accept_op(p, PLANC_OP_INIT))
             add(p, d, parse_init(p));
-        else if (accept_op(p, PLANC_OP_EQ))           /* equivalence (RM 4541; probe DCL09) */
+        else if (accept_op(p, PLANC_OP_EQ)) {         /* equivalence (RM 4541; probe DCL09) */
             add(p, d, parse_expr(p, 12));
+            shares = 1;
+        }
         else if (accept_op(p, PLANC_OP_QUESTION))     /* predeclaration (probe DCL10) */
             y->pending = 1;
         if (accept_kw(p, PLANC_KW_ALIAS)) {           /* M-031 */
@@ -1272,6 +1313,9 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
             next(p);
             parse_expr(p, 12);
         }
+        if (!bounded)
+            y->count = 1;
+        place(p, y, shares || importing || y->pending);
     } while (!p->failed && accept_punct(p, ','));
 }
 
@@ -1784,6 +1828,7 @@ static void parse_module(parser *p, fe_node *parent)
     else
         error_syntax(p);
     push_scope(p);
+    p->sc->kind = SC_MODULE;
     parse_module_items(p, m, 1);
     pop_scope(p);
     if (!accept_kw(p, PLANC_KW_ENDMODULE)) {           /* M-041 */
