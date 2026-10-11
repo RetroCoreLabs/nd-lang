@@ -1,0 +1,15 @@
+MODULE mac09
+INTEGER ARRAY : stack(0:300)
+INTEGER : a,b
+$MACRO outer (x)
+$MACRO inner
+1 =: b
+$ENDMACRO
+$ENDMACRO
+PROGRAM : main
+INISTACK stack
+0 =: a
+outer(4)
+OUTPUT(1,'I8',a)
+ENDROUTINE
+ENDMODULE

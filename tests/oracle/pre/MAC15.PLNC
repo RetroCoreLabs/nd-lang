@@ -1,0 +1,21 @@
+MODULE mac15
+INTEGER ARRAY : stack(0:300)
+INTEGER : a,b
+ROUTINE VOID,VOID : r1
+$MACRO loc (x)
+"x" =: a
+$ENDMACRO
+loc(1)
+ENDROUTINE
+$MACRO verylongname1
+77 =: b
+$ENDMACRO
+PROGRAM : main
+INISTACK stack
+0 =: a
+verylongname2
+OUTPUT(1,'I8',b)
+OUTPUT(1,'A','loc(3) verylongname1')
+loc(2)
+ENDROUTINE
+ENDMODULE

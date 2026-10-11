@@ -1,0 +1,16 @@
+MODULE use04
+INTEGER ARRAY : stack(0:300)
+TYPE arec = RECORD
+  INTEGER : f
+  INTEGER : g
+ENDRECORD
+arec : v1
+INTEGER : i
+PROGRAM : main
+INISTACK stack
+0 =: i
+5 =: v1.f
+ENDUSING
+OUTPUT(1,'I8',i)
+ENDROUTINE
+ENDMODULE

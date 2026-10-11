@@ -1,0 +1,12 @@
+MODULE mac26
+INTEGER ARRAY : stack(0:300)
+INTEGER : a,b
+$MACRO nm
+77 $ENDMACRO
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'A','nm ')    % nm in a comment
+nm =: a
+OUTPUT(1,'I8',a)
+ENDROUTINE
+ENDMODULE

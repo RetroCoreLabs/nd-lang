@@ -47,6 +47,7 @@ typedef struct {
     int                 file;        /* index of this source in res->files */
     uint32_t            gbase;       /* lines the compiler read before this source */
     int                 stop;        /* 1: no more of this source is read */
+    int                 expansion;   /* 1: the source is the text a macro call stands for */
 } lexer;
 
 /* Marks a token with the file it is in and the line number the real compiler would print. */
@@ -197,14 +198,20 @@ static int is_letter(int c) { return c >= 'A' && c <= 'Z'; }   /* after fold() *
 static int is_digit(int c)  { return c >= '0' && c <= '9'; }
 static int is_blank(int c)  { return c == ' ' || c == '\t'; }  /* tab: probe LEX13 */
 
-/* Characters that never join a run of operator characters. '.', ',', '"' measured in
+/* Characters that never join a run of operator characters. '.' and ',' measured in
  * probe LEX54; '(' ')' ';' by the same probe and the grammar; '\'' '#' '$' start their own
  * token kinds; '@' is the in-value identifier (RM 14040); '_' alone is ILLEGAL CHARACTER
- * (probe LEX39). */
+ * (probe LEX39).
+ *
+ * The double quote is NOT one of them: it is an operator character like '+'. Measured in
+ * probe MAC11, where the text 3+"Y" gives ILLEGAL SYNTAX "+"" - the run '+' '"' is one
+ * token - and in probe MAC12, where a quote standing alone is named as the token """
+ * (docs/measurements/macros-using-2026-10-12.md 1.6). Its only meaning is inside a macro
+ * definition and a macro call, and those are read from the source text, not from tokens. */
 static int is_solo(int c)
 {
     return c == '(' || c == ')' || c == ',' || c == '.' || c == ';' || c == '\'' ||
-           c == '#' || c == '$' || c == '"' || c == '@' || c == '_';
+           c == '#' || c == '$' || c == '@' || c == '_';
 }
 
 static int is_run_char(const cchar *ch)
@@ -313,8 +320,10 @@ static void illegal_character(lexer *lx, planc_token *t)
     if (c >= 0)
         take_eol(lx);
     /* In an included file the real compiler reads no more of that file after this error:
-     * the listing goes straight on with the line after the $INCLUDE (probe PRE04). */
-    if (lx->file != 0)
+     * the listing goes straight on with the line after the $INCLUDE (probe PRE04). The
+     * text of a macro call is not a file: what the real compiler does there with the rest
+     * of an included file is not measured, and nothing is stopped. */
+    if (lx->file != 0 && !lx->expansion)
         lx->stop = 1;
     fe_push_token(lx->res, t);
 }
@@ -691,19 +700,11 @@ static void lex_simple(lexer *lx, const cchar *first, planc_tok_kind kind, int s
     finish_token(lx, &t);
 }
 
-uint32_t fe_lex(planc_result *res, const planc_source *src, int file, uint32_t global_base)
+/* Turns the whole of lx->src into tokens, ending with an end-of-file token. */
+static void lex_source(lexer *lx)
 {
-    lexer lxs, *lx = &lxs;
+    planc_result *res = lx->res;
     size_t first_token = res->ntokens;
-    uint32_t lines;
-
-    memset(lx, 0, sizeof *lx);
-    lx->src = src;
-    lx->res = res;
-    lx->file = file;
-    lx->gbase = global_base;
-    lx->st.line = 1;
-    lx->st.column = 1;
 
     for (;;) {
         cchar ch;
@@ -780,7 +781,57 @@ uint32_t fe_lex(planc_result *res, const planc_source *src, int file, uint32_t g
             lex_run(lx, &ch);
     }
     fe_sort_tokens(res, first_token);
+}
+
+static void lexer_init(lexer *lx, planc_result *res, const planc_source *src, int file)
+{
+    memset(lx, 0, sizeof *lx);
+    lx->src = src;
+    lx->res = res;
+    lx->file = file;
+    lx->st.line = 1;
+    lx->st.column = 1;
+}
+
+uint32_t fe_lex(planc_result *res, const planc_source *src, int file, uint32_t global_base)
+{
+    lexer lxs, *lx = &lxs;
+
+    lexer_init(lx, res, src, file);
+    lx->gbase = global_base;
+    res->lexing++;
+    lex_source(lx);
+    res->lexing--;
     /* lines read: the one being read counts unless nothing of it was read yet */
-    lines = lx->st.line - (lx->st.column == 1 ? 1u : 0u);
-    return lines;
+    return lx->st.line - (lx->st.column == 1 ? 1u : 0u);
+}
+
+/* The text a macro call stands for. It is not a file of lines: the real compiler gives
+ * every message about it the line number of the call, and its lines are not counted
+ * (probe MAC03: an error in the second line of a body is reported on the line of each
+ * call, and the count of lines compiled is that of the source). So every token made here -
+ * and every message - gets the line and the column of the call. The offset stays the place
+ * in `src`: the parser needs it to read the parameters of a call that stands in this
+ * text. */
+void fe_lex_expansion(planc_result *res, const planc_source *src, int file,
+                      const planc_token *call)
+{
+    lexer lxs, *lx = &lxs;
+    size_t first_token = res->ntokens, first_diag = res->ndiags, i;
+
+    lexer_init(lx, res, src, file);
+    lx->expansion = 1;
+    res->lexing++;
+    lex_source(lx);
+    res->lexing--;
+    for (i = first_token; i < res->ntokens; i++) {
+        res->tokens[i].line = call->line;
+        res->tokens[i].column = call->column;
+        res->tokens[i].global_line = call->global_line;
+    }
+    for (i = first_diag; i < res->ndiags; i++) {
+        res->diags[i].line = call->line;
+        res->diags[i].column = call->column;
+        res->diags[i].global_line = call->global_line;
+    }
 }

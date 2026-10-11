@@ -43,6 +43,8 @@ add_executable(planc_unit_tests
   tests/unit/test_diag_text.c
   tests/unit/test_layout.c
   tests/unit/test_be_nd500.c
+  tests/unit/test_macros.c
+  tests/unit/test_using.c
 )
 target_link_libraries(planc_unit_tests PRIVATE plancfe plancbe500)
 # Where the checked-in test programs are. Passed in by the build so that no path is
@@ -54,3 +56,5 @@ add_test(NAME unit COMMAND planc_unit_tests)
 add_executable(plancc src/driver/plancc.c)
 target_link_libraries(plancc PRIVATE plancfe plancbe500)
 add_subdirectory(src/ndlink)
+add_subdirectory(src/lint)
+add_subdirectory(src/lsp)

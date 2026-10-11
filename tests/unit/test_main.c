@@ -17,6 +17,8 @@ static const ptest_case *const tables[] = {
     diag_text_cases,
     layout_cases,
     be_nd500_cases,
+    macro_cases,
+    using_cases,
     NULL
 };
 

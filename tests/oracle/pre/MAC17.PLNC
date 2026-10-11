@@ -1,0 +1,16 @@
+MODULE mac17
+INTEGER ARRAY : stack(0:300)
+INTEGER : a,b
+$MACRO p (x,y)
+"x" =: a
+"y" =: b
+$ENDMACRO
+PROGRAM : main
+INISTACK stack
+1 =: a
+2 =: b
+p(7)
+OUTPUT(1,'I8',a)
+OUTPUT(1,'I8',b)
+ENDROUTINE
+ENDMODULE

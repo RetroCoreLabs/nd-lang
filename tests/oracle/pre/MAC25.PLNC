@@ -1,0 +1,14 @@
+MODULE mac25
+INTEGER ARRAY : stack(0:300)
+INTEGER : a,b
+$MACRO ex (p1,p2)
+"p1""p2"&
+$ENDMACRO
+PROGRAM : main
+INISTACK stack
+ex(1,2) =: a
+OUTPUT(1,'I8',a)
+ex(1,2)3 =: a
+OUTPUT(1,'I8',a)
+ENDROUTINE
+ENDMODULE

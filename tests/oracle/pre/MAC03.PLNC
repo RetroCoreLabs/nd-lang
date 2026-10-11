@@ -1,0 +1,16 @@
+MODULE mac03
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+$MACRO bad (x)
+"x" =: a
+undef2 =: a
+3 =: a
+$ENDMACRO
+PROGRAM : main
+INISTACK stack
+bad(1)
+undef3 =: a
+bad(2)
+undef4 =: a
+ENDROUTINE
+ENDMODULE

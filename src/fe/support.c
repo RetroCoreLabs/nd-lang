@@ -145,6 +145,8 @@ void fe_diag(planc_result *res, planc_severity sev, planc_diag_id id, int from_c
     /* where it belongs in the order of the messages: filled in by planc_analyse */
     res->diag_file = must(realloc(res->diag_file, res->ndiags * sizeof *res->diag_file));
     res->diag_file[res->ndiags - 1] = at->file;
+    res->diag_lex = must(realloc(res->diag_lex, res->ndiags * sizeof *res->diag_lex));
+    res->diag_lex[res->ndiags - 1] = res->lexing > 0;
 }
 
 int fe_add_file(planc_result *res, const planc_source *src)
@@ -166,10 +168,17 @@ void fe_keep(planc_result *res, void *block)
  * parser sees it - and an included file is read in the middle of the file that includes
  * it. The order the real compiler prints them in is the order of the text it reads, which
  * is the order of the final token list. So each message gets the index of the first token
- * at or after its position, and the list is sorted on that (stable). */
+ * at or after its position, and the list is sorted on that (stable).
+ *
+ * The parser's own messages are already in the order the real compiler gives them, and
+ * that is not always the order of their places: the warning about a statement that stores
+ * nothing is made when the statement is done and names its first token, after the errors
+ * found inside it (probe MAC11: EXPECTS ")", then the warning, then ILLEGAL SYNTAX). So a
+ * message of the parser never moves in front of an earlier message of the parser; only
+ * the lexer's messages are fitted in by their place. */
 static void order_diagnostics(planc_result *res)
 {
-    size_t *key, i, j;
+    size_t *key, i, j, parser_key = 0;
     if (res->ndiags < 2)
         return;
     key = must(malloc(res->ndiags * sizeof *key));
@@ -181,6 +190,11 @@ static void order_diagnostics(planc_result *res)
                 key[i] = j;
                 break;
             }
+        if (!res->diag_lex[i]) {
+            if (key[i] < parser_key)
+                key[i] = parser_key;
+            parser_key = key[i];
+        }
     }
     for (i = 1; i < res->ndiags; i++) {
         planc_diag d = res->diags[i];
@@ -255,6 +269,7 @@ void planc_free(planc_result *res)
     free(res->files);
     free(res->kept);
     free(res->diag_file);
+    free(res->diag_lex);
     free(res->tokens);
     free(res->diags);
     free(res);

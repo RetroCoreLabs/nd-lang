@@ -3,12 +3,16 @@
  *
  * Every program of tests/corpus/MANIFEST must go through the front end, the lowering and
  * the ND-500 emitter, and the real assembler nd500-as must take the text without a
- * message. The programs were written for the ND-100 and are compiled the way plancc is
- * run on them: the $INCLUDE files from tests/corpus/include, and 100 as what
- * $TARGET-MACHINE gives.
+ * message. The programs are compiled for the machine the code is made for: the $INCLUDE
+ * files from tests/corpus/include, and 500 as what $TARGET-MACHINE gives. (They were
+ * written for the ND-100; compiling them as ND-100 source and writing ND-500 code from
+ * that would test a compiler that does not exist - tests/corpus/README.md.)
  *
- * Nothing here is allowed to fail: there is no list of programs that may be refused. A
- * program that is refused keeps this case red, and BUGS.md names it.
+ * One program is in error for the ND-500, and the test expects exactly that error and
+ * nothing else: SPLITB, see splitb_error below. That is the measured answer of the real
+ * PLANC-500 G for this source, not a failure that is put up with. Nothing else here is
+ * allowed to fail: there is no list of programs that may be refused. A program that is
+ * refused keeps this case red, and BUGS.md names it.
  *
  * If nd500-as is not on the PATH the second half says NOT RUN and nothing was assembled;
  * the first half (every program compiles) is checked all the same.
@@ -34,11 +38,27 @@ static void base_name(const char *name, char *out, size_t cap)
     out[n] = 0;
 }
 
+/*
+ * SPLITB imports an array without bounds, "IMPORT (BYTES : shrTxt)" on its line 26.
+ * PLANC-100 took that; PLANC-500 G does not. Measured by running the file as it is through
+ * the real compiler (the oracle harness) and by probe tests/oracle/be/BE34.PLNC
+ * (docs/measurements/backend-2026-10-11.md 1.21, "An imported array must have its bounds"):
+ *
+ *      26  *** ERROR   - ARRAY BOUNDS MISSING "SHRTXT"
+ *      61 LINES COMPILED.       1 DIAGNOSTICS.
+ *
+ * So the right result for this program on the ND-500 is this one message on this line, no
+ * other message, and no code. The test below holds our compiler to exactly that.
+ */
+static const char splitb_name[]  = "ndinsight/SPLITB.PLNC";
+static const char splitb_error[] = "ARRAY BOUNDS MISSING \"SHRTXT\"";
+enum { splitb_error_line = 26 };
+
 static void t_corpus_compiles_and_assembles(void)
 {
     char path[1400], name[512], incdir[1024], base[64], cmd[4400];
     FILE *m;
-    int files = 0, compiled = 0, assembled = 0, have_as;
+    int files = 0, compiled = 0, assembled = 0, in_error = 0, have_as;
 
     have_as = system("nd500-as --version > /dev/null 2>&1") == 0 ||
               system("command -v nd500-as > /dev/null 2>&1") == 0;
@@ -72,10 +92,28 @@ static void t_corpus_compiles_and_assembles(void)
         memset(&opt, 0, sizeof opt);
         opt.include = test_include;
         opt.include_user = incdir;
-        opt.target_machine = 100;            /* these programs were written for the ND-100 */
+        opt.target_machine = 500;            /* the machine the code below is made for */
         src = planc_source_from_buffer(name, text, len);
         res = planc_analyse(src, &opt);
         unit = planc_lower(res);
+        if (strcmp(name, splitb_name) == 0) {
+            /* the one program that is in error for the ND-500: exactly the real
+             * compiler's one message, and no code */
+            d = planc_diagnostics(res, &ndiag);
+            in_error++;
+            CHECK(unit == NULL);
+            CHECK_INT((int)ndiag, 1);
+            if (ndiag >= 1) {
+                CHECK(d[0].severity == PLANC_SEV_ERROR);
+                CHECK(d[0].from_compiler == 1);
+                CHECK_INT((int)d[0].line, splitb_error_line);
+                CHECK_STR(d[0].text, splitb_error);
+            }
+            planc_free(res);
+            planc_source_free(src);
+            free(text);
+            continue;
+        }
         if (unit)
             as = nd500_emit(unit, NULL);
         if (!as) {
@@ -120,12 +158,13 @@ static void t_corpus_compiles_and_assembles(void)
     }
     fclose(m);
     CHECK(files >= 19);
-    CHECK_INT(compiled, files);
+    CHECK_INT(in_error, 1);                  /* SPLITB was met, once */
+    CHECK_INT(compiled, files - in_error);
     if (!have_as)
         printf("    NOT RUN: nd500-as is not on the PATH - %d of %d corpus programs "
                "compiled, NONE was assembled\n", compiled, files);
     else
-        CHECK_INT(assembled, files);
+        CHECK_INT(assembled, files - in_error);
 }
 
 const ptest_case corpus_compile_cases[] = {

@@ -23,10 +23,14 @@
  *    6  =  ><  >  <  >=  <=         14  ADDR IND INISTACK
  *    7  :  (implied range)
  *
+ * The compiler commands that change what is compiled - $INCLUDE, $IF, $MACRO and the
+ * calls of macros - are carried out here too, on the token list, at the moment the parser
+ * reaches them (directives.inc, macros.inc). They cannot be a phase of their own in front
+ * of the parser: $IF tests names the program declares, a macro shares its name space with
+ * the declarations and lives as long as the routine or module it is defined in.
+ *
  * What this file does NOT do yet (each fails loudly, none is silently accepted):
  *   - type checking (the checker phase); types are tracked only as far as parsing needs
- *   - $ commands other than recording them (the preprocessor phase: $INCLUDE, MACRO, $IF)
- *   - USING blocks
  */
 #include "fe_internal.h"
 
@@ -64,25 +68,49 @@ typedef struct {
                                         character cleared; NULL until it is asked for */
     size_t             mon_names_len;
     int                mon_names_state; /* 0: not asked for yet, 1: read, 2: not there */
+    /* macros (macros.inc) */
+    int                nmacros;      /* macros defined so far; 0: no name is looked up */
+    int                no_expand;    /* > 0: text that is skipped, not compiled ($IF): a
+                                        name in it is not a macro call */
+    size_t             not_macro;    /* index + 1 of the name token last looked up and found
+                                        to be no macro, so that it is looked up once */
+    unsigned char     *file_depth;   /* for every file of res->files: 0 = a file; n = the
+                                        text of a macro call, n calls deep */
+    size_t             nfile_depth;
+    int                using_depth;  /* USING blocks open around the statement being parsed */
 } parser;
 
 /* ---- tokens ------------------------------------------------------------------------ */
 
+static int expand_macro(parser *p);            /* macros.inc */
+
+/* The token the parser is at. A name that is a macro is replaced here by the tokens of
+ * its text, so that no other part of the parser ever sees a macro call: the real compiler
+ * does it where it reads the source, whatever the statement around it is (probes MAC01,
+ * MAC13, MAC16). */
 static const planc_token *tk(parser *p)
 {
-    while (p->t[p->i].kind == PLANC_TOK_COMMENT)
-        p->i++;
-    return &p->t[p->i];
+    for (;;) {
+        while (p->t[p->i].kind == PLANC_TOK_COMMENT)
+            p->i++;
+        if (p->t[p->i].kind != PLANC_TOK_IDENT || !p->nmacros || p->no_expand ||
+            !expand_macro(p))
+            return &p->t[p->i];
+    }
 }
 
+/* The token after the one the parser is at (a macro call there is carried out too). */
 static const planc_token *peek1(parser *p)
 {
-    size_t j;
-    tk(p);
-    j = p->i + 1;
-    while (j < p->n && p->t[j].kind == PLANC_TOK_COMMENT)
-        j++;
-    return &p->t[j < p->n ? j : p->n - 1];
+    const planc_token *r;
+    size_t at;
+    if (tk(p)->kind == PLANC_TOK_EOF)
+        return tk(p);
+    at = p->i;
+    p->i = at + 1;
+    r = tk(p);
+    p->i = at;
+    return r;
 }
 
 static void next(parser *p)
@@ -175,11 +203,15 @@ static int accept_punct(parser *p, int c)
 /* ---- diagnostics ------------------------------------------------------------------- */
 
 /* How the real compiler names a token in a message: the text as written (upper-cased for
- * names), or END OF STATEMENT (probes LEX32, DCL25). */
+ * names), or END OF STATEMENT (probes LEX32, DCL25). A number has no name: the message
+ * shows two quotes with nothing between them (probes MAC04 and MAC19, MISPLACED STATEMENT
+ * "" for a statement that starts with 5 or 2; probe MAC20, ILLEGAL SYNTAX "" for a 2). */
 static const char *tok_name(const planc_token *t)
 {
     if (t->kind == PLANC_TOK_EOS || t->kind == PLANC_TOK_EOF)
         return "END OF STATEMENT";
+    if (t->kind == PLANC_TOK_INT)
+        return "";
     if (t->kind == PLANC_TOK_PUNCT) {
         static char one[2];
         one[0] = (char)t->sub;
@@ -1105,13 +1137,26 @@ static fe_node *parse_operand(parser *p)
         fe_sym *y = lookup(p, t->text);
         if (!y) {
             /* an unknown name where a value is wanted: the real compiler calls it a syntax
-             * error and names it (probe DCL20 line 9, ILLEGAL SYNTAX "LATE") */
+             * error and names it (probe DCL20 line 9, ILLEGAL SYNTAX "LATE"; with a '('
+             * after the name too: probe MAC15, ILLEGAL SYNTAX "LOC") */
             error_syntax(p);
             n = node(p, N_ERROR);
             next(p);
             return n;
         }
         switch (y->kind) {
+        case SY_USING: {
+            /* a component named alone inside USING: pointer.component (RM 6763) */
+            fe_node *via = node(p, N_NAME);
+            via->sym = y->using_ptr;
+            via->type = y->using_ptr->type;
+            n = node(p, N_FIELD);
+            add(p, n, via);
+            n->sym = y->using_field;
+            n->type = y->using_field->type;
+            next(p);
+            return parse_postfix(p, n);
+        }
         case SY_TYPE:
             n = node(p, N_TYPE);
             n->type = parse_type(p);
@@ -1313,7 +1358,11 @@ static fe_node *parse_expr(parser *p, int min)
     return left;
 }
 
+static void define_macro(parser *p);           /* macros.inc */
+static void misplaced_endmacro(parser *p);
+
 #include "directives.inc"
+#include "macros.inc"
 
 /* ---- declarations ------------------------------------------------------------------ */
 
@@ -1684,10 +1733,21 @@ static void parse_export(parser *p, fe_node *parent)
 
 /* ---- statements -------------------------------------------------------------------- */
 
+/* USING and ENDUSING are not in the manual's list of keywords; in version G they are
+ * predeclared words that a program may still declare as its own names (probes KW38, KW39).
+ * Here they mean the statement unless the program has declared the word. */
+static int is_word(parser *p, const char *word)
+{
+    const planc_token *t = tk(p);
+    return t->kind == PLANC_TOK_IDENT && strcmp(t->text, word) == 0 && !lookup(p, word);
+}
+
 static int ends_block(parser *p)
 {
     const planc_token *t = tk(p);
     if (t->kind == PLANC_TOK_EOF)
+        return 1;
+    if (p->using_depth > 0 && is_word(p, "ENDUSING"))
         return 1;
     if (t->kind != PLANC_TOK_KEYWORD)
         return 0;
@@ -1709,11 +1769,140 @@ static void missing_end(parser *p)
                "MISSING KEYWORD, ENDIF/ENDCASE/ENDFOR/ENDDO OR ENDON");
 }
 
+/* USING item {, item} / statements / ENDUSING (RM 6723-6819; S-062..S-065).
+ *
+ * Measured on PLANC-500 G (docs/measurements/macros-using-2026-10-12.md section 2):
+ *   - every item gets a pointer of its own in the frame of the routine, set once at the
+ *     USING: the address of the record, or the value of the record pointer. A component
+ *     named inside is reached through that pointer, so changing the index or the pointer
+ *     the item was written with changes nothing inside the block (probe USE01; S-065).
+ *   - the items open their scopes in the order written, so a component name that two
+ *     records share means the record written last (probe USE02; S-064).
+ *   - an item that is no record and no record pointer: the warning MUST BE A RECORD OR
+ *     RECORD POINTER "<type>", its pointer is set to NIL and it brings no names (probe
+ *     USE03).
+ *   - no ENDUSING before the block around it ends: the warning ILLEGAL USING-ENDUSING
+ *     NESTING on the line of the word that ends it (probe USE05).
+ * The tree made here is described at N_USING in fe_internal.h. */
+static fe_node *parse_using(parser *p)
+{
+    fe_node *n = node(p, N_USING), *body;
+    int scopes = 0;
+    scope *top = p->sc;
+
+    while (top->up)
+        top = top->up;
+    next(p);
+    do {
+        const planc_token *at = tk(p);
+        fe_node *item = parse_expr(p, 2), *decl, *st, *store, *target, *value;
+        fe_type *rec = NULL, *pt;
+        fe_sym *tmp, *f;
+
+        if (p->failed || !item)
+            break;
+        if (item->type && item->type->kind == TY_RECORD)
+            rec = item->type;
+        else if (item->type && item->type->kind == TY_POINTER && item->type->base &&
+                 item->type->base->kind == TY_RECORD)
+            rec = item->type->base;
+
+        /* the hidden pointer: a data-element of the routine that has no name */
+        pt = new_type(p, TY_POINTER);
+        pt->base = rec ? rec : &p->ty_int;
+        tmp = new_sym(p, "USING", SY_VAR, pt);
+        tmp->count = 1;
+        decl = node(p, N_DECL);
+        decl->sym = tmp;
+        decl->type = pt;
+        add(p, n, decl);
+
+        target = node(p, N_NAME);
+        target->sym = tmp;
+        target->type = pt;
+        if (!rec) {
+            /* probe USE03: the type is named. Only INTEGER was measured. */
+            if (item->type && item->type->kind == TY_INTEGER && item->type->bits == 0 &&
+                !item->type->has_range)
+                diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_USING_NOT_RECORD,
+                        "MUST BE A RECORD OR RECORD POINTER \"INTEGER\"");
+            else {
+                p->failed = 0;
+                error_text(p, at, PLANC_D_NOT_SUPPORTED_YET,
+                           "USING with an item that is no record, no record pointer and "
+                           "no INTEGER: how PLANC-500 names its type in the warning is "
+                           "not measured");
+                p->res->diags[p->res->ndiags - 1].from_compiler = 0;
+                break;
+            }
+            value = node(p, N_NIL);
+            value->type = pt;
+        } else if (item->type->kind == TY_POINTER)
+            value = item;
+        else {
+            value = node(p, N_CALL);                  /* ADDR(item) */
+            value->sym = find_in(top->syms, "ADDR");
+            value->type = pt;
+            add(p, value, item);
+        }
+        store = node(p, N_STORE);
+        add(p, store, value);
+        add(p, store, target);
+        store->type = pt;
+        st = node(p, N_EXPR);
+        add(p, st, store);
+        add(p, n, st);
+
+        /* the names of the components, in a scope of their own */
+        push_scope(p);
+        scopes++;
+        for (f = rec ? rec->fields : NULL; f; f = f->next) {
+            fe_sym *y = new_sym(p, f->name, SY_USING, f->type);
+            y->using_ptr = tmp;
+            y->using_field = f;
+            y->next = p->sc->syms;
+            p->sc->syms = y;
+        }
+    } while (accept_punct(p, ','));
+
+    if (!p->failed) {
+        p->using_depth++;
+        body = parse_statements(p);
+        p->using_depth--;
+        add(p, n, body);
+        if (body->ivalue) {
+            p->failed = 0;
+            error_text(p, &p->t[body->tok], PLANC_D_NOT_SUPPORTED_YET,
+                       "a declaration inside USING (what PLANC-500 does with it is not "
+                       "measured)");
+            p->res->diags[p->res->ndiags - 1].from_compiler = 0;
+            p->failed = 0;
+        }
+        if (is_word(p, "ENDUSING"))
+            next(p);
+        else
+            diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_USING_NESTING,
+                    "ILLEGAL USING-ENDUSING NESTING");
+    }
+    while (scopes-- > 0)
+        pop_scope(p);
+    return n;
+}
+
 static fe_node *parse_statement(parser *p)
 {
     const planc_token *t = tk(p);
     fe_node *n;
 
+    if (is_word(p, "USING"))
+        return parse_using(p);
+    if (is_word(p, "ENDUSING")) {
+        /* an ENDUSING that ends no USING: a warning, and nothing else (probe USE04) */
+        diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_USING_NESTING,
+                "ILLEGAL USING-ENDUSING NESTING");
+        next(p);
+        return NULL;
+    }
     if (t->kind == PLANC_TOK_KEYWORD)
         switch ((planc_keyword)t->sub) {
         case PLANC_KW_IF:                             /* S-010: IF e THEN .. {ELSIF e THEN ..} [ELSE ..] ENDIF */
@@ -1959,6 +2148,27 @@ static fe_node *parse_statements(parser *p)
 
 static void parse_module(parser *p, fe_node *parent);
 
+/* After MISPLACED STATEMENT the real compiler still reads the statement as the expression
+ * it is, and says so when it stores nothing: at the outer level of a module, "abc" (a
+ * data-element) and "5" each get the warning after the error (probe MAC04), "2 =: a" and
+ * "INISTACK stack" get none (probes MAC19 line 8, LEX02). Called with the error already
+ * given, so nothing else is said about the statement. */
+static void misplaced_value(parser *p)
+{
+    const planc_token *first = tk(p);
+    fe_node *e;
+
+    if (first->kind != PLANC_TOK_IDENT && first->kind != PLANC_TOK_INT)
+        return;
+    e = parse_expr(p, 1);
+    if (!e || !is_eos(p))
+        return;
+    if (e->kind == N_STORE || e->kind == N_CHANGE || e->kind == N_CALL || e->kind == N_ERROR ||
+        (e->kind == N_UNARY && e->op != PLANC_OP_MINUS))
+        return;
+    diag_at(p, first, PLANC_SEV_WARNING, PLANC_D_NO_STORE, "EXPRESSION DOES NOT STORE A VALUE");
+}
+
 /* What may stand at the outer level of a module, and at file level before any module
  * (M-004, M-007, M-032). */
 static void parse_module_items(parser *p, fe_node *parent, int in_module)
@@ -2011,6 +2221,7 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             parse_decl_statement(p, parent);
         else {
             error_named(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT");
+            misplaced_value(p);
             skip_statement(p);
             continue;
         }

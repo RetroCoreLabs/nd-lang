@@ -1,0 +1,21 @@
+MODULE mac22
+INTEGER ARRAY : stack(0:300)
+INTEGER : a,b
+$IF 1 = 2 $THEN
+$MACRO m
+1 =: a
+$ENDMACRO
+$ELSE
+$MACRO m
+2 =: a
+$ENDMACRO
+$ENDIF
+PROGRAM : main
+INISTACK stack
+$IF 1 = 2 $THEN
+nomacro(1,2
+$ENDIF
+m; OUTPUT(1,'I8',a)
+5 =: b; m; OUTPUT(1,'I8',a+b)
+ENDROUTINE
+ENDMODULE

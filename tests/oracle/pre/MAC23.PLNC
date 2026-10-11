@@ -1,0 +1,12 @@
+MODULE mac23
+INTEGER ARRAY : stack(0:300)
+INTEGER : a,b
+$MACRO c1 (x)    % a comment after the parameters
+"x" =: a   % a comment in the body
+$ENDMACRO  % a comment after the end
+PROGRAM : main
+INISTACK stack
+c1(5)
+OUTPUT(1,'I8',a)
+ENDROUTINE
+ENDMODULE

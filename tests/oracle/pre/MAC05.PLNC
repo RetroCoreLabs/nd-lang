@@ -1,0 +1,15 @@
+MODULE mac05
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+$MACRO one (x)
+"x" =: a
+$ENDMACRO
+PROGRAM : main
+INISTACK stack
+one(1,2)
+one
+one()
+$ENDMACRO
+one(3)
+ENDROUTINE
+ENDMODULE

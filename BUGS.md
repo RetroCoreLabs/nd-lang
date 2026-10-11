@@ -6,8 +6,14 @@ affected name the entry.
 
 ## B1 - What the real compiler drops after a malformed token is not understood
 
-**Seen in:** message comparison for probes LEX02-05, LEX16, LEX25, LEX26, LEX31, LEX39, LEX47,
-PRE01, PRE02, PRE04 (`tests/oracle/TEXT-OPEN`).
+**Seen in:** message comparison for probes LEX04, LEX05, LEX16, LEX25, LEX26, LEX31, LEX39,
+LEX47, PRE01, PRE02, PRE04 (`tests/oracle/TEXT-OPEN`). LEX02 and LEX03 match word for word
+since a number is named `""` in a message (2026-10-12).
+
+A macro call that cannot be carried out (the wrong number of parameters, a parameter list
+that is not closed, too many calls inside each other) is turned into the same malformed
+token, so what follows such a call is open in the same way (probes MAC05, MAC14, MAC17,
+MAC18, MAC21 match as they stand).
 
 **What is right today:** the `ILLEGAL CHARACTER` message itself, its line, and that no second
 message is given for the same token.
@@ -37,7 +43,7 @@ settled it.
 ## B2 - Follow-on messages in a statement that already has an error
 
 **Seen in:** message comparison for probes DCL16, DCL20, DCL24, DCL26, DCL27, LEX40, LEX44,
-LEX54 (`tests/oracle/TEXT-OPEN`).
+LEX54, MAC01, MAC19 (`tests/oracle/TEXT-OPEN`).
 
 **What is right today:** whether the program is in error, and the line of the first error, for
 every probe.
@@ -51,6 +57,11 @@ alone). Single cases that are understood but not built:
 - in the declaration part of a routine, `unknown : ...` is read as a declaration with an unknown
   type (`NOT PREVIOUSLY DECLARED`, DCL24), after the first statement it is a syntax error (DCL16);
 - `a , b` at statement level gives one warning, not two (LEX44).
+- a declaration whose type word is followed by the end of the statement, and `: i,j` standing
+  alone: nine messages for the one line the manual's own macro example gives (MAC01);
+- `$MACRO m` when `m` is already a macro: the name on the command line is itself expanded
+  to `1 =: a`, and the real compiler then reports `MISPLACED STATEMENT ""` and warns that
+  the expression stores nothing - as if the text of the call had ended after the `1` (MAC19).
 
 **How to find the cause:** the same reading of the real compiler's parser as for B1, plus one
 probe per case.
@@ -183,50 +194,6 @@ without the line; CHATVT now assembles.
 **What stays open:** the fault is in the assembler (the pcc-nd500 repository), not found and not
 fixed. Why a capital `L` matters was not looked up (`l` is a register of the machine). Whoever
 writes assembly text by hand can still hit it.
-
-### C4 - One program of the corpus cannot be compiled for the ND-500: SPLITB
-
-**Seen in:** the unit test `corpus.compiles_and_assembles`
-(`tests/unit/test_corpus_compile.c`). It holds the corpus to "all 19 programs compile and
-`nd500-as` takes the text", has no list of programs that may fail, and is RED for this one
-program: 18 of 19 compile and assemble.
-
-**The program:** `tests/corpus/ndinsight/SPLITB.PLNC`, written for PLANC-100.
-
-```text
-26    IMPORT (BYTES : shrTxt)          no bounds
-52    shrTxt(i) =: oneCh(0)
-```
-
-**What the real PLANC-500 G compiler says about it** (run through the oracle harness as it
-is, and probe `tests/oracle/be/BE34.PLNC` for `BYTES` and for `INTEGER ARRAY`):
-
-```text
-     26  *** ERROR   - ARRAY BOUNDS MISSING "SHRTXT"
-     61 LINES COMPILED.       1 DIAGNOSTICS.
-```
-
-So for the ND-500 this program is in error; the real compiler makes no code for it, and
-there is no listing to read how an index on such an array would be worked out.
-
-**What ours does:** for the ND-500 as target machine the front end gives the same message
-word for word (BE34 is in `tests/oracle/MANIFEST`). With `--target 100`, the way the corpus
-is compiled, the front end gives no message - that PLANC-100 takes the import is known only
-from the program itself, it was not measured - and the compiler then refuses it:
-`not compiled yet: IMPORT of an array without bounds (PLANC-500 G: ARRAY BOUNDS MISSING)`.
-Nothing is guessed about where the elements lie.
-
-**Decision needed:** (a) the right result for SPLITB on the ND-500 is the error, and the
-corpus test should expect exactly that for this program; or (b) measure on PLANC-100 (the
-nd100x lane, PLAN.md phase 0) what an index on an imported array without bounds does - the
-exporting module SPLITA declares `shrTxt(0:15)`, so the program does not tell "lowest index
-0" from "the bounds of the exporter" - and compile that for the ND-500 too when the target
-machine is 100.
-
-**Closed with this entry's first form:** the other two programs, CHATMON and CHATSV, stored
-an array element into a one-byte BYTES (`inBuf(p + i) =: oneByte`). Measured in probe BE33:
-a single value stored into a whole BYTES data-element fills every element with its low byte
-(`BYn SFILL`); both programs compile and assemble now.
 
 ## ndlink - what the linker does not do
 

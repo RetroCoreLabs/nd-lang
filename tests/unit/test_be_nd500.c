@@ -1330,13 +1330,56 @@ static void t_arrays_and_records(void)
 }
 
 /* Whole probes through the real assembler. */
+/* USING (S-062..S-065; probes USE01, USE06). Every item has a pointer of its own in the
+ * frame, set once at the USING; a component is reached through it. The real compiler's
+ * listing for the first lines below (oracle-out/USE01/USE01.LIST):
+ *     W1 := <address of r1> / W1 =: B.24B / W MOVE 13B,IND(B.24B) / H MOVE 14B,W1.4B
+ * Ours has the same places (b.20 is B.24B) and loads the pointer for each component
+ * instead of remembering that W1 holds it. The second USING gets the next place, b.24
+ * (the real one: B.30B). */
+static void t_using(void)
+{
+    static const char src[] =
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\n"
+        "TYPE prec = RECORD\n  INTEGER : num\n  INTEGER2 : cnt\nENDRECORD\n"
+        "prec : r1\nprec POINTER : pp\n"
+        "PROGRAM : main\nINISTACK stack\n"
+        "USING r1\n11 =: num\n12 =: cnt\nENDUSING\n"
+        "USING pp\n31 =: num\nENDUSING\n"
+        "ENDROUTINE\nENDMODULE\n";
+    char *as = compile("using", src, strlen(src), 1);
+    static const char *const want[] = {
+        "        w1 := $d_R1\n"
+        "        w1 =: b.20\n"
+        "        w1 := $11\n"
+        "        r := b.20\n"
+        "        w1 =: r.0\n"
+        "        w1 := $12\n"
+        "        r := b.20\n"
+        "        h1 =: r.4\n",
+        "        w1 := d_PP\n"
+        "        w1 =: b.24\n"
+        "        w1 := $31\n"
+        "        r := b.24\n"
+        "        w1 =: r.0\n"
+    };
+    size_t i;
+    for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
+        if (!strstr(as, want[i])) {
+            printf("    USING: these lines are missing:\n%s    got:\n%s\n", want[i], as);
+            ptest_failed_checks++;
+        }
+    free(as);
+}
+
 static void t_probes_assemble(void)
 {
     static const char *const probes[] = {
         "lex/LEX22", "lex/LEX34", "lex/LEX42", "exp/EXP01", "exp/EXP10", "gen/GEN04",
         "be/BE01", "be/BE03", "be/BE05", "be/BE07", "be/BE09", "be/BE10", "be/BE11", "be/BE12",
         "be/BE13", "be/BE14", "be/BE19", "be/BE20", "be/BE21", "be/BE22", "be/BE23", "be/BE24",
-        "be/BE26", "be/BE27", "be/BE28", "be/BE33", "be/BE35", "gen/GEN22"
+        "be/BE26", "be/BE27", "be/BE28", "be/BE33", "be/BE35", "gen/GEN22",
+        "exp/USE01", "exp/USE02", "exp/USE06", "pre/MAC13", "pre/MAC16"
     };
     char path[1024], cmd[2400];
     size_t i;
@@ -1416,6 +1459,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.monitor_call", t_monitor_call },
     { "be_nd500.fill_bytes", t_fill_bytes },
     { "be_nd500.arrays_and_records", t_arrays_and_records },
+    { "be_nd500.using", t_using },
     { "be_nd500.probes_assemble_with_nd500_as", t_probes_assemble },
     { NULL, NULL }
 };

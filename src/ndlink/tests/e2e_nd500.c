@@ -100,6 +100,9 @@ static const program programs[] = {
     P("lex/LEX29"), P("lex/LEX30"), P("lex/LEX34"), P("lex/LEX35"), P("lex/LEX36"), P("lex/LEX37"), P("lex/LEX38"),
     P("lex/LEX42"), P("lex/LEX43"), P("lex/LEX45"), P("lex/LEX59"),
     P("pre/PRE03"), P("pre/PRE06"),
+    P("pre/MAC06"), P("pre/MAC07"), P("pre/MAC08"), P("pre/MAC13"), P("pre/MAC16"),
+    P("pre/MAC20"), P("pre/MAC22"), P("pre/MAC23"), P("pre/MAC26"),
+    P("exp/USE01"), P("exp/USE02"), P("exp/USE06"),
     P("traps/TRAP1"), P("traps/TRAP2"), P("traps/TRAP3"),
     { NULL, NULL, 0 }
 };

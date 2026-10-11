@@ -1,0 +1,27 @@
+MODULE mac08
+INTEGER ARRAY : stack(0:300)
+INTEGER : a,b
+$MACRO p (x,y)
+"x" + "y" =: a
+$ENDMACRO
+$MACRO q (x,z)
+"x" - "z" =: a
+$ENDMACRO
+$MACRO r (w,y)
+"w" * "y" =: a
+$ENDMACRO
+$MACRO s (b)
+"b" =: a
+$ENDMACRO
+PROGRAM : main
+INISTACK stack
+p(7,2)
+OUTPUT(1,'I8',a)
+q(7,2)
+OUTPUT(1,'I8',a)
+r(7,2)
+OUTPUT(1,'I8',a)
+s(9)
+OUTPUT(1,'I8',a)
+ENDROUTINE
+ENDMODULE

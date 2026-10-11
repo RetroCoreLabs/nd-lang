@@ -1,0 +1,12 @@
+MODULE mac11
+INTEGER ARRAY : stack(0:300)
+INTEGER : a,b
+$MACRO t1 (x,y)
+("x"+"y") =: a
+$ENDMACRO
+PROGRAM : main
+INISTACK stack
+t1(3,4)
+OUTPUT(1,'I8',a)
+ENDROUTINE
+ENDMODULE

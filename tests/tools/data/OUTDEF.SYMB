@@ -1,0 +1,3 @@
+ROUTINE VOID,VOID (INTEGER,BYTES,BYTES) : output(d,f,t)
+d =: a
+ENDROUTINE

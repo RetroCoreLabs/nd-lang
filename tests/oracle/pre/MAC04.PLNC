@@ -1,0 +1,24 @@
+MODULE mac04
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, abc
+$MACRO abc
+5
+$ENDMACRO
+$MACRO sel (n)
+$IF "n" = 1 $THEN
+11 =: a
+$ELSE
+22 =: a
+$ENDIF
+$ENDMACRO
+PROGRAM : main
+INISTACK stack
+sel(1)
+OUTPUT(1,'I8',a)
+sel(2)
+OUTPUT(1,'I8',a)
+OUTPUT(1,'A','abc')
+ABC =: a % abc in a comment
+OUTPUT(1,'I8',a)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,8 @@
+MODULE incmain
+$INCLUDE (lib)tdefs
+INTEGER ARRAY : stack(0:200)
+PROGRAM : main
+INISTACK stack
+1 =: fromdefs
+ENDROUTINE
+ENDMODULE

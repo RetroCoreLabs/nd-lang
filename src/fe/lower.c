@@ -3345,6 +3345,21 @@ static void lower_statement(lowerer *lw, const fe_node *n)
     case N_DECL:
         lower_local(lw, n);
         return;
+    case N_USING: {
+        /* USING ... ENDUSING (S-062..S-065; probes USE01, USE06). The parser has made it
+         * what the real compiler makes of it: for every item a hidden pointer in the
+         * frame - taken here, in the order the USINGs stand in the routine, after the
+         * declared data-elements, each with a place of its own (probe USE06: B.44B,
+         * B.50B, B.54B) - and one store of the record's address into it; then the
+         * statements, in which a component is pointer.component. */
+        uint32_t i;
+        for (i = 0; i < n->nkids; i++)
+            if (n->kids[i]->kind == N_BLOCK)
+                lower_block(lw, n->kids[i]);
+            else
+                lower_statement(lw, n->kids[i]);
+        return;
+    }
     case N_TYPEDEF: case N_CONSTDEF:
         return;
     case N_ROUTINE: {

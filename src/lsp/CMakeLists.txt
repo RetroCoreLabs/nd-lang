@@ -1,0 +1,32 @@
+# planc-lsp - the language server. Plain C99, nothing but the C library, the front end
+# library (through planc.h only) and the linter library. What it does: docs/tools/lsp-notes.md.
+
+# The JSON reader and writer and the growing text buffer. Used by the linter too.
+add_library(plancjson STATIC json.c)
+target_include_directories(plancjson PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+
+# Everything but main() is a library, so that the unit tests can call it.
+add_library(planclsp STATIC
+  frame.c
+  server.c
+)
+target_include_directories(planclsp PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(planclsp PUBLIC planclint plancjson)
+
+add_executable(planc-lsp main.c)
+target_link_libraries(planc-lsp PRIVATE planclsp)
+
+# Unit tests of the linter and the language server: one program, run by ctest.
+add_executable(tools_unit_tests
+  ${CMAKE_SOURCE_DIR}/tests/tools/test_main.c
+  ${CMAKE_SOURCE_DIR}/tests/tools/test_json.c
+  ${CMAKE_SOURCE_DIR}/tests/tools/test_lint.c
+  ${CMAKE_SOURCE_DIR}/tests/tools/test_frame.c
+  ${CMAKE_SOURCE_DIR}/tests/tools/test_lsp.c
+)
+target_link_libraries(tools_unit_tests PRIVATE planclsp)
+# Where the checked-in test programs are. Passed in by the build so that no path is
+# written into a source file.
+target_compile_definitions(tools_unit_tests PRIVATE
+  TOOLS_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/tests")
+add_test(NAME tools_unit COMMAND tools_unit_tests)

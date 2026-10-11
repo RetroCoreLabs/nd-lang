@@ -1,0 +1,11 @@
+MODULE mac07
+INTEGER ARRAY : stack(0:300)
+INTEGER : a,b
+$MACRO m2 (x)
+("x"+2) $ENDMACRO
+PROGRAM : main
+INISTACK stack
+m2(5) * 2 =: a
+OUTPUT(1,'I8',a)
+ENDROUTINE
+ENDMODULE

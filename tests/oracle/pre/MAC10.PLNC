@@ -1,0 +1,20 @@
+MODULE mac10
+INTEGER ARRAY : stack(0:300)
+INTEGER : a,b
+$MACRO none
+1 =: a
+$ENDMACRO
+$MACRO one (x)
+2"x" =: b
+$ENDMACRO
+PROGRAM : main
+INISTACK stack
+none
+OUTPUT(1,'I8',a)
+none()
+one()
+OUTPUT(1,'I8',b)
+$ENDMACRO
+OUTPUT(1,'I8',b)
+ENDROUTINE
+ENDMODULE

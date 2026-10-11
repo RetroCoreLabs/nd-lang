@@ -517,12 +517,26 @@ static void t_blank_splits_a_run(void)      /* LEX40: "= :" */
 
 static void t_solo_characters(void)         /* LEX54: ".." is two ".", ",," two "," */
 {
-    lexed l = lex("a..b,,c((d))@\"");
-    CHECK_STR(shape(&l), "ippippippipppp.");
+    lexed l = lex("a..b,,c((d))@");
+    CHECK_STR(shape(&l), "ippippippippp.");
     CHECK_INT(l.tok[1].sub, '.');
     CHECK_INT(l.tok[4].sub, ',');
     CHECK_INT(l.tok[12].sub, '@');
-    CHECK_INT(l.tok[13].sub, '"');
+    done(&l);
+}
+
+/* The double quote is an operator character: it joins a run. MAC11: the text 3+"Y" is
+ * reported as ILLEGAL SYNTAX "+"" - the '+' and the quote are one token. MAC12: a quote
+ * alone is the token """. */
+static void t_double_quote_joins_a_run(void)
+{
+    lexed l = lex("3+\"y\" \" =: a");
+    CHECK_STR(shape(&l), "noioooi.");
+    CHECK_STR(l.tok[1].text, "+\"");
+    CHECK_INT(l.tok[1].sub, PLANC_OP_UNKNOWN);
+    CHECK_STR(l.tok[3].text, "\"");
+    CHECK_STR(l.tok[4].text, "\"");
+    CHECK_INT(l.tok[5].sub, PLANC_OP_STORE);
     done(&l);
 }
 
@@ -629,6 +643,7 @@ const ptest_case lexer_cases[] = {
     { "lexer.no_blanks_needed", t_no_blanks_needed },
     { "lexer.blank_splits_a_run", t_blank_splits_a_run },
     { "lexer.solo_characters", t_solo_characters },
+    { "lexer.double_quote_joins_a_run", t_double_quote_joins_a_run },
     { "lexer.predeclaration_mark", t_predeclaration_mark },
     { "lexer.positions", t_positions },
     { "lexer.empty_source", t_empty_source },

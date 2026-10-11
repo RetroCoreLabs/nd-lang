@@ -1,0 +1,743 @@
+/*
+ * macros.inc - $MACRO ... $ENDMACRO and the calls of macros. Part of parse.c (included
+ * there after directives.inc); kept in a file of its own only for size.
+ *
+ * The manual gives one page (RM 10790-10850, rules C-016 to C-024 of
+ * docs/spec/routines-modules-commands.md). Everything below that the page does not say
+ * was measured on the real PLANC-500 G with the probes tests/oracle/pre/MACnn.PLNC and is
+ * written down in docs/measurements/macros-using-2026-10-12.md section 1 ("M 1.n" below).
+ *
+ * WHERE EXPANSION HAPPENS, AND WHY
+ *
+ * The real compiler replaces a call by text while it reads the source: the parameters
+ * "INTEGER" and "2" make the one word INTEGER2 (probe MAC20), a call may stand anywhere
+ * in a statement (probe MAC06), and the text of a call is read again from its first
+ * character, so a call inside it is carried out too (probes MAC13, MAC16). That is the
+ * level of the character reader.
+ *
+ * But whether a name IS a macro is a question for the symbol table: a macro cannot have the
+ * name of a data-element (probe MAC04), and a macro defined inside a routine is gone after
+ * its ENDROUTINE (probe MAC15). And a definition or a call inside text that $IF skips is
+ * not there at all (probe MAC22) - $IF is worked out by the parser, because its test may
+ * use names the program declares.
+ *
+ * Our lexer runs over a whole file before the parser starts, so it cannot know either
+ * thing. Therefore the parser does it, at the one place where it takes the next token
+ * (tk() in parse.c):
+ *
+ *   - the text of a macro body and the parameters of a call are taken from the SOURCE
+ *     TEXT, by the offsets of the tokens around them - never from tokens;
+ *   - the text of the call is built, given to the lexer as a source of its own, and the
+ *     tokens that come back take the place of the tokens of the call.
+ *
+ * The end of that text is a token boundary in the real compiler as well: a call that
+ * gives INTEGER, followed directly by 2 in the source, is INTEGER and then 2 (probe
+ * MAC20). So nothing is lost by working on the token list.
+ *
+ * Each such text is entered in res->files like an included file (a token's `file` and
+ * `offset` say where in it the token is; that is how the parameters of a call inside the
+ * text are found), but it is not a file: its tokens and messages carry the line of the
+ * call (probe MAC03), and p->file_depth says how many calls deep it is.
+ */
+
+/* The real compiler carries out 15 calls inside each other and refuses the 16th (probe
+ * MAC21: the body was read 15 times). The message speaks of includes as well; how an
+ * $INCLUDE counts towards the 15 is not measured, and it is not counted here. */
+#define MACRO_MAX_DEPTH 15
+
+/* A formal parameter is one byte of the body (fe_macro), so there cannot be more. */
+#define MACRO_MAX_FORMALS 100
+
+/* A byte of the text of file `file`, without its parity bit; -1 after the end. */
+static int text_at(parser *p, int file, uint32_t pos)
+{
+    const planc_source *s = p->res->files[file];
+    return pos < s->len ? (unsigned char)s->text[pos] & 0x7F : -1;
+}
+
+static int is_line_end(int c) { return c == '\r' || c == '\n'; }
+
+static int is_name_char(int c)
+{
+    return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') ||
+           c == '_';
+}
+
+static int is_name_start(int c) { return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z'); }
+
+/* Names are compared in upper case (RM 3354). */
+static int fold_upper(int c) { return (c >= 'a' && c <= 'z') ? c - 0x20 : c; }
+
+/* Is `c` a character that the lexer puts into a run of operator characters? The same rule
+ * as is_run_char() in lexer.c; needed here to know whether a double quote in a macro body
+ * starts a parameter or goes on a run (M 1.6). */
+static int is_operator_char(int c)
+{
+    if (c <= ' ' || c >= 0x7F || is_name_char(c))
+        return 0;
+    return !(c == '(' || c == ')' || c == ',' || c == '.' || c == ';' || c == '\'' ||
+             c == '#' || c == '$' || c == '@');
+}
+
+static int file_depth(parser *p, int file)
+{
+    return (size_t)file < p->nfile_depth ? p->file_depth[file] : 0;
+}
+
+static void set_file_depth(parser *p, int file, int depth)
+{
+    if ((size_t)file >= p->nfile_depth) {
+        size_t n = p->nfile_depth ? p->nfile_depth * 2 : 64;
+        unsigned char *d;
+        while (n <= (size_t)file)
+            n *= 2;
+        d = fe_alloc(p->res, n);
+        memset(d, 0, n);
+        if (p->nfile_depth)
+            memcpy(d, p->file_depth, p->nfile_depth);
+        p->file_depth = d;
+        p->nfile_depth = n;
+    }
+    p->file_depth[file] = (unsigned char)depth;
+}
+
+/* Puts the `nins` tokens of `ins` in the place of the tokens [from, to) of the list.
+ *
+ * Only tokens at or after the parser's place are ever replaced, so the token numbers that
+ * syntax-tree nodes hold (fe_node.tok) stay right. The list is changed where it lies when
+ * there is room; when it has to grow, the old one is kept until planc_free, because
+ * callers hold pointers to tokens they have already passed. */
+static void replace_tokens(parser *p, size_t from, size_t to, const planc_token *ins,
+                           size_t nins)
+{
+    planc_result *res = p->res;
+    size_t nold = res->ntokens, nnew = nold - (to - from) + nins;
+
+    if (nnew > res->captokens) {
+        size_t cap = nnew + nnew / 2 + 64;
+        planc_token *all = malloc(cap * sizeof *all);
+        if (!all) {
+            fputs("libplancfe: out of memory\n", stderr);
+            abort();
+        }
+        memcpy(all, res->tokens, from * sizeof *all);
+        memcpy(all + from + nins, res->tokens + to, (nold - to) * sizeof *all);
+        fe_keep(res, res->tokens);
+        res->tokens = all;
+        res->captokens = cap;
+    } else
+        memmove(res->tokens + from + nins, res->tokens + to, (nold - to) * sizeof *res->tokens);
+    if (nins)
+        memcpy(res->tokens + from, ins, nins * sizeof *ins);
+    res->ntokens = nnew;
+    p->t = res->tokens;
+    p->n = nnew;
+    p->not_macro = 0;
+}
+
+/* Makes tokens of `text`, which stands at the token `at` (a macro call, or a $MACRO line
+ * that is compiled as PLANC text). The text becomes a source of its own, `depth` calls
+ * deep. Returns the tokens without the end-of-file token, to be freed by the caller. */
+static planc_token *lex_text(parser *p, const char *text, size_t len, const planc_token *at,
+                             int depth, size_t *count)
+{
+    planc_result *res = p->res;
+    planc_token *old = res->tokens, *made, position = *at;
+    size_t nold = res->ntokens, capold = res->captokens;
+    planc_source *src = planc_source_from_buffer(res->files[at->file]->name, text, len);
+    int file = fe_add_file(res, src);
+
+    set_file_depth(p, file, depth);
+    res->tokens = NULL;
+    res->ntokens = res->captokens = 0;
+    fe_lex_expansion(res, src, file, &position);
+    made = res->tokens;
+    *count = res->ntokens - 1;
+    res->tokens = old;
+    res->ntokens = nold;
+    res->captokens = capold;
+    return made;
+}
+
+/* A message of the real compiler that does not depend on what the parser thinks of the
+ * statement around it: the real compiler gives these while it reads the source. */
+static void macro_diag(parser *p, const planc_token *at, planc_severity sev, planc_diag_id id,
+                       const char *text)
+{
+    diag_at(p, at, sev, id, text);
+}
+
+/* A situation in a macro that was not measured on the real compiler. It is an error of
+ * ours, never a guess at what the real one would do. */
+static void macro_not_measured(parser *p, const planc_token *at, const char *what)
+{
+    char buf[240];
+    snprintf(buf, sizeof buf, "macro: %s (what PLANC-500 does here is not measured)", what);
+    fe_diag(p->res, PLANC_SEV_ERROR, PLANC_D_NOT_SUPPORTED_YET, 0, at, buf);
+    p->res->diags[p->res->ndiags - 1].routine = p->res->routine;
+}
+
+/* A call that cannot be carried out. What the real compiler compiles in its place is
+ * something it reports as ILLEGAL CHARACTER (probes MAC05, MAC14, MAC17, MAC18, MAC21), so
+ * the call becomes what the lexer makes of a malformed token: one error token that takes
+ * the rest of its line with it, line end included (lexer.c, illegal_character). `say` is 0
+ * when no ILLEGAL CHARACTER was measured for the case. */
+static void bad_call(parser *p, size_t at, int say)
+{
+    planc_token err = p->t[at];
+    size_t j = at;
+    int file = err.file;
+
+    while (p->t[j].kind != PLANC_TOK_EOF && p->t[j].file == file &&
+           !(p->t[j].kind == PLANC_TOK_EOS && p->t[j].sub == '\n'))
+        j++;
+    if (p->t[j].kind == PLANC_TOK_EOS && p->t[j].file == file)
+        j++;
+    /* what the lexer said about the text that is dropped */
+    if (j > at + 1)
+        drop_diagnostics(p, file, p->t[at + 1].offset,
+                         p->t[j - 1].offset + p->t[j - 1].length + 1);
+    err.kind = PLANC_TOK_ERROR;
+    err.sub = PLANC_D_ILLEGAL_CHARACTER;
+    replace_tokens(p, at, j, &err, 1);
+    if (say)
+        macro_diag(p, &p->t[at], PLANC_SEV_ERROR, PLANC_D_ILLEGAL_CHARACTER,
+                   "ILLEGAL CHARACTER");
+}
+
+/* ---- the call ---------------------------------------------------------------------- */
+
+typedef struct {
+    uint32_t start, len;       /* in the text of the file the call stands in */
+} macro_actual;
+
+/* Reads the actual parameters from the source text, starting after the '('. RM 10834: a
+ * parameter is any text without ',' ')' and '"'; one that needs a comma or a right
+ * parenthesis stands between double quotes. Measured (M 1.4): blanks are part of the
+ * parameter, letters keep their case, and "()" is one empty parameter.
+ * Returns the number of parameters and sets *end to the offset after the ')'; -1: the list
+ * is not closed on its line; -2: a case that is not measured (*why says which). */
+static int read_actuals(parser *p, int file, uint32_t pos, macro_actual *act, uint32_t *end,
+                        const char **why)
+{
+    int n = 0;
+
+    for (;;) {
+        uint32_t start = pos;
+        int c = text_at(p, file, pos);
+
+        if (c == '"') {
+            start = ++pos;
+            while ((c = text_at(p, file, pos)) >= 0 && c != '"' && !is_line_end(c))
+                pos++;
+            if (c != '"') {
+                *why = "a parameter in double quotes that is not closed on its line";
+                return -2;
+            }
+            if (n < MACRO_MAX_FORMALS) {
+                act[n].start = start;
+                act[n].len = pos - start;
+            }
+            c = text_at(p, file, ++pos);
+            if (c != ',' && c != ')') {
+                *why = "text after a parameter in double quotes";
+                return -2;
+            }
+        } else {
+            uint32_t last = pos;       /* after the last character that is not a blank */
+            while ((c = text_at(p, file, pos)) >= 0 && c != ',' && c != ')' && c != '"' &&
+                   !is_line_end(c)) {
+                pos++;
+                if (c != ' ' && c != '\t')
+                    last = pos;
+            }
+            if (c == '"') {
+                *why = "a double quote inside a parameter";
+                return -2;
+            }
+            if (c < 0 || is_line_end(c)) {
+                if (last > start && text_at(p, file, last - 1) == '&') {
+                    *why = "a parameter list that goes on after '&'";
+                    return -2;
+                }
+                return -1;
+            }
+            if (n < MACRO_MAX_FORMALS) {
+                act[n].start = start;
+                act[n].len = pos - start;
+            }
+        }
+        n++;
+        pos++;                         /* the ',' or the ')' */
+        if (c == ')')
+            break;
+    }
+    *end = pos;
+    return n;
+}
+
+/* The parser is at a name. If the name is a macro, the call is replaced by the tokens of
+ * its text (or by an error token) and 1 is returned: the parser looks again. */
+static int expand_macro(parser *p)
+{
+    size_t at = p->i, last = at + 1, nmade = 0;
+    planc_token call = p->t[at];
+    fe_sym *y;
+    fe_macro *m;
+    macro_actual act[MACRO_MAX_FORMALS];
+    uint32_t end = call.offset + call.length, i;
+    int file = call.file, depth, nact = 0;
+    planc_token *made;
+    fe_buf text;
+
+    if (p->not_macro == at + 1)
+        return 0;
+    y = lookup(p, call.text);
+    if (!y || y->kind != SY_MACRO) {
+        p->not_macro = at + 1;
+        return 0;
+    }
+    m = y->macro;
+
+    depth = file_depth(p, file) + 1;
+    if (depth > MACRO_MAX_DEPTH) {                        /* probe MAC21 */
+        macro_diag(p, &call, PLANC_SEV_ERROR, PLANC_D_TOO_MANY_NESTED,
+                   "TOO MANY NESTED INCLUDES, MACRO/INLINE EXPANSIONS");
+        bad_call(p, at, 1);
+        return 1;
+    }
+    if (p->res->nfiles >= 60000) {     /* a token names its file in 16 bits */
+        macro_not_measured(p, &call, "more than 60000 macro calls in one compilation");
+        bad_call(p, at, 0);
+        return 1;
+    }
+
+    if (m->nformals > 0) {
+        /* A macro with parameters is called with a '(' after the name; blanks may stand
+         * between (probe MAC01, "show (i)"). A macro without parameters takes none: a
+         * "()" after it stays in the source (probe MAC10). */
+        const char *why = NULL;
+        size_t j = at + 1;
+        while (p->t[j].kind == PLANC_TOK_COMMENT)
+            j++;
+        if (p->t[j].file != file) {
+            macro_not_measured(p, &call, "a call at the end of the text of another call, "
+                                         "without its parameters");
+            bad_call(p, at, 0);
+            return 1;
+        }
+        if (!(p->t[j].kind == PLANC_TOK_PUNCT && p->t[j].sub == '(')) {
+            /* probe MAC05: this message, and then the real compiler never finishes */
+            char buf[200];
+            snprintf(buf, sizeof buf, "EXPECTS \"(\" ILLEGAL SYNTAX \"%.100s\"",
+                     tok_name(&p->t[j]));
+            bad_call(p, at, 0);
+            macro_diag(p, &p->t[at], PLANC_SEV_ERROR, PLANC_D_EXPECTS, buf);
+            return 1;
+        }
+        nact = read_actuals(p, file, p->t[j].offset + 1, act, &end, &why);
+        if (nact == -2) {
+            macro_not_measured(p, &call, why);
+            bad_call(p, at, 0);
+            return 1;
+        }
+        if (nact == -1) {
+            /* the list does not end on its line: probe MAC14 */
+            bad_call(p, at, 1);
+            return 1;
+        }
+        if (nact != m->nformals) {
+            /* Too few or too many (probes MAC05, MAC17, MAC18): the warning, and then the
+             * real compiler compiles the body with something in the place of a parameter
+             * that it reports as ILLEGAL CHARACTER. Which parameter that is depends on
+             * the numbers in a way that was not worked out (M 1.5), so the body is not
+             * compiled here at all. */
+            macro_diag(p, &call, PLANC_SEV_WARNING, PLANC_D_INVALID_PARAMETER_LIST,
+                       "INVALID PARAMETER LIST");
+            bad_call(p, at, 1);
+            return 1;
+        }
+        /* the tokens the lexer made of the call */
+        last = j;
+        while (p->t[last].kind != PLANC_TOK_EOF && p->t[last].file == file &&
+               p->t[last].offset < end) {
+            if (p->t[last].offset + p->t[last].length > end) {
+                /* a string or a comment that starts inside the parameters and ends after
+                 * them: the lexer read the rest of the line differently from what a
+                 * parameter list means */
+                macro_not_measured(p, &call, "an apostrophe or a '%' in the parameters "
+                                             "that takes text after the call with it");
+                bad_call(p, at, 0);
+                return 1;
+            }
+            last++;
+        }
+        /* what the lexer said about the parameters as if they were PLANC text */
+        drop_diagnostics(p, file, call.offset + call.length, end);
+    }
+
+    /* the text: the body, with every reference replaced by its parameter as written */
+    fe_buf_init(&text);
+    for (i = 0; i < m->body_len; i++) {
+        unsigned char c = (unsigned char)m->body[i];
+        if (c & 0x80) {
+            const macro_actual *a = &act[c & 0x7F];
+            uint32_t q;
+            for (q = 0; q < a->len; q++)
+                fe_buf_put(&text, text_at(p, file, a->start + q));
+        } else
+            fe_buf_put(&text, c);
+    }
+    made = lex_text(p, text.p ? text.p : "", text.n, &call, depth, &nmade);
+    fe_buf_free(&text);
+    replace_tokens(p, at, last, made, nmade);
+    free(made);
+    return 1;
+}
+
+/* ---- the definition ---------------------------------------------------------------- */
+
+/* A place in the body of a macro, as a token to hang a message on: the line is counted
+ * from the $MACRO line (probes MAC11, MAC12: the warnings carry the line of the body
+ * line). */
+static planc_token body_place(const planc_token *cmd, uint32_t pos, uint32_t lines_down)
+{
+    planc_token t = *cmd;
+    t.offset = pos;
+    t.length = 1;
+    t.line = cmd->line + lines_down;
+    t.global_line = cmd->global_line + lines_down;
+    t.column = 1;
+    return t;
+}
+
+/* Copies the body [from, to) of file `file` into `out`, with every parameter reference
+ * "name" turned into one byte (0x80 + the number of the formal).
+ *
+ * What a double quote in a body does, measured (M 1.6):
+ *   - "x" with x a formal                  the parameter (probe MAC01)
+ *   - directly after an operator character  it goes on that run of operator characters
+ *     and is plain text: in ("x"+"y") the second quote of the +" is no reference, the
+ *     body keeps +"Y" as written (probe MAC11)
+ *   - "q" with q no formal                  warning ILLEGAL FORMAL PARAMETER IN MACRO, and
+ *     one quote is left in the body (probe MAC12)
+ *   - " followed by ')' and no closing "    that warning and then ILLEGAL PARAMETER
+ *     REFERENCE IN MACRO BODY; the quote is left, the ')' is gone (probe MAC11)
+ * A quote in any other place - in a string, in a comment, after '#', before a blank or a
+ * number - was not measured and is refused. Returns 0 if something was refused. */
+static int copy_body(parser *p, const planc_token *cmd, int file, uint32_t from, uint32_t to,
+                     char (*formal)[PLANC_IDENT_SIGNIFICANT + 1], int nformals, fe_buf *out)
+{
+    enum { TEXT, STRING, COMMENT, STRING_COMMENT } where = TEXT;
+    uint32_t pos = from, lines = 1;
+    int after_operator = 0, ok = 1;
+
+    while (pos < to) {
+        int c = text_at(p, file, pos);
+
+        if (is_line_end(c)) {
+            fe_buf_put(out, c);
+            pos++;
+            if (c == '\r' && pos < to && text_at(p, file, pos) == '\n') {
+                fe_buf_put(out, '\n');
+                pos++;
+            }
+            lines++;
+            /* a comment ends with its line; a string does not (probe LEX19) */
+            where = where == COMMENT ? TEXT : where == STRING_COMMENT ? STRING : where;
+            after_operator = 0;
+            continue;
+        }
+        if (c == '"' && where == TEXT && !after_operator) {
+            planc_token here = body_place(cmd, pos, lines);
+            uint32_t q = pos + 1;
+            int which = -1, next_c = text_at(p, file, q);
+
+            if (q < to && is_name_start(next_c)) {
+                char key[PLANC_IDENT_SIGNIFICANT + 1];
+                size_t n = 0;
+                int f;
+                while (q < to && is_name_char(text_at(p, file, q))) {
+                    if (n < PLANC_IDENT_SIGNIFICANT)
+                        key[n++] = (char)fold_upper(text_at(p, file, q));
+                    q++;
+                }
+                key[n] = 0;
+                for (f = 0; f < nformals; f++)
+                    if (strcmp(formal[f], key) == 0)
+                        which = f;
+            } else if (q < to && (next_c == '(' || next_c == ')' || next_c == ',' ||
+                                  next_c == '.' || next_c == ';')) {
+                q++;                              /* probe MAC11: the character is lost */
+            } else {
+                macro_not_measured(p, &here, "a double quote in a macro body that is not "
+                                             "followed by a name");
+                fe_buf_put(out, c);
+                pos++;
+                ok = 0;
+                continue;
+            }
+            if (which >= 0)
+                fe_buf_put(out, 0x80 | which);
+            else {
+                macro_diag(p, &here, PLANC_SEV_WARNING, PLANC_D_MACRO_FORMAL,
+                           "ILLEGAL FORMAL PARAMETER IN MACRO");
+                fe_buf_put(out, '"');
+            }
+            if (q < to && text_at(p, file, q) == '"')
+                q++;
+            else
+                macro_diag(p, &here, PLANC_SEV_WARNING, PLANC_D_MACRO_REFERENCE,
+                           "ILLEGAL PARAMETER REFERENCE IN MACRO BODY");
+            pos = q;
+            after_operator = 0;
+            continue;
+        }
+        if (c == '"' && where != TEXT) {
+            planc_token here = body_place(cmd, pos, lines);
+            macro_not_measured(p, &here, "a double quote in a string or a comment of a "
+                                         "macro body");
+            ok = 0;
+        }
+        fe_buf_put(out, c);
+        pos++;
+        switch (where) {
+        case TEXT:
+            if (c == '\'') {
+                where = STRING;
+                after_operator = 0;
+            } else if (c == '%' || c == '&') {
+                /* doubled: one literal character, which the lexer puts into a run of
+                 * operator characters (lexer.c, C_LIT) */
+                if (pos < to && text_at(p, file, pos) == c) {
+                    fe_buf_put(out, c);
+                    pos++;
+                    after_operator = 1;
+                } else {
+                    if (c == '%')
+                        where = COMMENT;
+                    after_operator = 0;
+                }
+            } else if (c == '#') {
+                /* the next character is taken as it is (RM 3754) */
+                if (pos < to && !is_line_end(text_at(p, file, pos))) {
+                    if (text_at(p, file, pos) == '"') {
+                        planc_token here = body_place(cmd, pos, lines);
+                        macro_not_measured(p, &here, "#\" in a macro body");
+                        ok = 0;
+                    }
+                    fe_buf_put(out, text_at(p, file, pos));
+                    pos++;
+                }
+                after_operator = 0;
+            } else
+                after_operator = is_operator_char(c);
+            break;
+        case STRING:
+            if (c == '\'') {
+                if (pos < to && text_at(p, file, pos) == '\'') {
+                    fe_buf_put(out, '\'');
+                    pos++;
+                } else
+                    where = TEXT;
+            } else if (c == '%') {
+                /* '%' is a comment inside a string too, '%%' one percent (probe LEX20) */
+                if (pos < to && text_at(p, file, pos) == '%') {
+                    fe_buf_put(out, '%');
+                    pos++;
+                } else
+                    where = STRING_COMMENT;
+            }
+            break;
+        default:
+            break;
+        }
+    }
+    return ok;
+}
+
+/* $MACRO name [(formal {, formal})] / body / $ENDMACRO. The parser is at the $MACRO. */
+static void define_macro(parser *p)
+{
+    size_t at = p->i, j;
+    planc_token cmd = p->t[at];
+    const char *s = cmd.text;
+    char name[64], formal[MACRO_MAX_FORMALS][PLANC_IDENT_SIGNIFICANT + 1];
+    size_t n = 0;
+    int nformals = 0, file = cmd.file, g;
+    const char *why = NULL;
+    uint32_t from, to;
+    fe_sym *old, *y;
+    fe_macro *m;
+    fe_buf body;
+    scope *top;
+
+    /* Inside the text of a call: the real compiler stops reading that text (probe MAC09:
+     * a definition cannot hold another one - the first $ENDMACRO ends the outer one - so
+     * the inner $MACRO is met only when the outer macro is called). */
+    if (file_depth(p, file) > 0) {
+        macro_diag(p, &cmd, PLANC_SEV_ERROR, PLANC_D_MACRO_NESTED_DEFINITION,
+                   "ILLEGAL NESTED MACRO DEFINITION");
+        j = at;
+        while (p->t[j].kind != PLANC_TOK_EOF && p->t[j].file == file)
+            j++;
+        p->i = j;
+        return;
+    }
+
+    /* the end of the body: the first $ENDMACRO (probe MAC09) */
+    j = at + 1;
+    while (p->t[j].kind != PLANC_TOK_EOF &&
+           !(p->t[j].kind == PLANC_TOK_DIRECTIVE && p->t[j].sub == PLANC_CMD_ENDMACRO &&
+             p->t[j].file == file))
+        j++;
+
+    /* the command line: a name, and the formal parameters in parentheses */
+    if (is_name_start(*s)) {
+        while (is_name_char(*s)) {
+            if (n < sizeof name - 1)
+                name[n++] = (char)fold_upper(*s);
+            s++;
+        }
+    } else
+        why = "$MACRO without a name";
+    name[n] = 0;
+    while (*s == ' ' || *s == '\t')
+        s++;
+    if (!why && *s == '(') {
+        s++;
+        for (;;) {
+            size_t k = 0;
+            while (*s == ' ' || *s == '\t')
+                s++;
+            if (!is_name_start(*s)) {
+                why = "a formal parameter that is not a name";
+                break;
+            }
+            if (nformals == MACRO_MAX_FORMALS) {
+                why = "more than 100 formal parameters";
+                break;
+            }
+            while (is_name_char(*s)) {
+                if (k < PLANC_IDENT_SIGNIFICANT)
+                    formal[nformals][k++] = (char)fold_upper(*s);
+                s++;
+            }
+            formal[nformals][k] = 0;
+            for (g = 0; g < nformals; g++)
+                if (strcmp(formal[g], formal[nformals]) == 0)
+                    why = "two formal parameters with the same name";
+            nformals++;
+            while (*s == ' ' || *s == '\t')
+                s++;
+            if (*s == ',') {
+                s++;
+                continue;
+            }
+            if (*s == ')')
+                s++;
+            else if (!why)
+                why = "a list of formal parameters that is not closed";
+            break;
+        }
+        while (*s == ' ' || *s == '\t')
+            s++;
+    }
+    /* a comment may follow (probe MAC23) */
+    if (!why && *s && !(s[0] == '%' && s[1] != '%'))
+        why = "text after the name and the parameters on the $MACRO line";
+    if (!why && p->t[j].kind == PLANC_TOK_EOF)
+        why = "$MACRO without $ENDMACRO";
+    if (why) {
+        macro_not_measured(p, &cmd, why);
+        p->i = p->t[j].kind == PLANC_TOK_EOF ? j : j + 1;
+        return;
+    }
+
+    /* A macro shares its names with everything else. If the name is taken, the real
+     * compiler gives the error and then compiles the rest of the line, the body and the
+     * $ENDMACRO as the source text they are (probes MAC04, MAC19). */
+    old = find_in(p->sc->syms, name);
+    if (!old) {
+        top = p->sc;
+        while (top->up)
+            top = top->up;
+        old = find_in(top->syms, name);
+    }
+    if (old) {
+        char buf[120];
+        planc_token *made;
+        size_t nmade = 0;
+        snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"", old->key);
+        macro_diag(p, &cmd, PLANC_SEV_ERROR, PLANC_D_ALREADY_DECLARED, buf);
+        /* The command token stays in the list, in front of the tokens of its line: the
+         * messages are put in the order of the token list, and this one comes first. */
+        made = lex_text(p, cmd.text, strlen(cmd.text), &cmd, 0, &nmade);
+        replace_tokens(p, at + 1, at + 1, made, nmade);
+        free(made);
+        p->i = at + 1;
+        return;
+    }
+
+    /* the body: from the line after $MACRO up to the $ENDMACRO, which may stand on the
+     * last line of the body (probe MAC07) */
+    from = cmd.offset + cmd.length;
+    if (text_at(p, file, from) == '\r')
+        from++;
+    if (text_at(p, file, from) == '\n')
+        from++;
+    to = p->t[j].offset;
+    if (to < from)
+        to = from;
+    /* An operator character that touches the $ENDMACRO - on the same line, or on the line
+     * before with '&' after it: the real compiler does not find the end of the definition
+     * and never finishes (probe MAC24, a body that is "-&"). Refused. */
+    {
+        uint32_t q = to;
+        if (q > from && text_at(p, file, q - 1) == '\n')
+            q--;
+        if (q > from && text_at(p, file, q - 1) == '\r')
+            q--;
+        if (q < to) {                          /* a line end: only '&' joins the lines */
+            while (q > from && (text_at(p, file, q - 1) == ' ' ||
+                                text_at(p, file, q - 1) == '\t'))
+                q--;
+            q = (q > from && text_at(p, file, q - 1) == '&' &&
+                 !(q - 1 > from && text_at(p, file, q - 2) == '&')) ? q - 1 : from;
+        }
+        if (q > from && is_operator_char(text_at(p, file, q - 1)) &&
+            text_at(p, file, q - 1) != '"') {
+            fe_diag(p->res, PLANC_SEV_ERROR, PLANC_D_NOT_SUPPORTED_YET, 0, &cmd,
+                    "macro: an operator character directly in front of $ENDMACRO "
+                    "(PLANC-500 never finishes on this)");
+            p->res->diags[p->res->ndiags - 1].routine = p->res->routine;
+            p->i = j + 1;
+            return;
+        }
+    }
+    fe_buf_init(&body);
+    drop_diagnostics(p, file, from, to);       /* the lexer read the body as PLANC text */
+    copy_body(p, &cmd, file, from, to, formal, nformals, &body);
+
+    m = fe_alloc(p->res, sizeof *m);
+    m->nformals = nformals;
+    m->body = fe_strndup(p->res, body.p ? body.p : "", body.n);
+    m->body_len = body.n;
+    fe_buf_free(&body);
+    y = new_sym(p, fe_strndup(p->res, name, n), SY_MACRO, NULL);
+    y->macro = m;
+    y->next = p->sc->syms;
+    p->sc->syms = y;
+    p->nmacros++;
+    p->not_macro = 0;
+    p->i = j + 1;
+}
+
+/* A $ENDMACRO that ends no definition (probes MAC04, MAC10). The manual prints the
+ * message with a '$' in it (RM 11469); the real compiler has none. */
+static void misplaced_endmacro(parser *p)
+{
+    macro_diag(p, tk(p), PLANC_SEV_ERROR, PLANC_D_MISPLACED_ENDMACRO,
+               "MISPLACED ENDMACRO COMMAND");
+    next(p);
+}

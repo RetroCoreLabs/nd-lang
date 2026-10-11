@@ -167,6 +167,16 @@ typedef enum {
     PLANC_D_INVALID_MON_NAME,        /* "INVALID MONITOR CALL NAME" */
     PLANC_D_ARRAY_BOUNDS_MISSING,    /* "ARRAY BOUNDS MISSING \"<name>\"": an array in IMPORT
                                         without bounds (probe BE34) */
+    /* macros: docs/measurements/macros-using-2026-10-12.md section 1 */
+    PLANC_D_MACRO_FORMAL,            /* warning "ILLEGAL FORMAL PARAMETER IN MACRO" */
+    PLANC_D_MACRO_REFERENCE,         /* warning "ILLEGAL PARAMETER REFERENCE IN MACRO BODY" */
+    PLANC_D_MACRO_NESTED_DEFINITION, /* "ILLEGAL NESTED MACRO DEFINITION" */
+    PLANC_D_INVALID_PARAMETER_LIST,  /* warning "INVALID PARAMETER LIST" */
+    PLANC_D_MISPLACED_ENDMACRO,      /* "MISPLACED ENDMACRO COMMAND" */
+    PLANC_D_TOO_MANY_NESTED,         /* "TOO MANY NESTED INCLUDES, MACRO/INLINE EXPANSIONS" */
+    /* USING: docs/measurements/macros-using-2026-10-12.md section 2 */
+    PLANC_D_USING_NOT_RECORD,        /* warning "MUST BE A RECORD OR RECORD POINTER \"<type>\"" */
+    PLANC_D_USING_NESTING,           /* warning "ILLEGAL USING-ENDUSING NESTING" */
     /* Ours: situations where the real compiler prints nothing useful. */
     PLANC_D_UNTERMINATED_STRING = 1000, /* the real compiler silently eats the rest of the file */
     PLANC_D_CONTROL_CHARACTER,          /* a control character we have no measurement for */

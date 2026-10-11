@@ -1,0 +1,16 @@
+MODULE mac14
+INTEGER ARRAY : stack(0:300)
+INTEGER : a,b
+$MACRO p (x,y)
+"x" =: a
+"y" =: b
+$ENDMACRO
+$MACRO f (x)
+("x"+100) $ENDMACRO
+PROGRAM : main
+INISTACK stack
+p(1,f(2))
+OUTPUT(1,'I8',a)
+OUTPUT(1,'I8',b)
+ENDROUTINE
+ENDMODULE

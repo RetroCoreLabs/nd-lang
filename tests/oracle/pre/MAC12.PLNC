@@ -1,0 +1,14 @@
+MODULE mac12
+INTEGER ARRAY : stack(0:300)
+INTEGER : a,b
+$MACRO t2 (x)
+"q" =: a
+"x" =: b
+$ENDMACRO
+PROGRAM : main
+INISTACK stack
+0 =: a
+t2(5)
+OUTPUT(1,'I8',b)
+ENDROUTINE
+ENDMODULE

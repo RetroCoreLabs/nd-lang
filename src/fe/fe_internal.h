@@ -34,6 +34,9 @@ struct planc_result {
     const planc_source **files;    /* [0] the source given, [1..] included files (owned) */
     size_t              nfiles;
     uint16_t           *diag_file;  /* per diagnostic: the file it is in */
+    unsigned char      *diag_lex;   /* per diagnostic: 1 = made by the lexer, which runs over
+                                       a whole file before the parser reads it */
+    int                 lexing;     /* > 0 while the lexer runs */
     void              **kept;       /* token arrays replaced by a $INCLUDE splice; old
                                        pointers into them stay valid until planc_free */
     size_t              nkept;
@@ -112,8 +115,22 @@ struct fe_type {
 /* ---- symbols -------------------------------------------------------------------------- */
 
 typedef enum {
-    SY_VAR, SY_CONST, SY_TYPE, SY_ROUTINE, SY_LABEL, SY_ENUMLIT, SY_FIELD, SY_MODULE
+    SY_VAR, SY_CONST, SY_TYPE, SY_ROUTINE, SY_LABEL, SY_ENUMLIT, SY_FIELD, SY_MODULE,
+    SY_MACRO,     /* a $MACRO: it shares the names with everything else (probes MAC04, MAC15) */
+    SY_USING      /* the name of a record component inside USING ... ENDUSING: it stands
+                     for using_ptr.using_field (RM 6763; probes USE01, USE02) */
 } sy_kind;
+
+/* A macro (RM 10790-10850; docs/measurements/macros-using-2026-10-12.md section 1). The
+ * body is kept as text, because a call puts text into the source: "INTEGER" and "2" from
+ * two parameters make the one word INTEGER2 (probe MAC20). A byte of the body with bit 7
+ * set stands for a formal parameter, number (byte & 0x7F); the source text itself is 7-bit
+ * here (the parity bit is taken off when the body is copied). */
+typedef struct fe_macro {
+    int         nformals;
+    const char *body;
+    uint32_t    body_len;
+} fe_macro;
 
 struct fe_sym {
     fe_sym     *next;        /* in its scope, or in a record or enumeration */
@@ -143,6 +160,9 @@ struct fe_sym {
      * is counted from 0 (probe GEN03). */
     int         nbounds;
     int32_t     bound_lo[2], bound_hi[2];
+    fe_macro   *macro;       /* SY_MACRO: the body */
+    fe_sym     *using_ptr;   /* SY_USING: the hidden pointer to the record, set at the USING */
+    fe_sym     *using_field; /* SY_USING: the component */
 };
 
 /* ---- syntax tree ---------------------------------------------------------------------- */
@@ -156,6 +176,13 @@ typedef enum {
     N_INT, N_REAL, N_CHAR, N_STRING, N_BOOL, N_NIL, N_NAME, N_INVALUE, N_ERRCODE,
     N_BINARY, N_UNARY, N_STORE, N_CHANGE, N_CALL, N_INDEX, N_FIELD, N_TYPE, N_RANGE, N_LIST
 } node_kind;
+
+/* N_USING (RM 6723-6819, S-062..S-065; probes USE01-USE06): the kids are, for every item
+ * of the list in the order written, an N_DECL of a hidden pointer and an N_EXPR that
+ * stores the address of the item's record into it (NIL for an item that is no record,
+ * probe USE03); the last kid is the N_BLOCK of the statements. A component named inside
+ * is an N_FIELD whose first kid is the N_NAME of the hidden pointer, the same tree that
+ * "pointer.component" gives. */
 
 /* fe_node.flags */
 #define NF_REVERSE          1u      /* N_FOR: FOR x IN REVERSE ... */
@@ -191,6 +218,11 @@ struct fe_node {
  * res->tokens. `file` is its index in res->files, `global_base` the number of lines the
  * compiler has read before this file's first line. Returns the number of lines read. */
 uint32_t fe_lex(planc_result *res, const planc_source *src, int file, uint32_t global_base);
+/* Lexes the text a macro call stands for and appends its tokens (ending with an
+ * end-of-file token). `file` is the index of `src` in res->files. Every token and every
+ * message gets the line of `call` (probe MAC03). */
+void  fe_lex_expansion(planc_result *res, const planc_source *src, int file,
+                       const planc_token *call);
 void  fe_parse(planc_result *res);
 /* planc_lower (planc_lower.h) is the next phase; only the compiler driver runs it. */
 

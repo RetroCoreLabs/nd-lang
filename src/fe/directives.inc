@@ -138,6 +138,7 @@ static void drop_diagnostics(parser *p, int file, uint32_t from, uint32_t to)
             continue;
         res->diags[k] = res->diags[i];
         res->diag_file[k] = res->diag_file[i];
+        res->diag_lex[k] = res->diag_lex[i];
         k++;
     }
     res->ndiags = k;
@@ -146,7 +147,19 @@ static void drop_diagnostics(parser *p, int file, uint32_t from, uint32_t to)
 /* Skips the lines of a branch that is not compiled. Stops ON the $ELSIF, $ELSE or $ENDIF
  * that belongs to the same $IF (groups nest, C-012) and returns which it is. The skipped
  * lines still count as lines (probe PRE01). */
+static int skip_branch_text(parser *p);
+
 static int skip_branch(parser *p)
+{
+    int which;
+    p->no_expand++;                            /* a name in skipped text is no macro call:
+                                                  probe MAC22 */
+    which = skip_branch_text(p);
+    p->no_expand--;
+    return which;
+}
+
+static int skip_branch_text(parser *p)
 {
     int depth = 0;
     const planc_token *first = tk(p);
@@ -332,11 +345,10 @@ static int command(parser *p)
         }
         return 1;
     case PLANC_CMD_MACRO:
-        own_error_here(p, t, "$MACRO is not handled yet");
-        while (tk(p)->kind != PLANC_TOK_EOF &&
-               !(tk(p)->kind == PLANC_TOK_DIRECTIVE && tk(p)->sub == PLANC_CMD_ENDMACRO))
-            next(p);
-        next(p);
+        define_macro(p);
+        return 1;
+    case PLANC_CMD_ENDMACRO:
+        misplaced_endmacro(p);
         return 1;
     case PLANC_CMD_UNKNOWN:
         own_error_here(p, t, "unknown compiler command");

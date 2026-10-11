@@ -1,0 +1,8 @@
+MODULE incbad
+INTEGER ARRAY : stack(0:200)
+  $INCLUDE badsym
+PROGRAM : main
+INISTACK stack
+1 =: okname
+ENDROUTINE
+ENDMODULE

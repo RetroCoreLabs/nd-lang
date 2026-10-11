@@ -21,6 +21,20 @@ a host tool that turned the bare LF of the original into CR LF. With it, every c
 `&` was followed by an empty line, which PLANC rejects (probe LEX32). The extra CR was removed.
 The parity bits were left as they are - the front end ignores them.
 
+## Which machine the corpus is compiled for
+
+The unit test `corpus.compiles_and_assembles` compiles every program of the `MANIFEST` with 500
+as what `$TARGET-MACHINE` gives, because the code that is written is ND-500 code. The programs
+were written for the ND-100, but a compiler that reads a source as ND-100 text and writes ND-500
+code from it is neither of the real compilers, and nothing could be measured against it.
+
+One program is in error on the ND-500, and the test expects exactly that: `ndinsight/SPLITB.PLNC`
+imports an array without bounds (`IMPORT (BYTES : shrTxt)`, line 26). PLANC-100 took that. The
+real PLANC-500 G answers `ARRAY BOUNDS MISSING "SHRTXT"` on line 26 and makes no code (measured
+by running the file as it is through the oracle harness and by probe `tests/oracle/be/BE34.PLNC`;
+`docs/measurements/backend-2026-10-11.md` 1.21). The test holds our compiler to that one message
+on that line, no other message, and no code. Every other program must compile and assemble.
+
 ## Not in the MANIFEST
 
 `ndinsight/CHATXMS.PLNC` is kept but not tested as a program: it names a type (`xrAddr`) that is
