@@ -1,0 +1,81 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "PLANC",
+  "scopeName": "source.planc",
+  "comment": "Basic colouring for when the language server is not running. The server's semantic tokens are the exact ones; this file only follows the token rules roughly.",
+  "patterns": [
+    { "include": "#comment" },
+    { "include": "#assembly" },
+    { "include": "#command" },
+    { "include": "#string" },
+    { "include": "#character" },
+    { "include": "#number" },
+    { "include": "#keyword" },
+    { "include": "#word-operator" },
+    { "include": "#operator" }
+  ],
+  "repository": {
+    "comment": {
+      "comment": "A single % starts a comment to the end of the line; %% is a literal %.",
+      "match": "%(?!%).*$",
+      "name": "comment.line.percentage.planc"
+    },
+    "assembly": {
+      "comment": "$* passes the rest of the line to the assembler.",
+      "match": "\\$\\*.*$",
+      "name": "meta.embedded.line.assembly.planc"
+    },
+    "command": {
+      "comment": "A compiler command: $ followed directly by a letter, parts joined by dashes.",
+      "match": "\\$[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*",
+      "name": "keyword.control.directive.planc"
+    },
+    "string": {
+      "comment": "'...' with '' for one apostrophe. A string may run over line ends, and a % inside it still starts a comment.",
+      "begin": "'",
+      "end": "'(?!')",
+      "name": "string.quoted.single.planc",
+      "patterns": [
+        { "match": "''", "name": "constant.character.escape.planc" },
+        { "include": "#comment" }
+      ]
+    },
+    "character": {
+      "comment": "#x is the character x, whatever x is.",
+      "match": "#.",
+      "name": "constant.character.planc"
+    },
+    "number": {
+      "patterns": [
+        {
+          "comment": "Octal: digits and B.",
+          "match": "\\b[0-7]+[Bb]\\b",
+          "name": "constant.numeric.octal.planc"
+        },
+        {
+          "comment": "Real: 1.5  11.  1.E2  1E5  1.32E-4",
+          "match": "\\b[0-9]+(?:\\.[0-9]*(?:[Ee]-?[0-9]+)?|[Ee]-?[0-9]+)",
+          "name": "constant.numeric.real.planc"
+        },
+        {
+          "match": "\\b[0-9]+\\b",
+          "name": "constant.numeric.decimal.planc"
+        }
+      ]
+    },
+    "keyword": {
+      "comment": "The reserved words of the PLANC Reference Manual ND-60.117.5, section 2.3. Case does not count.",
+      "match": "(?i)\\b(?:ALIAS|ARRAY|ASSERT|ASSERTFALSE|BITS|BOOLEAN|BYTE|BYTES|CASE|CONSTANT|DO|ELSE|ELSIF|ENDCASE|ENDDO|ENDFOR|ENDIF|ENDMODULE|ENDON|ENDRECORD|ENDROUTINE|ENUMERATION|ERRCODE|ERRETURN|EXITFOR|EXITWHILE|EXPORT|FALSE|FOR|GO|IF|IMPORT|INCASE|INTEGER|INTEGER1|INTEGER2|INTEGER4|LABEL|MODULE|NIL|ON|OVERFLOW|PACKED|POINTER|POINTERERROR|PRECISION|PROGRAM|RANGE|RANGEERROR|READ|REAL|REAL8|RECORD|RETURN|REVERSE|ROUTINE|ROUTINEERROR|SET|STACKERROR|THEN|TRUE|TYPE|VOID|WHILE|WRITE)\\b",
+      "name": "keyword.other.planc"
+    },
+    "word-operator": {
+      "comment": "Predeclared names, not reserved words; coloured as operators.",
+      "match": "(?i)\\b(?:ABS|MOD|SHIFT|AND|OR|XOR|NOT|IN)\\b",
+      "name": "keyword.operator.word.planc"
+    },
+    "operator": {
+      "match": ":=:|=:|:=|><|>=|<=|\\*\\*|\\+\\+|--|[-+*/=<>:?]",
+      "name": "keyword.operator.planc"
+    }
+  }
+}

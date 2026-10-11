@@ -183,7 +183,7 @@ static int hex_digit(char c)
 }
 
 /* The host path of a "file:" URI (RFC 8089), or NULL if the URI is of another kind.
- *     file:///home/x/A.PLNC          ->  /home/x/A.PLNC
+ *     file:///work/x/A.PLNC          ->  /work/x/A.PLNC
  *     file:///c%3A/Source/A.PLNC     ->  c:/Source/A.PLNC     (a drive letter: the
  *                                         slash in front of it is not part of the path)
  * %XX is turned back into the byte it stands for. The host name between the second

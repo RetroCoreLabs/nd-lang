@@ -1,0 +1,76 @@
+{
+  "name": "planc",
+  "displayName": "PLANC",
+  "description": "PLANC (Norsk Data) language support: colouring and diagnostics from the planc-lsp language server.",
+  "version": "0.1.0",
+  "publisher": "retrocorelabs",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RetroCoreLabs/new-planc"
+  },
+  "engines": {
+    "vscode": "^1.82.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "main": "./out/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "languages": [
+      {
+        "id": "planc",
+        "aliases": [
+          "PLANC",
+          "planc"
+        ],
+        "extensions": [
+          ".PLNC",
+          ".plnc",
+          ".SYMB"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "planc",
+        "scopeName": "source.planc",
+        "path": "./syntaxes/planc.tmLanguage.json"
+      }
+    ],
+    "configuration": {
+      "title": "PLANC",
+      "properties": {
+        "planc.serverPath": {
+          "type": "string",
+          "default": "planc-lsp",
+          "description": "The planc-lsp program. A bare name is looked for on the PATH."
+        },
+        "planc.includePaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Directories to look for $INCLUDE files in, after the directory of the file itself. A path that is not absolute is taken from the first workspace folder."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./",
+    "vscode:prepublish": "npm run compile",
+    "package": "vsce package"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "@types/vscode": "~1.82.0",
+    "@vscode/vsce": "^2.24.0",
+    "typescript": "^5.4.0"
+  }
+}
