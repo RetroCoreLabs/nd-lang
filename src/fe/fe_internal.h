@@ -90,6 +90,7 @@ typedef enum {
 #define MOD_STANDARD  2
 #define MOD_REFERENCE 4
 #define MOD_SPECIAL   8
+#define MOD_MAIN      16   /* not a word of the language: marks the PROGRAM */
 
 struct fe_type {
     ty_kind   kind;
@@ -163,5 +164,6 @@ struct fe_node {
  * compiler has read before this file's first line. Returns the number of lines read. */
 uint32_t fe_lex(planc_result *res, const planc_source *src, int file, uint32_t global_base);
 void  fe_parse(planc_result *res);
+/* planc_lower (planc_lower.h) is the next phase; only the compiler driver runs it. */
 
 #endif /* FE_INTERNAL_H */

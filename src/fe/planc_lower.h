@@ -1,0 +1,18 @@
+/*
+ * planc_lower.h - the step from the front end to the intermediate form. Kept apart from
+ * planc.h because only the compiler driver needs it: the linter and the language server
+ * never lower.
+ */
+#ifndef PLANC_LOWER_H
+#define PLANC_LOWER_H
+
+#include "planc.h"
+#include "../ir/ir.h"
+
+/* Turns an analysed source into the intermediate form. Returns NULL if the source has an
+ * error, or uses a construct that is not compiled yet - in that case a diagnostic naming
+ * the construct has been added to the result (id PLANC_D_NOT_SUPPORTED_YET). The unit is
+ * owned by the result and freed with it. */
+const ir_unit *planc_lower(planc_result *res);
+
+#endif /* PLANC_LOWER_H */

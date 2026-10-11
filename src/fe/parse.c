@@ -1294,9 +1294,20 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
             p->ranges--;
             bounded = 1;
         }
-        if (accept_op(p, PLANC_OP_INIT))
-            add(p, d, parse_init(p));
-        else if (accept_op(p, PLANC_OP_EQ)) {         /* equivalence (RM 4541; probe DCL09) */
+        if (accept_op(p, PLANC_OP_INIT)) {
+            fe_node *init = parse_init(p);
+            add(p, d, init);
+            /* An array declared without bounds takes them from its start value: as many
+             * elements as the list or the string has, counted from 0. Measured: the
+             * descriptor of "BYTES READ : crlf := (15B,12B)" is address, 0, 1 (probe GEN03). */
+            if (!bounded && init && type->kind == TY_ARRAY) {
+                if (init->kind == N_LIST)
+                    y->count = init->nkids;
+                else if (init->kind == N_STRING)
+                    y->count = p->t[init->tok].text_len;
+                bounded = y->count != 0;
+            }
+        } else if (accept_op(p, PLANC_OP_EQ)) {         /* equivalence (RM 4541; probe DCL09) */
             add(p, d, parse_expr(p, 12));
             shares = 1;
         }
@@ -1791,6 +1802,7 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
         else if (is_kw(p, PLANC_KW_PROGRAM)) {         /* PROGRAM : name ... ENDROUTINE (M-009) */
             fe_type *rt = new_type(p, TY_ROUTINE);
             rt->in = rt->out = &p->ty_void;
+            rt->mods = MOD_MAIN;
             next(p);
             expect_op(p, PLANC_OP_COLON);
             if (!p->failed)

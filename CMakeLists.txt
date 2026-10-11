@@ -19,9 +19,16 @@ endif()
 add_library(plancfe STATIC
   src/fe/lexer.c
   src/fe/parse.c
+  src/fe/lower.c
   src/fe/support.c
 )
 target_include_directories(plancfe PUBLIC src/fe)
+
+# The ND-500 back end: intermediate form to assembly text for nd500-as.
+add_library(plancbe500 STATIC
+  src/be-nd500/emit.c
+)
+target_include_directories(plancbe500 PUBLIC src/be-nd500 src/ir)
 
 # Unit tests. One program, run by ctest.
 enable_testing()
@@ -34,10 +41,13 @@ add_executable(planc_unit_tests
   tests/unit/test_files.c
   tests/unit/test_diag_text.c
   tests/unit/test_layout.c
+  tests/unit/test_be_nd500.c
 )
-target_link_libraries(planc_unit_tests PRIVATE plancfe)
+target_link_libraries(planc_unit_tests PRIVATE plancfe plancbe500)
 # Where the checked-in test programs are. Passed in by the build so that no path is
 # written into a source file.
 target_compile_definitions(planc_unit_tests PRIVATE
-  PLANC_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests")
+  PLANC_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests"
+  PLANC_TEST_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}")
 add_test(NAME unit COMMAND planc_unit_tests)
+add_subdirectory(src/ndlink)

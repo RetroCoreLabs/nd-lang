@@ -1,11 +1,20 @@
 # new-planc - plan
 
-**Next:** the checker (types, access modes, the warnings such as EXPRESSION DOES NOT STORE A
-VALUE), then message-text comparison with the real compiler. The front end now lexes, parses
-and binds: it agrees with PLANC-500 G on accept/reject and the line of the first error for all
-161 probes, and the 19 real programs of the corpus (23 000 lines plus their include files) parse
-without an error. Not handled yet (each fails loudly): `$MACRO`, USING blocks, `$DATE`. In parallel: the corpus (phase 1) and `ndlink` step 1
-(`docs/ndlink-design.md` section 9). Review gate for each: the oracle harness and the unit tests.
+**Next:** run what we compile. The path front end -> intermediate form -> ND-500 assembly text
+exists for a first subset (32-bit INTEGER data, stores, + - * /, IF, DO/WHILE, OUTPUT of
+integers and text) and the real assembler accepts the text. `ndlink` step 1 (in review) must
+build a domain from it, so that what each probe prints can be compared with the `.out` file
+beside it. Then widen the subset construct by construct, in the order of
+`docs/be-nd500/code-patterns.md`: routines and calls, the other integer sizes, booleans, FOR,
+arrays, records.
+
+Where things stand: the front end agrees with PLANC-500 G on error-or-not and the line of the
+first error for all 196 probes; 158 give the same messages word for word and 21 are named in
+`tests/oracle/TEXT-OPEN`; the 19 real programs of the corpus parse without an error; module
+data lies where the real compiler puts it. Open defects: `BUGS.md`. Not handled yet (each fails
+loudly): `$MACRO`, USING blocks, `$DATE`, type checking beyond two measured cases, and making
+the same bytes as the real compiler (it remembers register contents across statements; ours
+always loads).
 
 Build and test: `cmake -S . -B build && cmake --build build && ctest --test-dir build`.
 
