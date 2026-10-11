@@ -1,0 +1,3 @@
+[submodule "external/ndmonlib"]
+	path = external/ndmonlib
+	url = https://github.com/RetroCoreLabs/ndmonlib.git
