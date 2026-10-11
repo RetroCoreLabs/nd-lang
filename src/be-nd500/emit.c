@@ -52,6 +52,10 @@ typedef struct {
     char   *text;
     size_t  len, cap;
     const ir_unit *unit;
+    int     module;                 /* number of the module in the file, from 0 */
+    char    dp[12], pp[12];         /* what the names of data-elements and routines of
+                                       this module start with: d_ and p_, d2_ and p2_ ... */
+    size_t  string_base;            /* number of the first s_n of this module */
     const ir_routine *rt;           /* the routine being written */
     int     label_base;             /* number of the first Ln of this routine */
     int     own_labels;             /* Mn made so far */
@@ -128,14 +132,32 @@ static int is_operand(const ir_expr *e, int size)
                  ((e->kind == IRX_VAR || e->kind == IRX_LOCAL) && e->size == size));
 }
 
+/* The assembler name of a data-element: an imported one is the name its module exports
+ * it under, as written (CP 1.6); the module's own have the module's prefix. */
+static const char *var_name(emitter *em, const ir_var *v, char *buf, size_t cap)
+{
+    snprintf(buf, cap, "%s%s", v->external ? "" : em->dp, v->name);
+    return buf;
+}
+
+static const char *routine_name(emitter *em, const ir_routine *r, char *buf, size_t cap)
+{
+    snprintf(buf, cap, "%s%s", r->external ? "" : em->pp, r->name);
+    return buf;
+}
+
+static emitter *sym_em;         /* the emitter sym_text writes names for */
+
 static void sym_text(const ir_expr *e, char *buf, size_t cap)
 {
+    char name[96];
+    var_name(sym_em, e->var, name, sizeof name);
     if (e->value > 0)
-        snprintf(buf, cap, "d_%s+%ld", e->var->name, (long)e->value);
+        snprintf(buf, cap, "%s+%ld", name, (long)e->value);
     else if (e->value < 0)
-        snprintf(buf, cap, "d_%s-%ld", e->var->name, -(long)e->value);
+        snprintf(buf, cap, "%s-%ld", name, -(long)e->value);
     else
-        snprintf(buf, cap, "d_%s", e->var->name);
+        snprintf(buf, cap, "%s", name);
 }
 
 /* The text of a constant or of directly addressed storage as an operand. A BY instruction
@@ -419,6 +441,8 @@ static void gen_unsigned_divide(emitter *em, const ir_expr *e)
 }
 
 static void gen_call(emitter *em, const ir_expr *e);
+static void gen_descriptor(emitter *em, const ir_expr *e, const char *base, uint32_t at);
+static void after_call(emitter *em, int handler, uint32_t leave_slot);
 
 static void gen(emitter *em, const ir_expr *e)
 {
@@ -577,6 +601,33 @@ static void gen(emitter *em, const ir_expr *e)
     case IRX_CALL:
         gen_call(em, e);
         return;
+    case IRX_ADDR:
+        if (e->a->kind == IRX_VAR) {
+            /* the address as a word constant: W1 := address (CP 7.2 line 24) */
+            sym_text(e->a, a, sizeof a);
+            out(em, "        w1 := $%s\n", a);
+        } else if (e->a->kind == IRX_LOCAL)
+            out(em, "        w1 laddr b.%ld\n", (long)e->a->value);  /* CP 3.4, GEN35 */
+        else {
+            /* Xn LADDR operand, in the data type of the place so that an index is
+             * scaled as for the place itself (CP 7.1, 7.2; ND5 9416-9432) */
+            t = place_prepare(em, e->a);
+            place_operand(em, e->a, t, a, sizeof a);
+            out(em, "        %s laddr %s\n", r1(e->a->size), a);
+            place_release(em, t);
+        }
+        return;
+    case IRX_NEW:
+        /* the size in W1, CALL #DEMAND; with IN array: the descriptor of the array as
+         * the parameter, CALL #NEW. The address comes back in W1 (CP 7.4). */
+        if (e->a) {
+            out(em, "        r := b.8\n");
+            gen_descriptor(em, e->a, "r", 20);
+        }
+        out(em, "        w1 := $%ld\n", (long)e->value);
+        out(em, "        call ndlib_%s,$0\n", e->a ? "NEW" : "DEMAND");
+        after_call(em, e->handler, e->leave_slot);
+        return;
     default:
         return;
     }
@@ -596,7 +647,8 @@ static const char *text_descriptor(emitter *em, const ir_expr *e, char *buf, siz
     int n = em->descriptors++;
     if (e->kind == IRX_ADDR_STR) {
         late(em, "vd_%d:   .long %lu, s_%ld\n", n,
-             (unsigned long)em->unit->strings[e->value].len, (long)e->value);
+             (unsigned long)em->unit->strings[e->value].len,
+             (long)(em->string_base + (size_t)e->value));
         snprintf(buf, cap, "vd_%d", n);
     } else if (e->a->kind == IRX_VAR) {
         /* e->a is the address for index 0; the text starts at index lo (CP 1.5) */
@@ -656,7 +708,8 @@ static void gen_descriptor(emitter *em, const ir_expr *e, const char *base, uint
 {
     char buf[80];
     if (e->kind == IRX_ADDR_STR)
-        out(em, "        by bmove sd_%ld,%s.%lu,$12\n", (long)e->value, base, (unsigned long)at);
+        out(em, "        by bmove sd_%ld,%s.%lu,$12\n",
+            (long)(em->string_base + (size_t)e->value), base, (unsigned long)at);
     else if (e->kind == IRX_DESC)
         out(em, "        by bmove b.%ld,%s.%lu,$12\n", (long)e->value, base, (unsigned long)at);
     else if (e->a->kind == IRX_VAR) {
@@ -765,7 +818,7 @@ static void gen_call(emitter *em, const ir_expr *e)
     if (callee->outer)
         out(em, "        call L%d,$0\n", em->label_base + callee->sub_label);
     else
-        out(em, "        call p_%s,$0\n", callee->name);
+        out(em, "        call %s,$0\n", routine_name(em, callee, src, sizeof src));
     after_call(em, e->handler, e->leave_slot);
     while (taken-- > 0)
         pop_temp(em);
@@ -813,7 +866,7 @@ static void gen_output(emitter *em, const ir_stmt *s)
         out(em, "        w move b.%d,r.20\n", td);
     else
         out(em, "        w move %s,r.20\n", operand(s->e, buf, sizeof buf));
-    out(em, "        by bmove sd_%d,r.24,$12\n", s->format);
+    out(em, "        by bmove sd_%lu,r.24,$12\n", (unsigned long)(em->string_base + (size_t)s->format));
     if (is_text)
         gen_descriptor(em, s->e2, "r", 36);
     else if (tv >= 0)
@@ -929,11 +982,19 @@ static void emit_data(emitter *em)
     size_t i;
 
     out(em, "        .data\n");
+    if (em->module)                     /* a further module starts on a whole word */
+        out(em, "        .align 4\n");
     for (i = 0; i < u->nvars; i++) {
         const ir_var *v = &u->vars[i];
         if (v->offset > pos)                           /* the gap alignment leaves: zeros */
             out(em, "        .space %lu\n", (unsigned long)(v->offset - pos));
-        out(em, "d_%s:\n", v->name);
+        if (v->external)
+            continue;
+        if (v->exported) {              /* reached from other modules under its name */
+            out(em, "        .globl %s\n", v->name);
+            out(em, "%s:\n", v->name);
+        }
+        out(em, "%s%s:\n", em->dp, v->name);
         if (v->init)
             emit_bytes(em, v->init, v->size);
         else
@@ -943,23 +1004,29 @@ static void emit_data(emitter *em)
     /* String literals: the text, then on a multiple of four its descriptor (CP 1.4). */
     for (i = 0; i < u->nstrings; i++) {
         const ir_string *s = &u->strings[i];
-        out(em, "s_%lu:\n", (unsigned long)i);
+        out(em, "s_%lu:\n", (unsigned long)(em->string_base + i));
         emit_bytes(em, (const uint8_t *)s->text, s->len);
         out(em, "        .align 4\n");
-        out(em, "sd_%lu:   .long s_%lu, 0, %ld\n", (unsigned long)i, (unsigned long)i,
-            (long)s->len - 1);
+        out(em, "sd_%lu:   .long s_%lu, 0, %ld\n", (unsigned long)(em->string_base + i),
+            (unsigned long)(em->string_base + i), (long)s->len - 1);
     }
 }
 
 /* ---- the unit ----------------------------------------------------------------------- */
 
-char *nd500_emit(const ir_unit *unit, size_t *len)
+/* One module: its data, then its routines. */
+static void emit_unit(emitter *em, const ir_unit *unit)
 {
-    emitter ems, *em = &ems;
     size_t r;
 
-    memset(em, 0, sizeof *em);
     em->unit = unit;
+    if (em->module) {
+        snprintf(em->dp, sizeof em->dp, "d%d_", em->module + 1);
+        snprintf(em->pp, sizeof em->pp, "p%d_", em->module + 1);
+    } else {
+        strcpy(em->dp, "d_");
+        strcpy(em->pp, "p_");
+    }
     out(em, "# ND-500 code for PLANC module %s - made by the new PLANC compiler\n",
         unit->module);
     emit_data(em);
@@ -971,7 +1038,8 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
         size_t head_len = em->len, head_cap = em->cap, body_len;
         uint32_t demand;
 
-        if (rt->outer)                  /* lies inside the routine around it (CP 2.4) */
+        if (rt->outer || rt->external)  /* inside the routine around it (CP 2.4), or in
+                                           another module (CP 1.6) */
             continue;
         /* The body is made first, into a buffer of its own: the stack demand that the
          * entry instruction states is only known when the body is done. */
@@ -993,16 +1061,20 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
         if (rt->is_main) {
             out(em, "        .globl planc_start\n");
             out(em, "planc_start:\n");
-            out(em, "p_%s:\n", rt->name);
+            out(em, "%s%s:\n", em->pp, rt->name);
             /* PROGRAM + INISTACK are one instruction, INIT: the stack array, the stack
              * demand of the main program as a word, the size of the array as a halfword
              * (CP 2.1). */
-            out(em, "        init d_%s,$%lu:w,$%lu:%s\n", rt->stack->name, (unsigned long)demand,
+            out(em, "        init %s%s,$%lu:w,$%lu:%s\n", em->dp, rt->stack->name, (unsigned long)demand,
                 (unsigned long)rt->stack->size, rt->stack->size <= 32767 ? "h" : "w");
         } else {
             /* ENTS with the stack demand as a word constant; a routine with an in-value
              * stores it on entry (CP 2.2) */
-            out(em, "p_%s:\n", rt->name);
+            if (rt->exported) {         /* called from other modules under its name */
+                out(em, "        .globl %s\n", rt->name);
+                out(em, "%s:\n", rt->name);
+            }
+            out(em, "%s%s:\n", em->pp, rt->name);
             out(em, "        ents $%lu:w\n", (unsigned long)demand);
             if (rt->in_slot >= 0)
                 out(em, "        %s =: b.%ld\n", r1(rt->in_size), (long)rt->in_slot);
@@ -1016,6 +1088,18 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
             out(em, "        ret\n");                    /* ENDROUTINE (CP 2.2) */
         em->label_base += rt->nlabels;
     }
+    em->string_base += unit->nstrings;
+    em->module++;
+}
+
+char *nd500_emit(const ir_unit *unit, size_t *len)
+{
+    emitter ems, *em = &ems;
+
+    memset(em, 0, sizeof *em);
+    sym_em = em;
+    for (; unit; unit = unit->next)
+        emit_unit(em, unit);
     if (em->late_len) {
         out(em, "        .data\n        .align 4\n");
         grow(&em->text, &em->len, &em->cap, em->late, em->late_len);

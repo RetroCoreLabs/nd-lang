@@ -1,0 +1,40 @@
+MODULE be17a
+EXPORT xg, xr, xf, xarr, xsum
+INTEGER : xg
+INTEGER ARRAY : xarr(1:4) := (10,20,30,40)
+ROUTINE VOID,VOID (INTEGER) : xr(p)
+  p =: xg
+ENDROUTINE
+ROUTINE INTEGER,INTEGER : xf
+  @ + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER ARRAY, INTEGER WRITE) : xsum(v, n)
+  INTEGER : k, t
+  0 =: t
+  FOR k IN v DO
+    t + v(k) =: t
+  ENDFOR
+  MAXINDEX(v,1) =: n
+  t RETURN
+ENDROUTINE
+ENDMODULE
+MODULE be17
+IMPORT (INTEGER : xg), (ROUTINE VOID,VOID (INTEGER) : xr), (ROUTINE INTEGER,INTEGER : xf)
+IMPORT (INTEGER ARRAY : xarr(1:4)), (ROUTINE VOID,INTEGER (INTEGER ARRAY, INTEGER WRITE) : xsum)
+INTEGER ARRAY : stack(0:300)
+INTEGER : h, n
+PROGRAM : main
+INISTACK stack
+xr(5)
+xg =: h
+6 =: xg
+h xf =: h
+OUTPUT(1,'I8',h)
+OUTPUT(1,'I8',xg)
+OUTPUT(1,'I8',xarr(3))
+7 =: xarr(2)
+xsum(xarr, n) =: h
+OUTPUT(1,'I8',h)
+OUTPUT(1,'I8',n)
+ENDROUTINE
+ENDMODULE

@@ -530,6 +530,56 @@ static void t_local_subroutine_has_its_own_temporaries(void)
     free(as);
 }
 
+/* EXPORT, IMPORT and two modules in one file (code-patterns 1.6): an exported name is a
+ * global label with the name as written, an imported one is used under that name; the
+ * second module's own names get a prefix of their own. */
+static void t_modules(void)
+{
+    static const char src[] =
+        "MODULE ma\n"
+        "EXPORT xg, xr\n"
+        "INTEGER : xg\n"
+        "ROUTINE VOID,VOID (INTEGER) : xr(p)\n"
+        "  p =: xg\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n"
+        "MODULE mb\n"
+        "IMPORT (INTEGER : xg), (ROUTINE VOID,VOID (INTEGER) : xr)\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : h\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "xr(5)\n"
+        "xg =: h\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        "        .globl XG\n"
+        "XG:\n"
+        "d_XG:\n",
+        "        .globl XR\n"
+        "XR:\n"
+        "p_XR:\n"
+        "        ents $24:w\n",
+        "p2_MAIN:\n"
+        "        init d2_STACK,$20:w,$1204:h\n"
+        "        r := b.8\n"
+        "        w move $5,r.20\n"
+        "        call XR,$0\n"
+        "        if k ret\n"
+        "        w1 := XG\n"
+        "        w1 =: d2_H\n"
+    };
+    char *as = compile("modules", src, sizeof src - 1, 1);
+    size_t i;
+    for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
+        if (!strstr(as, want[i])) {
+            printf("    these lines are missing:\n%s    got:\n%s\n", want[i], as);
+            ptest_failed_checks++;
+        }
+    free(as);
+}
+
 static void t_operators(void)               /* code-patterns 4.2 */
 {
     expect_pattern("        w1 div4 d_A,$5,r3\n"
@@ -680,6 +730,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.arrays", t_arrays },
     { "be_nd500.operators", t_operators },
     { "be_nd500.handlers_and_text", t_handlers_and_text },
+    { "be_nd500.modules", t_modules },
     { "be_nd500.local_subroutine_has_its_own_temporaries",
       t_local_subroutine_has_its_own_temporaries },
     { "be_nd500.probes_assemble_with_nd500_as", t_probes_assemble },

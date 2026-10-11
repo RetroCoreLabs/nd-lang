@@ -1,0 +1,95 @@
+MODULE be18
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : heap(0:99)
+TYPE node = RECORD
+  INTEGER : val
+  node POINTER : next
+  INTEGER1 : tag
+  INTEGER2 : cnt
+ENDRECORD
+node : n1, n2
+node POINTER : np, head
+INTEGER POINTER : ip
+INTEGER1 POINTER : bp
+INTEGER : x, y, i
+INTEGER1 : b
+INTEGER ARRAY : ia(1:5) := (10,20,30,40,50)
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,INTEGER (node POINTER) : total(q)
+  INTEGER : t
+  node POINTER : c
+  0 =: t
+  q =: c
+  DO WHILE c >< NIL
+    t + c.val =: t
+    c.next =: c
+  ENDDO
+  t RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER POINTER) : bump(q)
+  INTEGER : loc
+  INTEGER POINTER : lp
+  IND(q) + 1 =: IND(q)
+  5 =: loc
+  ADDR loc =: lp
+  IND(lp) * 2 =: IND(lp)
+  IND(q) + loc =: IND(q)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+5 =: n1.val
+ADDR n1 =: np
+p(np.val)
+7 =: np.val
+p(n1.val)
+-3 =: np.tag
+300 =: np.cnt
+p(np.tag)
+p(np.cnt)
+ADDR x =: ip
+9 =: IND(ip)
+p(x)
+IND(ip) + 1 =: y
+p(y)
+ADDR b =: bp
+-7 =: IND(bp)
+p(b)
+p(IND(bp))
+NIL =: head
+IF head = NIL THEN p(1) ELSE p(0) ENDIF
+IF np >< NIL THEN p(1) ELSE p(0) ENDIF
+ADDR n2 =: n1.next
+NIL =: n2.next
+11 =: n2.val
+p(np.next.val)
+p(total(np))
+bump(ip)
+p(x)
+3 =: i
+ADDR(ia(i)) =: ip
+p(IND(ip))
+ADDR(ia(1)) =: ip
+p(IND(ip))
+NEW node =: np
+21 =: np.val
+NIL =: np.next
+NEW node =: head
+22 =: head.val
+np =: head.next
+p(total(head))
+NEW INTEGER =: ip
+77 =: IND(ip)
+p(IND(ip))
+NEW node IN heap =: np
+33 =: np.val
+head =: np.next
+p(total(np))
+++ np.val
+p(np.val)
+np.val :=: x
+p(x)
+p(np.val)
+ENDROUTINE
+ENDMODULE

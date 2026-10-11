@@ -35,6 +35,7 @@ typedef struct ir_var     ir_var;
 typedef struct ir_expr    ir_expr;
 typedef struct ir_stmt    ir_stmt;
 typedef struct ir_routine ir_routine;
+typedef struct ir_unit    ir_unit;
 
 /* A data-element at the outer level of a module. */
 struct ir_var {
@@ -46,6 +47,11 @@ struct ir_var {
     uint32_t       count;       /* arrays: number of elements; 1 otherwise */
     int            is_array;
     const uint8_t *init;        /* start value image, size bytes, or NULL: zero-filled */
+    int            exported;    /* named in EXPORT: other modules reach it under `name`
+                                   (CP 1.6: a DDF group in the real compiler's object) */
+    int            external;    /* declared in IMPORT: it lies in another module, which
+                                   exports it under `name`; no room is made for it here
+                                   (CP 1.6: a DRF group) */
 };
 
 /* A string literal. The real compiler emits the text and, after it, a descriptor of three
@@ -126,6 +132,11 @@ typedef enum {
                        out-value. The call has two exits (docs/ir.md section 6): after
                        an error exit the caller leaves through its own error exit, or
                        runs its handler if one is in force                           */
+    IRX_ADDR,       /* a = a place: its address, a 4-byte value (ADDR, CP 7.2)        */
+    IRX_NEW,        /* NEW: `value` bytes of fresh storage; the value is its address.
+                       a = NULL: the storage comes from the stack (CP 7.4: #DEMAND);
+                       a = an array argument: it is taken IN that array (#NEW). A call
+                       with two exits, like IRX_CALL (handler, leave_slot).           */
     IRX_TEXT_MOVE,  /* a = the source, b = the target, both IRX_ADDR_STR or IRX_ADDR_ARR of
                        BYTE elements: "'abc' =: s", "s =: t" - the characters are moved
                        until the source ends or the target is full (CP 1.4, 7.3; ND5
@@ -256,9 +267,15 @@ struct ir_routine {
     ir_routine *outer;
     int         sub_label;
     uint32_t    sub_slot;
+    int         exported;       /* named in EXPORT: other modules call it under `name`
+                                   (CP 1.6: a DEF group in the real compiler's object) */
+    int         external;       /* declared in IMPORT: no body here, another module
+                                   exports it under `name` (CP 1.6: a REF group) */
 };
 
-typedef struct {
+/* One module. A source file with several modules gives a chain of units (CP 1.6: the
+ * real compiler writes them as separate modules into one object file). */
+struct ir_unit {
     const char *module;         /* upper case */
     ir_var     *vars;
     size_t      nvars;
@@ -266,8 +283,10 @@ typedef struct {
     ir_string  *strings;
     size_t      nstrings;
     ir_routine *routines;       /* in the order of the source; routines declared inside
-                                   another one are in the list too (see `outer`) */
+                                   another one are in the list too (see `outer`), and so
+                                   are imported ones (see `external`) */
     size_t      nroutines;
-} ir_unit;
+    const ir_unit *next;        /* the next module of the same source file, or NULL */
+};
 
 #endif /* PLANC_IR_H */

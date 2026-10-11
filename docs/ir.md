@@ -11,6 +11,41 @@ with the manual citation, before any back end implements it. Citations are to
 Reference Manual.md` (UG), `ND-20034-1-EN ND-Specific Programming & Advanced PLANC.md` (AP),
 `ND-05.009.4 EN ND-500 Reference Manual.md` (CPU) and `docs/measurements/`.
 
+## 0. What `src/ir/ir.h` holds today (2026-10-11)
+
+The sections below are the design. This section lists what is built; where the two differ,
+`src/ir/ir.h` is what the front end makes and the ND-500 back end reads, and its comments carry
+the citations. Not built yet: REAL, sets, array pointers, the textual form of section 9.
+
+- **Unit:** one `ir_unit` per module; the modules of one source file are chained through `next`.
+  It holds the module's data-elements (`ir_var`, with `exported` / `external` for EXPORT and
+  IMPORT), its string literals and its routines (`ir_routine`, also `exported` / `external`).
+- **Routine:** a list of statements. `frame_size`, `in_slot`, `in_size`, `out_size` give the
+  frame as the front end laid it out (parameters, value slot, locals); the back end adds its
+  temporaries after it. A routine declared inside another one has `outer` set and no code of its
+  own: it is a local subroutine in the outer routine's list.
+- **Expressions** are trees with a size of 1, 2 or 4 bytes. Mixed sizes are made explicit by the
+  front end with `IRX_WIDEN`; `nonneg` marks narrow values that are never negative, `no_sign`
+  compares and divisions that are done without sign.
+  - places: `IRX_VAR`, `IRX_LOCAL`, `IRX_ELEM` (array element, index folded to one), `IRX_AT`
+    (storage reached through an address: `IND`, pointer `.` component), `IRX_DESC` (an array
+    parameter's descriptor)
+  - values: `IRX_CONST`, `IRX_WIDEN`, `IRX_NEG`, `IRX_ABS`, `IRX_INV`, `IRX_BNOT`, `IRX_ADD`,
+    `IRX_SUB`, `IRX_MUL`, `IRX_DIV`, `IRX_MOD`, `IRX_POW`, `IRX_SHIFT`, `IRX_AND`, `IRX_OR`,
+    `IRX_XOR`, `IRX_REL`, `IRX_STORE`, `IRX_CHANGE`, `IRX_INCR`, `IRX_DECR`, `IRX_CALL`,
+    `IRX_ADDR`, `IRX_NEW`, `IRX_TEXT_MOVE`
+  - arguments only: `IRX_ADDR_STR`, `IRX_ADDR_ARR` (an array passed as its descriptor)
+- **Calls** have two exits (section 6): `handler` names the ON ROUTINEERROR handler in force,
+  `leave_slot` the return slot of the routine-inside-a-routine the call stands in. Arguments
+  carry a mode: value, WRITE, READ WRITE, descriptor.
+- **Statements:** `IRS_EVAL`, `IRS_OUTPUT_INT` / `_BOOL` / `_TEXT`, `IRS_LABEL`, `IRS_JUMP`,
+  `IRS_JUMP_IF`, `IRS_JUMP_UNLESS`, `IRS_LOOP_UP`, `IRS_LOOP_DOWN`, `IRS_RETURN`,
+  `IRS_ERRETURN`, `IRS_FATAL`, and the local subroutine: `IRS_SUB_ENTRY`, `IRS_SUB_CALL`,
+  `IRS_SUB_RETURN`, `IRS_SUB_END` - used for the body of a FOR over a list, a routine inside a
+  routine, and a handler.
+- **Control structures** (IF, DO, WHILE, FOR, CASE, GO) are lowered to labels and jumps by the
+  front end. CASE is a chain of compares, not a jump table.
+
 ## 1. Shape
 
 A **unit** is one compilation (one source file). It holds, in order:

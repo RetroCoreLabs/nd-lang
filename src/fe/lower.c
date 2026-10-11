@@ -87,8 +87,6 @@ typedef struct rctx {
     rinfo         *info;
     fsym          *syms;
     size_t         nsyms, capsyms;
-    char           formal_key[MAX_PARAMS][PLANC_IDENT_SIGNIFICANT + 1];
-    int            nformals;
 } rctx;
 
 typedef struct {
@@ -113,6 +111,8 @@ typedef struct {
     int           on_assert;    /* 1 + label of the ON ASSERTFALSE handler in force, or 0 */
     label_entry  *labels;
     size_t        nlabels, caplabels;
+    const char  **exports;      /* the names in the EXPORT statements of the module */
+    size_t        nexports;
 } lowerer;
 
 /* ---- helpers ------------------------------------------------------------------------ */
@@ -194,22 +194,6 @@ static int add_string(lowerer *lw, const planc_token *t)
     return (int)u->nstrings++;
 }
 
-/* The token before this one, comments left out. */
-static const planc_token *token_before(lowerer *lw, uint32_t tok)
-{
-    while (tok > 0) {
-        tok--;
-        if (lw->res->tokens[tok].kind != PLANC_TOK_COMMENT)
-            return &lw->res->tokens[tok];
-    }
-    return &lw->res->tokens[0];
-}
-
-static int token_is_kw(const planc_token *t, planc_keyword kw)
-{
-    return t->kind == PLANC_TOK_KEYWORD && t->sub == (int)kw;
-}
-
 /* ---- types -------------------------------------------------------------------------- */
 
 /* What the back ends need to know about a type whose values fit in a register. */
@@ -259,6 +243,13 @@ static int scalar_of(const fe_type *t, scalar *s)
     case TY_ENUM:
         s->size = 4;
         s->is_enum = 1;
+        return 1;
+    case TY_POINTER:
+        /* a pointer to anything but an array is one word, the address; NIL is 0
+         * (CP 1.1, 1.2). A pointer to an array is a 12-byte descriptor: not here. */
+        if (!t->base || t->base->kind == TY_ARRAY)
+            return 0;
+        s->size = 4;
         return 1;
     default:
         return 0;
@@ -400,19 +391,14 @@ static fsym *add_fsym(lowerer *lw, const fe_sym *y, fkind kind, uint32_t offset)
     return f;
 }
 
-/* Is this symbol formal parameter number i of the routine of this context? The syntax tree
- * does not list the formal names of a routine, but the scope of a routine starts with
- * them: the parser declares them first, each new symbol is linked in front of the older
- * ones (declare() in parse.c), so formal number i is the symbol that has exactly i older
- * symbols behind it in the chain, and it has the name written in the heading. */
+/* Is this symbol a formal parameter of the routine of this context? Gives its number, or
+ * -1. The parser keeps the formal parameters in the routine's node. */
 static int formal_index(const rctx *cx, const fe_sym *y)
 {
-    const fe_sym *s;
-    int older = 0;
-    for (s = y->next; s; s = s->next)
-        older++;
-    if (older < cx->nformals && strcmp(y->key, cx->formal_key[older]) == 0)
-        return older;
+    uint32_t i;
+    for (i = 0; i < cx->node->nformals; i++)
+        if (cx->node->formals[i] == y)
+            return (int)i;
     return -1;
 }
 
@@ -666,7 +652,7 @@ static ir_expr *name_place(lowerer *lw, const fe_node *n)
         if (f->kind != F_SLOT || f->dims.ndims)
             return NULL;
         e = new_local(lw, f->offset, s.size);
-    } else if (y->placed && y->count == 1 && var_of(lw, y)) {
+    } else if (y->count == 1 && var_of(lw, y)) {
         e = new_expr(lw, IRX_VAR, s.size);
         e->var = var_of(lw, y);
     } else
@@ -714,7 +700,7 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
     } else {
         if (f)
             dims = &f->dims;
-        else if (y->placed && var_of(lw, y))
+        else if (var_of(lw, y))
             dims = &lw->gdims[var_of(lw, y) - lw->unit->vars];
         if (!dims || dims->ndims != nidx) {
             refuse(lw, n, "an array whose bounds are not known here");
@@ -799,6 +785,27 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
         refuse(lw, n, "this kind of record component");
         return NULL;
     }
+    {
+        /* through a pointer: pointer . name, or IND(pointer) . name - the component
+         * lies `offset` bytes after the address the pointer holds (CP 7.2, 7.4) */
+        const fe_node *base = n->kids[0], *ptr = NULL;
+        if (base->kind == N_CALL && base->sym && base->sym->std &&
+            strcmp(base->sym->key, "IND") == 0 && base->nkids == 1)
+            ptr = base->kids[0];
+        else if (base->type && base->type->kind == TY_POINTER)
+            ptr = base;
+        if (ptr) {
+            ir_expr *p = lower_expr(lw, ptr);
+            if (!p)
+                return NULL;
+            e = new_expr(lw, IRX_AT, s.size);
+            e->a = fit(lw, p, 4);
+            e->value = (int32_t)fld->offset;
+            e->nonneg = s.nonneg;
+            e->is_bool = s.is_bool;
+            return e;
+        }
+    }
     if (!record_base(lw, n->kids[0], &var, &off)) {
         refuse(lw, n, "a component of something that is not a record data-element");
         return NULL;
@@ -830,6 +837,26 @@ static ir_expr *lower_place(lowerer *lw, const fe_node *n)
         return index_place(lw, n);
     case N_FIELD:
         return field_place(lw, n);
+    case N_CALL:
+        if (n->sym && n->sym->std && strcmp(n->sym->key, "IND") == 0) {
+            /* IND(pointer): the storage whose address the pointer holds (CP 7.2) */
+            scalar s;
+            ir_expr *p;
+            if (n->nkids != 1 || !scalar_of(n->type, &s)) {
+                refuse(lw, n, "IND of this kind of pointer");
+                return NULL;
+            }
+            p = lower_expr(lw, n->kids[0]);
+            if (!p)
+                return NULL;
+            e = new_expr(lw, IRX_AT, s.size);
+            e->a = fit(lw, p, 4);
+            e->nonneg = s.nonneg;
+            e->is_bool = s.is_bool;
+            return e;
+        }
+        refuse(lw, n, "a store into this kind of data-element");
+        return NULL;
     case N_INVALUE:
         if (lw->cx && lw->cx->info->sig.in_size) {
             scalar s;
@@ -879,7 +906,7 @@ static ir_expr *array_argument(lowerer *lw, const fe_node *n)
         e->a = new_local(lw, f->offset, s.size);
         e->lo = f->dims.lo[0];
         e->hi = f->dims.hi[0];
-    } else if (!f && y->placed && var_of(lw, y)) {
+    } else if (!f && var_of(lw, y)) {
         ir_var *v = var_of(lw, y);
         e->a = new_expr(lw, IRX_VAR, s.size);
         e->a->var = v;
@@ -921,7 +948,7 @@ static ir_expr *index_bound(lowerer *lw, const fe_node *call, int want_max)
         return new_local(lw, f->offset + (want_max ? 8u : 4u), 4);
     if (f)
         dims = &f->dims;
-    else if (y->placed && var_of(lw, y))
+    else if (var_of(lw, y))
         dims = &lw->gdims[var_of(lw, y) - lw->unit->vars];
     if (!dims || dim < 1 || dim > dims->ndims) {
         refuse(lw, call, "this form of MININDEX / MAXINDEX");
@@ -1003,6 +1030,52 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
     const char *key = n->sym->key;
     ir_expr *e, *a, *b;
 
+    if (strcmp(key, "IND") == 0)
+        return lower_place(lw, n);
+    if (strcmp(key, "ADDR") == 0 && n->nkids == 1) {
+        /* ADDR place: its address (CP 7.2 lines 24, 28, 36) */
+        const fe_node *k = n->kids[0];
+        ir_var *var = NULL;
+        uint32_t off = 0;
+        ir_expr *pl;
+        if (k && k->kind == N_NAME && k->sym && k->sym->kind == SY_ROUTINE) {
+            refuse(lw, n, "ADDR of a routine");
+            return NULL;
+        }
+        if (record_base(lw, k, &var, &off)) {
+            if (var) {
+                pl = new_expr(lw, IRX_VAR, 4);
+                pl->var = var;
+                pl->value = (int32_t)off;
+            } else
+                pl = new_local(lw, off, 4);
+        } else
+            pl = lower_place(lw, k);
+        if (!pl)
+            return NULL;
+        e = new_expr(lw, IRX_ADDR, 4);
+        e->a = pl;
+        return e;
+    }
+    if (strcmp(key, "NEW") == 0) {
+        /* NEW type [IN array] (RM 5866-5876; CP 7.4) */
+        uint32_t size, align;
+        if (n->nkids < 1 || n->nkids > 2 || n->kids[0]->kind != N_TYPE || !n->kids[0]->type ||
+            n->kids[0]->type->kind == TY_ARRAY || !storage_of(n->kids[0]->type, &size, &align)) {
+            refuse(lw, n, "this form of NEW");
+            return NULL;
+        }
+        e = new_expr(lw, IRX_NEW, 4);
+        e->value = (int32_t)size;
+        e->handler = lw->on_error;
+        e->leave_slot = lw->leave_slot;
+        if (n->nkids == 2) {
+            e->a = array_argument(lw, n->kids[1]);
+            if (!e->a)
+                return NULL;
+        }
+        return e;
+    }
     if (strcmp(key, "MININDEX") == 0)
         return index_bound(lw, n, 0);
     if (strcmp(key, "MAXINDEX") == 0)
@@ -1071,6 +1144,8 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
         return new_const(lw, (int32_t)n->ivalue);
     case N_CHAR:
         return new_const(lw, (int32_t)n->ivalue);
+    case N_NIL:
+        return new_const(lw, 0);                 /* four zero bytes (CP 1.1) */
     case N_BOOL:
         e = new_const(lw, n->ivalue ? 1 : 0);    /* TRUE is the word 1 (CP 1.1, CP 5) */
         e->is_bool = 1;
@@ -1365,7 +1440,7 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
 static void lower_for(lowerer *lw, const fe_node *n)
 {
     const fe_node *body = NULL, *exitfor = NULL, *exitwhile = NULL;
-    uint32_t nitems = 0, i, t;
+    uint32_t nitems = 0, i;
     int reverse = 0, saved_exit = lw->loop_exit;
     int out = new_label(lw), end = new_label(lw);
     ir_expr *var;
@@ -1376,12 +1451,9 @@ static void lower_for(lowerer *lw, const fe_node *n)
             body = k;
             nitems = i - 1;
         } else if (k->kind == N_BLOCK && body) {
-            /* the syntax tree does not say which word opened a group; the word stands
-             * just before the group's first token */
-            const planc_token *w = token_before(lw, k->tok);
-            if (token_is_kw(w, PLANC_KW_EXITFOR))
+            if (k->flags & NF_EXITFOR)
                 exitfor = k;
-            else if (token_is_kw(w, PLANC_KW_EXITWHILE))
+            else if (k->flags & NF_EXITWHILE)
                 exitwhile = k;
             else {
                 refuse(lw, n, "this form of FOR");
@@ -1393,11 +1465,7 @@ static void lower_for(lowerer *lw, const fe_node *n)
         refuse(lw, n, "this form of FOR");
         return;
     }
-    /* REVERSE is not in the syntax tree either: it is a word between FOR and the first
-     * item */
-    for (t = n->tok; t < n->kids[1]->tok; t++)
-        if (token_is_kw(&lw->res->tokens[t], PLANC_KW_REVERSE))
-            reverse = 1;
+    reverse = (n->flags & NF_REVERSE) != 0;
     var = name_place(lw, n->kids[0]);
     if (!var || var->is_bool) {
         refuse(lw, n->kids[0], "this kind of control variable");
@@ -1767,26 +1835,14 @@ static void lower_statement(lowerer *lw, const fe_node *n)
          * called after every call that came back through the error exit, and an
          * ASSERTFALSE handler by every ASSERT that does not hold. An OVERFLOW handler is
          * compiled and never called: no trap is enabled in a program linked the usual
-         * way (docs/measurements/nd500-traps-2026-10-11.md).
-         * The syntax tree does not hold the condition: it is the word after ON. */
-        const planc_token *t = &lw->res->tokens[n->tok + 1];
+         * way (docs/measurements/nd500-traps-2026-10-11.md). */
         int past = new_label(lw), sub = new_label(lw), saved_exit = lw->loop_exit;
         int saved_error = lw->on_error;
-        planc_keyword cond;
+        uint32_t cond = n->flags & (NF_ON_ROUTINEERROR | NF_ON_ASSERTFALSE | NF_ON_OVERFLOW);
         uint32_t slot;
         ir_stmt *s;
 
-        int cond_is_word;
-
-        while (t->kind == PLANC_TOK_COMMENT)
-            t++;
-        cond = (planc_keyword)t->sub;
-        cond_is_word = t->kind == PLANC_TOK_KEYWORD;
-        for (t++; t->kind == PLANC_TOK_COMMENT; t++)
-            ;
-        if (!cond_is_word || !token_is_kw(t, PLANC_KW_DO) ||
-            (cond != PLANC_KW_ROUTINEERROR && cond != PLANC_KW_ASSERTFALSE &&
-             cond != PLANC_KW_OVERFLOW)) {
+        if (n->ivalue != 1 || !cond) {
             refuse(lw, n, "ON with this condition or with more than one condition");
             return;
         }
@@ -1816,9 +1872,9 @@ static void lower_statement(lowerer *lw, const fe_node *n)
         s->label = 1;
         emit(lw, IRS_SUB_END, n);
         emit_label(lw, past, n);
-        if (cond == PLANC_KW_ROUTINEERROR)
+        if (cond == NF_ON_ROUTINEERROR)
             lw->on_error = sub + 1;
-        else if (cond == PLANC_KW_ASSERTFALSE)
+        else if (cond == NF_ON_ASSERTFALSE)
             lw->on_assert = sub + 1;
         return;
     }
@@ -1863,33 +1919,6 @@ static void lower_block(lowerer *lw, const fe_node *block)
         lower_statement(lw, block->kids[i]);
 }
 
-/* Reads the formal names of a routine from its heading: name ( formal { , formal } ). */
-static void read_formals(lowerer *lw, rctx *cx, const fe_node *r)
-{
-    const planc_token *t = lw->res->tokens;
-    uint32_t i = r->tok + 1;
-
-    cx->nformals = 0;
-    while (t[i].kind == PLANC_TOK_COMMENT)
-        i++;
-    if (!(t[i].kind == PLANC_TOK_PUNCT && t[i].sub == '('))
-        return;
-    for (i++; t[i].kind != PLANC_TOK_EOF; i++) {
-        if (t[i].kind == PLANC_TOK_COMMENT || (t[i].kind == PLANC_TOK_PUNCT && t[i].sub == ','))
-            continue;
-        if (t[i].kind == PLANC_TOK_PUNCT && t[i].sub == ')')
-            break;
-        if (cx->nformals < MAX_PARAMS && t[i].text) {
-            size_t len = strlen(t[i].text);
-            if (len > PLANC_IDENT_SIGNIFICANT)
-                len = PLANC_IDENT_SIGNIFICANT;
-            memcpy(cx->formal_key[cx->nformals], t[i].text, len);
-            cx->formal_key[cx->nformals][len] = 0;
-            cx->nformals++;
-        }
-    }
-}
-
 /* One routine with its body. At module level it gets a statement list of its own; inside
  * another routine it becomes a local subroutine in that routine's list and frame. */
 static void lower_routine(lowerer *lw, rinfo *ri)
@@ -1903,7 +1932,6 @@ static void lower_routine(lowerer *lw, rinfo *ri)
     cx.up = lw->cx;
     cx.node = r;
     cx.info = ri;
-    read_formals(lw, &cx, r);
 
     if (!nested) {
         lay_out_signature(r->sym->type, FRAME_HEAD, &ri->sig);
@@ -2028,6 +2056,8 @@ static int fill_init(lowerer *lw, const fe_node *init, uint8_t *image, uint32_t 
         put_be(image, elem, init->ivalue);
         return 1;
     }
+    if (init->kind == N_NIL)                      /* four zero bytes (CP 1.1) */
+        return 1;
     if (init->kind == N_BOOL) {                   /* TRUE is the word 1 (CP 1.1) */
         put_be(image, elem, init->ivalue ? 1u : 0u);
         return 1;
@@ -2046,16 +2076,63 @@ static int fill_init(lowerer *lw, const fe_node *init, uint8_t *image, uint32_t 
     return 0;
 }
 
+/* Is the name of this symbol in an EXPORT of the module? Names count by their first ten
+ * characters (RM 3801). */
+static int is_exported(lowerer *lw, const fe_sym *y)
+{
+    size_t i;
+    for (i = 0; i < lw->nexports; i++)
+        if (strncmp(lw->exports[i], y->key, PLANC_IDENT_SIGNIFICANT) == 0 &&
+            strlen(lw->exports[i]) >= strlen(y->key))
+            return 1;
+    return 0;
+}
+
 static void lower_data(lowerer *lw, const fe_node *module)
 {
     planc_result *res = lw->res;
     ir_unit *u = lw->unit;
     uint32_t i;
 
-    u->vars = fe_alloc(res, (res->ndata + 1) * sizeof *u->vars);
-    lw->syms = fe_alloc(res, (res->ndata + 1) * sizeof *lw->syms);
-    lw->gdims = fe_alloc(res, (res->ndata + 1) * sizeof *lw->gdims);
-    memset(lw->gdims, 0, (res->ndata + 1) * sizeof *lw->gdims);
+    size_t room = res->ndata + 1, k2;
+
+    /* imported data-elements get an entry too: they are used like the module's own */
+    for (i = 0; i < module->nkids; i++)
+        if (module->kids[i]->kind == N_IMPORT)
+            room += module->kids[i]->nkids;
+    u->vars = fe_alloc(res, room * sizeof *u->vars);
+    lw->syms = fe_alloc(res, room * sizeof *lw->syms);
+    lw->gdims = fe_alloc(res, room * sizeof *lw->gdims);
+    memset(lw->gdims, 0, room * sizeof *lw->gdims);
+    for (i = 0; i < module->nkids; i++) {
+        const fe_node *im = module->kids[i];
+        if (im->kind != N_IMPORT)
+            continue;
+        for (k2 = 0; k2 < im->nkids; k2++) {
+            const fe_node *d = im->kids[k2];
+            ir_var *v;
+            uint32_t size, align;
+            bounds dims;
+            if (d->kind != N_DECL || !d->sym)
+                continue;                         /* a routine: collect_routines */
+            if (!storage_of(d->sym->type, &size, &align) || d->sym->count == 0 ||
+                !decl_bounds(d, &dims) || dims.ndims != array_dims(d->sym->type)) {
+                refuse(lw, d, "IMPORT of this kind of data-element");
+                continue;
+            }
+            v = &u->vars[u->nvars];
+            lw->syms[u->nvars] = (fe_sym *)d->sym;
+            lw->gdims[u->nvars++] = dims;
+            memset(v, 0, sizeof *v);
+            v->name = d->sym->name;
+            v->external = 1;
+            v->count = d->sym->count;
+            v->elem_size = size;
+            v->size = size * d->sym->count;
+            v->is_array = d->sym->type->kind == TY_ARRAY;
+            v->lower = dims.ndims ? dims.lo[0] : 0;
+        }
+    }
     for (i = 0; i < module->nkids; i++) {
         const fe_node *d = module->kids[i];
         const fe_node *init = NULL;
@@ -2088,6 +2165,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
                 v->name = nm;
             }
         }
+        v->exported = is_exported(lw, y);
         v->offset = y->offset;
         v->size = y->size;
         v->count = y->count;
@@ -2156,16 +2234,17 @@ static void lower_data(lowerer *lw, const fe_node *module)
 /* ---- the unit ----------------------------------------------------------------------- */
 
 /* Counts the routines with a body in a block, the ones inside them as well. */
-static uint32_t count_routines(const fe_node *n)
+static uint32_t count_routines(const fe_node *n, int imported)
 {
     uint32_t i, count = 0;
     if (!n)
         return 0;
-    if (n->kind == N_ROUTINE && n->nkids)
+    if (n->kind == N_ROUTINE && (n->nkids || imported))
         count++;
-    if (n->kind == N_MODULE || n->kind == N_ROUTINE || n->kind == N_BLOCK)
+    if (n->kind == N_MODULE || n->kind == N_ROUTINE || n->kind == N_BLOCK ||
+        n->kind == N_IMPORT)
         for (i = 0; i < n->nkids; i++)
-            count += count_routines(n->kids[i]);
+            count += count_routines(n->kids[i], n->kind == N_IMPORT);
     return count;
 }
 
@@ -2188,6 +2267,7 @@ static void collect_routines(lowerer *lw, const fe_node *n, int depth)
         out->name = n->sym->name;
         out->is_main = n->sym->type && (n->sym->type->mods & MOD_MAIN) != 0;
         out->in_slot = -1;
+        out->exported = depth == 0 && is_exported(lw, n->sym);
         if (depth == 0 && n->sym->type)
             lay_out_signature(n->sym->type, FRAME_HEAD, &ri->sig);
         depth++;
@@ -2197,48 +2277,97 @@ static void collect_routines(lowerer *lw, const fe_node *n, int depth)
             collect_routines(lw, n->kids[i], depth);
 }
 
-const ir_unit *planc_lower(planc_result *res)
+/* A name that other modules see is written into the assembly text as it is, in upper
+ * case; nd500-as tells upper from lower case, so it cannot be taken for a register or an
+ * instruction (checked: labels B, R1, W1 are plain symbols). The only names of ours in
+ * upper case are the jump targets Ln and Mn of the ND-500 back end: such a name cannot be
+ * exported or imported yet. */
+static void check_link_name(lowerer *lw, const fe_node *at, const char *name)
+{
+    const char *p = name + 1;
+    if ((name[0] != 'L' && name[0] != 'M') || !*p)
+        return;
+    while (*p >= '0' && *p <= '9')
+        p++;
+    if (!*p)
+        refuse(lw, at, "EXPORT or IMPORT of a name like L1 or M1");
+}
+
+/* One module of the source file. */
+static ir_unit *lower_module(planc_result *res, const fe_node *module, int *failed)
 {
     lowerer lws, *lw = &lws;
-    const fe_node *root = res->root, *module = NULL;
-    uint32_t i, nroutines;
-    size_t d;
+    uint32_t i, k, nroutines;
 
     memset(lw, 0, sizeof *lw);
     lw->res = res;
     lw->loop_exit = -1;
-    for (d = 0; d < res->ndiags; d++)
-        if (res->diags[d].severity == PLANC_SEV_ERROR)
-            return NULL;                          /* a program in error is not compiled */
-    if (!root)
-        return NULL;
     lw->unit = fe_alloc(res, sizeof *lw->unit);
     memset(lw->unit, 0, sizeof *lw->unit);
-
-    for (i = 0; i < root->nkids; i++)
-        if (root->kids[i]->kind == N_MODULE) {
-            if (module) {
-                refuse(lw, root->kids[i], "more than one module in a file");
-                return NULL;
-            }
-            module = root->kids[i];
-        }
-    if (!module)
-        return NULL;
     lw->unit->module = res->tokens[module->tok + 1].text;
+
+    /* EXPORT name { , name } (M-014): the names, as written */
+    for (i = 0; i < module->nkids; i++)
+        if (module->kids[i]->kind == N_EXPORT)
+            lw->nexports += module->kids[i]->nkids;
+    lw->exports = fe_alloc(res, (lw->nexports + 1) * sizeof *lw->exports);
+    lw->nexports = 0;
+    for (i = 0; i < module->nkids; i++) {
+        const fe_node *ex = module->kids[i];
+        if (ex->kind != N_EXPORT)
+            continue;
+        if (ex->flags & NF_ALIAS)
+            refuse(lw, ex, "EXPORT with ALIAS");
+        for (k = 0; k < ex->nkids; k++) {
+            lw->exports[lw->nexports++] = res->tokens[ex->kids[k]->tok].text;
+            check_link_name(lw, ex, res->tokens[ex->kids[k]->tok].text);
+        }
+    }
+    for (i = 0; i < module->nkids; i++)
+        if (module->kids[i]->kind == N_IMPORT && (module->kids[i]->flags & NF_SYSTEM))
+            refuse(lw, module->kids[i], "IMPORT (SYSTEM) and IMPORT (COMMON)");
+    for (i = 0; i < module->nkids; i++)
+        if (module->kids[i]->kind == N_IMPORT)
+            for (k = 0; k < module->kids[i]->nkids; k++)
+                if (module->kids[i]->kids[k]->sym)
+                    check_link_name(lw, module->kids[i]->kids[k],
+                                    module->kids[i]->kids[k]->sym->name);
     lower_data(lw, module);
 
     for (i = 0; i < module->nkids; i++)
         if (module->kids[i]->kind == N_MODULE)
             refuse(lw, module->kids[i], "nested modules");
-        else if (module->kids[i]->kind == N_IMPORT)
-            refuse(lw, module->kids[i], "IMPORT");
-    nroutines = count_routines(module);
+    nroutines = count_routines(module, 0);
     lw->unit->routines = fe_alloc(res, (nroutines + 1) * sizeof *lw->unit->routines);
     lw->rinfos = fe_alloc(res, (nroutines + 1) * sizeof *lw->rinfos);
-    for (i = 0; i < module->nkids; i++)
-        if (module->kids[i]->kind == N_ROUTINE)
-            collect_routines(lw, module->kids[i], 0);
+    for (i = 0; i < module->nkids; i++) {
+        const fe_node *n = module->kids[i];
+        if (n->kind == N_ROUTINE)
+            collect_routines(lw, n, 0);
+        else if (n->kind == N_IMPORT)
+            /* IMPORT ( ROUTINE ... : name ): a routine of another module, called under
+             * its name with the same parameter layout (CP 1.6, 3.3) */
+            for (k = 0; k < n->nkids; k++) {
+                const fe_node *r = n->kids[k];
+                rinfo *ri;
+                ir_routine *out;
+                if (r->kind != N_ROUTINE || !r->sym || !r->sym->type)
+                    continue;
+                ri = &lw->rinfos[lw->nrinfos++];
+                out = &lw->unit->routines[lw->unit->nroutines++];
+                memset(ri, 0, sizeof *ri);
+                memset(out, 0, sizeof *out);
+                ri->sym = r->sym;
+                ri->node = r;
+                ri->ir = out;
+                out->name = r->sym->name;
+                out->external = 1;
+                out->in_slot = -1;
+                lay_out_signature(r->sym->type, FRAME_HEAD, &ri->sig);
+                out->in_size = ri->sig.in_size;
+                out->out_size = ri->sig.out_size;
+            }
+    }
     for (i = 0; i < module->nkids; i++) {
         const fe_node *r = module->kids[i];
         rinfo *ri;
@@ -2250,5 +2379,32 @@ const ir_unit *planc_lower(planc_result *res)
         if (ri < lw->rinfos + lw->nrinfos)
             lower_routine(lw, ri);
     }
-    return lw->failed ? NULL : lw->unit;
+    if (lw->failed)
+        *failed = 1;
+    return lw->unit;
+}
+
+const ir_unit *planc_lower(planc_result *res)
+{
+    const fe_node *root = res->root;
+    ir_unit *first = NULL, *last = NULL;
+    uint32_t i;
+    size_t d;
+    int failed = 0;
+
+    for (d = 0; d < res->ndiags; d++)
+        if (res->diags[d].severity == PLANC_SEV_ERROR)
+            return NULL;                          /* a program in error is not compiled */
+    if (!root)
+        return NULL;
+    for (i = 0; i < root->nkids; i++)
+        if (root->kids[i]->kind == N_MODULE) {
+            ir_unit *u = lower_module(res, root->kids[i], &failed);
+            if (last)
+                last->next = u;
+            else
+                first = u;
+            last = u;
+        }
+    return failed ? NULL : first;
 }

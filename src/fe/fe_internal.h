@@ -147,9 +147,27 @@ typedef enum {
     N_BINARY, N_UNARY, N_STORE, N_CHANGE, N_CALL, N_INDEX, N_FIELD, N_TYPE, N_RANGE, N_LIST
 } node_kind;
 
+/* fe_node.flags */
+#define NF_REVERSE          1u      /* N_FOR: FOR x IN REVERSE ... */
+#define NF_EXITFOR          2u      /* N_BLOCK: the group after EXITFOR */
+#define NF_EXITWHILE        4u      /* N_BLOCK: the group after EXITWHILE */
+/* N_ON: the conditions written between ON and DO, one bit each; `ivalue` counts them */
+#define NF_ON_ROUTINEERROR  0x10u
+#define NF_ON_ASSERTFALSE   0x20u
+#define NF_ON_OVERFLOW      0x40u
+#define NF_ON_RANGEERROR    0x80u
+#define NF_ON_POINTERERROR  0x100u
+#define NF_ON_STACKERROR    0x200u
+#define NF_ON_OTHER         0x400u  /* a word that is none of the six */
+#define NF_ALIAS            0x800u  /* N_EXPORT: a name has an ALIAS */
+#define NF_SYSTEM           0x1000u /* N_IMPORT: IMPORT (SYSTEM) or IMPORT (COMMON) */
+
 struct fe_node {
     node_kind  kind;
     int        op;            /* N_BINARY, N_UNARY: planc_op */
+    uint32_t   flags;         /* NF_ bits */
+    fe_sym   **formals;       /* N_ROUTINE with a body: the formal parameters, in order */
+    uint32_t   nformals;
     uint32_t   tok;           /* index of the token the node starts at */
     fe_node  **kids;
     uint32_t   nkids, capkids;

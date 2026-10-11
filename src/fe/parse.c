@@ -674,7 +674,12 @@ static fe_type *parse_type(parser *p)
         fe_sym *y = lookup(p, t->text);
         if (y && y->kind == SY_TYPE) {
             next(p);
-            ty = copy_type(p, y->type);
+            /* A type that is named inside its own definition ("node POINTER : next" in
+             * the record node, RM 5990) is not complete yet: a copy would stay empty for
+             * ever, so the type itself is used and is filled in when its definition ends
+             * (parse_typedef). Found with probe BE18: "np.next.val" had no type. */
+            ty = y->type->kind == TY_ERROR && y->type != &p->ty_err ? y->type
+                                                                    : copy_type(p, y->type);
             if (is_kw(p, PLANC_KW_RECORD)) {               /* variant: base RECORD ... (RM 5272) */
                 next(p);
                 ty = parse_record_body(p, y->type);
@@ -1235,8 +1240,13 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     p->res->routine = y->name;
     p->in_type = rt->in;
     push_scope(p);
+    /* the node keeps the formal parameters: the lowering needs to know which symbol is
+     * parameter number i */
+    r->nformals = (uint32_t)nformals;
+    r->formals = fe_alloc(p->res, (size_t)(nformals ? nformals : 1) * sizeof *r->formals);
     for (i = 0; i < nformals; i++)
-        declare(p, formals[i], SY_VAR, i < rt->nparams ? rt->params[i] : &p->ty_err);
+        r->formals[i] = declare(p, formals[i], SY_VAR,
+                                i < rt->nparams ? rt->params[i] : &p->ty_err);
     add(p, r, parse_statements(p));
     if (!accept_kw(p, PLANC_KW_ENDROUTINE)) {
         p->failed = 0;
@@ -1437,6 +1447,7 @@ static void parse_import(parser *p, fe_node *parent)
     add(p, parent, im);
     if (is_punct(p, '(') && peek1(p)->kind == PLANC_TOK_IDENT &&
         (strcmp(peek1(p)->text, "SYSTEM") == 0 || strcmp(peek1(p)->text, "COMMON") == 0)) {
+        im->flags |= NF_SYSTEM;                       /* kept for the lowering */
         next(p);
         next(p);
         expect_punct(p, ')');
@@ -1491,9 +1502,13 @@ static void parse_export(parser *p, fe_node *parent)
             error_syntax(p);
             return;
         }
+        /* the node keeps the exported names: one N_NAME each, at the name's token. The
+         * name is declared later in the module, so there is no symbol yet. */
+        add(p, ex, node(p, N_NAME));
         next(p);
         if (accept_kw(p, PLANC_KW_ALIAS))
             while (tk(p)->kind == PLANC_TOK_STRING) {
+                ex->flags |= NF_ALIAS;
                 next(p);
                 if (tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "OR") == 0)
                     next(p);
@@ -1584,7 +1599,8 @@ static fe_node *parse_statement(parser *p)
                 next(p);
             else
                 error_expects(p, "IN");
-            accept_kw(p, PLANC_KW_REVERSE);
+            if (accept_kw(p, PLANC_KW_REVERSE))
+                n->flags |= NF_REVERSE;
             p->ranges++;
             do
                 add(p, n, parse_expr(p, 6));
@@ -1593,10 +1609,14 @@ static fe_node *parse_statement(parser *p)
             expect_kw(p, PLANC_KW_DO);
             add(p, n, parse_statements(p));
             for (;;) {                                /* either order: D-60 */
-                if (accept_kw(p, PLANC_KW_EXITFOR) || accept_kw(p, PLANC_KW_EXITWHILE))
-                    add(p, n, parse_statements(p));
-                else
+                uint32_t which = accept_kw(p, PLANC_KW_EXITFOR) ? NF_EXITFOR
+                               : accept_kw(p, PLANC_KW_EXITWHILE) ? NF_EXITWHILE : 0;
+                fe_node *group;
+                if (!which)
                     break;
+                group = parse_statements(p);
+                group->flags |= which;
+                add(p, n, group);
             }
             if (!accept_kw(p, PLANC_KW_ENDFOR))
                 missing_end(p);
@@ -1619,6 +1639,16 @@ static fe_node *parse_statement(parser *p)
             n = node(p, N_ON);
             next(p);
             while (tk(p)->kind == PLANC_TOK_KEYWORD && !is_kw(p, PLANC_KW_DO)) {
+                switch ((planc_keyword)tk(p)->sub) {
+                case PLANC_KW_ROUTINEERROR: n->flags |= NF_ON_ROUTINEERROR; break;
+                case PLANC_KW_ASSERTFALSE:  n->flags |= NF_ON_ASSERTFALSE; break;
+                case PLANC_KW_OVERFLOW:     n->flags |= NF_ON_OVERFLOW; break;
+                case PLANC_KW_RANGEERROR:   n->flags |= NF_ON_RANGEERROR; break;
+                case PLANC_KW_POINTERERROR: n->flags |= NF_ON_POINTERERROR; break;
+                case PLANC_KW_STACKERROR:   n->flags |= NF_ON_STACKERROR; break;
+                default:                    n->flags |= NF_ON_OTHER; break;
+                }
+                n->ivalue++;
                 next(p);
                 accept_punct(p, ',');
             }
