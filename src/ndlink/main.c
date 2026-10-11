@@ -1,13 +1,23 @@
 /*
  * main.c - the ndlink command.
  *
- *     ndlink [-v] -o PROGRAM.DOM OBJECT.NRF ... [-l LIBRARY.NRF] ...
+ *     ndlink [-v] [--language NAME] -o PROGRAM.DOM OBJECT ... [-l LIBRARY.NRF] ...
  *
  * The files are loaded in the order they are written, the way one would type them to the
  * ND Linker:
  *
  *     OBJECT.NRF        LOAD OBJECT                           (manual ND-860289-2, LOAD)
+ *     OBJECT.o          an object from the nd500-as assembler, loaded like one module
  *     -l LIBRARY.NRF    SPECIAL-LOAD LIBRARY LIBRARY          (SPECIAL-LOAD)
+ *
+ * Which of the two kinds an object is, is seen from its first four bytes (aout.h), not
+ * from its name.
+ *
+ * An nd500-as object does not say which language it was written in; an NRF module does,
+ * and the domain header records it. ndlink is the linker of the PLANC compiler in this
+ * repository, so such an object counts as PLANC unless --language says otherwise
+ * (ASSEMBLY, FORTRAN, PLANC, COBOL, PASCAL, SIMULA, ADA, CORAL, C, BASIC - the names of
+ * the manual's table of language codes).
  *
  * The real linker fetches the run-time library by itself when the domain is closed, from
  * a job file named after the language (LINKER-AUTO-PLNC:JOB for PLANC, whose one working
@@ -20,8 +30,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "aout.h"
 #include "dom.h"
 #include "link.h"
+#include "nrf.h"
 
 /* Read a whole file. Returns the bytes (to be freed) and sets *len, or NULL. */
 static uint8_t *read_file(const char *path, size_t *len)
@@ -62,8 +74,10 @@ static uint8_t *read_file(const char *path, size_t *len)
 
 static void usage(void)
 {
-    fputs("usage: ndlink [-v] -o PROGRAM.DOM OBJECT.NRF ... [-l LIBRARY.NRF] ...\n"
-          "  OBJECT.NRF      load the file (the ND Linker's LOAD)\n"
+    fputs("usage: ndlink [-v] [--language NAME] -o PROGRAM.DOM OBJECT ... "
+          "[-l LIBRARY.NRF] ...\n"
+          "  OBJECT          an NRF file (the ND Linker's LOAD) or an object from nd500-as\n"
+          "  --language NAME the language nd500-as objects count as; PLANC if not given\n"
           "  -l LIBRARY.NRF  load only the modules that are needed (SPECIAL-LOAD LIBRARY)\n"
           "  -o FILE         the domain file to write\n"
           "  -v              say for every module why it was loaded or left out\n",
@@ -75,6 +89,7 @@ int main(int argc, char **argv)
     const char *out_path = NULL;
     int         verbose  = 0;
     int         i, nfiles = 0;
+    unsigned    language = NRF_LANG_PLANC;   /* for nd500-as objects, see the top */
     ndl_linker *l;
     ndl_domain  d;
     FILE       *out;
@@ -89,6 +104,21 @@ int main(int argc, char **argv)
             out_path = argv[i];
         } else if (strcmp(argv[i], "-v") == 0) {
             verbose = 1;
+        } else if (strcmp(argv[i], "--language") == 0) {
+            unsigned code;
+            if (++i >= argc) {
+                usage();
+                return 1;
+            }
+            for (code = 0; code <= NRF_LANG_BASIC; code++) {
+                if (strcmp(argv[i], nrf_language_name(code)) == 0)
+                    break;
+            }
+            if (code > NRF_LANG_BASIC) {
+                fprintf(stderr, "ndlink: unknown language %s\n", argv[i]);
+                return 1;
+            }
+            language = code;
         } else if (strcmp(argv[i], "-l") == 0) {
             if (++i >= argc) {
                 usage();
@@ -121,7 +151,7 @@ int main(int argc, char **argv)
         size_t             len = 0;
         int                r;
 
-        if (strcmp(argv[i], "-o") == 0) {
+        if (strcmp(argv[i], "-o") == 0 || strcmp(argv[i], "--language") == 0) {
             i++;
             continue;
         }
@@ -138,7 +168,18 @@ int main(int argc, char **argv)
             ndl_destroy(l);
             return 1;
         }
-        r = ndl_load(l, path, buf, len, type);
+        if (aout_is_object(buf, len)) {
+            if (type == NDL_LOAD_LIBRARY) {
+                fprintf(stderr, "ndlink: %s is an nd500-as object, not an NRF library\n",
+                        path);
+                free(buf);
+                ndl_destroy(l);
+                return 1;
+            }
+            r = ndl_load_aout(l, path, buf, len, language);
+        } else {
+            r = ndl_load(l, path, buf, len, type);
+        }
         free(buf);
         if (r != 0) {
             fprintf(stderr, "ndlink: %s\n", ndl_error(l));

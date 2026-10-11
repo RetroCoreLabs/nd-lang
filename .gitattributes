@@ -15,3 +15,4 @@ tests/corpus/** -text
 # ND object and domain files are binary
 *.NRF   binary
 *.DOM   binary
+*.o     binary

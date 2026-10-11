@@ -13,6 +13,7 @@
  * link stops and BUGS.md names the case.
  */
 #include "link.h"
+#include "aout.h"
 #include "nrf.h"
 
 #include <stdarg.h>
@@ -48,6 +49,9 @@ struct symbol {
     unsigned waiting;  /* references that wait for the definition                         */
 };
 
+/* For fixup.data_ref: a reference that may be to a program or to a data symbol. */
+#define REF_ANY (-1)
+
 /* A reference to a symbol that was not defined when the REF or DRF group was loaded. */
 struct fixup {
     size_t       sym;
@@ -55,7 +59,7 @@ struct fixup {
     uint32_t     offset;   /* byte offset in the segment                                  */
     unsigned     nbytes;   /* 4, or NL of the reference (LM 8280-8281)                    */
     uint32_t     addend;   /* the numeric value of the reference (LM 8285)                */
-    int          data_ref; /* made by DRF (1) or REF (0)                                  */
+    int          data_ref; /* made by DRF (1) or REF (0), or REF_ANY from an a.out object */
     int          open;     /* 1 until it has been filled in                               */
 };
 
@@ -337,6 +341,10 @@ static void fill_reference(struct area *a, uint32_t off, unsigned nbytes,
  */
 static int check_kind(ndl_linker *l, size_t at, const struct symbol *s, int data_ref)
 {
+    /* A reference out of an a.out object does not say which kind of symbol it wants
+     * (REF_ANY): the assembler knows nothing about a name it does not define. */
+    if (data_ref == REF_ANY)
+        return 0;
     if (s->is_data != data_ref)
         return fail_at(l, at, "%s to '%s', which is a %s symbol; not measured on the real "
                        "linker (BUGS.md, ndlink N6)",
@@ -344,6 +352,10 @@ static int check_kind(ndl_linker *l, size_t at, const struct symbol *s, int data
                        s->is_data ? "data" : "program");
     return 0;
 }
+
+static int refer_to(ndl_linker *l, size_t at, const uint8_t *name, unsigned len,
+                    struct area *a, uint32_t off, unsigned nbytes, uint32_t addend,
+                    int data_ref);
 
 /* DEF and DDF: enter the symbol with its value and fill in the references that waited. */
 static int define_symbol(ndl_linker *l, size_t at, const nrf_group *g, int is_data,
@@ -389,22 +401,37 @@ static int reference_symbol(ndl_linker *l, size_t at, const nrf_group *g, int da
 {
     /* "NL=0, the symbol value will occupy the next four bytes. NL<>0, the symbol value
      * will occupy the next N bytes ... inserted in NL bytes" (LM 8280-8285). */
-    unsigned       nbytes = g->nl ? g->nl : 4u;
-    uint32_t       addend = (uint32_t)g->value;
-    uint32_t      *bp     = current_pointer(l);
-    struct area   *a;
-    uint32_t       off;
-    struct symbol *s;
-    long           i;
+    unsigned     nbytes = g->nl ? g->nl : 4u;
+    uint32_t    *bp     = current_pointer(l);
+    struct area *a;
+    uint32_t     off;
 
     if (locate(l, at, *bp, nbytes, &a, &off) != 0)
         return -1;
     if (check_not_pending(l, at, a, off, nbytes) != 0)
         return -1;
+    if (refer_to(l, at, g->sym, g->sl, a, off, nbytes, (uint32_t)g->value, data_ref) != 0)
+        return -1;
+    /* "BP is then incremented by an equivalent number of bytes" (LM 8283). */
+    *bp += nbytes;
+    return 0;
+}
 
-    i = find_symbol(l, g->sym, g->sl);
+/*
+ * The `nbytes` bytes at `off` in area `a` refer to the symbol `name`: put
+ * addend + symbol value there now if the symbol is defined, or remember the place until
+ * it is.
+ */
+static int refer_to(ndl_linker *l, size_t at, const uint8_t *name, unsigned len,
+                    struct area *a, uint32_t off, unsigned nbytes, uint32_t addend,
+                    int data_ref)
+{
+    struct symbol *s;
+    long           i;
+
+    i = find_symbol(l, name, len);
     if (i < 0) {
-        i = add_symbol(l, g->sym, g->sl);
+        i = add_symbol(l, name, len);
         if (i < 0)
             return -1;
     }
@@ -437,8 +464,6 @@ static int reference_symbol(ndl_linker *l, size_t at, const nrf_group *g, int da
         for (b = 0; b < nbytes; b++)
             a->pending[off + b] = 1;
     }
-    /* "BP is then incremented by an equivalent number of bytes" (LM 8283). */
-    *bp += nbytes;
     return 0;
 }
 
@@ -1170,6 +1195,255 @@ int ndl_load(ndl_linker *l, const char *name, const uint8_t *buf, size_t len,
     l->buf = NULL;
     l->len = 0;
     return r;
+}
+
+/* ------------------------------------------------------------------------------------ */
+/* a.out objects from nd500-as                                                           */
+/* ------------------------------------------------------------------------------------ */
+
+/*
+ * The name a symbol of an a.out object has in the symbol table of the link.
+ *
+ * The run-time library of PLANC names its routines "#UTI4", "#UTBY" and so on. nd500-as
+ * reads '#' as the start of a comment, so our compiler writes "ndlib_UTI4" instead
+ * (src/be-nd500/emit.c, "NAMES IN THE ASSEMBLY TEXT"). Here "ndlib_" is turned back into
+ * "#". Every other name is used as it is.
+ *
+ * Returns the length, or -1 if the name does not fit a symbolic field (255 bytes,
+ * LM 8117).
+ */
+#define AOUT_LIBRARY_PREFIX "ndlib_"
+static int aout_link_name(const char *name, uint8_t out[256])
+{
+    size_t plen = strlen(AOUT_LIBRARY_PREFIX);
+    size_t len  = strlen(name);
+
+    if (len > plen && strncmp(name, AOUT_LIBRARY_PREFIX, plen) == 0) {
+        name += plen;
+        len  -= plen;
+        if (len + 1 > 255)
+            return -1;
+        out[0] = '#';
+        memcpy(out + 1, name, len);
+        return (int)(len + 1);
+    }
+    if (len > 255)
+        return -1;
+    memcpy(out, name, len);
+    return (int)len;
+}
+
+/* The name of the symbol that marks the main start address in an object of our compiler
+ * (emit.c: "planc_start  the main program (global)"). It does the job of the MSA group of
+ * an NRF module (LM 8239) and is not entered in the symbol table. */
+#define AOUT_START_SYMBOL "planc_start"
+
+/*
+ * Apply the relocations of one segment of an a.out object (in_data 0: its text, which was
+ * loaded at offset `seg_off` of the program segment; in_data 1: its data, in the data
+ * segment).
+ *
+ * The rule is the one nd500-ld uses (ld.c, load2td): take the number that stands in the
+ * field, add where the thing it refers to went, put it back.
+ *
+ *   not external, type text   field + address where this object's text was loaded
+ *   not external, type data   field + address where this object's data was loaded
+ *   not external, absolute    left as it is
+ *   external                  field + value of the symbol; if the symbol is not defined
+ *                             yet, the place waits for it like an NRF REF
+ *
+ * In a domain the program and the data are two address spaces that both start at
+ * segment 1, byte 0 (link.h). nd500-as already keeps them apart: a data symbol's value
+ * counts from the start of the object's data, not from the end of its text (measured,
+ * measurements.md section 12). So "where the text was loaded" is a program address and
+ * "where the data was loaded" is a data address, and nothing else has to be changed.
+ */
+static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, struct area *a,
+                         uint32_t seg_off, uint32_t text_base, uint32_t data_base)
+{
+    size_t   n    = in_data ? f->ndata_relocs : f->ntext_relocs;
+    uint32_t size = in_data ? f->header.data : f->header.text;
+    size_t   i;
+
+    for (i = 0; i < n; i++) {
+        aout_reloc r;
+        uint8_t   *field;
+        uint32_t   value;
+
+        aout_reloc_at(f, in_data, i, &r);
+        /* Measured: every relocation nd500-as wrote for our objects is four bytes long
+         * and not relative. One and two byte fields and relative ones exist in the
+         * format (ld.c handles them) but no object with one has been looked at. */
+        if (r.length != 2 || r.pcrel != 0 || r.pad != 0)
+            return fail(l, "%s: %s relocation %lu is %s; only plain four-byte ones are "
+                        "done (BUGS.md, ndlink N17)", l->fname, in_data ? "data" : "text",
+                        (unsigned long)i,
+                        r.pcrel ? "relative to its own place"
+                                : r.pad ? "not in the known layout" : "not four bytes long");
+        if (r.address > size || size - r.address < 4)
+            return fail(l, "%s: %s relocation %lu is at %lXH, outside the segment",
+                        l->fname, in_data ? "data" : "text", (unsigned long)i,
+                        (unsigned long)r.address);
+        field = a->bytes + seg_off + r.address;
+        value = ((uint32_t)field[0] << 24) | ((uint32_t)field[1] << 16) |
+                ((uint32_t)field[2] << 8) | field[3];
+
+        if (r.is_extern) {
+            aout_symbol s;
+            uint8_t     name[256];
+            int         len;
+            if (r.symbolnum >= f->nsymbols || aout_symbol_at(f, r.symbolnum, &s) != 0)
+                return fail(l, "%s: %s relocation %lu names symbol %lu, which is not in "
+                            "the symbol table", l->fname, in_data ? "data" : "text",
+                            (unsigned long)i, (unsigned long)r.symbolnum);
+            /* nd500-as writes an external relocation only for a symbol the object does
+             * not define (pass2.c proc_rel_file: "if symbol is defined in this module"
+             * it writes the segment type instead). */
+            if (s.type != (AOUT_N_UNDF | AOUT_N_EXT))
+                return fail(l, "%s: external relocation to '%s', which the object "
+                            "defines itself", l->fname, s.name);
+            len = aout_link_name(s.name, name);
+            if (len < 0)
+                return fail(l, "%s: symbol name longer than 255 bytes", l->fname);
+            if (refer_to(l, 0, name, (unsigned)len, a, seg_off + r.address, 4, value,
+                         REF_ANY) != 0)
+                return -1;
+            continue;
+        }
+        switch (r.symbolnum & AOUT_N_TYPE) {
+        case AOUT_N_TEXT:
+            value += text_base;
+            break;
+        case AOUT_N_DATA:
+            value += data_base;
+            break;
+        case AOUT_N_ABS:
+            break;
+        default:
+            /* AOUT_N_BSS would be here; an object with bss is refused before. */
+            return fail(l, "%s: %s relocation %lu has segment type %lXH", l->fname,
+                        in_data ? "data" : "text", (unsigned long)i,
+                        (unsigned long)r.symbolnum);
+        }
+        put_be(field, 4, value);
+    }
+    return 0;
+}
+
+int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t len,
+                  unsigned language)
+{
+    aout_file    f;
+    const char  *why = "";
+    uint32_t     text_base, data_base, text_off, data_off;
+    struct area *area;
+    size_t       i;
+
+    if (l->closed)
+        return fail(l, "the domain is closed");
+    l->fname = name;
+    if (language > NRF_LANG_BASIC)
+        return fail(l, "%s: unknown language code %u", name, language);
+    if (aout_open(buf, len, &f, &why) != 0)
+        return fail(l, "%s: %s", name, why);
+
+    /* bss: data that is only reserved. nd500-as puts it after the data and adds the data
+     * size to every bss address (pass2.c "Bump bss values up by the size of the data
+     * segment"); nd500-ld then rounds between the two. Our compiler's objects have none
+     * and no object with bss has been taken apart, so it is not done. */
+    if (f.header.bss != 0)
+        return fail(l, "%s: the object has %lu bytes of bss (BUGS.md, ndlink N16)", name,
+                    (unsigned long)f.header.bss);
+
+    /* One object is loaded like one NRF module: the data address is moved up to a
+     * multiple of four first (NDL_DATA_ALIGNMENT), the program address is not. */
+    l->dp     = round_up_data(l->dp);
+    text_base = l->pp;
+    data_base = l->dp;
+
+    /* The text goes to the program segment, the data to the data segment, each in one
+     * piece. That includes the zero byte nd500-as adds to make a size even. */
+    l->mode = MODE_PROGRAM;
+    if (locate(l, 0, text_base, f.header.text, &area, &text_off) != 0)
+        return -1;
+    if (load_bytes(l, 0, f.text, f.header.text) != 0)
+        return -1;
+    l->mode = MODE_DATA;
+    if (locate(l, 0, data_base, f.header.data, &area, &data_off) != 0)
+        return -1;
+    if (load_bytes(l, 0, f.data, f.header.data) != 0)
+        return -1;
+    l->mode = MODE_PROGRAM;
+
+    /* The global symbols the object defines. Symbols that are not global are not needed:
+     * a relocation against one carries the segment type, not the symbol. */
+    for (i = 0; i < f.nsymbols; i++) {
+        aout_symbol s;
+        nrf_group   g;
+        uint8_t     link_name[256];
+        int         link_len;
+        int         is_data;
+
+        if (aout_symbol_at(&f, i, &s) != 0)
+            return fail(l, "%s: symbol %lu has its name outside the string table", name,
+                        (unsigned long)i);
+        if ((s.type & AOUT_N_STAB) != 0 || (s.type & AOUT_N_EXT) == 0)
+            continue;
+        if (s.type == (AOUT_N_UNDF | AOUT_N_EXT)) {
+            /* Undefined: the relocations refer to it. With a value it would be a
+             * ".comm" symbol, whose value is a size (pass2.c). */
+            if (s.value != 0)
+                return fail(l, "%s: '%s' is a common symbol (BUGS.md, ndlink N16)", name,
+                            s.name);
+            continue;
+        }
+        if (s.type == (AOUT_N_TEXT | AOUT_N_EXT))
+            is_data = 0;
+        else if (s.type == (AOUT_N_DATA | AOUT_N_EXT))
+            is_data = 1;
+        else
+            return fail(l, "%s: global symbol '%s' has type %XH; only text and data "
+                        "symbols are done (BUGS.md, ndlink N16)", name, s.name, s.type);
+        if (s.value > (is_data ? f.header.data : f.header.text))
+            return fail(l, "%s: symbol '%s' lies outside its segment", name, s.name);
+
+        if (strcmp(s.name, AOUT_START_SYMBOL) == 0) {
+            if (is_data)
+                return fail(l, "%s: '%s' must be in the text", name, AOUT_START_SYMBOL);
+            /* As for MSA: the first one counts (LM 8239). */
+            if (l->have_msa) {
+                if (l->messages)
+                    fprintf(l->messages, "%s: warning: second main start address "
+                            "ignored\n", name);
+            } else {
+                l->have_msa     = 1;
+                l->msa          = text_base + s.value;
+                l->msa_language = language;
+            }
+            continue;
+        }
+        link_len = aout_link_name(s.name, link_name);
+        if (link_len < 0)
+            return fail(l, "%s: symbol name longer than 255 bytes", name);
+        memset(&g, 0, sizeof g);
+        g.sym = link_name;
+        g.sl  = (unsigned)link_len;
+        if (define_symbol(l, 0, &g, is_data, (is_data ? data_base : text_base) + s.value)
+            != 0)
+            return -1;
+    }
+
+    if (aout_relocate(l, &f, 0, &l->program, text_off, text_base, data_base) != 0 ||
+        aout_relocate(l, &f, 1, &l->data, data_off, text_base, data_base) != 0)
+        return -1;
+
+    if (l->verbose)
+        fprintf(l->verbose, "%s: a.out object loaded at program %loB, data %loB\n", name,
+                (unsigned long)NDL_OFFSET_OF(text_base),
+                (unsigned long)NDL_OFFSET_OF(data_base));
+    l->language_mask |= (uint32_t)1 << (31u - language);
+    l->loaded_modules++;
+    return 0;
 }
 
 /* ------------------------------------------------------------------------------------ */

@@ -145,6 +145,13 @@ whether the entries after it are still read. `PLANC-LIB-F00` has no such entry.
 - **N3 - common blocks**: LIB in data mode with a size, DDF with a size in C, COBOL, FORTRAN,
   PASCAL (LM 8247, 8303-8311), and the common load address #CCLC.
 - **N9 - debug information** (DBG groups, LM 8396). The debug area of the domain is empty.
-- Not numbered, because nothing in an NRF file leads to them: segments other than number 1,
-  free segments (`:SEG`), linking to other files, SET-TRAP-CONDITION, the compressed file
-  layout, the a.out reader and the NRF writer of `docs/ndlink-design.md`.
+- **N16 - nd500-as objects with bss, common symbols, or global symbols that are not text
+  or data.** nd500-as puts bss after the data and adds the data size to its addresses;
+  nd500-ld rounds between the two. No object with any of these has been taken apart, and
+  our compiler writes none.
+- **N17 - relocations in nd500-as objects that are one or two bytes long, or relative to
+  their own place.** The format has them and nd500-ld handles them; every relocation in the
+  objects looked at is four bytes and not relative.
+- Not numbered, because nothing in an object file leads to them: segments other than
+  number 1, free segments (`:SEG`), linking to other files, SET-TRAP-CONDITION, the
+  compressed file layout, and the NRF writer of `docs/ndlink-design.md`.

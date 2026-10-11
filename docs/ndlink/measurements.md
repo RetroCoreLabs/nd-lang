@@ -52,7 +52,10 @@ Which library the real link used: `link.log` shows the auto job line
 `SPECIAL-LOAD (SYSTEM)PLANC-LIB LIBRARY` and the library's own message `PLANC-LIB-F00`.
 `~/ND500USERS/SYSTEM/PLANC-LIB.NRF` and `PLANC-LIB-F00.NRF` are the same bytes (`cmp`).
 
-What is not done is in `BUGS.md` under "ndlink", N1 to N15.
+What is not done is in `BUGS.md` under "ndlink", N1 to N17.
+
+Since the second step `ndlink` also takes the object files of the nd500-as assembler, which
+is how the programs of our own compiler get linked: section 12.
 
 ### Choices made, for the owner to confirm or change
 
@@ -361,3 +364,128 @@ on the original ND disk is not known either.
 `NRF-FILE-FORMAT.md` (NDInsight) says AJS may carry a symbol; the manual and the real
 library show AJS without a symbolic field (`60 04` at 38DCH of PLANC-LIB-F00, the next group
 follows directly).
+
+## 12. Object files from nd500-as, and how they are put into a domain
+
+Our compiler writes assembly text; `nd500-as` (pcc-nd500 tool chain) turns it into an object
+file in its own "a.out" format. `ndlink X.o -l PLANC-LIB.NRF` loads such an object like one
+NRF module. Sources: `src/include/nd500/a.out.h`, `src/nd500-as/pass2.c` and
+`src/nd500-ld/ld.c` in the pcc-nd500 repository, and the dumps below.
+
+### What nd500-as writes
+
+`LEX22.o` (from `tests/oracle/lex/LEX22.PLNC`), `xxd`:
+
+```
+00000000: 0000 0109 0000 0046 0000 034c 0000 0000   magic 0411, text 46H, data 34CH, bss 0
+00000010: 0000 006c 0000 0004 0000 0038 0000 0008   symbols 6CH, entry 4, text relocations 38H,
+                                                    data relocations 8
+00000020: dc00 0000 00cf 0000 0014 ce03 240c 0320   text: INIT 0, 14H, 324H ...
+...
+000003b0: .... 0000 0001 0000 0640 0000 0011 0000   text relocations from 3B2H
+...
+000003e0: .... .... .... .... .... 0000 0340 0000   data relocation at 3EAH: 00000340 00000640
+000003f0: 0640 0000 0004 0600 0000 0000 0328 ....   symbols from 3F2H: name 4, type 06, value 328H
+```
+
+- Every number is stored most significant byte first. The header is eight 32-bit numbers;
+  the magic is 0411 octal (`IMAGIC`), so the file starts `00 00 01 09`.
+- **`a_entry` is always 4** (`pass2.c`: `hdr.a_entry = 4`). It says nothing about where the
+  program starts.
+- Text and data sizes are rounded up to an even number with one zero byte: LEX22 has 69
+  bytes of code and a text size of 70.
+- **Data addresses count from the start of the object's data, not from the end of its
+  text.** `d_A` is the symbol `type 06 value 328H` and lies 328H bytes into the data;
+  `INIT d_STACK` has the field `00 00 00 00`. In the classic a.out format the same symbol
+  would have the value text size + 328H. So the object already keeps two address spaces
+  apart, as a domain does.
+- A relocation is 8 bytes: the offset of the field in its own segment, then one word with
+  the symbol number in the upper 24 bits, then "relative" (1 bit), length (2 bits: 2 means
+  four bytes), "external" (1 bit) and four unused bits.
+- **Not external** (`...0640`, `...0440`): the "symbol number" is the TYPE of the segment
+  the field refers to, 4 text or 6 data (7 when the symbol is global), and the field holds
+  the offset in that segment. nd500-as writes this for every symbol the object defines
+  itself, global or not (`pass2.c`, proc_rel_file).
+- **External** (`...0250` in LEX22: symbol 2, `ndlib_UTI4`): the number is an index into
+  the symbol table, the symbol is undefined there (type 01), and the field holds what is to
+  be added to its value (0, or 8 for `ext+8`).
+- The string table starts with its own size, which counts those four bytes.
+
+One hand-written file was assembled to see every kind at once (the object's bytes, with
+each part named, are in `src/ndlink/tests/test_aout.c`):
+
+```
+        .data
+dat0:   .long 7
+dat1:   .long lab1, dat0+2, ext+8, ext
+        .globl gdat
+gdat:   .long 1
+        .text
+        .globl planc_start
+planc_start:
+        w1 := dat1
+lab1:   w1 := gdat
+        call ext,$0
+        call lab1,$0
+
+text relocations:  at 2 type 6 (data)   at 8 type 7 (data, global)   at 13H type 4 (text)
+                   at 0DH external, symbol 4 (ext)
+data relocations:  at 8 type 6 (dat0+2: field 2)   at 4 type 4 (lab1: field 6)
+                   at 0CH external ext (field 8)   at 10H external ext (field 0)
+```
+
+All relocations in all objects looked at (this one and the 35 objects the end-to-end
+test assembles) are four bytes long and not relative. Relocations are not sorted by address.
+
+### How each kind goes into the domain
+
+The rule is nd500-ld's (`ld.c`, load2td): the number in the field, plus where the thing it
+refers to was loaded. In a domain the program segment and the data segment are two address
+spaces, both logical segment 1 (section 2):
+
+| Relocation | The field becomes |
+|---|---|
+| not external, type text (4, 5) | field + the PROGRAM address where this object's text was loaded |
+| not external, type data (6, 7) | field + the DATA address where this object's data was loaded |
+| not external, absolute (2, 3) | unchanged |
+| external | field + the value of the symbol - a program address or a data address, whichever the symbol is. If it is not defined yet the place waits, like an NRF `REF` |
+
+It makes no difference whether the field itself sits in the text or in the data: a `.long
+lab1` in the data gets a program address.
+
+The object is placed like one NRF module: text at the program load address as it stands,
+data at the data load address rounded up to four (section 5), both in one piece. For LEX22
+alone that is text at `08000004H` and data at `08000004H`; `INIT d_STACK` becomes
+`DC 08 00 00 04`, the same bytes the real compiler's object gives (section 3 of the TRAP2
+dump: `dc08 0000 04cf ...`).
+
+Three things an NRF module says and an nd500-as object does not:
+
+- **The main start address.** The global text symbol `planc_start` is taken as the MSA
+  (`src/be-nd500/emit.c`). It is not entered in the symbol table.
+- **Names with `#`.** nd500-as takes `#` as the start of a comment, so the emitter writes
+  `ndlib_UTI4` for the library routine `#UTI4`. `ndlink` turns a leading `ndlib_` into `#`,
+  for undefined and for defined global symbols.
+- **The language.** The domain header wants the language of every module and of the MSA.
+  The object has none. `ndlink` counts it as PLANC unless `--language` says otherwise; with
+  that the header of a domain made from our compiler's object has the same language word
+  as a real PLANC domain (`20000002H`).
+
+Not done, and stopped with a message: bss, common symbols, global absolute symbols
+(BUGS.md ndlink N16); one- and two-byte and relative relocations (N17).
+
+### Does it work
+
+The end-to-end test (`e2e_nd500`, `src/ndlink/tests/e2e_nd500.c`) compiles, assembles, links
+and runs 36 probe programs and compares what each prints with the `.out` file from the real
+tool chain. On 2026-10-11: 34 print the same. Two do not, and neither is the linker's doing:
+
+- **LEX19** - a string literal that runs over a line end. The real compiler keeps the CR of
+  the line end in the string: its object holds `61 62 63 0D 64 65 66` ("abc", CR, "def",
+  seven bytes; `oracle-out/LEX19/LEX19.NRF` at 89H). Our compiler's text has
+  `.byte 97, 98, 99, 100, 101, 102` and a descriptor with upper bound 5 (six bytes). With
+  format `AL9` the real program prints seven characters and two blanks, ours six and three,
+  so the line comes out one blank longer once the oracle harness has taken the CR out.
+- **DCL10** - `INTEGER : later?` followed later by `INTEGER : later := 7`. The emitter
+  writes the label `d_LATER:` twice, and nd500-as ends with a segmentation fault on that
+  text.

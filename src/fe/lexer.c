@@ -482,8 +482,8 @@ static void lex_char(lexer *lx, const cchar *first)
 
 /* Strings (RM 3770-3791 and the measurement file): the value keeps its case; "''" is one
  * apostrophe; '%%' and '&&' arrive from the reader as literals; a line end inside the
- * string adds nothing (probe LEX19); '$' is an ordinary character here - OUTPUT gives it
- * its meaning at run time (probe LEX18). */
+ * string does not end it and is kept as one carriage return (probe LEX19); '$' is an
+ * ordinary character here - OUTPUT gives it its meaning at run time (probe LEX18). */
 static void lex_string(lexer *lx, const cchar *first)
 {
     planc_token t;
@@ -500,8 +500,15 @@ static void lex_string(lexer *lx, const cchar *first)
                       "(PLANC-500 prints nothing and reads on)");
             return;
         }
-        if (ch.kind == C_EOL)
+        if (ch.kind == C_EOL) {
+            /* A line end inside a string puts ONE character into it: carriage return.
+             * Measured in the object file of probe LEX19: 'abc<line end>def' is stored
+             * as 61 62 63 0D 64 65 66. (Printed, it looks like "abcdef", which is why the
+             * first reading of that probe missed it; the run of our own program against
+             * the real one found it.) */
+            fe_buf_put(&b, '\r');
             continue;
+        }
         if (ch.kind == C_BAD) {
             fe_buf_free(&b);
             illegal_character(lx, &t);      /* probe LEX21 */

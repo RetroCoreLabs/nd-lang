@@ -127,6 +127,25 @@ int ndl_load(ndl_linker *l, const char *name, const uint8_t *buf, size_t len,
              enum ndl_load_type type);
 
 /*
+ * Load one object file from the nd500-as assembler (an "a.out" object, see aout.h) that
+ * is already in memory. Its text goes to the program segment and its data to the data
+ * segment, at the current load addresses, like one NRF module.
+ *
+ * Three things an NRF module says and such an object does not are settled like this:
+ *
+ *   language     nd500-as writes none. `language` is the NRF language code (nrf.h) to
+ *                count the object as; it goes into the language mask of the domain.
+ *   start        a global text symbol named "planc_start" is the main start address,
+ *                as the MSA group is in NRF. The first one counts.
+ *   "#" names    an undefined or defined global symbol "ndlib_X" is the symbol "#X" of
+ *                the link, because nd500-as cannot write '#' in a name.
+ *
+ * Returns 0, or -1 with the reason in ndl_error().
+ */
+int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t len,
+                  unsigned language);
+
+/*
  * Close the domain: check that nothing is undefined, allocate the trap area.
  * Returns 0 and fills `out`, or -1 with the reason in ndl_error(). The pointers in `out`
  * are valid until ndl_destroy().

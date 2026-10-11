@@ -376,10 +376,27 @@ static void lower_data(lowerer *lw, const fe_node *module)
         if (d->kind != N_DECL || !d->sym || !d->sym->placed)
             continue;
         y = d->sym;
-        v = &u->vars[u->nvars];
-        lw->syms[u->nvars++] = y;
-        memset(v, 0, sizeof *v);
-        v->name = y->name;
+        /* A data-element that was predeclared with '?' has two declaration nodes and one
+         * place (probe DCL10): the second node only brings the start value. */
+        v = var_of(lw, y);
+        if (!v) {
+            size_t same = 0, j;
+            v = &u->vars[u->nvars];
+            lw->syms[u->nvars++] = y;
+            memset(v, 0, sizeof *v);
+            v->name = y->name;
+            /* Two data-elements with the same name (the real compiler only warns, probe
+             * DCL11) each have their own place; in the assembly text the later ones get a
+             * number so that every label is written once. */
+            for (j = 0; j + 1 < u->nvars; j++)
+                if (strcmp(lw->syms[j]->key, y->key) == 0)
+                    same++;
+            if (same) {
+                char *nm = fe_alloc(res, strlen(y->name) + 16);
+                sprintf(nm, "%s.%lu", y->name, (unsigned long)(same + 1));
+                v->name = nm;
+            }
+        }
         v->offset = y->offset;
         v->size = y->size;
         v->count = y->count;

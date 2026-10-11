@@ -50,4 +50,6 @@ target_compile_definitions(planc_unit_tests PRIVATE
   PLANC_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests"
   PLANC_TEST_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}")
 add_test(NAME unit COMMAND planc_unit_tests)
+add_executable(plancc src/driver/plancc.c)
+target_link_libraries(plancc PRIVATE plancfe plancbe500)
 add_subdirectory(src/ndlink)

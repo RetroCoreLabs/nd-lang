@@ -148,6 +148,7 @@ int main(int argc, char **argv)
     } else {
         failed += run_table("nrf", nrf_cases, &run);
         failed += run_table("link", link_cases, &run);
+        failed += run_table("aout", aout_cases, &run);
         failed += run_table("dom", dom_cases, &run);
     }
     printf("%d cases run, %d failed\n", run, failed);

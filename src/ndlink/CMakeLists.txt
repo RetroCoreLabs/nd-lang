@@ -1,9 +1,11 @@
-# ndlink - a host linker for SINTRAN ND-500 programs: NRF object files in, a :DOM out.
+# ndlink - a host linker for SINTRAN ND-500 programs: NRF object files and objects from
+# the nd500-as assembler in, a :DOM out.
 # Plain C99, nothing but the C library. Design: docs/ndlink-design.md.
 
 # Everything but main() is a library, so that the unit tests can call it.
 add_library(ndlinklib STATIC
   nrf.c
+  aout.c
   link.c
   dom.c
 )
@@ -17,6 +19,7 @@ add_executable(ndlink_unit_tests
   tests/test_main.c
   tests/test_nrf.c
   tests/test_link.c
+  tests/test_aout.c
   tests/test_dom.c
   tests/test_oracle.c
 )
@@ -35,3 +38,22 @@ add_test(NAME ndlink_unit COMMAND ndlink_unit_tests)
 # not as passed.
 add_test(NAME ndlink_oracle COMMAND ndlink_unit_tests --oracle)
 set_tests_properties(ndlink_oracle PROPERTIES SKIP_RETURN_CODE 77)
+
+# The whole way: plancc, nd500-as, ndlink, a run under the nd500x emulator, and the text
+# the program prints compared with what the real compiler's program printed.
+# It needs the assembler, the emulator and the real PLANC library, none of which are in
+# this repository: set NDLINK_PLANC_LIB, ND500X and SINTRAN_ROOT (and ND500_AS if nd500-as
+# is not on the PATH) before running ctest. Without them the program prints NOT RUN and
+# exits with 77, which ctest shows as "Skipped" - not as passed.
+# The paths below are those of this build; they are passed in so that none is written
+# into a source file.
+add_executable(e2e_nd500 tests/e2e_nd500.c)
+add_dependencies(e2e_nd500 plancc ndlink)
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/e2e")
+target_compile_definitions(e2e_nd500 PRIVATE
+  E2E_PLANCC="$<TARGET_FILE:plancc>"
+  E2E_NDLINK="$<TARGET_FILE:ndlink>"
+  E2E_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/oracle"
+  E2E_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/e2e")
+add_test(NAME e2e_nd500 COMMAND e2e_nd500)
+set_tests_properties(e2e_nd500 PROPERTIES SKIP_RETURN_CODE 77)

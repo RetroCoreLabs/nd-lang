@@ -291,7 +291,8 @@ static void t_string_over_lines(void)       /* LEX19: 'abc<line end>def' prints 
 {
     lexed l = lex("'abc\r\ndef' x\n");
     CHECK_STR(shape(&l), "si;.");
-    CHECK_STR(l.tok[0].text, "abcdef");
+    CHECK_STR(l.tok[0].text, "abc\rdef");      /* object bytes 61 62 63 0D 64 65 66 */
+    CHECK_INT(l.tok[0].text_len, 7);
     CHECK_INT(l.tok[1].line, 2);
     done(&l);
 }
@@ -300,7 +301,7 @@ static void t_string_comment_inside(void)   /* LEX20: a single '%' in a string i
 {
     lexed l = lex("'a%b')\nc' x");
     CHECK_STR(shape(&l), "si.");
-    CHECK_STR(l.tok[0].text, "ac");
+    CHECK_STR(l.tok[0].text, "a\rc");
     done(&l);
 }
 
