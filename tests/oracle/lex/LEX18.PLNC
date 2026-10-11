@@ -1,0 +1,9 @@
+MODULE lex18
+INTEGER ARRAY : stack(0:200)
+BYTES READ : crlf := (15B,12B)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'AL5','a$b$$c')
+ENDROUTINE
+ENDMODULE

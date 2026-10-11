@@ -1,0 +1,11 @@
+MODULE lex58
+INTEGER ARRAY : stack(0:200)
+BYTES READ : crlf := (15B,12B)
+INTEGER : a, b
+BOOLEAN : f
+PROGRAM : main
+INISTACK stack
+INTEGER : mod, abs, in, and, size, output
+1 =: mod
+ENDROUTINE
+ENDMODULE

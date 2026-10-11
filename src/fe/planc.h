@@ -1,0 +1,164 @@
+/*
+ * planc.h - public interface of the PLANC front-end library (libplancfe).
+ *
+ * One library is used by the compiler driver, the linter and the language server.
+ * Design: docs/frontend-design.md. Token rules: docs/measurements/lexer-2026-10-11.md
+ * (every rule there was measured on the real PLANC-500 G compiler) and chapter 2 of the
+ * PLANC Reference Manual ND-60.117.5 (cited below as "RM <line>", the line number in the
+ * Markdown copy of the manual).
+ *
+ * No global state. Everything a planc_result hands out is owned by that result and is
+ * freed by planc_free().
+ */
+#ifndef PLANC_H
+#define PLANC_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* ---- source ------------------------------------------------------------------------ */
+
+typedef struct planc_source planc_source;
+
+/* Copies the text. The parity bit (bit 7) of every byte is ignored when reading, because
+ * SINTRAN text files carry it. Line ends may be CR LF, LF or CR. */
+planc_source *planc_source_from_buffer(const char *name, const char *text, size_t len);
+void          planc_source_free(planc_source *src);
+const char   *planc_source_name(const planc_source *src);
+
+/* ---- tokens ------------------------------------------------------------------------ */
+
+typedef enum {
+    PLANC_TOK_EOF = 0,
+    PLANC_TOK_EOS,        /* end of statement: sub is '\n', ';' or '$' (measured: a '$' in
+                             the middle of a line ends the statement)                     */
+    PLANC_TOK_IDENT,      /* text = upper-cased name                                      */
+    PLANC_TOK_KEYWORD,    /* sub = planc_keyword; text = upper-cased word                 */
+    PLANC_TOK_INT,        /* ivalue = value modulo 2^32; sub = 8 for octal, 10 for decimal*/
+    PLANC_TOK_REAL,       /* text = the literal as written, upper-cased. NOT converted
+                             to a host double here: the ND real formats are not the
+                             host's, the back end converts from the text                  */
+    PLANC_TOK_CHAR,       /* ivalue = the character after '#'                             */
+    PLANC_TOK_STRING,     /* text = the value (doubling resolved), text_len its length    */
+    PLANC_TOK_OP,         /* sub = planc_op; text = the run of punctuation as written     */
+    PLANC_TOK_PUNCT,      /* sub = one of ( ) , . " @                                     */
+    PLANC_TOK_DIRECTIVE,  /* a '$' compiler command line; text = the line after the '$'   */
+    PLANC_TOK_COMMENT,    /* '%' to end of line. Kept for the editor; the parser skips it */
+    PLANC_TOK_ERROR       /* text = the offending source text; a diagnostic was recorded  */
+} planc_tok_kind;
+
+/* The reserved words exactly as listed in RM 3389-3407 ("Keywords"). */
+typedef enum {
+    PLANC_KW_NONE = 0,
+    PLANC_KW_ALIAS, PLANC_KW_ARRAY, PLANC_KW_ASSERT, PLANC_KW_ASSERTFALSE, PLANC_KW_BITS,
+    PLANC_KW_BOOLEAN, PLANC_KW_BYTE, PLANC_KW_BYTES, PLANC_KW_CASE, PLANC_KW_COMMON,
+    PLANC_KW_CONSTANT, PLANC_KW_DO, PLANC_KW_ELSE, PLANC_KW_ELSIF, PLANC_KW_ENDCASE,
+    PLANC_KW_ENDDO, PLANC_KW_ENDFOR, PLANC_KW_ENDIF, PLANC_KW_ENDMODULE, PLANC_KW_ENDON,
+    PLANC_KW_ENDRECORD, PLANC_KW_ENDROUTINE, PLANC_KW_ENUMERATION, PLANC_KW_ERRCODE,
+    PLANC_KW_ERRETURN, PLANC_KW_EXITFOR, PLANC_KW_EXITWHILE, PLANC_KW_EXPORT, PLANC_KW_FALSE,
+    PLANC_KW_FOR, PLANC_KW_GO, PLANC_KW_IF, PLANC_KW_IMPORT, PLANC_KW_INCASE, PLANC_KW_INLINE,
+    PLANC_KW_INTEGER, PLANC_KW_INTEGER1, PLANC_KW_INTEGER2, PLANC_KW_INTEGER4, PLANC_KW_LABEL,
+    PLANC_KW_MODULE, PLANC_KW_NIL, PLANC_KW_ON, PLANC_KW_OVERFLOW, PLANC_KW_PACKED,
+    PLANC_KW_POINTER, PLANC_KW_POINTERERROR, PLANC_KW_PRECISION, PLANC_KW_PROGRAM,
+    PLANC_KW_RANGE, PLANC_KW_RANGEERROR, PLANC_KW_READ, PLANC_KW_REAL, PLANC_KW_REAL8,
+    PLANC_KW_RECORD, PLANC_KW_REFERENCE, PLANC_KW_RETURN, PLANC_KW_REVERSE, PLANC_KW_ROUTINE,
+    PLANC_KW_ROUTINEERROR, PLANC_KW_SET, PLANC_KW_SPECIAL, PLANC_KW_STACKERROR,
+    PLANC_KW_STANDARD, PLANC_KW_SYSTEM, PLANC_KW_THEN, PLANC_KW_TRUE, PLANC_KW_TYPE,
+    PLANC_KW_VOID, PLANC_KW_WHILE, PLANC_KW_WRITE,
+    PLANC_KW_COUNT
+} planc_keyword;
+
+/* Operators. The lexer returns the word operators (ABS MOD ... IN) as PLANC_TOK_IDENT: they
+ * are predeclared names, not reserved words - the real compiler lets a program declare its
+ * own MOD, ABS, IN or AND with only a warning (measured, probe LEX58). The binder owns their
+ * meaning. The punctuation ones are the runs measured as valid; the word ones are from
+ * the operator table RM 3421-3446. */
+typedef enum {
+    PLANC_OP_UNKNOWN = 0,   /* a run the compiler rejects with ILLEGAL SYNTAX "<run>" */
+    PLANC_OP_PLUS,          /* +   */
+    PLANC_OP_MINUS,         /* -   */
+    PLANC_OP_STAR,          /* *   */
+    PLANC_OP_SLASH,         /* /   */
+    PLANC_OP_POWER,         /* **  */
+    PLANC_OP_EQ,            /* =   */
+    PLANC_OP_NE,            /* ><  */
+    PLANC_OP_GT,            /* >   */
+    PLANC_OP_LT,            /* <   */
+    PLANC_OP_GE,            /* >=  */
+    PLANC_OP_LE,            /* <=  */
+    PLANC_OP_STORE,         /* =:  */
+    PLANC_OP_CHANGE,        /* :=: */
+    PLANC_OP_PLUSPLUS,      /* ++  */
+    PLANC_OP_MINUSMINUS,    /* --  */
+    PLANC_OP_COLON,         /* :   */
+    PLANC_OP_INIT,          /* :=  */
+    PLANC_OP_QUESTION,      /* ?   */
+    PLANC_OP_ABS, PLANC_OP_MOD, PLANC_OP_SHIFT, PLANC_OP_AND, PLANC_OP_OR, PLANC_OP_XOR,
+    PLANC_OP_NOT, PLANC_OP_IN,
+    PLANC_OP_COUNT
+} planc_op;
+
+/* Only this many characters of an identifier count (RM 3801; measured, probe LEX06). */
+#define PLANC_IDENT_SIGNIFICANT 10
+
+typedef struct {
+    planc_tok_kind kind;
+    int            sub;       /* see planc_tok_kind */
+    uint32_t       offset;    /* byte offset of the first character in the source */
+    uint32_t       length;    /* bytes of source covered */
+    uint32_t       line;      /* 1-based */
+    uint32_t       column;    /* 1-based, in bytes */
+    const char    *text;      /* see planc_tok_kind; NUL-terminated, may contain NULs for strings */
+    uint32_t       text_len;
+    uint32_t       ivalue;
+} planc_token;
+
+/* ---- diagnostics ------------------------------------------------------------------- */
+
+typedef enum { PLANC_SEV_WARNING = 1, PLANC_SEV_ERROR = 2 } planc_severity;
+
+typedef enum {
+    /* Texts of the real compiler (PLANC-500 G). `from_compiler` is 1 for these. */
+    PLANC_D_ILLEGAL_CHARACTER = 1,   /* "ILLEGAL CHARACTER" */
+    PLANC_D_ILLEGAL_SYNTAX,          /* "ILLEGAL SYNTAX \"<text>\"" */
+    /* Ours: situations where the real compiler prints nothing useful. */
+    PLANC_D_UNTERMINATED_STRING = 1000, /* the real compiler silently eats the rest of the file */
+    PLANC_D_CONTROL_CHARACTER,          /* a control character we have no measurement for */
+    PLANC_D_CHAR_LITERAL_AT_LINE_END    /* '#' as last character of a line: not measured */
+} planc_diag_id;
+
+typedef struct {
+    planc_severity severity;
+    planc_diag_id  id;
+    int            from_compiler;  /* 1: the text is the real compiler's, comparable with the
+                                      oracle harness's diagnostics.txt                    */
+    uint32_t       offset, length, line, column;
+    const char    *text;
+} planc_diag;
+
+/* ---- analysis ---------------------------------------------------------------------- */
+
+typedef struct planc_result planc_result;
+
+typedef struct {
+    int keep_comments;   /* 1: PLANC_TOK_COMMENT tokens are put in the token list */
+} planc_options;
+
+/* Runs every phase that exists so far on the source. Today: reader + lexer.
+ * Never returns NULL except when out of memory. Never stops early on errors. */
+planc_result     *planc_analyse(const planc_source *src, const planc_options *opt);
+const planc_token *planc_tokens(const planc_result *res, size_t *count);
+const planc_diag  *planc_diagnostics(const planc_result *res, size_t *count);
+void              planc_free(planc_result *res);
+
+const char *planc_keyword_name(planc_keyword kw);
+const char *planc_op_name(planc_op op);
+
+#ifdef __cplusplus
+}
+#endif
+#endif /* PLANC_H */

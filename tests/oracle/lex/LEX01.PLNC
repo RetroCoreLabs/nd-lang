@@ -1,0 +1,48 @@
+MODULE lex01
+INTEGER ARRAY : stack(0:200)
+BYTES READ : crlf := (15B,12B)
+integer : a, b, c
+Integer : Counter_VARIABLE
+REAL : r1, r2
+BYTE : ch
+BOOLEAN : flag
+PROGRAM : main
+INISTACK stack
+777B =: a ; 10 =: b ; a + b =: c
+OUTPUT(1,'I8',c)
+OUTPUT(1,'AL2',crlf)
+2 ** 5 =: a
+output(1,'I8',a)
+OUTPUT(1,'AL2',crlf)
+a :=: b
+OUTPUT(1,'I8',a)
+OUTPUT(1,'AL2',crlf)
+a >< b =: flag
+a >= b =: flag
+a <= b =: flag
+1.23E2 =: r1
+1.32E-4 =: r2
+#a =: ch
+OUTPUT(1,'I8',ch)
+#% =: ch
+OUTPUT(1,'I8',ch)
+#& =: ch
+OUTPUT(1,'I8',ch)
+#' =: ch
+OUTPUT(1,'I8',ch)
+OUTPUT(1,'AL2',crlf)
+OUTPUT(1,'AL11','his && hers')
+OUTPUT(1,'AL2',crlf)
+OUTPUT(1,'AL8','Tom''s %%')
+OUTPUT(1,'AL2',crlf)
+OUTPUT(1,'AL4','MiXd')
+OUTPUT(1,'AL2',crlf)
+1 + & % continued
+2 =: a
+OUTPUT(1,'I8',a)
+OUTPUT(1,'AL2',crlf)
+5 =: counter_variable
+OUTPUT(1,'I8',COUNTER_variable)
+OUTPUT(1,'AL2',crlf)
+ENDROUTINE
+ENDMODULE

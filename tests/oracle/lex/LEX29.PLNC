@@ -1,0 +1,10 @@
+MODULE lex29
+INTEGER ARRAY : stack(0:200)
+BYTES READ : crlf := (15B,12B)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+1 =: a $ 2 =: b
+OUTPUT(1,'I8',a)
+ENDROUTINE
+ENDMODULE

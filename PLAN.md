@@ -1,9 +1,11 @@
 # new-planc - plan
 
-**Next:** hand-off tasks below, in parallel: (a) the language specification table and the corpus
-(phase 1); (b) the lexer and reader from `docs/frontend-design.md` sections 2-3; (c) `ndlink`
-step 1 from `docs/ndlink-design.md` section 9. Review gate for each: the oracle harness and the
-unit tests.
+**Next:** the parser + binder for declarations and expressions (`docs/frontend-design.md`
+section 9 step 2), probing the real compiler for every rule the scanned manual leaves unclear,
+the same way the lexer was done. In parallel: the corpus (phase 1) and `ndlink` step 1
+(`docs/ndlink-design.md` section 9). Review gate for each: the oracle harness and the unit tests.
+
+Build and test: `cmake -S . -B build && cmake --build build && ctest --test-dir build`.
 
 Design documents (read before implementing anything): `docs/ir.md`, `docs/frontend-design.md`,
 `docs/ndlink-design.md`. Each lists its open items; an open item is answered by a measurement
@@ -92,8 +94,11 @@ Conditions: `ROUTINEERROR` (software), `ASSERTFALSE` (software, default handler 
 - `REFERENCE` routine modifier: `$OBLIST` of AP 2645 vs a plain routine (`docs/ir.md` 10).
 - Array descriptor byte layout for a two-dimensional array parameter (`$OBLIST`).
 - SET iteration order in `FOR x IN set`.
-- Column 72 behaviour (`docs/frontend-design.md` 2). Case, quoting, `&`, `#` are settled from
-  RM 2.2-2.11.
+- Lexer leftovers, listed at the end of `docs/measurements/lexer-2026-10-11.md`: `%%` outside a
+  string, `$` + blank at line start, `$` + unknown word, control characters in the source, `#`
+  at a line end, reserved words longer than 10 characters.
+- `:=:` semantics (probe LEX42 left a = 3, b = 3 from a = 3, b = 4) - read RM ch. 5, then probe.
+- Reals print as `0.00` with `'F12.2'` (probe LEX46): find the right format or the fault.
 - How the compiler emits checked arithmetic when traps are enabled (`ENTT` handler vs `IF O`
   tests) - needs the nd100x + ND-5000 lane or `SET-TRAP-CONDITION` through the real linker.
 
@@ -105,8 +110,10 @@ Conditions: `ROUTINEERROR` (software), `ASSERTFALSE` (software, default handler 
   found on the disk images. Each with expected diagnostics from the real compiler.
 
 ### 2. Front end library
-- Lexer (incl. `$` directives, `%INCLUDE`, `MACRO`/`ENDMACRO`, `$IF/$ELSIF/$ELSE/$ENDIF`,
-  `$TARGET-MACHINE`, `$CPU-EXTENSION`).
+- Preprocessor on top of the lexer's directive tokens: `$INCLUDE`, `MACRO`/`ENDMACRO`,
+  `$IF/$ELSIF/$ELSE/$ENDIF`, `$TARGET-MACHINE`, `$CPU-EXTENSION`.
+- Decision for Ronny (queued): after four chained `ILLEGAL CHARACTER` errors PLANC-500 G goes
+  silent to the end of the file (looks like a fault). Ours keeps reporting. Copy the fault or not?
 - Error-tolerant parser, exact positions, declare-before-use and `?` predeclaration.
 - Semantic pass: types, INTEGER RANGE sizing, MODULE/EXPORT/IMPORT, records with routines, SET,
   arrays, BYTES, in-value/out-value, same error texts as the real compiler.

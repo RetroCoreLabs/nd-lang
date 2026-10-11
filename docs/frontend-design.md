@@ -48,31 +48,44 @@ AST with error nodes, so the editor can colour and navigate it.
 
 ## 3. Lexer
 
-From RM 14040-14062 and the operator table:
+**Built** - `src/fe/lexer.c`, tests `tests/unit/test_lexer.c` and `test_lexer_oracle.c`. The
+rules below were each measured on PLANC-500 G; the table with the evidence is
+`docs/measurements/lexer-2026-10-11.md`. The scanned manual is wrong or silent on several of
+them, so that file wins where the two differ.
 
-- **Case**: lower case is converted to upper case everywhere except inside string and
-  character literals (RM 2.2 p.66). So keywords and identifiers are case-insensitive and the
-  lexer upper-cases identifier text while keeping the original spelling for the editor.
-- **Identifiers**: letter, then letters, digits, `_`; no trailing `_`, no `__`; **only the first
-  10 characters are significant** (RM 2.11 p.77), 7 across a BRF export on the ND-100 (RM App. G),
-  ALIAS names up to 29 (RM 7.1 p.131). `@` is the in-value identifier. The reserved-word list is
-  RM 2.3 p.67 (`ALIAS AND ARRAY ASSERT ... WHILE WRITE`, 60-odd words; `REVERSE` is among them).
-- **Numbers** (RM 2.7 p.71-72): decimal `123`, octal `777B`, real `3.14`, `1.23E2`, `1.32E-4` -
-  a decimal point is required, no `+` on the exponent, no space before `E`; `.0` and `12` are
-  not reals. `8`/`9` in an octal literal is the compiler's `Illegal number base`.
-- **Strings** `'text'` (RM 2.10 p.76-77): special characters are doubled inside - `''`, `%%`,
-  `&&`, and `$$` for a literal `$` (a single `$` means CR LF when printed by OUTPUT, RM 9.3.6).
-  **Character literal** `#a`, `#(` (RM 2.9 p.76, "the number sign character" - the OCR prints it
-  as `£`, RM 3754; it is `#`). Inside a character literal `%`, `&` and `'` are written once, not
-  doubled (RM 3766).
-- **Comments** `%` to end of line (RM 2.6 p.70). **Continuation** `&` at the *end* of a line
-  joins the next line (RM 2.5 p.69). **Separator** `;` ends a statement; several per line
-  (RM 2.4 p.69).
-- **Operators**: `=: :=: + - * / ** ABS MOD SHIFT AND OR XOR NOT = >< > < >= <= IN ++ -- : , ( ) ;`
-  and the word operators (`CONVERT`, `FORCE`, `INSERT`, `APPEND`, `REMOVE`, `ADDR`, `IND`).
-  Note `><` is "not equal"; there is no `=<` or `!=`.
-- Tokens carry byte offset, line, column and length. The lexer never fails: an unknown character
-  becomes an `error` token with the compiler's text `ILLEGAL CHARACTER`.
+Two layers:
+
+1. **Character reader.** Strips the parity bit; knows line ends; turns `%%` and `&&` into a
+   literal `%` / `&`; a single `%` drops the rest of the line (also inside a string); a single
+   `&` must be followed only by blanks or a comment and then joins the next line.
+2. **Tokeniser.**
+   - **Case**: 40B is subtracted from every character 140B-176B (so `{` is `[`), except in
+     strings and after `#`.
+   - **Identifiers**: letter, then letters, digits, `_`; a trailing `_` or `__` is
+     `ILLEGAL CHARACTER`; only the first 10 characters count (RM 2.11), 7 across a BRF export
+     on the ND-100 (RM App. G), ALIAS names up to 29 (RM 7.1). `@` is the in-value identifier.
+   - **Reserved words**: the 71 in RM 2.3. The word operators (`ABS MOD SHIFT AND OR XOR NOT
+     IN`) and the standard routines (`OUTPUT`, `SIZE`, ...) are **not** reserved: they are
+     predeclared names a program may redeclare (the compiler warns). The lexer returns them as
+     identifiers; the binder gives them their meaning.
+   - **Numbers**: decimal, octal `777B`/`777b`, real `1.5` `11.` `1.E2` `1E5` `1.32E-4`.
+     Integers are taken modulo 2^32 silently. A `-` is never part of a number. Anything glued
+     to the end of a number is `ILLEGAL CHARACTER`. Reals are kept as text - the ND real
+     formats are not the host's `double`.
+   - **Character literal** `#x`: the next source character raw, also a blank.
+   - **Strings** `'...'`: `''` is one apostrophe; a line end inside a string adds nothing and
+     does not end it; `$` is an ordinary character (OUTPUT gives it its meaning at run time).
+   - **Operators**: the longest run of punctuation is one token, looked up as a whole. Known
+     runs: `+ - * / ** = >< > < >= <= =: :=: ++ -- : := ?`. An unknown run (`=-`, `<>`, `=<`)
+     is one token; the parser reports `ILLEGAL SYNTAX "<run>"`. So `a=-1` is an error and
+     `a = -1` is not. `. , ( ) ; " @` never join a run.
+   - **`$`** followed directly by a letter or `*` starts a compiler command to the end of the
+     line, anywhere on the line; `$` followed by a blank ends the statement.
+   - **After `ILLEGAL CHARACTER`** the rest of the line is dropped together with its line end
+     (the statement carries on with the next line). The parser must then discard that whole
+     statement without a second message.
+- Tokens carry byte offset, line, column and length. The lexer never fails and always ends
+  with an end-of-file token; a fuzz case in the unit tests holds it to that.
 
 ## 4. Parser
 

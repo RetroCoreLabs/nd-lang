@@ -1,0 +1,26 @@
+MODULE lex44
+INTEGER ARRAY : stack(0:200)
+BYTES READ : crlf := (15B,12B)
+INTEGER : a, b
+BOOLEAN : f
+PROGRAM : main
+INISTACK stack
+1 =: a
+1 =: b
+a ++ b
+a -- b
+a +* b
+a // b
+a :: b
+a ==: b
+a *** b
+a >> b
+a :=: b
+a =:=: b
+a <=> b
+a , b
+a . b
+a @ b
+a # b
+ENDROUTINE
+ENDMODULE
