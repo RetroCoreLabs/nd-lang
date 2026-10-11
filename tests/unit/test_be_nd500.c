@@ -9,7 +9,7 @@
  *      is not on the PATH that check says so loudly and counts as NOT RUN, not as passed.
  *
  * Running the programs and comparing what they print with the real compiler's output
- * (tests/oracle/ ... .out) comes when the linker can build a domain from our object files.
+ * (tests/oracle/ ... .out) is the end-to-end test, src/ndlink/tests/e2e_nd500.c.
  */
 #include "ptest.h"
 #include "planc.h"
@@ -193,11 +193,425 @@ static void t_refuses_what_it_cannot_compile(void)
     planc_source_free(s);
 }
 
+/* ---- routines, sizes, Booleans, loops, arrays --------------------------------------- */
+
+/* One module that holds a small case of every pattern checked below. */
+static const char patterns[] =
+    "MODULE m\n"
+    "INTEGER ARRAY : stack(0:300)\n"
+    "INTEGER : a, b, c\n"
+    "INTEGER2 : h1\n"
+    "INTEGER1 : b1\n"
+    "BOOLEAN : f\n"
+    "INTEGER ARRAY : ia(1:5)\n"
+    "INTEGER RANGE (0:255) : u1, u2\n"
+    "TYPE rec = RECORD\n"
+    "  INTEGER1 : k1\n"
+    "  INTEGER : k2\n"
+    "ENDRECORD\n"
+    "rec : r1\n"
+    "ROUTINE VOID,INTEGER (INTEGER,INTEGER) : sub(p,q)\n"
+    "  p - q RETURN\n"
+    "ENDROUTINE\n"
+    "ROUTINE INTEGER,INTEGER : twice\n"
+    "  @ * 2 RETURN\n"
+    "ENDROUTINE\n"
+    "ROUTINE VOID,VOID (INTEGER WRITE, INTEGER READ WRITE) : rw(p, q)\n"
+    "  INTEGER1 : z\n"
+    "  5 =: p\n"
+    "  3 =: z\n"
+    "ENDROUTINE\n"
+    "ROUTINE VOID,VOID (INTEGER) : fail(p)\n"
+    "  p ERRETURN\n"
+    "ENDROUTINE\n"
+    "ROUTINE VOID,INTEGER (INTEGER ARRAY) : first(v)\n"
+    "  v(1) RETURN\n"
+    "ENDROUTINE\n"
+    "ROUTINE VOID,INTEGER (INTEGER) : outer(p)\n"
+    "  INTEGER : x\n"
+    "  ROUTINE VOID,INTEGER (INTEGER) : inner(q)\n"
+    "    q + x RETURN\n"
+    "  ENDROUTINE\n"
+    "  p =: x\n"
+    "  inner(3) RETURN\n"
+    "ENDROUTINE\n"
+    "PROGRAM : main\n"
+    "INISTACK stack\n"
+    "sub(a,3) =: b\n"
+    "a twice =: b\n"
+    "rw(a, b)\n"
+    "b1 + h1 =: c\n"
+    "u1 =: c\n"
+    "c =: b1\n"
+    "a < b =: f\n"
+    "IF a < b AND b < c THEN 1 =: a ENDIF\n"
+    "IF f OR NOT f THEN 2 =: a ENDIF\n"
+    "IF u1 > u2 THEN 3 =: a ENDIF\n"
+    "FOR a IN 1:10 DO\n"
+    "  b + a =: b\n"
+    "ENDFOR\n"
+    "FOR a IN REVERSE 1:c DO\n"
+    "  b + a =: b\n"
+    "ENDFOR\n"
+    "FOR a IN 1,5 DO\n"
+    "  b + a =: b\n"
+    "ENDFOR\n"
+    "ia(a) =: b\n"
+    "7 =: ia(a + 1)\n"
+    "first(ia) =: b\n"
+    "a MOD 5 =: b\n"
+    "a SHIFT b =: c\n"
+    "h1 ** 2 =: c\n"
+    "++ a\n"
+    "NOT a =: b\n"
+    "NOT f =: f\n"
+    "sub(a twice, sub(1,2)) =: b\n"
+    "9 =: r1.k2\n"
+    "OUTPUT(1,'B8',f)\n"
+    "ENDROUTINE\n"
+    "ENDMODULE\n";
+
+static void expect_pattern(const char *lines)
+{
+    char *as = compile("patterns", patterns, sizeof patterns - 1, 1);
+    if (as && !strstr(as, lines)) {
+        printf("    these lines are missing:\n%s    got:\n%s\n", lines, as);
+        ptest_failed_checks++;
+    }
+    free(as);
+}
+
+static void t_routine_entry_and_exit(void)  /* code-patterns 2.2, 2.3 */
+{
+    /* parameters at B.24B and B.30B, the out-value slot after them: 32 bytes of frame */
+    expect_pattern("p_SUB:\n"
+                   "        ents $32:w\n"
+                   "        w1 := b.20\n"
+                   "        w1 - b.24\n"
+                   "        ret\n");
+    /* a routine with an in-value stores it on entry */
+    expect_pattern("p_TWICE:\n"
+                   "        ents $24:w\n"
+                   "        w1 =: b.20\n"
+                   "        w1 := b.20\n"
+                   "        w1 * $2\n"
+                   "        ret\n");
+    /* a local after the parameters: INTEGER1 at B.34B, frame rounded up to 32 */
+    expect_pattern("p_RW:\n"
+                   "        ents $32:w\n"
+                   "        w1 := $5\n"
+                   "        w1 =: b.20\n"
+                   "        w1 := $3\n"
+                   "        by1 =: b.28\n"
+                   "        ret\n");
+    expect_pattern("        w1 := b.20\n"       /* p ERRETURN: W1 := value, RETK */
+                   "        retk\n");
+}
+
+static void t_call(void)                    /* code-patterns 3.1 */
+{
+    expect_pattern("        r := b.8\n"
+                   "        w move d_A,r.20\n"
+                   "        w move $3,r.24\n"
+                   "        call p_SUB,$0\n"
+                   "        if k ret\n"
+                   "        w1 =: d_B\n");
+    expect_pattern("        w1 := d_A\n"        /* the in-value goes in W1 */
+                   "        call p_TWICE,$0\n"
+                   "        if k ret\n"
+                   "        w1 =: d_B\n");
+    /* calls inside parameters are done first and kept in the frame; only then is the
+     * parameter block of the outer call filled (code-patterns 4.3, line 18) */
+    expect_pattern("        w1 := d_A\n"
+                   "        call p_TWICE,$0\n"
+                   "        if k ret\n"
+                   "        w1 =: b.28\n"
+                   "        r := b.8\n"
+                   "        w move $1,r.20\n"
+                   "        w move $2,r.24\n"
+                   "        call p_SUB,$0\n"
+                   "        if k ret\n"
+                   "        w1 =: b.32\n"
+                   "        r := b.8\n"
+                   "        w move b.28,r.20\n"
+                   "        w move b.32,r.24\n"
+                   "        call p_SUB,$0\n"
+                   "        if k ret\n"
+                   "        w1 =: d_B\n");
+}
+
+static void t_write_parameters(void)        /* code-patterns 3.2 */
+{
+    /* WRITE: nothing stored before; READ WRITE: stored before; both copied back after
+     * IF K RET with R loaded again */
+    expect_pattern("        r := b.8\n"
+                   "        w move d_B,r.24\n"
+                   "        call p_RW,$0\n"
+                   "        if k ret\n"
+                   "        r := b.8\n"
+                   "        w move r.20,d_A\n"
+                   "        w move r.24,d_B\n");
+}
+
+static void t_routine_inside_routine(void)  /* code-patterns 2.4 */
+{
+    /* outer: p 24B, value slot 30B, x 34B; inner: return address 40B, q 44B, value
+     * slot 50B - the layout of probe GEN07 */
+    expect_pattern("        entd\n"
+                   "        l =: b.32\n"
+                   "        w1 := b.36\n"
+                   "        w1 + b.28\n"
+                   "        clrk\n"
+                   "        jumpg b.32\n");
+    expect_pattern("        w move $3,b.36\n"
+                   "        call L1,$0\n"
+                   "        if k ret\n");
+    expect_pattern("p_OUTER:\n"
+                   "        ents $44:w\n");
+}
+
+static void t_integer_sizes(void)           /* code-patterns 4.4 */
+{
+    /* b1 + h1 =: c is BY HCONV, H +, H WCONV, store (line 18) */
+    expect_pattern("        by hconv d_B1,r1\n"
+                   "        h1 + d_H1\n"
+                   "        h wconv r1,r1\n"
+                   "        w1 =: d_C\n");
+    /* a range from 0 up is loaded narrow and used as it is (probe GEN31, line 12) */
+    expect_pattern("        by1 := d_U1\n"
+                   "        w1 =: d_C\n");
+    /* wide to narrow: the low part of the register is stored (line 14) */
+    expect_pattern("        w1 := d_C\n"
+                   "        by1 =: d_B1\n");
+    /* ** is worked out in a word (probe BE05) */
+    expect_pattern("        h wconv d_H1,r1\n"
+                   "        w1 =: b.28\n"
+                   "        w1 ixi b.28,$2\n");
+}
+
+static void t_booleans(void)                /* code-patterns 5 */
+{
+    expect_pattern("        w stz b.24\n"       /* a relation that is stored: line 10 */
+                   "        w comp2 d_A,d_B\n"
+                   "        if >= go M0\n"
+                   "        w set1 b.24\n"
+                   "M0:\n"
+                   "        w1 := b.24\n"
+                   "        w1 =: d_F\n");
+    expect_pattern("        w comp2 d_A,d_B\n"  /* AND in IF jumps out on the first FALSE */
+                   "        if >= go L3\n"
+                   "        w comp2 d_B,d_C\n"
+                   "        if >= go L3\n");
+    expect_pattern("        w test d_F\n"       /* OR jumps into the group on the first TRUE */
+                   "        if >< go M1\n"
+                   "        w test d_F\n"
+                   "        if >< go L5\n"
+                   "M1:\n");
+    /* values that are never negative are compared without sign (probe BE06) */
+    expect_pattern("        by comp2 d_U1,d_U2\n"
+                   "        if <<= go L7\n");
+    expect_pattern("        w1 := d_F\n"        /* NOT on a BOOLEAN: BI1 INV (line 18) */
+                   "        bi1 inv\n"
+                   "        w1 =: d_F\n");
+    expect_pattern("        w1 := d_A\n"        /* NOT on an integer: W1 INV */
+                   "        w1 inv\n"
+                   "        w1 =: d_B\n");
+    expect_pattern("        w move d_F,r.36\n"  /* OUTPUT of a BOOLEAN: #UTBO (section 8) */
+                   "        call ndlib_UTBO,$0\n");
+}
+
+static void t_for(void)                     /* code-patterns 6.5 */
+{
+    expect_pattern("        w1 := $1\n"
+                   "        w1 =: d_A\n"
+                   "L10:\n"
+                   "        w1 := d_B\n"
+                   "        w1 + d_A\n"
+                   "        w1 =: d_B\n"
+                   "        w loopi d_A,$10,L10:h\n");
+    /* REVERSE with a bound that is no constant: start at the upper bound, test before
+     * the loop, W LOOPD */
+    expect_pattern("        w1 := d_C\n"
+                   "        w1 =: d_A\n"
+                   "        w comp2 d_A,$1\n"
+                   "        if < go L15\n"
+                   "L14:\n"
+                   "        w1 := d_B\n"
+                   "        w1 + d_A\n"
+                   "        w1 =: d_B\n"
+                   "        w loopd d_A,$1,L14:h\n");
+    /* a list: the body is a local subroutine, called for every value */
+    expect_pattern("        w1 := $1\n"
+                   "        w1 =: d_A\n"
+                   "        call L18,$0\n"
+                   "        w1 := $5\n"
+                   "        w1 =: d_A\n"
+                   "        call L18,$0\n"
+                   "        go L19\n"
+                   "L18:\n"
+                   "        entd\n"
+                   "        l =: b.20\n"
+                   "        w1 := d_B\n"
+                   "        w1 + d_A\n"
+                   "        w1 =: d_B\n"
+                   "        jumpg b.20\n"
+                   "L19:\n");
+}
+
+static void t_arrays(void)                  /* code-patterns 7.1, 3.4 */
+{
+    /* ia(1:5): the operand holds the address for index 0, the index is in a register */
+    expect_pattern("        w2 := d_A\n"
+                   "        w1 := d_IA-4(r2)\n"
+                   "        w1 =: d_B\n");
+    expect_pattern("        w1 := d_A\n"        /* the index is worked out before the value */
+                   "        w1 + $1\n"
+                   "        w1 =: b.28\n"
+                   "        w1 := $7\n"
+                   "        w2 := b.28\n"
+                   "        w1 =: d_IA-4(r2)\n");
+    /* an array as a parameter: its descriptor, 12 bytes (address for index 0, low, high) */
+    expect_pattern("        r := b.8\n"
+                   "        by bmove vd_0,r.20,$12\n"
+                   "        call p_FIRST,$0\n");
+    expect_pattern("vd_0:   .long d_IA-4, 1, 5\n");
+    /* inside, the element is reached through the first word of the descriptor */
+    expect_pattern("p_FIRST:\n"
+                   "        ents $36:w\n"
+                   "        w2 := $1\n"
+                   "        w1 := ind(b.20)(r2)\n"
+                   "        ret\n");
+    expect_pattern("        w1 := $9\n"         /* a record component: record + offset */
+                   "        w1 =: d_R1+4\n");
+}
+
+/* A local subroutine runs in the frame of the code that calls it, so the two must not use
+ * the same temporaries (found with probe BE15: a routine inside a routine overwrote a
+ * value its caller kept across the call). */
+static void t_local_subroutine_has_its_own_temporaries(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : a, b\n"
+        "ROUTINE VOID,INTEGER (INTEGER) : outer(m)\n"
+        "  ROUTINE VOID,INTEGER (INTEGER) : inner(k)\n"
+        "    (k + 1) * (k + 2) RETURN\n"
+        "  ENDROUTINE\n"
+        "  (m + 1) * inner(m) RETURN\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "outer(a) =: b\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    char *as = compile("subtemps", src, sizeof src - 1, 1);
+    /* frame: m 20, value slot 24, inner: return address 28, k 32, value slot 36; the
+     * temporaries start at 40. inner uses the one at 40, its caller the one at 44. */
+    static const char inner[] =
+        "        w1 := b.32\n"
+        "        w1 + $1\n"
+        "        w1 =: b.40\n"
+        "        w1 := b.32\n"
+        "        w1 + $2\n"
+        "        w1 * b.40\n";
+    static const char caller[] =
+        "        w1 := b.20\n"
+        "        w1 + $1\n"
+        "        w1 =: b.44\n"
+        "        w move b.20,b.32\n"
+        "        call L1,$0\n"
+        "        if k ret\n"
+        "        w1 * b.44\n";
+    if (as && (!strstr(as, inner) || !strstr(as, caller) || !strstr(as, "        ents $48:w\n"))) {
+        printf("    the temporaries of a local subroutine and of its caller:\n%s\n", as);
+        ptest_failed_checks++;
+    }
+    free(as);
+}
+
+static void t_operators(void)               /* code-patterns 4.2 */
+{
+    expect_pattern("        w1 div4 d_A,$5,r3\n"
+                   "        w1 =: d_B\n");
+    expect_pattern("        w1 := d_A\n"
+                   "        w4 := d_B\n"
+                   "        w sha r1,r4\n"
+                   "        w1 =: d_C\n");
+    expect_pattern("        w incr d_A\n");
+}
+
+static void t_handlers_and_text(void)       /* code-patterns 6.6, 6.7, 1.4 */
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : a, b\n"
+        "BYTES : s(0:9)\n"
+        "ROUTINE VOID,VOID (INTEGER) : fail(p)\n"
+        "  p ERRETURN\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID : mid\n"
+        "  ON ROUTINEERROR DO\n"
+        "    ERRCODE =: b\n"
+        "  ENDON\n"
+        "  fail(7)\n"
+        "  ASSERT a = 1\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "'abc' =: s\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* the handler: a jump around it, ENTD, L into its slot, W1 into B.14B, the
+         * statements, CLRK and back (6.7) */
+        "p_MID:\n"
+        "        ents $24:w\n"
+        "        go L0\n"
+        "L1:\n"
+        "        entd\n"
+        "        l =: b.20\n"
+        "        w1 =: b.12\n"
+        "        w1 := b.12\n"
+        "        w1 =: d_B\n"
+        "        clrk\n"
+        "        jumpg b.20\n"
+        "L0:\n",
+        /* while it is in force: IF -K GO over; CALL handler in place of IF K RET (6.7) */
+        "        call p_FAIL,$0\n"
+        "        if -k go M0\n"
+        "        call L1,$0\n"
+        "M0:\n",
+        /* ASSERT: a jump over CALL #FATA when the condition holds; nothing after (6.6) */
+        "        w comp2 d_A,$1\n"
+        "        if = go L2\n"
+        "        call ndlib_FATA,$0\n"
+        "L2:\n",
+        /* text into BYTES: two string descriptors (length, address) and BY SMOVE (1.4) */
+        "        w1 clr\n"
+        "        w2 clr\n"
+        "        by smove vd_0,vd_1\n",
+        "vd_0:   .long 3, s_0\n"
+        "vd_1:   .long 10, d_S\n"
+    };
+    char *as = compile("handlers", src, sizeof src - 1, 1);
+    size_t i;
+    for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
+        if (!strstr(as, want[i])) {
+            printf("    these lines are missing:\n%s    got:\n%s\n", want[i], as);
+            ptest_failed_checks++;
+        }
+    free(as);
+}
+
 /* Whole probes through the real assembler. */
 static void t_probes_assemble(void)
 {
     static const char *const probes[] = {
-        "lex/LEX22", "lex/LEX34", "lex/LEX42", "exp/EXP01", "exp/EXP10", "gen/GEN04"
+        "lex/LEX22", "lex/LEX34", "lex/LEX42", "exp/EXP01", "exp/EXP10", "gen/GEN04",
+        "be/BE01", "be/BE03", "be/BE05", "be/BE07", "be/BE09", "be/BE10", "be/BE11", "be/BE12",
+        "be/BE13", "be/BE14"
     };
     char path[1024], cmd[2400];
     size_t i;
@@ -256,6 +670,18 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.output_integer", t_output_integer },
     { "be_nd500.output_text", t_output_text },
     { "be_nd500.refuses_what_it_cannot_compile", t_refuses_what_it_cannot_compile },
+    { "be_nd500.routine_entry_and_exit", t_routine_entry_and_exit },
+    { "be_nd500.call", t_call },
+    { "be_nd500.write_parameters", t_write_parameters },
+    { "be_nd500.routine_inside_routine", t_routine_inside_routine },
+    { "be_nd500.integer_sizes", t_integer_sizes },
+    { "be_nd500.booleans", t_booleans },
+    { "be_nd500.for", t_for },
+    { "be_nd500.arrays", t_arrays },
+    { "be_nd500.operators", t_operators },
+    { "be_nd500.handlers_and_text", t_handlers_and_text },
+    { "be_nd500.local_subroutine_has_its_own_temporaries",
+      t_local_subroutine_has_its_own_temporaries },
     { "be_nd500.probes_assemble_with_nd500_as", t_probes_assemble },
     { NULL, NULL }
 };

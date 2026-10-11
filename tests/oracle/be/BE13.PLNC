@@ -1,0 +1,88 @@
+MODULE be13
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, g
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : fail(v)
+  IF v = 0 THEN RETURN ENDIF
+  v ERRETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : val(v)
+  IF v > 100 THEN v ERRETURN ENDIF
+  v * 2 RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER WRITE, INTEGER) : wr(w, v)
+  v + 1 =: w
+  IF v > 100 THEN v ERRETURN ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID : mid
+  ON ROUTINEERROR DO
+    ERRCODE =: b
+    OUTPUT(1,'I6',ERRCODE)
+    p(b + 1)
+  ENDON
+  fail(0)
+  fail(7)
+  1 =: a
+ENDROUTINE
+ROUTINE VOID,VOID : mid2
+  LABEL : out
+  ON ROUTINEERROR DO
+    ERRCODE =: b
+    GO out
+  ENDON
+  ON ASSERTFALSE DO
+    5 =: a
+  ENDON
+  fail(9)
+  2 =: a
+  out : 3 =: a
+  ASSERT a = 77
+  p(a)
+  ASSERT a = 5
+  p(a + 1)
+ENDROUTINE
+ROUTINE VOID,VOID : mid3
+  ON ROUTINEERROR DO
+    ERRCODE + 1 ERRETURN
+  ENDON
+  fail(4)
+  p(444)
+ENDROUTINE
+ROUTINE VOID,VOID : mid4
+  ON ROUTINEERROR DO
+    p(ERRCODE)
+  ENDON
+  val(5) =: g
+  p(g)
+  val(500) =: g
+  p(1000)
+  wr(g, 3)
+  p(g)
+  wr(g, 300)
+  p(g)
+  ON ROUTINEERROR DO
+    p(ERRCODE + 10000)
+  ENDON
+  fail(6)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ON ROUTINEERROR DO
+  ERRCODE =: a
+ENDON
+mid
+p(a)
+p(b)
+mid2
+p(a)
+p(b)
+0 =: a
+mid3
+p(a)
+mid4
+ASSERT a = 5
+p(55)
+ENDROUTINE
+ENDMODULE

@@ -184,3 +184,17 @@ Conditions: `ROUTINEERROR` (software), `ASSERTFALSE` (software, default handler 
 - No machine-specific paths in any file here. Sibling repositories are named, not located.
 - A test that fails names a real defect or goes into BUGS.md. No tolerated-failure counts.
 - The spec is the manuals. Agreeing with the real compiler is a regression check, not proof.
+
+## Decisions waiting for Ronny
+
+1. **Four chained ILLEGAL CHARACTER errors.** PLANC-500 G goes silent to the end of the file
+   after the fourth (looks like a fault). Ours keeps reporting. Copy the fault or not?
+2. **BUGS.md C1, probe BE08.** With u1 an INTEGER RANGE (0:255), the statements
+   300 =: w; w =: u1; u1 =: w leave 300 in w under the real compiler, because it remembers that
+   the register still holds the value and stores the whole register again. By the manual the
+   result is 44, which is what ours gives. Copy the real compiler here (needs its register
+   memory), or accept the difference and take BE08 out of the run-and-compare list? The test
+   stays red until this is decided.
+3. **Four facts the syntax tree does not record** (formal parameter names, REVERSE, which of
+   EXITFOR/EXITWHILE opened a group, the ON condition): lower.c reads them back from the tokens.
+   Recording them in the parser is cleaner; planned, no decision needed unless you object.

@@ -1,0 +1,81 @@
+MODULE be11
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+TYPE prec = RECORD
+  INTEGER1 : k1
+  INTEGER : k2
+  INTEGER1 : k3
+  INTEGER2 : k4
+  BOOLEAN : k5
+ENDRECORD
+TYPE qrec = RECORD PACKED
+  INTEGER1 : q1
+  INTEGER : q2
+  INTEGER1 : q3
+  INTEGER2 : q4
+ENDRECORD
+TYPE outer = RECORD
+  INTEGER1 : o1
+  qrec : oq
+  INTEGER : o2
+ENDRECORD
+INTEGER1 : pad
+prec : pr
+qrec : qr
+outer : orr
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : locrec(n)
+  prec : lr
+  INTEGER1 : z
+  qrec : lq
+  n =: lr.k1
+  n * 2 =: lr.k2
+  n * 3 =: lr.k4
+  n * 4 =: lq.q2
+  n * 5 =: lq.q4
+  1 =: z
+  lr.k1 + lr.k2 + lr.k4 + lq.q2 + lq.q4 + z RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+5 =: pr.k1
+100000 =: pr.k2
+-7 =: pr.k3
+-300 =: pr.k4
+TRUE =: pr.k5
+p(pr.k1)
+p(pr.k2)
+p(pr.k3)
+p(pr.k4)
+IF pr.k5 THEN p(1) ELSE p(0) ENDIF
+pr.k1 + pr.k3 * pr.k4 =: x
+p(x)
+pr.k2 =: x
+p(x)
+11 =: qr.q1
+220000 =: qr.q2
+-33 =: qr.q3
+-4400 =: qr.q4
+p(qr.q1)
+p(qr.q2)
+p(qr.q3)
+p(qr.q4)
+qr.q2 + qr.q4 =: pr.k2
+p(pr.k2)
+++ qr.q1
+p(qr.q1)
+3 =: orr.o1
+4 =: orr.oq.q1
+500000 =: orr.oq.q2
+6 =: orr.oq.q4
+7 =: orr.o2
+p(orr.o1)
+p(orr.oq.q1)
+p(orr.oq.q2)
+p(orr.oq.q4)
+p(orr.o2)
+p(locrec(10))
+ENDROUTINE
+ENDMODULE

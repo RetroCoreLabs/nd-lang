@@ -1,0 +1,68 @@
+MODULE be12
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, x
+INTEGER ARRAY : ia(1:5) := (10,20,30,40,50)
+INTEGER ARRAY : iz(0:4)
+BYTES : s(0:9) := 'abcdefghij'
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER ARRAY) : sum(v)
+  INTEGER : k, tt
+  0 =: tt
+  FOR k IN MININDEX(v,1):MAXINDEX(v,1) DO
+    tt + v(k) =: tt
+  ENDFOR
+  tt RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER ARRAY WRITE, INTEGER) : fill(v, val)
+  INTEGER : k
+  FOR k IN v DO
+    val + k =: v(k)
+  ENDFOR
+ENDROUTINE
+ROUTINE VOID,INTEGER (BYTES) : blen(b)
+  MAXINDEX(b,1) - MININDEX(b,1) + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (BYTES) : show(b)
+  OUTPUT(1,'A4',b)
+ENDROUTINE
+ROUTINE VOID,INTEGER (BYTES, INTEGER) : at(b, k)
+  b(k) RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (BYTES WRITE, INTEGER) : put(b, k)
+  #Z =: b(k)
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER ARRAY) : pass(v)
+  sum(v) + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER : locarr
+  INTEGER ARRAY : loc(1:4)
+  INTEGER1 ARRAY : lb(0:2)
+  INTEGER : k
+  FOR k IN 1:4 DO
+    k * k =: loc(k)
+  ENDFOR
+  7 =: lb(0)
+  -8 =: lb(1)
+  lb(0) + lb(1) =: lb(2)
+  sum(loc) * 10 + lb(2) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+p(sum(ia))
+fill(iz, 100)
+p(iz(0))
+p(iz(4))
+p(sum(iz))
+p(pass(iz))
+p(blen(s))
+p(blen('hello'))
+show(s)
+show('wxyz')
+p(at(s, 2))
+put(s, 3)
+OUTPUT(1,'A10',s)
+p(locarr)
+ENDROUTINE
+ENDMODULE

@@ -73,6 +73,70 @@ front end and no back end converts them yet.
 (real SINTRAN on nd100x with the ND-5000 CPU, PLAN.md phase 0) and compare the object bytes.
 If they differ, it is an nd500x defect and belongs in that repository's bug list.
 
+## Compiler (ND-500 back end)
+
+### C1 - After a store that cuts a value down, the real compiler goes on with the value that did not fit
+
+**Seen in:** the end-to-end test `e2e_nd500`, probe `tests/oracle/be/BE08.PLNC`. The test fails
+on this probe and stays red.
+
+**The program:**
+
+```text
+INTEGER : w
+INTEGER RANGE (0:255) : u1
+INTEGER1 : b1
+...
+300 =: w
+w =: u1
+u1 =: w
+OUTPUT(1,'I8',w)        real compiler: 300      ours: 44
+300 =: w
+w =: b1
+b1 =: w
+OUTPUT(1,'I8',w)        real compiler: 44       ours: 44
+```
+
+**What the real compiler emits** (`oracle-out/BE08/BE08.LIST`):
+
+```text
+  15B: W MOVE 454B,w
+  26B: W1 := w
+  34B: BY1 =: u1          the low byte, 44, goes into u1
+  42B: W1 =: w            "u1 =: w": W1 is stored again - it still holds 300
+ ...
+ 107B: W2 := w
+ 115B: BY2 =: b1
+ 123B: BY WCONV BY2,W3    for the INTEGER1 the register is widened by sign first
+ 127B: W3 =: w
+```
+
+It remembers that W1 holds `u1` (code-patterns.md 4.6) and, because a range from 0 up is used
+as the wide register without a conversion, stores the whole register. `u1` itself holds 44: a
+later statement that loads it from memory gets 44.
+
+**What ours emits** (`nd500-dis` of our object):
+
+```text
+0000000D: 0C CE 01 2C          w1 := $0x12C
+00000011: 20 C4 00 00 04 B4    w1 =: w
+00000017: 0C C4 00 00 04 B4    w1 := w
+0000001D: 1C C4 00 00 04 B8    by1 =: u1
+00000023: 04 C4 00 00 04 B8    by1 := u1       loads the byte that was stored: 44
+00000029: 20 C4 00 00 04 B4    w1 =: w
+```
+
+**Which one is right:** by the manual the value of `u1` is what was stored, 44; no instruction
+of ours is wrong. The real compiler's answer comes from its remembering of register contents.
+
+**Why it stays open:** giving the same answer means copying that remembering, and with it the
+rule for when a register is taken to hold a variable. That rule is not worked out (code-patterns.md
+section 13), and the back end was told not to copy it yet. Tried: taking the two statements out
+of BE06 into this probe of their own, so that one known difference does not hide in a larger
+probe; putting an `IF` between the store and the use (the real compiler still used the
+register). Decision needed: copy the remembering for this case, or accept the difference and
+take the probe out of the end-to-end list.
+
 ## ndlink - what the linker does not do
 
 `ndlink` (`src/ndlink/`) stops with a message that carries the number below whenever it meets

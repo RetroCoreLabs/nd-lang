@@ -1,0 +1,63 @@
+MODULE be14
+INTEGER ARRAY : stack(0:300)
+TYPE prec = RECORD
+  INTEGER1 : k1
+  INTEGER : k2
+  INTEGER2 : k4
+  BOOLEAN : k5
+ENDRECORD
+TYPE qrec = RECORD PACKED
+  INTEGER1 : q1
+  INTEGER : q2
+  INTEGER2 : q4
+ENDRECORD
+INTEGER1 : pad := 1
+prec : pr := (5, 100000, -300, TRUE)
+qrec : qr := (-7, 220000, 4400)
+BYTES : s(0:9) := 'abcdefghij'
+BYTES : t(1:4)
+BYTES : u(0:5) := 'UVWXYZ'
+BOOLEAN : flag := TRUE
+INTEGER2 ARRAY : ha(1:3) := (100, -200, 300)
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I8',v)
+ENDROUTINE
+ROUTINE VOID,VOID : loc
+  BYTES : nm(0:5)
+  BYTES : sh(1:2)
+  'abcdef' =: nm
+  OUTPUT(1,'A6',nm)
+  'xy' =: nm
+  OUTPUT(1,'A6',nm)
+  nm =: sh
+  OUTPUT(1,'A2',sh)
+  s =: nm
+  OUTPUT(1,'A6',nm)
+  nm =: t
+  OUTPUT(1,'A4',t)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+p(pr.k1)
+p(pr.k2)
+p(pr.k4)
+IF pr.k5 THEN p(1) ELSE p(0) ENDIF
+p(qr.q1)
+p(qr.q2)
+p(qr.q4)
+IF flag THEN p(1) ELSE p(0) ENDIF
+p(ha(1) + ha(2) + ha(3))
+OUTPUT(1,'A10',s)
+'12345' =: s
+OUTPUT(1,'A10',s)
+'ab' =: t
+OUTPUT(1,'A4',t)
+'abcdefg' =: t
+OUTPUT(1,'A4',t)
+u =: s
+OUTPUT(1,'A10',s)
+s =: u
+OUTPUT(1,'A6',u)
+loc
+ENDROUTINE
+ENDMODULE

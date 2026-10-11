@@ -1,0 +1,47 @@
+MODULE be16
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, n
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : fail(v)
+  IF v < 5 THEN RETURN ENDIF
+  v ERRETURN
+ENDROUTINE
+ROUTINE VOID,VOID : lst
+  INTEGER : k
+  FOR k IN 1,7,3 DO
+    g + k =: g
+    fail(k)
+    g + 100 =: g
+  ENDFOR
+  g + 5000 =: g
+ENDROUTINE
+ROUTINE VOID,VOID : lsth
+  INTEGER : k
+  ON ROUTINEERROR DO
+    g + ERRCODE * 1000 =: g
+  ENDON
+  FOR k IN 1,7,3 DO
+    g + k =: g
+    fail(k)
+    g + 100 =: g
+  ENDFOR
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : tmp(v)
+  ON ROUTINEERROR DO
+    n + (ERRCODE + 1) * (ERRCODE + 2) =: n
+  ENDON
+  (v + 1) * (v + 2) + (v + 3) * (v + 4) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: g
+lst
+p(g)
+0 =: g
+lsth
+p(g)
+p(tmp(1))
+ENDROUTINE
+ENDMODULE

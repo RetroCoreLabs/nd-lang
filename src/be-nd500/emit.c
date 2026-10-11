@@ -5,23 +5,38 @@
  * Every instruction form used here was read from what the real PLANC-500 G compiler
  * emits and was assembled once with nd500-as to check that the text gives the same bytes:
  * docs/be-nd500/code-patterns.md ("CP <section>" below; section 10 holds the assembler
- * spellings). Nothing is taken from memory of the instruction set.
+ * spellings). Forms the listings there do not show were checked against the operation
+ * code tables of the ND-500 Reference Manual ND-05.009.4 ("ND5 <line>") and are listed in
+ * docs/measurements/backend-2026-10-11.md. Nothing is taken from memory of the
+ * instruction set.
  *
  * WHAT IS THE SAME AS THE REAL COMPILER, AND WHAT IS NOT
- *   Same: where data lies, the frame, how a program starts and ends, how the runtime
- *         library is called and what is put where for it.
+ *   Same: where data lies, the frame, how a program and a routine start and end, how a
+ *         routine is called (where parameters, in-value and out-value go, IF K RET after
+ *         the call, who copies a WRITE parameter back), how the runtime library is called,
+ *         and in which integer size an operation is done.
  *   Not the same: which register an expression is worked out in, and when a load is left
  *         out. The real compiler remembers what its registers hold across statements
  *         (CP 4.6) and its rule for picking a register is not worked out yet. This
- *         emitter always works in W1 and always loads. The programs are correct; their
- *         bytes are not yet the real compiler's bytes. PLAN.md carries that step.
+ *         emitter always works in register 1 and always loads. The programs are correct;
+ *         their bytes are not yet the real compiler's bytes. PLAN.md carries that step.
+ *
+ * HOW A VALUE IS HELD
+ *   gen() leaves the value of an expression in register 1, in the size of the expression:
+ *   W1, or the low part H1 / BY1. A narrow load fills the rest of the register with zeros
+ *   (ND5 2718, 4183); widening by sign is the instruction WCONV / HCONV (ND5 9330).
+ *   Registers 2 to 4 are only used inside one step (an index, a shift count, the quotient
+ *   of MOD) and never hold anything across a call of gen(). What must live longer goes
+ *   into a temporary of the frame.
  *
  * NAMES IN THE ASSEMBLY TEXT
  *   d_NAME    a data-element of the module
  *   s_n       the text of string literal n;  sd_n  its descriptor (address, 0, length-1)
- *   vd_n      a descriptor made for a BYTES data-element where one is passed
+ *   vd_n      a descriptor made for an array data-element where one is passed (address
+ *             for index 0, low, high), or a string descriptor (length, address) for one
+ *             side of a text move
  *   p_NAME    the entry of a routine;  planc_start  the main program (global)
- *   Ln        a jump target
+ *   Ln        a jump target of the intermediate form;  Mn  one made here
  *   ndlib_X   the runtime library routine "#X". nd500-as reads '#' as the start of a
  *             comment, so the name cannot be written as it is (CP 10); whatever turns the
  *             object file into NRF maps "ndlib_X" back to "#X".
@@ -37,16 +52,18 @@ typedef struct {
     char   *text;
     size_t  len, cap;
     const ir_unit *unit;
+    const ir_routine *rt;           /* the routine being written */
+    int     label_base;             /* number of the first Ln of this routine */
+    int     own_labels;             /* Mn made so far */
+    uint32_t temp_base;             /* where the temporaries of this frame start */
     int     temps, max_temps;       /* 4-byte temporaries in the frame of the routine */
+    int     temp_floor;             /* the first temporary this stretch of code may use:
+                                       a local subroutine and the code that calls it run
+                                       in the same frame and must not share any */
     int     descriptors;            /* vd_n made so far */
     char   *late;                   /* data that is written after the code: descriptors */
     size_t  late_len, late_cap;
 } emitter;
-
-/* The frame of a routine starts with PREVB, RETA, FREES, ERRCODE and N: 20 bytes (RM
- * 12329-12338; CP 2.3). Parameters would follow; the main program has none, so its
- * temporaries start here. */
-#define FRAME_HEAD 20
 
 static void grow(char **buf, size_t *len, size_t *cap, const char *s, size_t n)
 {
@@ -85,182 +102,807 @@ static void late(emitter *em, const char *fmt, ...)
     grow(&em->late, &em->late_len, &em->late_cap, line, (size_t)n);
 }
 
+/* ---- sizes -------------------------------------------------------------------------- */
+
+/* The data type letter of an instruction: BY, H, W (CP 4.4). */
+static const char *ty(int size) { return size == 1 ? "by" : size == 2 ? "h" : "w"; }
+
+/* Register 1 in a size: BY1, H1, W1 - the low part of the same register (CP 4.4). */
+static const char *r1(int size) { return size == 1 ? "by1" : size == 2 ? "h1" : "w1"; }
+
 /* ---- operands ----------------------------------------------------------------------- */
 
-static int is_simple(const ir_expr *e)
+/* Can the expression stand in an instruction as it is: a constant, or storage at a place
+ * that needs no register (CP 0 "operand bytes": constant, absolute, local)? */
+static int is_direct(const ir_expr *e)
 {
-    return e && (e->kind == IRX_CONST || e->kind == IRX_VAR);
+    return e && (e->kind == IRX_CONST || e->kind == IRX_VAR || e->kind == IRX_LOCAL);
 }
 
-/* The text of a constant or a data-element as an operand. */
+/* ... and can it be the operand of an instruction of this size? Storage must have exactly
+ * the size: the machine is big-endian, the low part of a wider data-element does not lie
+ * at its address. */
+static int is_operand(const ir_expr *e, int size)
+{
+    return e && (e->kind == IRX_CONST ||
+                 ((e->kind == IRX_VAR || e->kind == IRX_LOCAL) && e->size == size));
+}
+
+static void sym_text(const ir_expr *e, char *buf, size_t cap)
+{
+    if (e->value > 0)
+        snprintf(buf, cap, "d_%s+%ld", e->var->name, (long)e->value);
+    else if (e->value < 0)
+        snprintf(buf, cap, "d_%s-%ld", e->var->name, -(long)e->value);
+    else
+        snprintf(buf, cap, "d_%s", e->var->name);
+}
+
+/* The text of a constant or of directly addressed storage as an operand. A BY instruction
+ * may only have a short or a byte constant and an H instruction no word constant (ND5
+ * 3672-3690, table 13). The assembler sees to that: it writes the constant in the data
+ * type of the instruction - checked: "by comp2 a,$150" gives 2D .. CD 96, the bytes of the
+ * real compiler's BY COMP2 u1,226B (probe BE06), "h comp2 a,$40000" gives .. CE 9C 40. */
 static const char *operand(const ir_expr *e, char *buf, size_t cap)
 {
     if (e->kind == IRX_CONST)
         snprintf(buf, cap, "$%ld", (long)e->value);
+    else if (e->kind == IRX_VAR)
+        sym_text(e, buf, cap);
     else
-        snprintf(buf, cap, "d_%s", e->var->name);
+        snprintf(buf, cap, "b.%ld", (long)e->value);
     return buf;
 }
 
 static int push_temp(emitter *em)
 {
-    int at = FRAME_HEAD + 4 * em->temps++;
-    if (em->temps > em->max_temps)
-        em->max_temps = em->temps;
+    int at = (int)em->temp_base + 4 * (em->temp_floor + em->temps++);
+    if (em->temp_floor + em->temps > em->max_temps)
+        em->max_temps = em->temp_floor + em->temps;
     return at;
 }
 
 static void pop_temp(emitter *em) { em->temps--; }
 
-/* ---- expressions: the value ends up in W1 ------------------------------------------- */
+static int own_label(emitter *em) { return em->own_labels++; }
 
-static void gen(emitter *em, const ir_expr *e)
+static void gen(emitter *em, const ir_expr *e);
+
+/* A place that needs a register - an array element (index in register 2, CP 7.1) or
+ * storage reached through an address (the address in R, CP 3.4) - is used in two steps,
+ * because the value that goes into it or the other operand is worked out in between:
+ *   place_prepare  works out the index or the address if that needs code of its own and
+ *                  keeps it in a temporary (returns its offset, or -1)
+ *   place_operand  loads register 2 or R and gives the operand text
+ * place_release gives the temporary back. */
+static int place_prepare(emitter *em, const ir_expr *p)
 {
-    char buf[80];
-    const char *op;
+    const ir_expr *inner = p->kind == IRX_ELEM ? p->b : p->kind == IRX_AT ? p->a : NULL;
+    int t;
+    if (!inner || is_operand(inner, 4))
+        return -1;
+    gen(em, inner);
+    t = push_temp(em);
+    out(em, "        w1 =: b.%d\n", t);
+    return t;
+}
 
+static const char *place_operand(emitter *em, const ir_expr *p, int t, char *buf, size_t cap)
+{
+    char tmp[80];
+    if (p->kind == IRX_ELEM) {
+        if (t >= 0)
+            out(em, "        w2 := b.%d\n", t);
+        else
+            out(em, "        w2 := %s\n", operand(p->b, tmp, sizeof tmp));
+        if (p->a->kind == IRX_VAR) {                     /* absolute, post-indexed */
+            sym_text(p->a, tmp, sizeof tmp);
+            snprintf(buf, cap, "%s(r2)", tmp);
+        } else if (p->a->kind == IRX_LOCAL)              /* local, post-indexed */
+            snprintf(buf, cap, "b.%ld(r2)", (long)p->a->value);
+        else                                             /* local indirect, post-indexed */
+            snprintf(buf, cap, "ind(b.%ld)(r2)", (long)p->a->value);
+        return buf;
+    }
+    if (p->kind == IRX_AT) {
+        if (t >= 0)
+            out(em, "        r := b.%d\n", t);
+        else
+            out(em, "        r := %s\n", operand(p->a, tmp, sizeof tmp));
+        snprintf(buf, cap, "r.%ld", (long)p->value);
+        return buf;
+    }
+    return operand(p, buf, cap);
+}
+
+static void place_release(emitter *em, int t)
+{
+    if (t >= 0)
+        pop_temp(em);
+}
+
+/* ---- conditions --------------------------------------------------------------------- */
+
+/* The jump that is taken when "a cmp b" holds, after a compare of a with b. Measured:
+ * IF a < b skips with IF >=, IF a > b with IF <=, IF g = 1 with IF >< (CP 5, CP 6.1);
+ * the unsigned ones for enumerations are IF >> and IF <<= (CP 7.5, CP 6.3). */
+static const char *jump_if(ir_cmp c, int no_sign)
+{
+    switch (c) {
+    case IRC_EQ: return "=";
+    case IRC_NE: return "><";
+    case IRC_GT: return no_sign ? ">>" : ">";
+    case IRC_LT: return no_sign ? "<<" : "<";
+    case IRC_GE: return no_sign ? ">>=" : ">=";
+    default:     return no_sign ? "<<=" : "<=";
+    }
+}
+
+static ir_cmp opposite(ir_cmp c)
+{
+    switch (c) {
+    case IRC_EQ: return IRC_NE;
+    case IRC_NE: return IRC_EQ;
+    case IRC_GT: return IRC_LE;
+    case IRC_LT: return IRC_GE;
+    case IRC_GE: return IRC_LT;
+    default:     return IRC_GT;
+    }
+}
+
+/* Jumps to `target` (an assembler label) if the BOOLEAN e is `when`. A relation is a
+ * compare and a jump; AND and OR between BOOLEANs stop as soon as the answer is known,
+ * NOT turns the jump round (CP 5, lines 26-31); any other BOOLEAN is tested against 0. */
+static void gen_jump(emitter *em, const ir_expr *e, const char *target, int when)
+{
+    char a[80], b[80], skip[24];
+
+    if (!e)
+        return;
     switch (e->kind) {
     case IRX_CONST:
-    case IRX_VAR:
-        out(em, "        w1 := %s\n", operand(e, buf, sizeof buf));      /* CP 4.1 */
+        if ((e->value != 0) == (when != 0))
+            out(em, "        go %s\n", target);
         return;
-    case IRX_NEG:
-        gen(em, e->a);
-        out(em, "        w1 neg\n");                                     /* CP 4.3 */
+    case IRX_BNOT:
+        gen_jump(em, e->a, target, !when);
         return;
-    case IRX_STORE:
-        gen(em, e->a);
-        out(em, "        w1 =: d_%s\n", e->var->name);                   /* CP 4.1 */
+    case IRX_AND:
+    case IRX_OR:
+        if (!e->is_bool)
+            break;
+        /* AND jumps away on the first part that is FALSE, OR on the first that is TRUE */
+        if ((e->kind == IRX_AND) == !when) {
+            gen_jump(em, e->a, target, when);
+            gen_jump(em, e->b, target, when);
+        } else {
+            snprintf(skip, sizeof skip, "M%d", own_label(em));
+            gen_jump(em, e->a, skip, !when);
+            gen_jump(em, e->b, target, when);
+            out(em, "%s:\n", skip);
+        }
         return;
-    case IRX_CHANGE:
-        /* W SWAP var,W1: var gets the value, W1 gets what var held (CP 4.2, GEN10) */
-        gen(em, e->a);
-        out(em, "        w swap d_%s,r1\n", e->var->name);
-        return;
-    case IRX_ADD: op = "+"; break;
-    case IRX_SUB: op = "-"; break;
-    case IRX_MUL: op = "*"; break;
-    case IRX_DIV: op = "/"; break;
-    default:
+    case IRX_REL: {
+        int size = e->a->kind == IRX_CONST ? e->b->size : e->a->size;
+        ir_cmp c = when ? e->cmp : opposite(e->cmp);
+        int ta = -1, tb = -1;
+        if (is_operand(e->a, size) && is_operand(e->b, size)) {
+            operand(e->a, a, sizeof a);
+            operand(e->b, b, sizeof b);
+            out(em, "        %s comp2 %s,%s\n", ty(size), a, b);         /* CP 5 */
+        } else if (is_operand(e->b, size)) {
+            gen(em, e->a);                               /* register with operand: CP 5 */
+            out(em, "        %s comp %s\n", r1(size), operand(e->b, b, sizeof b));
+        } else {
+            /* left side first, both kept in the frame */
+            if (is_operand(e->a, size))
+                operand(e->a, a, sizeof a);
+            else {
+                gen(em, e->a);
+                ta = push_temp(em);
+                out(em, "        %s =: b.%d\n", r1(size), ta);
+                snprintf(a, sizeof a, "b.%d", ta);
+            }
+            gen(em, e->b);
+            tb = push_temp(em);
+            out(em, "        %s =: b.%d\n", r1(size), tb);
+            snprintf(b, sizeof b, "b.%d", tb);
+            out(em, "        %s comp2 %s,%s\n", ty(size), a, b);
+            pop_temp(em);
+            if (ta >= 0)
+                pop_temp(em);
+        }
+        out(em, "        if %s go %s\n", jump_if(c, e->no_sign), target);
         return;
     }
-    if (is_simple(e->b)) {
+    default:
+        break;
+    }
+    /* a BOOLEAN value: W TEST and IF = GO / IF >< GO (CP 5, lines 28 and 29) */
+    if (is_operand(e, 4))
+        out(em, "        w test %s\n", operand(e, a, sizeof a));
+    else {
+        gen(em, e);
+        out(em, "        w test r1\n");
+    }
+    out(em, "        if %s go %s\n", when ? "><" : "=", target);
+}
+
+/* ---- expressions: the value ends up in register 1 ------------------------------------ */
+
+static void load(emitter *em, int size, const char *text)
+{
+    out(em, "        %s := %s\n", r1(size), text);                       /* CP 4.1, 4.4 */
+}
+
+/* The two-operand instructions "Xn op operand" (CP 4.2, 4.4). */
+static void gen_binary(emitter *em, const ir_expr *e, const char *op, int commutes)
+{
+    char buf[80];
+    int size = e->size, ta, tb;
+
+    if (is_operand(e->b, size)) {
         gen(em, e->a);
-        out(em, "        w1 %s %s\n", op, operand(e->b, buf, sizeof buf));
-    } else {
-        /* the right side first, into a frame slot, so that W1 is free for the left */
-        int t;
+        out(em, "        %s %s %s\n", r1(size), op, operand(e->b, buf, sizeof buf));
+    } else if (is_operand(e->a, size)) {
+        /* the right side first, into a frame slot, so that register 1 is free for the
+         * left (the real compiler also reads a plain left operand last: CP 4.3 line 13) */
         gen(em, e->b);
-        t = push_temp(em);
-        out(em, "        w1 =: b.%d\n", t);
+        tb = push_temp(em);
+        out(em, "        %s =: b.%d\n", r1(size), tb);
         gen(em, e->a);
-        out(em, "        w1 %s b.%d\n", op, t);
+        out(em, "        %s %s b.%d\n", r1(size), op, tb);
+        pop_temp(em);
+    } else {
+        /* both sides need code: the left one first, as written (CP 4.3 line 15) */
+        gen(em, e->a);
+        ta = push_temp(em);
+        out(em, "        %s =: b.%d\n", r1(size), ta);
+        gen(em, e->b);
+        if (commutes)
+            out(em, "        %s %s b.%d\n", r1(size), op, ta);
+        else {
+            tb = push_temp(em);
+            out(em, "        %s =: b.%d\n", r1(size), tb);
+            out(em, "        %s := b.%d\n", r1(size), ta);
+            out(em, "        %s %s b.%d\n", r1(size), op, tb);
+            pop_temp(em);
+        }
         pop_temp(em);
     }
 }
 
-/* Puts a value into a place given as operand text (a parameter slot of a call). */
-static void gen_into(emitter *em, const ir_expr *e, const char *place)
+/* Brings both operands of a three-operand instruction (DIV4, IXI) into operand form:
+ * what is not a plain operand is worked out into a temporary. Returns how many
+ * temporaries were taken. */
+static int two_operands(emitter *em, const ir_expr *e, char *a, char *b, size_t cap)
+{
+    int size = e->size, taken = 0, t;
+    if (is_operand(e->a, size))
+        operand(e->a, a, cap);
+    else {
+        gen(em, e->a);
+        t = push_temp(em);
+        taken++;
+        out(em, "        %s =: b.%d\n", r1(size), t);
+        snprintf(a, cap, "b.%d", t);
+    }
+    if (is_operand(e->b, size))
+        operand(e->b, b, cap);
+    else {
+        gen(em, e->b);
+        t = push_temp(em);
+        taken++;
+        out(em, "        %s =: b.%d\n", r1(size), t);
+        snprintf(b, cap, "b.%d", t);
+    }
+    return taken;
+}
+
+/* / and MOD on narrow values that are never negative (probe BE15):
+ *     BY2 := a; BY3 := b            narrow loads, the rest of the registers is zero
+ *     W3 UDIV W2,W3,W1              a / b -> W1, the remainder -> W3        for /
+ *     W1 UDIV W2,W3,W3              the remainder -> W1, a / b -> W3        for MOD
+ * (ND5 6395-6430: Wn UDIV a,b,c - the quotient goes to c, the remainder to register n). */
+static void gen_unsigned_divide(emitter *em, const ir_expr *e)
+{
+    char a[96], b[96];
+    int n = two_operands(em, e, a, b, sizeof a);
+    out(em, "        %s2 := %s\n", ty(e->size), a);
+    out(em, "        %s3 := %s\n", ty(e->size), b);
+    if (e->kind == IRX_DIV)
+        out(em, "        w3 udiv r2,r3,r1\n");
+    else
+        out(em, "        w1 udiv r2,r3,r3\n");
+    while (n-- > 0)
+        pop_temp(em);
+}
+
+static void gen_call(emitter *em, const ir_expr *e);
+
+static void gen(emitter *em, const ir_expr *e)
+{
+    char a[96], b[96];
+    int t, n;
+
+    if (!e)
+        return;
+    switch (e->kind) {
+    case IRX_CONST:
+        out(em, "        w1 := $%ld\n", (long)e->value);                 /* CP 4.1 */
+        return;
+    case IRX_VAR:
+    case IRX_LOCAL:
+        load(em, e->size, operand(e, a, sizeof a));
+        return;
+    case IRX_ELEM:
+    case IRX_AT:
+        t = place_prepare(em, e);
+        load(em, e->size, place_operand(em, e, t, a, sizeof a));
+        place_release(em, t);
+        return;
+    case IRX_WIDEN:
+        if (e->a->nonneg) {
+            /* never negative: the narrow value is used as it is, the rest of the
+             * register is zero after the narrow load (CP 4.4 probe GEN31; ND5 2718) */
+            gen(em, e->a);
+            if (e->a->kind == IRX_STORE && e->a->a->size > e->a->size)
+                /* the value of a store is the value stored (RM 6146): what did not
+                 * fit into the place is not part of it */
+                out(em, "        w1 and $%d\n", e->a->size == 1 ? 255 : 65535);
+            return;
+        }
+        if (is_direct(e->a)) {
+            /* from storage: BY WCONV src,W1 / H WCONV / BY HCONV (CP 4.4) */
+            out(em, "        %s %sconv %s,r1\n", ty(e->a->size), ty(e->size),
+                operand(e->a, a, sizeof a));
+            return;
+        }
+        if (e->a->kind == IRX_ELEM || e->a->kind == IRX_AT) {
+            t = place_prepare(em, e->a);
+            place_operand(em, e->a, t, a, sizeof a);
+            out(em, "        %s %sconv %s,r1\n", ty(e->a->size), ty(e->size), a);
+            place_release(em, t);
+            return;
+        }
+        gen(em, e->a);
+        out(em, "        %s %sconv r1,r1\n", ty(e->a->size), ty(e->size));
+        return;
+    case IRX_NEG:
+        gen(em, e->a);
+        out(em, "        %s neg\n", r1(e->size));                        /* CP 4.2 */
+        return;
+    case IRX_ABS:
+        gen(em, e->a);
+        out(em, "        %s abs\n", r1(e->size));                        /* CP 4.2 */
+        return;
+    case IRX_INV:
+        gen(em, e->a);
+        out(em, "        %s inv\n", r1(e->size));                        /* CP 4.2 */
+        return;
+    case IRX_BNOT:
+        gen(em, e->a);
+        out(em, "        bi1 inv\n");                                    /* CP 5 line 18 */
+        return;
+    case IRX_ADD: gen_binary(em, e, "+", 1); return;
+    case IRX_SUB: gen_binary(em, e, "-", 0); return;
+    case IRX_MUL: gen_binary(em, e, "*", 1); return;
+    case IRX_DIV:
+        if (e->no_sign)
+            gen_unsigned_divide(em, e);
+        else
+            gen_binary(em, e, "/", 0);
+        return;
+    case IRX_AND: gen_binary(em, e, "and", 1); return;
+    case IRX_OR:  gen_binary(em, e, "or", 1); return;
+    case IRX_XOR: gen_binary(em, e, "xor", 1); return;
+    case IRX_MOD:
+        if (e->no_sign) {
+            gen_unsigned_divide(em, e);
+            return;
+        }
+        /* Xn DIV4 a,b,c: a / b -> c, the remainder -> register n (ND5 6311-6330; CP 4.2
+         * line 12). The quotient goes to register 3 and is not used. */
+        n = two_operands(em, e, a, b, sizeof a);
+        out(em, "        %s div4 %s,%s,r3\n", r1(e->size), a, b);
+        while (n-- > 0)
+            pop_temp(em);
+        return;
+    case IRX_POW:
+        /* Xn IXI base,exponent - both operands in the instruction (CP 4.2 line 10) */
+        n = two_operands(em, e, a, b, sizeof a);
+        out(em, "        %s ixi %s,%s\n", r1(e->size), a, b);
+        while (n-- > 0)
+            pop_temp(em);
+        return;
+    case IRX_SHIFT:
+        /* X SHA Xn,count; a count that is not a constant goes into register 4 and is
+         * read as a byte (CP 4.2 lines 13-15: W SHA W2,BY4) */
+        if (e->b->kind == IRX_CONST) {
+            gen(em, e->a);
+            out(em, "        %s sha r1,$%ld\n", ty(e->size), (long)e->b->value);
+        } else if (is_operand(e->b, 4)) {
+            gen(em, e->a);
+            out(em, "        w4 := %s\n", operand(e->b, b, sizeof b));
+            out(em, "        %s sha r1,r4\n", ty(e->size));
+        } else {
+            gen(em, e->b);
+            t = push_temp(em);
+            out(em, "        w1 =: b.%d\n", t);
+            gen(em, e->a);
+            out(em, "        w4 := b.%d\n", t);
+            out(em, "        %s sha r1,r4\n", ty(e->size));
+            pop_temp(em);
+        }
+        return;
+    case IRX_REL: {
+        /* a relation as a value: a temporary is set to 0, a jump with the opposite
+         * condition skips setting it to 1 (CP 5, lines 7-15) */
+        char skip[24];
+        t = push_temp(em);
+        snprintf(skip, sizeof skip, "M%d", own_label(em));
+        out(em, "        w stz b.%d\n", t);
+        gen_jump(em, e, skip, 0);
+        out(em, "        w set1 b.%d\n", t);
+        out(em, "%s:\n", skip);
+        out(em, "        w1 := b.%d\n", t);
+        pop_temp(em);
+        return;
+    }
+    case IRX_STORE:
+        t = place_prepare(em, e->b);
+        gen(em, e->a);
+        place_operand(em, e->b, t, a, sizeof a);
+        out(em, "        %s =: %s\n", r1(e->b->size), a);                /* CP 4.1, 4.4 */
+        place_release(em, t);
+        return;
+    case IRX_CHANGE:
+        /* X SWAP place,Xn: the place gets the value, the register what the place held
+         * (CP 4.2, GEN10) */
+        t = place_prepare(em, e->b);
+        gen(em, e->a);
+        place_operand(em, e->b, t, a, sizeof a);
+        out(em, "        %s swap %s,r1\n", ty(e->b->size), a);
+        place_release(em, t);
+        return;
+    case IRX_INCR:
+    case IRX_DECR:
+        /* X INCR place / X DECR place (CP 4.2 lines 18-19), then the new content */
+        t = place_prepare(em, e->b);
+        place_operand(em, e->b, t, a, sizeof a);
+        out(em, "        %s %s %s\n", ty(e->b->size), e->kind == IRX_INCR ? "incr" : "decr", a);
+        load(em, e->b->size, a);
+        place_release(em, t);
+        return;
+    case IRX_CALL:
+        gen_call(em, e);
+        return;
+    default:
+        return;
+    }
+}
+
+/* One side of a text move as a string descriptor - two words, the length in bytes and
+ * the address of the first character (CP 1.4):
+ *   a string literal or module-level BYTES   the descriptor is data after the code
+ *   BYTES in the frame                       built in two temporaries: W2 LADDR text,
+ *                                            W2 =: B.x+4, W MOVE length,B.x (CP 3.4,
+ *                                            probe GEN35 line 20)
+ * Gives the operand text; *taken counts the temporaries it took. */
+static const char *text_descriptor(emitter *em, const ir_expr *e, char *buf, size_t cap,
+                                   int *taken)
+{
+    char sym[80];
+    int n = em->descriptors++;
+    if (e->kind == IRX_ADDR_STR) {
+        late(em, "vd_%d:   .long %lu, s_%ld\n", n,
+             (unsigned long)em->unit->strings[e->value].len, (long)e->value);
+        snprintf(buf, cap, "vd_%d", n);
+    } else if (e->a->kind == IRX_VAR) {
+        /* e->a is the address for index 0; the text starts at index lo (CP 1.5) */
+        ir_expr first = *e->a;
+        first.value += e->lo;
+        sym_text(&first, sym, sizeof sym);
+        late(em, "vd_%d:   .long %ld, %s\n", n, (long)(e->hi - e->lo + 1), sym);
+        snprintf(buf, cap, "vd_%d", n);
+    } else {
+        int t = push_temp(em);
+        push_temp(em);
+        *taken += 2;
+        out(em, "        w2 laddr b.%ld\n", (long)(e->a->value + e->lo));
+        out(em, "        w2 =: b.%d\n", t + 4);
+        out(em, "        w move $%ld,b.%d\n", (long)(e->hi - e->lo + 1), t);
+        snprintf(buf, cap, "b.%d", t);
+    }
+    return buf;
+}
+
+/* An expression that is worked out only for what it does (a statement): the same as
+ * gen(), but "++ a" and "-- a" need no load afterwards. */
+static void gen_effect(emitter *em, const ir_expr *e)
+{
+    char a[96];
+    int t;
+    if (e && e->kind == IRX_TEXT_MOVE) {
+        /* W1 CLR; W2 CLR; BY SMOVE source-descriptor,target-descriptor (CP 1.4, 7.3) */
+        char b[96];
+        int taken = 0;
+        text_descriptor(em, e->a, a, sizeof a, &taken);
+        text_descriptor(em, e->b, b, sizeof b, &taken);
+        out(em, "        w1 clr\n");
+        out(em, "        w2 clr\n");
+        out(em, "        by smove %s,%s\n", a, b);
+        while (taken-- > 0)
+            pop_temp(em);
+        return;
+    }
+    if (e && (e->kind == IRX_INCR || e->kind == IRX_DECR)) {
+        t = place_prepare(em, e->b);
+        place_operand(em, e->b, t, a, sizeof a);
+        out(em, "        %s %s %s\n", ty(e->b->size), e->kind == IRX_INCR ? "incr" : "decr", a);
+        place_release(em, t);
+        return;
+    }
+    gen(em, e);
+}
+
+/* Puts the 12-byte descriptor of an array into a parameter slot (CP 3.4):
+ *   a string literal          its descriptor sd_n is data          BY BMOVE sd_n,slot,14B
+ *   a module-level array      a descriptor vd_n is made as data    BY BMOVE vd_n,slot,14B
+ *   a local array             built in the slot: Wn LADDR address-for-index-0, low, high
+ *   an array parameter        the descriptor in this frame         BY BMOVE B.x,slot,14B
+ * `base` is "r" or "b", `at` the offset of the slot. */
+static void gen_descriptor(emitter *em, const ir_expr *e, const char *base, uint32_t at)
 {
     char buf[80];
-    if (is_simple(e))
-        out(em, "        w move %s,%s\n", operand(e, buf, sizeof buf), place);   /* CP 4.1 */
-    else {
-        gen(em, e);
-        out(em, "        w1 =: %s\n", place);
+    if (e->kind == IRX_ADDR_STR)
+        out(em, "        by bmove sd_%ld,%s.%lu,$12\n", (long)e->value, base, (unsigned long)at);
+    else if (e->kind == IRX_DESC)
+        out(em, "        by bmove b.%ld,%s.%lu,$12\n", (long)e->value, base, (unsigned long)at);
+    else if (e->a->kind == IRX_VAR) {
+        int n = em->descriptors++;
+        sym_text(e->a, buf, sizeof buf);
+        late(em, "vd_%d:   .long %s, %ld, %ld\n", n, buf, (long)e->lo, (long)e->hi);
+        out(em, "        by bmove vd_%d,%s.%lu,$12\n", n, base, (unsigned long)at);
+    } else {
+        out(em, "        w1 laddr b.%ld\n", (long)e->a->value);
+        out(em, "        w1 =: %s.%lu\n", base, (unsigned long)at);
+        out(em, "        w move $%ld,%s.%lu\n", (long)e->lo, base, (unsigned long)at + 4);
+        out(em, "        w move $%ld,%s.%lu\n", (long)e->hi, base, (unsigned long)at + 8);
+    }
+}
+
+/* What stands after every CALL of an ordinary routine (CP 3.1, 6.7):
+ *     IF K RET                          an error return is passed on to our own caller
+ * or, while an ON ROUTINEERROR handler is in force (handler = 1 + its label):
+ *     IF -K GO over; CALL handler,0B    the handler runs as a local subroutine and comes
+ *                                       back to the instruction after its call */
+static void after_call(emitter *em, int handler, uint32_t leave_slot)
+{
+    if (leave_slot) {
+        /* in a routine that is declared inside a routine: IF -K GO over; JUMPG B.x -
+         * back through its own return address, the error flag still set (probe BE15) */
+        int over = own_label(em);
+        out(em, "        if -k go M%d\n", over);
+        out(em, "        jumpg b.%lu\n", (unsigned long)leave_slot);
+        out(em, "M%d:\n", over);
+    } else if (handler) {
+        int over = own_label(em);
+        out(em, "        if -k go M%d\n", over);
+        out(em, "        call L%d,$0\n", em->label_base + handler - 1);
+        out(em, "M%d:\n", over);
+    } else
+        out(em, "        if k ret\n");
+}
+
+/* A call of a routine (CP 3.1, 3.2, 2.4):
+ *     values that need code are worked out first, into temporaries of this frame - a call
+ *         inside one of them would overwrite the parameter block, which lies where the
+ *         next frame will be
+ *     R := B.10B              where the next frame will lie (FREES)
+ *     one store per parameter into R.24B on, with the instruction of the parameter's size
+ *     W1 := in-value          (BY1 / H1 for a narrow one, probe BE03)
+ *     CALL routine,0B
+ *     IF K RET                an error return is passed on to our own caller
+ *     R := B.10B, X MOVE R.x,place   for every WRITE / READ WRITE parameter
+ *     the out-value is in W1 (BY1 / H1)
+ * A routine declared inside this one runs in this frame: its parameters are stored
+ * straight into their slots (B.x), without R. */
+static void gen_call(emitter *em, const ir_expr *e)
+{
+    const ir_routine *callee = e->callee;
+    const char *base = callee->outer ? "b" : "r";
+    char src[96], dst[96];
+    int temp[64], in_temp = -1, i, taken = 0, copy_back = 0;
+
+    /* the in-value first, as it is written first; it waits in a temporary while the
+     * parameters are worked out and stored */
+    if (e->a && !is_operand(e->a, callee->in_size)) {
+        gen(em, e->a);
+        if (e->nargs) {
+            in_temp = push_temp(em);
+            taken++;
+            out(em, "        %s =: b.%d\n", r1(callee->in_size), in_temp);
+        }
+    }
+    for (i = 0; i < e->nargs && i < 64; i++) {
+        const ir_arg *a = &e->args[i];
+        temp[i] = -1;
+        if ((a->mode == IRA_VALUE || a->mode == IRA_READWRITE) && !is_operand(a->e, a->size)) {
+            gen(em, a->e);
+            temp[i] = push_temp(em);
+            taken++;
+            out(em, "        %s =: b.%d\n", r1(a->size), temp[i]);
+        }
+        if (a->mode == IRA_WRITE || a->mode == IRA_READWRITE)
+            copy_back = 1;
+    }
+    if (e->nargs && !callee->outer)
+        out(em, "        r := b.8\n");
+    for (i = 0; i < e->nargs && i < 64; i++) {
+        const ir_arg *a = &e->args[i];
+        snprintf(dst, sizeof dst, "%s.%lu", base, (unsigned long)a->offset);
+        if (a->mode == IRA_DESC)
+            gen_descriptor(em, a->e, base, a->offset);
+        else if (a->mode == IRA_WRITE)
+            continue;
+        else if (temp[i] >= 0)
+            out(em, "        %s move b.%d,%s\n", ty(a->size), temp[i], dst);
+        else
+            out(em, "        %s move %s,%s\n", ty(a->size), operand(a->e, src, sizeof src), dst);
+    }
+    if (e->a) {
+        if (in_temp >= 0) {
+            snprintf(src, sizeof src, "b.%d", in_temp);
+            load(em, callee->in_size, src);
+        } else if (is_operand(e->a, callee->in_size)) {
+            if (e->a->kind == IRX_CONST)
+                out(em, "        w1 := $%ld\n", (long)e->a->value);
+            else
+                load(em, callee->in_size, operand(e->a, src, sizeof src));
+        }
+    }
+    if (callee->outer)
+        out(em, "        call L%d,$0\n", em->label_base + callee->sub_label);
+    else
+        out(em, "        call p_%s,$0\n", callee->name);
+    after_call(em, e->handler, e->leave_slot);
+    while (taken-- > 0)
+        pop_temp(em);
+    if (copy_back) {
+        if (!callee->outer)
+            out(em, "        r := b.8\n");
+        for (i = 0; i < e->nargs; i++) {
+            const ir_arg *a = &e->args[i];
+            if (a->mode != IRA_WRITE && a->mode != IRA_READWRITE)
+                continue;
+            out(em, "        %s move %s.%lu,%s\n", ty(a->size), base, (unsigned long)a->offset,
+                operand(a->e, dst, sizeof dst));
+        }
     }
 }
 
 /* ---- statements --------------------------------------------------------------------- */
 
-/* The jump that is taken when "a cmp b" does NOT hold, after W COMP2 a,b. Measured:
- * IF a < b skips with IF >=, IF a > b with IF <=, IF g = 1 with IF >< (CP 5, CP 6.1). */
-static const char *unless(ir_cmp c)
-{
-    switch (c) {
-    case IRC_EQ: return "><";
-    case IRC_NE: return "=";
-    case IRC_GT: return "<=";
-    case IRC_LT: return ">=";
-    case IRC_GE: return "<";
-    default:     return ">";
-    }
-}
-
 /* OUTPUT(device, format, value) - CP 8:
  *     R := B.10B              where the next frame will lie (FREES)
  *     device        -> R.24B  first parameter
  *     format        -> R.30B  an array descriptor, 12 bytes, copied with BY BMOVE
- *     value         -> R.44B  a word for an integer, a descriptor for text
- *     CALL #UTI4 or #UTBY, then IF K RET
+ *     value         -> R.44B  a word for an integer or a BOOLEAN, a descriptor for text
+ *     CALL #UTI4, #UTBO or #UTBY, then IF K RET
+ * A device or a value that needs code is worked out before R is loaded, as for any call.
  */
 static void gen_output(emitter *em, const ir_stmt *s)
 {
-    out(em, "        r := b.8\n");
-    gen_into(em, s->e, "r.20");
-    out(em, "        by bmove sd_%d,r.24,$12\n", s->format);
-    if (s->kind == IRS_OUTPUT_INT) {
-        gen_into(em, s->e2, "r.36");
-        out(em, "        call ndlib_UTI4,$0\n");
-    } else {
-        if (s->text >= 0)
-            out(em, "        by bmove sd_%d,r.36,$12\n", s->text);
-        else {
-            int n = em->descriptors++;
-            late(em, "vd_%d:   .long d_%s, %ld, %ld\n", n, s->var->name, (long)s->var->lower,
-                 (long)s->var->lower + (long)s->var->count - 1);
-            out(em, "        by bmove vd_%d,r.36,$12\n", n);
-        }
-        out(em, "        call ndlib_UTBY,$0\n");
+    char buf[96];
+    int td = -1, tv = -1;
+    int is_text = s->kind == IRS_OUTPUT_TEXT;
+
+    if (!is_operand(s->e, 4)) {
+        gen(em, s->e);
+        td = push_temp(em);
+        out(em, "        w1 =: b.%d\n", td);
     }
-    out(em, "        if k ret\n");
+    if (!is_text && !is_operand(s->e2, 4)) {
+        gen(em, s->e2);
+        tv = push_temp(em);
+        out(em, "        w1 =: b.%d\n", tv);
+    }
+    out(em, "        r := b.8\n");
+    if (td >= 0)
+        out(em, "        w move b.%d,r.20\n", td);
+    else
+        out(em, "        w move %s,r.20\n", operand(s->e, buf, sizeof buf));
+    out(em, "        by bmove sd_%d,r.24,$12\n", s->format);
+    if (is_text)
+        gen_descriptor(em, s->e2, "r", 36);
+    else if (tv >= 0)
+        out(em, "        w move b.%d,r.36\n", tv);
+    else
+        out(em, "        w move %s,r.36\n", operand(s->e2, buf, sizeof buf));
+    out(em, "        call ndlib_%s,$0\n",
+        is_text ? "UTBY" : s->kind == IRS_OUTPUT_BOOL ? "UTBO" : "UTI4");
+    after_call(em, s->handler, s->leave_slot);
+    if (tv >= 0)
+        pop_temp(em);
+    if (td >= 0)
+        pop_temp(em);
 }
 
 static void gen_statement(emitter *em, const ir_stmt *s)
 {
-    char a[80], b[80];
+    char a[96], b[96];
 
     switch (s->kind) {
     case IRS_EVAL:
         if (s->e)
-            gen(em, s->e);
+            gen_effect(em, s->e);
         return;
     case IRS_OUTPUT_INT:
+    case IRS_OUTPUT_BOOL:
     case IRS_OUTPUT_TEXT:
         gen_output(em, s);
         return;
     case IRS_LABEL:
-        out(em, "L%d:\n", s->label);
+        out(em, "L%d:\n", em->label_base + s->label);
         return;
     case IRS_JUMP:
-        out(em, "        go L%d\n", s->label);                           /* CP 6.2 */
+        out(em, "        go L%d\n", em->label_base + s->label);          /* CP 6.2 */
         return;
-    case IRS_JUMP_UNLESS: {
-        int ta = -1, tb = -1;
-        if (is_simple(s->e))
-            operand(s->e, a, sizeof a);
-        else {
+    case IRS_JUMP_UNLESS:
+    case IRS_JUMP_IF:
+        snprintf(a, sizeof a, "L%d", em->label_base + s->label);
+        gen_jump(em, s->e, a, s->kind == IRS_JUMP_IF);
+        return;
+    case IRS_LOOP_UP:
+    case IRS_LOOP_DOWN:
+        /* X LOOPI index,limit,back / X LOOPD (CP 6.5; ND5 7437-7475, 7519-7546). The
+         * distance is written in the two-byte form: the assembler does not pick one. */
+        out(em, "        %s %s %s,%s,L%d:h\n", ty(s->e->size),
+            s->kind == IRS_LOOP_UP ? "loopi" : "loopd", operand(s->e, a, sizeof a),
+            operand(s->e2, b, sizeof b), em->label_base + s->label);
+        return;
+    case IRS_RETURN:
+        if (s->e)
             gen(em, s->e);
-            ta = push_temp(em);
-            out(em, "        w1 =: b.%d\n", ta);
-            snprintf(a, sizeof a, "b.%d", ta);
-        }
-        if (is_simple(s->e2))
-            operand(s->e2, b, sizeof b);
-        else {
-            gen(em, s->e2);
-            tb = push_temp(em);
-            out(em, "        w1 =: b.%d\n", tb);
-            snprintf(b, sizeof b, "b.%d", tb);
-        }
-        out(em, "        w comp2 %s,%s\n", a, b);                        /* CP 5 */
-        out(em, "        if %s go L%d\n", unless(s->cmp), s->label);
-        if (tb >= 0)
-            pop_temp(em);
-        if (ta >= 0)
-            pop_temp(em);
+        out(em, "        ret\n");                                        /* CP 2.2 */
         return;
-    }
+    case IRS_ERRETURN:
+        gen(em, s->e);
+        out(em, "        retk\n");                                       /* CP 2.2 */
+        return;
+    case IRS_SUB_END:
+        /* what follows may call the subroutine with temporaries in use: it starts
+         * above the ones the subroutine used */
+        em->temp_floor = em->max_temps;
+        return;
+    case IRS_SUB_ENTRY:
+        /* ENTD and L =: B.x: the return address into a slot of the frame (CP 2.4). The
+         * subroutine gets temporaries of its own, above all that were used before it. */
+        em->temp_floor = em->max_temps;
+        out(em, "L%d:\n", em->label_base + s->label);
+        out(em, "        entd\n");
+        out(em, "        l =: b.%lu\n", (unsigned long)s->slot);
+        if (s->e)                       /* a handler: W1 =: B.14B, the error value (CP 6.7) */
+            out(em, "        w1 =: %s\n", operand(s->e, a, sizeof a));
+        return;
+    case IRS_FATAL:
+        /* CALL handler,0B or CALL #FATA,0B; no IF K RET follows (CP 6.6, 6.7 line 26) */
+        if (s->handler)
+            out(em, "        call L%d,$0\n", em->label_base + s->handler - 1);
+        else
+            out(em, "        call ndlib_FATA,$0\n");
+        return;
+    case IRS_SUB_CALL:
+        out(em, "        call L%d,$0\n", em->label_base + s->label);     /* CP 6.5 */
+        return;
+    case IRS_SUB_RETURN:
+        if (s->e)
+            gen(em, s->e);
+        if (s->label)
+            out(em, "        clrk\n");                                   /* CP 2.4 */
+        out(em, "        jumpg b.%lu\n", (unsigned long)s->slot);
+        return;
     }
 }
 
@@ -327,12 +969,18 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
         const ir_stmt *s;
         char *head = em->text, *body;
         size_t head_len = em->len, head_cap = em->cap, body_len;
+        uint32_t demand;
 
+        if (rt->outer)                  /* lies inside the routine around it (CP 2.4) */
+            continue;
         /* The body is made first, into a buffer of its own: the stack demand that the
          * entry instruction states is only known when the body is done. */
         em->text = NULL;
         em->len = em->cap = 0;
-        em->temps = em->max_temps = 0;
+        em->rt = rt;
+        em->temps = em->max_temps = em->temp_floor = 0;
+        /* the frame up to here is the front end's (CP 2.3); temporaries are words */
+        em->temp_base = (rt->frame_size + 3u) / 4u * 4u;
         for (s = rt->body; s; s = s->next)
             gen_statement(em, s);
         body = em->text;
@@ -340,20 +988,33 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
         em->text = head;
         em->len = head_len;
         em->cap = head_cap;
+        demand = em->temp_base + 4u * (uint32_t)em->max_temps;
 
-        out(em, "        .globl planc_start\n");
-        out(em, "planc_start:\n");
-        out(em, "p_%s:\n", rt->name);
-        /* PROGRAM + INISTACK are one instruction, INIT: the stack array, the stack demand
-         * of the main program as a word, the size of the array as a halfword (CP 2.1). */
-        out(em, "        init d_%s,$%d:w,$%lu:%s\n", rt->stack->name,
-            FRAME_HEAD + 4 * em->max_temps, (unsigned long)rt->stack->size,
-            rt->stack->size <= 32767 ? "h" : "w");
+        if (rt->is_main) {
+            out(em, "        .globl planc_start\n");
+            out(em, "planc_start:\n");
+            out(em, "p_%s:\n", rt->name);
+            /* PROGRAM + INISTACK are one instruction, INIT: the stack array, the stack
+             * demand of the main program as a word, the size of the array as a halfword
+             * (CP 2.1). */
+            out(em, "        init d_%s,$%lu:w,$%lu:%s\n", rt->stack->name, (unsigned long)demand,
+                (unsigned long)rt->stack->size, rt->stack->size <= 32767 ? "h" : "w");
+        } else {
+            /* ENTS with the stack demand as a word constant; a routine with an in-value
+             * stores it on entry (CP 2.2) */
+            out(em, "p_%s:\n", rt->name);
+            out(em, "        ents $%lu:w\n", (unsigned long)demand);
+            if (rt->in_slot >= 0)
+                out(em, "        %s =: b.%ld\n", r1(rt->in_size), (long)rt->in_slot);
+        }
         if (body_len)
             grow(&em->text, &em->len, &em->cap, body, body_len);
         free(body);
-        /* the end of the main program (CP 2.1) */
-        out(em, "        call 0xf8000000,$0\n");
+        if (rt->is_main)
+            out(em, "        call 0xf8000000,$0\n");     /* the end of the program (CP 2.1) */
+        else
+            out(em, "        ret\n");                    /* ENDROUTINE (CP 2.2) */
+        em->label_base += rt->nlabels;
     }
     if (em->late_len) {
         out(em, "        .data\n        .align 4\n");

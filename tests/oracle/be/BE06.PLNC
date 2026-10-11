@@ -1,0 +1,87 @@
+MODULE be06
+INTEGER ARRAY : stack(0:300)
+TYPE ub = INTEGER RANGE (0:255)
+INTEGER : w
+ub : u1, u2
+INTEGER RANGE (0:65535) : v1
+INTEGER RANGE (-100:100) : s1
+INTEGER RANGE (0:100000) : r4
+BYTE : c1, c2
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I8',v)
+ENDROUTINE
+ROUTINE VOID,ub (ub, ub) : addu(a,b)
+  a + b RETURN
+ENDROUTINE
+ROUTINE ub,INTEGER : wide
+  @ + 1000 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+255 =: u1
+u1 + 1 =: w
+p(w)
+200 =: u1
+100 =: u2
+u1 =: w
+p(w)
+u1 + u2 =: w
+p(w)
+u1 + u2 =: v1
+v1 =: w
+p(w)
+u1 * 2 =: w
+p(w)
+IF u1 > 150 THEN p(1) ELSE p(0) ENDIF
+IF u1 > u2 THEN p(1) ELSE p(0) ENDIF
+IF u2 < u1 THEN p(1) ELSE p(0) ENDIF
+u1 - u2 =: w
+p(w)
+u2 - u1 =: w
+p(w)
+-50 =: s1
+u1 + s1 =: w
+p(w)
+s1 + u1 =: w
+p(w)
+s1 =: w
+p(w)
+60000 =: v1
+v1 =: w
+p(w)
+v1 + v1 =: w
+p(w)
+v1 + 1 =: w
+p(w)
+IF v1 > 40000 THEN p(1) ELSE p(0) ENDIF
+v1 + u1 =: w
+p(w)
+#A =: c1
+c1 =: w
+p(w)
+c1 + 1 =: c2
+c2 =: w
+p(w)
+200 =: c1
+c1 =: w
+p(w)
+IF c1 > 100 THEN p(1) ELSE p(0) ENDIF
+IF c1 = 200 THEN p(1) ELSE p(0) ENDIF
+OUTPUT(1,'I8',c1)
+OUTPUT(1,'I8',u1)
+OUTPUT(1,'I8',s1)
+OUTPUT(1,'I8',v1)
+addu(200, 100) =: w
+p(w)
+addu(u1, 20) =: w
+p(w)
+u1 wide =: w
+p(w)
+99999 =: r4
+r4 + 1 =: w
+p(w)
+p(u1)
+p(u1 + u2)
+p(s1)
+ENDROUTINE
+ENDMODULE

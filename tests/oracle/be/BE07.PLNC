@@ -1,0 +1,146 @@
+MODULE be07
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d, n
+BOOLEAN : f, g, h
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I8',v)
+ENDROUTINE
+ROUTINE VOID,VOID (BOOLEAN) : pb(v)
+  IF v THEN OUTPUT(1,'I8',1) ELSE OUTPUT(1,'I8',0) ENDIF
+ENDROUTINE
+ROUTINE VOID,BOOLEAN (INTEGER) : pos(x)
+  n + 1 =: n
+  x > 0 RETURN
+ENDROUTINE
+ROUTINE VOID,BOOLEAN (BOOLEAN) : inv(x)
+  NOT x RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+3 =: a
+5 =: b
+5 =: c
+9 =: d
+a = b =: f
+pb(f)
+a >< b =: f
+pb(f)
+a < b =: f
+pb(f)
+a > b =: f
+pb(f)
+b >= c =: f
+pb(f)
+b <= a =: f
+pb(f)
+a = 0 =: f
+pb(f)
+TRUE =: f
+FALSE =: g
+pb(f)
+pb(g)
+f AND g =: h
+pb(h)
+f OR g =: h
+pb(h)
+f XOR g =: h
+pb(h)
+NOT f =: h
+pb(h)
+NOT g =: h
+pb(h)
+a < b AND c < d =: h
+pb(h)
+a < b AND c > d =: h
+pb(h)
+a > b OR c < d =: h
+pb(h)
+NOT (a < b) =: h
+pb(h)
+IF a < b AND c < d THEN p(1) ELSE p(0) ENDIF
+IF a < b AND c > d THEN p(1) ELSE p(0) ENDIF
+IF a > b OR c < d THEN p(1) ELSE p(0) ENDIF
+IF a > b OR c > d THEN p(1) ELSE p(0) ENDIF
+IF f THEN p(1) ELSE p(0) ENDIF
+IF NOT f THEN p(1) ELSE p(0) ENDIF
+IF f AND g THEN p(1) ELSE p(0) ENDIF
+IF f OR g THEN p(1) ELSE p(0) ENDIF
+IF f = g THEN p(1) ELSE p(0) ENDIF
+IF NOT (a < b OR c > d) THEN p(1) ELSE p(0) ENDIF
+IF (a < b OR c > d) AND NOT g THEN p(1) ELSE p(0) ENDIF
+IF a < b AND (c > d OR f) AND b = c THEN p(1) ELSE p(0) ENDIF
+0 =: n
+IF pos(0) AND pos(1) THEN p(1) ELSE p(0) ENDIF
+p(n)
+0 =: n
+IF pos(1) OR pos(1) THEN p(1) ELSE p(0) ENDIF
+p(n)
+0 =: n
+pos(0) AND pos(1) =: h
+pb(h)
+p(n)
+0 =: n
+pos(1) OR pos(1) =: h
+pb(h)
+p(n)
+pb(inv(f))
+pb(pos(a) AND NOT pos(-a))
+IF pos(a) THEN p(1) ENDIF
+OUTPUT(1,'B8',f)
+OUTPUT(1,'B8',g)
+OUTPUT(1,'B8',a < b)
+12 =: a
+10 =: b
+a AND b =: c
+p(c)
+a OR b =: c
+p(c)
+a XOR b =: c
+p(c)
+NOT a =: c
+p(c)
+a MOD 5 =: c
+p(c)
+-a MOD 5 =: c
+p(c)
+(0 - a) MOD 5 =: c
+p(c)
+a MOD -5 =: c
+p(c)
+a SHIFT 2 =: c
+p(c)
+a SHIFT -2 =: c
+p(c)
+2 =: d
+a SHIFT d =: c
+p(c)
+-2 =: d
+a SHIFT d =: c
+p(c)
+-12 =: a
+a SHIFT -1 =: c
+p(c)
+ABS a =: c
+p(c)
+ABS (a + 1) =: c
+p(c)
+3 =: a
+a ** 4 =: c
+p(c)
+2 ** a =: c
+p(c)
+a ** a =: c
+p(c)
+++ a
+p(a)
+-- a
+-- a
+p(a)
+a + 1 =: a
+p(a)
+(a + b) MOD (b - 7) =: c
+p(c)
+a * b MOD 7 + 1 =: c
+p(c)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,67 @@
+MODULE be01
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h
+ROUTINE VOID,VOID : r0
+  g + 1 =: g
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : r1(p)
+  p =: g
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER,INTEGER,INTEGER) : r3(p,q,r)
+  p * 100 + q * 10 + r =: g
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER,INTEGER) : sub(p,q)
+  p - q RETURN
+ENDROUTINE
+ROUTINE INTEGER,INTEGER : twice
+  @ * 2 RETURN
+ENDROUTINE
+ROUTINE INTEGER,INTEGER (INTEGER) : addto(p)
+  INTEGER : x
+  @ + p =: x
+  x RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : fact(n)
+  IF n <= 1 THEN 1 RETURN ENDIF
+  n * fact(n-1) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : loc(p)
+  INTEGER : x, y
+  INTEGER : z
+  p =: x
+  x + 1 =: y
+  3 =: z
+  y + z RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+r0
+OUTPUT(1,'I8',g)
+r1(7)
+OUTPUT(1,'I8',g)
+r3(1,g,3)
+OUTPUT(1,'I8',g)
+sub(10,3) =: h
+OUTPUT(1,'I8',h)
+OUTPUT(1,'I8',sub(3,10))
+g twice =: h
+OUTPUT(1,'I8',h)
+5 addto(6) =: h
+OUTPUT(1,'I8',h)
+fact(6) =: h
+OUTPUT(1,'I8',h)
+sub(fact(4), 4 twice) =: h
+OUTPUT(1,'I8',h)
+sub(sub(9,1), sub(5,2)) + sub(1,2) * 3 =: h
+OUTPUT(1,'I8',h)
+(g + 1) twice addto(h + 1) =: h
+OUTPUT(1,'I8',h)
+loc(4) =: g
+OUTPUT(1,'I8',g)
+loc(4)
+h - fact(3) =: g
+OUTPUT(1,'I8',g)
+fact(3) - fact(4) =: g
+OUTPUT(1,'I8',g)
+ENDROUTINE
+ENDMODULE
