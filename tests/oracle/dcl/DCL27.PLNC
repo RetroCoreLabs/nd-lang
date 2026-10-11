@@ -1,0 +1,11 @@
+MODULE dcl27
+INTEGER ARRAY : stack(0:300)
+BYTES READ : crlf := (15B,12B)
+TYPE mychar = INTEGER RANGE (0:127)
+INTEGER : g := 1
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I8',g)
+mychar : x
+ENDROUTINE
+ENDMODULE

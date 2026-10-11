@@ -18,6 +18,7 @@ endif()
 # The front end: one library for the compiler driver, the linter and the language server.
 add_library(plancfe STATIC
   src/fe/lexer.c
+  src/fe/parse.c
   src/fe/support.c
 )
 target_include_directories(plancfe PUBLIC src/fe)
@@ -29,6 +30,7 @@ add_executable(planc_unit_tests
   tests/unit/test_lexer.c
   tests/unit/test_lexer_oracle.c
   tests/unit/test_corpus.c
+  tests/unit/test_parser_oracle.c
 )
 target_link_libraries(planc_unit_tests PRIVATE plancfe)
 # Where the checked-in test programs are. Passed in by the build so that no path is

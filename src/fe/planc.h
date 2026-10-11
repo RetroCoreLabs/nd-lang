@@ -125,6 +125,14 @@ typedef enum {
     /* Texts of the real compiler (PLANC-500 G). `from_compiler` is 1 for these. */
     PLANC_D_ILLEGAL_CHARACTER = 1,   /* "ILLEGAL CHARACTER" */
     PLANC_D_ILLEGAL_SYNTAX,          /* "ILLEGAL SYNTAX \"<text>\"" */
+    PLANC_D_EXPECTS,                 /* "EXPECTS \"<x>\" ILLEGAL SYNTAX \"<text>\"" */
+    PLANC_D_NOT_DECLARED,            /* "NOT PREVIOUSLY DECLARED \"<name>\"" */
+    PLANC_D_ALREADY_DECLARED,        /* warning "IDENTIFIER ALREADY SPECIFIED/DECLARED \"<name>\"" */
+    PLANC_D_MISPLACED,               /* "MISPLACED STATEMENT \"<text>\"" */
+    PLANC_D_NO_STORE,                /* warning "EXPRESSION DOES NOT STORE A VALUE" */
+    PLANC_D_MISSING_END,             /* "MISSING KEYWORD, ENDIF/ENDCASE/ENDFOR/ENDDO OR ENDON" */
+    PLANC_D_MODULE_END,              /* "ILLEGAL MODULE TERMINATION" */
+    PLANC_D_ILLEGAL_DATA_TYPE,       /* "ILLEGAL DATA TYPE \"<text>\"" */
     /* Ours: situations where the real compiler prints nothing useful. */
     PLANC_D_UNTERMINATED_STRING = 1000, /* the real compiler silently eats the rest of the file */
     PLANC_D_CONTROL_CHARACTER,          /* a control character we have no measurement for */
@@ -138,6 +146,8 @@ typedef struct {
                                       oracle harness's diagnostics.txt                    */
     uint32_t       offset, length, line, column;
     const char    *text;
+    const char    *routine;       /* the routine the line is in, or NULL: the real compiler
+                                      prints "<line>/<ROUTINE>" in front of its messages  */
 } planc_diag;
 
 /* ---- analysis ---------------------------------------------------------------------- */
@@ -146,9 +156,10 @@ typedef struct planc_result planc_result;
 
 typedef struct {
     int keep_comments;   /* 1: PLANC_TOK_COMMENT tokens are put in the token list */
+    int lexer_only;      /* 1: stop after the lexer (tokens for colouring, lexer tests) */
 } planc_options;
 
-/* Runs every phase that exists so far on the source. Today: reader + lexer.
+/* Runs every phase that exists so far on the source. Today: reader, lexer, parser + binder.
  * Never returns NULL except when out of memory. Never stops early on errors. */
 planc_result     *planc_analyse(const planc_source *src, const planc_options *opt);
 const planc_token *planc_tokens(const planc_result *res, size_t *count);

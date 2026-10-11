@@ -1,0 +1,10 @@
+MODULE dcl26
+INTEGER ARRAY : stack(0:300)
+BYTES READ : crlf := (15B,12B)
+INTEGER : g := 1
+PROGRAM : main
+INISTACK stack
+2 =: g
+INTEGER : late
+ENDROUTINE
+ENDMODULE

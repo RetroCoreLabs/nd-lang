@@ -1,8 +1,9 @@
 # new-planc - plan
 
-**Next:** the parser + binder for declarations and expressions (`docs/frontend-design.md`
-section 9 step 2), probing the real compiler for every rule the scanned manual leaves unclear,
-the same way the lexer was done. In parallel: the corpus (phase 1) and `ndlink` step 1
+**Next:** the preprocessor (`$INCLUDE`, `$IF`, MACRO) so the corpus can be parsed, then the
+checker (types, access, the warnings). The parser + binder exists (`src/fe/parse.c`) and agrees
+with PLANC-500 G on accept/reject and on the line of the first error for all 111 probes;
+message texts and follow-on errors are not compared yet. Not parsed yet: USING blocks. In parallel: the corpus (phase 1) and `ndlink` step 1
 (`docs/ndlink-design.md` section 9). Review gate for each: the oracle harness and the unit tests.
 
 Build and test: `cmake -S . -B build && cmake --build build && ctest --test-dir build`.

@@ -93,7 +93,12 @@ static void check_probe(int number)
     nwant = golden_lines(diag, want, &complete);
 
     src = planc_source_from_buffer(path, text, text_len);
-    res = planc_analyse(src, NULL);
+    {
+        planc_options opt;
+        memset(&opt, 0, sizeof opt);
+        opt.lexer_only = 1;
+        res = planc_analyse(src, &opt);
+    }
     d = planc_diagnostics(res, &ndiag);
     for (i = 0; i < ndiag; i++)
         if (d[i].id == PLANC_D_ILLEGAL_CHARACTER && ngot < MAX_LINES)

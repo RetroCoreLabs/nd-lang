@@ -28,6 +28,15 @@ when it ran, `.out` (what the program printed). The "X-nn" numbers are the doubt
 | A declaration after an executable statement in a routine | 20 | `ILLEGAL SYNTAX ":"` | - |
 | A label used without a LABEL declaration | 16 | `ILLEGAL SYNTAX "LAB"` | X-63 |
 | `LABEL : lab` at module level | 24 | `MISPLACED STATEMENT "LABEL"` | X-63 |
+| A store or an OUTPUT call closes the declaration part of a routine; `INISTACK` does not | 20, 26, 27, 28, 16 | `ILLEGAL SYNTAX ":"` for a declaration after `2 =: g` or after OUTPUT; a declaration after `INISTACK stack` is accepted | - |
+| A routine name written after a value on the same line is taken as a call with that value as in-value, also when the routine takes none | 28 | `OUTPUT(1,'I8',l1) OUTPUT(1,'I8',l2)`: `ILLEGAL DATA TYPE "OUTPUT"` | - |
+
+## Statements need nothing between them
+
+Where an expression cannot go on, the next statement starts - on the same line, with no `;`.
+`a ++ b` is the statement `a` followed by `++ b` (probe LEX44: one warning, for `a`); `a @ b` is
+three statements (three warnings); `IF n < 3 THEN GO lab ENDIF` sits on one line (probe DCL16).
+A token that cannot start a statement gives `ILLEGAL SYNTAX "<token>"`.
 
 ## Open
 

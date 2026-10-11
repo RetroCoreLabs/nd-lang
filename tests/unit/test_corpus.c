@@ -66,7 +66,12 @@ static void t_corpus_lexes_clean(void)
         }
         files++;
         src = planc_source_from_buffer(name, text, len);
-        res = planc_analyse(src, NULL);
+        {
+        planc_options opt;
+        memset(&opt, 0, sizeof opt);
+        opt.lexer_only = 1;
+        res = planc_analyse(src, &opt);
+    }
         d = planc_diagnostics(res, &ndiag);
         for (i = 0; i < ndiag && i < 5; i++) {
             printf("    %s:%u:%u: %s\n", name, (unsigned)d[i].line, (unsigned)d[i].column,

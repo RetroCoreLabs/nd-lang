@@ -28,6 +28,8 @@ struct planc_result {
     size_t              ntokens, captokens;
     planc_diag         *diags;
     size_t              ndiags, capdiags;
+    struct fe_node     *root;
+    const char         *routine;   /* name of the routine being parsed, for diagnostics */
 };
 
 /* A growable byte buffer for building one token's text. */
@@ -53,7 +55,90 @@ void  fe_diag(planc_result *res, planc_severity sev, planc_diag_id id, int from_
               uint32_t offset, uint32_t length, uint32_t line, uint32_t column,
               const char *text);
 
+/* ---- types ---------------------------------------------------------------------------- */
+
+typedef struct fe_type fe_type;
+typedef struct fe_sym  fe_sym;
+typedef struct fe_node fe_node;
+
+typedef enum {
+    TY_ERROR,     /* something went wrong earlier; never reported twice */
+    TY_VOID, TY_INTEGER, TY_REAL, TY_BOOLEAN, TY_LABEL, TY_BYTE,
+    TY_ENUM,      /* fields = the literals, in order */
+    TY_POINTER,   /* base = what it points at */
+    TY_ARRAY,     /* base = element type; one TY_ARRAY per dimension (RM 4696) */
+    TY_RECORD,    /* fields = the components; base = base record of a variant */
+    TY_SET,       /* base = member type */
+    TY_ROUTINE,   /* in, out, params */
+    TY_STRING,    /* a string literal before it meets a BYTES */
+    TY_TYPE       /* the "value" of a type name used in an expression (CONVERT, SIZE, NEW) */
+} ty_kind;
+
+#define ACC_READ   1
+#define ACC_WRITE  2
+
+#define MOD_INLINE    1
+#define MOD_STANDARD  2
+#define MOD_REFERENCE 4
+#define MOD_SPECIAL   8
+
+struct fe_type {
+    ty_kind   kind;
+    int       bits;        /* INTEGER: 0 = plain INTEGER, 8, 16, 32. REAL: 0 = REAL, 64 */
+    int       has_range;   /* INTEGER RANGE (lo:hi) */
+    int       access;      /* ACC_ bits; 0 = not stated */
+    int       packed;
+    fe_type  *base;
+    fe_sym   *fields;      /* chain through fe_sym.next */
+    fe_type  *in, *out;
+    fe_type **params;
+    int       nparams;     /* -1: any number (OUTPUT, MONITOR_CALL, ...) */
+    int       mods;        /* MOD_ bits */
+};
+
+/* ---- symbols -------------------------------------------------------------------------- */
+
+typedef enum {
+    SY_VAR, SY_CONST, SY_TYPE, SY_ROUTINE, SY_LABEL, SY_ENUMLIT, SY_FIELD, SY_MODULE
+} sy_kind;
+
+struct fe_sym {
+    fe_sym     *next;        /* in its scope, or in a record or enumeration */
+    const char *name;        /* upper case, as written */
+    char        key[PLANC_IDENT_SIGNIFICANT + 1];   /* what the name is compared by */
+    sy_kind     kind;
+    fe_type    *type;
+    int         prio;        /* SY_ROUTINE: strength of a call (11 unless it is an operator) */
+    int         std;         /* SY_ROUTINE: 1 = a standard routine or word operator */
+    int         pending;     /* declared with ?: the real declaration has not come yet */
+    int         infix_type;  /* SY_ROUTINE: 1 = the parameter is a data type (CONVERT, FORCE) */
+};
+
+/* ---- syntax tree ---------------------------------------------------------------------- */
+
+typedef enum {
+    N_ERROR,
+    N_FILE, N_MODULE, N_ROUTINE, N_PROGRAM, N_DECL, N_TYPEDEF, N_CONSTDEF, N_IMPORT, N_EXPORT,
+    N_DIRECTIVE,
+    N_IF, N_CASE, N_INCASE, N_FOR, N_DO, N_WHILE, N_ON, N_GO, N_ASSERT, N_RETURN, N_ERRETURN,
+    N_LABELLED, N_USING, N_BLOCK, N_EXPR,
+    N_INT, N_REAL, N_CHAR, N_STRING, N_BOOL, N_NIL, N_NAME, N_INVALUE, N_ERRCODE,
+    N_BINARY, N_UNARY, N_STORE, N_CHANGE, N_CALL, N_INDEX, N_FIELD, N_TYPE, N_RANGE, N_LIST
+} node_kind;
+
+struct fe_node {
+    node_kind  kind;
+    int        op;            /* N_BINARY, N_UNARY: planc_op */
+    uint32_t   tok;           /* index of the token the node starts at */
+    fe_node  **kids;
+    uint32_t   nkids, capkids;
+    fe_sym    *sym;
+    fe_type   *type;
+    uint32_t   ivalue;
+};
+
 /* Phases */
 void  fe_lex(planc_result *res);
+void  fe_parse(planc_result *res);
 
 #endif /* FE_INTERNAL_H */

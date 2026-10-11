@@ -139,6 +139,7 @@ void fe_diag(planc_result *res, planc_severity sev, planc_diag_id id, int from_c
     d->line = line;
     d->column = column;
     d->text = fe_strndup(res, text, strlen(text));
+    d->routine = NULL;
 }
 
 /* ---- analysis --------------------------------------------------------------------- */
@@ -150,6 +151,23 @@ planc_result *planc_analyse(const planc_source *src, const planc_options *opt)
     if (opt)
         res->opt = *opt;
     fe_lex(res);
+    if (!res->opt.lexer_only)
+        fe_parse(res);
+    /* The lexer ran over the whole file before the parser started, so its messages are
+     * ahead of the parser's. Put all of them in source order (stable: messages at the same
+     * place keep the order they were made in). */
+    {
+        size_t i;
+        for (i = 1; i < res->ndiags; i++) {
+            planc_diag d = res->diags[i];
+            size_t j = i;
+            while (j > 0 && res->diags[j - 1].offset > d.offset) {
+                res->diags[j] = res->diags[j - 1];
+                j--;
+            }
+            res->diags[j] = d;
+        }
+    }
     return res;
 }
 

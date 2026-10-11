@@ -12,6 +12,7 @@ static const ptest_case *const tables[] = {
     lexer_cases,
     lexer_oracle_cases,
     corpus_cases,
+    parser_oracle_cases,
     NULL
 };
 

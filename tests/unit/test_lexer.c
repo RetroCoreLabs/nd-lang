@@ -25,6 +25,7 @@ static lexed lex_n(const char *text, size_t len, int keep_comments)
     planc_options opt;
     memset(&opt, 0, sizeof opt);
     opt.keep_comments = keep_comments;
+    opt.lexer_only = 1;
     l.src = planc_source_from_buffer("test", text, len);
     l.res = planc_analyse(l.src, &opt);
     l.tok = planc_tokens(l.res, &l.ntok);
