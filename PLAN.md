@@ -1,20 +1,23 @@
 # new-planc - plan
 
-**Next:** run what we compile. The path front end -> intermediate form -> ND-500 assembly text
-exists for a first subset (32-bit INTEGER data, stores, + - * /, IF, DO/WHILE, OUTPUT of
-integers and text) and the real assembler accepts the text. `ndlink` step 1 (in review) must
-build a domain from it, so that what each probe prints can be compared with the `.out` file
-beside it. Then widen the subset construct by construct, in the order of
-`docs/be-nd500/code-patterns.md`: routines and calls, the other integer sizes, booleans, FOR,
-arrays, records.
+**Next:** type checking as the real compiler does it and the front-end messages still missing
+(`BUGS.md` B4), then the last refused constructs; in parallel the linter, language server and
+VS Code extension. After that: the host back end with `libplanc` (phase 5), the ND-100 back
+end (phase 6), the tutorial (phase 7).
 
-Where things stand: the front end agrees with PLANC-500 G on error-or-not and the line of the
-first error for all 196 probes; 158 give the same messages word for word and 21 are named in
-`tests/oracle/TEXT-OPEN`; the 19 real programs of the corpus parse without an error; module
-data lies where the real compiler puts it. Open defects: `BUGS.md`. Not handled yet (each fails
-loudly): `$MACRO`, USING blocks, `$DATE`, type checking beyond two measured cases, and making
-the same bytes as the real compiler (it remembers register contents across statements; ours
-always loads).
+Where things stand (2026-10-12): the whole chain works for the ND-500 - `plancc` (front end,
+intermediate form, ND-500 emitter) -> `nd500-as` -> `ndlink` with the real PLANC library ->
+a domain that runs under nd500x. 116 of 117 probe programs print what the same program prints
+when built by PLANC-500 G and the ND Linker (the one red probe is `BUGS.md` C1 and waits for a
+decision); 222 probes give the real compiler's messages word for word and 21 are named in
+`tests/oracle/TEXT-OPEN`; 18 of the 19 corpus programs compile and assemble and the 19th gets
+the same error the real compiler gives it. Open defects: `BUGS.md`. Not done (each fails
+loudly): everything with REAL (no trustworthy oracle, B3), `$DATE`, the link information area
+of a domain (N14), and making the same bytes as the real compiler (it remembers register
+contents across statements; ours always loads).
+
+The run-and-compare test needs four variables or it says NOT RUN: `NDLINK_PLANC_LIB`,
+`NDLINK_MON_LIB`, `ND500X`, `SINTRAN_ROOT` (see `src/ndlink/tests/e2e_nd500.c`).
 
 Build and test: `cmake -S . -B build && cmake --build build && ctest --test-dir build`.
 
