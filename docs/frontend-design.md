@@ -89,7 +89,11 @@ Two layers:
 
 ## 4. Parser
 
-Recursive descent following RM Appendix F, with **precedence climbing** for expressions using
+Rule tables with citations and the lists of doubtful points: `docs/spec/`. What was settled
+on the real compiler: `docs/measurements/` (declarations, expressions). Appendix F of the
+manual is too damaged to be the grammar.
+
+Recursive descent, with **precedence climbing** for expressions using
 PLANC's 14 priorities (RM ch. 5; table in the `planc-programming` skill `references/operators.md`).
 The two things that are unusual and must be right from the start:
 

@@ -1,0 +1,14 @@
+MODULE exp04
+INTEGER ARRAY : stack(0:300)
+BYTES READ : crlf := (15B,12B)
+INTEGER : a, b, c, i, j, x, r
+BOOLEAN : f, g, h
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I8',ABS -3)
+OUTPUT(1,'I8',ABS(-3))
+3 =: a
+OUTPUT(1,'I8',ABS a)
+OUTPUT(1,'I8',0 - ABS a)
+ENDROUTINE
+ENDMODULE
