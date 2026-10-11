@@ -7,6 +7,12 @@ test programs). They were compiled with the real ND compilers.
 XMSG library for PLANC), `SLIBF00:DEFS` and `SLIB:IMPT` (the TCP/IP socket library),
 `SCREEN:SYMB`.
 
+`include/MON-CALL-NAMES.DATA` is not an `$INCLUDE` file. It is the names file of the SINTRAN III
+Monitor Call Package (ND-210913; `MON-CALL-NAMES-A:DATA` on its floppy), byte for byte. The real
+compilers read it from user SYSTEM when a program writes `MONITOR_CALL('name', ...)`; ours asks
+for it as `(SYSTEM)MON-CALL-NAMES:DATA` through the same look-up as `$INCLUDE`. The same file
+lies beside the probes in `tests/oracle/be`.
+
 `MANIFEST` lists the programs the unit tests run.
 
 One repair was made to the copies here: `XMP-B02.DEFS` and `XMP-B02.IMPT` had every line ended

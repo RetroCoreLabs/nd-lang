@@ -26,7 +26,9 @@
  *             routines); stores; the integer and Boolean operators; relations; IF; DO /
  *             WHILE; FOR; CASE; GO; OUTPUT of integers, Booleans and text; ADDR, IND, NEW,
  *             DISPOSE, calls through routine pointers, the linked-list operators; the
- *             set operators, IN, INSERT and REMOVE
+ *             set operators, IN, INSERT and REMOVE; records as parameters, in-values
+ *             and out-values, and stores between records; INISTACK in a routine
+ *             that is not the main program; MONITOR_CALL
  */
 #ifndef PLANC_IR_H
 #define PLANC_IR_H
@@ -97,7 +99,9 @@ typedef enum {
                        second (CP 7.1). */
     IRX_AT,         /* the storage `value` bytes after the address a gives (a 4-byte
                        value): a component of a record that is reached through its
-                       address - a record parameter or in-value (CP 3.4)             */
+                       address - a record parameter or in-value (CP 3.4). With size
+                       1 inside IRX_COPY it stands for the whole record that lies
+                       there                                                         */
     IRX_BIT,        /* one bit: a = IRX_VAR or IRX_LOCAL, the storage the row of bits
                        starts at; b = the number of the bit, a 4-byte value. Bit 0 is
                        the top bit of the first byte (CP 1.2: a set is a row of bits,
@@ -174,8 +178,14 @@ typedef enum {
                        statement.                                                      */
     IRX_COPY,       /* value bytes are copied from the place a to the place b: an array
                        pointer stored into another (12 bytes, probe BE20 "ap =: ap2"), a
-                       record into a record (CP 7.2 line 23: BY BMOVE). Only as a
-                       statement.                                                      */
+                       record into a record (CP 7.2 line 23: BY BMOVE). a and b are
+                       IRX_VAR, IRX_LOCAL, IRX_DESC, or IRX_AT for a record that is
+                       reached through its address: a record parameter, a record
+                       in-value, the record a routine gave back as its out-value, a
+                       record behind a pointer (probe BE26: "s =: d" between two record
+                       parameters is W1 := B.24B:S, BY BMOVE IND(B.30B),W1.0B,11B;
+                       "mk(7) =: lr2" is BY2 LADDR B.41B, R := W1,
+                       BY BMOVE R.0B:S,W2.0B,11B). Only as a statement.               */
     IRX_NEW,        /* NEW: `value` bytes of fresh storage - or, when b is given, as many
                        bytes as the 4-byte value b says (NEW of an array type with index
                        sets, CP 7.4 line 21); the value is its address.
@@ -191,20 +201,43 @@ typedef enum {
     IRX_ADDR_ARR,   /* a = IRX_VAR or IRX_LOCAL (address for index 0), lo, hi: an array
                        data-element as an array argument - the back end makes or builds
                        the descriptor (CP 1.5, 3.4). Only as an argument.            */
-    IRX_SUB_ARR     /* a part of an array, "name(lo:hi)", as an array argument (RM 5003).
+    IRX_SUB_ARR,    /* a part of an array, "name(lo:hi)", as an array argument (RM 5003).
                        a = IRX_VAR or IRX_LOCAL (address for index 0 of the WHOLE array)
                        or IRX_DESC (the array is itself reached through a descriptor);
                        b = lo, c = hi, 4-byte values. Its descriptor is the same address
                        for index 0 with the new bounds: the elements keep their numbers
                        (probe BE23: "sum(ia(2:4))" sees MININDEX 2, MAXINDEX 4). Only as
                        an argument of a call or as the text of OUTPUT.               */
+    IRX_MON_CALL    /* MONITOR_CALL(number, parameters): a monitor call of the operating
+                       system (RM 8750). On the ND-500 it is a call of the routine #MON_P
+                       of the monitor call library, with every operand passed as an
+                       ADDRESS in the CALL instruction, the number first (probe BE29):
+                           W MOVE 2B,B.40B:S
+                           CALL #MON_P,3B,B.40B:S,B.24B:S,B.34B:S
+                           IF K RET
+                       a = the number, a 4-byte value: a constant (it goes into a word of
+                       the frame) or a 4-byte IRX_VAR / IRX_LOCAL (its own address is
+                       passed). args / nargs = the parameters:
+                         IRA_REF   e is a place of any size - its address is passed - or
+                                   a 4-byte value, which goes into a word of the frame
+                         IRA_DESC  an array, BYTES or a string literal: its descriptor is
+                                   copied into three words of the frame and each of the
+                                   three is passed as IND(word) - the address for index 0,
+                                   the lowest and the highest index
+                       The count in the CALL is 1 + one per IRA_REF + three per IRA_DESC.
+                       After it stands what stands after any call (handler, leave_slot).
+                       Only as a statement.                                            */
 } ir_expr_kind;
 
 typedef enum { IRC_EQ, IRC_NE, IRC_GT, IRC_LT, IRC_GE, IRC_LE } ir_cmp;
 
 /* How an argument of a call is passed (CP 3.1, 3.2, 3.4). */
 typedef enum {
-    IRA_VALUE,      /* stored into the parameter slot before the call                 */
+    IRA_VALUE,      /* stored into the parameter slot before the call. A RECORD
+                       parameter is passed this way too: its slot is one word and
+                       the value is the ADDRESS of the record, WRITE or not, and
+                       nothing is copied back (CP 3.4 lines 34, 35; probe BE26:
+                       BY1 LADDR B.30B:S, W1 =: R.24B:S for a record in the frame)   */
     IRA_WRITE,      /* WRITE: nothing before the call; the slot is copied back into the
                        place after a normal return                                    */
     IRA_READWRITE,  /* READ WRITE: stored before, copied back after                   */
@@ -309,7 +342,21 @@ struct ir_stmt {
 struct ir_routine {
     const char *name;           /* upper case */
     int         is_main;        /* the PROGRAM: it is the start address of the module */
-    ir_var     *stack;          /* INISTACK array of the main program */
+    ir_var     *stack;          /* the array named in INISTACK, or NULL. In the main program
+                                   it is the stack of the program (CP 2.1: INIT). In any
+                                   other routine the routine runs on that array as a stack
+                                   of its own (CP 2.1, probes GEN34 and BE28): it is
+                                   entered with ENTM in place of ENTS, and before every
+                                   way out - RET, RETK, and the error exit after a call -
+                                   the old top of stack is put back:
+                                   R := B.0B:S; R := R.10B:S; TOS := R.0B:S */
+    uint32_t    param_bytes;    /* a routine with a stack of its own that is not STANDARD:
+                                   the bytes of its parameters and value slot. Its caller
+                                   put them where the frame would have been on the old
+                                   stack; on entry they are copied into the new frame:
+                                   R := B.0B:S; R := R.10B:S; BY BMOVE R.24B:S,B.24B:S,n
+                                   (probe BE28). 0: nothing to copy (no parameters, or
+                                   STANDARD: the CALL instruction itself fills the slots) */
     ir_stmt    *body;
     int         nlabels;
     /* The frame (CP 2.3): 20 bytes of PREVB, RETA, FREES, ERRCODE and N, then the
@@ -319,8 +366,11 @@ struct ir_routine {
     uint32_t    frame_size;
     int32_t     in_slot;        /* offset of the slot the in-value is stored into on entry;
                                    -1: the routine takes no in-value */
-    uint8_t     in_size;        /* bytes of the in-value: 1, 2 or 4 */
-    uint8_t     out_size;       /* bytes of the out-value; 0: none */
+    uint8_t     in_size;        /* bytes of the in-value: 1, 2 or 4. A record in-value is
+                                   its address, 4 bytes, in W1 (CP 3.4 line 36) */
+    uint8_t     out_size;       /* bytes of the out-value; 0: none. A record out-value
+                                   is its address, 4 bytes, in W1; the caller copies the
+                                   record from there (CP 3.5 line 38) */
     /* A routine declared inside another one has no frame and no code of its own: it is a
      * local subroutine of `outer` (CP 2.4). `sub_label` is its entry there, `sub_slot`
      * the slot of its return address. */

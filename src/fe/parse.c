@@ -60,6 +60,10 @@ typedef struct {
                                         gives ILLEGAL SYNTAX ":" (probes DCL20, DCL26) */
     fe_type            ty_int, ty_bool, ty_void, ty_err, ty_byte, ty_real, ty_label, ty_string,
                        ty_bytes, ty_any;
+    const char        *mon_names;    /* the text of the MON-CALL-NAMES file, bit 7 of every
+                                        character cleared; NULL until it is asked for */
+    size_t             mon_names_len;
+    int                mon_names_state; /* 0: not asked for yet, 1: read, 2: not there */
 } parser;
 
 /* ---- tokens ------------------------------------------------------------------------ */
@@ -839,6 +843,106 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
     return n;
 }
 
+/* MONITOR_CALL('name', ...): the name of a monitor call in place of its number (RM
+ * 8750-8760). The real compiler does not know the names itself: it reads them from a file
+ * on user SYSTEM, MON-CALL-NAMES:DATA, which comes with the SINTRAN III Monitor Call
+ * Package (ND-210913). Here the file is asked for the way an $INCLUDE file is, under the
+ * name "(SYSTEM)MON-CALL-NAMES:DATA".
+ *
+ * The file is text, one name on a line: three octal digits, a blank, the name -
+ *     002 OUTBT
+ *     002 OUTBYTE
+ * with bit 7 of the characters used as a parity bit.
+ *
+ * How a name is found, measured on PLANC-500 G (probes BE30, BE31, BE32;
+ * docs/measurements/backend-2026-10-11.md 1.19): the name written is put into upper case
+ * and blanks at its end are dropped. A line whose name is the same gives the number. If
+ * there is none, the name may be the start of exactly ONE name in the file ('OutByt',
+ * 'LEA'); the start of two or more is no name ('Out', also 'XM' although XMSG and
+ * XMSGFUNCTION are the same call). The names in the file are compared as they stand:
+ * "UELogin" in the file is never found, 'UELOGIN' is no name and 'UELO' is UELOG.
+ *
+ * Changes the string node into a number node and returns 1, or gives the real
+ * compiler's message and returns 0. */
+static int monitor_call_name(parser *p, fe_node *name)
+{
+    planc_result *res = p->res;
+    const planc_token *t = &p->t[name->tok];
+    char want[64];
+    size_t n = 0, i, at;
+    int found = 0, prefixes = 0;
+    uint32_t number = 0, prefix_number = 0;
+
+    if (p->mon_names_state == 0) {
+        planc_source *src = res->opt.include
+            ? res->opt.include(res->opt.include_user, "(SYSTEM)MON-CALL-NAMES:DATA") : NULL;
+        p->mon_names_state = 2;
+        if (src) {
+            char *copy = fe_alloc(res, src->len + 1);
+            for (i = 0; i < src->len; i++)
+                copy[i] = (char)(src->text[i] & 0x7f);
+            copy[src->len] = 0;
+            p->mon_names = copy;
+            p->mon_names_len = src->len;
+            p->mon_names_state = 1;
+            planc_source_free(src);
+        }
+    }
+    if (p->mon_names_state != 1) {
+        error_text(p, t, PLANC_D_MON_NAMES_NOT_FOUND, "THE MON-CALL-NAMES FILE WAS NOT FOUND");
+        return 0;
+    }
+    for (i = 0; i < t->text_len && n < sizeof want - 1; i++) {
+        char c = t->text[i];
+        want[n++] = (c >= 'a' && c <= 'z') ? (char)(c - 'a' + 'A') : c;
+    }
+    if (i < t->text_len)
+        n = 0;                              /* longer than any name: no name */
+    while (n && want[n - 1] == ' ')
+        n--;
+    want[n] = 0;
+
+    for (at = 0; n && at < p->mon_names_len && !found;) {
+        const char *line = p->mon_names + at, *nm;
+        size_t len = 0, k = 0, nlen;
+        uint32_t v = 0;
+        while (at + len < p->mon_names_len && line[len] != '\n' && line[len] != '\r')
+            len++;
+        at += len;
+        while (at < p->mon_names_len && (p->mon_names[at] == '\n' || p->mon_names[at] == '\r'))
+            at++;
+        while (k < len && line[k] >= '0' && line[k] <= '7')
+            v = v * 8 + (uint32_t)(line[k++] - '0');
+        if (k == 0 || k >= len || line[k] != ' ')
+            continue;                       /* not a line of the table */
+        while (k < len && line[k] == ' ')
+            k++;
+        nm = line + k;
+        nlen = len - k;
+        while (nlen && nm[nlen - 1] == ' ')
+            nlen--;
+        if (nlen < n || memcmp(nm, want, n) != 0)
+            continue;
+        if (nlen == n) {
+            found = 1;
+            number = v;
+        } else if (!prefixes++)
+            prefix_number = v;
+    }
+    if (!found && prefixes == 1) {
+        found = 1;
+        number = prefix_number;
+    }
+    if (!found) {
+        error_text(p, t, PLANC_D_INVALID_MON_NAME, "INVALID MONITOR CALL NAME");
+        return 0;
+    }
+    name->kind = N_INT;
+    name->ivalue = number;
+    name->type = &p->ty_int;
+    return 1;
+}
+
 /* A call of a routine that takes no in-value, written where an operand may stand.
  *   no parameter      name
  *   one parameter     name operand      - the parentheses are optional (R-054), so "(x)" is
@@ -901,6 +1005,9 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
         return call;
     }
     parse_args(p, call);
+    if (y->std && strcmp(y->key, "MONITOR_CA") == 0 && call->nkids && call->kids[0] &&
+        call->kids[0]->kind == N_STRING && !p->failed)
+        monitor_call_name(p, call->kids[0]);
     return parse_postfix(p, call);
 }
 

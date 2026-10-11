@@ -1,0 +1,70 @@
+MODULE be26
+INTEGER ARRAY : stack(0:300)
+TYPE rec = RECORD
+  INTEGER : a, b
+  INTEGER1 : c
+ENDRECORD
+rec : r1, r2
+INTEGER : g
+rec POINTER : rp
+ROUTINE VOID,INTEGER (rec) : sum(r)
+  r.a + r.b + r.c RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (rec WRITE, INTEGER) : setr(r, v)
+  v =: r.a
+  v + 1 =: r.b
+  3 =: r.c
+ENDROUTINE
+ROUTINE VOID,INTEGER (rec) : pass(r)
+  sum(r) RETURN
+ENDROUTINE
+ROUTINE rec,INTEGER (INTEGER) : inv(k)
+  INTEGER : loc
+  @.a * k =: loc
+  loc + @.b RETURN
+ENDROUTINE
+ROUTINE VOID,rec (INTEGER) : mk(v)
+  INTEGER : loc
+  v =: loc
+  loc =: r2.a
+  loc * 2 =: r2.b
+  r2 RETURN
+ENDROUTINE
+ROUTINE VOID,rec (rec) : same(r)
+  r RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (rec WRITE, rec) : cpy(d, s)
+  s =: d
+ENDROUTINE
+ROUTINE VOID,INTEGER : locrec
+  rec : lr, lr2
+  INTEGER : t
+  setr(lr, 10)
+  sum(lr) =: t
+  mk(7) =: lr2
+  t + sum(lr2) + (lr inv(2)) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+setr(r1, 5)
+OUTPUT(1,'I8',sum(r1))
+OUTPUT(1,'I8',pass(r1))
+OUTPUT(1,'I8',r1 inv(3))
+mk(20) =: r1
+OUTPUT(1,'I8',r1.b)
+ADDR r1 =: rp
+OUTPUT(1,'I8',sum(IND(rp)))
+setr(IND(rp), 8)
+OUTPUT(1,'I8',r1.b)
+40 =: r1.a
+same(r1) =: r2
+OUTPUT(1,'I8',r2.a)
+41 =: r2.a
+cpy(r1, r2)
+OUTPUT(1,'I8',r1.a)
+42 =: r1.a
+r1 =: r2
+OUTPUT(1,'I8',r2.a)
+OUTPUT(1,'I8',locrec)
+ENDROUTINE
+ENDMODULE

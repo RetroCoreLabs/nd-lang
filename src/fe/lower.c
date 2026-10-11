@@ -16,7 +16,9 @@
  * (CP 2.3):
  *     0 .. 19     PREVB, RETA, FREES, ERRCODE, N
  *     20 ..       the parameters in the order written, each aligned as its type; an array
- *                 or BYTES parameter is a 12-byte descriptor (CP 3.4)
+ *                 or BYTES parameter is a 12-byte descriptor (CP 3.4), a record
+ *                 parameter one word that holds the address of the record (CP 3.4,
+ *                 probe BE26)
  *     then        ONE slot for the in-value and/or the out-value
  *     then        the locals in the order declared, each aligned as its type
  *     then        for every routine declared inside this one: a slot for its return
@@ -41,7 +43,8 @@ typedef enum {
     F_DESC,                     /* a 12-byte array descriptor in the frame: an array parameter */
     F_REF                       /* a word in the frame that holds the ADDRESS of the
                                    data-element: a parameter of a STANDARD routine (CP 3.5:
-                                   "W1 := IND(B.24B)") */
+                                   "W1 := IND(B.24B)"), or a record parameter of any
+                                   routine (CP 3.4: "R := B.24B:S") */
 } fkind;
 
 /* The bounds of an array data-element, one pair per dimension. */
@@ -63,6 +66,11 @@ typedef struct {
     uint32_t offset[MAX_PARAMS];
     uint8_t  size[MAX_PARAMS];          /* 1, 2, 4; 12 for a descriptor */
     uint8_t  is_desc[MAX_PARAMS];
+    uint8_t  is_rec[MAX_PARAMS];        /* a record: the slot is a word that holds the
+                                           address of the record (CP 3.4 line 34) */
+    uint32_t in_rec, out_rec;           /* the in-value / out-value is a record of this
+                                           many bytes, passed as its address in W1 (CP 3.4
+                                           line 36, CP 3.5 line 38); 0: it is not */
     uint8_t  type_size[MAX_PARAMS];     /* STANDARD: bytes of the parameter's type; its
                                            slot holds an address and is a word */
     int      standard;                  /* ROUTINE STANDARD (CP 3.5) */
@@ -465,7 +473,7 @@ static fsym *find_fsym(lowerer *lw, const fe_sym *y)
             rctx *saved = lw->cx;
             fsym *f;
             lw->cx = cx;
-            f = add_fsym(lw, y, cx->info->sig.standard ? F_REF
+            f = add_fsym(lw, y, cx->info->sig.standard || cx->info->sig.is_rec[k] ? F_REF
                                 : cx->info->sig.is_desc[k] ? F_DESC : F_SLOT,
                          cx->info->sig.offset[k]);
             lw->cx = saved;
@@ -528,6 +536,15 @@ static void lay_out_signature(const fe_type *rt, uint32_t at, signature *sig)
             else
                 sig->ok = 0;
         }
+        if (sig->out_size) {
+            /* the value slot is there as in any routine: "STANDARD VOID,INTEGER
+             * (INTEGER)" asks for 34B bytes (CP 3.5, sf), and in probe BE28 the first
+             * local of "STANDARD VOID,INTEGER (INTEGER, INTEGER READ WRITE)" lies at
+             * B.40B */
+            at = align_up(at, sig->out_size);
+            sig->value_slot = (int32_t)at;
+            at += sig->out_size;
+        }
         sig->end = at;
         return;
     }
@@ -547,19 +564,37 @@ static void lay_out_signature(const fe_type *rt, uint32_t at, signature *sig)
             sig->offset[i] = at;
             sig->size[i] = s.size;
             at += s.size;
+        } else if (pt && pt->kind == TY_RECORD && pt->rec_size) {
+            /* a record: one word, its address (CP 3.4 line 17: R := B.24B:S; probe BE26:
+             * "rec WRITE, INTEGER" has the INTEGER at B.30B) */
+            at = align_up(at, 4);
+            sig->offset[i] = at;
+            sig->size[i] = 4;
+            sig->is_rec[i] = 1;
+            at += 4;
         } else
             sig->ok = 0;
     }
+    /* a record in-value or out-value is its address, and its slot is one word (probe
+     * BE26: in "ROUTINE rec,INTEGER (INTEGER)" the in-value is stored at B.30B and the
+     * first local lies at B.34B; in "ROUTINE VOID,rec (INTEGER)" the first local lies at
+     * B.34B too) */
     if (rt->in && rt->in->kind != TY_VOID) {
         if (scalar_of(rt->in, &s))
             sig->in_size = s.size;
-        else
+        else if (rt->in->kind == TY_RECORD && rt->in->rec_size) {
+            sig->in_size = 4;
+            sig->in_rec = rt->in->rec_size;
+        } else
             sig->ok = 0;
     }
     if (rt->out && rt->out->kind != TY_VOID) {
         if (scalar_of(rt->out, &s))
             sig->out_size = s.size;
-        else
+        else if (rt->out->kind == TY_RECORD && rt->out->rec_size) {
+            sig->out_size = 4;
+            sig->out_rec = rt->out->rec_size;
+        } else
             sig->ok = 0;
     }
     if (sig->in_size || sig->out_size) {
@@ -588,6 +623,7 @@ static void emit_jump_rel(lowerer *lw, ir_stmt_kind kind, const ir_expr *a, ir_c
 static const fe_type *set_type_of(const fe_node *n);
 static ir_expr *set_relation(lowerer *lw, const fe_node *n);
 static ir_expr *desc_word(lowerer *lw, const ir_expr *desc, int k);
+static int is_array_node(const fe_node *n);
 
 /* Brings a value to the size its user needs (CP 4.4): a narrower value is widened, a
  * constant simply takes the size, a wider value is left alone - its user takes the low
@@ -961,52 +997,164 @@ static int record_base(lowerer *lw, const fe_node *n, ir_var **var, uint32_t *of
     return 0;
 }
 
-/* A component of a record data-element: record . name. The record lies in the module's
- * data or in a frame, so the component is plain storage at a known place; the offsets of
- * the components, PACKED or not, are the front end's (CP 1.2). */
+/* Where a record lies: at a place that is known when the program is built - in the
+ * module's data (`var`) or in the frame (`var` NULL), `off` bytes in - or `off` bytes after
+ * an address that is only known when the program runs (`addr`, a 4-byte value). */
+typedef struct {
+    ir_var  *var;
+    ir_expr *addr;
+    uint32_t off;
+} recloc;
+
+static int is_ind_call(const fe_node *n)
+{
+    return n && n->kind == N_CALL && n->sym && n->sym->std &&
+           strcmp(n->sym->key, "IND") == 0 && n->nkids == 1;
+}
+
+/* Finds the record that `n` names. Beside the data-elements of record_base these are
+ * records reached through an address:
+ *     a record parameter        the word in its slot (CP 3.4 line 18: R := B.24B:S)
+ *     @ with a record in-value  the word in the value slot (CP 3.4 line 24)
+ *     IND(pointer), and a pointer written before ". component" (CP 7.2)
+ *     a call of a routine with a record out-value: the address comes back in W1 (CP 3.5
+ *                               line 38)
+ *     a record component of any of these (probe BE27: tp.inner)
+ * Returns 0 without a message if n is none of them. */
+static int record_where(lowerer *lw, const fe_node *n, recloc *loc)
+{
+    fsym *f;
+    memset(loc, 0, sizeof *loc);
+    if (!n || !n->type)
+        return 0;
+    if (n->type->kind == TY_POINTER) {
+        if (!n->type->base || n->type->base->kind != TY_RECORD)
+            return 0;
+        loc->addr = fit(lw, lower_expr(lw, n), 4);
+        return loc->addr != NULL;
+    }
+    if (n->type->kind != TY_RECORD)
+        return 0;
+    if (record_base(lw, n, &loc->var, &loc->off))
+        return 1;
+    loc->var = NULL;
+    loc->off = 0;
+    switch (n->kind) {
+    case N_NAME:
+        f = n->sym && n->sym->kind == SY_VAR ? find_fsym(lw, n->sym) : NULL;
+        if (!f || f->kind != F_REF)
+            return 0;
+        loc->addr = new_local(lw, f->offset, 4);
+        return 1;
+    case N_INVALUE:
+        if (!lw->cx || !lw->cx->info->sig.in_rec)
+            return 0;
+        loc->addr = new_local(lw, (uint32_t)lw->cx->info->sig.value_slot, 4);
+        return 1;
+    case N_FIELD:
+        if (!n->sym || !n->sym->placed || n->sym->count != 1 || !n->nkids ||
+            !record_where(lw, n->kids[0], loc))
+            return 0;
+        loc->off += n->sym->offset;
+        return 1;
+    case N_CALL:
+        if (is_ind_call(n))
+            loc->addr = fit(lw, lower_expr(lw, n->kids[0]), 4);
+        else if (n->sym && n->sym->std)
+            return 0;
+        else
+            loc->addr = lower_expr(lw, n);
+        return loc->addr != NULL;
+    default:
+        return 0;
+    }
+}
+
+/* The address of a record as a 4-byte value: what is passed for a record parameter or
+ * in-value and what comes back for a record out-value (CP 3.4 line 34: W2 := address as a
+ * word constant; probe BE26: BY1 LADDR B.30B:S for a record in the frame, W1 := B.24B:S
+ * for a record parameter that is passed on). */
+static ir_expr *record_address(lowerer *lw, const recloc *loc)
+{
+    ir_expr *e, *pl;
+    if (loc->addr) {
+        if (!loc->off)
+            return loc->addr;
+        e = new_expr(lw, IRX_ADD, 4);
+        e->a = loc->addr;
+        e->b = new_const(lw, (int32_t)loc->off);
+        return e;
+    }
+    if (loc->var) {
+        pl = new_expr(lw, IRX_VAR, 4);
+        pl->var = loc->var;
+        pl->value = (int32_t)loc->off;
+    } else
+        pl = new_local(lw, loc->off, 4);
+    e = new_expr(lw, IRX_ADDR, 4);
+    e->a = pl;
+    return e;
+}
+
+/* A whole record as the source or the target of IRX_COPY. */
+static ir_expr *record_block(lowerer *lw, const recloc *loc)
+{
+    ir_expr *e;
+    if (loc->addr) {
+        e = new_expr(lw, IRX_AT, 1);
+        e->a = loc->addr;
+        e->value = (int32_t)loc->off;
+    } else if (loc->var) {
+        e = new_expr(lw, IRX_VAR, 1);
+        e->var = loc->var;
+        e->value = (int32_t)loc->off;
+    } else
+        e = new_local(lw, loc->off, 1);
+    return e;
+}
+
+/* A record as a parameter or an in-value, or before RETURN: its address. */
+static ir_expr *record_argument(lowerer *lw, const fe_node *n)
+{
+    recloc loc;
+    if (!n || !n->type || n->type->kind != TY_RECORD || !record_where(lw, n, &loc)) {
+        if (n)
+            refuse(lw, n, "this as a record parameter, in-value or out-value");
+        return NULL;
+    }
+    return record_address(lw, &loc);
+}
+
+/* A component of a record: record . name. The record lies in the module's data or in a
+ * frame - then the component is plain storage at a known place - or it is reached
+ * through an address (record_where), and the component lies `offset` bytes after it
+ * (CP 7.2, 7.4, 3.4). The offsets of the components, PACKED or not, are the front
+ * end's (CP 1.2). */
 static ir_expr *field_place(lowerer *lw, const fe_node *n)
 {
     const fe_sym *fld = n->sym;
     scalar s;
     ir_expr *e;
-    ir_var *var = NULL;
-    uint32_t off = 0;
+    recloc loc;
 
     if (!n->nkids || !fld || !fld->placed || fld->count != 1 || !scalar_of(fld->type, &s)) {
         refuse(lw, n, "this kind of record component");
         return NULL;
     }
-    {
-        /* through a pointer: pointer . name, or IND(pointer) . name - the component
-         * lies `offset` bytes after the address the pointer holds (CP 7.2, 7.4) */
-        const fe_node *base = n->kids[0], *ptr = NULL;
-        if (base->kind == N_CALL && base->sym && base->sym->std &&
-            strcmp(base->sym->key, "IND") == 0 && base->nkids == 1)
-            ptr = base->kids[0];
-        else if (base->type && base->type->kind == TY_POINTER)
-            ptr = base;
-        if (ptr) {
-            ir_expr *p = lower_expr(lw, ptr);
-            if (!p)
-                return NULL;
-            e = new_expr(lw, IRX_AT, s.size);
-            e->a = fit(lw, p, 4);
-            e->value = (int32_t)fld->offset;
-            e->nonneg = s.nonneg;
-            e->is_bool = s.is_bool;
-            return e;
-        }
-    }
-    if (!record_base(lw, n->kids[0], &var, &off)) {
+    if (!record_where(lw, n->kids[0], &loc)) {
         refuse(lw, n, "a component of something that is not a record data-element");
         return NULL;
     }
-    if (var) {
+    if (loc.addr) {
+        e = new_expr(lw, IRX_AT, s.size);
+        e->a = loc.addr;
+        e->value = (int32_t)(loc.off + fld->offset);
+    } else if (loc.var) {
         e = new_expr(lw, IRX_VAR, s.size);
-        e->var = var;
-        e->value = (int32_t)(off + fld->offset);
+        e->var = loc.var;
+        e->value = (int32_t)(loc.off + fld->offset);
     } else
-        e = new_local(lw, off + fld->offset, s.size);
+        e = new_local(lw, loc.off + fld->offset, s.size);
     e->nonneg = s.nonneg;
     e->is_bool = s.is_bool;
     return e;
@@ -1049,6 +1197,10 @@ static ir_expr *lower_place(lowerer *lw, const fe_node *n)
         refuse(lw, n, "a store into this kind of data-element");
         return NULL;
     case N_INVALUE:
+        if (lw->cx && lw->cx->info->sig.in_rec) {
+            refuse(lw, n, "@ for a whole record where a single value is wanted");
+            return NULL;
+        }
         if (lw->cx && lw->cx->info->sig.in_size) {
             scalar s;
             scalar_of(lw->cx->info->node->sym->type->in, &s);
@@ -1079,6 +1231,12 @@ static ir_expr *array_argument(lowerer *lw, const fe_node *n)
         e->value = add_string(lw, &lw->res->tokens[n->tok]);
         return e;
     }
+    /* "ADDR array" where an array pointer is wanted: the descriptor of the array (probe
+     * BE27: "asum(ADDR ia, 3)" with ia(1:4) is W2 := address for index 0, W2 =: R.24B:S,
+     * W SET1 R.30B:S, W MOVE 4B,R.34B:S) */
+    if (n && n->kind == N_CALL && n->sym && n->sym->std && strcmp(n->sym->key, "ADDR") == 0 &&
+        n->nkids == 1 && n->kids[0] && n->kids[0]->kind == N_NAME && is_array_node(n->kids[0]))
+        return array_argument(lw, n->kids[0]);
     /* an array pointer, or what it points at: the descriptor the pointer is (probe BE20:
      * "sum(IND(ap))" and "first(ap)" are both BY BMOVE ap,R.24B:S,14B) */
     e = ind_desc(lw, n);
@@ -1223,7 +1381,10 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
             refuse(lw, n, "a call without its in-value");
             return NULL;
         }
-        e->a = fit(lw, lower_expr(lw, n->kids[first]), sig->in_size);
+        if (sig->in_rec)            /* a record: its address in W1 (CP 3.4 line 36) */
+            e->a = record_argument(lw, n->kids[first]);
+        else
+            e->a = fit(lw, lower_expr(lw, n->kids[first]), sig->in_size);
         first++;
     }
     if ((int)(n->nkids - first) != sig->nparams) {
@@ -1256,6 +1417,11 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
         } else if (sig->is_desc[i]) {
             a->mode = IRA_DESC;
             a->e = is_sub_array(arg) ? sub_array_argument(lw, arg) : array_argument(lw, arg);
+        } else if (sig->is_rec[i]) {
+            /* a record, WRITE or not: its address, and nothing is copied back (CP 3.4
+             * lines 34 and 35) */
+            a->mode = IRA_VALUE;
+            a->e = record_argument(lw, arg);
         } else if (pt->access & ACC_WRITE) {
             /* WRITE and READ WRITE: the caller copies the slot back (CP 3.2) */
             a->mode = (pt->access & ACC_READ) ? IRA_READWRITE : IRA_WRITE;
@@ -1845,8 +2011,6 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
     if (strcmp(key, "ADDR") == 0 && n->nkids == 1) {
         /* ADDR place: its address (CP 7.2 lines 24, 28, 36) */
         const fe_node *k = n->kids[0];
-        ir_var *var = NULL;
-        uint32_t off = 0;
         ir_expr *pl;
         if (k && k->kind == N_NAME && k->sym && k->sym->kind == SY_ROUTINE) {
             /* the entry address as a word constant (CP 3.5 line 35) */
@@ -1860,15 +2024,17 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
             e->callee = ri->ir;
             return e;
         }
-        if (record_base(lw, k, &var, &off)) {
-            if (var) {
-                pl = new_expr(lw, IRX_VAR, 4);
-                pl->var = var;
-                pl->value = (int32_t)off;
-            } else
-                pl = new_local(lw, off, 4);
-        } else
-            pl = lower_place(lw, k);
+        if (k && k->type && k->type->kind == TY_RECORD) {
+            /* a record, wherever it lies; of a record parameter it is the word in the
+             * parameter's slot */
+            recloc loc;
+            if (!record_where(lw, k, &loc)) {
+                refuse(lw, n, "ADDR of this kind of record");
+                return NULL;
+            }
+            return record_address(lw, &loc);
+        }
+        pl = lower_place(lw, k);
         if (!pl)
             return NULL;
         e = new_expr(lw, IRX_ADDR, 4);
@@ -2637,6 +2803,116 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
     refuse(lw, st, "a store of this kind of value into an array pointer");
 }
 
+/* MONITOR_CALL(number, parameters) as a statement (RM 8750; probe BE29). The parser has
+ * already put the number in place of a name. What is passed for each kind of parameter is
+ * measured in BE29 and written down at IRX_MON_CALL in ir.h; kinds that were not measured
+ * are refused. */
+static void lower_monitor_call(lowerer *lw, const fe_node *call)
+{
+    ir_expr *e = new_expr(lw, IRX_MON_CALL, 4), *num;
+    uint32_t i;
+
+    if (!call->nkids || !call->kids[0] || is_array_node(call->kids[0])) {
+        /* a BYTES data-element first: the real compiler takes it for a parameter and
+         * passes no number at all (probe BE30 line 11) - that is no monitor call */
+        refuse(lw, call, "MONITOR_CALL without a number or a name as its first parameter");
+        return;
+    }
+    num = lower_expr(lw, call->kids[0]);
+    if (!num)
+        return;
+    if (num->kind == IRX_CONST)
+        num->size = 4;
+    else if ((num->kind != IRX_VAR && num->kind != IRX_LOCAL) || num->size != 4) {
+        /* measured: a constant, and an INTEGER data-element (its address is passed) */
+        refuse(lw, call, "MONITOR_CALL with a number that is neither a constant nor an "
+                         "INTEGER data-element");
+        return;
+    }
+    e->a = num;
+    e->handler = lw->on_error;
+    e->leave_slot = lw->leave_slot;
+    e->nargs = (int)call->nkids - 1;
+    e->args = fe_alloc(lw->res, (size_t)(e->nargs ? e->nargs : 1) * sizeof *e->args);
+    memset(e->args, 0, (size_t)(e->nargs ? e->nargs : 1) * sizeof *e->args);
+    for (i = 1; i < call->nkids; i++) {
+        const fe_node *k = call->kids[i];
+        ir_arg *a = &e->args[i - 1];
+        if (!k) {
+            lw->failed = 1;
+            return;
+        }
+        if (is_array_node(k)) {
+            /* an array, BYTES or a string literal: the three words of its descriptor */
+            a->mode = IRA_DESC;
+            a->size = 12;
+            a->e = array_argument(lw, k);
+        } else if (k->type && k->type->kind == TY_RECORD) {
+            /* a record: its address (BE29 lines 32 and 37) */
+            recloc loc;
+            if (!record_where(lw, k, &loc)) {
+                refuse(lw, k, "this kind of record as a MONITOR_CALL parameter");
+                return;
+            }
+            a->mode = IRA_REF;
+            a->size = 1;
+            a->e = record_block(lw, &loc);
+        } else if ((k->kind == N_NAME && k->sym && k->sym->kind == SY_VAR) ||
+                   k->kind == N_INDEX || k->kind == N_FIELD || k->kind == N_INVALUE ||
+                   is_ind_call(k)) {
+            /* a data-element of any size: its address (BE29 lines 28 to 39) */
+            a->mode = IRA_REF;
+            a->e = lower_place(lw, k);
+            if (a->e)
+                a->size = a->e->size;
+        } else {
+            /* a value: into a word (BE29 lines 40, 41, 49). Only measured for constants
+             * and for values that are worked out in a word. */
+            a->mode = IRA_REF;
+            a->size = 4;
+            a->e = lower_expr(lw, k);
+            if (a->e && a->e->kind == IRX_CONST)
+                a->e->size = 4;
+            else if (a->e && a->e->size != 4) {
+                refuse(lw, k, "a MONITOR_CALL parameter that is worked out in less than a "
+                              "word");
+                return;
+            }
+        }
+        if (!a->e)
+            return;
+    }
+    emit(lw, IRS_EVAL, call)->e = e;
+}
+
+/* "record =: record" as a statement: the bytes of the record are block moved (CP 7.2
+ * line 23). Either side may be reached through an address - a record parameter, the
+ * in-value, a record behind a pointer - and the source may be a call of a routine with a
+ * record out-value (CP 3.5 line 38; probes BE26, BE27). */
+static void lower_record_store(lowerer *lw, const fe_node *st)
+{
+    const fe_type *ft = st->kids[0]->type, *tt = st->kids[1]->type;
+    recloc from, to;
+    ir_expr *x;
+
+    if (!ft || ft->kind != TY_RECORD || !tt->rec_size || ft->rec_size != tt->rec_size) {
+        /* two record types of different sizes (a record and one that extends it): which
+         * size the real compiler moves is not measured */
+        refuse(lw, st, "a store into a record of something that is not a record of the "
+                       "same size");
+        return;
+    }
+    if (!record_where(lw, st->kids[0], &from) || !record_where(lw, st->kids[1], &to)) {
+        refuse(lw, st, "a store between records that lie like this");
+        return;
+    }
+    x = new_expr(lw, IRX_COPY, 4);
+    x->a = record_block(lw, &from);
+    x->b = record_block(lw, &to);
+    x->value = (int32_t)tt->rec_size;
+    emit(lw, IRS_EVAL, st)->e = x;
+}
+
 static void lower_statement(lowerer *lw, const fe_node *n)
 {
     if (!n)
@@ -2650,14 +2926,28 @@ static void lower_statement(lowerer *lw, const fe_node *n)
                 lower_output(lw, e);
                 return;
             }
+            if (strcmp(e->sym->key, "MONITOR_CA") == 0) {   /* names count by 10 characters */
+                lower_monitor_call(lw, e);
+                return;
+            }
             if (strcmp(e->sym->key, "INISTACK") == 0) {
                 const fe_node *arr = e->nkids ? e->kids[0] : NULL;
-                if (!lw->routine->is_main || lw->in_nested || !arr || arr->kind != N_NAME ||
-                    !var_of(lw, arr->sym)) {
-                    refuse(lw, e, "INISTACK outside the main program");
+                if (lw->in_nested || !arr || arr->kind != N_NAME || !var_of(lw, arr->sym)) {
+                    refuse(lw, e, "INISTACK in a routine that is inside a routine, or with "
+                                  "something that is not an array of the module");
+                    return;
+                }
+                if (lw->routine->stack || (lw->routine->body && !lw->routine->is_main)) {
+                    /* in a routine that is not the main program it is measured only
+                     * as the first statement (CP 2.1, probe BE28) */
+                    refuse(lw, e, "INISTACK that is not the first statement of its routine");
                     return;
                 }
                 lw->routine->stack = var_of(lw, arr->sym);
+                if (!lw->routine->is_main && !lw->cx->info->sig.standard)
+                    /* parameters and value slot are copied into the new frame on entry
+                     * (probe BE28: 10B for one INTEGER parameter and an out-value) */
+                    lw->routine->param_bytes = lw->cx->info->sig.end - FRAME_HEAD;
                 return;
             }
         }
@@ -2666,6 +2956,11 @@ static void lower_statement(lowerer *lw, const fe_node *n)
             e->kids[1]->sym->type && e->kids[1]->sym->type->kind == TY_POINTER &&
             e->kids[1]->sym->type->base && e->kids[1]->sym->type->base->kind == TY_ARRAY) {
             lower_desc_store(lw, e);
+            return;
+        }
+        if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[0] && e->kids[1] &&
+            e->kids[1]->type && e->kids[1]->type->kind == TY_RECORD) {
+            lower_record_store(lw, e);
             return;
         }
         if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[1] &&
@@ -2804,7 +3099,10 @@ static void lower_statement(lowerer *lw, const fe_node *n)
                 refuse(lw, n, "a value before RETURN in a routine without out-value");
                 return;
             }
-            v = fit(lw, lower_expr(lw, n->kids[0]), ri->sig.out_size);
+            if (ri->sig.out_rec)    /* a record: W1 := its address (CP 3.5 line 25) */
+                v = record_argument(lw, n->kids[0]);
+            else
+                v = fit(lw, lower_expr(lw, n->kids[0]), ri->sig.out_size);
         }
         if (lw->in_nested) {
             /* CLRK and a jump through the saved return address (CP 2.4) */
@@ -2851,6 +3149,12 @@ static void lower_statement(lowerer *lw, const fe_node *n)
         if (lw->in_nested || lw->sub_depth || lw->in_handler) {
             refuse(lw, n, "ON ... ENDON inside a routine that is inside a routine, inside "
                           "FOR over a list or inside another ON ... ENDON");
+            return;
+        }
+        if (lw->routine->stack && !lw->routine->is_main) {
+            /* not measured: what stands after a call there (probe BE28 has no handler) */
+            refuse(lw, n, "ON ... ENDON in a routine with INISTACK that is not the main "
+                          "program");
             return;
         }
         slot = frame_alloc(lw, 4, 4);
@@ -2975,6 +3279,11 @@ static void lower_routine(lowerer *lw, rinfo *ri)
         ir_stmt *s;
         if (lw->in_nested) {
             refuse(lw, r, "a routine inside a routine inside a routine");
+            return;
+        }
+        if (lw->routine->stack && !lw->routine->is_main) {
+            refuse(lw, r, "a routine inside a routine with INISTACK that is not the main "
+                          "program");
             return;
         }
         out->outer = lw->routine;

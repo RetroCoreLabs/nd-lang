@@ -158,6 +158,75 @@ probe; putting an `IF` between the store and the use (the real compiler still us
 register). Decision needed: copy the remembering for this case, or accept the difference and
 take the probe out of the end-to-end list.
 
+### C2 - The end-to-end test cannot run a program that uses MONITOR_CALL
+
+**Seen in:** probe `tests/oracle/be/BE29.PLNC`. It is NOT in the list of `e2e_nd500`, so no test
+is red for it; nothing in the gate runs a monitor call.
+
+**What is right today:** the compiler writes for `MONITOR_CALL` what the real compiler writes -
+a call of `#MON_P` with the number and every parameter as an address
+(`docs/measurements/backend-2026-10-11.md` 1.19), checked as exact text in the unit test
+`be_nd500.monitor_call`. Run by hand, our BE29 prints what the real one prints
+(`ABCDEFFGHIJKLM       0`).
+
+**What is missing:** `#MON_P` is not in `PLANC-LIB`. It is in `MON-CALL-LIB-A00:NRF` of the
+SINTRAN III Monitor Call Package (ND-210913), and the name form needs that package's names file
+`MON-CALL-NAMES-A:DATA` on user SYSTEM when the real compiler runs. Neither file is in the
+SINTRAN root the oracle harness uses, the end-to-end test gives `ndlink` one library
+(`NDLINK_PLANC_LIB`), and it runs `plancc` without `-I`, so the names file beside the probe is
+not found either. `BE29.out` and the `.diag` files of BE29 to BE32 were made with the unchanged
+harness on a copy of the SINTRAN root that has the package (how: the same section 1.19).
+
+**The hand check:** `plancc -I tests/oracle/be tests/oracle/be/BE29.PLNC -o BE29.s`,
+`nd500-as`, `ndlink -o BE29.DOM BE29.o -l MON-CALL-LIB-A00.NRF -l PLANC-LIB.NRF`, run under
+nd500x, compare with `BE29.out`.
+
+**Decision needed:** put the package's two files into the oracle's SINTRAN root and let the
+end-to-end test link a second library and give `plancc` the probe's directory (a change to
+`src/ndlink/tests/e2e_nd500.c` beyond its list of programs) - then BE29 goes into that list.
+
+### C3 - nd500-as crashes on a name that starts with L in an expression
+
+**Seen in:** the corpus program `tests/corpus/ndinsight/CHATVT.PLNC`, which imports
+`lenMbrRoom(1:16)`. Our text for `n =: lenMbrRoom(slot)` is `w1 =: LENMBRROOM-4(r2)`.
+
+**What happens:** `nd500-as` prints `Fatal:` and ends with a segmentation fault when a symbol
+that is neither defined in the file nor declared with `.globl` starts with a capital `L` and has
+`+` or `-` beside it. Two lines are enough:
+
+```text
+        .text
+x:      w1 =: LEN-4(r2)
+```
+
+`XEN-4(r2)` and `LEN(r2)` assemble. With `.globl LEN` in the file, or `LEN:` defined anywhere
+in it, `LEN-4(r2)` assembles too.
+
+**What was done here:** the emitter declares every imported data-element and routine with
+`.globl NAME` at the start of the module - a statement of fact about the name that the text did
+not make before. For names that assembled before, the object is byte for byte the same with and
+without the line; CHATVT now assembles.
+
+**What stays open:** the fault is in the assembler (the pcc-nd500 repository), not found and not
+fixed. Why a capital `L` matters was not looked up (`l` is a register of the machine). Whoever
+writes assembly text by hand can still hit it.
+
+### C4 - Three programs of the corpus are not compiled yet
+
+`plancc -I tests/corpus/include --target 100` compiles 16 of the 19 programs of
+`tests/corpus/MANIFEST`, and `nd500-as` takes the text of all 16. The other three are refused,
+each with a message that names the construct; none is compiled wrongly:
+
+| Program | Line | Source | Refused as |
+|---|---|---|---|
+| CHATMON | 480 | `inBuf(p + i) =: oneByte` (`BYTES : oneByte(0:0)`) | a store of a whole array or of text |
+| CHATSV | 1978 | `inBuf(nameAt + i - 1) =: oneByte` | the same |
+| SPLITB | 26, 52 | `IMPORT (BYTES : shrTxt)` without bounds, then `shrTxt(i)` | IMPORT of this kind of data-element; an array whose bounds are not known here |
+
+**Not known:** what the real compiler emits for an array element stored into a one-byte BYTES,
+and how it reaches an imported BYTES that has no bounds. Each needs a probe first. There is no
+unit test yet that holds the corpus to "all 19 compile and assemble".
+
 ## ndlink - what the linker does not do
 
 `ndlink` (`src/ndlink/`) stops with a message that carries the number below whenever it meets

@@ -474,6 +474,7 @@ static const char *block_operand(const ir_expr *e, char *buf, size_t cap)
 }
 
 static void gen_call(emitter *em, const ir_expr *e);
+static void gen_mon_call(emitter *em, const ir_expr *e);
 static void gen_descriptor(emitter *em, const ir_expr *e, const char *base, uint32_t at);
 static void after_call(emitter *em, int handler, uint32_t leave_slot);
 
@@ -651,6 +652,9 @@ static void gen(emitter *em, const ir_expr *e)
     case IRX_CALL:
         gen_call(em, e);
         return;
+    case IRX_MON_CALL:
+        gen_mon_call(em, e);
+        return;
     case IRX_ADDR:
         if (e->a->kind == IRX_VAR) {
             /* the address as a word constant: W1 := address (CP 7.2 line 24) */
@@ -706,9 +710,37 @@ static void gen(emitter *em, const ir_expr *e)
         }
         return;
     case IRX_COPY:
-        /* BY BMOVE source,target,count (CP 7.2 line 23; probe BE20 line 34) */
-        out(em, "        by bmove %s,", block_operand(e->a, a, sizeof a));
-        out(em, "%s,$%ld\n", block_operand(e->b, b, sizeof b), (long)e->value);
+        /* BY BMOVE source,target,count (CP 7.2 line 23; probe BE20 line 34). A side that
+         * is reached through an address: the source through R, the target through W2
+         * (CP 3.5 line 38: W2 := address of the target, R := W1,
+         * BY BMOVE R.0B:S,W2.0B,10B). The address of the target is worked out first
+         * and waits in a temporary if it needs code, because the source may be a call. */
+        t = -1;
+        if (e->b->kind == IRX_AT && !is_operand(e->b->a, 4)) {
+            gen(em, e->b->a);
+            t = push_temp(em);
+            out(em, "        w1 =: b.%d\n", t);
+        }
+        if (e->a->kind == IRX_AT) {
+            if (is_operand(e->a->a, 4))
+                out(em, "        r := %s\n", operand(e->a->a, a, sizeof a));
+            else {
+                gen(em, e->a->a);
+                out(em, "        r := r1\n");
+            }
+            snprintf(a, sizeof a, "r.%ld", (long)e->a->value);
+        } else
+            block_operand(e->a, a, sizeof a);
+        if (e->b->kind == IRX_AT) {
+            if (t >= 0)
+                out(em, "        w2 := b.%d\n", t);
+            else
+                out(em, "        w2 := %s\n", operand(e->b->a, b, sizeof b));
+            snprintf(b, sizeof b, "r2.%ld", (long)e->b->value);
+        } else
+            block_operand(e->b, b, sizeof b);
+        out(em, "        by bmove %s,%s,$%ld\n", a, b, (long)e->value);
+        place_release(em, t);
         return;
     case IRX_NEW:
         /* the size in W1, CALL #DEMAND; with IN array: the descriptor of the array as
@@ -855,8 +887,29 @@ static void gen_descriptor(emitter *em, const ir_expr *e, const char *base, uint
     }
 }
 
+/* Does the routine being written run on a stack of its own (ir_routine.stack)? */
+static int own_stack(const emitter *em)
+{
+    return em->rt->stack && !em->rt->is_main;
+}
+
+/* Leaves the routine: RET or RETK. A routine with a stack of its own first puts the old
+ * top of stack back (CP 2.1, probes GEN34 and BE28):
+ *     R := B.0B:S; R := R.10B:S; TOS := R.0B:S */
+static void leave(emitter *em, const char *ret)
+{
+    if (own_stack(em)) {
+        out(em, "        r := b.0\n");
+        out(em, "        r := r.8\n");
+        out(em, "        tos := r.0\n");
+    }
+    out(em, "        %s\n", ret);
+}
+
 /* What stands after every CALL of an ordinary routine (CP 3.1, 6.7):
  *     IF K RET                          an error return is passed on to our own caller
+ * in a routine with a stack of its own (probe BE28):
+ *     IF -K GO over; R := B.0B:S; R := R.10B:S; TOS := R.0B:S; RETK
  * or, while an ON ROUTINEERROR handler is in force (handler = 1 + its label):
  *     IF -K GO over; CALL handler,0B    the handler runs as a local subroutine and comes
  *                                       back to the instruction after its call */
@@ -874,8 +927,88 @@ static void after_call(emitter *em, int handler, uint32_t leave_slot)
         out(em, "        if -k go M%d\n", over);
         out(em, "        call L%d,$0\n", em->label_base + handler - 1);
         out(em, "M%d:\n", over);
+    } else if (own_stack(em)) {
+        int over = own_label(em);
+        out(em, "        if -k go M%d\n", over);
+        leave(em, "retk");
+        out(em, "M%d:\n", over);
     } else
         out(em, "        if k ret\n");
+}
+
+/* An argument that is passed as an ADDRESS in the CALL instruction itself (IRA_REF: a
+ * STANDARD routine, CP 3.5; a monitor call, probe BE29). Gives the operand text:
+ *     a data-element at a known place     the place itself
+ *     an array element or storage behind a pointer: its address is worked out into a
+ *         temporary and passed through that (probe BE24: W2 LADDR ia(W3);
+ *         W2 =: B.24B:S; CALL routine,1B,IND(B.24B))
+ *     a value                             into a temporary of the parameter's size
+ * *taken counts the temporaries it took. */
+static void ref_operand(emitter *em, const ir_arg *a, char *src, size_t cap, int *taken)
+{
+    char dst[96];
+    int t;
+    if (is_operand(a->e, a->size) && a->e->kind != IRX_CONST)
+        operand(a->e, src, cap);
+    else if ((a->e->kind == IRX_ELEM || a->e->kind == IRX_AT) && a->e->size == a->size) {
+        int pt = place_prepare(em, a->e);
+        place_operand(em, a->e, pt, dst, sizeof dst);
+        out(em, "        %s laddr %s\n", r1(a->size), dst);
+        place_release(em, pt);
+        t = push_temp(em);
+        (*taken)++;
+        out(em, "        w1 =: b.%d\n", t);
+        snprintf(src, cap, "ind(b.%d)", t);
+    } else {
+        gen(em, a->e);
+        t = push_temp(em);
+        (*taken)++;
+        out(em, "        %s =: b.%d\n", r1(a->size), t);
+        snprintf(src, cap, "b.%d", t);
+    }
+}
+
+/* MONITOR_CALL (IRX_MON_CALL; probe BE29):
+ *     W MOVE number,B.x                 a constant number goes into a word of the frame
+ *     BY BMOVE descriptor,B.y,14B       for every array: its three words
+ *     CALL #MON_P,count,B.x,operands    the number first, then one address per operand;
+ *                                       an array is IND(B.y),IND(B.y+4),IND(B.y+10B)
+ *     IF K RET                          or what stands there after any call */
+static void gen_mon_call(emitter *em, const ir_expr *e)
+{
+    char ops[64 * 60], src[96];
+    size_t used = 0;
+    int taken = 0, count = 1, i, t;
+
+    if (e->a->kind == IRX_CONST) {
+        t = push_temp(em);
+        taken++;
+        out(em, "        w move $%ld,b.%d\n", (long)e->a->value, t);
+        snprintf(src, sizeof src, "b.%d", t);
+    } else
+        operand(e->a, src, sizeof src);
+    used += (size_t)snprintf(ops + used, sizeof ops - used, ",%s", src);
+    for (i = 0; i < e->nargs && i < 64; i++) {
+        const ir_arg *a = &e->args[i];
+        if (a->mode == IRA_DESC) {
+            t = push_temp(em);
+            push_temp(em);
+            push_temp(em);
+            taken += 3;
+            gen_descriptor(em, a->e, "b", (uint32_t)t);
+            used += (size_t)snprintf(ops + used, sizeof ops - used,
+                                     ",ind(b.%d),ind(b.%d),ind(b.%d)", t, t + 4, t + 8);
+            count += 3;
+        } else {
+            ref_operand(em, a, src, sizeof src, &taken);
+            used += (size_t)snprintf(ops + used, sizeof ops - used, ",%s", src);
+            count++;
+        }
+    }
+    out(em, "        call ndlib_MON_P,$%d%s\n", count, ops);
+    after_call(em, e->handler, e->leave_slot);
+    while (taken-- > 0)
+        pop_temp(em);
 }
 
 /* A call of a routine (CP 3.1, 3.2, 2.4):
@@ -925,29 +1058,7 @@ static void gen_call(emitter *em, const ir_expr *e)
         size_t used = 0;
         ops[0] = 0;
         for (i = 0; i < e->nargs && i < 64; i++) {
-            const ir_arg *a = &e->args[i];
-            if (is_operand(a->e, a->size) && a->e->kind != IRX_CONST)
-                operand(a->e, src, sizeof src);
-            else if ((a->e->kind == IRX_ELEM || a->e->kind == IRX_AT) && a->e->size == a->size) {
-                /* an array element or storage behind a pointer: its address is worked
-                 * out into a temporary and passed through that (probe BE24:
-                 * W2 LADDR ia(W3); W2 =: B.24B:S; CALL routine,1B,IND(B.24B)) */
-                int t, pt = place_prepare(em, a->e);
-                place_operand(em, a->e, pt, dst, sizeof dst);
-                out(em, "        %s laddr %s\n", r1(a->size), dst);
-                place_release(em, pt);
-                t = push_temp(em);
-                taken++;
-                out(em, "        w1 =: b.%d\n", t);
-                snprintf(src, sizeof src, "ind(b.%d)", t);
-            } else {
-                int t;
-                gen(em, a->e);
-                t = push_temp(em);
-                taken++;
-                out(em, "        %s =: b.%d\n", r1(a->size), t);
-                snprintf(src, sizeof src, "b.%d", t);
-            }
+            ref_operand(em, &e->args[i], src, sizeof src, &taken);
             used += (size_t)snprintf(ops + used, sizeof ops - used, ",%s", src);
         }
         out(em, "        call %s,$%d%s\n", routine_name(em, callee, src, sizeof src), e->nargs,
@@ -1118,11 +1229,11 @@ static void gen_statement(emitter *em, const ir_stmt *s)
         if (em->rt->is_main)            /* the program ends (probe BE23; CP 2.1) */
             out(em, "        call 0xf8000000,$0\n");
         else
-            out(em, "        ret\n");                                    /* CP 2.2 */
+            leave(em, "ret");                                            /* CP 2.2 */
         return;
     case IRS_ERRETURN:
         gen(em, s->e);
-        out(em, "        retk\n");                                       /* CP 2.2 */
+        leave(em, "retk");                                               /* CP 2.2 */
         return;
     case IRS_SUB_END:
         /* what follows may call the subroutine with temporaries in use: it starts
@@ -1229,6 +1340,21 @@ static void emit_unit(emitter *em, const ir_unit *unit)
     }
     out(em, "# ND-500 code for PLANC module %s - made by the new PLANC compiler\n",
         unit->module);
+    /* Every name that lies in another module is declared before it is used. nd500-as
+     * takes a name it has not seen for an outside one by itself, but with such a name in
+     * an expression it has a fault: "w1 =: LEN-4(r2)" with LEN neither defined nor
+     * declared ends the assembler with a segmentation fault (any name that starts with a
+     * capital L; docs/measurements/backend-2026-10-11.md section 4). Declared with .globl
+     * the same line assembles, and the object holds the same undefined symbol. */
+    {
+        size_t i;
+        for (i = 0; i < unit->nvars; i++)
+            if (unit->vars[i].external)
+                out(em, "        .globl %s\n", unit->vars[i].name);
+        for (i = 0; i < unit->nroutines; i++)
+            if (unit->routines[i].external)
+                out(em, "        .globl %s\n", unit->routines[i].name);
+    }
     emit_data(em);
     out(em, "        .text\n");
     for (r = 0; r < unit->nroutines; r++) {
@@ -1275,7 +1401,21 @@ static void emit_unit(emitter *em, const ir_unit *unit)
                 out(em, "%s:\n", rt->name);
             }
             out(em, "%s%s:\n", em->pp, rt->name);
-            out(em, "        ents $%lu:w\n", (unsigned long)demand);
+            if (rt->stack) {
+                /* a stack of its own: ENTM with the array, the stack demand and the
+                 * size of the array, as INIT has them (CP 2.1, probe GEN34); then the
+                 * parameters and the value slot are fetched from where the caller put
+                 * them (probe BE28) */
+                out(em, "        entm %s%s,$%lu:w,$%lu:%s\n", em->dp, rt->stack->name,
+                    (unsigned long)demand, (unsigned long)rt->stack->size,
+                    rt->stack->size <= 32767 ? "h" : "w");
+                if (rt->param_bytes) {
+                    out(em, "        r := b.0\n");
+                    out(em, "        r := r.8\n");
+                    out(em, "        by bmove r.20,b.20,$%lu\n", (unsigned long)rt->param_bytes);
+                }
+            } else
+                out(em, "        ents $%lu:w\n", (unsigned long)demand);
             if (rt->in_slot >= 0)
                 out(em, "        %s =: b.%ld\n", r1(rt->in_size), (long)rt->in_slot);
         }
@@ -1285,7 +1425,7 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         if (rt->is_main)
             out(em, "        call 0xf8000000,$0\n");     /* the end of the program (CP 2.1) */
         else
-            out(em, "        ret\n");                    /* ENDROUTINE (CP 2.2) */
+            leave(em, "ret");                            /* ENDROUTINE (CP 2.2) */
         em->label_base += rt->nlabels;
     }
     em->string_base += unit->nstrings;

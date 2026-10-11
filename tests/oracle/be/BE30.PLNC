@@ -1,0 +1,16 @@
+MODULE be30
+INTEGER ARRAY : stack(0:300)
+INTEGER : dev, ch
+BYTES : nm(0:6)
+PROGRAM : main
+INISTACK stack
+MONITOR_CALL('outbyte', dev, ch)
+MONITOR_CALL('OUTBT', dev, ch)
+MONITOR_CALL('NoSuchCall', dev)
+MONITOR_CALL('OutByt', dev, ch)
+MONITOR_CALL(nm, dev, ch)
+MONITOR_CALL('OutByte')
+MONITOR_CALL(' OutByte', dev, ch)
+MONITOR_CALL('Out-Byte', dev, ch)
+ENDROUTINE
+ENDMODULE

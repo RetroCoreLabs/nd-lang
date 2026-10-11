@@ -941,13 +941,270 @@ static void t_handlers_and_text(void)       /* code-patterns 6.6, 6.7, 1.4 */
     free(as);
 }
 
+/* Records as parameters, in-values and out-values: always the ADDRESS of the record
+ * (code-patterns 3.4, 3.5; probes BE26, BE27). */
+static void t_records_as_parameters(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "TYPE rec = RECORD\n"
+        "  INTEGER : a, b\n"
+        "ENDRECORD\n"
+        "rec : r1, r2\n"
+        "INTEGER : g\n"
+        "ROUTINE VOID,VOID (rec WRITE, INTEGER) : setr(r, v)\n"
+        "  v =: r.b\n"
+        "ENDROUTINE\n"
+        "ROUTINE rec,rec : same\n"
+        "  @.b =: g\n"
+        "  @ RETURN\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID (rec WRITE, rec) : cpy(d, s)\n"
+        "  rec : loc\n"
+        "  s =: d\n"
+        "  setr(loc, 1)\n"
+        "  setr(d, 2)\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "setr(r1, 5)\n"
+        "r1 same =: r2\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* the slot of a record parameter is one word, so v lies at B.30B; a component is
+         * reached through the address in the slot: R := B.24B:S, R.4B:S (3.4 line 18) */
+        "p_SETR:\n"
+        "        ents $28:w\n"
+        "        w1 := b.24\n"
+        "        r := b.20\n"
+        "        w1 =: r.4\n",
+        /* a record in-value: the address from W1 into the value slot; a record
+         * out-value: the address in W1 (3.4 line 23, 3.5 line 25) */
+        "p_SAME:\n"
+        "        ents $24:w\n"
+        "        w1 =: b.20\n"
+        "        r := b.20\n"
+        "        w1 := r.4\n"
+        "        w1 =: d_G\n"
+        "        w1 := b.20\n"
+        "        ret\n",
+        /* record parameter into record parameter: the source through R, the target
+         * through W2 (the operand forms of 3.5 line 38) */
+        "        r := b.24\n"
+        "        w2 := b.20\n"
+        "        by bmove r.0,r2.0,$8\n",
+        /* a record in the frame as a parameter: LADDR (probe BE26) */
+        "        w1 laddr b.28\n"
+        "        w1 =: b.36\n"
+        "        r := b.8\n"
+        "        w move b.36,r.20\n"
+        "        w move $1,r.24\n"
+        "        call p_SETR,$0\n",
+        /* a record parameter passed on: the word in its slot (probe BE26) */
+        "        w move b.20,r.20\n"
+        "        w move $2,r.24\n"
+        "        call p_SETR,$0\n",
+        /* a record of the module: its address as a word constant (3.4 line 34) */
+        "        w1 := $d_R1\n"
+        "        w1 =: b.20\n"
+        "        r := b.8\n"
+        "        w move b.20,r.20\n"
+        "        w move $5,r.24\n"
+        "        call p_SETR,$0\n",
+        /* the record that comes back is copied from the address in W1 (3.5 line 38) */
+        "        w1 := $d_R1\n"
+        "        call p_SAME,$0\n"
+        "        if k ret\n"
+        "        r := r1\n"
+        "        by bmove r.0,d_R2,$8\n"
+    };
+    expect_program("records", src, want, sizeof want / sizeof want[0]);
+}
+
+/* INISTACK in a routine that is not the main program: ENTM, the parameters fetched from
+ * the caller's block, the old top of stack put back before every way out
+ * (code-patterns 2.1; probes GEN34, BE28). */
+static void t_routine_with_its_own_stack(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER ARRAY : stk2(0:200)\n"
+        "ROUTINE VOID,INTEGER (INTEGER) : dbl(p)\n"
+        "  p * 2 RETURN\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,INTEGER (INTEGER) : os(p)\n"
+        "  INISTACK stk2\n"
+        "  dbl(p) RETURN\n"
+        "ENDROUTINE\n"
+        "ROUTINE STANDARD VOID,VOID (INTEGER) : ss(p)\n"
+        "  INISTACK stk2\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        "p_OS:\n"
+        "        entm d_STK2,$28:w,$804:h\n"
+        /* BY BMOVE R.24B:S,B.24B:S,10B: the parameter and the value slot */
+        "        r := b.0\n"
+        "        r := r.8\n"
+        "        by bmove r.20,b.20,$8\n"
+        "        r := b.8\n"
+        "        w move b.20,r.20\n"
+        "        call p_DBL,$0\n"
+        /* in place of IF K RET */
+        "        if -k go M0\n"
+        "        r := b.0\n"
+        "        r := r.8\n"
+        "        tos := r.0\n"
+        "        retk\n"
+        "M0:\n"
+        "        r := b.0\n"
+        "        r := r.8\n"
+        "        tos := r.0\n"
+        "        ret\n",
+        /* STANDARD: the CALL instruction fills the slots, nothing is fetched */
+        "p_SS:\n"
+        "        entm d_STK2,$24:w,$804:h\n"
+        "        r := b.0\n"
+        "        r := r.8\n"
+        "        tos := r.0\n"
+        "        ret\n"
+    };
+    expect_program("own stack", src, want, sizeof want / sizeof want[0]);
+}
+
+/* MONITOR_CALL: a call of #MON_P with every operand as an address, the number first
+ * (probes BE29 to BE32; docs/measurements/backend-2026-10-11.md 1.19). */
+static void t_monitor_call(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : dev, ch, g\n"
+        "INTEGER1 : b1\n"
+        "BYTES : msg(0:9)\n"
+        "INTEGER ARRAY : ia(0:3)\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "MONITOR_CALL(2B, dev, ch)\n"
+        "MONITOR_CALL('OutByte', dev, ch + 1)\n"
+        "MONITOR_CALL('outbyt', 1, b1)\n"
+        "MONITOR_CALL(g, ia(2))\n"
+        "MONITOR_CALL(32B, msg)\n"
+        "MONITOR_CALL('LEAVE')\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* W MOVE 2B,B.x; CALL #MON_P,3B,B.x,dev,ch; IF K RET */
+        "        w move $2,b.20\n"
+        "        call ndlib_MON_P,$3,b.20,d_DEV,d_CH\n"
+        "        if k ret\n",
+        /* a name is the number the MON-CALL-NAMES file gives it; a value that is worked
+         * out goes into a word of the frame */
+        "        w move $2,b.20\n"
+        "        w1 := d_CH\n"
+        "        w1 + $1\n"
+        "        w1 =: b.24\n"
+        "        call ndlib_MON_P,$3,b.20,d_DEV,b.24\n",
+        /* the start of exactly one name is that name; a constant goes into a word; a
+         * data-element of any size is passed as it is */
+        "        w move $2,b.20\n"
+        "        w1 := $1\n"
+        "        w1 =: b.24\n"
+        "        call ndlib_MON_P,$3,b.20,b.24,d_B1\n",
+        /* a number in a data-element: its address; an array element: its address is
+         * worked out and passed IND */
+        "        w2 := $2\n"
+        "        w1 laddr d_IA(r2)\n"
+        "        w1 =: b.20\n"
+        "        call ndlib_MON_P,$2,d_G,ind(b.20)\n",
+        /* an array: its descriptor into three words, each passed IND */
+        "        w move $26,b.20\n"
+        "        by bmove vd_0,b.24,$12\n"
+        "        call ndlib_MON_P,$4,b.20,ind(b.24),ind(b.28),ind(b.32)\n",
+        "vd_0:   .long d_MSG, 0, 9\n",
+        /* no parameters: the number alone */
+        "        w move $0,b.20\n"
+        "        call ndlib_MON_P,$1,b.20\n"
+    };
+    static const char bad[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : dev\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "MONITOR_CALL('Out', dev)\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    char dir[1024];
+    planc_options opt;
+    planc_source *source;
+    planc_result *res;
+    const ir_unit *unit;
+    const planc_diag *d;
+    char *as = NULL;
+    size_t n, i;
+
+    memset(&opt, 0, sizeof opt);
+    snprintf(dir, sizeof dir, "%s/oracle/be", PLANC_TEST_DATA_DIR);
+    opt.include = test_include;
+    opt.include_user = dir;
+
+    source = planc_source_from_buffer("moncall", src, sizeof src - 1);
+    res = planc_analyse(source, &opt);
+    unit = planc_lower(res);
+    CHECK(unit != NULL);
+    if (unit)
+        as = nd500_emit(unit, NULL);
+    for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
+        if (!strstr(as, want[i])) {
+            printf("    these lines are missing:\n%s    got:\n%s\n", want[i], as);
+            ptest_failed_checks++;
+        }
+    free(as);
+    planc_free(res);
+    planc_source_free(source);
+
+    /* the start of several names is no name (probe BE31) */
+    source = planc_source_from_buffer("moncall", bad, sizeof bad - 1);
+    res = planc_analyse(source, &opt);
+    d = planc_diagnostics(res, &n);
+    CHECK_INT(n, 1);
+    if (n == 1) {
+        CHECK_STR(d[0].text, "INVALID MONITOR CALL NAME");
+        CHECK_INT(d[0].line, 6);
+    }
+    planc_free(res);
+    planc_source_free(source);
+
+    /* without the file a name cannot be used, a number can (probe BE29 as first run) */
+    source = planc_source_from_buffer("moncall", src, sizeof src - 1);
+    res = planc_analyse(source, NULL);
+    d = planc_diagnostics(res, &n);
+    CHECK_INT(n, 3);
+    for (i = 0; i < n; i++)
+        CHECK_STR(d[i].text, "THE MON-CALL-NAMES FILE WAS NOT FOUND");
+    if (n == 3) {
+        CHECK_INT(d[0].line, 10);
+        CHECK_INT(d[2].line, 14);
+    }
+    planc_free(res);
+    planc_source_free(source);
+}
+
 /* Whole probes through the real assembler. */
 static void t_probes_assemble(void)
 {
     static const char *const probes[] = {
         "lex/LEX22", "lex/LEX34", "lex/LEX42", "exp/EXP01", "exp/EXP10", "gen/GEN04",
         "be/BE01", "be/BE03", "be/BE05", "be/BE07", "be/BE09", "be/BE10", "be/BE11", "be/BE12",
-        "be/BE13", "be/BE14", "be/BE19", "be/BE20", "be/BE21", "be/BE22", "be/BE23", "be/BE24"
+        "be/BE13", "be/BE14", "be/BE19", "be/BE20", "be/BE21", "be/BE22", "be/BE23", "be/BE24",
+        "be/BE26", "be/BE27", "be/BE28"
     };
     char path[1024], cmd[2400];
     size_t i;
@@ -1022,6 +1279,9 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.sub_arrays_convert_and_standard", t_sub_arrays_convert_and_standard },
     { "be_nd500.local_subroutine_has_its_own_temporaries",
       t_local_subroutine_has_its_own_temporaries },
+    { "be_nd500.records_as_parameters", t_records_as_parameters },
+    { "be_nd500.routine_with_its_own_stack", t_routine_with_its_own_stack },
+    { "be_nd500.monitor_call", t_monitor_call },
     { "be_nd500.probes_assemble_with_nd500_as", t_probes_assemble },
     { NULL, NULL }
 };

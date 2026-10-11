@@ -1,0 +1,63 @@
+MODULE be27a
+EXPORT rsum, rset, rget, asum
+TYPE rec = RECORD
+  INTEGER : a, b
+ENDRECORD
+rec : keep
+ROUTINE VOID,INTEGER (rec, INTEGER) : rsum(r, k)
+  r.a + r.b + k RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, rec WRITE) : rset(v, r)
+  v =: r.a
+  v * 2 =: r.b
+ENDROUTINE
+ROUTINE rec,rec : rget
+  @ =: keep
+  keep.a + 1 =: keep.a
+  keep RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER ARRAY POINTER, INTEGER) : asum(ap, n)
+  INTEGER : i, t
+  0 =: t
+  FOR i IN 1:n DO
+    t + IND(ap)(i) =: t
+  ENDFOR
+  t RETURN
+ENDROUTINE
+ENDMODULE
+MODULE be27
+TYPE rec = RECORD
+  INTEGER : a, b
+ENDRECORD
+IMPORT (ROUTINE VOID,INTEGER (rec, INTEGER) : rsum), (ROUTINE VOID,VOID (INTEGER, rec WRITE) : rset)
+IMPORT (ROUTINE rec,rec : rget), (ROUTINE VOID,INTEGER (INTEGER ARRAY POINTER, INTEGER) : asum)
+INTEGER ARRAY : stack(0:300)
+TYPE two = RECORD
+  INTEGER : n
+  rec : inner
+ENDRECORD
+rec : r1, r2
+two : t1
+two POINTER : tp
+INTEGER ARRAY : ia(1:4) := (1,2,3,4)
+INTEGER : h
+PROGRAM : main
+INISTACK stack
+rset(3, r1)
+OUTPUT(1,'I8',rsum(r1, 100))
+r1 rget =: r2
+OUTPUT(1,'I8',r2.a)
+OUTPUT(1,'I8',r2.b)
+rset(7, t1.inner)
+OUTPUT(1,'I8',rsum(t1.inner, 0))
+ADDR t1 =: tp
+rset(9, tp.inner)
+OUTPUT(1,'I8',rsum(tp.inner, 1))
+tp.inner =: r1
+OUTPUT(1,'I8',r1.b)
+r2 =: tp.inner
+OUTPUT(1,'I8',t1.inner.a)
+asum(ADDR ia, 3) =: h
+OUTPUT(1,'I8',h)
+ENDROUTINE
+ENDMODULE

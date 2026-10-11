@@ -78,6 +78,18 @@ static int eval(fe_node *n, int32_t *v)
         if (!n->sym || !n->sym->std || n->nkids < 1)
             return 0;
         k = n->sym->key;
+        if (strcmp(k, "SIZE") == 0 && n->nkids == 1 && n->kids[0] &&
+            n->kids[0]->kind == N_TYPE && n->kids[0]->type &&
+            n->kids[0]->type->kind != TY_ARRAY) {
+            /* SIZE(type): the bytes one data-element of the type takes, a constant (RM
+             * 4639; probe BE23: 6 for a record type). ND's own SLIB definitions work out
+             * the size of an array with it: "... / Size(INTEGER)". */
+            uint32_t size, align;
+            if (!type_size(n->kids[0]->type, &size, &align))
+                return 0;
+            *v = (int32_t)size;
+            return 1;
+        }
         ka = eval(n->kids[0], &a);
         if (!ka)
             return 0;
