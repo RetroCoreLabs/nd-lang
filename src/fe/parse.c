@@ -31,6 +31,7 @@
 #include "fe_internal.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* ---- parser state ------------------------------------------------------------------ */
@@ -47,6 +48,7 @@ typedef struct {
     scope             *sc;
     fe_type           *in_type;      /* in-value type of the routine being parsed, or NULL */
     int                failed;       /* the statement being parsed already has an error */
+    int32_t            next_const;   /* value of the next CONSTANT written without one */
     fe_type            ty_int, ty_bool, ty_void, ty_err, ty_byte, ty_real, ty_label, ty_string,
                        ty_bytes, ty_any;
 } parser;
@@ -104,6 +106,41 @@ static int accept_kw(parser *p, planc_keyword kw)
     return 1;
 }
 
+/* INLINE, STANDARD, REFERENCE, SPECIAL, SYSTEM and COMMON are not reserved in the real
+ * compiler: a program may name a data-element so and gets no message (probes KW01, KW02,
+ * KW21, KW27, KW29, KW30, DCL30). They are ordinary names that mean something only in
+ * their one place, so they are matched by spelling there. */
+static int accept_word(parser *p, const char *word)
+{
+    if (tk(p)->kind != PLANC_TOK_IDENT || strcmp(tk(p)->text, word) != 0)
+        return 0;
+    next(p);
+    return 1;
+}
+
+/* May this token be the name in a declaration? A name, or one of the predeclared words:
+ * the real compiler lets a program declare its own IF, REAL or TYPE and answers only with
+ * the warning IDENTIFIER ALREADY SPECIFIED/DECLARED (probes DCL31, KW03-KW39). What the
+ * word means in the lines after that is not measured; here it keeps its built-in meaning. */
+static int name_token(parser *p, const planc_token *t)
+{
+    if (t->kind == PLANC_TOK_IDENT)
+        return 1;
+    if (t->kind == PLANC_TOK_KEYWORD) {
+        char buf[120], key[PLANC_IDENT_SIGNIFICANT + 1];
+        size_t n = strlen(t->text);
+        if (n > PLANC_IDENT_SIGNIFICANT)
+            n = PLANC_IDENT_SIGNIFICANT;
+        memcpy(key, t->text, n);
+        key[n] = 0;
+        snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"", key);
+        fe_diag(p->res, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, 1, t, buf);
+        p->res->diags[p->res->ndiags - 1].routine = p->res->routine;
+        return 1;
+    }
+    return 0;
+}
+
 static int accept_op(parser *p, planc_op op)
 {
     if (!is_op(p, op))
@@ -140,7 +177,7 @@ static const char *tok_name(const planc_token *t)
 static void diag_at(parser *p, const planc_token *t, planc_severity sev, planc_diag_id id,
                     const char *text)
 {
-    fe_diag(p->res, sev, id, 1, t->offset, t->length, t->line, t->column, text);
+    fe_diag(p->res, sev, id, 1, t, text);
     p->res->diags[p->res->ndiags - 1].routine = p->res->routine;
 }
 
@@ -369,6 +406,8 @@ static fe_type *parse_type(parser *p);
 static fe_node *parse_statements(parser *p);
 static void     parse_declaration(parser *p, fe_node *parent, fe_type *type, int importing);
 static int      starts_declaration(parser *p);
+static void     separators(parser *p);
+static void     parse_constant(parser *p, fe_node *parent);
 static void     parse_decl_statement(parser *p, fe_node *parent);
 
 /* ---- types ------------------------------------------------------------------------- */
@@ -409,7 +448,12 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
     for (;;) {
         if (accept_kw(p, PLANC_KW_PACKED))
             t->packed = 1;
-        else if (accept_kw(p, PLANC_KW_READ))
+        else if (tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "PACK") == 0) {
+            /* the old spelling, still taken by PLANC-500 G (probe DCL29; RM 14709 says it
+             * will be removed) */
+            next(p);
+            t->packed = 1;
+        } else if (accept_kw(p, PLANC_KW_READ))
             t->access |= ACC_READ;
         else if (accept_kw(p, PLANC_KW_WRITE))
             t->access |= ACC_WRITE;
@@ -422,8 +466,7 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
     if (base && base->kind == TY_RECORD)
         p->sc->syms = base->fields;
     for (;;) {
-        while (tk(p)->kind == PLANC_TOK_EOS || tk(p)->kind == PLANC_TOK_DIRECTIVE)
-            next(p);
+        separators(p);
         if (is_kw(p, PLANC_KW_ENDRECORD) || tk(p)->kind == PLANC_TOK_EOF)
             break;
         if (!starts_type(p)) {
@@ -455,13 +498,13 @@ static fe_type *parse_routine_type(parser *p)
     int n = 0;
 
     for (;;) {
-        if (accept_kw(p, PLANC_KW_INLINE))
+        if (accept_word(p, "INLINE"))
             t->mods |= MOD_INLINE;
-        else if (accept_kw(p, PLANC_KW_STANDARD))
+        else if (accept_word(p, "STANDARD"))
             t->mods |= MOD_STANDARD;
-        else if (accept_kw(p, PLANC_KW_REFERENCE))
+        else if (accept_word(p, "REFERENCE"))
             t->mods |= MOD_REFERENCE;
-        else if (accept_kw(p, PLANC_KW_SPECIAL))
+        else if (accept_word(p, "SPECIAL"))
             t->mods |= MOD_SPECIAL;
         else
             break;
@@ -862,6 +905,16 @@ static fe_node *parse_operand(parser *p)
             break;
         }
         break;
+    case PLANC_TOK_DIRECTIVE:
+        if (t->sub == PLANC_CMD_TARGET_MACHINE) {     /* RM 11180; probe PRE03 */
+            n = node(p, N_INT);
+            n->ivalue = (uint32_t)(p->res->opt.target_machine ? p->res->opt.target_machine
+                                                              : 500);
+            n->type = &p->ty_int;
+            next(p);
+            return n;
+        }
+        break;
     case PLANC_TOK_IDENT: {
         fe_sym *y = lookup(p, t->text);
         if (!y) {
@@ -1026,6 +1079,8 @@ static fe_node *parse_expr(parser *p, int min)
     return left;
 }
 
+#include "directives.inc"
+
 /* ---- declarations ------------------------------------------------------------------ */
 
 /* One routine: the heading has been read up to and including the type. Now
@@ -1067,7 +1122,7 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     }
     if (accept_punct(p, '(')) {
         do {
-            if (tk(p)->kind != PLANC_TOK_IDENT) {
+            if (!name_token(p, tk(p))) {
                 error_syntax(p);
                 break;
             }
@@ -1122,7 +1177,7 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
 
         while (tk(p)->kind == PLANC_TOK_EOS && tk(p)->sub == '\n' && d->tok != p->i)
             next(p);
-        if (name->kind != PLANC_TOK_IDENT) {
+        if (!name_token(p, name)) {
             error_syntax(p);
             return;
         }
@@ -1193,26 +1248,37 @@ static void parse_typedef(parser *p, fe_node *parent)
     add(p, parent, d);
 }
 
-/* CONSTANT name [= lit-expr] { , name [= lit-expr] } (RM 4124; probes DCL01, DCL02) */
+/* CONSTANT name [= lit-expr] { , name [= lit-expr] } (RM 4124). A name without a value
+ * gets the last integer value of the statement plus one, starting at 0; real and boolean
+ * constants in between do not disturb the count (probes DCL01, DCL02). */
 static void parse_constant(parser *p, fe_node *parent)
 {
     next(p);
+    p->next_const = 0;
     do {
         fe_node *d = node(p, N_CONSTDEF);
         const planc_token *name = tk(p);
         fe_type *ty = &p->ty_int;
+        int32_t v = p->next_const;
+        int known = 1;
         if (name->kind != PLANC_TOK_IDENT) {
             error_syntax(p);
             return;
         }
         next(p);
         if (accept_op(p, PLANC_OP_EQ)) {
-            fe_node *v = parse_expr(p, 2);
-            add(p, d, v);
-            if (v && v->type)
-                ty = v->type;
+            fe_node *e = parse_expr(p, 2);
+            add(p, d, e);
+            if (e && e->type)
+                ty = e->type;
+            known = eval(e, &v);
         }
         d->sym = declare(p, name, SY_CONST, ty);
+        d->sym->has_value = known != 0;
+        d->sym->is_bool = known == 2;
+        d->sym->value = v;
+        if (known == 1)
+            p->next_const = (int32_t)((uint32_t)v + 1u);
         add(p, parent, d);
     } while (!p->failed && accept_punct(p, ','));
 }
@@ -1251,8 +1317,8 @@ static void parse_import(parser *p, fe_node *parent)
     fe_node *im = node(p, N_IMPORT);
     next(p);
     add(p, parent, im);
-    if (is_punct(p, '(') && peek1(p)->kind == PLANC_TOK_KEYWORD &&
-        (peek1(p)->sub == PLANC_KW_SYSTEM || peek1(p)->sub == PLANC_KW_COMMON)) {
+    if (is_punct(p, '(') && peek1(p)->kind == PLANC_TOK_IDENT &&
+        (strcmp(peek1(p)->text, "SYSTEM") == 0 || strcmp(peek1(p)->text, "COMMON") == 0)) {
         next(p);
         next(p);
         expect_punct(p, ')');
@@ -1297,7 +1363,7 @@ static void parse_export(parser *p, fe_node *parent)
     fe_node *ex = node(p, N_EXPORT);
     next(p);
     add(p, parent, ex);
-    if (is_punct(p, '(') && peek1(p)->kind == PLANC_TOK_KEYWORD) {
+    if (is_punct(p, '(') && peek1(p)->kind == PLANC_TOK_IDENT && strcmp(peek1(p)->text, "SYSTEM") == 0) {
         next(p);
         next(p);
         expect_punct(p, ')');
@@ -1497,8 +1563,7 @@ static fe_node *parse_statements(parser *p)
 
     for (;;) {
         const planc_token *t;
-        while (tk(p)->kind == PLANC_TOK_EOS || tk(p)->kind == PLANC_TOK_DIRECTIVE)
-            next(p);
+        separators(p);
         p->failed = 0;
         if (ends_block(p))
             break;
@@ -1563,8 +1628,7 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
 {
     for (;;) {
         const planc_token *t;
-        while (tk(p)->kind == PLANC_TOK_EOS || tk(p)->kind == PLANC_TOK_DIRECTIVE)
-            next(p);
+        separators(p);
         p->failed = 0;
         t = tk(p);
         if (t->kind == PLANC_TOK_EOF)

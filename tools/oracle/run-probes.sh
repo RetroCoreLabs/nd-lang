@@ -20,7 +20,7 @@ for src in "$@"; do
     rc=$?
     tr -d '\r' < "$out/compile.log" \
         | awk '/^\*COMPILE /{on=1;next} /^\*EXIT/{on=0} on && NF' \
-        | grep -a -E '^ +[0-9]+(/[^ ]+)? +[*][*][*] |LINES COMPILED' \
+        | grep -a -E '^ +[0-9]+( +[(][0-9]+[)])?(/[^ ]+)? +[*][*][*] |LINES COMPILED' \
         | awk '{print} /LINES COMPILED/{exit}' > "$dir/$name.diag"
     rm -f "$dir/$name.out"
     if [ $rc -eq 0 ] && [ -f "$out/output.txt" ]; then

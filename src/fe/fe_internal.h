@@ -29,6 +29,12 @@ struct planc_result {
     planc_diag         *diags;
     size_t              ndiags, capdiags;
     struct fe_node     *root;
+    const planc_source **files;    /* [0] the source given, [1..] included files (owned) */
+    size_t              nfiles;
+    uint16_t           *diag_file;  /* per diagnostic: the file it is in */
+    void              **kept;       /* token arrays replaced by a $INCLUDE splice; old
+                                       pointers into them stay valid until planc_free */
+    size_t              nkept;
     const char         *routine;   /* name of the routine being parsed, for diagnostics */
 };
 
@@ -49,11 +55,12 @@ char *fe_strndup(planc_result *res, const char *s, size_t n);
 void  fe_push_token(planc_result *res, const planc_token *t);
 /* Puts the tokens in source order. Comment tokens found while a longer token (a string
  * with a comment inside it) was being read are pushed before that token. */
-void  fe_sort_tokens(planc_result *res);
+void  fe_sort_tokens(planc_result *res, size_t from);
 
 void  fe_diag(planc_result *res, planc_severity sev, planc_diag_id id, int from_compiler,
-              uint32_t offset, uint32_t length, uint32_t line, uint32_t column,
-              const char *text);
+              const planc_token *at, const char *text);
+int   fe_add_file(planc_result *res, const planc_source *src);
+void  fe_keep(planc_result *res, void *block);
 
 /* ---- types ---------------------------------------------------------------------------- */
 
@@ -112,6 +119,9 @@ struct fe_sym {
     int         std;         /* SY_ROUTINE: 1 = a standard routine or word operator */
     int         pending;     /* declared with ?: the real declaration has not come yet */
     int         infix_type;  /* SY_ROUTINE: 1 = the parameter is a data type (CONVERT, FORCE) */
+    int         has_value;   /* SY_CONST: the value is known at compile time */
+    int32_t     value;
+    int         is_bool;     /* SY_CONST with has_value: TRUE or FALSE */
 };
 
 /* ---- syntax tree ---------------------------------------------------------------------- */
@@ -138,7 +148,10 @@ struct fe_node {
 };
 
 /* Phases */
-void  fe_lex(planc_result *res);
+/* Lexes one source and appends its tokens (ending with an end-of-file token) to
+ * res->tokens. `file` is its index in res->files, `global_base` the number of lines the
+ * compiler has read before this file's first line. Returns the number of lines read. */
+uint32_t fe_lex(planc_result *res, const planc_source *src, int file, uint32_t global_base);
 void  fe_parse(planc_result *res);
 
 #endif /* FE_INTERNAL_H */

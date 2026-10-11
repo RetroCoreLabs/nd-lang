@@ -6,8 +6,10 @@
  * tools/oracle/run-probes.sh).
  *
  * Two things are compared for every probe:
- *   1. whether the program is in error. The real compiler: any "*** ERROR" line, or no
- *      summary line at all (it never finished). Ours: any diagnostic of severity error.
+ *   1. whether the program is in error. The real compiler: any "*** ERROR" line. Ours: any
+ *      diagnostic of severity error. When the real compiler never finished (no summary
+ *      line: it hung or read past the end of the file, see docs/measurements/) and printed
+ *      no error before that, it gave no verdict, and nothing is compared for that probe.
  *   2. the source line of the first error, when both report one and the real compiler
  *      finished.
  * Message texts and follow-on errors are not compared yet; that needs the checker phase and
@@ -85,14 +87,32 @@ static void check_probe(const char *name)
         return;
     }
     want_line = golden_first_error(diag, &finished);
-    want_error = want_line != 0 || !finished;
+    want_error = want_line != 0;
+    if (!finished && !want_error) {          /* no verdict from the real compiler */
+        free(text);
+        free(diag);
+        return;
+    }
 
     src = planc_source_from_buffer(name, text, text_len);
-    res = planc_analyse(src, NULL);
+    {
+        /* $INCLUDE files of a probe lie beside it */
+        planc_options opt;
+        char dir[1024];
+        char *slash;
+        memset(&opt, 0, sizeof opt);
+        snprintf(dir, sizeof dir, "%s/oracle/%s", PLANC_TEST_DATA_DIR, name);
+        slash = strrchr(dir, '/');
+        if (slash)
+            *slash = 0;
+        opt.include = test_include;
+        opt.include_user = dir;
+        res = planc_analyse(src, &opt);
+    }
     d = planc_diagnostics(res, &ndiag);
     for (i = 0; i < ndiag; i++)
         if (d[i].severity == PLANC_SEV_ERROR) {
-            got_line = (int)d[i].line;
+            got_line = (int)d[i].global_line;
             break;
         }
     if (want_error && !got_line) {

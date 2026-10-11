@@ -128,7 +128,9 @@ static void t_word_operators_are_names(void) /* LEX58: MOD, ABS, IN, AND may be 
 static void t_all_keywords_known(void)      /* RM 3389-3407 */
 {
     int k;
-    CHECK_INT(PLANC_KW_COUNT - 1, 71);
+    /* the manual lists 71; six of them are plain names in the real compiler (probes KW01,
+     * KW02, KW21, KW27, KW29, KW30) and are not keywords here */
+    CHECK_INT(PLANC_KW_COUNT - 1, 65);
     for (k = 1; k < PLANC_KW_COUNT; k++) {
         lexed l = lex(planc_keyword_name((planc_keyword)k));
         CHECK_INT(l.tok[0].kind, PLANC_TOK_KEYWORD);
@@ -423,7 +425,8 @@ static void t_directive_line(void)          /* RM 3384; LEX28 */
 {
     lexed l = lex("  $LIST OFF\na");
     CHECK_STR(shape(&l), "d;i.");
-    CHECK_STR(l.tok[0].text, "LIST OFF");
+    CHECK_STR(l.tok[0].text, "OFF");
+    CHECK_INT(l.tok[0].sub, PLANC_CMD_LIST);
     CHECK_INT(l.tok[0].column, 3);
     done(&l);
 }
@@ -447,7 +450,8 @@ static void t_inline_assembly_line(void)    /* RM 10533 */
 {
     lexed l = lex("$* W1 := 5\n");
     CHECK_STR(shape(&l), "d;.");
-    CHECK_STR(l.tok[0].text, "* W1 := 5");
+    CHECK_STR(l.tok[0].text, "W1 := 5");
+    CHECK_INT(l.tok[0].sub, PLANC_CMD_ASM);
     done(&l);
 }
 

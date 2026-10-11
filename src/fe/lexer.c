@@ -44,7 +44,17 @@ typedef struct {
     planc_result       *res;
     rd_state            st;
     int                 quiet;       /* 1 while peeking: do not record comment tokens */
+    int                 file;        /* index of this source in res->files */
+    uint32_t            gbase;       /* lines the compiler read before this source */
+    int                 stop;        /* 1: no more of this source is read */
 } lexer;
+
+/* Marks a token with the file it is in and the line number the real compiler would print. */
+static void stamp(const lexer *lx, planc_token *t)
+{
+    t->file = (uint16_t)lx->file;
+    t->global_line = lx->gbase + t->line;
+}
 
 /* One source byte without its parity bit. SINTRAN text files have the parity bit set on
  * some systems; the real compiler reads 7-bit and parity text alike (measured: the oracle
@@ -93,6 +103,7 @@ static void take_comment(lexer *lx)
         t.column = col;
         t.text = fe_strndup(lx->res, lx->src->text + start, t.length);
         t.text_len = t.length;
+        stamp(lx, &t);
         fe_push_token(lx->res, &t);
     }
 }
@@ -214,13 +225,13 @@ static int is_run_char(const cchar *ch)
 static const char *const kw_names[PLANC_KW_COUNT] = {
     "",
     "ALIAS", "ARRAY", "ASSERT", "ASSERTFALSE", "BITS", "BOOLEAN", "BYTE", "BYTES", "CASE",
-    "COMMON", "CONSTANT", "DO", "ELSE", "ELSIF", "ENDCASE", "ENDDO", "ENDFOR", "ENDIF",
+    "CONSTANT", "DO", "ELSE", "ELSIF", "ENDCASE", "ENDDO", "ENDFOR", "ENDIF",
     "ENDMODULE", "ENDON", "ENDRECORD", "ENDROUTINE", "ENUMERATION", "ERRCODE", "ERRETURN",
     "EXITFOR", "EXITWHILE", "EXPORT", "FALSE", "FOR", "GO", "IF", "IMPORT", "INCASE",
-    "INLINE", "INTEGER", "INTEGER1", "INTEGER2", "INTEGER4", "LABEL", "MODULE", "NIL", "ON",
+    "INTEGER", "INTEGER1", "INTEGER2", "INTEGER4", "LABEL", "MODULE", "NIL", "ON",
     "OVERFLOW", "PACKED", "POINTER", "POINTERERROR", "PRECISION", "PROGRAM", "RANGE",
-    "RANGEERROR", "READ", "REAL", "REAL8", "RECORD", "REFERENCE", "RETURN", "REVERSE",
-    "ROUTINE", "ROUTINEERROR", "SET", "SPECIAL", "STACKERROR", "STANDARD", "SYSTEM", "THEN",
+    "RANGEERROR", "READ", "REAL", "REAL8", "RECORD", "RETURN", "REVERSE",
+    "ROUTINE", "ROUTINEERROR", "SET", "STACKERROR", "THEN",
     "TRUE", "TYPE", "VOID", "WHILE", "WRITE"
 };
 
@@ -275,6 +286,7 @@ static void start_token(planc_token *t, planc_tok_kind kind, const cchar *first)
 static void finish_token(lexer *lx, planc_token *t)
 {
     t->length = lx->st.pos - t->offset;
+    stamp(lx, t);
     fe_push_token(lx->res, t);
 }
 
@@ -296,10 +308,14 @@ static void illegal_character(lexer *lx, planc_token *t)
     t->length = lx->st.pos - t->offset;
     t->text = fe_strndup(lx->res, lx->src->text + t->offset, t->length);
     t->text_len = t->length;
-    fe_diag(lx->res, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_CHARACTER, 1, t->offset, t->length,
-            t->line, t->column, "ILLEGAL CHARACTER");
+    stamp(lx, t);
+    fe_diag(lx->res, PLANC_SEV_ERROR, PLANC_D_ILLEGAL_CHARACTER, 1, t, "ILLEGAL CHARACTER");
     if (c >= 0)
         take_eol(lx);
+    /* In an included file the real compiler reads no more of that file after this error:
+     * the listing goes straight on with the line after the $INCLUDE (probe PRE04). */
+    if (lx->file != 0)
+        lx->stop = 1;
     fe_push_token(lx->res, t);
 }
 
@@ -310,7 +326,8 @@ static void own_error(lexer *lx, planc_token *t, planc_diag_id id, const char *t
     t->length = lx->st.pos - t->offset;
     t->text = fe_strndup(lx->res, lx->src->text + t->offset, t->length);
     t->text_len = t->length;
-    fe_diag(lx->res, PLANC_SEV_ERROR, id, 0, t->offset, t->length, t->line, t->column, text);
+    stamp(lx, t);
+    fe_diag(lx->res, PLANC_SEV_ERROR, id, 0, t, text);
     fe_push_token(lx->res, t);
 }
 
@@ -531,12 +548,81 @@ static void lex_run(lexer *lx, const cchar *first)
     finish_token(lx, &t);
 }
 
-/* A '$' followed directly by a command name starts a compiler command that runs to the end
- * of the line (RM 3384, RM 11188 "a space must follow it"). Measured: with blanks before it
- * (probe LEX28) and after a statement on the same line (probe LEX59, "1 =: a $LIST OFF").
- * A '$' followed by a blank is not a command: it ends the statement and the rest of the
- * line is compiled (probe LEX43, "1 =: a $ 2 =: b"). '$*' is an inline assembly line
- * (RM 10533). The rest of the line is handed on untouched; the preprocessor reads it. */
+/* The compiler commands and how each is followed: 1 = by PLANC text that is lexed as
+ * usual, 0 = by the rest of its line, taken as it is. */
+static const struct { const char *name; planc_cmd id; int planc_text; } commands[] = {
+    { "IF", PLANC_CMD_IF, 1 },             { "ELSIF", PLANC_CMD_ELSIF, 1 },
+    { "ELSE", PLANC_CMD_ELSE, 1 },         { "ENDIF", PLANC_CMD_ENDIF, 1 },
+    { "THEN", PLANC_CMD_THEN, 1 },         { "CONSTANT", PLANC_CMD_CONSTANT, 1 },
+    { "KILL", PLANC_CMD_KILL, 1 },         { "TARGET-MACHINE", PLANC_CMD_TARGET_MACHINE, 1 },
+    { "DATE", PLANC_CMD_DATE, 1 },         { "EOF", PLANC_CMD_EOF, 1 },
+    { "INCLUDE", PLANC_CMD_INCLUDE, 0 },   { "MACRO", PLANC_CMD_MACRO, 0 },
+    { "ENDMACRO", PLANC_CMD_ENDMACRO, 0 }, { "LIST", PLANC_CMD_LIST, 0 },
+    { "OPTION", PLANC_CMD_OPTION, 0 },     { "EJECT", PLANC_CMD_EJECT, 0 },
+    { "LINE-BIAS", PLANC_CMD_LINE_BIAS, 0 },
+    { "CALL-HIERARCHY", PLANC_CMD_CALL_HIERARCHY, 0 },
+    { "CROSS-REFERENCE", PLANC_CMD_CROSS_REFERENCE, 0 },
+    { "LINKAGE-REFERENCE", PLANC_CMD_LINKAGE_REFERENCE, 0 },
+    { "DEBUG-MODE", PLANC_CMD_DEBUG_MODE, 0 },
+    { "LIBRARY-MODE", PLANC_CMD_LIBRARY_MODE, 0 },
+    { "MODULE-LIBRARY-MODE", PLANC_CMD_MODULE_LIBRARY_MODE, 0 },
+    { "MESSAGE-TO-TERMINAL", PLANC_CMD_MESSAGE_TO_TERMINAL, 0 },
+    { "CPU-EXTENSION", PLANC_CMD_CPU_EXTENSION, 0 },
+    { "REAL-PRECISION", PLANC_CMD_REAL_PRECISION, 0 },
+    { "SEPARATE-DATA", PLANC_CMD_SEPARATE_DATA, 0 },
+    { "ND100-EXTENDED", PLANC_CMD_ND100_EXTENDED, 0 }
+};
+
+/* Does `given` name `full`? Each part between dashes may be cut short on its own
+ * (RM 10555: "$Ta-Ma" is TARGET-MACHINE, probe PRE03; UG 5264). */
+static int names_command(const char *given, size_t n, const char *full)
+{
+    size_t g = 0;
+    for (;;) {
+        size_t part = 0;
+        while (g < n && given[g] != '-' && *full && *full != '-') {
+            if (given[g] != *full)
+                return 0;
+            g++;
+            full++;
+            part++;
+        }
+        if (part == 0)
+            return 0;
+        while (*full && *full != '-')          /* the rest of this part was cut off */
+            full++;
+        if (g == n)
+            return 1;                          /* later parts may be left out too */
+        if (given[g] != '-')
+            return 0;
+        g++;
+        if (*full != '-')
+            return 0;
+        full++;
+    }
+}
+
+/* Finds the command a name stands for. An exact spelling wins; otherwise the name must fit
+ * exactly one command (more than one is the compiler's AMBIGUOUS COMMAND). */
+static int find_command(const char *given, size_t n)
+{
+    int i, found = -1, count = 0;
+    for (i = 0; i < (int)(sizeof commands / sizeof commands[0]); i++) {
+        if (strlen(commands[i].name) == n && memcmp(commands[i].name, given, n) == 0)
+            return i;
+        if (names_command(given, n, commands[i].name)) {
+            found = i;
+            count++;
+        }
+    }
+    return count == 1 ? found : -1;
+}
+
+/* A '$' followed directly by a command name starts a compiler command (RM 3384, RM 11188
+ * "a space must follow it"). Measured: with blanks before it (probe LEX28) and after a
+ * statement on the same line (probe LEX59, "1 =: a $LIST OFF"). A '$' followed by a blank
+ * is not a command: it ends the statement and the rest of the line is compiled (probe
+ * LEX43, "1 =: a $ 2 =: b"). '$*' is an inline assembly line (RM 10533). */
 static int dollar_starts_command(const lexer *lx)
 {
     int c = fold(raw_at(lx, lx->st.pos));
@@ -546,10 +632,43 @@ static int dollar_starts_command(const lexer *lx)
 static void lex_directive(lexer *lx, const cchar *first)
 {
     planc_token t;
-    int c;
-    uint32_t body = lx->st.pos;
+    char name[40];
+    size_t n = 0;
+    int c, cmd;
+    uint32_t body;
 
     start_token(&t, PLANC_TOK_DIRECTIVE, first);
+    if (raw_at(lx, lx->st.pos) == '*') {
+        advance(lx, 1);
+        t.sub = PLANC_CMD_ASM;
+    } else {
+        while ((c = fold(raw_at(lx, lx->st.pos))) >= 0 &&
+               (is_letter(c) || is_digit(c) || c == '-')) {
+            if (n < sizeof name - 1)
+                name[n++] = (char)c;
+            advance(lx, 1);
+        }
+        name[n] = 0;
+        cmd = find_command(name, n);
+        if (cmd >= 0 && commands[cmd].planc_text) {
+            t.sub = commands[cmd].id;
+            t.text = fe_strndup(lx->res, commands[cmd].name, strlen(commands[cmd].name));
+            t.text_len = (uint32_t)strlen(commands[cmd].name);
+            finish_token(lx, &t);
+            /* $EOF ends the reading of this source (RM 10627) */
+            if (t.sub == PLANC_CMD_EOF)
+                lx->stop = 1;
+            return;
+        }
+        t.sub = cmd >= 0 ? (int)commands[cmd].id : PLANC_CMD_UNKNOWN;
+        if (cmd < 0) {                         /* keep the name: the parser reports it */
+            lx->st.column -= (uint32_t)(lx->st.pos - (t.offset + 1));
+            lx->st.pos = t.offset + 1;
+        }
+    }
+    while (is_blank(raw_at(lx, lx->st.pos)))
+        advance(lx, 1);
+    body = lx->st.pos;
     while ((c = raw_at(lx, lx->st.pos)) >= 0 && !is_eol_char(c))
         advance(lx, 1);
     t.text = fe_strndup(lx->res, lx->src->text + body, lx->st.pos - body);
@@ -565,19 +684,36 @@ static void lex_simple(lexer *lx, const cchar *first, planc_tok_kind kind, int s
     finish_token(lx, &t);
 }
 
-void fe_lex(planc_result *res)
+uint32_t fe_lex(planc_result *res, const planc_source *src, int file, uint32_t global_base)
 {
     lexer lxs, *lx = &lxs;
+    size_t first_token = res->ntokens;
+    uint32_t lines;
 
     memset(lx, 0, sizeof *lx);
-    lx->src = res->src;
+    lx->src = src;
     lx->res = res;
+    lx->file = file;
+    lx->gbase = global_base;
     lx->st.line = 1;
     lx->st.column = 1;
 
     for (;;) {
-        cchar ch = rd(lx);
+        cchar ch;
         int c;
+
+        if (lx->stop) {                      /* $EOF, or an error in an included file */
+            planc_token t;
+            memset(&t, 0, sizeof t);
+            t.kind = PLANC_TOK_EOF;
+            t.offset = lx->st.pos;
+            t.line = lx->st.line;
+            t.column = lx->st.column;
+            stamp(lx, &t);
+            fe_push_token(res, &t);
+            break;
+        }
+        ch = rd(lx);
 
         if (ch.kind == C_EOF) {
             lex_simple(lx, &ch, PLANC_TOK_EOF, 0);
@@ -636,5 +772,8 @@ void fe_lex(planc_result *res)
         else
             lex_run(lx, &ch);
     }
-    fe_sort_tokens(res);
+    fe_sort_tokens(res, first_token);
+    /* lines read: the one being read counts unless nothing of it was read yet */
+    lines = lx->st.line - (lx->st.column == 1 ? 1u : 0u);
+    return lines;
 }

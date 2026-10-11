@@ -97,10 +97,74 @@ static void t_corpus_lexes_clean(void)
         free(text);
     }
     fclose(m);
-    CHECK(files >= 20);
+    CHECK(files >= 19);
+}
+
+
+/* The whole front end over the corpus. The $INCLUDE files the programs name are in
+ * tests/corpus/include/. These programs compiled with the real compilers, so every ERROR
+ * here is a defect of ours - or a difference between the compiler versions, which then has
+ * to be named in BUGS.md. Warnings are not counted: the real compilers give some too. */
+static void t_corpus_parses_clean(void)
+{
+    char path[1024], name[512], incdir[1024];
+    FILE *m;
+    int files = 0;
+
+    snprintf(incdir, sizeof incdir, "%s/corpus/include", PLANC_TEST_DATA_DIR);
+    snprintf(path, sizeof path, "%s/corpus/MANIFEST", PLANC_TEST_DATA_DIR);
+    m = fopen(path, "r");
+    CHECK(m != NULL);
+    if (!m)
+        return;
+    while (fgets(name, sizeof name, m)) {
+        char *text;
+        size_t len, ndiag, i, shown = 0, errors = 0;
+        planc_source *src;
+        planc_result *res;
+        const planc_diag *d;
+        planc_options opt;
+
+        name[strcspn(name, "\r\n")] = 0;
+        if (!name[0])
+            continue;
+        snprintf(path, sizeof path, "%s/corpus/%s", PLANC_TEST_DATA_DIR, name);
+        text = test_read_file(path, &len);
+        if (!text) {
+            printf("    cannot read %s\n", name);
+            ptest_failed_checks++;
+            continue;
+        }
+        files++;
+        memset(&opt, 0, sizeof opt);
+        opt.include = test_include;
+        opt.include_user = incdir;
+        opt.target_machine = 100;            /* these programs were written for the ND-100 */
+        src = planc_source_from_buffer(name, text, len);
+        res = planc_analyse(src, &opt);
+        d = planc_diagnostics(res, &ndiag);
+        for (i = 0; i < ndiag; i++) {
+            if (d[i].severity != PLANC_SEV_ERROR)
+                continue;
+            errors++;
+            if (shown++ < 3)
+                printf("    %s: %s:%u:%u: %s\n", name, d[i].file, (unsigned)d[i].line,
+                       (unsigned)d[i].column, d[i].text);
+        }
+        if (errors) {
+            printf("    %s: %u errors\n", name, (unsigned)errors);
+            ptest_failed_checks++;
+        }
+        planc_free(res);
+        planc_source_free(src);
+        free(text);
+    }
+    fclose(m);
+    CHECK(files >= 19);
 }
 
 const ptest_case corpus_cases[] = {
     { "corpus.lexes_clean", t_corpus_lexes_clean },
+    { "corpus.parses_clean", t_corpus_parses_clean },
     { NULL, NULL }
 };

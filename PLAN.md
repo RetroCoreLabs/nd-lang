@@ -1,9 +1,10 @@
 # new-planc - plan
 
-**Next:** the preprocessor (`$INCLUDE`, `$IF`, MACRO) so the corpus can be parsed, then the
-checker (types, access, the warnings). The parser + binder exists (`src/fe/parse.c`) and agrees
-with PLANC-500 G on accept/reject and on the line of the first error for all 111 probes;
-message texts and follow-on errors are not compared yet. Not parsed yet: USING blocks. In parallel: the corpus (phase 1) and `ndlink` step 1
+**Next:** the checker (types, access modes, the warnings such as EXPRESSION DOES NOT STORE A
+VALUE), then message-text comparison with the real compiler. The front end now lexes, parses
+and binds: it agrees with PLANC-500 G on accept/reject and the line of the first error for all
+161 probes, and the 19 real programs of the corpus (23 000 lines plus their include files) parse
+without an error. Not handled yet (each fails loudly): `$MACRO`, USING blocks, `$DATE`. In parallel: the corpus (phase 1) and `ndlink` step 1
 (`docs/ndlink-design.md` section 9). Review gate for each: the oracle harness and the unit tests.
 
 Build and test: `cmake -S . -B build && cmake --build build && ctest --test-dir build`.

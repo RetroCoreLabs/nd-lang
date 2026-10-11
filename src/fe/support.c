@@ -105,15 +105,16 @@ void fe_push_token(planc_result *res, const planc_token *t)
     res->tokens[res->ntokens++] = *t;
 }
 
-/* Insertion sort on the source offset: the list is already in order except for a comment
- * that sits inside a string or after a continuation mark, so this is close to one pass. */
-void fe_sort_tokens(planc_result *res)
+/* Insertion sort on the source offset, from index `from` on: the list is already in order
+ * except for a comment that sits inside a string or after a continuation mark, so this is
+ * close to one pass. */
+void fe_sort_tokens(planc_result *res, size_t from)
 {
     size_t i;
-    for (i = 1; i < res->ntokens; i++) {
+    for (i = from + 1; i < res->ntokens; i++) {
         planc_token t = res->tokens[i];
         size_t j = i;
-        while (j > 0 && res->tokens[j - 1].offset > t.offset) {
+        while (j > from && res->tokens[j - 1].offset > t.offset) {
             res->tokens[j] = res->tokens[j - 1];
             j--;
         }
@@ -122,8 +123,7 @@ void fe_sort_tokens(planc_result *res)
 }
 
 void fe_diag(planc_result *res, planc_severity sev, planc_diag_id id, int from_compiler,
-             uint32_t offset, uint32_t length, uint32_t line, uint32_t column,
-             const char *text)
+             const planc_token *at, const char *text)
 {
     planc_diag *d;
     if (res->ndiags == res->capdiags) {
@@ -134,15 +134,68 @@ void fe_diag(planc_result *res, planc_severity sev, planc_diag_id id, int from_c
     d->severity = sev;
     d->id = id;
     d->from_compiler = from_compiler;
-    d->offset = offset;
-    d->length = length;
-    d->line = line;
-    d->column = column;
+    d->offset = at->offset;
+    d->length = at->length;
+    d->line = at->line;
+    d->column = at->column;
+    d->global_line = at->global_line;
+    d->file = res->files[at->file]->name;
     d->text = fe_strndup(res, text, strlen(text));
     d->routine = NULL;
+    /* where it belongs in the order of the messages: filled in by planc_analyse */
+    res->diag_file = must(realloc(res->diag_file, res->ndiags * sizeof *res->diag_file));
+    res->diag_file[res->ndiags - 1] = at->file;
+}
+
+int fe_add_file(planc_result *res, const planc_source *src)
+{
+    res->files = must(realloc(res->files, (res->nfiles + 1) * sizeof *res->files));
+    res->files[res->nfiles] = src;
+    return (int)res->nfiles++;
+}
+
+void fe_keep(planc_result *res, void *block)
+{
+    res->kept = must(realloc(res->kept, (res->nkept + 1) * sizeof *res->kept));
+    res->kept[res->nkept++] = block;
 }
 
 /* ---- analysis --------------------------------------------------------------------- */
+
+/* The messages are made in two streams - the lexer runs over a whole file before the
+ * parser sees it - and an included file is read in the middle of the file that includes
+ * it. The order the real compiler prints them in is the order of the text it reads, which
+ * is the order of the final token list. So each message gets the index of the first token
+ * at or after its position, and the list is sorted on that (stable). */
+static void order_diagnostics(planc_result *res)
+{
+    size_t *key, i, j;
+    if (res->ndiags < 2)
+        return;
+    key = must(malloc(res->ndiags * sizeof *key));
+    for (i = 0; i < res->ndiags; i++) {
+        key[i] = res->ntokens;
+        for (j = 0; j < res->ntokens; j++)
+            if (res->tokens[j].file == res->diag_file[i] &&
+                res->tokens[j].offset >= res->diags[i].offset) {
+                key[i] = j;
+                break;
+            }
+    }
+    for (i = 1; i < res->ndiags; i++) {
+        planc_diag d = res->diags[i];
+        size_t k = key[i];
+        j = i;
+        while (j > 0 && key[j - 1] > k) {
+            res->diags[j] = res->diags[j - 1];
+            key[j] = key[j - 1];
+            j--;
+        }
+        res->diags[j] = d;
+        key[j] = k;
+    }
+    free(key);
+}
 
 planc_result *planc_analyse(const planc_source *src, const planc_options *opt)
 {
@@ -150,24 +203,11 @@ planc_result *planc_analyse(const planc_source *src, const planc_options *opt)
     res->src = src;
     if (opt)
         res->opt = *opt;
-    fe_lex(res);
+    fe_add_file(res, src);
+    fe_lex(res, src, 0, 0);
     if (!res->opt.lexer_only)
         fe_parse(res);
-    /* The lexer ran over the whole file before the parser started, so its messages are
-     * ahead of the parser's. Put all of them in source order (stable: messages at the same
-     * place keep the order they were made in). */
-    {
-        size_t i;
-        for (i = 1; i < res->ndiags; i++) {
-            planc_diag d = res->diags[i];
-            size_t j = i;
-            while (j > 0 && res->diags[j - 1].offset > d.offset) {
-                res->diags[j] = res->diags[j - 1];
-                j--;
-            }
-            res->diags[j] = d;
-        }
-    }
+    order_diagnostics(res);
     return res;
 }
 
@@ -188,12 +228,20 @@ const planc_diag *planc_diagnostics(const planc_result *res, size_t *count)
 void planc_free(planc_result *res)
 {
     fe_block *b, *next;
+    size_t i;
     if (!res)
         return;
     for (b = res->blocks; b; b = next) {
         next = b->next;
         free(b);
     }
+    for (i = 1; i < res->nfiles; i++)          /* 0 is the caller's source */
+        planc_source_free((planc_source *)res->files[i]);
+    for (i = 0; i < res->nkept; i++)
+        free(res->kept[i]);
+    free(res->files);
+    free(res->kept);
+    free(res->diag_file);
     free(res->tokens);
     free(res->diags);
     free(res);

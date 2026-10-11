@@ -1,0 +1,4 @@
+INTEGER : ok1
+INTEGER : bad_
+INTEGER : ok2
+$EOF

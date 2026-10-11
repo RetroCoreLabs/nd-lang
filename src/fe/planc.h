@@ -46,7 +46,11 @@ typedef enum {
     PLANC_TOK_STRING,     /* text = the value (doubling resolved), text_len its length    */
     PLANC_TOK_OP,         /* sub = planc_op; text = the run of punctuation as written     */
     PLANC_TOK_PUNCT,      /* sub = one of ( ) , . " @                                     */
-    PLANC_TOK_DIRECTIVE,  /* a '$' compiler command line; text = the line after the '$'   */
+    PLANC_TOK_DIRECTIVE,  /* a '$' compiler command; sub = planc_cmd. For the commands that
+                             take the rest of their line (LIST, INCLUDE, $* ...) text is
+                             that rest; for the ones that are followed by PLANC text
+                             (IF, CONSTANT, TARGET-MACHINE ...) text is the command name
+                             and the following tokens are lexed as usual                  */
     PLANC_TOK_COMMENT,    /* '%' to end of line. Kept for the editor; the parser skips it */
     PLANC_TOK_ERROR       /* text = the offending source text; a diagnostic was recorded  */
 } planc_tok_kind;
@@ -55,19 +59,19 @@ typedef enum {
 typedef enum {
     PLANC_KW_NONE = 0,
     PLANC_KW_ALIAS, PLANC_KW_ARRAY, PLANC_KW_ASSERT, PLANC_KW_ASSERTFALSE, PLANC_KW_BITS,
-    PLANC_KW_BOOLEAN, PLANC_KW_BYTE, PLANC_KW_BYTES, PLANC_KW_CASE, PLANC_KW_COMMON,
+    PLANC_KW_BOOLEAN, PLANC_KW_BYTE, PLANC_KW_BYTES, PLANC_KW_CASE,
     PLANC_KW_CONSTANT, PLANC_KW_DO, PLANC_KW_ELSE, PLANC_KW_ELSIF, PLANC_KW_ENDCASE,
     PLANC_KW_ENDDO, PLANC_KW_ENDFOR, PLANC_KW_ENDIF, PLANC_KW_ENDMODULE, PLANC_KW_ENDON,
     PLANC_KW_ENDRECORD, PLANC_KW_ENDROUTINE, PLANC_KW_ENUMERATION, PLANC_KW_ERRCODE,
     PLANC_KW_ERRETURN, PLANC_KW_EXITFOR, PLANC_KW_EXITWHILE, PLANC_KW_EXPORT, PLANC_KW_FALSE,
-    PLANC_KW_FOR, PLANC_KW_GO, PLANC_KW_IF, PLANC_KW_IMPORT, PLANC_KW_INCASE, PLANC_KW_INLINE,
+    PLANC_KW_FOR, PLANC_KW_GO, PLANC_KW_IF, PLANC_KW_IMPORT, PLANC_KW_INCASE,
     PLANC_KW_INTEGER, PLANC_KW_INTEGER1, PLANC_KW_INTEGER2, PLANC_KW_INTEGER4, PLANC_KW_LABEL,
     PLANC_KW_MODULE, PLANC_KW_NIL, PLANC_KW_ON, PLANC_KW_OVERFLOW, PLANC_KW_PACKED,
     PLANC_KW_POINTER, PLANC_KW_POINTERERROR, PLANC_KW_PRECISION, PLANC_KW_PROGRAM,
     PLANC_KW_RANGE, PLANC_KW_RANGEERROR, PLANC_KW_READ, PLANC_KW_REAL, PLANC_KW_REAL8,
-    PLANC_KW_RECORD, PLANC_KW_REFERENCE, PLANC_KW_RETURN, PLANC_KW_REVERSE, PLANC_KW_ROUTINE,
-    PLANC_KW_ROUTINEERROR, PLANC_KW_SET, PLANC_KW_SPECIAL, PLANC_KW_STACKERROR,
-    PLANC_KW_STANDARD, PLANC_KW_SYSTEM, PLANC_KW_THEN, PLANC_KW_TRUE, PLANC_KW_TYPE,
+    PLANC_KW_RECORD, PLANC_KW_RETURN, PLANC_KW_REVERSE, PLANC_KW_ROUTINE,
+    PLANC_KW_ROUTINEERROR, PLANC_KW_SET, PLANC_KW_STACKERROR,
+    PLANC_KW_THEN, PLANC_KW_TRUE, PLANC_KW_TYPE,
     PLANC_KW_VOID, PLANC_KW_WHILE, PLANC_KW_WRITE,
     PLANC_KW_COUNT
 } planc_keyword;
@@ -102,6 +106,26 @@ typedef enum {
     PLANC_OP_COUNT
 } planc_op;
 
+/* Compiler commands. In a source file they are written with a '$' in front (RM 10557).
+ * The set is what PLANC-500 G lists with HELP plus the source-only commands of RM App. A.
+ * A name may be cut short, each part between dashes on its own (RM 10555). */
+typedef enum {
+    PLANC_CMD_UNKNOWN = 0,
+    PLANC_CMD_ASM,              /* $*  inline assembly, text = the rest of the line */
+    /* followed by PLANC text */
+    PLANC_CMD_IF, PLANC_CMD_ELSIF, PLANC_CMD_ELSE, PLANC_CMD_ENDIF, PLANC_CMD_THEN,
+    PLANC_CMD_CONSTANT, PLANC_CMD_KILL, PLANC_CMD_TARGET_MACHINE, PLANC_CMD_DATE,
+    PLANC_CMD_EOF,
+    /* take the rest of their line */
+    PLANC_CMD_INCLUDE, PLANC_CMD_MACRO, PLANC_CMD_ENDMACRO, PLANC_CMD_LIST, PLANC_CMD_OPTION,
+    PLANC_CMD_EJECT, PLANC_CMD_LINE_BIAS, PLANC_CMD_CALL_HIERARCHY,
+    PLANC_CMD_CROSS_REFERENCE, PLANC_CMD_LINKAGE_REFERENCE, PLANC_CMD_DEBUG_MODE,
+    PLANC_CMD_LIBRARY_MODE, PLANC_CMD_MODULE_LIBRARY_MODE, PLANC_CMD_MESSAGE_TO_TERMINAL,
+    PLANC_CMD_CPU_EXTENSION, PLANC_CMD_REAL_PRECISION, PLANC_CMD_SEPARATE_DATA,
+    PLANC_CMD_ND100_EXTENDED,
+    PLANC_CMD_COUNT
+} planc_cmd;
+
 /* Only this many characters of an identifier count (RM 3801; measured, probe LEX06). */
 #define PLANC_IDENT_SIGNIFICANT 10
 
@@ -110,11 +134,14 @@ typedef struct {
     int            sub;       /* see planc_tok_kind */
     uint32_t       offset;    /* byte offset of the first character in the source */
     uint32_t       length;    /* bytes of source covered */
-    uint32_t       line;      /* 1-based */
+    uint32_t       line;      /* 1-based, in its own file */
     uint32_t       column;    /* 1-based, in bytes */
     const char    *text;      /* see planc_tok_kind; NUL-terminated, may contain NULs for strings */
     uint32_t       text_len;
     uint32_t       ivalue;
+    uint32_t       global_line; /* the line number the real compiler prints: it counts every
+                                  line read, through all $INCLUDE files (probe PRE02)     */
+    uint16_t       file;      /* 0 = the source given to planc_analyse, 1.. = included files */
 } planc_token;
 
 /* ---- diagnostics ------------------------------------------------------------------- */
@@ -136,7 +163,10 @@ typedef enum {
     /* Ours: situations where the real compiler prints nothing useful. */
     PLANC_D_UNTERMINATED_STRING = 1000, /* the real compiler silently eats the rest of the file */
     PLANC_D_CONTROL_CHARACTER,          /* a control character we have no measurement for */
-    PLANC_D_CHAR_LITERAL_AT_LINE_END    /* '#' as last character of a line: not measured */
+    PLANC_D_CHAR_LITERAL_AT_LINE_END,   /* '#' as last character of a line: not measured */
+    PLANC_D_INCLUDE_NOT_FOUND,          /* PLANC-500 stops with a SINTRAN error (probe PRE05) */
+    PLANC_D_NOT_SUPPORTED_YET           /* a part of the language this front end does not
+                                           handle yet; never silently accepted            */
 } planc_diag_id;
 
 typedef struct {
@@ -146,6 +176,8 @@ typedef struct {
                                       oracle harness's diagnostics.txt                    */
     uint32_t       offset, length, line, column;
     const char    *text;
+    uint32_t       global_line;   /* as planc_token.global_line */
+    const char    *file;          /* name of the source the position is in */
     const char    *routine;       /* the routine the line is in, or NULL: the real compiler
                                       prints "<line>/<ROUTINE>" in front of its messages  */
 } planc_diag;
@@ -157,6 +189,13 @@ typedef struct planc_result planc_result;
 typedef struct {
     int keep_comments;   /* 1: PLANC_TOK_COMMENT tokens are put in the token list */
     int lexer_only;      /* 1: stop after the lexer (tokens for colouring, lexer tests) */
+    int target_machine;  /* what $TARGET-MACHINE gives: 100, 500 or 68000; 0 means 500 */
+    /* Called for $INCLUDE with the file name as written (for example "(TCP-IP)SLIB:IMPT"
+     * or "SCREEN"; the default file type is SYMB, RM 10695). Returns a source made with
+     * planc_source_from_buffer, which the library then owns, or NULL if there is no such
+     * file. May be NULL: every $INCLUDE is then an error. */
+    planc_source *(*include)(void *user, const char *name);
+    void *include_user;
 } planc_options;
 
 /* Runs every phase that exists so far on the source. Today: reader, lexer, parser + binder.

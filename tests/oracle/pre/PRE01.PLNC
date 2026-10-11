@@ -1,0 +1,16 @@
+$CONSTANT dbg=1
+MODULE pre01
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+PROGRAM : main
+INISTACK stack
+$IF dbg = 1 $THEN
+1 =: a
+$ELSE
+2 =: a
+3 =: a
+$ENDIF
+OUTPUT(1,'I8',a)
+9B =: a
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,19 @@
+MODULE pre06
+INTEGER ARRAY : stack(0:300)
+INTEGER : a
+CONSTANT lvl = 2
+PROGRAM : main
+INISTACK stack
+$IF lvl = 1 $THEN
+1 =: a
+$ELSIF lvl = 2 $THEN
+2 =: a
+$IF lvl > 1 AND NOT (lvl = 3) $THEN
+OUTPUT(1,'I8',22)
+$ENDIF
+$ELSE
+3 =: a
+$ENDIF
+OUTPUT(1,'I8',a)
+ENDROUTINE
+ENDMODULE
