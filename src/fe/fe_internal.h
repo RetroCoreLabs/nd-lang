@@ -133,6 +133,7 @@ struct fe_sym {
      * data-element without bounds. `placed` is 0 when the size is not known at compile time. */
     uint32_t    offset, size, count;
     int         placed;
+    int         formal;      /* SY_VAR: a formal parameter of a routine */
 };
 
 /* ---- syntax tree ---------------------------------------------------------------------- */

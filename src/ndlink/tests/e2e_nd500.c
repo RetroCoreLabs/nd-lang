@@ -56,7 +56,7 @@
 static const char *const programs[] = {
     "be/BE01", "be/BE02", "be/BE03", "be/BE04", "be/BE05", "be/BE06", "be/BE07", "be/BE08",
     "be/BE09", "be/BE10", "be/BE11", "be/BE12", "be/BE13", "be/BE14", "be/BE15", "be/BE16",
-    "be/BE17", "be/BE18",
+    "be/BE17", "be/BE18", "be/BE19", "be/BE20", "be/BE21", "be/BE22", "be/BE23", "be/BE24",
     "dcl/DCL01", "dcl/DCL02", "dcl/DCL04", "dcl/DCL07", "dcl/DCL10", "dcl/DCL13", "dcl/DCL15",
     "dcl/DCL17", "dcl/DCL18", "dcl/DCL19", "dcl/DCL30",
     "exp/EXP01", "exp/EXP02", "exp/EXP03", "exp/EXP04", "exp/EXP06", "exp/EXP08", "exp/EXP09",

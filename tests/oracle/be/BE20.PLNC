@@ -1,0 +1,55 @@
+MODULE be20
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY POINTER : ap, ap2
+INTEGER1 ARRAY POINTER : bp
+INTEGER ARRAY : ia(1:5) := (10,20,30,40,50)
+INTEGER1 ARRAY : ba(0:3) := (1,2,3,4)
+INTEGER : x, i
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER ARRAY) : sum(a)
+  INTEGER : t, k
+  0 =: t
+  FOR k IN a DO
+    t + a(k) =: t
+  ENDFOR
+  t RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER ARRAY POINTER) : first(q)
+  IND(q)(MININDEX(IND(q),1)) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ADDR ia =: ap
+p(IND(ap)(2))
+7 =: IND(ap)(3)
+p(ia(3))
+3 =: i
+p(IND(ap)(i))
+IND(ap)(i) + 1 =: IND(ap)(i+1)
+p(ia(4))
+p(MININDEX(IND(ap),1))
+p(MAXINDEX(IND(ap),1))
+ap =: ap2
+p(IND(ap2)(5))
+p(sum(IND(ap)))
+p(first(ap))
+ADDR ba =: bp
+p(IND(bp)(3))
+-5 =: IND(bp)(0)
+p(ba(0))
+NEW INTEGER ARRAY (2:4) =: ap
+FOR i IN 2:4 DO
+  i * i =: IND(ap)(i)
+ENDFOR
+p(IND(ap)(2))
+p(IND(ap)(4))
+p(MININDEX(IND(ap),1))
+p(MAXINDEX(IND(ap),1))
+p(sum(IND(ap)))
+IF ap = NIL THEN p(1) ELSE p(0) ENDIF
+NIL =: ap
+IF ap = NIL THEN p(1) ELSE p(0) ENDIF
+ENDROUTINE
+ENDMODULE

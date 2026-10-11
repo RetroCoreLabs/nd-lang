@@ -19,11 +19,14 @@
  * leaves a construct out silently:
  *   data      module-level and routine-level data-elements of the integer types (INTEGER,
  *             INTEGER1, INTEGER2, INTEGER4, INTEGER RANGE, BYTE), BOOLEAN and enumerations;
- *             arrays of those in one and two dimensions; BYTES; records of those
+ *             arrays of those in one and two dimensions; BYTES; records of those;
+ *             pointers (to data, to routines, to arrays); sets
  *   code      the main program with INISTACK and ordinary routines (parameters, in-value,
  *             out-value, RETURN, ERRETURN, WRITE and READ WRITE parameters, routines inside
  *             routines); stores; the integer and Boolean operators; relations; IF; DO /
- *             WHILE; FOR; CASE; GO; OUTPUT of integers, Booleans and text
+ *             WHILE; FOR; CASE; GO; OUTPUT of integers, Booleans and text; ADDR, IND, NEW,
+ *             DISPOSE, calls through routine pointers, the linked-list operators; the
+ *             set operators, IN, INSERT and REMOVE
  */
 #ifndef PLANC_IR_H
 #define PLANC_IR_H
@@ -95,13 +98,29 @@ typedef enum {
     IRX_AT,         /* the storage `value` bytes after the address a gives (a 4-byte
                        value): a component of a record that is reached through its
                        address - a record parameter or in-value (CP 3.4)             */
-    IRX_DESC,       /* value = offset from the frame base of a 12-byte array descriptor:
-                       an array or BYTES parameter (CP 3.4). Only inside IRX_ELEM and as
-                       an argument. */
+    IRX_BIT,        /* one bit: a = IRX_VAR or IRX_LOCAL, the storage the row of bits
+                       starts at; b = the number of the bit, a 4-byte value. Bit 0 is
+                       the top bit of the first byte (CP 1.2: a set is a row of bits,
+                       the first member in the top bit; ND5: the data type BI). Read as
+                       a value it is a BOOLEAN - "member IN set" (CP 9.2: BI TEST
+                       set(Wn)). IRX_STORE of the constant 1 or 0 into it is "member
+                       INSERT set" / "member REMOVE set" (CP 9.2: BI SET1, BI STZ);
+                       nothing else is stored into a bit. */
+    IRX_DESC,       /* a 12-byte array descriptor - the address for index 0, the lowest and
+                       the highest index (CP 1.5). var = NULL: it lies in the frame, value
+                       = its offset from the frame base - an array or BYTES parameter
+                       (CP 3.4), or an array pointer that is a local or a parameter. var
+                       set: it lies in the data of the module, `value` bytes into var - an
+                       array pointer data-element (CP 7.4, probe BE20). Only inside
+                       IRX_ELEM and as an argument. */
 
     /* values */
     IRX_WIDEN,      /* a, a narrower value, in `size` bytes: by sign, or with zeros if
                        a->nonneg                                                     */
+    IRX_NARROW,     /* a, a wider value: its low `size` bytes, as a value of that size -
+                       "w CONVERT INTEGER1" (R-094; probe BE23: W2 := w, BY2 =: b1 gives
+                       44 for 300). `nonneg`: the type it is cut down to is never
+                       negative                                                      */
     IRX_NEG,        /* a                                                            */
     IRX_ABS,        /* a (RM: ABS)                                                  */
     IRX_INV,        /* NOT on an integer: every bit turned (CP 4.2)                 */
@@ -129,11 +148,37 @@ typedef enum {
     IRX_INCR, IRX_DECR, /* "++ place", "-- place": b = the place; the value is the new
                        content (CP 4.2)                                             */
     IRX_CALL,       /* callee, a = the in-value or NULL, args/nargs. The value is the
-                       out-value. The call has two exits (docs/ir.md section 6): after
+                       out-value. b = NULL: the routine `callee` is called. b = a 4-byte
+                       place that holds the entry address: the call goes through that
+                       routine pointer, "IND(rp)(args)" (CP 3.5: CALLG), and `callee`
+                       only says how the heading of the pointer's routine type is laid
+                       out (in_size, out_size; it has no name and no body). The call has two exits (docs/ir.md section 6): after
                        an error exit the caller leaves through its own error exit, or
                        runs its handler if one is in force                           */
     IRX_ADDR,       /* a = a place: its address, a 4-byte value (ADDR, CP 7.2)        */
-    IRX_NEW,        /* NEW: `value` bytes of fresh storage; the value is its address.
+    IRX_ADDR_RTN,   /* callee: the entry address of a routine, a 4-byte value - "ADDR
+                       routine" (CP 3.5, probe GEN29 line 35)                         */
+    IRX_DISPOSE,    /* a = a pointer value: DISPOSE pointer - the storage it points at,
+                       which NEW ... IN array made, is given back (RM 5908-5916). A call
+                       of the library with two exits, like IRX_CALL (handler,
+                       leave_slot). Probe BE19: W1 := pointer, CALL #DISPOSE.          */
+    IRX_LIST_INSERT, IRX_LIST_APPEND, IRX_LIST_REMOVE,
+                    /* "record-pointer INSERT head:link" and APPEND, REMOVE (RM
+                       5986-6073). a = the record pointer, a 4-byte value; b = the
+                       ADDRESS of the pointer data-element that heads the list, a 4-byte
+                       value; value = the offset of the link component in the record.
+                       INSERT: nothing if a is NIL; else a.link := head, head := a.
+                       APPEND, REMOVE: calls of the library with two exits (handler,
+                       leave_slot); REMOVE of a record that is not in the list leaves
+                       through the error exit. All measured in probe BE19. Only as a
+                       statement.                                                      */
+    IRX_COPY,       /* value bytes are copied from the place a to the place b: an array
+                       pointer stored into another (12 bytes, probe BE20 "ap =: ap2"), a
+                       record into a record (CP 7.2 line 23: BY BMOVE). Only as a
+                       statement.                                                      */
+    IRX_NEW,        /* NEW: `value` bytes of fresh storage - or, when b is given, as many
+                       bytes as the 4-byte value b says (NEW of an array type with index
+                       sets, CP 7.4 line 21); the value is its address.
                        a = NULL: the storage comes from the stack (CP 7.4: #DEMAND);
                        a = an array argument: it is taken IN that array (#NEW). A call
                        with two exits, like IRX_CALL (handler, leave_slot).           */
@@ -143,9 +188,16 @@ typedef enum {
                        8334-8362: string move). Only as a statement. */
     IRX_ADDR_STR,   /* value = index into ir_unit.strings: a string literal as an array
                        argument (its descriptor). Only as an argument.               */
-    IRX_ADDR_ARR    /* a = IRX_VAR or IRX_LOCAL (address for index 0), lo, hi: an array
+    IRX_ADDR_ARR,   /* a = IRX_VAR or IRX_LOCAL (address for index 0), lo, hi: an array
                        data-element as an array argument - the back end makes or builds
                        the descriptor (CP 1.5, 3.4). Only as an argument.            */
+    IRX_SUB_ARR     /* a part of an array, "name(lo:hi)", as an array argument (RM 5003).
+                       a = IRX_VAR or IRX_LOCAL (address for index 0 of the WHOLE array)
+                       or IRX_DESC (the array is itself reached through a descriptor);
+                       b = lo, c = hi, 4-byte values. Its descriptor is the same address
+                       for index 0 with the new bounds: the elements keep their numbers
+                       (probe BE23: "sum(ia(2:4))" sees MININDEX 2, MAXINDEX 4). Only as
+                       an argument of a call or as the text of OUTPUT.               */
 } ir_expr_kind;
 
 typedef enum { IRC_EQ, IRC_NE, IRC_GT, IRC_LT, IRC_GE, IRC_LE } ir_cmp;
@@ -156,7 +208,12 @@ typedef enum {
     IRA_WRITE,      /* WRITE: nothing before the call; the slot is copied back into the
                        place after a normal return                                    */
     IRA_READWRITE,  /* READ WRITE: stored before, copied back after                   */
-    IRA_DESC        /* an array or BYTES: its 12-byte descriptor is put in the slot   */
+    IRA_DESC,       /* an array or BYTES: its 12-byte descriptor is put in the slot   */
+    IRA_REF         /* a parameter of a STANDARD routine: nothing is stored - the
+                       ADDRESS of the argument stands in the CALL instruction itself,
+                       "CALL routine,2B,B.24B:S,g" (CP 3.5, probe GEN34). e is a place
+                       of the parameter's size (IRX_VAR, IRX_LOCAL), or a value: the
+                       back end puts a value into a temporary first and passes that  */
 } ir_arg_mode;
 
 typedef struct {
@@ -176,6 +233,7 @@ struct ir_expr {
     int32_t      lo, hi;        /* IRX_ADDR_ARR: the bounds of the first dimension */
     ir_var      *var;
     ir_expr     *a, *b;
+    ir_expr     *c;             /* IRX_SUB_ARR: the highest index */
     ir_cmp       cmp;           /* IRX_REL */
     ir_routine  *callee;        /* IRX_CALL */
     ir_arg      *args;
@@ -215,7 +273,9 @@ typedef enum {
                         <= the limit jump to label (ND5 7452-7460: LOOPI)              */
     IRS_LOOP_DOWN,   /* e = a place, e2 = the limit: take 1 from the place; if it is now
                         >= the limit jump to label (ND5 7534-7542: LOOPD)              */
-    IRS_RETURN,      /* e = the out-value or NULL: leave through the normal exit (CP 2.2) */
+    IRS_RETURN,      /* e = the out-value or NULL: leave through the normal exit (CP 2.2).
+                        In the main program: the program ends, as at its ENDROUTINE
+                        (probe BE23: CALL 37'0B,0B)                                    */
     IRS_ERRETURN,    /* e = the error value: leave through the error exit (CP 2.2)     */
     IRS_SUB_ENTRY,   /* label = where it starts, slot = frame offset for the return
                         address. Control never runs into it from above: the front end
@@ -271,6 +331,10 @@ struct ir_routine {
                                    (CP 1.6: a DEF group in the real compiler's object) */
     int         external;       /* declared in IMPORT: no body here, another module
                                    exports it under `name` (CP 1.6: a REF group) */
+    int         standard;       /* ROUTINE STANDARD (CP 3.5, probe GEN34): every argument
+                                   is passed as an address in the CALL instruction
+                                   (IRA_REF), each parameter slot of the frame holds
+                                   that address, and no IF K RET follows the call */
 };
 
 /* One module. A source file with several modules gives a chain of units (CP 1.6: the

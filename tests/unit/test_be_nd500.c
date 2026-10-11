@@ -580,6 +580,292 @@ static void t_modules(void)
     free(as);
 }
 
+/* A whole program: every piece of text in `want` must stand in what the back end writes. */
+static void expect_program(const char *name, const char *src, const char *const *want,
+                           size_t nwant)
+{
+    char *as = compile(name, src, strlen(src), 1);
+    size_t i;
+    for (i = 0; as && i < nwant; i++)
+        if (!strstr(as, want[i])) {
+            printf("    %s: these lines are missing:\n%s    got:\n%s\n", name, want[i], as);
+            ptest_failed_checks++;
+            break;
+        }
+    free(as);
+}
+
+/* The rest of pointers, as measured in probes BE19 and BE20 (and code-patterns 3.5, 7.4):
+ * list operators, DISPOSE, FOR over a linked list, routine pointers, array pointers. */
+static void t_pointers_lists_and_array_pointers(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "TYPE node = RECORD\n"
+        "  INTEGER : num\n"
+        "  node POINTER : link\n"
+        "ENDRECORD\n"
+        "TYPE rtype = ROUTINE VOID,VOID (INTEGER)\n"
+        "node POINTER : head, cur, q\n"
+        "rtype POINTER : rp\n"
+        "INTEGER ARRAY POINTER : ap, ap2\n"
+        "INTEGER ARRAY : ia(1:5)\n"
+        "INTEGER : x\n"
+        "ROUTINE VOID,VOID (INTEGER) : p(v)\n"
+        "  v =: x\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "q INSERT head:link\n"
+        "q APPEND head:link\n"
+        "q REMOVE head:link\n"
+        "DISPOSE q\n"
+        "FOR cur IN head:link DO\n"
+        "  cur.num =: x\n"
+        "ENDFOR\n"
+        "ADDR p =: rp\n"
+        "IND(rp)(42)\n"
+        "ADDR ia =: ap\n"
+        "ap =: ap2\n"
+        "IND(ap)(2) =: x\n"
+        "MAXINDEX(IND(ap),1) =: x\n"
+        "NEW INTEGER ARRAY (2:4) =: ap\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* INSERT: nothing for NIL; record.link := head, head := record */
+        "        w1 := $d_HEAD\n"
+        "        w1 =: b.32\n"
+        "        w1 := d_Q\n"
+        "        w2 := b.32\n"
+        "        w test r1\n"
+        "        if = go M0\n"
+        "        w move r2.0,r1.4\n"
+        "        w1 =: r2.0\n"
+        "M0:\n",
+        /* APPEND and REMOVE: the library, with the link offset in W3 */
+        "        w2 := b.32\n"
+        "        w3 := $4\n"
+        "        clrk\n"
+        "        call ndlib_APPD,$0\n"
+        "        if k ret\n",
+        "        w3 := $4\n"
+        "        clrk\n"
+        "        call ndlib_REMV,$0\n"
+        "        if k ret\n",
+        "        w1 := d_Q\n"
+        "        call ndlib_DISPOSE,$0\n"
+        "        if k ret\n",
+        /* FOR over the list: until the pointer is NIL */
+        "        w1 := d_HEAD\n"
+        "        w1 =: d_CUR\n"
+        "        w comp2 d_CUR,$0\n"
+        "        if = go L3\n"
+        "L2:\n",
+        "        r := d_CUR\n"
+        "        w1 := r.4\n"
+        "        w1 =: d_CUR\n"
+        "        w comp2 d_CUR,$0\n"
+        "        if >< go L2\n"
+        "L3:\n",
+        /* a routine pointer */
+        "        w1 := $p_P\n"
+        "        w1 =: d_RP\n"
+        "        r := b.8\n"
+        "        w move $42,r.20\n"
+        "        callg d_RP,$0\n"
+        "        if k ret\n",
+        /* an array pointer is a descriptor: address for index 0, low, high */
+        "        w1 := $d_IA-4\n"
+        "        w1 =: d_AP\n"
+        "        w1 := $1\n"
+        "        w1 =: d_AP+4\n"
+        "        w1 := $5\n"
+        "        w1 =: d_AP+8\n"
+        "        by bmove d_AP,d_AP2,$12\n"
+        "        w2 := $2\n"
+        "        w move d_AP,b.32\n"
+        "        w1 := ind(b.32)(r2)\n"
+        "        w1 =: d_X\n"
+        "        w1 := d_AP+8\n"
+        "        w1 =: d_X\n",
+        /* NEW of an array: bounds aside, #DEMAND, address for index 0, then the copy */
+        "        w1 * $4\n"
+        "        call ndlib_DEMAND,$0\n"
+        "        if k ret\n"
+        "        w1 =: b.20\n"
+        "        w1 := b.24\n"
+        "        w1 * $-4\n"
+        "        w1 + b.20\n"
+        "        w1 =: b.20\n"
+        "        by bmove b.20,d_AP,$12\n"
+    };
+    expect_program("pointers", src, want, sizeof want / sizeof want[0]);
+}
+
+/* Sets (code-patterns 1.2, 9.2; probes BE21, BE22): a set of four bytes is a word, a
+ * longer one is worked on byte by byte; a member is one bit. */
+static void t_sets(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)\n"
+        "TYPE dset = day SET\n"
+        "dset : week := (mon:fri), u\n"
+        "TYPE nset = INTEGER RANGE (0:40) SET\n"
+        "nset : odds := (1,3,5,39), n3\n"
+        "day : d\n"
+        "INTEGER : i\n"
+        "BOOLEAN : f\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "d IN week =: f\n"
+        "d INSERT u\n"
+        "sat REMOVE u\n"
+        "week OR u =: u\n"
+        "NOT week =: u\n"
+        "dset (mon, wed) =: u\n"
+        "week <= u =: f\n"
+        "ABS week =: i\n"
+        "odds OR n3 =: n3\n"
+        "nset (7, 8) =: n3\n"
+        "IF i IN (2, 6) THEN 1 =: i ENDIF\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* start values: the first member is the top bit of the first byte */
+        "d_WEEK:\n"
+        "        .byte 248, 0, 0, 0\n",
+        "d_ODDS:\n"
+        "        .byte 84, 0, 0, 0, 1, 0, 0, 0\n",
+        /* IN: one bit is tested */
+        "        w2 := d_D\n"
+        "        bi test d_WEEK(r2)\n"
+        "        if = go M0\n",
+        /* INSERT and REMOVE: one bit is set or cleared */
+        "        w2 := d_D\n"
+        "        bi set1 d_U(r2)\n"
+        "        w2 := $5\n"
+        "        bi stz d_U(r2)\n",
+        /* a set of four bytes is a word; NOT keeps to the seven members there are */
+        "        w1 := d_WEEK\n"
+        "        w1 or d_U\n"
+        "        w1 =: d_U\n"
+        "        w1 := d_WEEK\n"
+        "        w1 inv\n"
+        "        w1 and $-33554432\n"
+        "        w1 =: d_U\n"
+        "        w1 := $-1610612736\n"
+        "        w1 =: d_U\n",
+        /* week <= u: (u AND week) = week */
+        "        w1 := d_U\n"
+        "        w1 and d_WEEK\n"
+        "        w1 comp d_WEEK\n"
+        "        if >< go M1\n",
+        /* ABS of a set of an enumeration: its number of literals */
+        "        w1 := $7\n"
+        "        w1 =: d_I\n",
+        /* a longer set: byte by byte into a temporary, then a block move */
+        "L0:\n"
+        "        w2 := b.28\n"
+        "        by1 := d_ODDS(r2)\n"
+        "        by1 =: b.32\n"
+        "        w2 := b.28\n"
+        "        by1 := d_N3(r2)\n"
+        "        by1 or b.32\n"
+        "        w2 := b.28\n"
+        "        by1 =: b.20(r2)\n"
+        "        w loopi b.28,$7,L0:h\n"
+        "        by bmove b.20,d_N3,$8\n",
+        /* a longer set constant lies in the data of the module */
+        "d_0C9:\n"
+        "        .byte 1, 128, 0, 0, 0, 0, 0, 0\n",
+        "        by bmove d_0C9,d_N3,$8\n",
+        /* IN a list: the value is compared with each */
+        "        w comp2 d_I,$2\n"
+        "        if = go M2\n"
+        "        w comp2 d_I,$6\n"
+        "        if >< go L2\n"
+        "M2:\n"
+    };
+    expect_program("sets", src, want, sizeof want / sizeof want[0]);
+}
+
+/* A part of an array as a parameter, CONVERT, FORCE, SIZE, RETURN in the main program
+ * (probe BE23) and STANDARD routines (code-patterns 3.5, probe BE24). */
+static void t_sub_arrays_convert_and_standard(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER ARRAY : ia(1:8)\n"
+        "INTEGER : i, w\n"
+        "INTEGER1 : b1\n"
+        "INTEGER POINTER : ip\n"
+        "ROUTINE VOID,INTEGER (INTEGER ARRAY) : sum(a)\n"
+        "  a(1) RETURN\n"
+        "ENDROUTINE\n"
+        "ROUTINE STANDARD VOID,VOID (INTEGER, INTEGER WRITE) : st(v,q)\n"
+        "  v + 1 =: q\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "sum(ia(i:4)) =: w\n"
+        "w CONVERT INTEGER1 =: b1\n"
+        "ip FORCE INTEGER =: w\n"
+        "SIZE(ia) =: w\n"
+        "st(5,w)\n"
+        "st(ia(2),w)\n"
+        "IF i = 3 THEN RETURN ENDIF\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* inside a STANDARD routine a parameter is reached through its address */
+        "p_ST:\n"
+        "        ents $28:w\n"
+        "        r := b.20\n"
+        "        w1 := r.0\n"
+        "        w1 + $1\n"
+        "        r := b.24\n"
+        "        w1 =: r.0\n"
+        "        ret\n",
+        /* ia(i:4): the descriptor of the whole array with the bounds written */
+        "        w1 := $4\n"
+        "        w1 =: b.28\n"
+        "        w1 := d_I\n"
+        "        w1 =: b.24\n"
+        "        w1 := $d_IA-4\n"
+        "        w1 =: b.20\n"
+        "        r := b.8\n"
+        "        by bmove b.20,r.20,$12\n"
+        "        call p_SUM,$0\n"
+        "        if k ret\n",
+        /* CONVERT to a narrower type takes the low part; FORCE changes nothing */
+        "        w1 := d_W\n"
+        "        by1 =: d_B1\n"
+        "        w1 := d_IP\n"
+        "        w1 =: d_W\n"
+        "        w1 := $32\n"
+        "        w1 =: d_W\n",
+        /* a STANDARD routine: addresses in the CALL, no IF K RET */
+        "        w1 := $5\n"
+        "        w1 =: b.20\n"
+        "        call p_ST,$2,b.20,d_W\n"
+        "        w2 := $2\n"
+        "        w1 laddr d_IA-4(r2)\n"
+        "        w1 =: b.20\n"
+        "        call p_ST,$2,ind(b.20),d_W\n"
+        "        w comp2 d_I,$3\n"
+        "        if >< go L1\n"
+        /* RETURN in the main program ends the program */
+        "        call 0xf8000000,$0\n"
+        "        go L0\n"
+    };
+    expect_program("part C", src, want, sizeof want / sizeof want[0]);
+}
+
 static void t_operators(void)               /* code-patterns 4.2 */
 {
     expect_pattern("        w1 div4 d_A,$5,r3\n"
@@ -661,7 +947,7 @@ static void t_probes_assemble(void)
     static const char *const probes[] = {
         "lex/LEX22", "lex/LEX34", "lex/LEX42", "exp/EXP01", "exp/EXP10", "gen/GEN04",
         "be/BE01", "be/BE03", "be/BE05", "be/BE07", "be/BE09", "be/BE10", "be/BE11", "be/BE12",
-        "be/BE13", "be/BE14"
+        "be/BE13", "be/BE14", "be/BE19", "be/BE20", "be/BE21", "be/BE22", "be/BE23", "be/BE24"
     };
     char path[1024], cmd[2400];
     size_t i;
@@ -731,6 +1017,9 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.operators", t_operators },
     { "be_nd500.handlers_and_text", t_handlers_and_text },
     { "be_nd500.modules", t_modules },
+    { "be_nd500.pointers_lists_and_array_pointers", t_pointers_lists_and_array_pointers },
+    { "be_nd500.sets", t_sets },
+    { "be_nd500.sub_arrays_convert_and_standard", t_sub_arrays_convert_and_standard },
     { "be_nd500.local_subroutine_has_its_own_temporaries",
       t_local_subroutine_has_its_own_temporaries },
     { "be_nd500.probes_assemble_with_nd500_as", t_probes_assemble },

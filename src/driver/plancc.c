@@ -1,10 +1,22 @@
 /*
  * plancc.c - the compiler driver, as far as the compiler goes today.
  *
- *     plancc SOURCE.PLNC -o OUT.s
+ *     plancc [-I DIR]... [--target 100|500] SOURCE.PLNC -o OUT.s
  *
  * Reads one PLANC source, runs the front end on it, turns the result into the
  * intermediate form and that into ND-500 assembly text for nd500-as.
+ *
+ *     -I DIR          a directory in which $INCLUDE looks for its file; may be given
+ *                     several times, the directories are tried in the order given. The
+ *                     SINTRAN name after $INCLUDE is turned into a host file name:
+ *                         (TCP-IP)SLIB:IMPT   ->  SLIB.IMPT     "(user)" is dropped
+ *                         XMP-B02:DEFS        ->  XMP-B02.DEFS
+ *                         SCREEN              ->  SCREEN.SYMB   the default type is SYMB
+ *                                                               (RM 10695)
+ *                     with the letters in upper case, as SINTRAN has them.
+ *     --target N      what $TARGET-MACHINE gives in the source: 100 or 500 (RM 11180).
+ *                     Without it: 500. The code that is written is ND-500 code either
+ *                     way; the option only chooses what the source sees.
  *
  * Every diagnostic of the front end goes to stderr as
  *
@@ -15,6 +27,7 @@
  * says which) or a file could not be read or written. No output file is left behind
  * in that case.
  */
+#include <ctype.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -60,9 +73,53 @@ static char *read_file(const char *path, size_t *len)
     return buf;
 }
 
+#define MAX_INCLUDE_DIRS 32
+
+/* The directories given with -I, in the order given. */
+typedef struct {
+    const char *dir[MAX_INCLUDE_DIRS];
+    int         n;
+} include_dirs;
+
+/* The $INCLUDE look-up: the name mapping described at the top of this file. */
+static planc_source *find_include(void *user, const char *name)
+{
+    const include_dirs *dirs = user;
+    char   file[300], path[1400];
+    size_t n = 0, len = 0;
+    int    has_type = 0, d;
+
+    if (name[0] == '(') {
+        const char *close = strchr(name, ')');
+        if (close)
+            name = close + 1;
+    }
+    for (; *name && n < sizeof file - 6; name++) {
+        if (*name == ':') {
+            file[n++] = '.';
+            has_type = 1;
+        } else
+            file[n++] = (char)toupper((unsigned char)*name);
+    }
+    file[n] = 0;
+    if (!has_type)
+        strcat(file, ".SYMB");
+    for (d = 0; d < dirs->n; d++) {
+        char *text;
+        snprintf(path, sizeof path, "%s/%s", dirs->dir[d], file);
+        text = read_file(path, &len);
+        if (text) {
+            planc_source *src = planc_source_from_buffer(file, text, len);
+            free(text);
+            return src;
+        }
+    }
+    return NULL;
+}
+
 static void usage(void)
 {
-    fputs("usage: plancc SOURCE.PLNC -o OUT.s\n", stderr);
+    fputs("usage: plancc [-I DIR]... [--target 100|500] SOURCE.PLNC -o OUT.s\n", stderr);
 }
 
 int main(int argc, char **argv)
@@ -76,6 +133,11 @@ int main(int argc, char **argv)
     const ir_unit    *unit;
     FILE             *out;
     int               a;
+    include_dirs      dirs;
+    planc_options     opt;
+
+    memset(&dirs, 0, sizeof dirs);
+    memset(&opt, 0, sizeof opt);
 
     for (a = 1; a < argc; a++) {
         if (strcmp(argv[a], "-o") == 0) {
@@ -84,6 +146,18 @@ int main(int argc, char **argv)
                 return 1;
             }
             out_path = argv[a];
+        } else if (strcmp(argv[a], "-I") == 0) {
+            if (++a >= argc || dirs.n == MAX_INCLUDE_DIRS) {
+                usage();
+                return 1;
+            }
+            dirs.dir[dirs.n++] = argv[a];
+        } else if (strcmp(argv[a], "--target") == 0) {
+            if (++a >= argc || (strcmp(argv[a], "100") != 0 && strcmp(argv[a], "500") != 0)) {
+                usage();
+                return 1;
+            }
+            opt.target_machine = atoi(argv[a]);
         } else if (argv[a][0] == '-' || in_path != NULL) {
             usage();
             return 1;
@@ -103,7 +177,9 @@ int main(int argc, char **argv)
     }
     src = planc_source_from_buffer(in_path, text, len);   /* copies the text */
     free(text);
-    res = src ? planc_analyse(src, NULL) : NULL;
+    opt.include = find_include;
+    opt.include_user = &dirs;
+    res = src ? planc_analyse(src, &opt) : NULL;
     if (res == NULL) {
         fputs("plancc: out of memory\n", stderr);
         planc_source_free(src);

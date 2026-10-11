@@ -1,0 +1,65 @@
+MODULE be23
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : ia(1:8) := (10,20,30,40,50,60,70,80)
+BYTES : tx(0:9) := 'abcdefghij'
+BYTES : ty(0:9)
+INTEGER : lastv := 0 - 1
+INTEGER : i, n, w
+INTEGER1 : b1
+INTEGER2 : h1
+INTEGER POINTER : ip
+INTEGER1 POINTER : bp
+TYPE rec = RECORD
+  INTEGER : ra
+  INTEGER2 : rc
+ENDRECORD
+rec : r1
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER ARRAY) : sum(a)
+  INTEGER : t, k
+  0 =: t
+  FOR k IN a DO
+    t + a(k) =: t
+  ENDFOR
+  p(MININDEX(a,1))
+  p(MAXINDEX(a,1))
+  t RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (BYTES) : len(s)
+  p(MININDEX(s,1))
+  MAXINDEX(s,1) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+p(lastv)
+p(sum(ia(2:4)))
+3 =: i
+p(sum(ia(i:i+2)))
+p(len(tx(2:5)))
+OUTPUT(1,'A',tx(2:5))
+p(SIZE(i))
+p(SIZE(b1))
+p(SIZE(ia))
+p(SIZE(r1))
+p(SIZE(rec))
+300 =: w
+w CONVERT INTEGER1 =: b1
+p(b1)
+w CONVERT INTEGER2 =: h1
+p(h1)
+-3 =: b1
+b1 CONVERT INTEGER =: n
+p(n)
+ADDR(ia(2)) =: ip
+ip FORCE INTEGER =: n
+ADDR(ia(1)) =: ip
+p(n - (ip FORCE INTEGER))
+ADDR(tx(1)) FORCE INTEGER1 POINTER =: bp
+p(IND(bp))
+p(1)
+IF i = 3 THEN RETURN ENDIF
+p(2)
+ENDROUTINE
+ENDMODULE

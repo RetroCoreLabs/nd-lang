@@ -1,0 +1,18 @@
+MODULE be25
+INTEGER ARRAY : stack(0:100)
+INTEGER : g
+TYPE day = ENUMERATION (mon, tue)
+ROUTINE VOID,VOID (INTEGER, BOOLEAN, INTEGER WRITE, INTEGER ARRAY, day, INTEGER1) : r(v, f, w, a, d, b)
+  1 =: v
+  TRUE =: f
+  2 =: w
+  3 =: a(1)
+  tue =: d
+  4 =: b
+  v =: g
+  g :=: v
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ENDROUTINE
+ENDMODULE

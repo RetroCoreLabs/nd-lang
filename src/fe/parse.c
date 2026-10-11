@@ -1071,6 +1071,7 @@ static int binary_strength(int op)
 /* The checks on a store that are already measured. The message names the TARGET.
  *   - the target is READ only                         (probe DCL08, ILLEGAL DATA TYPE "RW")
  *   - a real value into an integer data-element        (probe LEX53, ILLEGAL DATA TYPE "B")
+ *   - the target is a parameter that is not WRITE      (probe BE25, ILLEGAL DATA TYPE "V")
  * The full type rules belong to the checker phase. */
 static void check_store(parser *p, fe_node *st)
 {
@@ -1085,6 +1086,14 @@ static void check_store(parser *p, fe_node *st)
         return;
     if (target->type->access == ACC_READ ||
         (value->type && value->type->kind == TY_REAL && target->type->kind == TY_INTEGER))
+        error_named(p, tt, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+    else if (target->kind == N_NAME && target->sym && target->sym->formal &&
+             !(target->type->access & ACC_WRITE) &&
+             (target->type->kind == TY_INTEGER || target->type->kind == TY_BOOLEAN ||
+              target->type->kind == TY_ENUM || target->type->kind == TY_POINTER))
+        /* a parameter that is not WRITE cannot be stored into, with =: or with :=:
+         * (probe BE25: INTEGER, INTEGER1, BOOLEAN and enumeration parameters; probe BE18:
+         * a pointer parameter; an element of an array parameter is taken) */
         error_named(p, tt, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
 }
 
@@ -1113,9 +1122,22 @@ static fe_node *parse_expr(parser *p, int min)
             } else if (y->type->nparams == 1) {
                 /* the right side of IN is a set, a list or an implied range (RM 5645) */
                 int saved = p->ranges;
-                if (y->std && strcmp(y->key, "IN") == 0)
+                /* ... and the right side of INSERT, APPEND and REMOVE is a set or the
+                 * pointer implied range of a linked list, head:link (RM 5999-6006) */
+                if (y->std && (strcmp(y->key, "IN") == 0 || strcmp(y->key, "INSERT") == 0 ||
+                               strcmp(y->key, "APPEND") == 0 || strcmp(y->key, "REMOVE") == 0))
                     p->ranges = 1;
-                add(p, call, parse_expr(p, y->prio + 1));
+                if (y->std && strcmp(y->key, "IN") == 0 && is_punct(p, '(')) {
+                    /* a list of values in parentheses: i IN (1, 5, 9) (RM 5645; probe
+                     * BE22). One value in parentheses is just that value. */
+                    fe_node *list = node(p, N_LIST);
+                    parse_list(p, list, 1);
+                    if (list->nkids == 1 && list->kids[0])
+                        add(p, call, parse_postfix(p, list->kids[0]));
+                    else
+                        add(p, call, list);
+                } else
+                    add(p, call, parse_expr(p, y->prio + 1));
                 p->ranges = saved;
             }
             else if (y->type->nparams != 0)
@@ -1165,7 +1187,18 @@ static fe_node *parse_expr(parser *p, int min)
             bin->op = t->sub;
             next(p);
             add(p, bin, left);
-            add(p, bin, parse_expr(p, s + 1));       /* same strength: left to right */
+            if (t->sub == PLANC_OP_COLON && left->type && left->type->kind == TY_POINTER &&
+                left->type->base && left->type->base->kind == TY_RECORD &&
+                tk(p)->kind == PLANC_TOK_IDENT && find_in(left->type->base->fields, tk(p)->text)) {
+                /* a pointer implied range, first:link - after the colon stands the name of
+                 * the component that links the records (RM 3332, 4281; probe BE19) */
+                fe_node *link = node(p, N_NAME);
+                link->sym = find_in(left->type->base->fields, tk(p)->text);
+                link->type = link->sym->type;
+                next(p);
+                add(p, bin, link);
+            } else
+                add(p, bin, parse_expr(p, s + 1));   /* same strength: left to right */
             bin->type = s == 6 ? &p->ty_bool : left->type;
             left = bin;
         }
@@ -1244,9 +1277,12 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
      * parameter number i */
     r->nformals = (uint32_t)nformals;
     r->formals = fe_alloc(p->res, (size_t)(nformals ? nformals : 1) * sizeof *r->formals);
-    for (i = 0; i < nformals; i++)
+    for (i = 0; i < nformals; i++) {
         r->formals[i] = declare(p, formals[i], SY_VAR,
                                 i < rt->nparams ? rt->params[i] : &p->ty_err);
+        if (r->formals[i])
+            r->formals[i]->formal = 1;
+    }
     add(p, r, parse_statements(p));
     if (!accept_kw(p, PLANC_KW_ENDROUTINE)) {
         p->failed = 0;

@@ -1,0 +1,84 @@
+MODULE be19
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : heap(0:99)
+TYPE node = RECORD
+  INTEGER : num
+  node POINTER : link
+ENDRECORD
+TYPE rtype = ROUTINE VOID,VOID (INTEGER)
+TYPE ftype = ROUTINE VOID,INTEGER (INTEGER)
+node : n1, n2, n3, n4, n5
+node POINTER : head, cur, q
+rtype POINTER : rp
+ftype POINTER : fp
+INTEGER : x
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : dbl(v)
+  v * 2 RETURN
+ENDROUTINE
+ROUTINE VOID,VOID : show
+  FOR cur IN head:link DO
+    p(cur.num)
+  ENDFOR
+  p(-1)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1 =: n1.num
+2 =: n2.num
+3 =: n3.num
+4 =: n4.num
+5 =: n5.num
+NIL =: head
+show
+ADDR n1 =: q
+q INSERT head:link
+show
+ADDR n2 =: q
+q INSERT head:link
+show
+ADDR n3 =: q
+q APPEND head:link
+show
+ADDR n4 =: q
+q APPEND head:link
+show
+ADDR n1 =: q
+q REMOVE head:link
+show
+ADDR n2 =: q
+q REMOVE head:link
+show
+ADDR n4 =: q
+q REMOVE head:link
+show
+ADDR n3 =: q
+q REMOVE head:link
+show
+ADDR p =: rp
+IND(rp)(42)
+ADDR dbl =: fp
+IND(fp)(21) =: x
+p(x)
+p(IND(fp)(x) + 1)
+NEW node IN heap =: q
+7 =: q.num
+p(q.num)
+DISPOSE q
+NEW node IN heap =: cur
+8 =: cur.num
+p(cur.num)
+IF q = cur THEN p(1) ELSE p(0) ENDIF
+NIL =: q
+q INSERT head:link
+q APPEND head:link
+q REMOVE head:link
+show
+ADDR n5 =: q
+q REMOVE head:link
+show
+p(99)
+ENDROUTINE
+ENDMODULE

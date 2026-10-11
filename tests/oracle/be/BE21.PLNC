@@ -1,0 +1,94 @@
+MODULE be21
+INTEGER ARRAY : stack(0:400)
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+TYPE dset = day SET
+dset : week := (mon:fri), wend := (sat, sun), u, v
+day : d
+TYPE rset = INTEGER RANGE (0:20) SET
+rset : rs := (10, 12, 20)
+INTEGER : i, n
+BOOLEAN : f
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+ROUTINE VOID,VOID (BOOLEAN) : pb(x)
+  IF x THEN p(1) ELSE p(0) ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID : show
+  FOR d IN mon:sun DO
+    IF d IN u THEN p(1) ELSE p(0) ENDIF
+  ENDFOR
+  p(-1)
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : loc(x)
+  dset : ls
+  day : ld
+  (dset (tue) =: ls)
+  wed INSERT ls
+  0 =: n
+  FOR ld IN mon:sun DO
+    IF ld IN ls THEN n + 1 =: n ENDIF
+  ENDFOR
+  n + x RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+week =: u
+show
+wend =: u
+show
+tue =: d
+d IN week =: f
+pb(f)
+sat IN week =: f
+pb(f)
+IF d IN wend THEN p(1) ELSE p(0) ENDIF
+week OR wend =: u
+show
+dset (mon, wed, sat) =: v
+week AND v =: u
+show
+week XOR v =: u
+show
+NOT week =: u
+show
+NOT v AND week =: u
+show
+ABS week =: i
+p(i)
+dset () =: u
+show
+thu =: d
+d INSERT u
+sun INSERT u
+show
+d REMOVE u
+mon REMOVE u
+show
+pb(week = wend)
+pb(week = week)
+pb(week >< wend)
+pb(v <= week)
+pb(wend <= week)
+dset (mon, tue) =: u
+pb(u <= week)
+pb(u < week)
+pb(week < week)
+pb(week >= u)
+pb(week > u)
+pb(u > week)
+pb(u >= u)
+IF u <= week AND wend >< week THEN p(1) ELSE p(0) ENDIF
+p(loc(100))
+pb(10 IN rs)
+pb(11 IN rs)
+pb(20 IN rs)
+12 =: i
+pb(i IN rs)
+13 INSERT rs
+++ i
+pb(i IN rs)
+ABS rs =: i
+p(i)
+ENDROUTINE
+ENDMODULE

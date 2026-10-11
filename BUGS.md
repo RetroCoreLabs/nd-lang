@@ -73,6 +73,27 @@ front end and no back end converts them yet.
 (real SINTRAN on nd100x with the ND-5000 CPU, PLAN.md phase 0) and compare the object bytes.
 If they differ, it is an nd500x defect and belongs in that repository's bug list.
 
+## B4 - Messages of the real compiler that the front end does not give
+
+**Seen in:** probes written for the back end on 2026-10-11, in the form they had before they
+were changed to compile (the cases are written down in
+`docs/measurements/backend-2026-10-11.md` 1.13 to 1.16). None of them is in a probe of
+`tests/oracle/MANIFEST` today, so no test is red for them; each needs a probe of its own in
+`tests/oracle/dcl` or `exp` when it is built.
+
+| Source | Real compiler | Ours |
+|---|---|---|
+| `MININDEX(a)` - one parameter | `EXPECTS "," ILLEGAL SYNTAX ")"` and `ILLEGAL SYNTAX ")"` | no message |
+| `dset (tue) =: ls` as the first statement after the declarations of a routine | `EXPECTS ":" ILLEGAL SYNTAX "("`, two warnings, `ILLEGAL SYNTAX ")"` | no message |
+| a parameter named like a component of a record type (`a`) | `IDENTIFIER ALREADY SPECIFIED/DECLARED "A"`, later `QUALIFIER REQUIRED FOR THIS RECORD COMPONENT "A"` | no message |
+| `n FORCE INTEGER1` with `n` an INTEGER | warning `ILLEGAL DATA-ELEMENT TO BE CONVERTED` | no message from the front end; the compiler refuses it |
+| `TYPE rset = INTEGER RANGE (10:20) SET`, a member list for it, `13 INSERT rs` | warning `OUT OF RANGE` (twice at the type) | no message from the front end; the compiler refuses such a set |
+
+**Not known:** the rule behind each. The third says that component names and parameter names
+share a scope in the real compiler; what else shares it is not measured. The last is one of the
+places `OUT OF RANGE` comes from; the others (code-patterns 6.3, `CASE` on a value that can be
+negative) are not built either.
+
 ## Compiler (ND-500 back end)
 
 ### C1 - After a store that cuts a value down, the real compiler goes on with the value that did not fit
