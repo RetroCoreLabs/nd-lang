@@ -157,3 +157,13 @@ the function and find the same sentence.
 3. `--emit-nrf`; round-trip tests; feed our NRF to the real linker.
 4. Walkthrough page and docs site.
 5. ND-100: a.out16 + BRF readers, `:PROG` writer, BRF-LINKER as oracle.
+
+## Corrections from measurements (2026-10-11)
+
+`docs/ndlink/measurements.md` holds what was measured on the real ND Linker B01 while step 1
+was built. Where this design differs, the measurement holds: the header FLAGS value, the place
+of the segment-1 descriptor, both segments being logical segment 1 with loading from byte 4,
+data rounded up to four before every module, the range of the END checksum, and the fact that
+NRF cannot be turned into a link model before bytes are placed (the loader places bytes as it
+reads; only undefined references wait). The a.out object format of `nd500-as` is in section 12
+of that file. Open points are in `BUGS.md` under "ndlink".

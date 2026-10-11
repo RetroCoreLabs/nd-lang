@@ -243,3 +243,22 @@ printer and checked by the round-trip test; this document fixes only *what* is r
 - Host `$TARGET-MACHINE` value.
 - The option name for checked arithmetic.
 - 48-bit ND-100 REAL (RM Table 1) - only matters for the ND-100 back end.
+
+## 11. Corrections from measurements (2026-10-11)
+
+The sections above were written before the real compiler's output was catalogued. Where they
+differ from what was measured, the measurement holds and the code follows it:
+
+- **Set size** (section 3): not `(members+7)/8` bytes. PLANC-500 G uses whole 4-byte words, one
+  bit per member, on a multiple of 4 (`docs/be-nd500/code-patterns.md` 1.2; `src/fe/layout.inc`).
+- **Array pointer** (section 2): 12 bytes in all for a one-dimension array or BYTES - address for
+  index 0, low bound, high bound (code-patterns 1.5).
+- **ERRETURN** (sections 6 and 8): the failing routine does not store into the caller's ERRCODE.
+  It leaves the value in W1 and returns with `RETK`; the handler in the caller stores W1 into
+  `B.14B` (code-patterns 2.2, 6.7).
+- **Records** (section 3): a record variable is not aligned in the data area; its components are
+  aligned from the start of the record (code-patterns 1.2).
+- **Shape of the form** (sections 1 and 5): statements hold expression TREES; values are not
+  flattened into temporaries. `src/ir/ir.h` is the definition; this document describes intent.
+- **Not every construct is in the form yet.** `src/ir/ir.h` lists what is covered; the front end
+  refuses the rest with a diagnostic.
