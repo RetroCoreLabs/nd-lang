@@ -1,0 +1,21 @@
+MODULE dcl58
+INTEGER ARRAY : stack(0:300)
+INTEGER : g1, n
+CONSTANT k1 = 4
+ROUTINE VOID,VOID : r1
+  1 =: n
+ENDROUTINE
+TYPE rec = RECORD
+  INTEGER : g1
+  INTEGER : k1
+  INTEGER : r1
+ENDRECORD
+rec : v
+PROGRAM : main
+INISTACK stack
+5 =: g1
+k1 =: n
+r1
+6 =: v.g1
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,13 @@
+MODULE dcl37
+INTEGER ARRAY : stack(0:300)
+TYPE rset = INTEGER RANGE (10:20) SET
+rset : rs := (10, 12, 20), r2
+INTEGER : i
+PROGRAM : main
+INISTACK stack
+13 INSERT rs
+rset (11, 12) =: r2
+13 =: i
+i INSERT rs
+ENDROUTINE
+ENDMODULE

@@ -110,6 +110,8 @@ struct fe_type {
     int       range_known; /* INTEGER RANGE: lo and hi are known at compile time */
     int32_t   lo, hi;
     uint32_t  rec_size;    /* TY_RECORD: bytes, set when the body has been read */
+    const char *name;      /* TY_ENUM declared with TYPE: its name, for messages that name
+                              the type of a value (probe TYP17); else NULL */
 };
 
 /* ---- symbols -------------------------------------------------------------------------- */
@@ -117,8 +119,13 @@ struct fe_type {
 typedef enum {
     SY_VAR, SY_CONST, SY_TYPE, SY_ROUTINE, SY_LABEL, SY_ENUMLIT, SY_FIELD, SY_MODULE,
     SY_MACRO,     /* a $MACRO: it shares the names with everything else (probes MAC04, MAC15) */
-    SY_USING      /* the name of a record component inside USING ... ENDUSING: it stands
+    SY_USING,     /* the name of a record component inside USING ... ENDUSING: it stands
                      for using_ptr.using_field (RM 6763; probes USE01, USE02) */
+    SY_COMPONENT  /* the name of a record component, in the scope the record type was
+                     declared in. The real compiler keeps the components among the other
+                     names: a data-element declared later with the same name is warned
+                     about, and the name used alone is QUALIFIER REQUIRED FOR THIS RECORD
+                     COMPONENT (probes DCL39, DCL43, DCL58). `type` is the component's. */
 } sy_kind;
 
 /* A macro (RM 10790-10850; docs/measurements/macros-using-2026-10-12.md section 1). The
@@ -163,6 +170,10 @@ struct fe_sym {
     fe_macro   *macro;       /* SY_MACRO: the body */
     fe_sym     *using_ptr;   /* SY_USING: the hidden pointer to the record, set at the USING */
     fe_sym     *using_field; /* SY_USING: the component */
+    int         family;      /* SY_ROUTINE: several routines share this name (R-014) */
+    int         empty;       /* SY_VAR: an array without elements - its start value is the
+                                empty string (probe DCL67). `count` and `size` are 0 and
+                                the bounds are 0 and -1. */
 };
 
 /* ---- syntax tree ---------------------------------------------------------------------- */

@@ -191,11 +191,11 @@ address there (listing of USE01 and USE06):
 | `USING i`, i an INTEGER | USE03 | warning `MUST BE A RECORD OR RECORD POINTER "INTEGER"`. The item still gets its place, which is cleared (`W STZ B.24B`); it brings no names; the statements inside are compiled as they stand |
 | `ENDUSING` with no `USING` open | USE04 | warning `ILLEGAL USING-ENDUSING NESTING` on its line, nothing else |
 | `USING` with no `ENDUSING` before `ENDROUTINE` | USE05 | the same warning on the line of the `ENDROUTINE`; the code is as if the `ENDUSING` stood there |
-| a component name used after the `ENDUSING` | (unit test) | not measured as a probe of its own; the name is unknown again, as any name that was never declared |
+| a component name used after the `ENDUSING` | DCL43 | `QUALIFIER REQUIRED FOR THIS RECORD COMPONENT "<name>"`, as for a component named alone anywhere outside a block |
 
 A data-element declared at the outer level of a module with the name of a component of a
 record type declared before it gets the warning `IDENTIFIER ALREADY SPECIFIED/DECLARED`
-(first forms of USE02, with the component `h` and `INTEGER : h`); see BUGS.md B4.
+(first forms of USE02, with the component `h` and `INTEGER : h`); the rule is in `docs/measurements/types-2026-10-12.md` section 1.
 
 Not measured, and refused by our front end with a message of its own: an item that is no
 record, no record pointer and no INTEGER (how its type is named in the warning); a

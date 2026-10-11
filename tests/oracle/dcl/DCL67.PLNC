@@ -1,0 +1,13 @@
+MODULE dcl67
+INTEGER ARRAY : stack(0:300)
+BYTES : hs := ''
+BYTES : h2 := 'ab'
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+MAXINDEX(hs,1) =: n
+OUTPUT(1,'I8',n)
+MAXINDEX(h2,1) =: n
+OUTPUT(1,'I8',n)
+ENDROUTINE
+ENDMODULE

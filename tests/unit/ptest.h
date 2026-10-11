@@ -53,6 +53,7 @@ extern const ptest_case layout_cases[];
 extern const ptest_case be_nd500_cases[];
 extern const ptest_case macro_cases[];
 extern const ptest_case using_cases[];
+extern const ptest_case types_cases[];
 
 /* test_files.c */
 struct planc_source;

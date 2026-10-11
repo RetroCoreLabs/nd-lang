@@ -1,0 +1,17 @@
+MODULE dcl44
+INTEGER ARRAY : stack(0:300)
+TYPE node = RECORD
+  INTEGER : num
+  INTEGER2 : cnt
+ENDRECORD
+node : n1
+node POINTER : np
+INTEGER : i
+INTEGER2 : h
+PROGRAM : main
+INISTACK stack
+ADDR n1.cnt =: h
+ADDR n1.num =: i
+ADDR n1 =: np
+ENDROUTINE
+ENDMODULE

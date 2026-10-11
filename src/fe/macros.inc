@@ -570,7 +570,6 @@ static void define_macro(parser *p)
     fe_sym *old, *y;
     fe_macro *m;
     fe_buf body;
-    scope *top;
 
     /* Inside the text of a call: the real compiler stops reading that text (probe MAC09:
      * a definition cannot hold another one - the first $ENDMACRO ends the outer one - so
@@ -657,13 +656,7 @@ static void define_macro(parser *p)
     /* A macro shares its names with everything else. If the name is taken, the real
      * compiler gives the error and then compiles the rest of the line, the body and the
      * $ENDMACRO as the source text they are (probes MAC04, MAC19). */
-    old = find_in(p->sc->syms, name);
-    if (!old) {
-        top = p->sc;
-        while (top->up)
-            top = top->up;
-        old = find_in(top->syms, name);
-    }
+    old = lookup(p, name);                        /* in every scope around: see declare */
     if (old) {
         char buf[120];
         planc_token *made;

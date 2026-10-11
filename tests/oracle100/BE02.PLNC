@@ -1,0 +1,43 @@
+MODULE be02
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h
+ROUTINE VOID,VOID (INTEGER WRITE) : rw(p)
+  5 =: p
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER READ WRITE) : rrw(p)
+  p + 1 =: p
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER WRITE, INTEGER READ WRITE) : mix(a,b,c)
+  a * 2 =: b
+  c + a =: c
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER WRITE) : both(p)
+  9 =: p
+  4 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : user(n)
+  INTEGER : x, y
+  n =: x
+  rrw(x)
+  rw(y)
+  mix(x, y, x)
+  x * 100 + y RETURN
+ENDROUTINE
+PROGRAM : main
+INTEGER : m
+INISTACK stack
+rw(g)
+OUTPUT(1,'I8',g)
+rrw(g)
+OUTPUT(1,'I8',g)
+7 =: h
+mix(3, g, h)
+OUTPUT(1,'I8',g)
+OUTPUT(1,'I8',h)
+both(g) =: h
+OUTPUT(1,'I8',g)
+OUTPUT(1,'I8',h)
+user(20) =: m
+OUTPUT(1,'I8',m)
+ENDROUTINE
+ENDMODULE

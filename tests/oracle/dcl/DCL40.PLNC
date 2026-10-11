@@ -1,0 +1,23 @@
+MODULE dcl40
+INTEGER ARRAY : stack(0:300)
+INTEGER : x, b, n
+PROGRAM : main
+INISTACK stack
+3 =: x
+CASE x
+INCASE 1
+1 =: b
+INCASE 2:4
+2 =: b
+ELSE
+3 =: b
+ENDCASE
+0 - 1 =: n
+CASE n
+INCASE -1
+1 =: b
+INCASE 0
+2 =: b
+ENDCASE
+ENDROUTINE
+ENDMODULE

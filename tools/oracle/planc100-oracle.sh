@@ -1,0 +1,482 @@
+#!/usr/bin/env bash
+# planc100-oracle.sh - run PLANC sources through the REAL ND-100 tool chain under nd100x.
+#
+#   SINTRAN III (booted from a COPY of an SMD pack image)
+#   PLANC-100 (compile; listing and BRF object)
+#   BRF-LINKER (load with the real PLANC-1BANK library; lists the generated code of the BRF)
+#   run the resulting :PROG and capture what it prints
+#
+# This is the ND-100 twin of planc500-oracle.sh: same source in, compare diagnostics, generated
+# code, object and program output against what the new compiler produces for the ND-100.
+#
+# Usage:
+#   planc100-oracle.sh <file.plnc> [out-dir]            one source, one boot
+#   planc100-oracle.sh --batch <out-root> <file.plnc>...  many sources, ONE boot;
+#                                                        results in <out-root>/<NAME>/
+#
+# Environment (defaults hold no machine path beyond ~):
+#   ND100X           the nd100x binary               (default: ~/repos/nd100x/build/bin/nd100x)
+#   NDTOOL           the ndtool binary               (default: ndtool, found on PATH)
+#   ND100_IMAGE      SMD pack image with SINTRAN, PLANC-100 and BRF-LINKER on it. It is only
+#                    ever READ: every run works on a fresh copy.
+#                                                    (default: ~/repos/nd100x/BIGDISK0-K-100.IMG)
+#   ND100_WORK       directory for the copy, the session log and the fifo
+#                                                    (default: ~/npc-nd100-oracle)
+#   ND100_USER       SINTRAN user the probes are built under. Added to the COPY with
+#                    ND100_QUOTA pages if it is not there.  (default: NPC, 3000 pages)
+#   ND100_PASSWORD   password of that user           (default: none)
+#   ND100_PLANC      compiler program name           (default: PLANC-100-F00)
+#   ND100_LINKER     linker program name             (default: BRF-LINKER-C01)
+#   ND100_PLANC_LIB  runtime library, BRF            (default: PLANC-1BANK-F00)
+#   ND100_BOOT_TIMEOUT  seconds to wait for the login prompt   (default: 180)
+#   ND100_BOOT_MARK  regular expression for the last line the pack's start-up job prints on
+#                    the console; the log in waits for it. Set it empty for a pack whose boot
+#                    prints nothing after "SINTRAN III RUNNING".
+#                                                    (default: START COSMOS BASIC MODULE)
+#   ORACLE_TIMEOUT   seconds per stage (compile, load, run)    (default: 120)
+#   ORACLE_INPUT     text typed at the program after it starts (default: none)
+#   ND100_KEEP       1 = keep the run directory (image copy, raw session log) for reading
+#
+# Each output directory receives:
+#   NAME.PLNC        the source as compiled (CR LF line ends, 7-bit)
+#   NAME.LIST        the compiler's listing (source lines with line numbers and diagnostics)
+#   NAME.BRF         relocatable object from PLANC-100
+#   NAME.CODE        the generated code: BRF-LINKER's LIST-BRF-CODE of NAME.BRF. PLANC-100 F has
+#                    no code listing of its own (its OPTION knows SQUEEZE, ARRAY-INDEX-CHECK and
+#                    BOOLEAN2-ENUMERATION2 only), so this is the listing to diff a back end with.
+#   NAME.PROG        the program file from BRF-LINKER
+#   compile.log      console text of the compile
+#   load.log         console text of the load (entry maps included)
+#   run.log          console text of the run
+#   diagnostics.txt  the compiler's message lines and its summary line
+#   output.txt       only what the program itself printed
+#   summary.txt      one line per stage: ok / failed
+#   status           0 or 1, the same value the single form exits with
+#
+# Exit status: 0 if every source had 0 diagnostics, a :PROG was produced and the program ran
+# until SINTRAN gave its prompt back with no error message; 1 otherwise; 2 for a set-up fault
+# (missing binary, image, boot or login failed). Partial results are kept.
+#
+# How the session is driven: nd100x --pipe reads the console keyboard from stdin and writes the
+# console to stdout. The script holds a fifo open as the keyboard, sends one command at a time
+# and waits for the prompt of whoever is listening (SINTRAN "@", PLANC "*", the linker "Brl: ")
+# to be the last thing on the screen before it sends the next. The emulator is started once,
+# its PID is recorded, and it is stopped by that PID when the session ends.
+
+set -u
+
+ND100X="${ND100X:-$HOME/repos/nd100x/build/bin/nd100x}"
+NDTOOL="${NDTOOL:-ndtool}"
+ND100_IMAGE="${ND100_IMAGE:-$HOME/repos/nd100x/BIGDISK0-K-100.IMG}"
+ND100_WORK="${ND100_WORK:-$HOME/npc-nd100-oracle}"
+ND100_USER="${ND100_USER:-NPC}"
+ND100_QUOTA="${ND100_QUOTA:-3000}"
+ND100_PASSWORD="${ND100_PASSWORD:-}"
+ND100_PLANC="${ND100_PLANC:-PLANC-100-F00}"
+ND100_LINKER="${ND100_LINKER:-BRF-LINKER-C01}"
+ND100_PLANC_LIB="${ND100_PLANC_LIB:-PLANC-1BANK-F00}"
+ND100_BOOT_TIMEOUT="${ND100_BOOT_TIMEOUT:-180}"
+ND100_BOOT_MARK="${ND100_BOOT_MARK-START COSMOS BASIC MODULE}"
+ORACLE_TIMEOUT="${ORACLE_TIMEOUT:-120}"
+ORACLE_INPUT="${ORACLE_INPUT:-}"
+ND100_KEEP="${ND100_KEEP:-0}"
+
+die() { echo "planc100-oracle: $*" >&2; exit 2; }
+
+# ---- arguments ---------------------------------------------------------------------------
+BATCH=0
+if [ "${1:-}" = "--batch" ]; then
+    BATCH=1
+    [ $# -ge 3 ] || die "usage: planc100-oracle.sh --batch <out-root> <file.plnc>..."
+    OUTROOT="$2"; shift 2
+else
+    [ $# -ge 1 ] && [ $# -le 2 ] || die "usage: planc100-oracle.sh <file.plnc> [out-dir]"
+fi
+
+[ -x "$ND100X" ] || die "nd100x not found or not executable: $ND100X (set ND100X)"
+command -v "$NDTOOL" >/dev/null 2>&1 || die "ndtool not found: $NDTOOL (set NDTOOL)"
+[ -f "$ND100_IMAGE" ] || die "no such image: $ND100_IMAGE (set ND100_IMAGE)"
+
+SRCS=(); NAMES=(); OUTS=()
+if [ "$BATCH" -eq 1 ]; then
+    for s in "$@"; do SRCS+=("$s"); done
+else
+    SRCS+=("$1")
+fi
+for s in "${SRCS[@]}"; do
+    [ -f "$s" ] || die "no such file: $s"
+    b="$(basename "$s")"
+    # SINTRAN file names: upper case, letters, digits and '-' only, at most 16 characters.
+    n="$(echo "${b%.*}" | tr '[:lower:]' '[:upper:]' | tr -c 'A-Z0-9-\n' '-')"
+    [ ${#n} -le 16 ] || die "name '$n' is longer than SINTRAN's 16 characters"
+    for seen in "${NAMES[@]:-}"; do [ "$seen" = "$n" ] && die "two sources with the name $n"; done
+    NAMES+=("$n")
+    if [ "$BATCH" -eq 1 ]; then OUTS+=("$OUTROOT/$n"); else OUTS+=("${2:-./oracle-out/nd100/$n}"); fi
+done
+
+# ---- the run directory: a fresh copy of the image, never the image itself ----------------
+RUN="$ND100_WORK/run.$$"
+mkdir -p "$RUN" || die "cannot create $RUN"
+IMG="$RUN/pack.IMG"
+LOG="$RUN/session.log"
+FIFO="$RUN/keys.fifo"
+PID=""
+EMU=""
+
+stop_emulator() {
+    # Only ever the two PIDs this script started: timeout(1) and the nd100x under it.
+    local p
+    for p in $EMU $PID; do
+        [ -n "$p" ] && kill "$p" 2>/dev/null
+    done
+    [ -n "$PID" ] && wait "$PID" 2>/dev/null
+    for p in $EMU $PID; do
+        if [ -n "$p" ] && kill -0 "$p" 2>/dev/null; then
+            sleep 1
+            kill -9 "$p" 2>/dev/null
+        fi
+    done
+    PID=""; EMU=""
+}
+cleanup() {
+    stop_emulator
+    exec 3>&- 2>/dev/null
+    if [ "$ND100_KEEP" = "1" ]; then
+        echo "planc100-oracle: run directory kept: $RUN" >&2
+    else
+        rm -rf "$RUN"
+    fi
+}
+trap cleanup EXIT
+trap 'exit 2' INT TERM
+
+cp "$ND100_IMAGE" "$IMG" || die "cannot copy the image to $IMG"
+chmod u+w "$IMG"
+
+if ! "$NDTOOL" -u "$IMG" < /dev/null 2>/dev/null | grep -a -q -E "^ *\[[0-9]+\] +$ND100_USER +"; then
+    "$NDTOOL" --useradd "$ND100_USER" "$ND100_QUOTA" "$IMG" < /dev/null > "$RUN/useradd.log" 2>&1 \
+        || die "cannot add user $ND100_USER to the image copy (see $RUN/useradd.log)"
+fi
+
+# 1. Sources onto the pack: CR LF line ends, 7-bit, and ndtool sets even parity on the way in
+#    (-p), which is how SINTRAN text files are stored. Type :PLNC.
+i=0
+for s in "${SRCS[@]}"; do
+    n="${NAMES[$i]}"; o="${OUTS[$i]}"
+    mkdir -p "$o" || die "cannot create $o"
+    rm -f "$o/$n.LIST" "$o/$n.BRF" "$o/$n.CODE" "$o/$n.PROG" "$o/compile.log" "$o/load.log" \
+          "$o/run.log" "$o/diagnostics.txt" "$o/output.txt" "$o/summary.txt" "$o/status"
+    tr -d '\r' < "$s" | sed 's/$/\r/' | tr -d '\200-\377' > "$o/$n.PLNC"
+    cp "$o/$n.PLNC" "$RUN/$n.PLNC"
+    "$NDTOOL" -p --put "$RUN/$n.PLNC" "$ND100_USER/$n:PLNC" "$IMG" < /dev/null > "$RUN/put-$n.log" 2>&1 \
+        || die "cannot copy $n:PLNC into the image copy (see $RUN/put-$n.log)"
+    i=$((i+1))
+done
+
+# ---- the machine -------------------------------------------------------------------------
+# rtc = ticks: the clock follows the number of instructions run, not the host's clock. The
+# start-up job's waits then pass at the emulator's speed (measured: ready for log in after
+# 7 s, against 20 s with the wall clock) and every run sees the same date and time.
+cat > "$RUN/oracle.ini" <<EOF
+# Written by planc100-oracle.sh: an ND-100/CX with one SMD pack and nothing else.
+[machine]
+cpu = ND100CX
+mms = 2
+fpp = 48
+rtc = ticks
+
+[controller.smd.0]
+enabled = yes
+disk0 = pack.IMG
+
+[terminals]
+enabled = 5, 6, 7, 8
+
+[boot]
+device = smd.0.0
+
+[runtime]
+memory = 4
+EOF
+
+mkfifo "$FIFO" || die "cannot create the fifo"
+: > "$LOG"
+exec 3<>"$FIFO"          # held open so the emulator never reads end of file on its keyboard
+
+NPROBE=${#NAMES[@]}
+TOTAL=$(( ND100_BOOT_TIMEOUT + NPROBE * 3 * ORACLE_TIMEOUT + 120 ))
+( cd "$RUN" && exec timeout "$TOTAL" "$ND100X" --config oracle.ini --pipe < keys.fifo > session.log 2> emulator.err ) &
+PID=$!
+T0=$SECONDS
+# the nd100x process itself is the one child of that timeout(1)
+n=0
+while [ -z "$EMU" ] && [ $n -lt 50 ]; do
+    EMU="$(ps -o pid= --ppid "$PID" 2>/dev/null | tr -d ' ' | head -1)"
+    [ -z "$EMU" ] && sleep 0.1
+    n=$((n+1))
+done
+
+MARK=0
+clean_keepcr() { tr -d '\000\007' | sed 's/\x1b\[[0-9;]*[A-Za-z]//g'; }
+clean() { clean_keepcr | tr -d '\r'; }
+logsize() { stat -c %s "$LOG"; }
+since_mark() { tail -c +$((MARK+1)) "$LOG" | clean; }
+slice() { tail -c +$(( $1 + 1 )) "$LOG" | head -c $(( $2 - $1 )) | clean; }
+# The compiler prints a progress count every 100 lines as "LINE:    100" followed by a bare
+# carriage return, so the next text overwrites it on a screen. slice_over does what the screen
+# does: text in front of a carriage return that is not the end of the line is dropped.
+slice_over() { tail -c +$(( $1 + 1 )) "$LOG" | head -c $(( $2 - $1 )) | clean_keepcr | sed -e 's/\r*$//' -e 's/^.*\r//'; }
+send() { MARK=$(logsize); printf '%s\r' "$1" >&3; }
+alive() { [ -n "$PID" ] && kill -0 "$PID" 2>/dev/null; }
+
+# wait_prompt PROMPT SECONDS [REGEX]
+# Returns 0 when the screen text since the last send ENDS with a new line and PROMPT, and has
+# stayed like that over three looks. If REGEX is given, it must have been seen first; without
+# it the prompt has to stand still for two seconds (a diagnostic line that starts with the
+# prompt character must not be taken for the prompt). The linker pages long lists with
+# "type any character to continue"; that is answered with a blank.
+# 1 = timeout, 2 = the emulator is gone, 3 = SINTRAN's "@" prompt came when another prompt was
+# waited for (the program that was running has left on its own).
+wait_prompt() {
+    local p="$1" need="${3:-}" txt stable=0 left=0 pages=0 want deadline
+    deadline=$(( SECONDS + $2 ))
+    while :; do
+        txt="$(since_mark; printf x)"; txt="${txt%x}"
+        case "$txt" in
+            *$'\n'"$p")
+                stable=$((stable+1)); left=0
+                want=3
+                if [ -n "$need" ] && ! printf '%s' "$txt" | grep -a -q -E -- "$need"; then want=40; fi
+                [ $stable -ge $want ] && return 0
+                ;;
+            *$'\n'"@")
+                # two seconds of standing still at SINTRAN's prompt, then say so
+                left=$((left+1)); stable=0
+                [ $left -ge 40 ] && return 3
+                ;;
+            *"type any character to continue")
+                want="$(printf '%s' "$txt" | grep -a -c "type any character to continue")"
+                if [ "$want" -gt "$pages" ]; then printf ' ' >&3; pages=$want; fi
+                stable=0; left=0
+                ;;
+            *) stable=0; left=0 ;;
+        esac
+        alive || return 2
+        [ $SECONDS -ge $deadline ] && return 1
+        sleep 0.05
+    done
+}
+
+# back_to_sintran: after a stage that did not come back, press ESCAPE (the SINTRAN break key)
+# and see whether the "@" prompt returns. 0 = it did.
+back_to_sintran() {
+    MARK=$(logsize); printf '\033' >&3
+    wait_prompt "@" 15 && return 0
+    MARK=$(logsize); printf '\033' >&3
+    wait_prompt "@" 15
+}
+
+# 2. Boot. The pack's own start-up job (LOAD-MODE) owns the console for a while and goes silent
+#    for seconds in the middle, so "no new text" alone does not say the boot is over (measured:
+#    a log in during that gap lost the first command). Wait for the last line the start-up job
+#    prints (ND100_BOOT_MARK), then for two seconds without a new character, then press ESCAPE
+#    until SINTRAN asks ENTER.
+boot_ok=0
+if [ -n "$ND100_BOOT_MARK" ]; then
+    while [ $(( SECONDS - T0 )) -lt "$ND100_BOOT_TIMEOUT" ] && alive; do
+        clean < "$LOG" | grep -a -q -E -- "$ND100_BOOT_MARK" && break
+        sleep 0.1
+    done
+fi
+last=-1; same=0
+while [ $(( SECONDS - T0 )) -lt "$ND100_BOOT_TIMEOUT" ] && alive; do
+    sz=$(logsize)
+    if [ "$sz" -gt 0 ] && [ "$sz" = "$last" ]; then same=$((same+1)); else same=0; last=$sz; fi
+    [ $same -ge 10 ] && break                      # two seconds without a new character
+    sleep 0.2
+done
+while [ $(( SECONDS - T0 )) -lt "$ND100_BOOT_TIMEOUT" ] && alive; do
+    MARK=$(logsize); printf '\033' >&3
+    n=0
+    while [ $n -lt 60 ]; do
+        if since_mark | grep -a -q "ENTER"; then boot_ok=1; break; fi
+        sleep 0.05; n=$((n+1))
+    done
+    [ $boot_ok -eq 1 ] && break
+done
+[ $boot_ok -eq 1 ] || { cp "$LOG" "${OUTS[0]}/session.log" 2>/dev/null; die "SINTRAN gave no ENTER prompt in $ND100_BOOT_TIMEOUT s (session.log kept in ${OUTS[0]})"; }
+printf '%s\r%s\r' "$ND100_USER" "$ND100_PASSWORD" >&3
+wait_prompt "@" 30 "OK" || { cp "$LOG" "${OUTS[0]}/session.log" 2>/dev/null; die "log in as $ND100_USER failed (session.log kept in ${OUTS[0]})"; }
+BOOT_S=$(( SECONDS - T0 ))
+
+# ---- 3. the probes, one after the other in the same session ------------------------------
+LOST=0          # 1 = the session could not be brought back to the SINTRAN prompt
+declare -a S_COMPILE S_LOAD S_RUN S_TIME
+i=0
+for n in "${NAMES[@]}"; do
+    o="${OUTS[$i]}"
+    S_COMPILE[$i]=""; S_LOAD[$i]=""; S_RUN[$i]=""
+    tp=$SECONDS
+    if [ $LOST -eq 1 ] || ! alive; then
+        S_COMPILE[$i]="compile: not run (the session was lost in an earlier probe)"
+        i=$((i+1)); continue
+    fi
+
+    # -- compile. The file types are written out: source :PLNC, listing :LIST, object :BRF by
+    #    default. Names in double quotes are created if they do not exist.
+    c0=$(logsize); ok=1; wrc=0
+    send "$ND100_PLANC";                              wait_prompt "*" 60 "PLANC" || ok=0
+    if [ $ok -eq 1 ]; then
+        send "COMPILE $n:PLNC,\"$n:LIST\",\"$n\"";    wait_prompt "*" "$ORACLE_TIMEOUT" "LINES COMPILED"; wrc=$?
+        [ $wrc -eq 0 ] || ok=0
+    fi
+    if [ $ok -eq 1 ]; then
+        send "EXIT";                                  wait_prompt "@" 60 || ok=0
+    fi
+    c1=$(logsize)
+    slice_over "$c0" "$c1" > "$o/compile.log"
+    # The messages are kept whatever happened next: everything the compiler printed after the
+    # COMPILE command up to its summary line. The summary line is printed twice (after COMPILE
+    # and again at EXIT); the first one ends the list.
+    awk '/^\*COMPILE /{on=1;next} /^\*EXIT/{on=0} on && NF && $0 != "@" {print} on && /LINES COMPILED/{exit}' \
+        "$o/compile.log" > "$o/diagnostics.txt"
+    if [ $ok -eq 0 ] && [ $wrc -eq 3 ]; then
+        # the compiler left for SINTRAN on its own, without a summary line
+        why="$(awk 'NF && $0 != "@" {l=$0} END{print l}' "$o/compile.log" | sed 's/^ *//')"
+        S_COMPILE[$i]="compile: failed (PLANC-100 stopped without a summary line; its last line: $why)"
+        S_TIME[$i]=$(( SECONDS - tp )); i=$((i+1)); continue
+    fi
+    if [ $ok -eq 0 ]; then
+        S_COMPILE[$i]="compile: failed (the compiler did not come back in $ORACLE_TIMEOUT s, see compile.log)"
+        back_to_sintran || LOST=1
+        S_TIME[$i]=$(( SECONDS - tp )); i=$((i+1)); continue
+    fi
+    DIAG="$(grep -a -oE '[0-9]+ DIAGNOSTICS' "$o/diagnostics.txt" | head -1 | grep -oE '^[0-9]+')"
+    if [ -z "$DIAG" ]; then
+        S_COMPILE[$i]="compile: failed (no summary line from PLANC-100)"
+    elif [ "$DIAG" != "0" ]; then
+        S_COMPILE[$i]="compile: $DIAG diagnostics"
+    else
+        S_COMPILE[$i]="compile: ok"
+    fi
+
+    # -- load. The program first, then the library in library mode (only the units that are
+    #    referred to are taken). LIST-ENTRIES-UNDEFINED must print nothing. LIST-BRF-CODE writes
+    #    the generated code of the object to NAME:CODE.
+    if [ "${S_COMPILE[$i]}" = "compile: ok" ]; then
+        l0=$(logsize); ok=1
+        send "$ND100_LINKER";                         wait_prompt "Brl: " 60 || ok=0
+        for cmd in "PROGRAM-FILE \"$n\"" "LOAD $n" "LIBRARY-MODE ON" "LOAD $ND100_PLANC_LIB" \
+                   "LIST-ENTRIES-UNDEFINED" "LIST-ENTRIES-DEFINED" "LIST-BRF-CODE $n,,,\"$n:CODE\""; do
+            [ $ok -eq 1 ] || break
+            send "$cmd";                              wait_prompt "Brl: " "$ORACLE_TIMEOUT" || ok=0
+        done
+        if [ $ok -eq 1 ]; then
+            send "EXIT";                              wait_prompt "@" 60 || ok=0
+        fi
+        l1=$(logsize)
+        slice "$l0" "$l1" > "$o/load.log"
+        UNDEF="$(awk '/^Brl: LIST-ENTRIES-UNDEFINED/{on=1;next} /^Brl: /{on=0} on && NF' "$o/load.log")"
+        if [ $ok -eq 0 ]; then
+            S_LOAD[$i]="load: failed (the linker did not come back in time, see load.log)"
+            back_to_sintran || LOST=1
+        elif [ -n "$UNDEF" ]; then
+            S_LOAD[$i]="load: failed (undefined entries: $(echo $UNDEF))"
+        elif grep -a -q "Brl message" "$o/load.log"; then
+            S_LOAD[$i]="load: failed (the linker reported an error, see load.log)"
+        else
+            S_LOAD[$i]="load: ok"
+        fi
+    fi
+
+    # -- run. Everything between the echo of the command and the next "@" prompt is the
+    #    program's own output.
+    if [ "${S_LOAD[$i]}" = "load: ok" ] && [ $LOST -eq 0 ]; then
+        r0=$(logsize)
+        send "$n"
+        if [ -n "$ORACLE_INPUT" ]; then sleep 0.5; printf '%s\r' "$ORACLE_INPUT" >&3; fi
+        if wait_prompt "@" "$ORACLE_TIMEOUT"; then
+            S_RUN[$i]="run: ok"
+        else
+            S_RUN[$i]="run: failed (no SINTRAN prompt after $ORACLE_TIMEOUT s, see run.log)"
+            back_to_sintran || LOST=1
+        fi
+        r1=$(logsize)
+        slice "$r0" "$r1" > "$o/run.log"
+    fi
+    S_TIME[$i]=$(( SECONDS - tp ))
+    i=$((i+1))
+done
+
+# ---- 4. leave SINTRAN, stop the emulator (by PID), take the files off the pack copy -------
+if alive && [ $LOST -eq 0 ]; then
+    MARK=$(logsize); printf 'LOGOUT\r' >&3
+    n=0
+    while [ $n -lt 100 ]; do
+        since_mark | grep -a -q -- "--EXIT--" && break
+        sleep 0.1; n=$((n+1))
+    done
+fi
+PIDS_USED="$PID $EMU"
+stop_emulator
+SESSION_S=$(( SECONDS - T0 ))
+
+mkdir -p "$RUN/out"
+"$NDTOOL" -x -o "$RUN/out" -F "$ND100_USER/*" "$IMG" < /dev/null > "$RUN/extract.log" 2>&1
+
+overall=0
+i=0
+for n in "${NAMES[@]}"; do
+    o="${OUTS[$i]}"
+    for t in LIST BRF CODE PROG; do
+        [ -f "$RUN/out/$n.$t" ] && cp -f "$RUN/out/$n.$t" "$o/$n.$t"
+    done
+    # text files off the pack: drop CR and NUL padding
+    for t in LIST CODE; do
+        if [ -f "$o/$n.$t" ]; then tr -d '\000\r' < "$o/$n.$t" > "$o/$n.$t.tmp" && mv "$o/$n.$t.tmp" "$o/$n.$t"; fi
+    done
+    st=0
+    {
+        echo "${S_COMPILE[$i]}"
+        if [ "${S_COMPILE[$i]}" = "compile: ok" ] && [ ! -s "$o/$n.BRF" ]; then
+            echo "compile: failed (no BRF on the pack)"; st=1
+        fi
+        [ "${S_COMPILE[$i]}" = "compile: ok" ] || st=1
+        if [ -n "${S_LOAD[$i]}" ]; then
+            if [ "${S_LOAD[$i]}" = "load: ok" ] && [ ! -s "$o/$n.PROG" ]; then
+                echo "load: failed (no PROG on the pack)"; st=1
+            else
+                echo "${S_LOAD[$i]}"
+                [ "${S_LOAD[$i]}" = "load: ok" ] || st=1
+            fi
+        fi
+        if [ -n "${S_RUN[$i]}" ]; then
+            # What the program printed: the run log without the echoed command line (first
+            # line) and without the "@" prompt that ends it.
+            if [ -f "$o/run.log" ]; then
+                awk 'NR>1 { if (have) print prev; prev=$0; have=1 }
+                     END  { if (have && prev != "@") print prev }' "$o/run.log" > "$o/output.txt"
+            fi
+            echo "${S_RUN[$i]}"
+            [ "${S_RUN[$i]}" = "run: ok" ] || st=1
+        elif [ $st -eq 0 ]; then
+            st=1
+        fi
+        echo "time: ${S_TIME[$i]:-0} s for this source; boot and log in $BOOT_S s; whole session $SESSION_S s"
+    } > "$o/summary.txt"
+    echo "$st" > "$o/status"
+    [ $st -eq 0 ] || overall=1
+    i=$((i+1))
+done
+
+# the PIDs this run started, and proof that they are gone
+gone="gone"
+for p in $PIDS_USED; do kill -0 "$p" 2>/dev/null && gone="STILL RUNNING: $p"; done
+
+if [ "$BATCH" -eq 1 ]; then
+    echo "planc100-oracle: $NPROBE sources, boot and log in $BOOT_S s, whole session $SESSION_S s, emulator PIDs $PIDS_USED: $gone"
+else
+    cat "${OUTS[0]}/summary.txt"
+    echo "emulator PIDs $PIDS_USED: $gone"
+fi
+exit "$overall"

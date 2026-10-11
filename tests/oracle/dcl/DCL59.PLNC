@@ -1,0 +1,14 @@
+MODULE dcl59
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : a(1:5)
+TYPE s40 = INTEGER RANGE (0:40) SET
+s40 : sa := (1, 1, 1)
+s40 : sb := (300, 301)
+s40 : sc := (1:3, 2:3)
+s40 : sd := (5:2)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+MAXINDEX(a) =: n
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,36 @@
+MODULE dcl49
+INTEGER ARRAY : stack(0:300)
+INTEGER RANGE (0:7) : r
+TYPE col = ENUMERATION (red, green, blue)
+col : c
+INTEGER : b
+PROGRAM : main
+INISTACK stack
+CASE r
+INCASE 1
+1 =: b
+INCASE 1
+2 =: b
+ENDCASE
+CASE r
+INCASE 2:4
+1 =: b
+INCASE 3
+2 =: b
+ENDCASE
+CASE r
+INCASE 9
+1 =: b
+ENDCASE
+CASE c
+INCASE red
+1 =: b
+INCASE red, blue
+2 =: b
+ENDCASE
+CASE r
+INCASE 2, 2
+1 =: b
+ENDCASE
+ENDROUTINE
+ENDMODULE

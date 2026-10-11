@@ -1,0 +1,13 @@
+MODULE dcl33
+INTEGER ARRAY : stack(0:300)
+TYPE day = ENUMERATION (mon, tue, wed)
+TYPE dset = day SET
+ROUTINE VOID,VOID : loc
+  dset : ls
+  dset (tue) =: ls
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+loc
+ENDROUTINE
+ENDMODULE

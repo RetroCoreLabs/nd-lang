@@ -54,14 +54,16 @@ static void t_components_are_named_alone(void)
               "");
 }
 
-/* USE02: the names are known only between USING and ENDUSING. */
+/* USE02: the names stand for "pointer.component" only between USING and ENDUSING. Outside,
+ * the name of a component standing alone is QUALIFIER REQUIRED FOR THIS RECORD COMPONENT
+ * (probe DCL43, "5 =: ca"). */
 static void t_names_end_with_the_block(void)
 {
     CHECK_STR(messages_of(HEAD "USING v1\n5 =: f\nENDUSING\n6 =: f\n" TAIL),
-              "19 E ILLEGAL OPERAND FOR STORE OPERATOR \"F\"");
+              "19 E QUALIFIER REQUIRED FOR THIS RECORD COMPONENT \"F\"");
     /* a component of a record that is not in the list is not known inside either */
     CHECK_STR(messages_of(HEAD "USING v1\n5 =: h\nENDUSING\n" TAIL),
-              "17 E ILLEGAL OPERAND FOR STORE OPERATOR \"H\"");
+              "17 E QUALIFIER REQUIRED FOR THIS RECORD COMPONENT \"H\"");
 }
 
 /* USE03: an item that is no record and no record pointer is a warning that names its

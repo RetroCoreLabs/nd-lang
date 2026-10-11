@@ -1,0 +1,19 @@
+MODULE dcl45
+INTEGER ARRAY : stack(0:300)
+INTEGER : g1, g2
+ROUTINE VOID,VOID (INTEGER) : ra(x)
+  INTEGER : loc
+  x =: loc
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : rb(x)
+  INTEGER : loc
+  INTEGER : g1
+  x =: loc
+  7 =: g1
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ra(1)
+rb(2)
+ENDROUTINE
+ENDMODULE

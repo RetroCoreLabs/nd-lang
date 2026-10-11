@@ -45,6 +45,7 @@ add_executable(planc_unit_tests
   tests/unit/test_be_nd500.c
   tests/unit/test_macros.c
   tests/unit/test_using.c
+  tests/unit/test_types.c
 )
 target_link_libraries(planc_unit_tests PRIVATE plancfe plancbe500)
 # Where the checked-in test programs are. Passed in by the build so that no path is

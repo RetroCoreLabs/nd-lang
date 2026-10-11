@@ -1,0 +1,23 @@
+MODULE dcl41
+INTEGER ARRAY : stack(0:300)
+TYPE node = RECORD
+  INTEGER : num
+  INTEGER2 : cnt
+ENDRECORD
+node : n1
+INTEGER POINTER : ip
+INTEGER2 POINTER : hp
+INTEGER : i
+INTEGER2 : h
+PROGRAM : main
+INISTACK stack
+ADDR n1.num =: ip
+ADDR n1.cnt =: hp
+ADDR n1.cnt =: ip
+ADDR i =: hp
+ADDR h =: ip
+ADDR(n1.cnt) =: ip
+ADDR(n1.num) =: hp
+ADDR(n1.cnt) =: hp
+ENDROUTINE
+ENDMODULE

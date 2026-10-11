@@ -1,0 +1,86 @@
+# The ND-100 oracle: the real PLANC-100 tool chain, scripted
+
+`planc100-oracle.sh` runs PLANC sources through the **real** PLANC-100 compiler (version F), the
+**real** BRF-LINKER C01 and the **real** `PLANC-1BANK` library, inside SINTRAN III booted in the
+nd100x emulator, and collects what came out. It is the twin of `planc500-oracle.sh`
+(`README.md`); the new compiler's ND-100 back end is checked against it.
+
+| what | file in the output directory | compared with |
+|---|---|---|
+| diagnostics | `diagnostics.txt` | our front end's messages for the ND-100 target |
+| listing | `NAME.LIST` (source with line numbers, messages under their lines) | - |
+| generated code | `NAME.CODE` (the linker's `LIST-BRF-CODE` of the object: every BRF group, every word as an instruction) | our ND-100 back end's assembly |
+| object | `NAME.BRF` | what our tool chain writes |
+| program | `NAME.PROG` | what our tool chain writes |
+| program output | `output.txt` | the same program built by us |
+
+Also written: `compile.log`, `load.log`, `run.log` (console text of each stage), `summary.txt`
+(one line per stage and the times), `status` (0 or 1), `NAME.PLNC` (the source as compiled).
+
+The real tools are the oracle for *agreement*, not the specification. Where PLANC-100 and
+PLANC-500 answer the same source differently, `docs/be-nd100/nd100-vs-nd500.md` lists it.
+
+## Running it
+
+On the WSL side, from the repository root:
+
+```
+tools/oracle/planc100-oracle.sh tests/oracle100/HELLO.PLNC            # one source, 14 s
+tools/oracle/planc100-oracle.sh --batch OUTROOT A.PLNC B.PLNC ...     # one boot for all
+tools/oracle/run-probes100.sh tests/oracle100/*.PLNC                  # golden files
+```
+
+`run-probes100.sh` runs all its files in one boot and writes `NAME.diag` (the compiler's
+message lines up to the summary line) and `NAME.out` (program output, only if it compiled,
+loaded and ran) beside each probe. Ten probes take about a minute.
+
+Defaults: nd100x at `~/repos/nd100x/build/bin/nd100x`, `ndtool` on the PATH, pack image
+`~/repos/nd100x/BIGDISK0-K-100.IMG`, work directory `~/npc-nd100-oracle`, output under
+`./oracle-out/nd100/<NAME>/`. Every one has a variable; the list is at the top of
+`planc100-oracle.sh` (`ND100X`, `NDTOOL`, `ND100_IMAGE`, `ND100_WORK`, `ND100_USER`,
+`ND100_PASSWORD`, `ND100_PLANC`, `ND100_LINKER`, `ND100_PLANC_LIB`, `ND100_BOOT_TIMEOUT`,
+`ND100_BOOT_MARK`, `ORACLE_TIMEOUT`, `ORACLE_INPUT`, `ND100_KEEP`).
+
+**The pack image is only read.** Each run copies it into `~/npc-nd100-oracle/run.<pid>/`,
+adds a user `NPC` to the copy, works there and deletes the directory at the end
+(`ND100_KEEP=1` keeps it, with the raw `session.log`). The emulator is started once per run,
+its PID is recorded, and it is stopped by that PID.
+
+Exit status of the single form: 0 = 0 diagnostics, a `:PROG` was produced, and SINTRAN's prompt
+came back after the program was started; 1 = anything else, `summary.txt` says which stage;
+2 = the harness itself failed (no binary, no image, no boot, no log in). The batch form exits 0
+only if every source got 0.
+
+## Things that look like faults and are not
+
+All measured 2026-10-12; `docs/be-nd100/oracle-findings.md` has the evidence.
+
+- **PLANC-100 has no code listing.** There is no `OBLIST`; `OPTION` knows `SQUEEZE`,
+  `ARRAY-INDEX-CHECK` and `BOOLEAN2-ENUMERATION2`. The generated code is read out of the BRF by
+  the linker (`LIST-BRF-CODE NAME,,,"NAME:CODE"`). That listing has no source line numbers,
+  and it prints data words as instructions too.
+- **Do not build as user SYSTEM.** SYSTEM on this pack is at its file limit: `ATTEMPT TO
+  CREATE TOO MANY FILES`. The oracle builds as its own user.
+- **The boot is not over when the console goes quiet.** The pack's start-up job is silent for
+  seconds and then prints more. A log in during the gap loses the next command. The script
+  waits for the start-up job's last line (`ND100_BOOT_MARK`).
+- **Source files need CR LF and even parity.** Without parity the summary line says
+  `(PARITY ERRORS)`; with LF only the compiler counts one line more.
+- **The summary line appears twice**, and `LINE:    100` with a bare carriage return is printed
+  every 100 lines; in a raw log it sticks to the front of the next line.
+- **The compiler can leave or hang on a bad source.** `KW16` ends with ` - ASSERT VIOLATION AT
+  136747B` and no summary line; `BE34` prints two errors and never finishes. Both are reported
+  as a failed compile, and the batch goes on.
+- **"run: ok" means the prompt came back.** A program that the PLANC runtime ends with `NO
+  ROUTINEERROR HANDLER, ERRETURN=000007B` (`BE04`) still counts as run; the message is in
+  `output.txt`.
+- **An undefined entry still gives a `:PROG`.** `LIST-ENTRIES-UNDEFINED` prints `NAME....addr U`
+  and `EXIT` says `Brl message: Undefined entries`. The oracle calls that a failed load.
+- **INTEGER is 16 bits, and a constant that does not fit is cut to 16 bits without a
+  message.** `100000 =: k` compiles with 0 diagnostics and stores -31072.
+- **A program with no output still gives one empty line** in `output.txt`, as on the ND-500.
+
+## Not done
+
+Two-bank programs, `PROG-FILE` inside the compiler, `MONITOR_CALL`, the newer PLANC-100 I01,
+and input typed at the program were not run. See "Not verified" in the findings.

@@ -1,0 +1,223 @@
+MODULE be09
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, j, n, s
+INTEGER2 : h
+INTEGER1 : b
+INTEGER ARRAY : arr(1:5) := (10,20,30,40,50)
+TYPE color = ENUMERATION (red, green, blue, pink)
+color : c
+INTEGER RANGE (0:7) : r
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : lp(m)
+  INTEGER : li, lj, lt
+  0 =: lt
+  FOR li IN 1:m DO
+    FOR lj IN 1:3 DO
+      lt + li * lj =: lt
+    ENDFOR
+  ENDFOR
+  lt RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (color) : cv(x)
+  CASE x
+  INCASE red
+    1 RETURN
+  INCASE green, blue
+    2 RETURN
+  ELSE
+    3 RETURN
+  ENDCASE
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER RANGE (0:15)) : cr(x)
+  INTEGER : v
+  0 =: v
+  CASE x
+  INCASE 0
+    1 =: v
+  INCASE 2:4
+    2 =: v
+  INCASE 7, 9
+    3 =: v
+  ELSE
+    4 =: v
+  ENDCASE
+  v RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER RANGE (0:3)) : cn(x)
+  INTEGER : v
+  9 =: v
+  CASE x
+  INCASE 1
+    1 =: v
+  INCASE 2
+    2 =: v
+  ENDCASE
+  v RETURN
+ENDROUTINE
+PROGRAM : main
+LABEL : top, out
+INISTACK stack
+0 =: s
+FOR i IN 1:10 DO
+  s + i =: s
+ENDFOR
+p(s)
+p(i)
+5 =: n
+0 =: s
+FOR i IN 1:n DO
+  s * 2 + i =: s
+ENDFOR
+p(s)
+p(i)
+0 =: n
+7 =: s
+FOR i IN 1:n DO
+  s + 100 =: s
+ENDFOR
+p(s)
+p(i)
+4 =: n
+0 =: s
+FOR i IN n:n+3 DO
+  s * 2 + i =: s
+ENDFOR
+p(s)
+p(i)
+0 =: s
+FOR i IN REVERSE 1:10 DO
+  s * 2 + i =: s
+ENDFOR
+p(s)
+p(i)
+0 =: s
+FOR i IN REVERSE 1:n DO
+  s * 2 + i =: s
+ENDFOR
+p(s)
+p(i)
+0 =: n
+5 =: s
+FOR i IN REVERSE 1:n DO
+  s + 100 =: s
+ENDFOR
+p(s)
+0 =: s
+FOR i IN 1,5,15 DO
+  s * 2 + i =: s
+ENDFOR
+p(s)
+p(i)
+9 =: n
+0 =: s
+FOR i IN 1:3,7,n DO
+  s * 2 + i =: s
+ENDFOR
+p(s)
+p(i)
+0 =: s
+FOR i IN arr DO
+  s + arr(i) * i =: s
+ENDFOR
+p(s)
+0 =: s
+FOR i IN 1:10 DO
+  s + i =: s
+  WHILE s < 20
+EXITFOR
+  1 =: n
+EXITWHILE
+  2 =: n
+ENDFOR
+p(s)
+p(n)
+p(i)
+0 =: s
+FOR i IN 1:5 DO
+  s + i =: s
+  WHILE s < 20
+EXITFOR
+  1 =: n
+EXITWHILE
+  2 =: n
+ENDFOR
+p(s)
+p(n)
+0 =: s
+FOR h IN 1:10 DO
+  s + h =: s
+ENDFOR
+p(s)
+0 =: s
+FOR b IN 1:5 DO
+  s + b * b =: s
+ENDFOR
+p(s)
+0 =: s
+FOR i IN 1:4 DO
+  0 =: j
+  DO
+    j + 1 =: j
+    WHILE j < i
+    s + j =: s
+  ENDDO
+ENDFOR
+p(s)
+0 =: s
+0 =: j
+DO
+  j + 1 =: j
+  WHILE j < 6
+  s + j =: s
+  WHILE s < 8
+EXITWHILE
+  s + 1000 =: s
+ENDDO
+p(s)
+0 =: s
+FOR i IN 3:1 DO
+  s + 1 =: s
+ENDFOR
+p(s)
+FOR i IN 1:6 DO
+  WHILE i < 4
+ENDFOR
+p(i)
+p(lp(4))
+green =: c
+p(cv(c))
+p(cv(red))
+p(cv(pink))
+p(cr(0))
+p(cr(1))
+p(cr(3))
+p(cr(4))
+p(cr(7))
+p(cr(9))
+p(cr(8))
+p(cn(1))
+p(cn(2))
+p(cn(0))
+p(cn(3))
+5 =: r
+CASE r
+INCASE 0
+  p(10)
+INCASE 2:4
+  p(20)
+INCASE 5, 7
+  p(30)
+ELSE
+  p(40)
+ENDCASE
+0 =: n
+top : n + 1 =: n
+IF n < 5 THEN GO top ENDIF
+p(n)
+IF n > 3 THEN GO out ENDIF
+p(77)
+out : p(88)
+ENDROUTINE
+ENDMODULE

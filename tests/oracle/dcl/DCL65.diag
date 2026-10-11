@@ -1,0 +1,7 @@
+      3  *** ERROR   - ILLEGAL SYNTAX "BIT"
+      3  *** ERROR   - EXPECTS ")" ILLEGAL SYNTAX "BIT"
+      3  *** ERROR   - ILLEGAL SYNTAX "BIT"
+      3  *** ERROR   - MISPLACED STATEMENT "BIT"
+      3  *** ERROR   - EXPECTS "(" ILLEGAL SYNTAX ","
+      3  *** ERROR   - ILLEGAL SYNTAX ","
+      8 LINES COMPILED.       6 DIAGNOSTICS.

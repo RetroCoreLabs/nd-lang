@@ -29,8 +29,10 @@
  * of the parser: $IF tests names the program declares, a macro shares its name space with
  * the declarations and lives as long as the routine or module it is defined in.
  *
- * What this file does NOT do yet (each fails loudly, none is silently accepted):
- *   - type checking (the checker phase); types are tracked only as far as parsing needs
+ * The checks of names and types are done here too, while the tree is built: the rules for
+ * names are in declare_how, the type rules in types.inc. Only what was measured on the
+ * real compiler or is forbidden by the manual in so many words is reported
+ * (docs/measurements/types-2026-10-12.md; its section 8 lists what is passed unchecked).
  */
 #include "fe_internal.h"
 
@@ -78,6 +80,14 @@ typedef struct {
                                         text of a macro call, n calls deep */
     size_t             nfile_depth;
     int                using_depth;  /* USING blocks open around the statement being parsed */
+    fe_type           *out_type;     /* out-value type of the routine being parsed */
+    int                resume;       /* 1: CONSTANT or TYPE gave up at a name that is taken.
+                                        At the outer level of a module the real compiler
+                                        reads on from the token after the name (probes
+                                        DCL42, DCL62); inside a routine that is not
+                                        measured and the statement is skipped */
+    int                no_postfix;   /* 1: the operand read next takes no index list and
+                                        no component after it (the operand of ADDR) */
 } parser;
 
 /* ---- tokens ------------------------------------------------------------------------ */
@@ -390,17 +400,49 @@ static fe_sym *new_sym(parser *p, const char *name, sy_kind kind, fe_type *type)
  * warning in the real compiler, not an error (probes LEX06, LEX58, DCL11). A name that
  * was predeclared with '?' is completed without a message (probe DCL10). Several routines
  * may share a name (a "family", R-014); that is not reported here. */
-static fe_sym *declare(parser *p, const planc_token *t, sy_kind kind, fe_type *type)
+static fe_sym *declare_how(parser *p, const planc_token *t, sy_kind kind, fe_type *type,
+                           int formal)
 {
-    fe_sym *old = find_in(p->sc->syms, t->text), *y;
-    if (!old) {
-        /* the outermost scope holds the predeclared names; declaring one of them again
-         * anywhere is warned about (probe LEX58, inside a routine) */
-        scope *top = p->sc;
-        while (top->up)
-            top = top->up;
-        old = find_in(top->syms, t->text);
-    }
+    fe_sym *old, *y;
+    scope *home = p->sc;
+
+    /* A name is looked for in every scope around the declaration, not only in its own:
+     * PLANC-500 G has no hiding of an outer name by an inner one (RM 8593: a routine "may
+     * not have an identifier name which is identical to an identifier whose scope includes
+     * this routine"). Measured (docs/measurements/types-2026-10-12.md section 1):
+     *   a data-element or a label          warning, and the new meaning holds
+     *                                      (probes DCL11, DCL45, DCL63; a predeclared word:
+     *                                      LEX58, DCL31)
+     *   a formal parameter                 error, and the name keeps its old meaning
+     *                                      (probes DCL46, DCL62)
+     *   a CONSTANT, a TYPE, a routine      error, nothing is declared (probes DCL42,
+     *                                      DCL47, DCL62)
+     * The components of a record are names of the scope the record type stands in. A
+     * component may have the name of a component of another record without a message
+     * (probe DCL35); with any other name that is taken it is warned about (probes DCL58,
+     * DCL60, DCL61). */
+    if (p->sc->kind == SC_RECORD) {
+        old = find_in(p->sc->syms, t->text);      /* twice in one record: probe DCL61 */
+        while (home->kind == SC_RECORD && home->up)
+            home = home->up;
+        if (!old) {
+            scope *save = p->sc;
+            p->sc = home;
+            old = lookup(p, t->text);
+            p->sc = save;
+            if (old && old->kind == SY_COMPONENT)
+                old = NULL;
+            else if (!old || old->kind != SY_TYPE) {
+                /* the name alone now means "a component" (probe DCL58: it hides a
+                 * data-element declared before it). A type keeps its meaning (probe
+                 * DCL60: "v.t1" is then read as "v." and the type). */
+                fe_sym *mark = new_sym(p, t->text, SY_COMPONENT, type);
+                mark->next = home->syms;
+                home->syms = mark;
+            }
+        }
+    } else
+        old = lookup(p, t->text);
     if (old && old->pending) {
         old->pending = 0;
         old->kind = kind;
@@ -410,12 +452,24 @@ static fe_sym *declare(parser *p, const planc_token *t, sy_kind kind, fe_type *t
     if (old && !(kind == SY_ROUTINE && old->kind == SY_ROUTINE)) {
         char buf[120];
         snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"", old->key);
+        if (formal || kind == SY_CONST || kind == SY_TYPE || kind == SY_ROUTINE) {
+            p->failed = 0;
+            error_text(p, t, PLANC_D_ALREADY_DECLARED, buf);
+            return NULL;
+        }
         diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
     }
     y = new_sym(p, t->text, kind, type);
+    if (old && kind == SY_ROUTINE && old->kind == SY_ROUTINE)
+        y->family = old->family = 1;                  /* several routines, one name: R-014 */
     y->next = p->sc->syms;
     p->sc->syms = y;
     return y;
+}
+
+static fe_sym *declare(parser *p, const planc_token *t, sy_kind kind, fe_type *type)
+{
+    return declare_how(p, t, kind, type, 0);
 }
 
 static void push_scope(parser *p)
@@ -481,7 +535,114 @@ static void     parse_decl_statement(parser *p, fe_node *parent);
 
 #include "layout.inc"
 
+static int binary_strength(int op);
+static int member_value(fe_node *n, int32_t *v);
+
+#include "types.inc"
+
 /* ---- types ------------------------------------------------------------------------- */
+
+/* The member type of a set and the selector of a CASE must be "small": the real compiler
+ * keeps one bit, or one word of a jump table, for every value from 0 up. Measured on
+ * integer types (probes DCL37, DCL48, DCL51, DCL52, DCL55, DCL56): it takes a range that
+ * starts at 0 or at 1 and ends at 255 or below - (0:255), (1:255), (1:20), (0:0), (1:1) -
+ * and warns OUT OF RANGE for every other one: (0:256), (2:20), (5:5), (10:20), (-3:3),
+ * INTEGER, INTEGER1, INTEGER2, INTEGER4. Why 1 is taken as a start and 2 is not is not
+ * known. Returns 1 for an integer type the warning is given for; 0 for a type that is
+ * taken, for a type that is no integer, and for a range whose bounds are not known. */
+static int small_range_fails(const fe_type *t)
+{
+    if (!t || t->kind != TY_INTEGER)
+        return 0;
+    if (!t->has_range)
+        return 1;
+    if (!t->range_known)
+        return 0;
+    return !((t->lo == 0 || t->lo == 1) && t->hi <= 255);
+}
+
+/* The number a member of a set or a value of an INCASE list stands for: an integer known
+ * at compile time, or the place of an enumeration literal in its type (0 for the first). */
+static int member_value(fe_node *n, int32_t *v)
+{
+    if (n && n->kind == N_NAME && n->sym && n->sym->kind == SY_ENUMLIT && n->sym->type) {
+        const fe_sym *f;
+        int32_t at = 0;
+        for (f = n->sym->type->fields; f; f = f->next, at++)
+            if (strcmp(f->key, n->sym->key) == 0) {
+                *v = at;
+                return 1;
+            }
+        return 0;
+    }
+    return eval(n, v) == 1;
+}
+
+/* The members written in a list, `from` the first kid that is one: marks each in `seen`
+ * (256 bits) and gives the warnings the real compiler gives for a member list (probes
+ * DCL53, DCL56, DCL57, DCL59):
+ *   SET MEMBER OVERLAP  once for every member that is written a second time - (1, 1, 1)
+ *                       and (1:3, 2:3) give two - and once for every member below 0 or
+ *                       above 255: (300), (-1), (256), (300, 301) gives two.
+ * A member that the set's own range does not hold, but that is 255 or below, gets no
+ * message: (41) for a set of (0:40). An implied range that runs backwards, (5:2), is
+ * empty. `all`, when given, is the members of the lists before this one in the same CASE:
+ * a member found there makes the function return 1 after all its warnings (the caller
+ * gives INCASE CONTAINS INVALID VALUE); `limit` is the highest value the selector can
+ * have, or -1. Members that are not known at compile time are passed over. */
+static int check_members(parser *p, fe_node *list, uint32_t from, const planc_token *at,
+                         unsigned char *all, int32_t limit)
+{
+    unsigned char seen[32];
+    uint32_t i;
+    int invalid = 0;
+
+    memset(seen, 0, sizeof seen);
+    for (i = from; i < list->nkids; i++) {
+        fe_node *m = list->kids[i];
+        int32_t lo, hi, v;
+        if (!m)
+            continue;
+        if (m->kind == N_RANGE && m->nkids == 2) {
+            if (!member_value(m->kids[0], &lo) || !member_value(m->kids[1], &hi))
+                continue;
+        } else if (member_value(m, &lo))
+            hi = lo;
+        else
+            continue;
+        for (v = lo; v <= hi; v++) {
+            if (v < 0 || v > 255 || (seen[v >> 3] & (1u << (v & 7))))
+                diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_SET_MEMBER_OVERLAP,
+                        "SET MEMBER OVERLAP");
+            else {
+                seen[v >> 3] |= (unsigned char)(1u << (v & 7));
+                if (all && ((all[v >> 3] & (1u << (v & 7))) || (limit >= 0 && v > limit)))
+                    invalid = 1;
+            }
+            if (v == INT32_MAX)
+                break;
+        }
+    }
+    if (all)
+        for (i = 0; i < 32; i++)
+            all[i] |= seen[i];
+    return invalid;
+}
+
+/* A set constant - a start value list or "type ( members )" - of the set type `set`. A
+ * set type that got OUT OF RANGE where it was declared gets it once more for every
+ * constant (probe DCL37, lines 4 and 9); only for the other set types are the members
+ * looked at. */
+static void check_set_constant(parser *p, const fe_type *set, fe_node *list, uint32_t from,
+                               const planc_token *at)
+{
+    if (!set || set->kind != TY_SET || !list || p->failed)
+        return;
+    if (small_range_fails(set->base))
+        diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, "OUT OF RANGE");
+    else
+        check_members(p, list, from, at, NULL, -1);
+}
 
 static int starts_type(parser *p)
 {
@@ -677,7 +838,10 @@ static fe_type *parse_type(parser *p)
             do {
                 while (tk(p)->kind == PLANC_TOK_EOS)       /* lists run over lines: RM 5657 */
                     next(p);
-                if (tk(p)->kind == PLANC_TOK_IDENT) {
+                /* a literal whose name is taken is a syntax error (probes DCL42, DCL62:
+                 * ILLEGAL SYNTAX "X3"; what the real compiler says after it is open,
+                 * BUGS.md B2) */
+                if (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text)) {
                     fe_sym *lit = declare(p, tk(p), SY_ENUMLIT, ty);
                     fe_sym *f = new_sym(p, lit->name, SY_ENUMLIT, ty);
                     if (last)
@@ -756,8 +920,19 @@ static fe_type *parse_type(parser *p)
             fe_type *a = new_type(p, TY_POINTER);
             a->base = ty;
             ty = a;
-        } else if (accept_kw(p, PLANC_KW_SET)) {
+        } else if (is_kw(p, PLANC_KW_SET)) {
+            const planc_token *at = tk(p);
             fe_type *a = new_type(p, TY_SET);
+            next(p);
+            if (ty->kind == TY_BOOLEAN) {             /* probe DCL52 */
+                error_named(p, at, PLANC_D_INVALID_KEYWORD_USE, "INVALID USE OF KEYWORD");
+                return &p->ty_err;
+            }
+            if (small_range_fails(ty)) {
+                /* twice at the type (probes DCL37, DCL52, DCL55) */
+                diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, "OUT OF RANGE");
+                diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, "OUT OF RANGE");
+            }
             a->base = ty;
             ty = a;
         } else
@@ -820,6 +995,10 @@ static fe_node *parse_init(parser *p)
 /* What may follow a name or another operand directly: index lists and components. */
 static fe_node *parse_postfix(parser *p, fe_node *n)
 {
+    if (p->no_postfix) {                          /* the operand of ADDR: the name alone */
+        p->no_postfix = 0;
+        return n;
+    }
     for (;;) {
         if (is_punct(p, '(') && n->type && n->type->kind == TY_ARRAY) {
             fe_node *ix = node(p, N_INDEX);
@@ -829,8 +1008,20 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
             add(p, ix, n);
             next(p);
             do {
+                const planc_token *at = tk(p);
                 fe_node *e = parse_expr(p, 2);
                 add(p, ix, e);
+                if (e && !p->failed && !(ty && ty->kind == TY_ARRAY)) {
+                    /* probe TYP10: "ia(1,2)", "m2(1,2,3)" */
+                    error_text(p, at, PLANC_D_TYPE_CHECK,
+                               "MORE SUBSCRIPTS THAN IN THE ARRAY DECLARATION");
+                    break;
+                }
+                /* an index that is a BOOLEAN or a pointer is warned about, with the name
+                 * of its type; an enumeration is taken (probe TYP10) */
+                if (e && !p->failed && e->kind != N_RANGE &&
+                    (class_of(e->type) == C_BOOL || class_of(e->type) == C_PTR))
+                    type_named_message(p, at, PLANC_SEV_WARNING, e, e->type);
                 /* one dimension is used up per index; an implied range keeps it (RM 5003) */
                 if (ty && ty->kind == TY_ARRAY && !(e && e->kind == N_RANGE))
                     ty = ty->base;
@@ -858,15 +1049,34 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
                 error_syntax(p);
                 return f;
             }
+            if (tk(p)->kind == PLANC_TOK_IDENT) {
+                /* a name that is a type is read as the type, also after the dot: a
+                 * component with the name of a type cannot be reached (probe DCL60:
+                 * "6 =: v.t1" is ILLEGAL SYNTAX "END OF STATEMENT") */
+                fe_sym *ty = lookup(p, tk(p)->text);
+                if (ty && ty->kind == SY_TYPE) {
+                    next(p);
+                    error_syntax(p);
+                    return f;
+                }
+            }
             if (rec && rec->kind == TY_RECORD) {
                 fe_sym *fy = find_in(rec->fields, tk(p)->text);
-                if (!fy)
+                tk(p);
+                f->ivalue = (uint32_t)p->i;           /* for messages: expr_token */
+                if (!fy && tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text))
+                    error_syntax(p);                  /* probe TYP10: "v1.zz" */
+                else if (!fy)
                     error_named(p, tk(p), PLANC_D_NOT_DECLARED, "NOT PREVIOUSLY DECLARED");
                 else {
                     f->sym = fy;
                     f->type = fy->type;
                 }
-            }
+            } else if (rec && rec->kind != TY_ERROR && rec->kind != TY_RECORD)
+                /* probe LEX44, "a . b" with two INTEGERs: the message names what stands
+                 * after the dot */
+                error_named(p, tk(p), PLANC_D_TYPE_CHECK,
+                            "IDENTIFIER USED IN DOT NOTATION IS NOT A RECORD");
             next(p);
             n = f;
         } else
@@ -985,6 +1195,7 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
 {
     fe_node *call = node(p, N_CALL);
     fe_type *rt = y->type;
+    const planc_token *name = tk(p);
 
     call->sym = y;
     call->type = rt->out;
@@ -1012,31 +1223,81 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
         }
         return call;
     }
-    if (rt->nparams == 0)
+    if (rt->nparams == 0) {
+        /* a routine without parameters with "(" after it (probe TYP08: "pv(1)" and
+         * "pv()" are ILLEGAL DATA TYPE "PV") */
+        if (!y->std && is_punct(p, '(') && rt->kind == TY_ROUTINE && !y->family)
+            error_named(p, name, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
         return call;
+    }
     if (rt->nparams == 1) {
         fe_node *arg;
         /* ADDR of a routine is the routine itself, not a call of it (R-077) */
-        if (y->std && strcmp(y->key, "ADDR") == 0 && tk(p)->kind == PLANC_TOK_IDENT) {
+        int is_addr = y->std && strcmp(y->key, "ADDR") == 0;
+        if (is_addr && tk(p)->kind == PLANC_TOK_IDENT) {
             fe_sym *target = lookup(p, tk(p)->text);
-            if (target && target->kind == SY_ROUTINE) {
+            if (target && (target->kind == SY_ROUTINE || target->kind == SY_COMPONENT)) {
+                /* a component named alone is taken here without a message (probe
+                 * DCL43, line 15); what the address is, is not measured - the
+                 * lowering refuses it */
                 arg = node(p, N_NAME);
                 arg->sym = target;
                 next(p);
                 add(p, call, arg);
+                if (target->kind == SY_COMPONENT) {
+                    fe_type *pt = new_type(p, TY_POINTER);
+                    pt->base = target->type;
+                    call->type = pt;
+                }
                 return call;
             }
+            /* ADDR takes the name alone; an index list or a component after it is
+             * applied to the address: "ADDR n1.cnt" is "(ADDR n1).cnt", the component
+             * itself, and "ADDR(n1.cnt)" is the address of the component (probes DCL41,
+             * DCL44; "ADDR ia(2)" is an error, probe DCL50) */
+            p->no_postfix = 1;
         }
         arg = parse_expr(p, y->prio + 1);
+        p->no_postfix = 0;
         add(p, call, arg);
+        if (is_addr) {
+            if (arg && arg->type && arg->type->kind != TY_ERROR) {
+                fe_type *pt = new_type(p, TY_POINTER);
+                pt->base = arg->type;
+                call->type = pt;
+            }
+            return parse_postfix(p, call);
+        }
         if (y->std && strcmp(y->key, "IND") == 0 && arg && arg->type &&
             arg->type->kind == TY_POINTER) {
             call->type = arg->type->base;
             return parse_postfix(p, call);
         }
+        if (y->std && strcmp(y->key, "IND") == 0 && arg && !p->failed &&
+            class_of(arg->type) != C_UNKNOWN)
+            /* IND of something that is no pointer: the message names the type of the
+             * operand (probe TYP12: "IND i" is ILLEGAL DATA TYPE "INTEGER") */
+            type_named_message(p, name, PLANC_SEV_ERROR, arg, arg->type);
+        else if (y->std)
+            check_std(p, call, name);
+        else
+            check_user_call(p, call, name, 0);
         return call;
     }
+    if (y->std && (strcmp(y->key, "MININDEX") == 0 || strcmp(y->key, "MAXINDEX") == 0)) {
+        /* the array and the dimension: both have to be written. With the array alone
+         * the real compiler asks for the comma and then for the second parameter
+         * (probes DCL32, DCL59: EXPECTS "," ILLEGAL SYNTAX ")" and ILLEGAL SYNTAX ")") */
+        expect_punct(p, '(');
+        add(p, call, parse_expr(p, 2));
+        expect_punct(p, ',');
+        add(p, call, parse_expr(p, 2));
+        expect_punct(p, ')');
+        return parse_postfix(p, call);
+    }
     parse_args(p, call);
+    if (!y->std)
+        check_user_call(p, call, name, 0);
     if (y->std && strcmp(y->key, "MONITOR_CA") == 0 && call->nkids && call->kids[0] &&
         call->kids[0]->kind == N_STRING && !p->failed)
         monitor_call_name(p, call->kids[0]);
@@ -1075,6 +1336,18 @@ static fe_node *parse_operand(parser *p)
         if (t->sub == '(') {
             next(p);
             n = parse_expr(p, 1);
+            if (n && !p->failed && is_punct(p, ',')) {
+                /* "(a, b)" as an operand is a list of values: "pi(1,2)" with a routine
+                 * of one parameter is no syntax error but ILLEGAL DATA TYPE "PI" (probe
+                 * TYP08). The lowering refuses a list that is no set constant. */
+                fe_node *list = node(p, N_LIST);
+                list->tok = n->tok;
+                add(p, list, n);
+                while (!p->failed && accept_punct(p, ','))
+                    add(p, list, parse_expr(p, 1));
+                expect_punct(p, ')');
+                return list;
+            }
             expect_punct(p, ')');
             return n ? parse_postfix(p, n) : n;
         }
@@ -1094,6 +1367,7 @@ static fe_node *parse_operand(parser *p)
             add(p, n, parse_expr(p, 10));
             if (n->nkids)
                 n->type = n->kids[0]->type;
+            check_unary(p, n, t);
             return n;
         }
         break;
@@ -1165,13 +1439,31 @@ static fe_node *parse_operand(parser *p)
                 add(p, list, n);
                 parse_list(p, list, 1);
                 list->type = n->type;
+                check_set_constant(p, n->type, list, 1, &p->t[n->tok]);
                 return list;
             }
             return n;
+        case SY_COMPONENT:
+            if (peek1(p)->kind == PLANC_TOK_PUNCT && peek1(p)->sub == '(' &&
+                class_of(y->type) != C_ARR && class_of(y->type) != C_UNKNOWN &&
+                class_of(y->type) != C_PTR) {
+                /* as "name (" below: the index list is looked at first (probe DCL34) */
+                error_text(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+                n = node(p, N_ERROR);
+                next(p);
+                return n;
+            }
+            /* the name of a record component standing alone (probes DCL43, DCL58) */
+            error_named(p, t, PLANC_D_QUALIFIER_REQUIRED,
+                        "QUALIFIER REQUIRED FOR THIS RECORD COMPONENT");
+            n = node(p, N_ERROR);
+            next(p);
+            return n;
         case SY_ROUTINE:
             if (y->type->in && y->type->in->kind != TY_VOID && !y->std) {
-                /* needs an in-value and none stands before it */
-                error_syntax(p);
+                /* needs an in-value and none stands before it (probe TYP08, "ri"
+                 * alone: ILLEGAL DATA TYPE "RI") */
+                error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
                 n = node(p, N_ERROR);
                 next(p);
                 return n;
@@ -1182,6 +1474,16 @@ static fe_node *parse_operand(parser *p)
             n->sym = y;
             n->type = y->type;
             next(p);
+            if (y->kind == SY_VAR && is_punct(p, '(') && !p->no_postfix &&
+                (class_of(y->type) == C_INT || class_of(y->type) == C_BOOL ||
+                 class_of(y->type) == C_ENUM || class_of(y->type) == C_REC ||
+                 class_of(y->type) == C_SET || class_of(y->type) == C_REAL)) {
+                /* "name (" is an index list whatever the name is: with a data-element
+                 * that is no array, ILLEGAL DATA TYPE without a name (probe TYP10,
+                 * "i(1) =: j") */
+                error_text(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+                return n;
+            }
             /* a pointer to a routine, or a routine variable, is called like a routine */
             return parse_postfix(p, n);
         }
@@ -1233,12 +1535,21 @@ static void check_store(parser *p, fe_node *st)
         return;
     value = st->kids[0];
     target = st->kids[1];
-    tt = &p->t[target->tok];
+    if (target->kind == N_ERROR)
+        return;
+    tt = expr_token(p, target);                      /* probe TYP10 */
     if (!target->type)
         return;
     if (target->type->access == ACC_READ ||
         (value->type && value->type->kind == TY_REAL && target->type->kind == TY_INTEGER))
         error_named(p, tt, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+    else if (value->kind == N_CALL && value->sym && !value->sym->std && value->type &&
+             value->type->kind == TY_VOID)
+        /* a routine without an out-value where a value is wanted: the message names the
+         * routine (probe TYP08, "pv =: i") */
+        error_named(p, &p->t[value->tok], PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+    else if (value_fits(value, target->type, 0))
+        misfit(p, value_fits(value, target->type, 0), tt);
     else if (target->kind == N_NAME && target->sym && target->sym->formal &&
              !(target->type->access & ACC_WRITE) &&
              (target->type->kind == TY_INTEGER || target->type->kind == TY_BOOLEAN ||
@@ -1247,6 +1558,35 @@ static void check_store(parser *p, fe_node *st)
          * (probe BE25: INTEGER, INTEGER1, BOOLEAN and enumeration parameters; probe BE18:
          * a pointer parameter; an element of an array parameter is taken) */
         error_named(p, tt, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+}
+
+/* FORCE takes the stored value as it is, so the two types must have the same size (RM
+ * 6683). When they have not, the real compiler warns and goes on (probe DCL36: INTEGER
+ * FORCE INTEGER1, INTEGER1 FORCE INTEGER, INTEGER FORCE INTEGER2; a pointer FORCE
+ * INTEGER and INTEGER FORCE INTEGER4 are taken). Only the simple types are looked at;
+ * FORCE between arrays or records of different sizes is not measured. */
+static int force_size(const fe_type *t, uint32_t *size)
+{
+    uint32_t align;
+    if (!t)
+        return 0;
+    switch (t->kind) {
+    case TY_INTEGER: case TY_BOOLEAN: case TY_ENUM: case TY_BYTE: case TY_REAL:
+        return type_size(t, size, &align);
+    case TY_POINTER:
+        return t->base && t->base->kind != TY_ARRAY && type_size(t, size, &align);
+    default:
+        return 0;
+    }
+}
+
+static void check_force(parser *p, const planc_token *at, const fe_type *from,
+                        const fe_type *to)
+{
+    uint32_t a, b;
+    if (force_size(from, &a) && force_size(to, &b) && a != b)
+        diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_CONVERT,
+                "ILLEGAL DATA-ELEMENT TO BE CONVERTED");
 }
 
 static fe_node *parse_expr(parser *p, int min)
@@ -1271,6 +1611,8 @@ static fe_node *parse_expr(parser *p, int min)
                 tn->type = parse_type(p);
                 add(p, call, tn);
                 call->type = tn->type;
+                if (strcmp(y->key, "FORCE") == 0 && !p->failed)
+                    check_force(p, t, left->type, tn->type);
             } else if (y->type->nparams == 1) {
                 /* the right side of IN is a set, a list or an implied range (RM 5645) */
                 int saved = p->ranges;
@@ -1294,6 +1636,12 @@ static fe_node *parse_expr(parser *p, int min)
             }
             else if (y->type->nparams != 0)
                 parse_args(p, call);
+            if (y->std && strcmp(y->key, "IN") == 0)
+                call->type = &p->ty_bool;             /* RM 6565: IN gives a BOOLEAN */
+            if (y->std)
+                check_std(p, call, t);
+            else
+                check_user_call(p, call, t, 1);
             left = call;
             continue;
         }
@@ -1351,7 +1699,10 @@ static fe_node *parse_expr(parser *p, int min)
                 add(p, bin, link);
             } else
                 add(p, bin, parse_expr(p, s + 1));   /* same strength: left to right */
-            bin->type = s == 6 ? &p->ty_bool : left->type;
+            if (bin->kind == N_BINARY)
+                bin->type = check_binary(p, bin, t);
+            else
+                bin->type = left->type;
             left = bin;
         }
     }
@@ -1379,7 +1730,7 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     int nformals = 0, i;
     fe_sym *y;
     scope *outer = p->sc;
-    fe_type *saved_in = p->in_type;
+    fe_type *saved_in = p->in_type, *saved_out = p->out_type;
     const char *saved_routine = p->res->routine;
 
     if (name->kind != PLANC_TOK_IDENT && name->kind != PLANC_TOK_OP) {
@@ -1391,11 +1742,15 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     add(p, parent, r);
     if (accept_op(p, PLANC_OP_QUESTION)) {
         y = declare(p, name, SY_ROUTINE, rt);
+        if (!y)
+            return;
         y->pending = 1;
         r->sym = y;
         while (accept_punct(p, ',')) {                /* name? , name? ... (RM 14480) */
             if (tk(p)->kind == PLANC_TOK_IDENT) {
                 fe_sym *more = declare(p, tk(p), SY_ROUTINE, rt);
+                if (!more)
+                    return;
                 more->pending = 1;
                 next(p);
             }
@@ -1422,30 +1777,51 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
             error_syntax(p);
     }
     y = declare(p, name, SY_ROUTINE, rt);
+    if (!y)
+        /* the name is taken: the heading is dropped and what follows is read where it
+         * stands (probe DCL47: the statements of the body and the ENDROUTINE are
+         * MISPLACED STATEMENT at the outer level of the module) */
+        return;
     r->sym = y;
     if (importing)
         return;
 
     p->res->routine = y->name;
     p->in_type = rt->in;
+    p->out_type = rt->out;
     push_scope(p);
     /* the node keeps the formal parameters: the lowering needs to know which symbol is
      * parameter number i */
     r->nformals = (uint32_t)nformals;
     r->formals = fe_alloc(p->res, (size_t)(nformals ? nformals : 1) * sizeof *r->formals);
     for (i = 0; i < nformals; i++) {
-        r->formals[i] = declare(p, formals[i], SY_VAR,
-                                i < rt->nparams ? rt->params[i] : &p->ty_err);
-        if (r->formals[i])
-            r->formals[i]->formal = 1;
+        fe_type *ft = i < rt->nparams ? rt->params[i] : &p->ty_err;
+        r->formals[i] = declare_how(p, formals[i], SY_VAR, ft, 1);
+        if (!r->formals[i]) {
+            /* the name is taken: an error, and in the body the name keeps the meaning it
+             * had (probes DCL46, DCL62). The parameter itself still has its place. */
+            r->formals[i] = new_sym(p, formals[i]->text, SY_VAR, ft);
+            p->failed = 0;
+        }
+        r->formals[i]->formal = 1;
     }
     add(p, r, parse_statements(p));
+    {
+        /* A routine with an out-value must end with a RETURN (probes TYP09, DCL34). */
+        const fe_node *body = r->kids[r->nkids - 1];
+        if (is_kw(p, PLANC_KW_ENDROUTINE) && body && body->kind == N_BLOCK &&
+            body->nkids > body->ivalue && class_of(rt->out) != C_UNKNOWN &&
+            class_of(rt->out) != C_VOID && ends_routine(body->kids[body->nkids - 1]) == 0)
+            diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_RETURN_REQUIRED,
+                    "ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN");
+    }
     if (!accept_kw(p, PLANC_KW_ENDROUTINE)) {
         p->failed = 0;
         error_named(p, tk(p), PLANC_D_MISPLACED, "MISPLACED STATEMENT");
     }
     p->sc = outer;
     p->in_type = saved_in;
+    p->out_type = saved_out;
     p->res->routine = saved_routine;
 }
 
@@ -1465,11 +1841,29 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
         fe_node *d = node(p, N_DECL);
         const planc_token *name = tk(p);
         fe_sym *y;
-        int bounded = 0, shares = 0;
+        int bounded = 0, shares = 0, strict, depth;
+        const fe_type *at;
 
         while (tk(p)->kind == PLANC_TOK_EOS && tk(p)->sub == '\n' && d->tok != p->i)
             next(p);
-        if (!name_token(p, name)) {
+        if (name->kind != PLANC_TOK_ERROR && !name_token(p, name)) {
+            /* Whatever stands in the place of the name is taken as the name, with the
+             * warning that any name that is not new gets: "INTEGER" at the end of a
+             * statement (probe DCL42 line 5, ... "END OF STATEMENT"), "dset (" (probe
+             * DCL33, ... "("). Nothing is declared. */
+            char buf[160];
+            snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%.100s\"",
+                     tok_name(name));
+            diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_ALREADY_DECLARED, buf);
+            if (!is_eos(p))
+                next(p);
+            if (type->kind == TY_ARRAY && p->sc->kind == SC_MODULE && !importing &&
+                !is_punct(p, '('))
+                /* ... and an array still wants its bounds (probe DCL66 line 4) */
+                error_named(p, name, PLANC_D_ARRAY_BOUNDS_MISSING, "ARRAY BOUNDS MISSING");
+            continue;
+        }
+        if (name->kind == PLANC_TOK_ERROR) {
             error_syntax(p);
             return;
         }
@@ -1478,7 +1872,19 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
         d->sym = y;
         d->type = type;
         add(p, parent, d);
-        if (accept_punct(p, '(')) {                   /* bounds: lit-expr : lit-expr */
+        /* At the outer level of a module (the place that was measured, probe DCL66) the
+         * bounds are read by the number of ARRAY words in the type:
+         *   no array type          "(" is not read: "INTEGER : n(1:3)" ends at the name
+         *                          and "(1:3)" is the next statement
+         *   more bounds than that  EXPECTS ")" at the comma, and what follows the comma
+         *                          is taken as the next name of the list
+         *   fewer                  ILLEGAL SYNTAX at what follows the ")"
+         * An array without bounds and without a start value is ARRAY BOUNDS MISSING. A
+         * name that fails so is reported again at the ENDMODULE (pending = 2). */
+        strict = p->sc->kind == SC_MODULE && !importing;
+        for (depth = 0, at = type; at && at->kind == TY_ARRAY; at = at->base)
+            depth++;
+        if ((depth || !strict) && accept_punct(p, '(')) {  /* bounds: lit-expr : lit-expr */
             int dim = 0, known = 1;
             p->ranges++;
             y->count = 1;
@@ -1499,24 +1905,34 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
                     known = 0;
                 }
                 dim++;
-            } while (accept_punct(p, ','));
+            } while (!(strict && dim >= depth) && accept_punct(p, ','));
             expect_punct(p, ')');
             p->ranges--;
             bounded = 1;
+            if (strict && dim < depth && !p->failed) {
+                error_syntax(p);
+                y->pending = 2;
+            }
             y->nbounds = known && dim <= 2 ? dim : 0;
         }
         if (accept_op(p, PLANC_OP_INIT)) {
             fe_node *init = parse_init(p);
             add(p, d, init);
+            if (init && init->kind == N_LIST)
+                check_set_constant(p, type, init, 0, name);
             /* An array declared without bounds takes them from its start value: as many
              * elements as the list or the string has, counted from 0. Measured: the
              * descriptor of "BYTES READ : crlf := (15B,12B)" is address, 0, 1 (probe GEN03). */
             if (!bounded && init && type->kind == TY_ARRAY) {
                 if (init->kind == N_LIST)
                     y->count = init->nkids;
-                else if (init->kind == N_STRING)
+                else if (init->kind == N_STRING) {
                     y->count = p->t[init->tok].text_len;
-                bounded = y->count != 0;
+                    /* an empty string gives an array without elements: MAXINDEX is -1
+                     * (probe DCL67) */
+                    y->empty = y->count == 0;
+                }
+                bounded = y->count != 0 || y->empty;
                 if (bounded && type->base && type->base->kind != TY_ARRAY) {
                     y->nbounds = 1;                   /* counted from 0 (probe GEN03) */
                     y->bound_lo[0] = 0;
@@ -1549,7 +1965,13 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
              * it is known only from that program and was not measured here, so with
              * the ND-100 as target machine no message is given. */
             error_named(p, name, PLANC_D_ARRAY_BOUNDS_MISSING, "ARRAY BOUNDS MISSING");
-        if (!bounded)
+        else if (strict && !bounded && !shares && !y->pending && type->kind == TY_ARRAY &&
+                 !p->failed && d->nkids == 0) {
+            /* probe DCL66: "INTEGER ARRAY : zz" */
+            error_named(p, name, PLANC_D_ARRAY_BOUNDS_MISSING, "ARRAY BOUNDS MISSING");
+            y->pending = 2;
+        }
+        if (!bounded && !y->empty)
             y->count = 1;
         place(p, y, shares || importing || y->pending);
     } while (!p->failed && accept_punct(p, ','));
@@ -1576,6 +1998,11 @@ static void parse_typedef(parser *p, fe_node *parent)
         return;
     }
     next(p);
+    if (lookup(p, name->text) && !lookup(p, name->text)->pending) {
+        declare(p, name, SY_TYPE, &p->ty_err);        /* the name is taken: probe DCL42 */
+        p->resume = 1;
+        return;
+    }
     expect_op(p, PLANC_OP_EQ);
     if (p->failed)
         return;
@@ -1583,8 +2010,14 @@ static void parse_typedef(parser *p, fe_node *parent)
      * name is known as a type while its body is read. */
     {
         fe_sym *y = declare(p, name, SY_TYPE, new_type(p, TY_ERROR));
+        if (!y)
+            return;                                   /* the name is taken: probe DCL42 */
         ty = parse_type(p);
         *y->type = *ty;
+        if (ty->kind == TY_ENUM && !y->type->name)
+            /* for messages: type_name. The literals point at `ty`, every later use of
+             * the type name at a copy of y->type. */
+            ty->name = y->type->name = y->key;
         d->sym = y;
         d->type = y->type;
     }
@@ -1609,6 +2042,11 @@ static void parse_constant(parser *p, fe_node *parent)
             return;
         }
         next(p);
+        if (lookup(p, name->text) && !lookup(p, name->text)->pending) {
+            declare(p, name, SY_CONST, ty);           /* the name is taken: probe DCL42 */
+            p->resume = 1;
+            return;
+        }
         if (accept_op(p, PLANC_OP_EQ)) {
             fe_node *e = parse_expr(p, 2);
             add(p, d, e);
@@ -1617,6 +2055,8 @@ static void parse_constant(parser *p, fe_node *parent)
             known = eval(e, &v);
         }
         d->sym = declare(p, name, SY_CONST, ty);
+        if (!d->sym)
+            return;
         d->sym->has_value = known != 0;
         d->sym->is_bool = known == 2;
         d->sym->value = v;
@@ -1649,6 +2089,21 @@ static int starts_declaration(parser *p)
         }
     /* TYPEOF name : ... and TYPEOF ( name ) : ... */
     return strcmp(t->text, "TYPEOF") == 0;
+}
+
+/* In the declaration part of a routine a type name followed by "(" starts a declaration
+ * too, not a set constant: "dset (tue) =: ls" as the first statement is EXPECTS ":"
+ * ILLEGAL SYNTAX "(" (RM 5790 says the statement must then stand in parentheses; probes
+ * DCL33, DCL57). */
+static int starts_local_declaration(parser *p)
+{
+    const planc_token *t = tk(p), *n;
+    if (starts_declaration(p))
+        return 1;
+    if (t->kind != PLANC_TOK_IDENT || !starts_type(p))
+        return 0;
+    n = peek1(p);
+    return n->kind == PLANC_TOK_PUNCT && n->sub == '(';
 }
 
 /* IMPORT [ (SYSTEM) | (COMMON) ] declaration
@@ -1767,6 +2222,9 @@ static void missing_end(parser *p)
     p->failed = 0;
     error_text(p, tk(p), PLANC_D_MISSING_END,
                "MISSING KEYWORD, ENDIF/ENDCASE/ENDFOR/ENDDO OR ENDON");
+    /* the word that stands there is not dropped: an ENDROUTINE in the place of an ENDFOR
+     * still ends its routine (probes TYP13-TYP15) */
+    p->failed = 0;
 }
 
 /* USING item {, item} / statements / ENDUSING (RM 6723-6819; S-062..S-065).
@@ -1892,6 +2350,7 @@ static fe_node *parse_using(parser *p)
 static fe_node *parse_statement(parser *p)
 {
     const planc_token *t = tk(p);
+    const planc_token *in_tok;
     fe_node *n;
 
     if (is_word(p, "USING"))
@@ -1909,13 +2368,16 @@ static fe_node *parse_statement(parser *p)
             n = node(p, N_IF);
             next(p);
             add(p, n, parse_expr(p, 1));
+            check_condition(p, n->kids[n->nkids - 1]);
             expect_kw(p, PLANC_KW_THEN);
             add(p, n, parse_statements(p));
             while (is_kw(p, PLANC_KW_ELSIF)) {
                 next(p);
                 p->failed = 0;
                 add(p, n, parse_expr(p, 1));
+                check_condition(p, n->kids[n->nkids - 1]);
                 expect_kw(p, PLANC_KW_THEN);
+
                 add(p, n, parse_statements(p));
             }
             if (accept_kw(p, PLANC_KW_ELSE))
@@ -1924,32 +2386,102 @@ static fe_node *parse_statement(parser *p)
                 missing_end(p);
             return n;
         case PLANC_KW_CASE:                           /* S-014..S-020 */
+        {
+            /* The values of all the INCASE lists of one CASE, one bit each, and whether
+             * the CASE has been given up. Measured (probes DCL40, DCL48, DCL49, DCL51,
+             * DCL53, DCL54, DCL56):
+             *   - a selector of an integer type that is not "small" (small_range_fails):
+             *     the warning OUT OF RANGE at the CASE;
+             *   - in one INCASE list, a value written twice or a value below 0 or above
+             *     255: the warning SET MEMBER OVERLAP;
+             *   - a value that an earlier INCASE of the same CASE has, or one above the
+             *     highest value of the selector's range: the error INCASE CONTAINS
+             *     INVALID VALUE. The real compiler then gives the CASE up: the statements
+             *     that follow are compiled as they stand, and every later INCASE, the
+             *     ELSE and the ENDCASE of this CASE are ILLEGAL SYNTAX. */
+            unsigned char all[32];
+            int broken = 0, has_else = 0;
+            int32_t limit = -1;
+            ty_class sc;
+            const planc_token *at = t;
+            fe_node *sel;
+
+            memset(all, 0, sizeof all);
             n = node(p, N_CASE);
             next(p);
-            add(p, n, parse_expr(p, 1));
+            sel = parse_expr(p, 1);
+            add(p, n, sel);
+            sc = sel ? class_of(sel->type) : C_UNKNOWN;
+            if (sel && !p->failed && (sc == C_BOOL || sc == C_PTR))
+                /* a selector that is a BOOLEAN or a pointer is warned about with the
+                 * name of its type (probe TYP11) */
+                type_named_message(p, at, PLANC_SEV_WARNING, sel, sel->type);
+            if (sel && !p->failed && small_range_fails(sel->type))
+                diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_OUT_OF_RANGE, "OUT OF RANGE");
+            else if (sel && sel->type && sel->type->kind == TY_INTEGER &&
+                     sel->type->has_range && sel->type->range_known)
+                limit = sel->type->hi;
             while (tk(p)->kind == PLANC_TOK_EOS)
                 next(p);
             while (is_kw(p, PLANC_KW_INCASE)) {
                 fe_node *arm = node(p, N_INCASE);
-                next(p);
+                const planc_token *in = tk(p);
                 p->failed = 0;
+                if (broken) {
+                    error_syntax(p);
+                    skip_statement(p);
+                    p->failed = 0;
+                    add(p, arm, parse_statements(p));
+                    add(p, n, arm);
+                    continue;
+                }
+                next(p);
                 p->ranges++;
                 do
                     add(p, arm, parse_expr(p, 6));
                 while (accept_punct(p, ','));
                 p->ranges--;
+                if (!p->failed)
+                    check_incase(p, arm, sc, in);
+                if (!p->failed && check_members(p, arm, 0, in, all, limit)) {
+                    error_text(p, in, PLANC_D_INCASE_INVALID, "INCASE CONTAINS INVALID VALUE");
+                    skip_statement(p);
+                    p->failed = 0;
+                    broken = 1;
+                }
                 add(p, arm, parse_statements(p));
                 add(p, n, arm);
             }
-            if (accept_kw(p, PLANC_KW_ELSE))
+            if (is_kw(p, PLANC_KW_ELSE)) {
+                if (broken) {
+                    p->failed = 0;
+                    error_syntax(p);
+                    p->failed = 0;
+                }
+                next(p);
+                has_else = 1;
                 add(p, n, parse_statements(p));
-            if (!accept_kw(p, PLANC_KW_ENDCASE))
+            }
+            if (!broken && !has_else && is_kw(p, PLANC_KW_ENDCASE) &&
+                (sc == C_BOOL || sc == C_PTR || (sc == C_ENUM && !covers(sel->type, all))))
+                /* no ELSE, and not every value of the selector has its INCASE (probes
+                 * TYP11, TYP16, TYP18; an integer selector gets no such warning) */
+                diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_TYPE_CHECK,
+                        "REQUIRE ELSE OR ALL POSSIBLE VALUES USED IN INCASE PARTS");
+            if (broken && is_kw(p, PLANC_KW_ENDCASE)) {
+                p->failed = 0;
+                error_syntax(p);
+                p->failed = 0;
+                next(p);
+            } else if (!accept_kw(p, PLANC_KW_ENDCASE))
                 missing_end(p);
             return n;
+        }
         case PLANC_KW_FOR:                            /* S-023..S-035: FOR x IN [REVERSE] list DO */
             n = node(p, N_FOR);
             next(p);
             add(p, n, parse_expr(p, 12));
+            in_tok = tk(p);
             if (tk(p)->kind == PLANC_TOK_IDENT && strcmp(tk(p)->text, "IN") == 0)
                 next(p);
             else
@@ -1961,7 +2493,14 @@ static fe_node *parse_statement(parser *p)
                 add(p, n, parse_expr(p, 6));
             while (accept_punct(p, ','));
             p->ranges--;
-            expect_kw(p, PLANC_KW_DO);
+            if (!p->failed && check_for(p, n, in_tok)) {
+                /* after the error the rest of the line is not read: the ENDFOR on it
+                 * is lost, and the FOR is closed by whatever closes it later (probes
+                 * TYP13-TYP15: MISSING KEYWORD at the ENDROUTINE) */
+                skip_statement(p);
+                p->failed = 0;
+            } else
+                expect_kw(p, PLANC_KW_DO);
             add(p, n, parse_statements(p));
             for (;;) {                                /* either order: D-60 */
                 uint32_t which = accept_kw(p, PLANC_KW_EXITFOR) ? NF_EXITFOR
@@ -1989,6 +2528,8 @@ static fe_node *parse_statement(parser *p)
             n = node(p, N_WHILE);
             next(p);
             add(p, n, parse_expr(p, 1));
+            if (n->nkids)
+                check_condition(p, n->kids[0]);
             return n;
         case PLANC_KW_ON:                             /* S-043: ON cond {, cond} DO .. ENDON */
             n = node(p, N_ON);
@@ -2026,9 +2567,14 @@ static fe_node *parse_statement(parser *p)
             n = node(p, N_ASSERT);
             next(p);
             add(p, n, parse_expr(p, 1));
+            if (n->nkids)
+                check_condition(p, n->kids[0]);
             return n;
         case PLANC_KW_RETURN:                         /* S-055: RETURN with no value */
             n = node(p, N_RETURN);
+            /* in a routine with an out-value: probe TYP09, routine q6 */
+            if (class_of(p->out_type) != C_UNKNOWN && class_of(p->out_type) != C_VOID)
+                error_named(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
             next(p);
             return n;
         default:
@@ -2059,11 +2605,39 @@ static fe_node *parse_statement(parser *p)
     }
     n = node(p, N_EXPR);
     add(p, n, parse_expr(p, 1));
+    if (!p->failed && n->nkids && is_punct(p, ',')) {
+        /* "a , b" as a statement is a list of values: one warning for the whole of it
+         * and no error (probes LEX44, DCL57). What code the real compiler makes for it
+         * is not measured; the lowering refuses a list that stands as a statement. */
+        fe_node *list = node(p, N_LIST);
+        list->tok = n->kids[0]->tok;
+        add(p, list, n->kids[0]);
+        while (!p->failed && accept_punct(p, ','))
+            add(p, list, parse_expr(p, 1));
+        n->kids[0] = list;
+    }
     if (is_kw(p, PLANC_KW_RETURN)) {                  /* expression RETURN / ERRETURN */
-        n->kind = N_RETURN;
+        /* the value must fit the out-value of the routine, and a routine without an
+         * out-value returns none (T-11; probe TYP09: ILLEGAL DATA TYPE "RETURN") */
+        if (!p->failed) {
+            /* a RETURN with a value that does not fit is still the RETURN of the
+             * routine: probe TYP09 has no "requires a RETURN" for q1 to q3 */
+            n->kind = N_RETURN;
+            if (n->nkids && n->kids[0] &&
+                (class_of(p->out_type) == C_VOID || value_fits(n->kids[0], p->out_type, 0)))
+                error_named(p, tk(p), PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+        }
         next(p);
     } else if (is_kw(p, PLANC_KW_ERRETURN)) {
-        n->kind = N_ERRETURN;
+        /* the error code is an integer (T-12; probe TYP09: ILLEGAL DATA TYPE "ERRETURN"
+         * for a BOOLEAN and for an enumeration) */
+        if (!p->failed) {
+            n->kind = N_ERRETURN;
+            if (n->nkids && n->kids[0] && n->kids[0]->kind != N_NIL &&
+                class_of(n->kids[0]->type) != C_UNKNOWN &&
+                class_of(n->kids[0]->type) != C_INT)
+                error_named(p, tk(p), PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+        }
         next(p);
     } else if (!p->failed && n->nkids) {
         /* A statement that is only a value. Measured: "a" alone, "1" before a bad
@@ -2104,7 +2678,7 @@ static fe_node *parse_statements(parser *p)
             skip_statement(p);
             continue;
         }
-        if (block->nkids == block->ivalue && starts_declaration(p)) {
+        if (block->nkids == block->ivalue && starts_local_declaration(p)) {
             if (is_kw(p, PLANC_KW_TYPE))
                 parse_typedef(p, block);
             else if (is_kw(p, PLANC_KW_CONSTANT))
@@ -2117,6 +2691,7 @@ static fe_node *parse_statements(parser *p)
             block->ivalue = block->nkids;
         } else
             add(p, block, parse_statement(p));
+        p->resume = 0;
         if (p->failed) {
             skip_statement(p);
             continue;
@@ -2158,9 +2733,18 @@ static void misplaced_value(parser *p)
     const planc_token *first = tk(p);
     fe_node *e;
 
-    if (first->kind != PLANC_TOK_IDENT && first->kind != PLANC_TOK_INT)
+    if (first->kind != PLANC_TOK_IDENT && first->kind != PLANC_TOK_INT &&
+        !(first->kind == PLANC_TOK_PUNCT && first->sub == '('))
         return;
-    e = parse_expr(p, 1);
+    /* "(1:3)" left over from "INTEGER : n(1:3)" is read as a value too (probe DCL66) */
+    if (first->kind == PLANC_TOK_PUNCT) {
+        p->ranges++;
+        p->failed = 0;
+        e = parse_expr(p, 1);
+        p->failed = 1;
+        p->ranges--;
+    } else
+        e = parse_expr(p, 1);
     if (!e || !is_eos(p))
         return;
     if (e->kind == N_STORE || e->kind == N_CHANGE || e->kind == N_CALL || e->kind == N_ERROR ||
@@ -2217,6 +2801,15 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             error_named(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT");
             skip_statement(p);
             continue;
+        } else if (t->kind == PLANC_TOK_OP && t->sub == PLANC_OP_EQ) {
+            /* "=" where a statement should start: only the "=" is dropped and what
+             * follows is read as the next statement. Seen after CONSTANT and TYPE with a
+             * name that is taken - "CONSTANT x1 = 3" is the error for the name, then
+             * ILLEGAL SYNTAX "=", then MISPLACED STATEMENT "" for the 3 (probes DCL42,
+             * DCL62). Other operators in this place are not measured. */
+            error_syntax(p);
+            next(p);
+            continue;
         } else if (starts_declaration(p))
             parse_decl_statement(p, parent);
         else {
@@ -2225,10 +2818,16 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             skip_statement(p);
             continue;
         }
+        if (p->resume) {
+            p->resume = 0;
+            continue;
+        }
         if (p->failed || tk(p)->kind == PLANC_TOK_ERROR) {
             skip_statement(p);
             continue;
         }
+        if (is_punct(p, '('))
+            continue;                                 /* probe DCL66 line 6 */
         if (!is_eos(p)) {
             error_syntax(p);
             skip_statement(p);
@@ -2249,6 +2848,21 @@ static void parse_module(parser *p, fe_node *parent)
     push_scope(p);
     p->sc->kind = SC_MODULE;
     parse_module_items(p, m, 1);
+    {
+        /* The names whose declaration failed for want of bounds are named once more
+         * when the module ends, as names that were never declared - a warning (probe
+         * DCL66: NOT PREVIOUSLY DECLARED "ZZ" and "M3" on the line of the ENDMODULE). */
+        const fe_sym *late[64], *y;
+        int n = 0;
+        for (y = p->sc->syms; y; y = y->next)
+            if (y->pending == 2 && n < 64)
+                late[n++] = y;
+        while (n-- > 0) {                             /* the scope lists the newest first */
+            char buf[120];
+            snprintf(buf, sizeof buf, "NOT PREVIOUSLY DECLARED \"%s\"", late[n]->key);
+            diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_NOT_DECLARED, buf);
+        }
+    }
     pop_scope(p);
     if (!accept_kw(p, PLANC_KW_ENDMODULE)) {           /* M-041 */
         p->failed = 0;

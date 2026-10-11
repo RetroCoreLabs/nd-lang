@@ -3655,6 +3655,13 @@ static void lower_data(lowerer *lw, const fe_node *module)
         v->size = y->size;
         v->count = y->count;
         v->elem_size = y->count ? y->size / y->count : y->size;
+        if (y->empty) {
+            /* an array without elements (a start value that is the empty string,
+             * probe DCL67): no bytes, but its elements still have their size */
+            uint32_t es, ea;
+            if (storage_of(y->type, &es, &ea))
+                v->elem_size = es;
+        }
         v->is_array = y->type && y->type->kind == TY_ARRAY;
         if (y->offset + y->size > u->data_size)
             u->data_size = y->offset + y->size;
@@ -3662,7 +3669,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
          * keeps ndims 0 and cannot be indexed */
         if (decl_bounds(d, &dims) && dims.ndims)
             lw->gdims[v - u->vars] = dims;
-        else if (v->is_array && array_dims(y->type) == 1 && y->count) {
+        else if (v->is_array && array_dims(y->type) == 1 && (y->count || y->empty)) {
             /* bounds taken from the start value: counted from 0 (probe GEN03) */
             bounds *g = &lw->gdims[v - u->vars];
             g->ndims = 1;

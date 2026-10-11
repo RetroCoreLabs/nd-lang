@@ -1,0 +1,13 @@
+MODULE dcl62
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+CONSTANT size = 3
+TYPE open = INTEGER
+ROUTINE VOID,VOID (INTEGER) : p(close)
+  close =: n
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+p(size)
+ENDROUTINE
+ENDMODULE

@@ -122,7 +122,7 @@ static void place(parser *p, fe_sym *y, int no_storage)
 
     if (y->kind != SY_VAR || p->sc->kind != SC_MODULE || no_storage || !y->type)
         return;
-    if (y->count == 0 || !type_size(y->type, &size, &align))
+    if ((y->count == 0 && !y->empty) || !type_size(y->type, &size, &align))
         return;
     p->sc->data_size = (p->sc->data_size + align - 1u) / align * align;
     y->offset = p->sc->data_size;

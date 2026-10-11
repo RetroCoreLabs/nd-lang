@@ -87,7 +87,7 @@ static const program programs[] = {
     { "be/BE29", "NDLINK_MON_LIB", 1 },
     P("be/BE33"), P("be/BE35"),
     P("dcl/DCL01"), P("dcl/DCL02"), P("dcl/DCL04"), P("dcl/DCL07"), P("dcl/DCL10"), P("dcl/DCL13"), P("dcl/DCL15"),
-    P("dcl/DCL17"), P("dcl/DCL18"), P("dcl/DCL19"), P("dcl/DCL30"),
+    P("dcl/DCL17"), P("dcl/DCL18"), P("dcl/DCL19"), P("dcl/DCL30"), P("dcl/DCL38"), P("dcl/DCL44"), P("dcl/DCL67"),
     P("exp/EXP01"), P("exp/EXP02"), P("exp/EXP03"), P("exp/EXP04"), P("exp/EXP06"), P("exp/EXP08"), P("exp/EXP09"),
     P("exp/EXP10"),
     P("gen/GEN03"), P("gen/GEN04"), P("gen/GEN05"), P("gen/GEN07"), P("gen/GEN08"), P("gen/GEN09"), P("gen/GEN10"),

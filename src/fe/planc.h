@@ -177,6 +177,19 @@ typedef enum {
     /* USING: docs/measurements/macros-using-2026-10-12.md section 2 */
     PLANC_D_USING_NOT_RECORD,        /* warning "MUST BE A RECORD OR RECORD POINTER \"<type>\"" */
     PLANC_D_USING_NESTING,           /* warning "ILLEGAL USING-ENDUSING NESTING" */
+    /* names, ranges and types: docs/measurements/types-2026-10-12.md */
+    PLANC_D_OUT_OF_RANGE,            /* warning "OUT OF RANGE": a set type or a CASE selector
+                                        whose values are not 0 or 1 up to at most 255 */
+    PLANC_D_SET_MEMBER_OVERLAP,      /* warning "SET MEMBER OVERLAP": a member written twice,
+                                        or a member below 0 or above 255 */
+    PLANC_D_INCASE_INVALID,          /* "INCASE CONTAINS INVALID VALUE" */
+    PLANC_D_QUALIFIER_REQUIRED,      /* "QUALIFIER REQUIRED FOR THIS RECORD COMPONENT \"<name>\"" */
+    PLANC_D_ILLEGAL_CONVERT,         /* warning "ILLEGAL DATA-ELEMENT TO BE CONVERTED": FORCE
+                                        between types of different sizes */
+    PLANC_D_INVALID_KEYWORD_USE,     /* "INVALID USE OF KEYWORD \"<word>\"" */
+    PLANC_D_RETURN_REQUIRED,         /* warning "ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN" */
+    PLANC_D_TYPE_CHECK,              /* another text of the real compiler about types; the
+                                        text itself says which */
     /* Ours: situations where the real compiler prints nothing useful. */
     PLANC_D_UNTERMINATED_STRING = 1000, /* the real compiler silently eats the rest of the file */
     PLANC_D_CONTROL_CHARACTER,          /* a control character we have no measurement for */
