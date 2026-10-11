@@ -1,0 +1,146 @@
+/*
+ * link.h - the loader: it carries out the orders in NRF files and builds the program and
+ * data segment of one ND-500 domain.
+ *
+ * An NRF file is a list of orders to a loader (see nrf.h). The loader keeps three byte
+ * pointers and a symbol table (ND Linker manual ND-860289-2 EN, appendix D, "LM" + line
+ * in the Markdown copy):
+ *
+ *   PP  program byte pointer - where the next program byte goes     (LM 8093)
+ *   DP  data byte pointer    - where the next data byte goes        (LM 8094)
+ *   XP  free pointer         - used to go back and change something (LM 8095)
+ *   BP  whichever of the three the current mode uses                (LM 8096)
+ *
+ * This loader does what the manual says the ND Linker does, in the same order, straight
+ * into the two segments. The orders cannot be turned into a list of "patch here later"
+ * entries first, because they depend on what is already loaded: ADA stores an absolute
+ * data address, a later FMO goes back to it and an ADI adds to it. So the bytes are built
+ * the way the real linker builds them. Only references to symbols that are not defined yet
+ * are remembered and filled in when the definition arrives.
+ *
+ * What is NOT done is listed in BUGS.md at the top of the repository. Every such case
+ * stops the link with a message; nothing is skipped silently.
+ */
+#ifndef NDLINK_LINK_H
+#define NDLINK_LINK_H
+
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+
+/*
+ * An ND-500 address is 32 bits: the upper five bits are the logical segment number, the
+ * lower 27 the byte offset inside the segment (LM 10965: "the upper five bits (i.e. the
+ * logical segment number)").
+ */
+#define NDL_OFFSET_BITS   27
+#define NDL_OFFSET_MASK   0x07FFFFFFu
+#define NDL_SEGMENT_OF(a) ((unsigned)((uint32_t)(a) >> NDL_OFFSET_BITS))
+#define NDL_OFFSET_OF(a)  ((uint32_t)(a) & NDL_OFFSET_MASK)
+
+/*
+ * The segment a plain LOAD uses. LM 5669: "the first LOAD command will allocate a default
+ * segment". The real linker's load line names it: "Program:...676B P01  Data:...2154B D01"
+ * (measured, docs/ndlink/measurements.md section 2). Other segment numbers need
+ * SET-SEGMENT-NUMBER, which ndlink does not have.
+ */
+#define NDL_DEFAULT_SEGMENT 1u
+
+/*
+ * Where loading starts inside each segment. LM 10962: LOAD starts #PCLC and #DCLC at
+ * segment 1, byte 4. (The manual prints the number as "10000000004B", which has one zero
+ * too many for a 32-bit address; segment 1 byte 4 is 1000000004B = 08000004H, and that is
+ * the start address in every real domain measured.) Bytes 0 to 3 of a segment stay zero.
+ */
+#define NDL_FIRST_LOAD_OFFSET 4u
+
+/*
+ * The data load address is moved up to a multiple of four before each module is loaded,
+ * and once more when the domain is closed, before the trap area is allocated. The program
+ * load address is never moved.
+ *
+ * Measured on the real ND Linker B01 with two hand-made files (measurements.md section 5): a
+ * module that loads one data byte at 4 leaves the data address at 5; the next module's
+ * data symbol gets the value 10B; after the last module the linker prints "Data: 15B"
+ * (13, not rounded), and CLOSE puts THA at 20B (16).
+ *
+ * The ND Linker manual does not mention it. The older ND-500 Loader Monitor manual
+ * (ND-60.136.04A, chapter 12, line 6744 of its Markdown copy) has the rule in a general
+ * form: "Before an NRF module is loaded, the load address is adjusted upwards to a
+ * multiple of the address length", for both pointers, with the address length taken from
+ * the third byte of BEG. B01 does it for the data address only, by four, also when BEG has
+ * no third byte.
+ */
+#define NDL_DATA_ALIGNMENT 4u
+
+/*
+ * The trap handler vector and trap stack. LM 7206: "the Linker allocates a traphandler
+ * address vector and trap stack area unconditionally when a domain is closed" - 2000B
+ * bytes at the current data load address, and THA points to it.
+ */
+#define NDL_TRAP_AREA_BYTES 02000u
+
+/*
+ * Space for each segment inside the domain file: 2 MB for the program, 32 MB for the data
+ * (LM 8517-8518, LM 838). A segment that grows past its space would run into the next
+ * area of the file. The real linker has SET-SEGMENT-SIZE for that; ndlink does not, so it
+ * stops.
+ */
+#define NDL_PROGRAM_SPACE 0x00200000u
+#define NDL_DATA_SPACE    0x02000000u
+
+typedef struct ndl_linker ndl_linker;
+
+/* How a file is to be loaded. */
+enum ndl_load_type {
+    NDL_LOAD,         /* the LOAD command, LM 5667                              */
+    NDL_LOAD_LIBRARY  /* SPECIAL-LOAD ... LIBRARY, LM 7485: only what is wanted */
+};
+
+/* What the linker has built, valid after ndl_close() returned 0. */
+typedef struct ndl_domain {
+    const uint8_t *program;       /* the program segment, from byte 0                    */
+    uint32_t       program_size;  /* bytes in it                                         */
+    const uint8_t *data;          /* the data segment, from byte 0, trap area included   */
+    uint32_t       data_size;     /* bytes in it                                         */
+    uint32_t       start_address; /* main start address, a full ND-500 address           */
+    uint32_t       trap_handler_address; /* THA: where the trap area starts              */
+    uint32_t       language_mask; /* one bit per language loaded, bit 31 - code, LM 9040 */
+    unsigned       msa_language;  /* language code of the module that gave the MSA       */
+    unsigned       segment;       /* logical segment number of both segments             */
+} ndl_domain;
+
+/*
+ * Make a linker. `messages` gets the text of MSG groups and warnings (the real linker
+ * prints them on the terminal); NULL means do not print. `verbose` gets one line for every
+ * module taken from or left in a file, with the reason; NULL means do not print.
+ * Returns NULL if there is no memory.
+ */
+ndl_linker *ndl_create(FILE *messages, FILE *verbose);
+void        ndl_destroy(ndl_linker *l);
+
+/*
+ * Load one NRF file that is already in memory. `name` is only used in messages.
+ * Returns 0, or -1 with the reason in ndl_error().
+ */
+int ndl_load(ndl_linker *l, const char *name, const uint8_t *buf, size_t len,
+             enum ndl_load_type type);
+
+/*
+ * Close the domain: check that nothing is undefined, allocate the trap area.
+ * Returns 0 and fills `out`, or -1 with the reason in ndl_error(). The pointers in `out`
+ * are valid until ndl_destroy().
+ */
+int ndl_close(ndl_linker *l, ndl_domain *out);
+
+/* The reason for the last -1. Never NULL. */
+const char *ndl_error(const ndl_linker *l);
+
+/* Value of a defined symbol. Returns 1 and sets *value, or 0 if it is not defined. */
+int ndl_symbol_value(const ndl_linker *l, const char *name, uint32_t *value);
+
+/* The current load addresses, #PCLC and #DCLC (LM 4006). */
+uint32_t ndl_program_address(const ndl_linker *l);
+uint32_t ndl_data_address(const ndl_linker *l);
+
+#endif /* NDLINK_LINK_H */

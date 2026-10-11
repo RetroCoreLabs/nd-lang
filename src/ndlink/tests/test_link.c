@@ -1,0 +1,1009 @@
+/*
+ * test_link.c - the loader (link.c): what each NRF group does, library loading, and the
+ * cases that must stop the link.
+ *
+ * LM nnnn = ND Linker manual ND-860289-2 EN, line nnnn of its Markdown copy.
+ * "measured" = the expected bytes were taken from what the real ND Linker B01 made of the
+ * same input; the runs are written up in docs/ndlink/measurements.md.
+ */
+#include <stdlib.h>
+
+#include "ntest.h"
+
+/* Segment 1, the segment LOAD uses: addresses are 08000000H + offset. */
+#define A(offset) (0x08000000ul + (unsigned long)(offset))
+
+static nrf_writer  w, w2;
+static ndl_linker *lk;
+static ndl_domain  dom;
+
+/* Start a module the way PLANC-500 does: BEG (PLANC), and a main start address at the
+ * first program byte. */
+static void begin_program(nrf_writer *x)
+{
+    nw_reset(x);
+    nw_beg(x, NRF_LANG_PLANC);
+    nw_group(x, NRF_MSA, 0, 0, NULL);
+}
+
+/* Load `x` and close. Returns what ndl_load / ndl_close returned. */
+static int link_one(nrf_writer *x)
+{
+    lk = ndl_create(NULL, NULL);
+    if (ndl_load(lk, "test", x->b, x->n, NDL_LOAD) != 0)
+        return -1;
+    return ndl_close(lk, &dom);
+}
+
+static void done(void)
+{
+    ndl_destroy(lk);
+    lk = NULL;
+}
+
+/* The link must stop, and the reason must contain `part`. */
+static void expect_failure(nrf_writer *x, const char *part)
+{
+    int r = link_one(x);
+    CHECK(r == -1);
+    if (r == -1)
+        CHECK_CONTAINS(ndl_error(lk), part);
+    done();
+}
+
+/* ------------------------------------------------------------------------------------ */
+/* Loading bytes                                                                         */
+/* ------------------------------------------------------------------------------------ */
+
+/* Loading starts at byte 4 of segment 1 in both segments (LM 10962); bytes 0 to 3 stay
+ * zero. LDI loads its numeric bytes, LDN the raw bytes after it (LM 8369, 8419). */
+static void ldi_and_ldn_load_bytes(void)
+{
+    static const uint8_t raw[] = { 0xC1, 0xC2, 0xC3, 0xC4, 0xC5 };
+    static const uint8_t want_p[] = { 0, 0, 0, 0, 0xA1, 0xA2, 0xA3, 0xC1, 0xC2, 0xC3, 0xC4, 0xC5 };
+    static const uint8_t want_d[] = { 0, 0, 0, 0, 0x11 };
+    begin_program(&w);
+    nw_ldi(&w, 3, 0xA1A2A3);
+    nw_ldn(&w, raw, 5);
+    nw_group(&w, NRF_DMO, 0, 0, NULL);
+    nw_ldi(&w, 1, 0x11);
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK_HEX(dom.start_address, A(4));
+    CHECK_HEX(dom.program_size, 12);
+    CHECK_BYTES(dom.program, want_p, 12);
+    CHECK_BYTES(dom.data, want_d, 5);
+    CHECK_HEX(dom.segment, 1);
+    done();
+}
+
+/* The trap area: 2000B bytes at the data load address, rounded up to a multiple of four
+ * first; THA points to it (LM 7206; the rounding is measured, see link.h). */
+static void close_allocates_the_trap_area(void)
+{
+    begin_program(&w);
+    nw_ldi(&w, 1, 0x80);
+    nw_group(&w, NRF_DMO, 0, 0, NULL);
+    nw_ldi(&w, 1, 0x11);                /* data address is now 5 */
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK_HEX(dom.trap_handler_address, A(8));
+    CHECK_HEX(dom.data_size, 8 + 02000);
+    CHECK_HEX(dom.program_size, 5);
+    done();
+}
+
+/* PMO and DMO add their numeric value to PP and DP (LM 8344, 8350); AJS adds to BP
+ * (LM 8332). */
+static void pmo_dmo_ajs_move_the_pointers(void)
+{
+    static const uint8_t want_p[] = { 0, 0, 0, 0, 0, 0, 0, 0xA1, 0, 0, 0xA2 };
+    static const uint8_t want_d[] = { 0, 0, 0, 0, 0, 0, 0x11 };
+    begin_program(&w);
+    nw_group(&w, NRF_PMO, 1, 3, NULL);  /* PP = 7 */
+    nw_ldi(&w, 1, 0xA1);                /* at 7, PP = 8 */
+    nw_group(&w, NRF_AJS, 1, 2, NULL);  /* PP = 10 */
+    nw_ldi(&w, 1, 0xA2);                /* at 10 */
+    nw_group(&w, NRF_DMO, 1, 2, NULL);  /* DP = 6 */
+    nw_ldi(&w, 1, 0x11);
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK_HEX(dom.program_size, 11);
+    CHECK_BYTES(dom.program, want_p, 11);
+    CHECK_BYTES(dom.data, want_d, 7);
+    done();
+}
+
+/* APA stores PP + N and ADA stores DP + N, as full addresses, in four bytes (LM 8377,
+ * 8382). In TRAP2 the compiler writes ADA -338H while DP is 0800033CH and the real domain
+ * holds 08000004H there. */
+static void apa_and_ada_store_addresses(void)
+{
+    static const uint8_t want_p[] = {
+        0, 0, 0, 0,
+        0x08, 0x00, 0x00, 0x14,   /* APA +10H at PP 4: 08000004H + 10H */
+        0x08, 0x00, 0x00, 0x06    /* ADA -2 with DP at 8: 08000006H */
+    };
+    begin_program(&w);
+    nw_group(&w, NRF_DMO, 1, 4, NULL);        /* DP = 8 */
+    nw_group(&w, NRF_PMO, 0, 0, NULL);
+    nw_group(&w, NRF_APA, 1, 0x10, NULL);
+    nw_group(&w, NRF_ADA, 4, -2, NULL);
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK_BYTES(dom.program, want_p, 12);
+    done();
+}
+
+/* FMO goes back without moving PP, ADI adds into what is there, PMO goes on where PP was
+ * (LM 8356-8361, 8373). This is how PLANC-500 fills in the address of a literal: TRAP2 has
+ * FMO -19EH, ADI 344H onto a stored 08000004H, and the real domain holds 08000348H. */
+static void fmo_and_adi_patch_loaded_bytes(void)
+{
+    static const uint8_t want_p[] = {
+        0, 0, 0, 0,
+        0xC4, 0x08, 0x00, 0x03, 0x48,   /* C4, then 08000004H + 344H */
+        0x77
+    };
+    begin_program(&w);
+    nw_ldi(&w, 1, 0xC4);
+    nw_group(&w, NRF_ADA, 1, 0, NULL);        /* 08000004H at 5..8 */
+    nw_group(&w, NRF_FMO, 4, -4, "");         /* XP = PP - 4 = 5 */
+    nw_group(&w, NRF_ADI, 4, 0x344, NULL);
+    nw_group(&w, NRF_PMO, 0, 0, NULL);        /* back to PP = 9 */
+    nw_ldi(&w, 1, 0x77);
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK_HEX(dom.program_size, 10);
+    CHECK_BYTES(dom.program, want_p, 10);
+    done();
+}
+
+/* ADI treats its NL bytes as one number; a carry out of the top byte is dropped. */
+static void adi_carries_between_bytes(void)
+{
+    static const uint8_t want_p[] = { 0, 0, 0, 0, 0x01, 0x00, 0x00, 0x00 };
+    begin_program(&w);
+    nw_ldi(&w, 2, 0x00FF);
+    nw_ldi(&w, 2, 0xFFFF);
+    nw_group(&w, NRF_FMO, 1, -4, "");
+    nw_group(&w, NRF_ADI, 2, 0x0001, NULL);   /* 00FF + 1 = 0100 */
+    nw_group(&w, NRF_ADI, 2, 0x0001, NULL);   /* FFFF + 1 = 0000, carry dropped */
+    nw_group(&w, NRF_PMO, 0, 0, NULL);
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK_BYTES(dom.program, want_p, 8);
+    done();
+}
+
+/* FMO in data mode works in the data segment ("the area in use at the time", LM 8360).
+ * The last module of PLANC-LIB-F00 does this. */
+static void fmo_in_data_mode_patches_data(void)
+{
+    /* ADA stores 08000004H at data 4. ADI with NL 1 then adds 0CH to the ONE byte at XP,
+     * which holds 08H: 14H. */
+    static const uint8_t want_d[] = { 0, 0, 0, 0, 0x14, 0x00, 0x00, 0x04, 0x55 };
+    begin_program(&w);
+    nw_ldi(&w, 1, 0x80);
+    nw_group(&w, NRF_DMO, 0, 0, NULL);
+    nw_group(&w, NRF_ADA, 1, 0, NULL);
+    nw_group(&w, NRF_FMO, 1, -4, "");
+    nw_group(&w, NRF_ADI, 1, 0x0C, NULL);
+    nw_group(&w, NRF_DMO, 0, 0, NULL);
+    nw_ldi(&w, 1, 0x55);
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK_BYTES(dom.data, want_d, 9);
+    CHECK_HEX(dom.program_size, 5);
+    done();
+}
+
+/* SLA sets BP to its number, plus the value of its symbol if it has one (LM 8324-8327). */
+static void sla_sets_the_load_address(void)
+{
+    static const uint8_t want_p[] = { 0, 0, 0, 0, 0xA1, 0xEE, 0xA3 };
+    begin_program(&w);
+    nw_group(&w, NRF_DEF, 0, 0, "S");         /* S = 08000004H */
+    nw_ldi(&w, 3, 0xA1A2A3);
+    nw_group(&w, NRF_SLA, 1, 1, "S");         /* BP = S + 1 */
+    nw_ldi(&w, 1, 0xEE);
+    nw_group(&w, NRF_SLA, 4, (long)A(7), ""); /* BP = 08000007H */
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK_HEX(dom.program_size, 7);
+    CHECK_BYTES(dom.program, want_p, 7);
+    done();
+}
+
+/* ------------------------------------------------------------------------------------ */
+/* REP                                                                                   */
+/* ------------------------------------------------------------------------------------ */
+
+/* REP repeats the next group (LM 8365). PLANC-500 clears arrays this way: TRAP2 starts
+ * with REP 324H, LDI 00. */
+static void rep_repeats_one_group(void)
+{
+    static const uint8_t want_p[] = { 0, 0, 0, 0, 0xAB, 0xCD, 0xAB, 0xCD, 0xAB, 0xCD, 0x77 };
+    begin_program(&w);
+    nw_group(&w, NRF_REP, 1, 3, NULL);
+    nw_ldi(&w, 2, 0xABCD);
+    nw_ldi(&w, 1, 0x77);
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK_HEX(dom.program_size, 11);
+    CHECK_BYTES(dom.program, want_p, 11);
+    done();
+}
+
+/* REP of a compound group, MIS CGR0 ... MIS CGR1, also nested (LM 8410-8411). */
+static void rep_repeats_compound_groups(void)
+{
+    static const uint8_t want_p[] = {
+        0, 0, 0, 0,
+        0x11, 0x22, 0x11, 0x22,                 /* REP 2 (11 22) */
+        0x01, 0x02, 0x02, 0x01, 0x02, 0x02,     /* REP 2 (01 REP 2 (02)) */
+        0x77
+    };
+    begin_program(&w);
+    nw_group(&w, NRF_REP, 1, 2, NULL);
+    nw_group(&w, NRF_MIS, 1, NRF_MIS_CGR0, NULL);
+    nw_ldi(&w, 1, 0x11);
+    nw_ldi(&w, 1, 0x22);
+    nw_group(&w, NRF_MIS, 1, NRF_MIS_CGR1, NULL);
+
+    nw_group(&w, NRF_REP, 1, 2, NULL);
+    nw_group(&w, NRF_MIS, 1, NRF_MIS_CGR0, NULL);
+    nw_ldi(&w, 1, 0x01);
+    nw_group(&w, NRF_REP, 1, 2, NULL);
+    nw_group(&w, NRF_MIS, 1, NRF_MIS_CGR0, NULL);
+    nw_ldi(&w, 1, 0x02);
+    nw_group(&w, NRF_MIS, 1, NRF_MIS_CGR1, NULL);
+    nw_group(&w, NRF_MIS, 1, NRF_MIS_CGR1, NULL);
+
+    nw_ldi(&w, 1, 0x77);
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK_HEX(dom.program_size, 15);
+    CHECK_BYTES(dom.program, want_p, 15);
+    done();
+}
+
+/* ------------------------------------------------------------------------------------ */
+/* Symbols                                                                               */
+/* ------------------------------------------------------------------------------------ */
+
+/* DEF without a number takes PP; with a number it takes the number, extended to four
+ * bytes with its sign (LM 8271-8272). DDF takes DP (LM 8302). */
+static void def_and_ddf_values(void)
+{
+    uint32_t v = 0;
+    begin_program(&w);
+    nw_ldi(&w, 3, 0);
+    nw_group(&w, NRF_DEF, 0, 0, "HERE");
+    nw_group(&w, NRF_DEF, 2, 0x1234, "K");
+    nw_group(&w, NRF_DEF, 1, -1, "MINUS");
+    nw_group(&w, NRF_DMO, 1, 6, NULL);
+    nw_group(&w, NRF_DDF, 0, 0, "DATA");
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK(ndl_symbol_value(lk, "HERE", &v) == 1);
+    CHECK_HEX(v, A(7));
+    CHECK(ndl_symbol_value(lk, "K", &v) == 1);
+    CHECK_HEX(v, 0x1234);
+    CHECK(ndl_symbol_value(lk, "MINUS", &v) == 1);
+    CHECK_HEX(v, 0xFFFFFFFFul);
+    CHECK(ndl_symbol_value(lk, "DATA", &v) == 1);
+    CHECK_HEX(v, A(10));
+    CHECK(ndl_symbol_value(lk, "NOPE", &v) == 0);
+    /* Names are compared byte for byte: "here" is another name (NRF.md 64-65). */
+    CHECK(ndl_symbol_value(lk, "here", &v) == 0);
+    done();
+}
+
+/* REF stores numeric value + symbol value, in four bytes or in NL bytes, whether the
+ * symbol is defined before or after (LM 8278-8285). */
+static void ref_before_and_after_def(void)
+{
+    static const uint8_t want_p[] = {
+        0, 0, 0, 0,
+        0x08, 0x00, 0x00, 0x13,   /* REF "F": F is defined later, at 13H */
+        0x00, 0x18,               /* REF "F" + 5, in two bytes: low half of 08000018H */
+        0x08, 0x00, 0x00, 0x04,   /* REF "B": defined before */
+        0x08, 0x00, 0x00, 0x07,   /* REF "B" + 3 in four bytes */
+        0x99,
+        0xF0
+    };
+    begin_program(&w);
+    nw_group(&w, NRF_DEF, 0, 0, "B");
+    nw_group(&w, NRF_REF, 0, 0, "F");
+    nw_group(&w, NRF_REF, 2, 5, "F");
+    nw_group(&w, NRF_REF, 0, 0, "B");
+    nw_group(&w, NRF_REF, 4, 3, "B");
+    nw_ldi(&w, 1, 0x99);
+    nw_group(&w, NRF_DEF, 0, 0, "F");
+    nw_ldi(&w, 1, 0xF0);
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK_HEX(dom.program_size, 20);
+    CHECK_BYTES(dom.program, want_p, 20);
+    done();
+}
+
+/* DRF and DDF are the same for data symbols (LM 8302, 8314); a reference may also sit in
+ * the data segment. */
+static void drf_and_ddf(void)
+{
+    static const uint8_t want_p[] = { 0, 0, 0, 0, 0x08, 0x00, 0x00, 0x08 };
+    static const uint8_t want_d[] = { 0, 0, 0, 0, 0x08, 0x00, 0x00, 0x04, 0x11 };
+    begin_program(&w);
+    nw_group(&w, NRF_DRF, 0, 0, "D");           /* in the program: address of D */
+    nw_group(&w, NRF_DMO, 0, 0, NULL);
+    nw_group(&w, NRF_REF, 0, 0, "P");           /* in the data: address of P */
+    nw_group(&w, NRF_DDF, 0, 0, "D");
+    nw_ldi(&w, 1, 0x11);
+    nw_group(&w, NRF_PMO, 1, -4, NULL);         /* PP back to 4 */
+    nw_group(&w, NRF_DEF, 0, 0, "P");
+    nw_group(&w, NRF_PMO, 1, 4, NULL);
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK_BYTES(dom.program, want_p, 8);
+    CHECK_BYTES(dom.data, want_d, 9);
+    done();
+}
+
+/* RMV takes a name out of the table, so that the next module can use it again (LM 8318).
+ * The assembly modules of PLANC-LIB-F00 all use "#(+PROG0+)" this way. */
+static void rmv_frees_a_name(void)
+{
+    uint32_t v = 0;
+    begin_program(&w);
+    nw_group(&w, NRF_DEF, 0, 0, "LOCAL");
+    nw_ldi(&w, 2, 0);
+    nw_group(&w, NRF_RMV, 0, 0, "LOCAL");
+    nw_group(&w, NRF_DEF, 0, 0, "LOCAL");
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK(ndl_symbol_value(lk, "LOCAL", &v) == 1);
+    CHECK_HEX(v, A(6));
+    done();
+
+    begin_program(&w);
+    nw_group(&w, NRF_DEF, 0, 0, "LOCAL");
+    nw_group(&w, NRF_RMV, 0, 0, "LOCAL");
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK(ndl_symbol_value(lk, "LOCAL", &v) == 0);
+    done();
+}
+
+/* MSA: BP, plus its number; the first one counts (LM 8239). The language of the module
+ * that gives it is the MSA language (LM 1508). */
+static void msa_first_one_counts(void)
+{
+    nw_reset(&w);
+    nw_beg(&w, NRF_LANG_PLANC);
+    nw_ldi(&w, 2, 0);
+    nw_group(&w, NRF_MSA, 1, 3, NULL);          /* PP 6 + 3 */
+    nw_ldi(&w, 4, 0);
+    nw_group(&w, NRF_MSA, 0, 0, NULL);          /* ignored */
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK_HEX(dom.start_address, A(9));
+    CHECK_HEX(dom.msa_language, NRF_LANG_PLANC);
+    done();
+}
+
+/* The language mask has one bit per language loaded, bit 31 for code 0 (LM 9040-9055).
+ * Measured: 20000000H for PLANC alone, A0000000H for PLANC plus an assembly module. */
+static void language_mask(void)
+{
+    begin_program(&w);
+    nw_ldi(&w, 1, 0);
+    nw_end(&w);
+    nw_beg(&w, NRF_LANG_ASSEMBLY);
+    nw_ldi(&w, 1, 0);
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK_HEX(dom.language_mask, 0xA0000000ul);
+    CHECK_HEX(dom.msa_language, NRF_LANG_PLANC);
+    done();
+
+    begin_program(&w);
+    nw_ldi(&w, 1, 0);
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK_HEX(dom.language_mask, 0x20000000ul);
+    done();
+}
+
+/* ------------------------------------------------------------------------------------ */
+/* Modules and files                                                                     */
+/* ------------------------------------------------------------------------------------ */
+
+/* Add the END group with a two-byte checksum of the module that starts at `beg`: the sum
+ * of all bytes from BEG up to and including the END control byte (measured, link.c). */
+static void end_with_checksum(nrf_writer *x, size_t beg, int spoil)
+{
+    unsigned sum = 0;
+    size_t   i;
+    for (i = beg; i < x->n; i++)
+        sum += x->b[i];
+    sum += (NRF_END << 3) | 2;
+    if (spoil)
+        sum++;
+    nw_group(x, NRF_END, 2, (long)(sum & 0xFFFFu), NULL);
+}
+
+static void checksum_is_checked(void)
+{
+    begin_program(&w);
+    nw_ldi(&w, 3, 0xA1A2A3);
+    end_with_checksum(&w, 0, 0);
+    CHECK(link_one(&w) == 0);
+    done();
+
+    begin_program(&w);
+    nw_ldi(&w, 3, 0xA1A2A3);
+    end_with_checksum(&w, 0, 1);
+    expect_failure(&w, "checksum");
+}
+
+/* The checksum rule was measured on the real PLANC-LIB-F00 (its END group at 3A07H reads
+ * 12 80 7F, and 807FH is the sum of the module's bytes up to and including the 12). That
+ * file is not in the repository, so the rule is shown here on a module small enough to add
+ * up by hand:
+ *   0A 00 02 (BEG)  18 (MSA)  89 A1 (LDI)  12 (END control)
+ *   0A + 00 + 02 + 18 + 89 + A1 + 12 = 0160H. */
+static void checksum_by_hand(void)
+{
+    static const uint8_t good[] = { 0x0A, 0x00, 0x02, 0x18, 0x89, 0xA1, 0x12, 0x01, 0x60 };
+    static const uint8_t bad[]  = { 0x0A, 0x00, 0x02, 0x18, 0x89, 0xA1, 0x12, 0x01, 0x61 };
+    lk = ndl_create(NULL, NULL);
+    CHECK(ndl_load(lk, "good", good, sizeof good, NDL_LOAD) == 0);
+    done();
+    lk = ndl_create(NULL, NULL);
+    CHECK(ndl_load(lk, "bad", bad, sizeof bad, NDL_LOAD) == -1);
+    CHECK_CONTAINS(ndl_error(lk), "checksum");
+    done();
+}
+
+/* A file may end with EOF or just stop after an END (measured: TRAP2.NRF has no EOF group
+ * and the real linker loads it). Nothing after EOF is looked at. */
+static void eof_ends_the_file(void)
+{
+    begin_program(&w);
+    nw_ldi(&w, 1, 0xA1);
+    nw_end(&w);
+    nw_group(&w, NRF_EOF, 0, 0, NULL);
+    nw_ldi(&w, 4, 0x12345678);                  /* rubbish after EOF */
+    CHECK(link_one(&w) == 0);
+    CHECK_HEX(dom.program_size, 5);
+    done();
+}
+
+/*
+ * The data load address is rounded up to a multiple of four before each module, and
+ * before the trap area; the program address is not.
+ *
+ * MEASURED on ND Linker B01: these are the two files of the run in measurements.md section 5.
+ * The real linker printed "Program: 10B  Data: 11B" after the first file and
+ * "Program: 11B  Data: 15B" after the second, gave P2 = 7B, P3 = 10B (program), D2 = 10B,
+ * D3 = 14B (data), put THA at 08000010H and wrote a data segment of 410H bytes.
+ */
+static void measured_data_alignment(void)
+{
+    static const uint8_t want_p[] = { 0, 0, 0, 0, 0xA1, 0xA2, 0xA3, 0xB1, 0xC1 };
+    static const uint8_t want_d[] = {
+        0, 0, 0, 0, 0x11, 0, 0, 0, 0x22, 0, 0, 0, 0x33, 0, 0, 0
+    };
+    uint32_t v = 0;
+
+    /* File A: two modules. */
+    nw_reset(&w);
+    nw_beg(&w, NRF_LANG_PLANC);
+    nw_group(&w, NRF_DMO, 0, 0, NULL);
+    nw_ldi(&w, 1, 0x11);
+    nw_group(&w, NRF_PMO, 0, 0, NULL);
+    nw_group(&w, NRF_MSA, 0, 0, NULL);
+    nw_ldi(&w, 3, 0xA1A2A3);
+    nw_end(&w);
+    nw_beg(&w, NRF_LANG_PLANC);
+    nw_group(&w, NRF_DMO, 0, 0, NULL);
+    nw_group(&w, NRF_DDF, 0, 0, "D2");
+    nw_ldi(&w, 1, 0x22);
+    nw_group(&w, NRF_PMO, 0, 0, NULL);
+    nw_group(&w, NRF_DEF, 0, 0, "P2");
+    nw_ldi(&w, 1, 0xB1);
+    nw_end(&w);
+    /* File B: one module. */
+    nw_reset(&w2);
+    nw_beg(&w2, NRF_LANG_PLANC);
+    nw_group(&w2, NRF_DMO, 0, 0, NULL);
+    nw_group(&w2, NRF_DDF, 0, 0, "D3");
+    nw_ldi(&w2, 1, 0x33);
+    nw_group(&w2, NRF_PMO, 0, 0, NULL);
+    nw_group(&w2, NRF_DEF, 0, 0, "P3");
+    nw_ldi(&w2, 1, 0xC1);
+    nw_end(&w2);
+
+    lk = ndl_create(NULL, NULL);
+    CHECK(ndl_load(lk, "A", w.b, w.n, NDL_LOAD) == 0);
+    CHECK_HEX(ndl_program_address(lk), A(010));
+    CHECK_HEX(ndl_data_address(lk), A(011));
+    CHECK(ndl_load(lk, "B", w2.b, w2.n, NDL_LOAD) == 0);
+    CHECK_HEX(ndl_program_address(lk), A(011));
+    CHECK_HEX(ndl_data_address(lk), A(015));
+    CHECK(ndl_close(lk, &dom) == 0);
+
+    CHECK(ndl_symbol_value(lk, "P2", &v) == 1);
+    CHECK_HEX(v, A(007));
+    CHECK(ndl_symbol_value(lk, "P3", &v) == 1);
+    CHECK_HEX(v, A(010));
+    CHECK(ndl_symbol_value(lk, "D2", &v) == 1);
+    CHECK_HEX(v, A(010));
+    CHECK(ndl_symbol_value(lk, "D3", &v) == 1);
+    CHECK_HEX(v, A(014));
+    CHECK_HEX(dom.start_address, A(4));
+    CHECK_HEX(dom.trap_handler_address, A(0x10));
+    CHECK_HEX(dom.program_size, 9);
+    CHECK_HEX(dom.data_size, 0x410);
+    CHECK_BYTES(dom.program, want_p, 9);
+    CHECK_BYTES(dom.data, want_d, 16);
+    done();
+}
+
+/*
+ * References and definitions across two modules of one file.
+ *
+ * MEASURED on ND Linker B01 (measurements.md section 7): the real linker made exactly these
+ * program and data bytes from this file, with AB = 25B, BA = 26B, CD = 27B, DC = 4B (data),
+ * ZZ = 10B (data), program size 18H and THA at 0800000CH.
+ */
+static void measured_references(void)
+{
+    static const uint8_t want_p[] = {
+        0, 0, 0, 0, 0xA1,
+        0x08, 0x00, 0x00, 0x16,   /* REF BA */
+        0x08, 0x00, 0x00, 0x15,   /* REF AB */
+        0x08, 0x00, 0x00, 0x15,   /* REF AB */
+        0x08, 0x00, 0x00, 0x04,   /* DRF DC */
+        0xB1, 0xB2, 0xB3
+    };
+    static const uint8_t want_d[] = { 0, 0, 0, 0, 0x22, 0x22, 0x22, 0x22, 0x33, 0, 0, 0 };
+
+    nw_reset(&w);
+    nw_beg(&w, NRF_LANG_PLANC);
+    nw_group(&w, NRF_PMO, 0, 0, NULL);
+    nw_group(&w, NRF_MSA, 0, 0, NULL);
+    nw_ldi(&w, 1, 0xA1);
+    nw_group(&w, NRF_REF, 0, 0, "BA");
+    nw_group(&w, NRF_REF, 0, 0, "AB");
+    nw_group(&w, NRF_REF, 0, 0, "AB");
+    nw_group(&w, NRF_DRF, 0, 0, "DC");
+    nw_end(&w);
+    nw_beg(&w, NRF_LANG_PLANC);
+    nw_group(&w, NRF_DMO, 0, 0, NULL);
+    nw_group(&w, NRF_DDF, 0, 0, "DC");
+    nw_ldi(&w, 4, 0x22222222);
+    nw_group(&w, NRF_PMO, 0, 0, NULL);
+    nw_group(&w, NRF_DEF, 0, 0, "AB");
+    nw_ldi(&w, 1, 0xB1);
+    nw_group(&w, NRF_DEF, 0, 0, "BA");
+    nw_ldi(&w, 1, 0xB2);
+    nw_group(&w, NRF_DEF, 0, 0, "CD");
+    nw_ldi(&w, 1, 0xB3);
+    nw_group(&w, NRF_DMO, 0, 0, NULL);
+    nw_group(&w, NRF_DDF, 0, 0, "ZZ");
+    nw_ldi(&w, 1, 0x33);
+    nw_end(&w);
+
+    CHECK(link_one(&w) == 0);
+    CHECK_HEX(dom.program_size, 0x18);
+    CHECK_HEX(dom.trap_handler_address, A(0x0C));
+    CHECK_HEX(dom.data_size, 0x40C);
+    CHECK_BYTES(dom.program, want_p, 0x18);
+    CHECK_BYTES(dom.data, want_d, 12);
+    done();
+}
+
+/* A module with LIB groups is loaded only if one of the symbols is referenced and not
+ * defined (LM 8245). In a file without a fast load vector the modules are taken in file
+ * order, once. */
+static void lib_modules_load_only_when_wanted(void)
+{
+    uint32_t v = 0;
+    begin_program(&w);
+    nw_ldi(&w, 1, 0xA1);
+    nw_group(&w, NRF_REF, 0, 0, "X");
+    nw_end(&w);
+    /* Wanted: X is referenced and undefined. LIBs in data mode, as PLANC-LIB has them. */
+    nw_beg(&w, NRF_LANG_PLANC);
+    nw_group(&w, NRF_DMO, 0, 0, NULL);
+    nw_group(&w, NRF_LIB, 0, 0, "X");
+    nw_group(&w, NRF_LIB, 0, 0, "X2");
+    nw_group(&w, NRF_PMO, 0, 0, NULL);
+    nw_group(&w, NRF_DEF, 0, 0, "X");
+    nw_ldi(&w, 1, 0xB1);
+    nw_group(&w, NRF_DEF, 0, 0, "X2");
+    nw_ldi(&w, 1, 0xB2);
+    nw_end(&w);
+    /* Not wanted: nobody refers to Y. */
+    nw_beg(&w, NRF_LANG_PLANC);
+    nw_group(&w, NRF_LIB, 0, 0, "Y");
+    nw_group(&w, NRF_DEF, 0, 0, "Y");
+    nw_ldi(&w, 4, 0xCCCCCCCC);
+    nw_end(&w);
+    /* Not wanted either: X is defined by now. */
+    nw_beg(&w, NRF_LANG_PLANC);
+    nw_group(&w, NRF_LIB, 0, 0, "X");
+    nw_group(&w, NRF_DEF, 0, 0, "X");
+    nw_ldi(&w, 4, 0xDDDDDDDD);
+    nw_end(&w);
+
+    CHECK(link_one(&w) == 0);
+    CHECK_HEX(dom.program_size, 11);            /* 4 + 1 + 4 + 1 + 1 */
+    CHECK(ndl_symbol_value(lk, "X", &v) == 1);
+    CHECK_HEX(v, A(9));
+    CHECK(ndl_symbol_value(lk, "X2", &v) == 1);
+    CHECK(ndl_symbol_value(lk, "Y", &v) == 0);
+    CHECK_HEX(dom.program[5 + 3], 0x09);        /* the REF got X */
+    done();
+}
+
+/*
+ * A library with a fast load vector (LM 8397), and a program that needs two passes over
+ * it.
+ *
+ * MEASURED on ND Linker B01 (measurements.md section 8): these are the exact bytes of the two
+ * files of that run. The library holds a message, the vector (A, B, N) and three modules:
+ *
+ *   module at 2BH: LIB A, DEF A, loads AA
+ *   module at 37H: LIB B, DEF B, loads BB, REF A
+ *   module at 46H: LIB N, DEF N, loads 99
+ *
+ * The program loads A1 and refers to B. In the first pass A is not wanted when its entry
+ * is reached; B is, and loading B makes A wanted; a second pass loads A. N is never
+ * wanted. The real linker printed "LIB-1" twice (once per pass), "Program: 17B", B = 11B,
+ * A = 16B, and wrote the program bytes below.
+ */
+static const uint8_t vector_library[] = {
+    0xC8, 0x06, 'L', 'I', 'B', '-', '1', '$',          /* MSG "LIB-1$"                */
+    0xC4, 0x00, 0x00, 0x00, 0x00, 0x01, 0x00,          /* LBB 0, NUL: start of vector */
+    0xC4, 0x00, 0x00, 0x00, 0x2B, 0x01, 'A',           /* LBB 2BH "A"                 */
+    0xC4, 0x00, 0x00, 0x00, 0x37, 0x01, 'B',           /* LBB 37H "B"                 */
+    0xC4, 0x00, 0x00, 0x00, 0x46, 0x01, 'N',           /* LBB 46H "N"                 */
+    0xC4, 0xFF, 0xFF, 0xFF, 0xFF, 0x01, 0x00,          /* LBB -1, NUL: end of vector  */
+    0x0A, 0x00, 0x02,                                  /* 2BH: BEG, PLANC             */
+    0x20, 0x01, 'A', 0x28, 0x01, 'A',                  /* LIB A, DEF A                */
+    0x89, 0xAA, 0x10,                                  /* LDI AA, END                 */
+    0x0A, 0x00, 0x02,                                  /* 37H: BEG, PLANC             */
+    0x20, 0x01, 'B', 0x28, 0x01, 'B',                  /* LIB B, DEF B                */
+    0x89, 0xBB, 0x30, 0x01, 'A', 0x10,                 /* LDI BB, REF A, END          */
+    0x0A, 0x00, 0x02,                                  /* 46H: BEG, PLANC             */
+    0x20, 0x01, 'N', 0x28, 0x01, 'N',                  /* LIB N, DEF N                */
+    0x89, 0x99, 0x10                                   /* LDI 99, END                 */
+};
+static const uint8_t vector_program[] = {
+    0x0A, 0x00, 0x02, 0x18,                            /* BEG, PLANC; MSA             */
+    0x89, 0xA1, 0x30, 0x01, 'B', 0x10                  /* LDI A1, REF B, END          */
+};
+
+static void measured_fast_load_vector(void)
+{
+    static const uint8_t want_p[] = {
+        0, 0, 0, 0, 0xA1,
+        0x08, 0x00, 0x00, 0x09,   /* REF B */
+        0xBB,                     /* B, loaded in the first pass */
+        0x08, 0x00, 0x00, 0x0E,   /* its REF A */
+        0xAA                      /* A, loaded in the second pass */
+    };
+    FILE    *msg = tmpfile();
+    char     text[32];
+    size_t   got;
+    uint32_t v = 0;
+
+    CHECK(msg != NULL);
+    lk = ndl_create(msg, NULL);
+    CHECK(ndl_load(lk, "prog", vector_program, sizeof vector_program, NDL_LOAD) == 0);
+    CHECK_HEX(ndl_program_address(lk), A(011));
+    CHECK(ndl_load(lk, "lib", vector_library, sizeof vector_library, NDL_LOAD_LIBRARY) == 0);
+    CHECK_HEX(ndl_program_address(lk), A(017));
+    CHECK(ndl_close(lk, &dom) == 0);
+    CHECK_HEX(dom.program_size, 15);
+    CHECK_BYTES(dom.program, want_p, 15);
+    CHECK(ndl_symbol_value(lk, "B", &v) == 1);
+    CHECK_HEX(v, A(011));
+    CHECK(ndl_symbol_value(lk, "A", &v) == 1);
+    CHECK_HEX(v, A(016));
+    CHECK(ndl_symbol_value(lk, "N", &v) == 0);  /* not wanted, not loaded */
+    done();
+
+    /* The message in front of the vector, once per pass, with $ as a new line. */
+    if (msg != NULL) {
+        rewind(msg);
+        got = fread(text, 1, sizeof text - 1, msg);
+        text[got] = '\0';
+        CHECK(strcmp(text, "LIB-1\nLIB-1\n") == 0);
+        fclose(msg);
+    }
+}
+
+/* A link that needs only one pass prints the message once (measured: the real linker
+ * printed "PLANC-LIB-F00" once for TRAP2). Here the program refers to A only. */
+static void one_pass_prints_the_message_once(void)
+{
+    FILE  *msg = tmpfile();
+    char   text[32];
+    size_t got;
+
+    begin_program(&w);
+    nw_group(&w, NRF_REF, 0, 0, "A");
+    nw_end(&w);
+    CHECK(msg != NULL);
+    lk = ndl_create(msg, NULL);
+    CHECK(ndl_load(lk, "prog", w.b, w.n, NDL_LOAD) == 0);
+    CHECK(ndl_load(lk, "lib", vector_library, sizeof vector_library, NDL_LOAD_LIBRARY) == 0);
+    CHECK(ndl_close(lk, &dom) == 0);
+    CHECK_HEX(dom.program_size, 9);
+    CHECK_HEX(dom.program[8], 0xAA);
+    done();
+    if (msg != NULL) {
+        rewind(msg);
+        got = fread(text, 1, sizeof text - 1, msg);
+        text[got] = '\0';
+        CHECK(strcmp(text, "LIB-1\n") == 0);
+        fclose(msg);
+    }
+}
+
+/* ------------------------------------------------------------------------------------ */
+/* Links that must stop                                                                  */
+/* ------------------------------------------------------------------------------------ */
+
+static void undefined_reference_stops_the_link(void)
+{
+    begin_program(&w);
+    nw_ldi(&w, 2, 0);
+    nw_group(&w, NRF_REF, 0, 0, "#UTBY");
+    nw_end(&w);
+    lk = ndl_create(NULL, NULL);
+    CHECK(ndl_load(lk, "test", w.b, w.n, NDL_LOAD) == 0);
+    CHECK(ndl_close(lk, &dom) == -1);
+    CHECK_CONTAINS(ndl_error(lk), "#UTBY");
+    CHECK_CONTAINS(ndl_error(lk), "6B P01");    /* where the reference is, as the real
+                                                   linker lists it */
+    done();
+}
+
+static void no_main_start_address_stops_the_link(void)
+{
+    nw_reset(&w);
+    nw_beg(&w, NRF_LANG_PLANC);
+    nw_ldi(&w, 1, 0);
+    nw_end(&w);
+    expect_failure(&w, "main start address");
+}
+
+/* Each of these is a point the manual leaves open, or a part that is not written yet.
+ * BUGS.md lists them under the same numbers. The link must stop, not guess. */
+static void open_points_stop_the_link(void)
+{
+    /* N1: MIS ADD / SUB / MUL / DIV (LM 8412-8415). */
+    begin_program(&w);
+    nw_ldi(&w, 4, 0);
+    nw_group(&w, NRF_MIS, 1, NRF_MIS_ADD, NULL);
+    nw_end(&w);
+    expect_failure(&w, "N1");
+
+    /* N2: REP with count 0 (LM 11005-11007). */
+    begin_program(&w);
+    nw_group(&w, NRF_REP, 1, 0, NULL);
+    nw_ldi(&w, 1, 0);
+    nw_end(&w);
+    expect_failure(&w, "N2");
+
+    /* N3: common blocks - a data LIB with a size (LM 8247) ... */
+    nw_reset(&w);
+    nw_beg(&w, NRF_LANG_FORTRAN);
+    nw_group(&w, NRF_DMO, 0, 0, NULL);
+    nw_group(&w, NRF_LIB, 1, 8, "BLK");
+    nw_end(&w);
+    lk = ndl_create(NULL, NULL);
+    /* the module is only loaded if BLK is wanted, so refer to it first */
+    begin_program(&w2);
+    nw_group(&w2, NRF_DRF, 0, 0, "BLK");
+    nw_end(&w2);
+    CHECK(ndl_load(lk, "p", w2.b, w2.n, NDL_LOAD) == 0);
+    CHECK(ndl_load(lk, "f", w.b, w.n, NDL_LOAD) == -1);
+    CHECK_CONTAINS(ndl_error(lk), "N3");
+    done();
+    /* ... and DDF with a size in FORTRAN, C, COBOL or PASCAL (LM 8303-8311). */
+    nw_reset(&w);
+    nw_beg(&w, NRF_LANG_FORTRAN);
+    nw_group(&w, NRF_MSA, 0, 0, NULL);
+    nw_group(&w, NRF_DMO, 0, 0, NULL);
+    nw_group(&w, NRF_DDF, 1, 8, "BLK");
+    nw_end(&w);
+    expect_failure(&w, "N3");
+
+    /* N4: LRF (LM 8293). */
+    begin_program(&w);
+    nw_group(&w, NRF_LRF, 0, 0, "MAYBE");
+    nw_end(&w);
+    expect_failure(&w, "N4");
+
+    /* N8: a module with no END - the file just stops. */
+    begin_program(&w);
+    nw_ldi(&w, 1, 0);
+    expect_failure(&w, "N8");
+
+    /* N9: debug information (LM 8396). */
+    begin_program(&w);
+    nw_group(&w, NRF_DBG, 0, 0, NULL);
+    nw_end(&w);
+    expect_failure(&w, "N9");
+
+    /* N10: a BEG that names a target machine (LM 8174). */
+    nw_reset(&w);
+    nw_group(&w, NRF_BEG, 4, 0x00020401, NULL);
+    nw_end(&w);
+    expect_failure(&w, "N10");
+
+    /* N7: a symbol defined twice. */
+    begin_program(&w);
+    nw_group(&w, NRF_DEF, 0, 0, "TWICE");
+    nw_group(&w, NRF_DEF, 0, 0, "TWICE");
+    nw_end(&w);
+    expect_failure(&w, "N7");
+
+    /* N6: REF to a data symbol. */
+    begin_program(&w);
+    nw_group(&w, NRF_DDF, 0, 0, "D");
+    nw_group(&w, NRF_REF, 0, 0, "D");
+    nw_end(&w);
+    expect_failure(&w, "N6");
+
+    /* N5: a group that changes bytes still waiting for a symbol. */
+    begin_program(&w);
+    nw_group(&w, NRF_REF, 0, 0, "LATER");
+    nw_group(&w, NRF_FMO, 1, -4, "");
+    nw_group(&w, NRF_ADI, 4, 1, NULL);
+    nw_end(&w);
+    expect_failure(&w, "N5");
+
+    /* N11: SPECIAL-LOAD LIBRARY of a module that has no LIB group (LM 7485). */
+    begin_program(&w);
+    nw_ldi(&w, 1, 0);
+    nw_end(&w);
+    lk = ndl_create(NULL, NULL);
+    CHECK(ndl_load(lk, "lib", w.b, w.n, NDL_LOAD_LIBRARY) == -1);
+    CHECK_CONTAINS(ndl_error(lk), "N11");
+    done();
+
+    /* N15: a fast load vector entry without a symbol. The manual says its module is
+     * always loaded (LM 8397); the real linker did not load it. */
+    nw_reset(&w);
+    nw_group(&w, NRF_LBB, 4, 0, "");
+    w.b[w.n - 1] = 1;
+    w.b[w.n++]   = 0;                               /* start mark */
+    nw_group(&w, NRF_LBB, 4, 16, "");               /* an entry without a symbol */
+    nw_group(&w, NRF_LBB, 4, -1, "");
+    w.b[w.n - 1] = 1;
+    w.b[w.n++]   = 0;                               /* end mark */
+    nw_beg(&w, NRF_LANG_PLANC);
+    nw_end(&w);
+    lk = ndl_create(NULL, NULL);
+    CHECK(ndl_load(lk, "lib", w.b, w.n, NDL_LOAD_LIBRARY) == -1);
+    CHECK_CONTAINS(ndl_error(lk), "N15");
+    done();
+
+    /* N12: bytes loaded above where the load address ends. */
+    begin_program(&w);
+    nw_ldi(&w, 4, 0);
+    nw_group(&w, NRF_PMO, 1, -2, NULL);
+    nw_end(&w);
+    expect_failure(&w, "N12");
+}
+
+/* Things the manual forbids. */
+static void illegal_files_stop_the_link(void)
+{
+    /* IHB: the compiler found errors (LM 8394). */
+    begin_program(&w);
+    nw_group(&w, NRF_IHB, 0, 0, NULL);
+    nw_end(&w);
+    expect_failure(&w, "IHB");
+
+    /* "BEG - END may not be nested" (LM 8216). */
+    begin_program(&w);
+    nw_beg(&w, NRF_LANG_PLANC);
+    nw_end(&w);
+    expect_failure(&w, "BEG inside a module");
+
+    /* Only LBB and MSG may stand outside BEG - END (LM 8216). */
+    nw_reset(&w);
+    nw_ldi(&w, 1, 0);
+    expect_failure(&w, "outside BEG..END");
+
+    /* "All LIBs in a module must appear immediately after the BEG" (LM 8243). */
+    begin_program(&w);
+    nw_ldi(&w, 1, 0);
+    nw_group(&w, NRF_LIB, 0, 0, "LATE");
+    nw_end(&w);
+    expect_failure(&w, "LIB after other groups");
+
+    /* A LIB symbol "must be defined ... before the end of the module" (LM 8249). */
+    begin_program(&w2);
+    nw_group(&w2, NRF_REF, 0, 0, "PROMISED");
+    nw_end(&w2);
+    nw_reset(&w);
+    nw_beg(&w, NRF_LANG_PLANC);
+    nw_group(&w, NRF_LIB, 0, 0, "PROMISED");
+    nw_end(&w);
+    lk = ndl_create(NULL, NULL);
+    CHECK(ndl_load(lk, "p", w2.b, w2.n, NDL_LOAD) == 0);
+    CHECK(ndl_load(lk, "l", w.b, w.n, NDL_LOAD) == -1);
+    CHECK_CONTAINS(ndl_error(lk), "does not define");
+    done();
+
+    /* NUL with a numeric field (LM 8149). */
+    begin_program(&w);
+    nw_group(&w, NRF_NUL, 1, 0, NULL);
+    nw_end(&w);
+    expect_failure(&w, "NUL group with NL");
+
+    /* IL1 (LM 8421). */
+    begin_program(&w);
+    nw_group(&w, NRF_IL1, 0, 0, NULL);
+    nw_end(&w);
+    expect_failure(&w, "illegal control number");
+
+    /* Loading at an address in another segment: only segment 1 is open. */
+    begin_program(&w);
+    nw_group(&w, NRF_SLA, 4, (long)0xF8000000ul, "");
+    nw_ldi(&w, 1, 0);
+    nw_end(&w);
+    expect_failure(&w, "segment 31");
+
+    /* A group cut short by the end of the file. */
+    begin_program(&w);
+    nw_ldi(&w, 4, 0);
+    w.n -= 2;
+    expect_failure(&w, "ends inside a LDI group");
+
+    /* Nothing loaded at all. */
+    nw_reset(&w);
+    expect_failure(&w, "nothing was loaded");
+}
+
+const ntest_case link_cases[] = {
+    { "LDI and LDN load bytes", ldi_and_ldn_load_bytes },
+    { "close allocates the trap area", close_allocates_the_trap_area },
+    { "PMO, DMO, AJS move the pointers", pmo_dmo_ajs_move_the_pointers },
+    { "APA and ADA store addresses", apa_and_ada_store_addresses },
+    { "FMO and ADI patch loaded bytes", fmo_and_adi_patch_loaded_bytes },
+    { "ADI carries between bytes", adi_carries_between_bytes },
+    { "FMO in data mode patches data", fmo_in_data_mode_patches_data },
+    { "SLA sets the load address", sla_sets_the_load_address },
+    { "REP repeats one group", rep_repeats_one_group },
+    { "REP repeats compound groups", rep_repeats_compound_groups },
+    { "DEF and DDF values", def_and_ddf_values },
+    { "REF before and after DEF", ref_before_and_after_def },
+    { "DRF and DDF", drf_and_ddf },
+    { "RMV frees a name", rmv_frees_a_name },
+    { "MSA: the first one counts", msa_first_one_counts },
+    { "language mask", language_mask },
+    { "checksum is checked", checksum_is_checked },
+    { "checksum by hand", checksum_by_hand },
+    { "EOF ends the file", eof_ends_the_file },
+    { "measured: data alignment", measured_data_alignment },
+    { "measured: references across modules", measured_references },
+    { "LIB modules load only when wanted", lib_modules_load_only_when_wanted },
+    { "measured: fast load vector", measured_fast_load_vector },
+    { "one pass prints the message once", one_pass_prints_the_message_once },
+    { "undefined reference stops the link", undefined_reference_stops_the_link },
+    { "no main start address stops the link", no_main_start_address_stops_the_link },
+    { "open points stop the link", open_points_stop_the_link },
+    { "illegal files stop the link", illegal_files_stop_the_link },
+    { NULL, NULL }
+};

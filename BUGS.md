@@ -72,3 +72,79 @@ front end and no back end converts them yet.
 **How to find the cause:** compile the same line with the real compiler on the second lane
 (real SINTRAN on nd100x with the ND-5000 CPU, PLAN.md phase 0) and compare the object bytes.
 If they differ, it is an nd500x defect and belongs in that repository's bug list.
+
+## ndlink - what the linker does not do
+
+`ndlink` (`src/ndlink/`) stops with a message that carries the number below whenever it meets
+one of these; it never guesses. Evidence and the measurements behind each entry:
+`docs/ndlink/measurements.md`. "LM nnnn" is a line of the ND Linker manual ND-860289-2.
+
+### N14 - The link information area is not written (three tests are red for it)
+
+**Tests that fail, by design:** `ndlink_unit` case "link information size equals the real
+TRAP2.DOM", and with `NDLINK_PLANC_LIB` set the two `ndlink_oracle` cases "link information".
+
+**What is right today:** every other byte of the domain file - header, program segment, data
+segment, trap area, file length - is the same as ND Linker B01 writes, and the domain runs.
+
+**What is wrong:** the real linker writes the defined symbols to 202000H and their total size
+to the header (D4H); `ndlink` writes size 0 and nothing. A domain without it cannot be
+appended to or linked to by the real linker.
+
+**Known:** the entry layout (appendix G), that the pointers are `18000000H` + file offset, that
+the order is the exclusive-or of the name's bytes, ascending, and definition order within one
+value, the flag byte. **Not known:** one bit of the byte after the name length, which differs
+between two links for a symbol used the same way, and the 16 to 56 bytes the real linker
+leaves after the end of the list. Both look like they come from how the linker keeps its table
+in memory.
+
+**How to find the cause:** read the symbol table routines of `LINKER-B01.DOM` (disassemble
+it the way `nd500/planc-500-g00.asm` was made): the allocation of an entry, and what CLOSE
+does to the list before it writes the size.
+
+### N8 - A module that ends with the file, without END
+
+The last module of the real `PLANC-LIB-F00` (LIB `FREE_P`) has no END group. The real linker
+loads it and ends with the data address 4 bytes higher than the groups in the file explain;
+with an END byte added to the file the 4 bytes are gone. Two small hand-made files without
+END load as if END were there. The cause of the 4 bytes is not found, so `ndlink` stops.
+**Effect:** a PLANC program that needs `FREE_P` cannot be linked with `ndlink`.
+**How to find the cause:** trace the real linker's file reads under nd500x while it loads that
+module (which bytes it is given after the last byte of the file).
+
+### N15 - Fast load vector entry without a symbol
+
+LM 8397 says such a module is always loaded in the first pass. ND Linker B01, with
+`SPECIAL-LOAD ... LIBRARY`, did not load it (two forms tried). Plain `LOAD` not measured, nor
+whether the entries after it are still read. `PLANC-LIB-F00` has no such entry.
+
+### Points the manual leaves open, with no real file to settle them
+
+- **N1 - MIS ADD / SUB / MUL / DIV** (LM 8412-8415): not said what the numeric field of the
+  reference does, nor whether BP moves. None in PLANC-LIB, NC-LIB, CAT-LIB, COBOL-85-LIB,
+  USLIB3, DEBUGGER-B.
+- **N2 - REP with count 0** (LM 11005-11007, "is not repeated"): loaded once, or not at all?
+- **N4 - LRF** (LM 8293): how many bytes the zero takes, and whether BP moves. (The older
+  Loader Monitor manual ND-60.136.04A line 6861 says BP moves by the address length.)
+- **N5 - a group that changes bytes still waiting for an undefined symbol** (ADI, a second
+  REF, a load on top of them).
+- **N6 - REF to a symbol defined by DDF, or DRF to one defined by DEF.**
+- **N7 - a symbol defined twice.** The real linker has a "Redefinition ignored" warning
+  (LM 7445); when it applies and which value stays is not measured.
+- **N10 - BEG with a target machine or operating system byte** (LM 8174-8214): where they go
+  in the domain header is not measured. PLANC-500 G writes neither.
+- **N11 - SPECIAL-LOAD LIBRARY of a module that has no LIB group** (LM 7485, "only loads
+  entries which are referred"): how the module is chosen is not measured.
+- **N12 - bytes loaded above the place where the load address ends** (a module that moves PP
+  or DP back): which size the real linker writes for the segment is not measured.
+- **N13 - no main start address in any module**: the real linker writes such a domain
+  (LM 9779); what it puts in the start address field is not measured.
+
+### Parts not written
+
+- **N3 - common blocks**: LIB in data mode with a size, DDF with a size in C, COBOL, FORTRAN,
+  PASCAL (LM 8247, 8303-8311), and the common load address #CCLC.
+- **N9 - debug information** (DBG groups, LM 8396). The debug area of the domain is empty.
+- Not numbered, because nothing in an NRF file leads to them: segments other than number 1,
+  free segments (`:SEG`), linking to other files, SET-TRAP-CONDITION, the compressed file
+  layout, the a.out reader and the NRF writer of `docs/ndlink-design.md`.

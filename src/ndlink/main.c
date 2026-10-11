@@ -1,0 +1,188 @@
+/*
+ * main.c - the ndlink command.
+ *
+ *     ndlink [-v] -o PROGRAM.DOM OBJECT.NRF ... [-l LIBRARY.NRF] ...
+ *
+ * The files are loaded in the order they are written, the way one would type them to the
+ * ND Linker:
+ *
+ *     OBJECT.NRF        LOAD OBJECT                           (manual ND-860289-2, LOAD)
+ *     -l LIBRARY.NRF    SPECIAL-LOAD LIBRARY LIBRARY          (SPECIAL-LOAD)
+ *
+ * The real linker fetches the run-time library by itself when the domain is closed, from
+ * a job file named after the language (LINKER-AUTO-PLNC:JOB for PLANC, whose one working
+ * line is SPECIAL-LOAD (SYSTEM)PLANC-LIB LIBRARY). ndlink has no such job files: name the
+ * library with -l.
+ *
+ * Exit status 0 if the domain was written, 1 if not (the reason is printed).
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "dom.h"
+#include "link.h"
+
+/* Read a whole file. Returns the bytes (to be freed) and sets *len, or NULL. */
+static uint8_t *read_file(const char *path, size_t *len)
+{
+    FILE    *f = fopen(path, "rb");
+    uint8_t *buf = NULL;
+    size_t   cap = 0, n = 0;
+
+    if (f == NULL)
+        return NULL;
+    for (;;) {
+        size_t got;
+        if (n == cap) {
+            size_t   want = cap ? cap * 2 : 65536;
+            uint8_t *nb   = (uint8_t *)realloc(buf, want);
+            if (nb == NULL) {
+                free(buf);
+                fclose(f);
+                return NULL;
+            }
+            buf = nb;
+            cap = want;
+        }
+        got = fread(buf + n, 1, cap - n, f);
+        n += got;
+        if (got == 0)
+            break;
+    }
+    if (ferror(f)) {
+        free(buf);
+        fclose(f);
+        return NULL;
+    }
+    fclose(f);
+    *len = n;
+    return buf;
+}
+
+static void usage(void)
+{
+    fputs("usage: ndlink [-v] -o PROGRAM.DOM OBJECT.NRF ... [-l LIBRARY.NRF] ...\n"
+          "  OBJECT.NRF      load the file (the ND Linker's LOAD)\n"
+          "  -l LIBRARY.NRF  load only the modules that are needed (SPECIAL-LOAD LIBRARY)\n"
+          "  -o FILE         the domain file to write\n"
+          "  -v              say for every module why it was loaded or left out\n",
+          stderr);
+}
+
+int main(int argc, char **argv)
+{
+    const char *out_path = NULL;
+    int         verbose  = 0;
+    int         i, nfiles = 0;
+    ndl_linker *l;
+    ndl_domain  d;
+    FILE       *out;
+
+    /* First pass over the arguments: the options that are not files. */
+    for (i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "-o") == 0) {
+            if (++i >= argc) {
+                usage();
+                return 1;
+            }
+            out_path = argv[i];
+        } else if (strcmp(argv[i], "-v") == 0) {
+            verbose = 1;
+        } else if (strcmp(argv[i], "-l") == 0) {
+            if (++i >= argc) {
+                usage();
+                return 1;
+            }
+            nfiles++;
+        } else if (argv[i][0] == '-') {
+            usage();
+            return 1;
+        } else {
+            nfiles++;
+        }
+    }
+    if (out_path == NULL || nfiles == 0) {
+        usage();
+        return 1;
+    }
+
+    l = ndl_create(stdout, verbose ? stdout : NULL);
+    if (l == NULL) {
+        fputs("ndlink: out of memory\n", stderr);
+        return 1;
+    }
+
+    /* Second pass: load the files in order. */
+    for (i = 1; i < argc; i++) {
+        enum ndl_load_type type = NDL_LOAD;
+        const char        *path;
+        uint8_t           *buf;
+        size_t             len = 0;
+        int                r;
+
+        if (strcmp(argv[i], "-o") == 0) {
+            i++;
+            continue;
+        }
+        if (strcmp(argv[i], "-v") == 0)
+            continue;
+        if (strcmp(argv[i], "-l") == 0) {
+            type = NDL_LOAD_LIBRARY;
+            i++;
+        }
+        path = argv[i];
+        buf  = read_file(path, &len);
+        if (buf == NULL) {
+            fprintf(stderr, "ndlink: cannot read %s\n", path);
+            ndl_destroy(l);
+            return 1;
+        }
+        r = ndl_load(l, path, buf, len, type);
+        free(buf);
+        if (r != 0) {
+            fprintf(stderr, "ndlink: %s\n", ndl_error(l));
+            ndl_destroy(l);
+            return 1;
+        }
+        /* The line the real linker prints after each load: the two load addresses in
+         * octal, e.g. "Program:........676B P01   Data:..........2154B D01". */
+        printf("Program: %loB P%02u   Data: %loB D%02u\n",
+               (unsigned long)NDL_OFFSET_OF(ndl_program_address(l)),
+               NDL_SEGMENT_OF(ndl_program_address(l)),
+               (unsigned long)NDL_OFFSET_OF(ndl_data_address(l)),
+               NDL_SEGMENT_OF(ndl_data_address(l)));
+    }
+
+    if (ndl_close(l, &d) != 0) {
+        fprintf(stderr, "ndlink: %s\n", ndl_error(l));
+        ndl_destroy(l);
+        return 1;
+    }
+
+    out = fopen(out_path, "wb");
+    if (out == NULL) {
+        fprintf(stderr, "ndlink: cannot write %s\n", out_path);
+        ndl_destroy(l);
+        return 1;
+    }
+    if (dom_write(out, &d) != 0) {
+        fprintf(stderr, "ndlink: write to %s failed\n", out_path);
+        fclose(out);
+        remove(out_path);
+        ndl_destroy(l);
+        return 1;
+    }
+    if (fclose(out) != 0) {
+        fprintf(stderr, "ndlink: write to %s failed\n", out_path);
+        remove(out_path);
+        ndl_destroy(l);
+        return 1;
+    }
+    /* Said every time, so that nobody takes the file for a full copy of what the real
+     * linker writes: the symbols are missing from it. The domain runs without them; the
+     * real linker needs them to APPEND to or LINK to the file later. */
+    printf("ndlink: %s written, without link information (BUGS.md, ndlink N14)\n", out_path);
+    ndl_destroy(l);
+    return 0;
+}
