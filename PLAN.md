@@ -200,17 +200,78 @@ Conditions: `ROUTINEERROR` (software), `ASSERTFALSE` (software, default handler 
    the linter and the language server keep reporting. To do: an option in planc_options, the
    compiler driver sets it, lint and LSP do not.
 
-## Monitor calls - design given, no go-ahead yet
+## Monitor calls - one implementation for every target (ndmonlib)
 
 Ronny asked how one implementation of the SINTRAN monitor calls can serve the ND-500, the
-ND-100 and native host programs. The design given (in the conversation of 2026-10-12): handlers
-in ndmonlib see only typed parameters and one way to end a call; a small table of functions per
-target (fetch and store a parameter, read and write program memory, finish the call) holds
-everything that differs; a per-call table says where each parameter is on each target. The
-ND-500 call form becomes one of three bindings. No decision yet on whether new-planc takes
-ndmonlib as a submodule for the host runtime; until then the host runtime keeps its own code
-for the calls the probes use.
+ND-100 and native host programs, and on 2026-10-12 said to put the answer into the plan and the
+to-do list ("great add details for this to the plan and todo").
+
+**The answer: extend ndmonlib; nothing new is built beside it.** ndmonlib is the sibling
+repository `RetroCoreLabs/ndmonlib`. nd500x and nd100x both carry it as a submodule under
+`external/ndmonlib`; Ronny confirmed the stand-alone checkout and the submodule copy are the
+same.
+
+What was checked in the sibling repositories (2026-10-12):
+
+- nd500x reaches the library through one file, `src/cpu/nd500_mon_sintran.c`; a stub replaces
+  it when the library is switched off. That file is the ND-500 binding.
+- The library never touches program memory itself. It reads and writes bytes, halfwords and
+  words through functions the binding hands it, gets the addresses of the call's operands, and
+  ends a call through a function that sets the K flag.
+- Where it fills a buffer itself it writes high byte first with its own helpers
+  (`src/support/mon_file_table.c`). A text search found no place where a buffer is read through
+  a host 16- or 32-bit pointer and no use of host byte-order macros. That is a search, not a
+  reading of every handler.
+- Its README counts 234 registered calls, 62 done and 172 stubs. Not counted against the files.
+- nd100x has the submodule and names it in its build file. Whether it has a working ND-100
+  binding was not looked at.
+- nd500x builds on Windows with MinGW GCC from w64devkit, CMake and Ninja (`build.bat`); its
+  README says MSVC is untested. The same tool chain is the Windows tool chain for new-planc.
+
+**How a native program (Windows, Linux, macOS; x86 or ARM) uses it.** The host is
+little-endian or big-endian, 32- or 64-bit; the ND-500 is big-endian with 4-byte addresses. So:
+
+- all PLANC data of a native program lies in one byte array in ND-500 order, and a PLANC address
+  is an offset into it (already the rule for the host back end, phase 5);
+- the host binding gives ndmonlib functions that load and store values in that array byte by
+  byte, so the result does not depend on the host's byte order or pointer size, and the handlers
+  run unchanged;
+- compiled C calls one runtime function with the call number and the addresses of the operands,
+  as PLANC-500 G passes every operand of `MONITOR_CALL` as an address
+  (`docs/measurements/backend-2026-10-11.md` 1.18); the binding hands them on;
+- the function that ends a call sets a status the generated C tests after the call, the same
+  place the ND-500 code has `IF K RET`;
+- a native build has ND-500 sizes, so it uses the ND-500 form of the interface. An ND-100 form
+  (16-bit words, parameters in registers, skip return) is needed for nd100x, and for a native
+  build only if one with ND-100 sizes is ever made.
+
+**The oracle.** What a call really does is settled by real SINTRAN (SINTRAN III on nd100x with
+the ND-5000 attached, phase 0), not by a second emulation agreeing with the first. A handler
+counts as done when it has been checked against that lane. Calls that only mean something inside
+the real monitor (RT programs, segments, reservations, XMSG) stop the program with the call's
+name; they never give back a made-up value.
+
+To do, in order:
+
+1. Read every handler of ndmonlib once for anything that depends on the host (byte order, word
+   size, a host pointer kept in program memory) and write the result down. The text search above
+   is not enough.
+2. Find out whether nd100x has a working ND-100 binding, and whether the library's call context
+   can carry parameters in registers and a skip return; if not, write the change needed as an
+   issue for ndmonlib (the design: handlers see typed parameters and one way to end a call; a
+   small table of functions per target holds everything that differs; a per-call table says
+   where each parameter is on each target).
+3. Take ndmonlib into new-planc as a submodule and write the host binding in `runtime/`; the
+   host runtime's own code for the four calls the probes use (0, 2, 11B, 32B) goes away.
+4. Correct two places where MSVC was assumed without reason: the instructions the host back end
+   was built under ("must compile on Windows (MSVC)") and the MSVC branch of the root
+   `CMakeLists.txt`. The Windows tool chain is MinGW GCC (w64devkit) with CMake and Ninja, as in
+   nd500x; add a `build.bat` of the same kind.
+5. Build and run the host path on Windows with that tool chain, and on an ARM host.
+6. List the monitor calls the corpus and the tutorial programs use, in the order of how often;
+   fill in the missing handlers in ndmonlib in that order, each checked against real SINTRAN.
 
 ## Decisions waiting for Ronny
 
-1. Whether libplanc binds to ndmonlib (see above).
+None open on monitor calls. (Step 3 above takes "put it into the plan and the to-do list" as the
+go-ahead to bind `libplanc` to ndmonlib; say so if that was not meant.)
