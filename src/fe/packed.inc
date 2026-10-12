@@ -12,25 +12,23 @@
  *     size, or the whole word) is an ordinary record component: nothing here is needed.
  *   - A whole BOOLEAN ARRAY PACKED of the module as an argument: its descriptor
  *     (packed_bit_array_argument).
+ *   - ND-500 layout (the ND-500 back end and the host back end), since 2026-10-13: a
+ *     component of some bits READ AS A VALUE and as the TARGET OF A PLAIN STORE
+ *     (packed_bit_field -> IRX_BITFIELD), an element of a BOOLEAN ARRAY PACKED read and
+ *     stored - of the module, declared in a routine, or a parameter (packed_bit_elem ->
+ *     IRX_BITELEM, packed_local_bits). The code PLANC-500 G writes for each is at the
+ *     back end: src/be-nd500/packed.inc.
  *
- * WHAT IS MEASURED AND NOT BUILT - refused here by name, BUGS.md A2
- *   - A component of some bits. PLANC-500 G writes the bit instructions of the ND-500:
- *         value into register n;  Wn PUTBF word,first-bit,width     (width 1: Wn PUTBI
- *         word,bit)             Wn GETBF word,first-bit,width       (width 1: Wn GETBI)
- *     a range with a negative bound is then widened by sign with W SHA Wn,32-width and
- *     W SHA Wn,-(32-width); a BOOLEAN component as the condition of an IF is BYn := the
- *     byte it lies in, BYn AND mask, IF = GO. "word" is the pack word (fe_sym.offset),
- *     "first-bit" fe_sym.bit_first. docs/be-nd500/code-patterns.md section 15 has every
- *     shape with its probe line (tests/oracle/be/PKR06, tests/oracle/dcl/PKR01-PKR04).
- *     The intermediate form has no place that is some bits of a word yet, and no back end
- *     the instructions.
- *   - An element of a BOOLEAN ARRAY PACKED. PLANC-500 G: BI SET1 / BI STZ array(Wn) for a
- *     constant, W BICONV value,array(Wn) for a value, BI TEST array(Wn) in a condition,
- *     BI WCONV array(Wn),place and BIn := array(Wn) for the value (tests/oracle/be/PKA01;
- *     code-patterns.md section 15). IRX_BIT (ir.h) names such a bit already - it was made
- *     for sets - but the back ends only write the set forms of it, and a store of a
- *     value that is not a constant has no form at all.
- *   - A BOOLEAN ARRAY PACKED declared inside a routine (PKA01: BI STZ B.24B(W1)).
+ * WHAT IS NOT BUILT - refused here by name, BUGS.md A2
+ *   - Every other use of such a place: ADDR of it, ++ and --, :=:, as a WRITE or READ
+ *     WRITE parameter, as the variable of a FOR, in MONITOR_CALL. None of them was
+ *     measured on the real compiler. packed_take_bits is how the two built uses are told
+ *     from the rest: lower_expr sets lowerer.bits_ok just before it lowers a place it
+ *     reads or stores into, and the place takes the mark.
+ *   - A BOOLEAN ARRAY PACKED inside a record (PLANC-500 G: the address into a word of the
+ *     frame, BI SET1 IND(B.24B)(W4) - probe tests/oracle/dcl PKR04; measured, not built),
+ *     one of two dimensions, a start value of one declared in a routine, one declared in
+ *     a routine as an argument.
  *   - Everything on the ND-100: what PLANC-100 F writes to reach a bit was not measured
  *     (only where the bits lie, tests/oracle100/PKL1).
  *
@@ -39,33 +37,41 @@
  * 2026-10-12 (four bytes for each BOOLEAN) and it compiled programs that were wrong.
  */
 
+static ir_expr *fit(lowerer *lw, ir_expr *e, int size);
+static ir_expr *lower_expr(lowerer *lw, const fe_node *n);
+static uint32_t frame_alloc(lowerer *lw, uint32_t size, uint32_t align);
+
 static int packed_is_bit_array(const fe_type *t)
 {
     return t && t->kind == TY_ARRAY && t->packed && t->base && t->base->kind == TY_BOOLEAN;
 }
 
-/* An index on, or a declaration inside a routine of, a BOOLEAN ARRAY PACKED: refused by
- * name. Returns 1 when it refused. `t` is the type of the array. */
-static int packed_bits_refused(lowerer *lw, const fe_node *at, const fe_type *t)
+/* Is the place that is being lowered one of the two uses that are built - read as a
+ * value, or the target of a plain store? The mark is taken: whatever is lowered inside
+ * the place (an index, a pointer) starts without it. */
+static int packed_take_bits(lowerer *lw)
 {
-    if (t && t->kind == TY_POINTER)
-        t = t->base;
-    if (!packed_is_bit_array(t))
-        return 0;
-    refuse(lw, at, "an element of a BOOLEAN ARRAY PACKED (BITS), or such an array inside "
-                   "a routine: measured, not built (BUGS.md A2)");
-    return 1;
+    int ok = lw->bits_ok;
+    lw->bits_ok = 0;
+    return ok;
 }
 
-/* "record . name" where the component is some bits of a pack word, or an equivalence
- * the real compiler itself places wrongly: refused by name. Returns 1 when it refused. */
-static int packed_component_refused(lowerer *lw, const fe_node *at, const fe_sym *fld)
+/* "record . name" where the component is some bits of a pack word and the use is not
+ * built, or an equivalence the real compiler itself places wrongly: refused by name.
+ * Returns 1 when it refused. `bits`: packed_take_bits said the use is one that is built. */
+static int packed_component_refused(lowerer *lw, const fe_node *at, const fe_sym *fld,
+                                    int bits)
 {
     if (!fld)
         return 0;
-    if (fld->bit_width) {
-        refuse(lw, at, "a component of some bits in a RECORD PACKED: measured, not built "
-                       "(BUGS.md A2)");
+    if (fld->bit_width && fe_layout(lw->res->opt.data_layout)->machine == 100) {
+        refuse(lw, at, "a component of some bits in a RECORD PACKED on the ND-100: not "
+                       "measured (BUGS.md A2)");
+        return 1;
+    }
+    if (fld->bit_width && !bits) {
+        refuse(lw, at, "this use of a component of some bits in a RECORD PACKED - only a "
+                       "read and a plain store are built (BUGS.md A2)");
         return 1;
     }
     if (fld->same_as && !fld->placed) {
@@ -76,6 +82,190 @@ static int packed_component_refused(lowerer *lw, const fe_node *at, const fe_sym
         return 1;
     }
     return 0;
+}
+
+/*
+ * A COMPONENT OF SOME BITS: THE PLACE
+ *
+ * Rule: the place is IRX_BITFIELD over the PACK WORD of the component - the four bytes at
+ *   fe_sym.offset in the record, reached exactly as a 4-byte component at that offset
+ *   would be - with the number of the component's lowest bit counted from the bottom of
+ *   that word (fe_sym.bit_first) and its width (fe_sym.bit_width). It is read with its
+ *   sign when the type of the component can be negative: a range with a negative
+ *   bound, INTEGER1, INTEGER2.
+ * Why: PLANC-500 G names a component that way in its bit instructions: "W1 PUTBF
+ *   R.0B:S,34B,3B" is the word at offset 0, lowest bit 28, 3 bits (ir.h, IRX_BITFIELD).
+ * Evidence: tests/oracle/be PKR06 (every shape), tests/oracle/dcl PKR01 to PKR04 (the bit
+ *   numbers of every width); a range with a negative bound: PKR06 listing 631B, W SHA
+ *   W3,34B ; W SHA W3,-34B behind the read of (-8:7); tests/oracle/dcl PKR03 63B, an
+ *   INTEGER1 behind a BOOLEAN: W4 GETBF R.0B:S,27B,10B ; W SHA W4,30B ; W SHA W4,-30B;
+ *   PKR02 62B, RANGE (-1:0) in one bit: W4 GETBI R.0B:S,36B ; W SHA W4,37B ; W SHA
+ *   W4,-37B.
+ * Limit: `word` is the place field_place made for the component, with the component's
+ *   offset; here it becomes the four bytes of the pack word. The ND-500 layout only
+ *   (packed_component_refused keeps the ND-100 out). The pack word may reach past the end
+ *   of the record (a record of 3 bytes has a pack word of 4): the real compiler's
+ *   instructions name the same four bytes, and the bit instructions change only the
+ *   bits of the component.
+ */
+static ir_expr *packed_bit_field(lowerer *lw, const fe_sym *fld, ir_expr *word, int type_size)
+{
+    ir_expr *e = new_expr(lw, IRX_BITFIELD, type_size);
+    word->size = 4;
+    e->a = word;
+    e->value = fld->bit_first;
+    e->lo = fld->bit_width;
+    /* with a sign: INTEGER1, INTEGER2 and a range whose lowest value is negative. A
+     * range from 0 up is read with zeros above whatever its size - (0:65536), 17 bits
+     * and a type of four bytes, is W4 GETBF R.0B:S,16B,21B and no shift
+     * (tests/oracle/dcl PKR01 4133B) */
+    e->hi = fld->type && fld->type->kind == TY_INTEGER &&
+            (fld->type->has_range ? fld->type->lo < 0 : 1);
+    return e;
+}
+
+/* How many whole bytes lie in front of bit `i` of a row of bits, rounded toward minus
+ * infinity: -1 for the bits -8 to -1 (as floor_div in layout.inc). */
+static int32_t packed_byte_of(int32_t i)
+{
+    return i >= 0 ? i / 8 : -((-i + 7) / 8);
+}
+
+/*
+ * AN ELEMENT OF A BOOLEAN ARRAY PACKED: THE PLACE
+ *
+ * Rule: the place is IRX_BITELEM: the byte the element with index 0 would lie in - the
+ *   start of the array less (lowest index / 8, rounded down) - and the index as it
+ *   stands. For an array that is a parameter the address comes from its descriptor.
+ * Why: PLANC-500 G reaches element i as bit i from that byte with the data type BI:
+ *   BI SET1 pa(W1).
+ * Evidence: tests/oracle/be PKA01 - pa(0:15) at 750B: BI SET1 ..750B(W1); pb(1:16) at
+ *   752B: ..752B(W2); pd(-8:7) at 755B: ..756B(W2), one byte AFTER its start; la(0:19)
+ *   declared in a routine: BI STZ B.24B(W1); a parameter: BI TEST IND(B.24B)(W1).
+ * Limit: one dimension; a data-element of the module, one declared in a routine, or a
+ *   parameter. Inside a record: measured, not built. The ND-100: not measured.
+ */
+static ir_expr *packed_bit_elem(lowerer *lw, const fe_node *n)
+{
+    const fe_node *arr = n->kids[0];
+    const fe_sym *y = arr->kind == N_NAME ? arr->sym : NULL;
+    int bits = packed_take_bits(lw);
+    ir_expr *e, *base, *index;
+    int32_t lo;
+    fsym *f;
+
+    if (fe_layout(lw->res->opt.data_layout)->machine == 100) {
+        refuse(lw, n, "an element of a BOOLEAN ARRAY PACKED (BITS) on the ND-100: not "
+                      "measured (BUGS.md A2)");
+        return NULL;
+    }
+    if (!bits) {
+        refuse(lw, n, "this use of an element of a BOOLEAN ARRAY PACKED (BITS) - only a "
+                      "read and a plain store are built (BUGS.md A2)");
+        return NULL;
+    }
+    if (!y || y->kind != SY_VAR || n->nkids != 2 || !n->kids[1] ||
+        n->kids[1]->kind == N_RANGE) {
+        refuse(lw, n, "an element of a BOOLEAN ARRAY PACKED (BITS) that lies inside a "
+                      "record or has two dimensions: not built (BUGS.md A2)");
+        return NULL;
+    }
+    f = find_fsym(lw, y);
+    if (f && f->kind == F_DESC) {
+        base = new_expr(lw, IRX_DESC, 4);
+        base->value = (int32_t)f->offset;
+    } else {
+        if (f && f->dims.ndims == 1) {
+            base = new_local(lw, f->offset, 1);
+            lo = f->dims.lo[0];
+        } else if (!f && var_of(lw, y) && var_of(lw, y)->elem_size == 0) {
+            base = new_expr(lw, IRX_VAR, 1);
+            base->var = var_of(lw, y);
+            lo = base->var->lower;
+        } else {
+            refuse(lw, n, "an element of this BOOLEAN ARRAY PACKED (BITS): its bounds are "
+                          "not known here (BUGS.md A2)");
+            return NULL;
+        }
+        base->value -= packed_byte_of(lo);
+    }
+    index = fit(lw, lower_expr(lw, n->kids[1]), 4);
+    if (!index)
+        return NULL;
+    e = new_expr(lw, IRX_BITELEM, 4);
+    e->a = base;
+    e->b = index;
+    e->is_bool = 1;
+    return e;
+}
+
+/*
+ * THE START VALUE OF A BOOLEAN ARRAY PACKED
+ *
+ * Rule: one value per element, TRUE is a 1 bit, each at the place of its element: the
+ *   element with the lowest index at bit (lowest index MOD 8) of the first byte, counted
+ *   from the top of the byte.
+ * Why / evidence: PLANC-500 G, tests/oracle/be PKA01 - "pi(0:7) := (TRUE, FALSE, TRUE,
+ *   TRUE, FALSE, FALSE, FALSE, TRUE)" is the byte 177 (10110001), and the elements read
+ *   back as written.
+ * Limit: a list with exactly one TRUE or FALSE per element; anything else returns 0 and
+ *   is refused by name (fewer values than elements was not measured). A lowest index
+ *   that is no multiple of 8 follows from where the elements lie (packed_bit_elem);
+ *   tests/oracle/be PKA02 reads such a start value back.
+ */
+static int packed_bits_init(const fe_node *init, uint8_t *image, uint32_t size,
+                            uint32_t count, int32_t lo)
+{
+    uint32_t c, bit;
+
+    if (!init || init->kind != N_LIST || init->nkids != count)
+        return 0;
+    for (c = 0; c < init->nkids; c++) {
+        const fe_node *k = init->kids[c];
+        if (!k || k->kind != N_BOOL)
+            return 0;
+        bit = (uint32_t)(lo - 8 * packed_byte_of(lo)) + c;
+        if (bit / 8u >= size)
+            return 0;
+        if (k->ivalue)
+            image[bit / 8u] |= (uint8_t)(0x80u >> (bit % 8u));
+    }
+    return 1;
+}
+
+/*
+ * A BOOLEAN ARRAY PACKED DECLARED INSIDE A ROUTINE
+ *
+ * Rule: it takes the bytes from the one that holds its lowest index to the one with its
+ *   highest, at the next free byte of the frame.
+ * Why / evidence: PLANC-500 G, tests/oracle/be PKA01 - "BOOLEAN ARRAY PACKED : la(0:19)"
+ *   then "INTEGER : m" in a routine without parameters: la is the 3 bytes at B.24B
+ *   (BI STZ B.24B(W1)) and m lies at B.30B.
+ * Limit: one dimension, bounds known at compile time, no start value (not measured
+ *   inside a routine). The ND-500 layout only.
+ */
+static void packed_local_bits(lowerer *lw, const fe_node *d)
+{
+    const fe_sym *y = d->sym;
+    bounds dims;
+    uint32_t k;
+    fsym *f;
+
+    if (fe_layout(lw->res->opt.data_layout)->machine == 100 || y->kind != SY_VAR ||
+        !decl_bounds(d, &dims) || dims.ndims != 1 || dims.hi[0] < dims.lo[0]) {
+        refuse(lw, d, "this BOOLEAN ARRAY PACKED (BITS) declared inside a routine: on the "
+                      "ND-100, or not one dimension with known bounds (BUGS.md A2)");
+        return;
+    }
+    for (k = 1; k < d->nkids; k++)
+        if (d->kids[k]) {
+            refuse(lw, d->kids[k], "a start value or an equivalence inside a routine");
+            return;
+        }
+    f = add_fsym(lw, y, F_SLOT,
+                 frame_alloc(lw, (uint32_t)(packed_byte_of(dims.hi[0]) -
+                                            packed_byte_of(dims.lo[0]) + 1), 1u));
+    f->dims = dims;
 }
 
 /*

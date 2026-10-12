@@ -43,6 +43,13 @@
  *            is remembered; ADDR, IND, NIL; record parameters, in-values and out-values;
  *            a record stored into a record; arrays of INTEGER1, INTEGER2, BOOLEAN and
  *            pointers; two dimensions; FORCE of an address
+ *   modules  (emit100_mod.inc; docs/be-nd100/module-patterns.md) EXPORT and IMPORT of
+ *            data-elements, arrays and routines; a module without a main program; names
+ *            cut to seven characters
+ *   moves    (emit100_move.inc; docs/be-nd100/move-patterns.md) a text or BYTES moved
+ *            into BYTES: 5MOVE
+ *   indexes  (emit100_idx.inc; docs/be-nd100/data-patterns.md 2.10) X remembered as an
+ *            index; MOD; OUTPUT of a 16-bit number without sign
  *
  * REFUSED, each with its own message: 32-bit values as parameter, in-value, out-value
  * or local; STANDARD; routines
@@ -50,8 +57,9 @@
  * records, arrays and BYTES inside a record (BUGS.md nd100 D15), arrays declared inside
  * a routine, BYTES with an odd
  * lowest index (BUGS.md nd100 D13); XOR between BOOLEANs; FOR over a list of values
- * or an array; CASE; OUTPUT of a number without sign; EXPORT and IMPORT; ON handlers;
- * everything else of ir.h.
+ * or an array; CASE; ON handlers; a component or ADDR of an imported record (D17);
+ * everything else of ir.h. 32-bit values are measured and not built:
+ * docs/be-nd100/long-patterns.md, BUGS.md nd100 D20.
  *
  * THE LIMITS, each open in BUGS.md, section "nd100":
  *   D1  (closed) THE REGISTER MEMORY: A, T, X and the STZ memory, for data-elements of
@@ -389,6 +397,11 @@ static const ir_expr *rec_16(emitter *em, const ir_expr *e);
 static int  rec_index_has_store(const ir_expr *e);
 static int  rec_addr_has_store(const ir_expr *e);
 static void rec_check(emitter *em);
+/* emit100_idx.inc, included further down */
+static int  idx_x_holds(const emitter *em, const ir_var *v);
+static void idx_x_is(emitter *em, const ir_var *v);
+/* emit100_move.inc, included further down */
+static void text_move(emitter *em, const ir_expr *st);
 
 static int is_const(const ir_expr *e, int32_t *v)
 {
@@ -493,6 +506,7 @@ static int has_store(const ir_expr *e)
         return rec_addr_has_store(e);
     if (e->kind != IRX_CONST && e->kind != IRX_VAR && e->kind != IRX_ADD &&
         e->kind != IRX_SUB && e->kind != IRX_MUL && e->kind != IRX_DIV && e->kind != IRX_NEG &&
+        e->kind != IRX_MOD &&
         e->kind != IRX_LOCAL && e->kind != IRX_CALL)
         return 1;                   /* a store, anything not plain arithmetic */
     return has_store(e->a) || has_store(e->b);
@@ -647,6 +661,25 @@ static void binary(emitter *em, const ir_expr *e)
         op_simple(em, e->kind == IRX_ADD ? "add" : "mpy", a);
         return;
     }
+    /* RULE: "v + element" and "element + v" with v known to be in A add the element to
+     * A: the index into X, ADD ,X I - v is not loaded and the element is not loaded
+     * first.
+     * WHY: "ia(n) =: k ; ib(n) + k =: k" is ... STA I k ; ADD ,X I ib ; STA I k
+     * (tests/oracle100 EL1, listing 573-575); "s + garr(2)" with s just stored is SAX 2 ;
+     * ADD ,X I (the first form of probe MA2, measured 2026-10-12; EL1 has the other
+     * side). Without v in A the forms further down stand as they were measured.
+     * LIMIT: + only (it gives the same value with the sides changed over), and only an
+     * element whose index does not need A (is_elem_operand). "*" was not measured. */
+    if (e->kind == IRX_ADD && place_var(em, b) != NULL && em->a_var == place_var(em, b) &&
+        is_elem_operand(em, a) && !rec_is_operand(em, a)) {
+        op_elem(em, "add", a);
+        return;
+    }
+    if (e->kind == IRX_ADD && place_var(em, a) != NULL && em->a_var == place_var(em, a) &&
+        is_elem_operand(em, b) && !rec_is_operand(em, b)) {
+        op_elem(em, "add", b);
+        return;
+    }
     switch (e->kind) {
     case IRX_ADD:
         if (is_const(b, &v) && (int16_t)v == 1 && place_var(em, a) != NULL &&
@@ -658,6 +691,16 @@ static void binary(emitter *em, const ir_expr *e)
              * LIMIT: measured for + 1 only; "v + 2" and "v - 1" with v in T were not in
              * a probe and go the general way (the load from T, then AAA). */
             insn(em, "copy ad1 st da");
+        } else if (is_const(b, &v) && (int16_t)v == 1 && place_var(em, a) != NULL &&
+                   em->a_var != place_var(em, a) && idx_x_holds(em, place_var(em, a))) {
+            /* RULE: "v + 1" with v known to be in X (it was just used as an index) and
+             * not in A is one instruction, COPY AD1 SX DA (146575B): A := X + 1.
+             * WHY: "ia(n) =: k ; ib(n) + k =: k ; n + 1 =: n" is ... COPY AD1 SX DA ; STA
+             * I n (tests/oracle100 EL1, listing 576-577) - the instruction the end of a
+             * FOR has (loop_step).
+             * LIMIT: + 1 only, as for T above; X is known to hold v only by the rule of
+             * emit100_idx.inc. */
+            insn(em, "copy ad1 sx da");
         } else if (is_const(b, &v) && (int16_t)v >= -128 && (int16_t)v <= 127) {
             eval(em, a);
             insn(em, "aaa %d", (int16_t)v);                 /* PT 4: a + 5, a + 127 */
@@ -712,7 +755,23 @@ static void binary(emitter *em, const ir_expr *e)
         } else
             through_temp(em, "mpy", a, b, NULL);            /* (a + b) * (b - a) */
         break;
-    case IRX_DIV:
+    case IRX_MOD: case IRX_DIV:
+        /*
+         * RULE: "a MOD b" is the division "a / b" and then COPY SD DA (146115B): RDIV ST
+         * leaves the quotient in A and the remainder in D, and the remainder is taken.
+         * WHY: "tl MOD 7 =: k" is LDA I tl ; SAD SHR 20 ; SAT 7 ; RDIV ST ; COPY SD DA ;
+         * STA I k (tests/oracle100 EM1, listing 523-530); with a data-element "k MOD
+         * at", LDT I at (545-552); with a divisor that is worked out, "tl MOD (at +
+         * 3)", the divisor waits in a word of the stack element as for "/" (635-645).
+         * -7 MOD 3 prints -1: the remainder has the sign of the dividend.
+         * LIMIT: with sign only. MOD of two values that are never negative (no_sign)
+         * was not measured and is refused; the forms are those "/" has below, nothing
+         * else was probed.
+         */
+        if (e->kind == IRX_MOD && e->no_sign) {
+            refuse(em, "MOD of values that are never negative (not measured on PLANC-100)");
+            return;
+        }
         if (e->no_sign) {
             /*
              * A division of two values that are never negative: the dividend is made
@@ -760,6 +819,8 @@ static void binary(emitter *em, const ir_expr *e)
             both_wait(em, a, b, "ldt", ".word " WORD_SAD_SHR_16);       /* (h + 1) / (n - 1) */
         }
         insn(em, "rdiv st");
+        if (e->kind == IRX_MOD)
+            insn(em, "copy sd da");             /* the remainder: see IRX_MOD above */
         break;
     default:
         refuse(em, "an operator the ND-100 back end does not make code for yet");
@@ -830,7 +891,7 @@ static void eval(emitter *em, const ir_expr *e)
          * BUGS.md nd100 D6). Do not write "cm2" here. */
         insn(em, "copy cm1 ad1 sa da");
         break;
-    case IRX_ADD: case IRX_SUB: case IRX_MUL: case IRX_DIV:
+    case IRX_ADD: case IRX_SUB: case IRX_MUL: case IRX_DIV: case IRX_MOD:
         binary(em, e);
         break;
     case IRX_STORE:
@@ -855,6 +916,18 @@ static void eval(emitter *em, const ir_expr *e)
          * store (emit100_regs.inc, regs_insn). */
         if (em->a_var != NULL && em->a_var == place_var(em, e))
             break;
+        /* RULE: a word of the frame that T is known to hold is loaded from T: COPY ST DA
+         * - the rule of IRX_VAR above for a parameter, the value word or a local.
+         * WHY: "IF 3 + nl > room THEN room - 3 =: r" is SAA 3 ; ADD ,B nl ; LDT ,B room ;
+         * SKP DT LST SA ; JMP ; COPY ST DA ; AAA -3 ; STA ,B r (tests/oracle100 RL07,
+         * listing 475-504) - found in the first real program compared, the chat
+         * library module (BUGS.md nd100 D21).
+         * LIMIT: t_var is given up by everything that may change T or the word
+         * (emit100_regs.inc), so the value is the one LDA ,B would load. */
+        if (em->t_var != NULL && em->t_var == place_var(em, e)) {
+            insn(em, "copy st da");
+            break;
+        }
         place_op(em, "lda", e);                             /* BE01 604: LDA ,B -172 */
         break;
     case IRX_CALL:
@@ -1102,6 +1175,12 @@ static void statement(emitter *em, const ir_stmt *s)
             call_routine(em, s->e, 0);
             break;
         }
+        /* a text or BYTES moved into BYTES, the library routine 5MOVE:
+         * emit100_move.inc */
+        if (s->e->kind == IRX_TEXT_MOVE) {
+            text_move(em, s->e);
+            break;
+        }
         /* a record stored into a record, 0 into a component: emit100_rec.inc */
         if (rec_statement(em, s->e))
             break;
@@ -1143,6 +1222,21 @@ static void statement(emitter *em, const ir_stmt *s)
             snprintf(hi, sizeof hi, "%u", (unsigned)((uint32_t)v >> 16));
             snprintf(lo, sizeof lo, "%u", (unsigned)((uint32_t)v & 0xffffu));
             ref(em, "ldd", content_of(em, hi, lo));
+        } else if (s->e2->kind == IRX_WIDEN && s->e2->size == 4 && s->e2->a->size == 2 &&
+                   s->e2->a->nonneg && !s->e2->a->is_bool && !has_store(s->e2->a)) {
+            /* RULE: a 16-bit number that is never negative is made the two words of
+             * 5UTI4 with ZEROS in the high word: SWAP CLD SA DD (A into D, A := 0),
+             * where a number with sign has SAD SHR 20.
+             * WHY: "OUTPUT(1,'I8',u)" with u an INTEGER RANGE (0:65535) holding 60000 is
+             * LDA I u ; SWAP CLD SA DD ; STD ,X 12 ; JPL I (5UTI4 and prints 60000
+             * (tests/oracle100 LD, listing 740-744).
+             * LIMIT: a value read from a place or worked out in 16 bits; as below, a
+             * call inside it moves FREES. */
+            em->block_at = X_PARAM + 4;
+            eval(em, s->e2->a);
+            em->block_at = 0;
+            insn(em, "swap cld sa dd");
+            need_x(em);
         } else if (s->e2->kind == IRX_WIDEN && s->e2->size == 4 && s->e2->a->size == 2 &&
                    !s->e2->a->nonneg && !s->e2->a->is_bool && !has_store(s->e2->a)) {
             /* The number is the argument at X+10 of an element that has four words
@@ -1317,6 +1411,14 @@ static void print_routine(emitter *em)
 /* ---- records and pointers -------------------------------------------------------------- */
 
 #include "emit100_rec.inc"
+
+/* ---- X as an index, remembered ---------------------------------------------------------- */
+
+#include "emit100_idx.inc"
+
+/* ---- a text or BYTES moved into BYTES --------------------------------------------------- */
+
+#include "emit100_move.inc"
 
 /* ---- the module ----------------------------------------------------------------------- */
 

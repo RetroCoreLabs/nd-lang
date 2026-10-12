@@ -421,6 +421,8 @@ static const form typed_forms[] = {
     { "sha",   { 0, 2, 2, 2 }, "DB" },
     { "shl",   { 0, 2, 2, 2 }, "DB" },
     { "wconv", { 2, 2, 2, 0 }, "TD" },
+    { "biconv", { 0, 0, 0, 2 }, "TD" },     /* W BICONV word,bit(Wn): FD 53 (ND5 9301);
+                                               assembled for W only, 2026-10-13 */
     { "hconv", { 2, 2, 0, 2 }, "TD" },
     { "bmove", { 0, 2, 2, 2 }, "TDW" },
     { "smove", { 2, 2, 2, 2 }, "TT" },

@@ -1,0 +1,32 @@
+MODULE lb
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : a4, b4
+INTEGER : v
+PROGRAM : main
+INISTACK stack
+100000 =: a4
+5 =: b4
+IF a4 = b4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 >< b4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 < b4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 > b4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 <= b4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 >= b4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 = 0 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 > 0 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 < 0 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 >= 70000 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF b4 = 5 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+ENDROUTINE
+ENDMODULE

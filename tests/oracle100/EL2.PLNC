@@ -1,0 +1,24 @@
+MODULE el2
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, k, n
+INTEGER ARRAY : ia(0:9), ib(0:9)
+BYTES : sa(0:9), sb(0:9) := 'abcdefghij'
+PROGRAM : main
+INISTACK stack
+FOR i IN 0:3 DO
+  sb(i) =: sa(i + 2)
+ENDFOR
+FOR i IN 0:3 DO
+  sb(i) =: sa(2 + i)
+ENDFOR
+2 =: n
+5 =: ia(2)
+ia(n) =: ib(n + 1)
+3 =: k
+ia(k - 1) =: ib(n + 2)
+sb(k) =: sa(n + 5)
+ib(3) + ib(4) =: k
+OUTPUT(1,'I6',k)
+OUTPUT(1,'A',sa)
+ENDROUTINE
+ENDMODULE

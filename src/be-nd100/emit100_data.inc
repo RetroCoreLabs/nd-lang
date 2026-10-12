@@ -490,18 +490,28 @@ static void index_to_x(emitter *em, const ir_expr *idx)
         return;
     }
     if (is_global(em, idx)) {
+        /* nothing when X is known to hold the data-element: emit100_idx.inc (DA9
+         * 525-531: one LDX I i for three uses) */
+        if (idx_x_holds(em, idx->var))
+            return;
         if (em->a_var == idx->var)
             insn(em, "copy sa dx");
         else
             ref(em, "ldx i", address_of(em, idx->var));
+        idx_x_is(em, idx->var);
         return;
     }
     if (is_local(em, idx)) {
         int d = frame_at(em, idx->value);
+        const ir_var *fv = idx->in_record ? NULL : frame_var(em, d);
+        if (fv != NULL && idx_x_holds(em, fv))          /* emit100_idx.inc */
+            return;
         if (em->a_var != NULL && em->a_var == frame_var(em, d))
             insn(em, "copy sa dx");                     /* DA8 1366-1367: b(@) */
         else
             insn(em, "ldx ,b %d", d);
+        if (fv != NULL)
+            idx_x_is(em, fv);
         return;
     }
     if ((idx->kind == IRX_ADD || idx->kind == IRX_SUB) && index_keeps_a(em, idx)) {
@@ -632,7 +642,7 @@ static void elem_store(emitter *em, const ir_expr *st)
     const ir_expr *value = st->a;
     elem    el;
     int32_t v = 0;
-    int     zero, constant, t1, t2;
+    int     zero, constant, t1, t2, index_first;
 
     if (!elem_of(em, st->b, &el))
         return;
@@ -655,6 +665,28 @@ static void elem_store(emitter *em, const ir_expr *st)
             insn(em, "sbyt");
             return;
         }
+        /*
+         * RULE: a constant or a plain data-element stored into an element whose index
+         * is "data-element + or - a constant" is written INDEX FIRST: the index into X,
+         * then the value into A. Every other pairing of this branch is value first.
+         * WHY (tests/oracle100 EM2, the listing lines given):
+         *     #C =: buf(at + 2)    LDX I at ; AAX 2 ; SAA 103 ; LDT * ; SBYT     (612-616)
+         *     k =: buf(at + 3)     LDX I at ; AAX 3 ; LDA I k ; LDT * ; SBYT     (617-623)
+         *     300 =: ia(at + 3)    LDX I at ; AAX 3 ; LDA * ; STA ,X I           (645-650)
+         *     k =: ia(at + 1)      AAX 1 ; LDA I k ; STA ,X I                    (636-640)
+         * against, value first:
+         *     65 =: buf(at)        SAA 101 ; LDX I at ; LDT * ; SBYT             (602-605)
+         *     7 =: ia(at)          SAA 7 ; LDX I at ; STA ,X I                   (633-635)
+         *     tl =: ia(at)         LDA I tl ; LDX I at ; STA ,X I                (651-653)
+         *     k + 1 =: ia(at + 2)  AAA 1 ; LDX I at ; AAX 2 ; STA ,X I           (641-644)
+         * LIMIT: only the index forms that end in AAX. An index that is itself an
+         * element ("ia(ib(i))") with a constant or a plain value was not measured and
+         * stays value first, as it was.
+         */
+        index_first = (constant || is_place(em, value)) &&
+                      (el.idx->kind == IRX_ADD || el.idx->kind == IRX_SUB);
+        if (index_first)
+            index_to_x(em, el.idx);
         if (constant) {
             /* the constant may say one byte (a BYTES element): it is loaded as a word of
              * the ND-100, and SBYT takes the low byte */
@@ -664,7 +696,8 @@ static void elem_store(emitter *em, const ir_expr *st)
                 ref(em, "lda", constant_word(em, v));
         } else
             eval(em, value);
-        index_to_x(em, el.idx);
+        if (!index_first)
+            index_to_x(em, el.idx);
         if (el.bytes) {
             bytes_base(em, &el);
             insn(em, "sbyt");

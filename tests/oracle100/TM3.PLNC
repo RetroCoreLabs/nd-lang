@@ -1,0 +1,15 @@
+MODULE tm3
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : ia(0:3) := (1,2,3,4)
+INTEGER ARRAY : ib(0:3)
+BYTES : c8(2:9), d4(0:3) := 'wxyz'
+INTEGER : k
+PROGRAM : main
+INISTACK stack
+ia =: ib
+OUTPUT(1,'I6',ib(2))
+d4 =: c8
+c8(3) =: k
+OUTPUT(1,'I6',k)
+ENDROUTINE
+ENDMODULE

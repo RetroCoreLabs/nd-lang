@@ -340,6 +340,46 @@ typedef enum {
                        length in bytes and the address of the first byte (CP 1.4). SFILL
                        puts the register into every element from element I2 on (ND5
                        8598-8630), so W2 is cleared first. Only as a statement.        */
+
+    /* PACKING BY BITS - two more places (docs/measurements/packed-2026-10-13.md; the
+     * front end makes them for the ND-500 layout only, src/fe/packed.inc). They stand at
+     * the end of the list so that a back end that does not know them refuses them in the
+     * "anything else" branch it already has. */
+    , IRX_BITFIELD, /* some bits of a PACK WORD: a component of a RECORD PACKED. a = the
+                       place of the pack word, a 4-byte place (IRX_VAR, IRX_LOCAL,
+                       IRX_AT - the kinds a record component has). The component is
+                       `lo` bits wide (1 to 31) and `value` is the number of its LOWEST
+                       bit, COUNTED FROM THE BOTTOM OF THE WORD: bit 0 is the lowest bit
+                       of the word, which is the lowest bit of its FOURTH byte in memory
+                       (the first byte holds bits 31 to 24). So the component is the
+                       bits value .. value + lo - 1. `hi` = 1: the component's type can be
+                       negative (a range with a negative bound, INTEGER1, INTEGER2) -
+                       what is read is widened by the sign of its top
+                       bit; `hi` = 0: it is read with zeros above. `size` is the size of
+                       the component's TYPE (1, 2 or 4), the size the value read has and
+                       the size a value stored into it is fitted to. Read as a value
+                       and as the place of IRX_STORE; nothing else (no ADDR, no ++ / --,
+                       no :=:, no WRITE parameter - the front end refuses those).
+                       Measured on PLANC-500 G, probe tests/oracle/be PKR06:
+                           Wn GETBF word,value,lo        Wn PUTBF word,value,lo
+                           lo = 1:  Wn GETBI word,value  Wn PUTBI word,value
+                           hi = 1:  W SHA Wn,32-lo ; W SHA Wn,-(32-lo) after the read */
+    IRX_BITELEM     /* one element of a BOOLEAN ARRAY PACKED (BITS): a = IRX_VAR or
+                       IRX_LOCAL of size 1 - the BYTE the element with index 0 would
+                       lie in - or IRX_DESC, the descriptor of such an array that is a
+                       parameter (its first word is that address); b = the index, a
+                       4-byte value. Element i is bit i from that byte on, the TOP bit
+                       of a byte first (the ND-500 data type BI). A BOOLEAN of 4 bytes.
+                       Read as a value and as the place of IRX_STORE - of any BOOLEAN
+                       value, not only a constant as with IRX_BIT. Kept apart from
+                       IRX_BIT (a member of a set) because PLANC-500 G writes other
+                       code for it: the index is always loaded as a word, a value read
+                       is BI WCONV / BIn := and never the jump form of "IN". Measured,
+                       probe tests/oracle/be PKA01:
+                           BI SET1 a(Wn) / BI STZ a(Wn)      a constant stored
+                           W BICONV value,a(Wn)              any other value stored
+                           BI TEST a(Wn)                     as a condition
+                           BI WCONV a(Wn),place ; BIn := a(Wn)   read as a value */
 } ir_expr_kind;
 
 typedef enum { IRC_EQ, IRC_NE, IRC_GT, IRC_LT, IRC_GE, IRC_LE } ir_cmp;
@@ -416,7 +456,9 @@ struct ir_expr {
                                         (BY WCONV 2B,i - probe FR01 lines 11 to 20)
                                      2  the store of a record's address into the hidden
                                         pointer of a USING: it goes through a register
-                                        (probe USE06 line 13) */
+                                        (probe USE06 line 13); the same for the store of
+                                        a CASE selector that was worked out into its word
+                                        of the frame (probe CS01 line 71) */
     int32_t      value;
     int32_t      lo, hi;        /* IRX_ADDR_ARR: the bounds of the first dimension */
     ir_var      *var;
@@ -485,9 +527,28 @@ typedef enum {
                         here. Nothing is executed; a back end that keeps temporaries in
                         the frame must not let the subroutine and the code that calls it
                         share them, since they run in the same frame                   */
-    IRS_FATAL        /* an ASSERT did not hold: handler = 1 + the label of the ON
+    IRS_FATAL,       /* an ASSERT did not hold: handler = 1 + the label of the ON
                         ASSERTFALSE handler to call, or 0: the library's fatal error
                         routine is called (CP 6.6, 6.7)                                */
+    IRS_CASE         /* A CASE as ONE jump through a table. It stands IN FRONT OF the
+                        compares and jumps that pick the same group, and says the same
+                        thing a second way: a back end either writes the table and goes
+                        on behind `chain_end`, or leaves this statement out and runs the
+                        compares. Made for the ND-500 sizes only, and only for the
+                        selectors PLANC-500 G was measured with (lower_case in
+                        src/fe/lower.c); the ND-100 back end never gets one.
+                        e = the selector: a data-element or a word of the frame.
+                        e2 = a constant, the highest value that has a group: the selector
+                        is a number of one byte that is never negative, and a value
+                        above e2 goes to `label`; NULL: the selector is of an
+                        enumeration and every value of the type has an entry.
+                        table[v], v = 0 .. ntable-1: the label the value v goes to - the
+                        label of its group, or `label`.
+                        label = where a value without a group goes: the ELSE group, or
+                        the end. slot = the label that ends the CASE (a back end that
+                        keeps the table in its data puts it where that label stands).
+                        chain_end = the last statement of the compares and jumps this
+                        one stands for.                                                */
 } ir_stmt_kind;
 
 struct ir_stmt {
@@ -499,6 +560,9 @@ struct ir_stmt {
     uint32_t     slot;
     int          handler;       /* the OUTPUT statements: as ir_expr.handler; IRS_FATAL */
     uint32_t     leave_slot;    /* the OUTPUT statements: as ir_expr.leave_slot */
+    const int   *table;         /* IRS_CASE: see there */
+    int          ntable;
+    ir_stmt     *chain_end;     /* IRS_CASE: see there */
     ir_stmt     *next;
 };
 
@@ -550,6 +614,13 @@ struct ir_routine {
                                    is passed as an address in the CALL instruction
                                    (IRA_REF), each parameter slot of the frame holds
                                    that address, and no IF K RET follows the call */
+    int         end_unreached;  /* the last statement of the routine is a CASE with an
+                                   ELSE group in which every group ends with RETURN or
+                                   ERRETURN (or with such a CASE): no way leads to the
+                                   ENDROUTINE. PLANC-500 G then writes no RET for the
+                                   ENDROUTINE (probe tests/oracle/be BE09 line 32; the
+                                   rule is at case_never_falls_out in src/fe/lower.c).
+                                   Only the ND-500 back end reads it. */
 };
 
 /* One module. A source file with several modules gives a chain of units (CP 1.6: the

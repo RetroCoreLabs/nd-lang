@@ -142,6 +142,22 @@ static const program programs[] = {
      * program stores the old content of a register into d and prints 4 and 4; ours
      * prints 7 and 9, which is what the manual gives (BUGS.md C8). */
     P("be/PT02"), P("be/RM08"), P("be/RM09"), P("be/RM10"), P("be/FR01"), P("be/FR02"),
+    /* round four: set constants among the literals and one member of a set through the
+     * register memory (SC01, SC02, SC04); CASE as a jump through a table - ranges,
+     * enumerations, lists and ranges of values, nested, with and without ELSE, a selector
+     * that is worked out (CS01 to CS04, CS07); a set constant first in every kind of
+     * inner block (dcl/FB01); FOR start values (FR03); compares of every pair of operand
+     * kinds (CP01); "x + 0" (NW02); the layout of arrays of records (dcl/AL01) and of
+     * data-elements declared behind routines (dcl/DL01). NOT in the list, for the reason
+     * BE08 is not: be/PL01 (a pointer stored through a pointer: the real program prints
+     * 4 and 4, the manual gives 4 and 6) and be/NW01 (the out-value of a narrow routine
+     * that does not fit: the real program prints 70000, the manual's value is 4464) -
+     * BUGS.md C8. be/SC03 has warnings on purpose and no output. */
+    P("be/SC01"), P("be/SC02"), P("be/SC04"), P("be/CS01"), P("be/CS02"), P("be/CS03"),
+    P("be/CS04"), P("be/CS07"), P("dcl/FB01"), P("be/FR03"), P("be/CP01"), P("be/NW02"),
+    P("dcl/AL01"), P("dcl/DL01"),
+    /* subtract, multiply and divide into the data-element itself (SUB2, MUL2, DIV2) */
+    P("be/IP01"),
     { NULL, NULL, 0 }
 };
 

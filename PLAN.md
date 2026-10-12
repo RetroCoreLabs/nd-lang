@@ -177,19 +177,28 @@ compiler's object and program file byte for byte; the probes on its open list ru
 print the right text and differ in their bytes (`BUGS.md` nd100 D1). Design: `docs/be-nd100/design.md`. Outstanding, in this order:
 - Register memory, the comparisons with 0 and the placing of address words as PLANC-100 F
   has them, until the four open probes match byte for byte (D1).
-- Routines, the rest (D2; what is built is in `docs/be-nd100/routine-patterns.md`): 32-bit
-  values as parameter, in-value, out-value and local; ON ROUTINEERROR handlers; routines
-  inside routines; STANDARD. Each: a probe on PLANC-100 first.
+- 32-bit values (D20): everything is measured and written down with its listing lines
+  (`docs/be-nd100/long-patterns.md`, probes LA to LE) and nothing is built but OUTPUT of a
+  16-bit number without sign. Build `src/be-nd100/emit100_long.inc` from that document:
+  load, store and constants (`LDD` / `STD`, a pair in the list), add and subtract (the
+  right operand into L,T), relations, `5IMU` / `5IDV` / `5IMOD`, the two widenings and
+  the cut to 16 bits, parameters, values, locals and array elements; then measure the
+  register memory of the pair A,D. Four chat sources stop at a 32-bit value.
+- Routines, the rest (D2; what is built is in `docs/be-nd100/routine-patterns.md`): ON
+  ROUTINEERROR handlers; routines inside routines; STANDARD. Each: a probe on PLANC-100
+  first.
 - Arrays, what is left (D13; what is built is in `docs/be-nd100/data-patterns.md`): an
   array declared inside a routine (measured, probe DA5), BYTES with an odd lowest index
-  (measured, DA6), a BYTES element as an operand while A is in use, the shapes of a store
-  no probe had; X remembered as an index (D14, probe DA9); which address word an
-  instruction takes (D11, probe DB3).
+  (measured, DA6), a BYTES element as an operand while A is in use; an element stored
+  into an element whose index needs AAX or A (measured, probe EL2,
+  `data-patterns.md` 2.13: the index is saved with `STX` - the byte copy loop of
+  CHATMON stops here); which address word an instruction takes (D11, probe DB3).
 - Records, what is left (D15; what is built is in `docs/be-nd100/record-patterns.md`):
-  arrays of records, arrays and BYTES inside a record, a text moved into BYTES with
-  `5MOVE` (all measured, probe DR4, section 3 of the document), a record stored into a
-  record in the pairings no probe had, the address of an element with an index that is
-  no constant. `IND(p).component` is refused by the front end (D16).
+  arrays of records, arrays and BYTES inside a record (measured, probe DR4, section 3 of
+  the document), a record stored into a record in the pairings no probe had, the address
+  of an element with an index that is no constant. `IND(p).component` is refused by the
+  front end (D16: not started; it needs a probe of `IND(r).pointer-component` on both
+  real compilers before the parser is changed, see the note in `BUGS.md`).
 - Next by need. The chat sources with `plancc --target 100` (12 files, the first refusal
   of each, 2026-10-12): `ILLEGAL SYNTAX` at a name the source takes from `$INCLUDE
   XMP-B02:DEFS` or the screen include, which do not lie in the chat folder (5 - the
@@ -207,7 +216,14 @@ print the right text and differ in their bytes (`BUGS.md` nd100 D1). Design: `do
 - The front end still makes the jump at the end of an IF without ELSE and of a FOR without
   EXITWHILE, marked `slot = 1`; both ND back ends leave it out now, so the mark and the jump
   can go from `lower.c` (D7).
-- EXPORT / IMPORT (ENTR and REF between units), two-bank code, MONITOR_CALL.
+- Modules: EXPORT and IMPORT of data-elements, arrays and routines and a module without
+  a main program are built (`docs/be-nd100/module-patterns.md`). Left: a component or
+  ADDR of an imported record (D17, the front end), `IMPORT` of an array without bounds
+  as the real error (D18, the front end), a text into a BYTES parameter (D19, the front
+  end), an exported `INTEGER4 ARRAY` or `BYTES ARRAY` of two dimensions with index 0 away
+  from the first element (measure where the entry lies). Two-bank code, MONITOR_CALL.
+- CASE, FOR over a list of values, a statement that is not a store or a call, handlers
+  and routines inside routines: not measured and not built in this round.
 - Decisions waiting: `SAD SHR 20` as a data word (D5); whether nd100-as gets names that
   start with a digit and a start-address directive (`design.md` 9).
 - A `:PROG` and BPUN writer of our own (phase 4, second milestone); today the real linker

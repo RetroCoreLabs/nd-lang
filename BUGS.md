@@ -113,18 +113,31 @@ front end and no back end converts them yet.
 (real SINTRAN on nd100x with the ND-5000 CPU, PLAN.md phase 0) and compare the object bytes.
 If they differ, it is an nd500x defect and belongs in that repository's bug list.
 
-## B4 - A set constant as the first statement of an INCASE part is refused
+## B4 - A set constant as the first statement of an inner block was refused (fixed for the ND-500)
 
 **Seen in:** probe `tests/oracle/be/CS03.PLNC`, line 13: `INCASE 1` and then
-`dset (tue) =: gs`. PLANC-500 G compiles the program with no message (`CS03.diag`). Our front
-end gives `EXPECTS ":" ILLEGAL SYNTAX "("`: it takes "type name, then `(`" at the start of a
-statement list for a declaration (`starts_local_declaration` in `src/fe/parse.c`). That rule
-was measured for the first statement of a routine and of the main program, where the real
-compiler does give this message (probes DCL33, DCL57, and `SC01` as first written). **Not
-measured:** the first statement behind `THEN`, `ELSE`, `DO`, `FOR ... DO` and in a handler.
-**To fix:** one probe with a set constant first in each of those blocks, then let
-`starts_local_declaration` count only where the real compiler reads a declaration part.
-CS03 is in `tests/bytes/OPEN` under this number and is in no run list.
+`dset (tue) =: gs`. PLANC-500 G compiles the program with no message. Our front end gave
+`EXPECTS ":" ILLEGAL SYNTAX "("`: it took "type name, then `(`" at the start of EVERY
+statement list for a declaration (`starts_local_declaration` in `src/fe/parse.c`). The real
+compiler does that only for the first statement of a routine and of the main program (probes
+DCL33, DCL57). **Measured and fixed 2026-10-12** (probe `tests/oracle/dcl/FB01`: a set
+constant first in a handler, behind `THEN`, `ELSE`, `DO`, `WHILE`, `FOR .. DO`, `INCASE` and
+the `ELSE` of a CASE compiles and runs; the comment block in `parse_statements`). **Open:**
+PLANC-100 is not measured, so with the ND-100 as target machine the old rule stands; and
+whether the real compiler takes a declaration (`INTEGER : t`) at the start of an inner block
+was not measured - ours still reads one there.
+
+## B5 - Two places where the real compiler says OUT OF RANGE and ours says nothing
+
+Both are warnings, found with probes that are warned about on purpose:
+- a data-element of a set type with more than 256 members: PLANC-500 G warns at the TYPE
+  (twice) and again at every declaration of such a data-element (`tests/oracle/be/SC03`
+  line 9); ours warns at the TYPE only. It also gives the set 32 bytes where ours gives 40
+  (`BUGS.md` C13 d);
+- a CASE selector that is an operation on a range (`CASE r + 1`, r an `INTEGER RANGE (0:5)`):
+  the value is a plain INTEGER for the real compiler, which warns (`tests/oracle/be/CS05`
+  line 32); ours takes the range of `r`.
+The two probes are in `tests/oracle/TEXT-OPEN` under this number.
 
 ## Found by the comment audit of 2026-10-12 (A numbers)
 
@@ -829,7 +842,14 @@ Probes DA1, DA2, DA3, DA4, DA7 and DA8 are the real compiler's object and progra
 - **Shapes of a store into an element that no probe had:** the constant 0 with an index
   that has to be worked out; a word element with a constant or a data-element as the
   value and such an index; a BYTES element with a constant or a worked-out value and
-  such an index; a call or a store in the value.
+  such an index; a call or a store in the value. Built 2026-10-12: which comes first,
+  the index or the value, for an index of the form "data-element + or - a constant"
+  (probe EM2, `data-patterns.md` 2.12), and MOD (probe EM1, 2.11).
+- **An element stored into an element whose index needs AAX or A** (`sb(i) =: sa(i + 2)`,
+  `sb(i) =: sa(2 + i)`, `ia(n) =: ib(n + 1)`, `ia(k - 1) =: ib(n + 2)`): measured with
+  probe EL2 (`data-patterns.md` 2.13: the index is worked out first and saved with `STX`
+  in a word of the stack element, then the value, then `LDX` of the saved word), not
+  built. The chat source CHATMON stops here (`operName(n) =: outBuf(2 + n)`).
 - **A part of an array `name(lo:hi)` as an argument**, array pointers,
   `ARRAY-INDEX-CHECK` (the compiler option; without it nothing is checked, probe DA4).
   IMPORT and EXPORT of arrays are built since 2026-10-12 (`emit100_mod.inc`; the entry
@@ -837,9 +857,19 @@ Probes DA1, DA2, DA3, DA4, DA7 and DA8 are the real compiler's object and progra
   exported array of INTEGER4 or of records whose lowest index is not 0 is refused, not
   measured.
 
-### D14 - X as an index is not remembered from one use to the next
+### D14 - X as an index is not remembered from one use to the next (closed)
 
-**Probe on the open list:** DA9. The real compiler knows that X holds a data-element
+**Closed 2026-10-12.** X is remembered as "holds the data-element i" from its load to
+anything that may change X or i (`src/be-nd100/emit100_idx.inc`; `index_to_x` in
+`emit100_data.inc` and the end of a FOR, `loop_step`, ask it). DA9 is the real compiler's
+object and program file and stands on the `must` list with the new probes EL1 (the end of
+a FOR, a store into the index, a call, an IF) and EM2. What gives the memory up was
+measured there (`docs/be-nd100/data-patterns.md` 2.10): a store into the data-element, a
+call, `AAX`, a label of a loop; not a store into an array element, not an IF. Two
+register forms came with it: `v + 1` with v in X is `COPY AD1 SX DA`, and `element + v`
+with v in A is `ADD ,X I`. What was written when it was open:
+
+The real compiler knows that X holds a data-element
 after `LDX I i` (or `COPY SA DX`) and writes no second load: `ia(j) =: iz(i) ; iz(i) + 1
 =: iz(i)` has one `LDX I i` for three uses, over a store through X (DA9 525-531); `#B =:
 s(i) ; s(i + 1) =: x` goes on with `AAX 1` (551-554). Ours loads X for every element
@@ -867,10 +897,13 @@ DF1 are the real compiler's object and program file.
   by the size of the record and `RADD SA DX` / `RADD ST DX` for another, `AAT` for BYTES).
   The front end refuses the array inside a record (`this kind of record component`); the
   back end refuses the element of an array of records.
-- **A text moved into BYTES** (`'abcde' =: b1.bs`): PLANC-100 calls the library routine
-  `5MOVE` with two descriptors and a pair of words in A and D (section 3.4); what the
-  pair says is not measured. The front end refuses it (`a store of a whole array or of
-  text`).
+- **A text moved into BYTES**: built 2026-10-12 for a text or BYTES of the module into
+  BYTES of the module (`src/be-nd100/emit100_move.inc`, `docs/be-nd100/move-patterns.md`,
+  probe TM1 on the `must` list): the library routine `5MOVE` with the two descriptors
+  and the pair (1, 1) in A and D. The pair: A is the number of bytes in one element (2
+  for an INTEGER array, probe TM3), D was 1 in every case measured and its meaning is
+  not known. Still refused: into BYTES inside a record (`'abcde' =: b1.bs`, the front
+  end: `a store of a whole array or of text`), and D19.
 - **A record stored into a record in a pairing no probe had:** four words or more
   between two locals, between a parameter and a record of the module, between two
   pointers, or from the record a routine gave back; six words or more with a parameter
@@ -895,6 +928,16 @@ DR2). Our front end reads it as `IND` of `(rp).cb` and says `ILLEGAL DATA TYPE "
 for both targets. PLANC-500 G was not asked. The probe DR2 was changed to `rp.cb` so that
 it is in the gate; the fault is in the parser (`src/fe/parse.c`, where `IND` takes its
 operand) and is not touched from the ND-100 side.
+
+**Cause located 2026-10-12, not fixed.** `IND` is read as an operator in front of a whole
+operand with everything that follows it (`parse_expr(p, y->prio + 1)` where a standard
+routine without brackets takes its operand, `src/fe/parse.c`): `(rp).cb` is read first,
+and IND then stands in front of an INTEGER. ADDR has the opposite rule built there
+("the name alone", `no_postfix`). The fix is to read a bracketed operand of IND alone and
+to apply what follows to the result. But that changes the meaning of `IND(r).pc` with `r`
+a record and `pc` a pointer component, which is `IND(r.pc)` today: what PLANC-100 F and
+PLANC-500 G say to that line must be measured first (two probes, one per compiler), then
+the parser, a unit case, and DR2 back to `IND(rp).cb`.
 
 ### D17 - A component or ADDR of an IMPORTED record: measured, refused by the front end
 
@@ -924,3 +967,53 @@ the owner"), with the note "Not measured: PLANC-100 itself on this import", and
 `tests/unit/test_corpus.c` parses the corpus for target 100 expecting no message. Not
 changed from the ND-100 side: it is the front end's rule and its test. What PLANC-100 I01
 says (SPLITB was written for some PLANC-100) is not measured: I01 was never run.
+
+### D19 - A text or BYTES moved into a BYTES parameter: measured, refused by the front end
+
+**Probe measured and not in a list of the gate:** TM2. `'xy' =: p` with `p` a `BYTES
+WRITE` parameter, `q =: g4` and `q =: p` with `q` a BYTES parameter compile in PLANC-100
+F: the three words of the parameter go into the new stack element with `LDF ,B d ; STF ,X
+k` and `5MOVE` is called (`docs/be-nd100/move-patterns.md` 4). The back end would write
+that (`text_move` calls `desc_arg`), but our front end refuses a store into a BYTES
+parameter for every target (`not compiled yet: a store of a whole array that is not
+BYTES, or of a BYTES parameter`, `src/fe/lower.c`). A BYTES parameter that is not WRITE
+as the target is `*** ERROR   - ILLEGAL DATA TYPE "P"` in PLANC-100 F; ours gives the
+refusal above in place of that message. A whole INTEGER array stored into another
+(probe TM3: the pair is (2, 1)) is refused by the front end too.
+
+### D20 - 32-bit values (INTEGER4) on the ND-100: measured, not built
+
+**Probes measured and not in a list of the gate:** LA (load, store, constants, add,
+subtract, minus), LB (relations), LC (multiply, divide and MOD through the library
+routines `5IMU`, `5IDV`, `5IMOD`), LD (between 16 and 32 bits), LE (parameters, in-value,
+out-value, a local, WRITE parameters, an `INTEGER4 ARRAY`). Every pattern with its
+listing lines is in `docs/be-nd100/long-patterns.md`. The back end refuses every 32-bit
+value (`arithmetic on 32-bit values`, `a parameter that is not one word`, `an array whose
+elements are not INTEGER or BYTE`), and four of the chat sources stop there (CHATARR,
+CHATKT, CHATVT, and CHATSV at the EXPORT of an `INTEGER4 ARRAY (1:16)`). Built from this
+measurement: only `OUTPUT` of a 16-bit number without sign (probe OU1). How to close it:
+`src/be-nd100/emit100_long.inc` with the pair A,D and L,T as the document has them; the
+front end lays an INTEGER4 parameter and local out as two words in a row, which the
+frame of probe LE confirms (`p` at B-172B and B-171B, `q` at B-170B and B-167B).
+
+### D21 - The first real program compared: the chat library module is 5 words longer
+
+`CHATLIB.PLNC` of the chat system (the NDInsight repository, `SINTRAN/XMSG/SINTRAN-CHAT`;
+777 lines, a module without a main program with 63 exported names) compiles with
+`plancc --target 100` since 2026-10-12, and the real PLANC-100 F compiles it with 0
+diagnostics. Compared as loaded images (2026-10-12): ours has 1237 words, the real
+object 1232; the first 364 words are the same. It is in no list of the gate: the source
+is not in this repository's probe folder and the two objects differ.
+- **Closed on the way** (probe RL07, on the `must` list): a word of the frame that T
+  holds is loaded with `COPY ST DA`; X is kept over `LDF ,B` (the second array argument
+  of a call has no second `LDX ,B -176`). With those two the difference went from 15
+  words to 5.
+- **The first difference now, at listing address 365:** a multiplication by 256 is `SHA
+  10` in the real object; ours writes `MPY` through a word with 256. `binary` in
+  `src/be-nd100/emit100.c` has the shift for 2, 4 and 8 only, which is what was measured
+  (PT 4). Not built: which other numbers PLANC-100 F shifts for (16 to 128, 512 and
+  up, negative ones) needs a probe with each.
+- What stands behind that difference in the object was not looked at.
+How to go on: the probe for the powers of two, then compare again
+(`tools/oracle/run-probes100.sh` on the source gives the real object even though the
+load fails for want of a main program), one difference at a time.

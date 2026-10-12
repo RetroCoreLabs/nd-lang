@@ -1,0 +1,23 @@
+MODULE lc
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : a4, b4, c4
+PROGRAM : main
+INISTACK stack
+100000 =: a4
+7 =: b4
+a4 * b4 =: c4
+OUTPUT(1,'I10',c4)
+a4 / b4 =: c4
+OUTPUT(1,'I10',c4)
+a4 MOD b4 =: c4
+OUTPUT(1,'I10',c4)
+a4 * 3 =: c4
+OUTPUT(1,'I10',c4)
+a4 / 3 =: c4
+OUTPUT(1,'I10',c4)
+a4 * 2 =: c4
+OUTPUT(1,'I10',c4)
+a4 / 0 =: c4
+OUTPUT(1,'I10',c4)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,34 @@
+MODULE le
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : g4, h4
+INTEGER4 ARRAY : la(1:3)
+INTEGER : i
+ROUTINE VOID,INTEGER4 (INTEGER4, INTEGER4) : add4(p, q)
+  INTEGER4 : t
+  p + q =: t
+  t RETURN
+ENDROUTINE
+ROUTINE INTEGER4,INTEGER4 : twice
+  @ + @ RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER4 WRITE, INTEGER4 READ WRITE) : wr(a, b)
+  77777 =: a
+  b + 1 =: b
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+100000 =: g4
+add4(g4, 5) =: h4
+OUTPUT(1,'I10',h4)
+h4 twice =: g4
+OUTPUT(1,'I10',g4)
+wr(g4, h4)
+OUTPUT(1,'I10',g4)
+OUTPUT(1,'I10',h4)
+g4 =: la(1)
+2 =: i
+h4 =: la(i)
+la(1) + la(i) =: la(3)
+OUTPUT(1,'I10',la(3))
+ENDROUTINE
+ENDMODULE

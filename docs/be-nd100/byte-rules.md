@@ -266,6 +266,46 @@ A call (`JPL I`) forgets A, T, X and "zero"; so does the call of 5ERET. 5ENTR an
 nothing known: the first call of a routine loads X (BE04 475-477, 531). The store of
 the in-value at the entry leaves it in A (1.9).
 
+### 1.14 Found by comparing a real program (the chat library module, 2026-10-12)
+
+Two rules that no designed probe had and the first real program showed (`BUGS.md` nd100
+D21); both are held by the probe RL07, which is on the `must` list.
+
+A word of the frame that T holds is loaded from T, `COPY ST DA`, as a data-element of the
+module is (1.10). `IF 3 + nl > room THEN room - 3 =: r ENDIF` with two parameters and a
+local (RL07):
+
+```
+475    170403 SAA 3
+476     60606 ADD ,B - 172
+477     50607 LDT ,B - 171
+500    143056 SKP DT LST SA
+501    124004 JMP * 4
+502    146165 COPY ST DA
+503    172775 AAA - 3
+504      4611 STA ,B - 167
+```
+
+X is kept over `LDF ,B`: the second array argument of a call has no second `LDX ,B -176`.
+`two(v, k + 1, w)` with v and w BYTES parameters (RL07):
+
+```
+514     34606 LDF ,B - 172
+515     54602 LDX ,B - 176
+516     32006 STF ,X 6
+517     44611 LDA ,B - 167
+520    172401 AAA 1
+521      6011 STA ,X 11
+522     34612 LDF ,B - 166
+523     32012 STF ,X 12
+524    135004 JPL I * 4
+525    135004 JPL I * 4
+```
+
+More of the same kind, on the probes EL1 and EM2 (`data-patterns.md` 2.10): X is
+remembered as an index; `v + 1` with v in X is `COPY AD1 SX DA`; `element + v` with v in A
+is `ADD ,X I`; a store into an element of a word array leaves A known.
+
 ## 2. The lists of address words
 
 An instruction reaches 127 words forward and 128 back, so the words it needs (the address of

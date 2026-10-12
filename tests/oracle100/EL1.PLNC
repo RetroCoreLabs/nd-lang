@@ -1,0 +1,32 @@
+MODULE el1
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, k, n
+INTEGER ARRAY : ia(0:9), ib(0:9)
+BYTES : sa(0:9), sb(0:9) := 'abcdefghij'
+ROUTINE VOID,VOID (INTEGER) : nop(p)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+FOR i IN 0:4 DO
+  i * 3 =: ia(i)
+ENDFOR
+FOR i IN 0:4 DO
+  ia(i) =: ib(i)
+ENDFOR
+3 =: n
+ia(n) =: k
+ib(n) + k =: k
+n + 1 =: n
+ia(n) =: k
+nop(1)
+ib(n) =: k
+IF k > 0 THEN 1 =: ia(n) ENDIF
+ib(n) =: k
+OUTPUT(1,'I6',k)
+FOR i IN 0:3 DO
+  sb(i) =: sa(i)
+ENDFOR
+OUTPUT(1,'I6',ib(4))
+OUTPUT(1,'A',sa)
+ENDROUTINE
+ENDMODULE

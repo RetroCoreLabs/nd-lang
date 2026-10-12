@@ -492,7 +492,11 @@ static void loop_step(emitter *em, const ir_stmt *s, int down)
         refuse(em, "FOR with a control variable that is not a 16-bit data-element");
         return;
     }
-    place_op(em, "ldx", s->e);
+    /* no load when X is known to hold the control variable: the last statement of the
+     * loop used it as an index (emit100_idx.inc; "i * 3 =: garr(i)" then COPY AD1 SX DA ;
+     * STA I i, tests/oracle100 EL1) */
+    if (!(place_var(em, s->e) != NULL && idx_x_holds(em, place_var(em, s->e))))
+        place_op(em, "ldx", s->e);
     if (down) {
         insn(em, "copy sx da");
         insn(em, "aaa -1");

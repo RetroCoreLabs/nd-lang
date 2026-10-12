@@ -1,0 +1,48 @@
+MODULE cs08
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, a, b, c, d, e
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER RANGE (0:5)) : f(x)
+  CASE x
+    INCASE 1
+      1 =: n
+      RETURN
+    INCASE 2
+      2 =: n
+      RETURN
+  ENDCASE
+ENDROUTINE
+ROUTINE VOID,VOID : g
+  n + 100 =: n
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER RANGE (0:5)) : h(x)
+  a + 1 =: b
+  a + 2 =: c
+  a + 3 =: d
+  a + 4 =: e
+  CASE x
+    INCASE 1
+      7 =: n
+    INCASE 3
+      8 =: n
+  ENDCASE
+  p(b)
+  p(c)
+  p(d)
+  p(e)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+10 =: a
+0 =: n
+f(1)
+p(n)
+0 =: n
+f(0)
+p(n)
+h(2)
+h(0)
+ENDROUTINE
+ENDMODULE

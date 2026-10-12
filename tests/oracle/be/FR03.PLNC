@@ -1,0 +1,38 @@
+MODULE fr03
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, n, s, t
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: n
+FOR i IN n:2 DO
+  s + 1 =: s
+ENDFOR
+p(s)
+0 =: n
+5 =: s
+n =: t
+p(t)
+0 =: n
+5 =: s
+FOR i IN n:2 DO
+  s + 1 =: s
+ENDFOR
+p(s)
+0 =: n
+FOR i IN REVERSE 1:n DO
+  s + 100 =: s
+ENDFOR
+p(s)
+1 =: n
+FOR i IN n:2 DO
+  s + 1 =: s
+ENDFOR
+p(s)
+0 =: n
+n =: i
+p(i)
+ENDROUTINE
+ENDMODULE

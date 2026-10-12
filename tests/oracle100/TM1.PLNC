@@ -1,0 +1,19 @@
+MODULE tm1
+INTEGER ARRAY : stack(0:300)
+BYTES : b6(0:5), b3(0:2), b8(0:7)
+BYTES : src(0:3) := 'wxyz'
+PROGRAM : main
+INISTACK stack
+'abcdef' =: b6
+OUTPUT(1,'A',b6)
+'AB' =: b6
+OUTPUT(1,'A',b6)
+'abcdefgh' =: b3
+OUTPUT(1,'A',b3)
+'12345678' =: b8
+src =: b8
+OUTPUT(1,'A',b8)
+b6 =: b3
+OUTPUT(1,'A',b3)
+ENDROUTINE
+ENDMODULE

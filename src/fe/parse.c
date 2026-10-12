@@ -103,6 +103,11 @@ typedef struct {
     int                main_pending; /* 1: the statement list read next is the body of a
                                         main program (set by parse_routine, taken and
                                         cleared by parse_statements) */
+    int                body_pending; /* 1: the statement list read next is the body of a
+                                        routine or of the main program - the one statement
+                                        list with a declaration part in which "type name
+                                        (" starts a declaration (set by parse_routine,
+                                        taken and cleared by parse_statements) */
     int                type_of_typedef; /* 1: the type read next is the whole type of a
                                         TYPE statement (set by parse_typedef, taken and
                                         cleared by parse_type) */
@@ -2399,6 +2404,7 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
         r->formals[i]->formal = 1;
     }
     p->main_pending = (rt->mods & MOD_MAIN) != 0;      /* parse_statements: INISTACK */
+    p->body_pending = 1;                               /* parse_statements: "type (" */
     add(p, r, parse_statements(p));
     {
         /* A routine with an out-value must end with a RETURN (probes TYP09, DCL34;
@@ -3453,7 +3459,28 @@ static fe_node *parse_statements(parser *p)
 {
     fe_node *block = node(p, N_BLOCK);
     int main_body = p->main_pending, has_stack = 0;
+    /*
+     * "TYPE NAME (" STARTS A DECLARATION ONLY IN THE BODY OF A ROUTINE
+     *
+     * Rule: a statement list inside the body - behind THEN, ELSE, DO, WHILE, FOR .. DO,
+     *   INCASE, the ELSE of a CASE, in a handler - reads "dset (tue) =: gs" as its first
+     *   statement as a statement, a store of a set constant. Only as the first statement
+     *   of the routine (or of the main program behind INISTACK) is it EXPECTS ":" ILLEGAL
+     *   SYNTAX "(" (starts_local_declaration).
+     * Why: PLANC-500 G compiles and runs it so. Ours gave the message in every block,
+     *   so a program the real compiler takes was refused (BUGS.md B4, found with probe
+     *   tests/oracle/be/CS03).
+     * Evidence: tests/oracle/dcl FB01 - a set constant first in a handler, behind THEN,
+     *   ELSE, DO, WHILE, FOR .. DO, INCASE and the ELSE of a CASE: 0 diagnostics, the
+     *   program prints 2. The body of a routine: probes DCL33, DCL57.
+     * Limit: for the ND-500 only. PLANC-100 was not measured, so with the ND-100 as
+     *   target machine every statement list keeps the old rule. A declaration that
+     *   starts with a type and ":" in an inner block is read as before; whether the real
+     *   compiler takes one there was not measured.
+     */
+    int decl_paren = p->body_pending || p->res->opt.target_machine == 100;
 
+    p->body_pending = 0;
     p->main_pending = 0;                              /* blocks inside are not the body */
     for (;;) {
         const planc_token *t;
@@ -3494,7 +3521,8 @@ static fe_node *parse_statements(parser *p)
             skip_statement(p);
             continue;
         }
-        if (block->nkids == block->ivalue && starts_local_declaration(p)) {
+        if (block->nkids == block->ivalue &&
+            (decl_paren ? starts_local_declaration(p) : starts_declaration(p))) {
             if (is_kw(p, PLANC_KW_TYPE))
                 parse_typedef(p, block);
             else if (is_kw(p, PLANC_KW_CONSTANT))

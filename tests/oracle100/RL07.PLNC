@@ -1,0 +1,25 @@
+MODULE rl07
+INTEGER ARRAY : stack(0:300)
+INTEGER : g
+ROUTINE VOID,INTEGER (BYTES, INTEGER, BYTES) : two(p, n, q)
+  MAXINDEX(p,1) + n + MAXINDEX(q,1) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER, INTEGER) : cut(nl, room)
+  INTEGER : r
+  nl =: r
+  IF 3 + nl > room THEN
+    room - 3 =: r
+  ENDIF
+  r RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (BYTES, INTEGER, BYTES) : pass(v, k, w)
+  two(v, k + 1, w) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+cut(20, 10) =: g
+OUTPUT(1,'I6',g)
+pass('abc', 4, 'de') =: g
+OUTPUT(1,'I6',g)
+ENDROUTINE
+ENDMODULE

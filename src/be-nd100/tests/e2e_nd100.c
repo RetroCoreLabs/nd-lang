@@ -111,7 +111,23 @@ static const char *const must[] = {
      * itself, and the register memory over imported data-elements (MD) */
     "MA1+MA2", "MB1+MB2", "MD1+MD2",
     /* a program name of more than seven characters: MAIN LONGPRO */
-    "MN1"
+    "MN1",
+    /* X as an index is remembered (emit100_idx.inc; docs/be-nd100/data-patterns.md
+     * 2.10; BUGS.md nd100 D14, closed): the same index twice in a row (DA9), the end of
+     * a FOR, what gives the memory up (EL1) */
+    "DA9", "EL1",
+    /* MOD (EM1); the order of index and value in a store into an element, and A kept
+     * over such a store (EM2; data-patterns.md 2.11, 2.12) */
+    "EM1", "EM2",
+    /* a text or BYTES moved into BYTES: the library routine 5MOVE (emit100_move.inc;
+     * docs/be-nd100/move-patterns.md) */
+    "TM1",
+    /* OUTPUT of a 16-bit number without sign: SWAP CLD SA DD (emit100.c,
+     * IRS_OUTPUT_INT; docs/be-nd100/long-patterns.md 5) */
+    "OU1",
+    /* two register rules found in the first real program compared (the chat library
+     * module, BUGS.md nd100 D21): a word of the frame loaded from T, and X kept over LDF */
+    "RL07"
 };
 /* THE DESIGNED PROBES of docs/be-nd100/byte-rules.md: each one settles a rule of the
  * register memory (RG) or of the lists of address words (PL, PS, PJ, PT, PZ, PD, PF, PX),
@@ -146,18 +162,13 @@ static const char *const open_d1[] = {
     /* BOOLEAN values worked out from two relations, and a WHILE on a BOOLEAN: one word
      * differs - which of two written address words an instruction takes (BUGS.md nd100
      * D11; open_cause below) */
-    "DB3",
-    /* the same index twice in a row: the real compiler remembers that X holds the
-     * data-element i and writes no second LDX I i (BUGS.md nd100 D14) */
-    "DA9"
+    "DB3"
 };
 /* The BUGS.md entry of a probe of the open list that is open for another cause than D1. */
 static const char *open_cause(const char *name)
 {
     if (strcmp(name, "RC03") == 0)
         return "D12";
-    if (strcmp(name, "DA9") == 0)
-        return "D14";
     return strcmp(name, "DB3") == 0 ? "D11" : "D1";
 }
 /* room for this many probes in the tables of main() */

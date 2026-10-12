@@ -133,7 +133,11 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
                                            "rsub sa da", "radd st da", "rsub st da",
                                            "copy ad1 st da", "copy sa dx" };
     /* X (regs_x below): everything this back end writes that cannot change X */
-    static const char *const keeps_x[] = { "sta ", "stz ", "std ,x", "stf ,x", "lda ", "ldt ",
+    /* "ldf ,b": LDF loads T, A and D from three words and leaves X alone (ND-06.014.2A).
+     * The second array argument of a call has no second LDX: "two(v, k + 1, w)" is LDF ,B
+     * v ; LDX ,B -176 ; STF ,X 6 ; LDA ,B k ; AAA 1 ; STA ,X 11 ; LDF ,B w ; STF ,X 12
+     * (tests/oracle100 RL07, listing 514-523). */
+    static const char *const keeps_x[] = { "ldf ,b", "sta ", "stz ", "std ,x", "stf ,x", "lda ", "ldt ",
                                            "saa ", "sat ", "aaa ", "add ", "sub ", "mpy ",
                                            "sha ", "rdiv st", ".word " WORD_SAD_SHR_16,
                                            "skp ", "copy sa dt", "copy st da",
@@ -282,6 +286,19 @@ static void regs_ref(emitter *em, const ir_var *a, const ir_var *t, const char *
          * LIMIT: v itself is 0 now, so a register that was a copy of v is forgotten. */
         em->a_var = a == v ? NULL : a;
         em->t_var = t == v ? NULL : t;
+    } else if (strcmp(op, "sta ,x i") == 0) {
+        /* RULE: a store into an element of a word array of the module ("STA ,X I *")
+         * leaves A known to hold what it held.
+         * WHY: "k =: ia(at + 1) ; k + 1 =: ia(at + 2)" is AAX 1 ; LDA I k ; STA ,X I ia ;
+         * AAA 1 ; LDX I at ; AAX 2 ; STA ,X I ia (tests/oracle100 EM2, listing 636-644):
+         * no load of k behind the store. (A store through X plus a number, "STA ,X 6",
+         * does make A forget: regs_insn, keeps_a.)
+         * LIMIT: A itself is not changed by a store. The data-element A is a copy of
+         * could only be hit by this store with an index outside the bounds of the
+         * array, which nothing checks and the manual does not define (emit100_idx.inc
+         * has the same limit for X). T is not kept: not measured. An element of an
+         * array PARAMETER ("STA ,X I ,B d") is another instruction and forgets. */
+        em->a_var = a;
     } else if (strcmp(op, "ldt") == 0) {
         em->a_var = a;                  /* T := a constant or an address: A stays */
     } else if (strcmp(op, "lda") == 0 || starts(op, "add") || starts(op, "sub") ||

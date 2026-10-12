@@ -1,0 +1,432 @@
+MODULE pkw01
+TYPE t00 = RECORD PACKED
+  BOOLEAN : a00
+  INTEGER RANGE (-1 : 0) : b00
+  BOOLEAN : c00
+ENDRECORD
+TYPE t01 = RECORD PACKED
+  BOOLEAN : a01
+  INTEGER RANGE (-1 : 1) : b01
+  BOOLEAN : c01
+ENDRECORD
+TYPE t02 = RECORD PACKED
+  BOOLEAN : a02
+  INTEGER RANGE (-2 : 1) : b02
+  BOOLEAN : c02
+ENDRECORD
+TYPE t03 = RECORD PACKED
+  BOOLEAN : a03
+  INTEGER RANGE (-2 : 2) : b03
+  BOOLEAN : c03
+ENDRECORD
+TYPE t04 = RECORD PACKED
+  BOOLEAN : a04
+  INTEGER RANGE (-3 : -2) : b04
+  BOOLEAN : c04
+ENDRECORD
+TYPE t05 = RECORD PACKED
+  BOOLEAN : a05
+  INTEGER RANGE (-3 : 3) : b05
+  BOOLEAN : c05
+ENDRECORD
+TYPE t06 = RECORD PACKED
+  BOOLEAN : a06
+  INTEGER RANGE (-4 : 3) : b06
+  BOOLEAN : c06
+ENDRECORD
+TYPE t07 = RECORD PACKED
+  BOOLEAN : a07
+  INTEGER RANGE (-4 : 4) : b07
+  BOOLEAN : c07
+ENDRECORD
+TYPE t08 = RECORD PACKED
+  BOOLEAN : a08
+  INTEGER RANGE (-5 : 3) : b08
+  BOOLEAN : c08
+ENDRECORD
+TYPE t09 = RECORD PACKED
+  BOOLEAN : a09
+  INTEGER RANGE (-7 : 7) : b09
+  BOOLEAN : c09
+ENDRECORD
+TYPE t10 = RECORD PACKED
+  BOOLEAN : a10
+  INTEGER RANGE (-8 : 7) : b10
+  BOOLEAN : c10
+ENDRECORD
+TYPE t11 = RECORD PACKED
+  BOOLEAN : a11
+  INTEGER RANGE (-8 : 8) : b11
+  BOOLEAN : c11
+ENDRECORD
+TYPE t12 = RECORD PACKED
+  BOOLEAN : a12
+  INTEGER RANGE (-9 : 7) : b12
+  BOOLEAN : c12
+ENDRECORD
+TYPE t13 = RECORD PACKED
+  BOOLEAN : a13
+  INTEGER RANGE (-127 : 127) : b13
+  BOOLEAN : c13
+ENDRECORD
+TYPE t14 = RECORD PACKED
+  BOOLEAN : a14
+  INTEGER RANGE (-128 : 127) : b14
+  BOOLEAN : c14
+ENDRECORD
+TYPE t15 = RECORD PACKED
+  BOOLEAN : a15
+  INTEGER RANGE (-128 : 128) : b15
+  BOOLEAN : c15
+ENDRECORD
+TYPE t16 = RECORD PACKED
+  BOOLEAN : a16
+  INTEGER RANGE (-129 : 127) : b16
+  BOOLEAN : c16
+ENDRECORD
+TYPE t17 = RECORD PACKED
+  BOOLEAN : a17
+  INTEGER RANGE (-129 : 0) : b17
+  BOOLEAN : c17
+ENDRECORD
+TYPE t18 = RECORD PACKED
+  BOOLEAN : a18
+  INTEGER RANGE (-255 : 0) : b18
+  BOOLEAN : c18
+ENDRECORD
+TYPE t19 = RECORD PACKED
+  BOOLEAN : a19
+  INTEGER RANGE (-256 : 0) : b19
+  BOOLEAN : c19
+ENDRECORD
+TYPE t20 = RECORD PACKED
+  BOOLEAN : a20
+  INTEGER RANGE (-257 : 0) : b20
+  BOOLEAN : c20
+ENDRECORD
+TYPE t21 = RECORD PACKED
+  BOOLEAN : a21
+  INTEGER RANGE (-256 : 255) : b21
+  BOOLEAN : c21
+ENDRECORD
+TYPE t22 = RECORD PACKED
+  BOOLEAN : a22
+  INTEGER RANGE (-32768 : 32767) : b22
+  BOOLEAN : c22
+ENDRECORD
+TYPE t23 = RECORD PACKED
+  BOOLEAN : a23
+  INTEGER RANGE (-32769 : 0) : b23
+  BOOLEAN : c23
+ENDRECORD
+TYPE t24 = RECORD PACKED
+  BOOLEAN : a24
+  INTEGER RANGE (-2 : 0) : b24
+  BOOLEAN : c24
+ENDRECORD
+TYPE t25 = RECORD PACKED
+  BOOLEAN : a25
+  INTEGER RANGE (-1 : 2) : b25
+  BOOLEAN : c25
+ENDRECORD
+TYPE t26 = RECORD PACKED
+  BOOLEAN : a26
+  INTEGER RANGE (-1000 : 1000) : b26
+  BOOLEAN : c26
+ENDRECORD
+TYPE t27 = RECORD PACKED
+  BOOLEAN : a27
+  INTEGER RANGE (-1024 : 1000) : b27
+  BOOLEAN : c27
+ENDRECORD
+TYPE t28 = RECORD PACKED
+  BOOLEAN : a28
+  INTEGER RANGE (-7 : 0) : b28
+  BOOLEAN : c28
+ENDRECORD
+TYPE t29 = RECORD PACKED
+  BOOLEAN : a29
+  INTEGER RANGE (-16 : 15) : b29
+  BOOLEAN : c29
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+t00 : r00
+t01 : r01
+t02 : r02
+t03 : r03
+t04 : r04
+t05 : r05
+t06 : r06
+t07 : r07
+t08 : r08
+t09 : r09
+t10 : r10
+t11 : r11
+t12 : r12
+t13 : r13
+t14 : r14
+t15 : r15
+t16 : r16
+t17 : r17
+t18 : r18
+t19 : r19
+t20 : r20
+t21 : r21
+t22 : r22
+t23 : r23
+t24 : r24
+t25 : r25
+t26 : r26
+t27 : r27
+t28 : r28
+t29 : r29
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+ROUTINE VOID,VOID (BOOLEAN) : pt(x)
+  IF x THEN p(1) ELSE p(0) ENDIF
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  TRUE =: r00.c00
+  -1 =: r00.b00
+  p(r00.b00)
+  0 =: r00.b00
+  p(r00.b00)
+  pt(r00.a00)
+  pt(r00.c00)
+  p(SIZE(r00))
+  TRUE =: r01.c01
+  -1 =: r01.b01
+  p(r01.b01)
+  1 =: r01.b01
+  p(r01.b01)
+  pt(r01.a01)
+  pt(r01.c01)
+  p(SIZE(r01))
+  TRUE =: r02.c02
+  -2 =: r02.b02
+  p(r02.b02)
+  1 =: r02.b02
+  p(r02.b02)
+  pt(r02.a02)
+  pt(r02.c02)
+  p(SIZE(r02))
+  TRUE =: r03.c03
+  -2 =: r03.b03
+  p(r03.b03)
+  2 =: r03.b03
+  p(r03.b03)
+  pt(r03.a03)
+  pt(r03.c03)
+  p(SIZE(r03))
+  TRUE =: r04.c04
+  -3 =: r04.b04
+  p(r04.b04)
+  -2 =: r04.b04
+  p(r04.b04)
+  pt(r04.a04)
+  pt(r04.c04)
+  p(SIZE(r04))
+  TRUE =: r05.c05
+  -3 =: r05.b05
+  p(r05.b05)
+  3 =: r05.b05
+  p(r05.b05)
+  pt(r05.a05)
+  pt(r05.c05)
+  p(SIZE(r05))
+  TRUE =: r06.c06
+  -4 =: r06.b06
+  p(r06.b06)
+  3 =: r06.b06
+  p(r06.b06)
+  pt(r06.a06)
+  pt(r06.c06)
+  p(SIZE(r06))
+  TRUE =: r07.c07
+  -4 =: r07.b07
+  p(r07.b07)
+  4 =: r07.b07
+  p(r07.b07)
+  pt(r07.a07)
+  pt(r07.c07)
+  p(SIZE(r07))
+  TRUE =: r08.c08
+  -5 =: r08.b08
+  p(r08.b08)
+  3 =: r08.b08
+  p(r08.b08)
+  pt(r08.a08)
+  pt(r08.c08)
+  p(SIZE(r08))
+  TRUE =: r09.c09
+  -7 =: r09.b09
+  p(r09.b09)
+  7 =: r09.b09
+  p(r09.b09)
+  pt(r09.a09)
+  pt(r09.c09)
+  p(SIZE(r09))
+  TRUE =: r10.c10
+  -8 =: r10.b10
+  p(r10.b10)
+  7 =: r10.b10
+  p(r10.b10)
+  pt(r10.a10)
+  pt(r10.c10)
+  p(SIZE(r10))
+  TRUE =: r11.c11
+  -8 =: r11.b11
+  p(r11.b11)
+  8 =: r11.b11
+  p(r11.b11)
+  pt(r11.a11)
+  pt(r11.c11)
+  p(SIZE(r11))
+  TRUE =: r12.c12
+  -9 =: r12.b12
+  p(r12.b12)
+  7 =: r12.b12
+  p(r12.b12)
+  pt(r12.a12)
+  pt(r12.c12)
+  p(SIZE(r12))
+  TRUE =: r13.c13
+  -127 =: r13.b13
+  p(r13.b13)
+  127 =: r13.b13
+  p(r13.b13)
+  pt(r13.a13)
+  pt(r13.c13)
+  p(SIZE(r13))
+  TRUE =: r14.c14
+  -128 =: r14.b14
+  p(r14.b14)
+  127 =: r14.b14
+  p(r14.b14)
+  pt(r14.a14)
+  pt(r14.c14)
+  p(SIZE(r14))
+  TRUE =: r15.c15
+  -128 =: r15.b15
+  p(r15.b15)
+  128 =: r15.b15
+  p(r15.b15)
+  pt(r15.a15)
+  pt(r15.c15)
+  p(SIZE(r15))
+  TRUE =: r16.c16
+  -129 =: r16.b16
+  p(r16.b16)
+  127 =: r16.b16
+  p(r16.b16)
+  pt(r16.a16)
+  pt(r16.c16)
+  p(SIZE(r16))
+  TRUE =: r17.c17
+  -129 =: r17.b17
+  p(r17.b17)
+  0 =: r17.b17
+  p(r17.b17)
+  pt(r17.a17)
+  pt(r17.c17)
+  p(SIZE(r17))
+  TRUE =: r18.c18
+  -255 =: r18.b18
+  p(r18.b18)
+  0 =: r18.b18
+  p(r18.b18)
+  pt(r18.a18)
+  pt(r18.c18)
+  p(SIZE(r18))
+  TRUE =: r19.c19
+  -256 =: r19.b19
+  p(r19.b19)
+  0 =: r19.b19
+  p(r19.b19)
+  pt(r19.a19)
+  pt(r19.c19)
+  p(SIZE(r19))
+  TRUE =: r20.c20
+  -257 =: r20.b20
+  p(r20.b20)
+  0 =: r20.b20
+  p(r20.b20)
+  pt(r20.a20)
+  pt(r20.c20)
+  p(SIZE(r20))
+  TRUE =: r21.c21
+  -256 =: r21.b21
+  p(r21.b21)
+  255 =: r21.b21
+  p(r21.b21)
+  pt(r21.a21)
+  pt(r21.c21)
+  p(SIZE(r21))
+  TRUE =: r22.c22
+  -32768 =: r22.b22
+  p(r22.b22)
+  32767 =: r22.b22
+  p(r22.b22)
+  pt(r22.a22)
+  pt(r22.c22)
+  p(SIZE(r22))
+  TRUE =: r23.c23
+  -32769 =: r23.b23
+  p(r23.b23)
+  0 =: r23.b23
+  p(r23.b23)
+  pt(r23.a23)
+  pt(r23.c23)
+  p(SIZE(r23))
+  TRUE =: r24.c24
+  -2 =: r24.b24
+  p(r24.b24)
+  0 =: r24.b24
+  p(r24.b24)
+  pt(r24.a24)
+  pt(r24.c24)
+  p(SIZE(r24))
+  TRUE =: r25.c25
+  -1 =: r25.b25
+  p(r25.b25)
+  2 =: r25.b25
+  p(r25.b25)
+  pt(r25.a25)
+  pt(r25.c25)
+  p(SIZE(r25))
+  TRUE =: r26.c26
+  -1000 =: r26.b26
+  p(r26.b26)
+  1000 =: r26.b26
+  p(r26.b26)
+  pt(r26.a26)
+  pt(r26.c26)
+  p(SIZE(r26))
+  TRUE =: r27.c27
+  -1024 =: r27.b27
+  p(r27.b27)
+  1000 =: r27.b27
+  p(r27.b27)
+  pt(r27.a27)
+  pt(r27.c27)
+  p(SIZE(r27))
+  TRUE =: r28.c28
+  -7 =: r28.b28
+  p(r28.b28)
+  0 =: r28.b28
+  p(r28.b28)
+  pt(r28.a28)
+  pt(r28.c28)
+  p(SIZE(r28))
+  TRUE =: r29.c29
+  -16 =: r29.b29
+  p(r29.b29)
+  15 =: r29.b29
+  p(r29.b29)
+  pt(r29.a29)
+  pt(r29.c29)
+  p(SIZE(r29))
+ENDROUTINE
+ENDMODULE

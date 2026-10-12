@@ -1,0 +1,30 @@
+MODULE em2
+INTEGER ARRAY : stack(0:300)
+INTEGER : tl, at, k
+BYTES : buf(0:9)
+INTEGER ARRAY : ia(0:9)
+PROGRAM : main
+INISTACK stack
+300 =: tl
+2 =: at
+tl / 256 =: buf(at)
+tl MOD 256 =: buf(at + 1)
+buf(2) =: k
+OUTPUT(1,'I6',k)
+buf(3) =: k
+OUTPUT(1,'I6',k)
+65 =: buf(at)
+0 =: buf(at + 1)
+#C =: buf(at + 2)
+k =: buf(at + 3)
+k + 1 =: buf(at)
+0 =: ia(at + 1)
+7 =: ia(at)
+k =: ia(at + 1)
+k + 1 =: ia(at + 2)
+300 =: ia(at + 3)
+tl =: ia(at)
+OUTPUT(1,'I6',ia(4))
+OUTPUT(1,'A',buf)
+ENDROUTINE
+ENDMODULE

@@ -467,12 +467,254 @@ element with a constant or a data-element as the value and an index that needs A
 element with a constant or a worked-out value and an index that needs A; a call or a store
 in the value.
 
-### 2.10 What does not match yet
+### 2.10 X as an index is remembered - built (was open as D14)
 
-- DA9: X as an index is remembered. `ia(j) =: iz(i) ; iz(i) + 1 =: iz(i)` is `... LDX I i
-  ; STA ,X I iz ; LDA ,X I iz ; AAA 1 ; STA ,X I iz` - one `LDX I i` for three uses, over a
-  store through X; `#B =: s(i) ; s(i + 1) =: x` goes on with `AAX 1`; `s(i) + 1 =: s(i)`
-  has one `LDX I i`. Ours loads X for every element. `BUGS.md` nd100 D14.
+After `LDX I i` (or `COPY SA DX` with i in A) the real compiler knows that X holds the
+data-element i and writes no second load. `ia(j) =: iz(i) ; iz(i) + 1 =: iz(i)` has one
+`LDX I i` for three uses, over the store through X; `#B =: s(i) ; s(i + 1) =: x` goes on
+with `AAX 1` (DA9, on the `must` list since this was built). More of it, each line
+measured on the probes EL1 and EM2 (`tests/oracle100`, both on the `must` list):
+
+The end of a FOR whose last statement used the control variable as an index has no `LDX
+I i`: `FOR i IN 0:4 DO i * 3 =: ia(i) ENDFOR` (EL1):
+
+```
+544      1141 STZ I * 141
+545     45140 LDA I * 140
+546    120140 MPY * 140
+547     55136 LDX I * 136
+550      7137 STA ,X I * 137
+551    146575 COPY AD1 SX DA
+552      5133 STA I * 133
+553    171004 SAT 4
+554    140067 SKP DX EQL ST
+555    124370 JMP * - 10
+```
+
+Kept over a whole division and over SBYT: `tl / 256 =: buf(at) ; tl MOD 256 =: buf(at +
+1)` (EM2) - the second statement has `AAX 1` and no load:
+
+```
+523     45165 LDA I * 165
+524    154760 SAD SHR 20
+525     50165 LDT * 165
+526    141660 RDIV ST
+527     55162 LDX I * 162
+530     50163 LDT * 163
+531    142600 SBYT
+532     45156 LDA I * 156
+533    154760 SAD SHR 20
+534     50160 LDT * 160
+535    141660 RDIV ST
+536    146115 COPY SD DA
+537    173401 AAX 1
+540     50153 LDT * 153
+541    142600 SBYT
+```
+
+After `AAX` the index is no longer known: `0 =: buf(at + 1) ; #C =: buf(at + 2)` loads X
+again for the second (EM2):
+
+```
+606    173401 AAX 1
+607     50104 LDT * 104
+610    170400 SAA 0
+611    142600 SBYT
+612     55077 LDX I * 77
+613    173402 AAX 2
+614    170503 SAA 103
+615     50076 LDT * 76
+616    142600 SBYT
+```
+
+Given up at a store into the data-element, and at a call; kept over an IF. `3 =: n ;
+ia(n) =: k ; ib(n) + k =: k ; n + 1 =: n ; ia(n) =: k ; nop(1) ; ib(n) =: k ; IF k > 0
+THEN 1 =: ia(n) ENDIF ; ib(n) =: k` (EL1):
+
+```
+567    170403 SAA 3
+570      5121 STA I * 121
+571    146157 COPY SA DX
+572     47115 LDA ,X I * 115
+573      5117 STA I * 117
+574     63114 ADD ,X I * 114
+575      5115 STA I * 115
+576    146575 COPY AD1 SX DA
+577      5112 STA I * 112
+600    146157 COPY SA DX
+601     47106 LDA ,X I * 106
+602      5110 STA I * 110
+603    170401 SAA 1
+604     54602 LDX ,B - 176
+605      6006 STA ,X 6
+606    135105 JPL I * 105
+607    135105 JPL I * 105
+610     55101 LDX I * 101
+611     47077 LDA ,X I * 77
+612      5100 STA I * 100
+613    143050 SKP LST SA
+614    124003 JMP * 3
+615    170401 SAA 1
+616      7071 STA ,X I * 71
+617     47071 LDA ,X I * 71
+620      5072 STA I * 72
+```
+
+Two more things stand in those lines. `ib(n) + k =: k` with k in A is `ADD ,X I` (574):
+the element is added to A, k is not loaded again. And `n + 1 =: n` with n in X and not in
+A is `COPY AD1 SX DA` (576): A := X + 1, the instruction the end of a FOR has.
+
+The rule and its limits are at the top of `src/be-nd100/emit100_idx.inc`: the memory is
+answered by reading every line written since the load (the way `emit100_rec.inc` asks
+for a record's address), so anything this back end does not know makes X unknown. A
+store into an ARRAY ELEMENT does not give it up, as measured; with an index outside the
+bounds such a store could hit the index itself - the manual does not define that
+program, and nothing checks an index (2.5).
+
+A store into an element of a word array of the module also leaves A known: `k =: ia(at +
+1) ; k + 1 =: ia(at + 2)` has `AAA 1` straight behind the store (EM2; `regs_ref` in
+`emit100_regs.inc`):
+
+```
+636    173401 AAX 1
+637     45056 LDA I * 56
+640      7062 STA ,X I * 62
+641    172401 AAA 1
+642     55047 LDX I * 47
+643    173402 AAX 2
+644      7056 STA ,X I * 56
+```
+
+### 2.11 MOD - built
+
+`a MOD b` is the division and then `COPY SD DA`: RDIV ST leaves the remainder in D. `tl
+MOD 7 =: k`, `k MOD at =: k`, and a divisor that is worked out, `tl MOD (at + 3) =: k`
+(EM1; the program prints -1 for `-7 MOD 3`):
+
+```
+523     45142 LDA I * 142
+524    154760 SAD SHR 20
+525    171007 SAT 7
+526    141660 RDIV ST
+527    146115 COPY SD DA
+530      5137 STA I * 137
+545     45122 LDA I * 122
+546    154760 SAD SHR 20
+547     51117 LDT I * 117
+550    141660 RDIV ST
+551    146115 COPY SD DA
+552      5115 STA I * 115
+635     45031 LDA I * 31
+636    172403 AAA 3
+637      4606 STA ,B - 172
+640     45025 LDA I * 25
+641    154760 SAD SHR 20
+642     50606 LDT ,B - 172
+643    141660 RDIV ST
+644    146115 COPY SD DA
+645      5022 STA I * 22
+```
+
+MOD of two values that are never negative was not measured and is refused.
+
+### 2.12 A store into an element: which comes first, the index or the value - built
+
+A constant or a plain data-element stored into an element whose index is "data-element
++ or - a constant" is written index first; with a plain data-element or a constant as
+the index, and with a value that is worked out, the value comes first (EM2):
+
+```
+602    170501 SAA 101
+603     55106 LDX I * 106
+604     50107 LDT * 107
+605    142600 SBYT
+612     55077 LDX I * 77
+613    173402 AAX 2
+614    170503 SAA 103
+615     50076 LDT * 76
+616    142600 SBYT
+617     55072 LDX I * 72
+620    173403 AAX 3
+621     45074 LDA I * 74
+622     50071 LDT * 71
+623    142600 SBYT
+633    170407 SAA 7
+634     55055 LDX I * 55
+635      7065 STA ,X I * 65
+645     55044 LDX I * 44
+646    173403 AAX 3
+647     44054 LDA * 54
+650      7052 STA ,X I * 52
+651     45037 LDA I * 37
+652     55037 LDX I * 37
+653      7047 STA ,X I * 47
+```
+
+(602: `65 =: buf(at)`; 612: `#C =: buf(at + 2)`; 617: `k =: buf(at + 3)`; 633: `7 =:
+ia(at)`; 645: `300 =: ia(at + 3)`; 651: `tl =: ia(at)`.) Read as one rule: an index that
+needs AAX is worked out when the statement is reached, a plain index is loaded where it
+is used, and a constant or a data-element as the value is loaded last.
+
+### 2.13 An element stored into an element with such an index - measured, NOT built (D13)
+
+When the value is itself an element (it needs X) and the target's index needs AAX, the
+index is worked out first and SAVED with `STX` in a word of the stack element; then the
+value; then `LDX` of the saved word. `FOR i IN 0:3 DO sb(i) =: sa(i + 2) ENDFOR` and, with
+an index that needs A, `sb(i) =: sa(2 + i)` (EL2):
+
+```
+537     55140 LDX I * 140
+540    173402 AAX 2
+541     14606 STX ,B - 172
+542     55135 LDX I * 135
+543     50135 LDT * 135
+544    142200 LBYT
+545     54606 LDX ,B - 172
+546     50133 LDT * 133
+547    142600 SBYT
+557    170402 SAA 2
+560     61117 ADD I * 117
+561      4606 STA ,B - 172
+562     55115 LDX I * 115
+563     50115 LDT * 115
+564    142200 LBYT
+565     54606 LDX ,B - 172
+566     50113 LDT * 113
+567    142600 SBYT
+```
+
+Word arrays the same, `ia(n) =: ib(n + 1)`; and with an index that needs AAX on BOTH
+sides the two indexes are worked out and saved in the order written, value first: `ia(k
+- 1) =: ib(n + 2)` with k in A (EL2):
+
+```
+603     55077 LDX I * 77
+604    173401 AAX 1
+605     14606 STX ,B - 172
+606     55074 LDX I * 74
+607     47074 LDA ,X I * 74
+610     54606 LDX ,B - 172
+611      7073 STA ,X I * 73
+614    146157 COPY SA DX
+615    173777 AAX - 1
+616     14606 STX ,B - 172
+617     55063 LDX I * 63
+620    173402 AAX 2
+621     14607 STX ,B - 171
+622     54606 LDX ,B - 172
+623     47060 LDA ,X I * 60
+624     54607 LDX ,B - 171
+625      7057 STA ,X I * 57
+```
+
+Ours refuses these (`a BYTES element whose index has to be worked out, stored into from
+a constant or a value that has to be worked out`, and the word array's twin): the byte
+copy loop of the chat sources (`operName(n) =: outBuf(2 + n)`) stops here. `BUGS.md`
+nd100 D13.
+
+### 2.14 What does not match yet
+
+Nothing of this section: DA9 matches since 2.10 was built.
 
 ## 3. Packing by bits: RECORD PACKED and BOOLEAN ARRAY PACKED
 

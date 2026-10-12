@@ -1,0 +1,85 @@
+MODULE pka02
+
+INTEGER ARRAY : stack(0:400)
+
+INTEGER : i, j
+INTEGER RANGE (0:15) : k
+BOOLEAN : f
+BOOLEAN ARRAY PACKED : pa(0:15)
+BOOLEAN ARRAY PACKED : pb(1:16)
+BOOLEAN ARRAY PACKED : pd(-8:7)
+BITS : pe(0:9)
+BOOLEAN ARRAY PACKED : pi(0:7) := (TRUE, FALSE, TRUE, TRUE, FALSE, FALSE, FALSE, TRUE)
+BOOLEAN ARRAY PACKED : pj(3:12) := (TRUE, FALSE, TRUE, TRUE, FALSE, FALSE, FALSE, TRUE, TRUE, FALSE)
+
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+ROUTINE VOID,VOID (BOOLEAN) : pt(x)
+  IF x THEN p(1) ELSE p(0) ENDIF
+ENDROUTINE
+
+ROUTINE VOID,VOID (BOOLEAN ARRAY PACKED) : parm(a)
+  INTEGER : q
+  FOR q IN MININDEX(a,1):MAXINDEX(a,1) DO
+    IF a(q) THEN p(q) ENDIF
+  ENDFOR
+  TRUE =: a(MININDEX(a,1))
+  FALSE =: a(MAXINDEX(a,1))
+  pt(a(MININDEX(a,1)))
+  a(MAXINDEX(a,1)) =: f
+  pt(f)
+ENDROUTINE
+ROUTINE VOID,VOID : locarr
+  BOOLEAN ARRAY PACKED : la(0:19)
+  INTEGER : m
+  FOR m IN 0:19 DO FALSE =: la(m) ENDFOR
+  TRUE =: la(17)
+  3 =: m
+  TRUE =: la(m)
+  pt(la(17)); pt(la(m)); pt(la(4))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  TRUE =: pa(3)
+  TRUE =: pa(8)
+  TRUE =: pa(15)
+  FALSE =: pa(8)
+  5 =: i
+  TRUE =: pa(i)
+  TRUE =: f
+  f =: pa(i + 1)
+  i > 9 =: pa(i + 2)
+  pa(i) =: f
+  pt(f)
+  pt(pa(3)); pt(pa(4)); pt(pa(6)); pt(pa(7)); pt(pa(15))
+  IF pa(i) THEN p(11) ENDIF
+  IF NOT pa(4) THEN p(12) ENDIF
+  pa(3) AND pa(i) =: f
+  pt(f)
+  pa(4) OR pa(i) =: f
+  pt(f)
+  NOT pa(i) =: f
+  pt(f)
+  9 =: k
+  TRUE =: pa(k)
+  pt(pa(k))
+  OUTPUT(1,'A','$')
+  TRUE =: pb(1); TRUE =: pb(16)
+  7 =: j
+  TRUE =: pb(j)
+  pt(pb(j)); pt(pb(1)); pt(pb(2)); pt(pb(16))
+  TRUE =: pd(-8); TRUE =: pd(7)
+  -1 =: j
+  TRUE =: pd(j)
+  pt(pd(-8)); pt(pd(-7)); pt(pd(j)); pt(pd(7))
+  TRUE =: pe(9)
+  pt(pe(9)); pt(pe(0))
+  pt(pi(0)); pt(pi(1)); pt(pi(2)); pt(pi(7))
+  pt(pj(3)); pt(pj(4)); pt(pj(10)); pt(pj(11)); pt(pj(12))
+  OUTPUT(1,'A','$')
+  parm(pa)
+  parm(pb)
+  locarr
+ENDROUTINE
+ENDMODULE

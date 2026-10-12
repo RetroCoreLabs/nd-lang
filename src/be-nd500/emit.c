@@ -781,12 +781,16 @@ static void gen_mon_call(emitter *em, const ir_expr *e);
 static void gen_descriptor(emitter *em, const ir_expr *e, const char *base, uint32_t at);
 static void after_call(emitter *em, int handler, uint32_t leave_slot);
 
+static int packed_gen(emitter *em, const ir_expr *e);    /* packed.inc */
+
 static void gen(emitter *em, const ir_expr *e)
 {
     char a[96], b[96];
     int t, n;
 
     if (!e)
+        return;
+    if (packed_gen(em, e))              /* a place packed by bits: packed.inc */
         return;
     switch (e->kind) {
     case IRX_CONST:
@@ -1566,6 +1570,10 @@ static void gen_call(emitter *em, const ir_expr *e)
 
 #include "regs.inc"
 
+/* ---- the code that reaches single bits of packed records and rows of bits ------------- */
+
+#include "packed.inc"
+
 /* ---- statements --------------------------------------------------------------------- */
 
 /* OUTPUT(device, format, value) - CP 8:
@@ -1680,6 +1688,9 @@ static void gen_statement_old(emitter *em, const ir_stmt *s)
         out(em, "        l =: b.%lu\n", (unsigned long)s->slot);
         if (s->e)                       /* a handler: W1 =: B.14B, the error value (CP 6.7) */
             out(em, "        w1 =: %s\n", operand(s->e, a, sizeof a));
+        return;
+    case IRS_CASE:
+        /* never comes here: the register memory writes it (regs.inc, val_statement) */
         return;
     case IRS_FATAL:
         /* CALL handler,0B or CALL #FATA,0B; no IF K RET follows (CP 6.6, 6.7 line 26) */
@@ -1865,6 +1876,7 @@ static void emit_data(emitter *em, uint32_t after)
 static void emit_unit(emitter *em, const ir_unit *unit)
 {
     size_t r;
+    uint32_t routines_done = 0;     /* routines of the module written so far */
 
     em->unit = unit;
     free(em->text_done);
@@ -1908,7 +1920,7 @@ static void emit_unit(emitter *em, const ir_unit *unit)
                 out(em, "        .globl %s\n",
                     link_name(unit->routines[i].name, unit->routines[i].alias, ln, sizeof ln));
     }
-    emit_data(em);
+    emit_data(em, 0);
     /* nd500-as pads the code and the data of an object to an even length; the real
      * compiler's module has its true length (the smallest probe, GEN04: 23 bytes of code
      * from the real compiler, 24 from the assembler - one header byte in the :DOM). The
@@ -1940,6 +1952,10 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         routine_begin(em, rt);          /* the register memory starts empty (regs.inc) */
         for (s = rt->body; s; s = s->next) {
             gen_statement(em, s);
+            /* a CASE written as a jump through a table: the compares and jumps that say
+             * the same are left out (ir.h, IRS_CASE; regs.inc, val_statement) */
+            if (s->kind == IRS_CASE && s->chain_end)
+                s = s->chain_end;
             pool_flush(em);
             ends_with_return = s->kind == IRS_RETURN || s->kind == IRS_ERRETURN;
         }
@@ -1992,8 +2008,10 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         free(body);
         if (rt->is_main)
             out(em, "        call 0xf8000000,$0\n");     /* the end of the program (CP 2.1) */
-        else if (!ends_with_return)
+        else if (!ends_with_return && !rt->end_unreached)
             leave(em, "ret");                            /* ENDROUTINE (CP 2.2) */
+        /* (rt->end_unreached: the routine ends with a CASE no way leads out of - ir.h,
+         * and case_never_falls_out in src/fe/lower.c; probe BE09 line 32) */
         /*
          * NO SECOND RET AFTER A CLOSING RETURN
          *
@@ -2012,6 +2030,8 @@ static void emit_unit(emitter *em, const ir_unit *unit)
          *   the same test) was not read in its code.
          */
         em->label_base += rt->nlabels;
+        /* the data-elements declared between this routine and the next: emit_data */
+        emit_data(em, ++routines_done);
     }
     /* the literals and descriptors of this module's code, behind its data-elements */
     if (em->late_len) {

@@ -131,6 +131,10 @@ typedef struct {
     size_t        room;         /* how many entries unit->vars has room for */
     const char  **exports;      /* the names in the EXPORT statements of the module */
     size_t        nexports;
+    int           bits_ok;      /* 1 only while the place being lowered is read as a value
+                                   or is the target of a plain store: the two uses of a
+                                   place packed by bits that are built (src/fe/packed.inc,
+                                   packed_take_bits) */
 } lowerer;
 
 /* ---- the frame per machine ----------------------------------------------------------
@@ -1370,8 +1374,8 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
     int32_t origin = 0;
     int nidx = (int)n->nkids - 1, k;
 
-    if (arr && packed_bits_refused(lw, n, arr->type))    /* src/fe/packed.inc */
-        return NULL;
+    if (arr && packed_is_bit_array(arr->type))           /* src/fe/packed.inc */
+        return packed_bit_elem(lw, n);
     if (arr && arr->kind == N_FIELD)
         return field_elem_place(lw, n);                  /* an array inside a record */
     base = ind_desc(lw, arr);
@@ -1745,7 +1749,9 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
     ir_expr *e;
     recloc loc;
 
-    if (packed_component_refused(lw, n, fld))            /* src/fe/packed.inc */
+    int bits = packed_take_bits(lw);                     /* src/fe/packed.inc */
+
+    if (packed_component_refused(lw, n, fld, bits))
         return NULL;
     if (!n->nkids || !fld || !fld->placed || fld->count != 1 || !scalar_of(lw, fld->type, &s)) {
         refuse(lw, n, "this kind of record component");
@@ -1774,6 +1780,8 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
     if (lw->res->opt.data_layout != 100 &&
         (loc.addr || !loc.var || (loc.off == 0 && !loc.var->is_array)))
         e->shape = 1;
+    if (fld->bit_width)
+        e = packed_bit_field(lw, fld, e, s.size);        /* src/fe/packed.inc */
     e->nonneg = s.nonneg;
     e->is_bool = s.is_bool;
     return e;
@@ -2860,14 +2868,19 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
          * Limit: only the read is widened; as the target of a store the element keeps
          * its own size (lower_place).
          */
+        lw->bits_ok = 1;                /* a value read: src/fe/packed.inc */
         e = lower_place(lw, n);
+        lw->bits_ok = 0;
         if (e && e->kind == IRX_ELEM &&
             e->size < fe_layout(lw->res->opt.data_layout)->unit)
             e = fit(lw, e, fe_layout(lw->res->opt.data_layout)->unit);
         return e;
     case N_FIELD:
     case N_INVALUE:
-        return lower_place(lw, n);
+        lw->bits_ok = 1;                /* a value read: src/fe/packed.inc */
+        e = lower_place(lw, n);
+        lw->bits_ok = 0;
+        return e;
     case N_ERRCODE:
         /* inside a handler: the ERRCODE slot of the frame, which the handler filled
          * from W1 on entry (CP 6.7). Outside a handler it is not measured (CP 13). */
@@ -2949,7 +2962,9 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
             return NULL;
         }
         value = lower_expr(lw, n->kids[0]);
+        lw->bits_ok = n->kind == N_STORE;   /* a plain store: src/fe/packed.inc */
         place = lower_place(lw, target);
+        lw->bits_ok = 0;
         if (!value || !place)
             return NULL;
         if (value->is_bool != place->is_bool && value->kind != IRX_CONST) {
@@ -3161,12 +3176,33 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
     start = reverse ? hi : lo;
     if (fe_layout(lw->res->opt.data_layout)->for_start_first)
         emit_for_value(lw, start, var, n);
-    limit = once(lw, reverse ? lo : hi, var->size, n);
+    {
+        /* A limit that is worked out into its word of the frame goes there THROUGH A
+         * REGISTER (ir.h, shape 2 on the store), also when it is only an array element
+         * that could be moved: "FOR j IN 1:pNameLen(i)" is W3 := pNameLen(W2);
+         * W3 =: B.64B:S; W COMP2 j,W3 in PLANC-500 G (the chat server, program 2461B and
+         * 4651B; the same for an operation, probe FR01 line 21). Without the mark the
+         * ND-500 back end wrote W MOVE element,B.64B:S and compared with the word. */
+        ir_stmt **from = lw->tail;
+        limit = once(lw, reverse ? lo : hi, var->size, n);
+        if (*from && (*from)->kind == IRS_EVAL && (*from)->e &&
+            (*from)->e->kind == IRX_STORE && lw->res->opt.data_layout != 100)
+            (*from)->e->shape = 2;
+    }
     if (!fe_layout(lw->res->opt.data_layout)->for_start_first)
         emit_for_value(lw, start, var, n);
     /* A range whose bounds are not both constants may be empty: test before the first
      * round (CP 6.5: W COMP2 i,n and IF > GO past the loop). */
-    if (!both_const || lo_c > hi_c)
+    /* Two constant bounds that give no round at all ("FOR i IN 3:1 DO"): for the ND-500
+     * sizes a plain jump past the loop, no compare. PLANC-500 G works the relation
+     * between the two constants out when it compiles, as it does every relation between
+     * constants (fold_constants): BY WCONV 3B,i; GO past (probe tests/oracle/be BE09
+     * line 180, program 2760B to 2772B). The variable has just been given the start
+     * value, so the compare this replaces was always true. For the ND-100 nothing is
+     * changed: PLANC-100 F warns about such a loop and its code was not measured. */
+    if (both_const && lo_c > hi_c && lw->res->opt.data_layout != 100)
+        emit_jump(lw, after, n);
+    else if (!both_const || lo_c > hi_c)
         emit_jump_rel(lw, IRS_JUMP_IF, var, reverse ? IRC_LT : IRC_GT, limit, 0, after, n);
     emit_label(lw, top, n);
     if (call_label >= 0)
@@ -3329,6 +3365,7 @@ static void lower_case(lowerer *lw, const fe_node *n)
     uint32_t i, k;
     int *arm_label;
     int is_enum = is_enum_node(n->kids[0]);
+    ir_stmt *case_stmt = NULL;
 
     sel = lower_expr(lw, n->kids[0]);
     if (!sel)
@@ -3337,15 +3374,115 @@ static void lower_case(lowerer *lw, const fe_node *n)
         refuse(lw, n, "CASE on a BOOLEAN");
         return;
     }
-    sel = once(lw, sel, sel->kind == IRX_CONST ? 4 : sel->size, n);
+    {
+        /* A selector that is worked out is stored into its word of the frame THROUGH A
+         * REGISTER, which then holds it for the compare with the limit and for the jump
+         * (ir.h, shape 2 on the store): "CASE ra(a)" is W4 := a; BY3 := ra(W4);
+         * BY3 =: B.24B:S; BY3 COMP limit; IF >> GO; JUMPG table(W3) - probe
+         * tests/oracle/be CS01 line 71, program 673B. Without the mark the ND-500 back
+         * end moved the element straight into the word (BY MOVE), as for any store. */
+        ir_stmt **from = lw->tail;
+        sel = once(lw, sel, sel->kind == IRX_CONST ? 4 : sel->size, n);
+        if (*from && (*from)->kind == IRS_EVAL && (*from)->e &&
+            (*from)->e->kind == IRX_STORE && lw->res->opt.data_layout != 100)
+            (*from)->e->shape = 2;
+    }
     arm_label = fe_alloc(lw->res, (n->nkids + 1) * sizeof *arm_label);
+    for (i = 1; i < n->nkids; i++)
+        if (n->kids[i]->kind == N_INCASE)
+            arm_label[i] = new_label(lw);
+    /*
+     * THE CASE AS ONE JUMP THROUGH A TABLE (ir.h, IRS_CASE) - in front of the compares
+     *
+     * Rule: for the ND-500 sizes a CASE whose selector is of an enumeration, or of an
+     *   INTEGER RANGE from 0 or above up to 255 at most, gets one statement that names
+     *   the label of every value: for an enumeration one entry per value of the type,
+     *   for a range one entry per value from 0 to the highest value that has a group. A
+     *   value without a group goes where the ELSE group is, or to the end.
+     * Why: PLANC-500 G never compares value by value: its CASE parser (08009752) always
+     *   builds such a table, from value 0 up, sized by the type for an enumeration and
+     *   cut to the highest value used for a range. The compares that follow say the same
+     *   and are what the host back end runs.
+     * Evidence: tests/oracle/be CS02 lines 9 to 14 (a range, groups 1 and 2: the table
+     *   has the three entries end, group 1, group 2 at data 2330B), CS01 (a (1:9)
+     *   selector has entries for 0 too; lists and ranges of values share a label), GEN16
+     *   and CS07 (an enumeration: no limit, one entry per value).
+     * Limit - no table statement is made, so the ND-500 back end writes the compares
+     *   (correct code, not the real bytes - BUGS.md C12): a selector of two or four
+     *   bytes that is no enumeration (PLANC-500 G warns OUT OF RANGE for those and
+     *   compares the limit another way, probe CS05), a range with a negative bound, a
+     *   constant selector, a value outside the table. Nothing is made for the ND-100.
+     */
+    if (lw->res->opt.data_layout != 100 && sel->kind != IRX_CONST) {
+        const fe_type *st = n->kids[0]->type;
+        int32_t nvalues = 0, top = -1, lo, hi;
+        int ok = 1;
+        if (is_enum && st && st->kind == TY_ENUM) {
+            const fe_sym *f;
+            for (f = st->fields; f; f = f->next)
+                nvalues++;
+        } else if (!is_enum && st && st->kind == TY_INTEGER && st->has_range &&
+                   st->range_known && st->lo >= 0 && st->hi >= st->lo && st->hi <= 255 &&
+                   sel->size == 1)
+            nvalues = st->hi + 1;
+        for (i = 1; ok && i < n->nkids; i++) {
+            const fe_node *arm = n->kids[i];
+            if (arm->kind != N_INCASE)
+                continue;
+            for (k = 0; k + 1 < arm->nkids; k++) {
+                const fe_node *v = arm->kids[k];
+                if (v->kind == N_RANGE && v->nkids == 2 && const_int(v->kids[0], &lo) &&
+                    const_int(v->kids[1], &hi)) {
+                    if (lo < 0 || hi < lo || hi >= nvalues)
+                        ok = 0;
+                } else if (const_int(v, &lo)) {
+                    hi = lo;
+                    if (lo < 0 || lo >= nvalues)
+                        ok = 0;
+                } else
+                    ok = 0;
+                if (ok && hi > top)
+                    top = hi;
+            }
+        }
+        if (ok && nvalues > 0 && top >= 0) {
+            int32_t ntable = is_enum ? nvalues : top + 1, v;
+            int *table = fe_alloc(lw->res, (size_t)ntable * sizeof *table);
+            for (v = 0; v < ntable; v++)
+                table[v] = other;
+            for (i = 1; i < n->nkids; i++) {
+                const fe_node *arm = n->kids[i];
+                if (arm->kind != N_INCASE)
+                    continue;
+                for (k = 0; k + 1 < arm->nkids; k++) {
+                    const fe_node *vn = arm->kids[k];
+                    if (vn->kind == N_RANGE) {
+                        const_int(vn->kids[0], &lo);
+                        const_int(vn->kids[1], &hi);
+                    } else {
+                        const_int(vn, &lo);
+                        hi = lo;
+                    }
+                    for (v = lo; v <= hi; v++)
+                        if (table[v] == other)      /* the first group that names it */
+                            table[v] = arm_label[i];
+                }
+            }
+            case_stmt = emit(lw, IRS_CASE, n);
+            case_stmt->e = copy_expr(lw, sel);
+            case_stmt->e2 = is_enum ? NULL : new_const(lw, top);
+            case_stmt->label = other;
+            case_stmt->slot = (uint32_t)end;
+            case_stmt->table = table;
+            case_stmt->ntable = (int)ntable;
+        }
+    }
     for (i = 1; i < n->nkids; i++) {
         const fe_node *arm = n->kids[i];
         if (arm->kind != N_INCASE) {
             else_block = arm;
             continue;
         }
-        arm_label[i] = new_label(lw);
         for (k = 0; k + 1 < arm->nkids; k++) {
             const fe_node *v = arm->kids[k];
             int32_t lo, hi;
@@ -3366,7 +3503,12 @@ static void lower_case(lowerer *lw, const fe_node *n)
             }
         }
     }
-    emit_jump(lw, other, n);
+    {
+        ir_stmt *last = emit(lw, IRS_JUMP, n);
+        last->label = other;
+        if (case_stmt)
+            case_stmt->chain_end = last;    /* ir.h, IRS_CASE */
+    }
     for (i = 1; i < n->nkids; i++) {
         const fe_node *arm = n->kids[i];
         if (arm->kind != N_INCASE)
@@ -3379,6 +3521,54 @@ static void lower_case(lowerer *lw, const fe_node *n)
     if (else_block)
         lower_block(lw, else_block);
     emit_label(lw, end, n);
+}
+
+/*
+ * DOES NO WAY LEAD OUT OF THE END OF THIS STATEMENT?
+ *
+ * Rule: yes for RETURN and ERRETURN, and for a CASE that has an ELSE group when every
+ *   group - the ELSE group too - ends with a statement for which the answer is yes.
+ * Why: PLANC-500 G keeps a word "the code here cannot be reached" (0800 8E88): RETURN
+ *   sets it (0800E789, 0800F2C8), the CASE parser ANDs it over the ends of all groups
+ *   (080099AF-08009AA1), and ENDROUTINE writes no RET while it is set (080078A5). An IF
+ *   never leaves it set: its parser ANDs the word as it was in front of the IF into the
+ *   result (08009641-08009732), so behind "IF c THEN 1 RETURN ELSE 2 RETURN ENDIF" the
+ *   RET is written.
+ * Evidence: tests/oracle/be BE09 lines 20 to 32 - a CASE whose groups and ELSE group all
+ *   end with RETURN is the last statement: the object goes from the RET of "3 RETURN"
+ *   straight to the ENTS of the next routine (135B), where ours had one more RET.
+ * Limit: the real compiler's AND does NOT ask for an ELSE group - by its code a CASE
+ *   without ELSE whose groups all return also leaves the word set, although a value
+ *   without a group goes to the end of the CASE (not measured; if it is so, the real
+ *   program runs on into the next routine). Ours asks for the ELSE, so the RET is only
+ *   left out where no way reaches it. Loops (08009BC3-08009C5F) were not read: a loop as
+ *   the last statement keeps the RET.
+ */
+static int case_never_falls_out(const fe_node *st)
+{
+    uint32_t i;
+    int has_else = 0;
+    if (!st)
+        return 0;
+    if (st->kind == N_RETURN || st->kind == N_ERRETURN)
+        return 1;
+    if (st->kind != N_CASE)
+        return 0;
+    for (i = 1; i < st->nkids; i++) {
+        const fe_node *arm = st->kids[i], *b;
+        if (!arm)
+            return 0;
+        if (arm->kind == N_INCASE)
+            b = arm->nkids ? arm->kids[arm->nkids - 1] : NULL;
+        else {
+            b = arm;
+            has_else = 1;
+        }
+        if (!b || b->kind != N_BLOCK || !b->nkids ||
+            !case_never_falls_out(b->kids[b->nkids - 1]))
+            return 0;
+    }
+    return has_else;
 }
 
 /* The label of the routine being built that belongs to a LABEL data-element. */
@@ -3414,8 +3604,10 @@ static void lower_local(lowerer *lw, const fe_node *d)
 
     if (!y || y->kind == SY_LABEL)
         return;                                   /* LABEL : name - nothing to lay out */
-    if (packed_bits_refused(lw, d, y->type))             /* src/fe/packed.inc */
+    if (packed_is_bit_array(y->type)) {                  /* src/fe/packed.inc */
+        packed_local_bits(lw, d);
         return;
+    }
     if (y->kind != SY_VAR || !storage_of(lw, y->type, &size, &align) || y->count == 0 ||
         !decl_bounds(d, &dims) || dims.ndims != array_dims(y->type)) {
         refuse(lw, d, "this kind of data-element declared inside a routine");
@@ -4073,6 +4265,13 @@ static void lower_routine(lowerer *lw, rinfo *ri)
         lower_block(lw, r->kids[0]);
         lw->cx = NULL;
         {
+            /* ir.h, ir_routine.end_unreached */
+            const fe_node *body = r->kids[0];
+            const fe_node *last = body && body->kind == N_BLOCK && body->nkids
+                                  ? body->kids[body->nkids - 1] : NULL;
+            out->end_unreached = last && last->kind == N_CASE && case_never_falls_out(last);
+        }
+        {
             size_t l;
             for (l = 0; l < lw->nlabels; l++)
                 if (lw->labels[l].depth < 0 && !lw->failed)
@@ -4409,6 +4608,9 @@ static void lower_data(lowerer *lw, const fe_node *module)
                 int is_enum = 0;
                 if (init->kind != N_LIST || !set_shape(y->type, &bytes, &members, &is_enum) ||
                     bytes != v->size || !set_image(init, bytes * 8, image))
+                    refuse(lw, init, "this kind of start value");
+            } else if (packed_is_bit_array(y->type)) {       /* src/fe/packed.inc */
+                if (!packed_bits_init(init, image, v->size, v->count, v->lower))
                     refuse(lw, init, "this kind of start value");
             } else {
                 /* numbers and text only go into data-elements of the integer types,

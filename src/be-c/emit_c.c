@@ -1322,6 +1322,11 @@ static void gen_statement(cg *g, const ir_stmt *s)
                 store(g, s->e->size, direct_addr(g, s->e).s, "planc_w1");
         }
         return;
+    case IRS_CASE:
+        /* the CASE said a second way, as one jump through a table (src/ir/ir.h): the
+         * native program runs the compares and jumps that follow it, which pick the same
+         * group. Nothing is written for it. */
+        return;
     case IRS_FATAL:
         /* CALL handler,0B or CALL #FATA,0B; no IF K RET follows (CP 6.6, 6.7).
          * planc_fata prints "(HOST)" where the real #FATA prints an address: BUGS.md H2 */

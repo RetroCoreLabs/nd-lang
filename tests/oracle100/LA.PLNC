@@ -1,0 +1,38 @@
+MODULE la
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : a4, b4, c4, d4
+INTEGER4 : i4 := 123456
+PROGRAM : main
+INISTACK stack
+100000 =: a4
+5 =: b4
+a4 =: c4
+OUTPUT(1,'I10',c4)
+a4 + b4 =: c4
+OUTPUT(1,'I10',c4)
+a4 - b4 =: c4
+OUTPUT(1,'I10',c4)
+a4 + 1 =: c4
+OUTPUT(1,'I10',c4)
+a4 - 1 =: d4
+OUTPUT(1,'I10',d4)
+a4 + 70000 =: c4
+OUTPUT(1,'I10',c4)
+- a4 =: c4
+OUTPUT(1,'I10',c4)
+0 =: c4
+OUTPUT(1,'I10',c4)
+-1 =: c4
+OUTPUT(1,'I10',c4)
+i4 =: d4
+OUTPUT(1,'I10',d4)
+a4 + b4 - i4 =: d4
+OUTPUT(1,'I10',d4)
+b4 - (a4 + i4) =: d4
+OUTPUT(1,'I10',d4)
+(a4 + 1) - (b4 - 2) =: d4
+OUTPUT(1,'I10',d4)
+a4 + a4 =: d4
+OUTPUT(1,'I10',d4)
+ENDROUTINE
+ENDMODULE

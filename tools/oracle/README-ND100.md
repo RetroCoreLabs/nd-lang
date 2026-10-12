@@ -30,6 +30,14 @@ tools/oracle/planc100-oracle.sh --batch OUTROOT A.PLNC B.PLNC ...     # one boot
 tools/oracle/run-probes100.sh tests/oracle100/*.PLNC                  # golden files
 ```
 
+A program of several modules is ONE argument, its files joined with `+`, the module with
+the main program first: `MA1.PLNC+MA2.PLNC` (or `OMA1.BRF+OMA2.BRF`). Each file is
+compiled on its own, the linker loads them in that order and then the library; the
+program, the golden files and the output directory have the name of the first, and
+every module's `NAME.LIST`, `NAME.BRF` and `NAME.CODE` lie in that directory.
+`ORACLE_NO_LISTS=1` leaves out the map of defined entries and `NAME.CODE`: a load then
+takes about 2 s in place of 4 (the gate `e2e_nd100` runs that way).
+
 `run-probes100.sh` runs all its files in one boot and writes `NAME.diag` (the compiler's
 message lines up to the summary line) and `NAME.out` (program output, only if it compiled,
 loaded and ran) beside each probe. Ten probes take about a minute.
