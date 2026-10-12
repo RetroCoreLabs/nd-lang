@@ -621,9 +621,14 @@ typedef enum {
                         compares and jumps that pick the same group, and says the same
                         thing a second way: a back end either writes the table and goes
                         on behind `chain_end`, or leaves this statement out and runs the
-                        compares. Made for the ND-500 sizes only, and only for the
+                        compares. Made for the ND-500 sizes, and only for the
                         selectors PLANC-500 G was measured with (lower_case in
-                        src/fe/lower.c); the ND-100 back end never gets one.
+                        src/fe/lower.c), and for the ND-100 for a selector that is a
+                        place of one word, a range or an enumeration, with an ELSE group
+                        (PLANC-100 F, docs/be-nd100/case-patterns.md): there the table
+                        is as long as the TYPE says (e2 = its last index), not cut to
+                        the highest value used, and the ND-100 back end always writes
+                        the table and goes on behind `chain_end`.
                         e = the selector: a data-element or a word of the frame.
                         e2 = a constant, the highest value that has a group: the selector
                         is a number of one byte that is never negative, and a value

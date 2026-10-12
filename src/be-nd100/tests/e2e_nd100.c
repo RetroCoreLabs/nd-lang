@@ -350,8 +350,8 @@ static const char *const object_only[] = { "CHATLIB", "CHATARR", "CHATKT", "CHAT
  * the monitor program and the test program are the real object and program file and
  * stand in `must` (loaded, not started). The list keeps its place for the next one. */
 static const char *const open_object_only[] = { "CHAT", NULL };
-/* CHAT, the chat client (BUGS.md nd100 D42): compiles since round ten, 25968 words against
- * 25967 of the real object; five places differ and the test says which first. */
+/* CHAT, the chat client (BUGS.md nd100 D42): compiles since round ten, 25969 words against
+ * 25968 of the real object; five places differ and the test says which first. */
 /* Probes that run right and are not yet the real compiler's bytes, each with its
  * BUGS.md entry (open_cause below). */
 static const char *const open_d1[] = {
@@ -372,7 +372,7 @@ static const char *open_cause(const char *name)
     return "D1";
 }
 /* room for this many probes in the tables of main() */
-#define MAX_PROBES 256
+#define MAX_PROBES 512
 
 static int run(const char *fmt, const char *a, const char *b, const char *c, const char *d)
 {

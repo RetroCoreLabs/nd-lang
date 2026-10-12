@@ -1,7 +1,7 @@
 # new-planc - plan
 
 **Next:** ND-500 back end takes phase 2 todo 1 (FOR over a list, then the old-code fence); the ND-100 worker goes on with
-phase 4 todo 1; the owner answers Q1 and Q2.
+phase 4 todo 1 (the five places of `CHAT`, D42); the owner answers Q1 and Q2.
 
 This file holds outstanding work only. Finished items are deleted, never ticked. Detail lives in `BUGS.md` (defects, by
 number) and in the documents each todo names. The first plan (2026-10-11), the design records and the long measurements
@@ -32,8 +32,8 @@ the same day (`e2e_nd100`, `planc_unit_tests`, `brf_unit`).
 | Corpus programs PLANC-500 G compiles (13) | 9 are the real objects (`CHATSV` `CHATLIB` `CHATARR` `CHATCTST` `CHATKT` `CHATTST` `CHATVT` `KEYPROB` `SPLITA`); 4 differ only in written differences (`CHAT` 16 places, `CHATMON` 2, `CHATUI` 4, `TESTUI` 1) | `bytes_nd500` |
 | ndlink fed the real objects | the real file, every byte: 204 + 1 probes, 48 links, 3 domains made on real SINTRAN but for the LINKLOCK; chat client and server whole | `ndlink_oracle` (74 unit cases in `ndlink_unit`), `ndlink_chat` 2 of 2 |
 | Tools and host runtime | 49 cases (lint, language server); 160 + 72 checks (runtime, ndmonlib binding) | `tools_unit`, `host_unit`, `host_unit_mon` |
-| ND-100 gate | Passed (about 12 minutes): 126 of 126 loaded and run probes are the real object and `:PROG`, 0 failed; 118 designed probes the real object, 3 written differences open (`RC03` D12, `KGJ` D25, `ELA` D26); 4 chat sources compared as objects. With `E2E100_LOAD_ALL` 244 of 247 probes the real files, 3 open, 0 failed | `e2e_nd100`; `BUGS.md` D23, D36, D37, D38 |
-| Chat sources the real object, ND-100 | 9 of 12 (`CHATLIB` `CHATARR` `CHATKT` `CHATVT` `CHATSV` `CHATMON` `CHATTST` `CHATUI` `KEYPROB`); five of them are loaded by the real BRF-LINKER from our objects and give the real `:PROG` (header and every word); `CHAT` and `CHATCTST` are refused (arrays declared in a routine, D13); `CHATXMS` is a fragment | `e2e_nd100`, a sweep of every golden object (4 s), `BUGS.md` D23 |
+| ND-100 gate | Round ten, measured with `E2E100_LOAD_ALL` (about 20 minutes): 284 probes are the real object and `:PROG` (166 of the plain gate, which also run on the machine, and 118 designed probes loaded), 0 failed; 3 written differences open (`RC03` D12, `KGJ` D25, `ELA` D26) and `CHAT` open (D42). 40 new probes on the gate (arrays in a routine, CASE, the 127/128-word distance, named constants) | `e2e_nd100`; `BUGS.md` D13, D38, D41, D42 |
+| Chat sources the real object, ND-100 | 10 of 12 (`CHATLIB` `CHATARR` `CHATKT` `CHATVT` `CHATSV` `CHATMON` `CHATTST` `CHATUI` `KEYPROB` `CHATCTST`); five of them are loaded by the real BRF-LINKER from our objects and give the real `:PROG`; `CHAT` compiles and five places differ (25 969 words against 25 968, D42); `CHATXMS` is a fragment | `e2e_nd100` (`object_only`, `open_object_only`), `BUGS.md` D42 |
 | Host gate | NOT run today. Same programs as `e2e_nd500` plus 7 host probes; 512 seconds when last timed (H5) | `e2e_host` |
 | Chat sources, ND-500 / host | ND-500: server and 8 others the real object, client 16 stated places; host: all four main sources go through `plancc --emit c`, nothing linked or run | `docs/chat/status.md` sections 9 and 10, 2026-10-12, not measured today |
 
@@ -60,7 +60,7 @@ the same day (`e2e_nd100`, `planc_unit_tests`, `brf_unit`).
 - **Q6 - REF, DRF, LRF with a numeric field of 1 to 3 bytes (N19).** Follow the manual (as now) or ND Linker B01, which
   does not add the number. `tests/ndlink/order/N4B.NRF`.
 - **Q7 - The fixed `nd100-as`.** Review, commit, install (`docs/be-nd100/nd100-as-changes.md`). Until then the ND-100
-  back end keeps the underscore rule, the start-address stab and two words as data (D5, D6). Blocks: phase 4 todo 8.
+  back end keeps the underscore rule, the start-address stab and two words as data (D5, D6). Blocks: phase 4 todo 7.
 - **Q8 - The word of `banc`.** Its table entry equals `band`; the manual says 177000B. Not changed.
 - **Q9 - The ND-500 side after a boot of `ND-PLANC.IMG`.** User SYSTEM must give `START-SWAPPER` first. Leave it manual,
   add a start-up job, or change the access bits of `CONTROL-STORE:DATA` and `SWAP-FILE:DATA` (`docs/image/contents.md`
@@ -198,50 +198,52 @@ and every open N entry measured or named.
 
 ### 4. ND-100 back end
 
-Purpose: same bytes for the ND-100 and the chat client and server. Status: **in progress**. Round nine (2026-10-13)
-made the chat server, the monitor program, the test program, the user interface and the key probe the real object and
-program file (nine of the twelve chat sources are the real object; `CHATSV` also the whole `:PROG`, md5 041d50be...): a
-call's word is placed by the written distance, two jumps share a word, a named constant has one word and is
-remembered in T, AND/OR/XOR on 32-bit values, an empty text as an argument, a call as the left operand of a relation
-(`BUGS.md` D36, D37, D38; `docs/be-nd100/byte-rules.md` section 5); 10 new probes (8 on the gate; `LA1` and `LA2` are measured only). `brfdump` prints a whole big object now.
-Gate `e2e_nd100` passed (126 of 126; with `E2E100_LOAD_ALL` 244 of 247, 3 written differences open). Exit gate:
-`e2e_nd100` with every chat source on a list as the real object and the `:PROG` of client and server equal to the real
-ones. Todos in the order to take them; detail in `BUGS.md` D1 to D38 and `docs/be-nd100/`.
+Purpose: same bytes for the ND-100 and the chat client and server. Status: **in progress**. Round ten (2026-10-12):
+arrays and BYTES declared in a routine or in the main program are built (D13 closed; one frame word each, the elements
+behind the waiting words, and the ORDER of the elements is a hash of the name: `data-patterns.md` 2.15), CASE is one
+jump through a table (D41, `case-patterns.md`), `a + v` with v in X is `RADD SX DA`, `x - k` with the named constant k
+in T is `RSUB ST DA`; the points of D38 were measured and are the real object (a call exactly 127 and 128 words from its
+word in both counts, named constants at an index, as a start value and as a monitor call operand, 32-bit AND with the
+constant on the left). `CHATCTST` is the real object; `CHAT` compiles for the first time and five places differ (D42).
+Round nine (2026-10-13) made the chat server, the monitor program, the test program, the user interface and the key
+probe the real object and program file (`CHATSV` also the whole `:PROG`, md5 041d50be...). Exit gate: `e2e_nd100` with
+every chat source on a list as the real object and the `:PROG` of client and server equal to the real ones. Todos in
+the order to take them; detail in `BUGS.md` D1 to D42 and `docs/be-nd100/`.
 
-1. [front end, back end] Arrays and BYTES declared in a routine or in the main program (D13; the frame is measured in
-   probes `DA5`, `LA1` and `LA2`, `data-patterns.md` 2.6): `CHAT` (`BYTES : scratch(0:3)` in `putNum`) and `CHATCTST`
-   (BYTES of the main program as arguments). One frame word per array, the elements behind `max_frame` with an `AAA` the
-   assembler has to fill, the array as an argument from the pointer word. Then compile `CHAT` and take whatever stands
-   behind the first refusal; it was never compiled further.
-2. [back end, machine] Load the client from OUR objects with the real BRF-LINKER as `CHATCC:MODE` does (a gate probe
+1. [back end] The five places where `CHAT` differs from the real object (`BUGS.md` D42): one word of a list too many
+   after the first CASE, a call and a word element in a relation (`COPY SA DT`), two `RADD SX DA` that are `ADD ,B`, a
+   `COPY SA DX ; AAX -1 ; STX` against `COPY SA DX ; LDX ,B`. Each needs a probe on PLANC-100 F first (the real code is in
+   D42 with its addresses; `lst.py` of the work folder lays the two objects side by side). Then D39 (the step of a FOR
+   behind a store through an array's pointer word), which is probably in the same family.
+2. [back end, machine] When `CHAT` is the real object: load the client from OUR objects with the real BRF-LINKER as
+   `CHATCC:MODE` does (a gate probe
    `"CHAT+CHATARR+CHATLIB%XMP-100-1-B02,INTRF1B,VTMR,VTMDATA,VTMARR,MON-CALL-1B-A00%norun"`; the server, monitor,
    test and user interface programs are on the `must` list that way) and compare with `CHAT.PROG` (md5 5819a6d0...,
-   compared as header and words up to the upper address, as the gate does). Then RUN server and client on the ND-100
-   (nothing of the chat has run there).
-3. [back end, front end] What is measured and not built: D13 (BYTES with an odd or negative lowest index), D15 (arrays of
+   compared as header and words up to the upper address, as the gate does); then `CHATCTST` the same with its libraries
+   (its real program file is not kept). Then RUN server and client on the ND-100 (nothing of the chat has run there:
+   the nd100x lane and the ND-PLANC image exist, `docs/chat/status.md` 11b says what was not done).
+3. [back end, front end] What is measured and not built: D13 (BYTES with a negative lowest index, arrays of 32-bit
+   elements and records in a routine), D40 (OUTPUT of a part of BYTES with a variable index, probe `LA1`), D41 (CASE
+   without ELSE, a selector that is worked out or constant, an enumeration data-element of the module), D15 (arrays of
    records, arrays and BYTES inside a record, `IND(p).component` needs two probes first, D16), D17 and D18 and D19 (front
    end), D2 (a routine inside a routine, STANDARD, INISTACK in a routine, a routine after the main program, routine
    pointers, values over one word), D20 (NOT, shifts, ABS, `**` on 32-bit values; a 32-bit FOR variable; a WRITE parameter
    that is an element), D31 (ON OVERFLOW, ON ASSERTFALSE; RETURN and ERRETURN in a handler, probe `HN6`), D32 (a value
-   that waits inside a handler), D33, D34, D35, D38 (what the chat programs needed and only they measured: named
-   constants at an index, a start value and a monitor call operand; 32-bit AND with a constant on the left; a call as the
-   left operand with another operator).
-4. [back end, probes] The two counts of a distance (`byte-rules.md` 5.1) were measured with calls only. A probe that puts a
-   call exactly 127 and 128 words in front of its word in the written and in the first count, and the same for the
-   address of a data-element, would close D38's last point.
-5. [back end, owner decision] Packing: A21 leftovers (a row of bits in a routine, a bit as an AND/OR operand, an element
+   that waits inside a handler), D33, D34, D35, D38 (a call as the left operand with another operator; the 127/128-word
+   distance for the address of a data-element, not only for a call).
+4. [back end, owner decision] Packing: A21 leftovers (a row of bits in a routine, a bit as an AND/OR operand, an element
    stored with an index through X, and the unmeasured list), A20 (Q4), A19 (Q3; the sign-bit rule can be switched on for
    the ND-100 layout, measured in `PKN4`).
-6. [back end] Measure on PLANC-100 F and add to the ND-100 row of `src/fe/layout.inc`: sets, array pointers,
+5. [back end] Measure on PLANC-100 F and add to the ND-100 row of `src/fe/layout.inc`: sets, array pointers,
    `RECORD PACKED`, arrays of REAL (REAL is refused on every target, B3). D30 (the constant 0 beside a value of one or
    two bytes: run `NW03`), D4 (size-dependent type rules), D9 (two list corners), D3 (the eight zero words). D29 is
    measured and closed.
-7. [front end] The jump the front end still writes at the end of an IF without ELSE and of a FOR without EXITWHILE
+6. [front end] The jump the front end still writes at the end of an IF without ELSE and of a FOR without EXITWHILE
    (`slot = 1`): remove it from `lower.c` (D7).
-8. [assembler, owner decision] After Q7: drop the underscore rule, the start-address stab and the two data words (D5,
+7. [assembler, owner decision] After Q7: drop the underscore rule, the start-address stab and the two data words (D5,
    D6; `design.md` 9).
-9. [back end] Two-bank code; `$*` (todo 9 of phase 1); PLANC-100 I01 as a second sample (it is on the image).
-10. [kept as they are] `D12`, `D25`, `D26`: written differences open for good (probes `RC03`, `KGJ`, `ELA`); D32 the
+8. [back end] Two-bank code; `$*` (todo 9 of phase 1); PLANC-100 I01 as a second sample (it is on the image).
+9. [kept as they are] `D12`, `D25`, `D26`: written differences open for good (probes `RC03`, `KGJ`, `ELA`); D32 the
     same if it is ever built. Nothing to do.
 
 ### 5. Host back end, `libplanc` and ndmonlib

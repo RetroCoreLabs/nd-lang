@@ -2228,7 +2228,7 @@ wrote a chain of compares for a CASE: correct code, never the real bytes; no pro
 ### D42 - CHAT, the chat client: compiles, five places differ
 
 Round ten (2026-10-12): `plancc --target 100` compiles CHAT (it stopped at line 3150 on the
-array declared in `putNum`), 25968 words against the real 25967 (octal 62561 / 62560). The
+array declared in `putNum`), 25969 words against the real 25968 (octal 62561 and 62560). The
 differences, in the order of the object (`lst.py` of the work folder lays them side by side):
 1. after the first CASE (`showStatus`, source line 1250): ours has one more word of a list,
    the address of the ENDCASE label (`Ll61`) as a third word of a list, where the real object
@@ -2244,7 +2244,7 @@ differences, in the order of the object (`lst.py` of the work folder lays them s
 4. 44241: ours writes `COPY SA DX ; AAX -1 ; STX ,B w` and the real object `COPY SA DX` and
    then `LDX ,B` of a word (word 44243 is 054610). The cause was not found.
 5. the list words after the places above move by one.
-Everything else of the 25 968 words is the real object, the two CASE tables, the arrays and
+Everything else of the 25 968 words of the real object is the real object, the two CASE tables, the arrays and
 `putNum` among them (the side-by-side list shows five blocks; the word counts above are
 octal in the tool, decimal here). Held by
 `e2e_nd100` as `open_object_only` (it prints the first difference and FAILS when CHAT starts
