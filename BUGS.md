@@ -2278,3 +2278,15 @@ Closed: FOR over a list, the list operators, NEW and DISPOSE, `BE18`, `USE06` (s
 `tests/bytes/OPEN`). Calls of STANDARD routines and MONITOR_CALL with a parameter of a form `std_arg_plain` does not
 take, a NEW whose size has a call in it and a call through a routine pointer that needs code are still written by the
 old code.
+
+### C12, C10 and C8, round twelve (2026-10-12)
+
+Closed: `BE20` (five causes: array pointer stores, NEW count in W1, registers after `ap =: ap2`, the saved index of
+`IND(q)(MININDEX(IND(q),1))`), `BE29` (MONITOR_CALL array words are never given back), `BE14`, and the new probes
+`AP04`, `AP05`, `TX01`, `TX02`, `TX03` (`docs/be-nd500/byte-differences.md` section 18). `PKR05` is now only its
+written difference A18, held to three exact places. **Still open:** `BE11` (only `++` on a packed component, A2),
+`BE21`, `BE22`, `SC03` (sets, not started), `PKR06` (index first, then the register of the read), `PKU07`, `GEN22`,
+`PL01` (written differences not yet held to places), `:=:` on a component of some bits, and the pieces the old code
+still writes: a STANDARD or MONITOR_CALL parameter that `std_arg_plain` does not take, a NEW whose size has a call,
+a call through a pointer that needs code, a part of an array with a call in a bound. The old-code fence itself is
+NOT removed: those pieces still need it.

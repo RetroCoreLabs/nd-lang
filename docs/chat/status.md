@@ -644,11 +644,59 @@ Measured with `plancc --target 100`, nd100-as, `aout2brf`, compared as loaded im
 What was needed for `CHAT`, each measured on PLANC-100 F first: arrays and BYTES declared in a
 routine or in the main program (D13), CASE as a jump through a table (D41), `RADD SX DA` for
 `a + v` with v in X, `RSUB ST DA` for `x - k` with the named constant k in T (loaded by a
-SAT). Nothing was loaded from OUR objects with the real BRF-LINKER for `CHAT`, because its
-object is not the real one yet; the real chain loads it (section 11a). Nothing of the chat
-was run on the ND-100 or on SINTRAN from ours, either: that needs the loaded programs, and a
-machine to start them on (the ND-PLANC image and the nd100x lane exist; nothing of the
-chat was started on them in this round).
+SAT). In round ten nothing was loaded from OUR objects with the real BRF-LINKER for `CHAT`,
+because its object was not the real one yet, and nothing of the chat was run on the ND-100;
+both were done in round eleven (section 11c).
+
+## 11c. The ND-100, round eleven (2026-10-12): `CHAT` is the real object, loaded, and run
+
+All numbers are measured in this round: the object from `plancc --target 100`, `nd100-as` and
+`aout2brf`; the loads from the gate `e2e_nd100` (the real BRF-LINKER on a copy of the oracle's
+pack); the runs from `nd100x` booting a COPY of `ND-PLANC.IMG` (`tools/oracle/chat100-run`).
+
+**Compile and load.**
+
+| | ours | the real chain |
+|---|---|---|
+| `CHAT` object | 25 968 words, every word the real one | the object in `tests/nd100-golden` |
+| `CHAT:PROG`, loaded by the real BRF-LINKER from `CHAT`, `CHATARR`, `CHATLIB` with `XMP-100-1-B02`, `INTRF1B`, `VTMR`, `VTMDATA`, `VTMARR`, `MON-CALL-1B-A00` | 108 544 bytes, md5 5819a6d0c7660d626397139fd9d754ba | the same file, byte for byte |
+| `CHATSV:PROG` | 51 200 bytes, md5 041d50be7f2e72b3fa5520e674c35abb | the same |
+| `CHATCTST` loaded with `CHAT`, `CHATARR`, `CHATLIB` and the same libraries | 114 688 bytes, md5 5e09f69bd35526e938faf05c3e981bfe | the same (the real file was made by the real linker from the real objects; no build file of the NDInsight repository loads this test program) |
+
+The loads are probes of the gate (`CHAT+CHATARR+CHATLIB%...%norun`,
+`CHATCTST+CHAT+CHATARR+CHATLIB%...%norun`); `tests/nd100-golden/CHATCTST.PROG` is new. Six
+sources are loaded this way now (the chat server, the monitor program, the test program, the user
+interface, the key probe, the client) and the test program of the cache.
+
+**Run on real SINTRAN.** `nd100x` 1.0.22 booting a copy of `ND-PLANC.IMG`, a telnet port of
+my own, the console on `--pipe`. After the boot, as SYSTEM: `SINTRAN-SERVICE-PROGRAM`,
+`START-XMSG` (`XROUT: XMSG version M00 (88.03.25) started`), `EXIT`, `SET-AVAILABLE`. No
+swapper: these are ND-100 programs. The program files were put on user SYSTEM with `ndtool` as
+`RCHAT`, `OCHAT`, `RCHATSV`, `OCHATSV` (R: the real chain, O: ours). The server on the telnet
+terminal (`@RCHATSV`), the client on the console (`@RCHAT`), the script of section 5.5:
+`hello world`, `/who`, a key, `/list`, a key, `/nick ANNA`, `second line`, `/topic the topic`,
+`/exit`.
+
+- The server prints `CHATSV: room open, port      4 command      5 trunk      6` and keeps running;
+  ESC stops it with `USER BREAK AT   53210B`, for the real file and ours alike.
+- The client asks `What is your terminal type?` the first time on the terminal (14 types
+  listed), answered `6`; then `joining (LOBBY) as SYSTEM`, the frame, ` NDCHAT 2.1 `,
+  `SYSTEM@D100`, `[1 LOBBY]`, `hello world` shown as `SYSTEM hello world`, the panels `who is here /
+  SYSTEM` and `rooms / LOBBY(1)`, `SYSTEM is now ANNA`, `ANNA second line`, `topic: the topic`,
+  `/exit` and SINTRAN's `@` again. The same words as the ND-500 pair of section 5.5.
+- Four pairs in one boot: real server and real client (RR), ours and ours (OO), real server
+  and our client (RO), our server and the real client (OR). Decoded console text of RR against
+  each of the others, clock times made equal: as sets of lines 32 and 32 lines in RR, OO and OR
+  (RO has 34); the lines that only one side has are the terminal's start-up sequence (printed
+  once, in the first run) and a partly echoed `/` or `/topic the` that a redraw showed once
+  more. The two files of each pair are byte for byte the same, so the equal text is no proof of
+  the compiler: it is the proof that the ND-100 pair runs, and that our chain's files are the
+  files.
+
+**Not done.** More than one client; a client from another machine (no link configured);
+a long run; the chat on a real ND-100 or ND-5000. The ND-100 programs run as foreground programs
+at a terminal; how the authors start the server in the background was not looked into (same as
+section 5.6 for the ND-500).
 
 ## 11. Where the files of this measurement are
 

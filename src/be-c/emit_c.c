@@ -749,6 +749,26 @@ static txt gen(cg *g, const ir_expr *e)
          * call (emit.c). */
         txt target = mk("0u"), source;
         int target_first = e->b->kind == IRX_AT && !is_operand(e->b->a, 4);
+        if (e->a->kind == IRX_CONST || e->a->kind == IRX_ADDR_ARR) {
+            /* "NIL =: ap" (BY BMOVE 0B,ap,14B) and "ADDR array =: ap" with lowest index 0
+             * (the pooled descriptor): the three words are written (ND-500 round twelve,
+             * probes BE20, AP04) */
+            if (e->b->kind == IRX_VAR || (e->b->kind == IRX_DESC && e->b->var))
+                target = var_addr(g, e->b->var, e->b->value);
+            else if (e->b->kind == IRX_AT) {
+                target = operand(g, e->b->a, 4);
+                target = mk("(%s + 0x%lxu)", target.s, (unsigned long)(uint32_t)e->b->value);
+            } else
+                target = mk("(B + 0x%lxu)", (unsigned long)(uint32_t)e->b->value);
+            if (e->a->kind == IRX_CONST) {
+                int w;
+                for (w = 0; w < 3; w++)
+                    out(g, "    planc_st4(%s + %du, 0x%lxu);\n", target.s, 4 * w,
+                        (unsigned long)(uint32_t)e->a->value);
+            } else
+                gen_descriptor(g, e->a, target.s);
+            return mk("planc_w1");
+        }
         if (target_first)
             target = gen(g, e->b->a);
         if (e->a->kind == IRX_AT) {

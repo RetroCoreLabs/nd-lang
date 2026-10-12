@@ -2063,3 +2063,42 @@ What was built, and where the real listing says so:
   changes of `lower.c` and `ir.h` reach the host C back end). The ND-100 gate (`e2e_nd100`) was NOT run: an ND-100
   worker is in the tree; the front end changes (`next->shape`, `desc_word_r`, the NEW lowering, `from_using`,
   `IRH_NEW_DESC`) are meant for the ND-500 layout and were not checked against it.
+
+## 18. Round twelve: array pointers, MONITOR_CALL frames, WRITE places, fills, packed components
+
+2026-10-12. Became the real object: `be/BE20`, `be/BE29`, `be/BE14`, and the new probes `AP04`, `AP05`,
+`TX01`, `TX02`, `TX03` (all with their packed real domain). Rules read from the listings:
+
+1. **NIL into an array pointer** is ONE `BY BMOVE 0B,ap,14B` (source the constant 0, both sides named, no
+   register given out).
+2. **`ADDR array =: ap`** (AP04): lowest index 0 (`ib(0:3)`, `ba(0:3)`, `j1(0:9)`, `j5(0:0)`) is
+   `R := address of ap; BY BMOVE pooled-descriptor,R.0B,14B` (the same pooled descriptor an array argument gets);
+   any other lowest index is the three stores through R. No W register is given out by the block move. After
+   the three stores R is not kept as "address of ap" (`forget_r`, `ir.h`).
+3. **`ap =: ap2`** (two module array pointers) gives out no register and stamps none (before: the old code
+   wiped every stamp, and the next read took W1 where the real compiler takes W2, with W3 for the index).
+4. **NEW of an array with constant bounds**: `W1 := count; W1 * size` is written in W1 itself, not folded and
+   not in the register the stamps would give.
+5. **MININDEX / MAXINDEX through `IND(q)` of a frame descriptor** is read as a part result like the one of an
+   array parameter (shape 2); `a(MININDEX(a,1)) RETURN` then saves the index in a word of the frame and loads
+   it again (`W1 := B.30B; W1 =: B.44B; W1 := B.44B; W1 := IND(B.24B)(W1)`), because RETURN loads into W1.
+6. **MONITOR_CALL arrays** (BE29): the three words of each array are NEW words of the frame at every array and
+   are never given back in the routine (marked 3); single words are given back as before.
+7. **A fill with a constant** (TX03): a value outside -128..255 is cut to its low 8 bits when compiled (300 is
+   54B, 65535 is 377B, -200 is 70B, -129 is 177B); -128..255 stays as written (-1B, 250). -128 itself not measured.
+8. **A WRITE / READ WRITE parameter that is an element or a component** (TX02): after the call
+   `W2 := index; R := B.10B; W MOVE R.30B,ia(W2)` (an element); a component or `IND(ip)` goes through a
+   register (`W2 := R.30B; R := r1; W2 =: R.4B`). Built as an ordinary store whose source is the slot.
+9. **Whole-byte components of a RECORD PACKED** (BE14, BE11, PKR05; `in_packed_rec`): a read that converts
+   loads the component first into a register and converts from it (the register of the result is given out
+   first); a store of a byte or halfword goes `BY2 := 1B; ...; BY2 =: R.0B`, also for the constants 0 and 1
+   (no STZ / SET1, also not for a word: PKR05 line 49). A word component is still moved. A halfword at an ODD
+   place of the frame is read the same way even in a record that is not packed (BE11 line 39).
+
+### 18.6 What was asked and not done in round twelve
+
+Not started or not closed, each stays in `PLAN.md` phase 2 and `BUGS.md`: sets (`BE21`, `BE22`, `SC03`),
+`BE11` (what is left is `++ qr.q1`, the GETBF / PUTBF form of PKU01), `PKR06`, `PKU07`, `GEN22`, `PL01`,
+`:=:` on a component of some bits, OUTPUT of frame BYTES (TX01 was already the real object), the STANDARD /
+MONITOR_CALL parameters that `std_arg_plain` does not take, NEW with a call in its size, calls through a pointer
+that need code, and the removal of the old-code fence (it still writes those).

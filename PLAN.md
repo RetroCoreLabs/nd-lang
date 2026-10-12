@@ -1,6 +1,6 @@
 # new-planc - plan
 
-**Next:** ND-500 back end takes phase 2 todo 1 (`BE20`) and the rest of the old-code fence (todo 3), then todo 2 (sets); the ND-100 worker goes on with
+**Next:** ND-500 back end takes phase 2 todo 1 (sets) and the rest of the old-code fence (todo 2); the ND-100 worker goes on with
 phase 4 todo 1 (the five places of `CHAT`, D42); the owner answers Q1 and Q2.
 
 This file holds outstanding work only. Finished items are deleted, never ticked. Detail lives in `BUGS.md` (defects, by
@@ -24,11 +24,11 @@ the same day (`e2e_nd100`, `planc_unit_tests`, `brf_unit`).
 
 | What | Number | Gate (measured unless it says otherwise) |
 |---|---|---|
-| Unit suite | 162 of 162 cases (own build, Debug with sanitizers, round eleven); `brf_unit` not run by the ND-500 worker | `planc_unit_tests` |
-| Message texts of the real compiler, word for word | 495 of 536 probes; 41 open (B1 11, B2 28, B5 2) | `planc_unit_tests`, case "message texts"; `tests/oracle/TEXT-OPEN` |
-| ND-500 object bytes | 207 of 235 probes are the real object; 28 open: 16 are written differences held to exact places, 12 are not (measured 2026-10-12, round eleven) | `bytes_nd500`; every label where the jump pass counts it: 235 of 235 (`bytes_nd500_lengths`) |
+| Unit suite | 162 of 162 cases (own build, Debug with sanitizers, round twelve); `brf_unit` not run by the ND-500 worker | `planc_unit_tests` |
+| Message texts of the real compiler, word for word | 500 of 541 probes; 41 open (B1 11, B2 28, B5 2) | `planc_unit_tests`, case "message texts"; `tests/oracle/TEXT-OPEN` |
+| ND-500 object bytes | 215 of 240 probes are the real object; 25 open: 17 are written differences held to exact places, 8 are not (measured 2026-10-12, round twelve) | `bytes_nd500`; every label where the jump pass counts it: 240 of 240 (`bytes_nd500_lengths`) |
 | ND-500 whole domain file from our chain | 216 are the real file; 1 held to its 16 places (the chat client); 1 refused (`PKA01`, A2) | `domains_nd500` |
-| ND-500 programs run | 208 of 208 print what the real build prints | `e2e_nd500` |
+| ND-500 programs run | e2e_nd500 passed (not skipped), 213 programs; host `e2e_host` passed print what the real build prints | `e2e_nd500` |
 | Corpus programs PLANC-500 G compiles (13) | 9 are the real objects (`CHATSV` `CHATLIB` `CHATARR` `CHATCTST` `CHATKT` `CHATTST` `CHATVT` `KEYPROB` `SPLITA`); 4 differ only in written differences (`CHAT` 16 places, `CHATMON` 2, `CHATUI` 4, `TESTUI` 1) | `bytes_nd500` |
 | ndlink fed the real objects | the real file, every byte: 204 + 1 probes, 54 links, 3 domains made on real SINTRAN but for the LINKLOCK; chat client and server whole | `ndlink_oracle` (74 unit cases in `ndlink_unit`), `ndlink_chat` 2 of 2 |
 | Tools and host runtime | 49 cases (lint, language server); 160 + 72 checks (runtime, ndmonlib binding) | `tools_unit`, `host_unit`, `host_unit_mon` |
@@ -164,42 +164,38 @@ exit gate of each step). They replace todos 12 and 13 in part; do 12 and 13 firs
 
 ### 2. ND-500 back end: same bytes
 
-Purpose: the object and the `:DOM` of every program are the real ones. Status: in progress (ten rounds done, the next
-worker starts round eleven). Exit gate: `bytes_nd500` 235 of 235 match or the open ones are written differences held to
+Purpose: the object and the `:DOM` of every program are the real ones. Status: in progress (twelve rounds done, the next
+worker starts round thirteen). Exit gate: `bytes_nd500` 235 of 235 match or the open ones are written differences held to
 exact places and named in `BUGS.md`; `domains_nd500` the same; the fence of the old code paths is gone.
 
-1. [back end] `BE20`, what is left (see its line of `tests/bytes/OPEN`): the index of `IND(q)(MININDEX(IND(q),1))` goes
-   through a word of the frame, the registers of an element of an array pointer as a parameter, the count of NEW in W1,
-   `NIL =: ap` as one `BY BMOVE 0B,ap,14B`, the 12 bytes of the data area. `BUGS.md` C12.
-2. [back end, front end] The set operators of more than one word and a set membership stored as a value (`BE21`, `BE22`:
+1. [back end, front end] The set operators of more than one word and a set membership stored as a value (`BE21`, `BE22`:
    the front end must say which words of the frame they make, `note_hidden` in `src/fe/lower.c`) and the 32 against 40
    bytes of a set of more than 256 members (`SC03`, C13 e).
-3. [back end] Take what still goes through the old code into the register memory (done in round eleven: list operators
-   and FOR over a list, NEW, DISPOSE, calls of STANDARD routines, MONITOR_CALL, calls through a routine pointer that is a
-   data-element, `ADDR routine`): sets over one word, OUTPUT whose text is BYTES of the frame, a WRITE parameter that is
-   not a data-element, a part of an array with a call in a bound, an array pointer stored into another, a fill with a
-   constant outside 0 to 255, `:=:` on a component of some bits, the addresses `addr_known` does not name, a STANDARD
-   or MONITOR_CALL parameter of another form than `std_arg_plain` takes, a call through a pointer that needs code, a NEW
-   whose size has a call in it, `BE29`: the descriptor words of MONITOR_CALL are never used again by the real compiler
-   (frame 68B against 44B) (`docs/be-nd500/byte-differences.md` 17.6).
-4. [back end] Then delete the fence that forgets everything and the old functions (`push_temp` in
-   `src/be-nd500/emit.c`). Not started; todo 3 comes first.
-5. [front end, back end] Records, the rest (C10): a whole-byte component of a RECORD PACKED goes through a register
-   (`BE11`, `BE14`, the open part of `PKR05`) - the intermediate form must say PACKED; `PKR06` (the register of a
+2. [back end] Take what still goes through the old code into the register memory (rounds eleven and twelve did: list
+   operators, FOR over a list, NEW, DISPOSE, STANDARD calls, MONITOR_CALL, pointer calls through a data-element,
+   `ADDR routine`, array pointer stores, fills outside 0 to 255, WRITE parameters that are elements or components).
+   Left, each with a probe first: sets over one word, a part of an array with a call in a bound, `:=:` on a component of
+   some bits, the addresses `addr_known` does not name, a STANDARD or MONITOR_CALL parameter of another form than
+   `std_arg_plain` takes, a call through a pointer that needs code, a NEW whose size has a call in it
+   (`docs/be-nd500/byte-differences.md` 18.6).
+3. [back end] Then delete the fence that forgets everything and the old functions (`push_temp` in
+   `src/be-nd500/emit.c`). Not started; todo 2 comes first.
+4. [front end, back end] Records, the rest (C10; the whole-byte component of a RECORD PACKED is built in round twelve):
+   `BE11` (what is left is `++ qr.q1`, the GETBF form of PKU01), `PKR06` (the register of a
    `GETBF` of an element of an array of records is given out behind the index).
-6. [back end] `GEN22`: state its one written difference (a store through a pointer forgets nothing) as exact places;
+5. [back end] `GEN22`: state its one written difference (a store through a pointer forgets nothing) as exact places;
    `PL01`: the same for `W2 LADDR q`; `PKU07`: an enumeration compare with the register.
-7. [back end] Packed uses still refused (A2, A18): `++`, `--`, `:=:` on a component of some bits, a component as WRITE
+6. [back end] Packed uses still refused (A2, A18): `++`, `--`, `:=:` on a component of some bits, a component as WRITE
    parameter and FOR variable (`PKU01`, `PKU02`, `PKU04`, `PKU05`: measured, not built); a row of bits inside a record
    and with two dimensions (`PKU10`, `PKU11`: measured, not built); a data-element declared `= other` over a row of bits
    (`PKA01`; no entry of its own yet, the lowering gives it no bounds); a row of bits declared in a routine (not
    measured); a component of some bits in `MONITOR_CALL` (not measured); an equivalence of some bits (not measured).
-8. [back end] Measure, then build or refuse: the four "not verified" items of `docs/be-nd500/byte-differences.md` 16.6;
+7. [back end] Measure, then build or refuse: the four "not verified" items of `docs/be-nd500/byte-differences.md` 16.6;
    a jump over more than 32767 bytes (C7); the index of a two-dimensional array with one constant index (C11); the
    limits of the back end that stop the compile (`abort()` in `src/be-nd500/packed.inc`, text not given back, C14).
-9. [back end, owner decision] The four corpus programs held to places (`CHAT`, `CHATMON`, `CHATUI`, `TESTUI`): after Q1
+8. [back end, owner decision] The four corpus programs held to places (`CHAT`, `CHATMON`, `CHATUI`, `TESTUI`): after Q1
    either remove the masks or keep the written differences. The loops of Q2 likewise.
-10. [sibling repository, assembler] `nd500-as`: C3 (crash on a name that starts with L in an expression), C5 (odd
+9. [sibling repository, assembler] `nd500-as`: C3 (crash on a name that starts with L in an expression), C5 (odd
     lengths rounded to even), C6 (names that start with L dropped without `-L`), the `:b` distance crash (C7). Ours
     works round all four; the fix belongs in pcc-nd500.
 

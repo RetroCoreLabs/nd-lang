@@ -173,6 +173,26 @@ The `probes100` ones write into the folder the variable `PROBE_DIR` names (defau
 and `genp7.py` import `genp1.py`, which writes its six probes each time). Run on
 2026-10-13 they made 56 probes, each the same as the file in `tests/oracle100`. A probe is measured again with `run-probes100.sh` after it is made.
 
+## Finding the places where our object differs, and running the chat
+
+Two folders of scripts from round eleven (each file has its own head comment):
+
+- `nd100-diff/` - `cmp.sh NAME` compiles NAME with ours and compares it with the real object
+  (`tests/nd100-golden`, or the folder of a probe run); `sweep.sh` does it for every golden
+  object in about four seconds (run it after EVERY change of the back end; the gate once at
+  the end); `lst.py` lays our assembly text and the real object side by side by instruction
+  and prints the blocks that differ (insert, delete, replace) - how the five places of the
+  chat client were found in 25 968 words; `dis.sh`, `img2bin.py`, `side.py` list the words of
+  a unit with their kind; `order.py` reads the order of the arrays of a routine from a
+  `.CODE` file. Set `ND100_BUILD` (the build folder), `ND100_WORK` (a work folder of your own)
+  and `BRFDUMP`.
+- `chat100-run/` - the chat server and client of the ND-100 on real SINTRAN: `prep.sh`
+  (a copy of `ND-PLANC.IMG` with the four program files put on it), `start100.sh` (your own
+  nd100x with a telnet port of your own, XMSG started), `pair100.sh` (a server on the telnet
+  terminal, a client on the console, a script of lines), `cmpdec.sh` and `cmpuniq.sh` (the
+  decoded text of two runs compared), `cross.sh`, `stop.sh` (by the recorded PIDs).
+  `docs/chat/status.md` 11c has what it measured.
+
 ## Not done
 
 Two-bank programs, `PROG-FILE` inside the compiler, `MONITOR_CALL`, the newer PLANC-100 I01,
