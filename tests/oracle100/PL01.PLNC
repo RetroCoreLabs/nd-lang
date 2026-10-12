@@ -1,0 +1,70 @@
+MODULE pl01
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d
+PROGRAM : main
+INISTACK stack
+7 =: a
+300 =: b
+a + b =: c
+c + 300 =: d
+d - a =: b
+a + b =: c
+c + 301 =: d
+d - a =: b
+a + b =: c
+c + 302 =: d
+d - a =: b
+a + b =: c
+c + 303 =: d
+d - a =: b
+a + b =: c
+c + 304 =: d
+d - a =: b
+a + b =: c
+c + 305 =: d
+d - a =: b
+a + b =: c
+c + 306 =: d
+d - a =: b
+a + b =: c
+c + 307 =: d
+d - a =: b
+a + b =: c
+c + 308 =: d
+d - a =: b
+a + b =: c
+c + 309 =: d
+d - a =: b
+a + b =: c
+c + 310 =: d
+d - a =: b
+a + b =: c
+c + 311 =: d
+d - a =: b
+a + b =: c
+c + 312 =: d
+d - a =: b
+a + b =: c
+c + 313 =: d
+d - a =: b
+a + b =: c
+c + 314 =: d
+d - a =: b
+a + b =: c
+c + 315 =: d
+d - a =: b
+a + b =: c
+c + 316 =: d
+d - a =: b
+a + b =: c
+c + 317 =: d
+d - a =: b
+a + b =: c
+c + 318 =: d
+d - a =: b
+a + b =: c
+c + 319 =: d
+d - a =: b
+OUTPUT(1,'I8',b)
+ENDROUTINE
+ENDMODULE

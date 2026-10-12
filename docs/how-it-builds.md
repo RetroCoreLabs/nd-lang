@@ -54,7 +54,8 @@ One front end serves the compiler, the linter and the language server. The linte
 language server stop after the checks; only the compiler lowers to the intermediate form.
 The driver is `plancc [-I DIR] [--target 100|500] [--emit c] FILE.PLNC -o OUT`.
 
-Read more: `docs/frontend-design.md`, `docs/ir.md`.
+Read more: `docs/frontend-design.md`, `docs/ir.md`. Which method each box uses, what the
+other methods were and why they were not taken: `docs/algorithms.md`.
 
 ## 2. ND-500 / ND-5000 - the new compiler
 

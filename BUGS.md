@@ -195,6 +195,19 @@ a probe, or a refusal.
 No test checks that the linter and the language server keep reporting past four chained
 illegal characters, and no test makes any of the seven monitor calls of H1.
 
+### A16 - Two constants in one expression get 32 bits whatever the target
+
+Found while `docs/algorithms.md` was written, by running the compiler. `src/fe/lower.c`,
+`unify`, gives an operation on two constants the size 4. With `--target 100` the line
+`a + 4 * 2 =: b` is therefore refused with "arithmetic on 32-bit values", where INTEGER is
+16 bits. What PLANC-100 does with the line is not measured.
+
+### A17 - A constant expression is worked out at run time
+
+Found the same way. For the ND-500 the line `a + 4 * 2 =: b` multiplies 4 by 2 in the
+program. Whether PLANC-500 G works such a part out when it compiles is not measured; byte
+identity needs the answer.
+
 ## Compiler (ND-500 back end)
 
 

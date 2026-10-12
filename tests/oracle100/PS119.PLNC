@@ -1,0 +1,49 @@
+MODULE ps119
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d
+PROGRAM : main
+INISTACK stack
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+IF a < b THEN
+1 =: c
+ENDIF
+a + 2 =: b
+OUTPUT(1,'I4',c)
+ENDROUTINE
+ENDMODULE

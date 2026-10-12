@@ -126,6 +126,13 @@ ENDIF/ENDCASE/ENDFOR/ENDDO OR ENDON`.
 from the tree (trivia on the following token). The LSP needs this for colouring, folding and
 formatting; the compiler ignores it.
 
+**As built (2026-10-12):** this paragraph and `planc_root` in section 7 are the plan, not the
+code. The tree holds no comments, no brackets and nothing for skipped `$IF` text, and no
+function hands it out; the tools work from the token list and the symbol lists. What the
+parser really builds, node by node, and every walk over it: `docs/algorithms.md` section 5.
+The method of each phase as built, and why not the other methods: the same page, sections 3
+to 7.
+
 ## 5. Binder and checker
 
 - Scopes: compilation (TYPE/CONSTANT before any module, RM 9608), module (nested, RM 9610-9616),

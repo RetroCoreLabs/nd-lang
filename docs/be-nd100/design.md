@@ -168,6 +168,74 @@ The layout switch: `planc_options.data_layout` picks a row of the table in
 `src/fe/layout.inc`; `plancc --target 100` sets it. The ND-500 row gives what the code gave
 before (unit suite 132 of 132 before and after).
 
+## 7a. How the emitter lays a routine out (2026-10-12)
+
+Read from `src/be-nd100/emit100.c`. Why this method and not another is in
+`docs/algorithms.md` sections 7.5 and 7.9.
+
+An ND-100 instruction is one word and reaches 128 words back and 127 forward. A data-element,
+a library routine or a constant that does not fit the instruction is reached through an
+**address word** that must lie in that reach. So the emitter cannot write text as it goes: it
+does not know yet where the address words will stand. It works in two steps.
+
+**Step 1 - a list of lines.** `statement`, `eval`, `binary` and `cond_jump` walk the
+intermediate form and append to an array of `item`:
+
+| kind | is | words |
+|---|---|---|
+| `IT_INSN` | an instruction that needs nothing else | 1 |
+| `IT_REF` | an instruction whose operand is an address word; it names the word's content | 1 |
+| `IT_JUMP` | a jump to a label, short or long | 1 |
+| `IT_FRAME` | a data word in the start-up lines of the main program: the highest number of frame words in use, known only when the body is done | 1 |
+| `IT_LABEL` | a label | 0 |
+| `IT_BREAK` | the place between two statements, where a list of address words may be put | 0 |
+
+What an address word holds is a `content` (one or two `.word` operands as text).
+`content_of` finds an equal one that is already there, so the address of one data-element is
+one content however often it is used. The value of an expression is left in A; a value that
+has to wait goes into a word of the frame (`temp_get`, `temp_put`), and the highest number in
+use is what `IT_FRAME` prints.
+
+**Step 2 - the layout loop** (`settle`, which calls `lay_out`):
+
+```mermaid
+flowchart TB
+    A["every jump starts as short"]:::ours --> L["lay_out: walk the lines,<br/>give each its address"]:::ours
+    L --> R{"line needs an address word<br/>(IT_REF, or a long jump)?"}:::run
+    R -->|"an equal word is waiting"| U["use it"]:::ours
+    R -->|"none"| N["add a waiting word,<br/>note the address of its first user"]:::ours
+    L --> B{"at an IT_BREAK: would the oldest waiting word<br/>be out of reach at the next break?"}:::run
+    B -->|"yes"| P["place all waiting words here,<br/>one jump round them"]:::ours
+    B -->|"no"| L
+    L --> T["end of the routine:<br/>place what still waits"]:::ours
+    T --> J{"a short jump with its target<br/>more than 127 words away?"}:::run
+    J -->|"yes: mark it long"| L
+    J -->|"no"| K{"every address word<br/>in reach of its users?"}:::run
+    K -->|"yes"| O["print_routine"]:::file
+    K -->|"no"| X["refuse: a statement too long<br/>for the reach"]:::todo
+
+    classDef file fill:#dbeafe,stroke:#2563eb,color:#0f172a
+    classDef ours fill:#dcfce7,stroke:#16a34a,color:#0f172a
+    classDef run  fill:#f1f5f9,stroke:#475569,color:#0f172a
+    classDef todo fill:#f8fafc,stroke:#94a3b8,color:#475569,stroke-dasharray:5 4
+```
+
+The picture shows the loop: lay out, turn short jumps that do not reach into long ones, lay
+out again, until no jump changes. A jump is only ever changed from short to long, so the loop
+ends after at most as many rounds as there are jumps.
+
+At a break the test is a count, not a second layout: the lines up to the next break, the
+words that wait, two more words for every line in between that may add one, and one for the
+jump round the list. That count can be too high, which only means a list is placed earlier
+than it had to be.
+
+**Limits.** A list is only placed between two statements, never inside one, so a single
+statement longer than the reach is refused. The words of a list are written in the order of
+first use; the real compiler places and orders its address words by a rule that is not
+worked out (`emitter-patterns.md` section 10, `BUGS.md` D1), which is one of the two reasons
+the bytes differ. The other is the register memory, which the emitter did not have when this
+was written.
+
 ## 8. Not measured, not built
 
 - Why the real compiler's bytes differ from ours for the four open probes is known

@@ -167,3 +167,79 @@ data rounded up to four before every module, the range of the END checksum, and 
 NRF cannot be turned into a link model before bytes are placed (the loader places bytes as it
 reads; only undefined references wait). The a.out object format of `nd500-as` is in section 12
 of that file. Open points are in `BUGS.md` under "ndlink".
+
+## 10. The method as built (2026-10-12)
+
+Sections 2 to 6 above are the first design. This section says what `src/ndlink` does today,
+read from the code; the reasons against the other methods are in `docs/algorithms.md`
+section 10.
+
+**No link model.** There is no list of sections, symbols and fixups that is built first and
+laid out afterwards. `link.c:exec_group` carries out each NRF group the moment it is read,
+straight into two byte arrays (`struct area`: the program segment and the data segment), with
+the three pointers PP, DP and XP of the manual. A second array per segment, `pending`, marks
+the bytes that still wait for a symbol.
+
+**Symbols and open references.**
+
+- `struct symbol` in one growing array; `find_symbol` compares length and bytes, from the
+  start of the array each time (linear).
+- A `REF` or `DRF` to a name that is not defined yet makes a `struct fixup` (segment, offset,
+  number of bytes, the number to add) and counts up `waiting` on the symbol.
+- `define_symbol` walks the fixup list when the definition arrives and fills every waiting
+  field (`fill_reference`: the number to add plus the symbol's value, most significant byte
+  first). A second definition of a name stops the link.
+- `ndl_close` fails, naming them, if any reference is still open.
+
+**One file** (`ndl_load`): groups outside a module may only be messages, the fast load
+vector, or the end of the file. A `BEG` starts `do_module`, which first reads the module's
+`LIB` groups without loading anything: with `LIB` groups and none of their names wanted, the
+module is skipped (`skip_module`); otherwise the data address is rounded up to four and the
+groups are carried out up to `END`, whose checksum is checked.
+
+**A library with a fast load vector** (`load_by_vector`):
+
+```mermaid
+flowchart TB
+    S["start of a pass"]:::ours --> E{"next entry<br/>of the vector"}:::run
+    E -->|"end mark"| W{"a module was loaded in this pass<br/>AND a name of the vector<br/>is still wanted?"}:::run
+    E -->|"entry with a name"| Q{"name referenced<br/>and not defined?"}:::run
+    Q -->|"no"| E
+    Q -->|"yes"| M["do_module at the entry's file offset<br/>the module is loaded whole"]:::ours
+    M --> C{"name defined now?"}:::run
+    C -->|"yes"| E
+    C -->|"no"| X["stop: the module does not define<br/>what the vector says"]:::todo
+    W -->|"yes"| S
+    W -->|"no"| D["done with this library"]:::file
+
+    classDef file fill:#dbeafe,stroke:#2563eb,color:#0f172a
+    classDef ours fill:#dcfce7,stroke:#16a34a,color:#0f172a
+    classDef run  fill:#f1f5f9,stroke:#475569,color:#0f172a
+    classDef todo fill:#f8fafc,stroke:#94a3b8,color:#475569,stroke-dasharray:5 4
+```
+
+The picture shows the passes over one library: a name is tested when its entry is reached, so
+a module loaded early in a pass can make a later entry of the same pass wanted, and a further
+pass is made only while something is still wanted. Files are taken in the order of the
+command line (`main.c`) and each library is finished before the next file is opened, so a
+name that an earlier library would define but that is first wanted by a later file stays
+undefined.
+
+**Our own objects** (`ndl_load_aout`): an a.out object from `nd500-as` is loaded as one
+module. Its text and data are copied to the current load addresses (their true lengths come
+from two labels the compiler writes, `aout_true_length`), its global symbols are defined, and
+`aout_relocate` goes through the relocation records once: an address inside the object gets
+the load address added, an outside name becomes a fixup like an NRF `REF`. `ndlib_X` is
+turned back into `#X` (`aout_link_name`).
+
+**Closing** (`ndl_close`): the data address is rounded up to four and 2000 octal bytes of
+trap area are added. The command (`main.c`) then hands the result to `dom.c:dom_write`,
+which writes the 4096-byte header (`dom_build_header`) and the two segments.
+
+**Cost.** One pass over an object file; one or more over a library's vector. Each symbol
+lookup and each definition walks an array from its start, so a link costs in the order of
+(groups that name a symbol) times (symbols). No link was measured as slow.
+
+**Not built** of the design above: the link model of section 2, the `--emit-nrf` converter of
+section 6, the walkthrough page of section 8, the link information area (`BUGS.md` N14), and
+everything for the ND-100 (section 3, last paragraph).

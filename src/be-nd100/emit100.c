@@ -99,6 +99,8 @@ typedef struct {
                                of the operand ("lda i") */
     int       n;            /* IT_REF: index into contents; IT_JUMP, IT_LABEL: the label */
     int       is_long;      /* IT_JUMP: goes through a word of a list */
+    int       call;         /* IT_JUMP: 1 = "jpl", a routine that calls itself; the label
+                               is the routine's entry (emit100_routines.inc, call_routine) */
     int       entry;        /* IT_REF and long IT_JUMP: the placed word it uses */
     long      addr;
 } item;
@@ -139,6 +141,20 @@ typedef struct {
     int      ntexts;            /* texts written after the routine */
     int      nskips;
     int      next_entry_name;
+
+    /* routines (emit100_routines.inc) */
+    const ir_routine *rt;       /* the routine being built (the main program too) */
+    int      frame_words;       /* words of its parameters, value word and locals: the
+                                   words for values that wait come after them */
+    int      self_label;        /* the label that stands at its entry; -1 in the main
+                                   program */
+    int      x_frees;           /* 1: X holds FREES (need_x); cleared at every statement */
+    int      block_at;          /* while an argument of a call is worked out: the X index
+                                   of that argument in the new stack element; else 0 */
+    int      block_stored;      /* ... and how many words of that element are written */
+    int      lp_base, ll_base, lk_base;  /* added to the numbers in the names Lp, Ll, Lk:
+                                   the names of the routines before this one */
+    size_t   first_text;        /* texts[first_text..] belong to this routine */
 } emitter;
 
 static void refuse(emitter *em, const char *why)
@@ -234,6 +250,18 @@ static void label(emitter *em, int l)
 
 /* ---- operands ------------------------------------------------------------------------- */
 
+/* emit100_routines.inc, included further down */
+static int  is_local(const emitter *em, const ir_expr *e);
+static int  is_place(const emitter *em, const ir_expr *e);
+static void place_op(emitter *em, const char *op, const ir_expr *x);
+static void need_x(emitter *em);
+static void call_routine(emitter *em, const ir_expr *e, int used);
+static void both_wait(emitter *em, const ir_expr *a, const ir_expr *b, const char *op,
+                      const char *between);
+static int  store_zero(emitter *em, const ir_expr *e);
+static void routine_return(emitter *em, const ir_stmt *s);
+static void routine_erreturn(emitter *em, const ir_stmt *s);
+
 static int is_const(const ir_expr *e, int32_t *v)
 {
     if (e->kind != IRX_CONST)
@@ -253,7 +281,7 @@ static int is_global(const emitter *em, const ir_expr *e)
 static int is_simple(const emitter *em, const ir_expr *e)
 {
     int32_t v;
-    return (e->size == 2 && is_const(e, &v)) || is_global(em, e);
+    return (e->size == 2 && is_const(e, &v)) || is_global(em, e) || is_local(em, e);
 }
 
 /* The word that holds the address of a data-element (PT 2: "LR 456"). */
@@ -282,9 +310,15 @@ static int has_store(const ir_expr *e)
 {
     if (e == NULL)
         return 0;
+    /* A call is no store here: where a call stands among the operands of an operator
+     * was measured (BE01 1327-1337 "h - fact(3)", 1354-1372 "fact(3) - fact(4)", 566-574
+     * "n * fact(n-1)"; E 474-507, 1217-1262, 1316-1366), and binary() and cond_jump()
+     * write that order. The arguments of a call are worked out one after the other
+     * inside the call. For IRX_CALL e->a is the in-value and e->b is NULL. */
     if (e->kind != IRX_CONST && e->kind != IRX_VAR && e->kind != IRX_ADD &&
-        e->kind != IRX_SUB && e->kind != IRX_MUL && e->kind != IRX_DIV && e->kind != IRX_NEG)
-        return 1;                   /* a store, a call, anything not plain arithmetic */
+        e->kind != IRX_SUB && e->kind != IRX_MUL && e->kind != IRX_DIV && e->kind != IRX_NEG &&
+        e->kind != IRX_LOCAL && e->kind != IRX_CALL)
+        return 1;                   /* a store, anything not plain arithmetic */
     return has_store(e->a) || has_store(e->b);
 }
 
@@ -294,7 +328,9 @@ static int temp_get(emitter *em)
     int t = em->temps++;
     if (em->temps > em->max_temps)
         em->max_temps = em->temps;
-    return B_FIRST + t;
+    /* after the parameters, the value word and the locals of the routine (BE01 r3: the
+     * three parameters at -172B..-170B, the waiting value at -167B) */
+    return B_FIRST + em->frame_words + t;
 }
 
 static void temp_put(emitter *em)
@@ -310,6 +346,10 @@ static void op_simple(emitter *em, const char *op, const ir_expr *x)
     char    opi[36];
     if (is_const(x, &v)) {
         ref(em, op, constant_word(em, v));
+        return;
+    }
+    if (is_local(em, x)) {              /* BE01 530: SUB ,B -171 */
+        place_op(em, op, x);
         return;
     }
     snprintf(opi, sizeof opi, "%s i", op);
@@ -365,8 +405,10 @@ static void binary(emitter *em, const ir_expr *e)
         } else if (is_simple(em, b)) {
             eval(em, a);
             op_simple(em, "sub", b);                        /* b - a, a - 129 */
-        } else
+        } else if (is_simple(em, a))
             through_temp(em, "sub", b, a, NULL);            /* a - (b - 5) */
+        else
+            both_wait(em, a, b, "sub", NULL);               /* (g + 1) - (h - 2) */
         break;
     case IRX_MUL:
         if (is_const(b, &v) && (v == 2 || v == 4 || v == 8)) {
@@ -395,8 +437,10 @@ static void binary(emitter *em, const ir_expr *e)
             eval(em, a);
             insn(em, ".word " WORD_SAD_SHR_16);
             op_simple(em, "ldt", b);                        /* b / a */
-        } else {
+        } else if (is_simple(em, a)) {
             through_temp(em, "ldt", b, a, ".word " WORD_SAD_SHR_16);    /* b / (a - 9) */
+        } else {
+            both_wait(em, a, b, "ldt", ".word " WORD_SAD_SHR_16);       /* (h + 1) / (n - 1) */
         }
         insn(em, "rdiv st");
         break;
@@ -448,18 +492,22 @@ static void eval(emitter *em, const ir_expr *e)
         break;
     case IRX_STORE:
         eval(em, e->a);
+        if (is_local(em, e->b)) {
+            place_op(em, "sta", e->b);                      /* BE01 605: STA ,B -170 */
+            break;
+        }
         if (!is_global(em, e->b)) {
-            refuse(em, "a store into anything but a 16-bit data-element of the module");
+            refuse(em, "a store into anything but a 16-bit data-element of the module or "
+                       "of the routine");
             return;
         }
         ref(em, "sta i", address_of(em, e->b->var));        /* PT 2: STA I * n */
         break;
     case IRX_LOCAL:
-        refuse(em, "a local data-element or a parameter (the frame the front end lays out "
-                   "is the ND-500's)");
+        place_op(em, "lda", e);                             /* BE01 604: LDA ,B -172 */
         break;
     case IRX_CALL:
-        refuse(em, "a call of a routine");
+        call_routine(em, e, 1);
         break;
     case IRX_ELEM:
         refuse(em, "an array element");
@@ -524,6 +572,18 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
     } else if (is_global(em, b)) {
         eval(em, a);
         ref(em, "ldt i", address_of(em, b->var));           /* a < b */
+    } else if (is_local(em, b)) {
+        eval(em, a);
+        place_op(em, "ldt", b);                             /* BE01 560-561: LDT ,B -171 */
+    } else if (is_place(em, a)) {
+        /* n > one(3), with n a data-element and the right side worked out: the right
+         * side goes from A to T and the left side is loaded, no word of the frame is
+         * taken (E 1472-1510: JPL ; JPL ; COPY SA DT ; LDA ,B -171 ; SKP DT LST SA).
+         * Measured with a local on the left; a constant on the left was not, and goes
+         * the way below. */
+        eval(em, b);
+        insn(em, "copy sa dt");
+        eval(em, a);
     } else {
         /* a + 1 = b - 292: the left side waits in the frame, the right side goes from A
          * to T, the left side comes back into A */
@@ -614,12 +674,22 @@ static void statement(emitter *em, const ir_stmt *s)
 {
     int32_t v;
 
+    /* nothing is remembered from the statement before (BUGS.md nd100 D1) */
+    em->x_frees = 0;
+    em->block_at = 0;
+    em->block_stored = 0;
     switch (s->kind) {
     case IRS_EVAL:
+        if (s->e->kind == IRX_CALL) {                       /* a call as a statement */
+            call_routine(em, s->e, 0);
+            break;
+        }
         if (s->e->kind != IRX_STORE) {
-            refuse(em, "a statement that is not a store");
+            refuse(em, "a statement that is not a store or a call");
             return;
         }
+        if (store_zero(em, s->e))                           /* 0 =: place is STZ */
+            break;
         eval(em, s->e);
         break;
     case IRS_LABEL:
@@ -646,8 +716,17 @@ static void statement(emitter *em, const ir_stmt *s)
             ref(em, "ldd", content_of(em, hi, lo));
         } else if (s->e2->kind == IRX_WIDEN && s->e2->size == 4 && s->e2->a->size == 2 &&
                    !s->e2->a->nonneg && !s->e2->a->is_bool && !has_store(s->e2->a)) {
+            /* The number is the argument at X+10 of an element that has four words
+             * written: a call inside it moves FREES past them and loses X (BE01
+             * 745-777; frees_add and need_x in emit100_routines.inc). */
+            em->x_frees = 1;
+            em->block_at = X_PARAM + 4;
+            em->block_stored = 4;
             eval(em, s->e2->a);
+            em->block_at = 0;
+            em->block_stored = 0;
             insn(em, ".word " WORD_SAD_SHR_16);             /* the sign into A, A into D */
+            need_x(em);                                     /* BE01 773-775 */
         } else {
             refuse(em, "OUTPUT of this kind of number (32-bit, without sign, or with a "
                        "store or a call in it)");
@@ -695,6 +774,10 @@ static void statement(emitter *em, const ir_stmt *s)
         break;
     }
     case IRS_RETURN:
+        if (em->rt && !em->rt->is_main) {
+            routine_return(em, s);
+            break;
+        }
         if (s->e) {
             refuse(em, "RETURN with a value");
             return;
@@ -708,7 +791,7 @@ static void statement(emitter *em, const ir_stmt *s)
         refuse(em, "FOR");
         break;
     case IRS_ERRETURN:
-        refuse(em, "ERRETURN");
+        routine_erreturn(em, s);
         break;
     case IRS_SUB_ENTRY: case IRS_SUB_CALL: case IRS_SUB_RETURN: case IRS_SUB_END:
         refuse(em, "a handler, a routine inside a routine or a FOR over a list of values");
@@ -852,19 +935,19 @@ static void print_entries(emitter *em, int after_item)
             continue;
         if (en->skip_label >= 0 && skip < 0) {
             skip = en->skip_label;
-            out(em, "\tjmp Lk%d\n", skip);
+            out(em, "\tjmp Lk%d\n", skip + em->lk_base);
         }
         if (en->content < 0)
-            out(em, "Lp%d:\t.word Ll%d\n", (int)k, en->label);
+            out(em, "Lp%d:\t.word Ll%d\n", (int)k + em->lp_base, en->label + em->ll_base);
         else {
             const content *c = &em->contents[en->content];
-            out(em, "Lp%d:\t.word %s\n", (int)k, c->text[0]);
+            out(em, "Lp%d:\t.word %s\n", (int)k + em->lp_base, c->text[0]);
             if (c->words == 2)
                 out(em, "\t.word %s\n", c->text[1]);
         }
     }
     if (skip >= 0)
-        out(em, "Lk%d:\n", skip);
+        out(em, "Lk%d:\n", skip + em->lk_base);
 }
 
 static void print_routine(emitter *em)
@@ -874,20 +957,26 @@ static void print_routine(emitter *em)
         const item *it = &em->items[i];
         switch (it->kind) {
         case IT_INSN:  out(em, "\t%s\n", it->op); break;
-        case IT_FRAME: out(em, "\t.word %d\n", em->max_temps); break;
-        case IT_REF:   out(em, "\t%s Lp%d\n", it->op, it->entry); break;
-        case IT_LABEL: out(em, "Ll%d:\n", it->n); break;
+        /* the word behind the call of 5INIT / 5ENTR: every word after the head that the
+         * routine uses - parameters, value word, locals, waiting values (BE01: r3 4) */
+        case IT_FRAME: out(em, "\t.word %d\n", em->frame_words + em->max_temps); break;
+        case IT_REF:   out(em, "\t%s Lp%d\n", it->op, it->entry + em->lp_base); break;
+        case IT_LABEL: out(em, "Ll%d:\n", it->n + em->ll_base); break;
         case IT_BREAK: print_entries(em, (int)i); break;
         case IT_JUMP:
             if (it->is_long)
-                out(em, "\tjmp i Lp%d\n", it->entry);
+                out(em, "\t%s i Lp%d\n", it->call ? "jpl" : "jmp", it->entry + em->lp_base);
             else
-                out(em, "\tjmp Ll%d\n", it->n);
+                out(em, "\t%s Ll%d\n", it->call ? "jpl" : "jmp", it->n + em->ll_base);
             break;
         }
     }
     print_entries(em, -1);
 }
+
+/* ---- routines, parameters, locals, calls ---------------------------------------------- */
+
+#include "emit100_routines.inc"
 
 /* ---- the module ----------------------------------------------------------------------- */
 
@@ -942,7 +1031,6 @@ static long emit_data(emitter *em)
 static void emit_main(emitter *em, const ir_routine *rt, long start)
 {
     const ir_stmt *s;
-    size_t i;
 
     if (rt->stack == NULL) {
         refuse(em, "a main program without INISTACK");
@@ -994,15 +1082,8 @@ static void emit_main(emitter *em, const ir_routine *rt, long start)
     out(em, "\t.stabs \"%s\",0x2a,0,0,0\n", rt->name);
     out(em, "%s:\n", rt->name);
     print_routine(em);
-    for (i = 0; i < ntexts; i++) {
-        uint32_t k;
-        out(em, "Lt%d:\n", (int)i);
-        for (k = 0; k < texts[i].len; k += 2) {
-            unsigned hi = (unsigned char)texts[i].text[k];
-            unsigned lo = k + 1 < texts[i].len ? (unsigned char)texts[i].text[k + 1] : 0u;
-            out(em, "\t.word 0x%04x\n", (hi << 8) | lo);
-        }
-    }
+    print_texts(em);            /* the texts of the main program; those of a routine stand
+                                   after that routine (N100E 550-555) */
 }
 
 char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
@@ -1019,10 +1100,15 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
         refuse(&em, "more than one module in a source file");
     }
     for (i = 0; i < unit->nroutines && !em.why; i++) {
-        if (unit->routines[i].is_main && main_rt == NULL)
-            main_rt = &unit->routines[i];
-        else
-            refuse(&em, "routines (only the main program is compiled for the ND-100 so far)");
+        const ir_routine *r = &unit->routines[i];
+        if (r->is_main && main_rt == NULL)
+            main_rt = r;
+        else if (r->is_main)
+            refuse(&em, "more than one main program");
+        else if (main_rt != NULL && !r->outer)
+            /* measured: the routines, the eight zero words, the main program (BE01).
+             * Where a routine written after the main program goes was not measured. */
+            refuse(&em, "a routine after the main program");
     }
     if (!em.why && main_rt == NULL)
         refuse(&em, "a module without a main program");
@@ -1030,6 +1116,15 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
     out(&em, "# module %s: ND-100 code for nd100-as, written by plancc\n", unit->module);
     out(&em, "\t.text\n");
     data_words = em.why ? 0 : emit_data(&em);
+    /* the routines in the order of the source, straight after the data (BE01 460). A
+     * routine inside a routine has no code of its own (ir.h, `outer`). */
+    for (i = 0; i < unit->nroutines && !em.why; i++) {
+        const ir_routine *r = &unit->routines[i];
+        if (!r->is_main && !r->outer)
+            data_words = emit_routine(&em, r, data_words);
+    }
+    if (!em.why)
+        set_routine(&em, main_rt);
     if (!em.why) {
         /* PT 3: eight zero words stand in front of the main program in every object the
          * real compiler wrote (an AFL 10 group). What uses them is not known

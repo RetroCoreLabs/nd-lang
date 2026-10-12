@@ -1,0 +1,22 @@
+MODULE rg05
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d
+PROGRAM : main
+INISTACK stack
+7 =: a
+a =: b
+b + 1 =: c
+OUTPUT(1,'I4',c)
+a + 1 =: a
+a + 2 =: b
+OUTPUT(1,'I4',b)
+300 =: a
+300 =: b
+OUTPUT(1,'I4',b)
+a =: b
+b =: c
+c =: d
+a =: d
+OUTPUT(1,'I4',d)
+ENDROUTINE
+ENDMODULE

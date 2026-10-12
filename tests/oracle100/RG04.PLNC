@@ -1,0 +1,41 @@
+MODULE rg04
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c
+PROGRAM : main
+INISTACK stack
+7 =: a
+300 =: b
+IF a + b > 0 THEN
+1 =: c
+ENDIF
+IF a - 7 = 0 THEN
+2 =: c
+ENDIF
+IF b - a < 0 THEN
+3 =: c
+ENDIF
+OUTPUT(1,'I4',c)
+DO
+a - 1 =: a
+WHILE a >< 0
+ENDDO
+OUTPUT(1,'I4',a)
+DO
+a + 1 =: a
+WHILE a <= 0
+ENDDO
+DO
+WHILE a >= 0
+a - 1 =: a
+ENDDO
+DO
+WHILE a < 0
+a + 1 =: a
+ENDDO
+DO
+WHILE a = 0
+a + 1 =: a
+ENDDO
+OUTPUT(1,'I4',a)
+ENDROUTINE
+ENDMODULE
