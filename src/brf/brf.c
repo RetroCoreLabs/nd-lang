@@ -300,6 +300,11 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
     brf_record rec;
     int        rc, begun = 0;
     size_t     i;
+    /* SRL: the load address was set to a place that is not the end of what is loaded.
+     * `moved` is 1 while that holds and `loc` is the place, counted from 0. Only an ENTR
+     * may stand there (see BRF_SRL below). */
+    int        moved = 0;
+    uint16_t   loc = 0;
 
     memset(img, 0, sizeof *img);
     brf_reader_init(&r, data, len);
@@ -327,6 +332,24 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
         case BRF_AFL:                       /* the load address moves on over zero words */
             n = w0;
             break;
+        case BRF_SRL:
+            /*
+             * RULE: SRL W1 sets the load address to W1, which counts the first word of
+             * the unit as 1 like LR does. Here it is only followed as far as PLANC-100 F
+             * uses it: to give an ENTR an address that is not the place of the words
+             * that follow, and then to come back.
+             * WHY: an exported array whose lowest index is not 0 is known to other
+             * units by the address its index 0 WOULD have. "INTEGER ARRAY : hi10(10:12)"
+             * as the first data-element of a module is SRL 177767 ; ENTR HI10 ; SRL 1 ;
+             * LNF 3 (tests/oracle100 MD2, the first lines of the listing), and the
+             * linker's map puts HI10 ten words in front of the array
+             * (docs/be-nd100/module-patterns.md 2).
+             * LIMIT: loading words at a moved address is not built - the check is behind
+             * this switch.
+             */
+            loc = (uint16_t)(w0 - 1u);
+            moved = (size_t)loc != img->nwords;
+            break;
         case BRF_AFR:
             /* W1 is added to the word at W2, and W2 counts the first word as 1 */
             if (w1 == 0 || w1 > img->nwords) {
@@ -347,7 +370,7 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
             e += img->nentries++;
             memset(e, 0, sizeof *e);
             strcpy(e->name, rec.name);
-            e->address = (uint16_t)img->nwords;
+            e->address = moved ? loc : (uint16_t)img->nwords;
             e->is_main = rec.control == BRF_MAIN;
             break;
         }
@@ -365,6 +388,12 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
         }
         if (n == 0)
             continue;
+        if (moved) {
+            snprintf(why, why_size, "words are loaded behind an SRL that moved the load "
+                     "address away from the end of the unit (byte %lXH): not built into "
+                     "the image loader", (unsigned long)rec.at);
+            return -1;
+        }
         if (at + n > 0x10000u || image_room(img, at + n) == NULL) {
             snprintf(why, why_size, "the unit is longer than 64K words, or out of memory");
             return -1;

@@ -35,6 +35,18 @@
 /* The stab that names the main routine of a program (N_MAIN of the stabs format, 2AH).
  * In the assembly text: .stabs "NAME",0x2a,0,0,0 */
 #define AOUT16_N_MAIN  0x2au
+/* The stab that moves the address an entry gets (N_ENTRY of the stabs format, A4H: "an
+ * alternate entry point"). Its name is the name of a global symbol in the text, its value
+ * the number of words, with sign, from the place of that symbol to the address the entry
+ * stands for. In the assembly text, for an array that lies at the label and whose index
+ * 0 would lie ten words in front of it:
+ *     .globl _HI10
+ *     .stabs "_HI10",0xa4,0,0,-10
+ * _HI10:
+ * Why a stab: nd100-as has no way to give a name a value that is not the place of a
+ * label ("NAME = label - 10" is a syntax error, measured 2026-10-12), and PLANC-100 F
+ * gives an exported array with a lowest index other than 0 exactly such a value. */
+#define AOUT16_N_ENTRY 0xa4u
 
 #define AOUT16_REL_8      001u
 #define AOUT16_REL_MASK   016u
@@ -49,7 +61,9 @@
  *   word that refers to an external    REF with the name; the word itself must be 0,
  *                                      a REF group cannot carry a number to add
  *   global symbol in the text          ENTR at its address - or MAIN, if a stab 2AH
- *                                      names it
+ *                                      names it. With a stab A4H of its name: SRL to
+ *                                      the address the stab's value moves it to, ENTR,
+ *                                      SRL back (AOUT16_N_ENTRY above)
  *   a name                             one leading '_' is taken off (design.md 4.1: the
  *                                      assembler cannot read a name that starts with a
  *                                      digit, and the library's names do: 5INIT). What

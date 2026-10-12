@@ -26,6 +26,9 @@ enum {
     BRF_LC    = 003,    /* load one word plus the COMMON base                             */
     BRF_AFR   = 006,    /* add W1 to the word already loaded at W2 + program base         */
     BRF_AFL   = 011,    /* move the load address W1 words on                              */
+    BRF_SRL   = 012,    /* set the load address to W1 + program base. PLANC-100 F writes
+                           it round the ENTR of an exported array whose lowest index is
+                           not 0 (docs/be-nd100/module-patterns.md 2)                     */
     BRF_MAIN  = 014,    /* the symbol is the start address of the program                 */
     BRF_LIBR  = 015,    /* the unit is only loaded if the symbol is wanted                */
     BRF_ENTR  = 016,    /* the symbol gets the value of the load address                  */
@@ -134,7 +137,8 @@ typedef struct {
 
 typedef struct {
     char     name[BRF_NAME_MAX + 2];
-    uint16_t address;                  /* from 0 */
+    uint16_t address;                  /* from 0; an entry in front of the unit's first
+                                          word (SRL) counts down from 0 in 16 bits */
     int      is_main;
 } brf_entry;
 
@@ -148,7 +152,9 @@ typedef struct {
 /* Loads the first unit of a BRF file. Returns 0, or -1 with a message in `why`: the data
  * is not BRF, the checksum is wrong, or the unit holds a group that is not built here
  * (only BEG, LONGF, LF, LR, LNF, AFL, AFR, REF, MAIN, ENTR, END are - the groups PLANC-100
- * F writes for a one-bank unit that is not a library). */
+ * F writes for a one-bank unit that is not a library - and SRL where it only moves the
+ * address an ENTR gets: words loaded behind an SRL that moved the load address away
+ * from the end of the unit are refused). */
 int  brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, size_t why_size);
 void brf_free_image(brf_image *img);
 /* 1 if the two images are the same word for word and entry for entry; else 0, and `why`

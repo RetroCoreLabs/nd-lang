@@ -39,6 +39,7 @@ uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, si
     size_t      nrun = 0;
     brf_writer  w;
     int         main_done = 0;
+    unsigned    nmoved = 0, moved_done = 0;     /* stabs AOUT16_N_ENTRY: read, used */
 
     brf_writer_init(&w);
 #define FAIL(...)                                   \
@@ -90,6 +91,8 @@ uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, si
             if (main_name != NULL)
                 FAIL("two stabs name a main routine: %s and %s", main_name, syms[i].name);
             main_name = syms[i].name;
+        } else if (syms[i].type == AOUT16_N_ENTRY) {
+            nmoved++;               /* looked up by name where the entry is written */
         } else if ((syms[i].type & ~AOUT16_N_EXT) > 4u)
             FAIL("symbol %s has the type %XH, which is not handled", syms[i].name,
                  syms[i].type);
@@ -118,6 +121,42 @@ uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, si
             is_main = main_name != NULL && strcmp(main_name, syms[s].name) == 0;
             if (is_main)
                 main_done = 1;
+            /*
+             * RULE: a stab AOUT16_N_ENTRY with the name of this symbol moves the
+             * address the entry gets by the stab's value, in words: SRL to that
+             * address, the ENTR, SRL back to here.
+             * WHY: that is what PLANC-100 F writes for an exported array whose lowest
+             * index is not 0 - the name stands for the address index 0 would have:
+             * "hi10(10:12)" as the first data-element is SRL 177767 ; ENTR HI10 ; SRL 1 ;
+             * LNF 3, "bt2(2:7)" at word 4 is SRL 3 ; ENTR BT2 ; SRL 4 (tests/oracle100
+             * MD2; docs/be-nd100/module-patterns.md 2). The assembler cannot give a
+             * name a value that is not the place of a label, so the compiler says the
+             * distance in a stab (aout2brf.h).
+             * LIMIT: SRL counts the first word of the unit as 1, like LR (the address
+             * 177767 above is ten words in front of word 1). A main entry is not moved.
+             */
+            {
+                unsigned m;
+                int      found = 0;
+                uint16_t there = 0, here = (uint16_t)(i + 1u);
+                for (m = 0; m < nsyms; m++)
+                    if (syms[m].type == AOUT16_N_ENTRY &&
+                        strcmp(syms[m].name, syms[s].name) == 0) {
+                        if (found)
+                            FAIL("two stabs move the entry %s", syms[s].name);
+                        found = 1;
+                        moved_done++;
+                        there = (uint16_t)(i + 1u + syms[m].value);
+                    }
+                if (found && is_main)
+                    FAIL("a stab moves the entry of the main routine %s", syms[s].name);
+                if (found && there != here) {
+                    brf_group(&w, BRF_SRL, &there, 1);
+                    brf_group_symbol(&w, BRF_ENTR, bn);
+                    brf_group(&w, BRF_SRL, &here, 1);
+                    continue;
+                }
+            }
             brf_group_symbol(&w, is_main ? BRF_MAIN : BRF_ENTR, bn);
         }
         if (i == ntext)
@@ -161,6 +200,9 @@ uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, si
     if (main_name != NULL && !main_done)
         FAIL("a stab names the main routine %s, but no global symbol in the text has that "
              "name", main_name);
+    if (moved_done != nmoved)
+        FAIL("a stab moves an entry that is no global symbol in the text (%u stabs, %u "
+             "entries found)", nmoved, moved_done);
     brf_end_unit(&w);
     brf_eof(&w);
     if (w.failed)
