@@ -351,6 +351,23 @@ static void t_packed_elements_nd100(void)
     check_components("oracle100", "PKM9", 100, NULL, 0, e, sizeof e / sizeof e[0]);
 }
 
+/* ND-100, BYTES whose lowest index is odd (fe_bytes_pad in src/fe/layout.inc): one unused
+ * byte in front, so the data-element takes the words from the one with its lowest index
+ * to the one with its highest. The places are the listing addresses of the real PLANC-100
+ * F object of tests/oracle100/DA10 (docs/be-nd100/place-patterns.md section 1: m1 at 456,
+ * b1 457, m2 462, b6 463, m3 465, c2 466, m4 475, c3 476, m5 502, b7 503, m6 506 - octal
+ * words counted from 1), written here as bytes; the size is the bytes of the elements
+ * and the unused byte. */
+static void t_bytes_odd_lowest_index_nd100(void)
+{
+    static const want w[] = {
+        { "M1", 602, 2 }, { "B1", 604, 5 },  { "M2", 610, 2 }, { "B6", 612, 4 },
+        { "M3", 616, 2 }, { "C2", 618, 13 }, { "M4", 632, 2 }, { "C3", 634, 7 },
+        { "M5", 642, 2 }, { "B7", 644, 6 },  { "M6", 650, 2 }
+    };
+    check_layout_on("oracle100", "DA10", 100, w, sizeof w / sizeof w[0]);
+}
+
 const ptest_case layout_cases[] = {
     { "layout.simple_types_lie_where_planc500_puts_them", t_simple_types },
     { "layout.arrays_records_sets_pointers", t_composite_types },
@@ -361,5 +378,6 @@ const ptest_case layout_cases[] = {
     { "layout.packed_elements_nd500", t_packed_elements_nd500 },
     { "layout.packed_components_and_elements_nd100", t_packed_components_nd100 },
     { "layout.packed_elements_nd100_lowest_index_inside_a_word", t_packed_elements_nd100 },
+    { "layout.bytes_with_an_odd_lowest_index_nd100", t_bytes_odd_lowest_index_nd100 },
     { NULL, NULL }
 };

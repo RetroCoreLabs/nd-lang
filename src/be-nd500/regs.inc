@@ -148,6 +148,10 @@ typedef struct {
 } label_state;
 
 struct regmem {
+    int            want_stz;    /* eval asks val_jump to take the word of a relation that
+                                   is a value and to write its X STZ where PLANC-500 G
+                                   writes it (eval, "A RELATION AS A VALUE") */
+    int            stz_temp;    /* the word val_jump took for that */
     what         ent[E_COUNT];
     long         stamp[E_COUNT];
     int          busy[E_COUNT];     /* 0800B750: may not be given out just now */
@@ -1776,9 +1780,39 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
         }
     } else if (res)
         take(em, res, r, size);         /* the value of the store: what the register holds */
-    else
-        consume(em, &v);                /* the register keeps a data-element it was loaded
-                                           from (0801645D); a part result is used up */
+    else {
+        /*
+         * A REGISTER STORED INTO A PLACE THAT NEEDS A REGISTER NO LONGER HOLDS ITS
+         * DATA-ELEMENT IN THE NEXT STATEMENT
+         *
+         * Rule: after "Wn =: element", "Wn =: R.offset" or "Wn =: IND(..)" - a store
+         *   into an array element, a component or through a pointer - register n does
+         *   not count as holding the data-element it was loaded from or last stored
+         *   into. Its stamp stays.
+         * Why: PLANC-500 G. Measured, not read: round two had read the end of GSTOR
+         *   (0801645D) as "the entry keeps what the load put there", and until round
+         *   eight ours kept the name; round four found the same thing for a store
+         *   that narrows and took the narrowing for the cause (the block at the head
+         *   of this routine).
+         * Evidence: tests/oracle/be RM16 - "f(v) =: st; st =: oa(n); st =: g;
+         *   st RETURN" is W1 =: st; W2 := n; W1 =: oa(W2); W MOVE st,g; W1 := st, and
+         *   the same with st =: r1.num, st =: gp.cnt and st =: IND(ip) (routines "cm",
+         *   "cp", "id"), and "v + 1 =: g; g =: oa(n); g =: t" (routine "ch":
+         *   W MOVE g,t). CO01 routines "hold1" to "hold4": behind an IF whose THEN part
+         *   is such a store the register is not known (W COMP2 st,121B), behind a THEN
+         *   part with only a MOVE or an INCR it is (W1 COMP 121B). The corpus program
+         *   KEYPROB at 563B.
+         * Limit: forgetting what a register holds cannot change what a program
+         *   computes. Inside the same statement the value of the store is still the
+         *   register (the branch above).
+         */
+        consume(em, &v);                /* a part result is used up */
+        if (rm->ent[r].kind == WH_ELEM) {
+            rm->ent[r].kind = WH_NONE;
+            rm->ent[r].var = NULL;
+            rm->ent[r].val = NULL;
+        }
+    }
 }
 
 static int addr_elem_is_plain(const ir_expr *e);
@@ -1865,6 +1899,13 @@ static int wrap_expr(const ir_expr *e)
         return wrap_expr(e->a) && wrap_expr(e->b);
     case IRX_NEG: case IRX_ABS: case IRX_INV: case IRX_BNOT: case IRX_NARROW: case IRX_WIDEN:
         return wrap_expr(e->a);
+    case IRX_REL:
+        /* a relation as the value of a parameter, with calls in it: each call between
+         * its two ADD2 like any other (tests/oracle/be CO01 lines 76 and 77:
+         * "sb(1, f(2) = f(3))" - W SET1 R.24B; W ADD2 B.10B,30B; .. CALL f; ..
+         * W ADD2 B.10B,-30B; W ADD2 B.10B,30B; .. CALL f; .. W ADD2 B.10B,-30B;
+         * W STZ B.30B; W COMP2 B.24B,W1) */
+        return wrap_expr(e->a) && wrap_expr(e->b);
     default:
         return 0;
     }
@@ -2002,7 +2043,10 @@ static void eval(emitter *em, const ir_expr *e, value *res)
                 r = giveout(em);
                 q = load_value(em, &iv, r);
             }
-            sym_text(el->a, sa, sizeof sa);
+            if (el->a->kind == IRX_DESC)        /* an array parameter: addr_elem_is_plain */
+                snprintf(sa, sizeof sa, "ind(b.%ld)", (long)el->a->value);
+            else
+                sym_text(el->a, sa, sizeof sa);
             out(em, "        %s laddr %s(r%d)\n", regname((int)el->size, r, rn, sizeof rn), sa,
                 q - E_W1 + 1);
             consume(em, &iv);
@@ -2293,13 +2337,41 @@ static void eval(emitter *em, const ir_expr *e, value *res)
          *   they change nothing in the tables, which keeps everything that was known true.
          *   A set membership as a value is still the old code's.
          */
+        /*
+         * THE X STZ OF A RELATION THAT IS A VALUE STANDS BEHIND THE CODE OF ITS OPERANDS
+         *
+         * Rule: operands of the relation that need code (a call, an operation) are
+         *   worked out first; then the word of the frame is taken and W STZ is written;
+         *   then the compare.
+         * Why: PLANC-500 G - GENRLOP writes the STZ at its start (080181BD), and the tree
+         *   walker has worked out the operations inside the operands before it calls
+         *   GENRLOP. So a part result that waits over a call inside the relation has the
+         *   lower word and the relation's word lies behind it.
+         * Evidence: tests/oracle/be CO01 routine "relp" - line 76, "sb(1, f(2) = f(3))":
+         *   the two calls, W1 =: B.24B for the first result, then W STZ B.30B;
+         *   W COMP2 B.24B,W1; line 77, "sb(2, f(n) < m)": the call, then W STZ B.24B;
+         *   W1 COMP m; line 78 (no call: W STZ B.24B; W COMP2 n,m). First met in the
+         *   corpus program CHATTST. Until round eight the STZ was written first.
+         * Limit: done for one relation (IRX_REL) with a CALL in an operand - what was
+         *   measured. An operand that is an operation without a call ("a + 1 < b" as a
+         *   value) keeps the STZ in front of its code as before: by the reading of
+         *   GENRLOP it should stand behind it too, but no probe shows it. A set
+         *   membership and the other BOOLEAN forms keep the STZ in front.
+         */
         label_state over;
         char skip[24];
-        int t = temp_take(em, 4);
+        int t;
         memset(&over, 0, sizeof over);
         snprintf(skip, sizeof skip, "M%d", own_label(em));
-        out(em, "        w stz b.%d\n", t);
-        val_jump(em, e, skip, &over, 0);
+        if (e->kind == IRX_REL && !(plain_expr(e->a) && plain_expr(e->b))) {
+            rm->want_stz = 1;
+            val_jump(em, e, skip, &over, 0);
+            t = rm->stz_temp;
+        } else {
+            t = temp_take(em, 4);
+            out(em, "        w stz b.%d\n", t);
+            val_jump(em, e, skip, &over, 0);
+        }
         out(em, "        w set1 b.%d\n", t);
         out(em, "%s:\n", skip);
         label_define(em, &over);
@@ -2479,6 +2551,29 @@ static int addr_elem_is_plain(const ir_expr *e)
      * by the front end - ir.h, IRX_ADDR; PLANC-500 G has another form for it, BY RLADDR,
      * probe tests/oracle/dcl AL01, BUGS.md C10 - so the array must be one of the module
      * whose elements have the size of this element) */
+    /*
+     * THE SAME FOR AN ELEMENT OF AN ARRAY PARAMETER: Xn LADDR IND(B.d)(Wn)
+     *
+     * Rule: "ADDR(v(i))" with v an array or BYTES parameter (its descriptor lies in the
+     *   frame) and i a constant or a data-element: the index is loaded into the register
+     *   the address will be in, and Xn LADDR IND(B.d)(Wn) is written with that one
+     *   register.
+     * Why / evidence: PLANC-500 G, probe tests/oracle/be CO01 - "adr" line 27
+     *   (W1 := 0B; BY1 LADDR IND(B.24B)(W1)), "adn" line 30 (W1 := n;
+     *   BY1 LADDR IND(B.24B)(W1)), "adw" line 33, an INTEGER ARRAY (W1 := 2B;
+     *   W1 LADDR IND(B.24B)(W1)). First met in the corpus program CHATLIB (routine
+     *   xrAddrOf), where the old code took register 2 for the index.
+     * Limit: an index that is an operation, and so every element of an array of
+     *   records that is a parameter (the front end has multiplied its index), stays the
+     *   old code's - not measured. A constant index into an array of records that is a
+     *   parameter cannot be told from one into BYTES here and gets this form: the
+     *   address is the same, whether the bytes are PLANC-500 G's is not measured.
+     */
+    if (el->kind == IRX_ELEM && (el->size == 1 || el->size == 2 || el->size == 4) &&
+        el->a->kind == IRX_DESC && !el->a->var &&
+        (el->b->kind == IRX_CONST ||
+         ((el->b->kind == IRX_VAR || el->b->kind == IRX_LOCAL) && el->b->shape == 0)))
+        return 1;
     return el->kind == IRX_ELEM && (el->size == 1 || el->size == 2 || el->size == 4) &&
            el->a->kind == IRX_VAR && el->a->shape == 0 && el->a->var &&
            el->a->var->elem_size == el->size &&
@@ -2995,7 +3090,15 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
         int size = e->a->kind == IRX_CONST ? (int)e->b->size : (int)e->a->size;
         ir_cmp c = when ? e->cmp : opposite(e->cmp);
         int la;
+        int want_stz = rm->want_stz;
+        rm->want_stz = 0;               /* (a relation inside an operand asks for itself) */
         val_operand(em, e->a, size, &a);
+        if (want_stz && (plain_expr(e->b) ||
+                         (size == 4 && e->b->kind == IRX_CONST && e->b->value == 0))) {
+            rm->stz_temp = temp_take(em, 4);    /* eval, "A RELATION AS A VALUE" */
+            out(em, "        w stz b.%d\n", rm->stz_temp);
+            want_stz = 0;
+        }
         if (a.kind == V_MEM && a.place &&
             ((a.place->kind == IRX_AT && a.place->shape != 1) || packed_is(a.place))) {
             /* (packed.inc: a place packed by bits on the left is read first too -
@@ -3012,6 +3115,10 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
             compared(em, &a);
         } else {
             val_operand(em, e->b, size, &b);
+            if (want_stz) {
+                rm->stz_temp = temp_take(em, 4);
+                out(em, "        w stz b.%d\n", rm->stz_temp);
+            }
             la = a.kind == V_REG ? a.reg
                  : a.kind == V_MEM && a.leaf ? find_elem(rm, a.leaf) : 0;
             if (la) {

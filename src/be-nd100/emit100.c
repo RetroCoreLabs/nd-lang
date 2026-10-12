@@ -50,6 +50,9 @@
  *            into BYTES: 5MOVE
  *   indexes  (emit100_idx.inc; docs/be-nd100/data-patterns.md 2.10) X remembered as an
  *            index; MOD; OUTPUT of a 16-bit number without sign
+ *   pairs    (emit100_pair.inc; docs/be-nd100/pair-patterns.md) an operator or a
+ *            relation with an array element as an operand: both operands described
+ *            first, A and X saved only when a line is about to change them
  *   32 bits  (emit100_long.inc; docs/be-nd100/long-patterns.md) INTEGER4 and wide
  *            ranges in the pairs A,D and L,T: load, store, + - and the minus, relations,
  *            * / MOD through 5IMU, 5IDV, 5IMOD, to and from 16 bits, parameters, values,
@@ -59,7 +62,7 @@
  * ** (BUGS.md nd100 D20); STANDARD; routines
  * inside routines; INISTACK outside the main program; arrays of
  * records, arrays and BYTES inside a record (BUGS.md nd100 D15), arrays declared inside
- * a routine, BYTES with an odd
+ * a routine, BYTES with a negative odd
  * lowest index (BUGS.md nd100 D13); XOR between BOOLEANs; FOR over a list of values
  * or an array; CASE; ON handlers; a component or ADDR of an imported record (D17);
  * everything else of ir.h.

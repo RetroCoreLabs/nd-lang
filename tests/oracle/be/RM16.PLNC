@@ -1,0 +1,65 @@
+MODULE rm16
+% Register memory: a data-element a register holds is stored from that
+% register into a place that needs a register (an element, a component, IND).
+% Does the register still hold the data-element in the next statement?
+INTEGER ARRAY : stack(0:400)
+TYPE prec = RECORD
+  INTEGER : num
+  INTEGER : cnt
+ENDRECORD
+prec : r1
+prec POINTER : gp
+INTEGER POINTER : ip
+INTEGER ARRAY : oa(0:9)
+INTEGER : n, g, t
+ROUTINE VOID,INTEGER (INTEGER) : f(v)
+  v + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : el(v)
+  INTEGER : st
+  f(v) =: st
+  st =: oa(n)
+  st =: g
+  st RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : cm(v)
+  INTEGER : st
+  f(v) =: st
+  st =: r1.num
+  st =: g
+  st RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : cp(v)
+  INTEGER : st
+  f(v) =: st
+  st =: gp.cnt
+  st =: g
+  st RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : id(v)
+  INTEGER : st
+  f(v) =: st
+  st =: IND(ip)
+  st =: g
+  st RETURN
+ENDROUTINE
+% the same inside one statement, and with a sum that is stored first
+ROUTINE VOID,INTEGER (INTEGER) : ch(v)
+  v + 1 =: g
+  g =: oa(n)
+  g =: t
+  g RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+2 =: n
+ADDR r1 =: gp
+ADDR t =: ip
+OUTPUT(1,'I6',el(10))
+OUTPUT(1,'I6',cm(20))
+OUTPUT(1,'I6',cp(30))
+OUTPUT(1,'I6',id(40))
+OUTPUT(1,'I6',ch(50))
+OUTPUT(1,'I6',oa(2) + r1.num + r1.cnt + t + g)
+ENDROUTINE
+ENDMODULE

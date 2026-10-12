@@ -49,6 +49,29 @@ Defaults: nd100x at `~/repos/nd100x/build/bin/nd100x`, `ndtool` on the PATH, pac
 `ND100_PASSWORD`, `ND100_PLANC`, `ND100_LINKER`, `ND100_PLANC_LIB`, `ND100_BOOT_TIMEOUT`,
 `ND100_BOOT_MARK`, `ORACLE_TIMEOUT`, `ORACLE_INPUT`, `ND100_KEEP`).
 
+## A source with `$INCLUDE` files, and a program that needs more libraries
+
+- **`ORACLE_INCLUDE`** - directories, separated by `:`, where the `$INCLUDE` files of the
+  sources are looked for when the pack does not hold them. The script reads every
+  source for `$INCLUDE` lines (and the files those name) and, for each name: if the file
+  is on the pack copy under the user the source writes, under the user who compiles or
+  under SYSTEM, it is left alone (measured: a name without a user is found under
+  SYSTEM - `XMP-B02:DEFS`, `XMP-B02:IMPT` and `SCREEN:SYMB` lie there on the default pack);
+  else it is looked for the way our compiler's `-I` does (`DIR/NAME.TYPE`, then
+  `DIR/SYSTEM/NAME.TYPE`; the type is SYMB when none is written) and put on the copy
+  with CR LF and even parity. What was done is in `includes.txt` of the output
+  directory. A name found nowhere is only noted there: the compiler gives its message.
+- **`ORACLE_LIBS`** - libraries loaded in library mode in front of the runtime, separated
+  by blanks, in the order the program's build file loads them. They must be on the
+  pack. The chat server: `ORACLE_LIBS="XMP-100-1-B02 MON-CALL-1B-A00"`.
+- **`ORACLE_NO_RUN=1`** - the program is built and not started (one that waits for a
+  terminal or for another program).
+- `Brl message: Redefinition. First applies NAME` is no failed load (the chat client's
+  own build has it for `VTI4DDB`); the names are kept in `redefined.txt`.
+
+The real objects of the twelve chat sources in `tests/nd100-golden` were made this way,
+each program as its `MODE` file in the NDInsight repository loads it.
+
 **The pack image is only read.** Each run copies it into `~/npc-nd100-oracle/run.<pid>/`,
 adds a user `NPC` to the copy, works there and deletes the directory at the end
 (`ND100_KEEP=1` keeps it, with the raw `session.log`). The emulator is started once per run,
@@ -117,7 +140,9 @@ the generator, then `check-code-lines.py` on the result. The template
 `data-patterns.md` by hand.
 
 `const-patterns.md` and `store-patterns.md` are made the same way, each from its
-template (`const-patterns.tpl`, `store-patterns.tpl`).
+template (`const-patterns.tpl`, `store-patterns.tpl`), and so are `pair-patterns.md`,
+`place-patterns.md` and `handler-patterns.md`. The generator writes NO file and ends with
+1 when a template line finds nothing: look at its exit status.
 
 ## Probes that are written by a program
 
@@ -132,6 +157,9 @@ distance, another constant) is one line:
 | `probes100/genp3.py`, `genp5.py` | QA117 to QG119 | where a list stands in front of a 32-bit relation |
 | `probes100/genp6.py` | QP1 to QP4, LU (and LQ, LS from the LQ that is there) | a constant pair on a list |
 | `probes100/genp7.py` | SH1, SH2 | multiplication by a power of two |
+| `probes100/genp8.py` | EL5 to EL9, ELA, ELB, ELC | two operands with an array element (`pair-patterns.md`), the store order that was left out, a local loaded from X |
+| `probes100/genp9.py` | MX1, MX2, DA10 | BYTES with an odd lowest index, the entry of an exported array (`place-patterns.md`) |
+| `probes100/genp10.py` | HN1, MC1 | handlers and MONITOR_CALL, measured and not built (`handler-patterns.md`) |
 
 The `probes100` ones write into the folder the variable `PROBE_DIR` names (default
 `tests/oracle100`); run them from their own folder (`genp2.py`, `genp4.py`, `genp6.py`

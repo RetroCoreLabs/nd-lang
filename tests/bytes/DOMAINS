@@ -27,5 +27,7 @@ link CHAT xmp+screen+vtm+mon+planc corpus/ndinsight/CHAT corpus/ndinsight/CHATAR
 # tools/oracle/pack-domain.py into tests/ndlink/order/NAME.packed and add a line to
 # tests/ndlink/order/LIST. Without it this test fails for that probe by name.
 #
-open CHATSV BUGS.md C8: the link information is the real one; two bytes of one instruction of XRADDROF in CHATLIB differ (program 64A2H 0D for 0C, 64A6H E5 for E4: another register)
-open CHAT BUGS.md C8: the code of CHAT is not the real compiler's code yet (tests/bytes/OPEN), so every address behind it differs
+open CHAT BUGS.md C8: the object of CHAT differs from the real one in six instructions of four bytes that are written differences and in nothing else (tests/bytes/OPEN states the places; disassembled and read in rounds seven and eight of the ND-500 back end), so every address behind the first of them differs in the domain
+open CHATARR BUGS.md N18: the object is the real one (tests/bytes/MATCH); the domain - a module without a main program, closed by the real linker with 304 undefined names - differs in the header (bytes E2H, 292H, 2AEH: sizes) and behind it. Found in round eight of the ND-500 back end, not looked into: for the linker
+open CHATCTST BUGS.md N18: the object is the real one (tests/bytes/MATCH); the domain is closed with undefined names and differs in one bit of three entries of the link information (20231CH, 202333H, 20234AH: 07 for 17). Found in round eight of the ND-500 back end, not looked into: for the linker
+open CHATVT BUGS.md N18: the object is the real one (tests/bytes/MATCH); the domain is closed with undefined names and differs in one bit of three entries of the link information (202217H, 20222FH, 202247H: 07 for 17). Found in round eight of the ND-500 back end, not looked into: for the linker

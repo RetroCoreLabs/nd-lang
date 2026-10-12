@@ -13,20 +13,24 @@ decision); 222 probes give the real compiler's messages word for word and 21 are
 `tests/oracle/TEXT-OPEN`; 18 of the 19 corpus programs compile and assemble and the 19th gets
 the same error the real compiler gives it. Open defects: `BUGS.md`. Not done (each fails
 loudly): everything with REAL (no trustworthy oracle, B3), `$DATE`, and making the same
-bytes as the real compiler for every probe. **Same bytes on the ND-500 after round seven
-(2026-10-12): 162 of 210 probes are the real compiler's object byte for byte, 48 are
-named in `tests/bytes/OPEN`; the chat server (`CHATSV`) is the real object; the chat
-client differs in six instructions that are written differences and in nothing else,
-and the test holds 11 written-difference probes to their exact places.** What is left
-there, by the `BUGS.md` entry of the first difference: C10 17 (instruction forms: text
-moves, an array inside a record behind a pointer, add in place on a component, shift
-counts, `x + 0`), C8 13 (nine of them written differences that stay - `PL01` with open
-ones beside it; `BE16`, `BE24`, `BE29` old code; `PKU07`), C12 11 (a routine inside a
-routine placed before its outer routine, a call under a handler, FOR over a list, FOR
-without `LOOPI`; `CS08` is a written difference), C9 4 (`GEN03`,
-`USE01`, `BE22`, and the written difference `FL04`), C11 1 (`BE10`), C13 1 (`SC03`), A2 1
-(`PKU08`, written). Owner's decisions waiting: whether any of the six masks of the chat
-client is to be given up (`docs/be-nd500/byte-differences.md` 13.5).
+bytes as the real compiler for every probe. **Same bytes on the ND-500 after round eight
+(2026-10-12): 185 of 227 probes are the real compiler's object byte for byte, 42 are
+named in `tests/bytes/OPEN`, 14 of them written differences held to their exact places.
+Every corpus program PLANC-500 G compiles is in the test (13): `CHATSV`, `CHATLIB`,
+`CHATARR`, `CHATCTST`, `CHATKT`, `CHATTST`, `CHATVT`, `KEYPROB`, `SPLITA` are the real
+objects; `CHAT` (six instructions), `CHATMON`, `CHATUI` and `TESTUI` (one each) differ
+in written differences and in nothing else.** What is left there, by the `BUGS.md` entry
+of the first difference (the table with every probe is
+`docs/be-nd500/byte-differences.md` section 14): C10 11 (a component of an element of
+an array of records - `BY RLADDR`; an array inside a record behind a pointer; a
+whole-byte component of a RECORD PACKED; NEW; a record passed on or copied; add in place
+inside USING; `PKR05` with a written difference beside it), C12 9 (a routine inside a
+routine placed before its outer routine, FOR over a list and the list operators, FOR
+without `LOOPI`) and the written `CS08`, C8 3 (`BE24`, `BE29` old code; `PKU07`), `PL01`
+(written, with `W2 LADDR q` open beside it) and 11 written ones, C9 2 (`USE01`, `BE22`)
+and the written `FL04`, C11 1 (`BE10`), C13 1 (`SC03`), A2 1 (`PKU08`, written). Owner's
+decisions waiting: whether any of the masks of the chat programs is to be given up
+(`docs/be-nd500/byte-differences.md` 13.5 and 14.6).
 
 The run-and-compare test needs four variables or it says NOT RUN: `NDLINK_PLANC_LIB`,
 `NDLINK_MON_LIB`, `ND500X`, `SINTRAN_ROOT` (see `src/ndlink/tests/e2e_nd500.c`).
@@ -197,43 +201,40 @@ print the right text and differ in their bytes (`BUGS.md` nd100 D1). Design: `do
   32-bit values (KEYPROB stops at `(termType AND bitVdu) = 0`), a 32-bit FOR variable, a
   WRITE parameter that is an element or a component (measured, probe LS). Each: a probe
   on PLANC-100 first.
-- CHATARR against the real object, what is left (D24; 5722 words against 5724): a
-  relation between two BYTES elements - both sides described first, the index of the
-  right one saved with `STX` (measured: the real object, listing 1732-1751). Needs a
-  probe with relations and `+ - *` between two elements, then a described operand for
-  16-bit values in `cond_jump` and `binary` (the model of `elem_store`,
-  `docs/be-nd100/store-patterns.md`). Then every later difference, until it is on the
-  gate's list. CHATKT compiles and is not compared yet: the ND-100 oracle has to put
-  `$INCLUDE` files on its pack first.
+- **The chat client and server for the ND-100, next (2026-10-13).** Four of the twelve
+  chat sources are the real PLANC-100 F object word for word and on the gate's list
+  (CHATLIB, CHATARR, CHATKT, CHATVT); the real objects and program files of all are in
+  `tests/nd100-golden`, and the real chain loads client and server on the oracle's
+  pack. What stops the two programs, in this order (`BUGS.md` nd100 D23): `MONITOR_CALL`
+  (D28: measured, probe MC1 - the server stops at its first one, with BYTES as an
+  operand, which is not measured yet), then `ON ROUTINEERROR` handlers (D27: measured,
+  probe HN1 - the client stops there; a handler inside a handler, and `OUTPUT` and
+  `MONITOR_CALL` under a handler are still to be measured), then every next stopper,
+  then the comparison with the real objects and the load as `CHATCC:MODE` and
+  `CHATSV:MODE` do it (`ORACLE_LIBS` of `tools/oracle/planc100-oracle.sh`). The patterns:
+  `docs/be-nd100/handler-patterns.md`.
 - The chat library module against the real object (D21): the multiplication by a power
   of two as a shift first (which constants, which instruction, division too), then
   every difference after it, until CHATLIB is on the gate's list. Not started.
-- Routines, the rest (D2; what is built is in `docs/be-nd100/routine-patterns.md`): ON
-  ROUTINEERROR handlers; routines inside routines; STANDARD. Each: a probe on PLANC-100
-  first.
+- Routines, the rest (D2; what is built is in `docs/be-nd100/routine-patterns.md`):
+  routines inside routines; STANDARD. Each: a probe on PLANC-100 first. (ON ROUTINEERROR
+  handlers are measured: D27, the first item above.)
 - Arrays, what is left (D13; what is built is in `docs/be-nd100/data-patterns.md`): an
-  array declared inside a routine (measured, probe DA5), BYTES with an odd lowest index
-  (measured, DA6), a BYTES element as an operand while A is in use; a part of an array
-  as an argument (CHATTST stops there: `askSize(tx(0:9))`); which address word an
-  instruction takes (D11, probe DB3).
+  array declared inside a routine (measured, probe DA5); a part of an array as an
+  argument (CHATTST stops there: `askSize(tx(0:9))`); BYTES with a negative odd lowest
+  index; BYTES with an odd lowest index inside a record or a routine (not measured).
 - Records, what is left (D15; what is built is in `docs/be-nd100/record-patterns.md`):
   arrays of records, arrays and BYTES inside a record (measured, probe DR4, section 3 of
   the document), a record stored into a record in the pairings no probe had, the address
   of an element with an index that is no constant. `IND(p).component` is refused by the
   front end (D16: not started; it needs a probe of `IND(r).pointer-component` on both
   real compilers before the parser is changed, see the note in `BUGS.md`).
-- Next by need. The chat sources with `plancc --target 100` (12 files, the first refusal
-  of each, 2026-10-12): `ILLEGAL SYNTAX` at a name the source takes from `$INCLUDE
-  XMP-B02:DEFS` or the screen include, which do not lie in the chat folder (5 - the
-  count was made with the folder alone on the include path), one fragment the real
-  compiler refuses too (CHATXMS), a module without a main program (2), EXPORT or IMPORT
-  of a data-element (2), a BOOLEAN ARRAY PACKED as a parameter (2, A2). `ADDR(buf(0))
-  FORCE xrAddr` is built (probe DF1). Over `tests/oracle100`: 32-bit arithmetic
-  (PLANC-100 calls the
-  library for a 32-bit divide, probe N100J) and OUTPUT of a number without sign; CASE;
-  FOR over a list of values and over an array; a statement that is not a store or a
-  call; handlers and routines inside routines; the other kinds of local and start value.
-  None of these is measured on PLANC-100 yet beyond the probes BE05 to BE14.
+- Next by need, over `tests/oracle100` (2026-10-13: 224 of 253 probes compile with
+  `plancc --target 100`; the first refusal of each other one): a handler, a routine
+  inside a routine or a FOR over a list (3), a packed data-element whose layout is not
+  measured (3, A2), an array declared inside a routine (2), a statement that is not a
+  store or a call (2), a store of a whole array (2), and one each of the kinds
+  `BUGS.md` nd100 D13 to D20 name.
 - Measure and add to the ND-100 row of `src/fe/layout.inc`: sets, array pointers,
   `RECORD PACKED` (A2), arrays of REAL.
 - The front end still makes the jump at the end of an IF without ELSE and of a FOR without
@@ -243,10 +244,11 @@ print the right text and differ in their bytes (`BUGS.md` nd100 D1). Design: `do
   a main program are built (`docs/be-nd100/module-patterns.md`). Left: a component or
   ADDR of an imported record (D17, the front end), `IMPORT` of an array without bounds
   as the real error (D18, the front end), a text into a BYTES parameter (D19, the front
-  end), an exported `INTEGER4 ARRAY` or `BYTES ARRAY` of two dimensions with index 0 away
-  from the first element (measure where the entry lies). Two-bank code, MONITOR_CALL.
-- CASE, FOR over a list of values, a statement that is not a store or a call, handlers
-  and routines inside routines: not measured and not built in this round.
+  end), an exported array of records with index 0 away from the first element (not
+  measured). Two-bank code.
+- CASE, FOR over a list of values and routines inside routines: not measured and not
+  built (the chat client and server have no CASE). Handlers and MONITOR_CALL are
+  measured and not built: the first item of this list.
 - Decisions waiting: `SAD SHR 20` as a data word (D5); whether nd100-as gets names that
   start with a digit and a start-address directive (`design.md` 9).
 - A `:PROG` and BPUN writer of our own (phase 4, second milestone); today the real linker

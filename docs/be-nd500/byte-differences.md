@@ -1467,3 +1467,214 @@ sources; the ND-100 text is the same for all 825 (428 give a text, 397 are refus
 the same message), the host C text is the same for all 825 (568 give a text, 257 are
 refused with the same message); none differs. (The ND-500 text differs for 302 of them:
 the change is for that target.)
+
+## 14. Round eight: text moves, SHIFT, the constant 0, the end of a handler, and what the corpus programs showed
+
+2026-10-12. New probes (listings in `tests/bytes/golden`): `be/TM01` (text moves), `be/SH01`
+(SHIFT), `be/IP02` (operations in place), `be/NW03` (the constant 0; a constant with a
+name), `be/CO01` (forms first met in the corpus programs), `be/RM16` (a register stored
+into a place that needs a register). Everything below is built unless it says "not
+built"; the comment block at each rule names the same evidence.
+
+**After round eight: 227 probes, 185 match byte for byte, 42 are open** (162 of 210 at the
+start), 14 of the open ones written differences held to their exact places. All 13 corpus
+programs that PLANC-500 G compiles are in the test (14.5).
+
+| Step | Where | Probes matching after it |
+|---|---|---|
+| start of round eight | | 162 of 210 |
+| the text move in the register memory; the text of OUTPUT that is a whole BYTES with another lowest index (14.1) | `regs.inc`, `val_text_move`, `val_output` | 163 of 214 with the new `TM01` (`GEN03`, `GEN35`; the four new probes wait for the next steps) |
+| SHIFT (14.2) | `regs.inc`, `eval` | 164 and the new `SH01` (`BE37`, `BE38`, `BE39`, `HST05`) |
+| add and subtract in place with a component as the operand (14.3) | `regs.inc`, `in_place_form` | `IP02` |
+| `x + 0`: the left operand is loaded; the constant 0 beside a narrow value makes a word operation (14.3) | `regs.inc`, `eval`, `val_binary`; `src/fe/lower.c`, `binary` | 172 (`NW02`, `NW03`) |
+| the end of a handler forgets nothing by itself (14.4) | `emit.c`, `gen_statement` | 173 (`BE16`) |
+| inside a later handler the earlier handler is in force (14.4) | `src/fe/lower.c`, `N_ON` | 174 (`BE13`) |
+| eleven corpus programs come into the test | `tests/bytes` | 180 of 225: five match at once, six do not |
+| a register stored into an element or a component; MININDEX / MAXINDEX beside constants; the address of an element of an array parameter; a relation with calls as a parameter (14.5) | `regs.inc`; `src/fe/lower.c`, `fold_measured` | 185 of 227 (`CHATLIB`, `KEYPROB`, `CHATTST`, the new `CO01`, `RM16`); `CHATMON`, `CHATUI`, `TESTUI` are down to one written difference each |
+
+### 14.0 The open probes, sorted again by today's first difference
+
+Every one of the 37 that were open and not held to places at the start was read again,
+our instruction list against the real one in order (jump distances and call targets left
+out). Twelve of them match now; `PL01` and `PKR05` are the two with a written difference
+beside open ones. The 42 open lines of today:
+
+| BUGS.md | Cause | Probes |
+|---|---|---|
+| C10 (10) | a component of an element of an array of records: `BY RLADDR array(Wn)`, then `R.offset` (`AL01`, `GEN22`, `PKR06`); an array inside a record behind a pointer: `LADDR` into a word of the frame (`BE35`); a whole-byte component of a RECORD PACKED is loaded before it is converted, and stored through a register (`BE11`, `BE14`); NEW through a word of the frame (`BE18`); a record parameter passed on, the copy of a record (`BE26`, `BE27`); add in place inside USING (`USE06`) | |
+| C10 + A18 (1) | `PKR05`: the written difference (a halfword read one byte in front of an 8-bit component) and beside it `BY RLADDR R.4B` for a record inside a record | |
+| C12 (9) | a routine inside a routine lies before the entry of its outer routine (`GEN07`, `BE15`); FOR over a list and the list operators (`BE19`, `BE41`, `BE42`); FOR that ends with an add and a compare (`FR01`, `FR02`, `BE21`); the descriptor words of an array pointer (`BE20`) | |
+| C12, written (1) | `CS08` | |
+| C8 (3) | STANDARD routines and MONITOR_CALL through the old code (`BE24`, `BE29`); a value of an enumeration found in the register behind a store into a component of some bits (`PKU07`) | |
+| C8, written with open beside it (1) | `PL01`: `W2 LADDR q` for `ADDR q` of a pointer, and register choices that follow | |
+| C8, written (11) | `CHAT`, `CHATMON`, `CHATUI`, `TESTUI`, `RM07`, `PT01`, `BE06`, `BE40`, `NW01`, `CS09`, `TS05` | |
+| C9 (2) | stack demand: `USE01` (three USING blocks), `BE22` (part results of the set operators) | |
+| C9, written (1) | `FL04` | |
+| C11 (1) | `BE10`: the index of a two-dimensional array with constant indexes is one constant | |
+| C13 (1) | `SC03`: a set type of more than 256 members | |
+| A2, written (1) | `PKU08` | |
+
+### 14.1 The text move ("text =: bytes"), from the listings of `TM01`, `GEN03`, `GEN35`, `BE14`
+
+The routine of the real compiler that writes it was NOT read. In the order written:
+
+1. The source: a string literal, and BYTES of the module with lowest index 0, have their
+   descriptor as data. Every other source takes a temporary of eight bytes and its
+   descriptor is built there: BYTES of the frame with lowest index 0 `Wn LADDR first byte;
+   Wn =: B.d+4`; with another lowest index `Wn LADDR place of index 0; W ADD3 Wn,lowest,
+   B.d+4`; BYTES of the module with another lowest index `W ADD3 address for index
+   0,lowest,B.d+4`; then `W MOVE length,B.d`.
+2. The target ALWAYS takes a temporary of eight bytes, also when its descriptor is data
+   and the bytes stay unused. **These are the 8 bytes of `GEN03`** that rounds four to
+   seven could not place (and of the linker worker's `LK05`). A target that is built gets
+   `IF < GO` past the move behind its `W MOVE length,B.d`; a source gets none.
+3. `W1 CLR; W2 CLR; BY SMOVE source,target`.
+4. Behind the move W1 to W4 are forgotten with their stamps (`TM01` "regs", "regm",
+   "known").
+
+A whole BYTES of the module with another lowest index as the text of OUTPUT has no data
+descriptor either: `Wn := address for index 0; Wn =: R.44B; lowest -> R.50B; highest ->
+R.54B` (`TM01` line 66; the rule of `AP02` for a parameter).
+
+### 14.2 SHIFT (`BE37`, `BE38`, `BE39`, `HST05`, `SH01`; GSHIFT was not read)
+
+Value and count are worked out in the order written, as the operands of every operation.
+A count NARROWER than the value is first made as wide as the value, like the narrower
+operand of any operation - by sign with `X YCONV count,Wn`, a count that is never
+negative with a narrow load - and that is code, so it stands in front of the load of a
+value that is a data-element (`h1 SHIFT b2`: `BY HCONV b2,H2; H3 := h1; H SHA H3,BY2`).
+The count operand of the instruction is a byte: a data-element of ONE byte that no
+register holds stands in the instruction (`BY SHA BY2,b2`), a register that holds the
+count is named by its low byte, everything else (a wider data-element, an element) is
+loaded in its own size. A constant value is loaded in the size of the shift, written with
+sign (`BY1 := -6B` for 250).
+
+### 14.3 The constant 0, and operations in place
+
+- **`x + 0`.** Round four had read where the add disappears (`ASSM` `0801B276`); built now:
+  the left operand is loaded as for every add and the register holds the result, a part
+  result (`IF a + 0 < b` is `W2 := a; W2 COMP b`). `Wn + 0B` after a change of places is
+  not written either (`0 + h1`).
+- **The constant 0 beside a value of one or two bytes makes the operation a WORD**
+  (`NW03` "zero"): `h1 + 0 =: h1` is `H WCONV h1,W1; H1 =: h1`, and `h1 - 0`, `h1 * 0`,
+  `h1 OR 0`, `0 + h1`, `IF h1 + 0 < h2` all widen first - where `h1 - 2 =: h1` is
+  `H SUB2 h1,2B`. It is the same fact as "a narrow value compared with 0 is widened
+  first" (9.4). It changes results: `h1 + 0 + h2` with two INTEGER2 of 30000 is 60000.
+  Built in the front end (`binary`) for the ND-500 layout, which the host program
+  follows; not for the ND-100 layout (PLANC-100 F was not asked). AND, XOR, `/`, MOD
+  with 0 were not measured and are as before.
+- **In place** (`IP02`): the operand of `X ADD2` / `X SUB2` may be a component of a
+  record of the module or behind a pointer (`W ADD2 t,R.0B`); an operand that is an
+  element or `IND` is not done in place; a PLACE that is a component, an element or
+  `IND` is never done in place - except inside USING (`USE06`), which the intermediate
+  form cannot tell apart. Not built for USING.
+- **A constant with a name is not found in a register either** (`NW03` "named": `five =:
+  a =: b; five =: c =: d` loads `5B` twice; `IF c3 = blue` behind `blue =: c1 =: c2` is
+  `W COMP2 c3,2B`). So `PKU07` is something else: behind a store into a component of some
+  bits the register still holds the value of the enumeration. Not built.
+
+### 14.4 Handlers
+
+- **The end of a handler forgets nothing by itself.** The routine that writes `CLRK;
+  JUMPG B.x` without a value (it ends at `080140BD`, in front of `LOCNRET` `080140BE`)
+  touches none of the three tables in the part that was read (`08014053`-`080140BD`); the
+  label behind it is `GENLDEF`, which clears an entry that differs from the label's
+  record with its stamp and leaves the others. So the registers the handler body used
+  for part results keep their stamps and are given out last behind the handler (`BE16`
+  "tmp": W2, W3, W4, then W1). This was the "register choice inside the body of a FOR
+  over a list" of the earlier tables - it was never about the FOR.
+- **Inside a later handler the earlier handler is in force** (`BE13` line 66: `CALL p;
+  IF -K GO; CALL first handler`). RM 7549 says the same: a condition is sensed "only in
+  the source code following the ON statement - ENDON statement group", and of several
+  handlers "the one immediately preceding the occurrence" is activated. **Ours was wrong
+  here against the manual**: no handler was in force inside any handler body, so a call
+  that failed inside a second handler left the routine. Fixed for the ND-500 and the host
+  (`lower.c`, `N_ON`); the ND-100 layout is as before (not measured on PLANC-100 F).
+
+### 14.5 The corpus programs in the byte test
+
+`tests/unit/test_corpus.c` has 20 sources. Each was compiled with the real PLANC-500 G in
+a private copy of a SINTRAN root that holds the include files (`nd500x --monitor`, the
+compiler's `LIST ON`, `OPTION OBLIST ON`); object and listing are in `tests/bytes/golden`.
+
+| Program | Real compiler | In `tests/bytes` |
+|---|---|---|
+| `CHATSV`, `CHATLIB`, `CHATARR`, `CHATCTST`, `CHATKT`, `CHATTST`, `CHATVT`, `KEYPROB`, `SPLITA` | 0 diagnostics | MATCH: the real object byte for byte |
+| `CHAT` | 0 diagnostics | written: six instructions (13.5) |
+| `CHATMON` | 0 diagnostics | written: `W1 AND 377B` at 3102B, "MON1(ownTerminal) =: rawCh; rawCh =: ch" |
+| `CHATUI` | 0 diagnostics | written: `W1 AND 377B` at 6060B, "MON1(1) =: drained" |
+| `TESTUI` | 0 diagnostics | written: `W1 AND 377B` at 6310B, "MON1(1) =: ch" |
+| `HELLOP` | `ILLEGAL SYNTAX "INISTACK"` (written for PLANC-100) | no real object |
+| `ECHOPL`, `ECHOSH`, `ECHOUD`, `FINGER` | no object (the log ends with `ILLEGAL MODULE TERMINATION`) | no real object |
+| `SPLITB` | `ARRAY BOUNDS MISSING` | no real object (the corpus test expects that message) |
+| `CHATXMS` | a fragment, refused | no real object |
+
+Five matched the moment they came in. The other six showed five things no probe had;
+each was then isolated in a probe before it was built:
+
+| Found in | What | Probe | Built |
+|---|---|---|---|
+| `KEYPROB` 563B | a register that is stored into an array element, a component or through a pointer no longer holds its data-element in the next statement (`f(v) =: st; st =: oa(n); st =: g` is `W1 =: st; W2 := n; W1 =: oa(W2); W MOVE st,g`). Round two had read the end of `GSTOR` as "the entry keeps what the load put there"; round four had found the same for a narrowing store and taken the narrowing for the cause | `RM16`; `CO01` "hold1" to "hold4" | `val_store` |
+| `CHATUI` 2747B, `CHATTST` 11031B | MININDEX / MAXINDEX of an array data-element is a constant like any other in arithmetic between constants (`3 + MAXINDEX(ia, 1) + 1` is `W MOVE 11B`) | `CO01` "bnd" | `lower.c`, `fold_measured` (not for the ND-100 layout) |
+| `CHATLIB` 1733B (routine xrAddrOf; the two bytes the linker worker saw at 64A2H and 64A6H of the chat server's domain) | `ADDR(buf(0))` of an array parameter: `W1 := 0B; BY1 LADDR IND(B.24B)(W1)` - the rule of `AP02` holds for a descriptor in the frame too | `CO01` "adr", "adn", "adw" | `addr_elem_is_plain`, `eval` |
+| `CHATTST` 22404B | a relation as the value of a parameter with calls in it: each call between its two `ADD2`, and the `W STZ` of the relation BEHIND the calls (so the saved first result has the lower word) | `CO01` "relp" | `wrap_expr`, `eval`, `val_jump` |
+| `CHATMON`, `CHATUI`, `TESTUI` | the mask behind the out-value of the imported BYTE routine `MON1` | (`BE40`, `NW01`) | written differences |
+
+With `CHATLIB` fixed the DOMAIN of the chat server from our whole chain is the real file
+(`domains_nd500`). Three corpus domains are open there for the linker (`CHATARR`: header
+sizes of a domain closed with 304 undefined names; `CHATCTST`, `CHATVT`: one bit in three
+entries of the link information) - their objects are the real ones.
+
+### 14.6 Where PLANC-500 G changes what a program computes: the new written differences
+
+No new KIND of case was found in this round. Three more PLACES of the known kind (the
+out-value of a narrow routine used as the whole register, `NW01` / `BE40`: a routine of
+type BYTE that returns more than a byte is taken as it comes; the manual gives the value
+of the type):
+
+| Program | Address (real) | Listing line | Source | Ours has |
+|---|---|---|---|---|
+| `CHATMON` | 3102B | 1169 | `MON1(ownTerminal) =: rawCh; rawCh =: ch` | `W1 AND 377B` between `BY1 =: rawCh` and `W1 =: ch` |
+| `CHATUI` | 6060B | 1011 | `MON1(1) =: drained` | `W1 AND 377B` behind the call |
+| `TESTUI` | 6310B | 984 | `MON1(1) =: ch` | `W1 AND 377B` behind the call |
+
+And one place where OURS computed something the manual does not give, found by reading
+the real object and fixed: the handler in force inside a later handler (14.4).
+
+### 14.7 The proof for the other targets
+
+The three changes in `src/fe/lower.c` (`binary`: the constant 0; `fold_measured`:
+MININDEX / MAXINDEX; `N_ON`: the handler in force inside a handler) are each switched
+off for the ND-100 layout. Tried on ONE snapshot of the tree, built twice - as it is, and
+with the three changes taken out: 844 sources (every probe of `tests/oracle`,
+`tests/oracle100`, `tests/host/probes` and the corpus); the ND-100 text (`--target 100`)
+is the same for all 844; the host C text (`--emit c`) is the same for 836 and differs for
+8 - `BE13`, `CO01`, `KF09`, `NW02`, `NW03`, `SH2`, `CHATTST`, `CHATUI` - which is the
+purpose: the host program follows PLANC-500 G, and `e2e_host` holds its results against
+the real ones.
+
+### 14.8 What was asked and not done in round eight
+
+- C10: `BY RLADDR` for a component of an element of an array of records, an array inside a
+  record behind a pointer, whole-byte components of a RECORD PACKED, NEW, DISPOSE, sets
+  of more than one word, routine pointers, STANDARD routines and MONITOR_CALL in the
+  register memory (`BE24`, `BE29`): not touched.
+- C12: a routine inside a routine before its outer routine's entry, FOR over a list and
+  the list operators, FOR without `LOOPI`, the remaining CASE shapes: read only (the real
+  forms are in `tests/bytes/OPEN` and `BUGS.md` C12), not built.
+- `BE10`, `SC03`, `USE01`, `BE22`, the open parts of `PL01` and `PKR05`: not touched.
+- The "not verified" points of rounds four to seven (task 5 of the round): none was taken
+  up, except that the 8 bytes of `GEN03` are found (14.1). Still open as listed in 13.7:
+  what sets the word `08008E14`; the routines that write the fill of a BYTES, the text
+  move and the two `ADD2`; a fill with a constant outside 0 to 255; the FREES forms `TS04`
+  does not show; `W2 LADDR q` against `W1 := address`; `ADDR(a(i))` with a held index; why
+  lowest index 0 makes a whole array a data descriptor; the routine behind the BOOLEAN
+  test rule; the frame words of the set operators, NEW of an array and a nested routine;
+  unit cases for the two newest limits of the back end; the order inside one statement
+  with both a text and a set constant; an array of records as a component or as a local.
+- New and not verified: the fill of a BYTES whose lowest index is not 0 (`val_fill` writes
+  `LADDR; =:` for every BYTES of the frame, where the text move of 14.1 has `W ADD3`);
+  whether the `X STZ` of a relation that is a value stands behind an operand that is an
+  operation WITHOUT a call (kept in front, as before); a constant index into an array of
+  records that is a parameter under `ADDR`; the start of the routine that ends at
+  `080140BD`; the constant 0 beside a narrow value for AND, XOR, `/` and MOD.

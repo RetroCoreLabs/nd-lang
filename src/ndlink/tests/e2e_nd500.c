@@ -229,6 +229,10 @@ static const program programs[] = {
      * add or subtract in place with a component as its operand (IP02; in_place_form),
      * the constant 0 beside a narrow value (NW03; src/fe/lower.c, binary) */
     P("be/TM01"), P("be/SH01"), P("be/IP02"), P("be/NW03"),
+    /* forms first met in the corpus programs (CO01: MAXINDEX beside constants, the
+     * address of an element of an array parameter, a relation with calls as a
+     * parameter); a register stored into an element or a component (RM16) */
+    P("be/CO01"), P("be/RM16"),
     { NULL, NULL, 0 }
 };
 

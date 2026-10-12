@@ -557,12 +557,51 @@ look further, not to repair something known.
     byte (`tests/bytes/OPEN`, the line of `CHAT`;
     `docs/be-nd500/byte-differences.md` 13.5 and 13.6). *Owner: the owner's decision
     whether any of the six is to be given up; nothing else is left for the ND-500 back
-    end here.*
+    end here.* **Round eight (2026-10-12): the other programs of section 1 are in
+    `bytes_nd500` too.** `CHATLIB`, `CHATARR`, `CHATCTST`, `CHATKT`, `CHATTST`, `CHATVT`,
+    `KEYPROB` and `SPLITA` are the real compiler's objects byte for byte; `CHATMON`
+    (3102B), `CHATUI` (6060B) and `TESTUI` (6310B) each differ in ONE instruction, the
+    same `W1 AND 377B` behind the out-value of `MON1`, a written difference, and in
+    nothing else. The domain of the chat server from our whole chain is the real file
+    (`domains_nd500`). `HELLOP`, `ECHOPL`, `ECHOSH`, `ECHOUD`, `FINGER` and `SPLITB` are
+    not compiled by PLANC-500 G (written for PLANC-100, or with an error), so they have
+    no real object to compare with.
 12. The link information of a domain made from OUR objects is not compared byte for byte
     (`BUGS.md` N18; with the real objects it is the real linker's). *Owner: `ndlink` and the
     ND-500 back end.*
 
 ---
+
+## 11a. The ND-100 (PLANC-100 F and the BRF linker): where the twelve sources stand
+
+Measured 2026-10-13 (`BUGS.md` nd100 D23; the gate `e2e_nd100`). The real objects and
+program files were made with `tools/oracle/planc100-oracle.sh` on a copy of the oracle's
+pack, each program loaded as its build file says (`ORACLE_LIBS`; the `$INCLUDE` files
+`XMP-B02:DEFS`, `XMP-B02:IMPT` and `SCREEN:SYMB` lie on that pack under SYSTEM), and are
+kept in `tests/nd100-golden`.
+
+| source | the real PLANC-100 F | ours (`plancc --target 100`) |
+|---|---|---|
+| `CHATLIB` | 777 lines, 0 diagnostics | the real object word for word (1232 words) |
+| `CHATARR` | 1069 lines, 0 diagnostics | the real object word for word (5724 words) |
+| `CHATKT` | 948 lines, 0 diagnostics | the real object word for word |
+| `CHATVT` | 1001 lines, 0 diagnostics | the real object word for word (6325 words) |
+| `CHATSV` (server) | 8439 lines, 0 diagnostics | refused: `MONITOR_CALL`, then `ON ROUTINEERROR` handlers (D28, D27) |
+| `CHAT` (client) | 7087 lines, 0 diagnostics (the summary says `PARITY ERRORS`: the pack's `SCREEN:SYMB`) | refused: an `ON ROUTINEERROR` handler (D27) |
+| `CHATMON` | 1801 lines, 0 diagnostics | refused: a statement that is not a store or a call (D28) |
+| `CHATTST` | 870 lines, 0 diagnostics | refused: a part of an array as an argument (D13) |
+| `CHATUI` | 1164 lines, 0 diagnostics (`PARITY ERRORS`, as CHAT) | refused: this kind of array as an argument (D13) |
+| `KEYPROB` | 219 lines, 0 diagnostics (`PARITY ERRORS`, as CHAT) | refused: a relation with AND on a 32-bit value (D20) |
+| `CHATCTST` | 193 lines, 0 diagnostics | refused: a text into a BYTES declared in a routine (D13) |
+| `CHATXMS` | 8 errors, then it never finishes | the same first message (a fragment) |
+
+**The real chain loads both programs on that pack.** `CHAT`, `CHATARR`, `CHATLIB` with
+`XMP-100-1-B02`, `INTRF1B`, `VTMR`, `VTMDATA`, `VTMARR`, `MON-CALL-1B-A00`,
+`PLANC-1BANK-F00`: no undefined entry, one message `Redefinition. First applies
+VTI4DDB` (the build file says it is harmless), `CHAT:PROG` of 108 544 bytes. `CHATSV`,
+`CHATLIB` with `XMP-100-1-B02`, `MON-CALL-1B-A00`, `PLANC-1BANK-F00`: no undefined entry,
+`CHATSV:PROG` of 51 200 bytes. From OUR objects neither can be loaded yet: `CHAT` and
+`CHATSV` do not compile. Nothing was run on the ND-100 side.
 
 ## 11. Where the files of this measurement are
 

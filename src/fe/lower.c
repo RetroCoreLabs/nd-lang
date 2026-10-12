@@ -925,7 +925,7 @@ static int const_size(int32_t v)
  */
 #include "fold100.inc"          /* / MOD ** SHIFT between constants as PLANC-100 F does them */
 
-static int fold_measured(const fe_node *n)
+static int fold_measured(const fe_node *n, int bounds_too)
 {
     size_t i;
     if (!n)
@@ -937,10 +937,22 @@ static int fold_measured(const fe_node *n)
         return n->sym && n->sym->kind == SY_CONST && n->sym->has_value;
     case N_UNARY: case N_BINARY:
         for (i = 0; i < (size_t)n->nkids; i++)
-            if (!fold_measured(n->kids[i]))
+            if (!fold_measured(n->kids[i], bounds_too))
                 return 0;
         return n->nkids > 0;
     case N_CALL:
+        /* MININDEX / MAXINDEX of an array data-element is a constant like any other
+         * for PLANC-500 G: "3 + MAXINDEX(ia, 1) + 1 =: w" with ia(1:5) is W MOVE 11B,w,
+         * "MAXINDEX(bb, 1) - 3 =: g" is W MOVE 6B,g, a FOR limit "MAXINDEX(bb, 1) - 8"
+         * is the constant 1, "MININDEX(ia, 1) * 2 + w" is W1 := 2B; W1 + w (probe
+         * tests/oracle/be CO01, routine "bnd", lines 18 to 23; first met in the corpus
+         * programs CHATUI and CHATTST). Whether the bound IS a constant is not asked
+         * here: fold_constants works a part out only when its operands came out as
+         * constants, and the bound of an array parameter or behind a pointer does not
+         * (index_bound). Not for the ND-100 layout: PLANC-100 F was not asked. */
+        if (bounds_too && n->sym && n->sym->std && n->sym->key &&
+            (!strcmp(n->sym->key, "MININDEX") || !strcmp(n->sym->key, "MAXINDEX")))
+            return 1;
         if (!n->sym || !n->sym->std || !n->sym->key ||
             (strcmp(n->sym->key, "ABS") && strcmp(n->sym->key, "NOT") &&
              strcmp(n->sym->key, "AND") && strcmp(n->sym->key, "OR") &&
@@ -948,7 +960,7 @@ static int fold_measured(const fe_node *n)
              strcmp(n->sym->key, "SHIFT")))
             return 0;
         for (i = 0; i < (size_t)n->nkids; i++)
-            if (!fold_measured(n->kids[i]))
+            if (!fold_measured(n->kids[i], bounds_too))
                 return 0;
         return n->nkids > 0;
     default:
@@ -970,7 +982,8 @@ static ir_expr *fold_constants(lowerer *lw, const fe_node *at, ir_expr_kind kind
     const int nd100 = lw->res->opt.data_layout == 100;
 
     if (!a || a->kind != IRX_CONST ||
-        (b && b->kind != IRX_CONST) || !fold_measured(at))
+        (b && b->kind != IRX_CONST) ||
+        !fold_measured(at, lw->res->opt.data_layout != 100))
         return NULL;
     sa = a->value;
     sb = b ? b->value : 0;

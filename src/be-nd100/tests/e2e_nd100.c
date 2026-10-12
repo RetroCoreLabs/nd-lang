@@ -274,8 +274,14 @@ static const char *open_cause(const char *name)
 
 static int run(const char *fmt, const char *a, const char *b, const char *c, const char *d)
 {
-    char cmd[24000];
-    snprintf(cmd, sizeof cmd, fmt, a, b, c, d);
+    /* room for the list of every object of a run with E2E100_LOAD_ALL (see `list` in
+     * main): a command that was cut off ended in "Unterminated quoted string" when the
+     * probes became more than about 200 */
+    static char cmd[140000];
+    if (snprintf(cmd, sizeof cmd, fmt, a, b, c, d) >= (int)sizeof cmd) {
+        puts("e2e_nd100: FAILED - a command longer than its buffer (run() in e2e_nd100.c)");
+        return 1;
+    }
     return system(cmd);
 }
 
@@ -495,7 +501,7 @@ int main(void)
     size_t      i, total = 0;
     int         is_open = 0;
     result      res[MAX_PROBES];
-    char        list[20000] = "";
+    static char list[120000] = "";  /* two paths for every module of every probe */
     int         failed = 0, matched = 0, still_open = 0;
 
     if (as == NULL || as[0] == 0)
@@ -531,6 +537,11 @@ int main(void)
             for (side = 0; side < 2; side++)
                 for (k = 0; module_of(name, k, mod); k++) {
                     size_t n = strlen(list);
+                    if (n + 400 > sizeof list) {
+                        puts("e2e_nd100: FAILED - more objects than the list of the "
+                             "session has room for (`list` in e2e_nd100.c)");
+                        return 1;
+                    }
                     snprintf(list + n, sizeof list - n, "%s" E2E100_WORK_DIR "/%c%s.BRF%s",
                              k == 0 ? " \"" : "+", side == 0 ? 'O' : 'R', mod,
                              module_of(name, k + 1, nxt) ? "" : "\"");

@@ -395,7 +395,7 @@ the RIGHT side of `+` with something worked out on the left - T is loaded, A wai
 word, LBYT, then the operation. Not built (refused: a BYTES element is never an operand
 while A is in use).
 
-### 2.7 Where a BYTES data-element lies - even lowest index built, odd one NOT (D13)
+### 2.7 Where a BYTES data-element lies - built (a negative odd lowest index refused, D13)
 
 Probe DA6, load addresses from the listing:
 
@@ -413,9 +413,12 @@ the word that holds the byte of the lowest index: words = hi/2 - lo/2 + 1. A neg
 bound of BYTES is `*** WARNING - NEGATIVE BOUND ILLEGAL`. The descriptor of `b1(1:4)` in
 OUTPUT is `SAA 4 ; COPY SA DD ; SAA 1 ; LDT * ; STF ,X 12` (603-607).
 
-Our front end gives BYTES `(hi - lo + 2) / 2` words, which is the same for an even lowest
-index and one word short when both bounds are odd. BYTES with an odd lowest index is
-refused by the back end (`emit_data`), never written with the wrong size.
+Built since 2026-10-13 for a lowest index above 0, with one and with two dimensions
+(`place-patterns.md` section 1; probes DA6 and DA10 on the gate's `must` list): the
+front end gives the data-element the unused byte (`fe_bytes_pad` in
+`src/fe/layout.inc`), the back end takes the word index 0 lies in (`bytes_index0`).
+BYTES with a NEGATIVE odd lowest index is refused by the back end (`emit_data`), never
+written with the wrong size.
 
 ### 2.8 An element as the operand of an operator - built for word elements
 

@@ -315,7 +315,8 @@ static void output_bool(emitter *em, const ir_stmt *s)
  * NOT COVERED, each refused with its own message: an array declared inside a routine
  * (PLANC-100 keeps it behind a word of the stack element: DP 2.6, BUGS.md nd100 D13);
  * arrays of records and of 32-bit elements (BUGS.md nd100 D15); BYTES whose lowest index
- * is odd (DP 2.7, D13); the shapes of a store that were not in a probe (elem_store).
+ * is negative and odd (DP 2.7, D13; an odd one above 0 is built: bytes_index0); the shapes
+ * of a store that were not in a probe (elem_store).
  * Arrays of the other one-word elements and two dimensions are done since
  * emit100_rec.inc (docs/be-nd100/record-patterns.md 2).
  *
@@ -973,7 +974,7 @@ static void elem_store(emitter *em, const ir_expr *st)
  *     el(v, 2) v a parameter: LDF ,B -172 ; LDX ,B -176 ; STF ,X 6          (DA3 614-616)
  *     at(2, s) behind another argument: no second LDX                       (DA8 1536-1544)
  * Limit: a part of an array "name(lo:hi)" and an array declared inside a routine are
- * refused; so is BYTES whose lowest index is odd (elem_of has the reason), and a lowest
+ * refused; so is BYTES whose lowest index is negative and odd (elem_of), and a lowest
  * index that does not fit SAA (not measured).
  */
 static void desc_arg(emitter *em, const ir_expr *e, int k)

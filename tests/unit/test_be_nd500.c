@@ -670,6 +670,97 @@ static void t_link_names(void)
     free(as);
 }
 
+/* Round eight (docs/be-nd500/byte-differences.md section 14): the text of the rules that
+ * were built from the probes TM01, SH01, IP02, NW03, RM16 and CO01. The bytes themselves
+ * are held by tests/bytes (bytes_nd500); this case holds the text, so that a change of a
+ * rule shows here by name. */
+static void t_round_eight(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "TYPE prec = RECORD\n"
+        "  INTEGER : num\n"
+        "  INTEGER : cnt\n"
+        "ENDRECORD\n"
+        "prec : r1\n"
+        "BYTES : t4(1:4)\n"
+        "INTEGER ARRAY : oa(0:9)\n"
+        "INTEGER : a, n, w, g\n"
+        "INTEGER2 : h1\n"
+        "INTEGER1 : b1, b2\n"
+        "ROUTINE VOID,INTEGER (INTEGER) : f(v)\n"
+        "  v + 1 RETURN\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID (INTEGER, BOOLEAN) : sb(x, y)\n"
+        "  IF y THEN x =: g ENDIF\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,INTEGER (INTEGER) : r(v)\n"
+        "  BYTES : la(0:1)\n"
+        "  INTEGER : st\n"
+        "  'hi' =: la\n"
+        "  'ab' =: t4\n"
+        "  h1 SHIFT b2 =: w\n"
+        "  b1 SHIFT b2 =: w\n"
+        "  a + r1.cnt =: a\n"
+        "  h1 + 0 =: h1\n"
+        "  f(v) =: st\n"
+        "  st =: oa(n)\n"
+        "  st =: g\n"
+        "  sb(1, f(2) = f(3))\n"
+        "  st RETURN\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "r(1) =: w\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* the text move into BYTES of the frame (TM01 line 17) */
+        "        w1 laddr b.28\n"
+        "        w1 =: b.40\n"
+        "        w move $2,b.36\n"
+        "        if < go M0:b\n"
+        "        w1 clr\n"
+        "        w2 clr\n"
+        "        by smove vd_0,b.36\n"
+        "M0:\n",
+        /* into BYTES of the module with the lowest index 1 (TM01 line 44, BE14) */
+        "        w add3 $d_T4-1,$1,b.40\n"
+        "        w move $4,b.36\n"
+        "        if < go M1:b\n"
+        "        w1 clr\n"
+        "        w2 clr\n"
+        "        by smove vd_1,b.36\n",
+        /* a count narrower than the value is converted first (BE37 line 31) */
+        "        by hconv d_B2,r1\n"
+        "        h2 := d_H1\n"
+        "        h sha r2,r1\n",
+        /* a count of one byte stands in the instruction (BE37 line 33) */
+        "        by4 := d_B1\n"
+        "        by sha r4,d_B2\n",
+        /* an add in place with a component as the operand (IP02 line 44) */
+        "        r := $d_R1\n"
+        "        w add2 d_A,r.4\n",
+        /* the constant 0 beside a halfword makes a word add, which is not written (NW03 line 18) */
+        "        h wconv d_H1,r3\n"
+        "        h3 =: d_H1\n",
+        /* a register stored into an element no longer holds its data-element (RM16) */
+        "        w1 =: b.32\n"
+        "        w2 := d_N\n"
+        "        w1 =: d_OA(r2)\n"
+        "        w move b.32,d_G\n",
+        /* a relation with calls as a parameter: the STZ behind the calls (CO01 line 76) */
+        "        w1 =: b.44\n"
+        "        call p_F,$0\n"
+        "        if k ret\n"
+        "        w add2 b.8,$-24\n"
+        "        w stz b.48\n"
+        "        w comp2 b.44,r1\n"
+    };
+    expect_program("round_eight", src, want, sizeof want / sizeof want[0]);
+}
+
 /* The rest of pointers, as measured in probes BE19 and BE20 (and code-patterns 3.5, 7.4):
  * list operators, DISPOSE, FOR over a linked list, routine pointers, array pointers. */
 static void t_pointers_lists_and_array_pointers(void)
@@ -1772,6 +1863,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.fill_bytes", t_fill_bytes },
     { "be_nd500.arrays_and_records", t_arrays_and_records },
     { "be_nd500.using", t_using },
+    { "be_nd500.round_eight", t_round_eight },
     { "be_nd500.probes_assemble_with_nd500_as", t_probes_assemble },
     { NULL, NULL }
 };

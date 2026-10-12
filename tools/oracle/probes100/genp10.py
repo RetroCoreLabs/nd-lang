@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """genp10.py - what the chat client and server need next on the ND-100 (BUGS.md nd100
-D2, D27): measured on PLANC-100 F, not built yet.
+D27, D28): measured on PLANC-100 F, not built yet.
 
   HN1  ON ROUTINEERROR handlers: in a routine with two calls behind it, two handlers in
        one routine, a handler in the main program, ERRCODE inside a handler
-  CS1  CASE over a range, with and without ELSE
   MC1  MONITOR_CALL with a number and with a name (load it with the Monitor Call
        Package: ORACLE_LIBS=MON-CALL-1B-A00)
 """
@@ -62,34 +61,6 @@ w('HN1', ['MODULE hn1',
           out('cnt'),
           'ENDROUTINE', 'ENDMODULE'])
 
-w('CS1', ['MODULE cs1',
-          'INTEGER ARRAY : stack(0:300)',
-          'INTEGER RANGE (0:5) : s',
-          'INTEGER : k, n',
-          'PROGRAM : main',
-          'INISTACK stack',
-          'FOR n IN 0:5 DO',
-          '  n =: s',
-          '  CASE s',
-          '    0 : 10 =: k',
-          '    1 : 11 =: k',
-          '    2, 3 : 23 =: k',
-          '    ELSE 99 =: k',
-          '  ENDCASE',
-          '  ' + out('k', 'I4'),
-          'ENDFOR',
-          '2 =: s',
-          'CASE s',
-          '  0 : 1 =: k',
-          '  1 : 2 =: k',
-          '  2 : 3 =: k',
-          '  3 : 4 =: k',
-          '  4 : 5 =: k',
-          '  5 : 6 =: k',
-          'ENDCASE',
-          out('k', 'I4'),
-          'ENDROUTINE', 'ENDMODULE'])
-
 w('MC1', ['MODULE mc1',
           'INTEGER ARRAY : stack(0:300)',
           'INTEGER : ch, a, b',
@@ -103,4 +74,4 @@ w('MC1', ['MODULE mc1',
           'MONITOR_CALL(11B, a, b)',
           out('ch', 'I4'),
           'ENDROUTINE', 'ENDMODULE'])
-print('HN1 CS1 MC1')
+print('HN1 MC1')

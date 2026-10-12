@@ -813,6 +813,11 @@ Open, first difference in 4 probes: `GEN03` (8 bytes of stack demand nothing use
 has no fill of a BYTES, so that is not the cause), `USE01`, `BE22` (the words of the set
 operators), and the written difference `FL04`, held to its three places.
 
+**Round eight** (2026-10-12): GEN03's eight bytes are found and built - a text move takes
+eight bytes of the frame for the string descriptor of its target, also when the target is
+BYTES of the module and the bytes stay unused (probe TM01; `regs.inc`, `val_text_move`).
+Open under this entry: USE01, BE22, and the written difference FL04.
+
 ### C10 - Instruction forms the emitter does not write yet
 
 **Done in round three:** a VAR parameter through `IND(B.x)`, a component of a module record
@@ -858,6 +863,27 @@ it was not read. A constant outside 0 to 255 as the value stays the old code's. 
 open: the text moves (BE14, BE27, GEN35), everything else named above. First difference
 in 17 probes.
 
+**Round eight** (2026-10-12; `docs/be-nd500/byte-differences.md` section 14): done - the
+text move in the register memory (`val_text_move`: eight bytes of the frame for the target
+always, a descriptor built with `LADDR` / `W ADD3` for BYTES of the frame and for a lowest
+index that is not 0, `IF < GO`; probes TM01, GEN03, GEN35); the text of OUTPUT that is a
+whole BYTES with another lowest index; SHIFT (a narrower count converted first, a count of
+one byte in the instruction; SH01, BE37, BE38, BE39, HST05); `x + 0` (the left operand is
+loaded; NW02) and the constant 0 beside a value of one or two bytes, which makes the
+operation a word (`src/fe/lower.c`, `binary`; NW03 - ND-500 and host; **not built for the
+ND-100 layout: PLANC-100 F was not asked**); an add or subtract in place with a component
+as its operand (IP02; BE18's loop); the address of an element of an array parameter (CO01;
+the corpus program CHATLIB). **Open:** a component of an element of an array of records
+(`BY RLADDR array(Wn)`, then `R.offset` - AL01, GEN22, PKR06, PKR05; `rladdr` is not in the
+length table of `jumps.c` yet); an array inside a record behind a pointer (BE35); a
+whole-byte component of a RECORD PACKED, which PLANC-500 G never lets stand in a MOVE or a
+conversion (`BY3 := R.0B; BY WCONV BY3,W2` - BE11, BE14; the intermediate form does not
+say that the record is PACKED); NEW through a word of the frame (BE18); a record parameter
+passed on and the copy of a record (BE26, BE27); an add in place on a component inside
+USING (USE06: measured in IP02 that outside a USING it is never in place, so the
+intermediate form must say that the name came from a USING). First difference in 10
+probes, and the open part of PKR05.
+
 ### C11 - No arithmetic on constants at compile time
 
 **Done in round three for the ND-500 sizes** (`fold_constants` in `src/fe/lower.c`; measured
@@ -895,6 +921,19 @@ not copied (probe `be/CS08`):** a routine whose last statement is a CASE WITHOUT
 which every group ends with RETURN gets no RET for its ENDROUTINE, so a value without a
 group runs on into the code of the next routine - its program prints 1 and stops where the
 manual gives ten numbers. Ours writes the RET.
+
+**Round eight** (2026-10-12): done - **a call inside a later handler of a routine has the
+EARLIER handler in force** (BE13 line 66: `IF -K GO; CALL first handler`; RM 7549). Until
+then ours had no handler in force inside any handler body, so a call that failed there
+left the routine where the real program runs the first handler and goes on: ours was
+wrong against the manual, not only against the bytes (`src/fe/lower.c`, `N_ON`; ND-500
+and host - **for the ND-100 layout it is as before, not measured on PLANC-100 F**). Done
+too: the end of a handler forgets nothing by itself, so the registers its body used are
+given out last behind it (BE16). **Open:** a routine inside a routine before the entry of
+its outer routine (GEN07, BE15); FOR over a list (`W MOVE R.4B,cur` and a test in memory;
+BE19, BE41) and the list operators (`W2 := address of the head; W1 := record; W3 := offset;
+CLRK; CALL #REMV; IF K RET` - also under a handler, where ours calls the handler; BE42);
+FOR without `LOOPI` (FR01, FR02, BE21); BE20. First difference in 9 probes.
 
 ### C13 - Data area: nameless constants, order of literals, predeclared data-elements
 
@@ -1156,7 +1195,7 @@ word; nine more probes with routines run right and are open under D1.
   IMPORT of routines and a module without a main program are built since 2026-10-12:
   `emit100_mod.inc`, `docs/be-nd100/module-patterns.md`, probes MA, MB, MD);
 - ON ROUTINEERROR: the word after a call is then a jump to the handler (RM 12268), not
-  `JPL I (5ERET`.
+  `JPL I (5ERET`. Measured 2026-10-13, not built: D27.
 
 `lower.c` still has ND-500 sizes written into it outside the frame: the 4-byte index of
 an array element (the ND-100 back end takes the widening off again, `index_16` in
@@ -1297,13 +1336,18 @@ Probes DA1, DA2, DA3, DA4, DA7 and DA8 are the real compiler's object and progra
   form has no way to say "behind the waiting values". Needs: the frame of the ND-100 in
   `lower.c` with a word per local array, and the back end placing the elements after
   `max_temps`.
-- **BYTES whose lowest index is odd.** PLANC-100 F leaves an unused byte in front:
-  `b1(1:4)` is three words and `b6(1:3) := 'xyz'` is 000170B 074572B (probe DA6, section
-  2.7). The front end gives `(hi - lo + 2) / 2` words and no byte in front (`place` in
-  `src/fe/layout.inc`, the start value image in `lower_data`). The back end refuses the
-  data-element in `emit_data`, so nothing is written with the wrong size. A BYTES with a
-  negative bound is a warning of the real compiler (`NEGATIVE BOUND ILLEGAL`); ours says
-  nothing.
+- **BYTES whose lowest index is odd: built 2026-10-13** for data-elements of the module
+  with a lowest index above 0, with one and with two dimensions (probes DA6 and DA10 on
+  the `must` list; `docs/be-nd100/place-patterns.md` section 1). PLANC-100 F leaves an
+  unused byte in front: `b1(1:4)` is three words and `b6(1:3) := 'xyz'` is 000170B
+  074572B. The front end gives the data-element that byte and starts its start value
+  behind it (`fe_bytes_pad` in `src/fe/layout.inc`, used by `place` and by `lower_data`
+  in `lower.c`; the ND-100 layout only - the ND-500 text and the host C text of all 1738
+  outputs of probes, corpus and chat sources are the same with and without it), the
+  back end takes the word index 0 lies in (`bytes_index0` in `emit100_data.inc`).
+  **Still refused:** BYTES with a NEGATIVE odd lowest index. A BYTES with a negative
+  bound is a warning of the real compiler (`NEGATIVE BOUND ILLEGAL`); ours says nothing.
+  Not measured: such BYTES as a component of a record or declared in a routine.
 - **Arrays of records and arrays inside records**: measured, not built - D15. Arrays of
   INTEGER1, INTEGER2, BOOLEAN and pointers, and two dimensions, are built since
   2026-10-12 (probe DM1; `docs/be-nd100/record-patterns.md` section 2). Arrays of REAL
@@ -1319,13 +1363,16 @@ Probes DA1, DA2, DA3, DA4, DA7 and DA8 are the real compiler's object and progra
   any index - one rule, each part described first and what stands in A or X saved with
   `STA` / `STX` when something else needs the register. **Still refused:** a call or a
   store in the value; an element whose index is "data-element + or - a constant" stored
-  into an element whose index needs A (`sb(i - 1) =: sa(i * 5)`: no probe).
+  into an element whose index needs A (`sb(i - 1) =: sa(i * 5)`) - that last one is
+  built since 2026-10-13 (probe ELB on the `must` list; `place-patterns.md` section 3).
 - **A part of an array `name(lo:hi)` as an argument**, array pointers,
   `ARRAY-INDEX-CHECK` (the compiler option; without it nothing is checked, probe DA4).
   IMPORT and EXPORT of arrays are built since 2026-10-12 (`emit100_mod.inc`; the entry
-  of an exported array is the address of its index 0, `module-patterns.md` 2); an
-  exported array of INTEGER4 or of records whose lowest index is not 0 is refused, not
-  measured.
+  of an exported array is the address of its index 0, `module-patterns.md` 2). Since
+  2026-10-13 also for an exported array of INTEGER4 and for BYTES with an odd distance
+  to index 0, of one and of two dimensions (probe MX1 + MX2 on the `must` list;
+  `place-patterns.md` section 2); an exported array of RECORDS whose lowest index is not
+  0 is refused, not measured.
 
 ### D14 - X as an index is not remembered from one use to the next (closed)
 
@@ -1551,21 +1598,23 @@ and an argument, printed so that the width shows (`40000 + 40000`, `300 * 300`);
 
 ### D23 - What stops the chat sources on the ND-100 after 32-bit values (2026-10-13)
 
-`CHATLIB` compiles and is the real object (D21). `CHATARR` compiles and is not yet (D24). The first
-refusal of each other one (the back end
-names one per file):
+**State after round seven (2026-10-13).** The real objects of all twelve sources are in
+`tests/nd100-golden` (made through the oracle, each program loaded as its build file
+says; CHATXMS has none: the real compiler gives 8 errors and never finishes). Four are
+the real PLANC-100 F object word for word and stand on the gate's list `object_only`:
+CHATLIB (1232 words), CHATARR (5724), CHATKT, CHATVT (6325). The first refusal of each
+other one (the back end names one per file; its "source line" counts the lines of the
+`$INCLUDE` files too):
 
 | source | stops at | entry |
 |---|---|---|
-| CHATKT | compiles since 2026-10-13 (D22 closed); not compared with the real object yet: it takes `$INCLUDE` files, which the ND-100 oracle does not put on its pack | D22 |
-| KEYPROB | AND on a 32-bit value | D20 |
-| CHATVT | `BYTES` whose lowest index is odd | D13 |
-| CHATSV | EXPORT of an `INTEGER4 ARRAY (1:16)` and of a `BYTES ARRAY` of two dimensions: where PLANC-100 F puts the entry is not measured | D13 |
-| CHATMON | a statement that is not a store or a call (since 2026-10-13; it stopped at the store into a BYTES element before) | D2 |
-| CHATTST | a part of an array as an argument, `askSize(tx(0:9))` (since 2026-10-13; it stopped at D22 before) | D13 |
-| CHATUI | `this kind of array as an argument` - which of its three cases was not looked up (since 2026-10-13; it stopped at the store into a BYTES element before) | D13 |
+| CHATSV (server) | `MONITOR_CALL(221B, nameBuf, startAddr, noOfPages)` (the message: a statement that is not a store or a call); behind it stand eight `ON ROUTINEERROR` handlers | D28, D27 |
+| CHAT (client) | an `ON ROUTINEERROR` handler (it has 15, and 8 `MONITOR_CALL`) | D27, D28 |
+| CHATMON | a statement that is not a store or a call, near its line 476; which statement was not looked up (it has 2 `MONITOR_CALL`) | D28 |
+| KEYPROB | a relation with AND on a 32-bit value | D20 |
+| CHATTST | a part of an array as an argument, `askSize(tx(0:9))` | D13 |
+| CHATUI | `this kind of array as an argument` - which of its three cases was not looked up | D13 |
 | CHATCTST | a text moved into a BYTES declared in a routine (`'AAA' =: who1`) | D13 |
-| CHAT | a handler, a routine inside a routine or a FOR over a list | D2 |
 | CHATXMS | a fragment; the real compiler refuses it too | - |
 
 ### D24 - CHATARR: compiles, 5720 words against the real 5724 (closed)
@@ -1649,3 +1698,35 @@ that was just worked out (`(x + 1) / sb(i)`, probe EL8). It is the family of D12
 real compiler takes "A holds the operand" for true behind an instruction that changed A.
 `docs/be-nd100/pair-patterns.md` section 8; `pair_arith` in
 `src/be-nd100/emit100_pair.inc`.
+
+### D27 - ON ROUTINEERROR handlers on the ND-100: measured, not built
+
+**Probe measured and on no list of the gate:** HN1 (`tests/oracle100`; the real object
+and program file are in `tests/nd100-golden`). The back end refuses a handler (`a
+handler, a routine inside a routine or a FOR over a list of values`), which stops the
+chat client (15 handlers) and, behind its first `MONITOR_CALL`, the chat server (8).
+What PLANC-100 F writes (`docs/be-nd100/handler-patterns.md` section 1, every line from
+the listing): the handler is code in line with a jump round it; it starts `COPY SL DX ;
+STX ,B d ; STA ,B - 173` - its return address into a word of the stack element that
+belongs to this handler, the error value into ERRCODE; ENDON is `JMP I ,B d`; and the word
+behind every call the handler is in force for is `JPL` straight to the handler, where
+it is `JPL I (5ERET` without one. The intermediate form has all of it (`IRS_SUB_ENTRY`,
+`IRS_SUB_RETURN`, `handler` on a call: `src/ir/ir.h`). Not measured, and needed before
+it is built: a handler inside a handler (both chat programs have it), an `OUTPUT` and a
+`MONITOR_CALL` while a handler is in force, a handler more than 128 words in front of
+its call, what the real compiler remembers in A, T and X behind a call that may have
+run a handler.
+
+### D28 - MONITOR_CALL on the ND-100: measured, not built
+
+**Probe measured and on no list of the gate:** MC1 (`tests/oracle100`; loaded with
+`ORACLE_LIBS=MON-CALL-1B-A00`; the real object and program file are in
+`tests/nd100-golden`). The back end refuses the statement (`a statement that is not a
+store or a call`), which is the first thing that stops the chat server now
+(`MONITOR_CALL(221B, nameBuf, startAddr, noOfPages)`). What PLANC-100 F writes
+(`docs/be-nd100/handler-patterns.md` section 2): a call of `5MON_P`, a routine of the
+Monitor Call Package, with the ADDRESS of every operand, the call number first; a
+constant or a value that is worked out goes into a word of the stack element and `COPY
+SB DA ; AAA d` makes its address, a data-element hands over its address word (`LDA *`); a
+name gives the same code as its number. Not measured: BYTES or an array as an operand
+(what the server's first call has), a 32-bit operand.

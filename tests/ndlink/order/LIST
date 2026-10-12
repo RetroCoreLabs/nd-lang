@@ -49,3 +49,23 @@ TM01 planc TM01
 SH01 planc SH01
 IP02 planc IP02
 NW03 planc NW03
+# corpus programs of tests/bytes/MATCH (round eight of the ND-500 back end): B01 loaded the
+# real object of tests/bytes/golden in a private root. SPLITA and CHATARR have no main
+# program (no auto job, nothing after the object); CHATARR, CHATCTST, CHATKT and CHATVT
+# import from modules that are not loaded and are closed with undefined names
+SPLITA none SPLITA
+# NOT in the list yet, for the linker (BUGS.md N18; tests/bytes/DOMAINS has the three as
+# open): ndlink fed the REAL object does not write the real domain for them - CHATARR 40
+# bytes (header sizes of a domain closed with 304 undefined names), CHATCTST and CHATVT 3
+# bytes each (one bit in three entries of the link information). The packed real domains
+# are in this folder. Take the # away when ndlink writes them:
+#   CHATARR none CHATARR
+#   CHATCTST planc CHATCTST
+CHATKT planc CHATKT
+#   CHATVT planc CHATVT
+CHATLIB none CHATLIB
+CHATTST planc CHATTST
+KEYPROB planc KEYPROB
+# probes of round eight (the oracle linked the object of tests/bytes/golden)
+CO01 planc CO01
+RM16 planc RM16

@@ -215,9 +215,10 @@ load address to that place, the second sets it back (MD2):
 The linker's map of MD1 + MD2 has `HI10......1114` and `BT2.......1130` with the unit
 loaded so that its listing address 1 is 1126: 1126 - 12 = 1114, and 1126 + 2 = 1130.
 
-Not measured: an exported array of INTEGER4 or of records with a lowest index other than
-0, BYTES with an odd lowest index (`BUGS.md` D13) and two dimensions of bytes with an odd
-distance. They are refused (`mod_entry_shift`).
+Measured and built since 2026-10-13 (probe MX1 + MX2; `place-patterns.md` section 2): an
+exported array of INTEGER4 and BYTES with an odd distance to index 0, of one and of two
+dimensions - the entry is the word index 0 lies in, as above. Not measured, and refused
+(`mod_entry_shift`): an exported array of records with a lowest index other than 0.
 
 ## 3. A name is cut to seven characters - built
 

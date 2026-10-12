@@ -1,0 +1,14 @@
+MODULE mc1
+INTEGER ARRAY : stack(0:300)
+INTEGER : ch, a, b
+BYTES : nm(0:5) := 'ABCDEF'
+PROGRAM : main
+INISTACK stack
+65 =: ch
+MONITOR_CALL(2B, 1, ch)
+MONITOR_CALL('OutByte', 1, ch + 1)
+0 =: a
+MONITOR_CALL(11B, a, b)
+OUTPUT(1,'I4',ch)
+ENDROUTINE
+ENDMODULE
