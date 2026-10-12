@@ -275,3 +275,32 @@ To do, in order:
 
 None open on monitor calls. (Step 3 above takes "put it into the plan and the to-do list" as the
 go-ahead to bind `libplanc` to ndmonlib; say so if that was not meant.)
+
+## The end goal: the chat client and server (Ronny, 2026-10-12)
+
+The chat system in the NDInsight repository (`SINTRAN/XMSG/SINTRAN-CHAT`, PLANC, about 15 000
+lines) is to be compiled by this compiler and to run without fault on the host, on the emulated
+ND-5000 and on a real ND-5000. Order of work, as Ronny gave it:
+
+1. The ND-100 target first: our output in the real ND-100 formats (BRF objects, `:PROG` and
+   BPUN program files), so that it lines up with what PLANC-100 and the BRF linker make.
+2. Then a `:DOM` of the chat client.
+3. Then the server. Open: whether, and how, an ND-100 RT program can run as a background / RT
+   program on the ND-5000. To be found out from the manuals and the real system, not assumed.
+4. Later, and not before the steps above: XMSG. A new library `ndlibxmsg`, learning from the
+   XMSG code in C# in the RetroIO repository. A large piece of work.
+5. ndmonlib will need more for RT programs. On Linux and Windows an RT program is a daemon or a
+   service: it runs in the background and other programs talk to it.
+
+Measured on 2026-10-12 (sources copied to a scratch folder, nothing kept in this repository):
+- all 12 chat sources through the linter, our compiler, `nd500-as` and `ndlink`, and through the
+  real PLANC-500 G: 11 are clean with both; the fragment CHATXMS is in error with both, first on
+  the same line (the real message is NOT PREVIOUSLY DECLARED "XRADDR", ours says ILLEGAL
+  SYNTAX - a front-end defect to fix);
+- the server (CHATSV + CHATLIB) links for the ND-500 with `XMP-500-B02.NRF`, the Monitor Call
+  library and PLANC-LIB, from our objects and from the real compiler's;
+- the client lacks a screen library for the ND-500: 36 undefined names from VTDSCR on, for the
+  real compiler's objects too. The ND-100 build loads INTRF1B, VTMR, VTMDATA and VTMARR;
+- our code is 27 to 31 per cent bigger than the real compiler's; our data area for the server
+  is 640 bytes bigger, which is not explained yet;
+- both server domains stop under the standalone nd500x at the same first monitor call.
