@@ -254,6 +254,12 @@ static const program programs[] = {
      * statements the old code still writes between its two fences (OC01 to OC04; their
      * bytes are not the real ones, what they print is) */
     P("be/PKI01"), P("be/OC01"), P("be/OC02"), P("be/OC03"), P("be/OC04"),
+    P("be/OD01"),
+    P("be/OD02"),
+    P("be/OD03"),
+    P("be/OD04"),
+    P("be/OD05"),
+    P("be/OD06"),
     { NULL, NULL, 0 }
 };
 

@@ -2120,10 +2120,10 @@ static void hidden_take(emitter *em, const ir_stmt *s)
             if (!em->slot[k] && em->slot_size[k] == h->size && h->kind != IRH_FOR_LIST)
                 break;
         if (k >= em->max_temps)
-            k = temp_new(em, (int)h->size, h->kind == IRH_SET_TEMP ? 1 : 3);
+            k = temp_new(em, (int)h->size, h->kind == IRH_SET_TEMP || h->kind == IRH_NEW_DESC ? 1 : 3);
         /* a word of a set operator is an ordinary temporary of the statement: the next
          * statement that does not keep the pool gives it back (ir.h, IRH_SET_TEMP) */
-        em->slot[k] = h->kind == IRH_SET_TEMP ? 1 : 3;
+        em->slot[k] = h->kind == IRH_SET_TEMP || h->kind == IRH_NEW_DESC ? 1 : 3;
         em->hid_slot[i] = k;
         em->hid_real[i] = em->real_base + em->slot_at[k];
     }

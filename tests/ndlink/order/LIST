@@ -7,6 +7,9 @@
 #             tools/oracle/pack-domain.py (every byte that is not zero, with its place).
 #   LIBRARY   planc: SPECIAL-LOAD (SYSTEM)PLANC-LIB LIBRARY after the objects, as the
 #             auto job of a PLANC main program does it (NDLINK_PLANC_LIB);
+#             mon+planc: SPECIAL-LOAD (SYSTEM)MON-CALL-LIB-A00 LIBRARY first (NDLINK_MON_LIB),
+#             then PLANC-LIB: the job of the harness root loads both, and the Monitor Call
+#             Package holds its own #DEMAND (OC02, BUGS.md N20);
 #             none: nothing (B01 runs no auto job for a domain without a main program);
 #             any other word W: SPECIAL-LOAD W LIBRARY, the library W.NRF of this folder,
 #             written by hand.
@@ -138,6 +141,12 @@ SC03 planc SC03
 PKI01 planc PKI01
 BE11 planc BE11
 OC01 planc OC01
-OC02 planc OC02
+OC02 mon+planc OC02
 OC03 planc OC03
 OC04 planc OC04
+OD01 mon+planc OD01
+OD02 mon+planc OD02
+OD03 mon+planc OD03
+OD04 mon+planc OD04
+OD05 mon+planc OD05
+OD06 mon+planc OD06

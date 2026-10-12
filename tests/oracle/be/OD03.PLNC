@@ -1,0 +1,18 @@
+MODULE od03
+% NEW of an array: the lower bound is a data-element, the upper bound a call.
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY POINTER : ap
+INTEGER : g, h, lw := 2
+ROUTINE VOID,INTEGER (INTEGER) : cnt(v)
+  v + 2 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+NEW INTEGER ARRAY (lw:cnt(3)) =: ap
+5 =: IND(ap)(lw)
+IND(ap)(2) + 1 =: h
+OUTPUT(1,'I8',MININDEX(IND(ap),1))
+OUTPUT(1,'I8',MAXINDEX(IND(ap),1))
+OUTPUT(1,'I8',h)
+ENDROUTINE
+ENDMODULE

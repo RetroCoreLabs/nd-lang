@@ -1,0 +1,18 @@
+MODULE od04
+% NEW of an array: the upper bound is a call and an operation (cnt(3) + 1).
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY POINTER : ap
+INTEGER : g, h, lw := 2
+ROUTINE VOID,INTEGER (INTEGER) : cnt(v)
+  v + 2 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+NEW INTEGER ARRAY (0:cnt(3) + 1) =: ap
+5 =: IND(ap)(6)
+IND(ap)(6) + 1 =: h
+OUTPUT(1,'I8',MININDEX(IND(ap),1))
+OUTPUT(1,'I8',MAXINDEX(IND(ap),1))
+OUTPUT(1,'I8',h)
+ENDROUTINE
+ENDMODULE

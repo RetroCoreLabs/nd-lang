@@ -4462,10 +4462,18 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
              * statements before used) */
             ir_stmt **from = lw->tail;
             emit_store(lw, lo, desc_word(lw, tmp, 1), st);
-            if (*from)
+            if (*from) {
                 note_hidden(lw, IRH_NEW_DESC, (uint32_t)tmp->value, 12, *from);
+                (*from)->e->new_range = 1;      /* ir.h: the ND-500 back end writes both */
+            }
         }
-        emit_store(lw, hi, desc_word(lw, tmp, 2), st);
+        {
+            ir_stmt **from = lw->tail;
+            lw->keep_next = 1;          /* the same source statement: the pool is kept */
+            emit_store(lw, hi, desc_word(lw, tmp, 2), st);
+            if (*from)
+                (*from)->e->new_range = 2;
+        }
         /* the number of bytes: (hi - lo + 1) * element size, from the bounds put aside */
         if (lo->kind == IRX_CONST && hi->kind == IRX_CONST)
             /* both bounds are constants: the count of members is worked out when it is
@@ -4486,11 +4494,13 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
          * W1 * -4B; W1 + B.24B; W1 =: B.30B - probe BE20 line 42) */
         origin = binary(lw, st, IRX_MUL, desc_word(lw, tmp, 1), new_const(lw, -(int32_t)es.size));
         origin = binary(lw, st, IRX_ADD, nw, origin);
+        lw->keep_next = 1;
         emit_store(lw, origin, desc_word(lw, tmp, 0), st);
         x = new_expr(lw, IRX_COPY, 4);
         x->a = tmp;
         x->b = dst;
         x->value = 12;
+        lw->keep_next = 1;
         emit(lw, IRS_EVAL, st)->e = x;
         return;
     }

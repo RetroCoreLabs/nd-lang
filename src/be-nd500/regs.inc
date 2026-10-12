@@ -233,6 +233,8 @@ struct regmem {
 static int packed_is(const ir_expr *e);
 static void packed_value(emitter *em, const ir_expr *e, value *res);
 static int packed_load(emitter *em, value *v, int dst, int *zext);
+static int packed_base_first(const value *v);
+static void packed_load_first(emitter *em, value *v, int *dst, int *zext);
 static const char *packed_operand(emitter *em, const ir_expr *p, value *inner, char *buf,
                                   size_t cap);
 static const char *packed_move(emitter *em, const value *v, int size, char *src, size_t cap,
@@ -774,7 +776,9 @@ static int load_value(emitter *em, value *v, int wanted)
         if (r || !(v->kind == V_MEM && v->place && v->temp < 0) ||
             place_in_reg(rm, v, wanted) || rm->ent[wanted].kind == WH_VALUE)
             savrg(em, wanted);
-    } else
+    } else if (!r && packed_base_first(v))
+        dst = 0;        /* given out inside packed_load_first, behind the index (PKR06) */
+    else
         dst = giveout(em);
     /* The source operand is made AFTER the register is picked: the index of an array
      * element is loaded while the load instruction is put together, so it gets the NEXT
@@ -792,7 +796,10 @@ static int load_value(emitter *em, value *v, int wanted)
         rm->stamp[dst] = em->pos;
     } else if (wanted)
         rm->stamp[dst] = em->pos;
-    else if (!r && packed_load(em, v, dst, &zext))  /* packed.inc: as above */
+    else if (!r && !dst) {
+        packed_load_first(em, v, &dst, &zext);  /* packed.inc: as above, register last */
+        goto loaded;
+    } else if (!r && packed_load(em, v, dst, &zext))  /* packed.inc: as above */
         goto loaded;
     else if (!r) {
         int was = rm->busy[dst];
@@ -3566,6 +3573,32 @@ static void call_done(emitter *em)
     forget(rm, E_R);
 }
 
+/* The pointer of a call through a routine pointer that needs code: an element of an array
+ * of routine pointers whose index is a plain value ("IND(tbl(k - 1))(22)", probe OC03). */
+static int ptr_elem_is_plain(const ir_expr *b)
+{
+    return b && b->kind == IRX_ELEM && b->size == 4 && b->a && b->a->kind == IRX_VAR &&
+           b->a->shape == 0 && b->a->var && b->a->var->elem_size == 4 && plain_expr(b->b);
+}
+
+/* A bound of a part of an array, "ia(lo(1):lo(3))", that array_param writes: a plain value,
+ * or a call val_call writes (probe OC04) - the bounds are worked out in front of the
+ * parameter block, so a call there may only stand where no parameter is stored yet
+ * (arg i of call e: no earlier argument that is stored); a call behind a stored
+ * parameter would need FREES moved up, which was not measured for a bound. */
+static int sub_bound_ok(const ir_expr *e, int i, const ir_expr *bound)
+{
+    int j;
+    if (plain_expr(bound))
+        return 1;
+    if (bound->kind != IRX_CALL || !call_is_plain(bound))
+        return 0;
+    for (j = 0; j < i; j++)
+        if (e->args[j].mode != IRA_WRITE)
+            return 0;
+    return 1;
+}
+
 /* Can val_call write this call? An ordinary routine of the module or of another module,
  * with values, WRITE parameters at known places and descriptors that are data. The other
  * kinds (STANDARD, through a pointer, a routine inside this one, a part of an array, a
@@ -3577,7 +3610,7 @@ static int call_is_plain(const ir_expr *e)
     /* through a routine pointer that is a data-element: CALLG pointer,0B (BE19 line 61;
      * a pointer that needs code is the old code's) */
     if (!callee || callee->standard || e->nargs > 64 ||
-        (e->b && !(is_place(e->b) && e->b->size == 4)))
+        (e->b && !((is_place(e->b) && e->b->size == 4) || ptr_elem_is_plain(e->b))))
         return 0;
     for (i = 0; i < e->nargs; i++) {
         const ir_arg *a = &e->args[i];
@@ -3587,7 +3620,8 @@ static int call_is_plain(const ir_expr *e)
             !(a->e->kind == IRX_ADDR_STR || a->e->kind == IRX_DESC ||
               (a->e->kind == IRX_ADDR_ARR &&
                (a->e->a->kind == IRX_VAR || a->e->a->kind == IRX_LOCAL)) ||
-              (a->e->kind == IRX_SUB_ARR && plain_expr(a->e->b) && plain_expr(a->e->c))))
+              (a->e->kind == IRX_SUB_ARR && sub_bound_ok(e, i, a->e->b) &&
+               sub_bound_ok(e, i, a->e->c))))
             return 0;
         /* a WRITE place that is a data-element, or an element or a component whose
          * index or pointer needs no call (probe TX02) */
@@ -3710,9 +3744,13 @@ static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
 
     if (e->kind == IRX_SUB_ARR) {
         value lo, hi;
-        t = desc_take(em);
+        /* The bounds are worked out BEFORE the three words of the descriptor are taken: a
+         * result that waits over a second call has the first free word, the descriptor
+         * comes behind it (probe OC04 line 23: lo(1) waits in B.24B, the descriptor is
+         * B.30B). */
         eval(em, e->b, &lo);
         eval(em, e->c, &hi);
+        t = desc_take(em);
         bound_store(em, &hi, t + 8);
         bound_store(em, &lo, t + 4);
         r = giveout(em);
@@ -3994,13 +4032,42 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
         }
         consume(em, &in);
     }
-    call_clobber(em);
-    if (e->b)
-        out(em, "        callg %s,$0\n", operand(e->b, name, sizeof name));
-    else if (in_frame)
-        out(em, "        call L%d,$0\n", em->label_base + callee->sub_label);
-    else
-        out(em, "        call %s,$0\n", routine_name(em, callee, name, sizeof name));
+    if (e->b && !is_place(e->b)) {
+        /*
+         * A CALL THROUGH A POINTER THAT NEEDS CODE: THE INDEX WAITS IN A WORD
+         *
+         * Rule: after the parameters are stored the index of the pointer's element is
+         *   worked out into a register ("W3 := k; W3 - 1B"); the call then saves every
+         *   register that holds a part result (W3 =: B.24B), the index is loaded again
+         *   into the register GIREG gives (W2 := B.24B) and the call is
+         *   CALLG table(W2),0B. A plain index (a constant, a data-element) is only
+         *   loaded: W2 := k; CALLG table(W2),0B.
+         * Why / evidence: PLANC-500 G, probe tests/oracle/be OC03 lines 17 to 19.
+         */
+        value *inner = place_inner(em, e->b);
+        call_clobber(em);
+        asm_place(em, e->b, inner, name, sizeof name);
+        out(em, "        callg %s,$0\n", name);
+        {
+            /* the index register was loaded AFTER the registers were saved: the routine
+             * may change what it was loaded from, so no entry is kept; the stamp stays,
+             * so the next value goes to the next register (probe OC03 line 18: W3 := k) */
+            int q;
+            for (q = E_W1; q <= E_W4; q++) {
+                long st = rm->stamp[q];
+                forget(rm, q);
+                rm->stamp[q] = st;
+            }
+        }
+    } else {
+        call_clobber(em);
+        if (e->b)
+            out(em, "        callg %s,$0\n", operand(e->b, name, sizeof name));
+        else if (in_frame)
+            out(em, "        call L%d,$0\n", em->label_base + callee->sub_label);
+        else
+            out(em, "        call %s,$0\n", routine_name(em, callee, name, sizeof name));
+    }
     call_done(em);
     after_call(em, e->handler, e->leave_slot);
     if (res)
@@ -4074,6 +4141,12 @@ static int std_arg_plain(const ir_arg *a)
      * through R (BE29 lines 40, 42) */
     if ((x->kind == IRX_VAR && x->shape == 1 && x->size == a->size) ||
         (x->kind == IRX_AT && x->shape == 1 && x->size == a->size && x->a->kind == IRX_LOCAL))
+        return 1;
+    /* a component through a pointer that is a data-element ("st(rp.f2, g)", probe OC01
+     * line 30): R := rp; W2 LADDR R.4B; W2 =: B.24B - the address goes through the
+     * register GIREG gives, as for a record parameter */
+    if (x->kind == IRX_AT && x->shape == 1 && x->size == a->size && ptr_is_leaf(x) &&
+        x->a->kind != IRX_LOCAL)
         return 1;
     /* an element of an array parameter with a constant or data-element index */
     if (x->kind == IRX_ELEM && x->size == a->size && x->a->kind == IRX_DESC && !x->a->var &&
@@ -5095,6 +5168,47 @@ static int val_list(emitter *em, const ir_expr *e)
 }
 
 /* Writes the statement if it is one this file knows; returns 0 for the old code's. */
+/*
+ * THE BOUNDS OF "NEW type (lo:hi)": WORKED OUT FIRST, THEN MOVED INTO THE DESCRIPTOR
+ *
+ * Rule: a bound that is no constant and no data-element is worked out first, the lowest
+ *   before the highest, and each result that is in a register is stored into a new word
+ *   of the pool (W1 =: B.40B) - nothing is stored into the descriptor yet. Then the lowest
+ *   and the highest are moved into the descriptor words, each with MOVE from its source
+ *   (a constant, a data-element or the saved word), also 0 and 1:
+ *       call cnt(3); W1 =: B.40B; W MOVE 1B,B.30B; W MOVE B.40B,B.34B
+ *   A result that waited over a second call was saved by that call (call_clobber), so it
+ *   is not stored again. The words are not given back inside the statement: the result of
+ *   the NEW call comes behind them.
+ * Why / evidence: PLANC-500 G, probes tests/oracle/be OC02 (the highest has a call), OD01
+ *   (both have), OD02 (the lowest), OD03 (a data-element lowest), OD04 (a call and an add),
+ *   OD06 (an add in the lowest, no call), OD05 (constants 1 and 0: MOVE both times, and
+ *   the three descriptor words of the first NEW are used again by the second).
+ * Limit: measured for bounds that are constants, data-elements, calls, and one operation.
+ *   The two statements are the lowest-store and the highest-store of lower_desc_store
+ *   (ir.h, new_range); this routine writes both.
+ */
+static void val_new_range(emitter *em, const ir_expr *lo_st, const ir_expr *hi_st)
+{
+    value v[2];
+    const ir_expr *st[2];
+    char src[96], dst[96];
+    int i;
+
+    st[0] = lo_st;
+    st[1] = hi_st;
+    for (i = 0; i < 2; i++)
+        eval(em, st[i]->a, &v[i]);
+    for (i = 0; i < 2; i++)
+        if (v[i].kind == V_REG)
+            savrg(em, v[i].reg);        /* W1 =: B.40B; the value is now the word */
+    for (i = 0; i < 2; i++) {
+        out(em, "        w move %s,%s\n", src_text(em, &v[i], src, sizeof src),
+            operand(st[i]->b, dst, sizeof dst));
+        write_note(em, st[i]->b);
+    }
+}
+
 static int val_statement(emitter *em, const ir_stmt *s)
 {
     struct regmem *rm = rm_of(em);
@@ -5106,6 +5220,13 @@ static int val_statement(emitter *em, const ir_stmt *s)
     case IRS_EVAL:
         if (!s->e)
             return 1;
+        if (s->e->kind == IRX_STORE && s->e->new_range == 2)
+            return 1;                   /* written with the lowest bound (val_new_range) */
+        if (s->e->kind == IRX_STORE && s->e->new_range == 1 && s->next && s->next->e &&
+            s->next->e->kind == IRX_STORE && s->next->e->new_range == 2) {
+            val_new_range(em, s->e, s->next->e);
+            return 1;
+        }
         if (s->e->kind == IRX_STORE && s->e->shape == 0 && s->e->b->kind == IRX_AT &&
             s->e->b->from_using && (s->e->a->kind == IRX_ADD || s->e->a->kind == IRX_SUB) &&
             s->e->a->size == s->e->b->size && s->e->a->a->kind == IRX_AT &&

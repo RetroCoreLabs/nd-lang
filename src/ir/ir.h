@@ -568,6 +568,17 @@ struct ir_expr {
                                    behind that statement: a read of MAXINDEX(IND(ap),1)
                                    loads R again (probe tests/oracle/be AP04). Only the
                                    ND-500 back end reads it. */
+    uint8_t      new_range;     /* IRX_STORE: 1 the store of the LOWEST bound and 2 the store of
+                                   the HIGHEST bound of "NEW type (lo:hi) =: array pointer"
+                                   into the temporary descriptor; the two statements stand
+                                   one behind the other. PLANC-500 G works out every bound
+                                   that is no constant and no data-element FIRST, in the order
+                                   written, keeps each result in a word, and only then moves
+                                   lowest and highest into the descriptor, with MOVE also for
+                                   0 and 1 (probes tests/oracle/be OC02, OD01 to OD06). The
+                                   ND-500 back end writes both stores at the first one and
+                                   leaves the second; every other back end reads two plain
+                                   stores. */
     uint8_t      from_using;    /* IRX_AT: the component was named alone inside USING (the
                                    front end made pointer.component of it, with a hidden
                                    pointer). Only the ND-500 back end reads it: PLANC-500
@@ -730,7 +741,10 @@ typedef enum {
                            the `slot` of its IRS_SUB_ENTRY and IRS_SUB_RETURN */
     IRH_NEW_DESC,       /* the three words of an array descriptor that "NEW type (lo:hi) =: array
                            pointer" builds before it copies them into the pointer (12
-                           bytes; lower_desc_store) */
+                           bytes; lower_desc_store). ND-500 layout: like IRH_SET_TEMP a
+                           word of the pool of temporaries that is given back at the first
+                           statement that has no `keep_temps` - the next NEW of the same
+                           routine takes the same words again (probe OD05) */
     IRH_FILL_VALUE,     /* ND-100 layout only: the value of "value =: BYTES data-element"
                            worked out once into a word of the frame, which every round of
                            the store loop reads (lower.c, the store of a single value into

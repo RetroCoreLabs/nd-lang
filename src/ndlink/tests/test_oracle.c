@@ -268,9 +268,10 @@ static void whole_files_mon(void)   { whole_file_list(1); }
  */
 static void order_links(void)
 {
-    size_t   list_len = 0, lib_len = 0;
+    size_t   list_len = 0, lib_len = 0, mon_len = 0;
     uint8_t *list = ntest_read_data("order/LIST", &list_len);
     uint8_t *lib  = read_library("NDLINK_PLANC_LIB", &lib_len);
+    uint8_t *mon  = read_library("NDLINK_MON_LIB", &mon_len);
     size_t   pos = 0;
     unsigned done = 0, same = 0;
 
@@ -316,10 +317,27 @@ static void order_links(void)
             }
             free(nrf);
         }
+        if (ok && strcmp(libs, "mon+planc") == 0) {
+            /* The real link had the Monitor Call Package in front of PLANC-LIB (the job
+             * of the harness root loads both): it holds its own copy of #DEMAND, so a
+             * program that calls #DEMAND gets that one first (BUGS.md N20). */
+            if (mon == NULL) {
+                printf("NOT RUN  %s: NDLINK_MON_LIB does not name MON-CALL-LIB-A00.NRF\n",
+                       domain);
+                ntest_not_run++;
+                done--;
+                ndl_destroy(l);
+                continue;
+            }
+            if (ndl_load(l, "MON-CALL-LIB-A00", mon, mon_len, NDL_LOAD_LIBRARY) != 0 ||
+                ndl_load(l, "PLANC-LIB", lib, lib_len, NDL_LOAD_LIBRARY) != 0)
+                ok = 0;
+        }
         if (ok && strcmp(libs, "planc") == 0 &&
             ndl_load(l, "PLANC-LIB", lib, lib_len, NDL_LOAD_LIBRARY) != 0)
             ok = 0;
-        if (ok && strcmp(libs, "planc") != 0 && strcmp(libs, "none") != 0) {
+        if (ok && strcmp(libs, "planc") != 0 && strcmp(libs, "none") != 0 &&
+            strcmp(libs, "mon+planc") != 0) {
             /* any other word: the library order/WORD.NRF of this folder, written by hand */
             size_t   own_len = 0;
             uint8_t *own;
@@ -368,6 +386,7 @@ static void order_links(void)
     CHECK(same == done);
     free(list);
     free(lib);
+    free(mon);
 }
 
 /*

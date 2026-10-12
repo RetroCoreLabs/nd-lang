@@ -1,0 +1,18 @@
+MODULE od01
+% NEW of an array: both bounds are calls.
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY POINTER : ap
+INTEGER : g, h
+ROUTINE VOID,INTEGER (INTEGER) : cnt(v)
+  v + 2 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+NEW INTEGER ARRAY (cnt(0):cnt(3)) =: ap
+5 =: IND(ap)(cnt(0))
+IND(ap)(2) + 1 =: h
+OUTPUT(1,'I8',MININDEX(IND(ap),1))
+OUTPUT(1,'I8',MAXINDEX(IND(ap),1))
+OUTPUT(1,'I8',h)
+ENDROUTINE
+ENDMODULE

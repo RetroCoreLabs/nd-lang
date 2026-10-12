@@ -152,13 +152,13 @@ static const char *packed_elem_operand(emitter *em, const ir_expr *p, value *inn
  *   such a one was not measured (PKR02 only stores into it); the shifts are what its
  *   type needs to read -1, as the wider ones are measured.
  */
-static void packed_field_read(emitter *em, const ir_expr *p, value *inner, int r)
+/* The instructions of the read once its pack word `word` is made: GETBF or GETBI into
+ * register r, and the two shifts that sign-extend a signed component. */
+static void packed_field_emit(emitter *em, const ir_expr *p, const char *word, int r)
 {
     struct regmem *rm = rm_of(em);
-    char word[96];
     int n = r - E_W1 + 1, width = (int)p->lo;
 
-    asm_place(em, p->a, inner, word, sizeof word);
     if (width == 1)
         out(em, "        w%d getbi %s,$%ld\n", n, word, (long)p->value);
     else
@@ -169,6 +169,55 @@ static void packed_field_read(emitter *em, const ir_expr *p, value *inner, int r
         rm->zext[r] = 4;
     } else
         rm->zext[r] = width <= 8 ? 1 : width <= 16 ? 2 : 4;
+}
+
+static void packed_field_read(emitter *em, const ir_expr *p, value *inner, int r)
+{
+    char word[96];
+
+    asm_place(em, p->a, inner, word, sizeof word);
+    packed_field_emit(em, p, word, r);
+}
+
+/*
+ * A COMPONENT OF AN ELEMENT OF AN ARRAY OF RECORDS: THE INDEX COMES BEFORE THE REGISTER
+ *
+ * Rule: for the read of a component of some bits of an element of an array of records
+ *   ("p(arr(3).ps)") the index of the element is loaded for BY RLADDR first, and the
+ *   register of the read is given out behind it:
+ *       W3 := 11B; BY RLADDR arr(W3); W4 GETBF R.0B,30B,4B
+ *   (every other read gives the register first and so puts the index in the next one).
+ * Why / evidence: PLANC-500 G, probe tests/oracle/be PKR06 line 101 (listing 2454B).
+ * Limit: measured for a constant index of an element of a record of the module; an index
+ *   that is an operation is worked out earlier (place_inner) and does not come here
+ *   differently.
+ */
+static int packed_place_base_first(const ir_expr *p)
+{
+    const ir_expr *at;
+
+    if (!p || p->kind != IRX_BITFIELD)
+        return 0;
+    at = p->a;
+    return at && at->kind == IRX_AT && is_rladdr(at->a) && at->a->a->kind == IRX_ELEM;
+}
+
+static int packed_base_first(const value *v)
+{
+    return v->kind == V_MEM && packed_place_base_first(v->place);
+}
+
+static void packed_load_first(emitter *em, value *v, int *dst, int *zext)
+{
+    struct regmem *rm = rm_of(em);
+    char word[96];
+    int r;
+
+    asm_place(em, v->place->a, v->inner, word, sizeof word);
+    r = giveout(em);
+    packed_field_emit(em, v->place, word, r);
+    *dst = r;
+    *zext = rm->zext[r];
 }
 
 /* An element of a row of bits is read into register n.
@@ -232,8 +281,18 @@ static const char *packed_operand(emitter *em, const ir_expr *p, value *inner, c
 {
     struct regmem *rm = rm_of(em);
     char op[96];
-    int r = giveout(em);
+    int r;
 
+    if (packed_place_base_first(p)) {
+        /* the index of the element first, the register of the read behind it (PKR06) */
+        asm_place(em, p->a, inner, op, sizeof op);
+        r = giveout(em);
+        packed_field_emit(em, p, op, r);
+        rm->stamp[r] = em->pos;
+        snprintf(buf, cap, "r%d", r - E_W1 + 1);
+        return buf;
+    }
+    r = giveout(em);
     rm->busy[r] = 1;
     if (p->kind == IRX_BITFIELD)
         packed_field_read(em, p, inner, r);
