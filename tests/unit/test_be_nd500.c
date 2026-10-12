@@ -801,31 +801,42 @@ static void t_sets(void)
         "        .byte 248, 0, 0, 0\n",
         "d_ODDS:\n"
         "        .byte 84, 0, 0, 0, 1, 0, 0, 0\n",
-        /* IN: one bit is tested */
-        "        w2 := d_D\n"
-        "        bi test d_WEEK(r2)\n"
-        "        if = go M0:b\n",
-        /* INSERT and REMOVE: one bit is set or cleared */
-        "        w2 := d_D\n"
-        "        bi set1 d_U(r2)\n"
+        /* IN: one bit is tested. The member goes into the register GIREG gives, W1 here
+         * (round four; probe BE21 line 19: W1 := d; BI TEST u(W1)), and the value of the
+         * membership is a word of the frame that is MOVEd (DCL38 line 17) */
+        "        w stz b.32\n"
+        "        w1 := d_D\n"
+        "        bi test d_WEEK(r1)\n"
+        "        if = go M0:b\n"
+        "        w set1 b.32\n"
+        "M0:\n"
+        "        w move b.32,d_F\n",
+        /* INSERT and REMOVE: one bit is set or cleared. d is still in W1 (probe SC03
+         * lines 20 to 23: one load for four statements); the constant of an enumeration
+         * is loaded as a word into the next register (BE21 line 63: W3 := 6B) */
+        "        bi set1 d_U(r1)\n"
         "        w2 := $5\n"
         "        bi stz d_U(r2)\n",
         /* a set of four bytes is a word; NOT keeps to the seven members there are */
         /* (CP 9.2 line 19: the mask +37600000000B, here $-33554432. The mask is measured
          * for a set of an ENUMERATION only; NOT on a four-byte set of numbers is refused,
          * and a longer set is turned in all its bytes with no mask, probe BE22) */
-        "        w1 := d_WEEK\n"
-        "        w1 or d_U\n"
-        "        w1 =: d_U\n"
-                 "        w2 := d_WEEK\n"
-                 "        w2 inv\n"
-                 "        w2 and $-33554432\n"
-                 "        w2 =: d_U\n"
-        "        w move $-1610612736,d_U\n",
+        /* (round four: W1 holds d and W2 the constant, so the values go to W3 and W4 -
+         * BE21 lines 46 and 53 have the same shape in W2. A set constant of one word is
+         * a constant without a name in the data area, moved from there: DCL38 line 15,
+         * BE21 line 48) */
+        "        w3 := d_WEEK\n"
+        "        w3 or d_U\n"
+        "        w3 =: d_U\n"
+                 "        w4 := d_WEEK\n"
+                 "        w4 inv\n"
+                 "        w4 and $-33554432\n"
+                 "        w4 =: d_U\n"
+        "        w move d_0C9,d_U\n",
         /* week <= u: (u AND week) = week */
-        "        w1 := d_U\n"
-        "        w1 and d_WEEK\n"
-        "        w1 comp d_WEEK\n"
+        "        w3 := d_U\n"
+        "        w3 and d_WEEK\n"
+        "        w3 comp d_WEEK\n"
         "        if >< go M1:b\n",
         /* ABS of a set of an enumeration: its number of literals */
         /* (probe BE21: 7 for seven literals. For a set of NUMBERS the real compiler gives
@@ -844,10 +855,17 @@ static void t_sets(void)
         "        by1 =: b.20(r2)\n"
         "        w loopi b.28,$7,L0:b\n"
         "        by bmove b.20,d_N3,$8\n",
-        /* a longer set constant lies in the data of the module */
+        /* a set constant lies among the literals of its routine, behind the data-elements
+         * of the module, on a multiple of four, in the order the code uses them (round
+         * four; probes SC01, SC02: emit.c, pool_const) */
+        "        .data\n"
+        "        .align 2\n"
         "d_0C9:\n"
+        "        .byte 160, 0, 0, 0\n"
+        "        .align 2\n"
+        "d_0C10:\n"
         "        .byte 1, 128, 0, 0, 0, 0, 0, 0\n",
-        "        by bmove d_0C9,d_N3,$8\n",
+        "        by bmove d_0C10,d_N3,$8\n",
         /* IN a list: the value is compared with each */
         "        w comp2 d_I,$2\n"
         "        if = go M2:b\n"
@@ -856,6 +874,56 @@ static void t_sets(void)
         "M2:\n"
     };
     expect_program("sets", src, want, sizeof want / sizeof want[0]);
+}
+
+/* A POINTER stored through a pointer changes a pointer data-element: the register that was
+ * taken to hold that pointer must not be used again (regs.inc, store_note; ir.h,
+ * holds_ptr). Probe tests/oracle/be PL01: the manual gives 4 and 6 for the two sums, the
+ * real PLANC-500 G prints 4 and 4 (it reads q.f1 through the old register, W1 := W2.0B at
+ * 474B of its object) - and so did ours until round four. Here: after "ADDR r2 =: IND(qq)"
+ * the pointer q is read from memory again (R := q), although W1 held it. A written
+ * difference from the real compiler (BUGS.md C8); never "fix" this back. */
+static void t_pointer_stored_through_pointer(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "TYPE rec = RECORD\n"
+        "  INTEGER : f1, f2\n"
+        "ENDRECORD\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : c, d\n"
+        "rec : r1, r2\n"
+        "rec POINTER : q\n"
+        "rec POINTER POINTER : qq\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "ADDR r1 =: q\n"
+        "ADDR q =: qq\n"
+        "q.f1 + q.f2 =: c\n"
+        "ADDR r2 =: IND(qq)\n"
+        "q.f1 + q.f2 =: d\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* q is in W1 for the first sum */
+        "        w1 := $d_R1\n"
+        "        w1 =: d_Q\n"
+        "        w2 := $d_Q\n"
+        "        w2 =: d_QQ\n"
+        "        w3 := r1.0\n"
+        "        w3 + r1.4\n"
+        "        w3 =: d_C\n",
+        /* the store through qq, and q loaded again for the second sum */
+        "        w4 := $d_R2\n"
+        "        r := r2\n"
+        "        w4 =: r.0\n"
+        "        r := d_Q\n"
+        "        w1 := r.0\n"
+        "        w1 + r.4\n"
+        "        w1 =: d_D\n",
+    };
+    expect_program("a pointer stored through a pointer", src, want,
+                   sizeof want / sizeof want[0]);
 }
 
 /* A part of an array as a parameter, CONVERT, FORCE, SIZE, RETURN in the main program
@@ -1525,6 +1593,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.link_names", t_link_names },
     { "be_nd500.pointers_lists_and_array_pointers", t_pointers_lists_and_array_pointers },
     { "be_nd500.sets", t_sets },
+    { "be_nd500.pointer_stored_through_pointer", t_pointer_stored_through_pointer },
     { "be_nd500.sub_arrays_convert_and_standard", t_sub_arrays_convert_and_standard },
     { "be_nd500.local_subroutine_has_its_own_temporaries",
       t_local_subroutine_has_its_own_temporaries },

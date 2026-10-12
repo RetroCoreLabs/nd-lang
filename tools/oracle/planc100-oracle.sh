@@ -13,6 +13,11 @@
 #   planc100-oracle.sh <file.plnc> [out-dir]            one source, one boot
 #   planc100-oracle.sh --batch <out-root> <file.plnc>...  many sources, ONE boot;
 #                                                        results in <out-root>/<NAME>/
+#   A program of several modules is ONE argument, its files joined with "+", the module
+#   with the main program first: MAINMOD.PLNC+OTHER.PLNC (or .BRF+.BRF). Each file is
+#   compiled on its own, the linker loads them in that order and then the library; the
+#   program and the output directory have the name of the first, and every module's
+#   NAME.LIST, NAME.BRF and NAME.CODE lie there.
 #
 # Environment (defaults hold no machine path beyond ~):
 #   ND100X           the nd100x binary               (default: ~/repos/nd100x/build/bin/nd100x)
@@ -35,6 +40,8 @@
 #                                                    (default: START COSMOS BASIC MODULE)
 #   ORACLE_TIMEOUT   seconds per stage (compile, load, run)    (default: 120)
 #   ORACLE_INPUT     text typed at the program after it starts (default: none)
+#   ORACLE_NO_LISTS  1 = no map of defined entries and no NAME.CODE: a load is then about
+#                    a third shorter. For runs that only want the program file and the output.
 #   ND100_KEEP       1 = keep the run directory (image copy, raw session log) for reading
 #
 # Each output directory receives:
@@ -80,6 +87,7 @@ ND100_BOOT_MARK="${ND100_BOOT_MARK-START COSMOS BASIC MODULE}"
 ORACLE_TIMEOUT="${ORACLE_TIMEOUT:-120}"
 ORACLE_INPUT="${ORACLE_INPUT:-}"
 ND100_KEEP="${ND100_KEEP:-0}"
+ORACLE_NO_LISTS="${ORACLE_NO_LISTS:-0}"
 
 die() { echo "planc100-oracle: $*" >&2; exit 2; }
 
@@ -103,19 +111,34 @@ if [ "$BATCH" -eq 1 ]; then
 else
     SRCS+=("$1")
 fi
+# A program of several modules is ONE argument, its files joined with "+":
+#   MAINMOD.PLNC+OTHER.PLNC+THIRD.PLNC
+# Every file is compiled on its own (or taken as it is, a .BRF); the linker loads them in
+# the order given, then the library; the program file and the output directory have the
+# name of the first. U_PATHS, U_NAMES and U_KINDS hold, per argument, every file of it (the
+# first too), separated by blanks. A path may not hold a blank or a "+".
+ALLNAMES=(); U_PATHS=(); U_NAMES=(); U_KINDS=()
 for s in "${SRCS[@]}"; do
-    [ -f "$s" ] || die "no such file: $s"
-    b="$(basename "$s")"
-    # SINTRAN file names: upper case, letters, digits and '-' only, at most 16 characters.
-    n="$(echo "${b%.*}" | tr '[:lower:]' '[:upper:]' | tr -c 'A-Z0-9-\n' '-')"
-    [ ${#n} -le 16 ] || die "name '$n' is longer than SINTRAN's 16 characters"
-    for seen in "${NAMES[@]:-}"; do [ "$seen" = "$n" ] && die "two sources with the name $n"; done
-    NAMES+=("$n")
-    # A file NAME.BRF is an object that is already there (one our own tool chain made): it
-    # is put on the pack as it is, PLANC-100 is not run for it, and the load and run stages
-    # are the same as for a source.
-    case "$b" in *.BRF|*.brf) KINDS+=("brf") ;; *) KINDS+=("plnc") ;; esac
-    if [ "$BATCH" -eq 1 ]; then OUTS+=("$OUTROOT/$n"); else OUTS+=("${2:-./oracle-out/nd100/$n}"); fi
+    up=""; un=""; uk=""; first=1
+    for part in ${s//+/ }; do
+        [ -f "$part" ] || die "no such file: $part"
+        b="$(basename "$part")"
+        # SINTRAN file names: upper case, letters, digits and '-' only, at most 16 characters.
+        n="$(echo "${b%.*}" | tr '[:lower:]' '[:upper:]' | tr -c 'A-Z0-9-\n' '-')"
+        [ ${#n} -le 16 ] || die "name '$n' is longer than SINTRAN's 16 characters"
+        for seen in "${ALLNAMES[@]:-}"; do [ "$seen" = "$n" ] && die "two sources with the name $n"; done
+        ALLNAMES+=("$n")
+        # A file NAME.BRF is an object that is already there (one our own tool chain made): it
+        # is put on the pack as it is, PLANC-100 is not run for it, and the load and run stages
+        # are the same as for a source.
+        case "$b" in *.BRF|*.brf) k="brf" ;; *) k="plnc" ;; esac
+        if [ $first -eq 1 ]; then
+            NAMES+=("$n"); KINDS+=("$k"); first=0
+            if [ "$BATCH" -eq 1 ]; then OUTS+=("$OUTROOT/$n"); else OUTS+=("${2:-./oracle-out/nd100/$n}"); fi
+        fi
+        up="$up $part"; un="$un $n"; uk="$uk $k"
+    done
+    U_PATHS+=("$up"); U_NAMES+=("$un"); U_KINDS+=("$uk")
 done
 
 # ---- the run directory: a fresh copy of the image, never the image itself ----------------
@@ -173,24 +196,34 @@ fi
 #    (-p), which is how SINTRAN text files are stored. Type :PLNC.
 i=0
 for s in "${SRCS[@]}"; do
-    n="${NAMES[$i]}"; o="${OUTS[$i]}"
+    o="${OUTS[$i]}"
     mkdir -p "$o" || die "cannot create $o"
-    if [ "${KINDS[$i]}" = "brf" ]; then
-        # taken before the old results are removed: the file may lie in the output directory
-        cp "$s" "$RUN/$n.BRF" || die "cannot copy $s"
-    fi
-    rm -f "$o/$n.LIST" "$o/$n.BRF" "$o/$n.CODE" "$o/$n.PROG" "$o/compile.log" "$o/load.log" \
+    read -r -a up <<< "${U_PATHS[$i]}"; read -r -a un <<< "${U_NAMES[$i]}"; read -r -a uk <<< "${U_KINDS[$i]}"
+    j=0
+    for n in "${un[@]}"; do
+        if [ "${uk[$j]}" = "brf" ]; then
+            # taken before the old results are removed: the file may lie in the output directory
+            cp "${up[$j]}" "$RUN/$n.BRF" || die "cannot copy ${up[$j]}"
+        fi
+        j=$((j+1))
+    done
+    rm -f "$o/compile.log" "$o/load.log" \
           "$o/run.log" "$o/diagnostics.txt" "$o/output.txt" "$o/summary.txt" "$o/status"
-    if [ "${KINDS[$i]}" = "brf" ]; then
-        # an object file is binary: no parity bit, nothing changed
-        "$NDTOOL" --put "$RUN/$n.BRF" "$ND100_USER/$n:BRF" "$IMG" < /dev/null > "$RUN/put-$n.log" 2>&1 \
-            || die "cannot copy $n:BRF into the image copy (see $RUN/put-$n.log)"
-        i=$((i+1)); continue
-    fi
-    tr -d '\r' < "$s" | sed 's/$/\r/' | tr -d '\200-\377' > "$o/$n.PLNC"
-    cp "$o/$n.PLNC" "$RUN/$n.PLNC"
-    "$NDTOOL" -p --put "$RUN/$n.PLNC" "$ND100_USER/$n:PLNC" "$IMG" < /dev/null > "$RUN/put-$n.log" 2>&1 \
-        || die "cannot copy $n:PLNC into the image copy (see $RUN/put-$n.log)"
+    j=0
+    for n in "${un[@]}"; do
+        rm -f "$o/$n.LIST" "$o/$n.BRF" "$o/$n.CODE" "$o/$n.PROG"
+        if [ "${uk[$j]}" = "brf" ]; then
+            # an object file is binary: no parity bit, nothing changed
+            "$NDTOOL" --put "$RUN/$n.BRF" "$ND100_USER/$n:BRF" "$IMG" < /dev/null > "$RUN/put-$n.log" 2>&1 \
+                || die "cannot copy $n:BRF into the image copy (see $RUN/put-$n.log)"
+        else
+            tr -d '\r' < "${up[$j]}" | sed 's/$/\r/' | tr -d '\200-\377' > "$o/$n.PLNC"
+            cp "$o/$n.PLNC" "$RUN/$n.PLNC"
+            "$NDTOOL" -p --put "$RUN/$n.PLNC" "$ND100_USER/$n:PLNC" "$IMG" < /dev/null > "$RUN/put-$n.log" 2>&1 \
+                || die "cannot copy $n:PLNC into the image copy (see $RUN/put-$n.log)"
+        fi
+        j=$((j+1))
+    done
     i=$((i+1))
 done
 
@@ -345,19 +378,25 @@ for n in "${NAMES[@]}"; do
 
     # -- compile. The file types are written out: source :PLNC, listing :LIST, object :BRF by
     #    default. Names in double quotes are created if they do not exist.
-    c0=$(logsize); ok=1; wrc=0
-    if [ "${KINDS[$i]}" = "brf" ]; then
-        ok=2                                          # the object was given: nothing to compile
-    else
-        send "$ND100_PLANC";                          wait_prompt "*" 60 "PLANC" || ok=0
-    fi
-    if [ $ok -eq 1 ]; then
-        send "COMPILE $n:PLNC,\"$n:LIST\",\"$n\"";    wait_prompt "*" "$ORACLE_TIMEOUT" "LINES COMPILED"; wrc=$?
-        [ $wrc -eq 0 ] || ok=0
-    fi
-    if [ $ok -eq 1 ]; then
-        send "EXIT";                                  wait_prompt "@" 60 || ok=0
-    fi
+    #    Every file of a program of several modules is compiled in a start of the compiler
+    #    of its own, as the build files of real programs do.
+    c0=$(logsize); ok=2; wrc=0                        # 2: every object was given, nothing to compile
+    read -r -a un <<< "${U_NAMES[$i]}"; read -r -a uk <<< "${U_KINDS[$i]}"
+    j=0
+    for cn in "${un[@]}"; do
+        if [ "${uk[$j]}" = "plnc" ] && [ $ok -ne 0 ]; then
+            ok=1
+            send "$ND100_PLANC";                      wait_prompt "*" 60 "PLANC" || ok=0
+            if [ $ok -eq 1 ]; then
+                send "COMPILE $cn:PLNC,\"$cn:LIST\",\"$cn\""; wait_prompt "*" "$ORACLE_TIMEOUT" "LINES COMPILED"; wrc=$?
+                [ $wrc -eq 0 ] || ok=0
+            fi
+            if [ $ok -eq 1 ]; then
+                send "EXIT";                          wait_prompt "@" 60 || ok=0
+            fi
+        fi
+        j=$((j+1))
+    done
     c1=$(logsize)
     slice_over "$c0" "$c1" > "$o/compile.log"
     # Which compiler answered? There is one PLANC for the ND-100 and another for the ND-500,
@@ -377,8 +416,9 @@ for n in "${NAMES[@]}"; do
     esac
     # The messages are kept whatever happened next: everything the compiler printed after the
     # COMPILE command up to its summary line. The summary line is printed twice (after COMPILE
-    # and again at EXIT); the first one ends the list.
-    awk '/^\*COMPILE /{on=1;next} /^\*EXIT/{on=0} on && NF && $0 != "@" {print} on && /LINES COMPILED/{exit}' \
+    # and again at EXIT); the first one ends the list. With several files the lists of all
+    # stand one after the other, each ended by its summary line.
+    awk '/^\*COMPILE /{on=1;next} /^\*EXIT/{on=0} on && NF && $0 != "@" {print} on && /LINES COMPILED/{on=0}' \
         "$o/compile.log" > "$o/diagnostics.txt"
     if [ $ok -eq 0 ] && [ $wrc -eq 3 ]; then
         # the compiler left for SINTRAN on its own, without a summary line
@@ -391,7 +431,12 @@ for n in "${NAMES[@]}"; do
         back_to_sintran || LOST=1
         S_TIME[$i]=$(( SECONDS - tp )); i=$((i+1)); continue
     fi
-    DIAG="$(grep -a -oE '[0-9]+ DIAGNOSTICS' "$o/diagnostics.txt" | head -1 | grep -oE '^[0-9]+')"
+    # the diagnostics of all the files of the program, added up; empty when a summary line
+    # is missing
+    DIAG="$(grep -a -oE '[0-9]+ DIAGNOSTICS' "$o/diagnostics.txt" | grep -oE '^[0-9]+' | awk '{s+=$1; c++} END{if (c) print s}')"
+    NSUM="$(grep -a -c 'LINES COMPILED' "$o/diagnostics.txt")"
+    NPLNC="$(echo "${U_KINDS[$i]}" | tr ' ' '\n' | grep -c plnc)"
+    [ "$NSUM" = "$NPLNC" ] || DIAG=""
     if [ $ok -eq 2 ]; then
         rm -f "$o/compile.log" "$o/diagnostics.txt"
         S_COMPILE[$i]="compile: ok"                   # so that the load stage runs
@@ -409,8 +454,19 @@ for n in "${NAMES[@]}"; do
     if [ "${S_COMPILE[$i]}" = "compile: ok" ]; then
         l0=$(logsize); ok=1
         send "$ND100_LINKER";                         wait_prompt "Brl: " 60 || ok=0
-        for cmd in "PROGRAM-FILE \"$n\"" "LOAD $n" "LIBRARY-MODE ON" "LOAD $ND100_PLANC_LIB" \
-                   "LIST-ENTRIES-UNDEFINED" "LIST-ENTRIES-DEFINED" "LIST-BRF-CODE $n,,,\"$n:CODE\""; do
+        cmds=("PROGRAM-FILE \"$n\"")
+        for cn in "${un[@]}"; do cmds+=("LOAD $cn"); done       # the modules, in the order given
+        cmds+=("LIBRARY-MODE ON" "LOAD $ND100_PLANC_LIB" "LIST-ENTRIES-UNDEFINED")
+        # ORACLE_NO_LISTS=1 leaves out the two listings that only a reader wants: the map
+        # of defined entries (it goes to the console, at the speed of a terminal) and the
+        # code listing NAME:CODE. What is loaded and what the program file holds is the
+        # same without them; the undefined entries are always listed, the load is judged
+        # by them.
+        if [ "$ORACLE_NO_LISTS" != "1" ]; then
+            cmds+=("LIST-ENTRIES-DEFINED")
+            for cn in "${un[@]}"; do cmds+=("LIST-BRF-CODE $cn,,,\"$cn:CODE\""); done
+        fi
+        for cmd in "${cmds[@]}"; do
             [ $ok -eq 1 ] || break
             send "$cmd";                              wait_prompt "Brl: " "$ORACLE_TIMEOUT" || ok=0
         done
@@ -471,12 +527,15 @@ overall=0
 i=0
 for n in "${NAMES[@]}"; do
     o="${OUTS[$i]}"
-    for t in LIST BRF CODE PROG; do
-        [ -f "$RUN/out/$n.$t" ] && cp -f "$RUN/out/$n.$t" "$o/$n.$t"
-    done
-    # text files off the pack: drop CR and NUL padding
-    for t in LIST CODE; do
-        if [ -f "$o/$n.$t" ]; then tr -d '\000\r' < "$o/$n.$t" > "$o/$n.$t.tmp" && mv "$o/$n.$t.tmp" "$o/$n.$t"; fi
+    read -r -a un <<< "${U_NAMES[$i]}"
+    for cn in "${un[@]}"; do            # every module of the program; only the first has a PROG
+        for t in LIST BRF CODE PROG; do
+            [ -f "$RUN/out/$cn.$t" ] && cp -f "$RUN/out/$cn.$t" "$o/$cn.$t"
+        done
+        # text files off the pack: drop CR and NUL padding
+        for t in LIST CODE; do
+            if [ -f "$o/$cn.$t" ]; then tr -d '\000\r' < "$o/$cn.$t" > "$o/$cn.$t.tmp" && mv "$o/$cn.$t.tmp" "$o/$cn.$t"; fi
+        done
     done
     st=0
     {

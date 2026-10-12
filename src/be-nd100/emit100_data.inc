@@ -371,6 +371,21 @@ static const ir_expr *byte_elem(const ir_expr *e)
 static int base_word(emitter *em, const ir_var *var, long off)
 {
     char w[28];
+    /* RULE: the address for index 0 of an IMPORTED array is its name, with nothing
+     * added.
+     * WHY: the module that exports the array puts the entry where index 0 would lie
+     * (emit100_mod.inc, mod_entry_shift), and a REF group cannot carry a number:
+     * "hi10(11)" with hi10(10:12) imported is SAX 13 ; LDA ,X I * with REF HI10 at the
+     * word (tests/oracle100 MD1, listing 545-546, 701).
+     * LIMIT: every caller hands over the bytes to index 0 for an array and 0 for a
+     * whole record; anything else has no address word here and is refused. */
+    if (var->external) {
+        if (!var->is_array && off != 0) {
+            refuse(em, "a part of an imported data-element that is no array");
+            return content_of(em, "0", NULL);
+        }
+        return mod_address_of(em, var);
+    }
     if (off == 0)
         snprintf(w, sizeof w, "Lv%d", (int)(var - em->unit->vars));
     else
@@ -410,9 +425,8 @@ static int elem_of(emitter *em, const ir_expr *e, elem *el)
         refuse(em, "an array declared inside a routine (BUGS.md nd100 D13)");
         return 0;
     }
-    if (base->kind != IRX_VAR || base->var == NULL || base->var->external ||
-        !base->var->is_array) {
-        refuse(em, "an element of this kind of array (imported, or inside a record)");
+    if (base->kind != IRX_VAR || base->var == NULL || !base->var->is_array) {
+        refuse(em, "an element of this kind of array (inside a record)");
         return 0;
     }
     /* base->value: bytes from the start of the array to where index 0 would lie. The
@@ -568,7 +582,7 @@ static int is_elem_operand(const emitter *em, const ir_expr *e)
         return 1;
     if (e->kind != IRX_ELEM || e->size != 2 || e->a == NULL)
         return 0;
-    if (!((e->a->kind == IRX_VAR && e->a->var && !e->a->var->external &&
+    if (!((e->a->kind == IRX_VAR && e->a->var &&
            e->a->var->is_array && e->a->value % 2 == 0) ||
           (e->a->kind == IRX_DESC && e->a->var == NULL)))
         return 0;
@@ -737,7 +751,10 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         hi = (int32_t)str->len - 1;
         word = text_word(em, str->text, str->len);
     } else if (e != NULL && e->kind == IRX_ADDR_ARR && e->a && e->a->kind == IRX_VAR &&
-               e->a->var && !e->a->var->external && e->a->value % 2 == 0) {
+               e->a->var && e->a->value % 2 == 0) {
+        /* an imported array the same, with REF at the word: "usearr(tab)" with
+         * tab(2:6) imported is SAA 6 ; COPY SA DD ; SAA 2 ; LDT * ; LDX ,B -176 ; STF ,X 6
+         * with REF TAB (tests/oracle100 MB1, listing 523-530) */
         lo = e->lo;
         hi = e->hi;
         word = base_word(em, e->a->var, e->a->value);

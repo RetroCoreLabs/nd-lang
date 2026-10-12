@@ -125,6 +125,9 @@ typedef struct {
     size_t  pend_desc_len, pend_desc_cap;
     unsigned char *text_done;       /* per string literal of the module: 1 when its
                                        characters have been written */
+    unsigned char *const_done;      /* per data-element of the module: 1 when the bytes of
+                                       a constant without a name have been written
+                                       (pool_const) */
 } emitter;
 
 static void grow(char **buf, size_t *len, size_t *cap, const char *s, size_t n)
@@ -240,6 +243,44 @@ static int string_descriptor(emitter *em, long index)
     return n;
 }
 
+/*
+ * A CONSTANT WITHOUT A NAME LIES AMONG THE LITERALS OF ITS ROUTINE
+ *
+ * Rule: the bytes of a set constant written in a statement ("nset (1, 2) =: s") are put
+ *   into the data area where the code first names the constant: on a multiple of four,
+ *   behind the literals of the statements before it and in front of those after it. Each
+ *   time the source writes the constant it gets bytes of its own.
+ * Why: PLANC-500 G keeps ONE list of literals per routine - texts, descriptors and such
+ *   constants in the order the code uses them - and writes the list out at the end of
+ *   the routine (every reference is corrected afterwards, FMO + ADI in the listing). This
+ *   emitter had the constants in front of all literals, among the data-elements.
+ * Evidence: tests/oracle/be SC01 - in routine q the word 14000000000B of "nset (1, 2)"
+ *   lies at 3150B in front of the text 'I4' of the next statement, the same constant
+ *   written again is a second word at 3174B, the eight bytes of "bset (3, 35)" follow at
+ *   3200B, then 'I5', then the word of "nset (4)". SC02 - the data-elements end at 2275B,
+ *   three zero bytes, the constant at 2300B (a multiple of four); and "IF 3 IN nset (1, 3)
+ *   THEN OUTPUT(1,'I5',n)" has its constant in front of the text 'I5'. DCL38 line 15,
+ *   BE21, BE22 line 39.
+ * Limit: the order INSIDE one statement that has both a text and a set constant is not
+ *   measured; here the constant comes behind the statement's texts, with its
+ *   descriptors. The label is the data-element name the intermediate form gave it
+ *   (d_0Cn; no name of the source starts with a digit).
+ */
+static void pool_const(emitter *em, const ir_var *v)
+{
+    size_t index = (size_t)(v - em->unit->vars);
+    uint32_t i;
+
+    if (em->const_done[index])
+        return;
+    em->const_done[index] = 1;
+    pool_desc(em, "%s%s:\n", em->dp, v->name);
+    for (i = 0; i < v->size; i++)
+        pool_desc(em, "%s%u%s", i % 12 == 0 ? "        .byte " : ", ",
+                  (unsigned)(v->init ? v->init[i] : 0),
+                  i % 12 == 11 || i + 1 == v->size ? "\n" : "");
+}
+
 /* ---- sizes -------------------------------------------------------------------------- */
 
 /* The data type letter of an instruction: BY, H, W (CP 4.4). */
@@ -312,10 +353,14 @@ static const char *link_name(const char *name, const char *alias, char *buf, siz
  * emit_unit and emit_data (probe BE43). is_exported() in src/fe/lower.c compares by 10
  * as well. What is still open about names in the finished domain is the link
  * information, which ndlink does not write (BUGS.md N14). */
+static void pool_const(emitter *em, const ir_var *v);
+
 static const char *var_name(emitter *em, const ir_var *v, char *buf, size_t cap)
 {
     if (v->external)
         return link_name(v->name, v->alias, buf, cap);
+    if (v->nameless)                    /* its bytes go where the code first names it */
+        pool_const(em, v);
     snprintf(buf, cap, "%s%s", em->dp, v->name);
     return buf;
 }
@@ -1702,21 +1747,92 @@ static void emit_bytes(emitter *em, const uint8_t *p, uint32_t n)
         out(em, "\n");
 }
 
-static void emit_data(emitter *em)
+/*
+ * THE DATA-ELEMENTS OF THE MODULE
+ *
+ * Rule: the data-elements are written in the order of their PLACES, not in the order the
+ *   intermediate form lists them; a constant without a name (ir.h, ir_var.nameless) is
+ *   not written here at all.
+ * Why: a data-element that was predeclared ("INTEGER : later?") is listed where it was
+ *   first named and has its place where it was declared in full - PLANC-500 G gives it
+ *   room at the full declaration, and so does the front end (place() in
+ *   src/fe/layout.inc). This loop went through the list and took each offset as lying
+ *   behind the one before: "later?", "user := 1", "later := 7" came out as a gap, 7, 1
+ *   where the real object has 1, 7. A set constant of a statement lies among the
+ *   literals of its routine (pool_const below).
+ * Evidence: tests/oracle/dcl DCL10 lines 4 to 6 (real data 2270B: 1, 2274B: 7).
+ * Limit: two data-elements never share a place here (an equivalence has no entry of its
+ *   own); should two entries have the same offset they are written in list order.
+ */
+/*
+ * A DATA-ELEMENT DECLARED BEHIND A ROUTINE LIES BEHIND THAT ROUTINE'S LITERALS
+ *
+ * Rule: emit_data(em, 0) writes the data-elements declared in front of the first routine,
+ *   at the start of the module's data. emit_data(em, n) is called when routine number n
+ *   of the module is finished and writes the data-elements declared between that routine
+ *   and the next one behind everything the data area holds by then - the literals of the
+ *   routines so far. Each starts on its own multiple of bytes (ir.h, ir_var.align).
+ * Why: PLANC-500 G has ONE data counter. It gives a data-element room when it reads the
+ *   declaration, and writes the literals of a routine at the routine's end. This emitter
+ *   put every data-element of the module first; in the chat server and the chat client
+ *   that was the first difference from the real bytes (data 27174B and 12464B), and
+ *   every address behind it was another one.
+ * Evidence: tests/oracle/dcl DL01 - "INTEGER : a" at 2264B, the literals of routine p at
+ *   2270B to 2307B, then "INTEGER1 : k1" at 2310B and "BYTES : t1 := 'abc'" at 2311B, the
+ *   literals of q from 2314B, "INTEGER : c := 7" at 2350B, "INTEGER1 : k2" at 2354B,
+ *   nothing for routine r, "INTEGER2 : h1 := 9" at 2356B behind one zero byte, the
+ *   literals of the main program at 2360B.
+ * Limit: the places the front end gave (ir_var.offset) are those of a data area without
+ *   literals between; this back end names every data-element by its label, never by that
+ *   number, so the two need not agree - the host back end keeps the front end's places.
+ *   Behind a routine a data-element is put on its multiple with ".align"; in front of the
+ *   first routine the gaps are the front end's (the same thing, kept as it was).
+ */
+static void emit_data(emitter *em, uint32_t after)
 {
     const ir_unit *u = em->unit;
     uint32_t pos = 0;
-    size_t i;
+    size_t i, k, n = 0;
+    const ir_var **order = malloc((u->nvars + 1) * sizeof *order);
+    char *keep_text = em->text;
+    size_t keep_len = em->len, keep_cap = em->cap;
 
-    out(em, "        .data\n");
-    if (em->module)                     /* a further module starts on a whole word */
-        out(em, "        .align 2\n");     /* 2**2 = four, see pool_flush */
-    for (i = 0; i < u->nvars; i++) {
+    if (!order) {
+        fputs("nd500 back end: out of memory\n", stderr);
+        abort();
+    }
+    for (i = 0; i < u->nvars; i++) {    /* by place; equal places keep their list order */
         const ir_var *v = &u->vars[i];
-        if (v->offset > pos)                           /* the gap alignment leaves: zeros */
-            out(em, "        .space %lu\n", (unsigned long)(v->offset - pos));
-        if (v->external)
+        if (v->external || v->nameless || v->after != after)
             continue;
+        for (k = n; k > 0 && order[k - 1]->offset > v->offset; k--)
+            order[k] = order[k - 1];
+        order[k] = v;
+        n++;
+    }
+    if (after) {
+        /* behind the literals written so far: into the same buffer they are kept in */
+        if (!n) {
+            free(order);
+            return;
+        }
+        em->text = em->late;
+        em->len = em->late_len;
+        em->cap = em->late_cap;
+    } else {
+        out(em, "        .data\n");
+        if (em->module)                 /* a further module starts on a whole word */
+            out(em, "        .align 2\n"); /* 2**2 = four, see pool_flush */
+    }
+    for (i = 0; i < n; i++) {
+        const ir_var *v = order[i];
+        if (after) {
+            if (v->align >= 4)
+                out(em, "        .align 2\n");
+            else if (v->align == 2)
+                out(em, "        .align 1\n");
+        } else if (v->offset > pos)                    /* the gap alignment leaves: zeros */
+            out(em, "        .space %lu\n", (unsigned long)(v->offset - pos));
         if (v->exported) {              /* reached from other modules: link_name() */
             char ln[64];
             link_name(v->name, v->alias, ln, sizeof ln);
@@ -1730,6 +1846,15 @@ static void emit_data(emitter *em)
             out(em, "        .space %lu\n", (unsigned long)v->size);
         pos = v->offset + v->size;
     }
+    if (after) {
+        em->late = em->text;
+        em->late_len = em->len;
+        em->late_cap = em->cap;
+        em->text = keep_text;
+        em->len = keep_len;
+        em->cap = keep_cap;
+    }
+    free(order);
     /* The string literals are not here: see "where string literals and descriptors lie"
      * at the head of the file. */
 }
@@ -1744,7 +1869,9 @@ static void emit_unit(emitter *em, const ir_unit *unit)
     em->unit = unit;
     free(em->text_done);
     em->text_done = calloc(unit->nstrings + 1, 1);
-    if (!em->text_done) {
+    free(em->const_done);
+    em->const_done = calloc(unit->nvars + 1, 1);
+    if (!em->text_done || !em->const_done) {
         fputs("nd500 back end: out of memory\n", stderr);
         abort();
     }
@@ -1926,6 +2053,7 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
     free(em->pend_text);
     free(em->pend_desc);
     free(em->text_done);
+    free(em->const_done);
     /*
      * THE SIZE OF EVERY JUMP
      *

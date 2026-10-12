@@ -36,6 +36,12 @@ static int starts(const char *s, const char *with)
 static const ir_var *content_var(const emitter *em, int content_index)
 {
     const char *t = em->contents[content_index].text[0];
+    /* an imported data-element: its name stands at the word ("_NAME"). The real
+     * compiler remembers it like one of the module - "sv =: gq ; gq + 1 =: k" is LDA I ;
+     * STA I ; AAA 1 with no load of gq, "k / sv =: i ; i + sv =: j" has RADD ST DA
+     * (tests/oracle100 MD1, listing 500-503, 520-526; emit100_mod.inc) */
+    if (em->contents[content_index].words == 1 && t[0] == '_')
+        return mod_content_var(em, t);
     if (em->contents[content_index].words != 1 || t[0] != 'L' || t[1] != 'v')
         return NULL;
     return &em->unit->vars[atoi(t + 2)];

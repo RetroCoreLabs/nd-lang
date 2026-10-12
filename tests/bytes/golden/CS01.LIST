@@ -1,0 +1,647 @@
+     1          MODULE cs01
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          INTEGER ARRAY : stack(0:300)
+                   2    0B: (REP,4 2264B)
+                   2    0B: . (LDI,1) DATA 0B  
+     3          INTEGER : a, b
+                   3    2264B: (REP,1 4B)
+                   3    2264B: . (LDI,1) DATA 0B  
+                   3    2270B: (REP,1 4B)
+                   3    2270B: . (LDI,1) DATA 0B  
+     4          TYPE col = ENUMERATION (red, green, blue, pink, gray)
+     5          col : c
+                   5    2274B: (REP,1 4B)
+                   5    2274B: . (LDI,1) DATA 0B  
+     6          INTEGER RANGE (0:5) : r
+                   6    2300B: (REP,1 1B)
+                   6    2300B: . (LDI,1) DATA 0B  
+     7          INTEGER RANGE (1:9) : q
+                   7    2301B: (REP,1 1B)
+                   7    2301B: . (LDI,1) DATA 0B  
+     8          INTEGER RANGE (0:255) : u
+                   8    2302B: (REP,1 1B)
+                   8    2302B: . (LDI,1) DATA 0B  
+     9          INTEGER RANGE (0:9) ARRAY : ra(1:3)
+                   9    2303B: (REP,1 3B)
+                   9    2303B: . (LDI,1) DATA 0B  
+    10          ROUTINE VOID,VOID (INTEGER) : p(v)
+    11            OUTPUT(1,'I6',v)
+    12          ENDROUTINE
+                  12    2306B: (PMO,0)
+                  12    0B: (LDI,1) ENTS 
+                  12    1B: (LDI,1) 
+                  12    2B: (LDI,4) +0B
+                  11    6B: (LDI,2) R := B.10B:S
+                  11    10B: (LDI,2) W SET1 R.24B:S
+                  11    12B: (LDI,3) BY BMOVE 
+                  11    15B: (ADA,4) #DCLC+37777775472B,
+                  11    21B: (LDI,2) R.30B:S,14B
+                  11    23B: (LDI,2) W MOVE B.24B:S,
+                  11    25B: (LDI,1) R.44B:S
+                  11    26B: (LDI,1) CALL 
+                  11    27B: (REF,0) #UTI4,
+                  11    33B: (LDI,1) 0B
+                  11    34B: (LDI,1) IF K  RET
+                  12    35B: (LDI,1) RET
+                  12    36B: (DMO,0)
+                  12    2306B: (LDI,1) DATA 111B I
+                  12    2307B: (LDI,1) DATA 66B 6
+                  12    2310B: (PMO,0)
+                  12    36B: (FMO,4 #PCLC-21B)
+                  12    15B: (ADI,4) DATA (#DCLC)+2310B
+                  12    21B: (DMO,0)
+                  12    2310B: (ADA,4) DATA #DCLC+37777777776B
+                  12    2314B: (LDI,4) DATA 0B     
+                  12    2320B: (LDI,4) DATA 1B     
+                  12    2324B: (PMO,0)
+                  12    36B: (FMO,4 #PCLC-34B)
+                  12    2B: (ADI,4) DATA (#DCLC)+30B
+                  12    6B: (DMO,0)
+    13          PROGRAM : main
+    14          INISTACK stack
+    15          3 =: r
+    16          CASE r
+    17            INCASE 0
+    18              10 =: b
+    19            INCASE 1
+    20              11 =: b
+    21            INCASE 2
+    22              12 =: b
+    23            INCASE 3
+    24              13 =: b
+    25            INCASE 4
+    26              14 =: b
+    27            INCASE 5
+    28              15 =: b
+    29          ENDCASE
+    30          p(b)
+    31          1 =: r
+    32          CASE r
+    33            INCASE 3
+    34              23 =: b
+    35            INCASE 4
+    36              24 =: b
+    37          ENDCASE
+    38          p(b)
+    39          2 =: q
+    40          CASE q
+    41            INCASE 2
+    42              32 =: b
+    43            INCASE 5:6
+    44              35 =: b
+    45            ELSE
+    46              39 =: b
+    47          ENDCASE
+    48          p(b)
+                  48    2324B: (PMO,0)
+                  48    36B: (MSA,0)
+                  48    36B: (LDI,1) INIT 
+                  48    37B: (ADA,4) #DCLC+37'777775454B,
+                  48    43B: (LDI,1) 
+                  48    44B: (LDI,4) +0B,
+    49          200 =: u
+                  49    50B: (LDI,3) 2264B
+                  15    53B: (LDI,2) BY MOVE 3B,
+    50          CASE u
+                  50    55B: (LDI,1) 
+                  50    56B: (ADA,4) #DCLC+37777777754B
+                  16    62B: (LDI,2) BY COMP2 
+                  16    64B: (ADA,4) #DCLC+37777777754B,
+                  16    70B: (LDI,1) 
+                  16    71B: (ADA,4) #DCLC+37777775454B
+                  16    75B: (LDI,1) IF >> GO 
+                  16    76B: (LDI,1) 104B
+                  16    77B: (LDI,2) BY1 := 
+                  16    101B: (ADA,4) #DCLC+37777777754B
+    51            INCASE 1
+    52              41 =: b
+                  16    105B: (LDI,2) JUMPG 
+                  16    107B: (ADA,4) #DCLC+37777775454B(W1)
+                  18    113B: (LDI,2) W MOVE 12B,
+    53            INCASE 200
+                  18    115B: (LDI,1) 
+    54              42 =: b
+                  18    116B: (ADA,4) #DCLC+37777777744B
+                  18    122B: (LDI,1) GO 
+                  18    123B: (LDI,1) 57B
+                  20    124B: (LDI,2) W MOVE 13B,
+                  20    126B: (LDI,1) 
+    55            ELSE
+                  20    127B: (ADA,4) #DCLC+37777777744B
+    56              49 =: b
+                  20    133B: (LDI,1) GO 
+                  20    134B: (LDI,1) 46B
+                  22    135B: (LDI,2) W MOVE 14B,
+                  22    137B: (LDI,1) 
+                  22    140B: (ADA,4) #DCLC+37777777744B
+    57          ENDCASE
+    58          p(b)
+                  58    144B: (LDI,1) GO 
+                  58    145B: (LDI,1) 35B
+                  24    146B: (LDI,2) W MOVE 15B,
+                  24    150B: (LDI,1) 
+                  24    151B: (ADA,4) #DCLC+37777777744B
+                  24    155B: (LDI,1) GO 
+                  24    156B: (LDI,1) 24B
+                  26    157B: (LDI,2) W MOVE 16B,
+    59          gray =: c
+                  59    161B: (LDI,1) 
+                  59    162B: (ADA,4) #DCLC+37777777744B
+                  59    166B: (LDI,1) GO 
+                  59    167B: (LDI,1) 13B
+    60          CASE c
+                  28    170B: (LDI,2) W MOVE 17B,
+                  28    172B: (LDI,1) 
+                  28    173B: (ADA,4) #DCLC+37777777744B
+                  28    177B: (LDI,1) GO 
+                  28    200B: (LDI,1) 2B
+                  30    201B: (LDI,2) R := B.10B:S
+    61            INCASE red
+    62              51 =: b
+                  30    203B: (LDI,2) W MOVE 
+                  30    205B: (ADA,4) #DCLC+37777777744B,
+                  30    211B: (LDI,1) R.24B:S
+                  30    212B: (LDI,1) CALL 
+    63            INCASE blue
+                  30    213B: (APA,4) #PCLC+37'777777565B,
+    64              52 =: b
+                  30    217B: (LDI,1) 0B
+                  30    220B: (LDI,1) IF K  RET
+                  31    221B: (LDI,3) BY SET1 
+    65            ELSE
+                  31    224B: (ADA,4) #DCLC+37777777754B
+                  32    230B: (LDI,2) BY COMP2 
+    66              59 =: b
+                  32    232B: (ADA,4) #DCLC+37777777754B,
+                  32    236B: (LDI,1) 
+                  32    237B: (ADA,4) #DCLC+37777775454B
+    67          ENDCASE
+    68          p(b)
+                  68    243B: (LDI,1) IF >> GO 
+                  68    244B: (LDI,1) 40B
+                  68    245B: (LDI,2) BY2 := 
+                  68    247B: (ADA,4) #DCLC+37777777754B
+                  68    253B: (LDI,2) JUMPG 
+                  68    255B: (ADA,4) #DCLC+37777775454B(W2)
+    69          7 =: ra(2)
+                  34    261B: (LDI,2) W MOVE 27B,
+                  34    263B: (LDI,1) 
+                  34    264B: (ADA,4) #DCLC+37777777744B
+    70          2 =: a
+                  70    270B: (LDI,1) GO 
+                  70    271B: (LDI,1) 13B
+                  36    272B: (LDI,2) W MOVE 30B,
+                  36    274B: (LDI,1) 
+    71          CASE ra(a)
+                  71    275B: (ADA,4) #DCLC+37777777744B
+                  71    301B: (LDI,1) GO 
+                  71    302B: (LDI,1) 2B
+                  38    303B: (LDI,2) R := B.10B:S
+                  38    305B: (LDI,2) W MOVE 
+                  38    307B: (ADA,4) #DCLC+37777777744B,
+                  38    313B: (LDI,1) R.24B:S
+                  38    314B: (LDI,1) CALL 
+                  38    315B: (APA,4) #PCLC+37'777777463B,
+                  38    321B: (LDI,1) 0B
+                  38    322B: (LDI,1) IF K  RET
+                  39    323B: (LDI,2) BY MOVE 2B,
+                  39    325B: (LDI,1) 
+                  39    326B: (ADA,4) #DCLC+37777777755B
+    72            INCASE 7
+    73              61 =: b
+                  40    332B: (LDI,2) BY COMP2 
+                  40    334B: (ADA,4) #DCLC+37777777755B,
+                  40    340B: (LDI,1) 
+    74            INCASE 8
+                  40    341B: (ADA,4) #DCLC+37777775454B
+                  40    345B: (LDI,1) IF >> GO 
+    75              62 =: b
+                  40    346B: (LDI,1) 42B
+                  40    347B: (LDI,2) BY2 := 
+                  40    351B: (ADA,4) #DCLC+37777777755B
+    76            ELSE
+                  40    355B: (LDI,2) JUMPG 
+                  40    357B: (ADA,4) #DCLC+37777775454B(W2)
+    77              69 =: b
+                  42    363B: (LDI,3) W MOVE 40B,
+    78          ENDCASE
+    79          p(b)
+                  79    366B: (LDI,1) 
+                  79    367B: (ADA,4) #DCLC+37777777744B
+                  79    373B: (LDI,1) GO 
+                  79    374B: (LDI,1) 24B
+                  44    375B: (LDI,3) W MOVE 43B,
+                  44    400B: (LDI,1) 
+                  44    401B: (ADA,4) #DCLC+37777777744B
+                  44    405B: (LDI,1) GO 
+                  44    406B: (LDI,1) 12B
+                  46    407B: (LDI,3) W MOVE 47B,
+    80          ENDROUTINE
+                  80    412B: (LDI,1) 
+                  80    413B: (ADA,4) #DCLC+37777777744B
+                  48    417B: (LDI,2) R := B.10B:S
+                  48    421B: (LDI,2) W MOVE 
+                  48    423B: (ADA,4) #DCLC+37777777744B,
+                  48    427B: (LDI,1) R.24B:S
+                  48    430B: (LDI,1) CALL 
+                  48    431B: (APA,4) #PCLC+37'777777347B,
+                  48    435B: (LDI,1) 0B
+                  48    436B: (LDI,1) IF K  RET
+                  49    437B: (LDI,3) BY MOVE 310B,
+                  49    442B: (LDI,1) 
+                  49    443B: (ADA,4) #DCLC+37777777756B
+                  50    447B: (LDI,2) BY COMP2 
+                  50    451B: (ADA,4) #DCLC+37777777756B,
+                  50    455B: (LDI,1) 
+                  50    456B: (ADA,4) #DCLC+37777775454B
+                  50    462B: (LDI,1) IF >> GO 
+                  50    463B: (LDI,1) 42B
+                  50    464B: (LDI,2) BY2 := 
+                  50    466B: (ADA,4) #DCLC+37777777756B
+                  50    472B: (LDI,2) JUMPG 
+                  50    474B: (ADA,4) #DCLC+37777775454B(W2)
+                  52    500B: (LDI,3) W MOVE 51B,
+                  52    503B: (LDI,1) 
+                  52    504B: (ADA,4) #DCLC+37777777744B
+                  52    510B: (LDI,1) GO 
+                  52    511B: (LDI,1) 24B
+                  54    512B: (LDI,3) W MOVE 52B,
+                  54    515B: (LDI,1) 
+                  54    516B: (ADA,4) #DCLC+37777777744B
+                  54    522B: (LDI,1) GO 
+                  54    523B: (LDI,1) 12B
+                  56    524B: (LDI,3) W MOVE 61B,
+                  56    527B: (LDI,1) 
+                  56    530B: (ADA,4) #DCLC+37777777744B
+                  58    534B: (LDI,2) R := B.10B:S
+                  58    536B: (LDI,2) W MOVE 
+                  58    540B: (ADA,4) #DCLC+37777777744B,
+                  58    544B: (LDI,1) R.24B:S
+                  58    545B: (LDI,1) CALL 
+                  58    546B: (APA,4) #PCLC+37'777777232B,
+                  58    552B: (LDI,1) 0B
+                  58    553B: (LDI,1) IF K  RET
+                  59    554B: (LDI,2) W MOVE 4B,
+                  59    556B: (LDI,1) 
+                  59    557B: (ADA,4) #DCLC+37777777750B
+                  60    563B: (LDI,2) W2 := 
+                  60    565B: (ADA,4) #DCLC+37777777750B
+                  60    571B: (LDI,2) JUMPG 
+                  60    573B: (ADA,4) #DCLC+37777775454B(W2)
+                  62    577B: (LDI,3) W MOVE 63B,
+                  62    602B: (LDI,1) 
+                  62    603B: (ADA,4) #DCLC+37777777744B
+                  62    607B: (LDI,1) GO 
+                  62    610B: (LDI,1) 24B
+                  64    611B: (LDI,3) W MOVE 64B,
+                  64    614B: (LDI,1) 
+                  64    615B: (ADA,4) #DCLC+37777777744B
+                  64    621B: (LDI,1) GO 
+                  64    622B: (LDI,1) 12B
+                  66    623B: (LDI,3) W MOVE 73B,
+                  66    626B: (LDI,1) 
+                  66    627B: (ADA,4) #DCLC+37777777744B
+                  68    633B: (LDI,2) R := B.10B:S
+                  68    635B: (LDI,2) W MOVE 
+                  68    637B: (ADA,4) #DCLC+37777777744B,
+                  68    643B: (LDI,1) R.24B:S
+                  68    644B: (LDI,1) CALL 
+                  68    645B: (APA,4) #PCLC+37'777777133B,
+                  68    651B: (LDI,1) 0B
+                  68    652B: (LDI,1) IF K  RET
+                  69    653B: (LDI,2) W2 := 2B
+                  69    655B: (LDI,2) BY MOVE 7B,
+                  69    657B: (LDI,1) 
+                  69    660B: (ADA,4) #DCLC+37777777756B(W2)
+                  70    664B: (LDI,2) W MOVE 2B,
+                  70    666B: (LDI,1) 
+                  70    667B: (ADA,4) #DCLC+37777777740B
+                  71    673B: (LDI,2) W4 := 
+                  71    675B: (ADA,4) #DCLC+37777777740B
+                  71    701B: (LDI,2) BY3 := 
+                  71    703B: (ADA,4) #DCLC+37777777756B(W4)
+                  71    707B: (LDI,2) BY3 =: B.24B:S
+                  71    711B: (LDI,2) BY3 COMP 
+                  71    713B: (ADA,4) #DCLC+37777775454B
+                  71    717B: (LDI,1) IF >> GO 
+                  71    720B: (LDI,1) 34B
+                  71    721B: (LDI,2) JUMPG 
+                  71    723B: (ADA,4) #DCLC+37777775454B(W3)
+                  73    727B: (LDI,3) W MOVE 75B,
+                  73    732B: (LDI,1) 
+                  73    733B: (ADA,4) #DCLC+37777777744B
+                  73    737B: (LDI,1) GO 
+                  73    740B: (LDI,1) 24B
+                  75    741B: (LDI,3) W MOVE 76B,
+                  75    744B: (LDI,1) 
+                  75    745B: (ADA,4) #DCLC+37777777744B
+                  75    751B: (LDI,1) GO 
+                  75    752B: (LDI,1) 12B
+                  77    753B: (LDI,3) W MOVE 105B,
+                  77    756B: (LDI,1) 
+                  77    757B: (ADA,4) #DCLC+37777777744B
+                  79    763B: (LDI,2) R := B.10B:S
+                  79    765B: (LDI,2) W MOVE 
+                  79    767B: (ADA,4) #DCLC+37777777744B,
+                  79    773B: (LDI,1) R.24B:S
+                  79    774B: (LDI,1) CALL 
+                  79    775B: (APA,4) #PCLC+37'777777003B,
+                  79    1001B: (LDI,1) 0B
+                  79    1002B: (LDI,1) IF K  RET
+                  80    1003B: (LDI,6) CALL 37'0B,0B
+                  80    1011B: (DMO,0)
+                  80    2324B: (PMO,0)
+                  80    1011B: (FMO,4 #PCLC-720B)
+                  80    71B: (ADI,4) DATA (#DCLC)+2324B
+                  80    75B: (DMO,0)
+                  80    2324B: (LDI,1) DATA 5B  
+                  80    2325B: (LDI,3) DATA 0B    
+                  80    2330B: (PMO,0)
+                  80    1011B: (FMO,4 #PCLC-702B)
+                  80    107B: (ADI,4) DATA (#DCLC)+2330B
+                  80    113B: (DMO,0)
+                  80    2330B: (APA,4) DATA #PCLC+37777777102B
+                  80    2334B: (APA,4) DATA #PCLC+37777777113B
+                  80    2340B: (APA,4) DATA #PCLC+37777777124B
+                  80    2344B: (APA,4) DATA #PCLC+37777777135B
+                  80    2350B: (APA,4) DATA #PCLC+37777777146B
+                  80    2354B: (APA,4) DATA #PCLC+37777777157B
+                  80    2360B: (PMO,0)
+                  80    1011B: (FMO,4 #PCLC-552B)
+                  80    237B: (ADI,4) DATA (#DCLC)+2360B
+                  80    243B: (DMO,0)
+                  80    2360B: (LDI,1) DATA 4B  
+                  80    2361B: (LDI,3) DATA 0B    
+                  80    2364B: (PMO,0)
+                  80    1011B: (FMO,4 #PCLC-534B)
+                  80    255B: (ADI,4) DATA (#DCLC)+2364B
+                  80    261B: (DMO,0)
+                  80    2364B: (APA,4) DATA #PCLC+37777777272B
+                  80    2370B: (APA,4) DATA #PCLC+37777777272B
+                  80    2374B: (APA,4) DATA #PCLC+37777777272B
+                  80    2400B: (APA,4) DATA #PCLC+37777777250B
+                  80    2404B: (APA,4) DATA #PCLC+37777777261B
+                  80    2410B: (PMO,0)
+                  80    1011B: (FMO,4 #PCLC-450B)
+                  80    341B: (ADI,4) DATA (#DCLC)+2410B
+                  80    345B: (DMO,0)
+                  80    2410B: (LDI,1) DATA 6B  
+                  80    2411B: (LDI,3) DATA 0B    
+                  80    2414B: (PMO,0)
+                  80    1011B: (FMO,4 #PCLC-432B)
+                  80    357B: (ADI,4) DATA (#DCLC)+2414B
+                  80    363B: (DMO,0)
+                  80    2414B: (APA,4) DATA #PCLC+37777777376B
+                  80    2420B: (APA,4) DATA #PCLC+37777777376B
+                  80    2424B: (APA,4) DATA #PCLC+37777777352B
+                  80    2430B: (APA,4) DATA #PCLC+37777777376B
+                  80    2434B: (APA,4) DATA #PCLC+37777777376B
+                  80    2440B: (APA,4) DATA #PCLC+37777777364B
+                  80    2444B: (APA,4) DATA #PCLC+37777777364B
+                  80    2450B: (PMO,0)
+                  80    1011B: (FMO,4 #PCLC-333B)
+                  80    456B: (ADI,4) DATA (#DCLC)+2450B
+                  80    462B: (DMO,0)
+                  80    2450B: (LDI,1) DATA 310B H
+                  80    2451B: (LDI,3) DATA 0B    
+                  80    2454B: (PMO,0)
+                  80    1011B: (FMO,4 #PCLC-315B)
+                  80    474B: (ADI,4) DATA (#DCLC)+2454B
+                  80    500B: (DMO,0)
+                  80    2454B: (APA,4) DATA #PCLC+37777777513B
+                  80    2460B: (APA,4) DATA #PCLC+37777777467B
+                  80    2464B: (APA,4) DATA #PCLC+37777777513B
+                  80    2470B: (APA,4) DATA #PCLC+37777777513B
+                  80    2474B: (APA,4) DATA #PCLC+37777777513B
+                  80    2500B: (APA,4) DATA #PCLC+37777777513B
+                  80    2504B: (APA,4) DATA #PCLC+37777777513B
+                  80    2510B: (APA,4) DATA #PCLC+37777777513B
+                  80    2514B: (APA,4) DATA #PCLC+37777777513B
+                  80    2520B: (APA,4) DATA #PCLC+37777777513B
+                  80    2524B: (APA,4) DATA #PCLC+37777777513B
+                  80    2530B: (APA,4) DATA #PCLC+37777777513B
+                  80    2534B: (APA,4) DATA #PCLC+37777777513B
+                  80    2540B: (APA,4) DATA #PCLC+37777777513B
+                  80    2544B: (APA,4) DATA #PCLC+37777777513B
+                  80    2550B: (APA,4) DATA #PCLC+37777777513B
+                  80    2554B: (APA,4) DATA #PCLC+37777777513B
+                  80    2560B: (APA,4) DATA #PCLC+37777777513B
+                  80    2564B: (APA,4) DATA #PCLC+37777777513B
+                  80    2570B: (APA,4) DATA #PCLC+37777777513B
+                  80    2574B: (APA,4) DATA #PCLC+37777777513B
+                  80    2600B: (APA,4) DATA #PCLC+37777777513B
+                  80    2604B: (APA,4) DATA #PCLC+37777777513B
+                  80    2610B: (APA,4) DATA #PCLC+37777777513B
+                  80    2614B: (APA,4) DATA #PCLC+37777777513B
+                  80    2620B: (APA,4) DATA #PCLC+37777777513B
+                  80    2624B: (APA,4) DATA #PCLC+37777777513B
+                  80    2630B: (APA,4) DATA #PCLC+37777777513B
+                  80    2634B: (APA,4) DATA #PCLC+37777777513B
+                  80    2640B: (APA,4) DATA #PCLC+37777777513B
+                  80    2644B: (APA,4) DATA #PCLC+37777777513B
+                  80    2650B: (APA,4) DATA #PCLC+37777777513B
+                  80    2654B: (APA,4) DATA #PCLC+37777777513B
+                  80    2660B: (APA,4) DATA #PCLC+37777777513B
+                  80    2664B: (APA,4) DATA #PCLC+37777777513B
+                  80    2670B: (APA,4) DATA #PCLC+37777777513B
+                  80    2674B: (APA,4) DATA #PCLC+37777777513B
+                  80    2700B: (APA,4) DATA #PCLC+37777777513B
+                  80    2704B: (APA,4) DATA #PCLC+37777777513B
+                  80    2710B: (APA,4) DATA #PCLC+37777777513B
+                  80    2714B: (APA,4) DATA #PCLC+37777777513B
+                  80    2720B: (APA,4) DATA #PCLC+37777777513B
+                  80    2724B: (APA,4) DATA #PCLC+37777777513B
+                  80    2730B: (APA,4) DATA #PCLC+37777777513B
+                  80    2734B: (APA,4) DATA #PCLC+37777777513B
+                  80    2740B: (APA,4) DATA #PCLC+37777777513B
+                  80    2744B: (APA,4) DATA #PCLC+37777777513B
+                  80    2750B: (APA,4) DATA #PCLC+37777777513B
+                  80    2754B: (APA,4) DATA #PCLC+37777777513B
+                  80    2760B: (APA,4) DATA #PCLC+37777777513B
+                  80    2764B: (APA,4) DATA #PCLC+37777777513B
+                  80    2770B: (APA,4) DATA #PCLC+37777777513B
+                  80    2774B: (APA,4) DATA #PCLC+37777777513B
+                  80    3000B: (APA,4) DATA #PCLC+37777777513B
+                  80    3004B: (APA,4) DATA #PCLC+37777777513B
+                  80    3010B: (APA,4) DATA #PCLC+37777777513B
+                  80    3014B: (APA,4) DATA #PCLC+37777777513B
+                  80    3020B: (APA,4) DATA #PCLC+37777777513B
+                  80    3024B: (APA,4) DATA #PCLC+37777777513B
+                  80    3030B: (APA,4) DATA #PCLC+37777777513B
+                  80    3034B: (APA,4) DATA #PCLC+37777777513B
+                  80    3040B: (APA,4) DATA #PCLC+37777777513B
+                  80    3044B: (APA,4) DATA #PCLC+37777777513B
+                  80    3050B: (APA,4) DATA #PCLC+37777777513B
+                  80    3054B: (APA,4) DATA #PCLC+37777777513B
+                  80    3060B: (APA,4) DATA #PCLC+37777777513B
+                  80    3064B: (APA,4) DATA #PCLC+37777777513B
+                  80    3070B: (APA,4) DATA #PCLC+37777777513B
+                  80    3074B: (APA,4) DATA #PCLC+37777777513B
+                  80    3100B: (APA,4) DATA #PCLC+37777777513B
+                  80    3104B: (APA,4) DATA #PCLC+37777777513B
+                  80    3110B: (APA,4) DATA #PCLC+37777777513B
+                  80    3114B: (APA,4) DATA #PCLC+37777777513B
+                  80    3120B: (APA,4) DATA #PCLC+37777777513B
+                  80    3124B: (APA,4) DATA #PCLC+37777777513B
+                  80    3130B: (APA,4) DATA #PCLC+37777777513B
+                  80    3134B: (APA,4) DATA #PCLC+37777777513B
+                  80    3140B: (APA,4) DATA #PCLC+37777777513B
+                  80    3144B: (APA,4) DATA #PCLC+37777777513B
+                  80    3150B: (APA,4) DATA #PCLC+37777777513B
+                  80    3154B: (APA,4) DATA #PCLC+37777777513B
+                  80    3160B: (APA,4) DATA #PCLC+37777777513B
+                  80    3164B: (APA,4) DATA #PCLC+37777777513B
+                  80    3170B: (APA,4) DATA #PCLC+37777777513B
+                  80    3174B: (APA,4) DATA #PCLC+37777777513B
+                  80    3200B: (APA,4) DATA #PCLC+37777777513B
+                  80    3204B: (APA,4) DATA #PCLC+37777777513B
+                  80    3210B: (APA,4) DATA #PCLC+37777777513B
+                  80    3214B: (APA,4) DATA #PCLC+37777777513B
+                  80    3220B: (APA,4) DATA #PCLC+37777777513B
+                  80    3224B: (APA,4) DATA #PCLC+37777777513B
+                  80    3230B: (APA,4) DATA #PCLC+37777777513B
+                  80    3234B: (APA,4) DATA #PCLC+37777777513B
+                  80    3240B: (APA,4) DATA #PCLC+37777777513B
+                  80    3244B: (APA,4) DATA #PCLC+37777777513B
+                  80    3250B: (APA,4) DATA #PCLC+37777777513B
+                  80    3254B: (APA,4) DATA #PCLC+37777777513B
+                  80    3260B: (APA,4) DATA #PCLC+37777777513B
+                  80    3264B: (APA,4) DATA #PCLC+37777777513B
+                  80    3270B: (APA,4) DATA #PCLC+37777777513B
+                  80    3274B: (APA,4) DATA #PCLC+37777777513B
+                  80    3300B: (APA,4) DATA #PCLC+37777777513B
+                  80    3304B: (APA,4) DATA #PCLC+37777777513B
+                  80    3310B: (APA,4) DATA #PCLC+37777777513B
+                  80    3314B: (APA,4) DATA #PCLC+37777777513B
+                  80    3320B: (APA,4) DATA #PCLC+37777777513B
+                  80    3324B: (APA,4) DATA #PCLC+37777777513B
+                  80    3330B: (APA,4) DATA #PCLC+37777777513B
+                  80    3334B: (APA,4) DATA #PCLC+37777777513B
+                  80    3340B: (APA,4) DATA #PCLC+37777777513B
+                  80    3344B: (APA,4) DATA #PCLC+37777777513B
+                  80    3350B: (APA,4) DATA #PCLC+37777777513B
+                  80    3354B: (APA,4) DATA #PCLC+37777777513B
+                  80    3360B: (APA,4) DATA #PCLC+37777777513B
+                  80    3364B: (APA,4) DATA #PCLC+37777777513B
+                  80    3370B: (APA,4) DATA #PCLC+37777777513B
+                  80    3374B: (APA,4) DATA #PCLC+37777777513B
+                  80    3400B: (APA,4) DATA #PCLC+37777777513B
+                  80    3404B: (APA,4) DATA #PCLC+37777777513B
+                  80    3410B: (APA,4) DATA #PCLC+37777777513B
+                  80    3414B: (APA,4) DATA #PCLC+37777777513B
+                  80    3420B: (APA,4) DATA #PCLC+37777777513B
+                  80    3424B: (APA,4) DATA #PCLC+37777777513B
+                  80    3430B: (APA,4) DATA #PCLC+37777777513B
+                  80    3434B: (APA,4) DATA #PCLC+37777777513B
+                  80    3440B: (APA,4) DATA #PCLC+37777777513B
+                  80    3444B: (APA,4) DATA #PCLC+37777777513B
+                  80    3450B: (APA,4) DATA #PCLC+37777777513B
+                  80    3454B: (APA,4) DATA #PCLC+37777777513B
+                  80    3460B: (APA,4) DATA #PCLC+37777777513B
+                  80    3464B: (APA,4) DATA #PCLC+37777777513B
+                  80    3470B: (APA,4) DATA #PCLC+37777777513B
+                  80    3474B: (APA,4) DATA #PCLC+37777777513B
+                  80    3500B: (APA,4) DATA #PCLC+37777777513B
+                  80    3504B: (APA,4) DATA #PCLC+37777777513B
+                  80    3510B: (APA,4) DATA #PCLC+37777777513B
+                  80    3514B: (APA,4) DATA #PCLC+37777777513B
+                  80    3520B: (APA,4) DATA #PCLC+37777777513B
+                  80    3524B: (APA,4) DATA #PCLC+37777777513B
+                  80    3530B: (APA,4) DATA #PCLC+37777777513B
+                  80    3534B: (APA,4) DATA #PCLC+37777777513B
+                  80    3540B: (APA,4) DATA #PCLC+37777777513B
+                  80    3544B: (APA,4) DATA #PCLC+37777777513B
+                  80    3550B: (APA,4) DATA #PCLC+37777777513B
+                  80    3554B: (APA,4) DATA #PCLC+37777777513B
+                  80    3560B: (APA,4) DATA #PCLC+37777777513B
+                  80    3564B: (APA,4) DATA #PCLC+37777777513B
+                  80    3570B: (APA,4) DATA #PCLC+37777777513B
+                  80    3574B: (APA,4) DATA #PCLC+37777777513B
+                  80    3600B: (APA,4) DATA #PCLC+37777777513B
+                  80    3604B: (APA,4) DATA #PCLC+37777777513B
+                  80    3610B: (APA,4) DATA #PCLC+37777777513B
+                  80    3614B: (APA,4) DATA #PCLC+37777777513B
+                  80    3620B: (APA,4) DATA #PCLC+37777777513B
+                  80    3624B: (APA,4) DATA #PCLC+37777777513B
+                  80    3630B: (APA,4) DATA #PCLC+37777777513B
+                  80    3634B: (APA,4) DATA #PCLC+37777777513B
+                  80    3640B: (APA,4) DATA #PCLC+37777777513B
+                  80    3644B: (APA,4) DATA #PCLC+37777777513B
+                  80    3650B: (APA,4) DATA #PCLC+37777777513B
+                  80    3654B: (APA,4) DATA #PCLC+37777777513B
+                  80    3660B: (APA,4) DATA #PCLC+37777777513B
+                  80    3664B: (APA,4) DATA #PCLC+37777777513B
+                  80    3670B: (APA,4) DATA #PCLC+37777777513B
+                  80    3674B: (APA,4) DATA #PCLC+37777777513B
+                  80    3700B: (APA,4) DATA #PCLC+37777777513B
+                  80    3704B: (APA,4) DATA #PCLC+37777777513B
+                  80    3710B: (APA,4) DATA #PCLC+37777777513B
+                  80    3714B: (APA,4) DATA #PCLC+37777777513B
+                  80    3720B: (APA,4) DATA #PCLC+37777777513B
+                  80    3724B: (APA,4) DATA #PCLC+37777777513B
+                  80    3730B: (APA,4) DATA #PCLC+37777777513B
+                  80    3734B: (APA,4) DATA #PCLC+37777777513B
+                  80    3740B: (APA,4) DATA #PCLC+37777777513B
+                  80    3744B: (APA,4) DATA #PCLC+37777777513B
+                  80    3750B: (APA,4) DATA #PCLC+37777777513B
+                  80    3754B: (APA,4) DATA #PCLC+37777777513B
+                  80    3760B: (APA,4) DATA #PCLC+37777777513B
+                  80    3764B: (APA,4) DATA #PCLC+37777777513B
+                  80    3770B: (APA,4) DATA #PCLC+37777777513B
+                  80    3774B: (APA,4) DATA #PCLC+37777777513B
+                  80    4000B: (APA,4) DATA #PCLC+37777777513B
+                  80    4004B: (APA,4) DATA #PCLC+37777777513B
+                  80    4010B: (APA,4) DATA #PCLC+37777777513B
+                  80    4014B: (APA,4) DATA #PCLC+37777777513B
+                  80    4020B: (APA,4) DATA #PCLC+37777777513B
+                  80    4024B: (APA,4) DATA #PCLC+37777777513B
+                  80    4030B: (APA,4) DATA #PCLC+37777777513B
+                  80    4034B: (APA,4) DATA #PCLC+37777777513B
+                  80    4040B: (APA,4) DATA #PCLC+37777777513B
+                  80    4044B: (APA,4) DATA #PCLC+37777777513B
+                  80    4050B: (APA,4) DATA #PCLC+37777777513B
+                  80    4054B: (APA,4) DATA #PCLC+37777777513B
+                  80    4060B: (APA,4) DATA #PCLC+37777777513B
+                  80    4064B: (APA,4) DATA #PCLC+37777777513B
+                  80    4070B: (APA,4) DATA #PCLC+37777777513B
+                  80    4074B: (APA,4) DATA #PCLC+37777777513B
+                  80    4100B: (APA,4) DATA #PCLC+37777777513B
+                  80    4104B: (APA,4) DATA #PCLC+37777777513B
+                  80    4110B: (APA,4) DATA #PCLC+37777777513B
+                  80    4114B: (APA,4) DATA #PCLC+37777777501B
+                  80    4120B: (PMO,0)
+                  80    1011B: (FMO,4 #PCLC-216B)
+                  80    573B: (ADI,4) DATA (#DCLC)+4120B
+                  80    577B: (DMO,0)
+                  80    4120B: (APA,4) DATA #PCLC+37777777566B
+                  80    4124B: (APA,4) DATA #PCLC+37777777612B
+                  80    4130B: (APA,4) DATA #PCLC+37777777600B
+                  80    4134B: (APA,4) DATA #PCLC+37777777612B
+                  80    4140B: (APA,4) DATA #PCLC+37777777612B
+                  80    4144B: (PMO,0)
+                  80    1011B: (FMO,4 #PCLC-76B)
+                  80    713B: (ADI,4) DATA (#DCLC)+4144B
+                  80    717B: (DMO,0)
+                  80    4144B: (LDI,1) DATA 10B  
+                  80    4145B: (LDI,3) DATA 0B    
+                  80    4150B: (PMO,0)
+                  80    1011B: (FMO,4 #PCLC-66B)
+                  80    723B: (ADI,4) DATA (#DCLC)+4150B
+                  80    727B: (DMO,0)
+                  80    4150B: (APA,4) DATA #PCLC+37777777742B
+                  80    4154B: (APA,4) DATA #PCLC+37777777742B
+                  80    4160B: (APA,4) DATA #PCLC+37777777742B
+                  80    4164B: (APA,4) DATA #PCLC+37777777742B
+                  80    4170B: (APA,4) DATA #PCLC+37777777742B
+                  80    4174B: (APA,4) DATA #PCLC+37777777742B
+                  80    4200B: (APA,4) DATA #PCLC+37777777742B
+                  80    4204B: (APA,4) DATA #PCLC+37777777716B
+                  80    4210B: (APA,4) DATA #PCLC+37777777730B
+                  80    4214B: (PMO,0)
+                  80    1011B: (FMO,4 #PCLC-745B)
+                  80    44B: (ADI,4) DATA (#DCLC)+30B
+                  80    50B: (DMO,0)
+    81          ENDMODULE
+                  81    4214B: (END,0)
+    82          

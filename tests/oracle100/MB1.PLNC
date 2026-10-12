@@ -1,0 +1,35 @@
+MODULE mb1
+IMPORT (INTEGER ARRAY : tab(2:6))
+IMPORT (INTEGER : longername)
+IMPORT (BOOLEAN : flag)
+IMPORT (ROUTINE VOID, INTEGER (INTEGER ARRAY) : usearr)
+IMPORT (ROUTINE VOID, VOID : bump)
+EXPORT shared, dbl
+INTEGER ARRAY : stack(0:300)
+INTEGER : shared := 5
+INTEGER : k, i
+ROUTINE VOID, INTEGER (INTEGER) : dbl(n)
+  n * 2 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+20 =: tab(2)
+30 =: tab(3)
+6 =: i
+i * 10 =: tab(i)
+usearr(tab) =: k
+OUTPUT(1,'I8',k)
+tab(3) =: k
+OUTPUT(1,'I8',k)
+bump
+OUTPUT(1,'I8',shared)
+OUTPUT(1,'I8',longername)
+IF flag THEN
+  OUTPUT(1,'A','YES')
+ELSE
+  OUTPUT(1,'A','NO')
+ENDIF
+dbl(shared) =: k
+OUTPUT(1,'I8',k)
+ENDROUTINE
+ENDMODULE

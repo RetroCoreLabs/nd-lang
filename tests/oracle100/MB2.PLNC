@@ -1,0 +1,20 @@
+MODULE mb2
+IMPORT (INTEGER : shared)
+IMPORT (ROUTINE VOID, INTEGER (INTEGER) : dbl)
+EXPORT usearr
+EXPORT longername
+EXPORT bump
+EXPORT tab
+EXPORT flag
+INTEGER : longername := 11
+INTEGER ARRAY : tab(2:6)
+BOOLEAN : flag := TRUE
+ROUTINE VOID, INTEGER (INTEGER ARRAY) : usearr(a)
+  a(MININDEX(a,1)) + a(MAXINDEX(a,1)) RETURN
+ENDROUTINE
+ROUTINE VOID, VOID : bump
+  dbl(shared) =: shared
+  longername + 1 =: longername
+  NOT flag =: flag
+ENDROUTINE
+ENDMODULE

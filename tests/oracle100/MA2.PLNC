@@ -1,0 +1,17 @@
+MODULE ma2
+EXPORT gv, gw, garr, gbs, addone, setit, total
+INTEGER : gv := 7
+INTEGER : gw
+INTEGER ARRAY : garr(0:4)
+BYTES : gbs(0:5) := 'abcdef'
+INTEGER : priv := 3
+ROUTINE VOID, INTEGER (INTEGER) : addone(n)
+  n + 1 RETURN
+ENDROUTINE
+ROUTINE VOID, VOID (INTEGER WRITE) : setit(p)
+  gv + priv =: p
+ENDROUTINE
+ROUTINE VOID, INTEGER : total
+  garr(0) + garr(1) + garr(2) + garr(3) + garr(4) RETURN
+ENDROUTINE
+ENDMODULE

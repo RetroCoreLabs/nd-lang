@@ -168,6 +168,7 @@ typedef struct {
 typedef struct {
     const ir_unit *unit;
     const char    *why;     /* set once: why the unit is refused */
+    uint32_t       line;    /* the source line of the statement being compiled, 0: none */
 
     char   *out;            /* the text */
     size_t  len, cap;
@@ -223,9 +224,19 @@ typedef struct {
     const ir_routine *xk_rt;    /* the routine that line belongs to */
 } emitter;
 
+/* The first thing that could not be compiled, with the source line of the statement it
+ * stands in when there is one (ir_stmt.line): a refusal without a place cost a search
+ * through 7 000 lines for every one of the chat sources. Only the first refusal is kept. */
 static void refuse(emitter *em, const char *why)
 {
-    if (em->why == NULL)
+    static char with_line[400];
+    if (em->why != NULL)
+        return;
+    if (em->line != 0) {
+        snprintf(with_line, sizeof with_line, "%s (source line %lu)", why,
+                 (unsigned long)em->line);
+        em->why = with_line;
+    } else
         em->why = why;
 }
 
@@ -253,6 +264,10 @@ static void out(emitter *em, const char *fmt, ...)
     if (n > 0)
         em->len += (size_t)(n < 256 ? n : 255);
 }
+
+/* ---- modules: the names of EXPORT and IMPORT ------------------------------------------- */
+
+#include "emit100_mod.inc"
 
 /* ---- the register memory and the lists of address words ------------------------------- */
 
@@ -391,7 +406,11 @@ static int is_global(const emitter *em, const ir_expr *e)
     (void)em;
     /* not a record: its first component is reached through X like the others (ir.h,
      * ir_var.is_record; emit100_rec.inc) */
-    return e->kind == IRX_VAR && e->size == 2 && e->var && !e->var->external &&
+    /* An IMPORTED data-element is one too: PLANC-100 F writes the same instructions for
+     * it, with a REF group as the word of the list - "gv + 1 =: gw" is LDA I ; AAA 1 ; STA
+     * I with REF GV and REF GW at the two words (tests/oracle100 MA1, listing 513-515 and
+     * 670, 673; emit100_mod.inc; address_of below). */
+    return e->kind == IRX_VAR && e->size == 2 && e->var &&
            e->value == 0 && !e->var->is_record;
 }
 
@@ -426,6 +445,8 @@ static const ir_var *place_var(const emitter *em, const ir_expr *e)
 static int address_of(emitter *em, const ir_var *v)
 {
     char w[28];
+    if (v->external)                    /* IMPORT: the name, a REF group (emit100_mod.inc) */
+        return mod_address_of(em, v);
     snprintf(w, sizeof w, "Lv%d", (int)(v - em->unit->vars));
     return content_of(em, w, NULL);
 }
@@ -1073,6 +1094,8 @@ static void statement(emitter *em, const ir_stmt *s)
     /* What A, T and X hold is carried from the statement before by the register memory
      * (emit100_regs.inc). */
     em->block_at = 0;
+    if (s->line != 0)
+        em->line = s->line;         /* for refuse() */
     switch (s->kind) {
     case IRS_EVAL:
         if (s->e->kind == IRX_CALL) {                       /* a call as a statement */
@@ -1168,7 +1191,10 @@ static void statement(emitter *em, const ir_stmt *s)
             word = text_word(em, str->text, str->len);
             high = str->len - 1;
         } else if (t->kind == IRX_ADDR_ARR && t->a && t->a->kind == IRX_VAR && t->a->var &&
-                   !t->a->var->external && t->a->value == 0 && t->lo == 0 && t->hi >= 0) {
+                   t->a->value == 0 && t->lo == 0 && t->hi >= 0) {
+            /* an imported BYTES the same, with REF at the word: "OUTPUT(1,'A',gbs)" is
+             * SAA 5 ; SWAP CLD SA DD ; LDT * ; STF ,X 12 with REF GBS (tests/oracle100
+             * MA1, listing 714-717 and 765) */
             word = address_of(em, t->a->var);
             high = (uint32_t)t->hi;
         } else {
@@ -1316,10 +1342,10 @@ static long emit_data(emitter *em)
     for (i = 0; i < u->nvars; i++) {
         const ir_var *v = &u->vars[i];
         long words = ((long)v->size + 1) / 2, k;
-        if (v->external || v->exported) {
-            refuse(em, "EXPORT or IMPORT of a data-element");
-            return at;
-        }
+        /* IMPORT: no room here, the data-element lies in another module (MA1 has no
+         * word for gv; emit100_mod.inc) */
+        if (v->external)
+            continue;
         if (v->offset % 2u != 0 || (long)(v->offset / 2u) < at) {
             refuse(em, "a data-element that does not start on a word of its own");
             return at;
@@ -1338,6 +1364,17 @@ static long emit_data(emitter *em)
             out(em, "\t.space %ld\n", (long)(v->offset / 2u) - at);
             at = (long)(v->offset / 2u);
         }
+        /* EXPORT: an ENTR group with the name in front of the data-element, moved to
+         * where index 0 would lie for an array (tests/oracle100 MA2, listing lines 1-10;
+         * MD2 1-27; emit100_mod.inc, mod_entry_shift) */
+        if (v->exported) {
+            long shift = mod_entry_shift(em, v);
+            if (em->why)
+                return at;
+            mod_export(em, v->name, v->alias, shift);
+            if (em->why)
+                return at;
+        }
         out(em, "Lv%d:\t\t\t# %s\n", (int)i, v->name ? v->name : "");
         if (v->init == NULL)
             out(em, "\t.space %ld\n", words);
@@ -1355,6 +1392,7 @@ static long emit_data(emitter *em)
 static void emit_main(emitter *em, const ir_routine *rt, long start)
 {
     const ir_stmt *s;
+    char           main_name[MOD_NAME_MAX + 2];     /* "_NAME": emit100_mod.inc */
 
     if (rt->stack == NULL) {
         refuse(em, "a main program without INISTACK");
@@ -1366,9 +1404,15 @@ static void emit_main(emitter *em, const ir_routine *rt, long start)
                    "at index 0");
         return;
     }
-    if (!brf_name_ok(rt->name)) {
-        refuse(em, "a program name that is not 1 to 7 letters and digits (how PLANC-100 "
-                   "cuts a longer name for the loader is not measured)");
+    /* RULE: the name of the program is cut to its first seven characters like every
+     * other name the loader sees, and written with an underscore in front like them.
+     * WHY: "PROGRAM : longprogram" is the group MAIN LONGPRO, and the linker's map has
+     * LONGPRO (tests/oracle100 MN1, listing 466; emit100_mod.inc, mod_name).
+     * LIMIT: letters and digits only (mod_name refuses the rest). */
+    if (mod_name(em, rt->name, NULL, main_name) == NULL)
+        return;
+    if (!brf_name_ok(main_name + 1)) {
+        refuse(em, "a program name that is not letters and digits");
         return;
     }
     em->nlabels = rt->nlabels;
@@ -1400,11 +1444,11 @@ static void emit_main(emitter *em, const ir_routine *rt, long start)
     if (em->why)
         return;
 
-    out(em, "\t.globl %s\n", rt->name);
+    out(em, "\t.globl %s\n", main_name);
     /* which global name is the start address of the program: the stab 2AH (N_MAIN).
      * aout2brf writes a MAIN group for it, the others would be ENTR groups. */
-    out(em, "\t.stabs \"%s\",0x2a,0,0,0\n", rt->name);
-    out(em, "%s:\n", rt->name);
+    out(em, "\t.stabs \"%s\",0x2a,0,0,0\n", main_name);
+    out(em, "%s:\n", main_name);
     print_routine(em);
     print_texts(em);            /* the texts of the main program; those of a routine stand
                                    after that routine (N100E 550-555) */
@@ -1434,8 +1478,11 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
              * Where a routine written after the main program goes was not measured. */
             refuse(&em, "a routine after the main program");
     }
-    if (!em.why && main_rt == NULL)
-        refuse(&em, "a module without a main program");
+    /* A module without a main program is its data and its routines and nothing more:
+     * no eight zero words, no MAIN group (tests/oracle100 MA2, MB2, MD2: the unit ends
+     * with the address words of its last routine; emit100_mod.inc). */
+    if (!em.why)
+        mod_check_names(&em);
 
     out(&em, "# module %s: ND-100 code for nd100-as, written by plancc\n", unit->module);
     out(&em, "\t.text\n");
@@ -1447,9 +1494,9 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
         if (!r->is_main && !r->outer)
             data_words = emit_routine(&em, r, data_words);
     }
-    if (!em.why)
+    if (!em.why && main_rt != NULL)
         set_routine(&em, main_rt);
-    if (!em.why) {
+    if (!em.why && main_rt != NULL) {
         /* PT 3: eight zero words stand in front of the main program in every object the
          * real compiler wrote (an AFL 10 group). What uses them is not known
          * (design.md, open points); they are written because the real compiler writes

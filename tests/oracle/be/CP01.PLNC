@@ -1,0 +1,80 @@
+MODULE cp01
+TYPE rec = RECORD
+  INTEGER : f1, f2
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : a, b, i, j
+INTEGER2 : h1, h2
+INTEGER1 : b1
+INTEGER ARRAY : ia(1:5)
+rec : r1, r2
+rec POINTER : q
+INTEGER POINTER : pa, pb
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER ARRAY) : inr(x, y, v)
+  INTEGER : l
+  3 =: l
+  IF x < y THEN p(31) ELSE p(-31) ENDIF
+  IF x < a THEN p(32) ELSE p(-32) ENDIF
+  IF a < x THEN p(33) ELSE p(-33) ENDIF
+  IF x < ia(i) THEN p(34) ELSE p(-34) ENDIF
+  IF ia(i) < x THEN p(35) ELSE p(-35) ENDIF
+  IF x < r1.f2 THEN p(36) ELSE p(-36) ENDIF
+  IF r1.f2 < x THEN p(37) ELSE p(-37) ENDIF
+  IF l < x THEN p(38) ELSE p(-38) ENDIF
+  IF x < l THEN p(39) ELSE p(-39) ENDIF
+  IF x < 5 THEN p(40) ELSE p(-40) ENDIF
+  IF v(i) < a THEN p(41) ELSE p(-41) ENDIF
+  IF a < v(i) THEN p(42) ELSE p(-42) ENDIF
+  IF x < v(i) THEN p(43) ELSE p(-43) ENDIF
+  IF x < q.f2 THEN p(44) ELSE p(-44) ENDIF
+  IF x < IND(pa) THEN p(45) ELSE p(-45) ENDIF
+  IF l < a THEN p(46) ELSE p(-46) ENDIF
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1 =: a
+2 =: b
+2 =: i
+3 =: j
+4 =: h1
+5 =: h2
+6 =: b1
+7 =: ia(2)
+8 =: ia(3)
+9 =: r1.f1
+10 =: r1.f2
+11 =: r2.f1
+12 =: r2.f2
+ADDR r2 =: q
+ADDR a =: pa
+ADDR b =: pb
+IF a < b THEN p(1) ELSE p(-1) ENDIF
+IF a < ia(i) THEN p(2) ELSE p(-2) ENDIF
+IF ia(i) < a THEN p(3) ELSE p(-3) ENDIF
+IF ia(i) < ia(j) THEN p(4) ELSE p(-4) ENDIF
+IF a < r1.f2 THEN p(5) ELSE p(-5) ENDIF
+IF r1.f2 < a THEN p(6) ELSE p(-6) ENDIF
+IF r1.f2 < r2.f2 THEN p(7) ELSE p(-7) ENDIF
+IF r1.f1 < r1.f2 THEN p(8) ELSE p(-8) ENDIF
+IF a < q.f2 THEN p(9) ELSE p(-9) ENDIF
+IF q.f2 < a THEN p(10) ELSE p(-10) ENDIF
+IF q.f2 < r1.f2 THEN p(11) ELSE p(-11) ENDIF
+IF a < IND(pa) THEN p(12) ELSE p(-12) ENDIF
+IF IND(pa) < a THEN p(13) ELSE p(-13) ENDIF
+IF IND(pa) < IND(pb) THEN p(14) ELSE p(-14) ENDIF
+IF ia(i) < r1.f2 THEN p(15) ELSE p(-15) ENDIF
+IF r1.f2 < ia(i) THEN p(16) ELSE p(-16) ENDIF
+IF h1 < h2 THEN p(17) ELSE p(-17) ENDIF
+IF h1 < a THEN p(18) ELSE p(-18) ENDIF
+IF a < 5 THEN p(19) ELSE p(-19) ENDIF
+IF 5 < a THEN p(20) ELSE p(-20) ENDIF
+IF ia(i) < 5 THEN p(21) ELSE p(-21) ENDIF
+IF r1.f2 < 5 THEN p(22) ELSE p(-22) ENDIF
+IF b1 < h1 THEN p(23) ELSE p(-23) ENDIF
+IF q.f1 < q.f2 THEN p(24) ELSE p(-24) ENDIF
+inr(4, 6, ia)
+ENDROUTINE
+ENDMODULE

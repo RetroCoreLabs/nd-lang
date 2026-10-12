@@ -151,6 +151,15 @@ static void frees_add(emitter *em, int n)
 static int routine_word(emitter *em, const ir_routine *rt)
 {
     char w[28];
+    /* an imported routine: its name, a REF group at the word - "addone(gw) =: k" is ...
+     * JPL I * with REF ADDONE there (tests/oracle100 MA1, listing 535 and 675;
+     * emit100_mod.inc) */
+    if (rt->external) {
+        char nm[MOD_NAME_MAX + 2];
+        if (mod_name(em, rt->name, rt->alias, nm) == NULL)
+            return content_of(em, "0", NULL);   /* refused: the text is never written */
+        return content_of(em, nm, NULL);
+    }
     snprintf(w, sizeof w, "Lr%d", (int)(rt - em->unit->routines));
     return content_of(em, w, NULL);
 }
@@ -211,8 +220,8 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         refuse(em, "a call through a routine pointer");
         return;
     }
-    if (callee->external || callee->standard) {
-        refuse(em, "a call of an imported or STANDARD routine");
+    if (callee->standard) {
+        refuse(em, "a call of a STANDARD routine");
         return;
     }
     if (callee->outer || e->leave_slot) {
@@ -706,12 +715,10 @@ static long emit_routine(emitter *em, const ir_routine *rt, long start)
 {
     const ir_stmt *s;
 
-    if (rt->external) {
-        refuse(em, "IMPORT of a routine");
+    if (rt->external)           /* IMPORT: no code here (emit100_mod.inc) */
         return start;
-    }
-    if (rt->exported || rt->standard) {
-        refuse(em, "EXPORT of a routine, or a STANDARD routine");
+    if (rt->standard) {
+        refuse(em, "a STANDARD routine");
         return start;
     }
     if (rt->stack) {
@@ -744,6 +751,14 @@ static long emit_routine(emitter *em, const ir_routine *rt, long start)
     settle(em, start);
     if (em->why)
         return start;
+    /* EXPORT: an ENTR group with the name at the first word of the routine
+     * (tests/oracle100 MA2, listing 14, 24, 37: ENTR ADDONE in front of COPY AD1 SL DX;
+     * emit100_mod.inc) */
+    if (rt->exported) {
+        mod_export(em, rt->name, rt->alias, 0);
+        if (em->why)
+            return start;
+    }
     out(em, "Lr%d:\t\t\t# %s\n", (int)(rt - em->unit->routines), rt->name ? rt->name : "");
     print_routine(em);
     print_texts(em);

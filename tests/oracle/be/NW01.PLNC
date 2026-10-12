@@ -1,0 +1,77 @@
+MODULE nw01
+INTEGER ARRAY : stack(0:300)
+TYPE ub = INTEGER RANGE (0:255)
+TYPE wide = INTEGER RANGE (0:65535)
+INTEGER : w, big, x, y1, y2, y3, y4
+ub : u1, u2
+wide : v1, v2
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I12',v)
+ENDROUTINE
+ROUTINE ub,INTEGER : widen
+  @ + 1000 RETURN
+ENDROUTINE
+ROUTINE ub,INTEGER : same
+  @ RETURN
+ENDROUTINE
+ROUTINE VOID,wide (INTEGER) : fw(a)
+  a RETURN
+ENDROUTINE
+ROUTINE VOID,wide : fs
+  v1 + v2 RETURN
+ENDROUTINE
+ROUTINE VOID,ub (INTEGER) : fb(a)
+  a + 1 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+200 =: u1
+100 =: u2
+40000 =: v1
+30000 =: v2
+70000 =: big
+1 =: x
+p(u1 widen)
+p(big widen)
+p((u1 + u2) widen)
+p((u1 + u2) same)
+p(big same)
+big =: u1
+p(u1 widen)
+200 =: u1
+fw(big) =: w
+p(w)
+big / fw(big) =: w
+p(w)
+fs =: w
+p(w)
+big / fs =: w
+p(w)
+fb(255) =: w
+p(w)
+big + x =: y1
+big + x =: y2
+big + x =: y3
+big + x =: y4
+v1 MOD u1 =: w
+p(w)
+big + x =: y1
+big + x =: y2
+big + x =: y3
+big + x =: y4
+v1 / u1 =: w
+p(w)
+big + x =: y1
+big + x =: y2
+big + x =: y3
+big + x =: y4
+v1 + v2 =: w
+p(w)
+big + x =: y1
+big + x =: y2
+big + x =: y3
+big + x =: y4
+u1 MOD u2 =: w
+p(w)
+ENDROUTINE
+ENDMODULE

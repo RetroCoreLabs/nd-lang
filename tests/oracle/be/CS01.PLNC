@@ -1,0 +1,81 @@
+MODULE cs01
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+TYPE col = ENUMERATION (red, green, blue, pink, gray)
+col : c
+INTEGER RANGE (0:5) : r
+INTEGER RANGE (1:9) : q
+INTEGER RANGE (0:255) : u
+INTEGER RANGE (0:9) ARRAY : ra(1:3)
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+3 =: r
+CASE r
+  INCASE 0
+    10 =: b
+  INCASE 1
+    11 =: b
+  INCASE 2
+    12 =: b
+  INCASE 3
+    13 =: b
+  INCASE 4
+    14 =: b
+  INCASE 5
+    15 =: b
+ENDCASE
+p(b)
+1 =: r
+CASE r
+  INCASE 3
+    23 =: b
+  INCASE 4
+    24 =: b
+ENDCASE
+p(b)
+2 =: q
+CASE q
+  INCASE 2
+    32 =: b
+  INCASE 5:6
+    35 =: b
+  ELSE
+    39 =: b
+ENDCASE
+p(b)
+200 =: u
+CASE u
+  INCASE 1
+    41 =: b
+  INCASE 200
+    42 =: b
+  ELSE
+    49 =: b
+ENDCASE
+p(b)
+gray =: c
+CASE c
+  INCASE red
+    51 =: b
+  INCASE blue
+    52 =: b
+  ELSE
+    59 =: b
+ENDCASE
+p(b)
+7 =: ra(2)
+2 =: a
+CASE ra(a)
+  INCASE 7
+    61 =: b
+  INCASE 8
+    62 =: b
+  ELSE
+    69 =: b
+ENDCASE
+p(b)
+ENDROUTINE
+ENDMODULE

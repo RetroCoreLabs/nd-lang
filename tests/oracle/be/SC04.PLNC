@@ -1,0 +1,39 @@
+MODULE sc04
+INTEGER ARRAY : stack(0:400)
+TYPE day = ENUMERATION (mon, tue, wed, thu, fri, sat, sun)
+TYPE dset = day SET
+TYPE nset = INTEGER RANGE (0:20) SET
+TYPE wset = INTEGER RANGE (0:255) SET
+dset : u, v
+nset : s1, s2
+wset : ws
+day : d
+INTEGER : i, n
+INTEGER RANGE (0:20) : k
+BOOLEAN : f
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+wed =: d
+d INSERT u
+d INSERT v
+d REMOVE u
+IF d IN v THEN p(1) ENDIF
+3 =: i
+i INSERT s1
+i INSERT s2
+7 =: k
+k INSERT s1
+k INSERT s2
+IF k IN s1 THEN p(2) ENDIF
+k IN s2 =: f
+IF f THEN p(3) ENDIF
+250 INSERT ws
+5 INSERT ws
+IF 250 IN ws THEN p(4) ENDIF
+i + 1 INSERT s1
+IF 4 IN s1 THEN p(5) ENDIF
+ENDROUTINE
+ENDMODULE

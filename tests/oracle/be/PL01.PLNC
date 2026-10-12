@@ -1,0 +1,50 @@
+MODULE pl01
+TYPE rec = RECORD
+  INTEGER : f1, f2
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d
+rec : r1, r2
+INTEGER POINTER : pa
+INTEGER POINTER POINTER : ppa
+rec POINTER : q
+rec POINTER POINTER : qq
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+5 =: a
+6 =: b
+1 =: r1.f1
+2 =: r2.f1
+3 =: r1.f2
+4 =: r2.f2
+ADDR a =: pa
+ADDR pa =: ppa
+ADDR r1 =: q
+ADDR q =: qq
+IND(pa) =: c
+ADDR b =: IND(ppa)
+IND(pa) =: d
+p(c)
+p(d)
+q.f1 =: c
+ADDR r2 =: IND(qq)
+q.f1 =: d
+p(c)
+p(d)
+ADDR r1 =: q
+q.f1 + q.f2 =: c
+ADDR r2 =: IND(qq)
+q.f1 + q.f2 =: d
+p(c)
+p(d)
+ADDR a =: pa
+IND(pa) + 1 =: c
+ADDR b =: IND(ppa)
+IND(pa) + 1 =: d
+p(c)
+p(d)
+ENDROUTINE
+ENDMODULE

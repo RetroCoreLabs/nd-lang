@@ -1,0 +1,58 @@
+MODULE md1
+TYPE rt = RECORD
+  INTEGER : ca
+  INTEGER : cb
+  INTEGER : cc
+ENDRECORD
+IMPORT (INTEGER ARRAY : hi10(10:12))
+IMPORT (BYTES : bt2(2:7))
+IMPORT (rt : rec1)
+IMPORT (INTEGER ARRAY ARRAY : m2d(1:2,1:3))
+IMPORT (rt POINTER : ptr)
+IMPORT (INTEGER : sv, gq)
+IMPORT (INTEGER ARRAY : neg(-2:1))
+IMPORT (BYTES : bt0(0:3))
+IMPORT (ROUTINE VOID, INTEGER (INTEGER) : self)
+IMPORT (ROUTINE VOID, INTEGER : user)
+IMPORT (ROUTINE VOID, VOID : setp)
+INTEGER ARRAY : stack(0:300)
+INTEGER : k, i, j
+PROGRAM : main
+INISTACK stack
+sv =: gq
+gq + 1 =: k
+OUTPUT(1,'I6',k)
+k / sv =: i
+i + sv =: j
+OUTPUT(1,'I6',j)
+11 =: i
+hi10(11) =: k
+OUTPUT(1,'I6',k)
+hi10(i) + 1 =: k
+k =: hi10(12)
+hi10(12) =: k
+OUTPUT(1,'I6',k)
+3 =: i
+bt2(3) =: k
+OUTPUT(1,'I6',k)
+bt2(i + 1) =: k
+OUTPUT(1,'I6',k)
+setp
+ptr.cb + 1 =: k
+OUTPUT(1,'I6',k)
+1 =: i
+2 =: j
+9 =: m2d(2,3)
+m2d(i + 1,j + 1) =: k
+OUTPUT(1,'I6',k)
+neg(-2) =: k
+OUTPUT(1,'I6',k)
+neg(i) =: k
+OUTPUT(1,'I6',k)
+user =: k
+OUTPUT(1,'I6',k)
+self(1) =: k
+OUTPUT(1,'I6',k)
+OUTPUT(1,'A',bt0)
+ENDROUTINE
+ENDMODULE

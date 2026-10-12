@@ -1,0 +1,56 @@
+MODULE cs02
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, d, e
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER RANGE (0:5)) : t(x)
+  a + 1 =: b
+  CASE x
+    INCASE 1
+      b =: d
+    INCASE 2
+      a + 2 =: d
+  ENDCASE
+  b =: e
+  p(d)
+  p(e)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER RANGE (0:5)) : f(x)
+  9 =: d
+  CASE x
+    INCASE 1
+      a + 1 =: d
+    INCASE 2
+      a + 1 =: d
+  ENDCASE
+  d =: e
+  p(e)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER RANGE (0:5)) : g(x)
+  9 =: d
+  CASE x
+    INCASE 1
+      a + 1 =: d
+    INCASE 2
+      a + 1 =: d
+    ELSE
+      a + 1 =: d
+  ENDCASE
+  d =: e
+  p(e)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+100 =: a
+0 =: d
+t(1)
+t(2)
+t(0)
+f(1)
+f(0)
+f(5)
+g(1)
+g(0)
+ENDROUTINE
+ENDMODULE

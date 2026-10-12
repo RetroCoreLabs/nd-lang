@@ -1,0 +1,59 @@
+MODULE al01
+INTEGER ARRAY : stack(0:300)
+TYPE wrec = RECORD
+  INTEGER : wnum
+  INTEGER2 : wcnt
+ENDRECORD
+TYPE hrec = RECORD
+  INTEGER2 : hnum
+  INTEGER1 : hcnt
+ENDRECORD
+TYPE brec = RECORD
+  INTEGER1 : bnum
+  BYTES : bnam(0:1)
+ENDRECORD
+INTEGER1 : k1
+wrec : w1
+INTEGER1 : k2
+wrec ARRAY : wa(1:2)
+INTEGER1 : k3
+hrec : h1
+INTEGER1 : k4
+hrec ARRAY : ha(1:2)
+INTEGER1 : k5
+brec : b1
+INTEGER1 : k6
+brec ARRAY : ba(1:2)
+INTEGER1 : k7
+INTEGER1 ARRAY : ia(1:3)
+INTEGER1 : k8
+BYTES : by(0:2)
+INTEGER1 : k9
+INTEGER2 ARRAY : i2a(1:2)
+INTEGER1 : k10
+BOOLEAN ARRAY : fa(1:2)
+INTEGER1 : k11
+PROGRAM : main
+INISTACK stack
+1 =: k1
+2 =: w1.wnum
+3 =: k2
+4 =: wa(1).wnum
+5 =: k3
+6 =: h1.hnum
+7 =: k4
+8 =: ha(1).hnum
+9 =: k5
+10 =: b1.bnum
+11 =: k6
+12 =: ba(1).bnum
+13 =: k7
+14 =: ia(1)
+15 =: k8
+16 =: k9
+17 =: i2a(1)
+18 =: k10
+19 =: k11
+OUTPUT(1,'I8',k1 + w1.wnum + wa(1).wnum + h1.hnum + ha(1).hnum + b1.bnum + ba(1).bnum)
+ENDROUTINE
+ENDMODULE

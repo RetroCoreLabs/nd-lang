@@ -1,0 +1,44 @@
+MODULE nw02
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, w
+INTEGER2 : h1
+INTEGER ARRAY : ia(1:5)
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+3 =: a
+4 =: b
+5 =: h1
+6 =: ia(3)
+a SHIFT 0 =: w
+p(w)
+a + 0 + b =: w
+p(w)
+p(a + 0)
+IF a + 0 < b THEN p(1) ELSE p(-1) ENDIF
+ia(a + 0) =: w
+p(w)
+a + 0 =: ia(2)
+p(ia(2))
+b + (a + 0) =: w
+p(w)
+a + 0 =: a
+p(a)
+h1 + 0 =: h1
+p(h1)
+a XOR 0 =: w
+p(w)
+a AND -1 =: w
+p(w)
+a / 1 =: w
+p(w)
+a ** 1 =: w
+p(w)
+- (a + 0) =: w
+p(w)
+a + 0 - b =: w
+p(w)
+ENDROUTINE
+ENDMODULE

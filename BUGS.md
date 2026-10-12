@@ -113,6 +113,19 @@ front end and no back end converts them yet.
 (real SINTRAN on nd100x with the ND-5000 CPU, PLAN.md phase 0) and compare the object bytes.
 If they differ, it is an nd500x defect and belongs in that repository's bug list.
 
+## B4 - A set constant as the first statement of an INCASE part is refused
+
+**Seen in:** probe `tests/oracle/be/CS03.PLNC`, line 13: `INCASE 1` and then
+`dset (tue) =: gs`. PLANC-500 G compiles the program with no message (`CS03.diag`). Our front
+end gives `EXPECTS ":" ILLEGAL SYNTAX "("`: it takes "type name, then `(`" at the start of a
+statement list for a declaration (`starts_local_declaration` in `src/fe/parse.c`). That rule
+was measured for the first statement of a routine and of the main program, where the real
+compiler does give this message (probes DCL33, DCL57, and `SC01` as first written). **Not
+measured:** the first statement behind `THEN`, `ELSE`, `DO`, `FOR ... DO` and in a handler.
+**To fix:** one probe with a set constant first in each of those blocks, then let
+`starts_local_declaration` count only where the real compiler reads a declaration part.
+CS03 is in `tests/bytes/OPEN` under this number and is in no run list.
+
 ## Found by the comment audit of 2026-10-12 (A numbers)
 
 The audit read every source file and listed code that no entry, measurement or manual line
@@ -669,8 +682,9 @@ word; nine more probes with routines run right and are open under D1.
   parameters and values, are built since 2026-10-12 (`emit100_data.inc`,
   `docs/be-nd100/data-patterns.md`; what is left of arrays is D13);
 - a routine inside a routine, INISTACK in a routine that is not the main program, a
-  routine written after the main program, EXPORT and IMPORT of routines, calls through
-  routine pointers;
+  routine written after the main program, calls through routine pointers (EXPORT and
+  IMPORT of routines and a module without a main program are built since 2026-10-12:
+  `emit100_mod.inc`, `docs/be-nd100/module-patterns.md`, probes MA, MB, MD);
 - ON ROUTINEERROR: the word after a call is then a jump to the handler (RM 12268), not
   `JPL I (5ERET`.
 
@@ -816,9 +830,12 @@ Probes DA1, DA2, DA3, DA4, DA7 and DA8 are the real compiler's object and progra
   that has to be worked out; a word element with a constant or a data-element as the
   value and such an index; a BYTES element with a constant or a worked-out value and
   such an index; a call or a store in the value.
-- **A part of an array `name(lo:hi)` as an argument**, array pointers, IMPORT and EXPORT
-  of arrays, `ARRAY-INDEX-CHECK` (the compiler option; without it nothing is checked,
-  probe DA4).
+- **A part of an array `name(lo:hi)` as an argument**, array pointers,
+  `ARRAY-INDEX-CHECK` (the compiler option; without it nothing is checked, probe DA4).
+  IMPORT and EXPORT of arrays are built since 2026-10-12 (`emit100_mod.inc`; the entry
+  of an exported array is the address of its index 0, `module-patterns.md` 2); an
+  exported array of INTEGER4 or of records whose lowest index is not 0 is refused, not
+  measured.
 
 ### D14 - X as an index is not remembered from one use to the next
 
@@ -878,3 +895,32 @@ DR2). Our front end reads it as `IND` of `(rp).cb` and says `ILLEGAL DATA TYPE "
 for both targets. PLANC-500 G was not asked. The probe DR2 was changed to `rp.cb` so that
 it is in the gate; the fault is in the parser (`src/fe/parse.c`, where `IND` takes its
 operand) and is not touched from the ND-100 side.
+
+### D17 - A component or ADDR of an IMPORTED record: measured, refused by the front end
+
+**Probe measured and not in a list of the gate:** MR1 + MR2 (`tests/oracle100`; the real
+objects are in `tests/nd100-golden`). `IMPORT (rt : rec1)` with `7 =: rec1.cb`, `ADDR(rec1)
+=: ptr` and `ADDR(xv) =: ip` for an imported INTEGER compile in PLANC-100 F; the code is
+that of a record of the module with a REF group at the word of the list
+(`docs/be-nd100/module-patterns.md` 4.3). Our front end refuses the component (`a
+component of something that is not a record data-element`, `record_where` in
+`src/fe/lower.c`: it only knows records that have a place in this module) and the ADDR
+(`ADDR of this kind of record`), for every target. The ND-100 back end therefore keeps
+both refused (`rec_comp`, `rec_addr_eval` in `emit100_rec.inc`): nothing in the gate
+could hold that code to the measurement. How to close it: `record_where` for a record
+that is `external`, a probe for PLANC-500 G, then the two refusals in `emit100_rec.inc`
+go and MR1+MR2 goes on the `must` list.
+
+### D18 - `IMPORT` of an array without bounds: PLANC-100 F gives an error, ours a refusal
+
+`IMPORT (INTEGER ARRAY : xia)` is `*** ERROR   - ARRAY BOUNDS MISSING "XIA"` in PLANC-100
+F (probe BE34 of `tests/oracle100`, its `.diag`; measured a second time 2026-10-12 with
+a module of its own). So PLANC-100 F and PLANC-500 G agree, and the corpus program SPLITB
+is in error for both. With `--target 100` our front end gives no message and `lower.c`
+then refuses with `not compiled yet: IMPORT of an array without bounds (PLANC-500 G:
+ARRAY BOUNDS MISSING)`: no code is written, but the message is not the real compiler's.
+The rule is keyed on the target machine in `src/fe/parse.c` (near the comment "Decided by
+the owner"), with the note "Not measured: PLANC-100 itself on this import", and
+`tests/unit/test_corpus.c` parses the corpus for target 100 expecting no message. Not
+changed from the ND-100 side: it is the front end's rule and its test. What PLANC-100 I01
+says (SPLITB was written for some PLANC-100) is not measured: I01 was never run.

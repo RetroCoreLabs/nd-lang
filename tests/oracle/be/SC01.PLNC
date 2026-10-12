@@ -1,0 +1,33 @@
+MODULE sc01
+INTEGER ARRAY : stack(0:400)
+TYPE nset = INTEGER RANGE (0:20) SET
+TYPE bset = INTEGER RANGE (0:40) SET
+nset : s1, s2
+bset : b1
+INTEGER : n
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+ROUTINE VOID,VOID : q
+  0 =: n
+  nset (1, 2) =: s1
+  OUTPUT(1,'I4',1)
+  nset (1, 2) =: s2
+  bset (3, 35) =: b1
+  OUTPUT(1,'I5',2)
+  nset (4) =: s2
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: n
+nset (5) =: s1
+q
+OUTPUT(1,'I7',3)
+nset (1, 2) =: s2
+IF 5 IN s1 THEN p(1) ENDIF
+IF 4 IN s2 THEN p(2) ENDIF
+IF 2 IN s2 THEN p(3) ENDIF
+IF 35 IN b1 THEN p(4) ENDIF
+IF 36 IN b1 THEN p(5) ENDIF
+ENDROUTINE
+ENDMODULE

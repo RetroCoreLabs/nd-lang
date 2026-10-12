@@ -339,6 +339,11 @@ static int rec_comp(const emitter *em, const ir_expr *e, comp *c, int whole)
         return 0;
     c->k = (int)(e->value / 2);
     if (e->kind == IRX_VAR) {
+        /* An imported record is not taken here. PLANC-100 F reaches its components the
+         * same way with a REF group at the word (measured 2026-10-12:
+         * docs/be-nd100/module-patterns.md 4.3), but the front end refuses a component
+         * of an imported record, so nothing in the gate could hold this code to the
+         * measurement (BUGS.md nd100 D17). */
         if (e->var == NULL || e->var->external || !e->var->is_record)
             return 0;
         c->kind = RC_MODULE;
@@ -521,6 +526,8 @@ static void rec_addr_eval(emitter *em, const ir_expr *e)
         return;
     }
     a = e->kind == IRX_ADDR ? e->a : NULL;
+    /* not ADDR of an imported data-element: as for its components (rec_comp; BUGS.md
+     * nd100 D17) */
     if (a != NULL && a->kind == IRX_VAR && a->var && !a->var->external && a->value % 2 == 0 &&
         a->value >= 0 && a->value / 2 <= 127) {
         ref(em, "lda", address_of(em, a->var));

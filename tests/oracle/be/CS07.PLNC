@@ -1,0 +1,55 @@
+MODULE cs07
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, d, e
+TYPE col = ENUMERATION (red, green, blue)
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER RANGE (0:5)) : f(x)
+  a + 1 =: d
+  CASE x
+    INCASE 1
+      a + 1 =: d
+    INCASE 2
+      a + 1 =: d
+  ENDCASE
+  d =: e
+  p(e)
+ENDROUTINE
+ROUTINE VOID,VOID (col) : h(x)
+  a + 3 =: d
+  CASE x
+    INCASE red
+      a + 1 =: d
+    INCASE green
+      a + 1 =: d
+    INCASE blue
+      a + 1 =: d
+  ENDCASE
+  d =: e
+  p(e)
+ENDROUTINE
+ROUTINE VOID,VOID (col) : k(x)
+  CASE x
+    INCASE red
+      a + 1 =: d
+      p(d)
+    INCASE green
+      a + 2 =: d
+    ELSE
+  ENDCASE
+  d =: e
+  p(e)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+100 =: a
+f(1)
+f(0)
+f(5)
+h(red)
+h(blue)
+k(red)
+k(blue)
+ENDROUTINE
+ENDMODULE

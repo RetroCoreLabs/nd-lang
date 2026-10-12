@@ -1,0 +1,359 @@
+     1          MODULE cs02
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          INTEGER ARRAY : stack(0:300)
+                   2    0B: (REP,4 2264B)
+                   2    0B: . (LDI,1) DATA 0B  
+     3          INTEGER : a, b, d, e
+                   3    2264B: (REP,1 4B)
+                   3    2264B: . (LDI,1) DATA 0B  
+                   3    2270B: (REP,1 4B)
+                   3    2270B: . (LDI,1) DATA 0B  
+                   3    2274B: (REP,1 4B)
+                   3    2274B: . (LDI,1) DATA 0B  
+                   3    2300B: (REP,1 4B)
+                   3    2300B: . (LDI,1) DATA 0B  
+     4          ROUTINE VOID,VOID (INTEGER) : p(v)
+     5            OUTPUT(1,'I6',v)
+     6          ENDROUTINE
+                   6    2304B: (PMO,0)
+                   6    0B: (LDI,1) ENTS 
+                   6    1B: (LDI,1) 
+                   6    2B: (LDI,4) +0B
+                   5    6B: (LDI,2) R := B.10B:S
+                   5    10B: (LDI,2) W SET1 R.24B:S
+                   5    12B: (LDI,3) BY BMOVE 
+                   5    15B: (ADA,4) #DCLC+37777775474B,
+                   5    21B: (LDI,2) R.30B:S,14B
+                   5    23B: (LDI,2) W MOVE B.24B:S,
+                   5    25B: (LDI,1) R.44B:S
+                   5    26B: (LDI,1) CALL 
+                   5    27B: (REF,0) #UTI4,
+                   5    33B: (LDI,1) 0B
+                   5    34B: (LDI,1) IF K  RET
+                   6    35B: (LDI,1) RET
+                   6    36B: (DMO,0)
+                   6    2304B: (LDI,1) DATA 111B I
+                   6    2305B: (LDI,1) DATA 66B 6
+                   6    2306B: (LDI,2) DATA 0B   
+                   6    2310B: (PMO,0)
+                   6    36B: (FMO,4 #PCLC-21B)
+                   6    15B: (ADI,4) DATA (#DCLC)+2310B
+                   6    21B: (DMO,0)
+                   6    2310B: (ADA,4) DATA #DCLC+37777777774B
+                   6    2314B: (LDI,4) DATA 0B     
+                   6    2320B: (LDI,4) DATA 1B     
+                   6    2324B: (PMO,0)
+                   6    36B: (FMO,4 #PCLC-34B)
+                   6    2B: (ADI,4) DATA (#DCLC)+30B
+                   6    6B: (DMO,0)
+     7          ROUTINE VOID,VOID (INTEGER RANGE (0:5)) : t(x)
+     8            a + 1 =: b
+     9            CASE x
+    10              INCASE 1
+    11                b =: d
+    12              INCASE 2
+    13                a + 2 =: d
+    14            ENDCASE
+    15            b =: e
+    16            p(d)
+    17            p(e)
+    18          ENDROUTINE
+                  18    2324B: (PMO,0)
+                  18    36B: (LDI,1) ENTS 
+                  18    37B: (LDI,1) 
+                  18    40B: (LDI,4) +0B
+                   8    44B: (LDI,2) W1 := 
+                   8    46B: (ADA,4) #DCLC+37777777740B
+                   8    52B: (LDI,2) W1 + 1B
+                   8    54B: (LDI,2) W1 =: 
+                   8    56B: (ADA,4) #DCLC+37777777744B
+                   9    62B: (LDI,2) BY COMP2 B.24B:S,
+                   9    64B: (LDI,1) 
+                   9    65B: (ADA,4) #DCLC+37777775454B
+                   9    71B: (LDI,1) IF >> GO 
+                   9    72B: (LDI,1) 47B
+                   9    73B: (LDI,2) BY2 := B.24B:S
+                   9    75B: (LDI,2) JUMPG 
+                   9    77B: (ADA,4) #DCLC+37777775454B(W2)
+                  11    103B: (LDI,2) W MOVE 
+                  11    105B: (ADA,4) #DCLC+37777777744B,
+                  11    111B: (LDI,1) 
+                  11    112B: (ADA,4) #DCLC+37777777750B
+                  11    116B: (LDI,1) GO 
+                  11    117B: (LDI,1) 22B
+                  13    120B: (LDI,2) W1 := 
+                  13    122B: (ADA,4) #DCLC+37777777740B
+                  13    126B: (LDI,2) W1 + 2B
+                  13    130B: (LDI,2) W1 =: 
+                  13    132B: (ADA,4) #DCLC+37777777750B
+                  13    136B: (LDI,1) GO 
+                  13    137B: (LDI,1) 2B
+                  15    140B: (LDI,2) W MOVE 
+                  15    142B: (ADA,4) #DCLC+37777777744B,
+                  15    146B: (LDI,1) 
+                  15    147B: (ADA,4) #DCLC+37777777754B
+                  16    153B: (LDI,2) R := B.10B:S
+                  16    155B: (LDI,2) W MOVE 
+                  16    157B: (ADA,4) #DCLC+37777777750B,
+                  16    163B: (LDI,1) R.24B:S
+                  16    164B: (LDI,1) CALL 
+                  16    165B: (APA,4) #PCLC+37'777777613B,
+                  16    171B: (LDI,1) 0B
+                  16    172B: (LDI,1) IF K  RET
+                  17    173B: (LDI,2) R := B.10B:S
+                  17    175B: (LDI,2) W MOVE 
+                  17    177B: (ADA,4) #DCLC+37777777754B,
+                  17    203B: (LDI,1) R.24B:S
+                  17    204B: (LDI,1) CALL 
+                  17    205B: (APA,4) #PCLC+37'777777573B,
+                  17    211B: (LDI,1) 0B
+                  17    212B: (LDI,1) IF K  RET
+                  18    213B: (LDI,1) RET
+                  18    214B: (DMO,0)
+                  18    2324B: (PMO,0)
+                  18    214B: (FMO,4 #PCLC-127B)
+                  18    65B: (ADI,4) DATA (#DCLC)+2324B
+                  18    71B: (DMO,0)
+                  18    2324B: (LDI,1) DATA 2B  
+                  18    2325B: (LDI,3) DATA 0B    
+                  18    2330B: (PMO,0)
+                  18    214B: (FMO,4 #PCLC-115B)
+                  18    77B: (ADI,4) DATA (#DCLC)+2330B
+                  18    103B: (DMO,0)
+                  18    2330B: (APA,4) DATA #PCLC+37777777724B
+                  18    2334B: (APA,4) DATA #PCLC+37777777667B
+                  18    2340B: (APA,4) DATA #PCLC+37777777704B
+                  18    2344B: (PMO,0)
+                  18    214B: (FMO,4 #PCLC-154B)
+                  18    40B: (ADI,4) DATA (#DCLC)+30B
+                  18    44B: (DMO,0)
+    19          ROUTINE VOID,VOID (INTEGER RANGE (0:5)) : f(x)
+    20            9 =: d
+    21            CASE x
+    22              INCASE 1
+    23                a + 1 =: d
+    24              INCASE 2
+    25                a + 1 =: d
+    26            ENDCASE
+    27            d =: e
+    28            p(e)
+    29          ENDROUTINE
+                  29    2344B: (PMO,0)
+                  29    214B: (LDI,1) ENTS 
+                  29    215B: (LDI,1) 
+                  29    216B: (LDI,4) +0B
+                  20    222B: (LDI,2) W MOVE 11B,
+                  20    224B: (LDI,1) 
+                  20    225B: (ADA,4) #DCLC+37777777730B
+                  21    231B: (LDI,2) BY COMP2 B.24B:S,
+                  21    233B: (LDI,1) 
+                  21    234B: (ADA,4) #DCLC+37777775434B
+                  21    240B: (LDI,1) IF >> GO 
+                  21    241B: (LDI,1) 52B
+                  21    242B: (LDI,2) BY1 := B.24B:S
+                  21    244B: (LDI,2) JUMPG 
+                  21    246B: (ADA,4) #DCLC+37777775434B(W1)
+                  23    252B: (LDI,2) W1 := 
+                  23    254B: (ADA,4) #DCLC+37777777720B
+                  23    260B: (LDI,2) W1 + 1B
+                  23    262B: (LDI,2) W1 =: 
+                  23    264B: (ADA,4) #DCLC+37777777730B
+                  23    270B: (LDI,1) GO 
+                  23    271B: (LDI,1) 22B
+                  25    272B: (LDI,2) W1 := 
+                  25    274B: (ADA,4) #DCLC+37777777720B
+                  25    300B: (LDI,2) W1 + 1B
+                  25    302B: (LDI,2) W1 =: 
+                  25    304B: (ADA,4) #DCLC+37777777730B
+                  25    310B: (LDI,1) GO 
+                  25    311B: (LDI,1) 2B
+                  27    312B: (LDI,2) W MOVE 
+                  27    314B: (ADA,4) #DCLC+37777777730B,
+                  27    320B: (LDI,1) 
+                  27    321B: (ADA,4) #DCLC+37777777734B
+                  28    325B: (LDI,2) R := B.10B:S
+                  28    327B: (LDI,2) W MOVE 
+                  28    331B: (ADA,4) #DCLC+37777777734B,
+                  28    335B: (LDI,1) R.24B:S
+                  28    336B: (LDI,1) CALL 
+                  28    337B: (APA,4) #PCLC+37'777777441B,
+                  28    343B: (LDI,1) 0B
+                  28    344B: (LDI,1) IF K  RET
+                  29    345B: (LDI,1) RET
+                  29    346B: (DMO,0)
+                  29    2344B: (PMO,0)
+                  29    346B: (FMO,4 #PCLC-112B)
+                  29    234B: (ADI,4) DATA (#DCLC)+2344B
+                  29    240B: (DMO,0)
+                  29    2344B: (LDI,1) DATA 2B  
+                  29    2345B: (LDI,3) DATA 0B    
+                  29    2350B: (PMO,0)
+                  29    346B: (FMO,4 #PCLC-100B)
+                  29    246B: (ADI,4) DATA (#DCLC)+2350B
+                  29    252B: (DMO,0)
+                  29    2350B: (APA,4) DATA #PCLC+37777777744B
+                  29    2354B: (APA,4) DATA #PCLC+37777777704B
+                  29    2360B: (APA,4) DATA #PCLC+37777777724B
+                  29    2364B: (PMO,0)
+                  29    346B: (FMO,4 #PCLC-130B)
+                  29    216B: (ADI,4) DATA (#DCLC)+30B
+                  29    222B: (DMO,0)
+    30          ROUTINE VOID,VOID (INTEGER RANGE (0:5)) : g(x)
+    31            9 =: d
+    32            CASE x
+    33              INCASE 1
+    34                a + 1 =: d
+    35              INCASE 2
+    36                a + 1 =: d
+    37              ELSE
+    38                a + 1 =: d
+    39            ENDCASE
+    40            d =: e
+    41            p(e)
+    42          ENDROUTINE
+                  42    2364B: (PMO,0)
+                  42    346B: (LDI,1) ENTS 
+                  42    347B: (LDI,1) 
+                  42    350B: (LDI,4) +0B
+                  31    354B: (LDI,2) W MOVE 11B,
+                  31    356B: (LDI,1) 
+                  31    357B: (ADA,4) #DCLC+37777777710B
+                  32    363B: (LDI,2) BY COMP2 B.24B:S,
+                  32    365B: (LDI,1) 
+                  32    366B: (ADA,4) #DCLC+37777775414B
+                  32    372B: (LDI,1) IF >> GO 
+                  32    373B: (LDI,1) 52B
+                  32    374B: (LDI,2) BY1 := B.24B:S
+                  32    376B: (LDI,2) JUMPG 
+                  32    400B: (ADA,4) #DCLC+37777775414B(W1)
+                  34    404B: (LDI,2) W1 := 
+                  34    406B: (ADA,4) #DCLC+37777777700B
+                  34    412B: (LDI,2) W1 + 1B
+                  34    414B: (LDI,2) W1 =: 
+                  34    416B: (ADA,4) #DCLC+37777777710B
+                  34    422B: (LDI,1) GO 
+                  34    423B: (LDI,1) 40B
+                  36    424B: (LDI,2) W1 := 
+                  36    426B: (ADA,4) #DCLC+37777777700B
+                  36    432B: (LDI,2) W1 + 1B
+                  36    434B: (LDI,2) W1 =: 
+                  36    436B: (ADA,4) #DCLC+37777777710B
+                  36    442B: (LDI,1) GO 
+                  36    443B: (LDI,1) 20B
+                  38    444B: (LDI,2) W1 := 
+                  38    446B: (ADA,4) #DCLC+37777777700B
+                  38    452B: (LDI,2) W1 + 1B
+                  38    454B: (LDI,2) W1 =: 
+                  38    456B: (ADA,4) #DCLC+37777777710B
+                  40    462B: (LDI,2) W1 =: 
+                  40    464B: (ADA,4) #DCLC+37777777714B
+                  41    470B: (LDI,2) R := B.10B:S
+                  41    472B: (LDI,2) W1 =: R.24B:S
+                  41    474B: (LDI,1) CALL 
+                  41    475B: (APA,4) #PCLC+37'777777303B,
+                  41    501B: (LDI,1) 0B
+                  41    502B: (LDI,1) IF K  RET
+                  42    503B: (LDI,1) RET
+                  42    504B: (DMO,0)
+                  42    2364B: (PMO,0)
+                  42    504B: (FMO,4 #PCLC-116B)
+                  42    366B: (ADI,4) DATA (#DCLC)+2364B
+                  42    372B: (DMO,0)
+                  42    2364B: (LDI,1) DATA 2B  
+                  42    2365B: (LDI,3) DATA 0B    
+                  42    2370B: (PMO,0)
+                  42    504B: (FMO,4 #PCLC-104B)
+                  42    400B: (ADI,4) DATA (#DCLC)+2370B
+                  42    404B: (DMO,0)
+                  42    2370B: (APA,4) DATA #PCLC+37777777740B
+                  42    2374B: (APA,4) DATA #PCLC+37777777700B
+                  42    2400B: (APA,4) DATA #PCLC+37777777720B
+                  42    2404B: (PMO,0)
+                  42    504B: (FMO,4 #PCLC-134B)
+                  42    350B: (ADI,4) DATA (#DCLC)+30B
+                  42    354B: (DMO,0)
+    43          PROGRAM : main
+    44          INISTACK stack
+    45          100 =: a
+    46          0 =: d
+    47          t(1)
+    48          t(2)
+    49          t(0)
+    50          f(1)
+    51          f(0)
+    52          f(5)
+    53          g(1)
+    54          g(0)
+    55          ENDROUTINE
+                  55    2404B: (PMO,0)
+                  55    504B: (MSA,0)
+                  55    504B: (LDI,1) INIT 
+                  55    505B: (ADA,4) #DCLC+37'777775374B,
+                  55    511B: (LDI,1) 
+                  55    512B: (LDI,4) +0B,
+                  55    516B: (LDI,3) 2264B
+                  45    521B: (LDI,3) W MOVE 144B,
+                  45    524B: (LDI,1) 
+                  45    525B: (ADA,4) #DCLC+37777777660B
+                  46    531B: (LDI,2) W STZ 
+                  46    533B: (ADA,4) #DCLC+37777777670B
+                  47    537B: (LDI,2) R := B.10B:S
+                  47    541B: (LDI,3) BY SET1 R.24B:S
+                  47    544B: (LDI,1) CALL 
+                  47    545B: (APA,4) #PCLC+37'777777271B,
+                  47    551B: (LDI,1) 0B
+                  47    552B: (LDI,1) IF K  RET
+                  48    553B: (LDI,2) R := B.10B:S
+                  48    555B: (LDI,2) BY MOVE 2B,
+                  48    557B: (LDI,1) R.24B:S
+                  48    560B: (LDI,1) CALL 
+                  48    561B: (APA,4) #PCLC+37'777777255B,
+                  48    565B: (LDI,1) 0B
+                  48    566B: (LDI,1) IF K  RET
+                  49    567B: (LDI,2) R := B.10B:S
+                  49    571B: (LDI,2) BY STZ R.24B:S
+                  49    573B: (LDI,1) CALL 
+                  49    574B: (APA,4) #PCLC+37'777777242B,
+                  49    600B: (LDI,1) 0B
+                  49    601B: (LDI,1) IF K  RET
+                  50    602B: (LDI,2) R := B.10B:S
+                  50    604B: (LDI,3) BY SET1 R.24B:S
+                  50    607B: (LDI,1) CALL 
+                  50    610B: (APA,4) #PCLC+37'777777404B,
+                  50    614B: (LDI,1) 0B
+                  50    615B: (LDI,1) IF K  RET
+                  51    616B: (LDI,2) R := B.10B:S
+                  51    620B: (LDI,2) BY STZ R.24B:S
+                  51    622B: (LDI,1) CALL 
+                  51    623B: (APA,4) #PCLC+37'777777371B,
+                  51    627B: (LDI,1) 0B
+                  51    630B: (LDI,1) IF K  RET
+                  52    631B: (LDI,2) R := B.10B:S
+                  52    633B: (LDI,2) BY MOVE 5B,
+                  52    635B: (LDI,1) R.24B:S
+                  52    636B: (LDI,1) CALL 
+                  52    637B: (APA,4) #PCLC+37'777777355B,
+                  52    643B: (LDI,1) 0B
+                  52    644B: (LDI,1) IF K  RET
+                  53    645B: (LDI,2) R := B.10B:S
+                  53    647B: (LDI,3) BY SET1 R.24B:S
+                  53    652B: (LDI,1) CALL 
+                  53    653B: (APA,4) #PCLC+37'777777473B,
+                  53    657B: (LDI,1) 0B
+                  53    660B: (LDI,1) IF K  RET
+                  54    661B: (LDI,2) R := B.10B:S
+                  54    663B: (LDI,2) BY STZ R.24B:S
+                  54    665B: (LDI,1) CALL 
+                  54    666B: (APA,4) #PCLC+37'777777460B,
+                  54    672B: (LDI,1) 0B
+                  54    673B: (LDI,1) IF K  RET
+                  55    674B: (LDI,6) CALL 37'0B,0B
+                  55    702B: (DMO,0)
+                  55    2404B: (PMO,0)
+                  55    702B: (FMO,4 #PCLC-170B)
+                  55    512B: (ADI,4) DATA (#DCLC)+24B
+                  55    516B: (DMO,0)
+    56          ENDMODULE
+                  56    2404B: (END,0)
+    57          

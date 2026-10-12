@@ -1,0 +1,34 @@
+MODULE ma1
+IMPORT (INTEGER : gv, gw)
+IMPORT (INTEGER ARRAY : garr(0:4))
+IMPORT (BYTES : gbs(0:5))
+IMPORT (ROUTINE VOID, INTEGER (INTEGER) : addone)
+IMPORT (ROUTINE VOID, VOID (INTEGER WRITE) : setit)
+IMPORT (ROUTINE VOID, INTEGER : total)
+INTEGER ARRAY : stack(0:300)
+INTEGER : k, i
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I8',gv)
+gv + 1 =: gw
+OUTPUT(1,'I8',gw)
+addone(gw) =: k
+OUTPUT(1,'I8',k)
+setit(k)
+OUTPUT(1,'I8',k)
+0 =: garr(0)
+3 =: garr(1)
+6 =: garr(2)
+4 =: i
+9 =: garr(3)
+i * 3 =: garr(i)
+garr(2) =: k
+OUTPUT(1,'I8',k)
+OUTPUT(1,'I8',total)
+OUTPUT(1,'A',gbs)
+gbs(1) =: k
+OUTPUT(1,'I8',k)
+#X =: gbs(2)
+OUTPUT(1,'A',gbs)
+ENDROUTINE
+ENDMODULE

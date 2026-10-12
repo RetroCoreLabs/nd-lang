@@ -350,6 +350,66 @@ static void test_convert(void)
     free(brf);
 }
 
+/* An exported array whose index 0 is not its first word: the stab AOUT16_N_ENTRY moves
+ * the entry, the converter writes SRL ; ENTR ; SRL as PLANC-100 F does, and the image
+ * loader gives the entry the moved address. The numbers are those of the real object of
+ * tests/oracle100 MD2: "hi10(10:12)" at the first word is SRL 177767 ; ENTR HI10 ; SRL 1,
+ * "bt2(2:7)" at the fourth is SRL 3 ; ENTR BT2 ; SRL 4.
+ *
+ *          .globl _HI10 ; .stabs "_HI10",0xa4,0,0,-10
+ *   _HI10: .word 1, 2, 3
+ *          .globl _BT2 ; .stabs "_BT2",0xa4,0,0,-1
+ *   _BT2:  .word 5
+ */
+static void test_convert_moved_entry(void)
+{
+    static const uint16_t text[4] = {1, 2, 3, 5};
+    static const uint16_t rel[4] = {0, 0, 0, 0};
+    static const char *const names[] = {"_HI10", "_HI10", "_BT2", "_BT2"};
+    static const unsigned types[] = {0xa4, 0x22, 0xa4, 0x22};
+    static const unsigned values[] = {0xfff6, 0, 0xffff, 3};
+    static const int want_control[] = {BRF_BEG, BRF_LONGF, BRF_SRL, BRF_ENTR, BRF_SRL, BRF_LNF,
+                                       BRF_SRL, BRF_ENTR, BRF_SRL, BRF_LNF, BRF_END};
+    static const unsigned want_word[] = {0, 0, 0177767, 0, 1, 1, 3, 0, 4, 5, 0};
+    obj        o;
+    size_t     n = 0, k = 0;
+    char       why[300] = "";
+    uint8_t   *brf;
+    brf_reader r;
+    brf_record rec;
+    brf_image  img;
+    int        rc;
+
+    make_obj(&o, text, rel, 4, names, types, values, 4, 0);
+    brf = aout2brf(o.b, o.n, &n, why, sizeof why);
+    CHECK(brf != NULL);
+    if (brf == NULL) {
+        printf("    %s\n", why);
+        return;
+    }
+    brf_reader_init(&r, brf, n);
+    while ((rc = brf_next(&r, &rec)) == 1 && rec.control != BRF_EOF) {
+        CHECK(k < sizeof want_control / sizeof want_control[0] &&
+              rec.control == want_control[k]);
+        if (k < sizeof want_control / sizeof want_control[0] &&
+            (rec.control == BRF_SRL || rec.control == BRF_LNF))
+            CHECK(rec.nwords >= 1 &&
+                  (unsigned)((rec.words[0] << 8) | rec.words[1]) == want_word[k]);
+        if (rec.control == BRF_ENTR)
+            CHECK(strcmp(rec.name, k == 3 ? "HI10" : "BT2") == 0);
+        k++;
+    }
+    CHECK(k == sizeof want_control / sizeof want_control[0]);
+    CHECK(brf_load_image(brf, n, &img, why, sizeof why) == 0);
+    CHECK(img.nwords == 4 && img.nentries == 2);
+    if (img.nentries == 2) {
+        CHECK(strcmp(img.entries[0].name, "HI10") == 0 && img.entries[0].address == 0xfff6);
+        CHECK(strcmp(img.entries[1].name, "BT2") == 0 && img.entries[1].address == 2);
+    }
+    brf_free_image(&img);
+    free(brf);
+}
+
 static void expect_refused(int line, obj *o, const char *part)
 {
     size_t   n = 0;
@@ -370,6 +430,7 @@ static void test_convert_refuses(void)
     static const char *const n2[] = {"_EXT"};
     static const char *const n3[] = {"NOWHERE"};
     static const unsigned t_glob[] = {0x22}, t_und[] = {0x20}, t_main[] = {0x2a}, v0[] = {0};
+    static const unsigned t_moved[] = {0xa4};
     uint16_t rel[2] = {0, 0};
     obj      o;
 
@@ -389,6 +450,8 @@ static void test_convert_refuses(void)
     expect_refused(__LINE__, &o, "data or bss");
     make_obj(&o, text, rel, 2, n3, t_main, v0, 1, 0);
     expect_refused(__LINE__, &o, "no global symbol");
+    make_obj(&o, text, rel, 2, n3, t_moved, v0, 1, 0);  /* a stab that moves no entry */
+    expect_refused(__LINE__, &o, "moves an entry that is no global symbol");
     o.b[0] = 0;
     expect_refused(__LINE__, &o, "not an nd100-as object");
 }
@@ -402,6 +465,8 @@ int main(void)
         {"reading and writing gives the real bytes (files)", test_rewrite_files},
         {"a bad checksum, cut data and an unknown control number are seen", test_bad_input},
         {"an object from the assembler becomes the expected groups", test_convert},
+        {"a moved entry is SRL, ENTR, SRL and loads at the moved address",
+         test_convert_moved_entry},
         {"the converter refuses what BRF cannot carry", test_convert_refuses}
     };
     size_t i;

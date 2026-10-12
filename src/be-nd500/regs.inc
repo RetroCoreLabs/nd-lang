@@ -61,7 +61,11 @@
 #define E_COUNT 8
 
 enum { WH_NONE = 0, WH_ELEM, WH_VALUE,
-       WH_ADDR };               /* R only: the ADDRESS of the module record `var` */
+       WH_ADDR,                 /* R only: the ADDRESS of the module record `var` */
+       WH_CONST };              /* a constant that was loaded; `at` tells one load from
+                                   another. Never looked up (a constant is always loaded
+                                   again, probe RM08) - it only makes the entry "not empty"
+                                   where entries are compared: see load_value */
 enum { V_CONST = 0, V_MEM, V_REG };
 
 typedef struct value value;
@@ -476,6 +480,32 @@ static int load_value(emitter *em, value *v, int wanted)
         int size = v->size;
         consume(em, v);
         take(em, v, dst, size);
+    } else {
+        /*
+         * A REGISTER THAT WAS LOADED WITH A CONSTANT IS NOT EMPTY
+         *
+         * Rule: after "Wn := constant" the entry of the register names that load. Nothing
+         *   ever finds it there (a constant is loaded again at every use, probe RM08);
+         *   but where two states of the registers are compared - at a label - the entry
+         *   counts as something, so a register that held a constant at the jump and was
+         *   emptied by a call on the way to the label is cleared WITH ITS STAMP there and
+         *   is the first to be given out behind the label.
+         * Why: PLANC-500 G's load routine writes the operand's symbol into the entry for
+         *   every leaf (0801A6F1), and a constant is a leaf with a symbol of its own
+         *   (kind 2, 08014527); GENLDEF clears entry and stamp of every register whose
+         *   entry differs from the label's record (0801A11D-0801A144). With the entry
+         *   left empty here the register kept the stamp the call gave it, and the next
+         *   value went to W2 where the real compiler takes W1.
+         * Evidence: tests/oracle/be SC04 lines 35 and 36 - "IF 250 IN ws THEN p(4) ENDIF;
+         *   i + 1 INSERT s1": BY3 := 372B .. CALL .. then W1 := i (ours wrote W2 := i);
+         *   SC03 lines 32 and 33, H1 := 442B behind such an IF.
+         * Limit: only the comparison at labels uses it. It cannot change what a program
+         *   computes: the entry is never taken for a value.
+         */
+        rm->ent[dst].kind = WH_CONST;
+        rm->ent[dst].var = NULL;
+        rm->ent[dst].val = NULL;
+        rm->ent[dst].at = em->pos;
     }
     rm->zext[dst] = zext;
     rm->stamp[dst] = em->pos;
@@ -523,6 +553,8 @@ static int same_what(const what *a, const what *b)
         return a->var == b->var && a->at == b->at && a->size == b->size;
     if (a->kind == WH_ADDR)
         return a->var == b->var;
+    if (a->kind == WH_CONST)
+        return a->at == b->at;      /* the same load, nothing in between took the register */
     return a->kind == WH_NONE;      /* a part result is never carried over a jump */
 }
 
@@ -562,16 +594,10 @@ static void jump_note(emitter *em, label_state *ls)
     ls->have = 1;
 }
 
-/* The old code wrote jumps to this label that jump_note did not see: nothing is known. */
-static void label_poison(label_state *ls)
-{
-    int i;
-    if (!ls)
-        return;
-    for (i = 0; i < E_COUNT; i++)
-        ls->ent[i].kind = WH_NONE;
-    ls->have = 1;
-}
+/* (label_poison stood here: "the old code wrote jumps to this label that jump_note did not
+ * see: nothing is known". Its one caller was the set membership test, which the register
+ * memory writes itself since round four - val_jump, IRX_BIT - so every jump to a label of
+ * the intermediate form goes through jump_note now.) */
 
 /*
  * WHAT IS KNOWN AT A LABEL (GENLDEF, 0801A0F9)
@@ -1032,10 +1058,13 @@ static int is_ptr_elem(const struct regmem *rm, const what *w)
  *   component symbol itself (PACKS 0801B831-0801B846). Ours forgets, loads a again and
  *   prints 7 and 9; PT01 stays in tests/bytes/OPEN as a written difference (BUGS.md C8).
  *   Never weaken this to gain bytes.
- * Limit, stated plainly: a store through a pointer is taken NOT to change a data-element
- *   that the routine itself uses as a pointer (typed pointers do not point at pointer
- *   data-elements; the real compiler relies on the same, USE02 line 17), and not R's
- *   memory of where the next frame lies. An index out of bounds is taken not to happen.
+ * Limit, stated plainly: a store of a value that is NO pointer through a pointer is taken
+ *   not to change a data-element that the routine itself uses as a pointer (a pointer to
+ *   a number or a record does not point at a pointer data-element; the real compiler
+ *   relies on the same, USE02 line 17), and not R's memory of where the next frame lies.
+ *   A store of a POINTER through a pointer forgets those too (round four, probe PL01 -
+ *   the comment in the loop below). FORCE can make a pointer of any type point anywhere;
+ *   that is taken not to be done. An index out of bounds is taken not to happen.
  */
 static void store_note(emitter *em, const ir_expr *dst)
 {
@@ -1056,7 +1085,15 @@ static void store_note(emitter *em, const ir_expr *dst)
     }
     for (i = 0; i < E_COUNT; i++) {
         const what *w = &rm->ent[i];
-        if (w->kind != WH_ELEM || is_ptr_elem(rm, w))
+        /* The exception for the routine's own pointers does NOT hold when the value
+         * stored is itself a pointer (ir.h, holds_ptr): "ADDR r2 =: IND(qq)" with qq
+         * pointing at q changes q, and a register taken to hold q is stale. Until round
+         * four the exception was made for every store, and ours read q.f1 through the
+         * old W2: probe tests/oracle/be PL01 printed 4 where the manual gives 6.
+         * PLANC-500 G has the same fault (its PL01 prints 4 and 4, and 6 and 6 for the
+         * INTEGER POINTER POINTER case; W1 := W2.0B at 474B of its object) - one more
+         * written difference, BUGS.md C8. */
+        if (w->kind != WH_ELEM || (is_ptr_elem(rm, w) && !dst->holds_ptr))
             continue;
         if (i == E_R && !w->var && w->at == 8)
             continue;                   /* where the next frame lies (load_frees) */
@@ -1064,6 +1101,92 @@ static void store_note(emitter *em, const ir_expr *dst)
             w->at == 0 && (uint32_t)w->size == w->var->size)
             continue;                   /* a whole data-element: no part of a record */
         forget(rm, i);
+    }
+}
+
+/* ---- one bit of a set ------------------------------------------------------------------- */
+
+/*
+ * THE OPERAND OF ONE MEMBER OF A SET: set(Wn)
+ *
+ * Rule: the number of the member is brought into a register like the index of an array
+ *   element - the register that holds it already, else the one GIREG gives - and the bit
+ *   is the operand set(Wn) of a BI instruction. A member that is a CONSTANT number is
+ *   loaded in the size the number has by itself - BYn := up to 255, Hn := up to 65535 -
+ *   and a constant of an enumeration as a word, Wn :=.
+ * Why: PLANC-500 G writes that. The old code always took register 2 and always loaded a
+ *   word, so "5 INSERT s" was W2 := 5B where the real object has BY2 := 5B, and "d IN u"
+ *   loaded d into W2 where the real compiler takes the least lately used register.
+ * Evidence: tests/oracle/dcl DCL38 line 14 "5 INSERT s" (s a set of INTEGER RANGE (0:3)):
+ *   BY2 := 5B; BI SET1 s(W2), and line 17 "7 IN s =: f": W STZ B.24B:S; BY3 := 7B;
+ *   BI TEST s(W3); IF = GO; W SET1 B.24B:S; W MOVE B.24B:S,f. tests/oracle/be BE21 line 19
+ *   "IF d IN u": W1 := d; BI TEST u(W1); line 43 "sat IN week" (an enumeration): W2 := 5B;
+ *   lines 62 and 63 "d INSERT u; sun INSERT u": W2 := d; BI SET1 u(W2); W3 := 6B;
+ *   BI SET1 u(W3); line 65 "d REMOVE u": the same with BI STZ; line 83 "10 IN rs" (a set
+ *   of (0:20)): BY2 := 12B. SC02 line 15: BI TEST of a set constant, literal(W2). SC03
+ *   lines 33 and 34, a set of (0:300): "290 INSERT ws" is H1 := 442B and "5 INSERT ws"
+ *   BY2 := 5B - the size is the number's, not the set's; lines 20 to 23 "d INSERT u;
+ *   d INSERT v; d REMOVE u; IF d IN v": W1 := d ONCE, then four BI instructions on (W1) -
+ *   a data-element loaded as the member stays known in its register; line 28, a member
+ *   of INTEGER RANGE (0:20): BY2 := k; line 36 "i + 1 INSERT s1": W1 := i; W1 + 1B;
+ *   BI SET1 s1(W1).
+ * Limit: the set lies at a known place (a data-element, a word of the frame, a constant
+ *   without a name) - the front end makes nothing else (ir.h, IRX_BIT). A negative
+ *   constant member, and one above 65535, is loaded as a word: not measured (no set has
+ *   such a member).
+ */
+static void make_clean(emitter *em, int r, int from);
+
+static const char *bit_operand(emitter *em, const ir_expr *e, char *buf, size_t cap)
+{
+    value v;
+    char base[96];
+    int r;
+
+    if (e->b->kind == IRX_WIDEN && e->b->a->nonneg && is_place(e->b->a)) {
+        /* a narrow data-element that is never negative: loaded in its own size (the
+         * load clears the rest of the register, ND5 2718) and known in that register
+         * afterwards like any data-element - SC04 lines 28 to 30: BY2 := k once for
+         * "k INSERT s1; k INSERT s2; IF k IN s1". A register that already counts as k
+         * is only used when the rest of it is known to be zero (make_clean; the head of
+         * the file, probe BE08). */
+        val_leaf(&v, e->b->a);
+        r = load_value(em, &v, 0);
+        make_clean(em, r, (int)e->b->a->size);
+    } else {
+        eval(em, e->b, &v);
+        if (v.kind == V_CONST && e->value != 4 && v.k >= 0 && v.k <= 65535)
+            v.size = v.k <= 255 ? 1 : 2;
+        r = load_value(em, &v, 0);
+        consume(em, &v);
+    }
+    if (e->a->kind == IRX_VAR)
+        sym_text(e->a, base, sizeof base);
+    else
+        snprintf(base, sizeof base, "b.%ld", (long)e->a->value);
+    snprintf(buf, cap, "%s(r%d)", base, r - E_W1 + 1);
+    return buf;
+}
+
+/* A bit of the set was written (INSERT, REMOVE): every entry that names storage of that
+ * set is forgotten - for a set of the module every entry of that data-element (and of a
+ * name from another module, which may be the same storage), for a set in the frame every
+ * entry of the frame from where the set starts (a set is whole words upward from its
+ * place; how many is not in the intermediate form, so all of them). The owner's limit:
+ * an entry may only stay while the register equals the storage. */
+static void bit_store_note(emitter *em, const ir_expr *set)
+{
+    struct regmem *rm = rm_of(em);
+    int i;
+    for (i = 0; i < E_COUNT; i++) {
+        const what *w = &rm->ent[i];
+        if (w->kind != WH_ELEM)
+            continue;
+        if (set->kind == IRX_VAR) {
+            if (w->var && (w->var == set->var || w->var->external || set->var->external))
+                forget(rm, i);
+        } else if (!w->var && w->at >= (long)set->value)
+            forget(rm, i);
     }
 }
 
@@ -1641,6 +1764,9 @@ static void eval(emitter *em, const ir_expr *e, value *res)
         rm->zext[r] = 4;
         take(em, res, r, (int)e->b->size);
         return;
+    case IRX_BIT:       /* "member IN set" as a value: the same word of the frame, with
+                           BI TEST for the compare (tests/oracle/dcl DCL38 line 17;
+                           tests/oracle/be BE21 lines 41 and 83) */
     case IRX_REL: {
         /*
          * A RELATION AS A VALUE
@@ -2012,10 +2138,12 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
         }
         return;
     case IRX_BIT:
-        fence(em);
-        gen_jump(em, e, target, when);
-        forget_everything(em);
-        label_poison(ls);
+        /* "member IN set": BI TEST set(Wn), and IF = GO when the bit is 0 - no member
+         * (CP 9.2 lines 13-15; bit_operand has the rule for the register and the
+         * probes). The old code did this between two fences in register 2. */
+        out(em, "        bi test %s\n", bit_operand(em, e, sa, sizeof sa));
+        out(em, "        if %s go %s\n", when ? "><" : "=", target);
+        jump_note(em, ls);
         return;
     case IRX_REL: {
         /*
@@ -2193,6 +2321,16 @@ static int val_statement(emitter *em, const ir_stmt *s)
                 return 1;
             }
             val_store(em, s->e, NULL);
+            return 1;
+        }
+        if (s->e->kind == IRX_STORE && s->e->b->kind == IRX_BIT &&
+            s->e->a->kind == IRX_CONST) {
+            /* "member INSERT set" / "member REMOVE set": BI SET1 set(Wn) / BI STZ set(Wn)
+             * (CP 9.2 lines 23 and 24; bit_operand has the rule and the probes). The set
+             * is written: bit_store_note. */
+            out(em, "        bi %s %s\n", s->e->a->value ? "set1" : "stz",
+                bit_operand(em, s->e->b, a, sizeof a));
+            bit_store_note(em, s->e->b->a);
             return 1;
         }
         if ((s->e->kind == IRX_INCR || s->e->kind == IRX_DECR) && s->e->b->kind != IRX_BIT) {

@@ -1,0 +1,43 @@
+MODULE cs03
+INTEGER ARRAY : stack(0:300)
+INTEGER : b
+TYPE day = ENUMERATION (mon, tue, wed)
+TYPE dset = day SET
+dset : gs
+ROUTINE VOID,VOID (INTEGER RANGE (0:3), INTEGER RANGE (0:3)) : w(x, y)
+  OUTPUT(1,'A2','aa')
+  CASE x
+    INCASE 0
+      OUTPUT(1,'A2','bb')
+    INCASE 1
+      dset (tue) =: gs
+      OUTPUT(1,'A2','cc')
+    INCASE 2
+      CASE y
+        INCASE 0
+          OUTPUT(1,'A2','dd')
+        INCASE 1
+          OUTPUT(1,'A2','ee')
+      ENDCASE
+    ELSE
+      OUTPUT(1,'A2','ff')
+  ENDCASE
+  OUTPUT(1,'A2','gg')
+  dset (mon, wed) =: gs
+  CASE y
+    INCASE 1
+      OUTPUT(1,'A2','hh')
+    INCASE 3
+      OUTPUT(1,'A2','ii')
+  ENDCASE
+  OUTPUT(1,'A2','jj')
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+w(0, 1)
+w(1, 3)
+w(2, 1)
+w(3, 0)
+OUTPUT(1,'A2','kk')
+ENDROUTINE
+ENDMODULE

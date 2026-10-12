@@ -1,0 +1,11 @@
+MODULE mr2
+TYPE rt = RECORD
+  INTEGER : ca
+  INTEGER : cb
+  INTEGER : cc
+ENDRECORD
+EXPORT rec1, ptr, xv
+rt : rec1
+rt POINTER : ptr
+INTEGER : xv := 3
+ENDMODULE

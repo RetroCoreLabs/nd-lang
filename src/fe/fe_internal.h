@@ -254,6 +254,11 @@ struct fe_sym {
      * data-element without bounds. `placed` is 0 when the size is not known at compile time. */
     uint32_t    offset, size, count;
     int         placed;
+    uint8_t     data_align;  /* SY_VAR at module level that is placed: the multiple of bytes
+                                its place starts on (1, 2 or 4), as place() in layout.inc
+                                worked it out. `offset` already holds to it; a back end
+                                that lays the data area out again needs the number itself
+                                (ir.h, ir_var.align) */
     /* SY_FIELD in a RECORD PACKED (layout_record in layout.inc has the measured rule):
      * `bit_width` 0: the component is whole bytes at `offset`, like any other. Else it is
      * `bit_width` bits of the PACK WORD that starts at `offset` (4 bytes on the ND-500, 2

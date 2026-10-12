@@ -2196,6 +2196,8 @@ static ir_var *hidden_var(lowerer *lw, const uint8_t *image, uint32_t size)
     v->size = v->count = size;
     v->elem_size = 1;
     v->init = image;
+    v->nameless = 1;                    /* ir.h: the ND-500 back end puts it with the
+                                           literals of its routine */
     u->data_size = v->offset + size;
     return v;
 }
@@ -2270,16 +2272,29 @@ static ir_expr *set_value(lowerer *lw, const fe_node *n, uint32_t bytes)
                           "or lies outside the set");
             return NULL;
         }
-        if (word)                                    /* CP 9.2 line 30: one word */
-            return new_const(lw, (int32_t)(((uint32_t)image[0] << 24) |
-                                           ((uint32_t)image[1] << 16) |
-                                           ((uint32_t)image[2] << 8) | image[3]));
+        /*
+         * A SET CONSTANT OF ONE WORD IS A WORD IN THE DATA AREA TOO
+         *
+         * Rule: "nset (1, 2)" in a statement is a constant without a name in the data
+         *   area whatever its size - four bytes for a set of up to 32 members.
+         * Why: PLANC-500 G never writes such a constant into the instruction: "s3 (1, 7)
+         *   =: s" is W MOVE literal,s with the word 10100000000B behind the data-elements,
+         *   and the empty set "dset () =: u" is a word of zeros that is moved, not W STZ.
+         *   This stood as "one word: a constant in the instruction" (new_const) from a
+         *   reading of CP 9.2 line 30; the program was one byte longer and the data area
+         *   four bytes shorter for every such constant.
+         * Evidence: tests/oracle/dcl DCL38 line 15 (program 53B, data 2334B); tests/oracle/be
+         *   BE21 lines 26, 48, 59, 73; SC01 (the same constant twice is two words); SC02
+         *   line 15 ("3 IN nset (1, 3)" is BI TEST literal(W2)).
+         * Limit: the ND-500 sizes only - sets are not measured on the ND-100 and are
+         *   refused there before this place (set_shape, layout.inc set_word 0).
+         */
         v = hidden_var(lw, image, bytes);
         if (!v) {
             lw->failed = 1;
             return NULL;
         }
-        e = new_expr(lw, IRX_VAR, 1);
+        e = new_expr(lw, IRX_VAR, word ? 4 : 1);
         e->var = v;
         return e;
     }
@@ -2471,6 +2486,10 @@ static ir_expr *set_bit(lowerer *lw, const fe_node *set, const fe_node *member)
     e->a = s;
     e->b = fit(lw, x, 4);
     e->is_bool = 1;
+    /* ir.h, IRX_BIT: are the members enumeration values (4) or numbers (1)? A back end
+     * for the ND-500 loads a constant member by that (PLANC-500 G: W2 := 5B for "sat" of
+     * an enumeration, BY2 := 5B and H1 := 442B for the numbers 5 and 290) */
+    e->value = is_enum ? 4 : 1;
     return e;
 }
 
@@ -2937,6 +2956,10 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
             refuse(lw, n, "a store between a BOOLEAN and a number");
             return NULL;
         }
+        /* ir.h, holds_ptr: the place is of a pointer type (or its type is not known
+         * here, which is taken as "may be one") */
+        if (!target->type || target->type->kind == TY_POINTER)
+            place->holds_ptr = 1;
         e = new_expr(lw, n->kind == N_STORE ? IRX_STORE : IRX_CHANGE, place->size);
         e->a = fit(lw, value, place->size);
         e->b = place;
@@ -4198,6 +4221,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
     uint32_t i;
 
     size_t room = res->ndata + 1, k2;
+    uint32_t routines_before = 0;
 
     /* imported data-elements get an entry too: they are used like the module's own */
     for (i = 0; i < module->nkids; i++)
@@ -4247,6 +4271,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
             v->elem_size = size;
             v->size = size * d->sym->count;
             v->is_array = d->sym->type->kind == TY_ARRAY;
+            v->is_record = d->sym->type->kind == TY_RECORD;     /* ir.h: for the ND-100 */
             v->lower = dims.ndims ? dims.lo[0] : 0;
         }
     }
@@ -4258,6 +4283,10 @@ static void lower_data(lowerer *lw, const fe_node *module)
         uint32_t k;
         bounds dims;
 
+        /* ir.h, ir_var.after: the routines counted are those collect_routines makes an
+         * entry for at depth 0 - a routine with a body, in the order of the source */
+        if (d->kind == N_ROUTINE && d->nkids && d->sym)
+            routines_before++;
         /* BUGS.md A2: a type the real compiler packs by bits has no size in
          * layout.inc (the measured sizes and what is not known are written there), so
          * its data-element has no place. Said here by name, once per declaration: the
@@ -4298,6 +4327,8 @@ static void lower_data(lowerer *lw, const fe_node *module)
         }
         v->exported = is_exported(lw, y);
         v->alias = alias_of(lw, y);
+        v->after = routines_before;     /* a predeclared one: where it is declared in full */
+        v->align = y->data_align;
         v->offset = y->offset;
         v->size = y->size;
         v->count = y->count;
@@ -4323,6 +4354,18 @@ static void lower_data(lowerer *lw, const fe_node *module)
             g->ndims = 1;
             g->lo[0] = 0;
             g->hi[0] = (int32_t)y->count - 1;
+        }
+        /* ir.h, index0: where the element with index 0 in every dimension would lie -
+         * the same sum the index of an element is worked out with ("first * length of
+         * the second + second", lower_index). Only the ND-100 back end reads it. */
+        if (v->is_array) {
+            const bounds *g = &lw->gdims[v - u->vars];
+            int32_t origin = 0;
+            int kd;
+            for (kd = 0; kd < g->ndims; kd++)
+                origin = kd == 0 ? g->lo[0]
+                                 : origin * (g->hi[kd] - g->lo[kd] + 1) + g->lo[kd];
+            v->index0 = -origin * (int32_t)v->elem_size;
         }
         for (k = 0; k < d->nkids; k++) {
             int32_t lo;

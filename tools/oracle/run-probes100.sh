@@ -29,6 +29,7 @@ if [ $rc -eq 2 ]; then
 fi
 
 for src in "$@"; do
+    src="${src%%+*}"            # a program of several modules: named by its first file
     base="$(basename "$src")"
     name="${base%.*}"
     dir="$(dirname "$src")"

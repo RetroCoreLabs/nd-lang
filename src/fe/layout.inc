@@ -553,10 +553,36 @@ static void place(parser *p, fe_sym *y, int no_storage)
         return;
     if ((y->count == 0 && !y->empty) || !sym_size(p->lay, y, &size, &align))
         return;
+    /*
+     * AN ARRAY OF RECORDS STARTS ON A MULTIPLE OF FOUR (ND-500)
+     *
+     * Rule: a data-element of the module that is an array whose elements are records is
+     *   aligned to four bytes; its elements follow each other with nothing between. One
+     *   record alone is not aligned (the table at the head).
+     * Why: PLANC-500 G lays it out so; ours put the array where the data counter stood
+     *   and every data-element behind it lay up to three bytes too low.
+     * Evidence: tests/oracle/dcl AL01 - after a byte at 2314B "hrec ARRAY : ha(1:2)"
+     *   (INTEGER2, INTEGER1: 3 bytes each, 6 in all) lies at 2320B, not at 2315B or
+     *   2316B, while "hrec : h1" after a byte at 2310B lies at 2311B; arrays of INTEGER1
+     *   and BYTES are not aligned (2343B, 2347B). tests/oracle/exp USE01 line 9: "prec
+     *   ARRAY : ra(1:3)" (14 bytes each) at 2304B behind a record that ends at 2302B.
+     * Limit: measured for a data-element of the module only. An array of records as a
+     *   component of a record or as a local of a routine is not measured and is laid out
+     *   as before. The ND-100 row is not touched: every data-element starts on a word
+     *   there already.
+     */
+    if (p->lay->machine == 500) {
+        const fe_type *et = y->type;
+        while (et && et->kind == TY_ARRAY)
+            et = et->base;
+        if (y->type->kind == TY_ARRAY && et && et->kind == TY_RECORD && align < 4u)
+            align = 4u;
+    }
     p->sc->data_size = (p->sc->data_size + align - 1u) / align * align;
     y->offset = p->sc->data_size;
     y->size = size;
     y->placed = 1;
+    y->data_align = (uint8_t)align;
     p->sc->data_size += y->size;
     res->data = realloc(res->data, (res->ndata + 1) * sizeof *res->data);
     if (!res->data) {

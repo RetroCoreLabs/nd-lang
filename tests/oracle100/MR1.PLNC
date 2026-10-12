@@ -1,0 +1,26 @@
+MODULE mr1
+TYPE rt = RECORD
+  INTEGER : ca
+  INTEGER : cb
+  INTEGER : cc
+ENDRECORD
+IMPORT (rt : rec1)
+IMPORT (rt POINTER : ptr)
+IMPORT (INTEGER : xv)
+INTEGER ARRAY : stack(0:300)
+INTEGER : k
+INTEGER POINTER : ip
+PROGRAM : main
+INISTACK stack
+7 =: rec1.cb
+rec1.cb + 1 =: rec1.cc
+rec1.cc =: k
+OUTPUT(1,'I6',k)
+ADDR(rec1) =: ptr
+ptr.cb =: k
+OUTPUT(1,'I6',k)
+ADDR(xv) =: ip
+IND(ip) + 1 =: k
+OUTPUT(1,'I6',k)
+ENDROUTINE
+ENDMODULE

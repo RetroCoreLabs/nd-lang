@@ -1,0 +1,39 @@
+MODULE cs05
+INTEGER ARRAY : stack(0:300)
+INTEGER : b, i
+TYPE col = ENUMERATION (red, green, blue, pink)
+col : c
+INTEGER RANGE (0:300) : h
+INTEGER RANGE (0:5) : r
+PROGRAM : main
+INISTACK stack
+green =: c
+CASE c
+  INCASE red
+    1 =: b
+  INCASE blue
+    2 =: b
+ENDCASE
+2 =: h
+CASE h
+  INCASE 1
+    3 =: b
+  INCASE 2
+    4 =: b
+ENDCASE
+2 =: i
+CASE i
+  INCASE 1
+    5 =: b
+  INCASE 2
+    6 =: b
+ENDCASE
+2 =: r
+CASE r + 1
+  INCASE 1
+    7 =: b
+  INCASE 3
+    8 =: b
+ENDCASE
+ENDROUTINE
+ENDMODULE

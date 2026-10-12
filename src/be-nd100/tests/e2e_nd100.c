@@ -33,6 +33,20 @@
  * real ones for the cause BUGS.md names. An open probe is never counted as passed, and
  * the test FAILS when one starts to match - it then belongs in `must`.
  *
+ * A PROGRAM OF SEVERAL MODULES is one probe whose name joins its modules with "+", the
+ * one with the main program first: "MA1+MA2". Every module is compiled, assembled,
+ * converted and compared with the real object of its own (step 2, for each); the linker
+ * loads them in the order given (tools/oracle/planc100-oracle.sh takes "A.BRF+B.BRF" as
+ * one program); output and program file go by the name of the first.
+ *
+ * WHAT A LOAD COSTS. All objects share one boot; a load, a run and the two listings the
+ * oracle makes for a reader took 4.1 s per object, 311 s for the 74 loads of 2026-10-12.
+ * The test now asks the oracle for no listings (ORACLE_NO_LISTS=1: the map of defined
+ * entries, which is printed at the speed of a terminal, and the code listing NAME:CODE):
+ * 2.2 s per object. Nothing that is compared is changed by that: the same commands load
+ * the program, the undefined entries are still listed and judged, the program file and
+ * the output are the same files. To read the code of an object, run the oracle by hand.
+ *
  * NOT RUN: without ND100X (the nd100x binary) and ND100_IMAGE (a pack with SINTRAN,
  * BRF-LINKER and PLANC-1BANK on it, see tools/oracle/README-ND100.md) in the environment,
  * or without nd100-as (ND100_AS, default: found on the PATH), ndtool and bash, the
@@ -86,7 +100,18 @@ static const char *const must[] = {
      * a record, every measured size and pairing (DR6, DR7); arrays of INTEGER1, INTEGER2,
      * BOOLEAN and pointers, and two dimensions (DM1); FORCE of an address and the address
      * of an array element (DF1) */
-    "DR1", "DR2", "DR3", "DR5", "DR6", "DR7", "DM1", "DF1"
+    "DR1", "DR2", "DR3", "DR5", "DR6", "DR7", "DM1", "DF1",
+    /* modules (emit100_mod.inc; docs/be-nd100/module-patterns.md), each a program of a
+     * main module and a module without a main program, loaded together: EXPORT and
+     * IMPORT of INTEGERs, an array, BYTES and routines with every kind of parameter
+     * (MA); exports of the main module, a name longer than seven characters, an array
+     * with a lowest index other than 0 as an argument, a BOOLEAN (MB); arrays whose
+     * entry is the address of index 0 - a high, an even BYTES, a negative lowest index,
+     * two dimensions - a pointer, exported names used at home, a routine that calls
+     * itself, and the register memory over imported data-elements (MD) */
+    "MA1+MA2", "MB1+MB2", "MD1+MD2",
+    /* a program name of more than seven characters: MAIN LONGPRO */
+    "MN1"
 };
 /* THE DESIGNED PROBES of docs/be-nd100/byte-rules.md: each one settles a rule of the
  * register memory (RG) or of the lists of address words (PL, PS, PJ, PT, PZ, PD, PF, PX),
@@ -203,13 +228,31 @@ static int same_prog(const unsigned char *a, size_t na, const unsigned char *b, 
 
 typedef struct { int built, brf_same, ran, output_same, prog_same; char note[400]; } result;
 
-static void build(const char *name, const char *as, result *r)
+/* The modules of a probe: "MA1+MA2" has two, "HELLO" one. module_of copies module k into
+ * `out` (64 bytes) and returns 1, or returns 0 behind the last. */
+static int module_of(const char *probe, int k, char *out)
+{
+    const char *p = probe, *e;
+    while (k-- > 0) {
+        p = strchr(p, '+');
+        if (p == NULL)
+            return 0;
+        p++;
+    }
+    e = strchr(p, '+');
+    snprintf(out, 64, "%.*s", (int)(e ? (size_t)(e - p) : strlen(p)), p);
+    return out[0] != 0;
+}
+
+static void build_module(const char *name, const char *as, result *r)
 {
     char           why[300] = "";
     unsigned char *ours, *real;
     size_t         no = 0, nr = 0;
     brf_image      io, ir;
 
+    r->built = 0;
+    r->brf_same = 0;
     if (run("\"" E2E100_PLANCC "\" --target 100 \"" E2E100_PROBE_DIR "/%s.PLNC\" -o \""
             E2E100_WORK_DIR "/%s.s\" 2> \"" E2E100_WORK_DIR "/%s.plancc.log\"",
             name, name, name, NULL) != 0) {
@@ -247,17 +290,38 @@ static void build(const char *name, const char *as, result *r)
         brf_free_image(&io);
     }
     if (!r->brf_same)
-        snprintf(r->note, sizeof r->note, "object: %s", why);
+        snprintf(r->note, sizeof r->note, "object of %s: %s", name, why);
     free(ours);
     free(real);
 }
 
-static void check_run(const char *name, result *r)
+/* Every module of the probe: built only if all are, the same object only if all are. */
+static void build(const char *probe, const char *as, result *r)
 {
-    char           dir[1024], oname[64], rname[64], why[300] = "";
+    char mod[64];
+    int  k, built = 1, same = 1;
+    for (k = 0; module_of(probe, k, mod); k++) {
+        result one;
+        memset(&one, 0, sizeof one);
+        build_module(mod, as, &one);
+        if (!one.built || !one.brf_same) {
+            if (built && same)                  /* the first fault is the one reported */
+                snprintf(r->note, sizeof r->note, "%s", one.note);
+            built = built && one.built;
+            same = same && one.brf_same;
+        }
+    }
+    r->built = built;
+    r->brf_same = built && same;
+}
+
+static void check_run(const char *probe, result *r)
+{
+    char           dir[1024], oname[80], rname[80], why[300] = "", name[64];
     unsigned char *out, *want, *po, *pr, *pg;
     size_t         nout = 0, nwant = 0, npo = 0, npr = 0, npg = 0;
 
+    (void)module_of(probe, 0, name);    /* the program has the name of its first module */
     snprintf(oname, sizeof oname, "O%s", name);
     snprintf(rname, sizeof rname, "R%s", name);
     snprintf(dir, sizeof dir, "%s/run/%s", E2E100_WORK_DIR, oname);
@@ -347,14 +411,21 @@ int main(void)
         const char *name = loaded_probe(i, &is_open);
         build(name, as, &res[i]);
         if (res[i].built) {
-            size_t n = strlen(list);
-            snprintf(list + n, sizeof list - n, " \"" E2E100_WORK_DIR "/O%s.BRF\" \""
-                     E2E100_WORK_DIR "/R%s.BRF\"", name, name);
+            /* ours, then the real one; the modules of a program joined with "+" */
+            char mod[64], nxt[64];
+            int  k, side;
+            for (side = 0; side < 2; side++)
+                for (k = 0; module_of(name, k, mod); k++) {
+                    size_t n = strlen(list);
+                    snprintf(list + n, sizeof list - n, "%s" E2E100_WORK_DIR "/%c%s.BRF%s",
+                             k == 0 ? " \"" : "+", side == 0 ? 'O' : 'R', mod,
+                             module_of(name, k + 1, nxt) ? "" : "\"");
+                }
         }
     }
     /* one boot of SINTRAN for every object; the script's own exit status says whether
      * every load and run went well, which the files tell us probe by probe below */
-    if (list[0] && run("bash \"" E2E100_SCRIPT "\" --batch \"" E2E100_WORK_DIR "/run\"%s > \""
+    if (list[0] && run("ORACLE_NO_LISTS=1 bash \"" E2E100_SCRIPT "\" --batch \"" E2E100_WORK_DIR "/run\"%s > \""
                        E2E100_WORK_DIR "/session.log\" 2>&1; test $? -ne 2",
                        list, NULL, NULL, NULL) != 0) {
         puts("e2e_nd100: FAILED - the session with the real BRF-LINKER could not be run "

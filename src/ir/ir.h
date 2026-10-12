@@ -79,6 +79,39 @@ struct ir_var {
                                    LDA I (tests/oracle100 DR1, listing 513-517;
                                    docs/be-nd100/record-patterns.md 1.2). An IRX_VAR with
                                    value 0 cannot say which of the two it is. */
+    int32_t        index0;      /* arrays: bytes from the first byte of the data-element
+                                   to where its element with index 0 in EVERY dimension
+                                   would lie (0 for bounds from 0, less for higher lowest
+                                   indexes, more for negative ones); 0 for anything that
+                                   is no array. It is the number IRX_ELEM puts into the
+                                   `value` of its base. Only the ND-100 back end reads it:
+                                   PLANC-100 F makes that address the entry of an exported
+                                   array (tests/oracle100 MD2;
+                                   src/be-nd100/emit100_mod.inc, mod_entry_shift), and
+                                   `lower` knows the first dimension only. */
+    int            nameless;    /* a constant the source wrote without a name - a set
+                                   constant in a statement, "nset (1, 2)". It has `init`
+                                   and a place of its own behind the data-elements the
+                                   source names, so a back end may use it like any other
+                                   data-element. Only the ND-500 back end reads the mark:
+                                   PLANC-500 G puts such a constant among the literals of
+                                   the routine, where the code uses it (probes
+                                   tests/oracle/be SC01, SC02; pool_const in
+                                   src/be-nd500/emit.c). */
+    uint32_t       after;       /* how many routines of the module (with a body, not
+                                   inside another routine) stand in the source in front
+                                   of the declaration that gives the data-element its
+                                   place; 0 for one declared in front of every routine.
+                                   `offset` does not depend on it. Only the ND-500 back
+                                   end reads it: PLANC-500 G has ONE data counter, so a
+                                   data-element declared behind a routine lies behind
+                                   the literals of that routine (probe tests/oracle/dcl
+                                   DL01; emit_unit in src/be-nd500/emit.c). */
+    uint32_t       align;       /* the multiple of bytes the data-element starts on (1, 2
+                                   or 4; 0: not known, a nameless constant or an import).
+                                   `offset` holds to it already; the ND-500 back end needs
+                                   the number where it lays a data-element out behind
+                                   literals (`after`). */
 };
 
 /* A string literal. The real compiler emits the text and, after it, a descriptor of three
@@ -134,7 +167,12 @@ typedef enum {
                        a value it is a BOOLEAN - "member IN set" (CP 9.2: BI TEST
                        set(Wn)). IRX_STORE of the constant 1 or 0 into it is "member
                        INSERT set" / "member REMOVE set" (CP 9.2: BI SET1, BI STZ);
-                       nothing else is stored into a bit. */
+                       nothing else is stored into a bit. value = 4: the members are
+                       values of an enumeration; 1: they are numbers. PLANC-500 G loads
+                       a constant member that is an enumeration value as a word and a
+                       number in the size the number has by itself (tests/oracle/be BE21
+                       line 43: W2 := 5B; SC03 lines 33 and 34: H1 := 442B, BY2 := 5B
+                       for the same set). Only the ND-500 back end reads it. */
     IRX_DESC,       /* a 12-byte array descriptor - the address for index 0, the lowest and
                        the highest index (CP 1.5). var = NULL: it lies in the frame, value
                        = its offset from the frame base - an array or BYTES parameter
@@ -351,6 +389,14 @@ struct ir_expr {
                                    while an INTEGER4 local is two, and nothing else in
                                    the expression tells the two apart: without this mark
                                    the ND-100 back end would have to guess */
+    uint8_t      holds_ptr;     /* On the place of an IRX_STORE (its b): the place has a
+                                   POINTER type, so what is stored is an address. Only
+                                   the ND-500 back end reads it, and only for a store
+                                   THROUGH a pointer (IND(pp), a VAR parameter, p.next):
+                                   such a store may change a data-element the routine
+                                   uses as a pointer, and a register that was taken to
+                                   hold that pointer must be forgotten (store_note in
+                                   src/be-nd500/regs.inc; probe tests/oracle/be PL01) */
     uint8_t      shape;         /* How the source wrote it, where PLANC-500 G makes other
                                    code for the same storage. Only the ND-500 back end
                                    reads it (src/be-nd500/regs.inc, "places that need a
