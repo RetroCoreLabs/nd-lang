@@ -1,10 +1,48 @@
 # libplanc: what a PLANC program compiled to C needs at run time - the storage of the
-# program, the ND-500's integer arithmetic, and the routines of the ND runtime library
-# and of the SINTRAN monitor that the compiler calls. Plain C99, no dependencies.
+# program, the ND-500's integer arithmetic, the routines of the ND runtime library the
+# compiler calls, and the SINTRAN monitor calls. Plain C99. One dependency: ndmonlib,
+# the library that carries out monitor calls (the submodule external/ndmonlib).
+
+# ndmonlib is built by its own CMakeLists.txt: the target is the static library `mon`.
+# Added as a subdirectory it leaves its tests out by itself (they are only built when it
+# is the top project) and it has no tools to build.
+#
+# It is built with ITS OWN flags, not ours. It asks for C11 and for -Wall -Wextra
+# -Wno-unused-parameter; our -Wpedantic -Werror would stop on warnings in sources that
+# are not ours to change (they are listed in docs/host/ndmonlib-review.md). A
+# subdirectory takes over the compile options of the directory that adds it, so they are
+# taken away for the moment it is added and put back for libplanc itself.
+if(NOT EXISTS "${CMAKE_SOURCE_DIR}/external/ndmonlib/CMakeLists.txt")
+  message(FATAL_ERROR
+    "The submodule external/ndmonlib is not there.\n"
+    "  Fix: git submodule update --init external/ndmonlib")
+endif()
+#
+# It also needs the compiler's extensions switched on (-std=gnu11, not -std=c11): its
+# sources use POSIX names (strcasecmp, fileno, ftruncate, off_t, clock_gettime, ...)
+# without asking the C library for them, and with strict C the headers do not declare
+# them. The root CMakeLists.txt switches extensions off for our own code; they are on
+# for the moment ndmonlib is added.
+get_directory_property(planc_own_options COMPILE_OPTIONS)
+set_directory_properties(PROPERTIES COMPILE_OPTIONS "")
+set(planc_own_extensions ${CMAKE_C_EXTENSIONS})
+set(CMAKE_C_EXTENSIONS ON)
+add_subdirectory(${CMAKE_SOURCE_DIR}/external/ndmonlib ${CMAKE_BINARY_DIR}/ndmonlib)
+set(CMAKE_C_EXTENSIONS ${planc_own_extensions})
+set_directory_properties(PROPERTIES COMPILE_OPTIONS "${planc_own_options}")
+
+# The objects of ndmonlib go INTO libplanc, so that a compiled PLANC program is linked
+# with one library (the host gate, tests/host/e2e_host.c, hands the C compiler exactly
+# that one file).
 add_library(planc STATIC
   planc_core.c
   planc_arith.c
   planc_io.c
   planc_lib.c
+  planc_mon_ndmon.c
+  $<TARGET_OBJECTS:mon>
 )
+add_dependencies(planc mon)
 target_include_directories(planc PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+# Only planc_mon_ndmon.c reads ndmonlib's headers (<ndmon/mon.h>).
+target_include_directories(planc PRIVATE ${CMAKE_SOURCE_DIR}/external/ndmonlib/include)

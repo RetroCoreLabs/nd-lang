@@ -5,6 +5,18 @@ add_executable(host_unit_tests test_runtime.c)
 target_link_libraries(host_unit_tests PRIVATE planc)
 add_test(NAME host_unit COMMAND host_unit_tests)
 
+# Unit tests of the monitor call binding (runtime/planc_mon_ndmon.c). A program of its
+# own, because it starts and stops the monitor library and leaves stopped calls with
+# longjmp; its ctest name starts with host_unit so that "-R host_unit" runs both. It
+# reads two headers of ndmonlib to count the handlers and to point the SINTRAN root at
+# a directory of the build tree.
+add_executable(host_mon_tests test_mon_binding.c)
+target_link_libraries(host_mon_tests PRIVATE planc)
+target_include_directories(host_mon_tests PRIVATE ${CMAKE_SOURCE_DIR}/external/ndmonlib/include)
+target_compile_definitions(host_mon_tests PRIVATE
+  MON_TEST_ROOT="${CMAKE_CURRENT_BINARY_DIR}/mon_test_root")
+add_test(NAME host_unit_mon COMMAND host_mon_tests)
+
 add_executable(e2e_host e2e_host.c)
 add_dependencies(e2e_host plancc planc)
 # Everything the test needs is passed in by the build: no environment variable, and no

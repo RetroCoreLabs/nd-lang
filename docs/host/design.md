@@ -95,17 +95,79 @@ machine code (HM 5), not the manual's wording.
 | `planc_demand`, `planc_new`, `planc_dispose` | `#DEMAND`, `#NEW`, `#DISPOSE` | `runtime/planc_lib.c` |
 | `planc_appd`, `planc_remv` | `#APPD`, `#REMV` | |
 | `planc_fata` | `#FATA` | prints `(HOST)` in place of the address (BUGS.md H2) |
-| `planc_mon_p` | `#MON_P` | calls 0B, 2B, 11B; any other number stops the program |
-| `planc_leave` | `CALL 37'0B,0B` | monitor call 0 |
+| `planc_mon_p` | `#MON_P` | `runtime/planc_mon_ndmon.c`: the real routine, then ndmonlib (section 5a) |
+| `planc_leave` | `CALL 37'0B,0B` | monitor call 0, made in ndmonlib |
 
-The library routines keep no frame on the PLANC stack (the real ones do).
+The library routines keep no frame on the PLANC stack (the real ones do), except `#MON_P`,
+whose frame holds what the monitor is handed addresses of.
+
+## 5a. Monitor calls
+
+`MONITOR_CALL` is two layers on the ND-500 and two layers here (`runtime/planc_mon_ndmon.c`):
+
+1. **`#MON_P`**, the library routine the compiler calls. It belongs to ND's Monitor Call
+   Package, not to the monitor. It is written out as it was read from its machine code: a table
+   says for each call number which operands are single values, texts or arrays; a text is copied
+   onto the stack, its blanks at the end cut and an apostrophe put behind; the monitor is called;
+   a result the monitor gave in register W1 is stored into a parameter. After a call that went
+   well W1 is 0 and K is clear; after an error K is set and W1 holds the code.
+2. **The monitor.** That is ndmonlib (`external/ndmonlib`, built into `libplanc.a`). The binding
+   fills in its call record as the ND-500 emulator does, with functions that read and write the
+   program's byte array a byte at a time.
+
+A call ndmonlib has only a stub for, a call that needs something a native program does not have
+(segments, an RT description, a command processor), and a call where ndmonlib's handler and
+`#MON_P` do not fit stop the program with a message that names the call by number and name.
+The list, call by call, is `docs/host/ndmonlib-review.md` section 4.
+
+**Start and stop.** `planc_start` starts the monitor library (`planc_mon_start`) before any code
+of the program runs; a monitor call before that, or after the stop, ends the program with a
+message. `planc_mon_stop` closes every file the program left open and deletes its scratch
+files. It is registered with `atexit`, so it runs at the end of the main program, at monitor
+call 0 and at the runtime's own stop. It does not run when the program is killed from outside
+or calls `abort`.
+
+**Where the settings come from.** Environment variables, read once at the start:
+
+| Variable | Meaning | Without it |
+|---|---|---|
+| `PLANC_SINTRAN_ROOT` | the host directory that holds one directory for each SINTRAN user | `.`, the current directory |
+| `PLANC_SINTRAN_USER` | the user whose directory a file name without `(USER)` means | `GUEST` |
+| `PLANC_COMMAND_LINE` | the text logical device 0 gives (the command the program was started with) | empty: the first byte read is a carriage return |
+| `PLANC_SCRATCH_FILE` | `1`: file number 100B is opened as a scratch file at the start | no file 100B |
+| `PLANC_MON_LOG` | `1` to `5`: ndmonlib's log on standard error (1 errors ... 5 everything) | no log |
+
+So with nothing set, the file `(USER)NAME:TYPE` is `./USER/NAME.TYPE` and `NAME:TYPE` is
+`./GUEST/NAME.TYPE`. Two things to know: ndmonlib makes the user's directory the first time a
+name is looked up, also when the file is not there; and a name that is not found in the user's
+directory is looked for in `./SYSTEM`, as SINTRAN looks on user SYSTEM. A program that makes
+no file call touches no directory.
+
+**Where this is not SINTRAN.**
+
+- On SINTRAN every terminal has the scratch file 100B open. Here it is off unless asked for,
+  because ndmonlib would make a directory `SCRATCH` in the root for every program that runs.
+  A program that uses file 100B without it gets error 132B (no file opened with this number).
+- The time of call 11B counts from the start of the program, not of the system.
+- The user, the root and the command line are settings of the host, not a log-in.
+- ndmonlib also reads three variables of its own, named after the emulator:
+  `ND500X_PIN_CLOCK` (a fixed clock), `ND500X_KEEP_SCRATCH`, `ND500X_TERMINAL_TYPE`.
+
+**The terminal.** Logical device 1 is standard output and standard input. Output goes through
+`planc_outbt` (section 6). On input a line feed is handed to the program as a carriage return,
+the line end key of an ND terminal. A program that reads when no byte is there waits in the C
+library's read - on the ND-500 the monitor makes it wait; seen from the program it is the same.
+When standard input has ended and the program still reads, it stops with a message. ndmonlib
+takes the byte 33B (escape) from the terminal as the break key and ends the program, unless
+the program switched that off with monitor call 71B. Input was not tried with a real program.
 
 ## 6. The terminal
 
 Device 1 is standard output. Bytes are written as the library sends them, with two changes
 (`planc_outbt`): a carriage return directly followed by a line feed is not written - the pair is
-the ND line end, the host's is the line feed - and the byte 0 is not written (HM 6). Any other
-device stops the program: there is no `OPEN`.
+the ND line end, the host's is the line feed - and the byte 0 is not written (HM 6). The OUTPUT
+routines of the library write to device 1 only; any other device stops the program there.
+Through a monitor call a program can open files and write to them (section 5a).
 
 ## 7. Modules
 

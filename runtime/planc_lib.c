@@ -7,22 +7,19 @@
  * (docs/host/measurements.md section 5, "HM 5"). "LIB name" names the real routine.
  */
 #include "planc_rt.h"
+#include "planc_mon_ndmon.h"
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <time.h>
-
-static time_t started;
-
-void planc_clock_start(void) { started = time(NULL); }
+/* planc_start (planc_core.c) calls this once, before any code of the program runs. It
+ * was the start of the runtime's own clock for monitor call 11B. The clock is ndmonlib's
+ * now, and this is where the monitor library is started: no monitor call can come
+ * before it. */
+void planc_clock_start(void) { planc_mon_start(); }
 
 /* Monitor call 0, ExitFromProgram: "Terminates the program. Returns to SINTRAN III"
- * (SINTRAN III Monitor Calls). The main program ends with it (CALL 37'0B,0B, CP 2.1). */
-void planc_leave(void)
-{
-    planc_terminal_flush();
-    exit(0);
-}
+ * (SINTRAN III Monitor Calls). The main program ends with it (CALL 37'0B,0B, CP 2.1).
+ * The call is made in ndmonlib (planc_mon_ndmon.c), which closes the files the program
+ * left open. */
+void planc_leave(void) { planc_mon_leave(); }
 
 /*
  * #DEMAND - NEW type: W1 bytes from the stack. LIB #DEMAND is entered with ENTD, so it
@@ -203,43 +200,10 @@ void planc_fata(uint32_t pb)
  * addresses from B.24B on (ND5 "ENTS").
  *
  * The real routine is in the SINTRAN III Monitor Call Package (ND-210913), not in
- * PLANC-LIB, and its code was not read. What each call does is taken from the manual
- * "SINTRAN III Monitor Calls":
- *      0B   ExitFromProgram   the program ends
- *      2B   OutByte           (device, byte): one byte to a device; both are words
- *      11B  GetBasicTime      (time): the time since the system started, in units of
- *                             1/50 second. The host counts from the start of the program.
- * Every other number stops the program with a message that names it: no call is ever
- * answered with a made-up result. BUGS.md H1 has 32B (OutMessage).
+ * PLANC-LIB. It is written out in planc_mon_ndmon.c as it was read from its machine
+ * code, and the monitor calls it makes are carried out by ndmonlib. The host runtime
+ * has no code of its own for any monitor call. A call ndmonlib cannot carry out stops
+ * the program with a message that names it: no call is ever answered with a made-up
+ * result.
  */
-void planc_mon_p(uint32_t pb)
-{
-    uint32_t r = planc_ld4(pb + 8u), n = planc_ld4(r + 16u);
-    uint32_t number = planc_ld4(planc_ld4(r + 20u));
-    char text[120];
-
-    switch (number) {
-    case 0:
-        planc_leave();
-        break;
-    case 2:
-        if (n != 3u)
-            break;
-        planc_outbt(planc_ld4(planc_ld4(r + 24u)), planc_ld4(planc_ld4(r + 28u)));
-        planc_k = 0;
-        return;
-    case 9:                             /* 11B */
-        if (n != 2u)
-            break;
-        planc_st4(planc_ld4(r + 24u), (uint32_t)(difftime(time(NULL), started) * 50.0));
-        planc_k = 0;
-        return;
-    default:
-        snprintf(text, sizeof text, "monitor call %loB is not in the host runtime",
-                 (unsigned long)number);
-        planc_stop(text);
-    }
-    snprintf(text, sizeof text, "monitor call %loB with %lu parameter(s): not what the "
-             "host runtime knows for this call", (unsigned long)number, (unsigned long)(n - 1u));
-    planc_stop(text);
-}
+void planc_mon_p(uint32_t pb) { planc_mon_call(pb); }

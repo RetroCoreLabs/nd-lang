@@ -110,7 +110,8 @@ program segment of the domain named.
   then monitor call 0. Two bytes it sends first were not worked out.
 
 Not read: `#UTRE`, the input routines as far as they are not needed (`INPUT` is refused by the
-front end), and `#MON_P`, whose library is not on this machine.
+front end). `#MON_P` (Monitor Call Package, `MON-CALL-LIB-A00`) was read on 2026-10-12 from
+the domain of probe BE29: `docs/host/ndmonlib-review.md` section 5.
 
 ### Where the real library differs from the manual (PLANC Reference Manual chapter 9)
 
@@ -142,5 +143,6 @@ front end), and `#MON_P`, whose library is not on this machine.
 - The flag K after a text store whose source and target have the same length (the manual gives
   K = 0 for "source empty" and K = 1 for "dest full" and not which comes first). The host takes
   K = 0.
-- Monitor call 32B, OutMessage: where the text ends (BUGS.md H1).
+- Monitor call 32B, OutMessage: whether real SINTRAN sends zero bytes inside the text to the
+  terminal (BUGS.md H1; what `#MON_P` hands over is measured).
 - What a real SINTRAN does at `IF K RET` in the main program and for a `NIL` record in `REMOVE`.

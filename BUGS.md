@@ -208,16 +208,28 @@ whether the entries after it are still read. `PLANC-LIB-F00` has no such entry.
 
 The gate is the ctest target `e2e_host`. Every program that is red is named here.
 
-### H1 - Monitor call 32B (OutMessage) is not in the host runtime (probe BE29)
+### H1 - Seven monitor calls are refused: ndmonlib's handler and `#MON_P` do not fit
 
-`MONITOR_CALL('OutMessage', msg)` with `BYTES : msg(0:9)` holding `HIJ` and seven zero bytes.
-Real: `ABCDEFFGHIJKLM       0`. Ours: `ABCDEFFG`, then
-`planc runtime: monitor call 32B is not in the host runtime`.
+Probe BE29 (calls 0, 2B, 11B, 32B) passes since monitor calls go through `#MON_P` as read from
+ND's library and ndmonlib (`runtime/planc_mon_ndmon.c`). For seven calls that ndmonlib has a
+handler for, the handler reads its parameters another way than `#MON_P` hands them over, so the
+result would be wrong: 22B OutUpTo8Bytes, 24B Out8Bytes, 122B ReserveResource, 162B OutString,
+214B GetUserName, 313B InBufferState, 327B FileSystemFunction (function 3). The host runtime
+stops the program with a message that says which. One of the two sides is wrong for each call;
+which one can only be settled on real SINTRAN. The cases are in
+`docs/host/ndmonlib-review.md` section 6.
 
-Not known: where the text ends - at the highest index, or at a byte 0. The real program shows
-`HIJ` only, but the oracle's log never shows a byte 0 (docs/host/measurements.md 6), so the
-output does not tell. The library with `#MON_P` (Monitor Call Package ND-210913) is not on this
-machine, so its code was not read. To settle: read `#MON_P` and trace the call under nd500x.
+Still not known for 32B: whether real SINTRAN sends the zero bytes of `BYTES : msg(0:9)`
+holding `HIJ` to the terminal. `#MON_P` hands over all ten bytes and an apostrophe; ndmonlib
+stops at the first zero byte; the terminal shows no difference.
+
+### H5 - The host gate takes about 8 minutes, it took about 70 seconds
+
+Every compiled probe is linked with `libplanc.a`, which now holds the 243 object files of
+ndmonlib (4.7 MB with the sanitizers of the usual build). One probe's compile and link went to
+about 4 seconds when the build tree lies on a Windows disk seen from WSL (1.6 seconds for the
+same link on a Linux disk). Measured 2026-10-12: `e2e_host` 512 seconds. Not looked into
+further.
 
 ### H2 - A failed ASSERT without a handler prints `(HOST)` in place of the address
 
