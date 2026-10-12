@@ -442,6 +442,14 @@ struct ir_expr {
                                    register as it remembers a plain local (tests/oracle100
                                    DR3, listing 532-534: "r.cc =: lr.cb ; lr.ca + lr.cb"
                                    is ... STA ,B -166 ; LDA ,B -167 ; ADD ,B -166) */
+    uint8_t      in_packed_rec; /* IRX_VAR, IRX_LOCAL, IRX_AT: the place is a component of a
+                                   RECORD PACKED that is read and written as whole bytes
+                                   (no bit width). PLANC-500 G reaches it through a
+                                   register: a read that converts loads the component
+                                   first and converts from the register (H1 := B.63B;
+                                   H WCONV H1,W4), a store goes BY2 := 1B; BY2 =: R.0B
+                                   (probes tests/oracle/be BE11, BE14, dcl PKR05). Only
+                                   the ND-500 back end reads it. */
     uint8_t      addr_slot;     /* IRX_LOCAL of 4 bytes: the slot holds an ADDRESS - the
                                    word of a record parameter, of a record in-value or of
                                    a STANDARD parameter. On the ND-500 that is 4 bytes

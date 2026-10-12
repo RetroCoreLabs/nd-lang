@@ -2196,24 +2196,28 @@ Built and measured in round ten, see D13 above and `docs/be-nd100/data-patterns.
 real object word for word. CHAT compiles now; its five places that differ are D42. What is
 left of this entry: the refused forms named in D13 above.
 
-### D39 - The end of a FOR behind a store through the pointer word of an array in a routine (open)
+### D39 - The end of a FOR behind a store through the pointer word of an array in a routine (closed)
 
-Measured, not built (probes LVT, LVU, on no list). "FOR i IN 0:n + 1 DO i =: q(0) ENDFOR"
-with `q` declared in the routine ends the body with `LDA ,B i ; SAX 0 ; STA ,X I ,B q`, and the
-step is `COPY SA DX ; COPY AD1 SX DA ; STA ,B i`: the real compiler takes X from A, A still
-holding i behind the store. Ours loads X (`LDX ,B i`) because a store through X forgets A
-(`regs_insn`, `keeps_a`). The probe LVV shows the same real compiler loading `n` again
-behind `STA ,X I ,B` in the middle of a routine ("n =: p(0) ; n + 1 =: r" is `LDA ,B n` twice),
-so A is not kept over such a store in the middle of a routine and is known at the step of
-a FOR; how the real compiler knows it there was not found. LVU is the same loop with module
-arrays and differs in the count word besides (ours takes one word more); whether the step
-of LVU is `COPY SA DX` was not read.
+Closed in round eleven. The real compiler never forgets the CONTROL VARIABLE OF A FOR over a
+store through X into an element of an array of the routine (`STA ,X I ,B q`), where any
+other variable is loaded again: the property of the variable for the whole module, found by
+the probes DQ1 to DQ14 (the loop around the store, an outer one, one that has ended, one
+LATER in the routine, one of another routine in front of or behind it). So the step of "FOR i
+IN 0:n DO i =: q(0) ENDFOR" is `COPY SA DX` (LVT), and behind the end of a FOR the control
+variable is loaded again (DQ13, DQ14). LVU, the same loop with module arrays, differed in the
+frame by one word for a second reason: "p(1) + (p(2) * q(3) + inc1(p(3))) + s" works the value
+with the call out FIRST and adds the element last. `ctl_var` and `loop_step`
+(`emit100_regs.inc`, `emit100_routines.inc`), `pair_wanted` (`emit100_pair.inc`);
+`docs/be-nd100/byte-rules.md` 6.6, 6.7. DQ1 to DQ14, LVT, LVU, LVV are probes of the gate. What
+was not measured is D43.
 
-### D40 - OUTPUT of a part of BYTES with a variable index (open, measured)
+### D40 - OUTPUT of a part of BYTES with a variable index (closed)
 
-The probe LA1 (the chat client's `putNum`, real object in `tests/nd100-golden`) uses
-`OUTPUT(1,'A1',lineb(k:k))`; ours refuses `OUTPUT of this kind of text (a part of an array,
-...)`. Not built; CHAT does not need it (`OUTPUT` of a text through a BYTES parameter is built).
+Closed in round eleven: `OUTPUT(1,'A1',lineb(k:k))` (probe LA1, the chat client's `putNum`) is made
+as the part of an array as an argument (`emit100_part.inc`) and written at X + 10B; the object
+and the program file are the real ones (`docs/be-nd100/byte-rules.md` 6.8). LA1 is a probe of
+the gate. Not measured: a part with two different bounds (`b(k:k + 1)`), and a part of a BYTES
+parameter as the text of OUTPUT.
 
 ### D41 - CASE on the ND-100: built for the measured kinds, refused for the rest
 
@@ -2225,30 +2229,46 @@ compiler asks for ELSE or all values, BE09), 32-bit selectors, values outside th
 enumeration data-element of the module (not measured). Before round ten the ND-100 back end
 wrote a chain of compares for a CASE: correct code, never the real bytes; no probe had one.
 
-### D42 - CHAT, the chat client: compiles, five places differ
+### D42 - CHAT, the chat client: five places differed (closed)
 
-Round ten (2026-10-12): `plancc --target 100` compiles CHAT (it stopped at line 3150 on the
-array declared in `putNum`), 25969 words against the real 25968 (octal 62561 and 62560). The
-differences, in the order of the object (`lst.py` of the work folder lays them side by side):
-1. after the first CASE (`showStatus`, source line 1250): ours has one more word of a list,
-   the address of the ENDCASE label (`Ll61`) as a third word of a list, where the real object
-   has two label words there (the ELSE group and the ENDCASE). The cause was not found.
-2. 44001: a call and a word element in a relation, `callResult >< ia(p)`: the real object is
-   `STA ,B w ; COPY SA DT ; LDX ,B p ; LDA I ,X ia ; SKP DA UEQ ST` (T takes the call's value
-   from A at once, the element goes to A); ours leaves the value in the word and loads T from
-   it behind the element (`LDT ,B w`). `CE1` and CHATMON have it for a BYTES element.
-3. 44025: `LDA ,B -171 ; ADD ,B -122` where the real object has `LDA ,B -171 ; RADD SX DA`:
-   the real compiler knows X holds the parameter at -122 behind two jumps and a loop (the
-   same rule, `radd sx da` in `emit100.c`, built in round ten for the places where X was
-   loaded by the lines just in front); ours does not. The cause was not found.
-4. 44241: ours writes `COPY SA DX ; AAX -1 ; STX ,B w` and the real object `COPY SA DX` and
-   then `LDX ,B` of a word (word 44243 is 054610). The cause was not found.
-5. the list words after the places above move by one.
-Everything else of the 25 968 words of the real object is the real object, the two CASE tables, the arrays and
-`putNum` among them (the side-by-side list shows five blocks; the word counts above are
-octal in the tool, decimal here). Held by
-`e2e_nd100` as `open_object_only` (it prints the first difference and FAILS when CHAT starts
-to match).
+Closed in round eleven. CHAT is the real PLANC-100 F object (25 968 words), and loaded with
+CHATARR and CHATLIB by the real BRF-LINKER it is the real `CHAT:PROG` (md5 5819a6d0..., 108 544
+bytes; the gate probe `CHAT+CHATARR+CHATLIB%...%norun`). The causes, each found by reading the
+real object in order (`docs/be-nd100/byte-rules.md` section 6):
+1. a jump to a label whose word was written in an EARLIER list uses that word while it is in
+   reach (the nine INCASE groups of `showStatus`; 6.1);
+2. a relation with the right side in A and an element on the left: `COPY SA DT` first, and
+   `LDA ,X I` keeps T (6.3);
+3. X holds an index behind a label that only the jump from the load reaches, with a loop and
+   another load of X in between (6.4);
+4. an index that waits in X is saved before the way into X of the next index is chosen (6.5);
+5. the list words that stood one place off behind the first place; and the calls of the
+   handler in the main program (62241 to 62432) chose their words by a rule of their own, where
+   the real compiler uses the rule of a call (6.2).
+Edges not measured: D43.
+
+### D43 - Round eleven: edges of the new rules that no probe has reached (open)
+
+Each rule below was built from one real object (`CHAT`) or the probes named; the edge is
+written in the head comment of its code as LIMIT. A probe on PLANC-100 F is the next step for
+each, then a line in `docs/be-nd100/byte-rules.md` section 6.
+1. P4b (a jump forward uses an earlier written word): the exact reach - 127 or 128 words, in
+   which count (the first, or the written addresses); the chat client has it at 126 written.
+   `pool_first`, `emit100_regs.inc`.
+2. The word of a far jump back (the call of a handler, K_BACK): the same edge, and what a
+   plain loop jump back that is too long does when a word for it was written earlier (it has a
+   word of its own as before: N100D 2343).
+3. `ctl_var` keeps A only over `STA ,X I ,B`; not measured: `STA ,X 6` (the arguments of a
+   call), STZ, STF, STD through X, a control variable of two words, an IMPORTed one. Also not
+   measured: whether T and X are known behind the end of a loop (only A is forgotten there).
+4. The step of a FOR is `COPY SA DX` whenever A holds the control variable (not only after a
+   store through X): only the store was measured.
+5. `pair_wanted` with a call inside the right operand: only + and * with a word element on
+   the left (LVU); `-`, `/`, MOD and the relations with a call on the right are as before.
+6. `OUTPUT` of a part with two different bounds, and of a part of a BYTES parameter: not
+   measured (D40).
+7. A relation with the right side in A and an element on the left: word elements whose index
+   does not need A; a BYTES element on the left was not measured.
 
 ### C12 and C10, round eleven (2026-10-12)
 

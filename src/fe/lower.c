@@ -958,10 +958,10 @@ static int fold_measured(const fe_node *n, int bounds_too)
          * (index_bound). PLANC-100 F does the same: "MAXINDEX(buf, 1) - 3 =: at" with
          * buf(0:255) is the constant 252, one LDA through a word (tests/oracle100 MX1,
          * the chat test program CHATTST; BUGS.md nd100 D37). */
-        if (bounds_too && n->sym && n->sym->std && n->sym->key &&
+        if (bounds_too && n->sym && n->sym->std &&
             (!strcmp(n->sym->key, "MININDEX") || !strcmp(n->sym->key, "MAXINDEX")))
             return 1;
-        if (!n->sym || !n->sym->std || !n->sym->key ||
+        if (!n->sym || !n->sym->std ||
             (strcmp(n->sym->key, "ABS") && strcmp(n->sym->key, "NOT") &&
              strcmp(n->sym->key, "AND") && strcmp(n->sym->key, "OR") &&
              strcmp(n->sym->key, "XOR") && strcmp(n->sym->key, "MOD") &&
@@ -2051,6 +2051,10 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
     if (lw->res->opt.data_layout != 100 &&
         (loc.addr || !loc.var || (loc.off == 0 && !loc.var->is_array)))
         e->shape = 1;
+    /* ir.h, in_packed_rec: a whole-byte component of a RECORD PACKED. */
+    if (lw->res->opt.data_layout != 100 && !fld->bit_width && n->kids[0]->type &&
+        n->kids[0]->type->packed)
+        e->in_packed_rec = 1;
     if (fld->bit_width)
         e = packed_bit_field(lw, fld, e, s.size);        /* src/fe/packed.inc */
     e->nonneg = s.nonneg;
@@ -2365,7 +2369,9 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
             a->mode = (pt->access & ACC_READ) ? IRA_READWRITE : IRA_WRITE;
             a->e = lower_place(lw, arg);
             if (a->e && (a->e->size != a->size ||
-                         (a->e->kind != IRX_VAR && a->e->kind != IRX_LOCAL))) {
+                         (a->e->kind != IRX_VAR && a->e->kind != IRX_LOCAL &&
+                          a->e->kind != IRX_ELEM &&
+                          a->e->kind != IRX_AT))) {
                 refuse(lw, arg, "a WRITE parameter that is not a plain data-element of the "
                                 "parameter's size");
                 return NULL;

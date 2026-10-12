@@ -264,6 +264,12 @@ typedef struct {
     const ir_var **lab_a;       /* per label: what A holds on every jump to it so far */
     int     *lab_n;             /* per label: the jumps to it so far; < 0: joined */
     size_t   caplabs;
+    /* the control variables of the FOR statements (emit100_regs.inc, ctl_var): the data-
+     * elements of the module that are one anywhere in the module, and the words of the
+     * frame of routine ctl_rt that are one in it. Built when first asked. */
+    char            *ctl_mod;           /* per data-element of the unit; NULL: not built */
+    char             ctl_frame[256];    /* per word of the frame, as regs_frame_word */
+    const ir_routine *ctl_rt;           /* the routine ctl_frame was built for */
 
     /* what X holds beside FREES (emit100_rec.inc, rec_x_holds): the address of a record
      * of the module or the value of a pointer. Never trusted as it stands: every use
@@ -2010,6 +2016,25 @@ static void statement(emitter *em, const ir_stmt *s)
             error_exit(em, s->handler);
             break;
         }
+        if (t->kind == IRX_SUB_ARR) {
+            /* RULE: a part of an array as the text of OUTPUT, "OUTPUT(1,'A1',lineb(k:k))",
+             * is made as the part of an array as an argument of a call (part_arg,
+             * emit100_part.inc) and written at X + 10B like any text: the highest index
+             * into D, the lowest into A, the word for index 0 into T, STF ,B t ; LDF ,B t ;
+             * STF ,X 12.
+             * WHY: the chat client's putNum, probe LA1 (tests/oracle100 LA1, real object
+             * and program file; BUGS.md nd100 D40): ... SAA 1 ; SWAP CLD SA DD ; LDT * ; STF
+             * ,X 7 ; LDA ,B k ; COPY SA DD ; LDA ,B k ; LDT * ; STF ,B t ; LDF ,B t ; STF ,X
+             * 12 ; JPL I (5UTBY ; JPL I (5ERET.
+             * LIMIT: what part_arg takes (one dimension, bounds without a store or a call);
+             * a bound that is no 16-bit value is refused there. Measured with BYTES. */
+            part_arg(em, t, X_PARAM + 4);
+            if (em->why)
+                return;
+            ref(em, "jpl i", library(em, "5UTBY"));
+            error_exit(em, s->handler);
+            break;
+        }
         if (t->kind == IRX_ADDR_STR) {
             const ir_string *str = &em->unit->strings[t->value];
             if (str->len == 0) {
@@ -2458,6 +2483,7 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
     free((void *)em.lab_a);
     free(em.lab_n);
     free(em.lab_x);
+    free(em.ctl_mod);
     free(texts);
     texts = NULL;
     ntexts = captexts = 0;

@@ -225,7 +225,22 @@ static int pair_wanted(const emitter *em, pair_op op, const ir_expr *a, const ir
     int ka, kb;
     if (a == NULL || b == NULL || a->size != 2 || b->size != 2)
         return 0;
-    if (rec_is_operand(em, a) || rec_is_operand(em, b) || pair_has_call(b))
+    if (rec_is_operand(em, a) || rec_is_operand(em, b))
+        return 0;
+    /* RULE: a call inside the RIGHT operand goes by the rule only for "element + value" and
+     * "element * value": the value is worked out first, with the call, and the element is the
+     * operand of ADD / MPY at the end (step 3 of the head comment).
+     * WHY: "p(1) + (p(2) * q(3) + inc1(p(3))) + s" is ... LDA ,X I p ; STA ,B w ; ... LBYT ;
+     * MPY ,B w ; STA ,B w ; ... JPL I (inc1 ; JPL I (5ERET ; ADD ,B w ; SAX 1 ; ADD I ,X p ;
+     * ADD ,B s: p(1) is NOT worked out first and kept waiting (tests/oracle100 LVU, real
+     * object and program file; BUGS.md nd100 D39) - ours kept it in a word of its own, one
+     * word more in the frame, and took the next word for the product.
+     * LIMIT: + and * with an element of a word array on the left, a value with the call
+     * inside on the right; every other operator and every call in the left operand, or in
+     * an element's index, goes the way it went before. Measured by the one expression. */
+    if (pair_has_call(b) &&
+        !((op == PO_ADD || op == PO_MUL) && pair_kind_of(em, a) == PK_ELEM &&
+          pair_kind_of(em, b) == PK_VALUE))
         return 0;
     /* RULE: a CALL as the whole left operand goes by the rule too: its value waits in A
      * while the right operand is described, and is saved in a word only in front of the

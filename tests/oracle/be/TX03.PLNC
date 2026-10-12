@@ -1,0 +1,44 @@
+MODULE tx03
+% value =: bytes (a fill) with a value outside 0 to 255, and the forms in between.
+INTEGER ARRAY : stack(0:400)
+BYTES : bs(0:3)
+INTEGER : i := 300, j := 65
+INTEGER ARRAY : ia(0:3)
+ROUTINE VOID,VOID : show
+  INTEGER : k
+  FOR k IN 0:3 DO
+    OUTPUT(1,'I6',bs(k))
+  ENDFOR
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+65 =: bs
+show
+300 =: bs
+show
+-1 =: bs
+show
+j =: bs
+show
+i =: bs
+show
+j + 1 =: bs
+show
+-5 =: bs
+show
+250 =: bs
+show
+200 =: bs
+show
+-200 =: bs
+show
+65535 =: bs
+show
+70000 =: bs
+show
+-129 =: bs
+show
+128 =: bs
+show
+ENDROUTINE
+ENDMODULE

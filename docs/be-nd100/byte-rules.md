@@ -533,3 +533,82 @@ goes into L,T from there (`long_bitop` in `emit100_long.inc`; LW1, LW2).
 
 The right operand, a BYTES element, is described first and A is saved in a word only in front
 of the `LBYT` (`emit100_pair.inc`; CE1; CHATMON at 6043).
+
+## 6. Round eleven: the five places of `CHAT`, and the control variable of a FOR
+
+The chat client (`CHAT`, 25 968 words) is the real PLANC-100 F object since round eleven
+(`BUGS.md` D42 closed), and loaded by the real BRF-LINKER from our objects it is the real
+`CHAT:PROG` (md5 5819a6d0..., 108 544 bytes). The five places of round ten were found by
+reading the real object in order (`tools/oracle/nd100-diff/lst.py`), and each one was a rule
+of the lists or of the register memory, not a rule of CHAT.
+
+### 6.1 A jump to a label whose word is already written uses that word (P4b)
+
+The nine `INCASE` groups of `showStatus` end with a jump to the end of the routine. The
+first five stand in front of a list that holds the word of that label, the other nine behind
+it. Ours made a new word at the next list for the nine; the real object has ONE word for all
+fourteen: the nine jump BACK to the word of the earlier list (real object at 5427, 5445, 5463:
+`JMP I -142`, `-160`, `-176` octal, all to 5265), the last one 126 words back. So a jump to a
+label that has not come yet uses a word written earlier while it is in reach (127 words in the
+first count, `pool_first`, P4b in `emit100_regs.inc`). Not measured at exactly 127 and 128.
+
+### 6.2 The call of the handler is a call of the list, not a jump back (K_BACK)
+
+Under `ON ROUTINEERROR` the word behind a call is `JPL handler`; when the handler is more than
+128 words back it goes through a word with the address of the handler. These words follow the
+rule of the words of a CALL (section 2.3): a call that reaches an older word of the same label
+uses it, and a word on a list is written only if an instruction in front of it needs it; the
+instruction is then moved to the newest word it can reach. Real object at 62241 to 62432 (the
+main program of CHAT): the three calls in front of the first list have their word in the SECOND
+list (124 words ahead), all the calls behind the first list have their word in the first
+(backwards, 76 words), and nothing is "the nearest". `pool_write` (kind K_BACK) and `pool_aim`.
+
+### 6.3 A relation with the right side in A, and the element on the left
+
+"`wantForRow(i) =: want` ... `IF rowShown(i) >< want`" is `STA ,B want ; COPY SA DT ; LDX ,B i
+; LDA ,X I rowShown ; SKP DA UEQ ST` (real object at 44001): the right side goes from A to T
+BEFORE the element is loaded, as it does for two plain places (section 1.4). T still holds
+`want` behind the element's load, so the next use of `want` is `COPY ST DA` (44006): `LDA ,X I`
+keeps T like `LDA`.
+
+### 6.4 X holds an index behind a label that only the jump from the load reaches
+
+"`LDA ,B a ; RADD SX DA`" at the ELSE label of an IF whose THEN part is a loop with another
+index (real object at 44025): the last load of X is in the loop, but the label is reached by one
+jump only, and at that jump X held `p`. The scan of `rec_scan` is run from the last load of X
+WITH THE INDEX ASKED FOR, not from the last load of X (`idx_x_holds`).
+
+### 6.5 An index that waits in X is saved before the way into X of the next index is chosen
+
+"`IF a(i - 1) >< b(i - 1)`" with two BYTES: `COPY SA DX ; AAX -1 ; STX ,B t ; LDX ,B i ; AAX -1 ;
+STX ,B u` (real object at 44237): the save of the first index (STX) comes first and it forgets
+A, so the second index is loaded with `LDX ,B i`, not `COPY SA DX` (`index_to_x`).
+
+### 6.6 The control variable of a FOR is never forgotten over a store through X (D39)
+
+Probes DQ1 to DQ14 (real objects and program files in `tests/nd100-golden`): a store of a
+variable into an element of an array of the routine is `LDA ,B v ; SAX 0 ; STA ,X I ,B q`.
+A reload of `v` behind it is written for an ordinary variable (DQ1: a parameter, DQ2: a local
+set before) and NOT for a variable that is the control variable of a FOR - the loop being the
+one around the statement (DQ6), an outer one (DQ7), one that has ended already (DQ8), one that
+comes LATER in the routine (DQ10), or one of another routine, in front of or behind it (DQ11,
+DQ12). The step of a loop whose last statement is such a store is `COPY SA DX ; COPY AD1 SX DA`
+(DQ3, LVT). A module array behaves as before (DQ9). Behind the end of a FOR the control
+variable is loaded again, A is not known to hold it (DQ13, DQ14). Why the real compiler does
+this is not known; that the loop may stand behind the use or in another routine says the
+variable carries the property for the whole module. `ctl_var` in `emit100_regs.inc`.
+
+### 6.7 `element + value` with a call in the value
+
+"`p(1) + (p(2) * q(3) + inc1(p(3))) + s`" (LVU): the value, with its call, is worked out first
+and `p(1)` is added last with `SAX 1 ; ADD I ,X p` - the rule of the head comment of
+`emit100_pair.inc` for + and * with the element on the left, now also with a call inside the
+value on the right (`pair_wanted`).
+Ours kept `p(1)` waiting in a word of its own: one word more in the frame, the next word taken
+for the product.
+
+### 6.8 OUTPUT of a part of a BYTES (D40)
+
+`OUTPUT(1,'A1',lineb(k:k))` (LA1, the chat client's `putNum`) hands the part over as the part of
+an array as an argument (`emit100_part.inc`): highest index into D, lowest into A, the word for
+index 0 into T, `STF ,B t ; LDF ,B t ; STF ,X 12`, then the call of 5UTBY.

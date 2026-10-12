@@ -268,6 +268,17 @@ static const char *const must[] = {
      * started: all three objects are the real ones and the program file is the real
      * CHAT:PROG (md5 5819a6d0..., 108544 bytes) */
     "CHAT+CHATARR+CHATLIB%XMP-100-1-B02,INTRF1B,VTMR,VTMDATA,VTMARR,MON-CALL-1B-A00%norun",
+    /* a part of a BYTES with a variable index as the text of OUTPUT, the chat client's
+     * putNum (LA1; BUGS.md nd100 D40, closed; emit100.c, IRS_OUTPUT_TEXT) */
+    "LA1",
+    /* BUGS.md nd100 D39, closed: what A holds over a store through X into an element of an
+     * array of the routine, and at the step and behind the end of a FOR - the control
+     * variable of any FOR of the module is never forgotten there (emit100_regs.inc,
+     * ctl_var; DQ1 to DQ14 are the probes that settled it; LVT, LVV the loop of the first
+     * report; LVU the same with module arrays and an element added last behind a call:
+     * emit100_pair.inc, pair_wanted) */
+    "DQ1", "DQ2", "DQ3", "DQ4", "DQ5", "DQ6", "DQ7", "DQ8", "DQ9", "DQ10", "DQ11", "DQ12",
+    "DQ13", "DQ14", "LVT", "LVU", "LVV",
     /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
      * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of
      * the NDInsight repository does it: the order is the one of CHATCC:MODE with the test

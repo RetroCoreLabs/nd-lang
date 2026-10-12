@@ -137,6 +137,73 @@ static void regs_reset(emitter *em)
  * over a skip. T is NOT kept over a store through X: that word could be the data-element
  * T is a copy of.
  */
+/*
+ * RULE (BUGS.md nd100 D39): a variable that is the CONTROL VARIABLE of a FOR statement
+ * anywhere in the module is never forgotten over a store through X into an element of an
+ * array: A still holds it behind "STA ,X I ,B q" (an array of the routine or a parameter),
+ * where any other variable is loaded again. The loop does not have to be the one the
+ * statement stands in, or be in front of it, or in the same routine.
+ * WHY (tests/oracle100 DQ1 to DQ12, real object and program file):
+ *   n =: q(0) ; n =: r              LDA n ; SAX 0 ; STA ,X I q ; LDA n ; STA r  (DQ1: a
+ *                                   parameter, reloaded; DQ2: a local set before, the same)
+ *   FOR i ... DO i =: q(0) ; i =: r ENDFOR   LDA i ; SAX 0 ; STA ,X I q ; STA r   (DQ6)
+ *   FOR j ... DO FOR i ... DO j =: q(0) ; j =: r ...        no reload of j (DQ7)
+ *   FOR i ... ENDFOR ; i =: q(0) ; i =: r                   no reload of i (DQ8)
+ *   i =: q(0) ; i =: r ; FOR i ... ENDFOR                   no reload, the loop comes later
+ *                                                           (DQ10)
+ *   gi =: q(0) ; gi =: r, and FOR gi in the routine before it (DQ11) or behind it (DQ12)
+ *   FOR i ... DO i =: q(0) ENDFOR ends with COPY SA DX, not LDX ,B i (DQ3: LVT, D39)
+ * Why the real compiler does this is not known; a control variable cannot be assigned in
+ * its loop, which would make it safe from a store through an address, but the loop being
+ * behind the store or in another routine says it is a property of the variable for the
+ * whole module (a first pass over the source), not of the loop.
+ * LIMIT: the stores "STA ,X I ,B" of one word; not measured: "STA ,X 6" (the arguments of
+ * a call, where A is forgotten for an ordinary variable: BE02 546-551), STZ, STF, STD,
+ * a control variable of two words, or one of an IMPORTed data-element.
+ */
+static int ctl_var(emitter *em, const ir_var *v)
+{
+    const ir_routine *r;
+    const ir_stmt    *s;
+    size_t            i;
+
+    if (v == NULL)
+        return 0;
+    if (em->ctl_mod == NULL) {
+        em->ctl_mod = (char *)calloc(em->unit->nvars + 1u, 1);
+        if (em->ctl_mod == NULL) {
+            fputs("plancbe100: out of memory\n", stderr);
+            abort();
+        }
+        for (i = 0; i < em->unit->nroutines; i++) {
+            r = &em->unit->routines[i];
+            for (s = r->body; s != NULL; s = s->next)
+                /* a one-word data-element of the module, as is_global (emit100.c, which
+                 * stands further down than this file) says */
+                if ((s->kind == IRS_LOOP_UP || s->kind == IRS_LOOP_DOWN) && s->e != NULL &&
+                    s->e->kind == IRX_VAR && s->e->size == 2 && s->e->var != NULL &&
+                    s->e->value == 0 && !s->e->var->is_record)
+                    em->ctl_mod[s->e->var - em->unit->vars] = 1;
+        }
+    }
+    if (v >= em->unit->vars && v < em->unit->vars + em->unit->nvars)
+        return em->ctl_mod[v - em->unit->vars];
+    if (v >= regs_frame_word && v < regs_frame_word + 256) {
+        if (em->ctl_rt != em->rt) {
+            memset(em->ctl_frame, 0, sizeof em->ctl_frame);
+            em->ctl_rt = em->rt;
+            if (em->rt != NULL)
+                for (s = em->rt->body; s != NULL; s = s->next)
+                    if ((s->kind == IRS_LOOP_UP || s->kind == IRS_LOOP_DOWN) && s->e != NULL &&
+                        s->e->kind == IRX_LOCAL && s->e->size == 2 && s->e->value % 2 == 0 &&
+                        s->e->value >= 0 && s->e->value / 2 < 256)
+                        em->ctl_frame[s->e->value / 2] = 1;
+        }
+        return em->ctl_frame[v - regs_frame_word];
+    }
+    return 0;
+}
+
 static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char *op)
 {
     /* A is NOT kept over a store through X ("sta ,x"): the real compiler loads again
@@ -205,6 +272,9 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
     for (i = 0; i < sizeof keeps_x / sizeof keeps_x[0]; i++)
         if (starts(op, keeps_x[i]))
             em->x_frees = x;
+    /* the control variable of a FOR stays in A over a store into an array element (D39) */
+    if (starts(op, "sta ,x i ,b ") && a != NULL && ctl_var(em, a))
+        em->a_var = a;
     /* Z (regs_z below) is kept over what keeps T, and over a load of T */
     for (i = 0; i < sizeof keeps_t / sizeof keeps_t[0]; i++)
         if (starts(op, keeps_t[i]))
@@ -545,6 +615,13 @@ static void regs_dead(emitter *em)
  *       front of the label (PJ120 666-674).
  *   P7  the end of the routine is measured like an instruction (pool_first, at its end;
  *       RL06 1023-1046).
+ *   P4b a jump forward to a label whose word was written in an earlier list uses that word
+ *       while it is in reach (the chat client, real object at 5427, 5445, 5463; round
+ *       eleven, byte-rules.md 6.1).
+ *   P3b the word of a far jump back, the call of a handler ("JPL handler"), follows P3: a
+ *       call that reaches an older word of the label needs none, the new word is written
+ *       only if an instruction in front of it needs it, and that instruction moves to the
+ *       newest word in reach (real object at 62241 to 62432; byte-rules.md 6.2).
  */
 
 /*
@@ -1027,8 +1104,8 @@ static void pool_first(emitter *em, long start)
             if (!p.defined[it->n]) {
                 /* P4a: a second jump to a label whose word is on the list and not yet
                  * written uses that word (the chat server, real object at 42634 and 42637:
-                 * "JMP I" and "JMP I" through ONE word). Not measured by a probe of its own
-                 * for a word that has been written already: that jump has a word of its own */
+                 * "JMP I" and "JMP I" through ONE word). For a word that has been written
+                 * already see P4b below. */
                 int pend = -1;
                 for (k = p.first; k < em->nentries; k++)
                     if (em->entries[k].kind == K_JUMP && em->entries[k].label == it->n)

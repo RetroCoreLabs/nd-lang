@@ -638,7 +638,7 @@ Measured with `plancc --target 100`, nd100-as, `aout2brf`, compared as loaded im
 | source | ours |
 |---|---|
 | `CHATCTST` | the real object word for word. Twelve BYTES of the main program, passed as arguments and filled with `'text' =: bytes`; the order in which the real compiler places them is the hash of the name (`docs/be-nd100/data-patterns.md` 2.15) |
-| `CHAT` (client) | compiles (it stopped at source line 3150 on `BYTES : scratch(0:3)` of `putNum` before); 25 969 words against the real 25 968; five places differ (`BUGS.md` nd100 D42). The two CASE statements of `showStatus` are tables like the real object's (`docs/be-nd100/case-patterns.md`), both of 256 words |
+| `CHAT` (client) | compiles (it stopped at source line 3150 on `BYTES : scratch(0:3)` of `putNum` before); 25 969 words against the real 25 968; five places differed (`BUGS.md` nd100 D42, closed in round eleven: section 11c). The two CASE statements of `showStatus` are tables like the real object's (`docs/be-nd100/case-patterns.md`), both of 256 words |
 | `CHATLIB` `CHATARR` `CHATKT` `CHATVT` `CHATSV` `CHATMON` `CHATTST` `CHATUI` `KEYPROB` | the real object (since round nine; section 11a has the older text); `CHATXMS` is a fragment |
 
 What was needed for `CHAT`, each measured on PLANC-100 F first: arrays and BYTES declared in a

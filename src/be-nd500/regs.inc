@@ -1439,6 +1439,8 @@ static int can_move(emitter *em, const value *v, const ir_expr *dst, int size)
             sbased = 1;
     } else
         sbased = v->based;
+    if (dst && dst->in_packed_rec && dst->size < 4)
+        return 0;                       /* a RECORD PACKED component is stored from a register */
     if (!dst)
         dbased = 1;
     else if (is_place(dst))
@@ -1941,7 +1943,8 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
                    (v.kind == V_MEM && v.leaf && holds_elem(&rm->ent[E_ZERO], v.leaf));
         int one = (v.kind == V_CONST && v.k == 1) ||
                   (v.kind == V_MEM && v.leaf && holds_elem(&rm->ent[E_ONE], v.leaf));
-        if (zero || one) {                                              /* c */
+        if ((zero || one) && !dst->in_packed_rec) {                    /* c; a narrow component of a
+                                                                 * RECORD PACKED takes a register (PKR05 line 45) */
             /* STZ and SET1 are written into ANY kind of place: GSTOR tests no operand
              * shape for them (080161A2-080161EA, 08016210-08016259). Into a place that
              * is no data-element the entry "keeps the source" (0801645D): after a
@@ -2960,6 +2963,19 @@ static void eval(emitter *em, const ir_expr *e, value *res)
         /* by sign: X WCONV source,Wn into a register of its own (CP 4.4, GEN13 lines 11,
          * 18 and 19: H WCONV h1,W3; BY HCONV BY2,H4; H WCONV H4,W1) */
         r = giveout(em);
+        if (a.kind == V_MEM && ((a.place && a.place->in_packed_rec) ||
+                                 (a.leaf && a.leaf->kind == IRX_LOCAL && a.size == 2 &&
+                                  (a.leaf->value & 1)))) {
+            /* a narrow component of a RECORD PACKED, or a halfword at an ODD place of the frame
+             * (probe BE11 line 39: H1 := B.63B; H WCONV H1,W4), is loaded first and converted from
+             * the register (ir.h, in_packed_rec; BE11: H1 := B.63B; H WCONV H1,W4): the
+             * register of the result is given out first, the load takes the next one */
+            int r0;
+            rm->busy[r] = 1;
+            r0 = load_value(em, &a, 0);
+            rm->busy[r] = 0;
+            take(em, &a, r0, a.size);
+        }
         src_text(em, &a, sa, sizeof sa);
         out(em, "        %s %sconv %s,r%d\n", ty(a.size), ty(size), sa, r - E_W1 + 1);
         consume(em, &a);
@@ -3280,8 +3296,13 @@ static int call_is_plain(const ir_expr *e)
                (a->e->a->kind == IRX_VAR || a->e->a->kind == IRX_LOCAL)) ||
               (a->e->kind == IRX_SUB_ARR && plain_expr(a->e->b) && plain_expr(a->e->c))))
             return 0;
+        /* a WRITE place that is a data-element, or an element or a component whose
+         * index or pointer needs no call (probe TX02) */
         if ((a->mode == IRA_WRITE || a->mode == IRA_READWRITE) &&
-            !(is_place(a->e) && a->e->size == a->size))
+            !((is_place(a->e) ||
+               ((a->e->kind == IRX_VAR || a->e->kind == IRX_ELEM || a->e->kind == IRX_AT) &&
+                plain_expr(a->e))) &&
+              a->e->size == a->size))
             return 0;
     }
     return 1;
@@ -3697,12 +3718,41 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
         rm->frees_up = up;              /* for the next call of the same value */
     }
     if (copy_back) {
-        if (!in_frame)
-            load_frees(em);
         for (i = 0; i < e->nargs; i++) {
             const ir_arg *a = &e->args[i];
             if (a->mode != IRA_WRITE && a->mode != IRA_READWRITE)
                 continue;
+            if (!is_place(a->e)) {
+                /* an element or a component: the slot is stored into it like any other
+                 * value that stands in memory behind R (probe TX02: W2 := 2B; R := B.10B;
+                 * W MOVE R.30B,ia(W2); and for a component W2 := R.30B; R := r1;
+                 * W2 =: R.4B). The slot is a place through the pointer word B.10B. */
+                ir_expr loc, slot, st;
+                memset(&loc, 0, sizeof loc);
+                loc.kind = IRX_LOCAL;
+                loc.size = 4;
+                loc.value = 8;
+                memset(&slot, 0, sizeof slot);
+                slot.size = a->size;
+                if (in_frame) {
+                    slot.kind = IRX_LOCAL;
+                    slot.value = (int32_t)a->offset;
+                } else {
+                    slot.kind = IRX_AT;
+                    slot.a = &loc;
+                    slot.shape = 1;     /* a place behind R, like a component */
+                    slot.value = (int32_t)a->offset;
+                }
+                memset(&st, 0, sizeof st);
+                st.kind = IRX_STORE;
+                st.size = a->size;
+                st.a = &slot;
+                st.b = a->e;
+                val_store(em, &st, NULL);
+                continue;
+            }
+            if (!in_frame)
+                load_frees(em);         /* (an element is stored after its index: above) */
             out(em, "        %s move %s.%lu,%s\n", ty((int)a->size), in_frame ? "b" : "r",
                 (unsigned long)a->offset, operand(a->e, dst, sizeof dst));
             write_note(em, a->e);
@@ -4472,7 +4522,7 @@ static int in_place_form(const ir_expr *e)
  *   listings need: TS01 "hhww" line 40 (the value goes to W2 right behind a fill that
  *   used W2, so W2's stamp was cleared; the reload behind W2 CLR goes to W3), TS03
  *   "known". Forgetting can never change what a program computes. A constant outside
- *   0 to 255 is not measured and stays the old code's (returns 0). The store into the
+ *   0 to 255 is cut as probe TX03 shows (step 1). The store into the
  *   BYTES forgets every entry that names storage inside it.
  */
 static int val_fill(emitter *em, const ir_expr *e)
@@ -4486,12 +4536,17 @@ static int val_fill(emitter *em, const ir_expr *e)
     char dsc[96], rn[16], skip[24];
     int r, d, i, taken = 0;
 
-    if (val->kind == IRX_CONST && (val->value < 0 || val->value > 255))
-        return 0;
     if (arr->kind != IRX_VAR && arr->kind != IRX_LOCAL)
         return 0;
     if (val->kind == IRX_CONST) {                                       /* 1 */
-        val_const(&bv, (long)val->value);
+        /* A constant outside the byte is cut to its low 8 bits at compile time (probe
+         * TX03: 300 is BY3 := 54B, 65535 is 377B, 70000 is 160B, -200 is 70B, -129 is
+         * 177B); a value from -128 to 255 is kept as it is (-1B and -5B, 250, 200, 128).
+         * -128 itself was not measured and is kept. */
+        long k = (long)val->value;
+        if (k < -128 || k > 255)
+            k &= 255;
+        val_const(&bv, k);
         bv.size = 1;
     } else if (is_place(val) && val->size == 1)
         val_leaf(&bv, val);

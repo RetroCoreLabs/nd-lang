@@ -1,0 +1,36 @@
+MODULE tx02
+% A WRITE parameter that is not a plain data-element: an array element, a component of a
+% record, an element behind a pointer, a local.
+INTEGER ARRAY : stack(0:400)
+TYPE rt = RECORD
+  INTEGER : f1, f2
+ENDRECORD
+rt : r1
+INTEGER ARRAY : ia(1:3)
+INTEGER : i := 2, d
+INTEGER POINTER : ip
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER WRITE) : rw(a, w)
+  a + 1 =: w
+ENDROUTINE
+ROUTINE VOID,VOID : loc
+  INTEGER : l
+  rw(5, l)
+  p(l)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+rw(10, ia(2))
+p(ia(2))
+rw(20, r1.f2)
+p(r1.f2)
+rw(30, ia(i + 1))
+p(ia(3))
+ADDR d =: ip
+rw(40, IND(ip))
+p(d)
+loc
+ENDROUTINE
+ENDMODULE

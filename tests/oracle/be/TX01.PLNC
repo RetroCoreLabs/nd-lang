@@ -1,0 +1,23 @@
+MODULE tx01
+% OUTPUT of a text that is BYTES in the frame: a local, a parameter, a part of each.
+INTEGER ARRAY : stack(0:400)
+BYTES : gs(0:9) := 'abcdefghij'
+INTEGER : n := 2
+ROUTINE VOID,VOID : loc
+  BYTES : ls(0:9)
+  'hello' =: ls
+  OUTPUT(1,'A10',ls)
+  OUTPUT(1,'A3',ls(1:3))
+  OUTPUT(1,'A3',ls(n:n+2))
+ENDROUTINE
+ROUTINE VOID,VOID (BYTES) : par(s)
+  OUTPUT(1,'A10',s)
+  OUTPUT(1,'A2',s(0:1))
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+loc
+par(gs)
+OUTPUT(1,'A4',gs(3:6))
+ENDROUTINE
+ENDMODULE

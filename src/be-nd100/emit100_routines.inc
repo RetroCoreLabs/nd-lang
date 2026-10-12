@@ -595,8 +595,20 @@ static void loop_step(emitter *em, const ir_stmt *s, int down)
     /* no load when X is known to hold the control variable: the last statement of the
      * loop used it as an index (emit100_idx.inc; "i * 3 =: garr(i)" then COPY AD1 SX DA ;
      * STA I i, tests/oracle100 EL1) */
-    if (!(place_var(em, s->e) != NULL && idx_x_holds(em, place_var(em, s->e))))
-        place_op(em, "ldx", s->e);
+    if (!(place_var(em, s->e) != NULL && idx_x_holds(em, place_var(em, s->e)))) {
+        /* RULE: X is made from A when A is known to hold the control variable, as for an
+         * index (index_to_x): "FOR i ... DO i =: q(0) ENDFOR" with q an array of the
+         * routine ends with STA ,X I ,B q ; COPY SA DX ; COPY AD1 SX DA (tests/oracle100
+         * DQ3, LVT; BUGS.md nd100 D39). A stays known there because the control variable
+         * survives a store through X (regs_insn, ctl_var).
+         * LIMIT: measured with A known after such a store; the other ways A can hold the
+         * variable at the step (a load as the last statement) go the same way here and
+         * were not measured: "LDA i" is not the last thing a body ends with in any probe. */
+        if (place_var(em, s->e) != NULL && em->a_var == place_var(em, s->e))
+            insn(em, "copy sa dx");
+        else
+            place_op(em, "ldx", s->e);
+    }
     if (down) {
         insn(em, "copy sx da");
         insn(em, "aaa -1");
@@ -615,6 +627,13 @@ static void loop_step(emitter *em, const ir_stmt *s, int down)
     }
     insn(em, "skp dx eql st");
     jump(em, s->label);
+    /* RULE: A is not known behind the end of a FOR, though the step left the control
+     * variable in it.
+     * WHY: "FOR i IN 0:n DO n =: r ENDFOR ; i =: r" is ... STA ,B i ; LDT ; SKP DX EQL
+     * ST ; JMP ; LDA ,B i ; STA ,B r - the control variable is loaded again (tests/
+     * oracle100 DQ13; DQ14 with "i + 1 =: r", the same; BUGS.md nd100 D39).
+     * LIMIT: A only; what T holds behind a loop was not measured. */
+    em->a_var = NULL;
 }
 
 /* RETURN in a routine that is not the main program: the out-value into A, "JPL I (5LEAV"

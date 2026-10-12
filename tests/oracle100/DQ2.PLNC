@@ -1,0 +1,19 @@
+MODULE dq2
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER) : f(n)
+  INTEGER ARRAY : q(0:1)
+  INTEGER : r
+  INTEGER : i
+  0 =: r
+  5 =: i
+  i =: q(0)
+  i =: r
+  r + q(0) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+f(3) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

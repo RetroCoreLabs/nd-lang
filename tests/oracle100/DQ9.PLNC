@@ -1,0 +1,22 @@
+MODULE dq9
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+INTEGER ARRAY : pm(0:1)
+ROUTINE VOID,INTEGER (INTEGER) : f(n)
+  INTEGER ARRAY : q(0:1)
+  INTEGER : r
+  INTEGER : i
+  INTEGER : j
+  0 =: r
+  FOR i IN 0:n DO
+    i =: pm(0)
+    i =: r
+  ENDFOR
+  r + q(0) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+f(3) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE
