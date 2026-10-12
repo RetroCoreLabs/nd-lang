@@ -1,0 +1,73 @@
+MODULE hn3
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, cnt, i
+INTEGER4 : a4, b4
+BYTES : bs(0:5)
+
+ROUTINE VOID, INTEGER (INTEGER) : mayfail(p)
+  IF p > 5 THEN p ERRETURN ENDIF
+  p + 1 RETURN
+ENDROUTINE
+
+ROUTINE VOID, VOID : errfirst
+  ON ROUTINEERROR DO
+    ERRCODE =: h
+  ENDON
+  mayfail(7) =: g
+ENDROUTINE
+ROUTINE VOID, VOID (INTEGER) : inside(p)
+  ON ROUTINEERROR DO
+    IF ERRCODE >< 7 THEN
+      OUTPUT(1,'A3','bad')
+    ENDIF
+    0 =: g
+  ENDON
+  mayfail(p) =: g
+ENDROUTINE
+ROUTINE VOID, VOID : empty
+  ON ROUTINEERROR DO
+  ENDON
+  mayfail(9) =: g
+ENDROUTINE
+ROUTINE VOID, VOID : under
+  ON ROUTINEERROR DO
+    cnt + 1 =: cnt
+  ENDON
+  OUTPUT(1,'I6',g)
+  OUTPUT(1,'A3','txt')
+  'abcdef' =: bs
+  a4 * b4 =: a4
+  a4 / b4 =: b4
+  OUTPUT(1,'I8',a4)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: cnt
+0 =: h
+errfirst
+OUTPUT(1,'I6',g)
+OUTPUT(1,'I6',h)
+inside(7)
+OUTPUT(1,'I6',g)
+inside(9)
+OUTPUT(1,'I6',g)
+empty
+OUTPUT(1,'I6',g)
+5 =: a4
+7 =: b4
+3 =: g
+under
+OUTPUT(1,'A6',bs)
+OUTPUT(1,'I6',cnt)
+1 =: i
+DO WHILE i < 4
+  ON ROUTINEERROR DO
+    cnt + 100 =: cnt
+  ENDON
+  mayfail(i + 4) =: g
+  i + 1 =: i
+ENDDO
+OUTPUT(1,'I6',cnt)
+OUTPUT(1,'I6',g)
+ENDROUTINE
+ENDMODULE

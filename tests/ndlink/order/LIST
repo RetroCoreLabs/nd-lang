@@ -111,5 +111,12 @@ N4A none N4A
 NUONE NUONE NP
 NUTWO NUTWO NZ
 NULAST NULAST NZ
+# round ten of the ND-500 back end: routines declared inside a routine (NR01, NR02); FOR
+# that ends with an add and a compare (FR05); the two probes where the real program does
+# not print what the manual gives - an enumeration IN REVERSE (FR04), a loop that changes
+# its own limit (FR06). The objects are tests/bytes/golden/NAME.NRF.
 NR01 planc NR01
 NR02 planc NR02
+FR05 planc FR05
+FR04 planc FR04
+FR06 planc FR06

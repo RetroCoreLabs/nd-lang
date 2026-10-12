@@ -16,6 +16,12 @@ in each routine.
   HN5  a handler more than 128 words in front of its call, and a handler longer than
        the reach of the jump round it
   HN6  measured only, not built: RETURN and ERRETURN inside a handler, ON OVERFLOW
+  HN7  measured, partly not built: a value that waits inside a handler (it takes the
+       words of the statement that was cut off), OUTPUT of a BOOLEAN and MOD of 32-bit
+       values under a handler, a WRITE parameter and a call in an argument under a
+       handler, the limit of a FOR in front of and behind an ON
+  HN8  a handler behind a statement that kept an index in a word, an array part behind
+       it, a second handler: which word each takes
   MC2  MONITOR_CALL with the operands the chat sources have: BYTES, 32-bit
        data-elements, locals, a parameter, a constant, an array element; with a handler
        in force (load it with the Monitor Call Package: ORACLE_LIBS=MON-CALL-1B-A00)
@@ -499,7 +505,6 @@ hist(9) =: g
 OUTPUT(1,'I6',g)
 hist(3) =: g
 OUTPUT(1,'I6',g)
-OUTPUT(1,'A8',hn(0:7))
 ENDROUTINE
 ENDMODULE
 """)

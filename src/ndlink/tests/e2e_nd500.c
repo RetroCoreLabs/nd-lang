@@ -244,6 +244,12 @@ static const program programs[] = {
      * array parameter and an error exit under a handler (NR02); emit.c, frame_plan and
      * nested_statement; regs.inc, val_call */
     P("be/NR01"), P("be/NR02"),
+    /* round ten: FOR that ends with an add and a compare - a control variable that is
+     * never negative, of an enumeration, a limit of another size (FR05; lower_for_range
+     * in src/fe/lower.c). FR04 (an enumeration IN REVERSE) and FR06 (a loop that changes
+     * its own limit) are not run here: the real program prints another result than the
+     * manual gives and ours follows the manual (tests/bytes/OPEN, BUGS.md C12 and C15) */
+    P("be/FR05"),
     { NULL, NULL, 0 }
 };
 

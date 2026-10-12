@@ -1,0 +1,50 @@
+MODULE sa1
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, lo, r
+BYTES : bs(0:15) := 'abcdefghijklmnop'
+BYTES : b1(1:6) := 'uvwxyz'
+INTEGER ARRAY : ia(0:9)
+ROUTINE VOID, INTEGER (BYTES) : len(s)
+  MAXINDEX(s,1) - MININDEX(s,1) + 1 RETURN
+ENDROUTINE
+ROUTINE VOID, INTEGER (BYTES) : lowest(s)
+  MININDEX(s,1) RETURN
+ENDROUTINE
+ROUTINE VOID, INTEGER (BYTES, BYTES) : both(s, t)
+  MAXINDEX(s,1) * 100 + MAXINDEX(t,1) RETURN
+ENDROUTINE
+ROUTINE VOID, INTEGER (INTEGER ARRAY) : suma(a)
+  a(MININDEX(a,1)) + MAXINDEX(a,1) RETURN
+ENDROUTINE
+ROUTINE VOID, INTEGER (BYTES, INTEGER) : inner(s, k)
+  len(s(0:k)) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+7 =: n
+2 =: lo
+40 =: ia(2)
+len(bs(0:10)) =: r
+OUTPUT(1,'I7',r)
+len(bs(0:n - 1)) =: r
+OUTPUT(1,'I7',r)
+len(bs(0:n)) =: r
+OUTPUT(1,'I7',r)
+len(bs(lo:n - 1)) =: r
+OUTPUT(1,'I7',r)
+lowest(bs(lo:n - 1)) =: r
+OUTPUT(1,'I7',r)
+len(bs(lo + 1:15)) =: r
+OUTPUT(1,'I7',r)
+len(bs(2:300)) =: r
+OUTPUT(1,'I7',r)
+both(bs(0:n - 1), bs(0:lo)) =: r
+OUTPUT(1,'I7',r)
+suma(ia(2:4)) =: r
+OUTPUT(1,'I7',r)
+inner(bs, 3) =: r
+OUTPUT(1,'I7',r)
+len(b1(1:n - 2)) =: r
+OUTPUT(1,'I7',r)
+ENDROUTINE
+ENDMODULE

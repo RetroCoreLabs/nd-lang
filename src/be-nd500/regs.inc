@@ -94,6 +94,13 @@
  *   operators on sets of more than one word, an array of records that is a parameter
  *   or behind a pointer, an array pointer stored into another, and the addresses
  *   addr_known does not name.
+ *   Since round ten also built (docs/be-nd500/byte-differences.md section 16): the
+ *   statements and the calls of a routine declared inside a routine (val_call, "a call
+ *   of a routine declared inside this one"; nested_statement in emit.c); ":=:" on a
+ *   place that needs a register (eval, IRX_CHANGE); the store that ends a round of a FOR
+ *   over a variable that is never negative, whose value is the whole register
+ *   (val_store, ir.h shape 4); the start value of a FOR from a narrower data-element
+ *   with sign (val_store). Everything else of the list above is still the old code's.
  */
 
 #define E_ZERO  0
@@ -1828,6 +1835,33 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
         packed_store(em, e, res);
         return;
     }
+    /*
+     * THE START VALUE OF A FOR FROM A NARROWER DATA-ELEMENT WITH SIGN IS ONE CONVERSION
+     * INTO THE VARIABLE
+     *
+     * Rule: in the store of a start value or list value of a FOR (ir.h, shape 1) a
+     *   data-element that is narrower than the variable and has a sign is converted
+     *   straight into the variable: H WCONV h1,i.
+     * Why: PLANC-500 G - GSTOR moves a narrower source straight into the place when its
+     *   type has a sign (080162B3-080162C2), which is the rule the constants of such a
+     *   store follow below; an ordinary store "h1 =: w" has a conversion node of its own
+     *   and goes through a register (tests/oracle/gen GEN13 line 11: H WCONV h1,W3;
+     *   W3 =: w).
+     * Evidence: tests/oracle/be FR05 line 27, "FOR i IN REVERSE 1:h1" (H WCONV h1,i;
+     *   W COMP2 i,1B) and line 29, "FOR i IN h1:n" (H WCONV h1,i; W COMP2 i,n).
+     * Limit: a variable that is a data-element, as measured. A narrower start value
+     *   that is never negative is loaded narrow and stored wide by the code below (the
+     *   form of a constant without sign there); that one is not measured.
+     */
+    if (!res && e->shape == 1 && leaf && e->a->kind == IRX_WIDEN && !e->a->a->nonneg &&
+        is_place(e->a->a) && e->a->a->shape == 0 && (int)e->a->a->size < size) {
+        val_leaf(&v, e->a->a);
+        operand(dst, dtext, sizeof dtext);
+        out(em, "        %s %sconv %s,%s\n", ty((int)e->a->a->size), ty(size),
+            src_text(em, &v, src, sizeof src), dtext);
+        store_note(em, dst);
+        return;
+    }
     eval_src(em, e->a, &v);             /* an address waits for its load: addr_load */
     /*
      * A WIDER DATA-ELEMENT STORED INTO A NARROWER PLACE IS A PART RESULT
@@ -2034,6 +2068,25 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
                 rm->ent[r].val = NULL;
             }
         }
+    } else if (leaf && res && e->shape == 4) {
+        /*
+         * THE VALUE OF THE STORE THAT ENDS A ROUND OF A FOR IS THE WHOLE REGISTER
+         *
+         * Rule: after "BYn =: variable" at the end of a round of a FOR over a variable
+         *   that is never negative (ir.h, shape 4 on IRX_STORE) the value of the store
+         *   is the register as the add left it, four bytes; the compare that follows is
+         *   made with it.
+         * Why: PLANC-500 G compares the register (BY1 := u1; W1 + 1B; BY1 =: u1;
+         *   H1 COMP 7B), and that is what makes a loop up to the highest value of the
+         *   type end: lower_for_range in src/fe/lower.c has the rule and the probes
+         *   (tests/oracle/be FR02 line 24, FR05).
+         * Limit: the register is a part result here and holds nothing after the
+         *   compare. PLANC-500 G's own memory says it holds the variable; what it then
+         *   does with that behind the loop was not measured, and ours reads the
+         *   variable again.
+         */
+        take(em, res, r, 4);
+        rm->zext[r] = 4;
     } else if (leaf) {
         remember(rm, r, dst);
         if (res) {

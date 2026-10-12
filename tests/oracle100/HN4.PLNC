@@ -1,0 +1,103 @@
+MODULE hn4
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, cnt, x
+
+ROUTINE VOID, INTEGER (INTEGER) : mayfail(p)
+  IF p > 5 THEN p ERRETURN ENDIF
+  p + 1 RETURN
+ENDROUTINE
+
+ROUTINE VOID, VOID (INTEGER WRITE) : wr(p)
+  77 =: p
+ENDROUTINE
+ROUTINE VOID, VOID (INTEGER) : keepa(p)
+  p =: g
+  ON ROUTINEERROR DO
+    cnt + 1 =: cnt
+  ENDON
+  g + 1 =: h
+ENDROUTINE
+ROUTINE VOID, VOID (INTEGER) : keept(p)
+  g / h =: x
+  ON ROUTINEERROR DO
+    cnt + 1 =: cnt
+  ENDON
+  x + h =: g
+ENDROUTINE
+ROUTINE VOID, VOID : keepz
+  0 =: g
+  ON ROUTINEERROR DO
+    cnt + 1 =: cnt
+  ENDON
+  g =: h
+ENDROUTINE
+ROUTINE VOID, VOID : keepx
+  wr(g)
+  ON ROUTINEERROR DO
+    cnt + 1 =: cnt
+  ENDON
+  mayfail(3) =: h
+ENDROUTINE
+ROUTINE VOID, VOID : entrya
+  ON ROUTINEERROR DO
+    ERRCODE + 1 =: h
+  ENDON
+  mayfail(7) =: g
+ENDROUTINE
+ROUTINE VOID, VOID : entryx
+  ON ROUTINEERROR DO
+    mayfail(2) =: h
+  ENDON
+  mayfail(7) =: g
+ENDROUTINE
+ROUTINE VOID, VOID (INTEGER) : behind(p)
+  ON ROUTINEERROR DO
+    cnt + 1 =: cnt
+  ENDON
+  mayfail(p) =: g
+  g + 1 =: h
+  mayfail(p) =: x
+  cnt + 2 =: cnt
+ENDROUTINE
+ROUTINE VOID, VOID : waits
+  INTEGER : la
+  (g + 1) - (h - 2) =: la
+  ON ROUTINEERROR DO
+    cnt + 1 =: cnt
+  ENDON
+  (g + 3) - (h - 4) =: x
+  mayfail(la) =: g
+  ON ROUTINEERROR DO
+    cnt + 2 =: cnt
+  ENDON
+  (g + 5) - (h - 6) =: x
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: cnt
+9 =: h
+keepa(4)
+OUTPUT(1,'I6',h)
+40 =: g
+8 =: h
+keept(1)
+OUTPUT(1,'I6',g)
+keepz
+OUTPUT(1,'I6',h)
+keepx
+OUTPUT(1,'I6',g)
+OUTPUT(1,'I6',h)
+entrya
+OUTPUT(1,'I6',h)
+entryx
+OUTPUT(1,'I6',h)
+behind(2)
+OUTPUT(1,'I6',h)
+behind(8)
+OUTPUT(1,'I6',h)
+OUTPUT(1,'I6',cnt)
+waits
+OUTPUT(1,'I6',x)
+OUTPUT(1,'I6',cnt)
+ENDROUTINE
+ENDMODULE

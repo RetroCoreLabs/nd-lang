@@ -125,9 +125,23 @@ fi
 # the order given, then the library; the program file and the output directory have the
 # name of the first. U_PATHS, U_NAMES and U_KINDS hold, per argument, every file of it (the
 # first too), separated by blanks. A path may not hold a blank or a "+".
-ALLNAMES=(); U_PATHS=(); U_NAMES=(); U_KINDS=()
+# LIBRARIES OF ONE PROGRAM. An argument may end with "%LIB1,LIB2": libraries loaded in
+# library mode for THIS program, in the order written, in front of those of ORACLE_LIBS
+# and of the runtime - what its build file loads (the chat client's CHATCC:MODE:
+# "CHAT.BRF+CHATARR.BRF+CHATLIB.BRF%XMP-100-1-B02,INTRF1B,VTMR,VTMDATA,VTMARR,MON-CALL-1B-A00").
+# A second field "%norun" builds this program and does not start it, as ORACLE_NO_RUN
+# does for all: "CHATSV.BRF+CHATLIB.BRF%XMP-100-1-B02,MON-CALL-1B-A00%norun". The
+# libraries must be on the pack. U_LIBS and U_NORUN hold them per argument.
+ALLNAMES=(); U_PATHS=(); U_NAMES=(); U_KINDS=(); U_LIBS=(); U_NORUN=()
 for s in "${SRCS[@]}"; do
     up=""; un=""; uk=""; first=1
+    plibs=""; pnorun=0
+    case "$s" in
+        *%*) opt="${s#*%}"; s="${s%%%*}"
+             plibs="${opt%%%*}"
+             case "$opt" in *%norun) pnorun=1 ;; esac ;;
+    esac
+    U_LIBS+=("${plibs//,/ }"); U_NORUN+=("$pnorun")
     for part in ${s//+/ }; do
         [ -f "$part" ] || die "no such file: $part"
         b="$(basename "$part")"
@@ -584,7 +598,7 @@ for n in "${NAMES[@]}"; do
         # ORACLE_LIBS: the libraries a program needs beside the runtime, in the order its
         # build file loads them, in front of the runtime (the chat system's CHATSV:MODE:
         # XMP-100-1-B02, MON-CALL-1B-A00, then PLANC-1BANK-F00). They must be on the pack.
-        for lib in $ORACLE_LIBS; do cmds+=("LOAD $lib"); done
+        for lib in ${U_LIBS[$i]} $ORACLE_LIBS; do cmds+=("LOAD $lib"); done
         cmds+=("LOAD $ND100_PLANC_LIB" "LIST-ENTRIES-UNDEFINED")
         # ORACLE_NO_LISTS=1 leaves out the two listings that only a reader wants: the map
         # of defined entries (it goes to the console, at the speed of a terminal) and the
@@ -625,10 +639,11 @@ for n in "${NAMES[@]}"; do
 
     # -- run. Everything between the echo of the command and the next "@" prompt is the
     #    program's own output.
-    if [ "${S_LOAD[$i]}" = "load: ok" ] && [ $LOST -eq 0 ] && [ "$ORACLE_NO_RUN" = "1" ]; then
+    if [ "${S_LOAD[$i]}" = "load: ok" ] && [ $LOST -eq 0 ] &&
+       { [ "$ORACLE_NO_RUN" = "1" ] || [ "${U_NORUN[$i]}" = "1" ]; }; then
         # a program that waits for a terminal or for another program (the chat client and
         # server) is built and not started
-        S_RUN[$i]="run: not started (ORACLE_NO_RUN)"
+        S_RUN[$i]="run: not started (ORACLE_NO_RUN or %norun)"
     elif [ "${S_LOAD[$i]}" = "load: ok" ] && [ $LOST -eq 0 ]; then
         r0=$(logsize)
         send "$n"

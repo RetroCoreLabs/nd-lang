@@ -1,0 +1,33 @@
+MODULE rm2
+INTEGER ARRAY : stack(0:300)
+INTEGER : st, g
+ROUTINE VOID, VOID (INTEGER WRITE) : wr(p)
+  g =: p
+ENDROUTINE
+ROUTINE VOID, VOID (BYTES, INTEGER) : show(s, v)
+  v + MAXINDEX(s,1) =: g
+ENDROUTINE
+ROUTINE VOID, VOID : chk
+  wr(st)
+  IF st >< 0 AND (st < 11 OR st > 16) THEN
+    show('abc', st)
+  ENDIF
+ENDROUTINE
+ROUTINE VOID, VOID : chk2
+  wr(st)
+  IF st = 0 OR (st > 11 AND st < 16) THEN
+    show('abcd', st)
+  ENDIF
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+20 =: g
+chk
+OUTPUT(1,'I7',g)
+13 =: g
+chk
+OUTPUT(1,'I7',g)
+chk2
+OUTPUT(1,'I7',g)
+ENDROUTINE
+ENDMODULE

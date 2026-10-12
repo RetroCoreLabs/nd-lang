@@ -570,7 +570,16 @@ look further, not to repair something known.
     no real object to compare with. **Round nine (2026-10-12)** built the record forms of
     the ND-500 back end (`docs/be-nd500/byte-differences.md` section 15); every chat
     program is as it was after round eight - the same objects match and the same written
-    differences stand at the same places (`bytes_nd500` holds them).
+    differences stand at the same places (`bytes_nd500` holds them). **Round ten
+    (2026-10-12)** built routines declared inside a routine and FOR without the loop
+    instruction (section 16 there); every chat program is again as it was. **One finding
+    of that round touches the chat programs and waits for the owner:** both real
+    compilers read the limit of a FOR that is a data-element at every round
+    (`W LOOPI i,n`), and ours does the same in every such loop of these programs; the
+    manual has the limit worked out once at the start of the loop (RM 7146, 7148). A
+    loop whose body changes its own limit so ends early (`BUGS.md` C15, probe
+    `tests/oracle/be/FR06`). To follow the manual there would take the real bytes away
+    from the loops with a call in their body.
 12. Same bytes: link information. **Done for the linker (2026-10-12).** The whole domain
     of the server from our whole chain is the real file. The client's domain differs from
     the real one in 46 439 bytes, and every one of them follows from the six instructions

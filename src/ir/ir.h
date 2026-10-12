@@ -480,6 +480,17 @@ struct ir_expr {
                                         (probe USE06 line 13); the same for the store of
                                         a CASE selector that was worked out into its word
                                         of the frame (probe CS01 line 71)
+                                     4  (ND-500 layout and the host) the store at the
+                                        end of a round of a FOR whose control variable
+                                        is one or two bytes and never negative: `a` is
+                                        "variable + 1" (or - 1) worked out in four
+                                        bytes, its low part goes into the variable, and
+                                        THE VALUE OF THE STORE IS `a` AS IT IS, four
+                                        bytes (the node has size 4) - not the part that
+                                        was stored. The compare that ends the round is
+                                        made with it (BY1 := u1; W1 + 1B; BY1 =: u1;
+                                        H1 COMP 7B - probes tests/oracle/be FR02 line
+                                        24, FR05; lower_for_range in src/fe/lower.c)
                                    IRX_LOCAL as the array of IRX_ELEM (ND-500 layout):
                                      1  the array is a component of a record that is a
                                         local: its address is taken into a word of the

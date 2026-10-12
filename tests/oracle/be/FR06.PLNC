@@ -1,0 +1,36 @@
+MODULE fr06
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, n, s
+INTEGER2 : h1
+INTEGER RANGE (0:255) : u1, u2
+ROUTINE VOID,VOID (INTEGER) : p(pv)
+  OUTPUT(1,'I8',pv)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  3 =: n
+  FOR i IN 1:n DO
+    s + 1 =: s
+    1 =: n
+  ENDFOR
+  p(s)
+  5 =: h1 ; 0 =: s
+  FOR i IN 1:h1 DO
+    s + 1 =: s
+    1 =: h1
+  ENDFOR
+  p(s)
+  4 =: u2 ; 0 =: s
+  FOR u1 IN 1:u2 DO
+    s + 1 =: s
+    1 =: u2
+  ENDFOR
+  p(s)
+  3 =: n ; 0 =: s
+  FOR i IN 1:n + 1 DO
+    s + 1 =: s
+    1 =: n
+  ENDFOR
+  p(s)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,36 @@
+MODULE mc2
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, a, b
+INTEGER4 : s4, n4
+BYTES : nm(0:63)
+INTEGER ARRAY : ia(0:3)
+ROUTINE VOID, VOID (INTEGER) : nothand(p)
+  INTEGER : x, y
+  INTEGER4 : l4
+  MONITOR_CALL(221B, nm, s4, n4)
+  MONITOR_CALL('ExecutionInfo', x, y, p, a)
+  MONITOR_CALL(11B, l4, x)
+  MONITOR_CALL(11B, ia(2), 300)
+ENDROUTINE
+ROUTINE VOID, VOID (INTEGER) : hand(p)
+  INTEGER : x
+  ON ROUTINEERROR DO
+    g + 1 =: g
+  ENDON
+  MONITOR_CALL(221B, nm, s4, n4)
+  MONITOR_CALL('TimeOut', a, b, x)
+  x + p =: g
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: g
+IF g = 12345 THEN
+  nothand(1)
+  hand(2)
+ENDIF
+65 =: a
+MONITOR_CALL(2B, 1, a)
+MONITOR_CALL(2B, 1, 66)
+OUTPUT(1,'I4',a)
+ENDROUTINE
+ENDMODULE

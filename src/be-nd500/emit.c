@@ -29,6 +29,8 @@
  *         works in register 1 and always loads; it runs between two fences (gen_statement,
  *         and fence() in regs.inc). The programs are correct; for these forms the bytes are
  *         not yet the real compiler's (BUGS.md C8, C9, C10).
+ *         (Since round ten a routine declared inside a routine is no longer the old
+ *         code's: nested_statement and frame_plan below, val_call in regs.inc.)
  *   What may be copied from the real compiler's register memory, and what may not
  *   (owner, 2026-10-12): it may be copied only where it leaves out work whose result is
  *   already there (a load of a value a register still holds). Where it changes what a
@@ -1946,9 +1948,12 @@ static void gen_output(emitter *em, const ir_stmt *s)
  *   a free word B.44B, which the limit of a later FOR then takes) is a temporary made for
  *   a value of its size, as temp_take in regs.inc has it.
  * Limit: a word of the list must start on a multiple of 4, and one with a word above it
- *   that is NOT in the list (a temporary of the set operators, the return address of a
- *   routine inside a routine, a local of such a routine) stays where the front end put
- *   it - correct, and not PLANC-500 G's frame (BUGS.md C9, C12). (Until round seven a
+ *   that is NOT in the list (a temporary of the set operators) stays where the front end
+ *   put it - correct, and not PLANC-500 G's frame (BUGS.md C9, C12). (Until round ten the
+ *   return address and the locals of a routine inside a routine were such words too: a
+ *   word of the list made in the routine around it could not be placed. Since then such
+ *   a routine is a region of its own - frame_plan, "THE TEMPORARIES OF A ROUTINE DECLARED
+ *   INSIDE A ROUTINE".) (Until round seven a
  *   narrow temporary took a whole word here. It has its true size at the frame counter
  *   now: temp_new, probes TS01 and TS02 - two selector bytes in a row at B.40B and
  *   B.41B.) Whether the byte of a CASE selector is ever used again was not read in the
@@ -2277,8 +2282,8 @@ static void gen_statement_old(emitter *em, const ir_stmt *s)
          * Limit: a handler body with a part result that waits over a call makes the
          *   code behind it start one word higher than PLANC-500 G's, which lets both
          *   use the same word (not measured whether its program goes wrong there).
-         *   For a routine inside a routine the old fence on both sides stays: where
-         *   PLANC-500 G puts its words was not measured (BUGS.md C12).
+         *   (A routine inside a routine does not come here since round ten: it has a
+         *   pool of temporaries of its own - nested_statement, frame_plan; probe NR01.)
          *
          * THE BODY OF A FOR OVER A LIST HAS NO FENCE AT ALL
          *
@@ -2509,8 +2514,9 @@ static void gen_statement_1(emitter *em, const ir_stmt *s)
      *   W1 (program 413B to 441B). Until round eight ours forgot everything here, stamps
      *   too, and started with W1.
      * Limit: only a handler (sub_kind 1). The body of a FOR over a list ends with every
-     *   entry and stamp cleared (GENFEND 08019D01), and a routine inside a routine is
-     *   not measured: both keep the fence. The start of the routine that ends at
+     *   entry and stamp cleared (GENFEND 08019D01) and keeps the fence. (A routine
+     *   inside a routine is written by nested_statement since round ten and does not
+     *   come here.) The start of the routine that ends at
      *   080140BD was not read. Keeping a stamp cannot change what a program computes;
      *   what is kept of the entries is only what the GO around the handler had too.
      */

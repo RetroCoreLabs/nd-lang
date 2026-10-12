@@ -35,7 +35,7 @@
  * it is 7 with the last counter at -165, the sixth word. What the real compiler keeps
  * the second word for was not found out (the limit of the loop, which is a constant
  * here, is a guess); it is taken and given back so that the count word is the real one.
- * LIMIT, each refused with its own message (BUGS.md nd100 D32): BYTES of the module with
+ * LIMIT, each refused with its own message (BUGS.md nd100 D34): BYTES of the module with
  * the lowest index 0 and a highest index up to 127 (the only shape measured; what the
  * real compiler writes for another lowest index, where the counter cannot start with
  * STZ, is not measured), a constant from -128 to 127, a BYTES parameter or one declared
@@ -54,13 +54,13 @@ static void fill_bytes(emitter *em, const ir_expr *e)
         dst->a->size != 1 || dst->a->value != 0 || dst->lo != 0 || dst->hi < 0 ||
         dst->hi > 127) {
         refuse(em, "a value stored into a whole BYTES that is not a BYTES of the module "
-                   "from index 0 to at most 127 (BUGS.md nd100 D32)");
+                   "from index 0 to at most 127 (BUGS.md nd100 D34)");
         return;
     }
     if (is_const(v, &c)) {
         if ((int16_t)c < -128 || (int16_t)c > 127) {
             refuse(em, "a constant that does not fit SAA stored into a whole BYTES "
-                       "(BUGS.md nd100 D32)");
+                       "(BUGS.md nd100 D34)");
             return;
         }
     } else if (!is_place(em, v)) {

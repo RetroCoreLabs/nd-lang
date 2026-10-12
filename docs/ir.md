@@ -179,6 +179,19 @@ the front end says for `data_layout` 500 (the ND-500 and the host) and not for 1
 The ND-100 text of every probe is the same with and without these (852 sources on one
 snapshot of the tree, section 15.8 there).
 
+**FOR, for the ND-500 layout** (round ten; `lower_for_range` in `src/fe/lower.c` has the
+rule and the probes, `docs/be-nd500/byte-differences.md` section 16.2). `IRS_LOOP_UP` /
+`IRS_LOOP_DOWN` are made only for a control variable with sign whose limit is a
+constant, a data-element of its own size or a word that was worked out. For a variable
+of an enumeration, one of one or two bytes that is never negative, and a limit that is a
+data-element of another size, the end of a round is ordinary statements: `IRX_INCR` or a
+store of "variable + 1", then `IRS_JUMP_IF` on a relation. One new mark, `shape` 4 on
+`IRX_STORE`: the value of that store is its source as it is, four bytes, not the part
+that was stored (the relation is made with it). A limit that is a data-element is read
+at every round by these forms only when the statements of the loop plainly cannot change
+it (`for_keeps`); the manual has the limit worked out once (RM 7146, 7148; `BUGS.md`
+C15). For the ND-100 layout the lowering is as before.
+
 **Parameter passing** (UG 6194-6205, RM 7953-7983): scalars by value; `WRITE` scalars by address
 (the callee stores through it on return); ARRAYs as a descriptor (origo, lower, upper per
 dimension); RECORDs by pointer; the in-value (`@`) is a value in the routine's own slot. A

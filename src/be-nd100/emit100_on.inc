@@ -32,7 +32,7 @@
  * intermediate form has no `handler` for (5IMU, 5IDV, 5IMOD) get the right word; where the
  * front end does say it, the two must agree or the unit is refused (error_exit).
  *
- * WHAT IS NOT BUILT, each refused with its own message (BUGS.md nd100 D27, D29, D30):
+ * WHAT IS NOT BUILT, each refused with its own message (BUGS.md nd100 D31, D32, D35):
  * a value that has to wait in a word of the stack element inside the body of a handler
  * (on_wait_check); ON OVERFLOW and ON ASSERTFALSE (the front end refuses them for the
  * ND-100); RETURN and ERRETURN inside a handler (the front end refuses them; measured:
@@ -74,7 +74,7 @@
  * life at (`at`), in the order of the text; a word of the frame that is on no list
  * counts as a local (it lies in front of the first listed one) or, behind a listed one,
  * has no place: its first use is refused. A list whose statements never come is refused
- * at the end of the routine (on_routine_end). Only words of 16 bits (D33). The count
+ * at the end of the routine (on_routine_end). Only words of 16 bits (D35). The count
  * word behind 5ENTR / 5INIT is the most words in use at one time (on_words), which is
  * what a compiler that counts as it goes ends with.
  */
@@ -83,7 +83,7 @@ static void on_take(emitter *em, const ir_hidden *h)
     int d;
     if (h->size != 2 || h->offset % 2u != 0) {
         refuse(em, "a word of the stack element the front end made that is not one word "
-                   "(BUGS.md nd100 D33)");
+                   "(BUGS.md nd100 D35)");
         return;
     }
     if (em->nhmap >= (int)(sizeof em->hmap / sizeof em->hmap[0])) {
@@ -167,13 +167,13 @@ static int on_words(const emitter *em)
  * working out. So the real compiler's code is wrong there and is not copied; what it
  * should be instead (words of the handler's own) is not built.
  * LIMIT: every value that waits goes through slot_get(), which asks here. The handlers
- * of the chat sources need none. BUGS.md nd100 D30.
+ * of the chat sources need none. BUGS.md nd100 D32.
  */
 static void on_wait_check(emitter *em)
 {
     if (em->on_depth)
         refuse(em, "a value that has to wait in a word of the stack element inside a "
-                   "handler (BUGS.md nd100 D30)");
+                   "handler (BUGS.md nd100 D32)");
 }
 
 /* ---- the word behind a call ------------------------------------------------------------ */

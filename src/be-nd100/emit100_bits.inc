@@ -33,7 +33,7 @@
  *     (x + 1) XOR (m - 1)  LDA I x ; AAA 1 ; STA ,B t ; LDA I m ; AAA -1 ; LDT ,B t ; REXO
  *                          ST DA                                            (WO1 1053-1061)
  *
- * WHAT IS NOT BUILT, refused with a message (BUGS.md nd100 D31): a BYTES element as the
+ * WHAT IS NOT BUILT, refused with a message (BUGS.md nd100 D33): a BYTES element as the
  * RIGHT operand ("x OR bs(i)" is LDA I x ; LDX I i ; LDT * ; LBYT ; ORA I x, WO2 657-663:
  * the left operand is loaded, lost in the LBYT and taken from memory after it - measured,
  * not built); XOR with a right operand that is an element or has to be worked out while
@@ -49,12 +49,12 @@ static void word_op(emitter *em, const ir_expr *e)
     int32_t        v;
 
     if (a == NULL || b == NULL || a->size != 2 || b->size != 2) {
-        refuse(em, "AND, OR or XOR between values that are not 16 bits (BUGS.md nd100 D31)");
+        refuse(em, "AND, OR or XOR between values that are not 16 bits (BUGS.md nd100 D33)");
         return;
     }
     if (has_store(a) || has_store(b) || mon_has_call(a) || mon_has_call(b)) {
         refuse(em, "a store or a call inside AND, OR or XOR (the order the real compiler "
-                   "works the operands out in is not measured: BUGS.md nd100 D31)");
+                   "works the operands out in is not measured: BUGS.md nd100 D33)");
         return;
     }
     if (e->kind == IRX_XOR) {
@@ -76,7 +76,7 @@ static void word_op(emitter *em, const ir_expr *e)
         } else {
             refuse(em, "XOR with this kind of right operand (an array element, or a value "
                        "that is worked out beside a constant or a data-element: BUGS.md "
-                       "nd100 D31)");
+                       "nd100 D33)");
             return;
         }
         insn(em, "rexo st da");
@@ -89,19 +89,19 @@ static void word_op(emitter *em, const ir_expr *e)
             op_simple(em, op, b);       /* a constant: a word of the list, always */
         } else if (byte_elem(b) != NULL || (b->kind == IRX_ELEM && !is_elem_operand(em, b))) {
             refuse(em, "AND or OR with a BYTES element, or an element whose index has to "
-                       "be worked out, as the right operand (BUGS.md nd100 D31)");
+                       "be worked out, as the right operand (BUGS.md nd100 D33)");
         } else if (is_elem_operand(em, b) && is_simple(em, a)) {
             eval(em, a);
             op_elem(em, op, b);         /* x AND ia(i) */
         } else if (is_elem_operand(em, b)) {
             refuse(em, "AND or OR between a value that is worked out and an array element "
-                       "(BUGS.md nd100 D31)");
+                       "(BUGS.md nd100 D33)");
         } else if (is_simple(em, a)) {
             eval(em, b);
             op_simple(em, op, a);       /* x AND (m + 1): the right side first */
         } else if (byte_elem(a) != NULL || a->kind == IRX_ELEM) {
             refuse(em, "AND or OR between an array element and a value that is worked out "
-                       "(BUGS.md nd100 D31)");
+                       "(BUGS.md nd100 D33)");
         } else
             through_temp(em, op, a, b, NULL);
     }

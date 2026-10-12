@@ -3395,6 +3395,68 @@ static void emit_jump_rel(lowerer *lw, ir_stmt_kind kind, const ir_expr *a, ir_c
     s->label = label;
 }
 
+/*
+ * CAN THE STATEMENTS OF A FOR CHANGE THE DATA-ELEMENT THAT IS ITS LIMIT?
+ *
+ * Rule: for_keeps(lw, body, d) is 1 only when it is plain from the statements that none
+ *   of them can store into the data-element d: nothing but IF, WHILE, operators, constants
+ *   and names of data-elements, and stores into plain data-elements that are not d, not
+ *   an equivalence of d and not reached through an address. A call, ++ and --, a store
+ *   into anything else, and every statement kind not named here give 0.
+ * Why: the manual has the limit of a range worked out ONCE: "The upper and lower bounds
+ *   of an implied range ... will be computed during loop initialization", and of the
+ *   data-elements of the list "modifying identifiers used in such an expression during
+ *   execution of the loop will have no effect on the control of the loop" (RM 7146,
+ *   7148). PLANC-500 G reads a limit that is a data-element again at every round. That
+ *   is the same result exactly when the loop cannot change it, and only then may the
+ *   forms of lower_for_range that read the limit at every round be used: leaving the
+ *   copy out is leaving out work whose result is already there.
+ * Limit: this guards the forms added in round ten. The loop instruction with a limit
+ *   that is a data-element of the variable's own size (W LOOPI i,n) has read its limit
+ *   at every round since before, in every probe and corpus program, as both real
+ *   compilers do - against the manual when the body changes n. That is BUGS.md C15,
+ *   measured with probe tests/oracle/be FR06, and the owner's decision.
+ */
+static const fe_sym *sym_root(const fe_sym *y)
+{
+    while (y && y->same_as)
+        y = y->same_as;
+    return y;
+}
+
+static int for_keeps(lowerer *lw, const fe_node *n, const fe_sym *d)
+{
+    uint32_t i;
+    if (!n)
+        return 1;
+    switch (n->kind) {
+    case N_INT: case N_BOOL: case N_CHAR: case N_NIL:
+        return 1;
+    case N_NAME:
+        return n->sym && (n->sym->kind == SY_VAR || n->sym->kind == SY_CONST ||
+                          n->sym->kind == SY_ENUMLIT);
+    case N_STORE: {
+        const fe_node *t = n->nkids > 1 ? n->kids[1] : NULL;
+        fsym *f;
+        if (!t || t->kind != N_NAME || !t->sym || t->sym->kind != SY_VAR ||
+            sym_root(t->sym) == sym_root(d))
+            return 0;
+        f = find_fsym(lw, t->sym);
+        if (f && f->kind == F_REF)      /* the name stands for storage behind an address */
+            return 0;
+        return for_keeps(lw, n->kids[0], d);
+    }
+    case N_BLOCK: case N_EXPR: case N_IF: case N_WHILE: case N_BINARY:
+        break;
+    default:
+        return 0;
+    }
+    for (i = 0; i < n->nkids; i++)
+        if (!for_keeps(lw, n->kids[i], d))
+            return 0;
+    return 1;
+}
+
 /* One range "lo : hi" of a FOR: the control variable runs from lo up to hi, or with
  * REVERSE from hi down to lo. `call_label` >= 0: the body is a local subroutine that is
  * called for every value (a FOR over a list, CP 6.5); otherwise the body is lowered here.
@@ -3408,6 +3470,10 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
     int32_t lo_c, hi_c;
     int both_const;
     ir_stmt *s;
+    int mode = 0;               /* FOR_LOOPI, or one of the forms without LOOPI below */
+    int wide = 0, cmp_size = 0; /* FOR_NONNEG: the sizes of its compare */
+    int lim_read = 0;           /* the limit is a data-element the loop cannot change */
+    enum { FOR_LOOPI = 0, FOR_ENUM, FOR_OTHER_SIZE, FOR_NONNEG };
 
     lo = lo_e ? lo_e : lower_expr(lw, lo_n);
     hi = hi_e ? hi_e : lower_expr(lw, hi_n);
@@ -3416,6 +3482,74 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
     both_const = lo->kind == IRX_CONST && hi->kind == IRX_CONST;
     lo_c = lo->value;
     hi_c = hi->value;
+    /*
+     * WHICH FOR ENDS WITH THE LOOP INSTRUCTION, AND WHICH WITH AN ADD AND A COMPARE
+     * (ND-500 layout and the host; the ND-100 layout is as before)
+     *
+     * Rule: X LOOPI / X LOOPD (IRS_LOOP_UP, IRS_LOOP_DOWN) is written only when the
+     *   control variable is an integer WITH sign and its limit is a constant, a
+     *   data-element of the variable's own size, or a word that was worked out. In
+     *   three other cases the end of a round is "add 1, store, compare, jump":
+     *   FOR_ENUM        the variable is of an enumeration: X INCR / X DECR on it, then a
+     *                   compare WITHOUT sign with the limit (W INCR d; W COMP2 d,6B;
+     *                   IF <<= GO).
+     *   FOR_OTHER_SIZE  the variable has a sign and the limit is a data-element of
+     *                   ANOTHER size: the limit is not copied, it is converted again at
+     *                   every compare, in the wider of the two sizes. A variable of four
+     *                   bytes is counted in place (W INCR i; H WCONV h1,W1; W COMP2 i,W1;
+     *                   IF <= GO); a narrower one is widened, added to and stored back
+     *                   (H WCONV h1,W1; W1 + 1B; H1 =: h1; BY HCONV b2,H2; H1 COMP H2).
+     *   FOR_NONNEG      the variable is one or two bytes and never negative (a range
+     *                   from 0, BYTE): it is loaded, 1 is added IN A WORD, the low part
+     *                   is stored back, and THE REGISTER AS IT IS - not the stored part -
+     *                   is compared with the limit, with sign, in the next size up:
+     *                   BY1 := u1; W1 + 1B; BY1 =: u1; H1 COMP 7B; IF <= GO. So a loop up
+     *                   to the highest value of the type ends (255 + 1 is 256 in the
+     *                   register, more than any limit) where a compare of the stored
+     *                   byte would go round for ever. The test in front of the first
+     *                   round compares the variable the same way (BY1 := u1; BY2 := u2;
+     *                   H1 COMP H2; IF > GO).
+     * Why: PLANC-500 G writes these forms; ours wrote the loop instruction for all, with
+     *   a converted copy of a limit of another size.
+     * Evidence: tests/oracle/be BE21 line 20 (enumeration); FR01 line 22 ("FOR i IN
+     *   n:h1"); FR02 lines 24 and 25 (a range (0:255)); FR05 - line 15 (0:65535): H1 :=
+     *   v1; W1 + 1B; H1 =: v1; W1 COMP 7B; line 16, a range (-100:100): BY LOOPI; line 18
+     *   "FOR u1 IN 2:u2"; line 19 the same in two bytes (W1 COMP W2); line 20 REVERSE
+     *   (W1 - 1B; H1 COMP 5B; IF >= GO); line 21 "FOR c IN green:c2"; lines 22 and 23
+     *   "FOR i IN 1:u2", "1:b2" (BY1 := u2 / BY WCONV b2,W1; W COMP2 i,W1); line 24
+     *   "FOR b1 IN 1:b2": BY LOOPI; line 25 "FOR h1 IN 1:b2"; line 26 "FOR b1 IN 1:n"
+     *   (BY WCONV b1,W1; W1 + 1B; BY1 =: b1; BY WCONV BY1,W2; W2 COMP n); line 28 "FOR
+     *   u1 IN 1:n + 1" (the limit is a word of the frame: H WCONV H1,W2; W2 COMP B.24B).
+     * WHERE PLANC-500 G'S OWN PROGRAM GOES WRONG (not copied, BUGS.md C12, probe
+     *   tests/oracle/be FR04): FOR over an enumeration IN REVERSE compares without sign
+     *   too (W DECR c; W TEST c; IF >>= GO), so a loop down to the FIRST value of the
+     *   type never ends - below it comes -1, which without sign is the largest number.
+     *   FR04 prints 3, 5 and 12 where the manual gives 3, 5 and 8 (RM 7180 on: the
+     *   variable takes each value of the range once): its third loop, "REVERSE
+     *   red:blue", only ends through the WHILE in its body. Ours compares WITH sign
+     *   when the limit is the first value or no constant (it may be the first value
+     *   when the program runs), so the loop ends where the manual says.
+     * Limit: FOR_OTHER_SIZE only for what was measured - a variable of four bytes with
+     *   any narrower data-element, or a limit that has a sign itself; every other mix
+     *   keeps the loop instruction with a converted copy, as before (correct, and not
+     *   measured). The host back end gets the same statements and so the same results.
+     */
+    if (lw->res->opt.data_layout != 100) {
+        const ir_expr *lim = reverse ? lo : hi;
+        const fe_node *lim_n = reverse ? lo_n : hi_n;
+        int lim_leaf = (lim->kind == IRX_VAR || lim->kind == IRX_LOCAL) && lim->shape == 0;
+        /* a limit that is a data-element may be read at every round only when the loop
+         * cannot change it (for_keeps has the manual lines); else it is copied first */
+        lim_read = lim_leaf && body && call_label < 0 && lim_n && lim_n->kind == N_NAME &&
+                   lim_n->sym && lim_n->sym->kind == SY_VAR && for_keeps(lw, body, lim_n->sym);
+        if (is_enum_node(n->kids[0]))
+            mode = FOR_ENUM;
+        else if (var->nonneg && var->size < 4)
+            mode = FOR_NONNEG;
+        else if (lim_read && lim->size != var->size &&
+                 (!lim->nonneg || (var->size == 4 && lim->size < 4)))
+            mode = FOR_OTHER_SIZE;
+    }
     /* The limit is worked out once. Both real compilers store the start value FIRST and
      * work the limit out after it. PLANC-500 G: tests/oracle/be FR01 line 21 and
      * gen/GEN18 line 13 (W MOVE n,i stands before W1 := n; W1 + 3B; W1 =: B.24B:S in the
@@ -3427,7 +3561,12 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
      * plain data-element makes no code here in either order: it is read at every round
      * (N100I 577 and 610: LDT I n both times). */
     start = reverse ? hi : lo;
-    if (fe_layout(lw->res->opt.data_layout)->for_start_first)
+    /* (a value of an enumeration is a constant of the variable's own size: W MOVE 2B,c
+     * for "FOR c IN REVERSE red:blue", tests/oracle/be FR04 line 13 - no BY WCONV, so
+     * the store is not marked as the start value of a FOR) */
+    if (fe_layout(lw->res->opt.data_layout)->for_start_first && mode == FOR_ENUM)
+        emit_store(lw, start, var, n);
+    else if (fe_layout(lw->res->opt.data_layout)->for_start_first)
         emit_for_value(lw, start, var, n);
     {
         /* A limit that is worked out into its word of the frame goes there THROUGH A
@@ -3437,7 +3576,34 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
          * 4651B; the same for an operation, probe FR01 line 21). Without the mark the
          * ND-500 back end wrote W MOVE element,B.64B:S and compared with the word. */
         ir_stmt **from = lw->tail;
-        limit = once(lw, reverse ? lo : hi, var->size, n);
+        ir_expr *lim = reverse ? lo : hi;
+        if (mode == FOR_OTHER_SIZE)
+            limit = lim;                /* read and converted at every compare */
+        else if (mode == FOR_NONNEG) {
+            /* the compare is in the next size up, or in the size of a wider limit; a
+             * limit that is a data-element is read at every compare, one that is worked
+             * out goes into a word of its own size (FR05 line 28: W1 =: B.24B) */
+            wide = var->size == 1 ? 2 : 4;
+            cmp_size = lim->kind != IRX_CONST && lim->size > wide ? lim->size : wide;
+            if (lim->kind == IRX_CONST || lim_read)
+                limit = lim;
+            else {
+                /* (once() keeps a data-element of the size asked for as it is: a copy
+                 * is wanted here, so the word is made by hand) */
+                ir_expr *word = new_local(lw, frame_alloc(lw, (uint32_t)cmp_size,
+                                                          (uint32_t)cmp_size), cmp_size);
+                ir_expr *st = new_expr(lw, IRX_STORE, cmp_size);
+                ir_stmt *made;
+                st->a = fit(lw, lim, cmp_size);
+                st->b = word;
+                made = emit(lw, IRS_EVAL, n);
+                made->e = st;
+                note_hidden(lw, IRH_FOR_LIMIT, (uint32_t)word->value, word->size, made);
+                limit = word;
+                from = lw->tail;        /* nothing more to mark or to note below */
+            }
+        } else
+            limit = once(lw, lim, var->size, n);
         if (*from && (*from)->kind == IRS_EVAL && (*from)->e &&
             (*from)->e->kind == IRX_STORE && lw->res->opt.data_layout != 100)
             (*from)->e->shape = 2;
@@ -3459,17 +3625,83 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
      * changed: PLANC-100 F warns about such a loop and its code was not measured. */
     if (both_const && lo_c > hi_c && lw->res->opt.data_layout != 100)
         emit_jump(lw, after, n);
-    else if (!both_const || lo_c > hi_c)
-        emit_jump_rel(lw, IRS_JUMP_IF, var, reverse ? IRC_LT : IRC_GT, limit, 0, after, n);
+    else if ((!both_const || lo_c > hi_c) && mode == FOR_NONNEG) {
+        /* the variable in the next size up, as a value with sign (see the head) */
+        ir_expr *a = new_expr(lw, IRX_WIDEN, wide), *b = fit(lw, copy_expr(lw, limit), cmp_size);
+        a->a = copy_expr(lw, var);
+        if (cmp_size > wide) {
+            ir_expr *w = new_expr(lw, IRX_WIDEN, cmp_size);
+            w->a = a;
+            a = w;
+        }
+        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_LT : IRC_GT, b, 0, after, n);
+    } else if ((!both_const || lo_c > hi_c) && mode == FOR_OTHER_SIZE) {
+        ir_expr *a = copy_expr(lw, var), *b = copy_expr(lw, limit);
+        unify(lw, &a, &b);
+        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_LT : IRC_GT, b, 0, after, n);
+    } else if (!both_const || lo_c > hi_c)
+        emit_jump_rel(lw, IRS_JUMP_IF, var, reverse ? IRC_LT : IRC_GT, limit,
+                      mode == FOR_ENUM, after, n);
     emit_label(lw, top, n);
     if (call_label >= 0)
         emit(lw, IRS_SUB_CALL, n)->label = call_label;
     else
         lower_block(lw, body);
-    s = emit(lw, reverse ? IRS_LOOP_DOWN : IRS_LOOP_UP, n);
-    s->e = copy_expr(lw, var);
-    s->e2 = copy_expr(lw, limit);
-    s->label = top;
+    if (mode == FOR_ENUM || (mode == FOR_OTHER_SIZE && var->size == 4)) {
+        /* counted in place, then compared: an enumeration without sign - but IN REVERSE
+         * with sign, where PLANC-500 G's compare without sign never ends (the head) */
+        ir_expr *step = new_expr(lw, reverse ? IRX_DECR : IRX_INCR, var->size);
+        ir_expr *a = copy_expr(lw, var), *b = copy_expr(lw, limit);
+        step->b = copy_expr(lw, var);
+        step->nonneg = var->nonneg;
+        emit(lw, IRS_EVAL, n)->e = step;
+        if (mode == FOR_OTHER_SIZE)
+            unify(lw, &a, &b);
+        /* (IN REVERSE down to a CONSTANT above the first value the compare without
+         * sign is right - the variable never goes below 0 before it fails - and it is
+         * PLANC-500 G's instruction: FR04 line 12, "REVERSE green:pink", W COMP2 c,1B;
+         * IF >>= GO) */
+        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE, b,
+                      mode == FOR_ENUM &&
+                      (!reverse || (limit->kind == IRX_CONST && limit->value > 0)),
+                      top, n);
+    } else if (mode == FOR_OTHER_SIZE) {
+        /* a narrow variable with a sign: widened, added to, stored back, and the
+         * variable is compared (the register holds it) */
+        ir_expr *sum = new_expr(lw, reverse ? IRX_SUB : IRX_ADD, 4);
+        ir_expr *a = copy_expr(lw, var), *b = copy_expr(lw, limit);
+        sum->a = fit(lw, copy_expr(lw, var), 4);
+        sum->b = new_const(lw, 1);
+        emit_store(lw, sum, var, n);
+        unify(lw, &a, &b);
+        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE, b, 0, top, n);
+    } else if (mode == FOR_NONNEG) {
+        /* ir.h, shape 4 on IRX_STORE: the value of the store is the sum as it stands
+         * in the register, four bytes, not the part that was stored */
+        ir_expr *sum = new_expr(lw, reverse ? IRX_SUB : IRX_ADD, 4);
+        ir_expr *st = new_expr(lw, IRX_STORE, 4), *a = st;
+        sum->a = fit(lw, copy_expr(lw, var), 4);
+        sum->b = new_const(lw, 1);
+        st->a = sum;
+        st->b = copy_expr(lw, var);
+        st->shape = 4;
+        if (wide < 4) {
+            a = new_expr(lw, IRX_NARROW, wide);
+            a->a = st;
+        }
+        if (cmp_size > wide) {
+            ir_expr *w = new_expr(lw, IRX_WIDEN, cmp_size);
+            w->a = a;
+            a = w;
+        }
+        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE,
+                      fit(lw, copy_expr(lw, limit), cmp_size), 0, top, n);
+    } else {
+        s = emit(lw, reverse ? IRS_LOOP_DOWN : IRS_LOOP_UP, n);
+        s->e = copy_expr(lw, var);
+        s->e2 = copy_expr(lw, limit);
+        s->label = top;
+    }
     emit_label(lw, after, n);
 }
 
@@ -4427,9 +4659,9 @@ static void lower_statement(lowerer *lw, const fe_node *n)
          * is "LDA ,B -173" (tests/oracle100 HN1, listing 505-512; HN4 "waits": two
          * handlers at -171 and -170). Only the ROUTINEERROR handler is built for the
          * ND-100: how PLANC-100 F gets into an ON OVERFLOW handler (it does run: probe
-         * HN6 prints 1001) is not measured, nor ON ASSERTFALSE (BUGS.md nd100 D29). */
+         * HN6 prints 1001) is not measured, nor ON ASSERTFALSE (BUGS.md nd100 D31). */
         if (lw->res->opt.data_layout == 100 && cond != NF_ON_ROUTINEERROR) {
-            refuse(lw, n, "ON OVERFLOW or ON ASSERTFALSE for the ND-100 (BUGS.md nd100 D29)");
+            refuse(lw, n, "ON OVERFLOW or ON ASSERTFALSE for the ND-100 (BUGS.md nd100 D31)");
             return;
         }
         slot = frame_alloc(lw, on_word, on_word);

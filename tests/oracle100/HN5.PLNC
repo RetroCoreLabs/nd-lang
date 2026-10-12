@@ -1,0 +1,138 @@
+MODULE hn5
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, cnt
+
+ROUTINE VOID, INTEGER (INTEGER) : mayfail(p)
+  IF p > 5 THEN p ERRETURN ENDIF
+  p + 1 RETURN
+ENDROUTINE
+
+ROUTINE VOID, VOID : far
+  ON ROUTINEERROR DO
+    cnt + 1 =: cnt
+  ENDON
+  g + 200 =: h
+  h + 300 =: g
+  g + 201 =: h
+  h + 301 =: g
+  g + 202 =: h
+  h + 302 =: g
+  g + 203 =: h
+  h + 303 =: g
+  g + 204 =: h
+  h + 304 =: g
+  g + 205 =: h
+  h + 305 =: g
+  g + 206 =: h
+  h + 306 =: g
+  g + 207 =: h
+  h + 307 =: g
+  g + 208 =: h
+  h + 308 =: g
+  g + 209 =: h
+  h + 309 =: g
+  g + 210 =: h
+  h + 310 =: g
+  g + 211 =: h
+  h + 311 =: g
+  g + 212 =: h
+  h + 312 =: g
+  g + 213 =: h
+  h + 313 =: g
+  g + 214 =: h
+  h + 314 =: g
+  g + 215 =: h
+  h + 315 =: g
+  g + 216 =: h
+  h + 316 =: g
+  g + 217 =: h
+  h + 317 =: g
+  g + 218 =: h
+  h + 318 =: g
+  g + 219 =: h
+  h + 319 =: g
+  g + 220 =: h
+  h + 320 =: g
+  g + 221 =: h
+  h + 321 =: g
+  g + 222 =: h
+  h + 322 =: g
+  g + 223 =: h
+  h + 323 =: g
+  g + 224 =: h
+  h + 324 =: g
+  g + 225 =: h
+  h + 325 =: g
+  mayfail(9) =: g
+  mayfail(8) =: g
+ENDROUTINE
+ROUTINE VOID, VOID : longh
+  ON ROUTINEERROR DO
+  g + 200 =: h
+  h + 300 =: g
+  g + 201 =: h
+  h + 301 =: g
+  g + 202 =: h
+  h + 302 =: g
+  g + 203 =: h
+  h + 303 =: g
+  g + 204 =: h
+  h + 304 =: g
+  g + 205 =: h
+  h + 305 =: g
+  g + 206 =: h
+  h + 306 =: g
+  g + 207 =: h
+  h + 307 =: g
+  g + 208 =: h
+  h + 308 =: g
+  g + 209 =: h
+  h + 309 =: g
+  g + 210 =: h
+  h + 310 =: g
+  g + 211 =: h
+  h + 311 =: g
+  g + 212 =: h
+  h + 312 =: g
+  g + 213 =: h
+  h + 313 =: g
+  g + 214 =: h
+  h + 314 =: g
+  g + 215 =: h
+  h + 315 =: g
+  g + 216 =: h
+  h + 316 =: g
+  g + 217 =: h
+  h + 317 =: g
+  g + 218 =: h
+  h + 318 =: g
+  g + 219 =: h
+  h + 319 =: g
+  g + 220 =: h
+  h + 320 =: g
+  g + 221 =: h
+  h + 321 =: g
+  g + 222 =: h
+  h + 322 =: g
+  g + 223 =: h
+  h + 323 =: g
+  g + 224 =: h
+  h + 324 =: g
+  g + 225 =: h
+  h + 325 =: g
+    cnt + 10 =: cnt
+  ENDON
+  mayfail(9) =: g
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: cnt
+1 =: g
+far
+OUTPUT(1,'I6',cnt)
+OUTPUT(1,'I6',g)
+longh
+OUTPUT(1,'I6',cnt)
+OUTPUT(1,'I6',g)
+ENDROUTINE
+ENDMODULE

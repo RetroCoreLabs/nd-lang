@@ -1867,3 +1867,150 @@ all 852 (444 give a text, 408 are refused with the same message). The host C tex
 `USE01`, `GEN22` - the programs with a record inside a record or a constant index into an
 array of records: the same storage reached by the other form, which `e2e_host` holds
 against what the real programs print.
+
+## 16. Round ten: routines inside a routine, FOR without the loop instruction, and a limit the manual has worked out once
+
+2026-10-12. New probes (listings in `tests/bytes/golden`): `be/NR01` (routines declared
+inside a routine: their temporaries, values that are worked out as their parameters, a
+FOR inside one), `be/NR02` (a WRITE parameter, an array parameter, an error exit under a
+handler), `be/FR05` (FOR over a control variable that is never negative, of an
+enumeration, with a limit of another size - sixteen loops), `be/FR04` (an enumeration IN
+REVERSE: a written difference), `be/FR06` (a loop that changes its own limit: a written
+difference and an open decision). Everything below is built unless it says "not built".
+
+**After round ten: 235 probes, 201 match byte for byte, 34 are open** (193 of 230 at the
+start), 16 of the open ones written differences held to their exact places. Of the
+round's six tasks the first was done in part (nested routines, FOR without `LOOPI`); 16.6
+says what was not.
+
+| Step | Where | Probes matching after it |
+|---|---|---|
+| start of round ten | | 193 of 230 |
+| two constant indexes of a two-dimensional array are one constant | `src/fe/lower.c`, `element` | (`BE10` waits for the next step) |
+| `:=:` on a place that needs a register | `regs.inc`, `eval` `IRX_CHANGE` | 194 (`BE10`) |
+| a routine declared inside a routine: its code in front of the entry of the routine around it, written by the register memory; its calls; no second `CLRK; JUMPG` behind a closing RETURN | `emit.c` (`nested_statement`, `emit_unit`), `regs.inc` (`val_call`) | 196 (`GEN07`, `BE15`), and the new `NR02` |
+| such a routine has a pool of temporaries of its own, right behind its locals | `emit.c` (`frame_plan`, `frame_rewrite_text`) | 198 of 232 (`NR01`) |
+| FOR that ends with an add and a compare; the start value from a narrower data-element with sign | `src/fe/lower.c` (`lower_for_range`, `for_keeps`), `src/ir/ir.h` (shape 4 on `IRX_STORE`), `regs.inc` (`val_store`) | 201 of 235 (`FR01`, `FR02`, the new `FR05`); `BE21` has only set operators left; `FR04` and `FR06` are written |
+
+### 16.1 A routine declared inside a routine (`GEN07`, `BE15`, `NR01`, `NR02`; the routines of PLANC-500 G that write it were NOT read)
+
+In the order of the object:
+
+1. **The code lies in front of the entry instruction of the routine around it**, in the
+   order declared, with no jump around it: `ENTD; L =: B.slot` ... of each, then the
+   `ENTS` (or `INIT`) the callers of the outer routine go to (`GEN07`: 0B, 20B, `ENTS` at
+   33B). A statement can never stand in front of such a routine: PLANC-500 G answers
+   `ILLEGAL SYNTAX "ROUTINE"` to a routine declared behind a statement (a throw-away
+   probe of this round; **our front end takes that source - not looked at further**).
+2. **Its statements are written like any others**, with the register memory starting
+   empty: `q + x =: y; y + p RETURN` is `W1 := B.44B; W1 + B.34B; W1 =: B.54B;
+   W1 + B.24B; CLRK; JUMPG B.40B`. "value RETURN" loads W1; an ENDROUTINE right behind a
+   RETURN writes nothing.
+3. **A call**: each parameter straight into its word of this frame with the instruction a
+   store of it would be (`W SET1 B.74B`, `W MOVE 12B,B.74B`, `W1 =: B.44B` for a value
+   that was worked out, `W MOVE B.24B,B.44B`), no `R := B.10B`; `CALL entry,0B`;
+   `IF K RET`, or inside such a routine `IF -K GO over; JUMPG B.slot`. A WRITE parameter
+   is copied back with `W MOVE B.x,place`, an array parameter is `BY BMOVE descriptor,
+   B.x,14B` (`NR02`). A call of an ordinary routine from inside (`NR01` "na") is the
+   ordinary call.
+4. **The temporaries.** Each such routine has a pool of its own, at the frame counter as
+   it stands behind the routine's own locals - in front of the return address of the next
+   routine declared. A free temporary of one routine is not used by the next or by the
+   body: `NR01` "tmp" has the part results at B.54B (na), B.100B (nb) and B.104B (body,
+   twice). The front end's frame has no room there, so the back end moves every word the
+   front end placed behind such a pool up by its size (`frame_plan`; the words of the
+   list of such a routine - the limit of a FOR in "acc" - come from its pool).
+
+### 16.2 FOR that ends with an add and a compare (`FR01`, `FR02`, `BE21`, `FR05`)
+
+`X LOOPI` / `X LOOPD` is written only for a control variable WITH sign whose limit is a
+constant, a data-element of the variable's own size, or a word that was worked out
+(`FR05` lines 16 and 24: a range (-100:100), `FOR b1 IN 1:b2`). The other forms:
+
+| Control variable, limit | End of a round | Probe |
+|---|---|---|
+| an enumeration | `W INCR d; W COMP2 d,6B; IF <<= GO` | `BE21` 20, `FR05` 21 |
+| four bytes, a narrower data-element | `W INCR i; H WCONV h1,W1; W COMP2 i,W1; IF <= GO` (`BY1 := u2` for one that is never negative) | `FR01` 22, `FR05` 22, 23 |
+| one or two bytes with sign, a data-element of another size | `H WCONV h1,W1; W1 + 1B; H1 =: h1; BY HCONV b2,H2; H1 COMP H2`; with a wider limit `BY WCONV b1,W1; W1 + 1B; BY1 =: b1; BY WCONV BY1,W2; W2 COMP n` | `FR05` 25, 26 |
+| one byte, never negative | `BY1 := u1; W1 + 1B; BY1 =: u1; H1 COMP 7B; IF <= GO` | `FR02` 24, 25 |
+| two bytes, never negative | `H1 := v1; W1 + 1B; H1 =: v1; W1 COMP 7B` | `FR05` 15, 17 |
+| the same with a data-element as limit | `.. BY2 := u2; H1 COMP H2` / `.. H2 := v2; W1 COMP W2`; in front of the first round `BY1 := u1; BY2 := u2; H1 COMP H2; IF > GO` | `FR05` 18, 19 |
+| the same IN REVERSE | `BY1 := u1; W1 - 1B; BY1 =: u1; H1 COMP 5B; IF >= GO` | `FR05` 20 |
+| one byte, never negative, a limit that is worked out | the limit in a WORD (`W1 =: B.24B`), then `BY1 := u1; W1 + 1B; BY1 =: u1; H WCONV H1,W2; W2 COMP B.24B` | `FR05` 28 |
+
+For a variable that is never negative the compare is made with THE REGISTER AS THE ADD
+LEFT IT, not with the byte that was stored - that is what ends `FOR u1 IN 0:255` (255 + 1
+is 256 in the register). The intermediate form says it with a store whose value is its
+uncut source (`ir.h`, shape 4 on `IRX_STORE`); the host back end has always given the
+source as the value of a store, so it runs the same loop.
+The start value: a narrower data-element with sign is one conversion into the variable
+(`H WCONV h1,i`, `FR05` 27 and 29), a value of an enumeration a plain `W MOVE 2B,c`
+(`FR04` 16).
+
+### 16.3 Where PLANC-500 G changes what a program computes (round ten)
+
+Two new kinds. Both are in `tests/bytes/OPEN` with their exact places.
+
+| Probe | Source | The real program | The manual | Ours |
+|---|---|---|---|---|
+| `be/FR04` | `FOR c IN REVERSE red:blue` (an enumeration, down to its first value), with `WHILE s < 12` in the body | prints 3 5 **12**: the round ends with `W DECR c; W TEST c; IF >>= GO`, a compare without sign, and below the first value comes -1, the largest number without sign - the loop only ends through the WHILE (without it, never: the first version of `FR05` did not come back) | RM 7157: REVERSE lets the control "step downwards to the first value of the range" - 3 5 **8** | 3 5 8: `IF >= GO`, with sign, when the limit is the first value or no constant (`BUGS.md` C12) |
+| `be/FR06` | four loops with `1 =: limit` in the body: `FOR i IN 1:n`, `FOR i IN 1:h1`, `FOR u1 IN 1:u2`, `FOR i IN 1:n + 1` | prints **1 1 1** 4: a limit that is a data-element is read again at every round | RM 7146, 7148: the bounds "will be computed during loop initialization", modifying them in the loop "will have no effect on the control of the loop" - **3 5 4** 4 | **1** 5 4 4 (`BUGS.md` C15) |
+
+**The first loop of `FR06` is the open decision of this round.** `W LOOPI i,n` with n a
+data-element has been ours since the back ends were started, in every probe and in the
+chat programs, and it is what PLANC-100 F writes too (`LDT I n` at every round). By the
+manual the limit must be copied wherever the compiler cannot show that the loop leaves n
+alone - and with a call in the body it cannot. Doing that takes the real bytes away from
+most loops of real programs (the chat server among them). It was NOT changed. The forms
+added in this round read the limit at every round only when the statements of the loop
+plainly cannot change it (`for_keeps` in `src/fe/lower.c`), so they never add a place
+where ours leaves the manual.
+
+### 16.4 Smaller rules
+
+- Two constant indexes of a two-dimensional array are one constant (`W2 := 6B` for
+  `m(1,2)` of `m(0:2,0:3)`; `BE10` 44, `BE15` 34 to 36). One constant index beside one
+  that is none: not measured, as before.
+- `value :=: place` on a place that needs a register: the value first, with its own
+  index, then the index of the place in the next register (`W3 := 1B; W2 := ia(W3);
+  W4 := 5B; W SWAP ia(W4),W2`, `BE10` 82).
+
+### 16.5 The proof for the other targets
+
+Two places of `src/fe/lower.c` changed (the two constant indexes; `lower_for_range` with
+`for_keeps`), both for the ND-500 layout only; `src/ir/ir.h` got words in the comment of
+`shape`. Tried on ONE snapshot of the tree, built twice - as it is, and with those two
+places switched off: 878 sources (every probe of `tests/oracle`, `tests/oracle100`,
+`tests/host/probes`, `tests/ndlink/order` and the corpus). The ND-100 text
+(`--target 100`) is the same for all 878 (478 give a text, 400 are refused with the same
+message). The host C text (`--emit c`) is the same for 864 and differs for 14, which is
+the purpose: `BE10` (two files of that name, in `tests/oracle` and `tests/oracle100`),
+`BE15`, `DA10`, `DM1`, `MD1`, `MX1`, `MX2` (two constant indexes), `BE21`, `FR01`, `FR02`,
+`FR04`, `FR05`, `FR06` (FOR). `e2e_host` holds what those programs print against the real
+ones.
+
+### 16.6 What was asked and not done in round ten
+
+- Task 1: FOR over a list and the list operators (`BE19`, `BE41`, `BE42`) and the
+  descriptor words of an array pointer (`BE20`): not touched.
+- Task 2, the old code paths: only two left the old code - calls of a routine declared
+  inside a routine with their statements, and `:=:` on a place that needs a register.
+  **The fence and the old functions are still there.** Still through the old code: calls
+  of STANDARD routines and through a routine pointer; MONITOR_CALL, NEW, DISPOSE; the
+  list operators and FOR over a list (its body, inside a routine declared in a routine
+  too); the set operators on sets of more than one word and a set membership stored as
+  a value (`BE21`, `BE22`, `SC03`); OUTPUT whose text is BYTES of the frame; a call with
+  a WRITE parameter that is no data-element or with a part of an array whose bound has
+  a call in it; `:=:` on a component of some bits; an array pointer stored into
+  another; a fill with a constant outside 0 to 255; the addresses `addr_known` does not
+  name.
+- Tasks 3 to 6 (`BE11`, `BE14`, `PKR05`, `BE18`, `USE06`, `PKR06`, `PKU07`, `BE22`, the
+  places of `GEN22` and `PL01` and the probe that shows `GEN22`'s fault, every point of
+  the "not verified" lists): not touched.
+- Not verified in what was built: what PLANC-500 G keeps in its register memory behind
+  the store that ends a round of a FOR over a variable that is never negative (ours
+  reads the variable again); a routine inside a routine whose frame holds a word of the
+  front end that is not in `ir_hidden` (the pool then starts behind it); a FOR over a
+  list inside such a routine; a control variable with sign and a limit that is a
+  narrower data-element WITHOUT sign when the variable is not four bytes, and a wider
+  limit without sign (both keep the loop instruction with a converted copy, as before).

@@ -295,6 +295,9 @@ typedef struct {
                                    ir_hidden) that the statements have not come to yet */
     int      max_frame;         /* the most words of the stack element in use at one time:
                                    the count word behind 5ENTR / 5INIT (on_words) */
+    int      fwd_label;         /* 1 + a label of this back end's own that is being put
+                                   down and has every jump to it in front of it
+                                   (label_fwd in emit100_data.inc); 0: none */
     int      pool_base;         /* the words of the parameters, the value word and the
                                    locals: where the words for values that wait start
                                    (slot_get), for the whole routine (on_reset) */
@@ -631,6 +634,17 @@ static const ir_var *place_var(const emitter *em, const ir_expr *e)
      * LIMIT: this only makes the memory know less. The front end marks the place
      * (ir.h, in_record). */
     if (is_local(em, e) && e->in_record)
+        return NULL;
+    /* RULE: a word of the descriptor of an array parameter, read by MININDEX or MAXINDEX,
+     * has no name in the register memory either.
+     * WHY: "IF MAXINDEX(s,1) > m THEN MAXINDEX(s,1) ERRETURN ENDIF" is LDA ,B -170 ; LDT ,B
+     * -167 ; SKP DT LST SA ; JMP ; LDA ,B -170 ; JPL I (5ERET (tests/oracle100 HN8, listing
+     * 476-503): the word is loaded a second time, where a parameter in the same place
+     * is not ("IF p > 5 THEN p ERRETURN" is LDA ,B -172 ; SAT 5 ; SKP ; JMP ; JPL I, HN1
+     * 464-470).
+     * LIMIT: this only makes the memory know less. The front end marks the word (ir.h,
+     * ir_expr.shape 2). */
+    if (is_local(em, e) && e->shape == 2)
         return NULL;
     if (is_local(em, e) && e->value % 2 == 0)
         return frame_var(em, frame_peek(em, e->value));
@@ -1018,6 +1032,19 @@ static void binary(emitter *em, const ir_expr *e)
         } else if (is_const(b, &v) && (int16_t)v >= -128 && (int16_t)v <= 127) {
             eval(em, a);
             insn(em, "aaa %d", (int16_t)v);                 /* PT 4: a + 5, a + 127 */
+        } else if (b->kind == IRX_LOCAL && b->shape == 2 && is_place(em, a) &&
+                   a->shape != 2) {
+            /* RULE: "v + MAXINDEX(s,1)" (or MININDEX) with v a data-element is worked
+             * out as the word of the descriptor first, then + v.
+             * WHY: "v + MAXINDEX(s,1) =: g" is LDA ,B -170 ; ADD ,B -167 ; STA I g with s
+             * at -172 to -170 and v at -167 (tests/oracle100 RM2, listing 474-476): to
+             * the real compiler the word of a descriptor is a value that is worked
+             * out, not a data-element (place_var gives it no name for the same reason).
+             * LIMIT: + only, with a data-element on the left; other operators and two
+             * words of descriptors go the general way, as SA1 has them ("MAXINDEX(s,1) -
+             * MININDEX(s,1) + 1" is LDA ,B ; SUB ,B ; AAA 1). */
+            eval(em, b);
+            op_simple(em, "add", a);
         } else if (is_simple(em, b)) {
             eval(em, a);
             op_simple(em, "add", b);                        /* a + b, a + 128 */

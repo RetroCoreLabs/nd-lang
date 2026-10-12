@@ -1,0 +1,14 @@
+MODULE wo3
+INTEGER ARRAY : stack(0:300)
+INTEGER : x, y, i
+BYTES : bs(0:5) := 'abcdef'
+PROGRAM : main
+INISTACK stack
+1234 =: x
+2 =: i
+x OR bs(i) =: y
+OUTPUT(1,'I7',y)
+x AND bs(i + 1) =: y
+OUTPUT(1,'I7',y)
+ENDROUTINE
+ENDMODULE

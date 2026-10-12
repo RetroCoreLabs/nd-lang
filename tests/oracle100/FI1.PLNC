@@ -1,0 +1,31 @@
+MODULE fi1
+INTEGER ARRAY : stack(0:300)
+INTEGER : x, i
+BYTES : one(0:0)
+BYTES : two(0:1)
+BYTES : five(0:4)
+BYTES : buf(0:9) := 'ABCDEFGHIJ'
+PROGRAM : main
+INISTACK stack
+2 =: i
+buf(i) =: one
+OUTPUT(1,'A1',one)
+buf(i + 1) =: one
+OUTPUT(1,'A1',one)
+buf(4) =: one
+OUTPUT(1,'A1',one)
+75 =: x
+x =: one
+OUTPUT(1,'A1',one)
+72 =: one
+OUTPUT(1,'A1',one)
+x =: two
+OUTPUT(1,'A2',two)
+72 =: five
+OUTPUT(1,'A5',five)
+buf(i) =: five
+OUTPUT(1,'A5',five)
+x + 1 =: one
+OUTPUT(1,'A1',one)
+ENDROUTINE
+ENDMODULE

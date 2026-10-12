@@ -195,6 +195,26 @@ static int bool_value(emitter *em, const ir_expr *e)
  * a long group, DB6 661-662); "SKP DA UEQ ; JMP I" was measured for an integer only
  * (PZ3) and is written for a BOOLEAN on that ground.
  */
+/*
+ * A label of this back end's own that every jump to stands IN FRONT OF: the label behind
+ * the first half of an AND or OR in a condition. It is joined like the label of an IF
+ * (regs_label): what A and X hold on every way to it is known behind it.
+ * WHY: "IF st >< 0 AND (st < 11 OR st > 16) THEN showStatus('...', st)" behind a call
+ * that copied WRITE parameters back is ... LDA ,B st ; STA I ; JAZ out ; SAT 1 ; SKP DA
+ * GRE ST ; JMP then ; SAT 6 ; SKP DT LST SA ; JMP out ; then: SAA 6 ; SWAP CLD SA DD ; LDT
+ * * ; STF ,X 6 with no LDX ,B -176: X still holds FREES behind the label "then" (the
+ * chat source CHATMON, showAnswer; its real object at 3510-3513; tests/oracle100 RM2).
+ * LIMIT: only for a label made here whose jumps all come from the code written between
+ * its making and this call; pool_check refuses the unit if a later jump goes to it. A
+ * label a loop jumps back to is put down with label().
+ */
+static void label_fwd(emitter *em, int l)
+{
+    em->fwd_label = l + 1;
+    label(em, l);
+    em->fwd_label = 0;
+}
+
 static void cond_bool(emitter *em, const ir_expr *e, int l, int when)
 {
     int skip;
@@ -213,7 +233,7 @@ static void cond_bool(emitter *em, const ir_expr *e, int l, int when)
             skip = own_label(em);
             cond_jump(em, e->a, skip, 0);
             cond_jump(em, e->b, l, 1);
-            label(em, skip);
+            label_fwd(em, skip);
         }
         return;
     case IRX_OR:
@@ -224,7 +244,7 @@ static void cond_bool(emitter *em, const ir_expr *e, int l, int when)
             skip = own_label(em);
             cond_jump(em, e->a, skip, 1);
             cond_jump(em, e->b, l, 0);
-            label(em, skip);
+            label_fwd(em, skip);
         }
         return;
     case IRX_WIDEN:

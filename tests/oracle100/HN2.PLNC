@@ -1,0 +1,61 @@
+MODULE hn2
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, cnt
+
+ROUTINE VOID, INTEGER (INTEGER) : mayfail(p)
+  IF p > 5 THEN p ERRETURN ENDIF
+  p + 1 RETURN
+ENDROUTINE
+
+ROUTINE VOID, VOID (INTEGER) : first(p)
+  ON ROUTINEERROR DO
+    cnt + 1 =: cnt
+    mayfail(p) =: h
+  ENDON
+  mayfail(9) =: g
+ENDROUTINE
+ROUTINE VOID, VOID (INTEGER) : second(p)
+  ON ROUTINEERROR DO
+    cnt + 10 =: cnt
+  ENDON
+  ON ROUTINEERROR DO
+    cnt + 100 =: cnt
+    mayfail(p) =: h
+  ENDON
+  mayfail(9) =: g
+ENDROUTINE
+ROUTINE VOID, VOID (INTEGER) : inif(p)
+  ON ROUTINEERROR DO
+    cnt + 1000 =: cnt
+  ENDON
+  IF p = 1 THEN
+    ON ROUTINEERROR DO
+      cnt + 5 =: cnt
+    ENDON
+    mayfail(9) =: g
+  ENDIF
+  mayfail(9) =: g
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: cnt
+0 =: h
+ON ROUTINEERROR DO
+  cnt + 20000 =: cnt
+ENDON
+first(2)
+OUTPUT(1,'I6',cnt)
+OUTPUT(1,'I6',h)
+first(8)
+OUTPUT(1,'I6',cnt)
+second(2)
+OUTPUT(1,'I6',cnt)
+second(8)
+OUTPUT(1,'I6',cnt)
+OUTPUT(1,'I6',h)
+inif(1)
+OUTPUT(1,'I6',cnt)
+inif(2)
+OUTPUT(1,'I6',cnt)
+ENDROUTINE
+ENDMODULE

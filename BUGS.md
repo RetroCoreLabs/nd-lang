@@ -945,6 +945,10 @@ parameter or behind a pointer, an element of a local array of two or four bytes 
 `ADDR`, an array pointer stored into another. First difference in 6 probes (`BE11`,
 `BE14`, `BE18`, `USE06`, `PKR06`, and the open part of `PKR05`).
 
+**Round ten** (2026-10-12): done - `value :=: place` on a place that needs a register
+(`W3 := 1B; W2 := ia(W3); W4 := 5B; W SWAP ia(W4),W2`, BE10 line 82; `regs.inc`, `eval`).
+Nothing else of this entry was touched: the six probes above are open as they were.
+
 ### C11 - No arithmetic on constants at compile time
 
 **Done in round three for the ND-500 sizes** (`fold_constants` in `src/fe/lower.c`; measured
@@ -955,6 +959,10 @@ on one has no compare). **Open:** the index of a two-dimensional array with cons
 is still multiplied and added in the program, the real compiler has one constant (BE10); an
 operand that is a character constant, an enumeration value or `SIZE(...)` is not measured and
 stays an operation; nothing is done for the ND-100 (A16).
+
+**Round ten** (2026-10-12): done - two constant indexes of a two-dimensional array are one
+constant (`src/fe/lower.c`, "two constant indexes are one constant"; BE10 and BE15 match).
+One constant index beside one that is none is not measured and stays an operation.
 
 ### C12 - FOR, USING, CASE and handlers have another shape
 
@@ -995,6 +1003,23 @@ its outer routine (GEN07, BE15); FOR over a list (`W MOVE R.4B,cur` and a test i
 BE19, BE41) and the list operators (`W2 := address of the head; W1 := record; W3 := offset;
 CLRK; CALL #REMV; IF K RET` - also under a handler, where ours calls the handler; BE42);
 FOR without `LOOPI` (FR01, FR02, BE21); BE20. First difference in 9 probes.
+
+**Round ten** (2026-10-12; `docs/be-nd500/byte-differences.md` section 16): done - **a
+routine declared inside a routine** lies in front of the entry of the routine around it,
+is written by the register memory, is called with its parameters stored straight into
+their words of the frame, and has a pool of temporaries of its own right behind its
+locals (`src/be-nd500/emit.c`: `nested_statement`, `frame_plan`, `emit_unit`;
+`regs.inc`, `val_call`; GEN07, BE15 and the new NR01, NR02 match). Done - **FOR that ends
+with an add and a compare** for a control variable of an enumeration, one that is never
+negative, and a limit that is a data-element of another size (`src/fe/lower.c`,
+`lower_for_range`; FR01, FR02 and the new FR05 match; BE21's loop matches and the probe
+is open for its set operators). **A fault of the real compiler, not copied (probe
+`be/FR04`):** FOR over an enumeration IN REVERSE ends a round with a compare WITHOUT sign
+(`W DECR c; W TEST c; IF >>= GO`), so a loop down to the first value of the type never
+ends by itself - its program prints 3 5 12 where the manual gives 3 5 8 (RM 7157: "step
+downwards to the first value of the range"). Ours compares with sign there. **Open:** FOR
+over a list (BE19, BE41) and the list operators (BE42); BE20; the set operators of BE21.
+First difference in 5 probes. See also C15 (the limit of a FOR).
 
 ### C13 - Data area: nameless constants, order of literals, predeclared data-elements
 
@@ -1060,6 +1085,38 @@ with `setjmp` and `limit_hit` (`src/be-nd500/emit.c`) goes there; the unit case
 (`nd500_emit_test_limits`). **Left:** `src/be-nd500/packed.inc` has one `abort()` of its
 own (its owner's file, not changed); and the text of a routine's head that was being
 held while its body was written is not given back when a limit is hit there.
+
+### C15 - The limit of a FOR is read at every round by both real compilers; the manual has it worked out once - OPEN, the owner's decision
+
+**The manual** (RM 7146, 7148): the data-elements of the list of a FOR "are evaluated at
+runtime within the loop initialization so that modifying identifiers used in such an
+expression during execution of the loop will have no effect on the control of the loop",
+and "the upper and lower bounds of an implied range ... will be computed during loop
+initialization - as is the case for explicit data-elements".
+**PLANC-500 G** copies a limit only when it is an operation. A limit that is a plain
+data-element stands in the loop instruction (`W LOOPI i,n`) or is loaded and converted
+again at every compare, so a loop that changes its own limit ends early. **Measured,
+round ten, probe `tests/oracle/be/FR06`** - four loops, each with "1 =: limit" in its
+body: `FOR i IN 1:n` with n = 3, `FOR i IN 1:h1` with a two-byte h1 = 5, `FOR u1 IN 1:u2`
+with one-byte ranges and u2 = 4, `FOR i IN 1:n + 1` with n = 3. The real program prints
+**1 1 1 4**; the manual gives **3 5 4 4**. PLANC-100 F reads such a limit at every round
+too (`tests/oracle100` N100I, `LDT I n` both times; it was not run with a body that
+changes the limit).
+**Ours prints 1 5 4 4:**
+- the first loop - a limit that is a data-element of the control variable's own size -
+  has been written like the real compilers since the back ends were started (`W LOOPI
+  i,n`; every probe and corpus program with such a loop, the chat programs among them,
+  has the real bytes for it). **That is against the manual when the body changes the
+  limit, and it is not changed here:** to follow the manual the limit must be copied
+  into a word of the frame wherever the compiler cannot show that the loop leaves it
+  alone - with a call in the body it cannot - and that takes the real bytes away from
+  most loops of real programs. Whether to do that is the owner's decision;
+- the forms added in round ten (a limit of another size, a control variable that is
+  never negative) read the limit at every round ONLY when the statements of the loop
+  plainly cannot change it (`for_keeps` in `src/fe/lower.c`: no call, no store but into
+  other plain data-elements); else the limit is copied, as the manual says. So the
+  second and third loop of FR06 are written differences, held to their places in
+  `tests/bytes/OPEN`.
 
 ## ndlink - what the linker does not do
 

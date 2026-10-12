@@ -1,0 +1,97 @@
+MODULE pq2
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : hdev(1:8)
+BYTES : huser(0:7) := 'SYSTEM  '
+BYTES : hname(0:21)
+INTEGER : lenu := 8
+BYTES : hstem := 'CHATH'
+BYTES : htype := 'DATA'
+INTEGER : dzero := 48
+INTEGER : g
+ROUTINE VOID, INTEGER (BYTES, BYTES, INTEGER) : m50(nm, ty, md)
+  IF md > MAXINDEX(nm,1) THEN md ERRETURN ENDIF
+  MAXINDEX(nm,1) RETURN
+ENDROUTINE
+ROUTINE VOID, VOID (INTEGER) : mkfile(t)
+  t =: g
+ENDROUTINE
+ROUTINE VOID, INTEGER (INTEGER) : ho(t)
+  INTEGER : dev, i
+  BOOLEAN : failed
+  IF t < 1 THEN
+    0 RETURN
+  ENDIF
+  IF hdev(t) >< 0 THEN
+    hdev(t) RETURN
+  ENDIF
+  FOR i IN 1:lenu DO
+    huser(i - 1) =: hname(i - 1)
+  ENDFOR
+  FOR i IN 1:5 DO
+    hstem(i - 1) =: hname(lenu + i - 1)
+  ENDFOR
+  dzero + t =: hname(lenu + 5)
+  0 =: dev
+  ON ROUTINEERROR DO
+    TRUE =: failed
+  ENDON
+  FALSE =: failed
+  m50(hname(0:lenu + 5), htype, 2) =: dev
+  IF failed THEN
+    mkfile(t)
+    ON ROUTINEERROR DO
+      TRUE =: failed
+    ENDON
+    FALSE =: failed
+    m50(hname(0:lenu + 5), htype, 2) =: dev
+  ENDIF
+  IF failed THEN
+    0 =: dev
+  ENDIF
+  dev =: hdev(t)
+  dev RETURN
+ENDROUTINE
+
+ROUTINE VOID, INTEGER (INTEGER) : hb(t)
+  INTEGER : dev, i
+  BOOLEAN : failed
+  IF t < 1 THEN
+    0 RETURN
+  ENDIF
+  IF hdev(t) >< 0 THEN
+    hdev(t) RETURN
+  ENDIF
+  FOR i IN 1:lenu DO
+    huser(i - 1) =: hname(i - 1)
+  ENDFOR
+  FOR i IN 1:5 DO
+    hstem(i - 1) =: hname(lenu + i - 1)
+  ENDFOR
+  dzero + t =: hname(lenu + 5)
+  0 =: dev
+  ON ROUTINEERROR DO
+    TRUE =: failed
+  ENDON
+  FALSE =: failed
+  m50(hname(0:lenu + 5), htype, 2) =: dev
+  IF failed THEN
+    mkfile(t)
+    ON ROUTINEERROR DO
+      TRUE =: failed
+    ENDON
+    FALSE =: failed
+    m50(hname(0:lenu + 5), htype, 2) =: dev
+  ENDIF
+  dev =: hdev(t)
+  dev RETURN
+ENDROUTINE
+
+PROGRAM : main
+INISTACK stack
+ho(2) =: g
+OUTPUT(1,'I7',g)
+hb(3) =: g
+OUTPUT(1,'I7',g)
+OUTPUT(1,'I7',hdev(2))
+ENDROUTINE
+ENDMODULE

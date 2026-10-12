@@ -1,0 +1,40 @@
+MODULE hn8
+INTEGER ARRAY : stack(0:300)
+INTEGER : n, g
+BYTES : hs(0:4) := 'HIST-'
+BYTES : hn(0:15)
+ROUTINE VOID, INTEGER (BYTES, INTEGER) : opn(s, m)
+  IF MAXINDEX(s,1) > m THEN MAXINDEX(s,1) ERRETURN ENDIF
+  MAXINDEX(s,1) RETURN
+ENDROUTINE
+ROUTINE VOID, INTEGER (INTEGER) : hist(t)
+  INTEGER : dev, i
+  BOOLEAN : failed
+  FOR i IN 1:5 DO
+    hs(i - 1) =: hn(n + i - 1)
+  ENDFOR
+  48 + t =: hn(n + 5)
+  0 =: dev
+  ON ROUTINEERROR DO
+    TRUE =: failed
+  ENDON
+  FALSE =: failed
+  opn(hn(0:n + 5), t) =: dev
+  IF failed THEN
+    ON ROUTINEERROR DO
+      TRUE =: failed
+    ENDON
+    FALSE =: failed
+    opn(hn(0:n + 5), 20) =: dev
+  ENDIF
+  dev RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+2 =: n
+hist(9) =: g
+OUTPUT(1,'I6',g)
+hist(3) =: g
+OUTPUT(1,'I6',g)
+ENDROUTINE
+ENDMODULE

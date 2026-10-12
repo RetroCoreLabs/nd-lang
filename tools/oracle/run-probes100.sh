@@ -29,6 +29,7 @@ if [ $rc -eq 2 ]; then
 fi
 
 for src in "$@"; do
+    src="${src%%%*}"            # "%LIB1,LIB2": the libraries of this program, no part of the name
     src="${src%%+*}"            # a program of several modules: named by its first file
     base="$(basename "$src")"
     name="${base%.*}"

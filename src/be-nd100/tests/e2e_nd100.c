@@ -174,7 +174,31 @@ static const char *const must[] = {
      * and of such BYTES (MX1 + MX2; mod_entry_shift in emit100_mod.inc). A store into an
      * element with the value's index in X and the place's index worked out (ELB). A
      * parameter or local that X holds is loaded with COPY SX DA (ELC) */
-    "DA6", "DA10", "MX1+MX2", "ELB", "ELC"
+    "DA6", "DA10", "MX1+MX2", "ELB", "ELC",
+    /* round eight. ON ROUTINEERROR handlers (emit100_on.inc;
+     * docs/be-nd100/handler-patterns.md; BUGS.md nd100 D27, closed): one and two in a
+     * routine, in the main program, ERRCODE (HN1); which handler is in force where - a
+     * call inside the first and inside a later handler, a handler declared in an IF
+     * (HN2); what stands in a handler and under one - OUTPUT, 5MOVE, the 32-bit
+     * operators, a loop of the main program (HN3); what is remembered over the jump
+     * round a handler and at its entry, and which word of the stack element a handler
+     * takes (HN4, HN8); a handler more than 128 words in front of its call (HN5).
+     * The word operators AND, OR, XOR between 16-bit values (WO1, WO2;
+     * emit100_bits.inc). A part of an array as an argument (SA1; emit100_part.inc). A
+     * value stored into a whole BYTES, the loop and its words (FI1 to FI4;
+     * emit100_fill.inc). Data-elements declared between the routines lie there (DP1;
+     * emit_data in emit100.c). The word of 5LEAV behind a list in the middle (PQ1). A
+     * kept over a load of T through X (RM1); X and A joined at the label in the middle
+     * of a condition, a word of a descriptor as an operand (RM2) */
+    "HN1", "HN2", "HN3", "HN4", "HN5", "HN8", "WO1", "WO2", "SA1", "FI1", "FI2", "FI3",
+    "FI4", "DP1", "PQ1", "RM1", "RM2",
+    /* MONITOR_CALL (emit100_mon.inc; BUGS.md nd100 D28, closed): a program that is
+     * loaded with a library of its own in front of the runtime - the part of the name
+     * behind "%" (module_of; tools/oracle/planc100-oracle.sh, "LIBRARIES OF ONE
+     * PROGRAM"). MON-CALL-1B-A00 is the SINTRAN III Monitor Call Package, which holds
+     * 5MON_P. A number and a name, constants, values, data-elements (MC1); BYTES,
+     * 32-bit data-elements, locals, a parameter, an element, a handler in force (MC2) */
+    "MC1%MON-CALL-1B-A00", "MC2%MON-CALL-1B-A00"
 };
 /* THE DESIGNED PROBES of docs/be-nd100/byte-rules.md: each one settles a rule of the
  * register memory (RG) or of the lists of address words (PL, PS, PJ, PT, PZ, PD, PF, PX),
@@ -252,11 +276,20 @@ static const char *const open_object[] = { "RC03", "KGJ", "ELA" };
  * CHATVT is the server send test, a main program that is loaded with CHATSV (its build
  * file CHATVT:MODE), which ours does not compile yet: compared as an object, 6325 words. */
 static const char *const object_only[] = { "CHATLIB", "CHATARR", "CHATKT", "CHATVT" };
+/* REAL PROGRAMS THAT COMPILE AND ARE NOT YET THE REAL OBJECT, each with its BUGS.md entry
+ * (open_cause below). They are compared as objects like object_only; the test prints
+ * the first difference, never counts one as passed, and FAILS when one starts to match -
+ * it then belongs in object_only. CHATSV is the chat server (round eight: it compiles
+ * since handlers, MONITOR_CALL, the word operators, array parts and the store into a
+ * whole BYTES are built). */
+static const char *const open_object_only[] = { "CHATSV" };
 /* Probes that run right and are not yet the real compiler's bytes, each with its
  * BUGS.md entry (open_cause below). */
 static const char *const open_d1[] = {
-    /* none since DB3 matches (BUGS.md nd100 D11, closed). The NULL ends the list: C has
-     * no array of no elements. */
+    /* PQ2 (BUGS.md nd100 D36): the routine histOpen of the chat server alone. The real
+     * object has one word more, a word of 5LEAV behind the last instruction of the
+     * routine that no instruction uses; the cause is not found. The NULL ends the list. */
+    "PQ2",
     NULL
 };
 /* The BUGS.md entry of a probe of the open list that is open for another cause than D1. */
@@ -268,6 +301,8 @@ static const char *open_cause(const char *name)
         return "D25";
     if (strcmp(name, "ELA") == 0)
         return "D26";
+    if (strcmp(name, "PQ2") == 0 || strcmp(name, "CHATSV") == 0)
+        return "D36";
     return "D1";
 }
 /* room for this many probes in the tables of main() */
@@ -345,19 +380,30 @@ static int same_prog(const unsigned char *a, size_t na, const unsigned char *b, 
 typedef struct { int built, brf_same, ran, output_same, prog_same; char note[400]; } result;
 
 /* The modules of a probe: "MA1+MA2" has two, "HELLO" one. module_of copies module k into
- * `out` (64 bytes) and returns 1, or returns 0 behind the last. */
+ * `out` (64 bytes) and returns 1, or returns 0 behind the last.
+ * A PROGRAM WITH LIBRARIES OF ITS OWN has them behind a "%", separated by commas, in the
+ * order its build loads them in front of the runtime: "MC1%MON-CALL-1B-A00",
+ * "CHATSV+CHATLIB%XMP-100-1-B02,MON-CALL-1B-A00". They are no modules: the linker takes
+ * them from the pack (libs_of). */
 static int module_of(const char *probe, int k, char *out)
 {
-    const char *p = probe, *e;
+    const char *p = probe, *lib = strchr(probe, '%');
     while (k-- > 0) {
         p = strchr(p, '+');
-        if (p == NULL)
+        if (p == NULL || (lib != NULL && p > lib))
             return 0;
         p++;
     }
-    e = strchr(p, '+');
-    snprintf(out, 64, "%.*s", (int)(e ? (size_t)(e - p) : strlen(p)), p);
+    snprintf(out, 64, "%.*s", (int)strcspn(p, "+%"), p);
     return out[0] != 0;
+}
+
+/* The libraries of a probe as the oracle wants them behind its objects: "%LIB1,LIB2",
+ * or "" for a probe without. */
+static const char *libs_of(const char *probe)
+{
+    const char *lib = strchr(probe, '%');
+    return lib ? lib : "";
 }
 
 static void build_module(const char *name, const char *as, result *r)
@@ -578,8 +624,9 @@ int main(void)
                              "session has room for (`list` in e2e_nd100.c)");
                         return 1;
                     }
-                    snprintf(list + n, sizeof list - n, "%s" E2E100_WORK_DIR "/%c%s.BRF%s",
+                    snprintf(list + n, sizeof list - n, "%s" E2E100_WORK_DIR "/%c%s.BRF%s%s",
                              k == 0 ? " \"" : "+", side == 0 ? 'O' : 'R', mod,
+                             module_of(name, k + 1, nxt) ? "" : libs_of(name),
                              module_of(name, k + 1, nxt) ? "" : "\"");
                 }
         }
@@ -658,6 +705,24 @@ int main(void)
         } else
             printf("ok    %-8s object is the real compiler's, word for word (compared as "
                    "an object: not loaded)\n", object_only[i]);
+    }
+    /* the real programs that are open (open_object_only) */
+    for (i = 0; i < sizeof open_object_only / sizeof open_object_only[0]; i++) {
+        result r;
+        memset(&r, 0, sizeof r);
+        build(open_object_only[i], as, &r);
+        if (!r.built) {
+            printf("FAIL  %-8s %s\n", open_object_only[i], r.note);
+            failed++;
+        } else if (r.brf_same) {
+            printf("FAIL  %-8s is on the open list and its object now matches the real "
+                   "one: move it to object_only\n", open_object_only[i]);
+            failed++;
+        } else {
+            printf("open  %-8s compiles; %s (BUGS.md nd100 %s)\n", open_object_only[i],
+                   r.note, open_cause(open_object_only[i]));
+            still_open++;
+        }
     }
     printf("e2e_nd100: %d of %lu probes match the real object and program file; %d open "
            "(not counted as passed); %d failed\n", matched, (unsigned long)total, still_open,

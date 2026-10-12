@@ -1,0 +1,22 @@
+MODULE fr04
+INTEGER ARRAY : stack(0:300)
+INTEGER : s
+TYPE color = ENUMERATION (red, green, blue, pink)
+color : c, c2
+ROUTINE VOID,VOID (INTEGER) : p(pv)
+  OUTPUT(1,'I8',pv)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  green =: c2
+  FOR c IN REVERSE green:pink DO s + 1 =: s ENDFOR
+  p(s)
+  FOR c IN REVERSE c2:blue DO s + 1 =: s ENDFOR
+  p(s)
+  FOR c IN REVERSE red:blue DO
+    s + 1 =: s
+    WHILE s < 12
+  ENDFOR
+  p(s)
+ENDROUTINE
+ENDMODULE

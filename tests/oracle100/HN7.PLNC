@@ -1,0 +1,70 @@
+MODULE hn7
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, cnt, x
+INTEGER4 : a4, b4
+
+ROUTINE VOID, INTEGER (INTEGER) : mayfail(p)
+  IF p > 5 THEN p ERRETURN ENDIF
+  p + 1 RETURN
+ENDROUTINE
+
+ROUTINE VOID, VOID (INTEGER WRITE) : wr(p)
+  77 =: p
+ENDROUTINE
+ROUTINE VOID, INTEGER (INTEGER, INTEGER) : add2(p, q)
+  p + q RETURN
+ENDROUTINE
+ROUTINE VOID, VOID (INTEGER) : share(p)
+  ON ROUTINEERROR DO
+    (g + 3) - (h - 4) =: x
+  ENDON
+  (g + 1) - mayfail(p) =: h
+ENDROUTINE
+ROUTINE VOID, VOID (INTEGER) : libs(p)
+  BOOLEAN : bb
+  ON ROUTINEERROR DO
+    cnt + 1 =: cnt
+  ENDON
+  TRUE =: bb
+  OUTPUT(1,'B5',bb)
+  a4 MOD b4 =: a4
+  wr(g)
+  mayfail(mayfail(p) + 1) =: h
+  add2(1, mayfail(p)) =: h
+ENDROUTINE
+ROUTINE VOID, VOID (INTEGER) : forlim(p)
+  INTEGER : i
+  FOR i IN 1:p + 1 DO
+    cnt + 1 =: cnt
+  ENDFOR
+  ON ROUTINEERROR DO
+    cnt + 1 =: cnt
+  ENDON
+  FOR i IN 1:p + 2 DO
+    cnt + 1 =: cnt
+  ENDFOR
+  (g + 1) - (h - 2) =: x
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: cnt
+10 =: g
+20 =: h
+share(2)
+OUTPUT(1,'I6',h)
+10 =: g
+20 =: h
+share(8)
+OUTPUT(1,'I6',h)
+OUTPUT(1,'I6',x)
+17 =: a4
+5 =: b4
+libs(2)
+OUTPUT(1,'I6',g)
+OUTPUT(1,'I6',h)
+OUTPUT(1,'I8',a4)
+forlim(3)
+OUTPUT(1,'I6',cnt)
+OUTPUT(1,'I6',x)
+ENDROUTINE
+ENDMODULE

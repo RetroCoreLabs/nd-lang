@@ -6,6 +6,15 @@
        instruction and one that does not, a data-element, a local and a parameter, a
        value that is worked out on either side, the operand already in A or in T
   WO2  the same with a BYTE and with an array element
+  WO3  measured, not built: a BYTES element as the right operand
+  SA1  a part of an array, "name(lo:hi)", as an argument
+  FI1  a value stored into a whole BYTES (FI2, FI3, FI4: the count word of the loop)
+  DP1  data-elements declared between the routines
+  PQ1  the word of 5LEAV at the end of a routine behind a list in the middle
+  PQ2  the routine histOpen of the chat server: a word of 5LEAV that nothing uses
+       (open: BUGS.md nd100 D36)
+  RM1  A is still known behind a load of T through X
+  RM2  X is still known behind the label in the middle of a condition with AND and OR
 """
 import os
 from genp1 import P
@@ -120,9 +129,25 @@ ia(i) AND m =: y
 """ + outs(['y']) + """
 bs(i) AND 95 =: y
 """ + outs(['y']) + """
+put(3, 300)
+""" + outs(['y']) + """
+ENDROUTINE
+ENDMODULE
+""")
+
+# measured, not built (BUGS.md nd100 D33): a BYTES element as the right operand
+w('WO3', """
+MODULE wo3
+INTEGER ARRAY : stack(0:300)
+INTEGER : x, y, i
+BYTES : bs(0:5) := 'abcdef'
+PROGRAM : main
+INISTACK stack
+1234 =: x
+2 =: i
 x OR bs(i) =: y
 """ + outs(['y']) + """
-put(3, 300)
+x AND bs(i + 1) =: y
 """ + outs(['y']) + """
 ENDROUTINE
 ENDMODULE
@@ -392,4 +417,74 @@ hb(3) =: g
 ENDROUTINE
 ENDMODULE
 """)
-print('WO1 WO2 SA1 FI1 FI2 FI3 FI4 DP1 PQ1 PQ2')
+# A is still known behind a load of T through X: the smaller of two elements
+w('RM1', """
+MODULE rm1
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : ia(1:4)
+INTEGER ARRAY : ib(1:4)
+INTEGER : g
+ROUTINE VOID, INTEGER (INTEGER) : least(t)
+  INTEGER : h
+  ia(t) =: h
+  IF h > ib(t) THEN
+    ib(t) =: h
+  ENDIF
+  h RETURN
+ENDROUTINE
+ROUTINE VOID, INTEGER (INTEGER) : most(t)
+  INTEGER : h
+  ia(t) =: h
+  IF h < ib(t) THEN
+    ib(t) =: h
+  ENDIF
+  h + 1 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+5 =: ia(2)
+3 =: ib(2)
+least(2) =: g
+""" + outs(['g']) + """
+most(2) =: g
+""" + outs(['g']) + """
+ENDROUTINE
+ENDMODULE
+""")
+# X is still known behind the label in the middle of a condition with AND and OR
+w('RM2', """
+MODULE rm2
+INTEGER ARRAY : stack(0:300)
+INTEGER : st, g
+ROUTINE VOID, VOID (INTEGER WRITE) : wr(p)
+  g =: p
+ENDROUTINE
+ROUTINE VOID, VOID (BYTES, INTEGER) : show(s, v)
+  v + MAXINDEX(s,1) =: g
+ENDROUTINE
+ROUTINE VOID, VOID : chk
+  wr(st)
+  IF st >< 0 AND (st < 11 OR st > 16) THEN
+    show('abc', st)
+  ENDIF
+ENDROUTINE
+ROUTINE VOID, VOID : chk2
+  wr(st)
+  IF st = 0 OR (st > 11 AND st < 16) THEN
+    show('abcd', st)
+  ENDIF
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+20 =: g
+chk
+""" + outs(['g']) + """
+13 =: g
+chk
+""" + outs(['g']) + """
+chk2
+""" + outs(['g']) + """
+ENDROUTINE
+ENDMODULE
+""")
+print('WO1 WO2 WO3 SA1 FI1 FI2 FI3 FI4 DP1 PQ1 PQ2 RM1 RM2')

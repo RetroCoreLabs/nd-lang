@@ -1,0 +1,400 @@
+MODULE pq1
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, cnt
+ROUTINE VOID, INTEGER (INTEGER) : mayfail(p)
+  IF p > 5 THEN p ERRETURN ENDIF
+  p + 1 RETURN
+ENDROUTINE
+
+ROUTINE VOID, INTEGER (INTEGER) : qa(t)
+  IF t < 1 THEN
+    0 RETURN
+  ENDIF
+  g + 200 =: h
+  h + 300 =: g
+  g + 201 =: h
+  h + 301 =: g
+  g + 202 =: h
+  h + 302 =: g
+  g + 203 =: h
+  h + 303 =: g
+  g + 204 =: h
+  h + 304 =: g
+  g + 205 =: h
+  h + 305 =: g
+  g + 206 =: h
+  h + 306 =: g
+  g + 207 =: h
+  h + 307 =: g
+  g + 208 =: h
+  h + 308 =: g
+  g + 209 =: h
+  h + 309 =: g
+  g + 210 =: h
+  h + 310 =: g
+  g + 211 =: h
+  h + 311 =: g
+  g + 212 =: h
+  h + 312 =: g
+  g + 213 =: h
+  h + 313 =: g
+  g + 214 =: h
+  h + 314 =: g
+  g + 215 =: h
+  h + 315 =: g
+  g + 216 =: h
+  h + 316 =: g
+  g + 217 =: h
+  h + 317 =: g
+  g + 218 =: h
+  h + 318 =: g
+  g + 219 =: h
+  h + 319 =: g
+  g + 220 =: h
+  h + 320 =: g
+  g + 221 =: h
+  h + 321 =: g
+  g + 222 =: h
+  h + 322 =: g
+  g + 223 =: h
+  h + 323 =: g
+  g + 224 =: h
+  h + 324 =: g
+  g + 225 =: h
+  h + 325 =: g
+  g + 226 =: h
+  h + 326 =: g
+  g + 227 =: h
+  h + 327 =: g
+  g + 228 =: h
+  h + 328 =: g
+  g + 229 =: h
+  h + 329 =: g
+  g + 230 =: h
+  h + 330 =: g
+  g + 231 =: h
+  h + 331 =: g
+  g + 232 =: h
+  h + 332 =: g
+  g + 233 =: h
+  h + 333 =: g
+  g RETURN
+ENDROUTINE
+ROUTINE VOID, VOID (INTEGER) : qb(t)
+  IF t < 1 THEN
+    RETURN
+  ENDIF
+  g + 200 =: h
+  h + 300 =: g
+  g + 201 =: h
+  h + 301 =: g
+  g + 202 =: h
+  h + 302 =: g
+  g + 203 =: h
+  h + 303 =: g
+  g + 204 =: h
+  h + 304 =: g
+  g + 205 =: h
+  h + 305 =: g
+  g + 206 =: h
+  h + 306 =: g
+  g + 207 =: h
+  h + 307 =: g
+  g + 208 =: h
+  h + 308 =: g
+  g + 209 =: h
+  h + 309 =: g
+  g + 210 =: h
+  h + 310 =: g
+  g + 211 =: h
+  h + 311 =: g
+  g + 212 =: h
+  h + 312 =: g
+  g + 213 =: h
+  h + 313 =: g
+  g + 214 =: h
+  h + 314 =: g
+  g + 215 =: h
+  h + 315 =: g
+  g + 216 =: h
+  h + 316 =: g
+  g + 217 =: h
+  h + 317 =: g
+  g + 218 =: h
+  h + 318 =: g
+  g + 219 =: h
+  h + 319 =: g
+  g + 220 =: h
+  h + 320 =: g
+  g + 221 =: h
+  h + 321 =: g
+  g + 222 =: h
+  h + 322 =: g
+  g + 223 =: h
+  h + 323 =: g
+  g + 224 =: h
+  h + 324 =: g
+  g + 225 =: h
+  h + 325 =: g
+  g + 226 =: h
+  h + 326 =: g
+  g + 227 =: h
+  h + 327 =: g
+  g + 228 =: h
+  h + 328 =: g
+  g + 229 =: h
+  h + 329 =: g
+  g + 230 =: h
+  h + 330 =: g
+  g + 231 =: h
+  h + 331 =: g
+  g + 232 =: h
+  h + 332 =: g
+  g + 233 =: h
+  h + 333 =: g
+  t =: g
+ENDROUTINE
+ROUTINE VOID, VOID (INTEGER) : qc(t)
+  IF t < 1 THEN
+    RETURN
+  ENDIF
+  g + 200 =: h
+  h + 300 =: g
+  g + 201 =: h
+  h + 301 =: g
+  g + 202 =: h
+  h + 302 =: g
+  g + 203 =: h
+  h + 303 =: g
+  g + 204 =: h
+  h + 304 =: g
+  g + 205 =: h
+  h + 305 =: g
+  g + 206 =: h
+  h + 306 =: g
+  g + 207 =: h
+  h + 307 =: g
+  g + 208 =: h
+  h + 308 =: g
+  g + 209 =: h
+  h + 309 =: g
+  g + 210 =: h
+  h + 310 =: g
+  g + 211 =: h
+  h + 311 =: g
+  g + 212 =: h
+  h + 312 =: g
+  g + 213 =: h
+  h + 313 =: g
+  g + 214 =: h
+  h + 314 =: g
+  g + 215 =: h
+  h + 315 =: g
+  g + 216 =: h
+  h + 316 =: g
+  g + 217 =: h
+  h + 317 =: g
+  g + 218 =: h
+  h + 318 =: g
+  g + 219 =: h
+  h + 319 =: g
+  g + 220 =: h
+  h + 320 =: g
+  g + 221 =: h
+  h + 321 =: g
+  g + 222 =: h
+  h + 322 =: g
+  g + 223 =: h
+  h + 323 =: g
+  g + 224 =: h
+  h + 324 =: g
+  g + 225 =: h
+  h + 325 =: g
+  g + 226 =: h
+  h + 326 =: g
+  g + 227 =: h
+  h + 327 =: g
+  g + 228 =: h
+  h + 328 =: g
+  g + 229 =: h
+  h + 329 =: g
+  g + 230 =: h
+  h + 330 =: g
+  g + 231 =: h
+  h + 331 =: g
+  g + 232 =: h
+  h + 332 =: g
+  g + 233 =: h
+  h + 333 =: g
+  RETURN
+ENDROUTINE
+
+ROUTINE VOID, INTEGER (INTEGER) : qd(t)
+  IF t < 1 THEN
+    0 RETURN
+  ENDIF
+  g + 200 =: h
+  h + 300 =: g
+  g + 201 =: h
+  h + 301 =: g
+  g + 202 =: h
+  h + 302 =: g
+  g + 203 =: h
+  h + 303 =: g
+  g + 204 =: h
+  h + 304 =: g
+  g + 205 =: h
+  h + 305 =: g
+  g + 206 =: h
+  h + 306 =: g
+  g + 207 =: h
+  h + 307 =: g
+  g + 208 =: h
+  h + 308 =: g
+  g + 209 =: h
+  h + 309 =: g
+  g + 210 =: h
+  h + 310 =: g
+  g + 211 =: h
+  h + 311 =: g
+  g + 212 =: h
+  h + 312 =: g
+  g + 213 =: h
+  h + 313 =: g
+  g + 214 =: h
+  h + 314 =: g
+  g + 215 =: h
+  h + 315 =: g
+  g + 216 =: h
+  h + 316 =: g
+  g + 217 =: h
+  h + 317 =: g
+  g + 218 =: h
+  h + 318 =: g
+  g + 219 =: h
+  h + 319 =: g
+  g + 220 =: h
+  h + 320 =: g
+  g + 221 =: h
+  h + 321 =: g
+  g + 222 =: h
+  h + 322 =: g
+  g + 223 =: h
+  h + 323 =: g
+  g + 224 =: h
+  h + 324 =: g
+  g + 225 =: h
+  h + 325 =: g
+  g + 226 =: h
+  h + 326 =: g
+  g + 227 =: h
+  h + 327 =: g
+  g + 228 =: h
+  h + 328 =: g
+  g + 229 =: h
+  h + 329 =: g
+  g + 230 =: h
+  h + 330 =: g
+  g + 231 =: h
+  h + 331 =: g
+  g + 232 =: h
+  h + 332 =: g
+  g + 233 =: h
+  h + 333 =: g
+  ON ROUTINEERROR DO
+    cnt + 1 =: cnt
+  ENDON
+  mayfail(t) =: g
+  g RETURN
+ENDROUTINE
+
+ROUTINE VOID, INTEGER (INTEGER) : qe(t)
+  IF t < 1 THEN
+    0 RETURN
+  ENDIF
+  g + 200 =: h
+  h + 300 =: g
+  g + 201 =: h
+  h + 301 =: g
+  g + 202 =: h
+  h + 302 =: g
+  g + 203 =: h
+  h + 303 =: g
+  g + 204 =: h
+  h + 304 =: g
+  g + 205 =: h
+  h + 305 =: g
+  g + 206 =: h
+  h + 306 =: g
+  g + 207 =: h
+  h + 307 =: g
+  g + 208 =: h
+  h + 308 =: g
+  g + 209 =: h
+  h + 309 =: g
+  g + 210 =: h
+  h + 310 =: g
+  g + 211 =: h
+  h + 311 =: g
+  g + 212 =: h
+  h + 312 =: g
+  g + 213 =: h
+  h + 313 =: g
+  g + 214 =: h
+  h + 314 =: g
+  g + 215 =: h
+  h + 315 =: g
+  g + 216 =: h
+  h + 316 =: g
+  g + 217 =: h
+  h + 317 =: g
+  g + 218 =: h
+  h + 318 =: g
+  g + 219 =: h
+  h + 319 =: g
+  g + 220 =: h
+  h + 320 =: g
+  g + 221 =: h
+  h + 321 =: g
+  g + 222 =: h
+  h + 322 =: g
+  g + 223 =: h
+  h + 323 =: g
+  g + 224 =: h
+  h + 324 =: g
+  g + 225 =: h
+  h + 325 =: g
+  g + 226 =: h
+  h + 326 =: g
+  g + 227 =: h
+  h + 327 =: g
+  g + 228 =: h
+  h + 328 =: g
+  g + 229 =: h
+  h + 329 =: g
+  g + 230 =: h
+  h + 330 =: g
+  g + 231 =: h
+  h + 331 =: g
+  g + 232 =: h
+  h + 332 =: g
+  g + 233 =: h
+  h + 333 =: g
+  IF t > 5 THEN
+    0 =: g
+  ENDIF
+  g RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1 =: g
+qe(1) =: h
+qa(1) =: h
+OUTPUT(1,'I7',h)
+qb(2)
+qc(3)
+qd(9) =: h
+OUTPUT(1,'I7',h)
+OUTPUT(1,'I7',cnt)
+ENDROUTINE
+ENDMODULE

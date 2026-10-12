@@ -329,8 +329,15 @@ static void regs_ref(emitter *em, const ir_var *a, const ir_var *t, const char *
          * has the same limit for X). T is not kept: not measured. An element of an
          * array PARAMETER ("STA ,X I ,B d") is another instruction and forgets. */
         em->a_var = a;
-    } else if (strcmp(op, "ldt") == 0) {
-        em->a_var = a;                  /* T := a constant or an address: A stays */
+    } else if (starts(op, "ldt")) {
+        /* T := a constant or an address ("ldt"), or an element through X ("ldt ,x i"):
+         * A stays. RULE: a load of T, whatever its operand, leaves A known to hold what
+         * it held. WHY: "ia(t) =: h ; IF h > ib(t) THEN ib(t) =: h ENDIF ; h RETURN" is
+         * LDX ,B t ; LDA ,X I ia ; STA ,B h ; LDT ,X I ib ; SKP DT LST SA ; JMP ; LDA ,X I ib
+         * ; STA ,B h and then no load of h behind the label - A holds h on both ways
+         * (tests/oracle100 RM1; the chat server's buildStatus, its real object at
+         * 12627-12632). LIMIT: LDT changes T alone (ND-06.014.2A). */
+        em->a_var = a;
     } else if (strcmp(op, "ldx i") == 0 || strcmp(op, "ldx") == 0) {
         /* RULE: a load of X through a word of a list (an index: a data-element or a
          * constant) leaves A known to hold what it held.
@@ -397,6 +404,10 @@ static int label_only_from_before(const emitter *em, int l)
     int            past = 0;
     if (em->rt == NULL)
         return 0;
+    /* a label of the back end's own whose maker says so (label_fwd in emit100_data.inc):
+     * the local subroutines below still take the rule away */
+    if (em->fwd_label == l + 1)
+        past = 1;
     for (s = em->rt->body; s; s = s->next) {
         /* A handler (IRS_SUB_ENTRY with the place of ERRCODE in `e`) does not take the
          * rule away: its entry is reached by the JPL behind a call and by nothing else,

@@ -13,27 +13,30 @@ decision); 222 probes give the real compiler's messages word for word and 21 are
 `tests/oracle/TEXT-OPEN`; 18 of the 19 corpus programs compile and assemble and the 19th gets
 the same error the real compiler gives it. Open defects: `BUGS.md`. Not done (each fails
 loudly): everything with REAL (no trustworthy oracle, B3), `$DATE`, and making the same
-bytes as the real compiler for every probe. **Same bytes on the ND-500 after round nine
-(2026-10-12): 193 of 230 probes are the real compiler's object byte for byte, 37 are
-named in `tests/bytes/OPEN`, 14 of them written differences held to their exact places.
+bytes as the real compiler for every probe. **Same bytes on the ND-500 after round ten
+(2026-10-12): 201 of 235 probes are the real compiler's object byte for byte, 34 are
+named in `tests/bytes/OPEN`, 16 of them written differences held to their exact places.
 Every corpus program PLANC-500 G compiles is in the test (13): `CHATSV`, `CHATLIB`,
 `CHATARR`, `CHATCTST`, `CHATKT`, `CHATTST`, `CHATVT`, `KEYPROB`, `SPLITA` are the real
 objects; `CHAT` (six instructions), `CHATMON`, `CHATUI` and `TESTUI` (one each) differ
 in written differences and in nothing else.** What is left there, by the `BUGS.md` entry
 of the first difference (the table with every probe is
-`docs/be-nd500/byte-differences.md` sections 14.0 and 15; round nine built the record
-forms - `BY RLADDR`, an array inside any record, a record stored into a record, addresses
-- and did nothing else of its list, 15.7 there): C10 6 (a whole-byte component of a
+`docs/be-nd500/byte-differences.md` sections 14.0, 15 and 16; round ten built routines
+declared inside a routine and FOR without the loop instruction, and did nothing else of
+its list, 16.6 there - the fence and the old code are still there): C10 6 (a whole-byte component of a
 RECORD PACKED - `BE11`, `BE14`, and `PKR05` with a written difference beside it; NEW -
 `BE18`; add in place inside USING - `USE06`; the register of a `GETBF` of an element of
-an array of records - `PKR06`), C12 9 (a routine inside a routine placed before its
-outer routine, FOR over a list and the list operators, FOR without `LOOPI`) and the
-written `CS08`, C8 4 (`BE24`, `BE29` old code; `PKU07`; `GEN22`, one written difference
+an array of records - `PKR06`), C12 5 (FOR over a list and the list operators - `BE19`,
+`BE41`, `BE42`; the descriptor words of an array pointer - `BE20`; the set operators of
+`BE21`) and the written `CS08` and `FR04`, C15 1 (`FR06`, written), C8 4 (`BE24`, `BE29` old code; `PKU07`; `GEN22`, one written difference
 of the kind of `PT01` not yet held to places), `PL01` (written, with `W2 LADDR q` open
 beside it) and 11 written ones, C9 1 (`BE22`)
-and the written `FL04`, C11 1 (`BE10`), C13 1 (`SC03`), A2 1 (`PKU08`, written). Owner's
+and the written `FL04`, C13 1 (`SC03`), A2 1 (`PKU08`, written). Owner's
 decisions waiting: whether any of the masks of the chat programs is to be given up
-(`docs/be-nd500/byte-differences.md` 13.5 and 14.6).
+(`docs/be-nd500/byte-differences.md` 13.5 and 14.6); **and whether the limit of a FOR
+that is a data-element is to be copied at the start of the loop, as the manual says, where
+both real compilers read it at every round (`BUGS.md` C15, probe `be/FR06`: the real
+program prints 1 1 1 4, the manual gives 3 5 4 4, ours 1 5 4 4).**
 
 The run-and-compare test needs four variables or it says NOT RUN: `NDLINK_PLANC_LIB`,
 `NDLINK_MON_LIB`, `ND500X`, `SINTRAN_ROOT` (see `src/ndlink/tests/e2e_nd500.c`).
