@@ -2694,6 +2694,11 @@ are the real object, 21 open (all written differences held to exact places), `do
   without sign (`PKU05` up, `PKU16` `REVERSE`), an enumeration (`PKU15` up, `PKU18` `REVERSE` to a value above the first), and a number with a
   sign with a constant limit (`PKU14` up, `PKU17` `REVERSE`) or a plain data-element as limit (`PKU19`, read again at every compare as the
   real compiler does - the C15 fence). Each has its packed real domain, a live line in `tests/ndlink/order/LIST` and its place in `e2e_nd500`.
-- Not built, by name: the new uses of a component of some bits in a local record, behind a pointer, in an element of an
+- Card T6 (round twenty-two): `:=:` on a component of some bits is the real object for a local record (`PKU20`), a record behind
+  a pointer (`PKU21`), an element of an array of records with a plain index (`PKU22`) and a component of one bit (`PKU23`)
+  (`docs/be-nd500/byte-differences.md` 21.7). Each has its packed real domain, a live line in `tests/ndlink/order/LIST` and its
+  place in `e2e_nd500`. Still open for those four places: `++` / `--`, a WRITE or READ WRITE parameter, a FOR variable (not
+  probed; `packed_incr` stops by name), and `:=:` with a worked-out index of an array of records.
+- Not built, by name: the OTHER new uses (`++`, `--`, WRITE and READ WRITE parameter, FOR variable) of a component of some bits in a local record, behind a pointer, in an element of an
   array of records; a FOR variable that is a component with a sign whose limit is worked out (a constant and a plain data-element are built, `PKU14`, `PKU17`, `PKU19`); a
   MONITOR_CALL value with a call behind an array parameter.

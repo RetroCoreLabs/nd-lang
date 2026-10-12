@@ -2403,6 +2403,26 @@ of an array of records (as in 21.5). `PKU13` is the same program with the compon
 shifts 20B), values -50, 20, 300, -1: real and ours print `-50 -50 -50 20 300 300 300 -1`; the real object again byte for
 byte, with its domain and its line in `LIST` and `e2e_nd500`.
 
+### 21.7 `:=:` on a component of some bits in a local record, behind a pointer, in an element of an array of records, and on one bit (card T6, round twenty-two; probes `PKU20` to `PKU23`)
+
+All four probes compiled and ran on PLANC-500 G with 0 diagnostics. The real program prints `6 6 6 2` for the first three
+(`n :=: v.py`, `2 :=: v.py =: m`) and `0 0 0 1` for the one-bit probe (`f :=: v.pq`: `f` keeps FALSE, `pq` gets FALSE;
+`TRUE :=: v.pq =: g`: `g` gets the old FALSE). That is the meaning in the manual (21.3 item 2), so there is NO written difference.
+Each probe is now the real object byte for byte (`bytes_nd500`), has its packed real domain (`tests/ndlink/order/PKUnn.packed`,
+a live line in `LIST`, `domains_nd500`) and is in `e2e_nd500` and `tests/oracle/MANIFEST`.
+- `PKU20` (a record declared in the routine) and `PKU21` (`pr POINTER`, `ADDR v =: pp`): the code of 21.3 item 2 with R loaded
+  by `asm_place` as for any read. Only the refusal in `packed_change` was removed.
+- `PKU22` (`pr ARRAY : va(0:3)`, `va(2).py`): `n :=: va(2).py` is `W3 := n; W1 := 4B; BY RLADDR va(W1); W4 GETBF; BY RLADDR
+  va(W1); W3 PUTBF`; `2 :=: va(2).py =: m` is `W3 := 4B; BY RLADDR va(W3); W2 GETBF; BY4 := 2B; BY RLADDR va(W3); W4 PUTBF`.
+  Two rules, both in `packed_change`: the register for the old content is given BEFORE the index is loaded (a data-element value,
+  then the old content, then the index; a constant value comes last), and the whole place, BY RLADDR with the same index
+  register, is written again in front of the PUTBF (R is not trusted to hold the address after the read). An index that is worked
+  out stops the compile by name; it was not measured.
+- `PKU23` (one bit, `BOOLEAN : pq`): `W2 GETBI R.K,bit; W3 := f; W3 PUTBI R.K,bit`, with a constant `W3 := 1B` (a word).
+  The new value is loaded BEHIND the read also when it is a data-element (for more than one bit the data-element is loaded first).
+- NOT done in this card: `++` and `--` (`packed_incr`), a WRITE / READ WRITE parameter and a FOR variable in the same four
+  places. `packed_incr` still stops by name for them; the others were not probed.
+
 ## 22. Round seventeen: the entry, the returns and the end of a local subroutine (STARTED, NOT FINISHED; depth 2 is in 22.7)
 
 This section is a hand-over. Only what was checked is written as fact.

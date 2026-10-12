@@ -691,8 +691,14 @@ static void packed_incr(emitter *em, const ir_expr *e, int used, value *res)
  *   store, as for any read (PKU12 77B "n :=: v.ps": W2 := n; W3 GETBF; W SHA W3,34B;
  *   W SHA W3,-34B; W2 PUTBF; 165B "2 :=: v.ps =: m": W2 GETBF; two W SHA; BY3 := 2B;
  *   W3 PUTBF; BY WCONV BY2,W4; W4 =: m).
- * Limit: a component of one bit, and a component that is not one of a record of the module,
- *   stop the compile by name.
+ * Round twenty-two (card T6), all four probes the real object byte for byte:
+ *   PKU20 a record declared in a routine, PKU21 a record behind a pointer: the same code as
+ *   for a record of the module (R is loaded by asm_place as for any read); PKU22 an element
+ *   of an array of records: see the block in the function; PKU23 a component of ONE BIT:
+ *   W2 GETBI R.K,bit; W3 := f (or W3 := 1B); W3 PUTBI R.K,bit - the old content is read
+ *   first and the new value is loaded behind it, also when it is a data-element.
+ * Limit: an element of an array of records whose index is worked out, and a record reached
+ *   by BY RLADDR that is not an element, stop the compile by name (not measured).
  */
 static int packed_change(emitter *em, const ir_expr *e, value *res)
 {
@@ -702,33 +708,76 @@ static int packed_change(emitter *em, const ir_expr *e, value *res)
     char word[96];
     int rv = 0, ro, size = (int)pl->size, width = (int)pl->lo, was;
 
-    if (pl->kind != IRX_BITFIELD || !(pl->a->kind == IRX_VAR && pl->a->shape == 1) ||
-        width < 2)
-        limit_hit(":=: on a component of one bit, or on one that is not a component of a record "
-                  "of the module (BUGS.md A2)");
+    if (pl->kind != IRX_BITFIELD)
+        limit_hit(":=: on a place that is not a component of some bits (BUGS.md A2)");
     int cut = src->kind == IRX_NARROW || (int)src->size > size;
     if (src->kind == IRX_NARROW)
         src = src->a;                   /* PUTBF takes the low bits of the whole word */
     din = packed_inner(em, pl);
     eval(em, src, &v);
-    if (v.kind != V_CONST)
-        rv = load_value(em, &v, 0);
-    else if (size < 4 && fits(v.k, size))
+    /* ONE BIT: the old content is read first and the new value is loaded behind it, a
+     * data-element as a constant (PKU23 75B "f :=: v.pq": W2 GETBI; W3 := f; W3 PUTBI) */
+    if (v.kind != V_CONST) {
+        if (width > 1)
+            rv = load_value(em, &v, 0);
+    } else if (size < 4 && fits(v.k, size))
         v.size = size;
     if (rv) {
         was = rm->busy[rv];
         rm->busy[rv] = 1;
     } else
         was = 0;
-    asm_place(em, pl->a, din, word, sizeof word);       /* R := address; R.K */
+    /*
+     * A COMPONENT IN AN ELEMENT OF AN ARRAY OF RECORDS (probe PKU22; the other places that
+     * are not a record of the module - a local record, a record behind a pointer - are
+     * PKU20 and PKU21 and need nothing more)
+     *
+     * Rule: the register that takes the old content is given BEFORE the index of the
+     *   element is loaded, and the whole place - the index (as it is, when a register holds
+     *   it already) and BY RLADDR - is written again in front of the PUTBF.
+     * Evidence: PKU22 on PLANC-500 G, 102B "n :=: va(2).py": W3 := n; W1 := 4B; BY RLADDR
+     *   va(W1); W4 GETBF; BY RLADDR va(W1); W3 PUTBF - value W3, index W1, old content W4;
+     *   213B "2 :=: va(2).py =: m": W3 := 4B; BY RLADDR va(W3); W2 GETBF; BY4 := 2B; BY RLADDR
+     *   va(W3); W4 PUTBF - old content W2, index W3, value W4. Ours gave the index first and
+     *   did not write the second BY RLADDR (R was believed to hold the address).
+     * Limit: an index that is worked out (an operation) stops the compile by name: it was
+     *   not measured.
+     */
+    int again = pl->a->kind == IRX_AT && is_rladdr(pl->a->a);
+    value idx;
+    int ir = 0;
+    if (again && (din || pl->a->a->a->kind != IRX_ELEM))
+        limit_hit(":=: on a component of a record reached by BY RLADDR other than an element "
+                  "with a plain index (BUGS.md A2, not measured)");
     ro = giveout(em);
+    rm->busy[ro] = 1;
+    if (again) {
+        /* the index is loaded once, into the register it gets here, and used by both
+         * BY RLADDR (a constant is never looked up in a register, load_value) */
+        value iv;
+        eval(em, pl->a->a->a->b, &iv);
+        ir = load_value(em, &iv, 0);
+        take(em, &idx, ir, 4);
+        din = &idx;
+    }
+    asm_place(em, pl->a, din, word, sizeof word);       /* R := address; R.K */
+    rm->busy[ro] = 0;
+    if (again)
+        rm->busy[ir] = 1;
     /* GETBF, and for a component with a sign the two W SHA behind it (PKU12 112B, 116B) */
     packed_field_emit(em, pl, word, ro);
     rm->busy[ro] = 1;
     if (!rv)
         rv = load_value(em, &v, 0);     /* a constant: loaded behind the read */
+    if (again) {
+        asm_place(em, pl->a, &idx, word, sizeof word);  /* the address again, as the real one */
+        rm->busy[ir] = 0;
+    }
     rm->busy[ro] = 0;
-    out(em, "        w%d putbf %s,$%ld,$%d\n", rv - E_W1 + 1, word, (long)pl->value, width);
+    if (width == 1)             /* one bit: PUTBI (PKU23 107B), as in packed_store */
+        out(em, "        w%d putbi %s,$%ld\n", rv - E_W1 + 1, word, (long)pl->value);
+    else
+        out(em, "        w%d putbf %s,$%ld,$%d\n", rv - E_W1 + 1, word, (long)pl->value, width);
     if (was == 0 && rv)
         rm->busy[rv] = 0;
     store_note(em, pl->a);              /* the pack word changed */

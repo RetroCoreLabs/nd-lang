@@ -1,0 +1,26 @@
+MODULE pku23
+TYPE pr = RECORD PACKED
+  BOOLEAN : pz
+  INTEGER RANGE (0:7) : py
+  INTEGER RANGE (-8:7) : ps
+  BOOLEAN : pq
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n, m
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+pr : v
+BOOLEAN : f, g
+PROGRAM : main
+  INISTACK stack
+  TRUE =: v.pq
+  FALSE =: f
+  f :=: v.pq
+  IF f THEN p(1) ELSE p(0) ENDIF
+  IF v.pq THEN p(1) ELSE p(0) ENDIF
+  TRUE :=: v.pq =: g
+  IF g THEN p(1) ELSE p(0) ENDIF
+  IF v.pq THEN p(1) ELSE p(0) ENDIF
+ENDROUTINE
+ENDMODULE

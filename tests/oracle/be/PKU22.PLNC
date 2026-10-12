@@ -1,0 +1,23 @@
+MODULE pku22
+TYPE pr = RECORD PACKED
+  BOOLEAN : pz
+  INTEGER RANGE (0:7) : py
+  INTEGER RANGE (-8:7) : ps
+  BOOLEAN : pq
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n, m
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+pr ARRAY : va(0:3)
+PROGRAM : main
+  INISTACK stack
+  3 =: va(2).py
+  6 =: n
+  n :=: va(2).py
+  p(n); p(va(2).py)
+  2 :=: va(2).py =: m
+  p(m); p(va(2).py)
+ENDROUTINE
+ENDMODULE

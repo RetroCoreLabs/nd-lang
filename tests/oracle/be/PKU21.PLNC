@@ -1,0 +1,25 @@
+MODULE pku21
+TYPE pr = RECORD PACKED
+  BOOLEAN : pz
+  INTEGER RANGE (0:7) : py
+  INTEGER RANGE (-8:7) : ps
+  BOOLEAN : pq
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n, m
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+pr : v
+pr POINTER : pp
+PROGRAM : main
+  INISTACK stack
+  ADDR v =: pp
+  3 =: pp.py
+  6 =: n
+  n :=: pp.py
+  p(n); p(pp.py)
+  2 :=: pp.py =: m
+  p(m); p(pp.py)
+ENDROUTINE
+ENDMODULE
