@@ -41,11 +41,13 @@
 
 /* ---- places in the frame ---------------------------------------------------------- */
 
-/* A one-word parameter, in-value word or local of the routine, the whole of it. */
+/* A one-word parameter, in-value word or local of the routine, the whole of it. A
+ * BOOLEAN is one (tests/oracle100 DB4, listing 511-513: "@ AND f =: loc" is STA ,B -171 ;
+ * AND ,B -172 ; STA ,B -170; emit100_data.inc). */
 static int is_local(const emitter *em, const ir_expr *e)
 {
     (void)em;
-    return e->kind == IRX_LOCAL && e->size == 2 && !e->is_bool;
+    return e->kind == IRX_LOCAL && e->size == 2;
 }
 
 /* The B displacement of a byte offset of the frame: word w is B - 200B + w (BE01 r3: the
@@ -99,10 +101,18 @@ static int is_place(const emitter *em, const ir_expr *e)
  */
 static void need_x(emitter *em)
 {
-    if (!em->x_frees) {
-        insn(em, "ldx ,b %d", B_FREES);
-        em->x_frees = 1;
-    }
+    if (em->x_frees)
+        return;
+    /* RULE: when A is known to hold FREES, X is loaded from A: COPY SA DX (146157B).
+     * WHY: "OUTPUT(1,'I6',r1(0))" is ... COPY SX DA ; AAA 12 ; STA ,B -176 ; COPY SA DX ;
+     * STZ ,X 6 (PE2 1115-1121): A was stored into FREES and nothing changed it since.
+     * With a value loaded in between it is LDX ,B -176 (BE01 754-760).
+     * LIMIT: a_var names FREES only straight after its store or load (emit100_regs.inc,
+     * frame_var and regs_insn), so X gets the value LDX would load. */
+    if (em->a_var != NULL && em->a_var == frame_var(em, B_FREES))
+        insn(em, "copy sa dx");
+    else
+        insn(em, "ldx ,b %d", B_FREES);     /* regs_insn: X is now known to hold FREES */
 }
 
 /*
@@ -214,20 +224,28 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         return;
     }
     if ((callee->out_size != 0 && callee->out_size != 2) ||
-        (in != NULL && (callee->in_size != 2 || in->size != 2 || in->is_bool))) {
-        refuse(em, "a call with an in-value or out-value that is not a 16-bit integer");
+        (in != NULL && (callee->in_size != 2 || in->size != 2))) {
+        refuse(em, "a call with an in-value or out-value that is not one word");
         return;
     }
     for (i = 0; i < e->nargs; i++) {
         const ir_arg *a = &e->args[i];
         if (a->mode == IRA_DESC) {
-            refuse(em, "an array or BYTES as a parameter");
-            return;
+            /* an array, BYTES or a text: three words, written by desc_arg()
+             * (emit100_data.inc; tests/oracle100 DA3 647-654), which refuses the kinds
+             * that are not built */
+            if (a->size != 6 || a->offset % 2u != 0 || a->offset / 2u < (uint32_t)X_PARAM ||
+                a->offset / 2u > 125u) {
+                refuse(em, "an array parameter that is not three words of the stack element");
+                return;
+            }
+            stored++;
+            continue;
         }
         if (a->mode == IRA_REF || a->size != 2 || a->offset % 2u != 0 ||
             a->offset / 2u < (uint32_t)X_PARAM || a->offset / 2u > 127u || a->e == NULL ||
-            a->e->size != 2 || a->e->is_bool) {
-            refuse(em, "a parameter that is not a 16-bit integer");
+            a->e->size != 2) {
+            refuse(em, "a parameter that is not one word");
             return;
         }
         if (a->mode == IRA_WRITE || a->mode == IRA_READWRITE) {
@@ -270,7 +288,16 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         int k = (int)(a->offset / 2u);
         if (a->mode == IRA_WRITE)
             continue;
-        if (is_const(a->e, &v) && (int16_t)v == 0) {
+        if (a->mode == IRA_DESC) {          /* three words: emit100_data.inc */
+            desc_arg(em, a->e, k);
+            stored++;
+            continue;
+        }
+        if ((is_const(a->e, &v) && (int16_t)v == 0) ||
+            (is_place(em, a->e) && em->z_var != NULL && em->z_var == place_var(em, a->e) &&
+             em->a_var != em->z_var)) {
+            /* the constant 0, or a data-element that STZ just set to 0: "0 =: a ; v(a)"
+             * is STZ I a ; LDX ,B -176 ; STZ ,X 6 (RZ01; regs_z) */
             need_x(em);
             insn(em, "stz ,x %d", k);
         } else {
@@ -367,6 +394,14 @@ static int is_zero_store(const emitter *em, const ir_expr *e)
         return 0;
     if (is_const(e->a, &v))
         return (int16_t)v == 0;
+    /* RULE: a data-element that was just set to 0 with STZ is stored as STZ.
+     * WHY: "0 =: a ; a =: b" is STZ I a ; STZ I b, and "0 =: a ; a =: b ; b =: c" three
+     * STZ (RZ01; byte-rules.md 1.11; emit100_regs.inc, regs_z).
+     * LIMIT: z_var names a data-element only between its STZ and the next store into
+     * it, call or label, so the value stored is 0 either way. */
+    if (is_place(em, e->a))
+        return em->z_var != NULL && em->z_var == place_var(em, e->a) &&
+               em->a_var != em->z_var;
     return is_zero_store(em, e->a);
 }
 
@@ -459,13 +494,34 @@ static void loop_step(emitter *em, const ir_stmt *s, int down)
 static void routine_return(emitter *em, const ir_stmt *s)
 {
     if (s->e) {
-        if (em->rt->out_size != 2 || s->e->size != 2 || s->e->is_bool) {
-            refuse(em, "RETURN of a value that is not a 16-bit integer");
+        if (em->rt->out_size != 2 || s->e->size != 2) {
+            refuse(em, "RETURN of a value that is not one word");
             return;
         }
         eval(em, s->e);
     }
-    ref(em, "jpl i", library(em, "5LEAV"));
+    /* RULE: the call of 5LEAV leaves the register memory as it was.
+     * WHY: "IF p = 0 THEN RETURN ENDIF ; p + 1 =: g" is LDA ,B p ; JAF ; JPL I (5LEAV ;
+     * AAA 1 (RL03; BE04 461-464): A is still p behind the RETURN. With a value in the
+     * way it is not: "IF n <= 1 THEN 1 RETURN ENDIF ; n * ..." loads n again behind SAA 1
+     * ; JPL I (5LEAV (BE01 562-565; N100E 620-622). So the real compiler does not treat
+     * this JPL as a call that forgets, and joins at the label as everywhere else. The
+     * value of a RETURN makes A unknown even when no instruction is written for it: "IF n
+     * = 0 THEN n RETURN ENDIF ; n =: x" is LDA ,B n ; JAF ; JPL I (5LEAV ; LDA ,B n (PR2
+     * 463-466). An ERRETURN forgets like a call: "IF p = 0 THEN p ERRETURN ENDIF ; p + 1"
+     * loads p again (RL05), which is what the JPL I of routine_erreturn does by itself.
+     * LIMIT: 5LEAV never comes back to the word behind its call (RM 12243), so nothing
+     * that is known there is ever used on that way; at the label it is joined with the
+     * jumps, which can only forget more. */
+    {
+        const ir_var *ra = em->a_var, *rt = em->t_var, *rz = em->z_var;
+        int           rx = em->x_frees;
+        ref(em, "jpl i", library(em, "5LEAV"));
+        em->a_var = s->e ? NULL : ra;
+        em->t_var = rt;
+        em->z_var = rz;
+        em->x_frees = rx;
+    }
 }
 
 /* ERRETURN: the error value into A, "JPL I (5ERET" (N100F 526-527: "9 ERRETURN" is SAA 11

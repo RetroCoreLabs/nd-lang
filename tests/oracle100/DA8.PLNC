@@ -1,0 +1,45 @@
+MODULE da8
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+INTEGER ARRAY : big(0:299)
+INTEGER ARRAY : neg(-3:3)
+BYTES : long(0:199)
+BYTES : s(0:9) := 'abcdefghij'
+ROUTINE VOID,INTEGER (INTEGER ARRAY) : hi(v)
+  MAXINDEX(v,1) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER ARRAY) : lo(v)
+  MININDEX(v,1) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (BYTES) : bhi(b)
+  MAXINDEX(b,1) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER, BYTES) : at(k, b)
+  b(k) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER, BYTES, INTEGER) : mid(k, b, w)
+  b(k) + w RETURN
+ENDROUTINE
+ROUTINE INTEGER,INTEGER (BYTES) : inat(b)
+  b(@) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+hi(big) =: x
+OUTPUT(1,'I6',x)
+lo(neg) =: x
+OUTPUT(1,'I6',x)
+hi(neg) =: x
+OUTPUT(1,'I6',x)
+bhi(long) =: x
+OUTPUT(1,'I6',x)
+at(2, s) =: x
+OUTPUT(1,'I6',x)
+mid(3, s, 1000) =: x
+OUTPUT(1,'I6',x)
+4 inat(s) =: x
+OUTPUT(1,'I6',x)
+at(1, 'hello') =: x
+OUTPUT(1,'I6',x)
+ENDROUTINE
+ENDMODULE

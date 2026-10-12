@@ -123,6 +123,10 @@ typedef enum {
     PLANC_CMD_LIBRARY_MODE, PLANC_CMD_MODULE_LIBRARY_MODE, PLANC_CMD_MESSAGE_TO_TERMINAL,
     PLANC_CMD_CPU_EXTENSION, PLANC_CMD_REAL_PRECISION, PLANC_CMD_SEPARATE_DATA,
     PLANC_CMD_ND100_EXTENDED,
+    /* commands of the compiler's own prompt; in a source file see lexer.c, `commands` */
+    PLANC_CMD_COMPILE, PLANC_CMD_EXIT, PLANC_CMD_HELP,
+    PLANC_CMD_AMBIGUOUS,        /* a short name that fits several commands: the real
+                                   compiler's AMBIGUOUS COMMAND (probe CMD17) */
     PLANC_CMD_COUNT
 } planc_cmd;
 
@@ -190,6 +194,13 @@ typedef enum {
     PLANC_D_RETURN_REQUIRED,         /* warning "ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN" */
     PLANC_D_TYPE_CHECK,              /* another text of the real compiler about types; the
                                         text itself says which */
+    /* compiler commands: docs/measurements/commands-2026-10-12.md */
+    PLANC_D_INVALID_COMMAND,         /* "INVALID COMMAND": '$' and a word that is no command
+                                        of this compiler (probes CMD02, CMD16) */
+    PLANC_D_AMBIGUOUS_COMMAND,       /* "AMBIGUOUS COMMAND" (probe CMD17) */
+    PLANC_D_IF_CONSTRUCTION,         /* "ILLEGAL CONSTRUCTION OF IF-ENDIF COMMAND": $ELSE,
+                                        $ELSIF, $ENDIF or $THEN with no $IF open (probes
+                                        CMD22, CMD23, CMD26, CMD34) */
     /* Ours: situations where the real compiler prints nothing useful. */
     PLANC_D_UNTERMINATED_STRING = 1000, /* the real compiler silently eats the rest of the file */
     PLANC_D_CONTROL_CHARACTER,          /* a control character we have no measurement for */

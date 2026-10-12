@@ -1,0 +1,37 @@
+MODULE db3
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c
+BOOLEAN : p, q, r
+PROGRAM : main
+INISTACK stack
+3 =: a
+5 =: b
+a < b AND b < 9 =: p
+IF p THEN 1 =: c ELSE 2 =: c ENDIF
+OUTPUT(1,'I4',c)
+a > b OR b = 5 =: q
+IF q THEN 3 =: c ELSE 4 =: c ENDIF
+OUTPUT(1,'I4',c)
+NOT (a < b) =: r
+IF r THEN 5 =: c ELSE 6 =: c ENDIF
+OUTPUT(1,'I4',c)
+p AND a < b =: r
+IF r THEN 7 =: c ELSE 8 =: c ENDIF
+OUTPUT(1,'I4',c)
+p AND NOT q =: r
+IF r THEN 9 =: c ELSE 10 =: c ENDIF
+OUTPUT(1,'I4',c)
+IF p AND NOT q THEN 11 =: c ELSE 12 =: c ENDIF
+OUTPUT(1,'I4',c)
+IF p AND q OR r THEN 13 =: c ELSE 14 =: c ENDIF
+OUTPUT(1,'I4',c)
+IF NOT p OR NOT q THEN 15 =: c ELSE 16 =: c ENDIF
+OUTPUT(1,'I4',c)
+0 =: c
+DO WHILE p
+  c + 1 =: c
+  c < 3 =: p
+ENDDO
+OUTPUT(1,'I4',c)
+ENDROUTINE
+ENDMODULE

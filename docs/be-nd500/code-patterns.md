@@ -2269,11 +2269,13 @@ Pattern:
 - Every jump has a form with a one-byte distance and a form with a two-byte distance; the opcode
   of the two-byte form is the one-byte opcode plus 1 (`IF >< GO`: `C6` / `C7`; `GO`: `C0` / `C1`)
   - except `W LOOPI`, where it is `BF` / `E1`.
-- The compiler picks the short form when the distance fits. Seen short: distances from -30 to
-  +67. Seen long: +146 (`C7 00 92`), +162 (`C1 00 A2`), -155 (`C1 FF 65`), -140 (`E1 .. FF 74`).
-  Exactly where it changes was not measured.
-- A forward jump has its final size in the NRF file (no patch group changes it), so the size of a
-  group is known to the compiler before it writes the jump over it.
+- The compiler picks the short form by a rule of its own, measured with the probes JMP01 to
+  JMP05: forward up to a distance of 126, backward down to -127, each jump decided while the
+  jumps behind it are still long (`byte-differences.md` section 8 has the method and where it is
+  in the real compiler). Seen long here: +146 (`C7 00 92`), +162 (`C1 00 A2`), -155
+  (`C1 FF 65`), -140 (`E1 .. FF 74`).
+- A forward jump has its final SIZE when it is written. Its distance is written as 1 and
+  corrected by a patch group later (`FMO`, `ADI` with two bytes) when the jump is long.
 - For the two-byte forms the listing text shows a wrong distance (`IF >< GO 1B`, `GO 1B`); the
   bytes are right.
 
@@ -3944,8 +3946,8 @@ instructions or in-line code.
 - The exact rule by which a register (W1..W4) is picked for a new value, and the full list of
   what makes the compiler forget a remembered value (seen: `IF`, a label; not tested: loops,
   `CASE`, calls for W2..W4, stores through pointers and array elements).
-- Where the short negative constant form ends, and the exact distances at which a jump changes
-  from the one-byte to the two-byte form; jumps longer than 32767 bytes.
+- Where the short negative constant form ends; jumps longer than 32767 bytes. (The distances at
+  which a jump changes form are measured: 6.2.)
 - Alignment of a record variable after other kinds of element, records inside records, arrays of
   records with odd sizes, `BITS`, PACKED arrays, sets of 9..32 and of more than 64 members.
 - What `CALL 37'0B,0B` reaches, and what `IF K RET` does in the main program.

@@ -1,0 +1,60 @@
+MODULE pr1
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, k
+ROUTINE VOID,INTEGER (INTEGER) : down(n)
+  INTEGER : x
+  n =: x
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  h RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+3 =: g
+OUTPUT(1,'I6',down(4))
+ENDROUTINE
+ENDMODULE

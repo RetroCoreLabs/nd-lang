@@ -27,6 +27,7 @@
  */
 #include "ptest.h"
 #include "planc.h"
+#include "planc_lower.h"
 
 #include <stdlib.h>
 
@@ -59,8 +60,11 @@ static int golden_line(const char *line, char *out, size_t cap)
 }
 
 /* `limit` is planc_options.max_chained_illegal_characters. `need_summary`: 1 = a probe
- * the real compiler did not finish is not compared (-1 is returned). */
-static int compare_probe_with(const char *name, int report, int limit, int need_summary)
+ * the real compiler did not finish is not compared (-1 is returned). `root` is the folder
+ * of the probes under tests/ ("oracle": PLANC-500 G; "oracle100-fe": PLANC-100 F) and
+ * `machine` the compiler ours is asked to be: 0 (the ND-500) or 100. */
+static int compare_probe_in(const char *root, int machine, const char *name, int report,
+                            int limit, int need_summary)
 {
     char path[1024], dir[1024], want[256], got[256];
     char *text, *diag, *slash;
@@ -72,9 +76,9 @@ static int compare_probe_with(const char *name, int report, int limit, int need_
     const char *p;
     int same = 1;
 
-    snprintf(path, sizeof path, "%s/oracle/%s.PLNC", PLANC_TEST_DATA_DIR, name);
+    snprintf(path, sizeof path, "%s/%s/%s.PLNC", PLANC_TEST_DATA_DIR, root, name);
     text = test_read_file(path, &text_len);
-    snprintf(path, sizeof path, "%s/oracle/%s.diag", PLANC_TEST_DATA_DIR, name);
+    snprintf(path, sizeof path, "%s/%s/%s.diag", PLANC_TEST_DATA_DIR, root, name);
     diag = test_read_file(path, &diag_len);
     if (!text || !diag) {
         free(text);
@@ -87,13 +91,15 @@ static int compare_probe_with(const char *name, int report, int limit, int need_
         return -1;
     }
     memset(&opt, 0, sizeof opt);
-    snprintf(dir, sizeof dir, "%s/oracle/%s", PLANC_TEST_DATA_DIR, name);
+    snprintf(dir, sizeof dir, "%s/%s/%s", PLANC_TEST_DATA_DIR, root, name);
     slash = strrchr(dir, '/');
     if (slash)
         *slash = 0;
     opt.include = test_include;
     opt.include_user = dir;
     opt.max_chained_illegal_characters = limit;
+    opt.target_machine = machine;
+    opt.data_layout = machine;
     src = planc_source_from_buffer(name, text, text_len);
     res = planc_analyse(src, &opt);
     d = planc_diagnostics(res, &ndiag);
@@ -140,6 +146,11 @@ static int compare_probe_with(const char *name, int report, int limit, int need_
     free(text);
     free(diag);
     return same;
+}
+
+static int compare_probe_with(const char *name, int report, int limit, int need_summary)
+{
+    return compare_probe_in("oracle", 0, name, report, limit, need_summary);
 }
 
 static int compare_probe(const char *name, int report, int limit)
@@ -282,7 +293,151 @@ static void t_texts_match_with(int limit)
 static void t_texts_match(void) { t_texts_match_with(0); }
 static void t_texts_match_limit_4(void) { t_texts_match_with(4); }
 
+/* The front-end probes of PLANC-100 F (tests/oracle100-fe/MANIFEST; made with
+ * tools/oracle/run-probes100.sh): the compiler commands, which the two real compilers do
+ * not answer alike - "$ND100-EXTENDED" is a command of PLANC-100 and INVALID COMMAND on
+ * the ND-500, "$CPU-EXTENSION" the other way round (docs/measurements/
+ * commands-2026-10-12.md). Ours is asked to be the ND-100 compiler (target_machine and
+ * data_layout 100) and every listed probe must match word for word: there is no open list
+ * for this folder. A probe that cannot match is not put into its MANIFEST and is named in
+ * BUGS.md instead (CH17: a mistake inside a "$*" line, which needs the inline assembler). */
+static void t_texts_match_planc100(void)
+{
+    char path[1024], name[256];
+    FILE *m;
+    int compared = 0;
+
+    snprintf(path, sizeof path, "%s/oracle100-fe/MANIFEST", PLANC_TEST_DATA_DIR);
+    m = fopen(path, "r");
+    CHECK(m != NULL);
+    if (!m)
+        return;
+    while (fgets(name, sizeof name, m)) {
+        int same;
+        name[strcspn(name, "\r\n")] = 0;
+        if (!name[0])
+            continue;
+        same = compare_probe_in("oracle100-fe", 100, name, 1, 0, 1);
+        CHECK(same == 1);
+        compared += same == 1;
+    }
+    fclose(m);
+    printf("    message texts, PLANC-100 F: %d probes match word for word\n", compared);
+    CHECK(compared >= 18);       /* the list was found and read, as the 50 above */
+}
+
+/* Analyses `text`, runs the lowering, and says what came of it: the number of messages
+ * the front end made (*front), whether the lowering gave a unit (*compiled), and whether
+ * one of the messages after the lowering holds `needle` (the return value). */
+static int compile_says(const char *text, int machine, const char *needle, size_t *front,
+                        int *compiled)
+{
+    planc_options opt;
+    planc_source *src;
+    planc_result *res;
+    const planc_diag *d;
+    size_t n, i;
+    int found = 0;
+
+    memset(&opt, 0, sizeof opt);
+    opt.target_machine = machine;
+    opt.data_layout = machine;
+    src = planc_source_from_buffer("T", text, strlen(text));
+    res = planc_analyse(src, &opt);
+    (void)planc_diagnostics(res, front);
+    *compiled = planc_lower(res) != NULL;
+    d = planc_diagnostics(res, &n);
+    for (i = 0; i < n; i++)
+        if (needle && strstr(d[i].text, needle))
+            found = 1;
+    planc_free(res);
+    planc_source_free(src);
+    return found;
+}
+
+#define PROG_HEAD "MODULE cmd\nINTEGER ARRAY : stack(0:300)\nINTEGER : n, m\n" \
+                  "PROGRAM : main\n  INISTACK stack\n  20 =: n\n"
+#define PROG_TAIL "  OUTPUT(1,'I4',m)\nENDROUTINE\nENDMODULE\n"
+
+/* BUGS.md A1 (closed 2026-10-12). A "$*" line used to be dropped without a word: the
+ * program compiled and did something else. Now the front end takes the line as the real
+ * compilers do (tutorial program ch16/T1605, probes ASM1, ASM3; PLANC-100 F: CH11) - no
+ * message, so the linter and the language server stay quiet - and the COMPILE fails by
+ * name. Outside a routine the line is the real compilers' MISPLACED STATEMENT "" (probes
+ * ASM2, ASM5, CH16), which the word-for-word cases above hold. */
+static void t_inline_assembly_fails_the_compile(void)
+{
+    size_t front = 99;
+    int compiled = 1;
+
+    CHECK(compile_says(PROG_HEAD "$* W1 := n; W1 + 1; W1 =: m\n" PROG_TAIL, 0,
+                       "not compiled yet: an inline assembly line ($*)", &front, &compiled));
+    CHECK(front == 0);
+    CHECK(compiled == 0);
+    CHECK(compile_says(PROG_HEAD "$* LDA n; AAA 1; STA m\n" PROG_TAIL, 100,
+                       "not compiled yet: an inline assembly line ($*)", &front, &compiled));
+    CHECK(front == 0);
+    CHECK(compiled == 0);
+    /* the same program without the line compiles */
+    CHECK(!compile_says(PROG_HEAD "  n + 1 =: m\n" PROG_TAIL, 0, "not compiled yet", &front,
+                        &compiled));
+    CHECK(front == 0);
+    CHECK(compiled == 1);
+    /* a "$*" line in text a $IF skips is never compiled, so nothing is refused */
+    CHECK(!compile_says(PROG_HEAD "$IF FALSE $THEN\n$* W1 := n\n$ENDIF\n  n + 1 =: m\n"
+                        PROG_TAIL, 0, "not compiled yet", &front, &compiled));
+    CHECK(compiled == 1);
+}
+
+/* The commands that change what the real compiler makes fail the compile; the ones
+ * measured to change nothing, or only debug information, do not. One line per command;
+ * the probe behind each is at its case in src/fe/directives.inc, command. */
+static void t_commands_that_change_code_fail_the_compile(void)
+{
+    static const struct { const char *line; int machine; int compiles; } rows[] = {
+        { "$LIBRARY-MODE ON\n",            0,   0 },   /* CMD11 against CMD12 */
+        { "$LIBRARY-MODE OFF\n",           0,   1 },   /* CMD29 */
+        { "$MODULE-LIBRARY-MODE ON\n",     0,   0 },   /* CMD07 */
+        { "$MODULE-LIBRARY-MODE OFF\n",    0,   1 },
+        { "$REAL-PRECISION 7\n",           0,   0 },   /* RM 11039 */
+        { "$DEBUG-MODE ON\n",              0,   1 },   /* CMD05: DBG groups only */
+        { "$SEPARATE-DATA ON\n",           0,   1 },   /* CMD01: the same object */
+        { "$SEPARATE-DATA ON\n",           100, 0 },   /* CH01: a two-bank object */
+        { "$SEPARATE-DATA OFF\n",          100, 1 },
+        { "$ND100-EXTENDED ON\n",          100, 0 },   /* CH02: PERT, LEAV */
+        { "$ND100-EXTENDED OFF\n",         100, 1 },
+        { "$CPU-EXTENSION 2\n",            0,   1 },   /* CMD03 */
+        { "$CPU-EXTENSION\n",              0,   1 },   /* CMD13 */
+        { "$CPU-EXTENSION 7\n",            0,   0 },   /* not measured */
+        { "$OPTION ARRAY-INDEX-CHECK ON\n", 0,  0 },   /* OPT1 against OPT4 */
+        { "$OPTION ARRAY-INDEX-CHECK OFF\n", 0, 1 },   /* OPT5 */
+        { "$OPTION SQ ON\n",               0,   0 },   /* OPT6: a short name is SQUEEZE */
+        { "$OPTION OBLIST ON\n",           0,   1 },   /* the listing */
+        { "$LIST OFF\n",                   0,   1 },
+        { "$EJECT\n",                      0,   1 }    /* CMD09 */
+    };
+    size_t i;
+
+    for (i = 0; i < sizeof rows / sizeof rows[0]; i++) {
+        char text[600];
+        size_t front = 99;
+        int compiled = -1, refused;
+        snprintf(text, sizeof text, "%s%s  n + 1 =: m\n%s", rows[i].line, PROG_HEAD,
+                 PROG_TAIL);
+        refused = compile_says(text, rows[i].machine, "not compiled yet: $", &front, &compiled);
+        if (front != 0 || compiled != rows[i].compiles || refused == rows[i].compiles)
+            printf("    %s    machine %d: %u front-end messages, compiled %d, refused %d\n",
+                   rows[i].line, rows[i].machine, (unsigned)front, compiled, refused);
+        CHECK(front == 0);                       /* the front end takes every one of them */
+        CHECK(compiled == rows[i].compiles);
+        CHECK(refused == !rows[i].compiles);
+    }
+}
+
 const ptest_case diag_text_cases[] = {
+    { "diag_text.messages_match_planc100_for_the_commands", t_texts_match_planc100 },
+    { "commands.inline_assembly_fails_the_compile", t_inline_assembly_fails_the_compile },
+    { "commands.what_changes_code_fails_the_compile", t_commands_that_change_code_fail_the_compile },
     { "diag_text.messages_match_planc500_word_for_word", t_texts_match },
     { "diag_text.messages_match_with_the_compilers_limit_of_4", t_texts_match_limit_4 },
     { "diag_text.chain_limit_4_is_the_real_compilers_list", t_chain_limit_as_the_real_compiler },

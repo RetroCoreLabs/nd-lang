@@ -160,6 +160,19 @@ int fe_add_file(planc_result *res, const planc_source *src)
     return (int)res->nfiles++;
 }
 
+void fe_refuse(planc_result *res, const planc_token *at, const char *what)
+{
+    fe_refusal *r = fe_alloc(res, sizeof *r);
+    r->next = NULL;
+    r->at = *at;
+    r->what = fe_strndup(res, what, strlen(what));
+    if (res->refused_last)
+        res->refused_last->next = r;
+    else
+        res->refused = r;
+    res->refused_last = r;
+}
+
 void fe_keep(planc_result *res, void *block)
 {
     res->kept = must(realloc(res->kept, (res->nkept + 1) * sizeof *res->kept));

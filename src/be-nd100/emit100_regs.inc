@@ -35,14 +35,58 @@ static const ir_var *content_var(const emitter *em, int content_index)
     return &em->unit->vars[atoi(t + 2)];
 }
 
+/*
+ * RULE: a one-word parameter, value word or local of the routine is a data-element for the
+ * register memory like one of the module: A and T are known to hold "the word at B + d".
+ *
+ * WHY: PLANC-100 F leaves the same loads out for them (BR 1.9): "p =: x ; x + 1 =: y" is
+ * LDA ,B p ; STA ,B x ; AAA 1 ; STA ,B y (RL01 463-466), "p =: x ; p + 2 =: y" loads p
+ * again (RL01 503-507: after the store A is x, one data-element), "g / x =: y ; g / x =: h"
+ * has one LDT ,B x (RL02), and a routine with an in-value starts STA ,B in ; SHA 1 (BE01
+ * 536-537).
+ *
+ * HOW: the memory names a data-element by a pointer to its ir_var. A word of the frame has
+ * no ir_var, so each of the 256 words B can reach has a stand-in here, used only for its
+ * address: frame_var(d) is the name of "the word at B + d". Nothing is ever read from a
+ * stand-in.
+ *
+ * LIMIT: only the words the front end laid out (parameters, value word, locals:
+ * B_FIRST .. B_FIRST + frame_words - 1) have a name. The words this back end takes for
+ * values that wait (temp_get) have none: a register is never known to hold one of those,
+ * and nothing was measured that needs it. A call forgets everything, so a WRITE parameter
+ * that is copied back cannot leave an old value known.
+ */
+static const ir_var regs_frame_word[256];
+
+static const ir_var *frame_var(const emitter *em, int d)
+{
+    if (d == B_FREES)                   /* FREES is a word like the others (regs_x) */
+        return &regs_frame_word[d + 128];
+    if (d < B_FIRST || d >= B_FIRST + em->frame_words || d > 127)
+        return NULL;
+    return &regs_frame_word[d + 128];
+}
+
+/* 1 if op is "<name> ,b <d>"; then *d is the displacement. */
+static int frame_op(const char *op, const char *name, int *d)
+{
+    size_t n = strlen(name);
+    if (strncmp(op, name, n) != 0 || strncmp(op + n, " ,b ", 4) != 0)
+        return 0;
+    *d = atoi(op + n + 4);
+    return 1;
+}
+
 /* A new routine starts with nothing known. Called for the first line of every routine. */
 static void regs_reset(emitter *em)
 {
-    em->a_var = em->t_var = NULL;
+    em->a_var = em->t_var = em->z_var = em->z_before = NULL;
+    em->x_frees = em->x_before = 0;
     em->dead = 0;
     if (em->caplabs) {
         memset(em->lab_a, 0, em->caplabs * sizeof *em->lab_a);
         memset(em->lab_n, 0, em->caplabs * sizeof *em->lab_n);
+        memset(em->lab_x, 0, em->caplabs * sizeof *em->lab_x);
     }
 }
 
@@ -64,18 +108,100 @@ static void regs_reset(emitter *em)
  */
 static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char *op)
 {
-    static const char *const keeps_a[] = { "sta ", "ldt ", "sat ", "skp ", "copy sa dt" };
-    static const char *const keeps_t[] = { "sta ,b", "lda ", "saa ", "aaa ", "add ", "sub ",
+    /* A is NOT kept over a store through X ("sta ,x"): the real compiler loads again
+     * behind one - "mix(x, y, x)" is LDA ,B x ; STA ,X 6 ; LDA ,B x ; STA ,X 10 (BE02
+     * 546-551), "v2(g, g)" the same with LDA I g twice (RX03). */
+    static const char *const keeps_a[] = { "sta ,b", "stz ,b", "ldt ", "ldx ,b", "sat ",
+                                           "skp ", "copy sa dt", "copy sa dx" };
+    static const char *const keeps_t[] = { "sta ,b", "stz ,b", "lda ", "ldx ,b", "saa ",
+                                           "aaa ", "add ", "sub ",
                                            "mpy ", "sha ", "rdiv st", ".word " WORD_SAD_SHR_16,
-                                           "skp ", "copy cm1 ad1 sa da" };
+                                           "skp ", "copy cm1 ad1 sa da", "radd sa da",
+                                           "rsub sa da", "radd st da", "rsub st da",
+                                           "copy ad1 st da", "copy sa dx" };
+    /* X (regs_x below): everything this back end writes that cannot change X */
+    static const char *const keeps_x[] = { "sta ", "stz ", "std ,x", "stf ,x", "lda ", "ldt ",
+                                           "saa ", "sat ", "aaa ", "add ", "sub ", "mpy ",
+                                           "sha ", "rdiv st", ".word " WORD_SAD_SHR_16,
+                                           "skp ", "copy sa dt", "copy st da",
+                                           "copy cm1 ad1 sa da", "swap cld sa dd",
+                                           "copy sx da", "copy ad1 sx da", "radd sa da",
+                                           "rsub sa da", "radd st da", "rsub st da",
+                                           "copy ad1 st da" };
+    const ir_var *z = em->z_before, *p;
+    int           x = em->x_before, d;
     size_t i;
-    em->a_var = em->t_var = NULL;
+    em->a_var = em->t_var = em->z_var = NULL;
+    em->x_frees = 0;
     for (i = 0; i < sizeof keeps_a / sizeof keeps_a[0]; i++)
         if (starts(op, keeps_a[i]))
             em->a_var = a;
     for (i = 0; i < sizeof keeps_t / sizeof keeps_t[0]; i++)
         if (starts(op, keeps_t[i]))
             em->t_var = t;
+    for (i = 0; i < sizeof keeps_x / sizeof keeps_x[0]; i++)
+        if (starts(op, keeps_x[i]))
+            em->x_frees = x;
+    /* Z (regs_z below) is kept over what keeps T, and over a load of T */
+    for (i = 0; i < sizeof keeps_t / sizeof keeps_t[0]; i++)
+        if (starts(op, keeps_t[i]))
+            em->z_var = z;
+    if (starts(op, "ldt ") || starts(op, "sat ") || starts(op, "copy sa dt") ||
+        starts(op, "copy st da"))
+        em->z_var = z;
+    /* The words of the frame (frame_var above; BR 1.9). A store into a word makes A
+     * known to hold it and T and Z forget it; a load makes the register known to hold
+     * it; STZ makes every register forget it and Z hold it. A word that has no name (a
+     * waiting value) leaves the register that was loaded unknown. */
+    if (frame_op(op, "sta", &d)) {
+        p = frame_var(em, d);
+        if (p != NULL) {
+            em->a_var = p;
+            if (t == p)
+                em->t_var = NULL;
+            if (z == p)
+                em->z_var = NULL;
+        }
+        if (d == B_FREES)
+            em->x_frees = 0;            /* FREES itself changed (frees_add) */
+    } else if (frame_op(op, "lda", &d)) {
+        em->a_var = frame_var(em, d);
+    } else if (frame_op(op, "ldt", &d)) {
+        em->t_var = frame_var(em, d);
+    } else if (frame_op(op, "stz", &d)) {
+        p = frame_var(em, d);
+        if (a == p)
+            em->a_var = NULL;
+        if (t == p)
+            em->t_var = NULL;
+        em->z_var = p;
+        if (d == B_FREES)
+            em->x_frees = 0;
+    } else if (frame_op(op, "ldx", &d)) {
+        /* RULE (regs_x): "LDX ,B -176" leaves X known to hold FREES. */
+        em->x_frees = d == B_FREES;
+        em->z_var = z;
+    } else if (starts(op, "copy sa dx")) {
+        /* X := A: X holds FREES if A is known to hold it (need_x) */
+        em->x_frees = a != NULL && a == frame_var(em, B_FREES);
+    }
+    /* RULE: "COPY SA DT" with A known to hold v leaves T known to hold v too.
+     * WHY: "5 =: b ; a < b =: p ; a = b =: q" is SAA 5 ; STA I b ; COPY SA DT ; LDA I a ;
+     * SKP DA LST ST ... STA I p ; LDA I a ; SKP DA EQL ST (tests/oracle100 DB1, listing
+     * 505-520): the second relation has no LDT I b, and nothing but this COPY put b
+     * into T.
+     * LIMIT: the instruction copies A to T, so T holds what A held - the machine's own
+     * truth; t_var is given up by everything that gives it up after an LDT I. */
+    if (starts(op, "copy sa dt"))
+        em->t_var = a;
+    /* RULE: "COPY ST DA" leaves A known to hold what T is known to hold, and T as it was.
+     * WHY: it is the load the real compiler writes for a data-element that is in T (eval
+     * in emit100.c, case IRX_VAR; DB2 701-707).
+     * LIMIT: the instruction copies T to A and changes nothing else. */
+    if (starts(op, "copy st da")) {
+        em->a_var = t;
+        em->t_var = t;
+    }
 }
 
 /*
@@ -101,7 +227,22 @@ static void regs_ref(emitter *em, const ir_var *a, const ir_var *t, const char *
                      int content_index)
 {
     const ir_var *v = content_var(em, content_index);
-    em->a_var = em->t_var = NULL;
+    const ir_var *z = em->z_before;
+    em->a_var = em->t_var = em->z_var = NULL;
+    /* X (regs_x below) is kept over the instructions named here, none of which can
+     * change X (loads of A, T and D, stores of A and of zero, arithmetic and logic on A):
+     * not over a call (JPL), a load of X, or anything not named. Z (regs_z) is kept over
+     * the same, but a store into the data-element it names. */
+    em->x_frees = 0;
+    if (starts(op, "lda") || starts(op, "sta") || starts(op, "ldt") || starts(op, "stz") ||
+        starts(op, "add") || starts(op, "sub") || starts(op, "mpy") || starts(op, "ldd") ||
+        starts(op, "and") || starts(op, "ora")) {
+        em->x_frees = em->x_before;
+        if (!(v != NULL && z == v && strcmp(op, "sta i") == 0))
+            em->z_var = z;
+    }
+    if (strcmp(op, "stz i") == 0 && v)
+        em->z_var = v;
     if (strcmp(op, "lda i") == 0 && v) {
         em->a_var = v;
         em->t_var = t;
@@ -111,6 +252,15 @@ static void regs_ref(emitter *em, const ir_var *a, const ir_var *t, const char *
     } else if (strcmp(op, "ldt i") == 0 && v) {
         em->a_var = a;
         em->t_var = v;
+    } else if (strcmp(op, "stz i") == 0 && v) {
+        /* RULE: "STZ I v" keeps A and T, but neither is known to hold v any longer.
+         * WHY: "TRUE =: p ; FALSE =: q ; p AND q =: r" is SAA 1 ; STA I p ; STZ I q ; AND I
+         * q ; STA I r (tests/oracle100 DB2, listing 507-513): p is still known to be in A
+         * behind the STZ. That T is kept was not in a probe; STZ changes no register
+         * (ND-06.014.2A), which is the ground the lists of regs_insn stand on.
+         * LIMIT: v itself is 0 now, so a register that was a copy of v is forgotten. */
+        em->a_var = a == v ? NULL : a;
+        em->t_var = t == v ? NULL : t;
     } else if (strcmp(op, "ldt") == 0) {
         em->a_var = a;                  /* T := a constant or an address: A stays */
     } else if (strcmp(op, "lda") == 0 || starts(op, "add") || starts(op, "sub") ||
@@ -127,12 +277,14 @@ static void regs_labels(emitter *em, int l)
     em->caplabs = need * 2u + 16u;
     em->lab_a = (const ir_var **)realloc((void *)em->lab_a, em->caplabs * sizeof *em->lab_a);
     em->lab_n = (int *)realloc(em->lab_n, em->caplabs * sizeof *em->lab_n);
-    if (em->lab_a == NULL || em->lab_n == NULL) {
+    em->lab_x = (char *)realloc(em->lab_x, em->caplabs * sizeof *em->lab_x);
+    if (em->lab_a == NULL || em->lab_n == NULL || em->lab_x == NULL) {
         fputs("plancbe100: out of memory\n", stderr);
         abort();
     }
     memset((void *)(em->lab_a + old), 0, (em->caplabs - old) * sizeof *em->lab_a);
     memset(em->lab_n + old, 0, (em->caplabs - old) * sizeof *em->lab_n);
+    memset(em->lab_x + old, 0, (em->caplabs - old) * sizeof *em->lab_x);
 }
 
 /* A jump to label l was written with A known to hold `a`: the label will be reached with
@@ -141,14 +293,21 @@ static void regs_jump(emitter *em, int l, const ir_var *a, const ir_var *t)
 {
     em->a_var = a;
     em->t_var = t;
+    em->x_frees = em->x_before;
+    em->z_var = em->z_before;
     if (l < 0)
         return;
     regs_labels(em, l);
     /* a jump in code that is never reached is counted and brings nothing known */
-    if (em->lab_n[l] == 0 && !em->dead)
+    if (em->lab_n[l] == 0 && !em->dead) {
         em->lab_a[l] = a;
-    else if (em->dead || em->lab_a[l] != a)
-        em->lab_a[l] = NULL;
+        em->lab_x[l] = (char)(em->x_frees != 0);
+    } else {
+        if (em->dead || em->lab_a[l] != a)
+            em->lab_a[l] = NULL;
+        if (em->dead || !em->x_frees)
+            em->lab_x[l] = 0;
+    }
     em->lab_n[l]++;
 }
 
@@ -199,27 +358,33 @@ static int label_only_from_before(const emitter *em, int l)
 static void regs_label(emitter *em, int l)
 {
     const ir_var *a = NULL;
-    int           seen, reached = 1;
+    int           seen, reached = 1, x = 0;
     regs_labels(em, l);
     seen = em->lab_n[l];
     if (label_only_from_before(em, l)) {
         if (em->dead) {
             a = seen ? em->lab_a[l] : NULL;
+            x = seen ? em->lab_x[l] : 0;
             reached = seen > 0;
-        } else
+        } else {
             a = seen == 0 || em->lab_a[l] == em->a_var ? em->a_var : NULL;
+            x = em->x_before && (seen == 0 || em->lab_x[l]);
+        }
         em->lab_n[l] = -1 - seen;       /* joined here: pool_check counts the jumps */
     }
     em->dead = !reached;
     em->a_var = a;
     em->t_var = NULL;
+    em->x_frees = x;                    /* regs_x: X is joined like A */
+    em->z_var = NULL;                   /* regs_z: Z is not carried over a label */
 }
 
 /* The code after an unconditional jump is reached only through a label. */
 static void regs_dead(emitter *em)
 {
     em->dead = 1;
-    em->a_var = em->t_var = NULL;
+    em->a_var = em->t_var = em->z_var = NULL;
+    em->x_frees = 0;
 }
 
 /* ======================================================================================
@@ -272,6 +437,7 @@ enum { K_ONE, K_VAR, K_CALL, K_JUMP, K_BACK };
 #define POOL_GROUP  2       /* P5: a skip and its jump, a call and its error exit */
 
 static int entry_words(const emitter *em, const entry *en);
+static item *new_item(emitter *em, item_kind kind);     /* emit100.c */
 
 static int ref_kind(const emitter *em, const item *it)
 {
@@ -312,8 +478,15 @@ static int pool_group(const emitter *em, size_t i)
     next = &em->items[j];
     if (it->kind == IT_INSN && starts(it->op, "skp") && next->kind == IT_JUMP)
         return 1;
-    if (((it->kind == IT_REF && starts(it->op, "jpl")) || (it->kind == IT_JUMP && it->call)) &&
-        next->kind == IT_REF && starts(next->op, "jpl"))
+    /* a call and the call of the error exit behind it. The call of 5ERET itself with
+     * another call behind it is no such pair: "JPL I (5UTI4 ; JPL I (5ERET ; JPL I (5QUIT"
+     * at t = 121, 122, 123 has no list in front of any of the three (RL06 1023-1025;
+     * BR 2.5), where a pair starting at the 5ERET would have had one at 122. */
+    if (((it->kind == IT_REF && starts(it->op, "jpl") &&
+          strcmp(em->contents[it->n].text[0], "_5ERET") != 0) ||
+         (it->kind == IT_JUMP && it->call)) &&
+        next->kind == IT_REF && starts(next->op, "jpl") &&
+        strcmp(em->contents[next->n].text[0], "_5ERET") == 0)
         return 1;
     return 0;
 }
@@ -410,6 +583,10 @@ static void pool_first(emitter *em, long start)
     size_t *wait;               /* the labels in front of the next instruction (P6) */
     size_t nwait = 0;
 
+    /* the end of the routine is a place where a list can be written with a jump round
+     * it (P7 below): it needs a line to stand in front of */
+    if (em->nitems == 0 || em->items[em->nitems - 1].kind != IT_BREAK)
+        new_item(em, IT_BREAK);
     em->nentries = 0;
     em->nskips = 0;
     for (c = 0; c < em->ncontents; c++)
@@ -489,6 +666,17 @@ static void pool_first(emitter *em, long start)
     }
     for (k = 0; k < nwait; k++)
         pool_label(em, &p, em->items[wait[k]].n);
+    /* P7: the end of the routine is measured like an instruction. If it is 124 words or
+     * more past the oldest thing on the list, the last list has a jump round it like a
+     * list in the middle, though nothing but the texts follows.
+     * WHY: RL06 1023-1046: "JPL I (5UTI4 ; JPL I (5ERET ; JPL I (5QUIT" stand 121, 122
+     * and 123 words past the oldest, and behind them comes JMP * 21, the list of 16 words
+     * with (5QUIT as its last, and the end. With the end at 123 or less there is no jump
+     * (every other probe).
+     * LIMIT: measured at the end of a main program; the end of a routine is taken to be
+     * the same (one mechanism). */
+    if (p.first < em->nentries && p.lc - em->entries[p.first].created >= POOL_LIMIT)
+        pool_write(em, &p, (int)em->nitems - 1);
     pool_write(em, &p, -1);
     free(p.label1);
     free(p.defined);
@@ -548,10 +736,15 @@ static void pool_last(emitter *em, long start)
             en->addr = addr;
             addr += entry_words(em, en);
         }
+        /* A list that held nothing but the word of a jump that turned out short is its
+         * jump alone, JMP * 1, like the list with nothing to write of P4.
+         * WHY: PE1 663-1062: SKP ; JMP * 176 at 664, 124 words on JMP * 1 at 1060, one
+         * more instruction, and the target at 1062 - the word of the jump stood between
+         * 1060 and 1061 in the first count and was taken away. */
         if (wrote && !kept && before >= 0)
-            refuse(em, "a list of address words that held nothing but the word of a jump "
-                       "that turned out short (what the real compiler writes there is not "
-                       "measured: BUGS.md nd100 D9)");
+            for (k = 0; k < em->nentries; k++)
+                if (em->entries[k].after_item == before && em->entries[k].written)
+                    em->items[i].lone = 1 + em->entries[k].skip_label;
         if (i == em->nitems)
             break;
         if (em->items[i].lone)

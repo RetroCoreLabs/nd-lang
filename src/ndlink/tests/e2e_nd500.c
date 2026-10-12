@@ -121,6 +121,15 @@ static const program programs[] = {
     /* names longer than ten characters and an ALIAS, exported by one module and imported
      * by the next (the loader names are cut to ten; src/be-nd500/emit.c, link_name) */
     P("be/BE43"),
+    /* a jump just under and just over every limit of the one-byte form: forward,
+     * backward, one inside another, LOOPI and LOOPD, over calls (src/be-nd500/jumps.c) */
+    P("be/JMP01"), P("be/JMP02"), P("be/JMP03"), P("be/JMP04"), P("be/JMP05"),
+    /* the register memory: what a register holds after stores, what a store, an IF, a
+     * loop and a call make it forget, which register a new value gets
+     * (src/be-nd500/regs.inc). be/RM07 is NOT in the list, for the reason BE08 is not:
+     * "0 =: d; ++ d; d =: e" - the real program stores 0 into e and prints 19, ours
+     * prints 20, which is what the manual gives (BUGS.md C8). */
+    P("be/RM01"), P("be/RM02"), P("be/RM03"), P("be/RM04"), P("be/RM05"), P("be/RM06"),
     { NULL, NULL, 0 }
 };
 

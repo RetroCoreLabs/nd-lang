@@ -1,0 +1,40 @@
+MODULE rx01
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, k
+ROUTINE VOID,VOID (INTEGER WRITE) : rw(p)
+  5 =: p
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : v(p)
+  k + p =: k
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+rw(g)
+v(3)
+OUTPUT(1,'I6',k)
+rw(g)
+5 =: h
+v(3)
+OUTPUT(1,'I6',k)
+rw(g)
+IF g > 0 THEN
+  1 =: h
+ENDIF
+v(3)
+OUTPUT(1,'I6',k)
+rw(g)
+IF g > 0 THEN
+  v(1)
+ENDIF
+v(3)
+OUTPUT(1,'I6',k)
+rw(g)
+k / g =: h
+v(3)
+OUTPUT(1,'I6',k)
+rw(g)
+rw(h)
+v(3)
+OUTPUT(1,'I6',k)
+ENDROUTINE
+ENDMODULE

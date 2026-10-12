@@ -1,0 +1,11 @@
+MODULE rc03
+INTEGER ARRAY : stack(0:300)
+INTEGER : b, c, d
+PROGRAM : main
+INISTACK stack
+300 =: b
+b =: c
+c / c =: d
+OUTPUT(1,'I6',d)
+ENDROUTINE
+ENDMODULE

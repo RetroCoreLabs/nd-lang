@@ -1,0 +1,15 @@
+$LIBRARY-MODE ON
+MODULE lib
+EXPORT shared
+INTEGER : shared := 5
+ENDMODULE
+MODULE cmd
+IMPORT (INTEGER : shared)
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+INISTACK stack
+shared =: n
+OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

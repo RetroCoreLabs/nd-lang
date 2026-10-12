@@ -36,8 +36,11 @@
  *   - Every jump is first made in the LONG form: opcode and a two-byte distance
  *     (GENJUMP 08019AE2 puts a mark E0, a one-byte piece and a two-byte piece). So GO is
  *     three bytes in the long form; the four-byte GO (C2) is never written.
- *   - At the end of a routine 0801C968 moves every piece that is left through the middle
- *     the same way, with no test of the 127 bytes.
+ *   - 0801C968 empties the windows: every piece that is left goes through the middle the
+ *     same way, with no test of the 127 bytes. It is called from two places of the code
+ *     generator (08013D3F, 08014157) and from the main program; that these are the end
+ *     of a routine and of a module was not read, only that no probe shows the windows
+ *     emptied between a jump and its label.
  *
  * WHAT FOLLOWS FROM THAT (and was then measured, see below)
  *   forward   short exactly when the label comes within 127 bytes of the start of the
@@ -73,9 +76,10 @@
  *   the text part (decide()). Whole instructions are moved where the real compiler
  *   moves pieces of them; that gives the same result, because a label never stands
  *   inside an instruction and the search for a label is the only thing a move decides.
- *   The whole file is one run; the real compiler empties its windows at the end of
- *   every routine, which changes nothing, because a jump and its label are always in
- *   the same routine.
+ *   The whole file is one run with the windows emptied once, at its end. If the real
+ *   compiler empties them at the end of every routine that changes nothing: a jump and
+ *   its label are always in the same routine, and a jump that is still undecided when
+ *   the windows are emptied finds its label either way.
  *
  * LIMITS - what a later change must keep in mind
  *   - The lengths are those nd500-as gives the operand forms listed at

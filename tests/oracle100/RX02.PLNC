@@ -1,0 +1,33 @@
+MODULE rx02
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, k
+ROUTINE VOID,VOID (INTEGER WRITE) : rw(p)
+  5 =: p
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : v(p)
+  k + p =: k
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : r1(p)
+  INTEGER : x, y
+  v(p)
+  rw(x)
+  x =: g
+  v(x)
+  OUTPUT(1,'I6',k)
+  rw(x)
+  DO
+    WHILE x < 8
+    v(x)
+    x + 1 =: x
+  ENDDO
+  OUTPUT(1,'I6',k)
+  rw(y)
+  v(y)
+  v(y)
+  OUTPUT(1,'I6',k)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+r1(2)
+ENDROUTINE
+ENDMODULE

@@ -465,6 +465,11 @@ static void eval_old(emitter *em, const ir_expr *e, value *res)
     if (res) {
         take(em, res, E_W1, (int)e->size);
         rm_of(em)->stamp[E_W1] = em->pos;
+        /* The old code leaves a narrow value in register 1 the way the real compiler's
+         * program has it, and a widening of it uses the whole register as it is (probe
+         * BE39: 300 / 0 on a (0:1000) operand prints -1 in the real program, so no mask
+         * may be put behind it). */
+        rm_of(em)->zext[E_W1] = (int)e->size;
     }
 }
 
@@ -886,8 +891,9 @@ static void eval(emitter *em, const ir_expr *e, value *res)
         return;
     }
     case IRX_WIDEN:
-        if (e->a->kind == IRX_ELEM || e->a->kind == IRX_AT)
-            break;
+        if (e->a->kind == IRX_ELEM || e->a->kind == IRX_AT ||
+            (e->a->kind == IRX_STORE && !is_place(e->a->b)))
+            break;              /* the old code has forms of its own for these */
         eval(em, e->a, &a);
         if (a.kind == V_CONST) {
             *res = a;
@@ -969,9 +975,16 @@ static void param_store(emitter *em, value *v, int size, const char *dst)
     int one = (v->kind == V_CONST && v->k == 1) ||
               (v->kind == V_MEM && v->leaf && holds_elem(&rm->ent[E_ONE], v->leaf));
 
-    if (zero || one)
+    if (zero || one) {
         out(em, "        %s %s %s\n", ty(size), zero ? "stz" : "set1", dst);
-    else if ((v->kind == V_CONST && fits(v->k, size)) ||
+        /* The entry "keeps the source" (0801645D): after a CONSTANT 0 or 1 was stored
+         * this way the entry names that constant and no data-element any more. Probes
+         * LEX13 and DCL67: "1 =: a; OUTPUT(1,'I8',a)" - the device 1 is W SET1 R.24B:S,
+         * and a is then passed with W MOVE a,R.44B:S, not W SET1. With 0 =: a the same
+         * statement passes a with W STZ (LEX38), because no constant 0 came between. */
+        if (v->kind == V_CONST)
+            forget(rm, zero ? E_ZERO : E_ONE);
+    } else if ((v->kind == V_CONST && fits(v->k, size)) ||
              (v->kind == V_MEM && v->size == size && !in_register(em, v)))
         out(em, "        %s move %s,%s\n", ty(size), src_text(em, v, src, sizeof src), dst);
     else {
@@ -1373,6 +1386,23 @@ static int val_statement(emitter *em, const ir_stmt *s)
         label_define(em, label_of(em, s->label));
         return 1;
     case IRS_JUMP:
+        if (s->slot == 1) {
+            /*
+             * NO GO TO THE LABEL THAT FOLLOWS DIRECTLY
+             *
+             * Rule: the jump the front end makes at the end of the last group of an IF
+             *   without ELSE, and behind the loop instruction of a FOR, is not written.
+             * Why: PLANC-500 G writes none (CP 6.1, probe GEN15 lines 6-8 for the IF;
+             *   probes JMP04 line 24 and GEN27 line 95 for the FOR: W LOOPI, then RET).
+             *   Ours wrote "go" to the next instruction (BUGS.md D7).
+             * Limit: only a jump the front end marks slot = 1 (src/ir/ir.h, IRS_JUMP):
+             *   nothing but labels lies between it and its label, so leaving it out
+             *   changes nothing the program does. The label is still told what the
+             *   registers hold here, as code that falls into it.
+             */
+            jump_note(em, label_of(em, s->label));
+            return 1;
+        }
         out(em, "        go L%d\n", em->label_base + s->label);          /* CP 6.2 */
         jump_note(em, label_of(em, s->label));
         rm->go_pos = em->pos;

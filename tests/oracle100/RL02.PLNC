@@ -1,0 +1,39 @@
+MODULE rl02
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, k
+ROUTINE VOID,VOID (INTEGER, INTEGER) : r1(p, q)
+  INTEGER : x, y
+  p =: x
+  q =: y
+  IF x < y THEN
+    1 =: g
+  ENDIF
+  OUTPUT(1,'I6',g)
+  q =: y
+  IF y < x THEN
+    2 =: g
+  ENDIF
+  OUTPUT(1,'I6',g)
+  g / x =: y
+  g / x =: h
+  OUTPUT(1,'I6',h)
+  g / x =: y
+  5 =: x
+  g / x =: h
+  OUTPUT(1,'I6',h)
+  g / x =: h
+  IF h < x THEN
+    3 =: g
+  ENDIF
+  OUTPUT(1,'I6',g)
+  g / k =: x
+  g / k =: h
+  OUTPUT(1,'I6',h)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+100 =: g
+7 =: k
+r1(40, 3)
+ENDROUTINE
+ENDMODULE

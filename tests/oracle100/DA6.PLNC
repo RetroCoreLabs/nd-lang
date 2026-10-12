@@ -1,0 +1,38 @@
+MODULE da6
+INTEGER ARRAY : stack(0:300)
+INTEGER : m1
+BYTES : b1(1:4)
+INTEGER : m2
+BYTES : b2(2:5)
+INTEGER : m3
+BYTES : b3(3:3)
+INTEGER : m4
+INTEGER ARRAY : n1(-2:2)
+INTEGER : m6
+BYTES : b5(0:4) := 'abcde'
+INTEGER : m7
+BYTES : b6(1:3) := 'xyz'
+INTEGER : m8
+PROGRAM : main
+INISTACK stack
+1 =: m1
+2 =: m2
+3 =: m3
+4 =: m4
+6 =: m6
+7 =: m7
+8 =: m8
+#a =: b1(1)
+#b =: b1(4)
+#c =: b2(2)
+#d =: b2(5)
+#e =: b3(3)
+9 =: n1(-2)
+10 =: n1(2)
+OUTPUT(1,'A4',b1)
+OUTPUT(1,'A4',b2)
+OUTPUT(1,'A1',b3)
+OUTPUT(1,'A3',b6)
+OUTPUT(1,'I4',m1+m2+m3+m4+m6+m7+m8)
+ENDROUTINE
+ENDMODULE

@@ -50,8 +50,21 @@ typedef struct {
     const char *alias;          /* the first ALIAS text, or NULL */
 } fe_export;
 
+/* A compiler command the parser read that changes what the real compiler makes and that
+ * this compiler does not carry out (directives.inc, command). The front end takes the
+ * command as the real compiler does - the linter and the language server must not
+ * complain about a correct source - and planc_lower turns every entry into the error
+ * "not compiled yet: ..." and makes no code. The token is a copy: the token list is
+ * replaced when a $INCLUDE is read. */
+typedef struct fe_refusal {
+    struct fe_refusal *next;
+    planc_token        at;
+    const char        *what;
+} fe_refusal;
+
 struct planc_result {
     const planc_source *src;
+    fe_refusal         *refused, *refused_last;   /* in the order read */
     fe_symrec          *symrecs;
     size_t              nsymrecs, capsymrecs;
     fe_bind            *binds;
@@ -114,6 +127,8 @@ void  fe_sort_tokens(planc_result *res, size_t from);
 void  fe_diag(planc_result *res, planc_severity sev, planc_diag_id id, int from_compiler,
               const planc_token *at, const char *text);
 int   fe_add_file(planc_result *res, const planc_source *src);
+/* Notes that the compile must fail because of the command at `at` (fe_refusal above). */
+void  fe_refuse(planc_result *res, const planc_token *at, const char *what);
 void  fe_keep(planc_result *res, void *block);
 
 /* ---- types ---------------------------------------------------------------------------- */

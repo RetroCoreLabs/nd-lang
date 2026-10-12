@@ -1,0 +1,14 @@
+$OPTION SQUEEZE
+MODULE cmd
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : a(1:3)
+INTEGER ARRAY : b(1:3)
+INTEGER : n
+PROGRAM : main
+  INISTACK stack
+  4 =: n
+  7 =: b(1)
+  9 =: a(n)
+  OUTPUT(1,'I4',b(1)) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

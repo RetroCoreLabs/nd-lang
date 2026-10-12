@@ -61,7 +61,18 @@ static const char *const must[] = {
     /* arithmetic, IF, DO / WHILE, ranges and long jumps: the register memory, the forms
      * for a comparison with 0 and the lists of address words are the real compiler's
      * since emit100_regs.inc (docs/be-nd100/byte-rules.md) */
-    "N100A", "N100B", "N100C", "N100D"
+    "N100A", "N100B", "N100C", "N100D",
+    /* BOOLEAN (emit100_data.inc; docs/be-nd100/data-patterns.md 1): stored relations,
+     * TRUE and FALSE, a BOOLEAN as a condition (DB1); AND, OR, NOT as values and in
+     * conditions (DB2); OUTPUT of a BOOLEAN (DB5); the long jump on a BOOLEAN (DB6) */
+    "DB1", "DB2", "DB5", "DB6",
+    /* routines, parameters, locals and calls (emit100_routines.inc), and FOR over a range
+     * (N100I): closed with the register memory for words of the frame, X, the STZ memory
+     * and the register forms (docs/be-nd100/byte-rules.md 1.9 - 1.13; BUGS.md nd100 D1) */
+    "BE01", "BE02", "BE03", "BE04", "GEN05", "N100E", "N100F", "N100H", "N100I",
+    /* BOOLEAN parameters, values and locals: matches since need_x takes FREES from A,
+     * COPY SA DX (byte-rules.md 1.12) */
+    "DB4"
 };
 /* THE DESIGNED PROBES of docs/be-nd100/byte-rules.md: each one settles a rule of the
  * register memory (RG) or of the lists of address words (PL, PS, PJ, PT, PZ, PD, PF, PX),
@@ -74,24 +85,39 @@ static const char *const must_object[] = {
     "PL01", "PS116", "PS117", "PS118", "PS119", "PS120", "PS121", "PS123",
     "PJ120", "PJ121", "PJ122", "PJ123", "PD01", "PF01", "PX1",
     "PT1", "PT2", "PT3", "PT4", "PT5", "PT6", "PT7", "PT8", "PT9",
-    "PZ1", "PZ2", "PZ3", "PZ4"
+    "PZ1", "PZ2", "PZ3", "PZ4",
+    /* round two (byte-rules.md 1.9 - 1.13, 2.7): words of the frame in A and T (RL), X
+     * and FREES (RX), the STZ memory (RZ), the register forms and "v + v" (RC, RG09), a
+     * list in the middle of a routine behind RETURN and IF (PR), the list that held only
+     * the word of a short jump and the jump of exactly 127 words (PE, PT10) */
+    "RG09", "RL01", "RL02", "RL03", "RL04", "RL05", "RL06", "RX01", "RX02",
+    "RC01", "RC02", "RZ01", "PR1", "PR2", "PR3", "PR4", "PR5", "PE1", "PE2", "PT10"
 };
-/* BUGS.md nd100 D10: "c + c" with c in A is RADD SA DA in the real compiler, ADD I c in
- * ours. Object level, as above. */
-static const char *const open_object[] = { "RG09" };
-/* BUGS.md nd100 D1: the real compiler remembers what is in A and X and does not load
- * them again, and it places its address words differently. */
+/* A WRITTEN DIFFERENCE, BUGS.md nd100 D12: the real compiler's register memory gives a
+ * wrong result here, so ours follows the manual and the object differs for good. "b =: c
+ * ; c / c =: d" is SAD SHR 20 ; COPY SA DT ; RDIV ST in PLANC-100 F: the divisor is taken
+ * from A after A was made the sign of the dividend, the division is by 0 and the program
+ * prints 0. Ours loads the divisor and prints 1 (tests/oracle100/RC03.manual). The test
+ * fails if the object starts to match; with E2E100_LOAD_ALL our program is run and must
+ * print RC03.manual. */
+static const char *const open_object[] = { "RC03" };
+/* Probes that run right and are not yet the real compiler's bytes, each with its
+ * BUGS.md entry (open_cause below). */
 static const char *const open_d1[] = {
-    /* routines, parameters, locals and calls (emit100_routines.inc). The instruction
-     * sequences are the real compiler's; what differs is again what it remembers to be
-     * in A and X from the statement before, its forms for a comparison with 0, and
-     * where it puts its address words (D1). */
-    "BE01", "BE02", "BE03", "BE04", "GEN05", "N100E", "N100F", "N100H",
-    /* FOR over a range, up and down (loop_step in emit100_routines.inc) */
-    "N100I"
+    /* BOOLEAN values worked out from two relations, and a WHILE on a BOOLEAN: one word
+     * differs - which of two written address words an instruction takes (BUGS.md nd100
+     * D11; open_cause below) */
+    "DB3"
 };
+/* The BUGS.md entry of a probe of the open list that is open for another cause than D1. */
+static const char *open_cause(const char *name)
+{
+    if (strcmp(name, "RC03") == 0)
+        return "D12";
+    return strcmp(name, "DB3") == 0 ? "D11" : "D1";
+}
 /* room for this many probes in the tables of main() */
-#define MAX_PROBES 64
+#define MAX_PROBES 128
 
 static int run(const char *fmt, const char *a, const char *b, const char *c, const char *d)
 {
@@ -105,6 +131,14 @@ static unsigned char *slurp(const char *dir, const char *name, const char *ext, 
     char           path[1024];
     FILE          *f;
     unsigned char *buf = (unsigned char *)malloc(1u << 18);
+    size_t         i;
+
+    /* a probe of open_object (a written difference) is compared with what the manual
+     * says it prints, NAME.manual, not with what the real compiler's program printed */
+    if (strcmp(ext, ".out") == 0)
+        for (i = 0; i < sizeof open_object / sizeof open_object[0]; i++)
+            if (strcmp(name, open_object[i]) == 0)
+                ext = ".manual";
 
     snprintf(path, sizeof path, "%s/%s%s", dir, name, ext);
     f = fopen(path, "rb");
@@ -327,8 +361,8 @@ int main(void)
             failed++;
         } else if (is_open) {
             printf("open  %-8s runs and prints the right text; object %s, program file %s "
-                   "(BUGS.md nd100 D1)\n", name, r->brf_same ? "same" : "differs",
-                   r->prog_same ? "same" : "differs");
+                   "(BUGS.md nd100 %s)\n", name, r->brf_same ? "same" : "differs",
+                   r->prog_same ? "same" : "differs", open_cause(name));
             still_open++;
         } else {
             printf("ok    %-8s object and program file are the real compiler's, byte for "
@@ -354,7 +388,8 @@ int main(void)
                        "one: move it to must_object\n", name);
                 failed++;
             } else if (i >= nobj) {
-                printf("open  %-8s object differs (BUGS.md nd100 D10)\n", name);
+                printf("open  %-8s object differs (BUGS.md nd100 %s)\n", name,
+                       open_cause(name));
                 open_objects++;
             } else
                 same_objects++;

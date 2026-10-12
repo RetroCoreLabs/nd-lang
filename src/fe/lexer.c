@@ -736,46 +736,57 @@ static void lex_run(lexer *lx, const cchar *first)
 }
 
 /* The compiler commands and how each is followed: 1 = by PLANC text that is lexed as
- * usual, 0 = by the rest of its line, taken as it is.
+ * usual, 0 = by the rest of its line, taken as it is. `not_on`: the one real compiler that
+ * was MEASURED not to have the command (100 = PLANC-100 F, 500 = PLANC-500 G), 0 = none.
  *
  * Where the names come from: the list PLANC-500 G itself prints with HELP is
  * CALL-HIERARCHY, COMPILE, CONSTANT, CROSS-REFERENCE, DEBUG-MODE, EXIT, INCLUDE,
  * LIBRARY-MODE, LINE-BIAS, LINKAGE-REFERENCE, LIST, MODULE-LIBRARY-MODE,
  * MESSAGE-TO-TERMINAL, CPU-EXTENSION, OPTION, REAL-PRECISION
- * (docs/measurements/preprocessor-keywords-2026-10-11.md). COMPILE and EXIT are commands
- * of the compiler's own prompt, not of a source file, and are not here. IF, ELSIF, ELSE,
+ * (docs/measurements/preprocessor-keywords-2026-10-11.md). IF, ELSIF, ELSE,
  * ENDIF, THEN, TARGET-MACHINE, INCLUDE, EOF, MACRO and ENDMACRO are measured in source
  * text (probes PRE01-PRE06, MACnn). DATE is not in the HELP list but works in version G
  * (tutorial program ch15/T1509, docs/tutorial/new-findings.md B.12).
  *
- * No measurement and no manual line is written down in this repository for KILL, EJECT,
- * SEPARATE-DATA and ND100-EXTENDED. They are here so that a source that uses them is not
- * stopped with "unknown compiler command"; that they exist in PLANC-500 G is not checked.
+ * Measured 2026-10-12 (docs/measurements/commands-2026-10-12.md; the probes are
+ * tests/oracle/pre/CMDnn for PLANC-500 G and tests/oracle100-fe/CHnn for PLANC-100 F).
+ * Believed before: "no measurement and no manual line for KILL, EJECT, SEPARATE-DATA and
+ * ND100-EXTENDED; that they exist in PLANC-500 G is not checked".
+ *   - KILL (RM 10721), EJECT (RM 10970), SEPARATE-DATA (RM 10984): both compilers take
+ *     them (CMD20, CMD19, CMD01; CH08, CH09, CH01).
+ *   - ND100-EXTENDED (RM 10998): PLANC-100 F takes it (CH02); PLANC-500 G answers
+ *     INVALID COMMAND (CMD02). So for the ND-500 it is not in the table.
+ *   - CPU-EXTENSION (UG 7709): PLANC-500 G takes it (CMD03, CMD13-CMD15); PLANC-100 F
+ *     answers INVALID COMMAND (CH03).
+ *   - COMPILE, EXIT and HELP are commands of the compiler's own prompt. They are in the
+ *     table because the real compiler matches a short name against them too: "$CO" is
+ *     AMBIGUOUS COMMAND (CONSTANT or COMPILE, probe CMD30). "$HELP" in a source is taken
+ *     without a message (CMD31) and "$EXIT" after the last ENDMODULE too (CMD32).
  *
- * What the parser does with each command is command() in directives.inc - read the limit
- * written there before relying on a command "being known": most of the 0-rows are read
- * and then ignored. */
-static const struct { const char *name; planc_cmd id; int planc_text; } commands[] = {
-    { "IF", PLANC_CMD_IF, 1 },             { "ELSIF", PLANC_CMD_ELSIF, 1 },
-    { "ELSE", PLANC_CMD_ELSE, 1 },         { "ENDIF", PLANC_CMD_ENDIF, 1 },
-    { "THEN", PLANC_CMD_THEN, 1 },         { "CONSTANT", PLANC_CMD_CONSTANT, 1 },
-    { "KILL", PLANC_CMD_KILL, 1 },         { "TARGET-MACHINE", PLANC_CMD_TARGET_MACHINE, 1 },
-    { "DATE", PLANC_CMD_DATE, 1 },         { "EOF", PLANC_CMD_EOF, 1 },
-    { "INCLUDE", PLANC_CMD_INCLUDE, 0 },   { "MACRO", PLANC_CMD_MACRO, 0 },
-    { "ENDMACRO", PLANC_CMD_ENDMACRO, 0 }, { "LIST", PLANC_CMD_LIST, 0 },
-    { "OPTION", PLANC_CMD_OPTION, 0 },     { "EJECT", PLANC_CMD_EJECT, 0 },
-    { "LINE-BIAS", PLANC_CMD_LINE_BIAS, 0 },
-    { "CALL-HIERARCHY", PLANC_CMD_CALL_HIERARCHY, 0 },
-    { "CROSS-REFERENCE", PLANC_CMD_CROSS_REFERENCE, 0 },
-    { "LINKAGE-REFERENCE", PLANC_CMD_LINKAGE_REFERENCE, 0 },
-    { "DEBUG-MODE", PLANC_CMD_DEBUG_MODE, 0 },
-    { "LIBRARY-MODE", PLANC_CMD_LIBRARY_MODE, 0 },
-    { "MODULE-LIBRARY-MODE", PLANC_CMD_MODULE_LIBRARY_MODE, 0 },
-    { "MESSAGE-TO-TERMINAL", PLANC_CMD_MESSAGE_TO_TERMINAL, 0 },
-    { "CPU-EXTENSION", PLANC_CMD_CPU_EXTENSION, 0 },
-    { "REAL-PRECISION", PLANC_CMD_REAL_PRECISION, 0 },
-    { "SEPARATE-DATA", PLANC_CMD_SEPARATE_DATA, 0 },
-    { "ND100-EXTENDED", PLANC_CMD_ND100_EXTENDED, 0 }
+ * What the parser does with each command is command() in directives.inc. */
+static const struct { const char *name; planc_cmd id; int planc_text; int not_on; } commands[] = {
+    { "IF", PLANC_CMD_IF, 1, 0 },             { "ELSIF", PLANC_CMD_ELSIF, 1, 0 },
+    { "ELSE", PLANC_CMD_ELSE, 1, 0 },         { "ENDIF", PLANC_CMD_ENDIF, 1, 0 },
+    { "THEN", PLANC_CMD_THEN, 1, 0 },         { "CONSTANT", PLANC_CMD_CONSTANT, 1, 0 },
+    { "KILL", PLANC_CMD_KILL, 1, 0 },         { "TARGET-MACHINE", PLANC_CMD_TARGET_MACHINE, 1, 0 },
+    { "DATE", PLANC_CMD_DATE, 1, 0 },         { "EOF", PLANC_CMD_EOF, 1, 0 },
+    { "INCLUDE", PLANC_CMD_INCLUDE, 0, 0 },   { "MACRO", PLANC_CMD_MACRO, 0, 0 },
+    { "ENDMACRO", PLANC_CMD_ENDMACRO, 0, 0 }, { "LIST", PLANC_CMD_LIST, 0, 0 },
+    { "OPTION", PLANC_CMD_OPTION, 0, 0 },     { "EJECT", PLANC_CMD_EJECT, 0, 0 },
+    { "LINE-BIAS", PLANC_CMD_LINE_BIAS, 0, 0 },
+    { "CALL-HIERARCHY", PLANC_CMD_CALL_HIERARCHY, 0, 0 },
+    { "CROSS-REFERENCE", PLANC_CMD_CROSS_REFERENCE, 0, 0 },
+    { "LINKAGE-REFERENCE", PLANC_CMD_LINKAGE_REFERENCE, 0, 0 },
+    { "DEBUG-MODE", PLANC_CMD_DEBUG_MODE, 0, 0 },
+    { "LIBRARY-MODE", PLANC_CMD_LIBRARY_MODE, 0, 0 },
+    { "MODULE-LIBRARY-MODE", PLANC_CMD_MODULE_LIBRARY_MODE, 0, 0 },
+    { "MESSAGE-TO-TERMINAL", PLANC_CMD_MESSAGE_TO_TERMINAL, 0, 0 },
+    { "CPU-EXTENSION", PLANC_CMD_CPU_EXTENSION, 0, 100 },
+    { "REAL-PRECISION", PLANC_CMD_REAL_PRECISION, 0, 0 },
+    { "SEPARATE-DATA", PLANC_CMD_SEPARATE_DATA, 0, 0 },
+    { "ND100-EXTENDED", PLANC_CMD_ND100_EXTENDED, 0, 500 },
+    { "COMPILE", PLANC_CMD_COMPILE, 0, 0 },   { "EXIT", PLANC_CMD_EXIT, 0, 0 },
+    { "HELP", PLANC_CMD_HELP, 0, 0 }
 };
 
 /* Does `given` name `full`? Each part between dashes may be cut short on its own
@@ -807,19 +818,28 @@ static int names_command(const char *given, size_t n, const char *full)
     }
 }
 
-/* Finds the command a name stands for. An exact spelling wins; otherwise the name must fit
- * exactly one command (more than one is the compiler's AMBIGUOUS COMMAND).
+/* Finds the command a name stands for: its place in the table, -1 when the name fits no
+ * command (the real compiler's INVALID COMMAND, probes CMD16 and CH13), -2 when it fits
+ * more than one (AMBIGUOUS COMMAND: "$L" and "$CO", probes CMD17, CMD30, CH14). `machine`
+ * is the compiler asked for (planc_options.target_machine: 100, or anything else for the
+ * ND-500): a command that compiler was measured not to have is not looked at.
  *
- * Limits: the message AMBIGUOUS COMMAND itself is not given - a name that fits several
- * commands comes back as "not found" and the parser reports "unknown compiler command",
- * an error of our own. Neither that case nor "an exact spelling wins" was measured on the
- * real compiler; only the short form $TA-MA was (probe PRE03). With the table above, a
- * short form can be ambiguous here because of a name the real compiler may not have
- * (KILL, EJECT ...), or the other way round. */
-static int find_command(const char *given, size_t n)
+ * An exact spelling wins. With the names of the table that never decides anything (no
+ * command name is the start of another one's first part); it is kept so that a later row
+ * cannot make a full name ambiguous.
+ *
+ * Measured: the short forms $TA-MA (probe PRE03), $LIS and $EJ (CMD18, CMD19), and the two
+ * messages above. Limit: the real compilers' own tables were not read, only asked. A
+ * command one of them has and this table lacks would make a short name unique here and
+ * ambiguous there, or the other way round. */
+static int find_command(const char *given, size_t n, int machine)
 {
     int i, found = -1, count = 0;
+    if (machine != 100)
+        machine = 500;
     for (i = 0; i < (int)(sizeof commands / sizeof commands[0]); i++) {
+        if (commands[i].not_on == machine)
+            continue;
         if (strlen(commands[i].name) == n && memcmp(commands[i].name, given, n) == 0)
             return i;
         if (names_command(given, n, commands[i].name)) {
@@ -827,7 +847,7 @@ static int find_command(const char *given, size_t n)
             count++;
         }
     }
-    return count == 1 ? found : -1;
+    return count == 1 ? found : count > 1 ? -2 : -1;
 }
 
 /* A '$' followed directly by a command name starts a compiler command (RM 3384, RM 11188
@@ -838,8 +858,9 @@ static int find_command(const char *given, size_t n)
  *
  * Not measured (measurement file, "Not measured here"; PLAN.md 0b):
  *   - '$' followed by a blank at the START of a line;
- *   - '$' followed by a word that is no command. Here it becomes a directive token with
- *     PLANC_CMD_UNKNOWN and the parser reports an error of our own;
+ *   - (measured since: '$' followed by a word that is no command is INVALID COMMAND,
+ *     probe CMD16; the directive token gets PLANC_CMD_UNKNOWN and the parser gives the
+ *     message. Believed before: "not measured, an error of our own".)
  *   - '$' followed by anything that is not a letter, '*' or a blank ("$5", "$(", '$' as
  *     the last character of a line). Here it ends the statement like '$' + blank does.
  *     Only the blank was measured (LEX43); the rest is the same code path by default,
@@ -871,7 +892,7 @@ static void lex_directive(lexer *lx, const cchar *first)
             advance(lx, 1);
         }
         name[n] = 0;
-        cmd = find_command(name, n);
+        cmd = find_command(name, n, lx->res->opt.target_machine);
         if (cmd >= 0 && commands[cmd].planc_text) {
             t.sub = commands[cmd].id;
             t.text = fe_strndup(lx->res, commands[cmd].name, strlen(commands[cmd].name));
@@ -890,7 +911,8 @@ static void lex_directive(lexer *lx, const cchar *first)
                 lx->stop = 1;
             return;
         }
-        t.sub = cmd >= 0 ? (int)commands[cmd].id : PLANC_CMD_UNKNOWN;
+        t.sub = cmd >= 0 ? (int)commands[cmd].id
+              : cmd == -2 ? PLANC_CMD_AMBIGUOUS : PLANC_CMD_UNKNOWN;
         if (cmd < 0) {                         /* keep the name: the parser reports it */
             lx->st.column -= (uint32_t)(lx->st.pos - (t.offset + 1));
             lx->st.pos = t.offset + 1;
@@ -904,6 +926,16 @@ static void lex_directive(lexer *lx, const cchar *first)
     t.text = fe_strndup(lx->res, lx->src->text + body, lx->st.pos - body);
     t.text_len = lx->st.pos - body;
     finish_token(lx, &t);
+    /* $EXIT "closes all files and returns to SINTRAN" (RM 10619). In the source file
+     * itself the real compiler reads nothing after it: in the middle of a routine the
+     * message is ILLEGAL MODULE TERMINATION on the line of the $EXIT (probe CMD35), after
+     * the last ENDMODULE there is no message (CMD32). So the reading of the file stops
+     * here, as for $EOF, and the parser finds the end of the source where the $EXIT
+     * stands. In an included file and in the text of a macro call it is not measured:
+     * there the token is left for the parser, which gives an error of our own
+     * (directives.inc, command). */
+    if (t.sub == PLANC_CMD_EXIT && lx->file == 0 && !lx->expansion)
+        lx->stop = 1;
 }
 
 static void lex_simple(lexer *lx, const cchar *first, planc_tok_kind kind, int sub)

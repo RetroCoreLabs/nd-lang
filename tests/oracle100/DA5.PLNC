@@ -1,0 +1,20 @@
+MODULE da5
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+ROUTINE VOID,INTEGER : locarr
+  INTEGER ARRAY : loc(1:4)
+  BYTES : lb(0:5)
+  INTEGER : k
+  3 =: k
+  5 =: loc(1)
+  k =: loc(k)
+  #a =: lb(0)
+  #b =: lb(k)
+  loc(1) + loc(k) + lb(k) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+locarr =: x
+OUTPUT(1,'I6',x)
+ENDROUTINE
+ENDMODULE

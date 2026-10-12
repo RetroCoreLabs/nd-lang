@@ -1,0 +1,49 @@
+MODULE rl06
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d, g, k
+ROUTINE VOID,VOID (INTEGER WRITE) : rw(p)
+  5 =: p
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : v(p)
+  k + p + 1 =: k
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : r1(p)
+  INTEGER : x, y
+  0 =: x
+  x =: y
+  OUTPUT(1,'I6',y)
+  0 =: x
+  v(x)
+  OUTPUT(1,'I6',k)
+  rw(g)
+  IF p = 0 THEN
+    1 RETURN
+  ENDIF
+  v(3)
+  OUTPUT(1,'I6',k)
+  2 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: a
+a + 1 =: b
+a =: c
+OUTPUT(1,'I6',c)
+7 =: a
+300 =: b
+b / a =: c
+a + 2 =: d
+OUTPUT(1,'I6',d)
+b / a =: c
+a - 1 =: d
+OUTPUT(1,'I6',d)
+b / a =: c
+a =: d
+OUTPUT(1,'I6',d)
+b / a =: c
+1 + a =: d
+OUTPUT(1,'I6',d)
+r1(4) =: d
+OUTPUT(1,'I6',d)
+ENDROUTINE
+ENDMODULE

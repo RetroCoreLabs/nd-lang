@@ -142,6 +142,9 @@ static int eval(const target_layout *L, fe_node *n, int32_t *v)
 
 /* ---- compiler commands in the source ----------------------------------------------- */
 
+static void own_error_here(parser *p, const planc_token *t, const char *text);
+static void command_error(parser *p, const planc_token *t, planc_diag_id id, const char *text);
+
 /* Throws away the messages the lexer made for text that $IF skips (it was never compiled). */
 /* Why this is needed at all: the lexer runs over a whole file before the parser decides
  * what is compiled, so it has already made its messages for text the real compiler never
@@ -227,31 +230,84 @@ static int skip_branch_text(parser *p)
  * names the program declares ($CONSTANT before the module: probe PRE01; CONSTANT names:
  * probe PRE06). That is also why macros are expanded in the parser (macros.inc, top).
  *
- * The message UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME is the text of the manual's
- * message list (RM 11543). No probe has made the real compiler print it, so its wording,
- * and that this is the case it is given for, are not measured. */
+ * p->if_depth counts the groups whose text is being compiled, so that a $ELSE, $ELSIF or
+ * $ENDIF with no $IF open can be told from the one that ends a compiled branch: the real
+ * compiler answers ILLEGAL CONSTRUCTION OF IF-ENDIF COMMAND (probes CMD22, CMD26, CMD34;
+ * PLANC-100 F: CH15).
+ *
+ * A TEST THAT IS NOT A BOOLEAN KNOWN AT COMPILE TIME. Measured on PLANC-500 G
+ * (docs/measurements/commands-2026-10-12.md, "$IF"):
+ *   a name that is not declared, alone        FALSE, no message          CMD37, CMD43
+ *   a BOOLEAN data-element, alone             FALSE, no message          CMD39, CMD42
+ *   an INTEGER data-element, alone            ILLEGAL DATA TYPE "N"      CMD40
+ *   a number                                  ILLEGAL DATA TYPE ""       CMD38
+ *   data-element = number                     ILLEGAL DATA TYPE "="      CMD36
+ *   1/0 = 1                                   FALSE, no message          CMD44
+ * The five first are built as measured. After ILLEGAL DATA TYPE the real compiler gives
+ * two more messages on the line (MISPLACED STATEMENT, EXPRESSION DOES NOT STORE A
+ * VALUE); those are follow-on messages and open (BUGS.md B2), and ours does not compile
+ * the branch. Every other test whose value is not known - `1/0 = 1` too, because what a
+ * divide by zero gives at compile time is not settled (eval above) - is an error of OUR
+ * OWN, so that nothing is taken for FALSE in silence.
+ *
+ * Fixed 2026-10-12: the message used to be placed on the first token AFTER the $THEN and
+ * was thrown away together with the skipped branch (drop_diagnostics), so a test like
+ * "n = 1" compiled without a word. It now stands on the $IF itself.
+ * Believed before: that UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME (RM 11543) is the
+ * message for this case. PLANC-500 G gives that text for "$KILL nosuch" (probe CMD08),
+ * and for none of the six tests above. */
 static void conditional(parser *p)
 {
     for (;;) {
+        const planc_token *at = tk(p);         /* the $IF or $ELSIF */
         fe_node *e;
         int32_t v = 0;
         int which;
 
         next(p);
-        e = parse_expr(p, 1);
-        if (tk(p)->kind == PLANC_TOK_DIRECTIVE && tk(p)->sub == PLANC_CMD_THEN)
+        if (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text) &&
+            peek1(p)->kind == PLANC_TOK_DIRECTIVE && peek1(p)->sub == PLANC_CMD_THEN) {
+            next(p);                           /* an undeclared name alone: FALSE (CMD37) */
             next(p);
-        else
-            error_expects(p, "$THEN");
-        if (eval(p->lay, e, &v) != 2 && !p->failed)
-            error_text(p, tk(p), PLANC_D_ILLEGAL_SYNTAX,
-                       "UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME");   /* RM 11543 */
+        } else {
+            e = parse_expr(p, 1);
+            if (tk(p)->kind == PLANC_TOK_DIRECTIVE && tk(p)->sub == PLANC_CMD_THEN)
+                next(p);
+            else
+                error_expects(p, "$THEN");
+            if (eval(p->lay, e, &v) != 2 && !p->failed) {
+                int is_var = e && e->kind == N_NAME && e->sym && e->sym->kind == SY_VAR &&
+                             e->type;
+                int var_side = e && e->kind == N_BINARY && e->nkids == 2 && e->kids[0] &&
+                               e->kids[0]->kind == N_NAME && e->kids[0]->sym &&
+                               e->kids[0]->sym->kind == SY_VAR && e->kids[1] &&
+                               e->kids[1]->kind == N_INT;
+                v = 0;
+                if (is_var && e->type->kind == TY_BOOLEAN) {
+                    /* FALSE, no message: probes CMD39, CMD42 */
+                } else if ((is_var && e->type->kind == TY_INTEGER) ||
+                           (e && e->kind == N_INT) ||
+                           (var_side && e->op == PLANC_OP_EQ)) {
+                    char buf[160];
+                    snprintf(buf, sizeof buf, "ILLEGAL DATA TYPE \"%.100s\"",
+                             tok_name(&p->t[e->tok]));
+                    command_error(p, at, PLANC_D_ILLEGAL_DATA_TYPE, buf);
+                } else
+                    own_error_here(p, at, "the test of this $IF has no value at compile "
+                                          "time (what PLANC-500 does is measured for six "
+                                          "shapes only)");
+            }
+        }
         p->failed = 0;
-        if (v)
+        if (v) {
+            p->if_depth++;                     /* this branch is compiled */
             return;
+        }
         which = skip_branch(p);
         if (which == PLANC_CMD_ELSIF)
             continue;
+        if (which == PLANC_CMD_ELSE)
+            p->if_depth++;                     /* the $ELSE branch is compiled */
         if (which != PLANC_CMD_UNKNOWN)
             next(p);                           /* $ELSE: compile what follows; $ENDIF: done */
         return;
@@ -373,8 +429,143 @@ static void own_error_here(parser *p, const planc_token *t, const char *text)
     p->res->diags[p->res->ndiags - 1].from_compiler = 0;
 }
 
+/* A message of the real compiler for the command itself. The statement around is not
+ * given up for it: the real compiler reads on with the next line (probes CMD16, CMD22:
+ * one message, the module after it compiled). */
+static void command_error(parser *p, const planc_token *t, planc_diag_id id, const char *text)
+{
+    p->failed = 0;
+    error_text(p, t, id, text);
+    p->failed = 0;
+}
+
+/* The first word of the text behind a command, in upper case: "ON" of "$LIST ON  % x".
+ * Returns its length (0: there is none). */
+static size_t command_word(const char *text, char *word, size_t cap)
+{
+    size_t n = 0;
+    while (*text == ' ' || *text == '\t')
+        text++;
+    while (*text && *text != ' ' && *text != '\t' && *text != '%' && n < cap - 1) {
+        char c = *text++;
+        word[n++] = (c >= 'a' && c <= 'z') ? (char)(c - 'a' + 'A') : c;
+    }
+    word[n] = 0;
+    return n;
+}
+
+/* Is the parameter of an ON / OFF command the word OFF? OFF is the state every one of
+ * these commands starts in (RM 10996, 11004, 11081, 11103), so a line that says OFF
+ * changes nothing (probe CMD29: four such lines, the object is the same). */
+static int command_is_off(const planc_token *t)
+{
+    char word[8];
+    return command_word(t->text ? t->text : "", word, sizeof word) == 3 &&
+           strcmp(word, "OFF") == 0;
+}
+
+/* Does `given` name the option `full`? A name may be cut short like a command name: each
+ * part between dashes on its own ("$OPTION SQ ON" is SQUEEZE, probe OPT6). */
+static int names_option(const char *given, const char *full)
+{
+    for (;;) {
+        size_t part = 0;
+        while (*given && *given != '-' && *full && *full != '-') {
+            if (*given != *full)
+                return 0;
+            given++;
+            full++;
+            part++;
+        }
+        if (part == 0)
+            return 0;
+        while (*full && *full != '-')
+            full++;
+        if (!*given)
+            return 1;
+        if (*given != '-' || *full != '-')
+            return 0;
+        given++;
+        full++;
+    }
+}
+
+/* $OPTION name ON / OFF (RM 11017-11037).
+ *
+ * THE RULE: an option that only changes the listing is taken; an option that changes the
+ * code is taken by the front end and the COMPILE is refused (fe_refuse), unless the line
+ * says OFF; a name that is none of the four known ones is an error of our own.
+ *
+ * Measured on PLANC-500 G (docs/measurements/commands-2026-10-12.md):
+ *   OBLIST                 the code listing: no code changes (the oracle harness gives
+ *                          this option for every probe);
+ *   ARRAY-INDEX-CHECK ON   the object is another one (probe OPT1 against OPT4): index
+ *                          checks are compiled in (RM 11027);
+ *   SQUEEZE ON             "optimization ... will be attempted" (RM 11010). One probe
+ *                          gave the same object (OPT2); one probe is no rule, so it is
+ *                          refused like an option that changes code;
+ *   BOOLEAN2-ENUMERATION2  taken by version G (OPT9) and listed by PLANC-100 F; what it
+ *                          does is not measured, its name says it changes sizes: refused;
+ *   a name cut short       is taken (OPT6, "SQ"); the option name alone, without ON or
+ *                          OFF, is taken too (OPT8) - what state that sets is not
+ *                          measured, so only the word OFF counts as "off" here;
+ *   a name it does not have is INVALID COMMAND (OPT3, "NOSUCH").
+ * Limit: the real compiler's own option table was not read. For a name that fits none of
+ * the four, or more than one, ours gives an error of its own and not INVALID COMMAND:
+ * the real compiler may know an option this list lacks. */
+static void option_command(parser *p, const planc_token *t)
+{
+    static const struct { const char *name; int changes_code; } options[] = {
+        { "OBLIST", 0 }, { "ARRAY-INDEX-CHECK", 1 }, { "SQUEEZE", 1 },
+        { "BOOLEAN2-ENUMERATION2", 1 }
+    };
+    char name[40], state[8];
+    const char *text = t->text ? t->text : "";
+    size_t n = command_word(text, name, sizeof name);
+    int i, found = -1, count = 0;
+
+    for (i = 0; n && i < (int)(sizeof options / sizeof options[0]); i++)
+        if (names_option(name, options[i].name)) {
+            found = i;
+            count++;
+        }
+    if (count != 1) {
+        own_error_here(p, t, "this $OPTION is not one of OBLIST, ARRAY-INDEX-CHECK, SQUEEZE, "
+                             "BOOLEAN2-ENUMERATION2 (what PLANC-500 does with another "
+                             "name was measured for one name only: INVALID COMMAND)");
+        p->failed = 0;
+        return;
+    }
+    if (!options[found].changes_code)
+        return;
+    while (*text == ' ' || *text == '\t')
+        text++;
+    while (*text && *text != ' ' && *text != '\t' && *text != '%')
+        text++;
+    if (command_word(text, state, sizeof state) == 3 && strcmp(state, "OFF") == 0)
+        return;
+    {
+        char what[120];
+        snprintf(what, sizeof what, "$OPTION %s (it changes the code the real compiler makes)",
+                 options[found].name);
+        fe_refuse(p->res, t, what);
+    }
+}
+
 /* Carries out the command the cursor is on. Returns 0 for a command that is part of an
- * expression ($TARGET-MACHINE, $DATE) and must be left for the expression parser. */
+ * expression ($TARGET-MACHINE, $DATE) and must be left for the expression parser.
+ *
+ * THE RULE FOR A COMMAND THIS COMPILER DOES NOT CARRY OUT (BUGS.md A1, closed
+ * 2026-10-12): a command that can change what a program does is never dropped in
+ * silence. Either the real compiler's own message is given, or the command is taken by
+ * the front end - the source is correct PLANC, the linter and the language server say
+ * nothing - and the compile fails with "not compiled yet: ..." (fe_refuse; planc_lower
+ * prints the list). A command is taken and ignored ONLY where it was measured that the
+ * object stays the same, or that only listing or debug information changes; the probe
+ * stands at the case. All of it: docs/measurements/commands-2026-10-12.md.
+ * Believed before: "everything that lands in the default branch is read and then
+ * ignored, with no message" - that was the code, and it compiled a program with a "$*"
+ * line into something else without a word. */
 static int command(parser *p)
 {
     const planc_token *t = tk(p);
@@ -405,11 +596,39 @@ static int command(parser *p)
         return 1;
     case PLANC_CMD_ELSIF:
     case PLANC_CMD_ELSE:
+        /* With no $IF open: ILLEGAL CONSTRUCTION OF IF-ENDIF COMMAND, and the line is
+         * dropped (probe CMD26, "$ELSE" as the first line: one message, the module after
+         * it is compiled). $ELSIF alone is not probed; it is the same case in the
+         * manual's syntax (RM 10731-10742) and shares the message here. */
+        if (p->if_depth == 0) {
+            command_error(p, t, PLANC_D_IF_CONSTRUCTION,
+                          "ILLEGAL CONSTRUCTION OF IF-ENDIF COMMAND");
+            next(p);
+            skip_statement(p);
+            return 1;
+        }
         /* reached by running into it: the branch before it was compiled, so the rest of
          * the group is not */
         next(p);
         while (skip_branch(p) != PLANC_CMD_ENDIF && tk(p)->kind != PLANC_TOK_EOF)
             next(p);
+        next(p);
+        p->if_depth--;
+        return 1;
+    case PLANC_CMD_ENDIF:
+        /* the end of a branch that was compiled, or - with no $IF open - the error the
+         * real compiler gives (probes CMD22, CMD34 line 4; PLANC-100 F: CH15) */
+        if (p->if_depth == 0)
+            command_error(p, t, PLANC_D_IF_CONSTRUCTION,
+                          "ILLEGAL CONSTRUCTION OF IF-ENDIF COMMAND");
+        else
+            p->if_depth--;
+        next(p);
+        return 1;
+    case PLANC_CMD_THEN:
+        /* $THEN belongs to conditional(), which takes it after the test. Anywhere else:
+         * probe CMD23 ("$THEN" as the first line). */
+        command_error(p, t, PLANC_D_IF_CONSTRUCTION, "ILLEGAL CONSTRUCTION OF IF-ENDIF COMMAND");
         next(p);
         return 1;
     case PLANC_CMD_CONSTANT:                   /* $CONSTANT name=value,... (RM 10719) */
@@ -418,23 +637,39 @@ static int command(parser *p)
         if (p->failed)
             skip_statement(p);
         return 1;
-    /* $KILL: no manual line and no probe is written down for this command anywhere in the
-     * repository. What is built: every CONSTANT with one of the names is taken out of
-     * every scope around, with no message when a name is not a constant. Not checked
-     * against PLANC-500 G (the command is not in its HELP list). */
-    case PLANC_CMD_KILL:                       /* $KILL name,... : the names may be set again */
+    /* $KILL name,... (RM 10721-10727): the constants named may be set again. Measured on
+     * both compilers: "$CONSTANT ka=1 / $KILL ka / $CONSTANT ka=2" compiles without a
+     * message and the program prints 2 (probes CMD20, CH08); without the $KILL the second
+     * $CONSTANT is an error (CMD21). Believed before: "no manual line and no probe".
+     *
+     * What is built: every CONSTANT with one of the names is taken out of every scope
+     * around.
+     * NOT as the real compiler: a name that is no constant. PLANC-500 G gives UNABLE TO
+     * EVALUATE EXPRESSION AT COMPILE-TIME, NOT PREVIOUSLY DECLARED "<name>" and three
+     * more messages that end in MISPLACED STATEMENT "MODULE" (probe CMD08) - it reads
+     * the name as an expression. Ours gives the first of them and drops the line; the
+     * follow-on messages are the open matter of BUGS.md B2. */
+    case PLANC_CMD_KILL:
         next(p);
         while (tk(p)->kind == PLANC_TOK_IDENT) {
             scope *s;
             char key[PLANC_IDENT_SIGNIFICANT + 1];
+            int found = 0;
             make_key(key, tk(p)->text);
             for (s = p->sc; s; s = s->up) {
                 fe_sym **link = &s->syms;
                 for (; *link; link = &(*link)->next)
                     if ((*link)->kind == SY_CONST && strcmp((*link)->key, key) == 0) {
                         *link = (*link)->next;
+                        found = 1;
                         break;
                     }
+            }
+            if (!found) {
+                command_error(p, tk(p), PLANC_D_ILLEGAL_SYNTAX,
+                              "UNABLE TO EVALUATE EXPRESSION AT COMPILE-TIME");
+                skip_statement(p);
+                return 1;
             }
             next(p);
             if (!accept_punct(p, ','))
@@ -447,34 +682,146 @@ static int command(parser *p)
     case PLANC_CMD_ENDMACRO:
         misplaced_endmacro(p);
         return 1;
-    /* '$' and a word that is no command, or that fits several (lexer.c, find_command):
-     * what PLANC-500 G says is not measured (docs/measurements/lexer-2026-10-11.md, "Not
-     * measured here"). An error of our own; the rest of the line is gone with the token. */
+    /* '$' and a word that is no command of the compiler asked for: INVALID COMMAND, and
+     * the rest of the line is gone with it (probes CMD16, CMD33 "$NOSUCH 1 =: n": one
+     * message; PLANC-100 F: CH13). "$ND100-EXTENDED" on the ND-500 and "$CPU-EXTENSION"
+     * on the ND-100 come here too (CMD02, CH03; lexer.c, `commands`).
+     * Believed before: "not measured, an error of our own". */
     case PLANC_CMD_UNKNOWN:
-        own_error_here(p, t, "unknown compiler command");
+        command_error(p, t, PLANC_D_INVALID_COMMAND, "INVALID COMMAND");
         next(p);
         return 1;
-    /* LIMIT - everything that lands here is read and then IGNORED, with no message:
+    /* a short name that fits several commands (probes CMD17 "$L", CMD30 "$CO"; CH14) */
+    case PLANC_CMD_AMBIGUOUS:
+        command_error(p, t, PLANC_D_AMBIGUOUS_COMMAND, "AMBIGUOUS COMMAND");
+        next(p);
+        return 1;
+
+    /* "$*", a line for the inline assembler (RM 11121-11154).
      *
-     *   - listing commands, which change no code: LIST, OPTION, EJECT, LINE-BIAS,
-     *     CALL-HIERARCHY, CROSS-REFERENCE, LINKAGE-REFERENCE, MESSAGE-TO-TERMINAL;
-     *   - commands that DO change what the real compiler makes: CPU-EXTENSION,
-     *     REAL-PRECISION, SEPARATE-DATA, ND100-EXTENDED, DEBUG-MODE, LIBRARY-MODE,
-     *     MODULE-LIBRARY-MODE. A source with one of these compiles here as if the line
-     *     were not there. $CPU-EXTENSION is outstanding work in PLAN.md phase 2; the
-     *     others are named in no plan and no BUGS.md entry;
-     *   - "$*", an inline assembly line (PLANC_CMD_ASM). The real compiler compiles it:
-     *     "$* W1 := n; W1 + 1; W1 =: m" gives m = n + 1 (tutorial program ch16/T1605,
-     *     docs/tutorial/new-findings.md C). Here the line is dropped without a word, so
-     *     the program compiles and does something else. Passing "$*" lines through is
-     *     outstanding work in PLAN.md phase 3; until then this is a silent drop and
-     *     goes against the rule that nothing the compiler cannot do is left out
-     *     silently. It has no BUGS.md entry.
+     * The real compilers translate the line: "$* W1 := n; W1 + 1; W1 =: m" gives
+     * m = n + 1 on PLANC-500 G (tutorial program ch16/T1605; probe ASM1, and ASM3 with a
+     * parameter and a local) and "$* LDA n; AAA 1; STA m" on PLANC-100 F (CH11). Outside
+     * a routine both say MISPLACED STATEMENT "" (ASM2 and CH16 between the declarations
+     * of a module, ASM5 before the first module).
      *
-     * Also $ENDIF and $THEN come here when they are met outside the place conditional()
-     * looks for them ($ENDIF at the end of a branch that was compiled: that is the normal
-     * way out; a stray $ENDIF or $THEN gets no message - not measured). */
-    default:                                   /* listing and code options: nothing to parse */
+     * This compiler has no inline assembler. Inside a routine the line is taken and the
+     * COMPILE IS REFUSED: "not compiled yet: an inline assembly line ($*)". Until
+     * 2026-10-12 the line was dropped without a word and the program did something
+     * else. What building it needs, per back end:
+     * docs/measurements/commands-2026-10-12.md, "What an inline assembler needs". */
+    case PLANC_CMD_ASM:
+        if (p->res->routine)
+            fe_refuse(p->res, t, "an inline assembly line ($*)");
+        else
+            command_error(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT \"\"");
+        next(p);
+        return 1;
+
+    /* $SEPARATE-DATA ON: code and data for separate memory areas, an ND-100 run-time
+     * option (RM 10984-10996). PLANC-100 F makes another object for it and the program
+     * can no longer be loaded with the one-bank library ("Mixed one/two bank routines",
+     * probe CH01): refused for the ND-100. PLANC-500 G takes the line and writes the
+     * same object as without it, outside the module and inside (probes CMD01, CMD25
+     * against CMD10): nothing to do for the ND-500. */
+    case PLANC_CMD_SEPARATE_DATA:
+        if (!command_is_off(t) && p->lay->machine == 100)
+            fe_refuse(p->res, t, "$SEPARATE-DATA ON (a two-bank program for the ND-100)");
+        next(p);
+        return 1;
+    /* $ND100-EXTENDED ON: PLANC-100 F then uses the extra instructions of the ND-100/CX
+     * (RM 10998; probe CH02: PERT and LEAV where the plain object has JPL I). The ND-100
+     * back end writes the plain instructions only: refused. The lexer gives this command
+     * to no other target (INVALID COMMAND on PLANC-500 G, probe CMD02). */
+    case PLANC_CMD_ND100_EXTENDED:
+        if (!command_is_off(t))
+            fe_refuse(p->res, t, "$ND100-EXTENDED ON (the extra instructions of the ND-100/CX)");
+        next(p);
+        return 1;
+    /* $CPU-EXTENSION number (UG 7709-7722): which CPU of a family the code is for. On
+     * PLANC-500 G the object is the same without a number and with 0, 1 and 2 (probes
+     * CMD13, CMD15, CMD14, CMD03 against CMD10), so those four are taken. Any other
+     * parameter was not measured: the compile is refused. PLANC-100 F does not have the
+     * command (CH03); the lexer does not give it for that target. */
+    case PLANC_CMD_CPU_EXTENSION: {
+        char word[8];
+        size_t n = command_word(t->text ? t->text : "", word, sizeof word);
+        if (!(n == 0 || (n == 1 && word[0] >= '0' && word[0] <= '2')))
+            fe_refuse(p->res, t, "$CPU-EXTENSION with a parameter other than 0, 1 or 2 "
+                                 "(not measured on PLANC-500 G)");
+        next(p);
+        return 1;
+    }
+    /* $REAL-PRECISION number changes how many bytes a REAL takes (RM 11039-11049: 7
+     * gives 32-bit, 10 gives 48-bit floating point). Both real compilers take the line
+     * (probes CMD04, CH04; the object is the same when the program has no REAL). This
+     * compiler knows one size per REAL type, so the compile is refused. (Every REAL is
+     * refused today anyway, BUGS.md B3; this line must not start to pass in silence the
+     * day REAL is built.) */
+    case PLANC_CMD_REAL_PRECISION:
+        fe_refuse(p->res, t, "$REAL-PRECISION (it changes the size of every REAL)");
+        next(p);
+        return 1;
+    /* $LIBRARY-MODE ON puts a library mark in front of each outer module (RM
+     * 11051-11081): the loader then takes the module only when something refers to it.
+     * Measured on both compilers: with a module that exports, the object is another one
+     * and the program no longer links as before (probes CMD11 against CMD12, CH18
+     * against CH19); with a main program alone the object is the same (CMD06, CH06). No
+     * back end here writes library marks: ON is refused, OFF is the state it starts in.
+     * $MODULE-LIBRARY-MODE ON (RM 11083-11093) makes every routine a library module of
+     * its own; the object differs and the program fails when run or loaded (CMD07,
+     * CH07): refused the same way. */
+    case PLANC_CMD_LIBRARY_MODE:
+        if (!command_is_off(t))
+            fe_refuse(p->res, t, "$LIBRARY-MODE ON (library marks in the object)");
+        next(p);
+        return 1;
+    case PLANC_CMD_MODULE_LIBRARY_MODE:
+        if (!command_is_off(t))
+            fe_refuse(p->res, t, "$MODULE-LIBRARY-MODE ON (every routine a library module)");
+        next(p);
+        return 1;
+    case PLANC_CMD_OPTION:
+        option_command(p, t);
+        next(p);
+        return 1;
+    /* $COMPILE is a command of the compiler's prompt (RM 10579). In a source file it is
+     * not measured: an error of our own. */
+    case PLANC_CMD_COMPILE:
+        own_error_here(p, t, "$COMPILE inside a source file (what PLANC-500 does with it "
+                             "is not measured)");
+        p->failed = 0;
+        next(p);
+        return 1;
+
+    /* $EXIT in the source file itself ended the reading of the file in the lexer
+     * (lex_directive: probes CMD32, CMD35) and is passed over here. In an included file
+     * or in the text of a macro call nothing is measured: an error of our own. */
+    case PLANC_CMD_EXIT:
+        if (t->file != 0) {
+            own_error_here(p, t, "$EXIT in an included file or in a macro (what PLANC-500 "
+                                 "does with it is not measured)");
+            p->failed = 0;
+        }
+        next(p);
+        return 1;
+
+    /* TAKEN AND IGNORED, each because it was measured or because the manual says it only
+     * changes the listing:
+     *   LIST, EJECT, LINE-BIAS, CALL-HIERARCHY, CROSS-REFERENCE, LINKAGE-REFERENCE:
+     *       the listing only (RM 10852-10982). LIST and EJECT are in probes (LEX59,
+     *       CMD18, CMD19; CH09), the other four have the manual line and no probe.
+     *   MESSAGE-TO-TERMINAL: prints its line while compiling (UG 9097).
+     *   HELP: taken without a message in a source file (probe CMD31).
+     *   DEBUG-MODE ON: the object gets information for the Symbolic Debugger (RM
+     *       11095-11119) and nothing else changes: in the listings of probes CMD05 (G)
+     *       and CH05 (F) every added group is a DBG group, the instructions are the
+     *       same and the programs print the same; inside a module it is taken too
+     *       (CMD24). Our object has no debug information with or without the line, so
+     *       it is not the real compiler's bytes for such a source - a matter of the byte
+     *       comparison, not of what the program does.
+     *   EOF: the lexer stopped reading the file at this token (lex_directive). */
+    default:
         next(p);
         return 1;
     }

@@ -60,7 +60,13 @@ static const target_layout layouts[] = {
       /* simple  */ { 2,  2, 2, 4,  2, 2,  4,   2,   2,   2,    6,   8,     2,  0 },
       /* element */ { 2,  0, 0, 0,  0, 0,  0,   1,   0,   0,    0,   0,     0,  0 },
       /* max_align */ 2, /* unit */ 2, /* set_word */ 0, /* records */ 0,
-      /* frame: head */ 12, /* errcode */ 10, /* descriptor */ 0, /* address */ 0,
+      /* descriptor 6: an array or BYTES parameter is three WORDS in the stack element -
+       * the address index 0 would have, the lowest index, the highest index. Measured on
+       * PLANC-100 F, tests/oracle100 DA3: "MININDEX(v,1) RETURN" is LDA ,B -171 and
+       * MAXINDEX LDA ,B -170 with v the first parameter (listing 474, 503), and a
+       * parameter behind v lies at B -167 (512); the caller writes the three words with
+       * STF ,X 6 (647-654). docs/be-nd100/data-patterns.md section 2.4. */
+      /* frame: head */ 12, /* errcode */ 10, /* descriptor */ 6, /* address */ 0,
       /* for_start_first */ 1 }
 };
 

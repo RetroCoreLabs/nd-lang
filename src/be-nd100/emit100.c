@@ -32,11 +32,14 @@
  *   no sign  relations with an enumeration, a BYTE or a RANGE that is never negative
  *            (cond_jump: MLST, MGRE); division of two such values by a constant or a
  *            data-element (binary: SWAP CLD SA DD; routine-patterns.md 8)
+ *   BOOLEAN  (emit100_data.inc; docs/be-nd100/data-patterns.md 1) a relation, NOT, AND
+ *            and OR as a value; a BOOLEAN data-element, parameter, value or call as a
+ *            condition; AND / OR / NOT in a condition; OUTPUT of a BOOLEAN
  *
  * REFUSED, each with its own message: values of more than one word as parameter,
  * in-value, out-value or local; array, BYTES and record parameters; STANDARD; routines
  * inside routines; INISTACK outside the main program; 32-bit arithmetic; arrays other
- * than the stack and BYTES in OUTPUT; BOOLEAN values, AND / OR; FOR over a list of values
+ * than the stack and BYTES in OUTPUT; XOR between BOOLEANs; FOR over a list of values
  * or an array; CASE; OUTPUT of a number without sign; EXPORT and IMPORT; ON handlers;
  * everything else of ir.h.
  *
@@ -179,7 +182,8 @@ typedef struct {
                                    words for values that wait come after them */
     int      self_label;        /* the label that stands at its entry; -1 in the main
                                    program */
-    int      x_frees;           /* 1: X holds FREES (need_x); cleared at every statement */
+    int      x_frees;           /* 1: X is known to hold FREES (need_x); part of the
+                                   register memory: emit100_regs.inc, regs_x */
     int      block_at;          /* while an argument of a call is worked out: the X index
                                    of that argument in the new stack element; else 0 */
     int      lp_base, ll_base, lk_base;  /* added to the numbers in the names Lp, Ll, Lk:
@@ -189,6 +193,12 @@ typedef struct {
     /* the register memory (emit100_regs.inc, section 1) */
     const ir_var *a_var;        /* A is known to hold this data-element, or NULL */
     const ir_var *t_var;        /* T is known to hold this data-element, or NULL */
+    const ir_var *z_var;        /* the data-element last set to 0 with STZ, or NULL
+                                   (emit100_regs.inc, regs_z) */
+    int      x_before;          /* what x_frees and z_var were in front of the line that */
+    const ir_var *z_before;     /* is being made: new_item keeps them for regs_insn,
+                                   regs_ref, regs_jump and regs_label */
+    char    *lab_x;             /* per label: X holds FREES on every jump to it so far */
     int      dead;              /* the code being made cannot be reached (after a jump) */
     const ir_var **lab_a;       /* per label: what A holds on every jump to it so far */
     int     *lab_n;             /* per label: the jumps to it so far; < 0: joined */
@@ -240,8 +250,12 @@ static item *new_item(emitter *em, item_kind kind)
      * between two statements is no instruction and changes nothing. */
     if (em->nitems == 0)
         regs_reset(em);
-    if (kind != IT_BREAK)
-        em->a_var = em->t_var = NULL;
+    if (kind != IT_BREAK) {
+        em->x_before = em->x_frees;
+        em->z_before = em->z_var;
+        em->a_var = em->t_var = em->z_var = NULL;
+        em->x_frees = 0;
+    }
     em->items = (item *)grow(em->items, &em->capitems, em->nitems + 1, sizeof *em->items);
     it = &em->items[em->nitems++];
     memset(it, 0, sizeof *it);
@@ -320,6 +334,17 @@ static int  store_zero(emitter *em, const ir_expr *e);
 static void routine_return(emitter *em, const ir_stmt *s);
 static void routine_erreturn(emitter *em, const ir_stmt *s);
 static void loop_step(emitter *em, const ir_stmt *s, int down);
+/* emit100_data.inc, included further down */
+static int  bool_value(emitter *em, const ir_expr *e);
+static void cond_bool(emitter *em, const ir_expr *e, int l, int when);
+static void output_bool(emitter *em, const ir_stmt *s);
+static const ir_expr *byte_elem(const ir_expr *e);
+static void elem_load(emitter *em, const ir_expr *e);
+static void elem_store(emitter *em, const ir_expr *st);
+static int  is_elem_operand(const emitter *em, const ir_expr *e);
+static void op_elem(emitter *em, const char *op, const ir_expr *e);
+static void desc_arg(emitter *em, const ir_expr *e, int k);
+static int  frame_at(emitter *em, long offset);     /* emit100_routines.inc */
 
 static int is_const(const ir_expr *e, int32_t *v)
 {
@@ -329,18 +354,32 @@ static int is_const(const ir_expr *e, int32_t *v)
     return 1;
 }
 
-/* A 16-bit data-element of the module, the whole of it. */
+/* A 16-bit data-element of the module, the whole of it. A BOOLEAN is one: PLANC-100 F
+ * loads and stores it like an INTEGER word (tests/oracle100 DB1, listing 531-532: "p =:
+ * r" is LDA I p ; STA I r; emit100_data.inc). */
 static int is_global(const emitter *em, const ir_expr *e)
 {
     (void)em;
     return e->kind == IRX_VAR && e->size == 2 && e->var && !e->var->external &&
-           e->value == 0 && !e->is_bool;
+           e->value == 0;
 }
 
 static int is_simple(const emitter *em, const ir_expr *e)
 {
     int32_t v;
     return (e->size == 2 && is_const(e, &v)) || is_global(em, e) || is_local(em, e);
+}
+
+/* The name the register memory has for a one-word place: the data-element of the module,
+ * or the stand-in for the word of the frame (emit100_regs.inc, frame_var). NULL: not a
+ * place the memory knows. */
+static const ir_var *place_var(const emitter *em, const ir_expr *e)
+{
+    if (is_global(em, e))
+        return e->var;
+    if (is_local(em, e) && e->value % 2 == 0)
+        return frame_var(em, (int)(e->value / 2) - 128);
+    return NULL;
 }
 
 /* The word that holds the address of a data-element (PT 2: "LR 456"). */
@@ -374,6 +413,13 @@ static int has_store(const ir_expr *e)
      * "n * fact(n-1)"; E 474-507, 1217-1262, 1316-1366), and binary() and cond_jump()
      * write that order. The arguments of a call are worked out one after the other
      * inside the call. For IRX_CALL e->a is the in-value and e->b is NULL. */
+    /* An array element read as a value stores nothing: its base (e->a) is a place, its
+     * index (e->b) a value. A BYTES element stands under the widening the front end
+     * puts on every read of one (emit100_data.inc, elem_load). */
+    if (e->kind == IRX_ELEM)        /* the index comes widened to four bytes (index_16) */
+        return has_store(e->b && e->b->kind == IRX_WIDEN ? e->b->a : e->b);
+    if (e->kind == IRX_WIDEN && e->a && e->a->kind == IRX_ELEM)
+        return has_store(e->a);
     if (e->kind != IRX_CONST && e->kind != IRX_VAR && e->kind != IRX_ADD &&
         e->kind != IRX_SUB && e->kind != IRX_MUL && e->kind != IRX_DIV && e->kind != IRX_NEG &&
         e->kind != IRX_LOCAL && e->kind != IRX_CALL)
@@ -397,6 +443,30 @@ static void temp_put(emitter *em)
     em->temps--;
 }
 
+/*
+ * RULE: the operand of + or - that T is known to hold is taken from T: RADD ST DA
+ * (146065B), RSUB ST DA (146665B). Returns 1 if that was written.
+ * WHY: "b / a =: c ; c + a =: d" is ... LDT I a ; RDIV ST ; STA I c ; RADD ST DA ; STA I d,
+ * and "c - a" RSUB ST DA (RC02; byte-rules.md 1.10). "c * a" is MPY I a there: the ND-100
+ * has no multiply between registers.
+ * LIMIT: t_var is given up by everything that may change T or the data-element
+ * (emit100_regs.inc), so A + T is what "ADD I a" would give. Measured for data-elements
+ * of the module; a word of the frame goes the same way (one memory, byte-rules.md 1.9).
+ */
+static int reg_operand(emitter *em, const char *op, const ir_expr *x)
+{
+    const ir_var *p = place_var(em, x);
+    if (p == NULL || em->t_var != p)
+        return 0;
+    if (strcmp(op, "add") == 0)
+        insn(em, "radd st da");
+    else if (strcmp(op, "sub") == 0)
+        insn(em, "rsub st da");
+    else
+        return 0;
+    return 1;
+}
+
 /* op with a simple operand: a constant through a word of the list, a data-element through
  * its address word. */
 static void op_simple(emitter *em, const char *op, const ir_expr *x)
@@ -408,6 +478,13 @@ static void op_simple(emitter *em, const char *op, const ir_expr *x)
         return;
     }
     if (is_local(em, x)) {              /* BE01 530: SUB ,B -171 */
+        /* the rule below, for a word of the frame: "g / x =: y ; g / x =: h" has one
+         * LDT ,B x, and "g / x =: h ; IF h < x" compares without loading T (RL02;
+         * byte-rules.md 1.9) */
+        if (strcmp(op, "ldt") == 0 && em->t_var != NULL && em->t_var == place_var(em, x))
+            return;
+        if (reg_operand(em, op, x))
+            return;
         place_op(em, op, x);
         return;
     }
@@ -418,6 +495,8 @@ static void op_simple(emitter *em, const char *op, const ir_expr *x)
      * may change T (emit100_regs.inc, regs_insn and regs_ref); it must stay that way, or
      * a program would compare with an old value. */
     if (strcmp(op, "ldt") == 0 && em->t_var != NULL && em->t_var == x->var)
+        return;
+    if (reg_operand(em, op, x))
         return;
     snprintf(opi, sizeof opi, "%s i", op);
     ref(em, opi, address_of(em, x->var));
@@ -460,14 +539,55 @@ static void binary(emitter *em, const ir_expr *e)
      * nothing a program computes. Not measured, and so not done: a constant on the left
      * ("5 + c" with c in A). Open: "c + c" is RADD SA DA in the real compiler (RG09 634;
      * BUGS.md nd100 D10). */
-    if ((e->kind == IRX_ADD || e->kind == IRX_MUL) && is_global(em, a) && is_global(em, b) &&
-        em->a_var == b->var && a->var != b->var) {
+    /* The same for words of the frame, on either side (byte-rules.md 1.9): "q =: y ; x +
+     * y =: g" is LDA ,B q ; STA ,B y ; ADD ,B x (RL01 543-545), "x * y" MPY ,B x (RL01
+     * 604-606), "q =: g ; x + g =: h" ADD ,B x (RL01 651), "q =: y ; g + y =: h" ADD I g
+     * (RL01 706); "x - y" and "x / y" load x (RL01 565, 626).
+     * RULE (D10 closed): "v + v" and "v - v" are the value of v and RADD SA DA (146055B),
+     * RSUB SA DA (146655B) - the second operand is taken from A, where the first one is.
+     * WHY: "b =: c ; c + c =: d" is LDA I b ; STA I c ; RADD SA DA ; STA I d (RG09
+     * 632-635); with nothing known "a + a" is LDA I a ; RADD SA DA and "a - a" LDA I a ;
+     * RSUB SA DA (RC01); a parameter the same (RC01 r1). "c * c" is MPY I c (RG10
+     * 610-613): the ND-100 has no multiply between registers.
+     * LIMIT: A + A and A - A are what "ADD v" and "SUB v" give when A holds v, so nothing
+     * a program computes changes. Only for one and the same one-word place on both
+     * sides. */
+    if ((e->kind == IRX_ADD || e->kind == IRX_SUB) && place_var(em, a) != NULL &&
+        place_var(em, a) == place_var(em, b)) {
+        eval(em, a);
+        insn(em, e->kind == IRX_ADD ? "radd sa da" : "rsub sa da");
+        return;
+    }
+    /* RULE: "k + v" and "k * v" with a constant k on the left and v known to be in A are
+     * worked out as "v + k", "v * k".
+     * WHY: with c in A, "5 + c" is AAA 5, "-5 + c" AAA -5, "300 + c" ADD through a
+     * constant word, "5 * c" MPY through a constant word, "2 * c" SHA 1 (RC01, RC02;
+     * byte-rules.md 1.3) - the forms of "c + 5", "c * 5".
+     * LIMIT: + and * give the same value with the sides changed over. Without v in A the
+     * sides stay as written (RG09 555-615). */
+    if ((e->kind == IRX_ADD || e->kind == IRX_MUL) && is_const(a, &v) && e->size == 2 &&
+        place_var(em, b) != NULL && em->a_var == place_var(em, b)) {
+        a = e->b;
+        b = e->a;
+    }
+    if ((e->kind == IRX_ADD || e->kind == IRX_MUL) && place_var(em, a) != NULL &&
+        place_var(em, b) != NULL && em->a_var == place_var(em, b) &&
+        place_var(em, a) != place_var(em, b)) {
         op_simple(em, e->kind == IRX_ADD ? "add" : "mpy", a);
         return;
     }
     switch (e->kind) {
     case IRX_ADD:
-        if (is_const(b, &v) && (int16_t)v >= -128 && (int16_t)v <= 127) {
+        if (is_const(b, &v) && (int16_t)v == 1 && place_var(em, a) != NULL &&
+            em->t_var == place_var(em, a) && em->a_var != place_var(em, a)) {
+            /* RULE: "v + 1" with v known to be in T and not in A is one instruction,
+             * COPY AD1 ST DA (146165B): A := T + 1.
+             * WHY: "b / a =: c ; a + 1 =: d" is ... RDIV ST ; STA I c ; COPY AD1 ST DA ;
+             * STA I d (RC02; byte-rules.md 1.10).
+             * LIMIT: measured for + 1 only; "v + 2" and "v - 1" with v in T were not in
+             * a probe and go the general way (the load from T, then AAA). */
+            insn(em, "copy ad1 st da");
+        } else if (is_const(b, &v) && (int16_t)v >= -128 && (int16_t)v <= 127) {
             eval(em, a);
             insn(em, "aaa %d", (int16_t)v);                 /* PT 4: a + 5, a + 127 */
         } else if (is_simple(em, b)) {
@@ -476,6 +596,9 @@ static void binary(emitter *em, const ir_expr *e)
         } else if (is_simple(em, a)) {
             eval(em, b);
             op_simple(em, "add", a);                        /* a + b * 2 */
+        } else if (is_elem_operand(em, b)) {
+            eval(em, a);                    /* ia(i) + iz(4): DA1 603-606, */
+            op_elem(em, "add", b);          /* emit100_data.inc */
         } else
             through_temp(em, "add", a, b, NULL);            /* (a + 1) + (b - 2) */
         break;
@@ -486,6 +609,9 @@ static void binary(emitter *em, const ir_expr *e)
         } else if (is_simple(em, b)) {
             eval(em, a);
             op_simple(em, "sub", b);                        /* b - a, a - 129 */
+        } else if (is_elem_operand(em, b)) {
+            eval(em, a);                    /* x - ia(i): DA7 1375-1377, */
+            op_elem(em, "sub", b);          /* emit100_data.inc */
         } else if (is_simple(em, a))
             through_temp(em, "sub", b, a, NULL);            /* a - (b - 5) */
         else
@@ -501,6 +627,11 @@ static void binary(emitter *em, const ir_expr *e)
         } else if (is_simple(em, a)) {
             eval(em, b);
             op_simple(em, "mpy", a);                        /* a * (b - 1) */
+        } else if (is_elem_operand(em, b)) {
+            /* not in a probe with two elements; the form is the one of + (DA1 603-606)
+             * and of "x * ia(i)", which takes the element first (DA7 1415-1417) */
+            eval(em, a);
+            op_elem(em, "mpy", b);          /* emit100_data.inc */
         } else
             through_temp(em, "mpy", a, b, NULL);            /* (a + b) * (b - a) */
         break;
@@ -542,6 +673,10 @@ static void binary(emitter *em, const ir_expr *e)
             eval(em, a);
             insn(em, ".word " WORD_SAD_SHR_16);
             op_simple(em, "ldt", b);                        /* b / a */
+        } else if (is_elem_operand(em, b)) {
+            eval(em, a);                    /* x / ia(i): DA7 1435-1441, */
+            insn(em, ".word " WORD_SAD_SHR_16);
+            op_elem(em, "ldt", b);          /* emit100_data.inc */
         } else if (is_simple(em, a)) {
             through_temp(em, "ldt", b, a, ".word " WORD_SAD_SHR_16);    /* b / (a - 9) */
         } else {
@@ -561,15 +696,20 @@ static void eval(emitter *em, const ir_expr *e)
 
     if (em->why)
         return;
+    /* a store into an array element, which may be one byte wide: emit100_data.inc */
+    if (e->kind == IRX_STORE && e->b && e->b->kind == IRX_ELEM) {
+        elem_store(em, e);
+        return;
+    }
     if (e->size != 2) {
         refuse(em, e->size == 4 ? "arithmetic on 32-bit values (INTEGER4, a wide RANGE)"
                                 : "a value of one byte");
         return;
     }
-    if (e->is_bool) {
-        refuse(em, "a BOOLEAN value");
+    /* a BOOLEAN that is worked out (a relation, NOT, AND, OR): emit100_data.inc. A
+     * BOOLEAN constant, place, call or store is done below like any one-word value. */
+    if (e->is_bool && bool_value(em, e))
         return;
-    }
     switch (e->kind) {
     case IRX_CONST:
         v = (int16_t)e->value;
@@ -591,6 +731,16 @@ static void eval(emitter *em, const ir_expr *e)
          * must never change what the program computes. */
         if (em->a_var == e->var)
             break;
+        /* RULE: a data-element that T is known to hold is loaded from T: "COPY ST DA".
+         * WHY: "IF a < b AND b < 9" is LDA I a ; LDT I b ; SKP DA LST ST ; JMP ; COPY ST
+         * DA ; SAT 11 ; SKP DA LST ST (tests/oracle100 DB2, listing 701-707; again at
+         * 732-737 and DB3 517, 562) - no LDA I b.
+         * LIMIT: t_var is given up by everything that may change T or the data-element
+         * (emit100_regs.inc), so the value loaded is the one LDA I would load. */
+        if (em->t_var == e->var) {
+            insn(em, "copy st da");
+            break;
+        }
         ref(em, "lda i", address_of(em, e->var));           /* PT 2 */
         break;
     case IRX_NEG:
@@ -617,13 +767,28 @@ static void eval(emitter *em, const ir_expr *e)
         ref(em, "sta i", address_of(em, e->b->var));        /* PT 2: STA I * n */
         break;
     case IRX_LOCAL:
+        /* RULE: no "LDA ,B d" when A is known to hold that word of the frame.
+         * WHY: "p =: x ; x + 1 =: y" is LDA ,B p ; STA ,B x ; AAA 1 (RL01 463-466; BE01
+         * 603-605; byte-rules.md 1.9) - the rule of IRX_VAR above for a parameter, the
+         * value word or a local.
+         * LIMIT: as there; a_var names a word of the frame only after its own load or
+         * store (emit100_regs.inc, regs_insn). */
+        if (em->a_var != NULL && em->a_var == place_var(em, e))
+            break;
         place_op(em, "lda", e);                             /* BE01 604: LDA ,B -172 */
         break;
     case IRX_CALL:
         call_routine(em, e, 1);
         break;
     case IRX_ELEM:
-        refuse(em, "an array element");
+        elem_load(em, e);                                   /* emit100_data.inc */
+        break;
+    case IRX_WIDEN:
+        /* a BYTES element read as a word (LBYT): emit100_data.inc */
+        if (byte_elem(e) != NULL)
+            elem_load(em, byte_elem(e));
+        else
+            refuse(em, "a value of one byte made a word (only a BYTES element is done)");
         break;
     default:
         refuse(em, "an expression the ND-100 back end does not make code for yet");
@@ -661,8 +826,8 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
         return;
     }
     if (e->kind != IRX_REL) {
-        refuse(em, "a condition that is not one relation (a BOOLEAN data-element, AND, OR, "
-                   "NOT)");
+        /* a BOOLEAN data-element or call, NOT, AND, OR: emit100_data.inc */
+        cond_bool(em, e, l, when);
         return;
     }
     a = as_16(e->a);
@@ -685,15 +850,18 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
     } else if (is_const(e->b, &v)) {
         eval(em, a);
         ref(em, "ldt", constant_word(em, v));               /* b >= 300 */
-    } else if (is_global(em, b) && is_global(em, a) && em->a_var == b->var &&
-               a->var != b->var) {
+    } else if (place_var(em, b) != NULL && place_var(em, a) != NULL &&
+               em->a_var == place_var(em, b) && place_var(em, a) != place_var(em, b)) {
         /* RULE: the right side of a relation that is known to be in A goes from A to T,
          * then the left side is loaded.
          * WHY: "a + 1 =: b ; IF a < b" is ... STA b, COPY SA DT, LDA a, SKP DA LST ST
          * (PS116 654-657); "b =: c ; IF a > c" the same with SKP DT LST SA (RG07
          * 634-637) - byte-rules.md 1.4.
-         * LIMIT: only for two data-elements of the module; the same value is compared
-         * as with LDA, LDT. */
+         * The same with words of the frame: "p =: x ; q =: y ; IF x < y" is ... STA ,B y ;
+         * COPY SA DT ; LDA ,B x ; SKP DA LST ST (RL02), and the limit of a FOR that was
+         * just worked out into its word (N100I 734-737).
+         * LIMIT: only for two one-word places (data-elements of the module, parameters,
+         * locals); the same value is compared as with LDA, LDT. */
         insn(em, "copy sa dt");
         eval(em, a);
     } else if (is_global(em, b)) {
@@ -701,7 +869,13 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
         op_simple(em, "ldt", b);                            /* a < b */
     } else if (is_local(em, b)) {
         eval(em, a);
-        place_op(em, "ldt", b);                             /* BE01 560-561: LDT ,B -171 */
+        op_simple(em, "ldt", b);                            /* BE01 560-561: LDT ,B -171 */
+    } else if (is_elem_operand(em, b)) {
+        /* IF ia(i) > iz(4): the right side is an array element whose index does not
+         * need A - LDX I i ; LDA ,X I ia ; SAX 4 ; LDT ,X I iz ; SKP DT LST SA (DA1
+         * 760-764; emit100_data.inc). Measured with an element on the left. */
+        eval(em, a);
+        op_elem(em, "ldt", b);
     } else if (is_simple(em, a)) {
         /* n > one(3), with n a data-element or a constant and the right side worked
          * out: the right side goes from A to T and the left side is loaded, no word of
@@ -823,7 +997,9 @@ static void output_head(emitter *em, const ir_stmt *s)
         refuse(em, "this device number in OUTPUT");
         return;
     }
-    insn(em, "ldx ,b %d", B_FREES);                         /* X := FREES */
+    /* X := FREES, unless X is known to hold it: the OUTPUT behind "rw(g)" is SAA 1 ; STA
+     * ,X 6 with no LDX (BE02 617-620; need_x in emit100_routines.inc) */
+    need_x(em);
     insn(em, "sta ,x %d", X_PARAM);
     insn(em, "saa %d", (int)fmt->len - 1);                  /* the highest index */
     insn(em, "swap cld sa dd");                             /* into D; A := 0 */
@@ -835,8 +1011,8 @@ static void statement(emitter *em, const ir_stmt *s)
 {
     int32_t v;
 
-    /* nothing is remembered from the statement before (BUGS.md nd100 D1) */
-    em->x_frees = 0;
+    /* What A, T and X hold is carried from the statement before by the register memory
+     * (emit100_regs.inc). */
     em->block_at = 0;
     switch (s->kind) {
     case IRS_EVAL:
@@ -887,7 +1063,6 @@ static void statement(emitter *em, const ir_stmt *s)
             /* The number is the argument at X+10 of an element that has four words
              * written: a call inside it moves FREES past them and loses X (BE01
              * 745-777; frees_add and need_x in emit100_routines.inc). */
-            em->x_frees = 1;
             em->block_at = X_PARAM + 4;
             eval(em, s->e2->a);
             em->block_at = 0;
@@ -910,6 +1085,18 @@ static void statement(emitter *em, const ir_stmt *s)
         output_head(em, s);
         if (em->why)
             return;
+        if (t->kind == IRX_DESC && t->var == NULL) {
+            /* a BYTES parameter: the three words of its descriptor go from the stack
+             * element into the new one - LDF ,B -172 ; STF ,X 12 (tests/oracle100 DA3,
+             * listing 576-577; docs/be-nd100/data-patterns.md 2.4). X holds FREES since
+             * output_head. Limit: a length above 128 is not checked here as it is for a
+             * data-element; the library takes what the descriptor says. */
+            insn(em, "ldf ,b %d", frame_at(em, t->value));
+            insn(em, "stf ,x %d", X_PARAM + 4);
+            ref(em, "jpl i", library(em, "5UTBY"));
+            ref(em, "jpl i", library(em, "5ERET"));
+            break;
+        }
         if (t->kind == IRX_ADDR_STR) {
             const ir_string *str = &em->unit->strings[t->value];
             if (str->len == 0) {
@@ -948,10 +1135,22 @@ static void statement(emitter *em, const ir_stmt *s)
             refuse(em, "RETURN with a value");
             return;
         }
-        ref(em, "jpl i", library(em, "5QUIT"));             /* PT 3: the program ends */
+        /* RETURN in the main program is the call of 5QUIT, and like the call of 5LEAV in
+         * a routine it leaves the register memory as it was: "IF g = 0 THEN RETURN ENDIF
+         * ; g + 1 =: h" is LDA I g ; JAF ; JPL I (5QUIT ; AAA 1 (RL05 720-723; the rule
+         * and its limit are at routine_return in emit100_routines.inc). */
+        {
+            const ir_var *ra = em->a_var, *rt = em->t_var, *rz = em->z_var;
+            int           rx = em->x_frees;
+            ref(em, "jpl i", library(em, "5QUIT"));         /* PT 3: the program ends */
+            em->a_var = ra;
+            em->t_var = rt;
+            em->z_var = rz;
+            em->x_frees = rx;
+        }
         break;
     case IRS_OUTPUT_BOOL:
-        refuse(em, "OUTPUT of a BOOLEAN");
+        output_bool(em, s);                                 /* emit100_data.inc */
         break;
     case IRS_LOOP_UP: case IRS_LOOP_DOWN:
         loop_step(em, s, s->kind == IRS_LOOP_DOWN);
@@ -1019,6 +1218,10 @@ static void print_routine(emitter *em)
 
 #include "emit100_routines.inc"
 
+/* ---- BOOLEAN values and conditions ---------------------------------------------------- */
+
+#include "emit100_data.inc"
+
 /* ---- the module ----------------------------------------------------------------------- */
 
 /* A name as BRF can hold it: 1 to 7 capital letters and digits. */
@@ -1049,6 +1252,16 @@ static long emit_data(emitter *em)
         }
         if (v->offset % 2u != 0 || (long)(v->offset / 2u) < at) {
             refuse(em, "a data-element that does not start on a word of its own");
+            return at;
+        }
+        /* BYTES whose lowest index is odd: PLANC-100 F leaves one unused byte in front,
+         * so that the byte of index k is byte k from a word address - b1(1:4) is THREE
+         * words and b6(1:3) := 'xyz' is the words 000170B 074572B (tests/oracle100 DA6,
+         * listing 457 and 502-503; docs/be-nd100/data-patterns.md 2.7). The front end
+         * lays such an array out without that byte, so it is refused here and never
+         * written with the wrong size (BUGS.md nd100 D12). */
+        if (v->is_array && v->elem_size == 1 && (v->lower % 2) != 0) {
+            refuse(em, "BYTES whose lowest index is odd (BUGS.md nd100 D12)");
             return at;
         }
         if ((long)(v->offset / 2u) > at) {
@@ -1180,6 +1393,7 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
     free(em.label_addr);
     free((void *)em.lab_a);
     free(em.lab_n);
+    free(em.lab_x);
     free(texts);
     texts = NULL;
     ntexts = captexts = 0;

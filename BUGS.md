@@ -43,7 +43,8 @@ settled it.
 ## B2 - Follow-on messages in a statement that already has an error
 
 **Seen in:** message comparison for probes DCL16, DCL20, DCL24, DCL26, DCL27, DCL50, DCL64,
-DCL65, LEX40, LEX54, MAC01, MAC19 (`tests/oracle/TEXT-OPEN`).
+DCL65, LEX40, LEX54, MAC01, MAC19, CMD08, CMD21, CMD35, CMD36, CMD38, CMD40
+(`tests/oracle/TEXT-OPEN`).
 
 **What is right today:** whether the program is in error, and the line of the first error, for
 every probe.
@@ -70,6 +71,14 @@ alone). Single cases that are understood but not built:
 - `$MACRO m` when `m` is already a macro: the name on the command line is itself expanded
   to `1 =: a`, and the real compiler then reports `MISPLACED STATEMENT ""` and warns that
   the expression stores nothing - as if the text of the call had ended after the `1` (MAC19).
+- a compiler command whose parameter is in error is read on as PLANC text: `$IF 5 $THEN`,
+  `$IF n $THEN` and `$IF n = 1 $THEN` (n a data-element) give `ILLEGAL DATA TYPE`, then
+  `MISPLACED STATEMENT` and the "stores nothing" warning (CMD36, CMD38, CMD40);
+  `$KILL nosuch` gives five messages (CMD08); a second `$CONSTANT` for a name gives three
+  (CMD21). Ours gives the first message of each;
+- `$EXIT` in the middle of a routine is `ILLEGAL MODULE TERMINATION` alone; ours reports the
+  end of the source as a misplaced statement first (CMD35). What the real compiler says
+  when a source simply ends inside a routine is not measured.
 
 **How to find the cause:** the same reading of the real compiler's parser as for B1, plus one
 probe per case.
@@ -101,14 +110,21 @@ something else than the real compiler, or gives a wrong result without saying so
 them is fixed. The places in the code were reported by the audit and have not been read
 again for this list.
 
-### A1 - A `$*` inline assembly line is dropped without a message
+### A1 - The inline assembler is not built: a `$*` line fails the compile
 
-`src/fe/directives.inc`, `command`, default branch. The real compiler compiles the line
-(tutorial program T1605). Ours compiles the program without it, so the program does something
-else and nothing says so. The same branch ignores `CPU-EXTENSION`, `REAL-PRECISION`,
-`SEPARATE-DATA`, `ND100-EXTENDED`, `DEBUG-MODE`, `LIBRARY-MODE` and `MODULE-LIBRARY-MODE`
-without a message. **To do first:** refuse `$*` with a message that names it; then decide
-per command what it must do.
+No longer silent (2026-10-12): the front end takes a `$*` line inside a routine as the real
+compilers do, and the compile fails with `not compiled yet: an inline assembly line ($*)`.
+Outside a routine it is the real `MISPLACED STATEMENT ""`. The other commands of the old
+entry are settled one by one - refused where they change the object, taken where the object
+was measured to stay the same (`docs/measurements/commands-2026-10-12.md`; `command` in
+`src/fe/directives.inc`; unit cases `commands.*`).
+
+**Still open:** the assembler itself. The real compilers translate the line (probes ASM1,
+ASM3, CH11). What building it needs for each back end is the last section of the
+measurement file. Until then a program with `$*` cannot be compiled, and the two messages
+for a mistake inside such a line are not given: `OPERATION   NOT RECOGNIZED` (PLANC-500 G,
+probe `tests/oracle/pre/ASM4`) and `ILL. REFERENCE(S)` (PLANC-100 F, probe
+`tests/oracle100-fe/CH17`). Both probes are kept out of their MANIFEST for that reason.
 
 ### A2 - `RECORD PACKED` with a BOOLEAN, and `ARRAY PACKED`, get a wrong size
 
@@ -253,35 +269,60 @@ that starts with L was not defined for other objects, and nothing said so (probe
 compiler's text by hand must do the same; `plancc` does not call the assembler itself. C3 is
 about the same letter.
 
-### C7 - Jumps: the short form is never written, so distances differ
+### C7 - Jumps: the forms are the real compiler's now; two things are left
 
-The real compiler writes `IF rel GO` and `GO` with a one-byte distance when it fits (CP 6.2) and
-turns a far backward conditional jump round over a `GO`. Ours writes the two-byte conditional
-form and the four-byte `GO` always, because the assembler does not choose and the emitter does
-not know the length of what it writes. First difference in 14 probes; nearly every probe with an
-`IF` has it further on. **How to fix:** the emitter must know the length in bytes of every
-instruction it writes (operand forms are in CP 0), then choose `:b` or `:h` per jump the way the
-real compiler does - where the change lies between +67 and +146 and between -30 and -140 is not
-measured yet (CP 13).
+**Done:** every `GO`, `IF rel GO`, `LOOPI` and `LOOPD` gets the one-byte or the two-byte form by
+the real compiler's own method - two windows of 127 bytes over the code as it is made, read in
+its code at `0801C521`-`0801D0C0` and measured with the probes `be/JMP01` to `JMP05`: forward
+short up to a distance of 126, backward down to -127, each jump decided while the jumps after it
+are still long. It is a pass of its own over the finished text, `src/be-nd500/jumps.c`; the
+method, the addresses and the table are in `docs/be-nd500/byte-differences.md` section 8. The
+test `bytes_nd500_lengths` holds the instruction lengths the pass counts against the address
+`nd500-as` gives every label of every probe.
+
+**Open:**
+- A jump over more than 32767 bytes cannot be written in the two-byte form. What PLANC-500 G
+  does then is not measured (its jump code only ever makes a two-byte distance, `08019B52`);
+  the pass stops the compiler with a message.
+- `HST02` and `HST05` stand here in `tests/bytes/OPEN`: their first difference is the address in
+  a `CALL` of a routine further on, because the code between has another length. Which of the
+  other causes makes it so is not sorted.
+- `nd500-as` ends with a fault of its own (no message, no object) when a `:b` distance does not
+  fit: `go L1:b` over 133 bytes. The pass never writes such a line; a hand-written one hits it.
+
+The five `JMP` probes themselves are open for another cause: our text has a `GO` the real
+compiler does not write, at the end of an IF without ELSE (D7) and behind the `LOOPI` of a FOR
+(C12), so the code between a jump and its label is longer than the real one.
 
 ### C8 - Register memory and register choice
 
 The real compiler remembers what W1..W4 and R hold and what constant a data-element was given,
 leaves loads out, and gives out registers "least lately used first" (`GIREG`, `0801BFD5` in
 `nd500/planc-500-g00.asm`; tables at `0800B6F0`, `0800B720`, `0800B750`, counter `0800B6E0`).
-Ours works in register 1 and always loads. First difference in 18 probes. What is read and what
-is not known: `docs/be-nd500/byte-differences.md` section 6. Not built: the places where the real
-compiler forgets and where its counter goes up are not mapped to constructs yet, and a guessed
-rule is not allowed. When built it may only leave out work whose result is already there; where
-the real compiler's memory is itself at fault (probe BE08) ours follows the manual.
+**Built in round two** (`src/be-nd500/regs.inc`; what was read, measured and built:
+`docs/be-nd500/byte-differences.md` section 6) for stores into data-elements, arithmetic,
+relations, calls of ordinary routines, `OUTPUT`, `RETURN`, labels and jumps. **Open:**
+array elements, storage behind pointers, sets, text, lists, routine pointers, STANDARD and
+nested routines still go through the old code, which works in register 1, always loads, and
+runs between two fences that forget everything; a constant is never looked up in a register
+(whether the real compiler does is not known); `GENRLOP`, `GENDELOP`, `GENARRP` and the
+pointer and index operand routines of the real compiler were not read. The register memory
+may only leave out work whose result is already there. **Two written differences that stay,
+because the real compiler's own memory changes what the program computes:** probe BE08 (after
+`BY1 =: u1` it takes the whole W1 for `u1`: 300 where the manual gives 44) and probe RM07
+(`0 =: d; ++ d; d =: e` stores 0 into `e`: `INCR` does not forget "last stored with 0"; the
+real program prints 19, the manual gives 20). Ours follows the manual in both; neither probe
+is in a run-and-compare list, RM07 is in `tests/bytes/OPEN`.
 
 ### C9 - Part results are kept in the frame, so the stack demand is bigger
 
 Ours stores part results, parameters that need code and the value of OUTPUT in temporaries of the
 frame (`push_temp` in `src/be-nd500/emit.c`); the real compiler keeps them in registers and
 converts straight into the parameter slot (`H WCONV t1,R.44B`, DCL04 line 8). The `INIT`/`ENTS`
-operand is 4 to 8 bytes more and the instructions differ. First difference in 39 probes. It
-cannot be fixed apart from C8: which register is free is the register memory's business.
+operand is 4 to 8 bytes more and the instructions differ. **Done in round two for what the
+register memory writes** (C8): a part result stays in its register and goes into the frame only
+when the register is taken or a call comes (`savrg` in `src/be-nd500/regs.inc`). **Open:** the
+forms the old code still writes (`push_temp` in `src/be-nd500/emit.c`).
 
 ### C10 - Instruction forms the emitter does not write yet
 
@@ -302,6 +343,8 @@ narrow types) are not measured. First difference in 4 probes.
 FOR and USING set-up through a register where ours uses `W MOVE` (GEN35 line 7, USE06); CASE as
 a jump table `JUMPG table(W1)` where ours compares (GEN16 line 9); a handler or nested routine
 lies before the entry instruction of its routine (GEN07). First difference in 4 probes.
+Behind the `LOOPI` or `LOOPD` of a FOR ours writes a `GO` to the label that follows it directly;
+the real compiler writes nothing there (JMP04 line 24, GEN27 line 95: `W LOOPI ..`, then `RET`).
 
 ### C13 - Data area: nameless constants, order of literals, predeclared data-elements
 

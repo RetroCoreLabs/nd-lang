@@ -1,0 +1,13 @@
+MODULE cmd
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+BOOLEAN : bb
+$IF 1/0 = 1 $THEN
+INTEGER : zz
+$ENDIF
+PROGRAM : main
+  INISTACK stack
+  7 =: n
+  OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

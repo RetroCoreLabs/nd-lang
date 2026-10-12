@@ -1,0 +1,141 @@
+MODULE pe2
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h
+ROUTINE VOID,INTEGER (INTEGER) : r1(p)
+  INTEGER : x
+  p =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  x + 1 =: x
+  IF x = 62 THEN
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+    x + 1 =: x
+  ENDIF
+  x RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I6',r1(0))
+OUTPUT(1,'I6',r1(5))
+ENDROUTINE
+ENDMODULE

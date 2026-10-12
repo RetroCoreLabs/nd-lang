@@ -18,3 +18,19 @@ target_compile_definitions(bytes_nd500 PRIVATE
   BYTES_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/work")
 add_test(NAME bytes_nd500 COMMAND bytes_nd500)
 set_tests_properties(bytes_nd500 PROPERTIES SKIP_RETURN_CODE 77)
+
+# bytes_nd500_lengths - the instruction lengths the jump pass of the ND-500 back end counts
+# (src/be-nd500/jumps.c), held against the address nd500-as gives every label of every
+# probe of the two lists above. It needs nd500-as and nd500-dump (PATH, or ND500_AS and
+# ND500_DUMP); without them it prints NOT RUN and exits with 77.
+add_executable(lengths_nd500 lengths_nd500.c)
+target_link_libraries(lengths_nd500 PRIVATE plancbe500)
+add_dependencies(lengths_nd500 plancc)
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/work-lengths")
+target_compile_definitions(lengths_nd500 PRIVATE
+  BYTES_PLANCC="$<TARGET_FILE:plancc>"
+  BYTES_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/oracle"
+  BYTES_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+  BYTES_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/work-lengths")
+add_test(NAME bytes_nd500_lengths COMMAND lengths_nd500)
+set_tests_properties(bytes_nd500_lengths PROPERTIES SKIP_RETURN_CODE 77)

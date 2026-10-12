@@ -1,0 +1,45 @@
+MODULE rl04
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d
+ROUTINE VOID,VOID (INTEGER) : r1(p)
+  INTEGER : x, y
+  0 =: x
+  x + 1 =: y
+  OUTPUT(1,'I6',y)
+  p =: x
+  0 =: y
+  x + 2 =: y
+  OUTPUT(1,'I6',y)
+  p =: x
+  0 =: x
+  x + 3 =: y
+  OUTPUT(1,'I6',y)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+5 =: a
+0 =: b
+a + 1 =: c
+OUTPUT(1,'I6',c)
+5 =: a
+0 =: a
+a + 1 =: c
+OUTPUT(1,'I6',c)
+7 =: a
+300 =: b
+b / a =: c
+0 =: d
+b / a =: d
+OUTPUT(1,'I6',d)
+b / a =: d
+0 =: a
+IF d < a THEN
+  1 =: c
+ENDIF
+OUTPUT(1,'I6',c)
+0 =: a
+a =: b
+OUTPUT(1,'I6',b)
+r1(9)
+ENDROUTINE
+ENDMODULE

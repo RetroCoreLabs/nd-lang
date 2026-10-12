@@ -184,6 +184,23 @@ static uint32_t frame_errcode(const lowerer *lw)
     return fe_layout(lw->res->opt.data_layout)->frame_errcode;
 }
 
+/*
+ * THE SIZE OF A BOOLEAN THAT IS WORKED OUT (a relation, NOT): the size a BOOLEAN
+ * data-element has on the machine compiled for - the BOOL column of the table in
+ * layout.inc. 4 bytes on the ND-500, as before (CP 5). One word, 2 bytes, on the ND-100.
+ * Why: PLANC-100 F keeps a BOOLEAN in one word and works a relation out as the word 1 or
+ * 0 in A (tests/oracle100 DB1, listing 511-516: SKP DA LST ST ; JMP ; SAA 1 ; JMP ; SAA 0
+ * ; STA I p; docs/be-nd100/data-patterns.md section 1). With the ND-500's 4 written here
+ * as a number, every BOOLEAN value for the ND-100 was a "32-bit value" beside a one-word
+ * data-element.
+ * Limit: the BOOLEANs the set operators make further down still say 4; sets are not
+ * measured on the ND-100 and are refused for it (set_word 0 in the table).
+ */
+static int bool_size(const lowerer *lw)
+{
+    return (int)fe_layout(lw->res->opt.data_layout)->simple[LK_BOOLEAN];
+}
+
 /* What a slot of the frame that asks for `align` is aligned on: never more than the
  * machine aligns anything on (4 on the ND-500, one word on the ND-100), never less than
  * its addressing unit (a byte / a word). On the ND-500 this is `align` itself for 1, 2
@@ -337,6 +354,26 @@ static int scalar_of(const lowerer *lw, const fe_type *t, scalar *s)
     }
 }
 
+/*
+ * scalar_of for ONE ELEMENT OF AN ARRAY: the same, with the size an element takes in an
+ * array - the "element" row of the table in layout.inc.
+ * Why: on the ND-100 the two rows differ. A BYTE data-element is a word, an element of
+ * BYTES is one byte, two to a word (tests/oracle100 HELLO and DA2: s(0:9) is five
+ * words); and an array of anything but INTEGER or BYTE is not measured there (0 in the
+ * row: refused). On the ND-500 the two rows are the same, so nothing changes for it.
+ * Limit: the size says how the element is STORED. A value read from an element that is
+ * narrower than the machine's addressing unit is widened where it is read (lower_expr,
+ * N_INDEX).
+ */
+static int elem_scalar_of(const lowerer *lw, const fe_type *t, scalar *s)
+{
+    layout_kind k;
+    if (!scalar_of(lw, t, s) || !fe_layout_kind(t, &k))
+        return 0;
+    s->size = fe_layout(lw->res->opt.data_layout)->element[k];
+    return s->size != 0;
+}
+
 /* A set type: how many bytes it takes and how many members it can have. A set is a row
  * of bits, one per value of its member type from 0 on, in whole words (CP 1.2: 4 bytes
  * for 4 or 7 members, 8 bytes for 41; probe BE22: 16 bytes for 100) - the same rule as
@@ -379,8 +416,12 @@ static int storage_of(const lowerer *lw, const fe_type *t, uint32_t *size, uint3
         return storage_of(lw, t->base, size, align);
     if (t->kind == TY_POINTER && t->base && t->base->kind == TY_ARRAY) {
         /* a pointer to an array is the array's descriptor: three words (CP 1.1, 7.4).
-         * 0 in the table: not measured on the machine compiled for, no room is made */
-        *size = fe_layout(lw->res->opt.data_layout)->frame_desc;
+         * 0 in the table: not measured on the machine compiled for, no room is made.
+         * The size is the table's size of an array pointer, not the size of a descriptor
+         * PARAMETER: on the ND-100 the parameter is measured (6 bytes, probe DA3) and
+         * the pointer is not, so the pointer stays refused there. 12 for both on the
+         * ND-500. */
+        *size = fe_layout(lw->res->opt.data_layout)->simple[LK_ARRAY_POINTER];
         *align = 4;
         return *size != 0;
     }
@@ -629,7 +670,8 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
         if (pt && pt->kind == TY_POINTER && pt->base && pt->base->kind == TY_ARRAY)
             pt = pt->base;              /* an array pointer is passed as the descriptor it
                                            is (probe BE20: BY BMOVE ap,R.24B:S,14B) */
-        if (pt && pt->kind == TY_ARRAY && array_dims(pt) == 1 && scalar_of(lw, pt->base, &s)) {
+        if (pt && pt->kind == TY_ARRAY && array_dims(pt) == 1 &&
+            elem_scalar_of(lw, pt->base, &s)) {
             at = align_up(at, slot_align(lw, 4)); /* a descriptor: three words (CP 1.5, 3.4) */
             sig->offset[i] = at;
             sig->size[i] = (uint8_t)desc;
@@ -943,7 +985,7 @@ static int is_enum_node(const fe_node *n)
  * range from -100, both compared in a byte without sign. */
 static ir_expr *make_rel(lowerer *lw, ir_cmp cmp, ir_expr *a, ir_expr *b, int enumish)
 {
-    ir_expr *e = new_expr(lw, IRX_REL, 4);
+    ir_expr *e = new_expr(lw, IRX_REL, bool_size(lw));
     e->cmp = cmp;
     unify(lw, &a, &b);
     e->a = a;
@@ -957,7 +999,7 @@ static ir_expr *make_rel(lowerer *lw, ir_cmp cmp, ir_expr *a, ir_expr *b, int en
 
 static ir_expr *relation(lowerer *lw, const fe_node *n)
 {
-    ir_expr *e = new_expr(lw, IRX_REL, 4), *a, *b;
+    ir_expr *e = new_expr(lw, IRX_REL, bool_size(lw)), *a, *b;
     if (set_type_of(n->kids[0]) || set_type_of(n->kids[1]))
         return set_relation(lw, n);                  /* CP 9.2 lines 21, 22 */
     switch (n->op) {
@@ -1114,7 +1156,7 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
         return NULL;
     }
     et = array_element(y->type);
-    if (!scalar_of(lw, et, &s) || array_dims(y->type) != nidx || nidx > MAX_DIMS) {
+    if (!elem_scalar_of(lw, et, &s) || array_dims(y->type) != nidx || nidx > MAX_DIMS) {
         refuse(lw, n, "this kind of array or this number of indexes");
         return NULL;
     }
@@ -1563,7 +1605,7 @@ static ir_expr *array_argument(lowerer *lw, const fe_node *n)
         return e;
     y = n && n->kind == N_NAME ? n->sym : NULL;
     if (!y || y->kind != SY_VAR || !y->type || y->type->kind != TY_ARRAY ||
-        array_dims(y->type) != 1 || !scalar_of(lw, y->type->base, &s)) {
+        array_dims(y->type) != 1 || !elem_scalar_of(lw, y->type->base, &s)) {
         if (n)
             refuse(lw, n, "this kind of array as a parameter");
         return NULL;
@@ -1658,8 +1700,13 @@ static ir_expr *index_bound(lowerer *lw, const fe_node *call, int want_max)
         return NULL;
     }
     f = find_fsym(lw, y);
-    if (f && f->kind == F_DESC && dim == 1)
-        return new_local(lw, f->offset + (want_max ? 8u : 4u), 4);
+    if (f && f->kind == F_DESC && dim == 1) {
+        /* the second and the third word of the descriptor in the frame. A word of a
+         * descriptor is a third of it: 4 bytes on the ND-500 (CP 3.4), 2 on the ND-100
+         * (tests/oracle100 DA3, listing 474 and 503: LDA ,B -171, LDA ,B -170) */
+        uint32_t w = fe_layout(lw->res->opt.data_layout)->frame_desc / 3u;
+        return new_local(lw, f->offset + (want_max ? 2u * w : w), (int)w);
+    }
     if (f)
         dims = &f->dims;
     else if (var_of(lw, y))
@@ -2431,7 +2478,7 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
         if (key[0] == 'A')
             e = new_expr(lw, IRX_ABS, a->size);
         else if (a->is_bool) {
-            e = new_expr(lw, IRX_BNOT, 4);
+            e = new_expr(lw, IRX_BNOT, bool_size(lw));
             e->is_bool = 1;
         } else
             e = new_expr(lw, IRX_INV, a->size);
@@ -2502,6 +2549,22 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
             refuse(lw, n, "this kind of data-element in an expression");
         return e;
     case N_INDEX:
+        /*
+         * An array element read as a VALUE is never narrower than the addressing unit
+         * of the machine: a byte on the ND-500 (nothing changes there), a word on the
+         * ND-100.
+         * Why: PLANC-100 F reads a BYTES element into A with LBYT, as a word from 0 to
+         * 255, and goes on in 16 bits - "s(i) + 200 =: x" with s(i) = 99 gives 299
+         * (tests/oracle100 DA7, listing 1521-1525: LDX I i ; LDT ; LBYT ; ADD * ; STA I
+         * x). PLANC-500 G adds in one byte there (CP 4.4).
+         * Limit: only the read is widened; as the target of a store the element keeps
+         * its own size (lower_place).
+         */
+        e = lower_place(lw, n);
+        if (e && e->kind == IRX_ELEM &&
+            e->size < fe_layout(lw->res->opt.data_layout)->unit)
+            e = fit(lw, e, fe_layout(lw->res->opt.data_layout)->unit);
+        return e;
     case N_FIELD:
     case N_INVALUE:
         return lower_place(lw, n);
@@ -2722,7 +2785,7 @@ static void emit_store(lowerer *lw, ir_expr *value, const ir_expr *place, const 
 static void emit_jump_rel(lowerer *lw, ir_stmt_kind kind, const ir_expr *a, ir_cmp cmp,
                           const ir_expr *b, int no_sign, int label, const fe_node *at)
 {
-    ir_expr *r = new_expr(lw, IRX_REL, 4);
+    ir_expr *r = new_expr(lw, IRX_REL, bool_size(lw));
     ir_stmt *s;
     r->cmp = cmp;
     r->no_sign = (uint8_t)no_sign;
@@ -4143,6 +4206,18 @@ const ir_unit *planc_lower(planc_result *res)
             return NULL;                          /* a program in error is not compiled */
     if (!root)
         return NULL;
+    /* Compiler commands the front end took and this compiler does not carry out (a "$*"
+     * line, $LIBRARY-MODE ON ...; the list and the evidence per command:
+     * directives.inc, command). Each fails the compile by name; none is dropped. */
+    {
+        const fe_refusal *r;
+        for (r = res->refused; r; r = r->next) {
+            char msg[200];
+            snprintf(msg, sizeof msg, "not compiled yet: %s", r->what);
+            fe_diag(res, PLANC_SEV_ERROR, PLANC_D_NOT_SUPPORTED_YET, 0, &r->at, msg);
+            failed = 1;
+        }
+    }
     for (i = 0; i < root->nkids; i++)
         if (root->kids[i]->kind == N_MODULE) {
             ir_unit *u = lower_module(res, root->kids[i], &failed);

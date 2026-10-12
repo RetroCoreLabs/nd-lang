@@ -1,0 +1,31 @@
+MODULE rl03
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, k
+ROUTINE VOID,VOID (INTEGER, INTEGER) : r1(p, q)
+  INTEGER : x, y
+  IF p < q THEN
+    5 =: x
+  ELSE
+    6 =: x
+  ENDIF
+  x + 1 =: y
+  OUTPUT(1,'I6',y)
+  IF p < q THEN
+    5 =: x
+  ELSE
+    6 =: y
+  ENDIF
+  x + 1 =: y
+  OUTPUT(1,'I6',y)
+  IF p = 0 THEN
+    RETURN
+  ENDIF
+  p + 1 =: g
+  OUTPUT(1,'I6',g)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+r1(40, 3)
+r1(0, 3)
+ENDROUTINE
+ENDMODULE

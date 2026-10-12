@@ -321,11 +321,67 @@ addresses, not followed: `GENDELOP` `0801550D`/`08015639`, `08015BB3`/`08015BFC`
   goes through a pointer held in ANOTHER register (`0801A656`-`0801A693`).
 - The text-value case of `SAVRG` and `GSTOR` (`0801C13F`, `080160CB`).
 
-### What was done
+### Measured in round two: the probes `be/RM01` to `be/RM07`
 
-Nothing of it was built in round one. When it is built it must only ever leave out work
-whose result is already there: where the real compiler's own memory is at fault (probe `BE08`),
-ours follows the manual and the case stays a written difference (`BUGS.md` C8).
+Each probe varies one thing; the listings are in `tests/bytes/golden`.
+
+| Probe | What was varied | What the real compiler wrote | Rule it settles |
+|---|---|---|---|
+| `RM01` | `a+1 =: b; b =: c; c =: d; b =: e` | `W1 =: c`, `W1 =: d`, then `W MOVE b,e` | a register holds ONE data-element: the one last stored from it |
+| `RM02` | `5 =: b` while W1 holds b, then a new value | the new value goes to W1 again, `b =: e` is a `W MOVE` | a store into a data-element forgets the register that held it AND clears its stamp |
+| `RM03` | a store of a held data-element in THEN, in ELSE, after ENDIF | `W1 =: c` in THEN, `W1 =: d` in ELSE, `W MOVE` after ENDIF | a jump hands its label what the registers hold; a label behind a `GO` takes that; a label that code also falls into keeps only what is the same |
+| `RM04` | the same inside and after `DO WHILE` | `W MOVE` everywhere | nothing is known at a label that is only reached from further down |
+| `RM05` | a call between, and `0 =: g` before it | `W MOVE b,c`, `W MOVE g,d`; the next value goes to W2 | a call forgets every register and "last stored with 0"; W1 is stamped at the call |
+| `RM06` | four values in W1..W4, then `b =: f`, then a fifth | `W1 =: f`, the fifth value goes to W2 | using a register as the source of a store renews its stamp |
+| `RM07` | `0 =: d; ++ d; d =: e` and `7 =: f; f + 1 =: f; f =: g` | `W STZ e` (!), `W MOVE f,g` | only the constants 0 and 1 are remembered; `INCR` does not forget them - a FAULT: the real program prints 19, the manual gives 20 |
+
+Also measured on probes that were there: `LEX13`, `DCL67` - after `1 =: a`, `OUTPUT(1,'I8',a)`
+passes `a` with a `W MOVE`: the device `1` (`W SET1 R.24B:S`) came between, and a `SET1` into a
+parameter slot leaves entry 1 naming the constant, not `a`. With `0 =: a` the same statement
+passes `a` with `W STZ` (`LEX38`).
+
+### What is built (round two)
+
+The mechanism is in `src/be-nd500/regs.inc` (part of `emit.c`), with a comment block at each
+rule that names the address it was read at and the probe that shows it:
+
+| Real compiler | Ours | What it does |
+|---|---|---|
+| the three tables, entries 0, 1, 3, 4..7 | `struct regmem` | what each register holds, its stamp, in use |
+| counter `0800B6E0` (bytes written) | `emitter.pos` (instructions written) | only the order is used, and that is the same |
+| `GIREG` `0801BFD5` | `giveout` | smallest stamp of those not in use, lowest number on a tie |
+| `SAVRG` `0801C087` | `savrg` | a part result goes into a frame temporary, a data-element is forgotten |
+| load `0801A5D7` | `load_value` | no load when the value is in a register; the stamp is renewed |
+| `ASSM` `0801AF75` | `src_text`, `consume` | a source operand in a register is written as the register |
+| `GADD` `08016660` | `val_binary` | operands change places when the right one is in a register |
+| `GSTOR` `08015FE1` | `val_store`, `param_store` | rules a to e, and what a store forgets |
+| `GCALL` `08019D12` | `call_clobber`, `call_done` | part results into the frame before a call, everything forgotten |
+| `08014568`, `GENLDEF` `0801A0F9` | `jump_note`, `label_define` | what is known at a label |
+| `GENSTAT` `08014319` | `statement_begin` | part results and their temporaries end with the statement |
+| `GENTER`, `GENERET`, `GENON`, `GENLOOP` | `routine_begin`, `val_statement`, `gen_statement` | entry, RETURN, handler entry, loop index |
+
+It writes: stores into data-elements, `+ - * / MOD ** AND OR XOR`, `-x`, `ABS`, `NOT`, `SHIFT`,
+widening and narrowing, relations in `IF`/`WHILE`, calls of ordinary routines with their
+parameters and in-value, `OUTPUT`, `RETURN`, labels and jumps. Array elements, storage behind
+pointers, sets, text, lists, routine pointers, `STANDARD` and nested routines are still written
+by the old code, between two fences (`fence`, `gen_statement` in `emit.c`): before it every
+part result is saved and everything is forgotten, after it everything is forgotten again.
+
+Where ours is NOT the real compiler, on purpose (it must never change what a program
+computes):
+
+- `RM07`: every write to a data-element forgets "last stored with 0 / 1" (`write_note`); the
+  real compiler does not for `INCR`. `RM07` is on the open list as a written difference.
+- `BE08`: a register counts as a narrow data-element widened only while the rest of it is
+  known to be zero (`zext`, `make_clean`); the real compiler takes the whole register.
+- A label that is reached both from above and from further down is cleared (`back`); what
+  the real compiler does there is not measured.
+- Entry 1 is forgotten at a call. For entry 0 and R that is measured (`RM05`, `GEN05`), for
+  entry 1 it is not; a routine that is called may store into any data-element.
+
+Not built, so still a difference: a constant is never looked up in a register (not known
+whether the real compiler does); `X COMP2 Wn,operand` for a data-element held in a register
+follows from the operand rule and was not seen in a listing; the forms the old code writes.
 
 ## 7. The 640 bytes
 
@@ -340,3 +396,94 @@ places in CHATSV) it makes the data 17 848 bytes, 808 more.
 The data areas still part ways at byte 11 900, where the literals start: the real compiler's first
 entry there is a descriptor of a module array, ours is the text of a literal (`BUGS.md` C13 b).
 The code is 24 771 bytes in the real object and 30 530 in ours (23 per cent more).
+
+## 8. Jump sizes
+
+Measured and built 2026-10-12. `BUGS.md` C7.
+
+### The rule
+
+Every jump (`GO`, `IF rel GO`, `LOOPI`, `LOOPD`) has a form with a one-byte distance and one with
+a two-byte distance. PLANC-500 G does not pick "the short one when the distance fits":
+
+| Jump | One-byte form when | Two-byte form from |
+|---|---|---|
+| forward | the label comes within 127 bytes of the start of the jump, counted while this jump and every jump after it still have the two-byte form. A plain IF over n bytes: n up to 124, distance 126 | n = 125 - a distance of 127, which would fit in a byte |
+| backward | the label lies at most 127 bytes before the start of the jump: distance down to -127 | -128, which would fit in a byte |
+| `LOOPI`, `LOOPD` | the same as a backward jump; the distance counts from the first byte of the loop instruction | -128 |
+
+Order matters. The jumps are decided one after the other in the order they stand, each one when
+127 bytes of code have been made behind it or when the routine ends. A jump inside a forward jump
+is still in the two-byte form when the outer one is decided, so an outer jump can end up in the
+two-byte form with a distance of 127 (probe JMP03, routine `n128`). Nothing is widened in rounds
+and nothing is ever made longer again: a jump starts long and may be made short once.
+
+The four-byte `GO` (`C2`) is never written; the long form of `GO` is `C1` with two bytes.
+
+A forward jump in the two-byte form is written with the distance 1 and corrected later in the
+object (`FMO`, then `ADI` with two bytes: GEN27, `C7 00 01` plus `00 91`). That is why the real
+listing prints `IF >< GO 1B` for such a jump. The size is final when the jump is written; only
+the distance comes later. (Section 6.2 of `code-patterns.md` said no patch group touches a jump;
+that holds for the size.)
+
+### Where it is in the real compiler
+
+The code is not written to the object when it is made. Its pieces go into a list, and the list
+is two windows of at most 127 bytes each:
+
+| Address | What |
+|---|---|
+| `0800B6C4`, `0800B6C8`, `0800B6CC` | list pointers: first piece of the behind window, first piece of the ahead window (the middle), the piece made last |
+| `0800B6D0`, `0800B6D4`, `0800B6D8` | the byte positions of the same three places |
+| `0800B874` | table: the length of a piece by its kind. `89`..`8F` are 1..7 bytes, an address piece 4, a jump mark `E0`, a label mark `E8` and a decided long jump `F0` are 0. (Read from the data part of the domain, at file offset 27000 hex + B874 hex.) |
+| `0801C521`, `0801C68B`, `0801C7AE` | put a piece at the end, add its length to `0800B6D8` (and to the counter `0800B6E0` of the register memory, section 6), then call `0801CED3` while the ahead window is longer than 127 bytes (`W1 COMP 177B; IF <= GO` at `0801C67C`) |
+| `0801CED3` | moves ONE piece from the ahead window to the behind window. First it writes pieces out of the behind window while that is longer than 127 bytes (`0801CED9`-`0801CEF1`, through `0801C9E4`). A label mark at the middle: the short jumps to it that wait in the behind window get their distance (`0801CF08`-`0801CF65`). A jump mark at the middle: (a) the label is looked for among the pieces ahead, the last piece left out (`0801CF71`-`0801CFE8`) - found: one-byte form, `0800B6D8` goes down by one (`0801CF97`); (b) else it is looked for in the behind window (`0801CFEA`-`0801D089`) - found: one-byte form, distance filled in; (c) else the mark becomes `F0`, the two-byte form for good (`0801D08C`) |
+| `0801C9E4` | writes the oldest piece out. A long jump whose label is already placed gets its distance here (`0801CA1F`-`0801CA62`); one whose label is not yet placed is put on the label's list to be corrected later (`0801CA67` on) |
+| `0801C968` | empties both windows: every piece goes through `0801CED3` with no test of the 127 bytes, then out. Called from two places of the code generator (`08013D3F`, `08014157`, each right after a piece of kind `70` is made) and twice from the main program. That those two places are the end of a routine and of a module was not read; the probes show that the windows are not emptied between a jump and its label |
+| `08019AE2` (`GENJUMP`) | makes a `GO`: a jump mark `E0` with the label, a one-byte piece (the opcode), a two-byte piece (the distance) - always the long form first |
+
+### The probes
+
+`tests/oracle/be/JMP01` to `JMP05`, real listings in `tests/bytes/golden`. The statements between
+a jump and its label are `c =: b` (7 bytes), `++ b` (6) and `40 =: b` (8), so that every length
+can be made.
+
+| Probe | What | Real result |
+|---|---|---|
+| JMP01 | `IF a = 1 THEN` n bytes `ENDIF`, n = 123, 124, 125, 126 | distances 125, 126 one-byte; 128, 129 two-byte |
+| JMP02 | a label, n bytes, `IF a = 1 THEN GO label ENDIF`, n = 117..120 | the `GO` back: -126, -127 one-byte; -128, -129 two-byte |
+| JMP03 | an IF inside an IF, outer distance with both jumps long = 127, 128, 129 | one-byte (125); two-byte with final distance 127; two-byte |
+| JMP03 | `IF .. THEN 2 =: b ELSE` n bytes `ENDIF`, n = 124, 125 | the `GO` over the ELSE part: 126 one-byte, 128 two-byte |
+| JMP04 | `FOR a IN 1:2 DO` n bytes `ENDFOR`, n = 119..128; the same with `REVERSE` | `W LOOPI` and `W LOOPD`: -119..-127 one-byte, -128 two-byte |
+| JMP05 | an IF over two calls and 110 / 111 bytes | 126 one-byte, 128 two-byte: a `CALL` between changes nothing |
+| JMP05 | `DO WHILE a < 0` n bytes `ENDDO`, n = 118, 119, 121, 122 | jump out 122, 123, 126 one-byte, 128 two-byte; `GO` back -126, -127 one-byte, -129, -131 two-byte |
+
+The method was also run, as written above, over the 491 jumps of the 132 real listings that
+were there before these probes; it gives the real form for every one of them.
+
+### How it is built
+
+`src/be-nd500/jumps.c`, a pass over the finished assembly text, called once at the end of
+`nd500_emit` (`emit.c`). It works out the length in bytes of every instruction line - opcode
+length and the data type of each operand from tables in which every row was assembled with
+`nd500-as`, operand lengths from the way the operand is written - and then runs the two windows
+over the lines exactly as above: add a line, move lines through the middle while the ahead
+window is longer than 127 bytes, decide a jump when it is at the middle, empty the windows at the
+end. Then it writes `:b` or `:h` on every jump. A line it cannot size stops the compiler with
+the line in the message.
+
+Tests: `tests/unit/test_jumps_nd500.c` builds the instructions of the JMP probes and expects the
+real forms; `tests/bytes/lengths_nd500.c` (ctest `bytes_nd500_lengths`) compiles every probe of
+the two lists and compares the offset the pass counts for every label with the value `nd500-as`
+gave it.
+
+### What is left
+
+- The JMP probes do not match yet, for another cause: ours writes a `GO` at the end of an IF
+  without ELSE (`BUGS.md` D7) and behind the `LOOPI` of a FOR (C12), which the real compiler does
+  not have. With those in the text the distances differ, so the pass - rightly, for our text -
+  picks other forms.
+- A jump over more than 32767 bytes: not measured, refused.
+- What the first lines of `GENJUMP` do (`08019AEA`-`08019B0D`: when the piece made last is of
+  kind `3A` and two bits of the label are clear, that piece is taken out and put back behind the
+  jump as kind `FA`) was not worked out. No probe showed an effect on the bytes.

@@ -97,6 +97,9 @@ typedef struct {
                                         text of a macro call, n calls deep */
     size_t             nfile_depth;
     int                using_depth;  /* USING blocks open around the statement being parsed */
+    int                if_depth;     /* $IF groups open whose text is being compiled: a
+                                        $ELSE, $ELSIF or $ENDIF met with none open is an
+                                        error (directives.inc, command) */
     fe_type           *out_type;     /* out-value type of the routine being parsed */
     int                resume;       /* 1: CONSTANT or TYPE gave up at a name that is taken.
                                         At the outer level of a module the real compiler

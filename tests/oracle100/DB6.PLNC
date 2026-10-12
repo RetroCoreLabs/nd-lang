@@ -1,0 +1,108 @@
+MODULE db6
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c
+BOOLEAN : p
+PROGRAM : main
+INISTACK stack
+TRUE =: p
+3 =: a
+IF p THEN
+  a + 300 =: b
+  b + 301 =: c
+  c + 302 =: a
+  a + 303 =: b
+  b + 304 =: c
+  c + 305 =: a
+  a + 306 =: b
+  b + 307 =: c
+  c + 308 =: a
+  a + 309 =: b
+  b + 310 =: c
+  c + 311 =: a
+  a + 312 =: b
+  b + 313 =: c
+  c + 314 =: a
+  a + 315 =: b
+  b + 316 =: c
+  c + 317 =: a
+  a + 318 =: b
+  b + 319 =: c
+  c + 320 =: a
+  a + 321 =: b
+  b + 322 =: c
+  c + 323 =: a
+  a + 324 =: b
+  b + 325 =: c
+  c + 326 =: a
+  a + 327 =: b
+  b + 328 =: c
+  c + 329 =: a
+  a + 330 =: b
+  b + 331 =: c
+  c + 332 =: a
+  a + 333 =: b
+  b + 334 =: c
+  c + 335 =: a
+  a + 336 =: b
+  b + 337 =: c
+  c + 338 =: a
+  a + 339 =: b
+  b + 340 =: c
+  c + 341 =: a
+  a + 342 =: b
+  b + 343 =: c
+  c + 344 =: a
+  a + 345 =: b
+ENDIF
+OUTPUT(1,'I6',a)
+IF NOT p THEN
+  a + 300 =: b
+  b + 301 =: c
+  c + 302 =: a
+  a + 303 =: b
+  b + 304 =: c
+  c + 305 =: a
+  a + 306 =: b
+  b + 307 =: c
+  c + 308 =: a
+  a + 309 =: b
+  b + 310 =: c
+  c + 311 =: a
+  a + 312 =: b
+  b + 313 =: c
+  c + 314 =: a
+  a + 315 =: b
+  b + 316 =: c
+  c + 317 =: a
+  a + 318 =: b
+  b + 319 =: c
+  c + 320 =: a
+  a + 321 =: b
+  b + 322 =: c
+  c + 323 =: a
+  a + 324 =: b
+  b + 325 =: c
+  c + 326 =: a
+  a + 327 =: b
+  b + 328 =: c
+  c + 329 =: a
+  a + 330 =: b
+  b + 331 =: c
+  c + 332 =: a
+  a + 333 =: b
+  b + 334 =: c
+  c + 335 =: a
+  a + 336 =: b
+  b + 337 =: c
+  c + 338 =: a
+  a + 339 =: b
+  b + 340 =: c
+  c + 341 =: a
+  a + 342 =: b
+  b + 343 =: c
+  c + 344 =: a
+  a + 345 =: b
+ENDIF
+OUTPUT(1,'I6',a)
+ENDROUTINE
+ENDMODULE

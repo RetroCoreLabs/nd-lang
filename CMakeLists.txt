@@ -43,6 +43,7 @@ add_executable(planc_unit_tests
   tests/unit/test_diag_text.c
   tests/unit/test_layout.c
   tests/unit/test_be_nd500.c
+  tests/unit/test_jumps_nd500.c
   tests/unit/test_macros.c
   tests/unit/test_using.c
   tests/unit/test_types.c

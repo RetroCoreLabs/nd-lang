@@ -1,0 +1,40 @@
+MODULE db4
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, c
+BOOLEAN : p, q
+ROUTINE VOID,BOOLEAN (INTEGER) : pos(v)
+  v > 0 RETURN
+ENDROUTINE
+ROUTINE VOID,BOOLEAN (BOOLEAN) : inv(f)
+  NOT f RETURN
+ENDROUTINE
+ROUTINE BOOLEAN,BOOLEAN (BOOLEAN) : both(f)
+  BOOLEAN : loc
+  @ AND f =: loc
+  loc RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (BOOLEAN WRITE) : sett(f)
+  TRUE =: f
+ENDROUTINE
+ROUTINE VOID,INTEGER (BOOLEAN) : num(f)
+  IF f THEN 1 RETURN ENDIF
+  0 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+3 =: a
+pos(a) =: p
+OUTPUT(1,'I4',num(p))
+inv(p) =: q
+OUTPUT(1,'I4',num(q))
+p both(q) =: q
+OUTPUT(1,'I4',num(q))
+sett(q)
+OUTPUT(1,'I4',num(q))
+IF pos(a) THEN 5 =: c ELSE 6 =: c ENDIF
+OUTPUT(1,'I4',c)
+OUTPUT(1,'I4',num(a = 3))
+OUTPUT(1,'I4',num(TRUE))
+OUTPUT(1,'I4',num(FALSE))
+ENDROUTINE
+ENDMODULE

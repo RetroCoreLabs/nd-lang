@@ -15,11 +15,16 @@
  *         routine is called (where parameters, in-value and out-value go, IF K RET after
  *         the call, who copies a WRITE parameter back), how the runtime library is called,
  *         and in which integer size an operation is done.
- *   Not the same: which register an expression is worked out in, and when a load is left
- *         out. The real compiler remembers what its registers hold across statements
- *         (CP 4.6) and its rule for picking a register is not worked out yet. This
- *         emitter always works in register 1 and always loads. The programs are correct;
- *         their bytes are not yet the real compiler's bytes. PLAN.md carries that step.
+ *   Since round two also: which register an expression is worked out in, and when a
+ *         load is left out - the register memory of the real compiler (CP 4.6), built in
+ *         regs.inc as it was read in the real compiler's code, for stores, arithmetic,
+ *         relations, calls of ordinary routines and OUTPUT.
+ *   Not the same: array elements, storage behind pointers, sets, text, lists, routine
+ *         pointers, STANDARD and nested routines. Those are written by the old code in this
+ *         file (gen() and what it calls), which always works in register 1 and always
+ *         loads; it runs between two fences (gen_statement, and fence() in regs.inc). The
+ *         programs are correct; for these forms the bytes are not yet the real compiler's
+ *         (BUGS.md C8, C9, C10).
  *   What may be copied from the real compiler's register memory, and what may not
  *   (owner, 2026-10-12): it may be copied only where it leaves out work whose result is
  *   already there (a load of a value a register still holds). Where it changes what a
@@ -30,7 +35,8 @@
  *   stored into u1. BE08 is in neither run-and-compare list
  *   (docs/measurements/backend-2026-10-11.md section 2). Do not "fix" 44 into 300.
  *
- * HOW A VALUE IS HELD
+ * HOW A VALUE IS HELD - IN THE OLD CODE (the register memory's own account is at the head
+ * of regs.inc)
  *   gen() leaves the value of an expression in register 1, in the size of the expression:
  *   W1, or the low part H1 / BY1. A narrow load fills the rest of the register with zeros
  *   (ND5 2718, 4183); widening by sign is the instruction WCONV / HCONV (ND5 9330).

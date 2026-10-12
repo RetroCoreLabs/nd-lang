@@ -1,0 +1,38 @@
+MODULE rl01
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, k
+ROUTINE VOID,VOID (INTEGER, INTEGER) : r1(p, q)
+  INTEGER : x, y
+  p =: x
+  x + 1 =: y
+  OUTPUT(1,'I6',y)
+  p =: x
+  p + 2 =: y
+  OUTPUT(1,'I6',y)
+  5 =: x
+  x =: y
+  OUTPUT(1,'I6',y)
+  q =: y
+  x + y =: g
+  OUTPUT(1,'I6',g)
+  q =: y
+  x - y =: g
+  OUTPUT(1,'I6',g)
+  q =: y
+  x * y =: g
+  OUTPUT(1,'I6',g)
+  q =: y
+  x / y =: g
+  OUTPUT(1,'I6',g)
+  q =: g
+  x + g =: h
+  OUTPUT(1,'I6',h)
+  q =: y
+  g + y =: h
+  OUTPUT(1,'I6',h)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+r1(40, 3)
+ENDROUTINE
+ENDMODULE

@@ -114,12 +114,11 @@ static void t_right_side_needs_a_slot(void)
     expect_lines("a - (b * c) =: a\n",
                  "        w1 := d_B\n"
                  "        w1 * d_C\n"
-                 "        w1 =: b.20\n"
-                 "        w1 := d_A\n"
-                 "        w1 - b.20\n"
-                 "        w1 =: d_A\n");
+                 "        w2 := d_A\n"
+                 "        w2 - r1\n"
+                 "        w2 =: d_A\n");
     /* the slot is in the frame, so the program asks for 4 bytes more of stack */
-    expect_lines("a - (b * c) =: a\n", "        init d_STACK,$24:w,$1204:h\n");
+    expect_lines("a - (b * c) =: a\n", "        init d_STACK,$20:w,$1204:h\n");
 }
 
 static void t_if_else(void)                 /* code-patterns 6.1, GEN33 */
@@ -295,11 +294,10 @@ static void t_routine_entry_and_exit(void)  /* code-patterns 2.2, 2.3 */
                    "        ret\n");
     /* a routine with an in-value stores it on entry */
     expect_pattern("p_TWICE:\n"
-                   "        ents $24:w\n"
-                   "        w1 =: b.20\n"
-                   "        w1 := b.20\n"
-                   "        w1 * $2\n"
-                   "        ret\n");
+                 "        ents $24:w\n"
+                 "        w1 =: b.20\n"
+                 "        w1 * $2\n"
+                 "        ret\n");
     /* a local after the parameters: INTEGER1 at B.34B, frame rounded up to 32 */
     expect_pattern("p_RW:\n"
                    "        ents $32:w\n"
@@ -325,21 +323,20 @@ static void t_call(void)                    /* code-patterns 3.1 */
     /* calls inside parameters are done first and kept in the frame; only then is the
      * parameter block of the outer call filled (code-patterns 4.3, line 18) */
     expect_pattern("        w1 := d_A\n"
-                   "        call p_TWICE,$0\n"
-                   "        if k ret\n"
-                   "        w1 =: b.28\n"
-                   "        r := b.8\n"
-                   "        w set1 r.20\n"
-                   "        w move $2,r.24\n"
-                   "        call p_SUB,$0\n"
-                   "        if k ret\n"
-                   "        w1 =: b.32\n"
-                   "        r := b.8\n"
-                   "        w move b.28,r.20\n"
-                   "        w move b.32,r.24\n"
-                   "        call p_SUB,$0\n"
-                   "        if k ret\n"
-                   "        w1 =: d_B\n");
+                 "        call p_TWICE,$0\n"
+                 "        if k ret\n"
+                 "        r := b.8\n"
+                 "        w set1 r.20\n"
+                 "        w move $2,r.24\n"
+                 "        w1 =: b.28\n"
+                 "        call p_SUB,$0\n"
+                 "        if k ret\n"
+                 "        r := b.8\n"
+                 "        w move b.28,r.20\n"
+                 "        w1 =: r.24\n"
+                 "        call p_SUB,$0\n"
+                 "        if k ret\n"
+                 "        w1 =: d_B\n");
 }
 
 static void t_write_parameters(void)        /* code-patterns 3.2 */
@@ -347,12 +344,12 @@ static void t_write_parameters(void)        /* code-patterns 3.2 */
     /* WRITE: nothing stored before; READ WRITE: stored before; both copied back after
      * IF K RET with R loaded again */
     expect_pattern("        r := b.8\n"
-                   "        w move d_B,r.24\n"
-                   "        call p_RW,$0\n"
-                   "        if k ret\n"
-                   "        r := b.8\n"
-                   "        w move r.20,d_A\n"
-                   "        w move r.24,d_B\n");
+                 "        w1 =: r.24\n"
+                 "        call p_RW,$0\n"
+                 "        if k ret\n"
+                 "        r := b.8\n"
+                 "        w move r.20,d_A\n"
+                 "        w move r.24,d_B\n");
 }
 
 static void t_routine_inside_routine(void)  /* code-patterns 2.4 */
@@ -375,20 +372,18 @@ static void t_routine_inside_routine(void)  /* code-patterns 2.4 */
 static void t_integer_sizes(void)           /* code-patterns 4.4 */
 {
     /* b1 + h1 =: c is BY HCONV, H +, H WCONV, store (line 18) */
-    expect_pattern("        by hconv d_B1,r1\n"
-                   "        h1 + d_H1\n"
-                   "        h wconv r1,r1\n"
-                   "        w1 =: d_C\n");
+    expect_pattern("        by hconv d_B1,r2\n"
+                 "        h2 + d_H1\n"
+                 "        h wconv r2,r3\n"
+                 "        w3 =: d_C\n");
     /* a range from 0 up is loaded narrow and used as it is (probe GEN31, line 12) */
-    expect_pattern("        by1 := d_U1\n"
-                   "        w1 =: d_C\n");
+    expect_pattern("        by4 := d_U1\n"
+                 "        w4 =: d_C\n");
     /* wide to narrow: the low part of the register is stored (line 14) */
-    expect_pattern("        w1 := d_C\n"
-                   "        by1 =: d_B1\n");
+    expect_pattern("        by4 =: d_B1\n");
     /* ** is worked out in a word (probe BE05) */
-    expect_pattern("        h wconv d_H1,r1\n"
-                   "        w1 =: b.28\n"
-                   "        w1 ixi b.28,$2\n");
+    expect_pattern("        h wconv d_H1,r4\n"
+                 "        w3 ixi r4,$2\n");
 }
 
 static void t_booleans(void)                /* code-patterns 5 */
@@ -404,17 +399,18 @@ static void t_booleans(void)                /* code-patterns 5 */
                    "        if >= go L3:b\n"
                    "        w comp2 d_B,d_C\n"
                    "        if >= go L3:b\n");
-    expect_pattern("        w test d_F\n"       /* OR jumps into the group on the first TRUE */
+    /* f is in W1 from the store before, so the operand is the register (GEN14 line 28) */
+    expect_pattern("        w test r1\n"        /* OR jumps into the group on the first TRUE */
                    "        if >< go M1:b\n"
-                   "        w test d_F\n"
+                   "        w test r1\n"
                    "        if >< go L5:b\n"
                    "M1:\n");
     /* values that are never negative are compared without sign (probe BE06) */
     expect_pattern("        by comp2 d_U1,d_U2\n"
                    "        if <<= go L7:b\n");
-    expect_pattern("        w1 := d_F\n"        /* NOT on a BOOLEAN: BI1 INV (line 18) */
-                   "        bi1 inv\n"
-                   "        w1 =: d_F\n");
+    expect_pattern("        w2 := d_F\n"        /* NOT on a BOOLEAN: BIn INV (line 18) */
+                   "        bi2 inv\n"
+                   "        w2 =: d_F\n");
     expect_pattern("        w1 := d_A\n"        /* NOT on an integer: W1 INV */
                    "        w1 inv\n"
                    "        w1 =: d_B\n");
@@ -725,8 +721,8 @@ static void t_pointers_lists_and_array_pointers(void)
         "        r := d_CUR\n"
         "        w1 := r.4\n"
         "        w1 =: d_CUR\n"
-        "        w test d_CUR\n"
-        "        if >< go L2:b\n"
+                 "        w test r1\n"
+                 "        if >< go L2:b\n"
         "L3:\n",
         /* a routine pointer */
         "        w1 := $p_P\n"
@@ -751,9 +747,9 @@ static void t_pointers_lists_and_array_pointers(void)
         "        call ndlib_DEMAND,$0\n"
         "        if k ret\n"
         "        w1 =: b.20\n"
-        "        w1 := b.24\n"
-        "        w1 * $-4\n"
-        "        w1 + b.20\n"
+        "        w2 := b.24\n"
+        "        w2 * $-4\n"
+        "        w1 + r2\n"
         "        w1 =: b.20\n"
         "        by bmove b.20,d_AP,$12\n"
     };
@@ -812,10 +808,10 @@ static void t_sets(void)
         "        w1 := d_WEEK\n"
         "        w1 or d_U\n"
         "        w1 =: d_U\n"
-        "        w1 := d_WEEK\n"
-        "        w1 inv\n"
-        "        w1 and $-33554432\n"
-        "        w1 =: d_U\n"
+                 "        w2 := d_WEEK\n"
+                 "        w2 inv\n"
+                 "        w2 and $-33554432\n"
+                 "        w2 =: d_U\n"
         "        w move $-1610612736,d_U\n",
         /* week <= u: (u AND week) = week */
         "        w1 := d_U\n"
@@ -904,9 +900,8 @@ static void t_sub_arrays_convert_and_standard(void)
         "        call p_SUM,$0\n"
         "        if k ret\n",
         /* CONVERT to a narrower type takes the low part; FORCE changes nothing */
-        "        w1 := d_W\n"
         "        by1 =: d_B1\n"
-        "        w move d_IP,d_W\n"
+                 "        w move d_IP,d_W\n"
         "        w move $32,d_W\n",
         /* a STANDARD routine: addresses in the CALL, no IF K RET */
         "        w1 := $5\n"
@@ -918,9 +913,10 @@ static void t_sub_arrays_convert_and_standard(void)
         "        call p_ST,$2,ind(b.20),d_W\n"
         "        w comp2 d_I,$3\n"
         "        if >< go L1:b\n"
-        /* RETURN in the main program ends the program */
+        /* RETURN in the main program ends the program; no GO follows at the end of an IF
+         * without ELSE (GEN15 lines 6-8; regs.inc, IRS_JUMP with slot = 1) */
         "        call 0xf8000000,$0\n"
-        "        go L0:b\n"
+        "L1:\n"
     };
     expect_program("part C", src, want, sizeof want / sizeof want[0]);
 }
@@ -935,12 +931,11 @@ static void t_sub_arrays_convert_and_standard(void)
  * BE40 and HST01 to HST05. */
 static void t_operators(void)               /* code-patterns 4.2 */
 {
-    expect_pattern("        w1 div4 d_A,$5,r3\n"
-                   "        w1 =: d_B\n");
+    expect_pattern("        w2 div4 d_A,$5,r3\n"
+                 "        w2 =: d_B\n");
     expect_pattern("        w1 := d_A\n"
-                   "        w4 := d_B\n"
-                   "        w sha r1,r4\n"
-                   "        w1 =: d_C\n");
+                 "        w sha r1,r2\n"
+                 "        w1 =: d_C\n");
     expect_pattern("        w incr d_A\n");
 }
 
@@ -976,8 +971,8 @@ static void t_handlers_and_text(void)       /* code-patterns 6.6, 6.7, 1.4 */
         "        entd\n"
         "        l =: b.20\n"
         "        w1 =: b.12\n"
-        "        w move b.12,d_B\n"
-        "        clrk\n"
+                 "        w1 =: d_B\n"
+                 "        clrk\n"
         "        jumpg b.20\n"
         "L0:\n",
         /* while it is in force: IF -K GO over; CALL handler in place of IF K RET (6.7) */
@@ -1062,10 +1057,9 @@ static void t_records_as_parameters(void)
         "        by bmove r.0,r2.0,$8\n",
         /* a record in the frame as a parameter: LADDR (probe BE26) */
         "        w1 laddr b.28\n"
-        "        w1 =: b.36\n"
-        "        r := b.8\n"
-        "        w move b.36,r.20\n"
-        "        w set1 r.24\n"
+                 "        r := b.8\n"
+                 "        w1 =: r.20\n"
+                 "        w set1 r.24\n"
         "        call p_SETR,$0\n",
         /* a record parameter passed on: the word in its slot (probe BE26) */
         "        w move b.20,r.20\n"
@@ -1073,9 +1067,8 @@ static void t_records_as_parameters(void)
         "        call p_SETR,$0\n",
         /* a record of the module: its address as a word constant (3.4 line 34) */
         "        w1 := $d_R1\n"
-        "        w1 =: b.20\n"
         "        r := b.8\n"
-        "        w move b.20,r.20\n"
+        "        w1 =: r.20\n"
         "        w move $5,r.24\n"
         "        call p_SETR,$0\n",
         /* the record that comes back is copied from the address in W1 (3.5 line 38) */
