@@ -31,7 +31,7 @@ worker is running); those rows and the two chat rows are taken from the files na
 | Corpus programs PLANC-500 G compiles (13) | 9 are the real objects (`CHATSV` `CHATLIB` `CHATARR` `CHATCTST` `CHATKT` `CHATTST` `CHATVT` `KEYPROB` `SPLITA`); 4 differ only in written differences (`CHAT` 16 places, `CHATMON` 2, `CHATUI` 4, `TESTUI` 1) | `bytes_nd500` |
 | ndlink fed the real objects | the real file, every byte: 204 + 1 probes, 48 links, 3 domains made on real SINTRAN but for the LINKLOCK; chat client and server whole | `ndlink_oracle` (74 unit cases in `ndlink_unit`), `ndlink_chat` 2 of 2 |
 | Tools and host runtime | 49 cases (lint, language server); 160 + 72 checks (runtime, ndmonlib binding) | `tools_unit`, `host_unit`, `host_unit_mon` |
-| ND-100 gate | NOT run today. Lists counted in `src/be-nd100/tests/e2e_nd100.c`: 112 probes whose object and `:PROG` must be the real files, 118 more compared as objects, 4 chat sources the real object, 3 chat sources compiled and open, 4 probes open | `e2e_nd100` (8 to 10 minutes); last pass count in a document: none after round eight |
+| ND-100 gate | Passed 2026-10-13 (560 s; with `E2E100_LOAD_ALL` 230 of 234 probes the real files, 0 failed). Lists counted in `src/be-nd100/tests/e2e_nd100.c`: 112 probes whose object and `:PROG` must be the real files, 118 more compared as objects, 4 chat sources the real object, 3 chat sources compiled and open, 4 probes open | `e2e_nd100` (8 to 10 minutes); `BUGS.md` D23 |
 | Chat sources the real object, ND-100 | 4 of 12 (`CHATLIB` `CHATARR` `CHATKT` `CHATVT`); 3 compile and differ (`CHATSV` `CHATMON` `CHATTST`); 4 refused; `CHATXMS` is a fragment | `BUGS.md` D23 table, 2026-10-13, not measured today |
 | Host gate | NOT run today. Same programs as `e2e_nd500` plus 7 host probes; 512 seconds when last timed (H5) | `e2e_host` |
 | Chat sources, ND-500 / host | ND-500: server and 8 others the real object, client 16 stated places; host: all four main sources go through `plancc --emit c`, nothing linked or run | `docs/chat/status.md` sections 9 and 10, 2026-10-12, not measured today |
@@ -197,26 +197,31 @@ and every open N entry measured or named.
 
 ### 4. ND-100 back end
 
-Purpose: same bytes for the ND-100 and the chat client and server. Status: **in progress** - an ND-100 worker builds
-handlers and MONITOR_CALL (both built since 2026-10-13, D27 and D28 closed) and goes on to the next stopper of the chat
-sources; it edits `src/be-nd100/`, `src/fe/lower.c`, `tests/oracle100/`, `docs/be-nd100/` and the nd100 section of
-`BUGS.md`, and will update this phase at its end. Exit gate: `e2e_nd100` with every chat source on the `object_only`
-list and the `:PROG` of client and server equal to the real ones. Todos in the order to take them; detail in `BUGS.md`
-D1 to D37 and `docs/be-nd100/`.
+Purpose: same bytes for the ND-100 and the chat client and server. Status: **in progress**. Round eight
+(2026-10-13) built ON ROUTINEERROR handlers (D27, D29 closed), MONITOR_CALL (D28 closed), AND/OR/XOR between 16-bit
+values (D33), a value stored into a whole BYTES (D34), a part of an array as an argument, data-elements declared
+between routines, and the back end's own placing of the words the front end makes (D35); 25 new probes, 21 of them
+the real object and `:PROG`. `CHATSV`, `CHATMON` and `CHATTST` now compile; `CHAT` stops at a local array. Gate
+`e2e_nd100` passed 2026-10-13 (560 s; with `E2E100_LOAD_ALL` 230 of 234 probes are the real files, 0 failed). Exit
+gate: `e2e_nd100` with every chat source on the `object_only` list and the `:PROG` of client and server equal to the
+real ones. Todos in the order to take them; detail in `BUGS.md` D1 to D37 and `docs/be-nd100/`.
 
 1. [back end] The chat sources, one by one (D23 table): `CHAT` (an array declared inside a routine, D13, probe `DA5`),
    `CHATUI` (an empty text as argument), `CHATCTST` (a local array as argument), `KEYPROB` (AND on a 32-bit value, D20,
    D33).
-2. [back end] The three that compile and differ: `CHATSV` (D36: a word of `5LEAV` nothing uses; the only difference
-   left), `CHATMON` and `CHATTST` (D37: a call's value against elements of a BYTES parameter).
+2. [back end] The three that compile and differ: `CHATSV` (D36: which word of `5LEAV` an early RETURN takes when a
+   list stands in front of a skip; its first difference, probe `PQ2`), `CHATMON` and `CHATTST` (D37: a call's value
+   against elements of a BYTES parameter; the rest not analysed).
 3. [back end, machine] Load client and server from OUR objects with the real BRF-LINKER as `CHATCC:MODE` and
-   `CHATSV:MODE` do (`ORACLE_LIBS` of `tools/oracle/planc100-oracle.sh`), compare the `:PROG` files with the real ones,
-   run them. Nothing of the chat was run on the ND-100 side.
+   `CHATSV:MODE` do - the gate can do it: a probe `"NAME+NAME2%LIB1,LIB2"` is loaded with libraries of its own
+   (`e2e_nd100.c`, `planc100-oracle.sh` "LIBRARIES OF ONE PROGRAM"); compare the `:PROG` files with the real ones
+   (`CHAT.PROG` md5 5819a6d0..., `CHATSV.PROG` 041d50be..., checked), run them. Nothing of the chat ran on the ND-100.
 4. [back end, front end] What is measured and not built: D13 (a local array; BYTES with an odd or negative lowest
    index), D15 (arrays of records, arrays and BYTES inside a record, `IND(p).component` needs two probes first, D16),
    D17 and D18 and D19 (front end), D2 (a routine inside a routine, STANDARD, INISTACK in a routine, a routine after the
    main program, routine pointers, values over one word), D20 (AND, OR, XOR, NOT, shifts, ABS, `**` on 32-bit values; a
-   32-bit FOR variable; a WRITE parameter that is an element), D31 (ON OVERFLOW, ON ASSERTFALSE), D33, D34, D35.
+   32-bit FOR variable; a WRITE parameter that is an element), D31 (ON OVERFLOW, ON ASSERTFALSE; RETURN and ERRETURN in
+   a handler, probe `HN6`), D32 (a value that waits inside a handler), D33, D34, D35.
 5. [back end, owner decision] Packing: A21 leftovers (a row of bits in a routine, a bit as an AND/OR operand, an element
    stored with an index through X, and the unmeasured list), A20 (Q4), A19 (Q3; the sign-bit rule can be switched on for
    the ND-100 layout, measured in `PKN4`).

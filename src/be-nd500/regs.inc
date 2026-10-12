@@ -4264,6 +4264,74 @@ static int val_text_move(emitter *em, const ir_expr *e)
     return 1;
 }
 
+/*
+ * INSERT, APPEND AND REMOVE ON A LIST (RM 5986-6073; ir.h, IRX_LIST_*)
+ *
+ * Rule: W2 := the address of the head, W1 := the record pointer - both loaded again,
+ *   whatever a register holds - and then
+ *     INSERT   W TEST W1; IF = GO over; W MOVE W2.0B,W1.link; W1 =: W2.0B
+ *     APPEND / REMOVE   W3 := link offset; CLRK; CALL #APPD / #REMV; IF K RET
+ *   (or the handler's call, after_call). The address of the head goes first.
+ * Why: PLANC-500 G writes that. The old code worked the head out in W1, saved it in a
+ *   word of the frame and moved it to W2 afterwards.
+ * Evidence: tests/oracle/be BE41 line 22 and BE42 line 22 (W2 := head; W1 := q; W3 := 4B;
+ *   CLRK; CALL #REMV,0B; IF K RET), BE19 lines 37 and 40 (INSERT: W2 := head; W1 := q;
+ *   IF = GO; W MOVE W2.0B,W1.4B; W1 =: W2.0B). In BE41 line 31 "ADDR n1 =: q; q APPEND"
+ *   the real compiler loads q again although W1 =: q has just stored it: the statement
+ *   starts with every register forgotten.
+ * Limit: only operands with no call in them (plain_expr); returns 0 for the rest, which
+ *   stay the old code's. What the registers hold behind the statement is forgotten: INSERT
+ *   writes through W2, and the routines of the library change what they like.
+ */
+static int val_list(emitter *em, const ir_expr *e)
+{
+    value vb, va, vo;
+    int i;
+    if (!plain_expr(e->a) || !plain_expr(e->b))
+        return 0;
+    forget_everything(em);
+    eval_src(em, e->b, &vb);
+    load_value(em, &vb, E_W1 + 1);
+    consume(em, &vb);
+    rm_of(em)->busy[E_W1 + 1] = 1;
+    eval_src(em, e->a, &va);
+    load_value(em, &va, E_W1);
+    consume(em, &va);
+    rm_of(em)->busy[E_W1 + 1] = 0;
+    if (e->kind == IRX_LIST_INSERT) {
+        int n = own_label(em);
+        /* no W TEST: the load of a data-element into W1 sets the condition (BE19 line
+         * 37). Another source of the pointer was not measured and keeps the test. */
+        if (!is_place(e->a))
+            out(em, "        w test r1\n");
+        out(em, "        if = go M%d\n", n);
+        out(em, "        w move r2.0,r1.%ld\n", (long)e->value);
+        out(em, "        w1 =: r2.0\n");
+        out(em, "M%d:\n", n);
+        forget_everything(em);
+        return 1;
+    }
+    memset(&vo, 0, sizeof vo);
+    vo.kind = V_CONST;
+    vo.k = e->value;
+    vo.size = 4;
+    load_value(em, &vo, E_W1 + 2);
+    consume(em, &vo);
+    /* the registers are saved as before any call, but W1 is NOT stamped: the library
+     * gives no out-value, and the next value of the program goes into W1 again (BE41
+     * line 31: ADDR n2 =: q behind a q APPEND is W1 := address; W1 =: q) */
+    for (i = E_W1; i <= E_W4; i++)
+        savrg(em, i);
+    out(em, "        clrk\n");
+    out(em, "        call ndlib_%s,$0\n", e->kind == IRX_LIST_APPEND ? "APPD" : "REMV");
+    call_done(em);
+    /* "IF K RET" under a handler too: the two routines never take the error exit, and
+     * PLANC-500 G does not write the handler's call there (BE41 line 22, in a routine
+     * with ON ROUTINEERROR; ir.h, IRX_LIST_*) */
+    after_call(em, 0, e->leave_slot);
+    return 1;
+}
+
 /* Writes the statement if it is one this file knows; returns 0 for the old code's. */
 static int val_statement(emitter *em, const ir_stmt *s)
 {
@@ -4332,6 +4400,9 @@ static int val_statement(emitter *em, const ir_stmt *s)
         }
         if (s->e->kind == IRX_COPY)
             return val_copy(em, s->e);  /* a record into a record; 0: the old code writes it */
+        if (s->e->kind == IRX_LIST_INSERT || s->e->kind == IRX_LIST_APPEND ||
+            s->e->kind == IRX_LIST_REMOVE)
+            return val_list(em, s->e);
         if (s->e->kind == IRX_FILL)
             return val_fill(em, s->e);
         if (s->e->kind == IRX_TEXT_MOVE)

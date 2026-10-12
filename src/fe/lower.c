@@ -3761,6 +3761,9 @@ static void lower_for(lowerer *lw, const fe_node *n)
             ir_expr *next = new_expr(lw, IRX_AT, 4);
             next->a = copy_expr(lw, var);
             next->value = (int32_t)link->offset;
+            /* "record . name" through a pointer (ir.h, shape 1): the next record is
+             * fetched with ONE MOVE through R, W MOVE R.4B,cur (probes BE19, BE41) */
+            next->shape = 1;
             emit_store(lw, head, var, n);
             emit_jump_rel(lw, IRS_JUMP_IF, var, IRC_EQ, new_const(lw, 0), 0, past, n);
             emit_label(lw, top, n);
