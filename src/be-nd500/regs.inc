@@ -5397,12 +5397,22 @@ static void val_new_range(emitter *em, const ir_expr *lo_st, const ir_expr *hi_s
  *   code in front of it and behind it (it is called only by the head of its own FOR).
  * Why: PLANC-500 G has one pool for a whole routine (0800B6D1) and no fence: its tables are
  *   cleared at the entry of a local subroutine by the real compiler itself. The addresses
- *   earlier rounds read for this (the handler entry stores through ASSM at 0801444D and
- *   sets the entry of W1 at 08014456 without touching the table of stamps 0800B720; GENFEND
- *   08019D01 at the end of a body of a FOR; the label GENLDEF 0801A0F9 behind a handler)
- *   were NOT read again in round fifteen. Round fifteen MOVED the behaviour of the old
- *   statement code into the register memory unchanged - the 258 probes and the corpus
- *   give the same bytes - and the rules above are what the listings below show.
+ *   earlier rounds read for this belong to the HANDLER and to the FOR over a list, NOT to a
+ *   routine declared inside a routine (read again in round seventeen, card T2, section
+ *   22.5 of docs/be-nd500/byte-differences.md): 0801444D and 08014456 lie in the entry of
+ *   a handler (080143C4 to 08014461; it stores through ASSM and sets the entry of W1
+ *   without touching the table of stamps 0800B720; it also writes ENTD, from its own
+ *   copy of the bytes 9C FD C0 at 0800BF08); GENFEND 08019D01 (the end of the body of a
+ *   FOR) and the label GENLDEF 0801A0F9 are run by the probes with a FOR over a list or a
+ *   handler (BE16, FL01, BE15 line 68) and by no probe that has only a routine inside a
+ *   routine (GEN07: 0 hits of each).
+ *   The entry of a ROUTINE INSIDE A ROUTINE is the routine at 08013F40: it clears 0800B6F0
+ *   and 0800B720 itself, sets the flag 0800B6BC and writes the records for ENTD and
+ *   L =: (bytes 9C FD C0 at 0800BEE0). Its return is 08014035 (CLRK; JUMPG) and its end
+ *   08014139. Handler and FOR over a list never run these three (0 hits in BE16, FL01).
+ *   Round fifteen MOVED the behaviour of the old statement code into the register memory
+ *   unchanged - the 258 probes and the corpus give the same bytes - and the rules above are
+ *   what the listings below show.
  * Evidence: tests/oracle/be FL01 "hand", FL02 "lst" and "hlimit" (line 17: W1 := m;
  *   W1 + 1B; W1 =: B.50B), FL03 "lstp", BE16 "tmp" (lines 32 to 35: behind a handler the
  *   four sums of the RETURN take W2, W3, W4 and then W1), HST02.

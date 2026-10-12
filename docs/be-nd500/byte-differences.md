@@ -2460,3 +2460,66 @@ Not checked: that the claim "does not write ENTD" is true for the handler (the r
 Left for T2: decode FE 03 B4 and find the ENTD store; read 0801AF75, 0801A2DC, 0801C521; trace a probe that CALLS the
 inner routine (the run-time side: JUMPG, L, the return). Scratch files: `~/npc-nd500-r17-work` (T1A, T1B probes, traces
 `T1A.trace.compile`, `T1B.trace.compile`, `orderA.txt` = the 271 addresses in order).
+
+### 22.5 Card T2: the rule for the entry, the return and the end of a local routine (read; run-time side NOT traced)
+
+Corrections to 22.2 and 22.4, both checked now:
+
+- The claim "the handler routine 080143C4 does not write ENTD" is FALSE. Its first record (type 0x89) takes the
+  descriptor at 0800BF0C, which points at the three bytes `9C FD C0` at 0800BF08 (read from the data part of
+  `nd500/planc-500-g00.dom`, file offset 0x27000 + 0xBF08). That is ENTD and the first two bytes of `L =: B.slot`. The
+  real listings agree: BE16 shows `ENTD` at 204B for the handler `ON ROUTINEERROR` (line 22) and at 121B for a FOR body.
+- The ENTD store `move #156,b.180` at 0801319C (T1) is NOT the ENTD. It lies in the code of `INIT`/`CALL` of the
+  main program (the byte 9C there is the CALL operand). Do not look at it again.
+
+Where the bytes are. The compiler does not build ENTD from parts. It holds the text of the entry as DATA:
+`9C FD C0` at 0800BEE0 (local routine) and again at 0800BF08 (handler). The routine writes a record that points at
+that text. The next byte (the slot of `L =: B.slot`, 0x47 for slot 34B) is made by 0801A2DC from the slot number: it
+writes `0x40 + slot/4` for a small number, and the prefixes C1, C2, C3 for larger ones (read 0801A2DC to 0801A366).
+0801C521 is the one writer of a record: it takes the type (b.0x14, here 0x68, 0x28, 0x89, 0x88+, 0xFA, 0x8A) and the
+descriptor (b.0x18, 12 bytes: pointer, bytes), and hands it to 0801CBDC, which puts it into the object stream.
+
+Record bytes of the real object of the probe T1A (`~/npc-nd500-r17-work/out-T1A/T1A.NRF`), read against its listing:
+
+    68            PMO, start of a block               (type 0x68 of 08013F60)
+    d9 0c         12 bytes of instructions follow
+    9C            ENTD
+    FD C0 47      L =: B.34B:S
+    0C 48         W1 := B.40B:S
+    54 01         W1 + 1
+    FE 03         CLRK                                (08014035, bytes FE 03, type 0x8A)
+    B4 47         JUMPG B.34B:S                       (08014035, byte B4, then the slot by 0801A2DC)
+    70 68         DMO, end of the block, then PMO of outer   (08014139: type 0x70)
+
+So `FE 03 B4` of 22.4 is CLRK followed by the opcode JUMPG; the operand 47 is the slot.
+
+The rule (routine declared inside a routine, PLANC-500 G):
+
+1. ENTRY, routine 08013F40 (`ents #36`), run once per local routine (GEN07: 2 hits for two local routines; BE16 and
+   FL01: 0). In this order: clear `0800B6F0` (11 slots) and `0800B720` (the stamps) by the loop at 08013F46 to
+   08013F56; set the flag `0800B6BC` (we are inside a local routine); write the block start (type 0x68); write the
+   record 0x28 (08013F78, with 0801C68B); write the instruction record 0x89 that points at `9C FD C0`; then the slot
+   of `L =:` through 0801A2DC with type 0x88-plus-length; last the record 0xFA with the pointer 0800B510 (what it is: NOT
+   decoded). No store to the register entries (0800B6F0) other than the clearing was seen in the routine. The
+   object has ENTD (no frame), never ENTS, for such a routine (GEN07, T1A listings).
+2. RETURN, routine 08014035 (`ents #32`), run once per local routine (GEN07: 2 hits; BE16, FL01: 0). It tests bit 0x40
+   of the descriptor byte at offset 0x31 of the routine descriptor (08008E68 -> its pointer). Bit set: nothing is
+   written (08014046 to 0801404A skips to the return at 080140BD). Bit clear: it writes `FE 03` (CLRK, record 0x8A)
+   and then `B4` (JUMPG) with the slot of the `L =:` (record 0x88 plus the number from 0801A2DC). The listing line of
+   a RETURN with a value shows `CLRK` then `JUMPG B.slot` (GEN07 lines 24 and 25, 35 and 36).
+3. END, routine 08014139 (`ents #20`), run once per local routine (GEN07: 2 hits; BE16, FL01: 0). It writes the block
+   end (type 0x70, listing `(DMO,0)`), clears `0800B6BC` and `0800B6B8`, and calls 0801D0C1 (the code that is
+   written behind the routine) and 0801D290.
+4. The same shape serves a handler: its entry 080143C4 writes 0x89 with its own copy of `9C FD C0`; its return
+   (listing `CLRK; JUMPG B.30B:S` at ENDON, BE16 line 24) and the body of a FOR (listing `JUMPG B.30B:S` alone at
+   ENDFOR, BE16 line 17) were NOT traced to their routines.
+
+Why this matches our back end: `val_sub` writes `entd`, `l =: b.slot`, then `clrk`/`jumpg b.slot`, and forgets the
+registers and stamps at entry, return and end of a body (not of a handler). That is the same result as the real
+routine clearing `0800B6F0` and `0800B720`. NOT checked by byte, because no probe was changed: the position of
+`clrk` for a routine without a value (bit 0x40 set), a local routine with parameters, depth 2 (card T3).
+
+Not done in T2 (becomes a new card): a probe that CALLS the inner routine with a trace of the run-time side (the
+register and stack state around `JUMPG`); the meaning of record 0x28 and of 0xFA; the routines 0801AF75 (the handler's
+store through ASSM, `ents #120`, not read past its first 20 lines), 0801D0C1 and 0801D290 behind the end; the return
+of a handler and of a FOR body (which routine writes their `JUMPG`).
