@@ -396,6 +396,21 @@ typedef enum {
                        TOP, of the word (i / 16) from that address; a BOOLEAN of 2
                        bytes. Measured on PLANC-100 F, probes tests/oracle100 PKM6 to
                        PKM9; src/be-nd100/emit100_packed.inc. */
+    IRX_SETREL,    /* a relation between two sets of any size (ND-500 layout; the ND-100 does
+                       not compile sets). a and b are places (IRX_VAR or IRX_LOCAL) where
+                       the bytes of the two sets lie, in the order the source wrote them;
+                       lo = the number of bytes; value = the relation: 0 =, 1 ><, 2 <=
+                       (a is a subset of b), 3 <, 4 >= (b is a subset of a), 5 >. A
+                       BOOLEAN of 4 bytes. PLANC-500 G compares the sets byte by byte in a
+                       loop, also a set of one word (probes tests/oracle/be BE21 and BE22,
+                       docs/be-nd500/byte-differences.md section 19). */
+    IRX_SETOP      /* AND, OR, XOR or NOT of sets of more than one word, worked out byte by
+                       byte into the place c (a statement of its own, IRS_EVAL): a, b = the
+                       two sets as for IRX_SETREL (b is NULL for NOT), c = the place that
+                       gets the bytes, lo = the number of bytes, value = 0 AND, 1 OR, 2 XOR,
+                       3 NOT, hi = the frame offset of the word that counts the bytes. The
+                       words c and hi are words of the frame that the front end made
+                       (IRH_SET_TEMP). Probe BE22 lines 31 to 38. */
 } ir_expr_kind;
 
 typedef enum { IRC_EQ, IRC_NE, IRC_GT, IRC_LT, IRC_GE, IRC_LE } ir_cmp;
@@ -479,6 +494,13 @@ struct ir_expr {
                                      2  (IRX_LOCAL) a word of an array descriptor read by
                                         MININDEX / MAXINDEX: it is brought into a register
                                         where it is read (probe GEN35 line 7).
+                                   IRX_CONST (ND-500 layout, size 1):
+                                     1  "ABS set": a number of 0 to 255 that PLANC-500 G
+                                        does not fold into the instruction - it loads it
+                                        into a register with a byte load (BY2 := 7B) and
+                                        uses the register, widened with zeros (probe
+                                        BE21 line 70, "ABS week =: i" is BY2 := 7B;
+                                        W2 =: i). Other readers use `value` as always.
                                    IRX_STORE:
                                      1  the store of the start value of a FOR: a constant
                                         start value keeps the size it has by itself
@@ -669,6 +691,11 @@ struct ir_stmt {
     const int   *table;         /* IRS_CASE: see there */
     int          ntable;
     ir_stmt     *chain_end;     /* IRS_CASE: see there */
+    uint8_t      keep_temps;    /* 1: this statement belongs to the SAME source statement as
+                                   the one in front of it as far as the temporaries of the
+                                   frame go - the pool of temporaries is not emptied at its
+                                   start (the statement that uses what an IRX_SETOP made).
+                                   Only the ND-500 back end reads it. */
     ir_stmt     *next;
 };
 
@@ -701,10 +728,16 @@ typedef enum {
     IRH_NEW_DESC,       /* the three words of an array descriptor that "NEW type (lo:hi) =: array
                            pointer" builds before it copies them into the pointer (12
                            bytes; lower_desc_store) */
-    IRH_FILL_VALUE      /* ND-100 layout only: the value of "value =: BYTES data-element"
+    IRH_FILL_VALUE,     /* ND-100 layout only: the value of "value =: BYTES data-element"
                            worked out once into a word of the frame, which every round of
                            the store loop reads (lower.c, the store of a single value into
                            a whole BYTES; src/be-nd100/emit100_fill.inc) */
+    IRH_SET_TEMP        /* ND-500 layout: a word of the frame that an IRX_SETOP uses - the
+                           count of its loop (4 bytes) and the place it writes (the bytes
+                           of the set, any size up to 32). Unlike the others it is NOT kept
+                           for good: PLANC-500 G takes it from the pool of temporaries at
+                           the statement `at` and gives it back at the start of the first
+                           statement that has no `keep_temps` (probe BE22) */
 } ir_hidden_kind;
 
 typedef struct ir_hidden ir_hidden;

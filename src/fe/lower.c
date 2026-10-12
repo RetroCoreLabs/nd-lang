@@ -150,6 +150,9 @@ typedef struct {
     size_t        nagain;
     uint32_t      alloc_at;     /* frame_alloc: the offset it gave last, and how far the */
     uint32_t      alloc_before; /* frame reached just before that (note_hidden) */
+    int           keep_next;    /* set by set_op: the next statement made uses the words it
+                                   made, so it keeps the pool of temporaries (ir.h,
+                                   keep_temps) */
 } lowerer;
 
 /* ---- the frame per machine ----------------------------------------------------------
@@ -282,6 +285,10 @@ static ir_stmt *emit(lowerer *lw, ir_stmt_kind kind, const fe_node *at)
     memset(s, 0, sizeof *s);
     s->kind = kind;
     s->line = at ? lw->res->tokens[at->tok].global_line : 0;
+    if (lw->keep_next) {
+        s->keep_temps = 1;
+        lw->keep_next = 0;
+    }
     *lw->tail = s;
     lw->tail = &s->next;
     return s;
@@ -2707,14 +2714,18 @@ static ir_expr *set_byte_test(lowerer *lw, const fe_node *at, const ir_expr *a,
     emit_store(lw, new_const(lw, 0), flag, at);
     emit_store(lw, new_const(lw, 0), idx, at);
     emit_label(lw, top, at);
+    /* the first set is the left operand, loaded first (BY1 := a(W2); BY3 := b(W2);
+     * BY1 COMP BY3) - a subset test has (b AND a) on the right: BY3 AND BY1; BY1 COMP BY3
+     * (tests/oracle/be BE22 lines 52 to 57) */
     if (subset) {
         left = new_expr(lw, IRX_AND, 1);
         left->a = set_byte(lw, b, idx);
         left->b = set_byte(lw, a, idx);
         left->nonneg = 1;
+        emit_jump_rel(lw, IRS_JUMP_IF, set_byte(lw, a, idx), IRC_NE, left, 1, out, at);
     } else
-        left = set_byte(lw, b, idx);
-    emit_jump_rel(lw, IRS_JUMP_IF, left, IRC_NE, set_byte(lw, a, idx), 1, out, at);
+        emit_jump_rel(lw, IRS_JUMP_IF, set_byte(lw, a, idx), IRC_NE, set_byte(lw, b, idx),
+                      1, out, at);
     s = emit(lw, IRS_LOOP_UP, at);
     s->e = copy_expr(lw, idx);
     s->e2 = new_const(lw, (int32_t)bytes - 1);
@@ -2746,25 +2757,23 @@ static ir_expr *set_relation(lowerer *lw, const fe_node *n)
     b = set_value(lw, n->kids[swap ? 0 : 1], bytes);
     if (!a || !b)
         return NULL;
-    if (bytes == 4) {
-        a = once(lw, a, 4, n);                           /* each is used more than once */
-        b = once(lw, b, 4, n);
-        if (want_equal || proper)
-            eq = make_rel(lw, IRC_EQ, copy_expr(lw, a), copy_expr(lw, b), 1);
-        if (!want_equal) {
-            /* a is a subset of b when (b AND a) = a (CP 9.2 line 22: BY3 AND BY1,
-             * BY1 COMP BY3 - there byte by byte) */
-            ir_expr *both = new_expr(lw, IRX_AND, 4);
-            both->a = copy_expr(lw, b);
-            both->b = copy_expr(lw, a);
-            sub = make_rel(lw, IRC_EQ, both, copy_expr(lw, a), 1);
-        }
-    } else {
-        if (want_equal || proper)
-            eq = set_byte_test(lw, n, a, b, bytes, 0);
-        if (!want_equal)
-            sub = set_byte_test(lw, n, a, b, bytes, 1);
-    }
+    /*
+     * EVERY SET RELATION IS A LOOP OVER THE BYTES, A SET OF ONE WORD TOO
+     *
+     * Rule: "week = wend", "u <= week" and the other relations on two sets are the byte
+     *   loop (W STZ flag; W STZ index; ...; BY1 := a(W2); BY3 := b(W2); BY1 COMP BY3;
+     *   IF >< GO; W LOOPI index,3B,back) whatever the size of the set. Only AND, OR, XOR,
+     *   NOT and the store are word instructions for a set of 4 bytes.
+     * Why: PLANC-500 G. Until round thirteen a set of 4 bytes was compared as one word
+     *   here ("W COMP2 a,b"); the real object has the loop for it too.
+     * Evidence: tests/oracle/be BE21, lines 49 to 67: every relation of two sets of
+     *   enumeration or of (0:20), four bytes, ends with "D LOOPI B.30B,3B,.." (the loop
+     *   runs four rounds); the real program counts the bytes, ours the word.
+     */
+    if (want_equal || proper)
+        eq = set_byte_test(lw, n, a, b, bytes, 0);
+    if (!want_equal)
+        sub = set_byte_test(lw, n, a, b, bytes, 1);
     if (n->op == PLANC_OP_EQ)
         return eq;
     if (n->op == PLANC_OP_NE)
@@ -2980,7 +2989,19 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
             refuse(lw, n, "this kind of set");
             return NULL;
         }
-        return new_const(lw, (int32_t)(is_enum ? members : bytes * 8));
+        e = new_const(lw, (int32_t)(is_enum ? members : bytes * 8));
+        if (e->value <= 255 && fe_layout(lw->res->opt.data_layout)->set_word == 4) {
+            /* the real compiler loads the number with a byte load and widens it with
+             * zeros (ir.h, IRX_CONST shape 1); not folded into the instruction */
+            ir_expr *w = new_expr(lw, IRX_WIDEN, 4);
+            e->size = 1;
+            e->shape = 1;
+            e->nonneg = 1;
+            w->a = e;
+            w->nonneg = 1;
+            return w;
+        }
+        return e;
     }
     if (strcmp(key, "ADDR") == 0 && n->nkids == 1) {
         /* ADDR place: its address (CP 7.2 lines 24, 28, 36) */

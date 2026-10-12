@@ -2649,6 +2649,18 @@ static void eval(emitter *em, const ir_expr *e, value *res)
     size = (int)e->size;
     switch (e->kind) {
     case IRX_CONST:
+        if (e->shape == 1 && e->size == 1) {
+            /* "ABS set": a byte load into a register, not a constant in the instruction
+             * (ir.h, IRX_CONST shape 1; probe BE21 line 70: BY2 := 7B; W2 =: i). The
+             * register is the next one GIREG gives and the value is a narrow part result
+             * like a byte read from memory. */
+            char rn1[16];
+            r = giveout(em);
+            out(em, "        %s := $%ld\n", regname(1, r, rn1, sizeof rn1), (long)e->value);
+            rm->zext[r] = 1;
+            take(em, res, r, 1);
+            return;
+        }
         val_const(res, (long)e->value);
         return;
     case IRX_COPY:
