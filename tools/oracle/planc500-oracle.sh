@@ -93,6 +93,20 @@ status=0
 printf 'CREATE-FILE %s:LIST\nCREATE-FILE %s:NRF\nPLANC-500\nLIST ON\nOPTION OBLIST ON\nCOMPILE %s,%s:LIST,%s:NRF\nEXIT\nEXIT\n' \
     "$NAME" "$NAME" "$NAME" "$NAME" "$NAME" | run_shell "$OUT/compile.log"
 
+# Which compiler answered? There is one PLANC for the ND-100 and another for the ND-500, and
+# a SINTRAN root or a pack may hold either, both or another version. The compiler names itself
+# when it starts ("- ND-500 PLANC COMPILER - JUNE 9, 1986   VERSION G"). That line is written
+# to compiler.txt and to the summary, and a compiler that is not the ND-500 one fails the run:
+# its answers are not an oracle for the ND-500.
+BANNER="$(tr -d '\r' < "$OUT/compile.log" | grep -a -m1 'PLANC COMPILER' | sed 's/^[- ]*//')"
+echo "${BANNER:-no compiler banner seen}" > "$OUT/compiler.txt"
+echo "compiler: ${BANNER:-none seen}" >> "$OUT/summary.txt"
+case "$BANNER" in
+    *"ND-500 PLANC COMPILER"*) ;;
+    *) echo "compile: failed (the compiler that answered is not PLANC for the ND-500 - see compiler.txt)" >> "$OUT/summary.txt"
+       cat "$OUT/summary.txt"; exit 1 ;;
+esac
+
 # The compiler prints its "N LINES COMPILED. D DIAGNOSTICS." summary twice (after COMPILE and
 # again at EXIT); keep the diagnostics up to and including the first one.
 awk '/\*\*\* (ERROR|WARNING)/ { print } /LINES COMPILED/ { print; exit }' "$OUT/compile.log" > "$OUT/diagnostics.txt"

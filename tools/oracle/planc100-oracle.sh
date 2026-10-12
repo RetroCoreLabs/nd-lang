@@ -335,6 +335,20 @@ for n in "${NAMES[@]}"; do
     fi
     c1=$(logsize)
     slice_over "$c0" "$c1" > "$o/compile.log"
+    # Which compiler answered? There is one PLANC for the ND-100 and another for the ND-500,
+    # and a pack may hold either, both or another version (ND100_PLANC names the program to
+    # start; the default is version F). The compiler names itself when it starts
+    # ("- ND-100 PLANC COMPILER - APRIL 18, 1985   VERSION F"). That line is kept in
+    # compiler.txt, and a compiler that is not the ND-100 one fails this source: its answers
+    # are not an oracle for the ND-100.
+    banner="$(tr -d '\r' < "$o/compile.log" | grep -a -m1 'PLANC COMPILER' | sed 's/^[- ]*//')"
+    echo "${banner:-no compiler banner seen}" > "$o/compiler.txt"
+    case "$banner" in
+        *"ND-100 PLANC COMPILER"*) ;;
+        *)  S_COMPILE[$i]="compile: failed (the compiler that answered is not PLANC for the ND-100: ${banner:-no banner seen} - see compiler.txt)"
+            back_to_sintran || LOST=1
+            S_TIME[$i]=$(( SECONDS - tp )); i=$((i+1)); continue ;;
+    esac
     # The messages are kept whatever happened next: everything the compiler printed after the
     # COMPILE command up to its summary line. The summary line is printed twice (after COMPILE
     # and again at EXIT); the first one ends the list.
