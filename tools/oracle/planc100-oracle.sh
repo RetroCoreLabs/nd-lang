@@ -42,6 +42,12 @@
 #   ORACLE_INPUT     text typed at the program after it starts (default: none)
 #   ORACLE_NO_LISTS  1 = no map of defined entries and no NAME.CODE: a load is then about
 #                    a third shorter. For runs that only want the program file and the output.
+#   ORACLE_INCLUDE   directories, separated by ":", where the $INCLUDE files of the sources
+#                    are looked for when the pack does not hold them (section 1b below; the
+#                    mapping of our compiler's -I). What was done: includes.txt.
+#   ORACLE_LIBS      libraries loaded in library mode in front of the runtime, separated
+#                    by blanks, in the order given (they must be on the pack)
+#   ORACLE_NO_RUN    1 = build the program and do not start it
 #   ND100_KEEP       1 = keep the run directory (image copy, raw session log) for reading
 #
 # Each output directory receives:
@@ -88,6 +94,8 @@ ORACLE_TIMEOUT="${ORACLE_TIMEOUT:-120}"
 ORACLE_INPUT="${ORACLE_INPUT:-}"
 ND100_KEEP="${ND100_KEEP:-0}"
 ORACLE_NO_LISTS="${ORACLE_NO_LISTS:-0}"
+ORACLE_LIBS="${ORACLE_LIBS:-}"
+ORACLE_NO_RUN="${ORACLE_NO_RUN:-0}"
 
 die() { echo "planc100-oracle: $*" >&2; exit 2; }
 
@@ -207,6 +215,7 @@ for s in "${SRCS[@]}"; do
         fi
         j=$((j+1))
     done
+    rm -f "$o/redefined.txt"
     rm -f "$o/compile.log" "$o/load.log" \
           "$o/run.log" "$o/diagnostics.txt" "$o/output.txt" "$o/summary.txt" "$o/status"
     j=0
@@ -222,6 +231,112 @@ for s in "${SRCS[@]}"; do
             "$NDTOOL" -p --put "$RUN/$n.PLNC" "$ND100_USER/$n:PLNC" "$IMG" < /dev/null > "$RUN/put-$n.log" 2>&1 \
                 || die "cannot copy $n:PLNC into the image copy (see $RUN/put-$n.log)"
         fi
+        j=$((j+1))
+    done
+    i=$((i+1))
+done
+
+# 1b. The $INCLUDE files of the sources onto the pack copy.
+#
+#    THE RULE: a file a source names with $INCLUDE must lie on the pack where the real
+#    compiler looks for it, and the harness puts it there when it does not. Before this
+#    (2026-10-13) only the source itself was copied, so a source with an include compiled
+#    only when the pack happened to hold the file.
+#
+#    WHERE THE COMPILER LOOKS (measured: CHATKT names XMP-B02:DEFS, which lies under SYSTEM
+#    of the default pack and nowhere else, and compiles as user NPC with 0 diagnostics): a
+#    name without a user is found under the user who compiles or under SYSTEM. So a file
+#    that is on the pack copy under one of the two (or under the user the source writes
+#    in brackets) is left alone - the pack's own copy is the one the real build used.
+#
+#    WHERE THE HARNESS LOOKS for a file that is not on the pack: in the directories of
+#    ORACLE_INCLUDE, by the mapping of our compiler's -I (planc_include_find in
+#    src/fe/support.c): the name in upper case, ":" written as ".", the type SYMB when
+#    none is written (RM 10695); with a user written DIR/USER/NAME.TYPE and then
+#    DIR/NAME.TYPE, without one DIR/NAME.TYPE and then DIR/SYSTEM/NAME.TYPE. It goes on
+#    the copy with CR LF and even parity, under the user the source writes (who must be
+#    on the pack) or else under the user who compiles.
+#
+#    An included file is read for $INCLUDE lines of its own (the pack's copy is taken off
+#    the pack for that). A name found nowhere is only noted: the compiler then gives its
+#    own message. What was done is written to includes.txt in the output directory.
+#    LIMIT: a $INCLUDE that stands inside a $IF that is not taken is copied too.
+IFS=':' read -r -a INC_DIRS <<< "${ORACLE_INCLUDE:-}"
+PACK_LIST="$RUN/pack-files.txt"
+"$NDTOOL" -t "$IMG" < /dev/null 2>/dev/null > "$PACK_LIST"
+on_pack() { grep -a -q -F "($1)$2;" "$PACK_LIST"; }          # on_pack USER NAME:TYPE
+INC_SEEN=" "
+# put_includes HOSTFILE NOTES - every $INCLUDE of HOSTFILE, and of the files those name
+put_includes() {
+    local f="$1" notes="$2" w user name type sname hfile d found dest
+    while IFS= read -r w; do
+        user=""
+        case "$w" in "("*")"*) user="${w#(}"; user="${user%%)*}"; w="${w#*)}" ;; esac
+        name="${w%%:*}"; type="SYMB"
+        case "$w" in *:*) type="${w#*:}" ;; esac
+        sname="$name:$type"; hfile="$name.$type"
+        case "$INC_SEEN" in *" ($user)$sname "*) continue ;; esac
+        INC_SEEN="$INC_SEEN($user)$sname "
+        found=""
+        if [ -n "$user" ]; then
+            on_pack "$user" "$sname" && found="$user"
+        else
+            for d in "$ND100_USER" SYSTEM; do
+                [ -z "$found" ] && on_pack "$d" "$sname" && found="$d"
+            done
+        fi
+        if [ -n "$found" ]; then
+            echo "$sname: on the pack under $found, left as it is" >> "$notes"
+            mkdir -p "$RUN/inc"
+            "$NDTOOL" -x -p -o "$RUN/inc" -F "$found/$sname" "$IMG" < /dev/null > /dev/null 2>&1
+            [ -f "$RUN/inc/$hfile" ] && put_includes "$RUN/inc/$hfile" "$notes"
+            continue
+        fi
+        found=""
+        for d in "${INC_DIRS[@]:-}"; do
+            [ -n "$d" ] || continue
+            if [ -n "$user" ]; then
+                [ -z "$found" ] && [ -f "$d/$user/$hfile" ] && found="$d/$user/$hfile"
+                [ -z "$found" ] && [ -f "$d/$hfile" ] && found="$d/$hfile"
+            fi
+        done
+        if [ -z "$user" ]; then
+            for d in "${INC_DIRS[@]:-}"; do
+                [ -n "$d" ] && [ -z "$found" ] && [ -f "$d/$hfile" ] && found="$d/$hfile"
+            done
+            for d in "${INC_DIRS[@]:-}"; do
+                [ -n "$d" ] && [ -z "$found" ] && [ -f "$d/SYSTEM/$hfile" ] && found="$d/SYSTEM/$hfile"
+            done
+        fi
+        if [ -z "$found" ]; then
+            echo "$sname: not on the pack and in no directory of ORACLE_INCLUDE" >> "$notes"
+            continue
+        fi
+        dest="$ND100_USER"
+        if [ -n "$user" ]; then
+            "$NDTOOL" -u "$IMG" < /dev/null 2>/dev/null | grep -a -q -E "^ *\[[0-9]+\] +$user +" \
+                || die "the include ($user)$sname names a user the pack does not have"
+            dest="$user"
+        fi
+        mkdir -p "$RUN/incput"
+        tr -d '\r' < "$found" | sed 's/$/\r/' | tr -d '\200-\377' > "$RUN/incput/$hfile"
+        "$NDTOOL" -p --put "$RUN/incput/$hfile" "$dest/$sname" "$IMG" < /dev/null > "$RUN/put-inc.log" 2>&1 \
+            || die "cannot copy the include $sname into the image copy (see $RUN/put-inc.log)"
+        echo "($dest)$sname;" >> "$PACK_LIST"
+        echo "$sname: copied to user $dest from $(basename "$(dirname "$found")")/$hfile" >> "$notes"
+        put_includes "$found" "$notes"
+    done < <(tr -d '\r' < "$f" | tr '[:lower:]' '[:upper:]' \
+             | sed -n 's/^[ \t]*\$INCLUDE[ \t][ \t]*\([^ \t%]*\).*$/\1/p')
+}
+i=0
+for s in "${SRCS[@]}"; do
+    o="${OUTS[$i]}"
+    read -r -a up <<< "${U_PATHS[$i]}"; read -r -a uk <<< "${U_KINDS[$i]}"
+    rm -f "$o/includes.txt"
+    INC_SEEN=" "
+    j=0
+    for part in "${up[@]}"; do
+        [ "${uk[$j]}" = "plnc" ] && put_includes "$part" "$o/includes.txt"
         j=$((j+1))
     done
     i=$((i+1))
@@ -456,7 +571,12 @@ for n in "${NAMES[@]}"; do
         send "$ND100_LINKER";                         wait_prompt "Brl: " 60 || ok=0
         cmds=("PROGRAM-FILE \"$n\"")
         for cn in "${un[@]}"; do cmds+=("LOAD $cn"); done       # the modules, in the order given
-        cmds+=("LIBRARY-MODE ON" "LOAD $ND100_PLANC_LIB" "LIST-ENTRIES-UNDEFINED")
+        cmds+=("LIBRARY-MODE ON")
+        # ORACLE_LIBS: the libraries a program needs beside the runtime, in the order its
+        # build file loads them, in front of the runtime (the chat system's CHATSV:MODE:
+        # XMP-100-1-B02, MON-CALL-1B-A00, then PLANC-1BANK-F00). They must be on the pack.
+        for lib in $ORACLE_LIBS; do cmds+=("LOAD $lib"); done
+        cmds+=("LOAD $ND100_PLANC_LIB" "LIST-ENTRIES-UNDEFINED")
         # ORACLE_NO_LISTS=1 leaves out the two listings that only a reader wants: the map
         # of defined entries (it goes to the console, at the speed of a terminal) and the
         # code listing NAME:CODE. What is loaded and what the program file holds is the
@@ -481,16 +601,26 @@ for n in "${NAMES[@]}"; do
             back_to_sintran || LOST=1
         elif [ -n "$UNDEF" ]; then
             S_LOAD[$i]="load: failed (undefined entries: $(echo $UNDEF))"
-        elif grep -a -q "Brl message" "$o/load.log"; then
+        elif grep -a "Brl message" "$o/load.log" | grep -a -q -v "Redefinition. First applies"; then
             S_LOAD[$i]="load: failed (the linker reported an error, see load.log)"
         else
+            # "Brl message: Redefinition. First applies NAME" is no failure: a library
+            # unit defines a name an earlier unit has, and the linker keeps the first
+            # (measured: the chat client's own build loads VTMARR behind VTMR, which gives
+            # it for VTI4DDB, and the program file is written). The names go into
+            # redefined.txt for the reader.
+            grep -a "Redefinition. First applies" "$o/load.log" > "$o/redefined.txt" || rm -f "$o/redefined.txt"
             S_LOAD[$i]="load: ok"
         fi
     fi
 
     # -- run. Everything between the echo of the command and the next "@" prompt is the
     #    program's own output.
-    if [ "${S_LOAD[$i]}" = "load: ok" ] && [ $LOST -eq 0 ]; then
+    if [ "${S_LOAD[$i]}" = "load: ok" ] && [ $LOST -eq 0 ] && [ "$ORACLE_NO_RUN" = "1" ]; then
+        # a program that waits for a terminal or for another program (the chat client and
+        # server) is built and not started
+        S_RUN[$i]="run: not started (ORACLE_NO_RUN)"
+    elif [ "${S_LOAD[$i]}" = "load: ok" ] && [ $LOST -eq 0 ]; then
         r0=$(logsize)
         send "$n"
         if [ -n "$ORACLE_INPUT" ]; then sleep 0.5; printf '%s\r' "$ORACLE_INPUT" >&3; fi
@@ -564,7 +694,7 @@ for n in "${NAMES[@]}"; do
                      END  { if (have && prev != "@") print prev }' "$o/run.log" > "$o/output.txt"
             fi
             echo "${S_RUN[$i]}"
-            [ "${S_RUN[$i]}" = "run: ok" ] || st=1
+            case "${S_RUN[$i]}" in "run: ok"|"run: not started"*) ;; *) st=1 ;; esac
         elif [ $st -eq 0 ]; then
             st=1
         fi

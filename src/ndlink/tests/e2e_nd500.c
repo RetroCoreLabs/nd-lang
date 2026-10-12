@@ -216,6 +216,11 @@ static const program programs[] = {
     /* a wider element stored into a narrower one with an index that is an operation;
      * RETURN of an element (regs.inc, val_store and load_value) */
     P("be/RM15"),
+    /* round seven: the temporaries of a frame in their true size and the fill of a
+     * BYTES (TS01 to TS03; regs.inc, val_fill, and temp_new in emit.c); a call inside
+     * the value of a parameter, with FREES moved up around it (TS04; regs.inc,
+     * val_call) */
+    P("be/TS01"), P("be/TS02"), P("be/TS03"), P("be/TS04"),
     { NULL, NULL, 0 }
 };
 

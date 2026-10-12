@@ -28,6 +28,9 @@ static void trap2_domain(ndl_domain *d, const uint8_t *program, const uint8_t *d
     d->language_mask        = 0x20000000ul;
     d->msa_language         = NRF_LANG_PLANC;
     d->segment              = 1;
+    d->link_info            = NULL;
+    d->link_info_size       = 0;
+    d->link_info_bytes      = 0;
 }
 
 /* The mask is worked out from the trap list of the manual (LM 7212-7260) and must come
@@ -127,26 +130,61 @@ static void header_equals_real_trap2(void)
 }
 
 /*
- * NOT DONE - this case fails, and is meant to: BUGS.md "ndlink N14".
+ * The size of the link information in the header (D4H) and the area in the file.
  *
- * The real linker writes the symbols of the domain into the link information area and its
- * size into the header (D7H bytes for TRAP2). ndlink writes no link information yet, so
- * the size it writes is 0.
+ * The real linker writes the symbols of the domain into the link information area and the
+ * size of the list into the header: D7H bytes for TRAP2. The writer takes the area and its
+ * size from the domain it is given - here the first 215 bytes of the real area, which is
+ * the list, and 18 bytes more, as the real linker leaves bytes behind the list that the
+ * size does not count (linkinfo.h). The header then has D7H, and the file has all 233
+ * bytes at 202000H. (That the LOADER makes this area for TRAP2 needs the PLANC library:
+ * the oracle cases. Without a library: the cases of test_linkinfo.c.)
+ * This was the case of BUGS.md "ndlink N14" while the area was not written.
  */
 static void link_information_size_equals_real_trap2(void)
 {
     uint8_t    h[DOM_HEADER_BYTES];
+    uint8_t    back[0xD7 + 18 + 4];
     ndl_domain d;
     size_t     len = 0;
     uint8_t   *real = ntest_read_data("TRAP2.DOM", &len);
+    FILE      *f;
 
     CHECK(real != NULL);
     if (real == NULL)
         return;
+    CHECK(len > DOM_LINK_AT + sizeof back);
+    trap2_domain(&d, NULL, NULL);
+    d.link_info       = real + DOM_LINK_AT;
+    d.link_info_size  = 0xD7;
+    d.link_info_bytes = 0xD7 + 18;
+    dom_build_header(&d, h);
+    CHECK_HEX(be32(h + DOM_OFF_LINK_SZ), 0xD7);
+    CHECK_HEX(be32(h + DOM_OFF_LINK_SZ), be32(real + DOM_OFF_LINK_SZ));
+    CHECK_BYTES(h, real, DOM_HEADER_BYTES);     /* now the whole header, no byte left out */
+
+    /* A domain with no symbol has size 0 and nothing in the area. */
     trap2_domain(&d, NULL, NULL);
     dom_build_header(&d, h);
-    printf("    link information is not written yet: BUGS.md, ndlink N14\n");
-    CHECK_HEX(be32(h + DOM_OFF_LINK_SZ), be32(real + DOM_OFF_LINK_SZ));
+    CHECK_HEX(be32(h + DOM_OFF_LINK_SZ), 0);
+
+    /* The file: the area lies at 202000H, with the bytes behind the list. */
+    trap2_domain(&d, NULL, NULL);
+    d.program_size    = 0;
+    d.data_size       = 0;
+    d.link_info       = real + DOM_LINK_AT;
+    d.link_info_size  = 0xD7;
+    d.link_info_bytes = 0xD7 + 18;
+    f = tmpfile();
+    CHECK(f != NULL);
+    if (f != NULL) {
+        CHECK(dom_write(f, &d) == 0);
+        CHECK(fseek(f, (long)DOM_LINK_AT, SEEK_SET) == 0);
+        memset(back, 0xEE, sizeof back);
+        CHECK(fread(back, 1, 0xD7 + 18, f) == 0xD7 + 18);
+        CHECK_BYTES(back, real + DOM_LINK_AT, 0xD7 + 18);
+        fclose(f);
+    }
     free(real);
 }
 
@@ -197,7 +235,7 @@ const ntest_case dom_cases[] = {
     { "trap modification mask", trap_modification_mask },
     { "header fields", header_fields },
     { "header equals the real TRAP2.DOM", header_equals_real_trap2 },
-    { "link information size equals the real TRAP2.DOM (BUGS.md ndlink N14)",
+    { "link information size equals the real TRAP2.DOM",
       link_information_size_equals_real_trap2 },
     { "file layout", file_layout },
     { NULL, NULL }

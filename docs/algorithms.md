@@ -1381,7 +1381,16 @@ passes, in `docs/ndlink-design.md` section 10; the measured facts are in
 - **The domain file** (`dom.c:dom_build_header`, `dom_write`): a 4096-byte header, then the
   two segments.
 
-**Not written:** the link information area (`BUGS.md` N14), debug information, the
+**The link information area** (`linkinfo.c`): the symbol table is kept a second time in the
+form ND Linker B01 has it in memory - a byte array with one entry per definition and per
+waiting place, 128 chains picked by the exclusive-or of the name and kept in order of
+value, and one list of free blocks per name length - and the area is written out of it the
+way B01 does it, 274 bytes moved per entry. The other way, a list of names and values put
+into records, gives the right list and the wrong file: the real file holds bytes that
+follow only from where each entry lay in the linker's memory
+(`docs/ndlink/link-information-format.md`).
+
+**Not written:** debug information, the
 `a.out -> NRF` converter of the design (`--emit-nrf` is not in `main.c`), anything for the
 ND-100.
 

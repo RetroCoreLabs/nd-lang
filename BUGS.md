@@ -408,7 +408,13 @@ device. `docs/host/design.md` 6 states the stop as a rule with no measurement be
 ### A11 - ndlink: undefined references stop the link, the real linker writes a domain
 
 `src/ndlink/link.c`, `ndl_close`. The real linker writes the domain and marks it
-"insufficiently loaded".
+"insufficiently loaded" (bit 16 of the program part's attributes: T1404.DOM has 10012000H
+at 294H, TRAP2.DOM 10002000H), leaves the places that refer as they are, and writes one
+entry per waiting place into the link information (flags 01H, 03H, 05H, 07H:
+`docs/ndlink/link-information-format.md` section 3). The table of `ndlink` holds those
+entries already (`src/ndlink/tests/test_linkinfo.c`, the cases S2 to S4 compare them with
+the real linker's bytes); what is not built is the domain itself. Real files to compare
+with: `oracle-out/T1311`, `oracle-out/T1404`.
 
 ### A14 - Special cases built by likeness, not by a probe
 
@@ -886,28 +892,52 @@ held while its body was written is not given back when a limit is hit there.
 one of these; it never guesses. Evidence and the measurements behind each entry:
 `docs/ndlink/measurements.md`. "LM nnnn" is a line of the ND Linker manual ND-860289-2.
 
-### N14 - The link information area is not written (three tests are red for it)
+### N14 - The link information area: written as the real linker writes it; what is left
 
-**Tests that fail, by design:** `ndlink_unit` case "link information size equals the real
-TRAP2.DOM", and with `NDLINK_PLANC_LIB` set the two `ndlink_oracle` cases "link information".
+**Done (2026-10-12).** `ndlink` keeps the symbol table the way ND Linker B01 keeps it in its
+memory and writes the area out of it by B01's method (`src/ndlink/linkinfo.c`; the format,
+the routines read in `LINKER-B01:DOM` and the measurements:
+`docs/ndlink/link-information-format.md`). Fed the real compiler's objects and the real
+libraries, the WHOLE domain file is the real linker's, every byte and the same length: 205
+probes (`tests/ndlink/whole`, test `ndlink_oracle`), TRAP2 and LEX46, and the chat client
+and server (`ndlink_chat`). The real linker appends to a domain `ndlink` wrote and resolves
+references from its link information. No test is red for N14 any more.
 
-**What is right today:** every other byte of the domain file - header, program segment, data
-segment, trap area, file length - is the same as ND Linker B01 writes, and the domain runs.
+**Left, each by name:**
 
-**What is wrong:** the real linker writes the defined symbols to 202000H and their total size
-to the header (D4H); `ndlink` writes size 0 and nothing. A domain without it cannot be
-appended to or linked to by the real linker.
+- **The two segment numbers.** The area holds addresses in the real linker's own address
+  space: its table segment (2 under nd500x) and the segment the domain file is (3 under
+  nd500x). The monitor gives the linker both. What a real SINTRAN gives is not measured, so
+  a domain linked on a real machine may differ in those addresses. `ndlink` writes 2 and 3
+  and has `--table-segment` / `--file-segment`.
+- **The size of the linker's table segment** was not read; B01 stops with error 452H when
+  it is full, `ndlink` does not.
+- **A second domain opened in the same run of the real linker**: whether the table memory
+  is cleared was not read; if not, bytes of the first domain could lie behind the list of
+  the second. The oracle and `ndlink` make one domain per run.
+- **Entries `ndlink` never makes**: common blocks (N3), routine vectors, SAVE-ENTRIES,
+  DELETE-ENTRIES, symbols of segments linked to.
 
-**Known:** the entry layout (appendix G), that the pointers are `18000000H` + file offset, that
-the order is the exclusive-or of the name's bytes, ascending, and definition order within one
-value, the flag byte. **Not known:** one bit of the byte after the name length, which differs
-between two links for a symbol used the same way, and the 16 to 56 bytes the real linker
-leaves after the end of the list. Both look like they come from how the linker keeps its table
-in memory.
+### N18 - The link information of a domain made from nd500-as objects is not proved
 
-**How to find the cause:** read the symbol table routines of `LINKER-B01.DOM` (disassemble
-it the way `nd500/planc-500-g00.asm` was made): the allocation of an entry, and what CLOSE
-does to the list before it writes the size.
+For a domain made from OUR compiler's objects the list has the right names, values, flags
+and size (the chat domains: the size field agrees with the real linker's, `ndlink_chat`).
+Two things in the area follow from the ORDER of the REF, DRF, DEF and DDF groups of the real
+compiler's object, and an nd500-as object does not have that order:
+
+- the byte at 05B of an entry (12H or 02H: was the name referred to before it was defined),
+- the bytes the real linker leaves behind the list (which entry lies where in its table).
+
+`ndl_load_aout` defines the global symbols of an object first and then goes through its
+relocation records; the real compiler writes references and definitions in the order of the
+code. And an outside reference of such an object does not say whether it wants a program or
+a data symbol (`REF_ANY`): it is entered as a reference to a program symbol, and the
+definition of a data symbol takes it out all the same (`lit_define`, `any_kind`).
+**Effect:** none on running, placing or appending. Byte identity of the link information
+with OUR objects is open; no test compares it (the tests compare it for the real objects).
+**How to close it:** the compiler would have to say, per outside reference, the kind, and
+the loader would have to carry out definitions and references in address order of the
+text - to be measured against the real objects of the probes first.
 
 ### N8 - A module that ends with the file, without END
 

@@ -322,19 +322,24 @@ static void t_call(void)                    /* code-patterns 3.1 */
                    "        call p_TWICE,$0\n"
                    "        if k ret\n"
                    "        w1 =: d_B\n");
-    /* calls inside parameters are done first and kept in the frame; only then is the
-     * parameter block of the outer call filled (code-patterns 4.3, line 18) */
+    /* "sub(a twice, sub(1,2))": the parameters are filled in the order written. The
+     * call in the first value has nothing to step over; around the call in the second
+     * FREES is moved up over the first slot and back (regs.inc, val_call, "a call
+     * inside the value of a parameter"; probes tests/oracle/be TS04 line 38, BE01 line
+     * 53). Until round seven both calls were done first and kept in the frame. */
     expect_pattern("        w1 := d_A\n"
                  "        call p_TWICE,$0\n"
                  "        if k ret\n"
                  "        r := b.8\n"
+                 "        w1 =: r.20\n"
+                 "        w add2 b.8,$24\n"
+                 "        r := b.8\n"
                  "        w set1 r.20\n"
                  "        w move $2,r.24\n"
-                 "        w1 =: b.20\n"
                  "        call p_SUB,$0\n"
                  "        if k ret\n"
+                 "        w add2 b.8,$-24\n"
                  "        r := b.8\n"
-                 "        w move b.20,r.20\n"
                  "        w1 =: r.24\n"
                  "        call p_SUB,$0\n"
                  "        if k ret\n"
@@ -1483,8 +1488,9 @@ static void t_monitor_call(void)
     planc_source_free(source);
 }
 
-/* A single value stored into a whole BYTES data-element fills it (probe BE33):
- * BYn := value; W2 CLR; BYn SFILL string-descriptor. */
+/* A single value stored into a whole BYTES data-element fills it (probes BE33, TS01,
+ * TS03; regs.inc, val_fill): a value that is worked out goes into a byte of the frame of
+ * its own, eight bytes are kept for a string descriptor, W2 CLR, BYn SFILL descriptor. */
 static void t_fill_bytes(void)
 {
     static const char src[] =
@@ -1506,22 +1512,29 @@ static void t_fill_bytes(void)
         /* BYTES of the module: the descriptor - length, address - is data */
         "        w2 := d_I\n"
         "        by1 := d_BUF(r2)\n"
+        "        by1 =: b.21\n"             /* a byte of its own, right behind loc */
         "        w2 clr\n"
         "        by1 sfill vd_0\n",
         "vd_0:   .long 1, d_ONE\n",
-        /* a constant: its low byte, into both bytes */
-        "        w1 := $72\n"
+        /* a constant: its low byte, into both bytes; loaded behind W2 CLR */
         "        w2 clr\n"
+        "        by1 := $72\n"
         "        by1 sfill vd_1\n",
         "vd_1:   .long 2, d_TWO\n",
-        /* BYTES in the frame: the descriptor is built in two words of the frame first */
-        "        w2 laddr b.20\n"
-        "        w2 =: b.28\n"
-        "        w move $1,b.24\n"
+        /* BYTES in the frame: the value into a byte of its own (behind the eight bytes
+         * the first fill kept for a string descriptor, B.24 to B.31), then the
+         * descriptor is built there and a jump goes past the fill (regs.inc, val_fill;
+         * probe BE33 line 25) */
         "        w2 := $2\n"
         "        by1 := d_BUF(r2)\n"
+        "        by1 =: b.32\n"
+        "        w3 laddr b.20\n"
+        "        w3 =: b.28\n"
+        "        w move $1,b.24\n"
+        "        if < go M0",
         "        w2 clr\n"
         "        by1 sfill b.24\n"
+        "M0:\n"
     };
     char *as = compile("fill", src, sizeof src - 1, 1);
     size_t i;

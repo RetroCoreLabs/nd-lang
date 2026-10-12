@@ -170,6 +170,10 @@ struct regmem {
                                        (desc_take): the frame offset of each */
     unsigned char desc_busy[16];
     int          ndesc;
+    long         frees_up;          /* not 0: a parameter block is part-built up to this
+                                       offset, and the next call written moves FREES up
+                                       over it (val_call, "a call inside the value of a
+                                       parameter") */
 };
 
 /* packed.inc (included by emit.c behind this file): the code for a component of some
@@ -342,20 +346,17 @@ static int temp_take(emitter *em, int size)
     for (i = em->temp_floor; i < em->max_temps; i++)
         if (!em->slot[i] && em->slot_size[i] == size)
             break;
-    if (i >= limit_temp_words)
-        limit_hit("more words of temporaries in one routine than the back end has room for");
+    if (i >= em->max_temps)
+        i = temp_new(em, size, 1);      /* at the frame counter, in its true size */
     em->slot[i] = 1;
-    em->slot_size[i] = (unsigned char)size;
-    if (i + 1 > em->max_temps)
-        em->max_temps = i + 1;
     if (em->handler_depth && i + 1 > em->handler_high)
         em->handler_high = i + 1;
-    return (int)em->temp_base + 4 * i;
+    return (int)em->temp_base + (int)em->slot_at[i];
 }
 
 static void temp_free(emitter *em, int at)
 {
-    em->slot[(at - (int)em->temp_base) / 4] = 0;
+    em->slot[temp_index(em, at)] = 0;
 }
 
 /*
@@ -381,24 +382,16 @@ static void temp_free(emitter *em, int at)
 static int desc_take(emitter *em)
 {
     struct regmem *rm = rm_of(em);
-    int i, k, top;
+    int i, k;
     for (i = 0; i < rm->ndesc; i++)
-        if (!rm->desc_busy[i] && rm->desc_at[i] >= (int)em->temp_base + 4 * em->temp_floor) {
+        if (!rm->desc_busy[i] && temp_index(em, rm->desc_at[i]) >= em->temp_floor) {
             rm->desc_busy[i] = 1;
             return rm->desc_at[i];
         }
-    top = em->max_temps > em->temp_floor ? em->max_temps : em->temp_floor;
-    if (rm->ndesc >= (int)(sizeof rm->desc_at / sizeof rm->desc_at[0]) ||
-        top + 3 > limit_temp_words)
+    if (rm->ndesc >= (int)(sizeof rm->desc_at / sizeof rm->desc_at[0]))
         limit_hit("more words of temporaries in one routine than the back end has room for");
-    for (k = 0; k < 3; k++) {
-        em->slot[top + k] = 2;
-        em->slot_size[top + k] = 12;
-    }
-    em->max_temps = top + 3;
-    if (em->handler_depth && top + 3 > em->handler_high)
-        em->handler_high = top + 3;
-    rm->desc_at[rm->ndesc] = (int)em->temp_base + 4 * top;
+    k = temp_new(em, 12, 2);            /* one temporary of twelve bytes */
+    rm->desc_at[rm->ndesc] = (int)em->temp_base + (int)em->slot_at[k];
     rm->desc_busy[rm->ndesc] = 1;
     return rm->desc_at[rm->ndesc++];
 }
@@ -416,11 +409,10 @@ static void desc_free(emitter *em, int at)
 static void desc_keep(emitter *em)
 {
     struct regmem *rm = rm_of(em);
-    int i, k;
+    int i;
     for (i = 0; i < rm->ndesc; i++) {
         rm->desc_busy[i] = 0;
-        for (k = 0; k < 3; k++)
-            em->slot[(rm->desc_at[i] - (int)em->temp_base) / 4 + k] = 2;
+        em->slot[temp_index(em, rm->desc_at[i])] = 2;
     }
 }
 
@@ -1504,6 +1496,16 @@ static void val_binary(emitter *em, const ir_expr *e, const char *op, int commut
     consume(em, pb);
     if (size > rm->zext[r])
         rm->zext[r] = size;
+    /* "Wn AND constant" in a word leaves the register zero above the bytes of the
+     * constant: what the instruction does (ND5, the logical operations), not a guess
+     * about the register. It lets a value masked by the source ("value AND 127 =: b;
+     * b MON2(dev)", the chat server at 466B) go on as a narrow in-value with no second
+     * mask (val_call, "a narrow in-value is cut by the caller"). */
+    if (size == 4 && strcmp(op, "and") == 0 && pb->kind == V_CONST && pb->k >= 0) {
+        int z = pb->k <= 0xFFL ? 1 : pb->k <= 0xFFFFL ? 2 : 4;
+        if (z < rm->zext[r])
+            rm->zext[r] = z;
+    }
     take(em, res, r, size);
 }
 
@@ -1806,6 +1808,49 @@ static int plain_expr(const ir_expr *e)
 
 static int call_is_plain(const ir_expr *e);
 static void val_call(emitter *em, const ir_expr *e, value *res);
+
+/* Is the expression one whose calls can each be written with FREES moved up around it
+ * (val_call, "a call inside the value of a parameter")? Like plain_expr, and a call of an
+ * ordinary routine may stand anywhere in it when its in-value, if it has one, is a
+ * constant or a data-element, it has no WRITE parameter and it is not written inside a
+ * routine declared in a routine - the forms that were measured (tests/oracle/be TS04,
+ * BE01, BE28). */
+static int wrap_expr(const ir_expr *e)
+{
+    int i;
+    if (!e)
+        return 0;
+    if (plain_expr(e))
+        return 1;
+    switch (e->kind) {
+    case IRX_CALL:
+        /* (an in-value that is a constant or a data-element is loaded into W1 behind
+         * the ADD2: BE01 line 53, "sub(fact(4), 4 twice)": W ADD2 B.10B,30B; W1 := 4B;
+         * CALL; BE28 line 51 the same under a handler. One that is worked out is not
+         * measured.) */
+        if (!call_is_plain(e) || (e->a && e->a->kind != IRX_CONST && !is_place(e->a)) ||
+            e->leave_slot)
+            return 0;
+        for (i = 0; i < e->nargs; i++) {
+            const ir_arg *a = &e->args[i];
+            if (a->mode == IRA_DESC)
+                continue;               /* call_is_plain: nothing with a call in it */
+            if (a->mode != IRA_VALUE || !wrap_expr(a->e))
+                return 0;
+        }
+        return 1;
+    case IRX_ELEM:
+        return wrap_expr(e->b);
+    case IRX_AT:
+        return wrap_expr(e->a);
+    case IRX_ADD: case IRX_SUB: case IRX_MUL: case IRX_AND: case IRX_OR: case IRX_XOR:
+        return wrap_expr(e->a) && wrap_expr(e->b);
+    case IRX_NEG: case IRX_ABS: case IRX_INV: case IRX_BNOT: case IRX_NARROW: case IRX_WIDEN:
+        return wrap_expr(e->a);
+    default:
+        return 0;
+    }
+}
 
 /*
  * "/" AND MOD ON NARROW VALUES THAT ARE NEVER NEGATIVE (Wn UDIV a,b,c - ND5 6395-6430: the
@@ -2501,9 +2546,11 @@ static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
 static void val_call(emitter *em, const ir_expr *e, value *res)
 {
     const ir_routine *callee = e->callee;
+    struct regmem *rm = rm_of(em);
     value arg[64], in;
     char dst[96], name[96];
-    int have[64], have_in = 0, i, copy_back = 0;
+    int have[64], have_in = 0, i, copy_back = 0, in_turn = 1, filled = 0;
+    long up = rm->frees_up;
 
     /* An in-value that is the address of a module data-element is loaded straight into
      * W1 where its turn comes, like a constant (probe GEN08 line 36, "r1 pin":
@@ -2511,6 +2558,54 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
     int in_addr = e->a && e->a->kind == IRX_ADDR && e->a->a->kind == IRX_VAR &&
                   e->a->a->shape != 1;
 
+    /*
+     * A CALL INSIDE THE VALUE OF A PARAMETER: FREES IS MOVED UP AROUND IT
+     *
+     * Rule: the parameters are filled in the order written. A call that is met while
+     *   the value of a parameter is worked out, when parameters in front of it have
+     *   been stored, is written between
+     *       W ADD2 B.10B,offset        the offset of the slot whose value is worked out
+     *       ...the whole inner call: its parameters, CALL, IF K RET...
+     *       W ADD2 B.10B,-offset
+     *   - each call of the value by itself, and a call inside a parameter of that call
+     *   the same way again. R is loaded again behind each of the two (it held the old
+     *   FREES). A call in the value of the FIRST parameter that is stored has nothing
+     *   to step over and is written as it is.
+     * Why: PLANC-500 G writes that; the callee's frame starts where FREES points, so the
+     *   parameters already stored would be overwritten by the inner call's. Until round
+     *   seven ours worked every value with a call out in front of the block and kept
+     *   it in a word of the frame: the same result, other instructions and a bigger
+     *   stack demand.
+     * Evidence: tests/oracle/be TS04 - line 30 "s2(1, f(2) + 1)": W SET1 R.24B;
+     *   W ADD2 B.10B,30B; R := B.10B; W MOVE 2B,R.24B; CALL; IF K RET; W ADD2 B.10B,-30B;
+     *   W1 + 1B; R := B.10B; W1 =: R.30B; line 34 "s2(1, f(2) + f(3))" (each call has its
+     *   own pair, and the first result is saved at the second CALL: W1 =: B.24B); line 36
+     *   "s3(1, f(2), f(3))" (30B, then 34B); line 38 "s3(f(1), n, f(3))" (none for the
+     *   first); line 40 "s2(1, s2(2, f(3)))" (a pair inside a pair); line 42 (30B behind
+     *   a BYTE slot at 24B), line 44 (40B behind a descriptor), line 54 (OUTPUT: 44B).
+     *   BE01 lines 46, 53, 55; the chat client's line 5715.
+     * Limit: the routine of PLANC-500 G that writes the two ADD2 was not read (GCALL
+     *   08019D12 itself only saves the registers, stamps W1 and writes the CALL). So
+     *   only what TS04 shows is written this way (wrap_expr; a slot on a multiple of
+     *   four; no WRITE parameter in front): every other value with a call in it is
+     *   worked out in front of the block as before - correct, and not PLANC-500 G's
+     *   bytes (BUGS.md C9). All the values of one call go the same way, so the order
+     *   in which the values are worked out is always the order written.
+     */
+    rm->frees_up = 0;
+    if (up) {
+        out(em, "        w add2 b.8,$%ld\n", up);
+        forget(rm, E_R);
+    }
+    for (i = 0; i < e->nargs; i++) {
+        const ir_arg *a = &e->args[i];
+        if (a->mode == IRA_WRITE)
+            in_turn = 0;
+        else if ((a->mode == IRA_VALUE || a->mode == IRA_READWRITE) &&
+                 a->e->kind != IRX_CONST && !is_place(a->e) && !plain_expr(a->e) &&
+                 (!wrap_expr(a->e) || a->offset % 4 != 0))
+            in_turn = 0;
+    }
     if (e->a && e->a->kind != IRX_CONST && !is_place(e->a) && !in_addr) {
         eval(em, e->a, &in);
         have_in = 1;
@@ -2536,8 +2631,8 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
          *   instead - probes BE01, BE28, DCL30; BUGS.md C9, not built). A value that
          *   needs R for itself has R loaded again for its slot (param_store).
          */
-        if ((a->mode == IRA_VALUE || a->mode == IRA_READWRITE) && a->e->kind != IRX_CONST &&
-            !is_place(a->e) && !plain_expr(a->e)) {
+        if (!in_turn && (a->mode == IRA_VALUE || a->mode == IRA_READWRITE) &&
+            a->e->kind != IRX_CONST && !is_place(a->e) && !plain_expr(a->e)) {
             eval(em, a->e, &arg[i]);
             have[i] = 1;
         }
@@ -2557,10 +2652,15 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
         else if (a->mode == IRA_WRITE)
             continue;
         else {
-            if (!have[i])
+            if (!have[i]) {
+                /* a call in this value steps over the slots stored so far */
+                rm->frees_up = filled ? (long)a->offset : 0;
                 eval(em, a->e, &arg[i]);
+                rm->frees_up = 0;
+            }
             param_store(em, &arg[i], (int)a->size, (unsigned long)a->offset);
         }
+        filled = 1;
     }
     if (in_addr) {
         savrg(em, E_W1);
@@ -2568,9 +2668,60 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
         out(em, "        w1 := $%s\n", name);
         rm_of(em)->stamp[E_W1] = em->pos;
     } else if (e->a) {
+        int s = (int)callee->in_size;
         if (!have_in)
             eval(em, e->a, &in);
-        load_value(em, &in, E_W1);
+        /*
+         * A NARROW IN-VALUE IS CUT BY THE CALLER, NOT BY THE ROUTINE
+         *
+         * Rule: an in-value of one or two bytes comes into W1 with the rest of the
+         *   register zero. A data-element of that size is loaded narrow (BY1 := u1); a
+         *   wider data-element is loaded whole into the register GIREG gives and its
+         *   low part is then loaded into W1 (W2 := big; BY1 := BY2); a part result in
+         *   another register the same way (BY2 := u1; BY2 + u2; BY1 := BY2). The routine
+         *   called takes the whole of W1 for its in-value (routine_begin).
+         * Why: PLANC-500 G does so on both sides - its routine with a narrow in-value
+         *   that is never negative uses W1 as it comes (H1 + 1750B, probe BE06 line 17)
+         *   and each of its callers loads W1 narrow. Until round seven ours passed the
+         *   wide register and cleared the rest in the routine (W1 AND 377B): right
+         *   between two routines of ours, and WRONG when ours called a routine the real
+         *   compiler made with a wide value (a library): that routine does not cut.
+         * Evidence: tests/oracle/be NW01 lines 34 to 38 - "p(u1 widen)": BY1 := u1;
+         *   CALL; "p(big widen)": W2 := big; BY1 := BY2; CALL; "p((u1 + u2) widen)":
+         *   BY2 := u1; BY2 + u2; BY1 := BY2; CALL - and in the routines "widen" and
+         *   "same" no mask behind BY1 =: B.24B. BE06.
+         *   A constant is cut when it is compiled and loaded narrow (TS05 "konst":
+         *   "7 same" is BY1 := 7B, "300 same" is BY1 := 54B).
+         * WHERE PLANC-500 G DOES NOT CUT, AND OURS DOES (a written difference, BUGS.md
+         *   C8; probe tests/oracle/be TS05, in tests/bytes/OPEN with its exact places):
+         *   when the value is in W1 already, PLANC-500 G writes no load and so no cut,
+         *   and its routine gets the whole word as its narrow in-value. With m = 300
+         *   and an in-value of INTEGER RANGE (0:255): "m same" as the first value of a
+         *   routine (W1 := m; CALL) gives 300, "(m + 1) same" gives 301, and "m =: b;
+         *   b same" with a BYTE b (W1 := m; BY1 =: b; CALL - W1 counts as holding b,
+         *   the case of probe BE08) gives 300; the manual's values are 44, 45 and 44.
+         *   Ours clears the rest of W1 with a mask there (W1 AND 377B) unless it is
+         *   known to be zero already. The chat client has one such place: "carriageRet
+         *   =: b; b MON2(dev)" at 6200B.
+         * Limit: every other way of calling (emit.c, gen_call: a routine pointer, a
+         *   routine inside a routine) cuts too - a routine may only take the whole
+         *   register because EVERY caller does this.
+         */
+        if (s < 4 && in.kind == V_CONST) {
+            in.k &= s == 1 ? 0xFFL : 0xFFFFL;
+            in.size = s;                        /* BY1 := 54B */
+            load_value(em, &in, E_W1);
+        } else if (s < 4 && in.size > s) {
+            int r = load_value(em, &in, 0);     /* the whole value, where GIREG puts it */
+            consume(em, &in);
+            take(em, &in, r, s);                /* its low part, a part result */
+            load_value(em, &in, E_W1);
+        } else
+            load_value(em, &in, E_W1);
+        if (s < 4 && rm->zext[E_W1] > s) {
+            out(em, "        w1 and $%ld\n", s == 1 ? 0xFFL : 0xFFFFL);
+            rm->zext[E_W1] = s;
+        }
         consume(em, &in);
     }
     call_clobber(em);
@@ -2579,6 +2730,11 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
     after_call(em, e->handler, e->leave_slot);
     if (res)
         take(em, res, E_W1, (int)e->size);
+    if (up) {                           /* FREES back: see the head of this routine */
+        out(em, "        w add2 b.8,$-%ld\n", up);
+        forget(rm, E_R);
+        rm->frees_up = up;              /* for the next call of the same value */
+    }
     if (copy_back) {
         load_frees(em);
         for (i = 0; i < e->nargs; i++) {
@@ -2605,7 +2761,11 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
 static int val_output(emitter *em, const ir_stmt *s)
 {
     int is_text = s->kind == IRS_OUTPUT_TEXT;
-    int dev_early = !plain_expr(s->e), val_early = !is_text && !plain_expr(s->e2);
+    int dev_early = !plain_expr(s->e);
+    /* a value whose calls can be written with FREES moved up around them is worked out
+     * in its turn, behind the format (val_call, "a call inside the value of a
+     * parameter"; tests/oracle/be TS04 line 54, BE01 line 46: W ADD2 B.10B,44B) */
+    int val_early = !is_text && !plain_expr(s->e2) && !wrap_expr(s->e2);
     value dev, val;
 
     /* (a part of an array as the text is built where its turn comes, like the part of
@@ -2633,8 +2793,11 @@ static int val_output(emitter *em, const ir_stmt *s)
         load_frees(em);
         gen_descriptor(em, s->e2, "r", 36);
     } else {
-        if (!val_early)
+        if (!val_early) {
+            rm_of(em)->frees_up = plain_expr(s->e2) ? 0 : 36;
             eval(em, s->e2, &val);
+            rm_of(em)->frees_up = 0;
+        }
         param_store(em, &val, 4, 36);
     }
     call_clobber(em);
@@ -2885,6 +3048,10 @@ static void routine_begin(emitter *em, const ir_routine *rt)
         em->pos++;                              /* Xn =: B.slot */
         remember(rm, E_W1, &slot);
         rm->stamp[E_W1] = em->pos;
+        /* the caller cut a narrow in-value: the rest of W1 is zero (val_call, "a narrow
+         * in-value is cut by the caller"; probe tests/oracle/be BE06 line 17: H1 + 1750B
+         * right behind BY1 =: B.24B) */
+        rm->zext[E_W1] = rt->in_size;
     }
 }
 
@@ -2951,6 +3118,132 @@ static int in_place_form(const ir_expr *e)
     return e->a->kind == IRX_ADD ? 3 : 4;
 }
 
+/*
+ * THE FILL OF A BYTES: "value =: bytes" (ir.h, IRX_FILL)
+ *
+ * Rule, in the order the code is written:
+ *   1. The value.
+ *      - a constant or a BYTE data-element: nothing yet;
+ *      - a data-element of two or four bytes: it is loaded into a register (H1 := hh);
+ *      - anything else (an element, an operation, the out-value of a call): it is
+ *        worked out into a register and stored into a temporary of ITS size that is
+ *        made new for this fill and never used again (BY2 =: B.41B, H1 =: B.30B,
+ *        W1 =: B.30B). After a store of one byte the register counts as holding that
+ *        temporary; after a wider one its low byte is a part result.
+ *   2. Room for a string descriptor - a temporary of eight bytes, the first free one of
+ *      that size, else a new one - whether the fill uses it or not. For BYTES of the
+ *      frame the descriptor is built in it and a jump goes past the fill:
+ *          Wn LADDR first byte; Wn =: B.d+4; W MOVE length,B.d; IF < GO past
+ *      For BYTES of the module the descriptor is data (length, address) among the
+ *      literals of the routine.
+ *   3. W2 CLR - the fill starts at the element I2 names. What W2 held is given up by
+ *      SAVRG: a part result (the low byte of a wider value) goes into a temporary of
+ *      one byte that is free again at the next statement (BY2 =: B.46B), a
+ *      data-element is forgotten.
+ *   4. The value is brought into a register if it is in none (BY3 := B.46B, BY1 := by,
+ *      BY3 := 110B) - GIREG's register, never W2 - and BYn SFILL descriptor is written.
+ *   5. Behind the fill W1 to W4 are forgotten, with their stamps.
+ * Why: PLANC-500 G writes that. Until round seven this was the old code: the value in
+ *   register 1, no temporary of its own, the descriptor in two words of the old stack.
+ * Evidence: tests/oracle/be BE33 (lines 21 to 34 and routine "pick"); TS01 - "plain" and
+ *   "konst" (ENTS 40B: the eight bytes are made for a plain value too), "bbw" (bytes at
+ *   B.40B, B.54B, B.64B, each new; the descriptor B.44B once), "hhww" (H1 =: B.30B;
+ *   W2 CLR; BY1 SFILL - and with the value in W2: H2 =: B.44B; BY2 =: B.46B; W2 CLR;
+ *   BY3 := B.46B; the word of line 41 at B.50B is NOT used again by line 42, the byte
+ *   B.46B is), "calls", "locs" (the descriptor of two BYTES of the frame in the same
+ *   eight bytes); TS03 - "regs" and "regm" (behind the fill four values take W1, W2,
+ *   W3, W4 in that order), "known" (g + 1 =: s; by =: one; s =: g is W MOVE s,g: W1 is
+ *   forgotten; and BY3 := by while W1 holds s and W2 is being cleared), "sizes"
+ *   (W1 := n; W2 CLR; BY1 SFILL - W2 CLR; BY1 := B.34B for a BYTE local), "oper". The
+ *   chat server at 3241B.
+ * Limit: the routine of PLANC-500 G that writes the fill was not read - every step
+ *   above is taken from the listings named, and the steps that make no code (what the
+ *   register holds after step 1, that W2 is kept out of step 4, step 5) are what those
+ *   listings need: TS01 "hhww" line 40 (the value goes to W2 right behind a fill that
+ *   used W2, so W2's stamp was cleared; the reload behind W2 CLR goes to W3), TS03
+ *   "known". Forgetting can never change what a program computes. A constant outside
+ *   0 to 255 is not measured and stays the old code's (returns 0). The store into the
+ *   BYTES forgets every entry that names storage inside it.
+ */
+static int val_fill(emitter *em, const ir_expr *e)
+{
+    struct regmem *rm = rm_of(em);
+    const ir_expr *val = e->a, *arr = e->b->a;
+    long len = (long)e->b->hi - (long)e->b->lo + 1;
+    int in_frame = arr->kind != IRX_VAR;
+    ir_expr own;                        /* the value's own temporary, as a data-element */
+    value v, bv;
+    char dsc[96], rn[16], skip[24];
+    int r, d, i, taken = 0;
+
+    if (val->kind == IRX_CONST && (val->value < 0 || val->value > 255))
+        return 0;
+    if (arr->kind != IRX_VAR && arr->kind != IRX_LOCAL)
+        return 0;
+    if (val->kind == IRX_CONST) {                                       /* 1 */
+        val_const(&bv, (long)val->value);
+        bv.size = 1;
+    } else if (is_place(val) && val->size == 1)
+        val_leaf(&bv, val);
+    else if (is_place(val)) {
+        val_leaf(&v, val);
+        r = load_value(em, &v, 0);
+        take(em, &bv, r, 1);            /* its low byte, a part result */
+    } else {
+        int k;
+        eval(em, val, &v);
+        r = load_value(em, &v, 0);
+        k = temp_new(em, (int)val->size, 3);
+        out(em, "        %s =: b.%d\n", regname((int)val->size, r, rn, sizeof rn),
+            (int)em->temp_base + (int)em->slot_at[k]);
+        consume(em, &v);
+        rm->stamp[r] = em->pos;
+        if (val->size == 1) {
+            memset(&own, 0, sizeof own);
+            own.kind = IRX_LOCAL;
+            own.size = 1;
+            own.value = (int32_t)((int)em->temp_base + (int)em->slot_at[k]);
+            remember(rm, r, &own);
+            rm->zext[r] = 4;
+            val_leaf(&bv, &own);
+        } else
+            take(em, &bv, r, 1);
+    }
+    d = temp_take(em, 8);                                               /* 2 */
+    skip[0] = 0;
+    if (in_frame) {
+        int ra = giveout(em);
+        snprintf(skip, sizeof skip, "M%d", own_label(em));
+        out(em, "        w%d laddr b.%ld\n", ra - E_W1 + 1, (long)arr->value + (long)e->b->lo);
+        out(em, "        w%d =: b.%d\n", ra - E_W1 + 1, d + 4);
+        out(em, "        w move $%ld,b.%d\n", len, d);
+        out(em, "        if < go %s\n", skip);
+        snprintf(dsc, sizeof dsc, "b.%d", d);
+    } else
+        text_descriptor(em, e->b, dsc, sizeof dsc, &taken);     /* data: takes no word */
+    savrg(em, E_W1 + 1);                                                /* 3 */
+    out(em, "        w2 clr\n");
+    rm->busy[E_W1 + 1] = 1;
+    r = load_value(em, &bv, 0);                                         /* 4 */
+    rm->busy[E_W1 + 1] = 0;
+    out(em, "        %s sfill %s\n", regname(1, r, rn, sizeof rn), dsc);
+    consume(em, &bv);
+    if (skip[0])
+        out(em, "%s:\n", skip);
+    for (i = 0; i < E_COUNT; i++) {                                     /* 5 */
+        const what *w = &rm->ent[i];
+        long first = (long)arr->value + (long)e->b->lo;
+        int hit = i >= E_W1 && i <= E_W4;
+        if (!hit && w->kind == WH_ELEM && (w->var == NULL) == in_frame)
+            hit = in_frame ? w->at < first + len && first < w->at + w->size
+                : w->var != arr->var ? may_alias(w->var, arr->var)
+                : w->at < first + len && first < w->at + w->size;
+        if (hit)
+            forget(rm, i);
+    }
+    return 1;
+}
+
 /* Writes the statement if it is one this file knows; returns 0 for the old code's. */
 static int val_statement(emitter *em, const ir_stmt *s)
 {
@@ -3012,6 +3305,8 @@ static int val_statement(emitter *em, const ir_stmt *s)
             consume(em, &v);
             return 1;
         }
+        if (s->e->kind == IRX_FILL)
+            return val_fill(em, s->e);
         return 0;
     case IRS_OUTPUT_INT:
     case IRS_OUTPUT_BOOL:

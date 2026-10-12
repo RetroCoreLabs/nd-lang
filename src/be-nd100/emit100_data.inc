@@ -560,12 +560,32 @@ static void bytes_base(emitter *em, const elem *el)
  * e is IRX_ELEM: of 2 bytes, or of 1 byte (a BYTES element, which the front end widens
  * to a word wherever it is read: eval() comes here for the element under the widening).
  */
+static int index_form(const emitter *em, const ir_expr *idx);
+
 static void elem_load(emitter *em, const ir_expr *e)
 {
     elem el;
     if (!elem_of(em, e, &el))
         return;
-    index_to_x(em, el.idx);
+    if (em->pend_a != NULL) {
+        /* RULE: when an operand of an operator outside this element waits in A (its
+         * index or its value: emit100_pair.inc), it goes into its word BEFORE the element
+         * is loaded - behind the index when that is described into X ("data-element +
+         * or - a constant"), in front of it otherwise - and not only in front of the LBYT.
+         * WHY: "sb(i + j) + sa(k + 1) * 2" is LDA I i ; ADD I j ; LDX I k ; AAX 1 ; STA ,B
+         * t ; LDT * ; LBYT ; SHA 1 ; LDX ,B t ... (tests/oracle100 EL9: the STA stands in
+         * front of the LDT), and "sb(i) = sa(k * 2)" LDA I k ; SHA 1 ; STA ,B t ; LDX I i ;
+         * LDT * ; LBYT (EL5 731-736).
+         * LIMIT: only while something waits (pend_a); every other load is as before. */
+        if (index_form(em, el.idx) == 1) {
+            index_to_x(em, el.idx);
+            pair_flush_a(em);
+        } else {
+            pair_flush_a(em);
+            index_to_x(em, el.idx);
+        }
+    } else
+        index_to_x(em, el.idx);
     if (el.bytes) {
         bytes_base(em, &el);
         insn(em, "lbyt");

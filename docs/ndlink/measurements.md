@@ -30,7 +30,8 @@ older run than their NRF and were left out):
 - **97 of 97**: the file `ndlink` writes has the same length as the real domain and the same
   bytes everywhere except the link information (section 9) - that is the header but for the
   four bytes of the link information size, the program segment, and the data segment with
-  the trap area.
+  the trap area. (Since 2026-10-12 the link information too: 386 of 386 whole files,
+  `link-information-format.md` section 9.)
 - **97 of 97**: run under nd500x, the `ndlink` domain prints the same text and stops after
   the same number of instructions as the real one. (One program, GEN28, reads input; it was
   run by hand with the lines `42` and `hello`, which gives the 1210 instructions and the
@@ -268,13 +269,17 @@ an entry (BUGS.md ndlink N15).
 (what `ndlink` does) or against a list made at the start of the pass. Both give the same
 result for all 97 real links and for the two-pass library above.
 
-## 9. The link information - measured, not written yet
+## 9. The link information - the first measurements
 
-`ndlink` writes an empty link information area (size 0 at 202000H). A real domain with no
-symbols has exactly that (a domain from an oracle run of a program that needed nothing from
-the library read `link lb 202000 sz 0`). For any program that uses the library the real area
-holds the symbols, and `ndlink` differs there: BUGS.md ndlink N14, and three tests that fail
-by design.
+**This section is the state of 2026-10-11 and is kept as it was written. The area is
+understood and written since 2026-10-12: `link-information-format.md` is the page to read.**
+Two things below turned out otherwise: inside one chain the order is ascending VALUE, not
+the order of definition; and the "bit that differs" and the "left-over bytes" both come from
+the blocks of the linker's table being used again and from its moving 274 bytes per entry.
+
+On 2026-10-11 `ndlink` wrote an empty link information area (size 0 at 202000H). A real
+domain with no symbols has exactly that (a domain from an oracle run of a program that needed
+nothing from the library read `link lb 202000 sz 0`).
 
 What the real area looks like (TRAP2, D7H bytes):
 

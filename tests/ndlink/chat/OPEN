@@ -12,5 +12,6 @@
 # must be the real linker's values, and are.
 #
 # program  field                  cause (BUGS.md)
-CHAT       link-information-size  N14: ndlink does not write the link information area
-CHATSV     link-information-size  N14: ndlink does not write the link information area
+#
+# (No field is open. The size of the link information was the last one: the area is
+# written since BUGS.md N14 was done.)

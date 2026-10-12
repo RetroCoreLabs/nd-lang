@@ -22,6 +22,7 @@ typedef void (*ntest_fn)(void);
 typedef struct { const char *name; ntest_fn fn; } ntest_case;
 
 extern int ntest_failed_checks;   /* in the case that is running */
+extern int ntest_not_run;         /* cases that said NOT RUN: a file they need was not given */
 
 #define CHECK(cond)                                                              \
     do {                                                                         \
@@ -92,6 +93,7 @@ extern const ntest_case nrf_cases[];
 extern const ntest_case link_cases[];
 extern const ntest_case aout_cases[];
 extern const ntest_case dom_cases[];
+extern const ntest_case linkinfo_cases[];
 extern const ntest_case oracle_cases[];
 
 #endif /* NDLINK_NTEST_H */

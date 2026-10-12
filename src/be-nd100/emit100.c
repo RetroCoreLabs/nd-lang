@@ -268,6 +268,11 @@ typedef struct {
     int      ntslots;
     int      tstack[64];        /* temp_get / temp_put: the slots taken, last in first out */
     int      ntstack;
+
+    /* an operand of an operator that was DESCRIBED and whose index or value stands in A
+     * or in X: it goes into a word of the stack element when a line is about to change
+     * that register (emit100_pair.inc, pair_hook). NULL: nothing waits there. */
+    struct part100 *pend_a, *pend_x;
 } emitter;
 
 /* The first thing that could not be compiled, with the source line of the statement it
@@ -349,14 +354,25 @@ static item *new_item(emitter *em, item_kind kind)
     return it;
 }
 
+static void pair_hook(emitter *em, const char *op);     /* emit100_pair.inc */
+
 static void insn(emitter *em, const char *fmt, ...)
 {
-    const ir_var *a = em->a_var, *t = em->t_var;
-    item   *it = new_item(em, IT_INSN);
+    const ir_var *a, *t;
+    item   *it;
+    char    text[36];
     va_list ap;
     va_start(ap, fmt);
-    vsnprintf(it->op, sizeof it->op, fmt, ap);
+    vsnprintf(text, sizeof text, fmt, ap);
     va_end(ap);
+    /* a described operand that waits in A or X is saved in front of a line that may
+     * change that register (emit100_pair.inc); with nothing waiting this does nothing */
+    if (em->pend_a != NULL || em->pend_x != NULL)
+        pair_hook(em, text);
+    a = em->a_var;
+    t = em->t_var;
+    it = new_item(em, IT_INSN);
+    memcpy(it->op, text, sizeof it->op);
     regs_insn(em, a, t, it->op);
     long_regs_insn(em, it->op);         /* the pair A,D: emit100_long.inc */
 }
@@ -385,8 +401,13 @@ static int content_of(emitter *em, const char *w0, const char *w1)
 /* An instruction whose operand is a word of a list: op + that word's label. */
 static void ref(emitter *em, const char *op, int content_index)
 {
-    const ir_var *a = em->a_var, *t = em->t_var;
-    item *it = new_item(em, IT_REF);
+    const ir_var *a, *t;
+    item *it;
+    if (em->pend_a != NULL || em->pend_x != NULL)
+        pair_hook(em, op);              /* emit100_pair.inc: see insn() */
+    a = em->a_var;
+    t = em->t_var;
+    it = new_item(em, IT_REF);
     snprintf(it->op, sizeof it->op, "%s", op);
     it->n = content_index;
     regs_ref(em, a, t, op, content_index);
@@ -395,7 +416,11 @@ static void ref(emitter *em, const char *op, int content_index)
 
 static void jump(emitter *em, int label)
 {
-    const ir_var *a = em->a_var, *t = em->t_var;
+    const ir_var *a, *t;
+    if (em->pend_a != NULL || em->pend_x != NULL)
+        pair_hook(em, NULL);            /* emit100_pair.inc: nothing waits over a jump */
+    a = em->a_var;
+    t = em->t_var;
     new_item(em, IT_JUMP)->n = label;
     regs_jump(em, label, a, t);
     em->d_var = em->d_before;           /* a jump changes no register; at a label the pair
@@ -404,7 +429,10 @@ static void jump(emitter *em, int label)
 
 static void label(emitter *em, int l)
 {
-    const ir_var *a = em->a_var;
+    const ir_var *a;
+    if (em->pend_a != NULL || em->pend_x != NULL)
+        pair_hook(em, NULL);            /* emit100_pair.inc: nothing waits over a label */
+    a = em->a_var;
     new_item(em, IT_LABEL)->n = l;
     em->a_var = a;              /* a label changes no register: regs_label joins the ways */
     regs_label(em, l);
@@ -473,6 +501,13 @@ static int  long_const(const ir_expr *e, int32_t *v);
 static void long_place_op(emitter *em, const char *op, const ir_expr *e);
 static int  slot_get(emitter *em, int words);
 static void slot_free(emitter *em, int d);
+/* emit100_pair.inc, included further down: two operands of which one is an array element */
+typedef enum { PO_REL, PO_ADD, PO_SUB, PO_MUL, PO_DIV } pair_op;
+static int  pair_wanted(const emitter *em, pair_op op, const ir_expr *a, const ir_expr *b);
+static void pair_rel(emitter *em, const ir_expr *a, const ir_expr *b);
+static void pair_arith(emitter *em, pair_op op, const ir_expr *a, const ir_expr *b,
+                       const char *widen);
+static void pair_flush_a(emitter *em);
 
 static int is_const(const ir_expr *e, int32_t *v)
 {
@@ -841,6 +876,27 @@ static void binary(emitter *em, const ir_expr *e)
         is_elem_operand(em, b) && !rec_is_operand(em, b)) {
         op_elem(em, "add", b);
         return;
+    }
+    /* RULE: when the right operand is an array element, or the left one is and the right
+     * one has to be worked out, both operands are DESCRIBED first and what a description
+     * left in A or X is saved only when something else needs the register.
+     * WHY and LIMIT: the head comment of emit100_pair.inc (tests/oracle100 EL5 to EL9;
+     * docs/be-nd100/pair-patterns.md). The forms below stand for every other pair. */
+    {
+        pair_op po = e->kind == IRX_ADD ? PO_ADD : e->kind == IRX_SUB ? PO_SUB :
+                     e->kind == IRX_MUL ? PO_MUL : PO_DIV;
+        if (pair_wanted(em, po, a, b)) {
+            /* the dividend alone says how it is made 32 bits: the rule at IRX_DIV below */
+            pair_arith(em, po, a, b,
+                       (e->no_sign || (a->nonneg && a->kind != IRX_CONST))
+                           ? "swap cld sa dd" : ".word " WORD_SAD_SHR_16);
+            if (po == PO_DIV && !em->why) {
+                insn(em, "rdiv st");
+                if (e->kind == IRX_MOD)
+                    insn(em, "copy sd da");         /* the remainder */
+            }
+            return;
+        }
     }
     switch (e->kind) {
     case IRX_ADD:
@@ -1259,7 +1315,13 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
         refuse(em, "a store or a call inside a relation");
         return;
     }
-    if (is_const(e->b, &v) && (int16_t)v == 0) {
+    if (b != NULL && pair_wanted(em, PO_REL, a, b)) {
+        /* an array element on the right, or one on the left and a value that has to be
+         * worked out on the right: both sides are described first, then the left one
+         * comes into A and the right one into T (emit100_pair.inc; tests/oracle100 EL5,
+         * EL8, EL9; BUGS.md nd100 D24) */
+        pair_rel(em, a, b);
+    } else if (is_const(e->b, &v) && (int16_t)v == 0) {
         /* a comparison with 0 needs no T: the forms are further down */
         eval(em, a);
         with_zero = 1;
@@ -1723,6 +1785,10 @@ static void print_routine(emitter *em)
 /* ---- a text or BYTES moved into BYTES --------------------------------------------------- */
 
 #include "emit100_move.inc"
+
+/* ---- two operands of which one is an array element: described first ---------------------- */
+
+#include "emit100_pair.inc"
 
 /* ---- 32-bit values: the pairs A,D and L,T ---------------------------------------------- */
 

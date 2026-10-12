@@ -89,6 +89,22 @@
 #define NDL_PROGRAM_SPACE 0x00200000u
 #define NDL_DATA_SPACE    0x02000000u
 
+/*
+ * The link information area of the domain file: where it starts in the file and how much
+ * room it has (measured: 202000H in every real domain, dom.h; 2 MB, LM 834 and the store
+ * "W MOVE 200000H" at B0020275H of LINKER-B01). The loader has to know both, because the
+ * entries of the area point at each other with addresses in the LINKER's address space:
+ * the real linker has the domain file as one of its own segments while it works.
+ *
+ * Which segment that is the monitor decides when the linker opens the file. Under the
+ * nd500x emulator it is segment 3: the first entry of every real domain measured points at
+ * 182020xxH = segment 3, byte 2020xxH. On a real SINTRAN it is not measured (BUGS.md N14).
+ * ndl_set_linker_segments() changes it.
+ */
+#define NDL_LINK_AREA_AT         0x00202000u
+#define NDL_LINK_AREA_SPACE      0x00200000u
+#define NDL_DEFAULT_FILE_SEGMENT 3u
+
 typedef struct ndl_linker ndl_linker;
 
 /* How a file is to be loaded. */
@@ -108,6 +124,10 @@ typedef struct ndl_domain {
     uint32_t       language_mask; /* one bit per language loaded, bit 31 - code, LM 9040 */
     unsigned       msa_language;  /* language code of the module that gave the MSA       */
     unsigned       segment;       /* logical segment number of both segments             */
+    const uint8_t *link_info;     /* the link information area from its first byte; NULL
+                                     when there is none                                  */
+    uint32_t       link_info_size;  /* its size as the domain header gives it            */
+    uint32_t       link_info_bytes; /* bytes to write: more than the size, linkinfo.h    */
 } ndl_domain;
 
 /*
@@ -151,6 +171,15 @@ int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t le
  * are valid until ndl_destroy().
  */
 int ndl_close(ndl_linker *l, ndl_domain *out);
+
+/*
+ * The two segments of the real linker's own address space that show in the link
+ * information: the one its symbol table lies in (linkinfo.h, LIT_DEFAULT_TABLE_SEGMENT)
+ * and the one the domain file is (NDL_DEFAULT_FILE_SEGMENT). Both are given to the real
+ * linker by the monitor. To be called before anything is loaded.
+ * Returns 0, or -1 with the reason in ndl_error().
+ */
+int ndl_set_linker_segments(ndl_linker *l, unsigned table_segment, unsigned file_segment);
 
 /* The reason for the last -1. Never NULL. */
 const char *ndl_error(const ndl_linker *l);

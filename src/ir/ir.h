@@ -621,7 +621,11 @@ struct ir_hidden {
     uint32_t        offset;     /* of the word, from the frame base, as every IRX_LOCAL
                                    and every `slot` of the routine names it */
     uint32_t        size;       /* bytes: 1, 2 or 4 */
-    const ir_stmt  *at;         /* the first statement that uses the word: the store of
+    uint32_t        before;     /* how far the frame reached just before this word was
+                                   made: `offset`, or less when bytes were left free in
+                                   front of the word to bring it to its alignment. So what
+                                   lies below the word ends at `before`, to the byte */
+    const ir_stmt  *at;        /* the first statement that uses the word: the store of
                                    the limit or the selector, the IRS_SUB_ENTRY of the
                                    handler. No statement in front of it names the word */
     ir_hidden      *next;       /* the next one of the routine, in the order they were

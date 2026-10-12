@@ -142,6 +142,8 @@ typedef struct {
         size_t        var;      /* the index in unit->vars of the first data-element */
     } again[16];
     size_t        nagain;
+    uint32_t      alloc_at;     /* frame_alloc: the offset it gave last, and how far the */
+    uint32_t      alloc_before; /* frame reached just before that (note_hidden) */
 } lowerer;
 
 /* ---- the frame per machine ----------------------------------------------------------
@@ -306,6 +308,9 @@ static void note_hidden(lowerer *lw, ir_hidden_kind kind, uint32_t offset, uint3
     h->offset = offset;
     h->size = size;
     h->at = at;
+    /* how far the frame reached before this word was made: bytes left free in front of
+     * the word to bring it to its alignment are not part of what lies below it (ir.h) */
+    h->before = lw->alloc_at == offset && lw->alloc_before <= offset ? lw->alloc_before : offset;
     while (*link)
         link = &(*link)->next;
     *link = h;
@@ -3092,6 +3097,8 @@ static uint32_t frame_alloc(lowerer *lw, uint32_t size, uint32_t align)
     /* slot_align: nothing in a frame is aligned on more than the machine aligns on (THE
      * FRAME PER MACHINE) */
     uint32_t at = align_up(lw->routine->frame_size, slot_align(lw, align));
+    lw->alloc_before = lw->routine->frame_size;     /* for note_hidden */
+    lw->alloc_at = at;
     lw->routine->frame_size = at + size;
     return at;
 }

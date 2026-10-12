@@ -16,6 +16,7 @@
 #include "ntest.h"
 
 int ntest_failed_checks = 0;
+int ntest_not_run = 0;
 
 #define NOT_RUN 77
 
@@ -150,7 +151,14 @@ int main(int argc, char **argv)
         failed += run_table("link", link_cases, &run);
         failed += run_table("aout", aout_cases, &run);
         failed += run_table("dom", dom_cases, &run);
+        failed += run_table("link information", linkinfo_cases, &run);
     }
-    printf("%d cases run, %d failed\n", run, failed);
-    return failed == 0 ? 0 : 1;
+    printf("%d cases run, %d failed", run, failed);
+    if (ntest_not_run != 0)
+        printf(", %d NOT RUN", ntest_not_run);
+    printf("\n");
+    if (failed != 0)
+        return 1;
+    /* A case that could not run is not a pass: the status ctest shows as "Skipped". */
+    return ntest_not_run != 0 ? NOT_RUN : 0;
 }

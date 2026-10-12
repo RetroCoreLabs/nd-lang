@@ -240,6 +240,15 @@ which writes the 4096-byte header (`dom_build_header`) and the two segments.
 lookup and each definition walks an array from its start, so a link costs in the order of
 (groups that name a symbol) times (symbols). No link was measured as slow.
 
+**The link information** (`linkinfo.c`, since 2026-10-12). Beside `struct symbol` and
+`struct fixup` the loader keeps the symbol table a second time, as ND Linker B01 has it in
+its memory: `refer_to` enters one entry per waiting place (`lit_reference`), `define_symbol`
+takes those out and enters the definition (`lit_define`), `RMV` and `END` take entries out
+(`lit_remove`, `lit_end_module`). `ndl_close` has the area built from it (`lit_build`) and
+`dom_write` puts it at 202000H. Nothing is read back from that table to decide what is
+loaded. Why it has to be the real linker's memory byte for byte, and every rule with the
+place it was read: `docs/ndlink/link-information-format.md`.
+
 **Not built** of the design above: the link model of section 2, the `--emit-nrf` converter of
-section 6, the walkthrough page of section 8, the link information area (`BUGS.md` N14), and
-everything for the ND-100 (section 3, last paragraph).
+section 6, the walkthrough page of section 8, and everything for the ND-100 (section 3, last
+paragraph).

@@ -103,12 +103,17 @@ typedef struct {
     long    pos;                    /* instructions written so far: the "stamp" of the
                                        register memory is taken from it (regs.inc) */
     struct regmem *rm;
-    unsigned char slot[TEMP_SLOTS]; /* per temporary word of the frame: 1 while in use
-                                       (2: a word of a descriptor temporary, regs.inc
-                                       desc_take; 3: a word that is never given back -
-                                       hidden_take below) */
-    unsigned char slot_size[TEMP_SLOTS];    /* the bytes of the value the word was made
-                                       for (1, 2, 4); 0: not made yet (temp_take) */
+    unsigned char slot[TEMP_SLOTS]; /* per temporary of the frame, in the order they
+                                       were made: 1 while in use (2: a descriptor
+                                       temporary, regs.inc desc_take; 3: one that is never
+                                       given back - hidden_take below, and the value of a
+                                       fill, regs.inc val_fill) */
+    unsigned char slot_size[TEMP_SLOTS];    /* its bytes: 1, 2, 4 for a value, 8 for the
+                                       string descriptor of a fill, 12 for an array
+                                       descriptor (temp_new) */
+    uint32_t slot_at[TEMP_SLOTS];   /* where it lies: bytes from real_base (temp_new) */
+    uint32_t temp_top;              /* the frame counter: bytes from real_base to the
+                                       first byte behind every temporary made so far */
     uint32_t real_base;             /* where the temporaries of this frame really start:
                                        temp_base is TEMP_VIRTUAL while a body is written */
     int    *hid_slot;               /* per entry of rt->hidden, in list order: the
@@ -138,7 +143,8 @@ typedef struct {
     int     label_base;             /* number of the first Ln of this routine */
     int     own_labels;             /* Mn made so far */
     uint32_t temp_base;             /* where the temporaries of this frame start */
-    int     temps, max_temps;       /* 4-byte temporaries in the frame of the routine */
+    int     temps, max_temps;       /* max_temps: temporaries made so far in the frame
+                                       of the routine (entries of slot[]) */
     int     temp_floor;             /* the first temporary this stretch of code may use:
                                        a local subroutine and the code that calls it run
                                        in the same frame and must not share any */
@@ -516,30 +522,96 @@ static const char *operand(const ir_expr *e, char *buf, size_t cap)
  * temporary of the old code up for good; PLANC-500 G takes the lowest free word - the
  * unit case be_nd500.monitor_call: W MOVE 0B,B.24B:S behind a statement with a
  * descriptor.) */
+/*
+ * A NEW TEMPORARY LIES AT THE FRAME COUNTER, IN ITS TRUE SIZE
+ *
+ * Rule: a new temporary of the frame starts where the frame counter stands, moved up to
+ *   the alignment of its size - 1 for one byte, 2 for two, 4 for everything bigger - and
+ *   the counter then stands behind it. The counter starts where the locals end, to the
+ *   byte. The stack demand of the routine is the counter at the end, moved up to a
+ *   multiple of four.
+ * Why: PLANC-500 G places a new temporary with the routine that places every local
+ *   (0800B6D1 calls 08009570 at 0800B787): the counter 08008E48 is moved up by what
+ *   0800CE90 answers - the size of the type, made 4 when it is more than 2, less the
+ *   counter's remainder by it (0800CEF8-0800CF21) - the place is written into the
+ *   symbol (08009600) and the counter moved on by the size (0800B790). Until round
+ *   seven every temporary was a whole word here, on a multiple of four.
+ * Evidence: tests/oracle/be TS01 - "bbw" (a byte at B.40B, the string descriptor of the
+ *   fill at B.44B, the next byte at B.54B, a word at B.60B, a byte at B.64B; ENTS 70B),
+ *   "hhww" (a halfword at B.30B, a halfword at B.44B and a byte right behind it at
+ *   B.46B, words at B.50B and B.54B; ENTS 60B), "halves" (a halfword part result that
+ *   waits over a call: H1 =: B.44B, behind it the word B.50B); TS02 - "twosel" (two
+ *   selector bytes at B.40B and B.41B, then a word at B.44B), "bytloc" (a selector byte
+ *   at B.45B right behind the BYTE local at B.44B); TS03 "regs" (a byte at B.36B behind
+ *   the two bytes of a local BYTES at B.34B); BE33.
+ * Limit: the order of the entries of slot[] is the order the temporaries were made in,
+ *   which is the order of their places. A local the source declares behind a statement
+ *   that made a temporary would lie behind that temporary in PLANC-500 G; the front end
+ *   places every local first (not measured whether the source can do that at all).
+ * Returns the number of the entry.
+ */
+static int temp_new(emitter *em, int size, int state)
+{
+    uint32_t align = size > 2 ? 4u : (uint32_t)size, at;
+    int i = em->max_temps;
+    if (i >= limit_temp_words || i >= TEMP_SLOTS)
+        limit_hit("more words of temporaries in one routine than the back end has "
+                  "room for");
+    at = (em->real_base + em->temp_top + align - 1u) / align * align - em->real_base;
+    em->slot[i] = (unsigned char)state;
+    em->slot_size[i] = (unsigned char)size;
+    em->slot_at[i] = at;
+    em->temp_top = at + (uint32_t)size;
+    em->max_temps = i + 1;
+    if (em->handler_depth && i + 1 > em->handler_high)
+        em->handler_high = i + 1;
+    return i;
+}
+
+/* The entry of the temporary that is written B.at while the body is made. */
+static int temp_index(emitter *em, int at)
+{
+    int i;
+    for (i = 0; i < em->max_temps; i++)
+        if ((int)em->temp_base + (int)em->slot_at[i] == at)
+            return i;
+    limit_hit("a temporary of the frame is given back that was never made");
+    return 0;
+}
+
 static int push_temps(emitter *em, int n)
 {
     int i, k, top = em->temp_floor;
-    for (i = em->temp_floor; i < TEMP_SLOTS; i++)
+    for (i = em->temp_floor; i < em->max_temps; i++)
         if (em->slot[i] == 1)
             top = i + 1;
+    /* n words that are free and lie one behind the other: entries that were made, or
+     * new ones behind the last entry when the counter stands right behind it */
     for (;; top++) {
-        if (top + n > limit_temp_words)
-            limit_hit("more words of temporaries in one routine than the back end has "
-                      "room for");
-        for (k = 0; k < n && !em->slot[top + k]; k++)
-            ;
-        if (k == n)
+        for (k = 0; k < n; k++) {
+            if (top + k >= em->max_temps) {
+                if (k > 0 && (em->real_base + em->temp_top + 3u) / 4u * 4u - em->real_base !=
+                                 em->slot_at[top + k - 1] + 4u)
+                    k = -1;             /* new words would not follow the free ones */
+                break;                  /* the rest is made new */
+            }
+            if (em->slot[top + k] || em->slot_size[top + k] != 4 ||
+                (k > 0 && em->slot_at[top + k] != em->slot_at[top + k - 1] + 4u)) {
+                k = -1;
+                break;
+            }
+        }
+        if (k >= 0)
             break;
     }
     for (k = 0; k < n; k++) {
+        if (top + k >= em->max_temps)
+            temp_new(em, 4, 1);         /* the old code's temporaries are words */
         em->slot[top + k] = 1;
-        em->slot_size[top + k] = 4;     /* the old code's temporaries are words */
     }
-    if (top + n > em->max_temps)
-        em->max_temps = top + n;
     if (em->handler_depth && top + n > em->handler_high)
         em->handler_high = top + n;
-    return (int)em->temp_base + 4 * top;
+    return (int)em->temp_base + (int)em->slot_at[top];
 }
 
 static int push_temp(emitter *em)
@@ -550,7 +622,7 @@ static int push_temp(emitter *em)
 static void pop_temp(emitter *em)
 {
     int i;
-    for (i = TEMP_SLOTS - 1; i >= em->temp_floor; i--)
+    for (i = em->max_temps - 1; i >= em->temp_floor; i--)
         if (em->slot[i] == 1) {         /* (2: a descriptor temporary, regs.inc desc_take) */
             em->slot[i] = 0;
             return;
@@ -1612,6 +1684,14 @@ static void gen_call(emitter *em, const ir_expr *e)
             in_temp = push_temp(em);
             taken++;
             out(em, "        %s =: b.%d\n", r1(callee->in_size), in_temp);
+        } else if (callee->in_size < 4) {
+            /* A NARROW IN-VALUE IS CUT BY THE CALLER (regs.inc, in_value_load, has the
+             * rule and the probes): the routine called takes the whole of W1. Here the
+             * value was worked out by the old code and stays in W1, so the rest of
+             * the register is cleared by a mask. PLANC-500 G's form for a call the old
+             * code writes (through a routine pointer, of a routine inside a routine)
+             * was not measured; the mask is always right. */
+            out(em, "        w1 and $%ld\n", callee->in_size == 1 ? 0xFFL : 0xFFFFL);
         }
     }
     if (callee->standard) {
@@ -1669,8 +1749,10 @@ static void gen_call(emitter *em, const ir_expr *e)
             snprintf(src, sizeof src, "b.%d", in_temp);
             load(em, callee->in_size, src);
         } else if (is_operand(e->a, callee->in_size)) {
-            if (e->a->kind == IRX_CONST)
-                out(em, "        w1 := $%ld\n", (long)e->a->value);
+            if (e->a->kind == IRX_CONST)    /* cut to the in-value's size: see above */
+                out(em, "        w1 := $%ld\n",
+                    callee->in_size == 1 ? (long)(e->a->value & 0xFF)
+                    : callee->in_size == 2 ? (long)(e->a->value & 0xFFFF) : (long)e->a->value);
             else
                 load(em, callee->in_size, operand(e->a, src, sizeof src));
         }
@@ -1829,6 +1911,8 @@ static void frame_plan(emitter *em, const ir_routine *rt)
     em->hid_slot = NULL;
     em->sub_depth = em->handler_depth = em->handler_high = 0;
     memset(em->slot_size, 0, sizeof em->slot_size);
+    memset(em->slot_at, 0, sizeof em->slot_at);
+    em->temp_top = 0;
     for (h = rt->hidden; h; h = h->next)
         n++;
     if (n) {
@@ -1840,15 +1924,16 @@ static void frame_plan(emitter *em, const ir_routine *rt)
         do {                            /* the word that ends where `top` stands */
             found = 0;
             for (h = rt->hidden, i = 0; h; h = h->next, i++)
-                if (em->hid_slot[i] == -2 && h->offset % 4 == 0 && h->size <= 4 &&
-                    (h->offset + h->size + 3u) / 4u * 4u == (top + 3u) / 4u * 4u) {
+                if (em->hid_slot[i] == -2 && h->size <= 4 && h->offset + h->size == top) {
                     em->hid_slot[i] = -1;
-                    top = h->offset;
+                    top = h->before;    /* what lies below the word ends here (ir.h) */
                     found = 1;
                 }
         } while (found);
     }
-    em->real_base = (top + 3u) / 4u * 4u;
+    /* the frame counter starts here, to the byte: a byte temporary lies right behind a
+     * local that ends on an odd place (temp_new; probe TS02 "bytloc") */
+    em->real_base = top;
 }
 
 /* The words of the list whose first statement is s get their temporary: the lowest free
@@ -1861,16 +1946,16 @@ static void hidden_take(emitter *em, const ir_stmt *s)
     for (h = em->rt->hidden, i = 0; h; h = h->next, i++) {
         if (h->at != s || em->hid_slot[i] != -1)
             continue;
+        /* (the selector byte of a CASE is always a new temporary: TS02 "twosel" has the
+         * two selectors of one routine at B.40B and B.41B; a word takes the lowest free
+         * word. Both are the same rule in PLANC-500 G - the first free one of the same
+         * size - because its selector byte, taken out of the list, is never free.) */
         for (k = em->temp_floor; k < em->max_temps; k++)
             if (!em->slot[k] && em->slot_size[k] == h->size && h->kind != IRH_FOR_LIST)
                 break;
-        if (k >= limit_temp_words)
-            limit_hit("more words of temporaries in one routine than the back end has "
-                      "room for");
+        if (k >= em->max_temps)
+            k = temp_new(em, (int)h->size, 3);
         em->slot[k] = 3;
-        em->slot_size[k] = (unsigned char)h->size;
-        if (k + 1 > em->max_temps)
-            em->max_temps = k + 1;
         em->hid_slot[i] = k;
     }
 }
@@ -1906,8 +1991,7 @@ static void frame_rewrite(emitter *em, const ir_routine *rt, size_t len)
                     if (em->hid_slot[i] < 0)
                         limit_hit("a word of the frame the front end made is used in "
                                   "front of the statement that makes it");
-                    to = em->real_base + 4u * (unsigned long)em->hid_slot[i] +
-                         (n - h->offset);
+                    to = em->real_base + em->slot_at[em->hid_slot[i]] + (n - h->offset);
                     known = 1;
                 }
         if (known) {
@@ -2087,6 +2171,16 @@ static void gen_statement(emitter *em, const ir_stmt *s)
     fence(em);
     gen_statement_old(em, s);
     forget_everything(em);
+    if (s->kind == IRS_OUTPUT_INT || s->kind == IRS_OUTPUT_BOOL || s->kind == IRS_OUTPUT_TEXT) {
+        /* An OUTPUT the old code wrote ends with the CALL of the library, as every
+         * OUTPUT does, and nothing is written behind it: W1 has the stamp GCALL gives
+         * it (call_clobber in regs.inc, 08019D12-08019D41), so the next value goes to
+         * W2. Probe tests/oracle/be BE33 lines 13 and 14: OUTPUT(1,'AL1',c) with c a
+         * BYTES of the frame, then "s(k + 1) =: one" is W2 := k; W2 + 1B;
+         * BY3 := IND(B.24B)(W2) - with every stamp cleared ours took W1 and BY2. A
+         * stamp only picks the register; it cannot change what a program computes. */
+        rm_of(em)->stamp[E_W1] = em->pos;
+    }
     if (s->kind == IRS_SUB_ENTRY && s->e && is_place(s->e)) {
         /* a handler starts with W1 =: B.14B: W1 holds the error value (GENON 08014456).
          * The stamp of W1 is NOT set: GENON writes the store through ASSM (0801444D),
@@ -2301,8 +2395,8 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         em->len = em->cap = 0;
         em->rt = rt;
         em->temps = em->max_temps = em->temp_floor = 0;
-        /* the frame up to real_base is the front end's (CP 2.3); temporaries are words,
-         * written with offsets from TEMP_VIRTUAL up until the body is done */
+        /* the frame up to real_base is the front end's (CP 2.3); a temporary is
+         * written with an offset from TEMP_VIRTUAL up until the body is done */
         frame_plan(em, rt);
         em->temp_base = TEMP_VIRTUAL;
         routine_begin(em, rt);          /* the register memory starts empty (regs.inc) */
@@ -2321,7 +2415,7 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         em->text = head;
         em->len = head_len;
         em->cap = head_cap;
-        demand = em->real_base + 4u * (uint32_t)em->max_temps;
+        demand = (em->real_base + em->temp_top + 3u) / 4u * 4u;   /* temp_new */
 
         if (rt->is_main) {
             out(em, "        .globl planc_start\n");

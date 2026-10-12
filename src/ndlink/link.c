@@ -14,6 +14,7 @@
  */
 #include "link.h"
 #include "aout.h"
+#include "linkinfo.h"
 #include "nrf.h"
 
 #include <stdarg.h>
@@ -47,6 +48,7 @@ struct symbol {
     int      is_data;  /* defined by DDF (1) or by DEF (0); only valid when defined       */
     uint32_t value;
     unsigned waiting;  /* references that wait for the definition                         */
+    int      any_kind; /* 1 if one of them came out of an nd500-as object (REF_ANY)       */
 };
 
 /* For fixup.data_ref: a reference that may be to a program or to a data symbol. */
@@ -79,6 +81,22 @@ struct ndl_linker {
     size_t         nsyms, capsyms;
     struct fixup  *fixups;
     size_t         nfixups, capfixups;
+
+    /*
+     * THE SYMBOL TABLE AS THE REAL LINKER KEEPS IT
+     *
+     * `syms` and `fixups` above are what THIS loader works with: which names are defined,
+     * which places wait. `table` is the same knowledge in the form ND Linker B01 has it in
+     * its memory - one entry per waiting place, one per definition, in blocks that are
+     * used again - and it is there for one purpose: the link information area of the
+     * domain file is written out of it, and its bytes follow from where every entry lies
+     * (linkinfo.h). Every place below that enters, defines or removes a name does the
+     * same to `table`, in the same order; nothing is ever read back from it to decide
+     * what is loaded.
+     */
+    lit_table *table;
+    unsigned   file_segment;   /* the segment the domain file is for the real linker     */
+    uint8_t   *link_info;      /* the area built at close; freed by ndl_destroy          */
 
     int      have_msa;         /* a main start address has been seen                      */
     uint32_t msa;
@@ -406,6 +424,12 @@ static int define_symbol(ndl_linker *l, size_t at, const nrf_group *g, int is_da
     s->defined = 1;
     s->is_data = is_data;
     s->value   = value;
+    /* The real linker's table: the waiting entries of this name go, the definition comes
+     * (linkinfo.c, lit_define). */
+    if (lit_define(l->table, s->name, s->len, is_data, value, l->mod_language,
+                   s->any_kind) != 0)
+        return fail(l, "out of memory");
+    s->any_kind = 0;
 
     for (k = 0; k < l->nfixups && s->waiting > 0; k++) {
         struct fixup *f = &l->fixups[k];
@@ -491,6 +515,15 @@ static int refer_to(ndl_linker *l, size_t at, const uint8_t *name, unsigned len,
         s->waiting++;
         for (b = 0; b < nbytes; b++)
             a->pending[off + b] = 1;
+        /* The real linker's table: one entry for this place (linkinfo.c, lit_reference).
+         * A reference out of an nd500-as object does not say which kind of symbol it
+         * wants; it is entered as a reference to a program symbol (BUGS.md, N18). */
+        if (data_ref == REF_ANY)
+            s->any_kind = 1;
+        if (lit_reference(l->table, s->name, s->len, data_ref == 1,
+                          ((uint32_t)NDL_DEFAULT_SEGMENT << NDL_OFFSET_BITS) | off,
+                          a == &l->data, l->mod_language) != 0)
+            return fail(l, "out of memory");
     }
     return 0;
 }
@@ -715,14 +748,23 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
                        "zero takes (BUGS.md, ndlink N4)");
 
     case NRF_RMV: {
-        /* "The symbol name is removed from the symbol table." (LM 8318) */
-        long i = find_symbol(l, g.sym, g.sl);
+        /* "The symbol name is removed from the symbol table." (LM 8318)
+         *
+         * The group does not say whether it means the program symbol or the data symbol
+         * of that name. Read in the real linker (LINKER-B01 at B0023BE7H) and measured
+         * (docs/ndlink/link-information-format.md, measurement S4): it is the kind of the
+         * area in use - a data symbol is NOT removed by an RMV given while the program
+         * area is in use, and the other way round. */
+        int  kind = current_area(l) == &l->data;
+        long i    = find_symbol(l, g.sym, g.sl);
         if (i >= 0) {
             if (l->syms[i].waiting > 0)
                 return fail_at(l, pos, "RMV of '%s' while references to it are still "
                                "undefined", show_name(g.sym, g.sl));
-            l->syms[i].live = 0;
+            if (!l->syms[i].defined || l->syms[i].is_data == kind)
+                l->syms[i].live = 0;
         }
+        lit_remove(l->table, g.sym, g.sl, kind);
         return GROUP_OK;
     }
 
@@ -939,6 +981,15 @@ static int check_checksum(ndl_linker *l, size_t beg, const nrf_group *end)
     return 0;
 }
 
+/* lit_end_module() took a name out of the real linker's table: it is gone here too. */
+static void local_name_gone(void *ctx, const uint8_t *name, unsigned len, int data_symbol)
+{
+    ndl_linker *l = (ndl_linker *)ctx;
+    long        i = find_symbol(l, name, len);
+    if (i >= 0 && l->syms[i].defined && l->syms[i].is_data == data_symbol)
+        l->syms[i].live = 0;
+}
+
 /*
  * Handle the module whose BEG is at `pos`: load it or leave it.
  *
@@ -1064,6 +1115,10 @@ static int do_module(ndl_linker *l, size_t pos, int forced, enum ndl_load_type t
             return fail_at(l, g.offset, "module names '%s' in a LIB group but does not "
                            "define it", show_name(s->name, s->len));
     }
+
+    /* Names that start with the byte 1EH live for one module only: the real linker takes
+     * every defined one out of its table at END (linkinfo.c, lit_end_module). */
+    lit_end_module(l->table, local_name_gone, l);
 
     /* The source language mask of the domain: one bit per language, bit 31 for code 0
      * down to bit 22 for code 9 (LM 9040-9055). */
@@ -1446,6 +1501,8 @@ int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t le
     l->dp     = round_up_data(l->dp);
     text_base = l->pp;
     data_base = l->dp;
+    /* The language the entries of the symbol table carry (linkinfo.c). */
+    l->mod_language = language;
 
     /* The text goes to the program segment, the data to the data segment, each in one
      * piece: its true length if the object says where it ends, else the size of the
@@ -1534,6 +1591,8 @@ int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t le
         fprintf(l->verbose, "%s: a.out object loaded at program %loB, data %loB\n", name,
                 (unsigned long)NDL_OFFSET_OF(text_base),
                 (unsigned long)NDL_OFFSET_OF(data_base));
+    /* An object is one module: what the real linker does at END (do_module). */
+    lit_end_module(l->table, local_name_gone, l);
     l->language_mask |= (uint32_t)1 << (31u - language);
     l->loaded_modules++;
     return 0;
@@ -1604,7 +1663,26 @@ ndl_linker *ndl_create(FILE *messages, FILE *verbose)
     l->xp = 0;
     l->mode      = MODE_PROGRAM;
     l->free_area = &l->program;
+
+    l->file_segment = NDL_DEFAULT_FILE_SEGMENT;
+    l->table        = lit_create(LIT_DEFAULT_TABLE_SEGMENT);
+    if (l->table == NULL) {
+        free(l);
+        return NULL;
+    }
     return l;
+}
+
+int ndl_set_linker_segments(ndl_linker *l, unsigned table_segment, unsigned file_segment)
+{
+    /* A segment number is five bits (link.h). */
+    if (table_segment > 31u || file_segment > 31u)
+        return fail(l, "a segment number is 0 to 31");
+    if (lit_set_segment(l->table, table_segment) != 0)
+        return fail(l, "the segments of the linker can only be set before anything is "
+                    "loaded");
+    l->file_segment = file_segment;
+    return 0;
 }
 
 void ndl_destroy(ndl_linker *l)
@@ -1617,6 +1695,8 @@ void ndl_destroy(ndl_linker *l)
     free(l->syms);
     free(l->fixups);
     free(l->mod_libs);
+    lit_destroy(l->table);
+    free(l->link_info);
     free(l->program.bytes);
     free(l->program.pending);
     free(l->data.bytes);
@@ -1715,6 +1795,24 @@ int ndl_close(ndl_linker *l, ndl_domain *out)
     if (segment_size(l, &l->data, l->dp, NDL_TRAP_AREA_BYTES, &out->data_size) != 0)
         return -1;
     l->dp += NDL_TRAP_AREA_BYTES;
+
+    /* The link information: the real linker's table written out the way the real linker
+     * writes it (linkinfo.c, lit_build). Its entries point at each other with addresses
+     * in the real linker's address space, where the domain file is a segment. */
+    {
+        int r = lit_build(l->table,
+                          ((uint32_t)l->file_segment << NDL_OFFSET_BITS) | NDL_LINK_AREA_AT,
+                          NDL_LINK_AREA_SPACE, &l->link_info, &out->link_info_bytes,
+                          &out->link_info_size);
+        if (r == -2)
+            return fail(l, "the symbols do not fit in the %lu bytes the link information "
+                        "has in the domain file (the real linker stops with error 457H; "
+                        "SET-AREA-SIZE is not in ndlink)",
+                        (unsigned long)NDL_LINK_AREA_SPACE);
+        if (r != 0)
+            return fail(l, "out of memory");
+        out->link_info = l->link_info;
+    }
 
     out->program = l->program.bytes;
     out->data    = l->data.bytes;

@@ -1,0 +1,56 @@
+MODULE ts04
+% A call inside the value of a parameter: PLANC-500 G fills the parameters
+% in front of it, moves FREES up over them, calls, and moves FREES back
+% (BE01 line 46). By how much, around what, and with which registers.
+INTEGER ARRAY : stack(0:400)
+BYTES : buf(0:9) := 'abcdefghij'
+INTEGER ARRAY : ia(1:5) := (65,66,67,68,69)
+INTEGER : n := 3, g
+BYTE : by := 2
+ROUTINE VOID,INTEGER (INTEGER) : f(x)
+  x + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER,INTEGER) : s2(p,q)
+  p - q RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER,INTEGER,INTEGER) : s3(p,q,r)
+  p * 100 + q * 10 + r RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (BYTE,INTEGER) : bq(b,q)
+  b * 10 + q RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (BYTES,INTEGER) : tq(t,q)
+  t(q) RETURN
+ENDROUTINE
+ROUTINE INTEGER,INTEGER (INTEGER) : inv(p)
+  @ * 10 + p RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+s2(1, f(2) + 1) =: g
+OUTPUT(1,'I5',g)
+s2(1, n + f(2)) =: g
+OUTPUT(1,'I5',g)
+s2(1, f(2) + f(3)) =: g
+OUTPUT(1,'I5',g)
+s3(1, f(2), f(3)) =: g
+OUTPUT(1,'I5',g)
+s3(f(1), n, f(3)) =: g
+OUTPUT(1,'I5',g)
+s2(1, s2(2, f(3))) =: g
+OUTPUT(1,'I5',g)
+bq(by, f(2)) =: g
+OUTPUT(1,'I5',g)
+tq(buf, f(2)) =: g
+OUTPUT(1,'I5',g)
+f(1) inv(f(2)) =: g
+OUTPUT(1,'I5',g)
+n inv(f(2)) =: g
+OUTPUT(1,'I5',g)
+s2(1, ia(f(2))) =: g
+OUTPUT(1,'I5',g)
+s2(ia(n), f(2)) =: g
+OUTPUT(1,'I5',g)
+OUTPUT(f(0),'I5',f(1))
+ENDROUTINE
+ENDMODULE

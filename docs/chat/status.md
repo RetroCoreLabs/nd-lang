@@ -10,8 +10,9 @@ day; section 8 has the second run).
   and link the client (3 sources, 5 libraries) and the server (2 sources, 3 libraries) with no
   undefined name.
 - **The linker is right for both.** `ndlink` fed the REAL compiler's objects writes the real
-  ND Linker's domain byte for byte, but for the link information area (`BUGS.md` N14).
-  No linker fault was found, so none was fixed.
+  ND Linker's domain file, every byte and the same length - since 2026-10-12 the link
+  information area too (`docs/ndlink/link-information-format.md`; the test `ndlink_chat`
+  compares the whole file with `tests/ndlink/chat/NAME.real-domain`).
 - **On real SINTRAN both of ours run.** On SINTRAN III VSX/500 L with XMSG M00 (emulated
   ND-100 and ND-5000, real system software) our server opens its room and our client joins
   it, says lines, lists who is there, changes its name, sets a topic and leaves. The screen
@@ -183,9 +184,12 @@ in the same order, whether the objects are ours or the real compiler's.
 | server, bytes that differ from the real file | - | the same two header bytes and the link information area; **nothing else** | see the header table |
 
 So for these two programs, with five and three real libraries, `ndlink` writes what ND
-Linker B01 writes: header, program segment, data segment and trap area. What is missing is
-the link information (`BUGS.md` N14), which real SINTRAN does not need to place and run a
-domain (`docs/ndlink/link-information-on-real-sintran.md`, and section 5 here).
+Linker B01 writes: header, program segment, data segment and trap area. The table above is
+of `50a36bb`; **since 2026-10-12 the link information is written too and no byte differs**:
+with the real objects both files are the real linker's, all 6 356 084 and 6 318 748 bytes
+(link information 209EH and 0A96H bytes; `docs/ndlink/link-information-format.md`). With
+OUR objects the size of the link information agrees as well; its bytes are not compared
+(`BUGS.md` N18).
 
 Header fields, real against ours (our objects, `50a36bb`):
 
@@ -436,8 +440,9 @@ Notes to the table:
 For the client and for the server:
 
 - **A, the linker alone:** `ndlink` with the real compiler's objects and the real libraries
-  must write the real linker's header (the first 4096 bytes), byte for byte, but for the
-  fields named in `tests/ndlink/chat/OPEN` - today the link information size, N14.
+  must write the real linker's WHOLE domain file, byte for byte and to the same length
+  (`tests/ndlink/chat/NAME.real-domain`, the real file packed). `tests/ndlink/chat/OPEN`
+  names no header field any more.
 - **B, our whole chain:** `plancc` compiles every source, `nd500-as -L` assembles, `ndlink`
   links with no undefined name, and the header must agree in the same way. Two fields are
   printed and not judged in B: program segment size and start address follow the length of
@@ -539,7 +544,9 @@ look further, not to repair something known.
 **For the same bytes as the real chain (the requirement, not needed to run):**
 
 11. The code of `CHAT` and `CHATSV` (`tests/bytes/OPEN`). *Owner: ND-500 back end.*
-12. The link information area (`BUGS.md` N14). *Owner: `ndlink`.*
+12. The link information of a domain made from OUR objects is not compared byte for byte
+    (`BUGS.md` N18; with the real objects it is the real linker's). *Owner: `ndlink` and the
+    ND-500 back end.*
 
 ---
 

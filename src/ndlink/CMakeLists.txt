@@ -7,6 +7,7 @@ add_library(ndlinklib STATIC
   nrf.c
   aout.c
   link.c
+  linkinfo.c
   dom.c
 )
 target_include_directories(ndlinklib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -21,21 +22,26 @@ add_executable(ndlink_unit_tests
   tests/test_link.c
   tests/test_aout.c
   tests/test_dom.c
+  tests/test_linkinfo.c
   tests/test_oracle.c
 )
 target_link_libraries(ndlink_unit_tests PRIVATE ndlinklib)
 # Where the checked-in test files are. Passed in by the build so that no path is written
 # into a source file.
 target_compile_definitions(ndlink_unit_tests PRIVATE
-  NDLINK_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/tests/ndlink")
+  NDLINK_TEST_DATA_DIR="${CMAKE_SOURCE_DIR}/tests/ndlink"
+  NDLINK_REAL_OBJECT_DIR="${CMAKE_SOURCE_DIR}/tests/bytes/golden")
 
 # Part 1: everything that needs only files in this repository.
 add_test(NAME ndlink_unit COMMAND ndlink_unit_tests)
 
-# Part 2: links against the real PLANC library, which is not in this repository.
-# Set NDLINK_PLANC_LIB to the path of PLANC-LIB.NRF before running ctest. Without it the
-# program prints why it did nothing and exits with 77, which ctest shows as "Skipped" -
-# not as passed.
+# Part 2: links the real compiler's objects against the real PLANC library, which is not in
+# this repository, and compares each WHOLE domain file with the one the real ND Linker
+# wrote (tests/ndlink/TRAP2.DOM, LEX46.DOM, and the 205 packed domains of
+# tests/ndlink/whole). Set NDLINK_PLANC_LIB to the path of PLANC-LIB.NRF before running
+# ctest, and NDLINK_MON_LIB to MON-CALL-LIB-A00.NRF for the probes with MONITOR_CALL.
+# Without the first the program prints why it did nothing, without the second which probes
+# it left out; both times it exits with 77, which ctest shows as "Skipped" - not as passed.
 add_test(NAME ndlink_oracle COMMAND ndlink_unit_tests --oracle)
 set_tests_properties(ndlink_oracle PROPERTIES SKIP_RETURN_CODE 77)
 

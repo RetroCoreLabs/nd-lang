@@ -12,8 +12,8 @@ when built by PLANC-500 G and the ND Linker (the one red probe is `BUGS.md` C1 a
 decision); 222 probes give the real compiler's messages word for word and 21 are named in
 `tests/oracle/TEXT-OPEN`; 18 of the 19 corpus programs compile and assemble and the 19th gets
 the same error the real compiler gives it. Open defects: `BUGS.md`. Not done (each fails
-loudly): everything with REAL (no trustworthy oracle, B3), `$DATE`, the link information area
-of a domain (N14), and making the same bytes as the real compiler (it remembers register
+loudly): everything with REAL (no trustworthy oracle, B3), `$DATE`, and making the same
+bytes as the real compiler (it remembers register
 contents across statements; ours always loads).
 
 The run-and-compare test needs four variables or it says NOT RUN: `NDLINK_PLANC_LIB`,
@@ -393,8 +393,8 @@ Measured on 2026-10-12 (sources copied to a scratch folder, nothing kept in this
   library and PLANC-LIB, from our objects and from the real compiler's;
 - the client links too, with `INTERF.NRF` and `COBOL-85-LIB.NRF` (the VTM modules) added: no
   undefined name, from our objects and from the real compiler's, with `ndlink` and with the
-  real ND Linker; `ndlink` fed the real objects writes the real linker's file but for the link
-  information (N14). The test `ndlink_chat` holds this;
+  real ND Linker; `ndlink` fed the real objects writes the real linker's file, every byte,
+  link information included. The test `ndlink_chat` holds this;
 - our code is 27 to 31 per cent bigger than the real compiler's; our data area for the server
   is 640 bytes bigger, which is not explained yet;
 - under the standalone nd500x client and server, real and ours, stop at their first monitor
@@ -419,8 +419,11 @@ fault" with an owner for each item).
 Every difference is analysed, root-caused, fixed and validated, and the comparison is in the
 unit tests (`bytes_nd500`, and its ND-100 twin), with a named list of what does not match yet.
 
-`ndlink` fed the REAL compiler's object gives the real file except the link information area
-(N14). With OUR compiler's object, `bytes_nd500` (2026-10-12, after round six): 153 of 205
+`ndlink` fed the REAL compiler's object gives the real file, every byte: 205 probes and the
+two chat programs are held by `ndlink_oracle` and `ndlink_chat` (the link information is
+written the real linker's way since 2026-10-12, `docs/ndlink/link-information-format.md`;
+what is left of N14, and N18 for our own objects, is in `BUGS.md`). With OUR compiler's
+object, `bytes_nd500` (2026-10-12, after round six): 153 of 205
 probes have the real program and data bytes, start address and exported names; 52 are named
 in `tests/bytes/OPEN`, each with the cause of its first difference as it is today. The two
 chat programs: both data areas have the real order and length; the client's program is

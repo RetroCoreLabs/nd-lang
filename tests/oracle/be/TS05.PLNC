@@ -1,0 +1,39 @@
+MODULE ts05
+% A narrow in-value at the caller (NW01 has the forms with the value in
+% another register): the value already in W1, a constant, and a BYTE
+% data-element that W1 "holds" after a store of a wider one.
+INTEGER ARRAY : stack(0:300)
+TYPE ub = INTEGER RANGE (0:255)
+INTEGER : w, big := 300
+ROUTINE ub,INTEGER : same
+  @ RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I8',v)
+ENDROUTINE
+% a wide data-element, the first value of the routine: GIREG gives W1
+ROUTINE VOID,INTEGER (INTEGER) : first(m)
+  m same RETURN
+ENDROUTINE
+% a wide part result worked out in W1
+ROUTINE VOID,INTEGER (INTEGER) : oper(m)
+  (m + 1) same RETURN
+ENDROUTINE
+% constants
+ROUTINE VOID,INTEGER (INTEGER) : konst(m)
+  7 same + 300 same RETURN
+ENDROUTINE
+% a word stored into a BYTE, and that BYTE as the in-value: W1 holds the word
+ROUTINE VOID,INTEGER (INTEGER) : held(m)
+  BYTE : b
+  m =: b
+  b same RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+p(first(300))
+p(oper(300))
+p(konst(1))
+p(held(300))
+ENDROUTINE
+ENDMODULE

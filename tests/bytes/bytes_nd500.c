@@ -55,9 +55,11 @@
  * WHY THIS IS ALSO THE COMPARISON OF THE FINAL DOMAIN FILE
  *
  *   A domain is header + program segment + data segment + link information. ndlink fed
- *   with the REAL compiler's object writes the real domain byte for byte except the link
- *   information (BUGS.md N14; src/ndlink/tests, the oracle cases). The loader used here is
- *   that same code. So with the same library files after it:
+ *   with the REAL compiler's object writes the real domain file byte for byte, the link
+ *   information too: the test ndlink_oracle (src/ndlink/tests/test_oracle.c) links every
+ *   real object of tests/bytes/golden that has a real domain and compares the WHOLE file
+ *   with the real one, kept packed in tests/ndlink/whole (205 probes). The loader used
+ *   here is that same code. So with the same library files after it:
  *     program segment   our bytes are the real ones exactly when the program areas match
  *                       here (the library modules follow at the same address, because
  *                       the lengths match, and the fields point at the same things);
@@ -65,9 +67,13 @@
  *     header            holds the two sizes, the start address and the trap area address,
  *                       all of which follow from the lengths and the start address
  *                       compared here;
- *     link information  not written by ndlink for any object (N14) - open for both.
- *   A probe that matches here therefore gives the real domain in all regions but the
- *   link information; real domains are 6 MB each and are not kept as golden files.
+ *     link information  the real linker's for the real object (ndlink_oracle). For OUR
+ *                       object the names, values and the size of the list follow from
+ *                       the exported names compared here; one bit field per entry and the
+ *                       bytes behind the list follow from the ORDER of references and
+ *                       definitions in the object, which is not compared (BUGS.md N18).
+ *   A probe that matches here therefore gives the real domain in all regions but, as far
+ *   as N18 goes, the link information.
  *
  * THE TWO LISTS
  *
@@ -80,7 +86,10 @@
  *                       that has no entry there, FAILS (cause_is_written_up below).
  *
  *   There is no count of differences that is allowed. A probe matches completely or it
- *   is open.
+ *   is open. A probe that is open because of a WRITTEN difference - one that is kept on
+ *   purpose - states the exact places in its line ("[places: ...]") and is then held to
+ *   them, byte for byte: see "the exact places of a written difference" below. It is
+ *   printed as "written" and counted with the open ones, never as passed.
  *
  * WHAT IT NEEDS
  *
@@ -719,15 +728,402 @@ static void report(const char *name, const char *work, char area, const verdict 
 }
 
 /* ------------------------------------------------------------------------------------ */
+/* A written difference holds at exact places                                            */
+/* ------------------------------------------------------------------------------------ */
+
+/*
+ * THE EXACT PLACES OF A WRITTEN DIFFERENCE
+ *
+ * Rule: the line of a probe in tests/bytes/OPEN may end with a list of the places where
+ *   our object is ALLOWED to differ from the real one:
+ *
+ *       [places: P2146B -/E5CE00FF C8; P37040B 44/48 C8; D15340B 0000/0004 C8]
+ *
+ *   One entry per place, separated by ';': the area (P program, D data) and the offset
+ *   IN THE REAL OBJECT, octal with a closing B; the real bytes there and our bytes in
+ *   their stead, in hexadecimal, '-' for none; the BUGS.md entry that is the cause. "At
+ *   P2146B -/E5CE00FF" reads: in front of the real byte at 2146B ours has four bytes the
+ *   real object has not.
+ *   A line with such a list is checked to the byte. The two areas are laid over each
+ *   other with the stated places taken out, and then
+ *     - every stated place must be there exactly as stated: the real object has the
+ *       real bytes at that offset, ours has our bytes at the place that corresponds;
+ *     - every other byte must be equal, and every address field must point at the same
+ *       thing - a place in the program or data area counted through the stated places
+ *       (a real target t is our t plus the bytes ours has more in front of t);
+ *     - the start address and the names the file defines are compared the same way.
+ *   Anything else - one byte that differs and is not stated, a stated place that is no
+ *   longer there, a place in the middle of an address field - FAILS the test.
+ * Why: a probe that is open because of a difference the owner has decided to keep (the
+ *   real compiler's program can go wrong there and ours follows the manual: BUGS.md C8,
+ *   C9, C12, A2) was "open" as a whole: anything else that went wrong in it was hidden
+ *   behind the one written difference. The chat client has five such instructions in
+ *   17 399 bytes; without this it could differ anywhere and still be only "open".
+ * What a place is: a jump over a stated place has another distance, and that byte is a
+ *   place too and must be stated with its own bytes - it follows from the cause, and
+ *   stating it is what makes the comparison exact. An address field is never stated for
+ *   that reason: its target is counted through the places.
+ *   An address field that points somewhere else on purpose - a word of a CASE table
+ *   that goes to an instruction only ours has (probe be/CS08: our RET) - is stated by
+ *   what it points at: "D2340B >P110B/>P110B C12" reads: the field at data 2340B points
+ *   at program 110B of the real object, and ours points at program 110B OF OURS.
+ * Limit: inside a stated place the bytes are compared as they are loaded at the
+ *   addresses this test loads at; whether they are address fields there is not
+ *   compared. A target that lies INSIDE the real bytes of a place (not at their start)
+ *   cannot be counted through and fails. There is no count that is allowed: a line
+ *   without a list is open as before, a line with a list holds exactly or fails.
+ */
+typedef struct {
+    char     area;                  /* 'P' or 'D' */
+    uint32_t offset;                /* in the real area */
+    uint8_t  real[40], ours[40];
+    unsigned nreal, nours;
+    int      is_field;              /* the place is an address field, stated by what it
+                                       points at: >P110B/>P110B */
+    char     rarea, oarea;          /* is_field: the area each side points into */
+    uint32_t rtarget, otarget;      /* is_field: the offset there - the real side in the
+                                       real object, our side IN OURS */
+    char     bugs[16];              /* "C8" */
+} place;
+
+#define MAX_PLACES 400
+
+static int hex_bytes(const char **pp, uint8_t *out, unsigned cap, unsigned *n)
+{
+    const char *p = *pp;
+    *n = 0;
+    if (*p == '-') {
+        *pp = p + 1;
+        return 1;
+    }
+    for (;;) {
+        int hi, lo, c = (unsigned char)p[0], d = (unsigned char)p[1];
+        hi = c >= '0' && c <= '9' ? c - '0' : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+        lo = d >= '0' && d <= '9' ? d - '0' : d >= 'A' && d <= 'F' ? d - 'A' + 10 : -1;
+        if (hi < 0)
+            break;
+        if (lo < 0 || *n >= cap)
+            return 0;
+        out[(*n)++] = (uint8_t)(hi * 16 + lo);
+        p += 2;
+    }
+    *pp = p;
+    return *n > 0;
+}
+
+/* Reads the list of places of one open line. Returns the number of places (0: the line
+ * has no list), or -1 with the reason in `why`. */
+static int parse_places(const char *cause, place *pl, int cap, char *why, size_t wcap)
+{
+    static const char mark[] = "[places:";
+    const char *p = strstr(cause, mark);
+    int n = 0;
+
+    if (p == NULL)
+        return 0;
+    p += sizeof mark - 1;
+    for (;;) {
+        place *x;
+        char  *end;
+        unsigned k = 0;
+        while (*p == ' ')
+            p++;
+        if (*p == ']')
+            break;
+        if (n >= cap) {
+            snprintf(why, wcap, "more places than the test has room for (%d)", cap);
+            return -1;
+        }
+        x = &pl[n];
+        memset(x, 0, sizeof *x);
+        if (*p != 'P' && *p != 'D') {
+            snprintf(why, wcap, "place %d does not start with P or D", n + 1);
+            return -1;
+        }
+        x->area   = *p++;
+        x->offset = (uint32_t)strtoul(p, &end, 8);
+        if (end == p || *end != 'B' || end[1] != ' ') {
+            snprintf(why, wcap, "place %d: the offset must be octal with a closing B", n + 1);
+            return -1;
+        }
+        p = end + 2;
+        if (*p == '>') {
+            /* an address field: >P110B/>P110B - what the real field points at (an offset
+             * of the real object) and what ours points at (an offset of OURS) */
+            char *e2;
+            x->is_field = 1;
+            x->rarea    = p[1];
+            x->rtarget  = (uint32_t)strtoul(p + 2, &end, 8);
+            if ((x->rarea != 'P' && x->rarea != 'D') || end == p + 2 || end[0] != 'B' ||
+                end[1] != '/' || end[2] != '>' || (end[3] != 'P' && end[3] != 'D')) {
+                snprintf(why, wcap, "place %d (%c%loB): an address field is stated as "
+                         ">P110B/>P110B", n + 1, x->area, (unsigned long)x->offset);
+                return -1;
+            }
+            x->oarea   = end[3];
+            x->otarget = (uint32_t)strtoul(end + 4, &e2, 8);
+            if (e2 == end + 4 || e2[0] != 'B' || e2[1] != ' ') {
+                snprintf(why, wcap, "place %d (%c%loB): an address field is stated as "
+                         ">P110B/>P110B", n + 1, x->area, (unsigned long)x->offset);
+                return -1;
+            }
+            x->nreal = x->nours = 4;
+            p = e2 + 1;
+        } else
+        if (!hex_bytes(&p, x->real, sizeof x->real, &x->nreal) || *p != '/' ||
+            (p++, !hex_bytes(&p, x->ours, sizeof x->ours, &x->nours)) || *p != ' ' ||
+            (x->nreal == 0 && x->nours == 0)) {
+            snprintf(why, wcap, "place %d (%c%loB): the bytes must be REAL/OURS in "
+                     "hexadecimal capitals, '-' for none", n + 1, x->area,
+                     (unsigned long)x->offset);
+            return -1;
+        }
+        p++;
+        while (((*p >= 'A' && *p <= 'Z' && k == 0) || (*p >= '0' && *p <= '9' && k > 0)) &&
+               k + 1 < sizeof x->bugs)
+            x->bugs[k++] = *p++;
+        if (k < 2 || (*p != ';' && *p != ']' && *p != ' ')) {
+            snprintf(why, wcap, "place %d (%c%loB) names no BUGS.md entry", n + 1, x->area,
+                     (unsigned long)x->offset);
+            return -1;
+        }
+        for (k = (unsigned)n; k-- > 0;)     /* the place of the same area in front of it */
+            if (pl[k].area == x->area)
+                break;
+        if (k < (unsigned)n && (pl[k].offset + pl[k].nreal > x->offset ||
+                                (pl[k].offset == x->offset && pl[k].nreal == 0))) {
+            snprintf(why, wcap, "place %d (%c%loB) is not behind the place in front of it",
+                     n + 1, x->area, (unsigned long)x->offset);
+            return -1;
+        }
+        n++;
+        while (*p == ' ')
+            p++;
+        if (*p == ';')
+            p++;
+        else if (*p != ']') {
+            snprintf(why, wcap, "the list of places has no closing ]");
+            return -1;
+        }
+    }
+    if (n == 0) {
+        snprintf(why, wcap, "the list of places is empty");
+        return -1;
+    }
+    return n;
+}
+
+/* Where the real offset `t` of `area` lies in our area, counted through the places.
+ * Returns 0 when t lies inside the real bytes of a place (not at their start). */
+static int through_places(const place *pl, int n, char area, uint32_t t, uint32_t *ours)
+{
+    long delta = 0;
+    int  i;
+    for (i = 0; i < n; i++) {
+        const place *x = &pl[i];
+        if (x->area != area)
+            continue;
+        if (x->nreal == 0 ? x->offset <= t : x->offset + x->nreal <= t)
+            delta += (long)x->nours - (long)x->nreal;
+        else if (x->offset < t)
+            return 0;
+    }
+    *ours = (uint32_t)((long)t + delta);
+    return 1;
+}
+
+/* One area compared through the places. Every difference that is not a stated place is
+ * printed (the first 40); returns their number, and counts the places that were found
+ * as stated in *held. */
+static int compare_area_places(const char *name, const side *real, const side *ours, char area,
+                               const place *pl, int n, int *held)
+{
+    const uint8_t *rb = area == 'P' ? real->prog : real->data;
+    const uint8_t *ob = area == 'P' ? ours->prog : ours->data;
+    uint32_t       rl = area == 'P' ? real->prog_len : real->data_len;
+    uint32_t       ol = area == 'P' ? ours->prog_len : ours->data_len;
+    uint32_t       ri = 0, oi = 0;
+    int            k = 0, bad = 0;
+
+#define UNSTATED(...)                                                                    \
+    do {                                                                                 \
+        if (bad++ < 40) {                                                                \
+            printf("    %s, %s area: ", name, area == 'P' ? "program" : "data");         \
+            printf(__VA_ARGS__);                                                         \
+            printf("\n");                                                                \
+        }                                                                                \
+    } while (0)
+
+    while (k < n && pl[k].area != area)
+        k++;
+    for (;;) {
+        const field *rf, *of;
+        if (k < n && pl[k].offset == ri) {
+            const place *x = &pl[k];
+            if (x->is_field) {
+                const field *a = field_at(real, area, ri), *b = field_at(ours, area, oi);
+                if (!a || !b || a->nbytes != 4 || b->nbytes != 4 || a->target != x->rarea ||
+                    a->value != x->rtarget || b->target != x->oarea || b->value != x->otarget)
+                    UNSTATED("the place %c%loB is stated as an address field of %c%loB "
+                             "against %c%loB of ours, and the two objects do not have "
+                             "that there", area, (unsigned long)x->offset, x->rarea,
+                             (unsigned long)x->rtarget, x->oarea, (unsigned long)x->otarget);
+                else
+                    (*held)++;
+            } else
+            if (ri + x->nreal > rl || memcmp(rb + ri, x->real, x->nreal) != 0)
+                UNSTATED("the place %c%loB is stated with real bytes the real object does "
+                         "not have there", area, (unsigned long)x->offset);
+            else if (oi + x->nours > ol || memcmp(ob + oi, x->ours, x->nours) != 0)
+                UNSTATED("the place %c%loB is stated with bytes of ours that ours does not "
+                         "have there (our offset %loB)", area, (unsigned long)x->offset,
+                         (unsigned long)oi);
+            else
+                (*held)++;
+            ri += x->nreal;
+            oi += x->nours;
+            for (k++; k < n && pl[k].area != area; k++)
+                ;
+            continue;
+        }
+        if (ri >= rl || oi >= ol)
+            break;
+        if (k < n && pl[k].offset < ri) {
+            UNSTATED("the place %c%loB lies inside an address field or behind the end",
+                     area, (unsigned long)pl[k].offset);
+            for (k++; k < n && pl[k].area != area; k++)
+                ;
+            continue;
+        }
+        rf = field_at(real, area, ri);
+        of = field_at(ours, area, oi);
+        if (rf || of) {
+            char     a[300], b[300];
+            uint32_t want = 0;
+            int      same = rf && of && rf->nbytes == of->nbytes && rf->target == of->target &&
+                            strcmp(rf->name, of->name) == 0;
+            if (same && rf->target == 'S')
+                same = rf->value == of->value;
+            else if (same)
+                same = through_places(pl, n, rf->target, rf->value, &want) && want == of->value;
+            if (!same) {
+                describe(rf, a, sizeof a);
+                describe(of, b, sizeof b);
+                UNSTATED("%c%loB (ours %loB) real: %s; ours: %s - not what the stated places "
+                         "give", area, (unsigned long)ri, (unsigned long)oi, a, b);
+            }
+            ri += rf ? rf->nbytes : of->nbytes;
+            oi += of ? of->nbytes : rf->nbytes;
+            continue;
+        }
+        if (rb[ri] != ob[oi])
+            UNSTATED("%c%loB %02X/%02X (ours at %loB) is not a stated place", area,
+                     (unsigned long)ri, rb[ri], ob[oi], (unsigned long)oi);
+        ri++;
+        oi++;
+    }
+    for (; k < n; k++)
+        if (pl[k].area == area)
+            UNSTATED("the place %c%loB was not reached: it lies behind the end of the area",
+                     area, (unsigned long)pl[k].offset);
+    if (ri != rl || oi != ol)
+        UNSTATED("the lengths do not follow from the stated places: real %lu bytes, ours "
+                 "%lu, and the places account for %lu of the real and %lu of ours",
+                 (unsigned long)rl, (unsigned long)ol, (unsigned long)ri, (unsigned long)oi);
+#undef UNSTATED
+    return bad;
+}
+
+/* The start address and the names, counted through the places. Returns the number of
+ * differences (each printed). */
+static int compare_names_places(const char *name, const side *real, const side *ours,
+                                const place *pl, int n)
+{
+    size_t   i, k;
+    uint32_t want;
+    int      bad = 0;
+
+    if (real->has_start != ours->has_start ||
+        (real->has_start && (!through_places(pl, n, 'P', real->start, &want) ||
+                             want != ours->start))) {
+        printf("    %s: the main start address is not what the stated places give\n", name);
+        bad++;
+    }
+    for (i = 0; i < real->nglobals; i++) {
+        const global *g = &real->globals[i];
+        for (k = 0; k < ours->nglobals; k++)
+            if (strcmp(ours->globals[k].name, g->name) == 0)
+                break;
+        if (k == ours->nglobals || ours->globals[k].area != g->area ||
+            !through_places(pl, n, g->area, g->offset, &want) ||
+            want != ours->globals[k].offset) {
+            printf("    %s: the name %s is not defined where the stated places give\n", name,
+                   g->name);
+            bad++;
+        }
+    }
+    if (real->nglobals != ours->nglobals) {
+        printf("    %s: the two objects do not define the same number of names\n", name);
+        bad++;
+    }
+    return bad;
+}
+
+/* The rule above tried on made-up places, so that a change that makes the check accept
+ * everything is seen. Returns 0 when it behaves. */
+static int places_self_check(void)
+{
+    place    pl[8];
+    char     why[200];
+    uint32_t t = 0;
+    int      n = parse_places("x (BUGS.md C8) [places: P10B -/E5CE00FF C8; P20B 44/48 C8; "
+                              "D4B 0102/- A2]", pl, 8, why, sizeof why);
+
+    if (n != 3 || pl[0].area != 'P' || pl[0].offset != 8 || pl[0].nreal != 0 ||
+        pl[0].nours != 4 || pl[0].ours[3] != 0xFF || strcmp(pl[0].bugs, "C8") != 0 ||
+        pl[1].offset != 16 || pl[1].real[0] != 0x44 || pl[1].ours[0] != 0x48 ||
+        pl[2].area != 'D' || pl[2].nreal != 2 || pl[2].nours != 0 || strcmp(pl[2].bugs, "A2") != 0)
+        return 1;
+    /* in front of the insert, at it, behind it; at and behind a replaced byte; data */
+    if (!through_places(pl, n, 'P', 7, &t) || t != 7 ||
+        !through_places(pl, n, 'P', 8, &t) || t != 12 ||
+        !through_places(pl, n, 'P', 16, &t) || t != 20 ||
+        !through_places(pl, n, 'P', 17, &t) || t != 21 ||
+        !through_places(pl, n, 'D', 4, &t) || t != 4 ||
+        through_places(pl, n, 'D', 5, &t) ||
+        !through_places(pl, n, 'D', 6, &t) || t != 4)
+        return 1;
+    /* an address field stated by what it points at */
+    if (parse_places("[places: D2340B >P110B/>P111B C12]", pl, 8, why, sizeof why) != 1 ||
+        !pl[0].is_field || pl[0].rarea != 'P' || pl[0].rtarget != 72 || pl[0].otarget != 73 ||
+        parse_places("[places: D2340B >P110B/P111B C12]", pl, 8, why, sizeof why) != -1)
+        return 1;
+    if (parse_places("no list", pl, 8, why, sizeof why) != 0 ||
+        parse_places("[places: ]", pl, 8, why, sizeof why) != -1 ||
+        parse_places("[places: P10B 44/48]", pl, 8, why, sizeof why) != -1 ||
+        parse_places("[places: P10B -/- C8]", pl, 8, why, sizeof why) != -1 ||
+        parse_places("[places: P19B 44/48 C8]", pl, 8, why, sizeof why) != -1 ||
+        parse_places("[places: P20B 44/48 C8; P10B 44/48 C8]", pl, 8, why, sizeof why) != -1 ||
+        parse_places("[places: P10B 44/48 C8", pl, 8, why, sizeof why) != -1)
+        return 1;
+    return 0;
+}
+
+/* ------------------------------------------------------------------------------------ */
 /* The lists and the probes                                                              */
 /* ------------------------------------------------------------------------------------ */
 
-enum { MATCHES = 1, DIFFERS = 0, BROKEN = -1 };
+enum { MATCHES = 1, DIFFERS = 0, BROKEN = -1,
+       AS_STATED = 2,           /* differs at the stated places and nowhere else */
+       NOT_AS_STATED = -2 };    /* has a list of places and does not hold to it */
 
 
 /* One probe. `detail` 1: print the full report of what differs. *first gets one line that
- * says where the first difference is. */
-static int one_probe(const char *probe, int detail, char *first, size_t cap)
+ * says where the first difference is. `pl`, `npl`: the places its line in OPEN states
+ * (npl 0: none) - then the answer is AS_STATED or NOT_AS_STATED, and what is not as
+ * stated is always printed. */
+static int one_probe(const char *probe, int detail, char *first, size_t cap, const place *pl,
+                     int npl)
 {
     const char *name = strrchr(probe, '/');
     char        src[1024], dir[1024], work[1024], golden[1024], list[1024], obj[1100], log[1100];
@@ -786,6 +1182,23 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap)
         return BROKEN;
     }
     read_listing(&L, list);
+
+    if (npl > 0) {
+        int held = 0, bad;
+        bad = compare_area_places(name, &real, &ours, 'D', pl, npl, &held);
+        bad += compare_area_places(name, &real, &ours, 'P', pl, npl, &held);
+        bad += compare_names_places(name, &real, &ours, pl, npl);
+        snprintf(first, cap, "%d of %d stated places are as stated; %d other difference%s",
+                 held, npl, bad, bad == 1 ? "" : "s");
+        if (detail) {       /* the two instruction lists, for whoever reads the places */
+            show_instructions("real", work, "real", real.prog, real.prog_len, 0);
+            show_instructions("ours", work, "ours", ours.prog, ours.prog_len, 0);
+        }
+        free_listing(&L);
+        free_side(&real);
+        free_side(&ours);
+        return bad == 0 && held == npl ? AS_STATED : NOT_AS_STATED;
+    }
 
     compare_area(&real, &ours, 'D', &vd);
     compare_area(&real, &ours, 'P', &vp);
@@ -944,7 +1357,8 @@ static char *read_bugs_file(void)
 static int run_list(const char *file, int is_open, const char *bugs, int *matched, int *open,
                     int *failed)
 {
-    char        path[1024], line[1024], first[900];
+    char        path[1024], line[16384], first[900];     /* a line with places is long */
+    static place places[MAX_PLACES];
     const char *detail_env = getenv("BYTES_DETAIL");
     FILE       *f;
 
@@ -957,7 +1371,7 @@ static int run_list(const char *file, int is_open, const char *bugs, int *matche
     }
     while (fgets(line, sizeof line, f)) {
         char       *rest, *name;
-        int         r, detail;
+        int         r, detail, npl = 0;
         line[strcspn(line, "\r\n")] = 0;
         if (line[0] == 0 || line[0] == '#')
             continue;
@@ -976,10 +1390,38 @@ static int run_list(const char *file, int is_open, const char *bugs, int *matche
             }
         }
         detail = detail_env && (strcmp(detail_env, "all") == 0 || strcmp(detail_env, name) == 0);
+        if (is_open) {
+            /* the exact places of a written difference, if the line states them */
+            char why[200];
+            int  k;
+            npl = parse_places(rest ? rest : "", places, MAX_PLACES, why, sizeof why);
+            for (k = 0; k < npl; k++)
+                if (!bugs_has_entry(bugs, places[k].bugs)) {
+                    snprintf(why, sizeof why, "the place %c%loB cites BUGS.md %s and BUGS.md "
+                             "has no entry with that heading", places[k].area,
+                             (unsigned long)places[k].offset, places[k].bugs);
+                    npl = -1;
+                    break;
+                }
+            if (npl < 0) {
+                printf("FAILED  %s: the list of places in its line of tests/bytes/OPEN "
+                       "cannot be used: %s\n", name, why);
+                (*failed)++;
+                continue;
+            }
+        }
         /* a probe that must match and does not: always the full report. Tried without
          * it first, because most probes of that list match. */
-        r = one_probe(line, detail, first, sizeof first);
-        if (r == BROKEN) {
+        r = one_probe(line, detail, first, sizeof first, places, npl);
+        if (r == AS_STATED) {
+            printf("written %s: differs at its %d stated places and nowhere else\n", name,
+                   npl);
+            (*open)++;
+        } else if (r == NOT_AS_STATED) {
+            printf("FAILED  %s: its line in tests/bytes/OPEN states the places where it "
+                   "may differ, and it does not hold to them: %s\n", name, first);
+            (*failed)++;
+        } else if (r == BROKEN) {
             printf("FAILED  %s: %s\n", name, first);
             (*failed)++;
         } else if (!is_open && r == MATCHES) {
@@ -989,7 +1431,7 @@ static int run_list(const char *file, int is_open, const char *bugs, int *matche
             printf("FAILED  %s: it is in tests/bytes/MATCH and its bytes are not the real "
                    "compiler's\n", name);
             if (!detail)
-                one_probe(line, 1, first, sizeof first);
+                one_probe(line, 1, first, sizeof first, places, 0);
             (*failed)++;
         } else if (r == MATCHES) {
             printf("FAILED  %s: it matches now - move its line from tests/bytes/OPEN to "
@@ -1026,6 +1468,11 @@ int main(void)
     if (cited_entry_self_check() != 0) {
         printf("FAILED  the check that a cited BUGS.md entry exists gives wrong answers on "
                "its own made-up text\n");
+        failed++;
+    }
+    if (places_self_check() != 0) {
+        printf("FAILED  the check of the stated places of a written difference gives wrong "
+               "answers on its own made-up list\n");
         failed++;
     }
     bugs = read_bugs_file();

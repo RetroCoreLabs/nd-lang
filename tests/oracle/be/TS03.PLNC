@@ -1,0 +1,73 @@
+MODULE ts03
+% The fill of a BYTES ("value =: bytes"), second part: what the registers
+% hold behind it, plain values of other sizes, a value that is an
+% operation. One routine per question.
+INTEGER ARRAY : stack(0:400)
+BYTES : buf(0:9) := 'abcdefghij'
+BYTES : one := ' '
+BYTES : two(0:1) := 'xy'
+INTEGER ARRAY : ia(1:5) := (65,66,67,68,69)
+INTEGER : n := 72, g, s
+INTEGER2 : hh := 73
+BYTE : by := 71
+% which registers are free behind a fill into BYTES of the frame
+ROUTINE VOID,INTEGER (INTEGER) : regs(m)
+  BYTES : la(0:1)
+  buf(m) =: la
+  ia(m) + ia(m + 1) * ia(m + 2) =: g
+  la(0) + g RETURN
+ENDROUTINE
+% the same behind a fill into BYTES of the module
+ROUTINE VOID,INTEGER (INTEGER) : regm(m)
+  buf(m) =: two
+  ia(m) + ia(m + 1) * ia(m + 2) =: g
+  g RETURN
+ENDROUTINE
+% is a data-element a register holds still known behind a fill?
+ROUTINE VOID,INTEGER (INTEGER) : known(m)
+  BYTES : la(0:1)
+  g + 1 =: s
+  by =: one
+  s =: g
+  g + 2 =: s
+  by =: la
+  s =: g
+  g + 3 =: s
+  buf(m) =: two
+  s =: g
+  la(1) + g RETURN
+ENDROUTINE
+% plain values of other sizes and places
+ROUTINE VOID,VOID (INTEGER, BYTE) : sizes(m, pb)
+  INTEGER2 : lh
+  BYTE : lb
+  n =: one
+  hh =: two
+  74 =: lh
+  75 =: lb
+  lh =: one
+  lb =: two
+  pb =: one
+  m =: two
+ENDROUTINE
+% a value that is an operation
+ROUTINE VOID,VOID (INTEGER) : oper(m)
+  m + 64 =: one
+  by + 1 =: two
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I5',regs(1))
+OUTPUT(1,'I5',regm(2))
+OUTPUT(1,'A2',two)
+OUTPUT(1,'I5',known(3))
+OUTPUT(1,'AL1',one)
+OUTPUT(1,'A2',two)
+sizes(76, 77)
+OUTPUT(1,'AL1',one)
+OUTPUT(1,'A2',two)
+oper(2)
+OUTPUT(1,'AL1',one)
+OUTPUT(1,'A2',two)
+ENDROUTINE
+ENDMODULE

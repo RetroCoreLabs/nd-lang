@@ -36,7 +36,7 @@
 /* ---- The file ---- */
 #define DOM_HEADER_BYTES  0x1000u    /* 2 pages of 2048 bytes (LM 8513)                  */
 #define DOM_DEBUG_AT      0x002000u  /* measured; DOM.md 32                              */
-#define DOM_LINK_AT       0x202000u  /* measured; DOM.md 33                              */
+#define DOM_LINK_AT       NDL_LINK_AREA_AT /* 202000H: measured; DOM.md 33                 */
 #define DOM_PROGRAM_AT    0x402000u  /* measured; DOM.md 34                              */
 #define DOM_DATA_AT       0x602000u  /* measured; DOM.md 35                              */
 
@@ -144,8 +144,8 @@
 
 /*
  * Fill in a domain header for `d`. `header` is DOM_HEADER_BYTES long.
- * The link information and debug information areas are empty (size 0): writing them is
- * not done yet, see BUGS.md "ndlink N14".
+ * The size of the link information is d->link_info_size. The debug information area is
+ * empty (size 0): BUGS.md "ndlink N9".
  */
 void dom_build_header(const ndl_domain *d, uint8_t *header);
 

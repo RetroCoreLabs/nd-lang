@@ -1,6 +1,8 @@
 # Does real SINTRAN need the link information of a domain file?
 
-Measured 2026-10-12.
+Measured 2026-10-12, while `ndlink` wrote no link information. It writes it since later that
+day (`link-information-format.md`); the answer below stands, and `LIB:DOM` of section 3 is
+what `ndlink` wrote THEN.
 
 **Answer: no.** The ND-500 monitor of a real SINTRAN III placed and ran a domain file whose
 link information area is empty (size field 0), with the same output as the real linker's

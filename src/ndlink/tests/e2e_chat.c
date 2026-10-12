@@ -7,8 +7,13 @@
  *
  *   A. THE LINKER ALONE. ndlink is given the objects the REAL compiler made (PLANC-500 G;
  *      the NRF files in tests/bytes/golden and tests/ndlink/chat) and the real libraries.
- *      The first 4096 bytes of the domain (the header) must be the real linker's, byte
- *      for byte, but for the fields named in tests/ndlink/chat/OPEN.
+ *      The WHOLE domain file must be the real linker's, byte for byte and to the same
+ *      length: header, link information with the bytes the real linker leaves behind its
+ *      list, program segment, data segment, trap area. The real file is
+ *      tests/ndlink/chat/NAME.real-domain, the domain ND Linker B01 wrote, packed by
+ *      tools/oracle/pack-domain.py (packed.h; 73 KB and 42 KB in place of 6 MB each).
+ *      The header is compared a second time field by field, so that a difference there
+ *      is named (and but for the fields named in tests/ndlink/chat/OPEN).
  *
  *   B. OUR WHOLE CHAIN.
  *        1. plancc    every source of the program -> assembly text  (this repository)
@@ -63,6 +68,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "packed.h"
 
 #define NOT_RUN 77
 #define HEADER_BYTES 4096
@@ -276,6 +283,30 @@ static int compare_headers(const char *program, const char *who, int our_code,
     return faults;
 }
 
+/* Read a whole file. Returns the bytes (to be freed) and sets *len, or NULL. */
+static unsigned char *read_whole(const char *path, size_t *len)
+{
+    FILE          *f = fopen(path, "rb");
+    unsigned char *buf;
+    long           size;
+
+    if (f == NULL)
+        return NULL;
+    if (fseek(f, 0, SEEK_END) != 0 || (size = ftell(f)) < 0 || fseek(f, 0, SEEK_SET) != 0) {
+        fclose(f);
+        return NULL;
+    }
+    buf = (unsigned char *)malloc(size > 0 ? (size_t)size : 1);
+    if (buf != NULL && fread(buf, 1, (size_t)size, f) != (size_t)size) {
+        free(buf);
+        buf = NULL;
+    }
+    fclose(f);
+    if (buf != NULL)
+        *len = (size_t)size;
+    return buf;
+}
+
 /* Add " <prefix>"<text>"" to a command part. 0 if it fitted. */
 static int append(char *buffer, size_t size, size_t *used, const char *prefix,
                   const char *text)
@@ -288,11 +319,15 @@ static int append(char *buffer, size_t size, size_t *used, const char *prefix,
 }
 
 /* Link "objects" with "libs" into NAME.TAG.DOM, read its header, delete the domain.
- * 0 if the header was read. */
+ * With "real_domain" (the packed domain file of the real linker) the whole file is
+ * compared with it first. 0 if the header was read and the whole file, where asked for,
+ * is the real one; 1 if the header was read and the whole file is not the real one; -1
+ * if there is no header to look at. */
 static int link_and_read(const chat_program *prog, const char *tag, const char *objects,
-                         const char *libs, unsigned char *header)
+                         const char *libs, unsigned char *header, const char *real_domain)
 {
     char path[1024], log[1100];
+    int  result = 0;
 
     snprintf(path, sizeof path, "%s/%s.%s.DOM", CHAT_WORK_DIR, prog->name, tag);
     snprintf(log, sizeof log, "%s/%s.%s.ndlink.log", CHAT_WORK_DIR, prog->name, tag);
@@ -310,9 +345,34 @@ static int link_and_read(const chat_program *prog, const char *tag, const char *
                prog->name, tag);
         return -1;
     }
+    if (real_domain != NULL) {
+        size_t         len = 0, packed_len = 0;
+        unsigned char *file   = read_whole(path, &len);
+        unsigned char *packed = read_whole(real_domain, &packed_len);
+
+        if (file == NULL || packed == NULL) {
+            printf("FAILED  %s, %s objects: cannot read %s\n", prog->name, tag,
+                   file == NULL ? "the domain ndlink wrote" : real_domain);
+            result = 1;
+        } else {
+            unsigned long d = packed_differences(file, len, packed, packed_len, 8);
+            if (d != 0) {
+                printf("FAILED  %s, %s objects: %lu bytes of the domain file are not the "
+                       "real linker's (%s)\n", prog->name, tag, d,
+                       d == (unsigned long)-1 ? "the packed real domain cannot be read"
+                                              : "the first are printed above");
+                result = 1;
+            } else {
+                printf("  whole %s, %s objects: all %lu bytes of the domain file are the "
+                       "real linker's\n", prog->name, tag, (unsigned long)len);
+            }
+        }
+        free(file);
+        free(packed);
+    }
     /* the domain is 6 MB of mostly nothing; only its header is needed from here on */
     remove(path);
-    return 0;
+    return result;
 }
 
 enum { PROGRAM_FAILED = 0, PROGRAM_PASSED = 1, PROGRAM_NOT_RUN = 2 };
@@ -371,10 +431,14 @@ static int one_program(const chat_program *prog)
             return PROGRAM_FAILED;
         }
     }
-    if (link_and_read(prog, "real", real_objects, libs, ours) != 0)
-        faults++;
-    else
-        faults += compare_headers(prog->name, "real objects", 0, ours, real);
+    snprintf(path, sizeof path, "%s/%s.real-domain", CHAT_GOLDEN_DIR, prog->name);
+    {
+        int r = link_and_read(prog, "real", real_objects, libs, ours, path);
+        if (r != 0)
+            faults++;
+        if (r >= 0)   /* the header was read: name the fields that differ, if any */
+            faults += compare_headers(prog->name, "real objects", 0, ours, real);
+    }
 
     /* B. our whole chain: compile and assemble every source */
     objects[0] = '\0';
@@ -406,16 +470,16 @@ static int one_program(const chat_program *prog)
             return PROGRAM_FAILED;
         }
     }
-    if (link_and_read(prog, "ours", objects, libs, ours) != 0)
+    if (link_and_read(prog, "ours", objects, libs, ours, NULL) != 0)
         faults++;
     else
         faults += compare_headers(prog->name, "our objects", 1, ours, real);
 
     if (faults != 0)
         return PROGRAM_FAILED;
-    printf("passed  %s: the real objects give the real linker's header; our sources "
-           "compile, assemble and link with no undefined name, and that header agrees too "
-           "(open fields and code length as printed above)\n", prog->name);
+    printf("passed  %s: the real objects give the real linker's domain file, every byte; "
+           "our sources compile, assemble and link with no undefined name, and that header "
+           "agrees too (open fields and code length as printed above)\n", prog->name);
     return PROGRAM_PASSED;
 }
 

@@ -1,7 +1,8 @@
 /*
  * main.c - the ndlink command.
  *
- *     ndlink [-v] [--language NAME] -o PROGRAM.DOM OBJECT ... [-l LIBRARY.NRF] ...
+ *     ndlink [-v] [--language NAME] [--table-segment N] [--file-segment N]
+ *            -o PROGRAM.DOM OBJECT ... [-l LIBRARY.NRF] ...
  *
  * The files are loaded in the order they are written, the way one would type them to the
  * ND Linker:
@@ -24,6 +25,18 @@
  * line is SPECIAL-LOAD (SYSTEM)PLANC-LIB LIBRARY). ndlink has no such job files: name the
  * library with -l.
  *
+ * THE TWO SEGMENT NUMBERS
+ *
+ * The link information of a domain file holds addresses in the address space of the
+ * linker that wrote it: the real linker has its symbol table in a scratch segment and the
+ * domain file as another segment, and the monitor says which two segments those are.
+ * Under the nd500x emulator they are 2 and 3, in every real domain measured
+ * (docs/ndlink/link-information-format.md, section 7), and those are what ndlink writes.
+ * --table-segment and --file-segment (0 to 31) give other numbers, for a comparison with
+ * a domain the real linker wrote on a machine where the monitor gave it other segments.
+ * Nothing else in the file depends on the session: no date, no time, no file name, no
+ * user name.
+ *
  * Exit status 0 if the domain was written, 1 if not (the reason is printed).
  */
 #include <stdio.h>
@@ -33,6 +46,7 @@
 #include "aout.h"
 #include "dom.h"
 #include "link.h"
+#include "linkinfo.h"
 #include "nrf.h"
 
 /* Read a whole file. Returns the bytes (to be freed) and sets *len, or NULL. */
@@ -74,11 +88,14 @@ static uint8_t *read_file(const char *path, size_t *len)
 
 static void usage(void)
 {
-    fputs("usage: ndlink [-v] [--language NAME] -o PROGRAM.DOM OBJECT ... "
-          "[-l LIBRARY.NRF] ...\n"
+    fputs("usage: ndlink [-v] [--language NAME] [--table-segment N] [--file-segment N]\n"
+          "              -o PROGRAM.DOM OBJECT ... [-l LIBRARY.NRF] ...\n"
           "  OBJECT          an NRF file (the ND Linker's LOAD) or an object from nd500-as\n"
           "  --language NAME the language nd500-as objects count as; PLANC if not given\n"
           "  -l LIBRARY.NRF  load only the modules that are needed (SPECIAL-LOAD LIBRARY)\n"
+          "  --table-segment N, --file-segment N\n"
+          "                  the segments of the real linker that show in the link\n"
+          "                  information: its symbol table (2) and the domain file (3)\n"
           "  -o FILE         the domain file to write\n"
           "  -v              say for every module why it was loaded or left out\n",
           stderr);
@@ -90,6 +107,8 @@ int main(int argc, char **argv)
     int         verbose  = 0;
     int         i, nfiles = 0;
     unsigned    language = NRF_LANG_PLANC;   /* for nd500-as objects, see the top */
+    unsigned    table_segment = LIT_DEFAULT_TABLE_SEGMENT;
+    unsigned    file_segment  = NDL_DEFAULT_FILE_SEGMENT;
     ndl_linker *l;
     ndl_domain  d;
     FILE       *out;
@@ -119,6 +138,24 @@ int main(int argc, char **argv)
                 return 1;
             }
             language = code;
+        } else if (strcmp(argv[i], "--table-segment") == 0 ||
+                   strcmp(argv[i], "--file-segment") == 0) {
+            char         *end = NULL;
+            unsigned long n;
+            int           is_table = strcmp(argv[i], "--table-segment") == 0;
+            if (++i >= argc) {
+                usage();
+                return 1;
+            }
+            n = strtoul(argv[i], &end, 10);
+            if (end == argv[i] || *end != '\0' || n > 31) {
+                fprintf(stderr, "ndlink: a segment number is 0 to 31, not %s\n", argv[i]);
+                return 1;
+            }
+            if (is_table)
+                table_segment = (unsigned)n;
+            else
+                file_segment = (unsigned)n;
         } else if (strcmp(argv[i], "-l") == 0) {
             if (++i >= argc) {
                 usage();
@@ -142,6 +179,11 @@ int main(int argc, char **argv)
         fputs("ndlink: out of memory\n", stderr);
         return 1;
     }
+    if (ndl_set_linker_segments(l, table_segment, file_segment) != 0) {
+        fprintf(stderr, "ndlink: %s\n", ndl_error(l));
+        ndl_destroy(l);
+        return 1;
+    }
 
     /* Second pass: load the files in order. */
     for (i = 1; i < argc; i++) {
@@ -151,7 +193,9 @@ int main(int argc, char **argv)
         size_t             len = 0;
         int                r;
 
-        if (strcmp(argv[i], "-o") == 0 || strcmp(argv[i], "--language") == 0) {
+        if (strcmp(argv[i], "-o") == 0 || strcmp(argv[i], "--language") == 0 ||
+            strcmp(argv[i], "--table-segment") == 0 ||
+            strcmp(argv[i], "--file-segment") == 0) {
             i++;
             continue;
         }
@@ -220,10 +264,8 @@ int main(int argc, char **argv)
         ndl_destroy(l);
         return 1;
     }
-    /* Said every time, so that nobody takes the file for a full copy of what the real
-     * linker writes: the symbols are missing from it. The domain runs without them; the
-     * real linker needs them to APPEND to or LINK to the file later. */
-    printf("ndlink: %s written, without link information (BUGS.md, ndlink N14)\n", out_path);
+    printf("ndlink: %s written, link information %lXH bytes\n", out_path,
+           (unsigned long)d.link_info_size);
     ndl_destroy(l);
     return 0;
 }

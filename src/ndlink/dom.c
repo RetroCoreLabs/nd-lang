@@ -94,11 +94,15 @@ void dom_build_header(const ndl_domain *d, uint8_t *header)
 
     /* ---- Common part ---- */
     put16(header + DOM_OFF_FREIND, 0);
-    /* Both areas start where the real linker puts them and are empty. */
+    /* Both areas start where the real linker puts them. The debug area is empty. */
     put32(header + DOM_OFF_DEBUG_LB, DOM_DEBUG_AT);
     put32(header + DOM_OFF_DEBUG_SZ, 0);
     put32(header + DOM_OFF_LINK_LB, DOM_LINK_AT);
-    put32(header + DOM_OFF_LINK_SZ, 0);
+    /* The size of the link information is what the routine that writes the area gives
+     * back: the bytes of the list with the four zero bytes that end it, and 0 for a domain
+     * without symbols (linkinfo.c, lit_build; measured: D7H for TRAP2, 0 for GEN04). The
+     * bytes the real linker leaves behind the list are not counted. */
+    put32(header + DOM_OFF_LINK_SZ, d->link_info_size);
     put32(header + DOM_OFF_STADDR, d->start_address);
     put32(header + DOM_OFF_RESTADDR, DOM_NO_ADDRESS);
     /* The trap block (LM 1526): THA, then the enable registers. No trap is enabled for
@@ -146,6 +150,12 @@ int dom_write(FILE *f, const ndl_domain *d)
 
     /* The areas between are holes: seek over them. On a file system without holes the C
      * library fills them with zero bytes, which reads the same. */
+    if (d->link_info != NULL && d->link_info_bytes > 0) {
+        if (fseek(f, (long)DOM_LINK_AT, SEEK_SET) != 0)
+            return -1;
+        if (fwrite(d->link_info, 1, d->link_info_bytes, f) != d->link_info_bytes)
+            return -1;
+    }
     if (d->program_size > 0) {
         if (fseek(f, (long)DOM_PROGRAM_AT, SEEK_SET) != 0)
             return -1;

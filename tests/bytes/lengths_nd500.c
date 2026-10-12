@@ -221,7 +221,9 @@ static int one_probe(const char *probe)
 
 static void run_list(const char *file, int *right, int *failed)
 {
-    char  path[1024], line[2048];
+    char  path[1024], line[16384];      /* as long as bytes_nd500.c reads: a line of OPEN
+                                           with a list of places is long, and the rest of
+                                           a line cut short would be read as a probe */
     FILE *f;
 
     snprintf(path, sizeof path, "%s/%s", BYTES_DATA_DIR, file);
