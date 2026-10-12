@@ -318,6 +318,40 @@ typedef struct {
 size_t planc_data_count(const planc_result *res);
 int    planc_data_get(const planc_result *res, size_t index, planc_data_info *out);
 
+/* FOR TESTS OF THE LAYOUT (tests/unit/test_layout.c): where ONE COMPONENT of a record
+ * lies, and where one element of a row of bits lies. Nothing else uses them.
+ *
+ * planc_component_get: `data` is the name of a data-element of the outer level whose
+ * type is a record, `component` the name of a component of that record (both upper
+ * case). Returns 0 if there is no such data-element or component.
+ *   placed      0: the front end gave the component no place (an equivalence the real
+ *               compiler itself places wrongly, BUGS.md A18); the other fields are then
+ *               not to be read
+ *   bit_width   0: the component is whole bytes - `size` bytes at `offset` from the
+ *               start of the record.
+ *               else: it is `bit_width` bits of the PACK WORD that starts at `offset`
+ *               (4 bytes on the ND-500, 2 on the ND-100); `bit_first` is the number of
+ *               its LOWEST bit counted from the bottom bit of that word - the numbers
+ *               the ND-500 instructions GETBF and PUTBF take (src/fe/layout.inc,
+ *               layout_record).
+ *
+ * planc_bit_element_get: `data` is a BOOLEAN ARRAY PACKED (BITS) of the outer level.
+ * Gives the byte element `index` lies in, counted from the start of the array, and its
+ * bit counted from the TOP of that byte (0 to 7). Returns 0 if there is no such array or
+ * the index is outside its bounds. */
+typedef struct {
+    int      placed;
+    uint32_t offset;
+    uint32_t size;
+    unsigned bit_width;
+    unsigned bit_first;
+} planc_component_info;
+
+int planc_component_get(const planc_result *res, const char *data, const char *component,
+                        planc_component_info *out);
+int planc_bit_element_get(const planc_result *res, const char *data, int32_t index,
+                          uint32_t *byte, unsigned *bit);
+
 /* ---- symbols ----------------------------------------------------------------------- */
 
 /* What the declarations of a source are, for an editor: the outline, hover, go to

@@ -526,6 +526,47 @@ int planc_data_get(const planc_result *res, size_t index, planc_data_info *out)
     return 1;
 }
 
+/* planc.h: for the tests of the layout. A data-element of the outer level by its name. */
+static const fe_sym *data_by_name(const planc_result *res, const char *name)
+{
+    size_t i;
+    for (i = 0; i < res->ndata; i++)
+        if (res->data[i]->name && strcmp(res->data[i]->name, name) == 0)
+            return res->data[i];
+    return NULL;
+}
+
+int planc_component_get(const planc_result *res, const char *data, const char *component,
+                        planc_component_info *out)
+{
+    const fe_sym *y = data_by_name(res, data), *f;
+
+    if (!y || !y->type || y->type->kind != TY_RECORD)
+        return 0;
+    for (f = y->type->fields; f; f = f->next)
+        if (f->name && strcmp(f->name, component) == 0) {
+            out->placed = f->placed;
+            out->offset = f->offset;
+            out->size = f->size;
+            out->bit_width = f->bit_width;
+            out->bit_first = f->bit_first;
+            return 1;
+        }
+    return 0;
+}
+
+int planc_bit_element_get(const planc_result *res, const char *data, int32_t index,
+                          uint32_t *byte, unsigned *bit)
+{
+    const fe_sym *y = data_by_name(res, data);
+    uint32_t b;
+
+    if (!y || !fe_bit_element(fe_layout(res->opt.data_layout), y, index, byte, &b))
+        return 0;
+    *bit = (unsigned)b;
+    return 1;
+}
+
 void planc_free(planc_result *res)
 {
     fe_block *b, *next;

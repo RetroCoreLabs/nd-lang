@@ -76,10 +76,10 @@ In the order it was built:
 | the divide without sign in the registers `GIREG` gives; a failed ASSERT's call; a constant for a STANDARD routine with one MOVE; an address as in-value straight into W1; narrow constants of operations | `regs.inc`, `emit.c` | 110 |
 | `ADDR(x).c`: `R := address` as a constant | `regs.inc`, `asm_place` | 111 |
 
-**After round four: 185 probes** (twenty-one new of this round - `be/SC01`-`SC04`,
+**After round four: 186 probes** (`dcl/DCL11`, and twenty-one new of this round - `be/SC01`-`SC04`,
 `be/CS01`-`CS04`, `CS07`, `CS08`, `be/FR03`, `be/IP01`, `be/NW01`, `NW02`, `be/CP01`,
 `be/PL01`, `dcl/AL01`, `dcl/DL01`, `dcl/FB01` - and the probes of the worker who builds
-PACKED), **131 match byte for byte, 54 are open.** In the order it was built (section 10):
+PACKED), **132 match byte for byte, 54 are open.** In the order it was built (section 10):
 
 | Step | Where | Probes matching after it |
 |---|---|---|
@@ -90,6 +90,7 @@ PACKED), **131 match byte for byte, 54 are open.** In the order it was built (se
 | CASE as a jump through a table; a set constant first in an inner block (`GEN16`, `CS02`-`CS04`, `CS07`, `FB01`) | `lower.c`, `regs.inc`, `parse.c` | 123 |
 | the selector of a CASE through a register (`CS01`); a MOVE forgets "last stored with 0" (`FR03`); no RET behind a CASE no way leads out of, `FOR i IN 3:1` (`BE09`) | `lower.c`, `regs.inc` | 126 |
 | imported names overlap only a name with the same loader name; a narrowing store leaves no name in the register; parameters worked out in their turn; SUB2, MUL2, DIV2 (`IP01`); the limit of a FOR through a register | `regs.inc`, `lower.c` | 129, and with the PACKED worker's probes 131 of 185 |
+| a data-element of the module declared twice: the name goes on meaning the first one (`DCL11`, which had ended the compiler with a signal; `BUGS.md` C14) | `lower.c`, `lower_data` | 132 of 186 |
 
 ## 3. What was fixed, and how many probes each fix turned green
 
@@ -131,7 +132,7 @@ a cause further down also blocks probes counted further up.
 Less sure than the rest: the eleven C13 lines and `BE20`, `BE12`, `BE28` were sorted from the
 first difference alone, without reading the whole routine.
 
-**After round four** (2026-10-12; 54 open of 185 - the table above is the state before it).
+**After round four** (2026-10-12; 54 open of 186 - the table above is the state before it).
 The eleven C13 probes were read in order: three were set constants (`BE21`, `BE22`, `DCL38`),
 two were layout (`DCL10`, `USE01`), two were the order of data-elements and literals (the
 chat programs), and four were not data causes at all - the data differed because the CODE

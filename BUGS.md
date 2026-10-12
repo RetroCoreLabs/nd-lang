@@ -435,7 +435,7 @@ difference as it is today: C10 14, C12 11, C13 11, C8 8, C9 4, C11 1, C7 none. T
 one probe and source line per cause is `docs/be-nd500/byte-differences.md` section 4; what was
 read in the real compiler and measured in round three is its section 9.
 
-**After round four (2026-10-12): 131 of 185 probes match, 54 are open** - C10 22, C12 11, C8
+**After round four (2026-10-12): 132 of 186 probes match, 54 are open** - C10 22, C12 11, C8
 11, C9 7, C13 2, C11 1 (section 4 of that document has the probes of each; section 10 what
 was read, measured and built). The first 1 100 bytes of the chat client's program and the
 first 1 700 of the chat server's are the real bytes, and both data areas have the real order
@@ -646,6 +646,34 @@ more than 256 members is 32 bytes in the real object and 40 in ours - both compi
 `OUT OF RANGE` at such a type (probe SC03, kept for its listing; `BUGS.md` B5). Not
 measured: the order inside one statement that has both a text and a set constant; an array
 of records as a component of a record or as a local.
+
+### C14 - A data-element of the module declared twice: the compiler ended with a signal (fixed), two types are refused
+
+**Seen in:** `plancc --target 500 tests/oracle/dcl/DCL11.PLNC` (`INTEGER : x, y, x := 4`)
+ended with `abort()`, exit 134: the lowering named the second data-element `X.2`, and the
+pass that sizes the jumps could not read `w move d_X.2,r.36`. **Two causes, both fixed
+2026-10-12:**
+- a line the size pass cannot read ended the PROCESS (`abort()` in `nd500_emit`). It ends
+  the compile now: the message, no text, a non-zero exit of `plancc`;
+- what a twice-declared name means was built by likeness and was wrong. Measured (probes
+  `dcl/DCL11`, `dcl/RD01`): PLANC-500 G warns, gives the second declaration room and its
+  start value, and the NAME GOES ON MEANING THE FIRST data-element. Built so in
+  `lower_data` (`src/fe/lower.c`, "declared twice"); DCL11 now has the real bytes and is in
+  `tests/bytes/MATCH`; `tests/unit/test_be_nd500.c` (`declared_twice`) holds both cases.
+
+**Refused by name, a fault of the real compiler that is not copied:** a second declaration
+of ANOTHER type. PLANC-500 G then uses the first one's place with the second one's type -
+`INTEGER : x := 1`, `INTEGER2 : x := 2`, `OUTPUT(1,'I8',x)` is `H WCONV` on the first two
+bytes of the word, and `7 =: x` is `H MOVE` into them (RD01, which has warnings and so no
+output to compare). Also refused: an exported name declared twice (not measured which one
+the loader sees), a start value that is no single number, more than sixteen such names.
+**Not measured:** PLANC-100 - for the ND-100 the lowering is as it was (two places, the
+name means the later one, the label `X.2`).
+**Still ending the process** in `src/be-nd500` when a limit of the back end itself is hit
+(none is reached by any probe or corpus program): more than 256 words of temporaries in
+one routine, no free register, more than 64 indexed operands in one statement, more than
+64 CASE statements inside each other, out of memory. They print a message and `abort()`;
+turning them into a refused compile needs a way out of the middle of the emitter.
 
 ## ndlink - what the linker does not do
 

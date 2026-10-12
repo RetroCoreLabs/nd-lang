@@ -1,0 +1,44 @@
+MODULE pkm8
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+BOOLEAN ARRAY PACKED : pa(0:31)
+BOOLEAN ARRAY PACKED : pb(1:16)
+BYTES : xb(0:3) = pb
+ROUTINE VOID,INTEGER (BOOLEAN ARRAY PACKED, INTEGER) : tst(a, k)
+  IF a(k) THEN 1 RETURN ENDIF
+  0 RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (BOOLEAN ARRAY PACKED WRITE, INTEGER) : stt(a, k)
+  TRUE =: a(k)
+  FALSE =: a(k + 1)
+  TRUE =: a(2)
+ENDROUTINE
+ROUTINE VOID,INTEGER (BOOLEAN ARRAY PACKED) : bnd(a)
+  MININDEX(a,1) * 100 + MAXINDEX(a,1) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : lrow(k)
+  BOOLEAN ARRAY PACKED : lp(0:19)
+  INTEGER : r
+  FALSE =: lp(k)
+  TRUE =: lp(k + 1)
+  0 =: r
+  IF lp(k + 1) THEN 5 =: r ENDIF
+  IF lp(k) THEN 9 =: r ENDIF
+  r RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  TRUE =: pa(20)
+  tst(pa, 20) =: n
+  OUTPUT(1,'I4',n)
+  stt(pb, 7)
+  OUTPUT(1,'I4',xb(0))
+  OUTPUT(1,'I4',xb(1))
+  bnd(pb) =: n
+  OUTPUT(1,'I6',n)
+  bnd(pa) =: n
+  OUTPUT(1,'I6',n)
+  lrow(4) =: n
+  OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

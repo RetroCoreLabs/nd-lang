@@ -876,6 +876,54 @@ static void t_sets(void)
     expect_program("sets", src, want, sizeof want / sizeof want[0]);
 }
 
+/* A data-element of the module declared twice (the real compiler warns and compiles):
+ * the name goes on meaning the FIRST one, the second gets room and its start value under
+ * a label of its own (src/fe/lower.c, "declared twice"; probes tests/oracle/dcl DCL11 and
+ * RD01: the use reads the word at 2270B, the 4 lies at 2300B). Until 2026-10-12 the back
+ * end ENDED WITH A SIGNAL on this source: the second one was named "X.2" and the pass
+ * that sizes the jumps could not read that label. With two TYPES the real compiler reads
+ * the first one's place with the second one's type - not copied: refused by name. */
+static void t_declared_twice(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : x, y, x := 4\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "x + 1 =: y\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* x, y, and the second x with its start value */
+        "d_X:\n"
+        "        .space 4\n"
+        "d_Y:\n"
+        "        .space 4\n"
+        "d_0D2_X:\n"
+        "        .byte 0, 0, 0, 4\n",
+        /* the name is the first one */
+        "        w1 := d_X\n"
+        "        w1 + $1\n"
+        "        w1 =: d_Y\n",
+    };
+    static const char two_types[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : x := 1\n"
+        "INTEGER2 : x := 2\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "7 =: x\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    char *as;
+    expect_program("a name declared twice", src, want, sizeof want / sizeof want[0]);
+    as = compile("declared twice, two types", two_types, strlen(two_types), 0);
+    CHECK(as == NULL);
+    free(as);
+}
+
 /* A POINTER stored through a pointer changes a pointer data-element: the register that was
  * taken to hold that pointer must not be used again (regs.inc, store_note; ir.h,
  * holds_ptr). Probe tests/oracle/be PL01: the manual gives 4 and 6 for the two sums, the
@@ -1594,6 +1642,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.pointers_lists_and_array_pointers", t_pointers_lists_and_array_pointers },
     { "be_nd500.sets", t_sets },
     { "be_nd500.pointer_stored_through_pointer", t_pointer_stored_through_pointer },
+    { "be_nd500.declared_twice", t_declared_twice },
     { "be_nd500.sub_arrays_convert_and_standard", t_sub_arrays_convert_and_standard },
     { "be_nd500.local_subroutine_has_its_own_temporaries",
       t_local_subroutine_has_its_own_temporaries },

@@ -337,6 +337,10 @@ static txt place_addr(cg *g, const ir_expr *p, prep pr)
     return mk("0u");
 }
 
+/* ---- places packed by bits: RECORD PACKED, BOOLEAN ARRAY PACKED ---------------------- */
+
+#include "packed.inc"
+
 /* ---- conditions --------------------------------------------------------------------- */
 
 static ir_cmp opposite(ir_cmp c)
@@ -410,6 +414,13 @@ static void gen_jump(cg *g, const ir_expr *e, int target, int when)
         go(g, target);
         return;
     }
+    case IRX_BITFIELD:
+    case IRX_BITELEM:
+        /* packed.inc: BI TEST array(Wn), or the byte of a BOOLEAN component and a mask.
+         * Any other component of some bits is read as a value and tested below. */
+        if (packed_jump(g, e, target, when))
+            return;
+        break;
     case IRX_REL: {
         int size = e->a->kind == IRX_CONST ? e->b->size : e->a->size;
         ir_cmp c = when ? e->cmp : opposite(e->cmp);
@@ -511,6 +522,9 @@ static txt gen(cg *g, const ir_expr *e)
         r = new_temp(g);
         out(g, "    %s = planc_ld%d(%s);\n", r.s, e->size, place_addr(g, e, pr).s);
         return r;
+    case IRX_BITFIELD:                          /* packed.inc: Wn GETBF, the two W SHA */
+    case IRX_BITELEM:                           /* packed.inc: BIn := array(Wm) */
+        return packed_read(g, e);
     case IRX_WIDEN:
         if (e->a->nonneg) {
             /* never negative: the register is used as it is (CP 4.4, probe GEN31) */
@@ -642,6 +656,8 @@ static txt gen(cg *g, const ir_expr *e)
         return r;
     }
     case IRX_STORE:
+        if (packed_is(e->b))                    /* packed.inc: Wn PUTBF, BI SET1, W BICONV */
+            return packed_store(g, e);
         if (e->b->kind == IRX_BIT) {
             /* INSERT / REMOVE: BI SET1 / BI STZ (CP 9.2) */
             pr = place_prepare(g, e->b);

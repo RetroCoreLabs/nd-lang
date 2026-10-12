@@ -1,0 +1,27 @@
+MODULE pkm1
+INTEGER ARRAY : stack(0:300)
+TYPE la = RECORD PACKED
+  BOOLEAN : a1
+  INTEGER RANGE (0:7) : a2
+  INTEGER RANGE (-8:7) : a3
+  BOOLEAN : a4
+  INTEGER RANGE (0:15) : a5
+  INTEGER RANGE (0:7) : a6
+  BYTES : wa(0:1) = a1
+ENDRECORD
+INTEGER : n
+la : va
+PROGRAM : main
+  INISTACK stack
+  6 =: n
+  5 =: va.a2
+  n =: va.a5
+  -3 =: va.a3
+  n =: va.a6
+  3 =: va.a6
+  0 =: va.a2
+  n + 1 =: va.a2
+  OUTPUT(1,'I4',va.wa(0))
+  OUTPUT(1,'I4',va.wa(1))
+ENDROUTINE
+ENDMODULE

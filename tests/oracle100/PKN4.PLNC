@@ -1,0 +1,167 @@
+MODULE pkn4
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+TYPE t1 = RECORD PACKED
+  BOOLEAN : a1
+  INTEGER RANGE (-1:1) : b1
+  BOOLEAN : c1
+  BYTES : w1(0:3) = a1
+ENDRECORD
+t1 : v1
+TYPE t2 = RECORD PACKED
+  BOOLEAN : a2
+  INTEGER RANGE (-3:3) : b2
+  BOOLEAN : c2
+  BYTES : w2(0:3) = a2
+ENDRECORD
+t2 : v2
+TYPE t3 = RECORD PACKED
+  BOOLEAN : a3
+  INTEGER RANGE (-1:2) : b3
+  BOOLEAN : c3
+  BYTES : w3(0:3) = a3
+ENDRECORD
+t3 : v3
+TYPE t4 = RECORD PACKED
+  BOOLEAN : a4
+  INTEGER RANGE (-100:128) : b4
+  BOOLEAN : c4
+  BYTES : w4(0:3) = a4
+ENDRECORD
+t4 : v4
+TYPE t5 = RECORD PACKED
+  BOOLEAN : a5
+  INTEGER RANGE (-8:7) : b5
+  BOOLEAN : c5
+  BYTES : w5(0:3) = a5
+ENDRECORD
+t5 : v5
+TYPE t6 = RECORD PACKED
+  BOOLEAN : a6
+  INTEGER RANGE (-1:0) : b6
+  BOOLEAN : c6
+  BYTES : w6(0:3) = a6
+ENDRECORD
+t6 : v6
+TYPE t7 = RECORD PACKED
+  BOOLEAN : a7
+  INTEGER RANGE (-129:127) : b7
+  BOOLEAN : c7
+  BYTES : w7(0:3) = a7
+ENDRECORD
+t7 : v7
+TYPE t8 = RECORD PACKED
+  BOOLEAN : a8
+  INTEGER RANGE (-3: -2) : b8
+  BOOLEAN : c8
+  BYTES : w8(0:3) = a8
+ENDRECORD
+t8 : v8
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I3',SIZE(t1))
+  -1 =: v1.b1
+  v1.b1 =: n
+  OUTPUT(1,'I6',n)
+  1 =: v1.b1
+  v1.b1 =: n
+  OUTPUT(1,'I6',n)
+  TRUE =: v1.c1
+  OUTPUT(1,'I4',v1.w1(0))
+  OUTPUT(1,'I4',v1.w1(1))
+  OUTPUT(1,'I4',v1.w1(2))
+  OUTPUT(1,'I4',v1.w1(3))
+  OUTPUT(1,'A','$')
+  OUTPUT(1,'I3',SIZE(t2))
+  -3 =: v2.b2
+  v2.b2 =: n
+  OUTPUT(1,'I6',n)
+  3 =: v2.b2
+  v2.b2 =: n
+  OUTPUT(1,'I6',n)
+  TRUE =: v2.c2
+  OUTPUT(1,'I4',v2.w2(0))
+  OUTPUT(1,'I4',v2.w2(1))
+  OUTPUT(1,'I4',v2.w2(2))
+  OUTPUT(1,'I4',v2.w2(3))
+  OUTPUT(1,'A','$')
+  OUTPUT(1,'I3',SIZE(t3))
+  -1 =: v3.b3
+  v3.b3 =: n
+  OUTPUT(1,'I6',n)
+  2 =: v3.b3
+  v3.b3 =: n
+  OUTPUT(1,'I6',n)
+  TRUE =: v3.c3
+  OUTPUT(1,'I4',v3.w3(0))
+  OUTPUT(1,'I4',v3.w3(1))
+  OUTPUT(1,'I4',v3.w3(2))
+  OUTPUT(1,'I4',v3.w3(3))
+  OUTPUT(1,'A','$')
+  OUTPUT(1,'I3',SIZE(t4))
+  -100 =: v4.b4
+  v4.b4 =: n
+  OUTPUT(1,'I6',n)
+  128 =: v4.b4
+  v4.b4 =: n
+  OUTPUT(1,'I6',n)
+  TRUE =: v4.c4
+  OUTPUT(1,'I4',v4.w4(0))
+  OUTPUT(1,'I4',v4.w4(1))
+  OUTPUT(1,'I4',v4.w4(2))
+  OUTPUT(1,'I4',v4.w4(3))
+  OUTPUT(1,'A','$')
+  OUTPUT(1,'I3',SIZE(t5))
+  -8 =: v5.b5
+  v5.b5 =: n
+  OUTPUT(1,'I6',n)
+  7 =: v5.b5
+  v5.b5 =: n
+  OUTPUT(1,'I6',n)
+  TRUE =: v5.c5
+  OUTPUT(1,'I4',v5.w5(0))
+  OUTPUT(1,'I4',v5.w5(1))
+  OUTPUT(1,'I4',v5.w5(2))
+  OUTPUT(1,'I4',v5.w5(3))
+  OUTPUT(1,'A','$')
+  OUTPUT(1,'I3',SIZE(t6))
+  -1 =: v6.b6
+  v6.b6 =: n
+  OUTPUT(1,'I6',n)
+  0 =: v6.b6
+  v6.b6 =: n
+  OUTPUT(1,'I6',n)
+  TRUE =: v6.c6
+  OUTPUT(1,'I4',v6.w6(0))
+  OUTPUT(1,'I4',v6.w6(1))
+  OUTPUT(1,'I4',v6.w6(2))
+  OUTPUT(1,'I4',v6.w6(3))
+  OUTPUT(1,'A','$')
+  OUTPUT(1,'I3',SIZE(t7))
+  -129 =: v7.b7
+  v7.b7 =: n
+  OUTPUT(1,'I6',n)
+  127 =: v7.b7
+  v7.b7 =: n
+  OUTPUT(1,'I6',n)
+  TRUE =: v7.c7
+  OUTPUT(1,'I4',v7.w7(0))
+  OUTPUT(1,'I4',v7.w7(1))
+  OUTPUT(1,'I4',v7.w7(2))
+  OUTPUT(1,'I4',v7.w7(3))
+  OUTPUT(1,'A','$')
+  OUTPUT(1,'I3',SIZE(t8))
+  -3 =: v8.b8
+  v8.b8 =: n
+  OUTPUT(1,'I6',n)
+  -2 =: v8.b8
+  v8.b8 =: n
+  OUTPUT(1,'I6',n)
+  TRUE =: v8.c8
+  OUTPUT(1,'I4',v8.w8(0))
+  OUTPUT(1,'I4',v8.w8(1))
+  OUTPUT(1,'I4',v8.w8(2))
+  OUTPUT(1,'I4',v8.w8(3))
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

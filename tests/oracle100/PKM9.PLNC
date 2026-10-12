@@ -1,0 +1,35 @@
+MODULE pkm9
+INTEGER ARRAY : stack(0:300)
+INTEGER : i
+BOOLEAN ARRAY PACKED : pd(8:15)
+BYTES : xd(0:1) = pd
+BOOLEAN ARRAY PACKED : pe(5:20)
+BYTES : xe(0:3) = pe
+BOOLEAN ARRAY PACKED : pg(17:40)
+BYTES : xg(0:3) = pg
+ROUTINE VOID,VOID (BYTES) : dump(b)
+  INTEGER : k
+  FOR k IN 0:MAXINDEX(b,1) DO
+    OUTPUT(1,'I4',b(k))
+  ENDFOR
+  OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I4',SIZE(pd))
+  OUTPUT(1,'I4',SIZE(pe))
+  OUTPUT(1,'I4',SIZE(pg))
+  OUTPUT(1,'A','$')
+  TRUE =: pd(8)
+  TRUE =: pd(15)
+  dump(xd)
+  TRUE =: pe(5)
+  TRUE =: pe(16)
+  TRUE =: pe(20)
+  dump(xe)
+  TRUE =: pg(17)
+  TRUE =: pg(32)
+  TRUE =: pg(40)
+  dump(xg)
+ENDROUTINE
+ENDMODULE

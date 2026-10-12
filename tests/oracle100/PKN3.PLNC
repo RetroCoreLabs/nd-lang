@@ -1,0 +1,33 @@
+MODULE pkn3
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, n
+INTEGER1 ARRAY PACKED : pe(1:4)
+BYTES : xe(0:5) = pe
+INTEGER1 ARRAY PACKED : pq(0:3)
+INTEGER1 ARRAY PACKED : pr(2:5)
+INTEGER1 ARRAY PACKED : pt(3:3)
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I4',SIZE(pe))
+  OUTPUT(1,'I4',SIZE(pq))
+  OUTPUT(1,'I4',SIZE(pr))
+  OUTPUT(1,'I4',SIZE(pt))
+  5 =: pe(1)
+  -2 =: pe(4)
+  2 =: i
+  7 =: pe(i)
+  i =: pe(i + 1)
+  pe(1) =: n
+  OUTPUT(1,'I4',n)
+  pe(4) =: n
+  OUTPUT(1,'I4',n)
+  pe(i) =: n
+  OUTPUT(1,'I4',n)
+  pe(i + 2) + 1 =: n
+  OUTPUT(1,'I4',n)
+  IF pe(4) < 0 THEN OUTPUT(1,'I4',99) ENDIF
+  FOR i IN 0:5 DO
+    OUTPUT(1,'I4',xe(i))
+  ENDFOR
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,22 @@
+MODULE pku11
+INTEGER ARRAY : stack(0:400)
+INTEGER : n, k
+BOOLEAN ARRAY ARRAY PACKED : pm(0:2,0:9)
+BYTES : wm(0:5) = pm
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  p(SIZE(pm))
+  TRUE =: pm(0,3)
+  TRUE =: pm(1,0)
+  2 =: n
+  9 =: k
+  TRUE =: pm(n,k)
+  IF pm(1,0) THEN p(1) ELSE p(0) ENDIF
+  IF pm(n,k) THEN p(1) ELSE p(0) ENDIF
+  IF pm(n,3) THEN p(1) ELSE p(0) ENDIF
+  FOR n IN 0:5 DO p(wm(n)) ENDFOR
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,25 @@
+MODULE pkm6
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, n
+BOOLEAN : f
+BOOLEAN ARRAY PACKED : pa(0:31)
+BYTES : xa(0:3) = pa
+PROGRAM : main
+  INISTACK stack
+  TRUE =: pa(3)
+  TRUE =: pa(8)
+  FALSE =: pa(8)
+  TRUE =: pa(17)
+  9 =: i
+  TRUE =: pa(i)
+  FALSE =: pa(i)
+  TRUE =: f
+  f =: pa(i)
+  i > 4 =: pa(i + 2)
+  TRUE =: pa(i * 2)
+  OUTPUT(1,'I4',xa(0))
+  OUTPUT(1,'I4',xa(1))
+  OUTPUT(1,'I4',xa(2))
+  OUTPUT(1,'I4',xa(3))
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,31 @@
+MODULE pkm3
+INTEGER ARRAY : stack(0:300)
+TYPE la = RECORD PACKED
+  BOOLEAN : a1
+  INTEGER RANGE (0:7) : a2
+  INTEGER RANGE (-8:7) : a3
+  BOOLEAN : a4
+  INTEGER RANGE (0:15) : a5
+  INTEGER RANGE (0:7) : a6
+  BYTES : wa(0:1) = a1
+ENDRECORD
+INTEGER : n
+BOOLEAN : f
+la : va
+PROGRAM : main
+  INISTACK stack
+  5 =: n
+  TRUE =: va.a1
+  FALSE =: va.a4
+  TRUE =: f
+  f =: va.a4
+  n > 3 =: va.a1
+  va.a1 =: f
+  va.a4 =: f
+  va.a1 AND f =: f
+  NOT va.a1 =: f
+  OUTPUT(1,'I4',va.wa(0))
+  OUTPUT(1,'I4',va.wa(1))
+  OUTPUT(1,'B5',f)
+ENDROUTINE
+ENDMODULE

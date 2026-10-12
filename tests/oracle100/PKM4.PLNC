@@ -1,0 +1,31 @@
+MODULE pkm4
+INTEGER ARRAY : stack(0:300)
+TYPE la = RECORD PACKED
+  BOOLEAN : a1
+  INTEGER RANGE (0:7) : a2
+  INTEGER RANGE (-8:7) : a3
+  BOOLEAN : a4
+  INTEGER RANGE (0:15) : a5
+  INTEGER RANGE (0:7) : a6
+  BYTES : wa(0:1) = a1
+ENDRECORD
+INTEGER : n
+la : va
+PROGRAM : main
+  INISTACK stack
+  TRUE =: va.a1
+  5 =: va.a2
+  -3 =: va.a3
+  0 =: n
+  IF va.a1 THEN 1 =: n ENDIF
+  OUTPUT(1,'I4',n)
+  IF NOT va.a4 THEN 2 =: n ENDIF
+  OUTPUT(1,'I4',n)
+  IF va.a2 = 5 THEN 3 =: n ENDIF
+  OUTPUT(1,'I4',n)
+  IF va.a3 < 0 THEN 4 =: n ENDIF
+  OUTPUT(1,'I4',n)
+  IF va.a1 AND va.a4 THEN 5 =: n ELSE 6 =: n ENDIF
+  OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

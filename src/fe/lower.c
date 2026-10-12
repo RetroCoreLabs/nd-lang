@@ -135,6 +135,13 @@ typedef struct {
                                    or is the target of a plain store: the two uses of a
                                    place packed by bits that are built (src/fe/packed.inc,
                                    packed_take_bits) */
+    struct {                    /* a data-element of the module that was declared a second
+                                   time: the name goes on meaning the FIRST one (lower_data,
+                                   "declared twice") */
+        const fe_sym *sym;      /* the symbol of the second declaration */
+        size_t        var;      /* the index in unit->vars of the first data-element */
+    } again[16];
+    size_t        nagain;
 } lowerer;
 
 /* ---- the frame per machine ----------------------------------------------------------
@@ -290,6 +297,9 @@ static ir_var *var_of(lowerer *lw, const fe_sym *y)
     for (i = 0; i < lw->unit->nvars; i++)
         if (lw->syms[i] == y)
             return &lw->unit->vars[i];
+    for (i = 0; i < lw->nagain; i++)    /* declared twice: the first one (lower_data) */
+        if (lw->again[i].sym == y)
+            return &lw->unit->vars[lw->again[i].var];
     return NULL;
 }
 
@@ -4422,6 +4432,8 @@ static void lower_data(lowerer *lw, const fe_node *module)
     size_t room = res->ndata + 1, k2;
     uint32_t routines_before = 0;
 
+    lw->nagain = 0;                     /* per module: the entries name unit->vars */
+
     /* imported data-elements get an entry too: they are used like the module's own */
     for (i = 0; i < module->nkids; i++)
         if (module->kids[i]->kind == N_IMPORT)
@@ -4481,6 +4493,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
         ir_var *v;
         uint32_t k;
         bounds dims;
+        int twice = 0;                  /* "a data-element of the module declared twice" */
 
         /* ir.h, ir_var.after: the routines counted are those collect_routines makes an
          * entry for at depth 0 - a routine with a body, in the order of the source */
@@ -4515,14 +4528,98 @@ static void lower_data(lowerer *lw, const fe_node *module)
             /* Two data-elements with the same name (the real compiler only warns, probe
              * DCL11) each have their own place; in the assembly text the later ones get a
              * number so that every label is written once. */
+            size_t first = 0;
             for (j = 0; j + 1 < u->nvars; j++)
-                if (strcmp(lw->syms[j]->key, y->key) == 0)
+                if (lw->syms[j] && strcmp(lw->syms[j]->key, y->key) == 0) {
+                    if (!same)
+                        first = j;
                     same++;
-            if (same) {
+                }
+            /* a later one whose name was given away below has no symbol any more: count
+             * those by the name they were given */
+            for (j = 0; j + 1 < u->nvars; j++)
+                if (!lw->syms[j] && u->vars[j].name[0] == '0' && u->vars[j].name[1] == 'D' &&
+                    strcmp(strchr(u->vars[j].name, '_') + 1, y->name) == 0)
+                    same++;
+            if (same && res->opt.data_layout == 100) {
+                /* the ND-100: PLANC-100 was not measured with a name declared twice; as
+                 * before, each has its place and the name means the later one */
                 char *nm = fe_alloc(res, strlen(y->name) + 16);
                 sprintf(nm, "%s.%lu", y->name, (unsigned long)(same + 1));
                 v->name = nm;
+            } else if (same) {
+                /*
+                 * A DATA-ELEMENT OF THE MODULE DECLARED TWICE
+                 *
+                 * Rule: the second declaration gets room of its own, with its start
+                 *   value, and the NAME goes on meaning the first data-element.
+                 * Why: PLANC-500 G warns IDENTIFIER ALREADY SPECIFIED/DECLARED and does
+                 *   that. Until 2026-10-12 the name meant the second one here, under a
+                 *   label "X.2" that the size pass of the ND-500 back end could not read:
+                 *   the compiler ended with a signal on probe DCL11.
+                 * Evidence: tests/oracle/dcl DCL11 - "INTEGER : x, y, x := 4": x at
+                 *   2270B, y at 2274B, the second x with the 4 at 2300B, and
+                 *   OUTPUT(1,'I8',x) passes the word at 2270B. RD01 - "INTEGER : z, w,
+                 *   z := 9": the use reads 2300B, the first z; the 9 lies at 2310B.
+                 * Limit - REFUSED by name: a second declaration of ANOTHER type or
+                 *   size. PLANC-500 G then reads the first one's place with the second
+                 *   one's type (RD01: "INTEGER : x := 1" and "INTEGER2 : x := 2" - the
+                 *   use is H WCONV on the first two bytes of the WORD, and "7 =: x" is
+                 *   H MOVE into them); that is a fault of the real compiler and is not
+                 *   copied. Refused too: a name that is exported and declared twice
+                 *   (which of the two the loader should see is not measured) and more
+                 *   than sixteen such names in a module. A local of a routine with the
+                 *   name of a data-element of the module is the local (RD01 line 8) and
+                 *   never comes here.
+                 */
+                const fe_sym *f = lw->syms[first];
+                char *nm = fe_alloc(res, strlen(y->name) + 24);
+                sprintf(nm, "0D%lu_%s", (unsigned long)(same + 1), y->name);
+                v->name = nm;               /* no name of the source starts with a digit */
+                if (!f->type || !y->type || f->type->kind != y->type->kind ||
+                    f->size != y->size || f->count != y->count)
+                    refuse(lw, d, "a data-element declared twice with two types or sizes "
+                                  "(PLANC-500 G reads the first one's place with the "
+                                  "second one's type)");
+                else if (is_exported(lw, y))
+                    refuse(lw, d, "an exported data-element that is declared twice");
+                else if (lw->nagain >= sizeof lw->again / sizeof lw->again[0])
+                    refuse(lw, d, "more than sixteen data-elements declared twice");
+                else {
+                    lw->again[lw->nagain].sym = y;
+                    lw->again[lw->nagain].var = first;
+                    lw->nagain++;
+                    lw->syms[u->nvars - 1] = NULL;      /* the name is not this one's */
+                    twice = 1;
+                }
             }
+        }
+        if (twice) {
+            /* only its room and its start value are this entry's */
+            twice = 0;
+            v->after = routines_before;
+            v->align = y->data_align;
+            v->offset = y->offset;
+            v->size = y->size;
+            v->count = y->count;
+            v->elem_size = y->count ? y->size / y->count : y->size;
+            if (y->offset + y->size > u->data_size)
+                u->data_size = y->offset + y->size;
+            for (k = 0; k < d->nkids; k++)
+                if (d->kids[k] && d->kids[k]->kind != N_RANGE)
+                    init = d->kids[k];
+            if (init) {
+                int32_t val;
+                uint8_t *image = fe_alloc(res, v->size ? v->size : 1);
+                memset(image, 0, v->size);
+                if (y->count == 1 && v->size <= 4 && const_int(init, &val)) {
+                    put_be(image, v->size, (uint32_t)val);
+                    v->init = image;
+                } else
+                    refuse(lw, init, "this kind of start value of a data-element that is "
+                                     "declared twice");
+            }
+            continue;
         }
         v->exported = is_exported(lw, y);
         v->alias = alias_of(lw, y);

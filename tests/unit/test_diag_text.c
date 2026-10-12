@@ -655,10 +655,22 @@ static void t_packed_by_bits_is_refused(void)
           "  INTEGER RANGE (0:37777777777B) : l7 = a7\nENDRECORD\nr7 : v\n",
           "  5 =: v.b7\n  0 =: v.l7\n", 1 },
         /* 16 bits that share their place with 8: PLANC-500 G reads them one byte off
-         * (probe PKR05); refused, BUGS.md A18 */
+         * (probe PKR05); ours reads the two bytes the manual means since 2026-10-13 - a
+         * written difference, BUGS.md A18 */
         { "TYPE u8 = INTEGER RANGE (0:255)\nTYPE r8 = RECORD PACKED\n  u8 : a8, b8\n"
           "  INTEGER RANGE (0:65535) : w8 = a8\nENDRECORD\nr8 : v\n",
+          "  v.w8 =: m\n", 1 },
+        /* some bits that share their place with another component: not measured, no
+         * place, refused (BUGS.md A18) */
+        { "TYPE u8 = INTEGER RANGE (0:255)\nTYPE r8 = RECORD PACKED\n  u8 : a8, b8\n"
+          "  INTEGER RANGE (0:7) : w8 = a8\nENDRECORD\nr8 : v\n",
           "  v.w8 =: m\n", 0 },
+        /* a negative lowest value and a highest value with more binary digits: the real
+         * compiler adds a sign bit and holds the range right (probe PKW03); built */
+        { "TYPE r9 = RECORD PACKED\n  INTEGER RANGE (-1:2) : a9\nENDRECORD\nr9 : v\n",
+          "  -1 =: v.a9\n  v.a9 =: m\n", 1 },
+        { "TYPE r9 = RECORD PACKED\n  INTEGER RANGE (-100:128) : a9\nENDRECORD\nr9 : v\n",
+          "  -100 =: v.a9\n  v.a9 =: m\n", 1 },
         /* a whole row of bits as an argument compiles (the chat programs: MON3) */
         { "BOOLEAN ARRAY PACKED : v(0:127)\n"
           "ROUTINE VOID,VOID (BOOLEAN ARRAY PACKED) : take(a)\nENDROUTINE\n",

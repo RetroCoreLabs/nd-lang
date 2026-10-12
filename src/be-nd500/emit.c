@@ -2102,8 +2102,16 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
         size_t sized_len = 0;
         char  *sized = nd500_size_jumps(em->text, em->len, &sized_len, why, sizeof why);
         if (!sized) {
+            /* A line the pass cannot size is a fault of this back end, and it ends the
+             * COMPILE, not the process: the message says which line, no text is given
+             * back and the driver ends with a non-zero status. Until 2026-10-12 this
+             * was abort() - a signal, exit 134 - found with probe DCL11, where a
+             * data-element declared twice had a label the pass could not read. */
             fprintf(stderr, "%s\n", why);
-            abort();
+            free(em->text);
+            if (len)
+                *len = 0;
+            return NULL;
         }
         free(em->text);
         em->text = sized;

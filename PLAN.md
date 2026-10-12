@@ -397,7 +397,7 @@ Every difference is analysed, root-caused, fixed and validated, and the comparis
 unit tests (`bytes_nd500`, and its ND-100 twin), with a named list of what does not match yet.
 
 `ndlink` fed the REAL compiler's object gives the real file except the link information area
-(N14). With OUR compiler's object, `bytes_nd500` (2026-10-12, after round four): 131 of 185
+(N14). With OUR compiler's object, `bytes_nd500` (2026-10-12, after round four): 132 of 186
 probes have the real program and data bytes, start address and exported names; 54 are named
 in `tests/bytes/OPEN`, each with the cause of its first difference as it is today. The two
 chat programs: both data areas have the real order and length; the first 1 100 bytes of the

@@ -283,7 +283,9 @@ static int bits_to_hold(uint32_t v)
  *   - a range with a negative bound that the real compiler's bits cannot hold: it gives
  *     (-1:1) ONE bit, (-129:127) 8 and (-3:-2) 2, so 1 reads back as -1 and -129 as 127
  *     (PKR02). The manual wants the value kept, the real bytes say otherwise; neither is
- *     built;
+ *     built (BUGS.md A19). A range whose highest value has more binary digits than the
+ *     size of its lowest one is NOT of this kind: the real compiler adds a sign bit and
+ *     holds it right - built, the comment in the function;
  *   - a range of 21 to 31 bits on the ND-500 and of 17 to 31 bits on the ND-100, a range
  *     that holds only 0, an enumeration of one value or of more than 128, a pointer on
  *     the ND-100, an array pointer, a set, REAL: not measured.
@@ -324,6 +326,31 @@ static int pack_width(const target_layout *L, const fe_type *t)
         }
         if (w == 0)
             return -1;
+        /*
+         * A RANGE WITH A NEGATIVE LOWEST VALUE WHOSE HIGHEST VALUE HAS MORE BINARY
+         * DIGITS THAN THE SIZE OF THE LOWEST ONE GETS A SIGN BIT (ND-500)
+         *
+         * Rule: with L = -lowest and H = highest, when H has more binary digits than
+         *   L the width is (digits of H) + 1. (Otherwise it is the digits of L and no
+         *   bit is added - the lines below, which refuse the range when those bits
+         *   cannot hold it.)
+         * Why: that is the rule PLANC-500 G lays such a range out by, and with the
+         *   added bit the component holds every value of the range: what is read back
+         *   is what was stored, as the manual wants (RM 11998, "the number of bits
+         *   necessary to hold the required values").
+         * Evidence: tests/oracle/dcl PKW02 and PKW03, one record BOOLEAN, range,
+         *   BOOLEAN per range, the width read from the bit number of the second BOOLEAN:
+         *   (-1:2), (-1:3) 3 bits; (-1:4), (-1:7), (-2:4), (-2:5), (-3:4), (-3:7) 4;
+         *   (-1:8), (-3:8), (-5:8) 5; (-1:127) 8; (-1:128), (-100:128), (-1:255) 9;
+         *   (-1:256) 10; (-1:32767) 16; (-1:32768) 17 - and the lowest and the highest
+         *   value read back as stored (PKW03.out).
+         * Limit: the ND-500. On the ND-100 such a range was not measured: it falls to
+         *   the test below and is refused as before. The ranges the real compiler
+         *   gives too FEW bits stay refused (BUGS.md A19, the owner's decision).
+         */
+        if (L->machine != 100 && t->lo < 0 && t->hi > 0 &&
+            bits_to_hold((uint32_t)t->hi) > bits_to_hold(0u - (uint32_t)t->lo))
+            w = bits_to_hold((uint32_t)t->hi) + 1;
         if (t->lo < 0) {
             /* the bits must hold the range as a number with sign */
             int64_t low = -((int64_t)1 << (w - 1)), high = ((int64_t)1 << (w - 1)) - 1;
@@ -382,6 +409,39 @@ static int bit_array_bytes(const target_layout *L, const fe_sym *y, uint32_t *si
     return 1;
 }
 
+/*
+ * WHERE ONE ELEMENT OF A BOOLEAN ARRAY PACKED (BITS) LIES
+ *
+ * Rule: element i lies in the byte (i / 8 rounded down) counted from the byte element 0
+ *   would lie in, and is bit (i - 8 * that) of the byte, counted from its TOP bit. The
+ *   array starts at the byte (ND-100: the first byte of the word) that holds its lowest
+ *   index, so the byte counted from the START OF THE ARRAY is
+ *       (i / 8 rounded down) - unit * (lowest index / (8 * unit) rounded down)
+ *   with unit 1 on the ND-500 and 2 on the ND-100.
+ * Why: this is bit_array_bytes() said per element; the ND-500 instructions take the
+ *   address for index 0 and the index (BI SET1 array(Wn)).
+ * Evidence: the bytes printed after stores. ND-500, tests/oracle/be PKA01: pa(0:15) with
+ *   3 and 15 set is 16, 1; pb(1:16) with 1, 7 and 16 set is 65, 0, 128; pd(-8:7) with
+ *   -8, -1 and 7 set is 129, 1. ND-100, tests/oracle100 PKL1: pa(0:15) with 3 and 15 set
+ *   is 16, 1; pb(1:16) with 1 and 16 set is 64, 0, 128, 0.
+ * Limit: as bit_array_bytes (one dimension, known bounds); returns 0 for anything else
+ *   and for an index outside the bounds. On the ND-100 no array whose lowest index is
+ *   not in the first byte of its first word was printed byte by byte.
+ */
+int fe_bit_element(const target_layout *L, const fe_sym *y, int32_t index, uint32_t *byte,
+                   uint32_t *bit)
+{
+    int32_t per = 8 * (int32_t)L->unit, in_byte;
+    uint32_t size;
+
+    if (!bit_array_bytes(L, y, &size) || index < y->bound_lo[0] || index > y->bound_hi[0])
+        return 0;
+    in_byte = floor_div(index, 8);
+    *byte = (uint32_t)(in_byte - (int32_t)L->unit * floor_div(y->bound_lo[0], per));
+    *bit = (uint32_t)(index - 8 * in_byte);
+    return 1;
+}
+
 /* Is the type a BOOLEAN ARRAY PACKED (BITS)? */
 static int is_bit_array(const fe_type *t)
 {
@@ -432,7 +492,8 @@ static int sym_size(const target_layout *L, const fe_sym *y, uint32_t *size, uin
  *   word at byte 4; BOOLEAN, BYTES (0:2), BOOLEAN: bytes 0, 1-3, 4; a packed record or
  *   an INTEGER ARRAY inside the same way; four ranges of 8 bits are BY3 =: R.1B and so
  *   on, two of 16 bits H2 =: R.4B:S; INTEGER1, INTEGER2, INTEGER1, INTEGER2, BOOLEAN is
- *   bytes 0, 1-2, 3, 4-5 and bit 31 of the word at byte 6. PKR03 - BOOLEAN, INTEGER,
+ *   bytes 0, 1-2, 3, 4-5 and bit 15 of the word at byte 4 (W2 PUTBI R.4B:S,17B, listing
+ *   1612B - the top bit of byte 6). PKR03 - BOOLEAN, INTEGER,
  *   BOOLEAN: W MOVE ..,R.1B and PUTBI R.5B,37B. Tutorial T0903 (7 bytes). PKD01 (sizes).
  *   PKR05 - rule 6: sizes 4 and 46 for the records of ND's SLIB definitions, 9 for a
  *   record that is not packed with INTEGER1, INTEGER, INTEGER2 = the INTEGER, INTEGER1.
@@ -443,11 +504,13 @@ static int sym_size(const target_layout *L, const fe_sym *y, uint32_t *size, uin
  *   array in a packed record other than BYTES.
  *   An equivalence in a PACKED record is only placed where the measured place is sound:
  *   the component is an array, BYTES or a record and the other one starts on a byte, or
- *   it takes a whole word (ND-100: also two) and the other one starts a pack word. For a
- *   narrower one PLANC-500 G itself is off: "16 bits = an 8-bit component" is read one
- *   byte in FRONT of that component (PKR05: H2 := R.-1B, the program prints 1 where the
- *   two bytes hold 258). Such a component gets no place and using it is refused
- *   (BUGS.md A18); the record keeps its size.
+ *   it takes a whole word (ND-100: also two) and the other one starts a pack word, or
+ *   (ND-500) it is 8, 16 or 32 bits over a component that starts on a byte - there
+ *   PLANC-500 G itself is off: "16 bits = an 8-bit component" is read one byte in FRONT
+ *   of that component (PKR05: H2 := R.-1B, the program prints 1 where the two bytes hold
+ *   258), and ours follows the manual and reads the two bytes (the comment at that
+ *   branch below; BUGS.md A18). Any other equivalence in a packed record gets no place
+ *   and using it is refused; the record keeps its size.
  */
 static void layout_record(const target_layout *L, fe_type *rec)
 {
@@ -484,6 +547,32 @@ static void layout_record(const target_layout *L, fe_type *rec)
                 f->placed = on_byte && (L->machine != 100 || f->offset % 2u == 0);
             else if (w > 0 && g->at_word_top &&
                      ((uint32_t)w == wbits || (L->machine == 100 && w == 32)) &&
+                     (uint32_t)w == 8u * size)
+                f->placed = 1;
+            /*
+             * 8, 16 OR 32 BITS "= a component that starts on a byte" (ND-500): THE BYTES
+             * FROM THAT BYTE ON
+             *
+             * Rule: the component is plain bytes (bit_width 0) that start at the byte
+             *   the other component starts at.
+             * Why: the manual - an equivalence shares the storage of the other one from
+             *   its start (RM 4541). PLANC-500 G does NOT do that for a wider one over a
+             *   narrower one: "16 bits = the first 8-bit component" is read one byte in
+             *   FRONT of it (H2 := R.37777777777B) and "16 bits = the third" at byte 1
+             *   (H2 := R.1B), so its program prints 1 and 515 where the bytes 1 2 3 4
+             *   hold 258 and 772. PLANC-100 F prints 258 and 772. Ours follows the
+             *   manual: a WRITTEN DIFFERENCE from PLANC-500 G (BUGS.md A18;
+             *   tests/bytes/OPEN, dcl/PKR05).
+             * Evidence: tests/oracle/dcl PKR05, listing 324B and 373B, and PKR05.out;
+             *   tests/oracle100 PKL1.out (258, 772).
+             * Limit: a component of 8, 16 or 32 bits with a type of just that size,
+             *   over a component that starts on a byte. Anything else (some bits "= "
+             *   another, or over a component that does not start on a byte) gets no
+             *   place and is refused by name: which bits the manual means there is not
+             *   said, and the real compiler was not measured. The ND-100 keeps the
+             *   branch above (measured right, PKL1).
+             */
+            else if (L->machine != 100 && on_byte && (w == 8 || w == 16 || w == 32) &&
                      (uint32_t)w == 8u * size)
                 f->placed = 1;
             continue;

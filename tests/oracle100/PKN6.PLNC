@@ -1,0 +1,247 @@
+MODULE pkn6
+INTEGER ARRAY : stack(0:300)
+TYPE la = RECORD PACKED
+  BOOLEAN : a1
+  INTEGER RANGE (0:7) : a2
+  INTEGER RANGE (-8:7) : a3
+  BOOLEAN : a4
+  INTEGER RANGE (0:15) : a5
+  INTEGER RANGE (0:7) : a6
+ENDRECORD
+INTEGER : n
+BOOLEAN : f, g
+la : va
+BOOLEAN ARRAY PACKED : pa(0:31)
+PROGRAM : main
+  INISTACK stack
+  TRUE =: g
+  FALSE =: f
+  TRUE =: va.a1
+  TRUE =: va.a4
+  FALSE =: va.a1
+  FALSE =: va.a4
+  g =: va.a1
+  f =: va.a4
+  TRUE =: pa(3)
+  0 =: n
+  IF va.a1 THEN
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+  ENDIF
+  OUTPUT(1,'I4',n)
+  IF NOT va.a4 THEN
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+  ENDIF
+  OUTPUT(1,'I4',n)
+  IF pa(3) THEN
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+    n + 1 =: n
+  ENDIF
+  OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

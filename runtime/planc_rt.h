@@ -108,15 +108,33 @@ static inline int32_t planc_s4(uint32_t v)
 }
 
 /* One bit of a row of bits: bit 0 is the top bit of the first byte (CP 1.2; the data
- * type BI of ND5). */
+ * type BI of ND5).
+ *
+ * THE INDEX IS A 32-BIT REGISTER WITH SIGN. Bit n lies in the byte at base + (n / 8
+ * rounded toward minus infinity), and is bit (n - 8 * that) from the top of the byte: bit
+ * -8 is the top bit of the byte in FRONT of base, bit -1 the lowest bit of that byte.
+ * Measured on PLANC-500 G, tests/oracle/be PKA01 and PKA03: "BOOLEAN ARRAY PACKED :
+ * pd(-8:7)" lies at 755B, every instruction names 756B(Wn) with the index as it stands,
+ * and TRUE into pd(-8) and pd(-1) makes the byte at 755B 129.
+ * Host types: n is a uint32_t that holds the register's 32 bits. The rounding is done
+ * without a signed host shift (C leaves that to the compiler): the logical shift by 3,
+ * and the three top bits set when the sign bit of n is set. The sum with base wraps in
+ * 32 bits, as an ND-500 address does. Until 2026-10-13 the top bits were not set, so a
+ * negative index reached an address far outside the storage; a member of a set never
+ * has one. */
+static inline uint32_t planc_bit_byte(uint32_t base, uint32_t n)
+{
+    return base + ((n >> 3) | ((n & 0x80000000u) ? 0xE0000000u : 0u));
+}
+
 static inline uint32_t planc_bit(uint32_t base, uint32_t n)
 {
-    return (planc_ld1(base + (n >> 3)) >> (7u - (n & 7u))) & 1u;
+    return (planc_ld1(planc_bit_byte(base, n)) >> (7u - (n & 7u))) & 1u;
 }
 
 static inline void planc_bit_put(uint32_t base, uint32_t n, int one)
 {
-    uint32_t a = base + (n >> 3), mask = 0x80u >> (n & 7u), v = planc_ld1(a);
+    uint32_t a = planc_bit_byte(base, n), mask = 0x80u >> (n & 7u), v = planc_ld1(a);
     planc_st1(a, one ? (v | mask) : (v & ~mask));
 }
 

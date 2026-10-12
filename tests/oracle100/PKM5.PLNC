@@ -1,0 +1,51 @@
+MODULE pkm5
+INTEGER ARRAY : stack(0:300)
+TYPE la = RECORD PACKED
+  BOOLEAN : a1
+  INTEGER RANGE (0:7) : a2
+  INTEGER RANGE (-8:7) : a3
+  BOOLEAN : a4
+  INTEGER RANGE (0:15) : a5
+  INTEGER RANGE (0:7) : a6
+  BYTES : wa(0:1) = a1
+ENDRECORD
+INTEGER : n
+la : va, vb
+la POINTER : pp
+ROUTINE VOID,INTEGER (la) : geta(r)
+  r.a2 + r.a3 RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (la WRITE, INTEGER) : seta(r, v)
+  v =: r.a2
+  TRUE =: r.a4
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : lrec(v)
+  la : lr
+  INTEGER : k
+  v =: lr.a2
+  TRUE =: lr.a1
+  -2 =: lr.a3
+  lr.a2 + lr.a3 =: k
+  IF lr.a1 THEN k + 10 =: k ENDIF
+  k RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  ADDR(va) =: pp
+  2 =: pp.a2
+  TRUE =: pp.a4
+  -4 =: pp.a3
+  pp.a2 =: n
+  OUTPUT(1,'I4',n)
+  pp.a3 =: n
+  OUTPUT(1,'I4',n)
+  IF pp.a4 THEN 7 =: n ENDIF
+  OUTPUT(1,'I4',n)
+  geta(va) =: n
+  OUTPUT(1,'I4',n)
+  seta(vb, 6)
+  OUTPUT(1,'I4',vb.wa(0))
+  lrec(3) =: n
+  OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

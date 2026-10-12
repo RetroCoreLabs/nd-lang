@@ -1,0 +1,20 @@
+MODULE rd01
+INTEGER ARRAY : stack(0:300)
+INTEGER : x := 1
+INTEGER : y := 3
+INTEGER2 : x := 2
+INTEGER : z, w, z := 9
+ROUTINE VOID,VOID : q
+  INTEGER : y
+  5 =: y
+  y =: w
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I8',x)
+7 =: x
+OUTPUT(1,'I8',z)
+q
+OUTPUT(1,'I8',y)
+ENDROUTINE
+ENDMODULE

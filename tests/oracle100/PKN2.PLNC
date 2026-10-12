@@ -1,0 +1,24 @@
+MODULE pkn2
+INTEGER ARRAY : stack(0:300)
+TYPE la = RECORD PACKED
+  BOOLEAN : a1
+  INTEGER RANGE (0:7) : a2
+  INTEGER RANGE (-8:7) : a3
+  BOOLEAN : a4
+  INTEGER RANGE (0:15) : a5
+  INTEGER RANGE (0:7) : a6
+ENDRECORD
+INTEGER : n
+la : va := (TRUE, 5, -3, FALSE, 9, 6)
+PROGRAM : main
+  INISTACK stack
+  va.a2 =: n
+  OUTPUT(1,'I4',n)
+  va.a3 =: n
+  OUTPUT(1,'I4',n)
+  va.a5 =: n
+  OUTPUT(1,'I4',n)
+  va.a6 =: n
+  OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

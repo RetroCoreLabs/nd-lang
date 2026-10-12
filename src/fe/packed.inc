@@ -75,10 +75,13 @@ static int packed_component_refused(lowerer *lw, const fe_node *at, const fe_sym
         return 1;
     }
     if (fld->same_as && !fld->placed) {
-        /* layout_record, rule 6: PLANC-500 G reads "16 bits = an 8-bit component" one
-         * byte in front of it (probe tests/oracle/dcl/PKR05) */
-        refuse(lw, at, "a component of a RECORD PACKED that shares its place with a "
-                       "narrower one (BUGS.md A18)");
+        /* layout_record, rule 6: an equivalence the layout gave no place. Since
+         * 2026-10-13 that is no longer "16 bits = an 8-bit component" on the ND-500 -
+         * that one is placed at the bytes the manual means, where PLANC-500 G reads one
+         * byte in front (probe tests/oracle/dcl/PKR05, BUGS.md A18) - but one of some
+         * bits, or over a component that does not start on a byte: not measured. */
+        refuse(lw, at, "a component of a RECORD PACKED that shares its place with "
+                       "another one, of some bits or not on a byte (BUGS.md A18)");
         return 1;
     }
     return 0;

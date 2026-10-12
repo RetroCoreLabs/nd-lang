@@ -102,6 +102,9 @@ static const program programs[] = {
     P("be/BE40"),
     P("be/BE41"),
     P("be/BE42"),
+    /* packing by bits (src/be-c/packed.inc): components of some bits of a RECORD PACKED
+     * and elements of a BOOLEAN ARRAY PACKED - the six the ND-500 test runs */
+    P("dcl/PKR01"), P("dcl/PKR03"), P("be/PKR06"), P("be/PKR07"), P("be/PKA02"), P("be/PKA03"),
     /* the host path's own probes: arithmetic at its edges, OUTPUT formats */
     H("HST01"), H("HST02"), H("HST03"), H("HST04"), H("HSF01"), H("HSF02"),
     H("HST05"),

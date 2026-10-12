@@ -412,6 +412,11 @@ const target_layout *fe_layout(int data_layout);
 /* Which row entry a simple type is. Returns 0 for a type that is none of them (an array, a
  * record, a set) or an INTEGER RANGE whose bounds are not known. */
 int fe_layout_kind(const fe_type *t, layout_kind *k);
+/* Where element `index` of a BOOLEAN ARRAY PACKED (BITS) lies: the byte counted from the
+ * start of the array and the bit counted from the top of that byte. 0: no such array, or
+ * the index is outside its bounds. The rule and its probes: layout.inc. */
+int fe_bit_element(const target_layout *L, const fe_sym *y, int32_t index, uint32_t *byte,
+                   uint32_t *bit);
 
 /* planc_lower (planc_lower.h) is the next phase; only the compiler driver runs it. */
 

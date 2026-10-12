@@ -1,0 +1,34 @@
+MODULE pku06
+TYPE col = ENUMERATION (red, green, blue, black, white)
+TYPE pr = RECORD PACKED
+  BOOLEAN : pz
+  INTEGER RANGE (0:7) : py
+  INTEGER RANGE (-8:7) : ps
+  INTEGER RANGE (0:1000) : pw
+  BOOLEAN : pq
+  col : pe
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n, m
+BOOLEAN : f
+col : c
+pr : v
+BOOLEAN ARRAY PACKED : pa(0:15)
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  TRUE =: pa(3)
+  5 =: n
+  FALSE =: f
+  f OR pa(3) =: f
+  IF f THEN p(1) ELSE p(0) ENDIF
+  f XOR pa(3) =: f
+  IF f THEN p(1) ELSE p(0) ENDIF
+  f OR pa(n) =: f
+  IF f THEN p(1) ELSE p(0) ENDIF
+  f XOR pa(n - 2) =: f
+  IF f THEN p(1) ELSE p(0) ENDIF
+ENDROUTINE
+ENDMODULE

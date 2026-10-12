@@ -1,0 +1,56 @@
+MODULE pkn5
+INTEGER ARRAY : stack(0:300)
+TYPE col = ENUMERATION (ca, cb, cc)
+TYPE lc = RECORD PACKED
+  INTEGER RANGE (0:255) : c1, c2
+  INTEGER RANGE (0:4095) : c3
+  BOOLEAN : c4
+  INTEGER RANGE (-4:3) : c5
+  INTEGER1 : c6
+  BYTE : c7
+  col : c8
+  INTEGER RANGE (0:65535) : c9
+  INTEGER RANGE (-128:127) : c10
+  BYTES : wc(0:11) = c1
+ENDRECORD
+INTEGER : n, k
+col : e
+lc : vc
+PROGRAM : main
+  INISTACK stack
+  200 =: n
+  1 =: vc.c1
+  n =: vc.c2
+  4000 =: vc.c3
+  TRUE =: vc.c4
+  -4 =: vc.c5
+  -5 =: vc.c6
+  n =: vc.c7
+  cc =: vc.c8
+  n =: vc.c9
+  -7 =: vc.c10
+  FOR k IN 0:11 DO
+    OUTPUT(1,'I4',vc.wc(k))
+  ENDFOR
+  OUTPUT(1,'A','$')
+  vc.c1 =: n
+  OUTPUT(1,'I6',n)
+  vc.c2 =: n
+  OUTPUT(1,'I6',n)
+  vc.c3 =: n
+  OUTPUT(1,'I6',n)
+  vc.c5 =: n
+  OUTPUT(1,'I6',n)
+  vc.c6 =: n
+  OUTPUT(1,'I6',n)
+  vc.c7 =: n
+  OUTPUT(1,'I6',n)
+  vc.c8 =: e
+  IF e = cc THEN OUTPUT(1,'I6',33) ENDIF
+  IF vc.c8 = cc THEN OUTPUT(1,'I6',34) ENDIF
+  vc.c9 =: n
+  OUTPUT(1,'I6',n)
+  vc.c10 =: n
+  OUTPUT(1,'I6',n)
+ENDROUTINE
+ENDMODULE
