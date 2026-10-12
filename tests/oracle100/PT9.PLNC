@@ -1,0 +1,87 @@
+MODULE pt9
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d
+PROGRAM : main
+INISTACK stack
+1 =: c
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+9 =: d
+IF a < b THEN
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+a + 1 =: b
+0 =: d
+1 =: d
+2 =: d
+3 =: d
+4 =: d
+ENDIF
+a + 2 =: b
+OUTPUT(1,'I4',c)
+ENDROUTINE
+ENDMODULE

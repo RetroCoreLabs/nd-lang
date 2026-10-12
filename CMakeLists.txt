@@ -26,6 +26,7 @@ target_include_directories(plancfe PUBLIC src/fe)
 # The ND-500 back end: intermediate form to assembly text for nd500-as.
 add_library(plancbe500 STATIC
   src/be-nd500/emit.c
+  src/be-nd500/jumps.c
 )
 target_include_directories(plancbe500 PUBLIC src/be-nd500 src/ir)
 

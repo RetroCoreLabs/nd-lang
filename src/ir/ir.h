@@ -68,7 +68,10 @@ struct ir_var {
 
 /* A string literal. The real compiler emits the text and, after it, a descriptor of three
  * words - address, lowest index 0, highest index length-1 - each time the literal is used
- * (docs/be-nd500/code-patterns.md 1.4). */
+ * (docs/be-nd500/code-patterns.md 1.4).
+ * Literals are never shared: each use gets its text and its descriptor again (CP 12
+ * finding 9). WHERE they lie is the back ends' business and both must agree: see the
+ * head of src/be-nd500/emit.c and src/be-c/emit_c.c. */
 typedef struct {
     const char *text;
     uint32_t    len;
@@ -137,7 +140,14 @@ typedef enum {
     IRX_INV,        /* NOT on an integer: every bit turned (CP 4.2)                 */
     IRX_BNOT,       /* NOT on a BOOLEAN: TRUE <-> FALSE (CP 5: BI1 INV)             */
     IRX_ADD, IRX_SUB, IRX_MUL, IRX_DIV,     /* a, b. Wrapping in `size`; x/0 as the machine
-                                               gives it (docs/ir.md section 7)      */
+                                               gives it (docs/ir.md section 7): the
+                                               largest value with the sign of x, 0 for
+                                               0/0 (ND-05.009.4 6.5). No trap is enabled
+                                               in a PLANC program linked the usual way
+                                               (docs/measurements/
+                                               nd500-traps-2026-10-11.md), so a back end
+                                               for a host must MAKE these results: C has
+                                               none for signed overflow and for /0. */
     IRX_MOD,        /* a MOD b: the remainder the machine's divide leaves (ND5 6311).
                        IRX_DIV and IRX_MOD with `no_sign`: both operands are narrow values
                        that are never negative, and the division is done on them as
@@ -349,12 +359,15 @@ typedef enum {
     IRS_OUTPUT_TEXT, /* e = the device, format, e2 = IRX_ADDR_STR, IRX_ADDR_ARR or
                         IRX_DESC: the text                                             */
     IRS_LABEL,       /* label                                                          */
-    IRS_JUMP,        /* label. slot = 1: the jump at the end of the LAST group of an IF
-                        that has no ELSE - it goes to the label that follows it. Neither
-                        real compiler writes it (PLANC-500 G: CP 6.1, probe GEN15 lines
-                        6-8; PLANC-100 F: tests/oracle100 BE04, listing 462-465). The
-                        ND-100 back end leaves it out; the ND-500 back end still writes
-                        it                                                             */
+    IRS_JUMP,        /* label. slot = 1: a jump to the label that follows it directly,
+                        which the front end makes at the end of the LAST group of an IF
+                        that has no ELSE and at the end of a FOR that has no EXITWHILE
+                        group. For the IF neither real compiler writes it (PLANC-500 G:
+                        CP 6.1, probe GEN15 lines 6-8; PLANC-100 F: tests/oracle100
+                        BE04, listing 462-465); for the FOR PLANC-100 F writes none
+                        (N100I, listing 541-542). The ND-100 back end leaves these
+                        jumps out; the ND-500 back end still writes them (BUGS.md
+                        nd100 D7)                                                      */
     IRS_JUMP_UNLESS, /* jump to label unless the BOOLEAN e holds                       */
     IRS_JUMP_IF,     /* jump to label if the BOOLEAN e holds                           */
     IRS_LOOP_UP,     /* e = a place, e2 = the limit: add 1 to the place; if it is now

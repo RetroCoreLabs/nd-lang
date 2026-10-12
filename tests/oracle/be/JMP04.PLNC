@@ -1,0 +1,263 @@
+MODULE jmp04
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+ROUTINE VOID,VOID : u119
+  FOR a IN 1:2 DO
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    15 =: b
+    16 =: b
+    17 =: b
+    18 =: b
+  ENDFOR
+ENDROUTINE
+ROUTINE VOID,VOID : u120
+  FOR a IN 1:2 DO
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+  ENDFOR
+ENDROUTINE
+ROUTINE VOID,VOID : u121
+  FOR a IN 1:2 DO
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+  ENDFOR
+ENDROUTINE
+ROUTINE VOID,VOID : u126
+  FOR a IN 1:2 DO
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    15 =: b
+    16 =: b
+    17 =: b
+    18 =: b
+    19 =: b
+  ENDFOR
+ENDROUTINE
+ROUTINE VOID,VOID : u127
+  FOR a IN 1:2 DO
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+  ENDFOR
+ENDROUTINE
+ROUTINE VOID,VOID : u128
+  FOR a IN 1:2 DO
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    15 =: b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+  ENDFOR
+ENDROUTINE
+ROUTINE VOID,VOID : d119
+  FOR a IN REVERSE 1:2 DO
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    15 =: b
+    16 =: b
+    17 =: b
+    18 =: b
+  ENDFOR
+ENDROUTINE
+ROUTINE VOID,VOID : d120
+  FOR a IN REVERSE 1:2 DO
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+  ENDFOR
+ENDROUTINE
+ROUTINE VOID,VOID : d121
+  FOR a IN REVERSE 1:2 DO
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+  ENDFOR
+ENDROUTINE
+ROUTINE VOID,VOID : d127
+  FOR a IN REVERSE 1:2 DO
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+  ENDFOR
+ENDROUTINE
+ROUTINE VOID,VOID : d128
+  FOR a IN REVERSE 1:2 DO
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    15 =: b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+  ENDFOR
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+u119
+u120
+u121
+u126
+u127
+u128
+d119
+d120
+d121
+d127
+d128
+OUTPUT(1,'I8',b)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,100 @@
+MODULE jmp01
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+ROUTINE VOID,VOID : f123
+  IF a = 1 THEN
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    15 =: b
+    16 =: b
+    ++ b
+    ++ b
+    ++ b
+  ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID : f124
+  IF a = 1 THEN
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    15 =: b
+    16 =: b
+    17 =: b
+    ++ b
+    ++ b
+  ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID : f125
+  IF a = 1 THEN
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    15 =: b
+    16 =: b
+    17 =: b
+    18 =: b
+    ++ b
+  ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID : f126
+  IF a = 1 THEN
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    15 =: b
+    16 =: b
+    17 =: b
+    18 =: b
+    19 =: b
+  ENDIF
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+f123
+f124
+f125
+f126
+OUTPUT(1,'I8',b)
+ENDROUTINE
+ENDMODULE

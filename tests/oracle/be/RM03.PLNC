@@ -1,0 +1,19 @@
+MODULE RM03
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d, e, f, g, h
+PROGRAM : main
+INISTACK stack
+3 =: a
+a + 1 =: b
+IF a = 0 THEN
+b =: c
+c =: f
+ELSE
+b =: d
+d =: g
+ENDIF
+b =: e
+c + d + e =: h
+OUTPUT(1,'I8',h)
+ENDROUTINE
+ENDMODULE

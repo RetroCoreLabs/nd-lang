@@ -126,16 +126,21 @@ small object, and each refusal.
 ## 6. The proof (2026-10-12)
 
 `e2e_nd100` (`src/be-nd100/tests/e2e_nd100.c`, ctest), with `ND100X` and `ND100_IMAGE` set;
-one boot of SINTRAN, 56 seconds:
+one boot of SINTRAN, 148 seconds for 16 loaded probes (the run after the register memory
+and the list rule of `byte-rules.md` were built):
 
 ```
-ok    HELLO    object and program file are the real compiler's, byte for byte; prints the same
-open  N100A    runs and prints the right text; object differs, program file differs
-open  N100B    (the same)
-open  N100C    (the same)
-open  N100D    (the same)
-e2e_nd100: 1 of 5 probes match the real object and program file; 4 open; 0 failed
+ok    HELLO, N100G, N100K, N100A, N100B, N100C, N100D
+               object and program file are the real compiler's, byte for byte; prints the same
+open  BE01, BE02, BE03, BE04, GEN05, N100E, N100F, N100H, N100I
+               runs and prints the right text; object differs, program file differs (D1)
+open  RG09     object differs (BUGS.md nd100 D10)
+e2e_nd100: 37 of 37 designed probes have the real compiler's object (not loaded: set E2E100_LOAD_ALL for that); 1 open
+e2e_nd100: 7 of 16 probes match the real object and program file; 9 open (not counted as passed); 0 failed
 ```
+
+Two runs of this test at the same time in one build directory wipe each other's work
+directory (`run/`); every probe then fails with an empty note.
 
 What each program printed, ours and the real one alike (`tests/oracle100/NAME.out`):
 
@@ -161,8 +166,12 @@ no name in it).
 Top of `src/be-nd100/emit100.c`. In short: the main program with INISTACK, module-level
 data with the ND-100 sizes, stores into 16-bit data-elements, `+ - * /` and unary minus, IF
 and DO / WHILE with the six relations, GO, OUTPUT of 16-bit integers, integer constants and
-text. Everything else is refused with a message that says what (`plancc: the ND-100 back
-end does not compile this yet: ...`).
+text; and, since the second round (`src/be-nd100/emit100_routines.inc`, catalogue in
+`routine-patterns.md`): routines with one-word parameters (value, WRITE, READ WRITE),
+in-value, out-value, RETURN, ERRETURN, one-word locals, calls anywhere in an expression,
+FOR over a range, and relations and divisions without sign. Everything else is refused
+with a message that says what (`plancc: the ND-100 back end does not compile this yet:
+...`).
 
 The layout switch: `planc_options.data_layout` picks a row of the table in
 `src/fe/layout.inc`; `plancc --target 100` sets it. The ND-500 row gives what the code gave
@@ -238,11 +247,11 @@ was written.
 
 ## 8. Not measured, not built
 
-- Why the real compiler's bytes differ from ours for the four open probes is known
-  (`emitter-patterns.md` section 10, `BUGS.md` nd100 D1); the rule by which it places its
-  address words is not.
-- The frame of a routine as the front end lays it out is the ND-500's; routines,
-  parameters and locals are refused (D2).
+- The four first probes (N100A..D) are the real compiler's bytes since the register memory
+  and the list rule were built (`byte-rules.md`); the corners of the list rule that no
+  probe reached are `BUGS.md` nd100 D9.
+- The frame of a routine is laid out per machine now (`src/fe/lower.c`, "THE FRAME PER
+  MACHINE"); of routines only one-word values are measured and built (D2).
 - The eight zero words in front of the main program: written because the real compiler
   writes them; their use is not known (D3).
 - Type rules that depend on sizes (FORCE, same type) now use the ND-100 sizes for

@@ -1,0 +1,98 @@
+MODULE jmp02
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+ROUTINE VOID,VOID : g117
+  LABEL : t117
+  t117 : ++ b
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    15 =: b
+    16 =: b
+    ++ b
+  IF a = 1 THEN GO t117 ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID : g118
+  LABEL : t118
+  t118 : ++ b
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    15 =: b
+    16 =: b
+    17 =: b
+  IF a = 1 THEN GO t118 ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID : g119
+  LABEL : t119
+  t119 : ++ b
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+  IF a = 1 THEN GO t119 ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID : g120
+  LABEL : t120
+  t120 : ++ b
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+  IF a = 1 THEN GO t120 ENDIF
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+g117
+g118
+g119
+g120
+OUTPUT(1,'I8',b)
+ENDROUTINE
+ENDMODULE

@@ -163,21 +163,12 @@ Listing, N100D, an IF whose THEN part is longer than 127 words, and a long loop:
 2343  125012 JMP I * 12        back to the start of the loop
 ```
 
-## 10. Where the real compiler's code differs from ours (BUGS.md nd100 D1)
+## 10. What the real compiler remembers, and where it puts its address words
 
-The instructions above are the ones this back end writes. The real compiler writes fewer of
-them, because it remembers what is in its registers:
-
-- A value still in A is not loaded again: `300 =: b` then `a + b =: c` is
-  `LDA * n ; STA I b ; ADD I a ; STA I c` (N100A 502-505).
-- X is loaded with FREES once and used again while nothing changed it: an OUTPUT that
-  follows code which left FREES in X starts `SAA 1 ; STA ,X 6` with no `LDX ,B - 176`
-  (BE02 620-621, after the `LDX` at 615).
-- A comparison with 0 has forms of its own: `JAN`, `JAP`, `JAZ`, `JAF`, `SKP LST SA`,
-  `SKP GRE SA` (N100B 1152-1215).
-- An address word is used again by later instructions while it is in reach, and the
-  place where the words are written in the middle is chosen by a rule not worked out yet
-  (it can stand inside a statement: N100A 1104).
-
-So a program that needs any of these is the same in what it does and prints, and different
-in its bytes. `HELLO` needs none of them and is byte for byte the real program.
+The sequences above are what PLANC-100 F writes when it knows nothing about its registers.
+It writes fewer instructions when it does, it has forms of its own for a comparison with 0,
+and it writes its address words at places of its own. All of that was measured with designed
+probes and is built for data-elements of the module: `byte-rules.md` has the tables,
+`src/be-nd100/emit100_regs.inc` the rules. N100A, N100B, N100C and N100D are byte for byte
+the real programs with them. Open: `BUGS.md` nd100 D1 (locals, parameters and X in code
+with routines), D9, D10.

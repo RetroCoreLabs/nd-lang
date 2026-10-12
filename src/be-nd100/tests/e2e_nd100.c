@@ -54,17 +54,41 @@ static const char *const must[] = {
     /* routines with parameters, an in-value, a WRITE parameter, an out-value, and a call
      * inside the number of OUTPUT, written so that nothing depends on what the real
      * compiler remembers from the statement before */
-    "N100G"
+    "N100G",
+    /* relations and divisions between values that are never negative (MLST, MGRE, SWAP
+     * CLD SA DD) */
+    "N100K",
+    /* arithmetic, IF, DO / WHILE, ranges and long jumps: the register memory, the forms
+     * for a comparison with 0 and the lists of address words are the real compiler's
+     * since emit100_regs.inc (docs/be-nd100/byte-rules.md) */
+    "N100A", "N100B", "N100C", "N100D"
 };
+/* THE DESIGNED PROBES of docs/be-nd100/byte-rules.md: each one settles a rule of the
+ * register memory (RG) or of the lists of address words (PL, PS, PJ, PT, PZ, PD, PF, PX),
+ * and is the regression test for it. They are compared at OBJECT level here (step 2 of
+ * the head comment, which is exact) and are loaded, run and compared at program-file
+ * level too when E2E100_LOAD_ALL is set in the environment: 38 more probes are 76 more
+ * loads, some minutes in one boot. */
+static const char *const must_object[] = {
+    "RG01", "RG02", "RG03", "RG04", "RG05", "RG06", "RG07", "RG08", "RG10",
+    "PL01", "PS116", "PS117", "PS118", "PS119", "PS120", "PS121", "PS123",
+    "PJ120", "PJ121", "PJ122", "PJ123", "PD01", "PF01", "PX1",
+    "PT1", "PT2", "PT3", "PT4", "PT5", "PT6", "PT7", "PT8", "PT9",
+    "PZ1", "PZ2", "PZ3", "PZ4"
+};
+/* BUGS.md nd100 D10: "c + c" with c in A is RADD SA DA in the real compiler, ADD I c in
+ * ours. Object level, as above. */
+static const char *const open_object[] = { "RG09" };
 /* BUGS.md nd100 D1: the real compiler remembers what is in A and X and does not load
  * them again, and it places its address words differently. */
 static const char *const open_d1[] = {
-    "N100A", "N100B", "N100C", "N100D",
     /* routines, parameters, locals and calls (emit100_routines.inc). The instruction
      * sequences are the real compiler's; what differs is again what it remembers to be
      * in A and X from the statement before, its forms for a comparison with 0, and
      * where it puts its address words (D1). */
-    "BE01", "BE02", "BE03", "BE04", "GEN05", "N100E", "N100F", "N100H"
+    "BE01", "BE02", "BE03", "BE04", "GEN05", "N100E", "N100F", "N100H",
+    /* FOR over a range, up and down (loop_step in emit100_routines.inc) */
+    "N100I"
 };
 /* room for this many probes in the tables of main() */
 #define MAX_PROBES 64
@@ -213,11 +237,32 @@ static void check_run(const char *name, result *r)
     free(out); free(want); free(po); free(pr); free(pg);
 }
 
+static int load_all;    /* E2E100_LOAD_ALL is set: the designed probes are loaded too */
+
+/* Probe i of those that are loaded and run: the must lists, then the open lists.
+ * Returns NULL behind the last one. */
+static const char *loaded_probe(size_t i, int *is_open)
+{
+    size_t nmust = sizeof must / sizeof must[0], nopen = sizeof open_d1 / sizeof open_d1[0];
+    size_t nobj = load_all ? sizeof must_object / sizeof must_object[0] : 0;
+    size_t nopn = load_all ? sizeof open_object / sizeof open_object[0] : 0;
+    *is_open = i >= nmust + nobj;
+    if (i < nmust)
+        return must[i];
+    if (i < nmust + nobj)
+        return must_object[i - nmust];
+    if (i < nmust + nobj + nopen)
+        return open_d1[i - nmust - nobj];
+    if (i < nmust + nobj + nopen + nopn)
+        return open_object[i - nmust - nobj - nopen];
+    return NULL;
+}
+
 int main(void)
 {
     const char *as = getenv("ND100_AS");
-    size_t      nmust = sizeof must / sizeof must[0], nopen = sizeof open_d1 / sizeof open_d1[0];
-    size_t      i, total = nmust + nopen;
+    size_t      i, total = 0;
+    int         is_open = 0;
     result      res[MAX_PROBES];
     char        list[20000] = "";
     int         failed = 0, matched = 0, still_open = 0;
@@ -235,6 +280,9 @@ int main(void)
         puts("e2e_nd100: NOT RUN - nd100-as (ND100_AS), ndtool (NDTOOL) or bash was not found");
         return NOT_RUN;
     }
+    load_all = getenv("E2E100_LOAD_ALL") != NULL;
+    while (loaded_probe(total, &is_open) != NULL)
+        total++;
     if (total > MAX_PROBES) {
         puts("e2e_nd100: FAILED - more probes than MAX_PROBES");
         return 1;
@@ -243,7 +291,7 @@ int main(void)
     (void)run("rm -rf \"" E2E100_WORK_DIR "/run\" && mkdir -p \"" E2E100_WORK_DIR "/run\"",
               NULL, NULL, NULL, NULL);
     for (i = 0; i < total; i++) {
-        const char *name = i < nmust ? must[i] : open_d1[i - nmust];
+        const char *name = loaded_probe(i, &is_open);
         build(name, as, &res[i]);
         if (res[i].built) {
             size_t n = strlen(list);
@@ -261,9 +309,9 @@ int main(void)
         return 1;
     }
     for (i = 0; i < total; i++) {
-        const char *name = i < nmust ? must[i] : open_d1[i - nmust];
+        const char *name = loaded_probe(i, &is_open);
         result     *r = &res[i];
-        int         is_open = i >= nmust, same;
+        int         same;
         if (r->built)
             check_run(name, r);
         same = r->brf_same && r->prog_same;
@@ -287,6 +335,33 @@ int main(void)
                    "byte; prints the same\n", name);
             matched++;
         }
+    }
+    /* the designed probes at object level (those not loaded above) */
+    if (!load_all) {
+        size_t nobj = sizeof must_object / sizeof must_object[0];
+        size_t nopn = sizeof open_object / sizeof open_object[0];
+        int    same_objects = 0, open_objects = 0;
+        for (i = 0; i < nobj + nopn; i++) {
+            const char *name = i < nobj ? must_object[i] : open_object[i - nobj];
+            result      r;
+            memset(&r, 0, sizeof r);
+            build(name, as, &r);
+            if (!r.built || (i < nobj && !r.brf_same)) {
+                printf("FAIL  %-8s %s\n", name, r.note);
+                failed++;
+            } else if (i >= nobj && r.brf_same) {
+                printf("FAIL  %-8s is on the open list and its object now matches the real "
+                       "one: move it to must_object\n", name);
+                failed++;
+            } else if (i >= nobj) {
+                printf("open  %-8s object differs (BUGS.md nd100 D10)\n", name);
+                open_objects++;
+            } else
+                same_objects++;
+        }
+        printf("e2e_nd100: %d of %lu designed probes have the real compiler's object (not "
+               "loaded: set E2E100_LOAD_ALL for that); %d open\n", same_objects,
+               (unsigned long)nobj, open_objects);
     }
     printf("e2e_nd100: %d of %lu probes match the real object and program file; %d open "
            "(not counted as passed); %d failed\n", matched, (unsigned long)total, still_open,

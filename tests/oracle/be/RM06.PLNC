@@ -1,0 +1,18 @@
+MODULE RM06
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d, e, f, g, h
+PROGRAM : main
+INISTACK stack
+3 =: a
+a + 1 =: b
+a + 2 =: c
+a + 3 =: d
+a + 4 =: e
+b =: f
+a + 5 =: g
+c + a =: h
+a + 6 =: b
+b + g + h =: h
+OUTPUT(1,'I8',h)
+ENDROUTINE
+ENDMODULE

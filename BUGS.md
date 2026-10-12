@@ -175,14 +175,6 @@ device. `docs/host/design.md` 6 states the stop as a rule with no measurement be
 too long, one refuses it; two hand over the bare file name, one the host path. All three
 drop `(user)`, so two files of one name under two SINTRAN users are one file.
 
-### A13 - The byte test does not check that a cited entry exists
-
-`tests/bytes/bytes_nd500.c`, `run_list`: a line of `tests/bytes/OPEN` passes when it holds
-the text `BUGS.md C`. The number behind it is not looked up in this file, so a line can
-name an entry that was closed or never written, and a cause with another letter is refused.
-(The rest of what the audit reported here is put right: 32 probes are on the must-match
-list, every open probe names one of C7 to C13, and those entries exist.)
-
 ### A14 - Special cases built by likeness, not by a probe
 
 About thirty places in the lexer, the macros, the types, the lowering, both emitters and
@@ -445,34 +437,53 @@ probes whose object and program file must be the real PLANC-100 F's byte for byt
 open list. Every probe on the open list is named here. Design and evidence:
 `docs/be-nd100/design.md`, `emitter-patterns.md`, `brf-decoded.md`.
 
-### D1 - Four probes run right but are not the real compiler's bytes: no register memory
+### D1 - Probes with routines run right but are not the real compiler's bytes
 
-**Probes on the open list:** N100A, N100B, N100C, N100D (`tests/oracle100`). Each is
-compiled by ours, loaded by the real BRF-LINKER with the real library, runs under nd100x and
-prints exactly what the real compiler's program prints. Object and program file differ.
-HELLO is the same byte for byte.
+**Probes on the open list:** the probes with routines BE01, BE02, BE03, BE04, GEN05, N100E,
+N100F, N100H, and N100I (FOR) (`tests/oracle100`). Each is compiled by ours, loaded by the
+real BRF-LINKER with the real library, runs under nd100x and prints exactly what the real
+compiler's program prints. Object and program file differ.
 
-**Cause, read from the listings** (`docs/be-nd100/emitter-patterns.md` section 10):
-PLANC-100 F remembers what is in A and in X and leaves out a load when the value is still
-there (N100A 502-505; BE02 620-621); it has forms of its own for a comparison with 0
-(N100B 1152-1215: `JAP`, `JAN`, `JAZ`, `JAF`, `SKP LST SA`, `SKP GRE SA`); it uses an address
-word again while it is in reach; and it writes its address words in the middle of a long
-routine at places chosen by a rule that is not worked out (N100A 666 and 1104, the second
-inside a statement). Ours always loads, compares through T, and writes each list in the
-order of first use at a place between two statements.
+**Closed for the first subset (2026-10-12):** N100A, N100B, N100C and N100D are now the real
+compiler's object and program file byte for byte, with HELLO, N100G and N100K. What was
+built, each rule with its probes and listing lines in `docs/be-nd100/byte-rules.md`:
+what A and T are known to hold (one data-element each, set by its load or store, joined at
+a label over every way to it), the forms for a comparison with 0, and the lists of address
+words as the real compiler writes them (`src/be-nd100/emit100_regs.inc`). 37 designed
+probes are the regression tests (list `must_object` of the test).
 
-**How to close it:** build the register memory as the real compiler has it (what A, T, D
-and X hold after each statement; when it is forgotten: a label, a call), then the zero
-comparisons, then find the list rule from the addresses in N100A, N100D and BE02. A probe
-leaves the open list when the test says it matches; the test fails until it is moved.
+**What is left for the probes above** was not analysed in that round: their first
+differences are in code for locals, parameters and calls, where the real compiler also
+remembers what it left in a word of the stack element and in X. The register memory of
+`emit100_regs.inc` knows data-elements of the module only, and it forgets at every line the
+routine code makes by a path of its own (`new_item`), so it can be widened there without
+risk to what a program computes.
 
-### D2 - Routines, parameters and locals are refused for the ND-100
+### D2 - Routines on the ND-100: only one-word values are done
 
-The intermediate form's frame (offsets, `FRAME_HEAD` in `src/fe/lower.c`) is the ND-500's,
-and `lower.c` has the ND-500's 4-byte sizes written into it in many places (indexes,
-BOOLEAN results, pointers). The ND-100 back end refuses every local, parameter and call.
-What the real compiler does is partly catalogued (`docs/be-nd100/code-patterns.md` 3, 4).
-Needed: a frame table per target in `lower.c`, like the data table of `layout.inc`.
+**Done (2026-10-12):** the frame is a matter of the machine (`src/fe/lower.c`, "THE FRAME
+PER MACHINE"; the frame columns of the table in `src/fe/layout.inc`), and the ND-100 back
+end compiles routines with `5ENTR` / `5LEAV`, one-word value, WRITE and READ WRITE
+parameters, the in-value, the out-value, RETURN, ERRETURN, one-word locals and calls
+anywhere in an expression (`src/be-nd100/emit100_routines.inc`; every sequence with its
+listing lines in `docs/be-nd100/routine-patterns.md`). N100G is the real object word for
+word; nine more probes with routines run right and are open under D1.
+
+**Still refused, each with its own message, because PLANC-100 was not measured for it:**
+- a parameter, in-value, out-value or local of more than one word (INTEGER4, a wide RANGE,
+  REAL) - `lower.c` lays such a value out as two words in a row, which is a guess;
+- array, BYTES and record parameters, and STANDARD routines (0 in the frame columns of the
+  ND-100 row: the heading is refused by the front end);
+- a routine inside a routine, INISTACK in a routine that is not the main program, a
+  routine written after the main program, EXPORT and IMPORT of routines, calls through
+  routine pointers;
+- ON ROUTINEERROR: the word after a call is then a jump to the handler (RM 12268), not
+  `JPL I (5ERET`.
+
+`lower.c` still has ND-500 sizes written into it outside the frame (4-byte indexes, the
+4-byte BOOLEAN of a relation, 12-byte descriptors built by `array_argument`); each is
+reached only by a construct the ND-100 back end refuses today, and has to be made a
+matter of the table when that construct is built.
 
 ### D3 - Eight zero words in front of the main program, use not known
 
@@ -498,3 +509,46 @@ real machine is not measured (`docs/be-nd100/design.md` 4.3). Waits for a decisi
 `copy cm2 sa da` assembles to 147355B; the real `COPY CM2 SA DA` is 146755B. The back end
 writes `copy cm1 ad1 sa da`, which is 146755B. The fault is in the assembler (the nd100-as
 repository), not fixed there.
+
+### D7 - Found from the ND-100 side: the ND-500 back end writes a GO at the end of an IF without ELSE
+
+Neither real compiler writes a jump at the end of the last group of an IF that has no
+ELSE (PLANC-500 G: `docs/be-nd500/code-patterns.md` 6.1, probe GEN15 lines 6-8; PLANC-100
+F: `tests/oracle100` BE04, listing 462-465). The front end still puts that jump into the
+intermediate form, marked `slot = 1` (`src/ir/ir.h`, `IRS_JUMP`; `src/fe/lower.c`, `N_IF`).
+The ND-100 back end leaves it out. The ND-500 back end writes it - one `go` to the next
+instruction more than PLANC-500 G has - and its unit test
+`be_nd500.sub_arrays_convert_and_standard` expects that `go L0`. **To close:** in
+`src/be-nd500/emit.c` skip an `IRS_JUMP` with `slot == 1`, take the line out of that test,
+and then the mark can go and `lower.c` can simply not make the jump.
+
+### D8 - The both-sides-wait form of `-` and `/` was the other way round (fixed)
+
+Found and fixed 2026-10-12. `(g + 1) - (h - 2)` and `(h + 1) / (n - 1)`: the real
+compiler works out the LEFT side first, keeps it in one frame word, works out the right
+side into a second, then loads the left and subtracts or divides (N100E 1404-1413,
+1431-1442). Ours worked out the right side first and used one word. The program printed
+the same; the object could never have matched. `both_wait` in
+`src/be-nd100/emit100_routines.inc`.
+
+### D9 - The list rule of the ND-100 back end: corners that are not measured
+
+The places and the contents of the lists of address words are the real compiler's in every
+list of 43 probes (`docs/be-nd100/byte-rules.md` section 2). Five cases did not occur in a
+probe, so nothing says what PLANC-100 F writes there (section 2.6 of that file): a jump
+whose target is exactly 127 words on with a list in between; a list whose only word is the
+word of a jump that turned out short (the back end REFUSES such a routine with a message -
+it does not guess); whether a word left out of a list still counts when the next
+instruction measures the 127 words back; a single `JPL I` two or one words before the
+limit; the address of one BYTES data-element used by two `OUTPUT` statements. Three rules
+are marked "fits N probes, mechanism not found" there (1.3, 1.4, 2.3): the real compiler's
+own list routine was not read. How to close it: a probe for each case, or the routine in
+`PLANC-100-F00:PROG` (an ND-100 disassembler exists, `nd100-dis`).
+
+### D10 - `c + c` with c in A: the real compiler writes RADD SA DA
+
+**Probe on the open list (object level):** RG09. `b =: c` then `c + c =: d` is
+`LDA I b ; STA I c ; RADD SA DA ; STA I d` in the real object (RG09 632-635, word 146055B);
+ours writes `ADD I c`. The value is the same. `c * c` is `MPY I c` in both (RG10 610-613).
+Not measured: `a + a` when A holds nothing known, and whether other operators have a
+register form. One probe is not a rule, so nothing was built.

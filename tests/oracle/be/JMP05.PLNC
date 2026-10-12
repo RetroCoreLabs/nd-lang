@@ -1,0 +1,151 @@
+MODULE jmp05
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+ROUTINE VOID,VOID : nop
+  ++ b
+ENDROUTINE
+ROUTINE VOID,VOID : c124
+  IF a = 1 THEN
+    nop
+    nop
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    15 =: b
+    ++ b
+    ++ b
+  ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID : c125
+  IF a = 1 THEN
+    nop
+    nop
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    15 =: b
+    16 =: b
+    ++ b
+  ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID : w118
+  DO
+    WHILE a < 0
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    15 =: b
+    16 =: b
+    17 =: b
+    ++ b
+  ENDDO
+ENDROUTINE
+ROUTINE VOID,VOID : w119
+  DO
+    WHILE a < 0
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    15 =: b
+    16 =: b
+    17 =: b
+    18 =: b
+  ENDDO
+ENDROUTINE
+ROUTINE VOID,VOID : w121
+  DO
+    WHILE a < 0
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+  ENDDO
+ENDROUTINE
+ROUTINE VOID,VOID : w122
+  DO
+    WHILE a < 0
+    2 =: b
+    3 =: b
+    4 =: b
+    5 =: b
+    6 =: b
+    7 =: b
+    8 =: b
+    9 =: b
+    10 =: b
+    11 =: b
+    12 =: b
+    13 =: b
+    14 =: b
+    15 =: b
+    ++ b
+    ++ b
+    ++ b
+    ++ b
+  ENDDO
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+c124
+c125
+w118
+w119
+w121
+w122
+OUTPUT(1,'I8',b)
+ENDROUTINE
+ENDMODULE

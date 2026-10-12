@@ -63,7 +63,7 @@ static int frame_at(emitter *em, long offset)
 
 /* op on a one-word place: a data-element of the module through its address word ("LDA I *
  * n", PT 2), a place of the frame with "LDA ,B d" (BE01 604). op is lda, sta, stz, add,
- * sub, mpy or ldt. */
+ * sub, mpy, ldt or ldx. */
 static void place_op(emitter *em, const char *op, const ir_expr *x)
 {
     char opi[36];
@@ -405,6 +405,53 @@ static void eval_16_of_4(emitter *em, const ir_expr *e, const char *what)
         return;
     }
     eval(em, as_16(e));
+}
+
+/*
+ * The end of a round of FOR over a range (IRS_LOOP_UP, IRS_LOOP_DOWN): the control
+ * variable goes one on, and the loop runs again unless the value it HAD was the limit.
+ * Why: that is PLANC-100's loop (N100I 534-541, "FOR i IN 1:10"):
+ *     LDX I i ; COPY AD1 SX DA ; STA I i ; SAT 12 ; SKP DX EQL ST ; JMP top
+ * and with REVERSE (N100I 1011-1017): LDX I i ; COPY SX DA ; AAA -1 ; STA I i ; SAT 1 ;
+ * SKP DX EQL ST ; JMP top. So after a loop that ran to its end the variable is one past
+ * the limit (the probe prints 11 after 1:10 and 0 after REVERSE 1:10).
+ * The limit: a constant in "SAT n" or through a word, a data-element with LDT - read
+ * again at every round (N100I 610: LDT I n) - or the frame word the front end worked it
+ * out into (N100I 750: LDT ,B -172).
+ * ir.h words the statement as "add 1; if it is now <= the limit jump": the same rounds
+ * whenever the loop is entered with start <= limit, which the test in front of the loop
+ * (N100I 577-601, from lower_for_range) and the compiler's own check of constant bounds
+ * see to. What the real compiler writes is the test for EQUAL, so that is written.
+ * Limit: the control variable must be a one-word data-element of the module or of the
+ * routine. FOR over a list of values or over an array is a local subroutine in the
+ * intermediate form and is refused.
+ */
+static void loop_step(emitter *em, const ir_stmt *s, int down)
+{
+    int32_t v;
+    if (s->e == NULL || s->e2 == NULL || !is_place(em, s->e)) {
+        refuse(em, "FOR with a control variable that is not a 16-bit data-element");
+        return;
+    }
+    place_op(em, "ldx", s->e);
+    if (down) {
+        insn(em, "copy sx da");
+        insn(em, "aaa -1");
+    } else
+        insn(em, "copy ad1 sx da");
+    place_op(em, "sta", s->e);
+    if (is_const(s->e2, &v) && (int16_t)v >= -128 && (int16_t)v <= 127)
+        insn(em, "sat %d", (int16_t)v);
+    else if (is_const(s->e2, &v))
+        ref(em, "ldt", constant_word(em, v));
+    else if (is_place(em, s->e2))
+        place_op(em, "ldt", s->e2);
+    else {
+        refuse(em, "FOR with a limit that is not a 16-bit value");
+        return;
+    }
+    insn(em, "skp dx eql st");
+    jump(em, s->label);
 }
 
 /* RETURN in a routine that is not the main program: the out-value into A, "JPL I (5LEAV"

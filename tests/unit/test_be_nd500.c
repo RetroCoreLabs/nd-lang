@@ -126,9 +126,9 @@ static void t_if_else(void)                 /* code-patterns 6.1, GEN33 */
 {
     expect_lines("IF a = 1 THEN 2 =: b ELSE 3 =: b ENDIF\n",
                  "        w comp2 d_A,$1\n"
-                 "        if >< go L1\n"
+                 "        if >< go L1:b\n"
                  "        w move $2,d_B\n"
-                 "        go L0\n"
+                 "        go L0:b\n"
                  "L1:\n"
                  "        w move $3,d_B\n"
                  "L0:\n");
@@ -139,9 +139,9 @@ static void t_do_while(void)
     expect_lines("DO WHILE a < 3\na + 1 =: a\nENDDO\n",
                  "L0:\n"
                  "        w comp2 d_A,$3\n"
-                 "        if >= go L1\n"
+                 "        if >= go L1:b\n"
                  "        w incr d_A\n"
-                 "        go L0\n"
+                 "        go L0:b\n"
                  "L1:\n");
 }
 
@@ -395,23 +395,23 @@ static void t_booleans(void)                /* code-patterns 5 */
 {
     expect_pattern("        w stz b.24\n"       /* a relation that is stored: line 10 */
                    "        w comp2 d_A,d_B\n"
-                   "        if >= go M0\n"
+                   "        if >= go M0:b\n"
                    "        w set1 b.24\n"
                    "M0:\n"
                    "        w1 := b.24\n"
                    "        w1 =: d_F\n");
     expect_pattern("        w comp2 d_A,d_B\n"  /* AND in IF jumps out on the first FALSE */
-                   "        if >= go L3\n"
+                   "        if >= go L3:b\n"
                    "        w comp2 d_B,d_C\n"
-                   "        if >= go L3\n");
+                   "        if >= go L3:b\n");
     expect_pattern("        w test d_F\n"       /* OR jumps into the group on the first TRUE */
-                   "        if >< go M1\n"
+                   "        if >< go M1:b\n"
                    "        w test d_F\n"
-                   "        if >< go L5\n"
+                   "        if >< go L5:b\n"
                    "M1:\n");
     /* values that are never negative are compared without sign (probe BE06) */
     expect_pattern("        by comp2 d_U1,d_U2\n"
-                   "        if <<= go L7\n");
+                   "        if <<= go L7:b\n");
     expect_pattern("        w1 := d_F\n"        /* NOT on a BOOLEAN: BI1 INV (line 18) */
                    "        bi1 inv\n"
                    "        w1 =: d_F\n");
@@ -427,21 +427,21 @@ static void t_for(void)                     /* code-patterns 6.5 */
     expect_pattern("        w set1 d_A\n"
                    "L10:\n"
                    "        w add2 d_B,d_A\n"
-                   "        w loopi d_A,$10,L10:h\n");
+                   "        w loopi d_A,$10,L10:b\n");
     /* REVERSE with a bound that is no constant: start at the upper bound, test before
      * the loop, W LOOPD */
     expect_pattern("        w move d_C,d_A\n"
                    "        w comp2 d_A,$1\n"
-                   "        if < go L15\n"
+                   "        if < go L15:b\n"
                    "L14:\n"
                    "        w add2 d_B,d_A\n"
-                   "        w loopd d_A,$1,L14:h\n");
+                   "        w loopd d_A,$1,L14:b\n");
     /* a list: the body is a local subroutine, called for every value */
     expect_pattern("        w set1 d_A\n"
                    "        call L18,$0\n"
                    "        w move $5,d_A\n"
                    "        call L18,$0\n"
-                   "        go L19\n"
+                   "        go L19:b\n"
                    "L18:\n"
                    "        entd\n"
                    "        l =: b.20\n"
@@ -691,7 +691,7 @@ static void t_pointers_lists_and_array_pointers(void)
         "        w1 := d_Q\n"
         "        w2 := b.32\n"
         "        w test r1\n"
-        "        if = go M0\n"
+        "        if = go M0:b\n"
         "        w move r2.0,r1.4\n"
         "        w1 =: r2.0\n"
         "M0:\n",
@@ -720,13 +720,13 @@ static void t_pointers_lists_and_array_pointers(void)
         /* FOR over the list: until the pointer is NIL */
         "        w move d_HEAD,d_CUR\n"
         "        w test d_CUR\n"
-        "        if = go L3\n"
+        "        if = go L3:b\n"
         "L2:\n",
         "        r := d_CUR\n"
         "        w1 := r.4\n"
         "        w1 =: d_CUR\n"
         "        w test d_CUR\n"
-        "        if >< go L2\n"
+        "        if >< go L2:b\n"
         "L3:\n",
         /* a routine pointer */
         "        w1 := $p_P\n"
@@ -799,7 +799,7 @@ static void t_sets(void)
         /* IN: one bit is tested */
         "        w2 := d_D\n"
         "        bi test d_WEEK(r2)\n"
-        "        if = go M0\n",
+        "        if = go M0:b\n",
         /* INSERT and REMOVE: one bit is set or cleared */
         "        w2 := d_D\n"
         "        bi set1 d_U(r2)\n"
@@ -821,7 +821,7 @@ static void t_sets(void)
         "        w1 := d_U\n"
         "        w1 and d_WEEK\n"
         "        w1 comp d_WEEK\n"
-        "        if >< go M1\n",
+        "        if >< go M1:b\n",
         /* ABS of a set of an enumeration: its number of literals */
         /* (probe BE21: 7 for seven literals. For a set of NUMBERS the real compiler gives
          * the bits the set has room for - 32 for (0:20), 64 for (0:40), 128 for (0:99),
@@ -838,7 +838,7 @@ static void t_sets(void)
         "        by1 or b.32\n"
         "        w2 := b.28\n"
         "        by1 =: b.20(r2)\n"
-        "        w loopi b.28,$7,L0:h\n"
+        "        w loopi b.28,$7,L0:b\n"
         "        by bmove b.20,d_N3,$8\n",
         /* a longer set constant lies in the data of the module */
         "d_0C9:\n"
@@ -846,9 +846,9 @@ static void t_sets(void)
         "        by bmove d_0C9,d_N3,$8\n",
         /* IN a list: the value is compared with each */
         "        w comp2 d_I,$2\n"
-        "        if = go M2\n"
+        "        if = go M2:b\n"
         "        w comp2 d_I,$6\n"
-        "        if >< go L2\n"
+        "        if >< go L2:b\n"
         "M2:\n"
     };
     expect_program("sets", src, want, sizeof want / sizeof want[0]);
@@ -917,10 +917,10 @@ static void t_sub_arrays_convert_and_standard(void)
         "        w1 =: b.20\n"
         "        call p_ST,$2,ind(b.20),d_W\n"
         "        w comp2 d_I,$3\n"
-        "        if >< go L1\n"
+        "        if >< go L1:b\n"
         /* RETURN in the main program ends the program */
         "        call 0xf8000000,$0\n"
-        "        go L0\n"
+        "        go L0:b\n"
     };
     expect_program("part C", src, want, sizeof want / sizeof want[0]);
 }
@@ -971,7 +971,7 @@ static void t_handlers_and_text(void)       /* code-patterns 6.6, 6.7, 1.4 */
          * statements, CLRK and back (6.7) */
         "p_MID:\n"
         "        ents $24:w\n"
-        "        go L0\n"
+        "        go L0:b\n"
         "L1:\n"
         "        entd\n"
         "        l =: b.20\n"
@@ -982,12 +982,12 @@ static void t_handlers_and_text(void)       /* code-patterns 6.6, 6.7, 1.4 */
         "L0:\n",
         /* while it is in force: IF -K GO over; CALL handler in place of IF K RET (6.7) */
         "        call p_FAIL,$0\n"
-        "        if -k go M0\n"
+        "        if -k go M0:b\n"
         "        call L1,$0\n"
         "M0:\n",
         /* ASSERT: a jump over CALL #FATA when the condition holds; nothing after (6.6) */
         "        w comp2 d_A,$1\n"
-        "        if = go L2\n"
+        "        if = go L2:b\n"
         "        call ndlib_FATA,$0\n"
         "L2:\n",
         /* text into BYTES: two string descriptors (length, address) and BY SMOVE (1.4) */
@@ -1122,7 +1122,7 @@ static void t_routine_with_its_own_stack(void)
         "        w move b.20,r.20\n"
         "        call p_DBL,$0\n"
         /* in place of IF K RET */
-        "        if -k go M0\n"
+        "        if -k go M0:b\n"
         "        r := b.0\n"
         "        r := r.8\n"
         "        tos := r.0\n"

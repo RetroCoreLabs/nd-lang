@@ -75,7 +75,9 @@
  *   tests/bytes/OPEN    probes that do not match yet, each with its causes as BUGS.md
  *                       numbers. One that matches: the test FAILS until the line is moved
  *                       to MATCH - so the list cannot go stale. An open probe is never
- *                       counted as passed.
+ *                       counted as passed. Every number a line cites ("BUGS.md C8", any
+ *                       letter) is looked up in BUGS.md; a line that cites none, or one
+ *                       that has no entry there, FAILS (cause_is_written_up below).
  *
  *   There is no count of differences that is allowed. A probe matches completely or it
  *   is open.
@@ -823,9 +825,124 @@ static int one_probe(const char *probe, int detail, char *first, size_t cap)
     return result;
 }
 
+/*
+ * A CITED ENTRY MUST EXIST
+ *
+ * Rule: every "BUGS.md Xn" in the cause text of a line of tests/bytes/OPEN (X any capital
+ *   letter, n a number) must be the heading of an entry in BUGS.md - a line that starts
+ *   with one or more '#', a blank, then "Xn - ". A line must cite at least one.
+ * Why: the open list is only honest while each cause it names is written up. Until
+ *   2026-10-12 the test only looked for the text "BUGS.md C", so a line could name an
+ *   entry that was closed or never written, and a cause filed under another letter was
+ *   refused (BUGS.md A13, closed by this).
+ * Limit: it checks that the entry is there, not that it is the true cause of the probe's
+ *   difference - that is the business of whoever writes the line.
+ */
+
+/* Is there an entry "Xn" in the text of BUGS.md? `id` is the letter and the digits. */
+static int bugs_has_entry(const char *bugs, const char *id)
+{
+    size_t      n = strlen(id);
+    const char *p = bugs;
+
+    while (p && *p) {
+        const char *q = p;
+        if (*q == '#') {
+            while (*q == '#')
+                q++;
+            if (*q == ' ' && strncmp(q + 1, id, n) == 0 && strncmp(q + 1 + n, " - ", 3) == 0)
+                return 1;
+        }
+        p = strchr(p, '\n');
+        if (p)
+            p++;
+    }
+    return 0;
+}
+
+/* Checks the cause text of one open line against the text of BUGS.md. Returns 1 when it
+ * cites at least one entry and every entry it cites exists; else 0 with the reason in
+ * `why`. */
+static int cause_is_written_up(const char *cause, const char *bugs, char *why, size_t cap)
+{
+    static const char mark[] = "BUGS.md ";
+    const char *p = cause;
+    int         cited = 0;
+
+    while (p && (p = strstr(p, mark)) != NULL) {
+        char   id[16];
+        size_t n = 0;
+        p += sizeof mark - 1;
+        if (*p < 'A' || *p > 'Z')
+            continue;
+        id[n++] = *p++;
+        while (*p >= '0' && *p <= '9' && n + 1 < sizeof id)
+            id[n++] = *p++;
+        id[n] = 0;
+        if (n < 2)
+            continue;
+        cited++;
+        if (!bugs_has_entry(bugs, id)) {
+            snprintf(why, cap, "it cites BUGS.md %s and BUGS.md has no entry with that "
+                     "heading", id);
+            return 0;
+        }
+    }
+    if (!cited) {
+        snprintf(why, cap, "it names no cause (BUGS.md Xn)");
+        return 0;
+    }
+    return 1;
+}
+
+/* The rule above, tried on a made-up BUGS.md: so that a change that makes the check
+ * accept everything is seen. Returns 0 when it behaves. */
+static int cited_entry_self_check(void)
+{
+    static const char bugs[] = "# Known\n\n## B1 - one\n\ntext C9 - no\n### C7 - two\n"
+                               "### C70 - three\n";
+    char why[200];
+
+    return !(cause_is_written_up("x (BUGS.md C7)", bugs, why, sizeof why) == 1 &&
+             cause_is_written_up("x (BUGS.md B1) and (BUGS.md C70)", bugs, why, sizeof why) == 1 &&
+             cause_is_written_up("x (BUGS.md C9)", bugs, why, sizeof why) == 0 &&
+             cause_is_written_up("x (BUGS.md C7) y (BUGS.md C8)", bugs, why, sizeof why) == 0 &&
+             cause_is_written_up("x (BUGS.md C)", bugs, why, sizeof why) == 0 &&
+             cause_is_written_up("no cause at all", bugs, why, sizeof why) == 0);
+}
+
+/* The whole text of BUGS.md with a closing zero, or NULL. The caller frees it. */
+static char *read_bugs_file(void)
+{
+    FILE  *f = fopen(BYTES_BUGS_FILE, "rb");
+    char  *text = NULL;
+    size_t len = 0, cap = 0, got;
+
+    if (f == NULL)
+        return NULL;
+    do {
+        char *bigger;
+        cap = cap ? cap * 2 : 65536;
+        bigger = realloc(text, cap + 1);
+        if (bigger == NULL) {
+            free(text);
+            fclose(f);
+            return NULL;
+        }
+        text = bigger;
+        got = fread(text + len, 1, cap - len, f);
+        len += got;
+    } while (len == cap);
+    fclose(f);
+    text[len] = 0;
+    return text;
+}
+
 /* Runs through one list file. Lines: "dir/NAME" for MATCH, "dir/NAME cause text with
- * (BUGS.md Cn)" for OPEN; empty lines and lines that start with # are skipped. */
-static int run_list(const char *file, int is_open, int *matched, int *open, int *failed)
+ * (BUGS.md Xn)" for OPEN; empty lines and lines that start with # are skipped. `bugs` is
+ * the text of BUGS.md: every entry an open line cites must be in it. */
+static int run_list(const char *file, int is_open, const char *bugs, int *matched, int *open,
+                    int *failed)
 {
     char        path[1024], line[1024], first[900];
     const char *detail_env = getenv("BYTES_DETAIL");
@@ -849,10 +966,14 @@ static int run_list(const char *file, int is_open, int *matched, int *open, int 
             *rest++ = 0;
         name = strrchr(line, '/');
         name = name ? name + 1 : line;
-        if (is_open && (rest == NULL || strstr(rest, "BUGS.md C") == NULL)) {
-            printf("FAILED  %s: its line in tests/bytes/OPEN names no cause (BUGS.md Cn)\n", name);
-            (*failed)++;
-            continue;
+        if (is_open) {
+            char why[200];
+            if (!cause_is_written_up(rest ? rest : "", bugs, why, sizeof why)) {
+                printf("FAILED  %s: its line in tests/bytes/OPEN is not backed by BUGS.md: %s\n",
+                       name, why);
+                (*failed)++;
+                continue;
+            }
         }
         detail = detail_env && (strcmp(detail_env, "all") == 0 || strcmp(detail_env, name) == 0);
         /* a probe that must match and does not: always the full report. Tried without
@@ -885,7 +1006,8 @@ static int run_list(const char *file, int is_open, int *matched, int *open, int 
 
 int main(void)
 {
-    int matched = 0, open = 0, failed = 0;
+    int   matched = 0, open = 0, failed = 0;
+    char *bugs;
 
     assembler    = getenv("ND500_AS");
     disassembler = getenv("ND500_DIS");
@@ -901,8 +1023,20 @@ int main(void)
     }
     have_dis = run("command -v \"%s\" > /dev/null 2>&1", disassembler) == 0;
 
-    run_list("MATCH", 0, &matched, &open, &failed);
-    run_list("OPEN", 1, &matched, &open, &failed);
+    if (cited_entry_self_check() != 0) {
+        printf("FAILED  the check that a cited BUGS.md entry exists gives wrong answers on "
+               "its own made-up text\n");
+        failed++;
+    }
+    bugs = read_bugs_file();
+    if (bugs == NULL) {
+        printf("FAILED  cannot read BUGS.md at the top of the source tree: no cause of "
+               "tests/bytes/OPEN can be checked\n");
+        return 1;
+    }
+    run_list("MATCH", 0, bugs, &matched, &open, &failed);
+    run_list("OPEN", 1, bugs, &matched, &open, &failed);
+    free(bugs);
 
     printf("%d probes: %d match the real compiler byte for byte, %d open (named in "
            "tests/bytes/OPEN, not passed), %d failed\n",

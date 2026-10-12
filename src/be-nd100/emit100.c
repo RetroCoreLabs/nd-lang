@@ -8,8 +8,9 @@
  * a section of docs/be-nd100/emitter-patterns.md, which shows the listing lines; the
  * probes are tests/oracle100/HELLO, N100A, N100B, N100C, N100D. Where the real compiler has
  * a shorter form that depends on what it remembers to be in a register (it does not load A
- * again when A still holds the value), this back end writes the full form; that is the
- * same instruction sequence the real compiler writes when it remembers nothing.
+ * again when A still holds the value), the rule is in emit100_regs.inc, with the tables of
+ * docs/be-nd100/byte-rules.md ("BR n"); for data-elements of the module this back end
+ * remembers what the real compiler remembers.
  *
  * WHAT IS COVERED - everything else is refused with a message, nothing is left out
  * silently:
@@ -20,26 +21,38 @@
  *            module; + - * / and the unary minus on 16-bit values; IF and DO / WHILE
  *            through the relations = >< < > <= >=; GO; OUTPUT of a 16-bit integer or an
  *            integer constant, and of a text (a literal or a BYTES data-element)
+ *   routines (emit100_routines.inc; docs/be-nd100/routine-patterns.md) routines other
+ *            than the main program with 5ENTR / 5LEAV; one-word value, WRITE and READ
+ *            WRITE parameters; the in-value and @; the out-value and RETURN; ERRETURN;
+ *            locals of one word, in the main program too; calls as statements and
+ *            inside expressions, arguments and the number of OUTPUT, with the word for
+ *            the error exit after each
+ *   loops    FOR over one range, up and with REVERSE (loop_step in
+ *            emit100_routines.inc; routine-patterns.md 7)
+ *   no sign  relations with an enumeration, a BYTE or a RANGE that is never negative
+ *            (cond_jump: MLST, MGRE); division of two such values by a constant or a
+ *            data-element (binary: SWAP CLD SA DD; routine-patterns.md 8)
  *
- * REFUSED, each with its own message: routines, parameters, locals; 32-bit arithmetic;
- * arrays other than the stack and BYTES in OUTPUT; BOOLEAN values, AND / OR; FOR, CASE;
- * EXPORT and IMPORT; ON handlers; everything else of ir.h.
+ * REFUSED, each with its own message: values of more than one word as parameter,
+ * in-value, out-value or local; array, BYTES and record parameters; STANDARD; routines
+ * inside routines; INISTACK outside the main program; 32-bit arithmetic; arrays other
+ * than the stack and BYTES in OUTPUT; BOOLEAN values, AND / OR; FOR over a list of values
+ * or an array; CASE; OUTPUT of a number without sign; EXPORT and IMPORT; ON handlers;
+ * everything else of ir.h.
  *
  * THE LIMITS, each open in BUGS.md, section "nd100":
- *   D1  THE BYTES ARE THE REAL COMPILER'S ONLY WHERE IT REMEMBERS NOTHING. PLANC-100 F
- *       keeps track of what is in A and X and leaves out a load when the value is still
- *       there (N100A 502-505: "300 =: b" then "a + b =: c" is LDA, STA, ADD, STA), it has
- *       forms of its own for a comparison with 0 (N100B 1152-1215: JAP, JAN, JAZ, JAF),
- *       it uses an address word again while it is in reach, and it places its lists by a
- *       rule that is not worked out (emitter-patterns.md 10). This back end always
- *       loads, always compares through T, and gives every list its words in the order
- *       of first use. Programs are the same in what they do and print (test e2e_nd100)
- *       and differ in their bytes; only HELLO is byte for byte the real program. A later
- *       change must not "fix" one probe by its name or shape: the register memory has to
- *       be built as the real compiler has it, statement by statement, against the
- *       listings.
- *   D2  routines, parameters and locals are refused: the frame the front end lays out
- *       (lower.c, FRAME_HEAD) is the ND-500's.
+ *   D1  THE REGISTER MEMORY KNOWS DATA-ELEMENTS OF THE MODULE ONLY. For those, A and T,
+ *       the comparisons with 0 and the lists of address words are the real compiler's
+ *       (emit100_regs.inc; N100A..D and 37 designed probes are byte for byte the real
+ *       objects). What the real compiler remembers about a local, a parameter and X in
+ *       code with routines is not built: those probes are open. A later change must not
+ *       "fix" one probe by its name or shape, and must never make the memory change what
+ *       a program computes: it forgets at everything it does not know.
+ *   D9  corners of the list rule that no probe reached (byte-rules.md 2.6); one of them
+ *       is refused with a message. D10: "c + c" with c in A is RADD SA DA in the real
+ *       compiler.
+ *   D2  of routines only one-word values are done (see REFUSED above); the frame is laid
+ *       out per machine by the front end (lower.c, "THE FRAME PER MACHINE").
  *   D3  the eight zero words in front of the main program are written because the real
  *       compiler writes them; what uses them is not known.
  *
@@ -48,16 +61,16 @@
  * instruction only through a word nearby (PT 2): "lda i Lp3" with "Lp3: .word Lv1" at most
  * 127 words further on. The real compiler collects those words after the routine and,
  * when the routine is too long for that, in the middle with a jump round them (PT 9). This
- * back end does the same: the words wait in a list and are written out
- *   - at the end of the main program, after the call of 5QUIT, and
- *   - between two statements, with "jmp" round them, when the oldest one waiting would
- *     be out of reach by the next place between two statements.
- * A jump whose target is more than 127 words away goes through such a word too:
- * "jmp i Lp7" (PT 9). The layout is worked out with every instruction's address known, and
- * checked at the end; a single statement too long for the reach is refused.
+ * back end writes the lists where the real compiler writes them: emit100_regs.inc,
+ * section 2, has the rules (124 words after the oldest thing on the list, 122 in front of
+ * a skip with its jump or a call with its error exit, counted before the two shortenings)
+ * and settle() the two passes. A jump whose target is more than 127 words away goes
+ * through such a word too: "jmp i Lp7" (PT 9). Every reach is checked at the end on the
+ * addresses that are written; what does not reach is refused, never written.
  *
- * NAMES IN THE TEXT. Lv<n> a data-element, Lp<n> a word of a list, Ll<n> a label of the
- * intermediate form, Lk<n> the end of a list in the middle, Lt<n> a text. nd100-as keeps
+ * NAMES IN THE TEXT. Lv<n> a data-element, Lr<n> the entry of routine n of the module, Lp<n>
+ * a word of a list, Ll<n> a label of the intermediate form, Lk<n> the end of a list in the
+ * middle, Lt<n> a text; Lp, Ll and Lk count on through the routines of a module. nd100-as keeps
  * names that start with L out of the symbol table. A name of the library is written with
  * an underscore in front (_5INIT): nd100-as cannot read a name that starts with a digit,
  * and aout2brf takes the underscore off (design.md 4.1).
@@ -103,12 +116,22 @@ typedef struct {
                                is the routine's entry (emit100_routines.inc, call_routine) */
     int       entry;        /* IT_REF and long IT_JUMP: the placed word it uses */
     long      addr;
+    /* emit100_regs.inc, section 2 */
+    long      addr1;        /* the address in the first pass */
+    int       placed;       /* the first pass has come to this line */
+    int       forward;      /* IT_REF: it uses a word that is written after it */
+    int       gone;         /* the skip of a comparison with 0 that became a jump on A */
+    int       lone;         /* 1 + the Lk number of a list with no word in it that is
+                               written in front of this line: only its jump */
+    char      jax[4];       /* IT_JUMP after such a skip: "jap", "jan", "jaz" or "jaf" */
 } item;
 
 /* What a word of a list holds: one or two ".word" operands. */
 typedef struct {
     char text[2][28];
     int  words;
+    long placed1;           /* emit100_regs.inc: first-pass address of the last word */
+    int  placed_entry;      /* written for it, and 1 + that word's number; 0: none */
 } content;
 
 /* A word (or pair) of a list, placed. */
@@ -119,6 +142,14 @@ typedef struct {
     long addr;              /* where it is written */
     int  after_item;        /* written in front of this item (a break), or -1: at the end */
     int  skip_label;        /* the Lk label of the list it is in, -1 at the end */
+    /* emit100_regs.inc, section 2 */
+    int  kind;              /* K_ONE, K_VAR, K_CALL, K_JUMP, K_BACK */
+    long created;           /* first-pass address of the instruction that put it on the list */
+    int  user;              /* K_JUMP: the line of the jump */
+    long addr1;             /* where the first pass wrote it */
+    int  written;           /* the first pass wrote it */
+    int  dropped;           /* K_JUMP: written, then not needed: the jump is short */
+    int  resolved;          /* K_JUMP: the target has come */
 } entry;
 
 typedef struct {
@@ -154,6 +185,14 @@ typedef struct {
     int      lp_base, ll_base, lk_base;  /* added to the numbers in the names Lp, Ll, Lk:
                                    the names of the routines before this one */
     size_t   first_text;        /* texts[first_text..] belong to this routine */
+
+    /* the register memory (emit100_regs.inc, section 1) */
+    const ir_var *a_var;        /* A is known to hold this data-element, or NULL */
+    const ir_var *t_var;        /* T is known to hold this data-element, or NULL */
+    int      dead;              /* the code being made cannot be reached (after a jump) */
+    const ir_var **lab_a;       /* per label: what A holds on every jump to it so far */
+    int     *lab_n;             /* per label: the jumps to it so far; < 0: joined */
+    size_t   caplabs;
 } emitter;
 
 static void refuse(emitter *em, const char *why)
@@ -187,11 +226,22 @@ static void out(emitter *em, const char *fmt, ...)
         em->len += (size_t)(n < 256 ? n : 255);
 }
 
+/* ---- the register memory and the lists of address words ------------------------------- */
+
+#include "emit100_regs.inc"
+
 /* ---- building the list of lines ------------------------------------------------------- */
 
 static item *new_item(emitter *em, item_kind kind)
 {
     item *it;
+    /* The register memory (emit100_regs.inc) forgets at every line that is made here
+     * without saying what it does to A and T; insn, ref, jump and label say it. A break
+     * between two statements is no instruction and changes nothing. */
+    if (em->nitems == 0)
+        regs_reset(em);
+    if (kind != IT_BREAK)
+        em->a_var = em->t_var = NULL;
     em->items = (item *)grow(em->items, &em->capitems, em->nitems + 1, sizeof *em->items);
     it = &em->items[em->nitems++];
     memset(it, 0, sizeof *it);
@@ -202,11 +252,13 @@ static item *new_item(emitter *em, item_kind kind)
 
 static void insn(emitter *em, const char *fmt, ...)
 {
+    const ir_var *a = em->a_var, *t = em->t_var;
     item   *it = new_item(em, IT_INSN);
     va_list ap;
     va_start(ap, fmt);
     vsnprintf(it->op, sizeof it->op, fmt, ap);
     va_end(ap);
+    regs_insn(em, a, t, it->op);
 }
 
 static int content_of(emitter *em, const char *w0, const char *w1)
@@ -232,19 +284,26 @@ static int content_of(emitter *em, const char *w0, const char *w1)
 /* An instruction whose operand is a word of a list: op + that word's label. */
 static void ref(emitter *em, const char *op, int content_index)
 {
+    const ir_var *a = em->a_var, *t = em->t_var;
     item *it = new_item(em, IT_REF);
     snprintf(it->op, sizeof it->op, "%s", op);
     it->n = content_index;
+    regs_ref(em, a, t, op, content_index);
 }
 
 static void jump(emitter *em, int label)
 {
+    const ir_var *a = em->a_var, *t = em->t_var;
     new_item(em, IT_JUMP)->n = label;
+    regs_jump(em, label, a, t);
 }
 
 static void label(emitter *em, int l)
 {
+    const ir_var *a = em->a_var;
     new_item(em, IT_LABEL)->n = l;
+    em->a_var = a;              /* a label changes no register: regs_label joins the ways */
+    regs_label(em, l);
 }
 
 /* ---- operands ------------------------------------------------------------------------- */
@@ -260,6 +319,7 @@ static void both_wait(emitter *em, const ir_expr *a, const ir_expr *b, const cha
 static int  store_zero(emitter *em, const ir_expr *e);
 static void routine_return(emitter *em, const ir_stmt *s);
 static void routine_erreturn(emitter *em, const ir_stmt *s);
+static void loop_step(emitter *em, const ir_stmt *s, int down);
 
 static int is_const(const ir_expr *e, int32_t *v)
 {
@@ -351,6 +411,14 @@ static void op_simple(emitter *em, const char *op, const ir_expr *x)
         place_op(em, op, x);
         return;
     }
+    /* RULE: no "LDT I v" when T is known to hold v.
+     * WHY: "b / a =: c ; b / a =: d" has one LDT I a (RG09 505-514), and "b / a =: c ;
+     * IF c < a" compares without loading T (RG10 505-512) - byte-rules.md 1.6.
+     * LIMIT: t_var is given up at every label, at a store into v and at everything that
+     * may change T (emit100_regs.inc, regs_insn and regs_ref); it must stay that way, or
+     * a program would compare with an old value. */
+    if (strcmp(op, "ldt") == 0 && em->t_var != NULL && em->t_var == x->var)
+        return;
     snprintf(opi, sizeof opi, "%s i", op);
     ref(em, opi, address_of(em, x->var));
 }
@@ -381,6 +449,20 @@ static void binary(emitter *em, const ir_expr *e)
     if (has_store(a) || has_store(b)) {
         refuse(em, "a store or a call inside an arithmetic expression (the order the real "
                    "compiler works the operands out in is not measured)");
+        return;
+    }
+    /* RULE: "a + b" and "a * b" with b known to be in A and a another data-element of
+     * the module take a from memory: ADD I a, MPY I a - no load.
+     * WHY: "300 =: b ; a + b =: c" is LDA, STA b, ADD I a, STA c (N100A 502-505; RG06
+     * 565-570); "b =: c ; a * c =: d" is ... STA c, MPY I a (RG07 505-507). Not for
+     * "a - b" and "a / b" (RG07 524-553): there the real compiler loads a.
+     * LIMIT: + and * give the same value with the sides changed over, so this changes
+     * nothing a program computes. Not measured, and so not done: a constant on the left
+     * ("5 + c" with c in A). Open: "c + c" is RADD SA DA in the real compiler (RG09 634;
+     * BUGS.md nd100 D10). */
+    if ((e->kind == IRX_ADD || e->kind == IRX_MUL) && is_global(em, a) && is_global(em, b) &&
+        em->a_var == b->var && a->var != b->var) {
+        op_simple(em, e->kind == IRX_ADD ? "add" : "mpy", a);
         return;
     }
     switch (e->kind) {
@@ -424,8 +506,32 @@ static void binary(emitter *em, const ir_expr *e)
         break;
     case IRX_DIV:
         if (e->no_sign) {
-            refuse(em, "a division without sign");
-            return;
+            /*
+             * A division of two values that are never negative: the dividend is made
+             * 32 bits with ZEROS, "SWAP CLD SA DD" (A into D, A := 0), where the
+             * division with sign has SAD SHR 20; the rest is the same.
+             * Why: tests/oracle100 N100J, listing 1014-1017, "v1 / 7" with v1 an INTEGER
+             * RANGE (0:65535) holding 60000: LDA I v1 ; SWAP CLD SA DD ; SAT 7 ; RDIV ST,
+             * and the program prints 8571; 1035-1040, "u1 / u2" with two (0:255): LDA I
+             * u1 ; SWAP CLD SA DD ; LDT I u2 ; RDIV ST.
+             * Limit: measured with a constant and with a data-element as the divisor;
+             * a divisor that has to be worked out is refused. A divisor of a type that
+             * reaches above 32767 never comes here: the front end makes that a 32-bit
+             * division (divide() in lower.c, rule 1), which is refused below - PLANC-100
+             * calls a library routine for it (N100J 764-777).
+             */
+            if (!is_simple(em, b)) {
+                refuse(em, "a division without sign by a value that has to be worked out");
+                return;
+            }
+            eval(em, a);
+            insn(em, "swap cld sa dd");
+            if (is_const(b, &v) && (int16_t)v >= -128 && (int16_t)v <= 127)
+                insn(em, "sat %d", (int16_t)v);
+            else
+                op_simple(em, "ldt", b);
+            insn(em, "rdiv st");
+            break;
         }
         /* PT 4: the dividend in A, widened into A,D; the divisor in T; RDIV ST */
         if (is_const(b, &v) && (int16_t)v >= -128 && (int16_t)v <= 127) {
@@ -477,6 +583,14 @@ static void eval(emitter *em, const ir_expr *e)
             refuse(em, "this kind of data-element (imported, or a part of one)");
             return;
         }
+        /* RULE: no "LDA I v" when A is known to hold v.
+         * WHY: PLANC-100 F leaves the load out (N100A 502-505, RG01 501-503, N100C
+         * 477-503) - byte-rules.md 1.1.
+         * LIMIT: a_var is only ever set by the load or the store of v itself and given
+         * up by everything that may change A (emit100_regs.inc); leaving the load out
+         * must never change what the program computes. */
+        if (em->a_var == e->var)
+            break;
         ref(em, "lda i", address_of(em, e->var));           /* PT 2 */
         break;
     case IRX_NEG:
@@ -535,21 +649,20 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
     const ir_expr *a, *b;
     int32_t        v;
     ir_cmp         stay;            /* the relation under which the jump is skipped */
+    int            with_zero = 0;   /* the right side is the constant 0 */
 
     if (em->why)
         return;
     if (is_const(e, &v)) {                                  /* WHILE FALSE: JMP */
-        if ((v != 0) == (when != 0))
+        if ((v != 0) == (when != 0)) {
             jump(em, l);
+            regs_dead(em);          /* always taken: what follows is reached by a label */
+        }
         return;
     }
     if (e->kind != IRX_REL) {
         refuse(em, "a condition that is not one relation (a BOOLEAN data-element, AND, OR, "
                    "NOT)");
-        return;
-    }
-    if (e->no_sign) {
-        refuse(em, "a relation between values without sign");
         return;
     }
     a = as_16(e->a);
@@ -562,15 +675,30 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
         refuse(em, "a store or a call inside a relation");
         return;
     }
-    if (is_const(e->b, &v) && (int16_t)v >= -128 && (int16_t)v <= 127) {
+    if (is_const(e->b, &v) && (int16_t)v == 0) {
+        /* a comparison with 0 needs no T: the forms are further down */
+        eval(em, a);
+        with_zero = 1;
+    } else if (is_const(e->b, &v) && (int16_t)v >= -128 && (int16_t)v <= 127) {
         eval(em, a);
         insn(em, "sat %d", (int16_t)v);                     /* a = 7, a = -5 */
     } else if (is_const(e->b, &v)) {
         eval(em, a);
         ref(em, "ldt", constant_word(em, v));               /* b >= 300 */
+    } else if (is_global(em, b) && is_global(em, a) && em->a_var == b->var &&
+               a->var != b->var) {
+        /* RULE: the right side of a relation that is known to be in A goes from A to T,
+         * then the left side is loaded.
+         * WHY: "a + 1 =: b ; IF a < b" is ... STA b, COPY SA DT, LDA a, SKP DA LST ST
+         * (PS116 654-657); "b =: c ; IF a > c" the same with SKP DT LST SA (RG07
+         * 634-637) - byte-rules.md 1.4.
+         * LIMIT: only for two data-elements of the module; the same value is compared
+         * as with LDA, LDT. */
+        insn(em, "copy sa dt");
+        eval(em, a);
     } else if (is_global(em, b)) {
         eval(em, a);
-        ref(em, "ldt i", address_of(em, b->var));           /* a < b */
+        op_simple(em, "ldt", b);                            /* a < b */
     } else if (is_local(em, b)) {
         eval(em, a);
         place_op(em, "ldt", b);                             /* BE01 560-561: LDT ,B -171 */
@@ -605,13 +733,48 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
         default:     stay = IRC_GT; break;
         }
     }
+    /*
+     * A relation "without sign" (ir.h: one side is an enumeration, a BYTE or an INTEGER
+     * RANGE that is never negative) is the same code with MLST for LST and MGRE for GRE:
+     * the two words are compared as numbers from 0 to 65535. = and >< are the same
+     * either way.
+     * Why: tests/oracle100 N100J - "u1 > u2" (two (0:255)) is LDA ; LDT ; SKP DT MLST SA
+     * (520, 143456B); "v1 < 40000" SKP DA MLST ST (606, 143465B); "b1 >= u1" SKP DA MGRE
+     * ST (744, 141465B); an enumeration, "c1 > green", SAT 1 ; SKP DT MLST SA (721).
+     * One such operand is enough: "w < u1" with w an INTEGER holding -5 is MLST (631) and
+     * does not hold. SKP DT MGRE SA (141456B, for <=) was not in a probe: it is the
+     * fourth of the same set, and nd100-as writes that word for it.
+     */
+    if (with_zero) {
+        /* RULE: a comparison with 0 skips on A alone, and where the ND-100 has a jump
+         * on A for it the two words become that one instruction when the jump is short
+         * (emit100_regs.inc, pool_shorten - the skip is made here because the places of
+         * the address words are those of the two-word form).
+         * WHY (byte-rules.md 1.8): long jump: SKP DA LST / EQL / UEQ / GRE with nothing
+         * as the source, 143005B 140005B 142005B 141005B, then JMP I (PZ1..PZ4 504-505).
+         * Short jump: JAP for "< 0", JAN for ">= 0", JAF for "= 0", JAZ for ">< 0"
+         * (N100B 1153, 1200, 1211, 1215; RG04 513-601). "> 0" and "<= 0" have no jump
+         * on A: SKP LST SA 143050B and SKP GRE SA 141050B, then JMP (N100B 1157, 1204).
+         * LIMIT: only with the constant 0 on the right; "0 = a" is the general form in
+         * the real compiler too (N100B 1076-1100). The jump on A jumps when the relation
+         * does NOT hold, as the skipped JMP does. */
+        static const char *const skip[] = { "skp da eql", "skp da ueq", "skp da lst",
+                                            "skp da gre", "skp lst sa", "skp gre sa" };
+        static const char *const on_a[] = { "jaf", "jaz", "jap", "jan", "", "" };
+        int form = stay == IRC_EQ ? 0 : stay == IRC_NE ? 1 : stay == IRC_LT ? 2 :
+                   stay == IRC_GE ? 3 : stay == IRC_GT ? 4 : 5;
+        insn(em, "%s", skip[form]);
+        jump(em, l);
+        snprintf(em->items[em->nitems - 1].jax, sizeof em->items[0].jax, "%s", on_a[form]);
+        return;
+    }
     switch (stay) {                                         /* PT 7, all six measured */
     case IRC_EQ: insn(em, "skp da eql st"); break;          /* 140065B */
     case IRC_NE: insn(em, "skp da ueq st"); break;          /* 142065B */
-    case IRC_LT: insn(em, "skp da lst st"); break;          /* 143065B  A <  T */
-    case IRC_GE: insn(em, "skp da gre st"); break;          /* 141065B  A >= T */
-    case IRC_GT: insn(em, "skp dt lst sa"); break;          /* 143056B  T <  A */
-    default:     insn(em, "skp dt gre sa"); break;          /* 141056B  T >= A */
+    case IRC_LT: insn(em, e->no_sign ? "skp da mlst st" : "skp da lst st"); break; /* A <  T */
+    case IRC_GE: insn(em, e->no_sign ? "skp da mgre st" : "skp da gre st"); break; /* A >= T */
+    case IRC_GT: insn(em, e->no_sign ? "skp dt mlst sa" : "skp dt lst sa"); break; /* T <  A */
+    default:     insn(em, e->no_sign ? "skp dt mgre sa" : "skp dt gre sa"); break; /* T >= A */
     }
     jump(em, l);
 }
@@ -701,6 +864,7 @@ static void statement(emitter *em, const ir_stmt *s)
         if (s->slot == 1)
             break;
         jump(em, s->label);
+        regs_dead(em);              /* what follows is reached through a label only */
         break;
     case IRS_JUMP_UNLESS:
         cond_jump(em, s->e, s->label, 0);
@@ -790,7 +954,7 @@ static void statement(emitter *em, const ir_stmt *s)
         refuse(em, "OUTPUT of a BOOLEAN");
         break;
     case IRS_LOOP_UP: case IRS_LOOP_DOWN:
-        refuse(em, "FOR");
+        loop_step(em, s, s->kind == IRS_LOOP_DOWN);
         break;
     case IRS_ERRETURN:
         routine_erreturn(em, s);
@@ -810,146 +974,16 @@ static int entry_words(const emitter *em, const entry *en)
     return en->content < 0 ? 1 : em->contents[en->content].words;
 }
 
-/* Gives every line its address and every list word its place, for the jumps marked long
- * so far. `start`: the address of the first line. */
-static void lay_out(emitter *em, long start)
-{
-    size_t i, k;
-    long   addr = start;
-    size_t first_pending = 0;       /* entries[first_pending..] wait to be written */
-
-    em->nentries = 0;
-    em->nskips = 0;
-    for (i = 0; i < em->nitems; i++) {
-        item *it = &em->items[i];
-        it->addr = addr;
-        it->entry = -1;
-        switch (it->kind) {
-        case IT_LABEL:
-            em->label_addr[it->n] = addr;
-            break;
-        case IT_BREAK:
-            if (first_pending < em->nentries) {
-                /* Would the oldest waiting word still be in reach at the next break? Count
-                 * the lines up to there, the words that wait, the words those lines may
-                 * add (two each at most) and the jump round the list. */
-                long   span = 0, waiting = 0, may_add = 0;
-                size_t j;
-                for (j = i + 1; j < em->nitems && em->items[j].kind != IT_BREAK; j++)
-                    if (em->items[j].kind != IT_LABEL) {
-                        span++;
-                        if (em->items[j].kind == IT_REF || em->items[j].kind == IT_JUMP)
-                            may_add += 2;
-                    }
-                for (k = first_pending; k < em->nentries; k++)
-                    waiting += entry_words(em, &em->entries[k]);
-                if (addr + span + 1 + waiting + may_add - em->entries[first_pending].first_ref >
-                    REACH) {
-                    int skip = em->nskips++;
-                    addr++;                             /* the jump round the list */
-                    for (k = first_pending; k < em->nentries; k++) {
-                        em->entries[k].addr = addr;
-                        em->entries[k].after_item = (int)i;
-                        em->entries[k].skip_label = skip;
-                        addr += entry_words(em, &em->entries[k]);
-                    }
-                    first_pending = em->nentries;
-                }
-            }
-            break;
-        case IT_REF:
-        case IT_JUMP:
-            if (it->kind == IT_REF || it->is_long) {
-                int want_content = it->kind == IT_REF ? it->n : -1;
-                int want_label = it->kind == IT_REF ? -1 : it->n;
-                for (k = first_pending; k < em->nentries; k++)
-                    if (em->entries[k].content == want_content &&
-                        em->entries[k].label == want_label)
-                        break;
-                if (k == em->nentries) {
-                    entry *en;
-                    em->entries = (entry *)grow(em->entries, &em->capentries, em->nentries + 1,
-                                                sizeof *em->entries);
-                    en = &em->entries[em->nentries++];
-                    en->content = want_content;
-                    en->label = want_label;
-                    en->first_ref = addr;
-                    en->addr = -1;
-                    en->after_item = -1;
-                    en->skip_label = -1;
-                }
-                it->entry = (int)k;
-            }
-            addr++;
-            break;
-        default:                    /* IT_INSN, IT_FRAME */
-            addr++;
-            break;
-        }
-    }
-    for (k = first_pending; k < em->nentries; k++) {    /* the list at the end */
-        em->entries[k].addr = addr;
-        addr += entry_words(em, &em->entries[k]);
-    }
-}
-
-/* Lays the routine out until no jump has to change its form, then checks every reach. */
+/* Lays the routine out as the real compiler does (emit100_regs.inc, section 2): a first
+ * pass that puts every address word on a list and writes the lists where PLANC-100 F
+ * writes them, the two shortenings, the addresses that are written, and a check of every
+ * reach. `start`: the address of the first line. */
 static void settle(emitter *em, long start)
 {
-    size_t i;
-    int    changed;
-
-    do {
-        changed = 0;
-        lay_out(em, start);
-        for (i = 0; i < em->nitems; i++) {
-            item *it = &em->items[i];
-            long  d;
-            if (it->kind != IT_JUMP || it->is_long)
-                continue;
-            d = em->label_addr[it->n] - it->addr;
-            if (d < -128 || d > REACH) {
-                it->is_long = 1;                        /* PT 9: JMP I * n */
-                changed = 1;
-            }
-        }
-    } while (changed);
-    for (i = 0; i < em->nitems; i++) {
-        const item *it = &em->items[i];
-        if (it->entry >= 0) {
-            long d = em->entries[it->entry].addr - it->addr;
-            if (d < -128 || d > REACH) {
-                refuse(em, "a statement so long that its address words are out of the "
-                           "reach of its instructions (127 words)");
-                return;
-            }
-        }
-    }
-}
-
-static void print_entries(emitter *em, int after_item)
-{
-    size_t k;
-    int    skip = -1;
-    for (k = 0; k < em->nentries; k++) {
-        const entry *en = &em->entries[k];
-        if (en->after_item != after_item)
-            continue;
-        if (en->skip_label >= 0 && skip < 0) {
-            skip = en->skip_label;
-            out(em, "\tjmp Lk%d\n", skip + em->lk_base);
-        }
-        if (en->content < 0)
-            out(em, "Lp%d:\t.word Ll%d\n", (int)k + em->lp_base, en->label + em->ll_base);
-        else {
-            const content *c = &em->contents[en->content];
-            out(em, "Lp%d:\t.word %s\n", (int)k + em->lp_base, c->text[0]);
-            if (c->words == 2)
-                out(em, "\t.word %s\n", c->text[1]);
-        }
-    }
-    if (skip >= 0)
-        out(em, "Lk%d:\n", skip + em->lk_base);
+    pool_first(em, start);
+    pool_shorten(em);
+    pool_last(em, start);
+    pool_check(em);
 }
 
 static void print_routine(emitter *em)
@@ -957,6 +991,9 @@ static void print_routine(emitter *em)
     size_t i;
     for (i = 0; i < em->nitems; i++) {
         const item *it = &em->items[i];
+        pool_print(em, (int)i);         /* a list written in front of this line */
+        if (it->gone)
+            continue;                   /* the skip of a comparison with 0: see the jump */
         switch (it->kind) {
         case IT_INSN:  out(em, "\t%s\n", it->op); break;
         /* the word behind the call of 5INIT / 5ENTR: every word after the head that the
@@ -964,16 +1001,18 @@ static void print_routine(emitter *em)
         case IT_FRAME: out(em, "\t.word %d\n", em->frame_words + em->max_temps); break;
         case IT_REF:   out(em, "\t%s Lp%d\n", it->op, it->entry + em->lp_base); break;
         case IT_LABEL: out(em, "Ll%d:\n", it->n + em->ll_base); break;
-        case IT_BREAK: print_entries(em, (int)i); break;
+        case IT_BREAK: break;
         case IT_JUMP:
             if (it->is_long)
                 out(em, "\t%s i Lp%d\n", it->call ? "jpl" : "jmp", it->entry + em->lp_base);
+            else if (it->jax[0] && i > 0 && em->items[i - 1].gone)
+                out(em, "\t%s Ll%d\n", it->jax, it->n + em->ll_base);
             else
                 out(em, "\t%s Ll%d\n", it->call ? "jpl" : "jmp", it->n + em->ll_base);
             break;
         }
     }
-    print_entries(em, -1);
+    pool_print(em, -1);
 }
 
 /* ---- routines, parameters, locals, calls ---------------------------------------------- */
@@ -1139,6 +1178,8 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
     free(em.contents);
     free(em.entries);
     free(em.label_addr);
+    free((void *)em.lab_a);
+    free(em.lab_n);
     free(texts);
     texts = NULL;
     ntexts = captexts = 0;

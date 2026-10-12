@@ -350,6 +350,11 @@ typedef struct target_layout {
                                        descriptor); 0: not measured, refused */
     uint8_t frame_addr;             /* bytes of a parameter that is an address (a record,
                                        a STANDARD parameter); 0: not measured, refused */
+    /* THE ORDER OF CODE that differs between the two real compilers and that a back end
+     * cannot put right afterwards (lower_for_range in lower.c has the evidence): */
+    uint8_t for_start_first;        /* FOR v IN lo:hi - 1: the start value is stored into v
+                                       before the limit is worked out (PLANC-100 F); 0: the
+                                       limit is worked out first (PLANC-500 G) */
 } target_layout;
 
 /* The row for planc_options.data_layout (0 and 500: the ND-500; 100: the ND-100). */

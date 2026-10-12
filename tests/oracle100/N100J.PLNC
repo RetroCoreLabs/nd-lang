@@ -1,0 +1,60 @@
+MODULE n100j
+INTEGER ARRAY : stack(0:300)
+INTEGER : w, k
+INTEGER RANGE (0:255) : u1, u2
+INTEGER RANGE (0:65535) : v1, v2
+TYPE color = ENUMERATION (red, green, blue)
+color : c1
+BYTE : b1
+PROGRAM : main
+INISTACK stack
+200 =: u1
+100 =: u2
+60000 =: v1
+100 =: v2
+0 =: k
+IF u1 > u2 THEN
+  1 =: k
+ENDIF
+OUTPUT(1,'I6',k)
+IF v1 > v2 THEN
+  2 =: k
+ENDIF
+OUTPUT(1,'I6',k)
+IF v1 > 100 THEN
+  3 =: k
+ENDIF
+OUTPUT(1,'I6',k)
+IF v1 < 40000 THEN
+  4 =: k
+ENDIF
+OUTPUT(1,'I6',k)
+-5 =: w
+IF w < u1 THEN
+  5 =: k
+ENDIF
+OUTPUT(1,'I6',k)
+IF w < v1 THEN
+  6 =: k
+ENDIF
+OUTPUT(1,'I6',k)
+blue =: c1
+IF c1 > green THEN
+  7 =: k
+ENDIF
+OUTPUT(1,'I6',k)
+200 =: b1
+IF b1 >= u1 THEN
+  8 =: k
+ENDIF
+OUTPUT(1,'I6',k)
+v1 / v2 =: w
+OUTPUT(1,'I6',w)
+v1 / 7 =: w
+OUTPUT(1,'I6',w)
+u1 / u2 =: w
+OUTPUT(1,'I6',w)
+v1 + u1 =: w
+OUTPUT(1,'I6',w)
+ENDROUTINE
+ENDMODULE

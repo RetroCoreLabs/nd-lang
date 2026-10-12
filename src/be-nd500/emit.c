@@ -20,6 +20,15 @@
  *         (CP 4.6) and its rule for picking a register is not worked out yet. This
  *         emitter always works in register 1 and always loads. The programs are correct;
  *         their bytes are not yet the real compiler's bytes. PLAN.md carries that step.
+ *   What may be copied from the real compiler's register memory, and what may not
+ *   (owner, 2026-10-12): it may be copied only where it leaves out work whose result is
+ *   already there (a load of a value a register still holds). Where it changes what a
+ *   program computes it is a FAULT of the real compiler and this emitter follows the
+ *   manual. The case: probe BE08. "w =: u1" then "u1 =: w" with u1 an INTEGER RANGE
+ *   (0:255) and w = 300: the real compiler stores the whole of W1 again and w is 300;
+ *   ours loads the byte again (by1 := u1; w1 =: w) and w is 44, the value that was
+ *   stored into u1. BE08 is in neither run-and-compare list
+ *   (docs/measurements/backend-2026-10-11.md section 2). Do not "fix" 44 into 300.
  *
  * HOW A VALUE IS HELD
  *   gen() leaves the value of an expression in register 1, in the size of the expression:
@@ -45,22 +54,40 @@
  *   of four, then its descriptors in the order the code uses them. pool_text() and
  *   pool_desc() collect the two kinds while a statement is written, pool_flush() puts
  *   them behind what is there; the whole lot follows the data-elements of the module.
- *   p_NAME    the entry of a routine;  planc_start  the main program (global)
+ *   MUST STAY IN STEP WITH the host back end, src/be-c/emit_c.c (where it places the
+ *   literals in planc_mem): a native program must have the same bytes at the same
+ *   offsets, because the real library reads ONE BYTE PAST a format text when it reads
+ *   the width (#GETNO, docs/host/measurements.md section 5) - what lies after the text
+ *   decides what is printed. The two are NOT in step today (BUGS.md A9), and
+ *   docs/host/design.md section 1 still describes the layout this file wrote before
+ *   round one (each literal as text, zeros, 12-byte descriptor, after the
+ *   data-elements); whoever changes one side changes the other and that page.
+ *   (The four names that follow belong to the list NAMES IN THE ASSEMBLY TEXT above.)
+ *   p_NAME   the entry of a routine;  planc_start  the main program (global)
  *   Ln        a jump target of the intermediate form;  Mn  one made here
  *   ndlib_X   the runtime library routine "#X". nd500-as reads '#' as the start of a
  *             comment, so the name cannot be written as it is (CP 10); whatever turns the
  *             object file into NRF maps "ndlib_X" back to "#X".
  */
 #include "emit.h"
+#include "jumps.h"
 
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
+#define TEMP_SLOTS 256              /* words of temporaries one routine may have */
+
+struct regmem;                      /* the register memory: regs.inc */
+
 typedef struct {
     char   *text;
     size_t  len, cap;
+    long    pos;                    /* instructions written so far: the "stamp" of the
+                                       register memory is taken from it (regs.inc) */
+    struct regmem *rm;
+    unsigned char slot[TEMP_SLOTS]; /* per temporary word of the frame: 1 while in use */
     const ir_unit *unit;
     int     module;                 /* number of the module in the file, from 0 */
     char    dp[16], pp[16];         /* what the names of data-elements and routines of
@@ -114,6 +141,9 @@ static void out(emitter *em, const char *fmt, ...)
     n = vsnprintf(line, sizeof line, fmt, ap);
     va_end(ap);
     grow(&em->text, &em->len, &em->cap, line, (size_t)n);
+    /* an instruction (eight blanks, then no directive) moves the position on */
+    if (n > 8 && line[0] == ' ' && line[7] == ' ' && line[8] != '.' && line[8] != ' ')
+        em->pos++;
 }
 
 /* A descriptor of the statement being written (see the head of the file). */
@@ -264,7 +294,14 @@ static const char *link_name(const char *name, const char *alias, char *buf, siz
 }
 
 /* The assembler name of a data-element: an imported one is the name its module exports
- * it under (CP 1.6; link_name()); the module's own have the module's prefix. */
+ * it under (CP 1.6; link_name()); the module's own have the module's prefix.
+ * The comment audit of 2026-10-12 wrote for this place "NOT DONE: PLANC-500 G cuts an
+ * external name at 10 characters (BLANKSCREE for BlankScreen), here the name is written
+ * as long as the source has it". That is done since: link_name() cuts an imported or
+ * exported name to ten characters, here, in routine_name() and in the .globl lines of
+ * emit_unit and emit_data (probe BE43). is_exported() in src/fe/lower.c compares by 10
+ * as well. What is still open about names in the finished domain is the link
+ * information, which ndlink does not write (BUGS.md N14). */
 static const char *var_name(emitter *em, const ir_var *v, char *buf, size_t cap)
 {
     if (v->external)
@@ -311,15 +348,37 @@ static const char *operand(const ir_expr *e, char *buf, size_t cap)
     return buf;
 }
 
+/* The temporaries of the old expression code are a stack: push_temp takes the word above
+ * every word in use, pop_temp gives the highest one back. The words are shared with the
+ * part results the register memory saves (regs.inc, temp_take), which take the lowest free
+ * word and are given back in any order - so "in use" is kept per word. Words that
+ * push_temp hands out one after the other lie one after the other (build_sub_array and
+ * text_descriptor rely on that). */
 static int push_temp(emitter *em)
 {
-    int at = (int)em->temp_base + 4 * (em->temp_floor + em->temps++);
-    if (em->temp_floor + em->temps > em->max_temps)
-        em->max_temps = em->temp_floor + em->temps;
-    return at;
+    int i, top = em->temp_floor;
+    for (i = em->temp_floor; i < TEMP_SLOTS; i++)
+        if (em->slot[i])
+            top = i + 1;
+    if (top >= TEMP_SLOTS) {
+        fputs("nd500 back end: too many temporaries in one statement\n", stderr);
+        abort();
+    }
+    em->slot[top] = 1;
+    if (top + 1 > em->max_temps)
+        em->max_temps = top + 1;
+    return (int)em->temp_base + 4 * top;
 }
 
-static void pop_temp(emitter *em) { em->temps--; }
+static void pop_temp(emitter *em)
+{
+    int i;
+    for (i = TEMP_SLOTS - 1; i >= em->temp_floor; i--)
+        if (em->slot[i]) {
+            em->slot[i] = 0;
+            return;
+        }
+}
 
 static int own_label(emitter *em) { return em->own_labels++; }
 
@@ -881,7 +940,13 @@ static void gen(emitter *em, const ir_expr *e)
          *   INSERT   IF = GO over; W MOVE W2.0B,W1.link; W1 =: W2.0B
          *            - nothing for NIL; else record.link := head, head := record
          *   APPEND   W3 := link offset; CLRK; CALL #APPD,0B; IF K RET
-         *   REMOVE   the same with #REMV */
+         *   REMOVE   the same with #REMV
+         * The IF K RET (or the handler call) after #APPD and #REMV is written because
+         * the real compiler writes it. It can never fire: both routines are entered with
+         * ENTD, left with RETD and do not touch K. REMOVE of a record that is not in the
+         * list, and APPEND of one that is, END THE PROGRAM with monitor call 0 inside
+         * the library (probes BE19, BE41, BE42; the routine's code is at IRX_LIST_REMOVE
+         * in src/ir/ir.h and in docs/measurements/backend-2026-10-11.md 1.13). */
         gen(em, e->b);
         t = push_temp(em);
         out(em, "        w1 =: b.%d\n", t);
@@ -938,6 +1003,12 @@ static void gen(emitter *em, const ir_expr *e)
     case IRX_NEW:
         /* the size in W1, CALL #DEMAND; with IN array: the descriptor of the array as
          * the parameter, CALL #NEW. The address comes back in W1 (CP 7.4). */
+        /* Limit: what the real library does when the array is full is not settled. Its
+         * code reads as "RETK with W1 = 0" (docs/host/measurements.md section 5); a run
+         * showed the eighth NEW give NIL and an ON ROUTINEERROR handler in force print
+         * nothing (docs/tutorial/new-findings.md A.8, program ch12/T1207). Which of the
+         * two is right needs the listing of that program and a trace. What stands after
+         * the call here is what stands after any call. */
         if (e->b) {                     /* a size that is worked out (CP 7.4 line 21) */
             gen(em, e->b);
             out(em, "        call ndlib_DEMAND,$0\n");
@@ -1182,7 +1253,18 @@ static void leave(emitter *em, const char *ret)
  *     IF -K GO over; R := B.0B:S; R := R.10B:S; TOS := R.0B:S; RETK
  * or, while an ON ROUTINEERROR handler is in force (handler = 1 + its label):
  *     IF -K GO over; CALL handler,0B    the handler runs as a local subroutine and comes
- *                                       back to the instruction after its call */
+ *                                       back to the instruction after its call
+ * IF K RET returns WITH K STILL SET ("a subroutine return is performed with the flag bit
+ * remaining set", ND5 8158), so an error goes up through every routine that has no
+ * handler. The main program has the same IF K RET after its calls and there it cannot
+ * return: its frame was made by INIT, PREVB is 0, that is a stack underflow trap
+ * condition (ND5 8188) and no trap is enabled in a program linked the usual way. Under
+ * nd500x the program then goes on with the next instruction, K still set. Read from the
+ * instruction trace of probe BE04 (docs/measurements/backend-2026-10-11.md 1.7, corrected
+ * 2026-10-12: it first said K was cleared when the middle routine returned).
+ * Limit: what a real machine does at that IF K RET is not measured (ND5 1580 speaks of a
+ * return to address 0). Do not put a "clear K" or a "stop" after a call in the main
+ * program: the real compiler writes neither. */
 static void after_call(emitter *em, int handler, uint32_t leave_slot)
 {
     if (leave_slot) {
@@ -1404,6 +1486,10 @@ static void gen_call(emitter *em, const ir_expr *e)
     }
 }
 
+/* ---- the register memory, and the expression code that works with it ----------------- */
+
+#include "regs.inc"
+
 /* ---- statements --------------------------------------------------------------------- */
 
 /* OUTPUT(device, format, value) - CP 8:
@@ -1459,7 +1545,7 @@ static void gen_output(emitter *em, const ir_stmt *s)
         pop_temp(em);
 }
 
-static void gen_statement(emitter *em, const ir_stmt *s)
+static void gen_statement_old(emitter *em, const ir_stmt *s)
 {
     char a[96], b[96];
 
@@ -1539,6 +1625,36 @@ static void gen_statement(emitter *em, const ir_stmt *s)
     }
 }
 
+/*
+ * ONE STATEMENT
+ *
+ * Rule: a statement the register memory knows is written by regs.inc (val_statement). Every
+ *   other statement is written by the old code above, between two fences: before it every
+ *   part result is saved and everything the registers were known to hold is forgotten, and
+ *   after it everything is forgotten again.
+ * Why: the old code works in register 1, uses the others and R as it likes, and stores
+ *   through pointers and into array elements; nothing the tables say can be trusted across
+ *   it. PLANC-500 G has no such fence - its whole code generator knows the tables - so the
+ *   statements that go the old way are correct and are not always its bytes (BUGS.md C8,
+ *   C9, C10).
+ * Limit: do not take a fence away to gain bytes. A statement kind may leave the old code
+ *   only when what it writes into is told to the tables (write_note in regs.inc).
+ */
+static void gen_statement(emitter *em, const ir_stmt *s)
+{
+    statement_begin(em);
+    if (val_statement(em, s))
+        return;
+    fence(em);
+    gen_statement_old(em, s);
+    forget_everything(em);
+    if (s->kind == IRS_SUB_ENTRY && s->e && is_place(s->e)) {
+        /* a handler starts with W1 =: B.14B: W1 holds the error value (GENON 08014456) */
+        remember(rm_of(em), E_W1, s->e);
+        rm_of(em)->stamp[E_W1] = em->pos;
+    }
+}
+
 /* ---- data --------------------------------------------------------------------------- */
 
 static void emit_bytes(emitter *em, const uint8_t *p, uint32_t n)
@@ -1615,7 +1731,13 @@ static void emit_unit(emitter *em, const ir_unit *unit)
      * an expression it has a fault: "w1 =: LEN-4(r2)" with LEN neither defined nor
      * declared ends the assembler with a segmentation fault (any name that starts with a
      * capital L; docs/measurements/backend-2026-10-11.md section 4). Declared with .globl
-     * the same line assembles, and the object holds the same undefined symbol. */
+     * the same line assembles, and the object holds the same undefined symbol.
+     * This is BUGS.md C3; the fault is the assembler's (the pcc-nd500 repository) and is
+     * not fixed there. It was found on the corpus program CHATVT, which imports
+     * lenMbrRoom(1:16): our text for an element is LENMBRROOM-4(r2). For names that
+     * assembled before, the object file is byte for byte the same with and without the
+     * .globl line. Do not take these lines out as "not needed": they are needed for
+     * every imported array whose name starts with L and whose lowest index is not 0. */
     {
         size_t i;
         char ln[64];
@@ -1629,6 +1751,14 @@ static void emit_unit(emitter *em, const ir_unit *unit)
                     link_name(unit->routines[i].name, unit->routines[i].alias, ln, sizeof ln));
     }
     emit_data(em);
+    /* nd500-as pads the code and the data of an object to an even length; the real
+     * compiler's module has its true length (the smallest probe, GEN04: 23 bytes of code
+     * from the real compiler, 24 from the assembler - one header byte in the :DOM). The
+     * comment audit of 2026-10-12 wrote this down as an open difference. It is met
+     * since, and not in the text written here: the object ends with the labels
+     * planc_text_end and planc_data_end (nd500_emit below) and ndlink loads the true
+     * length (aout_true_length in src/ndlink/link.c). The assembler's rounding itself
+     * stays, BUGS.md C5. */
     out(em, "        .text\n");
     for (r = 0; r < unit->nroutines; r++) {
         const ir_routine *rt = &unit->routines[r];
@@ -1649,6 +1779,7 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         em->temps = em->max_temps = em->temp_floor = 0;
         /* the frame up to here is the front end's (CP 2.3); temporaries are words */
         em->temp_base = (rt->frame_size + 3u) / 4u * 4u;
+        routine_begin(em, rt);          /* the register memory starts empty (regs.inc) */
         for (s = rt->body; s; s = s->next) {
             gen_statement(em, s);
             pool_flush(em);
@@ -1755,10 +1886,41 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
      *   them. BUGS.md C5 (the assembler's rounding itself is not ours to change).
      */
     out(em, "        .text\nplanc_text_end:\n        .data\nplanc_data_end:\n");
+    if (em->rm)
+        free(em->rm->lab);
+    free(em->rm);
     free(em->late);
     free(em->pend_text);
     free(em->pend_desc);
     free(em->text_done);
+    /*
+     * THE SIZE OF EVERY JUMP
+     *
+     * Rule: the finished text goes through nd500_size_jumps() (jumps.c), which writes
+     *   ":b" (one-byte distance) or ":h" (two-byte distance) on every GO, IF .. GO,
+     *   LOOPI and LOOPD. A size the code above wrote on a jump is replaced there.
+     * Why: nd500-as does not choose the form, and PLANC-500 G chooses by a method of its
+     *   own - two windows of 127 bytes over the code as it is made - that is not "short
+     *   whenever the distance fits". The method, where it was read in the real compiler
+     *   and the probes that confirm it (JMP01 to JMP05) stand at the head of jumps.c.
+     * Limit: the pass must know the length of every line of the text part. A line whose
+     *   form it does not know ends the compiler here with that line in the message:
+     *   assemble the new form, add its row to the tables of jumps.c, never guess a
+     *   length. The pass only picks sizes of jumps; it cannot change what a program
+     *   computes. BUGS.md C7 (a jump over more than 32767 bytes is refused).
+     */
+    {
+        char   why[700];
+        size_t sized_len = 0;
+        char  *sized = nd500_size_jumps(em->text, em->len, &sized_len, why, sizeof why);
+        if (!sized) {
+            fprintf(stderr, "%s\n", why);
+            abort();
+        }
+        free(em->text);
+        em->text = sized;
+        em->len = sized_len;
+    }
     if (len)
         *len = em->len;
     return em->text;

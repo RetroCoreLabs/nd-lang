@@ -203,7 +203,60 @@ first; that holds without calls too.
 
 PLANC-500 G does the same (`docs/be-nd500/code-patterns.md` 6.1).
 
-## 7. Where ours differs (BUGS.md nd100 D1)
+## 7. FOR over a range (probe N100I)
+
+```
+526    1170 STZ I * 170         0 =: s                       FOR i IN 1:10 DO s + i =: s ENDFOR
+527  170401 SAA 1
+530    5167 STA I * 167         the start value into i
+531   45165 LDA I * 165         the body
+532   61165 ADD I * 165
+533    5163 STA I * 163
+534   55163 LDX I * 163         X := i
+535  146575 COPY AD1 SX DA      A := X + 1
+536    5161 STA I * 161         i := A
+537  171012 SAT 12              the limit
+540  140067 SKP DX EQL ST       the value i HAD is the limit: out
+541  124370 JMP * - 10          else once more
+```
+
+- The test is for EQUAL, on the old value; after a loop that ran to its end the variable
+  is one past the limit (the probe prints 11).
+- `REVERSE`: `LDX I i ; COPY SX DA ; AAA -1 ; STA I i ; SAT 1 ; SKP DX EQL ST ; JMP`
+  (1011-1017).
+- Bounds that are not both constants: a test in front, `LDT I n ; SKP DT GRE SA ; JMP past`
+  (577-601; with REVERSE `SAT 2 ; SKP DA GRE ST`, 1053-1055).
+- A limit that is a data-element is read again at every round (`LDT I n` at 577 and 610).
+  A limit that is an expression is worked out ONCE into a frame word - AFTER the start
+  value is stored (732-737, `FOR i IN n:n+3`: `STA I i ; LDA I n ; AAA 3 ; STA ,B -172 ;
+  COPY SA DT ; LDA I i ; SKP DT GRE SA`). PLANC-500 G works the limit out first.
+- A local as the control variable: the same with `,B` (464-502).
+- There is no jump after the loop when it has no EXITWHILE group.
+- `FOR i IN 3:1` with constant bounds is the warning `FOR-ENDFOR LOOP WITH MAXIMUM 1
+  ITERATION`, and a probe with a warning is not loaded.
+
+## 8. Relations and division without sign (probe N100J)
+
+One operand that is an enumeration, a BYTE or an INTEGER RANGE that is never negative
+makes the relation one "without sign": the same code with `MLST` for `LST` and `MGRE` for
+`GRE`.
+
+```
+u1 > u2    two (0:255)       LDA I u1 ; LDT I u2 ; SKP DT MLST SA ; JMP      143456   516-521
+v1 > 100   v1 (0:65535)      LDA I v1 ; SAT 144 ; SKP DT MLST SA                      562-564
+v1 < 40000                   LDA I v1 ; LDT * n ; SKP DA MLST ST             143465   604-606
+w < u1     w INTEGER = -5    LDA I w ; LDT I u1 ; SKP DA MLST ST   (does not hold)    626-631
+c1 > green an enumeration    ... SAT 1 ; SKP DT MLST SA                               720-721
+b1 >= u1   BYTE              ... LDT I u1 ; SKP DA MGRE ST                   141465   743-744
+v1 / 7                       LDA I v1 ; SWAP CLD SA DD ; SAT 7 ; RDIV ST     8571    1014-1017
+u1 / u2                      LDA I u1 ; SWAP CLD SA DD ; LDT I u2 ; RDIV ST          1035-1040
+v1 / v2    two (0:65535)     both made two words with SWAP CLD SA DD, the divisor at X+6,
+                             the dividend in A,D, a call of the library, COPY SD DA   764-777
+```
+
+The last one is not built: the back end refuses 32-bit arithmetic.
+
+## 9. Where ours differs (BUGS.md nd100 D1)
 
 The sequences above are what `emit100_routines.inc` writes. The real compiler leaves out
 loads of values it knows to be in A or X from the statement before (`@` straight after

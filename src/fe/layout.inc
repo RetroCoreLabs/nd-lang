@@ -54,12 +54,14 @@ static const target_layout layouts[] = {
       /* simple  */ { 4,  1, 2, 4,  1, 2,  4,   1,   4,   4,    4,   8,     4,  12 },
       /* element */ { 4,  1, 2, 4,  1, 2,  4,   1,   4,   4,    4,   8,     4,  12 },
       /* max_align */ 4, /* unit */ 1, /* set_word */ 4, /* records */ 1,
-      /* frame: head */ 20, /* errcode */ 12, /* descriptor */ 12, /* address */ 4 },
+      /* frame: head */ 20, /* errcode */ 12, /* descriptor */ 12, /* address */ 4,
+      /* for_start_first */ 0 },
     { 100,
       /* simple  */ { 2,  2, 2, 4,  2, 2,  4,   2,   2,   2,    6,   8,     2,  0 },
       /* element */ { 2,  0, 0, 0,  0, 0,  0,   1,   0,   0,    0,   0,     0,  0 },
       /* max_align */ 2, /* unit */ 2, /* set_word */ 0, /* records */ 0,
-      /* frame: head */ 12, /* errcode */ 10, /* descriptor */ 0, /* address */ 0 }
+      /* frame: head */ 12, /* errcode */ 10, /* descriptor */ 0, /* address */ 0,
+      /* for_start_first */ 1 }
 };
 
 const target_layout *fe_layout(int data_layout)

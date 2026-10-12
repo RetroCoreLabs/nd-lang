@@ -1,0 +1,1001 @@
+/*
+ * jumps.c - ND-500 back end: which jumps get the one-byte distance and which the
+ * two-byte one.
+ *
+ * WHY THIS FILE EXISTS
+ *   Every jump of the ND-500 (GO, IF rel GO, LOOPI, LOOPD) has a form with a one-byte
+ *   distance and a form with a two-byte distance. nd500-as does not choose: the text
+ *   must say ":b" or ":h" (docs/be-nd500/code-patterns.md section 10). PLANC-500 G
+ *   chooses, by a method of its own that is NOT "the short form whenever the distance
+ *   fits": a forward jump over 127 bytes fits in one byte and is written long. To give
+ *   the same bytes this pass does what the real compiler does, step by step.
+ *
+ * WHAT PLANC-500 G DOES (read in nd500/planc-500-g00.asm, the real compiler's own code)
+ *   It does not write an instruction to the object file when it makes it. The pieces of
+ *   the code go into a list, and the list is two windows of at most 127 bytes each:
+ *
+ *       written out <- [ behind window ] middle [ ahead window ] <- new pieces
+ *                      0800B6C4         0800B6C8                 0800B6CC   list pointers
+ *                      0800B6D0         0800B6D4                 0800B6D8   byte positions
+ *
+ *   - 0801C521, 0801C68B, 0801C7AE put a new piece at the end, add its length (table at
+ *     0800B874: piece kinds 89..8F are 1..7 bytes, an address is 4, a jump mark E0 and a
+ *     label mark E8 are 0) and then, WHILE the ahead window is longer than 127 bytes
+ *     (0801C670: "W1 COMP 177B; IF <= GO"), call 0801CED3.
+ *   - 0801CED3 moves ONE piece from the ahead window to the behind window. First it
+ *     writes pieces out of the behind window until that is no longer than 127 bytes
+ *     (0801CED9-0801CEF1). Then, if the piece at the middle is a jump mark (E0):
+ *       a. the pieces ahead are searched for the label of the jump, the very last piece
+ *          left out (0801CF71-0801CFE8). Found: the jump becomes the short form - its
+ *          distance piece is made one byte, the opcode is changed and the end position
+ *          0800B6D8 goes down by one (0801CF97).
+ *       b. if not found, the behind window is searched (0801CFEA-0801D089). Found: the
+ *          short form too, and the distance is filled in.
+ *       c. found in neither: the jump stays in the long form for good (0801D08C makes
+ *          the mark F0).
+ *   - Every jump is first made in the LONG form: opcode and a two-byte distance
+ *     (GENJUMP 08019AE2 puts a mark E0, a one-byte piece and a two-byte piece). So GO is
+ *     three bytes in the long form; the four-byte GO (C2) is never written.
+ *   - At the end of a routine 0801C968 moves every piece that is left through the middle
+ *     the same way, with no test of the 127 bytes.
+ *
+ * WHAT FOLLOWS FROM THAT (and was then measured, see below)
+ *   forward   short exactly when the label comes within 127 bytes of the start of the
+ *             jump, counted while this jump and every jump after it are still in the
+ *             long form. A plain IF over n bytes of statements: short up to n = 124
+ *             (distance 126), long from n = 125 on, though 127 would fit in a byte.
+ *   backward  short exactly when the label lies at most 127 bytes before the start of
+ *             the jump. -127 is short, -128 is long, though -128 would fit.
+ *   order     jumps are decided in the order they stand, each one when 127 bytes have
+ *             been made after it or the routine ends. A jump inside a forward jump is
+ *             still long when the outer one is decided, so the outer one can come out
+ *             long with a final distance of 127.
+ *   LOOPI and LOOPD go the same way; the distance counts from the first byte of the
+ *   instruction.
+ *
+ * EVIDENCE
+ *   Probes tests/oracle/be/JMP01 to JMP05 (real listings in tests/bytes/golden), made
+ *   to put a jump just under and just over each limit:
+ *     JMP01  IF over 123, 124, 125, 126 bytes: distances 125, 126 short; 128, 129 long
+ *     JMP02  GO back: -126, -127 short; -128, -129 long
+ *     JMP03  an IF inside an IF, outer distance with both long 127, 128, 129: short,
+ *            long (final distance 127), long; the GO over an ELSE part: 126 short, 128
+ *            long
+ *     JMP04  W LOOPI and W LOOPD back: -119 to -127 short, -128 long
+ *     JMP05  an IF over two calls; DO WHILE ENDDO: the jump out and the GO back
+ *   The method was also run over all 491 jumps of the 132 real listings that were there
+ *   before, and gave the real form for every one (docs/be-nd500/byte-differences.md
+ *   section 8).
+ *
+ * HOW THIS PASS DOES IT
+ *   It reads the assembly text the emitter made, works out the length in bytes of every
+ *   instruction line (instruction_length()), and runs the two windows over the lines of
+ *   the text part (decide()). Whole instructions are moved where the real compiler
+ *   moves pieces of them; that gives the same result, because a label never stands
+ *   inside an instruction and the search for a label is the only thing a move decides.
+ *   The whole file is one run; the real compiler empties its windows at the end of
+ *   every routine, which changes nothing, because a jump and its label are always in
+ *   the same routine.
+ *
+ * LIMITS - what a later change must keep in mind
+ *   - The lengths are those nd500-as gives the operand forms listed at
+ *     operand_length(). Each row of the tables below was assembled and its length read
+ *     from the object (2026-10-12). A line that is not in the tables STOPS the compiler
+ *     with the line in the message. Never add a row without assembling it.
+ *   - tests/bytes/lengths_nd500.c holds this length function against the addresses
+ *     nd500-as gives every label of every probe. A wrong length is found there, not by
+ *     a byte that differs from the real compiler.
+ *   - A jump longer than 32767 bytes cannot be written in the two-byte form. What the
+ *     real compiler does then is not measured; this pass stops with a message.
+ *   - Only the size of a jump is chosen here. Nothing in this file changes what an
+ *     instruction does; a wrong choice could only make the assembler fail (nd500-as
+ *     ends with a fault of its own when a ":b" distance does not fit - measured with
+ *     "go L1:b" over 133 bytes), never a program that computes something else.
+ */
+#include "jumps.h"
+
+#include <ctype.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define WINDOW 127      /* 0801C670, 0801CEE5: "COMP 177B" */
+
+/* ---- messages ----------------------------------------------------------------------- */
+
+typedef struct {
+    char  *err;
+    size_t cap;
+    int    failed;
+} report;
+
+static void fail(report *r, const char *line, size_t line_len, const char *fmt, ...)
+{
+    va_list ap;
+    int     n;
+
+    if (r->failed)
+        return;
+    r->failed = 1;
+    if (!r->err || !r->cap)
+        return;
+    va_start(ap, fmt);
+    n = vsnprintf(r->err, r->cap, fmt, ap);
+    va_end(ap);
+    if (n > 0 && (size_t)n < r->cap && line)
+        snprintf(r->err + n, r->cap - (size_t)n, ": \"%.*s\"", (int)line_len, line);
+}
+
+/* ---- text helpers ------------------------------------------------------------------- */
+
+typedef struct {
+    const char *p;
+    size_t      n;
+} span;
+
+static span trim(const char *p, size_t n)
+{
+    span s;
+    while (n && (*p == ' ' || *p == '\t' || *p == '\r')) {
+        p++;
+        n--;
+    }
+    while (n && (p[n - 1] == ' ' || p[n - 1] == '\t' || p[n - 1] == '\r'))
+        n--;
+    s.p = p;
+    s.n = n;
+    return s;
+}
+
+static int is(span s, const char *word)
+{
+    size_t n = strlen(word);
+    return s.n == n && memcmp(s.p, word, n) == 0;
+}
+
+/* The next word of a line: up to the next blank. `rest` moves behind it. */
+static span word(span *rest)
+{
+    span w;
+    *rest = trim(rest->p, rest->n);
+    w.p = rest->p;
+    w.n = 0;
+    while (w.n < rest->n && w.p[w.n] != ' ' && w.p[w.n] != '\t')
+        w.n++;
+    rest->p += w.n;
+    rest->n -= w.n;
+    *rest = trim(rest->p, rest->n);
+    return w;
+}
+
+/* The next operand of an operand list: up to the next comma that is not inside
+ * brackets. Returns 0 when the list is used up. */
+static int next_operand(span *rest, span *op)
+{
+    size_t i;
+    int    depth = 0;
+
+    *rest = trim(rest->p, rest->n);
+    if (!rest->n)
+        return 0;
+    for (i = 0; i < rest->n; i++) {
+        char c = rest->p[i];
+        if (c == '(')
+            depth++;
+        else if (c == ')')
+            depth--;
+        else if (c == ',' && depth == 0)
+            break;
+    }
+    *op = trim(rest->p, i);
+    if (i < rest->n)
+        i++;
+    rest->p += i;
+    rest->n -= i;
+    return 1;
+}
+
+/* A whole number at the start of s: sign and decimal digits. Returns how many characters
+ * it took, 0 when there is none. */
+static size_t number(span s, long *value)
+{
+    size_t i = 0;
+    int    neg = 0;
+    long   v = 0;
+
+    if (i < s.n && s.p[i] == '-') {
+        neg = 1;
+        i++;
+    }
+    if (i >= s.n || !isdigit((unsigned char)s.p[i]))
+        return 0;
+    for (; i < s.n && isdigit((unsigned char)s.p[i]); i++) {
+        /* a value of ten digits or more is counted as "big" and no further (a long may
+         * be 32 bits): every size limit below is far smaller */
+        if (v < 100000000L)
+            v = v * 10 + (s.p[i] - '0');
+    }
+    *value = neg ? -v : v;
+    return i;
+}
+
+static int name_start(char c) { return isalpha((unsigned char)c) || c == '_'; }
+static int name_char(char c) { return isalnum((unsigned char)c) || c == '_'; }
+
+/* "(rN)" - the register a place is indexed by - at the end of s: cut off, 1 returned. */
+static int cut_index(span *s)
+{
+    if (s->n >= 4 && s->p[s->n - 1] == ')' && s->p[s->n - 4] == '(' && s->p[s->n - 3] == 'r' &&
+        s->p[s->n - 2] >= '1' && s->p[s->n - 2] <= '4') {
+        s->n -= 4;
+        return 1;
+    }
+    return 0;
+}
+
+/*
+ * THE LENGTH OF ONE OPERAND
+ *
+ * Rule: the number of bytes nd500-as writes for an operand follows from how the operand
+ *   is written and, for a constant, from the data type the instruction reads it in:
+ *
+ *     $n   -32..31                      1   (short constant)
+ *     $n   in a BY operand              2   (CD and one byte, whatever n is)
+ *     $n   in an H operand              2 for -128..127, else 3 (CE and two bytes)
+ *     $n   in a W operand               2 for -128..127, 3 for -32768..32767, else 5
+ *     $n:b / $n:h / $n:w                2 / 3 / 5, as the text says
+ *     $NAME, $NAME+n                    5   (an address as a word constant, CF)
+ *     rN                                1   (register, D0..D3)
+ *     b.n, r.n   n a multiple of 4, 0..252      1   (short displacement)
+ *                n 0..255                       2   (C1 / C9 and a byte)
+ *                n 256..65535                   3   (C2 / CA and two bytes)
+ *     b.n(rN)    n 0..255 / 256..65535          2 / 3
+ *     ind(b.n), ind(b.n)(rN)   the same         2 / 3
+ *     rN.n       n 0..255 / 256..65535          2 / 3
+ *     NAME, NAME+n, NAME-n, the same with (rN)  5   (absolute address)
+ * Why: the pass must know where every instruction starts to choose the jump forms.
+ * Evidence: each row assembled with nd500-as and the length read from the object, with
+ *   the values on both sides of every limit in the table (2026-10-12; the lines are of
+ *   the kind "w1 := b.252" 2 bytes, "w1 := b.256" 4 bytes, "h1 := $65535" 4 bytes,
+ *   "by1 := $255" 3 bytes). tests/bytes/lengths_nd500.c checks all of it again on every
+ *   probe.
+ * Limit: anything not in the table - a negative displacement, a displacement above
+ *   65535, "r.n(rN)" (nd500-as refuses it), a constant where the instruction writes a
+ *   result - gives -1, and the caller stops with the line. `cls` is the data type of
+ *   the operand: 'B', 'H', 'W'; 'D' a place that is written to or an address (no
+ *   constant); 'X' a constant that must carry its size (INIT, ENTM).
+ */
+static int displacement(long n)
+{
+    if (n < 0 || n > 65535)
+        return -1;
+    return n <= 255 ? 2 : 3;
+}
+
+static int operand_length(span op, char cls)
+{
+    long   v;
+    size_t k;
+    int    indexed;
+
+    if (!op.n)
+        return -1;
+    if (op.p[0] == '$') {
+        span c;
+        c.p = op.p + 1;
+        c.n = op.n - 1;
+        k = number(c, &v);
+        if (k) {
+            if (k + 2 == c.n && c.p[k] == ':') {
+                switch (c.p[k + 1]) {
+                case 'b': return 2;
+                case 'h': return 3;
+                case 'w': return 5;
+                default:  return -1;
+                }
+            }
+            if (k != c.n || cls == 'D' || cls == 'X')
+                return -1;
+            if (v >= -32 && v <= 31)
+                return 1;
+            if (cls == 'B')
+                return 2;
+            if (v >= -128 && v <= 127)
+                return 2;
+            if (cls == 'H')
+                return 3;
+            return v >= -32768 && v <= 32767 ? 3 : 5;
+        }
+        /* an address as a value: $NAME, $NAME+n, $NAME-n */
+        if (!c.n || !name_start(c.p[0]) || cls == 'D' || cls == 'X')
+            return -1;
+        for (k = 1; k < c.n && name_char(c.p[k]); k++)
+            ;
+        if (k < c.n) {
+            span t;
+            if (c.p[k] != '+' && c.p[k] != '-')
+                return -1;
+            t.p = c.p + k + 1;
+            t.n = c.n - k - 1;
+            if (!t.n || number(t, &v) != t.n || v < 0)
+                return -1;
+        }
+        return 5;
+    }
+    indexed = cut_index(&op);
+    if (op.n == 2 && op.p[0] == 'r' && op.p[1] >= '1' && op.p[1] <= '4')
+        return indexed ? -1 : 1;                                    /* a register */
+    if (op.n > 2 && (op.p[0] == 'b' || op.p[0] == 'r') && op.p[1] == '.') {
+        span t;
+        t.p = op.p + 2;
+        t.n = op.n - 2;
+        if (number(t, &v) != t.n)
+            return -1;
+        if (indexed)
+            return op.p[0] == 'b' ? displacement(v) : -1;
+        if (v >= 0 && v <= 252 && v % 4 == 0)
+            return 1;
+        return displacement(v);
+    }
+    if (op.n > 7 && memcmp(op.p, "ind(b.", 6) == 0 && op.p[op.n - 1] == ')') {
+        span t;
+        t.p = op.p + 6;
+        t.n = op.n - 7;
+        if (number(t, &v) != t.n)
+            return -1;
+        return displacement(v);
+    }
+    if (op.n > 3 && op.p[0] == 'r' && op.p[1] >= '1' && op.p[1] <= '4' && op.p[2] == '.') {
+        span t;
+        t.p = op.p + 3;
+        t.n = op.n - 3;
+        if (indexed || number(t, &v) != t.n)
+            return -1;
+        return displacement(v);
+    }
+    /* an absolute address: NAME, NAME+n, NAME-n */
+    if (!name_start(op.p[0]))
+        return -1;
+    for (k = 1; k < op.n && name_char(op.p[k]); k++)
+        ;
+    if (k < op.n) {
+        span t;
+        if (op.p[k] != '+' && op.p[k] != '-')
+            return -1;
+        t.p = op.p + k + 1;
+        t.n = op.n - k - 1;
+        if (!t.n || number(t, &v) != t.n || v < 0)
+            return -1;
+    }
+    return 5;
+}
+
+/*
+ * THE LENGTH OF THE OPCODE, AND THE DATA TYPE OF EACH OPERAND
+ *
+ * Rule: one row per mnemonic. `len` is the number of opcode bytes for the data types BI,
+ *   BY, H, W in that order (0: the form does not exist or was not assembled); `ops` has
+ *   one letter per operand: T the data type of the instruction, B / H / W a fixed one,
+ *   D a place that is written to or an address.
+ * Why: an opcode is one byte, or two when it starts with FC, FD, FE or FF, and that
+ *   differs between the data types of one mnemonic (W STZ is 4A, BI STZ is FC 85); the
+ *   count of a shift is read as a byte whatever the instruction's type is, the count of
+ *   BMOVE as a word.
+ * Evidence: every row was assembled with nd500-as for each data type - once with plain
+ *   operands, and once per operand with the constants 200 and 40000, which come out as
+ *   2 and 2 bytes in a BY operand, 3 and 3 in an H operand, 3 and 5 in a W operand
+ *   (2026-10-12). The register rows were assembled for registers 1 and 4.
+ * Limit: registers 2 and 3 were not assembled one by one (their opcodes lie between
+ *   those of 1 and 4); tests/bytes/lengths_nd500.c would show a wrong one. A mnemonic
+ *   that is not here stops the compiler - add the row only after assembling it.
+ */
+typedef struct {
+    const char   *name;
+    unsigned char len[4];       /* BI, BY, H, W */
+    const char   *ops;
+} form;
+
+/* "TY mnemonic operands": by, h, w, bi */
+static const form typed_forms[] = {
+    { "stz",   { 2, 1, 1, 1 }, "D" },
+    { "set1",  { 2, 2, 2, 1 }, "D" },
+    { "move",  { 2, 1, 2, 1 }, "TD" },
+    { "comp2", { 2, 1, 2, 1 }, "TT" },
+    { "test",  { 1, 1, 1, 1 }, "T" },
+    { "incr",  { 0, 2, 1, 1 }, "D" },
+    { "decr",  { 0, 2, 2, 1 }, "D" },
+    { "add2",  { 0, 2, 2, 1 }, "DT" },
+    { "sub2",  { 0, 2, 2, 1 }, "DT" },
+    { "mul2",  { 0, 2, 2, 2 }, "DT" },
+    { "div2",  { 0, 2, 2, 2 }, "DT" },
+    { "add3",  { 0, 2, 2, 2 }, "TTD" },
+    { "sub3",  { 0, 2, 2, 2 }, "TTD" },
+    { "mul3",  { 0, 2, 2, 2 }, "TTD" },
+    { "div3",  { 0, 2, 2, 2 }, "TTD" },
+    { "swap",  { 2, 2, 2, 1 }, "DD" },
+    { "sha",   { 0, 2, 2, 2 }, "DB" },
+    { "shl",   { 0, 2, 2, 2 }, "DB" },
+    { "wconv", { 2, 2, 2, 0 }, "TD" },
+    { "hconv", { 2, 2, 0, 2 }, "TD" },
+    { "bmove", { 0, 2, 2, 2 }, "TDW" },
+    { "smove", { 2, 2, 2, 2 }, "TT" },
+};
+
+/* "TYn mnemonic operands": by1..by4, h1..h4, w1..w4, bi1..bi4 */
+static const form register_forms[] = {
+    { ":=",    { 2, 1, 1, 1 }, "T" },
+    { "=:",    { 2, 1, 2, 1 }, "D" },
+    { "+",     { 0, 2, 2, 1 }, "T" },
+    { "-",     { 0, 2, 2, 1 }, "T" },
+    { "*",     { 0, 2, 2, 1 }, "T" },
+    { "/",     { 0, 2, 2, 1 }, "T" },
+    { "and",   { 2, 2, 2, 1 }, "T" },
+    { "or",    { 2, 2, 2, 1 }, "T" },
+    { "xor",   { 2, 2, 2, 1 }, "T" },
+    { "comp",  { 2, 1, 2, 1 }, "T" },
+    { "neg",   { 0, 2, 2, 1 }, "" },
+    { "abs",   { 0, 2, 2, 2 }, "" },
+    { "inv",   { 2, 2, 2, 1 }, "" },
+    { "clr",   { 1, 1, 1, 1 }, "" },
+    { "laddr", { 2, 2, 2, 2 }, "D" },
+    { "udiv",  { 0, 0, 0, 2 }, "WWD" },
+    { "umul",  { 0, 0, 0, 2 }, "WWD" },
+    { "div4",  { 0, 2, 2, 2 }, "TTD" },
+    { "mul4",  { 0, 2, 2, 2 }, "TTD" },
+    { "ixi",   { 0, 2, 2, 2 }, "TT" },
+    { "sfill", { 2, 2, 2, 2 }, "T" },
+    { "getbi", { 0, 2, 2, 2 }, "TB" },
+    { "putbi", { 0, 2, 2, 2 }, "DB" },
+    { "getbf", { 0, 2, 2, 2 }, "TBB" },
+    { "putbf", { 0, 2, 2, 2 }, "DBB" },
+};
+
+/* The loops: the opcode has the same length in the short and in the long form
+ * (W LOOPI is BF / E1, W LOOPD is FD 25 / FD 2A, H LOOPI is FC DF / FD 1F ...). */
+static const form loop_forms[] = {
+    { "loopi", { 0, 2, 2, 1 }, "DT" },
+    { "loopd", { 0, 2, 2, 2 }, "DT" },
+};
+
+/* "X := operand" and "X =: operand" for the registers that have no number */
+static const struct {
+    const char *reg, *op;
+    int         len;
+    char        cls;
+} plain_forms[] = {
+    { "r", ":=", 1, 'W' },   { "r", "=:", 2, 'D' },   { "tos", ":=", 2, 'W' }, { "tos", "=:", 2, 'D' },
+    { "l", ":=", 2, 'W' },   { "l", "=:", 2, 'D' },   { "b", ":=", 2, 'W' },
+};
+
+/* The conditions of "if C go": each is a one-byte opcode in both forms (C4..CF, D0..DB;
+ * assembled 2026-10-12). */
+static const char *const conditions[] = { "=", "><", ">", "<", ">=", "<=", ">>", "<<", ">>=", "<<=",
+                                          "k", "-k" };
+
+static int data_type(span w, int *reg)
+{
+    static const char *const names[] = { "bi", "by", "h", "w" };
+    int t;
+    for (t = 0; t < 4; t++) {
+        size_t n = strlen(names[t]);
+        if (w.n == n && memcmp(w.p, names[t], n) == 0) {
+            *reg = 0;
+            return t;
+        }
+        if (w.n == n + 1 && memcmp(w.p, names[t], n) == 0 && w.p[n] >= '1' && w.p[n] <= '4') {
+            *reg = w.p[n] - '0';
+            return t;
+        }
+    }
+    return -1;
+}
+
+static const form *find_form(const form *table, size_t count, span name)
+{
+    size_t i;
+    for (i = 0; i < count; i++)
+        if (is(name, table[i].name))
+            return &table[i];
+    return NULL;
+}
+
+#define COUNT(a) (sizeof(a) / sizeof((a)[0]))
+
+/* The operands of `rest`, each of the class its letter in `ops` says ('T' is the type
+ * `t` of the instruction). When `ops` runs out, `more` is the class of every further
+ * operand (0: there may be none). Returns the bytes, or -1. */
+static int operands_length(span rest, const char *ops, int t, char more)
+{
+    static const char type_class[] = { 'B', 'B', 'H', 'W' };
+    span op;
+    int  total = 0, n;
+
+    while (next_operand(&rest, &op)) {
+        char cls = *ops ? *ops++ : more;
+        if (!cls)
+            return -1;
+        if (cls == 'T')
+            cls = type_class[t];
+        n = operand_length(op, cls);
+        if (n < 0)
+            return -1;
+        total += n;
+    }
+    return *ops ? -1 : total;
+}
+
+/* ---- the lines of the text ----------------------------------------------------------- */
+
+enum { K_COPY, K_LABEL, K_CODE, K_JUMP };
+
+typedef struct {
+    const char *line;           /* the line as it stands, without its line end */
+    size_t      line_len;
+    int         kind;
+    long        size;           /* bytes; for a jump the LONG form */
+    span        label;          /* K_LABEL: its name; K_JUMP: the label it goes to */
+    size_t      label_end;      /* K_JUMP: where the label ends in the line */
+    char        suffix;         /* K_JUMP: the size that stands in the text: b, h, w or 0 */
+    int         is_go;          /* K_JUMP: a plain GO (the only jump with a four-byte form) */
+    int         is_short;       /* K_JUMP: what decide() chose */
+    long        at;             /* offset in the text part */
+} item;
+
+/* The label of a jump: the last operand, with ":b", ":h" or ":w" behind it or not. */
+static int jump_label(item *it, span target)
+{
+    it->suffix = 0;
+    if (target.n > 2 && target.p[target.n - 2] == ':') {
+        it->suffix = target.p[target.n - 1];
+        if (it->suffix != 'b' && it->suffix != 'h' && it->suffix != 'w')
+            return -1;
+        target.n -= 2;
+    }
+    if (!target.n || !name_start(target.p[0]))
+        return -1;
+    it->label = target;
+    it->label_end = (size_t)(target.p + target.n - it->line);
+    return 0;
+}
+
+/*
+ * THE LENGTH OF ONE INSTRUCTION LINE
+ *
+ * Rule: opcode bytes plus the bytes of every operand. The shapes, as the emitter writes
+ *   them:
+ *     go L                    1 + distance              (long form: 3)
+ *     if C go L               1 + distance              (long form: 3)
+ *     if k ret                1
+ *     TY loopi a,b,L          opcode + operands + distance
+ *     TY mnemonic operands    typed_forms
+ *     TYn mnemonic operands   register_forms
+ *     r := x, tos := x, l =: x ...   plain_forms
+ *     call NAME,$n,operands   1 + 4 (the address) + the count as a byte + operands
+ *     callg place,$n,operands 1 + place + count + operands
+ *     jumpg place             1 + place
+ *     init NAME,$n:w,$m:h     1 + 4 + the two constants in the size the text gives
+ *     entm NAME,$n:w,$m:h     the same
+ *     ents $n:w               1 + the constant
+ *     entd, ret, retk         1
+ *     clrk, setk              2 (FE 03, FE 02)
+ * Evidence: assembled with nd500-as, lengths read from the object (2026-10-12);
+ *   docs/be-nd500/code-patterns.md section 10 has many of the same lines with their
+ *   bytes.
+ * Limit: see the head of the file. Returns 0 and fills `it`, or -1 for a line that is
+ *   not one of these shapes.
+ */
+static int instruction_length(item *it, span s)
+{
+    span        rest = s, w0, w1, op;
+    const form *f;
+    int         t, reg, n;
+    size_t      i;
+
+    w0 = word(&rest);
+    it->kind = K_CODE;
+
+    if (is(w0, "go")) {
+        it->kind = K_JUMP;
+        it->is_go = 1;
+        it->size = 3;
+        return jump_label(it, rest);
+    }
+    if (is(w0, "if")) {
+        span cond = word(&rest), what = word(&rest);
+        for (i = 0; i < COUNT(conditions); i++)
+            if (is(cond, conditions[i]))
+                break;
+        if (i == COUNT(conditions))
+            return -1;
+        if (is(what, "ret")) {
+            if (!is(cond, "k") || rest.n)
+                return -1;
+            it->size = 1;
+            return 0;
+        }
+        if (!is(what, "go"))
+            return -1;
+        it->kind = K_JUMP;
+        it->size = 3;
+        return jump_label(it, rest);
+    }
+    t = data_type(w0, &reg);
+    if (t >= 0) {
+        w1 = word(&rest);
+        if (!reg && (f = find_form(loop_forms, COUNT(loop_forms), w1)) != NULL) {
+            /* the label is the last operand; the ones before it are sized as usual */
+            span list = rest, last;
+            size_t cut = 0;
+            if (!f->len[t])
+                return -1;
+            last.p = NULL;
+            last.n = 0;
+            while (next_operand(&list, &op)) {
+                last = op;
+                cut = (size_t)(op.p - rest.p);
+            }
+            if (!last.p)
+                return -1;
+            rest.n = cut;
+            rest = trim(rest.p, rest.n);
+            if (rest.n && rest.p[rest.n - 1] == ',')
+                rest.n--;
+            n = operands_length(rest, f->ops, t, 0);
+            if (n < 0)
+                return -1;
+            it->kind = K_JUMP;
+            it->size = f->len[t] + n + 2;
+            return jump_label(it, last);
+        }
+        f = reg ? find_form(register_forms, COUNT(register_forms), w1)
+                : find_form(typed_forms, COUNT(typed_forms), w1);
+        if (!f || !f->len[t])
+            return -1;
+        n = operands_length(rest, f->ops, t, 0);
+        if (n < 0)
+            return -1;
+        it->size = f->len[t] + n;
+        return 0;
+    }
+    for (i = 0; i < COUNT(plain_forms); i++) {
+        span r2 = rest;
+        if (!is(w0, plain_forms[i].reg))
+            continue;
+        w1 = word(&r2);
+        if (!is(w1, plain_forms[i].op))
+            continue;
+        n = operand_length(r2, plain_forms[i].cls);
+        if (n < 0)
+            return -1;
+        it->size = plain_forms[i].len + n;
+        return 0;
+    }
+    if (is(w0, "call") || is(w0, "init") || is(w0, "entm")) {
+        /* the first operand is an address of four bytes, not an operand of the usual
+         * kind: "call 0xf8000000,$0" is C3 F8 00 00 00 00 */
+        if (!next_operand(&rest, &op))
+            return -1;
+        n = is(w0, "call") ? operands_length(rest, "B", 0, 'D') : operands_length(rest, "XX", 0, 0);
+        if (n < 0)
+            return -1;
+        it->size = 1 + 4 + n;
+        return 0;
+    }
+    if (is(w0, "callg")) {
+        n = operands_length(rest, "DB", 0, 'D');
+        if (n < 0)
+            return -1;
+        it->size = 1 + n;
+        return 0;
+    }
+    if (is(w0, "jumpg")) {
+        n = operands_length(rest, "D", 0, 0);
+        if (n < 0)
+            return -1;
+        it->size = 1 + n;
+        return 0;
+    }
+    if (is(w0, "ents")) {
+        n = operands_length(rest, "W", 0, 0);
+        if (n < 0)
+            return -1;
+        it->size = 1 + n;
+        return 0;
+    }
+    if (rest.n)
+        return -1;
+    if (is(w0, "entd") || is(w0, "ret") || is(w0, "retk")) {
+        it->size = 1;
+        return 0;
+    }
+    if (is(w0, "clrk") || is(w0, "setk")) {
+        it->size = 2;
+        return 0;
+    }
+    return -1;
+}
+
+typedef struct {
+    item  *v;
+    size_t n, cap;
+} items;
+
+/* Cuts the text into lines and sizes those of the text part. A line of the data part,
+ * a comment and a directive are only copied. */
+static int scan(const char *text, size_t len, items *out, report *r)
+{
+    size_t at = 0;
+    int    in_text = 0;
+
+    out->v = NULL;
+    out->n = out->cap = 0;
+    while (at < len) {
+        const char *line = text + at;
+        size_t      n = 0;
+        span        s;
+        item       *it;
+
+        while (at + n < len && line[n] != '\n')
+            n++;
+        at += n + (at + n < len ? 1 : 0);
+        if (out->n == out->cap) {
+            item *grown;
+            out->cap = out->cap ? out->cap * 2 : 256;
+            grown = realloc(out->v, out->cap * sizeof *grown);
+            if (!grown) {
+                fail(r, NULL, 0, "out of memory");
+                return -1;
+            }
+            out->v = grown;
+        }
+        it = &out->v[out->n++];
+        memset(it, 0, sizeof *it);
+        it->line = line;
+        it->line_len = n;
+        it->kind = K_COPY;
+        s = trim(line, n);
+        if (!s.n || s.p[0] == '#')
+            continue;
+        if (s.p[0] == '.') {
+            span rest = s, d = word(&rest);
+            if (is(d, ".text"))
+                in_text = 1;
+            else if (is(d, ".data"))
+                in_text = 0;
+            else if (in_text && !is(d, ".globl")) {
+                fail(r, line, n, "nd500 back end, jump sizes: a directive in the text part "
+                                 "that has no known length");
+                return -1;
+            }
+            continue;
+        }
+        if (!in_text)
+            continue;
+        if (s.p[s.n - 1] == ':') {
+            size_t i;
+            for (i = 0; i + 1 < s.n; i++)
+                if (!name_char(s.p[i]))
+                    break;
+            if (i + 1 == s.n && s.n > 1) {
+                it->kind = K_LABEL;
+                it->label.p = s.p;
+                it->label.n = s.n - 1;
+                continue;
+            }
+        }
+        if (instruction_length(it, s) != 0) {
+            fail(r, line, n, "nd500 back end, jump sizes: the length of this line is not known "
+                             "(src/be-nd500/jumps.c has the forms that were assembled)");
+            return -1;
+        }
+    }
+    return 0;
+}
+
+static int same(span a, span b) { return a.n == b.n && memcmp(a.p, b.p, a.n) == 0; }
+
+/*
+ * THE TWO WINDOWS
+ *
+ * Rule: see the head of the file. `mid` is the first line of the ahead window, `end` the
+ *   position behind the last line made so far, `pmid` the position of `mid`.
+ * Why: this is the loop of 0801C624-0801C688 (add a piece, then move pieces while the
+ *   ahead window is longer than 127 bytes) and the body of 0801CED3 (decide the jump at
+ *   the middle), in the same order, so that the result is the same where one jump being
+ *   short or long pushes another one over the limit.
+ * Evidence: probes JMP01 to JMP05 and the 491 jumps of the older listings (head of file).
+ * Limit: do not turn this into "short when the distance fits". That gives other bytes
+ *   for every forward jump of 127 and every backward jump of -128, and for a jump whose
+ *   distance only fits because a jump inside it turned out short.
+ */
+typedef struct {
+    item  *v;
+    size_t n;
+    size_t mid;         /* the first line of the ahead window (0800B6C8) */
+    long   end;         /* the position behind the last line made (0800B6D8) */
+    long   pmid;        /* the position of `mid` (0800B6D4) */
+} windows;
+
+/* Moves the line at the middle into the behind window (0801CED3). `last` is the number
+ * of the first line that is NOT searched ahead: the line made last while lines are
+ * still being made (0801CF7F stops AT the last piece), the end of the text when the
+ * windows are emptied. */
+static void move_one(windows *w, size_t last)
+{
+    item  *v = w->v, *x = &v[w->mid];
+    size_t y;
+    int    found = 0;
+
+    if (x->kind != K_COPY) {
+        x->at = w->pmid;
+        if (x->kind == K_JUMP) {
+            /* a. ahead of the jump */
+            for (y = w->mid + 1; y < last && !found; y++)
+                found = v[y].kind == K_LABEL && same(v[y].label, x->label);
+            /* b. behind it, as far as the behind window reaches: pieces are written
+             *    out of it while it is longer than 127 bytes (0801CED9-0801CEF1) */
+            for (y = w->mid; y-- > 0 && !found;) {
+                if (v[y].kind == K_COPY)
+                    continue;
+                if (w->pmid - v[y].at > WINDOW)
+                    break;
+                found = v[y].kind == K_LABEL && same(v[y].label, x->label);
+            }
+            if (found) {
+                x->is_short = 1;
+                x->size -= 1;
+                w->end -= 1;            /* 0801CF97, 0801D011: W DECR 0800B6D8 */
+            }
+        }
+        w->pmid += x->size;
+    }
+    w->mid++;
+}
+
+static void decide(items *list)
+{
+    windows w;
+    size_t  i;
+
+    w.v = list->v;
+    w.n = list->n;
+    w.mid = 0;
+    w.end = w.pmid = 0;
+    for (i = 0; i < w.n; i++) {
+        if (w.v[i].kind == K_COPY)
+            continue;
+        w.end += w.v[i].size;
+        while (w.mid <= i && w.end - w.pmid > WINDOW)
+            move_one(&w, i);
+    }
+    while (w.mid < w.n)                 /* 0801C968: the end, everything goes through */
+        move_one(&w, w.n);
+}
+
+/* Gives every line of the text part its final offset and checks that every jump can be
+ * written in the form chosen for it. */
+static int place(items *list, report *r)
+{
+    item  *v = list->v;
+    size_t i, y;
+    long   at = 0;
+
+    for (i = 0; i < list->n; i++) {
+        v[i].at = at;
+        if (v[i].kind == K_CODE || v[i].kind == K_JUMP)
+            at += v[i].size;
+    }
+    for (i = 0; i < list->n; i++) {
+        long d;
+        if (v[i].kind != K_JUMP)
+            continue;
+        for (y = 0; y < list->n; y++)
+            if (v[y].kind == K_LABEL && same(v[y].label, v[i].label))
+                break;
+        if (y == list->n) {
+            fail(r, v[i].line, v[i].line_len,
+                 "nd500 back end, jump sizes: a jump to a label that is not in the text");
+            return -1;
+        }
+        d = v[y].at - v[i].at;
+        if (v[i].is_short ? (d < -128 || d > 127) : (d < -32768 || d > 32767)) {
+            /* the short case cannot happen with the windows above; the long one is a
+             * jump over more than 32767 bytes, which the two-byte form cannot hold and
+             * which was never measured on the real compiler (BUGS.md C7) */
+            fail(r, v[i].line, v[i].line_len,
+                 "nd500 back end, jump sizes: the distance %ld does not fit the %s form", d,
+                 v[i].is_short ? "one-byte" : "two-byte");
+            return -1;
+        }
+    }
+    return 0;
+}
+
+char *nd500_size_jumps(const char *text, size_t len, size_t *out_len, char *err, size_t errcap)
+{
+    report r;
+    items  list;
+    char  *out = NULL;
+    size_t used = 0, i;
+
+    r.err = err;
+    r.cap = errcap;
+    r.failed = 0;
+    if (scan(text, len, &list, &r) != 0 || (decide(&list), place(&list, &r)) != 0) {
+        free(list.v);
+        return NULL;
+    }
+    /* every line as it stood; a jump up to the end of its label, then the size */
+    out = malloc(len + 3 * list.n + 1);
+    if (!out) {
+        fail(&r, NULL, 0, "out of memory");
+        free(list.v);
+        return NULL;
+    }
+    for (i = 0; i < list.n; i++) {
+        const item *it = &list.v[i];
+        if (it->kind == K_JUMP) {
+            memcpy(out + used, it->line, it->label_end);
+            used += it->label_end;
+            out[used++] = ':';
+            out[used++] = it->is_short ? 'b' : 'h';
+        } else {
+            memcpy(out + used, it->line, it->line_len);
+            used += it->line_len;
+        }
+        /* the last line may have had no line end */
+        if ((size_t)(it->line - text) + it->line_len < len)
+            out[used++] = '\n';
+    }
+    out[used] = 0;
+    free(list.v);
+    if (out_len)
+        *out_len = used;
+    return out;
+}
+
+int nd500_text_labels(const char *text, size_t len,
+                      void (*label)(void *ctx, const char *name, size_t name_len, long offset),
+                      void *ctx, long *text_size, char *err, size_t errcap)
+{
+    report r;
+    items  list;
+    size_t i;
+    long   at = 0;
+
+    r.err = err;
+    r.cap = errcap;
+    r.failed = 0;
+    if (scan(text, len, &list, &r) != 0) {
+        free(list.v);
+        return -1;
+    }
+    for (i = 0; i < list.n; i++) {
+        item *it = &list.v[i];
+        if (it->kind == K_LABEL && label)
+            label(ctx, it->label.p, it->label.n, at);
+        else if (it->kind == K_CODE)
+            at += it->size;
+        else if (it->kind == K_JUMP) {
+            /* the size that stands in the text: one, two or - GO only, C2 - four bytes
+             * of distance, where it->size is the form with two */
+            if (it->suffix == 'b')
+                at += it->size - 1;
+            else if (it->suffix == 'h')
+                at += it->size;
+            else if (it->suffix == 'w' && it->is_go && it->size == 3)
+                at += 5;
+            else {
+                fail(&r, it->line, it->line_len,
+                     "nd500 back end, jump sizes: a jump without a size that is known");
+                free(list.v);
+                return -1;
+            }
+        }
+    }
+    free(list.v);
+    if (text_size)
+        *text_size = at;
+    return 0;
+}

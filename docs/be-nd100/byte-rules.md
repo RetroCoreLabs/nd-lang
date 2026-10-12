@@ -1,0 +1,273 @@
+# The rules behind PLANC-100 F's bytes: register memory and the lists of address words
+
+Written 2026-10-12. `src/be-nd100/emit100_regs.inc` cites this file as "BR n".
+
+Every row below is a line of a `NAME.CODE` file: the real BRF-LINKER's `LIST-BRF-CODE` of the
+object the real PLANC-100 F wrote for `tests/oracle100/NAME.PLNC` (run
+`tools/oracle/run-probes100.sh` on the probe; the file is `oracle-out/nd100/NAME/NAME.CODE`).
+Addresses and words are octal, distances are decimal unless they end in B. `a b c d` are
+INTEGER data-elements of the module. A probe named RG.. was designed for the register
+memory, one named P.. for the lists; N100A..D are the first four probes.
+
+Each rule is marked **mechanism understood** (the rule follows from one cause that explains
+every row, and the back end is built as that cause) or **fits N probes** (the rule gives the
+right bytes for the rows, and why the real compiler does it this way was not found).
+
+Nothing here was read from the code of PLANC-100 F itself: section 4 says what was looked at
+and what was not.
+
+## 1. The register memory
+
+### 1.1 A is remembered as ONE data-element: the last one loaded or stored
+
+| probe, lines | source | code | what it shows |
+|---|---|---|---|
+| RG01 501-503 | `5 =: a` `a =: b` | `SAA 5 ; STA I a ; STA I b` | a store leaves the data-element in A |
+| N100A 502-505 | `300 =: b` `a + b =: c` | `LDA * ; STA I b ; ADD I a ; STA I c` | the same, used by the next statement |
+| RG05 522-526 | `a + 1 =: a` `a + 2 =: b` | `LDA I a ; AAA 1 ; STA I a ; AAA 2 ; STA I b` | |
+| RG01 562-566 | `a =: b` `a + 1 =: c` | `LDA I a ; STA I b ; LDA I a ; AAA 1 ; STA I c` | after the store A is `b`, no longer `a` |
+| RG05 563-570 | `a =: b` `b =: c` `c =: d` `a =: d` | `LDA I a ; STA I b ; STA I c ; STA I d ; LDA I a ; STA I d` | one data-element, not a set |
+| RG02 546-551 | `b =: c` `b - a =: d` | `LDA I b ; STA I c ; LDA I b ; SUB I a` | the same |
+| RG08 613-623 | `DO WHILE a < 10 ... ENDDO` `a + 2 =: b` | `LDA I a ; SAT 12 ; SKP ; JMP out` ... out: `AAA 2` | a LOAD is remembered too |
+| N100C 541-545 | `WHILE a > 0` `a - 1 =: a` | `LDA I a ; SKP LST SA ; JMP ; AAA - 1 ; STA I a` | the same |
+| RG01 520-523 | `5 =: a` `5 =: b` | `SAA 5 ; STA I a ; SAA 5 ; STA I b` | a constant is NOT remembered |
+| RG05 543-546 | `300 =: a` `300 =: b` | `LDA * ; STA I a ; LDA * ; STA I b` | the same, and each use has its own word |
+| N100A 505-515 | `... =: c` `OUTPUT(1,'I8',c)` | `STA I c ; SAA 1 ; ... ; LDA I c` | anything that changes A makes it forget |
+
+Rule: `LDA I v` and `STA I v` leave A known to hold `v`; every other instruction that can
+change A makes A unknown; a call makes everything unknown. **Mechanism understood**, with one
+part that is ours: WHICH instructions keep A is taken from the ND-100 Reference Manual (an
+instruction is on the list only if it cannot change A), not from the real compiler. Built in
+`regs_insn`, `regs_ref`, and used in `eval` (`emit100.c`, case IRX_VAR).
+
+### 1.2 What is in A is used where it stands
+
+| probe, lines | source (A holds) | code |
+|---|---|---|
+| RG06 525-530 | `b =: c` `c + 5 =: d` (c) | `AAA 5 ; STA I d` |
+| RG06 545-550 | `c * 2 =: d` (c) | `SHA 1` |
+| RG07 570-573 | `- c =: d` (c) | `COPY CM2 SA DA` |
+| N100A 1143-1147 | `-300 =: b` `b / a =: c` (b) | `SAD SHR 20 ; LDT I a ; RDIV ST` |
+| RG09 531-540 | `b =: c` `(a + c) * (c - a) =: d` (c) | `ADD I a ; STA ,B - 172 ; LDA I c ; SUB I a ; MPY ,B - 172` |
+
+Follows from 1.1; nothing more is built for it.
+
+### 1.3 `+` and `*` with the RIGHT side in A take the left side from memory
+
+| probe, lines | source (A holds) | code |
+|---|---|---|
+| N100A 504 | `a + b =: c` (b) | `ADD I a` |
+| RG06 565-570 | `b =: c` `a + c =: d` (c) | `ADD I a ; STA I d` |
+| RG07 505-507 | `b =: c` `a * c =: d` (c) | `MPY I a ; STA I d` |
+| RG07 524-530 | `b =: c` `a - c =: d` (c) | `LDA I a ; SUB I c` - not for `-` |
+| RG07 545-553 | `b =: c` `a / c =: d` (c) | `LDA I a ; SAD SHR 20 ; LDT I c ; RDIV ST` - not for `/` |
+| RG09 555-557 | `300 + a =: c` (nothing) | `LDA * ; ADD I a` - without memory the sides stay as written |
+| RG09 574-576, 613-615 | `5 + a`, `5 * a` (nothing) | `SAA 5 ; ADD I a`, `SAA 5 ; MPY I a` |
+
+**Fits 3 probes** (the three first rows), mechanism not found. Built in `binary` for two
+data-elements of the module. Not measured and not built: a constant on the left with the
+right side in A (`5 + c`).
+
+Open: `c + c` with `c` in A is `RADD SA DA`, 146055 (RG09 632-635); ours writes `ADD I c`.
+`c * c` is `MPY I c` (RG10 610-613), as ours. `BUGS.md` nd100 D10.
+
+### 1.4 A relation with its RIGHT side in A: A goes to T, the left side is loaded
+
+| probe, lines | source (A holds) | code |
+|---|---|---|
+| PS116 654-657 | `a + 1 =: b` `IF a < b` (b) | `STA I b ; COPY SA DT ; LDA I a ; SKP DA LST ST` |
+| RG07 633-637 | `b =: c` `IF a > c` (c) | `STA I c ; COPY SA DT ; LDA I a ; SKP DT LST SA` |
+| RG07 610-613 | `b =: c` `IF c > a` (c) | `LDT I a ; SKP DT LST SA` - the left side in A: 1.1 |
+| RG03 531-534 | `a =: c` `IF c < b` (c) | `LDT I b ; SKP DA LST ST` |
+| RG03 633-637 | `b =: c` `IF a < b` (c) | `LDA I a ; LDT I b` - c is not b |
+
+**Fits 2 probes**, mechanism not found (the same length as `LDA ; LDT`). Built in `cond_jump`
+for two data-elements of the module.
+
+### 1.5 What is NOT remembered across a call
+
+Every `OUTPUT` starts with `SAA 1 ; LDX ,B - 176` and loads its number again (N100A 506-515
+and every other). X holding FREES is used again when no call came between (BE02 615-621);
+that belongs to routines and is in `emit100_routines.inc` (`need_x`).
+
+### 1.6 T is remembered after `LDT I v`
+
+| probe, lines | source | code | what it shows |
+|---|---|---|---|
+| RG09 505-514 | `b / a =: c` `b / a =: d` | `SAD SHR 20 ; LDT I a ; RDIV ST ; STA I c ; LDA I b ; SAD SHR 20 ; RDIV ST ; STA I d` | one `LDT I a` |
+| RG10 505-512 | `b / a =: c` `IF c < a` | `... LDT I a ; RDIV ST ; STA I c ; SKP DA LST ST` | used by a relation |
+| RG10 531-544 | `b / a =: c` `5 =: a` `b / a =: d` | `LDT I a` at 533 and again at 542 | a store into `a` makes T forget it |
+| RG10 561-571 | `IF c < a THEN 2 =: d ENDIF` `b / a =: c` | `LDT I a` at 562 and again at 571 | not carried over a label |
+
+Rule: `LDT I v` leaves T known to hold `v` until a store into `v`, a label, a call or an
+instruction that can change T. **Mechanism understood** for these four rows; which
+instructions keep T is again taken from the reference manual. Built in `regs_insn`,
+`regs_ref`, used in `op_simple`.
+
+No case was found where the real compiler's memory changes what a program computes: the one
+place where it could (the store into `a` in RG10) it forgets as it must.
+
+### 1.7 At a label: A is known only if every way to the label leaves the same in A
+
+| probe, lines | source | code | what it shows |
+|---|---|---|---|
+| RG03 604-616 | `IF a < b THEN 5 =: d ELSE 6 =: d ENDIF` `d + 1 =: c` | `SAA 5 ; STA I d ; JMP ; SAA 6 ; STA I d ; AAA 1 ; STA I c` | both ways leave `d`: used |
+| RG08 505-515 | `1 =: d` `IF d < b THEN 2 =: d ENDIF` `d + 1 =: c` | `SAA 1 ; STA I d ; LDT I b ; SKP ; JMP ; SAA 2 ; STA I d ; AAA 1` | the jump and the THEN part both leave `d` |
+| RG08 532-545 | `IF a < b THEN 5 =: d ELSE 6 =: c ENDIF` `d + 1 =: c` | ... `LDA I d ; AAA 1` | `d` one way, `c` the other: loaded |
+| RG03 554-563 | `IF a < b THEN 3 =: d ENDIF` `IF a < b` | `LDA I a ; LDT I b` twice | `a` one way, `d` the other |
+| RG08 562-564 | `5 =: a` `DO` `a + 1 =: a` | `SAA 5 ; STA I a ; LDA I a ; AAA 1` | the start of a loop: nothing known |
+| RG08 566-574 | `a + 1 =: a` `WHILE a < 10` `ENDDO` `a + 2 =: b` | `STA I a ; SAT 12 ; SKP ; JMP out ; JMP back ; out: AAA 2` | the way out of a loop has one way in |
+
+**Mechanism understood**: the state is carried by every jump to its label and joined there
+with the state of the code in front; a label that a later statement jumps to cannot be
+joined (its last way in is not compiled yet). Built in `regs_jump`, `regs_label`,
+`label_only_from_before`, `regs_dead`. Not measured: a label of a `GO` statement.
+
+### 1.8 A comparison with 0
+
+| probe, lines | source | code |
+|---|---|---|
+| N100B 1152-1153, RG04 516-520 | `IF a < 0`, `IF b - a < 0` | `JAP` over the THEN part (130xxx) |
+| N100B 1177-1200 | `IF a >= 0` | `JAN` (1304xx) |
+| N100B 1210-1211, RG04 511-513 | `IF a = 0`, `IF a - 7 = 0` | `JAF` (1314xx) |
+| N100B 1214-1215, RG04 541-542 | `IF a >< 0`, `WHILE a >< 0` | `JAZ` (1310xx) |
+| N100B 1156-1160, RG04 504-506 | `IF a > 0`, `IF a + b > 0` | `SKP LST SA` 143050 `; JMP` |
+| N100B 1203-1205, RG04 563-564 | `IF a <= 0`, `WHILE a <= 0` | `SKP GRE SA` 141050 `; JMP` |
+| PZ1 503-505 | `IF a < 0 THEN` 135 words | `LDA I a ; SKP DA LST` 143005 `; JMP I` |
+| PZ2, PZ3, PZ4 504 | `= 0`, `>< 0`, `>= 0`, far | `SKP DA EQL` 140005, `SKP DA UEQ` 142005, `SKP DA GRE` 141005, then `JMP I` |
+| N100B 1076-1100 | `IF 0 = a` | `SAA 0 ; LDT I a ; SKP DA EQL ST` - the 0 on the left: the general form |
+
+Rule: with the constant 0 on the right the compiler writes a skip on A alone and a jump;
+when the jump is short and the ND-100 has a jump on A for the relation, the two words become
+that one instruction. That the two-word form comes first is measured: the lists stand where
+they would with two words (2.5). **Mechanism understood.** Built in `cond_jump` (the skip and
+the jump) and `pool_shorten` (one word taken away).
+
+## 2. The lists of address words
+
+An instruction reaches 127 words forward and 128 back, so the words it needs (the address of
+a data-element or of a library routine, a constant, the address of a text) stand in lists
+inside the code.
+
+### 2.1 What goes on a list, and in which order
+
+Words stand in a list in the order in which the instructions that need them were made.
+
+| probe, lines | what it shows |
+|---|---|
+| N100A 667-705 | 5INIT, a, 300, b, c, text, 5UTI4, 5ERET, text ... : the order of first use |
+| N100A 670 | the address of `a`: one word for 14 instructions before and behind it |
+| PL01 672, 675 | the constant 300 twice in one list: a constant has a word of its own every time |
+| N100A 1115, 1120 | the constant 1000 twice |
+| N100B 671-673 | `LDD *` : a constant pair is two words; every `OUTPUT` of a constant has its own |
+| N100A 674, 677 ... | every text has its own word |
+
+### 2.2 A word already written is used from behind while it is at most 127 words back
+
+| probe, lines | what it shows |
+|---|---|
+| N100A 1072 | `LDA I * - 177`: `c` at 673, 127 back |
+| N100D 2207 | `JPL I * - 177`: 5UTI4, 127 back |
+| N100A 1075 | 5UTI4 at 675 is 128 back: not used |
+| PX1 1072, 1074 | `a` and `b`, 128 and 129 back: new words |
+
+### 2.3 A call puts its word on the list even when it uses an older one
+
+| probe, lines | what it shows |
+|---|---|
+| N100A 715, 1106 | the first call after the list at 666 uses 5UTI4 at 675 (16 back) and still has a word in the next list, at the place of that call: between the text of 710 and the constant of 717 |
+| N100A 1075, 1205 | the call at 1075 cannot reach 675. It uses the word at 1205, in the list AFTER the next, which stands at the place of the call at 1141 - not the one at 1106, which it could reach too |
+| N100B 723, 1074, 1120, 1236; N100D 2053, 2224, 2250, 2347 | the same |
+| N100D 1354, 1532, 1550 | here only one later word is in reach of 1532, and it is used |
+| N100D 716, 1103-1121 | all calls between two lists reach the old word: no word in the list |
+| BE06 764, 1160 | such a word that is not written still counts as the oldest: the list comes 124 after it |
+| RG/N100 probes | the address of a data-element is NOT put on the list by an instruction that reaches an old word (N100A 737, 1122) |
+
+Rule as built (`pool_first`, `pool_write`): a call puts a word on the list if none is there;
+when the list is written the word is written only if a call before it cannot use an older
+one and reaches this one, and every such call is moved to the newest word it reaches.
+**Fits 5 probes**, mechanism not found.
+
+### 2.4 A jump forward has a word on the list until its target is known
+
+| probe, lines | what it shows |
+|---|---|
+| N100D 1123, 1317 | the jump of `IF a = 128` (its target comes 3 words later) is the oldest thing on the list: the list is written 124 words after it, though the oldest word in it is from 1135 |
+| PF01 675, 1071 | the same with nothing else on the list: 124 words after the jump stands `JMP * 1`, a list with no word |
+| N100B 652, 664, 726 | the list is written between the jump and its target, 44 words apart: the jump is short, no word |
+| PJ120 663-674 | the same with a jump on A over the list |
+| PT4, PT5 642 | the same, 126 words: `JMP * 176` |
+| PT6, PT7 642, 675 | the target would be 128 words on: `JMP I` through a word at the END of the list written in between |
+| N100D 1267, 1335; PZ1 505, 673 | a long jump: its word stands in the list at the place of the jump |
+| N100D 2343, 2355 | a jump back over more than 128 words: `JMP I` through a word with the address |
+
+Rule as built: the word is put on the list at the jump. A list written before the target
+comes holds the word; if the target then comes within 127 words (counted with that word
+still there) the jump is short and the word is taken away, else the jump goes through it.
+**Fits 9 probes**; that the word is first written and then taken away is the reading that
+explains 2.5, not something seen. Not measured: a target exactly 127 words on with the list
+in between (`BUGS.md` nd100 D9).
+
+### 2.5 Where a list is written
+
+`t` = how far the instruction in front of which the list is written stands behind the
+instruction that put the OLDEST thing on the list.
+
+| probe, list at | t | in front of | |
+|---|---|---|---|
+| N100A 666, 1104; N100B 1117; N100D 666, 1544, 2247 | 124 | any instruction, also inside a statement | |
+| PL01 667; PS116..PS121 667; PD01 1067; PX1 1070 | 124 | any instruction | |
+| N100B 664; BE05 1141; PD01 665 | 122 | a call and the call of 5ERET behind it | not parted |
+| N100D 2005 | 123 | the same | |
+| N100D 1314 | 121 | a call: NO list | |
+| PS123 666 | 123 | a skip and its jump | not parted |
+| PS121 664 | 121 | a skip: NO list | |
+| PJ122 665 | 122 | `JAP` (as first made: a skip and a jump) | |
+| PJ121 666 | 123 | `STA` behind a `JAP` | counted with the skip that was taken away: 124 |
+| PJ120 666 | 123 | the instruction behind the label of a `JAP` | the same |
+| N100D 1102 | 121 | a skip, with a `JAP` 11 words before | the same: 122 |
+
+Rule: in front of every instruction, if t >= 124 the list is written there with a jump round
+it; in front of a skip with its jump, and of a call with its error exit, the limit is 122.
+The distances are those of the code BEFORE a comparison with 0 was made one word (1.8) and
+before a jump's word was taken away (2.4). **Fits every list in 43 probes**; mechanism
+understood as far as: the real compiler decides while it counts addresses and shortens the
+code afterwards. Built as two passes, `pool_first` and `pool_last`.
+
+A label belongs to the instruction behind it: a list written there stands in front of the
+label (PJ120 666-674: `JAP * 11` jumps over the list).
+
+### 2.6 What is not measured (`BUGS.md` nd100 D9)
+
+- a jump whose target is exactly 127 words on with a list in between (2.4);
+- a list in which the word of a jump that turned out short was the only word: the back end
+  refuses such a routine;
+- whether a word left out of a list (2.3, 2.4) still counts when the next instruction
+  measures 127 words back to an older word;
+- a single `JPL I` (5QUIT) in front of which t is 122 or 123;
+- the address of a BYTES data-element used by two `OUTPUT` statements.
+
+## 3. Where the four first probes stand
+
+N100A, N100B, N100C and N100D are byte for byte the real compiler's object and program
+file with these rules; so are 37 of the 38 designed probes at object level (RG09 is open:
+1.3). The test is `src/be-nd100/tests/e2e_nd100.c`.
+
+## 4. What was read in the real compilers
+
+- PLANC-100 F (`PLANC-100-F00:PROG` on the pack): **not taken off the pack and not
+  disassembled.** Every rule above comes from probes. An ND-100 disassembler exists
+  (`nd100-dis` of the nd100-tools repository), so the next step for the rules marked "fits N
+  probes" is to find the list routine in that program: look for the constants 174B and 172B
+  next to a compare, and for the word 124001B.
+- PLANC-500 G (`nd500/planc-500-g00.asm`): not read by this work; the lists of address
+  words have no counterpart on the ND-500. What the ND-500 work read there
+  (`docs/be-nd500/byte-differences.md` section 6, "A jump and a label") is the same
+  mechanism as 1.7, found there in the code and here by probes: the first jump to a label
+  copies what the registers hold into a record on the label, every later jump clears what
+  differs, a label with no record (a loop head) clears everything, and a label right behind
+  an unconditional jump takes the record whole. Two things differ and were measured on
+  PLANC-100: T is not carried over a label at all (1.6, RG10 561-571), and A is one
+  data-element where PLANC-500 G keeps an entry per register. One lead from that code was
+  not measured here: there a label that is never jumped to clears everything, also when it
+  is not a loop head.

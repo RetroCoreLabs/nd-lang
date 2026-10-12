@@ -2755,15 +2755,20 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
     both_const = lo->kind == IRX_CONST && hi->kind == IRX_CONST;
     lo_c = lo->value;
     hi_c = hi->value;
-    /* the limit is worked out once, before the start value is stored (CP 6.5, line 13) */
-    if (reverse) {
-        limit = once(lw, lo, var->size, n);
-        start = hi;
-    } else {
-        limit = once(lw, hi, var->size, n);
-        start = lo;
-    }
-    emit_store(lw, start, var, n);
+    /* The limit is worked out once. PLANC-500 G does that BEFORE the start value is
+     * stored (CP 6.5, line 13). PLANC-100 F stores the start value FIRST and works the
+     * limit out after it (tests/oracle100 N100I, "FOR i IN n:n+3", listing 732-737: STA I
+     * i ; LDA I n ; AAA 3 ; STA ,B -172 ; COPY SA DT ; LDA I i). The order is in the
+     * table of layout.inc (for_start_first), because a limit that reads the control
+     * variable gives another loop in the two orders. A limit that is a constant or a
+     * plain data-element makes no code here in either order: it is read at every round
+     * (N100I 577 and 610: LDT I n both times). */
+    start = reverse ? hi : lo;
+    if (fe_layout(lw->res->opt.data_layout)->for_start_first)
+        emit_store(lw, start, var, n);
+    limit = once(lw, reverse ? lo : hi, var->size, n);
+    if (!fe_layout(lw->res->opt.data_layout)->for_start_first)
+        emit_store(lw, start, var, n);
     /* A range whose bounds are not both constants may be empty: test before the first
      * round (CP 6.5: W COMP2 i,n and IF > GO past the loop). */
     if (!both_const || lo_c > hi_c)
@@ -2901,7 +2906,17 @@ static void lower_for(lowerer *lw, const fe_node *n)
      * left the loop (CP 6.5, line 31) */
     if (exitfor)
         lower_block(lw, exitfor);
-    emit_jump(lw, end, n);
+    {
+        /* Without an EXITWHILE group this jump goes to the label that follows it.
+         * PLANC-100 F writes none there (tests/oracle100 N100I, listing 541-542 and
+         * 1200-1201: after "JMP top" comes the next statement). It is marked slot = 1
+         * like the jump at the end of an IF without ELSE (ir.h, IRS_JUMP): the ND-100
+         * back end leaves it out, the ND-500 back end writes it as before. */
+        ir_stmt *j = emit(lw, IRS_JUMP, n);
+        j->label = end;
+        if (!exitwhile)
+            j->slot = 1;
+    }
     emit_label(lw, out, n);
     if (exitwhile)
         lower_block(lw, exitwhile);

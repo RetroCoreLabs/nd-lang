@@ -163,15 +163,25 @@ Conditions: `ROUTINEERROR` (software), `ASSERTFALSE` (software, default handler 
 ### 6. ND-100 back end
 State (2026-10-12): the chain runs - `plancc --target 100` -> `nd100-as -u` -> `aout2brf`
 (`src/brf`) -> the real BRF-LINKER with the real `PLANC-1BANK-F00` under nd100x. Gate: ctest
-`e2e_nd100` (needs `ND100X`, `ND100_IMAGE`): HELLO is the real compiler's object and
-program file byte for byte; N100A to N100D run and print the right text and are on the open
-list (`BUGS.md` nd100 D1). Design: `docs/be-nd100/design.md`. Outstanding, in this order:
+`e2e_nd100` (needs `ND100X`, `ND100_IMAGE`): the probes on its must list are the real
+compiler's object and program file byte for byte; the probes on its open list run and
+print the right text and differ in their bytes (`BUGS.md` nd100 D1). Design: `docs/be-nd100/design.md`. Outstanding, in this order:
 - Register memory, the comparisons with 0 and the placing of address words as PLANC-100 F
   has them, until the four open probes match byte for byte (D1).
-- A frame table per target in `src/fe/lower.c`, then routines, parameters, locals, calls
-  with `5ENTR`/`5LEAV`/`5ERET` (D2; `docs/be-nd100/code-patterns.md` 3 and 4 are the start).
+- Routines, the rest (D2; what is built is in `docs/be-nd100/routine-patterns.md`): values
+  of more than one word as parameter, in-value, out-value and local; BYTES, array and
+  record parameters (the frame columns of the ND-100 row in `src/fe/layout.inc` are 0 for
+  them); ON ROUTINEERROR handlers; routines inside routines; STANDARD. Each: a probe on
+  PLANC-100 first.
+- Next by the count of refusals over `tests/oracle100` (10 probes are refused): OUTPUT of
+  a number without sign and of a BOOLEAN; BOOLEAN values and the relations stored, AND / OR
+  / NOT; CASE; FOR over a list of values and over an array; arrays and BYTES with
+  indexing; records; 32-bit arithmetic (PLANC-100 calls the library for a 32-bit divide,
+  probe N100J).
 - Measure and add to the ND-100 row of `src/fe/layout.inc`: arrays of other elements,
-  records, sets, array pointers. Then FOR, CASE, BOOLEAN values, 32-bit arithmetic.
+  records, sets, array pointers.
+- The ND-500 back end still writes the jump at the end of an IF without ELSE and of a FOR
+  without EXITWHILE (D7).
 - EXPORT / IMPORT (ENTR and REF between units), two-bank code, MONITOR_CALL.
 - Decisions waiting: `SAD SHR 20` as a data word (D5); whether nd100-as gets names that
   start with a digit and a start-address directive (`design.md` 9).
