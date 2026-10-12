@@ -1,0 +1,46 @@
+# steps-nd100-a.txt - first ND-100 doc-fact run (see nd100-fact.sh and docs/ndinsight-doc-fixes.md).
+# Bug 1: the real BRF-LINKER loads HELLO with the right, the one-complement and a wrong checksum.
+# Bug 2: it places a hand-made unit with and without LONGF, alone and behind another unit.
+# Bugs 6, 7: PROGRAM-INFORMATION on a real :PROG with a part at 40000H, and on copies of it with
+# header words 6 and 7 moved and with the bytes behind the stated length cleared.
+Brl: 	BRF-LINKER-C01
+Brl: 	PROGRAM-FILE "PHELLOA"
+Brl: 	LOAD HELLOA
+Brl: 	LIBRARY-MODE ON
+Brl: 	LOAD PLANC-1BANK-F00
+Brl: 	LIST-ENTRIES-UNDEFINED
+@	EXIT
+@	PHELLOA
+Brl: 	BRF-LINKER-C01
+Brl: 	PROGRAM-FILE "PHELLOB"
+Brl: 	LOAD HELLOB
+Brl: 	LIBRARY-MODE ON
+Brl: 	LOAD PLANC-1BANK-F00
+Brl: 	LIST-ENTRIES-UNDEFINED
+@	EXIT
+@	PHELLOB
+Brl: 	BRF-LINKER-C01
+Brl: 	PROGRAM-FILE "PHELLOC"
+Brl: 	LOAD HELLOC
+Brl: 	LIBRARY-MODE ON
+Brl: 	LOAD PLANC-1BANK-F00
+Brl: 	LIST-ENTRIES-UNDEFINED
+@	EXIT
+@	PHELLOC
+Brl: 	BRF-LINKER-C01
+Brl: 	PROGRAM-FILE "PT2L"
+Brl: 	LOAD T2L
+@	EXIT
+Brl: 	BRF-LINKER-C01
+Brl: 	PROGRAM-FILE "PT2N"
+Brl: 	LOAD T2N
+@	EXIT
+Brl: 	BRF-LINKER-C01
+Brl: 	PROGRAM-FILE "PT23"
+Brl: 	LOAD T2L,T3N
+@	EXIT
+Brl: 	BRF-LINKER-C01
+Brl: 	PROGRAM-INFORMATION XFIDO
+Brl: 	PROGRAM-INFORMATION XFIDO6
+Brl: 	PROGRAM-INFORMATION XFIDOZ
+@	EXIT

@@ -437,7 +437,9 @@ file at object level and, loaded with `E2E100_LOAD_ALL`, at program-file level. 
     170000 on (file word = data address + 170000) [re-read 2026-10-12 on the same file: the
     data bank (header words 4 and 5: 0 and 045015) starts at BYTE 20000H of the file, that
     is file word 200000 octal counted from the start of the file, so the line above does not
-    say which word count it means; see `docs/ndinsight-format-review.md`, new fact 1];
+    say which word count it means; see `docs/ndinsight-format-review.md`, new fact 1. The header
+    has eight words: BRF-LINKER C01 `PROGRAM-INFORMATION` prints words 2, 3 as `Program`, 4, 5 as
+    `Data` and 6, 7 as `Debug` (`docs/ndinsight-doc-fixes.md`)];
   - it is compiled PLANC itself: `LDX ,B -176` (054602) stands 205 times in its code bank,
     `SAD SHR 20` (154760) 139 times, `RDIV ST` (141660) 60 times;
   - the limits are not there as plain numbers: no `SAA`, `SAT`, `AAA`, `AAT` or `AAX` with

@@ -415,6 +415,15 @@ of each file with no symbolic field; read WITH one, illegal control numbers (34 
 and NUL groups appear in the stream). The ND Linker manual's own table (LM 8452) gives AJS
 only a numeric field. Report of the check: `docs/ndinsight-format-review.md`.
 
+Run on the real linker 2026-10-12 (`docs/ndinsight-doc-fixes.md`, `tools/oracle/docfacts`): a
+hand-made `BEG, LDI 11, AJS 4, LDI 22, END` links and puts 22 four bytes behind the 11; `AJS -2`
+puts the next byte two back; an AJS written WITH a symbolic field is refused (`"4" in module AA is
+illegal control byte`). LRF: `LRF BB` in one module and `DEF BB` in the next gives the same program
+bytes as `REF BB`, so the zero the manual speaks of is only the state of a place that waits.
+The END checksum is NOT checked by B01: the right sum, the two's complement, the sum plus one and
+no checksum all link without a message, and a library module with one changed code byte and its old
+checksum links too. What the stored bytes are stays a fact of the real files (section 4).
+
 ## 12. Object files from nd500-as, and how they are put into a domain
 
 Our compiler writes assembly text; `nd500-as` (pcc-nd500 tool chain) turns it into an object
