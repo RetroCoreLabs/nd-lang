@@ -26,12 +26,13 @@
  * Rule: "c / 0" is 1 for c from 0 to 65535, 3 up to 131071, 7 up to 262143 and so on up to
  *   65535 for c from 1073741824; the same with a minus for a negative c; 0 for -2147483648.
  * Why: PLANC-100 F holds the library routine 5IDV (the 32-bit divide of PLANC-1BANK) word
- *   for word in its own program file - PLANC-100-F00:PROG words 164550B to 165003B are
- *   5IMU and 5IDV as they stand in a linked program at 3140B to 3371B, only the two address
- *   words differ - and what it gives for a constant division is what that routine gives.
+ *   for word in its own program file - words 164551B to 165002B of PLANC-100-F00:PROG
+ *   (counted from 0) are 5IMU and 5IDV as they stand in a linked program at 3140B to
+ *   3371B, only the two address words at 3205B and 3206B differ - and what it gives for a
+ *   constant division is what that routine gives.
  *   The routine has no test for a divisor of 0: it takes the path for a divisor that does
  *   not fit 16 bits (3303B to 3371B), and that path is written out below, instruction by
- *   instruction, for a divisor of 0. The manual gives "c / 0" no value (RM 7564: overflow
+ *   instruction, for a divisor of 0. The manual gives "c / 0" no value (RM 7566: overflow
  *   is found by "hardware checks only", and this path makes no hardware division), so the
  *   real compiler's value is taken.
  * Evidence: KG2 (7 / 0 = 1, -7 / 0 = -1, 0 / 0 = 1), KGA (100 / 0 = 1, 1 / 0 = 1, -1 / 0 =

@@ -62,8 +62,9 @@ are -7, 4, -2147483648, -2147483648 (KG8, KGI). The relations are with sign.
 ## 4. Division: the compiler's own copy of the library routine
 
 The program file of the compiler, `PLANC-100-F00:PROG`, holds the library routines
-`5IMU` and `5IDV` word for word (its words 164550B to 165003B against 3140B to 3371B of a
-linked program; only the two address words differ), and every value measured is what
+`5IMU` and `5IDV` word for word (words 164551B to 165002B of the file, counted from 0,
+against 3140B to 3371B of a linked program; only the two address words at 3205B and
+3206B differ), and every value measured is what
 `5IDV` gives (`docs/be-nd100/long-patterns.md` 13 has the routine).
 
 The quotient, cut towards zero - 41 divisions measured, among them:

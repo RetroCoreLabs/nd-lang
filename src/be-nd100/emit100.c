@@ -56,7 +56,7 @@
  *            locals, array elements, record components, OUTPUT; the pair remembered
  *
  * REFUSED, each with its own message: on 32-bit values AND, OR, XOR, NOT, shifts, ABS and
- * ** (BUGS.md nd100 D20); arithmetic between constants (D22); STANDARD; routines
+ * ** (BUGS.md nd100 D20); STANDARD; routines
  * inside routines; INISTACK outside the main program; arrays of
  * records, arrays and BYTES inside a record (BUGS.md nd100 D15), arrays declared inside
  * a routine, BYTES with an odd
@@ -75,6 +75,12 @@
  *   D9  two corners of the list rule that no probe reached (byte-rules.md 2.6).
  *   D12 "c / c" with c in A: the real compiler divides by 0; ours follows the manual and
  *       the object differs for good (probe RC03).
+ *   D22 (closed) a part between constants never comes here as an operation: the front
+ *       end works it out as PLANC-100 F does (src/fe/fold100.inc; fold_constants in
+ *       lower.c), and what comes is the one constant. What this file does with a
+ *       constant 0 beside a value ("a + 0") is in binary().
+ *   D25 a division between constants where PLANC-100 F's own routine is wrong: ours is
+ *       the quotient and the object differs for good (probe KGJ).
  *   D2  of routines only one-word values are done (see REFUSED above); the frame is laid
  *       out per machine by the front end (lower.c, "THE FRAME PER MACHINE").
  *   D3  the eight zero words in front of the main program are written because the real
