@@ -1,0 +1,52 @@
+MODULE n100f
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, k
+ROUTINE VOID,INTEGER (INTEGER) : one(p)
+  p + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, INTEGER WRITE, INTEGER) : mid(a, w, c)
+  a + c =: w
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER WRITE, INTEGER READ WRITE) : ww(w, rw)
+  rw + 1 =: rw
+  7 =: w
+  rw * 2 RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : fail(p)
+  IF p > 5 THEN
+    9 ERRETURN
+  ENDIF
+  p =: g
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : wrap(p)
+  INTEGER : loc
+  fail(p)
+  mid(1, loc, 2)
+  mid(p, g, one(p))
+  loc + g RETURN
+ENDROUTINE
+PROGRAM : main
+INTEGER : m, n
+INISTACK stack
+mid(1, g, one(2))
+OUTPUT(1,'I6',g)
+mid(one(1), g, 2)
+OUTPUT(1,'I6',g)
+3 =: h
+ww(g, h) =: k
+OUTPUT(1,'I6',g)
+OUTPUT(1,'I6',h)
+OUTPUT(1,'I6',k)
+4 =: n
+ww(m, n) + 1 =: k
+OUTPUT(1,'I6',m)
+OUTPUT(1,'I6',n)
+OUTPUT(1,'I6',k)
+OUTPUT(1,'I6',ww(g, h))
+OUTPUT(1,'I6',h)
+wrap(1) =: k
+OUTPUT(1,'I6',k)
+wrap(9) =: k
+OUTPUT(1,'I6',k)
+ENDROUTINE
+ENDMODULE

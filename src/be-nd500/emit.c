@@ -63,8 +63,12 @@ typedef struct {
     size_t  len, cap;
     const ir_unit *unit;
     int     module;                 /* number of the module in the file, from 0 */
-    char    dp[12], pp[12];         /* what the names of data-elements and routines of
-                                       this module start with: d_ and p_, d2_ and p2_ ... */
+    char    dp[16], pp[16];         /* what the names of data-elements and routines of
+                                       this module start with: d_ and p_, d2_ and p2_ ...
+                                       Room for the longest number an int prints as (11
+                                       characters with its sign), the letter, the
+                                       underline and the closing zero: with 12 bytes GCC
+                                       16 said, rightly, that the text could be cut. */
     size_t  string_base;            /* number of the first s_n of this module */
     const ir_routine *rt;           /* the routine being written */
     int     label_base;             /* number of the first Ln of this routine */
@@ -473,6 +477,28 @@ static void gen_jump(emitter *em, const ir_expr *e, const char *target, int when
         int size = e->a->kind == IRX_CONST ? e->b->size : e->a->size;
         ir_cmp c = when ? e->cmp : opposite(e->cmp);
         int ta = -1, tb = -1;
+        /*
+         * COMPARING A WORD WITH ZERO
+         *
+         * Rule: "a = 0" and "a >< 0", a a word data-element at a known place, is
+         *   W TEST a (44) and the jump - not W COMP2 a,0B (2E .. 00).
+         * Why: PLANC-500 G writes the test, which is one byte shorter; with COMP2 every
+         *   byte after the first such IF lay one off.
+         * Evidence: CP 4.6 (probe GEN30 line 11: "IF a = 0 THEN" is W TEST a,
+         *   IF >< GO); probes BE04 line 5, BE13 line 8, GEN20 line 5 ("IF p = 0 THEN
+         *   RETURN ENDIF": W TEST B.24B:S, IF >< GO) in tests/bytes/golden.
+         * Limit: only = and ><, only a word, only zero on the right - the other
+         *   relations with zero, narrow data-elements and "0 = a" are not measured and
+         *   keep COMP2. TEST sets the flags as a compare with zero does (ND5, the TEST
+         *   instruction), so the jump that follows is the same one.
+         */
+        if (size == 4 && (e->cmp == IRC_EQ || e->cmp == IRC_NE) && e->b->kind == IRX_CONST &&
+            e->b->value == 0 && (e->a->kind == IRX_VAR || e->a->kind == IRX_LOCAL) &&
+            e->a->size == 4) {
+            out(em, "        w test %s\n", operand(e->a, a, sizeof a));
+            out(em, "        if %s go %s\n", jump_if(c, e->no_sign), target);
+            return;
+        }
         if (is_operand(e->a, size) && is_operand(e->b, size)) {
             operand(e->a, a, sizeof a);
             operand(e->b, b, sizeof b);
@@ -1587,6 +1613,7 @@ static void emit_unit(emitter *em, const ir_unit *unit)
     for (r = 0; r < unit->nroutines; r++) {
         const ir_routine *rt = &unit->routines[r];
         const ir_stmt *s;
+        int ends_with_return = 0;
         char *head = em->text, *body;
         size_t head_len = em->len, head_cap = em->cap, body_len;
         uint32_t demand;
@@ -1605,6 +1632,7 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         for (s = rt->body; s; s = s->next) {
             gen_statement(em, s);
             pool_flush(em);
+            ends_with_return = s->kind == IRS_RETURN || s->kind == IRS_ERRETURN;
         }
         body = em->text;
         body_len = em->len;
@@ -1655,8 +1683,25 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         free(body);
         if (rt->is_main)
             out(em, "        call 0xf8000000,$0\n");     /* the end of the program (CP 2.1) */
-        else
+        else if (!ends_with_return)
             leave(em, "ret");                            /* ENDROUTINE (CP 2.2) */
+        /*
+         * NO SECOND RET AFTER A CLOSING RETURN
+         *
+         * Rule: when the last statement of a routine is "value RETURN" or ERRETURN, the
+         *   ENDROUTINE that follows writes nothing.
+         * Why: PLANC-500 G writes the RET (or RETK) of that statement and goes straight
+         *   on to the next routine; this emitter wrote a second RET that no path
+         *   reaches, one byte that moved every routine after it.
+         * Evidence: tests/bytes/golden - BE06 line 18, BE02 line 25, BE19 line 26, BE28
+         *   line 10, DCL30 line 11, GEN12: the ENTS (or INIT) of the next routine stands
+         *   where ours had the second RET.
+         * Limit: only when the RETURN is the very last statement of the routine in the
+         *   intermediate form. A RETURN inside an IF at the end is followed by a jump
+         *   target, so the RET of ENDROUTINE stays - as in the real listings (BE04 line
+         *   5). How the real compiler knows (a "cannot be reached" mark of its own, or
+         *   the same test) was not read in its code.
+         */
         em->label_base += rt->nlabels;
     }
     /* the literals and descriptors of this module's code, behind its data-elements */

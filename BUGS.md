@@ -92,6 +92,109 @@ front end and no back end converts them yet.
 (real SINTRAN on nd100x with the ND-5000 CPU, PLAN.md phase 0) and compare the object bytes.
 If they differ, it is an nd500x defect and belongs in that repository's bug list.
 
+## Found by the comment audit of 2026-10-12 (A numbers)
+
+The audit read every source file and listed code that no entry, measurement or manual line
+stands behind. The full list, with file and function for each, is section 8 of
+`docs/comment-audit-2026-10-12.md`. The entries here are the ones where our program does
+something else than the real compiler, or gives a wrong result without saying so. None of
+them is fixed. The places in the code were reported by the audit and have not been read
+again for this list.
+
+### A1 - A `$*` inline assembly line is dropped without a message
+
+`src/fe/directives.inc`, `command`, default branch. The real compiler compiles the line
+(tutorial program T1605). Ours compiles the program without it, so the program does something
+else and nothing says so. The same branch ignores `CPU-EXTENSION`, `REAL-PRECISION`,
+`SEPARATE-DATA`, `ND100-EXTENDED`, `DEBUG-MODE`, `LIBRARY-MODE` and `MODULE-LIBRARY-MODE`
+without a message. **To do first:** refuse `$*` with a message that names it; then decide
+per command what it must do.
+
+### A2 - `RECORD PACKED` with a BOOLEAN, and `ARRAY PACKED`, get a wrong size
+
+`src/fe/layout.inc`, `layout_record` and `type_size_of`. PACKED on an array is never looked
+at, and a BOOLEAN in a packed record takes 4 bytes. The real compiler gives 7 bytes and
+3 bytes for the two records of T0903. No refusal: the wrong size goes into the code.
+
+### A3 - A set of `(1:20)` gets a size and no code
+
+`src/fe/layout.inc` gives the type a size; `src/fe/lower.c`, `set_shape`, builds no code
+for it.
+
+### A4 - A main program with parameters or values fails without a message
+
+`src/fe/lower.c`, `lower_routine`: it sets `failed` and returns. The compile stops with no
+text that says why.
+
+### A5 - An unknown type name gives the wrong message
+
+`src/fe/parse.c`, `parse_type`: ours says ILLEGAL SYNTAX, the real compiler says
+NOT PREVIOUSLY DECLARED (measured on the chat source CHATXMS, name `XRADDR`).
+
+### A6 - Checks the real compiler makes and ours does not
+
+All in `src/fe/parse.c`:
+- IMPORT is taken anywhere; the real compiler refuses it after the first data declaration
+  (`docs/measurements/backend-2026-10-11.md` 1.17).
+- A module name is never looked up (`MODULE bits`, T0508).
+- INISTACK INVOCATION MISSING is never given.
+- ILLEGAL OPERAND FOR STORE OPERATOR comes only for an unknown name; a number or a
+  CONSTANT as the target of a store gets no message.
+
+### A7 - A double quote in a string inside a macro body is refused
+
+`src/fe/macros.inc`, `copy_body`. The real compiler takes it (T1510).
+
+### A8 - An include file without `$EOF` is taken
+
+`src/fe/lexer.c`, `lex_directive`, and `src/fe/directives.inc`, `include_file`. The real
+compiler never returns from such a file (probe PRE02). No decision has been made on what
+ours must do.
+
+### A9 - Host: the string literal layout fits neither the design nor the ND-500 emitter
+
+`src/be-c/emit_c.c`, `module_size`, `text_span`, `emit_placing`. The real number reader
+looks at the byte after a format text, so a format followed by a text that starts with a
+digit can print differently on the host. Whether any gate probe has that shape is not
+checked.
+
+### A10 - Host: `OUTPUT` to a device other than 1 stops the program
+
+`runtime/planc_io.c`, `planc_outbt`. The real library makes monitor call 2B with that
+device. `docs/host/design.md` 6 states the stop as a rule with no measurement behind it.
+
+### A11 - ndlink: undefined references stop the link, the real linker writes a domain
+
+`src/ndlink/link.c`, `ndl_close`. The real linker writes the domain and marks it
+"insufficiently loaded".
+
+### A12 - The include name mapping exists three times and the copies differ
+
+`find_include` in `src/driver/plancc.c`, `tool_include_file_name` in
+`src/lint/tool_files.c`, `test_include` in `tests/unit/test_files.c`. Two cut a name that is
+too long, one refuses it; two hand over the bare file name, one the host path. All three
+drop `(user)`, so two files of one name under two SINTRAN users are one file.
+
+### A13 - The byte test cites entries that do not exist and holds nothing to a match
+
+`tests/bytes/OPEN` puts all 129 probes under "C0"; `tests/bytes/bytes_nd500.c` cites "C5"
+for a one-byte allowance and passes any line that holds the text `BUGS.md C`;
+`src/be-nd500/emit.c` cites "C8". None of the three numbers exists in this file, and
+`tests/bytes/MATCH` is empty. The work on these files is under way; this entry closes when
+every open probe names a real entry and the must-match list is not empty.
+
+### A14 - Special cases built by likeness, not by a probe
+
+About thirty places in the lexer, the macros, the types, the lowering, both emitters and
+the linker follow a rule that only one case was measured for, or none. They are listed one
+by one under "Special cases built by likeness" in section 8 of the audit report. Each needs
+a probe, or a refusal.
+
+### A15 - No test for two things that were decided
+
+No test checks that the linter and the language server keep reporting past four chained
+illegal characters, and no test makes any of the seven monitor calls of H1.
+
 ## Compiler (ND-500 back end)
 
 

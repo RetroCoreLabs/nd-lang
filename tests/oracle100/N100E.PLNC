@@ -1,0 +1,126 @@
+MODULE n100e
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, k
+ROUTINE VOID,INTEGER (INTEGER) : one(p)
+  p + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : two(p)
+  one(p) + one(2) RETURN
+ENDROUTINE
+ROUTINE INTEGER,INTEGER (INTEGER) : inv(p)
+  @ * 10 + p RETURN
+ENDROUTINE
+ROUTINE VOID,VOID : show
+  OUTPUT(1,'I6',g)
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER, INTEGER) : pick(a, b)
+  IF a > b THEN
+    a RETURN
+  ELSE
+    b RETURN
+  ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER,INTEGER,INTEGER) : three(a,b,c)
+  a * 100 + b * 10 + c =: g
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : down(n)
+  INTEGER : x
+  IF n = 0 THEN
+    0 RETURN
+  ENDIF
+  n =: x
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  g + x =: h
+  down(n - 1) + x RETURN
+ENDROUTINE
+PROGRAM : main
+INTEGER : m, n
+INISTACK stack
+0 =: g
+0 =: m
+3 =: n
+two(4) =: h
+OUTPUT(1,'I6',h)
+g inv(h + 1) =: k
+OUTPUT(1,'I6',k)
+n inv(m) =: k
+OUTPUT(1,'I6',k)
+(n + 1) inv(n) =: k
+OUTPUT(1,'I6',k)
+one(3) - (g + 1) =: k
+OUTPUT(1,'I6',k)
+(g + 1) - one(3) =: k
+OUTPUT(1,'I6',k)
+one(3) * one(2) =: k
+OUTPUT(1,'I6',k)
+one(7) / one(2) =: k
+OUTPUT(1,'I6',k)
+(g + 1) - (h - 2) =: k
+OUTPUT(1,'I6',k)
+(h + 1) / (n - 1) =: k
+OUTPUT(1,'I6',k)
+IF one(3) > n THEN
+  1 =: k
+ENDIF
+IF n > one(3) THEN
+  2 =: k
+ENDIF
+OUTPUT(1,'I6',k)
+three(1, one(1), n)
+show
+three(one(1), one(2), one(3))
+show
+three(1, one(3) + 1, 2)
+show
+three(0, m, 0)
+show
+pick(n, 2) =: k
+OUTPUT(1,'I6',k)
+down(3) =: k
+OUTPUT(1,'I6',k)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,12 @@
+MODULE mcall
+INTEGER ARRAY : stack(0:300)
+INTEGER : dev, ch
+PROGRAM : main
+INISTACK stack
+1 =: dev
+77 =: ch
+MONITOR_CALL('OutByte', dev, ch)
+67 =: ch
+MONITOR_CALL(2B, dev, ch)
+ENDROUTINE
+ENDMODULE

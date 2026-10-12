@@ -118,6 +118,9 @@ static const program programs[] = {
     P("../host/probes/HST01"), P("../host/probes/HST02"), P("../host/probes/HST05"),
     P("be/BE41"),
     P("be/BE42"),
+    /* names longer than ten characters and an ALIAS, exported by one module and imported
+     * by the next (the loader names are cut to ten; src/be-nd500/emit.c, link_name) */
+    P("be/BE43"),
     { NULL, NULL, 0 }
 };
 

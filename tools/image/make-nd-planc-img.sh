@@ -240,8 +240,9 @@ if [ $HAVE_I01 -eq 1 ]; then
     fi
 fi
 
-# -- the work user: a linker job of our own and two small programs to try the tools with ----
-# These three are ours, not Norsk Data's; their sums are not fixed here.
+# -- the work user: a linker job of our own and small programs to try the tools with --------
+# These are ours, not Norsk Data's; their sums are not fixed here. The same source goes on
+# twice where both compilers read it: with parity for PLANC-100, without for PLANC-500.
 own() {  # own SINTRAN-NAME HOSTFILE PARITY
     local name="$1" file="$2" parity="$3" tmp opt
     [ -f "$file" ] || die "file of this repository missing: $file"
@@ -257,6 +258,8 @@ own() {  # own SINTRAN-NAME HOSTFILE PARITY
 own LINKER-AUTO-PLNC:JOB "$HERE/files/LINKER-AUTO-PLNC.JOB" raw
 own HELLO100:PLNC        "$HERE/files/HELLO100.PLNC"        text
 own HELLO500:PLNC        "$HERE/files/HELLO500.PLNC"        raw
+own MCALL100:PLNC        "$HERE/files/MCALL.PLNC"           text
+own MCALL500:PLNC        "$HERE/files/MCALL.PLNC"           raw
 
 # ---- 5. take every file off the pack again and compare ------------------------------------
 say "checking $NFILES files on the pack"

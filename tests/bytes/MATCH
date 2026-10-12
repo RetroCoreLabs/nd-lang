@@ -1,0 +1,34 @@
+# Probes whose ND-500 bytes are the real PLANC-500 G bytes. One that stops matching fails
+# the test bytes_nd500. Paths are under tests/oracle, without the file type.
+dcl/DCL02
+dcl/DCL07
+dcl/DCL67
+exp/EXP06
+gen/GEN04
+kw/KW01
+kw/KW02
+kw/KW21
+kw/KW27
+kw/KW29
+kw/KW30
+kw/KW40
+kw/KW41
+lex/LEX13
+lex/LEX17
+lex/LEX18
+lex/LEX19
+lex/LEX28
+lex/LEX29
+lex/LEX30
+lex/LEX34
+lex/LEX35
+lex/LEX36
+lex/LEX37
+lex/LEX43
+lex/LEX45
+lex/LEX59
+pre/PRE03
+pre/PRE06
+pre/MAC23
+pre/MAC26
+be/BE43
