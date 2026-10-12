@@ -38,9 +38,9 @@ uint64_t dom_trap_modification_mask(void)
      * The result is 0000001F FFFFFA00H, which is what ND Linker B01 writes into TEMM2 and
      * TEMM1 of every domain measured.
      */
-    uint64_t mask = (uint64_t)1 << 9;
+    uint64_t mask = (uint64_t)1 << (unsigned)DOM_TRAP_OVERFLOW;   /* trap 9, enum dom_trap */
     unsigned n;
-    for (n = 11; n <= 36; n++)
+    for (n = (unsigned)DOM_TRAP_FIRST_IGNORABLE; n <= (unsigned)DOM_TRAP_LAST_NON_IGNORABLE; n++)
         mask |= (uint64_t)1 << n;
     return mask;
 }
@@ -124,7 +124,8 @@ void dom_build_header(const ndl_domain *d, uint8_t *header)
     /* Bits 31 down to 22: one per source language loaded. Bits 7 to 0: the language of
      * the main start address (LM 9040-9055). Measured: 20000002H for a PLANC program, and
      * A0000002H for one that also pulled an assembly module out of the library. */
-    put32(header + DOM_OFF_LANGUAGE_MSAL, d->language_mask | (d->msa_language & 0xFFu));
+    put32(header + DOM_OFF_LANGUAGE_MSAL,
+          d->language_mask | ((d->msa_language & DOM_LANG_MSA_MASK) << DOM_LANG_MSA_SHIFT));
 
     /* ---- Segment table ---- */
     /* Entry n describes logical segment n: program part, then data part (LM 9103-9122). */

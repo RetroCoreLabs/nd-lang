@@ -774,6 +774,10 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
         /*
          * LRF IS REF
          *
+         * (The digest NRF-FILE-FORMAT.md of NDInsight says "stores zero if undefined",
+         * with no entry: doc bug 5 of docs/ndinsight-format-review.md. It is wrong for
+         * B01.)
+         *
          * Rule: an LRF group is carried out as a REF group, whether the symbol is defined
          *   or not: the value goes into the place, or the place waits with the number of
          *   the reference in it (zero, if there is none) and gets an entry of its own in
@@ -834,6 +838,10 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
 
     case NRF_AJS:
         /* "BP = BP + numeric value." (LM 8332) */
+        /* No symbolic field: LM 8331-8332 shows none, and the real PLANC-LIB-F00 has an
+         * AJS with NL 1 at 38DCH (61 04) whose next group starts two bytes later (nrf.c,
+         * nrf_has_symbol). NDInsight NRF-FILE-FORMAT.md section 3 is wrong here: doc
+         * bug 4 of docs/ndinsight-format-review.md. */
         *current_pointer(l) += (uint32_t)g.value;
         return GROUP_OK;
 
@@ -1013,6 +1021,15 @@ static int skip_module(ndl_linker *l, size_t pos, size_t *next)
  * two-byte checksum (and on others, measurements.md section 4). The checksum is the sum of
  * every byte from the BEG control byte up to AND INCLUDING the END control byte, without
  * the checksum bytes themselves, cut to NL bytes.
+ *
+ * It is the PLAIN sum, not its two's complement. The digest NDInsight SINTRAN/File-Formats/
+ * NRF-FILE-FORMAT.md section 3 (END row) says "2's complement" and is WRONG here (doc bug
+ * 3, docs/ndinsight-format-review.md section 4): 22 of 22 real END groups with NL = 2 hold
+ * the plain sum. Example: PLANC-LIB-F00.NRF, BEG at 3895H, END group at 3A07H is 12 80 7F
+ * (control byte 12H = END with NL 2, then 807FH); the sum of the bytes 3895H to 3A07H is
+ * 807FH, the two's complement would be 7F81H. Only 22 of the 1786 END groups of the 12
+ * real libraries have NL = 2; the rest, and all PLANC-500 G objects, have NL = 0 and are
+ * not checked (enum nrf_end).
  */
 static int check_checksum(ndl_linker *l, size_t beg, const nrf_group *end)
 {
@@ -1068,18 +1085,22 @@ static int do_module(ndl_linker *l, size_t pos, int forced, enum ndl_load_type t
     /* BEG, LM 8155-8214. The numeric bytes, in order: realtime priority, language code,
      * address length, target machine, operating system. Bytes that are not there count
      * as zero. */
-    if (beg.nl >= 2)
-        language = beg.num[1];
+    if (beg.nl > (unsigned)NRF_BEG_NUM_LANGUAGE)
+        language = beg.num[NRF_BEG_NUM_LANGUAGE];
     if (language > NRF_LANG_BASIC)
         return fail_at(l, pos, "BEG with unknown language code %u", language);
     /* "3rd byte - Address length. Must be 4, if used." (LM 8173). Measured: PLANC-500
      * writes BEG with two bytes only; NC-LIB has 000104H. */
-    if (beg.nl >= 3 && beg.num[2] != 4 && beg.num[2] != 0)
-        return fail_at(l, pos, "BEG with address length %u; it must be 4", beg.num[2]);
+    if (beg.nl > (unsigned)NRF_BEG_NUM_ADDRESS_LENGTH &&
+        beg.num[NRF_BEG_NUM_ADDRESS_LENGTH] != NRF_BEG_ADDRESS_LENGTH &&
+        beg.num[NRF_BEG_NUM_ADDRESS_LENGTH] != 0)
+        return fail_at(l, pos, "BEG with address length %u; it must be 4",
+                       beg.num[NRF_BEG_NUM_ADDRESS_LENGTH]);
     /* 4th byte target machine, 5th byte operating system (LM 8174-8214). No real file
      * with these bytes has been seen, and where the real linker puts them in the domain
      * header (the MACHINE and OSId bytes) has not been measured. */
-    if ((beg.nl >= 4 && beg.num[3] != 0) || (beg.nl >= 5 && beg.num[4] != 0))
+    if ((beg.nl > (unsigned)NRF_BEG_NUM_MACHINE && beg.num[NRF_BEG_NUM_MACHINE] != 0) ||
+        (beg.nl > (unsigned)NRF_BEG_NUM_OS && beg.num[NRF_BEG_NUM_OS] != 0))
         return fail_at(l, pos, "BEG names a target machine or operating system; not "
                        "measured on the real linker (BUGS.md, ndlink N10)");
 
@@ -1240,7 +1261,7 @@ static int do_module(ndl_linker *l, size_t pos, int forced, enum ndl_load_type t
             fprintf(l->verbose, "%s: the module at %lXH ends with the file, without END; "
                     "the load address in use moved %lu more\n", l->fname,
                     (unsigned long)pos, (unsigned long)again);
-        l->language_mask |= (uint32_t)1 << (31u - language);
+        l->language_mask |= NRF_LANGUAGE_MASK_BIT(language);
         l->loaded_modules++;
         *loaded = 1;
         *next   = p;
@@ -1264,7 +1285,7 @@ static int do_module(ndl_linker *l, size_t pos, int forced, enum ndl_load_type t
 
     /* The source language mask of the domain: one bit per language, bit 31 for code 0
      * down to bit 22 for code 9 (LM 9040-9055). */
-    l->language_mask |= (uint32_t)1 << (31u - language);
+    l->language_mask |= NRF_LANGUAGE_MASK_BIT(language);
     l->loaded_modules++;
     *loaded = 1;
     *next   = p;
@@ -1716,9 +1737,10 @@ static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, size_t 
 
         aout_reloc_at(f, in_data, i, &r);
         /* Measured: every relocation nd500-as wrote for our objects is four bytes long
+         * (r_length 2, AOUT_RLEN_LONG)
          * and not relative. One and two byte fields and relative ones exist in the
          * format (ld.c handles them) but no object with one has been looked at. */
-        if (r.length != 2 || r.pcrel != 0 || r.pad != 0)
+        if (r.length != AOUT_RLEN_LONG || r.pcrel != 0 || r.pad != 0)
             return fail(l, "%s: %s relocation %lu is %s; only plain four-byte ones are "
                         "done (BUGS.md, ndlink N17)", l->fname, in_data ? "data" : "text",
                         (unsigned long)i,
@@ -2034,7 +2056,7 @@ done:
                 (unsigned long)NDL_OFFSET_OF(data_base));
     /* An object is one module: what the real linker does at END (do_module). */
     lit_end_module(l->table, local_name_gone, l);
-    l->language_mask |= (uint32_t)1 << (31u - language);
+    l->language_mask |= NRF_LANGUAGE_MASK_BIT(language);
     l->loaded_modules++;
     return 0;
 }

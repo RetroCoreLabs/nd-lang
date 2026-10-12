@@ -15,7 +15,8 @@
  *   one relocation word for every zero-page, text and data word, in that order:
  *       0            the word is loaded as it is
  *       bit 0        the instruction's 8-bit displacement was relocated, not the word
- *       bits 1-3     004 text, 006 data, 010 bss, 012 absolute, 014 undefined external
+ *       bits 1-3     the kind, shifted left by one: 004 text, 006 data, 010 bss, 012
+ *                    absolute, 014 undefined external
  *       bits 4-15    the number of the symbol (only meaningful for 014)
  *   symbols, 8 bytes each: offset of the name in the string table (4 bytes), type (2),
  *                    value (2). Type: 0 undefined, 1 absolute, 2 text, 3 data, 4 bss,
@@ -29,6 +30,60 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/*
+ * BYTE LAYOUT, as the 16-bit words are stored (LOW byte first) - no NDInsight document
+ * exists for a.out16 (docs/ndinsight-format-review.md section 1), so these tables come
+ * from the assembler's source and from objects it wrote (design.md section 3):
+ *
+ *   header, 16 bytes (enum aout16_header):
+ *     offset  size  field
+ *      0      2     magic       407B (AOUT16_MAGIC)
+ *      2      2     text        words of text
+ *      4      2     data        words of data (refused here unless 0)
+ *      6      2     bss         words of bss (refused here unless 0)
+ *      8      2     syms        words of symbol table (4 words = 8 bytes per symbol)
+ *     10      2     entry       always 0
+ *     12      2     zero page   words (refused here unless 0)
+ *     14      2     flag        not read
+ *   text        `text` words, then
+ *   relocation  one word for every zero-page, text and data word, in that order (the
+ *               AOUT16_REL_ constants below)
+ *   symbols     8 bytes each (enum aout16_symbol): string table offset (4 bytes), type (2),
+ *               value (2)
+ *   strings     a 4-byte length (counting itself), then the names, each ended by 0
+ */
+enum aout16_header {
+    AOUT16_HDR_MAGIC    = 0,
+    AOUT16_HDR_TEXT     = 2,
+    AOUT16_HDR_DATA     = 4,
+    AOUT16_HDR_BSS      = 6,
+    AOUT16_HDR_SYMS     = 8,
+    AOUT16_HDR_ENTRY    = 10,
+    AOUT16_HDR_ZEROPAGE = 12,
+    AOUT16_HDR_FLAG     = 14,
+    AOUT16_HEADER_BYTES = 16,
+    AOUT16_WORD_BYTES   = 2     /* every number of the format is 16 bits, low byte first */
+};
+
+/* One symbol, 8 bytes. */
+enum aout16_symbol {
+    AOUT16_SYM_STRX  = 0,   /* 4 bytes: offset of the name in the string table            */
+    AOUT16_SYM_TYPE  = 4,   /* 2 bytes: type, see AOUT16_N_...                            */
+    AOUT16_SYM_VALUE = 6,   /* 2 bytes: value (a word address in the text, or a stab's
+                               number)                                                    */
+    AOUT16_SYMBOL_BYTES = 8,
+    AOUT16_SYMBOL_WORDS = 4,
+    AOUT16_STRING_FIRST_NAME = 4  /* the string table starts with its own 4-byte length  */
+};
+
+/* The symbol types: 0 undefined, 1 absolute, 2 text, 3 data, 4 bss, plus 040B (AOUT16_N_EXT)
+ * for a global symbol. A stab line has the stab's own number (AOUT16_N_MAIN, AOUT16_N_ENTRY). */
+enum aout16_type {
+    AOUT16_N_UNDF = 0,
+    AOUT16_N_ABS  = 1,
+    AOUT16_N_DATA = 3,
+    AOUT16_N_BSS  = 4
+};
 #define AOUT16_MAGIC   0407u
 #define AOUT16_N_TEXT  0x02u
 #define AOUT16_N_EXT   0x20u
@@ -48,10 +103,25 @@
  * gives an exported array with a lowest index other than 0 exactly such a value. */
 #define AOUT16_N_ENTRY 0xa4u
 
-#define AOUT16_REL_8      001u
-#define AOUT16_REL_MASK   016u
-#define AOUT16_REL_TEXT   004u
-#define AOUT16_REL_UNDEXT 014u
+/*
+ * The relocation word of one text word (the AOUT16_REL_ constants):
+ *
+ *     bit    15..4            3 2 1     0
+ *     field  symbol number    kind      the 8-bit displacement was relocated, not the word
+ *
+ * The kind is the three bits 3..1 (mask AOUT16_REL_MASK, so kind values are shifted left
+ * by one: 004 text, 006 data, 010 bss, 012 absolute, 014 undefined external). The symbol
+ * number has a meaning for AOUT16_REL_UNDEXT only. A word with relocation 0 is loaded as
+ * it is.
+ */
+#define AOUT16_REL_8      001u    /* bit 0: only the 8-bit displacement of the instruction */
+#define AOUT16_REL_MASK   016u    /* bits 3..1: the kind                                    */
+#define AOUT16_REL_TEXT   004u    /* the word holds a text address                          */
+#define AOUT16_REL_DATA   006u    /* a data address (refused here)                          */
+#define AOUT16_REL_BSS    010u    /* a bss address (refused here)                           */
+#define AOUT16_REL_ABS    012u    /* absolute (refused here)                                */
+#define AOUT16_REL_UNDEXT 014u    /* an undefined external symbol; the symbol number says which */
+#define AOUT16_REL_SYMBOL_SHIFT 4u /* bits 15..4: the number of the symbol                  */
 
 /*
  * Turns the object `obj` (`len` bytes) into a BRF file with one unit and an EOF group.
@@ -72,7 +142,10 @@
  *
  * Why LR gets 1 added: the real linker loads "LR w" as w + (address of the unit's first
  * word) - 1. Measured on two units of one program, at load addresses 0 and 530B
- * (docs/be-nd100/brf-decoded.md section 5). The assembler counts from 0.
+ * (docs/be-nd100/brf-decoded.md section 5). The assembler counts from 0. The NDInsight
+ * document BRF-FILE-FORMAT.md section 3 says "W1 + PB" with PB the load address, with no
+ * "- 1": doc bug 2 of docs/ndinsight-format-review.md, wrong for PLANC-100 F units (6133 LR
+ * words in 370 programs). Our output must equal the real tool's bytes, so the 1 stays.
  *
  * Everything else is refused: a data or bss segment, a zero page, an 8-bit relocation
  * against anything but the text, an absolute global symbol, an unknown symbol type.

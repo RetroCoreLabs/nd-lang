@@ -24,7 +24,9 @@ static void manual_example_first_lbb(void)
 }
 
 /* The first bytes of the real TRAP2.NRF: BEG with priority 0 and language 2 (PLANC),
- * then DMO, then REP 324H. */
+ * 0AH 00H 02H: the control byte 00001 010 is BEG with NL 2 (nrf.h, enum nrf_control_byte),
+ * then its two numeric bytes. 70H = 01110 000 is DMO with NL 0. 84H = 10000 100 is REP with
+ * NL 4, and its numeric bytes 00 00 03 24 are the count 324H. */
 static void real_file_first_groups(void)
 {
     static const uint8_t bytes[] = { 0x0A, 0x00, 0x02, 0x70, 0x84, 0x00, 0x00, 0x03, 0x24 };
@@ -48,10 +50,10 @@ static void numeric_field_is_signed(void)
     /* ADA with FF FF FC C8, as in TRAP2.NRF at 28H: -338H. */
     static const uint8_t ada[] = { 0xA4, 0xFF, 0xFF, 0xFC, 0xC8 };
     /* One byte FF is -1; one byte 7F is 127. */
-    static const uint8_t neg1[] = { (NRF_AJS << 3) | 1, 0xFF };
-    static const uint8_t pos[]  = { (NRF_AJS << 3) | 1, 0x7F };
+    static const uint8_t neg1[] = { NRF_CONTROL_BYTE(NRF_AJS, 1), 0xFF };
+    static const uint8_t pos[]  = { NRF_CONTROL_BYTE(NRF_AJS, 1), 0x7F };
     /* Seven bytes: the longest numeric field. */
-    static const uint8_t seven[] = { (NRF_LDI << 3) | 7, 0x80, 0, 0, 0, 0, 0, 1 };
+    static const uint8_t seven[] = { NRF_CONTROL_BYTE(NRF_LDI, 7), 0x80, 0, 0, 0, 0, 0, 1 };
     nrf_group g;
 
     CHECK(nrf_read_group(ada, sizeof ada, 0, &g) == 0);

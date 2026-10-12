@@ -464,30 +464,79 @@ static unsigned char *slurp(const char *dir, const char *name, const char *ext, 
     return buf;
 }
 
+/*
+ * THE :PROG FILE (the program file the ND-100 BRF-LINKER writes)
+ *
+ * Where it is documented: NDInsight SINTRAN/File-Formats/prog-fileformat.md (the layout)
+ * and PROG-FILE-FORMAT.md (the older digest, superseded by it for the layout);
+ * docs/ndinsight-format-review.md section 3 facts 1 and 2 and section 4 bugs 6 and 7 hold
+ * what was counted on 373 real :PROG files (tests/nd100-golden/NAME.PROG) and on 54 more.
+ *
+ * Layout, every 16-bit word HIGH byte first:
+ *
+ *     byte 0000H..000FH   the header words, eight of them (enum prog_header_word)
+ *     byte 0010H..01FFH   zero in all 373 of our files
+ *     byte 0200H          the image of bank 1: word address 0 up to the "bank 1 last" word
+ *     byte 20000H         bank 2 (when there is one), with NO second header
+ *     byte 40000H         the data-bank copy, exactly word 7 + 1 words long (when there is one)
+ *
+ * WHERE THE OLD DOCUMENT IS WRONG (doc bugs 6 and 7 of the review): prog-fileformat.md
+ * says the header has SEVEN words and that the data-bank-copy's last address is word 6 (byte
+ * 0CH). It is at byte 0EH, the eighth word: in 12 of 12 real files that have a data-bank
+ * copy the non-zero data at 40000H ends exactly at (word 7 + 1) * 2 bytes, and byte 0CH is
+ * 0 in all of them. Word 6 itself is not understood (0 in 53 of 54 files). The document
+ * also calls the rest of the region behind that data "zero sector padding": it is not zero
+ * in the 12 files (up to 2474 bytes of non-zero data follow): what those bytes are is not
+ * known. This test compares the header and the words up to the stated upper address only.
+ *
+ * Length: the file made by BRF-LINKER is 512 + 2 * (bank-1 last - first + 1) bytes rounded
+ * up to a multiple of 2048 in 373 of 373 files (review fact 2).
+ */
+enum prog_header_word {
+    PROG_WORD_START          = 0,  /* start address                                        */
+    PROG_WORD_RESTART        = 1,  /* restart address                                      */
+    PROG_WORD_BANK1_FIRST    = 2,  /* first address of bank 1                              */
+    PROG_WORD_BANK1_LAST     = 3,  /* last address of bank 1: the "upper address" below    */
+    PROG_WORD_BANK2_FIRST    = 4,  /* bank 2 first; 177777 when there is none, then word 5 is 0 */
+    PROG_WORD_BANK2_LAST     = 5,
+    PROG_WORD_UNKNOWN        = 6,  /* not understood; 0 in 53 of 54 files (doc bug 6)      */
+    PROG_WORD_DATA_COPY_LAST = 7   /* last word of the data-bank copy at 40000H; 0 if none */
+};
+enum prog_layout {
+    PROG_HEADER_BYTES   = 512,     /* 200H: the image starts here                          */
+    PROG_BANK2_AT       = 0x20000, /* byte offset of bank 2                                */
+    PROG_DATA_COPY_AT   = 0x40000, /* byte offset of the data-bank copy                    */
+    PROG_WORD_BYTES     = 2
+};
+
+/* The bytes of header word `w` (0 to 7) as one number, high byte first. */
+#define PROG_HEADER_WORD(file, w) \
+    ((((size_t)(file)[(w) * PROG_WORD_BYTES]) << 8) | (file)[(w) * PROG_WORD_BYTES + 1])
+
 /* 1 if the two program files have the same header and the same program words. */
 static int same_prog(const unsigned char *a, size_t na, const unsigned char *b, size_t nb,
                      char *why, size_t why_size)
 {
     size_t upper, end, i;
-    if (na < 512 || nb < 512) {
+    if (na < PROG_HEADER_BYTES || nb < PROG_HEADER_BYTES) {
         snprintf(why, why_size, "a program file shorter than its header");
         return 0;
     }
-    for (i = 0; i < 512; i++)
+    for (i = 0; i < PROG_HEADER_BYTES; i++)
         if (a[i] != b[i]) {
             snprintf(why, why_size, "header byte %lu: %02X, the real one %02X",
                      (unsigned long)i, a[i], b[i]);
             return 0;
         }
-    upper = ((size_t)a[6] << 8) | a[7];         /* header word 3: the last address used */
-    end = 512 + 2 * (upper + 1);
+    upper = PROG_HEADER_WORD(a, PROG_WORD_BANK1_LAST);   /* header word 3: the last address used */
+    end = PROG_HEADER_BYTES + PROG_WORD_BYTES * (upper + 1);
     if (end > na || end > nb) {
         snprintf(why, why_size, "a program file shorter than its upper address says");
         return 0;
     }
-    for (i = 512; i < end; i++)
+    for (i = PROG_HEADER_BYTES; i < end; i++)
         if (a[i] != b[i]) {
-            snprintf(why, why_size, "word %lo differs", (unsigned long)((i - 512) / 2));
+            snprintf(why, why_size, "word %lo differs", (unsigned long)((i - PROG_HEADER_BYTES) / PROG_WORD_BYTES));
             return 0;
         }
     return 1;

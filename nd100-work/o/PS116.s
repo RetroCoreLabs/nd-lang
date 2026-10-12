@@ -1,0 +1,167 @@
+# module PS116: ND-100 code for nd100-as, written by plancc
+	.text
+Lv0:			# STACK
+	.space 301
+Lv1:			# A
+	.space 1
+Lv2:			# B
+	.space 1
+Lv3:			# C
+	.space 1
+Lv4:			# D
+	.space 1
+	.space 8
+	.globl _MAIN
+	.stabs "_MAIN",0x2a,0,0,0
+_MAIN:
+	sax 0
+	jpl i Lp0
+	.word 0
+	.word Lv0
+	.word 301
+	.word 0
+	.word 0
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	lda i Lp1
+	aaa 1
+	sta i Lp2
+	copy sa dt
+	lda i Lp1
+	skp da lst st
+	jmp Ll1
+	saa 1
+	sta i Lp4
+Ll1:
+Ll0:
+	lda i Lp1
+	aaa 2
+	sta i Lp2
+	saa 1
+	jmp Lk0
+Lp0:	.word _5INIT
+Lp1:	.word Lv1
+Lp2:	.word Lv2
+Lp4:	.word Lv3
+Lk0:
+	ldx ,b -126
+	sta ,x 6
+	saa 1
+	swap cld sa dd
+	ldt Lp5
+	stf ,x 7
+	lda i Lp4
+	.word 0154760
+	std ,x 10
+	jpl i Lp6
+	jpl i Lp7
+	jpl i Lp8
+Lp5:	.word Lt0
+Lp6:	.word _5UTI4
+Lp7:	.word _5ERET
+Lp8:	.word _5QUIT
+Lt0:
+	.word 0x4934

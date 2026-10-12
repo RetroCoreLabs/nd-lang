@@ -1,0 +1,40 @@
+MODULE oe01
+% STANDARD calls with parameter forms the register memory did not write before (round
+% fourteen): a component through a pointer, a component of a record of the module, an array,
+% an element with an index that needs code, a value that is a sum with a call.
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : ia(0:9) := (10,20,30,40,50,60,70,80,90,100)
+TYPE rec = RECORD
+  INTEGER : f1
+  INTEGER : f2
+ENDRECORD
+rec : r1
+rec POINTER : rp
+INTEGER : g, h, k := 2
+ROUTINE STANDARD VOID,VOID (INTEGER, INTEGER WRITE) : st(p,q)
+  p + 1 =: q
+ENDROUTINE
+ROUTINE STANDARD VOID,INTEGER (INTEGER) : sf(p)
+  p * 2 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : dbl(v)
+  v * 3 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ADDR r1 =: rp
+7 =: r1.f2
+st(r1.f2, g)
+OUTPUT(1,'I8',g)
+st(rp.f2 + 1, g)
+OUTPUT(1,'I8',g)
+st(dbl(k) + 1, ia(k * 2))
+OUTPUT(1,'I8',ia(4))
+st(7, r1.f1)
+OUTPUT(1,'I8',r1.f1)
+st(7, rp.f1)
+OUTPUT(1,'I8',r1.f1)
+sf(dbl(k)) =: h
+OUTPUT(1,'I8',h)
+ENDROUTINE
+ENDMODULE

@@ -71,6 +71,7 @@
 
 #include "dom.h"
 #include "link.h"
+#include "linkinfo.h"
 #include "nrf.h"
 #include "covered.h"
 #include "packed.h"
@@ -892,45 +893,50 @@ static void compare_link_information(const char *name, const uint8_t *rf, const 
         return;
     /* `end`: one past the last byte the real linker can have written - the 274 bytes
      * moved for the last entry of the list, found by going down the list first. */
-    while (p + 4 < size) {
+    while (p + LIT_END_BYTES < size) {   /* the four zero bytes that end the list */
         last = p;
-        p += 18u + r[p + 4];
+        p += LIT_ENTRY_HEAD + r[p + LIT_OFF_SL];
     }
-    end = last + 274u;
+    end = last + LIT_MOVE_BYTES;
     p   = 0;
     while (p < end) {
-        uint32_t sl    = r[p + 4];
-        unsigned flags = r[p + 7];
+        uint32_t sl    = r[p + LIT_OFF_SL];
+        unsigned flags = r[p + LIT_OFF_FLAGS];
         char     area;
         uint32_t want = 0;
 
         /* (At p = size - 4 the four zero bytes that end the list lie on top of the link
          * of the first entry behind it; from there on the entries are the ones left
          * behind, and they are held like those of the list.) */
-        for (i = 0; i < 18u + sl && p + i < end; i++) {
-            if (i >= 8 && i < 12)
+        for (i = 0; i < LIT_ENTRY_HEAD + sl && p + i < end; i++) {
+            if (i >= LIT_OFF_VAL && i < LIT_OFF_SIZ)
                 continue;                   /* the value: below */
             if (r[p + i] != o[p + i])
                 unstated(name, "link information %lXH: %02X, the real linker wrote %02X "
                          "(byte %lu of the entry at %lXH)", (unsigned long)(p + i), o[p + i],
                          r[p + i], (unsigned long)i, (unsigned long)p);
         }
-        if (p + 12 <= end) {
-            area = (flags & 0x01u) ? ((flags & 0x02u) ? 'D' : 'P')
-                                   : ((flags & 0x04u) ? 'D' : 'P');
-            if (!address_through(pl, n, area, dbe32(r + p + 8), &want) ||
-                want != dbe32(o + p + 8))
+        if (p + LIT_OFF_SIZ <= end) {
+            /* The VAL of an entry is an address, and which area it lies in depends on the
+             * kind of entry (linkinfo.h, byte 07B): an UNDEFINED entry holds the place that
+             * refers, in the data area if DREF is set; a DEFINED entry holds the symbol's
+             * value, in the data area if DSYM is set. */
+            area = (flags & LIT_FLAG_UDEF) ? ((flags & LIT_FLAG_DREF) ? 'D' : 'P')
+                                   : ((flags & LIT_FLAG_DSYM) ? 'D' : 'P');
+            if (!address_through(pl, n, area, dbe32(r + p + LIT_OFF_VAL), &want) ||
+                want != dbe32(o + p + LIT_OFF_VAL))
                 unstated(name, "link information %lXH: the value %08lXH against the real "
-                         "%08lXH is not what the stated places give", (unsigned long)(p + 8),
-                         (unsigned long)dbe32(o + p + 8), (unsigned long)dbe32(r + p + 8));
+                         "%08lXH is not what the stated places give", (unsigned long)(p + LIT_OFF_VAL),
+                         (unsigned long)dbe32(o + p + LIT_OFF_VAL),
+                         (unsigned long)dbe32(r + p + LIT_OFF_VAL));
         } else {
             /* the value is cut off by the end of what was moved: byte for byte */
-            for (i = 8; i < 12 && p + i < end; i++)
+            for (i = LIT_OFF_VAL; i < LIT_OFF_SIZ && p + i < end; i++)
                 if (r[p + i] != o[p + i])
                     unstated(name, "link information %lXH: %02X, the real linker wrote %02X",
                              (unsigned long)(p + i), o[p + i], r[p + i]);
         }
-        p += 18u + sl;
+        p += LIT_ENTRY_HEAD + sl;
     }
     /* behind that the area is empty in both */
     for (i = end; i < DOM_PROGRAM_AT - DOM_LINK_AT; i++) {

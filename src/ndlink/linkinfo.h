@@ -39,7 +39,34 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* ---- One entry (LM 9255-9325; LI 2). Numbers are stored most significant byte first. ---- */
+/*
+ * ONE ENTRY, BYTE BY BYTE (LM 9255-9325; LI 2). Numbers are stored most significant byte
+ * first. The offsets are in hex; the manual's octal in brackets. The head is 18 bytes (22B),
+ * the name follows it; an entry in the file is LIT_ENTRY_HEAD + SL bytes long.
+ *
+ *     offset  size  field   meaning
+ *     00H (00B)  4  ELINK   address of the next entry of the chain, 0 at the end. In the
+ *                           file the address of the next entry IN THE FILE, in the address
+ *                           space of the linker (lit_build)
+ *     04H (04B)  1  SL      length of the name, 0 to 255
+ *     05H (05B)  1  B5      SAVE, OPER, NLE bits (see below)
+ *     06H (06B)  1  IDENT   language code of the module that made the entry (enum
+ *                           nrf_language)
+ *     07H (07B)  1  FLAGS   OMIT SELECT GLOB DMPF CLAB DSYM DREF UDEF (LIT_FLAG_*)
+ *     08H (10B)  4  VAL     value; for an undefined entry the address of the place that
+ *                           refers
+ *     0CH (14B)  4  SIZ     size of a common block; index in a start vector (0 here)
+ *     10H (20B)  2  RES     two bytes no routine read ever writes (they keep what the
+ *                           block held before)
+ *     12H (22B)  SL NAME    the name, any bytes, not a C string
+ *
+ * WHERE THE OLD DOCUMENT IS RIGHT. The old linker's :LINK entry (NDInsight SINTRAN/
+ * File-Formats/LINK-FILE-FORMAT.md) is this entry in a fixed 32-byte cell with the SAME
+ * flag bits (UDEF 01H, DSYM 04H, DMPF 10H; 1EH = common block, 11H = undefined): its
+ * section 4 is right for B01 too (docs/ndinsight-format-review.md section 3 fact 7, and
+ * docs/ndlink/link-information-format.md section 12). Decoded 4a of that document was
+ * re-run on 11 sample files: 10 of 10 conform. No document bug was found there.
+ */
 #define LIT_OFF_ELINK  0u  /* 00B: address of the next entry, 0 at the end of a chain       */
 #define LIT_OFF_SL     4u  /* 04B: length of the name                                       */
 #define LIT_OFF_B5     5u  /* 05B: NLE (3 bits), OPER (3 bits), SAVE, one bit not used      */
@@ -49,35 +76,75 @@
 #define LIT_OFF_SIZ    12u /* 14B: size of a common block; index in a start vector          */
 #define LIT_OFF_RES    16u /* 20B: two bytes no routine read here ever writes               */
 #define LIT_OFF_NAME   18u /* 22B: the name, SL bytes                                       */
-#define LIT_ENTRY_HEAD 18u
+#define LIT_ENTRY_HEAD 18u /* 22B: bytes in front of the name                               */
 
 /*
  * The byte at 05B. The manual's drawing (LM 9264-9267) puts NLE first. B01 numbers the bits
- * of the 32-bit word at 04B from the least significant end: SAVE is bit 17, the operation
- * field is bits 18 to 20, the numeric length bits 21 to 23 (B01 1F20A "W SETBI R.4,17";
- * B01 23B5E "W4 PUTBF R.4,18,3"; B01 18D07 "PUTBF R.4,21,3"). In the byte that is:
+ * of the 32-bit word at 04B (SL in the top byte, B5 in the next) from the least significant
+ * end: SAVE is bit 17, the operation field is bits 18 to 20, the numeric length bits 21 to
+ * 23 (B01 1F20A "W SETBI R.4,17"; B01 23B5E "W4 PUTBF R.4,18,3"; B01 18D07 "PUTBF R.4,21,3").
+ * The byte at 05B is bits 23..16 of that word, so a bit number of B01 minus 16 is the bit
+ * number in the byte:
+ *
+ *     B5 bit   7 6 5 | 4 3 2 | 1    | 0
+ *     B01 bit  23..21| 20..18| 17   | 16
+ *     field    NLE   | OPER  | SAVE | not used
  */
-#define LIT_B5_SAVE       0x02u /* "Save symbol in Link Info (close)" (LM 9308)            */
-#define LIT_B5_OPER_LOW   0x0Cu /* the two low bits of OPER: all a definition writes       */
-#define LIT_B5_OPER       0x1Cu /* OPER, three bits                                        */
-#define LIT_B5_OPER_SHIFT 2u
+enum lit_b5_bit {
+    LIT_B5_WORD_BIAS = 16,  /* B01 bit number minus this = bit number in the byte at 05B */
+    LIT_B5_SAVE_BIT  = 17 - LIT_B5_WORD_BIAS,  /* 1: SAVE                                */
+    LIT_B5_OPER_BIT  = 18 - LIT_B5_WORD_BIAS,  /* 2: lowest bit of OPER                  */
+    LIT_B5_OPER_BITS = 3,                      /* OPER is 3 bits wide                    */
+    LIT_B5_NLE_BIT   = 21 - LIT_B5_WORD_BIAS,  /* 5: lowest bit of NLE                   */
+    LIT_B5_NLE_BITS  = 3                       /* NLE is 3 bits wide                     */
+};
+#define LIT_B5_SAVE       (1u << LIT_B5_SAVE_BIT)  /* 02H "Save symbol in Link Info (close)" (LM 9308) */
+#define LIT_B5_OPER_LOW   (3u << LIT_B5_OPER_BIT)  /* 0CH the two low bits of OPER: all a definition writes */
+#define LIT_B5_OPER       (7u << LIT_B5_OPER_BIT)  /* 1CH OPER, three bits                   */
+#define LIT_B5_OPER_SHIFT LIT_B5_OPER_BIT
+#define LIT_B5_NLE        (7u << LIT_B5_NLE_BIT)   /* E0H the numeric length of the entry: ndlink never writes it */
 #define LIT_OPER_NORMAL   4u    /* "normal", the fifth of ENUMERATION(add, substract,
                                    multiply, divide, normal) (LM 9297)                     */
 
-/* The byte at 07B (LM 9284-9287, 9311-9318). Measured values: LI 3. */
-#define LIT_FLAG_UDEF 0x01u /* "Undefined reference"                                       */
-#define LIT_FLAG_DREF 0x02u /* "Data reference": the place that refers is in the data area */
-#define LIT_FLAG_DSYM 0x04u /* "Data symbol (versus program s.)"                           */
-#define LIT_FLAG_CLAB 0x08u /* a common block; ndlink makes none (BUGS.md N3)              */
-#define LIT_FLAG_DMPF 0x10u /* the mark of the routine that prints a list of entries: "this
-                               one is printed already" (B01 1ECD8; lit_list below)         */
+/*
+ * The byte at 07B (LM 9284-9287, 9311-9318), the drawing's order from bit 7 down:
+ * OMIT SELECT GLOB DMPF CLAB DSYM DREF UDEF. Measured values: LI 3.
+ * OMIT, SELECT and GLOB are named from the manual's drawing and are never set by ndlink;
+ * none of the measured values (00H to 17H) has them.
+ */
+enum lit_flag_bit {
+    LIT_FLAGBIT_UDEF   = 0,
+    LIT_FLAGBIT_DREF   = 1,
+    LIT_FLAGBIT_DSYM   = 2,
+    LIT_FLAGBIT_CLAB   = 3,
+    LIT_FLAGBIT_DMPF   = 4,
+    LIT_FLAGBIT_GLOB   = 5,
+    LIT_FLAGBIT_SELECT = 6,
+    LIT_FLAGBIT_OMIT   = 7
+};
+#define LIT_FLAG_UDEF (1u << LIT_FLAGBIT_UDEF) /* 01H "Undefined reference"                    */
+#define LIT_FLAG_DREF (1u << LIT_FLAGBIT_DREF) /* 02H "Data reference": the place that refers is in the data area */
+#define LIT_FLAG_DSYM (1u << LIT_FLAGBIT_DSYM) /* 04H "Data symbol (versus program s.)"        */
+#define LIT_FLAG_CLAB (1u << LIT_FLAGBIT_CLAB) /* 08H a common block; ndlink makes none (BUGS.md N3) */
+#define LIT_FLAG_DMPF (1u << LIT_FLAGBIT_DMPF) /* 10H the mark of the routine that prints a list
+                                                  of entries: "this one is printed already"
+                                                  (B01 1ECD8; lit_list below)                */
 /* The five low bits of 07B are what the list routine compares with the kind of entry it
  * was asked for (B01 1EBD7 "H2 := R.6, AND 1FH"; H at 06B is the bytes 06B and 07B). */
-#define LIT_FLAG_KIND 0x1Fu
+#define LIT_FLAG_KIND 0x1Fu     /* UDEF | DREF | DSYM | CLAB | DMPF */
+
+/* The first byte of a name that lives for one module only (B01 22D22 "BY COMP2 R2.0,1EH",
+ * see lit_end_module). The old linker's :LINK file uses 1EH for a common block entry
+ * (LINK-FILE-FORMAT.md); that is another table. */
+#define LIT_LOCAL_NAME_MARK 0x1Eu
 
 /* What B01 moves for every entry it writes: the head and a name of 256 bytes
  * (B01 08BAB "BY BMOVE IND(B.44),R2.0,274"). */
 #define LIT_MOVE_BYTES 274u
+
+/* The list in the file ends with an ELINK of 0: four zero bytes (lit_build). The size in the
+ * domain header counts them. */
+#define LIT_END_BYTES 4u
 
 /* B01 has 128 chains for the symbols of the domain: the exclusive-or of the bytes of the
  * name, modulo 128 (B01 1EF79). (Chains 128 to 383 are for the symbols of segments linked

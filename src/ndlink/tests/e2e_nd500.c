@@ -107,6 +107,7 @@ static const program programs[] = {
     P("be/BE26"), P("be/BE27"), P("be/BE28"),
     /* MONITOR_CALL: the library with #MON_P, and the names file beside the probe */
     { "be/BE29", "NDLINK_MON_LIB", 1 },
+    { "be/OE02", "NDLINK_MON_LIB", 1 },
     P("be/BE33"), P("be/BE35"),
     P("dcl/DCL01"), P("dcl/DCL02"), P("dcl/DCL04"), P("dcl/DCL07"), P("dcl/DCL10"), P("dcl/DCL13"), P("dcl/DCL15"),
     P("dcl/DCL17"), P("dcl/DCL18"), P("dcl/DCL19"), P("dcl/DCL30"), P("dcl/DCL38"), P("dcl/DCL44"), P("dcl/DCL67"),
@@ -251,8 +252,9 @@ static const program programs[] = {
      * manual gives and ours follows the manual (tests/bytes/OPEN, BUGS.md C12 and C15) */
     P("be/FR05"),
     /* round thirteen: "++" and "--" on a component of a RECORD PACKED (PKI01) and the four
-     * statements the old code still writes between its two fences (OC01 to OC04; their
-     * bytes are not the real ones, what they print is) */
+     * statements the old code wrote between its two fences (OC01 to OC04); round fourteen:
+     * NEW with a call, an operation or a constant in its bounds (OD01 to OD06) and the
+     * parameters of a STANDARD call (OE01; OE02, MONITOR_CALL, is above with BE29) */
     P("be/PKI01"), P("be/OC01"), P("be/OC02"), P("be/OC03"), P("be/OC04"),
     P("be/OD01"),
     P("be/OD02"),
@@ -260,6 +262,7 @@ static const program programs[] = {
     P("be/OD04"),
     P("be/OD05"),
     P("be/OD06"),
+    P("be/OE01"),
     { NULL, NULL, 0 }
 };
 

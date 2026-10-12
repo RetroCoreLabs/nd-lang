@@ -130,6 +130,8 @@ typedef struct {
     int           rec;          /* WH_ELEM, a place in the frame: it is a component of a
                                    record that is a local (store_note) */
     value        *val;          /* WH_VALUE: the part result that lives in the register */
+    const void   *lit;          /* WH_CONST: the enumeration literal that was loaded (ir.h,
+                                   ir_expr.literal), or NULL for a number */
 } what;
 
 /* A value while an expression is worked out - the "operand" of the real compiler's tree. */
@@ -142,6 +144,7 @@ struct value {
     int            reg;         /* V_REG: entry 4..7 */
     int            temp;        /* V_MEM: the frame temporary a part result was saved in, or -1 */
     const ir_expr *leaf;        /* V_MEM: the data-element (IRX_VAR, IRX_LOCAL), or NULL */
+    const void    *lit;         /* V_CONST: the enumeration literal it is (ir.h, literal) */
     const ir_expr *place;       /* V_MEM: storage that needs a register to be reached (an
                                    array element, a record component through R or a
                                    pointer, IND). Its operand text is made - and its
@@ -268,6 +271,7 @@ static void forget(struct regmem *rm, int i)
 {
     rm->ent[i].kind = WH_NONE;
     rm->ent[i].val = NULL;
+    rm->ent[i].lit = NULL;
     rm->stamp[i] = 0;
     rm->zext[i] = 4;
 }
@@ -607,6 +611,17 @@ static void val_const(value *v, long k)
     v->temp = -1;
 }
 
+/* The register that holds the enumeration literal `lit` as loaded in `size` bytes, or 0
+ * (src_text, load_value). */
+static int find_lit(struct regmem *rm, const void *lit, int size)
+{
+    int i;
+    for (i = E_W1; i <= E_W4; i++)
+        if (rm->ent[i].kind == WH_CONST && rm->ent[i].lit == lit && rm->ent[i].size == size)
+            return i;
+    return 0;
+}
+
 static void val_leaf(value *v, const ir_expr *e)
 {
     memset(v, 0, sizeof *v);
@@ -656,7 +671,22 @@ static void eval_src(emitter *em, const ir_expr *e, value *res);
 static const char *src_text(emitter *em, const value *v, char *buf, size_t cap)
 {
     int r;
-    if (v->kind == V_CONST)
+    if (v->kind == V_CONST && v->lit && (r = find_lit(rm_of(em), v->lit, v->size)) != 0)
+        /*
+         * AN ENUMERATION LITERAL THAT A REGISTER HOLDS IS THAT REGISTER
+         *
+         * Rule: a literal ("blue") that was loaded into a register and not overwritten is
+         *   used from the register at its next use as a source operand: "blue =: v.pe"
+         *   (W1 := 2B; W1 PUTBF ..) and then "IF c = blue" is W COMP2 c,W1. A number is
+         *   never found again (RM08); only a literal has an identity (a symbol).
+         * Evidence: probe tests/oracle/be PKU07 line 24 (real W COMP2 c,W1, program 44B).
+         *   Behind a store into a DATA-ELEMENT ("blue =: c1 =: c2", probe NW03) the literal
+         *   is loaded again: there is no register behind a W MOVE.
+         * Limit: the size of the register's load and of the use must be the same; whether a
+         *   literal loaded as a byte is found for a word use was not measured.
+         */
+        snprintf(buf, cap, "r%d", r - E_W1 + 1);
+    else if (v->kind == V_CONST)
         snprintf(buf, cap, "$%ld", v->k);
     else if (v->kind == V_REG)
         snprintf(buf, cap, "r%d", v->reg - E_W1 + 1);
@@ -852,6 +882,8 @@ loaded:
         rm->ent[dst].var = NULL;
         rm->ent[dst].val = NULL;
         rm->ent[dst].at = em->pos;
+        rm->ent[dst].lit = v->kind == V_CONST ? v->lit : NULL;
+        rm->ent[dst].size = v->size;
     }
     rm->zext[dst] = zext;
     rm->stamp[dst] = em->pos;
@@ -872,22 +904,6 @@ static void fence(emitter *em)
 }
 
 static void eval(emitter *em, const ir_expr *e, value *res);
-
-static void eval_old(emitter *em, const ir_expr *e, value *res)
-{
-    fence(em);
-    gen(em, e);
-    forget_everything(em);
-    if (res) {
-        take(em, res, E_W1, (int)e->size);
-        rm_of(em)->stamp[E_W1] = em->pos;
-        /* The old code leaves a narrow value in register 1 the way the real compiler's
-         * program has it, and a widening of it uses the whole register as it is (probe
-         * BE39: 300 / 0 on a (0:1000) operand prints -1 in the real program, so no mask
-         * may be put behind it). */
-        rm_of(em)->zext[E_W1] = (int)e->size;
-    }
-}
 
 /* ---- labels and jumps ------------------------------------------------------------------ */
 
@@ -2585,6 +2601,26 @@ static int val_copy(emitter *em, const ir_expr *e)
         block_note(em, dst, 12);
         return 1;
     }
+    if (src->kind == IRX_CONST && dst->kind == IRX_DESC && dst->var) {
+        /* "NIL =: ap": ONE BY BMOVE 0B,ap,14B, source the constant, both sides named, no
+         * register given out (probe BE20 line 52). Until round fourteen the old code wrote
+         * it between the two fences. */
+        sym_text(dst, dtext, sizeof dtext);
+        out(em, "        by bmove $%ld,%s,$12\n", (long)src->value, dtext);
+        block_note(em, dst, 12);
+        return 1;
+    }
+    if (src->kind == IRX_DESC && !src->var && dst->kind == IRX_DESC && dst->var) {
+        /* "NEW type (lo:hi) =: ap": BY BMOVE the three words built in the frame,ap,14B,
+         * both named, no register given out and none stamped (probes OC02, OD01 to OD06:
+         * the next read of the pointer takes the registers it would have taken without the
+         * statement). Until round fourteen the old code wrote it between the two fences. */
+        snprintf(stext, sizeof stext, "b.%ld", (long)src->value);
+        sym_text(dst, dtext, sizeof dtext);
+        out(em, "        by bmove %s,%s,$12\n", stext, dtext);
+        block_note(em, dst, 12);
+        return 1;
+    }
     if ((src->kind != IRX_VAR && src->kind != IRX_LOCAL && src->kind != IRX_ELEM &&
          src->kind != IRX_AT) ||
         (dst->kind != IRX_VAR && dst->kind != IRX_LOCAL && dst->kind != IRX_ELEM &&
@@ -2926,6 +2962,7 @@ static void eval(emitter *em, const ir_expr *e, value *res)
             return;
         }
         val_const(res, (long)e->value);
+        res->lit = e->literal;
         return;
     case IRX_COPY:
         if (val_copy(em, e))            /* a record into a record: BY BMOVE */
@@ -3448,7 +3485,19 @@ static void eval(emitter *em, const ir_expr *e, value *res)
     default:
         break;
     }
-    eval_old(em, e, res);
+    /*
+     * AN EXPRESSION THE REGISTER MEMORY DOES NOT WRITE STOPS THE COMPILE
+     *
+     * Until round fourteen the old expression code (gen, in emit.c) wrote it between two
+     * fences, in register 1 with every stamp lost. Not one probe of tests/oracle, no
+     * corpus program and no probe of the run lists reached that place any more, so it is
+     * a loud stop now: a program that needs it gets this message and no wrong bytes
+     * (BUGS.md C12, round fourteen). An address that addr_known does not name, and the
+     * NEW whose size has a call inside a value the register memory cannot work out, are
+     * the ones that would come here.
+     */
+    limit_hit("an expression the register memory does not write (the old expression code "
+              "was taken out in round fourteen, BUGS.md C12)");
 }
 
 /* ---- calls ----------------------------------------------------------------------------- */
@@ -4120,6 +4169,28 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
     }
 }
 
+/* A value for a parameter of a STANDARD routine that has calls of ordinary routines in it,
+ * written by the register memory: the calls are written like any call (val_call), and what
+ * is built round them is arithmetic. The words of a STANDARD call are words of this frame,
+ * so a call in a later parameter does not overwrite an earlier one (probe OE01). */
+static int std_value_calls_ok(const ir_expr *x)
+{
+    if (!x)
+        return 0;
+    switch (x->kind) {
+    case IRX_CALL:
+        return !x->callee->standard && call_is_plain(x);
+    case IRX_ADD: case IRX_SUB: case IRX_MUL: case IRX_AND: case IRX_OR: case IRX_XOR:
+        return (std_value_calls_ok(x->a) || plain_expr(x->a)) &&
+               (std_value_calls_ok(x->b) || plain_expr(x->b)) &&
+               (std_value_calls_ok(x->a) || std_value_calls_ok(x->b));
+    case IRX_NEG: case IRX_ABS: case IRX_INV: case IRX_WIDEN: case IRX_NARROW:
+        return std_value_calls_ok(x->a);
+    default:
+        return 0;
+    }
+}
+
 /* Can val_std_call write this call? A STANDARD routine called by name, with parameters
  * that are data-elements, constants, an element whose address is known, or a plain
  * value (CP 3.5; the old gen_call keeps every other form). */
@@ -4167,6 +4238,8 @@ static int std_arg_plain(const ir_arg *a)
     }
     if (x->kind == IRX_CALL && std_call_plain(x) && x->size == a->size)
         return 1;               /* sf(sf(3)): the inner value waits in a word (BE24 line 43) */
+    if (std_value_calls_ok(x) && x->size == a->size)
+        return 1;               /* sf(dbl(k)), st(dbl(k) + 1, ..): calls of ordinary routines inside (OE01) */
     return plain_expr(x);
 }
 
@@ -4201,7 +4274,7 @@ static int std_call_plain(const ir_expr *e)
  */
 /* One parameter of a STANDARD routine or of MONITOR_CALL, passed as an address in the
  * CALL instruction: gives the operand text. */
-static void std_arg(emitter *em, const ir_arg *a, char *src, size_t cap)
+static void std_arg(emitter *em, const ir_arg *a, char *src, size_t cap, value *defer)
 {
     char dst[96], rn[16];
     int t, r;
@@ -4310,6 +4383,28 @@ static void std_arg(emitter *em, const ir_arg *a, char *src, size_t cap)
             out(em, "        w%d =: b.%d\n", r - E_W1 + 1, t);
             consume(em, &v);
             snprintf(src, cap, "ind(b.%d)", t);
+        } else if (defer) {
+            /*
+             * A VALUE THAT IS WORKED OUT STAYS IN ITS REGISTER UNTIL THE CALL
+             *
+             * Rule: the value of a parameter that needs code is not stored into its word at
+             *   once; it stays a part result in its register while the next parameters are
+             *   put together, and the call saves it (W1 =: B.30B) when it writes the CALL -
+             *   so the word of a parameter behind it that was made at once (the address of
+             *   an element: W3 LADDR ..; W3 =: B.24B) comes FIRST in the frame.
+             * Why / evidence: PLANC-500 G, probe tests/oracle/be OE01 line 31,
+             *   "st(dbl(k) + 1, ia(k * 2))": the address of ia(k * 2) goes to B.24B, the
+             *   sum is saved at the CALL in B.30B.
+             * Limit: the register may be taken by a later parameter's code first: then it
+             *   is saved at that moment, as any part result is (giveout).
+             */
+            eval(em, x, defer);
+            r = load_value(em, defer, 0);
+            if (defer->size > (int)a->size && a->size < 4) {
+                make_clean(em, r, (int)a->size);
+                defer->size = (int)a->size;
+            }
+            src[0] = 0;                 /* the operand text is made behind the CALL's saves */
         } else {
             eval(em, x, &v);
             r = load_value(em, &v, 0);
@@ -4326,15 +4421,22 @@ static void std_arg(emitter *em, const ir_arg *a, char *src, size_t cap)
 static void val_std_call(emitter *em, const ir_expr *e, value *res)
 {
     const ir_routine *callee = e->callee;
-    char ops[64 * 40], src[96];
+    char ops[64 * 40], src[96], arg[64][96];
+    value dv[64];
+    int wait[64];
     size_t used = 0;
     int i;
     ops[0] = 0;
     for (i = 0; i < e->nargs; i++) {
-        std_arg(em, &e->args[i], src, sizeof src);
-        used += (size_t)snprintf(ops + used, sizeof ops - used, ",%s", src);
+        std_arg(em, &e->args[i], arg[i], sizeof arg[i], &dv[i]);
+        wait[i] = arg[i][0] == 0;       /* a value that waits in its register (std_arg) */
     }
-    call_clobber(em);
+    call_clobber(em);                   /* ... is saved here, into the next free word */
+    for (i = 0; i < e->nargs; i++) {
+        if (wait[i])
+            snprintf(arg[i], sizeof arg[i], "%s", dv[i].text);
+        used += (size_t)snprintf(ops + used, sizeof ops - used, ",%s", arg[i]);
+    }
     out(em, "        call %s,$%d%s\n", routine_name(em, callee, src, sizeof src), e->nargs, ops);
     call_done(em);
     /* the words of the parameters stay taken to the end of the statement (the next
@@ -4412,7 +4514,7 @@ static void val_mon_call(emitter *em, const ir_expr *e)
                                      ",ind(b.%d),ind(b.%d),ind(b.%d)", t, t + 4, t + 8);
             count += 3;
         } else {
-            std_arg(em, a, src, sizeof src);
+            std_arg(em, a, src, sizeof src, NULL);
             used += (size_t)snprintf(ops + used, sizeof ops - used, ",%s", src);
             count++;
         }
@@ -5587,6 +5689,28 @@ static int val_statement(emitter *em, const ir_stmt *s)
             out(em, "        call 0xf8000000,$0\n");
         else
             leave(em, "ret");
+        return 1;
+    case IRS_SUB_CALL:
+        /*
+         * THE CALL OF A LOCAL SUBROUTINE DOES NOT STAMP W1
+         *
+         * Rule: the registers are saved (a part result goes into the frame) and forgotten,
+         *   R and the two entries 0 and 1 too, and W1 gets NO stamp - unlike the CALL of
+         *   a routine (call_clobber). The next value goes to W1.
+         * Why / evidence: tests/oracle/be HST02 line 18, "FOR n IN -1,-30,..": behind each
+         *   CALL of the body of the loop the constant is loaded into BY1 (BY1 := 200B);
+         *   with the stamp of a routine call it went to BY2.
+         * Limit: only the call of the body of a FOR over a list and of a handler (the
+         *   statements IRS_SUB_CALL makes); until round fourteen this was the old code
+         *   between two fences, which did the same.
+         */
+        {
+            int i;
+            for (i = E_W1; i <= E_W4; i++)
+                savrg(em, i);
+        }
+        out(em, "        call L%d,$0\n", em->label_base + s->label);     /* CP 6.5 */
+        call_done(em);
         return 1;
     case IRS_FATAL:
         /* CALL handler,0B or CALL #FATA,0B (CP 6.6, 6.7 line 26), with what every call

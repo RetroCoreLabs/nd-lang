@@ -11,9 +11,15 @@
 
 /* The table of RL 1330-1410: for each control number whether a symbol follows and how many
  * words. -1 words: a count word and then that many words. shape 0: not a control number. */
-typedef struct { const char *name; signed char known, symbol, words; } shape;
+typedef struct {
+    const char *name;   /* the short name the linker's LIST-BRF-CODE prints                  */
+    signed char known;  /* 1: the control number exists and is read here; 0: refused          */
+    signed char symbol; /* 1: a symbol (2 or 3 words, brf_pack_name) follows the control byte  */
+    signed char words;  /* 16-bit words after the symbol; -1: first word is a count n, then
+                           n more words                                                       */
+} shape;
 
-static const shape shapes[055] = {
+static const shape shapes[BRF_CONTROL_COUNT] = {
     /* 00 */ {"FEED", 1, 0, 0},  {"LF",   1, 0, 1},  {"LR",   1, 0, 1},  {"LC",   1, 0, 1},
     /* 04 */ {"AFF",  1, 0, 2},  {"ARF",  1, 0, 2},  {"AFR",  1, 0, 2},  {"ARR",  1, 0, 2},
     /* 10 */ {"SFL",  1, 0, 1},  {"AFL",  1, 0, 1},  {"SRL",  1, 0, 1},  {"?",    0, 0, 0},
@@ -50,8 +56,9 @@ const char *brf_group_name(int control)
 
 int brf_pack_name(const char *name, int longf, uint8_t *out)
 {
-    size_t   n = strlen(name), bytes = longf ? 6 : 4, i;
-    size_t   max = longf ? BRF_NAME_MAX : 5;    /* 32 bits hold 5 characters and 2 spare bits */
+    size_t   n = strlen(name), i;
+    size_t   bytes = longf ? BRF_LONG_NAME_BYTES : BRF_SHORT_NAME_BYTES;
+    size_t   max = longf ? BRF_NAME_MAX : BRF_SHORT_NAME_MAX; /* 32 bits hold 5 characters and 2 spare bits */
     uint64_t bits = 0;
 
     if (n == 0 || n > max)
@@ -59,9 +66,9 @@ int brf_pack_name(const char *name, int longf, uint8_t *out)
     for (i = 0; i < n; i++) {
         unsigned c = (unsigned char)name[i];
         /* 41B..137B without '@' (which would be the code 0, the filler) */
-        if (c <= 0x20 || c > 0x5f || c == 0x40)
+        if (c <= 0x20 || c > 0x5f || c == 0x40)   /* not blank, not above 137B, not @ */
             return -1;
-        bits = (bits << 6) | (c & 077u);
+        bits = (bits << BRF_CHAR_BITS) | ((unsigned)c & BRF_CHAR_MASK);
     }
     for (i = 0; i < bytes; i++)
         out[i] = (uint8_t)(bits >> (8 * (bytes - 1 - i)));
@@ -70,16 +77,17 @@ int brf_pack_name(const char *name, int longf, uint8_t *out)
 
 void brf_unpack_name(const uint8_t *in, int longf, char *name)
 {
-    size_t   bytes = longf ? 6 : 4, chars = longf ? 8 : 5, i, n = 0;
+    size_t   bytes = longf ? BRF_LONG_NAME_BYTES : BRF_SHORT_NAME_BYTES;
+    size_t   chars = longf ? BRF_LONG_NAME_CHARS : BRF_SHORT_NAME_CHARS, i, n = 0;
     uint64_t bits = 0;
 
     for (i = 0; i < bytes; i++)
         bits = (bits << 8) | in[i];
     for (i = 0; i < chars; i++) {
-        unsigned c = (unsigned)(bits >> (6 * (chars - 1 - i))) & 077u;
-        if (c == 0)
+        unsigned c = (unsigned)(bits >> (BRF_CHAR_BITS * (chars - 1 - i))) & BRF_CHAR_MASK;
+        if (c == BRF_CHAR_FILLER)
             continue;                       /* the filler in front of the name */
-        name[n++] = (char)(c < 040 ? c + 0100 : c);
+        name[n++] = (char)(c < BRF_CHAR_LOWEST_ASCII ? c + BRF_CHAR_ASCII_OFFSET : c);
     }
     name[n] = 0;
 }
@@ -142,8 +150,8 @@ void brf_group(brf_writer *w, int control, const uint16_t *words, size_t nwords)
 
 void brf_group_symbol(brf_writer *w, int control, const char *name)
 {
-    uint8_t b[6];
-    size_t  i, n = w->longf ? 6 : 4;
+    uint8_t b[BRF_LONG_NAME_BYTES];
+    size_t  i, n = w->longf ? BRF_LONG_NAME_BYTES : BRF_SHORT_NAME_BYTES;
 
     if (brf_pack_name(name, w->longf, b) != 0) {
         w->failed = 1;
@@ -160,7 +168,7 @@ void brf_load_words(brf_writer *w, const uint16_t *words, size_t nwords)
     size_t i;
     if (nwords == 0)
         return;
-    if (nwords > 0xffffu) {         /* the count is one word */
+    if (nwords > BRF_LNF_MAX_WORDS) {         /* the count is one word */
         w->failed = 1;
         return;
     }
@@ -177,7 +185,12 @@ void brf_end_unit(brf_writer *w)
     /* "Added together, complemented" (RL 1307). In every real unit looked at - all 117 of
      * PLANC-1BANK-F00 and the objects of the probes - the sum of everything from BEG to
      * END plus the checksum word is 0 in sixteen bits (BD 3): the complement is the two's
-     * complement. */
+     * complement. (Counted again over 1313 of 1313 real units, 2026-10-12.)
+     *
+     * Our output must equal the real compiler's bytes here: every real unit has this
+     * word. The NDInsight document BRF-FILE-FORMAT.md section 5 says "one's complement,
+     * sum + checksum = 177777" - WRONG (doc bug 1 of docs/ndinsight-format-review.md). Do
+     * not "fix" this line to ~sum. */
     check = (uint16_t)(0u - w->sum);
     put(w, check >> 8);
     put(w, check & 0xffu);
@@ -207,6 +220,23 @@ static int take_word(brf_reader *r, uint16_t *v)
     return 1;
 }
 
+/*
+ * THE ORDER OF THE STEPS
+ *
+ * Rule: skip FEED bytes; read the control byte; look its shape up (an unknown control
+ *   number stops the reader); at BEG reset the unit (4-byte symbols, sum 0, load address
+ *   0); add the control byte to the sum; read the symbol, if any, as 2 or 3 words that
+ *   count in the sum; for END read the checksum word WITHOUT adding it to the sum and
+ *   compare; for LNF and STAMP read the count word first, then that many words; at the
+ *   end move the load address as the group does.
+ * Why this order: the checksum is over the bytes of the file in the order they lie, so
+ *   the sum has to be taken as each part is read, and the END word must be left out of it.
+ * Where: RL 1307 (what counts and how), RL 1330-1348 (how far each group moves the load
+ *   address); the rest of the format is in the head of brf.h.
+ * Limit: a unit's symbols are 6 bytes only after LONGF; a LONGF that comes later in the
+ *   unit than a symbol would not be seen. 110 of the 117 units of PLANC-1BANK-F00 have a
+ *   LONGF (brf-decoded.md section 5); in HELLO.BRF it is the group right after BEG.
+ */
 int brf_next(brf_reader *r, brf_record *rec)
 {
     int      control, has_symbol, nwords;
@@ -234,7 +264,7 @@ int brf_next(brf_reader *r, brf_record *rec)
     rec->load_address = r->clc;
 
     if (has_symbol) {
-        size_t n = r->longf ? 6 : 4;
+        size_t n = r->longf ? BRF_LONG_NAME_BYTES : BRF_SHORT_NAME_BYTES;
         if (r->len - r->pos < n)
             return -1;
         brf_unpack_name(r->data + r->pos, r->longf, rec->name);
@@ -266,7 +296,7 @@ int brf_next(brf_reader *r, brf_record *rec)
 
     /* how far the group moves the load address (RL 1330-1348) */
     switch (control) {
-    case BRF_LF: case BRF_LR: case BRF_LC: case BRF_REF: case 052: case 053:
+    case BRF_LF: case BRF_LR: case BRF_LC: case BRF_REF: case BRF_LRP: case BRF_LRD:
         r->clc = (uint16_t)(r->clc + 1);
         break;
     case BRF_LNF:
@@ -394,7 +424,7 @@ int brf_load_image(const uint8_t *data, size_t len, brf_image *img, char *why, s
                      "the image loader", (unsigned long)rec.at);
             return -1;
         }
-        if (at + n > 0x10000u || image_room(img, at + n) == NULL) {
+        if (at + n > BRF_IMAGE_MAX_WORDS || image_room(img, at + n) == NULL) {
             snprintf(why, why_size, "the unit is longer than 64K words, or out of memory");
             return -1;
         }

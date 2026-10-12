@@ -23,7 +23,7 @@ int main(int argc, char **argv)
     size_t      len, i;
     brf_reader  r;
     brf_record  rec;
-    int         rc, units = 0, count[055], c;
+    int         rc, units = 0, count[BRF_CONTROL_COUNT], c;
     /* The text of the unit being read. It GROWS: the chat server is one unit with more than
      * 64 KB of text, and a fixed buffer made the dump stop printing in the middle of it
      * (BUGS.md D36: nothing behind listing address 17170). */
@@ -118,7 +118,7 @@ int main(int argc, char **argv)
         return 1;
     }
     printf("%lu bytes, %d units; groups:", (unsigned long)len, units);
-    for (c = 0; c < 055; c++)
+    for (c = 0; c < BRF_CONTROL_COUNT; c++)
         if (count[c])
             printf(" %s(%o) x %d", brf_group_name(c), c, count[c]);
     printf("\n");

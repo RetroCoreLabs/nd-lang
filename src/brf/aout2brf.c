@@ -51,28 +51,28 @@ uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, si
         return NULL;                                \
     } while (0)
 
-    if (len < 16 || rd16(obj) != AOUT16_MAGIC)
+    if (len < AOUT16_HEADER_BYTES || rd16(obj + AOUT16_HDR_MAGIC) != AOUT16_MAGIC)
         FAIL("not an nd100-as object file (the first word is not 407B)");
-    ntext = rd16(obj + 2);
-    ndata = rd16(obj + 4);
-    nbss = rd16(obj + 6);
-    nsymwords = rd16(obj + 8);
-    nzp = rd16(obj + 12);
+    ntext = rd16(obj + AOUT16_HDR_TEXT);
+    ndata = rd16(obj + AOUT16_HDR_DATA);
+    nbss = rd16(obj + AOUT16_HDR_BSS);
+    nsymwords = rd16(obj + AOUT16_HDR_SYMS);
+    nzp = rd16(obj + AOUT16_HDR_ZEROPAGE);
     if (ndata != 0 || nbss != 0)
         FAIL("the object has a data or bss segment (%u and %u words): only the text segment "
              "is turned into BRF. A one-bank PLANC-100 unit is one area with data and code "
              "in it, so the compiler writes everything into the text segment", ndata, nbss);
     if (nzp != 0)
         FAIL("the object has a zero page (%u words)", nzp);
-    text_at = 16;
-    rel_at = text_at + 2u * (size_t)ntext;
-    sym_at = rel_at + 2u * (size_t)ntext;
-    nsyms = nsymwords / 4u;                      /* 8 bytes = 4 words each */
-    str_at = sym_at + 8u * (size_t)nsyms;
-    if (str_at + 4 > len)
+    text_at = AOUT16_HEADER_BYTES;
+    rel_at = text_at + (size_t)AOUT16_WORD_BYTES * ntext;
+    sym_at = rel_at + (size_t)AOUT16_WORD_BYTES * ntext;
+    nsyms = nsymwords / AOUT16_SYMBOL_WORDS;     /* 8 bytes = 4 words each */
+    str_at = sym_at + (size_t)AOUT16_SYMBOL_BYTES * nsyms;
+    if (str_at + AOUT16_STRING_FIRST_NAME > len)
         FAIL("the object file is shorter than its header says");
     str_len = (size_t)rd32(obj + str_at);
-    if (str_len < 4 || str_at + str_len > len || obj[str_at + str_len - 1] != 0)
+    if (str_len < AOUT16_STRING_FIRST_NAME || str_at + str_len > len || obj[str_at + str_len - 1] != 0)
         FAIL("the string table of the object file is damaged");
 
     syms = (sym *)calloc(nsyms ? nsyms : 1u, sizeof *syms);
@@ -80,20 +80,20 @@ uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, si
     if (syms == NULL || run == NULL)
         FAIL("out of memory");
     for (i = 0; i < nsyms; i++) {
-        const uint8_t *e = obj + sym_at + 8u * (size_t)i;
-        unsigned long  strx = rd32(e);
-        if (strx < 4 || strx >= str_len)
+        const uint8_t *e = obj + sym_at + (size_t)AOUT16_SYMBOL_BYTES * i;
+        unsigned long  strx = rd32(e + AOUT16_SYM_STRX);
+        if (strx < AOUT16_STRING_FIRST_NAME || strx >= str_len)
             FAIL("symbol %u of the object file has no name", i);
         syms[i].name = (const char *)obj + str_at + strx;
-        syms[i].type = rd16(e + 4);
-        syms[i].value = rd16(e + 6);
+        syms[i].type = rd16(e + AOUT16_SYM_TYPE);
+        syms[i].value = rd16(e + AOUT16_SYM_VALUE);
         if (syms[i].type == AOUT16_N_MAIN) {
             if (main_name != NULL)
                 FAIL("two stabs name a main routine: %s and %s", main_name, syms[i].name);
             main_name = syms[i].name;
         } else if (syms[i].type == AOUT16_N_ENTRY) {
             nmoved++;               /* looked up by name where the entry is written */
-        } else if ((syms[i].type & ~AOUT16_N_EXT) > 4u)
+        } else if ((syms[i].type & ~AOUT16_N_EXT) > AOUT16_N_BSS)
             FAIL("symbol %s has the type %XH, which is not handled", syms[i].name,
                  syms[i].type);
         else if ((syms[i].type & AOUT16_N_EXT) && (syms[i].type & ~AOUT16_N_EXT) != 0 &&
@@ -162,8 +162,8 @@ uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, si
         if (i == ntext)
             break;
 
-        word = rd16(obj + text_at + 2u * (size_t)i);
-        rel = rd16(obj + rel_at + 2u * (size_t)i);
+        word = rd16(obj + text_at + (size_t)AOUT16_WORD_BYTES * i);
+        rel = rd16(obj + rel_at + (size_t)AOUT16_WORD_BYTES * i);
         kind = rel & AOUT16_REL_MASK;
         if (rel == 0 || (rel & AOUT16_REL_8)) {
             /* An instruction whose displacement is the distance to a label in the text
@@ -181,7 +181,7 @@ uint8_t *aout2brf(const uint8_t *obj, size_t len, size_t *out_len, char *why, si
             uint16_t v = (uint16_t)(word + 1u);     /* see aout2brf.h: the linker takes 1 off */
             brf_group(&w, BRF_LR, &v, 1);
         } else if (kind == AOUT16_REL_UNDEXT) {
-            unsigned    n = rel >> 4;
+            unsigned    n = rel >> AOUT16_REL_SYMBOL_SHIFT;
             const char *bn;
             if (n >= nsyms)
                 FAIL("text word %oB refers to symbol %u, which the object does not have", i, n);

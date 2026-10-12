@@ -2165,3 +2165,112 @@ What was built, and where the real listing says so:
   through a pointer that needs code (`OC03`) and a part of an array with a call in a bound (`OC04`). Each is a line of
   `tests/bytes/OPEN` with its cause. The fence is not removed: these four statements need it.
 - `ndlink` fed the REAL object of `OC02` does not give the real domain (1113 bytes differ): `BUGS.md` N20.
+
+## 20. Round fourteen: the four old-code pieces, NEW with bounds that need code, STANDARD parameters, two packed reads, the fence
+
+2026-10-12. Became the real object, each with its packed real domain: `be/OC01`, `OC02`, `OC03`, `OC04`, `PKR06`, `PKU07`
+and the new probes `be/OD01` to `OD06` and `be/OE01`. `be/OE02` is the one new open probe (below). After the round: 232
+of 253 probes match, 21 are open (20 written differences held to places, `OE02`); `domains_nd500` 241; `e2e_nd500` 221;
+`ndlink_oracle` 75 of 75 links (N20 is closed, 20.7).
+
+### 20.1 NEW of an array: bounds are worked out first, then moved (`OC02`, `OD01` to `OD06`)
+
+Measured with six probes on PLANC-500 G; the listing is the evidence, not a reading of the compiler's routines.
+
+1. A bound that is no constant and no data-element is worked out FIRST, lowest before highest, and a result that is in a
+   register is stored into a new pool word (`W1 =: B.40B`). Nothing has gone into the descriptor yet. A result that waited
+   over a second call was saved by that call (`OD01`: lowest in B.40B at the second CALL, highest in B.44B behind it).
+2. Then the lowest and the highest are moved into the descriptor words, each with `W MOVE source,word` - a constant too,
+   also 0 and 1 (`OD04`: `W MOVE 0B,B.30B`; `OD05`: `W MOVE 1B`). Ours had written SET1 and STZ there.
+3. The three words of the descriptor are a POOL temporary (12 bytes): the second NEW of a routine takes the same words
+   again (`OD05`: both NEW statements use B.24B to B.34B). Ours kept them for good, so the frame was 12 bytes bigger for
+   every NEW after the first.
+4. The result of the NEW call goes into the next pool word (`W1 =: B.50B` in `OD01`, behind the saved bounds) and
+   `BY BMOVE B.24B,ap,14B` ends the statement, with no register given out.
+
+Built: `ir_expr.new_range` marks the two stores of the bounds (1, 2) in `lower_desc_store` and the pool is kept across the
+statements of one source statement (`keep_next`); `val_new_range` (`regs.inc`) writes both at the first; `IRH_NEW_DESC` is
+a pool word now (`hidden_take`); `val_copy` writes the copy of the descriptor and `NIL =: ap` (until now the old code).
+Not measured: a bound that is an operation AND a call at once on both sides; an array of records (`NEW rec ARRAY`).
+
+### 20.2 A call through a pointer that is an element (`OC03`)
+
+After the parameters are stored, the index of the element is worked out (`W3 := k; W3 - 1B`), the CALL saves the registers
+(`W3 =: B.24B`), the index is loaded again into the register GIREG gives (`W2 := B.24B`) and the call is
+`CALLG table(W2),0B`. A plain index (`k`) is only loaded (`W2 := k; CALLG table(W2),0B`). The registers loaded AFTER the
+save hold nothing behind the call, but their stamps stay (the next value of `OC03` line 19 goes to W4, not W2). Built in
+`val_call` (`place_inner`, `asm_place`, `ptr_elem_is_plain`).
+
+### 20.3 A part of an array with a call in a bound (`OC04`)
+
+The bounds are worked out first (a call writes W1; the second call saves the first result into the first free word,
+`W1 =: B.24B`), the descriptor words come AFTER them (B.30B to B.40B), then `W MOVE r1,B.40B` (highest), `W MOVE
+B.24B,B.34B` (lowest), the address, `BY BMOVE`. Before, ours took the descriptor first. Built in `array_param`; a call in a
+bound is taken only where no parameter is stored yet (`sub_bound_ok`) - behind a stored parameter FREES would have to move
+up and that is not measured for a bound.
+
+### 20.4 STANDARD and MONITOR_CALL parameters (`OC01`, `OE01`, `OE02`)
+
+1. A component through a pointer that is a data-element (`st(rp.f2, g)`): `R := rp; W2 LADDR R.4B; W2 =: B.24B` - the
+   register GIREG gives (W2 behind a call). The old code gave W1.
+2. A value that is worked out STAYS IN ITS REGISTER until the CALL, which saves it into the next free word (`OE01`
+   `st(dbl(k) + 1, ia(k * 2))`: the address of the element is in B.24B, the sum is saved at the CALL into B.30B). Built in
+   `val_std_call` (the text of that operand is made behind `call_clobber`); the MONITOR_CALL still stores at once, and no
+   probe tells them apart yet.
+3. A value that has calls of ordinary routines inside, or is a sum with one (`sf(dbl(k))`, `st(dbl(k) + 1, ..)`), is written
+   by the register memory (`std_value_calls_ok`).
+4. NOT BUILT: a MONITOR_CALL parameter that is a value with a call (`OE02` line 20, `MONITOR_CALL(267B, dev, dbl(n))`).
+   The real compiler writes `W ADD2 B.10B,34B` in front of the inner call and `W ADD2 B.10B,-34B` behind it (the number of
+   the monitor call already stands in B.30B), then the CALL of `#MON_P`. The offset is the end of the pool words taken so
+   far; it is a frame word that only `frame_rewrite` places, and a number in an instruction is not rewritten. The probe is
+   open (`tests/bytes/OPEN`).
+5. MEASURED FACT: `sa(ia)` with a STANDARD routine that takes an INTEGER ARRAY makes the real PROGRAM trap (`[MMU] TRAP:
+   No data capability`); the listing shows nothing wrong. No array parameter of a STANDARD routine is in any probe.
+
+### 20.5 Two packed reads (`PKR06`, `PKU07`)
+
+- `PKR06`: the read of a SIGNED component of some bits of an element of an array of records (`p(arr(3).ps)`) loads the index
+  for `BY RLADDR` first and gives the register of the read out behind it (`W3 := 11B; BY RLADDR arr(W3); W4 GETBF`); an
+  UNSIGNED one (`arr(1).py`) has the register first and the index in the next (`W2 GETBF` behind `W3 := 3B`). Why they
+  differ was not read. Built in `packed_operand` and `load_value` (`packed_place_base_first`, `packed_load_first`). Two
+  earlier attempts took the order for all components and the first difference moved from line 101 to line 102.
+- `PKU07`: an enumeration literal that was loaded into a register (`blue =: v.pe` is `W1 := 2B; W1 PUTBF ..`) is that register at
+  its next use as a source operand: `IF c = blue` is `W COMP2 c,W1`. A NUMBER is never found again. The front end says which
+  literal a constant is (`ir_expr.literal`, set in `lower_expr` for `SY_ENUMLIT`), the register memory keeps it in
+  the entry (`what.lit`, `value.lit`, `find_lit`, `src_text`). Not measured: a literal loaded as a byte and used as a word.
+
+### 20.6 The fence (what is gone, what stays)
+
+Counted by a print in `gen_statement_1` and `eval_old` over all 253 probes and the 13 corpus programs (the print is taken
+out again): the old EXPRESSION code (`eval_old`, called from the default of `eval`) was never reached, and is deleted; an
+expression that `eval` does not write now stops the compile with `an expression the register memory does not write`
+(no probe, corpus program or run-list probe reaches it). The old STATEMENT code is still reached for: the entry of a local
+subroutine that is a handler or the body of a FOR over a list (71), its return (20) and end (20), `OUTPUT` of a BYTES of the
+frame (8), one STANDARD call with a WRITE element that needs code. Written by `val_statement` now: the call of a local
+subroutine (129 uses), the descriptor copy of a NEW, `NIL =: ap`. The call of a local subroutine does NOT stamp W1 (probe
+`HST02`; a routine call does): the registers are saved and forgotten, R and the entries 0 and 1 too. The statements that stay
+are real mechanisms whose rule has not been read in the real compiler (what a handler entry does to its tables), so they
+are listed by name in `BUGS.md` C12 and are not renamed.
+
+### 20.7 N20 (ndlink) - the test line was wrong
+
+The real domain of `OC02` was made with the Monitor Call Package in front of PLANC-LIB (the job of the harness root loads
+both), and that library holds its own `#DEMAND` (23 bytes in the domain against 19 in PLANC-LIB-F00). `ndlink -l
+MON-CALL-LIB-A00 -l PLANC-LIB` gives the real file with 0 differing bytes. The order list knows `mon+planc` now. See `BUGS.md`
+N20 for how it was read (the program segment from the end of the object, in order).
+
+### 20.8 C16 (nd500-as, not changed)
+
+`optable.c` of pcc-nd500: `min_size()` says a constant above 0x7f needs a halfword data part; `max_size()` gives a constant
+operand of an instruction with an implicit data type that type's size as the ceiling; `min_sz > sz_ceiling` is `NOT_OK`.
+The suffix of the operand is not consulted. Nothing the compiler writes in the text can pass it. `BUGS.md` C16 has the
+place and what to change.
+
+### 20.9 What was asked and not done in round fourteen
+
+- `:=:` on a component of some bits (`PKU02`, measured: the real code writes the new value and does not exchange), `++` and
+  `--` on a component of some bits (`PKU01`), a component as WRITE parameter and FOR variable (`PKU04`, `PKU05`): not built.
+- `OE02`: see 20.4. The old statement code between two fences: see 20.6.
+- Not run: the ND-100 gate (`e2e_nd100`; an ND-100 worker is in the tree). `ir.h` got two fields (`new_range`, `literal`) and
+  `lower.c` three small hunks (NEW bounds, the enumeration literal); `brf_unit` and `planc_unit_tests` passed, nothing in
+  the ND-100 emitter reads them.

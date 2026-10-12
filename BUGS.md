@@ -246,7 +246,7 @@ far outside the storage until now (`pd(-8)` of probe `PKA03`); `runtime/planc_rt
 **Proof.** Byte for byte the real compiler's object (`tests/bytes/MATCH`):
 `tests/oracle/dcl/PKR01`, `PKR03`, `PKW03`, `tests/oracle/be/PKR07`, `PKA03`, `PKU06`,
 `PKU09`. Running with the real output and on `tests/bytes/OPEN` for causes that are not in
-the bit code: `PKR06` (C10), `PKA02` (C13), `PKU07` (C8). All ten are in the run-and-compare
+the bit code: `PKA02` (C13); `PKR06` (C10) and `PKU07` (C8) became the real object in round fourteen. All ten are in the run-and-compare
 lists of `e2e_nd500` and of `e2e_host`. Unit cases for the word, bit number and width of
 single components and the byte and bit of single elements, both machines:
 `tests/unit/test_layout.c` (`planc_component_get` and `planc_bit_element_get` in
@@ -1177,6 +1177,18 @@ less. Our back end writes `by2 := $128`; the jump pass counts what the assembler
 `be/BE22` is held to this one place in `tests/bytes/OPEN` (`P2152B CE0080/CD80`). The fix
 belongs in `pcc-nd500` (phase 2 todo 9 of `PLAN.md`, with C3, C5, C6, C7).
 
+**Where it is decided (read in round fourteen, `src/nd500-as/optable.c` of pcc-nd500, not changed):** `min_size()` finds that
+the constant 128 needs a halfword data part (`T_S_INT`, above 0x7f: `min_d_sz = O_HS`); `max_size()` gives a constant operand
+of an instruction with an implicit data type the ceiling of THAT type (`O_CON`, `dt_mask` set: `max_sz = 1 << plbit(dt_mask)`,
+for `BY` the byte); `min_sz > sz_ceiling` returns `NOT_OK` ("Data Part is too big"). What the caller does with `NOT_OK` for an
+operand so that the byte comes out as `CD 80` was NOT read. The suffix of the operand (`:h`) is not consulted before that
+ceiling. The table `op_code[]` has the form for it - CONSTANT with `:h` is `0xCE` - so the assembler can write what the real
+compiler wrote; the ceiling says it must not. Whether the ND-500 manual lets a `BY` instruction take a halfword constant
+(the real compiler's object says the machine does) was not looked up in the manual. **What the compiler could do:** nothing in
+the text - no suffix reaches the encoder; writing the four bytes with `.byte` would be direct binary (decided against). So it
+stays open here, with the fix named: in `max_size()` let a CONSTANT operand have the ceiling of its own data part (`O_WS`)
+when the text names it with a suffix, or always. Owner of that repository to decide.
+
 ## ndlink - what the linker does not do
 
 `ndlink` (`src/ndlink/`) stops with a message that carries the number below whenever it meets
@@ -1320,15 +1332,24 @@ is not known whether this is meant. **Decision needed from the owner:** follow t
 (as now; `ndlink`'s domain of N4B differs from B01's in 13 bytes) or the real linker.
 `N4B.NRF` is kept; it is in no list.
 
-### N20 - `ndlink` fed the real object of `be/OC02` does not give the real domain (open, 2026-10-12)
+### N20 - `ndlink` fed the real object of `be/OC02` did not give the real domain (CLOSED 2026-10-12, round fourteen)
 
-`OC02` (`NEW INTEGER ARRAY (1:cnt(3)) =: ap`, a call in the number of members) is a real object of PLANC-500 G; linked by
-`ndlink` with `PLANC-LIB` it gives a file that differs from the one ND Linker B01 wrote in 1113 bytes (the first at byte
-0x294 of the file: 0x16 against 0x1A, then the references to the library routines of the program segment, from byte 0xB of it).
-`ndlink` loads PLANC-LIB-F00 in the order `#UTI4`, `#SPASI`, `#OUTBYT`, `#DEMAND`, `MON1`, `MON2` (`ndlink -v`); the real linker
-loaded another order or another module set. 67 of the 68 other links of `tests/ndlink/order` are the real file, so the
-cause is in what this object asks for, not in the library. Not investigated further. `ndlink_oracle` fails by this name
-until it is settled: the test line is `OC02 planc OC02` in `tests/ndlink/order/LIST`.
+**Cause: the test line, not the linker.** The real domain of `OC02` was made by the harness with the root that holds the
+Monitor Call Package: its job `LINKER-AUTO-PLNC:JOB` loads `MON-CALL-LIB-A00` BEFORE `PLANC-LIB`, and that library has its
+own copy of `#DEMAND` (23 bytes in the domain: `9C FE 03 54 03 E4 3C 54 42 ...` against the 19 bytes of PLANC-LIB-F00). The
+object calls `#DEMAND` (NEW), so the real linker took it out of the first library and loaded it before `#UTI4`. The test line
+`OC02 planc OC02` said PLANC-LIB alone. Read in order: the real DOM's program segment from the end of the object (277B) is
+`#DEMAND` of MON-CALL-LIB, then `#UTI4`, and the link information entries carry other addresses; `ndlink -l MON-CALL-LIB-A00
+-l PLANC-LIB` on the same real object gives the real file with 0 differing bytes.
+
+**Fixed:** `tests/ndlink/order/LIST` knows the word `mon+planc` (the same word `tests/ndlink/whole/LIST` has), the line is
+`OC02 mon+planc OC02`, and `order_links` in `src/ndlink/tests/test_oracle.c` loads `NDLINK_MON_LIB` in front of the library for
+it; without the variable the line is reported NOT RUN (ctest "Skipped"), never passed. Every probe of round fourteen that
+calls `#DEMAND` (`OD01` to `OD06`) has that word too.
+
+**What to remember:** a real domain made with `SINTRAN_ROOT=~/npc-oracle-root` has the Monitor Call Package in front of
+PLANC-LIB whether the program uses it or not, and its copies of the runtime modules (`#DEMAND` at least) win. A link that
+differs from the real file in the ORDER of the library modules should first be tried with that word.
 
 ### Points the manual leaves open, with no real file to settle them
 
@@ -2419,3 +2440,39 @@ statement kind `val_statement` still returns 0 for.
 A change outside the ND-500 back end that cost this round time: the ND-100 worker took the jump `slot = 1` out of the front
 end (D7) in the same tree; 26 ND-500 probes lost their bytes at once (the label behind the jump had been told the state of
 the registers by it). The label in front of the pair now carries `slot = 1` (`ir.h`, `IRS_LABEL`).
+
+### C12, C10 and C8, round fourteen (2026-10-12)
+
+**Closed:** `OC01`, `OC02`, `OC03`, `OC04`, `PKR06`, `PKU07` are the real object (each with its packed real domain), and
+the new probes `OD01` to `OD06` (NEW with calls, operations and constants in its bounds) and `OE01` (STANDARD call
+parameters). What each rule is: `docs/be-nd500/byte-differences.md` section 20. After the round: 232 of 253 probes are the
+real object, 21 open (20 written differences held to exact places, `OE02`), `domains_nd500` 241 real files.
+
+**Probes that found something no earlier probe had:**
+- `OD05`: a NEW array's descriptor words are a POOL temporary - the second NEW of a routine takes the same three words as the
+  first. Ours kept them for good (frame 12 bytes bigger per NEW) and wrote SET1 / STZ for a bound of 1 or 0 where the real
+  compiler writes MOVE.
+- `OE01` (first draft): an array passed to a STANDARD routine (`sa(ia)`) makes the REAL program trap
+  (`[MMU] TRAP: No data capability`, listing says nothing). Not a fault of ours; the probe has no array parameter for it.
+
+**Still open, by name (`tests/bytes/OPEN`):**
+- `be/OE02` - a MONITOR_CALL parameter that is a VALUE WITH A CALL (`MONITOR_CALL(267B, dev, dbl(n))`): the real compiler
+  moves FREES up around the inner call because the number of the monitor call already stands in the frame (`W ADD2
+  B.10B,34B ... W ADD2 B.10B,-34B`); ours writes the statement with the old code between its two fences. The number added
+  is the end of the words taken so far, which is a frame word known only after `frame_rewrite`; the text writes it as a
+  number, so it needs a form the rewrite can place. First difference at program 167B.
+- `:=:` on a component of some bits (`PKU02`: measured - the real code writes the new value and does NOT exchange: "n keeps its
+  value"; ours would follow the manual, so it will be a written difference). Not built; refused by name.
+- The addresses `addr_known` does not name: since this round an expression the register memory does not write STOPS THE
+  COMPILE (`an expression the register memory does not write`) instead of going through the old expression code. Not one
+  probe of `tests/oracle`, no corpus program and no probe of the run lists reached it (`e2e_nd500` 221, `e2e_host` 140).
+- THE FENCE IS NOT GONE. `fence()` and `gen_statement_old` still write, between two fences, every statement kind
+  `val_statement` returns 0 for. Counted over all 253 probes and the corpus (an env print, taken out again): 71 entries of
+  a local subroutine (`IRS_SUB_ENTRY`: the handlers of ON ... ENDON and the body of a FOR over a list), 20 `IRS_SUB_RETURN`,
+  20 `IRS_SUB_END`, 8 `OUTPUT` of a text that `val_output` does not take (a BYTES of the frame: BE14, BE33, GEN35, TX01), and
+  one STANDARD call with a WRITE parameter that is an element with an index that needs code (OC01 line 28, its bytes are the
+  real ones). Gone from it this round: the call of a local subroutine (`IRS_SUB_CALL`, 129 uses; written by `val_statement`
+  now with the rule HST02 shows: the registers are saved and forgotten and W1 gets NO stamp), the copy of a NEW descriptor
+  and `NIL =: ap` (`val_copy`), and the expression fallback `eval_old` (deleted). `push_temp` and `gen` are still used by
+  the statements above. These are real mechanisms (what a handler entry does to the tables) that have not been read in the
+  real compiler; they are not to be re-labelled "rules" without that.

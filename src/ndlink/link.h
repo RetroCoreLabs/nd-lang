@@ -32,6 +32,12 @@
  * An ND-500 address is 32 bits: the upper five bits are the logical segment number, the
  * lower 27 the byte offset inside the segment (LM 10965: "the upper five bits (i.e. the
  * logical segment number)").
+ *
+ *     bit   31 .. 27 | 26 .............. 0
+ *           segment  | byte offset
+ *
+ * Example: 08000004H is segment 1 (bits 31..27 = 00001), offset 4: the first byte the
+ * loader fills (NDL_FIRST_LOAD_OFFSET).
  */
 #define NDL_OFFSET_BITS   27
 #define NDL_OFFSET_MASK   0x07FFFFFFu

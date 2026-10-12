@@ -24,6 +24,38 @@
  *   LDN             the numeric field is a COUNT, and that many raw bytes follow the group
  *                   (LM 8417-8419; NRF.md 116 tells how a parser that missed this went wrong).
  *
+ * BYTE LAYOUT OF ONE GROUP (every number most significant byte first)
+ *
+ *     offset   size  field            meaning
+ *     0        1     control byte     bits 7..3 control number (enum nrf_control),
+ *                                     bits 2..0 NL (see enum nrf_control_byte)
+ *     1        NL    numeric field    0 to 7 bytes, signed; absent when NL is 0
+ *     1+NL     1     SL               only if the control number has a symbolic field
+ *     2+NL     SL    name             the symbol; any byte may be in it, it is not a C string
+ *     after    N     raw bytes        LDN only: N is the numeric value (a count, unsigned)
+ *
+ * What the real files show (measured, docs/ndlink/measurements.md and
+ * docs/ndinsight-format-review.md; 246 objects and 12 libraries read to the end):
+ *
+ *   - BEG has 2 numeric bytes (priority, language: 0 and 2 for PLANC) or 3 (the address
+ *     length 4); none has more (enum nrf_beg_numeric).
+ *   - END has NL = 0 in 1764 of the 1786 END groups of the 12 libraries and in all 250
+ *     PLANC-500 G objects; the 22 others have NL = 2 and a checksum (enum nrf_end).
+ *   - AJS has NO symbolic field (NRF.md and the manual's table disagree, see
+ *     nrf_has_symbol).
+ *   - LRF is carried out like REF by ND Linker B01 (link.c, NRF_LRF).
+ *
+ * WHERE THE OLD DOCUMENT IS WRONG. The digest NDInsight SINTRAN/File-Formats/
+ * NRF-FILE-FORMAT.md reads 246 objects and 12 libraries to the last byte with its control
+ * byte layout and its control number table, but three of its rows are wrong against the
+ * real linker and the real files (docs/ndinsight-format-review.md section 4):
+ *   bug 3  END: the digest says the checksum is the two's complement of the byte sum. The
+ *          stored bytes are the PLAIN sum, in 22 of 22 real END groups with NL = 2
+ *          (link.c, check_checksum).
+ *   bug 4  AJS: the digest says a symbol may follow. None does (nrf_has_symbol).
+ *   bug 5  LRF: the digest says "stores zero if undefined". B01 treats LRF as REF, and an
+ *          undefined name leaves an undefined entry, like a REF (link.c).
+ *
  * This file only cuts the stream into groups. What a group DOES is in link.c.
  */
 #ifndef NDLINK_NRF_H
@@ -31,6 +63,52 @@
 
 #include <stddef.h>
 #include <stdint.h>
+
+/*
+ * The control byte, the first byte of every group (LM 8113; NRF.md 22-37). The bit order
+ * was checked on a real file and on the manual's own example (LM 8121-8133: the byte 304B
+ * is control 30B, which is LBB, with NL 4).
+ *
+ *     bit   7 6 5 4 3 | 2 1 0
+ *           control   |  NL
+ *           number    |
+ */
+enum nrf_control_byte {
+    NRF_CTRL_NL_MASK       = 0x07, /* bits 2..0: NL, the length of the numeric field   */
+    NRF_CTRL_NUMBER_SHIFT  = 3,    /* the control number sits above the three NL bits  */
+    NRF_CTRL_NUMBER_MASK   = 0x1F, /* 5 bits, after the shift: 32 control numbers      */
+    NRF_NL_MAX             = 7,    /* NL is 3 bits, so the numeric field has 7 bytes at most */
+    NRF_NUM_SIGN_BIT       = 0x80  /* bit 7 of the FIRST numeric byte is the sign bit  */
+};
+
+/* Build the control byte of a group from its control number and NL. */
+#define NRF_CONTROL_BYTE(control, nl) \
+    ((uint8_t)(((unsigned)(control) << NRF_CTRL_NUMBER_SHIFT) | ((unsigned)(nl) & NRF_CTRL_NL_MASK)))
+
+/*
+ * The numeric bytes of BEG, in order (LM 8155-8214). A byte that is not there counts as
+ * zero. Measured: PLANC-500 G writes two bytes (0, 2); NC-LIB writes three
+ * (the bytes 00 01 04); no real file has more than three.
+ */
+enum nrf_beg_numeric {
+    NRF_BEG_NUM_PRIORITY       = 0, /* 1st byte: real-time priority                       */
+    NRF_BEG_NUM_LANGUAGE       = 1, /* 2nd byte: language code, enum nrf_language          */
+    NRF_BEG_NUM_ADDRESS_LENGTH = 2, /* 3rd byte: address length, "must be 4, if used"
+                                       (LM 8173)                                          */
+    NRF_BEG_NUM_MACHINE        = 3, /* 4th byte: target machine; no real file has it      */
+    NRF_BEG_NUM_OS             = 4, /* 5th byte: operating system; no real file has it    */
+    NRF_BEG_ADDRESS_LENGTH     = 4  /* the only address length there is: 4 bytes          */
+};
+
+/*
+ * END (LM 8218-8229): the numeric length is the size of the checksum in bytes.
+ * Measured in the 12 real libraries: 1764 of 1786 END groups have NL 0 (no test), 22 have
+ * NL 2. The checksum is the plain 16-bit sum of the bytes from BEG to END (link.c).
+ */
+enum nrf_end {
+    NRF_END_NL_NO_TEST  = 0, /* no checksum test is made (what the compilers write)   */
+    NRF_END_NL_CHECKSUM = 2  /* a two-byte checksum, seen in 22 groups of the libraries */
+};
 
 /*
  * The control numbers. The manual numbers them in octal (LM 8433-8488), so they are
@@ -94,6 +172,17 @@ enum nrf_language {
     NRF_LANG_C        = 8,
     NRF_LANG_BASIC    = 9
 };
+
+/*
+ * The "source languages" part of a domain header (LM 9040-9055) has one bit per language
+ * code: bit 31 for code 0 (assembly) down to bit 22 for code 9 (BASIC). The linker sets
+ * the bit of the language of every module it loads. Measured: 20000000H for a PLANC
+ * program (code 2 -> bit 29), A0000000H for one that also took an assembly module
+ * (code 0 -> bit 31). dom.h has the whole word (DOM_LANG_...).
+ */
+enum { NRF_LANGUAGE_MASK_TOP_BIT = 31 };
+#define NRF_LANGUAGE_MASK_BIT(language) \
+    ((uint32_t)1 << (NRF_LANGUAGE_MASK_TOP_BIT - (unsigned)(language)))
 
 /* One group, as cut out of the file. The pointers point into the file buffer. */
 typedef struct nrf_group {

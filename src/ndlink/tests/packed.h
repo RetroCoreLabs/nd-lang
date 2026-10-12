@@ -8,6 +8,18 @@
  * is left out by that: every byte outside the stretches is zero. So the comparison here is
  * of every byte of the file - header, debug area, link information with the bytes behind
  * its list, program segment, data segment, trap area - and of its length.
+ *
+ * THE PACKED FILE (our own format, not a vendor one; written by tools/oracle/pack-domain.py),
+ * every number four bytes, most significant byte first:
+ *
+ *     offset  size  field
+ *     0       8     "NDDOMPK1"   PACKED_MAGIC, names the format
+ *     8       4     length       the length of the real domain file
+ *     12      ...   stretches, each:  offset (4), count (4), then `count` bytes
+ *
+ * The stretches are in rising order of offset and do not overlap; every byte of the real
+ * file outside them is zero. Two stretches with fewer than 16 zero bytes between them are
+ * written as one (GAP in the script).
  */
 #ifndef NDLINK_TESTS_PACKED_H
 #define NDLINK_TESTS_PACKED_H
@@ -18,6 +30,9 @@
 #include <string.h>
 
 #define PACKED_MAGIC "NDDOMPK1"
+#define PACKED_MAGIC_BYTES   8u    /* length of PACKED_MAGIC                              */
+#define PACKED_HEADER_BYTES  12u   /* magic (8) + length of the real file (4)             */
+#define PACKED_STRETCH_HEAD  8u    /* offset (4) + count (4) in front of each stretch     */
 
 static uint32_t packed_be32(const uint8_t *p)
 {
@@ -44,12 +59,12 @@ static unsigned long packed_differences(const uint8_t *file, size_t len,
                                         unsigned show)
 {
     unsigned long n = 0;
-    size_t        p = 12, pos = 0, i;
+    size_t        p = PACKED_HEADER_BYTES, pos = 0, i;
     uint32_t      real_len;
 
-    if (packed_len < 12 || memcmp(packed, PACKED_MAGIC, 8) != 0)
+    if (packed_len < PACKED_HEADER_BYTES || memcmp(packed, PACKED_MAGIC, PACKED_MAGIC_BYTES) != 0)
         return (unsigned long)-1;
-    real_len = packed_be32(packed + 8);
+    real_len = packed_be32(packed + PACKED_MAGIC_BYTES);
     if (len != real_len) {
         printf("    the file is %lu bytes long, the real one %lu\n", (unsigned long)len,
                (unsigned long)real_len);
@@ -57,11 +72,11 @@ static unsigned long packed_differences(const uint8_t *file, size_t len,
     }
     while (p < packed_len) {
         uint32_t off, count;
-        if (packed_len - p < 8)
+        if (packed_len - p < PACKED_STRETCH_HEAD)
             return (unsigned long)-1;
         off   = packed_be32(packed + p);
-        count = packed_be32(packed + p + 4);
-        p += 8;
+        count = packed_be32(packed + p + 4);   /* the count follows the offset */
+        p += PACKED_STRETCH_HEAD;
         if (off < pos || count > packed_len - p || off > real_len ||
             count > real_len - off)
             return (unsigned long)-1;

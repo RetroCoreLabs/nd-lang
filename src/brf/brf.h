@@ -10,6 +10,40 @@
  * A BRF file is a row of groups. A group is one control byte, then for some control
  * numbers a symbol, then a fixed number of 16-bit words, high byte first (RL 1311, BD 1).
  * A unit runs from BEG to END; END is followed by a checksum word.
+ *
+ * BYTE LAYOUT (docs/be-nd100/brf-decoded.md sections 1 to 5 hold the dumps)
+ *
+ *     one group:   control byte | [symbol] | words ...
+ *       control byte   one byte, the control number, octal 000 to 054 (enum below). There
+ *                      are no bit fields: the number is the whole byte.
+ *       symbol         only for the control numbers whose shape has one: MAIN, LIBR, ENTR,
+ *                      REF, ASF, ADS, INC, DBC, RLC, CXC, BYC: 4 bytes
+ *                      (2 words), or 6 bytes (3 words) after LONGF; six-bit characters
+ *                      (brf_pack_name), high byte first
+ *       words          a fixed number per control number (brf_group_shape), 16 bits each,
+ *                      HIGH byte first. LNF and STAMP: the first word is a count n and n
+ *                      words follow.
+ *     one unit:    BEG [LONGF] groups ... END checksum      (the checksum is one word)
+ *     one file:    unit unit ... [EOF]; FEED bytes (000) between units are blank tape
+ *
+ * THE CHECKSUM (RL 1307, BD 3). The 16-bit sum of everything from the BEG control byte up
+ * to and including the END control byte (control bytes count as 8 bits, words as 16, a
+ * symbol as 2 or 3 words), then the TWO'S COMPLEMENT of that sum is stored, so that
+ * sum + checksum = 0 in 16 bits. Measured in 1313 of 1313 real units (BD 3).
+ * WHERE THE OLD DOCUMENT IS WRONG (docs/ndinsight-format-review.md section 4, doc bug 1):
+ * NDInsight SINTRAN/File-Formats/BRF-FILE-FORMAT.md section 5 and section 9 fact 2, and
+ * BRF-GHIDRA-LOADER-HANDOFF.md section 2, say the checksum is the ONE'S complement
+ * ((sum + checksum) AND 177777 = 177777, "verified against 348 units"). It is not: with
+ * that document's own definition of the sum, sum + checksum is 0 in all 1313 units.
+ * Example, tests/nd100-golden/HELLO.BRF: the END group at offset 7FH is 11 B9 FD; the sum
+ * is 043003 octal and B9FD is 134775 octal, together 200000 octal = 0 in 16 bits.
+ *
+ * RELATIVE ADDRESSES (BD 5, doc bug 2). A relative word (LR, SRL, AFR's second word) counts
+ * the FIRST WORD OF THE UNIT AS 1: "LR W1" loads L + W1 - 1, where L is the load address
+ * of the unit's first word. BRF-FILE-FORMAT.md section 3 (and the handoff's linker) say
+ * "W1 + PB with PB = the load address at BEG", which puts every word one too high for
+ * PLANC-100 F units; 6133 LR words in 370 programs agree with "- 1", none the other way.
+ * Not checked: a unit made by the MAC assembler (no real pair at hand).
  */
 #ifndef NDBRF_BRF_H
 #define NDBRF_BRF_H
@@ -38,11 +72,48 @@ enum {
     BRF_EOF   = 023,    /* nothing more to load from this file                            */
     BRF_LNF   = 024,    /* W1 = n, then n words loaded as they are                        */
     BRF_STAMP = 030,    /* not in the manual: W1 = n, then n words of text (BD 4)         */
-    BRF_LONGF = 032     /* the symbols of this unit are 6 bytes, not 4                    */
+    BRF_LONGF = 032,    /* the symbols of this unit are 6 bytes, not 4                    */
+    BRF_LRP   = 052,    /* one word that moves the load address on by 1 (shape table; not
+                           used by the loader here, meaning not checked)                  */
+    BRF_LRD   = 053     /* the same as LRP for the load address (shape table; meaning not
+                           checked)                                                       */
 };
 
 /* The most characters a symbol has: seven, in six bytes of six-bit code (RL 1311, BD 2). */
 #define BRF_NAME_MAX 7
+
+/*
+ * THE SIX-BIT NAME CODE (BD 2). A symbol is written as six-bit characters packed into 4
+ * bytes (a short symbol) or 6 bytes (after LONGF), high bits first. The characters are the
+ * ASCII 40B to 137B each cut to the low six bits, so 'A' is 01, 'Z' is 32B, '5' is 65B and
+ * the space is 40B -> 00B (which is also the filler). The name stands at the RIGHT end of
+ * the field and the bits in front are zero. The bit positions of the packed value:
+ *
+ *     short  4 bytes = 32 bits:   2 spare bits | 5 characters x 6 bits (30 bits)
+ *     long   6 bytes = 48 bits:   8 characters x 6 bits; ndlink writes at most 7
+ */
+enum brf_name_code {
+    BRF_CHAR_BITS         = 6,     /* bits in one character of the code                   */
+    BRF_CHAR_MASK         = 077,   /* the low six bits of an ASCII character              */
+    BRF_CHAR_FILLER       = 0,     /* code 0 in front of the name; also '@' (which is why
+                                      an '@' in a name is refused)                        */
+    BRF_CHAR_LOWEST_ASCII = 040,   /* codes below 040 stand for ASCII 100 to 137 (letters,
+                                      '[' ... '_'): their ASCII is the code + 0100        */
+    BRF_CHAR_ASCII_OFFSET = 0100,
+    BRF_SHORT_NAME_BYTES  = 4,     /* a symbol without LONGF: 2 words                     */
+    BRF_LONG_NAME_BYTES   = 6,     /* a symbol after LONGF: 3 words                       */
+    BRF_SHORT_NAME_MAX    = 5,     /* characters in 4 bytes (32 bits hold 5, 2 bits spare) */
+    BRF_SHORT_NAME_CHARS  = 5,     /* characters the reader unpacks from 4 bytes          */
+    BRF_LONG_NAME_CHARS   = 8      /* characters the reader unpacks from 6 bytes          */
+};
+
+/* Control numbers 000 to 054 octal have a row in the shape table (brf.c): 055 rows. */
+#define BRF_CONTROL_COUNT 055
+
+/* A unit loaded as an image cannot be longer than the 64K words an ND-100 can address,
+ * and the word count of an LNF group is one 16-bit word. */
+#define BRF_IMAGE_MAX_WORDS 0x10000u
+#define BRF_LNF_MAX_WORDS   0xffffu
 
 /* What a control number is followed by. Returns 0 for a control number the manual does
  * not have (and that no real file showed).

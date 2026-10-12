@@ -403,6 +403,16 @@ typedef struct {
  *     "                   5    6B: (LDI,2) W MOVE ..." an NRF group that belongs to
  *                                                      source line 5, loaded at 6B
  *
+ * THE FORMAT, FIELD BY FIELD. Both kinds of line start with the source line number as a
+ * decimal number (blanks in front). A source line then has its text; a group line has a
+ * second number, the load address in OCTAL with a "B" behind it (the manual's way to write
+ * octal), then ": ", then an optional ". " and the group as the linker's own LIST shows it:
+ * "(" and the three-letter NRF control name (nrf.h, enum nrf_control: BEG, PMO, DMO, FMO,
+ * END, LDI, LDN ...) and its numeric field. The lines have CR LF ends. It is no format
+ * the linker reads; it is the compiler's listing, which only tells this test which source
+ * line a place belongs to. NDInsight has no document for it (docs/ndinsight-format-review.md
+ * section 1: none for listings).
+ *
  * The address is the one of the mode the object is in: (PMO program, (DMO data, and after
  * (FMO a place that is being patched, which is not a new place. Each module counts its
  * addresses from 0 again ((BEG); the modules of a file follow each other in the areas,
@@ -448,7 +458,8 @@ static void read_listing(listing *L, const char *path)
                 if (strncmp(g, "(BEG", 4) == 0) {
                     if (modules++ > 0) {
                         base_p += last_p;
-                        base_d  = (base_d + last_d + 3u) & ~3u;
+                        base_d  = (base_d + last_d + (NDL_DATA_ALIGNMENT - 1u)) &
+                                  ~(uint32_t)(NDL_DATA_ALIGNMENT - 1u);   /* up to a multiple of 4 */
                     }
                     last_p = last_d = 0;
                     mode   = 'P';

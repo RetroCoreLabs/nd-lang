@@ -450,6 +450,13 @@ struct ir_expr {
                                    scalar_of; src/be-nd100/emit100_long.inc). With the
                                    ND-500 sizes a 4-byte value never has it */
     uint8_t      is_bool;       /* a BOOLEAN: 0 or 1 */
+    const void  *literal;       /* IRX_CONST made from an enumeration literal ("blue"): which
+                                   literal it is, for its identity only (never dereferenced
+                                   by a back end). PLANC-500 G keeps a literal that was
+                                   loaded into a register as that literal: the next use of
+                                   the same literal is the register (probe PKU07); an
+                                   ordinary number is never found again. Only the ND-500
+                                   back end reads it. */
     uint8_t      no_sign;       /* IRX_REL, IRX_DIV, IRX_MOD, IRX_SHIFT: see there */
     uint8_t      in_record;     /* IRX_LOCAL: the place is a component of a record that is
                                    a local of the routine. Only the ND-100 back end reads

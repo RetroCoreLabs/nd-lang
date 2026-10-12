@@ -1,0 +1,27 @@
+MODULE oe02
+% MONITOR_CALL with parameter forms the register memory did not write before (round fourteen):
+% a component through a pointer, an element with an index that needs code, a value that is
+% a sum, a value that is a call. The routine is never called: the calls only have to compile.
+INTEGER ARRAY : stack(0:300)
+INTEGER : dev, ch, g, k := 2
+INTEGER ARRAY : ia(0:9)
+TYPE rec = RECORD
+  INTEGER : a, b
+ENDRECORD
+rec : r1
+rec POINTER : rp
+ROUTINE VOID,INTEGER (INTEGER) : dbl(v)
+  v * 3 RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : never(n)
+  MONITOR_CALL(267B, dev, rp.b)
+  MONITOR_CALL(267B, dev, ia(k + 1))
+  MONITOR_CALL(267B, dev, ch + 1)
+  MONITOR_CALL(267B, dev, dbl(n))
+  MONITOR_CALL(267B, dev, ia(k + 1), rp.b, ch + g)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I8',1)
+ENDROUTINE
+ENDMODULE

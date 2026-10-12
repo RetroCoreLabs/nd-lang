@@ -23,6 +23,22 @@ int nrf_has_symbol(unsigned control)
     }
 }
 
+/*
+ * THE ORDER OF THE STEPS
+ *
+ * Rule: a group is cut out in the order it lies in the file - control byte, numeric field,
+ *   symbolic field, raw bytes - because each part's length depends on the one before it:
+ *   NL (in the control byte) says how long the numeric field is, the control number says
+ *   if a symbolic field follows, and for LDN the numeric field is the count of raw bytes.
+ *   A group that would run past the end of the buffer is refused at the step where it
+ *   happens, and g->offset and g->control stay set so the caller can say where it was.
+ * Where: LM 8106-8117 (the group), LM 8417-8419 (LDN).
+ * Evidence: 246 objects and the 12 real libraries are cut to their last group (10 of the
+ *   libraries to the last byte, two to their EOF group with 8 bytes left) with exactly
+ *   this order (docs/ndinsight-format-review.md section 1). A parser that did not read
+ *   the LDN count as the number of raw bytes lost its place at the first LDN
+ *   (NRF.md 116).
+ */
 int nrf_read_group(const uint8_t *buf, size_t len, size_t pos, nrf_group *g)
 {
     size_t   p = pos;
@@ -44,9 +60,9 @@ int nrf_read_group(const uint8_t *buf, size_t len, size_t pos, nrf_group *g)
     if (pos >= len)
         return -1;
 
-    /* Control byte: 5 bits control number, then 3 bits NL (LM 8113). */
-    g->control = (unsigned)(buf[p] >> 3);
-    g->nl      = (unsigned)(buf[p] & 7u);
+    /* Control byte: 5 bits control number, then 3 bits NL (LM 8113; enum nrf_control_byte). */
+    g->control = (unsigned)(buf[p] >> NRF_CTRL_NUMBER_SHIFT) & NRF_CTRL_NUMBER_MASK;
+    g->nl      = (unsigned)buf[p] & NRF_CTRL_NL_MASK;
     p++;
 
     /* Numeric field: NL bytes, signed, most significant byte first (LM 8115). */
@@ -55,7 +71,7 @@ int nrf_read_group(const uint8_t *buf, size_t len, size_t pos, nrf_group *g)
     g->num = buf + p;
     for (i = 0; i < g->nl; i++)
         g->uvalue = (g->uvalue << 8) | buf[p + i];
-    if (g->nl > 0 && (buf[p] & 0x80u) != 0) {
+    if (g->nl > 0 && (buf[p] & NRF_NUM_SIGN_BIT) != 0) {
         /* Negative: fill the bits above the field with ones. NL is at most 7, so the
          * shift is at most 56 and never the full width of the type. */
         g->value = (int64_t)(g->uvalue | (~(uint64_t)0 << (8u * g->nl)));
@@ -100,7 +116,7 @@ const char *nrf_control_name(unsigned control)
         "REP", "LDI", "ADI", "APA", "ADA", "IHB", "EOF", "DBG",
         "LBB", "MSG", "MIS", "LDN", "IL1", "IL2", "IL3", "IL4"
     };
-    return names[control & 31u];
+    return names[control & NRF_CTRL_NUMBER_MASK];
 }
 
 const char *nrf_language_name(unsigned language)
@@ -110,5 +126,5 @@ const char *nrf_language_name(unsigned language)
         "ASSEMBLY", "FORTRAN", "PLANC", "COBOL", "PASCAL",
         "SIMULA", "ADA", "CORAL", "C", "BASIC"
     };
-    return language < 10 ? names[language] : "?";
+    return language <= NRF_LANG_BASIC ? names[language] : "?";
 }

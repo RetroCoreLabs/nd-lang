@@ -3202,8 +3202,11 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
         }
         if (n->sym && n->sym->kind == SY_ENUMLIT) {
             int32_t v;
-            if (enum_value(n->sym, &v))
-                return new_const(lw, v);         /* its position, counted from 0 (CP 1.1) */
+            if (enum_value(n->sym, &v)) {
+                e = new_const(lw, v);            /* its position, counted from 0 (CP 1.1) */
+                e->literal = n->sym;             /* ir.h: the identity of the literal */
+                return e;
+            }
         }
         e = name_place(lw, n);
         if (!e)

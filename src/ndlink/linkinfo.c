@@ -7,7 +7,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* An address is 32 bits: five bits of segment number, 27 bits of byte offset (link.h). */
+/* An address is 32 bits: five bits of segment number, 27 bits of byte offset (link.h:
+ * NDL_OFFSET_BITS and NDL_OFFSET_MASK; kept as a copy here so that this file does not
+ * need link.h). */
 #define OFFSET_BITS 27
 #define OFFSET_MASK 0x07FFFFFFu
 
@@ -461,7 +463,7 @@ void lit_end_module(lit_table *t, lit_gone *gone, void *ctx)
             if (e == 0)
                 break;
             p = at(t, e);
-            if (p[LIT_OFF_NAME] == 0x1E && (p[LIT_OFF_FLAGS] & LIT_FLAG_UDEF) == 0) {
+            if (p[LIT_OFF_NAME] == LIT_LOCAL_NAME_MARK && (p[LIT_OFF_FLAGS] & LIT_FLAG_UDEF) == 0) {
                 if (gone != NULL)
                     gone(ctx, p + LIT_OFF_NAME, p[LIT_OFF_SL],
                          (p[LIT_OFF_FLAGS] & LIT_FLAG_DSYM) != 0);
@@ -615,10 +617,10 @@ int lit_build(const lit_table *t, uint32_t area_address, uint32_t area_space,
             const uint8_t *p = at(t, e);
             if ((p[LIT_OFF_B5] & LIT_B5_SAVE) == 0)
                 continue;
-            if ((size_t)cur + LIT_MOVE_BYTES + 4 > cap) {
+            if ((size_t)cur + LIT_MOVE_BYTES + LIT_END_BYTES > cap) {
                 size_t   want = cap ? cap * 2 : 4096;
                 uint8_t *no;
-                while (want < (size_t)cur + LIT_MOVE_BYTES + 4)
+                while (want < (size_t)cur + LIT_MOVE_BYTES + LIT_END_BYTES)
                     want *= 2;
                 no = (uint8_t *)realloc(out, want);
                 if (no == NULL) {
@@ -645,10 +647,10 @@ int lit_build(const lit_table *t, uint32_t area_address, uint32_t area_space,
         return 0;
     }
     put32(out + cur, 0);
-    if (cur + 4 > end)
-        end = cur + 4;
+    if (cur + LIT_END_BYTES > end)
+        end = cur + LIT_END_BYTES;
     *bytes  = out;
     *nbytes = end;
-    *size   = cur + 4;
+    *size   = cur + LIT_END_BYTES;
     return 0;
 }
