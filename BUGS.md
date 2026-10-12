@@ -261,7 +261,10 @@ program 321B. The component with a sign is cut by the two `W SHA` in the real co
 **NOT a written difference, and wrongly said to be one until round fifteen:** `:=:` on a
 component (`PKU02`). The real code leaves `n` as it was in `n :=: v.py`, and so does the
 manual: the exchange of two places is `i :=: j =: i` (RM 6219). Real, manual and ours print
-6 6 6 2.
+6 6 6 2. With a component WITH a sign (`PKU12`, round twenty, INTEGER RANGE (-8:7) and
+(-1024:1000)) the real code is the same with the two `W SHA` behind the `GETBF`; real and ours print
+-5 -5 -5 2 300 300 300 -1 and the object is the real one byte for byte (section 21.6 of
+`docs/be-nd500/byte-differences.md`).
 
 **A written difference from PLANC-500 G:** the value of a store into a component of some
 bits, when it is used ("m =: v.py =: n"). PLANC-500 G stores the uncut register on: its
@@ -281,13 +284,12 @@ component with a sign) and prints 5 and 4, on the ND-500 and natively. `PKU08` i
   local record, a record behind a pointer and a record of under four bytes stop the compile
   by name.)
 - (round fifteen, ND-500 only, a record of the module: `++` and `--` on a component of SOME
-  BITS (`PKU01`, `packed_incr`), `:=:` on one without a sign (`PKU02`, `packed_change`), a
+  BITS (`PKU01`, `packed_incr`), `:=:` on one without a sign (`PKU02`) and with a sign (`PKU12`, round twenty) (`packed_change`), a
   component as a `WRITE` or `READ WRITE` parameter (`PKU04`) and as the control variable of a
   FOR that counts up over a number without sign (`PKU05`) are BUILT; `docs/be-nd500/byte-
   differences.md` section 21.3. `PKU02`, `PKU04`, `PKU05` are the real object; `PKU01` is held
   to ONE place (below). What still stops the compile by name: the same uses in a local
-  record, behind a pointer, in an element of an array of records, `:=:` on a component with
-  a sign, a FOR variable with a sign, an enumeration or `REVERSE`, and every one of them on
+  record, behind a pointer, in an element of an array of records, a FOR variable with a sign, an enumeration or `REVERSE`, and every one of them on
   the ND-100 and in the native program.)
 - `ADDR` of a component of some bits: PLANC-500 G takes it without a message and gives the
   address of a byte that is not the component's - `IND` of it reads 0 where the component

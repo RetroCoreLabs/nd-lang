@@ -2351,7 +2351,7 @@ All on a RECORD PACKED that is a data-element of the module, ND-500 layout only 
    code does not exchange"; that confused `:=:` with `i :=: j =: i` (RM 6219: the value of the expression is the old content,
    and the exchange of two places needs the store behind it). The real compiler, the manual and ours agree; the program prints
    6 6 6 2 on all three. A value cut to the component loses the register's claim to be the data-element (`W MOVE n,R.24B`
-   next). A component with a sign is not measured and stops the compile.
+   next). A component WITH a sign: see 21.6 (`PKU12`, round twenty).
 3. **WRITE and READ WRITE parameter** (`PKU04`): the ordinary copy-back already wrote it - after the call `R := B.10B;
    BY2 := R.24B; R := record; W2 PUTBF`, before it for READ WRITE `W2 GETBF; R := B.10B; BY2 =: R.24B`. Only the front end
    refused it and `call_is_plain` did not take it. Matched at the first run.
@@ -2376,6 +2376,28 @@ All on a RECORD PACKED that is a data-element of the module, ND-500 layout only 
 - `OE03` with an array parameter in front of a call-valued parameter (three words): not measured.
 - The ND-100 gate (`e2e_nd100`) was not run (another worker is in `src/be-nd100`); `brf_unit` was run. The front end changes
   are guarded by `data_layout != 100`.
+
+### 21.6 `:=:` on a component WITH a sign (card T4, round twenty; probe `PKU12`)
+
+Probe `tests/oracle/be/PKU12` on PLANC-500 G: a RECORD PACKED of the module with `ps` RANGE (-8:7) (4 bits) and `pt` RANGE
+(-1024:1000) (11 bits, a type of two bytes). (Not (-1000:1000): that range gets too few bits in the real compiler, A19.)
+Statements `n :=: v.ps`, `2 :=: v.ps =: m`, `n :=: v.pt`, `-1 :=: v.pt =: m`. The real program prints
+`-5 -5 -5 2 300 300 300 -1`: `n` keeps its value, `m` gets the old content, the component gets the new value - as the
+manual says (RM 6219) and as for a component without a sign (21.3 item 2).
+
+The real code is the code of 21.3 item 2 with the two shifts of a signed read between the `GETBF` and the store:
+- `n :=: v.ps` (77B to 126B): `W2 := n; R := v; W3 GETBF R.0B:S,30B,4B; W SHA W3,34B; W SHA W3,-34B; W2 PUTBF ...`.
+- `2 :=: v.ps =: m` (165B to 255B): `W2 GETBF; W SHA W2,34B; W SHA W2,-34B; BY3 := 2B; W3 PUTBF; BY WCONV BY2,W4; W4 =: m`
+  (the old content has the size of the component's type, so it is widened with `WCONV` before it is stored in `m`).
+- the 11 bit component: the same with `W SHA W4,25B` and `W SHA W4,-25B` (shift by 32 - width), `H WCONV`.
+
+Built: `packed_change` (`src/be-nd500/packed.inc`) reads through `packed_field_emit`, the routine of every signed read,
+instead of writing the `GETBF` itself. `PKU12` is the real object byte for byte, its real whole domain is
+`tests/ndlink/order/PKU12.packed` (a live line in `LIST`), and it is in `e2e_nd500` (prints the real numbers). NOT a
+written difference. Still refused by name: `:=:` on a one-bit component, in a local record, behind a pointer, in an element
+of an array of records (as in 21.5). `PKU13` is the same program with the components declared `INTEGER1` (8 bits, shifts 30B) and `INTEGER2` (16 bits,
+shifts 20B), values -50, 20, 300, -1: real and ours print `-50 -50 -50 20 300 300 300 -1`; the real object again byte for
+byte, with its domain and its line in `LIST` and `e2e_nd500`.
 
 ## 22. Round seventeen: the entry, the returns and the end of a local subroutine (STARTED, NOT FINISHED; depth 2 is in 22.7)
 

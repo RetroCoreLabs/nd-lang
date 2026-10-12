@@ -1,0 +1,29 @@
+MODULE pku12
+TYPE pr = RECORD PACKED
+  BOOLEAN : pz
+  INTEGER RANGE (-8:7) : ps
+  INTEGER RANGE (-1024:1000) : pt
+  INTEGER RANGE (0:7) : py
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n, m
+pr : v
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  -3 =: v.ps
+  -5 =: n
+  n :=: v.ps
+  p(n); p(v.ps)
+  2 :=: v.ps =: m
+  p(m); p(v.ps)
+  -700 =: v.pt
+  300 =: n
+  n :=: v.pt
+  p(n); p(v.pt)
+  -1 :=: v.pt =: m
+  p(m); p(v.pt)
+ENDROUTINE
+ENDMODULE

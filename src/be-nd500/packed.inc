@@ -687,8 +687,12 @@ static void packed_incr(emitter *em, const ir_expr *e, int used, value *res)
  *   W2 =: m); the program prints 6 6 6 2. (BUGS.md A2 and PLAN.md said until round fifteen
  *   that the real code "does not exchange" and that this would be a written difference:
  *   that was a misreading of the meaning of ":=:". The real compiler and the manual agree.)
- * Limit: only a component WITHOUT a sign (a signed one has the two shifts behind the read;
- *   where the real compiler puts them here was not measured) of a record of the module.
+ *   A component WITH a sign: the two shifts follow the GETBF, in front of the new value's
+ *   store, as for any read (PKU12 77B "n :=: v.ps": W2 := n; W3 GETBF; W SHA W3,34B;
+ *   W SHA W3,-34B; W2 PUTBF; 165B "2 :=: v.ps =: m": W2 GETBF; two W SHA; BY3 := 2B;
+ *   W3 PUTBF; BY WCONV BY2,W4; W4 =: m).
+ * Limit: a component of one bit, and a component that is not one of a record of the module,
+ *   stop the compile by name.
  */
 static int packed_change(emitter *em, const ir_expr *e, value *res)
 {
@@ -699,8 +703,8 @@ static int packed_change(emitter *em, const ir_expr *e, value *res)
     int rv = 0, ro, size = (int)pl->size, width = (int)pl->lo, was;
 
     if (pl->kind != IRX_BITFIELD || !(pl->a->kind == IRX_VAR && pl->a->shape == 1) ||
-        width < 2 || pl->hi)
-        limit_hit(":=: on a component of some bits that has a sign, or is not one of a record "
+        width < 2)
+        limit_hit(":=: on a component of one bit, or on one that is not a component of a record "
                   "of the module (BUGS.md A2)");
     int cut = src->kind == IRX_NARROW || (int)src->size > size;
     if (src->kind == IRX_NARROW)
@@ -718,8 +722,8 @@ static int packed_change(emitter *em, const ir_expr *e, value *res)
         was = 0;
     asm_place(em, pl->a, din, word, sizeof word);       /* R := address; R.K */
     ro = giveout(em);
-    out(em, "        w%d getbf %s,$%ld,$%d\n", ro - E_W1 + 1, word, (long)pl->value, width);
-    rm->zext[ro] = width <= 8 ? 1 : width <= 16 ? 2 : 4;
+    /* GETBF, and for a component with a sign the two W SHA behind it (PKU12 112B, 116B) */
+    packed_field_emit(em, pl, word, ro);
     rm->busy[ro] = 1;
     if (!rv)
         rv = load_value(em, &v, 0);     /* a constant: loaded behind the read */

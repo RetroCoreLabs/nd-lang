@@ -191,7 +191,7 @@ the compile by name).
    for single words).
 3. [back end] Packed uses still refused (A2, A18): `++`, `--`, `:=:`, a WRITE or READ WRITE parameter and a FOR variable are
    built (round fifteen) for a component of a record of the module only - left, each stops the compile by name: the same in
-   a local record, behind a pointer, in an element of an array of records; `:=:` on a component with a sign; a FOR variable
+   a local record, behind a pointer, in an element of an array of records; a FOR variable
    with a sign, an enumeration or `REVERSE`; `++` on a one-bit component. A row of bits inside a record and with two
    dimensions (`PKU10`, `PKU11`: measured, not built); a data-element declared `= other` over a row of bits (`PKA01`; no
    entry of its own yet, the lowering gives it no bounds); a row of bits declared in a routine (not measured); an
