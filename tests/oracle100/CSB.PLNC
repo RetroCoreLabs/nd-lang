@@ -1,0 +1,32 @@
+MODULE csb
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER RANGE (0:15)) : cr(y)
+  INTEGER : v
+  0 =: v
+  CASE y
+  INCASE 0
+    1 =: v
+  INCASE 2:4
+    2 =: v
+  INCASE 7, 9
+    3 =: v
+  ELSE
+    4 =: v
+  ENDCASE
+  v RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+cr(0) =: x
+OUTPUT(1,'I7',x)
+cr(3) =: x
+OUTPUT(1,'I7',x)
+cr(9) =: x
+OUTPUT(1,'I7',x)
+cr(8) =: x
+OUTPUT(1,'I7',x)
+cr(15) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,44 @@
+MODULE lvo
+INTEGER ARRAY : stack(0:300)
+INTEGER : res
+ROUTINE VOID,INTEGER (INTEGER) : many(n)
+  INTEGER : res2
+  INTEGER ARRAY : kbbbbbbbbb(0:0)
+  INTEGER ARRAY : kbbbbbb(0:0)
+  INTEGER ARRAY : kb(0:0)
+  INTEGER ARRAY : kbbbbb(0:0)
+  INTEGER ARRAY : kbb(0:0)
+  INTEGER ARRAY : kbbbbbbbb(0:0)
+  INTEGER ARRAY : k(0:0)
+  INTEGER ARRAY : kbbbb(0:0)
+  INTEGER ARRAY : kbbbbbbb(0:0)
+  INTEGER ARRAY : kbbb(0:0)
+  n =: kbbbbbbbbb(0)
+  n =: kbbbbbb(0)
+  n =: kb(0)
+  n =: kbbbbb(0)
+  n =: kbb(0)
+  n =: kbbbbbbbb(0)
+  n =: k(0)
+  n =: kbbbb(0)
+  n =: kbbbbbbb(0)
+  n =: kbbb(0)
+  0 =: res2
+  res2 + kbbbbbbbbb(0) =: res2
+  res2 + kbbbbbb(0) =: res2
+  res2 + kb(0) =: res2
+  res2 + kbbbbb(0) =: res2
+  res2 + kbb(0) =: res2
+  res2 + kbbbbbbbb(0) =: res2
+  res2 + k(0) =: res2
+  res2 + kbbbb(0) =: res2
+  res2 + kbbbbbbb(0) =: res2
+  res2 + kbbb(0) =: res2
+  res2 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+many(1) =: res
+OUTPUT(1,'I7',res)
+ENDROUTINE
+ENDMODULE

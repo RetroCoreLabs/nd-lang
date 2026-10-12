@@ -1,0 +1,15 @@
+MODULE dk2
+INTEGER ARRAY : stack(0:300)
+INTEGER : ch, a, b
+CONSTANT dev = 1, bigc = 300
+PROGRAM : main
+INISTACK stack
+65 =: ch
+MONITOR_CALL(2B, dev, ch)
+MONITOR_CALL('OutByte', dev, ch + 1)
+0 =: a
+MONITOR_CALL(11B, a, b)
+MONITOR_CALL(2B, dev, bigc)
+OUTPUT(1,'I4',ch)
+ENDROUTINE
+ENDMODULE

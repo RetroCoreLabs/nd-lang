@@ -630,6 +630,26 @@ compile, and `CHATSV`'s object is not the real one (D36), so its program file ca
 the real one; the gate can load a program with libraries of its own (`"NAME%LIB1,LIB2"`,
 `e2e_nd100.c`) once it matches. Nothing was run on the ND-100 side.
 
+## 11b. The ND-100, round ten (2026-10-12)
+
+Measured with `plancc --target 100`, nd100-as, `aout2brf`, compared as loaded images
+(`brf_same_image` of the gate, and a work-folder sweep of every golden object).
+
+| source | ours |
+|---|---|
+| `CHATCTST` | the real object word for word. Twelve BYTES of the main program, passed as arguments and filled with `'text' =: bytes`; the order in which the real compiler places them is the hash of the name (`docs/be-nd100/data-patterns.md` 2.15) |
+| `CHAT` (client) | compiles (it stopped at source line 3150 on `BYTES : scratch(0:3)` of `putNum` before); 25 968 words against the real 25 967; five places differ (`BUGS.md` nd100 D42). The two CASE statements of `showStatus` are tables like the real object's (`docs/be-nd100/case-patterns.md`), both of 256 words |
+| `CHATLIB` `CHATARR` `CHATKT` `CHATVT` `CHATSV` `CHATMON` `CHATTST` `CHATUI` `KEYPROB` | the real object (since round nine; section 11a has the older text); `CHATXMS` is a fragment |
+
+What was needed for `CHAT`, each measured on PLANC-100 F first: arrays and BYTES declared in a
+routine or in the main program (D13), CASE as a jump through a table (D41), `RADD SX DA` for
+`a + v` with v in X, `RSUB ST DA` for `x - k` with the named constant k in T (loaded by a
+SAT). Nothing was loaded from OUR objects with the real BRF-LINKER for `CHAT`, because its
+object is not the real one yet; the real chain loads it (section 11a). Nothing of the chat
+was run on the ND-100 or on SINTRAN from ours, either: that needs the loaded programs, and a
+machine to start them on (the ND-PLANC image and the nd100x lane exist; nothing of the
+chat was started on them in this round).
+
 ## 11. Where the files of this measurement are
 
 Outside the repository, in `~/npc-chat` on the WSL side:

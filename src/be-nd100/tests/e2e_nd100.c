@@ -184,9 +184,26 @@ static const char *const must[] = {
      * waits at B - 174B); LV5: 101 words; LVA: a delta that does not fit AAA (ADD *); LVB:
      * INTEGER1, INTEGER2 and BOOLEAN. The ORDER of the arrays is a hash of the NAME: LV8 and
      * LV9 (the same names in two orders), LVC and LVD (26 names), LVE (names with one first
-     * character), LVH and LVP (30 and 64 names), LVQ (a delta of 0 leaves the AAA out) */
+     * character), LVH, LVI and LVP (30, 30 and 64 names), LVJ to LVO (names that differ in
+     * one character only: the second, third, fourth, fifth, sixth, and in length: only the
+     * first and the third matter), LVQ (a delta of 0 leaves the AAA out), LVV (A is not
+     * kept over a store through the pointer word) */
     "LA2", "LV1", "LV2", "LV3", "LV4", "LV5", "LV8", "LV9", "LVA", "LVB", "LVC", "LVD",
-    "LVE", "LVH", "LVP", "LVQ", "LVR",
+    "LVE", "LVF", "LVG", "LVH", "LVI", "LVJ", "LVK", "LVL", "LVM", "LVN", "LVO", "LVP",
+    "LVQ", "LVR", "LVV",
+    /* CASE as one jump through a table (emit100_case.inc; BUGS.md nd100 D41): a range
+     * with a gap and an ELSE group, a local variable as the selector (CSA), a parameter
+     * and lists and ranges of values (CSB), an enumeration (CSC), a data-element of the
+     * module and the table behind the texts of two CASE statements (CSD), a range from 1
+     * (CSE), and the size of the table by the type: (0:1) to (0:128) (CSF) */
+    "CSA", "CSB", "CSC", "CSD", "CSE", "CSF",
+    /* round ten, BUGS.md nd100 D38: a call whose word is 127 and 128 words away, with
+     * statements that are two words each (DH56, DH57) and with comparisons with 0, which
+     * the first count takes as two words and the written addresses as fewer (DI18, DI19:
+     * the real object has one list more from the second on); named constants as an index,
+     * a start value, a store and a monitor call operand (DK1, DK2); a 32-bit AND, OR with
+     * a constant on the left (DK3) */
+    "DH56", "DH57", "DI18", "DI19", "DK1", "DK2%MON-CALL-1B-A00", "DK3",
     /* round eight. ON ROUTINEERROR handlers (emit100_on.inc;
      * docs/be-nd100/handler-patterns.md; BUGS.md nd100 D27, closed): one and two in a
      * routine, in the main program, ERRCODE (HN1); which handler is in force where - a
@@ -321,14 +338,20 @@ static const char *const open_object[] = { "RC03", "KGJ", "ELA" };
  * tests/corpus/ndinsight and takes its $INCLUDE files from tests/corpus/include.
  * CHATVT is the server send test, a main program that is loaded with CHATSV (its build
  * file CHATVT:MODE), which ours does not compile yet: compared as an object, 6325 words. */
-static const char *const object_only[] = { "CHATLIB", "CHATARR", "CHATKT", "CHATVT" };
+/* CHATCTST (round ten; BUGS.md nd100 D13, closed for it) is the room cache test: twelve BYTES
+ * declared in the main program and passed as arguments; the real object word for word.
+ * Its real program file is not kept (it needs CHAT's library modules loaded with it). */
+static const char *const object_only[] = { "CHATLIB", "CHATARR", "CHATKT", "CHATVT",
+                                           "CHATCTST" };
 /* REAL PROGRAMS THAT COMPILE AND ARE NOT YET THE REAL OBJECT, each with its BUGS.md entry
  * (open_cause below). They are compared as objects like object_only; the test prints
  * the first difference, never counts one as passed, and FAILS when one starts to match -
  * it then belongs in object_only. None at the moment: since round nine the chat server,
  * the monitor program and the test program are the real object and program file and
  * stand in `must` (loaded, not started). The list keeps its place for the next one. */
-static const char *const open_object_only[] = { NULL };     /* none open at the moment */
+static const char *const open_object_only[] = { "CHAT", NULL };
+/* CHAT, the chat client (BUGS.md nd100 D42): compiles since round ten, 25968 words against
+ * 25967 of the real object; five places differ and the test says which first. */
 /* Probes that run right and are not yet the real compiler's bytes, each with its
  * BUGS.md entry (open_cause below). */
 static const char *const open_d1[] = {
@@ -344,6 +367,8 @@ static const char *open_cause(const char *name)
         return "D25";
     if (strcmp(name, "ELA") == 0)
         return "D26";
+    if (strcmp(name, "CHAT") == 0)
+        return "D42";
     return "D1";
 }
 /* room for this many probes in the tables of main() */

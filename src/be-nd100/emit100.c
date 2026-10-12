@@ -1153,7 +1153,21 @@ static void binary(emitter *em, const ir_expr *e)
             op_simple(em, "add", a);
         } else if (is_simple(em, b)) {
             eval(em, a);
-            op_simple(em, "add", b);                        /* a + b, a + 128 */
+            if (place_var(em, b) != NULL && place_var(em, a) != place_var(em, b) &&
+                idx_x_holds(em, place_var(em, b)))
+                /* RULE: "a + v" with a worked out into A and v known to be in X (it was
+                 * just used as an index) is one instruction, RADD SX DA (146075B): A := A
+                 * + X.
+                 * WHY: "IF ia(p) > 0 THEN 2 + p" of the chat client is LDX ,B p ; LDA I ,X
+                 * ... ; SAA 2 ; RADD SX DA (CHAT, its real object at 52525-52526, 52532-
+                 * 52533), and "#a + i =: q(i)" behind "i * 2 =: p(i)" is SAA 141 ; RADD SX
+                 * DA (tests/oracle100 LVU, listing 513). It is the sum "v + 1" with v in X
+                 * has (COPY AD1 SX DA) for any A.
+                 * LIMIT: + only, v a data-element or word of the frame; the subtraction
+                 * with v in X (RSUB SX DA) was not measured. */
+                insn(em, "radd sx da");
+            else
+                op_simple(em, "add", b);                    /* a + b, a + 128 */
         } else if (is_const(a, &v) && (int16_t)v >= -128 && (int16_t)v <= 127) {
             /* RULE: "k + w" with a small constant k on the left and w worked out is the
              * value of w and AAA k, the form of "w + k" - not ADD through a word.
@@ -1201,7 +1215,18 @@ static void binary(emitter *em, const ir_expr *e)
             eval(em, a);                    /* a - 0: a, no instruction (see "a + 0") */
         } else if (is_const(b, &v) && -(int16_t)v >= -128 && -(int16_t)v <= 127) {
             eval(em, a);
-            insn(em, "aaa %d", -(int16_t)v);                /* b - 5, a - 128 */
+            if (named_tvar(em, b) != NULL && em->t_var == named_tvar(em, b))
+                /* RULE: "x - k" with k a NAMED constant that T holds (the relation in front
+                 * of it loaded it with SAT) is RSUB ST DA, as for a constant that is in a
+                 * word of a list (named_tvar above).
+                 * WHY: "IF code >= k ... code - k =: n" of the chat client is SAT 75 ; SKP DA
+                 * GRE ST ; JMP ; RSUB ST DA (CHAT, its real object at 43065-43067, and at
+                 * 46527-46531 with a smaller constant).
+                 * LIMIT: - only, named constants; "+" with T holding the constant was not
+                 * measured. */
+                insn(em, "rsub st da");
+            else
+                insn(em, "aaa %d", -(int16_t)v);            /* b - 5, a - 128 */
         } else if (is_simple(em, b)) {
             eval(em, a);
             op_simple(em, "sub", b);                        /* b - a, a - 129 */

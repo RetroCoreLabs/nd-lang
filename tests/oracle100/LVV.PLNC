@@ -1,0 +1,24 @@
+MODULE lvv
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER) : keep(n)
+  INTEGER ARRAY : p(0:2)
+  INTEGER : r
+  INTEGER : s
+  INTEGER : i
+  n =: p(0)
+  n + 1 =: r
+  n =: p(1)
+  n =: s
+  0 =: i
+  FOR i IN 0:2 DO
+    i =: p(i)
+  ENDFOR
+  r + s + p(1) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+keep(3) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

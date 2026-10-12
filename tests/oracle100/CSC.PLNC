@@ -1,0 +1,29 @@
+MODULE csc
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+TYPE color = ENUMERATION (red, green, blue, pink)
+color : c
+ROUTINE VOID,INTEGER (color) : cv(y)
+  INTEGER : v
+  0 =: v
+  CASE y
+  INCASE red
+    1 =: v
+  INCASE green, blue
+    2 =: v
+  ELSE
+    3 =: v
+  ENDCASE
+  v RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+green =: c
+cv(c) =: x
+OUTPUT(1,'I7',x)
+cv(red) =: x
+OUTPUT(1,'I7',x)
+cv(pink) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

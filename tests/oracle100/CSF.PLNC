@@ -1,0 +1,124 @@
+MODULE csf
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER RANGE (0:1)) : r0(y)
+  INTEGER : v
+  0 =: v
+  CASE y
+  INCASE 0
+    5 =: v
+  ELSE
+    6 =: v
+  ENDCASE
+  v RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER RANGE (0:2)) : r1(y)
+  INTEGER : v
+  0 =: v
+  CASE y
+  INCASE 0
+    5 =: v
+  ELSE
+    6 =: v
+  ENDCASE
+  v RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER RANGE (0:5)) : r2(y)
+  INTEGER : v
+  0 =: v
+  CASE y
+  INCASE 0
+    5 =: v
+  ELSE
+    6 =: v
+  ENDCASE
+  v RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER RANGE (0:8)) : r3(y)
+  INTEGER : v
+  0 =: v
+  CASE y
+  INCASE 0
+    5 =: v
+  ELSE
+    6 =: v
+  ENDCASE
+  v RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER RANGE (0:100)) : r4(y)
+  INTEGER : v
+  0 =: v
+  CASE y
+  INCASE 0
+    5 =: v
+  ELSE
+    6 =: v
+  ENDCASE
+  v RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER RANGE (0:128)) : r5(y)
+  INTEGER : v
+  0 =: v
+  CASE y
+  INCASE 0
+    5 =: v
+  ELSE
+    6 =: v
+  ENDCASE
+  v RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER RANGE (1:5)) : r6(y)
+  INTEGER : v
+  0 =: v
+  CASE y
+  INCASE 1
+    5 =: v
+  ELSE
+    6 =: v
+  ENDCASE
+  v RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER RANGE (1:2)) : r7(y)
+  INTEGER : v
+  0 =: v
+  CASE y
+  INCASE 1
+    5 =: v
+  ELSE
+    6 =: v
+  ENDCASE
+  v RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER RANGE (0:0)) : r8(y)
+  INTEGER : v
+  0 =: v
+  CASE y
+  INCASE 0
+    5 =: v
+  ELSE
+    6 =: v
+  ENDCASE
+  v RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+r0(0) =: x
+OUTPUT(1,'I7',x)
+r1(0) =: x
+OUTPUT(1,'I7',x)
+r2(0) =: x
+OUTPUT(1,'I7',x)
+r3(0) =: x
+OUTPUT(1,'I7',x)
+r4(0) =: x
+OUTPUT(1,'I7',x)
+r5(0) =: x
+OUTPUT(1,'I7',x)
+r6(1) =: x
+OUTPUT(1,'I7',x)
+r7(1) =: x
+OUTPUT(1,'I7',x)
+r8(0) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

@@ -150,7 +150,7 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
                                            "skp ", "copy sa dt", "copy sa dx",
                                            "aax ", "sax " };
     static const char *const keeps_t[] = { "sta ,b", "stz ,b", "lda ", "ldx ,b", "saa ",
-                                           "aaa ", "add ", "sub ",
+                                           "aaa ", "add ", "sub ", "radd sx da",
                                            "mpy ", "sha ", "rdiv st", ".word " WORD_SAD_SHR_16,
                                            "skp ", "copy cm1 ad1 sa da", "radd sa da",
                                            "rsub sa da", "radd st da", "rsub st da",
@@ -168,7 +168,7 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
      * second of two arguments that are parts of arrays has no second load of X: STF ,B
      * -172 ; LDF ,B -172 ; LDX ,B -176 ; STF ,X 6 ; ... STF ,B -172 ; LDF ,B -172 ; STF ,X
      * 11 (tests/oracle100 SA1, listing 1111-1122; emit100_part.inc). */
-    static const char *const keeps_x[] = { "copy sb da", "stf ,b",
+    static const char *const keeps_x[] = { "copy sb da", "stf ,b", "radd sx da",
                                            "ldf ,b", "sta ", "stz ", "std ,x", "stf ,x", "lda ", "ldt ",
                                            "saa ", "sat ", "aaa ", "add ", "sub ", "mpy ",
                                            "sha ", "rdiv st", ".word " WORD_SAD_SHR_16,

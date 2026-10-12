@@ -1,0 +1,22 @@
+MODULE lvg
+INTEGER ARRAY : stack(0:300)
+INTEGER : res
+ROUTINE VOID,INTEGER (INTEGER) : many(n)
+  INTEGER ARRAY : kx(0:0)
+  INTEGER ARRAY : ka(0:0)
+  INTEGER ARRAY : kzz(0:0)
+  INTEGER ARRAY : kab(0:0)
+  INTEGER ARRAY : k(0:0)
+  n =: kx(0)
+  n =: ka(0)
+  n =: kzz(0)
+  n =: kab(0)
+  n =: k(0)
+  kx(0) + ka(0) + kzz(0) + kab(0) + k(0) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+many(1) =: res
+OUTPUT(1,'I7',res)
+ENDROUTINE
+ENDMODULE

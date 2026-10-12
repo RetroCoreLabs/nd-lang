@@ -1,0 +1,56 @@
+MODULE cse
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER RANGE (0:255)) : one(y)
+  INTEGER : v
+  0 =: v
+  CASE y
+  INCASE 7
+    5 =: v
+  ELSE
+    6 =: v
+  ENDCASE
+  v RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER RANGE (0:255)) : big(y)
+  INTEGER : v
+  0 =: v
+  CASE y
+  INCASE 0
+    1 =: v
+  INCASE 200
+    2 =: v
+  ELSE
+    3 =: v
+  ENDCASE
+  v RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER RANGE (1:9)) : lo1(y)
+  INTEGER : v
+  0 =: v
+  CASE y
+  INCASE 3
+    5 =: v
+  INCASE 4
+    6 =: v
+  ELSE
+    7 =: v
+  ENDCASE
+  v RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+one(7) =: x
+OUTPUT(1,'I7',x)
+one(8) =: x
+OUTPUT(1,'I7',x)
+big(200) =: x
+OUTPUT(1,'I7',x)
+big(5) =: x
+OUTPUT(1,'I7',x)
+lo1(4) =: x
+OUTPUT(1,'I7',x)
+lo1(9) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

@@ -349,7 +349,7 @@ it, and `ia(0)` is the word in front (probe DA4 prints 99, 7, 99; the data-eleme
 after the array held 99). The compiler has an option `ARRAY-INDEX-CHECK`
 (`tools/oracle/README-ND100.md`); it was not switched on and what it adds is not measured.
 
-### 2.6 An array declared inside a routine - measured, NOT built (BUGS.md nd100 D13)
+### 2.6 An array declared inside a routine - built since round ten (BUGS.md nd100 D13)
 
 Probe DA5: `INTEGER ARRAY : loc(1:4)`, `BYTES : lb(0:5)`, `INTEGER : k` in a routine
 `VOID,INTEGER`.
@@ -387,7 +387,9 @@ So a local array is ONE word among the locals, filled on entry with the address 
 0, and its elements lie behind the words for waiting values - which is why the two `AAA`
 are filled in by `AFR` groups after the routine is compiled. In this probe the array
 declared second lies first. An element is reached like an element of an array parameter.
-Not built: the front end lays a local array out in place, among the locals.
+Built in round ten: one frame word per array (`lower_local_array_100` in `src/fe/lower.c`),
+the entry code and the elements behind the waiting words (`src/be-nd100/emit100_arrays.inc`);
+what decides which array comes first is section 2.15.
 
 **Round nine, two more probes (LA1, LA2; real object and program file in
 `tests/nd100-golden`, on no list of the gate): the shapes the chat programs have.**
@@ -413,6 +415,58 @@ and the elements behind `max_frame`.
 the RIGHT side of `+` with something worked out on the left - T is loaded, A waits in a
 word, LBYT, then the operation. Not built (refused: a BYTES element is never an operand
 while A is in use).
+
+### 2.15 Arrays in a routine: the order, the entry code, the elements (round ten)
+
+Probes `LV1` to `LVR` (INTEGER arrays and BYTES in a routine and in the main program, two
+dimensions, a lowest index that is not 0, an in-value, a FOR, 101 words), `LA2` (BYTES of the
+main program as arguments), `LVA` (a delta that does not fit `AAA`), `LVB` (INTEGER1, INTEGER2,
+BOOLEAN), and the probes that fix the order: `LV8`, `LV9`, `LVC`, `LVD`, `LVE`, `LVH`, `LVP`,
+`LVQ`. All are the real object and program file and stand on the `must` list. CHATCTST (twelve
+BYTES in the main program) is the real object word for word.
+
+**The entry code** (after the store of an in-value, before the first statement; in the main
+program after the five words of `5INIT`): `COPY SB DA`, then `AAA 0` (made when the routine is
+finished: B - 200B + the word the elements start at; the real object has an `AFR` group, ours
+the number), then for each array in turn `AAA delta ; STA ,B pointer-word`, where `delta` is
+the distance between the address-for-index-0 of this array and of the one before (the first
+one counts from the start of the elements). A delta of 0 leaves the `AAA` out (LVQ); a delta
+that does not fit `AAA` (more than 127 or less than -128) is `ADD * (a word of a list)` (LVA,
+LV5 has no such delta: one array of 101 words). An in-value waits in word 4 of the head while
+the entry code uses A: `STA ,B -174 ; <entry code> ; LDA ,B -174 ; STA ,B in-value-word`
+(LVR).
+
+**Where the elements lie**: behind the words for values that wait, behind every word the
+routine ever takes (parameters, locals, handler words, FOR limits, waiting values) - the
+count word behind `5ENTR` / `5INIT` covers them. An INTEGER array of n elements is n words,
+`BYTES` is (highest / 2) - (lowest / 2) + 1 words (an odd lowest index leaves one byte unused
+in front: LV3, `ob(1:4)` is 3 words); for two dimensions the lowest index is first * length
+of the second + second, and the address-for-index-0 lies that many words (BYTES: half that)
+in front of the first element.
+
+**The order of the arrays - which one's elements come first - is NOT the order of the
+declarations.** It is the order of a table of 64 places; the place of a name is
+
+```
+((first character * 8) XOR third character) AND 63
+```
+
+with the characters of the NAME IN UPPER CASE (the third character is 0 for a name of one or
+two characters); the places go in rising order and within one place the older declaration
+comes first. No other character matters, nor does the length of the name. Measured with 62
+names in `LVC`/`LVD` (one array per name, the order read from the STA lines), 30 names in
+`LVH`, 64 in `LVP` (every first character `a` to `h` with every third character `a b h i p q x
+y`), `LVE`/`LVF`/`LVG` (names with one first character and different lengths), and DA5 (`lb`
+before `loc`, declared the other way round). `tools/oracle` has no generator for these; the
+fit was made with a script of the work folder (a search over the characters of the name gave no
+other rule). The cause in PLANC-100 F - a hash table of 64 chains for the names of a block that
+is walked from place 0 up - was not read from its code. The pointer words themselves lie in the
+order of the declarations among the plain locals (LV1: `a` -170B, `p` -167B, `b` -166B).
+
+**Not built, refused by name**: arrays of 32-bit elements and of records (D15), BYTES with a
+negative lowest index (a warning of the real compiler), a start value (`INITIAL VALUE ILLEGAL
+HERE` in the real compiler, probe `LVS`), more than 255 words of elements, a 32-bit in-value in
+such a routine, a whole array of two dimensions as an argument.
 
 ### 2.7 Where a BYTES data-element lies - built (a negative odd lowest index refused, D13)
 

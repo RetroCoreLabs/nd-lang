@@ -1,0 +1,30 @@
+MODULE csd
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+INTEGER RANGE (0:255) : g
+PROGRAM : main
+INISTACK stack
+0 =: x
+3 =: g
+CASE g
+  INCASE 0
+    OUTPUT(1,'AL4','zero')
+  INCASE 3
+    OUTPUT(1,'AL5','three')
+  INCASE 4, 5
+    OUTPUT(1,'AL4','four')
+  ELSE
+    OUTPUT(1,'AL5','other')
+ENDCASE
+4 =: g
+CASE g
+  INCASE 10
+    OUTPUT(1,'AL3','ten')
+  INCASE 11
+    OUTPUT(1,'AL6','eleven')
+  ELSE
+    OUTPUT(1,'AL6','twelve')
+ENDCASE
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

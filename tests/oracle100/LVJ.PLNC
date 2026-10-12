@@ -1,0 +1,92 @@
+MODULE lvj
+INTEGER ARRAY : stack(0:300)
+INTEGER : res
+ROUTINE VOID,INTEGER (INTEGER) : many(n)
+  INTEGER : res2
+  INTEGER ARRAY : kna(0:0)
+  INTEGER ARRAY : kja(0:0)
+  INTEGER ARRAY : kla(0:0)
+  INTEGER ARRAY : kka(0:0)
+  INTEGER ARRAY : kma(0:0)
+  INTEGER ARRAY : kya(0:0)
+  INTEGER ARRAY : kda(0:0)
+  INTEGER ARRAY : kta(0:0)
+  INTEGER ARRAY : kaa(0:0)
+  INTEGER ARRAY : kia(0:0)
+  INTEGER ARRAY : kwa(0:0)
+  INTEGER ARRAY : kca(0:0)
+  INTEGER ARRAY : kea(0:0)
+  INTEGER ARRAY : kha(0:0)
+  INTEGER ARRAY : kba(0:0)
+  INTEGER ARRAY : kua(0:0)
+  INTEGER ARRAY : kpa(0:0)
+  INTEGER ARRAY : kva(0:0)
+  INTEGER ARRAY : kfa(0:0)
+  INTEGER ARRAY : kga(0:0)
+  INTEGER ARRAY : ksa(0:0)
+  INTEGER ARRAY : kqa(0:0)
+  INTEGER ARRAY : kxa(0:0)
+  INTEGER ARRAY : kza(0:0)
+  INTEGER ARRAY : kra(0:0)
+  INTEGER ARRAY : koa(0:0)
+  n =: kna(0)
+  n =: kja(0)
+  n =: kla(0)
+  n =: kka(0)
+  n =: kma(0)
+  n =: kya(0)
+  n =: kda(0)
+  n =: kta(0)
+  n =: kaa(0)
+  n =: kia(0)
+  n =: kwa(0)
+  n =: kca(0)
+  n =: kea(0)
+  n =: kha(0)
+  n =: kba(0)
+  n =: kua(0)
+  n =: kpa(0)
+  n =: kva(0)
+  n =: kfa(0)
+  n =: kga(0)
+  n =: ksa(0)
+  n =: kqa(0)
+  n =: kxa(0)
+  n =: kza(0)
+  n =: kra(0)
+  n =: koa(0)
+  0 =: res2
+  res2 + kna(0) =: res2
+  res2 + kja(0) =: res2
+  res2 + kla(0) =: res2
+  res2 + kka(0) =: res2
+  res2 + kma(0) =: res2
+  res2 + kya(0) =: res2
+  res2 + kda(0) =: res2
+  res2 + kta(0) =: res2
+  res2 + kaa(0) =: res2
+  res2 + kia(0) =: res2
+  res2 + kwa(0) =: res2
+  res2 + kca(0) =: res2
+  res2 + kea(0) =: res2
+  res2 + kha(0) =: res2
+  res2 + kba(0) =: res2
+  res2 + kua(0) =: res2
+  res2 + kpa(0) =: res2
+  res2 + kva(0) =: res2
+  res2 + kfa(0) =: res2
+  res2 + kga(0) =: res2
+  res2 + ksa(0) =: res2
+  res2 + kqa(0) =: res2
+  res2 + kxa(0) =: res2
+  res2 + kza(0) =: res2
+  res2 + kra(0) =: res2
+  res2 + koa(0) =: res2
+  res2 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+many(1) =: res
+OUTPUT(1,'I7',res)
+ENDROUTINE
+ENDMODULE

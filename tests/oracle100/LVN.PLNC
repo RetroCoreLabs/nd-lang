@@ -1,0 +1,92 @@
+MODULE lvn
+INTEGER ARRAY : stack(0:300)
+INTEGER : res
+ROUTINE VOID,INTEGER (INTEGER) : many(n)
+  INTEGER : res2
+  INTEGER ARRAY : kaaaab(0:0)
+  INTEGER ARRAY : kaaaah(0:0)
+  INTEGER ARRAY : kaaaaq(0:0)
+  INTEGER ARRAY : kaaaal(0:0)
+  INTEGER ARRAY : kaaaaf(0:0)
+  INTEGER ARRAY : kaaaak(0:0)
+  INTEGER ARRAY : kaaaai(0:0)
+  INTEGER ARRAY : kaaaac(0:0)
+  INTEGER ARRAY : kaaaat(0:0)
+  INTEGER ARRAY : kaaaap(0:0)
+  INTEGER ARRAY : kaaaao(0:0)
+  INTEGER ARRAY : kaaaaj(0:0)
+  INTEGER ARRAY : kaaaas(0:0)
+  INTEGER ARRAY : kaaaar(0:0)
+  INTEGER ARRAY : kaaaaz(0:0)
+  INTEGER ARRAY : kaaaaa(0:0)
+  INTEGER ARRAY : kaaaag(0:0)
+  INTEGER ARRAY : kaaaaw(0:0)
+  INTEGER ARRAY : kaaaav(0:0)
+  INTEGER ARRAY : kaaaad(0:0)
+  INTEGER ARRAY : kaaaam(0:0)
+  INTEGER ARRAY : kaaaau(0:0)
+  INTEGER ARRAY : kaaaan(0:0)
+  INTEGER ARRAY : kaaaae(0:0)
+  INTEGER ARRAY : kaaaay(0:0)
+  INTEGER ARRAY : kaaaax(0:0)
+  n =: kaaaab(0)
+  n =: kaaaah(0)
+  n =: kaaaaq(0)
+  n =: kaaaal(0)
+  n =: kaaaaf(0)
+  n =: kaaaak(0)
+  n =: kaaaai(0)
+  n =: kaaaac(0)
+  n =: kaaaat(0)
+  n =: kaaaap(0)
+  n =: kaaaao(0)
+  n =: kaaaaj(0)
+  n =: kaaaas(0)
+  n =: kaaaar(0)
+  n =: kaaaaz(0)
+  n =: kaaaaa(0)
+  n =: kaaaag(0)
+  n =: kaaaaw(0)
+  n =: kaaaav(0)
+  n =: kaaaad(0)
+  n =: kaaaam(0)
+  n =: kaaaau(0)
+  n =: kaaaan(0)
+  n =: kaaaae(0)
+  n =: kaaaay(0)
+  n =: kaaaax(0)
+  0 =: res2
+  res2 + kaaaab(0) =: res2
+  res2 + kaaaah(0) =: res2
+  res2 + kaaaaq(0) =: res2
+  res2 + kaaaal(0) =: res2
+  res2 + kaaaaf(0) =: res2
+  res2 + kaaaak(0) =: res2
+  res2 + kaaaai(0) =: res2
+  res2 + kaaaac(0) =: res2
+  res2 + kaaaat(0) =: res2
+  res2 + kaaaap(0) =: res2
+  res2 + kaaaao(0) =: res2
+  res2 + kaaaaj(0) =: res2
+  res2 + kaaaas(0) =: res2
+  res2 + kaaaar(0) =: res2
+  res2 + kaaaaz(0) =: res2
+  res2 + kaaaaa(0) =: res2
+  res2 + kaaaag(0) =: res2
+  res2 + kaaaaw(0) =: res2
+  res2 + kaaaav(0) =: res2
+  res2 + kaaaad(0) =: res2
+  res2 + kaaaam(0) =: res2
+  res2 + kaaaau(0) =: res2
+  res2 + kaaaan(0) =: res2
+  res2 + kaaaae(0) =: res2
+  res2 + kaaaay(0) =: res2
+  res2 + kaaaax(0) =: res2
+  res2 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+many(1) =: res
+OUTPUT(1,'I7',res)
+ENDROUTINE
+ENDMODULE

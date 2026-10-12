@@ -1,0 +1,92 @@
+MODULE lvl
+INTEGER ARRAY : stack(0:300)
+INTEGER : res
+ROUTINE VOID,INTEGER (INTEGER) : many(n)
+  INTEGER : res2
+  INTEGER ARRAY : kaas(0:0)
+  INTEGER ARRAY : kaav(0:0)
+  INTEGER ARRAY : kaal(0:0)
+  INTEGER ARRAY : kaao(0:0)
+  INTEGER ARRAY : kaaf(0:0)
+  INTEGER ARRAY : kaaz(0:0)
+  INTEGER ARRAY : kaau(0:0)
+  INTEGER ARRAY : kaay(0:0)
+  INTEGER ARRAY : kaap(0:0)
+  INTEGER ARRAY : kaax(0:0)
+  INTEGER ARRAY : kaat(0:0)
+  INTEGER ARRAY : kaab(0:0)
+  INTEGER ARRAY : kaag(0:0)
+  INTEGER ARRAY : kaae(0:0)
+  INTEGER ARRAY : kaan(0:0)
+  INTEGER ARRAY : kaar(0:0)
+  INTEGER ARRAY : kaam(0:0)
+  INTEGER ARRAY : kaad(0:0)
+  INTEGER ARRAY : kaac(0:0)
+  INTEGER ARRAY : kaaa(0:0)
+  INTEGER ARRAY : kaaj(0:0)
+  INTEGER ARRAY : kaaq(0:0)
+  INTEGER ARRAY : kaah(0:0)
+  INTEGER ARRAY : kaak(0:0)
+  INTEGER ARRAY : kaai(0:0)
+  INTEGER ARRAY : kaaw(0:0)
+  n =: kaas(0)
+  n =: kaav(0)
+  n =: kaal(0)
+  n =: kaao(0)
+  n =: kaaf(0)
+  n =: kaaz(0)
+  n =: kaau(0)
+  n =: kaay(0)
+  n =: kaap(0)
+  n =: kaax(0)
+  n =: kaat(0)
+  n =: kaab(0)
+  n =: kaag(0)
+  n =: kaae(0)
+  n =: kaan(0)
+  n =: kaar(0)
+  n =: kaam(0)
+  n =: kaad(0)
+  n =: kaac(0)
+  n =: kaaa(0)
+  n =: kaaj(0)
+  n =: kaaq(0)
+  n =: kaah(0)
+  n =: kaak(0)
+  n =: kaai(0)
+  n =: kaaw(0)
+  0 =: res2
+  res2 + kaas(0) =: res2
+  res2 + kaav(0) =: res2
+  res2 + kaal(0) =: res2
+  res2 + kaao(0) =: res2
+  res2 + kaaf(0) =: res2
+  res2 + kaaz(0) =: res2
+  res2 + kaau(0) =: res2
+  res2 + kaay(0) =: res2
+  res2 + kaap(0) =: res2
+  res2 + kaax(0) =: res2
+  res2 + kaat(0) =: res2
+  res2 + kaab(0) =: res2
+  res2 + kaag(0) =: res2
+  res2 + kaae(0) =: res2
+  res2 + kaan(0) =: res2
+  res2 + kaar(0) =: res2
+  res2 + kaam(0) =: res2
+  res2 + kaad(0) =: res2
+  res2 + kaac(0) =: res2
+  res2 + kaaa(0) =: res2
+  res2 + kaaj(0) =: res2
+  res2 + kaaq(0) =: res2
+  res2 + kaah(0) =: res2
+  res2 + kaak(0) =: res2
+  res2 + kaai(0) =: res2
+  res2 + kaaw(0) =: res2
+  res2 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+many(1) =: res
+OUTPUT(1,'I7',res)
+ENDROUTINE
+ENDMODULE

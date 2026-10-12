@@ -1,0 +1,24 @@
+MODULE dk3
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : t4, k4, m4, n4
+INTEGER : ok
+CONSTANT bv = 16384
+PROGRAM : main
+INISTACK stack
+16640 =: t4
+255 AND t4 =: k4
+OUTPUT(1,'I7',k4)
+bv AND t4 =: m4
+OUTPUT(1,'I7',m4)
+255 OR t4 =: n4
+OUTPUT(1,'I7',n4)
+IF (bv AND t4) = 0 THEN
+  0 =: ok
+ELSE
+  1 =: ok
+ENDIF
+OUTPUT(1,'I7',ok)
+bv OR k4 =: m4
+OUTPUT(1,'I7',m4)
+ENDROUTINE
+ENDMODULE

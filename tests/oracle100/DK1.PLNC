@@ -1,0 +1,26 @@
+MODULE dk1
+INTEGER ARRAY : stack(0:300)
+INTEGER : x, y
+CONSTANT kk = 3, big = 300
+INTEGER ARRAY : ia(0:5) := (10, 20, 30, 40, 50, 60)
+INTEGER : sv := kk
+INTEGER : sw := big
+BYTES : sb(0:5) := 'abcdef'
+PROGRAM : main
+INISTACK stack
+ia(kk) =: x
+OUTPUT(1,'I7',x)
+ia(kk + 1) =: y
+OUTPUT(1,'I7',y)
+x + kk =: x
+OUTPUT(1,'I7',x)
+OUTPUT(1,'I7',sv)
+OUTPUT(1,'I7',sw)
+sb(kk) =: x
+OUTPUT(1,'I7',x)
+kk =: ia(kk)
+OUTPUT(1,'I7',ia(3))
+big =: ia(kk - 1)
+OUTPUT(1,'I7',ia(2))
+ENDROUTINE
+ENDMODULE

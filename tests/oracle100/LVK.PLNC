@@ -1,0 +1,92 @@
+MODULE lvk
+INTEGER ARRAY : stack(0:300)
+INTEGER : res
+ROUTINE VOID,INTEGER (INTEGER) : many(n)
+  INTEGER : res2
+  INTEGER ARRAY : kap(0:0)
+  INTEGER ARRAY : kav(0:0)
+  INTEGER ARRAY : kaw(0:0)
+  INTEGER ARRAY : kay(0:0)
+  INTEGER ARRAY : kaz(0:0)
+  INTEGER ARRAY : kal(0:0)
+  INTEGER ARRAY : kaf(0:0)
+  INTEGER ARRAY : kas(0:0)
+  INTEGER ARRAY : kau(0:0)
+  INTEGER ARRAY : kae(0:0)
+  INTEGER ARRAY : kam(0:0)
+  INTEGER ARRAY : kai(0:0)
+  INTEGER ARRAY : kad(0:0)
+  INTEGER ARRAY : kan(0:0)
+  INTEGER ARRAY : kaj(0:0)
+  INTEGER ARRAY : kar(0:0)
+  INTEGER ARRAY : kak(0:0)
+  INTEGER ARRAY : kao(0:0)
+  INTEGER ARRAY : kaa(0:0)
+  INTEGER ARRAY : kat(0:0)
+  INTEGER ARRAY : kah(0:0)
+  INTEGER ARRAY : kag(0:0)
+  INTEGER ARRAY : kax(0:0)
+  INTEGER ARRAY : kab(0:0)
+  INTEGER ARRAY : kac(0:0)
+  INTEGER ARRAY : kaq(0:0)
+  n =: kap(0)
+  n =: kav(0)
+  n =: kaw(0)
+  n =: kay(0)
+  n =: kaz(0)
+  n =: kal(0)
+  n =: kaf(0)
+  n =: kas(0)
+  n =: kau(0)
+  n =: kae(0)
+  n =: kam(0)
+  n =: kai(0)
+  n =: kad(0)
+  n =: kan(0)
+  n =: kaj(0)
+  n =: kar(0)
+  n =: kak(0)
+  n =: kao(0)
+  n =: kaa(0)
+  n =: kat(0)
+  n =: kah(0)
+  n =: kag(0)
+  n =: kax(0)
+  n =: kab(0)
+  n =: kac(0)
+  n =: kaq(0)
+  0 =: res2
+  res2 + kap(0) =: res2
+  res2 + kav(0) =: res2
+  res2 + kaw(0) =: res2
+  res2 + kay(0) =: res2
+  res2 + kaz(0) =: res2
+  res2 + kal(0) =: res2
+  res2 + kaf(0) =: res2
+  res2 + kas(0) =: res2
+  res2 + kau(0) =: res2
+  res2 + kae(0) =: res2
+  res2 + kam(0) =: res2
+  res2 + kai(0) =: res2
+  res2 + kad(0) =: res2
+  res2 + kan(0) =: res2
+  res2 + kaj(0) =: res2
+  res2 + kar(0) =: res2
+  res2 + kak(0) =: res2
+  res2 + kao(0) =: res2
+  res2 + kaa(0) =: res2
+  res2 + kat(0) =: res2
+  res2 + kah(0) =: res2
+  res2 + kag(0) =: res2
+  res2 + kax(0) =: res2
+  res2 + kab(0) =: res2
+  res2 + kac(0) =: res2
+  res2 + kaq(0) =: res2
+  res2 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+many(1) =: res
+OUTPUT(1,'I7',res)
+ENDROUTINE
+ENDMODULE

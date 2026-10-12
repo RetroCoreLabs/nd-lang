@@ -1,0 +1,76 @@
+MODULE dh56
+INTEGER ARRAY : stack(0:300)
+INTEGER : x, a, b
+ROUTINE VOID,INTEGER (INTEGER) : callee(v)
+  v + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : far(v)
+  INTEGER : r
+  callee(v) =: r
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  b + 1 =: b
+  r RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: a
+0 =: b
+far(3) =: x
+OUTPUT(1,'I7',x)
+OUTPUT(1,'I7',b)
+ENDROUTINE
+ENDMODULE

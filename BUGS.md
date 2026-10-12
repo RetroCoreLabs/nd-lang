@@ -1561,14 +1561,15 @@ three-word descriptors; texts as BYTES arguments; MININDEX and MAXINDEX of a par
 Probes DA1, DA2, DA3, DA4, DA7 and DA8 are the real compiler's object and program file.
 
 **Refused, each with its own message:**
-- **An array declared inside a routine.** PLANC-100 F keeps ONE word for it among the
-  locals, fills it on entry with the address for index 0 (`COPY SB DA ; AAA n ; STA ,B d`,
-  the `AAA` filled in by an AFR group) and puts the elements behind the words for waiting
-  values (probe DA5, section 2.6 of the document). Our front end lays a local array out
-  in place, among the locals (`lower_local` in `src/fe/lower.c`), and the intermediate
-  form has no way to say "behind the waiting values". Needs: the frame of the ND-100 in
-  `lower.c` with a word per local array, and the back end placing the elements after
-  `max_temps`.
+- **An array declared inside a routine or in the main program: BUILT 2026-10-12 (round
+  ten).** One frame word per array, the elements behind every word the routine takes, the
+  entry code `COPY SB DA ; AAA n ; STA ,B word` with the arrays in the order of the real
+  compiler's name table (a hash of the first and third character of the name; probes LV1 to
+  LVV, `docs/be-nd100/data-patterns.md` 2.15). `src/fe/lower.c` (`lower_local_array_100`,
+  `F_PTR`), `src/ir/ir.h` (`ir_local_array`), `src/be-nd100/emit100_arrays.inc`. Still
+  refused: arrays of 32-bit elements and of records, BYTES with a negative lowest index, a
+  start value (the real compiler refuses it too: `INITIAL VALUE ILLEGAL HERE`, probe LVS), a
+  32-bit in-value in such a routine, a whole two-dimensional array as an argument.
 - **BYTES whose lowest index is odd: built 2026-10-13** for data-elements of the module
   with a lowest index above 0, with one and with two dimensions (probes DA6 and DA10 on
   the `must` list; `docs/be-nd100/place-patterns.md` section 1). PLANC-100 F leaves an
@@ -2172,33 +2173,79 @@ and say so in their rule block:
 - **Named constants** (D36 item 8; CP1, CP2): LDA, LDT and ADD of a named constant take its
   one word. T and A are known to hold a named constant behind `SAT` / `SAA` / `LDT` of it
   (`named_tvar`): the second compare has no `LDT`, a later load is `COPY ST DA`, `x - k` is
-  `RSUB ST DA` (CHATUI at 31647, 31756, 31776, 32433). Not measured: an index into X, a
-  start value, a monitor call operand and AND/OR with a named constant; they keep a word
-  per use.
+  `RSUB ST DA` (CHATUI at 31647, 31756, 31776, 32433). Measured in round ten (DK1, DK2, DK3, all the real object): a named
+  constant as an index into X, a start value, a store and a monitor call operand, and
+  AND / OR with a named constant on the left of a 32-bit value need nothing more.
 - **AND, OR, XOR between 32-bit values** (D20; LW1, LW2).
 - **An empty text as an argument** has the bounds 0 and -1 (ET1; MAXINDEX('') is -1).
 - A call as the left operand of a relation: `=` and `><` with a BYTES element on the right
   only (CE1; CHATMON).
 - `COPY SA DD` changes D alone: X is kept over it (CHATUI at 32600).
 - The rule that a call needing a word is counted in the written addresses was measured
-  where the call is the last in the routine (PQ2) and in the middle of the chat server;
-  no probe puts one exactly 127 and 128 words in front of its word in the written and the
-  first count.
+  where the call is the last in the routine (PQ2) and in the middle of the chat server.
+  Round ten (2026-10-12): the probes DH56 / DH57 put a call exactly 127 and 128 words in
+  front of its word with statements of two words each, DI18 / DI19 with comparisons with 0,
+  which the first count takes as two words and the written addresses as fewer. The real
+  object gets one list more at DH57 and at DI19; ours is the real object on both sides of
+  both. This point is closed.
 
-### D13 (round nine): what is still open about arrays declared in a routine
+### D13 (round ten): arrays declared in a routine - closed
 
-Open, measured, not built: **BYTES / INTEGER ARRAY declared inside a routine or in the main
-program** (CHAT: `BYTES : scratch(0:3)` of the routine that writes a number; CHATCTST:
-`txtA(0:2)` ... in the main program, passed as arguments). Probe DA5 and
-`docs/be-nd100/data-patterns.md` 2.6 have the frame: one word per array filled on entry with
-`COPY SB DA ; AAA n ; STA ,B d` (the `AAA` made by an AFR group when the routine is
-finished), elements behind the words for waiting values, the array declared second lies
-first. What is needed, in order: (1) the front end gives a local array on the ND-100 one
-frame word and no elements (`lower_local` in `src/fe/lower.c`), the elements being
-reached like those of an array parameter; (2) the back end writes the three-word entry
-code and places the elements after `max_frame`, which is known only at the end of the
-routine - the text must carry the offset as an expression `nd100-as` can fill in (not
-checked whether it can) or be written in two passes; (3) a probe for such an array as an
-argument (the descriptor from the pointer word and the bounds), for BYTES with the main
-program, and for arrays that do not fit `AAA` (more than 127 words from B). Not started in
-round nine.
+Built and measured in round ten, see D13 above and `docs/be-nd100/data-patterns.md` 2.6 and
+2.15. CHATCTST (twelve BYTES in the main program, as arguments, and `'text' =: bytes`) is the
+real object word for word. CHAT compiles now; its five places that differ are D42. What is
+left of this entry: the refused forms named in D13 above.
+
+### D39 - The end of a FOR behind a store through the pointer word of an array in a routine (open)
+
+Measured, not built (probes LVT, LVU, on no list). "FOR i IN 0:n + 1 DO i =: q(0) ENDFOR"
+with `q` declared in the routine ends the body with `LDA ,B i ; SAX 0 ; STA ,X I ,B q`, and the
+step is `COPY SA DX ; COPY AD1 SX DA ; STA ,B i`: the real compiler takes X from A, A still
+holding i behind the store. Ours loads X (`LDX ,B i`) because a store through X forgets A
+(`regs_insn`, `keeps_a`). The probe LVV shows the same real compiler loading `n` again
+behind `STA ,X I ,B` in the middle of a routine ("n =: p(0) ; n + 1 =: r" is `LDA ,B n` twice),
+so A is not kept over such a store in the middle of a routine and is known at the step of
+a FOR; how the real compiler knows it there was not found. LVU is the same loop with module
+arrays and differs in the count word besides (ours takes one word more); whether the step
+of LVU is `COPY SA DX` was not read.
+
+### D40 - OUTPUT of a part of BYTES with a variable index (open, measured)
+
+The probe LA1 (the chat client's `putNum`, real object in `tests/nd100-golden`) uses
+`OUTPUT(1,'A1',lineb(k:k))`; ours refuses `OUTPUT of this kind of text (a part of an array,
+...)`. Not built; CHAT does not need it (`OUTPUT` of a text through a BYTES parameter is built).
+
+### D41 - CASE on the ND-100: built for the measured kinds, refused for the rest
+
+PLANC-100 F writes a CASE as one jump through a table (`docs/be-nd100/case-patterns.md`;
+probes CSA to CSF are the real object and program file). Built: a selector that is a range or
+an enumeration and a place of one word, with an ELSE group. Refused with a message that names
+this entry: a selector that is worked out, a constant selector, a CASE without ELSE (the real
+compiler asks for ELSE or all values, BE09), 32-bit selectors, values outside the type, an
+enumeration data-element of the module (not measured). Before round ten the ND-100 back end
+wrote a chain of compares for a CASE: correct code, never the real bytes; no probe had one.
+
+### D42 - CHAT, the chat client: compiles, five places differ
+
+Round ten (2026-10-12): `plancc --target 100` compiles CHAT (it stopped at line 3150 on the
+array declared in `putNum`), 25968 words against the real 25967 (octal 62561 / 62560). The
+differences, in the order of the object (`lst.py` of the work folder lays them side by side):
+1. after the first CASE (`showStatus`, source line 1250): ours has one more word of a list,
+   the address of the ENDCASE label (`Ll61`) as a third word of a list, where the real object
+   has two label words there (the ELSE group and the ENDCASE). The cause was not found.
+2. 44001: a call and a word element in a relation, `callResult >< ia(p)`: the real object is
+   `STA ,B w ; COPY SA DT ; LDX ,B p ; LDA I ,X ia ; SKP DA UEQ ST` (T takes the call's value
+   from A at once, the element goes to A); ours leaves the value in the word and loads T from
+   it behind the element (`LDT ,B w`). `CE1` and CHATMON have it for a BYTES element.
+3. 44025: `LDA ,B -171 ; ADD ,B -122` where the real object has `LDA ,B -171 ; RADD SX DA`:
+   the real compiler knows X holds the parameter at -122 behind two jumps and a loop (the
+   same rule, `radd sx da` in `emit100.c`, built in round ten for the places where X was
+   loaded by the lines just in front); ours does not. The cause was not found.
+4. 44241: ours writes `COPY SA DX ; AAX -1 ; STX ,B w` and the real object `COPY SA DX` and
+   then `LDX ,B` of a word (word 44243 is 054610). The cause was not found.
+5. the list words after the places above move by one.
+Everything else of the 25 968 words is the real object, the two CASE tables, the arrays and
+`putNum` among them (the side-by-side list shows five blocks; the word counts above are
+octal in the tool, decimal here). Held by
+`e2e_nd100` as `open_object_only` (it prints the first difference and FAILS when CHAT starts
+to match).

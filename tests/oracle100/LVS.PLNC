@@ -1,0 +1,14 @@
+MODULE lvs
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER) : unused(n)
+  INTEGER ARRAY : p(0:2)
+  INTEGER ARRAY : q(0:3) := (1, 2, 3, 4)
+  n + q(2) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+unused(3) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

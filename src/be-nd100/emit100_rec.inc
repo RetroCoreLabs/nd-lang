@@ -178,6 +178,7 @@ static int rec_keeps_x(const char *op)
         ".word " WORD_SAD_SHR_16, "skp ", "copy sa dt", "copy st da", "copy cm1 ad1 sa da",
         "swap cld sa dd", "copy sa dd", "copy sx da", "copy ad1 sx da", "radd sa da",
         "rsub sa da", "radd st da", "rsub st da", "copy ad1 st da", "copy sb da",
+        "radd sx da",
         "bset bcm 0 da", "lbyt", "sbyt",
         /* COPY SD DA, the remainder of a division into A (MOD, emit100.c): D to A */
         "copy sd da"

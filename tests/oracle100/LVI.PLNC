@@ -1,0 +1,104 @@
+MODULE lvi
+INTEGER ARRAY : stack(0:300)
+INTEGER : res
+ROUTINE VOID,INTEGER (INTEGER) : many(n)
+  INTEGER : res2
+  INTEGER ARRAY : rdl(0:0)
+  INTEGER ARRAY : tapulzuc(0:0)
+  INTEGER ARRAY : lewrayq(0:0)
+  INTEGER ARRAY : qag(0:0)
+  INTEGER ARRAY : a(0:0)
+  INTEGER ARRAY : tpvlerre(0:0)
+  INTEGER ARRAY : tlpd(0:0)
+  INTEGER ARRAY : xipw(0:0)
+  INTEGER ARRAY : pjcedx(0:0)
+  INTEGER ARRAY : ffeaesozue(0:0)
+  INTEGER ARRAY : lozxllch(0:0)
+  INTEGER ARRAY : eqqaoyf(0:0)
+  INTEGER ARRAY : zhgqplxaaz(0:0)
+  INTEGER ARRAY : kirnebxl(0:0)
+  INTEGER ARRAY : kuhtzzy(0:0)
+  INTEGER ARRAY : dmzwygpfn(0:0)
+  INTEGER ARRAY : po(0:0)
+  INTEGER ARRAY : ucwi(0:0)
+  INTEGER ARRAY : udqxenggai(0:0)
+  INTEGER ARRAY : ayzefept(0:0)
+  INTEGER ARRAY : drbkvqqrpz(0:0)
+  INTEGER ARRAY : zhm(0:0)
+  INTEGER ARRAY : pigw(0:0)
+  INTEGER ARRAY : lflyhrr(0:0)
+  INTEGER ARRAY : kczxmomxc(0:0)
+  INTEGER ARRAY : acgtmeui(0:0)
+  INTEGER ARRAY : hp(0:0)
+  INTEGER ARRAY : vsqnqe(0:0)
+  INTEGER ARRAY : jqh(0:0)
+  INTEGER ARRAY : kgp(0:0)
+  n =: rdl(0)
+  n =: tapulzuc(0)
+  n =: lewrayq(0)
+  n =: qag(0)
+  n =: a(0)
+  n =: tpvlerre(0)
+  n =: tlpd(0)
+  n =: xipw(0)
+  n =: pjcedx(0)
+  n =: ffeaesozue(0)
+  n =: lozxllch(0)
+  n =: eqqaoyf(0)
+  n =: zhgqplxaaz(0)
+  n =: kirnebxl(0)
+  n =: kuhtzzy(0)
+  n =: dmzwygpfn(0)
+  n =: po(0)
+  n =: ucwi(0)
+  n =: udqxenggai(0)
+  n =: ayzefept(0)
+  n =: drbkvqqrpz(0)
+  n =: zhm(0)
+  n =: pigw(0)
+  n =: lflyhrr(0)
+  n =: kczxmomxc(0)
+  n =: acgtmeui(0)
+  n =: hp(0)
+  n =: vsqnqe(0)
+  n =: jqh(0)
+  n =: kgp(0)
+  0 =: res2
+  res2 + rdl(0) =: res2
+  res2 + tapulzuc(0) =: res2
+  res2 + lewrayq(0) =: res2
+  res2 + qag(0) =: res2
+  res2 + a(0) =: res2
+  res2 + tpvlerre(0) =: res2
+  res2 + tlpd(0) =: res2
+  res2 + xipw(0) =: res2
+  res2 + pjcedx(0) =: res2
+  res2 + ffeaesozue(0) =: res2
+  res2 + lozxllch(0) =: res2
+  res2 + eqqaoyf(0) =: res2
+  res2 + zhgqplxaaz(0) =: res2
+  res2 + kirnebxl(0) =: res2
+  res2 + kuhtzzy(0) =: res2
+  res2 + dmzwygpfn(0) =: res2
+  res2 + po(0) =: res2
+  res2 + ucwi(0) =: res2
+  res2 + udqxenggai(0) =: res2
+  res2 + ayzefept(0) =: res2
+  res2 + drbkvqqrpz(0) =: res2
+  res2 + zhm(0) =: res2
+  res2 + pigw(0) =: res2
+  res2 + lflyhrr(0) =: res2
+  res2 + kczxmomxc(0) =: res2
+  res2 + acgtmeui(0) =: res2
+  res2 + hp(0) =: res2
+  res2 + vsqnqe(0) =: res2
+  res2 + jqh(0) =: res2
+  res2 + kgp(0) =: res2
+  res2 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+many(1) =: res
+OUTPUT(1,'I7',res)
+ENDROUTINE
+ENDMODULE
