@@ -127,12 +127,10 @@ static void t_if_else(void)                 /* code-patterns 6.1, GEN33 */
     expect_lines("IF a = 1 THEN 2 =: b ELSE 3 =: b ENDIF\n",
                  "        w comp2 d_A,$1\n"
                  "        if >< go L1\n"
-                 "        w1 := $2\n"
-                 "        w1 =: d_B\n"
+                 "        w move $2,d_B\n"
                  "        go L0\n"
                  "L1:\n"
-                 "        w1 := $3\n"
-                 "        w1 =: d_B\n"
+                 "        w move $3,d_B\n"
                  "L0:\n");
 }
 
@@ -142,9 +140,7 @@ static void t_do_while(void)
                  "L0:\n"
                  "        w comp2 d_A,$3\n"
                  "        if >= go L1\n"
-                 "        w1 := d_A\n"
-                 "        w1 + $1\n"
-                 "        w1 =: d_A\n"
+                 "        w incr d_A\n"
                  "        go L0\n"
                  "L1:\n");
 }
@@ -153,23 +149,23 @@ static void t_output_integer(void)          /* code-patterns 8 */
 {
     expect_lines("OUTPUT(1,'I8',b)\n",
                  "        r := b.8\n"
-                 "        w move $1,r.20\n"
-                 "        by bmove sd_0,r.24,$12\n"
+                 "        w set1 r.20\n"
+                 "        by bmove vd_0,r.24,$12\n"
                  "        w move d_B,r.36\n"
                  "        call ndlib_UTI4,$0\n"
                  "        if k ret\n");
     expect_lines("OUTPUT(1,'I8',b)\n",
                  "s_0:\n"
                  "        .byte 73, 56\n"
-                 "        .align 4\n"
-                 "sd_0:   .long s_0, 0, 1\n");
+                 "        .align 2\n"
+                 "vd_0:   .long s_0, 0, 1\n");
 }
 
 static void t_output_text(void)
 {
     expect_lines("OUTPUT(1,'AL3','abc')\n",
-                 "        by bmove sd_1,r.24,$12\n"
-                 "        by bmove sd_0,r.36,$12\n"
+                 "        by bmove vd_0,r.24,$12\n"
+                 "        by bmove vd_1,r.36,$12\n"
                  "        call ndlib_UTBY,$0\n"
                  "        if k ret\n");
 }
@@ -307,10 +303,8 @@ static void t_routine_entry_and_exit(void)  /* code-patterns 2.2, 2.3 */
     /* a local after the parameters: INTEGER1 at B.34B, frame rounded up to 32 */
     expect_pattern("p_RW:\n"
                    "        ents $32:w\n"
-                   "        w1 := $5\n"
-                   "        w1 =: b.20\n"
-                   "        w1 := $3\n"
-                   "        by1 =: b.28\n"
+                   "        w move $5,b.20\n"
+                   "        by move $3,b.28\n"
                    "        ret\n");
     expect_pattern("        w1 := b.20\n"       /* p ERRETURN: W1 := value, RETK */
                    "        retk\n");
@@ -335,7 +329,7 @@ static void t_call(void)                    /* code-patterns 3.1 */
                    "        if k ret\n"
                    "        w1 =: b.28\n"
                    "        r := b.8\n"
-                   "        w move $1,r.20\n"
+                   "        w set1 r.20\n"
                    "        w move $2,r.24\n"
                    "        call p_SUB,$0\n"
                    "        if k ret\n"
@@ -430,38 +424,28 @@ static void t_booleans(void)                /* code-patterns 5 */
 
 static void t_for(void)                     /* code-patterns 6.5 */
 {
-    expect_pattern("        w1 := $1\n"
-                   "        w1 =: d_A\n"
+    expect_pattern("        w set1 d_A\n"
                    "L10:\n"
-                   "        w1 := d_B\n"
-                   "        w1 + d_A\n"
-                   "        w1 =: d_B\n"
+                   "        w add2 d_B,d_A\n"
                    "        w loopi d_A,$10,L10:h\n");
     /* REVERSE with a bound that is no constant: start at the upper bound, test before
      * the loop, W LOOPD */
-    expect_pattern("        w1 := d_C\n"
-                   "        w1 =: d_A\n"
+    expect_pattern("        w move d_C,d_A\n"
                    "        w comp2 d_A,$1\n"
                    "        if < go L15\n"
                    "L14:\n"
-                   "        w1 := d_B\n"
-                   "        w1 + d_A\n"
-                   "        w1 =: d_B\n"
+                   "        w add2 d_B,d_A\n"
                    "        w loopd d_A,$1,L14:h\n");
     /* a list: the body is a local subroutine, called for every value */
-    expect_pattern("        w1 := $1\n"
-                   "        w1 =: d_A\n"
+    expect_pattern("        w set1 d_A\n"
                    "        call L18,$0\n"
-                   "        w1 := $5\n"
-                   "        w1 =: d_A\n"
+                   "        w move $5,d_A\n"
                    "        call L18,$0\n"
                    "        go L19\n"
                    "L18:\n"
                    "        entd\n"
                    "        l =: b.20\n"
-                   "        w1 := d_B\n"
-                   "        w1 + d_A\n"
-                   "        w1 =: d_B\n"
+                   "        w add2 d_B,d_A\n"
                    "        jumpg b.20\n"
                    "L19:\n");
 }
@@ -475,9 +459,8 @@ static void t_arrays(void)                  /* code-patterns 7.1, 3.4 */
     expect_pattern("        w1 := d_A\n"        /* the index is worked out before the value */
                    "        w1 + $1\n"
                    "        w1 =: b.28\n"
-                   "        w1 := $7\n"
                    "        w2 := b.28\n"
-                   "        w1 =: d_IA-4(r2)\n");
+                   "        w move $7,d_IA-4(r2)\n");
     /* an array as a parameter: its descriptor, 12 bytes (address for index 0, low, high) */
     expect_pattern("        r := b.8\n"
                    "        by bmove vd_0,r.20,$12\n"
@@ -489,8 +472,7 @@ static void t_arrays(void)                  /* code-patterns 7.1, 3.4 */
                    "        w2 := $1\n"
                    "        w1 := ind(b.20)(r2)\n"
                    "        ret\n");
-    expect_pattern("        w1 := $9\n"         /* a record component: record + offset */
-                   "        w1 =: d_R1+4\n");
+    expect_pattern("        w move $9,d_R1+4\n");   /* a record component: record + offset */
 }
 
 /* A local subroutine runs in the frame of the code that calls it, so the two must not use
@@ -544,8 +526,9 @@ static void t_local_subroutine_has_its_own_temporaries(void)
 /* Measured with probe BE17 (docs/measurements/backend-2026-10-11.md 1.11): our objects and
  * the real compiler's link with each other in every mix, because the global symbol of ours
  * has the name the real compiler's REF / DRF asks for. Limits, none of them tested here:
- * the real compiler cuts an external name at 10 characters (BLANKSCREE) and ours does not
- * yet (PLAN.md, "the final files must match"); a name of the shape L1 or M1 is refused
+ * the real compiler cuts an external name at 10 characters (BLANKSCREE) and ours now does
+ * the same (emit.c, link_name(); probe BE43) - the names in this test are shorter than
+ * that, so the cut is not seen here; a name of the shape L1 or M1 is refused
  * because those are the emitter's own jump targets; EXPORT with ALIAS, IMPORT (SYSTEM) and
  * IMPORT (COMMON) are refused, not measured. */
 static void t_modules(void)
@@ -582,8 +565,7 @@ static void t_modules(void)
         "        w move $5,r.20\n"
         "        call XR,$0\n"
         "        if k ret\n"
-        "        w1 := XG\n"
-        "        w1 =: d2_H\n"
+        "        w move XG,d2_H\n"
     };
     char *as = compile("modules", src, sizeof src - 1, 1);
     size_t i;
@@ -607,6 +589,60 @@ static void expect_program(const char *name, const char *src, const char *const 
             ptest_failed_checks++;
             break;
         }
+    free(as);
+}
+
+/* The name other modules and the loader see (emit.c, link_name(); probe BE43, whose real
+ * object has DDF LONGDATANA, DEF LONGROUTIN and DEF ALIASNAME_OF_17CH): an exported or
+ * imported name is cut to ten characters, an ALIAS is written in full, and the names
+ * inside the module (d_..., p_...) keep every character. The whole name and the name of
+ * the routine in place of its ALIAS must not be written as global names. */
+static void t_link_names(void)
+{
+    static const char src[] =
+        "MODULE la\n"
+        "EXPORT longdatanam1, longroutine1, aliasedone\n"
+        "INTEGER : longdatanam1\n"
+        "ROUTINE VOID,VOID (INTEGER) : longroutine1(p)\n"
+        "  p =: longdatanam1\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID : aliasedone ALIAS 'ALIASNAME_OF_17CH'\n"
+        "  longdatanam1 + 1 =: longdatanam1\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n"
+        "MODULE lb\n"
+        "IMPORT (INTEGER : longdatanam1), (ROUTINE VOID,VOID (INTEGER) : longroutine1)\n"
+        "IMPORT (ROUTINE VOID,VOID : aliasedone ALIAS 'ALIASNAME_OF_17CH')\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : h\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "longroutine1(5)\n"
+        "aliasedone\n"
+        "longdatanam1 =: h\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        "        .globl LONGDATANA\n"
+        "LONGDATANA:\n"
+        "d_LONGDATANAM1:\n",
+        "        .globl LONGROUTIN\n"
+        "LONGROUTIN:\n"
+        "p_LONGROUTINE1:\n",
+        "        .globl ALIASNAME_OF_17CH\n"
+        "ALIASNAME_OF_17CH:\n"
+        "p_ALIASEDONE:\n",
+        "        call LONGROUTIN,$0\n",
+        "        call ALIASNAME_OF_17CH,$0\n",
+        "        w move LONGDATANA,d2_H\n"
+    };
+    char *as = compile("link_names", src, sizeof src - 1, 1);
+    expect_program("link_names", src, want, sizeof want / sizeof want[0]);
+    if (as && (strstr(as, ".globl LONGDATANAM1") || strstr(as, ".globl LONGROUTINE1") ||
+               strstr(as, ".globl ALIASEDONE"))) {
+        printf("    link_names: a name is written whole, or without its ALIAS:\n%s\n", as);
+        ptest_failed_checks++;
+    }
     free(as);
 }
 
@@ -682,15 +718,14 @@ static void t_pointers_lists_and_array_pointers(void)
         "        call ndlib_DISPOSE,$0\n"
         "        if k ret\n",
         /* FOR over the list: until the pointer is NIL */
-        "        w1 := d_HEAD\n"
-        "        w1 =: d_CUR\n"
-        "        w comp2 d_CUR,$0\n"
+        "        w move d_HEAD,d_CUR\n"
+        "        w test d_CUR\n"
         "        if = go L3\n"
         "L2:\n",
         "        r := d_CUR\n"
         "        w1 := r.4\n"
         "        w1 =: d_CUR\n"
-        "        w comp2 d_CUR,$0\n"
+        "        w test d_CUR\n"
         "        if >< go L2\n"
         "L3:\n",
         /* a routine pointer */
@@ -703,17 +738,14 @@ static void t_pointers_lists_and_array_pointers(void)
         /* an array pointer is a descriptor: address for index 0, low, high */
         "        w1 := $d_IA-4\n"
         "        w1 =: d_AP\n"
-        "        w1 := $1\n"
-        "        w1 =: d_AP+4\n"
-        "        w1 := $5\n"
-        "        w1 =: d_AP+8\n"
+        "        w set1 d_AP+4\n"
+        "        w move $5,d_AP+8\n"
         "        by bmove d_AP,d_AP2,$12\n"
         "        w2 := $2\n"
         "        w move d_AP,b.32\n"
         "        w1 := ind(b.32)(r2)\n"
         "        w1 =: d_X\n"
-        "        w1 := d_AP+8\n"
-        "        w1 =: d_X\n",
+        "        w move d_AP+8,d_X\n",
         /* NEW of an array: bounds aside, #DEMAND, address for index 0, then the copy */
         "        w1 * $4\n"
         "        call ndlib_DEMAND,$0\n"
@@ -784,8 +816,7 @@ static void t_sets(void)
         "        w1 inv\n"
         "        w1 and $-33554432\n"
         "        w1 =: d_U\n"
-        "        w1 := $-1610612736\n"
-        "        w1 =: d_U\n",
+        "        w move $-1610612736,d_U\n",
         /* week <= u: (u AND week) = week */
         "        w1 := d_U\n"
         "        w1 and d_WEEK\n"
@@ -796,8 +827,7 @@ static void t_sets(void)
          * the bits the set has room for - 32 for (0:20), 64 for (0:40), 128 for (0:99),
          * probes BE21, BE22 - which is not what RM 5714 says; that case is not pinned
          * here. docs/measurements/backend-2026-10-11.md 1.14) */
-        "        w1 := $7\n"
-        "        w1 =: d_I\n",
+        "        w move $7,d_I\n",
         /* a longer set: byte by byte into a temporary, then a block move */
         "L0:\n"
         "        w2 := b.28\n"
@@ -876,10 +906,8 @@ static void t_sub_arrays_convert_and_standard(void)
         /* CONVERT to a narrower type takes the low part; FORCE changes nothing */
         "        w1 := d_W\n"
         "        by1 =: d_B1\n"
-        "        w1 := d_IP\n"
-        "        w1 =: d_W\n"
-        "        w1 := $32\n"
-        "        w1 =: d_W\n",
+        "        w move d_IP,d_W\n"
+        "        w move $32,d_W\n",
         /* a STANDARD routine: addresses in the CALL, no IF K RET */
         "        w1 := $5\n"
         "        w1 =: b.20\n"
@@ -948,8 +976,7 @@ static void t_handlers_and_text(void)       /* code-patterns 6.6, 6.7, 1.4 */
         "        entd\n"
         "        l =: b.20\n"
         "        w1 =: b.12\n"
-        "        w1 := b.12\n"
-        "        w1 =: d_B\n"
+        "        w move b.12,d_B\n"
         "        clrk\n"
         "        jumpg b.20\n"
         "L0:\n",
@@ -1016,9 +1043,8 @@ static void t_records_as_parameters(void)
          * reached through the address in the slot: R := B.24B:S, R.4B:S (3.4 line 18) */
         "p_SETR:\n"
         "        ents $28:w\n"
-        "        w1 := b.24\n"
         "        r := b.20\n"
-        "        w1 =: r.4\n",
+        "        w move b.24,r.4\n",
         /* a record in-value: the address from W1 into the value slot; a record
          * out-value: the address in W1 (3.4 line 23, 3.5 line 25) */
         "p_SAME:\n"
@@ -1039,7 +1065,7 @@ static void t_records_as_parameters(void)
         "        w1 =: b.36\n"
         "        r := b.8\n"
         "        w move b.36,r.20\n"
-        "        w move $1,r.24\n"
+        "        w set1 r.24\n"
         "        call p_SETR,$0\n",
         /* a record parameter passed on: the word in its slot (probe BE26) */
         "        w move b.20,r.20\n"
@@ -1396,17 +1422,13 @@ static void t_using(void)
     static const char *const want[] = {
         "        w1 := $d_R1\n"
         "        w1 =: b.20\n"
-        "        w1 := $11\n"
         "        r := b.20\n"
-        "        w1 =: r.0\n"
-        "        w1 := $12\n"
+        "        w move $11,r.0\n"
         "        r := b.20\n"
-        "        h1 =: r.4\n",
-        "        w1 := d_PP\n"
-        "        w1 =: b.24\n"
-        "        w1 := $31\n"
+        "        h move $12,r.4\n",
+        "        w move d_PP,b.24\n"
         "        r := b.24\n"
-        "        w1 =: r.0\n"
+        "        w move $31,r.0\n"
     };
     size_t i;
     for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
@@ -1501,6 +1523,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.operators", t_operators },
     { "be_nd500.handlers_and_text", t_handlers_and_text },
     { "be_nd500.modules", t_modules },
+    { "be_nd500.link_names", t_link_names },
     { "be_nd500.pointers_lists_and_array_pointers", t_pointers_lists_and_array_pointers },
     { "be_nd500.sets", t_sets },
     { "be_nd500.sub_arrays_convert_and_standard", t_sub_arrays_convert_and_standard },

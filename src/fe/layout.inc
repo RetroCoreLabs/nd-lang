@@ -42,6 +42,10 @@
  *                                                    first in the high byte
  *   NOT MEASURED, so 0 in the table and refused: arrays of any other element, pointers
  *   to arrays, records, sets.
+ *
+ * THE FRAME COLUMNS (head, errcode, descriptor, address) say how the stack element of a
+ * routine is made on each machine. They are used by lower.c, which has the rule, the
+ * evidence and the limits in its comment "THE FRAME PER MACHINE".
  */
 
 static const target_layout layouts[] = {
@@ -49,11 +53,13 @@ static const target_layout layouts[] = {
       /*          INTEGER I1 I2 I4  R8 R16 R32  BYTE BOOL ENUM  REAL REAL8  PTR APTR */
       /* simple  */ { 4,  1, 2, 4,  1, 2,  4,   1,   4,   4,    4,   8,     4,  12 },
       /* element */ { 4,  1, 2, 4,  1, 2,  4,   1,   4,   4,    4,   8,     4,  12 },
-      /* max_align */ 4, /* unit */ 1, /* set_word */ 4, /* records */ 1 },
+      /* max_align */ 4, /* unit */ 1, /* set_word */ 4, /* records */ 1,
+      /* frame: head */ 20, /* errcode */ 12, /* descriptor */ 12, /* address */ 4 },
     { 100,
       /* simple  */ { 2,  2, 2, 4,  2, 2,  4,   2,   2,   2,    6,   8,     2,  0 },
       /* element */ { 2,  0, 0, 0,  0, 0,  0,   1,   0,   0,    0,   0,     0,  0 },
-      /* max_align */ 2, /* unit */ 2, /* set_word */ 0, /* records */ 0 }
+      /* max_align */ 2, /* unit */ 2, /* set_word */ 0, /* records */ 0,
+      /* frame: head */ 12, /* errcode */ 10, /* descriptor */ 0, /* address */ 0 }
 };
 
 const target_layout *fe_layout(int data_layout)

@@ -224,6 +224,91 @@ without the line; CHATVT now assembles.
 fixed. Why a capital `L` matters was not looked up (`l` is a register of the machine). Whoever
 writes assembly text by hand can still hit it.
 
+### The bytes are not yet the real compiler's bytes (C5 to C13)
+
+The test `bytes_nd500` compares every probe's object with the real compiler's
+(`tests/bytes/golden`). 32 of 132 probes match; `tests/bytes/OPEN` names the other 100, each with
+the entry below that causes its FIRST difference. The table with one probe and source line per
+cause, and what the real compiler emits, is `docs/be-nd500/byte-differences.md` section 4.
+
+### C5 - nd500-as rounds text and data to an even length
+
+The assembler adds a zero byte to an odd text or data part (`pass2.c`, `mk_header`). The real
+compiler's module has its true length, so our domain said one byte more of program (GEN04: 24
+for 23) and every later module lay one byte off. **Done here:** our object says where both parts
+end (`planc_text_end`, `planc_data_end`) and `ndlink` loads that length (`src/ndlink/link.c`,
+`aout_true_length`). **Open:** the assembler itself; an object without the two labels is loaded
+rounded.
+
+### C6 - nd500-as drops every name that starts with a capital L, a global one too
+
+Without the option `-L` such a symbol is not in the object (`symtab.c`). An exported PLANC name
+that starts with L was not defined for other objects, and nothing said so (probe BE43,
+`LONGDATANA`). **Done here:** the tests call `nd500-as -L`. **Open:** anyone who assembles the
+compiler's text by hand must do the same; `plancc` does not call the assembler itself. C3 is
+about the same letter.
+
+### C7 - Jumps: the short form is never written, so distances differ
+
+The real compiler writes `IF rel GO` and `GO` with a one-byte distance when it fits (CP 6.2) and
+turns a far backward conditional jump round over a `GO`. Ours writes the two-byte conditional
+form and the four-byte `GO` always, because the assembler does not choose and the emitter does
+not know the length of what it writes. First difference in 14 probes; nearly every probe with an
+`IF` has it further on. **How to fix:** the emitter must know the length in bytes of every
+instruction it writes (operand forms are in CP 0), then choose `:b` or `:h` per jump the way the
+real compiler does - where the change lies between +67 and +146 and between -30 and -140 is not
+measured yet (CP 13).
+
+### C8 - Register memory and register choice
+
+The real compiler remembers what W1..W4 and R hold and what constant a data-element was given,
+leaves loads out, and gives out registers "least lately used first" (`GIREG`, `0801BFD5` in
+`nd500/planc-500-g00.asm`; tables at `0800B6F0`, `0800B720`, `0800B750`, counter `0800B6E0`).
+Ours works in register 1 and always loads. First difference in 18 probes. What is read and what
+is not known: `docs/be-nd500/byte-differences.md` section 6. Not built: the places where the real
+compiler forgets and where its counter goes up are not mapped to constructs yet, and a guessed
+rule is not allowed. When built it may only leave out work whose result is already there; where
+the real compiler's memory is itself at fault (probe BE08) ours follows the manual.
+
+### C9 - Part results are kept in the frame, so the stack demand is bigger
+
+Ours stores part results, parameters that need code and the value of OUTPUT in temporaries of the
+frame (`push_temp` in `src/be-nd500/emit.c`); the real compiler keeps them in registers and
+converts straight into the parameter slot (`H WCONV t1,R.44B`, DCL04 line 8). The `INIT`/`ENTS`
+operand is 4 to 8 bytes more and the instructions differ. First difference in 39 probes. It
+cannot be fixed apart from C8: which register is free is the register memory's business.
+
+### C10 - Instruction forms the emitter does not write yet
+
+Each with its probe: a VAR parameter read through `IND(B.x)` (GEN34 line 6, BE24); a component
+of a module record through `R := address` (GEN22 line 17, DCL13); `W MOVE R.4B,g` (GEN08 line
+18); a narrow constant cut at compile time, `300 =: r` as `BY MOVE 54B` (DCL38 line 12); a
+narrow out-value loaded narrow, `H1 := 7B` (BE40 line 20); a call with only a WRITE parameter
+(BE02 line 22); BE33 (not sorted). First difference in 7 probes.
+
+### C11 - No arithmetic on constants at compile time
+
+`5 + 1 * 2` between constants is one constant in the real object (MAC06 line 9: `W MOVE 14B,a`).
+Ours emits the operations. Belongs in `src/fe/lower.c`; the rules (which operators, overflow,
+narrow types) are not measured. First difference in 4 probes.
+
+### C12 - FOR, USING, CASE and handlers have another shape
+
+FOR and USING set-up through a register where ours uses `W MOVE` (GEN35 line 7, USE06); CASE as
+a jump table `JUMPG table(W1)` where ours compares (GEN16 line 9); a handler or nested routine
+lies before the entry instruction of its routine (GEN07). First difference in 4 probes.
+
+### C13 - Data area: nameless constants, order of literals, predeclared data-elements
+
+(a) A set constant in a statement lies with the literals of its routine in the real object, among
+the data-elements in ours (BE22 line 77). (b) The order of literals and descriptors differs in
+routines with handlers, text in the frame and array pointers (BE14, BE12, CHATSV from byte
+11 900). (c) `INTEGER : later?` followed later by `INTEGER : later := 7`: the real compiler lays
+it out at the full declaration, our front end at the predeclaration (DCL10 line 5; that is the
+layout in `src/fe`, not the emitter). First difference in 14 probes. The simple cases are fixed
+(literals statement by statement, CP 1.4), and the data-elements of the module match in every
+probe but DCL10.
+
 ## ndlink - what the linker does not do
 
 `ndlink` (`src/ndlink/`) stops with a message that carries the number below whenever it meets

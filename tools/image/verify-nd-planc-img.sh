@@ -268,7 +268,7 @@ if [ $HAVE_I01 -eq 1 ]; then
         ses keys "$V" '\033'; sleep 5; keep
         note "typing RETURN"
         ses send "$V" ""; sleep 3; keep
-        result "9 ND-100 PLANC-100-B-I01: DOES NOT START (prints nothing in 45 s, ESCAPE gets no answer)"
+        result "9 ND-100 PLANC-100-B-I01: DOES NOT START (prints nothing in 45 s; what ESCAPE did is in the transcript)"
     fi
 fi
 

@@ -324,6 +324,49 @@ static void open_points_stop_the_link(void)
     ndl_destroy(l);
 }
 
+/* The true length of an object (link.c, AOUT_TEXT_END_SYMBOL). TRUELEN.o was made by
+ * nd500-as -L from: one data byte, three RET, and the labels planc_text_end and
+ * planc_data_end at the ends. The assembler rounded both parts: the header says 4 bytes of
+ * text and 2 of data. The loader must move the load addresses by 3 and by 1 - as the real
+ * linker does for a real module of those lengths - and must load LEX22.o, which has no
+ * such labels, with the sizes of its header. */
+static void true_length(void)
+{
+    size_t      len = 0;
+    uint8_t    *obj = ntest_read_data("TRUELEN.o", &len);
+    ndl_linker *l;
+    aout_file   f;
+    const char *why = "";
+    uint32_t    pp, dp;
+
+    CHECK(obj != NULL);
+    if (obj == NULL)
+        return;
+    CHECK(aout_open(obj, len, &f, &why) == 0);
+    CHECK_HEX(f.header.text, 4);
+    CHECK_HEX(f.header.data, 2);
+
+    l  = ndl_create(NULL, NULL);
+    pp = ndl_program_address(l);
+    dp = ndl_data_address(l);
+    CHECK(ndl_load_aout(l, "TRUELEN.o", obj, len, NRF_LANG_PLANC) == 0);
+    CHECK_HEX(ndl_program_address(l) - pp, 3);
+    CHECK_HEX(ndl_data_address(l) - dp, 1);
+    ndl_destroy(l);
+    free(obj);
+
+    obj = ntest_read_data("LEX22.o", &len);
+    CHECK(obj != NULL);
+    if (obj == NULL)
+        return;
+    l  = ndl_create(NULL, NULL);
+    pp = ndl_program_address(l);
+    CHECK(ndl_load_aout(l, "LEX22.o", obj, len, NRF_LANG_PLANC) == 0);
+    CHECK_HEX(ndl_program_address(l) - pp, 0x46);
+    ndl_destroy(l);
+    free(obj);
+}
+
 const ntest_case aout_cases[] = {
     { "recognised by its first bytes", recognised_by_its_first_bytes },
     { "header and tables", header_and_tables },
@@ -332,5 +375,6 @@ const ntest_case aout_cases[] = {
     { "loaded after another module", loaded_after_another_module },
     { "library names", library_names },
     { "open points stop the link", open_points_stop_the_link },
+    { "true length", true_length },
     { NULL, NULL }
 };

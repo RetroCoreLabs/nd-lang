@@ -150,8 +150,28 @@ static void pool_text(emitter *em, long index)
     }
 }
 
-/* The end of a statement: its characters, zero bytes up to a multiple of four, its
- * descriptors (CP 1.4). The data area of a module starts on a multiple of four when it is
+/*
+ * WHERE THE LITERALS AND DESCRIPTORS OF THE CODE GO
+ *
+ * Rule: at the end of every statement its string characters are written in one run, then
+ *   zero bytes up to a multiple of four, then its descriptors in the order the code uses
+ *   them; all of it lies behind the data-elements of the module.
+ * Why: PLANC-500 G does so. This emitter used to write every literal with its descriptor
+ *   in the order the literals stand in the source and all other descriptors at the very
+ *   end of the file, and it padded with ".align 4", which in nd500-as is SIXTEEN bytes:
+ *   80 of 129 probes had their first difference from the real bytes in the data area, and
+ *   the data of the chat server was hundreds of bytes too long.
+ * Evidence: CP 1.4 (probe GEN03 lines 16-19: text, pad, string descriptor, target
+ *   descriptor; "A3xyz" as one run with two descriptors behind it); after the change the
+ *   data area of CHATSV has the real length, 17 040 bytes
+ *   (docs/be-nd500/byte-differences.md section 7).
+ * Limit: "statement" here is a statement of the intermediate form. Not the same as the
+ *   real compiler yet: constants without a name (sets), and the order in routines with
+ *   handlers, text in the frame and array pointers - BUGS.md C13. Whether the real
+ *   compiler pads when a statement has descriptors but no characters and the data
+ *   counter is not on a multiple of four is not measured; this pads.
+ *
+ * The data area of a module starts on a multiple of four when it is
  * loaded (the loader moves the data address up before each module), so a multiple of four in
  * the object is one in the area. In nd500-as ".align n" moves up to a multiple of 2**n
  * (measured: a byte, ".align 2", a byte gives 01 00 00 00 02; ".align 4" puts fifteen

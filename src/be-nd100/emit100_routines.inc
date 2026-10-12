@@ -1,0 +1,600 @@
+/*
+ * emit100_routines.inc - routines, parameters, locals and calls for the ND-100. Part of
+ * emit100.c (included there; it uses that file's items, lists and eval()).
+ *
+ * EVERY SEQUENCE BELOW WAS READ FROM CODE THE REAL PLANC-100 F WROTE: the linker's
+ * LIST-BRF-CODE of the objects for tests/oracle100/BE01, BE02, BE04, N100E, N100F and
+ * N100G (run tools/oracle/run-probes100.sh on a probe; the listing is
+ * oracle-out/nd100/NAME/NAME.CODE). "E 1104" below is the line with address 1104 of
+ * N100E.CODE, "BE01 572" of BE01.CODE, and so on. The catalogue with the listing lines is
+ * docs/be-nd100/routine-patterns.md.
+ *
+ * THE STACK ELEMENT (the frame). B points 200B words past its start; word w of the
+ * element is "B - 200B + w". Words 0..5 are LINK, PREVB, FREES, EOS, SYS, ERRCODE (RM
+ * 12199-12208). From word 6 on: the parameters, one word for the in-value and/or the
+ * out-value, the locals - that order is laid out by the front end (src/fe/lower.c, "THE
+ * FRAME PER MACHINE"), which gives byte offsets from the start of the element - and then
+ * the words this back end takes for values that wait (temp_get in emit100.c).
+ *
+ * WHAT A ROUTINE LOOKS LIKE (BE01 460-471):
+ *     COPY AD1 SL DX          the entry point
+ *     JPL I (5ENTR
+ *     n                       the number of words after the head that the routine uses
+ *     [STA ,B in]             a routine with an in-value: A into its word
+ *     ...
+ *     JPL I (5LEAV            RETURN and ENDROUTINE; an out-value is in A
+ *     JPL I (5ERET            ERRETURN; the error value is in A
+ * then its address words and, after those, its texts. The routines stand in the order of
+ * the source, straight after the data; the eight zero words stand only in front of the
+ * main program (BE01 616).
+ *
+ * WHAT IS NOT COVERED, and refused with a message: values of more than one word as
+ * parameter, in-value or out-value; array, BYTES and record parameters; STANDARD,
+ * EXPORT, IMPORT; INISTACK in a routine that is not the main program; routines inside
+ * routines; ON handlers; calls through routine pointers.
+ *
+ * THE LIMIT (BUGS.md nd100 D1): the real compiler remembers what A and X hold from one
+ * statement to the next and leaves loads out; this code keeps track of X only inside one
+ * statement (x_frees), which is what the real compiler writes when it remembers nothing
+ * at the start of the statement.
+ */
+
+/* ---- places in the frame ---------------------------------------------------------- */
+
+/* A one-word parameter, in-value word or local of the routine, the whole of it. */
+static int is_local(const emitter *em, const ir_expr *e)
+{
+    (void)em;
+    return e->kind == IRX_LOCAL && e->size == 2 && !e->is_bool;
+}
+
+/* The B displacement of a byte offset of the frame: word w is B - 200B + w (BE01 r3: the
+ * parameters at offsets 12, 14, 16 are ,B -172B, -171B, -170B). */
+static int frame_at(emitter *em, long offset)
+{
+    long word = offset / 2;
+    if (offset % 2 != 0 || word < X_PARAM || word - 128 > 127) {
+        refuse(em, "a place in the frame that the B register does not reach (more than 250 "
+                   "words of parameters and locals)");
+        return B_FIRST;
+    }
+    return (int)(word - 128);
+}
+
+/* op on a one-word place: a data-element of the module through its address word ("LDA I *
+ * n", PT 2), a place of the frame with "LDA ,B d" (BE01 604). op is lda, sta, stz, add,
+ * sub, mpy or ldt. */
+static void place_op(emitter *em, const char *op, const ir_expr *x)
+{
+    char opi[36];
+    if (is_local(em, x)) {
+        insn(em, "%s ,b %d", op, frame_at(em, x->value));
+        return;
+    }
+    if (!is_global(em, x)) {
+        refuse(em, "this kind of data-element (imported, or a part of one)");
+        return;
+    }
+    snprintf(opi, sizeof opi, "%s i", op);
+    ref(em, opi, address_of(em, x->var));
+}
+
+static int is_place(const emitter *em, const ir_expr *e)
+{
+    return is_global(em, e) || is_local(em, e);
+}
+
+/* ---- X and FREES ------------------------------------------------------------------ */
+
+/*
+ * X := FREES before the first word of a new stack element is written, and not again while
+ * X still holds it.
+ * Why: the caller writes the parameters straight into the place where the callee's stack
+ * element will be, which is where FREES points ("LDX ,B -176 ; STA ,X 6", BE01 570-571);
+ * the second and third parameter of the same call follow with no LDX (BE01 674-702).
+ * After a call X is loaded again (BE01 1127-1131), so a call forgets it.
+ * Limit: x_frees is set to 0 at the start of every statement. The real compiler keeps X
+ * across statements (BE02 615-621: the OUTPUT after "rw(g)" has no LDX) - BUGS.md nd100
+ * D1. Anything new that changes X or FREES must set x_frees to 0.
+ */
+static void need_x(emitter *em)
+{
+    if (!em->x_frees) {
+        insn(em, "ldx ,b %d", B_FREES);
+        em->x_frees = 1;
+    }
+}
+
+/*
+ * FREES := FREES + n: room is kept for the words of a new stack element that are already
+ * written while a call inside one of its arguments builds an element of its own.
+ * Why: the inner call writes at FREES too. Measured (BE01 754-756 and 767-771, E 1533-1546):
+ *     COPY SX DA ; AAA n ; STA ,B -176        before the inner call (X holds FREES)
+ *     LDA ,B -176 ; AAA -n ; STA ,B -176      after it (X is lost in the call)
+ * and with X still holding FREES after the call, because a WRITE parameter was copied
+ * back through it, "COPY SX DA ; AAA -n ; STA ,B -176" (N100F 1141-1143). So "A := FREES"
+ * comes from X when X holds it and from the frame when not.
+ * n is the X index of the argument that the inner call stands in: 7 for the second
+ * parameter (E 1534), 10B for the third also when the second is a WRITE parameter and
+ * nothing was written for it (N100F 643), 12B for the number of OUTPUT (BE01 755).
+ * After it X no longer holds FREES.
+ */
+static void frees_add(emitter *em, int n)
+{
+    if (em->x_frees)
+        insn(em, "copy sx da");
+    else
+        insn(em, "lda ,b %d", B_FREES);
+    insn(em, "aaa %d", n);
+    insn(em, "sta ,b %d", B_FREES);
+    em->x_frees = 0;
+}
+
+/* The word that holds the entry address of a routine of this module ("LR 461"). */
+static int routine_word(emitter *em, const ir_routine *rt)
+{
+    char w[28];
+    snprintf(w, sizeof w, "Lr%d", (int)(rt - em->unit->routines));
+    return content_of(em, w, NULL);
+}
+
+/* ---- a call ----------------------------------------------------------------------- */
+
+/*
+ * A call of a routine of this module. The out-value, if the routine has one, is in A
+ * afterwards. `used`: 0 for a call that is a statement of its own - its out-value is not
+ * wanted.
+ *
+ * The order, each step measured:
+ *  1. If the call stands inside an argument of another call that has words written
+ *     already: FREES is moved past them (frees_add).
+ *  2. The in-value. One that is more than a constant or a data-element is worked out
+ *     FIRST and, if arguments are written after it, waits in a word of the frame
+ *     (E 1171-1177: "(n + 1) inv(n)" is LDA n ; AAA 1 ; STA ,B -170 ; LDA n ; LDX ;
+ *     STA ,X 6 ; LDA ,B -170 ; JPL). A constant or a data-element is loaded LAST
+ *     (BE01 1020-1045: "5 addto(6)" is SAA 6 ; LDX ; STA ,X 6 ; SAA 5 ; JPL;
+ *     E 1122-1127: "g inv(h + 1)" loads g after the argument).
+ *  3. The arguments in the order written. Parameter k of the callee is word 6 + k of
+ *     the new element: value into A, "LDX ,B -176" if X does not hold FREES, "STA ,X
+ *     6+k" (BE01 566-571). The constant 0 is "STZ ,X 6+k" with nothing loaded (BE04
+ *     532-533, E 1662-1666). For a WRITE parameter nothing is written; for READ WRITE
+ *     the value is written like any other (BE02 633-635).
+ *  4. "JPL I *n" through a word with the entry address (BE02 535: rrw is 37 words
+ *     back and is still called through a word). A routine that calls ITSELF: "JPL *d"
+ *     straight to its entry when that is in reach (BE01 572), through a word when not
+ *     (E 1047 with "LR 614" at 1053).
+ *  5. "JPL I (5ERET". The callee's normal exit skips this word; its error exit runs it
+ *     and so leaves this routine through ITS error exit (RM 12268; BE04: an ERRETURN
+ *     with no handler goes up to the runtime, which ends the program).
+ *  6. WRITE and READ WRITE parameters are copied back: "LDX ,B -176 ; LDA ,X 6+k ;
+ *     STA place" for each (BE02 615-617, 667-673). An out-value that is wanted waits
+ *     in a word of the frame meanwhile (BE02 725-732: STA ,B -171 ... LDA ,B -171).
+ *     When it is NOT wanted it is not kept (N100G: "both(g)" as a statement).
+ *  7. FREES is moved back if step 1 moved it; the out-value waits in a word of the
+ *     frame meanwhile (BE01 766-772). After a copy-back the move comes after it
+ *     (N100F 1133-1144).
+ *
+ * Limits: one-word values only. Inside an argument that follows WRITE parameters with no
+ * word written yet, a call is refused: what the real compiler does there was not
+ * measured. ON ROUTINEERROR handlers are refused (the word after the call would be a
+ * jump to the handler, RM 12268 - not measured).
+ */
+static void call_routine(emitter *em, const ir_expr *e, int used)
+{
+    const ir_routine *callee = e->callee;
+    const ir_expr    *in = e->a;
+    int outer_at = em->block_at, outer_stored = em->block_stored;
+    int bump = 0, stored = 0, nback = 0, i;
+    int in_temp = 0, in_waits = 0, in_last = 0, out_temp = 0, save;
+    int32_t v;
+
+    if (em->why)
+        return;
+    if (e->b || callee == NULL) {
+        refuse(em, "a call through a routine pointer");
+        return;
+    }
+    if (callee->external || callee->standard) {
+        refuse(em, "a call of an imported or STANDARD routine");
+        return;
+    }
+    if (callee->outer || e->leave_slot) {
+        refuse(em, "a routine inside a routine");
+        return;
+    }
+    if (e->handler) {
+        refuse(em, "a call under an ON ROUTINEERROR handler");
+        return;
+    }
+    if (callee->stack) {
+        refuse(em, "a call of a routine with INISTACK that is not the main program");
+        return;
+    }
+    if ((callee->out_size != 0 && callee->out_size != 2) ||
+        (in != NULL && (callee->in_size != 2 || in->size != 2 || in->is_bool))) {
+        refuse(em, "a call with an in-value or out-value that is not a 16-bit integer");
+        return;
+    }
+    for (i = 0; i < e->nargs; i++) {
+        const ir_arg *a = &e->args[i];
+        if (a->mode == IRA_DESC) {
+            refuse(em, "an array or BYTES as a parameter");
+            return;
+        }
+        if (a->mode == IRA_REF || a->size != 2 || a->offset % 2u != 0 ||
+            a->offset / 2u < (uint32_t)X_PARAM || a->offset / 2u > 127u || a->e == NULL ||
+            a->e->size != 2 || a->e->is_bool) {
+            refuse(em, "a parameter that is not a 16-bit integer");
+            return;
+        }
+        if (a->mode == IRA_WRITE || a->mode == IRA_READWRITE) {
+            if (!is_place(em, a->e)) {
+                refuse(em, "a WRITE parameter that is not a 16-bit data-element of the "
+                           "module or of the routine");
+                return;
+            }
+            nback++;
+        }
+        if (a->mode != IRA_WRITE)
+            stored++;
+    }
+
+    /* 1 */
+    if (outer_at > X_PARAM) {
+        if (!outer_stored) {
+            refuse(em, "a call inside an argument that follows WRITE parameters only (what "
+                       "PLANC-100 does with FREES there is not measured)");
+            return;
+        }
+        bump = outer_at;
+        frees_add(em, bump);
+    }
+    em->block_at = 0;
+    em->block_stored = 0;
+
+    /* 2 */
+    if (in != NULL) {
+        if (is_simple(em, in))
+            in_last = 1;
+        else {
+            eval(em, in);
+            if (stored) {
+                in_temp = temp_get(em);
+                in_waits = 1;
+                insn(em, "sta ,b %d", in_temp);
+            }
+        }
+    }
+
+    /* 3 */
+    stored = 0;
+    for (i = 0; i < e->nargs && !em->why; i++) {
+        const ir_arg *a = &e->args[i];
+        int k = (int)(a->offset / 2u);
+        if (a->mode == IRA_WRITE)
+            continue;
+        if (is_const(a->e, &v) && (int16_t)v == 0) {
+            need_x(em);
+            insn(em, "stz ,x %d", k);
+        } else {
+            em->block_at = k;
+            em->block_stored = stored;
+            eval(em, a->e);
+            em->block_at = 0;
+            em->block_stored = 0;
+            need_x(em);
+            insn(em, "sta ,x %d", k);
+        }
+        stored++;
+    }
+    if (em->why)
+        return;
+
+    /* 2, the end of it */
+    if (in_waits) {
+        insn(em, "lda ,b %d", in_temp);
+        temp_put(em);
+    } else if (in_last)
+        eval(em, in);
+
+    /* 4, 5 */
+    if (callee == em->rt) {
+        item *it = new_item(em, IT_JUMP);
+        it->n = em->self_label;
+        it->call = 1;
+    } else
+        ref(em, "jpl i", routine_word(em, callee));
+    ref(em, "jpl i", library(em, "5ERET"));
+    em->x_frees = 0;
+
+    /* 6, 7 */
+    save = callee->out_size != 0 && used && (nback != 0 || bump != 0);
+    if (save) {
+        out_temp = temp_get(em);
+        insn(em, "sta ,b %d", out_temp);
+    }
+    for (i = 0; i < e->nargs && !em->why; i++) {
+        const ir_arg *a = &e->args[i];
+        if (a->mode != IRA_WRITE && a->mode != IRA_READWRITE)
+            continue;
+        need_x(em);
+        insn(em, "lda ,x %d", (int)(a->offset / 2u));
+        place_op(em, "sta", a->e);
+    }
+    if (bump)
+        frees_add(em, -bump);
+    if (save) {
+        insn(em, "lda ,b %d", out_temp);
+        temp_put(em);
+    }
+    em->block_at = outer_at;
+    em->block_stored = outer_stored;
+}
+
+/* ---- two values that both have to wait --------------------------------------------- */
+
+/*
+ * "a - b" and "a / b" when neither side is a constant or a data-element: a is worked out
+ * and waits, b is worked out and waits, then a comes back and the operation takes b.
+ * Why: that is the order PLANC-100 writes, with or without calls in it (E 1404-1413: "(g
+ * + 1) - (h - 2)" is LDA I g ; AAA 1 ; STA ,B -170 ; LDA I h ; AAA -2 ; STA ,B -167 ; LDA
+ * ,B -170 ; SUB ,B -167. E 1431-1442: "(h + 1) / (n - 1)" the same with SAD SHR 20 ; LDT
+ * ,B -167 ; RDIV ST. E 1217-1231 and BE01 1354-1371 with calls on both sides).
+ * `between`: an instruction that stands between the load of a and the operation.
+ * Limit: + and * do not come here - they are worked out with one word, a waiting and the
+ * operation taking it (PT 4).
+ */
+static void both_wait(emitter *em, const ir_expr *a, const ir_expr *b, const char *op,
+                      const char *between)
+{
+    int t1, t2;
+    eval(em, a);
+    t1 = temp_get(em);
+    insn(em, "sta ,b %d", t1);
+    eval(em, b);
+    t2 = temp_get(em);
+    insn(em, "sta ,b %d", t2);
+    insn(em, "lda ,b %d", t1);
+    if (between)
+        insn(em, "%s", between);
+    insn(em, "%s ,b %d", op, t2);
+    temp_put(em);
+    temp_put(em);
+}
+
+/* ---- statements of a routine ------------------------------------------------------- */
+
+/*
+ * "0 =: place" as a statement of its own is "STZ place": nothing is loaded.
+ * Why: E 1074-1075, "0 =: g" is STZ I *170 and "0 =: m" (a local) is STZ ,B -172.
+ * Returns 1 if the statement was that.
+ * Limit: only where the value of the store is not used. "0 RETURN" is SAA 0 (E 621), and
+ * what "0 =: a =: b" gives was not measured: it goes the ordinary way (SAA 0 ; STA ; STA).
+ */
+static int store_zero(emitter *em, const ir_expr *e)
+{
+    int32_t v;
+    if (e->kind != IRX_STORE || e->size != 2 || !is_const(e->a, &v) || (int16_t)v != 0 ||
+        !is_place(em, e->b))
+        return 0;
+    place_op(em, "stz", e->b);
+    return 1;
+}
+
+/* A value the front end made four bytes wide for a statement that takes a number: a
+ * constant, or a 16-bit value widened by sign. Into A. */
+static void eval_16_of_4(emitter *em, const ir_expr *e, const char *what)
+{
+    int32_t v;
+    if (is_const(e, &v) && v >= -32768 && v <= 32767) {
+        if (v >= -128 && v <= 127)
+            insn(em, "saa %d", (int)v);
+        else
+            ref(em, "lda", constant_word(em, v));
+        return;
+    }
+    if (as_16(e) == NULL) {
+        refuse(em, what);
+        return;
+    }
+    eval(em, as_16(e));
+}
+
+/* RETURN in a routine that is not the main program: the out-value into A, "JPL I (5LEAV"
+ * (BE01 527-531: "p - q RETURN" is LDA ,B -172 ; SUB ,B -171 ; JPL I). */
+static void routine_return(emitter *em, const ir_stmt *s)
+{
+    if (s->e) {
+        if (em->rt->out_size != 2 || s->e->size != 2 || s->e->is_bool) {
+            refuse(em, "RETURN of a value that is not a 16-bit integer");
+            return;
+        }
+        eval(em, s->e);
+    }
+    ref(em, "jpl i", library(em, "5LEAV"));
+}
+
+/* ERRETURN: the error value into A, "JPL I (5ERET" (N100F 526-527: "9 ERRETURN" is SAA 11
+ * ; JPL I; BE04 462-465 with a parameter as the value). 5ERET puts the value into ERRCODE
+ * of the caller's stack element and comes back at the word after the caller's JPL (RM
+ * 12243, 12268). */
+static void routine_erreturn(emitter *em, const ir_stmt *s)
+{
+    if (em->rt->is_main || s->e == NULL) {
+        refuse(em, "ERRETURN in the main program or without a value");
+        return;
+    }
+    eval_16_of_4(em, s->e, "ERRETURN of a value that is not a 16-bit integer");
+    ref(em, "jpl i", library(em, "5ERET"));
+}
+
+/*
+ * Can control come to the end of the routine's statements?
+ * Why it matters: the real compiler writes "JPL I (5LEAV" for ENDROUTINE only when it
+ * can. BE01 "sub" ends with the JPL of its RETURN and nothing more (531). E 561-570: "IF a
+ * > b THEN a RETURN ELSE b RETURN ENDIF" as the last statement has no JPL after it - and
+ * the jump round the ELSE part, which is never run, IS written and points at the first
+ * address word behind the code. BE04 462-465: "IF p = 0 THEN RETURN ENDIF ; p ERRETURN"
+ * ends with the ERRETURN.
+ * The rule here: a statement is reached by running into it or by a jump that is itself
+ * reached. Nothing else is left out on the strength of this: code that is never run is
+ * written as the real compiler writes it.
+ * Limit: measured for RETURN and ERRETURN at the end and for IF with ELSE. A loop with no
+ * way out but a RETURN inside was not measured; this rule says its end is not reached.
+ */
+static int end_reached(const ir_routine *rt)
+{
+    char *reached = (char *)calloc((size_t)rt->nlabels + 1u, 1);
+    const ir_stmt *s;
+    int live = 1, changed;
+
+    if (reached == NULL)
+        return 1;
+    do {
+        changed = 0;
+        live = 1;
+        for (s = rt->body; s; s = s->next) {
+            switch (s->kind) {
+            case IRS_LABEL:
+                if (reached[s->label])
+                    live = 1;
+                break;
+            case IRS_JUMP: case IRS_JUMP_IF: case IRS_JUMP_UNLESS:
+            case IRS_LOOP_UP: case IRS_LOOP_DOWN:
+                if (live && !reached[s->label]) {
+                    reached[s->label] = 1;
+                    changed = 1;
+                }
+                if (s->kind == IRS_JUMP)
+                    live = 0;
+                break;
+            case IRS_RETURN: case IRS_ERRETURN:
+                live = 0;
+                break;
+            case IRS_SUB_ENTRY: case IRS_SUB_CALL: case IRS_SUB_RETURN: case IRS_SUB_END:
+                free(reached);
+                return 1;               /* not compiled for the ND-100; refused elsewhere */
+            default:
+                break;
+            }
+        }
+    } while (changed);
+    free(reached);
+    return live;
+}
+
+/* ---- one routine -------------------------------------------------------------------- */
+
+static void print_texts(emitter *em)
+{
+    size_t i;
+    for (i = em->first_text; i < ntexts; i++) {
+        uint32_t k;
+        out(em, "Lt%d:\n", (int)i);
+        for (k = 0; k < texts[i].len; k += 2) {
+            unsigned hi = (unsigned char)texts[i].text[k];
+            unsigned lo = k + 1 < texts[i].len ? (unsigned char)texts[i].text[k + 1] : 0u;
+            out(em, "\t.word 0x%04x\n", (hi << 8) | lo);
+        }
+    }
+}
+
+/* The address after the routine that was just laid out: its lines, its address words and
+ * its texts. */
+static long routine_end(const emitter *em, long start)
+{
+    long   end = start;
+    size_t i;
+    for (i = 0; i < em->nitems; i++)
+        if (em->items[i].kind != IT_LABEL && em->items[i].kind != IT_BREAK &&
+            em->items[i].addr + 1 > end)
+            end = em->items[i].addr + 1;
+    for (i = 0; i < em->nentries; i++)
+        if (em->entries[i].addr + entry_words(em, &em->entries[i]) > end)
+            end = em->entries[i].addr + entry_words(em, &em->entries[i]);
+    for (i = em->first_text; i < ntexts; i++)
+        end += ((long)texts[i].len + 1) / 2;
+    return end;
+}
+
+/* Sets the emitter up for a new routine. The names Lp, Ll and Lk of the routines before
+ * it are kept apart by the three bases, so that every name is there once in the text. */
+static int begin_routine(emitter *em, const ir_routine *rt)
+{
+    if (rt->frame_size < 2u * (uint32_t)X_PARAM || rt->frame_size % 2u != 0) {
+        refuse(em, "a routine whose frame is not whole words");
+        return 0;
+    }
+    em->lp_base += (int)em->nentries;
+    em->ll_base += em->nlabels;
+    em->lk_base += em->nskips;
+    em->nitems = 0;
+    em->ncontents = 0;
+    em->nentries = 0;
+    em->nskips = 0;
+    em->temps = em->max_temps = 0;
+    em->x_frees = 0;
+    em->block_at = em->block_stored = 0;
+    em->rt = rt;
+    em->frame_words = (int)(rt->frame_size / 2u) - X_PARAM;
+    em->first_text = ntexts;
+    em->self_label = rt->nlabels;       /* one label more than the routine has: its entry */
+    em->nlabels = rt->nlabels + 1;
+    free(em->label_addr);
+    em->label_addr = (long *)calloc((size_t)rt->nlabels + 2u, sizeof *em->label_addr);
+    if (em->label_addr == NULL) {
+        refuse(em, "out of memory");
+        return 0;
+    }
+    return 1;
+}
+
+/* One routine that is not the main program, at address `start`. Returns the address
+ * after it. The shape is at the top of this file. */
+static long emit_routine(emitter *em, const ir_routine *rt, long start)
+{
+    const ir_stmt *s;
+
+    if (rt->external) {
+        refuse(em, "IMPORT of a routine");
+        return start;
+    }
+    if (rt->exported || rt->standard) {
+        refuse(em, "EXPORT of a routine, or a STANDARD routine");
+        return start;
+    }
+    if (rt->stack) {
+        refuse(em, "INISTACK in a routine that is not the main program");
+        return start;
+    }
+    if ((rt->in_size != 0 && rt->in_size != 2) || (rt->out_size != 0 && rt->out_size != 2)) {
+        refuse(em, "a routine with an in-value or out-value that is not a 16-bit integer");
+        return start;
+    }
+    if (!begin_routine(em, rt))
+        return start;
+
+    label(em, em->self_label);
+    insn(em, "copy ad1 sl dx");
+    ref(em, "jpl i", library(em, "5ENTR"));
+    new_item(em, IT_FRAME);
+    if (rt->in_slot >= 0)
+        insn(em, "sta ,b %d", frame_at(em, rt->in_slot));   /* BE01 537: STA ,B -172 */
+    for (s = rt->body; s && !em->why; s = s->next) {
+        new_item(em, IT_BREAK);
+        statement(em, s);
+    }
+    if (!em->why && end_reached(rt)) {
+        new_item(em, IT_BREAK);
+        ref(em, "jpl i", library(em, "5LEAV"));
+    }
+    if (em->why)
+        return start;
+    settle(em, start);
+    if (em->why)
+        return start;
+    out(em, "Lr%d:\t\t\t# %s\n", (int)(rt - em->unit->routines), rt->name ? rt->name : "");
+    print_routine(em);
+    print_texts(em);
+    return routine_end(em, start);
+}

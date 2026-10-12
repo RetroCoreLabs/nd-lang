@@ -24,6 +24,8 @@
  *     then        for every routine declared inside this one: a slot for its return
  *                 address, its parameters, its value slot and its locals (CP 2.4)
  * The back end puts its temporaries after all of that.
+ * That is the ND-500. The order is the same on the ND-100, the head and the sizes are
+ * not: see THE FRAME PER MACHINE below, which is the one place that knows.
  */
 #include "fe_internal.h"
 #include "planc_lower.h"
@@ -34,8 +36,9 @@
 
 #define MAX_PARAMS 64
 #define MAX_DIMS   2
-#define FRAME_HEAD 20           /* PREVB, RETA, FREES, ERRCODE, N (RM 12329-12338) */
-#define ERRCODE_SLOT 12         /* B.14B: where a handler keeps the error value (CP 6.7) */
+/* The head of the frame is a matter of the machine: frame_head() and frame_errcode()
+ * below ("THE FRAME PER MACHINE"). On the ND-500 they are 20 - PREVB, RETA, FREES, ERRCODE,
+ * N (RM 12329-12338) - and 12 - B.14B, where a handler keeps the error value (CP 6.7). */
 
 /* What a name inside a routine stands for. */
 typedef enum {
@@ -129,6 +132,71 @@ typedef struct {
     const char  **exports;      /* the names in the EXPORT statements of the module */
     size_t        nexports;
 } lowerer;
+
+/* ---- the frame per machine ----------------------------------------------------------
+ *
+ * THE FRAME PER MACHINE.
+ *
+ * The rule: every offset of the frame that this file gives out (IRX_LOCAL, ir_arg.offset,
+ * frame_size, in_slot) is a number of BYTES from the START of the routine's stack element
+ * on the machine compiled for, and the three functions below are the only place that
+ * knows how that element begins and how its slots are aligned. The numbers are the frame
+ * columns of the table in layout.inc, picked by planc_options.data_layout.
+ *
+ * ND-500 (unchanged; CP 2.3, RM 12329-12338): the B register points at the start. 20
+ * bytes of PREVB, RETA, FREES, ERRCODE (at 12) and N, then the parameters, each aligned
+ * as its type, at most on a multiple of 4.
+ *
+ * ND-100, as PLANC-100 F lays it out (measured 2026-10-12, probes BE01, BE02, N100E and
+ * N100F of tests/oracle100, read from the linker's LIST-BRF-CODE of the real objects;
+ * RM 12199-12208 has the same head):
+ *     the B register points 200B words PAST the start of the element; the element is
+ *     words of 16 bits, so word w of the element is byte offset 2*w here and "B - 200B + w"
+ *     in the code.
+ *     word 0..5   LINK, PREVB, FREES, EOS, SYS, ERRCODE          (12 bytes of head)
+ *     word 6..    the parameters in the order written, one word each for every type
+ *                 that fits 16 bits (BE01 r3: p, q, r at B-172B, -171B, -170B)
+ *     then        ONE word for the in-value and/or the out-value, if the routine has
+ *                 either (BE01: "twice" keeps its in-value at -172B; "addto(p)" keeps it
+ *                 at -171B and its local at -170B; "loc(p)", out-value only, has p at
+ *                 -172B, NOTHING at -171B and its locals at -170B, -167B, -166B)
+ *     then        the locals in the order declared (BE02 "user": x, y at -170B, -167B;
+ *                 the main program of BE02 has its local m at -172B)
+ *     then        the words the back end needs for values that wait (BE01 r3: -167B)
+ *     The word behind the call of 5ENTR / 5INIT is the count of all words after the
+ *     head (BE01: r0 0, r1 1, r3 4, sub 3, twice 1, addto 3, fact 2, loc 5).
+ *     Nothing is aligned on more than one word.
+ *
+ * Limits: on the ND-100 only parameters, in-values and out-values of ONE word were
+ * measured. A two-word value (INTEGER4) is laid out here as two words in a row, which
+ * was not measured - the ND-100 back end refuses such a routine. Array, BYTES and record
+ * parameters and STANDARD routines are 0 in the table for the ND-100 and are refused
+ * here (BUGS.md nd100 D2). A later change must not put an ND-500 size (4, 12, 20) back
+ * into the frame code as a number: ask the table.
+ */
+static uint32_t frame_head(const lowerer *lw)
+{
+    return fe_layout(lw->res->opt.data_layout)->frame_head;
+}
+
+static uint32_t frame_errcode(const lowerer *lw)
+{
+    return fe_layout(lw->res->opt.data_layout)->frame_errcode;
+}
+
+/* What a slot of the frame that asks for `align` is aligned on: never more than the
+ * machine aligns anything on (4 on the ND-500, one word on the ND-100), never less than
+ * its addressing unit (a byte / a word). On the ND-500 this is `align` itself for 1, 2
+ * and 4, the only values asked for. */
+static uint32_t slot_align(const lowerer *lw, uint32_t align)
+{
+    const target_layout *L = fe_layout(lw->res->opt.data_layout);
+    if (align > L->max_align)
+        align = L->max_align;
+    if (align < L->unit)
+        align = L->unit;
+    return align;
+}
 
 /* ---- helpers ------------------------------------------------------------------------ */
 
@@ -310,10 +378,11 @@ static int storage_of(const lowerer *lw, const fe_type *t, uint32_t *size, uint3
     if (t->kind == TY_ARRAY)
         return storage_of(lw, t->base, size, align);
     if (t->kind == TY_POINTER && t->base && t->base->kind == TY_ARRAY) {
-        /* a pointer to an array is the array's descriptor: three words (CP 1.1, 7.4) */
-        *size = 12;
+        /* a pointer to an array is the array's descriptor: three words (CP 1.1, 7.4).
+         * 0 in the table: not measured on the machine compiled for, no room is made */
+        *size = fe_layout(lw->res->opt.data_layout)->frame_desc;
         *align = 4;
-        return 1;
+        return *size != 0;
     }
     if (t->kind == TY_RECORD && t->rec_size) {
         *size = t->rec_size;
@@ -324,6 +393,8 @@ static int storage_of(const lowerer *lw, const fe_type *t, uint32_t *size, uint3
         uint32_t members;
         int is_enum;
         *align = 4;
+        if (fe_layout(lw->res->opt.data_layout)->set_word == 0)
+            return 0;                   /* sets are not measured on this machine */
         return set_shape(t, size, &members, &is_enum);
     }
     return 0;
@@ -499,6 +570,11 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
 {
     int i;
     scalar s;
+    /* bytes of a descriptor parameter and of an address parameter on the machine
+     * compiled for (12 and 4 on the ND-500; 0: not measured, the heading is refused) -
+     * see THE FRAME PER MACHINE */
+    const uint32_t desc = fe_layout(lw->res->opt.data_layout)->frame_desc;
+    const uint32_t addr = fe_layout(lw->res->opt.data_layout)->frame_addr;
 
     memset(sig, 0, sizeof *sig);
     sig->ok = 1;
@@ -522,10 +598,12 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
                 continue;
             }
             sig->offset[i] = at;
-            sig->size[i] = 4;
+            sig->size[i] = (uint8_t)addr;
             sig->type_size[i] = s.size;
-            at += 4;
+            at += addr;
         }
+        if (addr == 0)
+            sig->ok = 0;                /* not measured on this machine */
         if (rt->in && rt->in->kind != TY_VOID)
             sig->ok = 0;
         if (rt->out && rt->out->kind != TY_VOID) {
@@ -539,7 +617,7 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
              * (INTEGER)" asks for 34B bytes (CP 3.5, sf), and in probe BE28 the first
              * local of "STANDARD VOID,INTEGER (INTEGER, INTEGER READ WRITE)" lies at
              * B.40B */
-            at = align_up(at, sig->out_size);
+            at = align_up(at, slot_align(lw, sig->out_size));
             sig->value_slot = (int32_t)at;
             at += sig->out_size;
         }
@@ -552,24 +630,28 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
             pt = pt->base;              /* an array pointer is passed as the descriptor it
                                            is (probe BE20: BY BMOVE ap,R.24B:S,14B) */
         if (pt && pt->kind == TY_ARRAY && array_dims(pt) == 1 && scalar_of(lw, pt->base, &s)) {
-            at = align_up(at, 4);       /* a descriptor: three words (CP 1.5, 3.4) */
+            at = align_up(at, slot_align(lw, 4)); /* a descriptor: three words (CP 1.5, 3.4) */
             sig->offset[i] = at;
-            sig->size[i] = 12;
+            sig->size[i] = (uint8_t)desc;
             sig->is_desc[i] = 1;
-            at += 12;
+            at += desc;
+            if (desc == 0)
+                sig->ok = 0;            /* not measured on this machine */
         } else if (scalar_of(lw, pt, &s)) {
-            at = align_up(at, s.size);
+            at = align_up(at, slot_align(lw, s.size));
             sig->offset[i] = at;
             sig->size[i] = s.size;
             at += s.size;
         } else if (pt && pt->kind == TY_RECORD && pt->rec_size) {
             /* a record: one word, its address (CP 3.4 line 17: R := B.24B:S; probe BE26:
              * "rec WRITE, INTEGER" has the INTEGER at B.30B) */
-            at = align_up(at, 4);
+            at = align_up(at, slot_align(lw, 4));
             sig->offset[i] = at;
-            sig->size[i] = 4;
+            sig->size[i] = (uint8_t)addr;
             sig->is_rec[i] = 1;
-            at += 4;
+            at += addr;
+            if (addr == 0)
+                sig->ok = 0;            /* not measured on this machine */
         } else
             sig->ok = 0;
     }
@@ -581,8 +663,10 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
         if (scalar_of(lw, rt->in, &s))
             sig->in_size = s.size;
         else if (rt->in->kind == TY_RECORD && rt->in->rec_size) {
-            sig->in_size = 4;
+            sig->in_size = (uint8_t)addr;
             sig->in_rec = rt->in->rec_size;
+            if (addr == 0)
+                sig->ok = 0;            /* not measured on this machine */
         } else
             sig->ok = 0;
     }
@@ -590,8 +674,10 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
         if (scalar_of(lw, rt->out, &s))
             sig->out_size = s.size;
         else if (rt->out->kind == TY_RECORD && rt->out->rec_size) {
-            sig->out_size = 4;
+            sig->out_size = (uint8_t)addr;
             sig->out_rec = rt->out->rec_size;
+            if (addr == 0)
+                sig->ok = 0;            /* not measured on this machine */
         } else
             sig->ok = 0;
     }
@@ -600,7 +686,7 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
         if (sig->in_size && sig->out_size && sig->out_size > size)
             size = sig->out_size;       /* room for the wider of the two; see the note in
                                            docs/measurements/backend-2026-10-11.md */
-        at = align_up(at, size);
+        at = align_up(at, slot_align(lw, size));
         sig->value_slot = (int32_t)at;
         at += size;
     }
@@ -1698,7 +1784,7 @@ static ir_expr *lower_pointer_call(lowerer *lw, const fe_node *n)
         refuse(lw, n, "this form of a call through a routine pointer");
         return NULL;
     }
-    lay_out_signature(lw, rt, FRAME_HEAD, &sig);
+    lay_out_signature(lw, rt, frame_head(lw), &sig);
     if (sig.ok && sig.in_size) {
         /* not measured: CP 13, "routine pointers" with an in-value */
         refuse(lw, n, "a call through a routine pointer with an in-value");
@@ -2426,7 +2512,7 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
             refuse(lw, n, "ERRCODE outside ON ... ENDON");
             return NULL;
         }
-        return new_local(lw, ERRCODE_SLOT, 4);
+        return new_local(lw, frame_errcode(lw), 4);
     case N_UNARY:
         if (n->nkids != 1) {
             lw->failed = 1;
@@ -2545,7 +2631,9 @@ static void lower_routine(lowerer *lw, rinfo *ri);
 /* Room in the frame of the routine being built (the outermost one, CP 2.4). */
 static uint32_t frame_alloc(lowerer *lw, uint32_t size, uint32_t align)
 {
-    uint32_t at = align_up(lw->routine->frame_size, align);
+    /* slot_align: nothing in a frame is aligned on more than the machine aligns on (THE
+     * FRAME PER MACHINE) */
+    uint32_t at = align_up(lw->routine->frame_size, slot_align(lw, align));
     lw->routine->frame_size = at + size;
     return at;
 }
@@ -3174,7 +3262,7 @@ static void lower_statement(lowerer *lw, const fe_node *n)
                 if (!lw->routine->is_main && !lw->cx->info->sig.standard)
                     /* parameters and value slot are copied into the new frame on entry
                      * (probe BE28: 10B for one INTEGER parameter and an out-value) */
-                    lw->routine->param_bytes = lw->cx->info->sig.end - FRAME_HEAD;
+                    lw->routine->param_bytes = lw->cx->info->sig.end - frame_head(lw);
                 return;
             }
         }
@@ -3421,7 +3509,7 @@ static void lower_statement(lowerer *lw, const fe_node *n)
         s = emit(lw, IRS_SUB_ENTRY, n);
         s->label = sub;
         s->slot = slot;
-        s->e = new_local(lw, ERRCODE_SLOT, 4);
+        s->e = new_local(lw, frame_errcode(lw), 4);
         /* inside the handler no handler is in force: calls there are followed by IF K
          * RET (probe BE13) */
         lw->on_error = 0;
@@ -3514,7 +3602,7 @@ static void lower_routine(lowerer *lw, rinfo *ri)
     cx.info = ri;
 
     if (!nested) {
-        lay_out_signature(lw, r->sym->type, FRAME_HEAD, &ri->sig);
+        lay_out_signature(lw, r->sym->type, frame_head(lw), &ri->sig);
         if (!ri->sig.ok) {
             refuse(lw, r, "a routine with this kind of heading");
             return;
@@ -3892,7 +3980,7 @@ static void collect_routines(lowerer *lw, const fe_node *n, int depth)
         out->in_slot = -1;
         out->exported = depth == 0 && is_exported(lw, n->sym);
         if (depth == 0 && n->sym->type) {
-            lay_out_signature(lw, n->sym->type, FRAME_HEAD, &ri->sig);
+            lay_out_signature(lw, n->sym->type, frame_head(lw), &ri->sig);
             out->standard = ri->sig.standard;
         }
         depth++;
@@ -3989,7 +4077,7 @@ static ir_unit *lower_module(planc_result *res, const fe_node *module, int *fail
                 out->alias = alias_of(lw, r->sym);
                 out->external = 1;
                 out->in_slot = -1;
-                lay_out_signature(lw, r->sym->type, FRAME_HEAD, &ri->sig);
+                lay_out_signature(lw, r->sym->type, frame_head(lw), &ri->sig);
                 out->in_size = ri->sig.in_size;
                 out->out_size = ri->sig.out_size;
                 out->standard = ri->sig.standard;

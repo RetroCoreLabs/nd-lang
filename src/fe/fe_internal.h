@@ -337,6 +337,19 @@ typedef struct target_layout {
     uint8_t set_word;               /* a set is whole words of this many bytes; 0: not
                                        measured */
     uint8_t records;                /* 1: how a record is laid out is measured */
+    /* THE FRAME OF A ROUTINE (its stack element), per machine. The intermediate form
+     * gives every parameter, value slot and local a byte offset from the START of the
+     * stack element; these four numbers say how that element is made on the machine.
+     * Evidence and the full table: the comment "THE FRAME PER MACHINE" in lower.c. */
+    uint8_t frame_head;             /* bytes in front of the first parameter: 20 on the
+                                       ND-500 (PREVB, RETA, FREES, ERRCODE, N), 12 on the
+                                       ND-100 (six words: LINK, PREVB, FREES, EOS, SYS,
+                                       ERRCODE) */
+    uint8_t frame_errcode;          /* offset of ERRCODE in the head: 12 / 10 */
+    uint8_t frame_desc;             /* bytes of an array or BYTES parameter (its
+                                       descriptor); 0: not measured, refused */
+    uint8_t frame_addr;             /* bytes of a parameter that is an address (a record,
+                                       a STANDARD parameter); 0: not measured, refused */
 } target_layout;
 
 /* The row for planc_options.data_layout (0 and 500: the ND-500; 100: the ND-100). */
