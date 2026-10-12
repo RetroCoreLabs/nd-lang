@@ -1,0 +1,46 @@
+MODULE kg9
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+INTEGER4 : l4
+CONSTANT k7 = 7
+INTEGER ARRAY : ia(0:2 * 3)
+BYTES : by(0:9 + 300)
+ROUTINE VOID, VOID (INTEGER, BYTES) : sub(v, p)
+OUTPUT(1,'I12',v)
+OUTPUT(1,'I12',MAXINDEX(p,1))
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1 =: a
+a + 4 * 2 =: b
+OUTPUT(1,'I12',b)
+2 + 4 + a =: b
+OUTPUT(1,'I12',b)
+a + 4 + 2 =: b
+OUTPUT(1,'I12',b)
+a + 0 =: b
+OUTPUT(1,'I12',b)
+a + (3 - 3) =: b
+OUTPUT(1,'I12',b)
+0 + a =: b
+OUTPUT(1,'I12',b)
+a - 0 =: b
+OUTPUT(1,'I12',b)
+a * 1 =: b
+OUTPUT(1,'I12',b)
+k7 * 2 + a =: b
+OUTPUT(1,'I12',b)
+a - 2 * 3 =: b
+OUTPUT(1,'I12',b)
+l4 + 300 * 300 =: l4
+OUTPUT(1,'I12',l4)
+7 =: ia(1 + 1)
+ia(4 - 2) =: b
+OUTPUT(1,'I12',b)
+#A =: by(8 + 300)
+by(8 + 300) =: b
+OUTPUT(1,'I12',b)
+sub(65 + (299 MOD 26), by)
+sub(2 ** 3, by)
+ENDROUTINE
+ENDMODULE

@@ -116,6 +116,28 @@ the generator, then `check-code-lines.py` on the result. The template
 `data-patterns-2.10-2.13.tpl` is a part: its output replaces those four sections of
 `data-patterns.md` by hand.
 
+`const-patterns.md` and `store-patterns.md` are made the same way, each from its
+template (`const-patterns.tpl`, `store-patterns.tpl`).
+
+## Probes that are written by a program
+
+Some probes of `tests/oracle100` are made by a generator, so that a new one (another
+distance, another constant) is one line:
+
+| generator | probes | what they settle |
+|---|---|---|
+| `genkg100.py DIR` | KG1 to KGJ | arithmetic between constants (`docs/be-nd100/const-patterns.md`) |
+| `probes100/genp1.py` | LF, LG, LH, LJ, LK, LN | 32-bit values (`long-patterns.md`) |
+| `probes100/genp2.py`, `genp4.py` | LQ; LR, LT | which operand goes where; values that are never negative |
+| `probes100/genp3.py`, `genp5.py` | QA117 to QG119 | where a list stands in front of a 32-bit relation |
+| `probes100/genp6.py` | QP1 to QP4, LU (and LQ, LS from the LQ that is there) | a constant pair on a list |
+| `probes100/genp7.py` | SH1, SH2 | multiplication by a power of two |
+
+The `probes100` ones write into the folder the variable `PROBE_DIR` names (default
+`tests/oracle100`); run them from their own folder (`genp2.py`, `genp4.py`, `genp6.py`
+and `genp7.py` import `genp1.py`, which writes its six probes each time). Run on
+2026-10-13 they made 56 probes, each the same as the file in `tests/oracle100`. A probe is measured again with `run-probes100.sh` after it is made.
+
 ## Not done
 
 Two-bank programs, `PROG-FILE` inside the compiler, `MONITOR_CALL`, the newer PLANC-100 I01,

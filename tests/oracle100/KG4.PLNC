@@ -1,0 +1,33 @@
+MODULE kg4
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+INTEGER4 : l4
+PROGRAM : main
+INISTACK stack
+1 =: a
+2 ** 10 =: l4
+OUTPUT(1,'I12',l4)
+2 ** 14 =: l4
+OUTPUT(1,'I12',l4)
+2 ** 15 =: l4
+OUTPUT(1,'I12',l4)
+2 ** 16 =: l4
+OUTPUT(1,'I12',l4)
+2 ** 31 =: l4
+OUTPUT(1,'I12',l4)
+2 ** 32 =: l4
+OUTPUT(1,'I12',l4)
+3 ** 40 =: l4
+OUTPUT(1,'I12',l4)
+(-2) ** 31 =: l4
+OUTPUT(1,'I12',l4)
+0 ** 0 =: l4
+OUTPUT(1,'I12',l4)
+2 ** 0 =: l4
+OUTPUT(1,'I12',l4)
+2 ** 14 =: b
+OUTPUT(1,'I12',b)
+2 ** 15 =: b
+OUTPUT(1,'I12',b)
+ENDROUTINE
+ENDMODULE

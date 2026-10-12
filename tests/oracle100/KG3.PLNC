@@ -1,0 +1,13 @@
+MODULE kg3
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+INTEGER4 : l4
+PROGRAM : main
+INISTACK stack
+1 =: a
+7 MOD 0 =: l4
+OUTPUT(1,'I12',l4)
+(-7) MOD 0 =: l4
+OUTPUT(1,'I12',l4)
+ENDROUTINE
+ENDMODULE

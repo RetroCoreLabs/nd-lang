@@ -185,9 +185,14 @@ print the right text and differ in their bytes (`BUGS.md` nd100 D1). Design: `do
   32-bit values (KEYPROB stops at `(termType AND bitVdu) = 0`), a 32-bit FOR variable, a
   WRITE parameter that is an element or a component (measured, probe LS). Each: a probe
   on PLANC-100 first.
-- Arithmetic between constants for the ND-100 (D22): measure what PLANC-100 F writes
-  for `65 + (299 MOD 26)`, `8 + 300` as an index and `2**14`, and in which width; then
-  `fold_constants` in `src/fe/lower.c` for that layout. CHATKT and CHATTST stop there.
+- CHATARR against the real object, what is left (D24; 5722 words against 5724): a
+  relation between two BYTES elements - both sides described first, the index of the
+  right one saved with `STX` (measured: the real object, listing 1732-1751). Needs a
+  probe with relations and `+ - *` between two elements, then a described operand for
+  16-bit values in `cond_jump` and `binary` (the model of `elem_store`,
+  `docs/be-nd100/store-patterns.md`). Then every later difference, until it is on the
+  gate's list. CHATKT compiles and is not compared yet: the ND-100 oracle has to put
+  `$INCLUDE` files on its pack first.
 - The chat library module against the real object (D21): the multiplication by a power
   of two as a shift first (which constants, which instruction, division too), then
   every difference after it, until CHATLIB is on the gate's list. Not started.
@@ -196,10 +201,9 @@ print the right text and differ in their bytes (`BUGS.md` nd100 D1). Design: `do
   first.
 - Arrays, what is left (D13; what is built is in `docs/be-nd100/data-patterns.md`): an
   array declared inside a routine (measured, probe DA5), BYTES with an odd lowest index
-  (measured, DA6), a BYTES element as an operand while A is in use; an element stored
-  into an element whose index needs AAX or A (measured, probe EL2,
-  `data-patterns.md` 2.13: the index is saved with `STX` - the byte copy loop of
-  CHATMON stops here); which address word an instruction takes (D11, probe DB3).
+  (measured, DA6), a BYTES element as an operand while A is in use; a part of an array
+  as an argument (CHATTST stops there: `askSize(tx(0:9))`); which address word an
+  instruction takes (D11, probe DB3).
 - Records, what is left (D15; what is built is in `docs/be-nd100/record-patterns.md`):
   arrays of records, arrays and BYTES inside a record (measured, probe DR4, section 3 of
   the document), a record stored into a record in the pairings no probe had, the address
@@ -387,11 +391,23 @@ Measured on 2026-10-12 (sources copied to a scratch folder, nothing kept in this
   2026-10-12; what the real compiler says after it is `BUGS.md` B2, probe TYN09);
 - the server (CHATSV + CHATLIB) links for the ND-500 with `XMP-500-B02.NRF`, the Monitor Call
   library and PLANC-LIB, from our objects and from the real compiler's;
-- the client lacks a screen library for the ND-500: 36 undefined names from VTDSCR on, for the
-  real compiler's objects too. The ND-100 build loads INTRF1B, VTMR, VTMDATA and VTMARR;
+- the client links too, with `INTERF.NRF` and `COBOL-85-LIB.NRF` (the VTM modules) added: no
+  undefined name, from our objects and from the real compiler's, with `ndlink` and with the
+  real ND Linker; `ndlink` fed the real objects writes the real linker's file but for the link
+  information (N14). The test `ndlink_chat` holds this;
 - our code is 27 to 31 per cent bigger than the real compiler's; our data area for the server
   is 640 bytes bigger, which is not explained yet;
-- both server domains stop under the standalone nd500x at the same first monitor call.
+- under the standalone nd500x client and server, real and ours, stop at their first monitor
+  call, 513B (XMSG from the ND-500), which nd500x and ndmonlib do not have;
+- on real SINTRAN (VSX/500 L with XMSG M00, emulated ND-100 and ND-5000) our server and our
+  client run: the client joins, says lines, `/who`, `/list`, `/nick`, `/topic`, `/exit`, with
+  the same screen text as the real chain's pair. Most commands, two clients and a server
+  without a terminal are not tried.
+
+**Where the two programs stand, step by step, and what is left in which order:**
+`docs/chat/status.md` (what goes into what, real chain against ours at compile, link, place
+and run, the monitor call table, the list of what stands between today and "runs without
+fault" with an owner for each item).
 
 ## Requirement: the final files must match (Ronny, 2026-10-12)
 

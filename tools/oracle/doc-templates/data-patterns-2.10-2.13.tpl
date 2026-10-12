@@ -86,7 +86,7 @@ ia(at)`; 645: `300 =: ia(at + 3)`; 651: `tl =: ia(at)`.) Read as one rule: an in
 needs AAX is worked out when the statement is reached, a plain index is loaded where it
 is used, and a constant or a data-element as the value is loaded last.
 
-### 2.13 An element stored into an element with such an index - measured, NOT built (D13)
+### 2.13 An element stored into an element with such an index - built (store-patterns.md)
 
 When the value is itself an element (it needs X) and the target's index needs AAX, the
 index is worked out first and SAVED with `STX` in a word of the stack element; then the
@@ -107,10 +107,10 @@ sides the two indexes are worked out and saved in the order written, value first
 @@ EL2 614 625
 ```
 
-Ours refuses these (`a BYTES element whose index has to be worked out, stored into from
-a constant or a value that has to be worked out`, and the word array's twin): the byte
-copy loop of the chat sources (`operName(n) =: outBuf(2 + n)`) stops here. `BUGS.md`
-nd100 D13.
+Built 2026-10-13 (`elem_store` in `src/be-nd100/emit100_data.inc`): these orders, the
+ones of 2.9 and 2.12 and every other pairing of value and index follow from one rule -
+each part is described first, and what stands in A or X is saved when something else
+needs the register. The rule, with the probes EL3 and EL4, is `store-patterns.md`.
 
 ### 2.14 What does not match yet
 

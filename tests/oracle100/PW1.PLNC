@@ -1,0 +1,25 @@
+MODULE pw1
+INTEGER ARRAY : stack(0:300)
+BYTES : b1(0:309), b2(0:309), b3(0:400)
+INTEGER ARRAY : ia(0:309)
+INTEGER : x
+ROUTINE VOID, VOID (BYTES) : sub(p)
+MAXINDEX(p,1) =: x
+ENDROUTINE
+ROUTINE VOID, VOID (INTEGER ARRAY) : sia(p)
+MAXINDEX(p,1) =: x
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+sub(b1)
+sub(b1)
+sub(b2)
+309 =: x
+sub(b2)
+sia(ia)
+sub(b3)
+sub(b3)
+x + 309 =: x
+OUTPUT(1,'I6',x)
+ENDROUTINE
+ENDMODULE

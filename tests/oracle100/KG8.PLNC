@@ -1,0 +1,36 @@
+MODULE kg8
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+INTEGER4 : l4
+CONSTANT k7 = 7, k3 = 3
+PROGRAM : main
+INISTACK stack
+1 =: a
+6 AND 3 =: l4
+OUTPUT(1,'I12',l4)
+6 OR 3 =: l4
+OUTPUT(1,'I12',l4)
+6 XOR 3 =: l4
+OUTPUT(1,'I12',l4)
+NOT 6 =: l4
+OUTPUT(1,'I12',l4)
+- 7 =: l4
+OUTPUT(1,'I12',l4)
+ABS (3 - 7) =: l4
+OUTPUT(1,'I12',l4)
+k7 + k3 =: l4
+OUTPUT(1,'I12',l4)
+17B + 1 =: l4
+OUTPUT(1,'I12',l4)
+70000 AND 65537 =: l4
+OUTPUT(1,'I12',l4)
+NOT 0 =: l4
+OUTPUT(1,'I12',l4)
+IF 3 > 4 THEN 1 =: b ELSE 2 =: b ENDIF
+b =: b
+OUTPUT(1,'I12',b)
+IF k7 > k3 THEN 3 =: b ENDIF
+b =: b
+OUTPUT(1,'I12',b)
+ENDROUTINE
+ENDMODULE

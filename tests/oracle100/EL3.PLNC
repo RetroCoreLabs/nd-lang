@@ -32,6 +32,9 @@ digits(v MOD 10) =: sa(k + 13)
 digits(v / 10) =: sa(i + j + 13)
 x =: sa(i + j + 14)
 sb(x) =: sa(2 + x)
+#y =: sa(4)
+#z =: sa(6)
+#x =: sa(19)
 OUTPUT(1,'A30',sa)
 ENDROUTINE
 ENDMODULE

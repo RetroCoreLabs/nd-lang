@@ -1,0 +1,68 @@
+MODULE kgi
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+INTEGER4 : l4
+CONSTANT kt = TRUE
+BOOLEAN : f
+PROGRAM : main
+INISTACK stack
+1 =: a
+ABS (-2147483647 - 1) =: l4
+OUTPUT(1,'I12',l4)
+-(-2147483647 - 1) =: l4
+OUTPUT(1,'I12',l4)
+NOT (-1) =: l4
+OUTPUT(1,'I12',l4)
+65536 * 65536 =: l4
+OUTPUT(1,'I12',l4)
+3 - 5 * 2 =: l4
+OUTPUT(1,'I12',l4)
+IF TRUE AND FALSE THEN 1 =: b ELSE 2 =: b ENDIF
+b =: b
+OUTPUT(1,'I12',b)
+IF NOT TRUE THEN 1 =: b ELSE 2 =: b ENDIF
+b =: b
+OUTPUT(1,'I12',b)
+IF 3 = 3 THEN 1 =: b ELSE 2 =: b ENDIF
+b =: b
+OUTPUT(1,'I12',b)
+IF -1 < 1 THEN 1 =: b ELSE 2 =: b ENDIF
+b =: b
+OUTPUT(1,'I12',b)
+IF 3 >< 3 THEN 1 =: b ELSE 2 =: b ENDIF
+b =: b
+OUTPUT(1,'I12',b)
+IF 3 >= 4 THEN 1 =: b ELSE 2 =: b ENDIF
+b =: b
+OUTPUT(1,'I12',b)
+IF 3 <= 3 THEN 1 =: b ELSE 2 =: b ENDIF
+b =: b
+OUTPUT(1,'I12',b)
+IF 40000 > 30000 THEN 1 =: b ELSE 2 =: b ENDIF
+b =: b
+OUTPUT(1,'I12',b)
+IF 65536 = 0 THEN 1 =: b ELSE 2 =: b ENDIF
+b =: b
+OUTPUT(1,'I12',b)
+IF TRUE OR FALSE THEN 1 =: b ELSE 2 =: b ENDIF
+b =: b
+OUTPUT(1,'I12',b)
+IF kt AND FALSE THEN 1 =: b ELSE 2 =: b ENDIF
+b =: b
+OUTPUT(1,'I12',b)
+3 > 4 =: f
+IF f THEN 1 =: b ELSE 2 =: b ENDIF
+b =: b
+OUTPUT(1,'I12',b)
+TRUE AND kt =: f
+IF f THEN 1 =: b ELSE 2 =: b ENDIF
+b =: b
+OUTPUT(1,'I12',b)
+5 =: b
+DO WHILE 3 > 4
+6 =: b
+ENDDO
+b =: b
+OUTPUT(1,'I12',b)
+ENDROUTINE
+ENDMODULE

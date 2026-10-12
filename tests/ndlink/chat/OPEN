@@ -1,0 +1,16 @@
+# Header fields of the chat domains that do not agree with the real linker's yet.
+#
+# The test ndlink_chat (src/ndlink/tests/e2e_chat.c) compares the first 4096 bytes of each
+# domain ndlink writes with NAME.real-header, the same bytes of the domain PLANC-500 G and
+# ND Linker B01 made from the same sources and libraries (docs/chat/status.md). A field
+# named here may differ. A field named here that has come to agree fails the test: take its
+# line out. A difference anywhere else fails the test.
+#
+# Not named here and not judged by that test: program-size and start-address of the
+# domain made from OUR objects. They follow the length of our code, which bytes_nd500
+# checks (tests/bytes/OPEN names CHAT and CHATSV). With the REAL compiler's objects both
+# must be the real linker's values, and are.
+#
+# program  field                  cause (BUGS.md)
+CHAT       link-information-size  N14: ndlink does not write the link information area
+CHATSV     link-information-size  N14: ndlink does not write the link information area

@@ -1,0 +1,566 @@
+# The chat client and server on the ND-500: where they stand
+
+Measured 2026-10-12. Compiler at commit `50a36bb` for every number and every run below,
+except where a line says `313afc5` (the compiler was being changed by other work during the
+day; section 8 has the second run).
+
+## Result in six lines
+
+- **Our chain builds both programs.** `plancc`, `nd500-as -L` and `ndlink` compile, assemble
+  and link the client (3 sources, 5 libraries) and the server (2 sources, 3 libraries) with no
+  undefined name.
+- **The linker is right for both.** `ndlink` fed the REAL compiler's objects writes the real
+  ND Linker's domain byte for byte, but for the link information area (`BUGS.md` N14).
+  No linker fault was found, so none was fixed.
+- **On real SINTRAN both of ours run.** On SINTRAN III VSX/500 L with XMSG M00 (emulated
+  ND-100 and ND-5000, real system software) our server opens its room and our client joins
+  it, says lines, lists who is there, changes its name, sets a topic and leaves. The screen
+  text is the same as with the real chain's two programs, for the script that was typed.
+- **Under the standalone nd500x neither runs, and neither does the real one.** All six
+  domains stop at their first XMSG call, monitor call 513B, which nd500x and ndmonlib do
+  not have. The client stops after 12 instructions, the server after 174.
+- **Not run:** the host target (no XMSG and no screen library there), a real ND-5000 (none
+  at hand), and most of the client's commands (section 9).
+- A new test, `ndlink_chat`, holds the build and the header of both domains (section 7).
+
+What "real" means in this document: PLANC-500 G, ND Linker B01, the libraries, SINTRAN III,
+the ND-500 monitor, the swapper and XMSG are Norsk Data's own files. The machines under
+them are emulated (`nd500x`, or `nd100x` with an ND-5000 CPU). No real iron was used.
+
+---
+
+## 1. What goes into what
+
+From the build files of the chat system itself, in the NDInsight repository under
+`SINTRAN/XMSG/SINTRAN-CHAT`. Every one of them is written for the **ND-100** (PLANC-100 F and
+the BRF linker); the folder has no build file for the ND-500. The table gives the lines of
+those files, not guesses from names.
+
+| Program | Build file | Sources, in LOAD order | Libraries, in LOAD order (after `LIBRARY-MODE ON`) |
+|---|---|---|---|
+| **client** `CHAT:PROG` | `CHATCC.MODE` | `CHAT`, `CHATARR`, `CHATLIB` | `XMP-100-1-B02`, `INTRF1B`, `VTMR`, `VTMDATA`, `VTMARR`, `MON-CALL-1B-A00`, `PLANC-1BANK-F00` |
+| **server** `CHATSV:PROG` | `CHATSV.MODE` | `CHATSV`, `CHATLIB` | `XMP-100-1-B02`, `MON-CALL-1B-A00`, `PLANC-1BANK-F00` |
+| server control `CHAT-MON:PROG` | `CHATMON.MODE` | `CHATMON` (named `CHATMN` on the machine) | `XMP-100-1-B02`, `MON-CALL-1B-A00`, `PLANC-1BANK-F00` |
+| codec test `CHATTS:PROG` | `CHATTS.MODE` | `CHATTST`, `CHATLIB` | `PLANC-1BANK-F00` |
+| kernel loop test `CHATKT:PROG` | `CHATKT.MODE` | `CHATKT` | `XMP-100-1-B02`, `PLANC-1BANK-F00` |
+| server send test `CHATVT:PROG` | `CHATVT.MODE` | `CHATVT`, `CHATSV`, `CHATLIB` | `XMP-100-1-B02`, `MON-CALL-1B-A00`, `PLANC-1BANK-F00` |
+| screen window `CHATUI:PROG` | `CHATUI.MODE` | `CHATUI` | `INTRF1B`, `VTMR`, `VTMDATA`, `VTMARR`, `MON-CALL-1B-A00`, `PLANC-1BANK-F00` |
+| key probe `KEYPROB:PROG` | `KEYPROB.MODE` | `KEYPROB` | the same six as `CHATUI` |
+
+No build file names `CHATCTST.PLNC` or `CHATXMS.PLNC`. `CHATXMS` is a fragment (it uses a
+type of another file; both compilers refuse it alone).
+
+Include files the sources name: `XMP-B02:DEFS`, `XMP-B02:IMPT` (client and server) and
+`SCREEN:SYMB` (client). `MONITOR_CALL` with a name needs `MON-CALL-NAMES-A:DATA` on SYSTEM.
+
+How the authors start the two on the ND-100: the client with `@CHAT` at a terminal; the
+server as an RT program (`@RT CHATSER`, said in `CHATMON.MODE`, and "the chat room server, as
+a SINTRAN RT program" in the heading of `CHATSV.PLNC`).
+
+### The ND-500 libraries that take their place
+
+| ND-100 library | ND-500 library used here | Where it was settled |
+|---|---|---|
+| `XMP-100-1-B02:BRF` | `XMP-500-B02:NRF` | the same product, ND-10609 |
+| `INTRF1B:BRF` (PLANC-SCREEN-H) | `INTERF:NRF` | `docs/be-nd500/vtm-library-search.md` 3.1 |
+| `VTMR`, `VTMDATA`, `VTMARR` | `COBOL-85-LIB:NRF` (it holds the VTM modules) | the same, 3.1 |
+| `MON-CALL-1B-A00:BRF` | `MON-CALL-LIB-A00:NRF` | Monitor Call Package ND-210913 |
+| `PLANC-1BANK-F00:BRF` | `PLANC-LIB:NRF` (F00) | the real linker's own job file |
+
+The order was kept: program modules, XMSG, screen, VTM, monitor calls, runtime.
+
+One thing follows from that order and was measured, not chosen: `COBOL-85-LIB` holds copies
+of the PLANC runtime and of the monitor call routines, and it comes first. For the client,
+`MON-CALL-LIB-A00` and `PLANC-LIB` then give **nothing** - the load address does not move
+when they are loaded (section 3). `#MON_P`, `MON1` and the rest of the client come out of
+`COBOL-85-LIB`. For the server they come out of `MON-CALL-LIB-A00` and `PLANC-LIB`.
+
+---
+
+## 2. Compile
+
+| | Real: PLANC-500 G under nd500x | Ours: `plancc` |
+|---|---|---|
+| `CHATLIB` | 777 lines, 0 diagnostics, object 2 078 bytes | exit 0, no message |
+| `CHATARR` | 1 069 lines, 0 diagnostics, 12 997 bytes | exit 0, no message |
+| `CHAT` | 7 087 lines, 0 diagnostics, 39 900 bytes | exit 0, no message |
+| `CHATSV` | 8 439 lines, 0 diagnostics, 44 793 bytes | exit 0, no message |
+
+The real compile was done as `tools/oracle/planc500-oracle.sh` does it (`LIST ON`,
+`OPTION OBLIST ON`, `COMPILE X,X:LIST,X:NRF`), in a private SINTRAN root with the three
+include files in the user's directory. `CHAT.NRF` and `CHATSV.NRF` came out the same files
+as the golden ones of the byte test (`tests/bytes/golden`), by md5 sum.
+
+`nd500-as -L` took the text of all four with exit 0.
+
+The sources compiled are the copies in `tests/corpus/ndinsight`; they are the same bytes as
+the files in the NDInsight repository today (`cmp`, four files).
+
+How far our code is from the real compiler's code is the byte test's subject
+(`tests/bytes/OPEN`, lines CHAT and CHATSV; `docs/be-nd500/byte-differences.md` 11.6).
+
+---
+
+## 3. Link
+
+### 3.1 The real linker's commands
+
+Typed to ND Linker B01 under nd500x (`--monitor`, user of the private root). This is the
+ND-500 form of the two LOAD lists of section 1:
+
+```
+LINKER-B01
+OPEN-DOMAIN "RCHAT"
+LOAD CHAT
+LOAD CHATARR
+LOAD CHATLIB
+SPECIAL-LOAD (SYSTEM)XMP-500-B02 LIBRARY
+SPECIAL-LOAD (SYSTEM)INTERF LIBRARY
+SPECIAL-LOAD (SYSTEM)COBOL-85-LIB LIBRARY
+SPECIAL-LOAD (SYSTEM)MON-CALL-LIB-A00 LIBRARY
+SPECIAL-LOAD (SYSTEM)PLANC-LIB LIBRARY
+LIST-ENTRIES UNDEFINED
+CLOSE YES,NO
+EXIT
+```
+
+and for the server `OPEN-DOMAIN "RCHATSV"`, `LOAD CHATSV`, `LOAD CHATLIB`, then
+`XMP-500-B02`, `MON-CALL-LIB-A00`, `PLANC-LIB`. `CLOSE YES,NO` prints the load map and does
+not run the job file, so every library in the domain is one that was named. The real linker
+did link both under nd500x; `COMPRESS`, which fails there, is not needed.
+
+Ours, the same files in the same order:
+
+```
+ndlink -o OCHAT.DOM CHAT.o CHATARR.o CHATLIB.o -l XMP-500-B02.NRF -l INTERF.NRF \
+       -l COBOL-85-LIB.NRF -l MON-CALL-LIB-A00.NRF -l PLANC-LIB.NRF
+ndlink -o OCHATSV.DOM CHATSV.o CHATLIB.o -l XMP-500-B02.NRF -l MON-CALL-LIB-A00.NRF -l PLANC-LIB.NRF
+```
+
+### 3.2 What each linker answered
+
+Both linkers: **no undefined entry**, for both programs. The real linker says `Undefined
+entries: None` twice (after `LIST-ENTRIES` and in the map) and `Defined entries: 333` for
+the client.
+
+The load address after each file, as both linkers print it (octal, program then data):
+
+| Client, after | Real linker, real objects | `ndlink`, real objects | `ndlink`, our objects |
+|---|---|---|---|
+| `CHAT` | 41773B / 115474B | 41773B / 115474B | 42003B / 115474B |
+| `CHATARR` | 53315B / 123400B | 53315B / 123400B | 53325B / 123400B |
+| `CHATLIB` | 55257B / 123574B | 55257B / 123574B | 55267B / 123574B |
+| `XMP-500-B02` | 57370B / 123574B | 57370B / 123574B | 57400B / 123574B |
+| `INTERF` | 71663B / 142244B | 71663B / 142244B | 71673B / 142244B |
+| `COBOL-85-LIB` | 140622B / 154164B | 140622B / 154164B | 140632B / 154164B |
+| `MON-CALL-LIB-A00` | 140622B / 154164B | 140622B / 154164B | 140632B / 154164B |
+| `PLANC-LIB` | 140622B / 154164B | 140622B / 154164B | 140632B / 154164B |
+
+| Server, after | Real linker, real objects | `ndlink`, real objects | `ndlink`, our objects |
+|---|---|---|---|
+| `CHATSV` | 60307B / 41224B | 60307B / 41224B | 60305B / 41224B |
+| `CHATLIB` | 62251B / 41420B | 62251B / 41420B | 62247B / 41420B |
+| `XMP-500-B02` | 70244B / 41420B | 70244B / 41420B | 70242B / 41420B |
+| `MON-CALL-LIB-A00` | 74277B / 43134B | 74277B / 43134B | 74275B / 43134B |
+| `PLANC-LIB` | 77522B / 43234B | 77522B / 43234B | 77520B / 43234B |
+
+The data column is the same in all three: our data areas have the real length. The program
+column differs by the length of our code (8 bytes more in the client, 2 fewer in the
+server, at `50a36bb`).
+
+Modules taken from the libraries (`ndlink -v`): 83 for the client (16 from `XMP-500-B02`,
+15 from `INTERF`, 52 from `COBOL-85-LIB`, none from the last two), 39 for the server (24, 3
+from `MON-CALL-LIB-A00`, 12 from `PLANC-LIB`). The list is the same, module for module and
+in the same order, whether the objects are ours or the real compiler's.
+
+### 3.3 The domain files
+
+| | Real linker | `ndlink`, real objects | `ndlink`, our objects |
+|---|---|---|---|
+| client, file length | 6 356 084 | 6 356 084 | 6 356 084 |
+| client, bytes that differ from the real file | - | 2 in the header (D6H, D7H: the link information size) and the link information area from 202000H; **nothing else** | see the header table |
+| server, file length | 6 318 748 | 6 318 748 | 6 318 748 |
+| server, bytes that differ from the real file | - | the same two header bytes and the link information area; **nothing else** | see the header table |
+
+So for these two programs, with five and three real libraries, `ndlink` writes what ND
+Linker B01 writes: header, program segment, data segment and trap area. What is missing is
+the link information (`BUGS.md` N14), which real SINTRAN does not need to place and run a
+domain (`docs/ndlink/link-information-on-real-sintran.md`, and section 5 here).
+
+Header fields, real against ours (our objects, `50a36bb`):
+
+| Field (file offset) | Client real | Client ours | Server real | Server ours |
+|---|---|---|---|---|
+| start address (D8H) | 08003D4CH | 08003D4CH | 080055CDH | 080055CBH |
+| trap handler address (E0H) | 0800D874H | 0800D874H | 0800469CH | 0800469CH |
+| program segment size (290H) | C192H | C19AH | 7F52H | 7F50H |
+| data segment size (2ACH) | DC74H | DC74H | 4A9CH | 4A9CH |
+| link information size (D4H) | 209EH | 0 | A96H | 0 |
+
+Every other byte of the first 4096 is the same.
+
+---
+
+## 4. Run under the standalone nd500x
+
+`nd500x --monitor` with the monitor call log on (`ND500X_MONLOG=1`, written to standard
+error). Each domain was started by its name; nothing was typed after it.
+
+| Domain | Made by | What was seen |
+|---|---|---|
+| `RCHAT` | real compiler, real linker | `Unimplemented MON` - log: `MON 513B (UNKNOWN) called`, return address 08005B53H (inside `XMPFOPN`), two arguments (10 and 0). `program exited (12 instructions)` |
+| `NCHAT` | real compiler, `ndlink` | the same, 12 instructions |
+| `OCHAT` | ours | the same, 12 instructions |
+| `RCHATSV` | real compiler, real linker | the same call, `program exited (174 instructions)` |
+| `NCHATSV` | real compiler, `ndlink` | the same, 174 instructions |
+| `OCHATSV` | ours | the same, 174 instructions |
+
+The first statement of the client after `INISTACK` and two stores is
+`xmpfopn(0, myPort)` (`CHAT.PLNC` line 5670), and the return address of the call lies in
+`XMPFOPN`, a routine of `XMP-500-B02`. The server's main program clears its tables in two
+loops first (`CHATSV.PLNC` lines 6980 to 6988); which XMSG routine its first 513B comes from
+was not read out of the log, only that the call has the same two arguments.
+
+513B is the ND-500's way into XMSG: the NDInsight repository names 512B and 513B
+`XMSGCallA` and `XMSGCallB` (`A5XMSG`, `B5XMSG`), one SINTRAN routine behind both
+(`SINTRAN/ND500/ND500-STATUS-AND-INDEX.md`). nd500x prints "(UNKNOWN)" for it, and
+ndmonlib has no handler file for 512B or 513B; its handler for the ND-100's XMSG call,
+200B, is a stub.
+
+**Nothing after the first XMSG call was reached under nd500x, by any of the six.** So the
+bar set by the real client under nd500x is 12 instructions, and ours meets it exactly. The
+screen library, the terminal table and every other monitor call were not exercised there.
+
+---
+
+## 5. Run on real SINTRAN
+
+### 5.1 The machine
+
+- `nd100x` 1.0.22 with an emulated ND-5000, started with `--pipe --boot=smd`, a
+  configuration of my own (the `machine.ini` beside `ND-PLANC.IMG` with the pack name
+  changed) and, for the runs with two terminals, `--telnet` on a port of my own.
+- The pack: a fresh COPY of `ND-PLANC.IMG` for each boot (`docs/image/contents.md`). The
+  image itself was only read.
+- The domains were put on user SYSTEM of the copy before the boot with `ndtool --put`
+  (3 104 and 3 086 pages each; `ndtool` stores every page).
+- It prints `SINTRAN III - VSX/500 L`; the monitor is `ND-500/5000 MONITOR Version J04`.
+
+### 5.2 Bringing it up
+
+After the boot, as user SYSTEM at the console:
+
+```
+@ND
+ND-5000: START-SWAPPER
+ND-5000: EXIT
+@SINTRAN-SERVICE-PROGRAM
+*START-XMSG
+OK: XMSG started.
+1988.12.16 09:34:42 ** XROUT: XMSG version M00 (88.03.25) started **
+*EXIT
+@SET-AVAILABLE
+```
+
+So **XMSG is generated into this system** and one command starts it. Nothing was installed
+and nothing was configured in XMSG (no name, no friend system, no link): the chat runs
+inside one machine. `SET-AVAILABLE` is needed before a second terminal may log in
+(without it the terminal answers `SYSTEM UNAVAILABLE`).
+
+`DDBTABLES-E11:VTM` is on SYSTEM of the pack. Nothing was done to it.
+
+### 5.3 The client alone
+
+`@ND RCHAT` (the real chain's client), then the same with `OCHAT` (ours), at the console,
+with no server running:
+
+1. The first time on a terminal VTM prints `Available terminal types are:`, fourteen types
+   (2 Teletype ASR 33, 3 Tandberg TDV 2115, 6 DEC VT100 (80 columns) ... 135 ANSI Standard
+   Terminal) and `What is your terminal type?`. Answered `6`. The second program started on
+   the same terminal is not asked. `SET-TERMINAL-TYPE` was not needed.
+2. `joining (LOBBY) as SYSTEM`, `Type /HELP for help and command list`, then the full
+   screen: a frame of line-drawing characters, ` NDCHAT 2.1 `, `SYSTEM`, `LOBBY`, `   0`,
+   `here`, the date and time, `/help for commands`, `[1 no room yet]`, the prompt `>`.
+3. A typed line `hello` is answered `not in the room yet`.
+4. `/help` opens a panel headed `CHAT commands` with twelve command lines (`/join` to
+   `/exit`) and `-- any key closes this --`; a key closes it.
+5. `/exit` prints `bye`, clears the screen and SINTRAN's `@` comes back.
+
+Ours did the same five things with the same text.
+
+### 5.4 The server alone
+
+`@ND RCHATSV` and `@ND OCHATSV`, each at the console: both print
+
+```
+CHATSV: room open, port      4 command      5 trunk      6
+```
+
+and keep running. ESCAPE ends them: `*** N500 USER BREAK WHEN EXECUTING MONITOR CALL AT:
+1     73276B ***` for the real one and `73274B` for ours (in ours every library module lies
+two bytes lower, section 3.2).
+
+### 5.5 Server and client together
+
+The server on the telnet terminal (terminal 39), the client on the console. The client was
+given this script, one line at a time: `hello world`, `/who`, a key, `/list`, a key,
+`/nick ANNA`, `second line`, `/topic the topic`, `/exit`.
+
+What the client showed with the REAL server and the REAL client:
+
+```
+joining (LOBBY) as SYSTEM
+ NDCHAT 2.1                    SYSTEM            [1 no room yet]
+ NDCHAT 2.1                    SYSTEM@D100       [1 LOBBY]
+LOBBY    1 here
+09:42  SYSTEM        hello world
+who is here / SYSTEM / -- any key closes this --
+rooms / LOBBY(1) / -- any key closes this --
+09:42  *             SYSTEM is now ANNA
+09:42  ANNA          second line
+09:42  *             topic: the topic
+LOBBY # the topic    1 here
+bye
+```
+
+(the texts in the order they were written, shortened: screen positions, the frame and
+repeated redraws are left out; the whole byte stream of each run is kept, section 11).
+
+The same script with **our server and our client**, with **the real server and our
+client**, and with **our server and the real client**: the decoded screen text is the same
+as the real pair's, line for line, when the clock time is left out. Two things differ and
+neither is the program: the terminal type question (asked only the first time on a
+terminal), and in one run one more redraw of the header line, at the moment the clock went
+from 09:44 to 09:45.
+
+So on this SINTRAN the client and the server made by our chain did everything the real
+chain's did, for this script. That is all that was seen; section 9 lists what was not tried.
+
+### 5.6 What was learnt about the lane
+
+- A full-screen program CAN be driven from a script: the console through the emulator's
+  `--pipe`, a second terminal through its telnet port. The console stream came through
+  whole. The telnet stream lost bytes in the middle of screen redraws (seen with the real
+  client too), so the client is compared on the console and the server sits on telnet.
+- The telnet port offers one terminal (`Terminal 39`), although the configuration names
+  terminals 5 to 8. Not looked into.
+- The emulator wrote 19 and 20 lines `MFbus: ND-5000 ... write-back OVERWRITES ...` to its
+  error output in the two boots. They come with the real programs as well. Not looked into.
+- **The server was run as a foreground ND-500 program at a terminal.** That is not how the
+  authors run it (an ND-100 RT program). How an ND-500 domain is started without a terminal
+  on this system was not found out: the ND-500 monitor guide in the NDInsight repository
+  speaks of "processes NOT owned by a terminal background program" (`LIST-ACTIVE-PROCESSES`)
+  and of monitor call 500B `StartProcess`, and a SINTRAN batch job could give `@ND CHATSV`;
+  none of the three was tried.
+
+---
+
+## 6. Monitor calls
+
+**How the table was made.** Under nd500x only one call was ever made (513B, section 4), and
+the real SINTRAN lane has no monitor call log. So this is not a record of calls made in
+order. It is what is IN the two linked domains, found three ways and put together:
+
+1. every instruction in the program segment that calls into segment 31, the monitor
+   (`CALLG` or `CALL` with the address F8000000H + number), with the library module it
+   lies in (`ndlink -v` gives every module's address);
+2. for each object and each loaded library module, the monitor call routines it refers to
+   (`MON1`, `MN104` ..., `#MON_P`);
+3. the `MONITOR_CALL` statements of the sources (a call through `#MON_P`, which makes the
+   call whose number the program hands it).
+
+Columns: **C** = the client's own code (`CHAT`, `CHATARR`), **S** = the server's own code,
+**VTM** = VT modules of `COBOL-85-LIB`, **SCR** = `INTERF` (PLANC-SCREEN-H), **XMP** =
+`XMP-500-B02`, **RT** = the PLANC runtime modules. The number in C and S is how many places
+in the code refer to it. "ndmonlib" is the state in its own status file of 2026-09-30
+(`metadata/mon_status.json`, revision `f77cdbd`).
+
+| Call | Name | C | S | VTM | SCR | XMP | RT | ndmonlib |
+|---|---|---|---|---|---|---|---|---|
+| 0B | ExitFromProgram | end of program | end of program | | | | `#MON_X` | validated |
+| 1B | InByte | `MON1` 5 | | yes | | | yes | validated |
+| 2B | OutByte | `MON2` 4 | `MON2` 1 | | | | yes | validated |
+| 3B | SetEcho | `MON3` 2 | | yes | | | | validated |
+| 4B | SetBreak | | | yes | | | | validated |
+| 11B | GetBasicTime | imported, never called | `MON11` 1 | | | | | validated |
+| 13B | ClearInBuffer | | | yes | | | | validated |
+| 16B | GetTerminalType | `MON16` 1 | | yes | | | | validated |
+| 17B | SetTerminalType | | | yes | | | | validated |
+| 36B | NoWaitSwitch | `MONITOR_CALL` 2 | | | | | | **stub** |
+| 43B | CloseFile | `MON43` 2 | `MON43` 1 | yes | | | | validated |
+| 50B | OpenFile | `MON50` 3 | `MON50` 4 | yes | | | | validated |
+| 66B | InBufferSpace | `MON66` 5 | | | | | | **stub** |
+| 70B | CallCommand | imported, never called | | | | | | stub |
+| 71B | DisableEscape | `MON71` 1 | | | yes | | | in progress |
+| 72B | EnableEscape | `MON72` 1 | | | | | | in progress |
+| 74B | SetStartByte | | | yes | | | | validated |
+| 104B | SuspendProgram | imported, never called | | yes | | | | **stub** |
+| 113B | GetCurrentTime | `MN113` 2 | `MN113` 1 | | | | | validated |
+| 117B | ReadFromFile | | `MN117` 1 | | | | | validated |
+| 120B | WriteToFile | | `MN120` 1 | | | | | validated |
+| 143B | ExecutionInfo | `MONITOR_CALL` 1 | | yes | | | | validated |
+| 144B | DeviceFunction | | | yes (two places) | | | | in progress |
+| 214B | GetUserName | `MONITOR_CALL` 1 | | | | | | in progress |
+| 221B | CreateFile | `MONITOR_CALL` 1 | `MONITOR_CALL` 2 | | | | | validated |
+| 262B | GetSystemInfo | | | yes | | | | validated |
+| 263B | GetDeviceType | | | yes | | | | in progress |
+| 267B | TimeOut | `MONITOR_CALL` 1 | `MONITOR_CALL` 1 | | | | | **stub** |
+| 307B | TerminalNoWait | `MONITOR_CALL` 2 | | | | | | **stub** |
+| 503B | InputString | | | `VTINST` | | | | validated (its source says PLACEHOLDER) |
+| 504B | OutputString | | | `VTOUTS` | | | | validated |
+| 511B | DeviceInputOutput | | | `VTSTOI` | | | | in progress |
+| 512B | XMSGCallA | | | | | `XMPFWRI` | | **not in ndmonlib** |
+| 513B | XMSGCallB | | | | | 8 routines (client), 11 (server) | | **not in ndmonlib** |
+
+Notes to the table:
+
+- **The first call that fails under nd500x is 513B**, for client and server, real and ours.
+  It is the first monitor call either program makes.
+- The names of `MONITOR_CALL('GetUserName' ...)` and the others were matched to numbers
+  through ndmonlib's list of names, not through `MON-CALL-NAMES-A:DATA`.
+- In the client `#MON_P` and every `MONn` routine come out of `COBOL-85-LIB` (section 1);
+  in the server out of `MON-CALL-LIB-A00` and `PLANC-LIB`.
+- `#MON_P` also has the numbers 251B and 503B standing as operands in its code. What it
+  does with them was not read here (`docs/host/ndmonlib-review.md` section 5 describes
+  `#MON_P`).
+- "validated" is ndmonlib's own word for a handler. None of these handlers has been run
+  under a VTM program built from these libraries, because no such program gets past 513B.
+- For the native host seven calls are refused for another reason (`BUGS.md` H1); 214B is
+  one of them.
+
+---
+
+## 7. The test
+
+`ndlink_chat` (`src/ndlink/tests/e2e_chat.c`, data in `tests/ndlink/chat`), run by ctest.
+For the client and for the server:
+
+- **A, the linker alone:** `ndlink` with the real compiler's objects and the real libraries
+  must write the real linker's header (the first 4096 bytes), byte for byte, but for the
+  fields named in `tests/ndlink/chat/OPEN` - today the link information size, N14.
+- **B, our whole chain:** `plancc` compiles every source, `nd500-as -L` assembles, `ndlink`
+  links with no undefined name, and the header must agree in the same way. Two fields are
+  printed and not judged in B: program segment size and start address follow the length of
+  our code, which `bytes_nd500` judges.
+
+It needs five variables, each the path of a real library: `NDLINK_PLANC_LIB`,
+`NDLINK_MON_LIB`, `NDLINK_XMP_LIB`, `NDLINK_SCREEN_LIB` (`INTERF.NRF`), `NDLINK_VTM_LIB`
+(`COBOL-85-LIB.NRF`), and `nd500-as` on the PATH or in `ND500_AS`. A program whose libraries
+are not all given is reported `NOT RUN` by name and the test ends with 77, which ctest
+shows as skipped, not as passed. The sources, the include files, the real objects and the
+two real headers are in the repository.
+
+It does not run the programs.
+
+---
+
+## 8. The same with the compiler of later in the day
+
+The back end was being changed while this was measured. With the tree at `313afc5` plus the
+uncommitted work of that hour:
+
+| | Client ours | Client real | Server ours | Server real |
+|---|---|---|---|---|
+| program segment size | C19CH | C192H | 7F52H | 7F52H |
+| start address | 08003D4EH | 08003D4CH | 080055CDH | 080055CDH |
+| data segment size | DC74H | DC74H | 4A9CH | 4A9CH |
+
+(no file of the ND-500 back end or the front end was changed in the tree at that moment, so
+this is the compiler of `313afc5`). The server's code has the real length now; the client's
+is 10 bytes longer and its main program starts 2 bytes later.
+
+Both domains were built again with that compiler and run once more on real SINTRAN, on a
+fresh pack copy and a fresh boot: our server on the telnet terminal, our client on the
+console, the script of section 5.5. The decoded screen text is the real pair's, line for
+line with the clock time left out, with one more redraw of the header line where the clock
+went from 09:34 to 09:35. The test `ndlink_chat` passes with it.
+
+---
+
+## 9. Not verified
+
+- **No real ND-5000.** Everything "on real SINTRAN" is real system software on emulated
+  machines.
+- **The native host** was not tried: there is no XMSG and no screen library there. All four
+  sources do go through `plancc --emit c` with exit 0; nothing was linked or run.
+- **Most of the client.** Typed and seen: a line, `/help`, `/who`, `/list`, `/nick`,
+  `/topic <text>`, `/exit`. Not typed: `/join`, `/leave`, `/tell`, `/map`, `/w`, `/close`,
+  `/topic` alone, ctrl-W, function keys, paging back, a line longer than the input field,
+  a second window, the configuration file the client can write, a refused name.
+- **One client only**, user SYSTEM, one room, one machine. Two clients in a room, a client
+  as another user, a second machine and the trunk port were not tried.
+- **Terminal type 6 only** (DEC VT100, 80 columns).
+- **Short runs:** each about three minutes. The server's history file and its one-second
+  sleep were not looked at; no run went past a clock hour.
+- **The server without a terminal** (section 5.6).
+- **Which monitor calls are made, in which order, on real SINTRAN:** not recorded. The
+  table of section 6 is what is linked in.
+- The other six programs of section 1 (`CHAT-MON`, the tests, `CHATUI`, `KEYPROB`) were
+  not linked or run for the ND-500.
+- The real compile and the real link were done under nd500x only, not on the pack under
+  real SINTRAN.
+
+---
+
+## 10. What stands between today and "runs without fault"
+
+In the order it has to be done. "Owner" is the part that has to change.
+
+**On real SINTRAN with an ND-5000 (emulated today):** no fault was seen. What is left is to
+look further, not to repair something known.
+
+1. Type the rest of the client's commands and run two clients against one server, real
+   pair beside ours (section 9). *Owner: this document's lane; any fault found goes to the
+   compiler back end with its source line.*
+2. Find out how the server runs without a terminal on the ND-500 (section 5.6).
+   *Owner: SINTRAN set-up; an open question of `PLAN.md`, "The end goal", point 3.*
+3. A real ND-5000. *Owner: the machine's owner.*
+
+**Under the standalone nd500x:**
+
+4. XMSG for an ND-500 program: monitor calls 513B and 512B. Nothing of either program runs
+   before this. *Owner: ndmonlib and nd500x (and the planned `ndlibxmsg`).*
+5. The four stubs the client's own code refers to - 36B NoWaitSwitch, 66B InBufferSpace,
+   267B TimeOut, 307B TerminalNoWait - and 267B for the server. *Owner: ndmonlib.*
+6. What VTM refers to and is not validated: 104B (stub), 144B, 263B, 511B (in progress),
+   and 71B, 72B, 214B for the client and `INTERF`. *Owner: ndmonlib.*
+7. Then, and only then, it can be seen whether VTM finds its terminal table
+   (`DDBTABLES-E`) and draws under nd500x. *Owner: nd500x and ndmonlib; not known today.*
+
+**On the native host:**
+
+8. The same XMSG, as a library for native programs. *Owner: `ndlibxmsg`, not started.*
+9. The screen: PLANC-SCREEN-H and VTM exist only as compiled ND libraries; no source was
+   found (`docs/be-nd500/vtm-library-search.md` section 7). They have to be written again
+   on top of the terminal tables. *Owner: a missing library.*
+10. The seven monitor calls of `BUGS.md` H1 (214B is one the client uses). *Owner: ndmonlib
+    or the host binding, to be settled on real SINTRAN.*
+
+**For the same bytes as the real chain (the requirement, not needed to run):**
+
+11. The code of `CHAT` and `CHATSV` (`tests/bytes/OPEN`). *Owner: ND-500 back end.*
+12. The link information area (`BUGS.md` N14). *Owner: `ndlink`.*
+
+---
+
+## 11. Where the files of this measurement are
+
+Outside the repository, in `~/npc-chat` on the WSL side:
+
+- `real/` - the real compiler's four objects and listings, the real linker's two domains
+  (`RCHAT.DOM`, `RCHATSV.DOM`), its two load maps (`*.link.log`), and the two domains
+  `ndlink` made from the real objects (`NCHAT.DOM`, `NCHATSV.DOM`).
+- `ours/` - our assembly text, objects, the two domains and the `ndlink -v` logs.
+- `root/` - the private SINTRAN root for nd500x (a copy of the oracle's root with
+  `XMP-500-B02.NRF` and `INTERF.NRF` added to SYSTEM, user CHAT).
+- `run/` - what each of the six domains printed under nd500x, and the monitor call log.
+- `sin/run1`, `sin/run2`, `sin/run3` - one pack copy per boot with its configuration, the
+  whole console stream (`session.log`), the telnet streams (`tn-*.log`, `*.srv.log`), the
+  console stream of each pair (`*.con`) and its decoded text (`*.dec`).
+- `sin/*.sh`, `sin/tn.py`, `sin/decode.py` - the scripts that drove the machine.
+- `scripts/` - every script of this measurement: the real compile and link, our build, the
+  comparison, the scan for monitor call instructions, the pack copy, the boot and the pair
+  runs.
+
+Nothing was written into the owner's SINTRAN root or images. In the repository only the
+files of the test were added (section 7).

@@ -153,7 +153,12 @@ static const char *const must[] = {
      * a lowest index that is no multiple of 16 (PKN7), the orders of value and index
      * (PKO2) */
     "PKM1", "PKM2", "PKM3", "PKM4", "PKM5", "PKN5", "PKN6", "PKN2", "PKO1", "PKO3",
-    "PKM6", "PKM7", "PKM8", "PKN7", "PKO2"
+    "PKM6", "PKM7", "PKM8", "PKN7", "PKO2",
+    /* a store into an element, every order of value and index: each part is described
+     * first, and what stands in A or X is saved with STA / STX when something else needs
+     * the register (elem_store in emit100_data.inc; BUGS.md nd100 D13, D24) - BYTES
+     * (EL3), word arrays (EL4); the data-element X holds is loaded with COPY SX DA */
+    "EL3", "EL4"
 };
 /* THE DESIGNED PROBES of docs/be-nd100/byte-rules.md: each one settles a rule of the
  * register memory (RG) or of the lists of address words (PL, PS, PJ, PT, PZ, PD, PF, PX),
@@ -184,7 +189,19 @@ static const char *const must_object[] = {
     "QD117", "QD118", "QD119", "QD120", "QD121", "QD122", "QD123",
     "QE118", "QE119", "QE120", "QE121", "QE122", "QE123",
     "QF117", "QF118", "QF120", "QF121", "QF122", "QF123",
-    "QG118", "QG119", "QP1", "QP2", "QP3", "QP4"
+    "QG118", "QG119", "QP1", "QP2", "QP3", "QP4",
+    /* round six. Arithmetic between constants is worked out by the compiler, in 32 bits
+     * (BUGS.md nd100 D22; src/fe/fold100.inc; docs/be-nd100/const-patterns.md; the
+     * probes are made by tools/oracle/genkg100.py): + - * / MOD (KG1), a divisor of 0
+     * (KG2, KG3, KGA), ** (KG4, KG5, KGE), SHIFT (KG6, KG7, KGB, KGC), the word operators,
+     * the minus, ABS, CONSTANT names, a condition between constants (KG8, KGI), a part
+     * between constants beside a data-element, as an index, a bound and an argument
+     * (KG9), divisions at the edges of 16 and 32 bits (KGD, KGH). KGF (a divisor of
+     * -2147483648) is on no list: the real compiler never finishes on it.
+     * The highest index of an array argument has one word of a list per array (PW1), also
+     * behind a list (PW2): bound_word in emit100.c, BUGS.md nd100 D24 */
+    "KG1", "KG2", "KG3", "KG4", "KG5", "KG6", "KG7", "KG8", "KG9", "KGA", "KGB", "KGC",
+    "KGD", "KGE", "KGH", "KGI", "PW1", "PW2"
 };
 /* A WRITTEN DIFFERENCE, BUGS.md nd100 D12: the real compiler's register memory gives a
  * wrong result here, so ours follows the manual and the object differs for good. "b =: c
@@ -193,7 +210,13 @@ static const char *const must_object[] = {
  * prints 0. Ours loads the divisor and prints 1 (tests/oracle100/RC03.manual). The test
  * fails if the object starts to match; with E2E100_LOAD_ALL our program is run and must
  * print RC03.manual. */
-static const char *const open_object[] = { "RC03" };
+/* THE SECOND WRITTEN DIFFERENCE, BUGS.md nd100 D25: the real compiler works a division
+ * between constants out with its own copy of the library routine 5IDV, which gives
+ * another value than the quotient for the dividend -2147483648 and a divisor of 32768 or
+ * more in size ("-2147483648 / 65536" is -1 there). Ours gives the quotient
+ * (src/fe/fold100.inc, fold100_div), the object differs for good, and with
+ * E2E100_LOAD_ALL our program must print tests/oracle100/KGJ.manual. */
+static const char *const open_object[] = { "RC03", "KGJ" };
 /* REAL PROGRAMS, compared at object level only, also with E2E100_LOAD_ALL: a module
  * without a main program that is no part of a probe program has nothing to be loaded
  * with. CHATLIB is the library module of the chat system (the NDInsight repository,
@@ -213,6 +236,8 @@ static const char *open_cause(const char *name)
 {
     if (strcmp(name, "RC03") == 0)
         return "D12";
+    if (strcmp(name, "KGJ") == 0)
+        return "D25";
     return strcmp(name, "DB3") == 0 ? "D11" : "D1";
 }
 /* room for this many probes in the tables of main() */

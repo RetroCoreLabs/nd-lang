@@ -57,3 +57,26 @@ target_compile_definitions(e2e_nd500 PRIVATE
   E2E_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/e2e")
 add_test(NAME e2e_nd500 COMMAND e2e_nd500)
 set_tests_properties(e2e_nd500 PROPERTIES SKIP_RETURN_CODE 77)
+
+# The chat client and the chat server of the corpus (tests/corpus/ndinsight): compiled by
+# plancc, assembled by nd500-as, linked by ndlink against the real libraries with no
+# undefined name, and the header of each domain compared with the header the real ND Linker
+# wrote for the same program (tests/ndlink/chat; docs/chat/status.md).
+# The libraries are real Norsk Data files and are not in this repository: set
+# NDLINK_PLANC_LIB, NDLINK_MON_LIB, NDLINK_XMP_LIB, NDLINK_SCREEN_LIB and NDLINK_VTM_LIB
+# (and ND500_AS if nd500-as is not on the PATH); the top of tests/e2e_chat.c says which file
+# each one names. A program whose libraries are not all given is reported NOT RUN and the
+# program exits with 77, which ctest shows as "Skipped" - not as passed.
+add_executable(ndlink_chat tests/e2e_chat.c)
+add_dependencies(ndlink_chat plancc ndlink)
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/chat")
+target_compile_definitions(ndlink_chat PRIVATE
+  CHAT_PLANCC="$<TARGET_FILE:plancc>"
+  CHAT_NDLINK="$<TARGET_FILE:ndlink>"
+  CHAT_SOURCE_DIR="${CMAKE_SOURCE_DIR}/tests/corpus/ndinsight"
+  CHAT_INCLUDE_DIR="${CMAKE_SOURCE_DIR}/tests/corpus/include"
+  CHAT_GOLDEN_DIR="${CMAKE_SOURCE_DIR}/tests/ndlink/chat"
+  CHAT_REAL_OBJECT_DIR="${CMAKE_SOURCE_DIR}/tests/bytes/golden"
+  CHAT_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/chat")
+add_test(NAME ndlink_chat COMMAND ndlink_chat)
+set_tests_properties(ndlink_chat PROPERTIES SKIP_RETURN_CODE 77)

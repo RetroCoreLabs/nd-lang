@@ -632,6 +632,26 @@ Nothing in `external/ndmonlib` was changed. These are for its owner.
 - **N9. A result for "call made but not carried out".** The dispatcher tells a stub apart only
   through `break_requested` and a log line. The binding asks the registry before it calls.
   A result code of its own (`MON_NOT_IMPLEMENTED`) would do.
+- **N10. What the chat client and server need** (measured 2026-10-12, `docs/chat/status.md`
+  section 6 has the whole table and how it was made; states are those of
+  `metadata/mon_status.json`, revision `f77cdbd`). In the order a run meets them:
+  - **512B and 513B, the ND-500's calls into XMSG** (`XMSGCallA`, `XMSGCallB`): no handler
+    file and no registration. 513B is the FIRST monitor call of both programs; under nd500x
+    the real client stops there after 12 instructions and the real server after 174, and so
+    do ours. The handler for the ND-100's XMSG call, 200B, is a stub. Nothing else of the
+    chat programs can be tried under nd500x before this exists.
+  - **Stubs the client's own code refers to:** 36B NoWaitSwitch (2 places), 66B
+    InBufferSpace (5), 267B TimeOut (1), 307B TerminalNoWait (2). The server: 267B (1).
+  - **A stub the VTM modules refer to:** 104B SuspendProgram.
+  - **In progress, referred to:** 71B DisableEscape (client and PLANC-SCREEN-H), 72B
+    EnableEscape (client), 144B DeviceFunction, 263B GetDeviceType and 511B
+    DeviceInputOutput (VTM), 214B GetUserName (client; also one of the seven of section 6).
+  - **Validated, but never run under a program that has VTM from `COBOL-85-LIB` linked
+    in:** 1B, 3B, 4B, 13B, 16B, 17B, 43B, 50B, 74B, 143B, 262B, 503B, 504B. The status file
+    itself notes that the source of 503B says PLACEHOLDER.
+  The list is what is LINKED INTO the two domains, not a record of calls made: no run got
+  past 513B. On real SINTRAN both programs run (section 5 of that document), so the real
+  answers of every call above can be measured there.
 
 ## 9. ndmonlib's own compiler warnings
 

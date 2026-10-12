@@ -664,18 +664,100 @@ static void op_elem(emitter *em, const char *op, const ir_expr *e)
  *     0 =: t(3)            SAX 3 ; LDT * t ; SAA 0 ; SBYT    the 0 comes LAST (DA2 643-646)
  *     x =: s(i + j)        LDA I i ; ADD I j ; STA ,B t ; LDA I x ; LDX ,B t ; LDT * s ;
  *                          SBYT       a plain value is loaded after the index (DA7 1625-1633)
- * Limit - refused, because no probe had it: the constant 0 with an index that needs A; a
- * WORD element with a plain value and an index that needs A; a BYTES element with a
- * constant, or a value that has to be worked out, and an index that needs A. A value
- * with a call or a store in it is refused too (where FREES and X stand then was not
- * measured).
+ * These shapes and the ones that were refused until 2026-10-13 (the constant 0, a plain
+ * value or a BYTES element with an index that needs A; an element stored into an
+ * element) all follow from ONE rule, in the block below. A value with a call or a store
+ * in it is still refused (where FREES and X stand then was not measured).
  */
+/*
+ * RULE - HOW A STORE INTO AN ELEMENT IS ORDERED: each part is first only DESCRIBED, in
+ * the order written - the value, then the index of the place - and what a description
+ * leaves in A or X is put into a word of the stack element at the moment something else
+ * needs that register (STA ,B t for A, STX ,B t for X) and taken from there later (LDX
+ * ,B t, LDA ,B t). It is the model of docs/be-nd100/long-patterns.md section 8, for
+ * 16-bit values.
+ *   what is written when a part is described:
+ *     a constant, a data-element, an element or an index that is a constant or a
+ *     data-element                                         nothing
+ *     an index "data-element + or - a constant"            the index into X: LDX ; AAX
+ *     any other index                                      the index into A
+ *     any other value                                      the value into A
+ *   then the value is brought into A (a constant or data-element: loaded; an element:
+ *   its index into X - COPY SA DX when it stands in A - and LDA ,X I or LDT ; LBYT),
+ *   then the index of the place into X, then STA ,X I or LDT ; SBYT.
+ * WHY (tests/oracle100 EL3 for BYTES, EL4 for word arrays, EL2; the same orders in both):
+ *     #A =: sa(i + j)          LDA I i ; ADD I j ; STA ,B t ; SAA 101 ; LDX ,B t ; LDT * ;
+ *                              SBYT                                       (EL3 622-630)
+ *     sb(i + j) =: sa(i)       LDA I i ; ADD I j ; COPY SA DX ; LDT * ; LBYT ; LDX I i ;
+ *                              LDT * ; SBYT                               (EL3 660-667)
+ *     sb(i + j) =: sa(k - 1)   ... ADD I j ; LDX I k ; AAX -1 ; STX ,B t ; COPY SA DX ; LDT * ;
+ *                              LBYT ; LDX ,B t ; LDT * ; SBYT             (EL3 670-702)
+ *     sb(i + j) =: sa(i * 5)   LDA I i ; ADD I j ; STA ,B t1 ; LDA I i ; MPY * ; STA ,B t2 ;
+ *                              LDX ,B t1 ; LDT * ; LBYT ; LDX ,B t2 ; LDT * ; SBYT
+ *                                                                         (EL3 703-716)
+ *     sb(i - 1) =: sa(i + 11)  LDX I i ; AAX -1 ; STX ,B t1 ; LDX I i ; AAX 13 ; STX ,B t2 ;
+ *                              LDX ,B t1 ; LDT * ; LBYT ; LDX ,B t2 ; LDT * ; SBYT
+ *                                                                         (EL3 734-763)
+ *     sb(j) =: sa(j + k + 8)   LDA I j ; ADD I k ; AAA 10 ; STA ,B t ; LDX I j ; LDT * ; LBYT ;
+ *                              LDX ,B t ; LDT * ; SBYT                    (EL3 1000-1011)
+ *     x + 70 =: sa(j + k + 9)  LDA I x ; AAA 106 ; STA ,B t1 ; LDA I j ; ADD I k ; AAA 11 ;
+ *                              STA ,B t2 ; LDA ,B t1 ; LDX ,B t2 ; LDT * ; SBYT
+ *                                                                         (EL3 1012-1024)
+ *     sb(i) =: ia(i + 10)      LDX I i ; AAX 12 ; STX ,B t ; LDX I i ; LDT * ; LBYT ; LDX ,B
+ *                              t ; STA ,X I                               (EL4 663-672)
+ *   and every shape of the block above (DA1, DA2, DA7, EM2) comes out of the same rule.
+ *   The byte copy loops of the chat sources stopped here ("operName(n) =: outBuf(2 + n)"
+ *   in CHATMON), and CHATARR had the value in front of the index where the real object
+ *   has the index saved with STX (BUGS.md nd100 D13, D24).
+ * THE CONSTANT 0 is apart: the index into X by whatever form it has (COPY SA DX for one
+ *   that is worked out) and then STZ ,X I, or LDT ; SAA 0 ; SBYT for BYTES - "0 =: sa(i +
+ *   k)" is LDA I i ; ADD I k ; COPY SA DX ; LDT * ; SAA 0 ; SBYT (EL3 631-636), "0 =: ia(i +
+ *   j)" LDA ; ADD ; COPY SA DX ; STZ ,X I (EL4 577-602).
+ * LIMIT: refused, because no probe had it - an element whose index is "data-element +
+ *   or - a constant" stored into an element whose index needs A; a call or a store in
+ *   the value. An index that is itself an element ("ia(ib(i))") counts as one that is
+ *   loaded where it is used, as it did before this rule was written (not measured with
+ *   a plain value). The words taken are given back before the function returns.
+ */
+enum { W_NONE, W_A, W_X, W_SAVED };     /* where a described part stands */
+
+/* 0: the index is loaded where it is used (a constant, a data-element, an element);
+ * 1: "data-element + or - a constant", worked out into X when it is described;
+ * 2: anything else, worked out into A. */
+static int index_form(const emitter *em, const ir_expr *idx)
+{
+    if (!index_keeps_a(em, idx))
+        return 2;
+    return idx->kind == IRX_ADD || idx->kind == IRX_SUB ? 1 : 0;
+}
+
+/* The element a value is, when it is one this file reaches through X (a word element,
+ * or a BYTES element under the front end's widening, of an array of the module or an
+ * array parameter, with a 16-bit index); else NULL - then the value is worked out as a
+ * whole. Asks without refusing anything. */
+static const ir_expr *elem_value(const ir_expr *value)
+{
+    const ir_expr *e = byte_elem(value);
+    if (e == NULL && value->kind == IRX_ELEM && value->size == 2)
+        e = value;
+    if (e == NULL || e->a == NULL || index_16(e->b) == NULL)
+        return NULL;
+    if (e->a->kind == IRX_DESC && e->a->var == NULL)
+        return e;
+    if (e->a->kind == IRX_VAR && e->a->var && e->a->var->is_array && e->a->value % 2 == 0)
+        return e;
+    return NULL;
+}
+
 static void elem_store(emitter *em, const ir_expr *st)
 {
-    const ir_expr *value = st->a;
-    elem    el;
+    const ir_expr *value = st->a, *src = NULL;
+    elem    el, sel;
     int32_t v = 0;
-    int     zero, constant, t1, t2, index_first;
+    int     constant, plain, form, taken = 0;
+    int     vi = W_NONE, vi_t = 0;      /* the index of the value, when it is an element */
+    int     va = W_NONE, va_t = 0;      /* a value that is worked out */
+    int     pi = W_NONE, pi_t = 0;      /* the index of the place */
 
     if (!elem_of(em, st->b, &el))
         return;
@@ -683,97 +765,118 @@ static void elem_store(emitter *em, const ir_expr *st)
         refuse(em, "a call or a store in the value stored into an array element");
         return;
     }
+    memset(&sel, 0, sizeof sel);
     constant = is_const(value, &v);
-    zero = constant && (int16_t)v == 0;
-    if (index_keeps_a(em, el.idx)) {
-        if (zero && !el.bytes) {
-            index_to_x(em, el.idx);
-            elem_op(em, "stz", &el);
-            return;
-        }
-        if (zero) {
-            index_to_x(em, el.idx);
+    if (constant && (int16_t)v == 0) {
+        /* the constant 0: see the block above */
+        index_to_x(em, el.idx);
+        if (el.bytes) {
             bytes_base(em, &el);
             insn(em, "saa 0");
             insn(em, "sbyt");
+        } else
+            elem_op(em, "stz", &el);
+        return;
+    }
+    plain = constant || is_place(em, value);
+    if (!plain && !rec_is_operand(em, value))
+        src = elem_value(value);
+
+    /* the value is described */
+    if (src != NULL) {
+        if (!elem_of(em, src, &sel))
+            return;
+        form = index_form(em, sel.idx);
+        if (form == 1) {
+            index_to_x(em, sel.idx);
+            vi = W_X;
+        } else if (form == 2) {
+            eval(em, sel.idx);
+            vi = W_A;
+        }
+    } else if (!plain) {
+        eval(em, value);
+        va = W_A;
+    }
+
+    /* the index of the place is described */
+    form = index_form(em, el.idx);
+    if (form == 1) {
+        if (vi == W_X) {
+            vi_t = temp_get(em);
+            taken++;
+            insn(em, "stx ,b %d", vi_t);
+            vi = W_SAVED;
+        }
+        index_to_x(em, el.idx);
+        pi = W_X;
+    } else if (form == 2) {
+        if (vi == W_X) {
+            refuse(em, "an element whose index is a data-element + or - a constant, stored "
+                       "into an element whose index has to be worked out (not measured)");
             return;
         }
-        /*
-         * RULE: a constant or a plain data-element stored into an element whose index
-         * is "data-element + or - a constant" is written INDEX FIRST: the index into X,
-         * then the value into A. Every other pairing of this branch is value first.
-         * WHY (tests/oracle100 EM2, the listing lines given):
-         *     #C =: buf(at + 2)    LDX I at ; AAX 2 ; SAA 103 ; LDT * ; SBYT     (612-616)
-         *     k =: buf(at + 3)     LDX I at ; AAX 3 ; LDA I k ; LDT * ; SBYT     (617-623)
-         *     300 =: ia(at + 3)    LDX I at ; AAX 3 ; LDA * ; STA ,X I           (645-650)
-         *     k =: ia(at + 1)      AAX 1 ; LDA I k ; STA ,X I                    (636-640)
-         * against, value first:
-         *     65 =: buf(at)        SAA 101 ; LDX I at ; LDT * ; SBYT             (602-605)
-         *     7 =: ia(at)          SAA 7 ; LDX I at ; STA ,X I                   (633-635)
-         *     tl =: ia(at)         LDA I tl ; LDX I at ; STA ,X I                (651-653)
-         *     k + 1 =: ia(at + 2)  AAA 1 ; LDX I at ; AAX 2 ; STA ,X I           (641-644)
-         * LIMIT: only the index forms that end in AAX. An index that is itself an
-         * element ("ia(ib(i))") with a constant or a plain value was not measured and
-         * stays value first, as it was.
-         */
-        index_first = (constant || is_place(em, value)) &&
-                      (el.idx->kind == IRX_ADD || el.idx->kind == IRX_SUB);
-        if (index_first)
-            index_to_x(em, el.idx);
-        if (constant) {
-            /* the constant may say one byte (a BYTES element): it is loaded as a word of
-             * the ND-100, and SBYT takes the low byte */
-            if ((int16_t)v >= -128 && (int16_t)v <= 127)
-                insn(em, "saa %d", (int16_t)v);
-            else
-                ref(em, "lda", constant_word(em, v));
-        } else
-            eval(em, value);
-        if (!index_first)
-            index_to_x(em, el.idx);
-        if (el.bytes) {
-            bytes_base(em, &el);
-            insn(em, "sbyt");
-        } else
-            elem_op(em, "sta", &el);
-        return;
-    }
-    if (zero) {
-        refuse(em, "0 stored into an array element whose index has to be worked out");
-        return;
-    }
-    if (el.bytes) {
-        if (constant || !is_place(em, value)) {
-            refuse(em, "a BYTES element whose index has to be worked out, stored into from "
-                       "a constant or a value that has to be worked out");
-            return;
+        if (vi == W_A) {
+            vi_t = temp_get(em);
+            taken++;
+            insn(em, "sta ,b %d", vi_t);
+            vi = W_SAVED;
+        }
+        if (va == W_A) {
+            va_t = temp_get(em);
+            taken++;
+            insn(em, "sta ,b %d", va_t);
+            va = W_SAVED;
         }
         eval(em, el.idx);
-        t1 = temp_get(em);
-        insn(em, "sta ,b %d", t1);
+        pi = W_A;
+    }
+
+    /* the value into A; what stands in its way goes into a word of the stack element */
+    if (plain || src != NULL || va == W_SAVED) {
+        if (pi == W_A || (pi == W_X && src != NULL)) {
+            pi_t = temp_get(em);
+            taken++;
+            insn(em, pi == W_A ? "sta ,b %d" : "stx ,b %d", pi_t);
+            pi = W_SAVED;
+        }
+    }
+    if (constant) {
+        /* the constant may say one byte (a BYTES element): it is loaded as a word of
+         * the ND-100, and SBYT takes the low byte */
+        if ((int16_t)v >= -128 && (int16_t)v <= 127)
+            insn(em, "saa %d", (int16_t)v);
+        else
+            ref(em, "lda", constant_word(em, v));
+    } else if (plain) {
         eval(em, value);
-        insn(em, "ldx ,b %d", t1);
-        temp_put(em);
+    } else if (src != NULL) {
+        if (vi == W_A)
+            insn(em, "copy sa dx");
+        else if (vi == W_SAVED)
+            insn(em, "ldx ,b %d", vi_t);
+        else if (vi == W_NONE)
+            index_to_x(em, sel.idx);
+        if (sel.bytes) {
+            bytes_base(em, &sel);
+            insn(em, "lbyt");
+        } else
+            elem_op(em, "lda", &sel);
+    } else if (va == W_SAVED)
+        insn(em, "lda ,b %d", va_t);
+
+    /* the index of the place into X, and the store */
+    if (pi == W_SAVED)
+        insn(em, "ldx ,b %d", pi_t);
+    else if (pi == W_NONE)
+        index_to_x(em, el.idx);
+    if (el.bytes) {
         bytes_base(em, &el);
         insn(em, "sbyt");
-        return;
-    }
-    if (constant || is_place(em, value)) {
-        refuse(em, "a word array element whose index has to be worked out, stored into "
-                   "from a constant or a data-element");
-        return;
-    }
-    eval(em, value);
-    t1 = temp_get(em);
-    insn(em, "sta ,b %d", t1);
-    eval(em, el.idx);
-    t2 = temp_get(em);
-    insn(em, "sta ,b %d", t2);
-    insn(em, "lda ,b %d", t1);
-    insn(em, "ldx ,b %d", t2);
-    temp_put(em);
-    temp_put(em);
-    elem_op(em, "sta", &el);
+    } else
+        elem_op(em, "sta", &el);
+    while (taken-- > 0)
+        temp_put(em);
 }
 
 /*

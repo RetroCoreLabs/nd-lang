@@ -1,0 +1,39 @@
+MODULE kge
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+INTEGER4 : l4
+PROGRAM : main
+INISTACK stack
+1 =: a
+(-1) ** (-2) =: l4
+OUTPUT(1,'I12',l4)
+(-2) ** (-1) =: l4
+OUTPUT(1,'I12',l4)
+3 ** (-1) =: l4
+OUTPUT(1,'I12',l4)
+(-1) ** (-1) =: l4
+OUTPUT(1,'I12',l4)
+1 ** (-2) =: l4
+OUTPUT(1,'I12',l4)
+2 ** (-2) =: l4
+OUTPUT(1,'I12',l4)
+0 ** 5 =: l4
+OUTPUT(1,'I12',l4)
+(-3) ** 3 =: l4
+OUTPUT(1,'I12',l4)
+2 ** 100 =: l4
+OUTPUT(1,'I12',l4)
+3 ** 100 =: l4
+OUTPUT(1,'I12',l4)
+(-3) ** 101 =: l4
+OUTPUT(1,'I12',l4)
+1 ** 100000 =: l4
+OUTPUT(1,'I12',l4)
+7 ** 65536 =: l4
+OUTPUT(1,'I12',l4)
+7 ** 65537 =: l4
+OUTPUT(1,'I12',l4)
+(-1) ** 65537 =: l4
+OUTPUT(1,'I12',l4)
+ENDROUTINE
+ENDMODULE

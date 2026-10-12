@@ -1120,6 +1120,21 @@ static void eval(emitter *em, const ir_expr *e)
             insn(em, "copy st da");
             break;
         }
+        /* RULE: a data-element that X is known to hold as an index (and neither A nor T
+         * holds) is loaded from X: "COPY SX DA" (146175B).
+         * WHY: "sb(i + j) =: sa(i) ; sb(i + j) =: sa(k - 1)" is ... LDX I i ; LDT * ; SBYT
+         * ; COPY SX DA ; ADD I j (tests/oracle100 EL3, listing 665-671; the word array
+         * the same, EL4 631-634) - no LDA I i. It is the load of "v + 1" with v in X,
+         * COPY AD1 SX DA (binary), without the 1.
+         * LIMIT: X is known to hold the data-element only by the rule of
+         * emit100_idx.inc, which reads every line written since the load, so the value
+         * is the one LDA I would load. Measured for a data-element of the module; a
+         * word of the frame is loaded with LDA ,B as before. A before T before X: only
+         * the case with neither A nor T was measured. */
+        if (idx_x_holds(em, e->var)) {
+            insn(em, "copy sx da");
+            break;
+        }
         ref(em, "lda i", address_of(em, e->var));           /* PT 2 */
         break;
     case IRX_NEG:

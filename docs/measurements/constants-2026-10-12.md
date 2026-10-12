@@ -83,12 +83,16 @@ A condition between constants has no compare: `IF 3 > 4 THEN x ELSE y ENDIF` is 
 Not measured: a character constant, an enumeration value or `SIZE(...)` as an operand;
 `TRUE = FALSE`; all of it on PLANC-100 F.
 
-## What ours does - done for the ND-500 sizes, open for the ND-100 (`BUGS.md` A17)
+## What ours does - done for both machines (`BUGS.md` A17, nd100 D22)
 
 Since round three of the byte work `src/fe/lower.c` (`fold_constants`) makes the constant for
 the ND-500 sizes, exactly as in the table above; the nine probes match the real object byte
-for byte and print what the real programs print. The paragraphs below describe what it did
-before and still does for `--target 100`.
+for byte and print what the real programs print. Since 2026-10-13 it makes the constant
+for the ND-100 too: every operator was measured on PLANC-100 F (probes `tests/oracle100`
+KG1 to KGJ; all values in `docs/be-nd100/const-patterns.md`), and `/`, MOD, `**` and SHIFT
+give OTHER values there than in the table above (`7 / 0` is 1, `7 MOD 0` is 7, the
+exponent is 16 bits, the shift count 6 bits) - they are worked out per machine in
+`src/fe/fold100.inc`. The paragraphs below describe what `lower.c` did before.
 
 `lower.c` makes an operation for the two constants and `unify` gives it four bytes on every
 target. So:

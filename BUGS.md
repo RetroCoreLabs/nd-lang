@@ -466,6 +466,8 @@ in 32-bit arithmetic, and cuts the result to the word afterwards (`1000 * 1000 /
 `AAA 10`, `STA b`). Giving the operation two bytes on the ND-100 would compile the line and
 print a wrong number for such a case, so nothing was changed in `unify`: the line is still
 refused for the ND-100, loudly, by the back end. The cause is A17.
+**Closed for the ND-100 too, 2026-10-13:** the part is worked out when compiling (nd100
+D22), so `a + 4 * 2 =: b` compiles and is the real object (`tests/oracle100` KG9).
 
 ### A17 - A constant expression is worked out at run time, and on the ND-500 the result can differ
 
@@ -489,9 +491,10 @@ works out every operator between constants, `CONSTANT` names too, and gives no m
 anything - `7 / 0` is 2147483647, `-7 / 0` is -2147483648, `7 MOD 0` is 0, `2 ** -1` is 0,
 `1 SHIFT 40` is 1. Nothing had to be refused. The native program gets the same constants,
 because it is lowered with the ND-500 sizes and its gate compares with what the real ND-500
-program printed. **Still open: the ND-100.** PLANC-100 F's results for divide by zero, `**`,
-MOD, SHIFT and the word operators between constants are not measured, so for `--target 100`
-nothing is worked out and the line of A16 is still refused.
+program printed. **Done for the ND-100, 2026-10-13** (nd100 D22, closed): PLANC-100 F was
+measured for every operator (`docs/be-nd100/const-patterns.md`); `/`, MOD, `**` and SHIFT
+give other values there than on the ND-500 and are worked out per machine
+(`src/fe/fold100.inc`).
 
 ## Compiler (ND-500 back end)
 
@@ -1186,17 +1189,14 @@ Probes DA1, DA2, DA3, DA4, DA7 and DA8 are the real compiler's object and progra
   s(i)`): built 2026-10-13 for `+` (DA5 513-516: `LDT base ; STA ,B t ; LBYT ; ADD ,B t`;
   the chat library module, D21); the other operators were not measured and go the old
   way.
-- **Shapes of a store into an element that no probe had:** the constant 0 with an index
-  that has to be worked out; a word element with a constant or a data-element as the
-  value and such an index; a BYTES element with a constant or a worked-out value and
-  such an index; a call or a store in the value. Built 2026-10-12: which comes first,
-  the index or the value, for an index of the form "data-element + or - a constant"
-  (probe EM2, `data-patterns.md` 2.12), and MOD (probe EM1, 2.11).
-- **An element stored into an element whose index needs AAX or A** (`sb(i) =: sa(i + 2)`,
-  `sb(i) =: sa(2 + i)`, `ia(n) =: ib(n + 1)`, `ia(k - 1) =: ib(n + 2)`): measured with
-  probe EL2 (`data-patterns.md` 2.13: the index is worked out first and saved with `STX`
-  in a word of the stack element, then the value, then `LDX` of the saved word), not
-  built. The chat source CHATMON stops here (`operName(n) =: outBuf(2 + n)`).
+- **A store into an element, every order of value and index: built 2026-10-13**
+  (`elem_store` in `emit100_data.inc`; `docs/be-nd100/store-patterns.md`; probes EL3 and
+  EL4 on the `must` list, EL2's orders too): the constant 0 with an index that has to
+  be worked out, a constant, a data-element, a worked-out value or another element with
+  any index - one rule, each part described first and what stands in A or X saved with
+  `STA` / `STX` when something else needs the register. **Still refused:** a call or a
+  store in the value; an element whose index is "data-element + or - a constant" stored
+  into an element whose index needs A (`sb(i - 1) =: sa(i * 5)`: no probe).
 - **A part of an array `name(lo:hi)` as an argument**, array pointers,
   `ARRAY-INDEX-CHECK` (the compiler option; without it nothing is checked, probe DA4).
   IMPORT and EXPORT of arrays are built since 2026-10-12 (`emit100_mod.inc`; the entry
@@ -1395,7 +1395,23 @@ loaded). The differences, in the order they were found, each a rule block in the
   `bytes_operand` / `add_bytes_elem` in `emit100_data.inc`). This is the "BYTES element
   as the right side of an operator while A is in use" of D13, built for `+`.
 
-### D22 - Arithmetic between constants is not worked out for the ND-100; PLANC-100 F is not measured
+### D22 - Arithmetic between constants for the ND-100 (closed)
+
+**Closed 2026-10-13.** PLANC-100 F was measured with the probes `tests/oracle100` KG1 to
+KGJ (made by `tools/oracle/genkg100.py`; every value in
+`docs/be-nd100/const-patterns.md`): it works every part between constants out when it
+compiles, in 32 bits, and gives no message for anything. `+ - *`, the word operators,
+the minus, ABS and the relations give what PLANC-500 G gives; four operators do not and
+are worked out per machine in `src/fe/fold100.inc` (`fold_constants` in
+`src/fe/lower.c` calls it for the ND-100 layout): a division is what the compiler's own
+copy of the library routine `5IDV` gives (`7 / 0` is 1, `2147483647 / 0` is 65535), MOD
+is `a - (a / b) * b` (`7 MOD 0` is 7), the exponent of `**` is 16 bits, the count of
+SHIFT 6 bits. Sixteen of the probes are the real object and stand on `must_object` of
+`e2e_nd100`; KGJ is the written difference D25; KGF is on no list (the real compiler
+never finishes on it). The ND-500 text and the host C text of every probe, corpus
+program and chat source are the same with and without the change (1694 outputs
+compared on one snapshot). The chat sources CHATKT and CHATTST no longer stop here.
+What the entry said while it was open:
 
 `fold_constants` in `src/fe/lower.c` works `65 + (299 MOD 26)`, `8 + 300` and `2**14`
 out when it compiles - for the ND-500 sizes only, where PLANC-500 G was measured. With
@@ -1418,11 +1434,13 @@ names one per file):
 
 | source | stops at | entry |
 |---|---|---|
-| CHATKT, CHATTST | arithmetic between constants | D22 |
+| CHATKT | compiles since 2026-10-13 (D22 closed); not compared with the real object yet: it takes `$INCLUDE` files, which the ND-100 oracle does not put on its pack | D22 |
 | KEYPROB | AND on a 32-bit value | D20 |
 | CHATVT | `BYTES` whose lowest index is odd | D13 |
 | CHATSV | EXPORT of an `INTEGER4 ARRAY (1:16)` and of a `BYTES ARRAY` of two dimensions: where PLANC-100 F puts the entry is not measured | D13 |
-| CHATMON, CHATUI | a BYTES element whose index has to be worked out, stored into from a constant or a value that has to be worked out | D13 |
+| CHATMON | a statement that is not a store or a call (since 2026-10-13; it stopped at the store into a BYTES element before) | D2 |
+| CHATTST | a part of an array as an argument, `askSize(tx(0:9))` (since 2026-10-13; it stopped at D22 before) | D13 |
+| CHATUI | `this kind of array as an argument` - which of its three cases was not looked up (since 2026-10-13; it stopped at the store into a BYTES element before) | D13 |
 | CHATCTST | a text moved into a BYTES declared in a routine (`'AAA' =: who1`) | D13 |
 | CHAT | a handler, a routine inside a routine or a FOR over a list | D2 |
 | CHATXMS | a fragment; the real compiler refuses it too | - |
@@ -1444,6 +1462,36 @@ as loaded images: ours 5720 words, the real one 5724. It is on no list of the ga
 - **Seen behind it, not analysed:** at 1466 the real code saves an index with `STX ,B
   -162` and takes it back with `LDX ,B -162` (the EL2 pattern of D13, measured and not
   built) where ours works the index out again.
-How to go on: a probe with the same array bound in two and three arguments of one
-routine and across a list, then `desc_arg` in `src/be-nd100/emit100_data.inc`; then
-the EL2 store; one difference at a time, as for D21.
+**Both closed 2026-10-13; 5722 words now against the real 5724.** The highest index of
+an array argument has one word of a list per ARRAY, not per use and not per number
+(probes PW1, PW2 on `must_object`; `bound_word` in `src/be-nd100/emit100.c`). The store
+with a saved index is the rule of `elem_store` (D13; probes EL3, EL4).
+- **The next difference, at listing address 1732, measured and not built:** a relation
+  between two BYTES elements, `IF inBuf(textAt + i - 1) >< myName(i - 1)`. The real
+  code describes both sides first - `LDA ,B ; ADD ,B ; AAA - 1` (the left index, in A),
+  `LDX ,B ; AAX - 1` (the right index, in X) - then `STX ,B t ; COPY SA DX ; LDT * ; LBYT`
+  (the left byte), `LDX ,B t ; LDT * ; STA ,B t ; LBYT ; COPY SA DT ; LDA ,B t ; SKP DA UEQ
+  ST` (1732-1751). Ours works the left side out, saves it and then works out the right:
+  the same result, two words shorter. It is the model of `elem_store` for the operands
+  of a relation (and of `+`, where D21 built one corner of it); how to go on: a probe
+  with relations and `+ - *` between two elements in the index forms of EL3, then a
+  described operand for 16-bit values in `cond_jump` and `binary` of `emit100.c`.
+CHATARR is on no list of the gate until it matches.
+
+### D25 - A division between constants where PLANC-100 F is wrong: ours gives the quotient
+
+**A written difference, open for good. Probe KGJ** (`open_object` of `e2e_nd100`; with
+`E2E100_LOAD_ALL` our program is run and must print `tests/oracle100/KGJ.manual`).
+PLANC-100 F works a division between constants out with its own copy of the library
+routine `5IDV` (D22). For the dividend -2147483648 and a divisor of 32768 or more in
+size that routine does not give the quotient: `(-2147483647 - 1) / 65536` is -1,
+`/ 32768` -1, `/ (-32768)` -65536, `/ 65535` -1, `/ (-65536)` 1, and `(-2147483647 - 1)
+MOD 65536` is -2147418112 (KGJ, measured). The manual gives a division its quotient (RM
+6288), so ours gives -32768, -65536, 65536, -32768, 32768 and 0 (`fold100_div` in
+`src/fe/fold100.inc`) and the object can never match. **A divisor of -2147483648** makes
+the real compiler never finish (probe KGF, on no list: the loop at 3331B of `5IDV`
+does not end); ours gives the quotient, 0 or 1. The same routine runs in every compiled
+program, where ours calls it like the real compiler does: there the results are the
+real ones, wrong or not. Which pairs go wrong was read from the routine's code and
+measured for the six lines of KGJ only. A divisor of 0 is no part of this entry: the
+manual gives it no value, and ours gives what the routine gives (D22).

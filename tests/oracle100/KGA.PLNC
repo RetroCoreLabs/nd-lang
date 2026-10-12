@@ -1,0 +1,33 @@
+MODULE kga
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+INTEGER4 : l4
+PROGRAM : main
+INISTACK stack
+1 =: a
+100 / 0 =: l4
+OUTPUT(1,'I12',l4)
+1 / 0 =: l4
+OUTPUT(1,'I12',l4)
+(-1) / 0 =: l4
+OUTPUT(1,'I12',l4)
+(-100) / 0 =: l4
+OUTPUT(1,'I12',l4)
+2147483647 / 0 =: l4
+OUTPUT(1,'I12',l4)
+(-2147483647 - 1) / 0 =: l4
+OUTPUT(1,'I12',l4)
+(-2147483647 - 1) / (-1) =: l4
+OUTPUT(1,'I12',l4)
+(-2147483647 - 1) MOD (-1) =: l4
+OUTPUT(1,'I12',l4)
+0 MOD 0 =: l4
+OUTPUT(1,'I12',l4)
+100 MOD 0 =: l4
+OUTPUT(1,'I12',l4)
+7 / 1 =: l4
+OUTPUT(1,'I12',l4)
+7 / (-1) =: l4
+OUTPUT(1,'I12',l4)
+ENDROUTINE
+ENDMODULE

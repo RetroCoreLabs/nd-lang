@@ -93,6 +93,17 @@ static int idx_x_holds(const emitter *em, const ir_var *v)
         case IT_INSN:
             if (!rec_keeps_x(it->op))
                 return 0;
+            /* RULE: once the data-element was loaded from X into A (COPY SX DA, eval() in
+             * emit100.c), X is no longer taken to hold it: the next use as an index
+             * loads X again.
+             * WHY: "#. =: sa(i) ; i + 65 =: sb(i)" is ... LDX I i ; LDT * ; SBYT ; COPY SX DA
+             * ; AAA 101 ; LDX I i ; LDT * ; SBYT (tests/oracle100 EL3, listing 561-570):
+             * the machine's X still holds i at the second LDX, the real compiler loads
+             * it all the same. Why it does is not known.
+             * LIMIT: only makes this back end know less. COPY AD1 SX DA (v + 1) stands in
+             * front of a store into v in every probe, which gives the memory up anyway. */
+            if (strcmp(it->op, "copy sx da") == 0)
+                return 0;
             break;
         case IT_REF:
             if (!(starts(it->op, "lda") || starts(it->op, "sta") || starts(it->op, "ldt") ||
