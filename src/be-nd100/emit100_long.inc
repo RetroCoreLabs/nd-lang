@@ -1,0 +1,1028 @@
+/*
+ * emit100_long.inc - 32-bit values (INTEGER4, a RANGE that does not fit 16 bits) on the
+ * ND-100. Part of emit100.c (included there; it uses that file's lines, lists, eval(),
+ * and the records and elements of emit100_rec.inc and emit100_data.inc).
+ *
+ * EVERY SEQUENCE BELOW WAS READ FROM CODE THE REAL PLANC-100 F WROTE: the linker's
+ * LIST-BRF-CODE of the objects for tests/oracle100 LA, LB, LC, LD, LE (measured in round
+ * four) and LF, LG, LH, LJ, LK, LN, LQ (round five). "LQ 1077" is the line with address
+ * 1077 of LQ.CODE. The catalogue with the listing lines is docs/be-nd100/long-patterns.md
+ * ("LP n" below is a section of it).
+ *
+ * THE MACHINE'S PAIRS. A 32-bit value is two words, the high word first. It is worked on
+ * in the register pair A,D (A high, D low); the second operand of an operator stands in
+ * the pair L,T (L high, T low). There is no 32-bit add, so "+" is two instructions: RADD
+ * ST DD (the low words) and RADD ADC SL DA (the high words and the carry).
+ *
+ * HOW THE REAL COMPILER TREATS AN OPERAND (LP 8; this is the model the code below is
+ * built on, and every row of the tables in the document fits it). Each operand of an
+ * operator is first only DESCRIBED, in the order written:
+ *     a constant, a data-element, a record component, an element with a constant index
+ *                      nothing is written for it yet
+ *     an element with an index that has to be worked out
+ *                      the index is worked out and doubled into A (LDA I i ; SHA 1)
+ *     anything else    it is worked out, and its value stands in A,D
+ * Then the operator says which operand goes where (the functions below). Whatever stands
+ * in A or in A,D at the moment something else needs A is put into a word (an index: STA
+ * ,B t) or two words (a value: STD ,B t) of the stack element FIRST, and taken from there
+ * later: long_free_a.
+ *
+ * WHAT IS REMEMBERED (LP 9): the pair A,D is known to hold a 32-bit data-element after
+ * its LDD or STD - one data-element, the last one - and a load of it is then left out. A
+ * label, a call, a store through X and every instruction that is not listed in
+ * long_regs_insn forget it. Like the register memory of emit100_regs.inc this may only
+ * ever leave out a load whose value is already there.
+ *
+ * NOT BUILT, each refused with its own message (BUGS.md nd100 D20 has the list): a
+ * component behind an address that is worked out; an element of a 32-bit array with two
+ * dimensions, of an array declared in a routine, or with a constant index outside what
+ * SAX holds; division and MOD without sign; relations without sign; shifts, ABS, **, ++
+ * and -- on 32-bit values; a 32-bit FOR variable; a WRITE parameter that is an element
+ * or a component.
+ */
+
+/* ---- what is a 32-bit value ----------------------------------------------------------- */
+
+/* 1 and *v if e is a 32-bit constant: a constant, or the minus of one. PLANC-100 F
+ * writes "-1 =: c4" as the pair 177777B 177777B (LA 1126-1127) and "b4 <= -3" as SAT -3
+ * (LG 1012): the minus is taken at compile time. The value is worked out at the
+ * machine's width of 32 bits and wraps there (uint32_t, not the host's int). */
+static int long_const(const ir_expr *e, int32_t *v)
+{
+    if (e == NULL || e->size != 4)
+        return 0;
+    if (e->kind == IRX_CONST) {
+        *v = e->value;
+        return 1;
+    }
+    if (e->kind == IRX_NEG && e->a && e->a->kind == IRX_CONST && e->a->size == 4) {
+        *v = (int32_t)(0u - (uint32_t)e->a->value);
+        return 1;
+    }
+    return 0;
+}
+
+/* A 32-bit data-element of the module (an imported one too: the same instructions with a
+ * REF group at the word, as for a 16-bit one) or two words of the stack element - a
+ * parameter, the value words, a local. A 4-byte IRX_LOCAL with the front end's mark
+ * addr_slot is ONE word that holds an address and is none (ir.h). */
+static int long_is_place(const ir_expr *e)
+{
+    if (e == NULL || e->size != 4)
+        return 0;
+    if (e->kind == IRX_VAR)
+        return e->var != NULL && e->value == 0 && !e->var->is_record;
+    return e->kind == IRX_LOCAL && !e->addr_slot;
+}
+
+/* The name the pair memory has for a 32-bit place, or NULL: the data-element, or the
+ * stand-in for the first of its two words of the frame (emit100_regs.inc, frame_var). A
+ * component of a record that is a local has none, as for 16 bits (emit100.c, place_var). */
+static const ir_var *long_name(const emitter *em, const ir_expr *e)
+{
+    if (!long_is_place(e))
+        return NULL;
+    if (e->kind == IRX_VAR)
+        return e->var;
+    if (e->in_record || e->value % 2 != 0)
+        return NULL;
+    return frame_var(em, (int)(e->value / 2) - 128);
+}
+
+/* 1 if e is a VALUE of 32 bits - not an address, which is four bytes in the
+ * intermediate form too and one word on the ND-100 (emit100_rec.inc has those) - or the
+ * low word of one (IRX_NARROW). What long_eval() takes. */
+static int long_is_value(const ir_expr *e)
+{
+    if (e == NULL)
+        return 0;
+    if (e->kind == IRX_NARROW)
+        return e->size == 2 && e->a != NULL && e->a->size == 4 && long_is_value(e->a);
+    if (e->size != 4)
+        return 0;
+    switch (e->kind) {
+    case IRX_CONST: case IRX_ELEM: case IRX_AT:
+    case IRX_NEG: case IRX_ADD: case IRX_SUB: case IRX_MUL: case IRX_DIV: case IRX_MOD:
+        return 1;
+    case IRX_VAR:
+        return e->var != NULL;
+    case IRX_LOCAL:
+        return !e->addr_slot;
+    case IRX_WIDEN:
+        return e->a != NULL && e->a->size == 2;
+    case IRX_STORE:
+        return e->b != NULL && e->b->size == 4 && e->a != NULL && long_is_value(e->a);
+    case IRX_CALL:
+        return e->callee != NULL && e->callee->out_size == 4;
+    default:
+        return 0;
+    }
+}
+
+/* 1 if e is a relation between 32-bit values (cond_jump in emit100.c asks). A relation
+ * between two 16-bit values that the front end widened is NOT one: as_16() there takes
+ * the widening off when both sides have a sign. */
+static int long_is_rel(const ir_expr *e)
+{
+    const ir_expr *a, *b;
+    int32_t        v;
+    if (e == NULL || e->kind != IRX_REL || e->a == NULL || e->b == NULL)
+        return 0;
+    a = e->a;
+    b = e->b;
+    if (a->size != 4 || b->size != 4 || !long_is_value(a) || !long_is_value(b))
+        return 0;
+    /* 16 bits on both sides: a widened value with a sign, or a constant that fits */
+    if (a->kind == IRX_WIDEN && !a->a->nonneg && !a->a->is_bool &&
+        ((b->kind == IRX_WIDEN && !b->a->nonneg && !b->a->is_bool) ||
+         (long_const(b, &v) && v >= -32768 && v <= 32767)))
+        return 0;
+    return 1;
+}
+
+/* 1 if there is a store inside the 32-bit value e (has_store in emit100.c asks for the
+ * low word of one). A call is none, as there. */
+static int long_has_store(const ir_expr *e)
+{
+    if (e == NULL)
+        return 0;
+    if (e->size == 2)
+        return has_store(e);
+    switch (e->kind) {
+    case IRX_CONST: case IRX_VAR: case IRX_LOCAL: case IRX_CALL:
+        return 0;
+    case IRX_ELEM:
+        return has_store(e);
+    case IRX_AT:
+        return rec_addr_has_store(e->a);
+    case IRX_WIDEN: case IRX_NEG: case IRX_NARROW:
+        return long_has_store(e->a);
+    case IRX_ADD: case IRX_SUB: case IRX_MUL: case IRX_DIV: case IRX_MOD:
+        return long_has_store(e->a) || long_has_store(e->b);
+    default:
+        return 1;
+    }
+}
+
+/* ---- the register memory for the pair -------------------------------------------------- */
+
+/*
+ * 1 if the whole instruction `op` - one of those this file writes on the pairs A,D and
+ * L,T - cannot change the X register. The machine's own truth (ND-100 Reference Manual
+ * ND-06.014.2A, the register operations): each of them names its target register, and
+ * none names X. rec_keeps_x (emit100_rec.inc) and long_regs_insn ask.
+ * WHY it matters: "add4(a4 + 1, b4 - 1)" is LDD I a4 ; RINC DD ; RADD ADC DA ; LDX ,B -176
+ * ; STD ,X 6 ; SAT -1 ; COPY CM1 DL ; LDD I b4 ; RADD ST DD ; RADD ADC SL DA ; STD ,X 10 -
+ * no second LDX (LK 710-722); "r1.c4 - r1.e4" is LDX * ; LDD ,X 3 ; COPY CM2 SD DT ; COPY
+ * ADC CM1 SA DL ; LDD ,X 1 (LQ 2071-2111).
+ */
+static int long_keeps_x(const char *op)
+{
+    static const char *const keeps[] = {
+        "copy sd dt", "copy sa dl", "copy cm1 ad1 sd dt", "copy adc cm1 sa dl",
+        "copy cm1 ad1 sd dd", "copy adc cm1 sa da", "radd st dd", "radd adc sl da",
+        "radd adc da", "rinc dd", "copy dl", "copy cm1 dl", "copy sd da",
+        "ldd ,b ", "ldd ,x ", "std ,b "
+    };
+    size_t i;
+    for (i = 0; i < sizeof keeps / sizeof keeps[0]; i++)
+        if (starts(op, keeps[i]))
+            return 1;
+    return 0;
+}
+
+/*
+ * RULE: behind "LDD ,B d" and "STD ,B d" the pair A,D is known to hold the two words at
+ * B + d, when those are a parameter, the value words or a local; it stays known over a
+ * skip, SAT, COPY DL, COPY CM1 DL and LDX ,B, and over nothing else.
+ * WHY (LP 9): "a4 =: m4 ; m4 =: n4 ; m4 + 1 =: x4" is LDD I a4 ; STD ,B m4 ; STD ,B n4 ;
+ * LDD ,B m4 ; RINC DD (LQ 3126-3132): after the second store the pair is n4, one
+ * data-element. Kept over the skips of a relation and over SAT / COPY DL: "DO ... b4 - 1
+ * =: b4 ; WHILE b4 > 3" is ... STD I b4 ; SAT 3 ; COPY DL ; SKP DL GRE SA (LG 1601-1604),
+ * "DO WHILE b4 < c4 ; b4 + 1 =: b4" has RINC DD straight behind the five words of the
+ * relation (LG 1550-1555). Kept over LDX ,B -176: "a4 =: c4 ; b4 * c4" is LDD I a4 ; STD
+ * I c4 ; LDX ,B -176 ; STD ,X 6 (LN 1156-1161). NOT kept over a store through X: "a4 *
+ * a4" is LDD I a4 ; LDX ,B -176 ; STD ,X 6 ; LDD I a4 (LH 1145-1150). Not kept over the
+ * move into L,T: "@ + @" is STD ,B @ ; COPY SD DT ; COPY SA DL ; LDD ,B @ (LK 547-553).
+ * LIMIT: the five kept instructions cannot change A or D (ND-06.014.2A); a word for a
+ * value that waits has no name (frame_var), so the pair is never known to hold one. Do
+ * not add an instruction to the list because a probe would match with it.
+ */
+static void long_regs_insn(emitter *em, const char *op)
+{
+    static const char *const keeps_d[] = { "skp ", "sat ", "copy dl", "copy cm1 dl",
+                                           "ldx ,b " };
+    size_t i;
+    int    d;
+    for (i = 0; i < sizeof keeps_d / sizeof keeps_d[0]; i++)
+        if (starts(op, keeps_d[i]))
+            em->d_var = em->d_before;
+    if (frame_op(op, "ldd", &d) || frame_op(op, "std", &d))
+        em->d_var = frame_var(em, d);
+    /* X is kept over the instructions on the pairs (regs_x in emit100_regs.inc) */
+    if (long_keeps_x(op))
+        em->x_frees = em->x_before;
+}
+
+/*
+ * RULE: behind "LDD I v" and "STD I v" the pair A,D is known to hold the 32-bit
+ * data-element v of the module - one data-element, the last one loaded or stored.
+ * WHY (LP 9): "100000 =: a4 ; a4 =: b4 ; a4 + 1 =: c4" is LDD * ; STD I a4 ; STD I b4 ;
+ * LDD I a4 ; RINC DD (LN 510-516): the first store left a4 in the pair, the second made
+ * it b4. "a4 + b4 =: c4 ; c4 + 1 =: d4" goes on with RINC DD (LN 560-561). A constant is
+ * not remembered: "0 =: a4 ; 0 =: b4" loads the pair twice (LN 1307-1312).
+ * STD I cannot change X (ND-06.014.2A), and the real compiler keeps X over it: the copy
+ * back of two WRITE parameters is LDX ,B -176 ; LDD ,X 6 ; STD I ; LDD ,X 10 ; STD I and
+ * the OUTPUT behind it has no LDX (LE 627-635).
+ * LIMIT: content_var names a data-element only for the word with its own address; every
+ * other instruction through a word of a list forgets the pair (new_item).
+ */
+static void long_regs_ref(emitter *em, const char *op, int content_index)
+{
+    if (strcmp(op, "ldd i") == 0 || strcmp(op, "std i") == 0)
+        em->d_var = content_var(em, content_index);
+    if (strcmp(op, "std i") == 0)
+        em->x_frees = em->x_before;
+}
+
+/* ---- operands --------------------------------------------------------------------------- */
+
+typedef enum { LK_CONST, LK_PLACE, LK_COMP, LK_ELEM, LK_REG, LK_TEMP } long_kind;
+
+/* One operand, described (the head of this file). */
+typedef struct lop {
+    long_kind      kind;
+    const ir_expr *e;       /* LK_PLACE, LK_COMP, LK_ELEM: the place */
+    int32_t        value;   /* LK_CONST */
+    comp           c;       /* LK_COMP (emit100_rec.inc) */
+    elem           el;      /* LK_ELEM (emit100_data.inc) */
+    int            ix;      /* LK_ELEM: 0 a constant index, X is `xv`; 1 the doubled index
+                               stands in A; 2 it waits in the word at B + t */
+    int            xv;
+    int            t;       /* LK_TEMP: the pair waits at B + t; LK_ELEM with ix 2 */
+} lop;
+
+static void long_work(emitter *em, const ir_expr *e);
+
+/* The word with a constant pair, the high word first (LA 677-703: 100000 is 1B 103240B,
+ * 5 is 0 5). A pair is a word of its own every time it is used (ref_kind: K_ONE). */
+static int long_pair(emitter *em, int32_t v)
+{
+    char hi[28], lo[28];
+    snprintf(hi, sizeof hi, "%u", (unsigned)((uint32_t)v >> 16));
+    snprintf(lo, sizeof lo, "%u", (unsigned)((uint32_t)v & 0xffffu));
+    return content_of(em, hi, lo);
+}
+
+/* "ldd" or "std" on a 32-bit place: LDD I * n through the word with its address (LA 513),
+ * LDD ,B d for two words of the stack element (LE 474). */
+static void long_place_op(emitter *em, const char *op, const ir_expr *e)
+{
+    char opi[36];
+    if (e->kind == IRX_LOCAL) {
+        insn(em, "%s ,b %d", op, frame_at(em, e->value));
+        return;
+    }
+    snprintf(opi, sizeof opi, "%s i", op);
+    ref(em, opi, address_of(em, e->var));
+}
+
+/*
+ * RULE: what stands in A (the doubled index of an element) or in A,D (a value that was
+ * worked out) is put into the stack element before A is used for anything else: STA ,B t
+ * for the index, STD ,B t for the value. It is written at the moment the other thing is
+ * about to be loaded or worked out - not earlier.
+ * WHY: "(a4 + 1) - (b4 - 2)" is LDD I a4 ; RINC DD ; RADD ADC DA ; SAT -2 ; COPY CM1 DL ;
+ * STD ,B -172 ; LDD I b4 (LA 1052-1060): the constant of the right side goes into L,T
+ * first, which needs no A, and the left side is saved only in front of the LDD. "(a4 +
+ * b4) - 5" has no save at all (LQ 653-664). "r1.c4 + la(i)" is LDA I i ; SHA 1 ; STA ,B
+ * -164 ; LDX * ; LDD ,X 1 (LQ 1077-1103): the index is saved in front of the LDX that
+ * starts the load of the other operand.
+ * LIMIT: one thing lives in A at a time (em->lpend); whoever makes a value that has to
+ * outlive the next operand names it there (long_hold).
+ */
+static void long_free_a(emitter *em)
+{
+    lop *p = em->lpend;
+    em->lpend = NULL;
+    if (p == NULL)
+        return;
+    if (p->kind == LK_REG) {
+        p->t = slot_get(em, 2);
+        insn(em, "std ,b %d", p->t);
+        p->kind = LK_TEMP;
+    } else if (p->kind == LK_ELEM && p->ix == 1) {
+        p->t = slot_get(em, 1);
+        insn(em, "sta ,b %d", p->t);
+        p->ix = 2;
+    }
+}
+
+/* 1 if the operand lives in A or A,D now and would be lost by another use of A. */
+static int long_live(const lop *d)
+{
+    return d->kind == LK_REG || (d->kind == LK_ELEM && d->ix == 1);
+}
+
+static void long_hold(emitter *em, lop *d)
+{
+    if (long_live(d))
+        em->lpend = d;
+}
+
+/* An element of a 32-bit array: the address word and the index as emit100_data.inc has
+ * them for a word array (elem_of reads the size, the base and the index only). */
+static int long_elem(emitter *em, const ir_expr *e, elem *el)
+{
+    ir_expr as_word = *e;
+    as_word.size = 2;
+    if (index_16(e->b) == NULL) {
+        refuse(em, "an element of a 32-bit array with two dimensions (not measured)");
+        return 0;
+    }
+    return elem_of(em, &as_word, el);
+}
+
+/*
+ * Describes the operand e (the head of this file). Writes code only for an index that
+ * has to be worked out and for a value that has to be worked out.
+ *
+ * AN ELEMENT OF A 32-BIT ARRAY (LP 6) is two words: the index is DOUBLED.
+ *     la(1)        SAX 2 ; LDD ,X I *          a constant index: X is twice the index, and
+ *                                              index 0 is SAX 0 (LE 662; LK 1336)
+ *     la(i)        LDA I i ; SHA 1 ; COPY SA DX ; LDD ,X I *            (LK 1254-1257)
+ *     la(i + 1)    LDA I i ; AAA 1 ; SHA 1 ; ...                        (LK 1221-1223)
+ *     arr(k)       ... LDD ,X I ,B -172        an array parameter       (LK 611-613)
+ * The index is always worked out in A: X is not loaded straight from the data-element
+ * as for a word array, because it has to be doubled.
+ */
+static void long_gen(emitter *em, const ir_expr *e, lop *d)
+{
+    int32_t v;
+
+    memset(d, 0, sizeof *d);
+    d->e = e;
+    if (em->why)
+        return;
+    if (long_const(e, &v)) {
+        d->kind = LK_CONST;
+        d->value = v;
+        return;
+    }
+    if (long_is_place(e)) {
+        d->kind = LK_PLACE;
+        return;
+    }
+    if (e->kind == IRX_VAR || e->kind == IRX_AT) {
+        if (!rec_comp(em, e, &d->c, 1) || d->c.kind == RC_WORKED || d->c.k > 126) {
+            refuse(em, "a 32-bit component of this kind of record (imported, behind an "
+                       "address that is worked out, or more than 126 words into it)");
+            return;
+        }
+        d->kind = LK_COMP;
+        return;
+    }
+    if (e->kind == IRX_ELEM) {
+        if (!long_elem(em, e, &d->el))
+            return;
+        d->kind = LK_ELEM;
+        if (is_const(d->el.idx, &v)) {
+            /* twice the index, worked out at the ND-100's 16 bits */
+            int16_t x = (int16_t)((uint16_t)v * 2u);
+            if (x < -128 || x > 127) {
+                refuse(em, "an element of a 32-bit array with a constant index beyond 63 "
+                           "(not measured: SAX does not hold twice the index)");
+                return;
+            }
+            d->ix = 0;
+            d->xv = x;
+            return;
+        }
+        if (has_store(d->el.idx)) {
+            refuse(em, "a store inside the index of an element of a 32-bit array");
+            return;
+        }
+        long_free_a(em);
+        eval(em, d->el.idx);
+        insn(em, "sha 1");
+        d->ix = 1;
+        return;
+    }
+    long_work(em, e);
+    d->kind = LK_REG;
+}
+
+/* 1 if the operand is in A,D now without anything written: it was worked out there, or
+ * it is the data-element the pair is known to hold (long_regs_insn, long_regs_ref). */
+static int long_in_ad(const emitter *em, const lop *d)
+{
+    if (d->kind == LK_REG)
+        return 1;
+    return d->kind == LK_PLACE && long_name(em, d->e) != NULL &&
+           em->d_var == long_name(em, d->e);
+}
+
+/*
+ * The operand into A,D (LP 1, 6). Whatever else lives in A is saved first (long_free_a).
+ *     a constant           LDD * (a pair of words: also 0, 5 and -1 - there is no SAA and
+ *                          no STZ for a pair)                           (LA 507, 722, 1126)
+ *     a data-element       LDD I * / LDD ,B d; nothing when the pair is known to hold it
+ *     a record component   LDX to the record unless X holds it ; LDD ,X k    (LK 1131-1133)
+ *     an element           SAX c / COPY SA DX / LDX ,B t ; LDD ,X I
+ *     a value that waited  LDD ,B t
+ */
+static void long_load(emitter *em, lop *d)
+{
+    if (em->why)
+        return;
+    if (em->lpend == d)
+        em->lpend = NULL;
+    switch (d->kind) {
+    case LK_REG:
+        return;
+    case LK_CONST:
+        long_free_a(em);
+        ref(em, "ldd", long_pair(em, d->value));
+        break;
+    case LK_PLACE:
+        if (long_in_ad(em, d))
+            break;
+        long_free_a(em);
+        long_place_op(em, "ldd", d->e);
+        break;
+    case LK_COMP:
+        long_free_a(em);
+        rec_op(em, "ldd", &d->c);
+        break;
+    case LK_ELEM:
+        if (d->ix == 1)
+            insn(em, "copy sa dx");
+        else {
+            long_free_a(em);
+            if (d->ix == 0)
+                insn(em, "sax %d", d->xv);
+            else {
+                insn(em, "ldx ,b %d", d->t);
+                slot_free(em, d->t);
+            }
+        }
+        elem_op(em, "ldd", &d->el);
+        break;
+    case LK_TEMP:
+        long_free_a(em);
+        insn(em, "ldd ,b %d", d->t);
+        slot_free(em, d->t);
+        break;
+    }
+    d->kind = LK_REG;
+}
+
+/* A,D into L,T; `minus`: its negative (LP 2).
+ *     COPY SD DT ; COPY SA DL                  146116B 146154B          (LA 531-532)
+ *     COPY CM2 SD DT ; COPY ADC CM1 SA DL      146716B 147354B          (LA 553-554)
+ * nd100-as has another word for "cm2" (BUGS.md nd100 D6); "cm1 ad1" is the real word. */
+static void long_to_lt(emitter *em, int minus)
+{
+    if (minus) {
+        insn(em, "copy cm1 ad1 sd dt");
+        insn(em, "copy adc cm1 sa dl");
+    } else {
+        insn(em, "copy sd dt");
+        insn(em, "copy sa dl");
+    }
+}
+
+/* A constant from -128 to 127 into L,T without A: SAT c, and L := 0 (COPY DL, 146104B)
+ * or L := -1 (COPY CM1 DL, 146304B) by its sign (LB 1123-1124: SAT 5 ; COPY DL; LA
+ * 613-614: SAT -1 ; COPY CM1 DL). */
+static void long_small_lt(emitter *em, int v)
+{
+    insn(em, "sat %d", v);
+    insn(em, v < 0 ? "copy cm1 dl" : "copy dl");
+}
+
+/* A,D := A,D + L,T (LA 534-535). */
+static void long_add_lt(emitter *em)
+{
+    insn(em, "radd st dd");
+    insn(em, "radd adc sl da");
+}
+
+/*
+ * RULE: "value + constant" adds the constant from the list without L: LDT * (the LOW
+ * word of the pair) ; RADD ST DD ; RADD ADC DA (the carry into A, 147005B), and then ADD
+ * * (the HIGH word of the same pair) when that is not 0. "+ 1" is RINC DD ; RADD ADC DA.
+ * WHY: "a4 + 5" is LDD I a4 ; LDT * 172 ; RADD ST DD ; RADD ADC DA with the pair 0 5 at
+ * 706-707 and the LDT aimed at 707 (LF 514-517); "a4 + 127", "+ 128", "+ 300", "+ 32768",
+ * "+ 65535" the same (LF 534-637); "a4 + 65536" has ADD * 53 behind it, the pair 1 0 at
+ * 733-734 (LF 654-660); "a4 + 70000" (LA 634-640); "a4 + (-5)" LDT ; RADD ; RADD ; ADD -
+ * the high word is 177777B (LQ 1416-1422); "a4 + 1" RINC DD ; RADD ADC DA (LA 574-576).
+ * LIMIT: the value is in A,D already. "+ 0" was not in a probe and goes the general way
+ * (LDT of a pair 0 0). The two instructions share ONE pair: item.half and item.share
+ * (emit100.c; pool_first in emit100_regs.inc).
+ */
+static void long_const_add(emitter *em, int32_t v)
+{
+    int    pair;
+    size_t first;
+    if (v == 1) {
+        insn(em, "rinc dd");
+        insn(em, "radd adc da");
+        return;
+    }
+    pair = long_pair(em, v);
+    ref(em, "ldt", pair);
+    first = em->nitems - 1;
+    em->items[first].half = 1;
+    insn(em, "radd st dd");
+    insn(em, "radd adc da");
+    if (((uint32_t)v >> 16) != 0u) {
+        ref(em, "add", pair);
+        em->items[em->nitems - 1].share = (int)first + 1;
+    }
+}
+
+/*
+ * a + b (LP 2). The first operand goes into L,T, the second into A,D, and the two are
+ * added. Which is "the first":
+ *   - a constant on the right is added from the list (long_const_add);
+ *   - when the left side is a plain data-element (of the module or of the stack
+ *     element) and the right side is neither that nor a constant, the two change places;
+ *   - an operand that already stands in A,D goes into L,T from there, and the other one
+ *     is loaded.
+ * WHY, each row a measurement:
+ *     a4 + b4          LDD I a4 ; COPY SD DT ; COPY SA DL ; LDD I b4 ; RADD ; RADD
+ *                                                                       (LA 530-535)
+ *     m4 + a4, a4 + m4, m4 + n4 (locals)   the same, the left one first (LQ 1330-1401)
+ *     5 + a4           SAT 5 ; COPY DL ; LDD I a4                       (LF 1066-1072)
+ *     70000 + a4       LDD * ; COPY SD DT ; COPY SA DL ; LDD I a4       (LF 1107-1114)
+ *     - a4 + b4        ... the minus ; COPY SD DT ; COPY SA DL ; LDD I b4   (LF 1266-1275)
+ *     a4 + w, w + a4   LDA I w ; SAD SHR 20 ; COPY SD DT ; COPY SA DL ; LDD I a4
+ *                                                                       (LD 523-531, 546-554)
+ *     a4 + r1.c4, r1.c4 + a4    LDX * ; LDD ,X 1 ; to L,T ; LDD I a4    (LQ 1200-1231)
+ *     a4 + la(1), la(1) + a4    SAX 2 ; LDD ,X I ; to L,T ; LDD I a4    (LQ 1262-1313)
+ *     a4 + la(i), la(i) + a4, m4 + la(i)   the element first            (LQ 1126-1161, 2011)
+ *     s + arr(k)       the element first, then LDD ,B s                 (LK 607-620)
+ *     a4 + same(b4), same(b4) + a4   the call ; to L,T ; LDD I a4       (LQ 1650-1735)
+ *     a4 * b4 + d4, d4 + a4 * b4     the product ; to L,T ; LDD I d4    (LH 620-661)
+ *     r1.c4 + la(i)    LDA I i ; SHA 1 ; STA ,B t ; LDX * ; LDD ,X 1 ; to L,T ; LDX ,B t ;
+ *                      LDD ,X I - no change of places, the index waits  (LQ 1077-1110)
+ *     la(1) + la(i)    the same with SAX 2 ; LDD ,X I                   (LE 673-705)
+ *     lz(i) + lz(0)    LDA I i ; SHA 1 ; COPY SA DX ; LDD ,X I ; to L,T ; SAX 0 ; LDD ,X I
+ *                                                                       (LK 1346-1357)
+ *     la(i) + la(i + 1)    both indexes wait                            (LQ 2036-2053)
+ *     rp.e4 + rp.c4    LDD ,X 4 ; to L,T ; LDD ,X 1                     (LK 1157-1162)
+ *     (a4 + 1) + (b4 + 2)  the left side waits (STD ,B t), the right side goes from A,D
+ *                      into L,T, LDD ,B t                               (LQ 620-636)
+ *     (a4 + b4) + d4   the sum from A,D into L,T ; LDD I d4             (LQ 1050-1061)
+ *     a4 =: c4 ; b4 + c4   c4 is in A,D: COPY SD DT ; COPY SA DL ; LDD I b4   (LN 624-632)
+ *     @ + @            STD ,B @ ; COPY SD DT ; COPY SA DL ; LDD ,B @    (LK 547-555)
+ * LIMIT: + gives the same value with the sides changed over. "Plain data-element" for
+ * the change of places is exactly long_is_place: measured against a record component,
+ * an element, a widened 16-bit value, a call and a product on the right.
+ */
+static void long_add(emitter *em, const ir_expr *e)
+{
+    const ir_expr *x = e->a, *y = e->b;
+    lop     a, b;
+    int32_t v;
+
+    if (long_is_place(x) && !long_is_place(y) && !long_const(y, &v)) {
+        x = e->b;
+        y = e->a;
+    }
+    long_gen(em, x, &a);
+    long_hold(em, &a);
+    long_gen(em, y, &b);
+    if (em->why)
+        return;
+    if (b.kind == LK_CONST) {
+        long_load(em, &a);
+        long_const_add(em, b.value);
+        return;
+    }
+    if (long_in_ad(em, &b)) {
+        long_load(em, &b);
+        long_to_lt(em, 0);
+        long_load(em, &a);
+    } else {
+        long_hold(em, &b);
+        if (a.kind == LK_CONST && a.value >= -128 && a.value <= 127)
+            long_small_lt(em, (int)a.value);
+        else {
+            long_load(em, &a);
+            long_to_lt(em, 0);
+        }
+        long_load(em, &b);
+    }
+    long_add_lt(em);
+}
+
+/*
+ * a - b (LP 2): the NEGATIVE of the right side goes into L,T, the left side into A,D,
+ * and the two are added. No change of places.
+ *     a4 - b4          LDD I b4 ; COPY CM2 SD DT ; COPY ADC CM1 SA DL ; LDD I a4 ; RADD ;
+ *                      RADD                                             (LA 552-557)
+ *     a4 - 5           SAT -5 ; COPY CM1 DL ; LDD I a4 ; RADD ; RADD    (LF 675, 736-741)
+ *     a4 - 127         SAT -127 ; COPY CM1 DL ...                       (LQ 1437-1443)
+ *     a4 - (-5)        SAT 5 ; COPY DL ...                              (LQ 1473-1477)
+ *     a4 - 128, - 129, - 300, - 70000   LDD * (the constant) ; COPY CM2 SD DT ; COPY ADC
+ *                      CM1 SA DL ; LDD I a4                             (LF 756-1052)
+ *     5 - a4, 70000 - a4   LDD I a4 ; the minus into L,T ; LDD * (the constant)
+ *                                                                       (LF 1131-1136, 1203)
+ *     a4 + b4 - i4     the sum ; STD ,B t ; LDD I i4 ; the minus into L,T ; LDD ,B t
+ *                                                                       (LA 772-1006)
+ *     b4 - (a4 + i4)   the sum ; the minus into L,T ; LDD I b4          (LA 1023-1035)
+ *     (a4 + b4) - 5    the sum ; SAT -5 ; COPY CM1 DL ; RADD ; RADD     (LQ 653-664)
+ *     la(i) - b4       LDA I i ; SHA 1 ; STA ,B t ; LDD I b4 ; the minus ; LDX ,B t ; LDD
+ *                      ,X I                                             (LQ 1535-1546)
+ *     b4 - la(i)       ... COPY SA DX ; LDD ,X I ; the minus ; LDD I b4 (LQ 1563-1573)
+ *     a4 =: c4 ; b4 - c4   STD I c4 ; the minus from A,D ; LDD I b4     (LN 673-722)
+ * LIMIT: the constant is negated at compile time only from -127 to 127, as measured: 128
+ * is loaded as a pair although SAT holds -128. "- 0" was not in a probe; it is SAT 0 ;
+ * COPY DL by the rule of long_small_lt.
+ */
+static void long_sub(emitter *em, const ir_expr *e)
+{
+    lop a, b;
+
+    long_gen(em, e->a, &a);
+    long_hold(em, &a);
+    long_gen(em, e->b, &b);
+    if (em->why)
+        return;
+    if (b.kind == LK_CONST && b.value >= -127 && b.value <= 127)
+        long_small_lt(em, (int)-b.value);
+    else {
+        long_load(em, &b);
+        long_to_lt(em, 1);
+    }
+    long_load(em, &a);
+    long_add_lt(em);
+}
+
+/*
+ * a * b, a / b, a MOD b (LP 4): calls of the library routines 5IMU, 5IDV and 5IMOD. The
+ * RIGHT operand is a two-word parameter at words 6 and 7 of the new stack element (STD
+ * ,X 6), the LEFT operand an in-value in A,D; the result comes back in A,D, and the word
+ * after the call is the error exit like after any call.
+ *     a4 * b4          LDD I b4 ; LDX ,B -176 ; STD ,X 6 ; LDD I a4 ; JPL I (5IMU ; JPL I
+ *                      (5ERET                                           (LC 507-513)
+ *     a4 * 3, a4 * 2   LDD * (the constant) ; LDX ; STD ,X 6 ; LDD I a4 ...   no shift
+ *                                                                       (LC 574-601)
+ *     3 * a4           LDD I a4 ; LDX ; STD ,X 6 ; LDD * (3)            (LH 1062-1067)
+ *     (a4 + 1) * b4    the sum ; STD ,B t ; LDD I b4 ; LDX ; STD ,X 6 ; LDD ,B t
+ *                                                                       (LH 516-527)
+ *     a4 * (b4 + 1)    the sum ; LDX ; STD ,X 6 ; LDD I a4              (LH 544-553)
+ *     a4 * w, w * a4   the widened w like any value worked out          (LJ 1012-1044)
+ *     la(i) * b4       LDA I i ; SHA 1 ; STA ,B t ; LDD I b4 ; LDX ,B -176 ; STD ,X 6 ;
+ *                      LDX ,B t ; LDD ,X I                              (LQ 2152-2161)
+ *     a4 =: c4 ; b4 * c4   STD I c4 ; LDX ,B -176 ; STD ,X 6 ; LDD I b4 (LN 1156-1162)
+ * EMULATE THE MECHANISM: nothing is worked out here in another way - no shift for a
+ * power of two, no folding; the routine of the real library is called with the registers
+ * and the parameter PLANC-100 F gives it. What 5IDV does with a divisor of 0 is in LP 4.
+ * LIMIT: an operator that stands inside an argument of a call that is not the first one
+ * (the number of an OUTPUT too) is refused: FREES has to be moved past the words already
+ * written there, as for a call (emit100_routines.inc, frees_add), and where PLANC-100 F
+ * does that for a library routine was not measured. Division and MOD "without sign"
+ * (ir.h, no_sign) were not measured for 32 bits and are refused.
+ */
+static void long_muldiv(emitter *em, const ir_expr *e)
+{
+    lop a, b;
+    int outer_at = em->block_at;
+
+    if ((e->kind == IRX_DIV || e->kind == IRX_MOD) && e->no_sign) {
+        refuse(em, "a 32-bit division or MOD of values that are never negative (not "
+                   "measured on PLANC-100)");
+        return;
+    }
+    if (outer_at > X_PARAM) {
+        refuse(em, "a 32-bit multiplication or division inside an argument that is not "
+                   "the first one (not measured: FREES has to be moved)");
+        return;
+    }
+    em->block_at = 0;
+    long_gen(em, e->a, &a);
+    long_hold(em, &a);
+    long_gen(em, e->b, &b);
+    if (em->why)
+        return;
+    long_load(em, &b);
+    need_x(em);
+    insn(em, "std ,x %d", X_PARAM);
+    long_load(em, &a);
+    ref(em, "jpl i", library(em, e->kind == IRX_MUL ? "5IMU" :
+                                 e->kind == IRX_DIV ? "5IDV" : "5IMOD"));
+    ref(em, "jpl i", library(em, "5ERET"));
+    em->x_frees = 0;
+    em->block_at = outer_at;
+}
+
+/*
+ * A store of a 32-bit value: e is IRX_STORE, e->a the value, e->b the place (LP 1, 6).
+ * The value is left in A,D.
+ *     a4 =: c4             LDD I a4 ; STD I c4                          (LA 513-514)
+ *     100000 =: a4         LDD * ; STD I a4       also 0 and -1: no STZ (LA 507-510, 722)
+ *     5 =: a4 =: b4        LDD * ; STD I ; STD I                        (LN 534-536)
+ *     a4 =: r1.c4          LDD I a4 ; LDX * ; STD ,X 1                  (LK 1130-1132)
+ *     b4 =: rp.c4          LDD I b4 ; LDX I rp ; STD ,X 1               (LK 1201-1203)
+ *     g4 =: la(1)          LDD I g4 ; SAX 2 ; STD ,X I *                (LE 661-663)
+ *     h4 =: la(i)          LDA I i ; SHA 1 ; STA ,B t ; LDD I h4 ; LDX ,B t ; STD ,X I
+ *                          - the index FIRST when nothing has to be worked out for the
+ *                          value                                        (LE 664-672)
+ *     lz(0) =: lz(i)       LDA I i ; SHA 1 ; STA ,B t ; SAX 0 ; LDD ,X I ; LDX ,B t ; STD
+ *                          ,X I                                         (LK 1340-1346)
+ *     0 =: la(i)           ... STA ,B t ; LDD * ; LDX ,B t ; STD ,X I   (LQ 2560-2565)
+ *     la(i + 1) + 1 =: la(i)   the value ; STD ,B t1 ; LDA I i ; SHA 1 ; STA ,B t2 ; LDD
+ *                          ,B t1 ; LDX ,B t2 ; STD ,X I - a value that is worked out
+ *                          comes first and waits                        (LK 1230-1245)
+ *     la(1) + la(i) =: la(3)   ... RADD ADC SL DA ; SAX 6 ; STD ,X I    (LE 704-707)
+ * That is the order of the operands: the value is described (and worked out if it has to
+ * be), then the index of the place, then the value goes into A,D.
+ */
+static void long_store(emitter *em, const ir_expr *e)
+{
+    const ir_expr *place = e->b;
+    lop  v, p;
+
+    long_gen(em, e->a, &v);
+    if (em->why)
+        return;
+    if (long_is_place(place)) {
+        long_load(em, &v);
+        long_place_op(em, "std", place);
+        return;
+    }
+    long_hold(em, &v);
+    long_gen(em, place, &p);
+    if (em->why)
+        return;
+    if (p.kind == LK_COMP) {
+        long_load(em, &v);
+        rec_op(em, "std", &p.c);
+        return;
+    }
+    if (p.kind != LK_ELEM) {
+        refuse(em, "a store of a 32-bit value into this kind of place");
+        return;
+    }
+    long_hold(em, &p);
+    long_load(em, &v);
+    if (em->lpend == &p)
+        em->lpend = NULL;
+    if (p.ix == 0)
+        insn(em, "sax %d", p.xv);
+    else if (p.ix == 1)
+        insn(em, "copy sa dx");     /* cannot be: loading the value saved the index */
+    else {
+        insn(em, "ldx ,b %d", p.t);
+        slot_free(em, p.t);
+    }
+    elem_op(em, "std", &p.el);
+}
+
+/*
+ * A 32-bit value that has to be worked out, into A,D (the "anything else" of long_gen).
+ *     - a4             the value ; COPY CM2 SD DD ; COPY ADC CM1 SA DA      (LA 655-657)
+ *     w (16 bits, with sign) as 32 bits      the value into A ; SAD SHR 20  (LD 504-506)
+ *     u (16 bits, never negative)            the value into A ; SWAP CLD SA DD (LD 571-573)
+ *     w * w =: a4      the multiplication in 16 bits, then SAD SHR 20: -300 * -300
+ *                      prints 24464 (LD 753-756) - the front end says so (IRX_WIDEN)
+ *     a call           the out-value is in A,D (LE 565-567)
+ */
+static void long_work(emitter *em, const ir_expr *e)
+{
+    lop d;
+
+    if (em->why)
+        return;
+    switch (e->kind) {
+    case IRX_ADD:
+        long_add(em, e);
+        break;
+    case IRX_SUB:
+        long_sub(em, e);
+        break;
+    case IRX_MUL: case IRX_DIV: case IRX_MOD:
+        long_muldiv(em, e);
+        break;
+    case IRX_NEG:
+        long_gen(em, e->a, &d);
+        long_load(em, &d);
+        insn(em, "copy cm1 ad1 sd dd");         /* 146711B: COPY CM2 SD DD */
+        insn(em, "copy adc cm1 sa da");         /* 147355B */
+        break;
+    case IRX_WIDEN:
+        if (e->a == NULL || e->a->size != 2) {
+            refuse(em, "a value of one byte made 32 bits");
+            return;
+        }
+        long_free_a(em);
+        eval(em, e->a);
+        if (e->a->nonneg || e->a->is_bool)
+            insn(em, "swap cld sa dd");
+        else
+            insn(em, ".word " WORD_SAD_SHR_16);
+        break;
+    case IRX_STORE:
+        long_store(em, e);
+        break;
+    case IRX_CALL:
+        long_free_a(em);
+        call_routine(em, e, 1);
+        break;
+    default:
+        refuse(em, "an operator on 32-bit values the ND-100 back end does not make code "
+                   "for (shifts, ABS, **, ++, --, NOT: not measured)");
+    }
+}
+
+/* A 32-bit value into A,D, or the low word of one into A ("a4 CONVERT INTEGER": the
+ * value, COPY SD DA - LD 633-636; LJ 523-524). Called by emit100.c and
+ * emit100_routines.inc wherever a pair is wanted. */
+static void long_eval(emitter *em, const ir_expr *e)
+{
+    lop d;
+
+    if (em->why)
+        return;
+    long_free_a(em);            /* whatever an operator outside this value left in A */
+    if (e->kind == IRX_NARROW) {
+        long_gen(em, e->a, &d);
+        long_load(em, &d);
+        insn(em, "copy sd da");
+    } else {
+        long_gen(em, e, &d);
+        long_load(em, &d);
+    }
+}
+
+/* ---- relations -------------------------------------------------------------------------- */
+
+/*
+ * Jump to `l` if the relation between two 32-bit values holds (`when` = 1) or if it does
+ * not (`when` = 0) (LP 3). The right side goes into L,T, the left side into A,D; then the
+ * HIGH words are compared with sign and the LOW words without (MLST, MGRE). With F the
+ * place to jump to when the relation "stay" does not hold and T the instruction behind
+ * the last jump:
+ *     =    SKP DA UEQ SL ; SKP DD EQL ST ; JMP F                        (LB 511-513)
+ *     ><   SKP DA EQL SL ; JMP T ; SKP DD UEQ ST ; JMP F                (LB 541-544)
+ *     <    SKP DA GRE SL ; JMP T ; SKP DA UEQ SL ; SKP DD MLST ST ; JMP F   (LB 572-576)
+ *     >    SKP DL GRE SA ; JMP T ; SKP DA UEQ SL ; SKP DT MLST SD ; JMP F   (LB 624-630)
+ *     <=   SKP DA GRE SL ; JMP T ; SKP DA UEQ SL ; SKP DT MGRE SD ; JMP F   (LB 656-662)
+ *     >=   SKP DL GRE SA ; JMP T ; SKP DA UEQ SL ; SKP DD MGRE ST ; JMP F   (LB 727-733)
+ * A jump when the relation HOLDS is the jump of the opposite relation, as for 16 bits:
+ * "IF a4 < b4 OR v = 1" starts with the five words of >= (LG 1047-1053), "IF NOT (a4 <
+ * b4)" the same (LG 1223-1227).
+ * WITH THE CONSTANT 0 ON THE RIGHT nothing goes into L,T and the skips have no second
+ * register; the first skip and its jump are one jump on A where the ND-100 has one:
+ *     = 0  SKP DA UEQ ; SKP DD EQL ; JMP F                              (LB 756-760)
+ *     >< 0 JAF T ; SKP DD UEQ ; JMP F                                   (LG 602-604)
+ *     < 0  JAN T ; SKP DA UEQ ; SKP DD MLST ; JMP F                     (LB 1032-1035)
+ *     > 0  SKP GRE SA ; JMP T ; SKP DA UEQ ; SKP MLST SD ; JMP F        (LB 1003-1007)
+ *     <= 0 JAN T ; SKP DA UEQ ; SKP MGRE SD ; JMP F                     (LG 627-632)
+ *     >= 0 SKP GRE SA ; JMP T ; SKP DA UEQ ; SKP DD MGRE ; JMP F        (LG 655-661)
+ * The operands:
+ *     a4 < b4          LDD I b4 ; COPY SD DT ; COPY SA DL ; LDD I a4    (LB 566-571)
+ *     b4 = 5, b4 <= -3 SAT 5 ; COPY DL / SAT -3 ; COPY CM1 DL ; LDD I b4    (LB 1123-1125)
+ *     b4 > 300, b4 > -200, a4 >= 70000   LDD * ; COPY SD DT ; COPY SA DL ; LDD I
+ *                                                                       (LG 547-552)
+ *     0 < a4           LDD I a4 ; to L,T ; LDD * (0 0): only on the right is 0 special
+ *                                                                       (LG 730-733)
+ *     a4 + b4 > c4     the sum ; STD ,B t ; LDD I c4 ; to L,T ; LDD ,B t    (LG 1313-1325)
+ *     a4 > b4 + c4     the sum ; to L,T ; LDD I a4                      (LG 1364-1374)
+ *     a4 + b4 > 5      the sum ; SAT 5 ; COPY DL ; the skips            (LQ 2225-2240)
+ *     la(i) > b4       LDA I i ; SHA 1 ; STA ,B t ; LDD I b4 ; to L,T ; LDX ,B t ; LDD ,X I
+ *                                                                       (LQ 2365-2374)
+ *     a4 =: c4 ; IF b4 > c4    STD I c4 ; COPY SD DT ; COPY SA DL ; LDD I b4 (LN 772-776)
+ * WHAT IS KNOWN BEHIND IT: the skips and jumps change no register, so the pair A,D is
+ * known to hold the left side behind the relation if it was known in front of the first
+ * skip ("DO WHILE b4 < c4 ; b4 + 1 =: b4" goes on with RINC DD, LG 1550-1555).
+ * LIMIT: T is a label of this back end that only the one or two jumps of this relation
+ * reach. Relations "without sign" between 32-bit values (ir.h, no_sign) were not
+ * measured and are refused. A constant on the right goes into L,T with SAT from -128 to
+ * 127 (measured from -3 to 7; LP 3 has the edges).
+ */
+static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
+{
+    lop           a, b;
+    ir_cmp        stay = e->cmp;
+    int           zero, t_label = -1;
+    const ir_var *d_known, *z_known;
+    int           x_known;
+    const char   *first, *second, *third;
+    const char   *jax = "";
+    size_t        first_line;
+
+    if (em->why)
+        return;
+    if (e->no_sign) {
+        refuse(em, "a relation between 32-bit values that are never negative (not "
+                   "measured on PLANC-100)");
+        return;
+    }
+    if (when) {                     /* jump if it holds: stay if the opposite holds */
+        switch (e->cmp) {
+        case IRC_EQ: stay = IRC_NE; break;
+        case IRC_NE: stay = IRC_EQ; break;
+        case IRC_LT: stay = IRC_GE; break;
+        case IRC_GE: stay = IRC_LT; break;
+        case IRC_GT: stay = IRC_LE; break;
+        default:     stay = IRC_GT; break;
+        }
+    }
+    em->lpend = NULL;
+    long_gen(em, e->a, &a);
+    long_hold(em, &a);
+    long_gen(em, e->b, &b);
+    if (em->why)
+        return;
+    zero = b.kind == LK_CONST && b.value == 0;
+    if (zero)
+        ;                                           /* nothing into L,T */
+    else if (b.kind == LK_CONST && b.value >= -128 && b.value <= 127)
+        long_small_lt(em, (int)b.value);
+    else {
+        long_load(em, &b);
+        long_to_lt(em, 0);
+    }
+    long_load(em, &a);
+    em->lpend = NULL;
+    if (em->why)
+        return;
+
+    d_known = em->d_var;
+    z_known = em->z_var;
+    x_known = em->x_frees;
+    first_line = em->nitems;
+    if (stay == IRC_EQ) {
+        insn(em, zero ? "skp da ueq" : "skp da ueq sl");
+        insn(em, zero ? "skp dd eql" : "skp dd eql st");
+        jump(em, l);
+    } else {
+        t_label = own_label(em);
+        switch (stay) {
+        case IRC_NE:
+            first = zero ? "skp da eql" : "skp da eql sl";
+            second = NULL;
+            third = zero ? "skp dd ueq" : "skp dd ueq st";
+            jax = "jaf";
+            break;
+        case IRC_LT:
+            first = zero ? "skp da gre" : "skp da gre sl";
+            second = zero ? "skp da ueq" : "skp da ueq sl";
+            third = zero ? "skp dd mlst" : "skp dd mlst st";
+            jax = "jan";
+            break;
+        case IRC_GT:
+            first = zero ? "skp gre sa" : "skp dl gre sa";
+            second = zero ? "skp da ueq" : "skp da ueq sl";
+            third = zero ? "skp mlst sd" : "skp dt mlst sd";
+            break;
+        case IRC_LE:
+            first = zero ? "skp da gre" : "skp da gre sl";
+            second = zero ? "skp da ueq" : "skp da ueq sl";
+            third = zero ? "skp mgre sd" : "skp dt mgre sd";
+            jax = "jan";
+            break;
+        default:    /* IRC_GE */
+            first = zero ? "skp gre sa" : "skp dl gre sa";
+            second = zero ? "skp da ueq" : "skp da ueq sl";
+            third = zero ? "skp dd mgre" : "skp dd mgre st";
+            break;
+        }
+        /* RULE: with 0 on the right the first skip on A and its jump are ONE instruction
+         * from the start, JAN T or JAF T - not a skip and a jump that are made one
+         * afterwards, as the comparison of a 16-bit value with 0 is.
+         * WHY: the lists of address words stand where they stand with ONE word counted
+         * for it: in LG the first list is written in front of 676, 124 words past the
+         * call of 5INIT at 502, with "a4 >< 0" (JAF, 602) and "a4 <= 0" (JAN, 627) in
+         * between; counted as two words each it would stand two words earlier (the
+         * 16-bit rule is pool_shorten in emit100_regs.inc).
+         * LIMIT: T is three words on, or one list further; always in reach. */
+        if (zero && jax[0]) {
+            jump(em, t_label);
+            snprintf(em->items[em->nitems - 1].jax, sizeof em->items[0].jax, "%s", jax);
+            em->items[em->nitems - 1].on_a = 1;
+        } else {
+            insn(em, "%s", first);
+            jump(em, t_label);
+        }
+        em->items[em->nitems - 1].near = 1;     /* no word of a list: pool_first */
+        if (second)
+            insn(em, "%s", second);
+        insn(em, "%s", third);
+        jump(em, l);
+        label(em, t_label);
+        /* behind T the registers are what they were in front of the first skip: only
+         * skips and jumps stand between, on both ways to T */
+        em->d_var = d_known;
+        em->z_var = z_known;
+        em->x_frees = x_known;
+        em->dead = 0;
+    }
+    /* ten words must be free in front of the next list: pool_first, P5 */
+    if (first_line < em->nitems)
+        em->items[first_line].ahead = 10;
+}

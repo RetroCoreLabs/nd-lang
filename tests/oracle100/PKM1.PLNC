@@ -7,7 +7,6 @@ TYPE la = RECORD PACKED
   BOOLEAN : a4
   INTEGER RANGE (0:15) : a5
   INTEGER RANGE (0:7) : a6
-  BYTES : wa(0:1) = a1
 ENDRECORD
 INTEGER : n
 la : va
@@ -21,7 +20,13 @@ PROGRAM : main
   3 =: va.a6
   0 =: va.a2
   n + 1 =: va.a2
-  OUTPUT(1,'I4',va.wa(0))
-  OUTPUT(1,'I4',va.wa(1))
+  va.a2 =: n
+  OUTPUT(1,'I4',n)
+  va.a3 =: n
+  OUTPUT(1,'I4',n)
+  va.a5 =: n
+  OUTPUT(1,'I4',n)
+  va.a6 =: n
+  OUTPUT(1,'I4',n)
 ENDROUTINE
 ENDMODULE

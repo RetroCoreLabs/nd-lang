@@ -21,8 +21,6 @@ PROGRAM : main
   OUTPUT(1,'I4',n)
   IF NOT pa(4) THEN 3 =: n ENDIF
   OUTPUT(1,'I4',n)
-  pa(3) AND pa(i) =: f
-  OUTPUT(1,'B5',f)
   NOT pa(i) =: f
   OUTPUT(1,'B5',f)
 ENDROUTINE

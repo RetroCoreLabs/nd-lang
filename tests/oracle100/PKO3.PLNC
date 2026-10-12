@@ -1,0 +1,36 @@
+MODULE pko3
+INTEGER ARRAY : stack(0:300)
+TYPE la = RECORD PACKED
+  BOOLEAN : a1
+  INTEGER RANGE (0:7) : a2
+  INTEGER RANGE (-8:7) : a3
+  BOOLEAN : a4
+  INTEGER RANGE (0:15) : a5
+  INTEGER RANGE (0:7) : a6
+ENDRECORD
+INTEGER : n
+BOOLEAN : f
+la : va, vb
+BOOLEAN ARRAY PACKED : pa(0:31)
+PROGRAM : main
+  INISTACK stack
+  TRUE =: va.a1
+  TRUE =: va.a4
+  TRUE =: vb.a1
+  TRUE =: f
+  TRUE =: va.a1
+  1 =: n
+  TRUE =: vb.a4
+  FALSE =: va.a1
+  TRUE =: va.a4
+  TRUE =: pa(3)
+  TRUE =: va.a1
+  1 =: va.a2
+  TRUE =: va.a4
+  IF va.a1 THEN TRUE =: vb.a1 ENDIF
+  TRUE =: vb.a4
+  va.a2 =: n
+  OUTPUT(1,'I4',n)
+  IF vb.a4 THEN OUTPUT(1,'I4',7) ENDIF
+ENDROUTINE
+ENDMODULE

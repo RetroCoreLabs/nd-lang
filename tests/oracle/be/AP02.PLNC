@@ -1,0 +1,43 @@
+MODULE ap02
+% A whole array as a parameter (lowest index 0, 1, another, negative; INTEGER and
+% BYTES; first and second parameter), and the address of an element as a value.
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : ia(1:5) := (10,20,30,40,50)
+INTEGER ARRAY : iz(0:4) := (1,2,3,4,5)
+INTEGER ARRAY : im(-2:2) := (1,2,3,4,5)
+INTEGER ARRAY : i2(2:6)
+BYTES : s0(0:9) := 'abcdefghij'
+BYTES : s1(1:10) := 'abcdefghij'
+INTEGER : n := 3, k, g
+INTEGER POINTER : ip
+INTEGER1 POINTER : bp
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER, INTEGER ARRAY) : lo(a, v)
+  a + MININDEX(v,1) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (BYTES, INTEGER) : hi(b, a)
+  a + MAXINDEX(b,1) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER POINTER, INTEGER, INTEGER1 POINTER) : pp(q, a, r)
+  IND(q) + a + IND(r) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+p(lo(1, ia))
+p(lo(n, iz))
+p(lo(n + 1, im))
+p(lo(2, i2))
+p(hi(s0, 1))
+p(hi(s1, n))
+p(pp(ADDR(ia(1)), n, ADDR(s0(0)) FORCE INTEGER1 POINTER))
+p(pp(ADDR(iz(n)), n + 1, ADDR(s1(n)) FORCE INTEGER1 POINTER))
+ADDR(iz(n)) =: ip
+ADDR(s0(n)) FORCE INTEGER1 POINTER =: bp
+p(IND(ip) + IND(bp))
+2 =: k
+ADDR(ia(k + 1)) =: ip
+p(IND(ip))
+ENDROUTINE
+ENDMODULE

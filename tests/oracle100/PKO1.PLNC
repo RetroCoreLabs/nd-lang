@@ -1,0 +1,52 @@
+MODULE pko1
+INTEGER ARRAY : stack(0:300)
+TYPE lc = RECORD PACKED
+  INTEGER RANGE (0:255) : c1, c2
+  INTEGER RANGE (0:4095) : c3
+  BOOLEAN : c4
+  INTEGER RANGE (0:1) : c5
+  INTEGER RANGE (-1:0) : c6
+  BOOLEAN : c7
+ENDRECORD
+INTEGER : n
+BOOLEAN : f, g
+lc : vc, vd
+lc POINTER : pp
+ROUTINE VOID,VOID (lc WRITE, INTEGER) : setc(r, v)
+  v =: r.c3
+  v =: r.c2
+  v =: r.c1
+  TRUE =: r.c4
+  r.c2 =: n
+  r.c3 =: n
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : lrec(v)
+  lc : lr
+  v =: lr.c3
+  lr.c3 + 1 RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  TRUE =: f
+  f =: vc.c4
+  f =: g
+  FALSE =: vd.c7
+  1 =: vc.c5
+  vc.c5 =: n
+  OUTPUT(1,'I4',n)
+  -1 =: vc.c6
+  vc.c6 =: n
+  OUTPUT(1,'I4',n)
+  0 =: vc.c1
+  FALSE =: vc.c4
+  0 =: vc.c3
+  ADDR(vd) =: pp
+  7 =: pp.c2
+  pp.c2 =: n
+  OUTPUT(1,'I4',n)
+  setc(vd, 9)
+  OUTPUT(1,'I4',n)
+  lrec(3) =: n
+  OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

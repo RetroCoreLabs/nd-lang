@@ -185,9 +185,18 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element,
          * INTEGER1 ARRAY PACKED (1:4) and an enumeration ARRAY PACKED (1:4) are 6 bytes
          * each - one byte per element, the bytes numbered like the elements, in whole
          * words (probe tests/oracle100/PKL1) - where the table above gives a word per
-         * element. The code PLANC-100 F writes for such an element was not measured, so
-         * the array gets no size and the compile is refused (BUGS.md A2). BYTES is the
-         * one measured case and has its own row (element BYTE). */
+         * element. BYTES is the one built case and has its own row (element BYTE).
+         * INTEGER1 ARRAY PACKED was measured on 2026-10-13 (probe tests/oracle100/PKN3)
+         * and STAYS WITHOUT A SIZE, refused: PLANC-100 F lays it out and reaches it
+         * exactly as BYTES - (1:4) 6 bytes, (0:3) 4, (2:5) 4, (3:3) 2, the words from the
+         * one that holds the byte of the lowest index to the one with the highest; an
+         * element is SAX i ; LDT * ; SBYT and LBYT - and LBYT gives 0 to 255, so -2
+         * stored into an INTEGER1 element reads back as 254 and "pe(4) < 0" does not
+         * hold. The manual gives INTEGER1 the values -128 to 127, so the real code is
+         * not the manual's, and no instruction that widens the byte by its sign was
+         * measured to build in its place (BUGS.md A20; docs/be-nd100/data-patterns.md
+         * 3.8). An enumeration ARRAY PACKED has the same size (PKL1); its code was not
+         * measured. */
         if (t->packed && t->base && t->base->kind == TY_BOOLEAN)
             return 0;
         if (t->packed && t->base && L->machine == 100 && t->base->kind != TY_BYTE)
@@ -425,8 +434,12 @@ static int bit_array_bytes(const target_layout *L, const fe_sym *y, uint32_t *si
  *   -8, -1 and 7 set is 129, 1. ND-100, tests/oracle100 PKL1: pa(0:15) with 3 and 15 set
  *   is 16, 1; pb(1:16) with 1 and 16 set is 64, 0, 128, 0.
  * Limit: as bit_array_bytes (one dimension, known bounds); returns 0 for anything else
- *   and for an index outside the bounds. On the ND-100 no array whose lowest index is
- *   not in the first byte of its first word was printed byte by byte.
+ *   and for an index outside the bounds. On the ND-100 the rule was confirmed on
+ *   2026-10-13 with arrays whose lowest index is not in the first byte of a word, printed
+ *   byte by byte (tests/oracle100 PKM9): pd(8:15), 2 bytes, with 8 and 15 set is 0, 129;
+ *   pe(5:20), 4 bytes, with 5, 16 and 20 set is 4, 0, 136, 0; pg(17:40), 4 bytes, with 17,
+ *   32 and 40 set is 64, 0, 128, 128. A negative bound is "*** WARNING - NEGATIVE BOUND
+ *   ILLEGAL" in PLANC-100 F (the first run of PKM9), so nothing below 0 was printed there.
  */
 int fe_bit_element(const target_layout *L, const fe_sym *y, int32_t index, uint32_t *byte,
                    uint32_t *bit)

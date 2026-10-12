@@ -145,6 +145,18 @@ typedef struct {
     int       lone;         /* 1 + the Lk number of a list with no word in it that is
                                written in front of this line: only its jump */
     char      jax[4];       /* IT_JUMP after such a skip: "jap", "jan", "jaz" or "jaf" */
+    /* emit100_long.inc, long_const_add: the two words of ONE constant pair used by two
+     * instructions */
+    int       half;         /* IT_REF: 1 = the instruction takes the SECOND word of a pair */
+    int       share;        /* IT_REF: 1 + the line whose word this one uses too; 0: none */
+    int       on_a;         /* IT_JUMP: `jax` is the instruction itself, a jump on A that
+                               was never a skip and a jump (long_cond_jump) */
+    int       near;         /* IT_JUMP: a jump inside one relation of 32-bit values, to
+                               the instruction behind its last jump: no word of a list
+                               is kept for it (pool_first in emit100_regs.inc) */
+    int       ahead;        /* the first line of the skips and jumps of a relation between
+                               32-bit values: the words that must be free in front of
+                               the next list (P5 in emit100_regs.inc); 0: the plain rule */
 } item;
 
 /* What a word of a list holds: one or two ".word" operands. */
@@ -230,6 +242,21 @@ typedef struct {
     const ir_var     *xk_var;   /* the record, or the pointer (a stand-in for a frame word) */
     size_t            xk_item;  /* the line that loaded X */
     const ir_routine *xk_rt;    /* the routine that line belongs to */
+
+    /* 32-bit values (emit100_long.inc) */
+    const ir_var *d_var;        /* the pair A,D is known to hold this 32-bit data-element
+                                   (or the stand-in for its first word of the frame), or
+                                   NULL: long_regs_insn, long_regs_ref */
+    const ir_var *d_before;     /* what d_var was in front of the line that is being made */
+    struct lop   *lpend;        /* the operand that lives in A or in A,D and has to be put
+                                   into a word of the frame before A is used for anything
+                                   else (long_free_a), or NULL */
+    /* The words for values that wait, by size (temp_get, slot_get): a word that is free
+     * is taken again only for a value of the size it was made for. */
+    struct { int words, used; } tslots[64];
+    int      ntslots;
+    int      tstack[64];        /* temp_get / temp_put: the slots taken, last in first out */
+    int      ntstack;
 } emitter;
 
 /* The first thing that could not be compiled, with the source line of the statement it
@@ -281,6 +308,10 @@ static void out(emitter *em, const char *fmt, ...)
 
 #include "emit100_regs.inc"
 
+/* emit100_long.inc, included further down: what the pair A,D is known to hold */
+static void long_regs_insn(emitter *em, const char *op);
+static void long_regs_ref(emitter *em, const char *op, int content_index);
+
 /* ---- building the list of lines ------------------------------------------------------- */
 
 static item *new_item(emitter *em, item_kind kind)
@@ -296,6 +327,8 @@ static item *new_item(emitter *em, item_kind kind)
         em->z_before = em->z_var;
         em->a_var = em->t_var = em->z_var = NULL;
         em->x_frees = 0;
+        em->d_before = em->d_var;       /* the pair A,D: emit100_long.inc */
+        em->d_var = NULL;
     }
     em->items = (item *)grow(em->items, &em->capitems, em->nitems + 1, sizeof *em->items);
     it = &em->items[em->nitems++];
@@ -314,6 +347,7 @@ static void insn(emitter *em, const char *fmt, ...)
     vsnprintf(it->op, sizeof it->op, fmt, ap);
     va_end(ap);
     regs_insn(em, a, t, it->op);
+    long_regs_insn(em, it->op);         /* the pair A,D: emit100_long.inc */
 }
 
 static int content_of(emitter *em, const char *w0, const char *w1)
@@ -344,6 +378,7 @@ static void ref(emitter *em, const char *op, int content_index)
     snprintf(it->op, sizeof it->op, "%s", op);
     it->n = content_index;
     regs_ref(em, a, t, op, content_index);
+    long_regs_ref(em, op, content_index);   /* the pair A,D: emit100_long.inc */
 }
 
 static void jump(emitter *em, int label)
@@ -351,6 +386,8 @@ static void jump(emitter *em, int label)
     const ir_var *a = em->a_var, *t = em->t_var;
     new_item(em, IT_JUMP)->n = label;
     regs_jump(em, label, a, t);
+    em->d_var = em->d_before;           /* a jump changes no register; at a label the pair
+                                           is forgotten (new_item; emit100_long.inc) */
 }
 
 static void label(emitter *em, int l)
@@ -397,11 +434,31 @@ static const ir_expr *rec_16(emitter *em, const ir_expr *e);
 static int  rec_index_has_store(const ir_expr *e);
 static int  rec_addr_has_store(const ir_expr *e);
 static void rec_check(emitter *em);
+/* emit100_packed.inc, included further down: packing by bits (RECORD PACKED, BITS) */
+static int  pk_eval(emitter *em, const ir_expr *e);
+static int  pk_statement(emitter *em, const ir_expr *e);
+static int  pk_cond(emitter *em, const ir_expr *e, int l, int when);
+static int  pk_has_store(const ir_expr *e);
+static int  pk_a_is_true(const emitter *em, const ir_expr *e);
+static int  pk_keeps_x(const char *op);
+static int  pk_may_change(const emitter *em, const char *op, const ir_var *v, int index);
 /* emit100_idx.inc, included further down */
 static int  idx_x_holds(const emitter *em, const ir_var *v);
 static void idx_x_is(emitter *em, const ir_var *v);
 /* emit100_move.inc, included further down */
 static void text_move(emitter *em, const ir_expr *st);
+/* emit100_long.inc, included further down: 32-bit values */
+static int  long_is_value(const ir_expr *e);
+static void long_eval(emitter *em, const ir_expr *e);
+static int  long_is_rel(const ir_expr *e);
+static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when);
+static int  long_has_store(const ir_expr *e);
+static int  long_keeps_x(const char *op);
+static int  long_is_place(const ir_expr *e);
+static int  long_const(const ir_expr *e, int32_t *v);
+static void long_place_op(emitter *em, const char *op, const ir_expr *e);
+static int  slot_get(emitter *em, int words);
+static void slot_free(emitter *em, int d);
 
 static int is_const(const ir_expr *e, int32_t *v)
 {
@@ -490,6 +547,8 @@ static int has_store(const ir_expr *e)
     /* An array element read as a value stores nothing: its base (e->a) is a place, its
      * index (e->b) a value. A BYTES element stands under the widening the front end
      * puts on every read of one (emit100_data.inc, elem_load). */
+    if (e->kind == IRX_BITFIELD || e->kind == IRX_BITELEM)
+        return pk_has_store(e);     /* a bit read as a value: emit100_packed.inc */
     if (e->kind == IRX_ELEM) {      /* the index comes widened to four bytes (index_16) */
         /* two dimensions: first * length + second, in four bytes (emit100_rec.inc) */
         if (e->b && e->b->size == 4 && e->b->kind != IRX_WIDEN && e->b->kind != IRX_CONST)
@@ -504,6 +563,9 @@ static int has_store(const ir_expr *e)
         return rec_addr_has_store(e->a);
     if (e->kind == IRX_ADDR)        /* the address of a data-element: no store */
         return rec_addr_has_store(e);
+    /* the low word of a 32-bit value ("a4 CONVERT INTEGER"): emit100_long.inc */
+    if (e->kind == IRX_NARROW && e->a && e->a->size == 4)
+        return long_has_store(e->a);
     if (e->kind != IRX_CONST && e->kind != IRX_VAR && e->kind != IRX_ADD &&
         e->kind != IRX_SUB && e->kind != IRX_MUL && e->kind != IRX_DIV && e->kind != IRX_NEG &&
         e->kind != IRX_MOD &&
@@ -512,20 +574,72 @@ static int has_store(const ir_expr *e)
     return has_store(e->a) || has_store(e->b);
 }
 
-/* A word of the frame for a value that has to wait (PT 4: "STA ,B - 172"). */
+/*
+ * RULE: the words for values that wait come after the parameters, the value word and
+ * the locals of the routine, and a word that is free again is taken again ONLY for a
+ * value of the size it was made for: a one-word value (an index, a 16-bit part result)
+ * never goes into a free pair of words, nor a pair into two free single words.
+ * WHY: one-word values alone number as a stack (BE01 r3: the three parameters at
+ * -172B..-170B, the waiting value at -167B; N100E 1404-1413: two of them). With 32-bit
+ * values: the main program of tests/oracle100 LK has its local at -172B, takes -170B for
+ * a pair (listing 1103), and later an index goes to -166B (1224) while -170B is free,
+ * and the next pair goes back to -170B with the index in -166B (1237-1243); LQ has the
+ * pair at -166B and two indexes at -164B and -163B (624, 1101, 2040-2044).
+ * LIMIT: measured with one pair and up to two single words in use at a time; the rule
+ * "the first free word of the right size" is what fits those and what a stack gives for
+ * single words. 64 values waiting at once is the room here; more is refused.
+ * Returns the B displacement of the first word.
+ */
+static int slot_get(emitter *em, int words)
+{
+    int i, at = 0;
+    for (i = 0; i < em->ntslots; i++) {
+        if (!em->tslots[i].used && em->tslots[i].words == words)
+            break;
+        at += em->tslots[i].words;
+    }
+    if (i == em->ntslots) {
+        if (em->ntslots >= (int)(sizeof em->tslots / sizeof em->tslots[0])) {
+            refuse(em, "more than 64 values waiting in the stack element at once");
+            return B_FIRST + em->frame_words;
+        }
+        em->tslots[i].words = words;
+        em->ntslots++;
+        em->max_temps = at + words;
+    }
+    em->tslots[i].used = 1;
+    return B_FIRST + em->frame_words + at;
+}
+
+/* Gives the words at B displacement d back (what slot_get returned). */
+static void slot_free(emitter *em, int d)
+{
+    int i, at = B_FIRST + em->frame_words;
+    for (i = 0; i < em->ntslots; i++) {
+        if (at == d) {
+            em->tslots[i].used = 0;
+            return;
+        }
+        at += em->tslots[i].words;
+    }
+}
+
+/* A word of the frame for a 16-bit value that has to wait (PT 4: "STA ,B - 172"); the
+ * last one taken is the first given back. */
 static int temp_get(emitter *em)
 {
-    int t = em->temps++;
-    if (em->temps > em->max_temps)
-        em->max_temps = em->temps;
-    /* after the parameters, the value word and the locals of the routine (BE01 r3: the
-     * three parameters at -172B..-170B, the waiting value at -167B) */
-    return B_FIRST + em->frame_words + t;
+    int d = slot_get(em, 1);
+    if (em->ntstack < (int)(sizeof em->tstack / sizeof em->tstack[0]))
+        em->tstack[em->ntstack++] = d;
+    else
+        refuse(em, "more than 64 values waiting in the stack element at once");
+    return d;
 }
 
 static void temp_put(emitter *em)
 {
-    em->temps--;
+    if (em->ntstack > 0)
+        slot_free(em, em->tstack[--em->ntstack]);
 }
 
 /*
@@ -834,6 +948,28 @@ static void eval(emitter *em, const ir_expr *e)
 
     if (em->why)
         return;
+    if (pk_eval(em, e))             /* a bit of a pack word or of a row of bits, read or */
+        return;                     /* stored into: emit100_packed.inc */
+    /* the low word of a 32-bit value ("a4 CONVERT INTEGER") into A: emit100_long.inc. A
+     * 32-bit value itself never comes through here - eval() leaves ONE word in A; the
+     * places that take a pair call long_eval(), which leaves it in A,D. */
+    if (e->kind == IRX_NARROW && e->size == 2 && e->a && long_is_value(e->a)) {
+        long_eval(em, e);
+        return;
+    }
+    /* RULE: a 32-bit value where one word is wanted is that value and COPY SD DA: its
+     * low word. The front end hands a wider value over as it is (fit() in lower.c: "its
+     * user takes the low part"), so it comes here with four bytes.
+     * WHY: "h1 + 100000 =: w" with w an INTEGER is the 32-bit sum and COPY SD DA ; STA I
+     * w (tests/oracle100 BE05; docs/be-nd100/long-patterns.md 5).
+     * LIMIT: only a VALUE of 32 bits; an address is four bytes too and is dealt with or
+     * refused below. Not a 16-bit value the front end widened (IRX_WIDEN on top): what
+     * asks for one word of that is an address or an index, which have their own ways. */
+    if (e->size == 4 && e->kind != IRX_WIDEN && long_is_value(e)) {
+        long_eval(em, e);
+        insn(em, "copy sd da");
+        return;
+    }
     /* a store into an array element, which may be one byte wide: emit100_data.inc */
     if (e->kind == IRX_STORE && e->b && e->b->kind == IRX_ELEM) {
         elem_store(em, e);
@@ -854,6 +990,8 @@ static void eval(emitter *em, const ir_expr *e)
     switch (e->kind) {
     case IRX_CONST:
         v = (int16_t)e->value;
+        if (pk_a_is_true(em, e))    /* TRUE that A holds behind a bit store: emit100_packed.inc */
+            break;
         if (v >= -128 && v <= 127)
             insn(em, "saa %d", v);                          /* PT 4: 7, -5, 127, -128 */
         else
@@ -978,9 +1116,16 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
         }
         return;
     }
+    if (pk_cond(em, e, l, when))    /* a BOOLEAN bit as a condition: emit100_packed.inc */
+        return;
     if (e->kind != IRX_REL) {
         /* a BOOLEAN data-element or call, NOT, AND, OR: emit100_data.inc */
         cond_bool(em, e, l, when);
+        return;
+    }
+    /* a relation between 32-bit values: emit100_long.inc */
+    if (long_is_rel(e)) {
+        long_cond_jump(em, e, l, when);
         return;
     }
     a = as_16(e->a);
@@ -1181,9 +1326,16 @@ static void statement(emitter *em, const ir_stmt *s)
             text_move(em, s->e);
             break;
         }
+        if (pk_statement(em, s->e)) /* a store into a bit: emit100_packed.inc */
+            break;
         /* a record stored into a record, 0 into a component: emit100_rec.inc */
         if (rec_statement(em, s->e))
             break;
+        /* a store of a 32-bit value: emit100_long.inc */
+        if (s->e->kind == IRX_STORE && long_is_value(s->e)) {
+            long_eval(em, s->e);
+            break;
+        }
         if (s->e->kind != IRX_STORE) {
             refuse(em, "a statement that is not a store or a call");
             return;
@@ -1247,6 +1399,19 @@ static void statement(emitter *em, const ir_stmt *s)
             em->block_at = 0;
             insn(em, ".word " WORD_SAD_SHR_16);             /* the sign into A, A into D */
             need_x(em);                                     /* BE01 773-775 */
+        } else if (long_is_value(s->e2)) {
+            /* RULE: a 32-bit number is worked out into A,D and stored with STD ,X 12; X
+             * is loaded with FREES again only if working the number out changed X.
+             * WHY: "OUTPUT(1,'I10',c4)" is ... STF ,X 7 ; LDD I c4 ; STD ,X 12 ; JPL I
+             * (5UTI4 (tests/oracle100 LA, listing 513-517); an element "la(i)" is LDA I i ;
+             * SHA 1 ; COPY SA DX ; LDD ,X I ; LDX ,B -176 ; STD ,X 12 (LK 1254-1262), a
+             * record component LDX * ; LDD ,X 4 ; LDX ,B -176 ; STD ,X 12 (LK 1145-1151).
+             * LIMIT: a call inside the number moves FREES like any argument at X + 12B
+             * (block_at; emit100_routines.inc, frees_add) - not in a probe with 32 bits. */
+            em->block_at = X_PARAM + 4;
+            long_eval(em, s->e2);
+            em->block_at = 0;
+            need_x(em);
         } else {
             refuse(em, "OUTPUT of this kind of number (32-bit, without sign, or with a "
                        "store or a call in it)");
@@ -1381,7 +1546,10 @@ static void print_routine(emitter *em)
         /* the word behind the call of 5INIT / 5ENTR: every word after the head that the
          * routine uses - parameters, value word, locals, waiting values (BE01: r3 4) */
         case IT_FRAME: out(em, "\t.word %d\n", em->frame_words + em->max_temps); break;
-        case IT_REF:   out(em, "\t%s Lp%d\n", it->op, it->entry + em->lp_base); break;
+        case IT_REF:
+            /* `half`: the second word of a constant pair (emit100_long.inc) */
+            out(em, "\t%s Lp%d%s\n", it->op, it->entry + em->lp_base, it->half ? "+1" : "");
+            break;
         case IT_LABEL: out(em, "Ll%d:\n", it->n + em->ll_base); break;
         case IT_BREAK: break;
         case IT_JUMP:
@@ -1390,7 +1558,7 @@ static void print_routine(emitter *em)
                 out(em, "\tjpc Ll%d\n", it->n + em->ll_base);
             else if (it->is_long)
                 out(em, "\t%s i Lp%d\n", it->call ? "jpl" : "jmp", it->entry + em->lp_base);
-            else if (it->jax[0] && i > 0 && em->items[i - 1].gone)
+            else if (it->jax[0] && (it->on_a || (i > 0 && em->items[i - 1].gone)))
                 out(em, "\t%s Ll%d\n", it->jax, it->n + em->ll_base);
             else
                 out(em, "\t%s Ll%d\n", it->call ? "jpl" : "jmp", it->n + em->ll_base);
@@ -1416,9 +1584,17 @@ static void print_routine(emitter *em)
 
 #include "emit100_idx.inc"
 
+/* ---- packing by bits: RECORD PACKED and BOOLEAN ARRAY PACKED ----------------------------- */
+
+#include "emit100_packed.inc"
+
 /* ---- a text or BYTES moved into BYTES --------------------------------------------------- */
 
 #include "emit100_move.inc"
+
+/* ---- 32-bit values: the pairs A,D and L,T ---------------------------------------------- */
+
+#include "emit100_long.inc"
 
 /* ---- the module ----------------------------------------------------------------------- */
 

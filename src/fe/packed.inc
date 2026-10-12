@@ -21,16 +21,26 @@
  *
  * WHAT IS NOT BUILT - refused here by name, BUGS.md A2
  *   - Every other use of such a place: ADDR of it, ++ and --, :=:, as a WRITE or READ
- *     WRITE parameter, as the variable of a FOR, in MONITOR_CALL. None of them was
- *     measured on the real compiler. packed_take_bits is how the two built uses are told
- *     from the rest: lower_expr sets lowerer.bits_ok just before it lowers a place it
- *     reads or stores into, and the place takes the mark.
+ *     WRITE parameter, as the variable of a FOR, in MONITOR_CALL. All but the last were
+ *     measured on PLANC-500 G on 2026-10-13 (tests/oracle/be PKU01 to PKU05; the code is
+ *     section 11 of docs/measurements/packed-2026-10-13.md) and are not built; ADDR
+ *     gives a wrong address in the real compiler and stays refused. packed_take_bits is
+ *     how the two built uses are told from the rest: lower_expr sets lowerer.bits_ok
+ *     just before it lowers a place it reads or stores into, and the place takes the
+ *     mark.
  *   - A BOOLEAN ARRAY PACKED inside a record (PLANC-500 G: the address into a word of the
- *     frame, BI SET1 IND(B.24B)(W4) - probe tests/oracle/dcl PKR04; measured, not built),
- *     one of two dimensions, a start value of one declared in a routine, one declared in
- *     a routine as an argument.
- *   - Everything on the ND-100: what PLANC-100 F writes to reach a bit was not measured
- *     (only where the bits lie, tests/oracle100/PKL1).
+ *     frame, BI SET1 IND(B.24B)(W2) - probes tests/oracle/dcl PKR04, tests/oracle/be
+ *     PKU10; measured, not built), one of two dimensions (PKU11: measured, not built),
+ *     a start value of one declared in a routine, one declared in a routine as an
+ *     argument (not measured).
+ *   Also built on the ND-500 layout: the start value of a record with components of
+ *   some bits (packed_field_init, probe PKU09).
+ *   - On the ND-100 (measured 2026-10-13 on PLANC-100 F, tests/oracle100 PKM1 to PKM9
+ *     and PKN1 to PKN6; the code is src/be-nd100/emit100_packed.inc): built are the same
+ *     two uses of a component of some bits and of an element of a row of bits of the
+ *     module or of a parameter, the row as an argument, and the start values. Refused:
+ *     a row of bits declared in a routine (BUGS.md nd100 D13) and INTEGER1 ARRAY PACKED
+ *     elements (PLANC-100 F reads them without sign: BUGS.md A20).
  *
  * What a later change must not do: lower a component with bit_width set, or an element
  * of a bit array, as plain storage of the size of its type. That is what happened until
@@ -64,12 +74,19 @@ static int packed_component_refused(lowerer *lw, const fe_node *at, const fe_sym
 {
     if (!fld)
         return 0;
-    if (fld->bit_width && fe_layout(lw->res->opt.data_layout)->machine == 100) {
-        refuse(lw, at, "a component of some bits in a RECORD PACKED on the ND-100: not "
-                       "measured (BUGS.md A2)");
-        return 1;
-    }
+    /* The ND-100 is no longer refused as a whole here (it was until 2026-10-13, when
+     * nothing but the layout was measured): a read and a plain store of a component of
+     * some bits are measured on PLANC-100 F (tests/oracle100 PKM1 to PKM5, PKN5, PKN6;
+     * docs/be-nd100/data-patterns.md section 3) and built in
+     * src/be-nd100/emit100_packed.inc. Every other use falls to the refusal below on
+     * the ND-100 too: none of them was measured on PLANC-100 F. */
     if (fld->bit_width && !bits) {
+        /* measured on PLANC-500 G and not built: ++ and -- (tests/oracle/be PKU01),
+         * :=: (PKU02), a WRITE and a READ WRITE parameter (PKU04), the variable of a
+         * FOR (PKU05) - the code of each is in docs/measurements/packed-2026-10-13.md
+         * section 11. ADDR of such a component (PKU03) is taken by PLANC-500 G without
+         * a message and gives the address of a byte that is not the component's: it
+         * stays refused. In MONITOR_CALL: not measured. */
         refuse(lw, at, "this use of a component of some bits in a RECORD PACKED - only a "
                        "read and a plain store are built (BUGS.md A2)");
         return 1;
@@ -114,7 +131,14 @@ static int packed_component_refused(lowerer *lw, const fe_node *at, const fe_sym
 static ir_expr *packed_bit_field(lowerer *lw, const fe_sym *fld, ir_expr *word, int type_size)
 {
     ir_expr *e = new_expr(lw, IRX_BITFIELD, type_size);
-    word->size = 4;
+    /* ND-100: the pack word is ONE word of 16 bits (two bytes), filled from its top bit
+     * down, and bit_first counts from the bottom of that word (layout_record; measured:
+     * tests/oracle100 PKL1 for the places, PKM1 for the instructions - "5 =: va.a2" with
+     * a2 the bits 14 to 12 is SAD SHR 3 ; LDA ,X 0 ; SHA ROT 1 ; SAD 3 ; SHA ROT 14 ; STA
+     * ,X 0). The sign rule below holds there too: (-8:7), (-4:3), (-128:127) and INTEGER1
+     * are read with SHA SHR, a range from 0, BYTE and an enumeration with SHA ZIN SHR
+     * (PKM2 555-557, PKN5 734-737, 755-757, 775-1000). */
+    word->size = fe_layout(lw->res->opt.data_layout)->machine == 100 ? 2 : 4;
     e->a = word;
     e->value = fld->bit_first;
     e->lo = fld->bit_width;
@@ -157,11 +181,8 @@ static ir_expr *packed_bit_elem(lowerer *lw, const fe_node *n)
     int32_t lo;
     fsym *f;
 
-    if (fe_layout(lw->res->opt.data_layout)->machine == 100) {
-        refuse(lw, n, "an element of a BOOLEAN ARRAY PACKED (BITS) on the ND-100: not "
-                      "measured (BUGS.md A2)");
-        return NULL;
-    }
+    int nd100 = fe_layout(lw->res->opt.data_layout)->machine == 100;
+
     if (!bits) {
         refuse(lw, n, "this use of an element of a BOOLEAN ARRAY PACKED (BITS) - only a "
                       "read and a plain store are built (BUGS.md A2)");
@@ -190,12 +211,31 @@ static ir_expr *packed_bit_elem(lowerer *lw, const fe_node *n)
                           "not known here (BUGS.md A2)");
             return NULL;
         }
+        /*
+         * ND-100: THE BASE IS THE WORD THE ELEMENT WITH INDEX 0 WOULD LIE IN
+         *
+         * Rule: the start of the array less two bytes for every 16 below its lowest
+         *   index (rounded down) - an even number of bytes, a word address.
+         * Why: PLANC-100 F reaches element i as bit (i MOD 16), counted from the top, of
+         *   the word (i / 16) from an address word, and that word holds the address for
+         *   index 0: "SAD ZIN SHR 4 ; LDX * ; RADD SA DX" (ir.h, IRX_BITELEM).
+         * Evidence: tests/oracle100 PKM9 - pd(8:15), pe(5:20) and pg(17:40) printed byte
+         *   by byte after stores: pg with 17, 32 and 40 set is 64 0 128 128, so 17 lies
+         *   in the first word of pg and the address word is one word in front of it;
+         *   PKM8 - pb(1:16) as a parameter: LDT * with LR 461, the start of pb.
+         * Limit: a data-element of the module. One declared in a routine is refused at
+         *   its declaration (packed_local_bits; measured in PKM8, the ND-100 back end
+         *   builds no array inside a routine, BUGS.md nd100 D13).
+         */
+        if (nd100)
+            base->value -= 2 * (lo >= 0 ? lo / 16 : -((-lo + 15) / 16));
+        else
         base->value -= packed_byte_of(lo);
     }
     index = fit(lw, lower_expr(lw, n->kids[1]), 4);
     if (!index)
         return NULL;
-    e = new_expr(lw, IRX_BITELEM, 4);
+    e = new_expr(lw, IRX_BITELEM, nd100 ? bool_size(lw) : 4);
     e->a = base;
     e->b = index;
     e->is_bool = 1;
@@ -216,8 +256,18 @@ static ir_expr *packed_bit_elem(lowerer *lw, const fe_node *n)
  *   that is no multiple of 8 follows from where the elements lie (packed_bit_elem);
  *   tests/oracle/be PKA02 reads such a start value back.
  */
+/*
+ * ND-100 (`unit` 2, the bytes the array is made of whole): the element with the lowest
+ *   index lies at bit (lowest index MOD 16) of the first WORD, counted from the top of
+ *   the word - the array starts at the word that holds its lowest index.
+ * Evidence: PLANC-100 F, tests/oracle100 PKN1 - "ps(0:7) := (TRUE, FALSE, TRUE, TRUE,
+ *   FALSE, FALSE, FALSE, TRUE)" is the word 130400B (the bytes 177, 0); "pj(3:12) :=
+ *   (TRUE, TRUE, FALSE, FALSE, TRUE, FALSE, TRUE, FALSE, FALSE, TRUE)" is 014510B (25,
+ *   72); "pk(14:18) := (TRUE, FALSE, TRUE, TRUE, TRUE)" is 000002B 160000B - and pj
+ *   reads back as written (PKN1.out).
+ */
 static int packed_bits_init(const fe_node *init, uint8_t *image, uint32_t size,
-                            uint32_t count, int32_t lo)
+                            uint32_t count, int32_t lo, uint32_t unit)
 {
     uint32_t c, bit;
 
@@ -227,11 +277,54 @@ static int packed_bits_init(const fe_node *init, uint8_t *image, uint32_t size,
         const fe_node *k = init->kids[c];
         if (!k || k->kind != N_BOOL)
             return 0;
+        if (unit == 2u)
+            bit = (uint32_t)(lo - 16 * (lo >= 0 ? lo / 16 : -((-lo + 15) / 16))) + c;
+        else
         bit = (uint32_t)(lo - 8 * packed_byte_of(lo)) + c;
         if (bit / 8u >= size)
             return 0;
         if (k->ivalue)
             image[bit / 8u] |= (uint8_t)(0x80u >> (bit % 8u));
+    }
+    return 1;
+}
+
+/*
+ * THE START VALUE OF A COMPONENT OF SOME BITS
+ *
+ * Rule: the low `bit_width` bits of the value are the bits bit_first .. bit_first +
+ *   bit_width - 1 of the component's pack word, and the pack word's first byte holds its
+ *   top eight bits: bit n of the word is bit (n MOD 8) of the byte (31 - n) / 8 from the
+ *   start of the word.
+ * Why: that is where the component lies (layout_record) - the same bits Wn PUTBF writes.
+ * Evidence: PLANC-500 G, tests/oracle/be PKU09 - "pr : v := (TRUE, 5, -3, TRUE)" with
+ *   BOOLEAN, RANGE (0:7), RANGE (-8:7), BOOLEAN reads back 1, 5, -3, 1, and the data
+ *   area of our object for it is the real one byte for byte (tests/bytes/MATCH).
+ * Limit: the ND-500 layout (a pack word of 4 bytes); on the ND-100 a start value of a
+ *   record with such a component was not measured: 0, refused. A bit that would lie
+ *   past the end of the record: 0 (cannot happen with a layout layout_record made).
+ *   `size` is the size of the whole data-element.
+ */
+static int packed_field_init(lowerer *lw, uint8_t *image, uint32_t size, const fe_sym *f,
+                             int32_t val)
+{
+    uint32_t b;
+    /* ND-100: the same rule over a pack word of 16 bits - bit n of the word is bit (n MOD
+     * 8) of the byte (15 - n) / 8 from the start of the word. Measured on PLANC-100 F,
+     * tests/oracle100 PKN2: BOOLEAN, (0:7), (-8:7), BOOLEAN, (0:15), (0:7) with the start
+     * value (TRUE, 5, -3, FALSE, 9, 6) is the one word 156516B, and the components read
+     * back 5, -3, 9, 6 (PKN2.out). */
+    const uint32_t top = fe_layout(lw->res->opt.data_layout)->machine == 100 ? 15u : 31u;
+
+    if (f->bit_width > 31 || f->bit_first + f->bit_width > top + 1u)
+        return 0;
+    for (b = 0; b < f->bit_width; b++) {
+        uint32_t n = f->bit_first + b, at = f->offset + (top - n) / 8u;
+        if (!(((uint32_t)val >> b) & 1u))
+            continue;
+        if (at >= size)
+            return 0;
+        image[at] |= (uint8_t)(1u << (n % 8u));
     }
     return 1;
 }
@@ -256,8 +349,15 @@ static void packed_local_bits(lowerer *lw, const fe_node *d)
 
     if (fe_layout(lw->res->opt.data_layout)->machine == 100 || y->kind != SY_VAR ||
         !decl_bounds(d, &dims) || dims.ndims != 1 || dims.hi[0] < dims.lo[0]) {
+        /* ND-100: measured, not built. PLANC-100 F gives it one word among the locals
+         * that is filled on entry with the address for index 0 (COPY SB DA ; AAA d ; STA
+         * ,B -170) and puts the words of the array behind the waiting values, exactly
+         * as for any array declared in a routine (tests/oracle100 PKM8, listing 605-607
+         * and 610-622; docs/be-nd100/data-patterns.md 2.6 and 3.6). The ND-100 back end
+         * builds no array inside a routine yet (BUGS.md nd100 D13). */
         refuse(lw, d, "this BOOLEAN ARRAY PACKED (BITS) declared inside a routine: on the "
-                      "ND-100, or not one dimension with known bounds (BUGS.md A2)");
+                      "ND-100 (BUGS.md nd100 D13), or not one dimension with known bounds "
+                      "(BUGS.md A2)");
         return;
     }
     for (k = 1; k < d->nkids; k++)
@@ -292,10 +392,30 @@ static void packed_local_bits(lowerer *lw, const fe_node *d)
 static ir_expr *packed_bit_array_argument(lowerer *lw, const fe_node *at, ir_expr *e)
 {
     int32_t lo = e->lo;
-    if (fe_layout(lw->res->opt.data_layout)->machine == 100 || e->a->kind != IRX_VAR) {
-        refuse(lw, at, "a BOOLEAN ARRAY PACKED as a parameter on the ND-100, or one that "
-                       "is not a data-element of the module (BUGS.md A2)");
+    if (e->a->kind != IRX_VAR) {
+        refuse(lw, at, "a BOOLEAN ARRAY PACKED as a parameter that is not a data-element "
+                       "of the module (BUGS.md A2)");
         return NULL;
+    }
+    /*
+     * ND-100: THE SAME THREE WORDS, THE ADDRESS IS THAT OF THE WORD BIT 0 WOULD LIE IN
+     *
+     * Rule: the start of the array less one word for every 16 below its lowest index.
+     * Why: the routine that gets it reaches element i through "LDX ,B d ; RADD SA DX"
+     *   with A = i / 16, so the first word of the descriptor must be the address for
+     *   index 0.
+     * Evidence: PLANC-100 F, tests/oracle100 PKM8 - "bnd(pb)" with pb(1:16) at 461: SAA
+     *   20 ; COPY SA DD ; SAA 1 ; LDT * (LR 461) ; LDX ,B -176 ; STF ,X 6 (listing
+     *   1041-1046); "tst(pa, 20)" with pa(0:31): SAA 37 ; SWAP CLD SA DD ; LDT * ; LDX ,B
+     *   -176 ; STF ,X 6 (743-747); the routine prints MININDEX 1 and MAXINDEX 16, and
+     *   the element it tests is the one that was set (PKM8.out).
+     * Limit: an array of the module with one dimension. e->a keeps the size the caller
+     *   gave it: the ND-100 back end takes the bytes to index 0 from e->a->value and
+     *   nothing from its size (emit100_data.inc, desc_arg).
+     */
+    if (fe_layout(lw->res->opt.data_layout)->machine == 100) {
+        e->a->value -= 2 * (lo >= 0 ? lo / 16 : -((-lo + 15) / 16));
+        return e;
     }
     e->a->size = 1;
     e->a->value -= lo >= 0 ? lo / 8 : -((-lo + 7) / 8);

@@ -1,0 +1,46 @@
+MODULE pkp1
+INTEGER ARRAY : stack(0:300)
+TYPE lc = RECORD PACKED
+  INTEGER RANGE (0:255) : c1, c2
+  BOOLEAN : c4
+  INTEGER RANGE (0:7) : c5
+ENDRECORD
+INTEGER : i, n
+BOOLEAN : f
+lc : vc
+BOOLEAN ARRAY PACKED : pa(0:31)
+ROUTINE VOID,INTEGER (INTEGER) : lrow(k)
+  BOOLEAN ARRAY PACKED : lp(0:19)
+  INTEGER : r
+  FALSE =: lp(k)
+  TRUE =: lp(k + 1)
+  0 =: r
+  IF lp(k + 1) THEN 5 =: r ENDIF
+  IF lp(k) THEN 9 =: r ENDIF
+  r RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : lrec(v)
+  lc : lr
+  v =: lr.c2
+  v =: lr.c1
+  lr.c2 + lr.c1 RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  5 =: i
+  TRUE =: f
+  TRUE =: vc.c4
+  TRUE =: pa(3)
+  TRUE =: pa(5)
+  vc.c4 AND f =: f
+  OUTPUT(1,'B2',f)
+  pa(3) AND pa(i) =: f
+  OUTPUT(1,'B2',f)
+  pa(i) =: pa(i + 1)
+  IF pa(6) THEN OUTPUT(1,'I3',6) ENDIF
+  lrow(4) =: n
+  OUTPUT(1,'I4',n)
+  lrec(3) =: n
+  OUTPUT(1,'I4',n)
+ENDROUTINE
+ENDMODULE

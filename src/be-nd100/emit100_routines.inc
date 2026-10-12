@@ -237,10 +237,28 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         return;
     }
     /* a record in-value is its address, one word (emit100_rec.inc, rec_is_address) */
-    if ((callee->out_size != 0 && callee->out_size != 2) ||
-        (in != NULL && (callee->in_size != 2 ||
-                        (in->size != 2 && !rec_is_address(in, 1))))) {
-        refuse(em, "a call with an in-value or out-value that is not one word");
+    /* 32-BIT VALUES (emit100_long.inc; docs/be-nd100/long-patterns.md 6): an INTEGER4
+     * parameter is two words of the new stack element, written with STD ,X k; a 32-bit
+     * in-value and out-value are in A,D; a WRITE parameter is copied back with LDD ,X k
+     * ; STD. The steps below are the same ones with the pair:
+     *     add4(g4, 5)      LDD I g4 ; LDX ,B -176 ; STD ,X 6 ; LDD * ; STD ,X 10 ; JPL I ;
+     *                      JPL I (5ERET                                 (LE 557-566)
+     *     add4(0, b4)      LDD * (0 0) ; ... STD ,X 6: no STZ for a pair    (LK 1005-1007)
+     *     h4 twice         LDD I h4 ; JPL I                             (LE 603-604)
+     *     (a4 + 1) twice   the sum ; JPL I                              (LK 741-744)
+     *     a4 low(3)        SAA 3 ; LDX ; STA ,X 6 ; LDD I a4 ; JPL I    (LK 762-766)
+     *     same(v)          LDA I v ; SAD SHR 20 ; LDX ; STD ,X 6        (LQ 3104-3107)
+     *     wr(g4, h4)       LDD I h4 ; LDX ; STD ,X 10 ; JPL ; JPL ; LDX ,B -176 ; LDD ,X 6
+     *                      ; STD I g4 ; LDD ,X 10 ; STD I h4            (LE 622-633)
+     *     add4(a4 twice, add4(b4, 1))   the out-value of the inner call waits in two
+     *                      words while FREES goes back: STD ,B t ; LDA ,B -176 ; AAA -10 ;
+     *                      STA ,B -176 ; LDD ,B t ; LDX ,B -176 ; STD ,X 10 (LK 1033-1113) */
+    if ((callee->out_size != 0 && callee->out_size != 2 && callee->out_size != 4) ||
+        (in != NULL && callee->in_size == 4 && !(in->size == 4 && long_is_value(in))) ||
+        (in != NULL && callee->in_size != 4 &&
+         (callee->in_size != 2 || (in->size != 2 && !rec_is_address(in, 1))))) {
+        refuse(em, "a call with an in-value or out-value that is not one word or a 32-bit "
+                   "value");
         return;
     }
     for (i = 0; i < e->nargs; i++) {
@@ -255,6 +273,25 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
                 return;
             }
             stored++;
+            continue;
+        }
+        /* a 32-bit parameter: two words (emit100_long.inc). A WRITE one must be a plain
+         * data-element: copied back into an element or a record component PLANC-100 F
+         * writes a store of A,D into the stack element that nothing reads (LQ 2720-2727),
+         * which is not built. */
+        if (a->mode != IRA_REF && a->size == 4 && a->offset % 2u == 0 &&
+            a->offset / 2u >= (uint32_t)X_PARAM && a->offset / 2u <= 126u && a->e != NULL &&
+            a->e->size == 4 && long_is_value(a->e)) {
+            if (a->mode == IRA_WRITE || a->mode == IRA_READWRITE) {
+                if (!long_is_place(a->e)) {
+                    refuse(em, "a 32-bit WRITE parameter that is not a data-element of the "
+                               "module or of the routine");
+                    return;
+                }
+                nback++;
+            }
+            if (a->mode != IRA_WRITE)
+                stored++;
             continue;
         }
         /* a record parameter and a pointer got from ADDR are one word, an address, which
@@ -285,7 +322,21 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     em->block_at = 0;
 
     /* 2 */
-    if (in != NULL) {
+    if (in != NULL && callee->in_size == 4) {
+        /* a 32-bit in-value: a constant or a data-element is loaded last, anything else
+         * is worked out first and waits in two words if arguments follow */
+        int32_t cv;
+        if (long_const(in, &cv) || long_is_place(in))
+            in_last = 1;
+        else {
+            long_eval(em, in);
+            if (stored) {
+                in_temp = slot_get(em, 2);
+                in_waits = 1;
+                insn(em, "std ,b %d", in_temp);
+            }
+        }
+    } else if (in != NULL) {
         if (is_simple(em, in) || rec_is_address(in, 1))
             in_last = 1;                /* "r1 inr" is LDA * ; JPL I (DR3 1030-1031) */
         else {
@@ -307,6 +358,15 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
             continue;
         if (a->mode == IRA_DESC) {          /* three words: emit100_data.inc */
             desc_arg(em, a->e, k);
+            stored++;
+            continue;
+        }
+        if (a->size == 4) {                 /* two words: emit100_long.inc */
+            em->block_at = k;
+            long_eval(em, a->e);
+            em->block_at = 0;
+            need_x(em);
+            insn(em, "std ,x %d", k);
             stored++;
             continue;
         }
@@ -333,11 +393,16 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         return;
 
     /* 2, the end of it */
-    if (in_waits) {
+    if (in_waits && callee->in_size == 4) {
+        insn(em, "ldd ,b %d", in_temp);
+        slot_free(em, in_temp);
+    } else if (in_waits) {
         insn(em, "lda ,b %d", in_temp);
         temp_put(em);
     } else if (in_last) {
-        if (rec_is_address(in, 1))
+        if (callee->in_size == 4)
+            long_eval(em, in);
+        else if (rec_is_address(in, 1))
             rec_addr_eval(em, in);
         else
             eval(em, in);
@@ -355,7 +420,10 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
 
     /* 6, 7 */
     save = callee->out_size != 0 && (nback != 0 || bump != 0);
-    if (save) {
+    if (save && callee->out_size == 4) {
+        out_temp = slot_get(em, 2);
+        insn(em, "std ,b %d", out_temp);
+    } else if (save) {
         out_temp = temp_get(em);
         insn(em, "sta ,b %d", out_temp);
     }
@@ -364,12 +432,21 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         if (a->mode != IRA_WRITE && a->mode != IRA_READWRITE)
             continue;
         need_x(em);
+        if (a->size == 4) {                 /* LE 627-633: LDD ,X 6 ; STD I g4 */
+            insn(em, "ldd ,x %d", (int)(a->offset / 2u));
+            long_place_op(em, "std", a->e);
+            continue;
+        }
         insn(em, "lda ,x %d", (int)(a->offset / 2u));
         place_op(em, "sta", a->e);
     }
     if (bump)
         frees_add(em, -bump);
-    if (save) {
+    if (save && callee->out_size == 4) {
+        if (used)
+            insn(em, "ldd ,b %d", out_temp);
+        slot_free(em, out_temp);
+    } else if (save) {
         if (used)
             insn(em, "lda ,b %d", out_temp);
         temp_put(em);
@@ -524,11 +601,14 @@ static void routine_return(emitter *em, const ir_stmt *s)
     if (s->e) {
         /* a record out-value is the address of the record, one word: "lr RETURN" is COPY
          * SB DA ; AAA -170 ; JPL I (5LEAV (DR3 552-554; emit100_rec.inc) */
-        if (em->rt->out_size != 2 || (s->e->size != 2 && !rec_is_address(s->e, 1))) {
-            refuse(em, "RETURN of a value that is not one word");
+        /* a 32-bit out-value is in A,D: "t RETURN" is LDD ,B t ; JPL I (5LEAV (LE 502-503),
+         * "0 RETURN" LDD * (0 0) ; JPL I (LQ 514-515; emit100_long.inc) */
+        if (em->rt->out_size == 4 && s->e->size == 4 && long_is_value(s->e))
+            long_eval(em, s->e);
+        else if (em->rt->out_size != 2 || (s->e->size != 2 && !rec_is_address(s->e, 1))) {
+            refuse(em, "RETURN of a value that is not one word or a 32-bit value");
             return;
-        }
-        if (rec_is_address(s->e, 1))
+        } else if (rec_is_address(s->e, 1))
             rec_addr_eval(em, s->e);
         else
             eval(em, s->e);
@@ -547,13 +627,16 @@ static void routine_return(emitter *em, const ir_stmt *s)
      * that is known there is ever used on that way; at the label it is joined with the
      * jumps, which can only forget more. */
     {
-        const ir_var *ra = em->a_var, *rt = em->t_var, *rz = em->z_var;
+        const ir_var *ra = em->a_var, *rt = em->t_var, *rz = em->z_var, *rd = em->d_var;
         int           rx = em->x_frees;
         ref(em, "jpl i", library(em, "5LEAV"));
         em->a_var = s->e ? NULL : ra;
         em->t_var = rt;
         em->z_var = rz;
         em->x_frees = rx;
+        /* the pair A,D by the same rule (emit100_long.inc): kept behind a RETURN without
+         * a value, unknown behind one with a value */
+        em->d_var = s->e ? NULL : rd;
     }
 }
 
@@ -674,6 +757,9 @@ static int set_routine(emitter *em, const ir_routine *rt)
     em->rt = rt;
     em->frame_words = (int)(rt->frame_size / 2u) - X_PARAM;
     em->temps = em->max_temps = 0;
+    em->ntslots = em->ntstack = 0;      /* the words for values that wait (slot_get) */
+    em->lpend = NULL;                   /* emit100_long.inc */
+    em->d_var = em->d_before = NULL;
     em->x_frees = 0;
     em->block_at = 0;
     em->self_label = -1;
@@ -729,8 +815,10 @@ static long emit_routine(emitter *em, const ir_routine *rt, long start)
         refuse(em, "INISTACK in a routine that is not the main program");
         return start;
     }
-    if ((rt->in_size != 0 && rt->in_size != 2) || (rt->out_size != 0 && rt->out_size != 2)) {
-        refuse(em, "a routine with an in-value or out-value that is not a 16-bit integer");
+    if ((rt->in_size != 0 && rt->in_size != 2 && rt->in_size != 4) ||
+        (rt->out_size != 0 && rt->out_size != 2 && rt->out_size != 4)) {
+        refuse(em, "a routine with an in-value or out-value that is not one word or a "
+                   "32-bit value");
         return start;
     }
     if (!begin_routine(em, rt))
@@ -740,7 +828,11 @@ static long emit_routine(emitter *em, const ir_routine *rt, long start)
     insn(em, "copy ad1 sl dx");
     ref(em, "jpl i", library(em, "5ENTR"));
     new_item(em, IT_FRAME);
-    if (rt->in_slot >= 0)
+    if (rt->in_slot >= 0 && rt->in_size == 4)
+        /* a 32-bit in-value: A,D into its two words - "twice" starts STD ,B -172 and
+         * goes on with the pair known to hold @ (LE 511-512; emit100_long.inc) */
+        insn(em, "std ,b %d", frame_at(em, rt->in_slot));
+    else if (rt->in_slot >= 0)
         insn(em, "sta ,b %d", frame_at(em, rt->in_slot));   /* BE01 537: STA ,B -172 */
     for (s = rt->body; s && !em->why; s = s->next) {
         new_item(em, IT_BREAK);

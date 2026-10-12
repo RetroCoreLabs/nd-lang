@@ -162,6 +162,15 @@ static const program programs[] = {
      * records (GETBF, PUTBF, GETBI, PUTBI) and elements of rows of bits (the BI
      * instructions) - of the module, in a routine, through a pointer, as a parameter */
     P("dcl/PKR01"), P("dcl/PKR03"), P("be/PKR06"), P("be/PKR07"), P("be/PKA02"), P("be/PKA03"),
+    /* more of the same: ranges with a negative lowest value and a sign bit (PKW03), OR
+     * and XOR with an element on the right (PKU06), an enumeration component (PKU07),
+     * the start value of a record with components of some bits (PKU09). NOT in the
+     * list, for the reason BE08 is not - the real program's output is not the manual's
+     * and ours follows the manual: dcl/PKR05 (16 bits "= an 8-bit component" in a packed
+     * record: the real program prints 1 and 515, ours 258 and 772; BUGS.md A18) and
+     * be/PKU08 (the value of a store into a component of some bits: the real program
+     * prints 13 and 300, ours 5 and 4; BUGS.md A2). */
+    P("dcl/PKW03"), P("be/PKU06"), P("be/PKU07"), P("be/PKU09"),
     { NULL, NULL, 0 }
 };
 

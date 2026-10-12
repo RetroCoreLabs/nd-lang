@@ -302,9 +302,11 @@ static const char *packed_move(emitter *em, const value *v, int size, char *src,
  *   operand, with the element as its operand.
  * Why / evidence: PLANC-500 G, PKA01 761B "pa(3) AND pa(i) =: f": W3 := 3B; BI2 :=
  *   pa(W3); W4 := i; BI2 AND pa(W4); W2 =: f.
- * Limit: measured for AND only. OR and XOR exist for the data type BI as well and are
- *   written the same way; any other operator returns 0 and the element is read into a
- *   register of its own (packed_operand). Returns 1 when it wrote the instruction.
+ * OR and XOR are written the same way: tests/oracle/be PKU06 ("f OR pa(3) =: f",
+ *   "f XOR pa(n - 2) =: f") is the real compiler's object byte for byte with ours
+ *   (tests/bytes/MATCH).
+ * Limit: any other operator returns 0 and the element is read into a register of its
+ *   own (packed_operand). Returns 1 when it wrote the instruction.
  */
 static int packed_binary(emitter *em, const value *right, int r, const char *op)
 {
@@ -418,8 +420,10 @@ static void packed_forget_elements(emitter *em)
  *
  * What the register memory is told: see the head of this file.
  * Limit: the value of such a store, when the store is itself used as a value
- *   ("5 =: v.py =: n"), is the register that was stored - the value as it was BEFORE it
- *   was cut to the bits of the component. PLANC-500 G was not measured for that.
+ *   ("5 =: v.py =: n"): for a component of some bits see the comment at that place in
+ *   the function (the register is cut to the component - a written difference from
+ *   PLANC-500 G, probe PKU08). For an element of a row of bits it is the register that
+ *   was stored (a BOOLEAN: 0 or 1 either way).
  */
 static void packed_store(emitter *em, const ir_expr *e, value *res)
 {
@@ -460,9 +464,44 @@ static void packed_store(emitter *em, const ir_expr *e, value *res)
             rm->ent[r].kind = WH_NONE;
             rm->ent[r].val = NULL;
         }
-        if (res)
+        if (res) {
+            /*
+             * THE VALUE OF A STORE INTO A COMPONENT OF SOME BITS, WHEN IT IS USED
+             * ("m =: v.py =: n")
+             *
+             * Rule: after the PUTBF the register is cut to what the component now holds
+             *   - Wn AND mask for a component that is never negative, the two shifts
+             *   W SHA Wn,32-width ; W SHA Wn,-(32-width) for one with a sign - and that
+             *   is the value of the store.
+             * Why: the value of a store into a place too small for the value is the value
+             *   as it was cut to the place (RM 6148: the conversion to the receiving
+             *   data-element, with truncation, takes place before the store; RM 6163:
+             *   the store does not change the resulting value) - the reading the owner
+             *   decided for bytes (probe BE08). PLANC-500 G does NOT cut: it stores the
+             *   whole register on.
+             * Evidence: tests/oracle/be PKU08 on PLANC-500 G - "13 =: m; m =: v.py =: n"
+             *   with py RANGE (0:7) is W1 := m; W1 PUTBF R.0B:S,34B,3B; W1 =: n (listing
+             *   62B to 103B) and prints 13 for n where the component holds 5; with 300
+             *   it prints 300 and 4. With ps RANGE (-8:7): W2 PUTBF ..; BY WCONV BY2,W3;
+             *   W3 =: n (276B to 307B). The two shifts behind a PUTBF are the real
+             *   compiler's own for "++ component" with a sign (PKU01 226B to 237B).
+             * Limit: a WRITTEN DIFFERENCE from PLANC-500 G - ours prints 5 and 4 where
+             *   the real program prints 13 and 300 (BUGS.md A2; PKU08 is in no
+             *   run-and-compare list). The register names no data-element afterwards.
+             */
+            int n = r - E_W1 + 1, width = (int)dst->lo;
+            if (dst->hi) {
+                out(em, "        w sha r%d,$%d\n", n, 32 - width);
+                out(em, "        w sha r%d,$%d\n", n, -(32 - width));
+                rm->zext[r] = 4;
+            } else {
+                out(em, "        w%d and $%ld\n", n, (long)((1ul << width) - 1ul));
+                rm->zext[r] = width <= 8 ? 1 : width <= 16 ? 2 : 4;
+            }
+            rm->ent[r].kind = WH_NONE;
+            rm->ent[r].val = NULL;
             take(em, res, r, size);
-        else if (!cut)
+        } else if (!cut)
             consume(em, &v);
         return;
     }

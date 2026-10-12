@@ -10,4 +10,11 @@
  * `len`, if not NULL, gets the length without the closing NUL. */
 char *nd500_emit(const ir_unit *unit, size_t *len);
 
+/* FOR THE UNIT TESTS ONLY: sets the limits of the back end's own tables lower, so that a
+ * small source reaches them (emit.c, limit_hit; BUGS.md C14). A number that is 0 or out of
+ * range puts that limit back to what it is. `registers` is how many of W1..W4 may be given
+ * out, `allocs` how many more times the text buffer may grow (-1: no limit). */
+void nd500_emit_test_limits(int temp_words, int indexed, int case_depth, int registers,
+                            long allocs);
+
 #endif /* PLANC_BE_ND500_EMIT_H */

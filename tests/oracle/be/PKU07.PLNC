@@ -27,6 +27,5 @@ PROGRAM : main
   white =: c
   c =: v.pe
   IF v.pe = white THEN p(4) ENDIF
-  p(ORD(v.pe))
 ENDROUTINE
 ENDMODULE

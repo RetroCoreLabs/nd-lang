@@ -657,7 +657,7 @@ static txt gen(cg *g, const ir_expr *e)
     }
     case IRX_STORE:
         if (packed_is(e->b))                    /* packed.inc: Wn PUTBF, BI SET1, W BICONV */
-            return packed_store(g, e);
+            return packed_store(g, e, 1);
         if (e->b->kind == IRX_BIT) {
             /* INSERT / REMOVE: BI SET1 / BI STZ (CP 9.2) */
             pr = place_prepare(g, e->b);
@@ -862,6 +862,13 @@ static void gen_effect(cg *g, const ir_expr *e)
         da = place_addr(g, e->b, pr);
         out(g, "    planc_st%d(%s, planc_ld%d(%s) %c 1u);\n", e->b->size, da.s, e->b->size, da.s,
             e->kind == IRX_INCR ? '+' : '-');
+        return;
+    }
+    if (e->kind == IRX_STORE && packed_is(e->b)) {
+        /* packed.inc: a store as a statement - its value is not used, so the register
+         * is not cut to the component afterwards (the ND-500 emitter writes that cut
+         * only when the value is used) */
+        packed_store(g, e, 0);
         return;
     }
     gen(g, e);

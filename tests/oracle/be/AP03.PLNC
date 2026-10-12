@@ -1,0 +1,41 @@
+MODULE ap03
+% A part of an array as a parameter: which words of the frame its descriptor
+% takes when one-word temporaries were used before it, after it, and while a
+% part result waits; a bound of one byte; the bounds 0 and 1.
+INTEGER ARRAY : stack(0:400)
+BYTES : tx(0:19) := 'abcdefghijklmnopqrst'
+INTEGER : n := 5, g
+INTEGER1 : b1 := 3
+ROUTINE VOID,INTEGER (INTEGER) : f(x)
+  x + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (BYTES) : len(s)
+  MAXINDEX(s,1) - MININDEX(s,1) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : first(m)
+  INTEGER : t
+  f(m) + f(m + 1) =: t
+  t + len(tx(1:m)) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : second(m)
+  INTEGER : t
+  len(tx(1:m)) =: t
+  f(m) + f(m + 1) + t RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : both(m)
+  f(m) + len(tx(0:m)) + f(m + 2) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+first(4) =: g
+OUTPUT(1,'I6',g)
+second(4) =: g
+OUTPUT(1,'I6',g)
+both(4) =: g
+OUTPUT(1,'I6',g)
+len(tx(b1:n)) =: g
+OUTPUT(1,'I6',g)
+len(tx(0:1)) + len(tx(1:1)) =: g
+OUTPUT(1,'I6',g)
+ENDROUTINE
+ENDMODULE

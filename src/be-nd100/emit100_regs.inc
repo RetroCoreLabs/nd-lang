@@ -543,6 +543,8 @@ static int new_entry(emitter *em, int kind, int content_index, int lab, long at,
     return (int)em->nentries++;
 }
 
+static int pk_is_skip(const char *op);                  /* emit100_packed.inc */
+
 /* P5: is line i the first of two that may not be parted? */
 static int pool_group(const emitter *em, size_t i)
 {
@@ -555,6 +557,8 @@ static int pool_group(const emitter *em, size_t i)
     next = &em->items[j];
     if (it->kind == IT_INSN && starts(it->op, "skp") && next->kind == IT_JUMP)
         return 1;
+    if (it->kind == IT_INSN && pk_is_skip(it->op) && next->kind == IT_JUMP)
+        return 1;               /* BSKP, the skip on one bit: emit100_packed.inc */
     /* a call and the call of the error exit behind it. The call of 5ERET itself with
      * another call behind it is no such pair: "JPL I (5UTI4 ; JPL I (5ERET ; JPL I (5QUIT"
      * at t = 121, 122, 123 has no list in front of any of the three (RL06 1023-1025;
@@ -694,9 +698,22 @@ static void pool_first(emitter *em, long start)
             continue;
         }
         /* P5 */
+        /* RULE: in front of the first skip (or jump on A) of a relation between 32-bit
+         * values the limit is 114: ten words less than 124, whatever the relation and
+         * however many words its skips and jumps are (three to five).
+         * WHY: probes with that first word 112 to 118 words past the call of 5INIT, the
+         * oldest thing on the list: at 113 no list is written, at 114 the list stands in
+         * front of it - "a4 < b4" (tests/oracle100 QA118, QA119), "a4 = b4" (QB118,
+         * QB119), "a4 >< b4" (QC118, QC119), "a4 >= b4" (QG118, QG119), "a4 < 0" (QD118,
+         * QD119), "a4 = 0" (QE118, QE119), "a4 >< 0" (QF118, QF119); the loads in front
+         * of the skips are measured like any instruction (QA122: LDD I at 116 has no
+         * list in front of it, the skip at 117 has).
+         * LIMIT: item.ahead is set by long_cond_jump (emit100_long.inc) and by nothing
+         * else. Why ten is not known: it fits a compiler that asks for room for its
+         * longest relation before it writes one. */
         if (p.first < em->nentries &&
             p.lc - em->entries[p.first].created >=
-                POOL_LIMIT - (pool_group(em, i) ? POOL_GROUP : 0)) {
+                POOL_LIMIT - (it->ahead ? it->ahead : pool_group(em, i) ? POOL_GROUP : 0)) {
             pool_write(em, &p, (int)(nwait ? wait[0] : i));
         }
         for (k = 0; k < nwait; k++)                 /* P6 */
@@ -704,7 +721,18 @@ static void pool_first(emitter *em, long start)
         nwait = 0;
         it->addr1 = p.lc;
         it->placed = 1;
-        if (it->kind == IT_REF) {
+        if (it->kind == IT_REF && it->share) {
+            /* RULE: the second instruction that uses ONE constant pair takes the word
+             * the first one put on the list; no word is made for it.
+             * WHY: "a4 + 70000" is LDD I a4 ; LDT * 62 ; RADD ST DD ; RADD ADC DA ; ADD *
+             * 56, and the two instructions reach the two words of one pair, 1B 010560B
+             * (tests/oracle100 LA, listing 634-640 and 716-717; emit100_long.inc,
+             * long_const_add).
+             * LIMIT: the line it shares with stands in front of it and is the one that
+             * made the word; nothing else sets `share`. */
+            it->entry = em->items[it->share - 1].entry;
+            it->forward = 1;
+        } else if (it->kind == IT_REF) {
             int      kind = ref_kind(em, it);
             content *co = &em->contents[it->n];
             int      pend = -1;
@@ -722,6 +750,16 @@ static void pool_first(emitter *em, long start)
                 it->entry = pend;
                 it->forward = 1;
             }
+        } else if (it->kind == IT_JUMP && it->near) {
+            /* RULE: the jump inside a relation between 32-bit values (to the instruction
+             * behind the relation's last jump) puts NO word on the list.
+             * WHY: with a word kept for it as for any jump forward (P4), that word was
+             * the oldest thing on the list behind the first relation after a list, and
+             * the next list came too early (tests/oracle100 LG: with a word kept for
+             * every such jump its third list stood two words in front of where the real
+             * one stands, listing 1535; without, all its lists are the real ones).
+             * LIMIT: only the jumps long_cond_jump marks; their target is three words
+             * on, or one list further. */
         } else if (it->kind == IT_JUMP) {
             if (!p.defined[it->n])
                 it->entry = new_entry(em, K_JUMP, -1, it->n, p.lc, (int)i);     /* P4 */
@@ -778,7 +816,9 @@ static void pool_shorten(emitter *em)
     size_t i;
     for (i = 1; i < em->nitems; i++) {
         item *it = &em->items[i];
-        if (it->kind == IT_JUMP && it->jax[0] && !it->is_long &&
+        /* not a jump on A that was written as one from the start (item.on_a: a 32-bit
+         * value compared with 0, emit100_long.inc) - the line in front of it is not its */
+        if (it->kind == IT_JUMP && it->jax[0] && !it->is_long && !it->on_a &&
             em->items[i - 1].kind == IT_INSN && starts(em->items[i - 1].op, "skp"))
             em->items[i - 1].gone = 1;
     }
@@ -851,6 +891,8 @@ static void pool_check(emitter *em)
                 return;
             }
             d = em->entries[it->entry].addr - it->addr;
+            if (it->kind == IT_REF)
+                d += it->half;          /* the second word of a pair (emit100_long.inc) */
         } else if (it->kind == IT_JUMP)
             d = em->label_addr[it->n] - it->addr;
         if (d < -128 || d > REACH)

@@ -82,6 +82,7 @@
 #include "emit.h"
 #include "jumps.h"
 
+#include <setjmp.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -130,15 +131,66 @@ typedef struct {
                                        (pool_const) */
 } emitter;
 
+/*
+ * A LIMIT OF THE BACK END ITSELF ENDS THE COMPILE, NOT THE PROCESS
+ *
+ * Rule: when a table of this back end is full - temporaries of one routine, registers,
+ *   indexed operands of one statement, CASE statements inside each other - or the memory
+ *   is used up, the compile of the file ends there: one message that names the limit and
+ *   the source line, no text is given back, and the driver ends with a non-zero status.
+ * Why: these five places printed a message and called abort(), which ends the PROCESS
+ *   with a signal (exit 134). A compiler that is linked into another program (the unit
+ *   tests, the language server) must never do that (BUGS.md C14).
+ * How: nd500_emit sets the way back (setjmp) before it starts; limit_hit goes there.
+ *   Nothing else is done on the way: the buffers of the emitter are given back by
+ *   nd500_emit.
+ * Evidence: tests/unit/test_be_nd500.c, "limits" - one case per limit.
+ * Limit: no probe and no corpus program reaches any of them. The numbers can be set
+ *   lower for the tests (nd500_emit_test_limits); nothing else may call that.
+ */
+static jmp_buf  limit_way_back;
+static int      limit_armed;
+static uint32_t limit_line;             /* the source line of the statement being written */
+static int      limit_temp_words = TEMP_SLOTS;
+static int      limit_indexed = 64;
+static int      limit_case_depth = 64;
+static int      limit_registers = 4;
+static long     limit_allocs = -1;      /* tests: this many more buffer growths work */
+
+static void limit_hit(const char *what)
+{
+    if (limit_line)
+        fprintf(stderr, "nd500 back end: %s (source line %lu)\n", what,
+                (unsigned long)limit_line);
+    else
+        fprintf(stderr, "nd500 back end: %s\n", what);
+    if (limit_armed)
+        longjmp(limit_way_back, 1);
+    exit(1);                            /* never reached from nd500_emit */
+}
+
+void nd500_emit_test_limits(int temp_words, int indexed, int case_depth, int registers,
+                            long allocs)
+{
+    limit_temp_words = temp_words > 0 && temp_words <= TEMP_SLOTS ? temp_words : TEMP_SLOTS;
+    limit_indexed = indexed > 0 && indexed <= 64 ? indexed : 64;
+    limit_case_depth = case_depth > 0 && case_depth <= 64 ? case_depth : 64;
+    limit_registers = registers >= 0 && registers <= 4 ? registers : 4;
+    limit_allocs = allocs;
+}
+
 static void grow(char **buf, size_t *len, size_t *cap, const char *s, size_t n)
 {
     if (*len + n + 1 > *cap) {
+        char *more = NULL;
+        if (limit_allocs != 0)
+            more = realloc(*buf, (*len + n + 1) * 2);
+        if (limit_allocs > 0)
+            limit_allocs--;
+        if (!more)
+            limit_hit("out of memory");         /* *buf is still the caller's to free */
+        *buf = more;
         *cap = (*len + n + 1) * 2;
-        *buf = realloc(*buf, *cap);
-        if (!*buf) {
-            fputs("nd500 back end: out of memory\n", stderr);
-            abort();
-        }
     }
     memcpy(*buf + *len, s, n);
     *len += n;
@@ -422,10 +474,8 @@ static int push_temp(emitter *em)
     for (i = em->temp_floor; i < TEMP_SLOTS; i++)
         if (em->slot[i])
             top = i + 1;
-    if (top >= TEMP_SLOTS) {
-        fputs("nd500 back end: too many temporaries in one statement\n", stderr);
-        abort();
-    }
+    if (top >= limit_temp_words)
+        limit_hit("more words of temporaries in one routine than the back end has room for");
     em->slot[top] = 1;
     if (top + 1 > em->max_temps)
         em->max_temps = top + 1;
@@ -436,7 +486,7 @@ static void pop_temp(emitter *em)
 {
     int i;
     for (i = TEMP_SLOTS - 1; i >= em->temp_floor; i--)
-        if (em->slot[i]) {
+        if (em->slot[i] == 1) {         /* (2: a descriptor temporary, regs.inc desc_take) */
             em->slot[i] = 0;
             return;
         }
@@ -1736,6 +1786,7 @@ static void gen_statement_old(emitter *em, const ir_stmt *s)
  */
 static void gen_statement(emitter *em, const ir_stmt *s)
 {
+    limit_line = s->line;               /* for the message of limit_hit */
     statement_begin(em);
     if (val_statement(em, s))
         return;
@@ -1815,10 +1866,8 @@ static void emit_data(emitter *em, uint32_t after)
     char *keep_text = em->text;
     size_t keep_len = em->len, keep_cap = em->cap;
 
-    if (!order) {
-        fputs("nd500 back end: out of memory\n", stderr);
-        abort();
-    }
+    if (!order)
+        limit_hit("out of memory");
     for (i = 0; i < u->nvars; i++) {    /* by place; equal places keep their list order */
         const ir_var *v = &u->vars[i];
         if (v->external || v->nameless || v->after != after)
@@ -1890,10 +1939,8 @@ static void emit_unit(emitter *em, const ir_unit *unit)
     em->text_done = calloc(unit->nstrings + 1, 1);
     free(em->const_done);
     em->const_done = calloc(unit->nvars + 1, 1);
-    if (!em->text_done || !em->const_done) {
-        fputs("nd500 back end: out of memory\n", stderr);
-        abort();
-    }
+    if (!em->text_done || !em->const_done)
+        limit_hit("out of memory");
     if (em->module) {
         snprintf(em->dp, sizeof em->dp, "d%d_", em->module + 1);
         snprintf(em->pp, sizeof em->pp, "p%d_", em->module + 1);
@@ -2052,10 +2099,35 @@ static void emit_unit(emitter *em, const ir_unit *unit)
 
 char *nd500_emit(const ir_unit *unit, size_t *len)
 {
-    emitter ems, *em = &ems;
+    static emitter ems;                 /* static: it must keep its value over the longjmp */
+    emitter *em = &ems;
 
     memset(em, 0, sizeof *em);
     sym_em = em;
+    limit_line = 0;
+    limit_armed = 1;
+    if (setjmp(limit_way_back)) {
+        /* a limit of the back end was hit (limit_hit): the message is printed; give
+         * the buffers back and end the compile of this file */
+        limit_armed = 0;
+        free(em->text);
+        free(em->late);
+        free(em->pend_text);
+        free(em->pend_desc);
+        free(em->text_done);
+        free(em->const_done);
+        if (em->rm) {
+            free(em->rm->lab);
+            free(em->rm->ptr);
+            while (em->rm->ncases > 0)
+                free(em->rm->cases[--em->rm->ncases].text);
+            free(em->rm);
+        }
+        memset(em, 0, sizeof *em);
+        if (len)
+            *len = 0;
+        return NULL;
+    }
     for (; unit; unit = unit->next)
         emit_unit(em, unit);
     /*

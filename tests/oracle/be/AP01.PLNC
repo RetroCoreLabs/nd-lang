@@ -1,0 +1,47 @@
+MODULE ap01
+% A part of an array as a parameter: where its descriptor is built, in which
+% order, with which instruction for each kind of bound, and in which registers.
+INTEGER ARRAY : stack(0:400)
+BYTES : tx(0:19) := 'abcdefghijklmnopqrst'
+BYTES : ty(0:9) := '0123456789'
+INTEGER ARRAY : ia(1:8) := (10,20,30,40,50,60,70,80)
+INTEGER : n := 5, i := 2, j := 6, at, g
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER, INTEGER, BYTES) : put(a, w, s)
+  a + w + MAXINDEX(s,1) - MININDEX(s,1) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (BYTES, BYTES) : two(s, t)
+  MAXINDEX(s,1) + MAXINDEX(t,1) * 100 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER, INTEGER ARRAY) : isum(a, v)
+  INTEGER : k, tt
+  a =: tt
+  FOR k IN v DO
+    tt + v(k) =: tt
+  ENDFOR
+  tt RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (BYTES, INTEGER) : inner(s, m)
+  INTEGER : lo
+  1 =: lo
+  put(m, lo, s(lo:m)) + put(1, 2, s(1:1)) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+p(put(1, 2, tx(0:n - 1)))
+p(put(n, 3, tx(2:5)))
+p(put(n + 1, i, tx(i:j)))
+p(two(tx(0:n - 1), ty(0:i - 1)))
+p(two(tx(1:n), ty(0:1)))
+0 =: at
+at + put(at, 12, tx(0:n - 1)) =: at
+p(at)
+p(isum(n, ia(i:i + 2)))
+p(isum(1, ia(2:4)))
+p(inner(tx, 4))
+put(i + j, n - 1, tx(n:n + 3)) =: g
+p(g)
+ENDROUTINE
+ENDMODULE

@@ -364,8 +364,15 @@ typedef enum {
                        Measured on PLANC-500 G, probe tests/oracle/be PKR06:
                            Wn GETBF word,value,lo        Wn PUTBF word,value,lo
                            lo = 1:  Wn GETBI word,value  Wn PUTBI word,value
-                           hi = 1:  W SHA Wn,32-lo ; W SHA Wn,-(32-lo) after the read */
-    IRX_BITELEM     /* one element of a BOOLEAN ARRAY PACKED (BITS): a = IRX_VAR or
+                           hi = 1:  W SHA Wn,32-lo ; W SHA Wn,-(32-lo) after the read
+                       FOR THE ND-100 LAYOUT (16-bit pack word) the same fields mean:
+                       a = the place of the pack word, a 2-byte place (ONE word);
+                       `value` = the lowest bit counted from the bottom of that word
+                       (0 to 15, bit 15 is the top bit of the word's first byte); `lo`
+                       = the width, 1 to 15; `hi` as above; `size` 2. Measured on
+                       PLANC-100 F, probes tests/oracle100 PKM1 to PKM5, PKN5, PKN6;
+                       the instructions are in src/be-nd100/emit100_packed.inc. */
+    IRX_BITELEM    /* one element of a BOOLEAN ARRAY PACKED (BITS): a = IRX_VAR or
                        IRX_LOCAL of size 1 - the BYTE the element with index 0 would
                        lie in - or IRX_DESC, the descriptor of such an array that is a
                        parameter (its first word is that address); b = the index, a
@@ -380,7 +387,15 @@ typedef enum {
                            BI SET1 a(Wn) / BI STZ a(Wn)      a constant stored
                            W BICONV value,a(Wn)              any other value stored
                            BI TEST a(Wn)                     as a condition
-                           BI WCONV a(Wn),place ; BIn := a(Wn)   read as a value */
+                           BI WCONV a(Wn),place ; BIn := a(Wn)   read as a value
+                       FOR THE ND-100 LAYOUT: a = IRX_VAR whose `value` is the bytes
+                       from the start of the data-element to the WORD the element with
+                       index 0 would lie in (an even number), or IRX_DESC as above; b =
+                       the index, a 4-byte value as for every array (the back end takes
+                       the widening off); element i is bit (i MOD 16), counted from the
+                       TOP, of the word (i / 16) from that address; a BOOLEAN of 2
+                       bytes. Measured on PLANC-100 F, probes tests/oracle100 PKM6 to
+                       PKM9; src/be-nd100/emit100_packed.inc. */
 } ir_expr_kind;
 
 typedef enum { IRC_EQ, IRC_NE, IRC_GT, IRC_LT, IRC_GE, IRC_LE } ir_cmp;

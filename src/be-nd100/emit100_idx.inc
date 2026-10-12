@@ -58,6 +58,8 @@ static int idx_may_change(const emitter *em, const item *it, const ir_var *v)
     }
     if (it->kind != IT_INSN)
         return 0;
+    if (pk_may_change(em, it->op, v, 1) >= 0)   /* STT, a bit stored: emit100_packed.inc */
+        return pk_may_change(em, it->op, v, 1);
     if (starts(it->op, "sta i ,b ") || starts(it->op, "stz i ,b ") ||
         starts(it->op, "std i ,b ") || starts(it->op, "stf i ,b "))
         return 1;               /* through an address in the stack element */

@@ -1,0 +1,30 @@
+MODULE rm11
+% Register memory: which register is given out behind a compare of two part
+% results. The left one of "x COMP y" loses its register and the stamp; what
+% happens to the stamp of the right one is the question (GENRLOP 08018CF6).
+INTEGER ARRAY : stack(0:300)
+INTEGER : a := 9, b := 2, c := 7, d, i := 1
+INTEGER ARRAY : src(0:3) := (5, 6, 7, 8)
+INTEGER ARRAY : dst(0:3)
+INTEGER ARRAY : ia(0:3) := (1, 2, 3, 4)
+PROGRAM : main
+   INISTACK stack
+   0 =: d
+   IF a - b < c + 1 THEN
+      src(0) =: dst(i)
+   ENDIF
+   IF a - b < c THEN
+      src(1) =: dst(2)
+   ENDIF
+   IF a < c + b THEN
+      src(2) =: dst(3)
+   ENDIF
+   IF ia(i) + 1 < ia(2) + c THEN
+      a + c =: d
+   ENDIF
+   OUTPUT(1, 'I8', dst(1))
+   OUTPUT(1, 'I8', dst(2))
+   OUTPUT(1, 'I8', dst(3))
+   OUTPUT(1, 'I8', d)
+ENDROUTINE
+ENDMODULE

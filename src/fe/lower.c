@@ -1986,8 +1986,13 @@ static ir_expr *index_bound(lowerer *lw, const fe_node *call, int want_max)
          * (tests/oracle100 DA3, listing 474 and 503: LDA ,B -171, LDA ,B -170) */
         uint32_t w = fe_layout(lw->res->opt.data_layout)->frame_desc / 3u;
         ir_expr *word = new_local(lw, f->offset + (want_max ? 2u * w : w), (int)w);
-        if (lw->res->opt.data_layout != 100)
-            word->shape = 2;            /* ir.h, ir_expr.shape: read by MININDEX / MAXINDEX */
+        /* The mark is set for the ND-100 too since 2026-10-13: once() below reads it, and
+         * PLANC-100 F keeps the limit MAXINDEX(arr,1) of a FOR in a word of its own like
+         * PLANC-500 G does - "FOR k IN MININDEX(arr,1):MAXINDEX(arr,1)" is LDA ,B -171 ;
+         * STA ,B k ; LDA ,B -170 ; STA ,B -162 ; COPY SA DT ; LDA ,B k ; SKP DT GRE SA, and
+         * the end of the loop LDT ,B -162 (tests/oracle100 LK, listing 600-606, 625). The
+         * ND-100 back end reads the mark nowhere else. */
+        word->shape = 2;                /* ir.h, ir_expr.shape: read by MININDEX / MAXINDEX */
         return word;
     }
     if (f)
@@ -4690,13 +4695,16 @@ static void lower_data(lowerer *lw, const fe_node *module)
                     else
                         known = const_int(k, &val);
                     /* f->bit_width: a component of some bits of a packed record has no
-                     * bytes of its own to put a start value into (src/fe/packed.inc) */
+                     * bytes of its own: its bits are set in the bytes of its pack word
+                     * (src/fe/packed.inc, packed_field_init) */
                     if (!f || !f->placed || f->count != 1 || !scalar_of(lw, f->type, &sc) ||
-                        !known || f->bit_width) {
+                        !known ||
+                        (f->bit_width && !packed_field_init(lw, image, v->size, f, val))) {
                         refuse(lw, init, "this kind of start value");
                         break;
                     }
-                    put_be(image + f->offset, f->size, (uint32_t)val);
+                    if (!f->bit_width)
+                        put_be(image + f->offset, f->size, (uint32_t)val);
                 }
             } else if (y->type && y->type->kind == TY_SET && y->count == 1) {
                 /* a set: the bits of the members listed (CP 1.2: mon and wed of four
@@ -4707,7 +4715,8 @@ static void lower_data(lowerer *lw, const fe_node *module)
                     bytes != v->size || !set_image(init, bytes * 8, image))
                     refuse(lw, init, "this kind of start value");
             } else if (packed_is_bit_array(y->type)) {       /* src/fe/packed.inc */
-                if (!packed_bits_init(init, image, v->size, v->count, v->lower))
+                if (!packed_bits_init(init, image, v->size, v->count, v->lower,
+                                      fe_layout(lw->res->opt.data_layout)->unit))
                     refuse(lw, init, "this kind of start value");
             } else {
                 /* numbers and text only go into data-elements of the integer types,

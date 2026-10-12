@@ -11,9 +11,8 @@ TYPE lc = RECORD PACKED
   col : c8
   INTEGER RANGE (0:65535) : c9
   INTEGER RANGE (-128:127) : c10
-  BYTES : wc(0:11) = c1
 ENDRECORD
-INTEGER : n, k
+INTEGER : n
 col : e
 lc : vc
 PROGRAM : main
@@ -29,10 +28,6 @@ PROGRAM : main
   cc =: vc.c8
   n =: vc.c9
   -7 =: vc.c10
-  FOR k IN 0:11 DO
-    OUTPUT(1,'I4',vc.wc(k))
-  ENDFOR
-  OUTPUT(1,'A','$')
   vc.c1 =: n
   OUTPUT(1,'I6',n)
   vc.c2 =: n

@@ -124,14 +124,15 @@ Conditions: `ROUTINEERROR` (software), `ASSERTFALSE` (software, default handler 
   found on the disk images. Each with expected diagnostics from the real compiler.
 
 ### 2. Front end library
-- Packing by bits (`BUGS.md` A2): the layout is built for both machines and the eight
-  corpus programs compile again. Still to build, all measured on PLANC-500 G
-  (`docs/measurements/packed-2026-10-13.md`): a place that is some bits of a word in the
-  intermediate form; `GETBF` / `PUTBF` / `GETBI` / `PUTBI` in the ND-500 emitter and the same
-  steps in the host emitter; the BI forms for an element of a `BOOLEAN ARRAY PACKED`. Then
-  the probes `PKR01` to `PKR06` and `PKA01` go into the run lists. For the ND-100 the code
-  must be measured first (`tests/oracle100/PKL1` has only the layout). Owner's call:
-  `BUGS.md` A18.
+- Packing by bits (`BUGS.md` A2): the layout is built for both machines, the code for the
+  ND-500 and the native program. Still to build on the ND-500, each measured on PLANC-500 G
+  (`docs/measurements/packed-2026-10-13.md` section 11): `++`, `--`, `:=:` on a component of
+  some bits, a component as a WRITE parameter and as a FOR variable (probes `PKU01`, `PKU02`,
+  `PKU04`, `PKU05`), a row of bits inside a record and with two dimensions (`PKU10`,
+  `PKU11`); a module data-element declared `= other` needs bounds in the lowering before
+  `PKA01` can run. Not measured: a component in `MONITOR_CALL`. The ND-100: `BUGS.md` A2
+  says what is measured and built there. Owner's call: `BUGS.md` A19 (ranges the real
+  compiler gives too few bits).
 - Arithmetic between constants at compile time (`BUGS.md` A17, A16): both real compilers do
   it, in 32 bits; `docs/measurements/constants-2026-10-12.md`.
 - Decision for Ronny (queued): after four chained `ILLEGAL CHARACTER` errors PLANC-500 G goes

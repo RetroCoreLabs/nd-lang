@@ -105,6 +105,10 @@ static const program programs[] = {
     /* packing by bits (src/be-c/packed.inc): components of some bits of a RECORD PACKED
      * and elements of a BOOLEAN ARRAY PACKED - the six the ND-500 test runs */
     P("dcl/PKR01"), P("dcl/PKR03"), P("be/PKR06"), P("be/PKR07"), P("be/PKA02"), P("be/PKA03"),
+    /* ... and the four that came after them. dcl/PKR05 and be/PKU08 are NOT in the
+     * list, for the reason BE08 is not: the real program's output is not the manual's
+     * (BUGS.md A18 and A2; the note at the same place in src/ndlink/tests/e2e_nd500.c) */
+    P("dcl/PKW03"), P("be/PKU06"), P("be/PKU07"), P("be/PKU09"),
     /* the host path's own probes: arithmetic at its edges, OUTPUT formats */
     H("HST01"), H("HST02"), H("HST03"), H("HST04"), H("HSF01"), H("HSF02"),
     H("HST05"),

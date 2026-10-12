@@ -3,7 +3,6 @@ INTEGER ARRAY : stack(0:300)
 INTEGER : i, n
 BOOLEAN : f
 BOOLEAN ARRAY PACKED : pa(0:31)
-BYTES : xa(0:3) = pa
 PROGRAM : main
   INISTACK stack
   TRUE =: pa(3)
@@ -17,9 +16,8 @@ PROGRAM : main
   f =: pa(i)
   i > 4 =: pa(i + 2)
   TRUE =: pa(i * 2)
-  OUTPUT(1,'I4',xa(0))
-  OUTPUT(1,'I4',xa(1))
-  OUTPUT(1,'I4',xa(2))
-  OUTPUT(1,'I4',xa(3))
+  FOR n IN 0:31 DO
+    IF pa(n) THEN OUTPUT(1,'I3',n) ENDIF
+  ENDFOR
 ENDROUTINE
 ENDMODULE

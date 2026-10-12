@@ -7,7 +7,6 @@ TYPE la = RECORD PACKED
   BOOLEAN : a4
   INTEGER RANGE (0:15) : a5
   INTEGER RANGE (0:7) : a6
-  BYTES : wa(0:1) = a1
 ENDRECORD
 INTEGER : n
 la : va, vb
@@ -44,7 +43,9 @@ PROGRAM : main
   geta(va) =: n
   OUTPUT(1,'I4',n)
   seta(vb, 6)
-  OUTPUT(1,'I4',vb.wa(0))
+  vb.a2 =: n
+  OUTPUT(1,'I4',n)
+  IF vb.a4 THEN OUTPUT(1,'I4',8) ENDIF
   lrec(3) =: n
   OUTPUT(1,'I4',n)
 ENDROUTINE

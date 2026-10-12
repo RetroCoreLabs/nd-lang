@@ -461,11 +461,17 @@ static void t_arrays(void)                  /* code-patterns 7.1, 3.4 */
      * an index that is an operation; PT02 line 14: W MOVE 5B,B.24B(W1)) */
     expect_pattern("        w1 + $1\n"
                    "        w move $7,d_IA-4(r1)\n");
-    /* an array as a parameter: its descriptor, 12 bytes (address for index 0, low, high) */
+    /* an array as a parameter: its descriptor, 12 bytes (address for index 0, low, high).
+     * A whole array of the module whose lowest index is not 0 has it built in the
+     * parameter block by code, and no descriptor lies in the data area (probes
+     * tests/oracle/be AP02 line 33: W2 := address; R := B.10B; W2 =: R.24B; W SET1 R.30B;
+     * W MOVE 12B,R.34B; BE12 line 53. With the lowest index 0 it is a BY BMOVE of a
+     * descriptor in the data area, AP02 line 29. Until round five ours always moved one) */
     expect_pattern("        r := b.8\n"
-                   "        by bmove vd_0,r.20,$12\n"
+                   "        w2 =: r.20\n"
+                   "        w set1 r.24\n"
+                   "        w move $5,r.28\n"
                    "        call p_FIRST,$0\n");
-    expect_pattern("vd_0:   .long d_IA-4, 1, 5\n");
     /* inside, the element is reached through the first word of the descriptor */
     expect_pattern("p_FIRST:\n"
                    "        ents $36:w\n"
@@ -1012,11 +1018,14 @@ static void t_sub_arrays_convert_and_standard(void)
         "        w1 + $1\n"
         "        w1 =: ind(b.24)\n"
         "        ret\n",
-        /* ia(i:4): the descriptor of the whole array with the bounds written */
-        "        w1 := $4\n"
-        "        w1 =: b.28\n"
-        "        w1 := d_I\n"
-        "        w1 =: b.24\n"
+        /* ia(i:4): the descriptor of the whole array with the bounds written, built in
+         * three words of the frame - the highest index first, W MOVE for a constant and
+         * for a data-element, the address through the register GIREG gives (probes
+         * tests/oracle/be AP01 lines 34 and 35: W MOVE 5B,B.34B; W MOVE 2B,B.30B;
+         * W2 := address; W2 =: B.24B; R := B.10B; BY BMOVE B.24B,R.24B,14B. Until round
+         * five every word went through W1) */
+        "        w move $4,b.28\n"
+        "        w move d_I,b.24\n"
         "        w1 := $d_IA-4\n"
         "        w1 =: b.20\n"
         "        r := b.8\n"
@@ -1029,12 +1038,16 @@ static void t_sub_arrays_convert_and_standard(void)
         "        w move $32,d_W\n",
         /* a STANDARD routine: addresses in the CALL, no IF K RET. A constant goes into its
          * word with one instruction (probe GEN34 line 16: W MOVE 5B,B.24B:S) */
-        "        w move $5,b.20\n"
-        "        call p_ST,$2,b.20,d_W\n"
+        /* (the word is b.32: the three words b.20 to b.28 are the descriptor temporary
+         * of "sum(ia(i:4))" above, and a one-word temporary never takes those - probe
+         * tests/oracle/be AP03, routine "second": the descriptor in B.40B to B.50B, the
+         * part result of the next statement in B.54B) */
+        "        w move $5,b.32\n"
+        "        call p_ST,$2,b.32,d_W\n"
         "        w2 := $2\n"
         "        w1 laddr d_IA-4(r2)\n"
-        "        w1 =: b.20\n"
-        "        call p_ST,$2,ind(b.20),d_W\n"
+        "        w1 =: b.32\n"
+        "        call p_ST,$2,ind(b.32),d_W\n"
         "        w comp2 d_I,$3\n"
         "        if >< go L1:b\n"
         /* RETURN in the main program ends the program; no GO follows at the end of an IF

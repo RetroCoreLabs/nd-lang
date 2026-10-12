@@ -4020,12 +4020,16 @@ instructions or in-line code.
 
 Measured 2026-10-12 and 13. The full tables, each row with its probe and the address of the
 instruction in the real listing, are `docs/measurements/packed-2026-10-13.md`; this section is
-the summary a back end needs. Probes: `tests/oracle/be/PKR06`, `PKA01`,
-`tests/oracle/dcl/PKR01` to `PKR05`.
+the summary a back end needs. Probes: `tests/oracle/be/PKR06`, `PKR07`, `PKA01` to `PKA03`,
+`PKU01` to `PKU11`, `tests/oracle/dcl/PKR01` to `PKR05`, `PKW01` to `PKW03`.
 
-**State:** the layout is built (`src/fe/layout.inc`). Of the code only two things are built:
-a component the real compiler reaches as plain bytes, and a whole row of bits as an argument.
-Everything in 15.2 and 15.3 is refused by name (`src/fe/packed.inc`, `BUGS.md` A2).
+**State (2026-10-13):** the layout is built (`src/fe/layout.inc`), and so is the code of 15.2
+and 15.3: `src/be-nd500/packed.inc` (hooked into the register memory, `regs.inc`), with the
+same steps for the native program in `src/be-c/packed.inc`. Seven probes are the real
+object byte for byte (`PKR01`, `PKR03`, `PKR07`, `PKA03`, `PKW03`, `PKU06`, `PKU09`), three
+more run with the real output (`PKR06`, `PKA02`, `PKU07`). What is still refused by name, and
+the two places where ours follows the manual and not PLANC-500 G, are 15.4; the list with
+its reasons is `BUGS.md` A2.
 
 ### 15.1 Layout
 
@@ -4057,7 +4061,14 @@ NOT v.pz =: f        W2 GETBI R.0B:S,37B;  BI2 INV;  W2 =: f
 
 The value is loaded into a register in the size of the component's type (BY, H, W) and the
 bit instruction names the W register of the same number. `nd500-as` knows `getbi`, `putbi`,
-`getbf`, `putbf` (its `instrtab.h`); the operand text it wants was not tried.
+`getbf`, `putbf` (its `instrtab.h`); the text our emitter writes is
+`w1 putbf r.0,$28,$3` - the bit number and the width as constants.
+
+A range with a negative lowest value gets the digits of the size of that value, or one bit
+more than the digits of its highest value when that has more digits ((-1:3) 3 bits,
+(-100:128) 9): `pack_width` in `src/fe/layout.inc`, probe `PKW03`. An enumeration component is
+handled like a range from 0 (`W1 := 2B; W1 PUTBF R.0B:S,12B,3B`, probe `PKU07`). A start value
+of a record sets the bits in the data area (probe `PKU09`).
 
 ### 15.3 An element of a row of bits
 
@@ -4076,4 +4087,30 @@ NOT pa(i)            BI2 := pa(W3);  BI2 INV
 a(k), a parameter    W1 := k;  BI TEST IND(B.24B)(W1)
 la(m), a local       W1 := m;  BI STZ B.24B(W1)
 parm(pb), pb(1:16)   W2 := address of pb;  W2 =: R.24B:S;  W SET1 R.30B:S;  W MOVE 20B,R.34B:S
+f OR pa(3)           the left side in a register;  BIn OR pa(Wm)   (XOR the same; probe PKU06)
 ```
+
+### 15.4 Measured and not built, and where ours is not the real compiler's
+
+The real code of each line is section 11 of `docs/measurements/packed-2026-10-13.md`.
+
+```
+++ v.py              W2 GETBF R.0B:S,34B,3B;  W2 + 1B;  W2 PUTBF R.0B:S,34B,3B        refused
+++ v.ps              ... W3 PUTBF ..;  W SHA W3,34B;  W SHA W3,-34B  (after the store)  refused
+n :=: v.py           W2 := n;  W3 GETBF ..;  W2 PUTBF ..                              refused
+wr(v.py), WRITE      after the call: BY2 := R.24B:S;  R := v;  W2 PUTBF ..            refused
+FOR v.py IN 1:4      GETBF; + 1B; PUTBF; GETBF; H3 COMP 4B; IF <= GO back             refused
+ADDR(v.py)           BY2 LADDR R.1B - not the component's byte; no message            refused
+v.i2(3), a row       W1 LADDR R.1B;  W1 =: B.24B:S;  W2 := 3B;
+  inside a record    BI SET1 IND(B.24B)(W2)                                           refused
+pm(n,k), two         W4 := n;  W4 * 12B;  W4 + k;  BI SET1 pm(W4)                     refused
+  dimensions
+m =: v.py =: n       W1 := m;  W1 PUTBF ..;  W1 =: n      (n gets 13, the component 5)
+                     ours: W1 := m;  W1 PUTBF ..;  W1 AND 7B;  W1 =: n   (n gets 5)   differs
+w1 = b1, 16 bits     H2 := R.37777777777B        (one byte in front: prints 1 for 258)
+  over 8 bits        ours: H := R.0B                                                  differs
+```
+
+The two lines marked "differs" are written differences: PLANC-500 G's result is not what the
+manual gives (RM 6148 and 6163; RM 4541) and ours follows the manual (`BUGS.md` A2, A18;
+probes `PKU08` and `PKR05` on `tests/bytes/OPEN`, in no run-and-compare list).

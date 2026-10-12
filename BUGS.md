@@ -168,72 +168,110 @@ for a mistake inside such a line are not given: `OPERATION   NOT RECOGNIZED` (PL
 probe `tests/oracle/pre/ASM4`) and `ILL. REFERENCE(S)` (PLANC-100 F, probe
 `tests/oracle100-fe/CH17`). Both probes are kept out of their MANIFEST for that reason.
 
-### A2 - Packing by bits: built for the ND-500, open for the host, the ND-100 and some uses
+### A2 - Packing by bits: built for the ND-500 and the native program; some uses and the ND-100 open
 
-**Rewritten 2026-10-13 (second time).** The layout was built in the round before; the code
-that reaches a bit is now built for the ND-500. Measurements with every probe line:
-`docs/measurements/packed-2026-10-13.md` (sections 6, 7, 9, 10).
+**Rewritten 2026-10-13 (third time).** The layout is built for both machines; the code that
+reaches a bit is built for the ND-500 and, since this round, for the native program (the
+host back end). Measurements with every probe line: `docs/measurements/packed-2026-10-13.md`
+(sections 6, 7, 9, 10, 11).
 
 **Built, ND-500** (`src/be-nd500/packed.inc`, the places `IRX_BITFIELD` and `IRX_BITELEM` of
 `src/ir/ir.h`, `src/fe/packed.inc`):
 - a component of some bits read as a value and as the target of a plain store, of a record of
   the module, in a routine, behind a pointer and in a record parameter: `Wn GETBF / PUTBF
   word,bit,width`, one bit `GETBI / PUTBI`, the two `W SHA` behind the read of a type that can
-  be negative, `BYn := byte; BYn AND mask` for a BOOLEAN component as a condition;
+  be negative, `BYn := byte; BYn AND mask` for a BOOLEAN component as a condition; an
+  enumeration component the same way (probe `PKU07`);
 - an element of a `BOOLEAN ARRAY PACKED` / `BITS` read and stored - of the module, declared in
   a routine, a parameter: `BI SET1 / STZ / TEST array(Wn)`, `W BICONV`, `BI WCONV`,
-  `BIn := array(Wn)`, `BIn AND array(Wn)`;
-- the start value of a row of bits of the module.
-Proof: `tests/oracle/dcl/PKR01`, `PKR03`, `tests/oracle/be/PKR07`, `PKA03` are the real
-compiler's object byte for byte (`tests/bytes/MATCH`); `PKR06` and `PKA02` run with the real
-output and are on `tests/bytes/OPEN` for causes that are not in the bit code (C10: the copy
-of a whole record and an array of records; C13: the descriptor of a whole array argument).
-All six are in the run-and-compare list of `e2e_nd500`.
+  `BIn := array(Wn)`, `BIn AND / OR / XOR array(Wn)` (OR and XOR measured with `PKU06`);
+- the start value of a row of bits of the module and of a record with components of some
+  bits (`PKU09`);
+- a range with a negative lowest value whose highest value has more binary digits than the
+  size of the lowest one: a sign bit is added, as the real compiler does (`PKW03`; A19 has
+  the rule and the ranges that stay refused);
+- 8, 16 or 32 bits `=` a component that starts on a byte: A18.
 
-**Refused by name** (`not compiled yet: ...`):
-- on the ND-500: every other use of such a place - `ADDR`, `++`, `--`, `:=:`, as a WRITE
-  parameter, as a FOR variable, in `MONITOR_CALL` (none measured); a row of bits inside a
-  record (measured: `BI SET1 IND(B.24B)(W4)`, not built) or with two dimensions; a start
-  value of a record with a component of some bits; a row of bits declared in a routine as a
-  whole argument;
-- the host back end refuses both places ("the host back end does not compile this kind of
-  place yet"): **not built** - it has to do the same steps on its byte array (the same word,
-  the bit counted from the bottom of the word, the width, the two shifts);
+**Built, the native program** (`src/be-c/packed.inc`, included by `emit_c.c`): the same two
+places, each as the same step on the byte array - the pack word read and written as four
+bytes, the bit number counted from the bottom of the word, the width, the two shifts by the
+runtime's `planc_sha`, the byte and mask of a BOOLEAN component as a condition, an element by
+the runtime's `planc_bit` / `planc_bit_put`. Those two took a negative index for an address
+far outside the storage until now (`pd(-8)` of probe `PKA03`); `runtime/planc_rt.h`,
+`planc_bit_byte`, has the rule.
+
+**Proof.** Byte for byte the real compiler's object (`tests/bytes/MATCH`):
+`tests/oracle/dcl/PKR01`, `PKR03`, `PKW03`, `tests/oracle/be/PKR07`, `PKA03`, `PKU06`,
+`PKU09`. Running with the real output and on `tests/bytes/OPEN` for causes that are not in
+the bit code: `PKR06` (C10), `PKA02` (C13), `PKU07` (C8). All ten are in the run-and-compare
+lists of `e2e_nd500` and of `e2e_host`. Unit cases for the word, bit number and width of
+single components and the byte and bit of single elements, both machines:
+`tests/unit/test_layout.c` (`planc_component_get` and `planc_bit_element_get` in
+`src/fe/planc.h` are there for them).
+
+**A written difference from PLANC-500 G:** the value of a store into a component of some
+bits, when it is used ("m =: v.py =: n"). PLANC-500 G stores the uncut register on: its
+program prints 13 for n where the 3-bit component then holds 5, and 300 where it holds 4
+(probe `tests/oracle/be/PKU08`, listing 62B to 103B). The manual: the conversion to the
+receiving data-element, with truncation, takes place before the store, and the store does
+not change the value (RM 6148, 6163) - the reading decided for bytes with probe BE08. Ours
+cuts the register to the component after the store (`Wn AND mask`, or the two `W SHA` for a
+component with a sign) and prints 5 and 4, on the ND-500 and natively. `PKU08` is on
+`tests/bytes/OPEN` and in no run-and-compare list.
+
+**Refused by name** (`not compiled yet: ...`), each measured on PLANC-500 G unless said
+(section 11 of the measurement file has the real code of each):
+- `++` and `--` on a component of some bits (`PKU01`: `Wn GETBF; Wn + 1B; Wn PUTBF`, the two
+  shifts after the store for a component with a sign; used as a value the real compiler
+  hands the uncut register on); `:=:` (`PKU02`); a component as a `WRITE` or `READ WRITE`
+  parameter (`PKU04`); as the variable of a FOR (`PKU05`). Measured, not built;
+- `ADDR` of a component of some bits: PLANC-500 G takes it without a message and gives the
+  address of a byte that is not the component's - `IND` of it reads 0 where the component
+  holds 3 (`PKU03`). It stays refused: there is nothing right to copy;
+- a component of some bits in `MONITOR_CALL`: **not measured**;
+- a row of bits inside a record (`PKU10`: the address of the row into a word of the frame,
+  `BI SET1 IND(B.24B)(Wn)`) and one of two dimensions (`PKU11`: one row of bits, the index
+  is first * length of the second + second). Measured, not built;
+- a row of bits declared in a routine as a whole argument, and a start value of one
+  declared in a routine: **not measured**;
+- a data-element of the module declared `= other` over a row of bits (`BYTES : wa(0:1) =
+  pa`, probe `PKA01`): the lowering gives a data-element declared `= other` no bounds
+  (`an array whose bounds are not known here`); this is not a fault of the bit code and has
+  no entry of its own yet;
 - everything that reaches a bit on the ND-100, and any `ARRAY PACKED` there but BYTES: what
   PLANC-100 F writes was **not measured** (only where the bits lie, `tests/oracle100/PKL1`);
 - a packed record with a range the real compiler gives too few bits: A19;
 - a range of 21 to 31 bits (ND-100: 17 to 31), a range that holds only 0, an enumeration of
   one value or of more than 128, a pointer in a packed record on the ND-100.
 
-**Measured and not the same as ours:** a store into a component used as a value
-("m =: v.py =: n"): PLANC-500 G stores the whole register into n, the value BEFORE it was cut
-to the bits of the component (13 for a 3-bit component that then holds 5; first run of PKR07,
-listing 1106B). Ours writes the same instructions and then clears the register above the
-size of the component's type (the BE08 rule, C8), so the two differ for values above 255.
-What the manual wants there (RM 6146: the value stored) is 5 - neither does that. No probe
-is kept for it; the statement was taken out of PKR07.
+**`PKA01`, `PKR04`, `PKR02`, `PKU01` to `PKU05`, `PKU10`, `PKU11`** stay out of the run
+lists, each refused by name for one of the reasons above (PKR04 passes an array that is a
+record component as a parameter and has a row of bits inside a record; PKR02 has the ranges
+of A19). `PKR05` and `PKU08` compile and are kept out because the real program's output is
+not the manual's.
 
-**Not built in the tests:** unit cases for the bit number and width of single components
-(`tests/unit/test_layout.c`) - the front-end interface still gives no record component.
-
-**`PKA01`, `PKR04`, `PKR05`, `PKR02`** stay out of the run lists, each refused by name:
-PKA01 reads the elements of `BYTES : wa(0:1) = pa`, a data-element of the module declared
-`= other` (`an array whose bounds are not known here` - the lowering gives such a
-data-element no bounds; this has no entry of its own yet); PKR04 passes an array that is a
-record component as a parameter and has a row of bits inside a record; PKR05 has the
-components of A18; PKR02 the ranges of A19.
-
-### A18 - An equivalence in a packed record: PLANC-500 G reads a narrower one a byte off
+### A18 - An equivalence in a packed record: PLANC-500 G reads a narrower one a byte off - ours follows the manual
 
 In `RECORD PACKED` with four `INTEGER RANGE (0:255)` components and
 `INTEGER RANGE (0:65535) : w1 = b1`, PLANC-500 G reads `w1` at the byte in FRONT of `b1`
 (`H2 := R.-1B`) and `w2 = b3` at byte 1: the program prints 1 and 515 where the bytes 1 2 3 4
 give 258 and 772 (probe `tests/oracle/dcl/PKR05`, listing 324B and 373B). PLANC-100 F
 prints 258 and 772 (`tests/oracle100/PKL1`). The manual says the two share their storage
-(RM 4541). Ours gives such a component no place and refuses a statement that uses it
-(`packed_component_refused` in `src/fe/packed.inc`); the record keeps its measured size.
-`in_w1` and `in_w2` of ND's `SLinaddr` are of this kind; no corpus program uses them.
-**Owner's call:** follow the manual (bytes 0-1 and 2-3) or the real compiler's bytes.
+(RM 4541).
+
+**Built 2026-10-13: ours follows the manual - a written difference from PLANC-500 G.** On the
+ND-500 layout a component of 8, 16 or 32 bits (with a type of just that size) declared `=`
+a component that starts on a byte is plain bytes from that byte on (`layout_record` in
+`src/fe/layout.inc`, the comment at rule 6): `w1` is bytes 0-1, `w2` bytes 2-3. Our program
+prints 258 and 772, on the ND-500 and natively; the size of the record is the measured one.
+`PKR05` is on `tests/bytes/OPEN` (its object cannot be the real one) and in no
+run-and-compare list (the real output is not the manual's). `in_w1` and `in_w2` of ND's
+`SLinaddr` are of this kind: a program that was written around the real compiler's reading
+of them gets other bytes from ours.
+
+**Still refused by name:** an equivalence of some bits (`INTEGER RANGE (0:7) : x = b1`), or
+one over a component that does not start on a byte - the manual does not say which bits are
+meant and PLANC-500 G was not measured (`packed_component_refused` in `src/fe/packed.inc`).
 
 ### A19 - A range with a negative bound in a packed record: PLANC-500 G often gives it too few bits
 
@@ -270,10 +308,13 @@ compiler for any range.)
 (`pack_width` in `src/fe/layout.inc` returns -1; unit case
 `layout.packed_by_bits_is_refused`). No width of our own is built and no warning is given.
 `pack_width` works the width out as (bits of the larger of L and H) and refuses when those
-bits cannot hold the range. That refuses every range the real compiler gets wrong, and ALSO
-the ranges where H has more digits than L ((-1:2), (-100:128)): those the real compiler lays
-out right with one bit more, and they could be built by rule 1; they are not built yet. Not
-measured: the ND-100.
+bits cannot hold the range: that refuses every range the real compiler gets wrong. The
+ranges where H has more digits than L ((-1:2), (-100:128)) are BUILT since 2026-10-13 on the
+ND-500 layout by rule 1 - one bit more than the digits of H - because there the real
+compiler's width holds the range and is what the manual asks for; probe
+`tests/oracle/dcl/PKW03` (17 such ranges) is the real object byte for byte and runs with the
+real output on the ND-500 and natively. Not measured: the ND-100 (such a range stays refused
+there).
 
 ### A3 - A set whose member range starts at 1 is refused at every use
 

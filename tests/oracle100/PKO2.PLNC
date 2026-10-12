@@ -1,0 +1,29 @@
+MODULE pko2
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, n
+BOOLEAN : f
+BOOLEAN ARRAY PACKED : pa(0:255)
+PROGRAM : main
+  INISTACK stack
+  5 =: i
+  pa(i) =: f
+  TRUE =: pa(100)
+  TRUE =: pa(200)
+  pa(200) =: f
+  pa(i * 2) =: f
+  f =: pa(i + 1)
+  FALSE =: pa(i * 2)
+  f =: pa(i * 2)
+  TRUE =: f
+  TRUE =: pa(3)
+  i > 3 =: pa(i)
+  pa(3) =: f
+  OUTPUT(1,'B2',f)
+  pa(5) =: f
+  OUTPUT(1,'B2',f)
+  pa(6) =: f
+  OUTPUT(1,'B2',f)
+  pa(10) =: f
+  OUTPUT(1,'B2',f)
+ENDROUTINE
+ENDMODULE

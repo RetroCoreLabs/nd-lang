@@ -197,9 +197,12 @@ static int packed_jump(cg *g, const ir_expr *e, int target, int when)
  *     the mask is `width` low bits shifted up by `bit`, both constants, 0 to 31. A
  *     record of 3 bytes has a pack word that reaches one byte past its end: that byte is
  *     read and written back as it was.
- *   The value of the store, when it is used: the register that was stored, as a value
- *     of the size of the component's type (emit_c.c, IRX_WIDEN, cuts it to that size) -
- *     what src/be-nd500/packed.inc does. BUGS.md A2 has what the real compiler does.
+ *   The value of the store, when it is used (`used`; "m =: v.py =: n"): the register
+ *     is cut to what the component now holds - Wn AND mask for a component that is
+ *     never negative, the two W SHA for one with a sign - as src/be-nd500/packed.inc
+ *     does, where the rule, the manual lines (RM 6148, 6163) and the probe are
+ *     (tests/oracle/be PKU08). PLANC-500 G stores the uncut register on and prints 13
+ *     where the component holds 5: a WRITTEN DIFFERENCE (BUGS.md A2).
  *
  * An element of a row of bits:
  *   Rule: the constant TRUE is BI SET1 array(Wn), FALSE BI STZ array(Wn); any other
@@ -216,7 +219,7 @@ static int packed_jump(cg *g, const ir_expr *e, int target, int when)
  * data-element is read at the store, code is worked out now - then the pointer or the
  * index of the place, then the store.
  */
-static txt packed_store(cg *g, const ir_expr *e)
+static txt packed_store(cg *g, const ir_expr *e, int used)
 {
     const ir_expr *dst = e->b, *src = e->a;
     txt v, w, r, base, ix;
@@ -237,6 +240,13 @@ static txt packed_store(cg *g, const ir_expr *e)
         out(g, "    %s = %s;\n", r.s, lazy ? operand(g, src, src->size).s : v.s);
         out(g, "    planc_st4(%s, (planc_ld4(%s) & ~0x%lxu) | ((%s & 0x%lxu) << %ldu));\n", w.s,
             w.s, packed_mask(width) << dst->value, r.s, packed_mask(width), (long)dst->value);
+        if (used && dst->hi) {
+            /* W SHA Wn,32-width ; W SHA Wn,-(32-width) */
+            out(g, "    %s = planc_sha(4, %s, %du);\n", r.s, r.s, 32 - width);
+            out(g, "    %s = planc_sha(4, %s, 0x%xu);\n", r.s, r.s,
+                (unsigned)((256 - (32 - width)) & 0xFF));
+        } else if (used)                        /* Wn AND mask */
+            out(g, "    %s = %s & 0x%lxu;\n", r.s, r.s, packed_mask(width));
         return r;
     }
     lazy = is_operand(src, src->size);

@@ -127,7 +127,20 @@ static const char *const must[] = {
     "OU1",
     /* two register rules found in the first real program compared (the chat library
      * module, BUGS.md nd100 D21): a word of the frame loaded from T, and X kept over LDF */
-    "RL07"
+    "RL07",
+    /* packing by bits (emit100_packed.inc; docs/be-nd100/data-patterns.md section 3). A
+     * component of some bits of a RECORD PACKED: stored (PKM1), read (PKM2), one bit
+     * stored and read (PKM3), as a condition (PKM4), through a pointer, in a record
+     * parameter and in a record declared in a routine (PKM5); components of 8 bits and
+     * at the top of a word, INTEGER1, BYTE, an enumeration (PKN5); the long jump on a
+     * bit and TRUE twice (PKN6); a start value of a packed record (PKN2); a range of one
+     * bit, the constant 0, bytes behind a pointer and a parameter (PKO1); what is known
+     * of TRUE in A (PKO3). An element of a BOOLEAN ARRAY PACKED: stored (PKM6), read
+     * (PKM7), the array as a parameter and its elements there (PKM8), start values and
+     * a lowest index that is no multiple of 16 (PKN7), the orders of value and index
+     * (PKO2) */
+    "PKM1", "PKM2", "PKM3", "PKM4", "PKM5", "PKN5", "PKN6", "PKN2", "PKO1", "PKO3",
+    "PKM6", "PKM7", "PKM8", "PKN7", "PKO2"
 };
 /* THE DESIGNED PROBES of docs/be-nd100/byte-rules.md: each one settles a rule of the
  * register memory (RG) or of the lists of address words (PL, PS, PJ, PT, PZ, PD, PF, PX),

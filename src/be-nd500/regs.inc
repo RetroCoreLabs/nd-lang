@@ -147,6 +147,11 @@ struct regmem {
         size_t len, cap;
     } cases[64];
     int          ncases;
+    int          desc_at[16];       /* the three-word temporaries of this routine in which
+                                       the descriptor of a part of an array is built
+                                       (desc_take): the frame offset of each */
+    unsigned char desc_busy[16];
+    int          ndesc;
 };
 
 /* packed.inc (included by emit.c behind this file): the code for a component of some
@@ -167,10 +172,8 @@ static struct regmem *rm_of(emitter *em)
 {
     if (!em->rm) {
         em->rm = calloc(1, sizeof *em->rm);
-        if (!em->rm) {
-            fputs("nd500 back end: out of memory\n", stderr);
-            abort();
-        }
+        if (!em->rm)
+            limit_hit("out of memory");
     }
     return em->rm;
 }
@@ -313,20 +316,82 @@ static int find_elem(struct regmem *rm, const ir_expr *p)
 static int temp_take(emitter *em)
 {
     int i;
-    for (i = em->temp_floor; i < TEMP_SLOTS; i++)
+    for (i = em->temp_floor; i < limit_temp_words; i++)
         if (!em->slot[i]) {
             em->slot[i] = 1;
             if (i + 1 > em->max_temps)
                 em->max_temps = i + 1;
             return (int)em->temp_base + 4 * i;
         }
-    fputs("nd500 back end: too many temporaries in one statement\n", stderr);
-    abort();
+    limit_hit("more words of temporaries in one routine than the back end has room for");
+    return 0;
 }
 
 static void temp_free(emitter *em, int at)
 {
     em->slot[(at - (int)em->temp_base) / 4] = 0;
+}
+
+/*
+ * THE THREE WORDS OF THE FRAME IN WHICH A DESCRIPTOR IS BUILT
+ *
+ * Rule: a temporary of three words is a thing of its own kind. It is made behind every
+ *   word of the frame that has been used so far, never over a free one-word temporary;
+ *   it is used again by the next descriptor of the routine once its BY BMOVE is written;
+ *   and a one-word temporary never takes its words, also when it is free.
+ * Why: PLANC-500 G's temporaries are symbols of the frame, each made once with its size
+ *   and looked up again by kind (GENARRP 080172D3 asks for one with the numbers 3 and
+ *   8). Seen in the listings; the routine that hands them out was not read.
+ * Evidence: tests/oracle/be AP03 - routine "first" (a part result waited in B.40B in the
+ *   statement before: the descriptor is B.44B to B.54B, not B.40B), "second" (the
+ *   descriptor first, B.40B to B.50B, then the part result in B.54B), "both" (a part
+ *   result saved at the CALL right behind the BY BMOVE goes to B.50B, behind the
+ *   descriptor B.34B to B.44B, which is free by then); AP01 line 42 and routine "inner"
+ *   (two parts in one call, and two calls in one statement, use the same three words).
+ * Limit: two descriptors that must live at the same time were not measured (the second
+ *   gets three new words here). Marked in em->slot with 2, which push_temp counts as
+ *   taken and pop_temp and temp_take leave alone.
+ */
+static int desc_take(emitter *em)
+{
+    struct regmem *rm = rm_of(em);
+    int i, k, top;
+    for (i = 0; i < rm->ndesc; i++)
+        if (!rm->desc_busy[i] && rm->desc_at[i] >= (int)em->temp_base + 4 * em->temp_floor) {
+            rm->desc_busy[i] = 1;
+            return rm->desc_at[i];
+        }
+    top = em->max_temps > em->temp_floor ? em->max_temps : em->temp_floor;
+    if (rm->ndesc >= (int)(sizeof rm->desc_at / sizeof rm->desc_at[0]) ||
+        top + 3 > limit_temp_words)
+        limit_hit("more words of temporaries in one routine than the back end has room for");
+    for (k = 0; k < 3; k++)
+        em->slot[top + k] = 2;
+    em->max_temps = top + 3;
+    rm->desc_at[rm->ndesc] = (int)em->temp_base + 4 * top;
+    rm->desc_busy[rm->ndesc] = 1;
+    return rm->desc_at[rm->ndesc++];
+}
+
+static void desc_free(emitter *em, int at)
+{
+    struct regmem *rm = rm_of(em);
+    int i;
+    for (i = 0; i < rm->ndesc; i++)
+        if (rm->desc_at[i] == at)
+            rm->desc_busy[i] = 0;
+}
+
+/* The words of the descriptor temporaries stay theirs from statement to statement. */
+static void desc_keep(emitter *em)
+{
+    struct regmem *rm = rm_of(em);
+    int i, k;
+    for (i = 0; i < rm->ndesc; i++) {
+        rm->desc_busy[i] = 0;
+        for (k = 0; k < 3; k++)
+            em->slot[(rm->desc_at[i] - (int)em->temp_base) / 4 + k] = 2;
+    }
 }
 
 /* ---- SAVRG and GIREG ------------------------------------------------------------------ */
@@ -377,15 +442,13 @@ static int giveout(emitter *em)
     struct regmem *rm = rm_of(em);
     long best = em->pos;
     int i, pick = 0;
-    for (i = E_W1; i <= E_W4; i++)
+    for (i = E_W1; i < E_W1 + limit_registers; i++)
         if (!rm->busy[i]) {
             pick = i;
             break;
         }
-    if (!pick) {
-        fputs("nd500 back end: no register is free\n", stderr);
-        abort();
-    }
+    if (!pick)
+        limit_hit("no register is free for a part result");
     for (i = E_W1; i <= E_W4; i++)
         if (rm->stamp[i] < best && !rm->busy[i]) {
             best = rm->stamp[i];
@@ -726,8 +789,8 @@ static void label_scan(emitter *em, const ir_routine *rt)
     rm->lab = calloc((size_t)n, sizeof *rm->lab);
     seen = calloc((size_t)n, 1);
     if (!rm->lab || !seen) {
-        fputs("nd500 back end: out of memory\n", stderr);
-        abort();
+        free(seen);
+        limit_hit("out of memory");
     }
     rm->nlab = n;
     for (s = rt->body; s; s = s->next) {
@@ -846,10 +909,8 @@ static value *place_inner(emitter *em, const ir_expr *p)
         x->kind == IRX_ELEM || x->kind == IRX_AT ||
         (x->kind == IRX_ADDR && x->a->kind == IRX_VAR && x->a->shape != 1))
         return NULL;                    /* (the last: an address constant, see asm_place) */
-    if (rm->npool >= (int)(sizeof rm->pool / sizeof rm->pool[0])) {
-        fputs("nd500 back end: too many indexed operands in one statement\n", stderr);
-        abort();
-    }
+    if (rm->npool >= limit_indexed)
+        limit_hit("more than 64 indexed operands with a worked-out index in one statement");
     v = &rm->pool[rm->npool++];
     eval(em, x, v);
     return v;
@@ -1076,10 +1137,8 @@ static void ptr_walk(struct regmem *rm, const ir_expr *e)
         if (rm->nptr == rm->cptr) {
             rm->cptr = rm->cptr ? rm->cptr * 2 : 16;
             rm->ptr = realloc(rm->ptr, (size_t)rm->cptr * sizeof *rm->ptr);
-            if (!rm->ptr) {
-                fputs("nd500 back end: out of memory\n", stderr);
-                abort();
-            }
+            if (!rm->ptr)
+                limit_hit("out of memory");
         }
         rm->ptr[rm->nptr++] = e->a;
     }
@@ -1597,6 +1656,8 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
                                            from (0801645D); a part result is used up */
 }
 
+static int addr_elem_is_plain(const ir_expr *e);
+
 /* Is the expression worked out here from start to end, with no call in it? Then it can be
  * worked out late - after R is loaded for a parameter block (probe DCL04 line 8). */
 static int plain_expr(const ir_expr *e)
@@ -1629,6 +1690,10 @@ static int plain_expr(const ir_expr *e)
         return plain_expr(e->a);
     case IRX_STORE:
         return is_place(e->b) && plain_expr(e->a);
+    case IRX_ADDR:              /* the address of an element: tests/oracle/be AP02 line 34,
+                                   the third parameter (W3 := 0B; BY3 LADDR s0(W3) stands
+                                   behind the store of the second) */
+        return addr_elem_is_plain(e);
     default:
         return 0;
     }
@@ -1734,6 +1799,45 @@ static void eval(emitter *em, const ir_expr *e, value *res)
         } else if (e->a->kind == IRX_LOCAL) {
             r = giveout(em);
             out(em, "        w%d laddr b.%ld\n", r - E_W1 + 1, (long)e->a->value);
+        } else if (addr_elem_is_plain(e)) {
+            /*
+             * THE ADDRESS OF AN ARRAY ELEMENT, "ADDR(a(i))"
+             *
+             * Rule: an index that is a constant or a data-element is loaded into the
+             *   register the address will be in, and Xn LADDR a(Wn) is written with that
+             *   one register (X is the size of an element); the register then holds the
+             *   address and no longer the index. An index that is an operation was worked
+             *   out into a register of its own; the address goes into the next register
+             *   GIREG gives: Wm LADDR a(Wn).
+             * Why: PLANC-500 G. The old code always took register 2 for the index and
+             *   register 1 for the address, and stood in front of the parameter block.
+             * Evidence: tests/oracle/be AP02 line 34 "pp(ADDR(ia(1)), n, ADDR(s0(0)))":
+             *   W2 := 1B; W2 LADDR ia(W2); R := B.10B; W2 =: R.24B .. W3 := 0B;
+             *   BY3 LADDR s0(W3); W3 =: R.34B; lines 35 to 37 (the index n is loaded again
+             *   each time: W2 := n; W2 LADDR iz(W2), then W3 := n, W4 := n); line 40
+             *   "ADDR(ia(k + 1))": W2 := k; W2 + 1B; W3 LADDR ia(W2). The chat client at
+             *   10122B (W1 := 0B; BY1 LADDR letterBuf(W1); W1 =: R.34B).
+             * Limit: an array of the module with elements of 1, 2 or 4 bytes (not an
+             *   array of records, not a local array - neither was measured); an index that is itself an element, a component or IND, and every
+             *   other array, is the old code's. An index data-element that a register
+             *   already holds is copied (Wn := Wm) - that case was not measured.
+             */
+            const ir_expr *el = e->a;
+            value iv;
+            eval(em, el->b, &iv);
+            if (iv.kind == V_REG || (iv.kind == V_MEM && !iv.leaf)) {
+                q = load_value(em, &iv, 0);
+                rm->busy[q] = 1;
+                r = giveout(em);
+                rm->busy[q] = 0;
+            } else {
+                r = giveout(em);
+                q = load_value(em, &iv, r);
+            }
+            sym_text(el->a, sa, sizeof sa);
+            out(em, "        %s laddr %s(r%d)\n", regname((int)el->size, r, rn, sizeof rn), sa,
+                q - E_W1 + 1);
+            consume(em, &iv);
         } else
             break;
         rm->zext[r] = 4;
@@ -1808,7 +1912,37 @@ static void eval(emitter *em, const ir_expr *e, value *res)
             out(em, "        %s ixi %s,%s\n", regname(size, r, rn, sizeof rn), sa, sb);
         consume(em, &a);
         consume(em, &b);
-        rm->zext[r] = 4;
+        /*
+         * AFTER A NARROW DIV4 THE REST OF THE REMAINDER'S REGISTER IS ZERO
+         *
+         * Rule: after "BYn DIV4" / "Hn DIV4" register n is zero above the one or two
+         *   bytes of the remainder, so the remainder is used as the whole register with
+         *   no "Wn AND mask" behind it. Nothing is assumed for IXI (not looked up).
+         * Why: PLANC-500 G uses the whole register (tests/oracle/be BE36 line 44: H3 DIV4
+         *   and then W3 as it stands). Whether that is right is a fact about the machine,
+         *   and the emulator is not the authority for it. The authority, read in round
+         *   five (docs/be-nd500/byte-differences.md 11.3 has the lines):
+         *   - the ND-500 Reference Manual ND-05.009.4, 7.4 "Data in registers": "When
+         *     using the integer registers for BIt, BYte and Halfword, the unused upper
+         *     part of the register is always zero-filled rather than sign-extended when
+         *     data is loaded to the register"; its DIV4 section (11.14) says only "The
+         *     remainder is stored in the specified register";
+         *   - the ND-5000 microcode MICRO-5800-B30 (the ND5000UC repository): DIV4BY
+         *     002553 and DIV4HW 002557 end in DIV4_COMM, whose last word 027500 writes
+         *     the remainder to the register with "ALU,XOR TYP,DR .. D,ALU,REG37" - one
+         *     pass through the ALU with the type of the instruction, the same form the
+         *     load LOADT 000206 writes its register with ("ALU,A TYP,DR .. D,ALU,REG37"),
+         *     and the load is the case the manual gives as zero-filled;
+         *   - the ND-5000 Microprogram Guide ND-05.022.1, 5.5: a BY/HW result that is
+         *     sent back to an operand "must first pass through the ALU, with a proper
+         *     type specification, to cut it down".
+         * Limit: no sentence says "DIV4 clears the upper part" in so many words; it
+         *   follows from the remainder being written by the same typed word as a load.
+         *   The older ND-500 microcode (CONT-STORE-10611, word 001375) writes it in one
+         *   typed pass too, but no ND-500 document was found that says what that
+         *   hardware puts above the type width.
+         */
+        rm->zext[r] = e->kind == IRX_MOD ? size : 4;
         take(em, res, r, size);
         return;
     case IRX_SHIFT: {
@@ -2079,13 +2213,145 @@ static int call_is_plain(const ir_expr *e)
             return 0;
         if (a->mode == IRA_DESC &&
             !(a->e->kind == IRX_ADDR_STR || a->e->kind == IRX_DESC ||
-              (a->e->kind == IRX_ADDR_ARR && a->e->a->kind == IRX_VAR)))
+              (a->e->kind == IRX_ADDR_ARR &&
+               (a->e->a->kind == IRX_VAR || a->e->a->kind == IRX_LOCAL)) ||
+              (a->e->kind == IRX_SUB_ARR && plain_expr(a->e->b) && plain_expr(a->e->c))))
             return 0;
         if ((a->mode == IRA_WRITE || a->mode == IRA_READWRITE) &&
             !(is_place(a->e) && a->e->size == a->size))
             return 0;
     }
     return 1;
+}
+
+/* Is this "ADDR(a(i))" one that eval writes (IRX_ADDR there has the rule)? */
+static int addr_elem_is_plain(const ir_expr *e)
+{
+    const ir_expr *el = e->a;
+    /* (an element of an array of RECORDS is IRX_ELEM of size 1 with the index multiplied
+     * by the front end - ir.h, IRX_ADDR; PLANC-500 G has another form for it, BY RLADDR,
+     * probe tests/oracle/dcl AL01, BUGS.md C10 - so the array must be one of the module
+     * whose elements have the size of this element) */
+    return el->kind == IRX_ELEM && (el->size == 1 || el->size == 2 || el->size == 4) &&
+           el->a->kind == IRX_VAR && el->a->shape == 0 && el->a->var &&
+           el->a->var->elem_size == el->size &&
+           el->b->kind != IRX_ELEM && el->b->kind != IRX_AT &&
+           !(el->b->kind == IRX_VAR && el->b->shape == 1) && plain_expr(el->b);
+}
+
+/* One bound of a part of an array goes into its word of the descriptor temporary
+ * (array_param has the rule and the probes). */
+static void bound_store(emitter *em, value *v, int at)
+{
+    char src[96];
+    if (v->kind == V_CONST && v->k == 0)
+        out(em, "        w stz b.%d\n", at);
+    else
+        out(em, "        w move %s,b.%d\n", src_text(em, v, src, sizeof src), at);
+    consume(em, v);
+}
+
+/*
+ * AN ARRAY AS A PARAMETER: WHERE ITS DESCRIPTOR COMES FROM
+ *
+ * Rule, by what the argument is - each in the turn of its parameter, behind the stores of
+ *   the parameters before it:
+ *   a text, an array parameter passed on, an array pointer, and a WHOLE array of the
+ *   module whose lowest index is 0
+ *       BY BMOVE descriptor,R.x,14B      (the descriptor is data, or lies in the frame)
+ *   a WHOLE array of the module with another lowest index, and every local array
+ *       Wn := address for index 0        (Wn LADDR B.d for a local one; GIREG's register)
+ *       R := B.10B                       unless R holds it
+ *       Wn =: R.x; lowest -> R.x+4; highest -> R.x+10B   the bounds as any store of a
+ *                                        constant into a parameter: STZ, SET1, MOVE
+ *   a PART of an array, "a(lo:hi)"
+ *       a bound that is an operation is worked out into a register, lo before hi
+ *       hi -> B.t+10B, then lo -> B.t+4  W STZ for the constant 0, else W MOVE - of a
+ *                                        constant (1 too: W MOVE 1B), a data-element or
+ *                                        the register of the bound
+ *       Wn := address for index 0 of the WHOLE array; Wn =: B.t   (Wn := B.d, the first
+ *                                        word of the descriptor, for an array parameter)
+ *       R := B.10B                       unless R holds it
+ *       BY BMOVE B.t,R.x,14B             B.t: desc_take
+ * Why: PLANC-500 G (GENARRP 080171C4 builds the descriptor of a part; its code was read
+ *   only as far as the temporary, 080172D3). Until round five ours kept a descriptor of
+ *   every whole array in the data area, and built a part in front of the parameter block
+ *   through register 1 with the old code - 16 places of the chat client and its stack
+ *   demands.
+ * Evidence: tests/oracle/be AP01 (parts: line 33 "tx(0:n - 1)" is W1 := n; W1 - 1B;
+ *   W MOVE W1,B.34B; W STZ B.30B; W2 := address; W2 =: B.24B; BY BMOVE B.24B,R.34B,14B;
+ *   line 34 two constants; line 35 two data-elements; line 37 the bounds 1; routine
+ *   "inner", an array parameter: W1 := B.24B; W1 =: B.54B), AP03 line 36 (a bound of one
+ *   byte: BY WCONV b1,W2 first, then W MOVE n,B.34B; W MOVE W2,B.30B), AP02 lines 28 to
+ *   33 (whole arrays with the lowest index 1, 0, -2, 2, INTEGER and BYTES), BE12 line 49
+ *   (a local array: W4 LADDR B.24B; R := B.10B; W4 =: R.24B; W SET1 R.30B;
+ *   W MOVE 4B,R.34B).
+ * Limit: WHY the lowest index 0 makes the difference for a whole array was not read; it
+ *   is measured for 0, 1, 2 and -2. A bound with a call in it, and a part of an array in
+ *   a call the old code writes, are still the old code's (call_is_plain). A part result
+ *   that must be saved while a bound is worked out gets its word of the frame after the
+ *   descriptor here; which comes first in PLANC-500 G was not measured.
+ */
+static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
+{
+    struct regmem *rm = rm_of(em);
+    char name[96];
+    int r, t;
+
+    if (e->kind == IRX_SUB_ARR) {
+        value lo, hi;
+        t = desc_take(em);
+        eval(em, e->b, &lo);
+        eval(em, e->c, &hi);
+        bound_store(em, &hi, t + 8);
+        bound_store(em, &lo, t + 4);
+        r = giveout(em);
+        if (e->a->kind == IRX_DESC && e->a->var) {
+            sym_text(e->a, name, sizeof name);
+            out(em, "        w%d := %s\n", r - E_W1 + 1, name);
+        } else if (e->a->kind == IRX_DESC)
+            out(em, "        w%d := b.%ld\n", r - E_W1 + 1, (long)e->a->value);
+        else if (e->a->kind == IRX_VAR) {
+            sym_text(e->a, name, sizeof name);
+            out(em, "        w%d := $%s\n", r - E_W1 + 1, name);
+        } else
+            out(em, "        w%d laddr b.%ld\n", r - E_W1 + 1, (long)e->a->value);
+        out(em, "        w%d =: b.%d\n", r - E_W1 + 1, t);
+        rm->ent[r].kind = WH_CONST;     /* not empty, and never taken for a value */
+        rm->ent[r].var = NULL;
+        rm->ent[r].val = NULL;
+        rm->ent[r].at = em->pos;
+        rm->zext[r] = 4;
+        rm->stamp[r] = em->pos;
+        load_frees(em);
+        out(em, "        by bmove b.%d,r.%lu,$12\n", t, offset);
+        desc_free(em, t);
+        return;
+    }
+    if (e->kind == IRX_ADDR_ARR && (e->a->kind == IRX_LOCAL || e->lo != 0)) {
+        value k;
+        r = giveout(em);
+        if (e->a->kind == IRX_VAR) {
+            sym_text(e->a, name, sizeof name);
+            out(em, "        w%d := $%s\n", r - E_W1 + 1, name);
+        } else
+            out(em, "        w%d laddr b.%ld\n", r - E_W1 + 1, (long)e->a->value);
+        rm->ent[r].kind = WH_CONST;
+        rm->ent[r].var = NULL;
+        rm->ent[r].val = NULL;
+        rm->ent[r].at = em->pos;
+        rm->zext[r] = 4;
+        rm->stamp[r] = em->pos;
+        load_frees(em);
+        out(em, "        w%d =: r.%lu\n", r - E_W1 + 1, offset);
+        val_const(&k, (long)e->lo);
+        param_store(em, &k, 4, offset + 4);
+        val_const(&k, (long)e->hi);
+        param_store(em, &k, 4, offset + 8);
+        return;
+    }
+    load_frees(em);
+    gen_descriptor(em, e, "r", (uint32_t)offset);
 }
 
 /*
@@ -2157,10 +2423,9 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
      * block after it (BE19 line 30). */
     for (i = 0; i < e->nargs; i++) {
         const ir_arg *a = &e->args[i];
-        if (a->mode == IRA_DESC) {
-            load_frees(em);
-            gen_descriptor(em, a->e, "r", a->offset);
-        } else if (a->mode == IRA_WRITE)
+        if (a->mode == IRA_DESC)
+            array_param(em, a->e, (unsigned long)a->offset);
+        else if (a->mode == IRA_WRITE)
             continue;
         else {
             if (!have[i])
@@ -2244,10 +2509,12 @@ static int val_output(emitter *em, const ir_stmt *s)
 
 /* ---- conditions ------------------------------------------------------------------------ */
 
-/* An operand of a compare has been used. A part result loses its register AND the stamp of
- * that register (GENRLOP 08018D09 for the left operand, 08018D2E for the right one), so the
- * register is the first to be given out again: probe RM09 lines 17 to 20 - four compares
- * in a row each convert into W2 (BY WCONV b1,W2; W TEST W2). */
+/* The LEFT operand of a compare has been used. A part result loses its register AND the
+ * stamp of that register (GENRLOP 08018D09), so the register is the first to be given out
+ * again: probe RM09 lines 17 to 20 - four compares in a row each convert into W2
+ * (BY WCONV b1,W2; W TEST W2). (Until round five this was called for the right operand
+ * too, with 08018D2E as its reason; that place is never reached for a part result - see
+ * "the right operand of a compare keeps the stamp of its register" in val_jump.) */
 static void compared(emitter *em, value *v)
 {
     struct regmem *rm = rm_of(em);
@@ -2387,7 +2654,28 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
                 out(em, "        %s comp2 %s,%s\n", ty(size), sa, sb);
             }
             compared(em, &a);
-            compared(em, &b);
+            /*
+             * THE RIGHT OPERAND OF A COMPARE KEEPS THE STAMP OF ITS REGISTER
+             *
+             * Rule: a part result that stood as the RIGHT operand of a compare gives its
+             *   register back (the entry is cleared) but the register keeps its stamp, so
+             *   it is not the first to be given out again. The left operand loses entry
+             *   and stamp (compared).
+             * Why: PLANC-500 G clears the left register by its number, which it kept from
+             *   the load (08018CF6-08018D0F). For the right operand it asks "which
+             *   register holds this node" AFTER the compare is written (0801A4E8, called
+             *   at 08018D1A) - and ASSM has by then cleared the entry of a part result it
+             *   wrote as a register (0801B112-0801B123: the entry only, not the stamp),
+             *   so the answer is "none" and the two clears at 08018D2E / 08018D34 are
+             *   never reached for it. Read in nd500/planc-500-g00.asm.
+             * Evidence: tests/oracle/be RM11 line 13 - "IF a - b < c + 1 THEN" is
+             *   W1 := a; W1 - b; W2 := c; W2 + 1B; W1 COMP W2, and the value of the next
+             *   statement goes to W1 and its index to W3 (W2 is the newest stamp). Until
+             *   round five ours cleared the stamp of W2 too and took W2 for the index
+             *   (the chat server at 6411B, and 30 more places there).
+             * Limit: none for what a program computes - only which register is given out.
+             */
+            consume(em, &b);
         }
         out(em, "        if %s go %s\n", jump_if(c, e->no_sign), target);
         jump_note(em, ls);
@@ -2424,6 +2712,7 @@ static void routine_begin(emitter *em, const ir_routine *rt)
     label_scan(em, rt);
     ptr_scan(em, rt);
     memset(em->slot, 0, sizeof em->slot);
+    rm->ndesc = 0;
     em->pos++;                                  /* the entry instruction */
     if (rt->in_slot >= 0 && !rt->is_main) {
         ir_expr slot;
@@ -2453,6 +2742,7 @@ static void statement_begin(emitter *em)
     }
     rm->npool = 0;
     memset(em->slot, 0, sizeof em->slot);
+    desc_keep(em);
 }
 
 /* "a + 1 =: a", "a - 1 =: a", "a + x =: a" on a data-element: 1 INCR, 2 DECR, 3 ADD2, else
@@ -2635,10 +2925,8 @@ static int val_statement(emitter *em, const ir_stmt *s)
             other->unused = 1;          /* no way leads to it: IRS_LABEL */
         forget_everything(em);
         /* the limit and the table wait for the label that ends the CASE */
-        if (m->ncases >= (int)(sizeof m->cases / sizeof m->cases[0])) {
-            fputs("nd500 back end: CASE statements nested too deep\n", stderr);
-            abort();
-        }
+        if (m->ncases >= limit_case_depth)
+            limit_hit("more than 64 CASE statements inside each other");
         m->cases[m->ncases].end = (int)s->slot;
         m->cases[m->ncases].text = NULL;
         m->cases[m->ncases].len = m->cases[m->ncases].cap = 0;

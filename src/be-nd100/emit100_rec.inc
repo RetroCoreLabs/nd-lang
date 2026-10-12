@@ -186,7 +186,10 @@ static int rec_keeps_x(const char *op)
     for (i = 0; i < sizeof keeps / sizeof keeps[0]; i++)
         if (starts(op, keeps[i]))
             return 1;
-    return 0;
+    if (pk_keeps_x(op))         /* the bit instructions: emit100_packed.inc */
+        return 1;
+    /* the instructions on the pairs A,D and L,T: emit100_long.inc */
+    return long_keeps_x(op);
 }
 
 /* 1 if the line `it` may store into the one-word place `v` (a data-element of the module
@@ -205,6 +208,8 @@ static int rec_may_change(const emitter *em, const item *it, const ir_var *v)
     }
     if (it->kind != IT_INSN)
         return 0;
+    if (pk_may_change(em, it->op, v, 0) >= 0)   /* STT, a bit stored: emit100_packed.inc */
+        return pk_may_change(em, it->op, v, 0);
     if (starts(it->op, "sta i ,b ") || starts(it->op, "stz i ,b "))
         return frame_var(em, atoi(it->op + 9)) != v;
     if (starts(it->op, "sta ,x i") || starts(it->op, "stz ,x i"))
