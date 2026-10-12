@@ -1,0 +1,87 @@
+MODULE ts01
+% The temporaries of a frame in their true size, and the fill of a BYTES
+% ("value =: bytes", BE33). One routine per question, so that the stack
+% demand of each (the operand of ENTS) says how many bytes it took.
+INTEGER ARRAY : stack(0:400)
+BYTES : buf(0:9) := 'abcdefghij'
+BYTES : one := ' '
+BYTES : two(0:1) := 'xy'
+INTEGER ARRAY : ia(1:3) := (65,66,67)
+INTEGER2 ARRAY : ha(1:3) := (68,69,70)
+INTEGER : n := 3, g
+BYTE : by := 71
+ROUTINE VOID,INTEGER (INTEGER) : f(x)
+  x + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER2 (INTEGER2) : fh(xh)
+  xh + 1 RETURN
+ENDROUTINE
+% a plain BYTE data-element as the first fill of a routine
+ROUTINE VOID,VOID (INTEGER) : plain(m)
+  by =: one
+ENDROUTINE
+% a constant as the first fill of a routine
+ROUTINE VOID,VOID (INTEGER) : konst(m)
+  72 =: one
+ENDROUTINE
+% two byte temporaries, then a word that waits over a call, then a byte
+ROUTINE VOID,INTEGER (INTEGER) : bbw(m)
+  INTEGER : s
+  buf(m) =: one
+  buf(m + 1) =: two
+  f(m) + f(m + 1) =: s
+  buf(m + 2) =: one
+  f(s) + f(m) =: s
+  s RETURN
+ENDROUTINE
+% a halfword element twice, a word element twice
+ROUTINE VOID,VOID (INTEGER) : hhww(m)
+  ha(m) =: one
+  ha(m + 1) =: two
+  ia(m) =: one
+  ia(m + 1) =: two
+ENDROUTINE
+% the value is the out-value of a call; a call in the index
+ROUTINE VOID,VOID (INTEGER) : calls(m)
+  f(m + 64) =: one
+  buf(f(m)) =: two
+ENDROUTINE
+% two BYTES of the frame, a word that waits in between
+ROUTINE VOID,INTEGER (INTEGER) : locs(m)
+  BYTES : la(0:0)
+  BYTES : lb(0:2)
+  INTEGER : s
+  buf(m) =: la
+  f(m) + f(m + 1) =: s
+  buf(m + 1) =: lb
+  la(0) + lb(2) + s RETURN
+ENDROUTINE
+% a halfword part result that waits over a call, then a word, then a halfword
+ROUTINE VOID,INTEGER (INTEGER) : halves(m)
+  INTEGER2 : h, k
+  INTEGER : s
+  7 =: h
+  fh(h) + fh(h + 1) =: k
+  f(m) + f(m + 1) =: s
+  fh(k) + fh(h) =: k
+  k + s RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+plain(1)
+OUTPUT(1,'AL1',one)
+konst(1)
+OUTPUT(1,'AL1',one)
+OUTPUT(1,'I4',bbw(2))
+OUTPUT(1,'AL1',one)
+OUTPUT(1,'A2',two)
+hhww(1)
+OUTPUT(1,'AL1',one)
+OUTPUT(1,'A2',two)
+calls(1)
+OUTPUT(1,'AL1',one)
+OUTPUT(1,'A2',two)
+OUTPUT(1,'I5',locs(4))
+OUTPUT(1,'I5',halves(5))
+ENDROUTINE
+ENDMODULE
