@@ -233,6 +233,12 @@ static const program programs[] = {
      * address of an element of an array parameter, a relation with calls as a
      * parameter); a register stored into an element or a component (RM16) */
     P("be/CO01"), P("be/RM16"),
+    /* round nine: records - a component of an element of an array of records, a record
+     * inside a record, an array inside a record behind an address (RC01; regs.inc,
+     * is_rladdr and asm_place), a record stored into a record and a record as a
+     * parameter (RC02; val_copy, addr_load), an index for a record inside an element
+     * (RC03) */
+    P("be/RC01"), P("be/RC02"), P("be/RC03"),
     { NULL, NULL, 0 }
 };
 

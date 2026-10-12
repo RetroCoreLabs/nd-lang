@@ -1621,6 +1621,7 @@ static int is_ind_call(const fe_node *n)
 }
 
 static void record_through(lowerer *lw, recloc *loc);
+static ir_expr *record_block(lowerer *lw, const recloc *loc);
 
 /* Finds the record that `n` names. Beside the data-elements of record_base these are
  * records reached through an address:
@@ -1775,9 +1776,9 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
     if (!index)
         return NULL;
     /* where the array would start if its lowest index were 0 (CP 1.5, 7.1) */
-    at = (int32_t)(loc.off + fld->offset) - fld->bound_lo[0] * (int32_t)s.size;
     if (loc.comp && lw->res->opt.data_layout != 100)
         record_through(lw, &loc);       /* the record is itself a component of a record */
+    at = (int32_t)(loc.off + fld->offset) - fld->bound_lo[0] * (int32_t)s.size;
     if (loc.addr) {
         /* address of the record + where the array starts + index * element size, worked
          * out where the element is used; the element lies at that address */
@@ -1858,6 +1859,15 @@ static ir_expr *record_address(lowerer *lw, const recloc *loc)
             if (nd500 && (loc->addr->kind == IRX_VAR || loc->addr->kind == IRX_LOCAL))
                 loc->addr->rec_addr = 1;
             return loc->addr;
+        }
+        if (nd500 && loc->comp) {
+            /* a record inside a record behind an address: the address of that
+             * component (tests/oracle/be BE27 line 44, "tp.inner" as a parameter with
+             * tp in W2: BY3 LADDR W2.4B) - not an add in the program */
+            e = new_expr(lw, IRX_ADDR, 4);
+            e->a = record_block(lw, loc);
+            e->rec_addr = 1;
+            return e;
         }
         e = new_expr(lw, IRX_ADD, 4);
         e->a = loc->addr;

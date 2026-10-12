@@ -57,3 +57,14 @@ notours U1 the object was written by hand, group by group: one REF with an empty
 notours U2 the object was written by hand: REF with an empty name and REF XX; there is no PLANC source
 notours U3 the object was written by hand: two modules, REF with an empty name, REF XX, REF YY; there is no PLANC source
 notours T1311 the object PLANC-500 G made of tests/tutorial/ch13/T1311 is broken: it has a DRF group with an EMPTY name, so the real link ends with one undefined entry (docs/tutorial/new-findings.md); our compiler's object of that source has no such reference and links complete
+notours N8 the object was written by hand (BEG, DRF FREE_P, END) to pull the last module of PLANC-LIB, which ends with the file (BUGS.md N8); there is no PLANC source
+notours NVEND object and library written by hand: a module of a library with a vector, closed by END (BUGS.md N8)
+notours NVLDN object and library written by hand: the module ends with the file behind LDN
+notours NVLDI2 object and library written by hand: the module ends with the file behind LDI
+notours NVREF object and library written by hand: the module ends with the file behind REF
+notours NVAPA object and library written by hand: the module ends with the file behind APA
+notours NVLDI3 object and library written by hand: the module ends with the file behind LDI in data mode
+notours N4A the object was written by hand: LRF to a defined and to an undefined name (BUGS.md N4); our compiler writes no LRF
+notours NUONE program and library written by hand: a vector entry without a symbol (BUGS.md N15)
+notours NUTWO program and library written by hand: a vector entry without a symbol, an entry behind it
+notours NULAST program and library written by hand: a vector entry without a symbol behind another entry

@@ -415,6 +415,56 @@ static void other_segments(void)
     lit_destroy(t);
 }
 
+/* The groups of S2 on a table in segment `segment`; the list (not what lies behind it)
+ * is copied to `list`, its size returned. */
+static uint32_t s2_list_in_segment(unsigned segment, uint8_t *list, size_t cap)
+{
+    lit_table *t = lit_create(segment);
+    uint8_t   *bytes = NULL;
+    uint32_t   nbytes = 0, size = 0;
+
+    CHECK(t != NULL);
+    if (t == NULL)
+        return 0;
+    CHECK(lit_define(t, N("A>"), 2, 0, A(0x04), PLANC, 0) == 0);
+    CHECK(lit_reference(t, N("BB"), 2, 0, A(0x05), 0, PLANC) == 0);
+    CHECK(lit_reference(t, N("CC"), 2, 0, A(0x09), 0, PLANC) == 0);
+    CHECK(lit_reference(t, N("BB"), 2, 0, A(0x0D), 0, PLANC) == 0);
+    CHECK(lit_define(t, N("BB"), 2, 0, A(0x11), PLANC, 0) == 0);
+    CHECK(lit_reference(t, N("DD"), 2, 1, A(0x12), 0, PLANC) == 0);
+    CHECK(lit_define(t, N("DD"), 2, 1, A(0x05), PLANC, 0) == 0);
+    CHECK(lit_reference(t, N("EE"), 2, 0, A(0x16), 0, PLANC) == 0);
+    CHECK_HEX(lit_lookup(t, N("BB"), 2, 0), 1);      /* defined: both references are out */
+    CHECK_HEX(lit_lookup(t, N("CC"), 2, 0), 2);
+    CHECK(lit_build(t, AREA_ADDRESS, NDL_LINK_AREA_SPACE, &bytes, &nbytes, &size) == 0);
+    CHECK(bytes != NULL && size <= cap);
+    if (bytes != NULL && size <= cap)
+        memcpy(list, bytes, size);
+    free(bytes);
+    lit_destroy(t);
+    return size;
+}
+
+/*
+ * The table in segment 0. A real SINTRAN gives the linker segment 0 for its table
+ * (tests/ndlink/sintran/LIST), so an entry has an address like 00000004H - a number as
+ * small as a chain number. The list must come out as with the table in segment 2: in the
+ * list itself no address of the table segment stands (only behind it), so the two lists
+ * are the same bytes. Until 2026-10-12 a chain and an entry were told apart by the size
+ * of the number, and with segment 0 the chains were taken for entries.
+ */
+static void table_in_segment_zero(void)
+{
+    uint8_t  in2[256], in0[256];
+    uint32_t size2 = s2_list_in_segment(LIT_DEFAULT_TABLE_SEGMENT, in2, sizeof in2);
+    uint32_t size0 = s2_list_in_segment(0, in0, sizeof in0);
+
+    CHECK_HEX(size2, REAL_S2_SIZE);
+    CHECK_HEX(size0, size2);
+    if (size0 == size2 && size2 <= sizeof in2)
+        CHECK_BYTES(in0, in2, size2);
+}
+
 /* ---- Link cases: the whole loader ---- */
 
 typedef struct {
@@ -554,6 +604,7 @@ const ntest_case linkinfo_cases[] = {
     { "the list of entries: its order, and the mark it leaves (S4)", list_marks },
     { "the list of entries: a shorter name first, one name by address", list_order },
     { "a reference without a kind (nd500-as object)", any_kind_reference },
+    { "the table in segment 0, as on real SINTRAN", table_in_segment_zero },
     { "the list must fit in the area", area_full },
     { "the table in another segment", other_segments },
     { "measured M1: one symbol, whole loader", link_m1 },

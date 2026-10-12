@@ -63,6 +63,7 @@ static void folder_is_covered(const char *folder, unsigned least)
 
 static void whole_folder_is_covered(void) { folder_is_covered("whole", 205); }
 static void order_folder_is_covered(void) { folder_is_covered("order", 29); }
+static void sintran_folder_is_covered(void) { folder_is_covered("sintran", 3); }
 
 /* The helper itself: a commented line is no line, a path counts by its last part, the
  * keyword and the word number are kept to. */
@@ -96,5 +97,7 @@ const ntest_case lists_cases[] = {
       whole_folder_is_covered },
     { "every packed real domain of tests/ndlink/order has a live line in its LIST",
       order_folder_is_covered },
+    { "every packed real domain of tests/ndlink/sintran has a live line in its LIST",
+      sintran_folder_is_covered },
     { NULL, NULL }
 };

@@ -1372,19 +1372,24 @@ static void t_records_as_parameters(void)
         "        w1 =: b.20\n"
         "        w move r1.4,d_G\n"
         "        ret\n",
-        /* record parameter into record parameter: the source through R, the target
-         * through W2 (the operand forms of 3.5 line 38) */
-        "        r := b.24\n"
-        "        w2 := b.20\n"
-        "        by bmove r.0,r2.0,$8\n",
-        /* a record in the frame as a parameter: LADDR (probe BE26) */
-        "        w1 laddr b.28\n"
+        /* record parameter into record parameter: the address of the target into the
+         * register GIREG gives, the source as IND of its word (probe BE26 "s =: d":
+         * W1 := B.24B; BY BMOVE IND(B.30B),W1.0B,11B; regs.inc, val_copy) */
+        "        w1 := b.20\n"
+        "        by bmove ind(b.24),r1.0,$8\n",
+        /* a record in the frame as a parameter: BY LADDR (probes BE26, RC02 line 49:
+         * BY2 LADDR B.30B; R := B.10B; W2 =: R.24B; regs.inc, addr_load) */
+        "        by2 laddr b.28\n"
                  "        r := b.8\n"
-                 "        w1 =: r.20\n"
+                 "        w2 =: r.20\n"
                  "        w set1 r.24\n"
         "        call p_SETR,$0\n",
-        /* a record parameter passed on: the word in its slot (probe BE26) */
-        "        w move b.20,r.20\n"
+        /* a record parameter passed on: the word in its slot is an address, which is
+         * loaded and stored, never moved (probes BE26 "sum(r)", RC02 line 47:
+         * W2 := B.24B; R := B.10B; W2 =: R.24B) */
+        "        w2 := b.20\n"
+        "        r := b.8\n"
+        "        w2 =: r.20\n"
         "        w move $2,r.24\n"
         "        call p_SETR,$0\n",
         /* a record of the module: its address as a word constant (3.4 line 34) */
@@ -1393,12 +1398,16 @@ static void t_records_as_parameters(void)
         "        w1 =: r.20\n"
         "        w move $5,r.24\n"
         "        call p_SETR,$0\n",
-        /* the record that comes back is copied from the address in W1 (3.5 line 38) */
+        /* the record that comes back is copied from the address in W1 (3.5 line 38); the
+         * source is reached through a pointer, so the address of the target goes into a
+         * register first (probe BE27 line 31, "mk(1) =: r1": W2 := address; R := W1;
+         * BY BMOVE R.0B,W2.0B,10B; regs.inc, val_copy) */
         "        w1 := $d_R1\n"
         "        call p_SAME,$0\n"
         "        if k ret\n"
+        "        w2 := $d_R2\n"
         "        r := r1\n"
-        "        by bmove r.0,d_R2,$8\n"
+        "        by bmove r.0,r2.0,$8\n"
     };
     expect_program("records", src, want, sizeof want / sizeof want[0]);
 }
@@ -1686,31 +1695,36 @@ static void t_arrays_and_records(void)
         "ENDROUTINE\n"
         "ENDMODULE\n";
     static const char *const want[] = {
-        /* the record lies at a known place: v starts 4 bytes in, its lowest index is 2,
-         * so index 0 would lie at r1 + 4 - 2 * 4 */
-        "        w1 := d_I\n"
-        "        w move d_R1-4(r1),d_X\n",
-        /* through a pointer: pointer + (4 - 8) + index * 4 is the address of the element */
-        /* (worked out in registers now: W1 holds i from the line before) */
-        "        w2 := d_RP\n"
-        "        w2 + $-4\n"
-        "        w1 * $4\n"
-        "        w1 + r2\n"
-        "        r := r1\n"
-        "        w3 := r.0\n"
-        "        w3 =: d_X\n",
-        /* an element of an array of records: index * 20, the size of the record, and
-         * its address with a byte instruction (CP 7.2 line 36: W2 * 40B, BY4 LADDR ra(W2));
-         * the lowest index is 1, so index 0 would lie 20 bytes before ra */
-        "        w1 := d_I\n"
-        "        w1 * $20\n"
+        /* an array inside a record of the module: v starts 4 bytes in, its lowest
+         * index is 2, so index 0 would lie 4 bytes in FRONT of r1 - the address of that
+         * place is taken through R into a word of the frame and the element is reached
+         * through the word (probe RC01 line 48: R := address of r1;
+         * W1 LADDR R.37777777774B; W1 =: B.24B; W2 := 6B; W MOVE IND(B.24B)(W2),x) */
+        "        r := $d_R1\n"
+        "        w1 laddr r.-4\n"
         "        w1 =: b.20\n"
-        "        w2 := b.20\n"
-        "        by1 laddr d_RA-20(r2)\n"
-        "        r := r1\n"
+        "        w2 := d_I\n"
+        "        w move ind(b.20)(r2),d_X\n",
+        /* the same behind a pointer: R := pointer; W2 holds i from the line before
+         * (probe RC01 line 50) */
+        "        r := d_RP\n"
+        "        w3 laddr r.-4\n"
+        "        w3 =: b.20\n"
+        "        w move ind(b.20)(r2),d_X\n",
+        /* a component of an element of an array of records: index * 20, the size of
+         * the record, in the register that holds i; R := the address of the element
+         * with BY RLADDR; then R.offset (probe GEN22 line 31: W4 * 40B;
+         * BY RLADDR ra(W4); W MOVE R.0B,x). The lowest index is 1, so index 0 would lie
+         * 20 bytes before ra */
+        "        w2 * $20\n"
+        "        by rladdr d_RA-20(r2)\n"
         "        w move r.0,d_X\n",
-        "        by1 laddr d_RA-20(r2)\n"
-        "        w1 =: d_RP\n"
+        /* the address of an element, constant index: the index times the size is
+         * worked out when the program is compiled and loaded into the register of
+         * the address (probe RC01 line 35: W1 := 100B; BY1 LADDR ra(W1); W1 =: rp) */
+        "        w4 := $40\n"
+        "        by4 laddr d_RA-20(r4)\n"
+        "        w4 =: d_RP\n"
     };
     char *as = compile("arrrec", src, sizeof src - 1, 1);
     size_t i;

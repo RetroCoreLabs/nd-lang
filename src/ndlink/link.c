@@ -676,10 +676,14 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
 
     if (pos >= l->len)
         /* Measured: the last module of the real PLANC-LIB-F00 (LIB FREE_P, at 3FA9H) has
-         * no END; the file just stops. What the real linker makes of that is not
-         * measured. */
-        return fail_at(l, pos, "the file ends inside a module, with no END group "
-                       "(BUGS.md, ndlink N8)");
+         * no END; the file just stops. For a module reached through the fast load vector
+         * - that one - do_module carries out what the real linker does ("A MODULE THAT
+         * ENDS WITH THE FILE") and does not come here. For a file loaded without a
+         * vector only the load addresses were measured (as if END stood there), not what
+         * becomes of the names END takes out, so the link stops. */
+        return fail_at(l, pos, "the file ends inside a module, with no END group, and the "
+                       "module was not reached through a fast load vector (BUGS.md, "
+                       "ndlink N8)");
     if (nrf_read_group(l->buf, l->len, pos, &g) != 0)
         return fail_at(l, pos, "the file ends inside a %s group", nrf_control_name(g.control));
     *next = pos + g.length;
@@ -767,10 +771,30 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
         return reference_symbol(l, pos, &g, 1);
 
     case NRF_LRF:
-        /* LM 8293: like REF if the symbol is defined, else "a zero is written in the
-         * program segment at (PP)". How many bytes, and whether BP moves, is not said. */
-        return fail_at(l, pos, "LRF is not done: the manual does not say how many bytes the "
-                       "zero takes (BUGS.md, ndlink N4)");
+        /*
+         * LRF IS REF
+         *
+         * Rule: an LRF group is carried out as a REF group, whether the symbol is defined
+         *   or not: the value goes into the place, or the place waits with the number of
+         *   the reference in it (zero, if there is none) and gets an entry of its own in
+         *   the table; the load address moves past the place.
+         * Why: LM 8293 says "like REF if the symbol is defined", else "a zero is written
+         *   in the program segment at (PP)" - and not how many bytes, nor whether the
+         *   load address moves. ND Linker B01 has no LRF routine at all: the entry of
+         *   LRF in its table of group routines (36D44H in its data segment) leads to
+         *   1DF6BH, which sends message 40CH with the text "LRF NRF contol group used"
+         *   and then calls the routine of REF (23863H). The zero of the manual is what a
+         *   REF leaves in a place that waits.
+         * Evidence: tests/ndlink/order/N4A.NRF - DEF AA, LDI 11, LRF AA, LDI 22, LRF BB,
+         *   LDI 33 - loaded by B01: the place of LRF AA holds 08000004H, the place of LRF
+         *   BB four zero bytes, the program ends at 17B, and the domain is closed with one
+         *   undefined entry, "BB" at 12B, exactly as a REF leaves one (N4A.packed;
+         *   test_oracle.c compares the whole file).
+         * Limit: the message 40CH did not show on the terminal in that run; ndlink prints
+         *   nothing. No object or library looked at holds an LRF group. LRF with a
+         *   numeric field of 1 to 3 bytes: as REF, see BUGS.md N19.
+         */
+        return reference_symbol(l, pos, &g, 0);
 
     case NRF_RMV: {
         /* "The symbol name is removed from the symbol table." (LM 8318)
@@ -1026,7 +1050,8 @@ static void local_name_gone(void *ctx, const uint8_t *name, unsigned len, int da
 static int do_module(ndl_linker *l, size_t pos, int forced, enum ndl_load_type type,
                      int *loaded, size_t *next)
 {
-    nrf_group      beg, g;
+    nrf_group      beg, g, last;
+    int            have_last = 0, ended_by_file = 0;
     size_t         p;
     unsigned       nlibs = 0;
     const uint8_t *why = NULL;
@@ -1036,6 +1061,7 @@ static int do_module(ndl_linker *l, size_t pos, int forced, enum ndl_load_type t
     int            r;
 
     *loaded = 0;
+    memset(&last, 0, sizeof last);
     if (nrf_read_group(l->buf, l->len, pos, &beg) != 0 || beg.control != NRF_BEG)
         return fail_at(l, pos, "a module must start with BEG");
 
@@ -1118,17 +1144,108 @@ static int do_module(ndl_linker *l, size_t pos, int forced, enum ndl_load_type t
     p = pos + beg.length;
     for (;;) {
         size_t here = p;
+        /* The file ends where a group should start, in a module the fast load vector
+         * sent us to: see "A MODULE THAT ENDS WITH THE FILE" below. (In a file loaded
+         * without a vector exec_group stops the link: BUGS.md N8.) */
+        if (forced && p >= l->len && have_last) {
+            ended_by_file = 1;
+            break;
+        }
         r = exec_group(l, p, &p, 0);
         if (r < 0)
             return -1;
-        if (r == GROUP_END) {
-            if (nrf_read_group(l->buf, l->len, here, &g) != 0)
-                return fail_at(l, here, "END group cut short");
+        if (nrf_read_group(l->buf, l->len, here, &g) != 0)
+            return fail_at(l, here, "group cut short");
+        if (r == GROUP_END)
             break;
-        }
+        last      = g;
+        have_last = 1;
     }
     if (l->compound_depth != 0)
         return fail_at(l, g.offset, "module ends inside a compound group");
+
+    /*
+     * A MODULE THAT ENDS WITH THE FILE
+     *
+     * Rule: a module the fast load vector names, whose groups run to the last byte of the
+     *   file with no END group, is loaded, and then
+     *     1. nothing of what END does is done: no checksum, and the names that start with
+     *        the byte 1EH stay in the table;
+     *     2. THE LOAD ADDRESS OF THE AREA IN USE MOVES ONCE MORE by the number of bytes
+     *        the LAST group of the module took in the area: NL for LDI and ADI; NL, or 4
+     *        when NL is 0, for REF, DRF and LRF; 4 for APA and ADA; 0 for every other
+     *        group (LDN too).
+     * Why: this is how ND Linker B01 goes on, and it is no rule anybody wrote down - it
+     *   falls out of how its loader is built. The group executor ends EVERY group with
+     *   "load address of the mode in use += table[control byte of the group just read]"
+     *   (B01 1E0D4-1E0F8; the table of 256 words is at 261B8H of its data segment and
+     *   holds exactly the numbers above; the group handlers themselves do not move the
+     *   address). The handler of a vector entry (B01 24737-24796) remembers the file
+     *   position, goes to the module and reads groups until one answers "end" (status
+     *   3): END does (B01 22DA3-22DB3), and so does the read of a control byte behind
+     *   the last byte of the file (B01 1D7A4-1D7D4). Then it goes back to the vector and
+     *   returns into the executor, which adds the table number for "the group just
+     *   read". After an END that is the END, number 0. After the end of the file the
+     *   cell (265BCH) still holds the control byte of the module's last group, and the
+     *   mode cell (267CEH) the mode the module ended in - so that group's bytes are
+     *   counted twice.
+     * Evidence: the last module of the real PLANC-LIB-F00 (LIB FREE_P at 3FA9H; the file
+     *   ends at 3FDEH behind LDI NL=4 in data mode). Traced under nd500x with a module
+     *   "DRF FREE_P" in front: the status 3 at 1D7D2, the position 457H restored, then at
+     *   1E0DC the control byte 8CH read back and the data load address stepped from
+     *   08000014H to 08000018H; the linker prints "Data:............30B" where the groups
+     *   account for 24B. With one END byte added to a copy of the library: 24B.
+     *   tests/ndlink/order/N8.packed is the domain B01 wrote; test_oracle.c compares
+     *   the whole file.
+     * Limit: END also notes the two load addresses as the size of the segments so far
+     *   (B01 20033) and clears the mark "inside a vector module" (the cell 2614CH); here
+     *   neither happens in B01. What that does to a module loaded AFTER such a one was
+     *   not measured - in PLANC-LIB it is the last module and the library is loaded
+     *   last. A last group that is REP or MIS (the group "just read" is then one inside
+     *   it) and a module without END in a file loaded WITHOUT a vector stay refused
+     *   (BUGS.md N8).
+     */
+    if (ended_by_file) {
+        uint32_t again = 0;
+        switch (last.control) {
+        case NRF_REF:
+        case NRF_DRF:
+        case NRF_LRF:
+            again = last.nl ? last.nl : 4u;
+            break;
+        case NRF_LDI:
+        case NRF_ADI:
+            again = last.nl;
+            break;
+        case NRF_APA:
+        case NRF_ADA:
+            again = 4u;
+            break;
+        case NRF_REP:
+        case NRF_MIS:
+            return fail_at(l, last.offset, "the file ends inside a module whose last "
+                           "group is %s; not measured on the real linker (BUGS.md, "
+                           "ndlink N8)", nrf_control_name(last.control));
+        default:
+            break;
+        }
+        for (k = 0; k < l->nmod_libs; k++) {
+            const struct symbol *s = &l->syms[l->mod_libs[k]];
+            if (s->live && !s->defined)
+                return fail_at(l, last.offset, "module names '%s' in a LIB group but does "
+                               "not define it", show_name(s->name, s->len));
+        }
+        *current_pointer(l) += again;
+        if (l->verbose)
+            fprintf(l->verbose, "%s: the module at %lXH ends with the file, without END; "
+                    "the load address in use moved %lu more\n", l->fname,
+                    (unsigned long)pos, (unsigned long)again);
+        l->language_mask |= (uint32_t)1 << (31u - language);
+        l->loaded_modules++;
+        *loaded = 1;
+        *next   = p;
+        return 0;
+    }
     if (check_checksum(l, pos, &g) != 0)
         return -1;
 
@@ -1183,21 +1300,41 @@ static int is_vector_mark(const nrf_group *g)
  *     does the hand-made library of the test "measured: fast load vector".
  *   - The linker goes through the file again for every pass, and prints the MSG in front
  *     of the vector once per pass: "PLANC-LIB-F00" once for a link that needs one pass,
- *     "LIB-1" twice for the hand-made library that needs two. So a further pass is made
- *     only while a symbol of the vector is still wanted - not once more to find nothing.
- *   - An entry without a symbol was NOT loaded by SPECIAL-LOAD ... LIBRARY, against the
- *     sentence of the manual above, neither with a symbol length of 0 nor with a symbol of
- *     one NUL byte. What LOAD does with it, and whether the entries after it are still
- *     looked at, is not measured. ndlink stops at such an entry (BUGS.md, ndlink N15).
+ *     "LIB-1" twice for the hand-made library that needs two.
+ *
+ * Read in LINKER-B01 (the routine of the LBB group, B01 2463D-24796) and measured again on
+ * 2026-10-12, which put two earlier statements of this comment right:
+ *
+ *   WHEN ANOTHER PASS IS MADE. At the end mark B01 counts the undefined entries of the
+ *     whole table (2465C-24676). None: the vector is done. Some, and a module was loaded
+ *     in this pass (the cell 26154H): the file is read again from its first byte (24694-
+ *     246C2). Some, and nothing was loaded: done. So it is not "while a symbol of the
+ *     vector is wanted": a link that ends with undefined names nobody defines gets one
+ *     pass more, which loads nothing. Seen in the text of B01 for CHATCTST (34 names left
+ *     undefined): "PLANC-LIB-F00" twice. The earlier measurements fit both rules.
+ *   AN ENTRY WITHOUT A SYMBOL (symbolic length 0) is loaded in the FIRST pass of the file,
+ *     whoever refers to what, and not in a later one (2470F-24725: the cell 26184H is
+ *     cleared when a file is opened for loading, 19931, and set at the end mark, 24656) -
+ *     as LM 8397 says. Measured with three libraries written by hand, each with SPECIAL-
+ *     LOAD ... LIBRARY and with LOAD (the same file both ways): tests/ndlink/order NUONE
+ *     (start mark, the entry, end mark: the module is loaded), NUTWO (an entry "ZZ"
+ *     behind it is still read and its module loaded) and NULAST (the entry behind "ZZ").
+ *     An earlier measurement said such a module was not loaded; it could not be repeated
+ *     and its file is not kept. (If the table holds the EMPTY name, the entry is treated
+ *     like any name: loaded when that name is undefined, 246E1-24735.)
+ *   THE MARKS. B01 knows the end of the vector by the NUMBER -1 alone (2464C), and has no
+ *     test for the start mark at all: "N=0, S=(NUL)" is to it an entry for a name of one
+ *     NUL byte, which nobody refers to. An entry with a NUL name and another number is
+ *     therefore passed over like any name that is not wanted.
  *
  * `pos` is the offset of the start mark.
  */
 static int load_by_vector(ndl_linker *l, size_t pos, enum ndl_load_type type)
 {
     nrf_group g;
-    size_t    first, p;
+    size_t    first, p, k;
     int       pass = 0;
-    int       loaded_in_pass, still_wanted;
+    int       loaded_in_pass, undefined_left;
 
     if (nrf_read_group(l->buf, l->len, pos, &g) != 0 || !is_vector_mark(&g) || g.value != 0)
         return fail_at(l, pos, "LBB that is not the start mark of a fast load vector");
@@ -1215,44 +1352,42 @@ static int load_by_vector(ndl_linker *l, size_t pos, enum ndl_load_type type)
             }
         }
         loaded_in_pass = 0;
-        still_wanted   = 0;
         for (p = first;; p += g.length) {
             int    loaded;
             size_t next;
+            long   known;
+            int    nameless;
             if (nrf_read_group(l->buf, l->len, p, &g) != 0 || g.control != NRF_LBB)
                 return fail_at(l, p, "fast load vector has no end mark");
-            if (is_vector_mark(&g)) {
-                if (g.value != -1)
-                    return fail_at(l, p, "fast load vector entry with a NUL symbol and "
-                                   "value %ld; not measured what the real linker does "
-                                   "after it (BUGS.md, ndlink N15)", (long)g.value);
-                break;
-            }
-            if (g.sl == 0)
-                return fail_at(l, p, "fast load vector entry without a symbol; the manual "
-                               "and the real linker disagree about it (BUGS.md, ndlink N15)");
+            if (g.value == -1)
+                break;                              /* the end mark: the number alone */
+            /* An entry without a symbol, when the table does not hold the empty name:
+             * its module is loaded in the first pass and passed over in every later one. */
+            known    = find_symbol(l, g.sym, g.sl);
+            nameless = g.sl == 0 && (known < 0 || (!l->syms[known].defined &&
+                                                   l->syms[known].waiting == 0));
+            if (nameless ? pass > 1 : !wanted(l, g.sym, g.sl))
+                continue;
             if (g.value <= 0 || (uint64_t)g.value >= l->len)
                 return fail_at(l, p, "fast load vector entry points outside the file");
-            if (!wanted(l, g.sym, g.sl))
-                continue;
             if (do_module(l, (size_t)g.value, 1, type, &loaded, &next) != 0)
                 return -1;
-            if (wanted(l, g.sym, g.sl))
+            if (!nameless && wanted(l, g.sym, g.sl))
                 return fail_at(l, p, "the module at %lXH does not define '%s' as the fast "
                                "load vector says", (unsigned long)g.value,
                                show_name(g.sym, g.sl));
             loaded_in_pass++;
         }
-        /* Is any symbol of the vector wanted now? Only then is another pass made. */
-        for (p = first;; p += g.length) {
-            if (nrf_read_group(l->buf, l->len, p, &g) != 0 || is_vector_mark(&g))
-                break;
-            if (wanted(l, g.sym, g.sl)) {
-                still_wanted = 1;
+        /* Is any name of the whole table undefined now? Only then, and only if this pass
+         * loaded a module, is another pass made. */
+        undefined_left = 0;
+        for (k = 0; k < l->nfixups; k++) {
+            if (l->fixups[k].open) {
+                undefined_left = 1;
                 break;
             }
         }
-    } while (loaded_in_pass > 0 && still_wanted);
+    } while (loaded_in_pass > 0 && undefined_left);
     return 0;
 }
 

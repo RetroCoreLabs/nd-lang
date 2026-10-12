@@ -257,6 +257,13 @@ static int cut_index(span *s)
  *     b.n(rN)    n 0..255 / 256..65535          2 / 3
  *     ind(b.n), ind(b.n)(rN)   the same         2 / 3
  *     rN.n       n 0..255 / 256..65535          2 / 3
+ *     r.n, rN.n  n below 0                      5   (the four-byte displacement: nd500-as
+ *                                                   writes it for -1, -128, -129 and
+ *                                                   -40000 alike, assembled 2026-10-12;
+ *                                                   PLANC-500 G has it for the array of a
+ *                                                   record whose index 0 lies in front of
+ *                                                   the record - W1 LADDR R.37777777774B is
+ *                                                   seven bytes, tests/oracle/be RC01 line 48)
  *     NAME, NAME+n, NAME-n, the same with (rN)  5   (absolute address)
  * Why: the pass must know where every instruction starts to choose the jump forms.
  * Evidence: each row assembled with nd500-as and the length read from the object, with
@@ -340,6 +347,8 @@ static int operand_length(span op, char cls)
             return op.p[0] == 'b' ? displacement(v) : -1;
         if (v >= 0 && v <= 252 && v % 4 == 0)
             return 1;
+        if (v < 0 && op.p[0] == 'r')
+            return 5;           /* r.-n: CB and four bytes (see the table above) */
         return displacement(v);
     }
     if (op.n > 7 && memcmp(op.p, "ind(b.", 6) == 0 && op.p[op.n - 1] == ')') {
@@ -356,6 +365,8 @@ static int operand_length(span op, char cls)
         t.n = op.n - 3;
         if (indexed || number(t, &v) != t.n)
             return -1;
+        if (v < 0)
+            return 5;           /* rN.-n: FD and four bytes (see the table above) */
         return displacement(v);
     }
     /* an absolute address: NAME, NAME+n, NAME-n */
@@ -426,6 +437,8 @@ static const form typed_forms[] = {
     { "hconv", { 2, 2, 0, 2 }, "TD" },
     { "bmove", { 0, 2, 2, 2 }, "TDW" },
     { "smove", { 2, 2, 2, 2 }, "TT" },
+    { "rladdr", { 0, 2, 0, 0 }, "D" },      /* BY RLADDR place: FC 5A (assembled for BY only,
+                                               2026-10-12; tests/oracle/be RC01) */
 };
 
 /* "TYn mnemonic operands": by1..by4, h1..h4, w1..w4, bi1..bi4 */

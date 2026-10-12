@@ -9,6 +9,7 @@
 #include <stdlib.h>
 
 #include "ntest.h"
+#include "packed.h"
 
 /* Segment 1, the segment LOAD uses: addresses are 08000000H + offset. */
 #define A(offset) (0x08000000ul + (unsigned long)(offset))
@@ -728,6 +729,228 @@ static void measured_fast_load_vector(void)
     }
 }
 
+/*
+ * A module of a library with a fast load vector that runs to the end of the file, with no
+ * END (link.c, "A MODULE THAT ENDS WITH THE FILE"; BUGS.md N8).
+ *
+ * MEASURED on ND Linker B01: tests/ndlink/order holds the program NZ.NRF (BEG, LDI A1,
+ * REF ZZ, END), six libraries written by hand - a vector and one module "LIB ZZ, DEF ZZ,
+ * LDI 11" with another tail each - and the domain file B01 wrote for each link
+ * (OPEN-DOMAIN, LOAD NZ, SPECIAL-LOAD the library LIBRARY, CLOSE). The load address of the
+ * area in use ends higher by the bytes of the last group, except behind LDN; the whole
+ * files are compared, and the two load addresses with what B01 printed:
+ *
+ *     NVEND   ... LDI 31 32, END    Program: 14B  Data:  4B     (the module closed)
+ *     NVLDN   ... LDN 21 22         Program: 14B  Data:  4B
+ *     NVLDI2  ... LDI 31 32         Program: 16B  Data:  4B
+ *     NVREF   ... REF ZZ            Program: 22B  Data:  4B
+ *     NVAPA   ... APA 0             Program: 22B  Data:  4B
+ *     NVLDI3  ... DMO, LDI 41 42 43 Program: 12B  Data: 12B
+ *
+ * These need no file from outside the repository. (The same with the real PLANC-LIB, whose
+ * last module is such a one, is the link N8 of test_oracle.c.)
+ */
+static void measured_module_that_ends_with_the_file(void)
+{
+    static const struct { const char *library; uint32_t program, data; } links[6] = {
+        { "NVEND", 014, 04 },  { "NVLDN", 014, 04 }, { "NVLDI2", 016, 04 },
+        { "NVREF", 022, 04 },  { "NVAPA", 022, 04 }, { "NVLDI3", 012, 012 }
+    };
+    size_t   nz_len = 0;
+    uint8_t *nz = ntest_read_data("order/NZ.NRF", &nz_len);
+    unsigned i;
+
+    CHECK(nz != NULL);
+    for (i = 0; nz != NULL && i < 6; i++) {
+        char     path[64];
+        size_t   lib_len = 0, packed_len = 0, len;
+        uint8_t *lib, *packed, *file = NULL;
+        FILE    *f;
+
+        snprintf(path, sizeof path, "order/%s.NRF", links[i].library);
+        lib = ntest_read_data(path, &lib_len);
+        snprintf(path, sizeof path, "order/%s.packed", links[i].library);
+        packed = ntest_read_data(path, &packed_len);
+        CHECK(lib != NULL);
+        CHECK(packed != NULL);
+        lk = ndl_create(NULL, NULL);
+        if (lib != NULL && packed != NULL && lk != NULL) {
+            CHECK(ndl_load(lk, "NZ", nz, nz_len, NDL_LOAD) == 0);
+            CHECK(ndl_load(lk, links[i].library, lib, lib_len, NDL_LOAD_LIBRARY) == 0);
+            CHECK_HEX(ndl_program_address(lk), A(links[i].program));
+            CHECK_HEX(ndl_data_address(lk), A(links[i].data));
+            CHECK(ndl_close(lk, &dom) == 0);
+            len  = dom_file_size(&dom);
+            file = (uint8_t *)malloc(len);
+            f    = tmpfile();
+            CHECK(file != NULL && f != NULL);
+            if (file != NULL && f != NULL && dom_write(f, &dom) == 0 &&
+                (rewind(f), fread(file, 1, len, f)) == len) {
+                unsigned long diff = packed_differences(file, len, packed, packed_len, 3);
+                if (diff != 0)
+                    printf("    %s: %lu bytes are not the real linker's\n",
+                           links[i].library, diff);
+                CHECK(diff == 0);
+            } else {
+                CHECK(0);
+            }
+            if (f != NULL)
+                fclose(f);
+        }
+        done();
+        free(file);
+        free(lib);
+        free(packed);
+    }
+    free(nz);
+}
+
+/*
+ * A fast load vector entry without a symbol (link.c, load_by_vector, "AN ENTRY WITHOUT A
+ * SYMBOL"; BUGS.md N15, closed): its module is loaded in the first pass, whoever refers
+ * to what, and the entries behind it are read as always.
+ *
+ * MEASURED on ND Linker B01: tests/ndlink/order holds three libraries written by hand
+ * and the domain file B01 wrote for each, loaded behind a program of this folder with
+ * SPECIAL-LOAD ... LIBRARY (plain LOAD gave the same files):
+ *
+ *     NUONE   start mark, the entry, end mark        behind NP (BEG, LDI A1, END):
+ *             the module "LDI 55" is loaded: program A1 55, ends at 6B
+ *     NUTWO   ... the entry, an entry ZZ, end mark   behind NZ (BEG, LDI A1, REF ZZ, END):
+ *             A1, the address of ZZ, 55, 66 (the module of ZZ): 13B
+ *     NULAST  ... the entry ZZ, the entry, end mark  behind NZ: A1, the address, 66, 55
+ *
+ * The whole files are compared.
+ */
+static void measured_vector_entry_without_a_symbol(void)
+{
+    static const struct { const char *library, *program; uint32_t ends; } links[3] = {
+        { "NUONE", "NP", 06 }, { "NUTWO", "NZ", 013 }, { "NULAST", "NZ", 013 }
+    };
+    unsigned i;
+
+    for (i = 0; i < 3; i++) {
+        char     path[64];
+        size_t   prog_len = 0, lib_len = 0, packed_len = 0, len;
+        uint8_t *prog, *lib, *packed, *file = NULL;
+        FILE    *f;
+
+        snprintf(path, sizeof path, "order/%s.NRF", links[i].program);
+        prog = ntest_read_data(path, &prog_len);
+        snprintf(path, sizeof path, "order/%s.NRF", links[i].library);
+        lib = ntest_read_data(path, &lib_len);
+        snprintf(path, sizeof path, "order/%s.packed", links[i].library);
+        packed = ntest_read_data(path, &packed_len);
+        CHECK(prog != NULL && lib != NULL && packed != NULL);
+        lk = ndl_create(NULL, NULL);
+        if (prog != NULL && lib != NULL && packed != NULL && lk != NULL) {
+            CHECK(ndl_load(lk, links[i].program, prog, prog_len, NDL_LOAD) == 0);
+            CHECK(ndl_load(lk, links[i].library, lib, lib_len, NDL_LOAD_LIBRARY) == 0);
+            CHECK_HEX(ndl_program_address(lk), A(links[i].ends));
+            CHECK(ndl_close(lk, &dom) == 0);
+            len  = dom_file_size(&dom);
+            file = (uint8_t *)malloc(len);
+            f    = tmpfile();
+            CHECK(file != NULL && f != NULL);
+            if (file != NULL && f != NULL && dom_write(f, &dom) == 0 &&
+                (rewind(f), fread(file, 1, len, f)) == len) {
+                unsigned long diff = packed_differences(file, len, packed, packed_len, 3);
+                if (diff != 0)
+                    printf("    %s: %lu bytes are not the real linker's\n",
+                           links[i].library, diff);
+                CHECK(diff == 0);
+            } else {
+                CHECK(0);
+            }
+            if (f != NULL)
+                fclose(f);
+        }
+        done();
+        free(file);
+        free(prog);
+        free(lib);
+        free(packed);
+    }
+}
+
+/*
+ * A link that ends with names nobody defines makes one pass more over a library with a
+ * vector, which loads nothing (link.c, load_by_vector, "WHEN ANOTHER PASS IS MADE"): the
+ * message in front of the vector is printed twice. Seen in the text of ND Linker B01 for
+ * the corpus program CHATCTST ("PLANC-LIB-F00" twice, 34 names left undefined). Here the
+ * library of the measured vector case: the program refers to A and to NOBODY.
+ */
+static void undefined_names_make_one_more_pass(void)
+{
+    FILE  *msg = tmpfile();
+    char   text[32];
+    size_t got;
+
+    begin_program(&w);
+    nw_group(&w, NRF_REF, 0, 0, "A");
+    nw_group(&w, NRF_REF, 0, 0, "NOBODY");
+    nw_end(&w);
+    CHECK(msg != NULL);
+    lk = ndl_create(msg, NULL);
+    CHECK(ndl_load(lk, "prog", w.b, w.n, NDL_LOAD) == 0);
+    CHECK(ndl_load(lk, "lib", vector_library, sizeof vector_library, NDL_LOAD_LIBRARY) == 0);
+    CHECK(ndl_close(lk, &dom) == 0);
+    CHECK_HEX(dom.undefined, 1);
+    CHECK_HEX(dom.program_size, 13);               /* 4, two places, the module of A */
+    done();
+    if (msg != NULL) {
+        rewind(msg);
+        got = fread(text, 1, sizeof text - 1, msg);
+        text[got] = '\0';
+        CHECK(strcmp(text, "LIB-1\nLIB-1\n") == 0);
+        fclose(msg);
+    }
+}
+
+/*
+ * LRF is carried out as REF (link.c, "LRF IS REF"; BUGS.md N4, closed).
+ *
+ * MEASURED on ND Linker B01: these are the groups of tests/ndlink/order/N4A.NRF, and the
+ * program bytes, the size 17B and the one undefined entry are what B01 wrote and printed
+ * ("BB................./pppp.......12B P01"). The whole domain file is compared by the
+ * link N4A of test_oracle.c.
+ */
+static void measured_lrf_is_ref(void)
+{
+    static const uint8_t want_p[] = {
+        0, 0, 0, 0, 0x11,
+        0x08, 0x00, 0x00, 0x04,   /* LRF AA: defined, its value                    */
+        0x22,
+        0x00, 0x00, 0x00, 0x00,   /* LRF BB: not defined, the place waits          */
+        0x33
+    };
+    const uint8_t *name;
+    unsigned       len;
+    int            data_symbol;
+    char           area;
+    uint32_t       offset;
+
+    nw_reset(&w);
+    nw_beg(&w, NRF_LANG_PLANC);
+    nw_group(&w, NRF_DEF, 0, 0, "AA");
+    nw_ldi(&w, 1, 0x11);
+    nw_group(&w, NRF_LRF, 0, 0, "AA");
+    nw_ldi(&w, 1, 0x22);
+    nw_group(&w, NRF_LRF, 0, 0, "BB");
+    nw_ldi(&w, 1, 0x33);
+    nw_end(&w);
+    CHECK(link_one(&w) == 0);
+    CHECK_HEX(dom.program_size, 017);
+    CHECK_BYTES(dom.program, want_p, sizeof want_p);
+    CHECK_HEX(dom.undefined, 1);
+    CHECK(ndl_undefined_at(lk, 0, &name, &len, &data_symbol, &area, &offset) == 1);
+    CHECK_HEX(len, 2);
+    CHECK_BYTES(name, "BB", 2);
+    CHECK_HEX(offset, 012);
+    CHECK(area == 'P' && data_symbol == 0);
+    done();
+}
+
 /* A link that needs only one pass prints the message once (measured: the real linker
  * printed "PLANC-LIB-F00" once for TRAP2). Here the program refers to A only. */
 static void one_pass_prints_the_message_once(void)
@@ -862,11 +1085,8 @@ static void open_points_stop_the_link(void)
     nw_end(&w);
     expect_failure(&w, "N3");
 
-    /* N4: LRF (LM 8293). */
-    begin_program(&w);
-    nw_group(&w, NRF_LRF, 0, 0, "MAYBE");
-    nw_end(&w);
-    expect_failure(&w, "N4");
+    /* (N4, LRF, is no refusal any more: ND Linker B01 carries an LRF out as a REF - the
+     * case "measured: LRF is carried out as REF" below.) */
 
     /* N8: a module with no END - the file just stops. */
     begin_program(&w);
@@ -916,22 +1136,8 @@ static void open_points_stop_the_link(void)
     CHECK_CONTAINS(ndl_error(lk), "N11");
     done();
 
-    /* N15: a fast load vector entry without a symbol. The manual says its module is
-     * always loaded (LM 8397); the real linker did not load it. */
-    nw_reset(&w);
-    nw_group(&w, NRF_LBB, 4, 0, "");
-    w.b[w.n - 1] = 1;
-    w.b[w.n++]   = 0;                               /* start mark */
-    nw_group(&w, NRF_LBB, 4, 16, "");               /* an entry without a symbol */
-    nw_group(&w, NRF_LBB, 4, -1, "");
-    w.b[w.n - 1] = 1;
-    w.b[w.n++]   = 0;                               /* end mark */
-    nw_beg(&w, NRF_LANG_PLANC);
-    nw_end(&w);
-    lk = ndl_create(NULL, NULL);
-    CHECK(ndl_load(lk, "lib", w.b, w.n, NDL_LOAD_LIBRARY) == -1);
-    CHECK_CONTAINS(ndl_error(lk), "N15");
-    done();
+    /* (N15, a fast load vector entry without a symbol, is no refusal any more: the case
+     * "measured: a vector entry without a symbol" below.) */
 
     /* N12: bytes loaded above where the load address ends. */
     begin_program(&w);
@@ -1036,6 +1242,11 @@ const ntest_case link_cases[] = {
     { "measured: references across modules", measured_references },
     { "LIB modules load only when wanted", lib_modules_load_only_when_wanted },
     { "measured: fast load vector", measured_fast_load_vector },
+    { "measured: LRF is carried out as REF", measured_lrf_is_ref },
+    { "measured: a vector entry without a symbol", measured_vector_entry_without_a_symbol },
+    { "names left undefined make one more pass over a vector", undefined_names_make_one_more_pass },
+    { "measured: a module of a vector library that ends with the file, without END",
+      measured_module_that_ends_with_the_file },
     { "one pass prints the message once", one_pass_prints_the_message_once },
     { "undefined reference: counted, named, the domain marked",
       undefined_reference_is_counted_and_marked },

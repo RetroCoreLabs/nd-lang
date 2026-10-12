@@ -112,20 +112,47 @@ uint32_t lit_next_address(const lit_table *t)
 /*
  * A "cell" is the place that holds the address of an entry: the head of a chain, or the
  * ELINK of the entry in front. B01 keeps the address of the cell in 26890H and the entry
- * in 2688CH. Here a cell is a number: below LIT_CHAINS it is a chain, else the address of
- * an entry (whose ELINK is its first four bytes; no entry lies below LIT_CHAINS).
+ * in 2688CH. Here a cell says which of the two it is and then the chain number or the
+ * address of the entry (whose ELINK is its first four bytes).
+ *
+ * Until 2026-10-12 a cell was one number, "below LIT_CHAINS a chain, else an entry". That
+ * holds only while the table segment is not 0: on a real SINTRAN the monitor gives the
+ * linker segment 0 for its table (docs/ndlink/link-information-format.md, section 7), an
+ * entry then has an address like 00000004H, and the number could not tell it from chain
+ * 4. With --table-segment 0 the list came out wrong.
  */
-static uint32_t cell_get(const lit_table *t, uint32_t cell)
+typedef struct {
+    int      is_chain;
+    uint32_t where;     /* the chain number, or the address of the entry in front */
+} lit_cell;
+
+static lit_cell chain_cell(uint32_t chain)
 {
-    return cell < LIT_CHAINS ? t->chain[cell] : get32(at(t, cell) + LIT_OFF_ELINK);
+    lit_cell c;
+    c.is_chain = 1;
+    c.where    = chain;
+    return c;
 }
 
-static void cell_set(lit_table *t, uint32_t cell, uint32_t entry)
+static lit_cell entry_cell(uint32_t entry)
 {
-    if (cell < LIT_CHAINS)
-        t->chain[cell] = entry;
+    lit_cell c;
+    c.is_chain = 0;
+    c.where    = entry;
+    return c;
+}
+
+static uint32_t cell_get(const lit_table *t, lit_cell cell)
+{
+    return cell.is_chain ? t->chain[cell.where] : get32(at(t, cell.where) + LIT_OFF_ELINK);
+}
+
+static void cell_set(lit_table *t, lit_cell cell, uint32_t entry)
+{
+    if (cell.is_chain)
+        t->chain[cell.where] = entry;
     else
-        put32(at(t, cell) + LIT_OFF_ELINK, entry);
+        put32(at(t, cell.where) + LIT_OFF_ELINK, entry);
 }
 
 /*
@@ -159,9 +186,9 @@ static uint32_t chain_of(const uint8_t *name, unsigned len)
  * Limit: the search does not look at UDEF; the caller does.
  */
 static uint32_t search(const lit_table *t, const uint8_t *name, unsigned len,
-                       int data_symbol, uint32_t *cell)
+                       int data_symbol, lit_cell *cell)
 {
-    uint32_t c = *cell;
+    lit_cell c = *cell;
     for (;;) {
         uint32_t       e = cell_get(t, c);
         const uint8_t *p;
@@ -174,13 +201,13 @@ static uint32_t search(const lit_table *t, const uint8_t *name, unsigned len,
             *cell = c;
             return e;
         }
-        c = e;
+        c = entry_cell(e);
     }
 }
 
 int lit_lookup(const lit_table *t, const uint8_t *name, unsigned len, int data_symbol)
 {
-    uint32_t cell = chain_of(name, len);
+    lit_cell cell = chain_cell(chain_of(name, len));
     uint32_t e    = search(t, name, len, data_symbol, &cell);
     if (e == 0)
         return 0;
@@ -241,7 +268,7 @@ static uint32_t new_block(lit_table *t, unsigned len)
  *   definition of BB then lies at 10000040H (freed last, taken first) and the next new
  *   entry of two letters at 10000018H.
  */
-static void take_out(lit_table *t, uint32_t cell, uint32_t e)
+static void take_out(lit_table *t, lit_cell cell, uint32_t e)
 {
     uint8_t *p   = at(t, e);
     unsigned len = p[LIT_OFF_SL];
@@ -267,7 +294,7 @@ static void take_out(lit_table *t, uint32_t cell, uint32_t e)
  */
 static uint32_t enter(lit_table *t, const uint8_t *name, unsigned len, uint32_t value)
 {
-    uint32_t cell = chain_of(name, len);
+    lit_cell cell = chain_cell(chain_of(name, len));
     uint32_t e    = new_block(t, len);
     if (e == 0)
         return 0;
@@ -275,7 +302,7 @@ static uint32_t enter(lit_table *t, const uint8_t *name, unsigned len, uint32_t 
         uint32_t next = cell_get(t, cell);
         if (next == 0 || get32(at(t, next) + LIT_OFF_VAL) >= value)
             break;
-        cell = next;
+        cell = entry_cell(next);
     }
     put32(at(t, e) + LIT_OFF_ELINK, cell_get(t, cell));
     cell_set(t, cell, e);
@@ -334,7 +361,7 @@ static void release_references(lit_table *t, const uint8_t *name, unsigned len,
                                int data_symbol)
 {
     for (;;) {
-        uint32_t cell = chain_of(name, len);
+        lit_cell cell = chain_cell(chain_of(name, len));
         uint32_t e    = search(t, name, len, data_symbol, &cell);
         if (e == 0 || (at(t, e)[LIT_OFF_FLAGS] & LIT_FLAG_UDEF) == 0)
             return;
@@ -403,7 +430,7 @@ unsigned lit_remove(lit_table *t, const uint8_t *name, unsigned len, int data_sy
 {
     unsigned n = 0;
     for (;;) {
-        uint32_t cell = chain_of(name, len);
+        lit_cell cell = chain_cell(chain_of(name, len));
         uint32_t e    = search(t, name, len, data_symbol, &cell);
         if (e == 0)
             return n;
@@ -427,7 +454,7 @@ void lit_end_module(lit_table *t, lit_gone *gone, void *ctx)
 {
     uint32_t c;
     for (c = 0; c < LIT_CHAINS; c++) {
-        uint32_t cell = c;
+        lit_cell cell = chain_cell(c);
         for (;;) {
             uint32_t e = cell_get(t, cell);
             uint8_t *p;
@@ -440,7 +467,7 @@ void lit_end_module(lit_table *t, lit_gone *gone, void *ctx)
                          (p[LIT_OFF_FLAGS] & LIT_FLAG_DSYM) != 0);
                 take_out(t, cell, e);
             } else {
-                cell = e;
+                cell = entry_cell(e);
             }
         }
     }

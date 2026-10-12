@@ -320,8 +320,18 @@ static void order_links(void)
             ndl_load(l, "PLANC-LIB", lib, lib_len, NDL_LOAD_LIBRARY) != 0)
             ok = 0;
         if (ok && strcmp(libs, "planc") != 0 && strcmp(libs, "none") != 0) {
-            printf("    %s: the list names the library \"%s\"\n", domain, libs);
-            ok = 0;
+            /* any other word: the library order/WORD.NRF of this folder, written by hand */
+            size_t   own_len = 0;
+            uint8_t *own;
+            snprintf(path, sizeof path, "order/%s.NRF", libs);
+            own = ntest_read_data(path, &own_len);
+            if (own == NULL || ndl_load(l, libs, own, own_len, NDL_LOAD_LIBRARY) != 0) {
+                printf("    %s: the library \"%s\": %s\n", domain, libs,
+                       own == NULL ? "the list names it and order/ does not hold it"
+                                   : ndl_error(l));
+                ok = 0;
+            }
+            free(own);
         }
         if (ok && ndl_close(l, &d) != 0) {
             printf("    %s: %s\n", domain, ndl_error(l));
@@ -360,6 +370,122 @@ static void order_links(void)
     free(lib);
 }
 
+/*
+ * The links of tests/ndlink/sintran/LIST: domains ND Linker B01 wrote on a REAL SINTRAN
+ * III, where the monitor gives the linker segment 0 for its table and has the domain file
+ * as segment 1 (under nd500x: 2 and 3). ndlink is set to those two numbers
+ * (ndl_set_linker_segments, the options --table-segment and --file-segment) and must then
+ * write the same file.
+ *
+ * THE LINKLOCK IS NOT COMPARED, AND ONLY THE LINKLOCK
+ *
+ * Rule: the bytes 0 to 3 of the file are left out of the comparison; every other byte and
+ *   the length must be equal. The test also asks that the real file's LINKLOCK is not
+ *   zero and ours is, so that this exception falls when either changes.
+ * Why: "Magic number ... a random number" (LM 8589, 8958-8964). On the real SINTRAN the
+ *   four links measured got 06360000H, 06350000H, 08040000H and 09C40000H - TRAP2 linked
+ *   twice got two of them - so no linker can write "the" value; under nd500x B01 writes
+ *   0 and so does ndlink (dom.h, DOM_LINKLOCK).
+ * Evidence: tests/ndlink/sintran/LIST says how the three files were made.
+ */
+static void sintran_links(void)
+{
+    size_t   list_len = 0, lib_len = 0, mon_len = 0;
+    uint8_t *list = ntest_read_data("sintran/LIST", &list_len);
+    uint8_t *lib  = read_library("NDLINK_PLANC_LIB", &lib_len);
+    uint8_t *mon  = read_library("NDLINK_MON_LIB", &mon_len);
+    size_t   pos = 0;
+    unsigned done = 0, same = 0;
+
+    CHECK(list != NULL);
+    CHECK(lib != NULL);
+    while (list != NULL && lib != NULL && pos < list_len) {
+        char        line[128], name[32], libs[32], path[1200];
+        size_t      n = 0, nrf_len = 0, packed_len = 0, len = 0, p, at = 0;
+        uint8_t    *nrf, *packed, *ours = NULL;
+        ndl_linker *l;
+        ndl_domain  d;
+        int         with_mon, ok;
+
+        while (pos < list_len && list[pos] != '\n') {
+            if (n + 1 < sizeof line && list[pos] != '\r')
+                line[n++] = (char)list[pos];
+            pos++;
+        }
+        pos++;
+        line[n] = '\0';
+        if (line[0] == '#' || sscanf(line, "%31s %31s", name, libs) != 2)
+            continue;
+        with_mon = strcmp(libs, "mon+planc") == 0;
+        if (!with_mon && strcmp(libs, "planc") != 0) {
+            printf("    %s: the list names the libraries \"%s\"\n", name, libs);
+            CHECK(0);
+            continue;
+        }
+        if (with_mon && mon == NULL) {
+            printf("NOT RUN  %s (real SINTRAN): NDLINK_MON_LIB does not name "
+                   "MON-CALL-LIB-A00.NRF\n", name);
+            ntest_not_run++;
+            continue;
+        }
+        done++;
+        snprintf(path, sizeof path, "%s/%s.NRF", NDLINK_REAL_OBJECT_DIR, name);
+        nrf = ntest_read_file(path, &nrf_len);
+        snprintf(path, sizeof path, "sintran/%s.packed", name);
+        packed = ntest_read_data(path, &packed_len);
+        l = ndl_create(NULL, NULL);
+        ok = nrf != NULL && packed != NULL && l != NULL && packed_len >= 24 &&
+             memcmp(packed, PACKED_MAGIC, 8) == 0 &&
+             ndl_set_linker_segments(l, 0, 1) == 0 &&
+             ndl_load(l, name, nrf, nrf_len, NDL_LOAD) == 0 &&
+             (!with_mon || ndl_load(l, "MON-CALL-LIB", mon, mon_len, NDL_LOAD_LIBRARY) == 0) &&
+             ndl_load(l, "PLANC-LIB", lib, lib_len, NDL_LOAD_LIBRARY) == 0 &&
+             ndl_close(l, &d) == 0;
+        if (ok) {
+            FILE *f = tmpfile();
+            len  = dom_file_size(&d);
+            ours = (uint8_t *)malloc(len);
+            if (f == NULL || ours == NULL || dom_write(f, &d) != 0 ||
+                (rewind(f), fread(ours, 1, len, f)) != len)
+                ok = 0;
+            if (f != NULL)
+                fclose(f);
+        }
+        if (!ok) {
+            printf("    %s: not linked, or no packed real domain: %s\n", name,
+                   l != NULL ? ndl_error(l) : "no memory");
+            CHECK(ok);
+        } else {
+            /* The real file begins with its LINKLOCK: the first stretch of the packed
+             * file starts at byte 0 of the domain. Ours is 0. */
+            uint32_t      first_at = packed_be32(packed + 12);
+            unsigned long diff;
+            CHECK_HEX(first_at, 0);
+            CHECK(packed_be32(packed + 20) != 0);        /* the real LINKLOCK */
+            CHECK_HEX(packed_be32(ours), DOM_LINKLOCK);
+            for (p = 0; p < 4; p++)                      /* leave exactly these four out */
+                ours[at + p] = packed[20 + p];
+            diff = packed_differences(ours, len, packed, packed_len, 3);
+            if (diff != 0)
+                printf("    %s: %lu bytes are not what the real linker wrote on real "
+                       "SINTRAN\n", name, diff);
+            else
+                same++;
+        }
+        free(ours);
+        free(nrf);
+        free(packed);
+        ndl_destroy(l);
+    }
+    printf("    %u of %u links of tests/ndlink/sintran: the whole domain file is the one "
+           "made on real SINTRAN, but for the LINKLOCK\n", same, done);
+    CHECK(done + (unsigned)ntest_not_run >= 3u);
+    CHECK(same == done);
+    free(list);
+    free(lib);
+    free(mon);
+}
+
 const ntest_case oracle_cases[] = {
     { "TRAP2: the whole file is the real domain", trap2_whole_file },
     { "LEX46: the whole file is the real domain", lex46_whole_file },
@@ -370,5 +496,7 @@ const ntest_case oracle_cases[] = {
       whole_files_mon },
     { "the links of tests/ndlink/order: several objects, undefined names, no main program",
       order_links },
+    { "the links of tests/ndlink/sintran: made on real SINTRAN, table segment 0, file "
+      "segment 1", sintran_links },
     { NULL, NULL }
 };

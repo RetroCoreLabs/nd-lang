@@ -88,7 +88,6 @@ ADDR r1 =: rp
 twice
 p(x)
 p(y)
-p(ra(2).cin.ia)
 stor
 p(ra(2).ca)
 p(y)

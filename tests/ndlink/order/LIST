@@ -7,7 +7,9 @@
 #             tools/oracle/pack-domain.py (every byte that is not zero, with its place).
 #   LIBRARY   planc: SPECIAL-LOAD (SYSTEM)PLANC-LIB LIBRARY after the objects, as the
 #             auto job of a PLANC main program does it (NDLINK_PLANC_LIB);
-#             none: nothing (B01 runs no auto job for a domain without a main program).
+#             none: nothing (B01 runs no auto job for a domain without a main program);
+#             any other word W: SPECIAL-LOAD W LIBRARY, the library W.NRF of this folder,
+#             written by hand.
 #   OBJECT    loaded with LOAD in this order. OBJECT.NRF is the object PLANC-500 G made
 #             from OBJECT.PLNC of this folder (U1 to U3: made by hand, the bytes are in
 #             docs/ndlink/measurements.md section 13); if it is not in this folder it is
@@ -73,3 +75,39 @@ KEYPROB planc KEYPROB
 # probes of round eight (the oracle linked the object of tests/bytes/golden)
 CO01 planc CO01
 RM16 planc RM16
+# A module that ends with the file, without END, reached through the fast load vector
+# (BUGS.md N8; src/ndlink/link.c, "A MODULE THAT ENDS WITH THE FILE").
+# N8.NRF: BEG, DRF FREE_P, END - it pulls the last module of the real PLANC-LIB-F00,
+# which has no END (LDI NL=4 in data mode is its last group): data ends at 30B, not 24B.
+N8 planc N8
+# NZ.NRF: BEG, LDI A1, REF ZZ, END. Six libraries with a vector and ONE module (LIB ZZ,
+# DEF ZZ, LDI 11, then the tail), all but the first running to the end of the file:
+#   NVEND   LDI 31 32, END       the module closed: program ends at 14B
+#   NVLDN   LDN of two bytes     14B: nothing more
+#   NVLDI2  LDI 31 32            16B: two more
+#   NVREF   REF ZZ               22B: four more
+#   NVAPA   APA 0                22B: four more
+#   NVLDI3  DMO, LDI 41 42 43    data 12B: three more, in the data area
+NVEND NVEND NZ
+NVLDN NVLDN NZ
+NVLDI2 NVLDI2 NZ
+NVREF NVREF NZ
+NVAPA NVAPA NZ
+NVLDI3 NVLDI3 NZ
+RC01 planc RC01
+RC02 planc RC02
+RC03 planc RC03
+# LRF is carried out as REF (BUGS.md N4, closed; src/ndlink/link.c, "LRF IS REF").
+# N4A.NRF, by hand: BEG, DEF AA, LDI 11, LRF AA, LDI 22, LRF BB, LDI 33, END - closed with
+# one undefined entry (BB). (N4B.NRF of this folder has LRF and REF with a numeric field
+# of 1 and 2 bytes; what B01 made of it is in BUGS.md N19 and is not in this list.)
+N4A none N4A
+# A fast load vector entry without a symbol (BUGS.md N15, closed): its module is loaded in
+# the first pass. NP.NRF: BEG, LDI A1, END. The libraries, by hand (the module of the
+# nameless entry is "BEG, LDI 55, END", that of ZZ "BEG, LIB ZZ, DEF ZZ, LDI 66, END"):
+#   NUONE   start mark, the nameless entry, end mark
+#   NUTWO   start mark, the nameless entry, the entry ZZ, end mark
+#   NULAST  start mark, the entry ZZ, the nameless entry, end mark
+NUONE NUONE NP
+NUTWO NUTWO NZ
+NULAST NULAST NZ

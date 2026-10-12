@@ -1,0 +1,51 @@
+MODULE rc03
+INTEGER ARRAY : stack(0:400)
+TYPE inr = RECORD
+  INTEGER : ia
+  INTEGER : ib
+ENDRECORD
+TYPE rec = RECORD
+  INTEGER : ca
+  inr : cin
+ENDRECORD
+rec : r1
+rec POINTER : rp
+INTEGER : x, i
+rec ARRAY : ra(1:3)
+ROUTINE VOID,VOID (INTEGER) : p(n)
+  OUTPUT(1,'I7',n)
+ENDROUTINE
+ROUTINE VOID,VOID : nidx
+  p(ra(2).cin.ia)
+  ra(2).cin.ia + 1 =: x
+  ra(2).ca + 1 =: x
+  ra(i).cin.ib + 1 =: x
+  p(ra(2).ca)
+  p(r1.cin.ib)
+ENDROUTINE
+ROUTINE VOID,VOID : stale
+  rec : lr
+  3 =: lr.ca
+  lr.ca + 1 =: lr.ca
+  r1 =: lr
+  lr.ca =: x
+  p(x)
+  lr.ca + 2 =: lr.ca
+  IND(rp) =: lr
+  lr.ca =: x
+  p(x)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+2 =: i
+15 =: r1.ca
+16 =: r1.cin.ib
+21 =: ra(2).ca
+22 =: ra(2).cin.ia
+23 =: ra(2).cin.ib
+ADDR r1 =: rp
+nidx
+p(x)
+stale
+ENDROUTINE
+ENDMODULE

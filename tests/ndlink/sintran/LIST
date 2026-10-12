@@ -1,0 +1,36 @@
+# Domains ND Linker B01 wrote on a REAL SINTRAN III (BUGS.md N14: the two segment numbers).
+#
+# One line per domain:   NAME  LIBRARIES
+#
+#   NAME        NAME.packed in this folder is the domain file, packed by
+#               tools/oracle/pack-domain.py. The object is tests/bytes/golden/NAME.NRF: the
+#               object PLANC-500 G made on that SINTRAN is the same file, byte for byte.
+#   LIBRARIES   planc       SPECIAL-LOAD (SYSTEM)PLANC-LIB LIBRARY
+#               mon+planc   (SYSTEM)MON-CALL-LIB-A00 in front of it. The linker job of the
+#               work user of the pack (tools/image/files/LINKER-AUTO-PLNC.JOB) loads both for
+#               every link; a line says mon+planc where a module of the first was taken.
+#
+# How they were made (2026-10-12): SINTRAN III VSX/500 L with the ND-500/5000 monitor J04,
+# booted from a copy of the pack ND-PLANC.IMG (tools/image) under the nd100x emulator
+# 1.0.22 with its emulated ND-5000; user SYSTEM gave START-SWAPPER; the work user compiled
+# the probe with PLANC-500 G and linked it with ND Linker B01: OPEN-DOMAIN "NAME", LOAD
+# NAME, CLOSE. Two boots: TRAP2 alone, then GEN19, BE18 and TRAP2 in one session (the file
+# here is the TRAP2 of the second). The domain was read off the pack page by page through
+# its index pages (it has 6 pages on the disk, the rest are holes).
+#
+# What they show against the same links under the nd500x emulator (tests/ndlink/whole,
+# tests/ndlink/TRAP2.DOM), whole files compared:
+#   - the linker's table lies in segment 0 (nd500x: 2) and the domain file is segment 1
+#     (nd500x: 3): every link of the list is 08xxxxxxH for 18xxxxxxH, a link left behind
+#     the list is 000000xxH for 100000xxH;
+#   - the first two bytes of the file, the LINKLOCK ("a random number", LM 8962), are not
+#     zero and are another number for every link: 0636H, 0635H, 0804H, 09C4H;
+#   - nothing else differs.
+#
+# src/ndlink/tests/test_oracle.c links each object with ndlink set to the segments 0 and 1
+# and compares the whole file; the four bytes of the LINKLOCK are the one thing it does
+# not ask to be equal, and it says so. Every NAME.packed here must have a live line
+# (src/ndlink/tests/test_lists.c).
+GEN19 planc
+TRAP2 planc
+BE18 mon+planc
