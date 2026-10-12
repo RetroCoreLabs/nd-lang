@@ -1,0 +1,15 @@
+MODULE ec6
+IMPORT (INTEGER : gi)
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : arr(0:3)
+INTEGER : r
+PROGRAM : main
+INISTACK stack
+0 =: r
+FOR gi IN 0:3 DO
+  gi =: arr(0)
+  gi + r =: r
+ENDFOR
+OUTPUT(1,'I7',r)
+ENDROUTINE
+ENDMODULE

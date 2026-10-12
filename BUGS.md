@@ -1161,6 +1161,17 @@ changes the limit).
   second and third loop of FR06 are written differences, held to their places in
   `tests/bytes/OPEN`.
 
+### C16 - `nd500-as` cannot write a halfword literal for a BY instruction (assembler, open)
+
+PLANC-500 G loads the number 128 (`ABS` of a set of 100 members; probe `be/BE22` line 66) as
+`BY2 := CE 00 80` - a literal of two bytes, because 128 does not fit a signed byte. `nd500-as`
+cuts the constant to the data type of the instruction and writes `CD 80`, whatever suffix the
+text gives (`$128`, `$128:h`, `$128:w`, `$0x80:h` all give `05 CD 80`; tried 2026-10-12). The
+program runs the same; the object is one byte shorter and every address behind the place is one
+less. Our back end writes `by2 := $128`; the jump pass counts what the assembler writes.
+`be/BE22` is held to this one place in `tests/bytes/OPEN` (`P2152B CE0080/CD80`). The fix
+belongs in `pcc-nd500` (phase 2 todo 9 of `PLAN.md`, with C3, C5, C6, C7).
+
 ## ndlink - what the linker does not do
 
 `ndlink` (`src/ndlink/`) stops with a message that carries the number below whenever it meets

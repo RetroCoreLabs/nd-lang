@@ -487,7 +487,20 @@ static int set_shape(const fe_type *t, uint32_t *bytes, uint32_t *members, int *
     else
         return 0;
     *members = m;
-    *bytes = (m + 31u) / 32u * 4u;
+    /*
+     * A SET HAS AT MOST 256 MEMBERS (RM 5551), 32 BYTES
+     *
+     * Rule: a set type with more members than that gets the warning OUT OF RANGE twice
+     *   at its type and takes 32 bytes - the room for the 256 members the language has.
+     * Why: that is what the real compiler does with INTEGER RANGE (0:300) SET (probe SC03:
+     *   the data area of the module has the set as 32 bytes, and "290 INSERT ws" is written
+     *   as for any number - H1 := 442B; BI SET1 ws(W1) - one that lies outside the set,
+     *   as in the real program). The manual allows no such set, so nothing is said about
+     *   it there; the size follows the manual's limit.
+     * Evidence: tests/oracle/be SC03 (data 3210B, line 16: 32 bytes against our 40).
+     * Limit: the program is not to be run (SC03 is kept for its listing).
+     */
+    *bytes = m > 256u ? 32u : (m + 31u) / 32u * 4u;
     return m != 0;
 }
 
@@ -2524,40 +2537,56 @@ static ir_var *hidden_var(lowerer *lw, const uint8_t *image, uint32_t size)
     return v;
 }
 
-/* Byte number idx of the set that lies at `base`. */
-static ir_expr *set_byte(lowerer *lw, const ir_expr *base, const ir_expr *idx)
+/*
+ * AND, OR, XOR, NOT OF SETS OF MORE THAN ONE WORD: ONE NODE, TWO TEMPORARY WORDS OF THE POOL
+ *
+ * Rule: "a op b" on sets longer than 4 bytes is one statement, IRX_SETOP (ir.h): the back
+ *   end writes the loop over the bytes (CP 9.2 line 27: W STZ index; W2 := index; back:
+ *   BY1 := a(W2); BY1 OR b(W2); BY1 =: temp(W2); W LOOPI index,7B,back). The count of the
+ *   loop and the bytes of the result are two words of the frame that are made HERE and told
+ *   to the back end as IRH_SET_TEMP, in the order PLANC-500 G takes them: the count first,
+ *   the result behind it. The statement that uses the result (the store, the relation, the
+ *   test of a member) keeps the pool, so these words are not given back before it ran.
+ * Why: PLANC-500 G takes both from its pool of temporaries and gives them back at the
+ *   start of the next source statement (probe BE22: every statement with a set operator
+ *   has the count at B.24B and the result at B.30B; the stack demand of the routine is
+ *   50B, ours was 314B when every operator had words of its own for good).
+ * Limit: nested operators ("a OR b AND c") take their words in the order the inner one
+ *   is made - not measured against the real compiler.
+ */
+static ir_expr *set_op(lowerer *lw, const fe_node *at, int op, const ir_expr *a,
+                       const ir_expr *b, uint32_t bytes)
 {
-    ir_expr *e = new_expr(lw, IRX_ELEM, 1);
-    e->a = copy_expr(lw, base);
-    e->a->size = 1;
-    e->b = copy_expr(lw, idx);
-    e->nonneg = 1;
-    return e;
-}
-
-/* dst := a op b, byte by byte (b = NULL: op is IRX_INV on a alone). CP 9.2 line 27:
- *     W STZ index; back: BY1 := a(W2); BY1 OR b(W2); BY1 =: temp(W2); W LOOPI index,7B,back */
-static void set_loop(lowerer *lw, const fe_node *at, ir_expr_kind kind, const ir_expr *a,
-                     const ir_expr *b, const ir_expr *dst, uint32_t bytes)
-{
-    ir_expr *idx = new_local(lw, frame_alloc(lw, 4, 4), 4), *op, *st;
-    int top = new_label(lw);
+    uint32_t io, dd;
+    ir_hidden *h, *h1 = NULL, *h2 = NULL;
+    ir_expr *x, *dst;
     ir_stmt *s;
-    emit_store(lw, new_const(lw, 0), idx, at);
-    emit_label(lw, top, at);
-    op = new_expr(lw, kind, 1);
-    op->a = set_byte(lw, a, idx);
+
+    io = frame_alloc(lw, 4, 4);
+    note_hidden(lw, IRH_SET_TEMP, io, 4, NULL);
+    dd = frame_alloc(lw, bytes, 4);
+    note_hidden(lw, IRH_SET_TEMP, dd, bytes, NULL);
+    for (h = lw->routine->hidden; h; h = h->next) {
+        h1 = h2;                        /* the last two of the list */
+        h2 = h;
+    }
+    dst = new_local(lw, dd, 1);
+    x = new_expr(lw, IRX_SETOP, 4);
+    x->a = copy_expr(lw, a);
     if (b)
-        op->b = set_byte(lw, b, idx);
-    op->nonneg = 1;
-    st = new_expr(lw, IRX_STORE, 1);
-    st->a = op;
-    st->b = set_byte(lw, dst, idx);
-    emit(lw, IRS_EVAL, at)->e = st;
-    s = emit(lw, IRS_LOOP_UP, at);
-    s->e = copy_expr(lw, idx);
-    s->e2 = new_const(lw, (int32_t)bytes - 1);
-    s->label = top;
+        x->b = copy_expr(lw, b);
+    x->c = copy_expr(lw, dst);
+    x->value = op;
+    x->lo = (int32_t)bytes;
+    x->hi = (int32_t)io;
+    s = emit(lw, IRS_EVAL, at);
+    s->e = x;
+    if (h1)
+        h1->at = s;
+    if (h2)
+        h2->at = s;
+    lw->keep_next = 1;
+    return dst;
 }
 
 /* The value of a set expression of `bytes` bytes - see the note above for its form. */
@@ -2566,7 +2595,7 @@ static ir_expr *set_value(lowerer *lw, const fe_node *n, uint32_t bytes)
     const fe_type *t = set_type_of(n);
     uint32_t b2 = 0, members = 0;
     int is_enum = 0, word = bytes == 4;
-    ir_expr *e, *a, *b, *dst;
+    ir_expr *e, *a, *b;
     ir_expr_kind kind;
 
     if (!t || !set_shape(t, &b2, &members, &is_enum) || b2 != bytes) {
@@ -2640,9 +2669,7 @@ static ir_expr *set_value(lowerer *lw, const fe_node *n, uint32_t bytes)
                                                          : ~(0xffffffffu >> members)));
             return e;
         }
-        dst = new_local(lw, frame_alloc(lw, bytes, 4), 1);
-        set_loop(lw, n, IRX_INV, a, NULL, dst, bytes);
-        return dst;
+        return set_op(lw, n, 3, a, NULL, bytes);
     }
     b = set_value(lw, n->kids[1], bytes);
     if (!b)
@@ -2654,9 +2681,7 @@ static ir_expr *set_value(lowerer *lw, const fe_node *n, uint32_t bytes)
         e->b = b;
         return e;
     }
-    dst = new_local(lw, frame_alloc(lw, bytes, 4), 1);
-    set_loop(lw, n, kind, a, b, dst, bytes);
-    return dst;
+    return set_op(lw, n, kind == IRX_AND ? 0 : kind == IRX_OR ? 1 : 2, a, b, bytes);
 }
 
 /* "set-value =: set data-element" as a statement: a word store, or a block move for a
@@ -2699,52 +2724,32 @@ static ir_expr *bool_op(lowerer *lw, ir_expr_kind kind, ir_expr *a, ir_expr *b)
     return e;
 }
 
-/* For sets longer than a word: a BOOLEAN local that is TRUE if every byte pair passes
- * the test - `subset` 0: a(i) = b(i); 1: (b(i) AND a(i)) = a(i), a is a subset of b.
- * CP 9.2 lines 21 and 22: the flag is cleared, the loop jumps out at the first pair that
- * fails, and the flag is set after the loop. */
-static ir_expr *set_byte_test(lowerer *lw, const fe_node *at, const ir_expr *a,
-                              const ir_expr *b, uint32_t bytes, int subset)
-{
-    ir_expr *flag = new_local(lw, frame_alloc(lw, 4, 4), 4);
-    ir_expr *idx = new_local(lw, frame_alloc(lw, 4, 4), 4), *left;
-    int top = new_label(lw), out = new_label(lw);
-    ir_stmt *s;
-    flag->is_bool = 1;
-    emit_store(lw, new_const(lw, 0), flag, at);
-    emit_store(lw, new_const(lw, 0), idx, at);
-    emit_label(lw, top, at);
-    /* the first set is the left operand, loaded first (BY1 := a(W2); BY3 := b(W2);
-     * BY1 COMP BY3) - a subset test has (b AND a) on the right: BY3 AND BY1; BY1 COMP BY3
-     * (tests/oracle/be BE22 lines 52 to 57) */
-    if (subset) {
-        left = new_expr(lw, IRX_AND, 1);
-        left->a = set_byte(lw, b, idx);
-        left->b = set_byte(lw, a, idx);
-        left->nonneg = 1;
-        emit_jump_rel(lw, IRS_JUMP_IF, set_byte(lw, a, idx), IRC_NE, left, 1, out, at);
-    } else
-        emit_jump_rel(lw, IRS_JUMP_IF, set_byte(lw, a, idx), IRC_NE, set_byte(lw, b, idx),
-                      1, out, at);
-    s = emit(lw, IRS_LOOP_UP, at);
-    s->e = copy_expr(lw, idx);
-    s->e2 = new_const(lw, (int32_t)bytes - 1);
-    s->label = top;
-    emit_store(lw, new_const(lw, 1), flag, at);
-    emit_label(lw, out, at);
-    return flag;
-}
-
 /* A relation between two sets (RM 5630-5645): = and >< compare the members, <= and >=
- * ask for a subset, < and > for a subset that is not the whole. */
+ * ask for a subset, < and > for a subset that is not the whole.
+ *
+ * EVERY SET RELATION IS A LOOP OVER THE BYTES, A SET OF ONE WORD TOO
+ *
+ * Rule: "week = wend", "u <= week" and the other relations on two sets are one node,
+ *   IRX_SETREL (ir.h); the back end writes the byte loop (W STZ flag; W STZ index;
+ *   W2 := index; BY1 := a(W2); BY3 := b(W2); BY1 COMP BY3; IF >< GO; W LOOPI
+ *   index,n-1B,back) whatever the size of the set. Only AND, OR, XOR, NOT and the store
+ *   are word instructions for a set of 4 bytes.
+ * Why: PLANC-500 G. Until round thirteen a set of 4 bytes was compared as one word here
+ *   ("W COMP2 a,b"), and a longer one by a loop of statements that was not the real
+ *   code (a compare of two elements with the right one loaded first, and a flag worked
+ *   out with BNOT).
+ * Evidence: tests/oracle/be BE21, lines 49 to 67 and BE22 lines 47 to 57: every relation
+ *   of two sets, four bytes or eight, ends with "D LOOPI index,3B,.." or ",7B,..".
+ * Limit: the two sets stay in the order the source wrote them; ">=" and ">" are not
+ *   turned round (the real code loads the left set first and ANDs the other way:
+ *   "BY1 AND BY3").
+ */
 static ir_expr *set_relation(lowerer *lw, const fe_node *n)
 {
     const fe_type *t = set_type_of(n->kids[0]);
     uint32_t bytes = 0, members;
-    int is_enum, swap = n->op == PLANC_OP_GE || n->op == PLANC_OP_GT;
-    int want_equal = n->op == PLANC_OP_EQ || n->op == PLANC_OP_NE;
-    int proper = n->op == PLANC_OP_LT || n->op == PLANC_OP_GT;
-    ir_expr *a, *b, *eq = NULL, *sub = NULL;
+    int is_enum;
+    ir_expr *a, *b, *e;
 
     if (!t)
         t = set_type_of(n->kids[1]);
@@ -2753,34 +2758,36 @@ static ir_expr *set_relation(lowerer *lw, const fe_node *n)
         refuse(lw, n, "a relation between a set and something that is not a set");
         return NULL;
     }
-    a = set_value(lw, n->kids[swap ? 1 : 0], bytes);     /* "a >= b" is "b <= a" */
-    b = set_value(lw, n->kids[swap ? 0 : 1], bytes);
+    a = set_value(lw, n->kids[0], bytes);
+    b = set_value(lw, n->kids[1], bytes);
     if (!a || !b)
         return NULL;
-    /*
-     * EVERY SET RELATION IS A LOOP OVER THE BYTES, A SET OF ONE WORD TOO
-     *
-     * Rule: "week = wend", "u <= week" and the other relations on two sets are the byte
-     *   loop (W STZ flag; W STZ index; ...; BY1 := a(W2); BY3 := b(W2); BY1 COMP BY3;
-     *   IF >< GO; W LOOPI index,3B,back) whatever the size of the set. Only AND, OR, XOR,
-     *   NOT and the store are word instructions for a set of 4 bytes.
-     * Why: PLANC-500 G. Until round thirteen a set of 4 bytes was compared as one word
-     *   here ("W COMP2 a,b"); the real object has the loop for it too.
-     * Evidence: tests/oracle/be BE21, lines 49 to 67: every relation of two sets of
-     *   enumeration or of (0:20), four bytes, ends with "D LOOPI B.30B,3B,.." (the loop
-     *   runs four rounds); the real program counts the bytes, ours the word.
-     */
-    if (want_equal || proper)
-        eq = set_byte_test(lw, n, a, b, bytes, 0);
-    if (!want_equal)
-        sub = set_byte_test(lw, n, a, b, bytes, 1);
-    if (n->op == PLANC_OP_EQ)
-        return eq;
-    if (n->op == PLANC_OP_NE)
-        return bool_op(lw, IRX_BNOT, eq, NULL);
-    if (!proper)
-        return sub;
-    return bool_op(lw, IRX_AND, sub, bool_op(lw, IRX_BNOT, eq, NULL));
+    /* a set of one word that was worked out ("week AND v = u") is a value, not a place:
+     * it goes into a word of the frame first, as for the test of a member (set_bit) */
+    if (a->kind != IRX_VAR && a->kind != IRX_LOCAL) {
+        ir_expr *slot = new_local(lw, frame_alloc(lw, 4, 4), 4);
+        emit_store(lw, a, slot, n);
+        a = slot;
+    }
+    if (b->kind != IRX_VAR && b->kind != IRX_LOCAL) {
+        ir_expr *slot = new_local(lw, frame_alloc(lw, 4, 4), 4);
+        emit_store(lw, b, slot, n);
+        b = slot;
+    }
+    e = new_expr(lw, IRX_SETREL, 4);
+    e->a = a;
+    e->b = b;
+    e->lo = (int32_t)bytes;
+    e->is_bool = 1;
+    switch (n->op) {
+    case PLANC_OP_EQ: e->value = 0; break;
+    case PLANC_OP_NE: e->value = 1; break;
+    case PLANC_OP_LE: e->value = 2; break;
+    case PLANC_OP_LT: e->value = 3; break;
+    case PLANC_OP_GE: e->value = 4; break;
+    default:          e->value = 5; break;
+    }
+    return e;
 }
 
 /* The bit of a set that stands for a member: the set must lie in storage. */
@@ -2837,7 +2844,18 @@ static ir_expr *lower_in(lowerer *lw, const fe_node *n)
     x = lower_expr(lw, n->kids[0]);
     if (!x)
         return NULL;
-    x = once(lw, x, x->kind == IRX_CONST ? 4 : x->size, n);
+    {
+        /* A value worked out once for "x IN (a, b)" lives in a temporary of the pool for
+         * the rest of its source statement (probe BE22 line 76, "i + 1 IN (2, 6)": the
+         * word is B.24B, the first free one), not in a word of its own for good. */
+        ir_stmt **first = lw->tail;
+        ir_expr *y = once(lw, x, x->kind == IRX_CONST ? 4 : x->size, n);
+        if (y != x && y->kind == IRX_LOCAL && *first && fe_layout(lw->res->opt.data_layout)->set_word) {
+            note_hidden(lw, IRH_SET_TEMP, (uint32_t)y->value, y->size, *first);
+            lw->keep_next = 1;
+        }
+        x = y;
+    }
     if (right->kind == N_LIST) {
         items = (const fe_node *const *)right->kids;
         nitems = right->nkids;
@@ -3911,16 +3929,13 @@ static void lower_for(lowerer *lw, const fe_node *n)
      * left the loop (CP 6.5, line 31) */
     if (exitfor)
         lower_block(lw, exitfor);
-    {
-        /* Without an EXITWHILE group this jump goes to the label that follows it.
-         * PLANC-100 F writes none there (tests/oracle100 N100I, listing 541-542 and
-         * 1200-1201: after "JMP top" comes the next statement). It is marked slot = 1
-         * like the jump at the end of an IF without ELSE (ir.h, IRS_JUMP): the ND-100
-         * back end leaves it out, the ND-500 back end writes it as before. */
+    /* Without an EXITWHILE group a jump here would go to the label that follows it, so
+     * none is made. Neither real compiler writes one there (PLANC-100 F: tests/oracle100
+     * N100I, listing 541-542 and 1200-1201: after "JMP top" comes the next statement;
+     * PLANC-500 G: probes JMP04 line 24 and GEN27 line 95). BUGS.md nd100 D7. */
+    if (exitwhile) {
         ir_stmt *j = emit(lw, IRS_JUMP, n);
         j->label = end;
-        if (!exitwhile)
-            j->slot = 1;
     }
     emit_label(lw, out, n);
     if (exitwhile)
@@ -4740,15 +4755,10 @@ static void lower_statement(lowerer *lw, const fe_node *n)
              * ELSE) and PLANC-100 F (tests/oracle100 BE04, listing 462-465: "IF p = 0
              * THEN RETURN ENDIF" is LDA ; JAF ; JPL with no JMP; N100E 561-567: with an
              * ELSE the JMP is there even behind a RETURN). The jump of the last group
-             * is still put into the intermediate form, marked with slot = 1 (ir.h,
-             * IRS_JUMP): the ND-100 back end leaves it out; the ND-500 back end writes
-             * it, which is one GO more than PLANC-500 G has, and its unit test
-             * be_nd500.sub_arrays_convert_and_standard expects that GO today. */
-            {
+             * is therefore not made (BUGS.md nd100 D7). */
+            if (i + 2 < n->nkids) {
                 ir_stmt *j = emit(lw, IRS_JUMP, n);
                 j->label = end;
-                if (i + 2 >= n->nkids)
-                    j->slot = 1;
             }
             emit_label(lw, next, n);
             i += 2;

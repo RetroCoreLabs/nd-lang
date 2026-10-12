@@ -950,13 +950,15 @@ static void t_sets(void)
         /* IN: one bit is tested. The member goes into the register GIREG gives, W1 here
          * (round four; probe BE21 line 19: W1 := d; BI TEST u(W1)), and the value of the
          * membership is a word of the frame that is MOVEd (DCL38 line 17) */
-        "        w stz b.32\n"
+        /* (the word is the first free temporary of the pool, B.24B here as in BE21 line 19 -
+         * round thirteen: no word of the front end for good) */
+        "        w stz b.20\n"
         "        w1 := d_D\n"
         "        bi test d_WEEK(r1)\n"
         "        if = go M0:b\n"
-        "        w set1 b.32\n"
+        "        w set1 b.20\n"
         "M0:\n"
-        "        w move b.32,d_F\n",
+        "        w move b.20,d_F\n",
         /* INSERT and REMOVE: one bit is set or cleared. d is still in W1 (probe SC03
          * lines 20 to 23: one load for four statements); the constant of an enumeration
          * is loaded as a word into the next register (BE21 line 63: W3 := 6B) */
@@ -979,28 +981,46 @@ static void t_sets(void)
                  "        w4 and $-33554432\n"
                  "        w4 =: d_U\n"
         "        w move d_0C9,d_U\n",
-        /* week <= u: (u AND week) = week */
-        "        w3 := d_U\n"
-        "        w3 and d_WEEK\n"
-        "        w3 comp d_WEEK\n"
-        "        if >< go M1:b\n",
+        /* week <= u: the byte loop of PLANC-500 G, also for a set of one word (round
+         * thirteen; probe BE21 lines 49 to 67): the flag, the count, W2 := count, BY1 :=
+         * week(W2), BY3 := u(W2), BY3 AND BY1 (the second set is cut by the first),
+         * BY1 COMP BY3, IF >< GO over, W LOOPI count,3B,back, W SET1 flag */
+        "        w stz b.20\n"
+        "        w stz b.24\n"
+        "M1:\n"
+        "        w2 := b.24\n"
+        "        by1 := d_WEEK(r2)\n"
+        "        by3 := d_U(r2)\n"
+        "        by3 and r1\n"
+        "        by1 comp r3\n"
+        "        if >< go M3:b\n"
+        "        w loopi b.24,$3,M1:b\n"
+        "        w set1 b.20\n"
+        "M3:\n",
         /* ABS of a set of an enumeration: its number of literals */
         /* (probe BE21: 7 for seven literals. For a set of NUMBERS the real compiler gives
          * the bits the set has room for - 32 for (0:20), 64 for (0:40), 128 for (0:99),
          * probes BE21, BE22 - which is not what RM 5714 says; that case is not pinned
          * here. docs/measurements/backend-2026-10-11.md 1.14) */
-        "        w move $7,d_I\n",
+        /* (round thirteen: the number is not folded into the instruction - BE21 line 70,
+         * "ABS week =: i" is BY2 := 7B; W2 =: i; here W4 is the register next in turn) */
+        "        by4 := $7\n"
+        "        w4 =: d_I\n",
         /* a longer set: byte by byte into a temporary, then a block move */
         /* the index is loaded once and stays known in W2 (regs.inc, asm_place: a
          * data-element loaded as an index stays in its register, probe PT02 lines 14-15);
          * the second element is an operand of the OR */
-        "L0:\n"
-        "        w2 := b.28\n"
+        /* (round thirteen: one statement of the intermediate form, IRX_SETOP; the count
+         * and the result are words of the pool - B.24B and B.34B here, B.24B and B.30B in
+         * BE22 line 31; the loop starts at the load of the count) */
+        "        w stz b.20\n"
+        "M5:\n"
+        "        w2 := b.20\n"
         "        by1 := d_ODDS(r2)\n"
         "        by1 or d_N3(r2)\n"
-        "        by1 =: b.20(r2)\n"
-        "        w loopi b.28,$7,L0:b\n"
-        "        by bmove b.20,d_N3,$8\n",
+        "        by1 =: b.28(r2)\n"
+        "        w loopi b.20,$7,M5:b\n"
+        "        by bmove b.28,d_N3,$8\n",
         /* a set constant lies among the literals of its routine, behind the data-elements
          * of the module, on a multiple of four, in the order the code uses them (round
          * four; probes SC01, SC02: emit.c, pool_const) */
@@ -1013,11 +1033,12 @@ static void t_sets(void)
         "        .byte 1, 128, 0, 0, 0, 0, 0, 0\n",
         "        by bmove d_0C10,d_N3,$8\n",
         /* IN a list: the value is compared with each */
-        "        w comp2 d_I,$2\n"
-        "        if = go M2:b\n"
-        "        w comp2 d_I,$6\n"
-        "        if >< go L2:b\n"
-        "M2:\n"
+        /* (i is still in W4: the store "ABS week =: i" left it there) */
+        "        w4 comp $2\n"
+        "        if = go M6:b\n"
+        "        w4 comp $6\n"
+        "        if >< go L1:b\n"
+        "M6:\n"
     };
     expect_program("sets", src, want, sizeof want / sizeof want[0]);
 }

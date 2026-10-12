@@ -655,6 +655,18 @@ static txt gen(cg *g, const ir_expr *e)
         define_label(g, skip);
         return r;
     }
+    case IRX_SETREL:
+        /* a relation between two sets: a loop over the bytes (runtime/planc_rt.h) */
+        r = new_temp(g);
+        out(g, "    %s = planc_setrel(%s, %s, %ldu, %ld);\n", r.s, direct_addr(g, e->a).s,
+            direct_addr(g, e->b).s, (long)e->lo, (long)e->value);
+        return r;
+    case IRX_SETOP:
+        /* AND, OR, XOR, NOT of sets of more than one word, into the place c */
+        out(g, "    planc_setop(%s, %s, %s, %ldu, %ld);\n", direct_addr(g, e->a).s,
+            e->b ? direct_addr(g, e->b).s : "0u", direct_addr(g, e->c).s, (long)e->lo,
+            (long)e->value);
+        return mk("planc_w1");
     case IRX_STORE:
         if (packed_is(e->b))                    /* packed.inc: Wn PUTBF, BI SET1, W BICONV */
             return packed_store(g, e, 1);

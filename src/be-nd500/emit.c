@@ -2056,13 +2056,18 @@ static void frame_plan(emitter *em, const ir_routine *rt)
         do {                            /* the word that ends where `top` stands */
             found = 0;
             for (h = rt->hidden, i = 0; h; h = h->next, i++)
-                if (em->hid_slot[i] == -2 && em->hid_region[i] < 0 && h->size <= 12 &&
+                if (em->hid_slot[i] == -2 && em->hid_region[i] < 0 && (h->size <= 12 || h->kind == IRH_SET_TEMP) &&
                     h->offset + h->size == top) {
                     em->hid_slot[i] = -1;
                     top = h->before;    /* what lies below the word ends here (ir.h) */
                     found = 1;
                 }
         } while (found);
+    }
+    if (getenv("PLANC_DEBUG_HID")) {
+        fprintf(stderr, "frame_plan %s: frame_size %lu top %lu n %d\n", rt->name ? rt->name : "?", (unsigned long)rt->frame_size, (unsigned long)top, n);
+        for (h = rt->hidden, i = 0; h; h = h->next, i++)
+            fprintf(stderr, "  hid %d kind %d off %lu size %lu before %lu slot %d\n", i,(int)h->kind, (unsigned long)h->offset, (unsigned long)h->size, (unsigned long)h->before, em->hid_slot ? em->hid_slot[i] : 0);
     }
     em->body_top = top;
     for (k = em->nregions - 1; k >= 0; k--) {
@@ -2072,7 +2077,7 @@ static void frame_plan(emitter *em, const ir_routine *rt)
         do {
             found = 0;
             for (h = rt->hidden, i = 0; h; h = h->next, i++)
-                if (em->hid_slot[i] == -2 && em->hid_region[i] == k && h->size <= 12 &&
+                if (em->hid_slot[i] == -2 && em->hid_region[i] == k && (h->size <= 12 || h->kind == IRH_SET_TEMP) &&
                     (h->offset + h->size == t ||
                      (t == end && (h->offset + h->size + 3u) / 4u * 4u == t))) {
                     em->hid_slot[i] = -1;
@@ -2115,8 +2120,10 @@ static void hidden_take(emitter *em, const ir_stmt *s)
             if (!em->slot[k] && em->slot_size[k] == h->size && h->kind != IRH_FOR_LIST)
                 break;
         if (k >= em->max_temps)
-            k = temp_new(em, (int)h->size, 3);
-        em->slot[k] = 3;
+            k = temp_new(em, (int)h->size, h->kind == IRH_SET_TEMP ? 1 : 3);
+        /* a word of a set operator is an ordinary temporary of the statement: the next
+         * statement that does not keep the pool gives it back (ir.h, IRH_SET_TEMP) */
+        em->slot[k] = h->kind == IRH_SET_TEMP ? 1 : 3;
         em->hid_slot[i] = k;
         em->hid_real[i] = em->real_base + em->slot_at[k];
     }
@@ -2493,7 +2500,7 @@ static void gen_statement(emitter *em, const ir_stmt *s)
 static void gen_statement_1(emitter *em, const ir_stmt *s)
 {
     limit_line = s->line;               /* for the message of limit_hit */
-    statement_begin(em);
+    statement_begin(em, s->keep_temps);
     hidden_take(em, s);                 /* a word the front end made comes to life here */
     if (nested_statement(em, s))
         return;

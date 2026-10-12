@@ -138,6 +138,49 @@ static inline void planc_bit_put(uint32_t base, uint32_t n, int one)
     planc_st1(a, one ? (v | mask) : (v & ~mask));
 }
 
+
+/* The byte loops of PLANC-500 G for sets (ND-500 layout): `bytes` bytes at a and b, byte i
+ * of a set is the member numbers 8i to 8i+7 counted from the top bit. */
+static inline uint32_t planc_setrel(uint32_t a, uint32_t b, uint32_t bytes, int op)
+{
+    uint32_t i, differs = 0, subset_ab = 1, subset_ba = 1;
+    for (i = 0; i < bytes; i++) {
+        uint32_t x = planc_ld1(a + i), y = planc_ld1(b + i);
+        if (x != y)
+            differs = 1;
+        if ((x & y) != x)
+            subset_ab = 0;                  /* a has a member that b has not */
+        if ((x & y) != y)
+            subset_ba = 0;
+    }
+    switch (op) {
+    case 0:  return !differs;                       /* =                              */
+    case 1:  return differs;                        /* ><                             */
+    case 2:  return subset_ab;                      /* <=  a is a subset of b         */
+    case 3:  return subset_ab && differs;           /* <                              */
+    case 4:  return subset_ba;                      /* >=                             */
+    default: return subset_ba && differs;           /* >                              */
+    }
+}
+
+/* dst := a AND / OR / XOR b (op 0, 1, 2), or NOT a (op 3), byte by byte. */
+static inline void planc_setop(uint32_t a, uint32_t b, uint32_t dst, uint32_t bytes, int op)
+{
+    uint32_t i, v;
+    for (i = 0; i < bytes; i++) {
+        v = planc_ld1(a + i);
+        if (op == 3)
+            v = ~v;
+        else if (op == 0)
+            v &= planc_ld1(b + i);
+        else if (op == 1)
+            v |= planc_ld1(b + i);
+        else
+            v ^= planc_ld1(b + i);
+        planc_st1(dst + i, v);
+    }
+}
+
 /* ---- arithmetic the machine does in one instruction (planc_arith.c) ------------------ */
 
 /* `size` is 1, 2 or 4: the bytes of the data type (BY, H, W). The operands are the low

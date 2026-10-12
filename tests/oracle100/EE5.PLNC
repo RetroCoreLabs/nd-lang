@@ -1,0 +1,20 @@
+MODULE ee5
+INTEGER ARRAY : stack(0:300)
+BYTES : lineb(0:19)
+INTEGER : j, k
+ROUTINE VOID,VOID (BYTES) : show(s)
+  INTEGER : a
+  INTEGER : b
+  4 =: a
+  8 =: b
+  OUTPUT(1,'A1',s(a:b))
+  OUTPUT(1,'A1',s(a:7))
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+10 =: j
+14 =: k
+'abcdefghijklmnopqrst' =: lineb
+show(lineb)
+ENDROUTINE
+ENDMODULE

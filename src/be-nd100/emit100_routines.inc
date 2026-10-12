@@ -729,8 +729,6 @@ static int end_reached(const ir_routine *rt)
                 break;
             case IRS_JUMP: case IRS_JUMP_IF: case IRS_JUMP_UNLESS:
             case IRS_LOOP_UP: case IRS_LOOP_DOWN:
-                if (s->kind == IRS_JUMP && s->slot == 1)
-                    break;              /* not written (statement(), IRS_JUMP) */
                 if (live && !reached[s->label]) {
                     reached[s->label] = 1;
                     changed = 1;

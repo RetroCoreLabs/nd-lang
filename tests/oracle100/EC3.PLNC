@@ -1,0 +1,20 @@
+MODULE ec3
+INTEGER ARRAY : stack(0:300)
+INTEGER : x, g
+ROUTINE VOID, INTEGER (INTEGER) : f(n)
+  INTEGER : r
+  INTEGER : i
+  0 =: r
+  FOR i IN 0:n DO
+    r + 1 =: r
+    i =: g
+  ENDFOR
+  r RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+f(3) =: x
+OUTPUT(1,'I7',x)
+OUTPUT(1,'I7',g)
+ENDROUTINE
+ENDMODULE

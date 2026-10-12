@@ -1,0 +1,21 @@
+MODULE ec1
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+ROUTINE VOID, INTEGER (INTEGER, INTEGER) : add(u, v)
+  u + v RETURN
+ENDROUTINE
+ROUTINE VOID, INTEGER (INTEGER) : two(n)
+  INTEGER : i
+  INTEGER : r
+  0 =: r
+  FOR i IN 0:n DO
+    add(i, i) + r =: r
+  ENDFOR
+  add(n, n) + r RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+two(3) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

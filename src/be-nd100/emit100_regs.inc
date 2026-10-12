@@ -799,7 +799,8 @@ static void pool_write(emitter *em, pass1 *p, int before)
         int    write = 1;
         if (en->kind == K_JUMP)
             write = !p->defined[en->label] &&       /* P4: the target is not there yet */
-                    !p->here[en->label];            /* nor at this very place */
+                    !p->here[en->label] &&          /* nor at this very place */
+                    !en->ghost;                     /* P4b: not for a jump that has an older word */
         else if (en->kind == K_CALL) {
             write = 0;                              /* P3: only for an instruction in reach */
             for (j = 0; j < em->nitems; j++) {
@@ -1106,10 +1107,14 @@ static void pool_first(emitter *em, long start)
                  * written uses that word (the chat server, real object at 42634 and 42637:
                  * "JMP I" and "JMP I" through ONE word). For a word that has been written
                  * already see P4b below. */
-                int pend = -1;
+                int pend = -1, ghost = -1;
                 for (k = p.first; k < em->nentries; k++)
-                    if (em->entries[k].kind == K_JUMP && em->entries[k].label == it->n)
-                        pend = (int)k;
+                    if (em->entries[k].kind == K_JUMP && em->entries[k].label == it->n) {
+                        if (em->entries[k].ghost)
+                            ghost = (int)k;
+                        else
+                            pend = (int)k;
+                    }
                 /* P4b: a second jump to a label whose word was WRITTEN in an earlier list
                  * uses that word while it is in reach, and no new word is made (the chat
                  * client, real object at 5427, 5445 and 5463: the ends of the INCASE groups
@@ -1117,15 +1122,33 @@ static void pool_first(emitter *em, long start)
                  * list at 5265, 126 words back; nine jumps share it, the list in front of
                  * the first of them wrote it). The reach is counted in the first addresses
                  * like P2. LIMIT: not measured where the word is exactly 127 or 128 words
-                 * back, nor where the label came in between (then it is a short jump). */
+                 * back, nor where the label came in between (then it is a short jump).
+                 * ROUND TWELVE (tests/oracle100 EA00 to EA19, D43 item 1): the reach is
+                 * 127 words in the first count and 128 is not reached (EA09: JMP I * -177,
+                 * EA10: a new word), and the jump that uses the older word still puts a
+                 * word of its own on the list: the list behind it stands 124 words past
+                 * THAT jump (EA09: the last list 124 after the jump), the word is not
+                 * written (a "ghost", as the word of a call that uses an older one, P3).
+                 * LIMIT: a later jump to the same label whose older word is out of reach
+                 * takes the ghost of the list and the ghost is then written; not measured
+                 * (it needs two jumps of one label 128 apart on one list). */
                 if (pend < 0)
                     for (k = 0; k < p.first; k++)
                         if (em->entries[k].kind == K_JUMP && em->entries[k].label == it->n &&
                             em->entries[k].written && p.lc - em->entries[k].addr1 <= REACH)
                             pend = (int)k;
-                if (pend >= 0 && (size_t)pend < p.first)
+                if (pend >= 0 && (size_t)pend < p.first) {
                     it->is_long = 1;
-                it->entry = pend >= 0 ? pend : new_entry(em, K_JUMP, -1, it->n, p.lc, (int)i);  /* P4 */
+                    if (ghost < 0) {
+                        ghost = new_entry(em, K_JUMP, -1, it->n, p.lc, (int)i);
+                        em->entries[ghost].ghost = 1;
+                    }
+                    it->entry = pend;
+                } else if (pend < 0 && ghost >= 0) {
+                    em->entries[ghost].ghost = 0;       /* needed after all: written */
+                    it->entry = ghost;
+                } else
+                    it->entry = pend >= 0 ? pend : new_entry(em, K_JUMP, -1, it->n, p.lc, (int)i);  /* P4 */
             }
             else if (p.label1[it->n] - p.lc >= -128)
                 pool_note_short(em, &p, it);        /* P8: a jump back that is short */

@@ -213,6 +213,9 @@ typedef struct {
     int  written;           /* the first pass wrote it */
     int  dropped;           /* K_JUMP: written, then not needed: the jump is short */
     int  resolved;          /* K_JUMP: the target has come */
+    int  ghost;             /* K_JUMP: the jump uses an older, written word of its label (P4b);
+                               this word is on the list, counts for where the list stands,
+                               and is not written unless a later jump needs it */
 } entry;
 
 typedef struct {
@@ -1921,13 +1924,10 @@ static void statement(emitter *em, const ir_stmt *s)
         case_code(em, s);                   /* emit100_case.inc */
         break;
     case IRS_JUMP:
-        /* slot = 1 (ir.h): the jump at the end of the last group of an IF without ELSE,
-         * which goes to the label that follows. PLANC-100 F does not write it (BE04
-         * 462-465: "IF p = 0 THEN RETURN ENDIF" is LDA ; JAF ; JPL I and then the next
-         * statement). With an ELSE the jump is written, even behind a RETURN (N100E
-         * 565-566). */
-        if (s->slot == 1)
-            break;
+        /* The front end makes no jump to the label that follows it (an IF without ELSE:
+         * PLANC-100 F writes none, BE04 462-465: "IF p = 0 THEN RETURN ENDIF" is LDA ; JAF ;
+         * JPL I and then the next statement; BUGS.md nd100 D7). With an ELSE the jump is
+         * written, even behind a RETURN (N100E 565-566). */
         if (on_jump_round(em, s))   /* the jump round a handler: emit100_on.inc */
             break;
         jump(em, s->label);

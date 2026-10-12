@@ -372,7 +372,7 @@ typedef enum {
                        = the width, 1 to 15; `hi` as above; `size` 2. Measured on
                        PLANC-100 F, probes tests/oracle100 PKM1 to PKM5, PKN5, PKN6;
                        the instructions are in src/be-nd100/emit100_packed.inc. */
-    IRX_BITELEM    /* one element of a BOOLEAN ARRAY PACKED (BITS): a = IRX_VAR or
+    IRX_BITELEM,   /* one element of a BOOLEAN ARRAY PACKED (BITS): a = IRX_VAR or
                        IRX_LOCAL of size 1 - the BYTE the element with index 0 would
                        lie in - or IRX_DESC, the descriptor of such an array that is a
                        parameter (its first word is that address); b = the index, a
@@ -619,15 +619,13 @@ typedef enum {
     IRS_OUTPUT_TEXT, /* e = the device, format, e2 = IRX_ADDR_STR, IRX_ADDR_ARR or
                         IRX_DESC: the text                                             */
     IRS_LABEL,       /* label                                                          */
-    IRS_JUMP,        /* label. slot = 1: a jump to the label that follows it directly,
-                        which the front end makes at the end of the LAST group of an IF
-                        that has no ELSE and at the end of a FOR that has no EXITWHILE
-                        group. For the IF neither real compiler writes it (PLANC-500 G:
-                        CP 6.1, probe GEN15 lines 6-8; PLANC-100 F: tests/oracle100
-                        BE04, listing 462-465); for the FOR PLANC-100 F writes none
-                        (N100I, listing 541-542). The ND-100 back end leaves these
-                        jumps out; the ND-500 back end still writes them (BUGS.md
-                        nd100 D7)                                                      */
+    IRS_JUMP,        /* label. The front end makes no jump to the label that follows it
+                        directly: not at the end of the LAST group of an IF that has no
+                        ELSE (neither real compiler writes it: PLANC-500 G CP 6.1, probe
+                        GEN15 lines 6-8; PLANC-100 F tests/oracle100 BE04, listing
+                        462-465) and not at the end of a FOR that has no EXITWHILE
+                        group (N100I, listing 541-542). It did, marked slot = 1, until
+                        round twelve (BUGS.md nd100 D7)                                */
     IRS_JUMP_UNLESS, /* jump to label unless the BOOLEAN e holds                       */
     IRS_JUMP_IF,     /* jump to label if the BOOLEAN e holds                           */
     IRS_LOOP_UP,     /* e = a place, e2 = the limit: add 1 to the place; if it is now

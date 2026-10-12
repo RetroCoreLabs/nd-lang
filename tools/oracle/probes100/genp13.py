@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""genp13.py - probes of round twelve for the edges of the rules of round eleven (BUGS.md nd100
+D43) and for what D2 and the other "measured and not built" entries still lack.
+
+  EA00..EA19  P4b, the reach (D43 item 1): a jump forward to a label whose word was written
+              in an earlier list. Group 0 of a CASE has the first jump to the end; the list
+              behind it holds the word; group 1 is T words of filler, then its own jump to the
+              end. T runs from 222 to 241, so every distance from the written word to the
+              second jump is covered round 127 and 128.
+  EB00..EB27  the same, with two comparisons with 0 in the filler (each is one word less in the
+              written count than in the first count: which count is the reach counted in)
+  EK00..EK40  the word of a far jump back, the call of a handler (D43 item 2): handler at the
+              top of a routine, call 1 more than 128 words from it, call 2 T words behind call 1
+  EC1..EC7    the control variable of a FOR (D43 items 3 and 4)
+  ED1..ED7    `element OP value with a call` (D43 item 5)
+  EE1..EE5    OUTPUT of a part of BYTES with two bounds, and of a part of a BYTES parameter
+              (D43 item 6)
+  EF1..EF5    a relation with the right side in A and an element on the left (D43 item 7)
+Usage: genp13.py [FAMILY...]   (no argument: all). Writes into PROBE_DIR (default tests/oracle100).
+"""
+import os
+import sys
+P = os.environ.get('PROBE_DIR', 'tests/oracle100')
+
+
+def w(name, lines):
+    open(os.path.join(P, name + '.PLNC'), 'w').write('\n'.join(lines) + '\n')
+
+
+def fill(words):
+    """statements that make exactly `words` words: a + 1 =: b is 3 words, 0 =: c and 0 =: d 1 word."""
+    out = []
+    for _ in range(words // 3):
+        out.append('a + 1 =: b')
+    k = words % 3
+    for i in range(k):
+        out.append('0 =: %s' % ('c' if i == 0 else 'd'))
+    return out
+
+
+def main_module(name, decls, body, routines=None):
+    lines = ['MODULE ' + name.lower(), 'INTEGER ARRAY : stack(0:300)'] + decls
+    if routines:
+        lines += routines
+    lines += ['PROGRAM : main', 'INISTACK stack'] + body + ['ENDROUTINE', 'ENDMODULE']
+    w(name, lines)
+
+
+def ea():
+    for i in range(20):
+        t = 222 + i
+        body = ['CASE k', 'INCASE 0', '0 =: b', 'INCASE 1'] + fill(t) + ['ELSE'] + fill(150) + ['ENDCASE']
+        main_module('EA%02d' % i, ['INTEGER : a, b, c, d', 'INTEGER RANGE (0:3) : k'],
+                    ['1 =: k'] + body + ["OUTPUT(1,'I4',b)"])
+
+
+def eb():
+    cmp0 = ['IF c = 0 THEN', '0 =: d', 'ENDIF']
+    for i in range(28):
+        t = 216 + i
+        body = ['CASE k', 'INCASE 0', '0 =: b', 'INCASE 1'] + cmp0 + cmp0 + fill(t) + ['ELSE'] + \
+               fill(150) + ['ENDCASE']
+        main_module('EB%02d' % i, ['INTEGER : a, b, c, d', 'INTEGER RANGE (0:3) : k'],
+                    ['1 =: k'] + body + ["OUTPUT(1,'I4',b)"])
+
+
+def ek():
+    rt = ['ROUTINE VOID, INTEGER (INTEGER) : mayfail(p)',
+          '  IF p > 5 THEN p ERRETURN ENDIF',
+          '  p + 1 RETURN',
+          'ENDROUTINE']
+    for i in range(41):
+        t = 60 + 2 * i
+        rt2 = rt + ['ROUTINE VOID, VOID : guard',
+                    '  ON ROUTINEERROR DO', '    cnt + 1 =: cnt', '  ENDON'] + \
+                   ['  ' + s for s in fill(135)] + ['  mayfail(1) =: g'] + \
+                   ['  ' + s for s in fill(t)] + ['  mayfail(2) =: g'] + \
+                   ['  ' + s for s in fill(20)] + ['ENDROUTINE']
+        main_module('EK%02d' % i, ['INTEGER : a, b, c, d, g, cnt'],
+                    ['0 =: cnt', 'guard', "OUTPUT(1,'I6',cnt)"], rt2)
+
+
+def ec():
+    # EC1: the arguments of a call, A holds the control variable (STA ,X 6 beside STA ,X I ,B)
+    main_module('EC1', ['INTEGER : x'],
+                ['two(3) =: x', "OUTPUT(1,'I7',x)"],
+                ['ROUTINE VOID, INTEGER (INTEGER, INTEGER) : add(u, v)',
+                 '  u + v RETURN', 'ENDROUTINE',
+                 'ROUTINE VOID, INTEGER (INTEGER) : two(n)',
+                 '  INTEGER : i', '  INTEGER : r', '  0 =: r',
+                 '  FOR i IN 0:n DO', '    add(i, i) + r =: r', '  ENDFOR',
+                 '  add(n, n) + r RETURN', 'ENDROUTINE'])
+    # EC2: STZ into an element between two uses of the variable
+    main_module('EC2', ['INTEGER : x'],
+                ['f(3) =: x', "OUTPUT(1,'I7',x)"],
+                ['ROUTINE VOID, INTEGER (INTEGER) : f(n)',
+                 '  INTEGER ARRAY : q(0:3)', '  INTEGER : r', '  INTEGER : s', '  INTEGER : i',
+                 '  0 =: s',
+                 '  FOR i IN 0:n DO', '    i =: r', '    0 =: q(1)', '    i + s =: s', '  ENDFOR',
+                 '  n =: r', '  0 =: q(2)', '  n + s =: s',
+                 '  r + s RETURN', 'ENDROUTINE'])
+    # EC3: the step of a FOR when A holds the control variable by a plain store behind it
+    main_module('EC3', ['INTEGER : x, g'],
+                ['f(3) =: x', "OUTPUT(1,'I7',x)", "OUTPUT(1,'I7',g)"],
+                ['ROUTINE VOID, INTEGER (INTEGER) : f(n)',
+                 '  INTEGER : r', '  INTEGER : i', '  0 =: r',
+                 '  FOR i IN 0:n DO', '    r + 1 =: r', '    i =: g', '  ENDFOR',
+                 '  r RETURN', 'ENDROUTINE'])
+    main_module('EC4', ['INTEGER : x'],
+                ['f(3) =: x', "OUTPUT(1,'I7',x)"],
+                ['ROUTINE VOID, INTEGER (INTEGER) : f(n)',
+                 '  INTEGER : r', '  INTEGER : s', '  INTEGER : i', '  0 =: r',
+                 '  FOR i IN 0:n DO', '    r + 1 =: r', '    i =: s', '  ENDFOR',
+                 '  r + s RETURN', 'ENDROUTINE'])
+    # EC5: X behind the end of a loop (an index loaded before it)
+    main_module('EC5', ['INTEGER : x', 'INTEGER ARRAY : p(0:5)'],
+                ['2 =: p(1)', '3 =: p(2)', 'f(3, 1) =: x', "OUTPUT(1,'I7',x)"],
+                ['ROUTINE VOID, INTEGER (INTEGER, INTEGER) : f(n, k)',
+                 '  INTEGER : r', '  INTEGER : s', '  INTEGER : i', '  0 =: r',
+                 '  p(k) =: s',
+                 '  FOR i IN 0:n DO', '    r + 1 =: r', '  ENDFOR',
+                 '  p(k) + s + r RETURN', 'ENDROUTINE'])
+    # EC6 and EC7: an IMPORTed data-element as the control variable (two modules)
+    w('EC6', ['MODULE ec6', 'IMPORT (INTEGER : gi)', 'INTEGER ARRAY : stack(0:300)',
+              'INTEGER ARRAY : arr(0:3)', 'INTEGER : r',
+              'PROGRAM : main', 'INISTACK stack', '0 =: r',
+              'FOR gi IN 0:3 DO', '  gi =: arr(0)', '  gi + r =: r', 'ENDFOR',
+              "OUTPUT(1,'I7',r)", 'ENDROUTINE', 'ENDMODULE'])
+    w('EC7', ['MODULE ec7', 'EXPORT gi', 'INTEGER : gi', 'ENDMODULE'])
+
+
+def ed():
+    base = ['INTEGER : x', 'INTEGER ARRAY : p(0:3)', 'BYTES : q(0:4)']
+    inc = ['ROUTINE VOID,INTEGER (INTEGER) : inc1(v)', '  v + 1 RETURN', 'ENDROUTINE']
+
+    def one(name, expr):
+        rt = inc + ['ROUTINE VOID,INTEGER (INTEGER) : acc(n)',
+                    '  INTEGER : i', '  INTEGER : s', '  0 =: s',
+                    '  FOR i IN 0:n DO', '    i * 2 =: p(i)', '    #a + i =: q(i)', '  ENDFOR']
+        rt += ['  ' + l for l in expr] + ['ENDROUTINE']
+        main_module(name, base, ['acc(3) =: x', "OUTPUT(1,'I7',x)"], rt)
+    one('ED1', ['p(1) - (p(2) * q(3) + inc1(p(3))) + s RETURN'])
+    one('ED2', ['p(3) / inc1(p(1)) + s RETURN'])
+    one('ED3', ['p(3) MOD inc1(p(1)) + s RETURN'])
+    one('ED4', ['IF p(1) < inc1(p(3)) THEN 1 =: s ENDIF', 's RETURN'])
+    one('ED5', ['IF p(1) = inc1(p(0)) THEN 1 =: s ENDIF', 's RETURN'])
+    one('ED6', ['q(1) * inc1(p(3)) + s RETURN'])
+    one('ED7', ['q(1) + (p(2) * q(3) + inc1(p(3))) + s RETURN'])
+
+
+def ee():
+    base = ['BYTES : lineb(0:19)', 'INTEGER : j, k']
+    fl = ['10 =: j', '14 =: k', "'abcdefghijklmnopqrst' =: lineb"]
+    main_module('EE1', base, fl + ["OUTPUT(1,'A1',lineb(j:k))"])
+    main_module('EE2', base, fl + ["OUTPUT(1,'A1',lineb(2:5))"])
+    main_module('EE3', base, fl + ["OUTPUT(1,'A1',lineb(j:15))"])
+    main_module('EE4', base, fl + ["OUTPUT(1,'A1',lineb(3:k))"])
+    main_module('EE5', base, fl + ['show(lineb)'],
+                ['ROUTINE VOID,VOID (BYTES) : show(s)',
+                 '  INTEGER : a', '  INTEGER : b', '  4 =: a', '  8 =: b',
+                 "  OUTPUT(1,'A1',s(a:b))", "  OUTPUT(1,'A1',s(a:7))", 'ENDROUTINE'])
+
+
+def ef():
+    base = ['INTEGER : x, r', 'BYTES : bs(0:7)', 'INTEGER ARRAY : p(0:7)']
+    wnt = ['ROUTINE VOID,INTEGER (INTEGER) : wnt(n)', '  n + 1 RETURN', 'ENDROUTINE']
+
+    def one(name, cond, local=False):
+        body = (['  BYTES : lb(0:7)'] if local else [])
+        rt = wnt + ['ROUTINE VOID,INTEGER (INTEGER, INTEGER) : t(i, k)', '  INTEGER : w'] + body + \
+             ['  0 =: r', '  wnt(k) =: w'] + ['  ' + c for c in cond] + ['  r RETURN', 'ENDROUTINE']
+        main_module(name, base, ["3 =: bs(2)", "4 =: p(2)", 't(2, 3) =: x', "OUTPUT(1,'I7',x)",
+                                 't(2, 2) =: x', "OUTPUT(1,'I7',x)"], rt)
+    one('EF1', ['IF bs(i) >< w THEN 1 =: r ENDIF'])
+    one('EF2', ['IF bs(i) < w THEN 1 =: r ENDIF'])
+    one('EF3', ['IF bs(i) = w THEN 1 =: r ENDIF'])
+    one('EF4', ['IF p(i + 1) >< w THEN 1 =: r ENDIF'])
+    one('EF5', ['bs(i) =: lb(1)', 'IF lb(i) >< w THEN 1 =: r ENDIF'], local=True)
+
+
+FAM = {'EA': ea, 'EB': eb, 'EK': ek, 'EC': ec, 'ED': ed, 'EE': ee, 'EF': ef}
+for f in (sys.argv[1:] or sorted(FAM)):
+    FAM[f]()

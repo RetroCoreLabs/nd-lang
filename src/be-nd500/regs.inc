@@ -1011,6 +1011,41 @@ static void label_scan(emitter *em, const ir_routine *rt)
             rm->lab[s->label].back = 1;
     }
     free(seen);
+    /*
+     * A label that no statement names and that stands directly behind another label is no
+     * label: it adds nothing to what is known there (the end label of an IF without ELSE
+     * behind its "no" label; the front end made a jump to it, marked slot = 1, until round
+     * twelve of the ND-100 work, BUGS.md nd100 D7, and label_define then joined the state
+     * at the end of the last group with itself). Without this it would clear everything,
+     * as the head of a loop does. Code that only falls into it needs nothing forgotten.
+     * Limit: a label named by a CASE statement (its end label in slot, the table, the
+     * label of its ELSE group) counts as named.
+     */
+    {
+        unsigned char *refs = (unsigned char *)calloc((size_t)n, 1);
+        const ir_stmt *prev = NULL;
+        int            i;
+        if (refs != NULL) {
+            for (s = rt->body; s; s = s->next) {
+                if (s->kind != IRS_LABEL && s->label >= 0 && s->label < n)
+                    refs[s->label] = 1;
+                if (s->kind == IRS_CASE) {
+                    if ((int)s->slot >= 0 && (int)s->slot < n)
+                        refs[s->slot] = 1;
+                    for (i = 0; i < s->ntable; i++)
+                        if (s->table[i] >= 0 && s->table[i] < n)
+                            refs[s->table[i]] = 1;
+                }
+            }
+            for (s = rt->body; s; s = s->next) {
+                if (s->kind == IRS_LABEL && prev != NULL && prev->kind == IRS_LABEL &&
+                    s->label >= 0 && s->label < n && !refs[s->label])
+                    rm->lab[s->label].unused = 1;
+                prev = s;
+            }
+            free(refs);
+        }
+    }
 }
 
 static label_state *label_of(emitter *em, int label)
@@ -2169,6 +2204,8 @@ static int plain_expr(const ir_expr *e)
         return plain_expr(e->a);    /* is loaded for OUTPUT (tests/oracle/dcl PKR01 62B) */
     case IRX_BITELEM:
         return plain_expr(e->b);
+    case IRX_SETREL:            /* two places; the loop has no call (BE21, BE22) */
+        return 1;
     case IRX_REL:               /* probe BE07 line 91 */
     case IRX_ADD: case IRX_SUB: case IRX_MUL: case IRX_AND: case IRX_OR: case IRX_XOR:
         return plain_expr(e->a) && plain_expr(e->b);
@@ -2638,6 +2675,192 @@ static int val_copy(emitter *em, const ir_expr *e)
 static void val_jump(emitter *em, const ir_expr *e, const char *target, label_state *ls,
                      int when);
 
+/* ---- sets: the byte loops of PLANC-500 G ------------------------------------------------ */
+
+/*
+ * THE BYTE LOOPS OF THE SET OPERATORS AND THE SET RELATIONS (BE21, BE22)
+ *
+ * Rule: the real compiler writes both with FIXED registers: the count of the loop is
+ *   loaded into W2, the first set's byte into BY1, the second's into BY3, and the bytes
+ *   are named as "set(W2)". No register is chosen by the stamps - the compare of
+ *   "week = wend" is always
+ *       W STZ flag; W STZ index; W2 := index; BY1 := a(W2); BY3 := b(W2); BY1 COMP BY3;
+ *       IF >< GO end; D LOOPI index,3B,back; W SET1 flag
+ *   and the operators AND / OR / XOR / NOT of sets of more than 4 bytes
+ *       W STZ index; W2 := index; BY1 := a(W2); BY1 OR b(W2); BY1 =: temp(W2);
+ *       D LOOPI index,7B,back
+ *   (the result is moved on by the statement that uses it). The two other forms of
+ *   the relation are written with the K flag - "><" and "<" and ">":
+ *       W STZ flag; CLRK; W STZ index; ...; BY1 COMP BY3; IF = GO over; SETK; over: ..;
+ *       D LOOPI index,3B,back; IF -K GO end; W SET1 flag
+ *   and "<=" / "<" AND the second set into the first ("BY3 AND BY1") before the compare, ">="
+ *   and ">" the other way ("BY1 AND BY3"). As the condition of an IF or a WHILE there is no
+ *   flag: the "IF >< GO" of the compare and the "IF -K GO" behind the loop jump to the
+ *   false label themselves.
+ * Why: PLANC-500 G writes these with a routine of its own (the instruction texts are fixed,
+ *   the registers numbered), not through the register memory: W2, then BY1, then BY3 in
+ *   EVERY statement, whatever the stamps said before, and the flag value goes to the register
+ *   the stamps give next (W4 after the three). The routine itself was not read; the rule
+ *   rests on the probes.
+ * Evidence: tests/oracle/be BE21 lines 49 to 67 (sets of four bytes, every relation) and
+ *   BE22 lines 31 to 57 and 74 (sets of eight bytes: the operators and every relation),
+ *   BE21 line 74 "IF u <= week AND wend >< week" (the jump form).
+ * Limit: measured is the jump to the FALSE label ("when" = 0). A jump to the TRUE label
+ *   (the left side of an OR) is written with the same loop and a jump over it - what the
+ *   real compiler does there was not seen. The three registers are forgotten behind the
+ *   code, their stamps come in the order W2, W1, W3; W4 and R are left alone.
+ */
+static void set_text(const ir_expr *p, char *buf, size_t cap)
+{
+    char base[96];
+    if (p->kind == IRX_VAR)
+        sym_text(p, base, sizeof base);
+    else
+        snprintf(base, sizeof base, "b.%ld", (long)p->value);
+    snprintf(buf, cap, "%s(r2)", base);
+}
+
+/* W1..W3 are used by the loop: what they hold is saved or forgotten. */
+static void set_regs_free(emitter *em)
+{
+    struct regmem *rm = rm_of(em);
+    int i;
+    for (i = E_W1; i <= E_W1 + 2; i++) {
+        savrg(em, i);
+        forget(rm, i);
+        rm->busy[i] = 0;
+    }
+}
+
+/* The stamp a register gets when the loop loads it (the position BEFORE the load, as
+ * giveout does). `forget` clears a stamp, so the three are kept here and put back behind
+ * the code: the registers hold nothing, but they were used after W4 was, and the value
+ * that comes next goes to W4 (BE22: "w4 := b.14" behind every relation). */
+static long set_stamps[E_COUNT];
+
+static void set_stamp(emitter *em, int reg)
+{
+    set_stamps[reg] = em->pos;
+    rm_of(em)->stamp[reg] = em->pos;    /* the load that follows moves the position on */
+}
+
+static void set_stamps_put_back(emitter *em, int first, int last)
+{
+    int i;
+    for (i = first; i <= last; i++)
+        rm_of(em)->stamp[i] = set_stamps[i];
+}
+
+/* IRX_SETOP as a statement. */
+static void val_setop(emitter *em, const ir_expr *e)
+{
+    char ta[96], tb[96], td[96], top[24];
+    const char *op = e->value == 0 ? "and" : e->value == 1 ? "or" : "xor";
+
+    set_regs_free(em);
+    snprintf(top, sizeof top, "M%d", own_label(em));
+    out(em, "        w stz b.%ld\n", (long)e->hi);
+    set_stamp(em, E_W1 + 1);
+    out(em, "%s:\n", top);              /* the loop starts at the load of the count */
+    out(em, "        w2 := b.%ld\n", (long)e->hi);
+    set_stamp(em, E_W1);
+    set_text(e->a, ta, sizeof ta);
+    set_text(e->c, td, sizeof td);
+    out(em, "        by1 := %s\n", ta);
+    if (e->value == 3)
+        out(em, "        by1 inv\n");
+    else {
+        set_text(e->b, tb, sizeof tb);
+        out(em, "        by1 %s %s\n", op, tb);
+    }
+    out(em, "        by1 =: %s\n", td);
+    out(em, "        w loopi b.%ld,$%ld,%s:h\n", (long)e->hi, (long)e->lo - 1, top);
+    forget(rm_of(em), E_W1);
+    forget(rm_of(em), E_W1 + 1);
+    set_stamps_put_back(em, E_W1, E_W1 + 1);
+}
+
+/* IRX_SETREL: with flag >= 0 as a value in the word b.flag; with flag < 0 as a jump to
+ * `target` when the relation is `when`. */
+static void setrel_code(emitter *em, const ir_expr *e, int flag, const char *target,
+                        label_state *ls, int when)
+{
+    struct regmem *rm = rm_of(em);
+    int op = (int)e->value, kform = op == 1 || op == 3 || op == 5, sub = op >= 2;
+    int idx;
+    char ta[96], tb[96], top[24], mid[24], end[24], skip[24];
+    const char *fail;               /* where a byte that differs jumps to */
+
+    set_regs_free(em);
+    snprintf(top, sizeof top, "M%d", own_label(em));
+    snprintf(mid, sizeof mid, "M%d", own_label(em));
+    snprintf(end, sizeof end, "M%d", own_label(em));
+    snprintf(skip, sizeof skip, "M%d", own_label(em));
+    if (flag >= 0) {
+        out(em, "        w stz b.%d\n", flag);
+        fail = end;
+    } else
+        fail = when ? skip : target;
+    if (kform)
+        out(em, "        clrk\n");
+    idx = temp_take(em, 4);
+    out(em, "        w stz b.%d\n", idx);
+    set_stamp(em, E_W1 + 1);
+    out(em, "%s:\n", top);              /* the loop starts at the load of the count */
+    out(em, "        w2 := b.%d\n", idx);
+    set_stamp(em, E_W1);
+    set_text(e->a, ta, sizeof ta);
+    out(em, "        by1 := %s\n", ta);
+    set_stamp(em, E_W1 + 2);
+    set_text(e->b, tb, sizeof tb);
+    out(em, "        by3 := %s\n", tb);
+    if (sub && !kform)
+        out(em, "        %s\n", op == 2 ? "by3 and r1" : "by1 and r3");
+    out(em, "        by1 comp r3\n");
+    if (!kform) {
+        out(em, "        if >< go %s\n", fail);
+        if (flag < 0 && !when)
+            jump_note(em, ls);
+    } else {
+        out(em, "        if = go %s\n", mid);
+        out(em, "        setk\n");
+        out(em, "%s:\n", mid);
+        if (sub) {
+            out(em, "        %s\n", op == 3 ? "by3 and r1" : "by1 and r3");
+            out(em, "        by1 comp r3\n");
+            out(em, "        if >< go %s\n", fail);
+            if (flag < 0 && !when)
+                jump_note(em, ls);
+        }
+    }
+    out(em, "        w loopi b.%d,$%ld,%s:h\n", idx, (long)e->lo - 1, top);
+    forget(rm, E_W1);
+    forget(rm, E_W1 + 1);
+    forget(rm, E_W1 + 2);
+    set_stamps_put_back(em, E_W1, E_W1 + 2);
+    if (flag >= 0) {
+        if (kform)
+            out(em, "        if -k go %s\n", end);
+        out(em, "        w set1 b.%d\n", flag);
+        out(em, "%s:\n", end);
+        return;
+    }
+    /* the condition form: the loop ran to its end, so the sets passed the test */
+    if (!when) {
+        if (kform) {
+            out(em, "        if -k go %s\n", target);
+            jump_note(em, ls);
+        }
+        return;
+    }
+    if (kform)
+        out(em, "        if -k go %s\n", skip);
+    out(em, "        go %s\n", target);
+    jump_note(em, ls);
+    rm->go_pos = em->pos;
+    out(em, "%s:\n", skip);
+}
+
 static void eval(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
@@ -2656,6 +2879,12 @@ static void eval(emitter *em, const ir_expr *e, value *res)
              * like a byte read from memory. */
             char rn1[16];
             r = giveout(em);
+            /* A number over 127 does not fit the signed byte the constant is typed in, so
+             * the real compiler writes it as a halfword literal (BE22 line 66: ABS of a
+             * set of 128 bits is BY2 := CE 00 80). nd500-as cuts the constant to the
+             * instruction's type whatever suffix is written and gives CD 80 (BUGS.md
+             * C16), so the plain form is written: the jump pass counts what the
+             * assembler writes. */
             out(em, "        %s := $%ld\n", regname(1, r, rn1, sizeof rn1), (long)e->value);
             rm->zext[r] = 1;
             take(em, res, r, 1);
@@ -3079,6 +3308,23 @@ static void eval(emitter *em, const ir_expr *e, value *res)
         rm->zext[r] = 4;
         take(em, res, r, (int)e->b->size);
         return;
+    case IRX_SETREL: {
+        /* a relation between two sets as a value: the word of the frame is taken first,
+         * then the loop (setrel_code); the value is that word, as for IRX_REL below */
+        int t = temp_take(em, 4);
+        setrel_code(em, e, t, NULL, NULL, 0);
+        memset(res ? res : &a, 0, sizeof a);
+        if (res) {
+            res->kind = V_MEM;
+            res->size = 4;
+            res->temp = t;
+            res->leaf = NULL;
+            res->based = 1;             /* as a relation: see IRX_REL */
+            snprintf(res->text, sizeof res->text, "b.%d", t);
+        } else
+            temp_free(em, t);
+        return;
+    }
     case IRX_BIT:       /* "member IN set" as a value: the same word of the frame, with
                            BI TEST for the compare (tests/oracle/dcl DCL38 line 17;
                            tests/oracle/be BE21 lines 41 and 83) */
@@ -3144,7 +3390,7 @@ static void eval(emitter *em, const ir_expr *e, value *res)
         if (res) {
             res->kind = V_MEM;
             res->size = 4;
-            res->temp = t;
+            res->temp = -1;             /* the word of a relation is NOT given back inside its statement (BE22 line 69: the third relation of "i IN (1, 5, 9)" takes a new word, B.24B) */
             res->leaf = NULL;
             /* In the real compiler's tree this word keeps the left operand of the
              * relation at offset E (GENRLOP 08018E16-08018E2B writes only kind, symbol
@@ -4209,6 +4455,9 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
             return;
         }
         break;
+    case IRX_SETREL:
+        setrel_code(em, e, -1, target, ls, when);   /* the loop with no flag word */
+        return;
     case IRX_BIT:
         /* "member IN set": BI TEST set(Wn), and IF = GO when the bit is 0 - no member
          * (CP 9.2 lines 13-15; bit_operand has the rule for the register and the
@@ -4398,7 +4647,7 @@ static void routine_begin(emitter *em, const ir_routine *rt)
 /* A new statement (GENSTAT 08014319): the frame temporaries of part results are free
  * again and no part result lives on; what the registers hold of data-elements, and every
  * stamp, stays. */
-static void statement_begin(emitter *em)
+static void statement_begin(emitter *em, int keep_temps)
 {
     struct regmem *rm = rm_of(em);
     int i;
@@ -4411,8 +4660,9 @@ static void statement_begin(emitter *em)
     }
     rm->npool = 0;
     rm->nbinner = 0;
-    {
-        /* a word marked 3 is never given back (hidden_take in emit.c) */
+    if (!keep_temps) {
+        /* a word marked 3 is never given back (hidden_take in emit.c); a statement that
+         * uses what a set operator made keeps the pool (ir.h, keep_temps) */
         int k;
         for (k = 0; k < TEMP_SLOTS; k++)
             if (em->slot[k] != 3)
@@ -4918,6 +5168,10 @@ static int val_statement(emitter *em, const ir_stmt *s)
             consume(em, &v);
             return 1;
         }
+        if (s->e->kind == IRX_SETOP) {
+            val_setop(em, s->e);        /* AND, OR, XOR, NOT of sets of more than a word */
+            return 1;
+        }
         if (s->e->kind == IRX_COPY)
             return val_copy(em, s->e);  /* a record into a record; 0: the old code writes it */
         if (s->e->kind == IRX_DISPOSE && plain_expr(s->e->a)) {
@@ -5050,6 +5304,25 @@ static int val_statement(emitter *em, const ir_stmt *s)
         return 1;
     }
     case IRS_LABEL:
+        /*
+         * A LABEL RIGHT BEHIND ANOTHER IS TOLD WHAT THE REGISTERS HOLD, AS BY A JUMP
+         *
+         * Rule: at the first of two labels in a row the second one gets the state of the
+         *   registers, as if a jump to it stood here - the jump the front end made at the end
+         *   of the last group of an IF without ELSE and behind the loop instruction of a FOR
+         *   without EXITWHILE until round twelve (ir.h, IRS_JUMP; it was marked slot = 1 and
+         *   never written).
+         * Why: PLANC-500 G calls its jump routine there (08019B79 GENJUMP, which tells the
+         *   label what the registers hold) and writes no instruction for it. The front end
+         *   no longer makes the jump (BUGS.md nd100 D7, ND-100 worker), so the two labels
+         *   that lay behind it are the mark of the place. Without the note the label is
+         *   "reached from nowhere above" and everything is forgotten there (label_define).
+         * Evidence: the bytes of 26 probes that matched before the front end changed (GEN14,
+         *   RM09, SC01, ..., CHATSV): measured 2026-10-12, round thirteen.
+         * Limit: two labels in a row are taken for this pair wherever they come from.
+         */
+        if (s->next && s->next->kind == IRS_LABEL)
+            jump_note(em, label_of(em, s->next->label));
         out(em, "L%d:\n", em->label_base + s->label);
         /* the label that ends a CASE: its limit byte and table go into the data here
          * (IRS_CASE above) */

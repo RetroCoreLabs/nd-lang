@@ -230,6 +230,10 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element,
             members = (uint32_t)b->hi + 1u;
         else
             return 0;
+        if (members > 256u)
+            members = 256u;             /* at most 256 members, RM 5551; the real compiler
+                                           gives a longer set 32 bytes (probe SC03; lower.c,
+                                           set_shape) */
         *size = (members + L->set_word * 8u - 1u) / (L->set_word * 8u) * L->set_word;
         *align = L->set_word;
         return *size != 0;
