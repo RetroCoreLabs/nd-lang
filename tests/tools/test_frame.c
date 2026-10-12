@@ -1,5 +1,10 @@
 /*
  * test_frame.c - cutting the input of the language server into messages (src/lsp/frame.c).
+ *
+ * The frames below are written by hand from the same memory of the base protocol the
+ * reader was written from (docs/tools/lsp-notes.md section 3, the list at the end):
+ * these cases show that the reader does what was meant, not that an editor sends
+ * frames of this form.
  */
 #include "ttest.h"
 #include "lsp.h"
@@ -149,7 +154,11 @@ static void long_header_line_is_refused(void)
 }
 
 /* A body that is larger than the server takes is stepped over; a body that says it is
- * larger than the input is the end of the input. Neither waits for ever. */
+ * larger than the input is the end of the input. Neither waits for ever.
+ * 999999999 is above LSP_MAX_BODY (64 MB, lsp.h): that line goes through the "step
+ * over" branch and must not ask for a gigabyte of memory first. The case where the
+ * whole large body IS there and the frame after it is read is not tested (it would
+ * need 64 MB of input). */
 static void large_and_short_bodies(void)
 {
     memory_input in;

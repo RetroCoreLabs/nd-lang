@@ -1,0 +1,19 @@
+# bytes_nd500 - the bytes our compiler makes for the ND-500, compared with the bytes the
+# real PLANC-500 G made for the same source (tests/bytes/golden, written by the oracle).
+#
+# It needs the nd500-as assembler (on the PATH, or named by ND500_AS), which is not in this
+# repository. Without it the program prints NOT RUN and exits with 77, which ctest shows as
+# "Skipped" - not as passed.
+# The paths below are those of this build; they are passed in so that none is written
+# into a source file.
+add_executable(bytes_nd500 bytes_nd500.c)
+target_link_libraries(bytes_nd500 PRIVATE ndlinklib)
+add_dependencies(bytes_nd500 plancc)
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/work")
+target_compile_definitions(bytes_nd500 PRIVATE
+  BYTES_PLANCC="$<TARGET_FILE:plancc>"
+  BYTES_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/oracle"
+  BYTES_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+  BYTES_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/work")
+add_test(NAME bytes_nd500 COMMAND bytes_nd500)
+set_tests_properties(bytes_nd500 PROPERTIES SKIP_RETURN_CODE 77)

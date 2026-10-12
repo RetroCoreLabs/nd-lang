@@ -30,6 +30,32 @@
  *   2718, 4183, 4636, 4680, 4758, 5006); a constant is loaded as a whole word; IRX_NARROW
  *   of a value with a sign leaves the upper bytes as they were. uint32_t is right for
  *   every one of them: an ND-500 integer register is 32 bits.
+ *
+ * RULES A LATER CHANGE MUST KEEP (each is a decision of the owner or a measured fact)
+ *   - The ND-500's memory picture and integer sizes, on every host: one byte array, most
+ *     significant byte first, 4-byte addresses that are offsets, and no host type that
+ *     touches PLANC data (decided 2026-10-12; docs/host/design.md 1). Do not turn a
+ *     data-element into a C variable "because it is faster": equivalence, FORCE, records,
+ *     BYTES over other data and the parameters of monitor calls all read the bytes.
+ *   - No trap is enabled in a PLANC program linked the usual way, so nothing here may
+ *     stop on overflow, on a divide by zero or on a shift count that is too big: the
+ *     runtime routine gives the value the machine leaves
+ *     (docs/measurements/nd500-traps-2026-10-11.md; runtime/planc_arith.c).
+ *   - This file chooses nothing about sign or size. Which divide a `/` gets, whether a
+ *     SHIFT is logical and in which size an operator works were measured on the real
+ *     compiler and are decided in src/fe/lower.c (`divide`, `shift`, `const_size`;
+ *     docs/measurements/backend-2026-10-11.md 1.2, 1.4, 1.23, 1.24). They arrive here as
+ *     ir_expr.size and ir_expr.no_sign and are only carried out. Some of them differ from
+ *     the manual (40000 / 200 is 65409 for a (0:65535) and a (0:255) operand); that is
+ *     what the real compiler does and it must not be "put right" here.
+ *   - A construct this file cannot do properly is refused by name (refuse()); it never
+ *     writes C that gives a likely value. The list is docs/host/design.md 8.
+ *
+ * WHAT IS NOT COVERED
+ *   - REAL and INPUT never get here: the front end refuses them (BUGS.md B3 for REAL).
+ *   - --target 100: the driver refuses "--emit c" with it, because the offsets and sizes
+ *     this file gets would be the ND-100's (src/driver/plancc.c).
+ *   - Not built or run on Windows, macOS, ARM or a big-endian host (design.md 9).
  */
 #include "emit_c.h"
 
@@ -38,7 +64,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* A short piece of C text: an expression. */
+/* A short piece of C text: an expression.
+ * LIMIT, with no check behind it: mk() below writes into these 128 bytes with vsnprintf
+ * and does not look at the result, so a text of 128 characters or more is cut without a
+ * message and the C that comes out is wrong or does not compile. The texts made today
+ * are an address, a load, a compare of two of those or a temporary, and none comes near
+ * that length - but a C name is built from a PLANC name of up to 95 characters (cname,
+ * fn_name), and nothing ties the two sizes together. out() does check its own 1024
+ * bytes and refuses. No document says where 128 came from. */
 typedef struct {
     char s[128];
 } txt;
@@ -64,6 +97,12 @@ typedef struct {
 
 static char refusal[256];
 
+/* Notes that the unit holds something this file cannot do properly. Only the FIRST
+ * reason is kept; the caller that refused goes on and writes some C text (often "0u") so
+ * that the walk can finish, and c_emit throws the whole text away at the end when `why`
+ * is set. So no text made after a refusal is ever handed out - do not add a way out of
+ * c_emit that returns the text without looking at `why`. The driver prints the reason
+ * (plancc.c) and the gate counts a refused program as a failure (tests/host/e2e_host.c). */
 static void refuse(cg *g, const char *what)
 {
     if (!g->why) {
@@ -114,7 +153,11 @@ static txt mk(const char *fmt, ...)
 
 /* ---- names -------------------------------------------------------------------------- */
 
-/* A PLANC name as part of a C name: letters, digits and '_' stay, anything else is '_'. */
+/* A PLANC name as part of a C name: letters, digits and '_' stay, anything else is '_'.
+ * LIMIT: two names that differ only in such a character become the same C name, and a
+ * name longer than the buffer is cut. Neither is tested for. Which characters a name
+ * can hold by the time it gets here is the front end's business (src/fe/parse.c: only
+ * the first ten characters of a PLANC name count, RM 3801, probe LEX06). */
 static const char *cname(const char *name, char *buf, size_t cap)
 {
     size_t i;
@@ -129,7 +172,13 @@ static const char *cname(const char *name, char *buf, size_t cap)
 }
 
 /* The C function of a routine. One that other modules reach (EXPORT) or that lies in
- * another module (IMPORT) has the name every module agrees on: planc_p_NAME. */
+ * another module (IMPORT) has the name every module agrees on: planc_p_NAME
+ * (docs/host/design.md 7; a data-element is planc_x_NAME, see c_emit).
+ * The name is used as the intermediate form gives it. The real compiler cuts an external
+ * name at 10 characters in the object file (`BLANKSCREE`; PLAN.md "the final files must
+ * match"). This file does no cutting of its own: if two exported names of one program
+ * are the same in their first 10 characters, the real linker sees one name and the C
+ * linker sees whatever the front end handed over. Not tested with a probe. */
 static const char *fn_name(cg *g, const ir_routine *r, char *buf, size_t cap)
 {
     char n[96];
@@ -174,6 +223,16 @@ static void define_label(cg *g, int id) { out(g, "\001%d\n", id); }
 
 static txt new_temp(cg *g) { return mk("t[%d]", g->temps++); }
 
+/* One more word of the frame, after what the front end laid out, for a value whose
+ * ADDRESS is passed (a STANDARD routine, #MON_P). The real compiler does the same:
+ * `mix(2,40)` is `BY MOVE 2B,B.30B:S`, `W MOVE 50B,B.24B:S`, `CALL mix,2B,B.30B:S,
+ * B.24B:S` (docs/measurements/backend-2026-10-11.md 1.16, 1.19). Which word the real
+ * compiler picks was not copied; ours come after the locals, so a frame is bigger than
+ * the real one by these words. `ftemp_floor` is moved up at the entry and the end of a
+ * local subroutine (IRS_SUB_ENTRY, IRS_SUB_END in gen_statement): words given out
+ * before that point are not given out again after it. Why that is needed is written in
+ * no document; src/be-nd500/emit.c is named as the model for these words in the
+ * comment on the struct above. */
 static int push_ftemp(cg *g)
 {
     int at = (int)g->ftemp_base + 4 * (g->ftemp_floor + g->ftemps++);
@@ -293,7 +352,13 @@ static ir_cmp opposite(ir_cmp c)
 }
 
 /* "a cmp b" on the low `size` bytes: with sign (planc_sN), or without (planc_zN) for
- * the jumps IF >>, IF << and their kin (CP 7.5). Equality needs no sign. */
+ * the jumps IF >>, IF << and their kin (CP 7.5). Equality needs no sign.
+ * `no_sign` comes from the front end and must be taken as it is: ONE operand of a type
+ * that is never negative (INTEGER RANGE from 0 up in one or two bytes, BYTE) makes the
+ * whole compare one without sign, so `u1 > s1` is FALSE for 200 against -50. That is
+ * what PLANC-500 G emits (`BY COMP2 u1,s1`, `IF <<= GO`; probes BE06, BE15;
+ * docs/measurements/backend-2026-10-11.md 1.4, marked "differs from the manual"). Do not
+ * widen the two sides here to make the answer "right". */
 static txt compare(ir_cmp c, int no_sign, int size, const char *a, const char *b)
 {
     const char *op = c == IRC_EQ ? "==" : c == IRC_NE ? "!=" : c == IRC_GT ? ">"
@@ -321,7 +386,12 @@ static void gen_jump(cg *g, const ir_expr *e, int target, int when)
     case IRX_OR:
         if (!e->is_bool)
             break;
-        /* AND jumps away on the first part that is FALSE, OR on the first that is TRUE */
+        /* AND jumps away on the first part that is FALSE, OR on the first that is TRUE.
+         * So the right operand is NOT worked out when the left one settles the answer -
+         * a store or a call in it does not happen. The real compiler does the same in the
+         * condition of an IF (tutorial program ch05/T0510, docs/tutorial/new-findings.md
+         * B 4; the manual allows it, RM 5.3). As a VALUE (`a = 1 OR ... =: flag`) it was
+         * not measured; there is_bool decides which way the intermediate form goes. */
         if ((e->kind == IRX_AND) == !when) {
             gen_jump(g, e->a, target, when);
             gen_jump(g, e->b, target, when);
@@ -446,7 +516,18 @@ static txt gen(cg *g, const ir_expr *e)
             /* never negative: the register is used as it is (CP 4.4, probe GEN31) */
             a = gen(g, e->a);
             if (e->a->kind == IRX_STORE && e->a->a->size > e->a->size) {
-                /* the value of a store is the value stored (RM 6146) */
+                /* the value of a store is the value stored (RM 6146): after a store into
+                 * a narrower place the register still holds the wide value, so it is cut
+                 * here before it is used as the value of the store.
+                 * The same rule, across statements, is the one documented difference
+                 * from PLANC-500 G: the real compiler remembers that a register holds a
+                 * data-element and stores the whole register again, uncut, so
+                 * `300 =: w`, `w =: u1`, `u1 =: w` leaves 300 in w for u1 an INTEGER
+                 * RANGE (0:255) - a fault of its register memory. Decided 2026-10-12:
+                 * ours follows the manual and gives 44; it reads the byte again (probe
+                 * BE08, docs/measurements/backend-2026-10-11.md section 2; BE08 is in
+                 * neither run-and-compare list). Do not take a cut out, here or in the
+                 * front end, to match that output. */
                 r = new_temp(g);
                 out(g, "    %s = planc_z%d(%s);\n", r.s, e->a->size, a.s);
                 return r;
@@ -504,7 +585,17 @@ static txt gen(cg *g, const ir_expr *e)
             return gen_binary(g, e, "planc_div", 1);    /* Xn / operand */
         /* fall through */
     case IRX_MOD:
-        /* Xn DIV4 a,b,c, or for values without sign BYn := a; BYn := b; Wn UDIV */
+        /* Xn DIV4 a,b,c, or for values without sign BYn := a; BYn := b; Wn UDIV.
+         * WHICH of the two a line gets is not decided here: `no_sign` and `size` are set
+         * by `divide` in src/fe/lower.c from the TYPES of the operands, by the table the
+         * real compiler was measured to follow (probes HST01, BE36, BE38, BE39, BE40;
+         * docs/measurements/backend-2026-10-11.md 1.23).
+         * What was believed first, and was wrong: "UDIV only for one-byte ranges". Two
+         * operands of (0:1000) and `v1 / 7` are UDIV too, and `v1 / v2` with both
+         * (0:65535) is a word divide WITH sign (40000 / 0 is 2147483647). What decides is
+         * the type of the divisor (docs/host/measurements.md section 1, last part; the
+         * entries H3 and H4 of BUGS.md, closed).
+         * planc_udiv gives a whole word, not cut to `size` (runtime/planc_arith.c). */
         two_operands(g, e, &a, &b);
         r = new_temp(g);
         out(g, "    %s = planc_%s%s(%d, %s, %s);\n", r.s, e->no_sign ? "u" : "",
@@ -518,7 +609,15 @@ static txt gen(cg *g, const ir_expr *e)
     case IRX_SHIFT:
         /* X SHA Xn,count, or X SHL for a logical shift (no_sign): the count is read as
          * a byte with a sign whatever its size (ND5 5124, 5169), so it is fetched in its
-         * own size and the helper looks at its low byte */
+         * own size and the helper looks at its low byte.
+         * `size` is that of the wider operand, the COUNT included, and `no_sign` is set
+         * only for a value that is never negative and is shifted in its own size - both
+         * by `shift` in src/fe/lower.c, as measured (probes HST02, HST04, HST05, BE37,
+         * BE38, BE39; docs/measurements/backend-2026-10-11.md 1.24). Believed first:
+         * the size is that of the value alone; `h1 SHIFT n` with an INTEGER count
+         * showed a word is shifted (3 SHIFT 14 = 49152).
+         * The order below is emit.c's: a count that needs code is worked out before
+         * the value. */
         if (e->b->kind == IRX_CONST || is_operand(e->b, e->b->size)) {
             a = gen(g, e->a);
             b = operand(g, e->b, e->b->size);
@@ -613,7 +712,15 @@ static txt gen(cg *g, const ir_expr *e)
                 (unsigned long)(uint32_t)e->value, b.s);
             out(g, "        planc_st4(%s, %s);\n    }\n", b.s, a.s);
         } else {
-            /* W3 := link offset; CLRK; CALL #APPD,0B or #REMV */
+            /* W3 := link offset; CLRK; CALL #APPD,0B or #REMV.
+             * after_call follows because the real compiler has IF K RET there (probe
+             * BE19). It can never fire: neither library routine sets K. A record that is
+             * not in the list (REMOVE; an empty list too) or is already in it (APPEND)
+             * ENDS THE PROGRAM with monitor call 0 inside the routine - no error exit, no
+             * handler runs. An earlier text said REMOVE "leaves through the error exit";
+             * the code of #REMV and the traces of probes BE19, BE41 and BE42 showed
+             * otherwise (docs/measurements/backend-2026-10-11.md 1.13, corrected
+             * 2026-10-12; runtime/planc_lib.c planc_remv). It differs from RM 6073. */
             out(g, "    planc_w2 = %s;\n    planc_w1 = %s;\n", b.s, a.s);
             out(g, "    planc_w3 = 0x%lxu;\n    planc_k = 0;\n", (unsigned long)(uint32_t)e->value);
             out(g, "    planc_%s(B);\n", e->kind == IRX_LIST_APPEND ? "appd" : "remv");
@@ -649,7 +756,13 @@ static txt gen(cg *g, const ir_expr *e)
     }
     case IRX_NEW:
         /* the size in W1, CALL #DEMAND; with IN array: the descriptor of the array as
-         * the parameter, CALL #NEW. The address comes back in W1 (CP 7.4). */
+         * the parameter, CALL #NEW. The address comes back in W1 (CP 7.4).
+         * NOT SETTLED: what happens when the array is full. #NEW was read as "no room:
+         * RETK with W1 = 0" (docs/host/measurements.md 5) and planc_new does that, so
+         * after_call below takes the error exit. A run of the real program showed the
+         * NIL and showed NO handler running (tutorial program ch12/T1207,
+         * docs/tutorial/new-findings.md A 8). Whether K is not set, or is set and not
+         * tested after the call, needs the listing of that program and a trace. */
         if (e->b) {
             a = gen(g, e->b);
             out(g, "    planc_w1 = %s;\n    planc_demand(B);\n", a.s);
@@ -672,7 +785,14 @@ static txt gen(cg *g, const ir_expr *e)
 }
 
 /* One side of a text move or a fill as "address of the first byte, length in bytes" -
- * what the string descriptor of emit.c's text_descriptor holds (CP 1.4). */
+ * what the string descriptor of emit.c's text_descriptor holds (CP 1.4).
+ * The address of a string literal is worked out here by the same sum as in module_size
+ * and emit_placing below: the three MUST STAY IN STEP (see module_size for the layout
+ * and for where it is not the ND-500's).
+ * Refused: a text that is neither a literal nor a whole array at a known place - a
+ * BYTES parameter, a part of an array. The real compiler takes a part of an array on
+ * either side of a text store (tutorial program ch08/T0805, docs/tutorial/
+ * new-findings.md C); it is not built. */
 static void text_span(cg *g, const ir_expr *e, txt *addr, txt *len)
 {
     if (e->kind == IRX_ADDR_STR) {
@@ -701,14 +821,21 @@ static void gen_effect(cg *g, const ir_expr *e)
     prep pr;
 
     if (e->kind == IRX_TEXT_MOVE) {
-        /* W1 CLR; W2 CLR; BY SMOVE source,target (CP 1.4, 7.3; ND5 8334-8362) */
+        /* W1 CLR; W2 CLR; BY SMOVE source,target (CP 1.4, 7.3; ND5 8334-8362).
+         * Text into BYTES does not fill up: '12345' into ten bytes leaves the last five
+         * as they were, and a longer text is cut (probe BE14,
+         * docs/measurements/backend-2026-10-11.md 1.8). Do not add blank filling. */
         text_span(g, e->a, &sa, &sl);
         text_span(g, e->b, &da, &dl);
         out(g, "    planc_smove(%s, %s, %s, %s);\n", sa.s, sl.s, da.s, dl.s);
         return;
     }
     if (e->kind == IRX_FILL) {
-        /* BY1 := value; W2 CLR; BY1 SFILL target (probe BE33; ND5 8598-8630) */
+        /* BY1 := value; W2 CLR; BY1 SFILL target (probe BE33; ND5 8598-8630).
+         * A single value stored into a whole BYTES FILLS it: every element gets the low
+         * byte of the value (`buf(7) =: two` made both bytes of `two` the same). It looks
+         * like a fault and is what the real compiler does
+         * (docs/measurements/backend-2026-10-11.md 1.20). Not a store of one element. */
         text_span(g, e->b, &da, &dl);
         v = gen(g, e->a);
         out(g, "    planc_sfill(%s, %s, %s);\n", da.s, dl.s, v.s);
@@ -735,7 +862,11 @@ static txt sub_array_base(cg *g, const ir_expr *a)
 
 /* A part of an array as an argument: the three words of its descriptor are worked out
  * before the parameter block is touched - the highest index first, then the lowest, then
- * the address (probe BE23; emit.c build_sub_array). */
+ * the address (probe BE23; emit.c build_sub_array).
+ * The address is the one for index 0 of the WHOLE array, so a part keeps the numbers of
+ * its elements: inside the routine MININDEX is 2 and MAXINDEX is 4 for `ia(2:4)`
+ * (docs/measurements/backend-2026-10-11.md 1.15). Do not move the address to the first
+ * element of the part. */
 static void build_sub_array(cg *g, const ir_expr *e, txt d[3])
 {
     txt v;
@@ -788,7 +919,10 @@ static void leave(cg *g, int k)
 {
     if (g->rt->is_main) {
         /* RET in the frame INIT made: PREVB is 0 there, so the instruction is a stack
-         * underflow (ND5 8188). Not measured, and nothing in the form asks for it. */
+         * underflow (ND5 8188). Not measured, and nothing in the form asks for it.
+         * (RETURN in the main program does not come here: it is monitor call 0, see
+         * IRS_RETURN in gen_statement. Only ERRETURN does.) Listed as refused in
+         * docs/host/design.md 8. */
         refuse(g, "ERRETURN in the main program");
         return;
     }
@@ -801,7 +935,24 @@ static void leave(cg *g, int k)
  *     IF K RET       return with the flag K still set (ND5 8158)
  * and its three other forms. In the main program IF K RET with K set is a stack
  * underflow, a trap condition a program as the linker makes it does not have enabled:
- * nothing happens and the program goes on with K still set (HM 3). */
+ * nothing happens and the program goes on with K still set (HM 3).
+ *
+ * WHAT WAS BELIEVED BEFORE, AND IS WRONG: that "the flag K is no longer set" when a
+ * routine has returned through IF K RET, which was the first explanation of probe BE04
+ * printing `2 1`. The instruction trace of the real program showed K set through both
+ * returns and through the OUTPUT after them (docs/measurements/backend-2026-10-11.md 1.7,
+ * corrected 2026-10-12; ND5 8158). So no branch below may clear planc_k, and the main
+ * program must do nothing at all.
+ * LIMIT: the going-on in the main program is what nd500x does. A real machine is not
+ * measured; ND5 1580 says a return with 0 in PREVB goes to address 0 of the domain.
+ *
+ * The four forms, and where each was measured:
+ *   leave_slot   inside a routine that is declared inside a routine (probe BE15, 1.5)
+ *   handler      an ON ROUTINEERROR handler is in force (CP 6.7)
+ *   own stack    a routine with INISTACK of its own puts TOS back first (probe BE28, 1.18)
+ *   plain        IF K RET
+ * Calls inside the statements of a handler get the plain form: no handler is in force
+ * there (probes BE13, BE16, 1.6). The front end sets `handler` and `leave_slot`. */
 static void after_call(cg *g, int handler, uint32_t leave_slot)
 {
     if (leave_slot) {
@@ -871,10 +1022,31 @@ static void store_call_operands(cg *g, const txt *ops, int count)
         out(g, "    planc_st4(R + %du, %s);\n", 20 + 4 * i, ops[i].s);
 }
 
+/* The most parameters one call may have here. A limit of this file only (the size of
+ * the arrays on the C stack in gen_call and gen_mon_call); a call with more is refused.
+ * No manual line and no measurement stands behind the number 64. */
 #define MAX_ARGS 64
 
 /* MONITOR_CALL (IRX_MON_CALL; emit.c gen_mon_call; probe BE29): CALL #MON_P with the
- * number first and every operand as an address; an array is three operands. */
+ * number first and every operand as an address; an array is three operands.
+ *
+ * A monitor call is NOT handed to the monitor as it stands. PLANC-500 G compiles it to
+ * a call of #MON_P, a routine of ND's Monitor Call Package that reshapes the operands
+ * per call number (docs/measurements/backend-2026-10-11.md 1.19; the routine itself is
+ * runtime/planc_mon_ndmon.c). So this function must hand over exactly what the real
+ * CALL instruction does:
+ *   - the number as an ADDRESS: a constant goes into a word of the frame first
+ *     (`W MOVE 2B,B.40B:S`), an INTEGER data-element is passed as it is;
+ *   - an array, BYTES or a string literal as THREE operands - the three words of its
+ *     descriptor are copied into the frame and each is passed IND(...), so
+ *     `MONITOR_CALL(330B, dev, msg)` has the count 5;
+ *   - what stands after any call (IF K RET) after it, although every operand is passed
+ *     as for a STANDARD routine, which has none.
+ * Refused, because not measured (1.19): a number that is neither a constant nor an
+ * INTEGER data-element. lower_monitor_call in src/fe/lower.c refuses the same, and
+ * also a BYTES data-element as the first parameter (the real compiler takes it as a
+ * parameter and passes no number at all, probe BE30 line 11) and a parameter that is
+ * worked out in less than a word. */
 static void gen_mon_call(cg *g, const ir_expr *e)
 {
     txt ops[3 * MAX_ARGS + 1];
@@ -942,8 +1114,13 @@ static txt gen_call(cg *g, const ir_expr *e)
         in_value = gen(g, e->a);
 
     if (callee->standard) {
-        /* a STANDARD routine (CP 3.5, probe GEN34): CALL routine,count,addresses - and
-         * no IF K RET after it */
+        /* a STANDARD routine (CP 3.5, probes GEN34, BE24): CALL routine,count,addresses
+         * - and no IF K RET after it. A constant or a value that needs code goes into a
+         * word of the frame in the size of the PARAMETER and that word's address is
+         * passed; an array element is passed as the element itself
+         * (docs/measurements/backend-2026-10-11.md 1.16).
+         * Refused, not measured: a STANDARD routine declared inside a routine or called
+         * through a routine pointer (1.16; docs/host/design.md 8). */
         txt ops[MAX_ARGS];
         if (callee->outer || e->b) {
             refuse(g, "this kind of call of a STANDARD routine");
@@ -963,7 +1140,11 @@ static txt gen_call(cg *g, const ir_expr *e)
     }
 
     /* values that need code are worked out before the parameter block is touched: a call
-     * inside one of them would use the same block */
+     * inside one of them would use the same block. (The real compiler stores as it goes
+     * and moves B.10B on by the size of the block around an inner call - `W ADD2
+     * B.10B:S,44B` and back; ours works the inner call out first. The result is the
+     * same: docs/measurements/backend-2026-10-11.md 1.17.) THE ORDER MATTERS: do not
+     * merge this loop with the one that stores. */
     for (i = 0; i < e->nargs; i++) {
         const ir_arg *a = &e->args[i];
         have[i] = 0;
@@ -1008,6 +1189,15 @@ static txt gen_call(cg *g, const ir_expr *e)
     r = new_temp(g);
     out(g, "    %s = planc_w1;\n", r.s);        /* the out-value, as the routine left W1 */
     if (copy_back) {
+        /* A WRITE parameter is copied back from the parameter block AFTER what stands
+         * after the call - so after a handler has run. A call inside the handler has
+         * used the same block in between, and the caller's data-element then gets what
+         * the handler passed to its own call: `wr(g, 300)` with a handler that prints
+         * ERRCODE left 300 in g. The real program does exactly that (`R := B.10B:S`,
+         * `W MOVE R.24B:S,g`; probe BE13, docs/measurements/backend-2026-10-11.md 1.6).
+         * Do not "protect" the block.
+         * Refused, not measured: a WRITE parameter that is an array element or has
+         * another size than the parameter (section 5 of that file). */
         if (!callee->outer)
             out(g, "    R = planc_ld4(B + 8u);\n");
         for (i = 0; i < e->nargs; i++) {
@@ -1106,6 +1296,8 @@ static void gen_statement(cg *g, const ir_stmt *s)
     case IRS_RETURN:
         if (s->e)
             out(g, "    planc_w1 = %s;\n", gen(g, s->e).s);
+        /* RETURN in the main program is monitor call 0, as at its ENDROUTINE - not a RET
+         * (docs/measurements/backend-2026-10-11.md 1.15) */
         if (g->rt->is_main)             /* CALL 37'0B,0B: the program ends (probe BE23) */
             out(g, "    planc_leave();\n");
         else
@@ -1131,7 +1323,8 @@ static void gen_statement(cg *g, const ir_stmt *s)
         }
         return;
     case IRS_FATAL:
-        /* CALL handler,0B or CALL #FATA,0B; no IF K RET follows (CP 6.6, 6.7) */
+        /* CALL handler,0B or CALL #FATA,0B; no IF K RET follows (CP 6.6, 6.7).
+         * planc_fata prints "(HOST)" where the real #FATA prints an address: BUGS.md H2 */
         if (s->handler)
             call_sub(g, s->handler - 1);
         else
@@ -1213,6 +1406,10 @@ static void emit_routine(cg *g, const ir_routine *rt)
     if (rt->is_main) {
         /* INIT stack, demand of the main program, size of the stack (CP 2.1; ND5 "INIT") */
         if (!rt->stack) {
+            /* Without INISTACK there is no stack to put the first frame on. The real
+             * compiler gives INISTACK INVOCATION MISSING for it, twice (tutorial program
+             * ch01/T0104, docs/tutorial/new-findings.md B 3); a unit that gets here
+             * without one is refused (docs/host/design.md 8). */
             refuse(g, "a main program without INISTACK");
             free(body);
             return;
@@ -1221,7 +1418,13 @@ static void emit_routine(cg *g, const ir_routine *rt)
         out(g, "    B = planc_init(%s, %luu, %luu);\n", var_addr(g, rt->stack, 0).s,
             (unsigned long)demand, (unsigned long)rt->stack->size);
     } else if (rt->stack) {
-        /* ENTM: a stack of its own (CP 2.1, probes GEN34, BE28) */
+        /* ENTM: a stack of its own (CP 2.1, probes GEN34, BE28). The caller put the
+         * parameters and the value slot where the frame would have been on the OLD
+         * stack, so they are copied into the new frame on entry: `R := B.0B:S;
+         * R := R.10B:S`, `BY BMOVE R.24B:S,B.24B:S,n` with n the bytes of parameters and
+         * value slot (rt->param_bytes). A STANDARD routine copies nothing - there the
+         * CALL itself fills the slots, which planc_entm does (has_operands)
+         * (docs/measurements/backend-2026-10-11.md 1.18). */
         out(g, "    B = planc_entm(pb, %s, %luu, %luu, %d);\n", var_addr(g, rt->stack, 0).s,
             (unsigned long)demand, (unsigned long)rt->stack->size, rt->standard ? 1 : 0);
         if (rt->param_bytes)            /* R := B.0B; R := R.10B; BY BMOVE R.24B,B.24B,n */
@@ -1261,7 +1464,30 @@ static void emit_bytes(cg *g, const uint8_t *p, uint32_t n)
 }
 
 /* How many bytes the module needs: its data-elements, then the text of every string
- * literal, each on a multiple of four (emit.c puts them in the same order). */
+ * literal, each on a multiple of four (emit.c puts them in the same order).
+ *
+ * CORRECTION 2026-10-12 - the bracket above, and docs/host/design.md 1, no longer hold:
+ *   - design.md 1 says each literal is "the text, zeros up to a multiple of four, and
+ *     12 bytes for its descriptor". This code writes NO descriptor into the data: the
+ *     text and its padding only. A descriptor is built where it is used
+ *     (gen_descriptor, store_descriptor).
+ *   - src/be-nd500/emit.c does not lay literals out this way either. Its header ("where
+ *     string literals and descriptors lie", CP 1.4, probe GEN03) says the real compiler
+ *     puts, statement by statement, the characters of all literals of the statement in
+ *     ONE run with no alignment between them, then zeros up to a multiple of four, then
+ *     the descriptors.
+ * What a program can see of the difference: the byte that follows a format text. The
+ * real #GETNO reads one byte past the text and takes it if it is a digit (planc_io.c
+ * getno; docs/host/measurements.md 5, point 11 of the list). Here that byte is a zero
+ * of the padding, or - when the text is a multiple of four long - the first character of
+ * the NEXT literal of the module. On the ND-500, by emit.c's header, it is the first
+ * character of the next literal of the SAME statement when there is one
+ * (OUTPUT(1,'A3','xyz') is the five bytes A3xyz), so a format text followed by a value
+ * text that starts with a digit is where the two can part. Whether any probe of the
+ * gate has that shape was not checked. Not listed in BUGS.md.
+ *
+ * MUST STAY IN STEP: the same sum is in text_span (the address of literal n) and in
+ * emit_placing (where its bytes are loaded). Change one and change all three. */
 static uint32_t module_size(const ir_unit *u)
 {
     uint32_t at = (u->data_size + 3u) / 4u * 4u;
@@ -1350,7 +1576,11 @@ char *c_emit(const ir_unit *unit, size_t *len, const char **why)
 
     /* Every module of the file is placed at once, in the order of the source; the
      * addresses of imported data-elements are asked for after that, so that two files
-     * that import from each other both find their data placed. */
+     * that import from each other both find their data placed. (docs/host/design.md 7.)
+     * Nothing compares the type of an IMPORT with the EXPORT it meets: an INTEGER
+     * imported as INTEGER1 reads the first byte. The real compiler and linker do not
+     * compare either, also inside one file (tutorial program ch14/T1406,
+     * docs/tutorial/new-findings.md A 10; RM 8.3). */
     out(g, "\nstatic void planc_place_all(void)\n{\n    if (planc_placed)\n        return;\n"
            "    planc_placed = 1;\n");
     for (u = unit, g->module = 0; u; u = u->next, g->module++)

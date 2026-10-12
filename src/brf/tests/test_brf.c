@@ -1,0 +1,419 @@
+/*
+ * test_brf.c - unit tests of the BRF reader and writer and of the object converter.
+ *
+ * The real bytes these tests compare with:
+ *   hello_brf    the whole object PLANC-100 F wrote for tests/oracle100/HELLO.PLNC
+ *                (2026-10-12; the same bytes as tests/brf/HELLO.BRF)
+ *   quit_unit    the unit 5QUIT of the library PLANC-1BANK-F00, bytes 6608H to 6648H of
+ *                that file: a unit without LONGF, so its names are 4 bytes
+ *   tests/brf/   HELLO.BRF, BE02.BRF, N100A.BRF: objects PLANC-100 F wrote for the probes of
+ *                the same names
+ *
+ * Exit status: 0 if every check held, 1 otherwise.
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "aout2brf.h"
+#include "brf.h"
+
+static int failed, cases;
+
+#define CHECK(cond)                                                             \
+    do {                                                                        \
+        if (!(cond)) {                                                          \
+            printf("    %s:%d: CHECK failed: %s\n", __FILE__, __LINE__, #cond); \
+            failed++;                                                           \
+        }                                                                       \
+    } while (0)
+
+static void check_bytes(int line, const uint8_t *got, size_t ngot, const uint8_t *want,
+                        size_t nwant)
+{
+    size_t i;
+    if (ngot != nwant) {
+        printf("    %s:%d: %lu bytes, want %lu\n", __FILE__, line, (unsigned long)ngot,
+               (unsigned long)nwant);
+        failed++;
+    }
+    for (i = 0; i < ngot && i < nwant; i++)
+        if (got[i] != want[i]) {
+            printf("    %s:%d: byte %lXH is %02X, want %02X\n", __FILE__, line,
+                   (unsigned long)i, got[i], want[i]);
+            failed++;
+            return;
+        }
+}
+
+static const uint8_t hello_brf[134] = {
+    0x0f, 0x1a, 0x09, 0x01, 0x2d, 0x14, 0x00, 0x06, 0x48, 0x45, 0x4c, 0x4c,
+    0x4f, 0x2c, 0x20, 0x57, 0x4f, 0x52, 0x4c, 0x44, 0x09, 0x00, 0x08, 0x0c,
+    0x00, 0x00, 0x00, 0x34, 0x12, 0x4e, 0x14, 0x00, 0x03, 0xf3, 0x00, 0xba,
+    0x14, 0x00, 0x00, 0x02, 0x00, 0x01, 0x14, 0x00, 0x11, 0x01, 0x2d, 0x00,
+    0x00, 0x00, 0x00, 0xf1, 0x01, 0x59, 0x82, 0x0c, 0x06, 0xf1, 0x02, 0xc8,
+    0x69, 0x50, 0x0a, 0x34, 0x07, 0xf1, 0x0b, 0xc8, 0x69, 0x50, 0x07, 0x34,
+    0x0a, 0xba, 0x06, 0xba, 0x06, 0xba, 0x06, 0x10, 0x00, 0x00, 0x35, 0x24,
+    0xe2, 0x54, 0x02, 0x00, 0x00, 0x02, 0x01, 0x2e, 0x10, 0x00, 0x00, 0x35,
+    0x55, 0x40, 0x99, 0x10, 0x00, 0x00, 0x35, 0x15, 0x21, 0x54, 0x10, 0x00,
+    0x00, 0x35, 0x45, 0x52, 0x54, 0x06, 0x01, 0x57, 0x01, 0x52, 0x14, 0x00,
+    0x02, 0x41, 0x31, 0x32, 0x00, 0x06, 0x00, 0x00, 0x01, 0x3e, 0x11, 0xb9,
+    0xfd, 0x13
+};
+
+static const uint8_t quit_unit[65] = {
+    0x0f, 0x0d, 0x35, 0x45, 0x52, 0x54, 0x10, 0x31, 0x08, 0x13, 0x8b, 0x0e,
+    0x35, 0x45, 0x52, 0x54, 0x01, 0xfd, 0x80, 0x01, 0xf8, 0x00, 0x01, 0x4a,
+    0xfd, 0x01, 0xfa, 0x95, 0x01, 0xa7, 0xfa, 0x01, 0xf9, 0x80, 0x01, 0x47,
+    0xf8, 0x01, 0xcc, 0x6c, 0x01, 0xd6, 0x84, 0x01, 0x00, 0x00, 0x06, 0x00,
+    0x0c, 0x00, 0x06, 0x01, 0xd6, 0x00, 0x02, 0x00, 0x0c, 0x06, 0x00, 0x0d,
+    0x00, 0x08, 0x11, 0x0e, 0x30
+};
+
+/* Reads every group of `in` and writes it again with the writer. */
+static void rewrite(const uint8_t *in, size_t n, brf_writer *w, int *units, int *bad_sums)
+{
+    brf_reader r;
+    brf_record rec;
+    int        rc;
+
+    brf_reader_init(&r, in, n);
+    brf_writer_init(w);
+    *units = *bad_sums = 0;
+    while ((rc = brf_next(&r, &rec)) == 1) {
+        uint16_t words[4096];
+        size_t   i;
+        CHECK(rec.nwords <= 4096);
+        if (rec.nwords > 4096)
+            return;
+        for (i = 0; i < rec.nwords; i++)
+            words[i] = (uint16_t)((rec.words[2 * i] << 8) | rec.words[2 * i + 1]);
+        switch (rec.control) {
+        case BRF_BEG:
+            brf_begin_unit(w, 0);
+            (*units)++;
+            break;
+        case BRF_LONGF:
+            w->longf = 1;
+            brf_group(w, BRF_LONGF, NULL, 0);
+            break;
+        case BRF_END:
+            if (!rec.checksum_ok)
+                (*bad_sums)++;
+            brf_end_unit(w);
+            break;
+        case BRF_EOF:
+            brf_eof(w);
+            break;
+        case BRF_LNF:
+            brf_load_words(w, words, rec.nwords);
+            break;
+        case BRF_MAIN: case BRF_LIBR: case BRF_ENTR: case BRF_REF:
+            brf_group_symbol(w, rec.control, rec.name);
+            break;
+        default:
+            brf_group(w, rec.control, words, rec.nwords);
+            break;
+        }
+    }
+    CHECK(rc == 0);
+}
+
+/* The six-bit names of the real object: MAIN is 00 00 00 34 12 4E, 5INIT 00 00 35 24 E2 54. */
+static void test_names(void)
+{
+    static const uint8_t main6[6] = {0x00, 0x00, 0x00, 0x34, 0x12, 0x4e};
+    static const uint8_t init6[6] = {0x00, 0x00, 0x35, 0x24, 0xe2, 0x54};
+    static const uint8_t quit4[4] = {0x35, 0x45, 0x52, 0x54};
+    uint8_t b[6];
+    char    name[BRF_NAME_MAX + 2];
+
+    CHECK(brf_pack_name("MAIN", 1, b) == 0);
+    check_bytes(__LINE__, b, 6, main6, 6);
+    CHECK(brf_pack_name("5INIT", 1, b) == 0);
+    check_bytes(__LINE__, b, 6, init6, 6);
+    CHECK(brf_pack_name("5QUIT", 0, b) == 0);
+    check_bytes(__LINE__, b, 4, quit4, 4);
+    brf_unpack_name(init6, 1, name);
+    CHECK(strcmp(name, "5INIT") == 0);
+    brf_unpack_name(quit4, 0, name);
+    CHECK(strcmp(name, "5QUIT") == 0);
+    CHECK(brf_pack_name("ABCDEFG", 1, b) == 0);
+    brf_unpack_name(b, 1, name);
+    CHECK(strcmp(name, "ABCDEFG") == 0);
+    CHECK(brf_pack_name("ABCDEFGH", 1, b) == -1);     /* eight characters */
+    CHECK(brf_pack_name("ABCDEF", 0, b) == -1);       /* six in a 4-byte field */
+    CHECK(brf_pack_name("", 1, b) == -1);
+    CHECK(brf_pack_name("main", 1, b) == -1);         /* small letters are not in the code */
+    CHECK(brf_pack_name("A@", 1, b) == -1);
+}
+
+/* The groups of the real HELLO object, one after the other. */
+static void test_read_hello(void)
+{
+    static const struct { int control; unsigned clc; const char *name; unsigned w0; } want[] = {
+        {BRF_BEG, 0, "", 0},      {BRF_LONGF, 0, "", 0},    {BRF_AFL, 0, "", 0455},
+        {BRF_LNF, 0455, "", 044105}, {BRF_AFL, 0463, "", 010}, {BRF_MAIN, 0473, "MAIN", 0},
+        {BRF_LNF, 0473, "", 0171400}, {BRF_LR, 0476, "", 1},   {BRF_LNF, 0477, "", 0455},
+        {BRF_REF, 0520, "5INIT", 0}, {BRF_LR, 0521, "", 0},   {BRF_LR, 0522, "", 0456},
+        {BRF_REF, 0523, "5UTBY", 0}, {BRF_REF, 0524, "5ERET", 0}, {BRF_REF, 0525, "5QUIT", 0},
+        {BRF_AFR, 0526, "", 0527}, {BRF_LNF, 0526, "", 040461}, {BRF_AFR, 0530, "", 0},
+        {BRF_END, 0530, "", 0134775}, {BRF_EOF, 0530, "", 0}
+    };
+    brf_reader r;
+    brf_record rec;
+    size_t     i;
+
+    brf_reader_init(&r, hello_brf, sizeof hello_brf);
+    for (i = 0; i < sizeof want / sizeof want[0]; i++) {
+        CHECK(brf_next(&r, &rec) == 1);
+        CHECK(rec.control == want[i].control);
+        CHECK(rec.load_address == want[i].clc);
+        CHECK(strcmp(rec.name, want[i].name) == 0);
+        if (rec.nwords > 0)
+            CHECK((unsigned)((rec.words[0] << 8) | rec.words[1]) == want[i].w0);
+        if (rec.control == BRF_END)
+            CHECK(rec.checksum_ok);
+    }
+    CHECK(brf_next(&r, &rec) == 0);
+}
+
+/* Writing the same groups again gives the real bytes, checksum included. */
+static void test_rewrite_embedded(void)
+{
+    brf_writer w;
+    int        units, bad;
+
+    rewrite(hello_brf, sizeof hello_brf, &w, &units, &bad);
+    CHECK(!w.failed && units == 1 && bad == 0);
+    check_bytes(__LINE__, w.data, w.len, hello_brf, sizeof hello_brf);
+    free(w.data);
+
+    rewrite(quit_unit, sizeof quit_unit, &w, &units, &bad);
+    CHECK(!w.failed && units == 1 && bad == 0);
+    check_bytes(__LINE__, w.data, w.len, quit_unit, sizeof quit_unit);
+    free(w.data);
+}
+
+static uint8_t *read_file(const char *name, size_t *len)
+{
+    char     path[1024];
+    FILE    *f;
+    uint8_t *buf = (uint8_t *)malloc(1 << 16);
+
+    snprintf(path, sizeof path, "%s/%s", BRF_TEST_DATA_DIR, name);
+    f = fopen(path, "rb");
+    if (f == NULL || buf == NULL) {
+        printf("    cannot read %s\n", path);
+        failed++;
+        free(buf);
+        if (f)
+            fclose(f);
+        return NULL;
+    }
+    *len = fread(buf, 1, 1 << 16, f);
+    fclose(f);
+    return buf;
+}
+
+static void test_rewrite_files(void)
+{
+    static const char *const names[] = {"HELLO.BRF", "BE02.BRF", "N100A.BRF"};
+    size_t i;
+    for (i = 0; i < sizeof names / sizeof names[0]; i++) {
+        size_t     n = 0;
+        uint8_t   *in = read_file(names[i], &n);
+        brf_writer w;
+        int        units, bad;
+        if (in == NULL)
+            continue;
+        rewrite(in, n, &w, &units, &bad);
+        CHECK(!w.failed && units == 1 && bad == 0);
+        check_bytes(__LINE__, w.data, w.len, in, n);
+        free(w.data);
+        free(in);
+    }
+}
+
+/* A damaged checksum is seen; data that stops inside a group is an error. */
+static void test_bad_input(void)
+{
+    uint8_t    copy[sizeof hello_brf];
+    brf_reader r;
+    brf_record rec;
+    int        rc, ok = 1;
+
+    memcpy(copy, hello_brf, sizeof copy);
+    copy[8] ^= 1;                               /* the 'H' of HELLO */
+    brf_reader_init(&r, copy, sizeof copy);
+    while ((rc = brf_next(&r, &rec)) == 1)
+        if (rec.control == BRF_END)
+            ok = rec.checksum_ok;
+    CHECK(rc == 0 && ok == 0);
+
+    brf_reader_init(&r, hello_brf, 10);         /* stops inside the LNF group */
+    while ((rc = brf_next(&r, &rec)) == 1)
+        ;
+    CHECK(rc == -1);
+
+    copy[0] = 013;                              /* "not used" in the manual */
+    brf_reader_init(&r, copy, sizeof copy);
+    CHECK(brf_next(&r, &rec) == -1);
+}
+
+/* ---- the converter --------------------------------------------------------------------- */
+
+/* Builds an nd100-as object in memory: text words with their relocation words, symbols. */
+typedef struct {
+    uint8_t  b[2048];
+    size_t   n;
+} obj;
+
+static void o16(obj *o, unsigned v) { o->b[o->n++] = (uint8_t)v; o->b[o->n++] = (uint8_t)(v >> 8); }
+
+static void make_obj(obj *o, const uint16_t *text, const uint16_t *rel, unsigned ntext,
+                     const char *const *names, const unsigned *types, const unsigned *values,
+                     unsigned nsyms, unsigned ndata)
+{
+    unsigned i, strx = 4;
+    size_t   len_at;
+
+    o->n = 0;
+    o16(o, 0407); o16(o, ntext); o16(o, ndata); o16(o, 0);
+    o16(o, nsyms * 4); o16(o, 0); o16(o, 0); o16(o, 0);
+    for (i = 0; i < ntext; i++) o16(o, text[i]);
+    for (i = 0; i < ntext; i++) o16(o, rel[i]);
+    for (i = 0; i < nsyms; i++) {
+        o16(o, strx); o16(o, 0); o16(o, types[i]); o16(o, values[i]);
+        strx += (unsigned)strlen(names[i]) + 1;
+    }
+    len_at = o->n;
+    o16(o, strx); o16(o, 0);
+    for (i = 0; i < nsyms; i++) {
+        memcpy(o->b + o->n, names[i], strlen(names[i]) + 1);
+        o->n += strlen(names[i]) + 1;
+    }
+    (void)len_at;
+}
+
+/* The last words of the HELLO program as nd100-as assembles them (the object of
+ * docs/be-nd100/design.md section 3, cut down): three calls through address words, the
+ * address words, and a text.
+ *
+ *   MAIN:  jpl i a1 ; jpl i a2 ; ldt a3
+ *   a1:    .word _5INIT          REF 5INIT
+ *   a2:    .word _5QUIT          REF 5QUIT
+ *   a3:    .word text            LR  (5 + 1)
+ *   text:  .ascii "A12"
+ */
+static void test_convert(void)
+{
+    static const uint16_t text[7] = {0135003, 0135003, 0050003, 0, 0, 5, 040461};
+    /* 5: 8-bit text; 0354: undefined external, symbol 1 (1 << 4 | 014); 4: text address */
+    static const uint16_t rel[7] = {5, 5, 5, (1 << 4) | 014, (2 << 4) | 014, 4, 0};
+    static const char *const names[] = {"MAIN", "_5INIT", "_5QUIT", "MAIN"};
+    static const unsigned types[] = {0x22, 0x20, 0x20, 0x2a};
+    static const unsigned values[] = {0, 0, 0, 0};
+    /* what the converter must write, group by group */
+    static const uint8_t want[] = {
+        017, 032,                                           /* BEG LONGF */
+        014, 0x00, 0x00, 0x00, 0x34, 0x12, 0x4e,            /* MAIN "MAIN" */
+        024, 0, 3, 0xba, 0x03, 0xba, 0x03, 0x50, 0x03,      /* LNF 3 */
+        020, 0x00, 0x00, 0x35, 0x24, 0xe2, 0x54,            /* REF 5INIT */
+        020, 0x00, 0x00, 0x35, 0x45, 0x52, 0x54,            /* REF 5QUIT */
+        002, 0, 6,                                          /* LR 6 */
+        024, 0, 1, 0x41, 0x31                               /* LNF 1 */
+    };
+    obj      o;
+    size_t   n = 0;
+    char     why[300] = "";
+    uint8_t *brf;
+    brf_reader r;
+    brf_record rec;
+    int      rc, ends = 0;
+
+    make_obj(&o, text, rel, 7, names, types, values, 4, 0);
+    brf = aout2brf(o.b, o.n, &n, why, sizeof why);
+    CHECK(brf != NULL);
+    if (brf == NULL) {
+        printf("    %s\n", why);
+        return;
+    }
+    CHECK(n == sizeof want + 4);                /* + END, checksum word, EOF */
+    check_bytes(__LINE__, brf, sizeof want, want, sizeof want);
+    CHECK(brf[n - 1] == BRF_EOF && brf[n - 4] == BRF_END);
+    brf_reader_init(&r, brf, n);
+    while ((rc = brf_next(&r, &rec)) == 1)
+        if (rec.control == BRF_END)
+            ends += rec.checksum_ok;
+    CHECK(rc == 0 && ends == 1);
+    free(brf);
+}
+
+static void expect_refused(int line, obj *o, const char *part)
+{
+    size_t   n = 0;
+    char     why[300] = "";
+    uint8_t *brf = aout2brf(o->b, o->n, &n, why, sizeof why);
+    if (brf != NULL || strstr(why, part) == NULL) {
+        printf("    %s:%d: not refused with \"%s\" (got \"%s\")\n", __FILE__, line, part, why);
+        failed++;
+    }
+    free(brf);
+}
+
+/* What the converter cannot carry into BRF is refused, with the reason. */
+static void test_convert_refuses(void)
+{
+    static const uint16_t text[2] = {0, 2};
+    static const char *const n1[] = {"TOOLONGNAME"};
+    static const char *const n2[] = {"_EXT"};
+    static const char *const n3[] = {"NOWHERE"};
+    static const unsigned t_glob[] = {0x22}, t_und[] = {0x20}, t_main[] = {0x2a}, v0[] = {0};
+    uint16_t rel[2] = {0, 0};
+    obj      o;
+
+    make_obj(&o, text, rel, 2, n1, t_glob, v0, 1, 0);
+    expect_refused(__LINE__, &o, "cannot be written into BRF");
+    rel[1] = 014;                               /* _EXT + 2 */
+    make_obj(&o, text, rel, 2, n2, t_und, v0, 1, 0);
+    expect_refused(__LINE__, &o, "cannot carry a number");
+    rel[1] = 015;                               /* 8-bit displacement to an external */
+    make_obj(&o, text, rel, 2, n2, t_und, v0, 1, 0);
+    expect_refused(__LINE__, &o, "8-bit displacement");
+    rel[1] = 006;                               /* a data address */
+    make_obj(&o, text, rel, 2, n2, t_und, v0, 1, 0);
+    expect_refused(__LINE__, &o, "not handled");
+    rel[1] = 0;
+    make_obj(&o, text, rel, 2, n2, t_und, v0, 1, 3);
+    expect_refused(__LINE__, &o, "data or bss");
+    make_obj(&o, text, rel, 2, n3, t_main, v0, 1, 0);
+    expect_refused(__LINE__, &o, "no global symbol");
+    o.b[0] = 0;
+    expect_refused(__LINE__, &o, "not an nd100-as object");
+}
+
+int main(void)
+{
+    static const struct { const char *name; void (*fn)(void); } tests[] = {
+        {"six-bit names equal the real bytes", test_names},
+        {"the groups of the real HELLO object", test_read_hello},
+        {"reading and writing gives the real bytes (HELLO, unit 5QUIT)", test_rewrite_embedded},
+        {"reading and writing gives the real bytes (files)", test_rewrite_files},
+        {"a bad checksum, cut data and an unknown control number are seen", test_bad_input},
+        {"an object from the assembler becomes the expected groups", test_convert},
+        {"the converter refuses what BRF cannot carry", test_convert_refuses}
+    };
+    size_t i;
+    int    bad_cases = 0;
+    for (i = 0; i < sizeof tests / sizeof tests[0]; i++) {
+        int before = failed;
+        tests[i].fn();
+        cases++;
+        printf("%s  %s\n", failed == before ? "ok  " : "FAIL", tests[i].name);
+        if (failed != before)
+            bad_cases++;
+    }
+    printf("%d cases, %d failed\n", cases, bad_cases);
+    return bad_cases ? 1 : 0;
+}

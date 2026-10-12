@@ -13,6 +13,13 @@
  *   sign is only made where the sign matters (planc_s1/2/4 give an int32_t, which holds
  *   every 8, 16 and 32 bit value). `int` and `long` are never used for a PLANC value:
  *   their width is the host's.
+ *
+ * DECIDED BY THE OWNER (2026-10-12), not to be reopened here: the host runtime keeps the
+ * ND-500's memory layout - one byte array, most significant byte first, 4-byte addresses
+ * that are offsets - and the ND-500's integer sizes, on every host, and no host type
+ * touches PLANC data directly. The inline functions below are the only door to the
+ * array. The Windows tool chain is MinGW GCC (w64devkit), not MSVC; nothing here may
+ * need more than C99 and the C library.
  */
 #ifndef PLANC_RT_H
 #define PLANC_RT_H
@@ -157,12 +164,20 @@ void planc_new(uint32_t pb);        /* #NEW     NEW type IN array               
 void planc_dispose(uint32_t pb);    /* #DISPOSE                                           */
 void planc_appd(uint32_t b);        /* #APPD    record APPEND head:link                   */
 void planc_remv(uint32_t b);        /* #REMV    record REMOVE head:link                   */
+/* #APPD and #REMV have NO error exit: a record already in the list (APPEND) or not in it
+ * (REMOVE, an empty list too) ends the program with monitor call 0
+ * (docs/measurements/backend-2026-10-11.md 1.13; planc_lib.c). #FATA prints "(HOST)" in
+ * place of the code address: BUGS.md H2. #MON_P refuses seven calls: BUGS.md H1. */
 void planc_fata(uint32_t pb);       /* #FATA    an ASSERT that did not hold               */
 void planc_mon_p(uint32_t pb);      /* #MON_P   MONITOR_CALL                              */
 void planc_leave(void);             /* CALL 37'0B,0B: monitor call 0, the program ends     */
 
 /* For the runtime itself and its tests. */
 void planc_stop(const char *why);                       /* message, then the program ends */
+/* planc_outbt: one byte to the terminal, as the OUTPUT routines and the monitor's
+ * console send it. Device 1 only; the byte 0 is not written and CR LF comes out as the
+ * host's line end (planc_io.c). MONITOR_CALL(2B, ...) does not come here directly: it
+ * goes through #MON_P and ndmonlib. */
 void planc_outbt(uint32_t device, uint32_t byte);       /* monitor call 2B, OutByte       */
 void planc_terminal_flush(void);
 void planc_clock_start(void);                           /* called by planc_start        */

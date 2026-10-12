@@ -193,6 +193,11 @@ static void t_minus_is_an_operator(void)    /* LEX42: "a -5" is a minus 5 */
     done(&l);
 }
 
+/* Only the token is checked: kind and text. A REAL has no value in the front end, and no
+ * back end converts one - everything with REAL is refused, because the real compiler
+ * under nd500x makes wrong real constants and there is no oracle (BUGS.md B3; LEX46
+ * prints 0.00). "1E5", with no point, is not a form the manual lists (RM 3617); the real
+ * compiler takes it where a REAL is wanted (LEX24). */
 static void t_reals(void)                   /* RM 3596-3611; LEX01, LEX10, LEX24, LEX46, LEX53 */
 {
     lexed l = lex("0.0 11. 3.1415927 1.23E2 1.32E-4 2.5e1 1.E2 1E5");
@@ -287,6 +292,13 @@ static void t_string_dollar_is_plain(void)  /* LEX18: object data 61 24 62 24 24
     done(&l);
 }
 
+/* The comment beside this case says "prints abcdef". That is what the eye sees, and it is
+ * where the first reading of probe LEX19 went wrong: it concluded that a line end inside a
+ * string adds nothing. It adds ONE carriage return - the real object file holds
+ * 61 62 63 0D 64 65 66 - and a carriage return does not show when printed. Found when our
+ * program was run against the real one (docs/measurements/lexer-2026-10-11.md, "Character
+ * and string literals", the row corrected 2026-10-11). The check below is on the bytes;
+ * never go back to "abcdef". */
 static void t_string_over_lines(void)       /* LEX19: 'abc<line end>def' prints abcdef */
 {
     lexed l = lex("'abc\r\ndef' x\n");
@@ -313,6 +325,9 @@ static void t_string_single_ampersand(void) /* LEX21 */
     done(&l);
 }
 
+/* LEX12: the real compiler prints no message, swallows the rest of the file and reads its
+ * command input as source. There is nothing to copy, so the message checked here is one
+ * of our own (from_compiler = 0). */
 static void t_string_unterminated(void)     /* LEX12: the real compiler says nothing */
 {
     lexed l = lex("x 'abc\ny\n");
@@ -411,6 +426,11 @@ static void t_tab_is_blank(void)            /* LEX13 */
     done(&l);
 }
 
+/* This case pins what OUR lexer does after a malformed token: the rest of the line goes,
+ * together with its line end. It fits probes LEX02, LEX21 and LEX31. It does not fit
+ * everything the real compiler does (LEX04: an ENDROUTINE on the next line is still
+ * honoured) - that is BUGS.md B1, open, and the probes that differ are named in
+ * tests/oracle/TEXT-OPEN. When B1 is settled this case changes with the lexer. */
 static void t_illegal_drops_line_and_its_end(void)  /* LEX02, LEX21 listing, LEX31 */
 {
     lexed l = lex("IF a=2THEN 5=:a ENDIF\nb\nc");

@@ -1,0 +1,97 @@
+/*
+ * brfdump - prints every group of a BRF file: where it stands in the file, the load address
+ * of its unit before it (from 0 at BEG), the control number, its name, and its symbol or
+ * words in octal. Nothing is left out; a checksum is marked "ok" or "BAD".
+ *
+ *     brfdump FILE.BRF [ENTRY]
+ *
+ * With ENTRY only the units that have a MAIN, LIBR or ENTR group of that name are printed
+ * (a library has many units). The decodes in docs/be-nd100/brf-decoded.md were made with
+ * this program.
+ * Exit status: 0 the whole file was read; 1 it was not (stderr says where it stopped).
+ */
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "brf.h"
+
+int main(int argc, char **argv)
+{
+    FILE       *f;
+    uint8_t    *data;
+    size_t      len, i;
+    brf_reader  r;
+    brf_record  rec;
+    int         rc, units = 0, count[055], c;
+    char        unit[1 << 16];          /* the text of the unit being read */
+    size_t      ulen = 0;
+    int         wanted = 0;
+
+    if (argc < 2 || argc > 3) {
+        fputs("usage: brfdump FILE.BRF [ENTRY]\n", stderr);
+        return 1;
+    }
+    f = fopen(argv[1], "rb");
+    data = (uint8_t *)malloc(1u << 22);
+    if (f == NULL || data == NULL) {
+        fprintf(stderr, "brfdump: cannot read %s\n", argv[1]);
+        return 1;
+    }
+    len = fread(data, 1, 1u << 22, f);
+    fclose(f);
+    memset(count, 0, sizeof count);
+    brf_reader_init(&r, data, len);
+    while ((rc = brf_next(&r, &rec)) == 1) {
+        char   line[1 << 15];
+        size_t n;
+        count[rec.control]++;
+        if (rec.control == BRF_BEG) {
+            units++;
+            ulen = 0;
+            wanted = argc == 2;
+        }
+        n = (size_t)snprintf(line, sizeof line, "%06lX %6o  %2o %-5s", (unsigned long)rec.at,
+                             rec.load_address, rec.control, brf_group_name(rec.control));
+        if (rec.name[0])
+            n += (size_t)snprintf(line + n, sizeof line - n, " %s", rec.name);
+        if (rec.control == BRF_LNF || rec.control == BRF_STAMP)
+            n += (size_t)snprintf(line + n, sizeof line - n, " %lo:", (unsigned long)rec.nwords);
+        for (i = 0; i < rec.nwords && n + 16 < sizeof line; i++)
+            n += (size_t)snprintf(line + n, sizeof line - n, " %06o",
+                                  (rec.words[2 * i] << 8) | rec.words[2 * i + 1]);
+        if (rec.control == BRF_END)
+            n += (size_t)snprintf(line + n, sizeof line - n, " checksum %s",
+                                  rec.checksum_ok ? "ok" : "BAD");
+        if ((rec.control == BRF_MAIN || rec.control == BRF_LIBR || rec.control == BRF_ENTR) &&
+            argc == 3 && strcmp(rec.name, argv[2]) == 0)
+            wanted = 1;
+        if (ulen + n + 2 < sizeof unit) {
+            memcpy(unit + ulen, line, n);
+            ulen += n;
+            unit[ulen++] = '\n';
+        }
+        if (rec.control == BRF_END || rec.control == BRF_EOF) {
+            if (wanted || (rec.control == BRF_EOF && argc == 2)) {
+                if (rec.control == BRF_END)
+                    printf("--- unit %d\n", units);
+                fwrite(unit, 1, ulen, stdout);
+            }
+            ulen = 0;
+            wanted = argc == 2;
+        }
+    }
+    if (rc < 0) {
+        fprintf(stderr, "brfdump: %s: cannot be read past byte %lXH\n", argv[1],
+                (unsigned long)r.pos);
+        free(data);
+        return 1;
+    }
+    printf("%lu bytes, %d units; groups:", (unsigned long)len, units);
+    for (c = 0; c < 055; c++)
+        if (count[c])
+            printf(" %s(%o) x %d", brf_group_name(c), c, count[c]);
+    printf("\n");
+    free(data);
+    return 0;
+}

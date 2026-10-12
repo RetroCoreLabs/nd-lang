@@ -202,6 +202,9 @@ static void t_nesting_limit(void)
 
 /* MAC17, MAC18: too few or too many parameters. (A statement follows each call, as in
  * the probes: what a malformed token does to the line after it is BUGS.md B1.) */
+/* INVALID PARAMETER LIST is a WARNING; the error is the ILLEGAL CHARACTER after it. The
+ * real compiler also compiles part of the body ("7 =: A" for p(7)); ours compiles none of
+ * it, because which parameter is lost was not worked out (measurement file 1.5). */
 static void t_wrong_number_of_parameters(void)
 {
     parsed r = parse(HEAD "$MACRO p (x,y)\n\"x\" =: a\n\"y\" =: b\n$ENDMACRO\n"
@@ -290,7 +293,14 @@ static void t_no_joining_after_the_call(void)
 
 /* What was not measured is refused with a message of our own, never guessed: a double
  * quote in a string of a body, and a body whose last operator character touches the
- * $ENDMACRO (MAC24: the real compiler never finishes on that). */
+ * $ENDMACRO (MAC24: the real compiler never finishes on that).
+ *
+ * The first half is overtaken: a double quote in a string of a body HAS been run on the
+ * real compiler since (tutorial program ch15/T1510, docs/tutorial/new-findings.md B.12):
+ * "name" inside a string is not replaced, and the macro compiles. Our front end still
+ * refuses it, and this case still checks that it does. When copy_body() in
+ * src/fe/macros.inc is taught the measured rule, the first half of this case has to
+ * change with it. */
 static void t_not_measured_is_refused(void)
 {
     parsed r = parse(HEAD "$MACRO q1 (x)\nOUTPUT(1,'A','say \"x\"')\n$ENDMACRO\n" TAIL);

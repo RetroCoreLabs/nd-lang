@@ -17,6 +17,9 @@ add_executable(planc-lsp main.c)
 target_link_libraries(planc-lsp PRIVATE planclsp)
 
 # Unit tests of the linter and the language server: one program, run by ctest.
+# They call the functions with strings and start no process; the server has not been
+# run inside an editor (docs/tools/lsp-notes.md section 4). The WebAssembly build of
+# the plan (PLAN.md phase 8) is not made here or anywhere yet.
 add_executable(tools_unit_tests
   ${CMAKE_SOURCE_DIR}/tests/tools/test_main.c
   ${CMAKE_SOURCE_DIR}/tests/tools/test_json.c

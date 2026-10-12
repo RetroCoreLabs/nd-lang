@@ -12,6 +12,18 @@
  * Probes that do not match yet are listed by name in tests/oracle/TEXT-OPEN, each with the
  * reason; a probe named there is skipped, and the test FAILS if such a probe starts to
  * match, so the list cannot go stale. Everything else must match.
+ *
+ * What this test does NOT cover, so that a green run is not read as more than it is:
+ *   - a probe the real compiler did not finish (no summary line in its .diag) is left
+ *     out of the big comparison; the three chain probes are compared on their own below;
+ *   - messages of our own (from_compiler = 0: things that were not measured) are skipped
+ *     on our side. So a construct we refuse with our own error and the real compiler
+ *     takes without a message "matches" here. Those are the limits written at the place
+ *     in the front end that refuses;
+ *   - the "/ROUTINE" and "(n)" parts, as said above.
+ *
+ * The open causes behind TEXT-OPEN are BUGS.md B1 (what the real compiler drops after a
+ * malformed token) and B2 (follow-on messages in a statement that already has an error).
  */
 #include "ptest.h"
 #include "planc.h"
@@ -168,7 +180,14 @@ static int count_messages(const char *name, int limit)
  * real compiler prints nothing more and never gets to its summary line (probes LEX48,
  * LEX65, LEX66). With the limit 4 our list is the real list, message for message, and
  * ends where the real one ends. LEX69 has five such errors with good statements between
- * them: all five are reported. */
+ * them: all five are reported.
+ *
+ * Going quiet after four looks like a fault of PLANC-500 G, not a rule of the language.
+ * The owner decided on 2026-10-12 that the compiler copies it by default and the tools do
+ * not (PLAN.md, "Decided by Ronny", item 2; docs/measurements/lexer-2026-10-11.md, last
+ * section). 4 here is what src/driver/plancc.c sets
+ * (PLANCC_DEFAULT_MAX_ILLEGAL_CHARACTERS); the two must stay the same number. The three
+ * cut probes have no summary line, so they are compared with need_summary = 0. */
 static void t_chain_limit_as_the_real_compiler(void)
 {
     CHECK(compare_probe_with("lex/LEX48", 1, 4, 0) == 1);
@@ -248,6 +267,10 @@ static void t_texts_match_with(int limit)
     }
     fclose(m);
     free(open_list);
+    /* The 50 below is not a count of failures that are put up with: every probe that
+     * differs has already failed the test above. It only catches a run in which the
+     * MANIFEST or the probe files were not found and next to nothing was compared, which
+     * would otherwise look like a pass. */
     printf("    message texts (limit %d): %d probes match word for word, %d still open\n",
            limit, compared, open);
     CHECK(compared >= 50);

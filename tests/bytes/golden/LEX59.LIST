@@ -1,0 +1,21 @@
+     1          MODULE lex59
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          INTEGER ARRAY : stack(0:200)
+                   2    0B: (REP,4 1444B)
+                   2    0B: . (LDI,1) DATA 0B  
+     3          BYTES READ : crlf := (15B,12B)
+                   3    1444B: (LDI,1) DATA 15B  
+                   3    1445B: (LDI,1) DATA 12B  
+     4          INTEGER : a, b
+                   4    1446B: (LDI,2) DATA 0B   
+                   4    1450B: (REP,1 4B)
+                   4    1450B: . (LDI,1) DATA 0B  
+                   4    1454B: (REP,1 4B)
+                   4    1454B: . (LDI,1) DATA 0B  
+     5          BOOLEAN : f
+                   5    1460B: (REP,1 4B)
+                   5    1460B: . (LDI,1) DATA 0B  
+     6          PROGRAM : main
+     7          INISTACK stack
+     8          1 =: a $LIST OFF

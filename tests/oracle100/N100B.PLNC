@@ -1,0 +1,78 @@
+MODULE n100b
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c
+PROGRAM : main
+INISTACK stack
+7 =: a
+300 =: b
+IF a = 7 THEN
+  OUTPUT(1,'I4',1)
+ENDIF
+IF a >< 7 THEN
+  OUTPUT(1,'I4',2)
+ELSE
+  OUTPUT(1,'I4',3)
+ENDIF
+IF a < b THEN
+  OUTPUT(1,'I4',4)
+ENDIF
+IF a > b THEN
+  OUTPUT(1,'I4',5)
+ELSE
+  OUTPUT(1,'I4',6)
+ENDIF
+IF a <= 7 THEN
+  OUTPUT(1,'I4',7)
+ENDIF
+IF a >= b THEN
+  OUTPUT(1,'I4',8)
+ELSIF b >= 300 THEN
+  OUTPUT(1,'I4',9)
+ELSE
+  OUTPUT(1,'I4',10)
+ENDIF
+IF b < 1000 THEN
+  11 =: c
+ENDIF
+OUTPUT(1,'I4',c)
+IF b > 1000 THEN
+  12 =: c
+ENDIF
+OUTPUT(1,'I4',c)
+IF a + 1 = b - 292 THEN
+  13 =: c
+ENDIF
+OUTPUT(1,'I4',c)
+IF b <= a THEN
+  14 =: c
+ENDIF
+OUTPUT(1,'I4',c)
+IF 0 = a THEN
+  15 =: c
+ENDIF
+IF a >< b THEN
+  16 =: c
+ENDIF
+OUTPUT(1,'I4',c)
+IF a < 0 THEN
+  17 =: c
+ENDIF
+IF a > 0 THEN
+  18 =: c
+ENDIF
+OUTPUT(1,'I4',c)
+IF a >= 0 THEN
+  19 =: c
+ENDIF
+IF a <= 0 THEN
+  20 =: c
+ENDIF
+IF a = 0 THEN
+  21 =: c
+ENDIF
+IF a >< 0 THEN
+  22 =: c
+ENDIF
+OUTPUT(1,'I4',c)
+ENDROUTINE
+ENDMODULE

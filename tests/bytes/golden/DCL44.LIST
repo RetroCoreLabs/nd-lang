@@ -1,0 +1,59 @@
+     1          MODULE dcl44
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          INTEGER ARRAY : stack(0:300)
+                   2    0B: (REP,4 2264B)
+                   2    0B: . (LDI,1) DATA 0B  
+     3          TYPE node = RECORD
+     4            INTEGER : num
+     5            INTEGER2 : cnt
+     6          ENDRECORD
+     7          node : n1
+                   7    2264B: (REP,1 6B)
+                   7    2264B: . (LDI,1) DATA 0B  
+     8          node POINTER : np
+                   8    2272B: (LDI,2) DATA 0B   
+                   8    2274B: (REP,1 4B)
+                   8    2274B: . (LDI,1) DATA 0B  
+     9          INTEGER : i
+                   9    2300B: (REP,1 4B)
+                   9    2300B: . (LDI,1) DATA 0B  
+    10          INTEGER2 : h
+                  10    2304B: (REP,1 2B)
+                  10    2304B: . (LDI,1) DATA 0B  
+    11          PROGRAM : main
+    12          INISTACK stack
+    13          ADDR n1.cnt =: h
+    14          ADDR n1.num =: i
+    15          ADDR n1 =: np
+    16          ENDROUTINE
+                  16    2306B: (PMO,0)
+                  16    0B: (MSA,0)
+                  16    0B: (LDI,1) INIT 
+                  16    1B: (ADA,4) #DCLC+37'777775472B,
+                  16    5B: (LDI,1) 
+                  16    6B: (LDI,4) +0B,
+                  16    12B: (LDI,3) 2264B
+                  13    15B: (LDI,2) R := 
+                  13    17B: (ADA,4) #DCLC++37777777756B
+                  13    23B: (LDI,3) H MOVE R.4B:S,
+                  13    26B: (LDI,1) 
+                  13    27B: (ADA,4) #DCLC+37777777776B
+                  14    33B: (LDI,2) R := 
+                  14    35B: (ADA,4) #DCLC++37777777756B
+                  14    41B: (LDI,2) W MOVE R.0B:S,
+                  14    43B: (LDI,1) 
+                  14    44B: (ADA,4) #DCLC+37777777772B
+                  15    50B: (LDI,2) W1 := 
+                  15    52B: (ADA,4) #DCLC++37777777756B
+                  15    56B: (LDI,2) W1 =: 
+                  15    60B: (ADA,4) #DCLC+37777777766B
+                  16    64B: (LDI,6) CALL 37'0B,0B
+                  16    72B: (DMO,0)
+                  16    2306B: (PMO,0)
+                  16    72B: (FMO,4 #PCLC-64B)
+                  16    6B: (ADI,4) DATA (#DCLC)+24B
+                  16    12B: (DMO,0)
+    17          ENDMODULE
+                  17    2306B: (END,0)
+    18          

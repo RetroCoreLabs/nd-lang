@@ -80,6 +80,18 @@ All measured 2026-10-12; `docs/be-nd100/oracle-findings.md` has the evidence.
   message.** `100000 =: k` compiles with 0 diagnostics and stores -31072.
 - **A program with no output still gives one empty line** in `output.txt`, as on the ND-500.
 
+## An object of our own: NAME.BRF in place of a source
+
+A file whose name ends in `.BRF` is taken as an object that is already there: it is put on
+the pack copy as it is (no parity), PLANC-100 is not run for it, and the load and run
+stages are the same. `summary.txt` then starts with `object: given as a BRF file`. This is
+how the test `e2e_nd100` loads what our compiler made with the real BRF-LINKER, beside the
+real compiler's object, in one boot:
+
+```
+tools/oracle/planc100-oracle.sh --batch OUTROOT OHELLO.BRF RHELLO.BRF
+```
+
 ## Not done
 
 Two-bank programs, `PROG-FILE` inside the compiler, `MONITOR_CALL`, the newer PLANC-100 I01,

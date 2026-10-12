@@ -13,6 +13,25 @@
  *   1. the character reader  - knows line ends, '%' comments, '&' continuation and the
  *                              doubled forms '%%' and '&&';
  *   2. the tokeniser         - builds tokens from what the reader hands it.
+ *
+ * Things a reader may look for here and that are left out on purpose:
+ *
+ *   - There is no column limit. Text beyond column 72 is compiled (probe LEX08: an
+ *     undeclared name at column 93 is reported).
+ *   - A '-' in front of a number is never part of the number: it is the minus operator
+ *     (probe LEX42, "a -5" with a = 9 gives 4).
+ *   - The word operators (MOD, ABS, AND, IN ...) and the standard routines (SIZE, OUTPUT
+ *     ...) are NOT keywords. A program may declare them and the real compiler only warns
+ *     (probe LEX58), so the lexer hands them out as identifiers and the parser finds them
+ *     as names of the outermost scope.
+ *
+ * What is not measured, and gets a diagnostic of our own or is marked at its place below
+ * (the list "Not measured here" at the end of the measurement file; PLAN.md 0b): '%%' and
+ * '&&' outside a string, '$' followed by something that is neither a letter, '*' nor a
+ * blank, control characters other than tab and the line ends, '#' as the last character
+ * of a line, a reserved word cut to ten characters.
+ *
+ * What happens AFTER a malformed token is BUGS.md B1 and is open: see illegal_character.
  */
 #include "fe_internal.h"
 
@@ -59,7 +78,14 @@ static void stamp(const lexer *lx, planc_token *t)
 
 /* One source byte without its parity bit. SINTRAN text files have the parity bit set on
  * some systems; the real compiler reads 7-bit and parity text alike (measured: the oracle
- * harness feeds 7-bit). */
+ * harness feeds 7-bit).
+ *
+ * Limit: that is measured for PLANC-500 G. PLANC-100 F compiles text without parity bits
+ * too, but its summary line then says "(PARITY ERRORS)" (docs/be-nd100/nd100-vs-nd500.md);
+ * nothing here tells the two cases apart.
+ *
+ * Every reader of source text must take the bit off the same way: text_at() in macros.inc
+ * and source_piece() in support.c read the same bytes without going through here. */
 static int raw_at(const lexer *lx, uint32_t pos)
 {
     if (pos >= lx->src->len)
@@ -150,7 +176,16 @@ static cchar rd(lexer *lx)
                 return r;
             }
             /* A single '&' continues the statement on the next line (RM 3485). Only
-             * blanks or a comment may follow it on its line (probes LEX01, LEX33). */
+             * blanks or a comment may follow it on its line (probes LEX01, LEX33).
+             *
+             * Exactly ONE line end is taken. So '&' followed by an empty line joins that
+             * empty line and the statement ends there, not on the line after (probe LEX32:
+             * ILLEGAL SYNTAX "END OF STATEMENT" on the line after). A line that holds only
+             * '&' is harmless for the same reason (probe LEX35). Do not make this skip
+             * empty lines.
+             *
+             * This runs inside a string as well, because lex_string reads through rd():
+             * a single '&' followed by text in a string is C_BAD (probe LEX21). */
             p = lx->st.pos + 1;
             while ((d = raw_at(lx, p)) == ' ' || d == '\t')
                 p++;
@@ -207,7 +242,11 @@ static int is_blank(int c)  { return c == ' ' || c == '\t'; }  /* tab: probe LEX
  * probe MAC11, where the text 3+"Y" gives ILLEGAL SYNTAX "+"" - the run '+' '"' is one
  * token - and in probe MAC12, where a quote standing alone is named as the token """
  * (docs/measurements/macros-using-2026-10-12.md 1.6). Its only meaning is inside a macro
- * definition and a macro call, and those are read from the source text, not from tokens. */
+ * definition and a macro call, and those are read from the source text, not from tokens.
+ *
+ * Must stay in step with is_operator_char() in macros.inc, which repeats this list to know
+ * whether a double quote in a macro body goes on a run of operator characters. A character
+ * added or taken out here has to be added or taken out there. */
 static int is_solo(int c)
 {
     return c == '(' || c == ')' || c == ',' || c == '.' || c == ';' || c == '\'' ||
@@ -217,6 +256,11 @@ static int is_solo(int c)
 static int is_run_char(const cchar *ch)
 {
     int c;
+    /* NOT MEASURED: what PLANC-500 G makes of '%%' or '&&' outside a string. RM 3521 says
+     * only that '%%' is not a comment (measurement file, "Not measured here"; PLAN.md 0b).
+     * Here the literal joins a run of operator characters; no run with '%' or '&' in it is
+     * a known operator, so the parser reports the run as ILLEGAL SYNTAX. That is a choice
+     * of ours, not a fact of the real compiler. */
     if (ch->kind == C_LIT)
         return 1;                    /* a literal '%' or '&' outside a string */
     if (ch->kind != C_CHAR)
@@ -229,6 +273,28 @@ static int is_run_char(const cchar *ch)
 
 /* ---- tables ----------------------------------------------------------------------- */
 
+/* The keywords, in the order of planc_keyword in planc.h (the index IS the enum value: the
+ * two must stay in step).
+ *
+ * The manual lists 71 keywords (RM 3389-3407). Six of them are missing here on purpose:
+ * COMMON, INLINE, REFERENCE, SPECIAL, STANDARD and SYSTEM are ordinary names in the real
+ * compiler - declaring one gives no message at all and the program runs (probes KW01,
+ * KW02, KW21, KW27, KW29, KW30, DCL30; docs/measurements/preprocessor-keywords-2026-10-11.md).
+ * The parser knows them by their text where the grammar wants them. Do not add them: a
+ * program with a parameter named `system` would stop compiling. UNSIGNED and PUBLIC (words
+ * of later compiler versions) are ordinary names too (probes KW40, KW41).
+ *
+ * The 65 that are here are not truly reserved either: in the real compiler each is a
+ * predeclared name, and declaring it gives only the warning IDENTIFIER ALREADY
+ * SPECIFIED/DECLARED (probes DCL31, KW03-KW36). PACK, USING and ENDUSING are predeclared
+ * in version G the same way (probes KW37-KW39) and are not in this table; the parser
+ * takes them as names.
+ *
+ * Limit: what a redeclared keyword means in the lines after it is not measured, except
+ * that PROGRAM, MODULE and TYPE keep working at the start of a statement (probes KW06,
+ * KW14, KW33). Declaring NIL, TRUE, OVERFLOW, POINTERERROR, RANGEERROR, ROUTINEERROR,
+ * STACKERROR or INTEGER1 makes the real compiler never finish (a fault of that compiler),
+ * so there is nothing to copy for those. */
 static const char *const kw_names[PLANC_KW_COUNT] = {
     "",
     "ALIAS", "ARRAY", "ASSERT", "ASSERTFALSE", "BITS", "BOOLEAN", "BYTE", "BYTES", "CASE",
@@ -257,10 +323,18 @@ const char *planc_op_name(planc_op op)
     return (op > 0 && op < PLANC_OP_COUNT) ? op_names[op] : "";
 }
 
-/* A whole identifier is compared, not its first ten characters: no reserved word is
- * longer than... ROUTINEERROR and POINTERERROR are 12, so the full spelling is needed to
- * tell them from a user's name. Whether the real compiler takes ROUTINEERR as the keyword
- * is not measured; see PLAN.md 0b. */
+/* A whole identifier is compared, not its first ten characters. Some reserved words are
+ * longer than ten (ROUTINEERROR and POINTERERROR are 12, ENUMERATION and ASSERTFALSE 11),
+ * so the full spelling is needed to tell them from a user's name. Whether the real compiler
+ * takes ROUTINEERR as the keyword is not measured; see PLAN.md 0b.
+ *
+ * (This comment once broke off in the middle of its first sentence - "no reserved word is
+ * longer than..." - which is the opposite of the fact; rewritten 2026-10-12.)
+ *
+ * Limit: for ordinary names only ten characters count (probe LEX06), and that cut is made
+ * by the parser's symbol table, not here: a token keeps its full text. So a user's name
+ * that is a keyword in its first ten characters and longer (ROUTINEERRX) is an identifier
+ * here. What PLANC-500 G does with it is the same open question. */
 static planc_keyword find_keyword(const char *s, uint32_t n)
 {
     int i;
@@ -270,6 +344,17 @@ static planc_keyword find_keyword(const char *s, uint32_t n)
     return PLANC_KW_NONE;
 }
 
+/* Looks a run of operator characters up as a whole. Only the entries up to '?' are
+ * searched: the names after it in op_names (ABS, MOD, SHIFT, AND, OR, XOR, NOT, IN) are
+ * words, and words reach the parser as identifiers (probe LEX58) - op_names only holds
+ * their spelling for planc_op_name().
+ *
+ * The valid runs are the ones seen to compile on PLANC-500 G (probes LEX01, LEX42, LEX44).
+ * They are NOT taken from the operator table of the scanned manual, which is damaged right
+ * there: it prints '=:' as '=' and ':=:' as ':=' (RM 3423-3424). Any other run is one
+ * token with PLANC_OP_UNKNOWN. So "a=-1" is an error (the run is '=-') and a unary minus
+ * must be kept apart from the operator before it (probes LEX41, LEX42); do not split
+ * unknown runs into known operators to be helpful. */
 static planc_op find_run(const char *s, uint32_t n)
 {
     int i;
@@ -304,7 +389,34 @@ static void finish_token(lexer *lx, planc_token *t)
  *   LEX02  INTEGER : abc_          -> the next line (PROGRAM : main) is swallowed
  *   LEX21  listing                 -> no code for the line after the bad one
  * All three fit: the rest of the source line is dropped TOGETHER WITH its line end, so the
- * statement carries on with the next line. That is what is done here. */
+ * statement carries on with the next line. That is what is done here.
+ *
+ * OPEN - BUGS.md B1. "All three fit" was the belief when this was written. Later probes
+ * showed that this one rule does NOT explain everything the real compiler does after a
+ * malformed token:
+ *   LEX04  78B =: a / ENDROUTINE          -> the ENDROUTINE on the next line IS honoured,
+ *                                            which "the next line is joined" forbids
+ *   LEX67  9B =: b / 0.5B =: b / ENDROUTINE -> the ENDROUTINE is lost
+ *   LEX62  9B =: b / 1 =: a / 2 =: b      -> no code for "1 =: a", "2 =: b" is compiled
+ * "The next line is joined and the statement skipped" fits LEX62, LEX02, LEX31 and LEX67
+ * but not LEX04; "the bad token is simply left out" fits LEX62, LEX04 and LEX31 but not
+ * LEX67 and LEX02. No rule that fits all of them is known.
+ *
+ * What is right today: the ILLEGAL CHARACTER message itself, its line, and that no second
+ * message is given for the same token. What is wrong for some sources: the messages that
+ * FOLLOW. The probes that differ are named in tests/oracle/TEXT-OPEN with this cause.
+ *
+ * Do not "fix" this by trying another guess against the probes: more probes have not
+ * settled it. The way to the cause is to read the scanner and the error routine in the
+ * disassembly of the real compiler (nd500/planc-500-g00.asm): find the place that prints
+ * ILLEGAL CHARACTER and follow what it does to the input buffer and the parser's state.
+ *
+ * Two other parts of the front end lean on the shape made here and must stay in step:
+ *   - bad_call() in macros.inc turns a macro call that cannot be carried out into the
+ *     same thing: one error token that takes the rest of its line and the line end;
+ *   - bad_token_passed() in parse.c counts these tokens for the limit on chained
+ *     ILLEGAL CHARACTER errors (planc_options.max_chained_illegal_characters) and finds
+ *     the message of a token by the token's file and offset, as set here. */
 static void illegal_character(lexer *lx, planc_token *t)
 {
     int c;
@@ -328,6 +440,11 @@ static void illegal_character(lexer *lx, planc_token *t)
     fe_push_token(lx->res, t);
 }
 
+/* A diagnostic of our own (from_compiler = 0), for a case where neither the manual nor a
+ * probe says what PLANC-500 G does. It is an error on purpose: the lexer never picks a
+ * behaviour for something that was not measured. The word-for-word comparison with the
+ * real compiler (tests/unit/test_diag_text.c) leaves these messages out. Unlike
+ * illegal_character() nothing more of the line is dropped. */
 static void own_error(lexer *lx, planc_token *t, planc_diag_id id, const char *text)
 {
     t->kind = PLANC_TOK_ERROR;
@@ -400,7 +517,30 @@ static int is_glue(int c)  { return is_letter(c) || is_digit(c) || c == '.' || c
  *   exponent  'E' ['-'] digits                 no '+', no blank
  * Anything alphanumeric or a '.' glued to the end is ILLEGAL CHARACTER.
  * An integer is taken modulo 2^32 without any message (probes LEX37, LEX38, LEX45), which
- * is what unsigned 32-bit arithmetic in C does. */
+ * is what unsigned 32-bit arithmetic in C does.
+ *
+ * Evidence for the single rows ("Numbers" table of the measurement file):
+ *   - 8 or 9 in an octal number: probes LEX04, LEX51;
+ *   - something glued to the end (5abc, 12B3, 2THEN, 12AB, 1B2B, 0.5B): probes LEX16,
+ *     LEX26, LEX31, LEX49, LEX50, LEX52;
+ *   - "11." with an empty fraction is a real (probes LEX10, LEX53);
+ *   - '+' in the exponent, no exponent digits, a second '.': probes LEX05, LEX48; a blank
+ *     inside ("1.5E 2"): probe LEX25;
+ *   - ".5" is not a number at all: the '.' is punctuation and the parser reports
+ *     ILLEGAL SYNTAX "." (probe LEX07);
+ *   - "1E5", an exponent without a point, is taken where a REAL is wanted (probe LEX24).
+ *     The manual does not list that form (RM 3617); it is read as a real because the real
+ *     compiler takes it.
+ *
+ * Limits:
+ *   - The 2^32 wrap is the ND-500's. On the ND-100 INTEGER is 16 bits and a constant that
+ *     does not fit is cut with no message (docs/be-nd100/nd100-vs-nd500.md); that cut is
+ *     not made here - the token always carries the 32-bit value.
+ *   - A REAL token keeps only its text (upper case), no value. Nothing converts it yet,
+ *     and everything with REAL is refused later on every target: the real compiler under
+ *     nd500x makes wrong real constants, so there is no oracle (BUGS.md B3). Do not
+ *     convert it with the host's strtod() here: the ND-500's real format and rounding are
+ *     the machine's, not the host's. */
 static void lex_number(lexer *lx, const cchar *first)
 {
     planc_token t;
@@ -472,7 +612,11 @@ bad:
 }
 
 /* '#' takes the next source character as it is: no case folding, and '%', '&', '\'' are
- * written once (RM 3754-3766; probes LEX01, LEX14). It bypasses the character reader. */
+ * written once (RM 3754-3766; probes LEX01, LEX14). It bypasses the character reader.
+ * A blank counts: "# " is 32 (probe LEX14). The parity bit is taken off (raw_at).
+ *
+ * Not measured: '#' as the last character of a line (measurement file, "Not measured
+ * here"). It is an error of our own, not a guess at a value. */
 static void lex_char(lexer *lx, const cchar *first)
 {
     planc_token t;
@@ -492,7 +636,24 @@ static void lex_char(lexer *lx, const cchar *first)
 /* Strings (RM 3770-3791 and the measurement file): the value keeps its case; "''" is one
  * apostrophe; '%%' and '&&' arrive from the reader as literals; a line end inside the
  * string does not end it and is kept as one carriage return (probe LEX19); '$' is an
- * ordinary character here - OUTPUT gives it its meaning at run time (probe LEX18). */
+ * ordinary character here - OUTPUT gives it its meaning at run time (probe LEX18).
+ *
+ * The string is read through rd(), the comment and continuation layer. That is why
+ *   - a single '%' in a string starts a comment and the string goes on on the next line
+ *     (probe LEX20: the string swallowed the following lines);
+ *   - a single '&' followed by text in a string is ILLEGAL CHARACTER, and the string ends
+ *     at the error (probes LEX21, LEX57).
+ * Do not read strings with raw_at() "to keep '%' and '&' as they are": the real compiler
+ * does not.
+ *
+ * '$' is kept as it stands, also '$$' (probe LEX18: the object holds 61 24 62 24 24 63 for
+ * 'a$b$$c'). Turning '$' into a line end and '$$' into one '$' is the work of the OUTPUT
+ * routine at run time (#UTBY; runtime/planc_io.c for the host); doing it here would break
+ * every string that is not printed.
+ *
+ * A string that is not closed: the real compiler prints nothing, swallows the rest of the
+ * file and goes on reading its command input as source (probe LEX12). There is nothing to
+ * copy there, so it is an error of our own. */
 static void lex_string(lexer *lx, const cchar *first)
 {
     planc_token t;
@@ -514,7 +675,17 @@ static void lex_string(lexer *lx, const cchar *first)
              * Measured in the object file of probe LEX19: 'abc<line end>def' is stored
              * as 61 62 63 0D 64 65 66. (Printed, it looks like "abcdef", which is why the
              * first reading of that probe missed it; the run of our own program against
-             * the real one found it.) */
+             * the real one found it.)
+             *
+             * What was believed before: "the line end adds nothing". That was read from
+             * the printed output and is wrong. The carriage return must stay: without it
+             * the data of every program with such a string is one byte short and the
+             * final file cannot match the real one (PLAN.md, "the final files must
+             * match"). One character whatever the host's line end is - CR LF, LF or CR
+             * (rd() hands all three over as one C_EOL).
+             *
+             * Not measured: a line end inside a string in PLANC-100 (nothing learnt on the
+             * ND-500 may be assumed for the ND-100). */
             fe_buf_put(&b, '\r');
             continue;
         }
@@ -565,7 +736,25 @@ static void lex_run(lexer *lx, const cchar *first)
 }
 
 /* The compiler commands and how each is followed: 1 = by PLANC text that is lexed as
- * usual, 0 = by the rest of its line, taken as it is. */
+ * usual, 0 = by the rest of its line, taken as it is.
+ *
+ * Where the names come from: the list PLANC-500 G itself prints with HELP is
+ * CALL-HIERARCHY, COMPILE, CONSTANT, CROSS-REFERENCE, DEBUG-MODE, EXIT, INCLUDE,
+ * LIBRARY-MODE, LINE-BIAS, LINKAGE-REFERENCE, LIST, MODULE-LIBRARY-MODE,
+ * MESSAGE-TO-TERMINAL, CPU-EXTENSION, OPTION, REAL-PRECISION
+ * (docs/measurements/preprocessor-keywords-2026-10-11.md). COMPILE and EXIT are commands
+ * of the compiler's own prompt, not of a source file, and are not here. IF, ELSIF, ELSE,
+ * ENDIF, THEN, TARGET-MACHINE, INCLUDE, EOF, MACRO and ENDMACRO are measured in source
+ * text (probes PRE01-PRE06, MACnn). DATE is not in the HELP list but works in version G
+ * (tutorial program ch15/T1509, docs/tutorial/new-findings.md B.12).
+ *
+ * No measurement and no manual line is written down in this repository for KILL, EJECT,
+ * SEPARATE-DATA and ND100-EXTENDED. They are here so that a source that uses them is not
+ * stopped with "unknown compiler command"; that they exist in PLANC-500 G is not checked.
+ *
+ * What the parser does with each command is command() in directives.inc - read the limit
+ * written there before relying on a command "being known": most of the 0-rows are read
+ * and then ignored. */
 static const struct { const char *name; planc_cmd id; int planc_text; } commands[] = {
     { "IF", PLANC_CMD_IF, 1 },             { "ELSIF", PLANC_CMD_ELSIF, 1 },
     { "ELSE", PLANC_CMD_ELSE, 1 },         { "ENDIF", PLANC_CMD_ENDIF, 1 },
@@ -619,7 +808,14 @@ static int names_command(const char *given, size_t n, const char *full)
 }
 
 /* Finds the command a name stands for. An exact spelling wins; otherwise the name must fit
- * exactly one command (more than one is the compiler's AMBIGUOUS COMMAND). */
+ * exactly one command (more than one is the compiler's AMBIGUOUS COMMAND).
+ *
+ * Limits: the message AMBIGUOUS COMMAND itself is not given - a name that fits several
+ * commands comes back as "not found" and the parser reports "unknown compiler command",
+ * an error of our own. Neither that case nor "an exact spelling wins" was measured on the
+ * real compiler; only the short form $TA-MA was (probe PRE03). With the table above, a
+ * short form can be ambiguous here because of a name the real compiler may not have
+ * (KILL, EJECT ...), or the other way round. */
 static int find_command(const char *given, size_t n)
 {
     int i, found = -1, count = 0;
@@ -638,7 +834,17 @@ static int find_command(const char *given, size_t n)
  * "a space must follow it"). Measured: with blanks before it (probe LEX28) and after a
  * statement on the same line (probe LEX59, "1 =: a $LIST OFF"). A '$' followed by a blank
  * is not a command: it ends the statement and the rest of the line is compiled (probe
- * LEX43, "1 =: a $ 2 =: b"). '$*' is an inline assembly line (RM 10533). */
+ * LEX43, "1 =: a $ 2 =: b"). '$*' is an inline assembly line (RM 10533).
+ *
+ * Not measured (measurement file, "Not measured here"; PLAN.md 0b):
+ *   - '$' followed by a blank at the START of a line;
+ *   - '$' followed by a word that is no command. Here it becomes a directive token with
+ *     PLANC_CMD_UNKNOWN and the parser reports an error of our own;
+ *   - '$' followed by anything that is not a letter, '*' or a blank ("$5", "$(", '$' as
+ *     the last character of a line). Here it ends the statement like '$' + blank does.
+ *     Only the blank was measured (LEX43); the rest is the same code path by default,
+ *     not by evidence.
+ * Inside a string '$' never comes here: it is an ordinary character (probe LEX18). */
 static int dollar_starts_command(const lexer *lx)
 {
     int c = fold(raw_at(lx, lx->st.pos));
@@ -671,7 +877,15 @@ static void lex_directive(lexer *lx, const cchar *first)
             t.text = fe_strndup(lx->res, commands[cmd].name, strlen(commands[cmd].name));
             t.text_len = (uint32_t)strlen(commands[cmd].name);
             finish_token(lx, &t);
-            /* $EOF ends the reading of this source (RM 10627) */
+            /* $EOF ends the reading of this source (RM 10627).
+             *
+             * Difference from the real compiler, not built: there an include file MUST
+             * end with $EOF - without it the compiler never returns to the including
+             * file and ends with ILLEGAL MODULE TERMINATION after the last include line
+             * (first version of probe PRE02). Here an include file that simply ends is
+             * taken as if $EOF stood there, with no message (include_file in
+             * directives.inc). So a source the real compiler cannot compile is accepted
+             * by ours. No document records a decision on this. */
             if (t.sub == PLANC_CMD_EOF)
                 lx->stop = 1;
             return;
@@ -748,6 +962,10 @@ static void lex_source(lexer *lx)
         c = fold(ch.c);
         if (is_blank(c))
             continue;
+        /* Control characters other than tab, CR and LF (form feed, NUL padding at the end
+         * of a SINTRAN file ...): what PLANC-500 G does with them is not measured
+         * (measurement file, "Not measured here"; PLAN.md 0b). An error of our own for
+         * each one; it is not skipped as a blank and not taken as the end of the file. */
         if (c < ' ' || c == 0x7F) {
             planc_token t;
             start_token(&t, PLANC_TOK_ERROR, &ch);
@@ -802,6 +1020,11 @@ uint32_t fe_lex(planc_result *res, const planc_source *src, int file, uint32_t g
     res->lexing++;
     lex_source(lx);
     res->lexing--;
+    /* The number of lines read is what include_file() in directives.inc adds to the line
+     * numbers of everything after the $INCLUDE: the real compiler counts every line it
+     * reads, through includes (probe PRE02: include on line 3, its 4 lines are 4-7, the
+     * next line of the main file is 8). After $EOF or an error that stopped the reading
+     * this is the number of lines read up to there, not the length of the file. */
     /* lines read: the one being read counts unless nothing of it was read yet */
     return lx->st.line - (lx->st.column == 1 ? 1u : 0u);
 }

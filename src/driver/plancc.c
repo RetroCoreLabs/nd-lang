@@ -15,9 +15,14 @@
  *                         SCREEN              ->  SCREEN.SYMB   the default type is SYMB
  *                                                               (RM 10695)
  *                     with the letters in upper case, as SINTRAN has them.
- *     --target N      what $TARGET-MACHINE gives in the source: 100 or 500 (RM 11180).
- *                     Without it: 500. The code that is written is ND-500 code either
- *                     way; the option only chooses what the source sees.
+ *     --target N      the machine the code is made for: 100 or 500. Without it: 500.
+ *                     It is also what $TARGET-MACHINE gives in the source (RM 11180).
+ *                     500: ND-500 assembly text for nd500-as.
+ *                     100: data is laid out with the sizes of the ND-100 (src/fe/layout.inc)
+ *                     and the text is ND-100 assembly for nd100-as (src/be-nd100); it goes
+ *                     on through nd100-as and aout2brf to the BRF-LINKER
+ *                     (docs/be-nd100/design.md). "--emit c" with it is refused: the host
+ *                     back end has the ND-500 sizes.
  *     --max-illegal-characters N
  *                     how many ILLEGAL CHARACTER errors in a row are reported before the
  *                     compiler says nothing more for the rest of the source. Without the
@@ -40,11 +45,23 @@
 #include <string.h>
 
 #include "emit.h"
+#include "emit100.h"
 #include "emit_c.h"
 #include "planc.h"
 #include "planc_lower.h"
 
-/* What PLANC-500 G does: four ILLEGAL CHARACTER errors in a row, then nothing more. */
+/* What PLANC-500 G does: four ILLEGAL CHARACTER errors in a row, then nothing more.
+ * Measured: after the FOURTH such error with no statement between them that was read
+ * without an error, the real compiler prints nothing more to the end of the file
+ * (probes LEX48, LEX65, LEX66; five errors with good statements between them are all
+ * reported, LEX69; docs/measurements/lexer-2026-10-11.md, "What the compiler does after
+ * ILLEGAL CHARACTER"). It looks like a fault of the real compiler, not a rule of the
+ * language. DECIDED by the owner 2026-10-12: the COMPILER gives up the same way by
+ * default; the linter and the language server leave the option 0 and keep reporting.
+ * So this 4 belongs to the driver alone - do not move it into the front end's default.
+ * Not measured: whether a statement with an error of another kind breaks the chain.
+ * The real compiler also prints ILLEGAL MODULE TERMINATION after going quiet; ours
+ * does not. */
 #define PLANCC_DEFAULT_MAX_ILLEGAL_CHARACTERS 4
 
 /* Read a whole file. Returns the bytes (to be freed) and sets *len, or NULL. */
@@ -92,7 +109,26 @@ typedef struct {
     int         n;
 } include_dirs;
 
-/* The $INCLUDE look-up: the name mapping described at the top of this file. */
+/* The $INCLUDE look-up: the name mapping described at the top of this file.
+ * The front end asks for the names file of MONITOR_CALL through this same function,
+ * under the name (SYSTEM)MON-CALL-NAMES:DATA - so with -I DIR that is the file
+ * DIR/MON-CALL-NAMES.DATA (docs/measurements/backend-2026-10-11.md 1.19). Without it a
+ * MONITOR_CALL by name gives the real compiler's message THE MON-CALL-NAMES FILE WAS
+ * NOT FOUND.
+ * What this look-up does NOT do: it drops "(user)" and never looks in a directory per
+ * SINTRAN user (under the oracle harness a file is looked for in the user's own
+ * directory first, then on SYSTEM); it finds a file only under its upper-case name;
+ * and a file that is not found comes back as NULL - what the front end then says is
+ * its business (the real compiler stops the compile, probe PRE05). An include file must end with $EOF for the
+ * real compiler (probe PRE02); that is checked, if at all, in the front end, not here.
+ *
+ * MUST STAY IN STEP WITH tool_include_file_name in src/lint/tool_files.c and
+ * test_include in tests/unit/test_files.c: three copies of one name mapping. The front
+ * end does not map names; it hands the written name to this function. Where the copies
+ * differ today: this one and the test's cut a name that is too long (the linter refuses
+ * it), and they give the front end the bare file name as the name of the source (the
+ * linter gives the host path), so a message about an included file names the file
+ * differently in plancc and in planc-lint. No document says which is meant. */
 static planc_source *find_include(void *user, const char *name)
 {
     const include_dirs *dirs = user;
@@ -174,6 +210,11 @@ int main(int argc, char **argv)
                 return 1;
             }
             opt.target_machine = atoi(argv[a]);
+            /* Two options on purpose: target_machine is what $TARGET-MACHINE gives in
+             * the source, data_layout picks the sizes and offsets (src/fe/layout.inc).
+             * The driver always sets both to the same machine; nothing learnt on the
+             * ND-500 holds for the ND-100 (docs/be-nd100/nd100-vs-nd500.md). */
+            opt.data_layout = opt.target_machine;   /* the sizes of that machine too */
         } else if (strcmp(argv[a], "--max-illegal-characters") == 0) {
             char *end = NULL;
             long  n;
@@ -223,7 +264,11 @@ int main(int argc, char **argv)
     }
 
     /* Lower before printing: a construct that is not compiled yet is reported as one
-     * more diagnostic, added by planc_lower. */
+     * more diagnostic, added by planc_lower.
+     * THE RULE BEHIND IT: what the compiler cannot compile properly it refuses by name
+     * ("not compiled yet: ..."); nothing is dropped silently and no output file is
+     * written. A back end has the same rule one step later (`why` below). Do not add a
+     * way to "compile what we can". */
     unit  = planc_lower(res);
     diags = planc_diagnostics(res, &ndiags);
     for (i = 0; i < ndiags; i++)
@@ -235,9 +280,26 @@ int main(int argc, char **argv)
         return 1;
     }
 
-    assembly = emit_c ? c_emit(unit, &assembly_len, &why) : nd500_emit(unit, &assembly_len);
+    /* The host back end and its runtime have the ND-500's sizes and frame layout built
+     * in (decided 2026-10-12: a native program keeps the ND-500's memory picture). With
+     * the ND-100's offsets the C text would compile and compute something else, so the
+     * mix is refused here. A native build with ND-100 sizes does not exist (PLAN.md,
+     * "Monitor calls"). */
+    if (emit_c && opt.data_layout == 100) {
+        fputs("plancc: --emit c with --target 100: the host back end has the ND-500 sizes\n",
+              stderr);
+        planc_free(res);
+        planc_source_free(src);
+        return 1;
+    }
+    assembly = emit_c ? c_emit(unit, &assembly_len, &why)
+             : opt.data_layout == 100 ? nd100_emit(unit, &assembly_len, &why)
+             : nd500_emit(unit, &assembly_len);
     if (assembly == NULL) {
-        if (emit_c)
+        if (opt.data_layout == 100)
+            fprintf(stderr, "plancc: the ND-100 back end does not compile this yet: %s\n",
+                    why ? why : "no reason given");
+        else if (emit_c)
             fprintf(stderr, "plancc: %s\n", why ? why : "the host back end gave no text");
         else
             fputs("plancc: the ND-500 back end gave no text\n", stderr);

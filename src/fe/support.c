@@ -108,6 +108,10 @@ void fe_push_token(planc_result *res, const planc_token *t)
 /* Insertion sort on the source offset, from index `from` on: the list is already in order
  * except for a comment that sits inside a string or after a continuation mark, so this is
  * close to one pass. */
+/* (Such a comment is pushed by the character reader while the string or the joined
+ * statement is still being read - probe LEX20, a '%' inside a string - so its token comes
+ * before the token it lies inside. Only one source is sorted at a time: `from` is the
+ * first token of that source.) */
 void fe_sort_tokens(planc_result *res, size_t from)
 {
     size_t i;
@@ -175,7 +179,13 @@ void fe_keep(planc_result *res, void *block)
  * nothing is made when the statement is done and names its first token, after the errors
  * found inside it (probe MAC11: EXPECTS ")", then the warning, then ILLEGAL SYNTAX). So a
  * message of the parser never moves in front of an earlier message of the parser; only
- * the lexer's messages are fitted in by their place. */
+ * the lexer's messages are fitted in by their place.
+ *
+ * This order is what tests/unit/test_diag_text.c compares with the real compiler's .diag
+ * files, message for message. A change here shows up there for every probe.
+ *
+ * Messages of our own (from_compiler = 0) are ordered with the rest; the comparison skips
+ * them. */
 static void order_diagnostics(planc_result *res)
 {
     size_t *key, i, j, parser_key = 0, quiet_key, kept = 0;
@@ -201,7 +211,31 @@ static void order_diagnostics(planc_result *res)
          * max_chained_illegal_characters): the real compiler prints nothing after the
          * message that reached it. Taken out: every message made after that moment, and
          * every message the lexer had already made for text that is read later than the
-         * token that reached the limit. */
+         * token that reached the limit.
+         *
+         * The rule and its evidence: after the FOURTH ILLEGAL CHARACTER with no good
+         * statement between them PLANC-500 G prints nothing more and reads to the end of
+         * the file without a summary line (probes LEX48, LEX65, LEX66; five such errors
+         * with good statements between them are all reported, probe LEX69;
+         * docs/measurements/lexer-2026-10-11.md, last section). It looks like a fault of
+         * that compiler, not a rule of the language. The owner decided on 2026-10-12
+         * (PLAN.md, "Decided by Ronny", item 2): the COMPILER gives up the same way by
+         * default, the tools do not. So the limit is an option and 0 means none:
+         * plancc sets 4 (src/driver/plancc.c, --max-illegal-characters changes it); the
+         * linter and the language server leave it 0 and report every malformed token.
+         * Do not hard-wire 4 here and do not set it in the tools.
+         *
+         * The counting is in parse.c (bad_token_passed sets res->quiet and the place,
+         * statement_done breaks a chain); this function only takes the messages out.
+         * Both an error and a WARNING made later go: nothing at all is reported.
+         *
+         * Not the same as the real compiler, and not built: after it has gone quiet the
+         * real one still prints ILLEGAL MODULE TERMINATION when its next command
+         * arrives (that line is in the oracle's compile.log, not in the .diag files).
+         * Not measured: whether a statement with an error of ANOTHER kind between two
+         * malformed tokens breaks the chain (here it does not), and whether a macro
+         * call that cannot be carried out counts (here it counts when it has an ILLEGAL
+         * CHARACTER message of its own). */
         quiet_key = res->ntokens;
         for (j = 0; j < res->ntokens; j++)
             if (res->tokens[j].file == res->quiet_file &&
@@ -240,6 +274,8 @@ static void order_diagnostics(planc_result *res)
 /* A piece of a source as one line: the parity bit taken off every character, every run of
  * blanks, tabs and line ends made one blank, none at either end. `first_line`: stop at
  * the first line end. */
+/* (The parity bit is taken off as raw_at() in lexer.c does it; the two must agree, or a
+ * name shown by a tool differs from the name the compiler knows.) */
 static const char *source_piece(planc_result *res, uint16_t file, uint32_t offset,
                                 uint32_t length, int first_line)
 {
@@ -352,6 +388,10 @@ planc_result *planc_analyse(const planc_source *src, const planc_options *opt)
     res->src = src;
     if (opt)
         res->opt = *opt;
+    /* The order matters. The whole file is cut into tokens first; the parser then works
+     * on the token list and puts the tokens of included files and of macro calls into it
+     * as it meets them (directives.inc, macros.inc); the messages are put in order last,
+     * when the token list is final, because their order is the order of that list. */
     fe_add_file(res, src);
     fe_lex(res, src, 0, 0);
     if (!res->opt.lexer_only) {

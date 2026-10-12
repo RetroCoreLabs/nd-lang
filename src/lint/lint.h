@@ -53,7 +53,10 @@ void tool_dir_of(const char *path, char *out, size_t cap);
  *     XMP-B02:DEFS        ->  XMP-B02.DEFS   ":" becomes "."
  *     screen              ->  SCREEN.SYMB    the default type is SYMB (RM 10695)
  * Letters are made upper case, as SINTRAN does. This is the same rule the unit tests of
- * the front end use (tests/unit/test_files.c). Returns 0 if the name does not fit. */
+ * the front end use (tests/unit/test_files.c). Returns 0 if the name does not fit.
+ * The compiler driver has a third copy (find_include in src/driver/plancc.c); the
+ * three must give the same name. What this mapping does NOT do that SINTRAN does
+ * (the user's directory, then SYSTEM) is said at the function in tool_files.c. */
 int tool_include_file_name(const char *written, char *out, size_t cap);
 
 /* The planc_options.include function. `user` is a tool_files: the file is looked for in
@@ -65,7 +68,10 @@ planc_source *tool_include(void *user, const char *name);
 
 /* One line of output: a diagnostic of the front end or the result of a lint rule.
  * Lines and columns are 1-based and count bytes; the end is the position just after
- * the last character. */
+ * the last character. (Bytes, not characters of some wider coding: PLANC source is
+ * 7-bit with an optional parity bit, so a byte is a character. The language server
+ * relies on that for its positions - the note POSITIONS at the top of
+ * src/lsp/server.c.) */
 typedef struct {
     planc_severity severity;
     char           id[12];         /* see docs/tools/lint-rules.md: C..., F... or L...  */
@@ -95,7 +101,15 @@ void lint_findings_free(lint_findings *f);
  * are added to `out` in the order of the lines as the compiler reads them (through the
  * included files). `files` gives the include directories; the texts that are read are
  * added to it, the source itself under `name`. `target` is 100, 500 or 0 for the
- * default. Returns 0 only when the memory ran out. */
+ * default. Returns 0 only when the memory ran out.
+ *
+ * RULE: every malformed token is reported. The front end is run with no limit on
+ * chained ILLEGAL CHARACTER errors (planc_options.max_chained_illegal_characters = 0);
+ * only the compiler driver gives up after four as the real compiler does (decided
+ * 2026-10-12, docs/measurements/lexer-2026-10-11.md). The language server calls this
+ * function for its diagnostics, so there is one place to keep that true.
+ * LIMIT: the lint rules see tokens only. What a name is bound to, its type and where
+ * it is used are not asked for (docs/tools/needed-from-front-end.md). */
 int lint_analyse(const char *name, const char *text, size_t len, tool_files *files,
                  int target, lint_findings *out);
 

@@ -26,6 +26,21 @@
  * arguments were wrong. A file that cannot be read does not stop the others.
  *
  * main() is in main.c; everything else is here so that the unit tests can call it.
+ *
+ * WHERE THIS IS NOT THE COMPILER, on purpose:
+ *   - no limit on chained ILLEGAL CHARACTER errors: every malformed token is printed,
+ *     where plancc and the real PLANC-500 G go quiet after the fourth (lint_analyse in
+ *     lint.c has the decision and its evidence);
+ *   - a missing $INCLUDE file is one error (F1003) and the rest of the source is still
+ *     checked; the real compiler stops there (probe PRE05);
+ *   - --target only says what $TARGET-MACHINE gives and which messages depend on it.
+ *     The sizes stay the ND-500's (planc_options.data_layout is not set).
+ * There is no option to get the compiler's behaviour back: for that, run plancc.
+ *
+ * The text line format "file:line:column: severity: text [id]" and the JSON field
+ * names are written down in docs/tools/lint-rules.md and checked by the unit tests
+ * (tests/tools/test_lint.c), so they change in all three places or not at all. (The
+ * VS Code extension does not read this output; it talks to the language server.)
  */
 #include "lint.h"
 
@@ -94,6 +109,9 @@ int planc_lint_run(int argc, char **argv, sbuf *out, sbuf *err)
         }
         /* Where $INCLUDE files are looked for: beside the source, then the -I
          * directories in the order they were given. */
+        /* `dir` holds 1023 bytes; tool_dir_of cuts a longer directory without a word,
+         * and the include files beside such a source are then not found. Not a limit
+         * of PLANC or of SINTRAN - only of this buffer. */
         tool_files_init(&files);
         tool_dir_of(paths[p], dir, sizeof dir);
         tool_files_add_dir(&files, dir);

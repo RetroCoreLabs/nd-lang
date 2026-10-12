@@ -98,6 +98,10 @@ struct ndl_linker {
     int      compound_depth;   /* MIS CGR0 seen and not yet closed by MIS CGR1            */
     size_t  *mod_libs;         /* symbols named in this module's LIB groups               */
     size_t   nmod_libs, capmod_libs;
+
+    /* Who is told about every address field that is loaded (ndl_watch_fields). */
+    ndl_field_note *note;
+    void           *note_ctx;
 };
 
 /* ------------------------------------------------------------------------------------ */
@@ -268,12 +272,35 @@ static void put_be(uint8_t *dst, unsigned n, uint32_t value)
     }
 }
 
-/* Store a four-byte address at BP and move BP past it (APA and ADA). */
-static int load_address(ndl_linker *l, size_t at, uint32_t value)
+/* Tell the watcher, if there is one, about an address field (link.h, ndl_watch_fields). */
+static void note_field(ndl_linker *l, const struct area *a, uint32_t off, unsigned nbytes,
+                       int kind, const uint8_t *name, unsigned name_len, uint32_t addend)
 {
-    uint8_t b[4];
+    ndl_field f;
+    if (l->note == NULL)
+        return;
+    f.area     = a->letter;
+    f.offset   = off;
+    f.nbytes   = nbytes;
+    f.kind     = kind;
+    f.name     = name;
+    f.name_len = name_len;
+    f.addend   = addend;
+    l->note(l->note_ctx, &f);
+}
+
+/* Store a four-byte address at BP and move BP past it (APA and ADA). `kind` says which
+ * of the two it is, for the watcher. */
+static int load_address(ndl_linker *l, size_t at, uint32_t value, int kind)
+{
+    uint8_t      b[4];
+    struct area *a   = current_area(l);
+    uint32_t     off = NDL_OFFSET_OF(*current_pointer(l));
     put_be(b, 4, value);
-    return load_bytes(l, at, b, 4);
+    if (load_bytes(l, at, b, 4) != 0)
+        return -1;
+    note_field(l, a, off, 4, kind, NULL, 0, 0);
+    return 0;
 }
 
 /* ------------------------------------------------------------------------------------ */
@@ -436,6 +463,7 @@ static int refer_to(ndl_linker *l, size_t at, const uint8_t *name, unsigned len,
             return -1;
     }
     s = &l->syms[i];
+    note_field(l, a, off, nbytes, NDL_FIELD_SYMBOL, s->name, s->len, addend);
 
     if (s->defined) {
         if (check_kind(l, at, s, data_ref) != 0)
@@ -791,14 +819,14 @@ static int exec_group(ndl_linker *l, size_t pos, size_t *next, int nesting)
     case NRF_APA:
         /* "The PP value + the numeric value is stored into the next four bytes.
          * BP = BP + 4." (LM 8377-8378) */
-        return load_address(l, pos, l->pp + (uint32_t)g.value);
+        return load_address(l, pos, l->pp + (uint32_t)g.value, NDL_FIELD_PROGRAM);
 
     case NRF_ADA:
         /* "The DP value + the numeric value is stored into the next four bytes.
          * BP = BP + 4." (LM 8382-8390). The value is a full address with the segment
          * number in it: TRAP2 has ADA -338H while DP is 0800033CH, and the real domain
          * holds 08000004H at that place. */
-        return load_address(l, pos, l->dp + (uint32_t)g.value);
+        return load_address(l, pos, l->dp + (uint32_t)g.value, NDL_FIELD_DATA);
 
     case NRF_IHB:
         /* "Execution Inhibit. The NRF is incomplete due to compiler errors." (LM 8394)
@@ -1239,6 +1267,62 @@ static int aout_link_name(const char *name, uint8_t out[256])
 #define AOUT_START_SYMBOL "planc_start"
 
 /*
+ * THE TRUE LENGTH OF AN OBJECT'S TEXT AND DATA
+ *
+ * Rule: if an nd500-as object has the local symbols "planc_text_end" and "planc_data_end",
+ *   their values are the lengths of its text and data, and only that many bytes are
+ *   loaded; the load addresses move by that many.
+ * Why: nd500-as rounds the size of each of the two parts up to an even number and adds a
+ *   zero byte (pass2.c of pcc-nd500, mk_header: "(SEG_SIZE(T_SEG) + 1) & ~1"; aout.h). The
+ *   real compiler's NRF modules have their true, often odd, length. Loaded with the added
+ *   byte, the program size in the domain header was one too high (GEN04: 24 where the
+ *   real domain says 23), and every module loaded after such an object lay one byte
+ *   higher than after the real compiler's module. The header sizes of the object cannot
+ *   tell a rounded length from a true even one, so the compiler says where its code and
+ *   data end (src/be-nd500/emit.c, nd500_emit) with two labels that are not global: they
+ *   stay inside the object and two objects never clash.
+ * Evidence: docs/ndlink/measurements.md section 12 (the sizes are rounded); the domain of
+ *   tests/oracle/gen/GEN04 against the real one; tests/bytes compares the lengths of both
+ *   areas of every probe with the real object.
+ * Limit: an object without the two symbols (written by hand, or by another compiler) is
+ *   loaded with the sizes of its header, rounded as they are - nothing is guessed from
+ *   its last byte. A symbol that says anything but the header size, or one less with a
+ *   zero byte there, stops the link. The assembler itself is not changed (BUGS.md C5).
+ */
+#define AOUT_TEXT_END_SYMBOL "planc_text_end"
+#define AOUT_DATA_END_SYMBOL "planc_data_end"
+
+/* Looks for the end symbol `name` of the part with symbol type `type` (AOUT_N_TEXT or
+ * AOUT_N_DATA) and sets *length to the true length of the part. Returns 0, or -1. */
+static int aout_true_length(ndl_linker *l, const aout_file *f, const char *name,
+                            unsigned type, const uint8_t *part, uint32_t size,
+                            uint32_t *length)
+{
+    size_t i;
+    *length = size;
+    for (i = 0; i < f->nsymbols; i++) {
+        aout_symbol s;
+        if (aout_symbol_at(f, i, &s) != 0 || strcmp(s.name, name) != 0)
+            continue;
+        if ((s.type & AOUT_N_STAB) != 0)
+            continue;
+        if ((s.type & AOUT_N_TYPE) != type)
+            return fail(l, "%s: the symbol '%s' is not in the part it marks the end of",
+                        l->fname, name);
+        if (s.value == size)
+            return 0;
+        if (size > 0 && s.value == size - 1 && part[size - 1] == 0) {
+            *length = size - 1;
+            return 0;
+        }
+        return fail(l, "%s: '%s' is %lu, the part is %lu bytes long in the header; only "
+                    "the one zero byte the assembler adds may lie after the end",
+                    l->fname, name, (unsigned long)s.value, (unsigned long)size);
+    }
+    return 0;
+}
+
+/*
  * Apply the relocations of one segment of an a.out object (in_data 0: its text, which was
  * loaded at offset `seg_off` of the program segment; in_data 1: its data, in the data
  * segment).
@@ -1313,9 +1397,11 @@ static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, struct 
         switch (r.symbolnum & AOUT_N_TYPE) {
         case AOUT_N_TEXT:
             value += text_base;
+            note_field(l, a, seg_off + r.address, 4, NDL_FIELD_PROGRAM, NULL, 0, 0);
             break;
         case AOUT_N_DATA:
             value += data_base;
+            note_field(l, a, seg_off + r.address, 4, NDL_FIELD_DATA, NULL, 0, 0);
             break;
         case AOUT_N_ABS:
             break;
@@ -1335,7 +1421,7 @@ int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t le
 {
     aout_file    f;
     const char  *why = "";
-    uint32_t     text_base, data_base, text_off, data_off;
+    uint32_t     text_base, data_base, text_off, data_off, text_len, data_len;
     struct area *area;
     size_t       i;
 
@@ -1362,16 +1448,23 @@ int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t le
     data_base = l->dp;
 
     /* The text goes to the program segment, the data to the data segment, each in one
-     * piece. That includes the zero byte nd500-as adds to make a size even. */
-    l->mode = MODE_PROGRAM;
-    if (locate(l, 0, text_base, f.header.text, &area, &text_off) != 0)
+     * piece: its true length if the object says where it ends, else the size of the
+     * header with the zero byte nd500-as adds to make it even (see
+     * AOUT_TEXT_END_SYMBOL). */
+    if (aout_true_length(l, &f, AOUT_TEXT_END_SYMBOL, AOUT_N_TEXT, f.text, f.header.text,
+                         &text_len) != 0 ||
+        aout_true_length(l, &f, AOUT_DATA_END_SYMBOL, AOUT_N_DATA, f.data, f.header.data,
+                         &data_len) != 0)
         return -1;
-    if (load_bytes(l, 0, f.text, f.header.text) != 0)
+    l->mode = MODE_PROGRAM;
+    if (locate(l, 0, text_base, text_len, &area, &text_off) != 0)
+        return -1;
+    if (load_bytes(l, 0, f.text, text_len) != 0)
         return -1;
     l->mode = MODE_DATA;
-    if (locate(l, 0, data_base, f.header.data, &area, &data_off) != 0)
+    if (locate(l, 0, data_base, data_len, &area, &data_off) != 0)
         return -1;
-    if (load_bytes(l, 0, f.data, f.header.data) != 0)
+    if (load_bytes(l, 0, f.data, data_len) != 0)
         return -1;
     l->mode = MODE_PROGRAM;
 
@@ -1449,6 +1542,45 @@ int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t le
 /* ------------------------------------------------------------------------------------ */
 /* Create, close, destroy                                                                */
 /* ------------------------------------------------------------------------------------ */
+
+void ndl_watch_fields(ndl_linker *l, ndl_field_note *note, void *ctx)
+{
+    l->note     = note;
+    l->note_ctx = ctx;
+}
+
+void ndl_segments(const ndl_linker *l, ndl_domain *out)
+{
+    memset(out, 0, sizeof *out);
+    out->program      = l->program.bytes;
+    out->program_size = l->program.top;
+    out->data         = l->data.bytes;
+    out->data_size    = l->data.top;
+    out->segment      = NDL_DEFAULT_SEGMENT;
+}
+
+int ndl_start_address(const ndl_linker *l, uint32_t *address)
+{
+    if (!l->have_msa)
+        return 0;
+    *address = l->msa;
+    return 1;
+}
+
+int ndl_symbol_at(const ndl_linker *l, size_t i, const uint8_t **name, unsigned *len,
+                  int *defined, int *is_data, uint32_t *value)
+{
+    const struct symbol *s;
+    if (i >= l->nsyms)
+        return 0;
+    s        = &l->syms[i];
+    *name    = s->name;
+    *len     = s->len;
+    *defined = s->live && s->defined;
+    *is_data = s->is_data;
+    *value   = s->value;
+    return 1;
+}
 
 ndl_linker *ndl_create(FILE *messages, FILE *verbose)
 {

@@ -1,0 +1,25 @@
+     1          MODULE gen04
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          INTEGER ARRAY : stack(0:300)
+                   2    0B: (REP,4 2264B)
+                   2    0B: . (LDI,1) DATA 0B  
+     3          PROGRAM : main
+     4          INISTACK stack
+     5          ENDROUTINE
+                   5    2264B: (PMO,0)
+                   5    0B: (MSA,0)
+                   5    0B: (LDI,1) INIT 
+                   5    1B: (ADA,4) #DCLC+37'777775514B,
+                   5    5B: (LDI,1) 
+                   5    6B: (LDI,4) +0B,
+                   5    12B: (LDI,3) 2264B
+                   5    15B: (LDI,6) CALL 37'0B,0B
+                   5    23B: (DMO,0)
+                   5    2264B: (PMO,0)
+                   5    23B: (FMO,4 #PCLC-15B)
+                   5    6B: (ADI,4) DATA (#DCLC)+24B
+                   5    12B: (DMO,0)
+     6          ENDMODULE
+                   6    2264B: (END,0)
+     7          

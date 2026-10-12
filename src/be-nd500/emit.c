@@ -31,10 +31,20 @@
  *
  * NAMES IN THE ASSEMBLY TEXT
  *   d_NAME    a data-element of the module
- *   s_n       the text of string literal n;  sd_n  its descriptor (address, 0, length-1)
- *   vd_n      a descriptor made for an array data-element where one is passed (address
- *             for index 0, low, high), or a string descriptor (length, address) for one
- *             side of a text move
+ *   s_n       the text of string literal n
+ *   vd_n      a descriptor: of a string literal or an array data-element where one is
+ *             passed (address for index 0, low, high), or a string descriptor (length,
+ *             address) for one side of a text move
+ *
+ * WHERE STRING LITERALS AND DESCRIPTORS LIE (CP 1.4, probe GEN03; the data lines of the
+ * real listings in tests/bytes/golden)
+ *   Not with the data-elements of the module: the real compiler puts them into the data
+ *   area as it meets them in the code, statement by statement. For one statement: the
+ *   characters of all its literals in one run where the data counter stands (no alignment
+ *   in front: OUTPUT(1,'A3','xyz') is the five bytes A3xyz), zero bytes up to a multiple
+ *   of four, then its descriptors in the order the code uses them. pool_text() and
+ *   pool_desc() collect the two kinds while a statement is written, pool_flush() puts
+ *   them behind what is there; the whole lot follows the data-elements of the module.
  *   p_NAME    the entry of a routine;  planc_start  the main program (global)
  *   Ln        a jump target of the intermediate form;  Mn  one made here
  *   ndlib_X   the runtime library routine "#X". nd500-as reads '#' as the start of a
@@ -65,8 +75,15 @@ typedef struct {
                                        a local subroutine and the code that calls it run
                                        in the same frame and must not share any */
     int     descriptors;            /* vd_n made so far */
-    char   *late;                   /* data that is written after the code: descriptors */
+    char   *late;                   /* data that is written after the data-elements of the
+                                       module: the literals and descriptors of the code */
     size_t  late_len, late_cap;
+    char   *pend_text;              /* the characters of the statement being written */
+    size_t  pend_text_len, pend_text_cap;
+    char   *pend_desc;              /* its descriptors */
+    size_t  pend_desc_len, pend_desc_cap;
+    unsigned char *text_done;       /* per string literal of the module: 1 when its
+                                       characters have been written */
 } emitter;
 
 static void grow(char **buf, size_t *len, size_t *cap, const char *s, size_t n)
@@ -95,7 +112,8 @@ static void out(emitter *em, const char *fmt, ...)
     grow(&em->text, &em->len, &em->cap, line, (size_t)n);
 }
 
-static void late(emitter *em, const char *fmt, ...)
+/* A descriptor of the statement being written (see the head of the file). */
+static void pool_desc(emitter *em, const char *fmt, ...)
 {
     char line[512];
     va_list ap;
@@ -103,7 +121,59 @@ static void late(emitter *em, const char *fmt, ...)
     va_start(ap, fmt);
     n = vsnprintf(line, sizeof line, fmt, ap);
     va_end(ap);
-    grow(&em->late, &em->late_len, &em->late_cap, line, (size_t)n);
+    grow(&em->pend_desc, &em->pend_desc_len, &em->pend_desc_cap, line, (size_t)n);
+}
+
+/* The characters of string literal `index` of the module, labelled s_n: written once,
+ * into the run of characters of the statement being written. */
+static void pool_text(emitter *em, long index)
+{
+    const ir_string *st = &em->unit->strings[index];
+    char line[64];
+    uint32_t i;
+    int n;
+
+    if (em->text_done[index])
+        return;
+    em->text_done[index] = 1;
+    n = snprintf(line, sizeof line, "s_%lu:\n", (unsigned long)(em->string_base + (size_t)index));
+    grow(&em->pend_text, &em->pend_text_len, &em->pend_text_cap, line, (size_t)n);
+    for (i = 0; i < st->len; i++) {
+        n = snprintf(line, sizeof line, "%s%u%s",
+                     i % 12 == 0 ? "        .byte " : ", ", (unsigned)(unsigned char)st->text[i],
+                     i % 12 == 11 || i + 1 == st->len ? "\n" : "");
+        grow(&em->pend_text, &em->pend_text_len, &em->pend_text_cap, line, (size_t)n);
+    }
+}
+
+/* The end of a statement: its characters, zero bytes up to a multiple of four, its
+ * descriptors (CP 1.4). The data area of a module starts on a multiple of four when it is
+ * loaded (the loader moves the data address up before each module), so a multiple of four in
+ * the object is one in the area. In nd500-as ".align n" moves up to a multiple of 2**n
+ * (measured: a byte, ".align 2", a byte gives 01 00 00 00 02; ".align 4" puts fifteen
+ * zero bytes between the two), so four is ".align 2". */
+static void pool_flush(emitter *em)
+{
+    if (!em->pend_text_len && !em->pend_desc_len)
+        return;
+    if (em->pend_text_len)
+        grow(&em->late, &em->late_len, &em->late_cap, em->pend_text, em->pend_text_len);
+    grow(&em->late, &em->late_len, &em->late_cap, "        .align 2\n", 17);
+    if (em->pend_desc_len)
+        grow(&em->late, &em->late_len, &em->late_cap, em->pend_desc, em->pend_desc_len);
+    em->pend_text_len = em->pend_desc_len = 0;
+}
+
+/* The 12-byte array descriptor of string literal `index`: the address of its first
+ * character, 0, the length less 1 (CP 1.5). Returns the number n of its label vd_n. */
+static int string_descriptor(emitter *em, long index)
+{
+    int n = em->descriptors++;
+    pool_text(em, index);
+    pool_desc(em, "vd_%d:   .long s_%lu, 0, %ld\n", n,
+              (unsigned long)(em->string_base + (size_t)index),
+              (long)em->unit->strings[index].len - 1);
+    return n;
 }
 
 /* ---- sizes -------------------------------------------------------------------------- */
@@ -132,17 +202,58 @@ static int is_operand(const ir_expr *e, int size)
                  ((e->kind == IRX_VAR || e->kind == IRX_LOCAL) && e->size == size));
 }
 
+/*
+ * THE NAME OTHER MODULES AND THE LOADER SEE
+ *
+ * Rule: an exported or imported data-element or routine is written into the object under
+ *   the first TEN characters of its name; one declared with ALIAS 'text' under that text,
+ *   in full.
+ * Why: PLANC-500 G does so (only ten characters of an identifier count for it at all:
+ *   docs/measurements/lexer-2026-10-11.md, "Only 10 characters count"). This emitter used
+ *   to write the whole name and no ALIAS, so a link against a library made by the real
+ *   compiler left references open: BLANKSCREEN is BLANKSCREE there
+ *   (docs/be-nd500/vtm-library-search.md).
+ * Evidence: probe tests/oracle/be/BE43, the real object tests/bytes/golden/BE43.NRF:
+ *   DDF LONGDATANA for longdatanam1, DEF and REF LONGROUTIN for longroutine1, DEF and REF
+ *   ALIASNAME_OF_17CH for "aliasedone ALIAS 'ALIASNAME_OF_17CH'" (17 characters, not cut).
+ * Limit: the manual lets an ALIAS be up to 29 characters (RM 14721); longer ones were not
+ *   measured and are cut at 29 here, as the manual says. An ALIAS is written as it stands
+ *   in the source (no change of case - not measured with lower case). An ALIAS that
+ *   starts with '#' is written "ndlib_..." because nd500-as reads '#' as a comment; ndlink
+ *   turns it back (link.h, ndl_load_aout). EXPORT ... ALIAS is still refused by the
+ *   lowering. Names inside the module (d_NAME, p_NAME) keep every character: they never
+ *   leave the object. Do not cut those, two names that differ after the tenth character
+ *   are a warning in the real compiler, not one data-element.
+ */
+#define LINK_NAME_CHARS  10     /* probe BE43 */
+#define LINK_ALIAS_CHARS 29     /* RM 14721 */
+
+static const char *link_name(const char *name, const char *alias, char *buf, size_t cap)
+{
+    if (alias && alias[0] == '#')
+        snprintf(buf, cap, "ndlib_%.*s", LINK_ALIAS_CHARS - 1, alias + 1);
+    else if (alias && alias[0])
+        snprintf(buf, cap, "%.*s", LINK_ALIAS_CHARS, alias);
+    else
+        snprintf(buf, cap, "%.*s", LINK_NAME_CHARS, name);
+    return buf;
+}
+
 /* The assembler name of a data-element: an imported one is the name its module exports
- * it under, as written (CP 1.6); the module's own have the module's prefix. */
+ * it under (CP 1.6; link_name()); the module's own have the module's prefix. */
 static const char *var_name(emitter *em, const ir_var *v, char *buf, size_t cap)
 {
-    snprintf(buf, cap, "%s%s", v->external ? "" : em->dp, v->name);
+    if (v->external)
+        return link_name(v->name, v->alias, buf, cap);
+    snprintf(buf, cap, "%s%s", em->dp, v->name);
     return buf;
 }
 
 static const char *routine_name(emitter *em, const ir_routine *r, char *buf, size_t cap)
 {
-    snprintf(buf, cap, "%s%s", r->external ? "" : em->pp, r->name);
+    if (r->external)
+        return link_name(r->name, r->alias, buf, cap);
+    snprintf(buf, cap, "%s%s", em->pp, r->name);
     return buf;
 }
 
@@ -187,6 +298,38 @@ static int push_temp(emitter *em)
 static void pop_temp(emitter *em) { em->temps--; }
 
 static int own_label(emitter *em) { return em->own_labels++; }
+
+/*
+ * STORING A CONSTANT OR A DATA-ELEMENT WITHOUT A REGISTER
+ *
+ * Rule: a value that can stand in an instruction as it is (a constant, or a data-element of
+ *   exactly the size of the place) goes into a place with ONE instruction and no register:
+ *       0      X STZ place        4A (W), 49 (H), 48 (BY)
+ *       1      X SET1 place       4D (W), FC 88 (H), FC 87 (BY)
+ *       else   X MOVE value,place 1A (W), FC 14 (H), 19 (BY)
+ * Why: that is what PLANC-500 G writes. This emitter used to load register 1 and store it
+ *   (W1 := 3; W1 =: g), which is correct and two bytes longer, and it was the first
+ *   difference from the real bytes in 73 of the 129 probes of tests/bytes.
+ * Evidence: CP 4.1 (probe GEN10 lines 6-26: STZ, SET1 and MOVE with every constant size),
+ *   CP 4.6 (GEN30 line 10: "a =: d" is W MOVE a,d), CP 1.4 (GEN03 line 18: the device 1 of
+ *   OUTPUT is W SET1 R.24B:S), CP 3.1 (a constant parameter is W MOVE 7B,R.24B:S).
+ * Limit: only where the value is not needed afterwards - the caller decides that; a store
+ *   used as a value (RM 6146) still goes through register 1. When the real compiler
+ *   remembers that a register already holds the value it stores the register instead
+ *   (CP 4.6 line 8); that is the register memory, BUGS.md C8, and not done here. Do not
+ *   use this for a constant that does not fit the place: the assembler writes a constant
+ *   in the data type of the instruction and would cut it.
+ */
+static void move_to(emitter *em, int size, const ir_expr *value, const char *place)
+{
+    char src[96];
+    if (value->kind == IRX_CONST && value->value == 0)
+        out(em, "        %s stz %s\n", ty(size), place);
+    else if (value->kind == IRX_CONST && value->value == 1)
+        out(em, "        %s set1 %s\n", ty(size), place);
+    else
+        out(em, "        %s move %s,%s\n", ty(size), operand(value, src, sizeof src), place);
+}
 
 static void gen(emitter *em, const ir_expr *e);
 
@@ -781,7 +924,8 @@ static const char *text_descriptor(emitter *em, const ir_expr *e, char *buf, siz
     char sym[80];
     int n = em->descriptors++;
     if (e->kind == IRX_ADDR_STR) {
-        late(em, "vd_%d:   .long %lu, s_%ld\n", n,
+        pool_text(em, (long)e->value);
+        pool_desc(em, "vd_%d:   .long %lu, s_%ld\n", n,
              (unsigned long)em->unit->strings[e->value].len,
              (long)(em->string_base + (size_t)e->value));
         snprintf(buf, cap, "vd_%d", n);
@@ -790,7 +934,7 @@ static const char *text_descriptor(emitter *em, const ir_expr *e, char *buf, siz
         ir_expr first = *e->a;
         first.value += e->lo;
         sym_text(&first, sym, sizeof sym);
-        late(em, "vd_%d:   .long %ld, %s\n", n, (long)(e->hi - e->lo + 1), sym);
+        pool_desc(em, "vd_%d:   .long %ld, %s\n", n, (long)(e->hi - e->lo + 1), sym);
         snprintf(buf, cap, "vd_%d", n);
     } else {
         int t = push_temp(em);
@@ -847,6 +991,65 @@ static void gen_effect(emitter *em, const ir_expr *e)
         place_release(em, t);
         return;
     }
+    /*
+     * ADDING INTO A DATA-ELEMENT IN PLACE
+     *
+     * Rule: a statement "a + x =: a", where a is a data-element at a known place and x a
+     *   constant or a data-element of the same size, is one instruction on the place:
+     *       a + 1 =: a     X INCR a       4F (W), 4E (H)
+     *       a - 1 =: a     X DECR a       51 (W), FC 8C (BY)
+     *       a + x =: a     X ADD2 a,x     53 (W), FC 17 (BY)
+     * Why: PLANC-500 G writes these; this emitter loaded a, added and stored (three
+     *   instructions). 30 of the real listings in tests/bytes/golden hold such a line.
+     * Evidence: CP 4.2, the table at its end (probe GEN11 lines 18-23: W INCR, W DECR,
+     *   W ADD2 a,5B, W ADD2 a,b); CP 4.4 (H INCR, BY DECR, BY ADD2); probe BE01 line 5
+     *   "g + 1 =: g" is W INCR g; MAC16 "W ADD2 a,3B".
+     * Limit: only the shapes measured. Not "1 + a =: a", not "a - x =: a" for x other
+     *   than 1, not a place that needs a register (an array element, a component reached
+     *   through a pointer) - what the real compiler writes for those is not measured, they
+     *   go the general way. The result is not left in a register, so this is for a
+     *   statement only. The flags after INCR are not used by anything here.
+     */
+    if (e && e->kind == IRX_STORE && (e->b->kind == IRX_VAR || e->b->kind == IRX_LOCAL) &&
+        (e->a->kind == IRX_ADD || e->a->kind == IRX_SUB) && e->a->size == e->b->size &&
+        e->a->a->kind == e->b->kind && e->a->a->var == e->b->var &&
+        e->a->a->value == e->b->value && e->a->a->size == e->b->size &&
+        is_operand(e->a->b, (int)e->b->size)) {
+        const ir_expr *x = e->a->b;
+        int one = x->kind == IRX_CONST && x->value == 1;
+        char xs[96];
+        operand(e->b, a, sizeof a);
+        if (e->a->kind == IRX_ADD && one) {
+            out(em, "        %s incr %s\n", ty((int)e->b->size), a);
+            return;
+        }
+        if (e->a->kind == IRX_SUB && one) {
+            out(em, "        %s decr %s\n", ty((int)e->b->size), a);
+            return;
+        }
+        if (e->a->kind == IRX_ADD) {
+            out(em, "        %s add2 %s,%s\n", ty((int)e->b->size), a, operand(x, xs, sizeof xs));
+            return;
+        }
+    }
+    if (e && e->kind == IRX_STORE && e->b->kind != IRX_BIT) {
+        /* A store that is a statement: its value is not used afterwards, so a constant
+         * or a data-element of the same size is stored without a register - see move_to()
+         * for the rule and its evidence. A constant that does not fit the place is left
+         * to the general way below (the limit named there). */
+        int size = (int)e->b->size;
+        int is_const = e->a->kind == IRX_CONST &&
+                       (size == 4 || (size == 2 && e->a->value >= -32768 && e->a->value <= 65535) ||
+                        (size == 1 && e->a->value >= -128 && e->a->value <= 255));
+        int is_same = (e->a->kind == IRX_VAR || e->a->kind == IRX_LOCAL) && (int)e->a->size == size;
+        if ((size == 4 || size == 2 || size == 1) && (is_const || is_same)) {
+            t = place_prepare(em, e->b);
+            place_operand(em, e->b, t, a, sizeof a);
+            move_to(em, size, e->a, a);
+            place_release(em, t);
+            return;
+        }
+    }
     gen(em, e);
 }
 
@@ -879,7 +1082,7 @@ static int build_sub_array(emitter *em, const ir_expr *e)
 }
 
 /* Puts the 12-byte descriptor of an array into a parameter slot (CP 3.4):
- *   a string literal          its descriptor sd_n is data          BY BMOVE sd_n,slot,14B
+ *   a string literal          its descriptor vd_n is data          BY BMOVE vd_n,slot,14B
  *   a module-level array      a descriptor vd_n is made as data    BY BMOVE vd_n,slot,14B
  *   a local array             built in the slot: Wn LADDR address-for-index-0, low, high
  *   an array parameter        the descriptor in this frame         BY BMOVE B.x,slot,14B
@@ -888,8 +1091,8 @@ static void gen_descriptor(emitter *em, const ir_expr *e, const char *base, uint
 {
     char buf[80];
     if (e->kind == IRX_ADDR_STR)
-        out(em, "        by bmove sd_%ld,%s.%lu,$12\n",
-            (long)(em->string_base + (size_t)e->value), base, (unsigned long)at);
+        out(em, "        by bmove vd_%d,%s.%lu,$12\n", string_descriptor(em, (long)e->value),
+            base, (unsigned long)at);
     else if (e->kind == IRX_DESC && e->var) {       /* an array pointer of the module (BE20) */
         sym_text(e, buf, sizeof buf);
         out(em, "        by bmove %s,%s.%lu,$12\n", buf, base, (unsigned long)at);
@@ -898,7 +1101,7 @@ static void gen_descriptor(emitter *em, const ir_expr *e, const char *base, uint
     else if (e->a->kind == IRX_VAR) {
         int n = em->descriptors++;
         sym_text(e->a, buf, sizeof buf);
-        late(em, "vd_%d:   .long %s, %ld, %ld\n", n, buf, (long)e->lo, (long)e->hi);
+        pool_desc(em, "vd_%d:   .long %s, %ld, %ld\n", n, buf, (long)e->lo, (long)e->hi);
         out(em, "        by bmove vd_%d,%s.%lu,$12\n", n, base, (unsigned long)at);
     } else {
         out(em, "        w1 laddr b.%ld\n", (long)e->a->value);
@@ -1118,7 +1321,7 @@ static void gen_call(emitter *em, const ir_expr *e)
         else if (temp[i] >= 0)
             out(em, "        %s move b.%d,%s\n", ty(a->size), temp[i], dst);
         else
-            out(em, "        %s move %s,%s\n", ty(a->size), operand(a->e, src, sizeof src), dst);
+            move_to(em, (int)a->size, a->e, dst);       /* W SET1 R.24B:S for a 1 */
     }
     if (e->a) {
         if (in_temp >= 0) {
@@ -1167,7 +1370,6 @@ static void gen_call(emitter *em, const ir_expr *e)
  */
 static void gen_output(emitter *em, const ir_stmt *s)
 {
-    char buf[96];
     int td = -1, tv = -1, ts = -1;
     int is_text = s->kind == IRS_OUTPUT_TEXT;
 
@@ -1187,8 +1389,8 @@ static void gen_output(emitter *em, const ir_stmt *s)
     if (td >= 0)
         out(em, "        w move b.%d,r.20\n", td);
     else
-        out(em, "        w move %s,r.20\n", operand(s->e, buf, sizeof buf));
-    out(em, "        by bmove sd_%lu,r.24,$12\n", (unsigned long)(em->string_base + (size_t)s->format));
+        move_to(em, 4, s->e, "r.20");       /* OUTPUT(1,...): W SET1 R.24B:S, GEN03 line 18 */
+    out(em, "        by bmove vd_%d,r.24,$12\n", string_descriptor(em, s->format));
     if (ts >= 0)
         out(em, "        by bmove b.%d,r.36,$12\n", ts);
     else if (is_text)
@@ -1196,7 +1398,7 @@ static void gen_output(emitter *em, const ir_stmt *s)
     else if (tv >= 0)
         out(em, "        w move b.%d,r.36\n", tv);
     else
-        out(em, "        w move %s,r.36\n", operand(s->e2, buf, sizeof buf));
+        move_to(em, 4, s->e2, "r.36");
     out(em, "        call ndlib_%s,$0\n",
         is_text ? "UTBY" : s->kind == IRS_OUTPUT_BOOL ? "UTBO" : "UTI4");
     after_call(em, s->handler, s->leave_slot);
@@ -1315,16 +1517,18 @@ static void emit_data(emitter *em)
 
     out(em, "        .data\n");
     if (em->module)                     /* a further module starts on a whole word */
-        out(em, "        .align 4\n");
+        out(em, "        .align 2\n");     /* 2**2 = four, see pool_flush */
     for (i = 0; i < u->nvars; i++) {
         const ir_var *v = &u->vars[i];
         if (v->offset > pos)                           /* the gap alignment leaves: zeros */
             out(em, "        .space %lu\n", (unsigned long)(v->offset - pos));
         if (v->external)
             continue;
-        if (v->exported) {              /* reached from other modules under its name */
-            out(em, "        .globl %s\n", v->name);
-            out(em, "%s:\n", v->name);
+        if (v->exported) {              /* reached from other modules: link_name() */
+            char ln[64];
+            link_name(v->name, v->alias, ln, sizeof ln);
+            out(em, "        .globl %s\n", ln);
+            out(em, "%s:\n", ln);
         }
         out(em, "%s%s:\n", em->dp, v->name);
         if (v->init)
@@ -1333,15 +1537,8 @@ static void emit_data(emitter *em)
             out(em, "        .space %lu\n", (unsigned long)v->size);
         pos = v->offset + v->size;
     }
-    /* String literals: the text, then on a multiple of four its descriptor (CP 1.4). */
-    for (i = 0; i < u->nstrings; i++) {
-        const ir_string *s = &u->strings[i];
-        out(em, "s_%lu:\n", (unsigned long)(em->string_base + i));
-        emit_bytes(em, (const uint8_t *)s->text, s->len);
-        out(em, "        .align 4\n");
-        out(em, "sd_%lu:   .long s_%lu, 0, %ld\n", (unsigned long)(em->string_base + i),
-            (unsigned long)(em->string_base + i), (long)s->len - 1);
-    }
+    /* The string literals are not here: see "where string literals and descriptors lie"
+     * at the head of the file. */
 }
 
 /* ---- the unit ----------------------------------------------------------------------- */
@@ -1352,6 +1549,12 @@ static void emit_unit(emitter *em, const ir_unit *unit)
     size_t r;
 
     em->unit = unit;
+    free(em->text_done);
+    em->text_done = calloc(unit->nstrings + 1, 1);
+    if (!em->text_done) {
+        fputs("nd500 back end: out of memory\n", stderr);
+        abort();
+    }
     if (em->module) {
         snprintf(em->dp, sizeof em->dp, "d%d_", em->module + 1);
         snprintf(em->pp, sizeof em->pp, "p%d_", em->module + 1);
@@ -1369,12 +1572,15 @@ static void emit_unit(emitter *em, const ir_unit *unit)
      * the same line assembles, and the object holds the same undefined symbol. */
     {
         size_t i;
+        char ln[64];
         for (i = 0; i < unit->nvars; i++)
             if (unit->vars[i].external)
-                out(em, "        .globl %s\n", unit->vars[i].name);
+                out(em, "        .globl %s\n",
+                    link_name(unit->vars[i].name, unit->vars[i].alias, ln, sizeof ln));
         for (i = 0; i < unit->nroutines; i++)
             if (unit->routines[i].external)
-                out(em, "        .globl %s\n", unit->routines[i].name);
+                out(em, "        .globl %s\n",
+                    link_name(unit->routines[i].name, unit->routines[i].alias, ln, sizeof ln));
     }
     emit_data(em);
     out(em, "        .text\n");
@@ -1396,8 +1602,10 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         em->temps = em->max_temps = em->temp_floor = 0;
         /* the frame up to here is the front end's (CP 2.3); temporaries are words */
         em->temp_base = (rt->frame_size + 3u) / 4u * 4u;
-        for (s = rt->body; s; s = s->next)
+        for (s = rt->body; s; s = s->next) {
             gen_statement(em, s);
+            pool_flush(em);
+        }
         body = em->text;
         body_len = em->len;
         em->text = head;
@@ -1417,9 +1625,11 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         } else {
             /* ENTS with the stack demand as a word constant; a routine with an in-value
              * stores it on entry (CP 2.2) */
-            if (rt->exported) {         /* called from other modules under its name */
-                out(em, "        .globl %s\n", rt->name);
-                out(em, "%s:\n", rt->name);
+            if (rt->exported) {         /* called from other modules: link_name() */
+                char ln[64];
+                link_name(rt->name, rt->alias, ln, sizeof ln);
+                out(em, "        .globl %s\n", ln);
+                out(em, "%s:\n", ln);
             }
             out(em, "%s%s:\n", em->pp, rt->name);
             if (rt->stack) {
@@ -1449,6 +1659,12 @@ static void emit_unit(emitter *em, const ir_unit *unit)
             leave(em, "ret");                            /* ENDROUTINE (CP 2.2) */
         em->label_base += rt->nlabels;
     }
+    /* the literals and descriptors of this module's code, behind its data-elements */
+    if (em->late_len) {
+        out(em, "        .data\n");
+        grow(&em->text, &em->len, &em->cap, em->late, em->late_len);
+        em->late_len = 0;
+    }
     em->string_base += unit->nstrings;
     em->module++;
 }
@@ -1461,11 +1677,23 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
     sym_em = em;
     for (; unit; unit = unit->next)
         emit_unit(em, unit);
-    if (em->late_len) {
-        out(em, "        .data\n        .align 4\n");
-        grow(&em->text, &em->len, &em->cap, em->late, em->late_len);
-    }
+    /*
+     * WHERE THE CODE AND THE DATA END
+     *
+     * Rule: the object says where its text and its data end, with the two labels
+     *   planc_text_end and planc_data_end (not global).
+     * Why: nd500-as rounds both parts up to an even length with a zero byte; the real
+     *   compiler's module has its true length. ndlink reads the two labels and loads the
+     *   true length (src/ndlink/link.c, AOUT_TEXT_END_SYMBOL - the whole story is there).
+     * Evidence: GEN04 - program size 24 in our domain, 23 in the real one, before this.
+     * Limit: they must stay the last thing in each part; nothing may be written after
+     *   them. BUGS.md C5 (the assembler's rounding itself is not ours to change).
+     */
+    out(em, "        .text\nplanc_text_end:\n        .data\nplanc_data_end:\n");
     free(em->late);
+    free(em->pend_text);
+    free(em->pend_desc);
+    free(em->text_done);
     if (len)
         *len = em->len;
     return em->text;

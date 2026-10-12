@@ -38,6 +38,29 @@
  * `offset` say where in it the token is; that is how the parameters of a call inside the
  * text are found), but it is not a file: its tokens and messages carry the line of the
  * call (probe MAC03), and p->file_depth says how many calls deep it is.
+ *
+ * WHAT MUST NOT BE "TIDIED UP"
+ *
+ *   - The body keeps EVERY line end, also the one of its last line (M 1.2). So the
+ *     manual's own example (RM 10818) does not compile on the real compiler: probe MAC01,
+ *     nine messages for the one line. A body without a line end at its end is written
+ *     with $ENDMACRO on the last body line (probe MAC07) or with '&' at the end of that
+ *     line (probes MAC06, MAC20). Do not strip the last line end to make the manual's
+ *     example work.
+ *   - Macro names are not looked for inside a string or a comment (probe MAC26). That
+ *     comes for free here: only a name TOKEN is ever looked up (tk() in parse.c).
+ *   - A $IF in a body is worked out each time the macro is called (probes MAC16, MAC04;
+ *     with a CONSTANT that is FALSE the call leaves nothing: tutorial program ch15/T1512,
+ *     docs/tutorial/new-findings.md B.12). That also comes for free: the text of the call
+ *     is lexed and parsed as source.
+ *
+ * OPEN
+ *
+ *   - What the real compiler reads after a call that cannot be carried out is BUGS.md B1
+ *     (see bad_call).
+ *   - The follow-on messages for the manual's example (MAC01) and for "$MACRO m" with m
+ *     already a macro (MAC19) differ from the real compiler's: BUGS.md B2; both probes
+ *     are named in tests/oracle/TEXT-OPEN.
  */
 
 /* The real compiler carries out 15 calls inside each other and refuses the 16th (probe
@@ -45,7 +68,15 @@
  * $INCLUDE counts towards the 15 is not measured, and it is not counted here. */
 #define MACRO_MAX_DEPTH 15
 
-/* A formal parameter is one byte of the body (fe_macro), so there cannot be more. */
+/* A formal parameter is one byte of the body (fe_macro), so there cannot be more.
+ *
+ * How that byte works: copy_body() writes a reference as 0x80 + the number of the formal,
+ * and expand_macro() takes every body byte with bit 7 set for a reference. That is safe
+ * only because text_at() takes the parity bit off every source byte, so plain text in a
+ * body never has bit 7 set. Whoever changes text_at() to keep 8-bit text has to change
+ * this coding too. 100 is a limit of ours (7 bits would hold 128); how many formal
+ * parameters PLANC-500 G takes is not measured, and more than 100 is refused with an
+ * error of our own in define_macro(). */
 #define MACRO_MAX_FORMALS 100
 
 /* A byte of the text of file `file`, without its parity bit; -1 after the end. */
@@ -70,7 +101,11 @@ static int fold_upper(int c) { return (c >= 'a' && c <= 'z') ? c - 0x20 : c; }
 
 /* Is `c` a character that the lexer puts into a run of operator characters? The same rule
  * as is_run_char() in lexer.c; needed here to know whether a double quote in a macro body
- * starts a parameter or goes on a run (M 1.6). */
+ * starts a parameter or goes on a run (M 1.6).
+ *
+ * Must stay in step with is_solo() and is_run_char() in lexer.c: the list of characters
+ * below is is_solo()'s ('_' is in is_name_char here). The double quote itself is an
+ * operator character by this rule, as in the lexer (probes MAC11, MAC12). */
 static int is_operator_char(int c)
 {
     if (c <= ' ' || c >= 0x7F || is_name_char(c))
@@ -181,7 +216,18 @@ static void macro_not_measured(parser *p, const planc_token *at, const char *wha
  * something it reports as ILLEGAL CHARACTER (probes MAC05, MAC14, MAC17, MAC18, MAC21), so
  * the call becomes what the lexer makes of a malformed token: one error token that takes
  * the rest of its line with it, line end included (lexer.c, illegal_character). `say` is 0
- * when no ILLEGAL CHARACTER was measured for the case. */
+ * when no ILLEGAL CHARACTER was measured for the case.
+ *
+ * Open, BUGS.md B1: because the call is turned into the same malformed token, what
+ * follows such a call is open in the same way as what follows any malformed token - the
+ * real compiler's rule for what it drops is not understood. The five probes named above
+ * match the real compiler as they stand; a source of another shape may not.
+ *
+ * Whether the token made here counts towards the limit on chained ILLEGAL CHARACTER
+ * errors is decided in bad_token_passed() in parse.c: it counts when it has an ILLEGAL
+ * CHARACTER message of its own, that is with `say` = 1. Whether the real compiler counts
+ * a failed macro call is not measured (docs/measurements/lexer-2026-10-11.md, last
+ * section). */
 static void bad_call(parser *p, size_t at, int say)
 {
     planc_token err = p->t[at];
@@ -216,7 +262,19 @@ typedef struct {
  * parenthesis stands between double quotes. Measured (M 1.4): blanks are part of the
  * parameter, letters keep their case, and "()" is one empty parameter.
  * Returns the number of parameters and sets *end to the offset after the ')'; -1: the list
- * is not closed on its line; -2: a case that is not measured (*why says which). */
+ * is not closed on its line; -2: a case that is not measured (*why says which).
+ *
+ * The FIRST ')' outside double quotes ends the list - parentheses are not counted. So
+ * p(1,f(2)) has the parameters "1" and "f(2", and the ')' left over stays in the source
+ * (probe MAC14). A parameter that is itself a macro call, show(square(a)), fails the same
+ * way; written in double quotes, show("square(a)"), it works (tutorial programs
+ * ch15/T1511 and ch15/T1504, docs/tutorial/new-findings.md B.12). Do not add bracket
+ * matching here: the real compiler has none.
+ *
+ * Not measured and refused (M 1.6, last paragraph): a double quote inside a parameter
+ * that does not start with one; text between the closing quote of a parameter and the
+ * ',' or ')'; a quoted parameter that is not closed on its line; a list that goes on
+ * after '&' (M 1.7). */
 static int read_actuals(parser *p, int file, uint32_t pos, macro_actual *act, uint32_t *end,
                         const char **why)
 {
@@ -292,6 +350,10 @@ static int expand_macro(parser *p)
 
     if (p->not_macro == at + 1)
         return 0;
+    /* lookup() compares the first ten characters only, as for every name: `verylongname2`
+     * calls the macro `verylongname1` (probe MAC15). It looks in every scope around the
+     * call, and a macro defined inside a routine lives in that routine's scope, so it is
+     * gone after the ENDROUTINE (probe MAC15: ILLEGAL SYNTAX "LOC" in the next routine). */
     y = lookup(p, call.text);
     if (!y || y->kind != SY_MACRO) {
         p->not_macro = at + 1;
@@ -328,6 +390,9 @@ static int expand_macro(parser *p)
         }
         if (!(p->t[j].kind == PLANC_TOK_PUNCT && p->t[j].sub == '(')) {
             /* probe MAC05: this message, and then the real compiler never finishes */
+            /* (Ours gives the message and goes on with the next line. There is no
+             * behaviour of the real compiler to copy after it: it reads to the end of the
+             * file and prints no summary line.) */
             char buf[200];
             snprintf(buf, sizeof buf, "EXPECTS \"(\" ILLEGAL SYNTAX \"%.100s\"",
                      tok_name(&p->t[j]));
@@ -351,7 +416,14 @@ static int expand_macro(parser *p)
              * real compiler compiles the body with something in the place of a parameter
              * that it reports as ILLEGAL CHARACTER. Which parameter that is depends on
              * the numbers in a way that was not worked out (M 1.5), so the body is not
-             * compiled here at all. */
+             * compiled here at all.
+             *
+             * Limit, and a known difference: the real compiler DOES compile part of the
+             * body (listing of MAC17: "7 =: A" is compiled for p(7); MAC18: "8 =: B" for
+             * p(7,8,9)). The two messages are the real ones and the program is in error
+             * either way; what differs is which statements of the body were seen. Note
+             * the severities: INVALID PARAMETER LIST is a WARNING here, the error is the
+             * ILLEGAL CHARACTER that follows. Do not make the warning an error. */
             macro_diag(p, &call, PLANC_SEV_WARNING, PLANC_D_INVALID_PARAMETER_LIST,
                        "INVALID PARAMETER LIST");
             bad_call(p, at, 1);
@@ -424,7 +496,22 @@ static planc_token body_place(const planc_token *cmd, uint32_t pos, uint32_t lin
  *   - " followed by ')' and no closing "    that warning and then ILLEGAL PARAMETER
  *     REFERENCE IN MACRO BODY; the quote is left, the ')' is gone (probe MAC11)
  * A quote in any other place - in a string, in a comment, after '#', before a blank or a
- * number - was not measured and is refused. Returns 0 if something was refused. */
+ * number - was not measured and is refused. Returns 0 if something was refused.
+ *
+ * Overtaken in one point, 2026-10-12: "in a string ... was not measured" is no longer
+ * true. The tutorial program ch15/T1510 ran on the real compiler: inside a string in a
+ * macro body "name" is NOT replaced, while the same parameter outside the string is
+ * (docs/tutorial/new-findings.md B.12). The code below still REFUSES a double quote in a
+ * string of a body, so here ours is stricter than the real compiler: a macro the real
+ * one compiles gets an error of our own. Building it needs the object bytes of T1510 to
+ * see what is left in the string (the quotes and the name as written, or something
+ * else); the finding says only "not replaced". A quote in a comment, after '#', before
+ * a blank, a digit or a line end is still not measured.
+ *
+ * Also not measured, and the code does more than the probe shows: the branch that drops
+ * the character after a quote. Probe MAC11 measured it for ')' only ("the quote is
+ * left, the ')' is gone"). The code does the same for '(' ',' '.' and ';'. For those
+ * four it is a guess by likeness, not a measurement. */
 static int copy_body(parser *p, const planc_token *cmd, int file, uint32_t from, uint32_t to,
                      char (*formal)[PLANC_IDENT_SIGNIFICANT + 1], int nformals, fe_buf *out)
 {
@@ -617,6 +704,12 @@ static void define_macro(parser *p)
                 why = "more than 100 formal parameters";
                 break;
             }
+            /* The name of a formal is cut at ten characters like any name, here and where
+             * a reference "name" is read in copy_body(). That the real compiler cuts
+             * formals at ten is not measured (MAC15 measured it for the macro's own
+             * name). Formal names live in a list of their own: they do not clash with
+             * data-elements or with the formals of other macros (probe MAC08). What the
+             * manual means by a formal that "clashes" (RM 11369) was not found. */
             while (is_name_char(*s)) {
                 if (k < PLANC_IDENT_SIGNIFICANT)
                     formal[nformals][k++] = (char)fold_upper(*s);
@@ -647,6 +740,12 @@ static void define_macro(parser *p)
         why = "text after the name and the parameters on the $MACRO line";
     if (!why && p->t[j].kind == PLANC_TOK_EOF)
         why = "$MACRO without $ENDMACRO";
+    /* Every `why` above is a shape of the $MACRO line that was not run on the real
+     * compiler (M 1.7, "Not measured": a definition on one line, a parameter list that
+     * goes on after '&'; also no name, a formal that is no name, the same formal twice,
+     * a list that is not closed, text after the list, no $ENDMACRO). The whole definition
+     * up to its $ENDMACRO is skipped with one error of our own; nothing of it is
+     * compiled. */
     if (why) {
         macro_not_measured(p, &cmd, why);
         p->i = p->t[j].kind == PLANC_TOK_EOF ? j : j + 1;
@@ -655,7 +754,16 @@ static void define_macro(parser *p)
 
     /* A macro shares its names with everything else. If the name is taken, the real
      * compiler gives the error and then compiles the rest of the line, the body and the
-     * $ENDMACRO as the source text they are (probes MAC04, MAC19). */
+     * $ENDMACRO as the source text they are (probes MAC04, MAC19).
+     *
+     * This is an ERROR, where a data-element with a taken name is only a warning.
+     *
+     * Open, BUGS.md B2 (probe MAC19, named in tests/oracle/TEXT-OPEN): when the name is
+     * already a MACRO, the name on the command line is itself expanded (the listing shows
+     * "1" under the "$MACRO m" line). The real compiler then reports MISPLACED STATEMENT
+     * "" and warns that the expression stores nothing - as if the text of the call had
+     * ended after the "1". Ours expands the name too (the tokens of the line go through
+     * tk() like any others) but the messages after it differ. */
     old = lookup(p, name);                        /* in every scope around: see declare */
     if (old) {
         char buf[120];
@@ -684,7 +792,17 @@ static void define_macro(parser *p)
         to = from;
     /* An operator character that touches the $ENDMACRO - on the same line, or on the line
      * before with '&' after it: the real compiler does not find the end of the definition
-     * and never finishes (probe MAC24, a body that is "-&"). Refused. */
+     * and never finishes (probe MAC24, a body that is "-&"). Refused.
+     *
+     * What was measured is ONE shape: the body line "-&" with $ENDMACRO on the next line.
+     * The same-line shape ("-$ENDMACRO") is refused by likeness, not by a probe. The
+     * double quote is left out of the test although it is an operator character: a body
+     * that ends with a parameter reference and '&' - "p1""p2"& - is the working form of
+     * probe MAC20. A doubled '&&' before the line end is a literal ampersand, not a
+     * continuation, so it does not join the lines and is not looked at.
+     *
+     * A probe that makes the real compiler never finish costs the whole time limit of the
+     * oracle harness; run a doubtful one with ORACLE_TIMEOUT=40. */
     {
         uint32_t q = to;
         if (q > from && text_at(p, file, q - 1) == '\n')
@@ -717,6 +835,11 @@ static void define_macro(parser *p)
     m->body = fe_strndup(p->res, body.p ? body.p : "", body.n);
     m->body_len = body.n;
     fe_buf_free(&body);
+    /* The macro goes into the scope the parser is in (p->sc), the same list as
+     * data-elements: that is what makes a taken name an error above (probe MAC04) and
+     * what ends a macro defined inside a routine at its ENDROUTINE (probe MAC15). A
+     * definition in text that $IF skips never gets here (probe MAC22: two definitions of
+     * `m` in the two branches, no message). */
     y = new_sym(p, fe_strndup(p->res, name, n), SY_MACRO, NULL);
     y->macro = m;
     y->next = p->sc->syms;

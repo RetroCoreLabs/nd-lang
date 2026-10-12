@@ -97,7 +97,7 @@ fi
 command -v "$NDTOOL" >/dev/null 2>&1 || die "ndtool not found: $NDTOOL (set NDTOOL)"
 [ -f "$ND100_IMAGE" ] || die "no such image: $ND100_IMAGE (set ND100_IMAGE)"
 
-SRCS=(); NAMES=(); OUTS=()
+SRCS=(); NAMES=(); OUTS=(); KINDS=()
 if [ "$BATCH" -eq 1 ]; then
     for s in "$@"; do SRCS+=("$s"); done
 else
@@ -111,6 +111,10 @@ for s in "${SRCS[@]}"; do
     [ ${#n} -le 16 ] || die "name '$n' is longer than SINTRAN's 16 characters"
     for seen in "${NAMES[@]:-}"; do [ "$seen" = "$n" ] && die "two sources with the name $n"; done
     NAMES+=("$n")
+    # A file NAME.BRF is an object that is already there (one our own tool chain made): it
+    # is put on the pack as it is, PLANC-100 is not run for it, and the load and run stages
+    # are the same as for a source.
+    case "$b" in *.BRF|*.brf) KINDS+=("brf") ;; *) KINDS+=("plnc") ;; esac
     if [ "$BATCH" -eq 1 ]; then OUTS+=("$OUTROOT/$n"); else OUTS+=("${2:-./oracle-out/nd100/$n}"); fi
 done
 
@@ -164,8 +168,18 @@ i=0
 for s in "${SRCS[@]}"; do
     n="${NAMES[$i]}"; o="${OUTS[$i]}"
     mkdir -p "$o" || die "cannot create $o"
+    if [ "${KINDS[$i]}" = "brf" ]; then
+        # taken before the old results are removed: the file may lie in the output directory
+        cp "$s" "$RUN/$n.BRF" || die "cannot copy $s"
+    fi
     rm -f "$o/$n.LIST" "$o/$n.BRF" "$o/$n.CODE" "$o/$n.PROG" "$o/compile.log" "$o/load.log" \
           "$o/run.log" "$o/diagnostics.txt" "$o/output.txt" "$o/summary.txt" "$o/status"
+    if [ "${KINDS[$i]}" = "brf" ]; then
+        # an object file is binary: no parity bit, nothing changed
+        "$NDTOOL" --put "$RUN/$n.BRF" "$ND100_USER/$n:BRF" "$IMG" < /dev/null > "$RUN/put-$n.log" 2>&1 \
+            || die "cannot copy $n:BRF into the image copy (see $RUN/put-$n.log)"
+        i=$((i+1)); continue
+    fi
     tr -d '\r' < "$s" | sed 's/$/\r/' | tr -d '\200-\377' > "$o/$n.PLNC"
     cp "$o/$n.PLNC" "$RUN/$n.PLNC"
     "$NDTOOL" -p --put "$RUN/$n.PLNC" "$ND100_USER/$n:PLNC" "$IMG" < /dev/null > "$RUN/put-$n.log" 2>&1 \
@@ -325,7 +339,11 @@ for n in "${NAMES[@]}"; do
     # -- compile. The file types are written out: source :PLNC, listing :LIST, object :BRF by
     #    default. Names in double quotes are created if they do not exist.
     c0=$(logsize); ok=1; wrc=0
-    send "$ND100_PLANC";                              wait_prompt "*" 60 "PLANC" || ok=0
+    if [ "${KINDS[$i]}" = "brf" ]; then
+        ok=2                                          # the object was given: nothing to compile
+    else
+        send "$ND100_PLANC";                          wait_prompt "*" 60 "PLANC" || ok=0
+    fi
     if [ $ok -eq 1 ]; then
         send "COMPILE $n:PLNC,\"$n:LIST\",\"$n\"";    wait_prompt "*" "$ORACLE_TIMEOUT" "LINES COMPILED"; wrc=$?
         [ $wrc -eq 0 ] || ok=0
@@ -343,6 +361,7 @@ for n in "${NAMES[@]}"; do
     # are not an oracle for the ND-100.
     banner="$(tr -d '\r' < "$o/compile.log" | grep -a -m1 'PLANC COMPILER' | sed 's/^[- ]*//')"
     echo "${banner:-no compiler banner seen}" > "$o/compiler.txt"
+    [ $ok -eq 2 ] && banner="ND-100 PLANC COMPILER (not run: the object was given as a BRF file)"
     case "$banner" in
         *"ND-100 PLANC COMPILER"*) ;;
         *)  S_COMPILE[$i]="compile: failed (the compiler that answered is not PLANC for the ND-100: ${banner:-no banner seen} - see compiler.txt)"
@@ -366,7 +385,10 @@ for n in "${NAMES[@]}"; do
         S_TIME[$i]=$(( SECONDS - tp )); i=$((i+1)); continue
     fi
     DIAG="$(grep -a -oE '[0-9]+ DIAGNOSTICS' "$o/diagnostics.txt" | head -1 | grep -oE '^[0-9]+')"
-    if [ -z "$DIAG" ]; then
+    if [ $ok -eq 2 ]; then
+        rm -f "$o/compile.log" "$o/diagnostics.txt"
+        S_COMPILE[$i]="compile: ok"                   # so that the load stage runs
+    elif [ -z "$DIAG" ]; then
         S_COMPILE[$i]="compile: failed (no summary line from PLANC-100)"
     elif [ "$DIAG" != "0" ]; then
         S_COMPILE[$i]="compile: $DIAG diagnostics"
@@ -451,7 +473,11 @@ for n in "${NAMES[@]}"; do
     done
     st=0
     {
-        echo "${S_COMPILE[$i]}"
+        if [ "${KINDS[$i]}" = "brf" ]; then
+            echo "object: given as a BRF file, PLANC-100 was not run"
+        else
+            echo "${S_COMPILE[$i]}"
+        fi
         if [ "${S_COMPILE[$i]}" = "compile: ok" ] && [ ! -s "$o/$n.BRF" ]; then
             echo "compile: failed (no BRF on the pack)"; st=1
         fi

@@ -28,6 +28,8 @@ void planc_leave(void) { planc_mon_leave(); }
  *      else B.10B gets the new value and W1 the old one: the address of the storage
  * The storage is the room between the frame and the next frame; nothing is cleared and
  * the size is not rounded. No room: the error exit, W1 = the SP that was asked for.
+ * Read from the domain of probe BE18, program segment 0918 (HM 5). The compare is WITH
+ * sign, as the real routine's is - hence planc_s4 on both sides.
  */
 void planc_demand(uint32_t b)
 {
@@ -49,7 +51,12 @@ void planc_demand(uint32_t b)
  *                      "size AND 17B"
  *      base + 110B     the first block
  * A block: the address of the heap (while in use) or the next free block of its list;
- * the size in bytes as it was asked for; then the storage itself. */
+ * the size in bytes as it was asked for; then the storage itself.
+ * Read from the domain of probe BE19, program segment 07B2 and 08C0 (HM 5). HEAP_FIRST
+ * is the 110B of the list above: 72 bytes of header before the first block. A program
+ * can see this layout (the first record of a heap of 50 INTEGERs lies at byte 80 of
+ * the array - tutorial program ch12/T1207, docs/tutorial/new-findings.md A 8: 72 for
+ * the header and 8 for the two words of the block), so the numbers must stay. */
 #define HEAP_FIRST 0x48u
 
 /*
@@ -60,6 +67,17 @@ void planc_demand(uint32_t b)
  *      else the storage is taken at the next unused address
  *      the storage is cleared, a word at a time; W1 = its address
  * No room, or a heap that is not in order: the error exit with W1 = 0.
+ * A block that was given back is used again only for a request of exactly the same
+ * size; after DISPOSE the next NEW of that size gets the same address (probe BE19
+ * printed 1 for `q = cur`).
+ * NOT SETTLED - the "no room" way out. The reading above (RETK, so K set) is from the
+ * disassembly. A run of the real program showed the eighth NEW in a full heap giving
+ * NIL and an ON ROUTINEERROR handler in force NOT running (tutorial program
+ * ch12/T1207, docs/tutorial/new-findings.md A 8; the manual promises ROUTINEERROR,
+ * RM 6.8). Either the routine does not set K there, or the compiler's code does not
+ * test it after CALL #NEW. Which one needs the listing of that program and a trace;
+ * until then this routine sets K as read, and the host may run a handler the ND-500
+ * does not. No BUGS.md entry yet.
  */
 void planc_new(uint32_t pb)
 {
@@ -132,6 +150,11 @@ void planc_dispose(uint32_t pb)
  *      the list is walked to its end; the record is stored into the last link
  *      A RECORD THAT IS ALREADY IN THE LIST ENDS THE PROGRAM: monitor call 0.
  * The link of the record itself is not cleared. W2 is left as record + offset.
+ * Read from the domain of probe BE19, program segment 090E (HM 5; docs/measurements/
+ * backend-2026-10-11.md 1.13). DIFFERS FROM THE MANUAL, which promises no error
+ * indication only for NIL and the empty list (HM 5, point 12 of the list): there is no
+ * error exit at all, the program just ends. Do not turn the planc_leave below into
+ * `planc_k = 1`.
  */
 void planc_appd(uint32_t b)
 {
@@ -158,6 +181,16 @@ void planc_appd(uint32_t b)
  * A NIL record is not looked for as such: it is "found" at the end of the list, and the
  * routine then reads and clears the word at address 0 + offset. On the host that is a
  * word of the 256 unused bytes at the start of the address space (HM 4).
+ *
+ * WHAT WAS BELIEVED BEFORE: that REMOVE of a record that is not in the list "leaves
+ * through the error exit". It does not - the routine never sets K. Its code (program
+ * segment 0938 of the domain of BE19) is in docs/measurements/backend-2026-10-11.md
+ * 1.13, corrected 2026-10-12, and two probes show it: BE41 (the REMOVE stands under an
+ * ON ROUTINEERROR handler; the handler does not run and nothing after it is printed)
+ * and BE42 (the same for an EMPTY list). The empty list DIFFERS FROM THE MANUAL, which
+ * says REMOVE gives no error indication then (RM 6073). Both probes are in the gate.
+ * LIMIT: with a NIL record the word at address 0 + offset reads 0 under nd500x, so the
+ * list is left as it was. What a real machine has there is not measured.
  */
 void planc_remv(uint32_t b)
 {
@@ -183,6 +216,10 @@ void planc_remv(uint32_t b)
  * NOT THE SAME ON THE HOST: there is no ND-500 code address to print. The text is
  * written as the real routine writes it; in place of the address stands "(HOST)".
  * BUGS.md H2.
+ * Also not the same: the real routine sends two bytes before the text that were not
+ * worked out (HM 5, #FATA, program segment 0070 of the domain of GEN19); they are not
+ * sent here. No probe of the gate reaches this routine, so the gate cannot tell. A real
+ * run printed `ASSERT VIOLATION AT 01000000103` (tutorial program ch11/T1106).
  */
 void planc_fata(uint32_t pb)
 {

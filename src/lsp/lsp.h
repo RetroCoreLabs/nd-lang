@@ -9,6 +9,14 @@
  *
  * Which parts of the Language Server Protocol are in, the field names used and where
  * they were checked: docs/tools/lsp-notes.md.
+ *
+ * What a user of this header must know:
+ *   - the server analyses with the front end's defaults (target ND-500) and with no
+ *     limit on chained ILLEGAL CHARACTER errors, on purpose: an editor shows every
+ *     malformed token, the compiler driver gives up after four as the real compiler
+ *     does (decided 2026-10-12; src/lint/lint.c, lint_analyse);
+ *   - not in: find all references, rename, completion, incremental changes. Why:
+ *     the top of server.c.
  */
 #ifndef PLANC_LSP_H
 #define PLANC_LSP_H
@@ -26,7 +34,12 @@ typedef int (*lsp_read_fn)(void *user);
                                    input is left just after the header (or after the
                                    body that was thrown away) and reading can go on.    */
 
-/* The longest body that is taken. A longer one is read and thrown away. */
+/* The longest body that is taken. A longer one is read and thrown away, and answered
+ * with a parse error (lsp_bad_frame). 64 MB is a number chosen here so that a wrong
+ * Content-Length cannot make the server ask for all the memory there is; it comes
+ * from no document and the protocol names no limit that was looked up. Whole-document
+ * sync sends the full text on every change, so this is also the largest source the
+ * server can hold (the largest corpus source, CHATSV.PLNC, is 363 KB). */
 #define LSP_MAX_BODY (64UL * 1024UL * 1024UL)
 
 /* Reads one frame of the base protocol: header lines ended by CR LF, an empty line,

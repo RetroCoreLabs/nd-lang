@@ -32,6 +32,27 @@
  *
  * NO HOST TYPE TOUCHES PLANC DATA: every read and write goes through planc_ld1/2/4 and
  * planc_st1/2/4 (planc_rt.h), which work on single bytes, most significant first.
+ *
+ * RULES A LATER CHANGE MUST KEEP
+ *   - A monitor call is NOT a pass-through. Handing the operands of MONITOR_CALL
+ *     straight to ndmonlib would be a second, made-up #MON_P (review section 5). The
+ *     routine below is ND's, step by step; where it looks wrong (a table read without
+ *     a range test, a frame word read before it is written) it is kept and marked.
+ *   - ndmonlib is the ONE implementation of the monitor for every target (decided
+ *     2026-10-12, PLAN.md "Monitor calls"). The host runtime has no code of its own for
+ *     any call. Nothing in external/ndmonlib is changed from here: what it needs is
+ *     written into docs/host/ndmonlib-review.md section 8.
+ *   - A call that cannot be carried out properly STOPS THE PROGRAM with the number and
+ *     the name of the call (refuse()). It never comes back with a made-up value. Three
+ *     kinds: a stub in ndmonlib (172 of 234), a call that needs what a native program
+ *     does not have (cannot_supply), and seven calls where #MON_P and ndmonlib's
+ *     handler do not fit (not_settled; BUGS.md H1).
+ *
+ * WHAT IS PROVED AND WHAT IS NOT (review section 10)
+ *   Seen running in the trace of BE29: shapes 0 and 27, ways 0, 1 and 2 (calls 0, 2B,
+ *   11B, 32B). Every other shape and way below is from the disassembly alone. Nothing
+ *   was run on real SINTRAN; the handlers behind BE29's .out are these same ndmonlib
+ *   handlers under nd500x, so that file proves #MON_P and not the monitor.
  */
 #include "planc_mon_ndmon.h"
 #include "planc_rt.h"
@@ -182,7 +203,8 @@ static void cb_write_phys_byte(void *machine, uint32_t phys, uint8_t val)
  * ADAPTER: mon_set_k_flag_cb sets or clears bit K of ST1 with the value it is given;
  * mon_set_error_code_cb, mon_set_i1_cb and mon_get_i1_cb all work on I[0], which is W1.
  * So K is what the handler last said through set_k_flag (not ctx.error_flag: handler
- * 257B clears error_flag and then sets K), and W1 is what it last stored through
+ * 257B clears error_flag and then sets K - review section 7, D10; the binding follows
+ * the adapter there and does not "repair" it), and W1 is what it last stored through
  * set_error_code or set_i1. After the call the adapter adds one rule, done in
  * monitor() below.
  */
@@ -225,6 +247,13 @@ static uint32_t cb_get_i1(void *cpu)
  * of the program. NEEDED IN NDMONLIB (review, section 8): a clock callback in basic time
  * units, so that nobody has to dress time up as an instruction count.
  * uint64_t: the largest count is 2**32 - 1 units times 40000, below 2**48.
+ * MUST STAY IN STEP with ndmonlib's mon_11B_GetBasicTime.c: the 40000 here is only
+ * right as long as that handler divides by 40000. It is item N1 of the review; when
+ * ndmonlib gets its clock callback this function goes away.
+ * What the code this replaced did wrong: it gave whole seconds times 50, so the time
+ * moved in steps of 50 units (review 5.3). Under nd500x the same call always gives 0
+ * (its adapter does not set this callback), so BE29's .out says nothing about the
+ * value; the unit test only holds it below an hour.
  */
 static uint64_t cb_instruction_count(void *cpu)
 {
@@ -246,6 +275,13 @@ static uint64_t cb_instruction_count(void *cpu)
  * line end is the line feed, so a line feed read from standard input is handed on as
  * a carriage return - the mirror of what output does. This is a rule of the host, not
  * a measured fact, and no probe reads input yet.
+ * Also to know: ndmonlib takes the byte 33B (escape) from the console as the break key
+ * and ends the program unless monitor call 71B switched that off (review section 3,
+ * last row). And every logical device from 0 to 77B is this one console in ndmonlib
+ * (review D5) - the manual gives other numbers to other devices; not checked against
+ * its appendix B.
+ * Input was tried with the test hook only, never with a real terminal, a pipe or a
+ * real PLANC program (review section 10; docs/host/design.md 5a).
  */
 static int ahead = -1;                  /* a byte already read from standard input      */
 
@@ -310,6 +346,22 @@ static ConsoleIO console = { con_read, con_write, con_available, NULL, NULL, NUL
  * docs/host/ndmonlib-review.md section 2 has every start-up and clean-up function of
  * ndmonlib, what each sets up and why this order. docs/host/design.md section "Monitor
  * calls" has the environment variables.
+ *
+ * THE ORDER OF THE STEPS IS THE POINT - it mirrors what nd500x does, checked line by
+ * line (review 2.2, 2.3), and each step says below why it stands where it does. Three
+ * things that go wrong without a message if the order is changed:
+ *   - configuration after mon_init: the scratch file is opened (or not) with the old
+ *     setting;
+ *   - mon_init a second time while files are open: the table of open files is zeroed
+ *     without closing them (review D15) - hence the `state == 1` test;
+ *   - at the stop, close-all before the scratch files: they are closed but never
+ *     deleted (review D12).
+ * NOT USED ON PURPOSE: mon_install_stdio_console. It puts the host terminal into raw
+ * mode and writes around planc_outbt (review 2.3, step 6).
+ * WHERE THIS IS NOT SINTRAN (design.md 5a): the scratch file 100B is OFF unless
+ * PLANC_SCRATCH_FILE is 1 (on SINTRAN every terminal has it; ndmonlib would make a
+ * directory SCRATCH in the root for every program that runs); time 0 is the start of
+ * the program, not of the system; user, root and command line are settings.
  */
 void planc_mon_start(void)
 {
@@ -368,6 +420,9 @@ void planc_mon_start(void)
     }
 }
 
+/* Runs from atexit: at the end of the main program, at monitor call 0 and at planc_stop.
+ * It does NOT run after abort() or a signal - files stay as the C library leaves them
+ * and scratch files stay on the disk (review 2.3; design.md 5a). */
 void planc_mon_stop(void)
 {
     if (state != 1)
@@ -391,7 +446,11 @@ void planc_mon_stop(void)
  */
 
 /* Calls ndmonlib can run but a native program cannot give what they need (review,
- * section 4). */
+ * section 4, the rows marked "REFUSED: cannot be given"). The `case` values are the
+ * call numbers in DECIMAL; the octal number, as the manuals write it, is in the
+ * comment beside each (24 is 30B). This list and the review's table MUST STAY IN STEP: a call that
+ * gets a handler in ndmonlib needing segments, an RT description or a command processor
+ * has to be added here, or the program gets a made-up answer. */
 static const char *cannot_supply(uint32_t number)
 {
     switch (number) {
@@ -414,7 +473,16 @@ static const char *cannot_supply(uint32_t number)
 
 /* Calls where the handler of ndmonlib reads its parameters another way than #MON_P
  * hands them over, so that the result would be wrong (review, section 6). Which side is
- * right can only be settled on real SINTRAN; until then the call is refused. */
+ * right can only be settled on real SINTRAN; until then the call is refused.
+ * OPEN DEFECT: BUGS.md H1. Seven calls: 22B, 24B, 122B, 162B, 214B, 313B, 327B (for
+ * 327B the misfit is function 3 only, but the call is refused whatever the function).
+ * The manual pages of these calls were not read. Do NOT take a call off this list
+ * because a program needs it: a result that is known to be wrong is not handed to a
+ * program. A call comes off when real SINTRAN (the nd100x + ND-5000 lane) has shown
+ * which side is right and the wrong side is corrected - ndmonlib's handler through its
+ * owner (review N7), or the reading of #MON_P here.
+ * No unit test makes one of these seven calls (tests/host/test_mon_binding.c tests the
+ * stub, cannot_supply and the table limit). */
 static const char *not_settled(uint32_t number)
 {
     switch (number) {
@@ -441,7 +509,12 @@ static const char *not_settled(uint32_t number)
     }
 }
 
-/* Stops the program unless ndmonlib can really carry out call `number`. */
+/* Stops the program unless ndmonlib can really carry out call `number`.
+ * The registry is asked BEFORE the call is made because the dispatcher has no result
+ * of its own for "only a stub": it sets K and break_requested and comes back (review
+ * section 1, and N9). Asking first also means the program is stopped before #MON_P has
+ * changed anything in its frame. The 234 / 45 / 17 / 172 split the tests hold the
+ * registry to is in tests/host/test_mon_binding.c test_registry. */
 static void must_be_runnable(uint32_t number)
 {
     const MonRegistryEntry *entry;
@@ -523,6 +596,9 @@ static void monitor(uint32_t number, uint32_t count, const uint32_t *addr)
         refuse(why);
     }
     if (ctx.halt_requested) {
+        /* The handler of 0B has closed every file ("Background programs close all
+         * files", MC) but does not delete scratch files; planc_mon_stop, from atexit,
+         * deletes them first (review D12, 5.3). Exit status 0 whatever K or W1 hold. */
         if (number == 0u) {             /* ExitFromProgram: "Terminates the program" (MC) */
             planc_terminal_flush();
             exit(0);                    /* planc_mon_stop runs from atexit              */
@@ -567,9 +643,17 @@ void planc_mon_leave(void)
 #define MONP_DEMAND 0x10Cu              /* MP 04BD                                      */
 #define MONP_INNER_DEMAND 0x54u         /* MP 0963                                      */
 #define MONP_HIGHEST 332u               /* MP 096C: W1 COMP 14CH                        */
+/* 332 is 514B, the highest call number the two tables have a byte for (333 bytes each).
+ * The INNER routine tests the number against it and gives error 76B above it; the
+ * OUTER one reads its table first, without a test (see planc_mon_call). */
 
 /* Which of the 28 shapes each call has: data segment 57CH of the domain of BE29, one
- * byte for each number 0 .. 332 (MP 04D0: BY3 := table(R4)). */
+ * byte for each number 0 .. 332 (MP 04D0: BY3 := table(R4)).
+ * THESE BYTES ARE ND'S, dumped from MON-CALL-LIB-A00 as the real linker loaded it
+ * (review 5.1). They are data that was measured, not a table to keep up to date: do not
+ * "correct" an entry because ndmonlib's handler reads its parameters another way - that
+ * misfit is what not_settled and BUGS.md H1 are for. The comment at the end of each row
+ * is the octal number of the row's first call (12 calls to a row). */
 static const uint8_t monp_shape[MONP_HIGHEST + 1u] = {
     0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x00, 0x1B,    /*   0B */
     0x1B, 0x1B, 0x1B, 0x1B, 0x1B, 0x0A, 0x09, 0x0A, 0x09, 0x1B, 0x1B, 0x1B,    /*  14B */
@@ -783,6 +867,12 @@ static uint32_t monp_inner(const monp *m, uint32_t number, uint32_t number_addr,
         monitor(number, out, a);
         break;
     case 7:                                         /* MP 0A2B: W MOVE 76B,B.44H        */
+        /* 62 is 76B: the error code #MON_P gives ITSELF for a call its table marks as
+         * not to be made (5B, 6B, 200B XMSG, ... - the rows "#MON_P gives error 76B
+         * itself" of review section 4). ndmonlib is never asked, so must_be_runnable is
+         * skipped for these in planc_mon_call: the program gets K and 76B as on the
+         * ND-500, not a stop. What 76B is called in the manual's list of errors was not
+         * looked up. */
         return 62u;                                 /* no monitor call is made          */
     case 8:                                         /* MP 0A34 */
         out = 0u;
@@ -899,7 +989,10 @@ void planc_mon_call(uint32_t pb)
     if (number > MONP_HIGHEST)
         /* The real routine reads its table without testing the number first: a byte of
          * whatever lies behind the table chooses where it jumps. That depends on how
-         * the program was linked and was not worked out. */
+         * the program was linked and was not worked out.
+         * So here the host is NOT the ND-500, and says so: the program is stopped, where
+         * the real one goes on in some way nobody has worked out (review 5.2, "two
+         * things that look like faults"). */
         refuse("the number is above 514B, the highest #MON_P has in its table");
     if ((monp_way[number] >> 4) != 7u)
         must_be_runnable(number);                   /* before anything is changed       */
@@ -968,7 +1061,11 @@ void planc_mon_call(uint32_t pb)
 
     /* MP 08A7: W TEST B.0CH; none: RET, which clears K (ND5 8154), with W1 = 0 from MP
      * 0BC0. An error code: W1 := B.0CH; RETK. A monitor call that set K with W1 = 0
-     * comes back as if nothing had gone wrong - that is the real routine. */
+     * comes back as if nothing had gone wrong - that is the real routine.
+     * So after a call that went well W1 is 0, whatever it held before - not "as it
+     * was", which is what the runtime's own code for call 2B left before this file
+     * replaced it (trace of BE29: W1 := B.14B before RET; review 5.3). Compiled code
+     * then has IF K RET (emit_c.c after_call). */
     planc_w1 = code;
     planc_k = code != 0u;
     cur_known = 0;

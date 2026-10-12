@@ -227,36 +227,34 @@ typedef struct {
  *   INTEGER RANGE (lo:hi)                     the smallest of 1, 2, 4 that holds the range
  * A range that starts at 0 or above is read with a plain narrow load and used as it is, one
  * with a negative bound is widened by sign (CP 4.4, probe GEN31). */
-static int scalar_of(const fe_type *t, scalar *s)
+static int scalar_of(const lowerer *lw, const fe_type *t, scalar *s)
 {
+    /* the sizes of the machine compiled for: the row of the table in layout.inc. A size
+     * of 0 there means "not measured on this machine": no code is made for the type. */
+    const target_layout *L = fe_layout(lw->res->opt.data_layout);
+    layout_kind k;
+
     memset(s, 0, sizeof *s);
     if (!t)
         return 0;
     switch (t->kind) {
     case TY_INTEGER:
-        if (t->has_range) {
-            if (!t->range_known)
-                return 0;
-            if ((t->lo >= 0 && t->hi <= 255) || (t->lo >= -128 && t->hi <= 127))
-                s->size = 1;
-            else if ((t->lo >= 0 && t->hi <= 65535) || (t->lo >= -32768 && t->hi <= 32767))
-                s->size = 2;
-            else
-                s->size = 4;
-            s->nonneg = t->lo >= 0 && s->size < 4;
-        } else
-            s->size = t->bits == 8 ? 1 : t->bits == 16 ? 2 : 4;
-        return 1;
+        if (!fe_layout_kind(t, &k))
+            return 0;
+        s->size = L->simple[k];
+        if (t->has_range)
+            s->nonneg = t->lo >= 0 && k != LK_RANGE32;
+        return s->size != 0;
     case TY_BYTE:
-        s->size = 1;
+        s->size = L->simple[LK_BYTE];
         s->nonneg = 1;
         return 1;
     case TY_BOOLEAN:
-        s->size = 4;
+        s->size = L->simple[LK_BOOLEAN];
         s->is_bool = 1;
         return 1;
     case TY_ENUM:
-        s->size = 4;
+        s->size = L->simple[LK_ENUM];
         s->is_enum = 1;
         return 1;
     case TY_POINTER:
@@ -264,7 +262,7 @@ static int scalar_of(const fe_type *t, scalar *s)
          * (CP 1.1, 1.2). A pointer to an array is a 12-byte descriptor: not here. */
         if (!t->base || t->base->kind == TY_ARRAY)
             return 0;
-        s->size = 4;
+        s->size = L->simple[LK_POINTER];
         return 1;
     default:
         return 0;
@@ -300,17 +298,17 @@ static int set_shape(const fe_type *t, uint32_t *bytes, uint32_t *members, int *
 /* Size and alignment of ONE element of a type as it lies in a frame: a scalar, or for an
  * array type its element; a record is its components (laid out by the front end) and is
  * not aligned (CP 1.2). Returns 0 for a type that is not compiled yet. */
-static int storage_of(const fe_type *t, uint32_t *size, uint32_t *align)
+static int storage_of(const lowerer *lw, const fe_type *t, uint32_t *size, uint32_t *align)
 {
     scalar s;
     if (!t)
         return 0;
-    if (scalar_of(t, &s)) {
+    if (scalar_of(lw, t, &s)) {
         *size = *align = s.size;
         return 1;
     }
     if (t->kind == TY_ARRAY)
-        return storage_of(t->base, size, align);
+        return storage_of(lw, t->base, size, align);
     if (t->kind == TY_POINTER && t->base && t->base->kind == TY_ARRAY) {
         /* a pointer to an array is the array's descriptor: three words (CP 1.1, 7.4) */
         *size = 12;
@@ -497,7 +495,7 @@ static rinfo *rinfo_of(lowerer *lw, const fe_sym *y)
 /* Lays out parameters and value slot from `at` on (CP 2.3). Measured in probe BE03: the
  * value slot has the size of the in-value type, or of the out-value type if there is no
  * in-value; INTEGER2 and INTEGER1 values travel in the low part of the same register. */
-static void lay_out_signature(const fe_type *rt, uint32_t at, signature *sig)
+static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at, signature *sig)
 {
     int i;
     scalar s;
@@ -519,7 +517,7 @@ static void lay_out_signature(const fe_type *rt, uint32_t at, signature *sig)
          * arrays, records and an in-value are not, and are refused. */
         sig->standard = 1;
         for (i = 0; i < rt->nparams; i++) {
-            if (!scalar_of(rt->params[i], &s)) {
+            if (!scalar_of(lw, rt->params[i], &s)) {
                 sig->ok = 0;
                 continue;
             }
@@ -531,7 +529,7 @@ static void lay_out_signature(const fe_type *rt, uint32_t at, signature *sig)
         if (rt->in && rt->in->kind != TY_VOID)
             sig->ok = 0;
         if (rt->out && rt->out->kind != TY_VOID) {
-            if (scalar_of(rt->out, &s))
+            if (scalar_of(lw, rt->out, &s))
                 sig->out_size = s.size;
             else
                 sig->ok = 0;
@@ -553,13 +551,13 @@ static void lay_out_signature(const fe_type *rt, uint32_t at, signature *sig)
         if (pt && pt->kind == TY_POINTER && pt->base && pt->base->kind == TY_ARRAY)
             pt = pt->base;              /* an array pointer is passed as the descriptor it
                                            is (probe BE20: BY BMOVE ap,R.24B:S,14B) */
-        if (pt && pt->kind == TY_ARRAY && array_dims(pt) == 1 && scalar_of(pt->base, &s)) {
+        if (pt && pt->kind == TY_ARRAY && array_dims(pt) == 1 && scalar_of(lw, pt->base, &s)) {
             at = align_up(at, 4);       /* a descriptor: three words (CP 1.5, 3.4) */
             sig->offset[i] = at;
             sig->size[i] = 12;
             sig->is_desc[i] = 1;
             at += 12;
-        } else if (scalar_of(pt, &s)) {
+        } else if (scalar_of(lw, pt, &s)) {
             at = align_up(at, s.size);
             sig->offset[i] = at;
             sig->size[i] = s.size;
@@ -580,7 +578,7 @@ static void lay_out_signature(const fe_type *rt, uint32_t at, signature *sig)
      * first local lies at B.34B; in "ROUTINE VOID,rec (INTEGER)" the first local lies at
      * B.34B too) */
     if (rt->in && rt->in->kind != TY_VOID) {
-        if (scalar_of(rt->in, &s))
+        if (scalar_of(lw, rt->in, &s))
             sig->in_size = s.size;
         else if (rt->in->kind == TY_RECORD && rt->in->rec_size) {
             sig->in_size = 4;
@@ -589,7 +587,7 @@ static void lay_out_signature(const fe_type *rt, uint32_t at, signature *sig)
             sig->ok = 0;
     }
     if (rt->out && rt->out->kind != TY_VOID) {
-        if (scalar_of(rt->out, &s))
+        if (scalar_of(lw, rt->out, &s))
             sig->out_size = s.size;
         else if (rt->out->kind == TY_RECORD && rt->out->rec_size) {
             sig->out_size = 4;
@@ -913,7 +911,7 @@ static ir_expr *name_place(lowerer *lw, const fe_node *n)
     fsym *f;
     ir_expr *e;
 
-    if (!y || y->kind != SY_VAR || !scalar_of(y->type, &s))
+    if (!y || y->kind != SY_VAR || !scalar_of(lw, y->type, &s))
         return NULL;
     f = find_fsym(lw, y);
     if (f && f->kind == F_REF) {
@@ -936,11 +934,11 @@ static ir_expr *name_place(lowerer *lw, const fe_node *n)
 }
 
 /* Is this the type of a pointer to an array of one dimension with scalar elements? */
-static int is_array_pointer(const fe_type *t)
+static int is_array_pointer(const lowerer *lw, const fe_type *t)
 {
     scalar s;
     return t && t->kind == TY_POINTER && t->base && t->base->kind == TY_ARRAY &&
-           array_dims(t->base) == 1 && scalar_of(t->base->base, &s);
+           array_dims(t->base) == 1 && scalar_of(lw, t->base->base, &s);
 }
 
 /* The descriptor that an array pointer data-element IS (CP 7.4): `n` is its name. In the
@@ -951,7 +949,7 @@ static ir_expr *desc_place(lowerer *lw, const fe_node *n)
     const fe_sym *y = n && n->kind == N_NAME ? n->sym : NULL;
     fsym *f;
     ir_expr *e;
-    if (!y || y->kind != SY_VAR || !is_array_pointer(y->type))
+    if (!y || y->kind != SY_VAR || !is_array_pointer(lw, y->type))
         return NULL;
     f = find_fsym(lw, y);
     e = new_expr(lw, IRX_DESC, 4);
@@ -1011,7 +1009,7 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
     base = ind_desc(lw, arr);
     if (base) {
         if (nidx != 1 || !n->kids[1] || n->kids[1]->kind == N_RANGE ||
-            !scalar_of(arr->type->base, &s)) {
+            !scalar_of(lw, arr->type->base, &s)) {
             refuse(lw, n, "this kind of array or this number of indexes");
             return NULL;
         }
@@ -1030,7 +1028,7 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
         return NULL;
     }
     et = array_element(y->type);
-    if (!scalar_of(et, &s) || array_dims(y->type) != nidx || nidx > MAX_DIMS) {
+    if (!scalar_of(lw, et, &s) || array_dims(y->type) != nidx || nidx > MAX_DIMS) {
         refuse(lw, n, "this kind of array or this number of indexes");
         return NULL;
     }
@@ -1258,7 +1256,7 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
 
     if (n->nkids != 2 || !n->kids[1] || n->kids[1]->kind == N_RANGE || !fld || !fld->placed ||
         !fld->type || fld->type->kind != TY_ARRAY || array_dims(fld->type) != 1 ||
-        fld->nbounds != 1 || !scalar_of(fld->type->base, &s) || !fn->nkids) {
+        fld->nbounds != 1 || !scalar_of(lw, fld->type->base, &s) || !fn->nkids) {
         refuse(lw, n, "this kind of array inside a record, or this number of indexes");
         return NULL;
     }
@@ -1370,7 +1368,7 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
     ir_expr *e;
     recloc loc;
 
-    if (!n->nkids || !fld || !fld->placed || fld->count != 1 || !scalar_of(fld->type, &s)) {
+    if (!n->nkids || !fld || !fld->placed || fld->count != 1 || !scalar_of(lw, fld->type, &s)) {
         refuse(lw, n, "this kind of record component");
         return NULL;
     }
@@ -1414,7 +1412,7 @@ static ir_expr *lower_place(lowerer *lw, const fe_node *n)
             /* IND(pointer): the storage whose address the pointer holds (CP 7.2) */
             scalar s;
             ir_expr *p;
-            if (n->nkids != 1 || !scalar_of(n->type, &s)) {
+            if (n->nkids != 1 || !scalar_of(lw, n->type, &s)) {
                 refuse(lw, n, "IND of this kind of pointer");
                 return NULL;
             }
@@ -1436,7 +1434,7 @@ static ir_expr *lower_place(lowerer *lw, const fe_node *n)
         }
         if (lw->cx && lw->cx->info->sig.in_size) {
             scalar s;
-            scalar_of(lw->cx->info->node->sym->type->in, &s);
+            scalar_of(lw, lw->cx->info->node->sym->type->in, &s);
             e = new_local(lw, (uint32_t)lw->cx->info->sig.value_slot, s.size);
             e->nonneg = s.nonneg;
             e->is_bool = s.is_bool;
@@ -1479,7 +1477,7 @@ static ir_expr *array_argument(lowerer *lw, const fe_node *n)
         return e;
     y = n && n->kind == N_NAME ? n->sym : NULL;
     if (!y || y->kind != SY_VAR || !y->type || y->type->kind != TY_ARRAY ||
-        array_dims(y->type) != 1 || !scalar_of(y->type->base, &s)) {
+        array_dims(y->type) != 1 || !scalar_of(lw, y->type->base, &s)) {
         if (n)
             refuse(lw, n, "this kind of array as a parameter");
         return NULL;
@@ -1605,7 +1603,7 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
     e->callee = callee;
     e->handler = lw->on_error;
     e->leave_slot = lw->leave_slot;
-    if (sig->out_size && scalar_of(rt->out, &s)) {
+    if (sig->out_size && scalar_of(lw, rt->out, &s)) {
         e->nonneg = s.nonneg;
         e->is_bool = s.is_bool;
     }
@@ -1700,7 +1698,7 @@ static ir_expr *lower_pointer_call(lowerer *lw, const fe_node *n)
         refuse(lw, n, "this form of a call through a routine pointer");
         return NULL;
     }
-    lay_out_signature(rt, FRAME_HEAD, &sig);
+    lay_out_signature(lw, rt, FRAME_HEAD, &sig);
     if (sig.ok && sig.in_size) {
         /* not measured: CP 13, "routine pointers" with an in-value */
         refuse(lw, n, "a call through a routine pointer with an in-value");
@@ -2144,13 +2142,13 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
         const fe_node *k = n->kids[0];
         uint32_t size = 0, align;
         if (k->kind == N_TYPE && k->type && k->type->kind != TY_ARRAY &&
-            storage_of(k->type, &size, &align))
+            storage_of(lw, k->type, &size, &align))
             return new_const(lw, (int32_t)size);
         if (k->kind == N_NAME && k->sym && k->sym->kind == SY_VAR) {
             fsym *f = find_fsym(lw, k->sym);
             if (!f && k->sym->placed && var_of(lw, k->sym) && !var_of(lw, k->sym)->external)
                 return new_const(lw, (int32_t)k->sym->size);
-            if (f && f->kind == F_SLOT && storage_of(k->sym->type, &size, &align)) {
+            if (f && f->kind == F_SLOT && storage_of(lw, k->sym->type, &size, &align)) {
                 int d;
                 for (d = 0; d < f->dims.ndims; d++)
                     size *= (uint32_t)(f->dims.hi[d] - f->dims.lo[d] + 1);
@@ -2167,7 +2165,7 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
         a = lower_expr(lw, n->kids[0]);
         if (!a)
             return NULL;
-        if (!scalar_of(to, &ts) || ts.is_bool || ts.is_enum || a->is_bool) {
+        if (!scalar_of(lw, to, &ts) || ts.is_bool || ts.is_enum || a->is_bool) {
             refuse(lw, n, "CONVERT or FORCE to or from this type");
             return NULL;
         }
@@ -2319,7 +2317,7 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
         uint32_t size, align;
         if (n->nkids < 1 || n->nkids > 2 || n->kids[0]->kind != N_TYPE || !n->kids[0]->type ||
             (n->nkids == 2 && n->kids[1] && n->kids[1]->kind == N_RANGE) ||
-            n->kids[0]->type->kind == TY_ARRAY || !storage_of(n->kids[0]->type, &size, &align)) {
+            n->kids[0]->type->kind == TY_ARRAY || !storage_of(lw, n->kids[0]->type, &size, &align)) {
             refuse(lw, n, "this form of NEW");
             return NULL;
         }
@@ -2918,7 +2916,7 @@ static void lower_local(lowerer *lw, const fe_node *d)
 
     if (!y || y->kind == SY_LABEL)
         return;                                   /* LABEL : name - nothing to lay out */
-    if (y->kind != SY_VAR || !storage_of(y->type, &size, &align) || y->count == 0 ||
+    if (y->kind != SY_VAR || !storage_of(lw, y->type, &size, &align) || y->count == 0 ||
         !decl_bounds(d, &dims) || dims.ndims != array_dims(y->type)) {
         refuse(lw, d, "this kind of data-element declared inside a routine");
         return;
@@ -2952,7 +2950,7 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
         refuse(lw, st, "a store into this kind of array pointer");
         return;
     }
-    scalar_of(st->kids[1]->sym->type->base->base, &s);
+    scalar_of(lw, st->kids[1]->sym->type->base->base, &s);
     if (src->kind == N_NIL) {
         for (k = 0; k < 3; k++)
             emit_store(lw, new_const(lw, 0), desc_word(lw, dst, k), st);
@@ -2965,7 +2963,7 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
         const fe_type *et = array_element(src->kids[0]->sym->type);
         scalar es;
         ir_expr *arr;
-        if (!scalar_of(et, &es) || es.size != s.size) {
+        if (!scalar_of(lw, et, &es) || es.size != s.size) {
             refuse(lw, st, "ADDR of an array into a pointer to another kind of array");
             return;
         }
@@ -2993,10 +2991,10 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
     if (src->kind == N_CALL && src->sym && src->sym->std && strcmp(src->sym->key, "NEW") == 0 &&
         src->nkids == 2 && src->kids[0]->kind == N_TYPE && src->kids[1] &&
         src->kids[1]->kind == N_RANGE && src->kids[1]->nkids == 2 &&
-        is_array_pointer(src->type)) {
+        is_array_pointer(lw, src->type)) {
         scalar es;
         ir_expr *tmp, *lo, *hi, *count, *nw, *origin;
-        scalar_of(src->type->base->base, &es);
+        scalar_of(lw, src->type->base->base, &es);
         if (es.size != s.size) {
             refuse(lw, st, "NEW of an array into a pointer to another kind of array");
             return;
@@ -3516,7 +3514,7 @@ static void lower_routine(lowerer *lw, rinfo *ri)
     cx.info = ri;
 
     if (!nested) {
-        lay_out_signature(r->sym->type, FRAME_HEAD, &ri->sig);
+        lay_out_signature(lw, r->sym->type, FRAME_HEAD, &ri->sig);
         if (!ri->sig.ok) {
             refuse(lw, r, "a routine with this kind of heading");
             return;
@@ -3565,7 +3563,7 @@ static void lower_routine(lowerer *lw, rinfo *ri)
         out->outer = lw->routine;
         out->sub_slot = frame_alloc(lw, 4, 4);
         out->sub_label = new_label(lw);
-        lay_out_signature(r->sym->type, lw->routine->frame_size, &ri->sig);
+        lay_out_signature(lw, r->sym->type, lw->routine->frame_size, &ri->sig);
         if (!ri->sig.ok || ri->sig.in_size || ri->sig.standard) {
             /* a routine inside a routine with an in-value is not measured (CP 13) */
             refuse(lw, r, "a routine inside a routine with this kind of heading");
@@ -3665,6 +3663,13 @@ static int fill_init(lowerer *lw, const fe_node *init, uint8_t *image, uint32_t 
 
 /* Is the name of this symbol in an EXPORT of the module? Names count by their first ten
  * characters (RM 3801). */
+/* The ALIAS text of a declaration, or NULL (parse.c stores it with the symbol's record).
+ * It only changes the name the loader sees: ir_var.alias, ir_routine.alias. */
+static const char *alias_of(lowerer *lw, const fe_sym *y)
+{
+    return y && y->decl_id ? lw->res->symrecs[y->decl_id - 1].info.alias : NULL;
+}
+
 static int is_exported(lowerer *lw, const fe_sym *y)
 {
     size_t i;
@@ -3715,7 +3720,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
                               "BOUNDS MISSING)");
                 continue;
             }
-            if (!storage_of(d->sym->type, &size, &align) || d->sym->count == 0 ||
+            if (!storage_of(lw, d->sym->type, &size, &align) || d->sym->count == 0 ||
                 !decl_bounds(d, &dims) || dims.ndims != array_dims(d->sym->type)) {
                 refuse(lw, d, "IMPORT of this kind of data-element");
                 continue;
@@ -3725,6 +3730,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
             lw->gdims[u->nvars++] = dims;
             memset(v, 0, sizeof *v);
             v->name = d->sym->name;
+            v->alias = alias_of(lw, d->sym);
             v->external = 1;
             v->count = d->sym->count;
             v->elem_size = size;
@@ -3766,6 +3772,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
             }
         }
         v->exported = is_exported(lw, y);
+        v->alias = alias_of(lw, y);
         v->offset = y->offset;
         v->size = y->size;
         v->count = y->count;
@@ -3774,7 +3781,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
             /* an array without elements (a start value that is the empty string,
              * probe DCL67): no bytes, but its elements still have their size */
             uint32_t es, ea;
-            if (storage_of(y->type, &es, &ea))
+            if (storage_of(lw, y->type, &es, &ea))
                 v->elem_size = es;
         }
         v->is_array = y->type && y->type->kind == TY_ARRAY;
@@ -3817,7 +3824,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
                         val = k->ivalue ? 1 : 0;          /* TRUE is the word 1 (CP 1.1) */
                     else
                         known = const_int(k, &val);
-                    if (!f || !f->placed || f->count != 1 || !scalar_of(f->type, &sc) ||
+                    if (!f || !f->placed || f->count != 1 || !scalar_of(lw, f->type, &sc) ||
                         !known) {
                         refuse(lw, init, "this kind of start value");
                         break;
@@ -3837,7 +3844,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
                  * BYTE, BOOLEAN and enumerations, and arrays of them: a set, a real or a
                  * pointer has another start value image (CP 1.1, 1.2) */
                 scalar sc;
-                if (!scalar_of(array_element(y->type), &sc) ||
+                if (!scalar_of(lw, array_element(y->type), &sc) ||
                     !fill_init(lw, init, image, v->size, v->elem_size))
                     refuse(lw, init, "this kind of start value");
             }
@@ -3880,11 +3887,12 @@ static void collect_routines(lowerer *lw, const fe_node *n, int depth)
         ri->node = n;
         ri->ir = out;
         out->name = n->sym->name;
+        out->alias = alias_of(lw, n->sym);
         out->is_main = n->sym->type && (n->sym->type->mods & MOD_MAIN) != 0;
         out->in_slot = -1;
         out->exported = depth == 0 && is_exported(lw, n->sym);
         if (depth == 0 && n->sym->type) {
-            lay_out_signature(n->sym->type, FRAME_HEAD, &ri->sig);
+            lay_out_signature(lw, n->sym->type, FRAME_HEAD, &ri->sig);
             out->standard = ri->sig.standard;
         }
         depth++;
@@ -3978,9 +3986,10 @@ static ir_unit *lower_module(planc_result *res, const fe_node *module, int *fail
                 ri->node = r;
                 ri->ir = out;
                 out->name = r->sym->name;
+                out->alias = alias_of(lw, r->sym);
                 out->external = 1;
                 out->in_slot = -1;
-                lay_out_signature(r->sym->type, FRAME_HEAD, &ri->sig);
+                lay_out_signature(lw, r->sym->type, FRAME_HEAD, &ri->sig);
                 out->in_size = ri->sig.in_size;
                 out->out_size = ri->sig.out_size;
                 out->standard = ri->sig.standard;

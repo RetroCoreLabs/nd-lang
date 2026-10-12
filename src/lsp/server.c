@@ -20,6 +20,40 @@
  * parity bit, still one character. A source that really holds multi-byte UTF-8 - which
  * is not PLANC - would have its columns counted in bytes after the first such
  * character on a line.)
+ *
+ * WHAT IS NOT IN (docs/tools/lsp-notes.md section 2). A request for any of these gets
+ * MethodNotFound, and the capabilities do not offer them:
+ *     find all references, rename    need the USES of a name, which the front end does
+ *                                    not hand out (docs/tools/needed-from-front-end.md
+ *                                    section 2a, last line)
+ *     completion                     not built
+ *     incremental changes            only whole-document sync (do_did_change)
+ *     semantic tokens by kind        every name is "variable" (token_type)
+ *     cancelling, progress, a
+ *     request from server to editor  none; an answer that comes in is dropped
+ *
+ * RULES that hold for the whole file:
+ *   - An editor sees every message. No limit on chained ILLEGAL CHARACTER errors is
+ *     ever set here (planc_options.max_chained_illegal_characters stays 0), where the
+ *     compiler driver gives up after four as the real PLANC-500 G does. Decided by the
+ *     owner 2026-10-12; evidence in docs/measurements/lexer-2026-10-11.md.
+ *   - The front end is reached through planc.h only, and the diagnostics through
+ *     lint_analyse (src/lint/lint.c), so that the editor shows exactly the lines
+ *     planc-lint prints.
+ *   - Nothing is kept between requests: every hover, definition and outline request
+ *     runs the whole front end on the document again (analyse_document). Simple, and
+ *     never out of date; the cost for the two big chat sources (7 000 and 8 400
+ *     lines) was not measured.
+ *   - The target is always the default, the ND-500. There is no setting for 100, so
+ *     a source written for PLANC-100 gets the ND-500's messages (an imported array
+ *     without bounds is an error here: probe BE34).
+ *
+ * NOT VERIFIED (docs/tools/lsp-notes.md sections 3 and 4): the parts of the protocol
+ * that are not in the machine-readable specification were written from memory of its
+ * text - the frame header, the five numbers of a semantic token, what to answer
+ * before initialize and after shutdown, the exit status, multilineTokenSupport, "$/"
+ * methods. Each such place below says so. The server has been run as a process once
+ * from a script and never inside an editor; it was built with GCC on Linux only.
  */
 #include "lsp.h"
 
@@ -33,7 +67,9 @@
 #define SERVER_NAME    "planc-lsp"
 #define SERVER_VERSION "0.1.0"
 
-/* JSON-RPC and LSP error codes (LSP 3.17, ErrorCodes). */
+/* JSON-RPC and LSP error codes (LSP 3.17, ErrorCodes). The six numbers were looked up
+ * in metaModel.json of the specification on 2026-10-12 (docs/tools/lsp-notes.md
+ * section 3), not written from memory. */
 #define ERR_PARSE            (-32700)
 #define ERR_INVALID_REQUEST  (-32600)
 #define ERR_METHOD_NOT_FOUND (-32601)
@@ -42,7 +78,11 @@
 #define ERR_NOT_INITIALIZED  (-32002)
 
 /* The semantic token types this server sends, in the order of the legend: a token is
- * sent as its index here. All seven names are standard ones (SemanticTokenTypes). */
+ * sent as its index here. All seven names are standard ones (SemanticTokenTypes).
+ * MUST STAY IN STEP: the enum, the order of the names in legend_json, and the table
+ * of the same order in tests/tools/test_lsp.c ("Token types, in the order of the
+ * legend"). An editor colours by the index, so a name moved in one of them colours
+ * everything wrong with no error anywhere. */
 enum { ST_KEYWORD, ST_VARIABLE, ST_NUMBER, ST_STRING, ST_COMMENT, ST_OPERATOR, ST_MACRO };
 static const char legend_json[] =
     "{\"tokenTypes\":[\"keyword\",\"variable\",\"number\",\"string\",\"comment\","
@@ -187,7 +227,12 @@ static int hex_digit(char c)
  *     file:///c%3A/Source/A.PLNC     ->  c:/Source/A.PLNC     (a drive letter: the
  *                                         slash in front of it is not part of the path)
  * %XX is turned back into the byte it stands for. The host name between the second
- * and third slash, if there is one, is dropped. */
+ * and third slash, if there is one, is dropped.
+ * The form of such a URI was written from memory of RFC 8089, not looked up
+ * (docs/tools/lsp-notes.md section 3, the list at the end).
+ * LIMIT: a document whose URI is of another kind (untitled:, a remote scheme) has no
+ * directory, so its $INCLUDE files are looked for in includePaths only, and its name
+ * in a message is the URI itself (set_document). */
 static char *uri_to_path(const char *uri)
 {
     const char *p;
@@ -283,14 +328,32 @@ static void close_document(lsp_server *s, document *d)
 
 /* ---- diagnostics ------------------------------------------------------------------- */
 
-/* A protocol position from a 1-based line and column. */
+/* A protocol position from a 1-based line and column. The column is a count of bytes
+ * and is sent as a count of UTF-16 units: the same number for 7-bit text, which is
+ * all PLANC source is (the note POSITIONS at the top). A line or column of 0 - which
+ * the front end does not give - is sent as 0 and not as a number below it. */
 static void write_position(sbuf *b, uint32_t line, uint32_t column)
 {
     sbuf_addf(b, "{\"line\":%lu,\"character\":%lu}", (unsigned long)(line ? line - 1 : 0),
               (unsigned long)(column ? column - 1 : 0));
 }
 
-/* Analyses the document and sends textDocument/publishDiagnostics for it. */
+/* Analyses the document and sends textDocument/publishDiagnostics for it.
+ *
+ * RULE: the list is what planc-lint would print for the file, finding for finding -
+ * the same function makes it (lint_analyse), with the target 0 (the ND-500) and with
+ * no limit on chained ILLEGAL CHARACTER errors (the decision is at lint_analyse in
+ * src/lint/lint.c). Do not build a second analysis here.
+ *
+ * LIMITS:
+ *   - a finding inside an included file is shown on the $INCLUDE line of THIS
+ *     document (src_line and so on), because the protocol's message is about one
+ *     document; its text then starts with file:line:column of the real place;
+ *   - an included file is read from disk, also when it is open in the editor with
+ *     changes that are not saved, and a change to an included file does not send
+ *     new diagnostics for the documents that include it until they change too;
+ *   - `dir` holds 1023 bytes: a longer directory is cut without a word and the files
+ *     beside the document are then not found. */
 static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
 {
     tool_files    files;
@@ -363,7 +426,19 @@ static void publish_diagnostics(lsp_server *s, const document *d, lsp_out *o)
 
 /* ---- semantic tokens --------------------------------------------------------------- */
 
-/* The semantic token type of a token, or -1 if the token is not coloured. */
+/* The semantic token type of a token, or -1 if the token is not coloured.
+ *
+ * LIMIT: every name is "variable". The lexer cannot tell a routine from a type, a
+ * constant or a parameter, and it must not try: the word operators and the standard
+ * routines (MOD, ABS, IN, AND, SIZE, OUTPUT) are names a program may declare again,
+ * not keywords (probe LEX58, docs/measurements/lexer-2026-10-11.md, "Predeclared
+ * names are not reserved"), so they are PLANC_TOK_IDENT and come out as "variable"
+ * too. Telling the kinds apart needs planc_symbol_at for each name
+ * (docs/tools/needed-from-front-end.md section 3, "not done").
+ * A keyword is what the front end's lexer calls one. COMMON, INLINE, REFERENCE,
+ * SPECIAL, STANDARD and SYSTEM are ordinary names to the real compiler (probes KW01,
+ * KW02, KW21, KW27, KW29, KW30); how the lexer hands those out decides their colour
+ * here, nothing in this file does. */
 static int token_type(const planc_token *k)
 {
     switch (k->kind) {
@@ -383,7 +458,19 @@ static int token_type(const planc_token *k)
 /* Answers textDocument/semanticTokens/full: the `data` array, five numbers a token
  * (LSP 3.17, "Semantic Tokens"): the line relative to the token before, the start
  * character (relative to the token before if on the same line), the length, the index
- * of the type in the legend, and the modifier bits (none are used). */
+ * of the type in the legend, and the modifier bits (none are used).
+ * That coding is in the text of the specification and not in its machine-readable
+ * file, so it was written from memory (docs/tools/lsp-notes.md section 3, the list at
+ * the end). The unit tests undo the coding the same way, so they do not prove it.
+ *
+ * LIMITS, all from running the lexer alone (lexer_only):
+ *   - text that $IF skips is coloured like any other text: the lexer does not know
+ *     which arm is compiled;
+ *   - a macro call is the colour of a name, and the text it stands for is not
+ *     coloured at all (it is not in this document);
+ *   - tokens of included files are left out (k->file != 0): they are not in this
+ *     document either;
+ *   - a token the lexer could not read (an error token) has no colour. */
 static void semantic_tokens(const document *d, const json_value *id, lsp_out *o)
 {
     planc_options      opt;
@@ -428,7 +515,11 @@ static void semantic_tokens(const document *d, const json_value *id, lsp_out *o)
         /* A token may run over a line end (a string does, and a command takes the rest
          * of its line). An editor is only sure to take tokens that lie on one line
          * (the client capability multilineTokenSupport is off unless it says so), so
-         * the token is sent as one piece per line. */
+         * the token is sent as one piece per line.
+         * That rule about the capability is from memory of the specification's text
+         * (docs/tools/lsp-notes.md section 3). The line end is not part of any piece.
+         * A string does run over a line end in PLANC: it is not ended by the end of a
+         * line (probe LEX19, docs/measurements/lexer-2026-10-11.md). */
         for (;;) {
             int  at_end = pos >= end;
             char c = at_end ? 0 : (char)(d->text[pos] & 0x7F);
@@ -512,7 +603,15 @@ static void do_initialize(lsp_server *s, const json_value *id, const json_value 
 
     sbuf_init(&b);
     /* textDocumentSync.change = 1 is TextDocumentSyncKind.Full: every change brings
-     * the whole text. */
+     * the whole text.
+     * MUST STAY IN STEP: what is offered here and what lsp_handle answers. A
+     * capability added here without its branch there makes the editor ask for
+     * something that gets MethodNotFound; do_did_change refuses a change with a range
+     * because of the 1.
+     * LIMIT: includePaths is read once, here. The server has no way to be told new
+     * directories later (workspace/didChangeConfiguration is not handled), and the
+     * client capabilities in `params` are not read at all - so multi-line tokens are
+     * never sent, whatever the editor could take (semantic_tokens). */
     sbuf_adds(&b, "{\"capabilities\":{\"textDocumentSync\":{\"openClose\":true,\"change\":1},"
                   "\"semanticTokensProvider\":{\"legend\":");
     sbuf_adds(&b, legend_json);
@@ -634,7 +733,18 @@ static void analysis_free(analysis *a)
 }
 
 /* 0: out of memory. $INCLUDE files are looked for as for the diagnostics. No limit on
- * chained ILLEGAL CHARACTER errors is set: an editor sees the whole source. */
+ * chained ILLEGAL CHARACTER errors is set: an editor sees the whole source.
+ *
+ * WHY that matters for symbols too: with the compiler's limit of four, the front end
+ * reports nothing for the rest of the source after such a chain (planc.h, at
+ * max_chained_illegal_characters). Whether it still binds names there was not
+ * looked at; with 0 the question does not come up.
+ * MUST STAY IN STEP WITH publish_diagnostics: the same directories in the same order
+ * and the same target (0), or hover would look in other include files than the
+ * diagnostics on the screen came from. The options differ in one way only:
+ * keep_comments is not set here (no lint rule runs).
+ * LIMIT: nothing is kept. Each request pays for the whole front end again, included
+ * files and all. */
 static int analyse_document(lsp_server *s, const document *d, analysis *a)
 {
     planc_options opt;
@@ -780,7 +890,15 @@ static document *position_params(lsp_server *s, const json_value *id, const json
     return d;
 }
 
-/* The symbol the name at a position is bound to; -1 if there is none. */
+/* The symbol the name at a position is bound to; -1 if there is none.
+ *
+ * What the front end answers here, and so what hover and go to definition can and
+ * cannot do (docs/tools/needed-from-front-end.md section 2a, last row):
+ *   - a standard routine (OUTPUT, ADDR) gives -1: nothing to show;
+ *   - a name predeclared with "?" gives the real declaration once that has come;
+ *   - a name in an EXPORT list gives the declaration that follows in the module;
+ *   - a component named alone inside USING gives the component.
+ * The file asked for is always 0, the open document: a position is a place in it. */
 static long symbol_at_position(const document *d, const analysis *a, long line, long character,
                                planc_symbol_info *info)
 {
@@ -797,7 +915,18 @@ static long symbol_at_position(const document *d, const analysis *a, long line, 
 
 /* textDocument/hover: the declaration of the name under the cursor as one line of
  * source text, and where it is if that is not in this document. The answer is a Hover
- * with `contents` a MarkupContent of kind "plaintext", or null. */
+ * with `contents` a MarkupContent of kind "plaintext", or null.
+ *
+ * The first line is type_text of the front end, as it stands. What that is for the
+ * cases where it is not the plain declaration (docs/tools/needed-from-front-end.md
+ * section 2a): a TYPE over several lines (a record) is its first line only; a
+ * parameter has the heading of its routine; an enumeration value has its TYPE
+ * statement. That is why the lines "parameter NAME" and "enumeration value NAME" are
+ * added below - without them the hover would not say which name of the heading was
+ * meant.
+ * LIMIT: the type of a name as data is not handed out by the front end, so the hover
+ * cannot show a size, an offset or the value of a constant. The optional `range` of
+ * a Hover is not sent. */
 static void do_hover(lsp_server *s, const json_value *id, const json_value *params, lsp_out *o)
 {
     long              line = 0, character = 0;
@@ -855,7 +984,21 @@ static void do_hover(lsp_server *s, const json_value *id, const json_value *para
 /* textDocument/definition: where the name under the cursor was declared - a Location
  * (uri, range of the name), or null. A declaration in an included file is answered with
  * the URI of that file. One made by a macro call is answered with the place of the
- * call. */
+ * call.
+ *
+ * WHY the macro case has an EMPTY range (length 0 below): such a declaration has no
+ * place of its own in any source file. The front end gives the file and line of the
+ * call, and offsets that are places in the text the call stands for, not in the file
+ * (planc_symbol_info.from_macro; docs/tools/needed-from-front-end.md section 2a). A
+ * length taken from the name would mark characters that are something else.
+ * A MACRO itself has the place of its $MACRO command as the place of its name (same
+ * table), so go to definition on a macro call selects the command, not the name.
+ * LIMIT: the open document is told from an included file by comparing file NAMES
+ * (y.file_name against d->path). That holds because lint.c and analyse_document give
+ * the front end d->path as the name of the source and tool_include gives the host
+ * path of each included file. The URI of an included file is built from that host
+ * path; it is not checked against a document the editor has open under another
+ * spelling of the same path. */
 static void do_definition(lsp_server *s, const json_value *id, const json_value *params,
                           lsp_out *o)
 {
@@ -893,7 +1036,10 @@ static void do_definition(lsp_server *s, const json_value *id, const json_value 
     analysis_free(&a);
 }
 
-/* The SymbolKind (LSP 3.17) a declaration is shown as. */
+/* The SymbolKind (LSP 3.17) a declaration is shown as. The eight numbers were looked
+ * up in metaModel.json (docs/tools/lsp-notes.md section 3). The protocol has no kind
+ * for a label or a macro; Key and Function are the nearest that were found, a choice
+ * made here and not taken from any document. A PROGRAM is shown as a routine. */
 static int outline_kind(planc_symbol_kind k)
 {
     switch (k) {
@@ -913,14 +1059,32 @@ static int outline_kind(planc_symbol_kind k)
 /* Is this declaration a line of the outline? The declarations of this document that
  * are here: not the parameters, not a "?" predeclaration (the real declaration is
  * listed), not what IMPORT declares (it lies somewhere else), not what an included file
- * or a macro call declares. */
+ * or a macro call declares.
+ *
+ * WHY the outline is built from the front end's symbols and not from the words
+ * MODULE, ROUTINE and PROGRAM in the token list (docs/tools/needed-from-front-end.md
+ * section 1) - do not "simplify" it back to tokens:
+ *   - a routine can be declared through a routine type, with no word ROUTINE on its
+ *     line (RM 8447-8463);
+ *   - "ROUTINE ... : name?" and IMPORT (ROUTINE ...) have the word and are no routine
+ *     of this file (RM 4588-4609);
+ *   - text skipped by $IF is still in the token list;
+ *   - a macro call can stand for a heading or an ENDROUTINE.
+ * A wrong outline is worse than none. */
 static int in_outline(const planc_symbol_info *y)
 {
     return y->file == 0 && !y->from_macro && !y->predeclared && !y->imported &&
            y->kind != PLANC_SYM_PARAMETER;
 }
 
-/* The nearest thing around declaration `i` that is a line of the outline, or -1. */
+/* The nearest thing around declaration `i` that is a line of the outline, or -1.
+ * A component of a record type without a name has the module or routine around it as
+ * its parent (docs/tools/needed-from-front-end.md section 2a), so it stands beside
+ * the data-element it belongs to, not under it.
+ * `guard` (64 steps) only stops a parent chain that goes round in a ring. planc.h
+ * does not promise that there is none and no test makes one; 64 is a number chosen
+ * here, not a limit of PLANC. A declaration nested deeper than that would be put at
+ * the outer level without a message. */
 static long outline_parent(const planc_result *res, size_t i)
 {
     planc_symbol_info y;
@@ -937,7 +1101,17 @@ static long outline_parent(const planc_result *res, size_t i)
     return -1;
 }
 
-/* Writes the DocumentSymbol objects whose parent in the outline is `parent`. */
+/* Writes the DocumentSymbol objects whose parent in the outline is `parent`.
+ *
+ * `depth` stops at 32 levels: below that an entry is written with no children, and
+ * nothing says so. 32 is a number chosen here; why 32 is written in no document (this
+ * function calls itself once per level, and the reader in json.h takes 100 levels).
+ * PLANC has no such limit that was measured. Each level walks every symbol and asks outline_parent for each, so the
+ * work grows with the square of the number of declarations - not measured on the
+ * big chat sources.
+ * A name the front end gives as empty is shown as "?": the protocol does not take
+ * an empty name. (Written from memory of the specification's text, as is the rule
+ * that selectionRange must lie inside range - docs/tools/lsp-notes.md section 3.) */
 static void write_outline(sbuf *b, const document *d, const planc_result *res, long parent,
                           int depth)
 {
@@ -1082,7 +1256,11 @@ void lsp_handle(lsp_server *s, const char *message, size_t len, lsp_out *out)
     params     = json_get(msg, "params");
 
     /* exit ends the server at any time (LSP 3.17, "Exit Notification"): status 0 if
-     * shutdown came before it, 1 if not. */
+     * shutdown came before it, 1 if not.
+     * ORDER MATTERS: this test stands before the "not initialized" and "shut down"
+     * tests below, because exit must work in both of those states.
+     * The two status numbers were written from memory of the specification's text
+     * (docs/tools/lsp-notes.md section 3, the list at the end). */
     if (strcmp(method, "exit") == 0) {
         s->exit        = 1;
         s->exit_status = s->shutdown ? 0 : 1;
@@ -1091,7 +1269,8 @@ void lsp_handle(lsp_server *s, const char *message, size_t len, lsp_out *out)
 
     if (!s->initialized) {
         /* Before initialize: a request gets ServerNotInitialized, a notification is
-         * dropped (LSP 3.17, "Initialize Request"). */
+         * dropped (LSP 3.17, "Initialize Request"). Written from memory of that text;
+         * only the number -32002 was looked up (docs/tools/lsp-notes.md section 3). */
         if (strcmp(method, "initialize") == 0 && is_request)
             do_initialize(s, id, params, out);
         else if (is_request)
@@ -1101,7 +1280,7 @@ void lsp_handle(lsp_server *s, const char *message, size_t len, lsp_out *out)
     }
     if (s->shutdown) {
         /* After shutdown: a request gets InvalidRequest, a notification is dropped
-         * (LSP 3.17, "Shutdown Request"). */
+         * (LSP 3.17, "Shutdown Request"). Written from memory of that text, as above. */
         if (is_request)
             reply_error(out, id, ERR_INVALID_REQUEST,
                         "Invalid Request: the server has been shut down");
@@ -1146,7 +1325,10 @@ void lsp_handle(lsp_server *s, const char *message, size_t len, lsp_out *out)
         if (is_request)
             do_document_symbol(s, id, params, out);
     } else if (is_request) {
-        /* Also for a request that starts with "$/", as the protocol asks. */
+        /* Also for a request that starts with "$/", as the protocol asks (from memory
+         * of the specification's text, not looked up: docs/tools/lsp-notes.md section
+         * 3). This is where find all references, rename and completion end up: they
+         * are not built (the note WHAT IS NOT IN at the top). */
         sbuf_addf(&m, "Method not found: %s", method);
         reply_error(out, id, ERR_METHOD_NOT_FOUND, m.failed ? "Method not found" : m.data);
     }

@@ -220,6 +220,12 @@ typedef struct {
     int keep_comments;   /* 1: PLANC_TOK_COMMENT tokens are put in the token list */
     int lexer_only;      /* 1: stop after the lexer (tokens for colouring, lexer tests) */
     int target_machine;  /* what $TARGET-MACHINE gives: 100, 500 or 68000; 0 means 500 */
+    int data_layout;     /* the machine whose sizes data is laid out with: 500 or 100; 0
+                            means 500. Apart from target_machine on purpose: a tool that
+                            only wants to see what a source written for the ND-100 says
+                            (the linter, the corpus test) sets target_machine alone and
+                            keeps the ND-500 sizes it always had. The compiler driver sets
+                            both for --target 100. The table is in layout.inc. */
     /* Called for $INCLUDE with the file name as written (for example "(TCP-IP)SLIB:IMPT"
      * or "SCREEN"; the default file type is SYMB, RM 10695). Returns a source made with
      * planc_source_from_buffer, which the library then owns, or NULL if there is no such

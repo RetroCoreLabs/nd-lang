@@ -16,3 +16,6 @@ tests/corpus/** -text
 *.NRF   binary
 *.DOM   binary
 *.o     binary
+# The real compiler's listings beside its objects are kept byte for byte as the oracle
+# left them (CR LF)
+tests/bytes/golden/*.LIST -text

@@ -1,0 +1,114 @@
+     1          MODULE be43a
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          EXPORT longdatanam1, longroutine1, aliasedone
+     3          INTEGER : longdatanam1
+                   3    0B: (DDF,0 LONGDATANA=#DCLC)
+                   3    0B: (REP,1 4B)
+                   3    0B: . (LDI,1) DATA 0B  
+     4          ROUTINE VOID,VOID (INTEGER) : longroutine1(p)
+     5            p =: longdatanam1
+     6          ENDROUTINE
+                   6    4B: (PMO,0)
+                   6    0B: (DEF,0 LONGROUTIN=#PCLC)
+                   6    0B: (LDI,1) ENTS 
+                   6    1B: (LDI,1) 
+                   6    2B: (LDI,4) +0B
+                   5    6B: (LDI,2) W MOVE B.24B:S,
+                   5    10B: (LDI,1) 
+                   5    11B: (DRF,0) LONGDATANA
+                   6    15B: (LDI,1) RET
+                   6    16B: (DMO,0)
+                   6    4B: (PMO,0)
+                   6    16B: (FMO,4 #PCLC-14B)
+                   6    2B: (ADI,4) DATA (#DCLC)+30B
+                   6    6B: (DMO,0)
+     7          ROUTINE VOID,VOID : aliasedone ALIAS 'ALIASNAME_OF_17CH'
+     8            longdatanam1 + 1 =: longdatanam1
+     9          ENDROUTINE
+                   9    4B: (PMO,0)
+                   9    16B: (DEF,0 ALIASNAME_OF_17CH=#PCLC)
+                   9    16B: (LDI,1) ENTS 
+                   9    17B: (LDI,1) 
+                   9    20B: (LDI,4) +0B
+                   8    24B: (LDI,2) W INCR 
+                   8    26B: (DRF,0) LONGDATANA
+                   9    32B: (LDI,1) RET
+                   9    33B: (DMO,0)
+                   9    4B: (PMO,0)
+                   9    33B: (FMO,4 #PCLC-13B)
+                   9    20B: (ADI,4) DATA (#DCLC)+24B
+                   9    24B: (DMO,0)
+    10          ENDMODULE
+                  10    4B: (END,0)
+    11          MODULE be43b
+                  11    0B: (BEG,2 0B 2B)
+                  11    0B: (DMO,0)
+    12          IMPORT (INTEGER : longdatanam1), (ROUTINE VOID,VOID (INTEGER) : longroutine1)
+    13          IMPORT (ROUTINE VOID,VOID : aliasedone ALIAS 'ALIASNAME_OF_17CH')
+    14          INTEGER ARRAY : stack(0:300)
+                  14    0B: (REP,4 2264B)
+                  14    0B: . (LDI,1) DATA 0B  
+    15          INTEGER : h
+                  15    2264B: (REP,1 4B)
+                  15    2264B: . (LDI,1) DATA 0B  
+    16          PROGRAM : main
+    17          INISTACK stack
+    18          longroutine1(5)
+    19          aliasedone
+    20          longdatanam1 =: h
+    21          OUTPUT(1,'I8',h)
+    22          ENDROUTINE
+                  22    2270B: (PMO,0)
+                  22    0B: (MSA,0)
+                  22    0B: (LDI,1) INIT 
+                  22    1B: (ADA,4) #DCLC+37'777775510B,
+                  22    5B: (LDI,1) 
+                  22    6B: (LDI,4) +0B,
+                  22    12B: (LDI,3) 2264B
+                  18    15B: (LDI,2) R := B.10B:S
+                  18    17B: (LDI,2) W MOVE 5B,
+                  18    21B: (LDI,1) R.24B:S
+                  18    22B: (LDI,1) CALL 
+                  18    23B: (REF,0) LONGROUTIN,
+                  18    27B: (LDI,1) 0B
+                  18    30B: (LDI,1) IF K  RET
+                  19    31B: (LDI,1) CALL 
+                  19    32B: (REF,0) ALIASNAME_OF_17CH,
+                  19    36B: (LDI,1) 0B
+                  19    37B: (LDI,1) IF K  RET
+                  20    40B: (LDI,2) W MOVE 
+                  20    42B: (DRF,0) LONGDATANA,
+                  20    46B: (LDI,1) 
+                  20    47B: (ADA,4) #DCLC+37777777774B
+                  21    53B: (LDI,2) R := B.10B:S
+                  21    55B: (LDI,2) W SET1 R.24B:S
+                  21    57B: (LDI,3) BY BMOVE 
+                  21    62B: (ADA,4) #DCLC+37777775510B,
+                  21    66B: (LDI,2) R.30B:S,14B
+                  21    70B: (LDI,2) W MOVE 
+                  21    72B: (ADA,4) #DCLC+37777777774B,
+                  21    76B: (LDI,1) R.44B:S
+                  21    77B: (LDI,1) CALL 
+                  21    100B: (REF,0) #UTI4,
+                  21    104B: (LDI,1) 0B
+                  21    105B: (LDI,1) IF K  RET
+                  22    106B: (LDI,6) CALL 37'0B,0B
+                  22    114B: (DMO,0)
+                  22    2270B: (LDI,1) DATA 111B I
+                  22    2271B: (LDI,1) DATA 70B 8
+                  22    2272B: (LDI,2) DATA 0B   
+                  22    2274B: (PMO,0)
+                  22    114B: (FMO,4 #PCLC-32B)
+                  22    62B: (ADI,4) DATA (#DCLC)+2274B
+                  22    66B: (DMO,0)
+                  22    2274B: (ADA,4) DATA #DCLC+37777777774B
+                  22    2300B: (LDI,4) DATA 0B     
+                  22    2304B: (LDI,4) DATA 1B     
+                  22    2310B: (PMO,0)
+                  22    114B: (FMO,4 #PCLC-106B)
+                  22    6B: (ADI,4) DATA (#DCLC)+24B
+                  22    12B: (DMO,0)
+    23          ENDMODULE
+                  23    2310B: (END,0)
+    24          

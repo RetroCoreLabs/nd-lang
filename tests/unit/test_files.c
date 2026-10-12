@@ -35,7 +35,20 @@ char *test_read_file(const char *path, size_t *len)
  *     (TCP-IP)SLIB:IMPT   ->  SLIB.IMPT      the "(user)" part is dropped
  *     XMP-B02:DEFS        ->  XMP-B02.DEFS
  *     SCREEN              ->  SCREEN.SYMB    the default type is SYMB (RM 10695)
- * Letters are upper-cased, as SINTRAN does. */
+ * Letters are upper-cased, as SINTRAN does.
+ *
+ * Must stay in step with find_include() in src/driver/plancc.c, which turns a name the
+ * same way for the compiler (there with a list of -I directories). If the two differ, a
+ * source can pass the tests and fail in the compiler, or the other way round.
+ *
+ * Differences from SINTRAN that the tests live with: the "(user)" part is dropped, so
+ * every file is looked for in the one directory given - there is no "own user first, then
+ * SYSTEM". The front end asks for the names file of MONITOR_CALL through this function
+ * too, as "(SYSTEM)MON-CALL-NAMES:DATA", which becomes MON-CALL-NAMES.DATA in `user`
+ * (docs/measurements/backend-2026-10-11.md 1.19).
+ *
+ * A file that is not there gives NULL; the front end then reports an error of its own and
+ * reads on (the real compiler stops with a SINTRAN error, probe PRE05). */
 planc_source *test_include(void *user, const char *name)
 {
     const char *dir = user;

@@ -1,0 +1,45 @@
+MODULE n100a
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c
+PROGRAM : main
+INISTACK stack
+7 =: a
+300 =: b
+a + b =: c
+OUTPUT(1,'I8',c)
+b - a =: c
+OUTPUT(1,'I8',c)
+a * b =: c
+OUTPUT(1,'I8',c)
+b / a =: c
+OUTPUT(1,'I8',c)
+a + 5 =: c
+OUTPUT(1,'I8',c)
+b - 5 =: c
+OUTPUT(1,'I8',c)
+a * 9 =: c
+OUTPUT(1,'I8',c)
+b / 9 =: c
+OUTPUT(1,'I8',c)
+-1000 =: c
+OUTPUT(1,'I8',c)
+a + b * 2 - 5 =: c
+OUTPUT(1,'I8',c)
+(a + b) * (b - a) =: c
+OUTPUT(1,'I8',c)
+- a =: c
+OUTPUT(1,'I8',c)
+1000 - a =: c
+OUTPUT(1,'I8',c)
+100 / a =: c
+OUTPUT(1,'I8',c)
+a + 1000 =: c
+OUTPUT(1,'I8',c)
+b / (a - 9) =: c
+OUTPUT(1,'I8',c)
+-300 =: b
+b / a =: c
+OUTPUT(1,'I8',c)
+OUTPUT(1,'A5','DONE.')
+ENDROUTINE
+ENDMODULE

@@ -119,7 +119,12 @@ static void put_text(const char *bytes, uint32_t n)
 /* ---- the tests ---------------------------------------------------------------------- */
 
 /* The registry of ndmonlib, counted by the library itself: the numbers the review
- * gives (docs/host/ndmonlib-review.md section 1). */
+ * gives (docs/host/ndmonlib-review.md section 1).
+ * These four numbers belong to one revision of the submodule external/ndmonlib. When
+ * the submodule moves on and a stub becomes a handler, this test fails ON PURPOSE: the
+ * new handler has to be read (does it fit what #MON_P hands over? does it need
+ * something a native program has not?) and the review's table brought up to date
+ * before the numbers here are changed. Do not just edit the numbers. */
 static void test_registry(void)
 {
     CHECK(mon_get_total_count() == 234);
@@ -259,7 +264,12 @@ static void test_errors(void)
     CHECK(seen[0] == 0);
 }
 
-/* Calls that cannot be carried out stop the program and say which call it was. */
+/* Calls that cannot be carried out stop the program and say which call it was.
+ * Tested: a stub (267B), a call a native program cannot give what it needs (30B), a
+ * number above the table of #MON_P (515B), input that can never come.
+ * NOT TESTED: the seven calls of BUGS.md H1 (22B, 24B, 122B, 162B, 214B, 313B, 327B),
+ * which runtime/planc_mon_ndmon.c not_settled refuses. Nothing here would notice if
+ * one of them were taken off that list. */
 static void test_refused(void)
 {
     uint32_t op[3];

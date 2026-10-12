@@ -18,9 +18,24 @@ int planc_k;
 
 static uint32_t mem_room;               /* bytes allocated for planc_mem */
 
-/* Addresses from here on hold the data of modules. */
+/* Addresses from here on hold the data of modules.
+ * The 256 bytes below it hold nothing a program declared, so NIL (0) is the address of
+ * no data-element - and they are real, readable, writable zero bytes, on purpose: the
+ * real library's #REMV does not test for a NIL record; it "finds" it at the end of the
+ * list and then reads and clears the word at address 0 + the offset of the link
+ * (docs/host/measurements.md 4; docs/measurements/backend-2026-10-11.md 1.13, trace of
+ * probe BE42). Under nd500x that word reads 0, and here it does too. Do not make these
+ * addresses stop the program.
+ * LIMIT: what lies at that address on a real ND-500 was not measured. 256 is this
+ * runtime's own number (docs/host/design.md 1); a link offset of 252 or more in a
+ * record would reach into the data of the first module. */
 #define FIRST_DATA 0x100u
 
+/* The runtime's own way out: something a native program cannot do, or an address
+ * outside its storage. What was printed so far is flushed first, the message goes to
+ * standard error and the exit status is 3. planc_mon_stop runs from atexit (files
+ * closed, scratch files deleted). The status 3 is this runtime's own choice - no
+ * document gives it a meaning; the gate only tests "not 0" (tests/host/e2e_host.c). */
 void planc_stop(const char *why)
 {
     planc_terminal_flush();
@@ -48,6 +63,10 @@ void planc_bad_return(uint32_t value)
     planc_stop(text);
 }
 
+/* Before anything else: the byte array, then the monitor library. The order matters:
+ * planc_clock_start (planc_lib.c) starts ndmonlib, and no monitor call may come before
+ * that (planc_mon_ndmon.c must_be_runnable stops the program if one does). 64 KiB is
+ * only the first size of the array; planc_place makes it bigger as modules are placed. */
 void planc_start(void)
 {
     if (planc_mem)
@@ -61,7 +80,12 @@ void planc_start(void)
 }
 
 /* Room for the data of one module, zero-filled, on a multiple of four (a module of the
- * real linker's domain starts on a whole word too; src/be-nd500/emit.c does the same). */
+ * real linker's domain starts on a whole word too; src/be-nd500/emit.c does the same).
+ * The array may move when it grows (realloc): that is why a PLANC address is an offset
+ * and never a host pointer, and why planc_at is called again at every use.
+ * The limit 7FFFFFFFH on the end of the data is this runtime's own; no document says
+ * why that value. (Addresses are compared WITH sign in places that copy the real
+ * library - planc_demand, take_room - and routine addresses start at E0000000H.) */
 uint32_t planc_place(uint32_t bytes)
 {
     uint32_t at, end;
@@ -107,6 +131,9 @@ void planc_bmove(uint32_t source, uint32_t target, uint32_t bytes)
  * source (probe BE14). The instruction also leaves the flag K: "Source empty: K=0",
  * "Dest full: K=1". Which of the two holds when both end together the manual does not
  * say and it was not measured; here the source is looked at first (K = 0).
+ * That K = 0 for equal lengths is a CHOICE, not a fact (docs/host/measurements.md 7,
+ * first point). Whether any compiled code tests K after a text store was not looked
+ * up; before relying on this value, measure it.
  */
 void planc_smove(uint32_t source, uint32_t source_len, uint32_t target, uint32_t target_len)
 {
@@ -117,7 +144,10 @@ void planc_smove(uint32_t source, uint32_t source_len, uint32_t target, uint32_t
 }
 
 /* W2 CLR; BYn SFILL target (ND5 8598-8630): the low byte of the register goes into
- * every element. "string filled: K=1" - the instruction leaves the flag K set. */
+ * every element. "string filled: K=1" - the instruction leaves the flag K set.
+ * This is what `value =: bytes` with a single value compiles to: a FILL of the whole
+ * BYTES, not a store of one element (probe BE33,
+ * docs/measurements/backend-2026-10-11.md 1.20). */
 void planc_sfill(uint32_t target, uint32_t target_len, uint32_t value)
 {
     if (target_len)
@@ -142,10 +172,15 @@ void planc_sfill(uint32_t target, uint32_t target_len, uint32_t value)
  * linker makes it (table 10 of ND5: STO is of the kind that can be ignored): the
  * program goes on and writes over what lies behind the stack. The host does the same;
  * only a write outside the whole address space stops the program.
+ * (Seen on the real tool chain: a stack array that is too small, and the run never
+ * ends, with no message - tutorial program ch10/T1014, docs/tutorial/new-findings.md
+ * A 9. Do not add a stack test here: docs/host/design.md 3, last paragraph.)
  */
 
 /* INIT bottom, demand of the main program, size of the stack (ND5 "Initialize stack"):
- * bottom -> B; bottom + size -> TOS; bottom + demand -> B.SP; 0 -> B.PREVB, B.RETA. */
+ * bottom -> B; bottom + size -> TOS; bottom + demand -> B.SP; 0 -> B.PREVB, B.RETA.
+ * The 0 in PREVB is what makes IF K RET in the main program a stack underflow that
+ * does nothing (ND5 8188; docs/measurements/backend-2026-10-11.md 1.7). */
 uint32_t planc_init(uint32_t bottom, uint32_t demand, uint32_t total)
 {
     planc_tos = bottom + total;
@@ -195,6 +230,11 @@ uint32_t planc_entm(uint32_t pb, uint32_t bottom, uint32_t demand, uint32_t tota
  * routines whose address was taken and gives out a number for each. The numbers start
  * far above every data address, are never 0 (NIL) and the same routine always gets the
  * same number, so pointers can be compared.
+ * E0000000H and the step of 4 are this runtime's own numbers (docs/host/design.md 1,
+ * last point). A program that prints a routine pointer, or does arithmetic on one,
+ * sees other numbers than on the ND-500, where it is the entry address in the program
+ * segment. A call through a pointer with an in-value is not measured and is refused
+ * by the compiler (docs/measurements/backend-2026-10-11.md 1.13).
  */
 #define ROUTINE_BASE 0xE0000000u
 

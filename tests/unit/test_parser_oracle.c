@@ -12,8 +12,17 @@
  *      no error before that, it gave no verdict, and nothing is compared for that probe.
  *   2. the source line of the first error, when both report one and the real compiler
  *      finished.
- * Message texts and follow-on errors are not compared yet; that needs the checker phase and
- * a study of the real compiler's error recovery. PLAN.md carries it.
+ * Message texts and follow-on errors are not compared HERE. This comment used to say they
+ * "are not compared yet; that needs the checker phase ... PLAN.md carries it". They are
+ * compared now, word for word, by the case diag_text (test_diag_text.c), with
+ * tests/oracle/TEXT-OPEN naming the probes that may still differ and why (BUGS.md B1, B2).
+ * This case stays as the coarser check that holds for EVERY probe, the ones in TEXT-OPEN
+ * too: in error or not, and the line of the first error.
+ *
+ * Why "no verdict" is not a pass that hides something: a probe the real compiler never
+ * finished (KW07 and the other redeclared words, MAC05, MAC24, DCL58 ...) has no summary
+ * line, and what it would have said is not known. That is a fault of the real compiler
+ * and ours does not copy it.
  */
 #include "ptest.h"
 #include "planc.h"

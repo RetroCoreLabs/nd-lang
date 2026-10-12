@@ -236,3 +236,64 @@ further.
 Real `#FATA`: `ASSERT VIOLATION AT ` and the return address as 11 octal digits. The host has no
 ND-500 code address. `planc_fata` prints `ASSERT VIOLATION AT (HOST)`. No probe reaches it. Two
 bytes the real routine sends before the text were not worked out.
+
+## nd100 - the ND-100 back end, the BRF converter and the layout for the ND-100
+
+The gate is the ctest target `e2e_nd100` (`src/be-nd100/tests/e2e_nd100.c`): it has a list of
+probes whose object and program file must be the real PLANC-100 F's byte for byte, and an
+open list. Every probe on the open list is named here. Design and evidence:
+`docs/be-nd100/design.md`, `emitter-patterns.md`, `brf-decoded.md`.
+
+### D1 - Four probes run right but are not the real compiler's bytes: no register memory
+
+**Probes on the open list:** N100A, N100B, N100C, N100D (`tests/oracle100`). Each is
+compiled by ours, loaded by the real BRF-LINKER with the real library, runs under nd100x and
+prints exactly what the real compiler's program prints. Object and program file differ.
+HELLO is the same byte for byte.
+
+**Cause, read from the listings** (`docs/be-nd100/emitter-patterns.md` section 10):
+PLANC-100 F remembers what is in A and in X and leaves out a load when the value is still
+there (N100A 502-505; BE02 620-621); it has forms of its own for a comparison with 0
+(N100B 1152-1215: `JAP`, `JAN`, `JAZ`, `JAF`, `SKP LST SA`, `SKP GRE SA`); it uses an address
+word again while it is in reach; and it writes its address words in the middle of a long
+routine at places chosen by a rule that is not worked out (N100A 666 and 1104, the second
+inside a statement). Ours always loads, compares through T, and writes each list in the
+order of first use at a place between two statements.
+
+**How to close it:** build the register memory as the real compiler has it (what A, T, D
+and X hold after each statement; when it is forgotten: a label, a call), then the zero
+comparisons, then find the list rule from the addresses in N100A, N100D and BE02. A probe
+leaves the open list when the test says it matches; the test fails until it is moved.
+
+### D2 - Routines, parameters and locals are refused for the ND-100
+
+The intermediate form's frame (offsets, `FRAME_HEAD` in `src/fe/lower.c`) is the ND-500's,
+and `lower.c` has the ND-500's 4-byte sizes written into it in many places (indexes,
+BOOLEAN results, pointers). The ND-100 back end refuses every local, parameter and call.
+What the real compiler does is partly catalogued (`docs/be-nd100/code-patterns.md` 3, 4).
+Needed: a frame table per target in `lower.c`, like the data table of `layout.inc`.
+
+### D3 - Eight zero words in front of the main program, use not known
+
+Every object of PLANC-100 F has an `AFL 10` group in front of its MAIN group. The back end
+writes eight zero words there because the real compiler does. What reads or writes them
+(`5INIT`?) was not looked up in the library's code.
+
+### D4 - Type rules that depend on a size, for the ND-100, are not measured
+
+With `--target 100` the front end takes the ND-100 sizes for "the same type" between two
+integer types and for the FORCE warning (`same_type` in `src/fe/types.inc`, `force_size` in
+`src/fe/parse.c`): INTEGER and INTEGER2 are then the same size. What PLANC-100 F says in
+those cases was not measured; the ND-500 answers are unchanged.
+
+### D5 - `SAD SHR 20` is written as a data word
+
+The real compiler's word is 154760B; nd100-as writes `sad shr 16` as 154660B (six bits of
+the count). The back end writes `.word 0154760`. Whether the two words do the same on a
+real machine is not measured (`docs/be-nd100/design.md` 4.3). Waits for a decision.
+
+### D6 - nd100-as: `cm2` is not the real CM2
+
+`copy cm2 sa da` assembles to 147355B; the real `COPY CM2 SA DA` is 146755B. The back end
+writes `copy cm1 ad1 sa da`, which is 146755B. The fault is in the assembler (the nd100-as
+repository), not fixed there.

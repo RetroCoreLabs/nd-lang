@@ -127,6 +127,12 @@ char *sbuf_take(sbuf *b, size_t *len)
 
 /* ---- writer ------------------------------------------------------------------------ */
 
+/* LIMIT: bytes from 80 hex up are copied as they are (json.h says so for the reader;
+ * the same holds here). The callers write file names, message texts and declaration
+ * lines of the front end. If one of those ever holds a byte with the parity bit of a
+ * SINTRAN text file still on it, what goes out is not UTF-8 and so not JSON an editor
+ * must take. Whether the front end takes the parity bit off every text it hands out
+ * (planc_symbol_info.type_text is cut out of the source) was not checked from here. */
 void json_write_string(sbuf *b, const char *text, size_t len)
 {
     size_t i, run = 0;      /* run = start of the stretch that needs no escape */

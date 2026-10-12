@@ -356,9 +356,12 @@ static int one_program(const program *prog)
         free(want);
         return 0;
     }
-    /* 2. assemble */
+    /* 2. assemble. With -L: without it nd500-as drops every symbol that starts with a
+     *    capital L, a global one too, and an exported name like LONGROUTIN is then not
+     *    defined for other objects (probe be/BE43; BUGS.md C6; the full note is in
+     *    tests/bytes/bytes_nd500.c at the same call). */
     snprintf(log, sizeof log, "%s.as.log", work);
-    if (run("\"%s\" -o \"%s.o\" \"%s.s\" > \"%s\" 2>&1", assembler, work, work, log) != 0) {
+    if (run("\"%s\" -L -o \"%s.o\" \"%s.s\" > \"%s\" 2>&1", assembler, work, work, log) != 0) {
         printf("FAILED  %s: nd500-as failed on the text plancc wrote (%s.s)\n", name, work);
         show_log(log);
         free(want);

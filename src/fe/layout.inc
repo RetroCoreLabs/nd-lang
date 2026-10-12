@@ -1,11 +1,11 @@
 /*
- * layout.inc - how big a data-element is and where it lies, for the ND-500.
- * Part of parse.c.
+ * layout.inc - how big a data-element is and where it lies: one table row per target
+ * machine. Part of parse.c.
  *
- * Every number here was read from what the real PLANC-500 G compiler put into its object
- * files: docs/be-nd500/code-patterns.md section 1 (probes GEN01, GEN02, GEN03, GEN26).
- * Nothing is taken from the manuals' formulas where the two differ (the User Guide's set
- * size formula does not match what was measured).
+ * THE ND-500 ROW. Every number was read from what the real PLANC-500 G compiler put into
+ * its object files: docs/be-nd500/code-patterns.md section 1 (probes GEN01, GEN02, GEN03,
+ * GEN26). Nothing is taken from the manuals' formulas where the two differ (the User
+ * Guide's set size formula does not match what was measured).
  *
  *   type                                   bytes   starts on a multiple of
  *   INTEGER  INTEGER4  BOOLEAN  REAL         4       4
@@ -23,13 +23,45 @@
  *   RECORD PACKED                            no gaps at all
  *   set                                      one bit per member, in whole 4-byte words
  *
- * The other target machines get their own table when their back ends are built; the sizes
- * are "target layout facts" in the sense of docs/ir.md.
+ * THE ND-100 ROW. Read from what the real PLANC-100 F compiler put into its object for
+ * probe GEN01 (docs/be-nd100/code-patterns.md section 1; the load addresses of
+ * oracle-out/nd100/GEN01/GEN01.CODE) and for HELLO (BYTES). The ND-100 addresses words of
+ * 16 bits, so every data-element starts on a word (2 bytes here).
+ *
+ *   as a data-element of its own             bytes
+ *   INTEGER  INTEGER1  INTEGER2  BYTE          2     one word each - INTEGER1 and BYTE too
+ *   BOOLEAN  enumeration  pointer              2
+ *   INTEGER RANGE that fits 16 bits            2     (0:10), (0:255), (-128:127), (0:65535)
+ *   INTEGER4, any wider range                  4     two words, the high word first
+ *   REAL                                       6     three words (the machine of the
+ *                                                    oracle has the 48-bit format)
+ *   REAL8                                      8
+ *   as an element of an array
+ *   INTEGER                                    2     stack(0:300) is 301 words
+ *   BYTE                                       1     BYTES: two characters to a word, the
+ *                                                    first in the high byte
+ *   NOT MEASURED, so 0 in the table and refused: arrays of any other element, pointers
+ *   to arrays, records, sets.
  */
 
-/* Size and alignment of ONE element of a type (for an array type: of its element).
- * Returns 0 if the size is not known at compile time. */
-static int type_size(const fe_type *t, uint32_t *size, uint32_t *align)
+static const target_layout layouts[] = {
+    { 500,
+      /*          INTEGER I1 I2 I4  R8 R16 R32  BYTE BOOL ENUM  REAL REAL8  PTR APTR */
+      /* simple  */ { 4,  1, 2, 4,  1, 2,  4,   1,   4,   4,    4,   8,     4,  12 },
+      /* element */ { 4,  1, 2, 4,  1, 2,  4,   1,   4,   4,    4,   8,     4,  12 },
+      /* max_align */ 4, /* unit */ 1, /* set_word */ 4, /* records */ 1 },
+    { 100,
+      /* simple  */ { 2,  2, 2, 4,  2, 2,  4,   2,   2,   2,    6,   8,     2,  0 },
+      /* element */ { 2,  0, 0, 0,  0, 0,  0,   1,   0,   0,    0,   0,     0,  0 },
+      /* max_align */ 2, /* unit */ 2, /* set_word */ 0, /* records */ 0 }
+};
+
+const target_layout *fe_layout(int data_layout)
+{
+    return data_layout == 100 ? &layouts[1] : &layouts[0];
+}
+
+int fe_layout_kind(const fe_type *t, layout_kind *k)
 {
     switch (t->kind) {
     case TY_INTEGER:
@@ -37,39 +69,55 @@ static int type_size(const fe_type *t, uint32_t *size, uint32_t *align)
             if (!t->range_known)
                 return 0;
             if ((t->lo >= 0 && t->hi <= 255) || (t->lo >= -128 && t->hi <= 127))
-                *size = 1;
+                *k = LK_RANGE8;
             else if ((t->lo >= 0 && t->hi <= 65535) || (t->lo >= -32768 && t->hi <= 32767))
-                *size = 2;
+                *k = LK_RANGE16;
             else
-                *size = 4;
+                *k = LK_RANGE32;
         } else
-            *size = t->bits == 8 ? 1 : t->bits == 16 ? 2 : 4;
-        *align = *size;
+            *k = t->bits == 0 ? LK_INTEGER : t->bits == 8 ? LK_INTEGER1
+               : t->bits == 16 ? LK_INTEGER2 : LK_INTEGER4;
         return 1;
-    case TY_BYTE:
-        *size = *align = 1;
-        return 1;
-    case TY_BOOLEAN: case TY_ENUM:
-        *size = *align = 4;
-        return 1;
-    case TY_REAL:
-        *size = t->bits == 64 ? 8 : 4;
-        *align = 4;
-        return 1;
+    case TY_BYTE:    *k = LK_BYTE;    return 1;
+    case TY_BOOLEAN: *k = LK_BOOLEAN; return 1;
+    case TY_ENUM:    *k = LK_ENUM;    return 1;
+    case TY_REAL:    *k = t->bits == 64 ? LK_REAL8 : LK_REAL; return 1;
     case TY_POINTER:
-        *size = (t->base && t->base->kind == TY_ARRAY) ? 12 : 4;
-        *align = 4;
+        *k = (t->base && t->base->kind == TY_ARRAY) ? LK_ARRAY_POINTER : LK_POINTER;
         return 1;
+    default:
+        return 0;
+    }
+}
+
+/* Size and alignment of one data-element of a type; `element`: of one element of an array
+ * of that type. Returns 0 if the size is not known at compile time or not measured on the
+ * machine of `L`. */
+static int type_size_of(const target_layout *L, const fe_type *t, int element,
+                        uint32_t *size, uint32_t *align)
+{
+    layout_kind k;
+
+    if (fe_layout_kind(t, &k)) {
+        *size = element ? L->element[k] : L->simple[k];
+        *align = *size < L->max_align ? *size : L->max_align;
+        if (*align < L->unit)
+            *align = L->unit;
+        return *size != 0;
+    }
+    switch (t->kind) {
     case TY_ARRAY:
-        return t->base ? type_size(t->base, size, align) : 0;
+        return t->base ? type_size_of(L, t->base, 1, size, align) : 0;
     case TY_RECORD:
+        if (!L->records)
+            return 0;
         *size = t->rec_size;
         *align = 1;
         return t->rec_size != 0;
     case TY_SET: {
         uint32_t members;
         const fe_type *b = t->base;
-        if (!b)
+        if (!b || !L->set_word)
             return 0;
         if (b->kind == TY_ENUM) {
             const fe_sym *f;
@@ -80,8 +128,8 @@ static int type_size(const fe_type *t, uint32_t *size, uint32_t *align)
             members = (uint32_t)b->hi + 1u;
         else
             return 0;
-        *size = (members + 31u) / 32u * 4u;
-        *align = 4;
+        *size = (members + L->set_word * 8u - 1u) / (L->set_word * 8u) * L->set_word;
+        *align = L->set_word;
         return *size != 0;
     }
     default:
@@ -89,15 +137,22 @@ static int type_size(const fe_type *t, uint32_t *size, uint32_t *align)
     }
 }
 
+/* Size and alignment of ONE element of a type (for an array type: of its element).
+ * Returns 0 if the size is not known. */
+static int type_size(const target_layout *L, const fe_type *t, uint32_t *size, uint32_t *align)
+{
+    return type_size_of(L, t, 0, size, align);
+}
+
 /* Gives every component of a record its place and the record its size. */
-static void layout_record(fe_type *rec)
+static void layout_record(const target_layout *L, fe_type *rec)
 {
     fe_sym *f;
     uint32_t pos = 0;
     for (f = rec->fields; f; f = f->next) {
         uint32_t size, align;
-        if (f->kind != SY_FIELD || !f->type || !type_size(f->type, &size, &align) ||
-            f->count == 0) {
+        if (!L->records || f->kind != SY_FIELD || !f->type ||
+            !type_size(L, f->type, &size, &align) || f->count == 0) {
             rec->rec_size = 0;                 /* a component of unknown size */
             return;
         }
@@ -122,7 +177,7 @@ static void place(parser *p, fe_sym *y, int no_storage)
 
     if (y->kind != SY_VAR || p->sc->kind != SC_MODULE || no_storage || !y->type)
         return;
-    if ((y->count == 0 && !y->empty) || !type_size(y->type, &size, &align))
+    if ((y->count == 0 && !y->empty) || !type_size(p->lay, y->type, &size, &align))
         return;
     p->sc->data_size = (p->sc->data_size + align - 1u) / align * align;
     y->offset = p->sc->data_size;

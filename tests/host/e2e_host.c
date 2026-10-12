@@ -20,6 +20,21 @@
  *   emulator's shell prints "\n-- program exited" when the program has ended. So here:
  *   every carriage return is taken out of what our program printed, and one line feed
  *   is added at its end. Nothing else is changed.
+ *   (docs/host/measurements.md 6.) WHAT THIS HIDES: a carriage return our program
+ *   prints too many or too few is not seen, and the byte 0 never reaches the file at
+ *   all - the runtime's terminal does not write it (runtime/planc_io.c planc_outbt;
+ *   emulator only). The line feed added here is the emulator shell's, not the
+ *   program's: do not "fix" a failing probe by making the runtime print it.
+ *
+ * WHAT A PASS PROVES AND WHAT IT DOES NOT
+ *   The .out files came from nd500x. For arithmetic and OUTPUT the values are backed by
+ *   the manuals where docs/host/measurements.md names a line, and are "emulator only"
+ *   where it says so. For the monitor calls of BE29 the emulator's monitor is ndmonlib,
+ *   the same handlers the native program runs: a pass there proves #MON_P, not the
+ *   monitor (docs/host/ndmonlib-review.md section 10).
+ *
+ * HOW LONG IT TAKES: about 8 minutes on a build tree on a Windows disk seen from WSL,
+ *   since libplanc.a holds ndmonlib; it took about 70 seconds before (BUGS.md H5, open).
  *
  * Needs nothing from outside: the paths of plancc, the C compiler, the runtime library
  * and the probes are compile definitions (tests/host/CMakeLists.txt).
@@ -45,7 +60,16 @@ typedef struct {
 #define H(path) { path, 0, 1 }
 
 /* be/BE08 is NOT in the list, by decision (2026-10-12): it is the one documented
- * difference from PLANC-500 G (docs/measurements/backend-2026-10-11.md section 2). */
+ * difference from PLANC-500 G (docs/measurements/backend-2026-10-11.md section 2).
+ * The real compiler prints 300 there through a fault of its register memory; ours
+ * follows the manual and prints 44. The probe and its .out stay in the oracle's
+ * folder. Do not put BE08 back and do not change the compiler to print 300.
+ *
+ * MUST STAY IN STEP with the list in src/ndlink/tests/e2e_nd500.c: a probe added there
+ * belongs here too, or this comment must say why not. Not in either list: a probe with
+ * a diagnostic (the harness makes no .out for it) and everything with REAL (BUGS.md
+ * B3). BE29 needs the names file of MONITOR_CALL beside it (own_include); unlike the
+ * ND-500 test it needs no library from outside, so here it always runs. */
 static const program programs[] = {
     P("be/BE01"), P("be/BE02"), P("be/BE03"), P("be/BE04"), P("be/BE05"), P("be/BE06"), P("be/BE07"),
     P("be/BE09"), P("be/BE10"), P("be/BE11"), P("be/BE12"), P("be/BE13"), P("be/BE14"), P("be/BE15"), P("be/BE16"),

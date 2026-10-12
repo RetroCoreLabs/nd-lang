@@ -4,6 +4,17 @@
  * Every expected value is one the real machine gave: the arithmetic values are those the
  * probes HST01 to HST04 printed, the OUTPUT texts those of HSF01 and HSF02 (the .out
  * files beside the probes in tests/host/probes; docs/host/measurements.md).
+ * Later additions follow the same rule: HST05 (the logical shift), and single values
+ * from BE05, BE14, BE15, BE19, BE33 and TRAP1, each named beside its check.
+ *
+ * "The real machine" is nd500x running the real compiler's program. Some expected
+ * values rest on the emulator alone - x MOD 0, the remainder of UDIV by 0, 0 ** 0, a
+ * shift by the size in bits or more (docs/host/measurements.md 1, "emulator only").
+ * They are tested here as what the gate needs, not as facts about an ND-500.
+ *
+ * NOT TESTED HERE: #REMV with a record that is not in the list and #APPD with one that
+ * is (both end the program; probes BE41 and BE42 in the gate cover #REMV), #FATA
+ * (BUGS.md H2), the byte 0 that the terminal does not write, and a device other than 1.
  */
 #include "planc_rt.h"
 
@@ -58,6 +69,9 @@ static const char *output(void (*which)(uint32_t), const char *format, uint32_t 
     uint32_t b = caller_frame(), rr = area + 256u, f = put_text(area + 600u, format);
     nseen = 0;
     seen[0] = 0;
+    /* The real #GETNO reads one byte PAST the format text and takes it if it is a digit
+     * (docs/host/measurements.md 5, point 11). So the byte after the text is part of
+     * the test's input: a zero here, and a width is what the format says. */
     planc_st1(f + (uint32_t)strlen(format), 0u);        /* what follows the text: no digit */
     planc_st4(rr + 20u, 1u);
     planc_st4(rr + 24u, f);
@@ -314,6 +328,10 @@ static void test_storage(void)
     planc_w1 = 8u;
     planc_new(b);
     CHECK(planc_w1 == p1);
+    /* This check holds the routine to how #NEW was READ from its code (RETK, W1 = 0).
+     * It is not a measurement: a real run showed NIL and no handler running for a full
+     * heap (tutorial program ch12/T1207, docs/tutorial/new-findings.md A 8). If a trace
+     * shows K is not set there, this expected value changes with planc_new. */
     planc_w1 = 1000u;               /* more than the array has */
     planc_new(b);
     CHECK(planc_k == 1 && planc_w1 == 0u);
@@ -342,6 +360,9 @@ static void test_storage(void)
     /* text move: no filling up, cut at the end of the target (probe BE14); fill */
     put_text(area + 3000u, "abcdefghij");
     put_text(area + 3100u, "12345");
+    /* K after a move where source and target have the SAME length is not tested: the
+     * runtime takes 0, the manual does not say and it was not measured
+     * (docs/host/measurements.md 7). */
     planc_smove(area + 3100u, 5u, area + 3000u, 10u);
     CHECK(memcmp(planc_mem + area + 3000u, "12345fghij", 10) == 0 && planc_k == 0);
     planc_smove(area + 3000u, 10u, area + 3100u, 4u);

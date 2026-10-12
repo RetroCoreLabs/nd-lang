@@ -15,7 +15,10 @@
 
 /* Starts the monitor library. planc_start calls it (through planc_clock_start of
  * planc_lib.c) before any code of the program runs. A second call while it is running
- * does nothing. After planc_mon_stop it starts the library again from nothing. */
+ * does nothing. After planc_mon_stop it starts the library again from nothing.
+ * Settings come from five environment variables, read here once: PLANC_SINTRAN_ROOT,
+ * PLANC_SINTRAN_USER, PLANC_COMMAND_LINE, PLANC_SCRATCH_FILE, PLANC_MON_LOG
+ * (docs/host/design.md 5a has what each means and what holds without it). */
 void planc_mon_start(void);
 
 /* Closes every file the program opened through a monitor call, deletes its scratch
@@ -28,7 +31,11 @@ void planc_mon_stop(void);
 int planc_mon_state(void);
 
 /* #MON_P: MONITOR_CALL(number, parameters). `pb` is the frame of the caller; the count
- * and the operands lie where the CALL instruction of the ND-500 puts them. */
+ * and the operands lie where the CALL instruction of the ND-500 puts them.
+ * Comes back with K clear and W1 = 0, or with K set and the error code in W1. Does NOT
+ * come back - the program is stopped with a message that names the call - when the
+ * call is only a stub in ndmonlib, needs something a native program does not have, or
+ * is one of the seven calls of BUGS.md H1. It never gives a made-up result. */
 void planc_mon_call(uint32_t pb);
 
 /* CALL 37'0B,0B: monitor call 0 with no operands, as the main program and the routines

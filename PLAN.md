@@ -161,8 +161,22 @@ Conditions: `ROUTINEERROR` (software), `ASSERTFALSE` (software, default handler 
 - Milestone: corpus programs give the same output on Linux as under nd500x.
 
 ### 6. ND-100 back end
-- IR -> `nd100-as` text following App. D 0.2 (B-register frames, 5INIT/5ENTR/5LEAV/5ERET,
-  16-bit word, packing bit 15 -> 0, two-bank).
+State (2026-10-12): the chain runs - `plancc --target 100` -> `nd100-as -u` -> `aout2brf`
+(`src/brf`) -> the real BRF-LINKER with the real `PLANC-1BANK-F00` under nd100x. Gate: ctest
+`e2e_nd100` (needs `ND100X`, `ND100_IMAGE`): HELLO is the real compiler's object and
+program file byte for byte; N100A to N100D run and print the right text and are on the open
+list (`BUGS.md` nd100 D1). Design: `docs/be-nd100/design.md`. Outstanding, in this order:
+- Register memory, the comparisons with 0 and the placing of address words as PLANC-100 F
+  has them, until the four open probes match byte for byte (D1).
+- A frame table per target in `src/fe/lower.c`, then routines, parameters, locals, calls
+  with `5ENTR`/`5LEAV`/`5ERET` (D2; `docs/be-nd100/code-patterns.md` 3 and 4 are the start).
+- Measure and add to the ND-100 row of `src/fe/layout.inc`: arrays of other elements,
+  records, sets, array pointers. Then FOR, CASE, BOOLEAN values, 32-bit arithmetic.
+- EXPORT / IMPORT (ENTR and REF between units), two-bank code, MONITOR_CALL.
+- Decisions waiting: `SAD SHR 20` as a data word (D5); whether nd100-as gets names that
+  start with a digit and a start-address directive (`design.md` 9).
+- A `:PROG` and BPUN writer of our own (phase 4, second milestone); today the real linker
+  makes the program file.
 
 ### 7. PLANC, step by step - a tutorial written alongside the compiler
 - A graded introduction to PLANC programming: starts with hello world and adds one idea per

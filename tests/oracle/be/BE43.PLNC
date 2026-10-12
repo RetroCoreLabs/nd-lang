@@ -1,0 +1,23 @@
+MODULE be43a
+EXPORT longdatanam1, longroutine1, aliasedone
+INTEGER : longdatanam1
+ROUTINE VOID,VOID (INTEGER) : longroutine1(p)
+  p =: longdatanam1
+ENDROUTINE
+ROUTINE VOID,VOID : aliasedone ALIAS 'ALIASNAME_OF_17CH'
+  longdatanam1 + 1 =: longdatanam1
+ENDROUTINE
+ENDMODULE
+MODULE be43b
+IMPORT (INTEGER : longdatanam1), (ROUTINE VOID,VOID (INTEGER) : longroutine1)
+IMPORT (ROUTINE VOID,VOID : aliasedone ALIAS 'ALIASNAME_OF_17CH')
+INTEGER ARRAY : stack(0:300)
+INTEGER : h
+PROGRAM : main
+INISTACK stack
+longroutine1(5)
+aliasedone
+longdatanam1 =: h
+OUTPUT(1,'I8',h)
+ENDROUTINE
+ENDMODULE

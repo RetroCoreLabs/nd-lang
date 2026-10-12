@@ -23,6 +23,23 @@
  *    6  =  ><  >  <  >=  <=         14  ADDR IND INISTACK
  *    7  :  (implied range)
  *
+ * The table is a measurement, not the manual's wording, and some rows look wrong and are
+ * right (docs/measurements/expressions-2026-10-11.md; do not "repair" them):
+ *   - MOD binds tighter than "*":            7 MOD 4 * 2 is 6           (probe EXP02)
+ *   - SHIFT is as strong as "+", left first: 1 SHIFT 2 + 1 is 5         (probe EXP02)
+ *   - "**" goes from the left:               2**3**2 is 64              (probe EXP02)
+ *   - unary minus is weaker than MOD and "**": -27 MOD 5 is -2, -2**2 is -4
+ *                                                                (probes EXP02, EXP03)
+ *   - a store takes ONE operand on its right and its value then goes on to the left of
+ *     what follows: "a =: b + 1 =: c" gives b = a and c = a + 1        (probe EXP01)
+ *   - a call with an in-value (strength 11) binds before "+": "2 + 3 twice =: n" is 8,
+ *     and "2 + 3 twice show" is ILLEGAL DATA TYPE "+" (program ch10/T1013 of
+ *     docs/tutorial/new-findings.md B.11)
+ * The numbers stand in three places that must stay in step: this table, `std[]` in
+ * predeclare (the word operators) and binary_strength (the operators written with
+ * special characters); the operand strengths 10 and 12 are written out in parse_operand
+ * and parse_expr.
+ *
  * The compiler commands that change what is compiled - $INCLUDE, $IF, $MACRO and the
  * calls of macros - are carried out here too, on the token list, at the moment the parser
  * reaches them (directives.inc, macros.inc). They cannot be a phase of their own in front
@@ -105,6 +122,8 @@ typedef struct {
     long               sym_module;   /* index of the module being read, or -1 */
     int                importing;    /* > 0: inside IMPORT */
     const planc_token *stmt;         /* the first token of the statement being read */
+    const target_layout *lay;        /* sizes of data on the machine compiled for
+                                        (layout.inc); set once, from the options */
 } parser;
 
 /* ---- tokens ------------------------------------------------------------------------ */
@@ -145,7 +164,25 @@ static const planc_token *peek1(parser *p)
  * set is reached notes the place: from there on nothing more is reported (PLANC-500 G
  * prints four and then nothing, probes LEX48, LEX65, LEX66). A token counts only if it
  * has its message: the token a failed macro call leaves behind does not always have one
- * (macros.inc). */
+ * (macros.inc).
+ *
+ * Why this exists: going quiet after four looks like a fault of PLANC-500 G, not a rule
+ * of the language. The owner decided on 2026-10-12 that the COMPILER gives up the same
+ * way and the tools do not (PLAN.md "Decided by Ronny" item 2;
+ * docs/measurements/lexer-2026-10-11.md, "What the compiler does after ILLEGAL
+ * CHARACTER"). So the limit is an option: plancc sets 4 (src/driver/plancc.c), the linter
+ * and the language server leave it 0 and report every malformed token. Do not write the
+ * 4 in here.
+ *
+ * Must stay in step with order_diagnostics in support.c: this function only notes the
+ * moment (quiet, quiet_ndiags, quiet_file, quiet_offset in fe_internal.h); the messages
+ * are taken out of the list there, when the analysis is done.
+ *
+ * Limits: after it has gone quiet the real compiler still prints ILLEGAL MODULE
+ * TERMINATION when its next command arrives; ours does not (that line is in the oracle's
+ * compile.log, not in a .diag file). Whether a macro call that cannot be carried out
+ * counts in the real compiler is not measured; here it counts when it has an ILLEGAL
+ * CHARACTER message of its own. */
 static void bad_token_passed(parser *p, const planc_token *t)
 {
     planc_result *res = p->res;
@@ -249,7 +286,15 @@ static int accept_word(parser *p, const char *word)
 /* May this token be the name in a declaration? A name, or one of the predeclared words:
  * the real compiler lets a program declare its own IF, REAL or TYPE and answers only with
  * the warning IDENTIFIER ALREADY SPECIFIED/DECLARED (probes DCL31, KW03-KW39). What the
- * word means in the lines after that is not measured; here it keeps its built-in meaning. */
+ * word means in the lines after that is not measured; here it keeps its built-in meaning.
+ *
+ * Two faults of the real compiler are NOT copied here
+ * (docs/measurements/preprocessor-keywords-2026-10-11.md; docs/tutorial/new-findings.md
+ * A.6): declaring NIL, TRUE, OVERFLOW, POINTERERROR, RANGEERROR, ROUTINEERROR, STACKERROR
+ * or INTEGER1 makes PLANC-500 G never finish after the warning (probes KW07, KW09, KW12,
+ * KW16, KW25, KW28, KW32, DCL31), and an array named INPUT with a start value gets
+ * MISPLACED STATEMENT "" after the warning (program ch12/T1211). Ours gives the warning
+ * and goes on. No BUGS.md entry names these two differences. */
 static int name_token(parser *p, const planc_token *t)
 {
     if (t->kind == PLANC_TOK_IDENT && strcmp(t->text, "PACK") != 0 &&
@@ -316,7 +361,18 @@ static void diag_at(parser *p, const planc_token *t, planc_severity sev, planc_d
 }
 
 /* One error per statement: after the first, the rest of the statement is skipped, so
- * further complaints about it would only be noise from our own recovery. */
+ * further complaints about it would only be noise from our own recovery.
+ *
+ * This is a limit of ours, not what the real compiler does (BUGS.md B2, open): after the
+ * first error PLANC-500 G often reads on and reports more (ILLEGAL DATA TYPE "GO", a
+ * second EXPECTS ")"), and in some places fewer. What is right today is whether the
+ * program is in error and the line of the first error; the probes whose later messages
+ * differ are named in tests/oracle/TEXT-OPEN. The exceptions that are built are the
+ * callers that clear p->failed on purpose (error_expects, missing_end, check_condition,
+ * the CASE that is given up, `resume` after CONSTANT and TYPE); each says which probe
+ * showed that the real compiler goes on there. Do not add another "go on" without a
+ * probe: how the real compiler recovers has to be read from its parser
+ * (nd500/planc-500-g00.asm), more probes alone have not settled it. */
 static void error_text(parser *p, const planc_token *t, planc_diag_id id, const char *text)
 {
     if (p->failed)
@@ -379,7 +435,9 @@ static void expect_kw(parser *p, planc_keyword kw)
         error_expects(p, planc_keyword_name(kw));
 }
 
-/* Skips to the end of the statement and over it. */
+/* Skips to the end of the statement and over it. This is all our recovery does after an
+ * error; what the real compiler drops and what it keeps after a malformed token is not
+ * understood (BUGS.md B1) and after other errors only partly (BUGS.md B2). */
 static void skip_statement(parser *p)
 {
     while (!is_eos(p))
@@ -709,7 +767,22 @@ static void pop_scope(parser *p) { p->sc = p->sc->up; }
  * ordinary names in the outermost scope - a program may declare its own MOD or OUTPUT and
  * only gets a warning (probe LEX58). Strengths from the priority table RM 6119 ff. and the
  * standard-routine table RM 8888-8992 (R-086..R-118). `in` = takes an in-value; `nparams`
- * -1 = a parenthesised list of any length. */
+ * -1 = a parenthesised list of any length.
+ *
+ * The strengths are the measured ones of the table at the top of this file
+ * (docs/measurements/expressions-2026-10-11.md): MOD at 11 is tighter than "*" (9) and
+ * SHIFT at 8 is equal to "+"; both look wrong and are what PLANC-500 G does.
+ *
+ * A name is found by its first ten characters (make_key), so the code that asks for one
+ * of these by name compares with the cut form: "MONITOR_CA" for MONITOR_CALL, here in
+ * parse_prefix_call and in src/fe/lower.c.
+ *
+ * USING and ENDUSING are not in this list although version G has them predeclared
+ * (probes KW38, KW39), and neither is TYPEOF: they are matched by spelling where they
+ * may stand (is_word, starts_type).
+ * The result of every routine here has the type `ty_any`, which no check looks at
+ * (class_of gives C_UNKNOWN); check_std and the callers put a real type in where one was
+ * measured. */
 static void predeclare(parser *p)
 {
     static const struct { const char *name; int in, nparams, prio, type_param; } std[] = {
@@ -751,13 +824,13 @@ static void     parse_declaration(parser *p, fe_node *parent, fe_type *type, int
 static int      starts_declaration(parser *p);
 static void     separators(parser *p);
 static void     parse_constant(parser *p, fe_node *parent);
-static int      eval(fe_node *n, int32_t *v);
+static int      eval(const target_layout *L, fe_node *n, int32_t *v);
 static void     parse_decl_statement(parser *p, fe_node *parent);
 
 #include "layout.inc"
 
 static int binary_strength(int op);
-static int member_value(fe_node *n, int32_t *v);
+static int member_value(const target_layout *L, fe_node *n, int32_t *v);
 
 #include "types.inc"
 
@@ -784,7 +857,7 @@ static int small_range_fails(const fe_type *t)
 
 /* The number a member of a set or a value of an INCASE list stands for: an integer known
  * at compile time, or the place of an enumeration literal in its type (0 for the first). */
-static int member_value(fe_node *n, int32_t *v)
+static int member_value(const target_layout *L, fe_node *n, int32_t *v)
 {
     if (n && n->kind == N_NAME && n->sym && n->sym->kind == SY_ENUMLIT && n->sym->type) {
         const fe_sym *f;
@@ -796,7 +869,7 @@ static int member_value(fe_node *n, int32_t *v)
             }
         return 0;
     }
-    return eval(n, v) == 1;
+    return eval(L, n, v) == 1;
 }
 
 /* The members written in a list, `from` the first kid that is one: marks each in `seen`
@@ -810,7 +883,13 @@ static int member_value(fe_node *n, int32_t *v)
  * empty. `all`, when given, is the members of the lists before this one in the same CASE:
  * a member found there makes the function return 1 after all its warnings (the caller
  * gives INCASE CONTAINS INVALID VALUE); `limit` is the highest value the selector can
- * have, or -1. Members that are not known at compile time are passed over. */
+ * have, or -1. Members that are not known at compile time are passed over.
+ *
+ * The table of what was written and what the real compiler said is
+ * docs/measurements/types-2026-10-12.md section 2. The 255 is the measured limit, the
+ * same for every set and every selector whatever its own range. Not measured: an implied
+ * range that lies partly outside 0 to 255; here it gets the warning once for every member
+ * outside, as a list of single values does. */
 static int check_members(parser *p, fe_node *list, uint32_t from, const planc_token *at,
                          unsigned char *all, int32_t limit)
 {
@@ -825,9 +904,9 @@ static int check_members(parser *p, fe_node *list, uint32_t from, const planc_to
         if (!m)
             continue;
         if (m->kind == N_RANGE && m->nkids == 2) {
-            if (!member_value(m->kids[0], &lo) || !member_value(m->kids[1], &hi))
+            if (!member_value(p->lay, m->kids[0], &lo) || !member_value(p->lay, m->kids[1], &hi))
                 continue;
-        } else if (member_value(m, &lo))
+        } else if (member_value(p->lay, m, &lo))
             hi = lo;
         else
             continue;
@@ -958,7 +1037,7 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
             if (f->kind == SY_VAR)
                 f->kind = SY_FIELD;
     }
-    layout_record(t);
+    layout_record(p->lay, t);
     p->sc = outer;
     return t;
 }
@@ -968,7 +1047,10 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
 static fe_type *parse_routine_type(parser *p)
 {
     fe_type *t = new_type(p, TY_ROUTINE);
-    fe_type *params[64];
+    fe_type *params[64];                         /* our own limit: a parameter type after
+                                                    the 64th is read and dropped, with no
+                                                    message. What the real compiler's
+                                                    limit is, is not measured. */
     int n = 0;
 
     for (;;) {
@@ -1022,7 +1104,7 @@ static fe_type *parse_type(parser *p)
                     fe_node *lo = parse_expr(p, 8), *hi;
                     expect_op(p, PLANC_OP_COLON);
                     hi = parse_expr(p, 8);
-                    ty->range_known = eval(lo, &ty->lo) == 1 && eval(hi, &ty->hi) == 1;
+                    ty->range_known = eval(p->lay, lo, &ty->lo) == 1 && eval(p->lay, hi, &ty->hi) == 1;
                 }
                 expect_punct(p, ')');
             }
@@ -1031,6 +1113,11 @@ static fe_type *parse_type(parser *p)
         case PLANC_KW_INTEGER2: next(p); ty = copy_type(p, &p->ty_int); ty->bits = 16; break;
         case PLANC_KW_INTEGER4: next(p); ty = copy_type(p, &p->ty_int); ty->bits = 32; break;
         case PLANC_KW_REAL:
+            /* REAL is read and type-checked here like any other type, but no code is made
+             * for it on any target: the real compiler under nd500x makes wrong real
+             * constants (1.5 and 2.5 give the same bytes), so there is nothing to check a
+             * back end against (BUGS.md B3, open). A REAL literal stays the text the
+             * lexer kept (N_REAL has no value); nothing in the front end converts it. */
             next(p);
             ty = copy_type(p, &p->ty_real);
             if (accept_kw(p, PLANC_KW_PRECISION)) {      /* RM 4365 */
@@ -1066,7 +1153,12 @@ static fe_type *parse_type(parser *p)
                     next(p);
                 /* a literal whose name is taken is a syntax error (probes DCL42, DCL62:
                  * ILLEGAL SYNTAX "X3"; what the real compiler says after it is open,
-                 * BUGS.md B2) */
+                 * BUGS.md B2). Measured and not built: the real compiler gives four more
+                 * messages on the same line - EXPECTS ")" ILLEGAL SYNTAX "X3", ILLEGAL
+                 * SYNTAX "X3", MISPLACED STATEMENT "X3", ILLEGAL SYNTAX "ZZ" for
+                 * "ENUMERATION (x3, zz)", and another tail when the name is a standard
+                 * routine (probes DCL64, DCL65, both in tests/oracle/TEXT-OPEN). Ours
+                 * gives the first message and skips the statement. */
                 if (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text)) {
                     fe_sym *lit = declare(p, tk(p), SY_ENUMLIT, ty);
                     fe_sym *f = new_sym(p, lit->name, SY_ENUMLIT, ty);
@@ -1128,9 +1220,22 @@ static fe_type *parse_type(parser *p)
         }
     }
     if (!ty) {
+        /* KNOWN DEFECT, no BUGS.md number yet (PLAN.md "The end goal", measured
+         * 2026-10-12): a name that is no type, where a type must stand, is ILLEGAL
+         * SYNTAX "<name>" here. The real compiler says NOT PREVIOUSLY DECLARED "<name>":
+         * seen on the corpus fragment CHATXMS, "IMPORT (ROUTINE VOID, xrAddr (BYTES) :
+         * xrAddrOf)" with the type xrAddr declared in another file - NOT PREVIOUSLY
+         * DECLARED "XRADDR". Both are errors on the same line, so only the text differs.
+         * Not changed here without a probe: in the declaration part of a routine
+         * "unknown : ..." is NOT PREVIOUSLY DECLARED and after the first statement it is
+         * a syntax error (BUGS.md B2), so one message for every place would be a guess. */
         error_syntax(p);
         return &p->ty_err;
     }
+    /* One ARRAY word for every dimension: two dimensions are "INTEGER ARRAY ARRAY :
+     * m2(1:2,1:3)". With one ARRAY and two bound pairs the real compiler says EXPECTS ")"
+     * at the comma (probes DCL66, TYP01; docs/measurements/types-2026-10-12.md section 3).
+     * parse_declaration counts these words to know how many bound pairs to read. */
     for (;;) {
         if (accept_kw(p, PLANC_KW_READ))
             ty->access |= ACC_READ;
@@ -1169,6 +1274,10 @@ static fe_type *parse_type(parser *p)
 
 /* ---- expressions ------------------------------------------------------------------- */
 
+/* "( expr { , expr } )". A line end inside is NOT skipped: an open bracket does not
+ * carry an expression to the next line without "&" (probe DCL25: ILLEGAL SYNTAX "END OF
+ * STATEMENT"). Only a start-value list may run over lines (parse_init, probe DCL15), so
+ * do not make the two alike. */
 static fe_node *parse_list(parser *p, fe_node *call, int ranges)
 {
     int saved = p->ranges;
@@ -1208,7 +1317,11 @@ static fe_node *parse_init(parser *p)
         }
         expect_punct(p, ')');
         p->ranges = saved;
-        /* "(a + 1) * 2" as a start value begins with '(' too */
+        /* "(a + 1) * 2" as a start value begins with '(' too: the parser goes back to the
+         * "(" and reads the whole thing again as an expression. A malformed token in
+         * between is therefore gone past twice; bad_token_passed counts it once (its
+         * `counted` list), or one bad start value would be two links of a chain of
+         * ILLEGAL CHARACTER errors. */
         if (list->nkids == 1 && !is_eos(p) && !is_punct(p, ',') && !is_punct(p, ')')) {
             p->i = list->tok;
             return parse_expr(p, 2);
@@ -1333,7 +1446,20 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
  * "UELogin" in the file is never found, 'UELOGIN' is no name and 'UELO' is UELOG.
  *
  * Changes the string node into a number node and returns 1, or gives the real
- * compiler's message and returns 0. */
+ * compiler's message and returns 0.
+ *
+ * Must stay in step with find_include in src/driver/plancc.c, which turns the name asked
+ * for here into the file MON-CALL-NAMES.DATA in a directory given with -I; a copy of ND's
+ * file lies in tests/corpus/include and beside the probes. Without the file every name
+ * form is THE MON-CALL-NAMES FILE WAS NOT FOUND, as in the real compiler (probe BE29 as
+ * first run).
+ *
+ * Limits: a name longer than 63 characters is "no name" here (the buffer `want`); what
+ * the real compiler does with one is not measured. Only a string LITERAL as the first parameter is a
+ * name: a BYTES data-element there is taken as a parameter by the real compiler, with no
+ * number at all (probe BE30 line 11), and the lowering refuses it. What the call itself
+ * becomes - a call of the library routine #MON_P, not a pass-through to the monitor - is
+ * in src/fe/lower.c and docs/measurements/backend-2026-10-11.md 1.19. */
 static int monitor_call_name(parser *p, fe_node *name)
 {
     planc_result *res = p->res;
@@ -1482,7 +1608,12 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
             /* ADDR takes the name alone; an index list or a component after it is
              * applied to the address: "ADDR n1.cnt" is "(ADDR n1).cnt", the component
              * itself, and "ADDR(n1.cnt)" is the address of the component (probes DCL41,
-             * DCL44; "ADDR ia(2)" is an error, probe DCL50) */
+             * DCL44; "ADDR ia(2)" is an error, probe DCL50). This looks like a slip in
+             * the parser and is the measured rule: do not let ADDR take a whole operand.
+             * Open (BUGS.md B2): for "ADDR ia(2) =: ip" the real compiler gives ONE
+             * message, ILLEGAL SYNTAX ")"; ours ends the statement after "ADDR ia" and
+             * reports the store "(2) =: ip". How the real compiler reads the "(" there
+             * is not known (DCL50 is in tests/oracle/TEXT-OPEN). */
             p->no_postfix = 1;
         }
         arg = parse_expr(p, y->prio + 1);
@@ -1545,6 +1676,7 @@ static fe_node *parse_operand(parser *p)
         next(p);
         return n;
     case PLANC_TOK_REAL:
+        /* the literal stays text: no value is worked out (BUGS.md B3, see parse_type) */
         n = node(p, N_REAL);
         n->type = &p->ty_real;
         next(p);
@@ -1708,7 +1840,10 @@ static fe_node *parse_operand(parser *p)
                  class_of(y->type) == C_SET || class_of(y->type) == C_REAL)) {
                 /* "name (" is an index list whatever the name is: with a data-element
                  * that is no array, ILLEGAL DATA TYPE without a name (probe TYP10,
-                 * "i(1) =: j") */
+                 * "i(1) =: j"). Only this one message is built. What the real compiler
+                 * says after it is not: for "1 =: a (( 2" it goes on inside the index
+                 * list and ours does not (probe LEX54, in tests/oracle/TEXT-OPEN;
+                 * BUGS.md B2). */
                 error_text(p, t, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
                 return n;
             }
@@ -1754,7 +1889,19 @@ static int binary_strength(int op)
  *   - the target is READ only                         (probe DCL08, ILLEGAL DATA TYPE "RW")
  *   - a real value into an integer data-element        (probe LEX53, ILLEGAL DATA TYPE "B")
  *   - the target is a parameter that is not WRITE      (probe BE25, ILLEGAL DATA TYPE "V")
- * The full type rules belong to the checker phase. */
+ * and, beside these three, the full table of what may be stored into what: value_fits in
+ * types.inc (docs/measurements/types-2026-10-12.md section 4). This comment used to end
+ * "The full type rules belong to the checker phase"; there is no such phase, the rules
+ * are checked here while the tree is built.
+ *
+ * The parameter rule holds in a STANDARD routine too (probe BE24: "9 =: d" is ILLEGAL
+ * DATA TYPE "D"; docs/measurements/backend-2026-10-11.md 1.12, 1.16).
+ *
+ * Not built (docs/tutorial/new-findings.md B.1, measured after this was written): a
+ * number as the target ("b =: 7") and a CONSTANT as the target are ILLEGAL OPERAND FOR
+ * STORE OPERATOR "" / "<name>" in the real compiler. Here only an UNKNOWN name as the
+ * target gets that message (parse_expr); a number or a constant gets none from this
+ * function. No BUGS.md entry names it. */
 static void check_store(parser *p, fe_node *st)
 {
     fe_node *value, *target;
@@ -1776,8 +1923,8 @@ static void check_store(parser *p, fe_node *st)
         /* a routine without an out-value where a value is wanted: the message names the
          * routine (probe TYP08, "pv =: i") */
         error_named(p, &p->t[value->tok], PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
-    else if (value_fits(value, target->type, 0))
-        misfit(p, value_fits(value, target->type, 0), tt);
+    else if (value_fits(p->lay, value, target->type, 0))
+        misfit(p, value_fits(p->lay, value, target->type, 0), tt);
     else if (target->kind == N_NAME && target->sym && target->sym->formal &&
              !(target->type->access & ACC_WRITE) &&
              (target->type->kind == TY_INTEGER || target->type->kind == TY_BOOLEAN ||
@@ -1793,16 +1940,16 @@ static void check_store(parser *p, fe_node *st)
  * FORCE INTEGER1, INTEGER1 FORCE INTEGER, INTEGER FORCE INTEGER2; a pointer FORCE
  * INTEGER and INTEGER FORCE INTEGER4 are taken). Only the simple types are looked at;
  * FORCE between arrays or records of different sizes is not measured. */
-static int force_size(const fe_type *t, uint32_t *size)
+static int force_size(const target_layout *L, const fe_type *t, uint32_t *size)
 {
     uint32_t align;
     if (!t)
         return 0;
     switch (t->kind) {
     case TY_INTEGER: case TY_BOOLEAN: case TY_ENUM: case TY_BYTE: case TY_REAL:
-        return type_size(t, size, &align);
+        return type_size(L, t, size, &align);
     case TY_POINTER:
-        return t->base && t->base->kind != TY_ARRAY && type_size(t, size, &align);
+        return t->base && t->base->kind != TY_ARRAY && type_size(L, t, size, &align);
     default:
         return 0;
     }
@@ -1812,7 +1959,7 @@ static void check_force(parser *p, const planc_token *at, const fe_type *from,
                         const fe_type *to)
 {
     uint32_t a, b;
-    if (force_size(from, &a) && force_size(to, &b) && a != b)
+    if (force_size(p->lay, from, &a) && force_size(p->lay, to, &b) && a != b)
         diag_at(p, at, PLANC_SEV_WARNING, PLANC_D_ILLEGAL_CONVERT,
                 "ILLEGAL DATA-ELEMENT TO BE CONVERTED");
 }
@@ -1894,7 +2041,10 @@ static fe_node *parse_expr(parser *p, int min)
             next(p);
             add(p, st, left);
             if (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text)) {
-                /* probe LEX08: an unknown name as the target has its own message */
+                /* probe LEX08: an unknown name as the target has its own message (also
+                 * program ch02/T0208 of docs/tutorial/new-findings.md B.1, "30 =: pears").
+                 * The same message for a number or a constant as the target is not
+                 * built: see check_store. */
                 error_named(p, tk(p), PLANC_D_ILLEGAL_STORE_OPERAND,
                             "ILLEGAL OPERAND FOR STORE OPERATOR");
                 next(p);
@@ -1955,7 +2105,9 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
 {
     fe_node *r = node(p, N_ROUTINE);
     const planc_token *name = tk(p);
-    const planc_token *formals[64];
+    const planc_token *formals[64];              /* our own limit, as in
+                                                    parse_routine_type: a formal name
+                                                    after the 64th is dropped silently */
     int nformals = 0, i;
     fe_sym *y;
     scope *outer = p->sc;
@@ -2055,7 +2207,12 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
     }
     add(p, r, parse_statements(p));
     {
-        /* A routine with an out-value must end with a RETURN (probes TYP09, DCL34). */
+        /* A routine with an out-value must end with a RETURN (probes TYP09, DCL34;
+         * docs/measurements/types-2026-10-12.md section 7). The warning is given only
+         * for the last statements that were measured - a store, a call, an IF without
+         * ELSE (ends_routine gives 0). For a CASE, a loop, a GO or a handler as the
+         * last statement nothing was measured and no warning is given (section 8 of the
+         * same file): ends_routine gives -1, and only 0 is asked for here. */
         const fe_node *body = r->kids[r->nkids - 1];
         if (is_kw(p, PLANC_KW_ENDROUTINE) && body && body->kind == N_BLOCK &&
             body->nkids > body->ivalue && class_of(rt->out) != C_UNKNOWN &&
@@ -2136,7 +2293,11 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
          *                          is taken as the next name of the list
          *   fewer                  ILLEGAL SYNTAX at what follows the ")"
          * An array without bounds and without a start value is ARRAY BOUNDS MISSING. A
-         * name that fails so is reported again at the ENDMODULE (pending = 2). */
+         * name that fails so is reported again at the ENDMODULE (pending = 2).
+         * Inside a routine none of this was measured (a local array without bounds,
+         * bounds on a local that is no array: docs/measurements/types-2026-10-12.md
+         * section 8), so there `strict` is 0: bounds are read as they come and nothing
+         * is said. That silence is not a measurement. */
         strict = p->sc->kind == SC_MODULE && !importing;
         for (depth = 0, at = type; at && at->kind == TY_ARRAY; at = at->base)
             depth++;
@@ -2150,7 +2311,7 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
                 add(p, d, b);
                 /* each bound pair gives hi - lo + 1 elements (RM 4716) */
                 if (y->count && b && b->kind == N_RANGE && b->nkids == 2 &&
-                    eval(b->kids[0], &lo) == 1 && eval(b->kids[1], &hi) == 1 && hi >= lo) {
+                    eval(p->lay, b->kids[0], &lo) == 1 && eval(p->lay, b->kids[1], &hi) == 1 && hi >= lo) {
                     y->count *= (uint32_t)(hi - lo) + 1u;
                     if (dim < 2) {                    /* kept for the lowering */
                         y->bound_lo[dim] = lo;
@@ -2224,7 +2385,16 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
              * and goes on with the next statement (probe BE34). The corpus program
              * SPLITB, written for PLANC-100, has such an import; that PLANC-100 takes
              * it is known only from that program and was not measured here, so with
-             * the ND-100 as target machine no message is given. */
+             * the ND-100 as target machine no message is given.
+             *
+             * Decided by the owner: for the ND-500 this error IS the right result for
+             * SPLITB - a corpus program the real PLANC-500 G refuses must give exactly
+             * its message, not compile (docs/measurements/backend-2026-10-11.md 1.21;
+             * tests/corpus/README.md). Do not drop the message to make the corpus
+             * "clean": tests/unit/test_corpus_compile.c holds the compiler to this one
+             * message on line 26 and no code. The other side of the rule is in
+             * tests/unit/test_corpus.c, which parses the corpus with target machine 100
+             * and so gets no message. Not measured: PLANC-100 itself on this import. */
             error_named(p, name, PLANC_D_ARRAY_BOUNDS_MISSING, "ARRAY BOUNDS MISSING");
         else if (strict && !bounded && !shares && !y->pending && type->kind == TY_ARRAY &&
                  !p->failed && d->nkids == 0) {
@@ -2268,7 +2438,15 @@ static void parse_typedef(parser *p, fe_node *parent)
     if (p->failed)
         return;
     /* A record may point at itself through its own name (linked lists, RM 5990): the
-     * name is known as a type while its body is read. */
+     * name is known as a type while its body is read.
+     *
+     * The name gets an empty type of its own (kind TY_ERROR, but not the shared
+     * p->ty_err) and that same object is filled in below with "*y->type = *ty" when the
+     * body has been read. parse_type knows such a type by exactly that test and hands
+     * out the object itself, not a copy; a copy made while the body is read would stay
+     * empty for ever. That was a defect found with probe BE18 ("np.next.val" had no
+     * component; docs/measurements/backend-2026-10-11.md 1.12). The two places must
+     * stay in step: do not allocate a new type here in place of filling this one. */
     {
         fe_sym *y = declare(p, name, SY_TYPE, new_type(p, TY_ERROR));
         long saved_parent = p->sym_parent;
@@ -2319,7 +2497,7 @@ static void parse_constant(parser *p, fe_node *parent)
             add(p, d, e);
             if (e && e->type)
                 ty = e->type;
-            known = eval(e, &v);
+            known = eval(p->lay, e, &v);
         }
         d->sym = declare(p, name, SY_CONST, ty);
         if (!d->sym)
@@ -2376,7 +2554,28 @@ static int starts_local_declaration(parser *p)
 /* IMPORT [ (SYSTEM) | (COMMON) ] declaration
  * IMPORT ( declaration ) { , ( declaration ) }
  * IMPORT name { , name }                  a TYPE or CONSTANT of an outer module (M-035)
- * (M-017..M-020) */
+ * (M-017..M-020)
+ *
+ * Limits, each with its source:
+ *   - WHERE an IMPORT may stand is not checked. The real compiler takes it after TYPE
+ *     but not after the first data declaration of the module: "INTEGER ARRAY :
+ *     stack(0:300)" and then IMPORT is MISPLACED STATEMENT "IMPORT"
+ *     (docs/measurements/backend-2026-10-11.md 1.17). Ours takes an IMPORT anywhere in
+ *     a module (parse_module_items) and in the declaration part of a routine
+ *     (parse_statements). No BUGS.md entry names this; a program the real compiler
+ *     refuses for it compiles here.
+ *   - a record type an IMPORT uses must be declared before it, and types are not shared
+ *     between the modules of one file (NOT PREVIOUSLY DECLARED "REC", same section).
+ *     That follows here from the scopes: every module has its own (parse_module). The
+ *     message for an unknown type name is not the real one yet: see parse_type.
+ *   - the types of an IMPORT and of the matching EXPORT are not compared, also inside
+ *     one file. The real compiler does not compare them either unless both modules are
+ *     nested in another one (program ch14/T1406, docs/tutorial/new-findings.md A.10;
+ *     RM 8.3). The nested case is not built and not measured.
+ *   - IMPORT (SYSTEM) and IMPORT (COMMON) are only marked (NF_SYSTEM); the lowering
+ *     refuses them because what the real compiler writes for them is not measured
+ *     (docs/measurements/backend-2026-10-11.md 1.11).
+ *   - an imported array without bounds: see parse_declaration (probe BE34, SPLITB). */
 static void parse_import(parser *p, fe_node *parent)
 {
     fe_node *im = node(p, N_IMPORT);
@@ -2431,7 +2630,13 @@ static void parse_import(parser *p, fe_node *parent)
     p->importing--;
 }
 
-/* EXPORT [ (SYSTEM) ] name { , name } [ ALIAS 'x' { OR 'y' } ] (M-014, M-021) */
+/* EXPORT [ (SYSTEM) ] name { , name } [ ALIAS 'x' { OR 'y' } ] (M-014, M-021)
+ *
+ * Read in full here, but the lowering refuses EXPORT with ALIAS (NF_ALIAS): what the
+ * real compiler writes into the object for it is not measured
+ * (docs/measurements/backend-2026-10-11.md 1.11). "(SYSTEM)" after EXPORT is read and
+ * not kept: nothing later knows it was there, and what it changes in the real compiler
+ * is not measured either. */
 static void parse_export(parser *p, fe_node *parent)
 {
     fe_node *ex = node(p, N_EXPORT);
@@ -2540,7 +2745,23 @@ static void missing_end(parser *p)
  *     USE03).
  *   - no ENDUSING before the block around it ends: the warning ILLEGAL USING-ENDUSING
  *     NESTING on the line of the word that ends it (probe USE05).
- * The tree made here is described at N_USING in fe_internal.h. */
+ * The tree made here is described at N_USING in fe_internal.h.
+ *
+ * Limits (the same file, end of section 2):
+ *   - refused with a message of our own, because not measured: an item that is no
+ *     record, no record pointer and no plain INTEGER (how the real compiler names its
+ *     type in the warning is known for INTEGER only), and a declaration inside the
+ *     block.
+ *   - not measured and NOT refused: a GO into or out of a block (D-79), and a block
+ *     that is closed by ENDIF or another end word before its ENDUSING. Here the second
+ *     gets the nesting warning at that word, as an ENDROUTINE does; that is taken over
+ *     from probe USE05, not measured for the other end words.
+ *   - the hidden pointer is set once, at the USING, and always loaded again where a
+ *     component is used. The real compiler sometimes uses a register it remembers to
+ *     hold the pointer; that is about the bytes of the code, not about what the
+ *     program does. Do not turn a component inside the block into "item.component"
+ *     worked out anew: probe USE01 changes the index inside the block and must still
+ *     reach the first record. */
 static fe_node *parse_using(parser *p)
 {
     fe_node *n = node(p, N_USING), *body;
@@ -2697,7 +2918,15 @@ static fe_node *parse_statement(parser *p)
              *     highest value of the selector's range: the error INCASE CONTAINS
              *     INVALID VALUE. The real compiler then gives the CASE up: the statements
              *     that follow are compiled as they stand, and every later INCASE, the
-             *     ELSE and the ENDCASE of this CASE are ILLEGAL SYNTAX. */
+             *     ELSE and the ENDCASE of this CASE are ILLEGAL SYNTAX.
+             * The whole table: docs/measurements/types-2026-10-12.md sections 2 and 6.
+             * "CASE i" with a plain INTEGER is warned about too - that looks too strict
+             * and is what the real compiler does; a probe with that warning gets no
+             * .out from the oracle harness, so probes use INTEGER RANGE (0:n).
+             * A CASE over a range without ELSE is no error here; on the ND-100 the
+             * real PLANC-100 makes it one (docs/be-nd100/nd100-vs-nd500.md) and that is
+             * not built in this file.
+             * Not measured: a CASE whose selector is a number. */
             unsigned char all[32];
             int broken = 0, has_else = 0;
             int32_t limit = -1;
@@ -2831,6 +3060,16 @@ static fe_node *parse_statement(parser *p)
                 check_condition(p, n->kids[0]);
             return n;
         case PLANC_KW_ON:                             /* S-043: ON cond {, cond} DO .. ENDON */
+            /* Every condition word is taken here without a message; which of them a
+             * handler can be made for is decided in the lowering. Facts that must not be
+             * "repaired" there or here (docs/measurements/nd500-traps-2026-10-11.md):
+             * a PLANC-500 program linked the usual way has no trap enabled, so the body
+             * of ON OVERFLOW is dead code in the real program too, integers wrap and
+             * x/0 is the largest value with the sign of x. Not measured and refused by
+             * the lowering: ON with more than one condition, and RANGEERROR,
+             * POINTERERROR, STACKERROR (docs/measurements/backend-2026-10-11.md 5).
+             * What the real compiler says about a word that is none of the six
+             * (NF_ON_OTHER) is not measured. */
             n = node(p, N_ON);
             next(p);
             while (tk(p)->kind == PLANC_TOK_KEYWORD && !is_kw(p, PLANC_KW_DO)) {
@@ -2853,6 +3092,11 @@ static fe_node *parse_statement(parser *p)
                 missing_end(p);
             return n;
         case PLANC_KW_GO:                             /* S-007 */
+            /* The label must have been declared with LABEL before: "GO lab" without it
+             * is ILLEGAL SYNTAX "LAB" (probe DCL16). After that message the real
+             * compiler goes on inside the IF around it and reports the GO and the ENDIF
+             * as well; ours stops at the first (DCL16 is in tests/oracle/TEXT-OPEN,
+             * BUGS.md B2). */
             n = node(p, N_GO);
             next(p);
             if (tk(p)->kind == PLANC_TOK_IDENT && lookup(p, tk(p)->text) &&
@@ -2879,7 +3123,10 @@ static fe_node *parse_statement(parser *p)
         default:
             break;
         }
-    /* label : statement (S-005). The label must have been declared (probe DCL16). */
+    /* label : statement (S-005). The label must have been declared (probe DCL16). A
+     * label may stand on an empty statement, "next : ;", also as the last statement of
+     * a FOR body (program ch11/T1108, docs/tutorial/new-findings.md B.12): the statement
+     * ends are skipped and, if the block ends there, the label has no statement. */
     if (t->kind == PLANC_TOK_IDENT && peek1(p)->kind == PLANC_TOK_OP &&
         peek1(p)->sub == PLANC_OP_COLON) {
         fe_sym *y = lookup(p, t->text);
@@ -2896,7 +3143,11 @@ static fe_node *parse_statement(parser *p)
         }
     }
     /* an unknown name followed by ':' is neither a label nor a declaration: the real
-     * compiler names it in ILLEGAL SYNTAX (probe DCL16) */
+     * compiler names it in ILLEGAL SYNTAX (probe DCL16). That is the rule AFTER the
+     * first statement of a routine. In the declaration part the real compiler reads
+     * "unknown : ..." as a declaration with an unknown type and says NOT PREVIOUSLY
+     * DECLARED (probe DCL24); that half is understood and not built - ours gives
+     * ILLEGAL SYNTAX in both places (BUGS.md B2; DCL24 is in tests/oracle/TEXT-OPEN). */
     if (t->kind == PLANC_TOK_IDENT && peek1(p)->kind == PLANC_TOK_OP &&
         peek1(p)->sub == PLANC_OP_COLON && !lookup(p, t->text)) {
         error_syntax(p);
@@ -2923,7 +3174,7 @@ static fe_node *parse_statement(parser *p)
              * routine: probe TYP09 has no "requires a RETURN" for q1 to q3 */
             n->kind = N_RETURN;
             if (n->nkids && n->kids[0] &&
-                (class_of(p->out_type) == C_VOID || value_fits(n->kids[0], p->out_type, 0)))
+                (class_of(p->out_type) == C_VOID || value_fits(p->lay, n->kids[0], p->out_type, 0)))
                 error_named(p, tk(p), PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
         }
         next(p);
@@ -2941,7 +3192,13 @@ static fe_node *parse_statement(parser *p)
     } else if (!p->failed && n->nkids) {
         /* A statement that is only a value. Measured: "a" alone, "1" before a bad
          * operator, "n + 5" (probes LEX09, LEX23, LEX44, DCL25). A store, a call and
-         * "++ a" are not warned about (probes EXP06, DCL28; R-064 for calls). */
+         * "++ a" are not warned about (probes EXP06, DCL28; R-064 for calls).
+         * The warning is made here, when the statement is done, so it comes after the
+         * errors found inside the statement, as in the real compiler (probe MAC11);
+         * order_diagnostics in support.c relies on that order and never moves a
+         * message of the parser in front of an earlier one. Not built: a type word
+         * standing alone gets no such warning from the real compiler and may get one
+         * here (BUGS.md B2). */
         fe_node *e = n->kids[0];
         int stores = e->kind == N_STORE || e->kind == N_CHANGE || e->kind == N_CALL ||
                      e->kind == N_ERROR ||
@@ -2973,7 +3230,17 @@ static fe_node *parse_statements(parser *p)
         first_sym = p->res->nsymrecs;
         if (t->kind == PLANC_TOK_ERROR) {
             /* a malformed token: the real compiler drops the whole statement without a
-             * second message (docs/measurements/lexer-2026-10-11.md) */
+             * second message (docs/measurements/lexer-2026-10-11.md). The lexer has
+             * already dropped the rest of the source line together with its line end, so
+             * "the statement" here runs on into the next line.
+             * OPEN, BUGS.md B1: this fits probes LEX62, LEX02, LEX31 and LEX67 and not
+             * LEX04, where the ENDROUTINE on the next line is honoured. No single rule
+             * fits all the measurements; the messages AFTER the ILLEGAL CHARACTER are
+             * therefore wrong for the probes B1 names (they are in
+             * tests/oracle/TEXT-OPEN). The message itself, its line, and that there is
+             * no second message for the same token are right. To be settled by reading
+             * the real compiler's scanner (nd500/planc-500-g00.asm), not by one more
+             * special case here. The same skip stands in parse_module_items. */
             skip_statement(p);
             continue;
         }
@@ -3076,6 +3343,8 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
         if (t->kind == PLANC_TOK_EOF)
             return;
         if (t->kind == PLANC_TOK_ERROR) {
+            /* a malformed token: as in parse_statements, and open in the same way
+             * (BUGS.md B1) */
             skip_statement(p);
             continue;
         }
@@ -3101,6 +3370,12 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
         else if (is_kw(p, PLANC_KW_EXPORT))
             parse_export(p, parent);
         else if (is_kw(p, PLANC_KW_PROGRAM)) {         /* PROGRAM : name ... ENDROUTINE (M-009) */
+            /* Not built: a main program without INISTACK. The real compiler says
+             * INISTACK INVOCATION MISSING twice (on the line of PROGRAM and on the line
+             * of the first statement), then MISPLACED STATEMENT "ENDMODULE", and prints
+             * no summary line (program ch01/T0104, docs/tutorial/new-findings.md B.3).
+             * The front end gives no message; the lowering refuses such a program with
+             * a text of its own. No BUGS.md entry names the missing message. */
             fe_type *rt = new_type(p, TY_ROUTINE);
             rt->in = rt->out = &p->ty_void;
             rt->mods = MOD_MAIN;
@@ -3139,7 +3414,13 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             continue;
         }
         if (is_punct(p, '('))
-            continue;                                 /* probe DCL66 line 6 */
+            /* probe DCL66 line 6, "INTEGER : n(1:3)": the declaration ends at the name
+             * (no ARRAY word, so parse_declaration reads no bounds) and "(1:3)" is the
+             * next statement, with nothing between them. The loop meets the "(" next
+             * and gives MISPLACED STATEMENT "(" and, through misplaced_value, the
+             * warning EXPRESSION DOES NOT STORE A VALUE - the real compiler's two
+             * messages. Without this line the "(" would be ILLEGAL SYNTAX below. */
+            continue;
         if (!is_eos(p)) {
             error_syntax(p);
             skip_statement(p);
@@ -3157,6 +3438,15 @@ static void parse_module(parser *p, fe_node *parent)
     next(p);
     add(p, parent, m);
     if (tk(p)->kind == PLANC_TOK_IDENT) {
+        /* Not built: in the real compiler a module name is a name like any other.
+         * "MODULE bits" is the error IDENTIFIER ALREADY SPECIFIED/DECLARED "BITS", then
+         * MISPLACED STATEMENT "ENDMODULE" and no summary line (program ch05/T0508,
+         * docs/tutorial/new-findings.md B.2; the same was seen with MODULE convert and
+         * MODULE overflow). Here the name of a module is never looked up and never
+         * declared: a name that is a predeclared routine (CONVERT) gets no message, a
+         * name that is a keyword (BITS, OVERFLOW) is ILLEGAL SYNTAX in the else branch
+         * below, and a later declaration of the same name does not clash with the
+         * module. No BUGS.md entry names this. */
         /* for the tools: a module has no symbol in the compiler; it has an entry */
         sym_index = sym_record(p, tk(p), PLANC_SYM_MODULE, NULL);
         next(p);
@@ -3178,7 +3468,9 @@ static void parse_module(parser *p, fe_node *parent)
         /* The names whose declaration failed for want of bounds are named once more
          * when the module ends, as names that were never declared - a warning (probe
          * DCL66: NOT PREVIOUSLY DECLARED "ZZ" and "M3" on the line of the ENDMODULE). */
-        const fe_sym *late[64], *y;
+        const fe_sym *late[64], *y;                   /* our own limit: the 65th such
+                                                         name of one module is not named
+                                                         again */
         int n = 0;
         for (y = p->sc->syms; y; y = y->next)
             if (y->pending == 2 && n < 64)
@@ -3216,6 +3508,7 @@ void fe_parse(planc_result *res)
 
     memset(p, 0, sizeof *p);
     p->res = res;
+    p->lay = fe_layout(res->opt.data_layout);    /* the sizes of the machine compiled for */
     p->t = res->tokens;
     p->n = res->ntokens;
     init_type(&p->ty_int, TY_INTEGER);
@@ -3226,8 +3519,15 @@ void fe_parse(planc_result *res)
     init_type(&p->ty_real, TY_REAL);
     init_type(&p->ty_label, TY_LABEL);
     init_type(&p->ty_string, TY_STRING);
+    /* ty_any is what a standard routine gives and takes when nothing was measured about
+     * it: kind TY_ERROR, so class_of says C_UNKNOWN and no type check ever fires on it
+     * (the rule of types.inc: no message for a case that was not measured). */
     init_type(&p->ty_any, TY_ERROR);
     p->sym_parent = p->sym_module = -1;
+    /* Two scopes, in this order: the outermost holds the predeclared names, the second
+     * what the source declares outside every module. A program's own MOD or OUTPUT is
+     * then found as "taken" in a scope around it and gets the warning the real compiler
+     * gives (probe LEX58), not a silent second name. */
     push_scope(p);
     predeclare(p);
     push_scope(p);

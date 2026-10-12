@@ -158,6 +158,64 @@ const char *ndl_error(const ndl_linker *l);
 /* Value of a defined symbol. Returns 1 and sets *value, or 0 if it is not defined. */
 int ndl_symbol_value(const ndl_linker *l, const char *name, uint32_t *value);
 
+/*
+ * Watching the address fields - for a test that compares two objects of the same source
+ * (tests/bytes): the real compiler's NRF module and our compiler's nd500-as object.
+ *
+ * The two formats say "here stands an address" in different ways (NRF: an APA, ADA, REF or
+ * DRF group; a.out: a relocation record), and the bytes of such a field in the file mean
+ * different things. After loading they mean the same. The loader therefore tells the
+ * watcher, for every field it fills with an address, WHERE the field is and WHAT KIND of
+ * address went in:
+ *
+ *   NDL_FIELD_PROGRAM  an address in the program segment (NRF APA; a.out relocation with
+ *                      segment type text). The loaded bytes are the address.
+ *   NDL_FIELD_DATA     an address in the data segment (NRF ADA; a.out relocation with
+ *                      segment type data). The loaded bytes are the address. A later ADI
+ *                      that adds to the field changes the bytes, not the kind.
+ *   NDL_FIELD_SYMBOL   the value of the named symbol plus `addend` (NRF REF and DRF; a.out
+ *                      relocation against a symbol the object does not define). The name is
+ *                      the link name: "ndlib_X" of an a.out object is given as "#X". The
+ *                      bytes are only right once the symbol is defined.
+ *
+ * The pointers in an ndl_field are valid during the call only.
+ */
+enum { NDL_FIELD_PROGRAM = 1, NDL_FIELD_DATA = 2, NDL_FIELD_SYMBOL = 3 };
+
+typedef struct ndl_field {
+    char           area;      /* 'P' or 'D': the segment the field lies in               */
+    uint32_t       offset;    /* its byte offset in that segment                         */
+    unsigned       nbytes;    /* 4, or NL of an NRF reference                            */
+    int            kind;      /* NDL_FIELD_...                                           */
+    const uint8_t *name;      /* NDL_FIELD_SYMBOL: the name, not a C string              */
+    unsigned       name_len;
+    uint32_t       addend;    /* NDL_FIELD_SYMBOL: what is added to the symbol's value   */
+} ndl_field;
+
+typedef void ndl_field_note(void *ctx, const ndl_field *field);
+
+/* From now on `note` is called for every address field loaded. NULL stops it. */
+void ndl_watch_fields(ndl_linker *l, ndl_field_note *note, void *ctx);
+
+/*
+ * The two segments as they are now, without closing the domain: `program`,
+ * `program_size`, `data`, `data_size` and `segment` of `out` are set, the rest is zero.
+ * Unlike ndl_close() this does not ask that every symbol is defined, so one object can be
+ * looked at alone. The pointers are valid until the next load.
+ */
+void ndl_segments(const ndl_linker *l, ndl_domain *out);
+
+/* The main start address, if a module has given one. Returns 1 and sets *address, or 0. */
+int ndl_start_address(const ndl_linker *l, uint32_t *address);
+
+/*
+ * Symbol number `i` of the table, in the order the names were first seen. Returns 0 when
+ * `i` is past the end. *defined is 0 for a name that is only referred to (and for one that
+ * RMV took out).
+ */
+int ndl_symbol_at(const ndl_linker *l, size_t i, const uint8_t **name, unsigned *len,
+                  int *defined, int *is_data, uint32_t *value);
+
 /* The current load addresses, #PCLC and #DCLC (LM 4006). */
 uint32_t ndl_program_address(const ndl_linker *l);
 uint32_t ndl_data_address(const ndl_linker *l);

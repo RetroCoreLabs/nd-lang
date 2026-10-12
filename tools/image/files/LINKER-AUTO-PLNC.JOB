@@ -1,0 +1,12 @@
+% LINKER-AUTO-PLNC:JOB of the work user on ND-PLANC.IMG.
+% Written for the new-planc project by RetroCore Labs; it is not a Norsk Data file.
+% The ND Linker reads the job file of the user who runs it before the one on user SYSTEM.
+% This one adds the Monitor Call Package (ND-210913) in front of the PLANC library, so a
+% program with MONITOR_CALL finds the routine #MON_P. Both are loaded as libraries: only
+% the modules a program refers to are taken.
+
+SET-ADVANCED-MODE
+
+SPECIAL-LOAD            (SYSTEM)MON-CALL-LIB-A00    LIBRARY
+
+SPECIAL-LOAD            (SYSTEM)PLANC-LIB    LIBRARY

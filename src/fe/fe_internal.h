@@ -80,7 +80,12 @@ struct planc_result {
     /* planc_options.max_chained_illegal_characters: set by the parser at the moment the
      * limit is reached. Every message made after that moment, and every message of the
      * lexer that lies behind the token that reached it, is taken out of the list when
-     * the analysis is done (planc_analyse). */
+     * the analysis is done (planc_analyse).
+     * Set in bad_token_passed (parse.c), read in order_diagnostics (support.c); the two
+     * must stay in step. The limit copies what looks like a fault of PLANC-500 G (four
+     * messages, then silence: probes LEX48, LEX65, LEX66) because the owner decided so
+     * for the compiler; the linter and the language server run without it
+     * (docs/measurements/lexer-2026-10-11.md, last table; PLAN.md "Decided by Ronny"). */
     int                 quiet;        /* 1: the limit was reached */
     size_t              quiet_ndiags; /* how many messages there were at that moment */
     uint16_t            quiet_file;   /* the malformed token that reached the limit: */
@@ -119,10 +124,15 @@ typedef struct fe_node fe_node;
 
 typedef enum {
     TY_ERROR,     /* something went wrong earlier; never reported twice */
+    /* TY_REAL is parsed and type-checked, but no back end makes code for it and no REAL
+     * literal is ever turned into a value: there is no trustworthy oracle for real
+     * constants (BUGS.md B3). */
     TY_VOID, TY_INTEGER, TY_REAL, TY_BOOLEAN, TY_LABEL, TY_BYTE,
     TY_ENUM,      /* fields = the literals, in order */
     TY_POINTER,   /* base = what it points at */
-    TY_ARRAY,     /* base = element type; one TY_ARRAY per dimension (RM 4696) */
+    TY_ARRAY,     /* base = element type; one TY_ARRAY per dimension (RM 4696), as the
+                     source has one ARRAY word per dimension: INTEGER ARRAY ARRAY :
+                     m(1:2,1:3) (probes DCL66, TYP01) */
     TY_RECORD,    /* fields = the components; base = base record of a variant */
     TY_SET,       /* base = member type */
     TY_ROUTINE,   /* in, out, params */
@@ -186,12 +196,21 @@ typedef struct fe_macro {
 struct fe_sym {
     fe_sym     *next;        /* in its scope, or in a record or enumeration */
     const char *name;        /* upper case, as written */
-    char        key[PLANC_IDENT_SIGNIFICANT + 1];   /* what the name is compared by */
+    char        key[PLANC_IDENT_SIGNIFICANT + 1];   /* what the name is compared by: its
+                                                       first ten characters (RM 3801;
+                                                       probe LEX06). Code that asks for
+                                                       a long predeclared name compares
+                                                       with the cut form, "MONITOR_CA" */
     sy_kind     kind;
     fe_type    *type;
     int         prio;        /* SY_ROUTINE: strength of a call (11 unless it is an operator) */
     int         std;         /* SY_ROUTINE: 1 = a standard routine or word operator */
-    int         pending;     /* declared with ?: the real declaration has not come yet */
+    int         pending;     /* 1: declared with ?: the real declaration has not come yet.
+                                2: an array of the module whose declaration failed for
+                                want of bounds (parse_declaration in parse.c): it gets no
+                                place, and parse_module names it once more at the
+                                ENDMODULE with the warning NOT PREVIOUSLY DECLARED
+                                (probe DCL66) */
     int         infix_type;  /* SY_ROUTINE: 1 = the parameter is a data type (CONVERT, FORCE) */
     int         has_value;   /* SY_CONST: the value is known at compile time */
     int32_t     value;
@@ -255,6 +274,9 @@ typedef enum {
 #define NF_ON_POINTERERROR  0x100u
 #define NF_ON_STACKERROR    0x200u
 #define NF_ON_OTHER         0x400u  /* a word that is none of the six */
+/* The next two are kept only so that the lowering (src/fe/lower.c) can refuse the
+ * construct by name: what PLANC-500 G writes into the object for either is not measured
+ * (docs/measurements/backend-2026-10-11.md 1.11). */
 #define NF_ALIAS            0x800u  /* N_EXPORT: a name has an ALIAS */
 #define NF_SYSTEM           0x1000u /* N_IMPORT: IMPORT (SYSTEM) or IMPORT (COMMON) */
 
@@ -286,6 +308,43 @@ void  fe_parse(planc_result *res);
 /* Fills in the texts of the symbols (name, type_text, alias, exported) once the parser is
  * done: support.c. */
 void  fe_symbols_finish(planc_result *res);
+/*
+ * The sizes of data on one target machine: one row of the table in layout.inc. Sizes are
+ * in bytes; 0 means "not measured on this machine yet" - such a data-element gets no place
+ * and the compiler refuses to make code for it.
+ */
+typedef enum {
+    LK_INTEGER,         /* plain INTEGER */
+    LK_INTEGER1, LK_INTEGER2, LK_INTEGER4,
+    LK_RANGE8,          /* INTEGER RANGE that fits 8 bits: (0:255), (-128:127) */
+    LK_RANGE16,         /* ... that fits 16 bits */
+    LK_RANGE32,         /* any other range */
+    LK_BYTE, LK_BOOLEAN, LK_ENUM,
+    LK_REAL, LK_REAL8,
+    LK_POINTER,         /* to anything but an array */
+    LK_ARRAY_POINTER,   /* to an array or to BYTES: an array descriptor */
+    LK_COUNT
+} layout_kind;
+
+typedef struct target_layout {
+    int     machine;                /* 500 or 100 */
+    uint8_t simple[LK_COUNT];       /* a data-element that is not in an array */
+    uint8_t element[LK_COUNT];      /* one element of an array */
+    uint8_t max_align;              /* nothing starts on a multiple of more than this */
+    uint8_t unit;                   /* every data-element starts on a multiple of this:
+                                       1 on the ND-500 (byte addresses), 2 on the ND-100
+                                       (word addresses) */
+    uint8_t set_word;               /* a set is whole words of this many bytes; 0: not
+                                       measured */
+    uint8_t records;                /* 1: how a record is laid out is measured */
+} target_layout;
+
+/* The row for planc_options.data_layout (0 and 500: the ND-500; 100: the ND-100). */
+const target_layout *fe_layout(int data_layout);
+/* Which row entry a simple type is. Returns 0 for a type that is none of them (an array, a
+ * record, a set) or an INTEGER RANGE whose bounds are not known. */
+int fe_layout_kind(const fe_type *t, layout_kind *k);
+
 /* planc_lower (planc_lower.h) is the next phase; only the compiler driver runs it. */
 
 #endif /* FE_INTERNAL_H */

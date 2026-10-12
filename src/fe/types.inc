@@ -12,6 +12,18 @@
  * The rule of this file: a message is given only for a case that was measured, or that the
  * manual forbids in so many words. A mix of types that is neither is passed without a
  * message - a check must never make a program fail that the real compiler takes.
+ *
+ * What is passed without a message for that reason is listed in section 8 of the
+ * measurement file, so that nobody takes the silence for a measurement: REAL beside
+ * INTEGER (no probe can be run, BUGS.md B3), relations between other kinds than integer,
+ * BOOLEAN, enumeration and pointer, NOT / ABS / "-" on records and arrays, variants of
+ * records, routine names that stand for several routines. Before a check is added here,
+ * a probe goes into tests/oracle and its row into that file.
+ *
+ * Several rules here follow the measurement AGAINST the manual and must not be made
+ * "right": any two pointers and any two sets may be compared with "=" (section 5), one
+ * integer stored into BYTES or an array fills it (section 4), a number that does not fit
+ * its target is taken without a message ("300 =: b1").
  */
 
 /* What kind of value a type holds, as far as the checks tell kinds apart. */
@@ -50,8 +62,12 @@ static ty_class class_of(const fe_type *t)
  * POINTER and an INTEGER2 POINTER are not the same). Records and enumerations are the same
  * when they are one declaration: every copy of a named type shares the list of its
  * components or literals. A variant of a record (RM 5272) is not told apart from any
- * other record: not measured. */
-static int same_type(const fe_type *a, const fe_type *b)
+ * other record: not measured.
+ * `L` is the size table of the machine compiled for (layout.inc): two integer types are
+ * the same when they have the same size THERE. The rule was measured on PLANC-500 G only;
+ * for the ND-100 sizes (INTEGER and INTEGER2 are both one word) what PLANC-100 F says is
+ * not measured (BUGS.md nd100 D4). */
+static int same_type(const target_layout *L, const fe_type *a, const fe_type *b)
 {
     uint32_t sa, sb, al;
     if (!a || !b || a == b || a->kind == TY_ERROR || b->kind == TY_ERROR)
@@ -60,7 +76,7 @@ static int same_type(const fe_type *a, const fe_type *b)
         return 0;
     switch (a->kind) {
     case TY_INTEGER:
-        if (!type_size(a, &sa, &al) || !type_size(b, &sb, &al))
+        if (!type_size(L, a, &sa, &al) || !type_size(L, b, &sb, &al))
             return 1;
         return sa == sb;
     case TY_RECORD:
@@ -68,7 +84,7 @@ static int same_type(const fe_type *a, const fe_type *b)
     case TY_ENUM:
         return a->fields == b->fields;
     case TY_POINTER: case TY_ARRAY: case TY_SET:
-        return same_type(a->base, b->base);
+        return same_type(L, a->base, b->base);
     default:
         return 1;
     }
@@ -102,9 +118,15 @@ static const planc_token *expr_token(parser *p, const fe_node *n)
  *   the number 1          "INTEGER1"   (probes TYP11, TYP16: a small number has the
  *                                       smallest integer type that holds it; seen for 1)
  *   a named enumeration   its name     (probe TYP17, "COL")
- *   a pointer             ""           (probes TYP10, TYP11: no name at all) */
+ *   a pointer             ""           (probes TYP10, TYP11: no name at all)
+ * For every other type the caller gives a message of our own that says the name is not
+ * measured (type_named_message; docs/measurements/types-2026-10-12.md section 8). */
 static const char *type_name(const fe_node *n, const fe_type *t)
 {
+    /* Only the number 1 was measured as "INTEGER1". That every number up to 127 is named
+     * so is taken from that one case ("the smallest integer type that holds it"), and
+     * 127 as the end of it is not measured: no probe has a number between 2 and 255
+     * here. A number above 127 gets our own message. */
     if (n && n->kind == N_INT)
         return n->ivalue <= 127 ? "INTEGER1" : NULL;
     if (!t)
@@ -159,8 +181,18 @@ static void type_named_message(parser *p, const planc_token *at, planc_severity 
  *                                  string; one integer value, which fills it (probe BE33)
  *                                  - but as a parameter one integer is an error
  * An INTEGER ARRAY into BYTES is the warning and the error (probe TYP03 line 44); as a
- * parameter the error alone (probe TYP07 line 86). */
-static int value_fits(const fe_node *v, const fe_type *t, int param)
+ * parameter the error alone (probe TYP07 line 86).
+ *
+ * "One integer value fills it" is not a slip: "value =: bytes" puts the low byte of the
+ * value into EVERY element (docs/measurements/backend-2026-10-11.md 1.20, probe BE33),
+ * and "7 =: a" with an INTEGER ARRAY puts 7 into every element (program ch08/T0806,
+ * docs/tutorial/new-findings.md C). So the store must be taken here.
+ *
+ * Returns 0 ("fits") for every pair that is in none of the tables: a target whose kind
+ * is not known, a string as the target, a value that is the result of a standard routine.
+ * NIL is an error only into an integer (probe TYP02); NIL into a BOOLEAN, a record or a
+ * set was not measured and is passed. */
+static int value_fits(const target_layout *L, const fe_node *v, const fe_type *t, int param)
 {
     ty_class tc = class_of(t), vc;
 
@@ -180,11 +212,11 @@ static int value_fits(const fe_node *v, const fe_type *t, int param)
     case C_BOOL: return vc != C_BOOL;
     case C_REAL: return vc != C_REAL;
     case C_ENUM: case C_PTR: case C_REC: case C_SET:
-        return vc != tc || !same_type(v->type, t);
+        return vc != tc || !same_type(L, v->type, t);
     case C_ARR:
         if (vc == C_INT)
             return param ? 1 : 0;
-        if (vc != C_ARR || same_type(v->type->base, t->base))
+        if (vc != C_ARR || same_type(L, v->type->base, t->base))
             return 0;
         return (!param && class_of(v->type->base) == C_INT && class_of(t->base) == C_INT)
                ? 2 : 1;
@@ -246,7 +278,7 @@ static fe_type *check_binary(parser *p, fe_node *bin, const planc_token *op)
              * measured */
             bad = (lc == C_INT || lc == C_BOOL || lc == C_ENUM || lc == C_PTR) &&
                   (rc == C_INT || rc == C_BOOL || rc == C_ENUM || rc == C_PTR);
-        else if ((lc == C_ENUM || lc == C_REC) && !same_type(l->type, r->type))
+        else if ((lc == C_ENUM || lc == C_REC) && !same_type(p->lay, l->type, r->type))
             bad = 1;
         else if (bin->op != PLANC_OP_EQ && bin->op != PLANC_OP_NE &&
                  (lc == C_REC || lc == C_BOOL))
@@ -284,7 +316,10 @@ static void check_unary(parser *p, const fe_node *un, const planc_token *op)
  *   NOT          no enumeration and no pointer
  *   ABS          no BOOLEAN and no enumeration; of a set it is an integer (RM 6442)
  *   MOD SHIFT    integers only (RM 6302; measured with a BOOLEAN on the right)
- *   SUCC PRED    an enumeration: no integer and no BOOLEAN (measured for SUCC)
+ *   SUCC PRED    an enumeration: no integer and no BOOLEAN (measured for SUCC; PRED on an
+ *                integer was not measured and gets the message of SUCC here - a message
+ *                without a probe, named as such in
+ *                docs/measurements/types-2026-10-12.md section 8)
  *   IN           with a set on the right, the left side must be of the kind the set's
  *                members are; a list of values on the right is not checked ("c IN (red,
  *                apple)" and "i IN (1, red)" are taken) */
@@ -342,7 +377,19 @@ static void check_std(parser *p, fe_node *call, const planc_token *op)
  *   - a number or an expression for a WRITE parameter           INVALID ACTUAL PARAMETER,
  *                                                               FORMAL PARAMETER DECLARED AS WRITE
  * A routine name that stands for several routines (a family, R-014) is not checked: which
- * of them a call means is not worked out here. */
+ * of them a call means is not worked out here.
+ *
+ * Limits of what is checked, each as far as the probes go:
+ *   - the WRITE rule looks only at a number and at an expression with an operator
+ *     written in special characters ("pw(1)", "pw(i + 1)", probe TYP07). A call, a word
+ *     operator (i MOD 2) or a unary minus for a WRITE parameter was not measured and is
+ *     passed.
+ *   - INVALID PARAMETER LIST is given only for a routine with two or more parameters.
+ *     With one parameter, "pi(1,2)" is one operand, a list, and so ILLEGAL DATA TYPE
+ *     "PI" (value_fits; probe TYP08); with none, "pv(1)" is ILLEGAL DATA TYPE "PV"
+ *     (parse_prefix_call).
+ *   - another integer size than the formal parameter's is taken (T-10; "p1(300)" for an
+ *     INTEGER1). */
 static void check_user_call(parser *p, const fe_node *call, const planc_token *name,
                             uint32_t first)
 {
@@ -351,7 +398,7 @@ static void check_user_call(parser *p, const fe_node *call, const planc_token *n
 
     if (!rt || rt->kind != TY_ROUTINE || call->sym->std || call->sym->family || p->failed)
         return;
-    if (first == 1 && call->nkids && value_fits(call->kids[0], rt->in, 0)) {
+    if (first == 1 && call->nkids && value_fits(p->lay, call->kids[0], rt->in, 0)) {
         error_named(p, name, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
         return;
     }
@@ -365,7 +412,7 @@ static void check_user_call(parser *p, const fe_node *call, const planc_token *n
         const fe_type *ft = rt->params[i];
         if (!a || !ft)
             continue;
-        if (value_fits(a, ft, 1)) {
+        if (value_fits(p->lay, a, ft, 1)) {
             error_named(p, name, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
             return;
         }
@@ -416,7 +463,15 @@ static int ends_routine(const fe_node *st)
  *   - a control variable that is a BOOLEAN, or values of another kind than the variable
  *     (an enumeration range for an integer, numbers for an enumeration or a pointer):
  *     ILLEGAL DATA TYPE "IN"
- * A set or an array in the list is not looked at: FOR over a set is not measured. */
+ * A set or an array in the list is not looked at. This line used to say "FOR over a set
+ * is not measured". Since then program ch13/T1306 showed that "FOR d IN set" runs d
+ * through the members in rising order and ch12/T1206 that "FOR ip IN ia" gives the
+ * address of each element (docs/tutorial/new-findings.md C). What is still not measured
+ * is which TYPES of control variable the real compiler refuses for a set or an array, so
+ * no message is given for them.
+ *
+ * After the error the caller (parse_statement) skips the rest of the line: the ENDFOR
+ * on it is lost, as in the real compiler (probes TYP13-TYP15). */
 static int check_for(parser *p, const fe_node *n, const planc_token *in)
 {
     ty_class vc;
@@ -475,7 +530,7 @@ static void check_incase(parser *p, const fe_node *arm, ty_class sc, const planc
                 type_named_message(p, in, PLANC_SEV_ERROR, v, v->type);
                 return;
             }
-            if (v->kind == N_NAME && !member_value(v, &dummy)) {
+            if (v->kind == N_NAME && !member_value(p->lay, v, &dummy)) {
                 error_named(p, &p->t[v->tok], PLANC_D_ILLEGAL_SYNTAX, "ILLEGAL SYNTAX");
                 return;
             }

@@ -110,6 +110,9 @@ const tool_file *tool_files_find(const tool_files *tf, const char *name)
     return NULL;
 }
 
+/* The bytes are handed on exactly as they are in the file ("rb"): parity bits, CR LF
+ * and all. Nothing is converted here; the front end is the one place that knows what
+ * a SINTRAN text file is. There is no limit on the size but the memory. */
 char *tool_read_file(const char *path, size_t *len)
 {
     FILE  *f = fopen(path, "rb");
@@ -177,8 +180,28 @@ int tool_include_file_name(const char *written, char *out, size_t cap)
     size_t n = 0;
     int    has_type = 0;
 
-    /* "(user)" in front names a SINTRAN user area. There are no user areas on the
-     * host, so it is dropped. */
+    /* MUST STAY IN STEP WITH two other copies of this mapping - test_include in
+     * tests/unit/test_files.c and find_include in src/driver/plancc.c - and with what
+     * docs/tools/lint-rules.md says at the top. The mapping is not in the front end:
+     * planc.h hands the written name to whoever gave the include function. So a
+     * change of the rule in one copy makes the linter, the compiler and the tests
+     * read different files for one source.
+     * Two differences that are there today: the other two copies CUT a name that is
+     * too long (this one refuses it), and they give the front end the bare file name
+     * (SLIB.IMPT) as the name of the source, where tool_include gives the whole host
+     * path - so the file name in a message about an included file is not the same
+     * text from planc-lint as from plancc.
+     *
+     * "(user)" in front names a SINTRAN user area. There are no user areas on the
+     * host, so it is dropped.
+     * LIMIT: that is NOT what SINTRAN does. There the file is looked for in the
+     * named user's directory, and a name without "(user)" in the own directory and
+     * then on SYSTEM. Here "(A)X" and "(B)X" are one file, the first X:SYMB found in
+     * the directory list. A project with two include files of one name under two
+     * users gets the wrong one, with no message.
+     * A "(" that is never closed is kept as part of the name ("(UNCLOSED.SYMB").
+     * A version number after the type (";1") and a name cut short, both of which
+     * SINTRAN takes, are not handled: the name is used as written. */
     if (written[0] == '(') {
         const char *close = strchr(written, ')');
         if (close != NULL)
@@ -200,6 +223,24 @@ int tool_include_file_name(const char *written, char *out, size_t cap)
     return 1;
 }
 
+/* The order of the directories is the caller's: planc-lint puts the directory of the
+ * source first and then each -I in the order given (planc_lint_run), the language
+ * server the directory of the open file and then includePaths (publish_diagnostics
+ * and analyse_document in src/lsp/server.c). The first file found wins.
+ *
+ * LIMITS:
+ *   - the file is always read from DISK. The language server does not look among its
+ *     open documents, so an included file that is open in the editor with changes
+ *     that are not saved is analysed as it was saved (docs/tools/lsp-notes.md);
+ *   - the host name is in capitals (tool_include_file_name). On a file system that
+ *     tells capitals from small letters a file kept as "slib.impt" is not found;
+ *   - NULL makes the front end report PLANC_D_INCLUDE_NOT_FOUND (F1003) and go on.
+ *     The real compiler stops the whole compile there with [SINTRAN ERROR 56B] and
+ *     no summary line (probe PRE05, docs/measurements/
+ *     preprocessor-keywords-2026-10-11.md); a tool goes on so that the rest of the
+ *     file is still checked. rule_output_width in lint.c keeps quiet after it;
+ *   - a written name of 294 characters or more does not fit `file` and is "not
+ *     found". */
 planc_source *tool_include(void *user, const char *name)
 {
     tool_files *tf = (tool_files *)user;
@@ -240,6 +281,18 @@ planc_source *tool_include(void *user, const char *name)
     return NULL;
 }
 
+/* MUST STAY IN STEP WITH the reader of the front end (take_eol and raw_at in
+ * src/fe/lexer.c): a line ends
+ * with CR LF, LF or CR alone, bit 7 of every byte is a parity bit and is dropped, and
+ * a column is one byte. If the front end ever counts lines another way, the end
+ * positions of every finding go wrong here and nowhere else. The language server has
+ * the same walk three more times (semantic_tokens, position_offset and
+ * write_offset_position in src/lsp/server.c).
+ * LIMIT: because a lone CR and a mix of CR LF and LF are simply line ends here and in
+ * the front end, the old linter's rules 50 and 52 (a stray carriage return, mixed line
+ * ends) have no place to be reported from: docs/tools/lint-rules.md section 2. A file
+ * whose lines end CR CR LF once made every "&" continuation an error
+ * (tests/corpus/README.md); nothing here warns about such a file. */
 void tool_end_position(const char *text, size_t len, uint32_t offset, uint32_t length,
                        uint32_t line, uint32_t column, uint32_t *end_line,
                        uint32_t *end_column)

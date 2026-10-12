@@ -1,0 +1,36 @@
+MODULE n100c
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+DO
+  a + 1 =: a
+  WHILE a < 10
+  b + 2 =: b
+ENDDO
+OUTPUT(1,'I6',a)
+OUTPUT(1,'I6',b)
+DO
+  WHILE a > 0
+  a - 1 =: a
+ENDDO
+OUTPUT(1,'I6',a)
+DO
+  a + 1 =: a
+  WHILE a < 5
+  b + 1 =: b
+  WHILE b < 20
+EXITWHILE
+  99 =: b
+ENDDO
+OUTPUT(1,'I6',a)
+OUTPUT(1,'I6',b)
+DO
+  a + 3 =: a
+  IF a > 30 THEN
+    WHILE FALSE
+  ENDIF
+ENDDO
+OUTPUT(1,'I6',a)
+ENDROUTINE
+ENDMODULE

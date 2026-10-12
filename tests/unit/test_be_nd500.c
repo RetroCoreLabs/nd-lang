@@ -91,6 +91,8 @@ static void t_store_and_add(void)           /* code-patterns 4.1: 0C C4.., 54 04
                  "        w1 =: d_B\n");
 }
 
+/* RM 6146: the value of a store is the value stored; probe EXP01 ("9 =: a =: b" leaves 9 in
+ * both, docs/measurements/expressions-2026-10-11.md). */
 static void t_store_chain(void)             /* the value of a store is the value stored */
 {
     expect_lines("9 =: a =: b\n",
@@ -172,6 +174,12 @@ static void t_output_text(void)
                  "        if k ret\n");
 }
 
+/* Everything with REAL is refused, on every target: the lowering must give no unit and a
+ * "not compiled yet" message on the line that uses the REAL. Why: the real PLANC-500 G
+ * under nd500x makes wrong REAL constants (1.5 and 2.5 come out as the same bytes, probes
+ * LEX46 and GEN01), so there is nothing to compare ours with (BUGS.md B3). This test must
+ * stay as it is until B3 is settled on the real SINTRAN lane: a REAL that compiles to a
+ * plausible number with no oracle behind it is the one outcome nobody would catch. */
 static void t_refuses_what_it_cannot_compile(void)
 {
     static const char src[] =
@@ -533,6 +541,13 @@ static void t_local_subroutine_has_its_own_temporaries(void)
 /* EXPORT, IMPORT and two modules in one file (code-patterns 1.6): an exported name is a
  * global label with the name as written, an imported one is used under that name; the
  * second module's own names get a prefix of their own. */
+/* Measured with probe BE17 (docs/measurements/backend-2026-10-11.md 1.11): our objects and
+ * the real compiler's link with each other in every mix, because the global symbol of ours
+ * has the name the real compiler's REF / DRF asks for. Limits, none of them tested here:
+ * the real compiler cuts an external name at 10 characters (BLANKSCREE) and ours does not
+ * yet (PLAN.md, "the final files must match"); a name of the shape L1 or M1 is refused
+ * because those are the emitter's own jump targets; EXPORT with ALIAS, IMPORT (SYSTEM) and
+ * IMPORT (COMMON) are refused, not measured. */
 static void t_modules(void)
 {
     static const char src[] =
@@ -645,6 +660,15 @@ static void t_pointers_lists_and_array_pointers(void)
         "        w1 =: r2.0\n"
         "M0:\n",
         /* APPEND and REMOVE: the library, with the link offset in W3 */
+        /* The CLRK before and the IF K RET after are what the real compiler writes (probe
+         * BE19), and they are pinned here for that reason only: #APPD and #REMV never
+         * take the error exit. They are entered with ENTD, left with RETD and do not
+         * touch K. REMOVE of a record that is not in the list (an empty list too) and
+         * APPEND of one that is already in it END THE PROGRAM with monitor call 0; a
+         * handler in force is not run (probes BE41, BE42;
+         * docs/measurements/backend-2026-10-11.md 1.13, corrected 2026-10-12 - it first
+         * said "leaves through the error exit"). Do not add a test that expects a
+         * handler to run after REMOVE. */
         "        w2 := b.32\n"
         "        w3 := $4\n"
         "        clrk\n"
@@ -750,6 +774,9 @@ static void t_sets(void)
         "        w2 := $5\n"
         "        bi stz d_U(r2)\n",
         /* a set of four bytes is a word; NOT keeps to the seven members there are */
+        /* (CP 9.2 line 19: the mask +37600000000B, here $-33554432. The mask is measured
+         * for a set of an ENUMERATION only; NOT on a four-byte set of numbers is refused,
+         * and a longer set is turned in all its bytes with no mask, probe BE22) */
         "        w1 := d_WEEK\n"
         "        w1 or d_U\n"
         "        w1 =: d_U\n"
@@ -765,6 +792,10 @@ static void t_sets(void)
         "        w1 comp d_WEEK\n"
         "        if >< go M1\n",
         /* ABS of a set of an enumeration: its number of literals */
+        /* (probe BE21: 7 for seven literals. For a set of NUMBERS the real compiler gives
+         * the bits the set has room for - 32 for (0:20), 64 for (0:40), 128 for (0:99),
+         * probes BE21, BE22 - which is not what RM 5714 says; that case is not pinned
+         * here. docs/measurements/backend-2026-10-11.md 1.14) */
         "        w1 := $7\n"
         "        w1 =: d_I\n",
         /* a longer set: byte by byte into a temporary, then a block move */
@@ -866,6 +897,14 @@ static void t_sub_arrays_convert_and_standard(void)
     expect_program("part C", src, want, sizeof want / sizeof want[0]);
 }
 
+/* MOD with sign is Xn DIV4 a,b,c: the remainder in register n, the quotient in c and not
+ * used (ND5 6311-6330). SHIFT between two INTEGERs is W SHA with the count in register 4:
+ * the count stays in its own size and the machine reads its low byte with sign (ND5 5124,
+ * 5169). Which divide and which shift a line gets depends on the TYPES of the operands in
+ * ways the manual does not give (docs/measurements/backend-2026-10-11.md 1.23, 1.24); this
+ * test has only the plain INTEGER case. The narrow cases (UDIV, SHL, the halfword divide
+ * that makes 40000 / 200 into 65409) are checked by the run-and-compare probes BE36 to
+ * BE40 and HST01 to HST05. */
 static void t_operators(void)               /* code-patterns 4.2 */
 {
     expect_pattern("        w1 div4 d_A,$5,r3\n"
@@ -1246,6 +1285,12 @@ static void t_fill_bytes(void)
         }
     free(as);
     /* not measured, so refused: a value into a whole array that is not BYTES */
+    /* Corrected 2026-10-12: "not measured" is true for the CODE only. What the program
+     * does was seen since: "7 =: a" with INTEGER ARRAY : a(1:4) puts 7 into every element
+     * (tutorial program ch08/T0806, docs/tutorial/new-findings.md section C). That run
+     * gives the printed result, not the real compiler's listing, so which instructions
+     * it writes is still not known and the store stays refused. When the listing has
+     * been read and the store is built, this check goes. */
     {
         static const char other[] =
             "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER ARRAY : ia(0:3)\n"
@@ -1372,6 +1417,13 @@ static void t_using(void)
     free(as);
 }
 
+/* Each probe below goes through front end, lowering and emitter, and nd500-as must take
+ * the text without a message. This proves the text ASSEMBLES, nothing more: that the
+ * program prints the right thing is the end-to-end test, and that its bytes are the real
+ * compiler's is the test bytes_nd500. A fault of the assembler that this list can hit:
+ * nd500-as ends with a segmentation fault on NAME-4(r2) when NAME starts with a capital L
+ * and is neither defined nor declared .globl in the file (BUGS.md C3); the emitter
+ * declares every imported name with .globl for that reason. */
 static void t_probes_assemble(void)
 {
     static const char *const probes[] = {

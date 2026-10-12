@@ -6,7 +6,20 @@
  * (PLANC-100 and PLANC-500), so a diagnostic from a phase that is finished is a defect
  * in that phase.
  *
- * Today the finished phase is the lexer: no program may produce a lexer diagnostic.
+ * Two cases: the lexer alone (no lexer diagnostic, no unknown operator), and the whole
+ * front end (no error). This comment used to say "Today the finished phase is the lexer";
+ * the parser and its checks run over the corpus too since then (t_corpus_parses_clean).
+ *
+ * The whole front end is run with the ND-100 as target machine, because the programs were
+ * written for PLANC-100. That matters for one program: SPLITB imports an array without
+ * bounds, which PLANC-500 G refuses with ARRAY BOUNDS MISSING and which the front end
+ * only reports when the target machine is not 100 (parse_declaration in src/fe/parse.c).
+ * The ND-500 side of the same rule - exactly that one message, no code - is held by
+ * test_corpus_compile.c. The two tests must stay in step with that one condition.
+ *
+ * ndinsight/CHATXMS.PLNC is in the folder and not in the MANIFEST: it is a fragment that
+ * uses a type from another file, and the real compiler refuses it too
+ * (tests/corpus/README.md).
  */
 #include "ptest.h"
 #include "planc.h"

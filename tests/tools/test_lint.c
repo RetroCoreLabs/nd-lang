@@ -9,6 +9,14 @@
  * and ours must then be
  *        <file>:8:<column>: error: ILLEGAL CHARACTER [C001]
  * The column is not in the .diag file, so it is not compared there.
+ *
+ * NOT TESTED HERE: that the linter reports every malformed token where the compiler
+ * driver gives up after four (the decision of 2026-10-12, at lint_analyse in
+ * src/lint/lint.c). The front end's side of it is diag_text.chain_* in
+ * tests/unit/test_diag_text.c; no case below runs planc-lint over LEX48, LEX65 or
+ * LEX66 and counts more messages than their .diag holds. Those three probes must
+ * NOT be added to probes_print_what_the_real_compiler_says: there the linter is
+ * meant to differ from the real compiler.
  */
 #include "ttest.h"
 #include "json.h"
@@ -176,7 +184,11 @@ static void compare_probe(const char *name)
     free(diag);
 }
 
-/* Probes where the real compiler's answer is one known line (or none at all). */
+/* Probes where the real compiler's answer is one known line (or none at all).
+ * None of the seven is named in tests/oracle/TEXT-OPEN (checked 2026-10-12), the list
+ * of probes whose messages are allowed to differ (BUGS.md B1 and B2). A probe from
+ * that list would fail here for a cause that is the front end's and is already
+ * written down; pick others. */
 static void probes_print_what_the_real_compiler_says(void)
 {
     compare_probe("LEX06");     /* a warning: IDENTIFIER ALREADY SPECIFIED/DECLARED */
@@ -485,7 +497,14 @@ static void rule_l001_comment_words(void)
     free(text);
 }
 
-/* L002 and L003: the width of a text field against the string after it. */
+/* L002 and L003: the width of a text field against the string after it.
+ * The lines that must give NO finding are as much the rule as the ones that do; each
+ * stands for a row of the measurement in docs/tools/lint-rules.md section 1:
+ *    9  a wider 'AL' field without "$" only fills with blanks (old rule 35 reported it);
+ *   11  'A' fills in FRONT of the text, so no blanks come after the new line;
+ *   12  'AR' printed nothing at all on the real library - not understood, not judged.
+ * This case checks what the linter says, not what the real library prints; the
+ * printed text is in that table and nowhere in the tests. */
 static void rule_l002_l003_field_width(void)
 {
     char               *text = program("OUTPUT(1,'AL3','HELLO')\n"     /*  6: L002 */
@@ -541,7 +560,16 @@ static void rule_l002_l003_field_width(void)
     free(text);
 }
 
-/* A program with an OUTPUT of its own gets neither rule: its strings are not formats. */
+/* A program with an OUTPUT of its own gets neither rule: its strings are not formats.
+ * OUTPUT is a name a program may declare; the rule behind the silence is
+ * output_is_standard in src/lint/lint.c.
+ * NOT KNOWN: this case expects NO finding at all for "ROUTINE ... : output(d,f,t)".
+ * The real compiler gives the warning IDENTIFIER ALREADY SPECIFIED/DECLARED "OUTPUT"
+ * when OUTPUT is declared as a data-element (probe LEX58,
+ * docs/measurements/lexer-2026-10-11.md). What it says for a ROUTINE of that name
+ * was not measured, so the 0 here is what the front end does today, not a fact about
+ * PLANC-500. If the front end learns to warn, this count changes and the L002 count
+ * must still be 0. */
 static void field_width_rules_keep_off_a_program_s_own_output(void)
 {
     static const char own[] =

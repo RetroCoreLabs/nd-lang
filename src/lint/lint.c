@@ -4,6 +4,22 @@
  *
  * The rules and why there are so few of them: docs/tools/lint-rules.md.
  *
+ * LIMIT - why only three rules. The old linter (planc-lint.py in the NDInsight
+ * repository, 56 rules of regular expressions) is a list of mistakes to test against,
+ * not a base. What became of each of its rules is the table in docs/tools/lint-rules.md
+ * section 2: 13 are messages of the front end already, 4 are the three rules here, and
+ * 39 are NOT carried over. A new rule must not be added here from the token list when
+ * it really needs to know what a name is bound to or its type (old rules 6, 16, 19, 53,
+ * 54, 55: docs/tools/needed-from-front-end.md section 3), and not when the real
+ * compiler has a message for the mistake - then the message belongs in the front end
+ * (the 17 "compiler" rows of that table), so that plancc, the linter and the editor
+ * all give it.
+ *
+ * A rule may only report what was MEASURED on the real tools. L002 and L003 rest on
+ * six OUTPUT lines run through PLANC-500 G and PLANC-LIB under nd500x (the table in
+ * docs/tools/lint-rules.md section 1); what was not understood there ('ARn') and what
+ * is only a field doing its work (a wider field without "$") is not reported.
+ *
  * The id of a finding:
  *     C<nnn>   a message with the text of the real compiler (planc_diag.from_compiler);
  *              nnn is the planc_diag_id
@@ -127,6 +143,14 @@ static int is_word_char(char c)
  * say hung, stuck, crashed or overwritten. Unlike the old linter, which only looked at
  * lines that were nothing but a comment, this looks at every comment token, so a
  * comment after a statement is checked too.
+ *
+ * Source of the rule: old rule 7 (docs/tools/lint-rules.md section 2). It is a rule of
+ * this project's house style, not of PLANC: no compiler cares.
+ * LIMIT: only comment tokens of the source itself (file 0). A word in a string, in a
+ * name or in an included file is not reported, and a word that only starts or ends
+ * like one of the list ("wedgedx", "unhosed") is another word. The list has seven
+ * words because the old linter had those seven; it is not the whole of the house
+ * list ("thrash" is not in it).
  */
 static void rule_comment_words(const rule_input *in)
 {
@@ -197,7 +221,13 @@ static int is_punct(const planc_token *k, int c)
 /* If the string is a text field format with a width - A or AL and then digits, for
  * example AL12 - gives the letter after the A (0 if there is none) and the width, and
  * returns 1. 'ARn' is not taken: in the measurement it printed nothing at all, which is
- * not understood, so nothing is said about it. */
+ * not understood, so nothing is said about it.
+ *
+ * The letters are compared as capitals because the front end hands out k->text of a
+ * string as it was written: 'al3' in small letters is NOT taken here. What the real
+ * #UTBY does with a small "a" was not measured for this rule, so nothing is said.
+ * The stop at 100000 only keeps the sum inside an unsigned long; it is no limit of
+ * PLANC. A format with anything after the digits ('AL3$', 'A3,I2') is not taken. */
 static int text_field(const planc_token *k, char *side, unsigned long *width)
 {
     const char   *s = k->text;
@@ -247,7 +277,17 @@ static const planc_token *token_before(const rule_input *in, size_t t)
  * A file that could not be read might hold a declaration, so then nothing is certain.
  *
  * The price: a source that calls OUTPUT in any other place (after a label, say)
- * gets neither rule. That is silence, never a wrong finding. */
+ * gets neither rule. That is silence, never a wrong finding.
+ *
+ * EVIDENCE that OUTPUT can be declared by a program: probe LEX58 (the real compiler
+ * only warns, docs/measurements/lexer-2026-10-11.md, "Predeclared names are not
+ * reserved"), and DCL28 for what a second OUTPUT on one line is taken as.
+ * LIMIT: this is a stand-in for asking the front end what the name is bound to. The
+ * front end can say that since 2026-10-12 (planc_symbol_at gives -1 for a standard
+ * routine: docs/tools/needed-from-front-end.md section 2a), but this rule was written
+ * on the token list before that and still is. The tokens of included files ARE in the
+ * list (k->file is not tested in this loop, on purpose: a declaration of OUTPUT in an
+ * included file counts), while the rule itself only reports in file 0. */
 static int output_is_standard(const rule_input *in)
 {
     size_t t, i;
@@ -290,6 +330,31 @@ static int output_is_standard(const rule_input *in)
  *
  * Both were measured on PLANC-500 G with its PLANC-LIB under nd500x; the table is in
  * docs/tools/lint-rules.md.
+ *
+ * EVIDENCE, the six lines of that table (2026-10-12; each followed by OUTPUT(1,'A','|$')
+ * to mark the end): 'AL3','HELLO' prints "HEL **"; 'AL8','HI' prints HI and six blanks;
+ * 'AL6','AB$' prints AB, a new line, then three blanks; 'A3','HELLO' prints "HEL";
+ * 'A8','HI' prints six blanks and HI; 'AR6','AB$' prints nothing at all. The same cut
+ * and star field were later read from the code of the real #UTBY
+ * (docs/host/measurements.md sections 2 and 5: "A cuts a long text; AL cuts it and
+ * adds a star field"). It is the real library on an EMULATED machine; not run on a real
+ * ND-500.
+ * They take the place of old rules 15, 22 and 35 (docs/tools/lint-rules.md section 2).
+ *
+ * LIMITS - a later change must not widen these without a new measurement:
+ *   - a field wider than a string WITHOUT "$" is not reported (old rule 35 did): it
+ *     only fills with blanks, which is what a field is for;
+ *   - 'An' wider than a string that ends with "$" is not reported: 'A' fills in FRONT
+ *     of the text ('A8','HI' is six blanks and HI), so no blanks come after the new
+ *     line;
+ *   - 'ARn' is never judged (text_field);
+ *   - "$$" in the string is counted as two characters here, as the compiler stores it
+ *     (docs/measurements/lexer-2026-10-11.md, probe LEX18); the library prints it as
+ *     one "$" that fills two positions (docs/host/measurements.md section 5, #UTBY),
+ *     so the count of positions is the same;
+ *   - a "$" in the MIDDLE of the string (a new line there) is not looked at;
+ *   - only the string right after the format is compared: OUTPUT with more values
+ *     after it, or a format with more than one field, is not followed.
  */
 static void rule_output_width(const rule_input *in)
 {
@@ -407,8 +472,30 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
 
     if (!tool_files_add_text(files, name, text, len))
         return 0;
+    /* RULE (decided by the owner 2026-10-12): the linter and the language server report
+     * EVERY malformed token. The memset leaves max_chained_illegal_characters at 0, which
+     * means no limit, and it must stay 0 here.
+     * WHY: the real PLANC-500 G prints nothing more after the fourth ILLEGAL CHARACTER
+     * in a row with no good statement between them (probes LEX48, LEX65, LEX66:
+     * docs/measurements/lexer-2026-10-11.md, "What the compiler does after ILLEGAL
+     * CHARACTER"). That looks like a fault of the real compiler. The compiler driver
+     * copies it (src/driver/plancc.c sets 4) so that its messages are the real ones; a
+     * tool that helps somebody fix a file must not go quiet.
+     * LIMIT: so for a source with such a chain planc-lint prints more than plancc and
+     * more than the real compiler; the C ids are the same, the list is longer. No case
+     * in tests/tools/test_lint.c checks this; the front end's own cases are
+     * diag_text.chain_no_limit_reports_every_illegal_character and its two
+     * neighbours in tests/unit/test_diag_text.c.
+     * This function is also what the language server runs for its diagnostics
+     * (publish_diagnostics in src/lsp/server.c), so the rule holds there through here. */
     memset(&opt, 0, sizeof opt);
     opt.keep_comments  = 1;         /* rule L001 reads the comments */
+    /* 0 is "the front end's default", which is 500. The target changes what the front
+     * end reports, not only $TARGET-MACHINE: an imported array without bounds is the
+     * error ARRAY BOUNDS MISSING for the ND-500 and no error for 100 (probe BE34,
+     * docs/measurements/backend-2026-10-11.md 1.21). data_layout is left 0 on
+     * purpose: the tools keep the ND-500 sizes whatever the target (the note at
+     * planc_options.data_layout in src/fe/planc.h). */
     opt.target_machine = target;
     opt.include        = tool_include;
     opt.include_user   = files;
@@ -433,6 +520,13 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
         if (tf != NULL)
             tool_end_position(tf->text, tf->len, d->offset, d->length, d->line, d->column,
                               &el, &ec);
+        /* The id (docs/tools/lint-rules.md, the table at the top): C and three digits
+         * for a message with the real compiler's text, F and four digits for one the
+         * real compiler does not have (planc_diag_id from 1000 up in src/fe/planc.h).
+         * The text of a C message is passed on untouched: it is compared word for word
+         * with the real compiler's (tests/tools/test_lint.c, compare_probe), so nothing
+         * may be added to it or cut from it here. The "% 10000" only keeps the number
+         * inside the 12 bytes of `id`. */
         snprintf(id, sizeof id, d->from_compiler ? "C%03d" : "F%04d", (int)d->id % 10000);
         add_finding(out, d->severity, id, d->from_compiler, file, d->line, d->column,
                     el, ec, d->global_line, d->text != NULL ? d->text : "");
@@ -445,7 +539,16 @@ int lint_analyse(const char *name, const char *text, size_t len, tool_files *fil
      * reads, so everything inside an included file - and inside the files that one
      * includes - has a count above its $INCLUDE line in the source and below the
      * source line after it. The command is therefore the last $INCLUDE of the source
-     * whose count is below the finding's. */
+     * whose count is below the finding's.
+     * EVIDENCE for the count: probe PRE02 (docs/measurements/
+     * preprocessor-keywords-2026-10-11.md: "the line number counts every line read,
+     * through includes").
+     * LIMIT: what decides is the file NAME of the finding (strcmp below). A message
+     * about the text of a macro call carries the line of the call (probe MAC03,
+     * docs/measurements/macros-using-2026-10-12.md 1.3); which file name the front
+     * end gives such a message was not checked from here. An $INCLUDE that itself stands in an included file is not a token of file 0, so
+     * a finding below it is shown at the outer $INCLUDE - which is the place in the
+     * open file. */
     for (i = first; i < out->n; i++) {
         lint_finding      *x = &out->v[i];
         const planc_token *inc = NULL;

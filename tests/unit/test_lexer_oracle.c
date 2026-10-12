@@ -13,6 +13,16 @@
  * is cut short, so ours must BEGIN with it; when the summary line is there, the lists must
  * be equal.
  *
+ * This test runs the lexer alone (lexer_only), so the limit on chained errors
+ * (planc_options.max_chained_illegal_characters, counted by the parser) plays no part
+ * here: our list is always the full one. That the list is CUT like the real compiler's
+ * with the limit 4, and not cut without it, is tested in test_diag_text.c (the
+ * diag_text.chain_* cases). The decision behind the limit: PLAN.md, "Decided by Ronny",
+ * item 2.
+ *
+ * Only the LINE of each message is compared here. What the real compiler reports AFTER a
+ * malformed token is not: that is BUGS.md B1.
+ *
  * PLANC_TEST_DATA_DIR is set by the build to the tests/ directory of the checkout.
  */
 #include "ptest.h"
@@ -122,6 +132,9 @@ static void check_probe(int number)
     free(diag);
 }
 
+/* The probes LEX01 to LEX70 in tests/oracle/lex/. A probe added there with a higher
+ * number is NOT checked by this test until the number here is raised; a number that has
+ * no file fails the test ("cannot read"). */
 #define PROBE_COUNT 70
 
 static void t_all_probes(void)

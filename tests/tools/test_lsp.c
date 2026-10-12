@@ -4,6 +4,19 @@
  * The server is a function from one message to the messages it sends back, so every
  * case here hands it strings and reads the answers with the JSON reader. No process
  * is started and nothing is read from standard input.
+ *
+ * WHAT THESE CASES DO NOT PROVE (docs/tools/lsp-notes.md sections 3 and 4):
+ *   - that an editor takes the answers. Every case reads the server's JSON with our
+ *     own reader and our own idea of the protocol. The field names were looked up in
+ *     the machine-readable specification; the parts written from memory (the token
+ *     coding, what to answer before initialize and after shutdown, the exit status)
+ *     are checked here against the same memory. The server has never run inside an
+ *     editor;
+ *   - that the server reports every malformed token where the compiler driver gives
+ *     up after four (decided 2026-10-12; lint_analyse in src/lint/lint.c). No case
+ *     opens a document with five ILLEGAL CHARACTER errors in a row;
+ *   - anything about find all references, rename or completion: they are not built,
+ *     and unknown_methods only checks that a request nobody knows gets MethodNotFound.
  */
 #include "ttest.h"
 #include "json.h"
@@ -564,11 +577,18 @@ static void include_files_are_found(void)
 
 typedef struct { long line, start, length, type; } want_token;
 
-/* Token types, in the order of the legend. */
+/* Token types, in the order of the legend.
+ * MUST STAY IN STEP WITH the enum ST_... and legend_json in src/lsp/server.c. This
+ * copy is here on purpose: a test that used the server's own enum would still pass
+ * after two names were swapped there. initialize_says_what_the_server_can_do checks
+ * the names of the legend. */
 enum { KEYWORD, VARIABLE, NUMBER, STRING, COMMENT, OPERATOR, MACRO };
 
 /* Asks for the tokens of the document, undoes the relative coding and compares every
- * token with the list (ended by a line of -1). */
+ * token with the list (ended by a line of -1).
+ * The coding is undone the way semantic_tokens in src/lsp/server.c does it, and both
+ * were written from memory of the specification's text. So this proves that the two
+ * agree, not that either is what an editor expects. */
 static void check_tokens(lsp_server *s, const char *uri, const want_token *want)
 {
     lsp_out           out;

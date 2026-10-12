@@ -13,6 +13,20 @@
  * Every routine takes the size of the data type in bytes (1 = BY, 2 = H, 4 = W), reads
  * the low `size` bytes of its operands and gives back a register: the result in the low
  * `size` bytes, the rest zero (ND5 2718, 4636, 4758).
+ *
+ * WHAT THIS FILE DOES NOT DECIDE: which of these routines a source line gets. Divide
+ * with or without sign, arithmetic or logical shift, and the size are chosen by the
+ * front end from the TYPES of the operands, by tables measured on the real compiler
+ * (`divide` and `shift` in src/fe/lower.c; docs/measurements/backend-2026-10-11.md 1.23,
+ * 1.24). A routine here only does what one instruction does.
+ *
+ * EMULATOR ONLY, all in one place (docs/host/measurements.md 1): x MOD 0 = 0, the
+ * remainder of UDIV by 0 = 0, 0 ** 0 = 1, and a shift (SHA or SHL) by the size in bits
+ * or more leaving the value as it is. No manual line gives these values - the manual
+ * says "trap condition" or nothing - and no real machine was asked. The checked
+ * arithmetic of docs/measurements/nd500-traps-2026-10-11.md ("consequence" 2: traps
+ * enabled, ERRCODE 7614B / 7611B) is not built: there is no checked form of any routine
+ * here.
  */
 #include "planc_rt.h"
 
@@ -81,6 +95,12 @@ uint32_t planc_mod(int size, uint32_t a, uint32_t b)
  * divides whole words, so the answer is a whole word and is NOT cut to `size`.
  *   divisor 0        the largest value, which without a sign is every bit set (the
  *                    rule of ND5 2049); 0 / 0 = 0. Measured: 200 / 0 prints -1 (HM 1).
+ * NOT CUT TO `size` ON PURPOSE: 200 / 0 in a byte range is FFFFFFFFH and the program
+ * prints -1, not 255. Cutting the answer "to be tidy" changes what programs print.
+ * UDIV is not "the divide for every range from 0 up": that was the first reading and it
+ * was too short. `v1 / v2` with two (0:65535) operands is a word divide WITH sign
+ * (planc_div, size 4), and `v1 / u1` a halfword divide with sign (40000 / 200 = 65409);
+ * see the table in docs/measurements/backend-2026-10-11.md 1.23.
  */
 uint32_t planc_udiv(int size, uint32_t a, uint32_t b)
 {

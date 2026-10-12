@@ -1,0 +1,106 @@
+     1          MODULE gen17
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          INTEGER ARRAY : stack(0:300)
+                   2    0B: (REP,4 2264B)
+                   2    0B: . (LDI,1) DATA 0B  
+     3          INTEGER : a, b
+                   3    2264B: (REP,1 4B)
+                   3    2264B: . (LDI,1) DATA 0B  
+                   3    2270B: (REP,1 4B)
+                   3    2270B: . (LDI,1) DATA 0B  
+     4          PROGRAM : main
+     5          INISTACK stack
+     6          DO
+     7            ++ a
+     8            WHILE a < 10
+     9            ++ b
+    10          ENDDO
+    11          DO
+    12            WHILE a > 0
+    13            -- a
+    14          ENDDO
+    15          DO
+    16            ++ a
+    17            WHILE a < 5
+    18            ++ b
+    19            WHILE b < 7
+    20          EXITWHILE
+    21            99 =: b
+    22          ENDDO
+    23          DO
+    24            ++ a
+    25            IF a > 3 THEN
+    26              WHILE FALSE
+    27            ENDIF
+    28          ENDDO
+    29          7 =: a
+    30          ENDROUTINE
+                  30    2274B: (PMO,0)
+                  30    0B: (MSA,0)
+                  30    0B: (LDI,1) INIT 
+                  30    1B: (ADA,4) #DCLC+37'777775504B,
+                  30    5B: (LDI,1) 
+                  30    6B: (LDI,4) +0B,
+                  30    12B: (LDI,3) 2264B
+                   7    15B: (LDI,2) W INCR 
+                   7    17B: (ADA,4) #DCLC+37777777770B
+                   8    23B: (LDI,2) W COMP2 
+                   8    25B: (ADA,4) #DCLC+37777777770B,
+                   8    31B: (LDI,1) 12B
+                   8    32B: (LDI,1) IF >= GO 
+                   8    33B: (LDI,1) 12B
+                   9    34B: (LDI,2) W INCR 
+                   9    36B: (ADA,4) #DCLC+37777777774B
+                   9    42B: (LDI,1) GO 
+                   9    43B: (LDI,1) -25B
+                  12    44B: (LDI,2) W TEST 
+                  12    46B: (ADA,4) #DCLC+37777777770B
+                  12    52B: (LDI,1) IF <= GO 
+                  12    53B: (LDI,1) 12B
+                  13    54B: (LDI,2) W DECR 
+                  13    56B: (ADA,4) #DCLC+37777777770B
+                  13    62B: (LDI,1) GO 
+                  13    63B: (LDI,1) -16B
+                  16    64B: (LDI,2) W INCR 
+                  16    66B: (ADA,4) #DCLC+37777777770B
+                  17    72B: (LDI,2) W COMP2 
+                  17    74B: (ADA,4) #DCLC+37777777770B,
+                  17    100B: (LDI,1) 5B
+                  17    101B: (LDI,1) IF >= GO 
+                  17    102B: (LDI,1) 23B
+                  18    103B: (LDI,2) W INCR 
+                  18    105B: (ADA,4) #DCLC+37777777774B
+                  19    111B: (LDI,2) W COMP2 
+                  19    113B: (ADA,4) #DCLC+37777777774B,
+                  19    117B: (LDI,1) 7B
+                  19    120B: (LDI,1) IF >= GO 
+                  19    121B: (LDI,1) 4B
+                  19    122B: (LDI,1) GO 
+                  19    123B: (LDI,1) -36B
+                  21    124B: (LDI,3) W MOVE 143B,
+                  21    127B: (LDI,1) 
+                  21    130B: (ADA,4) #DCLC+37777777774B
+                  24    134B: (LDI,2) W INCR 
+                  24    136B: (ADA,4) #DCLC+37777777770B
+                  25    142B: (LDI,2) W COMP2 
+                  25    144B: (ADA,4) #DCLC+37777777770B,
+                  25    150B: (LDI,1) 3B
+                  25    151B: (LDI,1) IF <= GO 
+                  25    152B: (LDI,1) 4B
+                  25    153B: (LDI,1) GO 
+                  25    154B: (LDI,1) 4B
+                  27    155B: (LDI,1) GO 
+                  27    156B: (LDI,1) -21B
+                  29    157B: (LDI,2) W MOVE 7B,
+                  29    161B: (LDI,1) 
+                  29    162B: (ADA,4) #DCLC+37777777770B
+                  30    166B: (LDI,6) CALL 37'0B,0B
+                  30    174B: (DMO,0)
+                  30    2274B: (PMO,0)
+                  30    174B: (FMO,4 #PCLC-166B)
+                  30    6B: (ADI,4) DATA (#DCLC)+24B
+                  30    12B: (DMO,0)
+    31          ENDMODULE
+                  31    2274B: (END,0)
+    32          

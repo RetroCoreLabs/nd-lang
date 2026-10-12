@@ -49,6 +49,13 @@ static void check_layout(const char *probe, const want *w, size_t nw)
     free(text);
 }
 
+/* Facts of the real compiler these numbers pin, each of which looks wrong and is right
+ * (CP 1.1; the table at the head of src/fe/layout.inc must stay in step with this test):
+ *   - REAL8 (R2) is 8 bytes but starts on a multiple of FOUR, not eight: 2334B;
+ *   - INTEGER1, BYTE and a one-byte range lie on any byte (C1 2321B, C2 2322B);
+ *   - an INTEGER RANGE takes the smallest of 1, 2, 4 bytes that holds it (G1 to G8).
+ * These are ND-500 sizes. On the ND-100 every simple data-element takes a whole word
+ * (docs/be-nd100/nd100-vs-nd500.md); nothing here may be assumed for that target. */
 static void t_simple_types(void)            /* GEN01 */
 {
     static const want w[] = {
@@ -64,6 +71,20 @@ static void t_simple_types(void)            /* GEN01 */
     check_layout("gen/GEN01", w, sizeof w / sizeof w[0]);
 }
 
+/* Facts of the real compiler these numbers pin (CP 1.2, 1.5; CP 12 finding 6):
+ *   - a record data-element is NOT aligned: PR lies at 2362B, straight after the three
+ *     bytes of BT, on no multiple of four. Its components are aligned from the START of
+ *     the record (INTEGER1, INTEGER, INTEGER1, INTEGER2 take 12 bytes);
+ *   - RECORD PACKED has no gaps: QR, the same four components, is 8 bytes, at 2377B;
+ *   - a set takes whole words of 32 members: WEEK (4 names) 4 bytes, BIG (0:40) 8 bytes.
+ *     The User Guide's formula gives 1 and 6 and is not what the compiler does;
+ *   - a pointer to an array or to BYTES is its 12-byte descriptor (AP, BP).
+ * Not pinned here because no probe of this test has them: PACKED with components that
+ * are smaller than a byte. A tutorial run showed RECORD PACKED of INTEGER1, INTEGER,
+ * INTEGER1, BOOLEAN, BOOLEAN, INTEGER RANGE (0:7) in 7 bytes and BOOLEAN ARRAY PACKED
+ * (1:16) in 3 bytes (docs/tutorial/new-findings.md section D, program ch09/T0903). "No
+ * gaps" with a 4-byte BOOLEAN would give 15 for that record, so layout.inc does not
+ * give those two numbers; no listing was read for them. */
 static void t_composite_types(void)         /* GEN02 */
 {
     static const want w[] = {

@@ -4,6 +4,15 @@
  * All the work is in server.c (one message in, messages out) and frame.c (cutting the
  * input into messages). This file only joins them to the two streams. It takes no
  * arguments. Nothing but protocol frames is ever written to standard output.
+ *
+ * RULE: no printf to standard output anywhere in the server or in what it calls (the
+ * linter library, the front end). One stray line there breaks the frame count and the
+ * editor loses the connection. Messages for a person go to standard error, or to the
+ * editor as window/logMessage (log_error in server.c).
+ *
+ * NOT VERIFIED (docs/tools/lsp-notes.md section 4): built with GCC on Linux only. The
+ * _WIN32 branch below has never been compiled. The Windows tool chain of this project
+ * is MinGW GCC (w64devkit), which has _setmode; MSVC is not a target.
  */
 #include "lsp.h"
 

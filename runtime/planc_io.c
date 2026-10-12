@@ -11,6 +11,11 @@
  *   does something else than the manual says, the real routine is followed and the
  *   place is marked DIFFERS FROM THE MANUAL. Each such place is checked by the probes
  *   HSF01 and HSF02 (tests/host/probes), which the real library printed.
+ *   The twelve differences are listed in one place: docs/host/measurements.md section 5,
+ *   "Where the real library differs from the manual". A change that makes a routine
+ *   here "agree with the manual" breaks the gate: the oracle is what the real library
+ *   printed. Not read from the library and not here: #UTRE (REAL, refused: BUGS.md B3)
+ *   and the input routines (INPUT is refused by the front end).
  *
  * WHAT IS NOT THE SAME
  *   The real routines are entered with ENTS and have frames of their own on the PLANC
@@ -27,6 +32,12 @@
  *   The pair is the ND terminal's line end and the host's line end is the line feed
  *   alone (the C library turns it into the host's own form on hosts that have another).
  *   A carriage return that is not followed by a line feed is written.
+ *   A second change: the byte 0 is not written (see planc_outbt). Both are rules of the
+ *   host (docs/host/design.md 6). The gate takes every carriage return out of our
+ *   output and adds one line feed at its end before it compares, because the oracle's
+ *   .out files were cut that way out of the emulator's log (tests/host/e2e_host.c;
+ *   docs/host/measurements.md 6) - so the gate cannot see a carriage return that is
+ *   wrong or missing.
  */
 #include "planc_rt.h"
 
@@ -57,9 +68,22 @@ void planc_terminal_flush(void)
 
 /*
  * Monitor call 2B, OutByte: "Writes one byte to a character device ... Logical device
- * number ... Use 1 for your own terminal" (SINTRAN III Monitor Calls, OutByte). A file
- * number comes from OPEN, which the host runtime does not have: any device but 1 stops
- * the program with a message.
+ * number ... Use 1 for your own terminal" (SINTRAN III Monitor Calls, OutByte).
+ *
+ * CORRECTED 2026-10-12. This comment said: "A file number comes from OPEN, which the
+ * host runtime does not have: any device but 1 stops the program with a message." The
+ * runtime has OPEN now (monitor call 50B, through #MON_P and ndmonlib), and this
+ * routine is no longer what MONITOR_CALL(2B, ...) reaches: that goes to ndmonlib's
+ * handler, which sends a terminal's bytes to the console of planc_mon_ndmon.c
+ * (con_write), and that calls this routine with device 1. The stop that the old code
+ * made for a monitor call with another device "was an invention"
+ * (docs/host/ndmonlib-review.md 5.3).
+ * Who calls this routine today: the OUTPUT routines below, with the device the program
+ * gave, and con_write. So the stop for a device other than 1 now only meets
+ * OUTPUT(n, ...) with n not 1 - the real library would make monitor call 2B with that
+ * device, and a file number would write to the file. That is NOT done here: the program
+ * stops (docs/host/design.md 6). Under nd500x devices 0 and 2 print on the terminal
+ * like device 1 (tutorial program ch04/T0411; emulator only). No BUGS.md entry.
  */
 void planc_outbt(uint32_t device, uint32_t byte)
 {
@@ -74,7 +98,11 @@ void planc_outbt(uint32_t device, uint32_t byte)
     /* The byte 0 shows nothing on an ND terminal (it is the padding character). In the
      * oracle's log of probe BE14 the two zero bytes the program sends after "ab" (BYTES
      * t(1:4) printed with 'A4') are not there. So the terminal does not write it. Which
-     * part of the emulator leaves it out was not found (HM 6). */
+     * part of the emulator leaves it out was not found (HM 6).
+     * EMULATOR ONLY: no manual line says a terminal drops the byte 0, and a real
+     * terminal was not looked at. The same drop hides the one open point of monitor
+     * call 32B (BUGS.md H1, last paragraph): whether SINTRAN sends zero bytes inside a
+     * text makes no difference to what is seen here. */
     if (c == 0u)
         return;
     if (pending_cr) {
@@ -118,6 +146,12 @@ static parameters fetch(uint32_t pb)
  * The byte is read BEFORE the index is tested, and the limit is the length + 1 against
  * the plain index: with a lowest index of 0 one byte after the text is still taken if it
  * is a digit. That is the real routine's doing and is kept. No digits give 0.
+ * Read from the domain of probe GEN24, program segment 0B27 (HM 5; point 11 of the
+ * list of differences). The odd sum - add the digit, THEN multiply by ten, divide by
+ * ten at the end - is the real routine's and overflows where it does; do not write it
+ * as acc * 10 + digit.
+ * Because of the byte past the text, WHERE A FORMAT TEXT LIES in the data matters: see
+ * module_size in src/be-c/emit_c.c for where the host's layout is not the ND-500's.
  */
 static uint32_t getno(const parameters *p, uint32_t idx)
 {
@@ -142,6 +176,9 @@ static uint32_t getno(const parameters *p, uint32_t idx)
  * A width of 1 prints nothing. A width of 0 starts at -1 and counts down through every
  * 32-bit number: the real routine prints 4294967295 asterisks, and so does this one.
  * Gives the number of characters written.
+ * Read from GEN24, program segment 0AEC (HM 5). Printed by the real library: 'I8' of
+ * 123456789 is " *******", 'I2' of -15 is " *" (probe HSF01, HM 2); 'I4' of 12345
+ * prints " ***" and OUTPUT returns -4 (tutorial program ch04/T0405).
  */
 static uint32_t star_field(uint32_t dev, uint32_t width)
 {
@@ -220,6 +257,10 @@ static const uint32_t ten[10] = { 1000000000u, 100000000u, 10000000u, 1000000u, 
  *     -5 in 'O6' as 177773, a 16-bit number);
  *   - Z with too few positions prints the low digits, no asterisks;
  *   - B (raw bytes) is not in the manual at all.
+ * Z is taken only as a capital (`z4` of 8 prints `8`: decimal, no field), while I, O
+ * and B are taken in either case - the real routine masks with 337B for those three
+ * and compares Z as it is (GEN24, program segment 03AD; probe HSF01). That is why the
+ * tests below are written two ways; do not "tidy" them into one.
  */
 void planc_uti4(uint32_t pb)
 {

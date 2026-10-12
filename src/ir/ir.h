@@ -59,6 +59,11 @@ struct ir_var {
     int            external;    /* declared in IMPORT: it lies in another module, which
                                    exports it under `name`; no room is made for it here
                                    (CP 1.6: a DRF group) */
+    const char    *alias;       /* the ALIAS text of the declaration, or NULL. Only the
+                                   name other modules and the loader see is affected; a
+                                   back end for an ND machine cuts `name` to ten characters
+                                   for that and writes an ALIAS in full (probe BE43; the
+                                   rule is at link_name() in src/be-nd500/emit.c) */
 };
 
 /* A string literal. The real compiler emits the text and, after it, a descriptor of three
@@ -426,6 +431,8 @@ struct ir_routine {
                                    (CP 1.6: a DEF group in the real compiler's object) */
     int         external;       /* declared in IMPORT: no body here, another module
                                    exports it under `name` (CP 1.6: a REF group) */
+    const char *alias;          /* the ALIAS text of the declaration, or NULL (see
+                                   ir_var.alias) */
     int         standard;       /* ROUTINE STANDARD (CP 3.5, probe GEN34): every argument
                                    is passed as an address in the CALL instruction
                                    (IRA_REF), each parameter slot of the frame holds

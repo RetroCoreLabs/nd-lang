@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+# nd-session.sh - drive one nd100x machine from the shell, one command at a time.
+#
+# The machine is described by SESSION-DIR/machine.ini (disk paths in it are relative to that
+# directory). The emulator is started detached with --pipe: its keyboard is a fifo, its console
+# goes to SESSION-DIR/session.log. Every later call sends keys to that fifo or reads that log,
+# so a session can be driven by a script or by hand over many shell commands.
+#
+# Usage:
+#   nd-session.sh start  DIR [SECONDS]     start the emulator (it is stopped after SECONDS,
+#                                          default 3600); prints the two PIDs it started
+#   nd-session.sh send   DIR TEXT          type TEXT and RETURN
+#   nd-session.sh keys   DIR FORMAT        type exactly what printf makes of FORMAT (\033 = ESCAPE)
+#   nd-session.sh wait   DIR PROMPT SECONDS [REGEX]
+#                                          wait until the console text since the last send ENDS
+#                                          with a new line and PROMPT and stands still; with
+#                                          REGEX that text must also have been seen.
+#                                          0 = prompt, 1 = time out, 2 = the emulator is gone
+#   nd-session.sh expect DIR REGEX SECONDS wait until REGEX is seen since the last send
+#   nd-session.sh quiet  DIR SECONDS MAX   wait until SECONDS pass with no new console text
+#   nd-session.sh show   DIR               print the console text since the last send
+#   nd-session.sh all    DIR               print the whole console text
+#   nd-session.sh alive  DIR               0 if the emulator runs
+#   nd-session.sh stop   DIR               stop the emulator - only the PIDs "start" recorded
+#
+# Environment:
+#   ND100X   the nd100x binary  (default: ~/repos/nd100x/build/bin/nd100x)
+#
+# Nothing is ever stopped by name: "start" writes the PID of the timeout(1) it started and of
+# the nd100x under it to SESSION-DIR/pids, and "stop" stops those two and nothing else.
+
+set -u
+ND100X="${ND100X:-$HOME/repos/nd100x/build/bin/nd100x}"
+
+die() { echo "nd-session: $*" >&2; exit 2; }
+[ $# -ge 2 ] || die "usage: nd-session.sh start|send|keys|wait|expect|quiet|show|all|alive|stop DIR ..."
+CMD="$1"; DIR="$2"; shift 2
+[ -d "$DIR" ] || die "no such directory: $DIR"
+LOG="$DIR/session.log"; FIFO="$DIR/keys.fifo"; PIDS="$DIR/pids"; MARKF="$DIR/mark"
+
+clean() { tr -d '\000\007' | sed 's/\x1b\[[0-9;]*[A-Za-z]//g' | tr -d '\r'; }
+logsize() { stat -c %s "$LOG" 2>/dev/null || echo 0; }
+mark() { cat "$MARKF" 2>/dev/null || echo 0; }
+since_mark() { tail -c +$(( $(mark) + 1 )) "$LOG" | clean; }
+is_alive() {
+    local p
+    [ -f "$PIDS" ] || return 1
+    for p in $(cat "$PIDS"); do kill -0 "$p" 2>/dev/null && return 0; done
+    return 1
+}
+
+case "$CMD" in
+start)
+    [ -x "$ND100X" ] || die "nd100x not found or not executable: $ND100X (set ND100X)"
+    [ -f "$DIR/machine.ini" ] || die "no machine.ini in $DIR"
+    is_alive && die "a session is already running in $DIR (PIDs: $(cat "$PIDS"))"
+    LIFE="${1:-3600}"
+    rm -f "$FIFO"; mkfifo "$FIFO" || die "cannot create the fifo"
+    : > "$LOG"; echo 0 > "$MARKF"
+    # "<>" opens the fifo for reading AND writing, so the emulator never reads end of file
+    # when a writer goes away.
+    ( cd "$DIR" && exec setsid nohup timeout "$LIFE" "$ND100X" --config machine.ini --pipe \
+          <> keys.fifo > session.log 2> emulator.err ) &
+    TPID=$!
+    EMU=""; n=0
+    while [ -z "$EMU" ] && [ $n -lt 50 ]; do
+        EMU="$(ps -o pid= --ppid "$TPID" 2>/dev/null | tr -d ' ' | head -1)"
+        [ -z "$EMU" ] && sleep 0.1
+        n=$((n+1))
+    done
+    echo "$TPID $EMU" > "$PIDS"
+    echo "started: timeout PID $TPID, nd100x PID ${EMU:-unknown}"
+    ;;
+send)
+    logsize > "$MARKF"; printf '%s\r' "${1:-}" > "$FIFO"
+    ;;
+keys)
+    logsize > "$MARKF"; printf "${1:-}" > "$FIFO"
+    ;;
+wait)
+    [ $# -ge 2 ] || die "usage: nd-session.sh wait DIR PROMPT SECONDS [REGEX]"
+    P="$1"; NEED="${3:-}"; stable=0; pages=0
+    deadline=$(( SECONDS + $2 ))
+    while :; do
+        txt="$(since_mark; printf x)"; txt="${txt%x}"
+        case "$txt" in
+            *$'\n'"$P")
+                stable=$((stable+1)); want=6
+                if [ -n "$NEED" ] && ! printf '%s' "$txt" | grep -a -q -E -- "$NEED"; then want=1000000; fi
+                [ $stable -ge $want ] && exit 0
+                ;;
+            *"type any character to continue")
+                # the BRF linker pages its long lists; a blank goes on
+                c="$(printf '%s' "$txt" | grep -a -c "type any character to continue")"
+                if [ "$c" -gt "$pages" ]; then printf ' ' > "$FIFO"; pages=$c; fi
+                stable=0
+                ;;
+            *) stable=0 ;;
+        esac
+        is_alive || exit 2
+        [ $SECONDS -ge $deadline ] && exit 1
+        sleep 0.1
+    done
+    ;;
+expect)
+    [ $# -ge 2 ] || die "usage: nd-session.sh expect DIR REGEX SECONDS"
+    deadline=$(( SECONDS + $2 ))
+    while :; do
+        since_mark | grep -a -q -E -- "$1" && exit 0
+        is_alive || exit 2
+        [ $SECONDS -ge $deadline ] && exit 1
+        sleep 0.1
+    done
+    ;;
+quiet)
+    [ $# -ge 2 ] || die "usage: nd-session.sh quiet DIR SECONDS MAX"
+    last=-1; stop=$(( SECONDS + $1 )); max=$(( SECONDS + $2 ))
+    while :; do
+        sz=$(logsize)
+        if [ "$sz" != "$last" ]; then last=$sz; stop=$(( SECONDS + $1 )); fi
+        [ $SECONDS -ge $stop ] && exit 0
+        is_alive || exit 2
+        [ $SECONDS -ge $max ] && exit 1
+        sleep 0.2
+    done
+    ;;
+show)  since_mark ;;
+all)   clean < "$LOG" ;;
+alive) is_alive ;;
+stop)
+    [ -f "$PIDS" ] || { echo "nothing to stop in $DIR"; exit 0; }
+    for p in $(cat "$PIDS"); do kill "$p" 2>/dev/null; done
+    n=0
+    while is_alive && [ $n -lt 30 ]; do sleep 0.1; n=$((n+1)); done
+    for p in $(cat "$PIDS"); do kill -0 "$p" 2>/dev/null && kill -9 "$p" 2>/dev/null; done
+    sleep 0.2
+    out="stopped PIDs $(cat "$PIDS"):"
+    for p in $(cat "$PIDS"); do
+        if kill -0 "$p" 2>/dev/null; then out="$out $p STILL RUNNING"; else out="$out $p gone"; fi
+    done
+    echo "$out"
+    rm -f "$FIFO"
+    ;;
+*) die "unknown command: $CMD" ;;
+esac
