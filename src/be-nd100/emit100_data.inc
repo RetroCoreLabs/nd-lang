@@ -1102,7 +1102,7 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         local_d = frame_at(em, e->a->value);
     } else if (e != NULL && e->kind == IRX_ADDR_ARR && e->a && e->a->kind == IRX_VAR &&
                e->a->var &&
-               (e->a->value % 2 == 0 || (e->a->size == 1 && e->a->value < 0))) {
+               (e->a->value % 2 == 0 || e->a->value < 0 || e->a->var->is_array)) {   /* NB4 */
         /* an imported array the same, with REF at the word: "usearr(tab)" with
          * tab(2:6) imported is SAA 6 ; COPY SA DD ; SAA 2 ; LDT * ; LDX ,B -176 ; STF ,X 6
          * with REF TAB (tests/oracle100 MB1, listing 523-530) */

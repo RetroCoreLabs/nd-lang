@@ -125,7 +125,7 @@ static const char *packed_elem_operand(emitter *em, const ir_expr *p, value *inn
     }
     r = load_value(em, inner, 0);
     consume(em, inner);
-    snprintf(buf, cap, "%s(r%d)", base, r - E_W1 + 1);
+    operand_fits(snprintf(buf, cap, "%s(r%d)", base, r - E_W1 + 1), cap);
     return buf;
 }
 

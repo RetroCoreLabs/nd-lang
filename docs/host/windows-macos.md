@@ -38,21 +38,21 @@ What the Windows build needed that POSIX did not (found by building, not by read
 `select`; and `xn_recv_some` must ask for the socket error before it changes the socket mode
 (`runtime/ndlibxmsg/xmsg_net.c`: 48 of 191 checks of `host_unit_xmsg` failed until then).
 
-## `build.bat`, the whole tree: stops, in two places that are not the host track's
+## `build.bat`, the whole tree (2026-10-12, GCC 16.2.0)
 
-Run 2026-10-12 with `W64DEVKIT` set. Both stops are in code of other workers, left as they are
-and written into BUGS.md (H10, H11):
+Both stops that were here are fixed (BUGS.md H10, H11): `nd500_emit` keeps its arguments in
+static variables over `setjmp`; `e2e_nd500.c` uses `%llu`. Behind them the release build also
+stopped on `-Wformat-truncation` in the ND-500 back end and three tests; fixed in the same pass
+(H10 says how). `build.bat` (release) and `build.bat debug` both finish. Measured, release
+build, `ctest` with standard input from `NUL`: 20 tests; `unit`, `ndlink_unit`, `brf_unit`, the
+six `host_unit*`, and `e2e_host` (it needed two fixes in `tests/host/e2e_host.c`: one more pair
+of quotes round the command for `cmd /c`, and `-lws2_32`) pass; `tools_unit` fails 1 of 49
+cases (BUGS.md H13). The Debug build's tests were not run on Windows.
 
-- `build.bat` (release, `-O2`): `src/be-nd500/emit.c` function `nd500_emit` - `error: argument
-  'unit' might be clobbered by 'longjmp' or 'vfork' [-Werror=clobbered]`, and the same for `len`
-  (line 1734). It shows only with optimisation; the debug build and the host targets do not meet it.
-  This is the stop PLAN.md phase 5 todo 8 spoke of (`-Wformat-truncation` was the guess; it is
-  `-Wclobbered`).
-- `build.bat debug`: `src/ndlink/tests/e2e_nd500.c:66` - `format '%lu' expects argument of type
-  'long unsigned int', but argument 4 has type 'long long unsigned int'`. On Windows `long` is 32
-  bits, so a 64-bit value needs `%llu` or a cast.
-
-The host targets of this document build and run without either (list above).
+Not run on Windows (skipped by their own check): `ndlink_oracle`, `e2e_nd500`, `ndlink_chat`,
+`bytes_nd500`, `bytes_nd500_lengths`, `domains_nd500`, `e2e_nd100` (they call the WSL-side
+tools nd500-as and the oracle scripts; the reason each one prints is in the ctest log, not
+re-read for this note), `e2e_chat_host` and `host_unit_term` (process control and a terminal).
 
 What is NOT written for Windows, and says so:
 

@@ -2067,8 +2067,9 @@ static void statement(emitter *em, const ir_stmt *s)
             word = text_word(em, str->text, str->len);
             high = str->len - 1;
         } else if (t->kind == IRX_ADDR_ARR && t->a && t->a->kind == IRX_VAR && t->a->var &&
-                   t->a->size == 1 && t->lo > 0 && t->lo <= 127 && t->hi >= t->lo &&
-                   t->hi <= 127 && t->a->value == -t->lo) {
+                   t->a->size == 1 && t->lo != 0 && t->lo >= -128 && t->lo <= 127 &&
+                   t->hi >= t->lo && t->hi <= 127 &&
+                   (t->a->value == -t->lo || t->lo < 0)) {   /* lo < 0: NB5 */
             /* RULE: OUTPUT of a BYTES whose lowest index is not 0 hands over the three
              * words of its descriptor like an argument: the highest index into D, the
              * lowest into A, the word for index 0 into T.

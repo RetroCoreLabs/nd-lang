@@ -129,9 +129,23 @@ Things this settles or opens:
 - The MAC command words of the first block (`)9DBUG`, `)MCDEF`, `)BPUND`, `)CLOAD` and the
   rest) are MACM / FMAC commands: the compiler knows them, most likely to pass or to refuse
   them in `@MAC` mode - a probe.
-- The two entries `<44>IF` and `<44>SHR` carry a stray `,` (0x2C) above the name: the lookup
-  must mask it or the words would never match. Read the compare at the lookup (675E) before
-  copying the table into our compiler.
+- **The dumped image holds the hash table already built**: the chain heads at 552C point into
+  the 5384 table (e.g. head 542D is the word in front of the `P` entry), so an entry is
+  [link][name hi][name lo][code][flags] with the link in front, and the words the decoder
+  printed as "value" are the links of the following entries. The decode of names and codes
+  is unaffected.
+- **Three entries carry a leading comma (0x2C) in the name: `,IF` (54AB), `,SHR` (550F)
+  and `,MIN` (5528, code 4F).** Measured on the real compiler (R2 in `language.md`): `IF`,
+  `SHR` and `MIN` compile and write the right MAC text, so these entries are reached. The
+  comma is the compiler's private name space: its generated labels are `,0001`, `,0002`
+  (seen in the output and in `)KILL ,0001`). IF, SHR and MIN are also MAC's own built-in
+  symbols (`SKP IF`, `SHR`, `MIN`) - a reason to keep them apart from user names in the table -
+  but HOW the plain word reaches the comma entry is not read yet: LOOKUP (6760) compares both
+  name words exactly (6772..6777), and the hash takes six bits of the low word (6766..676E),
+  which is the same bucket for `IF` and `,IF`. Read the reader's first-character path
+  (66A3..66BC: the first character is kept in B-0x3A and dispatched for the range 0x35..0x3D)
+  before copying the table: the plain word may get the comma added there. Our compiler does not
+  need the comma: it needs the words and the codes.
 
 ## 5b. How the real compiler parses (**bytes**, read 2026-10-12, second session)
 
@@ -195,13 +209,178 @@ WHILE 5FA7, FOR 6065, DO 6062, OD 60D2, EXIT 6186, EXITA 6183; ARRAY, POINT, THE
 STEP, TO have none and give `ILL. STATEMENT` at the start of a statement), 5 a line that is
 copied out whole (5B12: the `*` line, through B-0x7 and B-0x12, then CRLF).
 
-**Declarations.** A declaration handler keeps seven words per declared item (5AEE: `SAA 7;
-MPY`) and writes the MAC line through B+2 (`NAME=*` + CRLF) and the value words. Which forms
-give `NAME,0` and which `NAME=*;0` is still a probe (the run showed `VAR=*;0`).
+**Declarations** (6378 for INTEGER, 637A DOUBLE, 637C TRIPLE, all into 637D). The handler
+keeps the type in B+0x47, the kind in B+0x48 (3 = variable, 4 after `ARRAY`), the size in
+words in B+0x49 (1, 2, 3), a flag in B+0x4A after `POINTER`, reads the name, defines the
+symbol (681F through B-0xC), and writes the text: through B+7 the two characters of the
+literal at 6435 (`=*`), then for every word of the size the literal at 6436 (`;0`) in a
+`JNC` loop over X, then CRLF (63DD..63EF). So `INTEGER V` is `V=*;0`, a DOUBLE `V=*;0;0`
+and a TRIPLE `V=*;0;0;0` - the manual's `V,0` form is not what this version writes. A value
+(`:=`) and the other forms branch off at 63D1 by a table (6434): still to read.
+
+**SUBR and RBUS** (632E, 6350). SUBR sets B-0x34 (inside a subroutine) and B-0x42, reads
+the entry names in a loop (633C..6342: define each, save the name at B-0x66 for the error
+line's `IN S1`), until the element is not a comma (class 0x42) or a colon follows. RBUS
+clears B-0x34, prints the text at 6364 (`)FILL`) and CRLF, then walks the local symbols
+(635A, through B-0x9) and prints `)KILL name` for each - one line per name, generated
+labels included - until B-0x3F is 0.
+
+**Generated labels.** `,0001`, `,0002`, ...: a comma and four decimal digits (seen in R2),
+killed at RBUS like other locals. The counter's place and whether it restarts per
+subroutine are probes (two IFs in one SUBR, then one in the next).
 
 **Output.** All text goes through OUT_CHAR with a column counter at B+0x60; the object device
 and the list device are B-0x6F and B-0x6E, and the `@DEV` form `1,1,1` makes both the
 terminal, which is why the run showed source and object text mixed.
+
+## 5c. The `@` commands and the lexer state machine (**bytes**, third session)
+
+**Command table** at 5A86..5AB5, three words per entry (handler address, then the name
+packed the same six-bit way), ended by FFFF:
+
+| handler | name | handler | name |
+|---|---|---|---|
+| 5B9E | ICR | 5B29 | LIB |
+| 5BA1 | CR | 5B79 | ELIB |
+| 5C66 | EOF | 5B6D | STLIB |
+| 5BA3 | `,OCT` | 5B6F | NSLIB |
+| 5BA5 | `,DEC` | 5D1C | XREF |
+| 5BA8 | MAC | 5A24 | FLO48 (sets the code of REAL to 1F = TRIPLE) |
+| 5BAB | DEV | 5A2C | FLO32 (sets it to 1E = DOUBLE) |
+| 5C2F | MODE | 5C47 | `,CLEA` (CLEAR, cut to five) |
+
+So the command set is exactly the manual's list (section 7.1 and 7.2), no `@IF`, no `@REF`,
+no `@MODULE`. `@FLO48`/`@FLO32` explain why REAL has code 0 in the table: `INIT_STATE`
+(5A05..5A10) tests the floating hardware (`NLZ`) and calls one of the two to patch the REAL
+entry's code (the `STA I *5A29` into 5467).
+
+**The comma, explained by the company it keeps.** The words with a leading comma in the two
+tables are OCT, DEC, CLEAR, IF, SHR and MIN - and every one of them is a MAC command or
+built-in symbol (`)OCT`, `)DEC`, `)CLEAR`, `SKP IF`, `SHR`, `MIN`). The compiler is written
+in NPL and assembled by MAC; a packed-name table written in its source could not spell those
+words bare without MAC reading them as its own symbols, so they were written `,IF` and so on.
+How the runtime lookup still matches the bare word is in the lexer below (not finished).
+
+**The lexer is a table-driven state machine** (5D44 reads a line and sorts characters;
+5DE1..5E21 is the automaton). For each character the class is 0 letter, 1 digit, 2 `&`,
+3 `.`, 4 `#`, 5 `-`, 6 other; the state is at B+0x3A; the table at 5E34 holds one word per
+(state times 7 + class) with the next state in the top four bits and the action address in
+the low twelve (5E14..5E1F: `SAA 7; MPY 0x3A,B; ADD 0x3D,B`, then `SHT ZIN SHR 0xC` for the
+state and `ADD *5E35; COPY SA DP` for the action). The other characters (0x20..0x2F,
+0x3A..0x40, `\`) go through a second table at 5DDC with the same word format; a carriage
+return becomes `;` (5DA9) unless `@ICR` is on (B-0x55); `%` starts a comment that is skipped
+to the line end (5D96..5DA0). The element buffer is at 55EC (6DC9), the character index at
+B-0x5D, the end at B-0x5C.
+
+Table places, read from the pointers: the automaton table starts at 5E8A (words such as
+`103F`, `00C2`, `2048`: state in the top four bits, action offset in the low twelve, added to
+5EA3), the punctuation table is reached through 5DDC (= 5E8A as well) and 5DDD (= 5D84), so the
+two share one table. A full decode of the automaton is left for the day the Linux lexer is
+written; it is small (about 40 words).
+
+The legality table of the nesting check is at 5A5F..5A85: pairs of (kind, state) values
+0..0xD, read by 5AEC..5AF2.
+
+## 5d. The emitter table (**bytes**, 6A28..6B03) and the operator codes
+
+The mnemonic table is a list of groups, each ended by FFFF, each entry one word of key and
+two words of text (four characters, a trailing blank where the mnemonic is three):
+
+| group | key = (register, operator) | entries |
+|---|---|---|
+| memory reference | high byte: 00 A, 04 T, 02 X, 0E none, 10 AD, 13 TAD; low byte: the operator code (bit 7 set for the AD forms) | `LDA LDT LDX STZ STA STT STX MIN ADD SUB AND ORA MPY JMP JPL JAP JAN JAZ JAF JXN JXZ JNC LDD FAD FSB FMU FDV STD LDF STF FAD FSB FMU FDV` |
+| bit set | 63 `ONE`, 64 `ZRO` (BIT, NBIT), 65 `ONE`, 66 `ZRO`, 50 `ONE`, 51 `ZRO` (BONE, BZERO) | written as `BSET ONE n0 DA` / `BSKP` |
+| one-bit registers | the text `K Z Q O C M '` | for `BSKP ONE SSK` and friends |
+| relations | 5A `GRE`, 5B `EQL`, 5C `UEQ`, 5E `LST`, 60 `MGRE`, 62 `MLST` | the `SKP IF` conditions |
+| shift registers | 0D `SHA`, 0F `SHT`, 12 `SHD`, 15 `SAD` (the register codes of A, T, D, AD) | |
+| shift types | 52 `ZIN`, 53 blank, 54 `ROT`, 55 `LIN` (SHZ, SH, SHR, SHL) | |
+| register operations | 44 `COPY`, 45 `COPY`, 46 `SWAP`, 47 `RADD`, 48 `RSUB`, 4B `RAND`, 4C `RORA`, 4D `REXO` | |
+| register-operation modifiers | 01 `AD1`, 02 `ADC`, 03 `CM1`, 04 `CM2` | |
+| literal texts | `BSET BCM 170 DT'`, `BSET` | |
+
+So the **operator codes** of the language, read off this table and the symbol table together:
+`:=` 44, `=:` 45, `:=:` 46, `+` 47, `-` 48, `*` 49, `/` 4A, `/\` 4B, `\/` 4C, XOR 4D,
+MIN 4F, BONE 50, BZERO 51, SHZ 52, SH 53, SHR 54, SHL 55, GOSW 56, the relations 5A..62
+(`>` GRE, `=` EQL, `><` UEQ, `<` LST, and the absolute forms MGRE, MLST; `>=` and `<=` are
+the negations, 5D and 5F by the gaps), BIT 63, NBIT 64, and the jumps GO 67, CALL 68 (the
+`JMP`/`JPL` entries carry 67/68). The register codes are the symbol table's: A 0D, X 0E,
+T 0F, B 10, L 11, D 12, P 13, AD 15, TAD 16, K 17 ... M 1C.
+
+**The expression engine** (6199, vector B-0x15; 619B, vector B-0x14, is the entry that
+takes the primary register in A): sets the primary register to A (`SAA 0xD` at 6199),
+clears its state (B+0x42, B+0x41, B-0x46), calls B-0x4 (6B06, which starts the output line),
+reads an element and dispatches on its class through the table at 61AD (`RADD SA DP` at
+61AC). This is the heart of the emitter and the next thing to read: each case writes one
+instruction through the table above with the current primary register and the operator.
+
+## 5e. The expression automaton and the line writer (**bytes**, fourth round)
+
+**Expression automaton** (61B4..629A). After the primary register is set, every element of
+the statement is sorted into one of seven operand classes (B+0x43: 61B4..61C9 - a constant
+that is a plain number, a quoted thing, a register, a name, a period, an operator, the end)
+and the pair (state at B+0x41, class) indexes the table at 629F, four states of seven words:
+
+```
+state 0: 200F 2000 101B 200F 201E 002A 003B     expecting the first operand
+state 1: 00B8 00B8 00B8 00B8 2027 002A 003B     after an operand: an operator or the end
+state 2: 10B6 303D 107B 1049 1062 1071 0075     after an operator: the second operand
+state 3: 10A3 30A8 00B8 00B8 00B8 00B8 00B8     inside a period chain
+```
+
+Top four bits = next state, low twelve = action offset from 61E2; 0B8 is the error exit
+(629A, `ERROR IN` with the subject). Read so far: offset 00F (61F1) takes a register element
+as the primary register and sets the operator to `:=` (44); 000 (61E2) handles the period
+chain (reads elements while the class is 0x57, the period, and loads them into X); 01B
+(61FD) takes a register as the new primary. The rest of the actions (6200..6298) write one
+instruction each through the line writer and are the next reading.
+
+**Line writer** (6B06, vector B-0x4; the manual's "every operation becomes one instruction"
+in code). It takes the operator (B-0x47), the primary register (B-0x48), the element class
+(B-0x38), its attribute (B-0x37: global, local, base, disp), the size (B-0x35: 1, 2, 3 words)
+and the value (B-0x39), and fills a fixed-field record at B-0x2D that is then printed:
+
+- word 0: the mnemonic, looked up with the key ((register - 0x0D) * 4 + attribute - 1) * 128 +
+  operator through B+0x11 (6BE1..6BEB) - that is the (register, operator) table of 5d;
+- a form table (the word at 6C0B, indexed by (size - 1) * k + mode) gives bits that switch
+  fields on: bit 0 a text at 6C0C into word 4, bit 1 (6C0D) into word 3, bit 2 (6C0E) into
+  word 2, bit 3 (6C09) into word 6, bit 4 a `-NAME` suffix (6BD9..6BE0 print `-`, then the
+  base field's name): these are the `(`, ` I`, `,X`, `,B` and `-BA` parts of `LDA I (K`,
+  `LDA K,B`, `LDA K-BA,B`, `LDA I (ARR,X`;
+- a constant operand within -128..127 (6B3E..6B43) is written as the argument instruction:
+  the text `SA` or `AA` (6B81: `SAAA`), the register letter from a table at 6B83 (`A`, `X`,
+  `T` ... by register code), a blank, then the number through `PRINT_NUMBER`; the operator
+  `-` (48) negates the constant first (6B3A..6B3D), so `A-5` is `AAA -5`; outside the range
+  the literal form is used (6B89, `(n`).
+- word 6 also takes `=` forms for the DISP/BASE definitions (6B8B..6B93 choose 6C08 or
+  6C09 by whether the value is 0x3D `=`).
+
+**The line record is the line itself.** B-0x2D holds the address 562C (the word at 5829),
+a 64-word image of one output line that 6CC6 (vector B-0x19) clears before each statement;
+the writer stores two-character pieces at fixed WORD positions and the printer writes the
+image out. The pieces (6C08..6C0E): `([` and ` (` (6C08, 6C09), `,B` (6C0C), ` I` (6C0D),
+`,X` (6C0E); the form table itself is at 6A10 (the word at 6C0B), six entries per row (6C0A).
+Positions, as the record and the measured lines agree:
+
+| word | character | holds | measured |
+|---|---|---|---|
+| 0-1 | 0..3 | the mnemonic, four characters | `SAX `, `SHA `, `REXO`, `MIN ` |
+| 2 | 4..5 | `,X` when indexed | |
+| 3 | 6..7 | ` I`, or the shift type / source register (`ROT`, `ST`) | `SHA   ROT`, `REXO  ST` |
+| 4-5 | 8..11 | `,B`, or the destination register (`DA`) | `REXO  ST  DA` |
+| 6 | 12..13 | ` (` for a literal or an indirect address | |
+| 7.. | 14.. | the operand: name, number, generated label, then `-BASE` and the rest | `SAX           5`, `JAF           ,0001` |
+
+So the columns are fixed character positions in a line image, and blanks are the unused
+positions - which also answers whether the file holds tabs (it cannot: the image is
+characters). Our emitter builds the same image per line: an array of 64 words, pieces
+stored at these positions, printed with trailing blanks removed (6CC6 clears to blanks or
+zeros - which, and whether trailing blanks are written, is measured on the first file-mode
+probe). Nothing about columns is computed from the length of anything.
+
+Actions read this tick: 6200 (an operator as the first element): `-` goes to the register
+path as a sign, MIN (4F) ends the operand and the zero register code 0x14 becomes the
+primary when a statement starts with `0` (`0=:T` is `COPY ... DT`, manual 3.2.2); the
+register code 0x14 is therefore the zero register, between P (13) and AD (15).
 
 ## 6. What is NOT found yet
 

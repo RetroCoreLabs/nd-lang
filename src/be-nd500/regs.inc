@@ -1357,7 +1357,7 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
         consume(em, inner);
         if (t >= 0)
             temp_free(em, t);
-        snprintf(buf, cap, "%s(r%d)", base, r - E_W1 + 1);
+        operand_fits(snprintf(buf, cap, "%s(r%d)", base, r - E_W1 + 1), cap);
         return buf;
     }
     default:
@@ -1659,7 +1659,7 @@ static const char *bit_operand(emitter *em, const ir_expr *e, char *buf, size_t 
         sym_text(e->a, base, sizeof base);
     else
         snprintf(base, sizeof base, "b.%ld", (long)e->a->value);
-    snprintf(buf, cap, "%s(r%d)", base, r - E_W1 + 1);
+    operand_fits(snprintf(buf, cap, "%s(r%d)", base, r - E_W1 + 1), cap);
     return buf;
 }
 
@@ -2713,7 +2713,7 @@ static void set_text(const ir_expr *p, char *buf, size_t cap)
         sym_text(p, base, sizeof base);
     else
         snprintf(base, sizeof base, "b.%ld", (long)p->value);
-    snprintf(buf, cap, "%s(r2)", base);
+    operand_fits(snprintf(buf, cap, "%s(r2)", base), cap);
 }
 
 /* W1..W3 are used by the loop: what they hold is saved or forgotten. */

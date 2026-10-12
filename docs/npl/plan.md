@@ -68,7 +68,9 @@ RBUS                 )FILL
 ```
 
 (the terminal echoed every line twice, once as input and once as the listing; the echo is left
-out above). `@MAC` answers `- MAC -` and `@FMAC` answers `- MACF -` and asks `IMAGE-FILE :`.
+out above). A second run with `SUBR S1` first gave `V=*;0`, `JAF ,0001 / EXIT / ,0001=*` for
+`IF A=0 THEN EXIT FI`, `SHA ROT 2`, `MIN V`, `REXO ST DA`, `SAX 5`, and at RBUS `)FILL`,
+`)KILL V`, `)KILL ,0001` (full text in `language.md` section 9). `@MAC` answers `- MAC -` and `@FMAC` answers `- MACF -` and asks `IMAGE-FILE :`.
 
 So: nothing to install for the oracle. `ND-PLANC.IMG` does NOT hold NPL or MAC as files
 (`ndtool -t` lists only `FMAC-1408D:PROG` and `DMAC-1915G:BPUN`); whether anything is reentrant

@@ -194,6 +194,31 @@ RBUS               ->  ")FILL"
 `A:=5` and `SUBR SU1` typed before any SUBR gave `ERROR, ILL. STATEMENT` (the second one is not
 understood: a SUBR after an error, or a SUBR in terminal mode - probe).
 
+Second run (R2, the same day; `SUBR S1` as the first line went through):
+
+```
+INTEGER V                ->  V=*;0
+S1: IF A=0 THEN EXIT FI  ->  "              S1=*"  "JAF           ,0001"  "EXIT"  "              ,0001=*"
+A SHR 2                  ->  "SHA   ROT     2"
+MIN V                    ->  "MIN           V"
+A XOR T                  ->  "REXO  ST  DA"
+X:=5                     ->  "SAX           5"
+A:=,IF                   ->  S1+4 IN S1 ERROR, ILL. OPERATION  -A-
+EXIT                     ->  "EXIT"
+RBUS                     ->  ")FILL"  ")KILL V"  ")KILL ,0001"
+@EOF                     ->  "- END OF COMPILATION"  "1 ERRORS DETECTED"  ")LINE"
+```
+
+What this fixes: the compiler's own labels are `,0001`, `,0002`, ... (a comma and four digits -
+a name no source can write, and MAC accepts it), and they are killed at RBUS; `)KILL` is
+written ONCE PER NAME, not as one line with all names as the manual shows; the compare with
+zero is one conditional jump (`JAF`) round the THEN part; a register shift is the `SHA` family
+with the ND type word (`ROT`); the full error line is `LABEL+n IN SUBR ERROR, ...` once a SUBR
+is open. Column layout as the terminal showed it: the operand field starts at column 15 for
+memory and argument instructions; register operations have their pieces two blanks apart. Whether
+these are blanks or tabs in the file is NOT known from a terminal echo: the first probe through
+the file mode must look at the bytes of `NAME:MAC`.
+
 The reserved words themselves were read out of the binary's predefined symbol table
 (`compiler-internals.md` section 5): they are the manual's list with the five-character cut
 (`INTEG`, `DOUBL`, `TRIPL`, `POINT`, `SYMBO`), registers and operators with their codes,

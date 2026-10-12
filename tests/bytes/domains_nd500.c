@@ -231,7 +231,7 @@ static int written_count;   /* of the open ones: held to their stated places */
 /* The names of the domains this run judged, for the check that no real domain file
  * dropped out (the head of this file). */
 #define MAX_JUDGED 2000
-static char judged_names[MAX_JUDGED][32];
+static char judged_names[MAX_JUDGED][64];                   /* as long as a domain name (name[64]) */
 static int  njudged;
 
 static void note_judged(const char *name)

@@ -115,6 +115,14 @@ static const program programs[] = {
     { NULL, 0, 0 }
 };
 
+/* libplanc asks a socket with select (runtime/planc_term.c); on Windows that is in
+ * ws2_32, which the program must link too (runtime/CMakeLists.txt does it for the library). */
+#ifdef _WIN32
+#define SYSLIBS "-lws2_32"
+#else
+#define SYSLIBS ""
+#endif
+
 static int run(const char *fmt, ...)
 {
     char    cmd[4096];
@@ -125,7 +133,21 @@ static int run(const char *fmt, ...)
     va_end(ap);
     if (n < 0 || (size_t)n >= sizeof cmd)
         return -1;
+#ifdef _WIN32
+    /* system() runs "cmd /c <text>". When the text starts with a quote and holds more
+     * quotes, cmd strips the first and the last one and the line is broken ("The
+     * filename, directory name, or volume label syntax is incorrect"). One more pair of
+     * quotes round the whole line is the documented cure (cmd /?). */
+    {
+        char wrapped[4096 + 4];
+        n = snprintf(wrapped, sizeof wrapped, "\"%s\"", cmd);
+        if (n < 0 || (size_t)n >= sizeof wrapped)
+            return -1;
+        return system(wrapped);
+    }
+#else
     return system(cmd);
+#endif
 }
 
 /* Read a whole file. Returns the bytes with a closing zero (to be freed), sets *len. */
@@ -239,7 +261,7 @@ static int one_program(const program *prog)
      *    repository's own C is held to are errors here too. */
     snprintf(log, sizeof log, "%s.cc.log", work);
     ok = run("\"%s\" %s -std=c99 -Wall -Wextra -Wpedantic -Werror -I\"%s\" \"%s.c\" \"%s\" "
-             "-o \"%s.exe\" > \"%s\" 2>&1",
+             "-o \"%s.exe\" " SYSLIBS " > \"%s\" 2>&1",
              E2E_CC, E2E_CFLAGS, E2E_RUNTIME_INCLUDE, work, E2E_RUNTIME_LIB, work, log);
     if (ok != 0) {
         printf("FAILED  %s: the C compiler did not take the text plancc wrote (%s.c)\n", name,

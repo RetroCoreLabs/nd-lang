@@ -1520,19 +1520,29 @@ the task current message being one, the high word of a magic number, the extra o
 measured on real SINTRAN (the chat server and a test client, or the sample of the manual) and the
 entry closed one rule at a time.
 
-### H10 - `build.bat` (release) stops on GCC 16: `-Werror=clobbered` in `nd500_emit`
+### H10 - `build.bat` (release) stopped on GCC 16: `-Werror=clobbered` in `nd500_emit` - FIXED 2026-10-12
 
-2026-10-12, w64devkit GCC 16.2.0, `-O2`: `src/be-nd500/emit.c` line 1734, `nd500_emit`: argument
-`unit` and argument `len` "might be clobbered by 'longjmp' or 'vfork'". The ND-500 back end
-uses `setjmp`; the arguments are read after the `longjmp` return. It does not show without
-optimisation. Not changed: it is the ND-500 back end's. PLAN.md phase 5 todo 8 named
-`-Wformat-truncation`; that was a guess and it is not the stop.
+Cause: `nd500_emit` (`src/be-nd500/emit.c`) read its arguments `unit` and `len` after the
+`longjmp` return, and GCC 16 `-O2` may keep them in registers over `setjmp`. Fix: the two
+arguments are copied to static variables before `setjmp` and only the copies are read after it.
+Behind it, the release build showed the real `-Wformat-truncation` stops of PLAN.md phase 5
+todo 8 (it was a guess then, it is real now): four `snprintf` of an operand text into a buffer
+as long as its symbol (`regs.inc`, `packed.inc`) - now checked by `operand_fits`, which ends the
+compile like any back-end limit if a text is cut (PLANC names are 10 characters, no program
+reaches it) - and buffer sizes in `e2e_nd100.c`, `bytes_nd500.c`, `domains_nd500.c`.
+Checked: `build.bat` (release) builds all of it on Windows; Linux Debug with
+`-fsanitize=address,undefined`: ctest 15 of 20 pass, 5 skipped, 0 fail.
 
-### H11 - `build.bat debug` stops: `%lu` for a 64-bit value in `e2e_nd500.c`
+### H11 - `build.bat debug` stopped: `%lu` for a 64-bit value in `e2e_nd500.c` - FIXED 2026-10-12
 
-2026-10-12, MinGW: `src/ndlink/tests/e2e_nd500.c` line 66, "format '%lu' expects argument of type
-'long unsigned int', but argument 4 has type 'long long unsigned int'". `long` is 32 bits on
-Windows. Not changed: it is the linker's tests.
+`unsigned long long` and `%llu` now (`long` is 32 bits on Windows). `build.bat debug` builds.
+
+### H13 - `tools_unit` `lsp.include_files_are_found` fails on Windows: a file URI loses its drive letter
+
+2026-10-12, Windows (release build, MinGW). `tests/tools/test_lsp.c:143`: the message of a
+diagnostic names `/Dev/RCL/new-planc/tests/tools/data/BADSYM.SYMB` where `E:/Dev/...` is
+wanted. The path made from a file URI (or into one) drops `E:`. Open, not looked into. The
+other 48 cases of `tools_unit` pass on Windows.
 
 ### H12 - `e2e_chat_host` fails when the machine is busy: the join answer is read in two polls
 
@@ -1818,10 +1828,16 @@ Probes DA1, DA2, DA3, DA4, DA7 and DA8 are the real compiler's object and progra
   NB2, NB3 with a start value, NB6 with two: the real object; `SAX -3 ; LDT * ; SBYT`). The
   real compiler compiles such a BYTES with a warning, `NEGATIVE BOUND ILLEGAL "NB"` (not for
   an INTEGER ARRAY); ours gives the same warning for the ND-100 (`parse.c`; `tests/oracle100-fe`
-  NB1). **Still refused (measured, probes NB4 and NB5, real objects in `tests/nd100-golden`):**
-  such a BYTES as an argument (`f(p1)` with p1(-1:6)), and `OUTPUT(1,'A10',p5)` of one that
-  has a start value. Not measured: such BYTES as a component of a record or declared in a
-  routine.
+  NB1). **Built in round fourteen (probes NB4 and NB5, the real object, on the `must` list; sweep 419 the same):**
+  such a BYTES as an argument (`f(p1)` with p1(-1:6): `emit100_data.inc` desc_arg) and `OUTPUT(1,'A10',p5)` of one that
+  has a start value (`emit100.c`, OUTPUT of BYTES). Not measured: such BYTES as a component of a record or declared in a
+  routine. **The real program is wrong there, and ours is the same:** PLANC-100 F calls the
+  negative bound ILLEGAL (the warning) and lays the BYTES out from index 0, so an element with
+  a negative index lies BEFORE the data - NB1 writes `A` and `B` into the words in front of
+  its BYTES and reads them back; NB3 prints a byte that is not its own (12 in the real run,
+  another number in another session: it is on no list of the gate, its object is the real one).
+  Built because the compiler warns, so a program with it is already wrong by the manual; the
+  object matches, the meaning does not exist.
 - **Arrays of records and arrays inside records**: measured, not built - D15. Arrays of
   INTEGER1, INTEGER2, BOOLEAN and pointers, and two dimensions, are built since
   2026-10-12 (probe DM1; `docs/be-nd100/record-patterns.md` section 2). Arrays of REAL

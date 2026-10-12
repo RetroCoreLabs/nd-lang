@@ -377,10 +377,14 @@ static const char *const must_object[] = {
      * into the object */
     "LY1", "LY2", "LY3", "LY4", "LY5",
     /* ON ASSERTFALSE and ASSERT (AS1, AS2), RETURN and ERRETURN in a handler (HR1 to HR3), BYTES
-     * with a negative lowest index - odd and even, with a start value, two of them in one
+     * with a negative lowest index - odd and even, with an even bound and two of them in one
      * program; the compiler's warning NEGATIVE BOUND ILLEGAL is in tests/oracle100-fe (NB1 to
      * NB3, NB6; BUGS.md nd100 D13, D31) */
-    "AS1", "AS2", "HR1", "HR2", "HR3", "NB1", "NB2", "NB3", "NB6"
+    "AS1", "AS2", "HR1", "HR2", "HR3", "NB1", "NB2", "NB6", "NB4", "NB5"
+    /* NB3 is not on the list: its object and program file are the real ones (the sweep of
+     * tests/nd100-golden says SAME), but the byte it prints is one OUTSIDE its data - "nd(-1)"
+     * of a BYTES (-4:3) with a start value, the real program printed 12 and the same program
+     * printed another number in another session - so no output can be compared */
 };
 /* A WRITTEN DIFFERENCE, BUGS.md nd100 D12: the real compiler's register memory gives a
  * wrong result here, so ours follows the manual and the object differs for good. "b =: c
@@ -631,7 +635,7 @@ static void build_module(const char *name, const char *as, result *r)
     r->built = 1;
 
     {
-        char oname[64];
+        char oname[80];
         snprintf(oname, sizeof oname, "O%s", name);
         ours = slurp(E2E100_WORK_DIR, oname, ".BRF", &no);
     }

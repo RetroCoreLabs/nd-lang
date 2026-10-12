@@ -2376,3 +2376,34 @@ All on a RECORD PACKED that is a data-element of the module, ND-500 layout only 
 - `OE03` with an array parameter in front of a call-valued parameter (three words): not measured.
 - The ND-100 gate (`e2e_nd100`) was not run (another worker is in `src/be-nd100`); `brf_unit` was run. The front end changes
   are guarded by `data_layout != 100`.
+
+## 22. Round seventeen: the entry, the returns and the end of a local subroutine (STARTED, NOT FINISHED)
+
+This section is a hand-over. Only what was checked is written as fact.
+
+### 22.1 Checked
+
+- A "local subroutine" in the intermediate form (`src/ir/ir.h`) is one of three things: a handler (`ON ... ENDON`), the
+  body of a FOR over a list, and a routine declared inside a routine. The entry, the returns and the end of all three go
+  through `val_sub` in `src/be-nd500/regs.inc` (cases `IRS_SUB_ENTRY`, `IRS_SUB_RETURN`, `IRS_SUB_END`).
+- Probes that already have the real object for a routine inside a routine: `gen/GEN07`, `be/BE15`, `be/NR01`, `be/NR02`
+  (see 16.1). For a handler and a FOR over a list: `be/FL01`, `FL02`, `FL03`, `BE16`, `HST02`.
+- The oracle script is `tools/oracle/planc500-oracle.sh`; it has no trace switch. The compile is run by the function
+  `run_shell`, which starts `nd500x --monitor`. A trace needs `--trace-file F` added to that one command.
+
+### 22.2 NOT checked (nothing here may be called a rule)
+
+- No probe pair was compiled under the real PLANC-500 G with a trace. The addresses 0801444D, 08014456, 08019D01 and
+  0801A0F9 cited in the comment above `val_sub` were NOT read again. A previous worker reported that the routine 080143C4 to
+  08014461 does not write ENTD (9C); that was NOT confirmed either, so the comment may be wrong and was NOT edited.
+- No debug build with the sanitizers was made and no gate was run. Nothing in `src` was changed.
+
+### 22.3 What the next worker does
+
+1. Copy `tools/oracle/planc500-oracle.sh` to the scratch folder, add `--trace-file` to the compile run, compile
+   a probe with one local subroutine and the same probe without it (`GEN07` against a copy without `inner`), list the
+   addresses executed only in the first run, read them in order in `nd500/planc-500-g00.asm` (or `nd500-dis`).
+2. Repeat for: first, last, between statements, depth 2, with and without parameters, behind a statement.
+3. Write the rule here, fix the comment in `val_sub`, change the back end only where the real object differs, and give
+   every case a probe (a probe added to MATCH needs a packed real domain and a live line in `tests/ndlink/order/LIST`).
+4. Run the gates: `unit`, `e2e_nd500`, `bytes_nd500`, `bytes_nd500_lengths`, `domains_nd500`, `ndlink_oracle`.

@@ -62,8 +62,10 @@ static char domain_name[17];
 
 static void make_domain_name(void)
 {
-    unsigned long pid = (unsigned long)getpid();
-    snprintf(domain_name, sizeof domain_name, "NDLE%lu", pid % 10000000000ul);
+    /* unsigned long long and %llu: long is 32 bits on Windows (BUGS.md H11), and
+     * 10000000000 does not fit in 32 bits. */
+    unsigned long long pid = (unsigned long long)getpid();
+    snprintf(domain_name, sizeof domain_name, "NDLE%llu", pid % 10000000000ull);
 }
 
 /* Seconds one emulator run may take before it is stopped. */

@@ -243,6 +243,16 @@ static void limit_hit(const char *what)
     exit(1);                            /* never reached from nd500_emit */
 }
 
+/* The result of an snprintf that wrote an operand text: when the text did not fit it
+ * would be cut and the assembler line wrong, so it ends the compile like any limit.
+ * (GCC 16 -Wformat-truncation, BUGS.md H10: a symbol of 95 characters plus "(r2)" does
+ * not fit in 96. PLANC names are at most 10 characters, so no program reaches this.) */
+static void operand_fits(int n, size_t cap)
+{
+    if (n < 0 || (size_t)n >= cap)
+        limit_hit("an operand text is longer than its buffer");
+}
+
 const char *nd500_emit_last_limit(void)
 {
     return limit_text;
@@ -1734,8 +1744,16 @@ static void emit_unit(emitter *em, const ir_unit *unit)
 char *nd500_emit(const ir_unit *unit, size_t *len)
 {
     static emitter ems;                 /* static: it must keep its value over the longjmp */
+    /* The two arguments are copied to static variables BEFORE setjmp and only these
+     * copies are read after it. A local or an argument that lives in a register over
+     * a setjmp may have an old value after longjmp; GCC says so with -Wclobbered
+     * (BUGS.md H10, GCC 16 -O2). Static storage is not in a register. */
+    static const ir_unit *run_unit;
+    static size_t        *run_len;
     emitter *em = &ems;
 
+    run_unit = unit;
+    run_len = len;
     memset(em, 0, sizeof *em);
     sym_em = em;
     limit_line = 0;
@@ -1764,12 +1782,12 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
             free(em->rm);
         }
         memset(em, 0, sizeof *em);
-        if (len)
-            *len = 0;
+        if (run_len)
+            *run_len = 0;
         return NULL;
     }
-    for (; unit; unit = unit->next)
-        emit_unit(em, unit);
+    for (; run_unit; run_unit = run_unit->next)
+        emit_unit(em, run_unit);
     /*
      * WHERE THE CODE AND THE DATA END
      *
@@ -1821,15 +1839,15 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
              * data-element declared twice had a label the pass could not read. */
             fprintf(stderr, "%s\n", why);
             free(em->text);
-            if (len)
-                *len = 0;
+            if (run_len)
+                *run_len = 0;
             return NULL;
         }
         free(em->text);
         em->text = sized;
         em->len = sized_len;
     }
-    if (len)
-        *len = em->len;
+    if (run_len)
+        *run_len = em->len;
     return em->text;
 }
