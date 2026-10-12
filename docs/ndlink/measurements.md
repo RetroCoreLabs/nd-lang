@@ -265,6 +265,20 @@ module (the program segment was the same as above). Not measured: what plain `LO
 with such an entry, and whether entries after it are still looked at. `ndlink` stops at such
 an entry (BUGS.md ndlink N15).
 
+**This could not be repeated on 2026-10-12, and the paragraph above is wrong.** Three new
+libraries written by hand (`tests/ndlink/order`: NUONE, NUTWO, NULAST - the bytes are in
+that folder), each loaded with `SPECIAL-LOAD ... LIBRARY` and with `LOAD`: the module of an
+entry with symbol length 0 IS loaded, in the first pass, and an entry behind it is read
+and its module loaded too; both commands give the same domain file. That is what LM 8397
+says and what the routine of the LBB group does (B01 2470F-24725: a name the table does
+not hold, symbol length 0, and the cell 26184H still 0 - it is set at the end mark and
+cleared when a file is opened for loading). An entry with a symbol of one NUL byte is to
+that routine a name nobody refers to, and is passed over - that half of the old
+measurement agrees. The library of the old measurement was not kept, so what was wrong
+with it cannot be said. The same routine showed when another pass is made: at the end
+mark (known by the number -1 alone), if any name of the whole table is undefined AND a
+module was loaded in this pass. `ndlink` does all of it now (`load_by_vector`).
+
 **Not settled by a measurement:** whether a symbol is tested when its entry is reached
 (what `ndlink` does) or against a list made at the start of the pass. Both give the same
 result for all 97 real links and for the two-pass library above.
@@ -348,6 +362,32 @@ it yet. None of the 97 oracle programs does.
 
 Whether the copy of the library in `~/ND500USERS/SYSTEM` is cut short compared with the file
 on the original ND disk is not known either.
+
+**Found on 2026-10-12.** The four bytes are the last group of the module counted twice.
+Two traces of the real linker under nd500x were laid side by side - the load above, and the
+same with one END byte added to a copy of the library - as lists of every instruction that
+ran with the number of times it ran. No instruction ran only without END; the END routine
+(B01 22CE7) ran once less, and two instructions once more: `W1 := 3; RETK` at 1D7D2, the
+answer "end" of the routine that reads a control byte when the file position is at the
+file's length (cells 27228H and 27224H; the file is read through a segment). The trace
+behind that point: the handler of the vector entry (24757) takes the 3, puts the file
+position back to where the vector stood (457H), and returns into the group executor,
+which does what it does after every group - `W3 := load address of the mode in use; W3 +
+table[control byte]; store` (1E0D4-1E0F8). The control byte cell (265BCH) read back 8CH,
+the `LDI NL=4` that ends the module, and the data load address went from `08000014H` to
+`08000018H`. The table (261B8H in the data segment of `LINKER-B01:DOM`, 256 words) read
+out of the file: REF, LRF, DRF: NL, or 4 for NL 0; LDI, ADI: NL; APA, ADA: 4; all others 0.
+With an END the cell holds the END's control byte and the table gives 0.
+
+Checked with six libraries written by hand - a vector and one module `LIB ZZ, DEF ZZ, LDI
+11` with the tail `LDI 31 32, END` / `LDN 21 22` / `LDI 31 32` / `REF ZZ` / `APA 0` /
+`DMO, LDI 41 42 43`, the last five running to the end of the file - loaded behind `BEG, LDI
+A1, REF ZZ, END`: program 14B, 14B, 16B, 22B, 22B, and 12B with data 12B. `ndlink` writes
+the same six files and the one with the real library (`tests/ndlink/order`: NVEND, NVLDN,
+NVLDI2, NVREF, NVAPA, NVLDI3, N8; `src/ndlink/link.c`, "A MODULE THAT ENDS WITH THE FILE").
+The two small files of the first measurement had no vector: there the end of the file is
+met by the loop that reads the file itself, not by the handler of a vector entry
+(`BUGS.md` N8, what is left).
 
 ## 11. Where `docs/ndlink-design.md` turned out wrong
 

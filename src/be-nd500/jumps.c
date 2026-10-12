@@ -271,7 +271,7 @@ static int cut_index(span *s)
  *   the kind "w1 := b.252" 2 bytes, "w1 := b.256" 4 bytes, "h1 := $65535" 4 bytes,
  *   "by1 := $255" 3 bytes). tests/bytes/lengths_nd500.c checks all of it again on every
  *   probe.
- * Limit: anything not in the table - a negative displacement, a displacement above
+ * Limit: anything not in the table - a negative displacement from B, a displacement above
  *   65535, "r.n(rN)" (nd500-as refuses it), a constant where the instruction writes a
  *   result - gives -1, and the caller stops with the line. `cls` is the data type of
  *   the operand: 'B', 'H', 'W'; 'D' a place that is written to or an address (no

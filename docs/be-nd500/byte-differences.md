@@ -1678,3 +1678,192 @@ the real ones.
   operation WITHOUT a call (kept in front, as before); a constant index into an array of
   records that is a parameter under `ADDR`; the start of the routine that ends at
   `080140BD`; the constant 0 beside a narrow value for AND, XOR, `/` and MOD.
+
+## 15. Round nine: records - the base of a component, BY RLADDR, the block move, addresses
+
+2026-10-12. New probes (listings in `tests/bytes/golden`): `be/RC01` (a component of an
+element of an array of records, a record inside a record, an array inside a record with
+index 0 in front of the record, the address of an element), `be/RC02` (a record stored
+into a record in twelve shapes, a record as a parameter in seven, two levels of records),
+`be/RC03` (the index for a record inside an element; a copy and a remembered register).
+Everything below is built unless it says "not built"; the comment block at each rule
+names the same evidence.
+
+**After round nine: 230 probes, 193 match byte for byte, 37 are open** (185 of 227 at the
+start), 14 of the open ones written differences held to their exact places. Of round
+nine's seven tasks only the first was done; section 15.6 says what was not.
+
+| Step | Where | Probes matching after it |
+|---|---|---|
+| start of round nine | | 185 of 227 |
+| a component through `BY RLADDR`; an array inside any record through `LADDR` and a word of the frame; a record into a record; an address loaded where it is needed | `regs.inc` (`is_rladdr`, `asm_place`, `val_copy`, `addr_load`), `jumps.c`; `src/fe/lower.c` (`record_through`), `src/ir/ir.h` | 190 of 230 with the new `RC01`, `RC02`, `RC03` (`AL01`, `USE01`) |
+| a store through a record pointer leaves a plain local alone; a register stored into a component of a local record forgets it; a record address held as a pointer gets a register of its own; an address as in-value waits for its turn; the address of a record inside a record behind a pointer | `regs.inc`, `lower.c` | 193 (`BE26`, `BE27`, `BE35`) |
+
+### 15.1 The base of a component - routine `080145D8`, read in full
+
+Called with the node of a component (a leaf whose symbol is the component, its record at
+offset E); gives back the base - 2 for B, 3 for R, 4 to 7 for W1 to W4 - and the offset.
+
+| The record is | What is done | Read at |
+|---|---|---|
+| a leaf with a place in the frame, of a record type | `B.offset` (the two offsets added), nothing written | `0801462F`-`08014657` |
+| a leaf (a data-element of the module), or one pointer that is a leaf | the KEY is that data-element. A register W1 to W4 holds it (`0801A4E8`): `Wn.offset`, the stamp renewed. Else entry 3 holds it: `R.offset`, nothing written. Else SAVRG for R, the address of the record into R through `0801A71B` with the operation 18 hex, entry 3 := the key | `08014658`-`08014706` |
+| anything else - an indexed node, a component (its own base at offset E is set), a pointer that is worked out | the key is 0: SAVRG for R, the address into R through `0801A71B` with 18 hex, entry 3 := 0 | `08014689`, `080146D2`, `08014709`-`08014732` |
+
+`0801A71B` with the operation 18 hex takes the `BY RLADDR` opcode from the table
+`0800B0E0` and register 3 (`0801A85F`-`0801A870`), then by the kind of the node: through
+a pointer - `R := pointer` by ASSM (`0801AA0F`); indexed - the indexed operand routine
+`0801ACCE` with that opcode (`0801AA2E`); a leaf - "which register holds this node"
+(`0801A4E8`), SAVRG for that register, then `0801ACCE` (`0801AACF`-`0801AAF6`).
+`0801A4E8` (read in full) takes the SYMBOL as the key only for a leaf WITHOUT a base
+(`0801A505`); a component is looked up by its node.
+
+So (probes in brackets):
+
+- **a component of an element of an array of records**: the index times the size of a
+  record in a register, `BY RLADDR array(Wn)`, then `R.offset` (`RC01` 22 to 32, `GEN22`
+  31, 32, `BE35` 35 to 39);
+- **a record inside a record**: R := the outer record as for any component, then
+  `BY RLADDR R.offset`, one per level (`RC01` 41 to 45, `RC02` 65 to 67); in a local
+  record `BY RLADDR B.offset` (`RC01` 66);
+- **R keeps nothing through BY RLADDR, and the outer record is loaded again every time**:
+  `r1.cin.ia + r1.ca` is `R := r1; BY RLADDR R.10B; W3 := R.0B; R := r1; W3 + R.0B`
+  (`RC01` 45), and `q.cin.ib` behind `q.ca` loads `R := B.24B` again although R held q
+  (lines 56, 57) - the SAVRG for R comes before the outer record is looked at.
+
+### 15.2 An array inside a record (`0801A915`-`0801A987`)
+
+For every record the array is written as the component it is, its address is taken with
+`Wm LADDR` into the register GIREG gives and stored into a word of the frame that is
+free again at once, and the element is `IND(B.t)(Wn)`:
+
+| The record | Code | Probe |
+|---|---|---|
+| of the module | `R := address; W1 LADDR R.10B; W1 =: B.24B` | `GEN22` 21 |
+| a local | `W2 LADDR B.24B; W2 =: B.204B` | `BE35` 31 |
+| a record parameter | `R := B.24B; W2 LADDR R.30B; W2 =: B.40B` (R is kept for the next statement) | `BE35` 19, `RC01` 55 to 58 |
+| behind a pointer a register holds | `W4 LADDR W2.0B` | `BE35` 59 |
+| an element of an array of records | `W4 := 100B; BY RLADDR ra(W4); W3 LADDR R.37777777774B` - the register of the LADDR is given out BEFORE the index of the element | `RC01` 51 |
+| index 0 in front of the record | the offset below zero as it is, in the four-byte form | `RC01` 48 |
+
+What the record's address needs is worked out first, then the index (`RC02` 68).
+
+### 15.3 A record stored into a record - the block move `08015478`, read in full
+
+GSTOR sends a store whose source has a record type there (`08016094`). It takes the
+smaller of the two sizes, asks the store test `0801C234` - the one that says whether a
+store may be one MOVE - unless the destination is indexed, and when the answer is no:
+GIREG, the ADDRESS of the destination into that register through `0801A71B`, the register
+in use, and the destination is written `Wn.0B`. Then the source by ASSM with `BY BMOVE`,
+the destination, the length. Nothing is forgotten.
+
+| Source | Destination | Code (`RC02`, routine "cops") |
+|---|---|---|
+| module | local | `BY BMOVE r1,B.24B,21B` |
+| `IND(rp)` | local | `BY1 LADDR B.24B; R := rp; BY BMOVE R.0B,W1.0B,21B` |
+| local | `IND(rp)` | `W2 := rp; BY BMOVE B.45B,W2.0B,21B` |
+| `IND(rp)` | module | `W4 := address; R := rp; BY BMOVE R.0B,W4.0B,21B` |
+| element | local | `W1 := i; W1 * 21B; BY BMOVE ra(W1),B.24B,21B` |
+| local | element | `W2 := i; W2 * 21B; BY3 LADDR ra(W2); BY BMOVE B.24B,W3.0B,21B` |
+| element | element | `W1 := 63B; BY4 LADDR ra(W1); W2 := 42B; BY BMOVE ra(W2),W4.0B,21B` |
+| a record inside a record | module | `R := address of w1; BY BMOVE R.4B,r2,21B` |
+| module | a record inside a record | `BY BMOVE r1,R.4B,21B` |
+| a record parameter | local | `BY1 LADDR B.30B; BY BMOVE IND(B.24B),W1.0B,21B` |
+| what a call gave back | local / module | `BY2 LADDR B.41B; R := W1; BY BMOVE R.0B,W2.0B` / `W2 := address` (`BE26`, `BE27`) |
+
+Ours forgets what the copy wrote (`block_note`); PLANC-500 G does not, and no case was
+found where that changes a result (`RC03`, routine "stale": a component of a local record
+is not remembered after a store anyway).
+
+### 15.4 An address is loaded by the instruction that needs it
+
+"ADDR place" and a record as a parameter, in-value or out-value are address nodes: never
+moved (GSTOR `0801627F`), and brought into a register only when the store, the parameter
+or RETURN is written - in the register that is given out THEN. By then the store has
+forgotten the register that held the destination, so that one is the first to be taken:
+`ADDR(ra(2)) =: rp; i =: x; ADDR(ra(i)) =: rp; ADDR(ra(i + 1)) =: rp` puts the address
+into W1 three times (`RC01` 35 to 38); worked out where it stands it would be W1, W3,
+W4. The forms: `Wn := address` (a data-element of the module), `Wn LADDR B.d` and for a
+whole record `BYn LADDR B.d` (`RC02` 49, 70), `R := outer; BYn LADDR R.offset` (a record
+inside a record, `RC02` 59), `BYn LADDR Wm.offset` (the same behind a pointer in a
+register, `BE27` 44), `BYn LADDR array(Wm)` (an element of an array of records).
+A pointer or the word of a record parameter that stands for its record is loaded and
+stored too (`W2 := B.24B; R := B.10B; W2 =: R.24B`, `RC02` 47), into a register of its own
+also when a register holds the pointer (`W3 := W2`, `BE26` 56).
+
+To say these the intermediate form has two new marks, read by the ND-500 back end only
+(`src/ir/ir.h`): `ir_expr.rec_addr` (the value is the address of a record the source
+named as a record) and `shape` 3 on `IRX_AT` (an element of an array inside a record
+behind an address, said a second way in `c`); and for the ND-500 layout a record inside a
+record is lowered as "the component of the record at ADDR(outer.inner)".
+
+### 15.5 Smaller rules found on the way
+
+- A constant index into an array of records is multiplied by the size of a record when
+  the program is compiled (`W3 := 100B`, `GEN22` 32).
+- A place that is a component of a LOCAL record is never added to in place (`RC03` 29,
+  33), and a register stored into it does not hold it afterwards (`BE35` 33, 34).
+- A store through a record pointer or into an array inside a record behind one cannot
+  change a plain local or parameter: ours keeps those in their registers now (`BE35` 22,
+  23). A component of a local record is still forgotten.
+- A component of a record inside an element of an array of records, loaded into a
+  register with a CONSTANT index: index and value share one register (`W1 := 30B;
+  BY RLADDR ra(W1); BY RLADDR R.4B; W1 := R.0B`, `RC03` 19, 20), where the component of
+  the element itself has two (`RC03` 21). Built as measured; the place in `0801A71B`
+  that does it (`0801AACF`-`0801AAEB`) was read, why the register of the load counts as
+  holding the inner record was not found.
+
+### 15.6 Where PLANC-500 G changes what a program computes (round nine)
+
+No new KIND. One more PLACE of the kind of `PT01` (a store through a pointer forgets
+nothing): `GEN22` lines 30 and 31, "9 =: IND(ip); ra(i).a =: x" - `W4 * 40B` with the `i`
+that was loaded three statements before. Ours loads `i` again. It is the only thing left
+in `GEN22`; the probe is open under C8 and its exact places are not stated yet.
+
+### 15.7 What was asked and not done in round nine
+
+- Task 1, the rest of the C10 group: `BE11`, `BE14` and the open part of `PKR05` (a
+  whole-byte component of a RECORD PACKED through a register - the intermediate form
+  must say PACKED); `BE18` (NEW through a word of the frame); `USE06` (add in place
+  inside USING; and "USING pointer" as one `W MOVE`, seen at line 17 and not measured
+  further); `PKR06` (the register of a `GETBF` of an element of an array of records is
+  given out behind the index; `packed.inc`). `GEN22` and `PL01`, `PKR05` are not held to
+  exact places.
+- Tasks 2 to 6 were NOT touched: C12 (nested routines, FOR over a list and the list
+  operators, FOR without `LOOPI`, array pointer descriptors), the old code paths
+  (STANDARD routines, MONITOR_CALL, sets, routine pointers), `PKU07`, `BE22`, `BE10`,
+  `SC03`, the open parts of `PL01`, and every point of the "not verified" lists of 14.8
+  and before. (`USE01`, listed under stack demand, matches since the record forms are
+  built; which of them took its extra word of the frame away was not read.)
+- What still goes through the old code (`eval_old` and the fence in `gen_statement`):
+  calls of STANDARD routines, calls through a routine pointer, calls of a routine
+  declared inside a routine, MONITOR_CALL, NEW and DISPOSE, the list operators and FOR
+  over a list, the set operators on sets of more than one word and a set membership
+  stored as a value, an OUTPUT whose text is BYTES of the frame, a call with a WRITE
+  parameter that is no data-element or with a part of an array whose bound has a call
+  in it, `:=:` on a place that needs a register, an array pointer stored into another,
+  the fill of a BYTES with a constant outside 0 to 255, and the addresses `addr_known`
+  does not name (through a pointer, of a component that is no record, of an element of
+  a local array of two or four bytes, of an array of records that is a parameter).
+- Not verified: the last row of 15.5; an index inside the LADDR of an array in a record
+  inside an element; a record address held as a pointer when a register is asked for by
+  number; `ADDR(a(i))` of a local array of two or four bytes; the destination of a block
+  move that is a record inside a record and must go through a register (written as
+  `BYn LADDR R.offset` by the reading of `0801A71B`, no probe).
+
+### 15.8 The proof for the other targets
+
+The changes in `src/fe/lower.c` (`record_where`, `record_through`, `record_block`,
+`record_address`, `field_place`, `field_elem_place`, the constant index) are each taken
+for the ND-500 layout only (`data_layout != 100`); `src/ir/ir.h` got one field
+(`rec_addr`) and words in the comment of `shape`. Tried on ONE snapshot of the tree,
+built twice - as it is, and with every one of those places switched off: 852 sources
+(every probe of `tests/oracle`, `tests/oracle100`, `tests/host/probes`,
+`tests/ndlink/order` and the corpus). The ND-100 text (`--target 100`) is the same for
+all 852 (444 give a text, 408 are refused with the same message). The host C text
+(`--emit c`) is the same for 836 and differs for 16 - `ECHOPL`, `ECHOSH`, `ECHOUD`,
+`FINGER`, `BE11` (two files of that name, in `tests/oracle` and `tests/oracle100`), `BE27`,
+`BE35`, `PKR05`, `PKR06`, `RC01`, `RC02`, `RC03`, `AL01`,
+`USE01`, `GEN22` - the programs with a record inside a record or a constant index into an
+array of records: the same storage reached by the other form, which `e2e_host` holds
+against what the real programs print.

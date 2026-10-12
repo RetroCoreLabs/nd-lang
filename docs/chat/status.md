@@ -188,8 +188,10 @@ Linker B01 writes: header, program segment, data segment and trap area. The tabl
 of `50a36bb`; **since 2026-10-12 the link information is written too and no byte differs**:
 with the real objects both files are the real linker's, all 6 356 084 and 6 318 748 bytes
 (link information 209EH and 0A96H bytes; `docs/ndlink/link-information-format.md`). With
-OUR objects the size of the link information agrees as well; its bytes are not compared
-(`BUGS.md` N18).
+OUR objects the size of the link information agrees as well, and since the linker round of
+2026-10-12 its bytes are compared: the server's domain from our whole chain is the real
+file, and the client's is held to the exact places of its six written differences (item 12
+below).
 
 Header fields, real against ours (our objects, `50a36bb`):
 
@@ -565,10 +567,24 @@ look further, not to repair something known.
     nothing else. The domain of the chat server from our whole chain is the real file
     (`domains_nd500`). `HELLOP`, `ECHOPL`, `ECHOSH`, `ECHOUD`, `FINGER` and `SPLITB` are
     not compiled by PLANC-500 G (written for PLANC-100, or with an error), so they have
-    no real object to compare with.
-12. The link information of a domain made from OUR objects is not compared byte for byte
-    (`BUGS.md` N18; with the real objects it is the real linker's). *Owner: `ndlink` and the
-    ND-500 back end.*
+    no real object to compare with. **Round nine (2026-10-12)** built the record forms of
+    the ND-500 back end (`docs/be-nd500/byte-differences.md` section 15); every chat
+    program is as it was after round eight - the same objects match and the same written
+    differences stand at the same places (`bytes_nd500` holds them).
+12. Same bytes: link information. **Done for the linker (2026-10-12).** The whole domain
+    of the server from our whole chain is the real file. The client's domain differs from
+    the real one in 46 439 bytes, and every one of them follows from the six instructions
+    of four bytes its object has more (`BUGS.md` C8): the 16 places of
+    `tests/bytes/OPEN` (the six instructions and ten jump distances over them), every
+    program address behind the first of them - in the code, in the data, in the values of
+    the program symbols of the link information - and two numbers of the header, the start
+    address (D8H: `08003D5CH` for `08003D4CH`, four of the six lie in front of it) and the
+    program size (290H: `C1AAH` for `C192H`, 24 more). Nothing else: the test
+    `domains_nd500` holds the client's open line to exactly those places
+    (`tests/bytes/DOMAINS`, "[places: ...]"; `tests/bytes/domains_nd500.c`, "the exact
+    places of an open domain") and fails on any other byte of the file. What is left is
+    the six instructions themselves. *Owner: the ND-500 back end, and the owner's decision
+    on the written differences.*
 
 ---
 

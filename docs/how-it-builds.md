@@ -91,7 +91,14 @@ flowchart LR
   and the order it wrote text and data in (`planc_syncN_t`, `planc_syncN_d`), and `ndlink`
   loads the object in that order (`docs/ndlink/aout-object-order.md`).
 - A program with names nobody defines is still written, marked "insufficiently loaded";
-  `ndlink` lists the names and ends with status 2.
+  `ndlink` lists the names as the real linker lists them and ends with status 2. (The
+  listing leaves a mark in the link information, and `ndlink` leaves the same one.)
+- A domain that is open because of a written difference of the compiler states its exact
+  places in `tests/bytes/DOMAINS`, and the test holds every other byte of the file.
+- The link information carries two segment numbers of the linker's own address space.
+  `ndlink` writes the two the real linker has under the nd500x emulator (2 and 3); on a
+  real SINTRAN they are 0 and 1, which `--table-segment 0 --file-segment 1` gives
+  (`BUGS.md` N14).
 
 Read more: `docs/be-nd500/code-patterns.md`, `docs/ndlink/measurements.md`.
 

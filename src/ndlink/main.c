@@ -34,6 +34,11 @@
  * (docs/ndlink/link-information-format.md, section 7), and those are what ndlink writes.
  * --table-segment and --file-segment (0 to 31) give other numbers, for a comparison with
  * a domain the real linker wrote on a machine where the monitor gave it other segments.
+ * A real SINTRAN III gives 0 and 1 (measured 2026-10-12, tests/ndlink/sintran):
+ * "--table-segment 0 --file-segment 1" writes the file the real linker writes there, but
+ * for the first four bytes of the file, the LINKLOCK - a random number on a real SINTRAN
+ * (LM 8962; four links gave four numbers), 0 under nd500x and 0 here. Which pair is the
+ * default is the owner's decision (BUGS.md N14).
  * Nothing else in the file depends on the session: no date, no time, no file name, no
  * user name.
  *

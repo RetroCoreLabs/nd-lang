@@ -94,6 +94,26 @@ So DSYM says which kind of symbol, DREF says where the place lies that refers (f
 definition the linker sets both). CLAB (common block), GLOB (start vector), OMIT and SELECT
 belong to commands and languages `ndlink` does not have; none is set in any domain looked at.
 
+**DMPF (`10H`) is the mark of the list routine**, and it does get into files. The routine
+that prints a list of entries (B01 1EB5F) works on one kind of entry at a time - the five
+low bits of 07B must be equal to the kind asked for (1EBD7) - and uses DMPF for "printed
+already": it first clears DMPF in every entry of every chain (1EB96), then picks the
+smallest entry of the kind that has no DMPF, sets DMPF in it (1ECD8) and prints it, until
+none is left. (The stretch 1ECCE-1ECE1 is misread by the disassembler; read from 1ECCF.)
+The order is by name - or by value when the answer to the list command's second question
+starts with "N" (1C3B4) - and of two equal ones the entry met first in the chains.
+
+When a domain with undefined entries is closed, B01 prints them first (0893E counts them,
+089B5 calls 1C727, which calls 1C3AE): four passes, for the kinds `01H`, `03H`, `05H`,
+`07H`. Each pass clears what the pass before set. So **in the file the undefined entries of
+kind `07H` - a reference to a DATA symbol from a place in the DATA area - have `17H`, and no
+other entry has DMPF.** Measured: CHATCTST and CHATVT (3 such entries each), CHATARR (40),
+all in `tests/ndlink/order`; LK02 has kinds `01H` and `05H` only and no mark. A close with a
+map (`CLOSE YES,NO`, measurement S4) goes on to list the defined entries (kinds `00H`,
+`06H`, `0EH`: 1C365-1C385); its last pass, for common blocks, prints nothing in a domain
+without them and leaves no mark at all - which is why S4 shows `07H`. `ndlink` runs the
+four passes of a plain close (`lit_list`, `ndl_close`).
+
 **The byte at 05B.** The manual's drawing puts NLE in front. The code numbers the bits of the
 32-bit word at 04B from the least significant end: SAVE is bit 17 (B01 1F20A), the operation
 field OPER bits 18 to 20 (B01 23B5E), the numeric length NLE bits 21 to 23 (B01 18D07). In the
@@ -211,9 +231,33 @@ Nothing but two segment numbers:
 | the segment the linker's table lies in | the addresses in the bytes behind the list, `100000xxH` | The linker asks the monitor for a scratch segment (B01 20488: monitor call 422B) and keeps its number in the cell 27D6CH. Under nd500x: 2. | 2; `--table-segment N` |
 | the segment the domain file is for the linker | every ELINK of the list, `182020xxH` | The linker has the open domain file as a segment; the address of the area is in the cell 2858CH. Under nd500x: segment 3, so `18000000H` + file offset. | 3; `--file-segment N` |
 
-Both are the same in every real domain made under nd500x that was compared (section 9). What a real
-SINTRAN gives the linker is not measured (`BUGS.md` N14): a domain linked on a real machine
-may carry other numbers, and the two options are there to compare with such a file.
+Both are the same in every real domain made under nd500x that was compared (section 9).
+
+**On a real SINTRAN they are 0 and 1** (measured 2026-10-12; `BUGS.md` N14). The real chain
+- PLANC-500 G and ND Linker B01 - was run on SINTRAN III VSX/500 L with the ND-500/5000
+monitor J04, booted from a copy of the pack `ND-PLANC.IMG` under the nd100x emulator with
+its emulated ND-5000 (`OPEN-DOMAIN "X"`, `LOAD X`, `CLOSE`), for the probes TRAP2 (twice,
+in two boots), GEN19 and BE18. The objects are the files the same compiler makes under
+nd500x, byte for byte. The domain files, read off the pack page by page and compared whole
+with those made under nd500x:
+
+| | under nd500x | on real SINTRAN |
+|---|---|---|
+| every ELINK of the list | `182020xxH` (segment 3) | `082020xxH` (segment 1) |
+| a link behind the list (GEN19 +33) | `10000032H` (segment 2) | `00000032H` (segment 0) |
+| the LINKLOCK, bytes 0 to 3 of the file (not part of the area) | 0 | `06360000H`, `06350000H`, `08040000H`, `09C40000H` |
+
+and nothing else. `ndlink --table-segment 0 --file-segment 1` writes those files but for
+the LINKLOCK, which is another number for every link ("a random number", LM 8962); the
+three domains are kept packed in `tests/ndlink/sintran` and the test `ndlink_oracle`
+compares them. (BE18 took a module out of MON-CALL-LIB there, which the linker job of the
+pack's work user loads in front of PLANC-LIB.) `ndlink` writes 2 and 3 unless told
+otherwise; which pair is the default is the owner's decision.
+
+A tool trap met here: `ndtool -x` (0.0.7) does not keep the holes of such a file - a
+megabyte whose index entry is empty is left out, so the link information comes out at
+`102000H` and the program segment at `202000H`. The files were read through their index
+pages instead (the domain has 6 pages on the disk).
 
 Not in the area, checked: the same link done twice gives the same file (S5, `cmp`); the date
 and time the linker prints, the names of the files loaded, the user and the linker's version
@@ -262,7 +306,16 @@ every byte and the same length:
   than their object and were left out; two (T1311, T1404) are closed with undefined
   references;
 - the eight hand-made measurements of section 8 that `ndlink` can link (M1, S5, S5 with a
-  library, S6AB, S6BA, S7) as whole files, the others (S2, S3, S4) as areas.
+  library, S6AB, S6BA, S7) as whole files, the others (S2, S3, S4) as areas;
+- the 43 links of `tests/ndlink/order` (2026-10-12): several modules in both load orders,
+  domains closed with undefined names (three of them with the mark of section 3), domains
+  without a main program, the corpus programs, and libraries written by hand (a module
+  that ends with the file, a vector entry without a symbol, LRF);
+- three domains made on a real SINTRAN, with the two segment numbers set (section 7).
+
+With OUR compiler's objects the whole domain is the real file for every probe of
+`tests/bytes/MATCH` and every link of `tests/bytes/DOMAINS` but the chat client, whose
+domain is held to the exact places of its six written differences (test `domains_nd500`).
 
 ## 10. What the area is for
 
@@ -284,7 +337,8 @@ parameter and take the following lines for the answer; `APPEND-DOMAIN X,,` works
 
 ## 11. Not known, not done
 
-- Which two segment numbers a real SINTRAN gives the linker (section 7).
+- Where ND Linker B01 takes the LINKLOCK from on a real SINTRAN (section 7; it is 0 under
+  nd500x).
 - How large the linker's table segment is; B01 stops with error 452H when it is full
   (B01 1F1B5), `ndlink` has no such stop.
 - Entries of kinds `ndlink` never makes were read in the code only as far as needed to see

@@ -189,7 +189,9 @@ the bytes that still wait for a symbol.
 - `define_symbol` walks the fixup list when the definition arrives and fills every waiting
   field (`fill_reference`: the number to add plus the symbol's value, most significant byte
   first). A second definition of a name stops the link.
-- `ndl_close` fails, naming them, if any reference is still open.
+- References still open do not stop `ndl_close`: the domain is written "insufficiently
+  loaded", as the real linker writes it, with one entry per waiting place in the link
+  information; the command lists them and ends with status 2 (`BUGS.md` A11).
 
 **One file** (`ndl_load`): groups outside a module may only be messages, the fast load
 vector, or the end of the file. A `BEG` starts `do_module`, which first reads the module's
@@ -202,7 +204,8 @@ groups are carried out up to `END`, whose checksum is checked.
 ```mermaid
 flowchart TB
     S["start of a pass"]:::ours --> E{"next entry<br/>of the vector"}:::run
-    E -->|"end mark"| W{"a module was loaded in this pass<br/>AND a name of the vector<br/>is still wanted?"}:::run
+    E -->|"end mark: the number -1"| W{"a module was loaded in this pass<br/>AND any name of the table<br/>is still undefined?"}:::run
+    E -->|"entry without a name,<br/>first pass"| M
     E -->|"entry with a name"| Q{"name referenced<br/>and not defined?"}:::run
     Q -->|"no"| E
     Q -->|"yes"| M["do_module at the entry's file offset<br/>the module is loaded whole"]:::ours
@@ -248,6 +251,30 @@ takes those out and enters the definition (`lit_define`), `RMV` and `END` take e
 `dom_write` puts it at 202000H. Nothing is read back from that table to decide what is
 loaded. Why it has to be the real linker's memory byte for byte, and every rule with the
 place it was read: `docs/ndlink/link-information-format.md`.
+
+**What the loader does since the round of 2026-10-12 that it did not before**, each read
+in `LINKER-B01:DOM` and measured with the real linker (the comment at the place has both):
+
+- *The list at close.* A domain with undefined entries gets the four passes of the real
+  linker's list routine over the table before the area is built (`lit_list`, called from
+  `ndl_close`); they leave the bit DMPF in the entries of one kind, and the command prints
+  the list those passes give.
+- *A module that ends with the file*, reached through the fast load vector: no END work is
+  done and the load address of the area in use moves once more by the bytes of the
+  module's last group (`do_module`). The last module of the real PLANC-LIB is such a one.
+- *The fast load vector* (`load_by_vector`): an entry without a symbol is loaded in the
+  first pass; another pass is made when a module was loaded and any name of the whole
+  table is still undefined; the end of the vector is the number -1.
+- *LRF* is carried out as REF.
+- *Table segment 0.* The two segment numbers of the real linker's own address space can
+  be set to what a real SINTRAN gives, 0 and 1 (`ndl_set_linker_segments`); the default
+  is what the real linker has under nd500x, 2 and 3.
+
+**The tests cannot lose a case.** Every real domain file kept in `tests/ndlink/whole`,
+`order`, `sintran` and `chat` must be named by a live line of the list of its folder
+(`src/ndlink/tests/test_lists.c`) and be judged, or named with a reason, by the test of
+our whole chain (`tests/bytes/domains_nd500.c`); a line commented out names nothing, and
+the tests then fail for the file by name.
 
 **Not built** of the design above: the link model of section 2, the `--emit-nrf` converter of
 section 6, the walkthrough page of section 8, and everything for the ND-100 (section 3, last

@@ -89,8 +89,11 @@
  * (B01 20488: monitor call 422B, "get scratch segment"), and the first entry is made at
  * byte 4 of it (B01 2047F). Under the nd500x emulator the monitor gives segment 2, so the
  * table starts at 10000004H - the address read in the instruction trace of every link
- * looked at and in the bytes after the list of every real domain (LI 5). Which segment a
- * real SINTRAN gives is not measured (BUGS.md, N14).
+ * looked at and in the bytes after the list of every real domain (LI 5). A real SINTRAN
+ * III gives segment 0: measured 2026-10-12, a link left behind the list of GEN19 is
+ * 00000032H there and 10000032H under nd500x (LI 7; tests/ndlink/sintran). Which of the
+ * two is the default is the owner's decision (BUGS.md, N14); lit_create and
+ * lit_set_segment take either.
  */
 #define LIT_DEFAULT_TABLE_SEGMENT 2u
 #define LIT_FIRST_ENTRY_OFFSET    4u

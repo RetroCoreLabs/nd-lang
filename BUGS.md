@@ -419,12 +419,27 @@ measurements: `docs/ndlink/measurements.md` section 13.
 
 **Left, each by name:**
 
-- How ND Linker B01 fills the bit map behind bit 16 was not read to the end in its code
-  (`B0008888H`); the rule stands on seven measured domains.
 - A later session on such a domain (APPEND-DOMAIN, then a load that defines the names) is
   not measured.
-- In the printed list: a waiting place in the data area, a name of 19 letters or more, and
-  what "pppp" stands for are not measured.
+- In the printed list: a name of 19 letters or more and what "pppp" stands for are not
+  measured.
+
+**Closed on 2026-10-12 (the linker round after the corpus programs):**
+
+- **The mark of the list of undefined entries.** Three corpus domains (CHATARR, CHATCTST,
+  CHATVT) had 40, 3 and 3 entries with `17H` where `ndlink` wrote `07H` at 07B. Cause: when
+  B01 closes a domain with undefined entries it first PRINTS them, in four passes of its
+  list routine (kinds `01H`, `03H`, `05H`, `07H` of the byte 07B), and each pass clears the
+  bit DMPF (`10H`) in every entry and sets it in every entry it prints (B01 1EB5F; called
+  from 1C3AE). The last pass is the one for kind `07H` - a reference to a DATA symbol from a
+  place in the DATA area - so those entries keep the mark in the file. No probe before had
+  such an entry. `ndlink` now runs the same passes at close (`lit_list` in
+  `src/ndlink/linkinfo.c`, `ndl_close`), and its printed list is the list those passes
+  give: four groups, a place in the data area as `11744B D01`.
+- **The bit map behind bit 16** is read to the end: B01 1D5AD sets, for every undefined
+  entry, bit 2 x segment (+1 for a reference to a data symbol), the segment taken from the
+  address of the waiting place; B01 8888 copies the bits into the attributes. That is the
+  rule `src/ndlink/dom.c` had from the seven measurements.
 - A reference from an nd500-as object that does not say its kind counts as one to a
   program symbol (N18).
 
@@ -746,6 +761,19 @@ Open by first difference in 13 probes: the written differences RM07, PT01, NW01,
 BE06, CS09, TS05 and the chat client, each held to its exact places; PL01 (a written
 difference with open ones beside it); BE16, BE24, BE29 (old code); PKU07.
 
+**Round nine (2026-10-12): one more PLACE of the kind of PT01, probe `gen/GEN22`.** With
+the record forms built, the only thing left in `GEN22` is "9 =: IND(ip); ra(i).a =: x"
+(lines 30 and 31): PLANC-500 G multiplies the register it loaded `i` into three
+statements before (`W4 * 40B`) although a store through a pointer stands between - wrong
+when `ip` points at `i`; ours forgets at such a store and loads `i` again (`store_note`).
+Its program prints nothing that shows it (`ip` points at `x`). The probe is in
+`tests/bytes/OPEN` with that cause; its exact places are not stated yet. Looked for and
+NOT found: a fault in the block move - PLANC-500 G forgets nothing at `BY BMOVE`
+(`08015478` touches no table), but a component of a local record is not remembered in a
+register after a store either (probe `be/RC03`, routine "stale": "lr.ca + 1 =: lr.ca;
+r1 =: lr; lr.ca =: x" is `W1 =: B.24B; BY BMOVE r1,B.24B,14B; W MOVE B.24B,x`), so the
+copy cannot leave a stale register there.
+
 ### C9 - Part results are kept in the frame, so the stack demand is bigger
 
 Ours stores part results, parameters that need code and the value of OUTPUT in temporaries of the
@@ -884,6 +912,39 @@ USING (USE06: measured in IP02 that outside a USING it is never in place, so the
 intermediate form must say that the name came from a USING). First difference in 10
 probes, and the open part of PKR05.
 
+**Round nine** (2026-10-12; `docs/be-nd500/byte-differences.md` section 15): **the record
+forms are built from the mechanism, each read in PLANC-500 G** - the base of a component
+(`080145D8`), the address of an operand (`0801A71B`) and the block move (`08015478`):
+- a component of an element of an array of records, and of a record inside a record (of
+  the module, a local, behind a pointer, a record parameter): R := the address with
+  `BY RLADDR`, one per level, and R keeps nothing (probes `be/RC01`, `RC02`, `RC03`;
+  `is_rladdr` and `asm_place` in `src/be-nd500/regs.inc`; the front end says a record
+  inside a record as "the component of the record at ADDR(outer.inner)", `record_through`
+  in `src/fe/lower.c`, ND-500 layout only);
+- an array inside ANY record goes through `Wm LADDR component; Wm =: B.t` and
+  `IND(B.t)(Wn)` - a local record, a record parameter, a pointer, an element of an array
+  of records, and with index 0 in front of the record (`W1 LADDR R.37777777774B`); the
+  intermediate form says the element a second way for it (`ir_expr.shape` 3 on `IRX_AT`);
+- a record stored into a record (`val_copy`): the store test `0801C234` says whether the
+  destination stands in the `BY BMOVE` as it is or its address goes into a register first
+  (`Wn.0B`);
+- an address ("ADDR place", a record as a parameter, in-value or out-value) is loaded by
+  the instruction that needs it and never moved (`addr_load`; `ir_expr.rec_addr`);
+- a place that is a component of a LOCAL record is never done in place and a register
+  stored into it does not hold it afterwards; a constant index into an array of records
+  is multiplied when the program is compiled.
+`AL01`, `BE26`, `BE27`, `BE35` and `USE01` match now, and the three new probes. **Open:**
+`GEN22` is down to one written difference of the kind of `PT01` (C8; not yet held to
+places); `PKR06` (the register of a `GETBF` of an element of an array of records is given
+out behind the index, ours in front - `packed.inc`); `BE11`, `BE14` and the open part of
+`PKR05` (a whole-byte component of a RECORD PACKED goes through a register; the
+intermediate form does not say PACKED); `BE18` (NEW through a word of the frame);
+`USE06` (add in place inside USING; and "USING pointer" as one MOVE - seen, not
+measured further). Not measured and left to the old code: an array of records that is a
+parameter or behind a pointer, an element of a local array of two or four bytes under
+`ADDR`, an array pointer stored into another. First difference in 6 probes (`BE11`,
+`BE14`, `BE18`, `USE06`, `PKR06`, and the open part of `PKR05`).
+
 ### C11 - No arithmetic on constants at compile time
 
 **Done in round three for the ND-500 sizes** (`fold_constants` in `src/fe/lower.c`; measured
@@ -1019,11 +1080,33 @@ references from its link information. No test is red for N14 any more.
 
 **Left, each by name:**
 
-- **The two segment numbers.** The area holds addresses in the real linker's own address
-  space: its table segment (2 under nd500x) and the segment the domain file is (3 under
-  nd500x). The monitor gives the linker both. What a real SINTRAN gives is not measured, so
-  a domain linked on a real machine may differ in those addresses. `ndlink` writes 2 and 3
-  and has `--table-segment` / `--file-segment`.
+- **The two segment numbers - measured on real SINTRAN, the default is the owner's to
+  decide.** The area holds addresses in the real linker's own address space: its table
+  segment and the segment the domain file is. Measured 2026-10-12 with the real chain
+  (PLANC-500 G, ND Linker B01) on a real SINTRAN III VSX/500 L, ND-500/5000 monitor J04,
+  booted from a copy of `ND-PLANC.IMG` under nd100x with its emulated ND-5000, three probes
+  and four links (`tests/ndlink/sintran/LIST` says how):
+
+  | | under nd500x | on real SINTRAN |
+  |---|---|---|
+  | the linker's table segment | 2 (`100000xxH` behind the list) | **0** (`000000xxH`) |
+  | the domain file as a segment | 3 (every link of the list `182020xxH`) | **1** (`082020xxH`) |
+  | LINKLOCK, bytes 0 to 3 of the file | 0 | `06360000H`, `06350000H`, `08040000H`, `09C40000H`: another number for every link |
+
+  Nothing else differs between the two files of one probe. `ndlink --table-segment 0
+  --file-segment 1` writes the file made on real SINTRAN, every byte but the LINKLOCK
+  (test `ndlink_oracle`, the links of `tests/ndlink/sintran`; table segment 0 did not
+  work in `ndlink` before this round - a chain and an entry were told apart by the size
+  of the number). `ndlink` still writes 2 and 3 by default. What each default means:
+  **2 and 3** - every golden domain of the tests (made under nd500x) stays the same file,
+  and a domain linked by `ndlink` differs from one linked on a real SINTRAN in one byte
+  per entry of the list and in the links behind it; **0 and 1** - a domain from `ndlink`
+  is the file a real SINTRAN makes but for the LINKLOCK, and the golden domains of the
+  tests (`tests/ndlink/whole`, `order`, `chat`, all made under nd500x) would have to be
+  made again on real SINTRAN (a boot takes about a minute and held three links) or
+  compared with the two options set. The LINKLOCK cannot be the same in either
+  case: the manual calls it a random number (LM 8962) and real SINTRAN gives one; where
+  B01 takes it from was not read.
 - **The size of the linker's table segment** was not read; B01 stops with error 452H when
   it is full, `ndlink` does not.
 - **A second domain opened in the same run of the real linker**: whether the table memory
@@ -1045,7 +1128,13 @@ test: `domains_nd500` (`tests/bytes/domains_nd500.c`) compares the WHOLE domain 
 our whole chain with the real one for every probe of `tests/bytes/MATCH` and for the links
 of `tests/bytes/DOMAINS` (several objects, both load orders).
 
-**Left, each by name:**
+Three corpus domains that were listed open under this number (CHATARR, CHATCTST, CHATVT)
+were no fault of the order: CHATCTST and CHATVT were the mark of the list of undefined
+entries (A11, closed), and CHATARR was also a fault of the test, which linked a module
+without a main program WITH the library (`libraries_of` in `tests/bytes/domains_nd500.c`).
+All three are the real file now, from the real objects and from ours.
+
+**Left, each by name** (not measured in the round of 2026-10-12 either):
 
 - **A plain outside name** - an object written by hand or by another compiler, and the
   run-time routines our compiler calls as `ndlib_X` - does not say its kind (`REF_ANY`):
@@ -1059,37 +1148,81 @@ of `tests/bytes/DOMAINS` (several objects, both load orders).
 - **The stack array of INISTACK or of a routine with a stack of its own**, if exported:
   the emitter writes its own label, the real compiler would write a DRF. Not measured.
 
-### N8 - A module that ends with the file, without END
+### N8 - A module that ends with the file, without END: built for a library with a vector; a file without a vector is open
 
-The last module of the real `PLANC-LIB-F00` (LIB `FREE_P`) has no END group. The real linker
-loads it and ends with the data address 4 bytes higher than the groups in the file explain;
-with an END byte added to the file the 4 bytes are gone. Two small hand-made files without
-END load as if END were there. The cause of the 4 bytes is not found, so `ndlink` stops.
-**Effect:** a PLANC program that needs `FREE_P` cannot be linked with `ndlink`.
-**How to find the cause:** trace the real linker's file reads under nd500x while it loads that
-module (which bytes it is given after the last byte of the file).
+**Done (2026-10-12) for a module the fast load vector names.** The last module of the real
+`PLANC-LIB-F00` (LIB `FREE_P`) has no END group, and the real linker ended with the data
+address 4 bytes higher than its groups explain. The cause, read in LINKER-B01 and seen in
+an instruction trace: the group executor ends every group with "load address of the mode
+in use += table[control byte of the group just read]" (B01 1E0D4; the table is at 261B8H
+of its data segment: NL for LDI and ADI, NL or 4 for REF, DRF and LRF, 4 for APA and ADA,
+0 for all others). The routine of a vector entry reads the module's groups until one says
+"end"; END does, and so does a read behind the last byte of the file - and then the cell
+still holds the control byte of the module's LAST group, so that group is counted twice.
+`FREE_P` ends with `LDI NL=4` in data mode: 4 more. `ndlink` does the same
+(`src/ndlink/link.c`, "A MODULE THAT ENDS WITH THE FILE"); a program that needs `FREE_P`
+links. Measured with the real library and with six libraries written by hand (last group
+END, LDN, LDI, REF, APA, LDI in data mode), whole files compared: `tests/ndlink/order`
+N8, NVEND, NVLDN, NVLDI2, NVREF, NVAPA, NVLDI3.
 
-### N15 - Fast load vector entry without a symbol
+**Left, by name:** a module without END in a file that has NO vector (the earlier round
+measured only that the load addresses come out as if END stood there; whether the names
+END takes out are taken out was not measured) - `ndlink` stops there with this number;
+a last group that is REP or MIS; what a module loaded AFTER such a one meets (B01 leaves
+its mark "inside a vector module" set, cell 2614CH).
 
-LM 8397 says such a module is always loaded in the first pass. ND Linker B01, with
-`SPECIAL-LOAD ... LIBRARY`, did not load it (two forms tried). Plain `LOAD` not measured, nor
-whether the entries after it are still read. `PLANC-LIB-F00` has no such entry.
+### N15 - Fast load vector entry without a symbol (closed 2026-10-12)
+
+Its module is loaded in the first pass of the file, whoever refers to what, as LM 8397
+says, and the entries behind it are read as always - read in B01 (2470F-24725) and
+measured with three libraries written by hand, with `SPECIAL-LOAD ... LIBRARY` and with
+`LOAD` (the same file both ways): `tests/ndlink/order` NUONE, NUTWO, NULAST. The earlier
+measurement ("not loaded") could not be repeated; its file was not kept. Read at the same
+place and built: another pass over the vector is made when a module was loaded in the
+pass AND any name of the whole table is still undefined (not only names of the vector),
+and the end of the vector is the number -1 alone. `src/ndlink/link.c`, `load_by_vector`.
+
+### N19 - REF, DRF and LRF with a numeric field of 1 to 3 bytes: ND Linker B01 does not do what the manual says
+
+LM 8280-8285: "NL<>0, the symbol value will occupy the next N bytes", the sum of the
+numeric value and the symbol value, and the load address moves by that many. `ndlink` does
+that (`reference_symbol`). ND Linker B01, measured 2026-10-12 with
+`tests/ndlink/order/N4B.NRF` (DEF AA at 4B; LRF NL=2 N=5 AA; LRF NL=2 N=5 BB; LRF NL=1 N=7
+AA; REF NL=2 N=5 AA, each with an LDI in front): every such group takes FOUR bytes of the
+area, the place of `NL=2 N=5 AA` holds `00 04 00 00` and that of `NL=1 N=7 AA` holds
+`04 00 00 00` - the low NL bytes of the symbol value at the front, the number not added.
+With NL 0 and NL 4 the two agree (every reference of the 231 real objects and the 13 real
+libraries looked at has NL 0 or 4). The routine (B01 23863) was not read to the end, so it
+is not known whether this is meant. **Decision needed from the owner:** follow the manual
+(as now; `ndlink`'s domain of N4B differs from B01's in 13 bytes) or the real linker.
+`N4B.NRF` is kept; it is in no list.
 
 ### Points the manual leaves open, with no real file to settle them
 
+Every group of every object and library at hand was decoded and counted on 2026-10-12: the
+231 objects of `tests/bytes/golden`, the ten libraries of the standalone SINTRAN root
+(PLANC-LIB, PLANC-LIB-B, PLANC-LIB-F00, NC-LIB, NC-LIB-A06, CAT-LIB, CAT-LIB-B06,
+COBOL-85-LIB, USLIB3, DEBUGGER-B), MON-CALL-LIB-A00, XMP-500-B02 and INTERF. Each entry
+below says what that count found.
+
 - **N1 - MIS ADD / SUB / MUL / DIV** (LM 8412-8415): not said what the numeric field of the
-  reference does, nor whether BP moves. None in PLANC-LIB, NC-LIB, CAT-LIB, COBOL-85-LIB,
-  USLIB3, DEBUGGER-B.
+  reference does, nor whether BP moves. No file holds any MIS group. Not measured with a
+  hand-made file yet. (Read in B01 while looking at REF: the operation is kept in the cell
+  268A8H and the four sums are at 239D1-23A2A.)
 - **N2 - REP with count 0** (LM 11005-11007, "is not repeated"): loaded once, or not at all?
-- **N4 - LRF** (LM 8293): how many bytes the zero takes, and whether BP moves. (The older
-  Loader Monitor manual ND-60.136.04A line 6861 says BP moves by the address length.)
+  No file holds one (the counts are 1 and up). Not measured with a hand-made file yet.
+- **N4 - LRF (closed 2026-10-12).** B01 has no LRF routine: it sends message 40CH ("LRF NRF
+  contol group used") and calls the routine of REF. Measured with
+  `tests/ndlink/order/N4A.NRF`, whole file compared; `ndlink` carries LRF out as REF. No
+  file holds an LRF group.
 - **N5 - a group that changes bytes still waiting for an undefined symbol** (ADI, a second
   REF, a load on top of them).
 - **N6 - REF to a symbol defined by DDF, or DRF to one defined by DEF.**
 - **N7 - a symbol defined twice.** The real linker has a "Redefinition ignored" warning
   (LM 7445); when it applies and which value stays is not measured.
 - **N10 - BEG with a target machine or operating system byte** (LM 8174-8214): where they go
-  in the domain header is not measured. PLANC-500 G writes neither.
+  in the domain header is not measured. PLANC-500 G writes neither, and no file has a BEG
+  with more than three numeric bytes (999 with two, 1072 with three).
 - **N11 - SPECIAL-LOAD LIBRARY of a module that has no LIB group** (LM 7485, "only loads
   entries which are referred"): how the module is chosen is not measured.
 - **N12 - bytes loaded above the place where the load address ends** (a module that moves PP
@@ -1730,3 +1863,33 @@ constant or a value that is worked out goes into a word of the stack element and
 SB DA ; AAA d` makes its address, a data-element hands over its address word (`LDA *`); a
 name gives the same code as its number. Not measured: BYTES or an array as an operand
 (what the server's first call has), a 32-bit operand.
+
+### D29 - A call that fails inside a second handler of a routine: to be measured on PLANC-100 F
+
+**State:** switched OFF for the ND-100 layout; for the ND-500 and the host it is built.
+**The rule:** inside a later ON ROUTINEERROR handler of a routine the EARLIER handler is
+in force, so a call that leaves through its error exit there runs the first handler and
+the routine goes on. Measured on PLANC-500 G in round eight of the ND-500 back end
+(probe `tests/oracle/be/BE13` line 66: `CALL p; IF -K GO; CALL first handler`) and it is
+what the manual says (RM 7549: a condition is sensed "only in the source code following
+the ON statement - ENDON statement group", and of several handlers "the one immediately
+preceding the occurrence" is activated). **Where:** `src/fe/lower.c`, `N_ON` - the
+branch is taken for `data_layout != 100` only, so for the ND-100 no handler is in force
+inside any handler body, as before round eight. **To be measured on PLANC-100 F:** a
+routine with two handlers and a call that fails inside the second one (`BE13` is the
+source to start from); handlers are not built for the ND-100 yet (D27), so nothing
+compiles differently today - the rule must be settled when D27 is built.
+
+### D30 - The constant 0 beside a value of one or two bytes: to be measured on PLANC-100 F
+
+**State:** switched OFF for the ND-100 layout; for the ND-500 and the host it is built.
+**The rule:** an operation between a value of one or two bytes and the constant 0 is
+done as a WORD - `h1 + 0 =: h1` is `H WCONV h1,W1; H1 =: h1`, and `h1 - 0`, `h1 * 0`,
+`h1 OR 0`, `0 + h1`, `IF h1 + 0 < h2` all widen first. Measured on PLANC-500 G in round
+eight of the ND-500 back end (probe `tests/oracle/be/NW03`, routine "zero"); it changes
+results - `h1 + 0 + h2` with two INTEGER2 of 30000 is 60000 there, not -5536.
+**Where:** `src/fe/lower.c`, `binary` - for `data_layout != 100` only. **To be measured
+on PLANC-100 F:** the same lines of `NW03`. On the ND-100 every simple value is a whole
+word (INTEGER1, BYTE and small ranges are not cut to a byte, `docs/be-nd100/
+nd100-vs-nd500.md`), so the rule may have nothing to act on there - that is a guess
+until the probe is run. Not measured on either compiler: AND, XOR, `/` and MOD with 0.

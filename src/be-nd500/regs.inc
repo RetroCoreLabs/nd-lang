@@ -80,6 +80,20 @@
  *   caller, and the routine taking the whole of W1 (val_call, routine_begin, and
  *   gen_call in emit.c) - with the one place where PLANC-500 G does not cut and ours
  *   does (probe TS05, a written difference).
+ *   Since round nine also built (docs/be-nd500/byte-differences.md section 15), each
+ *   read in the real compiler: records. A component of an element of an array of
+ *   records and of a record inside a record, through BY RLADDR (is_rladdr; asm_place,
+ *   IRX_AT); an array inside ANY record - of the module, a local, a record parameter,
+ *   behind a pointer, in an element - through LADDR and a word of the frame (asm_place,
+ *   IRX_ELEM; elem_form reads the second way the front end says such an element); a
+ *   record stored into a record (val_copy, the block move 08015478); an address that
+ *   is loaded by the instruction that needs it (addr_lazy, addr_load, eval_src). So
+ *   "arrays inside records behind pointers" in the list above is no longer the old
+ *   code's. What IS: STANDARD routines, routine pointers, routines inside a routine,
+ *   MONITOR_CALL, NEW, DISPOSE, the list operators and FOR over a list, the set
+ *   operators on sets of more than one word, an array of records that is a parameter
+ *   or behind a pointer, an array pointer stored into another, and the addresses
+ *   addr_known does not name.
  */
 
 #define E_ZERO  0

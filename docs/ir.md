@@ -158,6 +158,27 @@ and `temp_new` in `src/be-nd500/emit.c`). NOT in the list today: the words the s
 operators, NEW of an array and a routine inside a routine make - those stay where the
 front end put them on every target.
 
+**Records, for the ND-500 layout** (round nine of the ND-500 back end; the comments at
+`ir_expr.shape` and `ir_expr.rec_addr` in `src/ir/ir.h` are the contract;
+`docs/be-nd500/byte-differences.md` section 15 has what PLANC-500 G does). Three things
+the front end says for `data_layout` 500 (the ND-500 and the host) and not for 100:
+- **a record inside a record**, "outer . inner . x", is "the component x of the record at
+  ADDR(outer . inner)": `IRX_AT` whose address is `IRX_ADDR` of the inner record's place,
+  one such step per level (`record_through` in `src/fe/lower.c`). The storage is the one
+  the added-up offsets name; a back end needs nothing new for it (`IRX_AT` over
+  `IRX_ADDR` of a place was always allowed). PLANC-500 G reaches it that way: R := the
+  address with `BY RLADDR`, then `R.offset`;
+- **an element of an array inside a record that is reached through an address** is said
+  twice: the address arithmetic in `a`, as before, and in `c` an `IRX_ELEM` whose array
+  is the component (`shape` 3 on the `IRX_AT`). A reader takes one of the two; the host
+  back end takes `a`;
+- **`rec_addr`** marks a 4-byte value that is the address of a record the source named
+  as a record (a record as a parameter, in-value or out-value, "ADDR record"). It changes
+  no value; the ND-500 back end loads such an address where it is needed and with a
+  byte instruction.
+The ND-100 text of every probe is the same with and without these (852 sources on one
+snapshot of the tree, section 15.8 there).
+
 **Parameter passing** (UG 6194-6205, RM 7953-7983): scalars by value; `WRITE` scalars by address
 (the callee stores through it on return); ARRAYs as a descriptor (origo, lower, upper per
 dimension); RECORDs by pointer; the in-value (`@`) is a value in the routine's own slot. A

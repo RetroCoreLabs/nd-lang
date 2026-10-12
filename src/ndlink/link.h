@@ -98,7 +98,8 @@
  *
  * Which segment that is the monitor decides when the linker opens the file. Under the
  * nd500x emulator it is segment 3: the first entry of every real domain measured points at
- * 182020xxH = segment 3, byte 2020xxH. On a real SINTRAN it is not measured (BUGS.md N14).
+ * 182020xxH = segment 3, byte 2020xxH. On a real SINTRAN III it is segment 1 (measured
+ * 2026-10-12: 082020xxH; tests/ndlink/sintran, BUGS.md N14 - the default is the owner's).
  * ndl_set_linker_segments() changes it.
  */
 #define NDL_LINK_AREA_AT         0x00202000u

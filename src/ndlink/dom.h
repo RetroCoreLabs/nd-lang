@@ -128,6 +128,9 @@
  * emulator wrote 0 in all 74 domains measured. ndlink writes 0 as well, so that the same
  * input always gives the same file. The lock only matters when another file links to this
  * one (LM 8623), which ndlink cannot do.
+ * On a real SINTRAN III the same linker writes a number that is not zero and is another
+ * one for every link - measured 2026-10-12: 06360000H, 06350000H, 08040000H, 09C40000H
+ * (tests/ndlink/sintran/LIST). Where it takes it from was not read.
  */
 #define DOM_LINKLOCK      0u
 
