@@ -124,8 +124,12 @@ Conditions: `ROUTINEERROR` (software), `ASSERTFALSE` (software, default handler 
   found on the disk images. Each with expected diagnostics from the real compiler.
 
 ### 2. Front end library
-- Preprocessor on top of the lexer's directive tokens: `$INCLUDE`, `MACRO`/`ENDMACRO`,
-  `$IF/$ELSIF/$ELSE/$ENDIF`, `$TARGET-MACHINE`, `$CPU-EXTENSION`.
+- Packing by bits (`BUGS.md` A2): `RECORD PACKED` with a BOOLEAN, an enumeration or a
+  RANGE, `BOOLEAN ARRAY PACKED` and `BITS` are refused since 2026-10-12, and with them eight
+  corpus programs, the chat client and server among them. Measure where the bits lie and
+  the code that reaches them, then build it through the intermediate form and every back end.
+- Arithmetic between constants at compile time (`BUGS.md` A17, A16): both real compilers do
+  it, in 32 bits; `docs/measurements/constants-2026-10-12.md`.
 - Decision for Ronny (queued): after four chained `ILLEGAL CHARACTER` errors PLANC-500 G goes
   silent to the end of the file (looks like a fault). Ours keeps reporting. Copy the fault or not?
 - Error-tolerant parser, exact positions, declare-before-use and `?` predeclaration.
@@ -141,7 +145,8 @@ Conditions: `ROUTINEERROR` (software), `ASSERTFALSE` (software, default handler 
   organization on the ND-500(0)" (ENTS/ENTM/INIT, CALL/CALLG, IF K RET, I1/A1/D1 results,
   array descriptors, packing bit 31 -> 0).
 - Compare with `$OBLIST` output per statement.
-- `$*` inline assembly pass-through.
+- `$*` inline assembly (`BUGS.md` A1): a line fails the compile by name. What an inline
+  assembler needs per back end: `docs/measurements/commands-2026-10-12.md`, last section.
 
 ### 4. ndlink (this repo) and NRF writer (pcc-nd500)
 - Core link model and fixup language rich enough for NRF's loader program (REP, MIS arithmetic,
@@ -343,8 +348,8 @@ ND-5000 and on a real ND-5000. Order of work, as Ronny gave it:
 Measured on 2026-10-12 (sources copied to a scratch folder, nothing kept in this repository):
 - all 12 chat sources through the linter, our compiler, `nd500-as` and `ndlink`, and through the
   real PLANC-500 G: 11 are clean with both; the fragment CHATXMS is in error with both, first on
-  the same line (the real message is NOT PREVIOUSLY DECLARED "XRADDR", ours says ILLEGAL
-  SYNTAX - a front-end defect to fix);
+  the same line with the same first message, NOT PREVIOUSLY DECLARED "XRADDR" (since
+  2026-10-12; what the real compiler says after it is `BUGS.md` B2, probe TYN09);
 - the server (CHATSV + CHATLIB) links for the ND-500 with `XMP-500-B02.NRF`, the Monitor Call
   library and PLANC-LIB, from our objects and from the real compiler's;
 - the client lacks a screen library for the ND-500: 36 undefined names from VTDSCR on, for the

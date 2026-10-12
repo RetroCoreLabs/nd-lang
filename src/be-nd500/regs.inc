@@ -79,6 +79,8 @@ struct value {
     int            reg;         /* V_REG: entry 4..7 */
     int            temp;        /* V_MEM: the frame temporary a part result was saved in, or -1 */
     const ir_expr *leaf;        /* V_MEM: the data-element (IRX_VAR, IRX_LOCAL), or NULL */
+    int            noplain;     /* V_MEM with a leaf: the data-element stands for "x + 0" - a
+                                   store of it goes through a register (eval, IRX_ADD) */
 };
 
 /* What is known at a label from the jumps to it (the record of 08014568). */
@@ -423,9 +425,10 @@ static int load_value(emitter *em, value *v, int wanted)
     /* SAVRG may have saved this very value into the frame: then it is loaded from there */
     if (v->kind == V_MEM && !r)
         snprintf(src, sizeof src, "%s", v->text);
-    out(em, "        %s := %s\n", regname(v->kind == V_CONST ? 4 : v->size, dst, rn, sizeof rn),
-        src);
-    if (v->kind != V_CONST && v->size < 4)
+    /* a constant is loaded as a word, unless the caller gave it the size of the place it
+     * goes to (val_store, probe BE05 line 62) */
+    out(em, "        %s := %s\n", regname(v->size, dst, rn, sizeof rn), src);
+    if (v->size < 4)
         zext = v->size;
     if (v->kind == V_REG) {
         consume(em, v);
@@ -752,14 +755,38 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
             remember(rm, zero ? E_ZERO : E_ONE, dst);
             return;
         }
+        /*
+         * A CONSTANT THAT DOES NOT FIT THE PLACE IS CUT WHEN IT IS COMPILED
+         *
+         * Rule: "300 =: r" with r one byte is BY MOVE 54B,r - the low byte of 300; with
+         *   two bytes "70000 =: i" is H MOVE 10560B,i.
+         * Why: PLANC-500 G writes that. Ours loaded the whole constant into a register
+         *   and stored its low part - the same byte in memory, other instructions, and
+         *   the register then counted as holding the data-element.
+         * Evidence: probes DCL38 line 12 (BY MOVE 54B), MAC20 line 9 (H MOVE 10560B).
+         * Limit: the place gets exactly the bytes the register store put there (the low
+         *   bytes), so nothing a program computes changes. A constant that is cut to 0 or
+         *   1 is still written as a MOVE here: STZ / SET1 for such a one is not measured.
+         */
+        if (v.kind == V_CONST && !fits(v.k, size)) {
+            out(em, "        %s move $%ld,%s\n", ty(size),
+                v.k & (size == 1 ? 0xFFL : 0xFFFFL), dtext);
+            write_note(em, dst);
+            return;
+        }
         if ((v.kind == V_CONST && fits(v.k, size)) ||
-            (v.kind == V_MEM && v.size == size && !in_register(em, &v))) {     /* d */
+            (v.kind == V_MEM && v.size == size && !v.noplain && !in_register(em, &v))) { /* d */
             out(em, "        %s move %s,%s\n", ty(size), src_text(em, &v, src, sizeof src), dtext);
             consume(em, &v);
             write_note(em, dst);
             return;
         }
     }
+    /* A constant that is stored as a value ("77 =: b1 =: h1") is loaded in the size of
+     * the place: BY2 := 115B; BY2 =: b1 (probe BE05 line 62). A narrow load clears the
+     * rest of the register (ND5 2718). */
+    if (v.kind == V_CONST && size < 4 && fits(v.k, size))
+        v.size = size;
     r = load_value(em, &v, 0);                                          /* e */
     if (v.kind != V_CONST && v.size < size)
         make_clean(em, r, v.size);
@@ -800,6 +827,8 @@ static int plain_expr(const ir_expr *e)
 
 static int call_is_plain(const ir_expr *e);
 static void val_call(emitter *em, const ir_expr *e, value *res);
+static void val_jump(emitter *em, const ir_expr *e, const char *target, label_state *ls,
+                     int when);
 
 static void eval(emitter *em, const ir_expr *e, value *res)
 {
@@ -816,7 +845,31 @@ static void eval(emitter *em, const ir_expr *e, value *res)
     case IRX_LOCAL:
         val_leaf(res, e);
         return;
-    case IRX_ADD: val_binary(em, e, "+", 1, res); return;
+    case IRX_ADD:
+        /*
+         * "x + 0" WRITES NO ADD
+         *
+         * Rule: an add whose RIGHT operand is the constant 0 (written so, or worked out
+         *   from constants: "a + (3 - 3)") is not written; its value is the left operand.
+         *   When that is a data-element, a store of it still goes through a register.
+         * Why / evidence: PLANC-500 G. Probes KF01 line 53 "a + 0 =: w" and KF07 line 35
+         *   "a + (3 - 3) =: w": W2 := a; W2 =: w (no add, and not W MOVE a,w); KF09 line
+         *   19 "h1 + (3 - 3) =: w": H WCONV h1,W2; W2 =: w (the conversion reads h1
+         *   itself). "0 + a" is W2 := 0B; W2 + a, "a - 0" is W2 - 0B, "a * 1", "a OR 0",
+         *   "0 * a" are all written (KF01 lines 55-59, KF07 lines 27-31): only this one
+         *   form is left out.
+         * Limit: where in PLANC-500 G the add disappears was not read; `noplain` copies
+         *   the two measured shapes (a store, a conversion) and nothing else. Leaving an
+         *   add of 0 out cannot change what a program computes.
+         */
+        if (e->b->kind == IRX_CONST && e->b->value == 0) {
+            eval(em, e->a, res);
+            if (res->kind == V_MEM && res->leaf)
+                res->noplain = 1;
+            return;
+        }
+        val_binary(em, e, "+", 1, res);
+        return;
     case IRX_SUB: val_binary(em, e, "-", 0, res); return;
     case IRX_MUL: val_binary(em, e, "*", 1, res); return;
     case IRX_AND: val_binary(em, e, "and", 1, res); return;
@@ -1050,7 +1103,7 @@ static void param_store(emitter *em, value *v, int size, const char *dst)
         if (v->kind == V_CONST)
             forget(rm, zero ? E_ZERO : E_ONE);
     } else if ((v->kind == V_CONST && fits(v->k, size)) ||
-             (v->kind == V_MEM && v->size == size && !in_register(em, v)))
+             (v->kind == V_MEM && v->size == size && !v->noplain && !in_register(em, v)))
         out(em, "        %s move %s,%s\n", ty(size), src_text(em, v, src, sizeof src), dst);
     else {
         r = load_value(em, v, 0);

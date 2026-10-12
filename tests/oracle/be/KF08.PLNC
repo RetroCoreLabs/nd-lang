@@ -1,0 +1,30 @@
+MODULE kf08
+INTEGER ARRAY : stack(0:300)
+INTEGER : w, a
+PROGRAM : main
+  INISTACK stack
+  5 =: a
+  64 SHIFT 250 =: w
+  OUTPUT(1,'I12',w)
+  1 SHIFT -250 =: w
+  OUTPUT(1,'I12',w)
+  1 SHIFT 257 =: w
+  OUTPUT(1,'I12',w)
+  0 ** (-1) =: w
+  OUTPUT(1,'I12',w)
+  2 ** (-2) =: w
+  OUTPUT(1,'I12',w)
+  (-2) ** (-1) =: w
+  OUTPUT(1,'I12',w)
+  64 SHIFT 224 =: w
+  OUTPUT(1,'I12',w)
+  64 SHIFT 225 =: w
+  OUTPUT(1,'I12',w)
+  1 SHIFT -225 =: w
+  OUTPUT(1,'I12',w)
+  1 SHIFT -224 =: w
+  OUTPUT(1,'I12',w)
+  1 SHIFT -129 =: w
+  OUTPUT(1,'I12',w)
+ENDROUTINE
+ENDMODULE

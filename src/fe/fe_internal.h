@@ -86,6 +86,9 @@ struct planc_result {
     unsigned char      *diag_lex;   /* per diagnostic: 1 = made by the lexer, which runs over
                                        a whole file before the parser reads it */
     int                 lexing;     /* > 0 while the lexer runs */
+    int                 include_ran_out; /* set by the lexer: the included file it has just
+                                       read ended without $EOF (include_file in
+                                       directives.inc takes and clears it) */
     void              **kept;       /* token arrays replaced by a $INCLUDE splice; old
                                        pointers into them stay valid until planc_free */
     size_t              nkept;

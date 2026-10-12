@@ -392,17 +392,18 @@ static void t_booleans(void)                /* code-patterns 5 */
                    "        w comp2 d_A,d_B\n"
                    "        if >= go M0:b\n"
                    "        w set1 b.24\n"
-                   "M0:\n"
-                   "        w1 := b.24\n"
-                   "        w1 =: d_F\n");
+                   "M0:\n"         /* the word is storage: W MOVE B.24B:S,f (GEN14 line 7) */
+                   "        w move b.24,d_F\n");
     expect_pattern("        w comp2 d_A,d_B\n"  /* AND in IF jumps out on the first FALSE */
                    "        if >= go L3:b\n"
                    "        w comp2 d_B,d_C\n"
                    "        if >= go L3:b\n");
-    /* f is in W1 from the store before, so the operand is the register (GEN14 line 28) */
-    expect_pattern("        w test r1\n"        /* OR jumps into the group on the first TRUE */
+    /* f was stored with W MOVE from the word of the relation (GEN14 line 7), so no register
+     * holds it and the operand is f itself. (When a register does hold it the operand is
+     * the register: GEN14 line 28, W TEST W1 - held by probe GEN14 in tests/bytes.) */
+    expect_pattern("        w test d_F\n"       /* OR jumps into the group on the first TRUE */
                    "        if >< go M1:b\n"
-                   "        w test r1\n"
+                   "        w test d_F\n"
                    "        if >< go L5:b\n"
                    "M1:\n");
     /* values that are never negative are compared without sign (probe BE06) */

@@ -381,8 +381,22 @@ static int elem_scalar_of(const lowerer *lw, const fe_type *t, scalar *s)
  * of bits, one per value of its member type from 0 on, in whole words (CP 1.2: 4 bytes
  * for 4 or 7 members, 8 bytes for 41; probe BE22: 16 bytes for 100) - the same rule as
  * src/fe/layout.inc. Returns 0 for a set this compiler does not handle: a member type
- * that is not an enumeration or an INTEGER RANGE from 0 (a range from 10 on made the
- * real compiler warn OUT OF RANGE, probe BE21 as first written; not followed up). */
+ * that is not an enumeration or an INTEGER RANGE that starts at 0.
+ * This comment first said that a range from 10 on "made the real compiler warn OUT OF
+ * RANGE, not followed up". It was followed up (docs/measurements/types-2026-10-12.md
+ * section 2; probes DCL37, DCL52, DCL55): a member type must start at 0 or 1 and end at
+ * 255 or below, anything else gets the warning OUT OF RANGE twice at the type.
+ * A RANGE THAT STARTS AT 1 - (1:20), (1:31) - is taken by the real compiler with no
+ * message and is REFUSED here at every use (BUGS.md A3). Measured 2026-10-12, probe
+ * tests/oracle/dcl/SET02: the set is laid out as if the range began at 0 - (1:20) is 4
+ * bytes, (1:32) is 8, the start value (1, 20) is the word 10000004000B (member v is bit
+ * v counted from the top, bit 0 stays 0), and IN and a store of the whole set work. NOT
+ * measured: NOT and ABS of such a set (is the bit of the value 0, which is no member,
+ * counted or set?), the set operators, and a set constant; a probe with them made the
+ * real compiler stop with a trap (docs/tutorial/new-findings.md A.5 is the same
+ * fault). So do not let lo = 1 through here for every caller: the callers that are
+ * measured need a case of their own. layout.inc gives such a set its size, which is the
+ * measured one. */
 static int set_shape(const fe_type *t, uint32_t *bytes, uint32_t *members, int *is_enum)
 {
     const fe_type *b = t && t->kind == TY_SET ? t->base : NULL;
@@ -790,6 +804,187 @@ static int const_size(int32_t v)
     return 4;
 }
 
+/*
+ * AN OPERATOR BETWEEN CONSTANTS IS WORKED OUT WHEN THE PROGRAM IS COMPILED (ND-500 sizes)
+ *
+ * Rule: when every operand of an operator is a constant - an integer literal, TRUE, FALSE,
+ *   a CONSTANT name, or a part that was itself worked out this way - the operator is not
+ *   put into the program: its result is one constant, which then takes its size from the
+ *   operand beside it like a constant written in the source (unify). Only a part whose
+ *   operands are ALL constants: "a + 4 * 2" has the constant 8, "2 + 4 + a" the constant 6,
+ *   "a + 4 + 2" stays two adds (it is "(a + 4) + 2").
+ * Why: PLANC-500 G does so, and the program computes something else if it is not done:
+ *   "h1 + 200 * 200" with a two-byte h1 is a halfword add of the constant 40000 there
+ *   (-25535 for h1 = 1), and was a four-byte add of a product here (40001). BUGS.md A17;
+ *   the bytes: C11.
+ * Evidence - the probes tests/oracle/be/KF01 to KF09 (real listings: the store of every
+ *   line below is ONE W MOVE / W SET1 / W STZ of the value named) and exp/KC01:
+ *     + - *            32 bits, wrapping: 2147483647 + 1 = -2147483648;
+ *                      -2147483647 - 2 = 2147483647; 100000 * 100000 = 1410065408
+ *     /                towards zero: -7 / 3 = -2, 7 / -3 = -2. By zero: 7 / 0 = 2147483647,
+ *                      -7 / 0 = -2147483648, 0 / 0 = 0. -2147483648 / -1 = -2147483648
+ *     MOD              sign of the left operand: -7 MOD 3 = -1, 7 MOD -3 = 1. By zero: 0
+ *                      (7 MOD 0, -7 MOD 0). -2147483648 MOD -1 = 0
+ *     **               wrapping products: 3 ** 40 = 689956897, 2 ** 32 = 0, 0 ** 0 = 1.
+ *                      A negative exponent: 1 for the base 1, 1 or -1 for the base -1
+ *                      ((-1) ** -2 = 1, (-1) ** -3 = -1), 0 for every other base
+ *                      (2 ** -1, 0 ** -1, -2147483648 ** -1)
+ *     SHIFT            the count is its low byte read with sign (64 SHIFT 250 = 1,
+ *                      1 SHIFT 257 = 2, 1 SHIFT -250 = 64); from -31 to 31 it shifts, left
+ *                      wrapping (1 SHIFT 31 = -2147483648), right keeping the sign
+ *                      (-8 SHIFT -31 = -1); any other count leaves the value as it is
+ *                      (1 SHIFT 32 = 1, -8 SHIFT -32 = -8, 1 SHIFT 127 = 1, 64 SHIFT 224 = 64)
+ *     AND OR XOR       bit by bit; on TRUE / FALSE too (TRUE AND FALSE is W STZ)
+ *     NOT              every bit of an integer (NOT 6 = -7); TRUE <-> FALSE
+ *     - (one operand)  wrapping: -(-2147483648) = -2147483648.  ABS -2147483648 = -2147483648
+ *     = >< > < >= <=   with sign, between two integers; the result is TRUE or FALSE, and an
+ *                      IF or WHILE on it has no compare ("IF 3 > 4 THEN a ELSE b ENDIF" is
+ *                      GO over a; a; GO; b - KF01 line 71, EXP08 line 11)
+ * Limit - read this before widening it:
+ *   - Only for the ND-500 sizes (planc_options.data_layout 500). PLANC-100 F also works
+ *     such parts out (docs/measurements/constants-2026-10-12.md), but its results for
+ *     divide by zero, **, MOD, SHIFT and the word operators are NOT measured, so for the
+ *     ND-100 nothing is done here and the part stays an operation (which the ND-100 back
+ *     end refuses when it needs four bytes: BUGS.md A16).
+ *   - The native (host) program is compiled from the same intermediate form with the
+ *     ND-500 sizes, so it gets these constants too. That is wanted: its gate compares what
+ *     it prints with what the program built by the real PLANC-500 G printed.
+ *   - A character constant, an enumeration value and SIZE(...) as an operand are not
+ *     measured: such a part is left an operation, as it was (fold_measured).
+ *   - PLANC-500 G never reports an overflow or a divide by zero in such a part (KF02 to
+ *     KF08: 0 DIAGNOSTICS); nor does this.
+ *   - "x + 0" with the constant 0 on the right writes no add in PLANC-500 G; that is the
+ *     back end's business (src/be-nd500/regs.inc, val_binary), not done here.
+ */
+static int fold_measured(const fe_node *n)
+{
+    size_t i;
+    if (!n)
+        return 0;
+    switch (n->kind) {
+    case N_INT: case N_BOOL:
+        return 1;
+    case N_NAME:
+        return n->sym && n->sym->kind == SY_CONST && n->sym->has_value;
+    case N_UNARY: case N_BINARY:
+        for (i = 0; i < (size_t)n->nkids; i++)
+            if (!fold_measured(n->kids[i]))
+                return 0;
+        return n->nkids > 0;
+    case N_CALL:
+        if (!n->sym || !n->sym->std || !n->sym->key ||
+            (strcmp(n->sym->key, "ABS") && strcmp(n->sym->key, "NOT") &&
+             strcmp(n->sym->key, "AND") && strcmp(n->sym->key, "OR") &&
+             strcmp(n->sym->key, "XOR") && strcmp(n->sym->key, "MOD") &&
+             strcmp(n->sym->key, "SHIFT")))
+            return 0;
+        for (i = 0; i < (size_t)n->nkids; i++)
+            if (!fold_measured(n->kids[i]))
+                return 0;
+        return n->nkids > 0;
+    default:
+        return 0;
+    }
+}
+
+/* The constant for "a kind b" (b NULL: one operand; kind IRX_REL: `cmp`), or NULL when the
+ * part is not worked out at compile time - see the block above. `at` is the node of the
+ * operator. */
+static ir_expr *fold_constants(lowerer *lw, const fe_node *at, ir_expr_kind kind, ir_cmp cmp,
+                               const ir_expr *a, const ir_expr *b)
+{
+    uint32_t ua, ub, r;
+    int32_t sa, sb;
+    int is_bool = 0;
+    ir_expr *e;
+
+    if (lw->res->opt.data_layout == 100 || !a || a->kind != IRX_CONST ||
+        (b && b->kind != IRX_CONST) || !fold_measured(at))
+        return NULL;
+    sa = a->value;
+    sb = b ? b->value : 0;
+    ua = (uint32_t)sa;
+    ub = (uint32_t)sb;
+    switch (kind) {
+    case IRX_ADD: r = ua + ub; break;
+    case IRX_SUB: r = ua - ub; break;
+    case IRX_MUL: r = ua * ub; break;
+    case IRX_DIV:
+        if (sb == 0)
+            r = sa == 0 ? 0u : sa > 0 ? 0x7FFFFFFFu : 0x80000000u;
+        else if (sa == INT32_MIN && sb == -1)
+            r = 0x80000000u;
+        else
+            r = (uint32_t)(sa / sb);
+        break;
+    case IRX_MOD:
+        if (sb == 0 || (sa == INT32_MIN && sb == -1))
+            r = 0;
+        else
+            r = (uint32_t)(sa % sb);
+        break;
+    case IRX_POW:
+        if (sb < 0)
+            r = sa == 1 ? 1u : sa == -1 ? ((ub & 1u) ? 0xFFFFFFFFu : 1u) : 0u;
+        else {
+            /* the product of sb factors, by squaring: wrapping multiplication gives the
+             * same 32 bits in any order, and "1 ** 2000000000" must not take a while */
+            uint32_t n = ub, f = ua;
+            r = 1;
+            while (n) {
+                if (n & 1u)
+                    r *= f;
+                f *= f;
+                n >>= 1;
+            }
+        }
+        break;
+    case IRX_SHIFT: {
+        int c = (int)(ub & 0xFFu);
+        if (c > 127)
+            c -= 256;
+        if (c >= 0 && c <= 31)
+            r = ua << c;
+        else if (c < 0 && c >= -31)
+            /* right, keeping the sign: written out so that no host shift of a negative
+             * number is relied on */
+            r = sa < 0 ? ~(~ua >> -c) : ua >> -c;
+        else
+            r = ua;
+        break;
+    }
+    case IRX_AND: r = ua & ub; is_bool = a->is_bool && b->is_bool; break;
+    case IRX_OR:  r = ua | ub; is_bool = a->is_bool && b->is_bool; break;
+    case IRX_XOR: r = ua ^ ub; is_bool = a->is_bool && b->is_bool; break;
+    case IRX_INV: r = ~ua; break;
+    case IRX_BNOT: r = sa ? 0u : 1u; is_bool = 1; break;
+    case IRX_NEG: r = 0u - ua; break;
+    case IRX_ABS: r = sa < 0 ? 0u - ua : ua; break;
+    case IRX_REL:
+        if (a->is_bool || b->is_bool)       /* TRUE = FALSE and the like: not measured */
+            return NULL;
+        switch (cmp) {
+        case IRC_EQ: r = sa == sb; break;
+        case IRC_NE: r = sa != sb; break;
+        case IRC_GT: r = sa > sb; break;
+        case IRC_LT: r = sa < sb; break;
+        case IRC_GE: r = sa >= sb; break;
+        default:     r = sa <= sb; break;
+        }
+        is_bool = 1;
+        break;
+    default:
+        return NULL;
+    }
+    /* the 32 bits as a value with sign, without a host conversion that C leaves open */
+    e = new_const(lw, r & 0x80000000u ? -(int32_t)(~r) - 1 : (int32_t)r);
+    if (is_bool) {
+        e->is_bool = 1;
+        e->size = (uint8_t)bool_size(lw);
+    }
+    return e;
+}
+
 /* Gives the two operands of an operator one size: the size of the wider one (CP 4.4). A
  * constant takes the size of the other operand if it fits there. Returns that size. */
 static int unify(lowerer *lw, ir_expr **a, ir_expr **b)
@@ -1029,6 +1224,11 @@ static ir_expr *relation(lowerer *lw, const fe_node *n)
     b = desc_place(lw, n->kids[1]);
     a = a ? desc_word(lw, a, 0) : lower_expr(lw, n->kids[0]);
     b = b ? desc_word(lw, b, 0) : lower_expr(lw, n->kids[1]);
+    if (a && b) {
+        ir_expr *k = fold_constants(lw, n, IRX_REL, e->cmp, a, b);
+        if (k)
+            return k;                   /* between constants: see fold_constants */
+    }
     unify(lw, &a, &b);
     e->a = a;
     e->b = b;
@@ -2488,6 +2688,9 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
             return NULL;
         if (a->kind == IRX_CONST)
             a->size = 4;
+        if ((e = fold_constants(lw, n, key[0] == 'A' ? IRX_ABS : a->is_bool ? IRX_BNOT : IRX_INV,
+                                IRC_EQ, a, NULL)) != NULL)
+            return e;                   /* of a constant: see fold_constants */
         if (key[0] == 'A')
             e = new_expr(lw, IRX_ABS, a->size);
         else if (a->is_bool) {
@@ -2517,6 +2720,8 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
             refuse(lw, n, "an operator between a BOOLEAN and a number");
             return NULL;
         }
+        if ((e = fold_constants(lw, n, k, IRC_EQ, a, b)) != NULL)
+            return e;                   /* between constants: see fold_constants */
         if (k == IRX_SHIFT)
             return shift(lw, a, b);
         if (k == IRX_MOD)
@@ -2602,7 +2807,10 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
             if (!e)
                 return NULL;
             {
-                ir_expr *neg = new_expr(lw, IRX_NEG, e->size);
+                ir_expr *neg = fold_constants(lw, n, IRX_NEG, IRC_EQ, e, NULL);
+                if (neg)
+                    return neg;         /* of a constant: see fold_constants */
+                neg = new_expr(lw, IRX_NEG, e->size);
                 neg->a = e;
                 return neg;
             }
@@ -2639,6 +2847,8 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
             ir_expr *b = lower_expr(lw, n->kids[1]);
             if (!a || !b)
                 return NULL;
+            if ((e = fold_constants(lw, n, k, IRC_EQ, a, b)) != NULL)
+                return e;               /* between constants: see fold_constants */
             if (k == IRX_DIV)
                 return divide(lw, n, k, a, b, n->kids[1]);
             return binary(lw, n, k, a, b);
@@ -3946,6 +4156,19 @@ static void lower_data(lowerer *lw, const fe_node *module)
         uint32_t k;
         bounds dims;
 
+        /* BUGS.md A2: a type the real compiler packs by bits has no size in
+         * layout.inc (the measured sizes and what is not known are written there), so
+         * its data-element has no place. Said here by name, once per declaration: the
+         * refusals at the places that use it do not say why. */
+        if (d->kind == N_DECL && d->sym && d->sym->kind == SY_VAR && !d->sym->placed &&
+            d->sym->type &&
+            ((d->sym->type->kind == TY_ARRAY && d->sym->type->packed && d->sym->type->base &&
+              d->sym->type->base->kind == TY_BOOLEAN) ||
+             (d->sym->type->kind == TY_RECORD && d->sym->type->packed &&
+              !d->sym->type->rec_size)))
+            refuse(lw, d, "a data-element the real compiler packs by bits (BOOLEAN ARRAY "
+                          "PACKED, BITS, RECORD PACKED with a BOOLEAN, an enumeration or "
+                          "a RANGE): BUGS.md A2");
         if (d->kind != N_DECL || !d->sym || !d->sym->placed)
             continue;
         y = d->sym;
@@ -3984,6 +4207,7 @@ static void lower_data(lowerer *lw, const fe_node *module)
                 v->elem_size = es;
         }
         v->is_array = y->type && y->type->kind == TY_ARRAY;
+        v->is_record = y->type && y->type->kind == TY_RECORD;   /* ir.h: for the ND-100 */
         if (y->offset + y->size > u->data_size)
             u->data_size = y->offset + y->size;
         /* the bounds, for indexing; a declaration whose bounds are not plain numbers

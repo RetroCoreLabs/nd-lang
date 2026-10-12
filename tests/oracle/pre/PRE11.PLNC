@@ -1,0 +1,4 @@
+MODULE pre11
+$INCLUDE FEINC3
+% a line after the include
+INTEGER : more

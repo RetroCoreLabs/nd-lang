@@ -1255,7 +1255,52 @@ static void bad_frame_answer(void)
     lsp_server_free(s);
 }
 
+/* Six lines in a row with a malformed token ("9B", an octal number with a 9), then good
+ * statements: probe tests/oracle/lex/LEX65. PLANC-500 G prints four ILLEGAL CHARACTER
+ * messages and then nothing more to the end of the file. The owner decided 2026-10-12
+ * that the COMPILER gives up the same way (planc_options.max_chained_illegal_characters;
+ * plancc sets 4) and that the linter and the language server do not: they report every
+ * one (PLAN.md "Decided by Ronny" item 2; docs/measurements/lexer-2026-10-11.md). */
+#define CHAIN_SOURCE                                                               \
+    "MODULE lex65\nINTEGER ARRAY : stack(0:200)\nINTEGER : a, b\n"                 \
+    "PROGRAM : main\nINISTACK stack\n"                                             \
+    "9B =: b\n9B =: b\n9B =: b\n9B =: b\n9B =: b\n9B =: b\n"                       \
+    "1 =: a\n2 =: b\n3 =: a\nENDROUTINE\nENDMODULE\n"
+
+/* BUGS.md A15 (closed 2026-10-12): the language server shows all six malformed tokens of
+ * CHAIN_SOURCE, on lines 5 to 10 (0-based), not the four the compiler stops at. */
+static void reports_past_four_chained_illegal_characters(void)
+{
+    static const char uri[] = "file:///work/CHAIN.PLNC";
+    lsp_out           out;
+    lsp_server       *s = started(&out);
+    json_value       *v;
+    const json_value *list;
+    size_t            i, bad = 0;
+
+    if (s == NULL)
+        return;
+    open_or_change(s, 1, uri, 1, CHAIN_SOURCE, &out);
+    v = answer(&out, out.n - 1);
+    list = diagnostics_of(v, uri);
+    CHECK(list != NULL);
+    for (i = 0; list != NULL && i < list->count; i++) {
+        const json_value *d = list->items[i];
+        const char *text = json_str(json_get(d, "message"));
+        if (text != NULL && strstr(text, "ILLEGAL CHARACTER") != NULL) {
+            CHECK_INT(num(json_get(json_get(d, "range"), "start"), "line"), (long)(5 + bad));
+            bad++;
+        }
+    }
+    CHECK_INT(bad, 6);
+    json_free(v);
+    lsp_server_free(s);
+    lsp_out_free(&out);
+}
+
 const ttest_case lsp_cases[] = {
+    { "lsp.reports_past_four_chained_illegal_characters",
+      reports_past_four_chained_illegal_characters },
     { "lsp.initialize_says_what_the_server_can_do", initialize_says_what_the_server_can_do },
     { "lsp.shutdown_then_exit", shutdown_then_exit },
     { "lsp.exit_without_shutdown_is_status_1", exit_without_shutdown_is_status_1 },

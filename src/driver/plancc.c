@@ -8,13 +8,16 @@
  * intermediate form and that into ND-500 assembly text for nd500-as.
  *
  *     -I DIR          a directory in which $INCLUDE looks for its file; may be given
- *                     several times, the directories are tried in the order given. The
- *                     SINTRAN name after $INCLUDE is turned into a host file name:
- *                         (TCP-IP)SLIB:IMPT   ->  SLIB.IMPT     "(user)" is dropped
- *                         XMP-B02:DEFS        ->  XMP-B02.DEFS
- *                         SCREEN              ->  SCREEN.SYMB   the default type is SYMB
- *                                                               (RM 10695)
- *                     with the letters in upper case, as SINTRAN has them.
+ *                     several times, the directories are tried in the order given. DIR
+ *                     is a plain directory of include files or a SINTRAN root with one
+ *                     directory per user. The SINTRAN name after $INCLUDE becomes
+ *                         (TCP-IP)SLIB:IMPT   ->  DIR/TCP-IP/SLIB.IMPT, then DIR/SLIB.IMPT
+ *                         XMP-B02:DEFS        ->  DIR/XMP-B02.DEFS, then
+ *                                                 DIR/SYSTEM/XMP-B02.DEFS
+ *                         SCREEN              ->  ... SCREEN.SYMB (the default type is
+ *                                                 SYMB, RM 10695)
+ *                     with the letters in upper case, as SINTRAN has them (the rule is
+ *                     planc_include_find in src/fe/planc.h).
  *     --target N      the machine the code is made for: 100 or 500. Without it: 500.
  *                     It is also what $TARGET-MACHINE gives in the source (RM 11180).
  *                     500: ND-500 assembly text for nd500-as.
@@ -109,59 +112,29 @@ typedef struct {
     int         n;
 } include_dirs;
 
-/* The $INCLUDE look-up: the name mapping described at the top of this file.
+/* The $INCLUDE look-up of the compiler: planc_include_find (src/fe/planc.h) over the
+ * directories given with -I. The mapping from a SINTRAN name to a host file and the order
+ * of the places is written there, once, for the compiler, the linter, the language server
+ * and the tests (BUGS.md A12, closed 2026-10-12; until then this file had its own copy,
+ * which dropped "(user)" and cut a name that was too long).
  * The front end asks for the names file of MONITOR_CALL through this same function,
- * under the name (SYSTEM)MON-CALL-NAMES:DATA - so with -I DIR that is the file
- * DIR/MON-CALL-NAMES.DATA (docs/measurements/backend-2026-10-11.md 1.19). Without it a
- * MONITOR_CALL by name gives the real compiler's message THE MON-CALL-NAMES FILE WAS
- * NOT FOUND.
- * What this look-up does NOT do: it drops "(user)" and never looks in a directory per
- * SINTRAN user (under the oracle harness a file is looked for in the user's own
- * directory first, then on SYSTEM); it finds a file only under its upper-case name;
- * and a file that is not found comes back as NULL - what the front end then says is
- * its business (the real compiler stops the compile, probe PRE05). An include file must end with $EOF for the
- * real compiler (probe PRE02); that is checked, if at all, in the front end, not here.
- *
- * MUST STAY IN STEP WITH tool_include_file_name in src/lint/tool_files.c and
- * test_include in tests/unit/test_files.c: three copies of one name mapping. The front
- * end does not map names; it hands the written name to this function. Where the copies
- * differ today: this one and the test's cut a name that is too long (the linter refuses
- * it), and they give the front end the bare file name as the name of the source (the
- * linter gives the host path), so a message about an included file names the file
- * differently in plancc and in planc-lint. No document says which is meant. */
+ * under the name (SYSTEM)MON-CALL-NAMES:DATA - so with -I DIR that is
+ * DIR/SYSTEM/MON-CALL-NAMES.DATA or DIR/MON-CALL-NAMES.DATA
+ * (docs/measurements/backend-2026-10-11.md 1.19). Without it a MONITOR_CALL by name gives
+ * the real compiler's message THE MON-CALL-NAMES FILE WAS NOT FOUND.
+ * A file that is not found comes back as NULL - what the front end then says is its
+ * business (the real compiler stops the compile, probe PRE05). */
+static char *read_for_include(void *ctx, const char *path, size_t *len)
+{
+    (void)ctx;
+    return read_file(path, len);
+}
+
 static planc_source *find_include(void *user, const char *name)
 {
     const include_dirs *dirs = user;
-    char   file[300], path[1400];
-    size_t n = 0, len = 0;
-    int    has_type = 0, d;
-
-    if (name[0] == '(') {
-        const char *close = strchr(name, ')');
-        if (close)
-            name = close + 1;
-    }
-    for (; *name && n < sizeof file - 6; name++) {
-        if (*name == ':') {
-            file[n++] = '.';
-            has_type = 1;
-        } else
-            file[n++] = (char)toupper((unsigned char)*name);
-    }
-    file[n] = 0;
-    if (!has_type)
-        strcat(file, ".SYMB");
-    for (d = 0; d < dirs->n; d++) {
-        char *text;
-        snprintf(path, sizeof path, "%s/%s", dirs->dir[d], file);
-        text = read_file(path, &len);
-        if (text) {
-            planc_source *src = planc_source_from_buffer(file, text, len);
-            free(text);
-            return src;
-        }
-    }
-    return NULL;
+    return planc_include_find(name, (const char *const *)dirs->dir, (size_t)dirs->n,
+                              read_for_include, NULL, NULL, 0);
 }
 
 static void usage(void)

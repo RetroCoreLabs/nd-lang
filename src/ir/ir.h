@@ -64,6 +64,14 @@ struct ir_var {
                                    back end for an ND machine cuts `name` to ten characters
                                    for that and writes an ALIAS in full (probe BE43; the
                                    rule is at link_name() in src/be-nd500/emit.c) */
+    int            is_record;   /* the data-element is a record. Only the ND-100 back end
+                                   reads it: PLANC-100 F reaches every component of a
+                                   record of the module through the X register (LDX * a
+                                   word with the address of the record ; LDA ,X k), its
+                                   first component too, where a plain data-element is
+                                   LDA I (tests/oracle100 DR1, listing 513-517;
+                                   docs/be-nd100/record-patterns.md 1.2). An IRX_VAR with
+                                   value 0 cannot say which of the two it is. */
 };
 
 /* A string literal. The real compiler emits the text and, after it, a descriptor of three

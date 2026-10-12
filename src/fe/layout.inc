@@ -20,7 +20,19 @@
  *   pointer to an array or to BYTES         12       4      (an array descriptor)
  *   RECORD                                   components aligned from the START of the
  *                                            record; the record itself is not aligned
- *   RECORD PACKED                            no gaps at all
+ *   RECORD PACKED                            no gaps between components of whole bytes
+ *                                            (GEN02: INTEGER1, INTEGER, INTEGER1, INTEGER2
+ *                                            is 8 bytes; probe PKD01: INTEGER1, INTEGER,
+ *                                            INTEGER1 is 6).
+ *                                            A BOOLEAN, an enumeration or an INTEGER RANGE
+ *                                            in it is packed by BITS in the real compiler
+ *                                            and such a record is REFUSED here (its size
+ *                                            is "not known"): layout_record below has the
+ *                                            measured sizes. BUGS.md A2.
+ *   BOOLEAN ARRAY PACKED, BITS               one bit per element in the real compiler;
+ *                                            REFUSED here: type_size_of below. Other
+ *                                            element types: PACKED changes nothing
+ *                                            (probe PKD02).
  *   set                                      one bit per member, in whole 4-byte words
  *
  * THE ND-100 ROW. Read from what the real PLANC-100 F compiler put into its object for
@@ -58,15 +70,33 @@ static const target_layout layouts[] = {
       /* for_start_first */ 0 },
     { 100,
       /* simple  */ { 2,  2, 2, 4,  2, 2,  4,   2,   2,   2,    6,   8,     2,  0 },
-      /* element */ { 2,  0, 0, 0,  0, 0,  0,   1,   0,   0,    0,   0,     0,  0 },
-      /* max_align */ 2, /* unit */ 2, /* set_word */ 0, /* records */ 0,
+      /* element: every element but a BYTE is as big as the data-element of its type -
+       * INTEGER1, INTEGER2, BOOLEAN and a pointer one word, INTEGER4 two. Measured on
+       * PLANC-100 F, tests/oracle100 DM1 (load addresses of its listing): INTEGER1 ARRAY
+       * ba(-2:2) is the five words 511-515, INTEGER2 ARRAY ha(0:4) 516-522, BOOLEAN ARRAY
+       * fa(1:3) three words from 523, INTEGER POINTER ARRAY pa(0:2) three from 526,
+       * INTEGER4 ARRAY la(1:3) six from 531. docs/be-nd100/record-patterns.md 2.1.
+       * REAL, REAL8 and array pointers as elements are not measured: 0. */
+      /* element */ { 2,  2, 2, 4,  2, 2,  4,   1,   2,   2,    0,   0,     2,  0 },
+      /* records 1: a component is laid out like a data-element of its own - a whole
+       * word for INTEGER1, BOOLEAN and BYTE too, nothing between the components.
+       * Measured, tests/oracle100 DR1: r2 := (5, -3, TRUE, 65, 300) with the components
+       * INTEGER, INTEGER1, BOOLEAN, BYTE, INTEGER is the five words 465-471 (5, 177775B,
+       * 1, 101B, 454B); DR4: a record with INTEGER, BYTES (0:4), INTEGER ARRAY (1:3),
+       * INTEGER is 8 words (1 + 3 + 3 + 1). record-patterns.md 1.1. RECORD PACKED was not
+       * measured for the ND-100 (BUGS.md A2). */
+      /* max_align */ 2, /* unit */ 2, /* set_word */ 0, /* records */ 1,
       /* descriptor 6: an array or BYTES parameter is three WORDS in the stack element -
        * the address index 0 would have, the lowest index, the highest index. Measured on
        * PLANC-100 F, tests/oracle100 DA3: "MININDEX(v,1) RETURN" is LDA ,B -171 and
        * MAXINDEX LDA ,B -170 with v the first parameter (listing 474, 503), and a
        * parameter behind v lies at B -167 (512); the caller writes the three words with
        * STF ,X 6 (647-654). docs/be-nd100/data-patterns.md section 2.4. */
-      /* frame: head */ 12, /* errcode */ 10, /* descriptor */ 6, /* address */ 0,
+      /* address 2: a record parameter is ONE word, the address of the record - DR3:
+       * "suma(r1)" is LDA * (a word with the address of r1) ; LDX ,B -176 ; STA ,X 6
+       * (listing 616-620), and in "lrec(v, r)" v is B -172 and r B -171 (526, 530).
+       * record-patterns.md 1.5. */
+      /* frame: head */ 12, /* errcode */ 10, /* descriptor */ 6, /* address */ 2,
       /* for_start_first */ 1 }
 };
 
@@ -121,6 +151,20 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element,
     }
     switch (t->kind) {
     case TY_ARRAY:
+        /* AN ARRAY OF BOOLEAN THAT IS PACKED (also written BITS) HAS NO SIZE HERE, so
+         * that a data-element of it gets no place and the compile is refused (BUGS.md
+         * A2). The real compiler gives such an array one BIT per element: measured
+         * sizes on PLANC-500 G, probe tests/oracle/dcl/PKD02 - (0:7) 1 byte, (0:15) 2,
+         * (1:8) 2, (8:15) 1, (1:16) 3, (0:16) 3, (-8:7) 2, BITS (0:15) 2; they fit "the
+         * bytes from index/8 of the lowest index to index/8 of the highest". Which bit
+         * of a byte an element is, and the instructions that reach it, were not
+         * measured, and no back end has an operation on a bit. Until 2026-10-12 this
+         * function gave such an array four bytes per element (64 for the 16 elements
+         * that take 3) and the program was compiled with the wrong size.
+         * PACKED on any other element type changes nothing: INTEGER RANGE (0:3) ARRAY
+         * PACKED (0:7) is 8 bytes, INTEGER1 (1:4) is 4, INTEGER (1:4) is 16 (PKD02). */
+        if (t->packed && t->base && t->base->kind == TY_BOOLEAN)
+            return 0;
         return t->base ? type_size_of(L, t->base, 1, size, align) : 0;
     case TY_RECORD:
         if (!L->records)
@@ -129,6 +173,14 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element,
         *align = 1;
         return t->rec_size != 0;
     case TY_SET: {
+        /* Must stay in step with set_shape() in src/fe/lower.c: the same rule, whole
+         * words of 32 members (CP 1.2: 4 bytes for 4 or 7 members, 8 for 41; probe BE22:
+         * 16 for 100). The two differ on purpose in ONE case, a range that starts at 1:
+         * this function gives it its size and set_shape() refuses every operation on
+         * it. The size is the real one - a set of (1:20) is 4 bytes, (1:31) 4, (1:32) 8,
+         * as if the range began at 0 (probe tests/oracle/dcl/SET02, measured 2026-10-12;
+         * BUGS.md A3) - so a data-element of such a set lies where the real compiler
+         * puts it, and using it fails the compile by name. */
         uint32_t members;
         const fe_type *b = t->base;
         if (!b || !L->set_word)
@@ -158,7 +210,30 @@ static int type_size(const target_layout *L, const fe_type *t, uint32_t *size, u
     return type_size_of(L, t, 0, size, align);
 }
 
-/* Gives every component of a record its place and the record its size. */
+/* Gives every component of a record its place and the record its size.
+ *
+ * A PACKED RECORD WITH A COMPONENT THE REAL COMPILER PACKS BY BITS GETS NO SIZE (BUGS.md
+ * A2): rec_size stays 0, every data-element of the type has no place, and the compile is
+ * refused. Measured on PLANC-500 G, SIZE of RECORD PACKED types (probe
+ * tests/oracle/dcl/PKD01; tutorial program ch09/T0903):
+ *     one BOOLEAN                                   1 byte
+ *     nine BOOLEANs                                 2
+ *     INTEGER RANGE (0:7), BOOLEAN                  1
+ *     BOOLEAN, INTEGER                              5
+ *     two values of an enumeration of three         1
+ *     INTEGER RANGE (0:255), INTEGER RANGE (0:256)  3
+ *     INTEGER2, BOOLEAN, INTEGER2                   5
+ *     ranges (0:1), (0:3), (0:15), (-1:1)           1
+ *     INTEGER1, INTEGER, INTEGER1, BOOLEAN, BOOLEAN, INTEGER RANGE (0:7)   7   (T0903)
+ * The sizes fit "every component takes the bits its highest value needs, one after the
+ * other, and the record is rounded up to whole bytes". WHERE each component lies - from
+ * which end of a byte, and whether a component of whole bytes after a BOOLEAN starts on
+ * a byte - cannot be read from a size, and the code that reaches a component of some
+ * bits was not measured. So nothing is built on the sizes. Until 2026-10-12 a BOOLEAN in
+ * a packed record took four bytes here (15 for the record that takes 7) and the program
+ * was compiled with that.
+ * A packed record of whole-byte components only (INTEGER, INTEGER1, INTEGER2) is laid
+ * out without gaps, as measured (GEN02, PKD01 first type). */
 static void layout_record(const target_layout *L, fe_type *rec)
 {
     fe_sym *f;
@@ -168,6 +243,11 @@ static void layout_record(const target_layout *L, fe_type *rec)
         if (!L->records || f->kind != SY_FIELD || !f->type ||
             !type_size(L, f->type, &size, &align) || f->count == 0) {
             rec->rec_size = 0;                 /* a component of unknown size */
+            return;
+        }
+        if (rec->packed && (f->type->kind == TY_BOOLEAN || f->type->kind == TY_ENUM ||
+                            (f->type->kind == TY_INTEGER && f->type->has_range))) {
+            rec->rec_size = 0;                 /* packed by bits: see above */
             return;
         }
         if (!rec->packed)

@@ -305,15 +305,44 @@ static void t_no_joining_after_the_call(void)
  * refuses it, and this case still checks that it does. When copy_body() in
  * src/fe/macros.inc is taught the measured rule, the first half of this case has to
  * change with it. */
+/* BUGS.md A7 (closed 2026-10-12): a double quote in a string or in a comment of a macro
+ * body is plain text - nothing is replaced, no message (probes MAC27-MAC30, which the
+ * word-for-word test holds; tutorial program ch15/T1510). Here: the text of the string
+ * that reaches the compiler still has the quotes and the name. */
+static void t_quote_in_a_string_or_comment(void)
+{
+    parsed r = parse(HEAD "$MACRO q1 (x)\nOUTPUT(1,'A','say \"x\" now')  % a \" here\n"
+                          "\"x\" =: b\n$ENDMACRO\n" MAIN "q1(a)\n" TAIL);
+    size_t i;
+    int seen = 0;
+    CHECK_INT(r.ndiag, 0);
+    for (i = 0; i < r.ntok; i++)
+        if (r.tok[i].kind == PLANC_TOK_STRING && strcmp(r.tok[i].text, "say \"x\" now") == 0)
+            seen = 1;
+    CHECK(seen);
+    done(&r);
+}
+
 static void t_not_measured_is_refused(void)
 {
-    parsed r = parse(HEAD "$MACRO q1 (x)\nOUTPUT(1,'A','say \"x\"')\n$ENDMACRO\n" TAIL);
+    /* a quote in front of a blank: not measured (a quote in a STRING is, see
+     * t_quote_in_a_string_or_comment below) */
+    parsed r = parse(HEAD "$MACRO q1 (x)\n1 =: a \" 2 =: b\n$ENDMACRO\n" TAIL);
     CHECK_INT(r.ndiag >= 1, 1);
     if (r.ndiag >= 1) {
         CHECK_INT(r.diag[0].from_compiler, 0);
         CHECK(r.diag[0].severity == PLANC_SEV_ERROR);
         CHECK_INT(r.diag[0].id, PLANC_D_NOT_SUPPORTED_YET);
         CHECK_INT(r.diag[0].line, 4);
+    }
+    done(&r);
+    /* a quote in front of '(' : the code used to drop the '(' as it does a ')' (probe
+     * MAC11 measured ')' only); refused since 2026-10-12 */
+    r = parse(HEAD "$MACRO q2 (x)\n1 =: a \"(2)\n$ENDMACRO\n" TAIL);
+    CHECK_INT(r.ndiag >= 1, 1);
+    if (r.ndiag >= 1) {
+        CHECK_INT(r.diag[0].from_compiler, 0);
+        CHECK_INT(r.diag[0].id, PLANC_D_NOT_SUPPORTED_YET);
     }
     done(&r);
     r = parse(HEAD "$MACRO mi\n-&\n$ENDMACRO\n" MAIN "0 =: a\n" TAIL);
@@ -343,5 +372,6 @@ const ptest_case macro_cases[] = {
     { "macro.references_that_are_none", t_references_that_are_none },
     { "macro.no_joining_after_the_call", t_no_joining_after_the_call },
     { "macro.not_measured_is_refused", t_not_measured_is_refused },
+    { "macro.quote_in_a_string_or_comment_is_text", t_quote_in_a_string_or_comment },
     { NULL, NULL }
 };

@@ -495,23 +495,20 @@ static planc_token body_place(const planc_token *cmd, uint32_t pos, uint32_t lin
  *     one quote is left in the body (probe MAC12)
  *   - " followed by ')' and no closing "    that warning and then ILLEGAL PARAMETER
  *     REFERENCE IN MACRO BODY; the quote is left, the ')' is gone (probe MAC11)
- * A quote in any other place - in a string, in a comment, after '#', before a blank or a
- * number - was not measured and is refused. Returns 0 if something was refused.
+ *   - in a string or in a comment          plain text: nothing is replaced and no
+ *     message is given. 'say "x" now' with the formal x prints  say "x" now  (probe
+ *     MAC27; tutorial program ch15/T1510); one quote alone in a string and one alone in a
+ *     comment are taken (probes MAC28, MAC29); '"nosuch" and "x' prints as written
+ *     (MAC30). BUGS.md A7, closed 2026-10-12. Believed before: "not measured, refused",
+ *     so a macro the real compiler compiles got an error of our own.
+ * A quote in any other place - after '#', before a blank, a digit or a line end, and in
+ * front of '(' ',' '.' or ';' - was not measured and is refused. Returns 0 if something
+ * was refused.
  *
- * Overtaken in one point, 2026-10-12: "in a string ... was not measured" is no longer
- * true. The tutorial program ch15/T1510 ran on the real compiler: inside a string in a
- * macro body "name" is NOT replaced, while the same parameter outside the string is
- * (docs/tutorial/new-findings.md B.12). The code below still REFUSES a double quote in a
- * string of a body, so here ours is stricter than the real compiler: a macro the real
- * one compiles gets an error of our own. Building it needs the object bytes of T1510 to
- * see what is left in the string (the quotes and the name as written, or something
- * else); the finding says only "not replaced". A quote in a comment, after '#', before
- * a blank, a digit or a line end is still not measured.
- *
- * Also not measured, and the code does more than the probe shows: the branch that drops
- * the character after a quote. Probe MAC11 measured it for ')' only ("the quote is
- * left, the ')' is gone"). The code does the same for '(' ',' '.' and ';'. For those
- * four it is a guess by likeness, not a measurement. */
+ * The character after a quote that is no reference: probe MAC11 measured ')' - "the
+ * quote is left, the ')' is gone". Until 2026-10-12 the code did the same for '(' ','
+ * '.' and ';' by likeness. No probe was made for those four, so they are refused now
+ * like every other place that is not measured (BUGS.md A14). */
 static int copy_body(parser *p, const planc_token *cmd, int file, uint32_t from, uint32_t to,
                      char (*formal)[PLANC_IDENT_SIGNIFICANT + 1], int nformals, fe_buf *out)
 {
@@ -553,8 +550,7 @@ static int copy_body(parser *p, const planc_token *cmd, int file, uint32_t from,
                 for (f = 0; f < nformals; f++)
                     if (strcmp(formal[f], key) == 0)
                         which = f;
-            } else if (q < to && (next_c == '(' || next_c == ')' || next_c == ',' ||
-                                  next_c == '.' || next_c == ';')) {
+            } else if (q < to && next_c == ')') {
                 q++;                              /* probe MAC11: the character is lost */
             } else {
                 macro_not_measured(p, &here, "a double quote in a macro body that is not "
@@ -580,12 +576,8 @@ static int copy_body(parser *p, const planc_token *cmd, int file, uint32_t from,
             after_operator = 0;
             continue;
         }
-        if (c == '"' && where != TEXT) {
-            planc_token here = body_place(cmd, pos, lines);
-            macro_not_measured(p, &here, "a double quote in a string or a comment of a "
-                                         "macro body");
-            ok = 0;
-        }
+        /* a double quote in a string or in a comment is a character like any other
+         * (probes MAC27-MAC30): it is copied as it stands */
         fe_buf_put(out, c);
         pos++;
         switch (where) {

@@ -1,0 +1,3 @@
+INTEGER : incvar := 77
+CONSTANT inccon = 5
+$EOF

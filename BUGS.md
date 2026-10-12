@@ -118,9 +118,13 @@ If they differ, it is an nd500x defect and belongs in that repository's bug list
 The audit read every source file and listed code that no entry, measurement or manual line
 stands behind. The full list, with file and function for each, is section 8 of
 `docs/comment-audit-2026-10-12.md`. The entries here are the ones where our program does
-something else than the real compiler, or gives a wrong result without saying so. None of
-them is fixed. The places in the code were reported by the audit and have not been read
-again for this list.
+something else than the real compiler, or gives a wrong result without saying so.
+
+The front-end entries were worked through on 2026-10-12, each measured on the real compilers
+first (`docs/measurements/commands-2026-10-12.md`, `frontend-2026-10-12.md`,
+`constants-2026-10-12.md`). Closed and taken out: A4, A5, A7, A8, A12. Rewritten to what is
+still open: A1, A2, A3, A6, A14, A15, A16, A17 (the last one measured, not built). A9, A10
+and A11 were not touched.
 
 ### A1 - The inline assembler is not built: a `$*` line fails the compile
 
@@ -138,16 +142,50 @@ for a mistake inside such a line are not given: `OPERATION   NOT RECOGNIZED` (PL
 probe `tests/oracle/pre/ASM4`) and `ILL. REFERENCE(S)` (PLANC-100 F, probe
 `tests/oracle100-fe/CH17`). Both probes are kept out of their MANIFEST for that reason.
 
-### A2 - `RECORD PACKED` with a BOOLEAN, and `ARRAY PACKED`, get a wrong size
+### A2 - Packing by bits is not built: eight corpus programs are refused (two unit cases are red for it)
 
-`src/fe/layout.inc`, `layout_record` and `type_size_of`. PACKED on an array is never looked
-at, and a BOOLEAN in a packed record takes 4 bytes. The real compiler gives 7 bytes and
-3 bytes for the two records of T0903. No refusal: the wrong size goes into the code.
+**Tests that fail, by design:** `corpus.parses_clean` and `corpus.compiles_and_assembles`
+(`planc_unit_tests`). They were green until 2026-10-12 only because the programs were compiled
+with a wrong size and nothing said so.
 
-### A3 - A set of `(1:20)` gets a size and no code
+**What the real compiler does** (PLANC-500 G, probes `tests/oracle/dcl/PKD01`, `PKD02`, tutorial
+program `ch09/T0903`): in a `RECORD PACKED` a BOOLEAN, an enumeration and an INTEGER RANGE take
+bits, not bytes (nine BOOLEANs are 2 bytes; ranges (0:1), (0:3), (0:15), (-1:1) together 1 byte;
+the record of T0903 is 7 bytes), and a `BOOLEAN ARRAY PACKED` or `BITS` takes one bit per
+element ((1:16) is 3 bytes, (8:15) is 1). The measured sizes are in `src/fe/layout.inc` at
+`layout_record` and `type_size_of`.
 
-`src/fe/layout.inc` gives the type a size; `src/fe/lower.c`, `set_shape`, builds no code
-for it.
+**What ours did:** four bytes for each such BOOLEAN - 15 bytes for the record that takes 7,
+64 for the array that takes 3 - and compiled the program.
+
+**What ours does now:** such a type has no size, so a data-element of it gets no place and the
+compile is refused (`not compiled yet: ...`); `SIZE` of it in a `$IF` is an error of our own.
+Unit case `layout.packed_by_bits_is_refused`.
+
+**Refused for it:** CHAT, CHATUI, KEYPROB and TESTUI (`BOOLEAN ARRAY PACKED : echoTab(0:127)`,
+handed to `MON3`), ECHOPL, ECHOSH, ECHOUD and FINGER (the packed records of the include file
+`SLIBF00:DEFS`, which itself checks `$IF Size SLiocX25Cep >< 46`). The chat client and server
+of the end goal are among them.
+
+**Not known, and needed to build it:** from which end of a byte the bits are counted; whether
+a component of whole bytes after a BOOLEAN starts on a byte; what the descriptor of a packed
+array parameter holds; the instructions the real compilers use to read and set a bit; all of
+it for PLANC-100 too. **How to find it:** probes that store into one component or element
+and print the bytes of the record through a pointer forced to BYTES, and the code listing of
+T0903 (`tools/oracle/planc500-oracle.sh` keeps it). Then the intermediate form needs a place
+that is some bits of a byte, and each back end the code for it.
+
+### A3 - A set whose member range starts at 1 is refused at every use
+
+`INTEGER RANGE (1:20) SET` is taken by the real compiler without a message. Measured
+2026-10-12 (probe `tests/oracle/dcl/SET02`): it is laid out as if the range began at 0 - 4
+bytes, the value v is bit v from the top - and `IN` and a store of the whole set work. Ours
+gives the data-element the same 4 bytes and refuses every statement that uses it
+(`not compiled yet: this kind of set`, `set_shape` in `src/fe/lower.c`), so nothing is wrong
+in silence; the old entry said "gets a size and no code". Not built because `NOT`, `ABS`, the
+set operators and a set constant of such a type could not be measured: the probe that had
+them made PLANC-500 G stop with a trap. Each needs a probe of its own before `set_shape`
+lets the type through.
 
 ### A6 - A predeclared name that was declared again keeps its old meaning in the real compiler
 
@@ -158,16 +196,6 @@ warning `IDENTIFIER ALREADY SPECIFIED/DECLARED "SIZE"`, and `1 =: size` after it
 the word still means the standard routine. Ours makes the new data-element and compiles the
 store. One word was measured; what the other predeclared names do after such a declaration
 is not known (`name_token` in `src/fe/parse.c` says the same).
-
-### A7 - A double quote in a string inside a macro body is refused
-
-`src/fe/macros.inc`, `copy_body`. The real compiler takes it (T1510).
-
-### A8 - An include file without `$EOF` is taken
-
-`src/fe/lexer.c`, `lex_directive`, and `src/fe/directives.inc`, `include_file`. The real
-compiler never returns from such a file (probe PRE02). No decision has been made on what
-ours must do.
 
 ### A9 - Host: the string literal layout fits neither the design nor the ND-500 emitter
 
@@ -186,24 +214,50 @@ device. `docs/host/design.md` 6 states the stop as a rule with no measurement be
 `src/ndlink/link.c`, `ndl_close`. The real linker writes the domain and marks it
 "insufficiently loaded".
 
-### A12 - The include name mapping exists three times and the copies differ
-
-`find_include` in `src/driver/plancc.c`, `tool_include_file_name` in
-`src/lint/tool_files.c`, `test_include` in `tests/unit/test_files.c`. Two cut a name that is
-too long, one refuses it; two hand over the bare file name, one the host path. All three
-drop `(user)`, so two files of one name under two SINTRAN users are one file.
-
 ### A14 - Special cases built by likeness, not by a probe
 
-About thirty places in the lexer, the macros, the types, the lowering, both emitters and
-the linker follow a rule that only one case was measured for, or none. They are listed one
-by one under "Special cases built by likeness" in section 8 of the audit report. Each needs
-a probe, or a refusal.
+The audit listed about thirty places that follow a rule only one case was measured for, or
+none (section 8 of `docs/comment-audit-2026-10-12.md`, "Special cases built by likeness").
 
-### A15 - No test for two things that were decided
+**Settled 2026-10-12** (the front-end ones; evidence in
+`docs/measurements/commands-2026-10-12.md` and `frontend-2026-10-12.md`): the command table
+(`KILL`, `EJECT`, `SEPARATE-DATA`, `ND100-EXTENDED` are measured; `$KILL` too), a name that is
+no command and a name that fits several (`INVALID COMMAND`, `AMBIGUOUS COMMAND`), the
+message of a `$IF` whose test has no value (it was the wrong one, and it was lost with the
+skipped branch), and the character after a double quote in a macro body (only `)` is taken,
+the four others are refused).
 
-No test checks that the linter and the language server keep reporting past four chained
-illegal characters, and no test makes any of the seven monitor calls of H1.
+**Still open in the front end, nothing changed:**
+- `directives.inc`, `skip_branch_text`: a malformed token in text a `$IF` skips still
+  swallows the next line and ends the reading of an included file. Not measured.
+- `directives.inc`, `conditional`: `$IF 1/0 = 1 $THEN` is FALSE without a message in the
+  real compiler (probes `tests/oracle/pre/CMD41`, `CMD44`, not in the MANIFEST); ours gives an
+  error of its own, like for every test without a value that is none of the five measured
+  shapes.
+- `directives.inc`, `option_command`: an option name ours does not know is an error of our
+  own; PLANC-500 G says `INVALID COMMAND` for the one name tried (probe `OPT3`, not in the
+  MANIFEST). Its option table was not read.
+- `lexer.c`, `dollar_starts_command`: `$` followed by anything but a letter, `*` or a blank
+  ends the statement; only the blank was measured (LEX43).
+- `lexer.c`, `is_run_char`: `%%` and `&&` outside a string join an operator run. Not measured.
+- `lexer.c`, `fold`: the code folds 140B-176B, the measurement file says 140B-177B; only `~`
+  and `{` were measured.
+- `types.inc`, `type_name`: every number up to 127 is named "INTEGER1"; only 1 was measured.
+- `types.inc`, `check_std`: PRED on an integer, and MOD / SHIFT with a non-integer on the
+  left, give a message; only "a BOOLEAN on the right" and SUCC were measured.
+
+**Not looked at in this round** (other owners): the items of that list in `lower.c`,
+`layout.inc` lines 71-73, `emit.c`, `emit_c.c`, `planc_mon_ndmon.c`, `link.c`, `emit100.c`,
+`brf.c`.
+
+### A15 - No test makes any of the seven monitor calls of H1
+
+The other half of the old entry is done (2026-10-12): the cases
+`lint.reports_past_four_chained_illegal_characters` and
+`lsp.reports_past_four_chained_illegal_characters` (`tests/tools`) hold the linter and the
+language server to all six messages of a chain the compiler stops after four of. Still
+missing: a test that makes one of the seven monitor calls H1 refuses, so that nothing fails
+if one is taken off the refused list.
 
 ### A16 - Two constants in one expression: the width is not the cause (see A17)
 

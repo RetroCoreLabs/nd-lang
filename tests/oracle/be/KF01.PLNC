@@ -1,0 +1,80 @@
+MODULE kf01
+INTEGER ARRAY : stack(0:300)
+INTEGER : w, a
+BOOLEAN : f
+CONSTANT k7 = 7, k3 = 3
+PROGRAM : main
+  INISTACK stack
+  5 =: a
+  7 + 3 =: w
+  OUTPUT(1,'I12',w)
+  7 - 3 =: w
+  OUTPUT(1,'I12',w)
+  7 * 3 =: w
+  OUTPUT(1,'I12',w)
+  7 / 3 =: w
+  OUTPUT(1,'I12',w)
+  -7 / 3 =: w
+  OUTPUT(1,'I12',w)
+  7 MOD 3 =: w
+  OUTPUT(1,'I12',w)
+  -7 MOD 3 =: w
+  OUTPUT(1,'I12',w)
+  2 ** 10 =: w
+  OUTPUT(1,'I12',w)
+  7 SHIFT 2 =: w
+  OUTPUT(1,'I12',w)
+  -8 SHIFT -1 =: w
+  OUTPUT(1,'I12',w)
+  6 AND 3 =: w
+  OUTPUT(1,'I12',w)
+  6 OR 3 =: w
+  OUTPUT(1,'I12',w)
+  6 XOR 3 =: w
+  OUTPUT(1,'I12',w)
+  NOT 6 =: w
+  OUTPUT(1,'I12',w)
+  - 7 =: w
+  OUTPUT(1,'I12',w)
+  ABS (3 - 7) =: w
+  OUTPUT(1,'I12',w)
+  k7 + k3 =: w
+  OUTPUT(1,'I12',w)
+  k7 * 2 + a =: w
+  OUTPUT(1,'I12',w)
+  a + 4 * 2 =: w
+  OUTPUT(1,'I12',w)
+  4 * 2 + a =: w
+  OUTPUT(1,'I12',w)
+  a + 4 + 2 =: w
+  OUTPUT(1,'I12',w)
+  2 + 4 + a =: w
+  OUTPUT(1,'I12',w)
+  a + 0 =: w
+  OUTPUT(1,'I12',w)
+  a * 1 =: w
+  OUTPUT(1,'I12',w)
+  a * 0 =: w
+  OUTPUT(1,'I12',w)
+  a - (2 - 2) =: w
+  OUTPUT(1,'I12',w)
+  2147483647 + 1 =: w
+  OUTPUT(1,'I12',w)
+  3 = 3 =: f
+  OUTPUT(1,'B8',f)
+  3 > 4 =: f
+  OUTPUT(1,'B8',f)
+  TRUE AND FALSE =: f
+  OUTPUT(1,'B8',f)
+  NOT TRUE =: f
+  OUTPUT(1,'B8',f)
+  IF 3 > 4 THEN 1 =: w ELSE 2 =: w ENDIF
+  OUTPUT(1,'I12',w)
+  IF k7 > k3 THEN 1 =: w ENDIF
+  OUTPUT(1,'I12',w)
+  DO WHILE 3 > 4
+    9 =: w
+  ENDDO
+  OUTPUT(1,'I12',w)
+ENDROUTINE
+ENDMODULE

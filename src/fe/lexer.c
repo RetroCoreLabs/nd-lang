@@ -898,15 +898,12 @@ static void lex_directive(lexer *lx, const cchar *first)
             t.text = fe_strndup(lx->res, commands[cmd].name, strlen(commands[cmd].name));
             t.text_len = (uint32_t)strlen(commands[cmd].name);
             finish_token(lx, &t);
-            /* $EOF ends the reading of this source (RM 10627).
-             *
-             * Difference from the real compiler, not built: there an include file MUST
-             * end with $EOF - without it the compiler never returns to the including
-             * file and ends with ILLEGAL MODULE TERMINATION after the last include line
-             * (first version of probe PRE02). Here an include file that simply ends is
-             * taken as if $EOF stood there, with no message (include_file in
-             * directives.inc). So a source the real compiler cannot compile is accepted
-             * by ours. No document records a decision on this. */
+            /* $EOF ends the reading of this source (RM 10627): reading goes on in the
+             * file that included it. An included file that ends WITHOUT $EOF ends the
+             * whole source - lex_source notes it (include_ran_out) and include_file in
+             * directives.inc drops the rest of the including file (probes PRE07, PRE09,
+             * PRE11; BUGS.md A8, closed 2026-10-12). Believed before: "taken as if $EOF
+             * stood there". */
             if (t.sub == PLANC_CMD_EOF)
                 lx->stop = 1;
             return;
@@ -970,6 +967,8 @@ static void lex_source(lexer *lx)
         ch = rd(lx);
 
         if (ch.kind == C_EOF) {
+            if (lx->file != 0 && !lx->expansion)
+                res->include_ran_out = 1;    /* an included file with no $EOF: see $EOF */
             lex_simple(lx, &ch, PLANC_TOK_EOF, 0);
             break;
         }

@@ -163,9 +163,11 @@ happened with `MODULE convert` and `MODULE overflow` while the tutorial was writ
 
 ### 3. A main program without `INISTACK`
 
-`INISTACK INVOCATION MISSING` is given **twice**, on the line of `PROGRAM` and on the line of
-the first statement, then `MISPLACED STATEMENT "ENDMODULE"`, and there is no summary line
-(`ch01/T0104`).
+`INISTACK INVOCATION MISSING` is given **twice**, on the line of the statement and on the
+line of the `ENDROUTINE`, then `MISPLACED STATEMENT "ENDMODULE"`, and there is no summary line
+(`ch01/T0104`). (This first said "on the line of `PROGRAM` and on the line of the first
+statement"; the `.diag` has lines 3 and 4. The rule, with nine more probes:
+`docs/measurements/frontend-2026-10-12.md` section 3.)
 
 ### 4. `AND` and `OR` skip their right operand
 

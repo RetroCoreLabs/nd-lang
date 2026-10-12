@@ -1,0 +1,50 @@
+MODULE dr2
+INTEGER ARRAY : stack(0:300)
+TYPE prec = RECORD
+  INTEGER : ca
+  INTEGER : cb
+  INTEGER : cc
+ENDRECORD
+INTEGER : x, y
+prec : r1, r2
+prec POINTER : rp, rq
+INTEGER POINTER : ip
+PROGRAM : main
+INISTACK stack
+ADDR(r1) =: rp
+5 =: rp.ca
+6 =: rp.cc
+rp.cc =: x
+OUTPUT(1,'I6',x)
+r1.ca =: x
+OUTPUT(1,'I6',x)
+rp.ca + rp.cc =: rp.cb
+rp.cb =: x
+OUTPUT(1,'I6',x)
+ADDR(r2) =: rq
+rp.cb =: rq.cb
+rq.cb + 1 =: y
+OUTPUT(1,'I6',y)
+rp =: rq
+rq.cc =: y
+OUTPUT(1,'I6',y)
+NIL =: rq
+IF rq = NIL THEN 1 =: y ELSE 2 =: y ENDIF
+OUTPUT(1,'I6',y)
+IF rp >< NIL THEN 3 =: y ENDIF
+OUTPUT(1,'I6',y)
+ADDR(x) =: ip
+9 =: IND(ip)
+OUTPUT(1,'I6',x)
+IND(ip) + 1 =: y
+OUTPUT(1,'I6',y)
+ADDR(r1.cc) =: ip
+IND(ip) =: y
+OUTPUT(1,'I6',y)
+0 =: rp.ca
+r1 =: r2
+r2.cc =: y
+OUTPUT(1,'I6',y)
+IND(rp) =: r2
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,61 @@
+MODULE dr6
+INTEGER ARRAY : stack(0:300)
+TYPE t1 = RECORD
+  INTEGER : a1
+ENDRECORD
+TYPE t2 = RECORD
+  INTEGER : a2, b2
+ENDRECORD
+TYPE t4 = RECORD
+  INTEGER : a4, b4, c4, d4
+ENDRECORD
+TYPE t5 = RECORD
+  INTEGER : a5, b5, c5, d5, e5
+ENDRECORD
+TYPE t9 = RECORD
+  INTEGER : a9
+  INTEGER ARRAY : m9(1:20)
+  INTEGER : z9
+ENDRECORD
+INTEGER : x
+t1 : p1, q1
+t2 : p2, q2
+t4 : p4, q4
+t5 : p5, q5
+t9 : p9, q9
+t4 POINTER : pp
+ROUTINE VOID,VOID (t4, t4 WRITE) : cp(s, d)
+  t4 : lr
+  s =: lr
+  lr =: d
+ENDROUTINE
+ROUTINE VOID,t2 (INTEGER) : mk2(v)
+  t2 : l2
+  v =: l2.a2
+  v + 1 =: l2.b2
+  l2 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1 =: p1.a1
+2 =: p2.b2
+4 =: p4.d4
+5 =: p5.e5
+9 =: p9.z9
+p1 =: q1
+p2 =: q2
+p4 =: q4
+p5 =: q5
+p9 =: q9
+q1.a1 + q2.b2 + q4.d4 + q5.e5 + q9.z9 =: x
+OUTPUT(1,'I6',x)
+ADDR(p4) =: pp
+7 =: p4.a4
+IND(pp) =: q4
+q4 =: IND(pp)
+cp(p4, q4)
+OUTPUT(1,'I6',q4.a4)
+mk2(8) =: q2
+OUTPUT(1,'I6',q2.b2)
+ENDROUTINE
+ENDMODULE

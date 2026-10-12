@@ -1,0 +1,18 @@
+MODULE kf05
+INTEGER ARRAY : stack(0:300)
+INTEGER : w, a
+PROGRAM : main
+  INISTACK stack
+  5 =: a
+  1 SHIFT 40 =: w
+  OUTPUT(1,'I12',w)
+  1 SHIFT -40 =: w
+  OUTPUT(1,'I12',w)
+  2 ** 40 =: w
+  OUTPUT(1,'I12',w)
+  -2147483647 - 2 =: w
+  OUTPUT(1,'I12',w)
+  0 / 0 =: w
+  OUTPUT(1,'I12',w)
+ENDROUTINE
+ENDMODULE

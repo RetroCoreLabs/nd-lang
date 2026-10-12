@@ -474,7 +474,210 @@ static void t_pointer_to_a_type_declared_later(void)
     CHECK(compiled == 1);
 }
 
+/* The messages ours gives for a probe, as "line S text | ..." (S = E or W; a message of
+ * our own is "line O"). The include files are looked for beside the probe. */
+static const char *probe_messages(const char *name)
+{
+    static char buf[600];
+    char path[1024], dir[1024];
+    char *text, *slash;
+    size_t text_len, ndiag, i, n = 0;
+    planc_source *src;
+    planc_result *res;
+    const planc_diag *d;
+    planc_options opt;
+
+    buf[0] = 0;
+    snprintf(path, sizeof path, "%s/oracle/%s.PLNC", PLANC_TEST_DATA_DIR, name);
+    text = test_read_file(path, &text_len);
+    if (!text)
+        return "(probe not found)";
+    memset(&opt, 0, sizeof opt);
+    snprintf(dir, sizeof dir, "%s/oracle/%s", PLANC_TEST_DATA_DIR, name);
+    slash = strrchr(dir, '/');
+    if (slash)
+        *slash = 0;
+    opt.include = test_include;
+    opt.include_user = dir;
+    src = planc_source_from_buffer(name, text, text_len);
+    res = planc_analyse(src, &opt);
+    d = planc_diagnostics(res, &ndiag);
+    for (i = 0; i < ndiag && n < sizeof buf - 1; i++)
+        n += (size_t)snprintf(buf + n, sizeof buf - n, "%s%u %c %s", i ? " | " : "",
+                              (unsigned)d[i].global_line,
+                              !d[i].from_compiler ? 'O'
+                              : d[i].severity == PLANC_SEV_ERROR ? 'E' : 'W',
+                              d[i].from_compiler ? d[i].text : "(ours)");
+    planc_free(res);
+    planc_source_free(src);
+    free(text);
+    return buf;
+}
+
+/* BUGS.md A8 (closed 2026-10-12): an included file that ends without $EOF ends the whole
+ * source; the real compiler never comes back to the including file
+ * (docs/measurements/frontend-2026-10-12.md section 7).
+ *   PRE09, PRE11  the included file holds the rest of the module: 0 diagnostics from the
+ *                 real compiler, the program prints 77 and 5. PRE11 has two lines after
+ *                 the $INCLUDE, one of them a declaration outside every module, and
+ *                 still gets no message: they are not read.
+ *   PRE07, PRE08  the included file ends in the middle of the module: ILLEGAL MODULE
+ *                 TERMINATION as the line after its last line, which is line 7 of
+ *                 everything read (include on line 3, three lines). The real compiler
+ *                 prints that text in its listing and no summary line, so the .diag of
+ *                 these two is empty and the list tests above cannot hold them. PRE08's
+ *                 file has no line end after its last line; the real listing shows no
+ *                 line number for the text there, so only the text is held.
+ *   PRE10         the same with $EOF: clean. */
+static void t_include_without_eof_ends_the_source(void)
+{
+    CHECK(strcmp(probe_messages("pre/PRE09"), "") == 0);
+    CHECK(strcmp(probe_messages("pre/PRE11"), "") == 0);
+    CHECK(strcmp(probe_messages("pre/PRE10"), "") == 0);
+    CHECK(strcmp(probe_messages("pre/PRE07"), "7 E ILLEGAL MODULE TERMINATION") == 0);
+    CHECK(strstr(probe_messages("pre/PRE08"), " E ILLEGAL MODULE TERMINATION") != NULL);
+    CHECK(strchr(probe_messages("pre/PRE08"), '|') == NULL);       /* and nothing else */
+    if (strcmp(probe_messages("pre/PRE07"), "7 E ILLEGAL MODULE TERMINATION") != 0)
+        printf("    pre/PRE07: \"%s\"\n", probe_messages("pre/PRE07"));
+    if (probe_messages("pre/PRE11")[0])
+        printf("    pre/PRE11: \"%s\"\n", probe_messages("pre/PRE11"));
+}
+
+/* ---- the one $INCLUDE name mapping (BUGS.md A12, closed 2026-10-12) ------------------- */
+
+/* A file system for planc_include_find: the paths asked for are written down in order,
+ * and a path is "there" when it is one of `have`. The text of a file is its own path. */
+typedef struct {
+    const char *have[4];
+    char        asked[600];
+} fake_files;
+
+static char *fake_read(void *ctx, const char *path, size_t *len)
+{
+    fake_files *ff = ctx;
+    size_t i, n = strlen(ff->asked);
+    snprintf(ff->asked + n, sizeof ff->asked - n, "%s%s", n ? " " : "", path);
+    for (i = 0; i < 4 && ff->have[i]; i++)
+        if (strcmp(ff->have[i], path) == 0) {
+            char *copy = malloc(strlen(path) + 1);
+            if (copy) {
+                strcpy(copy, path);
+                *len = strlen(path);
+            }
+            return copy;
+        }
+    return NULL;
+}
+
+static void t_include_names(void)
+{
+    static const char *const dirs[] = { "own", "lib" };
+    char user[64], file[300], found[200], tiny[8], long_name[400];
+    fake_files ff;
+    planc_source *src;
+
+    /* the parts of a name, in upper case; the default type is SYMB (RM 10695) */
+    CHECK(planc_include_split("(tcp-ip)slib:impt", user, sizeof user, file, sizeof file));
+    CHECK(strcmp(user, "TCP-IP") == 0 && strcmp(file, "SLIB.IMPT") == 0);
+    CHECK(planc_include_split("XMP-B02:DEFS", user, sizeof user, file, sizeof file));
+    CHECK(strcmp(user, "") == 0 && strcmp(file, "XMP-B02.DEFS") == 0);
+    CHECK(planc_include_split("screen", user, sizeof user, file, sizeof file));
+    CHECK(strcmp(user, "") == 0 && strcmp(file, "SCREEN.SYMB") == 0);
+    CHECK(planc_include_split("(unclosed", user, sizeof user, file, sizeof file));
+    CHECK(strcmp(user, "") == 0 && strcmp(file, "(UNCLOSED.SYMB") == 0);
+    /* a name that does not fit is refused, never cut */
+    CHECK(!planc_include_split("LONGNAME", user, sizeof user, tiny, sizeof tiny));
+    memset(long_name, 'A', sizeof long_name - 1);
+    long_name[sizeof long_name - 1] = 0;
+    memset(&ff, 0, sizeof ff);
+    CHECK(planc_include_find(long_name, dirs, 2, fake_read, &ff, NULL, 0) == NULL);
+    CHECK(ff.asked[0] == 0);                         /* and no file was even tried */
+
+    /* THE USER IS PART OF THE LOOK-UP: two files of one name under two users are two
+     * files when the directory has one directory per user */
+    memset(&ff, 0, sizeof ff);
+    ff.have[0] = "lib/A/X.SYMB";
+    ff.have[1] = "lib/B/X.SYMB";
+    ff.have[2] = "own/X.SYMB";
+    src = planc_include_find("(a)x", dirs, 2, fake_read, &ff, found, sizeof found);
+    CHECK(src != NULL && strcmp(found, "lib/A/X.SYMB") == 0);
+    CHECK(src != NULL && strcmp(planc_source_name(src), "lib/A/X.SYMB") == 0);
+    CHECK(strcmp(ff.asked, "own/A/X.SYMB lib/A/X.SYMB") == 0);
+    planc_source_free(src);
+    memset(&ff.asked, 0, sizeof ff.asked);
+    src = planc_include_find("(B)X", dirs, 2, fake_read, &ff, found, sizeof found);
+    CHECK(src != NULL && strcmp(found, "lib/B/X.SYMB") == 0);
+    planc_source_free(src);
+    /* a user that has no directory: the plain directories, in the order given */
+    memset(&ff.asked, 0, sizeof ff.asked);
+    src = planc_include_find("(C)X", dirs, 2, fake_read, &ff, found, sizeof found);
+    CHECK(src != NULL && strcmp(found, "own/X.SYMB") == 0);
+    CHECK(strcmp(ff.asked, "own/C/X.SYMB lib/C/X.SYMB own/X.SYMB") == 0);
+    planc_source_free(src);
+
+    /* no user: the directories themselves first, then SYSTEM in each (where SINTRAN
+     * looks: the own user, then SYSTEM) */
+    memset(&ff, 0, sizeof ff);
+    ff.have[0] = "lib/SYSTEM/Y.DEFS";
+    src = planc_include_find("y:defs", dirs, 2, fake_read, &ff, found, sizeof found);
+    CHECK(src != NULL && strcmp(found, "lib/SYSTEM/Y.DEFS") == 0);
+    CHECK(strcmp(ff.asked, "own/Y.DEFS lib/Y.DEFS own/SYSTEM/Y.DEFS lib/SYSTEM/Y.DEFS") == 0);
+    planc_source_free(src);
+    /* nowhere: NULL */
+    memset(&ff, 0, sizeof ff);
+    CHECK(planc_include_find("nosuch", dirs, 2, fake_read, &ff, NULL, 0) == NULL);
+}
+
+/* BUGS.md A2: what the real compiler packs by BITS has no size here, so the compile is
+ * refused; until 2026-10-12 it was compiled with a wrong size (four bytes for a BOOLEAN
+ * in a packed record or a packed array; the real sizes are in src/fe/layout.inc, probes
+ * PKD01, PKD02). BUGS.md A3: a set whose range starts at 1 has its measured size and
+ * every use is refused (probe SET02). The front end takes all of them: they are correct
+ * PLANC. */
+static void t_packed_by_bits_is_refused(void)
+{
+    static const struct { const char *decl, *use; int compiles; } rows[] = {
+        /* whole bytes: laid out without gaps and compiled (GEN02, PKD01) */
+        { "TYPE r1 = RECORD PACKED\n  INTEGER1 : a1\n  INTEGER : b1\nENDRECORD\nr1 : v\n",
+          "  5 =: v.b1\n  v.b1 =: m\n", 1 },
+        { "INTEGER1 ARRAY PACKED : v(1:4)\n", "  5 =: v(2)\n  v(2) =: m\n", 1 },
+        /* bits */
+        { "TYPE r2 = RECORD PACKED\n  INTEGER1 : a2\n  BOOLEAN : b2\nENDRECORD\nr2 : v\n",
+          "  5 =: v.a2\n", 0 },
+        { "TYPE r3 = RECORD PACKED\n  INTEGER RANGE (0:7) : a3\nENDRECORD\nr3 : v\n",
+          "  5 =: v.a3\n", 0 },
+        { "TYPE c4 = ENUMERATION (red, green)\n"
+          "TYPE r4 = RECORD PACKED\n  c4 : a4\nENDRECORD\nr4 : v\n",
+          "  green =: v.a4\n", 0 },
+        { "BOOLEAN ARRAY PACKED : v(1:16)\n", "  TRUE =: v(3)\n", 0 },
+        { "BITS : v(0:15)\n", "  TRUE =: v(3)\n", 0 },
+        /* a set from 1 on */
+        { "TYPE s5 = INTEGER RANGE (1:20) SET\ns5 : v\n", "  IF 3 IN v THEN 1 =: m ENDIF\n", 0 }
+    };
+    size_t i;
+
+    for (i = 0; i < sizeof rows / sizeof rows[0]; i++) {
+        char text[900];
+        size_t front = 99;
+        int compiled = -1, refused;
+        snprintf(text, sizeof text,
+                 "MODULE m\n%sINTEGER ARRAY : stack(0:300)\nINTEGER : n, m\n"
+                 "PROGRAM : main\n  INISTACK stack\n%sENDROUTINE\nENDMODULE\n",
+                 rows[i].decl, rows[i].use);
+        refused = compile_says(text, 0, "not compiled yet", &front, &compiled);
+        if (front != 0 || compiled != rows[i].compiles || refused == rows[i].compiles)
+            printf("    %s    %u front-end messages, compiled %d, refused %d\n", rows[i].decl,
+                   (unsigned)front, compiled, refused);
+        CHECK(front == 0);
+        CHECK(compiled == rows[i].compiles);
+        CHECK(refused == !rows[i].compiles);
+    }
+}
+
 const ptest_case diag_text_cases[] = {
+    { "layout.packed_by_bits_is_refused", t_packed_by_bits_is_refused },
+    { "include.one_name_mapping_keeps_the_user", t_include_names },
+    { "include.without_eof_ends_the_source", t_include_without_eof_ends_the_source },
     { "diag_text.probes_the_real_compiler_never_finished", t_probes_the_real_compiler_never_finished },
     { "types.pointer_to_a_type_declared_later", t_pointer_to_a_type_declared_later },
     { "diag_text.messages_match_planc100_for_the_commands", t_texts_match_planc100 },

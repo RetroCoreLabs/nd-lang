@@ -1,0 +1,44 @@
+MODULE kf06
+INTEGER ARRAY : stack(0:300)
+INTEGER : w, a
+BOOLEAN : f
+CONSTANT kt = TRUE
+PROGRAM : main
+  INISTACK stack
+  5 =: a
+  1 SHIFT 31 =: w
+  OUTPUT(1,'I12',w)
+  1 SHIFT 32 =: w
+  OUTPUT(1,'I12',w)
+  1 SHIFT 33 =: w
+  OUTPUT(1,'I12',w)
+  1 SHIFT 127 =: w
+  OUTPUT(1,'I12',w)
+  1 SHIFT 200 =: w
+  OUTPUT(1,'I12',w)
+  -8 SHIFT -31 =: w
+  OUTPUT(1,'I12',w)
+  -8 SHIFT -32 =: w
+  OUTPUT(1,'I12',w)
+  -8 SHIFT -33 =: w
+  OUTPUT(1,'I12',w)
+  1 SHIFT -1 =: w
+  OUTPUT(1,'I12',w)
+  3 ** 40 =: w
+  OUTPUT(1,'I12',w)
+  (-2) ** 31 =: w
+  OUTPUT(1,'I12',w)
+  0 ** 0 =: w
+  OUTPUT(1,'I12',w)
+  1 ** (-1) =: w
+  OUTPUT(1,'I12',w)
+  (-1) ** (-1) =: w
+  OUTPUT(1,'I12',w)
+  2 ** 31 =: w
+  OUTPUT(1,'I12',w)
+  2 ** 32 =: w
+  OUTPUT(1,'I12',w)
+  2 ** 0 =: w
+  OUTPUT(1,'I12',w)
+ENDROUTINE
+ENDMODULE

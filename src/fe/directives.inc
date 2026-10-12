@@ -327,10 +327,20 @@ static void conditional(parser *p)
  *     "12     (8)/MAIN  *** ERROR" - the counted line and, in brackets, the line in its
  *     own file (probes PRE02, PRE04). We keep both numbers (global_line, line) but the
  *     "(n)" part is not compared by tests/unit/test_diag_text.c.
- *   - An include file must end with $EOF in the real compiler; without it the compiler
- *     never comes back to the including file (first version of PRE02). Ours comes back
- *     at the end of the file with no message (lexer.c, lex_directive). Not built, and no
- *     document records a decision.
+ *   - (built 2026-10-12, BUGS.md A8) AN INCLUDED FILE THAT ENDS WITHOUT $EOF ENDS THE
+ *     WHOLE SOURCE. The real compiler never comes back to the including file: nothing
+ *     after the $INCLUDE line is read or counted. Measured: the included file holds the
+ *     rest of the module up to ENDMODULE - 0 diagnostics, the program runs, also with
+ *     two more lines after the $INCLUDE that would be errors if they were read (probes
+ *     PRE09, PRE11: "12 LINES COMPILED" for 2 + 9 lines both times); the included file
+ *     ends in the middle of the module - ILLEGAL MODULE TERMINATION, printed in the
+ *     listing as the line after the last line of the included file, and no summary line
+ *     (PRE07; PRE08, the same file without a line end after its last line). With $EOF
+ *     the same files compile and run (PRE10). So here the tokens after the $INCLUDE are
+ *     dropped and the end-of-file token of the included file ends the source; the
+ *     parser's own ILLEGAL MODULE TERMINATION then comes where the real one does.
+ *     Believed before: ours "comes back at the end of the file with no message", with
+ *     no decision recorded.
  *   - A file that is not there stops the real compile: "[SINTRAN ERROR 56B]" and no
  *     summary line (probe PRE05). Ours gives an error of its own and goes on with the
  *     next line, so that the linter and the language server can still show the rest.
@@ -341,12 +351,13 @@ static void conditional(parser *p)
  *     calls only). Here includes are not counted at all - see the 4096 below.
  *
  * The file name: only the text up to the first blank of the command line is the name.
- * How a SINTRAN name "(USER)NAME:TYPE" becomes a host file is NOT decided here: the caller
- * gives a function (planc_options.include). The two that exist must stay in step with
- * each other - find_include() in src/driver/plancc.c and test_include() in
- * tests/unit/test_files.c: the "(user)" part dropped, ':' made '.', upper case, default
- * type SYMB (RM 10695). The names file of MONITOR_CALL is asked for through the same
- * function, under the name "(SYSTEM)MON-CALL-NAMES:DATA" (parse.c). */
+ * How a SINTRAN name "(USER)NAME:TYPE" becomes a host file: the caller gives a function
+ * (planc_options.include), and every caller there is builds it on ONE mapping of this
+ * library, planc_include_find in support.c (declared in planc.h) - the compiler driver,
+ * the linter, the language server and the tests. The names file of MONITOR_CALL is asked
+ * for through the same function, under the name "(SYSTEM)MON-CALL-NAMES:DATA" (parse.c).
+ * (Until 2026-10-12 there were three copies of the mapping and they differed: BUGS.md
+ * A12.) */
 static void include_file(parser *p)
 {
     planc_result *res = p->res;
@@ -357,7 +368,7 @@ static void include_file(parser *p)
     planc_token *old = res->tokens, *inc, *all;
     size_t nold = res->ntokens;
     uint32_t lines;
-    int file;
+    int file, ran_out;
 
     while (cmd->text[n] && cmd->text[n] != ' ' && cmd->text[n] != '\t' && n < sizeof name - 1) {
         name[n] = cmd->text[n];
@@ -383,9 +394,53 @@ static void include_file(parser *p)
     file = fe_add_file(res, src);
     res->tokens = NULL;
     res->ntokens = res->captokens = 0;
+    res->include_ran_out = 0;
     lines = fe_lex(res, src, file, cmd->global_line);
+    ran_out = res->include_ran_out;
+    res->include_ran_out = 0;
     inc = res->tokens;
     ninc = res->ntokens - 1;                   /* without its end-of-file token */
+
+    if (ran_out) {
+        /* no $EOF: the source ends with this file (see the head comment). The tokens
+         * up to the $INCLUDE, the tokens of the file WITH its end-of-file token, and
+         * nothing of what stood after the $INCLUDE. */
+        size_t k = 0;
+        all = malloc((at + 1 + ninc + 1) * sizeof *all);
+        if (!all) {
+            fputs("libplancfe: out of memory\n", stderr);
+            abort();
+        }
+        memcpy(all, old, (at + 1) * sizeof *all);
+        memcpy(all + at + 1, inc, (ninc + 1) * sizeof *all);
+        /* the lexer ran over the including file before this was known: its messages
+         * for text that is never read go */
+        for (i = 0; i < res->ndiags; i++) {
+            size_t j;
+            int gone = 0;
+            if (res->diag_file[i] != file)
+                for (j = at + 1; j < nold; j++)
+                    if (old[j].file == res->diag_file[i]) {
+                        gone = res->diags[i].offset >= old[j].offset;
+                        break;
+                    }
+            if (gone)
+                continue;
+            res->diags[k] = res->diags[i];
+            res->diag_file[k] = res->diag_file[i];
+            res->diag_lex[k] = res->diag_lex[i];
+            k++;
+        }
+        res->ndiags = k;
+        free(inc);
+        fe_keep(res, old);                     /* pointers into it are still in use */
+        res->tokens = all;
+        res->ntokens = res->captokens = at + 1 + ninc + 1;
+        p->t = all;
+        p->n = res->ntokens;
+        p->i = at + 1;
+        return;
+    }
 
     all = malloc((nold + ninc) * sizeof *all);
     if (!all) {

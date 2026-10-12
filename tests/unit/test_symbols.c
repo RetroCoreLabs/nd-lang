@@ -253,7 +253,9 @@ static void t_symbol_at(void)
  * it there. */
 static planc_source *give_defs(void *user, const char *name)
 {
-    static const char defs[] = "CONSTANT wide = 80\nINTEGER : shared\n";
+    /* the file ends with $EOF: without it the source ends with the included file
+     * (probe PRE07; include_file in src/fe/directives.inc) */
+    static const char defs[] = "CONSTANT wide = 80\nINTEGER : shared\n$EOF\n";
     (void)user;
     if (strcmp(name, "DEFS") != 0)
         return NULL;

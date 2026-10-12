@@ -177,108 +177,53 @@ void tool_dir_of(const char *path, char *out, size_t cap)
 
 int tool_include_file_name(const char *written, char *out, size_t cap)
 {
-    size_t n = 0;
-    int    has_type = 0;
+    /* The file part of the name only ("(TCP-IP)SLIB:IMPT" -> "SLIB.IMPT"), by the one
+     * mapping of the front-end library, planc_include_split (src/fe/planc.h). The user
+     * part is NOT thrown away by the look-up: tool_include below tries DIR/USER/FILE
+     * before DIR/FILE (planc_include_find). BUGS.md A12, closed 2026-10-12: this
+     * function used to be one of three copies of the mapping, and the three differed. */
+    char user[64];
+    return planc_include_split(written, user, sizeof user, out, cap);
+}
 
-    /* MUST STAY IN STEP WITH two other copies of this mapping - test_include in
-     * tests/unit/test_files.c and find_include in src/driver/plancc.c - and with what
-     * docs/tools/lint-rules.md says at the top. The mapping is not in the front end:
-     * planc.h hands the written name to whoever gave the include function. So a
-     * change of the rule in one copy makes the linter, the compiler and the tests
-     * read different files for one source.
-     * Two differences that are there today: the other two copies CUT a name that is
-     * too long (this one refuses it), and they give the front end the bare file name
-     * (SLIB.IMPT) as the name of the source, where tool_include gives the whole host
-     * path - so the file name in a message about an included file is not the same
-     * text from planc-lint as from plancc.
-     *
-     * "(user)" in front names a SINTRAN user area. There are no user areas on the
-     * host, so it is dropped.
-     * LIMIT: that is NOT what SINTRAN does. There the file is looked for in the
-     * named user's directory, and a name without "(user)" in the own directory and
-     * then on SYSTEM. Here "(A)X" and "(B)X" are one file, the first X:SYMB found in
-     * the directory list. A project with two include files of one name under two
-     * users gets the wrong one, with no message.
-     * A "(" that is never closed is kept as part of the name ("(UNCLOSED.SYMB").
-     * A version number after the type (";1") and a name cut short, both of which
-     * SINTRAN takes, are not handled: the name is used as written. */
-    if (written[0] == '(') {
-        const char *close = strchr(written, ')');
-        if (close != NULL)
-            written = close + 1;
-    }
-    for (; *written; written++) {
-        if (n + 6 >= cap)           /* room for ".SYMB" and the NUL */
-            return 0;
-        if (*written == ':') {
-            out[n++] = '.';
-            has_type = 1;
-        } else {
-            out[n++] = (char)toupper((unsigned char)*written);
-        }
-    }
-    out[n] = 0;
-    if (!has_type)
-        strcpy(out + n, ".SYMB");   /* the default file type, RM 10695 */
-    return 1;
+/* Reads one candidate file for planc_include_find and keeps its text under its path, so
+ * that the end of a diagnostic in this file can be worked out from the text later. The
+ * same file included twice is kept once. */
+static char *read_and_keep(void *ctx, const char *path, size_t *len)
+{
+    tool_files *tf = (tool_files *)ctx;
+    char *text = tool_read_file(path, len);
+    if (text != NULL && tool_files_find(tf, path) == NULL)
+        tool_files_add_text(tf, path, text, *len);
+    return text;
 }
 
 /* The order of the directories is the caller's: planc-lint puts the directory of the
  * source first and then each -I in the order given (planc_lint_run), the language
  * server the directory of the open file and then includePaths (publish_diagnostics
- * and analyse_document in src/lsp/server.c). The first file found wins.
+ * and analyse_document in src/lsp/server.c). Inside each directory the places are
+ * those of planc_include_find: with "(USER)" the file DIR/USER/FILE in every directory
+ * before DIR/FILE in any; without it DIR/FILE, then DIR/SYSTEM/FILE. The source is named
+ * by the host path it was found under.
  *
  * LIMITS:
  *   - the file is always read from DISK. The language server does not look among its
  *     open documents, so an included file that is open in the editor with changes
  *     that are not saved is analysed as it was saved (docs/tools/lsp-notes.md);
- *   - the host name is in capitals (tool_include_file_name). On a file system that
- *     tells capitals from small letters a file kept as "slib.impt" is not found;
+ *   - the host name is in capitals. On a file system that tells capitals from small
+ *     letters a file kept as "slib.impt" is not found;
  *   - NULL makes the front end report PLANC_D_INCLUDE_NOT_FOUND (F1003) and go on.
  *     The real compiler stops the whole compile there with [SINTRAN ERROR 56B] and
  *     no summary line (probe PRE05, docs/measurements/
  *     preprocessor-keywords-2026-10-11.md); a tool goes on so that the rest of the
  *     file is still checked. rule_output_width in lint.c keeps quiet after it;
- *   - a written name of 294 characters or more does not fit `file` and is "not
- *     found". */
+ *   - a written name that does not fit (a file part of 294 characters or more, a user
+ *     of 63 or more) is "not found": a name is never cut short. */
 planc_source *tool_include(void *user, const char *name)
 {
     tool_files *tf = (tool_files *)user;
-    char        file[300];
-    size_t      d;
-
-    if (!tool_include_file_name(name, file, sizeof file))
-        return NULL;
-    for (d = 0; d < tf->ndirs; d++) {
-        sbuf          path;
-        char         *text;
-        size_t        len = 0;
-        planc_source *src;
-
-        sbuf_init(&path);
-        sbuf_adds(&path, tf->dirs[d]);
-        sbuf_addc(&path, '/');
-        sbuf_adds(&path, file);
-        if (path.failed) {
-            sbuf_free(&path);
-            tf->failed = 1;
-            return NULL;
-        }
-        text = tool_read_file(path.data, &len);
-        if (text == NULL) {
-            sbuf_free(&path);
-            continue;               /* not in this directory: try the next */
-        }
-        /* Kept under its path, so that the end of a diagnostic in this file can be
-         * worked out from the text later. The same file included twice is kept once. */
-        if (tool_files_find(tf, path.data) == NULL)
-            tool_files_add_text(tf, path.data, text, len);
-        src = planc_source_from_buffer(path.data, text, len);
-        free(text);
-        sbuf_free(&path);
-        return src;
-    }
-    return NULL;
+    return planc_include_find(name, (const char *const *)tf->dirs, tf->ndirs, read_and_keep,
+                              tf, NULL, 0);
 }
 
 /* MUST STAY IN STEP WITH the reader of the front end (take_eol and raw_at in

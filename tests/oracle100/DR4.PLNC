@@ -1,0 +1,48 @@
+MODULE dr4
+INTEGER ARRAY : stack(0:300)
+TYPE prec = RECORD
+  INTEGER : ca
+  INTEGER : cb
+  INTEGER : cc
+ENDRECORD
+TYPE brec = RECORD
+  INTEGER : ba
+  BYTES : bs(0:4)
+  INTEGER ARRAY : bi(1:3)
+  INTEGER : bz
+ENDRECORD
+INTEGER : x, i
+prec ARRAY : ra(1:4)
+brec : b1
+prec POINTER : rp
+PROGRAM : main
+INISTACK stack
+5 =: ra(2).cb
+ra(2).cb =: x
+OUTPUT(1,'I6',x)
+3 =: i
+x + 1 =: ra(i).cc
+ra(i).cc =: x
+OUTPUT(1,'I6',x)
+ra(i).cc + ra(2).cb =: ra(i - 1).ca
+ra(2).ca =: x
+OUTPUT(1,'I6',x)
+ADDR(ra(i)) =: rp
+rp.cc =: x
+OUTPUT(1,'I6',x)
+9 =: b1.bz
+#A =: b1.bs(1)
+b1.bs(1) =: x
+OUTPUT(1,'I6',x)
+x =: b1.bs(i)
+7 =: b1.bi(2)
+b1.bi(2) + b1.bz =: x
+OUTPUT(1,'I6',x)
+x =: b1.bi(i)
+b1.bi(i) =: x
+OUTPUT(1,'I6',x)
+'abcde' =: b1.bs
+OUTPUT(1,'A5',b1.bs)
+ra(1) =: ra(4)
+ENDROUTINE
+ENDMODULE

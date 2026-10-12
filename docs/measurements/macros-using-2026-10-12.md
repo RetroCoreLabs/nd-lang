@@ -106,6 +106,7 @@ In a macro body:
 |---|---|---|
 | `"x"`, x a formal parameter | MAC01 | the parameter. Two references may touch: `"param1""param2"` |
 | `"q"`, q no formal parameter | MAC12 | warning `ILLEGAL FORMAL PARAMETER IN MACRO` on the body line; one quote is left in the body, and the call then gives `ILLEGAL SYNTAX """` |
+| a quote in a string or in a comment of the body: `'say "x" now'` | MAC27 to MAC30 | plain text: nothing is replaced, no message; the string prints with the quotes and the name (measured 2026-10-12, `frontend-2026-10-12.md` section 8) |
 | a quote directly after an operator character: `("x"+"y")` | MAC11 | the quote after `+` is no reference. The body keeps `+"Y`; the next quote, in front of `)`, gives `ILLEGAL FORMAL PARAMETER IN MACRO` and then `ILLEGAL PARAMETER REFERENCE IN MACRO BODY`, stays in the body, and the `)` is gone. Write `"x" + "y"` |
 
 The names of the formal parameters do not clash with data-elements or with the formals of

@@ -30,6 +30,45 @@ planc_source *planc_source_from_buffer(const char *name, const char *text, size_
 void          planc_source_free(planc_source *src);
 const char   *planc_source_name(const planc_source *src);
 
+/* ---- $INCLUDE: from a SINTRAN file name to a file on the host ------------------------ */
+
+/* ONE mapping for everyone who gives the front end an include function - the compiler
+ * driver, the linter, the language server and the tests (BUGS.md A12, closed 2026-10-12:
+ * there were three copies and they differed).
+ *
+ * A name as written after $INCLUDE is "(USER)NAME:TYPE"; "(USER)" and ":TYPE" may be left
+ * out (RM 10695: the default type is SYMB). planc_include_split gives the two parts in
+ * upper case, as SINTRAN has them:
+ *     (TCP-IP)SLIB:IMPT   ->  user "TCP-IP", file "SLIB.IMPT"
+ *     XMP-B02:DEFS        ->  user "",       file "XMP-B02.DEFS"
+ *     screen              ->  user "",       file "SCREEN.SYMB"
+ * A "(" that is never closed is part of the name ("(UNCLOSED.SYMB"). Returns 0 when a
+ * part does not fit its buffer: a name is never cut short.
+ * Not handled, though SINTRAN takes both: a version after the type (";1") and a name cut
+ * short. */
+int planc_include_split(const char *written, char *user, size_t user_cap, char *file,
+                        size_t file_cap);
+
+/* Reads a host file: the bytes (malloc, the caller of the callback frees them) and their
+ * number, or NULL when there is no such file. */
+typedef char *(*planc_read_file_fn)(void *ctx, const char *path, size_t *len);
+
+/* Looks for the file in the directories given, in this order, and returns it as a source
+ * named by the host path it was found under (also copied to found_path when that is not
+ * NULL), or NULL:
+ *   a name WITH "(USER)":   DIR/USER/FILE in every directory, then DIR/FILE in every one;
+ *   a name without:         DIR/FILE in every directory, then DIR/SYSTEM/FILE.
+ * DIR/USER/FILE is how a SINTRAN root lies on the host (one directory per user, as the
+ * nd500x emulator and the oracle harness have it), and "own directory first, then
+ * SYSTEM" is where SINTRAN itself looks. DIR/FILE is a plain directory of include
+ * files. So the user is part of the look-up: with one directory per user "(A)X" and
+ * "(B)X" are two files. In a plain directory there is no user to tell them apart and
+ * the one file X is taken for both - that fall-back is what tests/corpus/include and the
+ * chat sources are built with. */
+planc_source *planc_include_find(const char *written, const char *const *dirs, size_t ndirs,
+                                 planc_read_file_fn read, void *ctx, char *found_path,
+                                 size_t found_cap);
+
 /* ---- tokens ------------------------------------------------------------------------ */
 
 typedef enum {

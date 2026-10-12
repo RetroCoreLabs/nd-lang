@@ -646,7 +646,48 @@ static void findings_are_in_line_order(void)
     free(text);
 }
 
+/* Six lines in a row with a malformed token ("9B", an octal number with a 9), then good
+ * statements: probe tests/oracle/lex/LEX65. PLANC-500 G prints four ILLEGAL CHARACTER
+ * messages and then nothing more to the end of the file. The owner decided 2026-10-12
+ * that the COMPILER gives up the same way (planc_options.max_chained_illegal_characters;
+ * plancc sets 4) and that the linter and the language server do not: they report every
+ * one (PLAN.md "Decided by Ronny" item 2; docs/measurements/lexer-2026-10-11.md). */
+#define CHAIN_SOURCE                                                               \
+    "MODULE lex65\nINTEGER ARRAY : stack(0:200)\nINTEGER : a, b\n"                 \
+    "PROGRAM : main\nINISTACK stack\n"                                             \
+    "9B =: b\n9B =: b\n9B =: b\n9B =: b\n9B =: b\n9B =: b\n"                       \
+    "1 =: a\n2 =: b\n3 =: a\nENDROUTINE\nENDMODULE\n"
+
+/* BUGS.md A15 (closed 2026-10-12): the test that was missing. The linter reports all six
+ * malformed tokens of CHAIN_SOURCE - through its library call and through the command
+ * itself, whose text output has one line for each. If the limit of the compiler driver
+ * ever leaks into the tools, this is 4 and the case fails. The compiler's own half (four
+ * messages, then silence) is held by diag_text.chain_limit_4_is_the_real_compilers_list
+ * in the unit suite. */
+static void reports_past_four_chained_illegal_characters(void)
+{
+    lint_findings found;
+    char  path[1024];
+    sbuf  out, err;
+    const char *at;
+    size_t lines = 0;
+
+    analyse(CHAIN_SOURCE, &found);
+    CHECK_INT(count_id(&found, "C001"), 6);          /* PLANC_D_ILLEGAL_CHARACTER */
+    lint_findings_free(&found);
+
+    snprintf(path, sizeof path, "%s/oracle/lex/LEX65.PLNC", TOOLS_TEST_DATA_DIR);
+    CHECK_INT(run(&out, &err, path, NULL, NULL, NULL, NULL), 1);
+    for (at = out.data; at && (at = strstr(at, "ILLEGAL CHARACTER")) != NULL; at++)
+        lines++;
+    CHECK_INT(lines, 6);
+    sbuf_free(&out);
+    sbuf_free(&err);
+}
+
 const ttest_case lint_cases[] = {
+    { "lint.reports_past_four_chained_illegal_characters",
+      reports_past_four_chained_illegal_characters },
     { "lint.probes_print_what_the_real_compiler_says", probes_print_what_the_real_compiler_says },
     { "lint.exact_text_line", exact_text_line },
     { "lint.json_format", json_format },

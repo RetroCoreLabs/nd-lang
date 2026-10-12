@@ -1,0 +1,14 @@
+MODULE mac
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+$MACRO show (x)
+  OUTPUT(1,'A','say "x" now')  % prints "x" as it is
+  OUTPUT(1,'I4',"x")
+$ENDMACRO
+PROGRAM : main
+  INISTACK stack
+  7 =: n
+  show(n)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

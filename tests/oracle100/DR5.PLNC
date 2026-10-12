@@ -1,0 +1,80 @@
+MODULE dr5
+INTEGER ARRAY : stack(0:300)
+TYPE prec = RECORD
+  INTEGER : ca
+  INTEGER : cb
+  INTEGER : cc
+ENDRECORD
+INTEGER : x, y
+prec : r1, r2
+prec POINTER : rp
+ROUTINE VOID,VOID (INTEGER) : pr(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,INTEGER (prec POINTER, INTEGER) : viap(p, v)
+  INTEGER : k, m
+  p.cb =: k
+  p.ca =: m
+  p.ca =: k
+  p.ca =: m
+  p.ca + p.cb =: k
+  0 =: p.ca
+  0 =: p.cb
+  IF p.ca = 0 THEN 1 =: m ENDIF
+  v =: p.ca
+  p.ca + v =: k
+  v + p.ca =: m
+  v - p.ca =: m
+  k + m RETURN
+ENDROUTINE
+ROUTINE prec,INTEGER : inr
+  @.ca + @.cb RETURN
+ENDROUTINE
+ROUTINE prec,INTEGER : inz
+  @.ca RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+3 =: x
+4 =: r1.ca
+5 =: r1.cb
+6 =: r1.cc
+x + r1.ca =: y
+pr(y)
+x - r1.ca =: y
+pr(y)
+x * r1.ca =: y
+pr(y)
+x / r1.ca =: y
+pr(y)
+IF x < r1.ca THEN 1 =: y ENDIF
+pr(y)
+r1.ca + x =: y
+r1.ca - x =: y
+pr(y)
+IF r1.ca > x THEN 2 =: y ENDIF
+pr(y)
+IF r1.ca > 0 THEN 1 =: r1.cb ENDIF
+r1.cc =: x
+pr(x)
+r1.ca =: r2.ca =: x
+pr(x)
+(x + 1) * r1.cb =: y
+pr(y)
+r1.ca + r1.cb * r1.cc =: y
+pr(y)
+pr(r1.ca)
+OUTPUT(1,'I6',r1.cc)
+ADDR(r1) =: rp
+rp.ca =: x
+rp.cb =: y
+pr(x + y)
+x =: rp.ca
+rp.ca + 1 =: rp.ca
+x + rp.cb =: y
+pr(y)
+pr(viap(rp, 9))
+pr(r1 inr)
+pr(r1 inz)
+ENDROUTINE
+ENDMODULE

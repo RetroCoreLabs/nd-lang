@@ -179,6 +179,91 @@ void fe_keep(planc_result *res, void *block)
     res->kept[res->nkept++] = block;
 }
 
+/* ---- $INCLUDE names ---------------------------------------------------------------- */
+
+static char include_upper(char c)
+{
+    return (c >= 'a' && c <= 'z') ? (char)(c - 'a' + 'A') : c;
+}
+
+int planc_include_split(const char *written, char *user, size_t user_cap, char *file,
+                        size_t file_cap)
+{
+    size_t n = 0;
+    int has_type = 0;
+
+    if (user_cap == 0 || file_cap < 6)
+        return 0;
+    user[0] = 0;
+    if (written[0] == '(') {
+        const char *close = strchr(written, ')');
+        if (close) {
+            size_t k = 0;
+            const char *c;
+            for (c = written + 1; c < close; c++) {
+                if (k + 1 >= user_cap)
+                    return 0;
+                user[k++] = include_upper(*c);
+            }
+            user[k] = 0;
+            written = close + 1;
+        }
+    }
+    for (; *written; written++) {
+        if (n + 6 >= file_cap)                 /* room for ".SYMB" and the NUL */
+            return 0;
+        if (*written == ':') {
+            file[n++] = '.';
+            has_type = 1;
+        } else
+            file[n++] = include_upper(*written);
+    }
+    file[n] = 0;
+    if (!has_type)
+        memcpy(file + n, ".SYMB", 6);          /* the default file type, RM 10695 */
+    return 1;
+}
+
+planc_source *planc_include_find(const char *written, const char *const *dirs, size_t ndirs,
+                                 planc_read_file_fn read, void *ctx, char *found_path,
+                                 size_t found_cap)
+{
+    char user[64], file[300];
+    int pass;
+    size_t d;
+
+    if (!read || !planc_include_split(written, user, sizeof user, file, sizeof file))
+        return NULL;
+    for (pass = 0; pass < 2; pass++) {
+        /* the directory inside DIR that is tried in this pass: see planc.h */
+        const char *sub = user[0] ? (pass == 0 ? user : "") : (pass == 0 ? "" : "SYSTEM");
+        for (d = 0; d < ndirs; d++) {
+            size_t need = strlen(dirs[d]) + strlen(sub) + strlen(file) + 3, len = 0;
+            char *path = malloc(need), *text;
+            planc_source *src;
+            if (!path)
+                return NULL;
+            if (sub[0])
+                snprintf(path, need, "%s/%s/%s", dirs[d], sub, file);
+            else
+                snprintf(path, need, "%s/%s", dirs[d], file);
+            text = read(ctx, path, &len);
+            if (!text) {
+                free(path);
+                continue;
+            }
+            src = planc_source_from_buffer(path, text, len);
+            if (found_path && found_cap) {
+                snprintf(found_path, found_cap, "%s", path);
+            }
+            free(text);
+            free(path);
+            return src;
+        }
+    }
+    return NULL;
+}
+
 /* ---- analysis --------------------------------------------------------------------- */
 
 /* The messages are made in two streams - the lexer runs over a whole file before the

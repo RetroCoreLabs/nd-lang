@@ -1,0 +1,32 @@
+MODULE kf09
+INTEGER ARRAY : stack(0:300)
+INTEGER : w, a
+INTEGER2 : h1
+PROGRAM : main
+  INISTACK stack
+  5 =: a
+  3 =: h1
+  (-1) ** (-2) =: w
+  OUTPUT(1,'I12',w)
+  (-1) ** (-3) =: w
+  OUTPUT(1,'I12',w)
+  1 ** (-2) =: w
+  OUTPUT(1,'I12',w)
+  (-2147483647 - 1) ** (-1) =: w
+  OUTPUT(1,'I12',w)
+  3 ** (-1) =: w
+  OUTPUT(1,'I12',w)
+  h1 + (3 - 3) =: w
+  OUTPUT(1,'I12',w)
+  h1 SHIFT (1 + 1) =: w
+  OUTPUT(1,'I12',w)
+  a / (2 - 2) =: w
+  OUTPUT(1,'I12',w)
+  a + 2 * 3 + 4 =: w
+  OUTPUT(1,'I12',w)
+  a - 2 * 3 =: w
+  OUTPUT(1,'I12',w)
+  2 * 3 - a =: w
+  OUTPUT(1,'I12',w)
+ENDROUTINE
+ENDMODULE

@@ -130,6 +130,11 @@ static const program programs[] = {
      * "0 =: d; ++ d; d =: e" - the real program stores 0 into e and prints 19, ours
      * prints 20, which is what the manual gives (BUGS.md C8). */
     P("be/RM01"), P("be/RM02"), P("be/RM03"), P("be/RM04"), P("be/RM05"), P("be/RM06"),
+    /* arithmetic between constants is worked out when the program is compiled: every
+     * operator, CONSTANT names, wrapping, divide and MOD by zero, ** with a negative
+     * exponent, SHIFT counts outside -31..31 (src/fe/lower.c, fold_constants) */
+    P("be/KF01"), P("be/KF02"), P("be/KF03"), P("be/KF04"), P("be/KF05"), P("be/KF06"),
+    P("be/KF07"), P("be/KF08"), P("be/KF09"),
     { NULL, NULL, 0 }
 };
 

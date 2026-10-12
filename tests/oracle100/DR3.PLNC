@@ -1,0 +1,64 @@
+MODULE dr3
+INTEGER ARRAY : stack(0:300)
+TYPE prec = RECORD
+  INTEGER : ca
+  INTEGER : cb
+  INTEGER : cc
+ENDRECORD
+INTEGER : x
+prec : r1, r2
+prec POINTER : rp
+ROUTINE VOID,INTEGER (prec) : suma(r)
+  r.ca + r.cc RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (prec WRITE, INTEGER) : seta(r, v)
+  v =: r.ca
+  v + 1 =: r.cc
+ENDROUTINE
+ROUTINE VOID,INTEGER (prec POINTER) : viap(p)
+  p.cb RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER, prec) : lrec(v, r)
+  prec : lr
+  INTEGER : k
+  v =: lr.ca
+  r.cc =: lr.cb
+  lr.ca + lr.cb =: k
+  k RETURN
+ENDROUTINE
+ROUTINE VOID,prec (INTEGER) : mk(v)
+  prec : lr
+  v =: lr.ca
+  v + v =: lr.cb
+  0 =: lr.cc
+  lr RETURN
+ENDROUTINE
+ROUTINE prec,INTEGER : inr
+  @.cb RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+4 =: r1.ca
+5 =: r1.cb
+6 =: r1.cc
+suma(r1) =: x
+OUTPUT(1,'I6',x)
+seta(r2, 20)
+r2.cc =: x
+OUTPUT(1,'I6',x)
+ADDR(r1) =: rp
+viap(rp) =: x
+OUTPUT(1,'I6',x)
+viap(ADDR(r2)) =: x
+OUTPUT(1,'I6',x)
+lrec(3, r1) =: x
+OUTPUT(1,'I6',x)
+mk(7) =: r2
+r2.cb =: x
+OUTPUT(1,'I6',x)
+r1 inr =: x
+OUTPUT(1,'I6',x)
+suma(IND(rp)) =: x
+OUTPUT(1,'I6',x)
+ENDROUTINE
+ENDMODULE
