@@ -304,3 +304,23 @@ Measured on 2026-10-12 (sources copied to a scratch folder, nothing kept in this
 - our code is 27 to 31 per cent bigger than the real compiler's; our data area for the server
   is 640 bytes bigger, which is not explained yet;
 - both server domains stop under the standalone nd500x at the same first monitor call.
+
+## Requirement: the final files must match (Ronny, 2026-10-12)
+
+"Correct first, identical later" is over. For the same source:
+- the `:PROG` file made from our ND-100 output must match the one made by the real PLANC-100 and
+  the real BRF-LINKER;
+- the `:DOM` file made by our compiler, `nd500-as` and `ndlink` must match the one made by the
+  real PLANC-500 G and the real ND Linker.
+Every difference is analysed, root-caused, fixed and validated, and the comparison is in the
+unit tests (`bytes_nd500`, and its ND-100 twin), with a named list of what does not match yet.
+
+Measured on 2026-10-12, five probes, our domain against the real one: `ndlink` fed the REAL
+compiler's object gives the real file except the link information area (N14) - identical for
+programs that use no library. With OUR compiler's object: the smallest program differs in one
+header byte (code size 24 against 23, the assembler pads to an even length); programs with text
+have 12 bytes more data; the code differs in every program with statements (1 to 10 per cent
+longer). Screen libraries for the chat client exist for the ND-500
+(`docs/be-nd500/vtm-library-search.md`); external names must be cut at 10 characters, ours are
+not yet. A domain without link information runs on real SINTRAN
+(`docs/ndlink/link-information-on-real-sintran.md`).
