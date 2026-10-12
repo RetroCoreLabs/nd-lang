@@ -195,10 +195,12 @@ and every open N entry measured or named.
    write). Build in the order a real program needs them.
 7. [linker, documents] Not built: the `a.out .o` to NRF converter (`--emit-nrf`, so the real linker can link our
    objects: the second oracle), the format-neutral link model of design section 2, and the newcomer page "how a link
-   happens" (`docs/ndlink-design.md` 2, 6, 8). Build them or change the page.
+   happens" (`docs/ndlink-design.md` 2, 6, 8). Build them or change the page. The converter is planned in this repository,
+   not in `nd500-as` (my evaluation of 2026-10-13, NOT decided by the owner; reason in the skill file). It must write the
+   order and the REF/DRF kinds that the compiler's marks carry (`docs/ndlink/aout-object-order.md`).
 8. [linker] Build `ndlink` and its tests on Windows (MinGW) and macOS: never done.
-9. [linker] The ND-100: a.out16 and BRF readers, a `:PROG` and BPUN writer (second milestone; the real BRF-LINKER makes
-   the file today). After phase 4 exits.
+9. [linker] The ND-100: a.out16 and BRF readers, an a.out16 to BRF converter in this repository (not in `nd100-as`),
+   a `:PROG` and BPUN writer (second milestone; the real BRF-LINKER makes the file today). After phase 4 exits.
 
 ### 4. ND-100 back end
 

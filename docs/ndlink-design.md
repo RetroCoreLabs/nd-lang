@@ -123,6 +123,14 @@ for externals, `APA`/`ADA` for base-relative words, `MSA` for the entry, `END` w
 possible proof that our object is well formed - and lets `ndlink`'s own NRF reader be tested by
 round-trip (`a.out -> NRF -> model` equals `a.out -> model`).
 
+**Why the converter is in `ndlink` and not an NRF option of `nd500-as`** (evaluated 2026-10-13, the
+same for BRF and `nd100-as`). An assembler would have the same gap the converter has: the a.out
+loses the order of the groups and the kind of an outside name (REF or DRF, `aout-object-order.md`
+section 3), and the assembly text says neither. The compiler's marks (`ndref_`, `nddrf_`,
+`planc_syncN`) are needed whichever tool reads them. The two assemblers also live in other
+repositories and need an install after each change. Not measured: how hard an NRF writer in
+`nd500-as` would be. Revisit if this converter proves too awkward.
+
 ## 7. Testing
 
 Unit tests, plain C:

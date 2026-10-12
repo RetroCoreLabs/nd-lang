@@ -261,7 +261,13 @@ static const char *const must[] = {
      * a second argument (BUGS.md nd100 D13, D20). KEYPROB: AND on a 32-bit value in a
      * relation */
     "CHATUI%INTRF1B,VTMR,VTMDATA,VTMARR,MON-CALL-1B-A00%norun",
-    "KEYPROB%INTRF1B,VTMR,VTMDATA,VTMARR,MON-CALL-1B-A00%norun"
+    "KEYPROB%INTRF1B,VTMR,VTMDATA,VTMARR,MON-CALL-1B-A00%norun",
+    /* round eleven (BUGS.md nd100 D42, closed): THE CHAT CLIENT with its arrival half and
+     * its library module, loaded as its build file CHATCC:MODE loads them (the XMSG library,
+     * the screen libraries and the Monitor Call Package in front of the runtime) and not
+     * started: all three objects are the real ones and the program file is the real
+     * CHAT:PROG (md5 5819a6d0..., 108544 bytes) */
+    "CHAT+CHATARR+CHATLIB%XMP-100-1-B02,INTRF1B,VTMR,VTMDATA,VTMARR,MON-CALL-1B-A00%norun"
 };
 /* THE DESIGNED PROBES of docs/be-nd100/byte-rules.md: each one settles a rule of the
  * register memory (RG) or of the lists of address words (PL, PS, PJ, PT, PZ, PD, PF, PX),
@@ -349,9 +355,10 @@ static const char *const object_only[] = { "CHATLIB", "CHATARR", "CHATKT", "CHAT
  * it then belongs in object_only. None at the moment: since round nine the chat server,
  * the monitor program and the test program are the real object and program file and
  * stand in `must` (loaded, not started). The list keeps its place for the next one. */
-static const char *const open_object_only[] = { "CHAT", NULL };
-/* CHAT, the chat client (BUGS.md nd100 D42): compiles since round ten, 25969 words against
- * 25968 of the real object; five places differ and the test says which first. */
+static const char *const open_object_only[] = { NULL };
+/* CHAT, the chat client, was on this list in round ten (BUGS.md nd100 D42, 25969 words
+ * against 25968, five places); in round eleven it became the real object and is a probe of
+ * `must` above, loaded with the real BRF-LINKER. */
 /* Probes that run right and are not yet the real compiler's bytes, each with its
  * BUGS.md entry (open_cause below). */
 static const char *const open_d1[] = {
@@ -367,8 +374,6 @@ static const char *open_cause(const char *name)
         return "D25";
     if (strcmp(name, "ELA") == 0)
         return "D26";
-    if (strcmp(name, "CHAT") == 0)
-        return "D42";
     return "D1";
 }
 /* room for this many probes in the tables of main() */

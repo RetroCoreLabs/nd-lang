@@ -1136,7 +1136,8 @@ static value *place_inner(emitter *em, const ir_expr *p)
             return NULL;
         x = q->b;
     }
-    if (!x || x->kind == IRX_CONST || x->kind == IRX_VAR || x->kind == IRX_LOCAL ||
+    if (!x || x->kind == IRX_CONST || x->kind == IRX_VAR ||
+        (x->kind == IRX_LOCAL && x->shape != 2) ||
         x->kind == IRX_ELEM || x->kind == IRX_AT ||
         (x->kind == IRX_ADDR && x->a->kind == IRX_VAR && x->a->shape != 1))
         return NULL;                    /* (the last: an address constant, see asm_place) */
@@ -2543,6 +2544,35 @@ static int val_copy(emitter *em, const ir_expr *e)
     char stext[96], dtext[96], tmp[96];
     int direct, r = 0, dleaf;
 
+    if (src->kind == IRX_ADDR_ARR && src->a->kind == IRX_VAR && src->lo == 0 &&
+        dst->kind == IRX_DESC && dst->var) {
+        /* "ADDR array =: ap", lowest index 0 (probe AP04): R := address of ap; BY BMOVE
+         * the pooled descriptor (address, 0, highest),R.0B,14B. No W register is given out
+         * and none is stamped: the reads that follow take the registers they would have
+         * taken without the statement (AP04 lines 20, 22, 24: W2 for the value, W3 for
+         * the index, as after the three stores of another lowest index). */
+        int n = em->descriptors++;
+        sym_text(src->a, stext, sizeof stext);
+        pool_desc(em, "vd_%d:   .long %s, %ld, %ld\n", n, stext, (long)src->lo, (long)src->hi);
+        sym_text(dst, dtext, sizeof dtext);
+        out(em, "        r := $%s\n", dtext);
+        out(em, "        by bmove vd_%d,r.0,$12\n", n);
+        forget(rm, E_R);                /* R now holds the address of ap: a later read of
+                                         * the pointer loads it again (AP04 line 32) */
+        block_note(em, dst, 12);
+        return 1;
+    }
+    if (src->kind == IRX_DESC && src->var && dst->kind == IRX_DESC && dst->var) {
+        /* "ap =: ap2", two array pointers of the module: BY BMOVE ap,ap2,14B with both
+         * named. No register is given out and no stamp is touched: the old code wiped
+         * every stamp behind it, and the next read took W1 where PLANC-500 G takes W2
+         * with W3 for the index (BE20 line 35, "p(IND(ap2)(5))"). */
+        sym_text(src, stext, sizeof stext);
+        sym_text(dst, dtext, sizeof dtext);
+        out(em, "        by bmove %s,%s,$12\n", stext, dtext);
+        block_note(em, dst, 12);
+        return 1;
+    }
     if ((src->kind != IRX_VAR && src->kind != IRX_LOCAL && src->kind != IRX_ELEM &&
          src->kind != IRX_AT) ||
         (dst->kind != IRX_VAR && dst->kind != IRX_LOCAL && dst->kind != IRX_ELEM &&
@@ -2690,7 +2720,19 @@ static void eval(emitter *em, const ir_expr *e, value *res)
          */
         if (e->b && !plain_expr(e->b))
             break;
-        if (e->b) {
+        if (e->b && e->b->kind == IRX_MUL && e->b->a->kind == IRX_CONST &&
+            e->b->b->kind == IRX_CONST) {
+            /* NEW of an array whose bounds are constants: the count of members times the
+             * size of one is NOT multiplied at compile time - W1 := count; W1 * size - and
+             * it is written in W1 itself, whatever the stamps are (probe BE20 line 42:
+             * W1 := 3B; W1 * 4B, where the stamps say W2). */
+            val_const(&a, (long)e->b->a->value);
+            load_value(em, &a, E_W1);
+            consume(em, &a);
+            out(em, "        w1 * $%ld\n", (long)e->b->b->value);
+            forget(rm, E_W1);
+            rm->stamp[E_W1] = em->pos;
+        } else if (e->b) {
             eval(em, e->b, &a);
             load_value(em, &a, E_W1);
             consume(em, &a);
@@ -3926,7 +3968,7 @@ static void val_mon_call(emitter *em, const ir_expr *e)
 {
     char ops[64 * 60], src[96];
     size_t used = 0;
-    int i, t, count = 1, ndt = 0, dt[64];
+    int i, t, count = 1;
     if (e->a->kind == IRX_CONST) {
         t = temp_take(em, 4);
         out(em, "        w move $%ld,b.%d\n", (long)e->a->value, t);
@@ -3938,8 +3980,15 @@ static void val_mon_call(emitter *em, const ir_expr *e)
         const ir_arg *a = &e->args[i];
         if (a->mode == IRA_DESC) {
             struct regmem *rm = rm_of(em);
-            t = desc_take(em);
-            dt[ndt++] = t;
+            /* The three words of an array of MONITOR_CALL are NEW words of the frame at
+             * every array and are never used again in the routine (BE29, "never": B.64B,
+             * B.104B, B.120B, B.134B for four arrays; ENTS 104 against our 68 when they
+             * were given back after the call). The single words of the other parameters
+             * are given back as before. Marked 3, like a hidden word of the front end. */
+            {
+                int k = temp_new(em, 12, 3);
+                t = (int)em->temp_base + (int)em->slot_at[k];
+            }
             rm->in_frame = 1;
             array_param(em, a->e, (unsigned long)t);
             rm->in_frame = 0;
@@ -3956,8 +4005,6 @@ static void val_mon_call(emitter *em, const ir_expr *e)
     out(em, "        call ndlib_MON_P,$%d%s\n", count, ops);
     call_done(em);
     after_call(em, e->handler, e->leave_slot);
-    while (ndt > 0)
-        desc_free(em, dt[--ndt]);
 }
 
 /*
@@ -4759,6 +4806,8 @@ static int val_statement(emitter *em, const ir_stmt *s)
                 return 1;
             }
             val_store(em, s->e, NULL);
+            if (s->e->b->forget_r)
+                forget(rm_of(em), E_R);         /* ir.h, forget_r (probe AP04) */
             return 1;
         }
         if (s->e->kind == IRX_STORE && s->e->b->kind == IRX_BIT &&

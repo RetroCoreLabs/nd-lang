@@ -1,0 +1,43 @@
+MODULE ap04
+% ADDR of a module array stored into an array pointer: which instructions the real
+% compiler uses for each kind of array (BE20 line 38 is a block move of a descriptor,
+% line 24 is three stores through R).
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY POINTER : ap
+INTEGER1 ARRAY POINTER : bp
+INTEGER ARRAY : ia(1:5) := (10,20,30,40,50)
+INTEGER ARRAY : ib(0:3) := (1,2,3,4)
+INTEGER ARRAY : ic(2:4) := (5,6,7)
+INTEGER1 ARRAY : ba(0:3) := (1,2,3,4)
+INTEGER1 ARRAY : bb(1:4) := (5,6,7,8)
+INTEGER1 ARRAY : bc(0:3)
+INTEGER ARRAY : j1(0:9), j2(-1:2), j3(3:3), j4(1:1), j5(0:0)
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ADDR ia =: ap
+p(IND(ap)(2))
+ADDR ib =: ap
+p(IND(ap)(2))
+ADDR ic =: ap
+p(IND(ap)(3))
+ADDR ba =: bp
+p(IND(bp)(2))
+ADDR bb =: bp
+p(IND(bp)(2))
+ADDR bc =: bp
+p(MAXINDEX(IND(bp),1))
+ADDR j1 =: ap
+p(MAXINDEX(IND(ap),1))
+ADDR j2 =: ap
+p(MAXINDEX(IND(ap),1))
+ADDR j3 =: ap
+p(MAXINDEX(IND(ap),1))
+ADDR j4 =: ap
+p(MAXINDEX(IND(ap),1))
+ADDR j5 =: ap
+p(MAXINDEX(IND(ap),1))
+ENDROUTINE
+ENDMODULE

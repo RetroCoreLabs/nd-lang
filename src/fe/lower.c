@@ -2250,7 +2250,15 @@ static ir_expr *index_bound(lowerer *lw, const fe_node *call, int want_max)
             refuse(lw, call, "this form of MININDEX / MAXINDEX");
             return NULL;
         }
-        return desc_word_r(lw, desc, want_max ? 2 : 1);
+        {
+            ir_expr *word = desc_word_r(lw, desc, want_max ? 2 : 1);
+            /* a descriptor in the frame (a parameter or local array pointer) is read as
+             * the descriptor of an array parameter is: a part result from then on (shape
+             * 2, below; probe AP05 f3, f4, f5) */
+            if (!desc->var)
+                word->shape = 2;
+            return word;
+        }
     }
     if (!y || !y->type || y->type->kind != TY_ARRAY ||
         (call->nkids > 1 && !const_int(call->kids[1], &dim)) || call->nkids > 2) {
@@ -4310,7 +4318,6 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
     const fe_node *src = st->kids[0];
     ir_expr *dst = desc_place(lw, st->kids[1]), *from, *x;
     scalar s;
-    int k;
 
     if (!dst || !src) {
         refuse(lw, st, "a store into this kind of array pointer");
@@ -4318,8 +4325,13 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
     }
     scalar_of(lw, st->kids[1]->sym->type->base->base, &s);
     if (src->kind == N_NIL) {
-        for (k = 0; k < 3; k++)
-            emit_store(lw, new_const(lw, 0), desc_word(lw, dst, k), st);
+        /* the real compiler clears the descriptor with ONE block move of the constant 0
+         * (BY BMOVE 0B,ap,14B; probe BE20 line 52), not three stores */
+        x = new_expr(lw, IRX_COPY, 4);
+        x->a = new_const(lw, 0);
+        x->b = dst;
+        x->value = 12;
+        emit(lw, IRS_EVAL, st)->e = x;
         return;
     }
     from = desc_place(lw, src);
@@ -4336,12 +4348,27 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
         arr = array_argument(lw, src->kids[0]);
         if (!arr)
             return;
+        if (arr->kind == IRX_ADDR_ARR && arr->lo == 0 && arr->a->kind == IRX_VAR &&
+            dst->kind == IRX_DESC && dst->var) {
+            /* lowest index 0: one block move of the pooled descriptor, as for an array
+             * argument (probe AP04: ib(0:3), ba(0:3), bc(0:3), j1(0:9), j5(0:0)) */
+            x = new_expr(lw, IRX_COPY, 4);
+            x->a = arr;
+            x->b = dst;
+            x->value = 12;
+            emit(lw, IRS_EVAL, st)->e = x;
+            return;
+        }
         if (arr->kind == IRX_ADDR_ARR) {
             x = new_expr(lw, IRX_ADDR, 4);
             x->a = arr->a;
             emit_store(lw, x, desc_word_r(lw, dst, 0), st);
             emit_store(lw, new_const(lw, arr->lo), desc_word_r(lw, dst, 1), st);
-            emit_store(lw, new_const(lw, arr->hi), desc_word_r(lw, dst, 2), st);
+            {
+                ir_expr *last = desc_word_r(lw, dst, 2);
+                last->forget_r = 1;     /* ir.h: R is not kept behind this statement */
+                emit_store(lw, new_const(lw, arr->hi), last, st);
+            }
             return;
         }
         from = arr;                     /* an array parameter: its descriptor */

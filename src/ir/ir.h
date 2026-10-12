@@ -532,6 +532,12 @@ struct ir_expr {
                                      a record parameter passed on): the value is brought
                                      into a register and never moved (RC02 lines 47 and
                                      53: W2 := B.24B; R := B.10B; W2 =: R.24B). */
+    uint8_t      forget_r;      /* IRX_VAR, shape 1, as the target of a store: the last
+                                   word of the three that "ADDR array =: ap" stores through
+                                   R. PLANC-500 G does not keep R as the address of ap
+                                   behind that statement: a read of MAXINDEX(IND(ap),1)
+                                   loads R again (probe tests/oracle/be AP04). Only the
+                                   ND-500 back end reads it. */
     uint8_t      from_using;    /* IRX_AT: the component was named alone inside USING (the
                                    front end made pointer.component of it, with a hidden
                                    pointer). Only the ND-500 back end reads it: PLANC-500

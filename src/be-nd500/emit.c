@@ -1028,7 +1028,10 @@ static void gen_unsigned_divide(emitter *em, const ir_expr *e)
  * place in the frame, or a descriptor in either. */
 static const char *block_operand(const ir_expr *e, char *buf, size_t cap)
 {
-    if (e->var)
+    /* "NIL =: ap" is BY BMOVE 0B,ap,14B: the source is the constant 0 (BE20 line 52) */
+    if (e->kind == IRX_CONST)
+        snprintf(buf, cap, "$%ld", (long)e->value);
+    else if (e->var)
         sym_text(e, buf, cap);
     else
         snprintf(buf, cap, "b.%ld", (long)e->value);
