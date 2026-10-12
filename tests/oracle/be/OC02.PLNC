@@ -1,0 +1,17 @@
+MODULE oc02
+% NEW with a call in the number of members of an array.
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY POINTER : ap
+INTEGER : g, h
+ROUTINE VOID,INTEGER (INTEGER) : cnt(v)
+  v + 2 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+NEW INTEGER ARRAY (1:cnt(3)) =: ap
+5 =: IND(ap)(cnt(2))
+IND(ap)(4) + 1 =: h
+OUTPUT(1,'I8',MAXINDEX(IND(ap),1))
+OUTPUT(1,'I8',h)
+ENDROUTINE
+ENDMODULE

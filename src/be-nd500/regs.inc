@@ -1011,41 +1011,6 @@ static void label_scan(emitter *em, const ir_routine *rt)
             rm->lab[s->label].back = 1;
     }
     free(seen);
-    /*
-     * A label that no statement names and that stands directly behind another label is no
-     * label: it adds nothing to what is known there (the end label of an IF without ELSE
-     * behind its "no" label; the front end made a jump to it, marked slot = 1, until round
-     * twelve of the ND-100 work, BUGS.md nd100 D7, and label_define then joined the state
-     * at the end of the last group with itself). Without this it would clear everything,
-     * as the head of a loop does. Code that only falls into it needs nothing forgotten.
-     * Limit: a label named by a CASE statement (its end label in slot, the table, the
-     * label of its ELSE group) counts as named.
-     */
-    {
-        unsigned char *refs = (unsigned char *)calloc((size_t)n, 1);
-        const ir_stmt *prev = NULL;
-        int            i;
-        if (refs != NULL) {
-            for (s = rt->body; s; s = s->next) {
-                if (s->kind != IRS_LABEL && s->label >= 0 && s->label < n)
-                    refs[s->label] = 1;
-                if (s->kind == IRS_CASE) {
-                    if ((int)s->slot >= 0 && (int)s->slot < n)
-                        refs[s->slot] = 1;
-                    for (i = 0; i < s->ntable; i++)
-                        if (s->table[i] >= 0 && s->table[i] < n)
-                            refs[s->table[i]] = 1;
-                }
-            }
-            for (s = rt->body; s; s = s->next) {
-                if (s->kind == IRS_LABEL && prev != NULL && prev->kind == IRS_LABEL &&
-                    s->label >= 0 && s->label < n && !refs[s->label])
-                    rm->lab[s->label].unused = 1;
-                prev = s;
-            }
-            free(refs);
-        }
-    }
 }
 
 static label_state *label_of(emitter *em, int label)
@@ -2861,6 +2826,69 @@ static void setrel_code(emitter *em, const ir_expr *e, int flag, const char *tar
     out(em, "%s:\n", skip);
 }
 
+/*
+ * "++" AND "--" ON A WHOLE-BYTE COMPONENT OF A RECORD PACKED (BE11, probe PKI01)
+ *
+ * Rule: an INTEGER1 or INTEGER2 component of a RECORD PACKED is not added to in place. The
+ *   bytes are read as a field of the four bytes that hold them, one is added or taken
+ *   away in the register, the field is written back and the register is made a whole
+ *   value of the component's size again:
+ *       R := address of the record
+ *       Wn GETBF R.K,off,width        Wn + 1B  (or Wn - 1B)        Wn PUTBF R.K,off,width
+ *       W SHA Wn,32-width             W SHA Wn,-(32-width)
+ *   width is 8 or 16 (the bits of the component), K the first byte of the four-byte window
+ *   and off the bit where the field starts, counted from the LOW end of the window. The
+ *   window is the four bytes at the component, or the LAST four bytes of the record when
+ *   the component lies nearer than four bytes to its end: off = (K + 4 - end of the
+ *   component) * 8. The value of "++ x" is the register, the new content widened as its
+ *   type says (the next use is BY WCONV BYn,Wm).
+ * Why: PLANC-500 G writes that, also when the value is not used. A component of a whole word
+ *   is W INCR in place; one of some bits (IRX_BITFIELD) is the same GETBF form since the
+ *   packed round.
+ * Evidence: tests/oracle/be PKI01 (record of INTEGER1, INTEGER, INTEGER1, INTEGER2, INTEGER1,
+ *   nine bytes): q1 R.0B,30B,10B; q3 R.5B,30B,10B; q4 R.5B,10B,20B (SHA 20B); q5 R.5B,0B,10B;
+ *   q2 W INCR R.1B. BE11 line 67.
+ * Limit: only a SIGNED component of a record that is a data-element of the module and has
+ *   at least four bytes. A component that is never negative, one of a local record or behind
+ *   a pointer, and a shorter record were not measured and stop the compile.
+ */
+static void val_packed_incr(emitter *em, const ir_expr *e, value *res)
+{
+    struct regmem *rm = rm_of(em);
+    const ir_expr *pl = e->b;
+    ir_expr w;
+    char text[96];
+    int width = (int)pl->size * 8, rec, b, k, off, r;
+    const char *op = e->kind == IRX_INCR ? "+" : "-";
+
+    if (!(pl->kind == IRX_VAR && pl->shape == 1 && pl->var && (pl->size == 1 || pl->size == 2)) ||
+        pl->nonneg)
+        limit_hit("++ or -- on a component of a RECORD PACKED that is not a signed one-byte or "
+                  "two-byte component of a record of the module (BUGS.md A2)");
+    rec = (int)pl->var->size;
+    b = (int)pl->value;
+    if (rec < 4)
+        limit_hit("++ or -- on a component of a RECORD PACKED of less than four bytes");
+    k = b;
+    if (rec - k < 4)
+        k = rec - 4;                    /* the last four bytes of the record */
+    off = (k + 4 - (b + (int)pl->size)) * 8;
+    w = *pl;
+    w.value = k;
+    w.in_packed_rec = 0;
+    w.size = 4;
+    asm_place(em, &w, NULL, text, sizeof text);         /* R := address; R.K */
+    r = giveout(em);
+    out(em, "        w%d getbf %s,$%d,$%d\n", r - E_W1 + 1, text, off, width);
+    out(em, "        w%d %s $1\n", r - E_W1 + 1, op);
+    out(em, "        w%d putbf %s,$%d,$%d\n", r - E_W1 + 1, text, off, width);
+    out(em, "        w sha r%d,$%d\n", r - E_W1 + 1, 32 - width);
+    out(em, "        w sha r%d,$%d\n", r - E_W1 + 1, -(32 - width));
+    store_note(em, pl);                 /* the bytes of the record changed */
+    rm->zext[r] = 4;
+    take(em, res, r, (int)pl->size);
+}
+
 static void eval(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
@@ -2895,6 +2923,13 @@ static void eval(emitter *em, const ir_expr *e, value *res)
     case IRX_COPY:
         if (val_copy(em, e))            /* a record into a record: BY BMOVE */
             return;
+        break;
+    case IRX_INCR:
+    case IRX_DECR:
+        if (e->b->in_packed_rec && e->b->size < 4) {
+            val_packed_incr(em, e, res);        /* the register is the value */
+            return;
+        }
         break;
     case IRX_VAR:
     case IRX_LOCAL:
@@ -5137,6 +5172,12 @@ static int val_statement(emitter *em, const ir_stmt *s)
             bit_store_note(em, s->e->b->a);
             return 1;
         }
+        if ((s->e->kind == IRX_INCR || s->e->kind == IRX_DECR) && s->e->b->in_packed_rec &&
+            s->e->b->size < 4) {
+            val_packed_incr(em, s->e, &v);      /* GETBF, + 1B, PUTBF, SHA SHA */
+            consume(em, &v);
+            return 1;
+        }
         if ((s->e->kind == IRX_INCR || s->e->kind == IRX_DECR) && s->e->b->kind != IRX_BIT) {
             /* also on an element or a component (probe PT02 lines 30 and 32:
              * W INCR ia(W1), W INCR R.4B:S) */
@@ -5305,23 +5346,22 @@ static int val_statement(emitter *em, const ir_stmt *s)
     }
     case IRS_LABEL:
         /*
-         * A LABEL RIGHT BEHIND ANOTHER IS TOLD WHAT THE REGISTERS HOLD, AS BY A JUMP
+         * A LABEL MARKED slot = 1 TELLS THE LABEL BEHIND IT WHAT THE REGISTERS HOLD
          *
-         * Rule: at the first of two labels in a row the second one gets the state of the
-         *   registers, as if a jump to it stood here - the jump the front end made at the end
-         *   of the last group of an IF without ELSE and behind the loop instruction of a FOR
-         *   without EXITWHILE until round twelve (ir.h, IRS_JUMP; it was marked slot = 1 and
-         *   never written).
+         * Rule: at a label the front end marks (ir.h, IRS_LABEL slot 1) the label that
+         *   follows it directly gets the state of the registers, as if a jump to it stood
+         *   here. That is the jump the front end made at the end of the last group of an IF
+         *   without ELSE and behind the loop instruction of a FOR without EXITWHILE until
+         *   the ND-100 worker took it out (BUGS.md nd100 D7); it was marked slot = 1 and
+         *   never written.
          * Why: PLANC-500 G calls its jump routine there (08019B79 GENJUMP, which tells the
-         *   label what the registers hold) and writes no instruction for it. The front end
-         *   no longer makes the jump (BUGS.md nd100 D7, ND-100 worker), so the two labels
-         *   that lay behind it are the mark of the place. Without the note the label is
-         *   "reached from nowhere above" and everything is forgotten there (label_define).
+         *   label what the registers hold) and writes no instruction for it. Without the
+         *   note the label is "reached from nowhere above" and everything is forgotten
+         *   there (label_define).
          * Evidence: the bytes of 26 probes that matched before the front end changed (GEN14,
-         *   RM09, SC01, ..., CHATSV): measured 2026-10-12, round thirteen.
-         * Limit: two labels in a row are taken for this pair wherever they come from.
+         *   RM09, SC01, ..., CHATSV), 2026-10-12, round thirteen.
          */
-        if (s->next && s->next->kind == IRS_LABEL)
+        if (s->slot == 1 && s->next && s->next->kind == IRS_LABEL)
             jump_note(em, label_of(em, s->next->label));
         out(em, "L%d:\n", em->label_base + s->label);
         /* the label that ends a CASE: its limit byte and table go into the data here

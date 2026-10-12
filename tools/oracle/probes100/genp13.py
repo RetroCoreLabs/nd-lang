@@ -9,13 +9,16 @@ D43) and for what D2 and the other "measured and not built" entries still lack.
               second jump is covered round 127 and 128.
   EB00..EB27  the same, with two comparisons with 0 in the filler (each is one word less in the
               written count than in the first count: which count is the reach counted in)
-  EK00..EK40  the word of a far jump back, the call of a handler (D43 item 2): handler at the
+  EK00..EK100  the word of a far jump back, the call of a handler (D43 item 2): handler at the
               top of a routine, call 1 more than 128 words from it, call 2 T words behind call 1
+  EO1..EO4    the same at T = 237, 239, 241, 243 (the edge lies between EK90 and EK91)
   EC1..EC7    the control variable of a FOR (D43 items 3 and 4)
-  ED1..ED7    `element OP value with a call` (D43 item 5)
+  ED1..EDA    `element OP value with a call` (D43 item 5)
   EE1..EE5    OUTPUT of a part of BYTES with two bounds, and of a part of a BYTES parameter
               (D43 item 6)
-  EF1..EF5    a relation with the right side in A and an element on the left (D43 item 7)
+  EF1..EF7    a relation with the right side in A and an element on the left (D43 item 7)
+  EN1..EN6    D2: a routine after the main program, INISTACK in a routine, a routine inside a
+              routine, values of two words as parameter, in-value, out-value and local
 Usage: genp13.py [FAMILY...]   (no argument: all). Writes into PROBE_DIR (default tests/oracle100).
 """
 import os
@@ -69,7 +72,7 @@ def ek():
           '  IF p > 5 THEN p ERRETURN ENDIF',
           '  p + 1 RETURN',
           'ENDROUTINE']
-    for i in range(41):
+    for i in range(101):
         t = 60 + 2 * i
         rt2 = rt + ['ROUTINE VOID, VOID : guard',
                     '  ON ROUTINEERROR DO', '    cnt + 1 =: cnt', '  ENDON'] + \
@@ -77,6 +80,19 @@ def ek():
                    ['  ' + s for s in fill(t)] + ['  mayfail(2) =: g'] + \
                    ['  ' + s for s in fill(20)] + ['ENDROUTINE']
         main_module('EK%02d' % i, ['INTEGER : a, b, c, d, g, cnt'],
+                    ['0 =: cnt', 'guard', "OUTPUT(1,'I6',cnt)"], rt2)
+
+
+def eo():
+    """EK at the odd values of T round the edge of the reach (EK90 is T = 240, EK91 is 242)."""
+    rt = ['ROUTINE VOID, INTEGER (INTEGER) : mayfail(p)',
+          '  IF p > 5 THEN p ERRETURN ENDIF',
+          '  p + 1 RETURN',
+          'ENDROUTINE']
+    for i, t in enumerate((237, 239, 241, 243)):
+        rt2 = rt + ['ROUTINE VOID, VOID : guard',
+                    '  ON ROUTINEERROR DO', '    cnt + 1 =: cnt', '  ENDON'] +                    ['  ' + x for x in fill(135)] + ['  mayfail(1) =: g'] +                    ['  ' + x for x in fill(t)] + ['  mayfail(2) =: g'] +                    ['  ' + x for x in fill(20)] + ['ENDROUTINE']
+        main_module('EO%d' % (i + 1), ['INTEGER : a, b, c, d, g, cnt'],
                     ['0 =: cnt', 'guard', "OUTPUT(1,'I6',cnt)"], rt2)
 
 
@@ -146,6 +162,9 @@ def ed():
     one('ED5', ['IF p(1) = inc1(p(0)) THEN 1 =: s ENDIF', 's RETURN'])
     one('ED6', ['q(1) * inc1(p(3)) + s RETURN'])
     one('ED7', ['q(1) + (p(2) * q(3) + inc1(p(3))) + s RETURN'])
+    one('ED8', ['q(1) - inc1(p(3)) + s RETURN'])
+    one('ED9', ['q(3) / inc1(p(1)) + s RETURN'])
+    one('EDA', ['IF q(1) < inc1(p(3)) THEN 1 =: s ENDIF', 's RETURN'])
 
 
 def ee():
@@ -176,8 +195,60 @@ def ef():
     one('EF3', ['IF bs(i) = w THEN 1 =: r ENDIF'])
     one('EF4', ['IF p(i + 1) >< w THEN 1 =: r ENDIF'])
     one('EF5', ['bs(i) =: lb(1)', 'IF lb(i) >< w THEN 1 =: r ENDIF'], local=True)
+    one('EF7', ['IF bs(i + 1) >< w THEN 1 =: r ENDIF'])
+    main_module('EF6', base, ["3 =: bs(2)", 't(bs, 2, 3) =: x', "OUTPUT(1,'I7',x)"],
+                wnt + ['ROUTINE VOID,INTEGER (BYTES, INTEGER, INTEGER) : t(s, i, k)', '  INTEGER : w',
+                       '  0 =: r', '  wnt(k) =: w', '  IF s(i) >< w THEN 1 =: r ENDIF',
+                       '  r RETURN', 'ENDROUTINE'])
 
 
-FAM = {'EA': ea, 'EB': eb, 'EK': ek, 'EC': ec, 'ED': ed, 'EE': ee, 'EF': ef}
+def en():
+    """D2: what a routine may be on the ND-100 (BUGS.md nd100 D2)."""
+    # EN1: a routine after the main program (the main program calls nothing of it)
+    w('EN1', ['MODULE en1', 'INTEGER ARRAY : stack(0:300)', 'INTEGER : x',
+              'PROGRAM : main', 'INISTACK stack', '5 =: x', "OUTPUT(1,'I7',x)", 'ENDROUTINE',
+              'ROUTINE VOID,INTEGER (INTEGER) : after(n)', '  n + 1 RETURN', 'ENDROUTINE',
+              'ENDMODULE'])
+    # EN2: INISTACK in a routine that is not the main program
+    w('EN2', ['MODULE en2', 'INTEGER ARRAY : stack(0:300)', 'INTEGER : x',
+              'ROUTINE VOID,INTEGER (INTEGER) : lib(n)', '  INTEGER ARRAY : own(0:50)',
+              '  INISTACK own', '  n + 1 RETURN', 'ENDROUTINE',
+              'PROGRAM : main', 'INISTACK stack', 'lib(4) =: x', "OUTPUT(1,'I7',x)",
+              'ENDROUTINE', 'ENDMODULE'])
+    # EN3: a routine inside a routine
+    w('EN3', ['MODULE en3', 'INTEGER ARRAY : stack(0:300)', 'INTEGER : x',
+              'ROUTINE VOID,INTEGER (INTEGER) : outer(n)',
+              '  ROUTINE VOID,INTEGER (INTEGER) : inner(m)', '    m + 1 RETURN', '  ENDROUTINE',
+              '  inner(n) + 1 RETURN', 'ENDROUTINE',
+              'PROGRAM : main', 'INISTACK stack', 'outer(4) =: x', "OUTPUT(1,'I7',x)",
+              'ENDROUTINE', 'ENDMODULE'])
+    # EN4, EN5, EN6: a value of two words: parameter, in-value and out-value, local
+    w('EN4', ['MODULE en4', 'INTEGER ARRAY : stack(0:300)', 'INTEGER4 : x',
+              'ROUTINE VOID,INTEGER4 (INTEGER4) : twice(n)', '  n + n RETURN', 'ENDROUTINE',
+              'PROGRAM : main', 'INISTACK stack', 'twice(70000) =: x', "OUTPUT(1,'I11',x)",
+              'ENDROUTINE', 'ENDMODULE'])
+    w('EN5', ['MODULE en5', 'INTEGER ARRAY : stack(0:300)', 'INTEGER4 : x',
+              'ROUTINE VOID,INTEGER4 (INTEGER) : wide(n)', '  INTEGER4 : loc',
+              '  n * 1000 =: loc', '  loc + 1 RETURN', 'ENDROUTINE',
+              'PROGRAM : main', 'INISTACK stack', 'wide(70) =: x', "OUTPUT(1,'I11',x)",
+              'ENDROUTINE', 'ENDMODULE'])
+    w('EN6', ['MODULE en6', 'INTEGER ARRAY : stack(0:300)', 'INTEGER : x',
+              'ROUTINE VOID,INTEGER (INTEGER4, INTEGER) : lowpart(n, k)', '  INTEGER4 : t',
+              '  INTEGER : r', '  n + k =: t', '  t MOD 1000 =: r', '  r RETURN', 'ENDROUTINE',
+              'PROGRAM : main', 'INISTACK stack', 'lowpart(70000, 5) =: x', "OUTPUT(1,'I7',x)",
+              'ENDROUTINE', 'ENDMODULE'])
+
+
+def en7():
+    # EN7: two routines after the main program, a data-element declared between them
+    w('EN7', ['MODULE en7', 'INTEGER ARRAY : stack(0:300)', 'INTEGER : x, y',
+              'PROGRAM : main', 'INISTACK stack', '5 =: x', "OUTPUT(1,'I7',x)", 'ENDROUTINE',
+              'ROUTINE VOID,INTEGER (INTEGER) : after1(n)', '  n + x RETURN', 'ENDROUTINE',
+              'INTEGER : z',
+              'ROUTINE VOID,VOID (INTEGER) : after2(n)', '  n + 1 =: z', 'ENDROUTINE',
+              'ENDMODULE'])
+
+
+FAM = {'EO': eo, 'E7': en7, 'EA': ea, 'EB': eb, 'EK': ek, 'EC': ec, 'ED': ed, 'EE': ee, 'EF': ef, 'EN': en}
 for f in (sys.argv[1:] or sorted(FAM)):
     FAM[f]()

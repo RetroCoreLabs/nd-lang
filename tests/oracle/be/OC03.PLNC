@@ -1,0 +1,21 @@
+MODULE oc03
+% A call through a routine pointer that needs code: an element of an array of pointers.
+INTEGER ARRAY : stack(0:400)
+TYPE rtype = ROUTINE VOID,VOID (INTEGER)
+rtype POINTER ARRAY : tbl(0:2)
+INTEGER : k := 1
+ROUTINE VOID,VOID (INTEGER) : pa(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : pb(v)
+  OUTPUT(1,'I6',v * 2)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ADDR pa =: tbl(0)
+ADDR pb =: tbl(1)
+IND(tbl(k))(21)
+IND(tbl(k - 1))(22)
+IND(tbl(k + 0))(k + 5)
+ENDROUTINE
+ENDMODULE

@@ -264,7 +264,12 @@ component with a sign) and prints 5 and 4, on the ND-500 and natively. `PKU08` i
 
 **Refused by name** (`not compiled yet: ...`), each measured on PLANC-500 G unless said
 (section 11 of the measurement file has the real code of each):
-- `++` and `--` on a component of some bits (`PKU01`: `Wn GETBF; Wn + 1B; Wn PUTBF`, the two
+- (round thirteen: `++` and `--` on a signed INTEGER1 or INTEGER2 component of a RECORD
+  PACKED that starts on a byte is BUILT - GETBF, + 1B, PUTBF, the two `W SHA`; probe `PKI01`,
+  `be/BE11`; `docs/be-nd500/byte-differences.md` section 19, item 6. A component that is never negative, a
+  local record, a record behind a pointer and a record of under four bytes stop the compile
+  by name.)
+- `++` and `--` on a component of SOME BITS (`PKU01`: `Wn GETBF; Wn + 1B; Wn PUTBF`, the two
   shifts after the store for a component with a sign; used as a value the real compiler
   hands the uncut register on); `:=:` (`PKU02`); a component as a `WRITE` or `READ WRITE`
   parameter (`PKU04`); as the variable of a FOR (`PKU05`). Measured, not built;
@@ -1308,6 +1313,16 @@ is not known whether this is meant. **Decision needed from the owner:** follow t
 (as now; `ndlink`'s domain of N4B differs from B01's in 13 bytes) or the real linker.
 `N4B.NRF` is kept; it is in no list.
 
+### N20 - `ndlink` fed the real object of `be/OC02` does not give the real domain (open, 2026-10-12)
+
+`OC02` (`NEW INTEGER ARRAY (1:cnt(3)) =: ap`, a call in the number of members) is a real object of PLANC-500 G; linked by
+`ndlink` with `PLANC-LIB` it gives a file that differs from the one ND Linker B01 wrote in 1113 bytes (the first at byte
+0x294 of the file: 0x16 against 0x1A, then the references to the library routines of the program segment, from byte 0xB of it).
+`ndlink` loads PLANC-LIB-F00 in the order `#UTI4`, `#SPASI`, `#OUTBYT`, `#DEMAND`, `MON1`, `MON2` (`ndlink -v`); the real linker
+loaded another order or another module set. 67 of the 68 other links of `tests/ndlink/order` are the real file, so the
+cause is in what this object asks for, not in the library. Not investigated further. `ndlink_oracle` fails by this name
+until it is settled: the test line is `OC02 planc OC02` in `tests/ndlink/order/LIST`.
+
 ### Points the manual leaves open, with no real file to settle them
 
 Every group of every object and library at hand was decoded and counted on 2026-10-12: the
@@ -1426,18 +1441,34 @@ anywhere in an expression (`src/be-nd100/emit100_routines.inc`; every sequence w
 listing lines in `docs/be-nd100/routine-patterns.md`). N100G is the real object word for
 word; nine more probes with routines run right and are open under D1.
 
+**Round twelve (probes EN1 to EN7, `tests/oracle100`, `genp13.py`):**
+- a parameter, in-value, out-value and local of TWO words (INTEGER4) are built (D20): EN4, EN5
+  and EN6 are the real object; a wider value than two words (REAL) is refused everywhere (B3);
+- **a routine written behind the main program: BUILT** (EN1, EN7: the real object and program
+  file). The routine stands behind the main program's lists and texts, as any routine behind a
+  routine, and data-elements declared behind the main program stand behind it (the front end
+  counts the main program as a body); `nd100_emit` in `emit100.c`;
+- **a routine inside a routine: measured (EN3), not built.** The inner routine is NOT written
+  inside the outer one: it stands in FRONT of it, a local subroutine with no 5ENTR. Real object
+  (EN3): inner `STZ * ; COPY SL DX ; STX ,B t ; LDA ,B m ; AAA 1 ; LDX ,B t ; JMP ,X 1`, then the
+  outer routine `COPY AD1 SL DX ; JPL I (5ENTR ; STZ * ; LDA ,B n ; STA ,B m ; JPL I inner ; JPL I
+  (inner ; JPL I (5ERET ; AAA 1 ; JPL I (5LEAV`. The parameter `m` is a word of the OUTER frame
+  (the inner routine has no frame of its own), the return address is kept in a frame word
+  (`STX ,B t`) and the return is `JMP ,X 1`. The IR has the
+  local subroutine statements (`IRS_SUB_ENTRY`, `IRS_SUB_CALL`, `IRS_SUB_RETURN`) with the inner
+  code in line behind a jump; the ND-100 back end writes none of them (also not for a FOR over a
+  list), and the order (in front of the outer routine) is not what the IR gives;
+- **INISTACK in a routine: the real compiler gives an ERROR for an array that belongs to the
+  routine** (EN2: `INVALID ARRAY FOR INISTACK INVOCATION "OWN"`). What it takes there (an array
+  of the module?) was not probed; ours refuses a routine with INISTACK by its own message and
+  does not give that message (a front-end rule to add: compare with PLANC-500 G);
+- STANDARD routines and calls through routine pointers: not measured.
+
 **Still refused, each with its own message, because PLANC-100 was not measured for it:**
-- a parameter, in-value, out-value or local of more than one word (INTEGER4, a wide RANGE,
-  REAL) - `lower.c` lays such a value out as two words in a row, which is a guess;
-- STANDARD routines. Record parameters, in-values and out-values are built since
-  2026-10-12 (one word, the address: `emit100_rec.inc`, D15; the address column of the
-  ND-100 row is 2). Array and BYTES parameters, and BOOLEAN
-  parameters and values, are built since 2026-10-12 (`emit100_data.inc`,
-  `docs/be-nd100/data-patterns.md`; what is left of arrays is D13);
-- a routine inside a routine, INISTACK in a routine that is not the main program, a
-  routine written after the main program, calls through routine pointers (EXPORT and
-  IMPORT of routines and a module without a main program are built since 2026-10-12:
-  `emit100_mod.inc`, `docs/be-nd100/module-patterns.md`, probes MA, MB, MD);
+- a routine inside a routine (above), INISTACK in a routine that is not the main program (above),
+  STANDARD routines, calls through routine pointers, and
+  record, array, BYTES and BOOLEAN parameters and values are built since 2026-10-12
+  (`emit100_rec.inc` D15, `emit100_data.inc` D13);
 - ON ROUTINEERROR: the word after a call is then a jump to the handler (RM 12268), not
   `JPL I (5ERET`. Measured 2026-10-13, not built: D27.
 
@@ -1475,20 +1506,20 @@ real machine is not measured (`docs/be-nd100/design.md` 4.3). Waits for a decisi
 writes `copy cm1 ad1 sa da`, which is 146755B. The fault is in the assembler (the nd100-as
 repository), not fixed there.
 
-### D7 - Found from the ND-100 side: the ND-500 back end wrote a GO at the end of an IF without ELSE (fixed there; the front end's mark is left)
+### D7 - Found from the ND-100 side: the ND-500 back end wrote a GO at the end of an IF without ELSE (closed, round twelve)
 
-Neither real compiler writes a jump at the end of the last group of an IF that has no
-ELSE (PLANC-500 G: `docs/be-nd500/code-patterns.md` 6.1, probe GEN15 lines 6-8; PLANC-100
-F: `tests/oracle100` BE04, listing 462-465). The front end still puts that jump into the
-intermediate form, marked `slot = 1` (`src/ir/ir.h`, `IRS_JUMP`; `src/fe/lower.c`, `N_IF`).
-The ND-100 back end leaves it out. **The ND-500 back end leaves it out too since round two
-of the byte work** (`src/be-nd500/regs.inc`, `val_statement`, `IRS_JUMP` with `slot == 1`: the
-jump at the end of the last group of an IF without ELSE and the one behind the loop instruction
-of a FOR; nine probes of `tests/bytes` turned green with it, and its unit test
-`be_nd500.sub_arrays_convert_and_standard` no longer expects the `go`). **What is left:** the
-front end still makes the jump and marks it; when no back end writes it, the mark can go and
-`lower.c` can simply not make the jump. Whether the C back end for the host writes it was not
-looked at here.
+Neither real compiler writes a jump at the end of the last group of an IF that has no ELSE or
+behind the loop of a FOR without EXITWHILE (PLANC-500 G: `docs/be-nd500/code-patterns.md` 6.1,
+probe GEN15 lines 6-8; PLANC-100 F: `tests/oracle100` BE04, listing 462-465, N100I 541-542).
+The front end made that jump and marked it `slot = 1`; both back ends left it out. **Closed
+2026-10-12 (ND-100 worker, round twelve):** `lower.c` no longer makes the jump (the IF: `i + 2 <
+n->nkids`; the FOR: only with an EXITWHILE group), `ir.h` says so at `IRS_JUMP`, and the ND-100
+back end lost its two `slot == 1` tests. The ND-500 back end needs the two labels in a row to
+tell the second what the registers hold (it did that with the jump's note; the ND-500 worker's
+`IRS_LABEL` case in `regs.inc` now does it). The C back end for the host writes `goto` for every
+IRS_JUMP and had no mark: it writes one `goto` less in each case, which changes nothing the
+program does (the host gate `e2e_host` was NOT run after this change). What is left, in the ND-500 file and not touched by the ND-100 worker: the
+`if (s->slot == 1)` branch of `IRS_JUMP` in `src/be-nd500/regs.inc` can never be taken now.
 
 ### D8 - The both-sides-wait form of `-` and `/` was the other way round (fixed)
 
@@ -2021,19 +2052,18 @@ routine with two handlers and a call that fails inside the second one (`BE13` is
 source to start from); handlers are not built for the ND-100 yet (D27), so nothing
 compiles differently today - the rule must be settled when D27 is built.
 
-### D30 - The constant 0 beside a value of one or two bytes: to be measured on PLANC-100 F
+### D30 - The constant 0 beside a value of one or two bytes: measured on PLANC-100 F, switched off is right (closed, round twelve)
 
-**State:** switched OFF for the ND-100 layout; for the ND-500 and the host it is built.
-**The rule:** an operation between a value of one or two bytes and the constant 0 is
-done as a WORD - `h1 + 0 =: h1` is `H WCONV h1,W1; H1 =: h1`, and `h1 - 0`, `h1 * 0`,
-`h1 OR 0`, `0 + h1`, `IF h1 + 0 < h2` all widen first. Measured on PLANC-500 G in round
-eight of the ND-500 back end (probe `tests/oracle/be/NW03`, routine "zero"); it changes
+**The rule (ND-500 and host, built):** an operation between a value of one or two bytes and the
+constant 0 is done as a WORD - `h1 + 0 =: h1` is `H WCONV h1,W1; H1 =: h1`; measured on PLANC-500 G
+in round eight of the ND-500 back end (probe `tests/oracle/be/NW03`, routine "zero"); it changes
 results - `h1 + 0 + h2` with two INTEGER2 of 30000 is 60000 there, not -5536.
-**Where:** `src/fe/lower.c`, `binary` - for `data_layout != 100` only. **To be measured
-on PLANC-100 F:** the same lines of `NW03`. On the ND-100 every simple value is a whole
-word (INTEGER1, BYTE and small ranges are not cut to a byte, `docs/be-nd100/
-nd100-vs-nd500.md`), so the rule may have nothing to act on there - that is a guess
-until the probe is run. Not measured on either compiler: AND, XOR, `/` and MOD with 0.
+**On the ND-100 (probe `tests/oracle100/NW30`, the lines of NW03 plus `h1 + 0 + h2`, `h1 + h2` and
+`0 + h1 + h2` with 30000 into an INTEGER4): PLANC-100 F prints -5536 three times.** Every simple value
+is a word (INTEGER2 is 16 bits like INTEGER), so there is nothing to widen; the rule stays OFF for
+`data_layout == 100` (`src/fe/lower.c`, `binary`), and our object for the whole of NW30 (the
+zero routine, the named constants) is the real object (`e2e_nd100`, `must`). Not measured on either
+compiler: AND, XOR, `/` and MOD with 0.
 
 ### D31 - ON OVERFLOW and ON ASSERTFALSE on the ND-100: measured in part, refused
 
@@ -2258,28 +2288,43 @@ real object in order (`docs/be-nd100/byte-rules.md` section 6):
    the real compiler uses the rule of a call (6.2).
 Edges not measured: D43.
 
-### D43 - Round eleven: edges of the new rules that no probe has reached (open)
+### D43 - Round eleven: edges of the new rules that no probe has reached (round twelve: measured; what is left is listed)
 
-Each rule below was built from one real object (`CHAT`) or the probes named; the edge is
-written in the head comment of its code as LIMIT. A probe on PLANC-100 F is the next step for
-each, then a line in `docs/be-nd100/byte-rules.md` section 6.
-1. P4b (a jump forward uses an earlier written word): the exact reach - 127 or 128 words, in
-   which count (the first, or the written addresses); the chat client has it at 126 written.
-   `pool_first`, `emit100_regs.inc`.
-2. The word of a far jump back (the call of a handler, K_BACK): the same edge, and what a
-   plain loop jump back that is too long does when a word for it was written earlier (it has a
-   word of its own as before: N100D 2343).
-3. `ctl_var` keeps A only over `STA ,X I ,B`; not measured: `STA ,X 6` (the arguments of a
-   call), STZ, STF, STD through X, a control variable of two words, an IMPORTed one. Also not
-   measured: whether T and X are known behind the end of a loop (only A is forgotten there).
-4. The step of a FOR is `COPY SA DX` whenever A holds the control variable (not only after a
-   store through X): only the store was measured.
-5. `pair_wanted` with a call inside the right operand: only + and * with a word element on
-   the left (LVU); `-`, `/`, MOD and the relations with a call on the right are as before.
-6. `OUTPUT` of a part with two different bounds, and of a part of a BYTES parameter: not
-   measured (D40).
-7. A relation with the right side in A and an element on the left: word elements whose index
-   does not need A; a BYTES element on the left was not measured.
+Each rule below was built from one real object (`CHAT`) or the probes named; the edge is written
+in the head comment of its code as LIMIT. Round twelve (ND-100 worker, 2026-10-12) ran one family
+of probes on PLANC-100 F for each (`tools/oracle/probes100/genp13.py`, 189 probes; the real
+objects of the edges are in `tests/nd100-golden` and on the `must_object` list of `e2e_nd100`),
+and each result is a section of `docs/be-nd100/byte-rules.md` 7. Closed, in the numbering of the
+old list:
+1. P4b, the reach: 127 words, counted in the first addresses (EA00 to EA19, EB00 to EB27); the
+   jump that uses the older word still puts a word of its own on the list, which counts for where
+   the list stands and is not written (a "ghost"). Built (`emit100_regs.inc`, entry flag
+   `ghost`). byte-rules 7.1.
+2. The word of a far jump back (the call of a handler): the reach is 127 words back (EK00 to
+   EK100, EO1 to EO4: `JPL I * - 177` at 127, a new word at 128), ours was the real object at all
+   105 values with no change of the code. byte-rules 7.6.
+3. `ctl_var`: `STA ,X 6` (EC1), `STZ ,X I ,B` (EC2) and the end of a loop behind a plain store
+   (EC3, EC4) behave as for any variable except the one measured case, an IMPORTed control
+   variable (EC6, EC7) is the same as a variable of the module, and X is loaded again behind
+   the end of a loop (EC5). All the real objects are the ones ours already wrote.
+4. The step of a FOR with A known in another way (EC3, EC4): the same.
+5. `pair_wanted` with a call in the right operand: every operator and the relations with a word
+   element on the left (ED1 to ED5) and with a BYTES element (ED6 to EDA): built, one rule for
+   all (`emit100_pair.inc`). byte-rules 7.2.
+6. OUTPUT of a part with two bounds and of a part of a BYTES parameter (EE1 to EE5): the real
+   objects are the ones ours wrote.
+7. A relation with the right side in A and a BYTES element on the left (EF1 to EF3, EF6, EF7)
+   and a word element with an index "data-element plus a constant" (EF4): built
+   (`rel_left_elem`, `emit100_data.inc`); a BYTES element of the routine (EF5) goes as before.
+   byte-rules 7.3.
+**Still open (not measured):** (a) a third jump to one label whose older word is out of reach
+while the second jump's word is still on the list (the ghost is then written, a reading of the
+mechanism, not seen); (b) whether the reach of the word of a handler call is counted in the
+first or the written addresses (no probe has a word taken away between the two ends: the same
+question as 7.1 EB, answered there only for the jump); (c) a plain loop jump back that is too
+long when an earlier far jump back to the same label exists: no source construct makes both;
+(d) STF and STD through X beside a control variable, a control variable of two words (an
+INTEGER4 FOR variable is refused: D20), and T (not only X) behind the end of a loop.
 
 ### C12 and C10, round eleven (2026-10-12)
 
@@ -2301,3 +2346,30 @@ written difference A18, held to three exact places. **Still open:** `BE11` (only
 still writes: a STANDARD or MONITOR_CALL parameter that `std_arg_plain` does not take, a NEW whose size has a call,
 a call through a pointer that needs code, a part of an array with a call in a bound. The old-code fence itself is
 NOT removed: those pieces still need it.
+
+### C12, C10, C8 and C13, round thirteen (2026-10-12)
+
+Closed: `BE21`, `BE11`, `SC03`, `PKI01` (new, the `++` / `--` on a component of a RECORD PACKED, A2) and `BE22` but for one
+place of the assembler (C16); `GEN22` and `PL01` are written differences held to exact places (C8). See
+`docs/be-nd500/byte-differences.md` section 19. **Still open:** `PKR06` (the register of the read of a component of some
+bits of an element of an array of records comes after the index; ours has them the other way round - the read goes through
+a path of `regs.inc` that was not found in this round), `PKU07` (needs the identity of an enumeration literal in the
+intermediate form), `:=:` and `++` / `--` on a component of SOME BITS (A2), and four pieces the old code writes between its
+two fences, each now a probe whose output is right and whose bytes are not (line of `tests/bytes/OPEN`):
+
+- `be/OC01` - a STANDARD call with a component through a pointer (`st(rp.f2, g)`): one register differs (W2 against W1,
+  the fence clears the stamps); the only difference of the program. Other forms of STANDARD / MONITOR_CALL parameters that
+  `std_arg_plain` does not take: no probe yet beyond this one.
+- `be/OC02` - NEW of an array whose number of members has a call: the real compiler keeps the call's result in a word and
+  adds to it in place; ours copies the lower bound.
+- `be/OC03` - a call through a routine pointer that is an element (`IND(tbl(k))(21)`): the real compiler loads the
+  parameters first and the pointer into the register behind them; ours works the pointer out first.
+- `be/OC04` - a part of an array as a parameter with a call in a bound: the real compiler saves each result and moves it
+  into the words of the descriptor.
+
+The fence (`fence()`, `gen_statement_old`, `push_temp`) is NOT removed: these four statements need it, and so does every
+statement kind `val_statement` still returns 0 for.
+
+A change outside the ND-500 back end that cost this round time: the ND-100 worker took the jump `slot = 1` out of the front
+end (D7) in the same tree; 26 ND-500 probes lost their bytes at once (the label behind the jump had been told the state of
+the registers by it). The label in front of the pair now carries `slot = 1` (`ir.h`, `IRS_LABEL`).

@@ -1,0 +1,37 @@
+MODULE oc01
+% STANDARD calls with parameters the register memory did not write before: an element with
+% an index that is worked out, a value with a call, a component through a pointer.
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : ia(0:9) := (10,20,30,40,50,60,70,80,90,100)
+TYPE rec = RECORD
+  INTEGER : f1
+  INTEGER : f2
+ENDRECORD
+rec : r1
+rec POINTER : rp
+INTEGER : g, h, k := 2
+ROUTINE STANDARD VOID,VOID (INTEGER, INTEGER WRITE) : st(p,q)
+  p + 1 =: q
+ENDROUTINE
+ROUTINE STANDARD VOID,INTEGER (INTEGER) : sf(p)
+  p * 2 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : dbl(v)
+  v * 3 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ADDR r1 =: rp
+7 =: r1.f2
+st(ia(k + 1), g)
+OUTPUT(1,'I8',g)
+st(dbl(k), h)
+OUTPUT(1,'I8',h)
+st(rp.f2, g)
+OUTPUT(1,'I8',g)
+sf(ia(k * 2) + 1) =: h
+OUTPUT(1,'I8',h)
+st(5, ia(k + 1))
+OUTPUT(1,'I8',ia(3))
+ENDROUTINE
+ENDMODULE

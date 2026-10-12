@@ -1,0 +1,16 @@
+MODULE en6
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER4, INTEGER) : lowpart(n, k)
+  INTEGER4 : t
+  INTEGER : r
+  n + k =: t
+  t MOD 1000 =: r
+  r RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+lowpart(70000, 5) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,24 @@
+MODULE oc04
+% A part of an array as a parameter, with a call in a bound.
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : ia(0:9) := (1,2,3,4,5,6,7,8,9,10)
+INTEGER : g
+ROUTINE VOID,INTEGER (INTEGER) : lo(v)
+  v + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER ARRAY) : sum(a)
+  INTEGER : i, s
+  0 =: s
+  FOR i IN MININDEX(a,1):MAXINDEX(a,1) DO s + a(i) =: s ENDFOR
+  s RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+sum(ia(lo(1):lo(3))) =: g
+OUTPUT(1,'I8',g)
+sum(ia(2:lo(4))) =: g
+OUTPUT(1,'I8',g)
+sum(ia(lo(0):6)) =: g
+OUTPUT(1,'I8',g)
+ENDROUTINE
+ENDMODULE

@@ -722,3 +722,93 @@ Outside the repository, in `~/npc-chat` on the WSL side:
 
 Nothing was written into the owner's SINTRAN root or images. In the repository only the
 files of the test were added (section 7).
+
+## 12. The mixed run: the ND-500 client with the ND-100 server on one machine (2026-10-12)
+
+The question: does XMSG connect an ND-500 program to an ND-100 program on the same machine, and
+does the chat client compiled by ours for the ND-500 work against the chat server compiled by
+ours for the ND-100? Measured, not assumed. The run is `tools/oracle/chat100-run/mixed-run.sh`
+(prepare: `prep-mixed.sh`, `build-ours500.sh`; boot: `start-mixed.sh`; pairs: `pair100.sh`).
+
+**What ran.** `nd100x` 1.0.22 with the emulated ND-5000, booting a COPY of `ND-PLANC.IMG`, the
+console on `--pipe`, a telnet port of my own. After the boot, as SYSTEM: `ND`, `START-SWAPPER`,
+`EXIT`, `SINTRAN-SERVICE-PROGRAM`, `START-XMSG` (`XROUT: XMSG version M00 (88.03.25) started`),
+`EXIT`, `SET-AVAILABLE`. Four files were put on user SYSTEM with `ndtool`:
+
+| name on the pack | what it is | md5 |
+|---|---|---|
+| `RCHAT:DOM` | ND-500 client from the real PLANC-500 G and the real ND Linker | de176f3c2ee74d988a88c22775a2d869 |
+| `OCHAT:DOM` | ND-500 client from ours (`plancc`, `nd500-as -L`, `ndlink`, the shared tree while the ND-500 worker had edits in it, own Debug build with sanitizers) | 39e81e33a24f854dd8c8c6501ae835de |
+| `RCHATSV:PROG` | ND-100 server, `tests/nd100-golden/CHATSV.PROG` (the real BRF-LINKER) | 041d50be7f2e72b3fa5520e674c35abb |
+| `OCHATSV:PROG` | ND-100 server loaded by the real BRF-LINKER from OUR objects (section 11c) | 041d50be7f2e72b3fa5520e674c35abb |
+
+The last two are the same file byte for byte (section 11c), so "our server" and "the real
+server" are one program here; the mixed pairs differ only in the client. `OCHAT.DOM` is not
+the real domain: 46 439 bytes differ from `RCHAT.DOM`, the written differences of the client
+(`PLAN.md` Q1, `BUGS.md` C8, `domains_nd500` holds them to 16 places) and whatever else the
+tree of that hour had; this section does not compare those bytes, it runs the file.
+
+The server on the telnet terminal (terminal 39) as `@RCHATSV` / `@OCHATSV`; the client on the
+console as `ND RCHAT` / `ND OCHAT` (answered `6` to the terminal type question the first time).
+The script of 5.5: `hello world`, `/who`, a key, `/list`, a key, `/nick ANNA`, `second line`,
+`/topic the topic`, `/exit`.
+
+**The control: the real ND-500 client with the real ND-100 server.** Yes, XMSG connects an
+ND-500 program to an ND-100 program on the same machine. Nothing was configured in XMSG beyond
+`START-XMSG`. Without the server the client prints `not in the room yet` for a typed line
+(seen once, by mistake, when the server's telnet driver failed to start). With the server the
+client showed, in the order written (shortened as in 5.5: screen positions, frame and repeated
+redraws left out):
+
+```
+joining (LOBBY) as SYSTEM
+ NDCHAT 2.1                    SYSTEM            [1 no room yet]
+ NDCHAT 2.1                    SYSTEM@D100       [1 LOBBY]
+LOBBY    1 here
+09:37  SYSTEM        hello world
+who is here / SYSTEM / -- any key closes this --
+rooms / LOBBY(1) / -- any key closes this --
+09:37  *             SYSTEM is now ANNA
+09:37  ANNA          second line
+09:37  *             topic: the topic
+LOBBY # the topic    1 here
+bye
+```
+
+then SINTRAN's `@`. That is the text of the ND-500 pair of 5.5 (real server and client both
+on the ND-500) and of the ND-100 pair of 11c, line for line. The server printed
+`CHATSV: room open, port      4 command      5 trunk      6` and, stopped with ESC,
+`USER BREAK AT   53210B` (the same address as in 11c).
+
+**The four pairs, one boot** (server first, then client): RR real and real, RO real server with
+our client, OR our server with the real client, OO our server with our client. Decoded console
+text of RR against each of the other three, clock times made equal, as sets of lines: 30 lines
+in each of the four, and no line that only one side has. The only two things that differ are
+the name typed after `ND` (RCHAT, OCHAT) and the terminal start-up sequence (`ESC <  ESC [?3l ...`
+and the terminal type question), which the first run on a terminal prints and the later ones
+do not. Line by line (not as sets) there is one more difference: the header block (`LOBBY`, `1
+here`, the date and the clock, `/help for commands`) is redrawn once in a different place of
+the stream between runs. Same bytes as a stream: two separate boots of this section gave identical console
+files for all four pairs (md5 of RR a72c85ce..., RO 6d025d10..., OR 0b8021f9..., OO b5fa5db4...),
+so the run is repeatable to the byte.
+
+What this shows, and what not:
+
+- Shown: an ND-500 client and an ND-100 server on the same ND-100/ND-5000 machine meet through
+  XMSG, the client joins `LOBBY` (`SYSTEM@D100`), sends and receives lines, and the commands
+  `/who`, `/list`, `/nick`, `/topic`, `/exit` work, for the real client and for ours.
+- Shown: our ND-500 client file does what the real one does for this script, against the ND-100
+  server.
+- NOT shown: that our ND-100 server differs from the real one in any way (it is the same file);
+  more than one client; the server in the background; a long run; the other commands (see
+  `PLAN.md` phase 6 todo 1). Nothing failed, so no monitor call log was read.
+- The emulator wrote 19 lines `MFbus: ND-5000 ... write-back OVERWRITES ...` to its error
+  output in each boot, as in 5.6. Not looked into.
+
+**The gate.** `mixed-run.sh RUNDIR PORT` repeats all of it (about 14 minutes, one boot) and exits
+1 when the control lacks a word of the session or when RR and another pair differ in any line
+but the two named above. The first version of its check did not strip the escape bytes of the
+start-up line and called all three pairs different; the corrected check was run on the console
+files of the last boot (all three pairs the same), not as a whole new boot. The files of the three
+boots (the control alone, then two of the four pairs; console and telnet streams, decoded text) are in `~/npc-x-r1-work` on the WSL side, not in
+the repository; the pack copies were deleted.

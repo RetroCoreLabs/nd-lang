@@ -250,6 +250,10 @@ static const program programs[] = {
      * its own limit) are not run here: the real program prints another result than the
      * manual gives and ours follows the manual (tests/bytes/OPEN, BUGS.md C12 and C15) */
     P("be/FR05"),
+    /* round thirteen: "++" and "--" on a component of a RECORD PACKED (PKI01) and the four
+     * statements the old code still writes between its two fences (OC01 to OC04; their
+     * bytes are not the real ones, what they print is) */
+    P("be/PKI01"), P("be/OC01"), P("be/OC02"), P("be/OC03"), P("be/OC04"),
     { NULL, NULL, 0 }
 };
 

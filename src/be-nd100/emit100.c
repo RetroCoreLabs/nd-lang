@@ -532,6 +532,7 @@ static int  is_elem_operand(const emitter *em, const ir_expr *e);
 static void op_elem(emitter *em, const char *op, const ir_expr *e);
 static void desc_arg(emitter *em, const ir_expr *e, int k);
 static int  bytes_operand(const emitter *em, const ir_expr *e);
+static int  rel_left_elem(emitter *em, const ir_expr *a, const ir_expr *b);
 static int  base_word(emitter *em, const ir_var *var, long off);
 static long bytes_index0(long off);
 static void add_bytes_elem(emitter *em, const ir_expr *e);
@@ -1642,7 +1643,8 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
         }
     } else if (place_var(em, b) != NULL && em->a_var == place_var(em, b) &&
                ((place_var(em, a) != NULL && place_var(em, a) != place_var(em, b)) ||
-                (a->kind == IRX_ELEM && !rec_is_operand(em, a) && is_elem_operand(em, a)))) {
+                (a->kind == IRX_ELEM && !rec_is_operand(em, a) && is_elem_operand(em, a)) ||
+                bytes_operand(em, a))) {
         /* RULE: the right side of a relation that is known to be in A goes from A to T,
          * then the left side is loaded.
          * WHY: "a + 1 =: b ; IF a < b" is ... STA b, COPY SA DT, LDA a, SKP DA LST ST
@@ -1655,12 +1657,17 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
          * ; IF rowShown(i) >< want" is STA ,B want ; COPY SA DT ; LDX ,B i ; LDA ,X I
          * rowShown ; SKP DA UEQ ST (the chat client CHAT, real object at 44001; BUGS.md
          * nd100 D42 place 2), not LDT ,B want behind the element.
+         * ROUND TWELVE (D43 item 7, probes EF1 to EF7): a BYTES element of the module or of a
+         * parameter on the left, and a word element whose index is "data-element +/- a
+         * constant" (the index into X first, then COPY SA DT): rel_left_elem.
          * LIMIT: the right side is a one-word place (data-element of the module, parameter,
-         * local), the left side such a place or a word element (is_elem_operand, not a
-         * record component, not BYTES: not measured); the same value is compared as
+         * local), the left side such a place, a word element (is_elem_operand, not a
+         * record component) or a BYTES element (bytes_operand); the same value is compared as
          * with LDA, LDT. */
-        insn(em, "copy sa dt");
-        eval(em, a);
+        if (!rel_left_elem(em, a, b)) {
+            insn(em, "copy sa dt");
+            eval(em, a);
+        }
     } else if (is_global(em, b)) {
         eval(em, a);
         op_simple(em, "ldt", b);                            /* a < b */
@@ -2341,20 +2348,20 @@ static long emit_data(emitter *em, uint32_t after, long *placed)
     return wrote;
 }
 
-static void emit_main(emitter *em, const ir_routine *rt, long start)
+static long emit_main(emitter *em, const ir_routine *rt, long start)
 {
     const ir_stmt *s;
     char           main_name[MOD_NAME_MAX + 2];     /* "_NAME": emit100_mod.inc */
 
     if (rt->stack == NULL) {
         refuse(em, "a main program without INISTACK");
-        return;
+        return start;
     }
     if (rt->stack->external || !rt->stack->is_array || rt->stack->lower != 0 ||
         rt->stack->elem_size != 2) {
         refuse(em, "an INISTACK array that is not an INTEGER ARRAY of this module starting "
                    "at index 0");
-        return;
+        return start;
     }
     /* RULE: the name of the program is cut to its first seven characters like every
      * other name the loader sees, and written with an underscore in front like them.
@@ -2362,16 +2369,16 @@ static void emit_main(emitter *em, const ir_routine *rt, long start)
      * LONGPRO (tests/oracle100 MN1, listing 466; emit100_mod.inc, mod_name).
      * LIMIT: letters and digits only (mod_name refuses the rest). */
     if (mod_name(em, rt->name, NULL, main_name) == NULL)
-        return;
+        return start;
     if (!brf_name_ok(main_name + 1)) {
         refuse(em, "a program name that is not letters and digits");
-        return;
+        return start;
     }
     em->nlabels = rt->nlabels;
     em->label_addr = (long *)calloc((size_t)rt->nlabels + 1u, sizeof *em->label_addr);
     if (em->label_addr == NULL) {
         refuse(em, "out of memory");
-        return;
+        return start;
     }
 
     /* PT 3: SAX 0, the call of 5INIT, and the five words 5INIT reads behind the call: the
@@ -2393,10 +2400,10 @@ static void emit_main(emitter *em, const ir_routine *rt, long start)
     ref(em, "jpl i", library(em, "5QUIT"));                 /* PT 3: the end of the program */
     on_routine_end(em);         /* emit100_on.inc: every word the front end made has come */
     if (em->why)
-        return;
+        return start;
     settle(em, start);
     if (em->why)
-        return;
+        return start;
 
     out(em, "\t.globl %s\n", main_name);
     /* which global name is the start address of the program: the stab 2AH (N_MAIN).
@@ -2406,6 +2413,12 @@ static void emit_main(emitter *em, const ir_routine *rt, long start)
     print_routine(em);
     print_texts(em);            /* the texts of the main program; those of a routine stand
                                    after that routine (N100E 550-555) */
+    /* ROUND TWELVE (D2, probe EN1): a routine may be written behind the main program; it is
+     * written behind the main program's lists and texts, as any routine behind a routine,
+     * so the main program ends like a routine now (routine_end, finish_routine). */
+    start = routine_end(em, start);
+    finish_routine(em);
+    return start;
 }
 
 char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
@@ -2429,10 +2442,6 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
             main_rt = r;
         else if (r->is_main)
             refuse(&em, "more than one main program");
-        else if (main_rt != NULL && !r->outer)
-            /* measured: the routines, the eight zero words, the main program (BE01).
-             * Where a routine written after the main program goes was not measured. */
-            refuse(&em, "a routine after the main program");
     }
     /* A module without a main program is its data and its routines and nothing more:
      * no eight zero words, no MAIN group (tests/oracle100 MA2, MB2, MD2: the unit ends
@@ -2448,7 +2457,25 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
      * routine with a body come the data-elements declared behind it (emit_data). */
     for (i = 0; i < unit->nroutines && !em.why; i++) {
         const ir_routine *r = &unit->routines[i];
-        if (!r->is_main && !r->outer) {
+        if (r->is_main) {
+            /* the routines, the eight zero words, the main program (BE01 460); a routine
+             * written behind the main program stands behind it, in the order of the
+             * source (probe EN1: the routine at 524 follows the main program that ends at
+             * 523; BUGS.md nd100 D2). PT 3: eight zero words stand in front of the main
+             * program in every object the real compiler wrote (an AFL 10 group). What uses
+             * them is not known (design.md, open points); they are written because the
+             * real compiler writes them. */
+            if (!set_routine(&em, r))
+                break;
+            out(&em, "\t.space 8\n");
+            data_words = emit_main(&em, r, data_words + 8);
+            if (!em.why) {
+                /* the front end counts the main program as a body: data-elements declared
+                 * behind it stand behind it (probe EN7) */
+                bodies++;
+                data_words += emit_data(&em, bodies, &placed);
+            }
+        } else if (!r->outer) {
             data_words = emit_routine(&em, r, data_words);
             if (!r->external && !em.why) {
                 bodies++;
@@ -2462,16 +2489,6 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
         if (!unit->vars[i].external && unit->vars[i].after > bodies)
             refuse(&em, "a data-element declared behind a routine the ND-100 back end did "
                         "not write (a fault of the ND-100 back end)");
-    if (!em.why && main_rt != NULL)
-        set_routine(&em, main_rt);
-    if (!em.why && main_rt != NULL) {
-        /* PT 3: eight zero words stand in front of the main program in every object the
-         * real compiler wrote (an AFL 10 group). What uses them is not known
-         * (design.md, open points); they are written because the real compiler writes
-         * them. */
-        out(&em, "\t.space 8\n");
-        emit_main(&em, main_rt, data_words + 8);
-    }
     while (em.ntdum > 0)
         free(em.tdum[--em.ntdum].var);
     free(em.tdum);

@@ -1,0 +1,148 @@
+MODULE ek81
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d, g, cnt
+ROUTINE VOID, INTEGER (INTEGER) : mayfail(p)
+  IF p > 5 THEN p ERRETURN ENDIF
+  p + 1 RETURN
+ENDROUTINE
+ROUTINE VOID, VOID : guard
+  ON ROUTINEERROR DO
+    cnt + 1 =: cnt
+  ENDON
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  mayfail(1) =: g
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  mayfail(2) =: g
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  a + 1 =: b
+  0 =: c
+  0 =: d
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: cnt
+guard
+OUTPUT(1,'I6',cnt)
+ENDROUTINE
+ENDMODULE

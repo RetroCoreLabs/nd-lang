@@ -17,6 +17,8 @@
 #   SINTRAN_USER    user directory to work in         (default: GUEST)
 #   ORACLE_TIMEOUT  seconds per emulator run          (default: 300)
 #   ORACLE_INPUT    text fed to the program on stdin after it starts (default: none)
+#   ORACLE_LINK_WARNINGS  1: a compile with warnings and no error is linked and run too (a
+#                   probe that is kept for its listing, as be/SC03; default: 0)
 #
 # Output directory (default: ./oracle-out/<NAME>) receives:
 #   NAME.PLNC        the source as compiled (CR LF line ends, 7-bit)
@@ -115,7 +117,7 @@ cp -f "$USERDIR/$NAME.LIST" "$OUT/" 2>/dev/null || true
 cp -f "$USERDIR/$NAME.NRF"  "$OUT/" 2>/dev/null || true
 if [ -z "$DIAG" ]; then
     echo "compile: failed (no summary line from PLANC-500)" >> "$OUT/summary.txt"; status=1
-elif [ "$DIAG" != "0" ]; then
+elif [ "$DIAG" != "0" ] && ! { [ "${ORACLE_LINK_WARNINGS:-0}" = 1 ] && ! grep -q -F '*** ERROR' "$OUT/diagnostics.txt"; }; then
     echo "compile: $DIAG diagnostics" >> "$OUT/summary.txt"; status=1
 elif [ ! -s "$USERDIR/$NAME.NRF" ]; then
     echo "compile: failed (empty NRF)" >> "$OUT/summary.txt"; status=1

@@ -612,3 +612,88 @@ for the product.
 `OUTPUT(1,'A1',lineb(k:k))` (LA1, the chat client's `putNum`) hands the part over as the part of
 an array as an argument (`emit100_part.inc`): highest index into D, lowest into A, the word for
 index 0 into T, `STF ,B t ; LDF ,B t ; STF ,X 12`, then the call of 5UTBY.
+
+## 7. Round twelve: the edges of the rules of section 6 (`BUGS.md` D43)
+
+Every row is a probe of `tests/oracle100` made by `tools/oracle/probes100/genp13.py`, run on
+PLANC-100 F and compared with ours as a loaded image (`tools/oracle/nd100-diff/cmp.sh`). A
+family is one program with one number scanned, so the edge is seen as the place where the real
+object changes.
+
+### 7.1 A jump forward to a word written earlier: 127 words in the first count, and the jump still has a word (EA, EB)
+
+A CASE with group 0 (`0 =: b`), group 1 (T words of filler) and an ELSE group of 150 words:
+the end jump of group 0 has its word in the list in front of group 1's filler, the end jump of
+group 1 is the one that reaches back. EA00 to EA19 are T = 222 to 241.
+
+| probe, line | what it shows |
+|---|---|
+| EA08 1074 | `JMP I * - 176`: 126 words back from the written word: used |
+| EA09 1075 | `JMP I * - 177`: 127 back: used |
+| EA10 1076 | `JMP I * 175`: 128 back: a new word, in the next list |
+| EB06 1073, EB07 1074 | the same with two `IF c = 0 THEN 0 =: d ENDIF` (a comparison with 0 is two words in the first count and one in the written) in the filler: the edge moves from T = 232 to T = 223; `JMP I * - 177` at EB06, `JMP I * 175` (a new word) at EB07. Ours gives the real object at all 28 values (EB00 to EB27), with the reach counted as in 2.2 |
+| EA09 1271 | the last list stands 124 words behind the jump that used the older word (ours had it at 127): that jump still puts a word of its own on the list. The word is not written (the list has two words, `JMP * 3`), but it is the oldest thing on the list, as the word of a call that uses an older one (2.3) |
+
+Built: `emit100_regs.inc` P4b, the entry flag `ghost`. Not measured: a third jump to the same
+label whose older word is out of reach while the second one's word is still on the list (ours
+writes that word); the jumps are then 128 words apart on one list.
+
+### 7.2 `element OP value` with a call in the value, every operator (ED)
+
+`p(1) - (p(2) * q(3) + inc1(p(3))) + s` (ED1), `p(3) / inc1(p(1))` (ED2), `MOD` (ED3), `IF p(1) <
+inc1(p(3))` (ED4), `=` (ED5), a BYTES element on the left with `*` (ED6), `+` (ED7), `-` (ED8),
+`/` (ED9) and `<` (EDA): the value is worked out first, with the call, and waits in a word
+(`STA ,B t`); then `SAX k ; LDA ,X I p` (or `LDT base ; LBYT`) and `LDT ,B t` and the operator
+(ED2: `JPL ; JPL ; STA ,B - 166 ; SAX 3 ; LDA ,X I p ; LDT ,B - 166 ; RDIV ST`). It is the rule
+of 6.7 for + and *, now for all operators (`pair_wanted`).
+
+### 7.3 A relation with the right side in A and an element on the left (EF)
+
+`wnt(k) =: w ; IF x >< w` with the element x:
+
+| probe | left side | code behind `STA ,B w` |
+|---|---|---|
+| EF1 to EF3 | BYTES of the module, `bs(i)` with `><`, `<`, `=` | `COPY SA DT ; LDX ,B i ; LDT * ; LBYT ; LDT ,B w ; SKP DA UEQ ST` |
+| EF6 | BYTES parameter `s(i)` | the same with `LDT ,B base` |
+| EF4 | word array `p(i + 1)` | `LDX ,B i ; AAX 1 ; COPY SA DT ; LDA ,X I p ; SKP` |
+| EF7 | BYTES `bs(i + 1)` | `LDX ,B i ; AAX 1 ; COPY SA DT ; LDT * ; LBYT ; LDT ,B w ; SKP` |
+| EF5 | BYTES of the ROUTINE `lb(i)` | no `COPY SA DT`: `LDX ,B i ; LDT ,B base ; LBYT ; LDT ,B w` |
+
+The `COPY SA DT` is written even where the base of a BYTES element overwrites T at once. With an
+index "data-element plus or minus a constant" the index goes into X first, with a plain index
+the copy comes first (6.3). `rel_left_elem` in `emit100_data.inc`.
+
+### 7.4 The control variable of a FOR: what is not remembered (EC)
+
+The rule of 6.6 (`ctl_var`) holds only for `STA ,X I ,B`. Real objects, the same as ours:
+
+| probe | what it shows |
+|---|---|
+| EC1 | `add(i, i)` in the loop: `LDA ,B i ; LDX ,B -176 ; STA ,X 6 ; LDA ,B i ; STA ,X 7`: the control variable is loaded again behind `STA ,X 6`, as any variable |
+| EC2 | `i =: r ; 0 =: q(1) ; i + s`: `STZ ,X I ,B` forgets A: `LDA ,B i` again |
+| EC3, EC4 | the loop ends with `i =: g` (a data-element of the module) or `i =: s` (a local), a plain store that leaves A holding the variable: the object is the one ours writes (the step as ours writes it; the rows of EC1 `LDX ,B i ; COPY AD1 SX DA ; STA ,B i ; LDT ,B limit ; SKP DX EQL ST`) |
+| EC5 | `p(k) =: s ; FOR ... ENDFOR ; p(k)`: X is loaded again behind the loop (`LDX ,B k`) |
+| EC6 | an IMPORTed data-element as the control variable: the same object as ours |
+
+### 7.5 OUTPUT of a part with two bounds, and of a part of a BYTES parameter (EE)
+
+`lineb(j:k)` (EE1), `lineb(2:5)` (EE2), `lineb(j:15)` (EE3), `lineb(3:k)` (EE4) and `s(a:b)`,
+`s(a:7)` of a BYTES parameter (EE5): the real objects are the ones ours writes with the rule of
+6.8 (highest index into D, lowest into A, base into T).
+
+### 7.6 The word of a call of a handler: 127 words back (EK, EO)
+
+A routine with `ON ROUTINEERROR` at its top, 135 words of filler, the call of `mayfail`, T words
+of filler and a second call (EK00 to EK100 are T = 60, 62 ... 260; EO1 to EO4 are 237, 239, 241,
+243). Behind each call stands the word that jumps to the handler (`JPL I *`).
+
+| probes | what the second call's word is |
+|---|---|
+| EK00 to EK27 (T up to 114) | a word in the NEXT list, behind it (positive displacement), the same word as the first call's |
+| EK28 to EK90 (T = 116 to 240) | the word written in the first list, BEHIND the call: `JPL I * - 7` (EK28) to `JPL I * - 177` (EK90, 127 words back); both words of the call and its error exit |
+| EO2 (T = 239) | `JPL I * - 176` |
+| EO3 (T = 241), EK91 (T = 242) to EK100 | 128 back and further: a new word in a list ahead |
+
+So the reach is 127 words, like every word of a list (2.2), and one word serves all the calls
+that reach it (6.2). Ours was the real object at all 105 values; the counts of words taken away
+between the two ends were not varied here.

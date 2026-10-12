@@ -227,20 +227,25 @@ static int pair_wanted(const emitter *em, pair_op op, const ir_expr *a, const ir
         return 0;
     if (rec_is_operand(em, a) || rec_is_operand(em, b))
         return 0;
-    /* RULE: a call inside the RIGHT operand goes by the rule only for "element + value" and
-     * "element * value": the value is worked out first, with the call, and the element is the
-     * operand of ADD / MPY at the end (step 3 of the head comment).
+    /* RULE: a call inside the RIGHT operand goes by the rule for "element OP value" with a
+     * word element on the left, OP any of + * - / MOD and the relations: the value is worked
+     * out first, with the call, and the element is loaded last (step 3 of the head comment).
+     * ROUND TWELVE (D43 item 5; probes ED1 to ED5): "p(1) - (...call...)", "p(3) / inc1(..)",
+     * "p(3) MOD inc1(..)", "IF p(1) < inc1(..)" and "IF p(1) = inc1(..)" are the same
+     * pattern as + and *: the call's value into a word (STA ,B t), SAX k ; LDA ,X I p, then
+     * LDT ,B t and the operation (ED2: ... STA ,B -166 ; SAX 3 ; LDA ,X I p ; LDT ,B -166 ;
+     * RDIV ST).
      * WHY: "p(1) + (p(2) * q(3) + inc1(p(3))) + s" is ... LDA ,X I p ; STA ,B w ; ... LBYT ;
      * MPY ,B w ; STA ,B w ; ... JPL I (inc1 ; JPL I (5ERET ; ADD ,B w ; SAX 1 ; ADD I ,X p ;
      * ADD ,B s: p(1) is NOT worked out first and kept waiting (tests/oracle100 LVU, real
      * object and program file; BUGS.md nd100 D39) - ours kept it in a word of its own, one
      * word more in the frame, and took the next word for the product.
-     * LIMIT: + and * with an element of a word array on the left, a value with the call
-     * inside on the right; every other operator and every call in the left operand, or in
-     * an element's index, goes the way it went before. Measured by the one expression. */
+     * LIMIT: an element on the left (word arrays measured: LVU, ED1 to ED5; a BYTES element
+     * with * and + : ED6, ED7), a value with the call inside on the right; a plain left
+     * operand with a call on the right, every call in the left operand and every call in
+     * an element's index go the way they went before. */
     if (pair_has_call(b) &&
-        !((op == PO_ADD || op == PO_MUL) && pair_kind_of(em, a) == PK_ELEM &&
-          pair_kind_of(em, b) == PK_VALUE))
+        !(pair_kind_of(em, a) == PK_ELEM && pair_kind_of(em, b) == PK_VALUE))
         return 0;
     /* RULE: a CALL as the whole left operand goes by the rule too: its value waits in A
      * while the right operand is described, and is saved in a word only in front of the

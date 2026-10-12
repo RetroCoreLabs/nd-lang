@@ -2102,3 +2102,66 @@ Not started or not closed, each stays in `PLAN.md` phase 2 and `BUGS.md`: sets (
 `:=:` on a component of some bits, OUTPUT of frame BYTES (TX01 was already the real object), the STANDARD /
 MONITOR_CALL parameters that `std_arg_plain` does not take, NEW with a call in its size, calls through a pointer
 that need code, and the removal of the old-code fence (it still writes those).
+
+## 19. Round thirteen: sets, `++` on a component of a RECORD PACKED, exact places, and what the old code still writes
+
+2026-10-12. Became the real object: `be/BE21`, `be/BE11`, `be/SC03` and the new probe `be/PKI01` (all with their
+packed real domain in `tests/ndlink/order`); `be/BE22` is the real object but for ONE place that `nd500-as` cannot
+write (`BUGS.md` C16); `be/GEN22` and `be/PL01` are written differences held to exact places. After the round: 219 of
+245 probes match, 26 are open (20 written differences held to places, 6 not: `PKR06`, `PKU07`, `OC01` to `OC04`).
+
+What was built, and where the real listing says so:
+
+1. **Every set relation is a loop over the bytes**, also for a set of one word (`IRX_SETREL`, `setrel_code` in
+   `regs.inc`). The registers are fixed, not the register memory's: `W STZ flag; [CLRK;] W STZ count; back: W2 :=
+   count; BY1 := a(W2); BY3 := b(W2); [BY3 AND BY1 | BY1 AND BY3;] BY1 COMP BY3; IF >< GO end; W LOOPI count,n-1B,
+   back; W SET1 flag`. `><`, `<` and `>` use the K flag (`CLRK`, `IF = GO over; SETK`, `IF -K GO end`); `<=` and `<`
+   AND the right set into the left one (`BY3 AND BY1`), `>=` and `>` the other way (`BY1 AND BY3`), the sets stay in
+   the order the source wrote them. As the condition of an IF there is no flag: the `IF >< GO` and the `IF -K GO` jump
+   to the false label. The loop starts at the load of the count (`W2 := count`), so the distance back is 18. Behind
+   the code W1 to W3 hold nothing and are stamped in the order W2, W1, W3, so the flag goes to W4 next (BE21 lines 49 to 67
+   and 74, BE22 lines 47 to 57).
+2. **AND, OR, XOR, NOT on a set of more than one word** is one statement, `IRX_SETOP` (`val_setop`): `W STZ count; back:
+   W2 := count; BY1 := a(W2); BY1 OR b(W2); BY1 =: temp(W2); W LOOPI count,n-1B,back`; NOT is `BY1 INV`. The count
+   and the bytes of the result are words of the POOL of temporaries (`IRH_SET_TEMP`, `ir.h`): taken at the statement,
+   the count first, given back at the start of the next statement that does not keep the pool (`keep_temps` on the
+   statement that uses the result). Before, every operator had words of its own for good: the stack demand of BE22 was
+   314B and is 50B now, as in the real object. A value worked out once for `x IN (a, b)` is such a word too (BE22 line 76).
+3. **`ABS set`** is a number in a register, not a constant in the instruction: `BY2 := 7B; W2 =: i` (`IRX_CONST` shape 1).
+   For 128 the real compiler writes a literal of two bytes (`CE 00 80`); `nd500-as` writes `CD 80` (`BUGS.md` C16, one
+   place held in `tests/bytes/OPEN`).
+4. **The word of a relation as a value is not given back inside its statement** (`i IN (1, 5, 9)` takes three
+   different words, B.24B, B.40B, B.44B; BE22 line 69): `res->temp = -1` in `eval`, `IRX_REL`.
+5. **A set has at most 256 members and takes 32 bytes** (RM 5551): `INTEGER RANGE (0:300) SET` gets the warning twice and
+   the real compiler gives it 32 bytes (`SC03`; `set_shape` in `lower.c`, `layout.inc`). `SC03` has warnings, so the
+   harness does not link it unless `ORACLE_LINK_WARNINGS=1` (new, `tools/oracle/planc500-oracle.sh`).
+6. **`++` and `--` on a signed INTEGER1 or INTEGER2 component of a RECORD PACKED** (`val_packed_incr`, probe `PKI01`):
+   `R := record; Wn GETBF R.K,off,width; Wn + 1B; Wn PUTBF R.K,off,width; W SHA Wn,32-width; W SHA Wn,-(32-width)`, also
+   when the value is not used. `K` is the first byte of the four-byte window - the component's offset, or the last four
+   bytes of the record when the component lies nearer than four bytes to its end; `off` counts from the LOW end of the
+   window: `(K + 4 - end of the component) * 8`. Measured in a record of nine bytes (q1 `R.0B,30B,10B`, q3 `R.5B,30B,10B`,
+   q4 INTEGER2 `R.5B,10B,20B`, q5 `R.5B,0B,10B`; an INTEGER component is `W INCR R.1B`). Not built, stops the compile by name:
+   a component that is never negative, a local record, a record behind a pointer, a record under four bytes.
+7. **`GEN22` and `PL01`** are held to exact places (4 and 9): the stale register of a store through a pointer is the
+   same fault of the real compiler as `PT01` (`BUGS.md` C8).
+8. **The ND-100 worker took the unwritten jump out of the front end** (`BUGS.md` nd100 D7; the end of the last group of an
+   IF without ELSE and of a FOR without EXITWHILE). The ND-500 back end had used that jump to tell the label behind it what
+   the registers hold (PLANC-500 G calls its jump routine there and writes no instruction): without it 26 probes that
+   matched lost their bytes. The label in front of the pair now carries `slot = 1` (`IRS_LABEL`, `ir.h`; set in `lower.c`
+   for the IF and the FOR) and the back end notes the state to the label behind it (`regs.inc`, `IRS_LABEL`).
+
+### 19.6 What was asked and not done in round thirteen
+
+- `PKR06`: the register of a component of some bits of an element of an array of records. An attempt to load the base
+  before the register of the read (`load_value`) changed nothing for this statement (the read goes through another path)
+  and was taken out again.
+- `PKU07`: the compare after a store into an enumeration component needs the identity of the enumeration literal in the
+  intermediate form; not started.
+- `:=:` on a component of some bits, `--` / `++` on a component of some BITS (PKU01 form), a component as WRITE parameter
+  and as FOR variable: not built.
+- The four pieces the old code still writes were measured with probes (`be/OC01` to `OC04`, all four give the right
+  output on the real machine and ours; none has the real bytes): a STANDARD call with a component through a pointer
+  (`OC01`: one register, W2 against ours W1: the fence forgets the stamps), NEW whose size has a call (`OC02`), a call
+  through a pointer that needs code (`OC03`) and a part of an array with a call in a bound (`OC04`). Each is a line of
+  `tests/bytes/OPEN` with its cause. The fence is not removed: these four statements need it.
+- `ndlink` fed the REAL object of `OC02` does not give the real domain (1113 bytes differ): `BUGS.md` N20.

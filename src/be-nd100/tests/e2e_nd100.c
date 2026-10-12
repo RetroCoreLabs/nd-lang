@@ -328,7 +328,28 @@ static const char *const must_object[] = {
      * The highest index of an array argument has one word of a list per array (PW1), also
      * behind a list (PW2): bound_word in emit100.c, BUGS.md nd100 D24 */
     "KG1", "KG2", "KG3", "KG4", "KG5", "KG6", "KG7", "KG8", "KG9", "KGA", "KGB", "KGC",
-    "KGD", "KGE", "KGH", "KGI", "PW1", "PW2"
+    "KGD", "KGE", "KGH", "KGI", "PW1", "PW2",
+    /* round twelve, the edges of the rules of round eleven (BUGS.md nd100 D43;
+     * docs/be-nd100/byte-rules.md section 7; tools/oracle/probes100/genp13.py makes every
+     * probe, and each family there is a scan of one number, of which the edge and one value
+     * either side stand here; all the others of the scan matched too, see the document).
+     * EA, EB: a jump forward to a word written in an earlier list, 127 and 128 words (EB:
+     * with comparisons with 0 between) and the word that jump still puts on the list;
+     * EK, EO: the word of a call of a handler more than 128 words back, 127 and 128;
+     * EC: the control variable of a FOR (STA ,X 6, STZ through X, the step, X behind the
+     * loop, an IMPORTed one: EC6 with its second module EC7); ED: "element OP call" with
+     * every operator; EE: OUTPUT of a part with two bounds; EF: a relation with the right
+     * side in A and an element on the left (rel_left_elem); EN: D2, a routine behind the
+     * main program, data-elements declared behind it, values of two words */
+    "EA08", "EA09", "EA10", "EB06", "EB07", "EK27", "EK28", "EK90", "EK91",
+    "EO1", "EO2", "EO3", "EO4",
+    "EC1", "EC2", "EC3", "EC4", "EC5", "EC6+EC7",
+    "ED1", "ED2", "ED3", "ED4", "ED5", "ED6", "ED7", "ED8", "ED9", "EDA",
+    "EE1", "EE2", "EE3", "EE4", "EE5",
+    "EF1", "EF2", "EF3", "EF4", "EF5", "EF6", "EF7",
+    "EN1", "EN4", "EN5", "EN6", "EN7",
+    /* D30: the constant 0 beside a value of two bytes (INTEGER2): words on the ND-100 */
+    "NW30"
 };
 /* A WRITTEN DIFFERENCE, BUGS.md nd100 D12: the real compiler's register memory gives a
  * wrong result here, so ours follows the manual and the object differs for good. "b =: c

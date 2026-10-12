@@ -3937,7 +3937,12 @@ static void lower_for(lowerer *lw, const fe_node *n)
         ir_stmt *j = emit(lw, IRS_JUMP, n);
         j->label = end;
     }
-    emit_label(lw, out, n);
+    {
+        ir_stmt *l = emit(lw, IRS_LABEL, n);
+        l->label = out;
+        if (!exitwhile)
+            l->slot = 1;    /* the code in front also reaches the label that follows (ir.h) */
+    }
     if (exitwhile)
         lower_block(lw, exitwhile);
     emit_label(lw, end, n);
@@ -4760,7 +4765,14 @@ static void lower_statement(lowerer *lw, const fe_node *n)
                 ir_stmt *j = emit(lw, IRS_JUMP, n);
                 j->label = end;
             }
-            emit_label(lw, next, n);
+            {
+                ir_stmt *l = emit(lw, IRS_LABEL, n);
+                l->label = next;
+                /* the last group of an IF without ELSE: the code in front of this label
+                 * also reaches the label that follows (ir.h, IRS_LABEL slot 1) */
+                if (i + 2 >= n->nkids)
+                    l->slot = 1;
+            }
             i += 2;
         }
         if (i < n->nkids)

@@ -1,0 +1,25 @@
+MODULE eda
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+INTEGER ARRAY : p(0:3)
+BYTES : q(0:4)
+ROUTINE VOID,INTEGER (INTEGER) : inc1(v)
+  v + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : acc(n)
+  INTEGER : i
+  INTEGER : s
+  0 =: s
+  FOR i IN 0:n DO
+    i * 2 =: p(i)
+    #a + i =: q(i)
+  ENDFOR
+  IF q(1) < inc1(p(3)) THEN 1 =: s ENDIF
+  s RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+acc(3) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

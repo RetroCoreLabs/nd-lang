@@ -657,6 +657,49 @@ static void elem_load(emitter *em, const ir_expr *e)
 }
 
 /*
+ * The left side of a relation, an element, when the right side is known to be in A (cond_jump
+ * in emit100.c, the branch "the right side of a relation that is known to be in A"): the right
+ * side goes from A to T and the element is loaded. Returns 0 (nothing written) for a left side
+ * that is not a word element or a BYTES element of the module or of a parameter whose index
+ * does not need A.
+ * RULE: the order is "index into X, COPY SA DT, the element" when the index is "data-element
+ * +/- a constant" (index_form 1), and "COPY SA DT, index into X, the element" for any other.
+ * With a BYTES element the base goes into T (LDT) and overwrites the right side, which is
+ * loaded again behind the LBYT; the COPY SA DT is written all the same.
+ * WHY (ROUND TWELVE, D43 item 7; real objects of tests/oracle100 EF1 to EF7):
+ *   IF bs(i) >< w   (module BYTES)   STA ,B w ; COPY SA DT ; LDX ,B i ; LDT * ; LBYT ; LDT ,B w ; SKP DA UEQ ST
+ *   IF p(i + 1) >< w (word array)    STA ,B w ; LDX ,B i ; AAX 1 ; COPY SA DT ; LDA ,X I p ; SKP DA UEQ ST
+ * and a BYTES element of the ROUTINE has no COPY SA DT: its base is in a word of the frame
+ * (EF5), it goes the old way.
+ * LIMIT: as measured by those probes; the right side is a one-word place (the caller checks).
+ */
+static int rel_left_elem(emitter *em, const ir_expr *a, const ir_expr *b)
+{
+    elem el;
+    int  byt = bytes_operand(em, a);
+    if (em->why)
+        return 0;
+    if (!byt && !(a->kind == IRX_ELEM && !rec_is_operand(em, a) && is_elem_operand(em, a)))
+        return 0;
+    if (!elem_of(em, byt ? byte_elem(a) : a, &el))
+        return 1;
+    if (index_form(em, el.idx) == 1) {
+        index_to_x(em, el.idx);
+        insn(em, "copy sa dt");
+    } else {
+        insn(em, "copy sa dt");
+        index_to_x(em, el.idx);
+    }
+    if (byt) {
+        bytes_base(em, &el);
+        insn(em, "lbyt");
+        op_simple(em, "ldt", b);            /* the base has overwritten T: the right side again */
+    } else
+        elem_op(em, "lda", &el);
+    return 1;
+}
+
+/*
  * 1 if e is a WORD element whose index does not need A: such an element can be the right
  * side of an operator while A holds the left side (DP 2.8).
  *     ia(i) + iz(4)        LDX I i ; LDA ,X I ia ; SAX 4 ; ADD ,X I iz      (DA1 603-606)

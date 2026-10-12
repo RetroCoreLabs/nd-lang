@@ -618,7 +618,12 @@ typedef enum {
     IRS_OUTPUT_BOOL, /* e = the device, format, e2 = the BOOLEAN (CP 8: #UTBO)          */
     IRS_OUTPUT_TEXT, /* e = the device, format, e2 = IRX_ADDR_STR, IRX_ADDR_ARR or
                         IRX_DESC: the text                                             */
-    IRS_LABEL,       /* label                                                          */
+    IRS_LABEL,       /* label. slot = 1: the code in front of this label ALSO reaches the
+                        label that follows it directly - the end of the last group of an
+                        IF without ELSE, and the end of a FOR without EXITWHILE. PLANC-500
+                        G tells that label what its registers hold there (its jump routine
+                        is called) and writes no jump; the ND-500 back end does the same.
+                        Other readers ignore it (ND-500 round thirteen).               */
     IRS_JUMP,        /* label. The front end makes no jump to the label that follows it
                         directly: not at the end of the LAST group of an IF that has no
                         ELSE (neither real compiler writes it: PLANC-500 G CP 6.1, probe
