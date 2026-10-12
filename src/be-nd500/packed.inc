@@ -180,23 +180,27 @@ static void packed_field_read(emitter *em, const ir_expr *p, value *inner, int r
 }
 
 /*
- * A COMPONENT OF AN ELEMENT OF AN ARRAY OF RECORDS: THE INDEX COMES BEFORE THE REGISTER
+ * A SIGNED COMPONENT OF AN ELEMENT OF AN ARRAY OF RECORDS: THE INDEX COMES FIRST
  *
- * Rule: for the read of a component of some bits of an element of an array of records
- *   ("p(arr(3).ps)") the index of the element is loaded for BY RLADDR first, and the
- *   register of the read is given out behind it:
- *       W3 := 11B; BY RLADDR arr(W3); W4 GETBF R.0B,30B,4B
- *   (every other read gives the register first and so puts the index in the next one).
- * Why / evidence: PLANC-500 G, probe tests/oracle/be PKR06 line 101 (listing 2454B).
- * Limit: measured for a constant index of an element of a record of the module; an index
- *   that is an operation is worked out earlier (place_inner) and does not come here
- *   differently.
+ * Rule: for the read of a SIGNED component of some bits (the one with the two SHA behind
+ *   it) of an element of an array of records ("p(arr(3).ps)") the index of the element is
+ *   loaded for BY RLADDR first, and the register of the read is given out behind it:
+ *       W3 := 11B; BY RLADDR arr(W3); W4 GETBF R.0B,30B,4B; W SHA ..; W SHA ..
+ *   An UNSIGNED component of such an element has the register first and the index in the
+ *   next one: "p(arr(1).py)" is W2 GETBF behind W3 := 3B (the same listing, line 102).
+ * Why / evidence: PLANC-500 G, probe tests/oracle/be PKR06 line 101 (listing 2454B) and
+ *   102. Why the two differ was not read in the real compiler (PACKS, 0801B52C); the
+ *   rule is what the two lines show - the conversion behind the signed read picks its
+ *   own register in between.
+ * Limit: measured for a constant index of an element of a record of the module, one
+ *   signed and one unsigned component; an index that is an operation is worked out
+ *   earlier (place_inner) and not measured here.
  */
 static int packed_place_base_first(const ir_expr *p)
 {
     const ir_expr *at;
 
-    if (!p || p->kind != IRX_BITFIELD)
+    if (!p || p->kind != IRX_BITFIELD || !p->hi)
         return 0;
     at = p->a;
     return at && at->kind == IRX_AT && is_rladdr(at->a) && at->a->a->kind == IRX_ELEM;
