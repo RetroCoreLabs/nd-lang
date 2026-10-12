@@ -2523,3 +2523,21 @@ Not done in T2 (becomes a new card): a probe that CALLS the inner routine with a
 register and stack state around `JUMPG`); the meaning of record 0x28 and of 0xFA; the routines 0801AF75 (the handler's
 store through ASSM, `ents #120`, not read past its first 20 lines), 0801D0C1 and 0801D290 behind the end; the return
 of a handler and of a FOR body (which routine writes their `JUMPG`).
+
+### 22.6 Card T3: a routine declared inside a routine, in its positions (done; depth 2 is open)
+
+Seven probes were compiled with the real PLANC-500 G and with ours (`tests/oracle/be/LR01` to `LR07`):
+
+| Probe | Case | Real compiler | Ours |
+|-------|------|---------------|------|
+| LR01 | first of the declarations, with a value, no parameter | object | same bytes |
+| LR02 | last of the declarations, uses a local of the outer routine | object | same bytes |
+| LR03 | declared behind a statement | `ILLEGAL SYNTAX "ROUTINE"` and 8 more messages | other first message (BUGS.md B2, `tests/oracle/TEXT-OPEN`); the line of the first error is the same |
+| LR04 | depth 2, with parameters and values | object | REFUSED (BUGS.md C17) |
+| LR05 | two routines, with and without parameters, without a value, called in turn | object | same bytes |
+| LR06 | without a value, a RETURN in the middle (bit 0x40 of 22.5) and ENDROUTINE | object | same bytes |
+| LR07 | with a parameter and a value, two RETURNs | object | same bytes |
+
+LR01, LR02, LR05, LR06 and LR07 are in `tests/bytes/MATCH`, have a packed real domain and a line in `tests/ndlink/order/LIST`, and
+are in the list of `e2e_nd500`. `val_sub` was NOT changed: no case but depth 2 differed. The rule of 22.5 holds for all of them.
+"Between statements" is the same case as LR03: a routine cannot stand behind a statement.

@@ -1,0 +1,18 @@
+MODULE lr03
+INTEGER ARRAY : stack(0:300)
+INTEGER : g
+ROUTINE VOID,INTEGER (INTEGER) : outer(p)
+  INTEGER : x
+  p + 1 =: x
+  ROUTINE VOID,VOID : bump
+    x + 1 =: x
+  ENDROUTINE
+  bump
+  x RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(2) =: g
+OUTPUT(1,'I8',g)
+ENDROUTINE
+ENDMODULE

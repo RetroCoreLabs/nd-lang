@@ -1219,6 +1219,20 @@ the text - no suffix reaches the encoder; writing the four bytes with `.byte` wo
 stays open here, with the fix named: in `max_size()` let a CONSTANT operand have the ceiling of its own data part (`O_WS`)
 when the text names it with a suffix, or always. Owner of that repository to decide.
 
+### C17 - A routine inside a routine inside a routine is refused (open, card T3)
+
+PLANC-500 G compiles it (probe `be/LR04`, 0 diagnostics, prints 9; real listing in `oracle-out/LR04/LR04.LIST` of a probe
+run, read 2026-10-13): the code of `deep` comes first (program 0B, `ENTD; L =: B.60B`), then `mid` (16B, `ENTD; L =: B.40B`),
+then `ENTS` of `outer` (51B). `mid` calls `deep` as a plain call (`W MOVE`, `CALL`, `0B`) and then `IF -K GO 4B; JUMPG B.40B:S`
+(the leave through the slot of `mid`, the call form `after_call` already writes at depth 1). `plancc` says "not compiled yet: a
+routine inside a routine inside a routine" (`lower_routine`, `src/fe/lower.c`, the test `lw->in_nested`) and, behind it, "a call
+of a routine with this kind of heading". It is NOT a difference in `val_sub`: all three cases of `val_sub` work per routine.
+What stops it is the emitter: `nest_from`/`nest_to`, `reg_real`/`reg_fe_base`/`reg_delta` and `shift_so_far` in
+`src/be-nd500/emit.c` (`nested_statement`, `emit_unit`) keep ONE list of pieces, each piece a routine of the first level;
+a routine inside a piece would need a piece inside a piece (the first try, only taking out the refusal in the lowering, made
+`emit_unit` call `memmove` with a negative size; reverted, nothing changed in `src`). Probe `be/LR04` is in
+`tests/oracle/MANIFEST` (the parser reads it) but NOT in `tests/bytes/MATCH`: it cannot match until this is built.
+
 ## ndlink - what the linker does not do
 
 `ndlink` (`src/ndlink/`) stops with a message that carries the number below whenever it meets

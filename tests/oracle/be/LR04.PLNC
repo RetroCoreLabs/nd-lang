@@ -1,0 +1,22 @@
+MODULE lr04
+INTEGER ARRAY : stack(0:300)
+INTEGER : g
+ROUTINE VOID,INTEGER (INTEGER) : outer(p)
+  INTEGER : x
+  ROUTINE VOID,INTEGER (INTEGER) : mid(a)
+    INTEGER : y
+    ROUTINE VOID,INTEGER (INTEGER) : deep(b)
+      b + x + y RETURN
+    ENDROUTINE
+    a =: y
+    deep(a + 1) RETURN
+  ENDROUTINE
+  p =: x
+  mid(3) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(2) =: g
+OUTPUT(1,'I8',g)
+ENDROUTINE
+ENDMODULE

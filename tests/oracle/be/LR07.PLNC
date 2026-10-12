@@ -1,0 +1,18 @@
+MODULE lr07
+INTEGER ARRAY : stack(0:300)
+INTEGER : g
+ROUTINE VOID,INTEGER (INTEGER) : outer(p)
+  INTEGER : x
+  ROUTINE VOID,INTEGER (INTEGER) : pick(a)
+    IF a > 3 THEN a RETURN ENDIF
+    a + x RETURN
+  ENDROUTINE
+  p =: x
+  pick(1) + pick(7) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(2) =: g
+OUTPUT(1,'I8',g)
+ENDROUTINE
+ENDMODULE

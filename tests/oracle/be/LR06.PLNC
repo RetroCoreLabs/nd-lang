@@ -1,0 +1,20 @@
+MODULE lr06
+INTEGER ARRAY : stack(0:300)
+INTEGER : g
+ROUTINE VOID,VOID (INTEGER) : outer(p)
+  INTEGER : x
+  ROUTINE VOID,VOID : a1
+    x + 1 =: x
+    IF x > 100 THEN RETURN ENDIF
+    x + 2 =: x
+  ENDROUTINE
+  p =: x
+  a1
+  x =: g
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(2)
+OUTPUT(1,'I8',g)
+ENDROUTINE
+ENDMODULE

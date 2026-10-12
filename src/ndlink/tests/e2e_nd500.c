@@ -249,6 +249,11 @@ static const program programs[] = {
      * array parameter and an error exit under a handler (NR02); emit.c, frame_plan and
      * nested_statement; regs.inc, val_call */
     P("be/NR01"), P("be/NR02"),
+    /* card T3 (round eighteen): a routine inside a routine in the positions of section 22.6:
+     * first and last of the declarations, without and with a value, with parameters, a
+     * RETURN in the middle of a void one (LR01 LR02 LR05 LR06 LR07). LR03 (behind a
+     * statement) is an error in the real compiler; LR04 (depth 2) is refused, BUGS.md C17 */
+    P("be/LR01"), P("be/LR02"), P("be/LR05"), P("be/LR06"), P("be/LR07"),
     /* round ten: FOR that ends with an add and a compare - a control variable that is
      * never negative, of an enumeration, a limit of another size (FR05; lower_for_range
      * in src/fe/lower.c). FR04 (an enumeration IN REVERSE) and FR06 (a loop that changes
