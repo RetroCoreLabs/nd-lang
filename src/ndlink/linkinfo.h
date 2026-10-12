@@ -68,6 +68,12 @@
 #define LIT_FLAG_UDEF 0x01u /* "Undefined reference"                                       */
 #define LIT_FLAG_DREF 0x02u /* "Data reference": the place that refers is in the data area */
 #define LIT_FLAG_DSYM 0x04u /* "Data symbol (versus program s.)"                           */
+#define LIT_FLAG_CLAB 0x08u /* a common block; ndlink makes none (BUGS.md N3)              */
+#define LIT_FLAG_DMPF 0x10u /* the mark of the routine that prints a list of entries: "this
+                               one is printed already" (B01 1ECD8; lit_list below)         */
+/* The five low bits of 07B are what the list routine compares with the kind of entry it
+ * was asked for (B01 1EBD7 "H2 := R.6, AND 1FH"; H at 06B is the bytes 06B and 07B). */
+#define LIT_FLAG_KIND 0x1Fu
 
 /* What B01 moves for every entry it writes: the head and a name of 256 bytes
  * (B01 08BAB "BY BMOVE IND(B.44),R2.0,274"). */
@@ -140,6 +146,18 @@ unsigned lit_remove(lit_table *t, const uint8_t *name, unsigned len, int data_sy
  */
 typedef void lit_gone(void *ctx, const uint8_t *name, unsigned len, int data_symbol);
 void lit_end_module(lit_table *t, lit_gone *gone, void *ctx);
+
+/*
+ * One pass of the routine that prints a list of entries (B01 1EB5F), for the entries
+ * whose byte 07B is `kind` (01H, 03H, 05H, 07H: the four sorts of undefined entry; 00H,
+ * 06H, 0EH: the defined ones). `each` is called for every such entry, in the order B01
+ * prints them: by name, or by value if `by_value` is set. The pass LEAVES A MARK in the
+ * table - the bit DMPF of every entry it printed, and no DMPF anywhere else - and the mark
+ * is written into the link information with the entry. `each` may be NULL.
+ */
+typedef void lit_listed(void *ctx, const uint8_t *name, unsigned len, unsigned kind,
+                        uint32_t value);
+void lit_list(lit_table *t, unsigned kind, int by_value, lit_listed *each, void *ctx);
 
 /* Is there an entry with this name and kind, defined (1), only referred to (2), or none
  * (0)? The search B01 makes (B01 1F018): the first entry of the chain that fits. */

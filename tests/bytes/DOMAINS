@@ -9,7 +9,24 @@
 #        with +, or none). The real domain is tests/ndlink/order/NAME.packed or
 #        tests/ndlink/chat/NAME.real-domain.
 #   open NAME BUGS.md Xn: why        the domain NAME is not the real file yet. The test
-#        fails when it has come to match, until the line is taken out.
+#        fails when it has come to match, until the line is taken out. The line may end
+#        with the exact places where the two SEGMENTS differ, as in tests/bytes/OPEN but
+#        with offsets of the real DOMAIN's program (P) or data (D) segment:
+#            [places: P2152B -/E5CE00FF C8; P2130B 99/9D C8]
+#        Then the whole file is held to them: these bytes, the addresses that follow
+#        from them (in the segments, the link information and the header), and nothing
+#        else (tests/bytes/domains_nd500.c, "the exact places of an open domain"). To
+#        write such a list: state the places and run the test - it names every other
+#        difference.
+#   refused NAME SOURCE BUGS.md Xn: why   plancc does not compile SOURCE yet.
+#   notours NAME why                 a real domain our chain does not make (an object
+#        written by hand; an object of the real compiler that is broken).
+#
+# A line that starts with # names nothing. The test also reads the folders of the real
+# domain files (tests/ndlink/whole, tests/ndlink/order, tests/ndlink/chat): every real
+# domain there must be a probe of MATCH, a probe of tests/bytes/OPEN, or named by a live
+# link, refused or notours line here - else the test fails for it by name. So a line
+# cannot be commented out to take a domain out of the test.
 #
 link LK01 planc ndlink/order/LK01
 link LKA planc ndlink/order/LK02 ndlink/order/LK03
@@ -19,6 +36,7 @@ link LKD planc ndlink/order/LK05 ndlink/order/LK04
 link LK02 planc ndlink/order/LK02
 link LK03 none ndlink/order/LK03
 link LK05 none ndlink/order/LK05
+link T1404 planc tutorial/ch14/T1404
 link CHATSV xmp+mon+planc corpus/ndinsight/CHATSV corpus/ndinsight/CHATLIB
 link CHAT xmp+screen+vtm+mon+planc corpus/ndinsight/CHAT corpus/ndinsight/CHATARR corpus/ndinsight/CHATLIB
 #
@@ -27,7 +45,15 @@ link CHAT xmp+screen+vtm+mon+planc corpus/ndinsight/CHAT corpus/ndinsight/CHATAR
 # tools/oracle/pack-domain.py into tests/ndlink/order/NAME.packed and add a line to
 # tests/ndlink/order/LIST. Without it this test fails for that probe by name.
 #
-open CHAT BUGS.md C8: the object of CHAT differs from the real one in six instructions of four bytes that are written differences and in nothing else (tests/bytes/OPEN states the places; disassembled and read in rounds seven and eight of the ND-500 back end), so every address behind the first of them differs in the domain
-open CHATARR BUGS.md N18: the object is the real one (tests/bytes/MATCH); the domain - a module without a main program, closed by the real linker with 304 undefined names - differs in the header (bytes E2H, 292H, 2AEH: sizes) and behind it. Found in round eight of the ND-500 back end, not looked into: for the linker
-open CHATCTST BUGS.md N18: the object is the real one (tests/bytes/MATCH); the domain is closed with undefined names and differs in one bit of three entries of the link information (20231CH, 202333H, 20234AH: 07 for 17). Found in round eight of the ND-500 back end, not looked into: for the linker
-open CHATVT BUGS.md N18: the object is the real one (tests/bytes/MATCH); the domain is closed with undefined names and differs in one bit of three entries of the link information (202217H, 20222FH, 202247H: 07 for 17). Found in round eight of the ND-500 back end, not looked into: for the linker
+open CHAT BUGS.md C8: the object of CHAT differs from the real one in six instructions of four bytes that are written differences and in nothing else (tests/bytes/OPEN states the places; disassembled and read in rounds seven and eight of the ND-500 back end), so every program address behind the first of them differs in the domain. The places here are those of tests/bytes/OPEN in the coordinates of the domain: CHAT is the first object loaded, at 4B of the program segment, so each offset is 4 higher. The linker adds nothing: header, link information and both segments are held to these places [places: P2130B 99/9D C8; P2151B 35/39 C8; P2152B -/E5CE00FF C8; P2777B 27/2B C8; P3000B -/E5CE00FF C8; P4744B -/E4CE00FF C8; P5020B C0/BC C8; P6221B -/E4CE00FF C8; P37044B 44/48 C8; P37127B 11/15 C8; P37143B -/E4CE00FF C8; P37146B E2/DE C8; P37460B 3C/40 C8; P37501B 11/15 C8; P37515B -/E4CE00FF C8; P37520B E2/DE C8]
+#
+# plancc does not compile the source yet, so our chain makes no domain (the test tries
+# it, and the line fails when plancc compiles the source):
+refused PKA01 oracle/be/PKA01 BUGS.md A2: a row of bits declared "= other" has no bounds in the lowering ("an array whose bounds are not known here"); the real domain is tests/ndlink/whole/PKA01.packed and ndlink_oracle holds it for the real object
+#
+# Real domains our chain does not make. ndlink_oracle links their objects
+# (tests/ndlink/order/NAME.NRF) and compares the whole file:
+notours U1 the object was written by hand, group by group: one REF with an empty name (docs/ndlink/measurements.md section 13); there is no PLANC source
+notours U2 the object was written by hand: REF with an empty name and REF XX; there is no PLANC source
+notours U3 the object was written by hand: two modules, REF with an empty name, REF XX, REF YY; there is no PLANC source
+notours T1311 the object PLANC-500 G made of tests/tutorial/ch13/T1311 is broken: it has a DRF group with an EMPTY name, so the real link ends with one undefined entry (docs/tutorial/new-findings.md); our compiler's object of that source has no such reference and links complete

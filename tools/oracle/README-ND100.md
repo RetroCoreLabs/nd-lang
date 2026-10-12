@@ -96,6 +96,13 @@ All measured 2026-10-12; `docs/be-nd100/oracle-findings.md` has the evidence.
   in one boot the linker said `ATTEMPT TO CREATE TOO MANY FILES` and then `Brl message: No
   program-file specified` for every later one. The script gives its user all 16 object
   blocks (`ndtool --giveobjblocks`, 4096 files).
+- **At most 256 files can be put on the pack copy for one boot.** The 257th file `ndtool`
+  puts for the oracle's user is not found by SINTRAN: the linker says `NO SUCH FILE
+  NAME` to its `LOAD` (measured 2026-10-13 with 428 objects in one boot: the first 256
+  loaded, none behind them). The script refuses more than 256 by name; the gate
+  `e2e_nd100` runs a long list in several boots. Why SINTRAN does not see them was not
+  looked into (the user has all 16 object blocks; the files SINTRAN makes itself behind
+  the 256th are fine).
 - **The boot is not over when the console goes quiet.** The pack's start-up job is silent for
   seconds and then prints more. A log in during the gap loses the next command. The script
   waits for the start-up job's last line (`ND100_BOOT_MARK`).

@@ -23,6 +23,7 @@ add_executable(ndlink_unit_tests
   tests/test_aout.c
   tests/test_dom.c
   tests/test_linkinfo.c
+  tests/test_lists.c
   tests/test_oracle.c
 )
 target_link_libraries(ndlink_unit_tests PRIVATE ndlinklib)

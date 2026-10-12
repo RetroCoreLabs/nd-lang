@@ -479,7 +479,48 @@ struct ir_expr {
                                         pointer of a USING: it goes through a register
                                         (probe USE06 line 13); the same for the store of
                                         a CASE selector that was worked out into its word
-                                        of the frame (probe CS01 line 71) */
+                                        of the frame (probe CS01 line 71)
+                                   IRX_LOCAL as the array of IRX_ELEM (ND-500 layout):
+                                     1  the array is a component of a record that is a
+                                        local: its address is taken into a word of the
+                                        frame first, as for a record of the module
+                                        (probe BE35 line 31: W2 LADDR B.24B; W2 =: B.204B;
+                                        W1 =: IND(B.204B)(W3)).
+                                   IRX_AT (ND-500 layout):
+                                     3  an element of an array that is a component of a
+                                        record reached through an address (a record
+                                        pointer, a record parameter, an element of an
+                                        array of records, a record inside a record).
+                                        `a` is the address of the element worked out by
+                                        arithmetic, as for every IRX_AT, and `c` SAYS
+                                        THE SAME STORAGE A SECOND WAY: an IRX_ELEM whose
+                                        array (its a) is an IRX_AT with shape 1 - the
+                                        place the array would have for index 0, as a
+                                        component of that record - and whose b is the
+                                        index, not scaled. A reader takes `a` or `c`,
+                                        never both. PLANC-500 G takes the address of
+                                        the array into a word of the frame and indexes
+                                        through it (probe BE35 line 22: R := B.24B;
+                                        W2 LADDR R.0B; W2 =: B.34B; W1 =: IND(B.34B)(W3));
+                                        the index of `c` is the very expression that is
+                                        scaled inside `a`. */
+    uint8_t      rec_addr;      /* The 4-byte value is THE ADDRESS OF A RECORD that the
+                                   source named as a record - a record as a parameter, an
+                                   in-value or an out-value, "ADDR record", and the record
+                                   a component is taken from when that record is itself a
+                                   component of a record. Set for the ND-500 layout; only
+                                   the ND-500 back end reads it (src/be-nd500/regs.inc,
+                                   "the address of a record").
+                                   IRX_ADDR: the place is a whole record: PLANC-500 G
+                                     takes the address with a BYTE instruction (BY2 LADDR
+                                     B.30B, BY RLADDR R.10B - probes tests/oracle/be RC01,
+                                     RC02).
+                                   IRX_VAR, IRX_LOCAL: the data-element is a pointer or
+                                     the word of a record parameter, and the record it
+                                     points at is what the source named ("sum(IND(rp))",
+                                     a record parameter passed on): the value is brought
+                                     into a register and never moved (RC02 lines 47 and
+                                     53: W2 := B.24B; R := B.10B; W2 =: R.24B). */
     int32_t      value;
     int32_t      lo, hi;        /* IRX_ADDR_ARR: the bounds of the first dimension */
     ir_var      *var;

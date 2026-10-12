@@ -1609,6 +1609,9 @@ typedef struct {
     ir_var  *var;
     ir_expr *addr;
     uint32_t off;
+    int      comp;      /* ND-500 layout only: the record is a COMPONENT of another record
+                           ("outer . inner") - `off` then ends with its offset inside
+                           that record. See record_through. */
 } recloc;
 
 static int is_ind_call(const fe_node *n)
@@ -1616,6 +1619,8 @@ static int is_ind_call(const fe_node *n)
     return n && n->kind == N_CALL && n->sym && n->sym->std &&
            strcmp(n->sym->key, "IND") == 0 && n->nkids == 1;
 }
+
+static void record_through(lowerer *lw, recloc *loc);
 
 /* Finds the record that `n` names. Beside the data-elements of record_base these are
  * records reached through an address:
@@ -1640,7 +1645,9 @@ static int record_where(lowerer *lw, const fe_node *n, recloc *loc)
     }
     if (n->type->kind != TY_RECORD)
         return 0;
-    if (record_base(lw, n, &loc->var, &loc->off))
+    /* (a record inside a record, ND-500 layout: one level at a time, case N_FIELD below) */
+    if (!(n->kind == N_FIELD && lw->res->opt.data_layout != 100) &&
+        record_base(lw, n, &loc->var, &loc->off))
         return 1;
     loc->var = NULL;
     loc->off = 0;
@@ -1662,6 +1669,11 @@ static int record_where(lowerer *lw, const fe_node *n, recloc *loc)
         if (!n->sym || !n->sym->placed || n->sym->count != 1 || !n->nkids ||
             !record_where(lw, n->kids[0], loc))
             return 0;
+        if (lw->res->opt.data_layout != 100) {
+            if (loc->comp)
+                record_through(lw, loc);    /* a record inside a record inside a record */
+            loc->comp = 1;
+        }
         loc->off += n->sym->offset;
         return 1;
     case N_CALL:
@@ -1699,7 +1711,15 @@ static int record_where(lowerer *lw, const fe_node *n, recloc *loc)
         index = fit(lw, lower_expr(lw, n->kids[1]), 4);
         if (!index)
             return 0;
-        index = binary(lw, n, IRX_MUL, index, new_const(lw, (int32_t)rs));
+        /* A constant index is multiplied when the program is compiled, like every
+         * arithmetic between constants in PLANC-500 G (fold_constants): "ra(2).c" with a
+         * record of 32 bytes is W3 := 100B; BY RLADDR ra(W3) (probe tests/oracle/gen
+         * GEN22 line 32; tests/oracle/be RC01 line 23). Not for the ND-100 layout: not
+         * measured on PLANC-100 F. */
+        if (index->kind == IRX_CONST && lw->res->opt.data_layout != 100)
+            index = new_const(lw, (int32_t)((uint32_t)index->value * rs));
+        else
+            index = binary(lw, n, IRX_MUL, index, new_const(lw, (int32_t)rs));
         if (f)
             base = new_local(lw, f->offset, 1);
         else {
@@ -1756,10 +1776,13 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
         return NULL;
     /* where the array would start if its lowest index were 0 (CP 1.5, 7.1) */
     at = (int32_t)(loc.off + fld->offset) - fld->bound_lo[0] * (int32_t)s.size;
+    if (loc.comp && lw->res->opt.data_layout != 100)
+        record_through(lw, &loc);       /* the record is itself a component of a record */
     if (loc.addr) {
         /* address of the record + where the array starts + index * element size, worked
          * out where the element is used; the element lies at that address */
         ir_expr *addr = loc.addr;
+        ir_expr *index0 = index;        /* the index as written, not scaled */
         if (s.size > 1)
             index = binary(lw, n, IRX_MUL, index, new_const(lw, s.size));
         if (at)
@@ -1771,6 +1794,24 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
         e->a = addr;
         e->nonneg = s.nonneg;
         e->is_bool = s.is_bool;
+        if (lw->res->opt.data_layout != 100) {
+            /* ir.h, ir_expr.shape 3 on IRX_AT: the same storage said a second way, for
+             * the ND-500 back end - an element of the array that is a component of the
+             * record at loc.addr. PLANC-500 G takes the address of the array into a word
+             * of the frame and indexes through it (probes tests/oracle/be BE35 lines 19
+             * to 24, RC01 lines 50, 51 and 55). Every other reader takes `a`. */
+            ir_expr *arr = new_expr(lw, IRX_AT, s.size);
+            ir_expr *el = new_expr(lw, IRX_ELEM, s.size);
+            arr->a = loc.addr;
+            arr->value = at;
+            arr->shape = 1;
+            el->a = arr;
+            el->b = index0;
+            el->nonneg = s.nonneg;
+            el->is_bool = s.is_bool;
+            e->c = el;
+            e->shape = 3;
+        }
         return e;
     } else if (loc.var) {
         base = new_expr(lw, IRX_VAR, s.size);
@@ -1779,13 +1820,19 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
         /* ir.h, ir_expr.shape 1: the array is a component of a record of the module. The
          * ND-500 back end takes its address through R first, as PLANC-500 G does (probe
          * GEN22 line 21); any other reader sees an array at a known place, as before. */
-        /* Not when the lowest index puts "index 0" in front of the record (at < 0): what
-         * PLANC-500 G writes for a displacement below zero from R is not measured. */
-        if (lw->res->opt.data_layout != 100 && loc.off == 0 && !loc.var->is_array && at >= 0)
+        /* Also when the lowest index puts "index 0" in front of the record (at < 0):
+         * PLANC-500 G writes the displacement below zero as it is (probe tests/oracle/be
+         * RC01 line 48, "r1.cv(6)" with cv(5:8) at byte 16: W1 LADDR R.37777777774B).
+         * Until round nine of the ND-500 back end that case stayed plain storage. */
+        if (lw->res->opt.data_layout != 100 && loc.off == 0 && !loc.var->is_array)
             base->shape = 1;
     } else {
         base = new_expr(lw, IRX_LOCAL, s.size);
         base->value = at;
+        /* ir.h, ir_expr.shape 1 on the array of IRX_ELEM: a component of a record that
+         * is a local (probe tests/oracle/be BE35 line 31; RC01 line 70). ND-500 layout. */
+        if (lw->res->opt.data_layout != 100)
+            base->shape = 1;
     }
     e = new_expr(lw, IRX_ELEM, s.size);
     e->a = base;
@@ -1802,9 +1849,16 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
 static ir_expr *record_address(lowerer *lw, const recloc *loc)
 {
     ir_expr *e, *pl;
+    const int nd500 = lw->res->opt.data_layout != 100;
     if (loc->addr) {
-        if (!loc->off)
+        if (!loc->off) {
+            /* ir.h, ir_expr.rec_addr: a pointer or the word of a record parameter that
+             * stands for the record it points at (probe tests/oracle/be RC02 lines 47
+             * and 53) */
+            if (nd500 && (loc->addr->kind == IRX_VAR || loc->addr->kind == IRX_LOCAL))
+                loc->addr->rec_addr = 1;
             return loc->addr;
+        }
         e = new_expr(lw, IRX_ADD, 4);
         e->a = loc->addr;
         e->b = new_const(lw, (int32_t)loc->off);
@@ -1814,10 +1868,16 @@ static ir_expr *record_address(lowerer *lw, const recloc *loc)
         pl = new_expr(lw, IRX_VAR, 4);
         pl->var = loc->var;
         pl->value = (int32_t)loc->off;
+        if (nd500 && loc->comp)
+            pl->shape = 1;              /* a record inside a record of the module: a
+                                           component, reached through R (RC02 line 59:
+                                           R := address of w1; BY2 LADDR R.4B) */
     } else
         pl = new_local(lw, loc->off, 4);
     e = new_expr(lw, IRX_ADDR, 4);
     e->a = pl;
+    if (nd500)
+        e->rec_addr = 1;                /* ir.h: the address of a whole record */
     return e;
 }
 
@@ -1835,7 +1895,45 @@ static ir_expr *record_block(lowerer *lw, const recloc *loc)
         e->value = (int32_t)loc->off;
     } else
         e = new_local(lw, loc->off, 1);
+    /* ir.h, ir_expr.shape 1: the record is a component of another record ("w1.in1"), so
+     * PLANC-500 G reaches it as it reaches every component - through R for a record of
+     * the module (probe tests/oracle/be RC02 line 40: R := address of w1;
+     * BY BMOVE R.4B,r2,21B). ND-500 layout only. */
+    if (loc->comp && lw->res->opt.data_layout != 100)
+        e->shape = 1;
     return e;
+}
+
+/*
+ * A RECORD INSIDE A RECORD, AND SOMETHING INSIDE THAT RECORD IS WANTED (ND-500 layout)
+ *
+ * Rule: "outer . inner . x" is said as "the component x of the record whose address is
+ *   ADDR(outer . inner)": the place of the inner record - a component of the outer one -
+ *   under IRX_ADDR, and x an IRX_AT behind that address. One such step per level.
+ * Why: that is how PLANC-500 G reaches it. Its routine for the base of a component
+ *   (080145D8 in nd500/planc-500-g00.asm) takes the direct forms - R := record, or
+ *   B.offset - only for a base that is a plain record data-element or one pointer; for
+ *   a base that is itself a component it first sets R to the ADDRESS of that component
+ *   (0801A71B with the operation 18 hex, at 080146EC) and goes on from there, one
+ *   BY RLADDR per level, and never keeps what R held (080146D7, 080146F5).
+ * Evidence: tests/oracle/be RC01 line 41, "5 =: r1.cin.ib": W1 := 5B; R := address of
+ *   r1; BY RLADDR R.10B; W1 =: R.4B; line 66, a local record: BY RLADDR B.34B;
+ *   W1 =: R.4B; line 43 through a pointer; RC02 line 65, two levels: R := address of
+ *   t1; BY RLADDR R.4B; BY RLADDR R.4B; W MOVE R.4B,x. tests/oracle/dcl PKR05.
+ * Limit: the storage reached is the same as with the offsets added up, so every other
+ *   reader of the intermediate form computes what it computed before. Not for the ND-100
+ *   layout (PLANC-100 F reaches a record of the module through X; not measured for
+ *   this).
+ */
+static void record_through(lowerer *lw, recloc *loc)
+{
+    ir_expr *ad = new_expr(lw, IRX_ADDR, 4);
+    ad->a = record_block(lw, loc);
+    ad->rec_addr = 1;                   /* ir.h: the address of a whole record */
+    loc->addr = ad;
+    loc->var = NULL;
+    loc->off = 0;
+    loc->comp = 0;
 }
 
 /* A record as a parameter or an in-value, or before RETURN: its address. */
@@ -1874,6 +1972,8 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
         refuse(lw, n, "a component of something that is not a record data-element");
         return NULL;
     }
+    if (loc.comp && lw->res->opt.data_layout != 100)
+        record_through(lw, &loc);       /* the record is itself a component of a record */
     if (loc.addr) {
         e = new_expr(lw, IRX_AT, s.size);
         e->a = loc.addr;

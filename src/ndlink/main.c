@@ -110,66 +110,54 @@ static uint8_t *read_file(const char *path, size_t *len)
  *       MARR.............../pppp......133B P01  MDAT.............../pppp.......65B P01
  *       MDAT.............../pppp......335B P01  MTWO.............../pppp......217B P01
  * Limit: read from two lists (LK02, LK03) with names of four and five letters, all places
- *   in the program area. A name of 19 letters or more, a place in the data area and what
- *   "pppp" stands for were not measured; such a name is printed whole with one dot.
+ *   in the program area (a place in the data area: see below). A name of 19 letters or
+ *   more and what "pppp" stands for were not measured; such a name is printed whole with
+ *   one dot.
  */
-struct undefined_place {
-    const uint8_t *name;
-    unsigned       len;
-    int            data_symbol;
-    char           area;
-    uint32_t       offset;
-};
-
-static int undefined_compare(const void *pa, const void *pb)
-{
-    const struct undefined_place *a = (const struct undefined_place *)pa;
-    const struct undefined_place *b = (const struct undefined_place *)pb;
-    unsigned n = a->len < b->len ? a->len : b->len;
-    int      c;
-    if (a->data_symbol != b->data_symbol)
-        return a->data_symbol - b->data_symbol;
-    c = n ? memcmp(a->name, b->name, n) : 0;
-    if (c != 0)
-        return c;
-    if (a->len != b->len)
-        return a->len < b->len ? -1 : 1;
-    if (a->offset != b->offset)
-        return a->offset < b->offset ? -1 : 1;
-    return 0;
-}
-
+/*
+ * The order and the groups (2026-10-12): the list is not sorted here. It is the list the
+ * linker made when it closed the domain, by the passes of the real linker's list routine
+ * over its table (link.c, ndl_close "THE LIST OF UNDEFINED ENTRIES AT CLOSE"; linkinfo.c,
+ * lit_list): FOUR groups, each from a new line - the entries with 01H, 03H, 05H, 07H at
+ * 07B. A waiting place in the data area is printed with its offset in the data segment
+ * and "D01". Evidence: the console text of B01 for tests/bytes/golden/CHATCTST.NRF, loaded
+ * alone and closed, whose last three lines of the list are
+ *       SCREENON.........../pppp.....2515B P01  WINTOTAL.........../pppp.....2144B P01
+ *       INBUF............../pppp....11744B D01  INBUF............../pppp....12020B D01
+ *       INBUF............../pppp....12074B D01
+ * (two entries of kind 05H, then on a new line the three of kind 07H), and the text for
+ * the hand-made S4 (docs/ndlink/link-information-format.md, section 8), where the kinds
+ * 01H, 03H, 05H and 07H stand on four lines in that order.
+ */
 static void list_undefined(const ndl_linker *l, unsigned long count)
 {
-    struct undefined_place *p = (struct undefined_place *)malloc((size_t)count * sizeof *p);
-    size_t                  i, n = 0, column = 0;
+    size_t         i, column = 0;
+    const uint8_t *name;
+    unsigned       len, kind, before = 0;
+    char           area;
+    uint32_t       offset;
 
     printf("%lu undefined entries on current domain.\nUndefined entries: %lu\n", count,
            count);
-    if (p == NULL)
-        return;     /* the count is printed; the list needs memory there is not */
-    while (n < count && ndl_undefined_at(l, n, &p[n].name, &p[n].len, &p[n].data_symbol,
-                                         &p[n].area, &p[n].offset))
-        n++;
-    qsort(p, n, sizeof *p, undefined_compare);
-    for (i = 0; i < n; i++) {
+    for (i = 0; ndl_listed_at(l, i, &name, &len, &kind, &area, &offset); i++) {
         char     number[16];
         unsigned k, dots;
-        if (i > 0 && p[i].data_symbol != p[i - 1].data_symbol && column != 0) {
+        if (i > 0 && kind != before && column != 0) {
             putchar('\n');
             column = 0;
         }
+        before = kind;
         if (column != 0)
             fputs("  ", stdout);
-        for (k = 0; k < p[i].len; k++)
-            putchar(p[i].name[k] >= 0x20 && p[i].name[k] < 0x7F ? p[i].name[k] : '?');
-        for (dots = p[i].len < 19 ? 19 - p[i].len : 1; dots > 0; dots--)
+        for (k = 0; k < len; k++)
+            putchar(name[k] >= 0x20 && name[k] < 0x7F ? name[k] : '?');
+        for (dots = len < 19 ? 19 - len : 1; dots > 0; dots--)
             putchar('.');
-        snprintf(number, sizeof number, "%lo", (unsigned long)p[i].offset);
+        snprintf(number, sizeof number, "%lo", (unsigned long)offset);
         fputs("/pppp", stdout);
         for (dots = strlen(number) < 9 ? 9 - (unsigned)strlen(number) : 1; dots > 0; dots--)
             putchar('.');
-        printf("%sB %c%02u", number, p[i].area, NDL_DEFAULT_SEGMENT);
+        printf("%sB %c%02u", number, area, NDL_DEFAULT_SEGMENT);
         if (++column == 2) {
             putchar('\n');
             column = 0;
@@ -177,7 +165,6 @@ static void list_undefined(const ndl_linker *l, unsigned long count)
     }
     if (column != 0)
         putchar('\n');
-    free(p);
 }
 
 static void usage(void)

@@ -165,6 +165,15 @@ struct regmem {
     int          nptr, cptr;
     value        pool[64];          /* the inner parts of the places of one statement */
     int          npool;
+    struct {                        /* an element whose array is a component of a record
+                                       reached through BY RLADDR has TWO inner parts: its
+                                       index, and what the record's address needs. The
+                                       second is kept here by the array's node
+                                       (place_inner, asm_place); emptied with the pool */
+        const ir_expr *base;
+        value         *val;
+    } binner[16];
+    int          nbinner;
     struct {                        /* the CASE statements that are open: the limit byte
                                        and the table of each wait as assembly text for the
                                        label that ends it (val_statement, IRS_CASE) */
@@ -246,6 +255,62 @@ static void forget_everything(emitter *em)
 static int is_place(const ir_expr *e)
 {
     return e && (e->kind == IRX_LOCAL || (e->kind == IRX_VAR && e->shape != 1));
+}
+
+/* An element of an array that is a component of a record reached through an address is
+ * said twice in the intermediate form (ir.h, shape 3 on IRX_AT): this back end reads the
+ * second way - an IRX_ELEM whose array is a component (asm_place, IRX_ELEM) - and never
+ * the address arithmetic. */
+static const ir_expr *elem_form(const ir_expr *e)
+{
+    return e && e->kind == IRX_AT && e->shape == 3 && e->c ? e->c : e;
+}
+
+/*
+ * AN ADDRESS THAT PLANC-500 G PUTS INTO R WITH "BY RLADDR"
+ *
+ * Rule: the record a component is taken from is reached with R := its address, written
+ *   as BY RLADDR operand, when the record is not a plain data-element and not one
+ *   pointer:
+ *     an element of an array of records     BY RLADDR array(Wn)       then R.offset
+ *     a record that is a component of a     BY RLADDR R.offset        (R loaded with the
+ *     record (of the module, behind a                                 outer record just
+ *     pointer, a record parameter)                                    before)
+ *     ... of a record that is a local       BY RLADDR B.offset
+ *   Before the address is worked out R forgets what it held, and afterwards it holds
+ *   nothing that is remembered: the next component loads R again, also with the same
+ *   element or the same outer record.
+ * Why: read in PLANC-500 G, the routine for the base of a component (080145D8 in
+ *   nd500/planc-500-g00.asm). A base that is a leaf with a place in the frame is
+ *   B.offset (0801462F-08014657); a base that is a leaf or one pointer has a key, the
+ *   data-element, which is looked up in W1..W4 (0801A4E8 at 08014694) and in entry 3
+ *   (080146C9) before R is loaded and entry 3 is set (080146F5). Every other base - an
+ *   indexed one, a component (its own base at offset E is set, 0801462A), a pointer
+ *   that is worked out - has the key 0 (08014689): SAVRG for R (080146D7), then the
+ *   address of the base into R through 0801A71B with the operation 18 hex (080146EC),
+ *   and entry 3 := 0.
+ * Evidence: tests/oracle/be RC01 - line 22 "ra(i).ca + ra(i).cin.ib": W1 := i; W1 * 40B;
+ *   W2 := i; W2 * 40B; BY RLADDR ra(W1); W3 := R.0B; BY RLADDR ra(W2); BY RLADDR R.10B;
+ *   W3 + R.4B (the same element twice: R is set twice); lines 41 and 42 "5 =: r1.cin.ib;
+ *   r1.cin.ia =: x": R := address of r1; BY RLADDR R.10B twice; line 45 "r1.cin.ia +
+ *   r1.ca": R := r1; BY RLADDR R.10B; W3 := R.0B; R := r1; W3 + R.0B; lines 56 and 57
+ *   (R := B.24B again for q.cin.ib although R held q); line 66 (BY RLADDR B.34B);
+ *   RC02 line 65, two levels. tests/oracle/gen GEN22 lines 31 and 32, tests/oracle/be
+ *   BE35 lines 35 to 39, tests/oracle/dcl AL01.
+ * Limit: the array of records is one of the module or a local; one that is a parameter
+ *   or behind a pointer is not measured and stays the old code's.
+ */
+static int is_rladdr(const ir_expr *x)
+{
+    const ir_expr *p;
+    if (!x || x->kind != IRX_ADDR)
+        return 0;
+    p = x->a;
+    if (p->kind == IRX_ELEM)
+        return p->size == 1 && (p->a->kind == IRX_VAR || p->a->kind == IRX_LOCAL) &&
+               p->a->shape == 0;
+    return x->rec_addr && ((p->kind == IRX_VAR && p->shape == 1) || p->kind == IRX_LOCAL ||
+                           (p->kind == IRX_AT && p->shape == 1));
 }
 
 static int holds_elem(const what *w, const ir_expr *p)
@@ -995,6 +1060,27 @@ static value *place_inner(emitter *em, const ir_expr *p)
     struct regmem *rm = rm_of(em);
     const ir_expr *x = p->kind == IRX_ELEM ? p->b : p->kind == IRX_AT ? p->a : NULL;
     value *v;
+    /* An element of an array that is a component: what the record's address needs is
+     * worked out first, then the index (tests/oracle/be RC02 line 68,
+     * "ra(i).cv(j + 1) =: x": W2 := i; W2 * 21B; W3 := j; W3 + 1B; BY RLADDR ra(W2);
+     * W4 LADDR R.4B; W4 =: B.50B; W MOVE IND(B.50B)(W3),x). */
+    if (p->kind == IRX_ELEM && p->a->kind == IRX_AT && (v = place_inner(em, p->a)) != NULL) {
+        if (rm->nbinner >= (int)(sizeof rm->binner / sizeof rm->binner[0]))
+            limit_hit("more than 64 indexed operands with a worked-out index in one statement");
+        rm->binner[rm->nbinner].base = p->a;
+        rm->binner[rm->nbinner++].val = v;
+    }
+    /* Through BY RLADDR (is_rladdr): what needs code lies inside the place whose
+     * address goes into R - the index of the array of records, or the pointer of the
+     * outer record. */
+    if (p->kind == IRX_AT && is_rladdr(x)) {
+        const ir_expr *q = x->a;
+        if (q->kind == IRX_AT)
+            return place_inner(em, q);
+        if (q->kind != IRX_ELEM)
+            return NULL;
+        x = q->b;
+    }
     if (!x || x->kind == IRX_CONST || x->kind == IRX_VAR || x->kind == IRX_LOCAL ||
         x->kind == IRX_ELEM || x->kind == IRX_AT ||
         (x->kind == IRX_ADDR && x->a->kind == IRX_VAR && x->a->shape != 1))
@@ -1025,6 +1111,32 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
         snprintf(buf, cap, "r.%ld", (long)p->value);
         return buf;
     case IRX_AT:
+        if (is_rladdr(p->a)) {
+            /* R := the address of the record, with BY RLADDR (is_rladdr has the rule,
+             * the reading and the probes). R forgets what it held BEFORE the operand is
+             * put together, so an outer record is always loaded again. */
+            const ir_expr *q = p->a->a;
+            forget(rm, E_R);
+            if (q->kind == IRX_ELEM) {
+                if (!inner) {
+                    eval(em, q->b, &v);
+                    inner = &v;
+                }
+                r = load_value(em, inner, 0);
+                consume(em, inner);
+                if (q->a->kind == IRX_VAR)
+                    sym_text(q->a, tmp, sizeof tmp);
+                else
+                    snprintf(tmp, sizeof tmp, "b.%ld", (long)q->a->value);
+                out(em, "        by rladdr %s(r%d)\n", tmp, r - E_W1 + 1);
+            } else {
+                asm_place(em, q, inner, tmp, sizeof tmp);
+                out(em, "        by rladdr %s\n", tmp);
+            }
+            forget(rm, E_R);
+            snprintf(buf, cap, "r.%ld", (long)p->value);
+            return buf;
+        }
         if (ptr_is_leaf(p)) {
             const ir_expr *a = p->a;
             r = find_elem(rm, a);
@@ -1082,16 +1194,39 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
         const ir_expr *b = p->a;
         char base[96];
         int t = -1;
-        if (b->kind == IRX_VAR && b->shape == 1) {
-            /* an array that is a component of a module record: its address is taken
-             * through R into a word of the frame, and the element is reached through
-             * that word (0801AD6D-0801AE04, 0801A915-0801A987; probe GEN22 line 21:
-             * W1 LADDR R.10B:S; W1 =: B.24B:S; W2 := 2B; W MOVE IND(B.24B)(W2),x) */
-            int ra;
-            base_record(em, b->var);
+        if ((b->kind == IRX_VAR || b->kind == IRX_LOCAL || b->kind == IRX_AT) && b->shape == 1) {
+            /*
+             * AN ARRAY THAT IS A COMPONENT OF A RECORD
+             *
+             * Rule: the array is written as the component it is - R.offset behind
+             *   R := record (or BY RLADDR ..), Wn.offset for a pointer a register
+             *   holds, B.offset in a record that is a local - its address is taken
+             *   with Wm LADDR into the register GIREG gives and stored into a word of
+             *   the frame, and the element is reached through that word: IND(B.t)(Wn).
+             *   The word is free again at once. The offset is that of the array's
+             *   index 0, also when it lies in front of the record (below zero).
+             * Why: PLANC-500 G (0801AD6D-0801AE04, 0801A915-0801A987).
+             * Evidence: tests/oracle/gen GEN22 line 21 (a record of the module:
+             *   W1 LADDR R.10B:S; W1 =: B.24B:S; W2 := 2B; W MOVE IND(B.24B)(W2),x) and
+             *   line 27 (a pointer in W1: W2 LADDR W1.10B); tests/oracle/be BE35 line 19
+             *   (a record parameter: R := B.24B; W2 LADDR R.30B; W2 =: B.40B), line 31 (a
+             *   local record: W2 LADDR B.24B; W2 =: B.204B), line 37 (an element of an
+             *   array of records: BY RLADDR B.70B(W4); W3 LADDR R.0B); RC01 lines 48 to
+             *   52 (index 0 in front of the record: W1 LADDR R.37777777774B) and 55, 58
+             *   (R is kept from one statement to the next: R := B.24B once).
+             * Limit: an array of two dimensions inside a record is refused by the
+             *   front end.
+             */
+            int ra, k;
+            char comp[96];
+            value *binner = NULL;
+            for (k = 0; k < rm->nbinner; k++)
+                if (rm->binner[k].base == b)
+                    binner = rm->binner[k].val;
+            asm_place(em, b, binner, comp, sizeof comp);
             ra = giveout(em);
             t = temp_take(em, 4);
-            out(em, "        w%d laddr r.%ld\n", ra - E_W1 + 1, (long)b->value);
+            out(em, "        w%d laddr %s\n", ra - E_W1 + 1, comp);
             out(em, "        w%d =: b.%d\n", ra - E_W1 + 1, t);
             snprintf(base, sizeof base, "ind(b.%d)", t);
         } else if (b->kind == IRX_VAR)
@@ -1144,7 +1279,12 @@ static void val_place(emitter *em, value *v, const ir_expr *e)
  * MOVE) - and never as a destination (0801C377). */
 static int simple_elem(const ir_expr *p, int as_dst)
 {
-    return p->kind == IRX_ELEM && (p->a->kind == IRX_VAR || p->a->kind == IRX_LOCAL) &&
+    /* (an array that is a component of a record reached through an address - IRX_AT with
+     * shape 1 - is a source too: tests/oracle/be RC01 line 55, "q.cv(k) =: x":
+     * W MOVE IND(B.34B)(W2),x; lines 50 and 51) */
+    return p->kind == IRX_ELEM &&
+           (p->a->kind == IRX_VAR || p->a->kind == IRX_LOCAL ||
+            (p->a->kind == IRX_AT && p->a->shape == 1)) &&
            (p->a->shape == 0 || !as_dst) &&
            p->b->kind != IRX_ELEM && p->b->kind != IRX_AT &&
            !(p->b->kind == IRX_VAR && p->b->shape == 1);
@@ -1174,6 +1314,11 @@ static int can_move(emitter *em, const value *v, const ir_expr *dst, int size)
 {
     int sbased, dbased;
     if (in_register(em, v) || v->noplain)
+        return 0;
+    /* an address is never moved: it is an address node (KIND 6), which GSTOR sends
+     * through a register (0801627F; "the address of a record" below has the probes) */
+    if (v->kind == V_MEM && ((v->place && v->place->kind == IRX_ADDR) ||
+                             (v->leaf && v->leaf->rec_addr)))
         return 0;
     if (v->kind == V_CONST)
         sbased = 0;
@@ -1301,6 +1446,10 @@ static void store_note(emitter *em, const ir_expr *dst)
         write_note(em, dst);
         return;
     }
+    /* an element of an array that is a component of a record reached through an address
+     * is a store through that address: the rule of a component "p.x" below */
+    if (dst->kind == IRX_ELEM && dst->a->kind == IRX_AT)
+        dst = dst->a;
     if (dst->kind == IRX_ELEM) {
         if (dst->a->kind == IRX_VAR)
             for (i = 0; i < E_COUNT; i++)
@@ -1962,12 +2111,18 @@ static void eval(emitter *em, const ir_expr *e, value *res)
     struct regmem *rm = rm_of(em);
     value a, b;
     char sa[96], sb[96], rn[16];
-    int r, q, size = (int)e->size;
+    int r, q, size;
 
+    e = elem_form(e);                   /* ir.h, shape 3 on IRX_AT */
+    size = (int)e->size;
     switch (e->kind) {
     case IRX_CONST:
         val_const(res, (long)e->value);
         return;
+    case IRX_COPY:
+        if (val_copy(em, e))            /* a record into a record: BY BMOVE */
+            return;
+        break;
     case IRX_VAR:
     case IRX_LOCAL:
         if (e->kind == IRX_VAR && e->shape == 1) {
@@ -1997,63 +2152,14 @@ static void eval(emitter *em, const ir_expr *e, value *res)
         packed_value(em, e, res);       /* packed.inc */
         return;
     case IRX_ADDR:
-        /* the address of a data-element: Wn := address as a word constant (CP 7.2 line
-         * 24), Wn LADDR B.x for one in the frame (CP 3.4) - in the register GIREG gives
-         * (probes GEN08 line 34: W2 := address of r1; PT02 line 21). Other addresses
-         * (of an element, through a pointer, of a component) are the old code's. */
-        if (e->a->kind == IRX_VAR && e->a->shape != 1) {
-            r = giveout(em);
-            sym_text(e->a, sa, sizeof sa);
-            out(em, "        w%d := $%s\n", r - E_W1 + 1, sa);
-        } else if (e->a->kind == IRX_LOCAL) {
-            r = giveout(em);
-            out(em, "        w%d laddr b.%ld\n", r - E_W1 + 1, (long)e->a->value);
-        } else if (addr_elem_is_plain(e)) {
-            /*
-             * THE ADDRESS OF AN ARRAY ELEMENT, "ADDR(a(i))"
-             *
-             * Rule: an index that is a constant or a data-element is loaded into the
-             *   register the address will be in, and Xn LADDR a(Wn) is written with that
-             *   one register (X is the size of an element); the register then holds the
-             *   address and no longer the index. An index that is an operation was worked
-             *   out into a register of its own; the address goes into the next register
-             *   GIREG gives: Wm LADDR a(Wn).
-             * Why: PLANC-500 G. The old code always took register 2 for the index and
-             *   register 1 for the address, and stood in front of the parameter block.
-             * Evidence: tests/oracle/be AP02 line 34 "pp(ADDR(ia(1)), n, ADDR(s0(0)))":
-             *   W2 := 1B; W2 LADDR ia(W2); R := B.10B; W2 =: R.24B .. W3 := 0B;
-             *   BY3 LADDR s0(W3); W3 =: R.34B; lines 35 to 37 (the index n is loaded again
-             *   each time: W2 := n; W2 LADDR iz(W2), then W3 := n, W4 := n); line 40
-             *   "ADDR(ia(k + 1))": W2 := k; W2 + 1B; W3 LADDR ia(W2). The chat client at
-             *   10122B (W1 := 0B; BY1 LADDR letterBuf(W1); W1 =: R.34B).
-             * Limit: an array of the module with elements of 1, 2 or 4 bytes (not an
-             *   array of records, not a local array - neither was measured); an index that is itself an element, a component or IND, and every
-             *   other array, is the old code's. An index data-element that a register
-             *   already holds is copied (Wn := Wm) - that case was not measured.
-             */
-            const ir_expr *el = e->a;
-            value iv;
-            eval(em, el->b, &iv);
-            if (iv.kind == V_REG || (iv.kind == V_MEM && !iv.leaf)) {
-                q = load_value(em, &iv, 0);
-                rm->busy[q] = 1;
-                r = giveout(em);
-                rm->busy[q] = 0;
-            } else {
-                r = giveout(em);
-                q = load_value(em, &iv, r);
-            }
-            if (el->a->kind == IRX_DESC)        /* an array parameter: addr_elem_is_plain */
-                snprintf(sa, sizeof sa, "ind(b.%ld)", (long)el->a->value);
-            else
-                sym_text(el->a, sa, sizeof sa);
-            out(em, "        %s laddr %s(r%d)\n", regname((int)el->size, r, rn, sizeof rn), sa,
-                q - E_W1 + 1);
-            consume(em, &iv);
-        } else
+        /* An address (addr_load below has the rules and the probes). Here it is
+         * wanted as a value at once - an operand of an operation; a store, a
+         * parameter and RETURN take it late (eval_src). Addresses addr_known does
+         * not name are the old code's. */
+        if (!addr_known(e))
             break;
-        rm->zext[r] = 4;
-        take(em, res, r, 4);
+        addr_lazy(em, e, res);
+        load_value(em, res, 0);
         return;
     case IRX_ADD:
         /*

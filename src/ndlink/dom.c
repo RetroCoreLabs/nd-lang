@@ -138,9 +138,14 @@ void dom_build_header(const ndl_domain *d, uint8_t *header)
      *   reference to a data symbol waits (DRF). Where the waiting place itself lies does
      *   not count.
      * Why: that is how ND Linker B01 marks it. Its routine at B0008888H puts one bit per
-     *   part (28 bytes each, two per segment) out of a bit map into bit 16 of the
-     *   attributes ("W2 PUTBI R.8,16"); how the map is filled was not read to the end,
-     *   so the rule stands on the seven measurements below.
+     *   part (28 bytes each, two per segment) out of a bit map of 64 bits into bit 16 of
+     *   the attributes ("W2 PUTBI R.8,16"). The map is filled by the routine that counts
+     *   the undefined entries (B001D5ADH), for every entry with UDEF: the segment number
+     *   is taken from the entry's value - the address of the waiting place - ("W2 := R.8,
+     *   W SHL R2,-27, AND 1FH" at 1D605), and the bit is 2 * segment for a reference to a
+     *   program symbol and 2 * segment + 1 for one to a data symbol ("BY3 := R.7, AND 4"
+     *   at 1D60F, "BI SET1" at 1D61B and 1D623). So the SEGMENT is the one the place lies
+     *   in, and the PART is picked by the kind of symbol, not by the area of the place.
      * Evidence (attributes of the program part at 294H and of the data part at 2B0H; all
      *   waiting places lie in the program part in every one of them):
      *     LK02   REF and DRF wait            10012000H  E1012000H   tests/ndlink/order

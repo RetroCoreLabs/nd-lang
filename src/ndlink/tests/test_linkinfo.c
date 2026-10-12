@@ -230,6 +230,138 @@ static void table_s4(void)
     lit_destroy(t);
 }
 
+/* What lit_list() printed, in order: the second letter of every name, and the kinds. */
+static char     listed_names[16];
+static unsigned listed_kinds[16], listed_count;
+static uint32_t listed_values[16];
+
+static void listed(void *ctx, const uint8_t *name, unsigned len, unsigned kind,
+                   uint32_t value)
+{
+    (void)ctx;
+    if (listed_count < 15) {
+        listed_names[listed_count]  = len ? (char)name[len - 1] : '?';
+        listed_kinds[listed_count]  = kind;
+        listed_values[listed_count] = value;
+        listed_names[++listed_count] = '\0';
+    }
+}
+
+/*
+ * The list of entries and the mark it leaves (linkinfo.c, lit_list), on the table of S4.
+ *
+ * The real linker closed S4 with "CLOSE YES,NO": it printed the undefined entries (four
+ * passes: 01H, 03H, 05H, 07H) and then the defined ones (three passes: 00H, 06H, 0EH).
+ * Its console text (docs/ndlink/link-information-format.md, section 8):
+ *       L................./pppp.......12B P01
+ *       RD................./pppp........4B D01  FF................./pppp.......14B D01
+ *       DP................./pppp........5B P01
+ *       DQ................./pppp.......10B D01
+ *       A>................./pppp........4B P01
+ *       RN................./pppp.......15B D01
+ * and the area it wrote has no mark: the last pass (0EH, common blocks) printed nothing.
+ * After the four passes for the undefined entries alone - what a plain CLOSE does - the
+ * entry of kind 07H (DQ) carries the mark: 17H. That is the state of the real domains
+ * CHATCTST, CHATVT and CHATARR, which test_oracle.c compares whole.
+ */
+static void list_marks(void)
+{
+    static const unsigned undefined_kinds[4] = { 0x01, 0x03, 0x05, 0x07 };
+    static const unsigned defined_kinds[3]   = { 0x00, 0x06, 0x0E };
+    lit_table *t = lit_create(LIT_DEFAULT_TABLE_SEGMENT);
+    uint8_t   *bytes = NULL;
+    uint32_t   nbytes = 0, size = 0;
+    unsigned   k, marks = 0;
+    size_t     i;
+
+    CHECK(t != NULL);
+    if (t == NULL)
+        return;
+    /* the table of S4, as in table_s4 above */
+    CHECK(lit_define(t, N("A>"), 2, 0, A(0x04), PLANC, 0) == 0);
+    CHECK(lit_reference(t, N("RD"), 2, 0, A(0x04), 1, PLANC) == 0);
+    CHECK(lit_reference(t, N("DP"), 2, 1, A(0x05), 0, PLANC) == 0);
+    CHECK(lit_reference(t, N("DQ"), 2, 1, A(0x08), 1, PLANC) == 0);
+    CHECK(lit_reference(t, N("FF"), 2, 0, A(0x0C), 1, PLANC) == 0);
+    CHECK(lit_define(t, N("RM"), 2, 0, A(0x09), PLANC, 0) == 0);
+    CHECK_HEX(lit_remove(t, N("RM"), 2, 0), 1);
+    CHECK(lit_define(t, N("RN"), 2, 1, A(0x0D), PLANC, 0) == 0);
+    CHECK(lit_define(t, N("\x1E" "L"), 2, 0, A(0x09), PLANC, 0) == 0);
+    lit_end_module(t, NULL, NULL);
+    CHECK(lit_reference(t, N("\x1E" "L"), 2, 0, A(0x0A), 0, PLANC) == 0);
+    lit_end_module(t, NULL, NULL);
+
+    /* A plain CLOSE: the four passes over the undefined entries, in the real order. */
+    listed_count = 0;
+    for (k = 0; k < 4; k++)
+        lit_list(t, undefined_kinds[k], 1, listed, NULL);    /* 1: by value, "NO" */
+    CHECK_HEX(listed_count, 5);
+    CHECK_BYTES(listed_names, "LDFPQ", 5);       /* 1EH "L"; RD, FF; DP; DQ */
+    CHECK_HEX(listed_kinds[0], 0x01);
+    CHECK_HEX(listed_kinds[1], 0x03);
+    CHECK_HEX(listed_kinds[2], 0x03);
+    CHECK_HEX(listed_kinds[3], 0x05);
+    CHECK_HEX(listed_kinds[4], 0x07);
+    CHECK_HEX(listed_values[1], A(0x04));        /* RD at 4B, FF at 14B */
+    CHECK_HEX(listed_values[2], A(0x0C));
+
+    /* The area now is the real S4 area but for the byte 07B of the entry DQ, 17H for 07H:
+     * once in the list and once in the copy of that entry behind the list. */
+    CHECK(lit_build(t, AREA_ADDRESS, NDL_LINK_AREA_SPACE, &bytes, &nbytes, &size) == 0);
+    CHECK_HEX(size, REAL_S4_SIZE);
+    CHECK(bytes != NULL && nbytes >= sizeof real_s4_area);
+    if (bytes != NULL && nbytes >= sizeof real_s4_area) {
+        for (i = 0; i < sizeof real_s4_area; i++) {
+            if (bytes[i] != real_s4_area[i]) {
+                marks++;
+                CHECK_HEX(real_s4_area[i], 0x07);
+                CHECK_HEX(bytes[i], 0x17);
+                /* the byte 07B of an entry whose name, at 22B, is "DQ" */
+                CHECK(i + 12 < sizeof real_s4_area &&
+                      memcmp(real_s4_area + i + 11, "DQ", 2) == 0);
+            }
+        }
+    }
+    CHECK_HEX(marks, 2);
+    free(bytes);
+
+    /* "CLOSE YES,NO" goes on with the defined entries: A> (00H), RN (06H), and a pass
+     * for common blocks (0EH) that prints nothing and so leaves no mark at all. */
+    listed_count = 0;
+    for (k = 0; k < 3; k++)
+        lit_list(t, defined_kinds[k], 1, listed, NULL);
+    CHECK_HEX(listed_count, 2);
+    CHECK_BYTES(listed_names, ">N", 2);
+    check_area(t, real_s4_area, sizeof real_s4_area, REAL_S4_SIZE);
+    lit_destroy(t);
+}
+
+/* Two names with the same start: the shorter one is printed first; one name's places come
+ * in the order of the chain, rising address (B01 1EC0D-1ECC5). */
+static void list_order(void)
+{
+    lit_table *t = lit_create(LIT_DEFAULT_TABLE_SEGMENT);
+    CHECK(t != NULL);
+    if (t == NULL)
+        return;
+    CHECK(lit_reference(t, N("WANTB"), 5, 0, A(0x30), 0, PLANC) == 0);
+    CHECK(lit_reference(t, N("WANT"), 4, 0, A(0x20), 0, PLANC) == 0);
+    CHECK(lit_reference(t, N("WANTB"), 5, 0, A(0x10), 0, PLANC) == 0);
+    CHECK(lit_reference(t, N("CMENC"), 5, 0, A(0x40), 0, PLANC) == 0);
+    listed_count = 0;
+    lit_list(t, 0x01, 0, listed, NULL);
+    CHECK_HEX(listed_count, 4);
+    CHECK_BYTES(listed_names, "CTBB", 4);        /* CMENC, WANT, WANTB, WANTB */
+    CHECK_HEX(listed_values[2], A(0x10));
+    CHECK_HEX(listed_values[3], A(0x30));
+    listed_count = 0;
+    lit_list(t, 0x01, 1, listed, NULL);          /* by value: 10H, 20H, 30H, 40H */
+    CHECK_BYTES(listed_names, "BTBC", 4);
+    lit_list(t, 0x05, 0, listed, NULL);          /* a pass that finds nothing */
+    CHECK_HEX(listed_count, 4);
+    lit_destroy(t);
+}
+
 /* An outside reference of an nd500-as object does not say its kind: the definition of a
  * data symbol takes it out all the same (BUGS.md N18). An NRF reference of the wrong kind
  * stays. */
@@ -419,6 +551,8 @@ const ntest_case linkinfo_cases[] = {
     { "measured S2: definition, undefined entry, blocks used again", table_s2 },
     { "measured S3: reference to a defined symbol; equal values", table_s3 },
     { "measured S4: flags of a reference, RMV by kind, names of one module", table_s4 },
+    { "the list of entries: its order, and the mark it leaves (S4)", list_marks },
+    { "the list of entries: a shorter name first, one name by address", list_order },
     { "a reference without a kind (nd500-as object)", any_kind_reference },
     { "the list must fit in the area", area_full },
     { "the table in another segment", other_segments },

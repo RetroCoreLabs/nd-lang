@@ -201,6 +201,18 @@ int ndl_undefined_at(const ndl_linker *l, size_t i, const uint8_t **name, unsign
                      int *data_symbol, char *area, uint32_t *offset);
 
 /*
+ * After ndl_close(): undefined entry number `i` in the order ND Linker B01 lists them when
+ * it closes such a domain - four groups, by the byte 07B of the entry (`*kind`: 01H a
+ * reference to a program symbol from the program area, 03H to a program symbol from the
+ * data area, 05H to a data symbol from the program area, 07H to a data symbol from the
+ * data area), each group by name and one name's places by rising address. *area is 'P'
+ * or 'D' and *offset the byte offset of the place in that segment. Returns 0 when `i` is
+ * past the end.
+ */
+int ndl_listed_at(const ndl_linker *l, size_t i, const uint8_t **name, unsigned *len,
+                  unsigned *kind, char *area, uint32_t *offset);
+
+/*
  * The two segments of the real linker's own address space that show in the link
  * information: the one its symbol table lies in (linkinfo.h, LIT_DEFAULT_TABLE_SEGMENT)
  * and the one the domain file is (NDL_DEFAULT_FILE_SEGMENT). Both are given to the real

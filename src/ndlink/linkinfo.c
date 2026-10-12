@@ -446,6 +446,101 @@ void lit_end_module(lit_table *t, lit_gone *gone, void *ctx)
     }
 }
 
+/*
+ * THE LIST OF ENTRIES, AND THE MARK IT LEAVES
+ *
+ * Rule: one pass prints the entries of ONE kind (the five low bits of 07B are equal to
+ *   `kind`), sorted by name:
+ *     1. the bit DMPF (10H of 07B) is cleared in EVERY entry of every chain;
+ *     2. again and again all chains are gone through, 0 upwards, each from its first
+ *        entry, and among the entries of the kind that have no DMPF the one with the
+ *        smallest name is picked: the bytes of the two names are compared over the
+ *        length of the shorter one; if those are equal the shorter name is the smaller;
+ *        if the names are the same the entry met first stays (so one name's places come
+ *        in the order of the chain: rising address);
+ *     3. the picked entry gets DMPF and is printed; when none is found the pass is over.
+ *   So after a pass exactly the entries it printed carry DMPF.
+ * Why it matters: the bit stays in the table and is written into the link information.
+ *   B01 prints the undefined entries when a domain with undefined entries is closed, in
+ *   four passes - kinds 01H, 03H, 05H, 07H (ndl_close in link.c). The fourth pass clears
+ *   what the first three set, so in the file the entries of kind 07H - a reference to a
+ *   DATA symbol from a place in the DATA area - have 17H at 07B and all others are as
+ *   they were made.
+ * Where: B01 1EB5F-1EFAE. 1EB7D-1EBA3 the clearing ("W CLEBI R.4,4" for every entry of
+ *   the chains 0 to 17FH); 1EBCE "BY1 := R.7, AND 10H" (has the mark: not this one);
+ *   1EBD7-1EBE0 "H2 := R.6, AND 1FH, COMP B.14" (the kind); 1EC0D-1ECC5 the two compares
+ *   of the names ("BY SCOPA") and of the lengths; 1ECD8 "W SETBI R.4,4". (The stretch
+ *   1ECCE-1ECE1 is misread by the disassembler, which takes one byte too few for the
+ *   loop instruction at 1ECC8; read from 1ECCF it is "W TEST B.2C, IF >< GO, GO ...,
+ *   R := B.2C, W SETBI R.4,4".)
+ * Evidence: tests/ndlink/order/CHATCTST.packed - 34 undefined entries of the kinds 01H,
+ *   05H and 07H; the three of kind 07H ("INBUF", DRF groups in data mode at 127AH, 12C8H
+ *   and 1316H of the object) have 17H at 20231CH, 202333H and 20234AH, every other entry
+ *   has no DMPF. CHATVT.packed: three such entries; CHATARR.packed: 40. LK02.packed has
+ *   kinds 01H and 05H only and no DMPF anywhere. The measurement S4
+ *   (docs/ndlink/link-information-format.md) was closed with "CLOSE YES,NO", which
+ *   prints the defined entries after the undefined ones (kinds 00H, 06H, 0EH - B01
+ *   1C2E2): its entry of kind 07H has no DMPF, as the rule says.
+ *   BY VALUE: the routine has a second parameter (B.18). When it is set, step 2 picks
+ *   the entry with the smallest VAL, compared without sign, in place of the smallest
+ *   name; of two with one value the one met first (1EBA9-1EBFC: the best value starts as
+ *   FFFFFFFFH, "W COMP2 R.8,B.28", "IF >>= GO"). The caller sets it when the answer to
+ *   the list command's second question starts with "N" (1C3B4: "BY1 := 4EH"): the S4
+ *   measurement was closed with "CLOSE YES,NO" and its list has RD (at 4B) in front of
+ *   FF (at 14B). A plain CLOSE lists by name: CHATCTST has ADDSAID, CMENC, SHOWARRIVE,
+ *   SLOTAT, WANTFORROW with addresses that do not rise. The marks are the same in both.
+ * Limit: the compare of two names is taken as a compare of bytes without sign, which
+ *   is what "BY SCOPA" was seen to do for the letters, digits and "#" of the names
+ *   measured. B01 goes through 384 chains; the upper 256 are for the symbols of segments
+ *   linked to, which ndlink does not have.
+ */
+void lit_list(lit_table *t, unsigned kind, int by_value, lit_listed *each, void *ctx)
+{
+    uint32_t c, e;
+
+    for (c = 0; c < LIT_CHAINS; c++) {
+        for (e = t->chain[c]; e != 0; e = get32(at(t, e) + LIT_OFF_ELINK))
+            at(t, e)[LIT_OFF_FLAGS] &= (uint8_t)~LIT_FLAG_DMPF;
+    }
+    for (;;) {
+        uint32_t best = 0;
+        uint8_t *bp;
+
+        for (c = 0; c < LIT_CHAINS; c++) {
+            for (e = t->chain[c]; e != 0; e = get32(at(t, e) + LIT_OFF_ELINK)) {
+                const uint8_t *p = at(t, e);
+                const uint8_t *b;
+                unsigned       n;
+                int            order;
+
+                if ((p[LIT_OFF_FLAGS] & LIT_FLAG_DMPF) != 0 ||
+                    (p[LIT_OFF_FLAGS] & LIT_FLAG_KIND) != kind)
+                    continue;
+                if (best == 0) {
+                    best = e;
+                    continue;
+                }
+                b = at(t, best);
+                if (by_value) {
+                    if (get32(p + LIT_OFF_VAL) < get32(b + LIT_OFF_VAL))
+                        best = e;
+                    continue;
+                }
+                n     = p[LIT_OFF_SL] < b[LIT_OFF_SL] ? p[LIT_OFF_SL] : b[LIT_OFF_SL];
+                order = n ? memcmp(p + LIT_OFF_NAME, b + LIT_OFF_NAME, n) : 0;
+                if (order < 0 || (order == 0 && p[LIT_OFF_SL] < b[LIT_OFF_SL]))
+                    best = e;
+            }
+        }
+        if (best == 0)
+            return;
+        bp = at(t, best);
+        bp[LIT_OFF_FLAGS] |= LIT_FLAG_DMPF;
+        if (each != NULL)
+            each(ctx, bp + LIT_OFF_NAME, bp[LIT_OFF_SL], kind, get32(bp + LIT_OFF_VAL));
+    }
+}
+
 /* ------------------------------------------------------------------------------------ */
 /* The area in the file                                                                  */
 /* ------------------------------------------------------------------------------------ */

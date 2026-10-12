@@ -98,6 +98,17 @@ struct ndl_linker {
     unsigned   file_segment;   /* the segment the domain file is for the real linker     */
     uint8_t   *link_info;      /* the area built at close; freed by ndl_destroy          */
 
+    /* The undefined entries in the order the real linker lists them when the domain is
+     * closed (ndl_close, "THE LIST OF UNDEFINED ENTRIES AT CLOSE"). Made at close, freed
+     * by ndl_destroy. The names point into `table`. */
+    struct listed {
+        const uint8_t *name;
+        unsigned       len;
+        unsigned       kind;   /* 07B of the entry: 01H, 03H, 05H or 07H (linkinfo.h)     */
+        uint32_t       place;  /* the full address of the waiting place                   */
+    }     *listed;
+    size_t nlisted, caplisted;
+
     int      have_msa;         /* a main start address has been seen                      */
     uint32_t msa;
     unsigned msa_language;
@@ -2010,6 +2021,7 @@ void ndl_destroy(ndl_linker *l)
     free(l->syms);
     free(l->fixups);
     free(l->mod_libs);
+    free(l->listed);       /* before the table: its names point into the table */
     lit_destroy(l->table);
     free(l->link_info);
     free(l->program.bytes);
@@ -2017,6 +2029,35 @@ void ndl_destroy(ndl_linker *l)
     free(l->data.bytes);
     free(l->data.pending);
     free(l);
+}
+
+/* lit_list() printed one undefined entry: keep it for ndl_listed_at(). The array was
+ * made big enough before the passes began (ndl_close). */
+static void keep_listed(void *ctx, const uint8_t *name, unsigned len, unsigned kind,
+                        uint32_t value)
+{
+    ndl_linker *l = (ndl_linker *)ctx;
+    if (l->nlisted < l->caplisted) {
+        struct listed *e = &l->listed[l->nlisted++];
+        e->name  = name;
+        e->len   = len;
+        e->kind  = kind;
+        e->place = value;
+    }
+}
+
+int ndl_listed_at(const ndl_linker *l, size_t i, const uint8_t **name, unsigned *len,
+                  unsigned *kind, char *area, uint32_t *offset)
+{
+    if (i >= l->nlisted)
+        return 0;
+    *name   = l->listed[i].name;
+    *len    = l->listed[i].len;
+    *kind   = l->listed[i].kind;
+    /* DREF says the place lies in the data area (linkinfo.h, LIT_FLAG_DREF). */
+    *area   = (l->listed[i].kind & LIT_FLAG_DREF) ? l->data.letter : l->program.letter;
+    *offset = NDL_OFFSET_OF(l->listed[i].place);
+    return 1;
 }
 
 /* Check one load address at close and give the size of its segment. */
@@ -2101,6 +2142,55 @@ int ndl_close(ndl_linker *l, ndl_domain *out)
          * object) counts as one to a program symbol, as it is entered in the table. */
         if (l->fixups[i].data_ref == 1)
             out->undefined_data++;
+    }
+
+    /*
+     * THE LIST OF UNDEFINED ENTRIES AT CLOSE
+     *
+     * Rule: when the domain has undefined entries, the list of them is made before the
+     *   domain is written: four passes of the list routine over the table, for the
+     *   entries with 01H, 03H, 05H and 07H at 07B, in that order - a reference to a
+     *   program symbol from the program area, to a program symbol from the data area, to
+     *   a data symbol from the program area, to a data symbol from the data area.
+     * Why: ND Linker B01 does so, and the passes leave a mark in the table that goes into
+     *   the link information: each pass first clears the bit DMPF in every entry and then
+     *   sets it in every entry it prints (linkinfo.c, lit_list). After the fourth pass the
+     *   entries of kind 07H carry it - 17H in the file - and no other entry does.
+     * Where: B01 0893E counts the undefined entries (1D5AD); if there are any and the
+     *   close was not asked for a second time (the cell 261ACH), 089B5 calls 1C727, which
+     *   calls 1C3AE: "H SET1 R.14" (kind 1) and the list routine at 1C433, kind 3 at
+     *   1C443, kind 5 at 1C453, kind 7 at 1C463. Then B01 answers "If you really want to
+     *   close, try again." (error 404H at 089E0); the CLOSE or EXIT after that writes the
+     *   domain without a new list (089E5). An EXIT in place of the first CLOSE goes the
+     *   same way (measured: the same list, the same file).
+     * Evidence: tests/ndlink/order/CHATCTST.packed, CHATVT.packed and CHATARR.packed -
+     *   3, 3 and 40 entries of kind 07H, each with 17H at 07B; test_oracle.c compares the
+     *   three files whole. The console text of B01 for CHATCTST has the three groups one
+     *   after the other, each from a new line (main.c, list_undefined).
+     * Limit: a session of the real linker that lists entries again between the first
+     *   CLOSE and the second (LIST-ENTRIES, or CLOSE with a map: the defined entries are
+     *   listed after the undefined ones, kinds 00H, 06H, 0EH at B01 1C365-1C385, and the
+     *   pass for 0EH leaves no mark on a domain without common blocks) writes other
+     *   marks; ndlink has neither command.
+     */
+    if (out->undefined != 0) {
+        static const unsigned kinds[4] = {
+            LIT_FLAG_UDEF,
+            LIT_FLAG_UDEF | LIT_FLAG_DREF,
+            LIT_FLAG_UDEF | LIT_FLAG_DSYM,
+            LIT_FLAG_UDEF | LIT_FLAG_DSYM | LIT_FLAG_DREF
+        };
+        unsigned k;
+        free(l->listed);
+        l->nlisted   = 0;
+        l->caplisted = (size_t)out->undefined;
+        l->listed    = (struct listed *)malloc(l->caplisted * sizeof *l->listed);
+        if (l->listed == NULL) {
+            l->caplisted = 0;
+            return fail(l, "out of memory");
+        }
+        for (k = 0; k < 4; k++)
+            lit_list(l->table, kinds[k], 0, keep_listed, l);   /* 0: by name */
     }
 
     /*

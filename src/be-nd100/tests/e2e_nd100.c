@@ -39,7 +39,8 @@
  * loads them in the order given (tools/oracle/planc100-oracle.sh takes "A.BRF+B.BRF" as
  * one program); output and program file go by the name of the first.
  *
- * WHAT A LOAD COSTS. All objects share one boot; a load, a run and the two listings the
+ * WHAT A LOAD COSTS. All objects share one boot (with E2E100_LOAD_ALL several boots of at
+ * most SESSION_MAX objects each: see there); a load, a run and the two listings the
  * oracle makes for a reader took 4.1 s per object, 311 s for the 74 loads of 2026-10-12.
  * The test now asks the oracle for no listings (ORACLE_NO_LISTS=1: the map of defined
  * entries, which is printed at the speed of a terminal, and the code listing NAME:CODE):
@@ -474,6 +475,32 @@ static void check_run(const char *probe, result *r)
 
 static int load_all;    /* E2E100_LOAD_ALL is set: the designed probes are loaded too */
 
+/*
+ * AT MOST THIS MANY OBJECTS GO INTO ONE BOOT OF SINTRAN.
+ * Why: the objects are put on the pack copy with ndtool before the boot, and the 257th
+ * file put there for the oracle's user is not found by SINTRAN - the linker answers NO
+ * SUCH FILE NAME to its LOAD. Measured 2026-10-13 with E2E100_LOAD_ALL and 428 objects in
+ * one boot: the first 256 loaded, every one behind them failed that way (a user's first
+ * object block holds 256 files; the files SINTRAN itself makes behind that, the program
+ * files, are fine: the run without E2E100_LOAD_ALL has 186 objects and as many program
+ * files). So a long list is run in several boots, each on a fresh copy of the pack.
+ * Limit: a program of several modules is never parted; one with more than this many
+ * objects would not be loadable here at all.
+ */
+#define SESSION_MAX 240
+
+/* One boot for the objects named in `list` (each ` "path"`, the modules of a program
+ * joined with "+"). The script's own exit status says whether every load and run went
+ * well, which the files tell us probe by probe; 2 is a boot or log in that failed. */
+static int run_session(const char *list)
+{
+    if (list[0] == 0)
+        return 0;
+    return run("ORACLE_NO_LISTS=1 bash \"" E2E100_SCRIPT "\" --batch \"" E2E100_WORK_DIR
+               "/run\"%s >> \"" E2E100_WORK_DIR "/session.log\" 2>&1; test $? -ne 2",
+               list, NULL, NULL, NULL);
+}
+
 /* Probe i of those that are loaded and run: the must lists, then the open lists.
  * Returns NULL behind the last one. */
 static const char *loaded_probe(size_t i, int *is_open)
@@ -502,6 +529,7 @@ int main(void)
     int         is_open = 0;
     result      res[MAX_PROBES];
     static char list[120000] = "";  /* two paths for every module of every probe */
+    int         in_list = 0, session_failed = 0;    /* objects in `list`; SESSION_MAX */
     int         failed = 0, matched = 0, still_open = 0;
 
     if (as == NULL || as[0] == 0)
@@ -525,15 +553,23 @@ int main(void)
         return 1;
     }
     memset(res, 0, sizeof res);
-    (void)run("rm -rf \"" E2E100_WORK_DIR "/run\" && mkdir -p \"" E2E100_WORK_DIR "/run\"",
-              NULL, NULL, NULL, NULL);
+    (void)run("rm -rf \"" E2E100_WORK_DIR "/run\" \"" E2E100_WORK_DIR "/session.log\" && "
+              "mkdir -p \"" E2E100_WORK_DIR "/run\"", NULL, NULL, NULL, NULL);
     for (i = 0; i < total; i++) {
         const char *name = loaded_probe(i, &is_open);
         build(name, as, &res[i]);
         if (res[i].built) {
             /* ours, then the real one; the modules of a program joined with "+" */
             char mod[64], nxt[64];
-            int  k, side;
+            int  k, side, modules = 0;
+            while (module_of(name, modules, mod))
+                modules++;
+            if (in_list + 2 * modules > SESSION_MAX) {
+                session_failed |= run_session(list) != 0;
+                list[0] = 0;
+                in_list = 0;
+            }
+            in_list += 2 * modules;
             for (side = 0; side < 2; side++)
                 for (k = 0; module_of(name, k, mod); k++) {
                     size_t n = strlen(list);
@@ -548,11 +584,9 @@ int main(void)
                 }
         }
     }
-    /* one boot of SINTRAN for every object; the script's own exit status says whether
-     * every load and run went well, which the files tell us probe by probe below */
-    if (list[0] && run("ORACLE_NO_LISTS=1 bash \"" E2E100_SCRIPT "\" --batch \"" E2E100_WORK_DIR "/run\"%s > \""
-                       E2E100_WORK_DIR "/session.log\" 2>&1; test $? -ne 2",
-                       list, NULL, NULL, NULL) != 0) {
+    /* the last boot (the only one of a run without E2E100_LOAD_ALL: SESSION_MAX) */
+    session_failed |= run_session(list) != 0;
+    if (session_failed) {
         puts("e2e_nd100: FAILED - the session with the real BRF-LINKER could not be run "
              "(see session.log in the work directory)");
         return 1;

@@ -202,6 +202,15 @@ fi
 
 # 1. Sources onto the pack: CR LF line ends, 7-bit, and ndtool sets even parity on the way in
 #    (-p), which is how SINTRAN text files are stored. Type :PLNC.
+#    AT MOST 256 FILES are put there for the user in one run: the 257th one is not found
+#    by SINTRAN ("NO SUCH FILE NAME" from the linker's LOAD; measured 2026-10-13 with 428
+#    objects in one boot - the first 256 loaded, none behind them). The files SINTRAN
+#    itself makes later (program files, listings) are not counted. More than that is
+#    refused here, by name; the caller runs several boots (src/be-nd100/tests/e2e_nd100.c
+#    does).
+NPUT=0
+for un in "${U_NAMES[@]}"; do for n in $un; do NPUT=$((NPUT+1)); done; done
+[ "$NPUT" -le 256 ] || die "$NPUT files for one boot: more than the 256 that ndtool can put for one user so that SINTRAN finds them - run it in several parts"
 i=0
 for s in "${SRCS[@]}"; do
     o="${OUTS[$i]}"

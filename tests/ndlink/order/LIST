@@ -17,6 +17,11 @@
 # file; tests/bytes/domains_nd500.c does the same with the objects of OUR compiler for
 # the lines it names in tests/bytes/DOMAINS.
 #
+# A line that starts with # is a comment and names nothing. EVERY DOMAIN.packed of this
+# folder must be named by a live line: src/ndlink/tests/test_lists.c reads the folder and
+# fails, by name, for a packed domain without one. A link ndlink does not write like the
+# real linker stays in this list and is red, with its entry in BUGS.md.
+#
 # what the line shows
 # a module that imports stands in front of the module that exports, in one file; a
 # routine declared ahead with "?"; a data-element declared between two routines
@@ -54,15 +59,14 @@ NW03 planc NW03
 # program (no auto job, nothing after the object); CHATARR, CHATCTST, CHATKT and CHATVT
 # import from modules that are not loaded and are closed with undefined names
 SPLITA none SPLITA
-# NOT in the list yet, for the linker (BUGS.md N18; tests/bytes/DOMAINS has the three as
-# open): ndlink fed the REAL object does not write the real domain for them - CHATARR 40
-# bytes (header sizes of a domain closed with 304 undefined names), CHATCTST and CHATVT 3
-# bytes each (one bit in three entries of the link information). The packed real domains
-# are in this folder. Take the # away when ndlink writes them:
-#   CHATARR none CHATARR
-#   CHATCTST planc CHATCTST
+# CHATARR (304 undefined entries), CHATCTST and CHATVT have references to a DATA symbol
+# from a place in the DATA area (DRF in data mode) that stay undefined: 40, 3 and 3
+# entries with 17H at 07B - the mark the real linker's list of undefined entries leaves
+# (src/ndlink/linkinfo.c, lit_list). No probe had such an entry before.
+CHATARR none CHATARR
+CHATCTST planc CHATCTST
 CHATKT planc CHATKT
-#   CHATVT planc CHATVT
+CHATVT planc CHATVT
 CHATLIB none CHATLIB
 CHATTST planc CHATTST
 KEYPROB planc KEYPROB
