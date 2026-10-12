@@ -322,6 +322,16 @@ operator whose two operands are constants becomes the constant `eval`
 `**` with a negative exponent) is not measured between constants and must be refused, not
 worked out at run time. C11 is the same matter seen from the bytes.
 
+**Done for the ND-500 sizes, 2026-10-12** (`fold_constants` in `src/fe/lower.c`, with every
+measured result in its comment block; probes `tests/oracle/be/KF01` to `KF09`): PLANC-500 G
+works out every operator between constants, `CONSTANT` names too, and gives no message for
+anything - `7 / 0` is 2147483647, `-7 / 0` is -2147483648, `7 MOD 0` is 0, `2 ** -1` is 0,
+`1 SHIFT 40` is 1. Nothing had to be refused. The native program gets the same constants,
+because it is lowered with the ND-500 sizes and its gate compares with what the real ND-500
+program printed. **Still open: the ND-100.** PLANC-100 F's results for divide by zero, `**`,
+MOD, SHIFT and the word operators between constants are not measured, so for `--target 100`
+nothing is worked out and the line of A16 is still refused.
+
 ## Compiler (ND-500 back end)
 
 
@@ -354,9 +364,11 @@ writes assembly text by hand can still hit it.
 ### The bytes are not yet the real compiler's bytes (C5 to C13)
 
 The test `bytes_nd500` compares every probe's object with the real compiler's
-(`tests/bytes/golden`). 32 of 132 probes match; `tests/bytes/OPEN` names the other 100, each with
-the entry below that causes its FIRST difference. The table with one probe and source line per
-cause, and what the real compiler emits, is `docs/be-nd500/byte-differences.md` section 4.
+(`tests/bytes/golden`). 111 of 160 probes match (after round three, 2026-10-12);
+`tests/bytes/OPEN` names the other 49, each with the entry below that causes its FIRST
+difference as it is today: C10 14, C12 11, C13 11, C8 8, C9 4, C11 1, C7 none. The table with
+one probe and source line per cause is `docs/be-nd500/byte-differences.md` section 4; what was
+read in the real compiler and measured in round three is its section 9.
 
 ### C5 - nd500-as rounds text and data to an even length
 
@@ -390,15 +402,12 @@ test `bytes_nd500_lengths` holds the instruction lengths the pass counts against
 - A jump over more than 32767 bytes cannot be written in the two-byte form. What PLANC-500 G
   does then is not measured (its jump code only ever makes a two-byte distance, `08019B52`);
   the pass stops the compiler with a message.
-- `HST02` and `HST05` stand here in `tests/bytes/OPEN`: their first difference is the address in
-  a `CALL` of a routine further on, because the code between has another length. Which of the
-  other causes makes it so is not sorted.
+- (`HST02` and `HST05` stood here unsorted. `HST02` matches now; `HST05` is a shift count,
+  C10.)
 - `nd500-as` ends with a fault of its own (no message, no object) when a `:b` distance does not
   fit: `go L1:b` over 133 bytes. The pass never writes such a line; a hand-written one hits it.
 
-The five `JMP` probes themselves are open for another cause: our text has a `GO` the real
-compiler does not write, at the end of an IF without ELSE (D7) and behind the `LOOPI` of a FOR
-(C12), so the code between a jump and its label is longer than the real one.
+All five `JMP` probes match now. No probe has its first difference in a jump any more.
 
 ### C8 - Register memory and register choice
 
@@ -407,18 +416,28 @@ leaves loads out, and gives out registers "least lately used first" (`GIREG`, `0
 `nd500/planc-500-g00.asm`; tables at `0800B6F0`, `0800B720`, `0800B750`, counter `0800B6E0`).
 **Built in round two** (`src/be-nd500/regs.inc`; what was read, measured and built:
 `docs/be-nd500/byte-differences.md` section 6) for stores into data-elements, arithmetic,
-relations, calls of ordinary routines, `OUTPUT`, `RETURN`, labels and jumps. **Open:**
-array elements, storage behind pointers, sets, text, lists, routine pointers, STANDARD and
-nested routines still go through the old code, which works in register 1, always loads, and
-runs between two fences that forget everything; a constant is never looked up in a register
-(whether the real compiler does is not known); `GENRLOP`, `GENDELOP`, `GENARRP` and the
-pointer and index operand routines of the real compiler were not read. The register memory
-may only leave out work whose result is already there. **Two written differences that stay,
-because the real compiler's own memory changes what the program computes:** probe BE08 (after
-`BY1 =: u1` it takes the whole W1 for `u1`: 300 where the manual gives 44) and probe RM07
-(`0 =: d; ++ d; d =: e` stores 0 into `e`: `INCR` does not forget "last stored with 0"; the
-real program prints 19, the manual gives 20). Ours follows the manual in both; neither probe
-is in a run-and-compare list, RM07 is in `tests/bytes/OPEN`.
+relations, calls of ordinary routines, `OUTPUT`, `RETURN`, labels and jumps. **Built in round
+three** (section 9 there): array elements, record components through R and through pointers,
+`IND` and VAR parameters, `:=:`, relations as values, compares (`Wn COMP`, `W TEST` for all
+six relations), the divide without sign, a failed ASSERT's call, the store rule of `GSTOR`
+with its test routine `0801C234` read in full, and the questions round two left (a constant
+is NOT reused from a register; entries 0, 1 and R ARE forgotten at a call - probes RM08 to
+RM10). **Open:** sets, text, lists, routine pointers, STANDARD routines, MONITOR_CALL, parts
+of arrays and nested routines still go through the old code, which works in register 1,
+always loads, and runs between two fences that forget everything (BE16, BE24, BE29).
+The register memory may only leave out work whose result is already there. **Three written
+differences that stay, because the real compiler's own memory changes what the program
+computes:** probe BE08 (after `BY1 =: u1` it takes the whole W1 for `u1`: 300 where the manual
+gives 44), probe RM07 (`0 =: d; ++ d; d =: e` stores 0 into `e`: `INCR` does not forget "last
+stored with 0"; the real program prints 19, the manual gives 20), and - found in round three
+- probe PT01 (`ADDR a =: p; c + 1 =: a; 7 =: IND(p); a =: d`: a store through a pointer
+forgets nothing, so the register that held `a` is stored into `d`; the real program prints 4
+and 4, the manual gives 7 and 9). Ours follows the manual in all three (`store_note` in
+`regs.inc` for the last); none is in a run-and-compare list, RM07 and PT01 are in
+`tests/bytes/OPEN`. **Not settled, of the same kind:** ours clears the rest of a register
+before it uses a narrow in-value, the out-value of a narrow routine or the result of a narrow
+divide as a word (`W1 AND 377B`), the real compiler does not (BE06, BE36, BE40). Whether the
+real program can go wrong there was not measured; ours stays on the safe side.
 
 ### C9 - Part results are kept in the frame, so the stack demand is bigger
 
@@ -428,29 +447,49 @@ converts straight into the parameter slot (`H WCONV t1,R.44B`, DCL04 line 8). Th
 operand is 4 to 8 bytes more and the instructions differ. **Done in round two for what the
 register memory writes** (C8): a part result stays in its register and goes into the frame only
 when the register is taken or a call comes (`savrg` in `src/be-nd500/regs.inc`). **Open:** the
-forms the old code still writes (`push_temp` in `src/be-nd500/emit.c`).
+forms the old code still writes (`push_temp` in `src/be-nd500/emit.c`); a call inside the
+value of an `OUTPUT`, where the real compiler fills the first parameters, moves FREES up
+(`W ADD2 B.10B,44B`), calls and moves it back (BE01, DCL30, BE28); and GEN03, where the real
+`INIT` asks for 8 bytes more than ours with no instruction that uses them (cause not found).
 
 ### C10 - Instruction forms the emitter does not write yet
 
-Each with its probe: a VAR parameter read through `IND(B.x)` (GEN34 line 6, BE24); a component
-of a module record through `R := address` (GEN22 line 17, DCL13); `W MOVE R.4B,g` (GEN08 line
-18); a narrow constant cut at compile time, `300 =: r` as `BY MOVE 54B` (DCL38 line 12); a
-narrow out-value loaded narrow, `H1 := 7B` (BE40 line 20); a call with only a WRITE parameter
-(BE02 line 22); BE33 (not sorted). First difference in 7 probes.
+**Done in round three:** a VAR parameter through `IND(B.x)`, a component of a module record
+through `R := address`, `W MOVE R.4B,g`, a narrow constant cut at compile time, a narrow
+out-value loaded narrow, a call with only a WRITE parameter. **Open, each with its probe:** an
+array inside a record that is reached through a pointer (`W2 LADDR W1.10B; W2 =: B.24B`, then
+`IND(B.24B)(Wn)` - GEN22 line 27, BE35; needs a new form in the intermediate form); an add
+in place on a component (`W ADD2 sum,R.0B`, BE18; inside USING, USE06); a shift count that is
+converted first or stands in the instruction (BE37, HST05, BE38, BE39); a part of an array as a
+parameter (BE23, GEN08); a record parameter passed on (BE26); a halfword at an odd place
+(BE11); the fill of BYTES (BE33); the descriptor of a local array (GEN35). First difference in
+14 probes.
 
 ### C11 - No arithmetic on constants at compile time
 
-`5 + 1 * 2` between constants is one constant in the real object (MAC06 line 9: `W MOVE 14B,a`).
-Ours emits the operations. Belongs in `src/fe/lower.c`; the rules (which operators, overflow,
-narrow types) are not measured. First difference in 4 probes.
+**Done in round three for the ND-500 sizes** (`fold_constants` in `src/fe/lower.c`; measured
+with the probes `be/KF01` to `KF09`, which all match byte for byte and are in the
+run-and-compare list): every operator between constants, `CONSTANT` names, wrapping, divide
+and MOD by zero, `**` with a negative exponent, SHIFT counts outside -31..31, relations (an IF
+on one has no compare). **Open:** the index of a two-dimensional array with constant indexes
+is still multiplied and added in the program, the real compiler has one constant (BE10); an
+operand that is a character constant, an enumeration value or `SIZE(...)` is not measured and
+stays an operation; nothing is done for the ND-100 (A16).
 
 ### C12 - FOR, USING, CASE and handlers have another shape
 
-FOR and USING set-up through a register where ours uses `W MOVE` (GEN35 line 7, USE06); CASE as
-a jump table `JUMPG table(W1)` where ours compares (GEN16 line 9); a handler or nested routine
-lies before the entry instruction of its routine (GEN07). First difference in 4 probes.
-Behind the `LOOPI` or `LOOPD` of a FOR ours writes a `GO` to the label that follows it directly;
-the real compiler writes nothing there (JMP04 line 24, GEN27 line 95: `W LOOPI ..`, then `RET`).
+**Done in round three:** the start value of a FOR is stored first and a constant one keeps its
+own size (`BY WCONV 2B,i`; probes FR01, FR02 - the order was wrong in `src/fe/layout.inc`, so
+a limit that reads the control variable gave another loop); the bounds `MININDEX:MAXINDEX`
+and the pointer of a USING go through a register; no `GO` behind the loop instruction.
+**Open:** CASE as a jump table in the data area, `W1 := c; JUMPG table(W1)`, where ours
+compares (GEN16, BE09; read in the real compiler: the table has one address per value from 0
+up, an empty slot goes to ELSE or the end); a routine inside a routine lies BEFORE the entry
+instruction of its outer routine with no jump around it (GEN07, BE15); a call while a handler
+is in force (BE13); FOR over a list of records and the list operators (BE19, BE41, BE42,
+old code); FOR with a limit of another size than its variable, and with a variable of a range
+type - the real compiler ends those loops with an add and a compare, not `LOOPI` (FR01,
+FR02); BE20. First difference in 11 probes.
 
 ### C13 - Data area: nameless constants, order of literals, predeclared data-elements
 
@@ -459,7 +498,11 @@ the data-elements in ours (BE22 line 77). (b) The order of literals and descript
 routines with handlers, text in the frame and array pointers (BE14, BE12, CHATSV from byte
 11 900). (c) `INTEGER : later?` followed later by `INTEGER : later := 7`: the real compiler lays
 it out at the full declaration, our front end at the predeclaration (DCL10 line 5; that is the
-layout in `src/fe`, not the emitter). First difference in 14 probes. The simple cases are fixed
+layout in `src/fe`, not the emitter). Not touched in round three. First difference in 11
+probes (BE12, BE14, BE17, BE21, BE22, BE27, DCL10, DCL38, USE01, CHATSV, CHAT; their lines in
+`tests/bytes/OPEN` say which of the three it is, read from the first difference only). Seen
+on the way: two uses of the same literal on ONE source line share one descriptor in the real
+object (EXP08 line 11, both `'I8'` at the same address). The simple cases are fixed
 (literals statement by statement, CP 1.4), and the data-elements of the module match in every
 probe but DCL10.
 

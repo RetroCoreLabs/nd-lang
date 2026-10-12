@@ -39,12 +39,18 @@
  *     - probe RM07: "0 =: d; ++ d; d =: e" stores 0 into e - INCR does not forget entry 0.
  *       Here every write forgets.
  *
+ *     - probe PT01 (round three): a store through a pointer forgets nothing there, so
+ *       "c + 1 =: a; 7 =: IND(p); a =: d" with p = ADDR a stores the old register into d.
+ *       Here such a store forgets every data-element it could have changed (store_note).
+ *
  * WHAT IS NOT BUILT YET
- *   Array elements, storage behind pointers, sets, text, lists, routine pointers, STANDARD
- *   and nested routines still go through the old code in emit.c, which works in register 1
- *   and always loads. It is fenced: before it runs every part result is saved into the frame
- *   and everything is forgotten, and after it everything is forgotten again. That is always
- *   correct and not always the real compiler's bytes (BUGS.md C8, C9, C10).
+ *   Sets, text, lists, routine pointers, STANDARD routines, MONITOR_CALL, parts of arrays,
+ *   arrays inside records behind pointers and nested routines still go through the old code
+ *   in emit.c, which works in register 1 and always loads. It is fenced: before it runs every
+ *   part result is saved into the frame and everything is forgotten, and after it everything
+ *   is forgotten again. That is always correct and not always the real compiler's bytes
+ *   (BUGS.md C8, C9, C10). Array elements, record components, IND and pointers are built
+ *   since round three: "places that need a register" below.
  */
 
 #define E_ZERO  0
@@ -743,8 +749,9 @@ static value *place_inner(emitter *em, const ir_expr *p)
     const ir_expr *x = p->kind == IRX_ELEM ? p->b : p->kind == IRX_AT ? p->a : NULL;
     value *v;
     if (!x || x->kind == IRX_CONST || x->kind == IRX_VAR || x->kind == IRX_LOCAL ||
-        x->kind == IRX_ELEM || x->kind == IRX_AT)
-        return NULL;
+        x->kind == IRX_ELEM || x->kind == IRX_AT ||
+        (x->kind == IRX_ADDR && x->a->kind == IRX_VAR && x->a->shape != 1))
+        return NULL;                    /* (the last: an address constant, see asm_place) */
     if (rm->npool >= (int)(sizeof rm->pool / sizeof rm->pool[0])) {
         fputs("nd500 back end: too many indexed operands in one statement\n", stderr);
         abort();
@@ -799,6 +806,16 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
                 forget(rm, E_R);
                 remember(rm, E_R, a);
             }
+            snprintf(buf, cap, "r.%ld", (long)p->value);
+            return buf;
+        }
+        /* the pointer is the address of a module data-element ("ADDR(x).c"): R := address
+         * as a constant, and R is not remembered (probe DCL44 line 14: R := address;
+         * H MOVE R.4B:S,..; then R := address again for the next statement) */
+        if (!inner && p->a->kind == IRX_ADDR && p->a->a->kind == IRX_VAR && p->a->a->shape != 1) {
+            sym_text(p->a->a, tmp, sizeof tmp);
+            out(em, "        r := $%s\n", tmp);
+            forget(rm, E_R);
             snprintf(buf, cap, "r.%ld", (long)p->value);
             return buf;
         }

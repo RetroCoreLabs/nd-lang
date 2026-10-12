@@ -19,12 +19,16 @@
  *         load is left out - the register memory of the real compiler (CP 4.6), built in
  *         regs.inc as it was read in the real compiler's code, for stores, arithmetic,
  *         relations, calls of ordinary routines and OUTPUT.
- *   Not the same: array elements, storage behind pointers, sets, text, lists, routine
- *         pointers, STANDARD and nested routines. Those are written by the old code in this
- *         file (gen() and what it calls), which always works in register 1 and always
- *         loads; it runs between two fences (gen_statement, and fence() in regs.inc). The
- *         programs are correct; for these forms the bytes are not yet the real compiler's
- *         (BUGS.md C8, C9, C10).
+ *   Since round three also: array elements, record components (of a module record through
+ *         R, through a pointer in a register or R), IND and VAR parameters, the rule for
+ *         when a store is one MOVE, compares, the divide without sign - regs.inc, "places
+ *         that need a register".
+ *   Not the same: sets, text, lists, routine pointers, STANDARD routines, MONITOR_CALL,
+ *         parts of arrays, arrays inside records behind pointers and nested routines. Those
+ *         are written by the old code in this file (gen() and what it calls), which always
+ *         works in register 1 and always loads; it runs between two fences (gen_statement,
+ *         and fence() in regs.inc). The programs are correct; for these forms the bytes are
+ *         not yet the real compiler's (BUGS.md C8, C9, C10).
  *   What may be copied from the real compiler's register memory, and what may not
  *   (owner, 2026-10-12): it may be copied only where it leaves out work whose result is
  *   already there (a load of a value a register still holds). Where it changes what a

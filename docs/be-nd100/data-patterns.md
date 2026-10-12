@@ -496,3 +496,10 @@ parameter, is not known. Ours lays packed records and rows of bits out as above
 reaches a bit, a row of bits as a parameter, and any other `ARRAY PACKED` but BYTES
 (`BUGS.md` A2). A component that is a whole word of a packed record compiles as a component
 of any record does.
+
+## 4. Records, pointers, arrays of other elements, two dimensions
+
+These have a document of their own, written the same way: `docs/be-nd100/record-patterns.md`
+(probes DR1 to DR7, DM1, DF1; the code is `src/be-nd100/emit100_rec.inc`). What is said in
+2.6 and 2.7 above about arrays inside a routine and BYTES with an odd lowest index still
+stands: measured, not built (`BUGS.md` nd100 D13).

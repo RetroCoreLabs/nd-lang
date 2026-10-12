@@ -61,9 +61,20 @@ order it was built:
 | no `GO` to the label that follows directly (end of IF without ELSE, behind the loop instruction of FOR; `BUGS.md` D7) | `regs.inc`, `val_statement` | 63 |
 | `a > 0` and `a < 0` on a word are `W TEST a` too (`GEN14` line 14, `JMP05` line 53) | `regs.inc`, `val_jump` | 66 |
 
-The counts per cause in section 4 are those of round one. The lines of `tests/bytes/OPEN` carry
-the present place of each first difference; the cause of a line was sorted again only where it
-had been C7 or D7, so a line that still says C9 may by now have another first cause.
+**After round three: 160 probes** (sixteen new: `be/KF01`-`KF09` for arithmetic between
+constants, `be/PT01`, `PT02` for pointers, records and array elements, `be/RM08`-`RM10` for the
+questions round two left, `be/FR01`, `FR02` for FOR), **111 match byte for byte, 49 are open.**
+In the order it was built:
+
+| Step | Where | Probes matching after it |
+|---|---|---|
+| start of round three | | 66 of 144 |
+| no `R := B.10B` before a call with only WRITE parameters; a relation as a value is a word of the frame used as storage; `:=:` in the register `GIREG` gives; a constant that does not fit is cut when it is compiled | `regs.inc` | 74 |
+| arithmetic between constants is worked out when the program is compiled (9.6) | `src/fe/lower.c`, `fold_constants` | 83, and `KF01`-`KF09` as they were added: 92 of 153 |
+| array elements, record components through R and through pointers, `IND`, the store rule of `GSTOR` and `0801C234`, compares, FOR start values and their order, the pointer of a USING (9.2 to 9.5) | `regs.inc`; `lower.c` and `ir.h` (`ir_expr.shape`) | 104 |
+| new probes `PT02`, `RM08`-`RM10`; a compared part result gives its register back with its stamp | `regs.inc`, `compared` | 108 of 160 |
+| the divide without sign in the registers `GIREG` gives; a failed ASSERT's call; a constant for a STANDARD routine with one MOVE; an address as in-value straight into W1; narrow constants of operations | `regs.inc`, `emit.c` | 110 |
+| `ADDR(x).c`: `R := address` as a constant | `regs.inc`, `asm_place` | 111 |
 
 ## 3. What was fixed, and how many probes each fix turned green
 
@@ -87,22 +98,23 @@ The last three took the first difference away in 13 probes; each of those has a 
 
 ## 4. The causes that are open
 
-Counted by the FIRST difference of each open probe. Most probes have more than one cause, so a
-cause further down the table also blocks probes counted further up.
+Counted by the FIRST difference of each open probe as it is after round three (2026-10-12):
+every one of the 49 was read again, our instructions against the real ones in order, and its
+line in `tests/bytes/OPEN` says what differs there. Most probes have more than one cause, so
+a cause further down also blocks probes counted further up.
 
-| BUGS.md | Cause | Real compiler | Ours | Shown by | First difference in |
-|---|---|---|---|---|---|
-| C9 | Part results kept in the frame | works an expression out in registers; the stack demand in `INIT`/`ENTS` is the frame alone (`INIT ..,24B,..`) | keeps part results, call parameters that need code and the value of OUTPUT in temporaries of the frame, so the stack demand is 4 to 8 bytes more and loads and stores differ | `DCL04` line 8: real `R := B.10B; W SET1 R.24B; BY BMOVE ..; H WCONV t1,R.44B`, ours `H WCONV t1,W1; W1 =: B.24B; .. W MOVE B.24B,R.44B` | 39 |
-| C8 | Register memory and register choice | remembers what W1..W4 and R hold, leaves loads out, stores a remembered constant again, and picks the register for a new value by "least lately used" (section 6) | always register 1, always loads | `GEN33` line 11: `W2 := g; W2 + 4B; W2 =: h`, ours the same in W1. `LEX22` line 8: `W1 =: R.44B` where ours moves `b` from memory | 18 |
-| C7 | Jump forms and distances | the one-byte form when the distance fits (`C6 dd`), else the two-byte form; a backward conditional jump that is too far is turned round over a `GO` (CP 6.2) | always the two-byte form of a conditional jump and the four-byte `GO`; the assembler does not choose | `GEN15` line 6: real `IF >< GO` `C6 09`, ours `C7 00 0F` | 14 |
-| C13 | Data area: three separate things | (a) a constant without a name (a set in a statement) lies with the literals of the routine that uses it; (b) the order of literals and descriptors in routines with handlers, text in the frame and array pointers; (c) a predeclared data-element (`INTEGER : later?`) lies where it is declared in full | (a) puts it among the data-elements; (b) another order; (c) lays it out at the predeclaration (the front end's layout) | (a) `BE22` line 77; (b) `BE14`, `CHATSV` (first routine with a descriptor of a module array); (c) `DCL10` line 5 | 14 |
-| C10 | Instruction forms not written yet | a VAR parameter is read through `IND(B.x)`; a record component of a module record is reached through `R := address` (`W MOVE 5B,R.4B`); `W MOVE R.4B,g`; a narrow constant is cut at compile time (`300 =: r` is `BY MOVE 54B`); a narrow out-value is loaded narrow (`H1 := 7B`) | loads R and then the component; absolute address; load and store; register 1 in word size | `GEN34` line 6, `GEN22` line 17, `GEN08` line 18, `DCL38` line 12, `BE40` line 20 | 7 |
-| C11 | Arithmetic on constants at compile time | `m1(5) * 2 =: a` (macro `5 + 1`) is `W MOVE 14B,a` | loads 5, adds 1, multiplies | `MAC06` line 9 | 4 |
-| C12 | Shape of FOR, USING, CASE, handlers | FOR and USING set-up goes through a register (`W1 := B.30B; W1 =: B.44B`); CASE over a dense range is a jump table (`JUMPG table(W1)`); a handler or nested routine lies BEFORE the entry instruction of its routine | `W MOVE`; a chain of compares; after the entry | `GEN35` line 7, `GEN16` line 9, `GEN07` | 4 |
+| BUGS.md | Cause | First difference in | Probes |
+|---|---|---|---|
+| C10 | Instruction forms not written yet: an array inside a record reached through a pointer (`LADDR` into a word of the frame); an add in place on a component; shift counts; a part of an array, a record passed on, the descriptor of a local array as parameters; a halfword at an odd place; the fill of BYTES | 14 | `GEN22`, `BE35`, `BE18`, `USE06`, `BE37`, `HST05`, `BE38`, `BE39`, `BE23`, `GEN08`, `BE26`, `GEN35`, `BE11`, `BE33` |
+| C12 | Shapes: CASE as a jump table; a routine inside a routine before the entry of its outer routine; a call while a handler is in force; FOR over a list of records and the list operators; FOR that ends with an add and a compare | 11 | `GEN16`, `BE09`, `GEN07`, `BE15`, `BE13`, `BE19`, `BE41`, `BE42`, `BE20`, `FR01`, `FR02` |
+| C13 | Data area: set constants without a name, the order of literals and descriptors, a predeclared data-element | 11 | `BE12`, `BE14`, `BE17`, `BE21`, `BE22`, `BE27`, `DCL10`, `DCL38`, `USE01`, `CHATSV`, `CHAT` |
+| C8 | Register memory: two written differences that stay (`RM07`, `PT01`); three places where ours clears the rest of a register and the real compiler does not (`BE06`, `BE36`, `BE40` - not settled); statements the old code still writes in register 1 (`BE16`, `BE24`, `BE29`) | 8 | |
+| C9 | A call inside the value of an OUTPUT (FREES is moved up and back); `GEN03` (8 bytes of stack demand, cause not found) | 4 | `BE01`, `DCL30`, `BE28`, `GEN03` |
+| C11 | The index of a two-dimensional array with constant indexes | 1 | `BE10` |
+| C7 | Jumps | 0 | |
 
-`tests/bytes/OPEN` has the probe-by-probe list. Two entries are less sure than the rest: for
-`HST02` and `HST05` the first difference is the address in a `CALL` of a routine further on - the
-code between has another length; which cause makes it so was not sorted and they stand under C7.
+Less sure than the rest: the eleven C13 lines and `BE20`, `BE12`, `BE28` were sorted from the
+first difference alone, without reading the whole routine.
 
 ## 5. What `nd500-as` does that mattered
 
@@ -321,6 +333,11 @@ addresses, not followed: `GENDELOP` `0801550D`/`08015639`, `08015BB3`/`08015BFC`
 
 ### Not known
 
+(Answered in round three, see section 9: the constant question - no, `RM08`; R and entries 0
+and 1 at a call - forgotten, `RM10`; `GENRLOP`, the operand routines, `GENARRP`, `GINDEX` and
+the store's test routine were read. Still not read: `GENNEW`, `GLIST`, `BITSET`, `GSWAP`,
+`GDIV`, `GMOD`, the rest of `PACKS` and of `GENDELOP`.)
+
 - Whether two uses of the same constant meet in ONE constant symbol (then `W1 := 5` makes a
   later 5 come out of W1). `GENCONST` (`08012C4E`) was not read. A probe settles it.
 - How the in-value of a routine is known to be in W1 (`GENTER` clears the tables and writes
@@ -394,9 +411,9 @@ computes):
 - Entry 1 is forgotten at a call. For entry 0 and R that is measured (`RM05`, `GEN05`), for
   entry 1 it is not; a routine that is called may store into any data-element.
 
-Not built, so still a difference: a constant is never looked up in a register (not known
-whether the real compiler does); `X COMP2 Wn,operand` for a data-element held in a register
-follows from the operand rule and was not seen in a listing; the forms the old code writes.
+Round two listed as not built: a constant looked up in a register (measured since: the real
+compiler does not do it either, `RM08`) and `X COMP2 Wn,operand` (measured since: it is
+`Wn COMP operand`, built, `RM09`). What is left is the forms the old code writes.
 
 ## 7. The 640 bytes
 

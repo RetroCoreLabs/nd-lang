@@ -124,10 +124,14 @@ Conditions: `ROUTINEERROR` (software), `ASSERTFALSE` (software, default handler 
   found on the disk images. Each with expected diagnostics from the real compiler.
 
 ### 2. Front end library
-- Packing by bits (`BUGS.md` A2): `RECORD PACKED` with a BOOLEAN, an enumeration or a
-  RANGE, `BOOLEAN ARRAY PACKED` and `BITS` are refused since 2026-10-12, and with them eight
-  corpus programs, the chat client and server among them. Measure where the bits lie and
-  the code that reaches them, then build it through the intermediate form and every back end.
+- Packing by bits (`BUGS.md` A2): the layout is built for both machines and the eight
+  corpus programs compile again. Still to build, all measured on PLANC-500 G
+  (`docs/measurements/packed-2026-10-13.md`): a place that is some bits of a word in the
+  intermediate form; `GETBF` / `PUTBF` / `GETBI` / `PUTBI` in the ND-500 emitter and the same
+  steps in the host emitter; the BI forms for an element of a `BOOLEAN ARRAY PACKED`. Then
+  the probes `PKR01` to `PKR06` and `PKA01` go into the run lists. For the ND-100 the code
+  must be measured first (`tests/oracle100/PKL1` has only the layout). Owner's call:
+  `BUGS.md` A18.
 - Arithmetic between constants at compile time (`BUGS.md` A17, A16): both real compilers do
   it, in 32 bits; `docs/measurements/constants-2026-10-12.md`.
 - Decision for Ronny (queued): after four chained `ILLEGAL CHARACTER` errors PLANC-500 G goes
@@ -377,22 +381,33 @@ Every difference is analysed, root-caused, fixed and validated, and the comparis
 unit tests (`bytes_nd500`, and its ND-100 twin), with a named list of what does not match yet.
 
 `ndlink` fed the REAL compiler's object gives the real file except the link information area
-(N14). With OUR compiler's object, `bytes_nd500` (2026-10-12): 32 of 132 probes have the real
-program and data bytes, start address and exported names; 100 are named in `tests/bytes/OPEN`.
+(N14). With OUR compiler's object, `bytes_nd500` (2026-10-12, after round three): 111 of 160
+probes have the real program and data bytes, start address and exported names; 49 are named
+in `tests/bytes/OPEN`, each with the cause of its first difference as it is today.
 Screen libraries for the chat client exist for the ND-500
 (`docs/be-nd500/vtm-library-search.md`). A domain without link information runs on real SINTRAN
 (`docs/ndlink/link-information-on-real-sintran.md`).
 
 Outstanding for the same bytes on the ND-500, in the order to take them
 (`docs/be-nd500/byte-differences.md` has the evidence for each):
-1. C13 - data area: set constants with the literals of their routine, the order of literals in
-   routines with handlers and array pointers (start with BE22, BE14), the predeclared
-   data-element (DCL10, front-end layout).
-2. C7 - the emitter learns the length of every instruction it writes and picks the short or
-   the long jump; first measure where the real compiler changes form (between +67 and +146,
-   -30 and -140).
-3. C10, C11, C12 - the forms listed there, one probe each.
-4. C8 with C9 - the register memory. Read on from `GIREG` (`0801BFD5`): what raises the counter
-   at `0800B6E0`, which of the places that clear `0800B6F0` belongs to a label, a jump, a call,
-   a store through a pointer; then designed probes that change one thing at a time; only then
-   build it. It may only leave out work whose result is already there.
+1. C10 (14 probes) - an array inside a record that is reached through a pointer needs a form
+   of its own in the intermediate form (`ELEM` whose array is a component through a pointer;
+   the C back end must learn it too) - GEN22, BE35; then shift counts (BE37, HST05, BE38,
+   BE39: `src/fe/lower.c`, `shift`, and `regs.inc`), the add in place on a component (BE18,
+   USE06), parts of arrays and descriptors of local arrays as parameters (BE23, GEN08, GEN35).
+2. C12 (11) - CASE as a jump table in the data area (GEN16, BE09: the lowering makes the
+   compare chain today; what the real compiler does is read, `byte-differences.md` 9 and
+   `BUGS.md` C12); a routine inside a routine before the entry of its outer routine (GEN07,
+   BE15); FOR over a list of records and the list operators into `regs.inc` (BE19, BE41,
+   BE42); the two FOR ends without `LOOPI` (FR01, FR02).
+3. C13 (11) - data area: set constants with the literals of their routine, the order of
+   literals in routines with handlers and array pointers (start with BE22, BE14), the
+   predeclared data-element (DCL10, front-end layout). Not touched yet.
+4. C8 - the rest of the old code into `regs.inc` (STANDARD calls, MONITOR_CALL, sets, text);
+   and a decision for the owner: BE06, BE36, BE40 - ours clears the rest of a register where
+   the real compiler does not; measure whether the real program can go wrong (a caller that
+   passes a word as a narrow in-value), then keep or drop the clearing.
+5. C9 - a call inside the value of an OUTPUT: move FREES as the real compiler does (BE01,
+   DCL30, BE28); GEN03.
+6. C11 - the index arithmetic of a two-dimensional array between constants (BE10); arithmetic
+   between constants for the ND-100 (A17: measure PLANC-100 F first).
