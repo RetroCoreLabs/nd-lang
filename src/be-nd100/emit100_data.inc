@@ -527,6 +527,8 @@ static void elem_op(emitter *em, const char *op, const elem *el);
  * Limit: "data-element + data-element" goes by the last form, as measured (DA7
  * 1213-1215: LDA I i ; ADD I j ; COPY SA DX).
  */
+static void pair_hook(emitter *em, const char *op);     /* emit100_pair.inc */
+
 static void index_to_x(emitter *em, const ir_expr *idx)
 {
     int32_t v = 0;
@@ -546,6 +548,14 @@ static void index_to_x(emitter *em, const ir_expr *idx)
          * 525-531: one LDX I i for three uses) */
         if (idx_x_holds(em, idx->var))
             return;
+        /* RULE: the index of an element that waits in X is saved (STX ,B t) BEFORE the
+         * way into X of this index is chosen; the store forgets A, so A is no longer
+         * "the data-element" and the load is LDX, not COPY SA DX (below, and for a word
+         * of the frame). WHY: "IF a(i - 1) >< b(i - 1)" with a BYTES pair is COPY SA DX ;
+         * AAX -1 ; STX ,B t ; LDX ,B i ; AAX -1 ; STX ,B u (the chat client CHAT, real
+         * object at 44237-44244; BUGS.md nd100 D42 place 4). LIMIT: the pair of
+         * emit100_pair.inc is the one that leaves an index waiting in X. */
+        pair_hook(em, "ldx i");
         if (em->a_var == idx->var)
             insn(em, "copy sa dx");
         else
@@ -558,6 +568,7 @@ static void index_to_x(emitter *em, const ir_expr *idx)
         const ir_var *fv = idx->in_record ? NULL : frame_var(em, d);
         if (fv != NULL && idx_x_holds(em, fv))          /* emit100_idx.inc */
             return;
+        pair_hook(em, "ldx ,b");                        /* the save comes first, see above */
         if (em->a_var != NULL && em->a_var == frame_var(em, d))
             insn(em, "copy sa dx");                     /* DA8 1366-1367: b(@) */
         else

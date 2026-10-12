@@ -1794,11 +1794,16 @@ static void t_using(void)
         "        w1 =: b.20\n"
         "        w move $11,ind(b.20)\n"
         "        h move $12,r1.4\n",
-        /* a pointer that is a data-element goes through a register too (probe USE06
-         * line 13: W2 := B.24B:S; W2 =: B.44B:S) */
-        "        w2 := d_PP\n"
-        "        w2 =: b.24\n"
-        "        w move $31,ind(b.24)\n"
+        /* a pointer that is a data-element OF THE MODULE is moved as it is. Real listing
+         * of tests/oracle/exp/USE06 (tests/bytes/golden/USE06.LIST):
+         *    17  USING gp      35B  W MOVE #DCLC+37777777770B,B.50B:S
+         *    23  USING gp      54B  W MOVE #DCLC+37777777770B,B.54B:S
+         * Only a record PARAMETER goes through a register (line 13, "USING r":
+         * W2 := B.24B:S; W2 =: B.44B:S). Until round eleven this case pinned the
+         * register form for the module pointer too, which the real bytes do not have. */
+        "        w move d_PP,b.24\n"
+        "        r := b.24\n"
+        "        w move $31,r.0\n"
     };
     size_t i;
     for (i = 0; as && i < sizeof want / sizeof want[0]; i++)

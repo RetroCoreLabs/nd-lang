@@ -362,9 +362,15 @@ static void regs_ref(emitter *em, const ir_var *a, const ir_var *t, const char *
          * comes before the left one is loaded: emit100_pair.inc).
          * LIMIT: LDX changes X alone (ND-06.014.2A). T is not kept: not measured. */
         em->a_var = a;
-    } else if (strcmp(op, "lda") == 0 || starts(op, "add") || starts(op, "sub") ||
-               starts(op, "mpy")) {
-        em->t_var = t;                  /* A changed, T did not */
+    } else if (strcmp(op, "lda") == 0 || strcmp(op, "lda ,x i") == 0 || starts(op, "add") ||
+               starts(op, "sub") || starts(op, "mpy")) {
+        /* A changed, T did not. "LDA ,X I *", the load of an element of a module array,
+         * is one of them: "want =: ... ; IF rowShown(i) >< want THEN ... ENDIF ; want
+         * ..." is STA ,B want ; COPY SA DT ; LDX ,B i ; LDA ,X I rowShown ; SKP DA UEQ ST
+         * ; JMP ; COPY ST DA - T still holds want behind the element's load (the chat
+         * client CHAT, real object at 44006; BUGS.md nd100 D42 place 2). LDA changes A
+         * alone (ND-06.014.2A). */
+        em->t_var = t;
     }
 }
 
@@ -736,6 +742,33 @@ static void pool_write(emitter *em, pass1 *p, int before)
                 }
             }
         }
+        else if (en->kind == K_BACK) {
+            /* P3 for the word of a far jump back: it is written if an instruction needs
+             * it - one that has no older word of this label in reach, counted as for a
+             * call - and that instruction is moved to the newest word in reach. */
+            write = 0;
+            for (j = 0; j < em->nitems; j++) {
+                item *it = &em->items[j];
+                long  way, old_ok;
+                if (it->kind != IT_JUMP || !it->is_long || !it->placed ||
+                    it->n != en->label || it->entry < 0 ||
+                    em->entries[it->entry].kind != K_BACK)
+                    continue;
+                if (!it->call) {                    /* a plain jump back: its own word */
+                    if (it->entry == (int)k)
+                        write = 1;
+                    continue;
+                }
+                way = pool_compact(p, at) - pool_compact(p, it->addr1);
+                old_ok = it->older &&
+                         pool_compact(p, it->addr1) -
+                                 pool_compact(p, em->entries[it->older - 1].addr1) <= REACH;
+                if (way <= REACH && !old_ok) {
+                    write = 1;
+                    it->entry = (int)k;
+                }
+            }
+        }
         en->after_item = before;
         en->skip_label = em->nskips;
         en->written = write;
@@ -1000,6 +1033,21 @@ static void pool_first(emitter *em, long start)
                 for (k = p.first; k < em->nentries; k++)
                     if (em->entries[k].kind == K_JUMP && em->entries[k].label == it->n)
                         pend = (int)k;
+                /* P4b: a second jump to a label whose word was WRITTEN in an earlier list
+                 * uses that word while it is in reach, and no new word is made (the chat
+                 * client, real object at 5427, 5445 and 5463: the ends of the INCASE groups
+                 * of showStatus jump to the end of the routine through the word of the
+                 * list at 5265, 126 words back; nine jumps share it, the list in front of
+                 * the first of them wrote it). The reach is counted in the first addresses
+                 * like P2. LIMIT: not measured where the word is exactly 127 or 128 words
+                 * back, nor where the label came in between (then it is a short jump). */
+                if (pend < 0)
+                    for (k = 0; k < p.first; k++)
+                        if (em->entries[k].kind == K_JUMP && em->entries[k].label == it->n &&
+                            em->entries[k].written && p.lc - em->entries[k].addr1 <= REACH)
+                            pend = (int)k;
+                if (pend >= 0 && (size_t)pend < p.first)
+                    it->is_long = 1;
                 it->entry = pend >= 0 ? pend : new_entry(em, K_JUMP, -1, it->n, p.lc, (int)i);  /* P4 */
             }
             else if (p.label1[it->n] - p.lc >= -128)
@@ -1012,6 +1060,15 @@ static void pool_first(emitter *em, long start)
                 for (k = p.first; k < em->nentries; k++)
                     if (em->entries[k].kind == K_BACK && em->entries[k].label == it->n)
                         pend = (int)k;
+                /* P3 for a far jump back (a call of the handler, "JPL handler"): the word
+                 * written in an earlier list for the same label is remembered (item.older)
+                 * and used in the end if it is in reach (pool_aim); a new word is put on
+                 * this list all the same and is written only if an instruction before it
+                 * needs it (pool_write). */
+                for (k = 0; k < p.first && it->call; k++)
+                    if (em->entries[k].kind == K_BACK && em->entries[k].label == it->n &&
+                        em->entries[k].written)
+                        it->older = (int)k + 1;
                 if (pend < 0)
                     pend = new_entry(em, K_BACK, -1, it->n, p.lc, (int)i);
                 it->entry = pend;
@@ -1139,7 +1196,8 @@ static void pool_aim(emitter *em)
     for (i = 0; i < em->nitems; i++) {
         item        *it = &em->items[i];
         const entry *old;
-        if (it->kind != IT_REF || !it->older || it->share)
+        if (!((it->kind == IT_REF && !it->share) ||
+              (it->kind == IT_JUMP && it->call && it->is_long)) || !it->older)
             continue;
         old = &em->entries[it->older - 1];
         if (old->written && !old->dropped && old->addr != 0 && old->addr < it->addr &&

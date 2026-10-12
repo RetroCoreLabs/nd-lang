@@ -1631,8 +1631,9 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
             if (!(em->contents[w].tvar != NULL && em->t_var == em->contents[w].tvar))
                 ref(em, "ldt", w);                          /* b >= 300 */
         }
-    } else if (place_var(em, b) != NULL && place_var(em, a) != NULL &&
-               em->a_var == place_var(em, b) && place_var(em, a) != place_var(em, b)) {
+    } else if (place_var(em, b) != NULL && em->a_var == place_var(em, b) &&
+               ((place_var(em, a) != NULL && place_var(em, a) != place_var(em, b)) ||
+                (a->kind == IRX_ELEM && !rec_is_operand(em, a) && is_elem_operand(em, a)))) {
         /* RULE: the right side of a relation that is known to be in A goes from A to T,
          * then the left side is loaded.
          * WHY: "a + 1 =: b ; IF a < b" is ... STA b, COPY SA DT, LDA a, SKP DA LST ST
@@ -1641,8 +1642,14 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
          * The same with words of the frame: "p =: x ; q =: y ; IF x < y" is ... STA ,B y ;
          * COPY SA DT ; LDA ,B x ; SKP DA LST ST (RL02), and the limit of a FOR that was
          * just worked out into its word (N100I 734-737).
-         * LIMIT: only for two one-word places (data-elements of the module, parameters,
-         * locals); the same value is compared as with LDA, LDT. */
+         * The left side may be a word element whose index does not need A: "want =: ...
+         * ; IF rowShown(i) >< want" is STA ,B want ; COPY SA DT ; LDX ,B i ; LDA ,X I
+         * rowShown ; SKP DA UEQ ST (the chat client CHAT, real object at 44001; BUGS.md
+         * nd100 D42 place 2), not LDT ,B want behind the element.
+         * LIMIT: the right side is a one-word place (data-element of the module, parameter,
+         * local), the left side such a place or a word element (is_elem_operand, not a
+         * record component, not BYTES: not measured); the same value is compared as
+         * with LDA, LDT. */
         insn(em, "copy sa dt");
         eval(em, a);
     } else if (is_global(em, b)) {

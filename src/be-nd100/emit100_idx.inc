@@ -98,10 +98,29 @@ static int idx_loses(const emitter *em, const item *it, const ir_var *v)
 /* 1 if X is known to hold the data-element v (the rule at the top). */
 static int idx_x_holds(const emitter *em, const ir_var *v)
 {
-    if (v == NULL || em->xk != XK_INDEX || em->xk_var != v || em->xk_rt != em->rt ||
-        em->xk_item >= em->nitems)
+    size_t k;
+    if (v == NULL || em->xk_rt != em->rt)
         return 0;
-    return rec_scan(em, em->xk_item, em->nitems, XK_INDEX, v, idx_loses);  /* emit100_rec.inc */
+    if (em->xk == XK_INDEX && em->xk_var == v && em->xk_item < em->nitems)
+        return rec_scan(em, em->xk_item, em->nitems, XK_INDEX, v, idx_loses);  /* emit100_rec.inc */
+    /* RULE: the load of X that counts is not always the LAST one: a label behind an
+     * unconditional jump takes what X held at the jumps that lead to it (rec_scan), and a
+     * later load of X that stands in code reached only from there, a loop, does not
+     * matter. So the last load of v itself is scanned, and the scan decides.
+     * WHY: "p" loaded into X for an element, "IF ... THEN <a loop that loads X with
+     * another index> ELSE a + p ENDIF" has "LDA ,B a ; RADD SX DA" at the ELSE label with
+     * no load of p (the chat client CHAT, real object at 44025: the jump to the label was
+     * written with X holding p, a loop with another index stands in between; BUGS.md
+     * nd100 D42 place 3).
+     * LIMIT: measured by that one place; only for an index that is a word of the frame
+     * or a data-element, like the rule at the top. */
+    for (k = em->nxl; k > 0; k--)
+        if (em->xl[k - 1].kind == XK_INDEX && em->xl[k - 1].var == v) {
+            if (em->xl[k - 1].item >= em->nitems)
+                return 0;
+            return rec_scan(em, em->xl[k - 1].item, em->nitems, XK_INDEX, v, idx_loses);
+        }
+    return 0;
 }
 
 /* The line just written loaded X with the data-element v. */

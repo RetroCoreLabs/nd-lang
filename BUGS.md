@@ -2249,3 +2249,12 @@ Everything else of the 25 968 words of the real object is the real object, the t
 octal in the tool, decimal here). Held by
 `e2e_nd100` as `open_object_only` (it prints the first difference and FAILS when CHAT starts
 to match).
+
+### C12 and C10, round eleven (2026-10-12)
+
+Closed: FOR over a list, the list operators, NEW and DISPOSE, `BE18`, `USE06` (see
+`docs/be-nd500/byte-differences.md` section 17). **Open, new:** `BE29` differs only in the frame size (68B against
+44B: descriptor words of MONITOR_CALL are never used again by the real compiler); `BE20` has five causes (its line of
+`tests/bytes/OPEN`). Calls of STANDARD routines and MONITOR_CALL with a parameter of a form `std_arg_plain` does not
+take, a NEW whose size has a call in it and a call through a routine pointer that needs code are still written by the
+old code.

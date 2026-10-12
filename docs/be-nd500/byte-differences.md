@@ -2014,3 +2014,52 @@ ones.
   list inside such a routine; a control variable with sign and a limit that is a
   narrower data-element WITHOUT sign when the variable is not four bytes, and a wider
   limit without sign (both keep the loop instruction with a converted copy, as before).
+
+## 17. Round eleven: lists, NEW and DISPOSE, STANDARD calls, MONITOR_CALL, USING
+
+2026-10-12. Probes that became the real object: `be/BE41`, `be/BE42`, `be/BE19`, `be/BE18`, `be/BE24`,
+`exp/USE06` (all with a packed real domain in `tests/ndlink/order`). After the round: 207 of 235 match, 28 open.
+
+What was built, and where the real listing says so:
+
+1. **FOR over a list** ends a round with `W MOVE R.4B,cur; W TEST cur` (one MOVE through R, then a test in memory):
+   `lower.c` marks the next-record place as a component through a pointer (shape 1).
+2. **INSERT, APPEND, REMOVE** (`val_list` in `regs.inc`): `W2 := address of head; W1 := q` (both loaded again,
+   every register forgotten at the start); INSERT has no `W TEST` (the load sets the condition); APPEND and REMOVE
+   `W3 := offset; CLRK; CALL #APPD / #REMV; IF K RET` - also in a routine with a handler (BE41 line 22). W1 is NOT
+   stamped by that call: the next value goes to W1 again.
+3. **NEW** gives its address back through a word of the frame (`CALL #NEW; W1 =: B.24B`, then the store moves it:
+   `W MOVE B.24B,q`); **DISPOSE** is `W1 := q; CALL #DISPOSE; IF K RET`. NEW of an array: the three words of the
+   descriptor come from the pool at the statement that stores the lowest bound (`IRH_NEW_DESC`, 12 bytes), the count
+   of members is worked out when both bounds are constants (`W1 := 3B; W1 * 4B`), and the address for index 0 is ONE
+   expression `NEW + lowest * -size` with the call as its left operand.
+4. **The descriptor words of a module array pointer** (`ADDR array =: ap`, MININDEX / MAXINDEX) are reached through R
+   like a component of a module record (`R := address of ap; W1 =: R.0B`).
+5. **A call through a routine pointer that is a data-element** is `CALLG pointer,0B`; `ADDR routine` takes the
+   register GIREG gives.
+6. **STANDARD calls** (`val_std_call`, `std_arg`): a constant goes into a word with MOVE (also 1, not SET1); a value is
+   worked out and stored into a word; an element's address: the register for the address first (W2), the index next
+   (W3); the words of the parameters stay taken to the end of the statement (`p(sf(sf(3)))` needs two). No `IF K RET`.
+7. **MONITOR_CALL** (`val_mon_call`): the same parameters; storage at a pointer that is a data-element
+   (`IND(ip)`, a record parameter) is `W MOVE pointer,B.x` and passed through IND; a component of a record is
+   `Wn LADDR R.off` into a word.
+8. **USING** (BE: `exp/USE06`): `USING gp` with gp a data-element of the module is `W MOVE gp,B.50B` (only a record
+   PARAMETER goes through W2); a component named alone inside USING is added to IN PLACE (`R := hidden pointer;
+   W ADD2 R.0B,144B`), written `gp.num` it is not. The parser marks the name (`NF_USING_NAME`), the lowering sets
+   `from_using` on the `IRX_AT` (`ir.h`). The unit case `be_nd500.using` pinned the register form for a module pointer:
+   changed, with the real listing quoted in its comment.
+
+### 17.6 What was asked and not done in round eleven
+
+- `BE20` is not closed (its line of `tests/bytes/OPEN` lists five causes).
+- `BE29`: every instruction matches; the frame is 68B in the real object and 44B in ours. The real compiler never
+  uses a descriptor word of a MONITOR_CALL again (B.34B, B.44B, B.50B, B.5C in turn). Not built: which rule frees
+  one for an ordinary call (AP03) and not for these was not found.
+- Not started: sets over one word and more (`BE21`, `BE22`, `SC03`), OUTPUT of frame BYTES, WRITE parameters that
+  are not data-elements, `:=:` on a component of some bits, fills outside 0 to 255, the C10 leftovers `BE11`, `BE14`,
+  `PKR05`, `PKR06`, and `PKU07`, `GEN22`, `PL01`, phase 2 todo 7 and 8, and the removal of the fence itself.
+- Gates run after the round: unit 162 of 162, `e2e_nd500` 208 of 208, `bytes_nd500` 207 of 235, `bytes_nd500_lengths`
+  235 of 235, `domains_nd500` 216, `ndlink_*` green, and `e2e_host`, `host_unit`, `tools_unit` passed (the front end
+  changes of `lower.c` and `ir.h` reach the host C back end). The ND-100 gate (`e2e_nd100`) was NOT run: an ND-100
+  worker is in the tree; the front end changes (`next->shape`, `desc_word_r`, the NEW lowering, `from_using`,
+  `IRH_NEW_DESC`) are meant for the ND-500 layout and were not checked against it.
