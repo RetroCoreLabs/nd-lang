@@ -267,7 +267,14 @@ static const char *const must[] = {
      * the screen libraries and the Monitor Call Package in front of the runtime) and not
      * started: all three objects are the real ones and the program file is the real
      * CHAT:PROG (md5 5819a6d0..., 108544 bytes) */
-    "CHAT+CHATARR+CHATLIB%XMP-100-1-B02,INTRF1B,VTMR,VTMDATA,VTMARR,MON-CALL-1B-A00%norun"
+    "CHAT+CHATARR+CHATLIB%XMP-100-1-B02,INTRF1B,VTMR,VTMDATA,VTMARR,MON-CALL-1B-A00%norun",
+    /* the room cache test: its source imports the cache of CHAT, so the real BRF-LINKER
+     * loads it with CHAT, CHATARR and CHATLIB and the same libraries (no build file of
+     * the NDInsight repository does it: the order is the one of CHATCC:MODE with the test
+     * program in front). tests/nd100-golden/CHATCTST.PROG is what the real linker made
+     * from the real objects (114688 bytes), not a file of the chat authors */
+    "CHATCTST+CHAT+CHATARR+CHATLIB%XMP-100-1-B02,INTRF1B,VTMR,VTMDATA,VTMARR,MON-CALL-1B-A00"
+    "%norun"
 };
 /* THE DESIGNED PROBES of docs/be-nd100/byte-rules.md: each one settles a rule of the
  * register memory (RG) or of the lists of address words (PL, PS, PJ, PT, PZ, PD, PF, PX),
@@ -346,9 +353,8 @@ static const char *const open_object[] = { "RC03", "KGJ", "ELA" };
  * file CHATVT:MODE), which ours does not compile yet: compared as an object, 6325 words. */
 /* CHATCTST (round ten; BUGS.md nd100 D13, closed for it) is the room cache test: twelve BYTES
  * declared in the main program and passed as arguments; the real object word for word.
- * Its real program file is not kept (it needs CHAT's library modules loaded with it). */
-static const char *const object_only[] = { "CHATLIB", "CHATARR", "CHATKT", "CHATVT",
-                                           "CHATCTST" };
+ * Since round eleven it is loaded with CHAT, CHATARR and CHATLIB (a probe of `must`). */
+static const char *const object_only[] = { "CHATLIB", "CHATARR", "CHATKT", "CHATVT" };
 /* REAL PROGRAMS THAT COMPILE AND ARE NOT YET THE REAL OBJECT, each with its BUGS.md entry
  * (open_cause below). They are compared as objects like object_only; the test prints
  * the first difference, never counts one as passed, and FAILS when one starts to match -

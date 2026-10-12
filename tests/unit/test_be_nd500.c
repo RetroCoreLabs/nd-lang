@@ -887,9 +887,13 @@ static void t_pointers_lists_and_array_pointers(void)
         /* the first word of the pointer is copied BEFORE the index is loaded (read at
          * 0801AD6D-0801AE04 of the real compiler; regs.inc, asm_place) */
         "        w move d_AP,b.20\n"
-        "        w2 := $2\n"
-        "        w1 := ind(b.20)(r2)\n"
-        "        w1 =: d_X\n"
+        /* the registers: "ap =: ap2" (BY BMOVE ap,ap2,14B) gives out and stamps none, so
+         * the stamps of the statements before it stay (the three stores through W2, then
+         * the reads); the registers are those of the same rule that BE20 line 35 pins
+         * against the real compiler (value W2, index W3 there, with fewer stamps) */
+        "        w4 := $2\n"
+        "        w3 := ind(b.20)(r4)\n"
+        "        w3 =: d_X\n"
         "        r := $d_AP\n"
         "        w move r.8,d_X\n",
         /* NEW of an array: bounds aside, #DEMAND, the block waits in a word of the
