@@ -13,8 +13,11 @@ Each rule is marked **mechanism understood** (the rule follows from one cause th
 every row, and the back end is built as that cause) or **fits N probes** (the rule gives the
 right bytes for the rows, and why the real compiler does it this way was not found).
 
-Nothing here was read from the code of PLANC-100 F itself: section 4 says what was looked at
-and what was not.
+No rule here was read from the code of PLANC-100 F itself: section 4 says what was looked at
+in that program and what was found (the register tables were NOT found).
+
+Round two (sections 1.9 to 1.13, 2.7) added the probes RL.. (words of the frame), RX.. (X),
+RZ01 (the STZ memory), RC.. (register forms), PR.., PE.., PT10 (lists in routines).
 
 ## 1. The register memory
 
@@ -64,12 +67,26 @@ Follows from 1.1; nothing more is built for it.
 | RG09 555-557 | `300 + a =: c` (nothing) | `LDA * ; ADD I a` - without memory the sides stay as written |
 | RG09 574-576, 613-615 | `5 + a`, `5 * a` (nothing) | `SAA 5 ; ADD I a`, `SAA 5 ; MPY I a` |
 
-**Fits 3 probes** (the three first rows), mechanism not found. Built in `binary` for two
-data-elements of the module. Not measured and not built: a constant on the left with the
-right side in A (`5 + c`).
+A constant on the left with the right side in A is worked out the other way round too (RC01,
+RC02; c in A):
 
-Open: `c + c` with `c` in A is `RADD SA DA`, 146055 (RG09 632-635); ours writes `ADD I c`.
-`c * c` is `MPY I c` (RG10 610-613), as ours. `BUGS.md` nd100 D10.
+| source | code | the form of |
+|---|---|---|
+| `5 + c`, `-5 + c` | `AAA 5`, `AAA -5` | `c + 5` |
+| `300 + c` | `ADD *` (a constant word) | `c + 300` |
+| `5 * c` | `MPY *` (a constant word) | `c * 5` |
+| `2 * c` | `SHA 1` | `c * 2` |
+
+**Fits 5 probes** (N100A, RG06, RG07, RC01, RC02; RL01 for words of the frame), mechanism not
+found in the real compiler; the reading that explains every row: for `+` and `*`, when the
+right operand is what A holds, A is kept and the left operand becomes the operand of the
+instruction. Built in `binary`.
+
+`v + v` and `v - v` (D10, closed): the value of v, then `RADD SA DA` 146055B, `RSUB SA DA`
+146655B - with c in A (RG09 632-635) and with nothing known (`a + a` is `LDA I a ; RADD SA DA`,
+`a - a` is `LDA I a ; RSUB SA DA`, RC01), a parameter the same (RC01 r1). `c + c + c` is `RADD
+SA DA ; ADD I c`. `c * c` is `MPY I c` (RG10 610-613). **Mechanism understood** as far as: the
+second operand is found in A, where the first one is; built in `binary`.
 
 ### 1.4 A relation with its RIGHT side in A: A goes to T, the left side is loaded
 
@@ -142,6 +159,112 @@ when the jump is short and the ND-100 has a jump on A for the relation, the two 
 that one instruction. That the two-word form comes first is measured: the lists stand where
 they would with two words (2.5). **Mechanism understood.** Built in `cond_jump` (the skip and
 the jump) and `pool_shorten` (one word taken away).
+
+### 1.9 A word of the frame is a data-element like one of the module
+
+`p q` parameters at B-172, B-171; `x y` locals; `g h k` data-elements of the module.
+
+| probe | source | code | what it shows |
+|---|---|---|---|
+| RL01 463-466 | `p =: x` `x + 1 =: y` | `LDA ,B p ; STA ,B x ; AAA 1 ; STA ,B y` | a store leaves the local in A |
+| RL01 503-507 | `p =: x` `p + 2 =: y` | `LDA p ; STA x ; LDA p ; AAA 2` | A is x, no longer p: one data-element |
+| RL01 524-526 | `5 =: x` `x =: y` | `SAA 5 ; STA x ; STA y` | |
+| RL01 543-545, 604-606 | `q =: y` `x + y`, `x * y` | `ADD ,B x`, `MPY ,B x` | 1.3 for two locals |
+| RL01 563-566, 624-631 | `q =: y` `x - y`, `x / y` | `LDA ,B x ; SUB ,B y`; `LDA x ; SAD SHR 20 ; LDT y` | not for `-` and `/` |
+| RL01 647-652, 704-707 | `q =: g` `x + g`; `q =: y` `g + y` | `ADD ,B x`; `ADD I g` | 1.3, a local and a module data-element either way (N100E 623-626, N100F 606) |
+| RL02 | `p =: x` `q =: y` `IF x < y` | `STA y ; COPY SA DT ; LDA x ; SKP DA LST ST` | 1.4 for locals (N100I 734-737) |
+| RL02 | `q =: y` `IF y < x` | `LDT ,B x ; SKP DA LST ST` | |
+| RL02 | `g / x =: y` `g / x =: h` | one `LDT ,B x` | 1.6: T remembers a local |
+| RL02 | `g / x =: y` `5 =: x` `g / x =: h` | `LDT ,B x` twice | the store makes T forget |
+| RL02 | `g / k =: x` `g / k =: h` | one `LDT I k` | T is kept over `STA ,B` |
+| RL03 | `IF p < q THEN 5 =: x ELSE 6 =: x ENDIF` `x + 1` | `AAA 1` | 1.7 for locals |
+| RL03 | the same with `6 =: y` in the ELSE part | `LDA ,B x ; AAA 1` | |
+| BE01 536-537 | a routine with an in-value: `@ * 2` | `STA ,B in ; SHA 1` | the store of the in-value at the entry counts |
+| BE02 546-551; RL05 | `mix(x, y, x)`; `v2(g, g)` | `LDA x ; STA ,X 6 ; LDA x ; STA ,X 10`; `LDA I g` twice | a store through X makes A forget |
+| RX02 | `rw(y)` `v(y)` | `LDA ,X 6 ; STA ,B y ; STA ,X 6` | the copy-back leaves y in A |
+
+**Mechanism understood**: it is the memory of 1.1, 1.6 and 1.7 with one more kind of name.
+Built in `emit100_regs.inc` (`frame_var`, `regs_insn`) and `place_var` in `emit100.c`. Not
+named: the words the back end takes for values that wait.
+
+RETURN: the call of 5LEAV (in the main program: 5QUIT) leaves the memory as it was, and the
+label behind joins as always.
+
+| probe | source | code |
+|---|---|---|
+| RL03; BE04 461-464 | `IF p = 0 THEN RETURN ENDIF` `p + 1 =: g` | `LDA ,B p ; JAF ; JPL I (5LEAV ; AAA 1` |
+| RL05 720-723 | main program: `IF g = 0 THEN RETURN ENDIF` `g + 1 =: h` | `LDA I g ; JAF ; JPL I (5QUIT ; AAA 1` |
+| BE01 562-565; N100E 620-622 | `IF n <= 1 THEN 1 RETURN ENDIF` `n * ...` | `SAA 1 ; JPL I (5LEAV ; LDA ,B n` |
+| PR2 463-466 | `IF n = 0 THEN n RETURN ENDIF` `n =: x` | `LDA ,B n ; JAF ; JPL I (5LEAV ; LDA ,B n` - the value of a RETURN makes A unknown though no instruction was written for it |
+| RL05 | `IF p = 0 THEN p ERRETURN ENDIF` `p + 1 =: g` | `LDA ,B p` again: 5ERET forgets like a call |
+
+**Fits 6 probes**, mechanism not found. Built in `routine_return` and at `IRS_RETURN`.
+
+### 1.10 An operand that T holds is taken from T
+
+| probe | source (T holds a) | code |
+|---|---|---|
+| RC02 | `b / a =: c` `c + a =: d` | `RADD ST DA` 146065B |
+| RC02 | `b / a =: c` `c - a =: d` | `RSUB ST DA` 146665B |
+| RC02 | `b / a =: c` `a + 1 =: d` | `COPY AD1 ST DA` 146565B: A := T + 1 |
+| RC02 | `b / a =: c` `c * a =: d` | `MPY I a`: no multiply between registers |
+| RL05 | `g / x =: h` `x + 1 =: g`, x a local | `COPY AD1 ST DA` |
+| RL06 | `b / a =: c` then `a + 2`, `a - 1`, `a =: d` | `COPY ST DA` 146165B (the load from T), then `AAA 2`, `AAA -1`, `STA I d` |
+| RL06 | `b / a =: c` `1 + a =: d` | `SAA 1 ; RADD ST DA` |
+
+**Mechanism understood** as far as: the operand is looked up in the registers first. Built in
+`reg_operand` and `binary` (`emit100.c`). The load from T (`COPY ST DA`) was found by the work
+on BOOLEAN (`docs/be-nd100/data-patterns.md`).
+
+A case where the real compiler's memory CHANGES THE RESULT (`BUGS.md` nd100 D12, probe RC03):
+`b =: c` `c / c =: d` is `LDA I b ; STA I c ; SAD SHR 20 ; COPY SA DT ; RDIV ST`. The divisor
+is taken from A because A is known to hold c - but `SAD SHR 20` has just made A the sign of
+the dividend. The division is by 0 and the program prints 0 for 300 / 300. Ours writes `LDT I
+c` and prints 1; the object differs for good.
+
+### 1.11 The data-element last set to 0 (STZ)
+
+| probe (RZ01) | source | code | what it shows |
+|---|---|---|---|
+| | `0 =: a` `a =: b` | `STZ I a ; STZ I b` | a is known to be 0 |
+| | `0 =: a` `a =: b` `b =: c` | three `STZ` | the name moves on |
+| | `0 =: a` `0 =: b` `a =: c`; `0 =: a` `a =: b` `a =: c` | `LDA I a ; STA I c` | one data-element, the last |
+| | `0 =: a` `5 =: b` `a =: c` | `STZ a ; SAA 5 ; STA b ; STZ c` | kept over a load and a store of another |
+| | `0 =: a` `v(a)` | `STZ I a ; LDX ,B -176 ; STZ ,X 6` | an argument too |
+| | `0 =: a` `IF d > 0 THEN 1 =: c ENDIF` `a =: b` | `LDA I a ; STA I b` | not carried over a label |
+| | `0 =: a` `5 =: a` `a =: b` | `STA I a ; STA I b` | a store into it: A has it |
+| | `0 =: a` `d + a =: c`; `IF a = 0` | `LDA I d ; ADD I a`; `LDA I a ; JAF` | used for a store only |
+| RL04 | `5 =: a` `0 =: b` `a + 1 =: c` | `STA a ; STZ b ; AAA 1` | STZ keeps A (and T: `b / a` twice with `0 =: d` between has one `LDT`) |
+| RL04 | `5 =: a` `0 =: a` `a + 1` | `LDA I a` | STZ of the data-element A holds: forgotten |
+| RL06 | a local: `0 =: x` `x =: y`; `0 =: x` `v(x)` | `STZ ,B y`; `STZ ,X 6` | the same for a word of the frame |
+
+**Mechanism understood** as a fourth register in the memory, "zero", that holds one
+data-element like A. Built in `regs_insn`, `regs_ref` (`z_var`), `is_zero_store`,
+`call_routine`. `0 =: a ; a + 1 =: b ; a =: c` is `STZ I c`
+(RL06): kept over a load and arithmetic too. Not measured: a data-element that A and "zero"
+both hold at the store; ours then takes A.
+
+### 1.12 X: what a call needs is loaded once
+
+| probe | source | code | what it shows |
+|---|---|---|---|
+| RX01 | `rw(g)` `v(3)` | `LDX ,B -176 ; LDA ,X 6 ; STA I g ; SAA 3 ; STA ,X 6` | X holds FREES from the copy-back on |
+| RX01; BE02 617-620 | the same with `5 =: h` or `k / g =: h` between; an OUTPUT behind | no `LDX` | kept over statements |
+| RX01 | `rw(g)` `IF g > 0 THEN 1 =: h ENDIF` `v(3)` | no `LDX` | joined at a label |
+| RX01 | `rw(g)` `IF g > 0 THEN v(1) ENDIF` `v(3)` | `STA ,X 6` in the THEN part, `LDX` behind the label | a call on one way: forgotten |
+| RX02 | `rw(x)` `DO WHILE x < 8 ; v(x)` | `LDX` in the loop | the start of a loop |
+| N100E 1533-1537 | a call inside the second argument | `COPY SX DA ; AAA 7 ; STA ,B -176 ; SAA 1 ; LDX ,B -176` | a store into FREES: forgotten |
+| PE2 1115-1121; DB4 1126 | `OUTPUT(1,'I6',r1(0))` | `COPY SX DA ; AAA 12 ; STA ,B -176 ; COPY SA DX ; STZ ,X 6` | A holds FREES after its store: X is loaded from A, 146157B |
+
+**Mechanism understood**: X is one more register of the memory, and FREES one more word of
+the frame. Built in `regs_insn`, `regs_ref`, `regs_jump`, `regs_label` (`x_frees`, `lab_x`)
+and `need_x`. The routines file has no X state of its own any more.
+
+### 1.13 What a call and the entry leave known
+
+A call (`JPL I`) forgets A, T, X and "zero"; so does the call of 5ERET. 5ENTR and 5INIT leave
+nothing known: the first call of a routine loads X (BE04 475-477, 531). The store of
+the in-value at the entry leaves it in A (1.9).
 
 ## 2. The lists of address words
 
@@ -239,27 +362,56 @@ label (PJ120 666-674: `JAP * 11` jumps over the list).
 
 ### 2.6 What is not measured (`BUGS.md` nd100 D9)
 
-- a jump whose target is exactly 127 words on with a list in between (2.4);
-- a list in which the word of a jump that turned out short was the only word: the back end
-  refuses such a routine;
 - whether a word left out of a list (2.3, 2.4) still counts when the next instruction
   measures 127 words back to an older word;
-- a single `JPL I` (5QUIT) in front of which t is 122 or 123;
 - the address of a BYTES data-element used by two `OUTPUT` statements.
 
-## 3. Where the four first probes stand
+### 2.7 Corners measured in round two
 
-N100A, N100B, N100C and N100D are byte for byte the real compiler's object and program
-file with these rules; so are 37 of the 38 designed probes at object level (RG09 is open:
-1.3). The test is `src/be-nd100/tests/e2e_nd100.c`.
+| probe, lines | what it shows |
+|---|---|
+| PT10 | a jump whose target is exactly 127 words on with a list in between is short, its word taken away: the rule of 2.4 as built |
+| PE1 663-1062 | a list that held nothing but the word of a jump that turned out short is its jump alone, `JMP * 1` 124001B (at 1060; `JMP * 176` at 664, target 1062) - the list with nothing to write of PF01 |
+| PE2 | one statement more: the target is 129 on, `JMP I` through the word |
+| RL06 1023-1046 | `JPL I (5UTI4 ; JPL I (5ERET ; JPL I (5QUIT` at t = 121, 122, 123: no list in front of any. So a call of 5ERET with another call behind it is no pair, and a single `JPL I` has the limit 124 |
+| RL06 1026 | the END of the routine at t = 124: the last list has a jump round it, `JMP * 21`, like a list in the middle |
+| PR1..PR5, N100E 1007 | a list in the middle of a routine, behind `IF .. RETURN ENDIF`, an IF without RETURN, two of them: t = 124 counted before the shortenings, as in a main program - no rule of its own |
+
+Built in `pool_group`, `pool_first` (P7) and `pool_last` (`emit100_regs.inc`).
+
+## 3. Where the probes stand
+
+Byte for byte the real compiler's object and program file: HELLO, N100A..N100I, N100K, BE01
+to BE04, GEN05 (and the BOOLEAN probes of `data-patterns.md`); every designed probe of this
+file at object level and, loaded with `E2E100_LOAD_ALL`, at program-file level. Open: RC03
+(1.10: the real compiler's result is wrong). The test is `src/be-nd100/tests/e2e_nd100.c`.
 
 ## 4. What was read in the real compilers
 
-- PLANC-100 F (`PLANC-100-F00:PROG` on the pack): **not taken off the pack and not
-  disassembled.** Every rule above comes from probes. An ND-100 disassembler exists
-  (`nd100-dis` of the nd100-tools repository), so the next step for the rules marked "fits N
-  probes" is to find the list routine in that program: look for the constants 174B and 172B
-  next to a compare, and for the word 124001B.
+- PLANC-100 F (`PLANC-100-F00:PROG`): taken off a COPY of the pack image with `ndtool -x`
+  and disassembled with `nd100-dis` (working files outside the repository). **The code
+  generator's register tables and its list routine were not found**; every rule above still
+  comes from probes. What was established, all addresses octal:
+  - the file is a two-bank program: header word 0 and 1 are 752 (start), word 3 is 167465
+    (the last address of the code bank); the data bank follows in the file from word
+    170000 on (file word = data address + 170000);
+  - it is compiled PLANC itself: `LDX ,B -176` (054602) stands 205 times in its code bank,
+    `SAD SHR 20` (154760) 139 times, `RDIV ST` (141660) 60 times;
+  - the limits are not there as plain numbers: no `SAA`, `SAT`, `AAA`, `AAT` or `AAX` with
+    174 or -174, no word 000174 in either bank; `SAT 176` stands at 135205, 135501, 137141,
+    `SAA 176` at 145020, `AAA -172` 16 times between 162072 and 166557 (those are the
+    compiler's own frame, B-172);
+  - the instruction words it writes are not there as plain numbers either: 146055 (`RADD SA
+    DA`) and 146655 never occur, so they are put together from parts; 124001 (`JMP * 1`)
+    occurs at 3016, 3632, 12341, 17760, 35775, 43274, 106234, 132105, 133177, 141600, 144161
+    - not told apart from the compiler's own jumps;
+  - the names of the runtime routines are in the data bank without their digit: a table at
+    data address 34037 holds the word 140134, a zero word and `ENTR`, then 140135, a zero
+    word and `LEAV`; message texts are
+    there too (`FOR-ENDFOR` at 26570, the banner at 30664);
+  - the next step is to follow the code that takes the words 140134 / 140135 from that table to
+    the routine that writes a `JPL I`, and from there to what it clears: that is where the
+    tables must be. Not done.
 - PLANC-500 G (`nd500/planc-500-g00.asm`): not read by this work; the lists of address
   words have no counterpart on the ND-500. What the ND-500 work read there
   (`docs/be-nd500/byte-differences.md` section 6, "A jump and a label") is the same

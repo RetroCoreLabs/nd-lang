@@ -181,6 +181,10 @@ struct fe_type {
     uint32_t  rec_size;    /* TY_RECORD: bytes, set when the body has been read */
     const char *name;      /* TY_ENUM declared with TYPE: its name, for messages that name
                               the type of a value (probe TYP17); else NULL */
+    int       forward;     /* 1: the empty type of a name that was written as the target
+                              of a pointer and is not declared yet (forward_type in
+                              parse.c). The TYPE statement that comes later copies the
+                              real type over it, which clears this. */
 };
 
 /* ---- symbols -------------------------------------------------------------------------- */
@@ -225,7 +229,19 @@ struct fe_sym {
                                 want of bounds (parse_declaration in parse.c): it gets no
                                 place, and parse_module names it once more at the
                                 ENDMODULE with the warning NOT PREVIOUSLY DECLARED
-                                (probe DCL66) */
+                                (probe DCL66).
+                                3: SY_TYPE only - the name was written as the target of
+                                a pointer before any declaration of it ("rb POINTER :
+                                pb"). The real compiler takes that (probes TYN07, FWD07,
+                                FWD13); the TYPE statement that comes later fills in
+                                the SAME type object, so the pointers made before it
+                                see the components (declare_how, parse_typedef in
+                                parse.c). */
+    int         forward_uses; /* pending == 3: how many warnings DATA TYPE NOT PREVIOUSLY
+                                SPECIFIED the name gets if it is never declared - one
+                                per place it was written with POINTER while unknown, two
+                                when that place is the type of a TYPE statement (probes
+                                FWD01, FWD02, FWD12) */
     int         infix_type;  /* SY_ROUTINE: 1 = the parameter is a data type (CONVERT, FORCE) */
     int         has_value;   /* SY_CONST: the value is known at compile time */
     int32_t     value;

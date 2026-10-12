@@ -38,14 +38,18 @@ static const char *messages_of(const char *text)
     return buf;
 }
 
+/* Every main program in the sources of this file has its INISTACK: without it each
+ * statement gets INISTACK INVOCATION MISSING (parse_statements in src/fe/parse.c; probes
+ * INI01-INI09). The array and the INISTACK stand on lines that were there already, after
+ * a ';', so that the line numbers the cases expect did not move. */
 /* Lines 1 to 12 declare; the statements under test start at line 14. */
 #define HEAD                                                                       \
     "MODULE m\n"                                                                   \
-    "INTEGER : i, j\nINTEGER1 : b1\nBOOLEAN : f\n"                                 \
+    "INTEGER : i, j ; INTEGER ARRAY : stk(0:9)\nINTEGER1 : b1\nBOOLEAN : f\n"       \
     "TYPE col = ENUMERATION (red, green)\ncol : c\n"                               \
     "INTEGER POINTER : ip\nINTEGER2 POINTER : hp\n"                                \
     "TYPE rec = RECORD\n  INTEGER : ra\nENDRECORD\nrec : v1\n"                     \
-    "PROGRAM : main\n"
+    "PROGRAM : main ; INISTACK stk\n"
 #define TAIL "ENDROUTINE\nENDMODULE\n"
 
 /* DCL45, DCL46, DCL63: no name hides an outer one. A data-element is warned about, a
@@ -94,7 +98,8 @@ static void t_case(void)
               "14 W OUT OF RANGE");
     CHECK_STR(messages_of(HEAD "CASE b1\nINCASE 1\n1 =: j\nENDCASE\n" TAIL),
               "14 W OUT OF RANGE");
-    CHECK_STR(messages_of("MODULE m\nINTEGER RANGE (0:7) : r\nINTEGER : j\nPROGRAM : main\n"
+    CHECK_STR(messages_of("MODULE m\nINTEGER RANGE (0:7) : r\nINTEGER : j ; INTEGER ARRAY : stk(0:9)\n"
+                          "PROGRAM : main ; INISTACK stk\n"
                           "CASE r\nINCASE 1\n1 =: j\nINCASE 1\n2 =: j\nINCASE 2\n3 =: j\n"
                           "ELSE\n4 =: j\nENDCASE\n" TAIL),
               "8 E INCASE CONTAINS INVALID VALUE | 10 E ILLEGAL SYNTAX \"INCASE\" | "
@@ -159,12 +164,12 @@ static void t_conditions(void)
 static void t_calls(void)
 {
 #define ROUTINES                                                                   \
-    "MODULE m\nINTEGER : i\nBOOLEAN : f\n"                                         \
+    "MODULE m\nINTEGER : i ; INTEGER ARRAY : stk(0:9)\nBOOLEAN : f\n"               \
     "ROUTINE VOID,VOID (INTEGER) : p1(a)\nENDROUTINE\n"                            \
     "ROUTINE VOID,VOID (INTEGER, INTEGER) : p2(a, e)\nENDROUTINE\n"                \
     "ROUTINE VOID,VOID (INTEGER WRITE) : pw(a)\nENDROUTINE\n"                      \
     "ROUTINE INTEGER,VOID : ri\nENDROUTINE\n"                                      \
-    "PROGRAM : main\n"                         /* the statements start at line 13 */
+    "PROGRAM : main ; INISTACK stk\n"          /* the statements start at line 13 */
     CHECK_STR(messages_of(ROUTINES "p1(i)\np2(1,2)\npw(i)\ni ri\n" TAIL), "");
     CHECK_STR(messages_of(ROUTINES "p1(f)\n" TAIL), "13 E ILLEGAL DATA TYPE \"P1\"");
     CHECK_STR(messages_of(ROUTINES "p2(1)\n" TAIL), "13 E INVALID PARAMETER LIST \"P2\"");

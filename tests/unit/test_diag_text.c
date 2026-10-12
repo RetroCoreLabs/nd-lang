@@ -434,7 +434,49 @@ static void t_commands_that_change_code_fail_the_compile(void)
     }
 }
 
+/* Probes the real compiler never finished: it gave its messages and then no summary
+ * line, so the big comparison above leaves them out. For these six the list it printed
+ * before it stopped is the whole of what ours must say (BUGS.md A6, closed 2026-10-12):
+ *   MOD01, MOD06, MOD07   a module whose name is taken: IDENTIFIER ALREADY
+ *                         SPECIFIED/DECLARED "<name>" on the MODULE line, MISPLACED
+ *                         STATEMENT "ENDMODULE" at its end;
+ *   INI02, INI03, INI06   a main program that ends without INISTACK: INISTACK INVOCATION
+ *                         MISSING on every statement and on the ENDROUTINE, then
+ *                         MISPLACED STATEMENT "ENDMODULE".
+ * Never finishing is a fault of PLANC-500 G and is not copied: ours ends normally. */
+static void t_probes_the_real_compiler_never_finished(void)
+{
+    static const char *const names[] = { "dcl/MOD01", "dcl/MOD06", "dcl/MOD07",
+                                         "dcl/INI02", "dcl/INI03", "dcl/INI06" };
+    size_t i;
+    for (i = 0; i < sizeof names / sizeof names[0]; i++) {
+        CHECK(compare_probe_with(names[i], 1, 0, 0) == 1);
+        CHECK(compare_probe_with(names[i], 1, 4, 0) == 1);
+    }
+}
+
+/* A type named as the target of a pointer before it is declared (BUGS.md A5): the
+ * front end takes it without a message and the pointers made before the TYPE statement
+ * see the components afterwards - the lowering can compile "xa.pb.vb" (probes FWD07 and
+ * FWD13 print 42 when built by the real compiler). */
+static void t_pointer_to_a_type_declared_later(void)
+{
+    size_t front = 99;
+    int compiled = 0;
+    CHECK(!compile_says("MODULE m\n"
+                        "TYPE ra = RECORD\n  rb POINTER : pb\n  INTEGER : va\nENDRECORD\n"
+                        "TYPE rb = RECORD\n  INTEGER : vb\nENDRECORD\n"
+                        "INTEGER ARRAY : stack(0:300)\nINTEGER : n\nra : xa\nrb : xb\n"
+                        "PROGRAM : main\n  INISTACK stack\n  41 =: xb.vb\n"
+                        "  ADDR(xb) =: xa.pb\n  xa.pb.vb + 1 =: n\nENDROUTINE\nENDMODULE\n",
+                        0, "not compiled yet", &front, &compiled));
+    CHECK(front == 0);
+    CHECK(compiled == 1);
+}
+
 const ptest_case diag_text_cases[] = {
+    { "diag_text.probes_the_real_compiler_never_finished", t_probes_the_real_compiler_never_finished },
+    { "types.pointer_to_a_type_declared_later", t_pointer_to_a_type_declared_later },
     { "diag_text.messages_match_planc100_for_the_commands", t_texts_match_planc100 },
     { "commands.inline_assembly_fails_the_compile", t_inline_assembly_fails_the_compile },
     { "commands.what_changes_code_fails_the_compile", t_commands_that_change_code_fail_the_compile },

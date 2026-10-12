@@ -1,7 +1,8 @@
 /*
- * emit100_data.inc - BOOLEAN values and conditions for the ND-100. Part of emit100.c
- * (included there after emit100_routines.inc; it uses that file's items, lists, eval()
- * and cond_jump()).
+ * emit100_data.inc - BOOLEAN values and conditions, and arrays and BYTES, for the
+ * ND-100. Part of emit100.c (included there after emit100_routines.inc; it uses that
+ * file's items, lists, eval() and cond_jump()). The first half is BOOLEAN; the second,
+ * with a head comment of its own, is ARRAYS AND BYTES.
  *
  * EVERY SEQUENCE BELOW WAS READ FROM CODE THE REAL PLANC-100 F WROTE: the linker's
  * LIST-BRF-CODE of the objects for tests/oracle100/DB1 .. DB5 (run
@@ -190,7 +191,9 @@ static int bool_value(emitter *em, const ir_expr *e)
  *     IF NOT p OR NOT q    LDA I p ; JAZ then ; LDA I q ; JAF else      (DB3 1022-1025)
  * Limit: the long form of the jump on a BOOLEAN (the target more than 127 words away)
  * is the skip "SKP DA UEQ" / "SKP DA EQL" with JMP I, as for an integer compared with 0
- * (emit100.c, cond_jump); for a BOOLEAN it was measured in probe DB6.
+ * (emit100.c, cond_jump). For a BOOLEAN "SKP DA EQL ; JMP I" was measured (IF NOT p with
+ * a long group, DB6 661-662); "SKP DA UEQ ; JMP I" was measured for an integer only
+ * (PZ3) and is written for a BOOLEAN on that ground.
  */
 static void cond_bool(emitter *em, const ir_expr *e, int l, int when)
 {

@@ -29,7 +29,8 @@
  * main program (BE01 616).
  *
  * WHAT IS NOT COVERED, and refused with a message: values of more than one word as
- * parameter, in-value or out-value; array, BYTES and record parameters; STANDARD,
+ * parameter, in-value or out-value; record parameters (array and BYTES parameters are
+ * written by desc_arg in emit100_data.inc); STANDARD,
  * EXPORT, IMPORT; INISTACK in a routine that is not the main program; routines inside
  * routines; ON handlers; calls through routine pointers.
  *

@@ -160,6 +160,13 @@ chmod u+w "$IMG"
 if ! "$NDTOOL" -u "$IMG" < /dev/null 2>/dev/null | grep -a -q -E "^ *\[[0-9]+\] +$ND100_USER +"; then
     "$NDTOOL" --useradd "$ND100_USER" "$ND100_QUOTA" "$IMG" < /dev/null > "$RUN/useradd.log" 2>&1 \
         || die "cannot add user $ND100_USER to the image copy (see $RUN/useradd.log)"
+    # A new user may have 256 files. A load leaves about six (object, program, code
+    # listing, and the linker's own), so the 43rd source of one boot got "ATTEMPT TO
+    # CREATE TOO MANY FILES" and every one after it "No program-file specified" (measured
+    # 2026-10-12 with 174 objects in one boot). The user gets every object block SINTRAN
+    # allows: 16 blocks, 4096 files. That raises the limit only; no pages are taken.
+    "$NDTOOL" --giveobjblocks "$ND100_USER" 15 "$IMG" < /dev/null >> "$RUN/useradd.log" 2>&1 \
+        || die "cannot raise the file limit of $ND100_USER (see $RUN/useradd.log)"
 fi
 
 # 1. Sources onto the pack: CR LF line ends, 7-bit, and ndtool sets even parity on the way in

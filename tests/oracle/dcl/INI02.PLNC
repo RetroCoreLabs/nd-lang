@@ -1,0 +1,10 @@
+MODULE probe
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+  INTEGER : loc
+  1 =: n
+  2 =: n
+  3 =: n
+ENDROUTINE
+ENDMODULE

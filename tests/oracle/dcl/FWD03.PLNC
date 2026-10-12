@@ -1,0 +1,11 @@
+MODULE probe
+TYPE t3 = xraddr POINTER
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+t3 : v3
+PROGRAM : main
+  INISTACK stack
+  7 =: n
+  OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

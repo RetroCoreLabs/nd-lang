@@ -1,0 +1,10 @@
+MODULE probe
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+PROGRAM : main
+  IF n = 1 THEN
+    INISTACK stack
+  ENDIF
+  7 =: n
+ENDROUTINE
+ENDMODULE

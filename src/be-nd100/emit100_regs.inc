@@ -117,7 +117,7 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
 {
     /* A is NOT kept over a store through X ("sta ,x"): the real compiler loads again
      * behind one - "mix(x, y, x)" is LDA ,B x ; STA ,X 6 ; LDA ,B x ; STA ,X 10 (BE02
-     * 546-551), "v2(g, g)" the same with LDA I g twice (RX03). */
+     * 546-551), "v2(g, g)" the same with LDA I g twice (RL05). */
     static const char *const keeps_a[] = { "sta ,b", "stz ,b", "ldt ", "ldx ,b", "sat ",
                                            "skp ", "copy sa dt", "copy sa dx" };
     static const char *const keeps_t[] = { "sta ,b", "stz ,b", "lda ", "ldx ,b", "saa ",

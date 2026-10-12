@@ -36,12 +36,16 @@ static const char *messages_of(const char *text)
     return buf;
 }
 
+/* Every main program in the sources of this file has its INISTACK: without it each
+ * statement gets INISTACK INVOCATION MISSING (parse_statements in src/fe/parse.c; probes
+ * INI01-INI09). The array and the INISTACK stand on lines that were there already, after
+ * a ';', so that the line numbers the cases expect did not move. */
 #define HEAD                                                                       \
     "MODULE m\n"                                                                   \
     "TYPE arec = RECORD\n  INTEGER : f\n  INTEGER : g\nENDRECORD\n"                \
     "TYPE brec = RECORD\n  INTEGER : f\n  INTEGER : h\nENDRECORD\n"                \
-    "arec : v1\nbrec : v2\narec POINTER : pp\nINTEGER : i\n"                       \
-    "PROGRAM : main\n0 =: i\n"                 /* "0 =: i" is line 15 */
+    "arec : v1\nbrec : v2\narec POINTER : pp\nINTEGER : i ; INTEGER ARRAY : stk(0:9)\n" \
+    "PROGRAM : main ; INISTACK stk\n0 =: i\n"                 /* "0 =: i" is line 15 */
 #define TAIL "ENDROUTINE\nENDMODULE\n"
 
 /* USE01, USE02: a record, a record pointer, a list; the names of the components are
@@ -88,7 +92,8 @@ static void t_nesting(void)
  * warning the real compiler gives); the word is then that name, not the statement. */
 static void t_words_can_be_declared(void)
 {
-    CHECK_STR(messages_of("MODULE m\nINTEGER : USING\nPROGRAM : main\n7 =: USING\n" TAIL),
+    CHECK_STR(messages_of("MODULE m\nINTEGER : USING ; INTEGER ARRAY : stk(0:9)\n"
+                          "PROGRAM : main ; INISTACK stk\n7 =: USING\n" TAIL),
               "2 W IDENTIFIER ALREADY SPECIFIED/DECLARED \"USING\"");
 }
 

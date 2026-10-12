@@ -263,10 +263,10 @@ static planc_source *give_defs(void *user, const char *name)
 static void t_include(void)
 {
     static const char text[] =
-        "MODULE inc\n"
+        "MODULE inc ; INTEGER ARRAY : stk(0:9)\n"
         "$INCLUDE DEFS\n"
         "INTEGER : here\n"
-        "PROGRAM : main\n"
+        "PROGRAM : main ; INISTACK stk\n"    /* a main program has its INISTACK: probe INI06 */
         "wide =: shared\n"
         "ENDROUTINE\n"
         "ENDMODULE\n";
@@ -304,12 +304,12 @@ static void t_include(void)
 static void t_macro(void)
 {
     static const char text[] =
-        "MODULE mac\n"
+        "MODULE mac ; INTEGER ARRAY : stk(0:9)\n"
         "$MACRO twovars\n"
         "INTEGER : m1, m2\n"
         "$ENDMACRO\n"
         "twovars\n"
-        "PROGRAM : main\n"
+        "PROGRAM : main ; INISTACK stk\n"    /* as in t_include */
         "1 =: m1\n"
         "ENDROUTINE\n"
         "ENDMODULE\n";

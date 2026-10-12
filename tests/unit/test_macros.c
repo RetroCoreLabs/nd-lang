@@ -86,8 +86,12 @@ static const char *messages(const parsed *r)
     return buf;
 }
 
-#define HEAD "MODULE m\nINTEGER : a,b\n"
-#define MAIN "PROGRAM : main\n"
+/* Every main program in the sources of this file has its INISTACK: without it each
+ * statement gets INISTACK INVOCATION MISSING (parse_statements in src/fe/parse.c; probes
+ * INI01-INI09). The array and the INISTACK stand on lines that were there already, after
+ * a ';', so that the line numbers the cases expect did not move. */
+#define HEAD "MODULE m\nINTEGER : a,b ; INTEGER ARRAY : stk(0:9)\n"
+#define MAIN "PROGRAM : main ; INISTACK stk\n"
 #define TAIL "ENDROUTINE\nENDMODULE\n"
 
 /* MAC20: the parameters are put into the text, and the text is read as source: INTEGER

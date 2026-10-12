@@ -1,0 +1,10 @@
+MODULE probe
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+xraddr POINTER : pp
+PROGRAM : main
+  INISTACK stack
+  pp.zz =: n
+  OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

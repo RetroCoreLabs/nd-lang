@@ -35,6 +35,9 @@
  *   BOOLEAN  (emit100_data.inc; docs/be-nd100/data-patterns.md 1) a relation, NOT, AND
  *            and OR as a value; a BOOLEAN data-element, parameter, value or call as a
  *            condition; AND / OR / NOT in a condition; OUTPUT of a BOOLEAN
+ *   arrays   (emit100_data.inc; data-patterns.md 2) elements of INTEGER arrays and of
+ *            BYTES of the module, through X; array and BYTES parameters with their
+ *            three-word descriptors; texts as BYTES arguments
  *
  * REFUSED, each with its own message: values of more than one word as parameter,
  * in-value, out-value or local; record parameters; STANDARD; routines
@@ -582,7 +585,7 @@ static void binary(emitter *em, const ir_expr *e)
         if (is_const(b, &v) && (int16_t)v == 1 && place_var(em, a) != NULL &&
             em->t_var == place_var(em, a) && em->a_var != place_var(em, a)) {
             /* RULE: "v + 1" with v known to be in T and not in A is one instruction,
-             * COPY AD1 ST DA (146165B): A := T + 1.
+             * COPY AD1 ST DA (146565B): A := T + 1.
              * WHY: "b / a =: c ; a + 1 =: d" is ... RDIV ST ; STA I c ; COPY AD1 ST DA ;
              * STA I d (RC02; byte-rules.md 1.10).
              * LIMIT: measured for + 1 only; "v + 2" and "v - 1" with v in T were not in

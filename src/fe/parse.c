@@ -66,6 +66,9 @@ typedef struct scope {
     fe_sym       *syms;
     scope_kind    kind;
     uint32_t      data_size;    /* SC_MODULE: bytes of the data area used so far */
+    int           data_seen;    /* SC_MODULE: a data-element, a routine or the main
+                                   program has been declared: from here on IMPORT and
+                                   EXPORT are misplaced (parse_module_items) */
 } scope;
 
 typedef struct {
@@ -97,6 +100,16 @@ typedef struct {
                                         text of a macro call, n calls deep */
     size_t             nfile_depth;
     int                using_depth;  /* USING blocks open around the statement being parsed */
+    int                main_pending; /* 1: the statement list read next is the body of a
+                                        main program (set by parse_routine, taken and
+                                        cleared by parse_statements) */
+    int                type_of_typedef; /* 1: the type read next is the whole type of a
+                                        TYPE statement (set by parse_typedef, taken and
+                                        cleared by parse_type) */
+    int                module_broken; /* 1: the ENDMODULE of the module being read is
+                                        MISPLACED STATEMENT "ENDMODULE" in the real
+                                        compiler - its name was taken, or its main
+                                        program ended without INISTACK (parse_module) */
     int                if_depth;     /* $IF groups open whose text is being compiled: a
                                         $ELSE, $ELSIF or $ENDIF met with none open is an
                                         error (directives.inc, command) */
@@ -721,10 +734,20 @@ static fe_sym *declare_how(parser *p, const planc_token *t, sy_kind kind, fe_typ
                                                                 : PLANC_SYM_ROUTINE)
        : formal ? PLANC_SYM_PARAMETER
        : p->sc->kind == SC_RECORD ? PLANC_SYM_FIELD : PLANC_SYM_DATA;
-    if (old && old->pending) {
+    if (old && old->pending == 3 && kind != SY_TYPE)
+        /* The name was written as the target of a pointer and is now declared as
+         * something that is no type: the real compiler warns IDENTIFIER ALREADY
+         * SPECIFIED/DECLARED and still says at the end that the type never came (probe
+         * FWD06: "xraddr POINTER : pp" then "INTEGER : xraddr"). So this is a taken name
+         * like any other, handled below, and the pending type stays in its scope. */
+        ;
+    else if (old && old->pending) {
+        /* pending == 3 with a TYPE: the pointers made so far point at old->type, so
+         * that object is kept and parse_typedef fills it in (probes TYN07, FWD07) */
+        if (old->pending != 3)
+            old->type = type;
         old->pending = 0;
         old->kind = kind;
-        old->type = type;
         sym_record(p, t, sk, old);                    /* the real declaration */
         return old;
     }
@@ -761,6 +784,7 @@ static void push_scope(parser *p)
     s->syms = NULL;
     s->kind = SC_OUTER;
     s->data_size = 0;
+    s->data_seen = 0;
     p->sc = s;
 }
 
@@ -1005,7 +1029,11 @@ static fe_type *parse_record_body(parser *p, fe_type *base)
         separators(p);
         if (is_kw(p, PLANC_KW_ENDRECORD) || tk(p)->kind == PLANC_TOK_EOF)
             break;
-        if (!starts_type(p)) {
+        /* A name that is not declared starts a component too: parse_type reads it as
+         * a type that comes later when POINTER follows (probes TYN07, FWD04, FWD07) and
+         * gives NOT PREVIOUSLY DECLARED otherwise (probe TYN06). */
+        if (!starts_type(p) &&
+            !(tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text))) {
             error_syntax(p);
             skip_statement(p);
             p->failed = 0;
@@ -1087,6 +1115,54 @@ static fe_type *parse_routine_type(parser *p)
     return t;
 }
 
+/* A name that is not declared, written in front of POINTER: the real compiler takes it as
+ * a type that is declared later (RM 5990 shows it for a record that points at itself;
+ * measured for another record declared further down, probes TYN07, FWD07, FWD13, and for
+ * a TYPE that comes after the main program, FWD09). The name becomes a type of its scope
+ * - the nearest one that is no record - with an empty type object of its own, exactly the
+ * object a TYPE statement makes for a name while its body is read (parse_typedef), so
+ * parse_type hands out the object itself and the later TYPE fills it in.
+ * Once named so, the name is a type also without POINTER: "xraddr : vv" after "xraddr
+ * POINTER : pp" gets no message (probe FWD10). */
+static fe_sym *forward_type(parser *p, const planc_token *t)
+{
+    scope *home = p->sc;
+    fe_sym *y = new_sym(p, t->text, SY_TYPE, new_type(p, TY_ERROR));
+    while (home->kind == SC_RECORD && home->up)
+        home = home->up;
+    y->type->forward = 1;
+    y->pending = 3;
+    y->next = home->syms;
+    home->syms = y;
+    return y;
+}
+
+/* At the end of a module or a routine (the cursor is on ENDMODULE / ENDROUTINE): every
+ * type of this scope that was only ever named as the target of a pointer gets the warning
+ * DATA TYPE NOT PREVIOUSLY SPECIFIED "<name>" on that line, once per place counted in
+ * forward_uses. Measured: one declaration statement, also with two names, 1 (TYN08,
+ * FWD01); two statements 2 (FWD02); a record component 1 (FWD04); a parameter 1, at the
+ * ENDMODULE (FWD08); a local 1, at the ENDROUTINE (FWD05); "TYPE t = x POINTER" 2
+ * (TYN05, FWD12), and a data-element of that type adds none (FWD03). Why a TYPE counts
+ * twice is not known; it is copied because three probes agree.
+ * Not measured: the order when two such names are left (here: the order they were first
+ * written in). */
+static void forward_types_left(parser *p)
+{
+    const fe_sym *left[64], *y;                       /* our own limit, as `late` in
+                                                         parse_module */
+    int n = 0, k;
+    for (y = p->sc->syms; y; y = y->next)
+        if (y->kind == SY_TYPE && y->pending == 3 && n < 64)
+            left[n++] = y;
+    while (n-- > 0) {                                 /* the scope lists the newest first */
+        char buf[120];
+        snprintf(buf, sizeof buf, "DATA TYPE NOT PREVIOUSLY SPECIFIED \"%s\"", left[n]->key);
+        for (k = 0; k < left[n]->forward_uses; k++)
+            diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_TYPE_NOT_SPECIFIED, buf);
+    }
+}
+
 /* A type expression: an element type followed by any of READ WRITE PACKED ARRAY POINTER SET
  * (grammar in docs/spec/declarations.md section 2; the order after ARRAY is free, probes
  * DCL17, DCL18). */
@@ -1094,6 +1170,10 @@ static fe_type *parse_type(parser *p)
 {
     const planc_token *t = tk(p);
     fe_type *ty = NULL;
+    int of_typedef = p->type_of_typedef;
+
+    p->type_of_typedef = 0;                           /* types read inside this one are
+                                                         not the type of the TYPE */
 
     if (t->kind == PLANC_TOK_KEYWORD) {
         switch ((planc_keyword)t->sub) {
@@ -1195,6 +1275,8 @@ static fe_type *parse_type(parser *p)
         fe_sym *y = lookup(p, t->text);
         if (y && y->kind == SY_TYPE) {
             next(p);
+            if (y->pending == 3 && is_kw(p, PLANC_KW_POINTER))
+                y->forward_uses += of_typedef ? 2 : 1;   /* forward_types_left */
             /* A type that is named inside its own definition ("node POINTER : next" in
              * the record node, RM 5990) is not complete yet: a copy would stay empty for
              * ever, so the type itself is used and is filled in when its definition ends
@@ -1222,16 +1304,53 @@ static fe_type *parse_type(parser *p)
                 expect_punct(p, ')');
         }
     }
+    if (!ty && t->kind == PLANC_TOK_IDENT && !lookup(p, t->text)) {
+        /* A NAME THAT IS NOT DECLARED WHERE A TYPE MUST STAND (BUGS.md A5, closed
+         * 2026-10-12; docs/measurements/frontend-2026-10-12.md section 1).
+         *
+         * In front of POINTER it is a type that will be declared later: no message
+         * here (forward_type above).
+         *
+         * Anywhere else the real compiler says NOT PREVIOUSLY DECLARED "<name>" and
+         * reads on as if a type had stood there: a routine with such a type in its
+         * heading gets this one message and its body is compiled (probes TYN02, TYN03,
+         * TYN14); so do a data-element at the outer level of a module (TYN01), a local
+         * (TYN13), a TYPE (TYN04), an IMPORT (TYN10) and the corpus fragment CHATXMS,
+         * where it was first seen ("IMPORT (ROUTINE VOID, xrAddr (BYTES) : xrAddrOf)").
+         * So the message does not give up the statement. The words after the name
+         * (ARRAY, SET ...) are NOT taken with it: "xraddr ARRAY : arr(1:3)" goes on with
+         * EXPECTS ":" ILLEGAL SYNTAX "ARRAY" (probe TYN12).
+         * For a component of a record there is a second line, the warning
+         * "- IN RECORD SPECIFICATION" (probe TYN06; the text starts with the dash).
+         *
+         * Believed before: ILLEGAL SYNTAX "<name>", kept "because one message for every
+         * place would be a guess". Fourteen places were probed since.
+         * Still open: what follows the first message in an IMPORT of a routine, after
+         * CONVERT and before ARRAY (probes TYN09, TYN11, TYN12: BUGS.md B2). */
+        const planc_token *after = peek1(p);
+        if (after->kind == PLANC_TOK_KEYWORD && after->sub == PLANC_KW_POINTER) {
+            fe_sym *y = forward_type(p, t);
+            y->forward_uses = of_typedef ? 2 : 1;
+            ty = y->type;
+            next(p);
+        } else {
+            if (!p->failed) {
+                char buf[160];
+                snprintf(buf, sizeof buf, "NOT PREVIOUSLY DECLARED \"%.100s\"", tok_name(t));
+                diag_at(p, t, PLANC_SEV_ERROR, PLANC_D_NOT_DECLARED, buf);
+                if (p->sc->kind == SC_RECORD)
+                    diag_at(p, t, PLANC_SEV_WARNING, PLANC_D_TYPE_CHECK,
+                            "- IN RECORD SPECIFICATION");
+            }
+            next(p);
+            return &p->ty_err;
+        }
+    }
     if (!ty) {
-        /* KNOWN DEFECT, no BUGS.md number yet (PLAN.md "The end goal", measured
-         * 2026-10-12): a name that is no type, where a type must stand, is ILLEGAL
-         * SYNTAX "<name>" here. The real compiler says NOT PREVIOUSLY DECLARED "<name>":
-         * seen on the corpus fragment CHATXMS, "IMPORT (ROUTINE VOID, xrAddr (BYTES) :
-         * xrAddrOf)" with the type xrAddr declared in another file - NOT PREVIOUSLY
-         * DECLARED "XRADDR". Both are errors on the same line, so only the text differs.
-         * Not changed here without a probe: in the declaration part of a routine
-         * "unknown : ..." is NOT PREVIOUSLY DECLARED and after the first statement it is
-         * a syntax error (BUGS.md B2), so one message for every place would be a guess. */
+        /* Anything else that is no type: a name that IS declared, as something that is
+         * no type ("n : v" with a data-element n), or a token that is no name. What the
+         * real compiler says for these is not measured; ours says ILLEGAL SYNTAX and
+         * gives the statement up. */
         error_syntax(p);
         return &p->ty_err;
     }
@@ -1402,7 +1521,10 @@ static fe_node *parse_postfix(parser *p, fe_node *n)
                     return f;
                 }
             }
-            if (rec && rec->kind == TY_RECORD) {
+            /* rec->forward: a pointer to a type that was never declared has no
+             * components - "pp.zz" is ILLEGAL SYNTAX "ZZ" as for a record without that
+             * component (probe FWD11) */
+            if (rec && (rec->kind == TY_RECORD || rec->forward)) {
                 fe_sym *fy = find_in(rec->fields, tk(p)->text);
                 if (fy)
                     sym_bind(p, tk(p), fy, 0);
@@ -1902,9 +2024,10 @@ static int binary_strength(int op)
  *
  * Not built (docs/tutorial/new-findings.md B.1, measured after this was written): a
  * number as the target ("b =: 7") and a CONSTANT as the target are ILLEGAL OPERAND FOR
- * STORE OPERATOR "" / "<name>" in the real compiler. Here only an UNKNOWN name as the
- * target gets that message (parse_expr); a number or a constant gets none from this
- * function. No BUGS.md entry names it. */
+ * STORE OPERATOR "" / "<name>" in the real compiler. That message is given by parse_expr,
+ * before the target is read as an expression, for every kind of target that was probed
+ * (the list is there); a statement with one of them never gets to this function.
+ * (Until 2026-10-12 only an unknown name got it.) */
 static void check_store(parser *p, fe_node *st)
 {
     fe_node *value, *target;
@@ -2045,13 +2168,63 @@ static fe_node *parse_expr(parser *p, int min)
             add(p, st, left);
             if (tk(p)->kind == PLANC_TOK_IDENT && !lookup(p, tk(p)->text)) {
                 /* probe LEX08: an unknown name as the target has its own message (also
-                 * program ch02/T0208 of docs/tutorial/new-findings.md B.1, "30 =: pears").
-                 * The same message for a number or a constant as the target is not
-                 * built: see check_store. */
+                 * program ch02/T0208 of docs/tutorial/new-findings.md B.1, "30 =: pears",
+                 * and the name of the module itself, probe MOD05). */
                 error_named(p, tk(p), PLANC_D_ILLEGAL_STORE_OPERAND,
                             "ILLEGAL OPERAND FOR STORE OPERATOR");
                 next(p);
                 return st;
+            }
+            {
+                /* WHAT CANNOT BE STORED INTO (BUGS.md A6, closed 2026-10-12;
+                 * docs/measurements/frontend-2026-10-12.md section 4). The token after
+                 * "=:" or ":=:" is named in ILLEGAL OPERAND FOR STORE OPERATOR "<token>"
+                 * when it is
+                 *   a number, a character or a text       ""        STO01, STO04, STO03,
+                 *                                                   ch03/T0312, STO06
+                 *   TRUE, NIL, a type word                "TRUE"    STO04, STO07, STO09
+                 *   "("                                   "("       STO05
+                 *   a CONSTANT, an enumeration value,     "KC"      STO01, STO07, STO02,
+                 *   a type name                                     STO03, ch07/T0707
+                 * and the rest of the statement is given up (one message each). A
+                 * routine name there is ILLEGAL DATA TYPE "<name>" (STO02 "5 =: r1",
+                 * STO09 "5 =: main"). FALSE and the type words other than INTEGER are in
+                 * the list as the same kind of word as the ones probed.
+                 * Believed before: only an unknown name gets the message, "a number or a
+                 * constant gets none" - they went on to the lowering and were refused
+                 * there with a text of ours.
+                 * Not built: a predeclared name that the program declared again
+                 * ("INTEGER : size" then "1 =: size" is this message in the real
+                 * compiler, ch15/T1508; ours takes the new data-element), and "5 =: -a",
+                 * which the real compiler takes with a warning (STO05, BUGS.md B2). */
+                const planc_token *tt = tk(p);
+                fe_sym *tsym = tt->kind == PLANC_TOK_IDENT ? lookup(p, tt->text) : NULL;
+                int literal = tt->kind == PLANC_TOK_INT || tt->kind == PLANC_TOK_CHAR ||
+                              tt->kind == PLANC_TOK_STRING;
+                int bad = (tt->kind == PLANC_TOK_PUNCT && tt->sub == '(') ||
+                          (tt->kind == PLANC_TOK_KEYWORD &&
+                           (tt->sub == PLANC_KW_TRUE || tt->sub == PLANC_KW_FALSE ||
+                            tt->sub == PLANC_KW_NIL || starts_type(p))) ||
+                          (tsym && (tsym->kind == SY_CONST || tsym->kind == SY_ENUMLIT ||
+                                    tsym->kind == SY_TYPE));
+                if (literal) {                        /* no name: two quotes, also for a
+                                                         text (STO03) */
+                    error_text(p, tt, PLANC_D_ILLEGAL_STORE_OPERAND,
+                               "ILLEGAL OPERAND FOR STORE OPERATOR \"\"");
+                    next(p);
+                    return st;
+                }
+                if (bad) {
+                    error_named(p, tt, PLANC_D_ILLEGAL_STORE_OPERAND,
+                                "ILLEGAL OPERAND FOR STORE OPERATOR");
+                    next(p);
+                    return st;
+                }
+                if (tsym && tsym->kind == SY_ROUTINE && !tsym->std) {
+                    error_named(p, tt, PLANC_D_ILLEGAL_DATA_TYPE, "ILLEGAL DATA TYPE");
+                    next(p);
+                    return st;
+                }
             }
             add(p, st, parse_expr(p, 12));
             st->type = left->type;
@@ -2148,7 +2321,24 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
         }
         return;
     }
-    if (accept_punct(p, '(')) {
+    if ((rt->mods & MOD_MAIN) && is_punct(p, '(')) {
+        /* A main program has no parameters and no values, and no way to write any
+         * (BUGS.md A4, closed 2026-10-12): "PROGRAM : main(k)" is ILLEGAL SYNTAX "("
+         * (probe MPG01), and a type between PROGRAM and the colon is EXPECTS ":" ILLEGAL
+         * SYNTAX "<word>" (probes MPG02-MPG05; given by the caller). The rest of the
+         * heading line is dropped and the body is compiled: the real compiler reports
+         * nothing in the lines after it. It gives one more message on the heading line,
+         * INISTACK INVOCATION MISSING, which ours does not (BUGS.md B2).
+         * Until this was built the list was read as formal names without a type and
+         * the program was compiled with it. */
+        if (!p->failed) {
+            char buf[40];
+            snprintf(buf, sizeof buf, "ILLEGAL SYNTAX \"%s\"", tok_name(tk(p)));
+            diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_ILLEGAL_SYNTAX, buf);
+        }
+        while (!is_eos(p))
+            next(p);
+    } else if (accept_punct(p, '(')) {
         do {
             if (!name_token(p, tk(p))) {
                 error_syntax(p);
@@ -2208,6 +2398,7 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
         }
         r->formals[i]->formal = 1;
     }
+    p->main_pending = (rt->mods & MOD_MAIN) != 0;      /* parse_statements: INISTACK */
     add(p, r, parse_statements(p));
     {
         /* A routine with an out-value must end with a RETURN (probes TYP09, DCL34;
@@ -2223,6 +2414,8 @@ static void parse_routine(parser *p, fe_node *parent, fe_type *rt, int importing
             diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_RETURN_REQUIRED,
                     "ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN");
     }
+    if (is_kw(p, PLANC_KW_ENDROUTINE))
+        forward_types_left(p);                        /* probe FWD05: on this line */
     if (!accept_kw(p, PLANC_KW_ENDROUTINE)) {
         p->failed = 0;
         error_named(p, tk(p), PLANC_D_MISPLACED, "MISPLACED STATEMENT");
@@ -2459,6 +2652,7 @@ static void parse_typedef(parser *p, fe_node *parent)
          * that are read now belong to this TYPE */
         if (y->decl_id)
             p->sym_parent = (long)y->decl_id - 1;
+        p->type_of_typedef = 1;                       /* forward_types_left: counts twice */
         ty = parse_type(p);
         p->sym_parent = saved_parent;
         *y->type = *ty;
@@ -2522,6 +2716,20 @@ static int starts_declaration(parser *p)
     const planc_token *t = tk(p), *n;
     if (t->kind == PLANC_TOK_KEYWORD)
         return starts_type(p) || t->sub == PLANC_KW_TYPE || t->sub == PLANC_KW_CONSTANT;
+    /* A name that is not declared, followed by ":" , POINTER or ARRAY, where a
+     * declaration may stand: the real compiler reads a declaration whose type is not
+     * known - NOT PREVIOUSLY DECLARED "XRADDR" for "xraddr : v1" and for "xraddr ARRAY :
+     * arr(1:3)" at the outer level of a module (probes TYN01, TYN12), no message for
+     * "xraddr POINTER : pp" (TYN08), and the same in the declaration part of a routine
+     * (TYN13, FWD05, DCL24). parse_type gives the message. Other words after such a
+     * name (SET, READ, WRITE, PACKED, RECORD) are not measured and start no declaration
+     * here. */
+    if (t->kind == PLANC_TOK_IDENT && !lookup(p, t->text) && strcmp(t->text, "TYPEOF") != 0) {
+        n = peek1(p);
+        return (n->kind == PLANC_TOK_OP && n->sub == PLANC_OP_COLON) ||
+               (n->kind == PLANC_TOK_KEYWORD &&
+                (n->sub == PLANC_KW_POINTER || n->sub == PLANC_KW_ARRAY));
+    }
     if (t->kind != PLANC_TOK_IDENT || !starts_type(p))
         return 0;
     n = peek1(p);
@@ -3215,18 +3423,47 @@ static fe_node *parse_statement(parser *p)
 
 /* Local declarations come first; after the first executable statement a type word is no
  * longer the start of a declaration (probe DCL20). Nested routines are declarations. */
+/*
+ * INISTACK INVOCATION MISSING (BUGS.md A6, closed 2026-10-12;
+ * docs/measurements/frontend-2026-10-12.md section 3). In the body of a MAIN PROGRAM
+ * every statement that is met before the INISTACK statement gets this error, on its own
+ * line, and so does the ENDROUTINE when no INISTACK came at all:
+ *   "7 =: n / INISTACK stack / 8 =: n"         one message, on the store       INI01
+ *   a call, then INISTACK                      one message, on the call        INI09
+ *   a local, three stores, ENDROUTINE          four messages: the stores and
+ *                                              the ENDROUTINE                  INI02
+ *   no statement at all                        one, on the ENDROUTINE          INI03
+ * Declarations do not count (INI02, INI05), INISTACK in a routine that is not the main
+ * program is taken (INI04) and so is a second INISTACK (INI08).
+ * When the ENDROUTINE is reached without INISTACK the real compiler also says MISPLACED
+ * STATEMENT "ENDMODULE" at the end of the module and then never prints its summary line
+ * (INI02, INI03, INI06, ch01/T0104). Ours gives that message (module_broken) and ends.
+ * Not measured: PLANC-100. An INISTACK inside an IF is not "the INISTACK statement": the
+ * IF gets the message (INI07) - what the real compiler says after it is BUGS.md B2.
+ * Believed before: "twice, on the line of PROGRAM and on the line of the first
+ * statement" - a misreading of T0104, whose two lines are the statement and the
+ * ENDROUTINE.
+ */
 static fe_node *parse_statements(parser *p)
 {
     fe_node *block = node(p, N_BLOCK);
+    int main_body = p->main_pending, has_stack = 0;
 
+    p->main_pending = 0;                              /* blocks inside are not the body */
     for (;;) {
         const planc_token *t;
         unsigned bad_before;
         size_t first_sym;
         separators(p);
         p->failed = 0;
-        if (ends_block(p))
+        if (ends_block(p)) {
+            if (main_body && !has_stack && is_kw(p, PLANC_KW_ENDROUTINE)) {
+                diag_at(p, tk(p), PLANC_SEV_ERROR, PLANC_D_INISTACK_MISSING,
+                        "INISTACK INVOCATION MISSING");
+                p->module_broken = 1;
+            }
             break;
+        }
         t = tk(p);
         bad_before = p->bad_tokens;
         p->stmt = t;                                  /* for the tools: sym_record */
@@ -3261,10 +3498,24 @@ static fe_node *parse_statements(parser *p)
                 parse_decl_statement(p, block);
             block->ivalue = block->nkids;             /* ivalue counts the declarations */
         } else if (is_kw(p, PLANC_KW_IMPORT)) {
-            parse_import(p, block);
-            block->ivalue = block->nkids;
-        } else
+            /* IMPORT inside a routine is MISPLACED STATEMENT "IMPORT" wherever it
+             * stands: as the first line of the body, after a local and after a
+             * statement (probes IMP04, IMP05, IMP09). Until 2026-10-12 ours took it in
+             * the declaration part. The rule for a module is in parse_module_items. */
+            error_named(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT");
+            skip_statement(p);
+            continue;
+        } else {
+            if (main_body && !has_stack) {
+                const fe_sym *first = t->kind == PLANC_TOK_IDENT ? lookup(p, t->text) : NULL;
+                if (first && first->std && strcmp(first->key, "INISTACK") == 0)
+                    has_stack = 1;
+                else
+                    diag_at(p, t, PLANC_SEV_ERROR, PLANC_D_INISTACK_MISSING,
+                            "INISTACK INVOCATION MISSING");
+            }
             add(p, block, parse_statement(p));
+        }
         p->resume = 0;
         sym_close_statement(p, first_sym);
         if (p->failed) {
@@ -3368,18 +3619,32 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             error_named(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT");
             skip_statement(p);
             continue;
+        } else if ((is_kw(p, PLANC_KW_IMPORT) || is_kw(p, PLANC_KW_EXPORT)) &&
+                   p->sc->data_seen) {
+            /* WHERE IMPORT AND EXPORT MAY STAND (BUGS.md A6, closed 2026-10-12;
+             * docs/measurements/frontend-2026-10-12.md section 2): only before the
+             * first data-element, routine or main program of the module. After one of
+             * those the statement is MISPLACED STATEMENT "IMPORT" / "EXPORT" (probes
+             * IMP01 after a data-element, IMP03 after a routine, IMP07 an IMPORT of a
+             * routine, IMP08 EXPORT; the chat source CHAT got it twenty-six times,
+             * docs/measurements/backend-2026-10-11.md 1.17). TYPE, CONSTANT, EXPORT and
+             * other IMPORT statements in front of it are fine (IMP02, IMP06).
+             * After MISPLACED STATEMENT "EXPORT" the real compiler gives one more
+             * message for the name (IMP08, BUGS.md B2).
+             * Not measured: whether a predeclaration ("name ?") counts as the first
+             * data declaration - here it does - and PLANC-100. */
+            error_named(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT");
+            skip_statement(p);
+            continue;
         } else if (is_kw(p, PLANC_KW_IMPORT))
             parse_import(p, parent);
         else if (is_kw(p, PLANC_KW_EXPORT))
             parse_export(p, parent);
         else if (is_kw(p, PLANC_KW_PROGRAM)) {         /* PROGRAM : name ... ENDROUTINE (M-009) */
-            /* Not built: a main program without INISTACK. The real compiler says
-             * INISTACK INVOCATION MISSING twice (on the line of PROGRAM and on the line
-             * of the first statement), then MISPLACED STATEMENT "ENDMODULE", and prints
-             * no summary line (program ch01/T0104, docs/tutorial/new-findings.md B.3).
-             * The front end gives no message; the lowering refuses such a program with
-             * a text of its own. No BUGS.md entry names the missing message. */
+            /* A main program without INISTACK: parse_statements gives the real
+             * compiler's INISTACK INVOCATION MISSING. */
             fe_type *rt = new_type(p, TY_ROUTINE);
+            p->sc->data_seen = 1;
             rt->in = rt->out = &p->ty_void;
             rt->mods = MOD_MAIN;
             next(p);
@@ -3399,9 +3664,10 @@ static void parse_module_items(parser *p, fe_node *parent, int in_module)
             error_syntax(p);
             next(p);
             continue;
-        } else if (starts_declaration(p))
+        } else if (starts_declaration(p)) {
+            p->sc->data_seen = 1;                      /* IMPORT is misplaced from here on */
             parse_decl_statement(p, parent);
-        else {
+        } else {
             error_named(p, t, PLANC_D_MISPLACED, "MISPLACED STATEMENT");
             misplaced_value(p);
             skip_statement(p);
@@ -3438,18 +3704,35 @@ static void parse_module(parser *p, fe_node *parent)
 {
     fe_node *m = node(p, N_MODULE);
     long sym_index = -1, saved_parent = p->sym_parent, saved_module = p->sym_module;
+    int saved_broken = p->module_broken;
     next(p);
     add(p, parent, m);
-    if (tk(p)->kind == PLANC_TOK_IDENT) {
-        /* Not built: in the real compiler a module name is a name like any other.
-         * "MODULE bits" is the error IDENTIFIER ALREADY SPECIFIED/DECLARED "BITS", then
-         * MISPLACED STATEMENT "ENDMODULE" and no summary line (program ch05/T0508,
-         * docs/tutorial/new-findings.md B.2; the same was seen with MODULE convert and
-         * MODULE overflow). Here the name of a module is never looked up and never
-         * declared: a name that is a predeclared routine (CONVERT) gets no message, a
-         * name that is a keyword (BITS, OVERFLOW) is ILLEGAL SYNTAX in the else branch
-         * below, and a later declaration of the same name does not clash with the
-         * module. No BUGS.md entry names this. */
+    p->module_broken = 0;
+    if (tk(p)->kind == PLANC_TOK_IDENT || tk(p)->kind == PLANC_TOK_KEYWORD) {
+        /* THE NAME OF A MODULE IS LOOKED UP AND NOT DECLARED (BUGS.md A6, closed
+         * 2026-10-12; docs/measurements/frontend-2026-10-12.md section 5).
+         * A name that already means something is the ERROR IDENTIFIER ALREADY
+         * SPECIFIED/DECLARED "<name>": a word of the language (BITS: ch05/T0508; INTEGER:
+         * probe MOD06), a standard routine (CONVERT: MOD01), a CONSTANT declared in
+         * front of the module (MOD07). The real compiler then reads the module without
+         * another message, says MISPLACED STATEMENT "ENDMODULE" at its end and never
+         * prints its summary line; ours gives the same two messages and ends
+         * (module_broken).
+         * The module does not take the name: a data-element with the same name inside
+         * it, a second module of the same name, a main program named like its module
+         * and a module inside with the same name get no message (MOD02, MOD03, MOD04,
+         * MOD08), and a store into the module's name is the message for a name that
+         * is not declared (MOD05).
+         * Believed before: "the name of a module is never looked up"; a word of the
+         * language there was ILLEGAL SYNTAX. */
+        const planc_token *name = tk(p);
+        if (name->kind == PLANC_TOK_KEYWORD || lookup(p, name->text)) {
+            char buf[120], key[PLANC_IDENT_SIGNIFICANT + 1];
+            make_key(key, name->text);
+            snprintf(buf, sizeof buf, "IDENTIFIER ALREADY SPECIFIED/DECLARED \"%s\"", key);
+            diag_at(p, name, PLANC_SEV_ERROR, PLANC_D_ALREADY_DECLARED, buf);
+            p->module_broken = 1;
+        }
         /* for the tools: a module has no symbol in the compiler; it has an entry */
         sym_index = sym_record(p, tk(p), PLANC_SYM_MODULE, NULL);
         next(p);
@@ -3484,7 +3767,16 @@ static void parse_module(parser *p, fe_node *parent)
             diag_at(p, tk(p), PLANC_SEV_WARNING, PLANC_D_NOT_DECLARED, buf);
         }
     }
+    forward_types_left(p);                            /* probe TYN08: on the ENDMODULE */
     pop_scope(p);
+    if (p->module_broken && is_kw(p, PLANC_KW_ENDMODULE)) {
+        /* the module's name was taken, or its main program has no INISTACK: see the
+         * two places that set module_broken */
+        p->failed = 0;
+        error_named(p, tk(p), PLANC_D_MISPLACED, "MISPLACED STATEMENT");
+        p->failed = 0;
+    }
+    p->module_broken = saved_broken;
     if (!accept_kw(p, PLANC_KW_ENDMODULE)) {           /* M-041 */
         p->failed = 0;
         error_text(p, tk(p), PLANC_D_MODULE_END, "ILLEGAL MODULE TERMINATION");

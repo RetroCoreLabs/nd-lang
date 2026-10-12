@@ -1,0 +1,18 @@
+MODULE probe
+CONSTANT kc = 24
+TYPE colour = ENUMERATION (red, green)
+TYPE t1 = INTEGER
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+BOOLEAN : bb
+ROUTINE VOID, VOID : r1
+  RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  7 =: 5
+  1 =: a
+  25 =: kc
+  2 =: b
+ENDROUTINE
+ENDMODULE

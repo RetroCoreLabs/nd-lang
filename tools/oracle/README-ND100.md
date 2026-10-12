@@ -61,6 +61,10 @@ All measured 2026-10-12; `docs/be-nd100/oracle-findings.md` has the evidence.
   and it prints data words as instructions too.
 - **Do not build as user SYSTEM.** SYSTEM on this pack is at its file limit: `ATTEMPT TO
   CREATE TOO MANY FILES`. The oracle builds as its own user.
+- **A new user may have 256 files, and a load leaves about six.** With more than 42 sources
+  in one boot the linker said `ATTEMPT TO CREATE TOO MANY FILES` and then `Brl message: No
+  program-file specified` for every later one. The script gives its user all 16 object
+  blocks (`ndtool --giveobjblocks`, 4096 files).
 - **The boot is not over when the console goes quiet.** The pack's start-up job is silent for
   seconds and then prints more. A log in during the gap loses the next command. The script
   waits for the start-up job's last line (`ND100_BOOT_MARK`).

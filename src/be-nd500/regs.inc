@@ -939,6 +939,71 @@ static void eval(emitter *em, const ir_expr *e, value *res)
             break;
         val_call(em, e, res);
         return;
+    case IRX_CHANGE:
+        /*
+         * "value :=: place" (X SWAP place,Xn - CP 4.2)
+         *
+         * Rule: the value is brought into a register like any operand (GIREG picks it),
+         *   X SWAP place,Xn is written, and the register then holds what the place held -
+         *   a part result. The place is written: it is forgotten everywhere.
+         * Why / evidence: probes GEN10 line 29 "a :=: b" (W2 := a; W SWAP b,W2 - W1 had
+         *   the newer stamp), EXP01 line 18 and LEX42 line 21 (W2 := i; W SWAP j,W2;
+         *   W2 =: i), GEN13 (H SWAP h2,H1). The old code always used register 1.
+         * Limit: only a place that needs no register (a data-element); GSWAP 08016506
+         *   was not read. A value that the tables say is in a register is used from
+         *   there, and that register no longer holds the data-element afterwards.
+         */
+        if (!is_place(e->b))
+            break;
+        val_operand(em, e->a, (int)e->b->size, &a);
+        r = load_value(em, &a, 0);
+        out(em, "        %s swap %s,r%d\n", ty((int)e->b->size), operand(e->b, sa, sizeof sa),
+            r - E_W1 + 1);
+        write_note(em, e->b);
+        rm->zext[r] = 4;
+        take(em, res, r, (int)e->b->size);
+        return;
+    case IRX_REL: {
+        /*
+         * A RELATION AS A VALUE
+         *
+         * Rule: a word of the frame is set to 0, the relation jumps over "set it to 1"
+         *   when it does not hold, and the word is the value - storage, not a register:
+         *       W STZ B.t; compare; IF not-rel GO over; W SET1 B.t; over:
+         * Why: PLANC-500 G writes that, and uses the word as a plain operand afterwards
+         *   ("a = b =: f" ends with W MOVE B.24B:S,f; "x > 0 RETURN" with
+         *   W1 := B.34B:S). The old code loaded the word into W1 at once, so the store
+         *   was W1 =: f and a later use found the value in W1 where the real program
+         *   reads memory.
+         * Evidence: probe GEN14 lines 7-15 (every relation, W MOVE B.24B:S,f behind
+         *   each), GEN31 line 23, BE07 line 13 (the RETURN).
+         * Limit: the word is the lowest free temporary of the statement, as for a part
+         *   result (temp_take). Whether the real compiler's STZ and SET1 here go through
+         *   its store routine (and so change "last stored with 0 / 1") was not read; here
+         *   they change nothing in the tables, which keeps everything that was known true.
+         *   A set membership as a value is still the old code's.
+         */
+        label_state over;
+        char skip[24];
+        int t = temp_take(em);
+        memset(&over, 0, sizeof over);
+        snprintf(skip, sizeof skip, "M%d", own_label(em));
+        out(em, "        w stz b.%d\n", t);
+        val_jump(em, e, skip, &over, 0);
+        out(em, "        w set1 b.%d\n", t);
+        out(em, "%s:\n", skip);
+        label_define(em, &over);
+        memset(res ? res : &a, 0, sizeof a);
+        if (res) {
+            res->kind = V_MEM;
+            res->size = 4;
+            res->temp = t;
+            res->leaf = NULL;
+            snprintf(res->text, sizeof res->text, "b.%d", t);
+        } else
+            temp_free(em, t);
+        return;
+    }
     default:
         break;
     }
@@ -1091,7 +1156,14 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
         if (a->mode == IRA_WRITE || a->mode == IRA_READWRITE)
             copy_back = 1;
     }
-    if (e->nargs)
+    /* R is loaded only when something is put into the parameter block before the call.
+     * A call with nothing but WRITE parameters has no "R := B.10B" in front of it, only
+     * the one after it for the copy back (probes BE02 line 29 "rw(g)" and GEN05 line 39:
+     * CALL; IF K RET; R := B.10B:S; W MOVE R.24B:S,g). */
+    for (i = 0; i < e->nargs; i++)
+        if (e->args[i].mode != IRA_WRITE)
+            break;
+    if (i < e->nargs)
         load_frees(em);
     for (i = 0; i < e->nargs; i++) {
         const ir_arg *a = &e->args[i];
@@ -1378,6 +1450,11 @@ static int val_statement(emitter *em, const ir_stmt *s)
         }
         if (s->e->kind == IRX_CALL && call_is_plain(s->e)) {
             val_call(em, s->e, NULL);
+            return 1;
+        }
+        if (s->e->kind == IRX_CHANGE && is_place(s->e->b)) {
+            eval(em, s->e, &v);         /* see IRX_CHANGE in eval */
+            consume(em, &v);
             return 1;
         }
         return 0;

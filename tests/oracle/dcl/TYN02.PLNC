@@ -1,0 +1,12 @@
+MODULE probe
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+ROUTINE VOID, VOID (xraddr) : r1(p1)
+  1 =: n
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  7 =: n
+  OUTPUT(1,'I4',n) ; OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

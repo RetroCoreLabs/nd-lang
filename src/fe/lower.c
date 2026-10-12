@@ -3715,7 +3715,11 @@ static void lower_routine(lowerer *lw, rinfo *ri)
             return;
         }
         if (out->is_main && (ri->sig.nparams || ri->sig.in_size || ri->sig.out_size)) {
-            lw->failed = 1;
+            /* BUGS.md A4: this used to set `failed` and say nothing. The parser gives
+             * the real compiler's message for every way of writing such a heading
+             * (parse_routine in parse.c, probes MPG01-MPG05), so no source gets here;
+             * if one ever does, it is refused by name and not in silence. */
+            refuse(lw, r, "a main program with parameters, an in-value or an out-value");
             return;
         }
         lw->routine = out;

@@ -194,6 +194,12 @@ typedef enum {
     PLANC_D_RETURN_REQUIRED,         /* warning "ROUTINE WITH AN OUT-VALUE REQUIRES A RETURN" */
     PLANC_D_TYPE_CHECK,              /* another text of the real compiler about types; the
                                         text itself says which */
+    /* docs/measurements/frontend-2026-10-12.md */
+    PLANC_D_TYPE_NOT_SPECIFIED,      /* warning "DATA TYPE NOT PREVIOUSLY SPECIFIED \"<name>\"":
+                                        a type named only as the target of a pointer and
+                                        never declared (probes TYN08, FWD01-FWD14) */
+    PLANC_D_INISTACK_MISSING,        /* "INISTACK INVOCATION MISSING": a statement of the
+                                        main program before its INISTACK (probes INI01-09) */
     /* compiler commands: docs/measurements/commands-2026-10-12.md */
     PLANC_D_INVALID_COMMAND,         /* "INVALID COMMAND": '$' and a word that is no command
                                         of this compiler (probes CMD02, CMD16) */
