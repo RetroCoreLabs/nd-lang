@@ -1,0 +1,42 @@
+MODULE rm15
+% Two questions of order. (1) A store into an element whose index is an
+% operation ("... =: ob(at + 1)") while a register holds at: is the index
+% worked out in front of the source or behind it - for a source that must be
+% cut down (a word element into a byte), for a source of the same size, and
+% for a plain data-element. (2) RETURN of an array element: which register
+% gets the index - of an array of the module with a data-element as index,
+% and of an array parameter with a constant index.
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : wa(0:9)
+BYTES : ob(0:19), ib(0:19)
+INTEGER : i, at, w, g
+ROUTINE VOID,INTEGER (INTEGER) : el(k)
+  INTEGER : j
+  k =: j
+  IF j > 3 THEN
+    wa(j) RETURN
+  ENDIF
+  wa(k + 1) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER ARRAY) : first(v)
+  v(1) RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  3 =: i ; 4 =: at ; 65 =: wa(3) ; 66 =: ib(3) ; 67 =: w ; 7 =: wa(5) ; 9 =: wa(2)
+  0 =: ob(at)
+  wa(i) =: ob(at + 1)
+  0 =: ob(at)
+  ib(i) =: ob(at + 2)
+  0 =: ob(at)
+  w =: ob(at + 3)
+  ob(5) + ob(6) + ob(7) =: g
+  OUTPUT(1, 'I8', g)
+  el(5) =: g
+  OUTPUT(1, 'I8', g)
+  el(1) =: g
+  OUTPUT(1, 'I8', g)
+  first(wa) =: g
+  OUTPUT(1, 'I8', g)
+ENDROUTINE
+ENDMODULE

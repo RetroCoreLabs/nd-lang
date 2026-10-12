@@ -899,11 +899,15 @@ static int const_size(int32_t v)
  *                      IF or WHILE on it has no compare ("IF 3 > 4 THEN a ELSE b ENDIF" is
  *                      GO over a; a; GO; b - KF01 line 71, EXP08 line 11)
  * Limit - read this before widening it:
- *   - Only for the ND-500 sizes (planc_options.data_layout 500). PLANC-100 F also works
- *     such parts out (docs/measurements/constants-2026-10-12.md), but its results for
- *     divide by zero, **, MOD, SHIFT and the word operators are NOT measured, so for the
- *     ND-100 nothing is done here and the part stays an operation (which the ND-100 back
- *     end refuses when it needs four bytes: BUGS.md A16).
+ *   - The values above are PLANC-500 G's (planc_options.data_layout 500, and the host).
+ *     PLANC-100 F works such parts out too, in 32 bits, and gives the same values for
+ *     + - * AND OR XOR NOT, the minus, ABS and the relations (probes tests/oracle100 KG1,
+ *     KG8, KGI: 2147483647 + 1 = -2147483648, 100000 * 100000 = 1410065408, 70000 AND
+ *     65537 = 65536, NOT 0 = -1, ABS -2147483648 = -2147483648, "40000 > 30000" is TRUE
+ *     and "65536 = 0" FALSE - 32 bits, not 16). For / MOD ** and SHIFT it gives OTHER
+ *     values: those four are worked out per machine, the ND-100 ones in fold100.inc
+ *     with their probes (BUGS.md nd100 D22, closed; D25 for the divisions where the real
+ *     PLANC-100 F is wrong and ours is not).
  *   - The native (host) program is compiled from the same intermediate form with the
  *     ND-500 sizes, so it gets these constants too. That is wanted: its gate compares what
  *     it prints with what the program built by the real PLANC-500 G printed.
@@ -914,6 +918,8 @@ static int const_size(int32_t v)
  *   - "x + 0" with the constant 0 on the right writes no add in PLANC-500 G; that is the
  *     back end's business (src/be-nd500/regs.inc, val_binary), not done here.
  */
+#include "fold100.inc"          /* / MOD ** SHIFT between constants as PLANC-100 F does them */
+
 static int fold_measured(const fe_node *n)
 {
     size_t i;
@@ -955,8 +961,10 @@ static ir_expr *fold_constants(lowerer *lw, const fe_node *at, ir_expr_kind kind
     int32_t sa, sb;
     int is_bool = 0;
     ir_expr *e;
+    /* / MOD ** SHIFT are worked out as the compiler of the machine does it: fold100.inc */
+    const int nd100 = lw->res->opt.data_layout == 100;
 
-    if (lw->res->opt.data_layout == 100 || !a || a->kind != IRX_CONST ||
+    if (!a || a->kind != IRX_CONST ||
         (b && b->kind != IRX_CONST) || !fold_measured(at))
         return NULL;
     sa = a->value;
@@ -968,7 +976,9 @@ static ir_expr *fold_constants(lowerer *lw, const fe_node *at, ir_expr_kind kind
     case IRX_SUB: r = ua - ub; break;
     case IRX_MUL: r = ua * ub; break;
     case IRX_DIV:
-        if (sb == 0)
+        if (nd100)
+            r = fold100_div(ua, ub);
+        else if (sb == 0)
             r = sa == 0 ? 0u : sa > 0 ? 0x7FFFFFFFu : 0x80000000u;
         else if (sa == INT32_MIN && sb == -1)
             r = 0x80000000u;
@@ -976,13 +986,17 @@ static ir_expr *fold_constants(lowerer *lw, const fe_node *at, ir_expr_kind kind
             r = (uint32_t)(sa / sb);
         break;
     case IRX_MOD:
-        if (sb == 0 || (sa == INT32_MIN && sb == -1))
+        if (nd100)
+            r = fold100_mod(ua, ub);
+        else if (sb == 0 || (sa == INT32_MIN && sb == -1))
             r = 0;
         else
             r = (uint32_t)(sa % sb);
         break;
     case IRX_POW:
-        if (sb < 0)
+        if (nd100)
+            r = fold100_pow(ua, ub);
+        else if (sb < 0)
             r = sa == 1 ? 1u : sa == -1 ? ((ub & 1u) ? 0xFFFFFFFFu : 1u) : 0u;
         else {
             /* the product of sb factors, by squaring: wrapping multiplication gives the
@@ -999,6 +1013,10 @@ static ir_expr *fold_constants(lowerer *lw, const fe_node *at, ir_expr_kind kind
         break;
     case IRX_SHIFT: {
         int c = (int)(ub & 0xFFu);
+        if (nd100) {
+            r = fold100_shift(ua, ub);
+            break;
+        }
         if (c > 127)
             c -= 256;
         if (c >= 0 && c <= 31)

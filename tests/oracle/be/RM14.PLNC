@@ -1,0 +1,49 @@
+MODULE rm14
+% Which register the next new value gets behind a condition that is the
+% BOOLEAN out-value of a call (W TEST W1; IF = GO): in the THEN part, in the
+% ELSE part, behind the ENDIF, and the same for a call compared with a
+% constant and with a data-element.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d, e
+ROUTINE VOID,BOOLEAN (INTEGER) : ok(x)
+  x > 2 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : f(x)
+  x + 1 RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  5 =: a ; 3 =: c
+  IF ok(a) THEN
+    c + 1 =: d
+  ENDIF
+  c + 2 =: e
+  OUTPUT(1, 'I8', d + e)
+  IF ok(c) THEN
+    1 =: b
+  ELSE
+    c + 3 =: d
+  ENDIF
+  OUTPUT(1, 'I8', d)
+  IF NOT ok(c) THEN
+    c + 4 =: d
+  ENDIF
+  OUTPUT(1, 'I8', d)
+  IF f(a) = 6 THEN
+    c + 5 =: d
+  ENDIF
+  OUTPUT(1, 'I8', d)
+  IF f(a) > c THEN
+    c + 6 =: d
+  ELSE
+    c + 7 =: e
+  ENDIF
+  OUTPUT(1, 'I8', d + e)
+  IF f(a) = 0 THEN
+    1 =: b
+  ELSE
+    c + 8 =: d
+  ENDIF
+  OUTPUT(1, 'I8', d)
+ENDROUTINE
+ENDMODULE

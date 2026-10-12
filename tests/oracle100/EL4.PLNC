@@ -1,0 +1,32 @@
+MODULE el4
+INTEGER ARRAY : stack(0:300)
+BYTES : sb(0:9) := 'abcdefghij'
+INTEGER ARRAY : ia(0:19), ib(0:9)
+INTEGER : i, j, k, x
+PROGRAM : main
+INISTACK stack
+FOR i IN 0:19 DO 0 - 1 =: ia(i) ENDFOR
+FOR i IN 0:9 DO i * 3 =: ib(i) ENDFOR
+2 =: i
+3 =: j
+4 =: k
+9 =: x
+0 =: ia(i + j)
+7 =: ia(i + k)
+x =: ia(j + k)
+300 =: ia(2 + i)
+ib(i + j) =: ia(i)
+ib(i + j) =: ia(k - 1)
+ib(i + j) =: ia(i * 5)
+ib(i) + 1 =: ia(i + 9)
+sb(i) =: ia(i + 10)
+ib(i - 1) =: ia(i + 11)
+ib(j + k - 1) =: ia(k + 10)
+ib(j) =: ia(j + k + 8)
+x + 70 =: ia(j + k + 9)
+ib(x) =: ia(1 + i)
+FOR i IN 0:19 DO
+OUTPUT(1,'I4',ia(i))
+ENDFOR
+ENDROUTINE
+ENDMODULE

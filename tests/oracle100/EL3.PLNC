@@ -1,0 +1,37 @@
+MODULE el3
+INTEGER ARRAY : stack(0:300)
+BYTES : sa(0:29), sb(0:29), digits(0:9) := '0123456789'
+INTEGER ARRAY : ia(0:9)
+INTEGER : i, j, k, x, v
+PROGRAM : main
+INISTACK stack
+FOR i IN 0:29 DO
+#. =: sa(i)
+i + 65 =: sb(i)
+ENDFOR
+FOR i IN 0:9 DO i * 3 =: ia(i) ENDFOR
+2 =: i
+3 =: j
+4 =: k
+9 =: x
+47 =: v
+#A =: sa(i + j)
+0 =: sa(i + k)
+x + 60 =: sa(i * 2)
+1 =: sa(2 + i)
+sb(i + j) =: sa(i)
+sb(i + j) =: sa(k - 1)
+sb(i + j) =: sa(i * 5)
+sb(i) + 1 =: sa(i + 9)
+ia(i) + 80 =: sa(i + 10)
+sb(i - 1) =: sa(i + 11)
+sb(j + k - 1) =: sa(k + 10)
+sb(j) =: sa(j + k + 8)
+x + 70 =: sa(j + k + 9)
+digits(v MOD 10) =: sa(k + 13)
+digits(v / 10) =: sa(i + j + 13)
+x =: sa(i + j + 14)
+sb(x) =: sa(2 + x)
+OUTPUT(1,'A30',sa)
+ENDROUTINE
+ENDMODULE

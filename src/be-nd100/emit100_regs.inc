@@ -521,6 +521,9 @@ static int ref_kind(const emitter *em, const item *it)
     const char *t = em->contents[it->n].text[0];
     if (starts(it->op, "jpl"))
         return K_CALL;
+    if (em->contents[it->n].bound_of != NULL)
+        return K_VAR;                   /* the highest index of an array: one word for all
+                                           its uses (bound_word in emit100.c; probe PW1) */
     if (em->contents[it->n].words == 1 && !(t[0] >= '0' && t[0] <= '9') && t[0] != '-')
         return K_VAR;                   /* the address of something: one word for all */
     return K_ONE;                       /* a number: a word of its own every time */

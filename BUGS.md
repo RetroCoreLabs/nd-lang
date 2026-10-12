@@ -544,6 +544,12 @@ their program lengths are 17 407 against 17 399 and 24 769 against 24 771 bytes.
 11.6 has the table by cause; 16 and 8 of the places are one cause that is measured and
 not built (the words of the frame, C9 below).
 
+**After round six (2026-10-12): 153 of 205 probes match, 52 are open** - by the entry of
+the first difference: C10 19, C8 12, C12 11, C9 7, C11 1, C13 1, A2 1 (section 12 of that
+document). The chat client differs in 7 places (28 before): 5 masks that are written
+differences and one statement with a call inside a parameter. The chat server has the
+real length and differs in 3 places (34), all the fill of a BYTES in one routine (C10).
+
 ### C5 - nd500-as rounds text and data to an even length
 
 The assembler adds a zero byte to an odd text or data part (`pass2.c`, `mk_header`). The real
@@ -668,6 +674,22 @@ member of a set through the register memory; a register loaded with a constant c
 a wider data-element stored into a narrower place leaves no name in the register; an
 imported name overlaps only a name with the same loader name (`may_alias`).
 
+**Round six (2026-10-12)** (`docs/be-nd500/byte-differences.md` section 12.2), each read
+in the real compiler or measured with a probe that now matches:
+- a register stored into a parameter slot names that slot afterwards (`be/RM13`);
+- a BOOLEAN part result that was tested gives its register back with its stamp
+  (`be/RM14`; measured, the routine was not read);
+- a wanted register (RETURN, in-value) is not emptied first for an indexed operand, so
+  the index may go into that register (`be/RM15`; the load routine `0801A5D7` read in
+  full);
+- a wider element stored into a narrower place is loaded before the index of the
+  destination is worked out (`be/RM15`);
+- the first new value in a handler goes to W1 (`be/FL02`; `GENON` sets no stamp).
+With these the "register choices whose cause is not found" of round five are gone from
+both chat programs. Open by first difference in 12 probes: the written differences RM07,
+PT01, PL01, NW01, BE40, CS09 and the chat client (five masks, at the lines section 12.5
+names); BE06; BE16, BE24, BE29 (old code); PKU07 (the PACKED worker's).
+
 ### C9 - Part results are kept in the frame, so the stack demand is bigger
 
 Ours stores part results, parameters that need code and the value of OUTPUT in temporaries of the
@@ -695,6 +717,27 @@ ND-500 back end must place them. Built in round five: the three words in which t
 descriptor of a part of an array is built are a temporary of their own kind (`desc_take`
 in `src/be-nd500/regs.inc`; probe `be/AP03`). First difference in 8 probes (BE01, BE28,
 DCL30, GEN03, USE01, BE22, FL01, CHATSV).
+
+**Round six: the words of the frame are built** (`docs/be-nd500/byte-differences.md`
+section 12.1). The routine that hands out every temporary was read in the real compiler
+(`0800B6D1`: the first free one of the same SIZE in the order they were made, else a new
+one at the frame counter the locals use; `GENSTAT` frees them all; the parser takes some
+out of the list for good). The front end now says which words of the frame it made by
+itself (`ir_hidden` in `src/ir/ir.h`; the ND-100 and the host back end read none of it and
+their text is unchanged for every probe), and the ND-500 back end places them at their
+statement: the limit of a FOR, the selector of a CASE, the return address of a handler
+(lowest free, kept), the return address of a FOR over a list (a new word, kept). Probes
+`be/FL01`, `FL02`, `FL03` match. Open:
+- **`be/FL04`, a written difference.** PLANC-500 G lets a handler's own part result take
+  the word the statement it is called from keeps its part result in: "f(m + 10) + bad(7)
+  =: s" under a handler with "f(m) + f(m + 2) =: t" gives 14 in the real program (the 14
+  of f(m + 10) is overwritten with 4). Ours keeps the two apart and prints 24.
+- a narrow temporary is a whole word in ours and one byte at the frame counter in the
+  real frame (seen in `BE33`); the words of the set operators, of NEW of an array and of
+  a routine inside a routine are not placed by the back end (`BE22`, `USE01` not read
+  again); a call inside a parameter or an OUTPUT value (BE01, DCL30, BE28, the chat
+  client's line 5715); GEN03.
+First difference in 7 probes (BE01, BE28, DCL30, GEN03, USE01, BE22, FL04).
 
 ### C10 - Instruction forms the emitter does not write yet
 

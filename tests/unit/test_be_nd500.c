@@ -330,11 +330,11 @@ static void t_call(void)                    /* code-patterns 3.1 */
                  "        r := b.8\n"
                  "        w set1 r.20\n"
                  "        w move $2,r.24\n"
-                 "        w1 =: b.28\n"
+                 "        w1 =: b.20\n"
                  "        call p_SUB,$0\n"
                  "        if k ret\n"
                  "        r := b.8\n"
-                 "        w move b.28,r.20\n"
+                 "        w move b.20,r.20\n"
                  "        w1 =: r.24\n"
                  "        call p_SUB,$0\n"
                  "        if k ret\n"
@@ -390,12 +390,15 @@ static void t_integer_sizes(void)           /* code-patterns 4.4 */
 
 static void t_booleans(void)                /* code-patterns 5 */
 {
-    expect_pattern("        w stz b.24\n"       /* a relation that is stored: line 10 */
+    /* (b.20: the first temporary of the main program. The word of the FOR over a list
+     * further down is made behind it, where its body starts - emit.c, "THE WORDS OF THE
+     * FRAME THE FRONT END MADE"; probe tests/oracle/be FL02, routine lst.) */
+    expect_pattern("        w stz b.20\n"       /* a relation that is stored: line 10 */
                    "        w comp2 d_A,d_B\n"
                    "        if >= go M0:b\n"
-                   "        w set1 b.24\n"
+                   "        w set1 b.20\n"
                    "M0:\n"         /* the word is storage: W MOVE B.24B:S,f (GEN14 line 7) */
-                   "        w move b.24,d_F\n");
+                   "        w move b.20,d_F\n");
     expect_pattern("        w comp2 d_A,d_B\n"  /* AND in IF jumps out on the first FALSE */
                    "        if >= go L3:b\n"
                    "        w comp2 d_B,d_C\n"
@@ -445,9 +448,9 @@ static void t_for(void)                     /* code-patterns 6.5 */
                    "        go L19:b\n"
                    "L18:\n"
                    "        entd\n"
-                   "        l =: b.20\n"
+                   "        l =: b.24\n"
                    "        w add2 d_B,d_A\n"
-                   "        jumpg b.20\n"
+                   "        jumpg b.24\n"
                    "L19:\n");
 }
 
@@ -475,10 +478,13 @@ static void t_arrays(void)                  /* code-patterns 7.1, 3.4 */
                    "        w move $5,r.28\n"
                    "        call p_FIRST,$0\n");
     /* inside, the element is reached through the first word of the descriptor */
+    /* (the index goes into W1 itself: the wanted register of a RETURN is not kept out
+     * of the way for an indexed operand - regs.inc, load_value; probe tests/oracle/be
+     * RM15 line 22: W1 := 1B; W1 := IND(B.24B)(W1)) */
     expect_pattern("p_FIRST:\n"
                    "        ents $36:w\n"
-                   "        w2 := $1\n"
-                   "        w1 := ind(b.20)(r2)\n"
+                   "        w1 := $1\n"
+                   "        w1 := ind(b.20)(r1)\n"
                    "        ret\n");
     /* a component of a record of the module: R := address of the record, then R.offset
      * (probe PT02 line 22: R := address; W MOVE 3B,R.0B:S) */
@@ -1400,10 +1406,13 @@ static void t_monitor_call(void)
         "        w1 laddr d_IA(r2)\n"
         "        w1 =: b.20\n"
         "        call ndlib_MON_P,$2,d_G,ind(b.20)\n",
-        /* an array: its descriptor into three words, each passed IND */
+        /* an array: its descriptor into three words, each passed IND. The three words
+         * are a descriptor temporary: new words behind the two one-word temporaries the
+         * statements above made (b.20, b.24), never over a free one (emit.c,
+         * gen_mon_call; regs.inc, desc_take) */
         "        w move $26,b.20\n"
-        "        by bmove vd_0,b.24,$12\n"
-        "        call ndlib_MON_P,$4,b.20,ind(b.24),ind(b.28),ind(b.32)\n",
+        "        by bmove vd_0,b.28,$12\n"
+        "        call ndlib_MON_P,$4,b.20,ind(b.28),ind(b.32),ind(b.36)\n",
         "vd_0:   .long d_MSG, 0, 9\n",
         /* no parameters: the number alone */
         "        w move $0,b.20\n"

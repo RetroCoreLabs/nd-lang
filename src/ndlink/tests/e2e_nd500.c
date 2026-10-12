@@ -207,6 +207,15 @@ static const program programs[] = {
      * part result f(m + 10) = 14 and the handler's value 10 give 24, which ours prints
      * (BUGS.md C9; docs/be-nd500/byte-differences.md section 12). */
     P("be/FL02"), P("be/FL03"),
+    /* what a register holds after it was stored into a parameter slot (regs.inc,
+     * param_store) */
+    P("be/RM13"),
+    /* which register the next value gets behind a tested BOOLEAN out-value (regs.inc,
+     * val_jump) */
+    P("be/RM14"),
+    /* a wider element stored into a narrower one with an index that is an operation;
+     * RETURN of an element (regs.inc, val_store and load_value) */
+    P("be/RM15"),
     { NULL, NULL, 0 }
 };
 

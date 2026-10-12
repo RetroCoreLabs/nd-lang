@@ -798,6 +798,7 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
 {
     int32_t lo, hi;
     int     word;
+    const ir_var *arr = NULL;       /* the array, for the word with its highest index */
 
     if (em->why)
         return;
@@ -824,6 +825,7 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         lo = e->lo;
         hi = e->hi;
         word = base_word(em, e->a->var, e->a->value);
+        arr = e->a->var;
     } else {
         refuse(em, "this kind of array as an argument (a part of an array, an array "
                    "declared inside a routine, BYTES with an odd lowest index)");
@@ -833,7 +835,7 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
     if ((int16_t)hi >= -128 && (int16_t)hi <= 127)
         insn(em, "saa %d", (int16_t)hi);
     else
-        ref(em, "lda", constant_word(em, hi));
+        ref(em, "lda", arr ? bound_word(em, arr, hi) : constant_word(em, hi));
     if (lo == 0)
         insn(em, "swap cld sa dd");
     else {

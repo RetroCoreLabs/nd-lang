@@ -64,9 +64,16 @@
  *   (val_jump); what a RETURN without a value leaves in W1 (val_statement); the rest of
  *   the register after a narrow DIV4 (eval, IRX_MOD - with the manual and microcode lines
  *   it rests on). A part of an array in a call the old code writes is still the old
- *   code's. MEASURED AND NOT BUILT: the limit of a FOR and the return address of a
- *   handler take a word from the pool of one-word temporaries and keep it (probe
- *   tests/oracle/be FL01; BUGS.md C9) - here they are words the front end laid out.
+ *   code's.
+ *   Since round six also built: the limit of a FOR, the selector of a CASE and the
+ *   return address of a handler or of a FOR over a list take their word of the frame at
+ *   their statement, from the temporaries of this file (hidden_take and the block "THE
+ *   WORDS OF THE FRAME THE FRONT END MADE" in emit.c; temp_take asks for a size); a
+ *   register stored into a parameter slot names that slot (param_store); a tested
+ *   BOOLEAN part result gives its register back with its stamp (val_jump); a wanted
+ *   register is not emptied first for an indexed operand (load_value); a wider element
+ *   is loaded before the index of the destination (val_store). READ AND NOT BUILT: the
+ *   fill of a BYTES (docs/be-nd500/byte-differences.md 12.4; BUGS.md C10).
  */
 
 #define E_ZERO  0
@@ -581,6 +588,19 @@ static void consume(emitter *em, value *v)
  *   read): a constant is never looked up here, it is always loaded.
  * A narrow load fills the rest of the register with zeros (ND5 2718): zext says so.
  */
+/* 1 if the index or the pointer of the place v stands for lives in register `reg`: a
+ * part result there, or a data-element that register holds (load_value, the test of
+ * 0801A64F-0801A685). */
+static int place_in_reg(struct regmem *rm, const value *v, int reg)
+{
+    const ir_expr *p = v->place, *x;
+    if (v->inner && v->inner->kind == V_REG && v->inner->reg == reg)
+        return 1;
+    x = p->kind == IRX_ELEM || p->kind == IRX_BIT || p->kind == IRX_BITELEM ? p->b
+      : p->kind == IRX_AT ? p->a : NULL;
+    return x && (x->kind == IRX_LOCAL || x->kind == IRX_VAR) && find_elem(rm, x) == reg;
+}
+
 static int load_value(emitter *em, value *v, int wanted)
 {
     struct regmem *rm = rm_of(em);
@@ -600,9 +620,39 @@ static int load_value(emitter *em, value *v, int wanted)
         zext = rm->zext[r];
     }
     if (wanted) {
-        savrg(em, wanted);
+        /*
+         * A WANTED REGISTER IS NOT EMPTIED FIRST FOR AN INDEXED OPERAND
+         *
+         * Rule: when the value must come into one named register (the out-value of
+         *   RETURN, the in-value of a call) and it is an array element or lies behind a
+         *   pointer, the register keeps its entry and its stamp until the load is
+         *   written, and it is not kept out of the way while the operand is put
+         *   together - unless the index or the pointer itself lives in that register.
+         *   So an index that must be loaded takes the register with the lowest stamp,
+         *   which may be the wanted register itself.
+         * Why: PLANC-500 G's load routine. For a wanted register it does not call
+         *   GIREG (0801A60B), so nothing stamps the register or marks it in use; it
+         *   calls SAVRG for it (0801A687, 0801A695) for a symbol and for every node
+         *   that is not indexed (KIND 8) and not through a pointer (KIND 7) - and for
+         *   those two only when the index (offset 12) or the pointer (offset E) is in
+         *   that very register (0801A64F-0801A685); the stamp is written after the
+         *   load (0801A70F). A register GIREG gave is stamped at once (0801C029),
+         *   which is why the index goes to the NEXT register there.
+         * Evidence: tests/oracle/be RM15 line 17, "wa(j) RETURN" with no register in
+         *   use: W1 := j; W1 := wa(W1) (ours wrote W2 := j; W1 := wa(W2)), and line 22,
+         *   "v(1) RETURN" of an array parameter: W1 := 1B; W1 := IND(B.24B)(W1); the
+         *   chat server at 32175B. BE12 line 31, "b(k) RETURN" of a BYTE element, is
+         *   W2 := k; BY1 := IND(B.24B)(W2): there the value is a conversion, which is
+         *   loaded with no wanted register (GIREG gives W1, stamped) before RETURN asks
+         *   for W1.
+         * Limit: a part result that waits in the wanted register is still saved here
+         *   first - the real routine would write over it, and no case of that was
+         *   seen. Otherwise it only picks the register of the index.
+         */
         dst = wanted;
-        rm->stamp[dst] = em->pos;
+        if (r || !(v->kind == V_MEM && v->place && v->temp < 0) ||
+            place_in_reg(rm, v, wanted) || rm->ent[wanted].kind == WH_VALUE)
+            savrg(em, wanted);
     } else
         dst = giveout(em);
     /* The source operand is made AFTER the register is picked: the index of an array
@@ -611,9 +661,19 @@ static int load_value(emitter *em, value *v, int wanted)
      * W1 := IND(B.24B)(W2); PT02 line 16: W3 := 1B; W2 := B.24B(W3)). The picked register
      * is kept out of that. A value SAVRG has just moved into the frame is read from
      * there (its text was changed). */
-    if (!r && packed_load(em, v, dst, &zext))   /* packed.inc: it wrote the read itself */
+    /* (a wanted register: see the block above - not stamped, not kept out of the way) */
+    if (wanted && !r) {
+        if (packed_load(em, v, dst, &zext)) {   /* packed.inc: it wrote the read itself */
+            rm->stamp[dst] = em->pos;
+            goto loaded;
+        }
+        src_text(em, v, src, sizeof src);
+        rm->stamp[dst] = em->pos;
+    } else if (wanted)
+        rm->stamp[dst] = em->pos;
+    else if (!r && packed_load(em, v, dst, &zext))  /* packed.inc: as above */
         goto loaded;
-    if (!r) {
+    else if (!r) {
         int was = rm->busy[dst];
         rm->busy[dst] = 1;
         src_text(em, v, src, sizeof src);
@@ -1524,6 +1584,28 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
         int r0 = load_value(em, &v, 0);
         take(em, &v, r0, (int)dst->size);
     }
+    /*
+     * THE SAME FOR A WIDER ARRAY ELEMENT OR COMPONENT: IT IS LOADED BEFORE THE INDEX OF
+     * THE DESTINATION IS WORKED OUT
+     *
+     * Rule: "wa(i) =: ob(at + 1)" with wa a word array and ob bytes loads wa(i) into a
+     *   register first - its index too - and only then works out at + 1.
+     * Why: the cut is a conversion node on the source side of the store, and the tree
+     *   walker works the operations of a statement out in the order they stand
+     *   (080116EF): source side first, then the index of the destination. A source of
+     *   the same size has no such node and is only read when the store is written.
+     * Evidence: tests/oracle/be RM15 line 28: W3 := i; W2 := wa(W3); W1 + 1B;
+     *   BY2 =: ob(W1) (ours wrote W1 + 1B first); line 30 there, a byte element as
+     *   source, has the other order (W4 + 2B; W1 := i; BY3 := ib(W1); BY3 =: ob(W4)) and
+     *   matched before. The chat server at 21144B.
+     * Limit: the order of two loads that do not depend on each other; the value that
+     *   is stored is the same.
+     */
+    else if (v.kind == V_MEM && v.place && v.temp < 0 && v.size > (int)dst->size &&
+             !packed_is(v.place)) {
+        int r0 = load_value(em, &v, 0);
+        take(em, &v, r0, (int)dst->size);
+    }
     din = leaf ? NULL : place_inner(em, dst);   /* an index that is an operation: now */
     dst_in_reg = leaf && find_elem(rm, dst) != 0;   /* asked before b forgets it: see d */
     if (leaf) {
@@ -2183,6 +2265,30 @@ static void param_store(emitter *em, value *v, int size, unsigned long offset)
             make_clean(em, r, v->size);
         load_frees(em);
         out(em, "        %s =: r.%lu\n", regname(size, r, rn, sizeof rn), offset);
+        /*
+         * A REGISTER STORED INTO A PARAMETER SLOT NAMES THAT SLOT AFTERWARDS
+         *
+         * Rule: after "Xn =: R.slot" the register no longer counts as holding the
+         *   data-element it was holding; it is not empty either.
+         * Why: PLANC-500 G's store ends by writing the DESTINATION into the entry of
+         *   the register when the destination is a leaf with a symbol (GSTOR
+         *   0801645D-080164CE, 080164A6), and a parameter slot is one. So the same
+         *   data-element as the next parameter is moved from memory, and an operation
+         *   on it loads it again into the next register.
+         * Evidence: tests/oracle/be RM13 line 20, "a + 1 =: b; p3(b, b, b - 1)":
+         *   W1 =: R.24B:S; W MOVE b,R.30B:S; W2 := b; W2 - 1B; W2 =: R.34B:S - and
+         *   lines 23, 26 and 29 there. The chat server's "broadcast(length, i, i)" and
+         *   the chat client at 20527B are the same.
+         * Limit: this only makes ours load again what it could have taken from the
+         *   register - it cannot change what a program computes. The slot itself is
+         *   never looked up: the CALL that follows forgets every register.
+         */
+        if (rm->ent[r].kind == WH_ELEM) {
+            rm->ent[r].kind = WH_CONST;     /* not empty, and never taken for a value */
+            rm->ent[r].var = NULL;
+            rm->ent[r].val = NULL;
+            rm->ent[r].at = em->pos;
+        }
     }
     consume(em, v);
 }
@@ -2740,7 +2846,15 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
         r = load_value(em, &a, 0);
         out(em, "        w test r%d\n", r - E_W1 + 1);
     }
-    consume(em, &a);
+    /* A BOOLEAN part result that was tested loses its register AND the stamp of that
+     * register, as the left operand of any compare does (compared, above): the next new
+     * value goes to that register again. Measured, probe tests/oracle/be RM14 - "IF ok(a)
+     * THEN c + 1 =: d" is CALL; IF K RET; W TEST W1; IF = GO; W1 := c; W1 + 1B (lines
+     * 17, 22 and 28: in the THEN part, in the ELSE part and behind NOT); the chat client
+     * at 13722B. Until round six only the entry was cleared here and the value went to
+     * W2. Which routine of the real compiler writes this test was not read - the rule
+     * rests on the probe. It only picks a register. */
+    compared(em, &a);
     out(em, "        if %s go %s\n", when ? "><" : "=", target);
     jump_note(em, ls);
 }
@@ -3024,9 +3138,9 @@ static int val_statement(emitter *em, const ir_stmt *s)
              * Why: PLANC-500 G writes it so. Until round six it went in with the
              *   table, behind the alignment, which gave the real bytes only where the
              *   counter stood on a multiple of four already.
-             * Evidence: tests/oracle/be FL02 "casesel" (the array ra ends at 2127B:
-             *   BY2 COMP 2127B, the table at 2130B) and FL03 "casen" (limit 2125B,
-             *   table 2130B); CS01 to CS04 and CS07 match with both orders.
+             * Evidence: tests/oracle/be FL02 "casesel" (the array ra ends at 3127B:
+             *   BY2 COMP 3127B, the table at 3130B) and FL03 "casen" (limit 3125B,
+             *   table 3130B); CS01 to CS04 and CS07 match with both orders.
              * Limit: the label of an ENDCASE has no other literal of its own, so
              *   "text first, then the aligned things" (pool_flush) is the whole order.
              */

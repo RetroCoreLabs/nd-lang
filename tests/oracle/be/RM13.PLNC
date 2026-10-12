@@ -1,0 +1,32 @@
+MODULE rm13
+% What a register holds after it was stored into a PARAMETER slot. W1 holds b
+% (a + 1 =: b); b is then passed twice and used in the third parameter. Is
+% the second b still taken from W1, and is b - 1 worked out in W1? The same
+% with the value of OUTPUT, and with a part of an array whose upper bound
+% uses the data-element a register was just stored from.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d, g
+BYTES : buf(0:19)
+ROUTINE VOID,VOID (INTEGER, INTEGER, INTEGER) : p3(x, y, z)
+  x + y + z =: g
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, BYTES) : pb(x, s)
+  x + MAXINDEX(s, 1) =: g
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  2 =: a ; 3 =: c
+  a + 1 =: b
+  p3(b, b, b - 1)
+  OUTPUT(1, 'I8', g)
+  c + 1 =: d
+  p3(d, c, d)
+  OUTPUT(1, 'I8', g)
+  a + 5 =: b
+  pb(b, buf(0:b - 1))
+  OUTPUT(1, 'I8', g)
+  a + 6 =: d
+  p3(1, d, d + 1)
+  OUTPUT(1, 'I8', g)
+ENDROUTINE
+ENDMODULE

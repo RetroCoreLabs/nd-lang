@@ -508,21 +508,43 @@ static const char *operand(const ir_expr *e, char *buf, size_t cap)
  * word and are given back in any order - so "in use" is kept per word. Words that
  * push_temp hands out one after the other lie one after the other (build_sub_array and
  * text_descriptor rely on that). */
+/* n words in a row for the old code's stack: above every word the stack has in use
+ * (marked 1), at the first place where n words are free. A word that belongs to a
+ * descriptor temporary (2) or to a word that is never given back (3) is not part of the
+ * stack: it is stepped over, it does not push the stack up. (Until round six the stack
+ * went above those too, so one descriptor early in a routine moved every later
+ * temporary of the old code up for good; PLANC-500 G takes the lowest free word - the
+ * unit case be_nd500.monitor_call: W MOVE 0B,B.24B:S behind a statement with a
+ * descriptor.) */
+static int push_temps(emitter *em, int n)
+{
+    int i, k, top = em->temp_floor;
+    for (i = em->temp_floor; i < TEMP_SLOTS; i++)
+        if (em->slot[i] == 1)
+            top = i + 1;
+    for (;; top++) {
+        if (top + n > limit_temp_words)
+            limit_hit("more words of temporaries in one routine than the back end has "
+                      "room for");
+        for (k = 0; k < n && !em->slot[top + k]; k++)
+            ;
+        if (k == n)
+            break;
+    }
+    for (k = 0; k < n; k++) {
+        em->slot[top + k] = 1;
+        em->slot_size[top + k] = 4;     /* the old code's temporaries are words */
+    }
+    if (top + n > em->max_temps)
+        em->max_temps = top + n;
+    if (em->handler_depth && top + n > em->handler_high)
+        em->handler_high = top + n;
+    return (int)em->temp_base + 4 * top;
+}
+
 static int push_temp(emitter *em)
 {
-    int i, top = em->temp_floor;
-    for (i = em->temp_floor; i < TEMP_SLOTS; i++)
-        if (em->slot[i])
-            top = i + 1;
-    if (top >= limit_temp_words)
-        limit_hit("more words of temporaries in one routine than the back end has room for");
-    em->slot[top] = 1;
-    em->slot_size[top] = 4;             /* the old code's temporaries are words */
-    if (top + 1 > em->max_temps)
-        em->max_temps = top + 1;
-    if (em->handler_depth && top + 1 > em->handler_high)
-        em->handler_high = top + 1;
-    return (int)em->temp_base + 4 * top;
+    return push_temps(em, 1);
 }
 
 static void pop_temp(emitter *em)
@@ -880,6 +902,8 @@ static void gen_call(emitter *em, const ir_expr *e);
 static void gen_mon_call(emitter *em, const ir_expr *e);
 static void gen_descriptor(emitter *em, const ir_expr *e, const char *base, uint32_t at);
 static void after_call(emitter *em, int handler, uint32_t leave_slot);
+static int  desc_take(emitter *em);                         /* regs.inc */
+static void desc_free(emitter *em, int at);
 
 static int packed_gen(emitter *em, const ir_expr *e);    /* packed.inc */
 
@@ -1213,8 +1237,7 @@ static const char *text_descriptor(emitter *em, const ir_expr *e, char *buf, siz
         pool_desc(em, "vd_%d:   .long %ld, %s\n", n, (long)(e->hi - e->lo + 1), sym);
         snprintf(buf, cap, "vd_%d", n);
     } else {
-        int t = push_temp(em);
-        push_temp(em);
+        int t = push_temps(em, 2);      /* two words in a row */
         *taken += 2;
         out(em, "        w2 laddr b.%ld\n", (long)(e->a->value + e->lo));
         out(em, "        w2 =: b.%d\n", t + 4);
@@ -1336,9 +1359,7 @@ static void gen_effect(emitter *em, const ir_expr *e)
 static int build_sub_array(emitter *em, const ir_expr *e)
 {
     char buf[96];
-    int t = push_temp(em);
-    push_temp(em);
-    push_temp(em);
+    int t = push_temps(em, 3);          /* three words in a row */
     gen(em, e->c);
     out(em, "        w1 =: b.%d\n", t + 8);
     gen(em, e->b);
@@ -1511,6 +1532,7 @@ static void gen_mon_call(emitter *em, const ir_expr *e)
     char ops[64 * 60], src[96];
     size_t used = 0;
     int taken = 0, count = 1, i, t;
+    int dt[64], ndt = 0;
 
     if (e->a->kind == IRX_CONST) {
         t = push_temp(em);
@@ -1523,10 +1545,19 @@ static void gen_mon_call(emitter *em, const ir_expr *e)
     for (i = 0; i < e->nargs && i < 64; i++) {
         const ir_arg *a = &e->args[i];
         if (a->mode == IRA_DESC) {
-            t = push_temp(em);
-            push_temp(em);
-            push_temp(em);
-            taken += 3;
+            /* The three words are a descriptor temporary (regs.inc, desc_take), not
+             * three one-word temporaries: PLANC-500 G hands out a temporary by the
+             * SIZE of its type (0800B6D1), so these words are used again only by the
+             * next descriptor and never by a one-word value - the limit of a FOR
+             * further down in the routine gets a word of its own behind them. Two
+             * descriptors of one call are two temporaries, one behind the other.
+             * Evidence: the chat client (tests/bytes/golden/CHAT.LIST) at 6445B:
+             * BY BMOVE desc,B.50B:S,14B; BY BMOVE desc,B.64B:S,14B; CALL #MON_P ..,
+             * and the limit of the FOR behind it W1 =: B.100B:S (6677B). Until round
+             * six they were three words of the old code's stack, and the limit took
+             * the first of them. */
+            t = desc_take(em);
+            dt[ndt++] = t;
             gen_descriptor(em, a->e, "b", (uint32_t)t);
             used += (size_t)snprintf(ops + used, sizeof ops - used,
                                      ",ind(b.%d),ind(b.%d),ind(b.%d)", t, t + 4, t + 8);
@@ -1541,6 +1572,8 @@ static void gen_mon_call(emitter *em, const ir_expr *e)
     after_call(em, e->handler, e->leave_slot);
     while (taken-- > 0)
         pop_temp(em);
+    while (ndt > 0)
+        desc_free(em, dt[--ndt]);
 }
 
 /* A call of a routine (CP 3.1, 3.2, 2.4):

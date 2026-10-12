@@ -1045,3 +1045,208 @@ the owner's.
   CASE value without a group can reach the end with a register the selector was loaded
   into.
 - `e2e_nd500` still writes one domain name (`NDLE2E`) into the SINTRAN user directory.
+  (Done in round six: the name is `NDLE` and the process number of the run.)
+
+## 12. Round six: the words of the frame, four rules of the register memory, and what is left in the chat programs
+
+2026-10-12. New probes (listings in `tests/bytes/golden`): `be/FL02`, `FL03`, `FL04` (words
+of the frame), `be/RM13`, `RM14`, `RM15` (register memory). Everything below is built unless
+it says "not built"; the comment block at each rule names the same evidence.
+
+**After round six: 205 probes, 153 match byte for byte, 52 are open** (147 of 199 at the
+start; `FL01` and the five new probes `FL02`, `FL03`, `RM13`, `RM14`, `RM15` match, `FL04`
+is a written difference). In the order it was built - the places are counted with one tool
+all the way down (both instruction lists side by side, jump distances and call targets
+left out), which finds 34 where round five's count had 33 for the server:
+
+| Step | Where | Probes matching after it | Places that differ: CHAT / CHATSV |
+|---|---|---|---|
+| start of round six | | 147 of 199 | 28 / 34 (17 407 and 24 769 bytes; real 17 399 and 24 771) |
+| the words the front end made are placed by the back end: FOR limit, CASE selector, handler return address, FOR over a list (12.1) | `ir.h`, `lower.c`, `emit.c`, `regs.inc` | 150 of 201 (`FL01`, `FL02`, `FL03`) | 15 / 24 |
+| the limit byte of a CASE stands where the data counter stands; the first value in a handler goes to W1 (12.2) | `regs.inc`, `emit.c` | (needed for `FL02`, `FL03`) | 15 / 24 |
+| a register stored into a parameter slot names that slot (12.2); the descriptors of a MONITOR_CALL are descriptor temporaries (12.1) | `regs.inc`, `emit.c` | 151 (`RM13`) | 10 / 20 (17 409 / 24 771) |
+| a tested BOOLEAN part result gives its register back with its stamp (12.2) | `regs.inc` | 152 (`RM14`) | 7 / 6 |
+| a wider element is loaded before the index of the destination; a wanted register is not emptied first for an indexed operand (12.2) | `regs.inc` | 153 of 205 (`RM15`) | 7 / 3 |
+
+### 12.1 The temporaries of a frame - read in the real compiler (`0800B6D1`), then measured
+
+Read by the author, from the `ents` of each routine:
+
+- **One routine hands out every temporary, `0800B6D1`** (parameter: a type). It goes along
+  the list `08008F38` and takes the first temporary that is not marked "taken" (bit 18 of
+  the word at offset 8: `BY1 := R.9; BY1 AND 4`) and whose type has the SIZE of the wanted
+  type (`W COMP2 R.24,W2` at `0800B6F7`). With none it makes a new one, puts it at the END
+  of the list (`08021103`, the library's append) and gives it its place with `08009570` -
+  the routine that places every local: the frame counter `08008E48`, moved up to the
+  alignment of the type, then by its size. So temporaries and locals share one counter,
+  a free temporary is only used again for a value of the same size, and the order of the
+  list is the order of the offsets.
+- **A new statement frees them all**: `GENSTAT` clears bit 18 along the whole list
+  (`08014328`-`08014340`), unless the word `08008E34` is 3 (what that state is was not
+  read).
+- **The parser takes some out of the list for good**: right behind the call of `0800B6D1`
+  it calls the library's remove (`08021122`) with the list head at `08009E5E`, `0800A110`,
+  `0800D031`, `08011F98` and behind `080121F0`. Such a temporary is never freed by
+  `GENSTAT` and never taken again. Which construct each of the five places is was NOT
+  read; the probes say which constructs behave that way.
+- `SAVRG`'s temporary comes through `0801C1FE`, which calls the same routine and then
+  forgets every register that still names the temporary.
+
+Measured (`FL01` of round five, `FL02`, `FL03`):
+
+| What | Which word | Probe |
+|---|---|---|
+| a part result that waits over a call | the lowest free one of its size; free again at the next statement | `FL01` |
+| the limit of a FOR that is worked out | the lowest free word, at the statement that stores it (behind the store of the start value, so a part result of the START value has given its word back by then); never free again | `FL01`; `FL02` "forst": `W1 =: B.44B` for the start value, then the limit `W2 =: B.44B` |
+| the return address of a handler | the lowest free word, where the handler starts; never free again | `FL01` "hand" |
+| the limit of a FOR inside a handler | the lowest free word of the whole routine - there is no fence around a handler | `FL02` "hlimit": `L =: B.44B`, limit `B.50B`, both words that part results in front of the handler had |
+| the selector of a CASE that is worked out (one byte) | a temporary of ONE BYTE: a new one behind the words made so far (a free word is not taken for it, and it takes none) | `FL02` "casesel": part result `B.44B`, `BY2 =: B.50B`, later limit `B.44B`; stack demand 54B |
+| the return address of a FOR over a list | NOT from the free ones: a new word behind everything made so far, made where the body starts (behind the values of the list) | `FL02` "lst": part result `B.50B`, `L =: B.54B`, later limit `B.50B`; `FL03` "lstp" |
+| the body of a FOR over a list | uses the same temporaries as the code around it | `FL02` "lst": `W1 =: B.50B` in front, inside and behind |
+| the descriptors of a MONITOR_CALL | each a temporary of three words (two of one call: one behind the other); a one-word value never takes those words | the chat client at 6445B: `BY BMOVE ..,B.50B`, `BY BMOVE ..,B.64B`, and the limit of the next FOR in `B.100B` |
+
+How it is built. The front end keeps laying out its frame as before, and now also writes
+down which words of it it made by itself, of which kind, and the first statement that uses
+each (`ir_hidden` in `src/ir/ir.h`, `note_hidden` in `src/fe/lower.c`). Nothing else in the
+intermediate form changed. Proof on one snapshot of the tree, built twice - as it is, and
+with `note_hidden` made empty: of the 218 probes of `tests/oracle100` 190 give the same
+ND-100 text and 28 are refused with the same message; of 580 sources (every probe of
+`tests/oracle`, `tests/host/probes` and the corpus) 327 give the same host C text and 253
+are refused with the same message; none differs. The ND-500 back end (`emit.c`, "THE WORDS OF THE FRAME
+THE FRONT END MADE") takes the words of the list that lie at the top of the front end's
+frame, starts its temporaries where the lowest of them lies, and gives each word its
+temporary at its statement. While a body is written a temporary has an offset from
+`40000000` hex up and a word of the list the offset the front end gave it; the true offsets
+are put in when the body is done (`frame_rewrite`). `temp_take` asks for a size.
+
+Not built, and why:
+- **A narrow temporary is a whole word in ours.** The real one is one byte at the frame
+  counter (`BE33`: the BYTES `loc` at `B.24B`, a byte temporary at `B.25B`, later ones at
+  `B.40B`, `B.41B`, `B.42B`). One narrow temporary behind words has the real offset; two
+  in a row, or one behind a narrow local, have not.
+- **Words the front end makes for the set operators, for NEW of an array and for a routine
+  inside a routine** are not in the list (not measured): a word of the list with one of
+  those above it stays where the front end put it.
+- **The fill of a BYTES** (12.4).
+- Whether the byte of a CASE selector is ever used again (`FL03` "casen" made no byte part
+  result): ours never uses it again.
+
+### 12.2 Six rules, each read in the real compiler or measured with a probe
+
+- **A register stored into a parameter slot names that slot afterwards.** The store ends
+  by writing the DESTINATION into the entry (`GSTOR` `080164A6`, read in round two), and a
+  parameter slot is such a destination. Probe `RM13` line 20, "a + 1 =: b; p3(b, b, b - 1)":
+  `W1 =: R.24B; W MOVE b,R.30B; W2 := b; W2 - 1B; W2 =: R.34B` - ours had stored W1 twice
+  and worked `b - 1` out in W1. This was the cause "ours stores a register it knows, the
+  real compiler moves from memory" of round five, and several "register choices".
+- **A BOOLEAN part result that was tested gives its register back with its stamp**, like
+  the left operand of every compare. Measured only (probe `RM14`: `CALL ok; IF K RET;
+  W TEST W1; IF = GO; W1 := c; W1 + 1B` in the THEN part, the ELSE part and behind NOT);
+  which routine writes the test was not read. This was most of the "register choices
+  whose cause is not found" of round five: in the chat server 14 places.
+- **A wanted register is not emptied first for an indexed operand.** Read in the load
+  routine (`0801A5D7`): for a wanted register it calls no `GIREG`, so nothing stamps it or
+  marks it in use; it calls `SAVRG` for it for a symbol and for every node that is not
+  indexed (KIND 8) and not through a pointer (KIND 7), and for those two only when the
+  index or the pointer is in that very register (`0801A64F`-`0801A685`); the stamp is
+  written after the load (`0801A70F`). So the index takes the register with the lowest
+  stamp, which may be the wanted one. Probe `RM15` line 17, "wa(j) RETURN": `W1 := j;
+  W1 := wa(W1)`; line 22, "v(1) RETURN": `W1 := 1B; W1 := IND(B.24B)(W1)`. (`BE12` line 31,
+  "b(k) RETURN" of a BYTE element, is `W2 := k; BY1 := IND(B.24B)(W2)`: the value is a
+  conversion there, loaded with no wanted register.) This answers round two's question
+  about `0801A656`-`0801A693`.
+- **A wider element or component stored into a narrower place is loaded before the index
+  of the destination is worked out** - the cut is a node on the source side and the walker
+  goes source first. Probe `RM15` line 28, "wa(i) =: ob(at + 1)": `W3 := i; W2 := wa(W3);
+  W1 + 1B; BY2 =: ob(W1)`; line 30, a byte element as source, has the other order. This was
+  round five's "an index that is an operation worked out at another place".
+- **The first new value in a handler goes to W1.** `GENON` writes `W1 =: ERRCODE` through
+  `ASSM` (`0801444D`) and then the entry (`08014456`) and never touches the stamps, which
+  the entry of the local subroutine has just cleared. Probe `FL02` "hlimit" line 17.
+- **The limit byte of a CASE stands where the data counter stands**; the zero bytes to a
+  multiple of four come behind it, in front of the table. Probes `FL02` "casesel" (limit
+  at 3127B, table at 3130B) and `FL03` "casen" (3125B and 3130B).
+
+### 12.3 A new place where PLANC-500 G changes what a program computes (not copied)
+
+| Probe | Source | Real program | Ours | Cause |
+|---|---|---|---|---|
+| `FL04` | a handler `f(m) + f(m + 2) =: t`, then under it `f(m + 10) + bad(7) =: s`, where `bad(7)` leaves through its error exit | s = 14 | s = 24 | the handler's own part result and the part result of the statement it is called from get the SAME word of the frame (`B.44B`): the one pool has no fence, and the handler overwrites `f(m + 10)` = 14 with its own `f(m)` = 4 |
+
+What the manual says the value of `bad(7)` is after its error exit was not looked up, so
+24 is not "the manual's value" for the whole sum; what is certain is that the part result
+`f(m + 10)` is 14 and the real program adds 4 in its place. Ours keeps the part results of
+the code BEHIND a handler out of the words the handler used for part results (`emit.c`,
+"A HANDLER MAY USE THE TEMPORARIES THE CODE IN FRONT OF IT USED"). A handler body without
+a part result that waits - every one in the chat programs - gives the real frame.
+`FL04` is a written difference in `tests/bytes/OPEN` and in no run-and-compare list.
+
+### 12.4 The fill of a BYTES - read in `BE33`, not built
+
+"value =: bytes" is the last thing that differs in the chat server (one routine, three
+places: "inBuf(nameAt + i - 1) =: oneByte" at 3241B, and its stack demand). What
+PLANC-500 G writes, from the listing of `BE33` in address order:
+
+1. A value that is no plain data-element is loaded (`GIREG`'s register, its index before
+   it) and stored into a temporary of the VALUE's size that is never used again: a byte
+   at `B.25B` right behind the byte local at `B.24B`, later ones at `B.40B`, `B.41B`,
+   `B.42B` (lines 21, 23, 25, 27). The register then holds that temporary. A plain BYTE
+   data-element gets no temporary (line 32: `W2 CLR; BY3 := by; BY3 SFILL`).
+2. Room for a string descriptor of two words (length, address) is made at the first fill
+   of a routine and used again by the next one, whether the fill needs it or not: for a
+   BYTES of the frame it is built there (`W3 LADDR B.44B; W3 =: B.54B; W MOVE 1B,B.50B;
+   IF < GO` past the fill), for a BYTES of the module the descriptor is data and the two
+   words stay unused. (That may be the 8 bytes of `GEN03` nothing uses; not checked.)
+3. `W2 CLR` - the fill starts at the element I2 names. A value that was in W2 is loaded
+   again from its temporary into the next register (`BY1 := B.41B`, line 25); in another
+   register it is used from there (`BY1 SFILL`, line 21).
+4. A value of another size (line 29, "ia(2) =: one") is stored as a word (`W2 =: B.44B`),
+   then its low byte goes into a second temporary (`BY2 =: B.50B`) and is loaded from
+   there (`BY4 := B.50B; BY4 SFILL`).
+
+To build it the back end needs temporaries of their true size at the frame counter
+(12.1, first "not built"), so it was left: `BE33`, and the chat server's three places.
+
+### 12.5 The chat programs after round six
+
+| Cause | CHAT | CHATSV | State |
+|---|---|---|---|
+| mask in front of the `JUMPG` of a CASE (11.4; C8) | 2 | 0 | written difference (`CS09`): can never match under the present rule |
+| mask behind the out-value of the imported BYTE routine `MON1` (`BE40`; C8) | 3 | 0 | written difference: can never match under the present rule |
+| a call inside a parameter: FREES moved up (`BE01`; C9) | 2 | 0 | not built |
+| the fill of a BYTES and its stack demand (12.4; C10) | 0 | 3 | read, not built |
+| **all** | **7** | **3** | program bytes 17 409 / 17 399 and 24 771 / 24 771 |
+
+**The places that can never match under the present rule, exactly** (listing line, and in
+brackets the line of `CHAT.PLNC` itself; each is one instruction of four bytes that ours
+has and the real object has not):
+
+| Program address (real) | Line | Source | Ours has |
+|---|---|---|---|
+| 2146B | 1935 (1250) | `code - XRXXX =: xmxOffset` (line 1934), `CASE xmxOffset` | `W2 AND 377B` in front of the `JUMPG` |
+| 2774B | 1965 (1280) | `code - XMXKXXX =: xmxOffset` (line 1964), `CASE xmxOffset` | `W2 AND 377B` in front of the `JUMPG` |
+| 4740B | 2070 (1385) | `MON1(dev) =: c` | `W1 AND 377B` behind the call |
+| 37137B | 6554 (5869) | `MON1(1) =: drained` | `W1 AND 377B` behind the call |
+| 37511B | 6619 (5934) | `MON1(1) =: drained` | `W1 AND 377B` behind the call |
+
+CHAT: 5 places. CHATSV: none - when the fill of a BYTES is built the server can match
+byte for byte. The two other places of the client are one statement, line 5715 (5030),
+`trStrip(inBuf, readLength, cmKind(inBuf)) =: readLength`.
+
+### 12.6 What was asked and not done in round six
+
+- The fill of a BYTES (12.4) and narrow temporaries of their true size (12.1).
+- A call inside a parameter or an OUTPUT value with FREES moved up (`BE01`, `BE28`,
+  `DCL30`, the chat client's line 5715); the narrow in-value cut at the call (`BE06`).
+- C12 (a nested routine before its outer routine's entry, a call under a handler, FOR
+  over a list in the register memory, FOR without `LOOPI`), C10's other forms, `BE16`,
+  `BE24`, `BE29`, `GEN03`, `USE01`, `BE22`, `BE10`, `x + 0` in ASSM: not touched.
+- Not verified, as before: the order inside one statement that has both a text and a set
+  constant; an array of records as a component or as a local; whether a CASE value
+  without a group can reach the end with a register the selector was loaded into; why
+  lowest index 0 makes a whole array a data descriptor; `ADDR(a(i))` when a register
+  already holds the index.
+- Verified now: our `CS09` program was run under nd500x and prints 1 21 31 7, the
+  manual's values (the real one prints 257 and 21 and stops at address 0).
+- Two descriptor temporaries that live at the same time: seen now (the MONITOR_CALL of
+  the chat client, 12.1) - two temporaries, the second behind the first.

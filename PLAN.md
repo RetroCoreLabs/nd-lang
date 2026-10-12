@@ -404,39 +404,42 @@ Every difference is analysed, root-caused, fixed and validated, and the comparis
 unit tests (`bytes_nd500`, and its ND-100 twin), with a named list of what does not match yet.
 
 `ndlink` fed the REAL compiler's object gives the real file except the link information area
-(N14). With OUR compiler's object, `bytes_nd500` (2026-10-12, after round five): 147 of 199
+(N14). With OUR compiler's object, `bytes_nd500` (2026-10-12, after round six): 153 of 205
 probes have the real program and data bytes, start address and exported names; 52 are named
 in `tests/bytes/OPEN`, each with the cause of its first difference as it is today. The two
 chat programs: both data areas have the real order and length; the client's program is
-17 407 bytes against 17 399 and differs in 28 places, the server's 24 769 against 24 771
-and 33 places (`docs/be-nd500/byte-differences.md` 11.6 has the table by cause).
+17 409 bytes against 17 399 and differs in 7 places - 5 of them masks that are written
+differences, at the lines `docs/be-nd500/byte-differences.md` 12.5 names; the server's has
+the real length, 24 771 bytes, and differs in 3 places, all the fill of a BYTES in one
+routine.
 Screen libraries for the chat client exist for the ND-500
 (`docs/be-nd500/vtm-library-search.md`). A domain without link information runs on real SINTRAN
 (`docs/ndlink/link-information-on-real-sintran.md`).
 
 Outstanding for the same bytes on the ND-500, in the order to take them
 (`docs/be-nd500/byte-differences.md` has the evidence for each):
-1. C9 (8 probes) - the words of the frame, which is most of what is left in the chat
-   programs (16 of 28 and 8 of 33 places): the limit of a FOR that is worked out and the
-   return address of a handler take the lowest free one-word temporary and keep it, the
-   number of a MONITOR_CALL takes one for its statement (measured, probe FL01; section
-   11.5). The front end must say which words of the frame it made by itself and at which
-   statement (`frame_alloc` in `src/fe/lower.c`), and the ND-500 back end must place them.
-   Then a call inside a parameter or the value of an OUTPUT: move FREES as the real
-   compiler does (BE01, DCL30, BE28); GEN03, USE01, BE22.
-2. C8 (12) - the register choices left in the chat programs (5 and 16 places, cause not
-   found: read the two instruction lists side by side from the first one, 15233B in the
-   server); the narrow in-value cut at the call, on every way of calling (BE06); STANDARD
-   calls and MONITOR_CALL into `regs.inc` (BE24, BE29); BE16. Written differences that
-   stay: RM07, PT01, PL01, NW01, BE40, CS09. **For the owner to decide:** the three masks
-   behind the out-value of the imported BYTE routine `MON1` and the two in front of a CASE
-   jump keep the chat client from matching; section 11.6 says what the choice is.
-3. C10 (18) - text into BYTES of the frame, text moves and SFILL in the register memory
-   (BE14, BE27, BE33, GEN35); a part of an array in a call the old code writes; an array
+1. C10 (19) - FIRST the fill of a BYTES ("value =: bytes", SFILL): it is all that keeps
+   the chat server from matching. What PLANC-500 G writes is read in `BE33` (section
+   12.4); it needs temporaries of their true size at the frame counter - a byte temporary
+   is one byte in the real frame and a whole word in ours (section 12.1). Then text into
+   BYTES of the frame and text moves in the register memory
+   (BE14, BE27, GEN35); a part of an array in a call the old code writes; an array
    inside a record behind a pointer and a component of an element of an array of records,
    `BY RLADDR` (GEN22, BE35, AL01 - needs a form of its own in the intermediate form);
    shift counts (BE37, HST05, BE38, BE39); the add in place on a component (BE18, USE06);
    `x + 0` as an operand (NW02); BE11, BE26.
+2. C9 (7) - a call inside a parameter or the value of an OUTPUT: move FREES as the real
+   compiler does (BE01, DCL30, BE28, and the last two places of the chat client that are
+   no written difference: its line 5715); GEN03 (maybe the unused string descriptor of
+   section 12.4), USE01, BE22; the words the set operators, NEW of an array and a routine
+   inside a routine make (the front end does not say which they are yet: `note_hidden` in
+   `src/fe/lower.c`). FL04 is a written difference that stays.
+3. C8 (12) - the narrow in-value cut at the call, on every way of calling (BE06); STANDARD
+   calls and MONITOR_CALL into `regs.inc` (BE24, BE29); BE16. Written differences that
+   stay: RM07, PT01, PL01, NW01, BE40, CS09. **For the owner to decide:** the three masks
+   behind the out-value of the imported BYTE routine `MON1` and the two in front of a CASE
+   jump keep the chat client from matching; section 11.6 says what the choice is and
+   section 12.5 names the five lines.
 4. C12 (11) - a routine inside a routine before the entry of its outer routine (GEN07, BE15);
    a call while a handler is in force (BE13); FOR over a list and the list operators into
    `regs.inc` (BE19, BE41, BE42); the FOR ends without `LOOPI` (FR01, FR02, and BE21 for an

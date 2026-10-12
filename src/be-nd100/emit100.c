@@ -167,6 +167,8 @@ typedef struct {
     char text[2][28];
     int  words;
     long placed1;           /* emit100_regs.inc: first-pass address of the last word */
+    const ir_var *bound_of; /* not NULL: the word is the highest index of this array, for
+                               its descriptor as an argument (bound_word) */
     int  placed_entry;      /* written for it, and 1 + that word's number; 0: none */
 } content;
 
@@ -359,6 +361,7 @@ static int content_of(emitter *em, const char *w0, const char *w1)
     content *c;
     for (i = 0; i < em->ncontents; i++)
         if (strcmp(em->contents[i].text[0], w0) == 0 &&
+            em->contents[i].bound_of == NULL &&     /* never the word of bound_word */
             em->contents[i].words == (w1 ? 2 : 1) &&
             (w1 == NULL || strcmp(em->contents[i].text[1], w1) == 0))
             return (int)i;
@@ -531,6 +534,40 @@ static int constant_word(emitter *em, int32_t v)
     char w[28];
     snprintf(w, sizeof w, "%u", (unsigned)(v & 0xffff));
     return content_of(em, w, NULL);
+}
+
+/*
+ * RULE: the highest index of an array that is an argument has ONE word of a list per
+ * ARRAY: every argument that is the same array takes the same word, like the word with
+ * the array's address; another array with the same highest index has a word of its own,
+ * and so has the same number as a constant of a statement.
+ * WHY: tests/oracle100 PW1 - "sub(b1) ; sub(b1)" with b1(0:309) is LDA * twice to ONE word
+ * 465B (listing 2205 and 2214, the word at 2311); "sub(b2)" with b2(0:309) has its own
+ * (2223 and 2234 to 2315), the INTEGER array ia(0:309) its own (2243 to 2321), b3(0:400)
+ * one for two calls (2324); "309 =: x" and "x + 309" each have a word of their own (2317,
+ * 2326: the rule P1 of emit100_regs.inc for a constant). PW2: the same array behind a
+ * list takes the word written there while it is in reach (the rule P2). It was the first
+ * difference of the chat source CHATARR against the real object (BUGS.md nd100 D24).
+ * LIMIT: arrays and BYTES of the module (and imported ones) with a highest index that
+ * does not fit SAA; a text as an argument longer than 128 characters was not measured and
+ * keeps a word per use (constant_word). The word is found by the data-element, never by
+ * the number, and content_of never hands it out for anything else.
+ */
+static int bound_word(emitter *em, const ir_var *arr, int32_t hi)
+{
+    size_t   i;
+    content *c;
+    for (i = 0; i < em->ncontents; i++)
+        if (em->contents[i].bound_of == arr)
+            return (int)i;
+    em->contents = (content *)grow(em->contents, &em->capcontents, em->ncontents + 1,
+                                   sizeof *em->contents);
+    c = &em->contents[em->ncontents];
+    memset(c, 0, sizeof *c);
+    snprintf(c->text[0], sizeof c->text[0], "%u", (unsigned)(hi & 0xffff));
+    c->words = 1;
+    c->bound_of = arr;
+    return (int)em->ncontents++;
 }
 
 static int library(emitter *em, const char *name)
@@ -801,7 +838,18 @@ static void binary(emitter *em, const ir_expr *e)
     }
     switch (e->kind) {
     case IRX_ADD:
-        if (is_const(b, &v) && (int16_t)v == 1 && place_var(em, a) != NULL &&
+        if (is_const(b, &v) && v == 0) {
+            /* RULE: "a + 0" and "a - 0", the constant 0 on the RIGHT, are a and nothing
+             * more - no AAA 0.
+             * WHY: "a + 0 =: b", "a + (3 - 3) =: b" and "a - 0 =: b" are LDA I a ; STA I b
+             * in PLANC-100 F (tests/oracle100 KG9); "0 + a" is written out, SAA 0 ; ADD I
+             * a. The 0 may be a part between constants that the front end worked out
+             * (fold_constants in lower.c). PLANC-500 G leaves the add out for "a + 0" only.
+             * LIMIT: 16-bit values, measured with a data-element of the module on the
+             * left; a 32-bit "a4 + 0" was not measured and is not touched
+             * (emit100_long.inc). A is what it was, so nothing a program computes changes. */
+            eval(em, a);
+        } else if (is_const(b, &v) && (int16_t)v == 1 && place_var(em, a) != NULL &&
             em->t_var == place_var(em, a) && em->a_var != place_var(em, a)) {
             /* RULE: "v + 1" with v known to be in T and not in A is one instruction,
              * COPY AD1 ST DA (146565B): A := T + 1.
@@ -859,7 +907,9 @@ static void binary(emitter *em, const ir_expr *e)
             through_temp(em, "add", a, b, NULL);            /* (a + 1) + (b - 2) */
         break;
     case IRX_SUB:
-        if (is_const(b, &v) && -(int16_t)v >= -128 && -(int16_t)v <= 127) {
+        if (is_const(b, &v) && v == 0) {
+            eval(em, a);                    /* a - 0: a, no instruction (see "a + 0") */
+        } else if (is_const(b, &v) && -(int16_t)v >= -128 && -(int16_t)v <= 127) {
             eval(em, a);
             insn(em, "aaa %d", -(int16_t)v);                /* b - 5, a - 128 */
         } else if (is_simple(em, b)) {
@@ -1391,6 +1441,17 @@ static void statement(emitter *em, const ir_stmt *s)
             return;
         }
         if (store_zero(em, s->e))                           /* 0 =: place is STZ */
+            break;
+        /* RULE: a data-element of the module stored into itself, as a statement, is no
+         * instruction at all.
+         * WHY: "b =: b" writes nothing in PLANC-100 F, whether A is known to hold b (behind
+         * "3 =: b": SAA 3 ; STA I b and then the next statement) or not (behind the ENDIF
+         * of an IF with ELSE) - tests/oracle100 KG8 and KGI, where the line stands
+         * between an IF and an OUTPUT.
+         * LIMIT: one-word data-elements of the module, as a statement. Words of the
+         * frame, 32-bit values and a store whose value is used were not measured and go
+         * the general way. Nothing is written, so the register memory stays as it is. */
+        if (is_global(em, s->e->b) && is_global(em, s->e->a) && s->e->a->var == s->e->b->var)
             break;
         eval(em, s->e);
         break;
