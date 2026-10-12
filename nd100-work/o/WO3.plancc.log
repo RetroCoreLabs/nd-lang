@@ -1,1 +1,0 @@
-plancc: the ND-100 back end does not compile this yet: AND or OR with a BYTES element, or an element whose index has to be worked out, as the right operand (BUGS.md nd100 D33) (source line 9)

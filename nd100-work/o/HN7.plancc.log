@@ -1,1 +1,0 @@
-plancc: the ND-100 back end does not compile this yet: a value that has to wait in a word of the stack element inside a handler (BUGS.md nd100 D32) (source line 19)

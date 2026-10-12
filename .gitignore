@@ -4,3 +4,6 @@ oracle-out/
 build/
 # scratch file the emulator makes when a probe opens SCRATCH64
 SCRATCH/
+
+# Scratch folder of an ND-100 run (generated assembly and logs); not part of the repository.
+/nd100-work/
