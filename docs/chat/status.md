@@ -693,6 +693,9 @@ terminal (`@RCHATSV`), the client on the console (`@RCHAT`), the script of secti
   the compiler: it is the proof that the ND-100 pair runs, and that our chain's files are the
   files.
 
+The files of these runs (console and telnet streams, decoded text of the four pairs, the gate log)
+are in `~/npc-nd100-r11-work` on the WSL side, not in the repository; the pack copy was deleted.
+
 **Not done.** More than one client; a client from another machine (no link configured);
 a long run; the chat on a real ND-100 or ND-5000. The ND-100 programs run as foreground programs
 at a terminal; how the authors start the server in the background was not looked into (same as

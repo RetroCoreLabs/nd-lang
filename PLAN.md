@@ -1,7 +1,7 @@
 # new-planc - plan
 
 **Next:** ND-500 back end takes phase 2 todo 1 (sets) and the rest of the old-code fence (todo 2); the ND-100 worker goes on with
-phase 4 todo 1 (the five places of `CHAT`, D42); the owner answers Q1 and Q2.
+phase 4 todo 1 (the edges of the round-eleven rules, D43); the owner answers Q1 and Q2.
 
 This file holds outstanding work only. Finished items are deleted, never ticked. Detail lives in `BUGS.md` (defects, by
 number) and in the documents each todo names. The first plan (2026-10-11), the design records and the long measurements
@@ -24,7 +24,7 @@ the same day (`e2e_nd100`, `planc_unit_tests`, `brf_unit`).
 
 | What | Number | Gate (measured unless it says otherwise) |
 |---|---|---|
-| Unit suite | 162 of 162 cases (own build, Debug with sanitizers, round twelve); `brf_unit` not run by the ND-500 worker | `planc_unit_tests` |
+| Unit suite | 162 of 162 cases (own build, Debug with sanitizers, round twelve); `brf_unit` 1 of 1 and `planc_unit_tests` 162 of 162 again in the ND-100 worker's own build, round eleven | `planc_unit_tests`, `brf_unit` |
 | Message texts of the real compiler, word for word | 500 of 541 probes; 41 open (B1 11, B2 28, B5 2) | `planc_unit_tests`, case "message texts"; `tests/oracle/TEXT-OPEN` |
 | ND-500 object bytes | 215 of 240 probes are the real object; 25 open: 17 are written differences held to exact places, 8 are not (measured 2026-10-12, round twelve) | `bytes_nd500`; every label where the jump pass counts it: 240 of 240 (`bytes_nd500_lengths`) |
 | ND-500 whole domain file from our chain | 216 are the real file; 1 held to its 16 places (the chat client); 1 refused (`PKA01`, A2) | `domains_nd500` |
@@ -32,8 +32,8 @@ the same day (`e2e_nd100`, `planc_unit_tests`, `brf_unit`).
 | Corpus programs PLANC-500 G compiles (13) | 9 are the real objects (`CHATSV` `CHATLIB` `CHATARR` `CHATCTST` `CHATKT` `CHATTST` `CHATVT` `KEYPROB` `SPLITA`); 4 differ only in written differences (`CHAT` 16 places, `CHATMON` 2, `CHATUI` 4, `TESTUI` 1) | `bytes_nd500` |
 | ndlink fed the real objects | the real file, every byte: 204 + 1 probes, 54 links, 3 domains made on real SINTRAN but for the LINKLOCK; chat client and server whole | `ndlink_oracle` (74 unit cases in `ndlink_unit`), `ndlink_chat` 2 of 2 |
 | Tools and host runtime | 49 cases (lint, language server); 160 + 72 checks (runtime, ndmonlib binding) | `tools_unit`, `host_unit`, `host_unit_mon` |
-| ND-100 gate | Round ten, measured with `E2E100_LOAD_ALL` (about 20 minutes): 284 probes are the real object and `:PROG` (166 of the plain gate, which also run on the machine, and 118 designed probes loaded), 0 failed; 3 written differences open (`RC03` D12, `KGJ` D25, `ELA` D26) and `CHAT` open (D42). 40 new probes on the gate (arrays in a routine, CASE, the 127/128-word distance, named constants) | `e2e_nd100`; `BUGS.md` D13, D38, D41, D42 |
-| Chat sources the real object, ND-100 | 10 of 12 (`CHATLIB` `CHATARR` `CHATKT` `CHATVT` `CHATSV` `CHATMON` `CHATTST` `CHATUI` `KEYPROB` `CHATCTST`); five of them are loaded by the real BRF-LINKER from our objects and give the real `:PROG`; `CHAT` compiles and five places differ (25 969 words against 25 968, D42); `CHATXMS` is a fragment | `e2e_nd100` (`object_only`, `open_object_only`), `BUGS.md` D42 |
+| ND-100 gate | Round eleven, measured with `E2E100_LOAD_ALL` (about 25 minutes): 304 of 307 probes are the real object and `:PROG`, 0 failed; 3 written differences open (`RC03` D12, `KGJ` D25, `ELA` D26). 20 new probes on the gate (`CHAT` and `CHATCTST` loaded with their libraries, `LA1`, `LVT`, `LVU`, `LVV`, `DQ1` to `DQ14`); the sweep of every golden object (`tools/oracle/nd100-diff/sweep.sh`): 313 the same, 3 differ (the written ones), 8 refused (`BE05` `HN6` `HN7` `LS` `MR1` `TM2` `TM3` `WO3`) | `e2e_nd100`; `BUGS.md` D39, D40, D42 closed, D43 |
+| Chat sources the real object, ND-100 | 11 of 12 (`CHATLIB` `CHATARR` `CHATKT` `CHATVT` `CHATSV` `CHATMON` `CHATTST` `CHATUI` `KEYPROB` `CHATCTST` `CHAT`); seven of them are loaded by the real BRF-LINKER from our objects and give the real `:PROG` (`CHAT:PROG` md5 5819a6d0..., 108 544 bytes); `CHATXMS` is a fragment. Server and client run on real SINTRAN from our files and the real ones: four pairs, the same screen text (`docs/chat/status.md` 11c) | `e2e_nd100` (`must`, `object_only`); the runs: `tools/oracle/chat100-run` |
 | Host gate | NOT run today. Same programs as `e2e_nd500` plus 7 host probes; 512 seconds when last timed (H5) | `e2e_host` |
 | Chat sources, ND-500 / host | ND-500: server and 8 others the real object, client 16 stated places; host: all four main sources go through `plancc --emit c`, nothing linked or run | `docs/chat/status.md` sections 9 and 10, 2026-10-12, not measured today |
 
@@ -233,32 +233,31 @@ and every open N entry measured or named.
 
 ### 4. ND-100 back end
 
-Purpose: same bytes for the ND-100 and the chat client and server. Status: **in progress**. Round ten (2026-10-12):
+Purpose: same bytes for the ND-100 and the chat client and server. Status: **in progress**. Round eleven (2026-10-12):
+`CHAT` is the real object (D42 closed: five rules of the lists and the register memory, `byte-rules.md` section 6), loaded
+with the real BRF-LINKER from our objects it is the real `CHAT:PROG`, `CHATCTST` is loaded with it too, and server and
+client run on real SINTRAN from our files and the real ones (`docs/chat/status.md` 11c); D39 and D40 closed. Round ten (2026-10-12):
 arrays and BYTES declared in a routine or in the main program are built (D13 closed; one frame word each, the elements
 behind the waiting words, and the ORDER of the elements is a hash of the name: `data-patterns.md` 2.15), CASE is one
 jump through a table (D41, `case-patterns.md`), `a + v` with v in X is `RADD SX DA`, `x - k` with the named constant k
 in T is `RSUB ST DA`; the points of D38 were measured and are the real object (a call exactly 127 and 128 words from its
 word in both counts, named constants at an index, as a start value and as a monitor call operand, 32-bit AND with the
-constant on the left). `CHATCTST` is the real object; `CHAT` compiles for the first time and five places differ (D42).
+constant on the left). `CHATCTST` is the real object.
 Round nine (2026-10-13) made the chat server, the monitor program, the test program, the user interface and the key
 probe the real object and program file (`CHATSV` also the whole `:PROG`, md5 041d50be...). Exit gate: `e2e_nd100` with
-every chat source on a list as the real object and the `:PROG` of client and server equal to the real ones. Todos in
-the order to take them; detail in `BUGS.md` D1 to D42 and `docs/be-nd100/`.
+every chat source on a list as the real object and the `:PROG` of client and server equal to the real ones - reached for
+the eleven sources that are not a fragment. Todos in the order to take them; detail in `BUGS.md` D1 to D43 and
+`docs/be-nd100/`.
 
-1. [back end] The five places where `CHAT` differs from the real object (`BUGS.md` D42): one word of a list too many
-   after the first CASE, a call and a word element in a relation (`COPY SA DT`), two `RADD SX DA` that are `ADD ,B`, a
-   `COPY SA DX ; AAX -1 ; STX` against `COPY SA DX ; LDX ,B`. Each needs a probe on PLANC-100 F first (the real code is in
-   D42 with its addresses; `lst.py` of the work folder lays the two objects side by side). Then D39 (the step of a FOR
-   behind a store through an array's pointer word), which is probably in the same family.
-2. [back end, machine] When `CHAT` is the real object: load the client from OUR objects with the real BRF-LINKER as
-   `CHATCC:MODE` does (a gate probe
-   `"CHAT+CHATARR+CHATLIB%XMP-100-1-B02,INTRF1B,VTMR,VTMDATA,VTMARR,MON-CALL-1B-A00%norun"`; the server, monitor,
-   test and user interface programs are on the `must` list that way) and compare with `CHAT.PROG` (md5 5819a6d0...,
-   compared as header and words up to the upper address, as the gate does); then `CHATCTST` the same with its libraries
-   (its real program file is not kept). Then RUN server and client on the ND-100 (nothing of the chat has run there:
-   the nd100x lane and the ND-PLANC image exist, `docs/chat/status.md` 11b says what was not done).
+1. [back end] The edges of the rules of round eleven that no probe has reached (`BUGS.md` D43, seven items): the reach
+   of a word used again (127 or 128, which count), a store through X that is not `STA ,X I ,B` beside a control
+   variable, the step of a FOR with A known in another way, `pair_wanted` with a call for the other operators, OUTPUT of a
+   part with two bounds. One probe on PLANC-100 F for each (`tools/oracle/run-probes100.sh`; `nd100-diff/sweep.sh` after
+   every change), then a line in `byte-rules.md` section 6 and the item struck from D43.
+2. [back end, machine] Run the chat on the ND-100 beyond one client: two clients, a client that leaves, the server started
+   without a terminal. Needs a second terminal on the nd100x lane (`tools/oracle/chat100-run`).
 3. [back end, front end] What is measured and not built: D13 (BYTES with a negative lowest index, arrays of 32-bit
-   elements and records in a routine), D40 (OUTPUT of a part of BYTES with a variable index, probe `LA1`), D41 (CASE
+   elements and records in a routine), D41 (CASE
    without ELSE, a selector that is worked out or constant, an enumeration data-element of the module), D15 (arrays of
    records, arrays and BYTES inside a record, `IND(p).component` needs two probes first, D16), D17 and D18 and D19 (front
    end), D2 (a routine inside a routine, STANDARD, INISTACK in a routine, a routine after the main program, routine
