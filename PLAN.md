@@ -397,33 +397,41 @@ Every difference is analysed, root-caused, fixed and validated, and the comparis
 unit tests (`bytes_nd500`, and its ND-100 twin), with a named list of what does not match yet.
 
 `ndlink` fed the REAL compiler's object gives the real file except the link information area
-(N14). With OUR compiler's object, `bytes_nd500` (2026-10-12, after round three): 111 of 160
-probes have the real program and data bytes, start address and exported names; 49 are named
-in `tests/bytes/OPEN`, each with the cause of its first difference as it is today.
+(N14). With OUR compiler's object, `bytes_nd500` (2026-10-12, after round four): 131 of 185
+probes have the real program and data bytes, start address and exported names; 54 are named
+in `tests/bytes/OPEN`, each with the cause of its first difference as it is today. The two
+chat programs: both data areas have the real order and length; the first 1 100 bytes of the
+client's program and the first 1 700 of the server's are the real bytes; 79 and 93 places
+still differ (`docs/be-nd500/byte-differences.md` 10.7).
 Screen libraries for the chat client exist for the ND-500
 (`docs/be-nd500/vtm-library-search.md`). A domain without link information runs on real SINTRAN
 (`docs/ndlink/link-information-on-real-sintran.md`).
 
 Outstanding for the same bytes on the ND-500, in the order to take them
 (`docs/be-nd500/byte-differences.md` has the evidence for each):
-1. C10 (14 probes) - an array inside a record that is reached through a pointer needs a form
-   of its own in the intermediate form (`ELEM` whose array is a component through a pointer;
-   the C back end must learn it too) - GEN22, BE35; then shift counts (BE37, HST05, BE38,
-   BE39: `src/fe/lower.c`, `shift`, and `regs.inc`), the add in place on a component (BE18,
-   USE06), parts of arrays and descriptors of local arrays as parameters (BE23, GEN08, GEN35).
-2. C12 (11) - CASE as a jump table in the data area (GEN16, BE09: the lowering makes the
-   compare chain today; what the real compiler does is read, `byte-differences.md` 9 and
-   `BUGS.md` C12); a routine inside a routine before the entry of its outer routine (GEN07,
-   BE15); FOR over a list of records and the list operators into `regs.inc` (BE19, BE41,
-   BE42); the two FOR ends without `LOOPI` (FR01, FR02).
-3. C13 (11) - data area: set constants with the literals of their routine, the order of
-   literals in routines with handlers and array pointers (start with BE22, BE14), the
-   predeclared data-element (DCL10, front-end layout). Not touched yet.
-4. C8 - the rest of the old code into `regs.inc` (STANDARD calls, MONITOR_CALL, sets, text);
-   and a decision for the owner: BE06, BE36, BE40 - ours clears the rest of a register where
-   the real compiler does not; measure whether the real program can go wrong (a caller that
-   passes a word as a narrow in-value), then keep or drop the clearing.
-5. C9 - a call inside the value of an OUTPUT: move FREES as the real compiler does (BE01,
-   DCL30, BE28); GEN03.
-6. C11 - the index arithmetic of a two-dimensional array between constants (BE10); arithmetic
+1. C10 (22 probes), first what blocks the chat programs most: a part of an array and a whole
+   array as a parameter - the descriptor built in the parameter block by code, in the order
+   of the parameters (BE23, GEN08, BE12, BE17, CP01, GEN35; 20 of the chat regions). Then
+   text into BYTES of the frame, text moves and SFILL in the register memory (BE14, BE27,
+   BE33); an array inside a record behind a pointer and a component of an element of an
+   array of records, `BY RLADDR` (GEN22, BE35, AL01 - needs a form of its own in the
+   intermediate form); shift counts (BE37, HST05, BE38, BE39); the add in place on a
+   component (BE18, USE06); `x + 0` as an operand and the order of element against
+   component in a compare (NW02, CP01).
+2. C9 (7) - the stack demand: part results the old code keeps in the frame (the first
+   difference of the chat server; USE01, BE22, GEN03); a call inside a parameter or the
+   value of an OUTPUT: move FREES as the real compiler does (BE01, DCL30, BE28).
+3. C8 (11) - the narrow in-value cut at the call, on every way of calling (BE06); STANDARD
+   calls and MONITOR_CALL into `regs.inc` (BE24, BE29); BE16. Five are written differences
+   that stay (RM07, PT01, PL01, NW01, BE40). **For the owner to decide:** BE36 (the rest of
+   the register after a narrow `DIV4` is clean under nd500x; the machine's manual is
+   silent) and the CASE selector that was worked out in a word (the real compiler jumps
+   with the whole register; ours clears it first - the chat client's first program
+   difference).
+4. C12 (11) - a routine inside a routine before the entry of its outer routine (GEN07, BE15);
+   a call while a handler is in force (BE13); FOR over a list and the list operators into
+   `regs.inc` (BE19, BE41, BE42); the FOR ends without `LOOPI` (FR01, FR02, and BE21 for an
+   enumeration); a CASE selector of two or four bytes. CS08 is a written difference.
+5. C11 - the index arithmetic of a two-dimensional array between constants (BE10); arithmetic
    between constants for the ND-100 (A17: measure PLANC-100 F first).
+6. C13 - a set type of more than 256 members (SC03; both compilers warn).

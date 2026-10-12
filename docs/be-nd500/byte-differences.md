@@ -76,6 +76,21 @@ In the order it was built:
 | the divide without sign in the registers `GIREG` gives; a failed ASSERT's call; a constant for a STANDARD routine with one MOVE; an address as in-value straight into W1; narrow constants of operations | `regs.inc`, `emit.c` | 110 |
 | `ADDR(x).c`: `R := address` as a constant | `regs.inc`, `asm_place` | 111 |
 
+**After round four: 185 probes** (twenty-one new of this round - `be/SC01`-`SC04`,
+`be/CS01`-`CS04`, `CS07`, `CS08`, `be/FR03`, `be/IP01`, `be/NW01`, `NW02`, `be/CP01`,
+`be/PL01`, `dcl/AL01`, `dcl/DL01`, `dcl/FB01` - and the probes of the worker who builds
+PACKED), **131 match byte for byte, 54 are open.** In the order it was built (section 10):
+
+| Step | Where | Probes matching after it |
+|---|---|---|
+| start of round four | | 111 of 160 |
+| data-elements written by their place (`DCL10`); set constants among the literals of the routine; one member of a set through the register memory (`DCL38`, `SC01`, `SC02`) | `emit.c`, `regs.inc`, `lower.c` | 115 |
+| a register loaded with a constant is not empty (`SC04`) | `regs.inc`, `load_value` | 116 |
+| data-elements declared behind a routine lie behind its literals (`DL01`; the data areas of both chat programs) | `emit.c`, `emit_data`; `ir.h` | 117 |
+| CASE as a jump through a table; a set constant first in an inner block (`GEN16`, `CS02`-`CS04`, `CS07`, `FB01`) | `lower.c`, `regs.inc`, `parse.c` | 123 |
+| the selector of a CASE through a register (`CS01`); a MOVE forgets "last stored with 0" (`FR03`); no RET behind a CASE no way leads out of, `FOR i IN 3:1` (`BE09`) | `lower.c`, `regs.inc` | 126 |
+| imported names overlap only a name with the same loader name; a narrowing store leaves no name in the register; parameters worked out in their turn; SUB2, MUL2, DIV2 (`IP01`); the limit of a FOR through a register | `regs.inc`, `lower.c` | 129, and with the PACKED worker's probes 131 of 185 |
+
 ## 3. What was fixed, and how many probes each fix turned green
 
 A probe turns green only when its last difference is gone, so the counts are what the test showed
@@ -115,6 +130,22 @@ a cause further down also blocks probes counted further up.
 
 Less sure than the rest: the eleven C13 lines and `BE20`, `BE12`, `BE28` were sorted from the
 first difference alone, without reading the whole routine.
+
+**After round four** (2026-10-12; 54 open of 185 - the table above is the state before it).
+The eleven C13 probes were read in order: three were set constants (`BE21`, `BE22`, `DCL38`),
+two were layout (`DCL10`, `USE01`), two were the order of data-elements and literals (the
+chat programs), and four were not data causes at all - the data differed because the CODE
+keeps a descriptor in the data area where the real compiler builds it by instructions
+(`BE12`, `BE14`, `BE17`, `BE27`: now under C10).
+
+| BUGS.md | Cause | Probes |
+|---|---|---|
+| C10 (22) | a whole array or a part of one as a parameter - the descriptor built in the parameter block (`BE12`, `BE17`, `CP01`, `BE23`, `GEN08`, `GEN35`); text into BYTES of the frame, a text move through a descriptor, SFILL (`BE14`, `BE27`, `BE33`); an array inside a record behind a pointer, a component of an element of an array of records (`GEN22`, `BE35`, `AL01`); add in place on a component (`BE18`, `USE06`); shift counts (`BE37`, `BE38`, `BE39`, `HST05`); a record parameter passed on (`BE26`); a halfword at an odd place (`BE11`); `x + 0` as an operand (`NW02`); `PKR06` (the PACKED worker's) | |
+| C12 (11) | a routine inside a routine before the entry of its outer routine (`GEN07`, `BE15`); a call while a handler is in force (`BE13`); FOR over a list and the list operators (`BE19`, `BE41`, `BE42`); FOR that ends with an add and a compare - a limit of another size, a variable of a range type or of an enumeration (`FR01`, `FR02`, `BE21`); `BE20`; `CS08` (a written difference) | |
+| C8 (11) | written differences that stay: `RM07`, `PT01`, `PL01`, `NW01`, `BE40`, and the mask in front of a CASE jump (`CHAT`); the narrow in-value to be cut at the call (`BE06`); the narrow divide (`BE36`, the owner's to decide); statements the old code writes in register 1 (`BE16`, `BE24`, `BE29`) | |
+| C9 (7) | a call inside the value of an OUTPUT (`BE01`, `BE28`, `DCL30`); stack demand (`GEN03`, `USE01`, `BE22`, `CHATSV`) | |
+| C13 (2) | a set type of more than 256 members (`SC03`, warned about by both compilers); `PKA02` (the PACKED worker's) | |
+| C11 (1) | the index of a two-dimensional array with constant indexes (`BE10`) | |
 
 ## 5. What `nd500-as` does that mattered
 
@@ -658,3 +689,169 @@ no add (`regs.inc`, `eval`).
 
 Ours follows the manual in all three (`write_note`, `zext`, `store_note` in `regs.inc`); the
 three probes are written differences in `tests/bytes/OPEN` and are in no run-and-compare list.
+
+## 10. Round four: the data area, CASE, sets, and what stands between the chat programs and a match
+
+2026-10-12. New probes (listings in `tests/bytes/golden`): `be/SC01`-`SC04` (set constants,
+one member of a set), `dcl/AL01` (alignment), `dcl/DL01` (data-elements behind routines),
+`dcl/FB01` (a set constant first in a block), `be/CS01`-`CS08` (CASE), `be/FR03` (FOR start
+values), `be/IP01` (in-place operations), `be/NW01`, `NW02` (narrow values, `x + 0`),
+`be/CP01` (compares), `be/PL01` (a pointer stored through a pointer). Everything below is
+built unless it says "not built"; the comment block at each rule names the same evidence.
+
+### 10.1 The data area has ONE counter, and the literals of a routine are written at its end
+
+Read in the listings in the order the groups were written (`FMO` / `ADI` are corrections of
+an address that was not known when the instruction was written):
+
+- Every literal of a routine - text, descriptor, set constant, CASE table - is kept in one
+  list in the order the code uses them, and the list is written into the data area when the
+  routine ends (`SC02` main program: the text `'I4'` at 2304B, its descriptor, the set
+  constant of line 15, the text `'I5'`, its descriptor, each followed by the correction of
+  the instruction that names it). The list is written by `08014234`, called from
+  `GENDROUTIN` (`08013D54`), `GENLEND` and `08006D8B` (read by a helper, not by the
+  author).
+- So a data-element declared BEHIND a routine lies behind that routine's literals (`DL01`:
+  `a` 2264B, literals of `p` 2270B, `k1` 2310B, `t1` 2311B, literals of `q` 2314B, `c`
+  2350B, `k2` 2354B, `h1` 2356B, literals of the main program 2360B). This was the first
+  difference of both chat programs. Built: `emit_data` in `emit.c`, `ir_var.after` and
+  `ir_var.align`.
+- A set constant in a statement is such a literal, also when it is one word: four bytes on
+  a multiple of four, one copy each time the source writes it (`SC01`, `SC02`, `DCL38`
+  line 15). It is never a constant in the instruction; the empty set is a word of zeros
+  that is moved. Built: `hidden_var` in `lower.c`, `pool_const` in `emit.c`.
+- A text is written where the counter stands, with no zero bytes in front; a descriptor, a
+  set constant and a table start on a multiple of four.
+- Layout rules found on the way: an ARRAY OF RECORDS of the module starts on a multiple of
+  four, one record alone does not (`AL01`; `place()` in `layout.inc`); a predeclared
+  data-element lies where it is declared in full - the front end had that right and the
+  emitter wrote the data-elements in list order (`DCL10`; `emit_data`).
+
+Not measured: the order inside ONE statement that has both a text and a set constant; an
+array of records as a component or as a local.
+
+### 10.2 CASE (parser `08009752`-`08009B26`, read by a helper; the forms below read by the author in the listings)
+
+| Selector | Code | Probe |
+|---|---|---|
+| enumeration | `Wn := sel; JUMPG table(Wn)` | `GEN16` 38, `CS07` |
+| one-byte number, a data-element | `BY COMP2 sel,limit; IF >> GO other; BYn := sel; JUMPG table(Wn)` | `CS02` 9 (62B-77B) |
+| one-byte number, worked out | `.. BYn := value; BYn =: B.t; BYn COMP limit; IF >> GO other; JUMPG table(Wn)` | `CS01` 71 (673B-723B) |
+
+- The limit (the highest value that has a group) is one BYTE in the data area. Behind it
+  zero bytes to a multiple of four, then one program address per value from 0 up; a value
+  without a group has the address of the ELSE group or of the end. An enumeration has no
+  limit and one entry per value of the type.
+- The limit and the table are literals of the routine and lie where the ENDCASE stands in
+  the order of the statements (`CS03`: the table of an inner CASE in front of the outer
+  one, behind the literals of the groups).
+- Every group ends with `GO end`, the last one too (`GO 2B`), also behind a `RETURN`.
+- Each group starts with nothing known in the registers. The end takes what the groups
+  left and what the registers held at the `IF >> GO`.
+- The register is the one the ordinary load gives.
+
+Built: `IRS_CASE` in `ir.h`, `lower_case` in `lower.c`, `val_statement` in `regs.inc`. The
+host back end leaves the statement out and runs the compares that follow it.
+Not built (the compares are written, correct code): a selector of two or four bytes that is
+no enumeration - the real compiler warns `OUT OF RANGE` there and compares the limit
+another way (`CS05`).
+
+### 10.3 "The code here cannot be reached" - when ENDROUTINE writes no RET
+
+The real parser keeps a word for it (`08008E88`): `RETURN` sets it (`0800E789`,
+`0800F2C8`); an IF never leaves it set (it ANDs in the word as it was in front of the IF,
+`08009641`-`08009732`); a CASE ANDs it over the ends of all its groups
+(`080099AF`-`08009AA1`); `ENDROUTINE` writes no RET while it is set (`080078A5`). Read by
+the author. Built for a CASE with an ELSE group (`case_never_falls_out` in `lower.c`,
+`ir_routine.end_unreached`; probe `BE09` line 32). A CASE without ELSE is section 10.6.
+
+### 10.4 One member of a set, and three rules of the register memory
+
+- `member IN set`, `INSERT`, `REMOVE`: the member goes into the register the load gives and
+  the bit is `set(Wn)`; a constant number is loaded in the size the number has by itself
+  (`BY2 := 5B`, `H1 := 442B`), a constant of an enumeration as a word; a data-element loaded
+  as the member stays known in its register (`SC03` 20-23, 33, 34; `DCL38` 14, 17; `BE21`).
+  Built: `bit_operand` in `regs.inc`.
+- **A register that was loaded with a constant is not empty.** The load routine writes the
+  constant's symbol into the entry (`0801A6F1`); nothing ever finds it, but at a label the
+  entry differs from "empty", so the register loses its stamp and is given out first
+  (`SC04` 35-36). Built: `WH_CONST` in `load_value`.
+- **A MOVE into a place no register holds forgets "last stored with 0".** The loop at
+  `080162F1`-`08016338` (read by the author) clears entry i when "the register that holds
+  the destination" equals i - and that answer is 0 when no register holds it. `0 =: n;
+  5 =: s; n =: t` is `W MOVE n,t` (`FR03` 14-16). Built: `val_store`, rule d.
+- **A wider data-element stored into a narrower place leaves no name in the register.**
+  `len =: ob(1); len =: n2` is `W2 := len; BY2 =: ob(W3); W MOVE len,n2`. Built: `val_store`.
+- A limit of a FOR and a selector of a CASE that are worked out go into their word of the
+  frame through a register, also when they are only an array element (`CS01` 71; the chat
+  server at 2461B). Built: `shape` 2 on the store.
+- `FOR i IN 3:1 DO` with constant bounds is a plain `GO` past the loop (`BE09` 180). Built.
+- `a - x =: a`, `a * x =: a`, `a / x =: a` are `X SUB2`, `W MUL2`, `W DIV2` on the place
+  (`IP01`). Built: `in_place_form`.
+- A parameter value with no call in it is worked out where its turn comes, behind the
+  parameters before it (the chat server at 1003B). Built: `val_call`.
+
+### 10.5 What was asked of round three's "not verified" list
+
+| Question | Answer | Probe |
+|---|---|---|
+| Which pairs cannot both stand as storage in a compare? | As the store rule says: two elements, two components, `IND(p)`, an element through a descriptor on the right. One order differs: element against component - the real compiler sets up the RIGHT operand's register first (`R := r1; W2 := i; W COMP2 ia(W2),R.4B`). Not built | `CP01` |
+| Where does `x + 0` disappear? | In `ASSM` (`0801B276`-`0801B28C`): an add whose operand is the constant 0 writes nothing. `GADD` has no test, so the left operand is always loaded first: `IF a + 0 < b` is `W2 := a; W2 COMP b`. Ours keeps `a` as storage there. Not built (the `noplain` shape of round three covers the store and the conversion only) | `NW02` |
+| Can a store through a pointer change a data-element the routine uses as a pointer? | Yes - `ADDR r2 =: IND(qq)` with `qq` pointing at `q`. OURS WAS WRONG there (it read `q.f1` through the old register and printed 4 where the manual gives 6); fixed: a store of a POINTER through a pointer forgets the routine's pointers too (`holds_ptr`, `store_note`). The real compiler has the same fault | `PL01` |
+| BE06: a narrow in-value used as the whole W1 | The real code is right: every caller loads W1 narrow (`W2 := big; BY1 := BY2`). To match, ours must cut at the call. Not built | `NW01` |
+| BE36: the whole register after a narrow divide | Under nd500x the H remainder of `DIV4` clears the rest of the register. The machine's manual says so for loads and logical operations only. Not decided | `NW01` |
+| BE40: the out-value of a narrow routine used as the whole W1 | The real program is wrong when the value does not fit (section 10.6) | `NW01` |
+
+### 10.6 Where PLANC-500 G changes what a program computes (found in round four; not copied)
+
+| Probe | Source | Real program | Manual | Cause |
+|---|---|---|---|---|
+| `PL01` | `ADDR r1 =: q; q.f1 + q.f2 =: c; ADDR r2 =: IND(qq); q.f1 + q.f2 =: d` (`qq` points at `q`) | 4 and 4; and 6 and 6 for an `INTEGER POINTER POINTER` | 4 and 6; 6 and 7 | the register that held `q` is used after `q` was changed through `qq` (`W1 := W2.0B` at 474B) |
+| `NW01` | `ROUTINE VOID,wide (INTEGER) : fw(a)` with `a RETURN`, `wide` = `INTEGER RANGE (0:65535)`; `fw(70000) =: w`; `fb(255)` with `a + 1 RETURN` of a `(0:255)` | 70000; 256 | 4464; 0 | the routine returns the whole register and the caller takes the whole register |
+| `CS08` | a routine whose last statement is a CASE without ELSE in which every group ends with RETURN; called with a value that has no group | prints 1 and stops | 1 0 11 12 13 14 11 12 13 14 | no RET is written for the ENDROUTINE (10.3), so the value without a group runs on into the code of the next routine |
+| the chat client at 2146B (no probe yet) | `CASE` on a selector worked out in a word and stored into a one-byte word of the frame | `BY2 =: B.t; BY2 COMP limit; IF >> GO; JUMPG table(W2)` - the compare sees one byte, the jump uses the whole register | the value of a one-byte data-element is its byte | of the kind of `BE08`. Ours clears the rest of the register in front of the `JUMPG`. Not measured with a program that goes wrong |
+
+Ours follows the manual in all four. `PL01`, `NW01` and `CS08` are written differences in
+`tests/bytes/OPEN` and in no run-and-compare list; `tests/unit/test_be_nd500.c` holds the
+text ours writes for `PL01`.
+
+### 10.7 The chat programs
+
+Counted with the instruction lists of both objects laid side by side (jump distances and
+addresses left out of the comparison); a "place" is one run of differing instructions.
+
+| | CHAT | CHATSV |
+|---|---|---|
+| data area | the real order and length (39 736 bytes); its first difference is an address in a CASE table | the same, all 17 040 bytes |
+| program bytes, real / ours | 17 399 / 17 471 | 24 771 / 24 791 |
+| first program difference | 2146B: the mask in front of `JUMPG` (10.6, last row) | 3223B: a stack demand (`ENTS 54B` against `44B`) |
+| differing places | 79 | 93 (231 regions were counted at the start of the round, with another tool) |
+
+No bit instruction (`GETBF`, `PUTBF`, `BI`) stands in either real object, so PACKED is not
+in the way. By cause, from a helper's reading of every second (CHAT) and every fifth
+(CHATSV) region at the START of the round - the causes marked "built" are gone since:
+
+| Cause | CHAT | CHATSV | State |
+|---|---|---|---|
+| data-elements behind routines among the literals (C13) | first difference | first difference | built |
+| register choice after a store into an array of the module while a register held an imported name; a narrowing store (C8) | 13 | 23 | built (`may_alias`, the narrowing rule) - what is left was not counted again |
+| a part of an array as a parameter, `buf(0:n-1)` (C10) | 16 | 4 | not built |
+| FOR limit that is an array element (C12) | 0 | 8 | built |
+| FOR limit that is a data-element compared as storage (C8) | 1 | 3 | built (follows from the narrowing rule) |
+| a parameter value that needs code, worked out in place (C9) | 6 | 3 | built for values without a call |
+| frame size / another word of the frame (C9) | 6 | 1 | follows from other rows |
+| the address of an array or element as a parameter (C10) | 4 | 1 | not built |
+| subtract in place (C10) | 3 | 1 | built |
+| mask after a narrow out-value (`BE40` kind, C8) | 2 | 0 | written difference |
+| MONITOR_CALL frame word (`BE29`, C8) | 2 | 0 | not built |
+| CASE jump table (C12) | 1 (43 CASE statements in the source) | 0 | built |
+| a call inside a parameter (`BE01` kind, C9) | 1 | 0 | not built |
+
+The order for the round after this one, by what blocks most: (1) a part of an array and a
+whole array as a parameter - the descriptor built in the parameter block in the order of
+the parameters (`BE23`, `GEN08`, `BE12`, `BE17`, `CP01`); (2) the stack demand, which
+follows from part results the old code keeps in the frame; (3) the narrow in-value cut at
+the call (`BE06`) and the owner's decision on `BE36`, `BE40` and the CASE selector mask;
+(4) text moves and SFILL in the register memory (`BE14`, `BE33`); (5) MONITOR_CALL and
+STANDARD routines (`BE29`, `BE24`); (6) a call inside a parameter or an OUTPUT value
+(`BE01`, `BE28`, `DCL30`).

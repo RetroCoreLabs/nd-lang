@@ -158,6 +158,10 @@ static const program programs[] = {
     P("dcl/AL01"), P("dcl/DL01"),
     /* subtract, multiply and divide into the data-element itself (SUB2, MUL2, DIV2) */
     P("be/IP01"),
+    /* packing by bits (src/be-nd500/packed.inc): components of some bits of packed
+     * records (GETBF, PUTBF, GETBI, PUTBI) and elements of rows of bits (the BI
+     * instructions) - of the module, in a routine, through a pointer, as a parameter */
+    P("dcl/PKR01"), P("dcl/PKR03"), P("be/PKR06"), P("be/PKR07"), P("be/PKA02"), P("be/PKA03"),
     { NULL, NULL, 0 }
 };
 

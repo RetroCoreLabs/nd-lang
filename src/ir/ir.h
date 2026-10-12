@@ -54,9 +54,10 @@ struct ir_var {
                                    element i is bit i from the byte element 0 would lie
                                    in, the top bit of a byte first; `size` is the bytes
                                    the row takes and `count` the number of elements
-                                   (bit_array_bytes in src/fe/layout.inc). No back end
-                                   reaches an element of it yet: the front end refuses
-                                   that (src/fe/packed.inc, BUGS.md A2) */
+                                   (bit_array_bytes in src/fe/layout.inc). An element
+                                   is the place IRX_BITELEM; the ND-500 back end writes
+                                   it (src/be-nd500/packed.inc), the others refuse it by
+                                   name (BUGS.md A2) */
     int32_t        lower;       /* arrays: the lowest index of the first dimension */
     uint32_t       count;       /* arrays: number of elements; 1 otherwise */
     int            is_array;

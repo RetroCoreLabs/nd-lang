@@ -643,9 +643,10 @@ static void t_packed_by_bits_is_refused(void)
         { "TYPE r1 = RECORD PACKED\n  INTEGER1 : a1\n  INTEGER : b1\nENDRECORD\nr1 : v\n",
           "  5 =: v.b1\n  v.b1 =: m\n", 1 },
         { "INTEGER1 ARRAY PACKED : v(1:4)\n", "  5 =: v(2)\n  v(2) =: m\n", 1 },
-        /* bits */
+        /* bits: a read and a plain store are built for the ND-500 since 2026-10-13
+         * (src/be-nd500/packed.inc; probes PKR06, PKR07, PKA02, PKA03) */
         { "TYPE r2 = RECORD PACKED\n  INTEGER1 : a2\n  BOOLEAN : b2\nENDRECORD\nr2 : v\n",
-          "  TRUE =: v.b2\n", 0 },
+          "  TRUE =: v.b2\n", 1 },
         /* the INTEGER1 in front of the BOOLEAN is a plain byte (probe T0903: BY2 =:
          * R.0B:S), and so are the four 8-bit ranges of ND's SLinaddr (probe PKR05) */
         { "TYPE r6 = RECORD PACKED\n  INTEGER1 : a6\n  BOOLEAN : b6\nENDRECORD\nr6 : v\n",
@@ -663,12 +664,16 @@ static void t_packed_by_bits_is_refused(void)
           "ROUTINE VOID,VOID (BOOLEAN ARRAY PACKED) : take(a)\nENDROUTINE\n",
           "  take(v)\n", 1 },
         { "TYPE r3 = RECORD PACKED\n  INTEGER RANGE (0:7) : a3\nENDRECORD\nr3 : v\n",
-          "  5 =: v.a3\n", 0 },
+          "  5 =: v.a3\n  v.a3 + 1 =: m\n", 1 },
+        /* a range the real compiler gives too few bits: no layout, refused (BUGS.md
+         * A19; probes PKW01, PKW02) */
+        { "TYPE r9 = RECORD PACKED\n  INTEGER RANGE (-1:1) : a9\nENDRECORD\nr9 : v\n",
+          "  1 =: v.a9\n", 0 },
         { "TYPE c4 = ENUMERATION (red, green)\n"
           "TYPE r4 = RECORD PACKED\n  c4 : a4\nENDRECORD\nr4 : v\n",
-          "  green =: v.a4\n", 0 },
-        { "BOOLEAN ARRAY PACKED : v(1:16)\n", "  TRUE =: v(3)\n", 0 },
-        { "BITS : v(0:15)\n", "  TRUE =: v(3)\n", 0 },
+          "  green =: v.a4\n", 1 },
+        { "BOOLEAN ARRAY PACKED : v(1:16)\n", "  TRUE =: v(3)\n", 1 },
+        { "BITS : v(0:15)\n", "  TRUE =: v(3)\n  IF v(m) THEN 1 =: m ENDIF\n", 1 },
         /* a set from 1 on */
         { "TYPE s5 = INTEGER RANGE (1:20) SET\ns5 : v\n", "  IF 3 IN v THEN 1 =: m ENDIF\n", 0 }
     };

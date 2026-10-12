@@ -208,11 +208,18 @@ static void pool_text(emitter *em, long index)
  *   descriptor; "A3xyz" as one run with two descriptors behind it); after the change the
  *   data area of CHATSV has the real length, 17 040 bytes
  *   (docs/be-nd500/byte-differences.md section 7).
- * Limit: "statement" here is a statement of the intermediate form. Not the same as the
- *   real compiler yet: constants without a name (sets), and the order in routines with
- *   handlers, text in the frame and array pointers - BUGS.md C13. Whether the real
- *   compiler pads when a statement has descriptors but no characters and the data
- *   counter is not on a multiple of four is not measured; this pads.
+ * Limit: "statement" here is a statement of the intermediate form. PLANC-500 G itself
+ *   keeps ONE list of literals per routine, in the order the code uses them, and writes
+ *   it out at the end of the routine (probe SC02: every reference is corrected
+ *   afterwards); written statement by statement here, the same bytes come out in the
+ *   same order. Since round four also the same: constants without a name (pool_const),
+ *   the table of a CASE (regs.inc, IRS_CASE) and data-elements declared behind a routine
+ *   (emit_data). The probes that were sorted under "the order in routines with handlers,
+ *   text in the frame and array pointers" differ because the CODE keeps a descriptor in
+ *   the data where the real compiler builds it by instructions - BUGS.md C10. A
+ *   descriptor, a set constant and a table start on a multiple of four (SC02: three
+ *   zero bytes in front of a set constant at 2275B); a text starts where the counter
+ *   stands.
  *
  * The data area of a module starts on a multiple of four when it is
  * loaded (the loader moves the data address up before each module), so a multiple of four in

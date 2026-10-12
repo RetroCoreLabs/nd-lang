@@ -51,6 +51,13 @@
  *   is forgotten again. That is always correct and not always the real compiler's bytes
  *   (BUGS.md C8, C9, C10). Array elements, record components, IND and pointers are built
  *   since round three: "places that need a register" below.
+ *   Since round four also built here: one member of a set - IN, INSERT, REMOVE
+ *   (bit_operand); CASE as a jump through a table (val_statement, IRS_CASE); a register
+ *   loaded with a constant as "not empty" (load_value); what a MOVE forgets and what a
+ *   narrowing store leaves (val_store); which names of the module level can be the same
+ *   storage (may_alias); a POINTER stored through a pointer (store_note, probe PL01 - a
+ *   fault this file had itself). The set OPERATORS on sets of more than one word, text,
+ *   lists and the rest named above are still the old code's.
  */
 
 #define E_ZERO  0
