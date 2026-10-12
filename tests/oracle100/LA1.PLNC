@@ -1,0 +1,46 @@
+MODULE la1
+INTEGER ARRAY : stack(0:300)
+BYTES : digits := '0123456789'
+BYTES : lineb(0:19)
+ROUTINE VOID, INTEGER (INTEGER, INTEGER) : putnum(at, value)
+  INTEGER : v
+  INTEGER : n
+  INTEGER : i
+  BYTES : scratch(0:3)
+  value =: v
+  IF v < 0 THEN
+    0 =: v
+  ENDIF
+  0 =: n
+  IF v = 0 THEN
+    digits(0) =: lineb(at)
+    1 RETURN
+  ENDIF
+  DO
+    WHILE v > 0
+    digits(v MOD 10) =: scratch(n)
+    n + 1 =: n
+    v / 10 =: v
+  ENDDO
+  FOR i IN 1:n DO
+    scratch(n - i) =: lineb(at + i - 1)
+  ENDFOR
+  n RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+INTEGER : k
+INTEGER : j
+0 =: j
+FOR k IN 0:19 DO
+  32 =: lineb(k)
+ENDFOR
+putnum(0, 1234) =: j
+putnum(5, 7) =: j
+putnum(9, 0) =: j
+FOR k IN 0:19 DO
+  OUTPUT(1,'A1',lineb(k:k))
+ENDFOR
+OUTPUT(1,'I7',j)
+ENDROUTINE
+ENDMODULE

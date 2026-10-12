@@ -1,0 +1,24 @@
+MODULE lw1
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : t4, k4, m4
+INTEGER : ok, ok2
+CONSTANT bv = 16384, bc = 2048
+PROGRAM : main
+INISTACK stack
+16640 =: t4
+t4 AND 255 =: k4
+OUTPUT(1,'I7',k4)
+IF (t4 AND bv) = 0 THEN
+  0 =: ok
+ELSE
+  1 =: ok
+ENDIF
+IF (t4 AND bc) = 0 THEN
+  0 =: ok2
+ELSE
+  1 =: ok2
+ENDIF
+OUTPUT(1,'I7',ok)
+OUTPUT(1,'I7',ok2)
+ENDROUTINE
+ENDMODULE

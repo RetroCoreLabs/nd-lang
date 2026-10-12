@@ -40,6 +40,8 @@ static const ir_var *content_var(const emitter *em, int content_index)
      * compiler remembers it like one of the module - "sv =: gq ; gq + 1 =: k" is LDA I ;
      * STA I ; AAA 1 with no load of gq, "k / sv =: i ; i + sv =: j" has RADD ST DA
      * (tests/oracle100 MD1, listing 500-503, 520-526; emit100_mod.inc) */
+    if (em->contents[content_index].cname != NULL)
+        return em->contents[content_index].tvar;      /* a named constant: a stand-in */
     if (em->contents[content_index].words == 1 && t[0] == '_')
         return mod_content_var(em, t);
     if (em->contents[content_index].words != 1 || t[0] != 'L' || t[1] != 'v')
@@ -175,6 +177,12 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
                                            "copy sx da", "copy ad1 sx da", "radd sa da",
                                            "rsub sa da", "radd st da", "rsub st da",
                                            "copy ad1 st da",
+                                           /* COPY SA DD (the highest index of a part into D)
+                                            * changes D alone: "SAA 3 ; STA ,X 7 ; ... ; COPY SA
+                                            * DD ; LDA ,B ; LDT * ; STF ,B t ; LDF ,B t ; STF ,X
+                                            * 11" has no second LDX (the chat user interface
+                                            * CHATUI, its real object at 32600-32605) */
+                                           "copy sa dd",
                                            /* SHT shifts T and nothing else (ND-06.014.2A);
                                             * written for the address of a BYTES element,
                                             * where the real compiler does not load X
@@ -333,6 +341,10 @@ static void regs_ref(emitter *em, const ir_var *a, const ir_var *t, const char *
          * has the same limit for X). T is not kept: not measured. An element of an
          * array PARAMETER ("STA ,X I ,B d") is another instruction and forgets. */
         em->a_var = a;
+    } else if (strcmp(op, "ldt") == 0 && v != NULL && em->contents[content_index].cname) {
+        /* T := the word of a named constant: T is known to hold it (the stand-in), A stays */
+        em->a_var = a;
+        em->t_var = v;
     } else if (starts(op, "ldt")) {
         /* T := a constant or an address ("ldt"), or an element through X ("ldt ,x i"):
          * A stays. RULE: a load of T, whatever its operand, leaves A known to hold what

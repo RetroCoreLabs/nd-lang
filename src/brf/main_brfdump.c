@@ -29,6 +29,8 @@ int main(int argc, char **argv)
      * (BUGS.md D36: nothing behind listing address 17170). */
     char       *unit = NULL;
     size_t      ulen = 0, ucap = 0;
+    char       *line = NULL;        /* the text of the group being read */
+    size_t      lcap = 0;
     int         wanted = 0;
 
     if (argc < 2 || argc > 3) {
@@ -46,25 +48,36 @@ int main(int argc, char **argv)
     memset(count, 0, sizeof count);
     brf_reader_init(&r, data, len);
     while ((rc = brf_next(&r, &rec)) == 1) {
-        char   line[1 << 15];
-        size_t n;
+        size_t n, need = 256 + 8 * rec.nwords;
         count[rec.control]++;
+        /* a line holds every word of its group: a group of 12968 words (an array of the chat
+         * user interface, one LNF group) is 90 KB of text, and a fixed line cut it off
+         * (BUGS.md D36: a dump that stops printing is no way to compare whole objects) */
+        if (need > lcap) {
+            char *grown = (char *)realloc(line, need);
+            if (grown == NULL) {
+                fprintf(stderr, "brfdump: out of memory\n");
+                return 1;
+            }
+            line = grown;
+            lcap = need;
+        }
         if (rec.control == BRF_BEG) {
             units++;
             ulen = 0;
             wanted = argc == 2;
         }
-        n = (size_t)snprintf(line, sizeof line, "%06lX %6o  %2o %-5s", (unsigned long)rec.at,
+        n = (size_t)snprintf(line, lcap, "%06lX %6o  %2o %-5s", (unsigned long)rec.at,
                              rec.load_address, rec.control, brf_group_name(rec.control));
         if (rec.name[0])
-            n += (size_t)snprintf(line + n, sizeof line - n, " %s", rec.name);
+            n += (size_t)snprintf(line + n, lcap - n, " %s", rec.name);
         if (rec.control == BRF_LNF || rec.control == BRF_STAMP)
-            n += (size_t)snprintf(line + n, sizeof line - n, " %lo:", (unsigned long)rec.nwords);
-        for (i = 0; i < rec.nwords && n + 16 < sizeof line; i++)
-            n += (size_t)snprintf(line + n, sizeof line - n, " %06o",
+            n += (size_t)snprintf(line + n, lcap - n, " %lo:", (unsigned long)rec.nwords);
+        for (i = 0; i < rec.nwords && n + 16 < lcap; i++)
+            n += (size_t)snprintf(line + n, lcap - n, " %06o",
                                   (rec.words[2 * i] << 8) | rec.words[2 * i + 1]);
         if (rec.control == BRF_END)
-            n += (size_t)snprintf(line + n, sizeof line - n, " checksum %s",
+            n += (size_t)snprintf(line + n, lcap - n, " checksum %s",
                                   rec.checksum_ok ? "ok" : "BAD");
         if ((rec.control == BRF_MAIN || rec.control == BRF_LIBR || rec.control == BRF_ENTR) &&
             argc == 3 && strcmp(rec.name, argv[2]) == 0)
@@ -109,6 +122,7 @@ int main(int argc, char **argv)
         if (count[c])
             printf(" %s(%o) x %d", brf_group_name(c), c, count[c]);
     printf("\n");
+    free(line);
     free(unit);
     free(data);
     return 0;

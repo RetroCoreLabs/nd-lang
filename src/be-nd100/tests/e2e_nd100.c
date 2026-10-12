@@ -214,6 +214,10 @@ static const char *const must[] = {
      * and a relation as a value in an argument (CC1: the value of a call waits in its own
      * word, no second load of X behind the labels, no load of FREES behind the restore) */
     "CP1", "CP2", "FM1", "CE1", "CC1",
+    /* AND, OR, XOR between 32-bit values, both as a value and inside a relation (LW1, LW2;
+     * long_bitop in emit100_long.inc: the left side into L,T, the right side into A,D, RAND
+     * / RORA / REXO); an empty text as an argument has the bounds 0 and -1 (ET1) */
+    "LW1", "LW2", "ET1",
     "CHATSV+CHATLIB%XMP-100-1-B02,MON-CALL-1B-A00%norun",
     /* the chat monitor program (CHATMON:MODE: the same two libraries) and the codec test
      * program (CHATTST:MODE: CHATLIB, no library; "%%norun" is no library and not started).
@@ -221,7 +225,14 @@ static const char *const must[] = {
      * BYTES parameter, MAXINDEX between constants, the labels of a relation as a value,
      * and the value of a call that waits in its own word */
     "CHATMON%XMP-100-1-B02,MON-CALL-1B-A00%norun",
-    "CHATTST+CHATLIB%%norun"
+    "CHATTST+CHATLIB%%norun",
+    /* the chat user interface main program and the key probe: the screen libraries of the
+     * client (CHATCC:MODE) and the Monitor Call Package. CHATUI: an empty text as an
+     * argument, AND on a 32-bit value, a named constant that T holds, the part of an array as
+     * a second argument (BUGS.md nd100 D13, D20). KEYPROB: AND on a 32-bit value in a
+     * relation */
+    "CHATUI%INTRF1B,VTMR,VTMDATA,VTMARR,MON-CALL-1B-A00%norun",
+    "KEYPROB%INTRF1B,VTMR,VTMDATA,VTMARR,MON-CALL-1B-A00%norun"
 };
 /* THE DESIGNED PROBES of docs/be-nd100/byte-rules.md: each one settles a rule of the
  * register memory (RG) or of the lists of address words (PL, PS, PJ, PT, PZ, PD, PF, PX),
@@ -634,7 +645,18 @@ int main(void)
             int  k, side, modules = 0;
             while (module_of(name, modules, mod))
                 modules++;
-            if (in_list + 2 * modules > SESSION_MAX) {
+            /* a module that is in the session already (the chat library module is part of
+             * the server and of the test program) would be a second source with the same
+             * name: the oracle refuses that ("two sources with the name OCHATLIB"), so
+             * such a program starts a new boot */
+            int clash = 0;
+            for (k = 0; module_of(name, k, mod); k++) {
+                char key[80];
+                snprintf(key, sizeof key, "/O%s.BRF", mod);
+                if (strstr(list, key) != NULL)
+                    clash = 1;
+            }
+            if (in_list + 2 * modules > SESSION_MAX || clash) {
                 session_failed |= run_session(list) != 0;
                 list[0] = 0;
                 in_list = 0;

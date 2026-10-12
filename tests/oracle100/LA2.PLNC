@@ -1,0 +1,23 @@
+MODULE la2
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID, INTEGER (BYTES, INTEGER) : at(b, i)
+  b(i) RETURN
+ENDROUTINE
+ROUTINE VOID, INTEGER (BYTES) : high(b)
+  MAXINDEX(b, 1) RETURN
+ENDROUTINE
+PROGRAM : main
+  BYTES : txta(0:2)
+  BYTES : txtb(0:2)
+  INTEGER : k
+  INISTACK stack
+  'abc' =: txta
+  'xyz' =: txtb
+  OUTPUT(1,'I7',at(txta, 1))
+  OUTPUT(1,'I7',at(txtb, 2))
+  OUTPUT(1,'I7',high(txta))
+  3 =: k
+  txta(0) + txtb(1) + k =: k
+  OUTPUT(1,'I7',k)
+ENDROUTINE
+ENDMODULE

@@ -1761,8 +1761,13 @@ lists of address words stand and are on `must_object`.
   (`long-patterns.md` 13) - ours calls the same routine and prints the same.
 
 **Still refused, each with its own message, because PLANC-100 F was not measured for it:**
-- AND, OR, XOR and NOT on 32-bit values (the chat source KEYPROB stops there: `IF
-  (termType AND bitVdu) = 0`), shifts, ABS, `**`, `++` and `--`;
+- NOT on 32-bit values, shifts, ABS, `**`, `++` and `--`. **AND, OR and XOR on 32-bit
+  values are built since round nine** (`long_bitop` in `emit100_long.inc`; probes LW1 and
+  LW2 are the real object and program file; `IF (termType AND bitVdu) = 0` and
+  `termType AND 255 =: termKind` of KEYPROB and CHATUI): the left side into L,T, the right
+  side into A,D (a constant as a PAIR, small or not), `RAND` / `RORA` / `REXO` with `ST DD`
+  and `SL DA`. Not measured, so not written: a constant on the LEFT of something that
+  is worked out, and a small constant through `SAT` / `COPY DL` the way `+` has it;
 - a 32-bit FOR variable; a component behind an address that is worked out; an element
   of a 32-bit array with two dimensions, of an array declared in a routine (D13), or
   with a constant index beyond 63;
@@ -1831,23 +1836,23 @@ and an argument, printed so that the width shows (`40000 + 40000`, `300 * 300`);
 
 ### D23 - What stops the chat sources on the ND-100 after 32-bit values (2026-10-13)
 
-**State after round eight (2026-10-13).** The real objects of all twelve sources are in
-`tests/nd100-golden`. Four are the real PLANC-100 F object word for word and stand on the
-gate's list `object_only`: CHATLIB, CHATARR, CHATKT, CHATVT. Three more compile and stand
-on the gate's list `open_object_only`, which prints the first difference: CHATSV,
-CHATMON, CHATTST. The first refusal of each other one (the "source line" counts the lines
-of the `$INCLUDE` files too):
+**State after round nine (2026-10-13).** The real objects of all twelve sources are in
+`tests/nd100-golden`. **Nine are the real PLANC-100 F object word for word**: CHATLIB,
+CHATARR, CHATKT, CHATVT (`object_only`), and since round nine CHATSV (server), CHATMON,
+CHATTST, CHATUI and KEYPROB, which stand in the gate's `must` list: loaded by the real
+BRF-LINKER as their build files load them (`%norun`: not started) and their program files
+equal the real ones - header and every word up to the upper address (CHATSV also the whole
+file, md5 041d50be...). The first refusal of each other one (the "source line" counts the
+lines of the `$INCLUDE` files too):
 
 | source | where it stands | entry |
 |---|---|---|
-| CHATSV (server) | compiles; differs from the real object by one word of 5LEAV that nothing uses, in `histOpen` (probe PQ2) | D36 |
-| CHAT (client) | refused: an array declared inside a routine (`scratch` in the routine that writes a number, its line 2465) | D13 |
-| CHATMON | compiles; differs: a relation between a call's value and an element of a BYTES parameter (`upper(lineBuf(ti)) >< word(ki)`) has its right operand described before A is saved; not all places analysed | D37 |
-| CHATTST | compiles; differs in several places, not analysed | D37 |
-| CHATUI | refused: an empty text as an argument (its line 646 counted with includes) | D13 |
-| CHATCTST | refused: an array declared inside a routine as an argument | D13 |
-| KEYPROB | refused: a relation with AND on a 32-bit value | D20, D33 |
+| CHAT (client) | refused: an array declared inside a routine (`BYTES : scratch(0:3)` of the routine that writes a number, its line 2465 in the source) | D13 |
+| CHATCTST | refused: BYTES declared in the main program as an argument | D13 |
 | CHATXMS | a fragment; the real compiler refuses it too | - |
+
+(CHAT was NOT compiled further than that refusal: what stands behind the local array is
+not known.)
 
 The `(PARITY ERRORS)` in the summary of CHAT, CHATUI and KEYPROB comes from the pack's
 `(SYSTEM)SCREEN:SYMB`, which has no parity bits at all (926 bytes, 606 of odd parity;
@@ -2090,34 +2095,110 @@ the rule; HN8 has it for three free words and a new word behind them); a word of
 frame the front end makes and puts on no list (`frame_alloc` without `note_hidden` in
 `src/fe/lower.c`) behind a listed one has no place: its first use is refused.
 
-### D36 - Which word of 5LEAV an early RETURN takes when two are in reach
+### D36 - Which word of 5LEAV an early RETURN takes when two are in reach (closed, round nine)
 
-**Open. Probe on the open list of `e2e_nd100`: PQ2** (the routine `histOpen` of the chat
-server alone; it runs and prints the right text). The chat server (`open_object_only`)
-differs first at the same place: word 16562 of its object, ours `JPL I * 156`, the real
-`JPL I * 176`. What the real object has: the early `hdev(t) RETURN` near the top of the
-routine takes a word of 5LEAV in the LAST list of the routine, 126 words on (listing
-16563 -> 16761), although a word of 5LEAV stands in the list in the middle, 110 words on
-(16741); the last `JPL I` of the routine takes the word in the middle (16760 -> 16741).
-That is the rule P3 of `emit100_regs.inc` ("moved to the newest word it can reach"): the
-real compiler found the last list in reach of the early call. Ours does not - in our
-first count the last list is more than 127 words from that call, so the call keeps the
-word in the middle and the last list gets no word of 5LEAV. So our first count of that
-stretch is longer than the real one. What lies in it that may count differently: the
-list in the middle stands between the load of a BOOLEAN and the jump on it (`LDA ,B
-failed ; JMP round the list ; the list ; JAZ`), i.e. in front of a skip and its jump,
-and the jump's word (rule P4) may sit in that list in the real compiler's count and not
-in ours, or the other way. Five routines with a list in the middle and other shapes
-behind it are the real object (PQ1). How to close it: probes that put a list exactly in
-front of the skip of an IF and a forward call 120 to 128 words before the end, then the
-rule in `pool_first` / `pool_write` of `emit100_regs.inc`.
+**Closed 2026-10-13: the chat server is the real PLANC-100 F object word for word (44201
+words) and its program file, loaded by the real BRF-LINKER with `CHATLIB` and the
+libraries of `CHATSV:MODE`, is the real one (`CHATSV.PROG`, md5
+041d50be7f2e72b3fa5520e674c35abb); probe PQ2 and the server stand on the `must` list of
+`e2e_nd100`.** The cause of the first difference was NOT the skip in front of a list but how
+a distance is counted: the real compiler decides which lists exist and where they stand in
+the code BEFORE comparisons with 0 and jump words are made short, and decides who reaches
+a word in the code AS IT IS WRITTEN. Eleven things were found while the object was read in
+order (each a rule block in the code, with its evidence):
+1. **The last list of a routine holds the word of a call that reaches it in the written
+   addresses** (`pool_write`, P8 in `emit100_regs.inc`): the early `hdev(t) RETURN` of
+   `histOpen` is 126 words from the last list as written, 128 in the first count. Words
+   already known to be taken away (the skip of a jump on A that turned out short, a word of
+   a jump that turned out short) are counted gone: `pool_note_removed`, `pool_compact`.
+2. **Whether a CALL needs a word of its own is settled when the list is written**, with
+   those distances: a call that reaches an older word of the same routine needs none
+   (`item.older`, aimed by `pool_aim` as for a data-element). Before, it was settled at the
+   call, in the first count (`JPL I (5ERET` 126 words behind its word as written: real
+   object at 32037; `JPL I` 127 behind: 40162). The address of a data-element keeps the
+   first count (DB3 needs it).
+3. **Two jumps to one label share one word while it is on the list** (P4a; real object at
+   42634 and 42637): `JMP I` and `JMP I` through ONE word. The word is taken away only when
+   every jump that has it turned out short.
+4. **COPY SX DA leaves A known to hold the data-element it loaded** (real object 23213).
+5. **STZ ,X I keeps A, as STA ,X I does** (real object 23357).
+6. **`JPL I (5LEAV` and `(5QUIT` leave what X holds as it was**, as they leave A
+   (`rec_leave_call`; real object 26313).
+7. **A label behind a jump that is always taken has what X held at the jumps that lead to
+   it**, also when X was loaded again, with the same index, after the first of those jumps
+   was written (`rec_scan` in `emit100_rec.inc`, with every load of X kept in `em->xl`;
+   real object 33235). It is the finding of PLANC-500 G ("a label right behind an
+   unconditional jump takes the record whole") on the ND-100.
+8. **A constant the source NAMES has one word of a list for all its uses**; a number a word
+   of its own every time (probes CP2 and CP1; `named_word`; the real server compares
+   `returnStatus = XMXENTM` five times through one word).
+9. `4 + w` with w worked out is `AAA 4` (a small constant on the left), not `ADD` through a
+   word.
+10. `MAXINDEX(buf,1) - 3` etc. are worked out by PLANC-100 F too (see D37).
+11. `brfdump` stopped printing in the middle of a big object (a fixed 64 KB buffer for the
+    unit, and a fixed line for a group of many words: a 12968-word `LNF` of the chat user
+    interface was cut at 4678 words). Both are growing buffers now; the helper scripts of
+    the earlier rounds (`lst.py`, `imgcmp.py`) read `brfdump` and are right again.
+Not measured, so not widened: the end-of-routine rule is measured for calls; whether the
+first-count rule for the address of a data-element has a corner like it is not known
+(D38).
 
-### D37 - CHATMON and CHATTST: compile, differ from the real object, not all analysed
+### D37 - CHATMON and CHATTST (closed, round nine)
 
-On the gate's list `open_object_only`. CHATMON: the first place is in `abbrevMatch`, `IF
-upper(lineBuf(ti)) >< word(ki)` with `word` a BYTES parameter: PLANC-100 F loads X and T
-for the right operand first and saves the call's value in A only in front of the `LBYT`
-(`STA ,B -160` behind `LDX ,B -164 ; LDT ,B -172`); ours saves A at once. It is the model of
-`emit100_pair.inc` with a call as the left operand, which `pair_wanted` does not take.
-CHATTST: not analysed. How to go on: a probe with a call's value against elements of a
-BYTES parameter and of the module, then the gate's first difference of each, one by one.
+**Closed 2026-10-13: both are the real object word for word (CHATMON 10317 words, CHATTST
+21723) and their program files are the real ones** (header and every word up to the upper
+address; `must` list of `e2e_nd100`, loaded and not started). What was found:
+- **A call as the whole LEFT operand against an element of a BYTES parameter goes by the
+  rule of `emit100_pair.inc`**: the right operand is described first, A is saved in a word
+  only in front of the `LBYT` (`upper(lineBuf(ti)) >< word(ki)`: `LDX ,B ; LDT ,B ; STA ,B ;
+  LBYT`; probe CE1). Only a call that is the whole left operand, only `><` and `=`
+  measured.
+- **`MAXINDEX(buf,1) - 3` of an array of the module is a constant** for PLANC-100 F, as for
+  PLANC-500 G (probe FM1; `fold_measured` in `src/fe/lower.c` no longer leaves the ND-100
+  out).
+- **The two labels of a relation as a value are joined like the label of an IF**: what X
+  holds on both ways is known behind them (`checkB('...', a = b, TRUE)`: no second `LDX ,B
+  -176`).
+- **The out-value of a call that was saved in a word because FREES had to be restored
+  waits in that word**: no load back and store again, and a right operand that is such a
+  call is taken from its word (`LDA t1 ; LDT t2 ; SKP`) - `call_routine` with `used == 2`;
+  probe CC1. After the restore A holds FREES: the next `frees_add` makes no load.
+
+### D38 - Round nine: what was built from the chat programs and measured with one program only
+
+Each of these is built because a real chat object needs it and written with its evidence;
+the probes named settle the first three, the others have only the chat object as evidence
+and say so in their rule block:
+- **Named constants** (D36 item 8; CP1, CP2): LDA, LDT and ADD of a named constant take its
+  one word. T and A are known to hold a named constant behind `SAT` / `SAA` / `LDT` of it
+  (`named_tvar`): the second compare has no `LDT`, a later load is `COPY ST DA`, `x - k` is
+  `RSUB ST DA` (CHATUI at 31647, 31756, 31776, 32433). Not measured: an index into X, a
+  start value, a monitor call operand and AND/OR with a named constant; they keep a word
+  per use.
+- **AND, OR, XOR between 32-bit values** (D20; LW1, LW2).
+- **An empty text as an argument** has the bounds 0 and -1 (ET1; MAXINDEX('') is -1).
+- A call as the left operand of a relation: `=` and `><` with a BYTES element on the right
+  only (CE1; CHATMON).
+- `COPY SA DD` changes D alone: X is kept over it (CHATUI at 32600).
+- The rule that a call needing a word is counted in the written addresses was measured
+  where the call is the last in the routine (PQ2) and in the middle of the chat server;
+  no probe puts one exactly 127 and 128 words in front of its word in the written and the
+  first count.
+
+### D13 (round nine): what is still open about arrays declared in a routine
+
+Open, measured, not built: **BYTES / INTEGER ARRAY declared inside a routine or in the main
+program** (CHAT: `BYTES : scratch(0:3)` of the routine that writes a number; CHATCTST:
+`txtA(0:2)` ... in the main program, passed as arguments). Probe DA5 and
+`docs/be-nd100/data-patterns.md` 2.6 have the frame: one word per array filled on entry with
+`COPY SB DA ; AAA n ; STA ,B d` (the `AAA` made by an AFR group when the routine is
+finished), elements behind the words for waiting values, the array declared second lies
+first. What is needed, in order: (1) the front end gives a local array on the ND-100 one
+frame word and no elements (`lower_local` in `src/fe/lower.c`), the elements being
+reached like those of an array parameter; (2) the back end writes the three-word entry
+code and places the elements after `max_frame`, which is known only at the end of the
+routine - the text must carry the offset as an expression `nd100-as` can fill in (not
+checked whether it can) or be written in two passes; (3) a probe for such an array as an
+argument (the descriptor from the pointer word and the bounds), for BYTES with the main
+program, and for arrays that do not fit `AAA` (more than 127 words from B). Not started in
+round nine.

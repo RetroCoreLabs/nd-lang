@@ -463,3 +463,73 @@ file at object level and, loaded with `E2E100_LOAD_ALL`, at program-file level. 
   data-element where PLANC-500 G keeps an entry per register. One lead from that code was
   not measured here: there a label that is never jumped to clears everything, also when it
   is not a loop head.
+
+## 5. Round nine: what reading the real chat objects in order showed
+
+The chat server (`CHATSV`, 44201 words), the monitor program, the test program, the user
+interface and the key probe are the real PLANC-100 F objects since round nine (`BUGS.md` D36,
+D37, D38). Each rule is a block in the code with its evidence; this is the list, with the
+probe that settles it where there is one.
+
+### 5.1 Two counts of a distance (the lists of address words)
+
+The real compiler counts two ways at once, and the second rule of section 2.3 above was
+read with the wrong one:
+- WHERE A LIST STANDS (section 2.5) is decided with the first count: comparisons with 0
+  are two words, a word kept for a jump is on the list.
+- WHO REACHES A WORD of a CALL is decided in the addresses as they are when the words that
+  are already known to go are gone: the skip in front of a jump on A whose jump turned out
+  short, and the word of a jump that turned out short (`pool_compact` in
+  `emit100_regs.inc`).
+Evidence: `histOpen` of the chat server (PQ2): its early `RETURN` is 126 words from the
+last list as written and 128 in the first count; the real object has the word there. A
+call that reaches an older word of the same routine as written needs no new word (real
+object at 32037, 40162). The address of a data-element is the exception: its second word
+exists when the first count says 128 (DB3), and `pool_aim` aims with the written addresses.
+Whether a call needs a word is settled when the list is WRITTEN, not at the call.
+
+### 5.2 Two jumps to one label share one word
+
+While the word of a jump forward is on the list and not written, a second jump to the
+same label uses it (real object at 42634 and 42637). It is taken away again only when every
+jump that has it turned out short.
+
+### 5.3 The register memory
+
+- `COPY SX DA` leaves A known to hold the data-element it loaded.
+- `STZ ,X I` keeps A, like `STA ,X I`.
+- `COPY SA DD` changes D alone: X is kept over it.
+- `JPL I (5LEAV` and `(5QUIT` leave what X holds as they leave A.
+- A label behind a jump that is always taken has what X held at the jumps that lead to it
+  (`rec_scan`): the finding of PLANC-500 G on the ND-100. The loads of X are kept per
+  routine, so a jump written in front of a later load of X still brings what X held
+  at that jump.
+- The two labels of a relation as a value (`SAA 1 ; JMP ; SAA 0`) are joined like the label
+  of an IF: X is known behind them (CHATTST at 15254).
+- The out-value of a call that is saved in a word because FREES has to be restored waits
+  in that word (no load back, no second store); behind the restore A holds FREES and the
+  next `FREES + n` makes no load (CC1).
+
+### 5.4 Constants
+
+- A constant the source writes as a CONSTANT NAME has ONE word of a list for all its
+  uses; a number a word of its own every time (CP2 against CP1).
+- T and A are known to hold a named constant behind `SAT`, `SAA` or `LDT` of it: the second
+  compare has no `LDT`, a later load is `COPY ST DA`, `x - k` is `RSUB ST DA` (CHATUI at
+  31647, 31756, 31776, 32433). A number is not remembered this way (CP1: the second
+  `a = 16896` loads T again).
+- `k + w` with k a small constant and w worked out is `AAA k` (CHATSV at 43216).
+- MAXINDEX and MININDEX of an array of the module are constants in a part between constants
+  (`MAXINDEX(buf,1) - 3` is the one constant 252; FM1).
+- An empty text as an argument has the bounds 0 and -1 (ET1).
+
+### 5.5 32-bit AND, OR, XOR
+
+`RAND`, `RORA`, `REXO` with `ST DD` and `SL DA` on the pair A,D with the left side in L,T and the
+right side in A,D, a constant as a pair from the list; the side that stands in A,D already
+goes into L,T from there (`long_bitop` in `emit100_long.inc`; LW1, LW2).
+
+### 5.6 A call as the left operand of a relation
+
+The right operand, a BYTES element, is described first and A is saved in a word only in front
+of the `LBYT` (`emit100_pair.inc`; CE1; CHATMON at 6043).

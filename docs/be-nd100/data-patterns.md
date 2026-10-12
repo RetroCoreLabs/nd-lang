@@ -389,6 +389,25 @@ are filled in by `AFR` groups after the routine is compiled. In this probe the a
 declared second lies first. An element is reached like an element of an array parameter.
 Not built: the front end lays a local array out in place, among the locals.
 
+**Round nine, two more probes (LA1, LA2; real object and program file in
+`tests/nd100-golden`, on no list of the gate): the shapes the chat programs have.**
+- LA1 is the chat client's `putNum`: `BYTES : scratch(0:3)` in a routine with the
+  parameters `at`, `value` and the locals `v`, `n`, `i`. Frame words (B displacement, octal): -172
+  `at`, -171 `value`, -170 the word of the out-value, -167 `v`, -166 `n`, -165 `i`, **-164 the pointer word of `scratch`**
+  (declared behind the plain locals' words), -163 and -162 words for values that wait, and the
+  two words of the elements at -161 and -160. Entry: `COPY SB DA ; AAA -161 ; STA ,B -164`
+  (the `AAA` filled in after the routine); an element is `LDX ,B n ; LDT ,B -164 ; SBYT` and
+  `LDX ,B t ; LDT ,B -164 ; LBYT` - through the pointer word like a BYTES parameter's.
+- LA2 is the chat cache test's main program: `BYTES : txta(0:2), txtb(0:2)` declared in the
+  main program, passed as arguments. The two pointer words are -172 and -171 and the elements
+  follow each other behind the waiting words: `COPY SB DA ; AAA -166 ; STA ,B -172 ; AAA 2
+  ; STA ,B -171` (txta at B-166, txtb two words on). **An array as an argument is `SAA
+  hi ; SWAP CLD SA DD ; LDT ,B ptr ; LDX ,B -176 ; STF ,X k`**: the address word is loaded
+  from the pointer word with `LDT ,B`, the bounds are constants. The main program has the
+  same frame as a routine.
+What is still needed to build them is in `BUGS.md` D13 (round nine): one frame word per array
+and the elements behind `max_frame`.
+
 `loc(1) + loc(k) + lb(k)` there is `SAX 1 ; LDA ,X I ,B - 171 ; LDX ,B - 167 ; ADD ,X I ,B
 - 171 ; LDT ,B - 170 ; STA ,B - 166 ; LBYT ; ADD ,B - 166` (507-516): a BYTES element as
 the RIGHT side of `+` with something worked out on the left - T is loaded, A waits in a

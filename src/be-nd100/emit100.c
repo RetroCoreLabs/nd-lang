@@ -189,6 +189,8 @@ typedef struct {
     int  placed_entry;      /* written for it, and 1 + that word's number; 0: none */
     const char *cname;      /* not NULL: the number is a CONSTANT of the source, this name;
                                all its users take ONE word (named_word) */
+    const ir_var *tvar;     /* with cname: a stand-in data-element that T is known to hold
+                               behind "LDT" of this word (content_var, regs_ref) */
 } content;
 
 /* A word (or pair) of a list, placed. */
@@ -300,6 +302,8 @@ typedef struct {
                                    ir_hidden) that the statements have not come to yet */
     int      max_frame;         /* the most words of the stack element in use at one time:
                                    the count word behind 5ENTR / 5INIT (on_words) */
+    struct tdum { const char *name; int32_t value; ir_var *var; } *tdum;
+    size_t   ntdum, captdum;    /* the stand-ins of named constants (named_tvar): freed at the end */
     int      call_kept;         /* call_routine with used == 2: the word of the stack element the
                                    out-value of the call waits in, 0 if it stands in A */
     int      fwd_label;         /* 1 + a label of this back end's own that is being put
@@ -690,6 +694,34 @@ static int constant_word(emitter *em, int32_t v)
  * operand) keep a word per use until they are measured. The name alone is the key: two
  * CONSTANTs with one name in two scopes would share, which no source here has.
  */
+/*
+ * T (and A) are known to hold a CONSTANT of the source behind the instruction that loaded
+ * it, whether it was loaded with SAT / SAA or through a word: a stand-in data-element, one
+ * for each NAME with its value, stands for it in the register memory (t_var, a_var).
+ * WHY: "IF a < big THEN ... ENDIF" followed by "big =: x" or "y - big" has COPY ST DA /
+ * RSUB ST DA for the second use, and "IF s = 8 ..." with the small constant 8 the same
+ * (the chat user interface CHATUI, its real object at 31756, 31776, 32433; BUGS.md nd100
+ * D13). A number is not remembered this way (CP1: the second "a = 16896" loads T again).
+ */
+static const ir_var *named_tvar(emitter *em, const ir_expr *e)
+{
+    size_t i;
+    if (e == NULL || e->kind != IRX_CONST || e->cname == NULL)
+        return NULL;
+    for (i = 0; i < em->ntdum; i++)
+        if (em->tdum[i].name == e->cname && em->tdum[i].value == e->value)
+            return em->tdum[i].var;
+    em->tdum = (struct tdum *)grow(em->tdum, &em->captdum, em->ntdum + 1, sizeof *em->tdum);
+    em->tdum[em->ntdum].name = e->cname;
+    em->tdum[em->ntdum].value = e->value;
+    em->tdum[em->ntdum].var = (ir_var *)calloc(1, sizeof(ir_var));
+    if (em->tdum[em->ntdum].var == NULL) {
+        fputs("plancbe100: out of memory\n", stderr);
+        abort();
+    }
+    return em->tdum[em->ntdum++].var;
+}
+
 static int named_word(emitter *em, const ir_expr *e, int32_t v)
 {
     size_t   i;
@@ -709,6 +741,7 @@ static int named_word(emitter *em, const ir_expr *e, int32_t v)
     snprintf(c->text[0], sizeof c->text[0], "%s", w);
     c->words = 1;
     c->cname = e->cname;
+    c->tvar = named_tvar(em, e);
     return (int)em->ncontents++;
 }
 
@@ -899,6 +932,13 @@ static void op_simple(emitter *em, const char *op, const ir_expr *x)
     int32_t v;
     char    opi[36];
     if (is_const(x, &v)) {
+        /* a named constant that T holds is the operand from T: RADD ST DA, RSUB ST DA (the
+         * rule of reg_operand for a data-element; named_tvar) */
+        if (named_tvar(em, x) != NULL && em->t_var == named_tvar(em, x) &&
+            (strcmp(op, "add") == 0 || strcmp(op, "sub") == 0)) {
+            insn(em, strcmp(op, "add") == 0 ? "radd st da" : "rsub st da");
+            return;
+        }
         ref(em, op, named_word(em, x, v));
         return;
     }
@@ -1320,6 +1360,11 @@ static void eval(emitter *em, const ir_expr *e)
         v = (int16_t)e->value;
         if (pk_a_is_true(em, e))    /* TRUE that A holds behind a bit store: emit100_packed.inc */
             break;
+        if (named_tvar(em, e) != NULL && em->t_var == named_tvar(em, e)) {
+            /* a named constant that T holds is loaded from T (see named_tvar) */
+            insn(em, "copy st da");
+            break;
+        }
         if (v >= -128 && v <= 127)
             insn(em, "saa %d", v);                          /* PT 4: 7, -5, 127, -128 */
         else
@@ -1519,10 +1564,26 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
         with_zero = 1;
     } else if (is_const(e->b, &v) && (int16_t)v >= -128 && (int16_t)v <= 127) {
         eval(em, a);
-        insn(em, "sat %d", (int16_t)v);                     /* a = 7, a = -5 */
+        if (named_tvar(em, e->b) != NULL && em->t_var == named_tvar(em, e->b)) {
+            /* the named constant is in T already (named_tvar) */
+        } else {
+            insn(em, "sat %d", (int16_t)v);                 /* a = 7, a = -5 */
+            em->t_var = named_tvar(em, e->b);               /* T holds it, if it is named */
+        }
     } else if (is_const(e->b, &v)) {
         eval(em, a);
-        ref(em, "ldt", named_word(em, e->b, v));            /* b >= 300 */
+        {
+            /* RULE: T is not loaded again with a CONSTANT of the source it is known to hold.
+             * WHY: "IF a >= big THEN ... ENDIF ; x + 1 =: x ; IF x >= big" has one LDT for
+             * the two relations (the chat user interface CHATUI, its real object at
+             * 31647-31657; BUGS.md nd100 D13): the word of a named constant is one, and T
+             * holds it until something changes T or a label is reached (regs_ref).
+             * LIMIT: named constants only (named_word); a number has a word of its own
+             * every time and is loaded every time, as measured in CP1. */
+            int w = named_word(em, e->b, v);
+            if (!(em->contents[w].tvar != NULL && em->t_var == em->contents[w].tvar))
+                ref(em, "ldt", w);                          /* b >= 300 */
+        }
     } else if (place_var(em, b) != NULL && place_var(em, a) != NULL &&
                em->a_var == place_var(em, b) && place_var(em, a) != place_var(em, b)) {
         /* RULE: the right side of a relation that is known to be in A goes from A to T,
@@ -2300,6 +2361,9 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
         out(&em, "\t.space 8\n");
         emit_main(&em, main_rt, data_words + 8);
     }
+    while (em.ntdum > 0)
+        free(em.tdum[--em.ntdum].var);
+    free(em.tdum);
     free(em.items);
     free(em.xl);
     free(em.contents);
