@@ -54,9 +54,21 @@ Measured: the selector a local, a parameter, a data-element of the module; with 
 group; groups with one value, a list of values and a range of values (`INCASE 2:4`, `INCASE
 7, 9`: CSB); an enumeration parameter (CSC). Refused by the front end with its own message
 (`BUGS.md` nd100 D41): a selector that has to be worked out (a table needs a place), a
-constant selector, a CASE without an ELSE group (the real compiler wants one or all
-values: BE09 line 56), a selector of 32 bits, a value outside the type, an enumeration
-data-element of the module (not measured).
+constant selector (the real compiler gives `OUT OF RANGE` and no object: ES3), a CASE over a
+range without an ELSE group (the real compiler wants one or all values: BE09 line 56), a
+selector of 32 bits, a value outside the type.
+
+Round twelve (ES1, ES2, real object and program file): a CASE over an ENUMERATION with a group
+for every value needs no ELSE, and an enumeration data-element of the module is a selector.
+
+```
+LDX ,B sel ; LDX ,X I * table ; JMP ,X 0       a parameter or local (ES2 462-464)
+STA I c ; COPY SA DX ; LDX ,X I * table ; JMP ,X 0   a data-element of the module that A holds (ES1 500-503)
+```
+
+Every group ends with `JMP end`, the last one too (`JMP * 1` at ES2 475), and nothing leads to
+the ELSE label: behind the ENDCASE A is known when all groups left the same thing in it (ES2:
+`r RETURN` is `JPL I (5LEAV` with no `LDA`).
 
 A range that starts above 1, `(2:5)`, gives the warning `OUT OF RANGE` in PLANC-100 F as in
 PLANC-500 G, and a probe with a warning is not run (CSF first had two).

@@ -31,6 +31,8 @@
  * outside the table are refused there too.
  */
 
+static void index_to_x(emitter *em, const ir_expr *idx);      /* emit100_data.inc */
+
 /* The code of the jump through the table. `s` is the IRS_CASE statement. */
 static void case_code(emitter *em, const ir_stmt *s)
 {
@@ -51,11 +53,13 @@ static void case_code(emitter *em, const ir_stmt *s)
     if (s->e2 == NULL) {
         /* an enumeration: the selector straight into X (CSC 464) */
         if (!is_local(em, sel)) {
-            refuse(em, "a CASE on an enumeration data-element of the module (not measured, "
-                       "BUGS.md nd100 D41)");
-            return;
-        }
-        insn(em, "ldx ,b %d", frame_at(em, sel->value));
+            /* ROUND TWELVE (probe ES1): an enumeration data-element of the module goes into
+             * X as every index does (index_to_x): COPY SA DX when A holds it, else LDX I. */
+            index_to_x(em, sel);
+            if (em->why)
+                return;
+        } else
+            insn(em, "ldx ,b %d", frame_at(em, sel->value));
     } else {
         int32_t top = s->e2->value;
         eval(em, sel);
@@ -83,7 +87,19 @@ static void case_code(emitter *em, const ir_stmt *s)
         regs_jump(em, s->table[i], NULL, NULL);
         last = s->table[i];
     }
-    regs_jump(em, s->label, NULL, NULL);
+    /* The ELSE label is reached from here with nothing known - unless the selector is an
+     * enumeration and no value of the table leads to it: a CASE with a group for every value
+     * and no ELSE (ROUND TWELVE, probes ES1 and ES2, BUGS.md nd100 D41). Then nothing jumps to
+     * the label and the code behind the ENDCASE knows what all groups left in A: "r RETURN"
+     * behind groups that each end with STA ,B r is JPL I (5LEAV with no LDA (ES2 476). */
+    {
+        int reached = s->e2 != NULL;
+        for (i = 0; i < s->ntable; i++)
+            if (s->table[i] == s->label)
+                reached = 1;
+        if (reached)
+            regs_jump(em, s->label, NULL, NULL);
+    }
     regs_dead(em);
     em->case_pend[em->ncase_pend++] = s;
     em->case_skip = s->chain_end;           /* the compares of the other targets: not written */

@@ -2388,7 +2388,13 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
             /* WRITE and READ WRITE: the caller copies the slot back (CP 3.2) */
             a->mode = (pt->access & ACC_READ) ? IRA_READWRITE : IRA_WRITE;
             a->e = lower_place(lw, arg);
-            if (a->e && (a->e->size != a->size ||
+            /* ND-100 layout: an INTEGER4 data-element is taken for a one-word WRITE parameter
+             * (PLANC-100 F gives no message and copies the word back widened: probe TY09,
+             * BUGS.md nd100 D4); the back end refuses the other forms */
+            int wide_ok = lw->res->opt.data_layout == 100 && a->mode == IRA_WRITE &&
+                          a->size == 2 && a->e && a->e->size == 4 &&
+                          (a->e->kind == IRX_VAR || a->e->kind == IRX_LOCAL);
+            if (a->e && ((a->e->size != a->size && !wide_ok) ||
                          (a->e->kind != IRX_VAR && a->e->kind != IRX_LOCAL &&
                           a->e->kind != IRX_ELEM &&
                           a->e->kind != IRX_AT))) {
@@ -4034,7 +4040,11 @@ static void lower_case(lowerer *lw, const fe_node *n)
         for (i = 1; i < n->nkids; i++)
             if (n->kids[i]->kind != N_INCASE)
                 has_else = 1;
-        if (!has_else) {
+        /* An enumeration with a group for every value needs no ELSE: PLANC-100 F writes the
+         * same jump through a table and the groups (probes ES1, ES2; a missing value is an
+         * error that the checks in front of this give). A range without ELSE is an error
+         * of the real compiler too (BE09), so none gets here. */
+        if (!has_else && !is_enum) {
             refuse(lw, n, "a CASE without an ELSE group for the ND-100 (not measured, "
                           "BUGS.md nd100 D41)");
             return;

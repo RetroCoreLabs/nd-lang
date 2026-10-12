@@ -311,6 +311,18 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
                 stored++;
             continue;
         }
+        /* RULE: an INTEGER4 data-element as an argument of an INTEGER WRITE parameter is
+         * taken without a message, and the word is copied back WIDENED into both words:
+         * LDX ,B -176 ; LDA ,X 6 ; SAD SHR 20 ; STD I l (probe TY09, real object at 530-535;
+         * for an INTEGER2 argument it is LDA ,X 6 ; STA I h, TY07; BUGS.md nd100 D4).
+         * LIMIT: WRITE only, the argument a data-element of the module or of the routine
+         * (long_is_place); READ WRITE would load the low word first, which was not measured. */
+        if (a->mode == IRA_WRITE && a->size == 2 && a->offset % 2u == 0 &&
+            a->offset / 2u >= (uint32_t)X_PARAM && a->offset / 2u <= 127u && a->e != NULL &&
+            a->e->size == 4 && long_is_place(a->e)) {
+            nback++;
+            continue;
+        }
         /* a record parameter and a pointer got from ADDR are one word, an address, which
          * the intermediate form hands over in four bytes (emit100_rec.inc) */
         if (a->mode == IRA_REF || a->size != 2 || a->offset % 2u != 0 ||
@@ -453,6 +465,12 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         need_x(em);
         if (a->size == 4) {                 /* LE 627-633: LDD ,X 6 ; STD I g4 */
             insn(em, "ldd ,x %d", (int)(a->offset / 2u));
+            long_place_op(em, "std", a->e);
+            continue;
+        }
+        if (a->size == 2 && a->e->size == 4) {      /* TY09: the word, widened, into both words */
+            insn(em, "lda ,x %d", (int)(a->offset / 2u));
+            insn(em, ".word " WORD_SAD_SHR_16);
             long_place_op(em, "std", a->e);
             continue;
         }

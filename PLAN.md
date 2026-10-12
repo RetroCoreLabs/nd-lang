@@ -1,8 +1,7 @@
 # new-planc - plan
 
 **Next:** ND-500 back end takes the four statements the old code still writes (`OC01` to `OC04`, phase 2 todo 2) and
-`PKR06`, `PKU07`, todo 7; the ND-100 worker goes on with
-phase 4 todo 1 (the edges of the round-eleven rules, D43); the owner answers Q1 and Q2.
+`PKR06`, `PKU07`, todo 7; the ND-100 worker goes on with phase 4 todo 2 (what is measured and not built; first a routine inside a routine, D2); the owner answers Q1 and Q2.
 
 This file holds outstanding work only. Finished items are deleted, never ticked. Detail lives in `BUGS.md` (defects, by
 number) and in the documents each todo names. The first plan (2026-10-11), the design records and the long measurements
@@ -61,7 +60,7 @@ the same day (`e2e_nd100`, `planc_unit_tests`, `brf_unit`).
 - **Q6 - REF, DRF, LRF with a numeric field of 1 to 3 bytes (N19).** Follow the manual (as now) or ND Linker B01, which
   does not add the number. `tests/ndlink/order/N4B.NRF`.
 - **Q7 - The fixed `nd100-as`.** Review, commit, install (`docs/be-nd100/nd100-as-changes.md`). Until then the ND-100
-  back end keeps the underscore rule, the start-address stab and two words as data (D5, D6). Blocks: phase 4 todo 7.
+  back end keeps the underscore rule, the start-address stab and two words as data (D5, D6). Blocks: phase 4 todo 5.
 - **Q8 - The word of `banc`.** Its table entry equals `band`; the manual says 177000B. Not changed.
 - **Q9 - The ND-500 side after a boot of `ND-PLANC.IMG`.** User SYSTEM must give `START-SWAPPER` first. Leave it manual,
   add a start-up job, or change the access bits of `CONTROL-STORE:DATA` and `SWAP-FILE:DATA` (`docs/image/contents.md`
@@ -237,7 +236,13 @@ and every open N entry measured or named.
 
 ### 4. ND-100 back end
 
-Purpose: same bytes for the ND-100 and the chat client and server. Status: **in progress**. Round eleven (2026-10-12):
+Purpose: same bytes for the ND-100 and the chat client and server. Status: **in progress**. Round twelve (2026-10-12): the
+edges of the round-eleven rules are measured with 189 probes in scans of one number (D43, `byte-rules.md` section 7; the reach
+of a written word is 127 words, a jump that uses an older word still puts a word on the list, a BYTES element on the left of a
+relation, `element OP call` for every operator); the jump to the next label is gone from the front end (D7 closed); a routine
+behind the main program, an enumeration CASE without ELSE and with a data-element of the module as selector, an INTEGER4 as an
+INTEGER WRITE parameter and the constant 0 beside INTEGER2 are measured and built or closed (D2 in part, D41, D4, D30); a
+routine inside a routine is measured and not built. Round eleven (2026-10-12):
 `CHAT` is the real object (D42 closed: five rules of the lists and the register memory, `byte-rules.md` section 6), loaded
 with the real BRF-LINKER from our objects it is the real `CHAT:PROG`, `CHATCTST` is loaded with it too, and server and
 client run on real SINTRAN from our files and the real ones (`docs/chat/status.md` 11c); D39 and D40 closed. Round ten (2026-10-12):
@@ -253,35 +258,27 @@ every chat source on a list as the real object and the `:PROG` of client and ser
 the eleven sources that are not a fragment. Todos in the order to take them; detail in `BUGS.md` D1 to D43 and
 `docs/be-nd100/`.
 
-1. [back end] The edges of the rules of round eleven that no probe has reached (`BUGS.md` D43, seven items): the reach
-   of a word used again (127 or 128, which count), a store through X that is not `STA ,X I ,B` beside a control
-   variable, the step of a FOR with A known in another way, `pair_wanted` with a call for the other operators, OUTPUT of a
-   part with two bounds. One probe on PLANC-100 F for each (`tools/oracle/run-probes100.sh`; `nd100-diff/sweep.sh` after
-   every change), then a line in `byte-rules.md` section 6 and the item struck from D43.
-2. [back end, machine] Run the chat on the ND-100 beyond one client: two clients, a client that leaves, the server started
+1. [back end, machine] Run the chat on the ND-100 beyond one client: two clients, a client that leaves, the server started
    without a terminal. Needs a second terminal on the nd100x lane (`tools/oracle/chat100-run`).
-3. [back end, front end] What is measured and not built: D13 (BYTES with a negative lowest index, arrays of 32-bit
-   elements and records in a routine), D41 (CASE
-   without ELSE, a selector that is worked out or constant, an enumeration data-element of the module), D15 (arrays of
+2. [back end, front end] What is measured and not built: D13 (BYTES with a negative lowest index, arrays of 32-bit
+   elements and records in a routine), D41 (a selector that is worked out, and the refusals of its entry), D15 (arrays of
    records, arrays and BYTES inside a record, `IND(p).component` needs two probes first, D16), D17 and D18 and D19 (front
-   end), D2 (a routine inside a routine, STANDARD, INISTACK in a routine, a routine after the main program, routine
-   pointers, values over one word), D20 (NOT, shifts, ABS, `**` on 32-bit values; a 32-bit FOR variable; a WRITE parameter
+   end), D2 (what is left: a routine inside a routine is measured, probe `EN3`, and not built - the inner routine stands in
+   front of the outer one as a local subroutine without 5ENTR and the back end has no `IRS_SUB_*` statements; STANDARD;
+   routine pointers; INISTACK in a routine is an ERROR on the real compiler, `EN2`, and its message is not ours yet), D20 (NOT, shifts, ABS, `**` on 32-bit values; a 32-bit FOR variable; a WRITE parameter
    that is an element), D31 (ON OVERFLOW, ON ASSERTFALSE; RETURN and ERRETURN in a handler, probe `HN6`), D32 (a value
-   that waits inside a handler), D33, D34, D35, D38 (a call as the left operand with another operator; the 127/128-word
-   distance for the address of a data-element, not only for a call).
-4. [back end, owner decision] Packing: A21 leftovers (a row of bits in a routine, a bit as an AND/OR operand, an element
+   that waits inside a handler), D33, D34, D35, D38 (what is left: the 127/128-word distance of the address of a data-element
+   with comparisons with 0 in between; probes `EH00` to `EH29` match but the scan was not shown to cross the edge).
+3. [back end, owner decision] Packing: A21 leftovers (a row of bits in a routine, a bit as an AND/OR operand, an element
    stored with an index through X, and the unmeasured list), A20 (Q4), A19 (Q3; the sign-bit rule can be switched on for
    the ND-100 layout, measured in `PKN4`).
-5. [back end] Measure on PLANC-100 F and add to the ND-100 row of `src/fe/layout.inc`: sets, array pointers,
-   `RECORD PACKED`, arrays of REAL (REAL is refused on every target, B3). D30 (the constant 0 beside a value of one or
-   two bytes: run `NW03`), D4 (size-dependent type rules), D9 (two list corners), D3 (the eight zero words). D29 is
+4. [back end] Measure on PLANC-100 F and add to the ND-100 row of `src/fe/layout.inc`: sets, array pointers,
+   `RECORD PACKED`, arrays of REAL (REAL is refused on every target, B3). D9 (one list corner: a word left out of a list that the next instruction measures 127 back), D3 (the eight zero words). D29 is
    measured and closed.
-6. [front end] The jump the front end still writes at the end of an IF without ELSE and of a FOR without EXITWHILE
-   (`slot = 1`): remove it from `lower.c` (D7).
-7. [assembler, owner decision] After Q7: drop the underscore rule, the start-address stab and the two data words (D5,
+5. [assembler, owner decision] After Q7: drop the underscore rule, the start-address stab and the two data words (D5,
    D6; `design.md` 9).
-8. [back end] Two-bank code; `$*` (todo 9 of phase 1); PLANC-100 I01 as a second sample (it is on the image).
-9. [kept as they are] `D12`, `D25`, `D26`: written differences open for good (probes `RC03`, `KGJ`, `ELA`); D32 the
+6. [back end] Two-bank code; `$*` (todo 9 of phase 1); PLANC-100 I01 as a second sample (it is on the image).
+7. [kept as they are] `D12`, `D25`, `D26`: written differences open for good (probes `RC03`, `KGJ`, `ELA`); D32 the
     same if it is ever built. Nothing to do.
 
 ### 5. Host back end, `libplanc` and ndmonlib
@@ -345,7 +342,7 @@ machine, and a script drives a session on each. Detail: `docs/chat/status.md` se
 5. [nd500x, ndmonlib] Then see whether VTM finds its terminal table (`DDBTABLES-E`) and draws under nd500x.
 6. [missing library, runtime] Host: `ndlibxmsg` and the screen libraries (phase 5 todo 10); the seven calls (H1); 214B
    is one the client uses.
-7. [back end] ND-100: phase 4 todos 1 to 3. The ND-100 loads and runs client and server only after those.
+7. [back end] ND-100: phase 4 todos 1 and 2. The ND-100 loads and runs client and server only after those.
 8. [a machine] A real ND-5000: nothing done.
 9. [owner decision] The six masks of the client: Q1. Then the client's whole domain is the real file (`domains_nd500`).
 10. [linker, SINTRAN set-up] Link one program each with the XMSG, the screen and the two-bank libraries on the image

@@ -1,0 +1,9 @@
+MODULE ej1
+INTEGER ARRAY : stack(0:300)
+BYTES : bs(0:7) := 'abcdefgh'
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'A',bs)
+OUTPUT(1,'A',bs)
+ENDROUTINE
+ENDMODULE

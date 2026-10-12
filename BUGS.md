@@ -1487,12 +1487,22 @@ Every object of PLANC-100 F has an `AFL 10` group in front of its MAIN group. Th
 writes eight zero words there because the real compiler does. What reads or writes them
 (`5INIT`?) was not looked up in the library's code.
 
-### D4 - Type rules that depend on a size, for the ND-100, are not measured
+### D4 - Type rules that depend on a size, for the ND-100 (measured in round twelve)
 
 With `--target 100` the front end takes the ND-100 sizes for "the same type" between two
 integer types and for the FORCE warning (`same_type` in `src/fe/types.inc`, `force_size` in
-`src/fe/parse.c`): INTEGER and INTEGER2 are then the same size. What PLANC-100 F says in
-those cases was not measured; the ND-500 answers are unchanged.
+`src/fe/parse.c`): INTEGER and INTEGER2 are then the same size. **Measured on PLANC-100 F
+(probes TY00 to TY13, `tests/oracle100`, `genp13.py`): 14 lines - assignments between INTEGER,
+INTEGER1, INTEGER2 and INTEGER4 in both directions, INTEGER, INTEGER1 and INTEGER4 variables as an
+INTEGER WRITE parameter, INTEGER and INTEGER1 as an INTEGER2 WRITE parameter, `i + h`, `b + b` -
+every one compiles with 0 diagnostics, no warning either.** Our front end for `--target 100` says
+nothing for 13 of them too. The 14th, **TY09 (`setw(l)`, an INTEGER4 variable as an INTEGER WRITE
+parameter), was refused by the ND-100 side and is built now (round twelve):** the real object has
+no load in front of the call and copies the word back widened, `LDX ,B -176 ; LDA ,X 6 ; SAD SHR 20
+; STD I l` (an INTEGER2 argument is `LDA ,X 6 ; STA I h`, TY07). `lower_call_to` in `lower.c` takes it
+for `data_layout == 100` (WRITE, a data-element of the module or of the routine), and the call
+(`emit100_routines.inc`) writes the widening. Not measured: READ WRITE with an INTEGER4 argument, an
+INTEGER4 element as the argument. The ND-500 answers are unchanged.
 
 ### D5 - `SAD SHR 20` is written as a data word
 
@@ -1538,8 +1548,10 @@ that held only the word of a jump that turned out short - it is `JMP * 1`, no lo
 refused (PE1); a single `JPL I` 122 or 123 words past the oldest thing on the list, and
 the end of the routine at 124 (RL06). **Still not measured** (section 2.6 there): whether
 a word left out of a list still counts when the next instruction measures the 127 words
-back - `D11` below is a case of that family; and the address of one BYTES data-element
-used by two `OUTPUT` statements. Four rules are still "fits N probes, mechanism not
+back - `D11` below is a case of that family (round twelve found one more: the word of a jump
+that uses an older word, EA09, `byte-rules.md` 7.1); and the address of one BYTES data-element
+used by two `OUTPUT` statements - **measured in round twelve: EJ1 and EJ2 are the real object
+as ours writes it**, no change of the code. Four rules are still "fits N probes, mechanism not
 found" (1.3, 1.4, 2.3, and 1.9 for RETURN): the real compiler's code generator was looked
 for in `PLANC-100-F00:PROG` and not found (section 4 there says what was established and
 where to go on).
@@ -2220,7 +2232,16 @@ and say so in their rule block:
 - **AND, OR, XOR between 32-bit values** (D20; LW1, LW2).
 - **An empty text as an argument** has the bounds 0 and -1 (ET1; MAXINDEX('') is -1).
 - A call as the left operand of a relation: `=` and `><` with a BYTES element on the right
-  only (CE1; CHATMON).
+  only (CE1; CHATMON). **Round twelve (2026-10-12): measured with the other operators.** EG1 to
+  EG8 (`IF wnt(k) < bs(i)`, `= p(i)`, `>= bs(i)`, `wnt(k) - p(i)`, `- bs(i)`, `/ p(i + 1)`, `+ p(i)`,
+  `* bs(i)`) are the real object as ours writes it, with no change of the code; the probes stay
+  as evidence in `tests/oracle100` (not on the gate).
+- **Round twelve, the distance of the ADDRESS of a data-element (EH00 to EH29):** `a + 1 =: b`, three
+  `IF c = 0` (two words each in the first count), T words of filler and `a + 1 =: b` again, T = 226
+  to 255. Ours is the real object at all 30; the scan was NOT shown to cross the edge (the last
+  `LDA I a` reads `* - 174` or `* - 177` in the real objects of EH05 to EH29 and the lists in front
+  of it are the same), so this point is open: it wants a family in which the use moves one word at
+  a time across 127 and 128 with the word known to be in the first list (like EA, EK).
 - `COPY SA DD` changes D alone: X is kept over it (CHATUI at 32600).
 - The rule that a call needing a word is counted in the written addresses was measured
   where the call is the last in the routine (PQ2) and in the middle of the chat server.
@@ -2264,11 +2285,16 @@ parameter as the text of OUTPUT.
 
 PLANC-100 F writes a CASE as one jump through a table (`docs/be-nd100/case-patterns.md`;
 probes CSA to CSF are the real object and program file). Built: a selector that is a range or
-an enumeration and a place of one word, with an ELSE group. Refused with a message that names
-this entry: a selector that is worked out, a constant selector, a CASE without ELSE (the real
-compiler asks for ELSE or all values, BE09), 32-bit selectors, values outside the type, an
-enumeration data-element of the module (not measured). Before round ten the ND-100 back end
-wrote a chain of compares for a CASE: correct code, never the real bytes; no probe had one.
+an enumeration and a place of one word, with an ELSE group. **Round twelve (2026-10-12):**
+a CASE on an ENUMERATION with a group for every value and no ELSE (the real compiler accepts it),
+for a parameter or local (ES2) and for a data-element of the module (ES1: `COPY SA DX` when A holds
+it, else `LDX I`): the real object. Behind it A is known when every group left the same thing
+in it (ES2: `r RETURN` is `JPL I (5LEAV` with no load), because nothing jumps to the ELSE label
+(`emit100_case.inc`, `lower.c` `lower_case`). Refused with a message that names this entry: a
+selector that is worked out, a constant selector (the real compiler gives the warning
+`OUT OF RANGE`, ES3, and no object), a CASE over a range without ELSE (the real compiler asks for
+ELSE or all values, BE09), 32-bit selectors, values outside the type. Before round ten the ND-100
+back end wrote a chain of compares for a CASE: correct code, never the real bytes; no probe had one.
 
 ### D42 - CHAT, the chat client: five places differed (closed)
 

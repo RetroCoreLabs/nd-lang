@@ -19,6 +19,12 @@ D43) and for what D2 and the other "measured and not built" entries still lack.
   EF1..EF7    a relation with the right side in A and an element on the left (D43 item 7)
   EN1..EN6    D2: a routine after the main program, INISTACK in a routine, a routine inside a
               routine, values of two words as parameter, in-value, out-value and local
+  EG1..EG8    D38: a call as the left operand, other operators, a word or BYTES element on the right
+  EH00..EH29  D38: the address of a data-element used again about 127 words after its word
+  ES1..ES3    D41: an enumeration data-element of the module and a parameter with a group for every
+              value and no ELSE; a constant selector
+  EJ1, EJ2    D9: the address of a BYTES data-element used by two OUTPUT statements
+  TY00..TY13  D4: assignments and WRITE parameters between INTEGER, INTEGER1, INTEGER2, INTEGER4
 Usage: genp13.py [FAMILY...]   (no argument: all). Writes into PROBE_DIR (default tests/oracle100).
 """
 import os
@@ -249,6 +255,78 @@ def en7():
               'ENDMODULE'])
 
 
-FAM = {'EO': eo, 'E7': en7, 'EA': ea, 'EB': eb, 'EK': ek, 'EC': ec, 'ED': ed, 'EE': ee, 'EF': ef, 'EN': en}
+def eg():
+    """D38: a call as the left operand with other operators and a word element or a BYTES
+    element on the right (CE1 was `=` / `><` with a BYTES element)."""
+    base = ['INTEGER : x, r', 'BYTES : bs(0:7)', 'INTEGER ARRAY : p(0:7)']
+    wnt = ['ROUTINE VOID,INTEGER (INTEGER) : wnt(n)', '  n + 1 RETURN', 'ENDROUTINE']
+
+    def one(name, stmts):
+        rt = wnt + ['ROUTINE VOID,INTEGER (INTEGER, INTEGER) : t(i, k)', '  0 =: r'] +              ['  ' + c for c in stmts] + ['  r RETURN', 'ENDROUTINE']
+        main_module(name, base, ["3 =: bs(2)", "4 =: p(2)", 't(2, 3) =: x', "OUTPUT(1,'I7',x)",
+                                 't(2, 2) =: x', "OUTPUT(1,'I7',x)"], rt)
+    one('EG1', ['IF wnt(k) < bs(i) THEN 1 =: r ENDIF'])
+    one('EG2', ['IF wnt(k) = p(i) THEN 1 =: r ENDIF'])
+    one('EG3', ['IF wnt(k) >= bs(i) THEN 1 =: r ENDIF'])
+    one('EG4', ['wnt(k) - p(i) =: r'])
+    one('EG5', ['wnt(k) - bs(i) =: r'])
+    one('EG6', ['wnt(k) / p(i + 1) =: r'])
+    one('EG7', ['wnt(k) + p(i) =: r'])
+    one('EG8', ['wnt(k) * bs(i) =: r'])
+
+
+def eh():
+    """D38: the address of a data-element used again 127 and 128 words after its word, with
+    comparisons with 0 in between (two words in the first count, fewer in the written ones)."""
+    cmp0 = ['IF c = 0 THEN', '0 =: d', 'ENDIF']
+    for i in range(30):
+        t = 226 + i
+        fl = ['c + 1 =: d'] * (t // 3) + ['0 =: d'] * (t % 3)
+        main_module('EH%02d' % i, ['INTEGER : a, b, c, d'],
+                    ['a + 1 =: b'] + cmp0 * 3 + fl + ['a + 1 =: b', "OUTPUT(1,'I4',b)"])
+
+
+def es():
+    """D41: CASE kinds that were refused: an enumeration data-element of the module, an
+    enumeration parameter with a group for every value and no ELSE, a constant selector."""
+    ty = 'TYPE colour = ENUMERATION (red, green, blue)'
+    w('ES1', ['MODULE es1', 'INTEGER ARRAY : stack(0:300)', ty, 'colour : c', 'INTEGER : r',
+              'PROGRAM : main', 'INISTACK stack', 'green =: c',
+              'CASE c', 'INCASE red', '1 =: r', 'INCASE green', '2 =: r', 'INCASE blue', '3 =: r',
+              'ENDCASE', "OUTPUT(1,'I4',r)", 'ENDROUTINE', 'ENDMODULE'])
+    w('ES2', ['MODULE es2', 'INTEGER ARRAY : stack(0:300)', ty, 'INTEGER : x',
+              'ROUTINE VOID,INTEGER (colour) : pick(c)', '  INTEGER : r',
+              '  CASE c', '  INCASE red', '  1 =: r', '  INCASE green', '  2 =: r',
+              '  INCASE blue', '  3 =: r', '  ENDCASE', '  r RETURN', 'ENDROUTINE',
+              'PROGRAM : main', 'INISTACK stack', 'pick(blue) =: x', "OUTPUT(1,'I4',x)",
+              'ENDROUTINE', 'ENDMODULE'])
+    w('ES3', ['MODULE es3', 'INTEGER ARRAY : stack(0:300)', 'INTEGER : r',
+              'PROGRAM : main', 'INISTACK stack',
+              'CASE 2', 'INCASE 1', '1 =: r', 'INCASE 2', '2 =: r', 'ELSE', '3 =: r',
+              'ENDCASE', "OUTPUT(1,'I4',r)", 'ENDROUTINE', 'ENDMODULE'])
+
+
+def ej():
+    """D9: the address of a BYTES data-element used by two OUTPUT statements."""
+    main_module('EJ1', ["BYTES : bs(0:7) := 'abcdefgh'"],
+                ["OUTPUT(1,'A',bs)", "OUTPUT(1,'A',bs)"])
+    main_module('EJ2', ["BYTES : bs(0:7) := 'abcdefgh'", 'INTEGER : a, b'],
+                ['a + 1 =: b', "OUTPUT(1,'A',bs)", 'a + 1 =: b', "OUTPUT(1,'A',bs)",
+                 "OUTPUT(1,'A',bs)", 'b + 1 =: a'])
+
+
+def ty():
+    """D4: type rules that depend on a size, for the ND-100: which of these PLANC-100 F takes
+    (messages only: the front end's answer for --target 100 is compared with the .diag)."""
+    decl = ['INTEGER : i', 'INTEGER2 : h', 'INTEGER1 : b', 'INTEGER4 : l', 'INTEGER : r']
+    rt = ['ROUTINE VOID,VOID (INTEGER WRITE) : setw(p)', '  1 =: p', 'ENDROUTINE',
+          'ROUTINE VOID,VOID (INTEGER2 WRITE) : seth(p)', '  1 =: p', 'ENDROUTINE']
+    cases = ['h =: i', 'i =: h', 'b =: i', 'i =: b', 'l =: i', 'i =: l', 'h =: b',
+             'setw(h)', 'setw(b)', 'setw(l)', 'seth(i)', 'seth(b)', 'i + h =: r', 'b + b =: r']
+    for k, c in enumerate(cases):
+        main_module('TY%02d' % k, decl, ['0 =: i', '0 =: h', '0 =: b', '0 =: l', c], rt)
+
+
+FAM = {'TY': ty, 'EJ': ej, 'ES': es, 'EH': eh, 'EG': eg, 'EO': eo, 'E7': en7, 'EA': ea, 'EB': eb, 'EK': ek, 'EC': ec, 'ED': ed, 'EE': ee, 'EF': ef, 'EN': en}
 for f in (sys.argv[1:] or sorted(FAM)):
     FAM[f]()

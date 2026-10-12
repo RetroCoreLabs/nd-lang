@@ -349,7 +349,14 @@ static const char *const must_object[] = {
     "EF1", "EF2", "EF3", "EF4", "EF5", "EF6", "EF7",
     "EN1", "EN4", "EN5", "EN6", "EN7",
     /* D30: the constant 0 beside a value of two bytes (INTEGER2): words on the ND-100 */
-    "NW30"
+    "NW30",
+    /* D41: CASE on an enumeration with a group for every value and no ELSE, of a data-element
+     * of the module (ES1) and of a parameter (ES2); D38: a call as the left operand with
+     * other operators and with a word or BYTES element on the right (EG1, EG4, EG6, EG8) */
+    "ES1", "ES2", "EG1", "EG4", "EG6", "EG8",
+    /* D4: an INTEGER4 variable as an INTEGER WRITE parameter (TY09), and the INTEGER2 and
+     * INTEGER1 ones beside it (TY07, TY08): no message, the word is copied back widened */
+    "TY07", "TY08", "TY09"
 };
 /* A WRITTEN DIFFERENCE, BUGS.md nd100 D12: the real compiler's register memory gives a
  * wrong result here, so ours follows the manual and the object differs for good. "b =: c

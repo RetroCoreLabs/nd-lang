@@ -1,0 +1,19 @@
+MODULE es1
+INTEGER ARRAY : stack(0:300)
+TYPE colour = ENUMERATION (red, green, blue)
+colour : c
+INTEGER : r
+PROGRAM : main
+INISTACK stack
+green =: c
+CASE c
+INCASE red
+1 =: r
+INCASE green
+2 =: r
+INCASE blue
+3 =: r
+ENDCASE
+OUTPUT(1,'I4',r)
+ENDROUTINE
+ENDMODULE
