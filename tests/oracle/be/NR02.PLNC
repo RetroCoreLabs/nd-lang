@@ -1,0 +1,43 @@
+MODULE nr02
+INTEGER ARRAY : stack(0:400)
+INTEGER : g
+INTEGER ARRAY : ga(0:3) := (1,2,3,4)
+ROUTINE VOID,VOID (INTEGER) : p(pv)
+  OUTPUT(1,'I8',pv)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : bad(bv)
+  IF bv > 5 THEN bv ERRETURN ENDIF
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : wr(m)
+  INTEGER : la
+  ROUTINE VOID,VOID (INTEGER, INTEGER WRITE) : setw(x1, x2)
+    x1 + 1 =: x2
+  ENDROUTINE
+  ROUTINE VOID,INTEGER (INTEGER ARRAY) : suma(v)
+    v(0) + v(3) RETURN
+  ENDROUTINE
+  setw(m, la)
+  setw(la, g)
+  la + suma(ga) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : hnd(m2)
+  INTEGER : lc
+  ROUTINE VOID,VOID (INTEGER) : inb(k)
+    bad(k)
+    lc + k =: lc
+  ENDROUTINE
+  0 =: lc
+  ON ROUTINEERROR DO
+    lc + 100 =: lc
+  ENDON
+  inb(m2)
+  inb(m2 + 5)
+  lc RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+p(wr(2))
+p(g)
+p(hnd(3))
+ENDROUTINE
+ENDMODULE

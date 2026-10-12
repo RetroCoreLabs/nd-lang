@@ -86,7 +86,7 @@ static const ir_var *long_name(const emitter *em, const ir_expr *e)
         return e->var;
     if (e->in_record || e->value % 2 != 0)
         return NULL;
-    return frame_var(em, (int)(e->value / 2) - 128);
+    return frame_var(em, frame_peek(em, e->value));
 }
 
 /* 1 if e is a VALUE of 32 bits - not an address, which is four bytes in the

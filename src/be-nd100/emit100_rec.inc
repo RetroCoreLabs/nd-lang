@@ -155,8 +155,8 @@ static int rec_ptr(const emitter *em, const ir_expr *e, const ir_var **gv, int *
      * holding an address (ir.h, addr_slot). A 4-byte IRX_LOCAL without the mark is an
      * INTEGER4 - two words, no address - and is never taken for one. */
     if (e->kind == IRX_LOCAL && (e->size == 2 || e->addr_slot) && e->value % 2 == 0 &&
-        e->value / 2 >= X_PARAM && e->value / 2 - 128 <= 127) {
-        *d = (int)(e->value / 2) - 128;
+        e->value / 2 >= X_PARAM && frame_peek(em, e->value) != FRAME_NONE) {
+        *d = frame_peek(em, e->value);      /* emit100.c: where the word lies */
         return 2;
     }
     return 0;

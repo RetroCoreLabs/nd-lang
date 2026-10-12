@@ -209,6 +209,11 @@ struct regmem {
                                        (desc_take): the frame offset of each */
     unsigned char desc_busy[16];
     int          ndesc;
+    int          in_frame;          /* the parameter block being filled is that of a
+                                       routine declared inside this one: its slots are
+                                       words of this frame, B.x, and R is not needed
+                                       (val_call, "a call of a routine declared inside
+                                       this one") */
     long         frees_up;          /* not 0: a parameter block is part-built up to this
                                        offset, and the next call written moves FREES up
                                        over it (val_call, "a call inside the value of a
@@ -2152,7 +2157,7 @@ static int wrap_expr(const ir_expr *e)
         /* (an in-value that is the address of a data-element or of a record in the
          * frame is loaded behind the ADD2 too: BE26 line 53, "OUTPUT(1,'I8',r1 inv(3))":
          * W ADD2 B.10B,44B; R := B.10B; W MOVE 3B,R.24B; W1 := address; CALL) */
-        if (!call_is_plain(e) ||
+        if (!call_is_plain(e) || e->callee->outer ||
             (e->a && e->a->kind != IRX_CONST && !is_place(e->a) &&
              !(e->a->kind == IRX_ADDR && addr_known(e->a) && e->a->a->kind != IRX_ELEM)) ||
             e->leave_slot)
@@ -2840,8 +2845,43 @@ static void eval(emitter *em, const ir_expr *e, value *res)
          *   was not read. A value that the tables say is in a register is used from
          *   there, and that register no longer holds the data-element afterwards.
          */
-        if (!is_place(e->b))
-            break;
+        /*
+         * THE SAME ON A PLACE THAT NEEDS A REGISTER (round ten)
+         *
+         * Rule: the value is loaded first - with its own index, when it is an element -
+         *   and then the operand of the place is put together, its index in the next
+         *   register: Wv := value; Wi := index; X SWAP place(Wi),Wv.
+         * Why / evidence: PLANC-500 G, tests/oracle/be BE10 line 82, "ia(1) :=: ia(5)":
+         *   W3 := 1B; W2 := ia(W3); W4 := 5B; W SWAP ia(W4),W2 (W2 is given out for the
+         *   value before its index is loaded, as for every load of an element). The old
+         *   code wrote it in registers 1 and 2.
+         * Limit: measured with constant indexes. An index of the place that is an
+         *   operation is worked out behind the load of the value here (the order
+         *   written); no listing shows that case. A component of some bits as the place
+         *   is still the old code's.
+         */
+        {
+            const ir_expr *pl = elem_form(e->b);    /* ir.h, shape 3 on IRX_AT */
+            if (!is_place(pl)) {
+                value *din;
+                int was;
+                if (packed_is(pl) || !(pl->kind == IRX_ELEM || pl->kind == IRX_AT ||
+                                       (pl->kind == IRX_VAR && pl->shape == 1)))
+                    break;
+                val_operand(em, e->a, (int)pl->size, &a);
+                r = load_value(em, &a, 0);
+                was = rm->busy[r];
+                rm->busy[r] = 1;
+                din = place_inner(em, pl);
+                asm_place(em, pl, din, sa, sizeof sa);
+                rm->busy[r] = was;
+                out(em, "        %s swap %s,r%d\n", ty((int)pl->size), sa, r - E_W1 + 1);
+                store_note(em, pl);
+                rm->zext[r] = 4;
+                take(em, res, r, (int)pl->size);
+                return;
+            }
+        }
         val_operand(em, e->a, (int)e->b->size, &a);
         r = load_value(em, &a, 0);
         out(em, "        %s swap %s,r%d\n", ty((int)e->b->size), operand(e->b, sa, sizeof sa),
@@ -2941,6 +2981,8 @@ static void eval(emitter *em, const ir_expr *e, value *res)
 static void load_frees(emitter *em)
 {
     struct regmem *rm = rm_of(em);
+    if (rm->in_frame)                   /* the slots are B.x: val_call */
+        return;
     if (rm->ent[E_R].kind == WH_ELEM && !rm->ent[E_R].var && rm->ent[E_R].at == 8)
         return;
     out(em, "        r := b.8\n");
@@ -2960,6 +3002,7 @@ static void param_store(emitter *em, value *v, int size, unsigned long offset)
     struct regmem *rm = rm_of(em);
     char src[96], rn[16];
     int r;
+    const char *pb = rm->in_frame ? "b" : "r";  /* val_call: a routine inside this one */
     int zero = (v->kind == V_CONST && v->k == 0) ||
                (v->kind == V_MEM && v->leaf && holds_elem(&rm->ent[E_ZERO], v->leaf));
     int one = (v->kind == V_CONST && v->k == 1) ||
@@ -2967,7 +3010,7 @@ static void param_store(emitter *em, value *v, int size, unsigned long offset)
 
     if (zero || one) {
         load_frees(em);
-        out(em, "        %s %s r.%lu\n", ty(size), zero ? "stz" : "set1", offset);
+        out(em, "        %s %s %s.%lu\n", ty(size), zero ? "stz" : "set1", pb, offset);
         /* The entry "keeps the source" (0801645D): after a CONSTANT 0 or 1 was stored
          * this way the entry names that constant and no data-element any more. Probes
          * LEX13 and DCL67: "1 =: a; OUTPUT(1,'I8',a)" - the device 1 is W SET1 R.24B:S,
@@ -2980,7 +3023,7 @@ static void param_store(emitter *em, value *v, int size, unsigned long offset)
          * DCL15 line 8: R := B.10B; ..; W1 := 3B; W MOVE ia(W1),R.44B:S) */
         load_frees(em);     /* packed.inc: BI WCONV for an element of a row of bits */
         packed_move(em, v, size, src, sizeof src, rn, sizeof rn);
-        out(em, "        %s %s,r.%lu\n", rn, src, offset);
+        out(em, "        %s %s,%s.%lu\n", rn, src, pb, offset);
         forget(rm, E_ZERO);     /* a MOVE into a place no register holds: val_store, d */
     } else {
         /* The value comes into a register first; if that took R (a record component),
@@ -2991,7 +3034,7 @@ static void param_store(emitter *em, value *v, int size, unsigned long offset)
         if (v->kind != V_CONST && v->size < size)
             make_clean(em, r, v->size);
         load_frees(em);
-        out(em, "        %s =: r.%lu\n", regname(size, r, rn, sizeof rn), offset);
+        out(em, "        %s =: %s.%lu\n", regname(size, r, rn, sizeof rn), pb, offset);
         /*
          * A REGISTER STORED INTO A PARAMETER SLOT NAMES THAT SLOT AFTERWARDS
          *
@@ -3061,7 +3104,7 @@ static int call_is_plain(const ir_expr *e)
 {
     const ir_routine *callee = e->callee;
     int i;
-    if (!callee || callee->standard || e->b || callee->outer || e->nargs > 64)
+    if (!callee || callee->standard || e->b || e->nargs > 64)
         return 0;
     for (i = 0; i < e->nargs; i++) {
         const ir_arg *a = &e->args[i];
@@ -3213,7 +3256,7 @@ static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
         rm->zext[r] = 4;
         rm->stamp[r] = em->pos;
         load_frees(em);
-        out(em, "        by bmove b.%d,r.%lu,$12\n", t, offset);
+        out(em, "        by bmove b.%d,%s.%lu,$12\n", t, rm->in_frame ? "b" : "r", offset);
         desc_free(em, t);
         return;
     }
@@ -3232,7 +3275,7 @@ static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
         rm->zext[r] = 4;
         rm->stamp[r] = em->pos;
         load_frees(em);
-        out(em, "        w%d =: r.%lu\n", r - E_W1 + 1, offset);
+        out(em, "        w%d =: %s.%lu\n", r - E_W1 + 1, rm->in_frame ? "b" : "r", offset);
         val_const(&k, (long)e->lo);
         param_store(em, &k, 4, offset + 4);
         val_const(&k, (long)e->hi);
@@ -3240,7 +3283,7 @@ static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
         return;
     }
     load_frees(em);
-    gen_descriptor(em, e, "r", (uint32_t)offset);
+    gen_descriptor(em, e, rm->in_frame ? "b" : "r", (uint32_t)offset);
 }
 
 /*
@@ -3264,7 +3307,7 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
     struct regmem *rm = rm_of(em);
     value arg[64], in;
     char dst[96], name[96];
-    int have[64], have_in = 0, i, copy_back = 0, in_turn = 1, filled = 0;
+    int have[64], have_in = 0, i, copy_back = 0, in_turn = 1, filled = 0, in_frame;
     long up = rm->frees_up;
 
     /* An in-value that is the address of a module data-element is loaded straight into
@@ -3312,6 +3355,29 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
         out(em, "        w add2 b.8,$%ld\n", up);
         forget(rm, E_R);
     }
+    /*
+     * A CALL OF A ROUTINE DECLARED INSIDE THIS ONE (CP 2.4)
+     *
+     * Rule: the same as any call, but the parameter slots are words of THIS frame: each
+     *   value goes straight into B.x with the instruction a store of it would be (X STZ,
+     *   X SET1, X MOVE, Xn =:), R is not loaded, and the CALL names the entry of the
+     *   routine. Behind it IF K RET - or, when the caller is itself declared inside a
+     *   routine, IF -K GO over; JUMPG B.slot: back through its own return address with
+     *   the error flag still set (after_call).
+     * Why: PLANC-500 G; such a routine runs in the frame of the routine around it. Until
+     *   round ten the old code wrote these calls between two fences.
+     * Evidence: tests/oracle/gen GEN07 line 16, "inner(3) RETURN": W MOVE 3B,B.44B;
+     *   CALL; IF K RET; RET - and line 15 (no parameter). tests/oracle/be BE15 line 28,
+     *   "add(1)" inside "twice": W SET1 B.74B; CALL; IF -K GO; JUMPG B.100B; line 33
+     *   (W MOVE 12B,B.74B) and line 36, where a part result waits over the call
+     *   (W4 =: B.110B; CALL; IF K RET; W1 + B.110B).
+     * Limit: measured for constants as parameters. A value that is worked out, an array
+     *   and a WRITE parameter go the same way with B for R, by this rule and not by a
+     *   listing. A value with a call in it is worked out in front of all stores
+     *   (wrap_expr takes no call of such a routine).
+     */
+    in_frame = callee->outer != NULL;
+    rm->in_frame = 0;
     for (i = 0; i < e->nargs; i++) {
         const ir_arg *a = &e->args[i];
         if (a->mode == IRA_WRITE)
@@ -3369,18 +3435,22 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
      * block after it (BE19 line 30). */
     for (i = 0; i < e->nargs; i++) {
         const ir_arg *a = &e->args[i];
-        if (a->mode == IRA_DESC)
+        if (a->mode == IRA_DESC) {
+            rm->in_frame = in_frame;
             array_param(em, a->e, (unsigned long)a->offset);
-        else if (a->mode == IRA_WRITE)
+            rm->in_frame = 0;
+        } else if (a->mode == IRA_WRITE)
             continue;
         else {
             if (!have[i]) {
                 /* a call in this value steps over the slots stored so far */
-                rm->frees_up = filled ? (long)a->offset : 0;
+                rm->frees_up = filled && !in_frame ? (long)a->offset : 0;
                 eval_src(em, a->e, &arg[i]);    /* an address waits: addr_load */
                 rm->frees_up = 0;
             }
+            rm->in_frame = in_frame;
             param_store(em, &arg[i], (int)a->size, (unsigned long)a->offset);
+            rm->in_frame = 0;
         }
         filled = 1;
     }
@@ -3447,7 +3517,10 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
         consume(em, &in);
     }
     call_clobber(em);
-    out(em, "        call %s,$0\n", routine_name(em, callee, name, sizeof name));
+    if (in_frame)
+        out(em, "        call L%d,$0\n", em->label_base + callee->sub_label);
+    else
+        out(em, "        call %s,$0\n", routine_name(em, callee, name, sizeof name));
     call_done(em);
     after_call(em, e->handler, e->leave_slot);
     if (res)
@@ -3458,13 +3531,14 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
         rm->frees_up = up;              /* for the next call of the same value */
     }
     if (copy_back) {
-        load_frees(em);
+        if (!in_frame)
+            load_frees(em);
         for (i = 0; i < e->nargs; i++) {
             const ir_arg *a = &e->args[i];
             if (a->mode != IRA_WRITE && a->mode != IRA_READWRITE)
                 continue;
-            out(em, "        %s move r.%lu,%s\n", ty((int)a->size), (unsigned long)a->offset,
-                operand(a->e, dst, sizeof dst));
+            out(em, "        %s move %s.%lu,%s\n", ty((int)a->size), in_frame ? "b" : "r",
+                (unsigned long)a->offset, operand(a->e, dst, sizeof dst));
             write_note(em, a->e);
         }
     }
@@ -4194,7 +4268,11 @@ static int val_statement(emitter *em, const ir_stmt *s)
             val_call(em, s->e, NULL);
             return 1;
         }
-        if (s->e->kind == IRX_CHANGE && is_place(s->e->b)) {
+        if (s->e->kind == IRX_CHANGE &&
+            (is_place(s->e->b) ||
+             (!packed_is(elem_form(s->e->b)) &&
+              (elem_form(s->e->b)->kind == IRX_ELEM || elem_form(s->e->b)->kind == IRX_AT ||
+               (s->e->b->kind == IRX_VAR && s->e->b->shape == 1))))) {
             eval(em, s->e, &v);         /* see IRX_CHANGE in eval */
             consume(em, &v);
             return 1;

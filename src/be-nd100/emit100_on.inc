@@ -43,61 +43,88 @@
 /* ---- the words of the stack element, as the statements come ---------------------------- */
 
 /*
- * RULE: the words for values that wait (slot_get) start behind the words of the stack
- * element that are taken AT THE STATEMENT BEING COMPILED - the parameters, the value word,
- * the locals, and those words the front end made by itself (the word of a handler, the
- * limit of a FOR that is worked out once: ir.h, ir_hidden) whose statement has come. A
- * word of that kind that a LATER statement makes is not there yet, and a waiting value
- * may lie where it will be.
- * WHY: PLANC-100 F compiles in one pass and takes every word when it needs it. "waits" of
- * tests/oracle100 HN4: the local at -172; "(g + 1) - (h - 2)" in front of the first ON
- * keeps its two values in -171 and -170 (listing 1005, 1010); the first handler then
- * takes -171 (1016), the same expression behind it -170 and -167 (1026, 1031), the
- * second handler -170 (1045), and the expression behind that -167 and -166. A limit of a
- * FOR is a word of the same kind: "forlim" of HN7 has i at -171, the first limit at -170,
- * the handler at -167 and the limit of the FOR behind it at -166 (listing 721, 741, 753).
- * The words the front end made keep the places it gave them: they come in the order of
- * the text there too. Only where the waiting values start moves.
+ * RULE: PLANC-100 F has ONE list of words behind the parameters, the value word and the
+ * locals. A value that has to wait takes the first free word of its size and gives it
+ * back (slot_get in emit100.c). A word the front end made by itself (ir.h, ir_hidden:
+ * the word of a handler, the limit of a FOR that is worked out once, the value of a
+ * store into a whole BYTES) takes the first free SINGLE word at the statement that makes
+ * it - or a new one behind all the others - and keeps it to the end of the routine.
+ * WHY: the real compiler works in one pass and takes every word when it needs it.
+ *   - "waits" of tests/oracle100 HN4: the local at -172; "(g + 1) - (h - 2)" in front of
+ *     the first ON keeps its two values in -171 and -170 (listing 1005, 1010); the first
+ *     handler then takes -171 (1016), the same expression behind it -170 and -167 (1026,
+ *     1031), the second handler -170 (1045), the expression behind that -167 and -166.
+ *   - "forlim" of HN7: i at -171, the limit of the first FOR at -170, the handler at
+ *     -167, the limit of the FOR behind it at -166 (listing 721, 741, 753): a limit keeps
+ *     its word after its loop.
+ *   - "hist" of HN8: five words of parameter and locals; an index waits in -165 (523);
+ *     the first ON takes -165 (550); the three words of an array part behind it are -164
+ *     to -162 (562); the second ON takes -161 (577) - NOT a word of the free three - and
+ *     the next array part has -164 again (611); the count word is 10.
+ *   - "histOpen" of the chat server, the same shape with two single words in front: the
+ *     handlers at -165 and -164, the three words at -163 both times (its real object,
+ *     listing 16661, 16721).
+ *   - FI1: the values of nine stores into BYTES, each in the first free word (-172, -171,
+ *     -170, -167, -166), the loop counters behind (emit100_fill.inc).
+ * So the place of such a word is NOT always the number the front end gave it (it numbers
+ * them in the order of the text, straight behind the locals: -164 for the second handler
+ * of HN8). This back end gives each one its place when its statement comes (on_take)
+ * and every use of the word goes through frame_peek() in emit100.c.
  * LIMIT: the front end's list names the words it made and the statement each comes to
- * life at (`at`), in order; a word of the frame that is on no list counts from the start
- * of the routine, as before this rule. A list whose statements do not come in order, or
- * do not come at all, is refused at the end of the routine (on_routine_end): the frame
- * would be too small. The count word behind 5ENTR / 5INIT is the most words in use at one
- * time (on_words), which is what a compiler that counts as it goes ends with.
+ * life at (`at`), in the order of the text; a word of the frame that is on no list
+ * counts as a local (it lies in front of the first listed one) or, behind a listed one,
+ * has no place: its first use is refused. A list whose statements never come is refused
+ * at the end of the routine (on_routine_end). Only words of 16 bits (D33). The count
+ * word behind 5ENTR / 5INIT is the most words in use at one time (on_words), which is
+ * what a compiler that counts as it goes ends with.
  */
-static void on_frame_now(emitter *em)
+static void on_take(emitter *em, const ir_hidden *h)
 {
-    uint32_t top = em->hid != NULL ? em->hid->before : em->rt->frame_size;
+    int d;
+    if (h->size != 2 || h->offset % 2u != 0) {
+        refuse(em, "a word of the stack element the front end made that is not one word "
+                   "(BUGS.md nd100 D33)");
+        return;
+    }
+    if (em->nhmap >= (int)(sizeof em->hmap / sizeof em->hmap[0])) {
+        refuse(em, "more than 64 handlers, limits and values of stores into BYTES in one "
+                   "routine");
+        return;
+    }
+    d = slot_get(em, 1);                /* the first free single word; never given back */
+    if (em->why)
+        return;
+    em->hmap[em->nhmap].offset = h->offset;
+    em->hmap[em->nhmap].d = d;
+    em->nhmap++;
+}
+
+/* A new routine: no handler in force, and the stack element as the source declares it.
+ * Called by set_routine (emit100_routines.inc), which has set frame_words to every word
+ * the front end laid out. */
+static void on_reset(emitter *em)
+{
+    uint32_t top;
+    em->on_force = 0;
+    em->on_depth = 0;
+    em->max_frame = 0;
+    em->nhmap = 0;
+    em->hid = em->rt->hidden;
+    top = em->hid != NULL ? em->hid->before : em->rt->frame_size;
     if (top % 2u != 0 || top < 2u * (uint32_t)X_PARAM) {
         refuse(em, "a routine whose frame is not whole words");
         return;
     }
-    em->frame_words = (int)(top / 2u) - X_PARAM;
-    if (em->frame_words > em->max_frame)
-        em->max_frame = em->frame_words;
+    em->frame_words = (int)(top / 2u) - X_PARAM;    /* parameters, value word, locals */
+    em->pool_base = em->frame_words;
+    em->max_frame = em->frame_words;
 }
 
-/* A new routine: no handler in force, and the stack element as it is in front of the
- * first statement. Called by set_routine (emit100_routines.inc). */
-static void on_reset(emitter *em)
-{
-    em->on_force = 0;
-    em->on_depth = 0;
-    em->max_frame = 0;
-    em->hid = em->rt->hidden;
-    on_frame_now(em);
-}
-
-/* In front of every statement: the words the front end made for this statement are part
- * of the stack element from here on. */
+/* In front of every statement: the words the front end made for this statement get
+ * their places. */
 static void on_statement_start(emitter *em, const ir_stmt *s)
 {
-    int moved = 0;
-    while (em->hid != NULL && em->hid->at == s) {
-        em->hid = em->hid->next;
-        moved = 1;
-    }
-    if (!moved)
+    if (em->hid == NULL || em->hid->at != s)
         return;
     if (em->ntstack != 0) {
         /* cannot happen: a statement starts with no value waiting */
@@ -105,7 +132,10 @@ static void on_statement_start(emitter *em, const ir_stmt *s)
                    "ND-100 back end)");
         return;
     }
-    on_frame_now(em);
+    while (em->hid != NULL && em->hid->at == s && !em->why) {
+        on_take(em, em->hid);
+        em->hid = em->hid->next;
+    }
 }
 
 /* The end of a routine's statements: every word the front end made must have come. */
@@ -218,8 +248,9 @@ static int on_jump_round(emitter *em, const ir_stmt *s)
  * statement is STA I h with no load (HN3 515-516), "ERRCODE + 1 =: h" AAA 1 ; STA I h (HN4
  * 661-663); a call as the first statement loads X (HN4 710-711: SAA 2 ; LDX ,B -176). An
  * empty handler is the three lines and its JMP I (HN3 613-616).
- * LIMIT: the handler's word is the one the front end gave it (`slot`), which is where
- * PLANC-100 F puts it: the first word free at the ON (on_frame_now). The label of the
+ * LIMIT: the handler's word is the one the front end names (`slot`), at the place this
+ * back end gave it when the statement came: the first single word free at the ON
+ * (on_take). The label of the
  * entry is reached by JPL only and never joined with anything (regs_label is not called
  * for it).
  */
@@ -236,14 +267,9 @@ static void on_entry(emitter *em, const ir_stmt *s)
                    "stack element");
         return;
     }
-    d = frame_at(em, (long)s->slot);
+    d = frame_at(em, (long)s->slot);    /* where on_take put the handler's word */
     if (em->why)
         return;
-    if (d >= B_FIRST + em->frame_words) {
-        refuse(em, "a handler whose word is not in the stack element (a fault of the "
-                   "ND-100 back end)");
-        return;
-    }
     if (em->pend_a != NULL || em->pend_x != NULL)
         pair_hook(em, NULL);            /* emit100_pair.inc: nothing waits over a label */
     new_item(em, IT_LABEL)->n = s->label;
@@ -284,4 +310,7 @@ static void on_statement(emitter *em, const ir_stmt *s)
         em->on_force = em->on_depth;
         em->on_depth = 0;
         return;
-    defaul
+    default:
+        refuse(em, "a routine inside a routine or a FOR over a list of values");
+    }
+}

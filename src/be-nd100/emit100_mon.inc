@@ -104,6 +104,11 @@ static void mon_call(emitter *em, const ir_expr *e)
         if (a->mode == IRA_DESC) {
             /* BYTES, an array or a text: the three words of the descriptor, written by
              * the code of an argument of a call (emit100_data.inc) */
+            if (x != NULL && x->kind == IRX_SUB_ARR) {
+                refuse(em, "a part of an array as a MONITOR_CALL parameter (not measured: "
+                           "BUGS.md nd100 D28)");
+                return;
+            }
             desc_arg(em, x, k);
             k += 3;
             continue;

@@ -169,6 +169,9 @@ typedef struct {
     int       ahead;        /* the first line of the skips and jumps of a relation between
                                32-bit values: the words that must be free in front of
                                the next list (P5 in emit100_regs.inc); 0: the plain rule */
+    int       errw;         /* IT_JUMP with `call`: the word behind a call under an ON
+                               ROUTINEERROR handler, "JPL handler" (emit100_on.inc,
+                               error_exit) - not a call of its own */
     int       older;        /* IT_REF that put a NEW word on the list: 1 + the word of the
                                same address that was written before it and was too far
                                in the first pass (pool_aim in emit100_regs.inc); 0: none */
@@ -292,6 +295,13 @@ typedef struct {
                                    ir_hidden) that the statements have not come to yet */
     int      max_frame;         /* the most words of the stack element in use at one time:
                                    the count word behind 5ENTR / 5INIT (on_words) */
+    int      pool_base;         /* the words of the parameters, the value word and the
+                                   locals: where the words for values that wait start
+                                   (slot_get), for the whole routine (on_reset) */
+    /* where each word the front end made lies: its byte offset in the front end's frame
+     * and the B displacement this back end gave it (emit100_on.inc, on_take) */
+    struct { uint32_t offset; int d; } hmap[64];
+    int      nhmap;
 } emitter;
 
 /* The first thing that could not be compiled, with the source line of the statement it
@@ -533,6 +543,8 @@ static void pair_hold_x(emitter *em);
 static int  pair_held_x(emitter *em, int *t);
 /* emit100_on.inc, included further down: ON ROUTINEERROR handlers, the word behind a call */
 static void on_wait_check(emitter *em);
+static void on_reset(emitter *em);
+static void on_routine_end(emitter *em);
 static void on_statement_start(emitter *em, const ir_stmt *s);
 static int  on_jump_round(emitter *em, const ir_stmt *s);
 static void on_statement(emitter *em, const ir_stmt *s);
@@ -540,6 +552,39 @@ static void error_exit(emitter *em, int handler);
 static int  on_words(const emitter *em);
 /* emit100_mon.inc, included further down: MONITOR_CALL */
 static void mon_call(emitter *em, const ir_expr *e);
+/* emit100_bits.inc, included further down: AND, OR, XOR between 16-bit values */
+static void word_op(emitter *em, const ir_expr *e);
+/* emit100_fill.inc, included further down: a value stored into a whole BYTES */
+static void fill_bytes(emitter *em, const ir_expr *e);
+/* emit100_part.inc, included further down: a part of an array as an argument */
+static void part_arg(emitter *em, const ir_expr *e, int k);
+
+/*
+ * The B displacement of the word at byte offset `offset` of the front end's frame, or
+ * FRAME_NONE when that is no word of the stack element that exists at this statement.
+ * The parameters, the value word and the locals lie where the front end laid them: word
+ * w of the stack element is B - 200B + w. A word the front end made by itself lies
+ * where on_take (emit100_on.inc) put it - the first free word at its statement, which
+ * is NOT always the front end's own number for it. ERRCODE is word 5 of the head.
+ */
+#define FRAME_NONE 9999
+static int frame_peek(const emitter *em, long offset)
+{
+    long word = offset / 2;
+    int  i;
+    if (offset < 0 || offset % 2 != 0)
+        return FRAME_NONE;
+    if (word == X_PARAM - 1)
+        return B_FIRST - 1;                 /* ERRCODE */
+    if (word < X_PARAM || word - 128 > 127)
+        return FRAME_NONE;
+    if (word - X_PARAM < em->pool_base)
+        return (int)(word - 128);
+    for (i = 0; i < em->nhmap; i++)
+        if ((long)em->hmap[i].offset == offset)
+            return em->hmap[i].d;
+    return FRAME_NONE;
+}
 
 static int is_const(const ir_expr *e, int32_t *v)
 {
@@ -588,7 +633,7 @@ static const ir_var *place_var(const emitter *em, const ir_expr *e)
     if (is_local(em, e) && e->in_record)
         return NULL;
     if (is_local(em, e) && e->value % 2 == 0)
-        return frame_var(em, (int)(e->value / 2) - 128);
+        return frame_var(em, frame_peek(em, e->value));
     return NULL;
 }
 
@@ -681,6 +726,10 @@ static int has_store(const ir_expr *e)
     /* the low word of a 32-bit value ("a4 CONVERT INTEGER"): emit100_long.inc */
     if (e->kind == IRX_NARROW && e->a && e->a->size == 4)
         return long_has_store(e->a);
+    /* AND, OR, XOR between 16-bit values that are no BOOLEANs store nothing themselves
+     * (emit100_bits.inc); their operands may */
+    if ((e->kind == IRX_AND || e->kind == IRX_OR || e->kind == IRX_XOR) && !e->is_bool)
+        return has_store(e->a) || has_store(e->b);
     if (e->kind != IRX_CONST && e->kind != IRX_VAR && e->kind != IRX_ADD &&
         e->kind != IRX_SUB && e->kind != IRX_MUL && e->kind != IRX_DIV && e->kind != IRX_NEG &&
         e->kind != IRX_MOD &&
@@ -717,7 +766,7 @@ static int slot_get(emitter *em, int words)
     if (i == em->ntslots) {
         if (em->ntslots >= (int)(sizeof em->tslots / sizeof em->tslots[0])) {
             refuse(em, "more than 64 values waiting in the stack element at once");
-            return B_FIRST + em->frame_words;
+            return B_FIRST + em->pool_base;
         }
         em->tslots[i].words = words;
         em->ntslots++;
@@ -725,15 +774,15 @@ static int slot_get(emitter *em, int words)
     }
     em->tslots[i].used = 1;
     /* the count word of the routine: emit100_on.inc, on_words */
-    if (em->frame_words + at + words > em->max_frame)
-        em->max_frame = em->frame_words + at + words;
-    return B_FIRST + em->frame_words + at;
+    if (em->pool_base + at + words > em->max_frame)
+        em->max_frame = em->pool_base + at + words;
+    return B_FIRST + em->pool_base + at;
 }
 
 /* Gives the words at B displacement d back (what slot_get returned). */
 static void slot_free(emitter *em, int d)
 {
-    int i, at = B_FIRST + em->frame_words;
+    int i, at = B_FIRST + em->pool_base;
     for (i = 0; i < em->ntslots; i++) {
         if (at == d) {
             em->tslots[i].used = 0;
@@ -1245,6 +1294,9 @@ static void eval(emitter *em, const ir_expr *e)
     case IRX_ADD: case IRX_SUB: case IRX_MUL: case IRX_DIV: case IRX_MOD:
         binary(em, e);
         break;
+    case IRX_AND: case IRX_OR: case IRX_XOR:
+        word_op(em, e);                                     /* emit100_bits.inc */
+        break;
     case IRX_STORE:
         eval(em, e->a);
         if (is_local(em, e->b)) {
@@ -1558,6 +1610,10 @@ static void statement(emitter *em, const ir_stmt *s)
         }
         if (s->e->kind == IRX_MON_CALL) {                   /* emit100_mon.inc */
             mon_call(em, s->e);
+            break;
+        }
+        if (s->e->kind == IRX_FILL) {       /* a value into a whole BYTES: emit100_fill.inc */
+            fill_bytes(em, s->e);
             break;
         }
         /* a text or BYTES moved into BYTES, the library routine 5MOVE:
@@ -1879,6 +1935,18 @@ static void print_routine(emitter *em)
 
 #include "emit100_mon.inc"
 
+/* ---- AND, OR and XOR between 16-bit values ----------------------------------------------- */
+
+#include "emit100_bits.inc"
+
+/* ---- a value stored into a whole BYTES: the loop ------------------------------------------ */
+
+#include "emit100_fill.inc"
+
+/* ---- a part of an array as an argument ---------------------------------------------------- */
+
+#include "emit100_part.inc"
+
 /* ---- the module ----------------------------------------------------------------------- */
 
 /* A name as BRF can hold it: 1 to 7 capital letters and digits. */
@@ -1893,12 +1961,35 @@ static int brf_name_ok(const char *name)
     return 1;
 }
 
-/* The data-elements, in the order of their places (PT 1). Returns the number of words. */
-static long emit_data(emitter *em)
+/*
+ * The data-elements that are declared behind `after` routines of the module, in the order
+ * of their places (PT 1). `*placed` counts the words of ALL data-elements written so far
+ * (the front end's offsets are places in one data area: lower.c); the return value is
+ * the number of words written by this call.
+ *
+ * RULE: a data-element of the module lies where it is DECLARED: those in front of the
+ * first routine in front of it, those between two routines between them - straight
+ * behind the address words of the routine in front - and those behind the last routine
+ * in front of the eight zero words of the main program.
+ * WHY: PLANC-100 F writes its object in one pass, and a one-bank program has one area.
+ * tests/oracle100 DP1: the stack array and "a" at 1 and 456, the routine r1 at 457-467,
+ * "b := 2" and the text t1 at 470-474, r2 at 475-506, "c", an array and BYTES at
+ * 507-514, r3 at 515-525, "d := 4" at 526, the eight zero words at 527 and the main
+ * program at 537. It was the first difference of the chat server against its real
+ * object: its reason texts, declared in the middle of the source, lie between two
+ * routines (listing 23707).
+ * LIMIT: the front end says how many routines stand in front of a declaration (ir.h,
+ * ir_var.after: routines with a body that are not inside another routine); the
+ * data-elements of one place must come in rising order of their offsets, or the unit is
+ * refused. Not measured: a data-element behind a routine that has texts of its own -
+ * it is written behind those texts, where the routine ends.
+ */
+static long emit_data(emitter *em, uint32_t after, long *placed)
 {
     const ir_unit *u = em->unit;
     size_t i;
-    long   at = 0;                  /* words written */
+    long   at = *placed;            /* words of the data area written so far */
+    long   wrote = 0;               /* words written by this call */
 
     for (i = 0; i < u->nvars; i++) {
         const ir_var *v = &u->vars[i];
@@ -1907,9 +1998,11 @@ static long emit_data(emitter *em)
          * word for gv; emit100_mod.inc) */
         if (v->external)
             continue;
+        if (v->after != after)
+            continue;               /* declared at another place: see the rule above */
         if (v->offset % 2u != 0 || (long)(v->offset / 2u) < at) {
             refuse(em, "a data-element that does not start on a word of its own");
-            return at;
+            return wrote;
         }
         /* BYTES whose lowest index is odd: PLANC-100 F leaves one unused byte in front,
          * so that the byte of index k is byte k from a word address - b1(1:4) is THREE
@@ -1922,10 +2015,11 @@ static long emit_data(emitter *em)
          * refused here, never written with the wrong size (BUGS.md nd100 D13). */
         if (v->is_array && v->elem_size == 1 && v->index0 % 2 != 0 && v->index0 > 0) {
             refuse(em, "BYTES whose lowest index is negative and odd (BUGS.md nd100 D13)");
-            return at;
+            return wrote;
         }
         if ((long)(v->offset / 2u) > at) {
             out(em, "\t.space %ld\n", (long)(v->offset / 2u) - at);
+            wrote += (long)(v->offset / 2u) - at;
             at = (long)(v->offset / 2u);
         }
         /* EXPORT: an ENTR group with the name in front of the data-element, moved to
@@ -1934,10 +2028,10 @@ static long emit_data(emitter *em)
         if (v->exported) {
             long shift = mod_entry_shift(em, v);
             if (em->why)
-                return at;
+                return wrote;
             mod_export(em, v->name, v->alias, shift);
             if (em->why)
-                return at;
+                return wrote;
         }
         out(em, "Lv%d:\t\t\t# %s\n", (int)i, v->name ? v->name : "");
         if (v->init == NULL)
@@ -1949,8 +2043,10 @@ static long emit_data(emitter *em)
                 out(em, "\t.word 0x%04x\n", (hi << 8) | lo);
             }
         at += words;
+        wrote += words;
     }
-    return at;
+    *placed = at;
+    return wrote;
 }
 
 static void emit_main(emitter *em, const ir_routine *rt, long start)
@@ -2002,6 +2098,7 @@ static void emit_main(emitter *em, const ir_routine *rt, long start)
     }
     new_item(em, IT_BREAK);
     ref(em, "jpl i", library(em, "5QUIT"));                 /* PT 3: the end of the program */
+    on_routine_end(em);         /* emit100_on.inc: every word the front end made has come */
     if (em->why)
         return;
     settle(em, start);
@@ -2024,6 +2121,8 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
     const ir_routine *main_rt = NULL;
     size_t            i;
     long              data_words;
+    long              placed = 0;       /* words of data-elements written (emit_data) */
+    uint32_t          bodies = 0;       /* routines with a body written so far */
 
     memset(&em, 0, sizeof em);
     em.unit = unit;
@@ -2050,14 +2149,26 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
 
     out(&em, "# module %s: ND-100 code for nd100-as, written by plancc\n", unit->module);
     out(&em, "\t.text\n");
-    data_words = em.why ? 0 : emit_data(&em);
+    data_words = em.why ? 0 : emit_data(&em, 0, &placed);
     /* the routines in the order of the source, straight after the data (BE01 460). A
-     * routine inside a routine has no code of its own (ir.h, `outer`). */
+     * routine inside a routine has no code of its own (ir.h, `outer`). Behind each
+     * routine with a body come the data-elements declared behind it (emit_data). */
     for (i = 0; i < unit->nroutines && !em.why; i++) {
         const ir_routine *r = &unit->routines[i];
-        if (!r->is_main && !r->outer)
+        if (!r->is_main && !r->outer) {
             data_words = emit_routine(&em, r, data_words);
+            if (!r->external && !em.why) {
+                bodies++;
+                data_words += emit_data(&em, bodies, &placed);
+            }
+        }
     }
+    /* every data-element must have been written: one the front end counts behind more
+     * routines than this back end wrote would be left out without a word */
+    for (i = 0; i < unit->nvars && !em.why; i++)
+        if (!unit->vars[i].external && unit->vars[i].after > bodies)
+            refuse(&em, "a data-element declared behind a routine the ND-100 back end did "
+                        "not write (a fault of the ND-100 back end)");
     if (!em.why && main_rt != NULL)
         set_routine(&em, main_rt);
     if (!em.why && main_rt != NULL) {

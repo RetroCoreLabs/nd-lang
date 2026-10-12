@@ -992,6 +992,10 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         insn(em, "stf ,x %d", k);
         return;
     }
+    if (e != NULL && e->kind == IRX_SUB_ARR) {  /* a part, "name(lo:hi)": emit100_part.inc */
+        part_arg(em, e, k);
+        return;
+    }
     if (e != NULL && e->kind == IRX_ADDR_STR) {
         const ir_string *str = &em->unit->strings[e->value];
         if (str->len == 0) {

@@ -1,0 +1,60 @@
+MODULE nr01
+INTEGER ARRAY : stack(0:400)
+INTEGER : g, h
+ROUTINE VOID,INTEGER (INTEGER) : f(fv)
+  fv + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : p(pv)
+  OUTPUT(1,'I8',pv)
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : tmp(m)
+  INTEGER : la
+  ROUTINE VOID,INTEGER (INTEGER) : na(k)
+    f(k) + f(k + 1) RETURN
+  ENDROUTINE
+  ROUTINE VOID,INTEGER (INTEGER) : nb(j)
+    INTEGER : lb
+    f(j) * f(j + 2) =: lb
+    lb RETURN
+  ENDROUTINE
+  f(m) + f(m + 3) =: la
+  la + na(m) * nb(m) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : vals(m2)
+  INTEGER : lc
+  ROUTINE VOID,INTEGER (INTEGER, INTEGER) : two(x1, x2)
+    x1 * 10 + x2 RETURN
+  ENDROUTINE
+  ROUTINE VOID,VOID : nov
+    IF lc > 5 THEN RETURN ENDIF
+    lc + 1 =: lc
+  ENDROUTINE
+  m2 =: lc
+  nov
+  two(m2 + 1, lc) =: lc
+  two(g, f(m2)) =: g
+  two(two(1, 2), m2) + two(lc, g) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : loops(m3)
+  INTEGER : i, sum
+  ROUTINE VOID,VOID (INTEGER) : acc(d)
+    INTEGER : q
+    FOR q IN 1:d + 1 DO
+      sum + q =: sum
+    ENDFOR
+  ENDROUTINE
+  0 =: sum
+  FOR i IN 1:m3 DO
+    acc(i)
+  ENDFOR
+  sum RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+3 =: g
+p(tmp(2))
+p(vals(4))
+p(g)
+p(loops(3))
+ENDROUTINE
+ENDMODULE

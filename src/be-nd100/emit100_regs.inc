@@ -80,8 +80,18 @@ static const ir_var *frame_var(const emitter *em, int d)
      * "ERRCODE + 1" is AAA 1, HN4 661-662; emit100_on.inc, on_entry) */
     if (d == B_FIRST - 1)
         return &regs_frame_word[d + 128];
-    if (d < B_FIRST || d >= B_FIRST + em->frame_words || d > 127)
+    if (d < B_FIRST || d > 127)
         return NULL;
+    /* the parameters, the value word and the locals; and a word the front end made by
+     * itself (a limit, the word of a handler) from the statement on that makes it, at
+     * the place this back end gave it (emit100_on.inc, on_take) */
+    if (d >= B_FIRST + em->frame_words) {
+        int i;
+        for (i = 0; i < em->nhmap; i++)
+            if (em->hmap[i].d == d)
+                return &regs_frame_word[d + 128];
+        return NULL;
+    }
     return &regs_frame_word[d + 128];
 }
 
@@ -148,7 +158,16 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
      * The second array argument of a call has no second LDX: "two(v, k + 1, w)" is LDF ,B
      * v ; LDX ,B -176 ; STF ,X 6 ; LDA ,B k ; AAA 1 ; STA ,X 11 ; LDF ,B w ; STF ,X 12
      * (tests/oracle100 RL07, listing 514-523). */
-    static const char *const keeps_x[] = { "ldf ,b", "sta ", "stz ", "std ,x", "stf ,x", "lda ", "ldt ",
+    /* "copy sb da": A := B, nothing else changes (ND-06.014.2A). The operands of a
+     * MONITOR_CALL that are words of the stack element follow each other with ONE load of
+     * X: COPY SB DA ; AAA -165 ; LDX ,B -176 ; STA ,X 6 ; COPY SB DA ; AAA -171 ; STA ,X 7
+     * (tests/oracle100 MC2, listing 556-564; emit100_mon.inc). */
+    /* "stf ,b": STF stores T, A and D and changes no register (ND-06.014.2A). The
+     * second of two arguments that are parts of arrays has no second load of X: STF ,B
+     * -172 ; LDF ,B -172 ; LDX ,B -176 ; STF ,X 6 ; ... STF ,B -172 ; LDF ,B -172 ; STF ,X
+     * 11 (tests/oracle100 SA1, listing 1111-1122; emit100_part.inc). */
+    static const char *const keeps_x[] = { "copy sb da", "stf ,b",
+                                           "ldf ,b", "sta ", "stz ", "std ,x", "stf ,x", "lda ", "ldt ",
                                            "saa ", "sat ", "aaa ", "add ", "sub ", "mpy ",
                                            "sha ", "rdiv st", ".word " WORD_SAD_SHR_16,
                                            "skp ", "copy sa dt", "copy st da",
@@ -591,11 +610,17 @@ static int pool_group(const emitter *em, size_t i)
      * another call behind it is no such pair: "JPL I (5UTI4 ; JPL I (5ERET ; JPL I (5QUIT"
      * at t = 121, 122, 123 has no list in front of any of the three (RL06 1023-1025;
      * BR 2.5), where a pair starting at the 5ERET would have had one at 122. */
+    /* With a handler in force the word behind the call is "JPL handler" (item.errw;
+     * emit100_on.inc, error_exit): it is the second word of the pair like JPL I (5ERET,
+     * and never the first of one. Not measured at the edge of a list (no probe has a
+     * call under a handler 122 words past the oldest word); it is one mechanism in the
+     * real compiler - the word behind the call - so it is taken to be the same. */
     if (((it->kind == IT_REF && starts(it->op, "jpl") &&
           strcmp(em->contents[it->n].text[0], "_5ERET") != 0) ||
-         (it->kind == IT_JUMP && it->call)) &&
-        next->kind == IT_REF && starts(next->op, "jpl") &&
-        strcmp(em->contents[next->n].text[0], "_5ERET") == 0)
+         (it->kind == IT_JUMP && it->call && !it->errw)) &&
+        ((next->kind == IT_REF && starts(next->op, "jpl") &&
+          strcmp(em->contents[next->n].text[0], "_5ERET") == 0) ||
+         (next->kind == IT_JUMP && next->call && next->errw)))
         return 1;
     return 0;
 }

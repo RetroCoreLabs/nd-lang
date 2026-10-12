@@ -652,8 +652,12 @@ typedef enum {
                            its IRS_SUB_ENTRY and IRS_SUB_RETURN */
     IRH_CASE_SELECTOR,  /* the selector of a CASE that is worked out once into a word of
                            the frame (once() called from the CASE lowering) */
-    IRH_FOR_LIST        /* the return address of the body of a FOR over a list of values:
+    IRH_FOR_LIST,       /* the return address of the body of a FOR over a list of values:
                            the `slot` of its IRS_SUB_ENTRY and IRS_SUB_RETURN */
+    IRH_FILL_VALUE      /* ND-100 layout only: the value of "value =: BYTES data-element"
+                           worked out once into a word of the frame, which every round of
+                           the store loop reads (lower.c, the store of a single value into
+                           a whole BYTES; src/be-nd100/emit100_fill.inc) */
 } ir_hidden_kind;
 
 typedef struct ir_hidden ir_hidden;

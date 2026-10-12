@@ -239,6 +239,11 @@ static const program programs[] = {
      * parameter (RC02; val_copy, addr_load), an index for a record inside an element
      * (RC03) */
     P("be/RC01"), P("be/RC02"), P("be/RC03"),
+    /* round ten: routines declared inside a routine - their temporaries, values that
+     * are worked out as their parameters, a FOR inside one (NR01); a WRITE parameter, an
+     * array parameter and an error exit under a handler (NR02); emit.c, frame_plan and
+     * nested_statement; regs.inc, val_call */
+    P("be/NR01"), P("be/NR02"),
     { NULL, NULL, 0 }
 };
 

@@ -61,13 +61,18 @@ static int is_local(const emitter *em, const ir_expr *e)
  * parameters at offsets 12, 14, 16 are ,B -172B, -171B, -170B). */
 static int frame_at(emitter *em, long offset)
 {
-    long word = offset / 2;
-    if (offset % 2 != 0 || word < X_PARAM || word - 128 > 127) {
+    int d = frame_peek(em, offset);
+    /* ERRCODE, word 5 of the head, is read like a local inside a handler: "ERRCODE =: h"
+     * is LDA ,B -173 ; STA I h (tests/oracle100 HN1, listing 512-513; emit100_on.inc). No
+     * other word of the head is a place of the intermediate form. A word the front end
+     * made lies where this back end put it (frame_peek in emit100.c). */
+    if (d == FRAME_NONE) {
         refuse(em, "a place in the frame that the B register does not reach (more than 250 "
-                   "words of parameters and locals)");
+                   "words of parameters and locals), or a word the front end made that no "
+                   "statement has made yet");
         return B_FIRST;
     }
-    return (int)(word - 128);
+    return d;
 }
 
 /* op on a one-word place: a data-element of the module through its address word ("LDA I *
@@ -862,6 +867,7 @@ static long emit_routine(emitter *em, const ir_routine *rt, long start)
         new_item(em, IT_BREAK);
         ref(em, "jpl i", library(em, "5LEAV"));
     }
+    on_routine_end(em);         /* emit100_on.inc: every word the front end made has come */
     if (em->why)
         return start;
     settle(em, start);

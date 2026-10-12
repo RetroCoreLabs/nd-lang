@@ -1546,6 +1546,26 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
             if (k == 0) {
                 index = ix;
                 origin = dims->lo[0];
+            } else if (lw->res->opt.data_layout != 100 && index->kind == IRX_CONST &&
+                       ix->kind == IRX_CONST) {
+                /*
+                 * TWO CONSTANT INDEXES ARE ONE CONSTANT
+                 *
+                 * Rule: when both indexes of a two-dimensional array are constants, the
+                 *   index of the element is worked out here: first * length + second.
+                 * Why: PLANC-500 G loads that one constant (it works every part between
+                 *   constants out when it compiles, fold_constants); ours multiplied and
+                 *   added in the program.
+                 * Evidence: tests/oracle/be BE10 lines 44 and 45, "7 =: m(1,2)" with
+                 *   m(0:2,0:3): W2 := 6B; W MOVE 7B,m(W2) - and BE15 lines 34 to 36,
+                 *   grid(1:2,0:2): W2 := 7B for grid(2,1), W3 := 5B for grid(1,2).
+                 * Limit: ND-500 layout and the host only (PLANC-100 F was not asked).
+                 *   One constant index beside one that is no constant is not measured
+                 *   and stays an operation in the program.
+                 */
+                index = new_const(lw, (int32_t)((uint32_t)index->value * (uint32_t)len +
+                                                (uint32_t)ix->value));
+                origin = origin * len + dims->lo[k];
             } else {
                 index = binary(lw, n, IRX_MUL, index, new_const(lw, len));
                 index = binary(lw, n, IRX_ADD, index, ix);
@@ -4179,6 +4199,33 @@ static void lower_statement(lowerer *lw, const fe_node *n)
                 refuse(lw, e, "a store of a BOOLEAN into BYTES, or of a value into a "
                               "BYTES parameter");
                 return;
+            }
+            /* THE ND-100: the store is a LOOP over the elements that reads the value in
+             * every round, so a value that is more than a constant or a data-element is
+             * worked out ONCE into a word of the frame of its own, which is never used
+             * for anything else afterwards. Measured on PLANC-100 F: "buf(i) =: one" is
+             * COPY SA DX ; LDT * ; LBYT ; STA ,B -172 and then the loop with LDA ,B -172
+             * in it; the next such statement takes -171, the third -170, while the
+             * loop's own counter takes the word behind and gives it back
+             * (tests/oracle100 FI1, listing 513-531, 547-566, 604-622); "x =: one" and
+             * "72 =: one" keep no word: LDA I x and SAA 110 stand in the loop (647, 713).
+             * The word is one the front end makes, in the order of the text, like the
+             * limit of a FOR (ir.h, ir_hidden). The ND-500 has one instruction for the
+             * whole store (SFILL) and nothing changes there. A 32-bit value into BYTES
+             * was not measured on the ND-100 and is refused. */
+            if (lw->res->opt.data_layout == 100 && v->kind != IRX_CONST) {
+                ir_stmt **from = lw->tail;
+                if (v->size != 2) {
+                    refuse(lw, e, "a value that is not 16 bits stored into a whole BYTES "
+                                  "for the ND-100");
+                    return;
+                }
+                v = once(lw, v, 2, e);
+                if (v && *from && (*from)->kind == IRS_EVAL && (*from)->e &&
+                    (*from)->e->kind == IRX_STORE && (*from)->e->b == v)
+                    note_hidden(lw, IRH_FILL_VALUE, (uint32_t)v->value, 2, *from);
+                if (!v)
+                    return;
             }
             if (v->kind == IRX_CONST)
                 v->size = 4;

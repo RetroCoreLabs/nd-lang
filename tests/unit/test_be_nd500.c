@@ -499,18 +499,26 @@ static void t_arrays(void)                  /* code-patterns 7.1, 3.4 */
 
 /* A local subroutine runs in the frame of the code that calls it, so the two must not use
  * the same temporaries (found with probe BE15: a routine inside a routine overwrote a
- * value its caller kept across the call). */
+ * value its caller kept across the call).
+ * Since round ten the code of a routine declared inside a routine is written by the
+ * register memory, lies IN FRONT OF the entry of the routine around it with no jump
+ * around it, and has a pool of temporaries of its own right behind its locals - what
+ * PLANC-500 G does (probes tests/oracle/gen GEN07, tests/oracle/be BE15, NR01; emit.c,
+ * frame_plan and nested_statement). So a part result needs a call to wait over. */
 static void t_local_subroutine_has_its_own_temporaries(void)
 {
     static const char src[] =
         "MODULE m\n"
         "INTEGER ARRAY : stack(0:300)\n"
         "INTEGER : a, b\n"
+        "ROUTINE VOID,INTEGER (INTEGER) : f(v)\n"
+        "  v + 1 RETURN\n"
+        "ENDROUTINE\n"
         "ROUTINE VOID,INTEGER (INTEGER) : outer(m)\n"
         "  ROUTINE VOID,INTEGER (INTEGER) : inner(k)\n"
-        "    (k + 1) * (k + 2) RETURN\n"
+        "    f(k) + f(k + 1) RETURN\n"
         "  ENDROUTINE\n"
-        "  (m + 1) * inner(m) RETURN\n"
+        "  f(m) + inner(m) RETURN\n"
         "ENDROUTINE\n"
         "PROGRAM : main\n"
         "INISTACK stack\n"
@@ -518,24 +526,40 @@ static void t_local_subroutine_has_its_own_temporaries(void)
         "ENDROUTINE\n"
         "ENDMODULE\n";
     char *as = compile("subtemps", src, sizeof src - 1, 1);
-    /* frame: m 20, value slot 24, inner: return address 28, k 32, value slot 36; the
-     * temporaries start at 40. inner uses the one at 40, its caller the one at 44. */
+    /* frame: m 20, value slot 24, inner: return address 28, k 32, value slot 36, and the
+     * temporary of inner at 40; the temporaries of the body start behind it, at 44. */
     static const char inner[] =
-        "        w1 := b.32\n"
-        "        w1 + $1\n"
+        "L1:\n"
+        "        entd\n"
+        "        l =: b.28\n"
+        "        r := b.8\n"
+        "        w move b.32,r.20\n"
+        "        call p_F,$0\n"
+        "        if -k go M0:b\n"
+        "        jumpg b.28\n"
+        "M0:\n"
+        "        w2 := b.32\n"
+        "        w2 + $1\n"
+        "        r := b.8\n"
+        "        w2 =: r.20\n"
         "        w1 =: b.40\n"
-        "        w1 := b.32\n"
-        "        w1 + $2\n"
-        "        w1 * b.40\n";
+        "        call p_F,$0\n"
+        "        if -k go M1:b\n"
+        "        jumpg b.28\n"
+        "M1:\n"
+        "        w1 + b.40\n"
+        "        clrk\n"
+        "        jumpg b.28\n"
+        "p_OUTER:\n"                    /* the entry stands behind the inner routine */
+        "        ents $48:w\n";
     static const char caller[] =
-        "        w1 := b.20\n"
-        "        w1 + $1\n"
+        "        w move b.20,b.32\n"    /* the parameter goes straight into its slot */
         "        w1 =: b.44\n"
-        "        w move b.20,b.32\n"
         "        call L1,$0\n"
         "        if k ret\n"
-        "        w1 * b.44\n";
-    if (as && (!strstr(as, inner) || !strstr(as, caller) || !strstr(as, "        ents $48:w\n"))) {
+        "        w1 + b.44\n"
+        "        ret\n";
+    if (as && (!strstr(as, inner) || !strstr(as, caller))) {
         printf("    the temporaries of a local subroutine and of its caller:\n%s\n", as);
         ptest_failed_checks++;
     }
