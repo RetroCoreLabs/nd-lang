@@ -252,6 +252,17 @@ single components and the byte and bit of single elements, both machines:
 `tests/unit/test_layout.c` (`planc_component_get` and `planc_bit_element_get` in
 `src/fe/planc.h` are there for them).
 
+**A written difference from PLANC-500 G, round fifteen (`PKU01`, held to one place in
+`tests/bytes/OPEN`):** the value of `++` or `--` on a component of some bits WITHOUT a sign,
+when it is used ("++ v.py =: n"). PLANC-500 G hands the uncut register on (`W2 + 1B; W2 PUTBF;
+W2 =: n`: n is 8 after 7 where the component holds 0, the fault of `PKU08` below). The value of
+`++ x` is the new content of x (RM 6148); ours writes `W2 AND 7B` first - one instruction at
+program 321B. The component with a sign is cut by the two `W SHA` in the real code too.
+**NOT a written difference, and wrongly said to be one until round fifteen:** `:=:` on a
+component (`PKU02`). The real code leaves `n` as it was in `n :=: v.py`, and so does the
+manual: the exchange of two places is `i :=: j =: i` (RM 6219). Real, manual and ours print
+6 6 6 2.
+
 **A written difference from PLANC-500 G:** the value of a store into a component of some
 bits, when it is used ("m =: v.py =: n"). PLANC-500 G stores the uncut register on: its
 program prints 13 for n where the 3-bit component then holds 5, and 300 where it holds 4
@@ -269,10 +280,15 @@ component with a sign) and prints 5 and 4, on the ND-500 and natively. `PKU08` i
   `be/BE11`; `docs/be-nd500/byte-differences.md` section 19, item 6. A component that is never negative, a
   local record, a record behind a pointer and a record of under four bytes stop the compile
   by name.)
-- `++` and `--` on a component of SOME BITS (`PKU01`: `Wn GETBF; Wn + 1B; Wn PUTBF`, the two
-  shifts after the store for a component with a sign; used as a value the real compiler
-  hands the uncut register on); `:=:` (`PKU02`); a component as a `WRITE` or `READ WRITE`
-  parameter (`PKU04`); as the variable of a FOR (`PKU05`). Measured, not built;
+- (round fifteen, ND-500 only, a record of the module: `++` and `--` on a component of SOME
+  BITS (`PKU01`, `packed_incr`), `:=:` on one without a sign (`PKU02`, `packed_change`), a
+  component as a `WRITE` or `READ WRITE` parameter (`PKU04`) and as the control variable of a
+  FOR that counts up over a number without sign (`PKU05`) are BUILT; `docs/be-nd500/byte-
+  differences.md` section 21.3. `PKU02`, `PKU04`, `PKU05` are the real object; `PKU01` is held
+  to ONE place (below). What still stops the compile by name: the same uses in a local
+  record, behind a pointer, in an element of an array of records, `:=:` on a component with
+  a sign, a FOR variable with a sign, an enumeration or `REVERSE`, and every one of them on
+  the ND-100 and in the native program.)
 - `ADDR` of a component of some bits: PLANC-500 G takes it without a message and gives the
   address of a byte that is not the component's - `IND` of it reads 0 where the component
   holds 3 (`PKU03`). It stays refused: there is nothing right to copy;
@@ -292,8 +308,9 @@ component with a sign) and prints 5 and 4, on the ND-500 and natively. `PKU08` i
 - a range of 21 to 31 bits (ND-100: 17 to 31), a range that holds only 0, an enumeration of
   one value or of more than 128, a pointer in a packed record on the ND-100.
 
-**`PKA01`, `PKR04`, `PKR02`, `PKU01` to `PKU05`, `PKU10`, `PKU11`** stay out of the run
-lists, each refused by name for one of the reasons above (PKR04 passes an array that is a
+**`PKA01`, `PKR04`, `PKR02`, `PKU03`, `PKU10`, `PKU11`** stay out of the run
+lists (`PKU01`, `PKU02`, `PKU04`, `PKU05` are in the list of `e2e_nd500` since round fifteen),
+each refused by name for one of the reasons above (PKR04 passes an array that is a
 record component as a parameter and has a row of bits inside a record; PKR02 has the ranges
 of A19). `PKR05` and `PKU08` compile and are kept out because the real program's output is
 not the manual's.
@@ -894,7 +911,14 @@ eight bytes of the frame for the string descriptor of its target, also when the 
 BYTES of the module and the bytes stay unused (probe TM01; `regs.inc`, `val_text_move`).
 Open under this entry: USE01, BE22, and the written difference FL04.
 
-### C10 - Instruction forms the emitter does not write yet
+### C10 - Instruction forms the emitter does not write yet (CLOSED 2026-10-12, round fifteen)
+
+**Closed, proved with `bytes_nd500` on 2026-10-12 (round fifteen, Debug with sanitizers, 258 probes, 0 failed):** every
+probe this entry names is the real object (`BE35`, `BE18`, `USE06`, `BE37`, `HST05`, `BE38`, `BE39`, `BE23`, `GEN08`, `BE26`,
+`BE11`, `BE33`, `GEN35`, `BE12`, `BE17`, `CP01`, `BE14`, `BE27`, `AL01`, `PKR06`, `NW02`, `BE20`) except two that are
+WRITTEN DIFFERENCES held to exact places under their own entries: `GEN22` (C8, the fault of `PT01`) and `PKR05` (A18). The
+old statement and expression code is deleted (`BUGS.md` C12, round fifteen), so no form is left that "the emitter does not
+write yet" without stopping the compile by name. The history below is kept.
 
 **Done in round three:** a VAR parameter through `IND(B.x)`, a component of a module record
 through `R := address`, `W MOVE R.4B,g`, a narrow constant cut at compile time, a narrow
@@ -1012,7 +1036,13 @@ stays an operation; nothing is done for the ND-100 (A16).
 constant (`src/fe/lower.c`, "two constant indexes are one constant"; BE10 and BE15 match).
 One constant index beside one that is none is not measured and stays an operation.
 
-### C12 - FOR, USING, CASE and handlers have another shape
+### C12 - FOR, USING, CASE and handlers have another shape (CLOSED 2026-10-12, round fifteen)
+
+**Closed, proved with `bytes_nd500` on 2026-10-12 (round fifteen, 258 probes, 0 failed) and `e2e_nd500` (226 of 226):** every
+probe this entry names is the real object (`GEN16`, `BE09`, `CS01` to `CS04`, `CS07`, `GEN07`, `BE15`, `BE13`, `BE16`,
+`BE19`, `BE41`, `BE42`, `FR01`, `FR02`, `FR05`, `BE20`, `BE21`, `FL01` to `FL03`, `OE02`, `OE03`) or a WRITTEN DIFFERENCE
+held to exact places that has its own entry: `CS08`, `FR04`, `FL04` (C9), `FR06` (C15). The fence of the old code is gone.
+The history below is kept.
 
 **Done in round three:** the start value of a FOR is stored first and a constant one keeps its
 own size (`BY WCONV 2B,i`; probes FR01, FR02 - the order was wrong in `src/fe/layout.inc`, so
@@ -2476,3 +2506,24 @@ real object, 21 open (20 written differences held to exact places, `OE02`), `dom
   and `NIL =: ap` (`val_copy`), and the expression fallback `eval_old` (deleted). `push_temp` and `gen` are still used by
   the statements above. These are real mechanisms (what a handler entry does to the tables) that have not been read in the
   real compiler; they are not to be re-labelled "rules" without that.
+
+### C12, C10, C8 and A2, round fifteen (2026-10-12)
+
+**Closed:** `OE02`, `OE03` (new), `PKU02`, `PKU04`, `PKU05` are the real object, each with its packed real domain and a live
+line in `tests/ndlink/order/LIST`; `PKU01` is a written difference held to one place (A2). After the round: 237 of 258 probes
+are the real object, 21 open (all written differences held to exact places), `domains_nd500` 246 whole real files,
+`e2e_nd500` 226 of 226, `ndlink_oracle` 81 of 81 links. `docs/be-nd500/byte-differences.md` section 21 has every rule.
+- THE FENCE IS GONE. The five kinds of statement that still used it (the entry of a handler and of a FOR-list body, the
+  return and end of a local subroutine, OUTPUT of a frame BYTES, one more) are written by `val_statement` (`val_sub`,
+  `val_output`, a constant as a statement writes nothing); `gen_statement_old`, `fence`, `gen` and about 1 300 lines of old
+  code are deleted; a statement that `val_statement` does not write stops the compile by name. Counted again over all
+  `.PLNC` files of `tests/oracle` and the corpus. The one statement "a STANDARD call with a WRITE element" of round
+  fourteen was `pre/MAC25`'s `12 3 =: a` - a bare constant, for which the real compiler writes no code.
+- NOT READ AGAIN, and not claimed: what the real routine does at the entry of a local subroutine (the three tables). The old
+  behaviour was moved; the listings of `FL01` to `FL03`, `BE16`, `HST02` pin it (21.5).
+- `OE02` was misread in round fourteen: the offset of the `ADD2` around the inner call is a plain number, 24B + 4 * (the
+  number of the parameter), not a frame word; no marked operand in `frame_rewrite` was needed (21.2).
+- `PKU02` is NOT a written difference (A2 above).
+- Not built, by name: the new uses of a component of some bits in a local record, behind a pointer, in an element of an
+  array of records; `:=:` on a component with a sign; a FOR variable with a sign, an enumeration or `REVERSE`; a
+  MONITOR_CALL value with a call behind an array parameter.

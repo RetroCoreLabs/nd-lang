@@ -19,8 +19,7 @@
  *     - an element of a row of bits can stand in the BI instructions only.
  *   regs.inc calls this file at the places where that matters (each call has the
  *   comment "packed.inc" there): eval, load_value, asm_place, can_move, the two places
- *   that write a MOVE, val_binary, val_jump and val_store. The old expression code of
- *   emit.c (gen) hands both kinds to packed_gen.
+ *   that write a MOVE, val_binary, val_jump and val_store.
  *
  * WHAT THE REGISTER MEMORY IS TOLD
  *   - Nothing packed by bits is ever remembered in a register: every read is written
@@ -611,33 +610,132 @@ written:
 }
 
 /*
- * emit.c, gen() - THE OLD EXPRESSION CODE meets a place packed by bits (inside a
- * statement the register memory does not write: text, sets, STANDARD routines ...).
+ * "++" AND "--" ON A COMPONENT OF SOME BITS (probe PKU01)
  *
- * Rule: the read or the store is written by the code above and its value is brought
- *   into register 1, where the old code expects every value.
- * Why: the old code runs between two fences (regs.inc, fence): nothing is known of the
- *   registers before it and nothing after it, and it may use every register inside one
- *   step. So the register memory is emptied here, used for this one read or store, and
- *   emptied again; the temporaries of the frame are shared by both (regs.inc,
- *   temp_take).
- * Limit: the instructions are the measured ones; which REGISTER they use inside such a
- *   statement was not measured (the real compiler has one code generator, not two).
- *   Returns 0 when e is neither.
+ * Rule: the pack word is reached as for a read (R := address of the record, kept when it
+ *   is there already), the register is the one GIREG gives, and the component is changed
+ *   in that register, as a WORD:
+ *       Wn GETBF R.K,bit,width      Wn + 1B  (or Wn - 1B)      Wn PUTBF R.K,bit,width
+ *   A component with a sign (a range with a negative bound) gets the two shifts that read
+ *   it, behind the PUTBF:    W SHA Wn,32-width     W SHA Wn,-(32-width)
+ *   The same code stands when the value is not used. The register is the value of the
+ *   expression. R still holds the record behind it: the next read of a component loads no
+ *   R (PKU01 line 24: "W3 GETBF R.0B:S,34B,3B" right behind the ++).
+ * Why / evidence: PLANC-500 G, tests/oracle/be PKU01 - "++ v.py" 70B to 103B, "-- v.py"
+ *   124B to 161B (W2 then W3: the first register is stamped), "++ v.ps" (RANGE (-8:7)) 217B
+ *   to 237B, "++ v.py =: n" 305B to 323B (W2 =: n), "-- v.ps =: n" 342B to 402B (the two
+ *   shifts, then BY WCONV BY2,W3 and W3 =: n).
+ * WRITTEN DIFFERENCE FROM PLANC-500 G (BUGS.md A2): when the value of "++" is USED and the
+ *   component is one without a sign, the real compiler hands the uncut register on: "++
+ *   v.py =: n" with py = 7 gives n = 8 where the component holds 0 (the same fault as the
+ *   value of a store into a component, probe PKU08). The manual's value of "++ x" is the
+ *   new content of x. Ours cuts the register to the component (Wn AND mask) when the value
+ *   is used and the component has no sign; one instruction more than the real object at
+ *   that place only (PKU01 321B). With a sign the real code is cut already (the two shifts).
+ * Limit: only a component of a record that is a data-element of the module, of 2 to 31
+ *   bits (a BOOLEAN or an enumeration of one bit is no number to count). A record behind a
+ *   pointer, a local record and an element of an array of records were not measured and
+ *   stop the compile by name.
  */
-static int packed_gen(emitter *em, const ir_expr *e)
+static void packed_incr(emitter *em, const ir_expr *e, int used, value *res)
 {
-    value v;
+    struct regmem *rm = rm_of(em);
+    const ir_expr *pl = e->b;
+    const char *op = e->kind == IRX_INCR ? "+" : "-";
+    value *din;
+    char word[96];
+    int r, n, width = (int)pl->lo;
 
-    if (!e || !(packed_is(e) || (e->kind == IRX_STORE && packed_is(e->b))))
-        return 0;
-    fence(em);
-    if (e->kind == IRX_STORE)
-        packed_store(em, e, &v);
-    else
-        packed_value(em, e, &v);
-    load_value(em, &v, E_W1);
+    if (pl->kind != IRX_BITFIELD || !(pl->a->kind == IRX_VAR && pl->a->shape == 1) || width < 2)
+        limit_hit("++ or -- on a component of some bits that is not one of a record of the "
+                  "module, or a one-bit component (BUGS.md A2)");
+    din = packed_inner(em, pl);
+    asm_place(em, pl->a, din, word, sizeof word);       /* R := address; R.K */
+    r = giveout(em);
+    n = r - E_W1 + 1;
+    out(em, "        w%d getbf %s,$%ld,$%d\n", n, word, (long)pl->value, width);
+    out(em, "        w%d %s $1\n", n, op);
+    out(em, "        w%d putbf %s,$%ld,$%d\n", n, word, (long)pl->value, width);
+    if (pl->hi) {
+        out(em, "        w sha r%d,$%d\n", n, 32 - width);
+        out(em, "        w sha r%d,$%d\n", n, -(32 - width));
+        rm->zext[r] = 4;
+    } else if (used) {
+        out(em, "        w%d and $%ld\n", n, (long)((1ul << width) - 1ul));
+        rm->zext[r] = width <= 8 ? 1 : width <= 16 ? 2 : 4;
+    } else
+        rm->zext[r] = 4;
+    store_note(em, pl->a);              /* the pack word changed */
+    take(em, res, r, (int)pl->size);
+}
+
+/*
+ * "value :=: component" ON A COMPONENT OF SOME BITS (probe PKU02)
+ *
+ * Rule: the expression puts the value into the component and gives back what the component
+ *   held BEFORE (ir.h, IRX_CHANGE; RM 6219). The old content is read first into a register
+ *   of its own and the new value is written over it, both through the same pack word:
+ *     the value is a data-element:   Wv := n                (loaded first, whole)
+ *                                    Wo GETBF R.K,bit,width ; Wv PUTBF R.K,bit,width
+ *     the value is a constant:       Wo GETBF R.K,bit,width ; BYv := c ; Wv PUTBF R.K,bit,width
+ *   Wo is the value of the expression (a part result). It is read even when the value is
+ *   not used ("n :=: v.py" as a statement leaves the old content in a register that
+ *   nothing stores), and "n :=: v.py" leaves n as it was - the exchange of two places is
+ *   "i :=: j =: i" (RM 6219).
+ * Why / evidence: PLANC-500 G, tests/oracle/be PKU02 - "n :=: v.py" 77B to 115B (W2 := n;
+ *   W3 GETBF; W2 PUTBF), "2 :=: v.py =: m" 165B to 211B (W2 GETBF; BY3 := 2B; W3 PUTBF;
+ *   W2 =: m); the program prints 6 6 6 2. (BUGS.md A2 and PLAN.md said until round fifteen
+ *   that the real code "does not exchange" and that this would be a written difference:
+ *   that was a misreading of the meaning of ":=:". The real compiler and the manual agree.)
+ * Limit: only a component WITHOUT a sign (a signed one has the two shifts behind the read;
+ *   where the real compiler puts them here was not measured) of a record of the module.
+ */
+static int packed_change(emitter *em, const ir_expr *e, value *res)
+{
+    struct regmem *rm = rm_of(em);
+    const ir_expr *pl = e->b, *src = e->a;
+    value v, *din;
+    char word[96];
+    int rv = 0, ro, size = (int)pl->size, width = (int)pl->lo, was;
+
+    if (pl->kind != IRX_BITFIELD || !(pl->a->kind == IRX_VAR && pl->a->shape == 1) ||
+        width < 2 || pl->hi)
+        limit_hit(":=: on a component of some bits that has a sign, or is not one of a record "
+                  "of the module (BUGS.md A2)");
+    int cut = src->kind == IRX_NARROW || (int)src->size > size;
+    if (src->kind == IRX_NARROW)
+        src = src->a;                   /* PUTBF takes the low bits of the whole word */
+    din = packed_inner(em, pl);
+    eval(em, src, &v);
+    if (v.kind != V_CONST)
+        rv = load_value(em, &v, 0);
+    else if (size < 4 && fits(v.k, size))
+        v.size = size;
+    if (rv) {
+        was = rm->busy[rv];
+        rm->busy[rv] = 1;
+    } else
+        was = 0;
+    asm_place(em, pl->a, din, word, sizeof word);       /* R := address; R.K */
+    ro = giveout(em);
+    out(em, "        w%d getbf %s,$%ld,$%d\n", ro - E_W1 + 1, word, (long)pl->value, width);
+    rm->zext[ro] = width <= 8 ? 1 : width <= 16 ? 2 : 4;
+    rm->busy[ro] = 1;
+    if (!rv)
+        rv = load_value(em, &v, 0);     /* a constant: loaded behind the read */
+    rm->busy[ro] = 0;
+    out(em, "        w%d putbf %s,$%ld,$%d\n", rv - E_W1 + 1, word, (long)pl->value, width);
+    if (was == 0 && rv)
+        rm->busy[rv] = 0;
+    store_note(em, pl->a);              /* the pack word changed */
     consume(em, &v);
-    fence(em);
+    if (cut) {
+        /* a value cut to the component's type no longer counts as the data-element it was
+         * loaded from (as in packed_store, PKR06 417B): the next read of n is a MOVE from
+         * memory (PKU02 117B: W MOVE n,R.24B, where the register held n) */
+        rm->ent[rv].kind = WH_NONE;
+        rm->ent[rv].val = NULL;
+    }
+    take(em, res, ro, size);
     return 1;
 }

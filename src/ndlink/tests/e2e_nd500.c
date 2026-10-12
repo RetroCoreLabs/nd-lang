@@ -108,6 +108,8 @@ static const program programs[] = {
     /* MONITOR_CALL: the library with #MON_P, and the names file beside the probe */
     { "be/BE29", "NDLINK_MON_LIB", 1 },
     { "be/OE02", "NDLINK_MON_LIB", 1 },
+    { "be/OE03", "NDLINK_MON_LIB", 1 },
+    P("be/PKU01"), P("be/PKU02"), P("be/PKU04"), P("be/PKU05"),
     P("be/BE33"), P("be/BE35"),
     P("dcl/DCL01"), P("dcl/DCL02"), P("dcl/DCL04"), P("dcl/DCL07"), P("dcl/DCL10"), P("dcl/DCL13"), P("dcl/DCL15"),
     P("dcl/DCL17"), P("dcl/DCL18"), P("dcl/DCL19"), P("dcl/DCL30"), P("dcl/DCL38"), P("dcl/DCL44"), P("dcl/DCL67"),

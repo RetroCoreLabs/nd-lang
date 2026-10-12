@@ -2274,3 +2274,105 @@ place and what to change.
 - Not run: the ND-100 gate (`e2e_nd100`; an ND-100 worker is in the tree). `ir.h` got two fields (`new_range`, `literal`) and
   `lower.c` three small hunks (NEW bounds, the enumeration literal); `brf_unit` and `planc_unit_tests` passed, nothing in
   the ND-100 emitter reads them.
+
+## 21. Round fifteen: the old code is gone, a MONITOR_CALL value with a call, four uses of a component of some bits
+
+2026-10-12. Became the real object, each with its packed real domain and a live line in `tests/ndlink/order/LIST`:
+`be/OE02`, the new `be/OE03`, `be/PKU02`, `be/PKU04`, `be/PKU05`. `be/PKU01` is new and is a written difference held to
+one place. After the round: 237 of 258 probes are the real object, 21 open (all 21 are written differences held to exact
+places); `domains_nd500` 246 whole real files; `e2e_nd500` 226 programs; `ndlink_oracle` 81 of 81 links.
+
+### 21.1 The old statement and expression code is deleted
+
+Counted again over every `.PLNC` of `tests/oracle` and of the corpus with a print in `gen_statement_1` (taken out again): the
+statements that still went through the old code were the entry, the return and the end of a handler or of the body of a FOR
+over a list, `OUTPUT` of a BYTES of the frame, and ONE statement that was no STANDARD call at all (item 3 below). All of
+them now go through `val_statement`; a statement it does not write stops the compile (`a statement the register memory
+does not write (kind N of the intermediate form ...)`), as an expression `eval` does not write has since round fourteen.
+Deleted from `emit.c`, `regs.inc`, `packed.inc`: `gen_statement_old`, `fence`, `gen`, `gen_effect`, `gen_output`, `gen_jump`,
+`gen_binary`, `two_operands`, `gen_unsigned_divide`, `block_operand`, `load`, `is_direct`, `place_prepare`, `place_operand`,
+`place_release`, `push_temp`, `pop_temp`, `build_sub_array`, `ref_operand`, `gen_mon_call`, `gen_call`, `packed_gen` - about
+1 300 lines. `-Wunused-function` found the first two; the rest were found with a call graph from the non-static functions (a
+chain of functions that only call each other is not reported by the compiler). What stays and is no old code: `push_temps`,
+`text_descriptor`, `gen_descriptor` (the register memory calls them).
+
+What each moved piece is, and how it was checked:
+1. **Handler entry, return and end; entry and end of the body of a FOR over a list** (`val_sub`): the same text and the same
+   table changes as the old code, written by the register memory. Entry: every entry and stamp forgotten (what the old
+   `fence` + `forget_everything` did); a handler then writes `W1 =: B.14B` and W1 holds that data-element, with no stamp.
+   Return and end of a handler change nothing; return and end of a body forget everything again. The pool rules
+   (`temp_floor`, `handler_high`) are the old ones. THE ADDRESSES IN THE COMMENT (GENON, GENFEND, GENLDEF) WERE NOT READ
+   AGAIN: this is a move of behaviour that the listings of FL01 to FL03, BE16 and HST02 pin, with the probes and the corpus
+   giving the same bytes before and after. The real routine that writes the entry of a local subroutine has still not been
+   read for this (21.5).
+2. **`OUTPUT` of a BYTES of the frame** (BE14, BE33, GEN35, TX01): `val_output` takes `IRX_ADDR_ARR` over an `IRX_LOCAL` and
+   `array_param` writes it (it already did for a parameter: `Wn LADDR b.x; Wn =: R.44B; lowest; highest`). No change in bytes.
+3. **A constant as a statement** (`pre/MAC25`, `ex(1,2)3 =: a`; the real compiler warns EXPRESSION DOES NOT STORE A VALUE):
+   writes NO code. The real listing has `IF K RET` of the OUTPUT in front and `W MOVE 3B` right behind. The old code loaded
+   the constant into W1. The one statement round fourteen called "a STANDARD call with a WRITE element" was this one (`OC01`
+   is the real object since round fourteen). `MAC25` has no real domain (the compile has a warning), so it is no byte probe.
+
+### 21.2 A MONITOR_CALL value with a call: the offset is a plain number, not a frame word (`OE02`, `OE03`)
+
+Round fourteen read the single probe OE02 as "the offset 34B is the end of the pool words taken so far, a frame word
+`frame_rewrite` must place". Six forms on the real compiler (`OE03` and `OE02`, listing read in order) say otherwise:
+
+| Source | `W ADD2 B.10B,` | Pool words in front |
+|---|---|---|
+| `MONITOR_CALL(267B, dbl(n), dev)` | 30B | the number at B.30B |
+| `MONITOR_CALL(267B, dev, dbl(n))` (OE02) | 34B | the number |
+| `MONITOR_CALL(267B, dev, ia(k + 1), dbl(n))` | 40B | the number, the address of the element |
+| `MONITOR_CALL(267B, dev, ch + 1, g, dbl(n))` | 44B | the number, the sum (saved by the inner CALL) |
+| `MONITOR_CALL(267B, dev, dbl(n) + dbl(n + 1))` | 34B twice | each call has its own pair |
+| `MONITOR_CALL(267B, dev, dbl(dbl(n)))` | 34B once | the outer call has none |
+
+Rule: the offset of the j-th parameter (counted from 1, every parameter, also one that is passed as an address and has no word
+of its own) is 24B + 4 * j, octal - the slot it has in the block of the CALL of `#MON_P`; the number of the monitor call is
+the slot at 24B and is stored first, so even the first parameter has something to step over (an ordinary call has none for the
+first parameter it stores). `val_mon_call` sets `frees_up` to that number for a value that `wrap_expr` takes. The number is
+written as a plain number; no marked operand in `frame_rewrite` was needed. Behind an array parameter (three words) the form
+is not measured and stops the compile.
+Second rule seen in `OE03` ("last"): a value that needs code stays in its register until the CALL, as for a STANDARD call
+(`std_arg` `defer`): the sum `ch + 1` is saved by the CALL of `dbl` (`W1 =: B.34B`), not in front of the `ADD2`.
+
+### 21.3 A component of some bits: `++`, `--`, `:=:`, WRITE and READ WRITE parameter, FOR variable
+
+All on a RECORD PACKED that is a data-element of the module, ND-500 layout only (the front end sets `bits_ok` only when
+`data_layout` is not 100; the ND-100 keeps its refusals and the host back end refuses a place of this kind by name). Probes
+`PKU01`, `PKU02`, `PKU04`, `PKU05` (real listings read in order).
+1. **`++` and `--`** (`packed_incr`): `R := record` (kept when R holds it); the register GIREG gives; `Wn GETBF R.K,bit,width;
+   Wn + 1B; Wn PUTBF ...`; a component with a sign gets the two `W SHA` behind the PUTBF. Statement or value, the same code;
+   R still holds the record afterwards. WRITTEN DIFFERENCE (`PKU01`, held to one place, `BUGS.md` A2): when the value of
+   `++` on a component WITHOUT a sign is used (`++ v.py =: n`) the real compiler hands the uncut register on (8 after 7,
+   where the component holds 0); ours writes `Wn AND mask` first, one instruction (`E507`) at program 321B.
+2. **`value :=: component`** (`packed_change`): the old content is read into a register of its own, the new value is written
+   over it: a data-element is loaded first (`W2 := n; W3 GETBF; W2 PUTBF`), a constant after the read (`W2 GETBF; BY3 := 2B;
+   W3 PUTBF`). `n :=: v.py` leaves `n` as it was. **This is NOT a written difference.** BUGS.md A2 and PLAN.md said "the real
+   code does not exchange"; that confused `:=:` with `i :=: j =: i` (RM 6219: the value of the expression is the old content,
+   and the exchange of two places needs the store behind it). The real compiler, the manual and ours agree; the program prints
+   6 6 6 2 on all three. A value cut to the component loses the register's claim to be the data-element (`W MOVE n,R.24B`
+   next). A component with a sign is not measured and stops the compile.
+3. **WRITE and READ WRITE parameter** (`PKU04`): the ordinary copy-back already wrote it - after the call `R := B.10B;
+   BY2 := R.24B; R := record; W2 PUTBF`, before it for READ WRITE `W2 GETBF; R := B.10B; BY2 =: R.24B`. Only the front end
+   refused it and `call_is_plain` did not take it. Matched at the first run.
+4. **FOR variable** (`PKU05`): store of the start value, then `W2 GETBF; W2 + 1B; W2 PUTBF; W3 GETBF; H3 COMP 4B; IF <= GO`: the
+   compare READS THE COMPONENT AGAIN (the FOR rule for a number without sign compared the register of the store). Built for a
+   component that is never negative, counting up; a component with a sign, an enumeration and `REVERSE` are refused by name
+   (not measured).
+
+### 21.4 Corrections to earlier notes
+
+- 20.4 item 4 and `BUGS.md` C12 round fourteen: "a frame word known only after `frame_rewrite`" is wrong (21.2).
+- 20.9, 19.6, `BUGS.md` A2 and `PLAN.md`: "`:=:` on a component of some bits will be a written difference" is wrong (21.3 item 2).
+- 20.6: "a STANDARD call with a WRITE element needs code" was a constant statement (21.1 item 3).
+
+### 21.5 What was asked and not done in round fifteen
+
+- The real routine that writes the entry of a local subroutine (and what it does to the three tables) was not read again; the
+  move in 21.1 item 1 keeps the behaviour. What a handler entry clears is pinned only by the listings.
+- `++`, `--`, `:=:` on a component of some bits in a local record, behind a pointer, or in an element of an array of records:
+  stop the compile by name; a component with a sign under `:=:`, an enumeration or a signed FOR variable, `REVERSE`: stop by
+  name. `PKU10`, `PKU11`, `PKA01`, a component in `MONITOR_CALL`: unchanged (not built / not measured).
+- `OE03` with an array parameter in front of a call-valued parameter (three words): not measured.
+- The ND-100 gate (`e2e_nd100`) was not run (another worker is in `src/be-nd100`); `brf_unit` was run. The front end changes
+  are guarded by `data_layout != 100`.

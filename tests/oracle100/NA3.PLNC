@@ -1,0 +1,18 @@
+MODULE na3
+INTEGER ARRAY : stack(0:300)
+INTEGER : x, y
+ROUTINE VOID,INTEGER (INTEGER) : outer(n)
+  INTEGER : loc
+  ROUTINE VOID,VOID (INTEGER WRITE) : inner(p)
+    p + 1 =: p
+  ENDROUTINE
+  n =: loc
+  inner(loc)
+  loc RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(9) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

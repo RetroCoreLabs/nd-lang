@@ -1,5 +1,5 @@
 /*
- * regs.inc - part of emit.c (included there, after the old expression code): THE REGISTER
+ * regs.inc - part of emit.c (included there): THE REGISTER
  * MEMORY, and the expression code that works with it.
  *
  * WHAT THIS IS
@@ -29,8 +29,8 @@
  * THE OWNER'S LIMIT - read this before changing anything here
  *   The register memory may only leave out work whose result is already there. It must NEVER
  *   change what a program computes. So an entry "register n holds x" is only kept while the
- *   register really equals x in memory: EVERY write to x forgets it (write_note), a call and
- *   everything the old expression code does forgets everything (fence), and a label only
+ *   register really equals x in memory: EVERY write to x forgets it (write_note), a call
+ *   forgets everything (call_clobber, call_done), and a label only
  *   keeps what holds on every way to it (label_define). Two places where PLANC-500 G's own
  *   memory gives a result the manual does not allow are NOT copied and stay on the open list
  *   of tests/bytes as written differences (BUGS.md C8):
@@ -43,14 +43,13 @@
  *       "c + 1 =: a; 7 =: IND(p); a =: d" with p = ADDR a stores the old register into d.
  *       Here such a store forgets every data-element it could have changed (store_note).
  *
- * WHAT IS NOT BUILT YET
- *   Sets, text, lists, routine pointers, STANDARD routines, MONITOR_CALL, parts of arrays,
- *   arrays inside records behind pointers and nested routines still go through the old code
- *   in emit.c, which works in register 1 and always loads. It is fenced: before it runs every
- *   part result is saved into the frame and everything is forgotten, and after it everything
- *   is forgotten again. That is always correct and not always the real compiler's bytes
- *   (BUGS.md C8, C9, C10). Array elements, record components, IND and pointers are built
- *   since round three: "places that need a register" below.
+ * WHAT IS NOT BUILT
+ *   Since round fifteen there is no other code: the old expression and statement code of
+ *   emit.c (the one that worked in register 1 between two fences) is gone. A statement
+ *   val_statement does not write, and an expression eval does not write, stops the
+ *   compile by name (limit_hit): it is a construct that is not built. The paragraphs
+ *   below say which round built what; where they say "the old code's" they say what was
+ *   so at the time.
  *   Since round four also built here: one member of a set - IN, INSERT, REMOVE
  *   (bit_operand); CASE as a jump through a table (val_statement, IRS_CASE); a register
  *   loaded with a constant as "not empty" (load_value); what a MOVE forgets and what a
@@ -245,6 +244,8 @@ static const char *packed_move(emitter *em, const value *v, int size, char *src,
 static int packed_binary(emitter *em, const value *right, int r, const char *op);
 static int packed_jump(emitter *em, const ir_expr *e, const char *target, int when);
 static void packed_store(emitter *em, const ir_expr *e, value *res);
+static void packed_incr(emitter *em, const ir_expr *e, int used, value *res);
+static int packed_change(emitter *em, const ir_expr *e, value *res);
 
 static struct regmem *rm_of(emitter *em)
 {
@@ -888,19 +889,6 @@ loaded:
     rm->zext[dst] = zext;
     rm->stamp[dst] = em->pos;
     return dst;
-}
-
-/* ---- the old code, fenced -------------------------------------------------------------- */
-
-/* Before the old expression code runs (it works in register 1, uses 2 to 4 and R as it
- * likes and knows nothing of the tables): every part result is saved into the frame and
- * everything is forgotten. See "what is not built yet" at the head. */
-static void fence(emitter *em)
-{
-    int i;
-    for (i = E_W1; i <= E_W4; i++)
-        savrg(em, i);
-    forget_everything(em);
 }
 
 static void eval(emitter *em, const ir_expr *e, value *res);
@@ -2970,6 +2958,10 @@ static void eval(emitter *em, const ir_expr *e, value *res)
         break;
     case IRX_INCR:
     case IRX_DECR:
+        if (e->b->kind == IRX_BITFIELD) {
+            packed_incr(em, e, 1, res);         /* packed.inc: GETBF, + 1B, PUTBF */
+            return;
+        }
         if (e->b->in_packed_rec && e->b->size < 4) {
             val_packed_incr(em, e, res);        /* the register is the value */
             return;
@@ -3329,6 +3321,10 @@ static void eval(emitter *em, const ir_expr *e, value *res)
         val_call(em, e, res);
         return;
     case IRX_CHANGE:
+        if (e->b->kind == IRX_BITFIELD) {
+            packed_change(em, e, res);          /* packed.inc: GETBF, PUTBF */
+            return;
+        }
         /*
          * "value :=: place" (X SWAP place,Xn - CP 4.2)
          *
@@ -3677,7 +3673,10 @@ static int call_is_plain(const ir_expr *e)
         if ((a->mode == IRA_WRITE || a->mode == IRA_READWRITE) &&
             !((is_place(a->e) ||
                ((a->e->kind == IRX_VAR || a->e->kind == IRX_ELEM || a->e->kind == IRX_AT) &&
-                plain_expr(a->e))) &&
+                plain_expr(a->e)) ||
+               /* a component of some bits of a record of the module (probe PKU04) */
+               (a->e->kind == IRX_BITFIELD && a->e->a->kind == IRX_VAR &&
+                a->e->a->shape == 1)) &&
               a->e->size == a->size))
             return 0;
     }
@@ -4484,7 +4483,9 @@ static int mon_call_plain(const ir_expr *e)
  */
 static void val_mon_call(emitter *em, const ir_expr *e)
 {
-    char ops[64 * 60], src[96];
+    char ops[64 * 60], src[96], piece[64][200];
+    value dv[64];
+    int wait[64];
     size_t used = 0;
     int i, t, count = 1;
     if (e->a->kind == IRX_CONST) {
@@ -4494,8 +4495,10 @@ static void val_mon_call(emitter *em, const ir_expr *e)
     } else
         operand(e->a, src, sizeof src);
     used += (size_t)snprintf(ops + used, sizeof ops - used, ",%s", src);
-    for (i = 0; i < e->nargs; i++) {
+    for (i = 0; i < e->nargs && i < 64; i++) {
         const ir_arg *a = &e->args[i];
+        wait[i] = 0;
+        piece[i][0] = 0;
         if (a->mode == IRA_DESC) {
             struct regmem *rm = rm_of(em);
             /* The three words of an array of MONITOR_CALL are NEW words of the frame at
@@ -4510,16 +4513,74 @@ static void val_mon_call(emitter *em, const ir_expr *e)
             rm->in_frame = 1;
             array_param(em, a->e, (unsigned long)t);
             rm->in_frame = 0;
-            used += (size_t)snprintf(ops + used, sizeof ops - used,
-                                     ",ind(b.%d),ind(b.%d),ind(b.%d)", t, t + 4, t + 8);
+            snprintf(piece[i], sizeof piece[i], ",ind(b.%d),ind(b.%d),ind(b.%d)", t, t + 4,
+                     t + 8);
             count += 3;
         } else {
-            std_arg(em, a, src, sizeof src, NULL);
-            used += (size_t)snprintf(ops + used, sizeof ops - used, ",%s", src);
+            /*
+             * A CALL INSIDE THE VALUE OF A MONITOR_CALL PARAMETER: FREES IS MOVED UP AROUND IT
+             *
+             * Rule: the same pair as for the value of a parameter of an ordinary call
+             *       W ADD2 B.10B,offset .. the inner call .. W ADD2 B.10B,-offset
+             *   with the offset of the slot the parameter has in the block of the CALL of
+             *   #MON_P: the number of the monitor call is the slot at 24B, the first
+             *   parameter's slot is 30B, and every parameter - also one that is passed as
+             *   an address and has no word of its own - is the next four bytes: the j-th
+             *   parameter is 24B + 4 * j (octal). The number of the monitor call is stored
+             *   FIRST, so even the first parameter has something to step over (an ordinary
+             *   call has none for the first parameter it stores).
+             * Why: PLANC-500 G writes that. It is a plain NUMBER, not a word of the frame
+             *   (the round fourteen note that called it "a frame word known only after
+             *   frame_rewrite" was a misreading of the single probe OE02, where the
+             *   offset 34B and the pool word B.34B are the same number by chance).
+             * Evidence: tests/oracle/be OE02 line 20 (call as the 2nd parameter: 34B) and
+             *   OE03 - "dbl(n), dev" 30B (first parameter), "dev, ia(k + 1), dbl(n)" 40B,
+             *   "dev, ch + 1, g, dbl(n)" 44B (the 4th parameter although only two of the
+             *   parameters have a word), "dev, dbl(n) + dbl(n + 1)" 34B twice (each call has
+             *   its pair), "dev, dbl(dbl(n))" 34B once (the outer call has none: nothing
+             *   is stored in front of it).
+             * Limit: measured only in front of single words. A value with a call behind an
+             *   ARRAY parameter (three words) is not measured and stops the compile. Only
+             *   the values wrap_expr takes (the forms TS04 shows) are written this way;
+             *   another value with a call stays as before.
+             */
+            struct regmem *rm = rm_of(em);
+            int j;
+            rm->frees_up = 0;
+            if (a->e->kind != IRX_CONST && !is_place(a->e) && !plain_expr(a->e) &&
+                wrap_expr(a->e)) {
+                for (j = 0; j < i; j++)
+                    if (e->args[j].mode == IRA_DESC)
+                        limit_hit("a MONITOR_CALL value with a call behind an array "
+                                  "parameter (not measured)");
+                rm->frees_up = 20L + 4L * (long)(i + 1);
+            }
+            /*
+             * A VALUE THAT IS WORKED OUT STAYS IN ITS REGISTER UNTIL THE CALL
+             *
+             * Rule: as for a STANDARD call (std_arg, `defer`): the value of a parameter that
+             *   needs code is not stored into its word at once; the CALL saves it into the
+             *   next free word (call_clobber) - the CALL of the inner routine when there is
+             *   one, else the CALL of #MON_P.
+             * Evidence: tests/oracle/be OE03 "last", "MONITOR_CALL(267B, dev, ch + 1, g,
+             *   dbl(n))": W1 := ch; W1 + 1B; then the ADD2, R := B.10B, the in-value of dbl,
+             *   and the sum is saved by the CALL of dbl (W1 =: B.34B) - not in front of the
+             *   ADD2. OE02 line 19 ("ch + 1" alone: W2 =: B.34B in front of the CALL) is
+             *   the same rule.
+             */
+            std_arg(em, a, src, sizeof src, &dv[i]);
+            rm->frees_up = 0;
+            wait[i] = src[0] == 0;
+            snprintf(piece[i], sizeof piece[i], ",%s", src);
             count++;
         }
     }
-    call_clobber(em);
+    call_clobber(em);                   /* a value that waits in a register is saved here */
+    for (i = 0; i < e->nargs && i < 64; i++) {
+        if (wait[i])
+            snprintf(piece[i], sizeof piece[i], ",%s", dv[i].text);
+        used += (size_t)snprintf(ops + used, sizeof ops - used, "%s", piece[i]);
+    }
     out(em, "        call ndlib_MON_P,$%d%s\n", count, ops);
     call_done(em);
     after_call(em, e->handler, e->leave_slot);
@@ -4551,7 +4612,8 @@ static int val_output(emitter *em, const ir_stmt *s)
      * W MOVE 5B,B.34B; W MOVE 2B,B.30B; W2 := address; W2 =: B.24B;
      * BY BMOVE B.24B,R.44B,14B) */
     if (is_text && !(s->e2 && (s->e2->kind == IRX_ADDR_STR || s->e2->kind == IRX_DESC ||
-                               (s->e2->kind == IRX_ADDR_ARR && s->e2->a->kind == IRX_VAR) ||
+                               (s->e2->kind == IRX_ADDR_ARR && (s->e2->a->kind == IRX_VAR ||
+                                                                s->e2->a->kind == IRX_LOCAL)) ||
                                (s->e2->kind == IRX_SUB_ARR && plain_expr(s->e2->b) &&
                                 plain_expr(s->e2->c)))))
         return 0;
@@ -4565,8 +4627,9 @@ static int val_output(emitter *em, const ir_stmt *s)
     load_frees(em);
     out(em, "        by bmove vd_%d,r.24,$12\n", string_descriptor(em, s->format));
     if (is_text && (s->e2->kind == IRX_SUB_ARR ||
-                    (s->e2->kind == IRX_ADDR_ARR && s->e2->a->kind == IRX_VAR &&
-                     s->e2->lo != 0)))
+                    (s->e2->kind == IRX_ADDR_ARR &&
+                     (s->e2->a->kind == IRX_LOCAL ||
+                      (s->e2->a->kind == IRX_VAR && s->e2->lo != 0)))))
         /* a whole BYTES of the module whose lowest index is not 0 has no descriptor in
          * the data area here either: Wn := address for index 0; Wn =: R.44B; lowest ->
          * R.50B; highest -> R.54B, as for a parameter (array_param). Probes
@@ -5269,7 +5332,8 @@ static int val_list(emitter *em, const ir_expr *e)
     return 1;
 }
 
-/* Writes the statement if it is one this file knows; returns 0 for the old code's. */
+/* Writes the statement if it is one this file knows; returns 0 for one that is not built
+ * (gen_statement_1 then stops the compile by name). */
 /*
  * THE BOUNDS OF "NEW type (lo:hi)": WORKED OUT FIRST, THEN MOVED INTO THE DESCRIPTOR
  *
@@ -5311,6 +5375,113 @@ static void val_new_range(emitter *em, const ir_expr *lo_st, const ir_expr *hi_s
     }
 }
 
+/*
+ * THE ENTRY, THE RETURN AND THE END OF A HANDLER OR OF THE BODY OF A FOR OVER A LIST
+ *
+ * Rule: both are local subroutines that live in the frame of the routine around them
+ *   (ENTD; L =: B.slot ... CLRK; JUMPG B.slot). What the register memory knows of the
+ *   registers is:
+ *     entry   (handler or body)   every entry and every stamp is cleared: the text is
+ *                                 reached from CALLs, never from the code in front;
+ *                                 a handler then writes W1 =: B.x (the error value) and
+ *                                 W1 holds that data-element, with NO stamp
+ *     return  of a handler        nothing changes
+ *     end     of a handler        nothing changes: the label behind it (the GO around the
+ *                                 handler lands there) keeps what is the same at both
+ *     return and end of a body    every entry and every stamp is cleared again (the body
+ *                                 of a FOR over a list ends like a routine: GENFEND)
+ *   The pool of temporaries is the one of the routine: a handler may use the words the
+ *   code in front of it used (it is called only from the statements behind its ENDON),
+ *   and the words it took for part results are kept from the code behind it
+ *   (temp_floor, handler_high); the body of a FOR over a list shares every word with the
+ *   code in front of it and behind it (it is called only by the head of its own FOR).
+ * Why: PLANC-500 G has one pool for a whole routine (0800B6D1) and no fence: its tables are
+ *   cleared at the entry of a local subroutine by the real compiler itself. The addresses
+ *   earlier rounds read for this (the handler entry stores through ASSM at 0801444D and
+ *   sets the entry of W1 at 08014456 without touching the table of stamps 0800B720; GENFEND
+ *   08019D01 at the end of a body of a FOR; the label GENLDEF 0801A0F9 behind a handler)
+ *   were NOT read again in round fifteen. Round fifteen MOVED the behaviour of the old
+ *   statement code into the register memory unchanged - the 258 probes and the corpus
+ *   give the same bytes - and the rules above are what the listings below show.
+ * Evidence: tests/oracle/be FL01 "hand", FL02 "lst" and "hlimit" (line 17: W1 := m;
+ *   W1 + 1B; W1 =: B.50B), FL03 "lstp", BE16 "tmp" (lines 32 to 35: behind a handler the
+ *   four sums of the RETURN take W2, W3, W4 and then W1), HST02.
+ * Limit: no RETURN with a value stands in a handler or in the body of a FOR over a list
+ *   in any probe or corpus program; it stops the compile by name. Before round fifteen
+ *   these three statements were written between two fences by the old statement code;
+ *   the text and the tables are the same as then (the 253 probes and the chat programs
+ *   give the same bytes).
+ */
+static int for_list_slot(const emitter *em, uint32_t slot);
+
+static int val_sub(emitter *em, const ir_stmt *s)
+{
+    struct regmem *rm = rm_of(em);
+    char a[96];
+    int i, kind;
+
+    switch (s->kind) {
+    case IRS_SUB_ENTRY:
+        if (em->sub_depth >= (int)sizeof em->sub_kind)
+            limit_hit("more local subroutines inside each other than the back end has "
+                      "room for");
+        for (i = E_W1; i <= E_W4; i++)
+            savrg(em, i);
+        forget_everything(em);
+        kind = s->e ? 1 : for_list_slot(em, s->slot) ? 2 : 0;
+        em->sub_kind[em->sub_depth++] = (unsigned char)kind;
+        if (s->e && !em->handler_depth) {
+            em->handler_depth = em->sub_depth;
+            em->handler_high = em->temp_floor;
+        } else if (kind != 2)
+            em->temp_floor = em->max_temps;
+        out(em, "L%d:\n", em->label_base + s->label);
+        out(em, "        entd\n");
+        out(em, "        l =: b.%lu\n", (unsigned long)s->slot);
+        if (s->e) {                     /* W1 =: B.14B, the error value (CP 6.7) */
+            out(em, "        w1 =: %s\n", operand(s->e, a, sizeof a));
+            if (is_place(s->e))
+                remember(rm, E_W1, s->e);
+        }
+        return 1;
+    case IRS_SUB_RETURN:
+        if (s->e)
+            limit_hit("a value returned from a handler or from the body of a FOR over a "
+                      "list is not built");
+        if (em->sub_depth <= 0)
+            limit_hit("a return of a local subroutine that has no entry");
+        kind = em->sub_kind[em->sub_depth - 1];
+        if (kind != 1) {
+            for (i = E_W1; i <= E_W4; i++)
+                savrg(em, i);
+            forget_everything(em);
+        }
+        if (s->label)
+            out(em, "        clrk\n");                                   /* CP 2.4 */
+        out(em, "        jumpg b.%lu\n", (unsigned long)s->slot);
+        return 1;
+    case IRS_SUB_END:
+        if (em->sub_depth <= 0)
+            limit_hit("the end of a local subroutine that has no entry");
+        kind = em->sub_kind[em->sub_depth - 1];
+        if (kind != 1) {
+            for (i = E_W1; i <= E_W4; i++)
+                savrg(em, i);
+            forget_everything(em);
+        }
+        if (em->handler_depth && em->handler_depth == em->sub_depth) {
+            if (em->handler_high > em->temp_floor)
+                em->temp_floor = em->handler_high;
+            em->handler_depth = 0;
+        } else if (kind != 2)
+            em->temp_floor = em->max_temps;
+        em->sub_depth--;
+        return 1;
+    default:
+        return 0;
+    }
+}
+
 static int val_statement(emitter *em, const ir_stmt *s)
 {
     struct regmem *rm = rm_of(em);
@@ -5321,6 +5492,20 @@ static int val_statement(emitter *em, const ir_stmt *s)
     switch (s->kind) {
     case IRS_EVAL:
         if (!s->e)
+            return 1;
+        /*
+         * A CONSTANT AS A STATEMENT WRITES NOTHING
+         *
+         * Rule: an expression that is a constant and stores nothing ("12" on a line of its
+         *   own) gives the warning EXPRESSION DOES NOT STORE A VALUE and no code at all.
+         * Why / evidence: tests/oracle/pre MAC25 line 11 (a macro that leaves "12" in front
+         *   of "3 =: a"): the real listing has OUTPUT's IF K RET at 56B and the next
+         *   instruction, W MOVE 3B, at 57B. Before round fifteen the old statement code
+         *   loaded the constant into W1 here.
+         * Limit: only a constant; another expression that stores nothing never reaches
+         *   this back end (the front end drops it: DCL25, DCL33, STO05 and others).
+         */
+        if (s->e->kind == IRX_CONST)
             return 1;
         if (s->e->kind == IRX_STORE && s->e->new_range == 2)
             return 1;                   /* written with the lowest bound (val_new_range) */
@@ -5395,6 +5580,12 @@ static int val_statement(emitter *em, const ir_stmt *s)
             bit_store_note(em, s->e->b->a);
             return 1;
         }
+        if ((s->e->kind == IRX_INCR || s->e->kind == IRX_DECR) &&
+            s->e->b->kind == IRX_BITFIELD) {
+            packed_incr(em, s->e, 0, &v);       /* GETBF, + 1B, PUTBF; the value is unused */
+            consume(em, &v);
+            return 1;
+        }
         if ((s->e->kind == IRX_INCR || s->e->kind == IRX_DECR) && s->e->b->in_packed_rec &&
             s->e->b->size < 4) {
             val_packed_incr(em, s->e, &v);      /* GETBF, + 1B, PUTBF, SHA SHA */
@@ -5424,7 +5615,7 @@ static int val_statement(emitter *em, const ir_stmt *s)
             return 1;
         }
         if (s->e->kind == IRX_CHANGE &&
-            (is_place(s->e->b) ||
+            (is_place(s->e->b) || s->e->b->kind == IRX_BITFIELD ||
              (!packed_is(elem_form(s->e->b)) &&
               (elem_form(s->e->b)->kind == IRX_ELEM || elem_form(s->e->b)->kind == IRX_AT ||
                (s->e->b->kind == IRX_VAR && s->e->b->shape == 1))))) {
@@ -5712,6 +5903,10 @@ static int val_statement(emitter *em, const ir_stmt *s)
         out(em, "        call L%d,$0\n", em->label_base + s->label);     /* CP 6.5 */
         call_done(em);
         return 1;
+    case IRS_SUB_ENTRY:
+    case IRS_SUB_RETURN:
+    case IRS_SUB_END:
+        return val_sub(em, s);
     case IRS_FATAL:
         /* CALL handler,0B or CALL #FATA,0B (CP 6.6, 6.7 line 26), with what every call
          * does to the registers (call_clobber, call_done): W1 is stamped, so the next

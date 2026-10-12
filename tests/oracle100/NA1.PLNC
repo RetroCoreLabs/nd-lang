@@ -1,0 +1,17 @@
+MODULE na1
+INTEGER ARRAY : stack(0:300)
+INTEGER : x, y
+ROUTINE VOID,VOID : outer
+  ROUTINE VOID,VOID : inner
+    x + 1 =: x
+  ENDROUTINE
+  inner
+  inner
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+3 =: x
+outer
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

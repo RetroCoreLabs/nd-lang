@@ -1,0 +1,33 @@
+MODULE oe03
+% MONITOR_CALL with a value that is a call, where words of the frame are taken before it
+% (round fifteen). OE02 has the call as the third parameter with nothing stored in front of it,
+% and the real compiler writes W ADD2 B.10B,34B / -34B around it: the end of the words taken
+% so far. Here: a stored element address in front of the call, two calls in one value, a call
+% as the first and the last parameter, and a call behind a call. The routines are never called:
+% the calls only have to compile.
+INTEGER ARRAY : stack(0:300)
+INTEGER : dev, ch, g, k := 2
+INTEGER ARRAY : ia(0:9)
+ROUTINE VOID,INTEGER (INTEGER) : dbl(v)
+  v * 3 RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : after(n)
+  MONITOR_CALL(267B, dev, ia(k + 1), dbl(n))
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : twice(n)
+  MONITOR_CALL(267B, dev, dbl(n) + dbl(n + 1))
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : first(n)
+  MONITOR_CALL(267B, dbl(n), dev)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : last(n)
+  MONITOR_CALL(267B, dev, ch + 1, g, dbl(n))
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : deep(n)
+  MONITOR_CALL(267B, dev, dbl(dbl(n)))
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I8',1)
+ENDROUTINE
+ENDMODULE

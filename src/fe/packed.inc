@@ -20,14 +20,17 @@
  *     back end: src/be-nd500/packed.inc.
  *
  * WHAT IS NOT BUILT - refused here by name, BUGS.md A2
- *   - Every other use of such a place: ADDR of it, ++ and --, :=:, as a WRITE or READ
- *     WRITE parameter, as the variable of a FOR, in MONITOR_CALL. All but the last were
- *     measured on PLANC-500 G on 2026-10-13 (tests/oracle/be PKU01 to PKU05; the code is
- *     section 11 of docs/measurements/packed-2026-10-13.md) and are not built; ADDR
- *     gives a wrong address in the real compiler and stays refused. packed_take_bits is
- *     how the two built uses are told from the rest: lower_expr sets lowerer.bits_ok
- *     just before it lowers a place it reads or stores into, and the place takes the
- *     mark.
+ *   - Every other use of such a place: ADDR of it and MONITOR_CALL (and, on the ND-100,
+ *     everything but a read and a plain store). ++ and --, :=:, a WRITE or READ WRITE
+ *     parameter and the control variable of a FOR were measured on PLANC-500 G on
+ *     2026-10-13 (tests/oracle/be PKU01 to PKU05; the code is section 11 of
+ *     docs/measurements/packed-2026-10-13.md) and are BUILT for the ND-500 layout since
+ *     round fifteen (lower.c sets bits_ok for them when data_layout is not 100; the back
+ *     end stops the compile by name for the forms it did not measure). ADDR gives a wrong
+ *     address in the real compiler and stays refused. packed_take_bits is how the built
+ *     uses are told from the rest: lower_expr sets lowerer.bits_ok just before it lowers
+ *     a place it reads, stores into, counts, exchanges or passes as a WRITE parameter, and
+ *     the place takes the mark.
  *   - A BOOLEAN ARRAY PACKED inside a record (PLANC-500 G: the address into a word of the
  *     frame, BI SET1 IND(B.24B)(W2) - probes tests/oracle/dcl PKR04, tests/oracle/be
  *     PKU10; measured, not built), one of two dimensions (PKU11: measured, not built),
@@ -81,12 +84,12 @@ static int packed_component_refused(lowerer *lw, const fe_node *at, const fe_sym
      * src/be-nd100/emit100_packed.inc. Every other use falls to the refusal below on
      * the ND-100 too: none of them was measured on PLANC-100 F. */
     if (fld->bit_width && !bits) {
-        /* measured on PLANC-500 G and not built: ++ and -- (tests/oracle/be PKU01),
-         * :=: (PKU02), a WRITE and a READ WRITE parameter (PKU04), the variable of a
-         * FOR (PKU05) - the code of each is in docs/measurements/packed-2026-10-13.md
-         * section 11. ADDR of such a component (PKU03) is taken by PLANC-500 G without
-         * a message and gives the address of a byte that is not the component's: it
-         * stays refused. In MONITOR_CALL: not measured. */
+        /* ++ and -- (tests/oracle/be PKU01), :=: (PKU02), a WRITE and a READ WRITE
+         * parameter (PKU04) and the variable of a FOR (PKU05) are built for the ND-500
+         * layout since round fifteen: lower.c sets bits_ok for them (docs/measurements/
+         * packed-2026-10-13.md section 11). ADDR of such a component (PKU03) is taken by
+         * PLANC-500 G without a message and gives the address of a byte that is not the
+         * component's: it stays refused. In MONITOR_CALL: not measured. */
         refuse(lw, at, "this use of a component of some bits in a RECORD PACKED - only a "
                        "read and a plain store are built (BUGS.md A2)");
         return 1;

@@ -2387,7 +2387,11 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
         } else if (pt->access & ACC_WRITE) {
             /* WRITE and READ WRITE: the caller copies the slot back (CP 3.2) */
             a->mode = (pt->access & ACC_READ) ? IRA_READWRITE : IRA_WRITE;
+            /* a component of some bits as a WRITE or READ WRITE parameter: built for the
+             * ND-500 layout (probe PKU04); the ND-100 refuses it */
+            lw->bits_ok = lw->res->opt.data_layout != 100;
             a->e = lower_place(lw, arg);
+            lw->bits_ok = 0;
             /* ND-100 layout: an INTEGER4 data-element is taken for a one-word WRITE parameter
              * (PLANC-100 F gives no message and copies the word back widened: probe TY09,
              * BUGS.md nd100 D4); the back end refuses the other forms */
@@ -2397,7 +2401,7 @@ static ir_expr *lower_call_to(lowerer *lw, const fe_node *n, const fe_type *rt,
             if (a->e && ((a->e->size != a->size && !wide_ok) ||
                          (a->e->kind != IRX_VAR && a->e->kind != IRX_LOCAL &&
                           a->e->kind != IRX_ELEM &&
-                          a->e->kind != IRX_AT))) {
+                          a->e->kind != IRX_AT && a->e->kind != IRX_BITFIELD))) {
                 refuse(lw, arg, "a WRITE parameter that is not a plain data-element of the "
                                 "parameter's size");
                 return NULL;
@@ -3271,7 +3275,11 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
         }
         /* ++ place, -- place (CP 4.2) */
         e = new_expr(lw, n->op == PLANC_OP_PLUSPLUS ? IRX_INCR : IRX_DECR, 4);
+        /* a component of some bits as the place of ++ and --: built for the ND-500 layout
+         * (src/be-nd500/packed.inc, packed_incr; probe PKU01); the ND-100 refuses it */
+        lw->bits_ok = lw->res->opt.data_layout != 100;
         e->b = lower_place(lw, n->kids[0]);
+        lw->bits_ok = 0;
         if (!e->b)
             return NULL;
         e->size = e->b->size;
@@ -3321,7 +3329,8 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
             return NULL;
         }
         value = lower_expr(lw, n->kids[0]);
-        lw->bits_ok = n->kind == N_STORE;   /* a plain store: src/fe/packed.inc */
+        /* a plain store, and ":=:" for the ND-500 layout (probe PKU02): src/fe/packed.inc */
+        lw->bits_ok = n->kind == N_STORE || lw->res->opt.data_layout != 100;
         place = lower_place(lw, target);
         lw->bits_ok = 0;
         if (!value || !place)
@@ -3658,6 +3667,13 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
                  (!lim->nonneg || (var->size == 4 && lim->size < 4)))
             mode = FOR_OTHER_SIZE;
     }
+    /* A component of some bits as the control variable: measured only for a number that is
+     * never negative, counting up, with a constant or plain limit (probe PKU05) */
+    if (var->kind == IRX_BITFIELD && (mode != FOR_NONNEG || reverse)) {
+        refuse(lw, n->kids[0], "this kind of control variable (a component of some bits that "
+                               "has a sign, is an enumeration, or counts down: not measured)");
+        return;
+    }
     /* The limit is worked out once. Both real compilers store the start value FIRST and
      * work the limit out after it. PLANC-500 G: tests/oracle/be FR01 line 21 and
      * gen/GEN18 line 13 (W MOVE n,i stands before W1 := n; W1 + 3B; W1 =: B.24B:S in the
@@ -3793,7 +3809,14 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
         st->a = sum;
         st->b = copy_expr(lw, var);
         st->shape = 4;
-        if (wide < 4) {
+        if (var->kind == IRX_BITFIELD) {
+            /* a component of some bits: the register is not the component any more (PUTBF
+             * took the low bits); the compare reads it again - "W2 PUTBF ..; W3 GETBF ..;
+             * H3 COMP 4B" (tests/oracle/be PKU05 line 24) */
+            emit(lw, IRS_EVAL, n)->e = st;
+            a = new_expr(lw, IRX_WIDEN, wide);
+            a->a = copy_expr(lw, var);
+        } else if (wide < 4) {
             a = new_expr(lw, IRX_NARROW, wide);
             a->a = st;
         }
@@ -3839,12 +3862,25 @@ static void lower_for(lowerer *lw, const fe_node *n)
             }
         }
     }
-    if (!body || nitems == 0 || n->kids[0]->kind != N_NAME) {
+    /* the control variable may be a component of some bits of a RECORD PACKED for the ND-500
+     * layout (probe PKU05); every other component or element is refused as before */
+    if (!body || nitems == 0 ||
+        (n->kids[0]->kind != N_NAME &&
+         !(n->kids[0]->kind == N_FIELD && lw->res->opt.data_layout != 100))) {
         refuse(lw, n, "this form of FOR");
         return;
     }
     reverse = (n->flags & NF_REVERSE) != 0;
-    var = name_place(lw, n->kids[0]);
+    if (n->kids[0]->kind == N_FIELD) {
+        lw->bits_ok = 1;                /* src/fe/packed.inc */
+        var = lower_place(lw, n->kids[0]);
+        lw->bits_ok = 0;
+        if (var && var->kind != IRX_BITFIELD) {
+            refuse(lw, n->kids[0], "this kind of control variable");
+            return;
+        }
+    } else
+        var = name_place(lw, n->kids[0]);
     if (!var || var->is_bool) {
         refuse(lw, n->kids[0], "this kind of control variable");
         return;

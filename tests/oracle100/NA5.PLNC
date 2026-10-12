@@ -1,0 +1,19 @@
+MODULE na5
+INTEGER ARRAY : stack(0:300)
+INTEGER : x, y
+ROUTINE VOID,INTEGER (INTEGER) : outer(n)
+  INTEGER : loc
+  ROUTINE VOID,VOID : inner
+    n + loc =: loc
+  ENDROUTINE
+  4 =: loc
+  inner
+  inner
+  loc RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(5) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE
