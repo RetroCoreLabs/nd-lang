@@ -2377,7 +2377,7 @@ All on a RECORD PACKED that is a data-element of the module, ND-500 layout only 
 - The ND-100 gate (`e2e_nd100`) was not run (another worker is in `src/be-nd100`); `brf_unit` was run. The front end changes
   are guarded by `data_layout != 100`.
 
-## 22. Round seventeen: the entry, the returns and the end of a local subroutine (STARTED, NOT FINISHED)
+## 22. Round seventeen: the entry, the returns and the end of a local subroutine (STARTED, NOT FINISHED; depth 2 is in 22.7)
 
 This section is a hand-over. Only what was checked is written as fact.
 
@@ -2533,11 +2533,42 @@ Seven probes were compiled with the real PLANC-500 G and with ours (`tests/oracl
 | LR01 | first of the declarations, with a value, no parameter | object | same bytes |
 | LR02 | last of the declarations, uses a local of the outer routine | object | same bytes |
 | LR03 | declared behind a statement | `ILLEGAL SYNTAX "ROUTINE"` and 8 more messages | other first message (BUGS.md B2, `tests/oracle/TEXT-OPEN`); the line of the first error is the same |
-| LR04 | depth 2, with parameters and values | object | REFUSED (BUGS.md C17) |
+| LR04 | depth 2, with parameters and values | object | same bytes (22.7) |
 | LR05 | two routines, with and without parameters, without a value, called in turn | object | same bytes |
 | LR06 | without a value, a RETURN in the middle (bit 0x40 of 22.5) and ENDROUTINE | object | same bytes |
 | LR07 | with a parameter and a value, two RETURNs | object | same bytes |
 
-LR01, LR02, LR05, LR06 and LR07 are in `tests/bytes/MATCH`, have a packed real domain and a line in `tests/ndlink/order/LIST`, and
+LR01, LR02, LR04, LR05, LR06, LR07 and LR08 (22.7) are in `tests/bytes/MATCH`, have a packed real domain and a line in `tests/ndlink/order/LIST`, and
 are in the list of `e2e_nd500`. `val_sub` was NOT changed: no case but depth 2 differed. The rule of 22.5 holds for all of them.
 "Between statements" is the same case as LR03: a routine cannot stand behind a statement.
+
+### 22.7 Card T3b: a routine inside a routine inside a routine (LR04, LR08 and LR09 match; deeper is open)
+
+Read from the real listings of `tests/oracle/be/LR04` and `LR08` (`tests/bytes/golden/*.LIST`), octal as the listing prints.
+
+LR04: `outer` holds `mid`, which holds `deep`. The program order is: `deep` at 0B (`ENTD; L =: B.60B`), `mid` at 16B
+(`ENTD; L =: B.40B`), then `ENTS` of `outer` at 51B. LR08: `outer` holds `mid`, which holds `d1` (0B) and `d2` (20B);
+then `mid` (73B), then `ENTS` of `outer` (144B).
+
+The layout rule:
+
+1. ORDER. Every routine declared inside the routine being written is a piece of code in front of the `ENTS`. The pieces
+   stand in the order their `ENDROUTINE` is read: the innermost first, then the routine around it, then the next one
+   at the first level, then the `ENTS`. A piece holds nothing of the pieces inside it. (Ours: `nest_from`, `nest_to`
+   and `nest_top` in `src/be-nd500/emit.c`, one piece per routine at any depth, put together in `emit_unit`.)
+2. ENTRY AND RETURN. Each level has its own entry and return, exactly the rule of 22.5: `ENTD; L =: B.slot`, then
+   `CLRK; JUMPG B.slot` at a RETURN, with its own slot (LR04: `deep` 60B, `mid` 40B).
+3. A CALL inside a routine that is declared inside a routine leaves through the slot of THAT routine: `mid` calls
+   `deep` as `CALL; IF -K GO 4B; JUMPG B.40B`, the call form of depth 1. Ours kept the slot of the routine around it
+   only until the first inner routine ended and then set it to 0 (`lower_routine`, `src/fe/lower.c`); it is restored now.
+4. THE FRAME. One frame holds all the locals, in the order of the text (LR08: `y` 54B, `d1` slot 60B, `b` 64B,
+   its value word 70B, `z` 74B, `d2` slot 100B, `c` 104B, value word 110B). The temporaries of a routine lie behind
+   its own words, and what the front end placed behind them moves up. LR08: `d2` holds one temporary at 114B, `mid`
+   holds the next at 120B, and the `ENTS` demand is 124B (the stamps of `ADI` in the listing). The temporaries of the
+   routine around a piece start behind everything the piece has taken.
+
+Ours, in `emit.c`: a routine at depth 2 or deeper gets its own number of temporaries and its place in the frame at
+the slot of the routine declared next to it (`inner_fe_end`), or, with none after it, where the routine around it
+ends. LR08 has the temporary in the LAST inner routine; LR09 (`leaf`, then `d1` with a temporary, then `d2`) has it in
+a routine that is NOT the last, and ours matches it as well.
+

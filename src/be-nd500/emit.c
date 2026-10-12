@@ -192,7 +192,31 @@ typedef struct {
      * INSIDE A ROUTINE LIES IN FRONT OF THE ENTRY OF THE ROUTINE AROUND IT"): where the
      * text of each starts and ends in the body, in bytes of em->text. */
     size_t  nest_from[NEST_MAX], nest_to[NEST_MAX];
-    int     nests;                  /* entries of the two tables that are in use */
+    int     nest_top[NEST_MAX];     /* per piece: 1 when no other piece holds it */
+    int     npieces;                /* entries of the three tables that are in use: ONE
+                                       piece for every routine declared inside the routine
+                                       at ANY depth, in the order the routines END (the
+                                       innermost first - the order PLANC-500 G writes
+                                       them in, probe LR04) */
+    size_t  nest_open[NEST_MAX];    /* where the text of each routine still open started,
+                                       the outermost first */
+    int     nopen;                  /* routines declared inside the routine that are open */
+    /* Per routine still open (index nopen-1 is the innermost): the number its temporaries
+     * are kept by (reg_real), where the front end's frame of it ends, and where its
+     * temporaries start in the front end's frame (before the shift). The routines of the
+     * first level have their numbers and places from frame_plan; one that stands inside
+     * another (depth 2 and deeper) gets a number behind those and its place from the
+     * slot of the routine declared next to it (inner_fe_end). */
+    int      open_id[NEST_MAX];
+    uint32_t open_fe_end[NEST_MAX], open_base[NEST_MAX];
+    int      next_id;               /* the next free number for a routine at depth 2 or more */
+    /* the shift of what stands behind a routine at depth 2 or more (as reg_delta) */
+    int      nin;
+    uint32_t in_end[NEST_MAX];
+    long     in_delta[NEST_MAX];
+    int     nests;                  /* routines of the FIRST level that have ended: the
+                                       number of the one now open, which the registers
+                                       and temporaries of frame_plan are kept by */
     const ir_stmt *nest_skip;       /* the label the front end's jump around such a routine
                                        goes to: neither the jump nor the label is written */
     const ir_stmt *prev;            /* the statement written before the present one, or
@@ -1153,6 +1177,9 @@ static void frame_rewrite_text(emitter *em, const ir_routine *rt, const char *te
                 for (i = 0; i < em->nregions; i++)
                     if (em->reg_fe_end[i] <= n)
                         shift += em->reg_delta[i];
+                for (i = 0; i < em->nin; i++)
+                    if (em->in_end[i] <= n)
+                        shift += em->in_delta[i];
                 if (shift) {
                     to = (unsigned long)((long)n + shift);
                     known = 1;
@@ -1257,6 +1284,29 @@ static void pool_reset(emitter *em)
     rm_of(em)->ndesc = 0;
 }
 
+/* Where the front end's frame of the routine declared inside a routine ends, for the
+ * routine whose entry is s: at the slot of the routine declared next to it (the front end
+ * allocates in the order of the text), or, with none after it, where the routine around it
+ * ends (around). Only the routines of the routine being written are looked at. */
+static uint32_t inner_fe_end(const ir_stmt *s, uint32_t around)
+{
+    int depth = 0;
+    const ir_stmt *t;
+    for (t = s; t; t = t->next) {
+        if (t->kind == IRS_SUB_ENTRY)
+            depth++;
+        else if (t->kind == IRS_SUB_END && --depth == 0)
+            break;
+    }
+    for (t = t ? t->next : NULL; t; t = t->next) {
+        if (t->kind == IRS_SUB_END)
+            break;                      /* the routine around it ends first */
+        if (t->kind == IRS_SUB_ENTRY && !t->e)
+            return t->slot;
+    }
+    return around;
+}
+
 static int nested_statement(emitter *em, const ir_stmt *s)
 {
     struct regmem *rm = rm_of(em);
@@ -1264,10 +1314,10 @@ static int nested_statement(emitter *em, const ir_stmt *s)
     value v;
 
     if (s->kind == IRS_JUMP && nested_entry(em, s->next)) {
-        if (em->nests >= NEST_MAX)
+        if (em->npieces + em->nopen >= NEST_MAX)
             limit_hit("more routines declared inside one routine than the back end has "
                       "room for");
-        em->nest_from[em->nests] = em->len;
+        em->nest_open[em->nopen++] = em->len;
         return 1;                       /* the jump around it is not written */
     }
     if (s == em->nest_skip) {
@@ -1279,12 +1329,30 @@ static int nested_statement(emitter *em, const ir_stmt *s)
             limit_hit("more local subroutines inside each other than the back end has "
                       "room for");
         em->sub_kind[em->sub_depth++] = 0;
-        /* a pool of temporaries of its own, right behind its locals (frame_plan) */
+        /* a pool of temporaries of its own, right behind its locals (frame_plan). A
+         * routine declared inside such a routine (nopen > 1) keeps the place of the
+         * one around it: frame_plan knows the routines of the first level only. */
         pool_reset(em);
-        em->temp_base = TEMP_VIRTUAL + (uint32_t)(em->nests + 1) * TEMP_REGION;
-        em->reg_real[em->nests] =
-            (uint32_t)((long)em->reg_fe_base[em->nests] + em->shift_so_far);
-        em->real_base = em->reg_real[em->nests];
+        if (em->nopen == 1) {
+            em->open_id[0] = em->nests;
+            em->open_fe_end[0] = em->reg_fe_end[em->nests];
+            em->open_base[0] = em->reg_fe_base[em->nests];
+        } else {
+            if (em->next_id >= NEST_MAX)
+                limit_hit("more routines declared inside one routine than the back end "
+                          "has room for");
+            em->open_id[em->nopen - 1] = em->next_id++;
+            em->open_fe_end[em->nopen - 1] =
+                inner_fe_end(s, em->open_fe_end[em->nopen - 2]);
+            em->open_base[em->nopen - 1] = em->open_fe_end[em->nopen - 1];
+        }
+        {
+            int id = em->open_id[em->nopen - 1];
+            em->temp_base = TEMP_VIRTUAL + (uint32_t)(id + 1) * TEMP_REGION;
+            em->reg_real[id] = (uint32_t)((long)em->open_base[em->nopen - 1] +
+                                          em->shift_so_far);
+            em->real_base = em->reg_real[id];
+        }
         forget_everything(em);
         rm->go_pos = -1;
         out(em, "L%d:\n", em->label_base + s->label);
@@ -1314,17 +1382,39 @@ static int nested_statement(emitter *em, const ir_stmt *s)
         return 1;
     }
     if (s->kind == IRS_SUB_END) {
+        int top = em->nopen == 1;
         long delta = (long)((em->real_base + em->temp_top + 3u) / 4u * 4u) -
-                     ((long)em->reg_fe_end[em->nests] + em->shift_so_far);
-        em->reg_delta[em->nests] = delta;
+                     ((long)em->open_fe_end[em->nopen - 1] + em->shift_so_far);
+        if (top) {
+            em->reg_delta[em->nests] = delta;
+        } else {
+            em->in_end[em->nin] = em->open_fe_end[em->nopen - 1];
+            em->in_delta[em->nin++] = delta;
+        }
         em->shift_so_far += delta;
-        pool_reset(em);                 /* the body, or the next such routine: empty */
-        em->temp_base = TEMP_VIRTUAL;
-        em->real_base = (uint32_t)((long)em->body_top + em->shift_so_far);
+        pool_reset(em);                 /* the routine around it, or the next one: empty */
+        if (top) {
+            em->temp_base = TEMP_VIRTUAL;
+            em->real_base = (uint32_t)((long)em->body_top + em->shift_so_far);
+        } else {
+            /* back in the routine around it: its temporaries lie behind everything the
+             * routine just ended has taken (a routine stands before any statement, so
+             * nothing of that pool is alive) */
+            int id = em->open_id[em->nopen - 2];
+            em->temp_base = TEMP_VIRTUAL + (uint32_t)(id + 1) * TEMP_REGION;
+            em->reg_real[id] = (uint32_t)((long)em->open_base[em->nopen - 2] +
+                                          em->shift_so_far);
+            em->real_base = em->reg_real[id];
+        }
         em->sub_depth--;
         forget_everything(em);
         rm->go_pos = -1;
-        em->nest_to[em->nests++] = em->len;
+        em->nopen--;
+        em->nest_from[em->npieces] = em->nest_open[em->nopen];
+        em->nest_to[em->npieces] = em->len;
+        em->nest_top[em->npieces++] = top;
+        if (top)
+            em->nests++;
         if (s->next && s->next->kind == IRS_LABEL)
             em->nest_skip = s->next;
         return 1;
@@ -1592,6 +1682,8 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         em->temp_base = TEMP_VIRTUAL;
         routine_begin(em, rt);          /* the register memory starts empty (regs.inc) */
         em->nests = 0;
+        em->npieces = em->nopen = em->nin = 0;
+        em->next_id = em->nregions;
         em->nest_skip = NULL;
         em->prev = NULL;
         for (s = rt->body; s; s = s->next) {
@@ -1629,10 +1721,11 @@ static void emit_unit(emitter *em, const ir_unit *unit)
          * Limit: only the place of the code moves; no instruction is another one.
          */
         em->pre = NULL;
-        if (em->nests) {
+        if (em->npieces) {
             size_t pre_len = 0, keep = 0, at = 0;
-            int k;
-            for (k = 0; k < em->nests; k++)
+            int k, j;
+            /* the size of the pieces: every one without the pieces inside it */
+            for (k = 0; k < em->npieces; k++)
                 pre_len += em->nest_to[k] - em->nest_from[k];
             em->pre = malloc(pre_len + 1);
             if (!em->pre) {
@@ -1640,10 +1733,32 @@ static void emit_unit(emitter *em, const ir_unit *unit)
                 limit_hit("out of memory");
             }
             pre_len = 0;
-            for (k = 0; k < em->nests; k++) {
-                size_t n = em->nest_to[k] - em->nest_from[k];
-                memcpy(em->pre + pre_len, body + em->nest_from[k], n);
-                pre_len += n;
+            for (k = 0; k < em->npieces; k++) {
+                /* the text of piece k, less each piece that lies inside it (they are
+                 * written on their own, and ended before k did: j < k) */
+                size_t from = em->nest_from[k], to = em->nest_to[k], cur = from;
+                for (;;) {
+                    size_t nxt = to, nto = to;
+                    int found = 0;
+                    for (j = 0; j < k; j++)
+                        if (em->nest_from[j] >= cur && em->nest_to[j] <= to &&
+                            (!found || em->nest_from[j] < nxt)) {
+                            nxt = em->nest_from[j];
+                            nto = em->nest_to[j];
+                            found = 1;
+                        }
+                    memcpy(em->pre + pre_len, body + cur, nxt - cur);
+                    pre_len += nxt - cur;
+                    if (!found)
+                        break;
+                    cur = nto;
+                }
+            }
+            /* the body: everything but the pieces of the first level, which end in the
+             * order they stand in the body */
+            for (k = 0; k < em->npieces; k++) {
+                if (!em->nest_top[k])
+                    continue;
                 memmove(body + keep, body + at, em->nest_from[k] - at);
                 keep += em->nest_from[k] - at;
                 at = em->nest_to[k];

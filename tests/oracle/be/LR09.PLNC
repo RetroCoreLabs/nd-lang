@@ -1,0 +1,28 @@
+MODULE lr09
+INTEGER ARRAY : stack(0:300)
+INTEGER : g
+ROUTINE VOID,INTEGER (INTEGER) : outer(p)
+  INTEGER : x
+  ROUTINE VOID,INTEGER (INTEGER) : mid(a)
+    INTEGER : y
+    ROUTINE VOID,INTEGER (INTEGER) : leaf(b)
+      b + x + y RETURN
+    ENDROUTINE
+    ROUTINE VOID,INTEGER (INTEGER) : d1(c)
+      leaf(c) + leaf(c + 1) RETURN
+    ENDROUTINE
+    ROUTINE VOID,INTEGER (INTEGER) : d2(e)
+      e + y RETURN
+    ENDROUTINE
+    a =: y
+    d1(a) + d2(y) RETURN
+  ENDROUTINE
+  p =: x
+  mid(3) + p RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(2) =: g
+OUTPUT(1,'I8',g)
+ENDROUTINE
+ENDMODULE

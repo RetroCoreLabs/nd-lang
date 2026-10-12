@@ -1219,19 +1219,20 @@ the text - no suffix reaches the encoder; writing the four bytes with `.byte` wo
 stays open here, with the fix named: in `max_size()` let a CONSTANT operand have the ceiling of its own data part (`O_WS`)
 when the text names it with a suffix, or always. Owner of that repository to decide.
 
-### C17 - A routine inside a routine inside a routine is refused (open, card T3)
+### C17 - A routine inside a routine inside a routine (depth 2 built; deeper and the first routine with a temporary open, card T3b)
 
-PLANC-500 G compiles it (probe `be/LR04`, 0 diagnostics, prints 9; real listing in `oracle-out/LR04/LR04.LIST` of a probe
-run, read 2026-10-13): the code of `deep` comes first (program 0B, `ENTD; L =: B.60B`), then `mid` (16B, `ENTD; L =: B.40B`),
-then `ENTS` of `outer` (51B). `mid` calls `deep` as a plain call (`W MOVE`, `CALL`, `0B`) and then `IF -K GO 4B; JUMPG B.40B:S`
-(the leave through the slot of `mid`, the call form `after_call` already writes at depth 1). `plancc` says "not compiled yet: a
-routine inside a routine inside a routine" (`lower_routine`, `src/fe/lower.c`, the test `lw->in_nested`) and, behind it, "a call
-of a routine with this kind of heading". It is NOT a difference in `val_sub`: all three cases of `val_sub` work per routine.
-What stops it is the emitter: `nest_from`/`nest_to`, `reg_real`/`reg_fe_base`/`reg_delta` and `shift_so_far` in
-`src/be-nd500/emit.c` (`nested_statement`, `emit_unit`) keep ONE list of pieces, each piece a routine of the first level;
-a routine inside a piece would need a piece inside a piece (the first try, only taking out the refusal in the lowering, made
-`emit_unit` call `memmove` with a negative size; reverted, nothing changed in `src`). Probe `be/LR04` is in
-`tests/oracle/MANIFEST` (the parser reads it) but NOT in `tests/bytes/MATCH`: it cannot match until this is built.
+**Done.** Probes `be/LR04` (depth 2, parameters and values) and `be/LR08` (two routines inside one, a local word, a
+temporary in the last one, a temporary in the routine around) and `be/LR09` (a temporary in an inner routine that is not the last) are MATCH, have a packed real domain and a line in
+`tests/ndlink/order/LIST`, and are in `e2e_nd500`. The layout rule is `docs/be-nd500/byte-differences.md` 22.7.
+Two causes were found and fixed: (1) the emitter kept one list of pieces for the first level (`nest_from`, `nest_to`);
+it keeps one piece per routine at any depth now, in the order the routines end, each without the pieces inside it;
+(2) `lower_routine` set the leave slot to 0 after an inner routine ended, so the next call in the routine around it
+wrote `IF K RET` instead of `IF -K GO; JUMPG B.slot`; it is restored to the slot of the routine around it now. The refusal
+in `lower.c` is gone.
+
+**Left, each by name.** (a) Words the front end makes by itself (descriptors, `IRH_*` words of `rt->hidden`) inside a
+routine at depth 2 are taken as words of the first-level routine around it (`frame_plan`); not measured. (b) Depth 3 and
+deeper: the code is written the same way, no probe. (c) A routine at depth 2 with a handler or a FOR list inside: no probe.
 
 ## ndlink - what the linker does not do
 
@@ -1559,6 +1560,14 @@ wanted. The path made from a file URI (or into one) drops `E:`. Open, not looked
 other 48 cases of `tools_unit` pass on Windows.
 
 ### H12 - `e2e_chat_host` fails when the machine is busy: the join answer is read in two polls
+
+**Correction, 2026-10-13, measured on a machine with load average 0.00 (no other agent
+running):** the "busy machine" explanation below is incomplete. The shared build folder
+`build/` (on the Windows drive, `/mnt/e/...`) fails 3 of 3 with tokens real 1410, host 1413,
+first difference at token 960, while a clean build of the SAME source in the WSL home
+(ext4) passes 3 of 3 (1410 / 1408). The generated C of the chat programs is byte for byte the
+same in both. So the failure also depends on where the test runs (the file system under the
+work folder, or a leftover in it), not only on other load. Cause not found. Open.
 
 2026-10-12. Open. Not a compiler change. The test passed 9 of 9 on an idle machine, in three
 Debug `-fsanitize=address,undefined` builds (commit d54cbb6 in its own worktree, the working

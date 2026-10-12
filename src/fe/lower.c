@@ -5176,11 +5176,8 @@ static void lower_routine(lowerer *lw, rinfo *ri)
         /* CP 2.4: a slot for the return address, then parameters, value slot, locals -
          * all in the frame of the routine around it; the code is a local subroutine. */
         int past = new_label(lw), saved_exit = lw->loop_exit, saved_depth = lw->sub_depth;
+        uint32_t saved_leave = lw->leave_slot;   /* of the routine around it, if there is one */
         ir_stmt *s;
-        if (lw->in_nested) {
-            refuse(lw, r, "a routine inside a routine inside a routine");
-            return;
-        }
         if (lw->routine->stack && !lw->routine->is_main) {
             refuse(lw, r, "a routine inside a routine with INISTACK that is not the main "
                           "program");
@@ -5221,7 +5218,7 @@ static void lower_routine(lowerer *lw, rinfo *ri)
         if (lw->res->opt.data_layout == 100)
             out->frame_size = lw->routine->frame_size;
         lw->in_nested--;
-        lw->leave_slot = 0;
+        lw->leave_slot = saved_leave;   /* 0 at depth 1; at depth 2 the slot of the routine around */
         lw->loop_exit = saved_exit;
         lw->sub_depth = saved_depth;
         lw->cx = cx.up;
