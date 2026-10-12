@@ -1,0 +1,104 @@
+MODULE pkr06
+TYPE pr = RECORD PACKED
+  BOOLEAN : pz
+  INTEGER RANGE (0:7) : py
+  INTEGER RANGE (-8:7) : ps
+  INTEGER RANGE (0:1000) : pw
+  BOOLEAN : pq
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : i, n
+INTEGER1 : b1
+BOOLEAN : f
+pr : v, w
+pr POINTER : pp
+pr ARRAY : arr(1:3)
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+ROUTINE VOID,VOID (BOOLEAN) : pb(x)
+  IF x THEN p(1) ELSE p(0) ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID (pr) : byparm(r)
+  p(r.py)
+  pb(r.pz)
+  3 =: r.py
+  FALSE =: r.pz
+  -2 =: r.ps
+ENDROUTINE
+ROUTINE VOID,VOID : locrec
+  pr : lr
+  INTEGER : m
+  5 =: lr.py
+  TRUE =: lr.pq
+  FALSE =: lr.pz
+  -7 =: lr.ps
+  999 =: lr.pw
+  lr.py + lr.ps + lr.pw =: m
+  p(m)
+  pb(lr.pq)
+  pb(lr.pz)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  5 =: n
+  n =: v.py
+  -3 =: b1
+  b1 =: v.ps
+  TRUE =: f
+  f =: v.pz
+  n > 3 =: v.pq
+  777 =: v.pw
+  v.py =: n
+  p(n)
+  v.py + 1 =: n
+  p(n)
+  v.ps =: n
+  p(n)
+  v.pw =: n
+  p(n)
+  v.pz =: f
+  pb(f)
+  OUTPUT(1,'A','$')
+  IF v.pz THEN p(11) ENDIF
+  IF NOT v.pq THEN p(12) ELSE p(13) ENDIF
+  IF v.py = 5 THEN p(14) ENDIF
+  IF v.ps < 0 THEN p(15) ENDIF
+  v.pz AND f =: f
+  pb(f)
+  NOT v.pz =: f
+  pb(f)
+  p(v.py)
+  pb(v.pq)
+  v.py + 1 =: v.py
+  p(v.py)
+  OUTPUT(1,'A','$')
+  v =: w
+  p(w.py)
+  p(w.ps)
+  ADDR w =: pp
+  2 =: pp.py
+  TRUE =: pp.pz
+  FALSE =: pp.pq
+  p(pp.py)
+  pb(pp.pq)
+  pp.ps =: n
+  p(n)
+  p(w.py)
+  OUTPUT(1,'A','$')
+  byparm(w)
+  p(w.py)
+  pb(w.pz)
+  p(w.ps)
+  locrec
+  OUTPUT(1,'A','$')
+  2 =: i
+  6 =: arr(i).py
+  TRUE =: arr(i).pq
+  -1 =: arr(3).ps
+  p(arr(i).py)
+  pb(arr(i).pq)
+  p(arr(3).ps)
+  p(arr(1).py)
+ENDROUTINE
+ENDMODULE

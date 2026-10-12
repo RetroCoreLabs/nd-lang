@@ -173,25 +173,33 @@ compiler's object and program file byte for byte; the probes on its open list ru
 print the right text and differ in their bytes (`BUGS.md` nd100 D1). Design: `docs/be-nd100/design.md`. Outstanding, in this order:
 - Register memory, the comparisons with 0 and the placing of address words as PLANC-100 F
   has them, until the four open probes match byte for byte (D1).
-- Routines, the rest (D2; what is built is in `docs/be-nd100/routine-patterns.md`): values
-  of more than one word as parameter, in-value, out-value and local; record parameters
-  (the address column of the ND-100 row in `src/fe/layout.inc` is 0); ON ROUTINEERROR
-  handlers; routines inside routines; STANDARD. Each: a probe on PLANC-100 first.
+- Routines, the rest (D2; what is built is in `docs/be-nd100/routine-patterns.md`): 32-bit
+  values as parameter, in-value, out-value and local; ON ROUTINEERROR handlers; routines
+  inside routines; STANDARD. Each: a probe on PLANC-100 first.
 - Arrays, what is left (D13; what is built is in `docs/be-nd100/data-patterns.md`): an
   array declared inside a routine (measured, probe DA5), BYTES with an odd lowest index
   (measured, DA6), a BYTES element as an operand while A is in use, the shapes of a store
   no probe had; X remembered as an index (D14, probe DA9); which address word an
   instruction takes (D11, probe DB3).
-- Next by need (the chat sources, counted with `plancc --target 100`: FORCE between
-  types that are not both one word 20, arrays of other elements or with two dimensions
-  19, headings with INTEGER4 or record parameters 6, then modules without a main program
-  and EXPORT / IMPORT) and by the refusals over `tests/oracle100`: 32-bit arithmetic
-  (PLANC-100 calls the library for a 32-bit divide, probe N100J) and OUTPUT of a number
-  without sign; records, pointers, IND, ADDR; CASE; FOR over a list of values and over
-  an array; handlers and routines inside routines; the other kinds of local and start
-  value. None of these is measured on PLANC-100 yet beyond the probes BE05 to BE14.
-- Measure and add to the ND-100 row of `src/fe/layout.inc`: arrays of other elements,
-  records, sets, array pointers.
+- Records, what is left (D15; what is built is in `docs/be-nd100/record-patterns.md`):
+  arrays of records, arrays and BYTES inside a record, a text moved into BYTES with
+  `5MOVE` (all measured, probe DR4, section 3 of the document), a record stored into a
+  record in the pairings no probe had, the address of an element with an index that is
+  no constant. `IND(p).component` is refused by the front end (D16).
+- Next by need. The chat sources with `plancc --target 100` (12 files, the first refusal
+  of each, 2026-10-12): `ILLEGAL SYNTAX` at a name the source takes from `$INCLUDE
+  XMP-B02:DEFS` or the screen include, which do not lie in the chat folder (5 - the
+  count was made with the folder alone on the include path), one fragment the real
+  compiler refuses too (CHATXMS), a module without a main program (2), EXPORT or IMPORT
+  of a data-element (2), a BOOLEAN ARRAY PACKED as a parameter (2, A2). `ADDR(buf(0))
+  FORCE xrAddr` is built (probe DF1). Over `tests/oracle100`: 32-bit arithmetic
+  (PLANC-100 calls the
+  library for a 32-bit divide, probe N100J) and OUTPUT of a number without sign; CASE;
+  FOR over a list of values and over an array; a statement that is not a store or a
+  call; handlers and routines inside routines; the other kinds of local and start value.
+  None of these is measured on PLANC-100 yet beyond the probes BE05 to BE14.
+- Measure and add to the ND-100 row of `src/fe/layout.inc`: sets, array pointers,
+  `RECORD PACKED` (A2), arrays of REAL.
 - The front end still makes the jump at the end of an IF without ELSE and of a FOR without
   EXITWHILE, marked `slot = 1`; both ND back ends leave it out now, so the mark and the jump
   can go from `lower.c` (D7).

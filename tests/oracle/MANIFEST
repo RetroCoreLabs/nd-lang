@@ -62,6 +62,13 @@ be/KF06
 be/KF07
 be/KF08
 be/KF09
+be/PT01
+be/PT02
+be/RM08
+be/RM09
+be/RM10
+be/FR01
+be/FR02
 dcl/DCL01
 dcl/DCL02
 dcl/DCL03
@@ -201,6 +208,13 @@ dcl/MPG06
 dcl/MPG07
 dcl/PKD01
 dcl/PKD02
+dcl/PKR01
+dcl/PKR02
+dcl/PKR03
+dcl/PKR04
+dcl/PKR05
+be/PKR06
+be/PKA01
 dcl/SET02
 exp/EXP01
 exp/EXP02

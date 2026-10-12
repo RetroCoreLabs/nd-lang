@@ -172,8 +172,12 @@ typedef struct {
  * was not measured - the ND-100 back end refuses such a routine. An array or BYTES
  * parameter is three words on the ND-100 - the address for index 0, the lowest and the
  * highest index (probe DA3: LDA ,B -171 is MININDEX of the first parameter, a parameter
- * behind it lies at B -167; docs/be-nd100/data-patterns.md 2.4). Record parameters and
- * STANDARD routines are 0 in the table for the ND-100 and are refused here (BUGS.md
+ * behind it lies at B -167; docs/be-nd100/data-patterns.md 2.4). A record parameter, a
+ * record in-value and a record out-value are ONE word on the ND-100, the address of the
+ * record (probe DR3; docs/be-nd100/record-patterns.md 1.5): the address column of the
+ * table. The intermediate form still calls that word a 4-byte value (IRX_ADDR, a 4-byte
+ * IRX_LOCAL); the ND-100 back end reads it as one word (emit100_rec.inc). STANDARD
+ * routines were not measured on the ND-100 and are refused by its back end (BUGS.md
  * nd100 D2). A later change must not put an ND-500 size (4, 12, 20) back
  * into the frame code as a number: ask the table.
  */
@@ -754,6 +758,8 @@ static void lay_out_signature(const lowerer *lw, const fe_type *rt, uint32_t at,
 
 /* ---- expressions -------------------------------------------------------------------- */
 
+#include "packed.inc"           /* packing by bits: what is built, what is refused by name */
+
 static ir_expr *lower_expr(lowerer *lw, const fe_node *n);
 static ir_expr *lower_place(lowerer *lw, const fe_node *n);
 static ir_expr *desc_place(lowerer *lw, const fe_node *n);
@@ -1229,6 +1235,24 @@ static ir_expr *relation(lowerer *lw, const fe_node *n)
         if (k)
             return k;                   /* between constants: see fold_constants */
     }
+    /*
+     * A NARROW VALUE COMPARED WITH THE CONSTANT 0 IS WIDENED TO A WORD FIRST (ND-500)
+     *
+     * Rule: in "x rel 0" with x of one or two bytes, x is brought to four bytes and the
+     *   word is tested; the constant 0 does not take the size of x as other constants do.
+     * Why / evidence: PLANC-500 G. Probe tests/oracle/be RM09 lines 17 to 20:
+     *   "b1 = 0" and "b1 < 0" (INTEGER1) are BY WCONV b1,W2; W TEST W2, "u1 > 0" and
+     *   "u1 = 0" (a range from 0) are BY2 := u1; W TEST W2; BE05 line 71 "b1 >= 0". With
+     *   another constant the compare is narrow (BE05 line 69, "b1 = -5": BY COMP2).
+     * Limit: only with the 0 on the right ("0 < a" is W COMP2 0B,a, RM09 line 21), and not
+     *   for an enumeration (not measured). The result of the compare is the same either
+     *   way; this is about which instructions the ND-500 back end writes. Not for the
+     *   ND-100, where PLANC-100 F is not measured for it.
+     */
+    if (a && b && lw->res->opt.data_layout != 100 && b->kind == IRX_CONST && b->value == 0 &&
+        a->kind != IRX_CONST && a->size < 4 && !is_enum_node(n->kids[0]) &&
+        !is_enum_node(n->kids[1]))
+        a = fit(lw, a, 4);
     unify(lw, &a, &b);
     e->a = a;
     e->b = b;
@@ -1260,6 +1284,7 @@ static ir_expr *name_place(lowerer *lw, const fe_node *n)
          * (CP 3.5: W1 := IND(B.24B)) */
         e = new_expr(lw, IRX_AT, s.size);
         e->a = new_local(lw, f->offset, 4);
+        e->a->addr_slot = 1;            /* ir.h: the slot is an address */
     } else if (f) {
         if (f->kind != F_SLOT || f->dims.ndims)
             return NULL;
@@ -1345,6 +1370,8 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
     int32_t origin = 0;
     int nidx = (int)n->nkids - 1, k;
 
+    if (arr && packed_bits_refused(lw, n, arr->type))    /* src/fe/packed.inc */
+        return NULL;
     if (arr && arr->kind == N_FIELD)
         return field_elem_place(lw, n);                  /* an array inside a record */
     base = ind_desc(lw, arr);
@@ -1506,11 +1533,13 @@ static int record_where(lowerer *lw, const fe_node *n, recloc *loc)
         if (!f || f->kind != F_REF)
             return 0;
         loc->addr = new_local(lw, f->offset, 4);
+        loc->addr->addr_slot = 1;       /* ir.h: the slot is an address */
         return 1;
     case N_INVALUE:
         if (!lw->cx || !lw->cx->info->sig.in_rec)
             return 0;
         loc->addr = new_local(lw, (uint32_t)lw->cx->info->sig.value_slot, 4);
+        loc->addr->addr_slot = 1;       /* ir.h: the slot is an address */
         return 1;
     case N_FIELD:
         if (!n->sym || !n->sym->placed || n->sym->count != 1 || !n->nkids ||
@@ -1630,6 +1659,13 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
         base = new_expr(lw, IRX_VAR, s.size);
         base->var = loc.var;
         base->value = at;
+        /* ir.h, ir_expr.shape 1: the array is a component of a record of the module. The
+         * ND-500 back end takes its address through R first, as PLANC-500 G does (probe
+         * GEN22 line 21); any other reader sees an array at a known place, as before. */
+        /* Not when the lowest index puts "index 0" in front of the record (at < 0): what
+         * PLANC-500 G writes for a displacement below zero from R is not measured. */
+        if (lw->res->opt.data_layout != 100 && loc.off == 0 && !loc.var->is_array && at >= 0)
+            base->shape = 1;
     } else {
         base = new_expr(lw, IRX_LOCAL, s.size);
         base->value = at;
@@ -1709,6 +1745,8 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
     ir_expr *e;
     recloc loc;
 
+    if (packed_component_refused(lw, n, fld))            /* src/fe/packed.inc */
+        return NULL;
     if (!n->nkids || !fld || !fld->placed || fld->count != 1 || !scalar_of(lw, fld->type, &s)) {
         refuse(lw, n, "this kind of record component");
         return NULL;
@@ -1853,6 +1891,8 @@ static ir_expr *array_argument(lowerer *lw, const fe_node *n)
         refuse(lw, n, "this kind of array as a parameter");
         return NULL;
     }
+    if (packed_is_bit_array(y->type))                    /* src/fe/packed.inc */
+        return packed_bit_array_argument(lw, n, e);
     /* the first word of a descriptor is the address for index 0 (CP 1.5) */
     e->a->value -= e->lo * (int32_t)s.size;
     return e;
@@ -2531,11 +2571,22 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
             /* FORCE: the same bits read as another type. Measured for a pointer read as
              * an INTEGER and as another pointer: the word as it is (probe BE23). Between
              * sizes the real compiler warns ILLEGAL DATA-ELEMENT TO BE CONVERTED. */
-            if (a->kind == IRX_CONST)
-                a->size = 4;
-            if (a->size != 4 || ts.size != 4) {
-                refuse(lw, n, "FORCE between types that are not both one word");
-                return NULL;
+            /* "One word" is the word of the machine compiled for: what a pointer takes
+             * there - 4 bytes on the ND-500, 2 on the ND-100 (the PTR column of the
+             * table in layout.inc). Measured on PLANC-100 F, tests/oracle100 DF1: "ip
+             * FORCE INTEGER =: x" with ip in A is STA I x alone, and "ADDR(x) FORCE
+             * INTEGER =: y" is LDA * (a word with the address) ; STA I y - nothing is
+             * done to the value (docs/be-nd100/record-patterns.md 4). An address
+             * (IRX_ADDR) is one word on both machines, whatever size the intermediate
+             * form gives it. For the ND-500 this is the test it was: 4 and 4. */
+            {
+                const uint32_t word = fe_layout(lw->res->opt.data_layout)->simple[LK_POINTER];
+                if (a->kind == IRX_CONST)
+                    a->size = (uint8_t)word;
+                if (ts.size != word || (a->size != word && a->kind != IRX_ADDR)) {
+                    refuse(lw, n, "FORCE between types that are not both one word");
+                    return NULL;
+                }
             }
             return a;                                /* nothing is done to the value */
         }
@@ -3340,6 +3391,8 @@ static void lower_local(lowerer *lw, const fe_node *d)
 
     if (!y || y->kind == SY_LABEL)
         return;                                   /* LABEL : name - nothing to lay out */
+    if (packed_bits_refused(lw, d, y->type))             /* src/fe/packed.inc */
+        return;
     if (y->kind != SY_VAR || !storage_of(lw, y->type, &size, &align) || y->count == 0 ||
         !decl_bounds(d, &dims) || dims.ndims != array_dims(y->type)) {
         refuse(lw, d, "this kind of data-element declared inside a routine");
@@ -3909,8 +3962,22 @@ static void lower_statement(lowerer *lw, const fe_node *n)
         for (i = 0; i < n->nkids; i++)
             if (n->kids[i]->kind == N_BLOCK)
                 lower_block(lw, n->kids[i]);
-            else
+            else {
+                /* The store of the record's address into the hidden pointer is marked
+                 * for the ND-500 back end (ir.h, ir_expr.shape 2 on IRX_STORE):
+                 * PLANC-500 G brings the address into a register and stores that, also
+                 * when it is a data-element - W2 := B.24B:S; W2 =: B.44B:S for "USING r"
+                 * with r a record parameter (probe USE06 line 13) - so that the pointer
+                 * is in a register for the components that follow. Not for the ND-100. */
+                ir_stmt **from = lw->tail, *st, *last = NULL;
                 lower_statement(lw, n->kids[i]);
+                for (st = *from; st; st = st->next)
+                    if (st->kind == IRS_EVAL && st->e && st->e->kind == IRX_STORE &&
+                        st->e->b && st->e->b->kind == IRX_LOCAL)
+                        last = st;
+                if (last && lw->res->opt.data_layout != 100)
+                    last->e->shape = 2;
+            }
         return;
     }
     case N_TYPEDEF: case N_CONSTDEF:
@@ -4197,13 +4264,14 @@ static void lower_data(lowerer *lw, const fe_node *module)
          * refusals at the places that use it do not say why. */
         if (d->kind == N_DECL && d->sym && d->sym->kind == SY_VAR && !d->sym->placed &&
             d->sym->type &&
+            !d->sym->same_as &&
             ((d->sym->type->kind == TY_ARRAY && d->sym->type->packed && d->sym->type->base &&
-              d->sym->type->base->kind == TY_BOOLEAN) ||
+              d->sym->type->base->kind != TY_BYTE) ||
              (d->sym->type->kind == TY_RECORD && d->sym->type->packed &&
               !d->sym->type->rec_size)))
-            refuse(lw, d, "a data-element the real compiler packs by bits (BOOLEAN ARRAY "
-                          "PACKED, BITS, RECORD PACKED with a BOOLEAN, an enumeration or "
-                          "a RANGE): BUGS.md A2");
+            refuse(lw, d, "a packed data-element whose layout is not measured for this "
+                          "machine (the limits are named in src/fe/layout.inc): "
+                          "BUGS.md A2");
         if (d->kind != N_DECL || !d->sym || !d->sym->placed)
             continue;
         y = d->sym;
@@ -4282,8 +4350,10 @@ static void lower_data(lowerer *lw, const fe_node *module)
                         val = k->ivalue ? 1 : 0;          /* TRUE is the word 1 (CP 1.1) */
                     else
                         known = const_int(k, &val);
+                    /* f->bit_width: a component of some bits of a packed record has no
+                     * bytes of its own to put a start value into (src/fe/packed.inc) */
                     if (!f || !f->placed || f->count != 1 || !scalar_of(lw, f->type, &sc) ||
-                        !known) {
+                        !known || f->bit_width) {
                         refuse(lw, init, "this kind of start value");
                         break;
                     }

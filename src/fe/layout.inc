@@ -52,8 +52,13 @@
  *   INTEGER                                    2     stack(0:300) is 301 words
  *   BYTE                                       1     BYTES: two characters to a word, the
  *                                                    first in the high byte
- *   NOT MEASURED, so 0 in the table and refused: arrays of any other element, pointers
- *   to arrays, records, sets.
+ *   every other integer type, BOOLEAN,          as the data-element: one word, INTEGER4
+ *   enumeration, pointer                       two (probe DM1; the note at the row)
+ *   a record                                   its components one after the other, each
+ *                                              as a data-element of its own (probes DR1,
+ *                                              DR4; the note at the row)
+ *   NOT MEASURED, so 0 in the table and refused: arrays of REAL and REAL8, pointers to
+ *   arrays, sets, RECORD PACKED.
  *
  * THE FRAME COLUMNS (head, errcode, descriptor, address) say how the stack element of a
  * routine is made on each machine. They are used by lower.c, which has the rule, the
@@ -118,6 +123,18 @@ int fe_layout_kind(const fe_type *t, layout_kind *k)
         if (t->has_range) {
             if (!t->range_known)
                 return 0;
+            /* A RANGE FROM 0 UP WHOSE HIGHEST VALUE IS ABOVE 2**31 - 1 IS FOUR BYTES. The
+             * front end keeps a bound in 32 bits with sign, so such a highest value reads
+             * as negative here; without this test "INTEGER RANGE (0:37777777777B)" (the
+             * type SLu_long of ND's SLIB definitions) fell into the one-byte row below.
+             * Measured: PLANC-500 G, tests/oracle/dcl/PKR03 - a component of that type is
+             * W MOVE 5B,R.1B, a whole word; PLANC-100 F, tests/oracle100/PKL1 - two words.
+             * Limit: nothing is known of a range whose lowest bound is also above
+             * 2**31 - 1; it stays in the rows below. */
+            if (t->lo >= 0 && t->hi < 0) {
+                *k = LK_RANGE32;
+                return 1;
+            }
             if ((t->lo >= 0 && t->hi <= 255) || (t->lo >= -128 && t->hi <= 127))
                 *k = LK_RANGE8;
             else if ((t->lo >= 0 && t->hi <= 65535) || (t->lo >= -32768 && t->hi <= 32767))
@@ -157,19 +174,23 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element,
     }
     switch (t->kind) {
     case TY_ARRAY:
-        /* AN ARRAY OF BOOLEAN THAT IS PACKED (also written BITS) HAS NO SIZE HERE, so
-         * that a data-element of it gets no place and the compile is refused (BUGS.md
-         * A2). The real compiler gives such an array one BIT per element: measured
-         * sizes on PLANC-500 G, probe tests/oracle/dcl/PKD02 - (0:7) 1 byte, (0:15) 2,
-         * (1:8) 2, (8:15) 1, (1:16) 3, (0:16) 3, (-8:7) 2, BITS (0:15) 2; they fit "the
-         * bytes from index/8 of the lowest index to index/8 of the highest". Which bit
-         * of a byte an element is, and the instructions that reach it, were not
-         * measured, and no back end has an operation on a bit. Until 2026-10-12 this
-         * function gave such an array four bytes per element (64 for the 16 elements
-         * that take 3) and the program was compiled with the wrong size.
-         * PACKED on any other element type changes nothing: INTEGER RANGE (0:3) ARRAY
-         * PACKED (0:7) is 8 bytes, INTEGER1 (1:4) is 4, INTEGER (1:4) is 16 (PKD02). */
+        /* AN ARRAY OF BOOLEAN THAT IS PACKED (also written BITS) HAS NO SIZE PER
+         * ELEMENT: it is one BIT per element and its size comes from its bounds -
+         * bit_array_bytes() below, which place() and layout_record() ask first. So 0
+         * here, for every caller that only has a type.
+         * PACKED on any other element type changes nothing on the ND-500: INTEGER RANGE
+         * (0:3) ARRAY PACKED (0:7) is 8 bytes, INTEGER1 (1:4) is 4, INTEGER (1:4) is 16
+         * (probe tests/oracle/dcl/PKD02).
+         * ON THE ND-100 PACKED DOES change other element types and that is NOT BUILT:
+         * INTEGER1 ARRAY PACKED (1:4) and an enumeration ARRAY PACKED (1:4) are 6 bytes
+         * each - one byte per element, the bytes numbered like the elements, in whole
+         * words (probe tests/oracle100/PKL1) - where the table above gives a word per
+         * element. The code PLANC-100 F writes for such an element was not measured, so
+         * the array gets no size and the compile is refused (BUGS.md A2). BYTES is the
+         * one measured case and has its own row (element BYTE). */
         if (t->packed && t->base && t->base->kind == TY_BOOLEAN)
+            return 0;
+        if (t->packed && t->base && L->machine == 100 && t->base->kind != TY_BYTE)
             return 0;
         return t->base ? type_size_of(L, t->base, 1, size, align) : 0;
     case TY_RECORD:
@@ -216,52 +237,305 @@ static int type_size(const target_layout *L, const fe_type *t, uint32_t *size, u
     return type_size_of(L, t, 0, size, align);
 }
 
-/* Gives every component of a record its place and the record its size.
+/*
+ * PACKING BY BITS - the layout the real compilers give RECORD PACKED and BOOLEAN ARRAY
+ * PACKED. Every rule below was measured on 2026-10-12/13; the table with the probe and
+ * listing line of each row is docs/measurements/packed-2026-10-13.md.
  *
- * A PACKED RECORD WITH A COMPONENT THE REAL COMPILER PACKS BY BITS GETS NO SIZE (BUGS.md
- * A2): rec_size stays 0, every data-element of the type has no place, and the compile is
- * refused. Measured on PLANC-500 G, SIZE of RECORD PACKED types (probe
- * tests/oracle/dcl/PKD01; tutorial program ch09/T0903):
- *     one BOOLEAN                                   1 byte
- *     nine BOOLEANs                                 2
- *     INTEGER RANGE (0:7), BOOLEAN                  1
- *     BOOLEAN, INTEGER                              5
- *     two values of an enumeration of three         1
- *     INTEGER RANGE (0:255), INTEGER RANGE (0:256)  3
- *     INTEGER2, BOOLEAN, INTEGER2                   5
- *     ranges (0:1), (0:3), (0:15), (-1:1)           1
- *     INTEGER1, INTEGER, INTEGER1, BOOLEAN, BOOLEAN, INTEGER RANGE (0:7)   7   (T0903)
- * The sizes fit "every component takes the bits its highest value needs, one after the
- * other, and the record is rounded up to whole bytes". WHERE each component lies - from
- * which end of a byte, and whether a component of whole bytes after a BOOLEAN starts on
- * a byte - cannot be read from a size, and the code that reaches a component of some
- * bits was not measured. So nothing is built on the sizes. Until 2026-10-12 a BOOLEAN in
- * a packed record took four bytes here (15 for the record that takes 7) and the program
- * was compiled with that.
- * A packed record of whole-byte components only (INTEGER, INTEGER1, INTEGER2) is laid
- * out without gaps, as measured (GEN02, PKD01 first type). */
+ * THE PACK WORD. A packed record is filled word by word: 32 bits on the ND-500, 16 on the
+ * ND-100. Components go into the word from its TOP bit down, in the order written. The
+ * first byte of the word in memory holds its top eight bits (both machines store the
+ * high byte first).
+ */
+static uint32_t pack_word_bytes(const target_layout *L)
+{
+    return L->machine == 100 ? 2u : 4u;
+}
+
+static int bits_to_hold(uint32_t v)
+{
+    int n = 0;
+    while (v) {
+        n++;
+        v >>= 1;
+    }
+    return n;
+}
+
+/*
+ * HOW MANY BITS A COMPONENT OF A PACKED RECORD TAKES
+ *
+ * Rule: BOOLEAN 1. An enumeration: the bits that hold its highest position (3 values 2
+ *   bits, 5 values 3). BYTE and INTEGER1 8, INTEGER2 16, INTEGER4 32, INTEGER the machine
+ *   word (32 on the ND-500, 16 on the ND-100). INTEGER RANGE (lo:hi): the bits that hold
+ *   the larger of |lo| and |hi| - (0:1) 1, (0:2) 2, (0:4) 3, (0:8) 4, (0:16) 5, (0:127) 7,
+ *   (0:255) 8, (0:256) 9, (0:65535) 16, (0:65536) 17, (0:1000000) 20, (5:6) 3, (100:103)
+ *   7, (-8:7) 4, (-128:127) 8, (-32768:32767) 16. A pointer is a whole word (ND-500).
+ *   An array, BYTES or a record is not packed into bits: 0.
+ * Why: that is where PLANC-500 G puts the next component, read from the bit numbers of
+ *   its GETBF / PUTBF instructions. The Reference Manual says "the next higher power of 2
+ *   bits" (RM 11998); the real compiler does not round up to a power of 2.
+ * Evidence: tests/oracle/dcl PKR01 (ranges from 0), PKR02 (ranges with a negative bound,
+ *   enumerations), PKR03 (INTEGER1, BYTE, INTEGER2, INTEGER, INTEGER4); tests/oracle100
+ *   PKL1 for the ND-100 (ranges (0:7), (-8:7), (0:4095), BYTE, an enumeration of three,
+ *   INTEGER1, INTEGER, INTEGER4).
+ * Limit - returns -1, the record then has no size and the compile is REFUSED (BUGS.md A2):
+ *   - a range with a negative bound that the real compiler's bits cannot hold: it gives
+ *     (-1:1) ONE bit, (-129:127) 8 and (-3:-2) 2, so 1 reads back as -1 and -129 as 127
+ *     (PKR02). The manual wants the value kept, the real bytes say otherwise; neither is
+ *     built;
+ *   - a range of 21 to 31 bits on the ND-500 and of 17 to 31 bits on the ND-100, a range
+ *     that holds only 0, an enumeration of one value or of more than 128, a pointer on
+ *     the ND-100, an array pointer, a set, REAL: not measured.
+ */
+static int pack_width(const target_layout *L, const fe_type *t)
+{
+    int word = 8 * (int)pack_word_bytes(L), w;
+
+    switch (t->kind) {
+    case TY_BOOLEAN:
+        return 1;
+    case TY_BYTE:
+        return 8;
+    case TY_ENUM: {
+        const fe_sym *f;
+        uint32_t n = 0;
+        for (f = t->fields; f; f = f->next)
+            n++;
+        if (n < 2)
+            return -1;
+        w = bits_to_hold(n - 1u);
+        return w < 8 ? w : -1;
+    }
+    case TY_INTEGER:
+        if (!t->has_range)
+            return t->bits ? t->bits : word;
+        if (!t->range_known)
+            return -1;
+        if (t->lo >= 0 && t->hi < 0)
+            return 32;                         /* highest value above 2**31 - 1: see
+                                                  fe_layout_kind */
+        if (t->hi < t->lo)
+            return -1;
+        {
+            uint32_t a = t->lo < 0 ? 0u - (uint32_t)t->lo : (uint32_t)t->lo;
+            uint32_t b = t->hi < 0 ? 0u - (uint32_t)t->hi : (uint32_t)t->hi;
+            w = bits_to_hold(a > b ? a : b);
+        }
+        if (w == 0)
+            return -1;
+        if (t->lo < 0) {
+            /* the bits must hold the range as a number with sign */
+            int64_t low = -((int64_t)1 << (w - 1)), high = ((int64_t)1 << (w - 1)) - 1;
+            if (t->lo < low || t->hi > high)
+                return -1;
+        }
+        if (w > (L->machine == 100 ? 16 : 20) && w < 32)
+            return -1;
+        return w;
+    case TY_POINTER:
+        if (L->machine == 100 || (t->base && t->base->kind == TY_ARRAY))
+            return -1;
+        return 32;
+    case TY_ARRAY:
+    case TY_RECORD:
+        return 0;
+    default:
+        return -1;
+    }
+}
+
+/*
+ * THE SIZE OF A BOOLEAN ARRAY PACKED (BITS)
+ *
+ * Rule: one bit per element. Element i is bit i of a row of bits that starts at the byte
+ *   element 0 would lie in; bit 0 of a byte is its TOP bit. The array takes the bytes
+ *   from the one that holds its lowest index to the one that holds its highest - on the
+ *   ND-100 the WORDS (16 elements each).
+ * Why: PLANC-500 G reaches an element with the data type BI, "BI SET1 array(Wn)", where
+ *   the operand is the address for index 0 and the register the index (ND-500 bit
+ *   addressing); the size follows from that.
+ * Evidence: ND-500, tests/oracle/dcl PKD02 (sizes: (0:7) 1, (0:15) 2, (1:8) 2, (8:15) 1,
+ *   (1:16) 3, (0:16) 3, (-8:7) 2) and tests/oracle/be PKA01 (bytes printed after stores:
+ *   pa(3) and pa(15) of (0:15) give 16 and 1; pb(1), pb(7), pb(16) of (1:16) give 65, 0,
+ *   128; pd(-8), pd(-1), pd(7) of (-8:7) give 129 and 1). ND-100, tests/oracle100 PKL1:
+ *   (0:15) 2 bytes, (1:16) 4, (0:127) 16, (8:15) 2; pa(3), pa(15) give 16 and 1; pb(1),
+ *   pb(16) give 64, 0, 128, 0.
+ * Limit: one dimension with bounds known at compile time; anything else returns 0 (no
+ *   size, the compile is refused).
+ */
+static int32_t floor_div(int32_t a, int32_t b)
+{
+    return a >= 0 ? a / b : -((-a + b - 1) / b);
+}
+
+static int bit_array_bytes(const target_layout *L, const fe_sym *y, uint32_t *size)
+{
+    int32_t per = 8 * (int32_t)L->unit;
+    const fe_type *t = y->type;
+    if (!t || t->kind != TY_ARRAY || !t->packed || !t->base || t->base->kind != TY_BOOLEAN)
+        return 0;
+    if (y->nbounds != 1 || y->count == 0 || y->bound_hi[0] < y->bound_lo[0])
+        return 0;
+    *size = (uint32_t)(floor_div(y->bound_hi[0], per) - floor_div(y->bound_lo[0], per) + 1) *
+            L->unit;
+    return 1;
+}
+
+/* Is the type a BOOLEAN ARRAY PACKED (BITS)? */
+static int is_bit_array(const fe_type *t)
+{
+    return t && t->kind == TY_ARRAY && t->packed && t->base && t->base->kind == TY_BOOLEAN;
+}
+
+/* Size of a component or a data-element of the module: bit_array_bytes for a row of bits,
+ * else elements times the size of one. */
+static int sym_size(const target_layout *L, const fe_sym *y, uint32_t *size, uint32_t *align)
+{
+    if (is_bit_array(y->type)) {
+        *align = L->unit;
+        return bit_array_bytes(L, y, size);
+    }
+    if (!type_size(L, y->type, size, align))
+        return 0;
+    *size *= y->count;
+    return 1;
+}
+
+/*
+ * Gives every component of a record its place and the record its size.
+ *
+ * A RECORD THAT IS NOT PACKED: each component aligned from the start of the record, as
+ * the table at the head says.
+ *
+ * A PACKED RECORD - the rule, measured on both real compilers:
+ *   1. The record is filled one PACK WORD at a time (32 bits on the ND-500, 16 on the
+ *      ND-100), each word from its top bit down, in the order of the components.
+ *   2. A simple component takes the bits pack_width() gives. If they do not fit into
+ *      what is left of the word, a NEW WORD starts - on the ND-500 at the next BYTE
+ *      after the bits used so far, on the ND-100 at the next 16-bit word. No simple
+ *      component lies across two pack words (RM 12000).
+ *   3. An array, BYTES or a record starts at the next byte (ND-100: word) and the next
+ *      component starts a new pack word behind it.
+ *   4. The record ends with the last byte (ND-100: word) that holds a bit.
+ *   5. A component that takes 8 bits or 16 bits and starts on a byte of the word, with a
+ *      type of just that size (INTEGER1, BYTE, a range of 8 bits; INTEGER2, a range of 16
+ *      bits), and one that takes the whole word, is reached as plain bytes: bit_width
+ *      stays 0. Every other simple component is `bit_width` bits, lowest bit `bit_first`.
+ *   6. "name = other" (an equivalence): the component takes no room and starts where
+ *      the other one starts.
+ * Why: these are the places PLANC-500 G and PLANC-100 F store to, and rule 5 is where
+ *   PLANC-500 G writes BY and H instructions in place of GETBF / PUTBF.
+ * Evidence (ND-500, tests/oracle/dcl): PKR04 - 20 bits then 16: the 16 lie in bytes 3 and
+ *   4 (H2 =: R.3B), the BOOLEANs behind them are bits 15 and 14 of the word at byte 3;
+ *   20 bits then 12: the same word, PUTBF R.0B,0B,14B, and the BOOLEAN behind is a new
+ *   word at byte 4; BOOLEAN, BYTES (0:2), BOOLEAN: bytes 0, 1-3, 4; a packed record or
+ *   an INTEGER ARRAY inside the same way; four ranges of 8 bits are BY3 =: R.1B and so
+ *   on, two of 16 bits H2 =: R.4B:S; INTEGER1, INTEGER2, INTEGER1, INTEGER2, BOOLEAN is
+ *   bytes 0, 1-2, 3, 4-5 and bit 31 of the word at byte 6. PKR03 - BOOLEAN, INTEGER,
+ *   BOOLEAN: W MOVE ..,R.1B and PUTBI R.5B,37B. Tutorial T0903 (7 bytes). PKD01 (sizes).
+ *   PKR05 - rule 6: sizes 4 and 46 for the records of ND's SLIB definitions, 9 for a
+ *   record that is not packed with INTEGER1, INTEGER, INTEGER2 = the INTEGER, INTEGER1.
+ *   ND-100, tests/oracle100 PKL1 (bytes printed after stores, sizes 2, 8, 4, 4, 6, 12, 46;
+ *   the record of RM 12004 lies as the manual draws it).
+ * Limit - what makes the record have NO size (rec_size 0; every data-element of it is
+ *   refused by name, BUGS.md A2): a component pack_width() refuses; on the ND-100 an
+ *   array in a packed record other than BYTES.
+ *   An equivalence in a PACKED record is only placed where the measured place is sound:
+ *   the component is an array, BYTES or a record and the other one starts on a byte, or
+ *   it takes a whole word (ND-100: also two) and the other one starts a pack word. For a
+ *   narrower one PLANC-500 G itself is off: "16 bits = an 8-bit component" is read one
+ *   byte in FRONT of that component (PKR05: H2 := R.-1B, the program prints 1 where the
+ *   two bytes hold 258). Such a component gets no place and using it is refused
+ *   (BUGS.md A18); the record keeps its size.
+ */
 static void layout_record(const target_layout *L, fe_type *rec)
 {
     fe_sym *f;
-    uint32_t pos = 0;
+    uint32_t pos = 0;                   /* not packed: next free byte. Packed: where the
+                                           pack word in use starts */
+    uint32_t used = 0;                  /* packed: bits of that word taken, from the top */
+    const uint32_t wbytes = pack_word_bytes(L), wbits = 8u * wbytes;
+
     for (f = rec->fields; f; f = f->next) {
         uint32_t size, align;
-        if (!L->records || f->kind != SY_FIELD || !f->type ||
-            !type_size(L, f->type, &size, &align) || f->count == 0) {
+        int w;
+
+        f->bit_width = f->bit_first = f->at_word_top = 0;
+        if (!L->records || f->kind != SY_FIELD || !f->type || f->count == 0 ||
+            !sym_size(L, f, &size, &align)) {
             rec->rec_size = 0;                 /* a component of unknown size */
             return;
         }
-        if (rec->packed && (f->type->kind == TY_BOOLEAN || f->type->kind == TY_ENUM ||
-                            (f->type->kind == TY_INTEGER && f->type->has_range))) {
-            rec->rec_size = 0;                 /* packed by bits: see above */
+        w = rec->packed && f->count == 1 ? pack_width(L, f->type) : 0;
+        if (f->same_as) {                      /* rule 6 */
+            const fe_sym *g = f->same_as;
+            int on_byte = g->bit_width == 0 || (wbits - g->bit_first - g->bit_width) % 8u == 0;
+            f->placed = 0;
+            f->size = size;
+            if (!g->placed || g->kind != SY_FIELD)
+                continue;
+            f->offset = g->offset;
+            if (g->bit_width)
+                f->offset += (wbits - g->bit_first - g->bit_width) / 8u;
+            if (!rec->packed)
+                f->placed = 1;
+            else if (w == 0)
+                f->placed = on_byte && (L->machine != 100 || f->offset % 2u == 0);
+            else if (w > 0 && g->at_word_top &&
+                     ((uint32_t)w == wbits || (L->machine == 100 && w == 32)) &&
+                     (uint32_t)w == 8u * size)
+                f->placed = 1;
+            continue;
+        }
+        if (!rec->packed) {
+            pos = (pos + align - 1u) / align * align;
+            f->offset = pos;
+            f->size = size;
+            f->placed = 1;
+            pos += size;
+            continue;
+        }
+        if (w < 0 || (w == 0 && L->machine == 100 && f->type->kind == TY_ARRAY &&
+                      f->type->base && f->type->base->kind != TY_BYTE)) {
+            rec->rec_size = 0;                 /* not measured: see the limit above */
             return;
         }
-        if (!rec->packed)
-            pos = (pos + align - 1u) / align * align;
-        f->offset = pos;
-        f->size = size * f->count;
+        if (w == 0 || (uint32_t)w > wbits) {
+            /* rule 3, and on the ND-100 the 32 bits that are two whole words */
+            pos += (used + 7u) / 8u;
+            pos = (pos + L->unit - 1u) / L->unit * L->unit;
+            f->offset = pos;
+            f->size = size;
+            f->placed = 1;
+            f->at_word_top = 1;
+            pos += size;
+            pos = (pos + L->unit - 1u) / L->unit * L->unit;
+            used = 0;
+            continue;
+        }
+        if (used + (uint32_t)w > wbits) {      /* rule 2 */
+            pos += (used + 7u) / 8u;
+            pos = (pos + L->unit - 1u) / L->unit * L->unit;
+            used = 0;
+        }
+        f->at_word_top = used == 0;
+        if (used % 8u == 0 && (uint32_t)w == 8u * size && (w == 8 || w == 16 ||
+                                                           (uint32_t)w == wbits)) {
+            f->offset = pos + used / 8u;       /* rule 5: plain bytes */
+            f->size = size;
+        } else {
+            f->offset = pos;
+            f->size = wbytes;
+            f->bit_width = (uint8_t)w;
+            f->bit_first = (uint8_t)(wbits - used - (uint32_t)w);
+        }
         f->placed = 1;
-        pos += f->size;
+        used += (uint32_t)w;
+    }
+    if (rec->packed) {
+        pos += (used + 7u) / 8u;
+        pos = (pos + L->unit - 1u) / L->unit * L->unit;
     }
     rec->rec_size = pos;
 }
@@ -277,11 +551,11 @@ static void place(parser *p, fe_sym *y, int no_storage)
 
     if (y->kind != SY_VAR || p->sc->kind != SC_MODULE || no_storage || !y->type)
         return;
-    if ((y->count == 0 && !y->empty) || !type_size(p->lay, y->type, &size, &align))
+    if ((y->count == 0 && !y->empty) || !sym_size(p->lay, y, &size, &align))
         return;
     p->sc->data_size = (p->sc->data_size + align - 1u) / align * align;
     y->offset = p->sc->data_size;
-    y->size = size * y->count;
+    y->size = size;
     y->placed = 1;
     p->sc->data_size += y->size;
     res->data = realloc(res->data, (res->ndata + 1) * sizeof *res->data);

@@ -135,6 +135,13 @@ static const program programs[] = {
      * exponent, SHIFT counts outside -31..31 (src/fe/lower.c, fold_constants) */
     P("be/KF01"), P("be/KF02"), P("be/KF03"), P("be/KF04"), P("be/KF05"), P("be/KF06"),
     P("be/KF07"), P("be/KF08"), P("be/KF09"),
+    /* places that need a register (array elements, record components through R and
+     * through pointers), compares, what a call forgets, FOR with every kind of start
+     * value and limit (src/be-nd500/regs.inc). be/PT01 is NOT in the list, for the reason
+     * BE08 and RM07 are not: "c + 1 =: a; 7 =: IND(p); a =: d" with p = ADDR a - the real
+     * program stores the old content of a register into d and prints 4 and 4; ours
+     * prints 7 and 9, which is what the manual gives (BUGS.md C8). */
+    P("be/PT02"), P("be/RM08"), P("be/RM09"), P("be/RM10"), P("be/FR01"), P("be/FR02"),
     { NULL, NULL, 0 }
 };
 

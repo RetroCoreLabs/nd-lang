@@ -4015,3 +4015,65 @@ instructions or in-line code.
 | GEN33 | the program matched by hand-written `nd500-as` text |
 | GEN34 | STANDARD routines; INISTACK in a routine (`ENTM`) |
 | GEN35 | local arrays and BYTES; array bounds from a parameter |
+
+## 15. Packing by bits: RECORD PACKED, BOOLEAN ARRAY PACKED, BITS
+
+Measured 2026-10-12 and 13. The full tables, each row with its probe and the address of the
+instruction in the real listing, are `docs/measurements/packed-2026-10-13.md`; this section is
+the summary a back end needs. Probes: `tests/oracle/be/PKR06`, `PKA01`,
+`tests/oracle/dcl/PKR01` to `PKR05`.
+
+**State:** the layout is built (`src/fe/layout.inc`). Of the code only two things are built:
+a component the real compiler reaches as plain bytes, and a whole row of bits as an argument.
+Everything in 15.2 and 15.3 is refused by name (`src/fe/packed.inc`, `BUGS.md` A2).
+
+### 15.1 Layout
+
+A packed record is filled one 32-bit word at a time from the top bit down. A component takes
+the bits that hold the larger of its bounds (BOOLEAN 1, INTEGER1 and BYTE 8, INTEGER2 16,
+INTEGER 32); one that does not fit starts a new word at the next byte; an array, BYTES or a
+record inside starts at the next byte. A component of 8 or 16 bits on a byte of its word, and
+one of 32 bits, is plain bytes: `BY2 =: R.0B:S`, `H3 =: R.1B`, `W MOVE 5B,R.1B`.
+
+### 15.2 A component of some bits
+
+The operands are the pack word, the number of the component's lowest bit counted from the
+bottom of the word, and the width; a width of 1 takes the single-bit instructions.
+
+```
+n =: v.py            W1 := n;  R := address of v;  W1 PUTBF R.0B:S,34B,3B
+5 =: lr.py           BY1 := 5B;  W1 PUTBF B.24B:S,34B,3B        (a record in the frame)
+TRUE =: v.pz         W2 := 1B;  W2 PUTBI R.0B:S,37B
+v.py =: n            W2 GETBF R.0B:S,34B,3B;  W2 =: n           (no widening instruction)
+v.ps =: n            W3 GETBF R.0B:S,30B,4B;  W SHA W3,34B;  W SHA W3,-34B;
+                     BY WCONV BY3,W2;  W2 =: n                  (a range with a negative bound)
+v.pz =: f            W2 GETBI R.0B:S,37B;  W MOVE W2,f
+IF v.pz THEN         BY2 := R.0B:S;  BY2 AND 200B;  IF = GO     (the byte and a mask)
+IF NOT v.pq THEN     BY2 := R.2B;  BY2 AND 40B;  IF >< GO
+NOT v.pz =: f        W2 GETBI R.0B:S,37B;  BI2 INV;  W2 =: f
+2 =: pp.py           BY3 := 2B;  W3 PUTBF W2.0B,34B,3B          (the pointer in W2)
+6 =: arr(i).py       W2 := i;  W2 * 3B;  BY3 := 6B;  BY RLADDR arr(W2);  W3 PUTBF R.0B:S,34B,3B
+```
+
+The value is loaded into a register in the size of the component's type (BY, H, W) and the
+bit instruction names the W register of the same number. `nd500-as` knows `getbi`, `putbi`,
+`getbf`, `putbf` (its `instrtab.h`); the operand text it wants was not tried.
+
+### 15.3 An element of a row of bits
+
+The operand is the address of the byte bit 0 would lie in, post-indexed by a W register that
+holds the index; the data type is BI. The first three lines are the forms a set already has
+(section 9.2).
+
+```
+TRUE =: pa(i)        W2 := i;  BI SET1 pa(W2)
+FALSE =: pa(8)       W4 := 10B;  BI STZ pa(W4)
+IF pa(i) THEN        W2 := i;  BI TEST pa(W2);  IF = GO
+f =: pa(i)           W3 := i;  W BICONV f,pa(W3)                (measured with a word of the frame as f)
+pa(i) =: f           W4 := i;  BI WCONV pa(W4),f
+pa(3) AND pa(i)      W3 := 3B;  BI2 := pa(W3);  W4 := i;  BI2 AND pa(W4)
+NOT pa(i)            BI2 := pa(W3);  BI2 INV
+a(k), a parameter    W1 := k;  BI TEST IND(B.24B)(W1)
+la(m), a local       W1 := m;  BI STZ B.24B(W1)
+parm(pb), pb(1:16)   W2 := address of pb;  W2 =: R.24B:S;  W SET1 R.30B:S;  W MOVE 20B,R.34B:S
+```

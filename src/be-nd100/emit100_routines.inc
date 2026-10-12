@@ -28,9 +28,10 @@
  * the source, straight after the data; the eight zero words stand only in front of the
  * main program (BE01 616).
  *
- * WHAT IS NOT COVERED, and refused with a message: values of more than one word as
- * parameter, in-value or out-value; record parameters (array and BYTES parameters are
- * written by desc_arg in emit100_data.inc); STANDARD,
+ * WHAT IS NOT COVERED, and refused with a message: 32-bit values as parameter, in-value
+ * or out-value (array and BYTES parameters are written by desc_arg in emit100_data.inc,
+ * record parameters and record values as one word, their address: emit100_rec.inc);
+ * STANDARD,
  * EXPORT, IMPORT; INISTACK in a routine that is not the main program; routines inside
  * routines; ON handlers; calls through routine pointers.
  *

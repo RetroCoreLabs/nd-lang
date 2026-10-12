@@ -502,3 +502,142 @@ gave it.
 - What the first lines of `GENJUMP` do (`08019AEA`-`08019B0D`: when the piece made last is of
   kind `3A` and two bits of the label are clear, that piece is taken out and put back behind the
   jump as kind `FA`) was not worked out. No probe showed an effect on the bytes.
+- Where the two windows are emptied (`0801C968`, called at `08013D3F` and `08014157`): by the
+  name list of the domain the first address lies in `GENDROUTIN` (`08013D0D`, the end of a
+  routine) and the second in `GENLEND` (`08014139`). What `GENLEND` ends was not read. It is
+  not the end of a handler or of the body of a FOR over a list: the real `GO` around those is in
+  the one-byte form (`BE13` at 136B, 314B, 340B; `BE09` at 1451B), which it could not be if the
+  windows were emptied before its label is placed. For the bytes it cannot matter whether the
+  windows are emptied at the end of a routine or only at the end of the file: a jump is decided
+  from the jumps BEHIND it that are still long, and its label always lies in its own routine
+  (the note at the head of `jumps.c`).
+
+## 9. Round three: places that need a register, the store rule, compares, constants
+
+Read 2026-10-12 in `nd500/planc-500-g00.asm`, then measured with the probes `be/PT01`, `PT02`,
+`RM08`-`RM10`, `FR01`, `FR02`, `KF01`-`KF09` (listings in `tests/bytes/golden`). Everything
+below is built in `src/be-nd500/regs.inc` unless it says otherwise; the comment block at each
+rule there names the same addresses and probes.
+
+### 9.1 Corrections to section 6
+
+- Bit 2 of byte 5 of a node (bit 11 hex of the word at offset 4) is NOT "a plain operand". It
+  is set on the DESTINATION of every store the parser builds (`0801159D`, in the routine at
+  `0801157F`; callers `080097DA`, `08009EC5`, `0800D4F2`, `0800D5B8` and `STORC` `0800E3FD`) and
+  on a relation whose value is wanted (`0801184B`). `GSTOR` needs it for STZ, SET1 and MOVE; one
+  store is built without it (`08012352`) and is always load and store.
+- `GINDEX` (`08019362`) does not index: it reads one word of an array descriptor into a
+  register (`MININDEX`, `MAXINDEX`). `GENARRP` (`080171C4`) builds a descriptor in the frame.
+  `0801A71B` is "the address of an operand" (`Xn LADDR`), `0801AAFE` "through a pointer",
+  `0801ACCE` "indexed". `ASSM` picks one by the KIND of the node (table `0800C254`).
+- The FOR head is not in the code generator. The parser (`0800DB70`) builds it from ordinary
+  stores and relations; `GENFOR`/`GENFEND`/`GENJPL` only make the body of a FOR over a list
+  (`ENTD; L =: slot`, `JUMPG slot`, `CALL label`).
+
+### 9.2 The operand of an array element, a component, IND
+
+| Source | Operand | Read at | Probe |
+|---|---|---|---|
+| `a(i)`, array of the module | index into a register (the one it is in, else `GIREG`), then `a(Wn)` | `0801AE18`, `0801AE4E` | `PT02` 27-30 |
+| `a(3)` | the constant is loaded too: `W1 := 3B; W MOVE a(W1),x` | no test for a constant in `0801ACCE` | `DCL15` 8, `RM08` 10 |
+| array in the frame | `B.d(Wn)` | `0801A3A0` | `PT02` 14-16 |
+| array parameter (descriptor in the frame) | `IND(B.d)(Wn)` | `0801A419` | `GEN08` 12 |
+| array pointer of the module | `W MOVE ap,B.t`, then `IND(B.t)(Wn)`; the address before the index | `0801AD6D`-`0801AE04` | `BE20` |
+| array inside a module record | `Wm LADDR R.off; Wm =: B.t`, then `IND(B.t)(Wn)` | `0801A915`-`0801A987` | `GEN22` 21 |
+| `rec.x`, record of the module | `R := address of rec` unless R holds it (entry 3), then `R.off` | `080145D8`: `080146C9`-`080146F5` | `PT02` 22-24 |
+| `p.x`, p held in W1..W4 | `Wn.off`, stamp renewed; with offset 0 and p in the frame `IND(B.p)` | `080146A1`, `0801B565`-`0801B61E` | `USE02` 17, `GEN22` 25 |
+| `p.x`, p not in a register | `R := p` unless R holds p, then `R.off` | `080146D2` | `BE26` |
+| `IND(p)`, VAR parameter, p in the frame | `IND(B.p)` always | `0801AB95` | `GEN34` 6 |
+| `IND(p)`, p of the module | `R := p` (`R := Wn` when a register holds p), `R.0B`; R is forgotten | `0801AC08`-`0801AC5F` | `PT01` 10, 14 |
+
+An index or pointer that is an operation is worked out where the place stands in the statement
+(the tree walker, `080116EF`), not where the operand is written; a data-element loaded as an
+index stays known in its register, a part result is used up (`0801AF19`). A lower bound is
+never subtracted by code: it is in the address.
+
+### 9.3 When a store is ONE instruction (GSTOR, `08015FE1`, and its test routine `0801C234`)
+
+In this order: same data-element on both sides - nothing; `X STZ` / `X SET1` when the source is
+the constant 0 / 1 or the data-element entry 0 / 1 names, into ANY kind of place
+(`080161A2`, `08016210`); `X MOVE` when all of these hold (`0801627F`-`080162EA`), else the
+source comes into a register and `Xn =: place` is written:
+
+- the source is not in a register and is not an address node (KIND 6);
+- the source is at least as wide as the place, or its type has a sign (then the instruction is
+  a conversion: table `0800B478`);
+- `0801C234`: the source is a leaf (a constant, a data-element, a component) or an element
+  whose array and index are leaves; the destination is a leaf, a component whose record is a
+  leaf or ONE pointer that is a leaf, or such an element;
+- not two elements (`0801C31B`); not two operands "with a base" (offset E set: components, the
+  word a relation leaves its value in, and every parameter slot, `0801C368`); not an element of
+  an array inside a record as destination (`0801C377`).
+
+For a MOVE the destination's index and base are loaded before the source is written
+(`0801C38A`-`0801C3FD`; `PT02` line 27: `W4 := i; R := r1; W MOVE R.0B,ia(W4)`). A parameter
+goes through the same routine (`STORC` `0800E3CC`, then the walker, then `GSTOR`, its only
+caller).
+
+What this explains, each measured: `W MOVE B.24B,f` for `a = b =: f` but `W2 := B.24B;
+W2 =: R.44B` for `OUTPUT(1,'B8',a < b)` (`GEN14` 7, `BE07` 91); `R := rec; W1 := R.4B;
+R := B.10B; W1 =: R.44B` for a component as a parameter (`DCL13` 10); no MOVE into or out of
+`IND(B.24B)(W2)` (`GEN08` 12, 27) and into `IND(p)` (`PT01` 10).
+
+### 9.4 Compares (GENRLOP, `08018193`)
+
+- right operand the constant 0, in a word: `W TEST left` for ALL six relations
+  (`08018C2E`-`08018C7E`; `RM09` 14-16); a narrow left operand is widened first - `BY WCONV
+  b1,W2; W TEST W2`, for a value that is never negative `BY2 := u1; W TEST W2` (`RM09` 17-20;
+  done in `src/fe/lower.c`, `relation`);
+- else the left operand is in a register: `Xn COMP right` (`08018C87`; `RM09` 10) - also for a
+  data-element a register holds, so `X COMP2 Wn,operand` is never written;
+- else `X COMP2 left,right`, the right one as its register if a register holds it (`RM09` 12).
+- A relation as a value: `X STZ temp` at the start, `X SET1 temp` at the end, both written
+  directly (`080181BD`, `08018E0F`), the label without `GENLDEF`; entries 0 and 1 are not
+  touched. `GENBOOL` (`08018FD8`) returns at once for it.
+
+### 9.5 FOR
+
+Built by the parser from stores and relations (9.1). Measured (`FR01`, `FR02`, `GEN18`, `GEN35`):
+
+- the start value is stored FIRST, then the limit is worked out (`FR01` 21, at 331B to 356B).
+  `src/fe/layout.inc` had this the other way round for the ND-500, from a reading of the
+  listing's text order; with a limit that reads the control variable the program computed
+  something else. Corrected (`for_start_first`).
+- a constant start value keeps the size it has by itself: `BY WCONV 2B,i`; `BY1 := 310B;
+  W1 =: i` for 128..255; `H WCONV 1750B,i`; `H1 := 116100B; W1 =: i` for 32768..65535;
+  `W MOVE` beyond; `BY HCONV 5B,h1`; 0 and 1 are STZ and SET1. The same for the values of a list.
+- the limit is used as it stands when it is a constant or a data-element (a parameter and a
+  local too: `FR01` 9, 10); an operation, and a word of a descriptor (`MAXINDEX`), goes into a
+  word of the frame through a register, and the compare before the loop finds it there
+  (`W COMP2 i,W1`).
+- a control variable of a range type (`INTEGER RANGE (0:255)`) gets no `LOOPI`: `BY1 := u1;
+  W1 + 1B; BY1 =: u1; H1 COMP 7B` and a jump back (`FR02`). NOT built.
+
+### 9.6 Arithmetic between constants (`src/fe/lower.c`, `fold_constants`)
+
+PLANC-500 G works out every operator whose operands are all constants, at compile time, in 32
+bits: the table with every measured result is the comment block at `fold_constants`; the probes
+are `KF01`-`KF09`, all of which match byte for byte and are in the run-and-compare list. It
+never gives a message, not for a divide by zero either. `x + 0` with the 0 on the right writes
+no add (`regs.inc`, `eval`).
+
+### 9.7 What was asked of round two's "not known" list, and the answers
+
+| Question | Answer | Probe |
+|---|---|---|
+| Is a constant that is already in a register used from there? | No. Every use loads it again: `5 =: a =: b` is `W1 := 5B`, the next `5 =: c =: d` is `W2 := 5B`; `ia(3)` twice loads `3B` twice | `RM08` |
+| `X COMP2 Wn,operand`? | Never: `Wn COMP operand` (9.4) | `RM09` 10 |
+| Are entries 0, 1 and R forgotten at a call? | Yes, all three (entry 1 was not measured before): `1 =: b; p(3); b =: d` is `W MOVE b,d` | `RM10` 19 |
+| A narrow part result that must wait in the frame | is stored in its own size: `BY2 =: B.24B:S` | `RM10` 25 |
+| `W1 := Wn` for an in-value held in another register | yes: `W1 := W3` | `RM10` 23 |
+
+### 9.8 Where PLANC-500 G's register memory changes what a program computes (not copied)
+
+| Probe | Source | Real program | Manual | Cause |
+|---|---|---|---|---|
+| `BE08` | `w =: u1; u1 =: w` with u1 a `(0:255)` and w = 300 | 300 | 44 | the whole register is taken for the narrow data-element |
+| `RM07` | `0 =: d; ++ d; d =: e` | e = 0 (prints 19) | 1 (20) | `INCR` does not forget "last stored with 0" |
+| `PT01` (new) | `ADDR a =: p; c + 1 =: a; 7 =: IND(p); a =: d` | d = 4 (prints 4, 4) | 7 (7, 9) | a store through a pointer forgets nothing: the register that held `a` is stored again (`W2 =: d` at 64B). `PACKS` only clears entries that name the component itself (`0801B831`) |
+
+Ours follows the manual in all three (`write_note`, `zext`, `store_note` in `regs.inc`); the
+three probes are written differences in `tests/bytes/OPEN` and are in no run-and-compare list.

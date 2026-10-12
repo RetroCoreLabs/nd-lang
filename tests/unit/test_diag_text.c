@@ -628,12 +628,14 @@ static void t_include_names(void)
     CHECK(planc_include_find("nosuch", dirs, 2, fake_read, &ff, NULL, 0) == NULL);
 }
 
-/* BUGS.md A2: what the real compiler packs by BITS has no size here, so the compile is
- * refused; until 2026-10-12 it was compiled with a wrong size (four bytes for a BOOLEAN
- * in a packed record or a packed array; the real sizes are in src/fe/layout.inc, probes
- * PKD01, PKD02). BUGS.md A3: a set whose range starts at 1 has its measured size and
- * every use is refused (probe SET02). The front end takes all of them: they are correct
- * PLANC. */
+/* BUGS.md A2: what the real compiler packs by BITS is laid out as measured (layout_record
+ * and bit_array_bytes in src/fe/layout.inc) and the code that reaches a bit is not built:
+ * a statement that uses a component of some bits, or an element of a row of bits, is
+ * refused by name, and one that only uses the components the real compiler reaches as
+ * plain bytes compiles. Until 2026-10-12 all of it was compiled with a wrong size (four
+ * bytes for a BOOLEAN in a packed record or a packed array). BUGS.md A3: a set whose
+ * range starts at 1 has its measured size and every use is refused (probe SET02). The
+ * front end takes all of them: they are correct PLANC. */
 static void t_packed_by_bits_is_refused(void)
 {
     static const struct { const char *decl, *use; int compiles; } rows[] = {
@@ -643,7 +645,23 @@ static void t_packed_by_bits_is_refused(void)
         { "INTEGER1 ARRAY PACKED : v(1:4)\n", "  5 =: v(2)\n  v(2) =: m\n", 1 },
         /* bits */
         { "TYPE r2 = RECORD PACKED\n  INTEGER1 : a2\n  BOOLEAN : b2\nENDRECORD\nr2 : v\n",
-          "  5 =: v.a2\n", 0 },
+          "  TRUE =: v.b2\n", 0 },
+        /* the INTEGER1 in front of the BOOLEAN is a plain byte (probe T0903: BY2 =:
+         * R.0B:S), and so are the four 8-bit ranges of ND's SLinaddr (probe PKR05) */
+        { "TYPE r6 = RECORD PACKED\n  INTEGER1 : a6\n  BOOLEAN : b6\nENDRECORD\nr6 : v\n",
+          "  5 =: v.a6\n  v.a6 =: m\n", 1 },
+        { "TYPE u7 = INTEGER RANGE (0:255)\nTYPE r7 = RECORD PACKED\n  u7 : a7, b7\n"
+          "  INTEGER RANGE (0:37777777777B) : l7 = a7\nENDRECORD\nr7 : v\n",
+          "  5 =: v.b7\n  0 =: v.l7\n", 1 },
+        /* 16 bits that share their place with 8: PLANC-500 G reads them one byte off
+         * (probe PKR05); refused, BUGS.md A18 */
+        { "TYPE u8 = INTEGER RANGE (0:255)\nTYPE r8 = RECORD PACKED\n  u8 : a8, b8\n"
+          "  INTEGER RANGE (0:65535) : w8 = a8\nENDRECORD\nr8 : v\n",
+          "  v.w8 =: m\n", 0 },
+        /* a whole row of bits as an argument compiles (the chat programs: MON3) */
+        { "BOOLEAN ARRAY PACKED : v(0:127)\n"
+          "ROUTINE VOID,VOID (BOOLEAN ARRAY PACKED) : take(a)\nENDROUTINE\n",
+          "  take(v)\n", 1 },
         { "TYPE r3 = RECORD PACKED\n  INTEGER RANGE (0:7) : a3\nENDRECORD\nr3 : v\n",
           "  5 =: v.a3\n", 0 },
         { "TYPE c4 = ENUMERATION (red, green)\n"

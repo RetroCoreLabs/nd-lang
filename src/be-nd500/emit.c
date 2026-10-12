@@ -1227,10 +1227,21 @@ static void gen_descriptor(emitter *em, const ir_expr *e, const char *base, uint
         pool_desc(em, "vd_%d:   .long %s, %ld, %ld\n", n, buf, (long)e->lo, (long)e->hi);
         out(em, "        by bmove vd_%d,%s.%lu,$12\n", n, base, (unsigned long)at);
     } else {
+        ir_expr k;
+        char dst[96];
         out(em, "        w1 laddr b.%ld\n", (long)e->a->value);
         out(em, "        w1 =: %s.%lu\n", base, (unsigned long)at);
-        out(em, "        w move $%ld,%s.%lu\n", (long)e->lo, base, (unsigned long)at + 4);
-        out(em, "        w move $%ld,%s.%lu\n", (long)e->hi, base, (unsigned long)at + 8);
+        /* the bounds like any store of a constant: W STZ for 0, W SET1 for 1 (probes
+         * GEN35 line 19: W SET1 R.30B:S; BE14: W STZ R.50B:S) */
+        memset(&k, 0, sizeof k);
+        k.kind = IRX_CONST;
+        k.size = 4;
+        k.value = e->lo;
+        snprintf(dst, sizeof dst, "%s.%lu", base, (unsigned long)at + 4);
+        move_to(em, 4, &k, dst);
+        k.value = e->hi;
+        snprintf(dst, sizeof dst, "%s.%lu", base, (unsigned long)at + 8);
+        move_to(em, 4, &k, dst);
     }
 }
 
@@ -1317,6 +1328,16 @@ static void ref_operand(emitter *em, const ir_arg *a, char *src, size_t cap, int
         (*taken)++;
         out(em, "        w1 =: b.%d\n", t);
         snprintf(src, cap, "ind(b.%d)", t);
+    } else if (a->e->kind == IRX_CONST && (a->size == 4 || a->size == 2 || a->size == 1) &&
+               (a->size == 4 || (a->e->value >= -128 && a->e->value <= (a->size == 1 ? 255 : 32767)))) {
+        /* a constant goes into its word with one instruction, like any store of a
+         * constant (move_to): W MOVE 5B,B.24B:S - probes GEN34 line 16, BE24, BE28.
+         * It was loaded into register 1 and stored from there. */
+        t = push_temp(em);
+        (*taken)++;
+        snprintf(dst, sizeof dst, "b.%d", t);
+        move_to(em, (int)a->size, a->e, dst);
+        snprintf(src, cap, "b.%d", t);
     } else {
         gen(em, a->e);
         t = push_temp(em);
@@ -1892,8 +1913,10 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
      *   them. BUGS.md C5 (the assembler's rounding itself is not ours to change).
      */
     out(em, "        .text\nplanc_text_end:\n        .data\nplanc_data_end:\n");
-    if (em->rm)
+    if (em->rm) {
         free(em->rm->lab);
+        free(em->rm->ptr);
+    }
     free(em->rm);
     free(em->late);
     free(em->pend_text);

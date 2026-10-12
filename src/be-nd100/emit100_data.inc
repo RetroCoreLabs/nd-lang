@@ -314,9 +314,10 @@ static void output_bool(emitter *em, const ir_stmt *s)
  *
  * NOT COVERED, each refused with its own message: an array declared inside a routine
  * (PLANC-100 keeps it behind a word of the stack element: DP 2.6, BUGS.md nd100 D13);
- * arrays of anything but INTEGER and BYTE (not in the table of layout.inc); two
- * dimensions; BYTES whose lowest index is odd (DP 2.7, D13); the shapes of a store that
- * were not in a probe (elem_store).
+ * arrays of records and of 32-bit elements (BUGS.md nd100 D15); BYTES whose lowest index
+ * is odd (DP 2.7, D13); the shapes of a store that were not in a probe (elem_store).
+ * Arrays of the other one-word elements and two dimensions are done since
+ * emit100_rec.inc (docs/be-nd100/record-patterns.md 2).
  *
  * THE REGISTER MEMORY: every line here goes through insn() and ref(). X is loaded with
  * the index by instructions the memory does not know (SAX, LDX I, AAX, COPY SA DX), so

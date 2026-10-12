@@ -2553,8 +2553,13 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
                 }
             }
         } else if (accept_op(p, PLANC_OP_EQ)) {         /* equivalence (RM 4541; probe DCL09) */
-            add(p, d, parse_expr(p, 12));
+            fe_node *same = parse_expr(p, 12);
+            add(p, d, same);
             shares = 1;
+            /* layout_record (layout.inc) needs the component a component shares its
+             * place with: "BYTES : raw(0:45) = first" takes no room in the record */
+            if (same && same->kind == N_NAME && same->sym)
+                y->same_as = same->sym;
         }
         else if (accept_op(p, PLANC_OP_QUESTION)) {   /* predeclaration (probe DCL10) */
             y->pending = 1;

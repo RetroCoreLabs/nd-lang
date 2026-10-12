@@ -134,7 +134,15 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
                                            "copy cm1 ad1 sa da", "swap cld sa dd",
                                            "copy sx da", "copy ad1 sx da", "radd sa da",
                                            "rsub sa da", "radd st da", "rsub st da",
-                                           "copy ad1 st da" };
+                                           "copy ad1 st da",
+                                           /* SHT shifts T and nothing else (ND-06.014.2A);
+                                            * written for the address of a BYTES element,
+                                            * where the real compiler does not load X
+                                            * again behind it: "dif(ADDR(s(4)) ...,
+                                            * ADDR(s(0)) ...)" is ... STA ,X 6 ; SAT 0 ;
+                                            * SHT SHR 1 ; LDA * ; RADD ST DA ; STA ,X 7
+                                            * (tests/oracle100 DF1, listing 1001-1006) */
+                                           "sht " };
     const ir_var *z = em->z_before, *p;
     int           x = em->x_before, d;
     size_t i;

@@ -1,0 +1,28 @@
+MODULE fr02
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, s
+INTEGER1 : b1
+INTEGER2 : h1
+INTEGER RANGE (0:255) : u1
+PROGRAM : main
+  INISTACK stack
+  FOR i IN 40000:40001 DO s + 1 =: s ENDFOR
+  FOR i IN 127:128 DO s + 1 =: s ENDFOR
+  FOR i IN 128:129 DO s + 1 =: s ENDFOR
+  FOR i IN -129 : -128 DO s + 1 =: s ENDFOR
+  FOR i IN 32767:32768 DO s + 1 =: s ENDFOR
+  FOR i IN 65535:65536 DO s + 1 =: s ENDFOR
+  FOR i IN -32769 : -32768 DO s + 1 =: s ENDFOR
+  FOR i IN REVERSE 1:300 DO s + 1 =: s ENDFOR
+  FOR i IN 7,300,70000 DO s + 1 =: s ENDFOR
+  FOR h1 IN 5:7 DO s + 1 =: s ENDFOR
+  FOR h1 IN 200:201 DO s + 1 =: s ENDFOR
+  FOR h1 IN 1000:1001 DO s + 1 =: s ENDFOR
+  FOR h1 IN -5 : -4 DO s + 1 =: s ENDFOR
+  FOR b1 IN 5:7 DO s + 1 =: s ENDFOR
+  FOR b1 IN -5 : -4 DO s + 1 =: s ENDFOR
+  FOR u1 IN 5:7 DO s + 1 =: s ENDFOR
+  FOR u1 IN 200:201 DO s + 1 =: s ENDFOR
+  OUTPUT(1,'I8',s)
+ENDROUTINE
+ENDMODULE

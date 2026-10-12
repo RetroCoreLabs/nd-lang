@@ -434,9 +434,11 @@ static void t_for(void)                     /* code-patterns 6.5 */
                    "        w add2 d_B,d_A\n"
                    "        w loopd d_A,$1,L14:b\n");
     /* a list: the body is a local subroutine, called for every value */
+    /* a constant value of the list keeps its own size and is converted into the control
+     * variable: BY WCONV 5B,a (probes BE16 line 13, FR02; regs.inc, val_store) */
     expect_pattern("        w set1 d_A\n"
                    "        call L18,$0\n"
-                   "        w move $5,d_A\n"
+                   "        by wconv $5,d_A\n"
                    "        call L18,$0\n"
                    "        go L19:b\n"
                    "L18:\n"
@@ -450,14 +452,15 @@ static void t_for(void)                     /* code-patterns 6.5 */
 static void t_arrays(void)                  /* code-patterns 7.1, 3.4 */
 {
     /* ia(1:5): the operand holds the address for index 0, the index is in a register */
-    expect_pattern("        w2 := d_A\n"
-                   "        w1 := d_IA-4(r2)\n"
-                   "        w1 =: d_B\n");
-    expect_pattern("        w1 := d_A\n"        /* the index is worked out before the value */
-                   "        w1 + $1\n"
-                   "        w1 =: b.28\n"
-                   "        w2 := b.28\n"
-                   "        w move $7,d_IA-4(r2)\n");
+    /* the index goes into the register GIREG gives and the element stands in the MOVE
+     * (probes PT02 line 15: W MOVE B.24B(W1),a; DCL15 line 8) */
+    expect_pattern("        w1 := d_A\n"
+                   "        w move d_IA-4(r1),d_B\n");
+    /* the index is worked out first - in W1, which holds a from the line before - and
+     * stays in its register; the constant goes in with one MOVE (probe BE10 line 35 for
+     * an index that is an operation; PT02 line 14: W MOVE 5B,B.24B(W1)) */
+    expect_pattern("        w1 + $1\n"
+                   "        w move $7,d_IA-4(r1)\n");
     /* an array as a parameter: its descriptor, 12 bytes (address for index 0, low, high) */
     expect_pattern("        r := b.8\n"
                    "        by bmove vd_0,r.20,$12\n"
@@ -469,7 +472,10 @@ static void t_arrays(void)                  /* code-patterns 7.1, 3.4 */
                    "        w2 := $1\n"
                    "        w1 := ind(b.20)(r2)\n"
                    "        ret\n");
-    expect_pattern("        w move $9,d_R1+4\n");   /* a record component: record + offset */
+    /* a component of a record of the module: R := address of the record, then R.offset
+     * (probe PT02 line 22: R := address; W MOVE 3B,R.0B:S) */
+    expect_pattern("        r := $d_R1\n"
+                   "        w move $9,r.4\n");
 }
 
 /* A local subroutine runs in the frame of the code that calls it, so the two must not use
@@ -738,8 +744,10 @@ static void t_pointers_lists_and_array_pointers(void)
         "        w set1 d_AP+4\n"
         "        w move $5,d_AP+8\n"
         "        by bmove d_AP,d_AP2,$12\n"
-        "        w2 := $2\n"
+        /* the first word of the pointer is copied BEFORE the index is loaded (read at
+         * 0801AD6D-0801AE04 of the real compiler; regs.inc, asm_place) */
         "        w move d_AP,b.32\n"
+        "        w2 := $2\n"
         "        w1 := ind(b.32)(r2)\n"
         "        w1 =: d_X\n"
         "        w move d_AP+8,d_X\n",
@@ -826,14 +834,13 @@ static void t_sets(void)
          * here. docs/measurements/backend-2026-10-11.md 1.14) */
         "        w move $7,d_I\n",
         /* a longer set: byte by byte into a temporary, then a block move */
+        /* the index is loaded once and stays known in W2 (regs.inc, asm_place: a
+         * data-element loaded as an index stays in its register, probe PT02 lines 14-15);
+         * the second element is an operand of the OR */
         "L0:\n"
         "        w2 := b.28\n"
         "        by1 := d_ODDS(r2)\n"
-        "        by1 =: b.32\n"
-        "        w2 := b.28\n"
-        "        by1 := d_N3(r2)\n"
-        "        by1 or b.32\n"
-        "        w2 := b.28\n"
+        "        by1 or d_N3(r2)\n"
         "        by1 =: b.20(r2)\n"
         "        w loopi b.28,$7,L0:b\n"
         "        by bmove b.20,d_N3,$8\n",
@@ -881,13 +888,13 @@ static void t_sub_arrays_convert_and_standard(void)
         "ENDMODULE\n";
     static const char *const want[] = {
         /* inside a STANDARD routine a parameter is reached through its address */
+        /* (as IND(B.x), not through R: probe GEN34 line 6, W1 := IND(B.24B);
+         * W1 + 1B; W1 =: IND(B.30B)) */
         "p_ST:\n"
         "        ents $28:w\n"
-        "        r := b.20\n"
-        "        w1 := r.0\n"
+        "        w1 := ind(b.20)\n"
         "        w1 + $1\n"
-        "        r := b.24\n"
-        "        w1 =: r.0\n"
+        "        w1 =: ind(b.24)\n"
         "        ret\n",
         /* ia(i:4): the descriptor of the whole array with the bounds written */
         "        w1 := $4\n"
@@ -904,9 +911,9 @@ static void t_sub_arrays_convert_and_standard(void)
         "        by1 =: d_B1\n"
                  "        w move d_IP,d_W\n"
         "        w move $32,d_W\n",
-        /* a STANDARD routine: addresses in the CALL, no IF K RET */
-        "        w1 := $5\n"
-        "        w1 =: b.20\n"
+        /* a STANDARD routine: addresses in the CALL, no IF K RET. A constant goes into its
+         * word with one instruction (probe GEN34 line 16: W MOVE 5B,B.24B:S) */
+        "        w move $5,b.20\n"
         "        call p_ST,$2,b.20,d_W\n"
         "        w2 := $2\n"
         "        w1 laddr d_IA-4(r2)\n"
@@ -1043,13 +1050,12 @@ static void t_records_as_parameters(void)
         "        w move b.24,r.4\n",
         /* a record in-value: the address from W1 into the value slot; a record
          * out-value: the address in W1 (3.4 line 23, 3.5 line 25) */
+        /* W1 holds the address, so it is the base of the component and is still the
+         * out-value at the end (probe GEN08 line 24: W MOVE W1.4B,g) */
         "p_SAME:\n"
         "        ents $24:w\n"
         "        w1 =: b.20\n"
-        "        r := b.20\n"
-        "        w1 := r.4\n"
-        "        w1 =: d_G\n"
-        "        w1 := b.20\n"
+        "        w move r1.4,d_G\n"
         "        ret\n",
         /* record parameter into record parameter: the source through R, the target
          * through W2 (the operand forms of 3.5 line 38) */
@@ -1172,9 +1178,10 @@ static void t_monitor_call(void)
         "        call ndlib_MON_P,$3,b.20,d_DEV,b.24\n",
         /* the start of exactly one name is that name; a constant goes into a word; a
          * data-element of any size is passed as it is */
+        /* (with one instruction, like any store of a constant: W MOVE 5B,B.24B:S in
+         * probe GEN34 line 16; 1 is W SET1) */
         "        w move $2,b.20\n"
-        "        w1 := $1\n"
-        "        w1 =: b.24\n"
+        "        w set1 b.24\n"
         "        call ndlib_MON_P,$3,b.20,b.24,d_B1\n",
         /* a number in a data-element: its address; an array element: its address is
          * worked out and passed IND */
@@ -1355,20 +1362,17 @@ static void t_arrays_and_records(void)
     static const char *const want[] = {
         /* the record lies at a known place: v starts 4 bytes in, its lowest index is 2,
          * so index 0 would lie at r1 + 4 - 2 * 4 */
-        "        w2 := d_I\n"
-        "        w1 := d_R1-4(r2)\n"
-        "        w1 =: d_X\n",
-        /* through a pointer: pointer + (4 - 8) + index * 4 is the address of the element */
-        "        w1 := d_RP\n"
-        "        w1 + $-4\n"
-        "        w1 =: b.20\n"
         "        w1 := d_I\n"
+        "        w move d_R1-4(r1),d_X\n",
+        /* through a pointer: pointer + (4 - 8) + index * 4 is the address of the element */
+        /* (worked out in registers now: W1 holds i from the line before) */
+        "        w2 := d_RP\n"
+        "        w2 + $-4\n"
         "        w1 * $4\n"
-        "        w1 + b.20\n"
-        "        w1 =: b.20\n"
-        "        r := b.20\n"
-        "        w1 := r.0\n"
-        "        w1 =: d_X\n",
+        "        w1 + r2\n"
+        "        r := r1\n"
+        "        w3 := r.0\n"
+        "        w3 =: d_X\n",
         /* an element of an array of records: index * 20, the size of the record, and
          * its address with a byte instruction (CP 7.2 line 36: W2 * 40B, BY4 LADDR ra(W2));
          * the lowest index is 1, so index 0 would lie 20 bytes before ra */
@@ -1377,10 +1381,8 @@ static void t_arrays_and_records(void)
         "        w1 =: b.20\n"
         "        w2 := b.20\n"
         "        by1 laddr d_RA-20(r2)\n"
-        "        w1 =: b.20\n"
-        "        r := b.20\n"
-        "        w1 := r.0\n"
-        "        w1 =: d_X\n",
+        "        r := r1\n"
+        "        w move r.0,d_X\n",
         "        by1 laddr d_RA-20(r2)\n"
         "        w1 =: d_RP\n"
     };
@@ -1414,15 +1416,18 @@ static void t_using(void)
         "ENDROUTINE\nENDMODULE\n";
     char *as = compile("using", src, strlen(src), 1);
     static const char *const want[] = {
+        /* the hidden pointer is in the register it was stored from: offset 0 is
+         * IND(B.x), any other offset Wn.offset (probe USE02 line 17: W MOVE 5B,
+         * IND(B.30B); W MOVE 7B,W2.4B) */
         "        w1 := $d_R1\n"
         "        w1 =: b.20\n"
-        "        r := b.20\n"
-        "        w move $11,r.0\n"
-        "        r := b.20\n"
-        "        h move $12,r.4\n",
-        "        w move d_PP,b.24\n"
-        "        r := b.24\n"
-        "        w move $31,r.0\n"
+        "        w move $11,ind(b.20)\n"
+        "        h move $12,r1.4\n",
+        /* a pointer that is a data-element goes through a register too (probe USE06
+         * line 13: W2 := B.24B:S; W2 =: B.44B:S) */
+        "        w2 := d_PP\n"
+        "        w2 =: b.24\n"
+        "        w move $31,ind(b.24)\n"
     };
     size_t i;
     for (i = 0; as && i < sizeof want / sizeof want[0]; i++)

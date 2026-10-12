@@ -49,7 +49,14 @@ struct ir_var {
     const char    *name;        /* upper case, as in the source */
     uint32_t       offset;      /* in the data area of the module */
     uint32_t       size;        /* bytes */
-    uint32_t       elem_size;   /* bytes of one element (the size, if it is no array) */
+    uint32_t       elem_size;   /* bytes of one element (the size, if it is no array).
+                                   0: a BOOLEAN ARRAY PACKED (BITS) - one BIT per element,
+                                   element i is bit i from the byte element 0 would lie
+                                   in, the top bit of a byte first; `size` is the bytes
+                                   the row takes and `count` the number of elements
+                                   (bit_array_bytes in src/fe/layout.inc). No back end
+                                   reaches an element of it yet: the front end refuses
+                                   that (src/fe/packed.inc, BUGS.md A2) */
     int32_t        lower;       /* arrays: the lowest index of the first dimension */
     uint32_t       count;       /* arrays: number of elements; 1 otherwise */
     int            is_array;
@@ -336,6 +343,14 @@ struct ir_expr {
                                    register as it remembers a plain local (tests/oracle100
                                    DR3, listing 532-534: "r.cc =: lr.cb ; lr.ca + lr.cb"
                                    is ... STA ,B -166 ; LDA ,B -167 ; ADD ,B -166) */
+    uint8_t      addr_slot;     /* IRX_LOCAL of 4 bytes: the slot holds an ADDRESS - the
+                                   word of a record parameter, of a record in-value or of
+                                   a STANDARD parameter. On the ND-500 that is 4 bytes
+                                   like any 4-byte local. On the ND-100 the slot is ONE
+                                   word (the address column of the table in layout.inc)
+                                   while an INTEGER4 local is two, and nothing else in
+                                   the expression tells the two apart: without this mark
+                                   the ND-100 back end would have to guess */
     uint8_t      shape;         /* How the source wrote it, where PLANC-500 G makes other
                                    code for the same storage. Only the ND-500 back end
                                    reads it (src/be-nd500/regs.inc, "places that need a
@@ -352,7 +367,10 @@ struct ir_expr {
                                    IRX_STORE:
                                      1  the store of the start value of a FOR: a constant
                                         start value keeps the size it has by itself
-                                        (BY WCONV 2B,i - probe FR01 lines 11 to 20) */
+                                        (BY WCONV 2B,i - probe FR01 lines 11 to 20)
+                                     2  the store of a record's address into the hidden
+                                        pointer of a USING: it goes through a register
+                                        (probe USE06 line 13) */
     int32_t      value;
     int32_t      lo, hi;        /* IRX_ADDR_ARR: the bounds of the first dimension */
     ir_var      *var;

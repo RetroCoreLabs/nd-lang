@@ -1,0 +1,67 @@
+MODULE pkr05
+TYPE uc = INTEGER RANGE (0:255)
+TYPE us = INTEGER RANGE (0:65535)
+TYPE ul = INTEGER RANGE (0:37777777777B)
+TYPE inad = RECORD PACKED
+  uc : b1, b2, b3, b4
+  us : w1 = b1
+  us : w2 = b3
+  ul : l1 = b1
+ENDRECORD
+TYPE sock = RECORD
+  us : fam MOD 2
+ENDRECORD
+TYPE insock = sock RECORD
+  us : port MOD 2
+  inad : adr MOD 2
+ENDRECORD
+TYPE cep = RECORD PACKED
+  INTEGER4 : c1, c2, c3
+  INTEGER2 : c4
+  inad : c5
+  BYTES : c6(0:15)
+  BYTES : c7(0:3)
+  INTEGER2 : c8, c9, c10, c11
+  BYTES : c12(0:45) = c1
+ENDRECORD
+TYPE loose = RECORD
+  INTEGER1 : q1
+  INTEGER : q2
+  INTEGER2 : q3 = q2
+  INTEGER1 : q4
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+insock : peer
+cep : cc
+loose : lo
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I4',SIZE(inad))
+  OUTPUT(1,'I4',SIZE(insock))
+  OUTPUT(1,'I4',SIZE(cep))
+  OUTPUT(1,'I4',SIZE(loose))
+  OUTPUT(1,'A','$')
+  1 =: peer.adr.b1
+  2 =: peer.adr.b2
+  3 =: peer.adr.b3
+  4 =: peer.adr.b4
+  OUTPUT(1,'I8',peer.adr.w1)
+  OUTPUT(1,'I8',peer.adr.w2)
+  OUTPUT(1,'I10',peer.adr.l1)
+  OUTPUT(1,'I4',peer.adr.b3)
+  0 =: peer.adr.l1
+  OUTPUT(1,'I4',peer.adr.b4)
+  OUTPUT(1,'A','$')
+  7 =: cc.c5.b2
+  9 =: cc.c8
+  OUTPUT(1,'I4',cc.c12(15))
+  OUTPUT(1,'I4',cc.c12(39))
+  cc.c5.w1 =: n
+  OUTPUT(1,'I6',n)
+  258 =: lo.q2
+  4 =: lo.q4
+  OUTPUT(1,'I6',lo.q3)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

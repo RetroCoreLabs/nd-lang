@@ -38,11 +38,17 @@
  *   arrays   (emit100_data.inc; data-patterns.md 2) elements of INTEGER arrays and of
  *            BYTES of the module, through X; array and BYTES parameters with their
  *            three-word descriptors; texts as BYTES arguments
+ *   records  (emit100_rec.inc; docs/be-nd100/record-patterns.md) components of a record
+ *            of the module, behind a pointer and of a record parameter, through X, which
+ *            is remembered; ADDR, IND, NIL; record parameters, in-values and out-values;
+ *            a record stored into a record; arrays of INTEGER1, INTEGER2, BOOLEAN and
+ *            pointers; two dimensions; FORCE of an address
  *
- * REFUSED, each with its own message: values of more than one word as parameter,
- * in-value, out-value or local; record parameters; STANDARD; routines
+ * REFUSED, each with its own message: 32-bit values as parameter, in-value, out-value
+ * or local; STANDARD; routines
  * inside routines; INISTACK outside the main program; 32-bit arithmetic; arrays of
- * anything but INTEGER and BYTE, arrays declared inside a routine, BYTES with an odd
+ * records, arrays and BYTES inside a record (BUGS.md nd100 D15), arrays declared inside
+ * a routine, BYTES with an odd
  * lowest index (BUGS.md nd100 D13); XOR between BOOLEANs; FOR over a list of values
  * or an array; CASE; OUTPUT of a number without sign; EXPORT and IMPORT; ON handlers;
  * everything else of ir.h.

@@ -78,7 +78,15 @@ static const char *const must[] = {
      * LBYT and SBYT (DA2, DA7); array and BYTES parameters and their three-word
      * descriptors, texts as BYTES arguments, MININDEX and MAXINDEX (DA3, DA8); an index
      * outside the bounds, which nothing checks (DA4) */
-    "DA1", "DA2", "DA3", "DA4", "DA7", "DA8"
+    "DA1", "DA2", "DA3", "DA4", "DA7", "DA8",
+    /* records and pointers (emit100_rec.inc; docs/be-nd100/record-patterns.md):
+     * components of a record of the module through X, with X remembered (DR1, DR5);
+     * pointers, ADDR, IND, NIL and components behind a pointer (DR2); record parameters,
+     * in-values and out-values, a record that is a local (DR3, DR7); a record stored into
+     * a record, every measured size and pairing (DR6, DR7); arrays of INTEGER1, INTEGER2,
+     * BOOLEAN and pointers, and two dimensions (DM1); FORCE of an address and the address
+     * of an array element (DF1) */
+    "DR1", "DR2", "DR3", "DR5", "DR6", "DR7", "DM1", "DF1"
 };
 /* THE DESIGNED PROBES of docs/be-nd100/byte-rules.md: each one settles a rule of the
  * register memory (RG) or of the lists of address words (PL, PS, PJ, PT, PZ, PD, PF, PX),

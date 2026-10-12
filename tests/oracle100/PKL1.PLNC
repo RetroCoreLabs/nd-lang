@@ -1,0 +1,137 @@
+MODULE pkl1
+INTEGER ARRAY : stack(0:300)
+TYPE f8 = INTEGER RANGE (0:255)
+TYPE f16 = INTEGER RANGE (0:65535)
+TYPE f32 = INTEGER RANGE (0:37777777777B)
+TYPE col = ENUMERATION (ca, cb, cc)
+TYPE la = RECORD PACKED
+  BOOLEAN : a1
+  INTEGER RANGE (0:7) : a2
+  INTEGER RANGE (-8:7) : a3
+  BOOLEAN : a4
+  BYTES : wa(0:3) = a1
+ENDRECORD
+TYPE lb = RECORD PACKED
+  INTEGER RANGE (-8:7) : b1
+  BYTE : b2
+  BOOLEAN : b3
+  col : b4
+  BYTES : b5(0:4)
+  BYTES : wb(0:7) = b1
+ENDRECORD
+TYPE lc = RECORD PACKED
+  f8 : c1, c2, c3, c4
+  f16 : c5 = c1
+  f16 : c6 = c3
+  f32 : c7 = c1
+  BYTES : wc(0:3) = c1
+ENDRECORD
+TYPE ld = RECORD PACKED
+  INTEGER RANGE (0:4095) : d1
+  BYTE : d2
+  BOOLEAN : d3
+  BYTES : wd(0:5) = d1
+ENDRECORD
+TYPE le = RECORD PACKED
+  INTEGER1 : e1
+  INTEGER : e2
+  INTEGER1 : e3
+  BOOLEAN : e4, e5
+  INTEGER RANGE (0:7) : e6
+  BYTES : we(0:7) = e1
+ENDRECORD
+TYPE lf = RECORD PACKED
+  BOOLEAN : f1
+  INTEGER : f2
+  BOOLEAN : f3
+  INTEGER4 : f4
+  BOOLEAN : f5
+  BYTES : wf(0:11) = f1
+ENDRECORD
+TYPE lg = RECORD PACKED
+  INTEGER4 : g1, g2, g3
+  INTEGER2 : g4
+  lc : g5
+  BYTES : g6(0:15)
+  BYTES : g7(0:3)
+  INTEGER2 : g8, g9, g10, g11
+ENDRECORD
+INTEGER : i, n
+la : va
+lb : vb
+lc : vc
+ld : vd
+le : ve
+lf : vf
+BOOLEAN ARRAY PACKED : pa(0:15)
+BYTES : xa(0:1) = pa
+BOOLEAN ARRAY PACKED : pb(1:16)
+BYTES : xb(0:3) = pb
+BOOLEAN ARRAY PACKED : pc(0:127)
+BOOLEAN ARRAY PACKED : pd(8:15)
+INTEGER1 ARRAY PACKED : pe(1:4)
+col ARRAY PACKED : pf(1:4)
+ROUTINE VOID,VOID (BYTES, INTEGER) : dump(b, sz)
+  INTEGER : k
+  OUTPUT(1,'I3',sz)
+  FOR k IN 0:MAXINDEX(b,1) DO
+    OUTPUT(1,'I4',b(k))
+  ENDFOR
+  OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  TRUE =: va.a1
+  5 =: va.a2
+  -8 =: va.a3
+  TRUE =: va.a4
+  dump(va.wa, SIZE(la))
+  -8 =: vb.b1
+  3 =: vb.b2
+  TRUE =: vb.b3
+  cc =: vb.b4
+  65 =: vb.b5(0)
+  66 =: vb.b5(4)
+  dump(vb.wb, SIZE(lb))
+  1 =: vc.c1
+  2 =: vc.c2
+  3 =: vc.c3
+  4 =: vc.c4
+  OUTPUT(1,'I6',vc.c5)
+  OUTPUT(1,'I6',vc.c6)
+  dump(vc.wc, SIZE(lc))
+  4095 =: vd.d1
+  3 =: vd.d2
+  TRUE =: vd.d3
+  dump(vd.wd, SIZE(ld))
+  1 =: ve.e1
+  2 =: ve.e2
+  3 =: ve.e3
+  TRUE =: ve.e4
+  TRUE =: ve.e5
+  5 =: ve.e6
+  dump(ve.we, SIZE(le))
+  TRUE =: vf.f1
+  2 =: vf.f2
+  TRUE =: vf.f3
+  4 =: vf.f4
+  TRUE =: vf.f5
+  dump(vf.wf, SIZE(lf))
+  OUTPUT(1,'I4',SIZE(lg))
+  OUTPUT(1,'I4',SIZE(pa))
+  OUTPUT(1,'I4',SIZE(pb))
+  OUTPUT(1,'I4',SIZE(pc))
+  OUTPUT(1,'I4',SIZE(pd))
+  OUTPUT(1,'I4',SIZE(pe))
+  OUTPUT(1,'I4',SIZE(pf))
+  OUTPUT(1,'A','$')
+  TRUE =: pa(3)
+  TRUE =: pa(15)
+  3 =: i
+  IF pa(i) THEN OUTPUT(1,'I4',1) ENDIF
+  dump(xa, 0)
+  TRUE =: pb(1)
+  TRUE =: pb(16)
+  dump(xb, 0)
+ENDROUTINE
+ENDMODULE

@@ -12,21 +12,26 @@
 
 typedef struct { const char *name; unsigned offset, size; } want;
 
-static void check_layout(const char *probe, const want *w, size_t nw)
+static void check_layout_on(const char *folder, const char *probe, int machine, const want *w,
+                            size_t nw)
 {
+    planc_options opt;
     char path[1024];
     char *text;
     size_t len, i, n;
     planc_source *src;
     planc_result *res;
 
-    snprintf(path, sizeof path, "%s/oracle/%s.PLNC", PLANC_TEST_DATA_DIR, probe);
+    snprintf(path, sizeof path, "%s/%s/%s.PLNC", PLANC_TEST_DATA_DIR, folder, probe);
     text = test_read_file(path, &len);
     CHECK(text != NULL);
     if (!text)
         return;
     src = planc_source_from_buffer(probe, text, len);
-    res = planc_analyse(src, NULL);
+    memset(&opt, 0, sizeof opt);
+    opt.target_machine = machine;
+    opt.data_layout = machine;
+    res = planc_analyse(src, &opt);
     n = planc_data_count(res);
     for (i = 0; i < nw; i++) {
         size_t k;
@@ -47,6 +52,11 @@ static void check_layout(const char *probe, const want *w, size_t nw)
     planc_free(res);
     planc_source_free(src);
     free(text);
+}
+
+static void check_layout(const char *probe, const want *w, size_t nw)
+{
+    check_layout_on("oracle", probe, 500, w, nw);
 }
 
 /* Facts of the real compiler these numbers pin, each of which looks wrong and is right
@@ -98,8 +108,61 @@ static void t_composite_types(void)         /* GEN02 */
     check_layout("gen/GEN02", w, sizeof w / sizeof w[0]);
 }
 
+/* PACKING BY BITS (layout_record, pack_width and bit_array_bytes in src/fe/layout.inc;
+ * docs/measurements/packed-2026-10-13.md). The places and sizes are the ones in the data
+ * lines of the real PLANC-500 G listings of the probes (REP records).
+ * What these cases do NOT hold: the bit number and width of a single component. The
+ * interface of the front end gives no component of a record; that is checked when the
+ * code that reaches a component of some bits is built (BUGS.md A2). */
+static void t_packed_records(void)
+{
+    /* PKR01: BOOLEAN, a range, BOOLEAN - 3 to 7 bits are one byte, 9 to 11 two, 18 and 19
+     * three (listing lines 71 to 83) */
+    static const want w1[] = {
+        { "VA", 02264, 1 }, { "VB", 02265, 1 }, { "VC", 02266, 1 }, { "VD", 02267, 1 },
+        { "VE", 02270, 1 }, { "VF", 02271, 1 }, { "VG", 02272, 1 }, { "VH", 02273, 1 },
+        { "VI", 02274, 2 }, { "VJ", 02276, 2 }, { "VK", 02300, 2 }, { "VL", 02302, 3 },
+        { "VM", 02305, 3 }
+    };
+    /* PKR04: a new pack word at the next byte (VA, VC, VL), a full word (VB), plain bytes
+     * (VD, VK), BYTES, a packed record, a record, an INTEGER ARRAY, a row of bits and a
+     * pointer inside (VE to VJ) - listing lines 92 to 103 */
+    static const want w4[] = {
+        { "VA", 02274, 6 },  { "VB", 02302, 5 },  { "VC", 02307, 6 }, { "VD", 02315, 9 },
+        { "VE", 02326, 5 },  { "VF", 02333, 3 },  { "VG", 02336, 10 }, { "VH", 02350, 10 },
+        { "VI", 02362, 4 },  { "VJ", 02366, 6 },  { "VK", 02374, 7 }, { "VL", 02403, 6 }
+    };
+    check_layout("dcl/PKR01", w1, sizeof w1 / sizeof w1[0]);
+    check_layout("dcl/PKR04", w4, sizeof w4 / sizeof w4[0]);
+}
+
+static void t_packed_arrays(void)           /* PKA01, listing lines 5 to 12 */
+{
+    static const want w[] = {
+        { "PA", 03124, 2 }, { "PB", 03126, 3 }, { "PD", 03131, 2 }, { "PE", 03133, 2 },
+        { "PI", 03135, 1 }
+    };
+    check_layout("be/PKA01", w, sizeof w / sizeof w[0]);
+}
+
+/* The ND-100: the sizes are what the program built by PLANC-100 F printed with SIZE
+ * (tests/oracle100/PKL1.out); the places follow from them, every data-element of the
+ * module starting on a word. The places in the real object were not compared. */
+static void t_packed_nd100(void)
+{
+    static const want w[] = {
+        { "VA", 606, 2 }, { "VB", 608, 8 },  { "VC", 616, 4 },  { "VD", 620, 4 },
+        { "VE", 624, 6 }, { "VF", 630, 12 }, { "PA", 642, 2 },  { "PB", 644, 4 },
+        { "PC", 648, 16 }, { "PD", 664, 2 }
+    };
+    check_layout_on("oracle100", "PKL1", 100, w, sizeof w / sizeof w[0]);
+}
+
 const ptest_case layout_cases[] = {
     { "layout.simple_types_lie_where_planc500_puts_them", t_simple_types },
     { "layout.arrays_records_sets_pointers", t_composite_types },
+    { "layout.packed_records_nd500", t_packed_records },
+    { "layout.packed_boolean_arrays_nd500", t_packed_arrays },
+    { "layout.packed_nd100", t_packed_nd100 },
     { NULL, NULL }
 };

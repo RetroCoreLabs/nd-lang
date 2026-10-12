@@ -254,6 +254,17 @@ struct fe_sym {
      * data-element without bounds. `placed` is 0 when the size is not known at compile time. */
     uint32_t    offset, size, count;
     int         placed;
+    /* SY_FIELD in a RECORD PACKED (layout_record in layout.inc has the measured rule):
+     * `bit_width` 0: the component is whole bytes at `offset`, like any other. Else it is
+     * `bit_width` bits of the PACK WORD that starts at `offset` (4 bytes on the ND-500, 2
+     * on the ND-100), and `bit_first` is the number of its LOWEST bit, counted from the
+     * least significant bit of that word (bit 0 is the bottom bit of the word's last
+     * byte) - the number the ND-500 instructions GETBF and PUTBF take. `at_word_top`:
+     * the component starts at the top bit of a pack word. */
+    uint8_t     bit_width, bit_first, at_word_top;
+    fe_sym     *same_as;     /* SY_VAR, SY_FIELD declared with "= name" (an equivalence,
+                                RM 4541): the data-element or component it shares its
+                                place with; NULL: none, or the right side was no name */
     int         formal;      /* SY_VAR: a formal parameter of a routine */
     /* SY_VAR, SY_FIELD that are arrays: the bounds written in the declaration - the lowest
      * and the highest index of the first two dimensions - when every one of them is known

@@ -142,38 +142,73 @@ for a mistake inside such a line are not given: `OPERATION   NOT RECOGNIZED` (PL
 probe `tests/oracle/pre/ASM4`) and `ILL. REFERENCE(S)` (PLANC-100 F, probe
 `tests/oracle100-fe/CH17`). Both probes are kept out of their MANIFEST for that reason.
 
-### A2 - Packing by bits is not built: eight corpus programs are refused (two unit cases are red for it)
+### A2 - Packing by bits: the layout is built, the code that reaches a bit is not
 
-**Tests that fail, by design:** `corpus.parses_clean` and `corpus.compiles_and_assembles`
-(`planc_unit_tests`). They were green until 2026-10-12 only because the programs were compiled
-with a wrong size and nothing said so.
+**Rewritten 2026-10-13.** The old entry said nothing was known of where the bits lie. That
+is measured now on both real compilers and built in the front end; the two corpus cases
+(`corpus.parses_clean`, `corpus.compiles_and_assembles`) and the byte test are green again,
+because the eight programs only use what is built.
 
-**What the real compiler does** (PLANC-500 G, probes `tests/oracle/dcl/PKD01`, `PKD02`, tutorial
-program `ch09/T0903`): in a `RECORD PACKED` a BOOLEAN, an enumeration and an INTEGER RANGE take
-bits, not bytes (nine BOOLEANs are 2 bytes; ranges (0:1), (0:3), (0:15), (-1:1) together 1 byte;
-the record of T0903 is 7 bytes), and a `BOOLEAN ARRAY PACKED` or `BITS` takes one bit per
-element ((1:16) is 3 bytes, (8:15) is 1). The measured sizes are in `src/fe/layout.inc` at
-`layout_record` and `type_size_of`.
+**Built** (`layout_record`, `pack_width`, `bit_array_bytes` in `src/fe/layout.inc`; unit
+cases `layout.packed_records_nd500`, `layout.packed_boolean_arrays_nd500`,
+`layout.packed_nd100`; the measurements with every probe line:
+`docs/measurements/packed-2026-10-13.md`):
+- where every component of a `RECORD PACKED` lies, for the ND-500 (pack word of 32 bits, a new
+  word at the next byte) and the ND-100 (16 bits, a new word at the next word);
+- the size of a `BOOLEAN ARRAY PACKED` / `BITS` from its bounds, both machines;
+- a component the real compiler reaches as plain bytes (8 or 16 bits on a byte of its word
+  with a type of that size, or a whole word) compiles as any component does - the four
+  8-bit ranges and the 32-bit one of ND's `SLinaddr` are of this kind;
+- a whole `BOOLEAN ARRAY PACKED` of the module as an argument (ND-500): the chat programs
+  hand `echoTab(0:127)` to `MON3`;
+- "name = other" inside a record takes no room (it took room of its own before, so the
+  X.25 record of `SLIBF00:DEFS` was not 46 bytes);
+- `INTEGER RANGE (0:37777777777B)` is four bytes (it was laid out as ONE byte, in every
+  record and as a data-element: the bound reads as negative in 32 bits).
 
-**What ours did:** four bytes for each such BOOLEAN - 15 bytes for the record that takes 7,
-64 for the array that takes 3 - and compiled the program.
+**Refused by name** (`not compiled yet: ...`, `src/fe/packed.inc`; unit case
+`layout.packed_by_bits_is_refused`) - measured on PLANC-500 G, not built:
+- a statement that uses a component of some bits. The real code is `Wn PUTBF word,bit,width`
+  / `Wn GETBF`, `PUTBI` / `GETBI` for one bit, two `W SHA` for a range with a negative
+  bound, and `BYn := byte; BYn AND mask` for a BOOLEAN component in a condition
+  (`docs/be-nd500/code-patterns.md` 15.2). **To build it:** the intermediate form needs a
+  place that is some bits of a word (word place, lowest bit counted from the bottom of the
+  word, width, with or without sign); the ND-500 emitter the four instructions (`nd500-as`
+  has them; its operand text was not tried); the host emitter the same steps on its byte
+  array;
+- an element of a `BOOLEAN ARRAY PACKED`, and such an array declared in a routine. The real
+  code is the BI data type (`BI SET1`, `BI STZ`, `BI TEST`, `W BICONV`, `BI WCONV`,
+  `BIn :=`; code-patterns 15.3). `IRX_BIT` names such a bit already; the back ends only
+  write the set forms of it;
+- a start value of a row of bits or of a record with a component of some bits.
 
-**What ours does now:** such a type has no size, so a data-element of it gets no place and the
-compile is refused (`not compiled yet: ...`); `SIZE` of it in a `$IF` is an error of our own.
-Unit case `layout.packed_by_bits_is_refused`.
+**Refused, and NOT measured:**
+- everything that reaches a bit on the ND-100, a row of bits as a parameter there, and any
+  `ARRAY PACKED` there but BYTES (`INTEGER1 ARRAY PACKED (1:4)` is 6 bytes in PLANC-100 F;
+  ours gave it 8 until now and said nothing);
+- a packed component whose range the real compiler gives too few bits: (-1:1) one bit,
+  (-129:127) eight, (-3:-2) two - the real program reads back another value than it stored
+  (probe `tests/oracle/dcl/PKR02`). The record has no size here;
+- a range of 21 to 31 bits (ND-100: 17 to 31), a range that holds only 0, an enumeration of
+  one value or of more than 128, a pointer in a packed record on the ND-100, a
+  `BOOLEAN ARRAY PACKED` of two dimensions.
 
-**Refused for it:** CHAT, CHATUI, KEYPROB and TESTUI (`BOOLEAN ARRAY PACKED : echoTab(0:127)`,
-handed to `MON3`), ECHOPL, ECHOSH, ECHOUD and FINGER (the packed records of the include file
-`SLIBF00:DEFS`, which itself checks `$IF Size SLiocX25Cep >< 46`). The chat client and server
-of the end goal are among them.
+**Probes:** `tests/oracle/dcl/PKR01` to `PKR05`, `PKD01`, `PKD02`, `tests/oracle/be/PKR06`,
+`PKA01`, `tests/oracle100/PKL1`, each with the real compiler's `.diag` and `.out`. Ours
+refuses all of them but `PKD02` (each uses a bit somewhere), so they are in no run list yet;
+they are the run tests for the day the code is built.
 
-**Not known, and needed to build it:** from which end of a byte the bits are counted; whether
-a component of whole bytes after a BOOLEAN starts on a byte; what the descriptor of a packed
-array parameter holds; the instructions the real compilers use to read and set a bit; all of
-it for PLANC-100 too. **How to find it:** probes that store into one component or element
-and print the bytes of the record through a pointer forced to BYTES, and the code listing of
-T0903 (`tools/oracle/planc500-oracle.sh` keeps it). Then the intermediate form needs a place
-that is some bits of a byte, and each back end the code for it.
+### A18 - An equivalence in a packed record: PLANC-500 G reads a narrower one a byte off
+
+In `RECORD PACKED` with four `INTEGER RANGE (0:255)` components and
+`INTEGER RANGE (0:65535) : w1 = b1`, PLANC-500 G reads `w1` at the byte in FRONT of `b1`
+(`H2 := R.-1B`) and `w2 = b3` at byte 1: the program prints 1 and 515 where the bytes 1 2 3 4
+give 258 and 772 (probe `tests/oracle/dcl/PKR05`, listing 324B and 373B). PLANC-100 F
+prints 258 and 772 (`tests/oracle100/PKL1`). The manual says the two share their storage
+(RM 4541). Ours gives such a component no place and refuses a statement that uses it
+(`packed_component_refused` in `src/fe/packed.inc`); the record keeps its measured size.
+`in_w1` and `in_w2` of ND's `SLinaddr` are of this kind; no corpus program uses them.
+**Owner's call:** follow the manual (bytes 0-1 and 2-3) or the real compiler's bytes.
 
 ### A3 - A set whose member range starts at 1 is refused at every use
 
@@ -585,8 +620,9 @@ word; nine more probes with routines run right and are open under D1.
 **Still refused, each with its own message, because PLANC-100 was not measured for it:**
 - a parameter, in-value, out-value or local of more than one word (INTEGER4, a wide RANGE,
   REAL) - `lower.c` lays such a value out as two words in a row, which is a guess;
-- record parameters and STANDARD routines (0 in the address column of the ND-100 row:
-  the heading is refused by the front end). Array and BYTES parameters, and BOOLEAN
+- STANDARD routines. Record parameters, in-values and out-values are built since
+  2026-10-12 (one word, the address: `emit100_rec.inc`, D15; the address column of the
+  ND-100 row is 2). Array and BYTES parameters, and BOOLEAN
   parameters and values, are built since 2026-10-12 (`emit100_data.inc`,
   `docs/be-nd100/data-patterns.md`; what is left of arrays is D13);
 - a routine inside a routine, INISTACK in a routine that is not the main program, a
@@ -727,9 +763,10 @@ Probes DA1, DA2, DA3, DA4, DA7 and DA8 are the real compiler's object and progra
   data-element in `emit_data`, so nothing is written with the wrong size. A BYTES with a
   negative bound is a warning of the real compiler (`NEGATIVE BOUND ILLEGAL`); ours says
   nothing.
-- **Arrays of anything but INTEGER and BYTE** (INTEGER1, INTEGER2, BOOLEAN, pointers,
-  records), **two dimensions**, **arrays inside records**: not measured; 0 in the element
-  row of the table in `layout.inc`.
+- **Arrays of records and arrays inside records**: measured, not built - D15. Arrays of
+  INTEGER1, INTEGER2, BOOLEAN and pointers, and two dimensions, are built since
+  2026-10-12 (probe DM1; `docs/be-nd100/record-patterns.md` section 2). Arrays of REAL
+  and of array pointers: not measured, 0 in the element row of the table in `layout.inc`.
 - **A BYTES element as the right side of an operator while A is in use** (`x * 2 +
   s(i)`): measured once (DA5 513-516: `LDT base ; STA ,B t ; LBYT ; ADD ,B t`), not built.
 - **Shapes of a store into an element that no probe had:** the constant 0 with an index
@@ -752,3 +789,49 @@ into `i`, `AAX` - after `AAX 1` X is no longer `i`); the register memory of
 `emit100_regs.inc` knows X only as "holds FREES". How to close it: probes like the RX
 ones of `docs/be-nd100/byte-rules.md` for an index, then one more thing X is known to
 hold beside FREES.
+
+### D15 - Records and pointers on the ND-100: what is measured and not built
+
+Built and in the gate (2026-10-12; `src/be-nd100/emit100_rec.inc`,
+`docs/be-nd100/record-patterns.md`): components of a record of the module, behind a
+pointer and behind a record parameter, with X remembered; ADDR, IND, NIL; record
+parameters, in-values and out-values; a record that is a local; a record stored into a
+record in the shapes of section 1.7 of the document; arrays of INTEGER1, INTEGER2,
+BOOLEAN and pointers; two dimensions; FORCE between a pointer and an INTEGER; the address
+of an array element with a constant index. Probes DR1, DR2, DR3, DR5, DR6, DR7, DM1 and
+DF1 are the real compiler's object and program file.
+
+**Refused, each with its own message:**
+- **An array of records, an array inside a record, BYTES inside a record** (probe DR4;
+  sections 3.1 to 3.3 of the document have the code: `AAX` for a constant index, `MPY`
+  by the size of the record and `RADD SA DX` / `RADD ST DX` for another, `AAT` for BYTES).
+  The front end refuses the array inside a record (`this kind of record component`); the
+  back end refuses the element of an array of records.
+- **A text moved into BYTES** (`'abcde' =: b1.bs`): PLANC-100 calls the library routine
+  `5MOVE` with two descriptors and a pair of words in A and D (section 3.4); what the
+  pair says is not measured. The front end refuses it (`a store of a whole array or of
+  text`).
+- **A record stored into a record in a pairing no probe had:** four words or more
+  between two locals, between a parameter and a record of the module, between two
+  pointers, or from the record a routine gave back; six words or more with a parameter
+  or a local; more than 128 words.
+- **The address of an array element whose index is no constant, index 0 of a word
+  array, the address of a component behind a pointer**; a store through an address that
+  has to be worked out in A.
+- **A component more than 127 words into its record** (the displacement of `,X` ends
+  there; what PLANC-100 writes then is not measured).
+- **`RECORD PACKED`** for the ND-100 (A2), a record with an INTEGER4 component as a
+  32-bit value (32-bit arithmetic is not built).
+
+**Not measured, and written the careful way:** X is not taken as known over the label of
+a loop (`rec_x_holds`); whether PLANC-100 keeps it there was not probed. If it does, such
+a program is one `LDX` longer than the real one and prints the same.
+
+### D16 - `IND(p).component` is refused by the front end; PLANC-100 F takes it
+
+`IND(rp).cb =: x` with `rp` a pointer to a record compiles in PLANC-100 F (0 diagnostics;
+the code is that of `rp.cb`: `LDA ,X 1`, measured 2026-10-12 with the first form of probe
+DR2). Our front end reads it as `IND` of `(rp).cb` and says `ILLEGAL DATA TYPE "INTEGER"`,
+for both targets. PLANC-500 G was not asked. The probe DR2 was changed to `rp.cb` so that
+it is in the gate; the fault is in the parser (`src/fe/parse.c`, where `IND` takes its
+operand) and is not touched from the ND-100 side.

@@ -1,0 +1,90 @@
+MODULE pka01
+INTEGER ARRAY : stack(0:400)
+INTEGER : i, j, n
+BOOLEAN : f
+BOOLEAN ARRAY PACKED : pa(0:15)
+BYTES : wa(0:1) = pa
+BOOLEAN ARRAY PACKED : pb(1:16)
+BYTES : wb(0:2) = pb
+BOOLEAN ARRAY PACKED : pd(-8:7)
+BYTES : wd(0:1) = pd
+BITS : pe(0:9)
+BOOLEAN ARRAY PACKED : pi(0:7) := (TRUE, FALSE, TRUE, TRUE, FALSE, FALSE, FALSE, TRUE)
+BYTES : wi(0:0) = pi
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+ROUTINE VOID,VOID (BOOLEAN) : pt(x)
+  IF x THEN p(1) ELSE p(0) ENDIF
+ENDROUTINE
+ROUTINE VOID,VOID (BOOLEAN ARRAY PACKED) : parm(a)
+  INTEGER : k
+  p(MININDEX(a,1))
+  p(MAXINDEX(a,1))
+  FOR k IN MININDEX(a,1):MAXINDEX(a,1) DO
+    IF a(k) THEN p(k) ENDIF
+  ENDFOR
+  TRUE =: a(MININDEX(a,1))
+  FALSE =: a(MAXINDEX(a,1))
+ENDROUTINE
+ROUTINE VOID,VOID : locarr
+  BOOLEAN ARRAY PACKED : la(0:19)
+  INTEGER : m
+  FOR m IN 0:19 DO FALSE =: la(m) ENDFOR
+  TRUE =: la(17)
+  3 =: m
+  TRUE =: la(m)
+  pt(la(17))
+  pt(la(m))
+  pt(la(4))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  TRUE =: pa(3)
+  TRUE =: pa(8)
+  TRUE =: pa(15)
+  FALSE =: pa(8)
+  p(wa(0)); p(wa(1))
+  5 =: i
+  TRUE =: pa(i)
+  TRUE =: f
+  f =: pa(i + 1)
+  i > 9 =: pa(i + 2)
+  pa(i) =: f
+  pt(f)
+  pt(pa(3))
+  pt(pa(4))
+  IF pa(i) THEN p(11) ENDIF
+  IF NOT pa(4) THEN p(12) ENDIF
+  pa(3) AND pa(i) =: f
+  pt(f)
+  NOT pa(i) =: f
+  pt(f)
+  p(wa(0)); p(wa(1))
+  OUTPUT(1,'A','$')
+  TRUE =: pb(1)
+  TRUE =: pb(16)
+  7 =: j
+  TRUE =: pb(j)
+  pt(pb(j))
+  p(wb(0)); p(wb(1)); p(wb(2))
+  TRUE =: pd(-8)
+  TRUE =: pd(7)
+  -1 =: j
+  TRUE =: pd(j)
+  p(wd(0)); p(wd(1))
+  OUTPUT(1,'A','$')
+  TRUE =: pe(9)
+  pt(pe(9))
+  pt(pe(0))
+  p(wi(0))
+  pt(pi(0)); pt(pi(1))
+  OUTPUT(1,'A','$')
+  parm(pa)
+  p(wa(0)); p(wa(1))
+  parm(pb)
+  p(wb(0)); p(wb(1)); p(wb(2))
+  OUTPUT(1,'A','$')
+  locarr
+ENDROUTINE
+ENDMODULE

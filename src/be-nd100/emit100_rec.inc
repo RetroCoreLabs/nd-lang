@@ -1,13 +1,13 @@
 /*
  * emit100_rec.inc - records and pointers for the ND-100: components of a record of the
  * module, of a record behind a pointer and of a record parameter; ADDR, IND and NIL;
- * record parameters, in-values and out-values; a record stored into a record; and an
- * index of two dimensions. Part of emit100.c (included there after emit100_data.inc; it
- * uses that file's own_label and the items, lists, eval() and the register memory of
- * emit100.c).
+ * record parameters, in-values and out-values; a record stored into a record; an index
+ * of two dimensions; the address of an array element. Part of emit100.c (included there
+ * after emit100_data.inc; it uses that file's own_label, elem_of and index_to_x and the
+ * items, lists, eval() and the register memory of emit100.c).
  *
  * EVERY SEQUENCE BELOW WAS READ FROM CODE THE REAL PLANC-100 F WROTE: the linker's
- * LIST-BRF-CODE of the objects for tests/oracle100/DR1 .. DR6 and DM1 (run
+ * LIST-BRF-CODE of the objects for tests/oracle100/DR1 .. DR7, DM1 and DF1 (run
  * tools/oracle/run-probes100.sh on a probe; the listing is NAME.CODE in the output
  * directory). "DR1 513" below is the line with address 513 of DR1.CODE. The catalogue
  * with the listing lines is docs/be-nd100/record-patterns.md ("RP n" below is a section
@@ -35,8 +35,13 @@
  *
  * NOT COVERED, each refused with its own message (BUGS.md nd100 D15): arrays of records
  * and arrays or BYTES inside a record (measured: RP 3, DR4); the address of an array
- * element; a record inside a record behind a pointer; a record stored into a record in
- * the shapes no probe had (rec_copy); a text moved into BYTES (5MOVE, measured: RP 3.4).
+ * element whose index is no constant; a record stored into a record in the pairings no
+ * probe had (rec_copy); a text moved into BYTES (5MOVE, measured: RP 3.4).
+ *
+ * THE REGISTER MEMORY (emit100_regs.inc): every line here goes through insn(), ref(),
+ * jump() and label(), which forget what they do not know. This file keeps ONE thing of
+ * its own, what X holds (rec_x_holds), and proves it again at every use by reading the
+ * lines written since - so it too forgets by default.
  */
 
 /* ---- a 16-bit view of what the front end hands over in four bytes --------------------- */
@@ -146,8 +151,11 @@ static int rec_ptr(const emitter *em, const ir_expr *e, const ir_var **gv, int *
         *gv = e->var;
         return 1;
     }
-    if (e->kind == IRX_LOCAL && e->value % 2 == 0 && e->value / 2 >= X_PARAM &&
-        e->value / 2 - 128 <= 127) {
+    /* a word of the stack element: a 16-bit pointer, or a slot the front end marks as
+     * holding an address (ir.h, addr_slot). A 4-byte IRX_LOCAL without the mark is an
+     * INTEGER4 - two words, no address - and is never taken for one. */
+    if (e->kind == IRX_LOCAL && (e->size == 2 || e->addr_slot) && e->value % 2 == 0 &&
+        e->value / 2 >= X_PARAM && e->value / 2 - 128 <= 127) {
         *d = (int)(e->value / 2) - 128;
         return 2;
     }
@@ -166,7 +174,7 @@ static int rec_keeps_x(const char *op)
 {
     static const char *const keeps[] = {
         "sta ", "stz ", "std ", "stf ", "lda ", "ldt ", "ldd ", "ldf ", "saa ", "sat ",
-        "aaa ", "aat ", "add ", "sub ", "mpy ", "and ", "ora ", "sha ", "rdiv st",
+        "aaa ", "aat ", "add ", "sub ", "mpy ", "and ", "ora ", "sha ", "sht ", "rdiv st",
         ".word " WORD_SAD_SHR_16, "skp ", "copy sa dt", "copy st da", "copy cm1 ad1 sa da",
         "swap cld sa dd", "copy sa dd", "copy sx da", "copy ad1 sx da", "radd sa da",
         "rsub sa da", "radd st da", "rsub st da", "copy ad1 st da", "copy sb da",
@@ -412,11 +420,11 @@ static void rec_x(emitter *em, const comp *c)
 /* "op" (lda, sta, stz, add, sub, mpy, ldt, and, ora, ldd, std, ldf, stf) on the component
  * `c`, which is not RC_WORKED. The first word behind a pointer of the stack element is
  * taken indirect through that word, X or no X (DR5 520-535: LDX ,B -172 ; LDA ,X 1 ; ...
- * LDA I ,B -172 ; ... STZ I ,B -172 ; STZ ,X 1). Measured for the one-word instructions;
- * a record of two or three words behind such a pointer is taken through X (rec_copy). */
+ * LDA I ,B -172 ; ... STZ I ,B -172 ; STZ ,X 1), and so are the two and three words of a
+ * small record there (LDD I ,B -171, LDF I ,B -170: DR7 531-533). */
 static void rec_op(emitter *em, const char *op, const comp *c)
 {
-    if (c->kind == RC_FPTR && c->k == 0 && op[2] != 'd' && op[2] != 'f') {
+    if (c->kind == RC_FPTR && c->k == 0) {
         insn(em, "%s i ,b %d", op, c->d);
         return;
     }
@@ -525,14 +533,58 @@ static void rec_addr_eval(emitter *em, const ir_expr *e)
         insn(em, "aaa %d", frame_at(em, a->value));
         return;
     }
+    if (a != NULL && a->kind == IRX_ELEM) {
+        /* The address of an array element with a CONSTANT index (RP 4.2):
+         *     ADDR(ia(2))      LDA * (the address ia would have for index 0) ; AAA 2
+         *                                                                   (DF1 656-657)
+         *     ADDR(s(2))       SAT 2 ; SHT SHR 1 ; LDA * (the address of s) ; RADD ST DA
+         *                      - a BYTES element: the address of the WORD the byte lies
+         *                      in. The index goes into T, is halved there (154077B) and
+         *                      added to the word address; the compiler does not work the
+         *                      constant out itself: index 0 is SAT 0 ; SHT SHR 1 too
+         *                                                                   (DF1 536-541, 570-573)
+         *     ADDR(buf(0))     SAT 0 ; SHT SHR 1 ; LDA ,B -172 ; RADD ST DA    buf a BYTES
+         *                      parameter                                    (DF1 500-503)
+         * So ADDR(s(2)) and ADDR(s(3)) are the same address (the probe prints 1 for
+         * both differences from ADDR(s(0))).
+         * Limit - refused, not measured: an index that is no constant from -128 to 127;
+         * index 0 of a word array (whether AAA 0 is written); an array of records. */
+        elem    el;
+        int32_t v;
+        if (!elem_of(em, a, &el))
+            return;
+        if (!is_const(el.idx, &v) || (int16_t)v < -128 || (int16_t)v > 127 ||
+            (!el.bytes && (int16_t)v == 0)) {
+            refuse(em, "the address of an array element whose index is not a constant, "
+                       "or index 0 of a word array (BUGS.md nd100 D15)");
+            return;
+        }
+        if (el.bytes) {
+            insn(em, "sat %d", (int16_t)v);
+            insn(em, "sht shr 1");
+        }
+        if (el.through_frame)
+            insn(em, "lda ,b %d", el.d);
+        else
+            ref(em, "lda", el.word);
+        if (el.bytes)
+            insn(em, "radd st da");
+        else
+            insn(em, "aaa %d", (int16_t)v);
+        return;
+    }
     refuse(em, "the address of this (an array element, a component behind a pointer, an "
                "imported data-element) (BUGS.md nd100 D15)");
 }
 
 /* 1 if e is a value of four bytes in the intermediate form that is ONE word on the
  * ND-100, an address: what a record parameter, a record in-value, a record out-value and
- * ADDR hand over (lower.c, record_address). A 4-byte IRX_LOCAL is one only where the
- * caller knows the slot is an address; `slot_is_address` says so. */
+ * ADDR hand over (lower.c, record_address). `slot_is_address`: the value goes into a slot
+ * of ONE word (a parameter, an in-value or an out-value of 2 bytes). Then a 16-bit value
+ * the front end widened is that value again, and a call of a routine whose out-value is
+ * one word gives that word. A 4-byte IRX_LOCAL is an address only with the front end's
+ * mark (ir.h, addr_slot): without it it is an INTEGER4, whose low word is NOT its first
+ * word, and it stays refused. */
 static int rec_is_address(const ir_expr *e, int slot_is_address)
 {
     if (e == NULL || e->size != 4)
@@ -541,7 +593,8 @@ static int rec_is_address(const ir_expr *e, int slot_is_address)
         return 1;
     if (!slot_is_address)
         return 0;
-    return e->kind == IRX_LOCAL || e->kind == IRX_CALL ||
+    return (e->kind == IRX_LOCAL && e->addr_slot) ||
+           (e->kind == IRX_CALL && e->callee && e->callee->out_size == 2) ||
            (e->kind == IRX_WIDEN && e->a && e->a->size == 2);
 }
 
@@ -559,7 +612,9 @@ typedef struct {
 static int rec_side(emitter *em, const ir_expr *e, side *s)
 {
     memset(s, 0, sizeof *s);
-    if (e->kind == IRX_VAR && e->var && !e->var->external && e->value % 2 == 0) {
+    /* a whole record of the module; a record inside a record was not measured */
+    if (e->kind == IRX_VAR && e->var && !e->var->external && e->var->is_record &&
+        e->value == 0) {
         s->kind = 'M';
         s->word = base_word(em, e->var, e->value);
         return 1;
@@ -576,17 +631,48 @@ static int rec_side(emitter *em, const ir_expr *e, side *s)
     return 0;
 }
 
-/* n words (1, 2 or 3) with one load or one store: "lda/ldd/ldf", "sta/std/stf". */
+/* One load or one store of 1, 2 or 3 words ("lda/ldd/ldf", "sta/std/stf") at word k of
+ * a side that is a record of the module or a local. */
 static void rec_move(emitter *em, const char *op, const side *s, int k)
 {
     char opi[36];
     if (s->kind == 'M') {
         snprintf(opi, sizeof opi, "%s i", op);
         ref(em, opi, s->word);
-    } else if (s->kind == 'L')
+    } else
         insn(em, "%s ,b %d", op, s->d + k);
-    else
-        insn(em, "%s ,x %d", op, s->c.k + k);
+}
+
+/* The same for any side when the record is one, two or three words: a record behind a
+ * pointer through X, or indirect through the pointer's word of the stack element
+ * (rec_op). Returns 0 and refuses for a shape that was not measured. `store`: 1 for the
+ * target. */
+static int rec_small(emitter *em, const char *op, const side *s, int store)
+{
+    if (s->kind != 'X') {
+        rec_move(em, op, s, 0);
+        return 1;
+    }
+    if (s->c.kind == RC_WORKED) {
+        if (store) {
+            refuse(em, "a record stored through an address that is worked out (BUGS.md "
+                       "nd100 D15)");
+            return 0;
+        }
+        rec_addr_eval(em, s->c.addr);
+        if (em->why)
+            return 0;
+        insn(em, "copy sa dx");
+        insn(em, "%s ,x %d", op, s->c.k);
+        return 1;
+    }
+    if (s->c.kind == RC_FPTR && s->c.k != 0) {
+        refuse(em, "a record inside a record behind a parameter, stored as a whole "
+                   "(BUGS.md nd100 D15)");
+        return 0;
+    }
+    rec_op(em, op, &s->c);
+    return 1;
 }
 
 /*
@@ -594,13 +680,26 @@ static void rec_move(emitter *em, const char *op, const side *s, int k)
  * from the place e->a to the place e->b (RP 1.7).
  *
  * ONE, TWO OR THREE WORDS go through the registers A / A,D / T,A,D with one load and one
- * store:
+ * store, each side in its own form:
  *     p1 =: q1   (1 word)  LDA I p1 ; STA I q1                              (DR6 657-660)
  *     p2 =: q2   (2 words) LDD I p2 ; STD I q2                              (DR6 661-662)
  *     r1 =: r2   (3 words) LDF I r1 ; STF I r2                              (DR2 1015-1016)
  *     IND(rp) =: r2        LDX I rp ; LDF ,X 0 ; STF I r2                   (DR2 1036-1040)
+ *     IND(pp) =: IND(pq)   LDX I pp ; LDF ,X 0 ; LDX I pq ; STF ,X 0        (DR7 762-765)
  *     mk(7) =: r2          JPL ; JPL ; COPY SA DX ; LDF ,X 0 ; STF I r2     (DR3 762-766)
  *     mk2(8) =: q2         JPL ; JPL ; COPY SA DX ; LDD ,X 0 ; STD I q2     (DR6 1004-1010)
+ *     s1 =: l1   s1 a record parameter, l1 a local: LDA I ,B -172 ; STA ,B -165
+ *     s2 =: l2             LDD I ,B -171 ; STD ,B -164
+ *     s3 =: l3             LDF I ,B -170 ; STF ,B -162
+ *     l3 =: d3             LDF ,B -162 ; STF I ,B -167                      (DR7 527-536)
+ * FOUR OR FIVE WORDS between a record parameter and a local record: X gets the
+ * parameter, three words go with LDF / STF and the rest with LDA / STA or LDD / STD:
+ *     s =: lr    (4 words) LDX ,B -172 ; LDF ,X 0 ; STF ,B -170 ; LDA ,X 3 ; STA ,B -165
+ *     lr =: d              LDX ,B -171 ; LDF ,B -170 ; STF ,X 0 ; LDA ,B -165 ; STA ,X 3
+ *                                                                           (DR6 567-600)
+ *     sx =: l5   (5 words) LDX ,B -172 ; LDF ,X 0 ; STF ,B -167 ; LDD ,X 3 ; STD ,B -164
+ *     l5 =: dx             LDX ,B -171 ; LDF ,B -167 ; STF ,X 0 ; LDD ,B -164 ; STD ,X 3
+ *                                                                           (DR7 572-603)
  * FOUR WORDS OR MORE between two records of the module: a loop over X, from the last
  * word down - JPC adds 1 to X and jumps while X is not negative, so with AAX -2 in front
  * X goes down by one each round:
@@ -613,16 +712,10 @@ static void rec_move(emitter *em, const char *op, const side *s, int k)
  *                          q4 ; AAX -2 ; JPC * -3                           (DR6 736-744)
  *     q4 =: IND(pp)        LDA I pp ; STA ,B -172 ; SAX 3 ; LDA ,X I * q4 ; STA ,X I ,B
  *                          -172 ; AAX -2 ; JPC * -3                         (DR6 745-753)
- * FOUR WORDS between a record parameter and a local record: three words and one word:
- *     s =: lr              LDX ,B -172 ; LDF ,X 0 ; STF ,B -170 ; LDA ,X 3 ; STA ,B -165
- *                                                                           (DR6 567-573)
- *     lr =: d              LDX ,B -171 ; LDF ,B -170 ; STF ,X 0 ; LDA ,B -165 ; STA ,X 3
- *                                                                           (DR6 574-600)
- * Limit - refused, because no probe had it: both sides behind pointers; five words or
- * more with a side that is a local or behind a parameter; four words or more from the
- * record a routine gave back; a loop of more than 128 words. The first word of a record
- * behind a pointer of the stack element is taken through X here (LDF ,X 0), as measured
- * for four words and for the record a routine gave back.
+ * Limit - refused, because no probe had it: four words or more in any other pairing
+ * (two locals, a parameter and a record of the module, two pointers, the record a
+ * routine gave back); six words or more with a parameter or a local; a loop of more than
+ * 128 words; a record inside a record behind a parameter.
  */
 static void rec_copy(emitter *em, const ir_expr *e)
 {
@@ -638,38 +731,35 @@ static void rec_copy(emitter *em, const ir_expr *e)
             refuse(em, "this kind of record stored into a record (BUGS.md nd100 D15)");
         return;
     }
-    if (s.kind == 'X' && d.kind == 'X') {
-        refuse(em, "a record behind a pointer stored into a record behind a pointer "
-                   "(BUGS.md nd100 D15)");
+    if (n <= 3) {
+        if (rec_small(em, ld[n], &s, 0))
+            (void)rec_small(em, st[n], &d, 1);
         return;
     }
-    if (n <= 3 || (n == 4 && (s.kind == 'L' || d.kind == 'L') &&
-                   (s.kind != 'X' || s.c.kind == RC_FPTR) &&
-                   (d.kind != 'X' || d.c.kind == RC_FPTR) && s.kind != 'M' && d.kind != 'M')) {
-        const side *x = s.kind == 'X' ? &s : d.kind == 'X' ? &d : NULL;
-        if (x != NULL) {
-            if (x->c.kind == RC_WORKED) {
-                if (x != &s) {
-                    refuse(em, "a record stored through an address that is worked out "
-                               "(BUGS.md nd100 D15)");
-                    return;
-                }
-                rec_addr_eval(em, x->c.addr);
-                if (em->why)
-                    return;
-                insn(em, "copy sa dx");
-            } else
-                rec_x(em, &x->c);
-        }
-        rec_move(em, ld[n > 3 ? 3 : n], &s, 0);
-        rec_move(em, st[n > 3 ? 3 : n], &d, 0);
-        if (n == 4) {
-            rec_move(em, "lda", &s, 3);
-            rec_move(em, "sta", &d, 3);
-        }
+    if (n <= 5 &&
+        ((s.kind == 'X' && s.c.kind == RC_FPTR && s.c.k == 0 && d.kind == 'L') ||
+         (s.kind == 'L' && d.kind == 'X' && d.c.kind == RC_FPTR && d.c.k == 0))) {
+        const side *x = s.kind == 'X' ? &s : &d;
+        rec_x(em, &x->c);
+        if (s.kind == 'X')
+            insn(em, "ldf ,x 0");
+        else
+            rec_move(em, "ldf", &s, 0);
+        if (d.kind == 'X')
+            insn(em, "stf ,x 0");
+        else
+            rec_move(em, "stf", &d, 0);
+        if (s.kind == 'X')
+            insn(em, "%s ,x 3", ld[n - 3]);
+        else
+            rec_move(em, ld[n - 3], &s, 3);
+        if (d.kind == 'X')
+            insn(em, "%s ,x 3", st[n - 3]);
+        else
+            rec_move(em, st[n - 3], &d, 3);
         return;
     }
-    if (n > 128 || s.kind == 'L' || d.kind == 'L' ||
+    if (n > 128 || s.kind == 'L' || d.kind == 'L' || (s.kind == 'X' && d.kind == 'X') ||
         (s.kind == 'X' && s.c.kind != RC_GPTR) || (d.kind == 'X' && d.c.kind != RC_GPTR) ||
         (s.kind == 'X' && s.c.k != 0) || (d.kind == 'X' && d.c.k != 0)) {
         refuse(em, "a record of four words or more stored into a record in a shape that "
@@ -751,6 +841,18 @@ static int rec_eval(emitter *em, const ir_expr *e)
     if (e->kind == IRX_STORE && e->b &&
         (e->b->kind == IRX_AT || (e->b->kind == IRX_VAR && e->b->var && e->b->var->is_record)) &&
         e->b->size == 2) {
+        if (rec_comp(em, e->b, &c, 0) && c.kind == RC_WORKED && c.addr->kind == IRX_WIDEN &&
+            c.addr->a && c.addr->a->size == 2 && index_keeps_a(em, c.addr->a)) {
+            /* behind a pointer that goes into X without A, an element of an array of
+             * pointers: "9 =: IND(pa(i))" is SAA 11 ; LDX I i ; LDX ,X I * pa ; STA ,X 0
+             * (DR7 1101-1104) */
+            eval(em, e->a);
+            if (!em->why) {
+                index_to_x(em, c.addr->a);
+                insn(em, "sta ,x %d", c.k);
+            }
+            return 1;
+        }
         if (!rec_comp(em, e->b, &c, 0) || c.kind == RC_WORKED) {
             refuse(em, "a store into this kind of record component (behind an address "
                        "that is worked out, or more than 127 words into the record)");
@@ -771,24 +873,52 @@ static int rec_eval(emitter *em, const ir_expr *e)
  *         0 =: r1.cb       LDX * ; STZ ,X 1                                 (DR1 636-637)
  *         0 =: rp.ca       LDX I rp ; STZ ,X 0                              (DR2 1013-1014)
  *         0 =: p.ca        STZ I ,B -172                                    (DR5 534)
- *     Limit: only as a statement of its own and only one store; "0 =: a =: b" with
- *     components goes the ordinary way (SAA 0 ; STA ; STA), which was not measured.
+ *         0 =: p3.a3 =: p3.b3   LDX * ; STZ ,X 0 ; STZ ,X 1    the places in the order
+ *                               written                                     (DR7 751-753)
+ *     Limit: only as a statement of its own.
  *   - a record stored into a record (rec_copy)
  */
-static int rec_statement(emitter *em, const ir_expr *e)
+/* 1 if e is "0 =: place" or "0 =: place =: place ..." where every place is one word and
+ * at least one is a record component this file reaches (the chains of plain places are
+ * store_zero's, emit100_routines.inc). *has: a component was seen. */
+static int rec_zero_chain(const emitter *em, const ir_expr *e, int *has)
 {
     comp    c;
     int32_t v;
+    if (e->kind != IRX_STORE || e->b == NULL || e->b->size != 2)
+        return 0;
+    if (e->b->kind == IRX_AT || (e->b->kind == IRX_VAR && e->b->var && e->b->var->is_record)) {
+        if (!rec_comp(em, e->b, &c, 0) || c.kind == RC_WORKED)
+            return 0;
+        *has = 1;
+    } else if (!is_place(em, e->b))
+        return 0;
+    if (is_const(e->a, &v))
+        return (int16_t)v == 0;
+    return rec_zero_chain(em, e->a, has);
+}
+
+static void rec_zero_write(emitter *em, const ir_expr *e)
+{
+    comp c;
+    if (e->a->kind == IRX_STORE)
+        rec_zero_write(em, e->a);
+    if (rec_comp(em, e->b, &c, 0) && c.kind != RC_WORKED)
+        rec_op(em, "stz", &c);
+    else
+        place_op(em, "stz", e->b);
+}
+
+static int rec_statement(emitter *em, const ir_expr *e)
+{
+    int has = 0;
 
     if (e->kind == IRX_COPY) {
         rec_copy(em, e);
         return 1;
     }
-    if (e->kind == IRX_STORE && e->b && is_const(e->a, &v) && (int16_t)v == 0 &&
-        e->b->size == 2 &&
-        (e->b->kind == IRX_AT || (e->b->kind == IRX_VAR && e->b->var && e->b->var->is_record)) &&
-        rec_comp(em, e->b, &c, 0) && c.kind != RC_WORKED) {
-        rec_op(em, "stz", &c);
+    if (rec_zero_chain(em, e, &has) && has) {
+        rec_zero_write(em, e);
         return 1;
     }
     return 0;
@@ -829,5 +959,7 @@ static int rec_addr_has_store(const ir_expr *e)
         return 0;
     if (e->kind == IRX_ADDR && e->a && (e->a->kind == IRX_VAR || e->a->kind == IRX_LOCAL))
         return 0;
+    if (e->kind == IRX_ADDR && e->a && e->a->kind == IRX_ELEM)
+        return has_store(e->a);
     return 1;
 }

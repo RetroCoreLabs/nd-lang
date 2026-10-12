@@ -473,3 +473,26 @@ in the value.
   ; STA ,X I iz ; LDA ,X I iz ; AAA 1 ; STA ,X I iz` - one `LDX I i` for three uses, over a
   store through X; `#B =: s(i) ; s(i + 1) =: x` goes on with `AAX 1`; `s(i) + 1 =: s(i)`
   has one `LDX I i`. Ours loads X for every element. `BUGS.md` nd100 D14.
+
+## 3. Packing by bits: RECORD PACKED and BOOLEAN ARRAY PACKED
+
+Measured 2026-10-13 with `tests/oracle100/PKL1` - **the layout only**. The table of what the
+program printed is `docs/measurements/packed-2026-10-13.md` section 8.
+
+- A packed record is filled one 16-bit word at a time, from the top bit down. The widths are
+  the ND-500's with INTEGER 16 bits and INTEGER1 and BYTE 8; a component that does not fit
+  starts the next word; INTEGER4 is two whole words; BYTES or a record inside starts on a
+  word. The record of RM 12004 lies exactly as the manual draws it.
+- `BOOLEAN ARRAY PACKED`: one bit per element, element i is bit i counted from the top bit
+  of the word element 0 would lie in; the array takes whole words ((1:16) is two words,
+  (8:15) one).
+- `INTEGER1 ARRAY PACKED (1:4)` and an enumeration `ARRAY PACKED (1:4)` are 6 bytes: one byte
+  per element, the bytes numbered like the elements.
+
+**Not measured: the code.** What PLANC-100 F writes to read or set a component of some bits
+or an element of a row of bits, and what the descriptor of a row of bits holds as a
+parameter, is not known. Ours lays packed records and rows of bits out as above
+(`src/fe/layout.inc`, unit case `layout.packed_nd100`) and refuses every statement that
+reaches a bit, a row of bits as a parameter, and any other `ARRAY PACKED` but BYTES
+(`BUGS.md` A2). A component that is a whole word of a packed record compiles as a component
+of any record does.
