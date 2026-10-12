@@ -90,6 +90,11 @@
 
 #define TEMP_SLOTS 256              /* words of temporaries one routine may have */
 
+/* While the body of a routine is written, a temporary of the frame is written with an
+ * offset from this number up; the true offsets are put in when the body is done
+ * (frame_rewrite, "THE WORDS OF THE FRAME THE FRONT END MADE"). No frame is this big. */
+#define TEMP_VIRTUAL 0x40000000
+
 struct regmem;                      /* the register memory: regs.inc */
 
 typedef struct {
@@ -98,7 +103,28 @@ typedef struct {
     long    pos;                    /* instructions written so far: the "stamp" of the
                                        register memory is taken from it (regs.inc) */
     struct regmem *rm;
-    unsigned char slot[TEMP_SLOTS]; /* per temporary word of the frame: 1 while in use */
+    unsigned char slot[TEMP_SLOTS]; /* per temporary word of the frame: 1 while in use
+                                       (2: a word of a descriptor temporary, regs.inc
+                                       desc_take; 3: a word that is never given back -
+                                       hidden_take below) */
+    unsigned char slot_size[TEMP_SLOTS];    /* the bytes of the value the word was made
+                                       for (1, 2, 4); 0: not made yet (temp_take) */
+    uint32_t real_base;             /* where the temporaries of this frame really start:
+                                       temp_base is TEMP_VIRTUAL while a body is written */
+    int    *hid_slot;               /* per entry of rt->hidden, in list order: the
+                                       temporary word it was given; -1: it will get one
+                                       at its statement; -2: it stays where the front end
+                                       put it (frame_plan) */
+    int     sub_depth;              /* local subroutines open at this point of the body */
+    unsigned char sub_kind[64];     /* per open local subroutine: 0 a routine inside a
+                                       routine (or one this file is not told about), 1 a
+                                       handler, 2 the body of a FOR over a list */
+    int     handler_depth;          /* sub_depth inside the handler being written, or 0 */
+    int     handler_high;           /* the first word above every temporary the handler
+                                       being written has taken for a part result */
+    char   *raw;                    /* the body of the routine as it was written, while
+                                       frame_rewrite makes the final text of it; kept here
+                                       so that the way out after a limit gives it back */
     const ir_unit *unit;
     int     module;                 /* number of the module in the file, from 0 */
     char    dp[16], pp[16];         /* what the names of data-elements and routines of
@@ -491,8 +517,11 @@ static int push_temp(emitter *em)
     if (top >= limit_temp_words)
         limit_hit("more words of temporaries in one routine than the back end has room for");
     em->slot[top] = 1;
+    em->slot_size[top] = 4;             /* the old code's temporaries are words */
     if (top + 1 > em->max_temps)
         em->max_temps = top + 1;
+    if (em->handler_depth && top + 1 > em->handler_high)
+        em->handler_high = top + 1;
     return (int)em->temp_base + 4 * top;
 }
 
@@ -1700,6 +1729,170 @@ static void gen_output(emitter *em, const ir_stmt *s)
         pop_temp(em);
 }
 
+/*
+ * THE WORDS OF THE FRAME THE FRONT END MADE (ir.h, ir_hidden)
+ *
+ * Rule: the limit of a FOR that is worked out, the selector of a CASE that is worked out
+ *   and the return address of a handler are not given the place the front end laid out
+ *   for them. Each takes a temporary word of the frame at its first statement - the
+ *   lowest free one that was made for a word, else a new one behind every word made so
+ *   far - and never gives it back.
+ * Why: PLANC-500 G has one routine that hands out every temporary of a routine's frame
+ *   (0800B6D1): it goes along the list of temporaries (08008F38, in the order they were
+ *   made - a new one is put at the END, 08021103) and takes the first that is not marked
+ *   "taken" (bit 18 of the word at offset 8) and has a type of the same SIZE (offset 24
+ *   hex of the type); with none it makes a new one, and the place of a new one is the
+ *   frame counter 08008E48, the same counter the locals are placed with (08009570).
+ *   Every new statement clears every "taken" mark (GENSTAT, 08014328-08014340). For the
+ *   words named here the parser takes the temporary OUT of that list right after it got
+ *   it (08021122, called at 08009E5E, 0800A110, 0800D031, 08011F98 and behind 080121F0),
+ *   so GENSTAT never frees it and nothing ever takes it again.
+ * Evidence: tests/oracle/be FL01 - "forfor" (limits B.44B and B.50B), "tempfor" (a part
+ *   result in B.44B, then the limit takes the free B.44B, then a part result behind the
+ *   loop B.50B), "fortemp", "hand" (part result B.44B, first handler L =: B.44B, part
+ *   result B.50B, second handler L =: B.50B, limit B.54B, part result B.60B); FL02.
+ * How: frame_plan (start of a routine) finds the words of the list that lie at the top
+ *   of the front end's frame with nothing else above them: the temporaries start where
+ *   the lowest of those lies. hidden_take (start of every statement) gives a word its
+ *   temporary. While the body is written, a temporary is written as B.(TEMP_VIRTUAL + 4n)
+ *   and a word of the list with the offset the front end gave it, so the two can never
+ *   be taken for each other; frame_rewrite puts the true offsets in when the body is
+ *   done.
+ *   THE RETURN ADDRESS OF A FOR OVER A LIST is another thing: it never takes a free
+ *   temporary. It is a new word behind every word made so far, made where the body
+ *   starts (FL02 "lst": a part result in B.50B, free again, then L =: B.54B, and the
+ *   limit of the FOR behind it takes B.50B; FL03 "lstp": the part result of the first
+ *   value of the list in B.44B, then L =: B.50B). Which routine of the real compiler
+ *   makes it was not read.
+ *   A NARROW ONE (the selector of a CASE in one byte, FL02 "casesel": BY2 =: B.50B behind
+ *   a free word B.44B, which the limit of a later FOR then takes) is a temporary made for
+ *   a value of its size, as temp_take in regs.inc has it.
+ * Limit: a word of the list must start on a multiple of 4, and one with a word above it
+ *   that is NOT in the list (a temporary of the set operators, the return address of a
+ *   routine inside a routine, a local of such a routine) stays where the front end put
+ *   it - correct, and not PLANC-500 G's frame (BUGS.md C9, C12). A narrow temporary
+ *   takes a whole word here; PLANC-500 G gives it its own size at the frame counter (two
+ *   narrow ones in a row were not measured). Whether the byte of a CASE selector is ever
+ *   used again was not measured (probe FL03 "casen" did not make a byte part result);
+ *   here it is not.
+ */
+/* 1 if `slot` is the return address of the body of a FOR over a list (ir.h). */
+static int for_list_slot(const emitter *em, uint32_t slot)
+{
+    const ir_hidden *h;
+    for (h = em->rt->hidden; h; h = h->next)
+        if (h->kind == IRH_FOR_LIST && h->offset == slot)
+            return 1;
+    return 0;
+}
+
+static void frame_plan(emitter *em, const ir_routine *rt)
+{
+    const ir_hidden *h;
+    uint32_t top = rt->frame_size;
+    int n = 0, i, found;
+
+    free(em->hid_slot);
+    em->hid_slot = NULL;
+    em->sub_depth = em->handler_depth = em->handler_high = 0;
+    memset(em->slot_size, 0, sizeof em->slot_size);
+    for (h = rt->hidden; h; h = h->next)
+        n++;
+    if (n) {
+        em->hid_slot = malloc((size_t)n * sizeof *em->hid_slot);
+        if (!em->hid_slot)
+            limit_hit("out of memory");
+        for (i = 0; i < n; i++)
+            em->hid_slot[i] = -2;
+        do {                            /* the word that ends where `top` stands */
+            found = 0;
+            for (h = rt->hidden, i = 0; h; h = h->next, i++)
+                if (em->hid_slot[i] == -2 && h->offset % 4 == 0 && h->size <= 4 &&
+                    (h->offset + h->size + 3u) / 4u * 4u == (top + 3u) / 4u * 4u) {
+                    em->hid_slot[i] = -1;
+                    top = h->offset;
+                    found = 1;
+                }
+        } while (found);
+    }
+    em->real_base = (top + 3u) / 4u * 4u;
+}
+
+/* The words of the list whose first statement is s get their temporary: the lowest free
+ * word made for a word (from the fence of local subroutines up), else a new one; marked
+ * 3, which no statement gives back. */
+static void hidden_take(emitter *em, const ir_stmt *s)
+{
+    const ir_hidden *h;
+    int i, k;
+    for (h = em->rt->hidden, i = 0; h; h = h->next, i++) {
+        if (h->at != s || em->hid_slot[i] != -1)
+            continue;
+        for (k = em->temp_floor; k < em->max_temps; k++)
+            if (!em->slot[k] && em->slot_size[k] == h->size && h->kind != IRH_FOR_LIST)
+                break;
+        if (k >= limit_temp_words)
+            limit_hit("more words of temporaries in one routine than the back end has "
+                      "room for");
+        em->slot[k] = 3;
+        em->slot_size[k] = (unsigned char)h->size;
+        if (k + 1 > em->max_temps)
+            em->max_temps = k + 1;
+        em->hid_slot[i] = k;
+    }
+}
+
+/* The body of the routine (em->raw, len bytes) is added to the text with the true
+ * offset in every "b.N": a temporary (N from TEMP_VIRTUAL up) and a word of the list
+ * that was given a temporary. Gives em->raw back. */
+static void frame_rewrite(emitter *em, const ir_routine *rt, size_t len)
+{
+    const char *p = em->raw, *end = p + len, *run = p;
+    while (p && p < end) {
+        const char *q;
+        unsigned long n = 0, to;
+        const ir_hidden *h;
+        int i, known = 0;
+        char num[32];
+        if (!(p[0] == 'b' && p + 2 < end && p[1] == '.' && p[2] >= '0' && p[2] <= '9' &&
+              (p == em->raw || !((p[-1] >= 'a' && p[-1] <= 'z') ||
+                                 (p[-1] >= 'A' && p[-1] <= 'Z') ||
+                                 (p[-1] >= '0' && p[-1] <= '9') || p[-1] == '_')))) {
+            p++;
+            continue;
+        }
+        for (q = p + 2; q < end && *q >= '0' && *q <= '9'; q++)
+            n = n * 10 + (unsigned long)(*q - '0');
+        to = n;
+        if (n >= TEMP_VIRTUAL) {
+            to = em->real_base + (n - TEMP_VIRTUAL);
+            known = 1;
+        } else
+            for (h = rt->hidden, i = 0; h && !known; h = h->next, i++)
+                if (em->hid_slot[i] != -2 && n >= h->offset && n < h->offset + h->size) {
+                    if (em->hid_slot[i] < 0)
+                        limit_hit("a word of the frame the front end made is used in "
+                                  "front of the statement that makes it");
+                    to = em->real_base + 4u * (unsigned long)em->hid_slot[i] +
+                         (n - h->offset);
+                    known = 1;
+                }
+        if (known) {
+            grow(&em->text, &em->len, &em->cap, run, (size_t)(p - run));
+            snprintf(num, sizeof num, "b.%lu", to);
+            grow(&em->text, &em->len, &em->cap, num, strlen(num));
+            run = q;
+        }
+        p = q;
+    }
+    if (run && run < end)
+        grow(&em->text, &em->len, &em->cap, run, (size_t)(end - run));
+    free(em->raw);
+    em->raw = NULL;
+    free(em->hid_slot);
+    em->hid_slot = NULL;
+}
+
 static void gen_statement_old(emitter *em, const ir_stmt *s)
 {
     char a[96], b[96];
@@ -1748,12 +1941,65 @@ static void gen_statement_old(emitter *em, const ir_stmt *s)
     case IRS_SUB_END:
         /* what follows may call the subroutine with temporaries in use: it starts
          * above the ones the subroutine used */
-        em->temp_floor = em->max_temps;
+        if (em->handler_depth && em->handler_depth == em->sub_depth) {
+            /* the end of a handler: see IRS_SUB_ENTRY below */
+            if (em->handler_high > em->temp_floor)
+                em->temp_floor = em->handler_high;
+            em->handler_depth = 0;
+        } else if (em->sub_depth > 0 && em->sub_kind[em->sub_depth - 1] == 2)
+            ;                           /* the body of a FOR over a list: no fence */
+        else
+            em->temp_floor = em->max_temps;
+        if (em->sub_depth > 0)
+            em->sub_depth--;
         return;
     case IRS_SUB_ENTRY:
         /* ENTD and L =: B.x: the return address into a slot of the frame (CP 2.4). The
          * subroutine gets temporaries of its own, above all that were used before it. */
-        em->temp_floor = em->max_temps;
+        if (em->sub_depth >= (int)sizeof em->sub_kind)
+            limit_hit("more local subroutines inside each other than the back end has "
+                      "room for");
+        em->sub_kind[em->sub_depth++] =
+            (unsigned char)(s->e ? 1 : for_list_slot(em, s->slot) ? 2 : 0);
+        /*
+         * A HANDLER MAY USE THE TEMPORARIES THE CODE IN FRONT OF IT USED
+         *
+         * Rule: the body of an ON ... ENDON handler (s->e set) starts with the same
+         *   free temporaries as the code in front of it; only the code BEHIND it
+         *   starts above the words the handler took for part results.
+         * Why: PLANC-500 G has one pool for a whole routine (0800B6D1) and no fence
+         *   at all. Ours needs one where two pieces of code can be at work at the same
+         *   time in one frame: a handler is called from the statements behind its
+         *   ENDON (while one of their part results may wait in the frame), never from
+         *   one in front of its ON. So the words used in front are free for it, and
+         *   the words it uses for part results are kept from the code behind it.
+         * Evidence: tests/oracle/be FL01, routine "hand" - the second handler's
+         *   L =: B.50B takes the word the part result of line 46 had; FL02, routine
+         *   "hlimit" (a FOR limit inside a handler takes the lowest free word).
+         * Limit: a handler body with a part result that waits over a call makes the
+         *   code behind it start one word higher than PLANC-500 G's, which lets both
+         *   use the same word (not measured whether its program goes wrong there).
+         *   For a routine inside a routine the old fence on both sides stays: where
+         *   PLANC-500 G puts its words was not measured (BUGS.md C12).
+         *
+         * THE BODY OF A FOR OVER A LIST HAS NO FENCE AT ALL
+         *
+         * Rule: the body of a FOR over a list of values uses the same temporaries as
+         *   the code in front of it and behind it.
+         * Why: that is PLANC-500 G's one pool; and it is safe here, because the body
+         *   is called only by the statements of its own FOR head (IRS_SUB_CALL), which
+         *   hold no part result while it runs.
+         * Evidence: tests/oracle/be FL02, routine "lst" - the part result in front of
+         *   the FOR, the one in its body and the one behind it are all W1 =: B.50B;
+         *   FL03, routine "lstp".
+         */
+        if (s->e && !em->handler_depth) {
+            em->handler_depth = em->sub_depth;
+            em->handler_high = em->temp_floor;
+        } else if (em->sub_kind[em->sub_depth - 1] == 2)
+            ;
+        else
+            em->temp_floor = em->max_temps;
         out(em, "L%d:\n", em->label_base + s->label);
         out(em, "        entd\n");
         out(em, "        l =: b.%lu\n", (unsigned long)s->slot);
@@ -1802,15 +2048,21 @@ static void gen_statement(emitter *em, const ir_stmt *s)
 {
     limit_line = s->line;               /* for the message of limit_hit */
     statement_begin(em);
+    hidden_take(em, s);                 /* a word the front end made comes to life here */
     if (val_statement(em, s))
         return;
     fence(em);
     gen_statement_old(em, s);
     forget_everything(em);
     if (s->kind == IRS_SUB_ENTRY && s->e && is_place(s->e)) {
-        /* a handler starts with W1 =: B.14B: W1 holds the error value (GENON 08014456) */
+        /* a handler starts with W1 =: B.14B: W1 holds the error value (GENON 08014456).
+         * The stamp of W1 is NOT set: GENON writes the store through ASSM (0801444D),
+         * then the entry (08014456), and never touches the table of stamps (0800B720),
+         * which the entry of the local subroutine has just cleared - so the first new
+         * value inside a handler goes to W1 (probe tests/oracle/be FL02, "hlimit" line
+         * 17: W1 := m; W1 + 1B; W1 =: B.50B. Until round six the stamp was set here and
+         * that value went to W2). */
         remember(rm_of(em), E_W1, s->e);
-        rm_of(em)->stamp[E_W1] = em->pos;
     }
 }
 
@@ -2016,8 +2268,10 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         em->len = em->cap = 0;
         em->rt = rt;
         em->temps = em->max_temps = em->temp_floor = 0;
-        /* the frame up to here is the front end's (CP 2.3); temporaries are words */
-        em->temp_base = (rt->frame_size + 3u) / 4u * 4u;
+        /* the frame up to real_base is the front end's (CP 2.3); temporaries are words,
+         * written with offsets from TEMP_VIRTUAL up until the body is done */
+        frame_plan(em, rt);
+        em->temp_base = TEMP_VIRTUAL;
         routine_begin(em, rt);          /* the register memory starts empty (regs.inc) */
         for (s = rt->body; s; s = s->next) {
             gen_statement(em, s);
@@ -2034,7 +2288,7 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         em->text = head;
         em->len = head_len;
         em->cap = head_cap;
-        demand = em->temp_base + 4u * (uint32_t)em->max_temps;
+        demand = em->real_base + 4u * (uint32_t)em->max_temps;
 
         if (rt->is_main) {
             out(em, "        .globl planc_start\n");
@@ -2073,9 +2327,9 @@ static void emit_unit(emitter *em, const ir_unit *unit)
             if (rt->in_slot >= 0)
                 out(em, "        %s =: b.%ld\n", r1(rt->in_size), (long)rt->in_slot);
         }
-        if (body_len)
-            grow(&em->text, &em->len, &em->cap, body, body_len);
-        free(body);
+        em->raw = body;                 /* given back by frame_rewrite, or by the way
+                                           out after a limit */
+        frame_rewrite(em, rt, body_len);
         if (rt->is_main)
             out(em, "        call 0xf8000000,$0\n");     /* the end of the program (CP 2.1) */
         else if (!ends_with_return && !rt->end_unreached)
@@ -2128,6 +2382,8 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
         limit_armed = 0;
         free(em->text);
         free(em->head);                 /* set aside while a routine body was made */
+        free(em->raw);                  /* the body frame_rewrite was reading */
+        free(em->hid_slot);
         free(em->late);
         free(em->pend_text);
         free(em->pend_desc);

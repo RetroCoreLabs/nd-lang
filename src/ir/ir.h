@@ -587,6 +587,47 @@ struct ir_stmt {
     ir_stmt     *next;
 };
 
+/*
+ * A WORD OF THE FRAME THE FRONT END MADE BY ITSELF - one the source does not declare.
+ *
+ * The front end gives every such word a place in the frame like any local (frame_alloc in
+ * src/fe/lower.c), and `ir_routine.frame_size` covers it: a back end that reads nothing
+ * here has a complete and correct frame, and the offsets in the statements are the same
+ * with and without this list. The list only says WHICH words of the frame are of this
+ * kind and at which statement each one comes to life.
+ *
+ * Who reads it: the ND-500 back end only (src/be-nd500/emit.c, "the words of the frame the
+ * front end made"). PLANC-500 G has no frame of the front end: it takes such a word from
+ * the same pool as the part results that wait over a call, at the statement that needs it
+ * (probe tests/oracle/be FL01; the pool routine is 0800B6D1 in the real compiler). To
+ * give the same frame the back end has to place these words itself, in the order the
+ * statements come. The ND-100 back end and the host back end do not read the list and
+ * get the frame exactly as before.
+ */
+typedef enum {
+    IRH_FOR_LIMIT = 1,  /* the limit of a FOR that is worked out once (once() called
+                           from lower_for_range in src/fe/lower.c) */
+    IRH_HANDLER,        /* the return address of an ON ... ENDON handler: the `slot` of
+                           its IRS_SUB_ENTRY and IRS_SUB_RETURN */
+    IRH_CASE_SELECTOR,  /* the selector of a CASE that is worked out once into a word of
+                           the frame (once() called from the CASE lowering) */
+    IRH_FOR_LIST        /* the return address of the body of a FOR over a list of values:
+                           the `slot` of its IRS_SUB_ENTRY and IRS_SUB_RETURN */
+} ir_hidden_kind;
+
+typedef struct ir_hidden ir_hidden;
+struct ir_hidden {
+    ir_hidden_kind  kind;
+    uint32_t        offset;     /* of the word, from the frame base, as every IRX_LOCAL
+                                   and every `slot` of the routine names it */
+    uint32_t        size;       /* bytes: 1, 2 or 4 */
+    const ir_stmt  *at;         /* the first statement that uses the word: the store of
+                                   the limit or the selector, the IRS_SUB_ENTRY of the
+                                   handler. No statement in front of it names the word */
+    ir_hidden      *next;       /* the next one of the routine, in the order they were
+                                   made (which is the order of `at` in the body) */
+};
+
 struct ir_routine {
     const char *name;           /* upper case */
     int         is_main;        /* the PROGRAM: it is the start address of the module */
@@ -642,6 +683,12 @@ struct ir_routine {
                                    ENDROUTINE (probe tests/oracle/be BE09 line 32; the
                                    rule is at case_never_falls_out in src/fe/lower.c).
                                    Only the ND-500 back end reads it. */
+    ir_hidden  *hidden;         /* the words of the frame the front end made by itself
+                                   (see ir_hidden above), or NULL. For a routine declared
+                                   inside another one the list is on the OUTERMOST routine,
+                                   whose frame they lie in. Only the ND-500 back end reads
+                                   it; `frame_size` and every offset are the same with and
+                                   without it. */
 };
 
 /* One module. A source file with several modules gives a chain of units (CP 1.6: the

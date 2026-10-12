@@ -1,0 +1,78 @@
+MODULE fl02
+% More about the words of the frame the compiler takes by itself (FL01 has
+% the limit of a FOR and the return address of a handler): the limit of a
+% FOR inside a handler, a FOR whose START value has a part result that
+% waits, the selector of a CASE that is worked out, the return address of a
+% FOR over a list. (A handler whose own part result waits: probe FL04.)
+INTEGER ARRAY : stack(0:400)
+INTEGER : n := 3, g, t
+INTEGER RANGE (0:9) ARRAY : ra(1:3)
+ROUTINE VOID,INTEGER (INTEGER) : f(x)
+  x + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : hlimit(m)
+  INTEGER : i, s
+  f(m) + (f(m + 1) + f(m + 2)) =: s
+  ON ROUTINEERROR DO
+    FOR i IN 1:m + 1 DO
+      s + i =: s
+    ENDFOR
+  ENDON
+  FOR i IN 1:m + 2 DO
+    s + f(i) + f(m) =: s
+  ENDFOR
+  s RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : forst(m)
+  INTEGER : i, s
+  0 =: s
+  FOR i IN f(m) + f(m + 1):m + 20 DO
+    s + i =: s
+  ENDFOR
+  f(s) + f(m) =: s
+  s RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : casesel(m)
+  INTEGER : i, s
+  f(m) + f(m + 1) =: s
+  CASE ra(m)
+    INCASE 0
+      10 + s =: s
+    INCASE 1
+      f(s) + f(m) =: s
+    INCASE 2
+      12 + s =: s
+  ENDCASE
+  f(s) + f(m) =: s
+  FOR i IN 1:m + 1 DO
+    s + i =: s
+  ENDFOR
+  s RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : lst(m)
+  INTEGER : i, k, s
+  f(m) + f(m + 1) =: s
+  FOR k IN 1,7,3 DO
+    f(s) + f(k) =: s
+  ENDFOR
+  f(s) + f(m) =: s
+  FOR i IN 1:m + 1 DO
+    s + i =: s
+  ENDFOR
+  s RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  1 =: ra(1)
+  0 =: ra(2)
+  1 =: ra(3)
+  hlimit(n) =: g
+  OUTPUT(1, 'I6', g)
+  forst(n) =: g
+  OUTPUT(1, 'I6', g)
+  casesel(n) =: g
+  OUTPUT(1, 'I6', g)
+  lst(n) =: g
+  OUTPUT(1, 'I6', g)
+ENDROUTINE
+ENDMODULE

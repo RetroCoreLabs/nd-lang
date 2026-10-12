@@ -1,0 +1,31 @@
+MODULE fl04
+% A handler whose own part result waits over a call, called from a statement
+% that has a part result waiting too: do the two get the same word of the
+% frame? bad(7) leaves through its error exit, the handler runs, and the
+% statement goes on with the word it saved f(m + 10) in.
+INTEGER ARRAY : stack(0:400)
+INTEGER : n := 3, g, t
+ROUTINE VOID,INTEGER (INTEGER) : f(x)
+  x + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : bad(x)
+  IF x = 7 THEN
+    1 ERRETURN
+  ENDIF
+  x + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : hclash(m)
+  INTEGER : s
+  ON ROUTINEERROR DO
+    f(m) + f(m + 2) =: t
+  ENDON
+  f(m + 10) + bad(7) =: s
+  s RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  hclash(n) =: g
+  OUTPUT(1, 'I6', g)
+  OUTPUT(1, 'I6', t)
+ENDROUTINE
+ENDMODULE

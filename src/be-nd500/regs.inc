@@ -154,6 +154,8 @@ struct regmem {
         int    end;
         char  *text;
         size_t len, cap;
+        size_t limit_len;           /* the bytes of `text` that are the line of the limit
+                                       byte; 0: the CASE has none */
     } cases[64];
     int          ncases;
     int          desc_at[16];       /* the three-word temporaries of this routine in which
@@ -321,19 +323,27 @@ static int find_elem(struct regmem *rm, const ir_expr *p)
 /* ---- frame temporaries of part results ------------------------------------------------ */
 
 /* The lowest free word (probe GEN12 line 17: B.24B is used again after its value was used,
- * B.30B only while B.24B is taken). */
-static int temp_take(emitter *em)
+ * B.30B only while B.24B is taken) THAT WAS MADE FOR A VALUE OF THE SAME SIZE, else a
+ * new word behind every word made so far. PLANC-500 G's pool routine (0800B6D1) goes
+ * along its temporaries in the order they were made and takes the first that is free
+ * and whose type has the wanted size (W COMP2 R.24, W2 at 0800B6F7); a free temporary of
+ * another size is passed by. `size` is 1, 2 or 4. (A narrow temporary is a whole word
+ * here; see the limit at "THE WORDS OF THE FRAME THE FRONT END MADE" in emit.c.) */
+static int temp_take(emitter *em, int size)
 {
     int i;
-    for (i = em->temp_floor; i < limit_temp_words; i++)
-        if (!em->slot[i]) {
-            em->slot[i] = 1;
-            if (i + 1 > em->max_temps)
-                em->max_temps = i + 1;
-            return (int)em->temp_base + 4 * i;
-        }
-    limit_hit("more words of temporaries in one routine than the back end has room for");
-    return 0;
+    for (i = em->temp_floor; i < em->max_temps; i++)
+        if (!em->slot[i] && em->slot_size[i] == size)
+            break;
+    if (i >= limit_temp_words)
+        limit_hit("more words of temporaries in one routine than the back end has room for");
+    em->slot[i] = 1;
+    em->slot_size[i] = (unsigned char)size;
+    if (i + 1 > em->max_temps)
+        em->max_temps = i + 1;
+    if (em->handler_depth && i + 1 > em->handler_high)
+        em->handler_high = i + 1;
+    return (int)em->temp_base + 4 * i;
 }
 
 static void temp_free(emitter *em, int at)
@@ -374,9 +384,13 @@ static int desc_take(emitter *em)
     if (rm->ndesc >= (int)(sizeof rm->desc_at / sizeof rm->desc_at[0]) ||
         top + 3 > limit_temp_words)
         limit_hit("more words of temporaries in one routine than the back end has room for");
-    for (k = 0; k < 3; k++)
+    for (k = 0; k < 3; k++) {
         em->slot[top + k] = 2;
+        em->slot_size[top + k] = 12;
+    }
     em->max_temps = top + 3;
+    if (em->handler_depth && top + 3 > em->handler_high)
+        em->handler_high = top + 3;
     rm->desc_at[rm->ndesc] = (int)em->temp_base + 4 * top;
     rm->desc_busy[rm->ndesc] = 1;
     return rm->desc_at[rm->ndesc++];
@@ -422,7 +436,7 @@ static void savrg(emitter *em, int i)
     char rn[16];
     if (rm->ent[i].kind == WH_VALUE && rm->ent[i].val) {
         value *v = rm->ent[i].val;
-        int t = temp_take(em);
+        int t = temp_take(em, v->size);
         out(em, "        %s =: b.%d\n", regname(v->size, i, rn, sizeof rn), t);
         v->kind = V_MEM;
         v->temp = t;
@@ -1009,7 +1023,7 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
             int ra;
             base_record(em, b->var);
             ra = giveout(em);
-            t = temp_take(em);
+            t = temp_take(em, 4);
             out(em, "        w%d laddr r.%ld\n", ra - E_W1 + 1, (long)b->value);
             out(em, "        w%d =: b.%d\n", ra - E_W1 + 1, t);
             snprintf(base, sizeof base, "ind(b.%d)", t);
@@ -1020,7 +1034,7 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
         else if (!b->var)
             snprintf(base, sizeof base, "ind(b.%ld)", (long)b->value);
         else {
-            t = temp_take(em);
+            t = temp_take(em, 4);
             sym_text(b, tmp, sizeof tmp);
             out(em, "        w move %s,b.%d\n", tmp, t);
             snprintf(base, sizeof base, "ind(b.%d)", t);
@@ -2081,7 +2095,7 @@ static void eval(emitter *em, const ir_expr *e, value *res)
          */
         label_state over;
         char skip[24];
-        int t = temp_take(em);
+        int t = temp_take(em, 4);
         memset(&over, 0, sizeof over);
         snprintf(skip, sizeof skip, "M%d", own_label(em));
         out(em, "        w stz b.%d\n", t);
@@ -2775,7 +2789,13 @@ static void statement_begin(emitter *em)
         }
     }
     rm->npool = 0;
-    memset(em->slot, 0, sizeof em->slot);
+    {
+        /* a word marked 3 is never given back (hidden_take in emit.c) */
+        int k;
+        for (k = 0; k < TEMP_SLOTS; k++)
+            if (em->slot[k] != 3)
+                em->slot[k] = 0;
+    }
     desc_keep(em);
 }
 
@@ -2964,11 +2984,12 @@ static int val_statement(emitter *em, const ir_stmt *s)
         m->cases[m->ncases].end = (int)s->slot;
         m->cases[m->ncases].text = NULL;
         m->cases[m->ncases].len = m->cases[m->ncases].cap = 0;
+        m->cases[m->ncases].limit_len = 0;
         if (n_lim >= 0) {
-            snprintf(line, sizeof line, "vd_%d:   .byte %ld\n        .align 2\n", n_lim,
-                     (long)s->e2->value);
+            snprintf(line, sizeof line, "vd_%d:   .byte %ld\n", n_lim, (long)s->e2->value);
             grow(&m->cases[m->ncases].text, &m->cases[m->ncases].len,
                  &m->cases[m->ncases].cap, line, strlen(line));
+            m->cases[m->ncases].limit_len = strlen(line);
         }
         for (i = 0; i < s->ntable; i++) {       /* eight addresses to a line */
             if (i == 0)
@@ -2992,9 +3013,29 @@ static int val_statement(emitter *em, const ir_stmt *s)
         /* the label that ends a CASE: its limit byte and table go into the data here
          * (IRS_CASE above) */
         if (rm->ncases && rm->cases[rm->ncases - 1].end == s->label) {
+            size_t lim;
             rm->ncases--;
+            /*
+             * THE LIMIT BYTE OF A CASE STANDS WHERE THE DATA COUNTER STANDS
+             *
+             * Rule: the limit byte is written like a text - with no zero bytes in
+             *   front of it; the zero bytes to a multiple of four come behind it, in
+             *   front of the table.
+             * Why: PLANC-500 G writes it so. Until round six it went in with the
+             *   table, behind the alignment, which gave the real bytes only where the
+             *   counter stood on a multiple of four already.
+             * Evidence: tests/oracle/be FL02 "casesel" (the array ra ends at 2127B:
+             *   BY2 COMP 2127B, the table at 2130B) and FL03 "casen" (limit 2125B,
+             *   table 2130B); CS01 to CS04 and CS07 match with both orders.
+             * Limit: the label of an ENDCASE has no other literal of its own, so
+             *   "text first, then the aligned things" (pool_flush) is the whole order.
+             */
+            lim = rm->cases[rm->ncases].limit_len;
+            if (lim)
+                grow(&em->pend_text, &em->pend_text_len, &em->pend_text_cap,
+                     rm->cases[rm->ncases].text, lim);
             grow(&em->pend_desc, &em->pend_desc_len, &em->pend_desc_cap,
-                 rm->cases[rm->ncases].text, rm->cases[rm->ncases].len);
+                 rm->cases[rm->ncases].text + lim, rm->cases[rm->ncases].len - lim);
             free(rm->cases[rm->ncases].text);
             rm->cases[rm->ncases].text = NULL;
         }

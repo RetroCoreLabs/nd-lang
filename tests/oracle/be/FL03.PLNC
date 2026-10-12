@@ -1,0 +1,47 @@
+MODULE fl03
+% Two more questions about the words of the frame: a FOR over a list whose
+% first value has a part result that waits (is the word of the return address
+% made in front of that part result or behind it?), and a part result of one
+% byte that waits behind a CASE whose selector was worked out into a byte
+% (is the selector's byte ever used again?).
+INTEGER ARRAY : stack(0:400)
+INTEGER : n := 3, g
+INTEGER RANGE (0:9) ARRAY : ra(1:3)
+INTEGER RANGE (0:255) : u1, u2
+ROUTINE VOID,INTEGER (INTEGER) : f(x)
+  x + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : lstp(m)
+  INTEGER : k, s
+  0 =: s
+  FOR k IN f(m) + f(m + 1), 7 DO
+    f(s) + f(k) =: s
+  ENDFOR
+  f(s) + f(m) =: s
+  s RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : casen(m)
+  INTEGER : s
+  0 =: s
+  CASE ra(m)
+    INCASE 0
+      10 + s =: s
+    INCASE 1
+      11 + s =: s
+  ENDCASE
+  u1 + u2 + f(m) =: s
+  s RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  1 =: ra(1)
+  0 =: ra(2)
+  1 =: ra(3)
+  20 =: u1
+  30 =: u2
+  lstp(n) =: g
+  OUTPUT(1, 'I6', g)
+  casen(n) =: g
+  OUTPUT(1, 'I6', g)
+ENDROUTINE
+ENDMODULE

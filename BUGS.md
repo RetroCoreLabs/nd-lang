@@ -1369,7 +1369,8 @@ and an argument, printed so that the width shows (`40000 + 40000`, `300 * 300`);
 
 ### D23 - What stops the chat sources on the ND-100 after 32-bit values (2026-10-13)
 
-`CHATLIB` and `CHATARR` compile. The first refusal of each other one (the back end
+`CHATLIB` compiles and is the real object (D21). `CHATARR` compiles and is not yet (D24). The first
+refusal of each other one (the back end
 names one per file):
 
 | source | stops at | entry |
@@ -1382,3 +1383,24 @@ names one per file):
 | CHATCTST | a text moved into a BYTES declared in a routine (`'AAA' =: who1`) | D13 |
 | CHAT | a handler, a routine inside a routine or a FOR over a list | D2 |
 | CHATXMS | a fragment; the real compiler refuses it too | - |
+
+### D24 - CHATARR: compiles, 5720 words against the real 5724
+
+`CHATARR.PLNC` of the chat system (1069 lines with its includes counted; a module
+without a main program) compiles with `plancc --target 100` since 32-bit values are
+built, and the real PLANC-100 F compiles it with 0 diagnostics (measured 2026-10-13; the
+real object is not in the repository: the source imports from four other modules and
+was run through the oracle alone, which gives the object and a failed load). Compared
+as loaded images: ours 5720 words, the real one 5724. It is on no list of the gate.
+- **The first difference, at listing address 20:** the highest index 255 of a BYTES
+  argument (`inBuf(0:255)`, `LDA * ; SWAP CLD SA DD ; LDT * ; LDX ,B -176 ; STF ,X 6`).
+  Ours writes a word with 255 into the list for every such argument (three in the first
+  list); the real list has fewer words there - it does not give each use a word of its
+  own, as it does for a constant of a statement (probe PL01: the constant 300 twice).
+  Not measured: by what the real compiler shares such a word (the array, the number).
+- **Seen behind it, not analysed:** at 1466 the real code saves an index with `STX ,B
+  -162` and takes it back with `LDX ,B -162` (the EL2 pattern of D13, measured and not
+  built) where ours works the index out again.
+How to go on: a probe with the same array bound in two and three arguments of one
+routine and across a list, then `desc_arg` in `src/be-nd100/emit100_data.inc`; then
+the EL2 store; one difference at a time, as for D21.

@@ -200,6 +200,13 @@ static const program programs[] = {
      * 0; the manual gives 1 21 31 7, and ours clears the rest of the register - BUGS.md
      * C8). */
     P("be/RM12"), P("be/FL01"),
+    /* more words of the frame: a FOR limit inside a handler, a FOR whose start value has
+     * a part result, a CASE selector, FOR over a list (FL02, FL03). NOT in the list:
+     * be/FL04 - a handler whose own part result waits takes the word the statement it
+     * was called from keeps ITS part result in: the real program prints 14 where the
+     * part result f(m + 10) = 14 and the handler's value 10 give 24, which ours prints
+     * (BUGS.md C9; docs/be-nd500/byte-differences.md section 12). */
+    P("be/FL02"), P("be/FL03"),
     { NULL, NULL, 0 }
 };
 

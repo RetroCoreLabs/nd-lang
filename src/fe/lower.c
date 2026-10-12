@@ -281,6 +281,36 @@ static ir_stmt *emit(lowerer *lw, ir_stmt_kind kind, const fe_node *at)
 
 static int new_label(lowerer *lw) { return lw->routine->nlabels++; }
 
+/*
+ * A WORD OF THE FRAME THIS FILE MADE BY ITSELF IS WRITTEN DOWN (ir.h, ir_hidden)
+ *
+ * Rule: when the front end makes room in the frame for something the source does not
+ *   declare - the limit of a FOR, the selector of a CASE, the return address of a
+ *   handler - it says so in the list `hidden` of the routine whose frame it is: which
+ *   word, how big, and the first statement that uses it.
+ * Why: PLANC-500 G has no frame of a front end. It takes such a word from the pool its
+ *   part results use, at the statement that needs it (probe tests/oracle/be FL01), so the
+ *   ND-500 back end must place these words itself, and for that it must know which they
+ *   are. Nothing else is changed by this: the word keeps the place frame_alloc gave it,
+ *   frame_size covers it, and the ND-100 and the host back end read none of it.
+ * Limit: the words the set operators, NEW of an array and a routine inside a routine
+ *   make are NOT in the list - where PLANC-500 G puts those was not measured, and the
+ *   ND-500 back end leaves a word it is not told about where it is.
+ */
+static void note_hidden(lowerer *lw, ir_hidden_kind kind, uint32_t offset, uint32_t size,
+                        const ir_stmt *at)
+{
+    ir_hidden *h = fe_alloc(lw->res, sizeof *h), **link = &lw->routine->hidden;
+    memset(h, 0, sizeof *h);
+    h->kind = kind;
+    h->offset = offset;
+    h->size = size;
+    h->at = at;
+    while (*link)
+        link = &(*link)->next;
+    *link = h;
+}
+
 static void emit_label(lowerer *lw, int label, const fe_node *at)
 {
     emit(lw, IRS_LABEL, at)->label = label;
@@ -3211,6 +3241,10 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
         if (*from && (*from)->kind == IRS_EVAL && (*from)->e &&
             (*from)->e->kind == IRX_STORE && lw->res->opt.data_layout != 100)
             (*from)->e->shape = 2;
+        /* the word once() made for the limit (the statement at *from is its store) */
+        if (limit && *from && (*from)->kind == IRS_EVAL && (*from)->e &&
+            (*from)->e->kind == IRX_STORE && (*from)->e->b == limit)
+            note_hidden(lw, IRH_FOR_LIMIT, (uint32_t)limit->value, limit->size, *from);
     }
     if (!fe_layout(lw->res->opt.data_layout)->for_start_first)
         emit_for_value(lw, start, var, n);
@@ -3348,6 +3382,7 @@ static void lower_for(lowerer *lw, const fe_node *n)
         s = emit(lw, IRS_SUB_ENTRY, n);
         s->label = sub;
         s->slot = slot;
+        note_hidden(lw, IRH_FOR_LIST, slot, 4, s);
         lw->sub_depth++;
         lower_block(lw, body);
         lw->sub_depth--;
@@ -3409,6 +3444,10 @@ static void lower_case(lowerer *lw, const fe_node *n)
         if (*from && (*from)->kind == IRS_EVAL && (*from)->e &&
             (*from)->e->kind == IRX_STORE && lw->res->opt.data_layout != 100)
             (*from)->e->shape = 2;
+        /* the word once() made for the selector (the statement at *from is its store) */
+        if (sel && *from && (*from)->kind == IRS_EVAL && (*from)->e &&
+            (*from)->e->kind == IRX_STORE && (*from)->e->b == sel)
+            note_hidden(lw, IRH_CASE_SELECTOR, (uint32_t)sel->value, sel->size, *from);
     }
     arm_label = fe_alloc(lw->res, (n->nkids + 1) * sizeof *arm_label);
     for (i = 1; i < n->nkids; i++)
@@ -4152,6 +4191,7 @@ static void lower_statement(lowerer *lw, const fe_node *n)
         s = emit(lw, IRS_SUB_ENTRY, n);
         s->label = sub;
         s->slot = slot;
+        note_hidden(lw, IRH_HANDLER, slot, 4, s);
         s->e = new_local(lw, frame_errcode(lw), 4);
         /* inside the handler no handler is in force: calls there are followed by IF K
          * RET (probe BE13) */
