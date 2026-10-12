@@ -434,7 +434,10 @@ file at object level and, loaded with `E2E100_LOAD_ALL`, at program-file level. 
   comes from probes. What was established, all addresses octal:
   - the file is a two-bank program: header word 0 and 1 are 752 (start), word 3 is 167465
     (the last address of the code bank); the data bank follows in the file from word
-    170000 on (file word = data address + 170000);
+    170000 on (file word = data address + 170000) [re-read 2026-10-12 on the same file: the
+    data bank (header words 4 and 5: 0 and 045015) starts at BYTE 20000H of the file, that
+    is file word 200000 octal counted from the start of the file, so the line above does not
+    say which word count it means; see `docs/ndinsight-format-review.md`, new fact 1];
   - it is compiled PLANC itself: `LDX ,B -176` (054602) stands 205 times in its code bank,
     `SAD SHR 20` (154760) 139 times, `RDIV ST` (141660) 60 times;
   - the limits are not there as plain numbers: no `SAA`, `SAT`, `AAA`, `AAT` or `AAX` with

@@ -103,6 +103,11 @@ Measured: in all 117 units of the library and in every probe object, the sum plu
 checksum word is **0** in sixteen bits (`brfdump` prints `checksum ok` for it; for HELLO the
 sum is 043003 octal and the checksum 134775). So the complement is the two's complement.
 The format digest in the NDInsight repository says the two add up to 177777; the files say 0.
+Counted again 2026-10-12 with the digest's own definition of the sum (from the BEG byte to the
+END byte, S-groups as words): 1313 of 1313 units add up to 0 - the 381 objects of
+`tests/nd100-golden` and 932 units in 23 BRF files of that repository (the two ENCOS files
+with 174 units each, the TCP/IP and XMSG libraries, the COSMOS libraries); none adds up to
+177777. See `docs/ndinsight-format-review.md`, doc bug 1.
 
 ## 4. The library PLANC-1BANK-F00 (26349 bytes)
 
@@ -154,8 +159,18 @@ and finds the word of `AFR W1,W2` at `L + W2 - 1`: both count the first word as 
 loader's own listing does the same (`LIST-BRF-CODE` prints the first word at address 1, and
 its entry map gives `MAIN.......473` where the listing has 474).
 
+Checked again 2026-10-12 over every golden program (373 `:PROG` files made by the real
+BRF-LINKER from our probes' real objects, relinked by a script that puts the units where a
+loader would): in 370 programs every `LR` word it could check is `L + W1 - 1` (6133 words in
+all) and none is `L + W1`; in one program (CHATSV, 28 words) the script's guess of the load
+order was wrong, so those do not count. All units concerned have LONGF (6-byte symbols): no
+unit without LONGF is loaded in any of these programs.
+
 Not known: whether the old NRL loader does the same, and whether a unit written by the MAC
-assembler counts from 1 too. Nothing here depends on either.
+assembler counts from 1 too (the units without LONGF are the only candidates for MAC units;
+none of them is in a program we can compare). Nothing here depends on either. The NDInsight
+digests (`BRF-FILE-FORMAT.md`, `BRF-GHIDRA-LOADER-HANDOFF.md`) say `LR` stores `W1 + PB` with
+`PB` = the load address at BEG: for these units that is one too high.
 
 ## 6. Not known
 

@@ -1222,7 +1222,14 @@ references from its link information. No test is red for N14 any more.
   made again on real SINTRAN (a boot takes about a minute and held three links) or
   compared with the two options set. The LINKLOCK cannot be the same in either
   case: the manual calls it a random number (LM 8962) and real SINTRAN gives one; where
-  B01 takes it from was not read.
+  B01 takes it from was not read. More real values, read 2026-10-12 from the 13 vendor
+  domains of the oracle root (`docs/ndinsight-format-review.md`): nine have exactly
+  `FFFF0000H`, four have a 16-bit number in the upper half (`973C0000H`, `B0600000H`,
+  `A04A0000H`, `4C3C0000H`); the LOWER 16 bits are 0 in every one of them and in the four
+  made on real SINTRAN. The NDInsight `LINK-FILE-FORMAT.md` samples (the older linker NLL)
+  carry `18000000H` + file position in the link word of 8 of 11 files: the older linker
+  also saw its file as segment 3 on its real machines, so the segment number is a thing of
+  the session, as measured here for B01. Nothing there tells which pair to make the default.
 - **The size of the linker's table segment** was not read; B01 stops with error 452H when
   it is full, `ndlink` does not.
 - **A second domain opened in the same run of the real linker**: whether the table memory
@@ -1340,7 +1347,12 @@ below says what that count found.
 - **N4 - LRF (closed 2026-10-12).** B01 has no LRF routine: it sends message 40CH ("LRF NRF
   contol group used") and calls the routine of REF. Measured with
   `tests/ndlink/order/N4A.NRF`, whole file compared; `ndlink` carries LRF out as REF. No
-  file holds an LRF group.
+  file holds an LRF group. Decoded again 2026-10-12 from `tests/ndlink/order/N4A.packed`
+  (the real linker's file): the second LRF (name BB, never defined) leaves four zero bytes
+  at program byte 0AH AND an entry in the link information (flags 01H, value `0800000AH`),
+  so the place waits like a REF. The NDInsight `NRF-FILE-FORMAT.md` row for LRF copies the
+  manual ("a zero is written instead") and does not say that; see
+  `docs/ndinsight-format-review.md`, doc bug 5.
 - **N5 - a group that changes bytes still waiting for an undefined symbol** (ADI, a second
   REF, a load on top of them).
 - **N6 - REF to a symbol defined by DDF, or DRF to one defined by DEF.**
@@ -1349,6 +1361,14 @@ below says what that count found.
 - **N10 - BEG with a target machine or operating system byte** (LM 8174-8214): where they go
   in the domain header is not measured. PLANC-500 G writes neither, and no file has a BEG
   with more than three numeric bytes (999 with two, 1072 with three).
+  Looked at again 2026-10-12 against the NDInsight review (`docs/ndinsight-format-review.md`):
+  `DOM-FILE-FORMAT.md` there names header byte 07H MACHINE and byte 08H OS_ID (from `dom.h` of
+  the pcc-nd500 tool chain), and byte 08H alone would fit "OS ID". The real domains do not
+  settle it: both bytes are 0 in all 15 real domains read (13 vendor domains, TRAP2, LEX46;
+  what BEG groups their modules had is not known). Counted again: the 1789
+  BEG groups of the 12 real libraries have 2 numeric bytes (717) or 3 (1072), the 250 objects
+  of `tests/bytes/golden` all 2. Still open; a hand-made BEG with four and five numeric bytes
+  is the test.
 - **N11 - SPECIAL-LOAD LIBRARY of a module that has no LIB group** (LM 7485, "only loads
   entries which are referred"): how the module is chosen is not measured.
 - **N12 - bytes loaded above the place where the load address ends** (a module that moves PP

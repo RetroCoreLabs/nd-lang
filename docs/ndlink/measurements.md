@@ -407,8 +407,13 @@ met by the loop that reads the file itself, not by the handler of a vector entry
 | 7: fixtures "small" | the NRF is small; the real `.DOM` is 6.3 MB long because of the holes (two are checked in under `tests/ndlink/`) |
 
 `NRF-FILE-FORMAT.md` (NDInsight) says AJS may carry a symbol; the manual and the real
-library show AJS without a symbolic field (`60 04` at 38DCH of PLANC-LIB-F00, the next group
-follows directly).
+library show AJS without a symbolic field (`61 04` at 38DCH of PLANC-LIB-F00: control byte
+`61` = number 14 octal, NL 1, numeric byte `04`; the next group, `A1 04`, follows directly -
+an earlier version of this line said `60 04`, which was a typo). Checked again 2026-10-12 over
+the 53 AJS groups of PLANC-LIB-F00, PLANC-LIB-B and COBOL-85-LIB (the stream read to the end
+of each file with no symbolic field; read WITH one, illegal control numbers (34 to 37 octal)
+and NUL groups appear in the stream). The ND Linker manual's own table (LM 8452) gives AJS
+only a numeric field. Report of the check: `docs/ndinsight-format-review.md`.
 
 ## 12. Object files from nd500-as, and how they are put into a domain
 

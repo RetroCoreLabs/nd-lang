@@ -351,3 +351,24 @@ parameter and take the following lines for the answer; `APPEND-DOMAIN X,,` works
   of every outside reference; the compiler now says both in the object and `ndlink` reads
   them (`aout-object-order.md`). What is left is in `BUGS.md` N18: objects that do not say
   it.
+
+## 12. The same record in the older linker's `:LINK` file (checked 2026-10-12)
+
+The NDInsight repository describes the `:LINK` file of the OLD domain format
+(`SINTRAN/File-Formats/LINK-FILE-FORMAT.md` there): the loader table of the older linker NLL,
+written as 32-byte cells. It is the same record as one entry here, in a fixed cell: link word,
+name length, a byte of operation bits, language, a flag byte, value, size, name. Read from its
+11 real sample files (`samples/` there), not taken from the text:
+
+- The flag byte has the bit names of section 3: `10H` is DMPF (NLL sets it on every entry it
+  dumps - the same mark the list routine of B01 leaves), `11H` an undefined entry, `1EH` a
+  common block entry (DREF, DSYM, CLAB, DMPF) with the block size in the size field
+  (`LOADSTACK` 8000H, `SSTACK` 68000H in `FORTRAN-500-K02`). That is the first real entry
+  with CLAB and a size at hand for `BUGS.md` N3; B01's own flag byte for a common block is
+  not measured.
+- The byte at 05B is `10H` in every cell looked at: OPER "normal" (4) in the position of
+  section 3, as for a B01 reference.
+- Values are ascending along the file in 10 of 10 files that conform (the other file, from
+  an L-series linker, holds string regions as well); here the order is by value alone, where
+  B01 orders by chain first (section 4).
+- The name sits at byte 16 of a cell there; here at 18 (22B). Different records, one family.
