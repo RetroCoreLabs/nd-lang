@@ -1,0 +1,95 @@
+MODULE el5
+INTEGER ARRAY : stack(0:300)
+BYTES : sa(0:29) := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcd'
+BYTES : sb(0:29) := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcd'
+INTEGER ARRAY : ia(0:19), ib(0:19)
+INTEGER : i, j, k, x, r
+PROGRAM : main
+INISTACK stack
+FOR i IN 0:19 DO
+i * 3 =: ia(i)
+60 - i * 3 =: ib(i)
+ENDFOR
+2 =: i
+3 =: j
+4 =: k
+70 =: x
+0 =: r
+IF sb(i) >< sa(k) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i) = sa(k + 1) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i) < sa(k * 2) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i) > sa(j + k + 1) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i - 1) <= sa(k) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i - 1) >= sa(k + 1) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i - 1) >< sa(k * 2) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i - 1) = sa(j + k + 1) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i + j) < sa(k) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i + j) > sa(k + 1) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i + j) <= sa(k * 2) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i + j) >= sa(j + k + 1) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i + j - 1) >< sa(k) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i + j - 1) = sa(k + 1) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i + j - 1) < sa(k * 2) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i + j - 1) > sa(j + k + 1) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i) = 67 THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i + j) = 70 THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i) = x THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF x = sb(i) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF x = sb(i + j) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF x + 1 > sb(i) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i) < x + 1 THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i - 1) >< x - 4 THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i + j) < x + 1 THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF x + 1 > sb(i + j) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF 67 = sb(i) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF ia(i) <= ib(k) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF ia(i + j) >= ib(k + 1) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF ia(i + j - 1) >< ib(k + 1) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF ia(i - 1) = ib(k * 2) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF ia(i + j) < ib(k * 2) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF ia(i) > ib(k * 2) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF ia(i + j) <= ib(k) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF ia(i - 1) >= ib(k + 1) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF ia(i + j) < sb(k + 1) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i + j) > ia(k + 1) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF ia(i) < sb(k) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+ENDROUTINE
+ENDMODULE

@@ -559,6 +559,15 @@ document). The chat client differs in 7 places (28 before): 5 masks that are wri
 differences and one statement with a call inside a parameter. The chat server has the
 real length and differs in 3 places (34), all the fill of a BYTES in one routine (C10).
 
+**After round seven (2026-10-12): 162 of 210 probes match, 48 are open** - by the entry
+of the first difference: C10 17, C8 13, C12 11, C9 4, C11 1, C13 1, A2 1 (section 13 of
+that document). **The chat server is the real compiler's object, byte for byte.** The chat
+client differs in six instructions that are written differences (the five masks of round
+six and one found in this round, C8 below) and in nothing else. A probe that is open
+because of a written difference now states the exact places in its line of
+`tests/bytes/OPEN` and the test fails on any other byte: eleven probes are held that way
+(`CHAT`, `RM07`, `PT01`, `CS08`, `CS09`, `FL04`, `PKU08`, `BE40`, `BE06`, `NW01`, `TS05`).
+
 ### C5 - nd500-as rounds text and data to an even length
 
 The assembler adds a zero byte to an odd text or data part (`pass2.c`, `mk_header`). The real
@@ -699,6 +708,32 @@ both chat programs. Open by first difference in 12 probes: the written differenc
 PT01, PL01, NW01, BE40, CS09 and the chat client (five masks, at the lines section 12.5
 names); BE06; BE16, BE24, BE29 (old code); PKU07 (the PACKED worker's).
 
+**Round seven (2026-10-12)** (`docs/be-nd500/byte-differences.md` 13.4 and 13.5):
+- **built: a narrow in-value is cut by the caller, and the routine takes the whole of
+  W1** - as PLANC-500 G has it on both sides (probes `be/NW01`, `be/BE06`: `W2 := big;
+  BY1 := BY2`; a constant is `BY1 := 54B`). Until now ours passed the wide register and
+  cleared the rest in the routine, which was WRONG when ours called a routine the real
+  compiler made (a library) with a value that did not fit. `BE06` and `NW01` are down to
+  the out-value masks (the case of `BE40`), stated as exact places;
+- **a new written difference, probe `be/TS05`: PLANC-500 G does not cut a narrow
+  in-value that is in W1 already when its call comes.** With m = 300 and an in-value of
+  `INTEGER RANGE (0:255)`: `m same` as the first value of a routine gives 300, `(m + 1)
+  same` gives 301, `m =: b; b same` with a BYTE b gives 300 (W1 counts as holding b - the
+  case of `BE08`); the manual's values are 44, 45 and 44. Ours clears the rest of W1 in
+  front of the CALL (`W1 AND 377B`) unless it is known to be zero; its program prints 44
+  45 51 44 (run under nd500x). `TS05` is in `tests/bytes/OPEN` with its three places and
+  in no run-and-compare list;
+- **the chat client has one such place, its sixth mask**: `carriageRet =: b; b
+  MON2(dev)` at program 6215B (listing line 2327) - the whole word of `carriageRet` is
+  the BYTE in-value of `MON2` in the real program. Until this round ours wrote the same
+  bytes there, the fault of `BE08` copied without knowing. **The owner's to decide**
+  whether any of the six masks is to be given up;
+- `Wn AND constant` in a word now counts as leaving the register zero above the bytes
+  of the constant (it does), so a value the source masked is not masked again.
+Open by first difference in 13 probes: the written differences RM07, PT01, NW01, BE40,
+BE06, CS09, TS05 and the chat client, each held to its exact places; PL01 (a written
+difference with open ones beside it); BE16, BE24, BE29 (old code); PKU07.
+
 ### C9 - Part results are kept in the frame, so the stack demand is bigger
 
 Ours stores part results, parameters that need code and the value of OUTPUT in temporaries of the
@@ -748,6 +783,24 @@ statement: the limit of a FOR, the selector of a CASE, the return address of a h
   client's line 5715); GEN03.
 First difference in 7 probes (BE01, BE28, DCL30, GEN03, USE01, BE22, FL04).
 
+**Round seven (2026-10-12)** (`docs/be-nd500/byte-differences.md` 13.1 and 13.3):
+- **built: a temporary of the frame has its true size at the frame counter** - one byte
+  anywhere, two bytes on an even place, everything bigger on a multiple of four; the
+  placing routine was read (`0800CE90`, called through `08009570` from `0800B6D1`) and
+  measured (probes `be/TS01`, `TS02`, which match). The front end says how far the frame
+  reached before each word it made (`ir_hidden.before`; nothing changes for the ND-100
+  and the host: 825 sources compared on one snapshot);
+- **built: a call inside the value of a parameter or of OUTPUT** - the parameters are
+  filled in the order written and FREES is moved up around each such call (`W ADD2
+  B.10B,offset` and back; probe `be/TS04`). `BE01`, `BE28`, `DCL30` match, and the chat
+  client's line 5715. Not measured and still worked out in front of the block: a WRITE
+  parameter in front of the call, an inner call with an in-value that is worked out or
+  with a WRITE parameter, a call inside a routine declared in a routine, every call
+  the old code writes.
+Open, first difference in 4 probes: `GEN03` (8 bytes of stack demand nothing uses - it
+has no fill of a BYTES, so that is not the cause), `USE01`, `BE22` (the words of the set
+operators), and the written difference `FL04`, held to its three places.
+
 ### C10 - Instruction forms the emitter does not write yet
 
 **Done in round three:** a VAR parameter through `IND(B.x)`, a component of a module record
@@ -782,6 +835,16 @@ the text of OUTPUT; `ADDR(a(i))` as a value is `Xn LADDR a(Wn)` in one register 
 `ADDR` of an element of a local array or of an array of records; the text moves and
 SFILL (BE14, BE27, BE33, GEN35 - whose descriptor matches now); everything else named
 above. First difference in 18 probes.
+
+**Round seven (2026-10-12):** done - the fill of a BYTES, "value =: bytes"
+(`docs/be-nd500/byte-differences.md` 13.2; `val_fill` in `src/be-nd500/regs.inc`; probes
+`be/TS01`, `TS03`, `BE33`, which match, and the chat server, which is the real object
+now): the value into a temporary of its own size that is never used again, eight bytes
+kept for a string descriptor whether it is used or not, `W2 CLR`, `BYn SFILL`, and W1 to
+W4 forgotten behind it. Read from the listings; the routine of PLANC-500 G that writes
+it was not read. A constant outside 0 to 255 as the value stays the old code's. Still
+open: the text moves (BE14, BE27, GEN35), everything else named above. First difference
+in 17 probes.
 
 ### C11 - No arithmetic on constants at compile time
 
@@ -1159,7 +1222,21 @@ frame (probes RG09, RC01; `docs/be-nd100/byte-rules.md` 1.3). The operand that T
 taken from T in the same way (`RADD ST DA`, `RSUB ST DA`, `COPY AD1 ST DA`; RC02, 1.10).
 Built in `binary` and `reg_operand` (`src/be-nd100/emit100.c`). RG09 is on `must_object`.
 
-### D11 - An instruction takes an older address word than the one its list wrote
+### D11 - An instruction takes an older address word than the one its list wrote (closed)
+
+**Closed 2026-10-13.** The real compiler decides what goes on a list with the addresses
+of its first count and aims its instructions with the addresses that are written. Two
+rules, both in `src/be-nd100/emit100_regs.inc`: an instruction that put a new word on
+the list takes the OLD word after all when that is at most 127 words back in the written
+addresses (`pool_aim`), and in the first count a word of a call that was left out of a
+list still takes its place, so the way to an older word is that much longer there
+(`pool_first`, P2; `pass1.ghosts`). Measured with the designed probe EL6 (a second word
+for `r` on the list at 2060 although `LDA I r` at 2036 takes the word 127 back) against
+N100A (the same instruction in the first list of a program: no second word);
+`docs/be-nd100/pair-patterns.md` section 9. DB3 is the real object and program file and
+stands on the `must` list; the chat source CHATARR had the same case at listing 2623.
+Not measured: whether a JUMP that spans such left-out words is counted the same way in
+the first pass (the rule P4 was left as it is). What the entry said while it was open:
 
 **Probe on the open list:** DB3 (`tests/oracle100`; it runs and prints the right text, one
 word of the object differs). `c < 3 =: p` at listing 1063 is `STA I * - 172` in the real
@@ -1475,7 +1552,18 @@ names one per file):
 | CHAT | a handler, a routine inside a routine or a FOR over a list | D2 |
 | CHATXMS | a fragment; the real compiler refuses it too | - |
 
-### D24 - CHATARR: compiles, 5720 words against the real 5724
+### D24 - CHATARR: compiles, 5720 words against the real 5724 (closed)
+
+**Closed 2026-10-13: CHATARR is the real PLANC-100 F object word for word, 5724 words,
+and stands on the gate's list** (`object_only` of `e2e_nd100`; the real object is
+`tests/nd100-golden/CHATARR.BRF`, made through the oracle with the chat client's own
+load: CHAT, CHATARR, CHATLIB and the libraries of `CHATCC:MODE`). The two causes left:
+- a relation or an operator with an array element as an operand: both operands are
+  DESCRIBED first and what stands in A or X is saved only when something else needs the
+  register (`src/be-nd100/emit100_pair.inc`; `docs/be-nd100/pair-patterns.md`; probes
+  EL5 to EL9 on the `must` list, made by `tools/oracle/probes100/genp8.py`);
+- which of two written address words an instruction takes (D11, closed).
+What the entry said while it was open:
 
 `CHATARR.PLNC` of the chat system (1069 lines with its includes counted; a module
 without a main program) compiles with `plancc --target 100` since 32-bit values are
@@ -1525,3 +1613,23 @@ program, where ours calls it like the real compiler does: there the results are 
 real ones, wrong or not. Which pairs go wrong was read from the routine's code and
 measured for the six lines of KGJ only. A divisor of 0 is no part of this entry: the
 manual gives it no value, and ours gives what the routine gives (D22).
+
+### D26 - A division by a BYTES element whose dividend "can be had again": PLANC-100 F divides another number; ours follows the manual
+
+**A written difference, open for good. Probe ELA** (`open_object` of `e2e_nd100`; with
+`E2E100_LOAD_ALL` our program is run and must print `tests/oracle100/ELA.manual`).
+`70 =: x ; x / sb(i)` with `sb(i)` 67 prints 3 when compiled by PLANC-100 F, and 1 when
+compiled by ours. The real code is `LDA I x ; SAD SHR 20 ; LDX I i ; LDT * ; LBYT ; COPY SA
+DT ; LDA I x ; RDIV ST` (ELA 641-650): the divisor is a BYTES element, whose `LBYT` needs
+A, and behind it the real compiler loads the left operand again - as it rightly does for
+a relation or a subtraction - although `SAD SHR 20` had made A the high word of the
+dividend. The division is then of `x * 65536 + x`. The same for a constant (`100 /
+sb(i)` prints 33), for MOD (`x MOD sb(i - 1)` prints 70 for 70 MOD 66) and for a value
+that already lies in a word of the stack element (`(x + 1) / sb(i + j)`: `LDA ,B t` behind
+the `LBYT`, where the number printed happens to be the quotient). The manual gives a
+division its quotient (RM 6288), so ours keeps the widened A in a word (`STA ,B t ; LBYT ;
+COPY SA DT ; LDA ,B t`), the code PLANC-100 F itself writes when the dividend is a value
+that was just worked out (`(x + 1) / sb(i)`, probe EL8). It is the family of D12: the
+real compiler takes "A holds the operand" for true behind an instruction that changed A.
+`docs/be-nd100/pair-patterns.md` section 8; `pair_arith` in
+`src/be-nd100/emit100_pair.inc`.

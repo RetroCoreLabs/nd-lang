@@ -1250,3 +1250,220 @@ byte for byte. The two other places of the client are one statement, line 5715 (
   manual's values (the real one prints 257 and 21 and stops at address 0).
 - Two descriptor temporaries that live at the same time: seen now (the MONITOR_CALL of
   the chat client, 12.1) - two temporaries, the second behind the first.
+
+## 13. Round seven: temporaries of true size, the fill of a BYTES, a call inside a parameter, the narrow in-value, and written differences held to exact places
+
+2026-10-12. New probes (listings in `tests/bytes/golden`): `be/TS01`, `TS02`, `TS03`
+(temporaries and the fill), `TS04` (a call inside a parameter), `TS05` (a narrow in-value;
+a written difference). Everything below is built unless it says "not built"; the comment
+block at each rule names the same evidence.
+
+**After round seven: 210 probes, 162 match byte for byte, 48 are open** (153 of 205 at the
+start). **The chat server is the real compiler's object, byte for byte** - the first whole
+chat program. The chat client differs in six instructions of four bytes that are written
+differences (13.5) and in nothing else, and the test holds it to exactly those places
+(13.6).
+
+| Step | Where | Probes matching after it | Places that differ: CHAT / CHATSV |
+|---|---|---|---|
+| start of round seven | | 153 of 205 | 7 / 3 |
+| a temporary lies at the frame counter in its true size (13.1) | `emit.c`, `regs.inc`, `ir.h`, `lower.c` | 153 | 7 / 3 |
+| the fill of a BYTES (13.2); the stamp of W1 behind an OUTPUT the old code writes | `regs.inc`, `emit.c` | 155 (`CHATSV`, `BE33`; `TS01` to `TS03` wait for the next step) | 7 / 0 |
+| a call inside the value of a parameter or of OUTPUT: FREES moved up (13.3) | `regs.inc` | 162 (`TS01` to `TS04`, `DCL30`, `BE01`, `BE28`) | 5 / 0 |
+| a narrow in-value is cut by the caller (13.4) | `regs.inc`, `emit.c` | 162 (`BE06` and `NW01` are down to written differences) | 6 / 0 |
+
+### 13.1 A temporary lies at the frame counter, in its true size
+
+Read by the author (the alignment; the rest of `0800B6D1` was read in round six):
+
+- A new temporary is placed by the routine that places every local, `08009570`, called
+  from `0800B6D1` at `0800B787`. With the word `08008E14` zero (the usual state) it calls
+  `0800CE90` with the symbol, 0 and the frame counter `08008E48`. That routine takes the
+  SIZE of the symbol's type (for an array of one dimension the size of an element, 1 for
+  an element of kind 6), makes it 4 when it is more than 2, returns 0 when it is less
+  than 1, and else answers how many bytes are missing from the counter to the next
+  multiple of it (`0800CEF8`-`0800CF21`). The counter is moved up by that
+  (`080095CA`-`080095D0`), the place is written into the symbol (`08009600`), and the
+  caller moves the counter on by the size (`0800B790`). So: one byte lies anywhere, two
+  bytes on an even place, everything bigger on a multiple of four.
+- With `08008E14` not zero the routine `080093F9` is used instead, which aligns on that
+  word's value. What sets it was NOT read (no probe has another alignment).
+
+Measured (`TS01`, `TS02`, `TS03`; the stack demand of each routine is the counter at the
+end, moved up to a multiple of four):
+
+| What | Where it lies | Probe |
+|---|---|---|
+| a byte behind a BYTE local, or behind the two bytes of a local BYTES | right behind it, on an odd place too | `TS02` "bytloc" (local `B.44B`, selector `B.45B`), `TS03` "regs" (`B.36B`), `BE33` (`B.25B`) |
+| two selector bytes of two CASE statements | one behind the other, `B.40B` and `B.41B`: the second does not take the first one's byte | `TS02` "twosel" |
+| a word behind a byte | on the next multiple of four | `TS02` "twosel" (`B.44B`), "bytloc" (`B.50B`) |
+| a halfword part result that waits over a call | `H1 =: B.44B`, two bytes; free again at the next statement and taken again by the next halfword; a word made later lies at `B.50B` | `TS01` "halves" |
+| a byte part result (the low byte of a wider value that was in W2) | `BY2 =: B.46B`, right behind a halfword at `B.44B`; taken again by the next such byte | `TS01` "hhww" |
+
+How it is built: `temp_new` in `emit.c` is the one place a temporary is made. The
+temporaries of a routine are a list in the order they were made, each with its size and
+its offset from where the locals end TO THE BYTE; `temp_take` takes the first free one
+of the wanted size, else a new one. The front end now also says how far the frame
+reached just before each word it made by itself (`ir_hidden.before`), because the bytes
+it left free in front of such a word are not part of what lies below it. Proof that
+this changes nothing for the other targets: 13.8.
+
+### 13.2 The fill of a BYTES ("value =: bytes")
+
+What PLANC-500 G writes, from the listings of `BE33`, `TS01` and `TS03` in address order
+(the routine of the real compiler that writes it was NOT read):
+
+1. The value. A constant or a BYTE data-element: nothing yet. A data-element of two or
+   four bytes is loaded into a register (`H1 := hh`, `W1 := n`). Anything else is worked
+   out into a register and stored into a temporary of ITS size that is new for this fill
+   and never used again (`BY2 =: B.41B`, `H1 =: B.30B`, `W1 =: B.30B`; `TS01` "hhww": the
+   word of line 41 at `B.50B` is not used again by line 42, which gets `B.54B`).
+2. Room for a string descriptor - a temporary of eight bytes, the first free one of that
+   size, else a new one - whether the fill uses it or not: `TS01` "plain" and "konst"
+   have a stack demand of 40B for one fill of a plain value. For BYTES of the frame the
+   descriptor is built there and a jump goes past the fill (`W3 LADDR B.34B; W3 =:
+   B.54B; W MOVE 1B,B.50B; IF < GO`); for BYTES of the module it is data.
+   (This is NOT the 8 bytes of `GEN03`: that probe has no fill.)
+3. `W2 CLR`. What W2 held goes through SAVRG: the low byte of a wider value is a part
+   result and is stored into a byte temporary that is free again at the next statement
+   (`BY2 =: B.46B`), a data-element is forgotten.
+4. The value is loaded if no register has it (`BY3 := B.46B`, `BY1 := by`, `BY3 :=
+   110B`) - GIREG's register, never W2 - and `BYn SFILL descriptor` is written.
+5. Behind the fill W1 to W4 are forgotten with their stamps: `TS03` "regs" and "regm"
+   (four values take W1, W2, W3, W4 in that order), "known" (`g + 1 =: s; by =: one; s =:
+   g` is `W MOVE s,g`, and `BY3 := by` while W1 still holds s: the forgetting comes
+   behind the load).
+
+Built as `val_fill` in `regs.inc`. A constant outside 0 to 255 is not measured and stays
+the old code's. One more rule was needed for `BE33`: an OUTPUT the old code writes (the
+text of a BYTES of the frame) ends with its CALL, so W1 has the stamp a call gives it
+(`gen_statement` in `emit.c`; `BE33` lines 13 and 14).
+
+### 13.3 A call inside the value of a parameter: FREES is moved up around it
+
+Measured with `TS04` (and `BE01` lines 46, 53, 55, `BE28` line 51, `DCL30`, the chat
+client's line 5715); the routine of the real compiler that writes the two `ADD2` was NOT
+read - `GCALL` (`08019D12`) itself only sends W1 to W4 through SAVRG, stamps W1 and
+writes the CALL (direct, or `CALLG` through a pointer, and for a STANDARD routine the
+count and one address per parameter).
+
+- The parameters are filled in the order written. A call met while the value of a
+  parameter is worked out, when parameters in front of it have been stored, is written
+  between `W ADD2 B.10B,offset` and `W ADD2 B.10B,-offset`, where `offset` is the offset
+  of the slot whose value is being worked out (30B for the second word parameter, 34B
+  for the third, 30B behind a BYTE slot at 24B, 40B behind a descriptor, 44B for the
+  value of OUTPUT). R is loaded again behind each of the two.
+- Each call of the value has its own pair (`s2(1, f(2) + f(3))`: up, call, down, up,
+  call, down - and the first result is saved at the second CALL as any part result:
+  `W1 =: B.24B`); a call inside a parameter of that call the same way again (`s2(1,
+  s2(2, f(3)))`). What stands behind the call in the value (`f(2) + 1`, `n + f(2)`,
+  `ia(f(2))`) is written behind the second `ADD2`.
+- A call in the value of the FIRST parameter that is stored has nothing to step over:
+  no pair (`s3(f(1), n, f(3))` has one pair, for the third).
+- An inner call with a constant in-value: `W ADD2 B.10B,30B; W1 := 4B; CALL` (`BE01`
+  line 53); under a handler the second `ADD2` stands behind the handler's call (`BE28`).
+- An in-value that is a call and a parameter that is a call (`f(1) inv(f(2))`): the
+  in-value first, saved at the next CALL, no pair (nothing is stored yet).
+
+Built in `val_call` and `val_output` (`regs.inc`; `wrap_expr` says which values go this
+way). Not measured and left as before (the value is worked out in front of the block): a
+WRITE parameter in front of the call, an inner call with an in-value that is worked out
+or with a WRITE parameter, a call inside a routine declared in a routine, a slot that
+does not lie on a multiple of four, every call the old code writes.
+
+### 13.4 A narrow in-value is cut by the caller
+
+Measured (`NW01` lines 34 to 38, `BE06`, `TS05`): the routine with a narrow in-value that
+is never negative takes the whole of W1 (`H1 + 1750B` right behind `BY1 =: B.24B`), and
+the caller brings the value in narrow - a data-element of that size with a narrow load
+(`BY1 := u1`), a wider data-element or a part result in another register through that
+register (`W2 := big; BY1 := BY2`), a constant cut at compile time (`BY1 := 54B` for
+300). Built on both sides (`val_call` and `routine_begin` in `regs.inc`, `gen_call` in
+`emit.c` for the calls the old code writes). Until this round ours passed the wide
+register and cleared the rest in the routine - right between two routines of ours and
+WRONG when ours called a routine the real compiler made (a library) with a wide value.
+
+One refinement of the register memory came with it: `Wn AND constant` in a word leaves
+the register zero above the bytes of the constant (`val_binary`), so `value AND 127 =:
+b; b MON2(dev)` (the chat server at 466B) needs no second mask.
+
+### 13.5 Where PLANC-500 G changes what a program computes (found in round seven; not copied)
+
+| Probe | Source | Real program | The manual, and ours | Cause |
+|---|---|---|---|---|
+| `TS05` "first" | `m same` with m = 300, `same` taking an in-value of `INTEGER RANGE (0:255)`, as the first value of a routine | 300 | 44 | GIREG gives W1 for m, so no load into W1 is written and nothing cuts the value: `W1 := m; CALL` |
+| `TS05` "oper" | `(m + 1) same` | 301 | 45 | the same: the sum is worked out in W1 |
+| `TS05` "held" | `m =: b; b same` with a BYTE b | 300 | 44 | after `BY1 =: b` W1 counts as holding b (the case of `BE08`), so the whole word goes in |
+
+Ours clears the rest of W1 in front of the CALL (`W1 AND 377B`) unless it is known to be
+zero. `TS05` is a written difference in `tests/bytes/OPEN` with its three places and is
+in no run-and-compare list; our program was run under nd500x and prints 44 45 51 44.
+**The chat client has one such place**, which makes its written differences six:
+
+| Program address (real) | Line | Source | Ours has |
+|---|---|---|---|
+| 2146B | 1935 (1250) | `code - XRXXX =: xmxOffset`, `CASE xmxOffset` | `W2 AND 377B` in front of the `JUMPG` |
+| 2774B | 1965 (1280) | `code - XMXKXXX =: xmxOffset`, `CASE xmxOffset` | `W2 AND 377B` in front of the `JUMPG` |
+| 4740B | 2070 (1385) | `MON1(dev) =: c` | `W1 AND 377B` behind the call |
+| 6215B | 2327 (1642) | `carriageRet =: b; b MON2(dev)` | `W1 AND 377B` in front of `CALL MON2` - NEW in round seven |
+| 37137B | 6554 (5869) | `MON1(1) =: drained` | `W1 AND 377B` behind the call |
+| 37511B | 6619 (5934) | `MON1(1) =: drained` | `W1 AND 377B` behind the call |
+
+The sixth was hidden until now: ours wrote the same bytes as the real compiler there
+(the whole word of `carriageRet` went to `MON2`), which was the fault of `BE08` copied
+without knowing. With the value 13 the program does the same either way. Whether to
+keep any of the six is the owner's decision.
+
+### 13.6 A written difference is held to exact places
+
+`tests/bytes/bytes_nd500.c`, "the exact places of a written difference". The line of a
+probe in `tests/bytes/OPEN` may end with `[places: P2146B -/E5CE00FF C8; P2124B 99/9D C8;
+D2340B >P110B/>P110B C12]`: per place the area and the offset in the REAL object, the
+real bytes and ours in hexadecimal (`-` for none), and the `BUGS.md` entry. The two
+objects are laid over each other with the stated places taken out; every stated place
+must be there exactly, every other byte must be equal, and every address field must
+point at the same thing counted through the places (so the CASE tables of the chat
+client, which point behind the masks, are checked and not stated). A jump over a place
+has another distance: that byte is a place of its own. An address field that points
+somewhere else on purpose is stated by its targets (`>P110B/>P110B`, `CS08`). One byte
+that is not stated, or a stated place that is no longer there, FAILS the test; there is
+no count that is allowed. Such a probe is printed as `written` and counted with the
+open ones.
+
+Held this way now: `CHAT` (16 places: the six instructions and ten jump distances),
+`RM07` (1), `PT01` (4), `CS08` (2), `CS09` (3), `FL04` (3), `PKU08` (3), `BE40` (1),
+`BE06` (2), `NW01` (5), `TS05` (3). NOT held this way, and why: `PL01` (its written
+difference stands beside open ones - `W2 LADDR q` where ours writes `W2 := address`, and
+register choices that follow), `PKR05` (a written difference, A18, beside an open form,
+C10). Those two are open as a whole, as before.
+
+### 13.7 What was asked and not done in round seven
+
+- C12 (a nested routine before its outer routine's entry, a call under a handler, FOR
+  over a list, FOR without `LOOPI`), C10's other forms, `BE16`, `BE24`, `BE29`, `GEN03`,
+  `USE01`, `BE22`, `BE10`, `x + 0` in ASSM, `SC03`: not touched.
+- The frame words of the set operators, of NEW of an array and of a routine inside a
+  routine are still not in the front end's list; unit cases for the two limits of the
+  back end that round six added; the routine that writes the test of a BOOLEAN part
+  result (`RM14`): not done.
+- Not verified, as before: the order inside one statement with both a text and a set
+  constant; an array of records as a component or as a local; a CASE value without a
+  group reaching the end; why lowest index 0 makes a whole array a data descriptor;
+  `ADDR(a(i))` with a held index.
+- Seen and not followed: `PL01` has `W2 LADDR q` for `ADDR q` of a POINTER data-element
+  where `ADDR r1` of a record is `W1 := address` - the rule between the two forms is
+  not measured.
+- Answered: the byte of a CASE selector is not taken again by the next selector of the
+  routine (`TS02` "twosel"); a narrow part result is saved in its own size (`TS01`).
+
+### 13.8 The proof for the other targets
+
+The change in `src/fe/lower.c` (two fields of the lowering, one line in `frame_alloc`,
+one in `note_hidden`) and `src/ir/ir.h` (`ir_hidden.before`) was tried on ONE snapshot of
+the tree, built twice - as it is, and with those lines taken out: the ND-100 text
+(`--target 100`) and the host C text (`--emit c`) of every probe of `tests/oracle100`,
+`tests/oracle`, `tests/host/probes` and the corpus were compared file by file: 825
+sources; the ND-100 text is the same for all 825 (428 give a text, 397 are refused with
+the same message), the host C text is the same for all 825 (568 give a text, 257 are
+refused with the same message); none differs. (The ND-500 text differs for 302 of them:
+the change is for that target.)

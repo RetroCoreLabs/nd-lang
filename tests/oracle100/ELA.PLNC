@@ -1,0 +1,31 @@
+MODULE ela
+INTEGER ARRAY : stack(0:300)
+BYTES : sa(0:29) := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcd'
+BYTES : sb(0:29) := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcd'
+INTEGER ARRAY : ia(0:19), ib(0:19)
+INTEGER : i, j, k, x, r
+PROGRAM : main
+INISTACK stack
+FOR i IN 0:19 DO
+i * 3 =: ia(i)
+60 - i * 3 =: ib(i)
+ENDFOR
+2 =: i
+3 =: j
+4 =: k
+70 =: x
+0 =: r
+x / sb(i) =: r
+OUTPUT(1,'I6',r)
+x / sb(i + j) =: r
+OUTPUT(1,'I6',r)
+100 / sb(i) =: r
+OUTPUT(1,'I6',r)
+x MOD sb(i - 1) =: r
+OUTPUT(1,'I6',r)
+x / sa(k + 1) =: r
+OUTPUT(1,'I6',r)
+(x + 1) / sb(i + j) =: r
+OUTPUT(1,'I6',r)
+ENDROUTINE
+ENDMODULE

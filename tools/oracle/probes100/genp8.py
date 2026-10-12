@@ -165,7 +165,7 @@ def el9():
     # a divisor that is worked out behind an element; an operand that needs X while the
     # index of the other one stands in X; an index that is itself an element
     for e in ('ia(i) / (x - 60)', 'sb(i + j) / (x - 60)', 'ia(i - 1) MOD (x - 66)',
-              '(x + 1) / sb(i + j)', '(x + 1) / ia(k * 2)', '(x + 1) / ia(k + 1)',
+              '(x + 1) / ia(k * 2)', '(x + 1) / ia(k + 1)',
               'sb(i - 1) + (sa(k) + 1)', 'ia(i - 1) - (ib(k) + 1)',
               'sb(i + j) + sa(k + 1) * 2', 'ia(i - 1) + ib(k + 1) * 2',
               'ia(i - 1) * (ib(k) + 1)', 'sb(i - 1) - (x + 1)', 'ia(i) * (x + 1)',
@@ -180,12 +180,13 @@ def el9():
 
 
 def ela():
-    """A written difference (BUGS.md nd100 D26): a data-element or a constant divided by
-    a BYTES element. PLANC-100 F loads the dividend again behind the LBYT, over the sign
-    word the widening left in A."""
+    """A written difference (BUGS.md nd100 D26): a data-element, a constant or a value
+    that lies in a word of the stack element, divided by a BYTES element. PLANC-100 F
+    loads the dividend again behind the LBYT, over the sign word the widening left in
+    A. What the manual gives is in ELA.manual."""
     b = ['PROGRAM : main', 'INISTACK stack'] + setup()
     for e in ('x / sb(i)', 'x / sb(i + j)', '100 / sb(i)', 'x MOD sb(i - 1)',
-              'x / sa(k + 1)'):
+              'x / sa(k + 1)', '(x + 1) / sb(i + j)'):
         b += ['%s =: r' % e, "OUTPUT(1,'I6',r)"]
     b += ['ENDROUTINE']
     prog('ELA', [], b)

@@ -1,0 +1,61 @@
+MODULE el9
+INTEGER ARRAY : stack(0:300)
+BYTES : sa(0:29) := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcd'
+BYTES : sb(0:29) := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcd'
+INTEGER ARRAY : ia(0:19), ib(0:19)
+INTEGER : i, j, k, x, r
+PROGRAM : main
+INISTACK stack
+FOR i IN 0:19 DO
+i * 3 =: ia(i)
+60 - i * 3 =: ib(i)
+ENDFOR
+2 =: i
+3 =: j
+4 =: k
+70 =: x
+0 =: r
+ia(i) / (x - 60) =: r
+OUTPUT(1,'I6',r)
+sb(i + j) / (x - 60) =: r
+OUTPUT(1,'I6',r)
+ia(i - 1) MOD (x - 66) =: r
+OUTPUT(1,'I6',r)
+(x + 1) / ia(k * 2) =: r
+OUTPUT(1,'I6',r)
+(x + 1) / ia(k + 1) =: r
+OUTPUT(1,'I6',r)
+sb(i - 1) + (sa(k) + 1) =: r
+OUTPUT(1,'I6',r)
+ia(i - 1) - (ib(k) + 1) =: r
+OUTPUT(1,'I6',r)
+sb(i + j) + sa(k + 1) * 2 =: r
+OUTPUT(1,'I6',r)
+ia(i - 1) + ib(k + 1) * 2 =: r
+OUTPUT(1,'I6',r)
+ia(i - 1) * (ib(k) + 1) =: r
+OUTPUT(1,'I6',r)
+sb(i - 1) - (x + 1) =: r
+OUTPUT(1,'I6',r)
+ia(i) * (x + 1) =: r
+OUTPUT(1,'I6',r)
+ia(i + j) + (x + 1) =: r
+OUTPUT(1,'I6',r)
+sb(i - 1) * (x + 1) =: r
+OUTPUT(1,'I6',r)
+sb(i + j) * (x + 1) =: r
+OUTPUT(1,'I6',r)
+IF ia(i - 1) < ib(j) + 1 THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i - 1) = sa(ia(k) * 2) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(ia(i)) = sa(ia(k)) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF ia(i - 1) < ib(ia(k)) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF sb(i - 1) < sa(k) + 1 THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+IF ia(ib(k) - 50) > ib(ia(i)) THEN r + 1 =: r ENDIF
+OUTPUT(1,'I4',r)
+ENDROUTINE
+ENDMODULE

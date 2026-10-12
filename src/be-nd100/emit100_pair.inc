@@ -45,7 +45,7 @@
  *                             COPY SA DT ; LDA ,B t ; SKP DA UEQ ST          (EL5 642-653)
  *   sb(i) = sa(k + 1)         LDX I k ; AAX 1 ; STX ,B t ; LDX I i ; LDT * ; LBYT ; LDX ,B t ;
  *                             LDT * ; STA ,B t ; LBYT ; COPY SA DT ; LDA ,B t (EL5 674-707)
- *   sb(i - 1) = sa(k * 2)     LDX I i ; AAX -1 ; LDA I k ; SHA 1 ; STA ,B t ; LDT * ; LBYT ;
+ *   sb(i - 1) >< sa(k * 2)    LDX I i ; AAX -1 ; LDA I k ; SHA 1 ; STA ,B t ; LDT * ; LBYT ;
  *                             LDX ,B t ; LDT * ; STA ,B t ; LBYT ...        (EL5 1141-1155)
  *   sb(i + j) > sa(k + 1)     LDA I i ; ADD I j ; LDX I k ; AAX 1 ; STX ,B t ; COPY SA DX ;
  *                             LDT * ; LBYT ; LDX ,B t ; LDT * ; STA ,B t ; LBYT ...

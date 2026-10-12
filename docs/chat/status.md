@@ -543,7 +543,21 @@ look further, not to repair something known.
 
 **For the same bytes as the real chain (the requirement, not needed to run):**
 
-11. The code of `CHAT` and `CHATSV` (`tests/bytes/OPEN`). *Owner: ND-500 back end.*
+11. The code of `CHAT` and `CHATSV`. **State after round seven of the ND-500 back end
+    (2026-10-12): the object of `CHATSV` is the real compiler's, byte for byte** - program
+    24 771 bytes, data 17 040 bytes; it is in `tests/bytes/MATCH`. The object of `CHAT` has
+    the real data area and differs from the real program (17 399 bytes) in SIX
+    instructions of four bytes each that ours has and the real object has not, and in
+    nothing else: `W2 AND 377B` in front of the `JUMPG` of a CASE at 2146B and 2774B,
+    `W1 AND 377B` behind the out-value of `MON1` at 4740B, 37137B and 37511B, and - new
+    in round seven - `W1 AND 377B` in front of `CALL MON2` at 6215B (`carriageRet =: b;
+    b MON2(dev)`: the real compiler passes the whole word as the BYTE in-value). All six
+    are places where the real program can go wrong and ours follows the manual; the
+    test `bytes_nd500` holds the object to exactly these places and fails on any other
+    byte (`tests/bytes/OPEN`, the line of `CHAT`;
+    `docs/be-nd500/byte-differences.md` 13.5 and 13.6). *Owner: the owner's decision
+    whether any of the six is to be given up; nothing else is left for the ND-500 back
+    end here.*
 12. The link information of a domain made from OUR objects is not compared byte for byte
     (`BUGS.md` N18; with the real objects it is the real linker's). *Owner: `ndlink` and the
     ND-500 back end.*

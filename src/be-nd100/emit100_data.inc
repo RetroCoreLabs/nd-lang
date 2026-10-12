@@ -573,9 +573,9 @@ static void elem_load(emitter *em, const ir_expr *e)
          * is loaded - behind the index when that is described into X ("data-element +
          * or - a constant"), in front of it otherwise - and not only in front of the LBYT.
          * WHY: "sb(i + j) + sa(k + 1) * 2" is LDA I i ; ADD I j ; LDX I k ; AAX 1 ; STA ,B
-         * t ; LDT * ; LBYT ; SHA 1 ; LDX ,B t ... (tests/oracle100 EL9: the STA stands in
-         * front of the LDT), and "sb(i) = sa(k * 2)" LDA I k ; SHA 1 ; STA ,B t ; LDX I i ;
-         * LDT * ; LBYT (EL5 731-736).
+         * t ; LDT * ; LBYT ; SHA 1 ; LDX ,B t ... (tests/oracle100 EL9, listing 1124-1132: the
+         * STA stands in front of the LDT), and "sb(i) < sa(k * 2)" LDA I k ; SHA 1 ; STA
+         * ,B t ; LDX I i ; LDT * ; LBYT (EL5 731-736).
          * LIMIT: only while something waits (pend_a); every other load is as before. */
         if (index_form(em, el.idx) == 1) {
             index_to_x(em, el.idx);

@@ -140,6 +140,24 @@ routine
   inistack?      the routine (or PROGRAM) performs INISTACK on a named global array (RM 9681-9691)
 ```
 
+**Words of the frame the front end makes by itself** (`ir_hidden` in `src/ir/ir.h`, the list
+`hidden` of a routine; written by `note_hidden` in `src/fe/lower.c`). The front end gives
+room in the frame to some things the source does not declare: the limit of a FOR that is
+worked out, the selector of a CASE that is worked out, the return address of an
+ON ... ENDON handler and of the body of a FOR over a list of values. Each has a place like
+any local and `frame_size` covers it, so a back end that reads nothing of the list has a
+complete and correct frame - the ND-100 and the host back end do exactly that. The list
+only says which words are of this kind: per word its kind, its offset, its size (1, 2 or
+4 bytes), the first statement that uses it (`at`), and how far the frame reached just
+before it was made (`before`: the offset, or less when bytes were left free in front of
+the word to bring it to its alignment). The ND-500 back end reads it, because PLANC-500 G
+has no such frame: it takes these words from the same pool as the part results that wait
+over a call, at the statement that needs them, each in its true size at the frame counter
+(`docs/be-nd500/byte-differences.md` sections 12.1 and 13.1; `frame_plan`, `hidden_take`
+and `temp_new` in `src/be-nd500/emit.c`). NOT in the list today: the words the set
+operators, NEW of an array and a routine inside a routine make - those stay where the
+front end put them on every target.
+
 **Parameter passing** (UG 6194-6205, RM 7953-7983): scalars by value; `WRITE` scalars by address
 (the callee stores through it on return); ARRAYs as a descriptor (origo, lower, upper per
 dimension); RECORDs by pointer; the in-value (`@`) is a value in the routine's own slot. A

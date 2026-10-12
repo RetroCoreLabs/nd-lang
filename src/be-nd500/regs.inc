@@ -72,8 +72,14 @@
  *   register stored into a parameter slot names that slot (param_store); a tested
  *   BOOLEAN part result gives its register back with its stamp (val_jump); a wanted
  *   register is not emptied first for an indexed operand (load_value); a wider element
- *   is loaded before the index of the destination (val_store). READ AND NOT BUILT: the
- *   fill of a BYTES (docs/be-nd500/byte-differences.md 12.4; BUGS.md C10).
+ *   is loaded before the index of the destination (val_store).
+ *   Since round seven also built (docs/be-nd500/byte-differences.md section 13): the
+ *   fill of a BYTES (val_fill); a temporary of the frame in its true size at the frame
+ *   counter (temp_new in emit.c); a call inside the value of a parameter or of OUTPUT,
+ *   with FREES moved up around it (val_call, wrap_expr); a narrow in-value cut by the
+ *   caller, and the routine taking the whole of W1 (val_call, routine_begin, and
+ *   gen_call in emit.c) - with the one place where PLANC-500 G does not cut and ours
+ *   does (probe TS05, a written difference).
  */
 
 #define E_ZERO  0
@@ -338,8 +344,10 @@ static int find_elem(struct regmem *rm, const ir_expr *p)
  * new word behind every word made so far. PLANC-500 G's pool routine (0800B6D1) goes
  * along its temporaries in the order they were made and takes the first that is free
  * and whose type has the wanted size (W COMP2 R.24, W2 at 0800B6F7); a free temporary of
- * another size is passed by. `size` is 1, 2 or 4. (A narrow temporary is a whole word
- * here; see the limit at "THE WORDS OF THE FRAME THE FRONT END MADE" in emit.c.) */
+ * another size is passed by. `size` is 1, 2 or 4 for a value, 8 for the string
+ * descriptor of a fill (val_fill). A new one lies at the frame counter in its true size
+ * (temp_new in emit.c; probe TS01 "halves": a halfword part result that waits over a
+ * call is H1 =: B.44B, two bytes, and the next word lies at B.50B). */
 static int temp_take(emitter *em, int size)
 {
     int i;
@@ -427,7 +435,10 @@ static void desc_keep(emitter *em)
  * Why / evidence: read at 0801C087-0801C1FD (the store is written at 0801C1C9). Probe GEN12
  *   line 11: "W4 =: B.24B:S" when a fifth value is needed, and later "W1 := B.24B:S"; line
  *   15: "W1 =: B.24B:S" before the second CALL and "W1 + B.24B:S" after it.
- * Limit: the part result is stored in its own size; a narrow one was not measured.
+ * Limit: the part result is stored in its own size, into a temporary of that size
+ *   (measured for a halfword in round seven: tests/oracle/be TS01 "halves" line 64,
+ *   "fh(h) + fh(h + 1)": H1 =: B.44B before the second CALL, H1 + B.44B behind it; for a
+ *   byte: "hhww" line 40, BY2 =: B.46B).
  */
 static void savrg(emitter *em, int i)
 {
@@ -2627,9 +2638,11 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
          *   R := B.10B:S; W MOVE B.44B:S,R.24B:S; BY2 := B.100B; W2 =: R.30B:S. The same
          *   rule for the value of OUTPUT: probe DCL04 line 8 (val_output below).
          * Limit: a value with a call in it would overwrite the block that is being
-         *   filled, so it stays in front (PLANC-500 G moves FREES up around such a call
-         *   instead - probes BE01, BE28, DCL30; BUGS.md C9, not built). A value that
-         *   needs R for itself has R loaded again for its slot (param_store).
+         *   filled. PLANC-500 G moves FREES up around such a call (probes BE01, BE28,
+         *   DCL30, TS04) and so does this routine since round seven for the forms that
+         *   were measured - the block at the head of this routine, `in_turn`; any other
+         *   value with a call in it stays in front (BUGS.md C9). A value that needs R
+         *   for itself has R loaded again for its slot (param_store).
          */
         if (!in_turn && (a->mode == IRA_VALUE || a->mode == IRA_READWRITE) &&
             a->e->kind != IRX_CONST && !is_place(a->e) && !plain_expr(a->e)) {

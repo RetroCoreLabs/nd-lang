@@ -158,7 +158,15 @@ static const char *const must[] = {
      * first, and what stands in A or X is saved with STA / STX when something else needs
      * the register (elem_store in emit100_data.inc; BUGS.md nd100 D13, D24) - BYTES
      * (EL3), word arrays (EL4); the data-element X holds is loaded with COPY SX DA */
-    "EL3", "EL4"
+    "EL3", "EL4",
+    /* round seven. Two operands of which one is an array element: both are described
+     * first (emit100_pair.inc; docs/be-nd100/pair-patterns.md; BUGS.md nd100 D24) -
+     * relations (EL5), + - * / MOD (EL6, EL8), with parameters and locals (EL7), an
+     * operand that needs X or A while the index of the other one stands there (EL9).
+     * EL6 also holds the rule for a second address word on a list (pool_first, P2).
+     * DB3: which of two written address words an instruction takes (pool_aim in
+     * emit100_regs.inc; BUGS.md nd100 D11, closed) */
+    "EL5", "EL6", "EL7", "EL8", "EL9", "DB3"
 };
 /* THE DESIGNED PROBES of docs/be-nd100/byte-rules.md: each one settles a rule of the
  * register memory (RG) or of the lists of address words (PL, PS, PJ, PT, PZ, PD, PF, PX),
@@ -216,20 +224,30 @@ static const char *const must_object[] = {
  * more in size ("-2147483648 / 65536" is -1 there). Ours gives the quotient
  * (src/fe/fold100.inc, fold100_div), the object differs for good, and with
  * E2E100_LOAD_ALL our program must print tests/oracle100/KGJ.manual. */
-static const char *const open_object[] = { "RC03", "KGJ" };
+/* THE THIRD WRITTEN DIFFERENCE, BUGS.md nd100 D26: a division whose dividend is a
+ * constant, a data-element or a value that lies in a word of the stack element, by a
+ * BYTES element. PLANC-100 F loads the dividend again behind the LBYT, over the sign word
+ * the widening left in A: "x / sb(i)" prints 3 for 70 / 67. Ours keeps the widened A in a
+ * word (emit100_pair.inc) and prints tests/oracle100/ELA.manual. */
+static const char *const open_object[] = { "RC03", "KGJ", "ELA" };
 /* REAL PROGRAMS, compared at object level only, also with E2E100_LOAD_ALL: a module
  * without a main program that is no part of a probe program has nothing to be loaded
  * with. CHATLIB is the library module of the chat system (the NDInsight repository,
  * SINTRAN/XMSG/SINTRAN-CHAT; 777 lines, 63 exported names), the first real program that
  * is the real PLANC-100 F's object word for word (BUGS.md nd100 D21, closed). */
-static const char *const object_only[] = { "CHATLIB" };
+/* CHATARR (round seven; BUGS.md nd100 D24, closed) is the arrival half of the chat
+ * client, a module without a main program: 5724 words, the real object word for word.
+ * CHATKT is the kernel loop test, a main program that needs the XMSG library to be
+ * loaded (its build file CHATKT:MODE loads XMP-100-1-B02), which this test does not
+ * load: compared as an object. Its source lies with the other chat sources in
+ * tests/corpus/ndinsight and takes its $INCLUDE files from tests/corpus/include. */
+static const char *const object_only[] = { "CHATLIB", "CHATARR", "CHATKT" };
 /* Probes that run right and are not yet the real compiler's bytes, each with its
  * BUGS.md entry (open_cause below). */
 static const char *const open_d1[] = {
-    /* BOOLEAN values worked out from two relations, and a WHILE on a BOOLEAN: one word
-     * differs - which of two written address words an instruction takes (BUGS.md nd100
-     * D11; open_cause below) */
-    "DB3"
+    /* none since DB3 matches (BUGS.md nd100 D11, closed). The NULL ends the list: C has
+     * no array of no elements. */
+    NULL
 };
 /* The BUGS.md entry of a probe of the open list that is open for another cause than D1. */
 static const char *open_cause(const char *name)
@@ -238,7 +256,9 @@ static const char *open_cause(const char *name)
         return "D12";
     if (strcmp(name, "KGJ") == 0)
         return "D25";
-    return strcmp(name, "DB3") == 0 ? "D11" : "D1";
+    if (strcmp(name, "ELA") == 0)
+        return "D26";
+    return "D1";
 }
 /* room for this many probes in the tables of main() */
 #define MAX_PROBES 256
@@ -333,9 +353,12 @@ static void build_module(const char *name, const char *as, result *r)
 
     r->built = 0;
     r->brf_same = 0;
-    if (run("\"" E2E100_PLANCC "\" --target 100 \"" E2E100_PROBE_DIR "/%s.PLNC\" -o \""
-            E2E100_WORK_DIR "/%s.s\" 2> \"" E2E100_WORK_DIR "/%s.plancc.log\"",
-            name, name, name, NULL) != 0) {
+    /* the source: a probe of tests/oracle100, or else one of the chat sources in
+     * tests/corpus/ndinsight; $INCLUDE files come from tests/corpus/include */
+    if (run("src=\"" E2E100_PROBE_DIR "/%s.PLNC\"; test -f \"$src\" || src=\"" E2E100_CHAT_DIR
+            "/%s.PLNC\"; \"" E2E100_PLANCC "\" --target 100 -I \"" E2E100_INCLUDE_DIR
+            "\" \"$src\" -o \"" E2E100_WORK_DIR "/%s.s\" 2> \"" E2E100_WORK_DIR
+            "/%s.plancc.log\"", name, name, name, name) != 0) {
         snprintf(r->note, sizeof r->note, "plancc refused it (see %s.plancc.log)", name);
         return;
     }
@@ -443,6 +466,8 @@ static const char *loaded_probe(size_t i, int *is_open)
     size_t nmust = sizeof must / sizeof must[0], nopen = sizeof open_d1 / sizeof open_d1[0];
     size_t nobj = load_all ? sizeof must_object / sizeof must_object[0] : 0;
     size_t nopn = load_all ? sizeof open_object / sizeof open_object[0] : 0;
+    while (nopen > 0 && open_d1[nopen - 1] == NULL)
+        nopen--;                        /* the NULL that ends the list */
     *is_open = i >= nmust + nobj;
     if (i < nmust)
         return must[i];

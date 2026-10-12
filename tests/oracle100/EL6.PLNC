@@ -1,0 +1,123 @@
+MODULE el6
+INTEGER ARRAY : stack(0:300)
+BYTES : sa(0:29) := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcd'
+BYTES : sb(0:29) := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcd'
+INTEGER ARRAY : ia(0:19), ib(0:19)
+INTEGER : i, j, k, x, r
+PROGRAM : main
+INISTACK stack
+FOR i IN 0:19 DO
+i * 3 =: ia(i)
+60 - i * 3 =: ib(i)
+ENDFOR
+2 =: i
+3 =: j
+4 =: k
+70 =: x
+0 =: r
+sb(i) + sa(k) =: r
+OUTPUT(1,'I6',r)
+sb(i + j - 1) + sa(k + 1) =: r
+OUTPUT(1,'I6',r)
+sb(i + j) + sa(k * 2) =: r
+OUTPUT(1,'I6',r)
+sb(i - 1) + sa(k + 1) =: r
+OUTPUT(1,'I6',r)
+sb(i) + sa(k * 2) =: r
+OUTPUT(1,'I6',r)
+sb(i + j) + sa(k) =: r
+OUTPUT(1,'I6',r)
+sb(i - 1) + sa(k) =: r
+OUTPUT(1,'I6',r)
+sb(i) + sa(k + 1) =: r
+OUTPUT(1,'I6',r)
+sb(i) - sa(k) =: r
+OUTPUT(1,'I6',r)
+sb(i + j - 1) - sa(k + 1) =: r
+OUTPUT(1,'I6',r)
+sb(i + j) - sa(k * 2) =: r
+OUTPUT(1,'I6',r)
+sb(i - 1) - sa(k + 1) =: r
+OUTPUT(1,'I6',r)
+sb(i) - sa(k * 2) =: r
+OUTPUT(1,'I6',r)
+sb(i + j) - sa(k) =: r
+OUTPUT(1,'I6',r)
+sb(i - 1) - sa(k) =: r
+OUTPUT(1,'I6',r)
+sb(i) - sa(k + 1) =: r
+OUTPUT(1,'I6',r)
+sb(i) * sa(k) =: r
+OUTPUT(1,'I6',r)
+sb(i + j - 1) * sa(k + 1) =: r
+OUTPUT(1,'I6',r)
+sb(i + j) * sa(k * 2) =: r
+OUTPUT(1,'I6',r)
+sb(i - 1) * sa(k + 1) =: r
+OUTPUT(1,'I6',r)
+sb(i) * sa(k * 2) =: r
+OUTPUT(1,'I6',r)
+sb(i + j) * sa(k) =: r
+OUTPUT(1,'I6',r)
+sb(i - 1) * sa(k) =: r
+OUTPUT(1,'I6',r)
+sb(i) * sa(k + 1) =: r
+OUTPUT(1,'I6',r)
+ia(i) + ib(k) =: r
+OUTPUT(1,'I6',r)
+ia(i + j - 1) + ib(k + 1) =: r
+OUTPUT(1,'I6',r)
+ia(i + j) + ib(k * 2) =: r
+OUTPUT(1,'I6',r)
+ia(i - 1) + ib(k + 1) =: r
+OUTPUT(1,'I6',r)
+ia(i) + ib(k * 2) =: r
+OUTPUT(1,'I6',r)
+ia(i + j) + ib(k) =: r
+OUTPUT(1,'I6',r)
+ia(i) - ib(k) =: r
+OUTPUT(1,'I6',r)
+ia(i + j - 1) - ib(k + 1) =: r
+OUTPUT(1,'I6',r)
+ia(i + j) - ib(k * 2) =: r
+OUTPUT(1,'I6',r)
+ia(i - 1) - ib(k + 1) =: r
+OUTPUT(1,'I6',r)
+ia(i) - ib(k * 2) =: r
+OUTPUT(1,'I6',r)
+ia(i + j) - ib(k) =: r
+OUTPUT(1,'I6',r)
+ia(i) * ib(k) =: r
+OUTPUT(1,'I6',r)
+ia(i + j - 1) * ib(k + 1) =: r
+OUTPUT(1,'I6',r)
+ia(i + j) * ib(k * 2) =: r
+OUTPUT(1,'I6',r)
+ia(i - 1) * ib(k + 1) =: r
+OUTPUT(1,'I6',r)
+ia(i) * ib(k * 2) =: r
+OUTPUT(1,'I6',r)
+ia(i + j) * ib(k) =: r
+OUTPUT(1,'I6',r)
+x - sb(i) =: r
+OUTPUT(1,'I6',r)
+x * sb(i) =: r
+OUTPUT(1,'I6',r)
+x + 1 - sb(i) =: r
+OUTPUT(1,'I6',r)
+x + 1 - sb(i + j) =: r
+OUTPUT(1,'I6',r)
+(x + 1) * sb(i - 1) =: r
+OUTPUT(1,'I6',r)
+sb(i) - x =: r
+OUTPUT(1,'I6',r)
+sb(i + j) - (x + 1) =: r
+OUTPUT(1,'I6',r)
+sb(i) / sa(k) =: r
+OUTPUT(1,'I6',r)
+sb(i + j) / sa(k + 1) =: r
+OUTPUT(1,'I6',r)
+sb(i) MOD sa(k) =: r
+OUTPUT(1,'I6',r)
+ENDROUTINE
+ENDMODULE

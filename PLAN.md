@@ -13,8 +13,20 @@ decision); 222 probes give the real compiler's messages word for word and 21 are
 `tests/oracle/TEXT-OPEN`; 18 of the 19 corpus programs compile and assemble and the 19th gets
 the same error the real compiler gives it. Open defects: `BUGS.md`. Not done (each fails
 loudly): everything with REAL (no trustworthy oracle, B3), `$DATE`, and making the same
-bytes as the real compiler (it remembers register
-contents across statements; ours always loads).
+bytes as the real compiler for every probe. **Same bytes on the ND-500 after round seven
+(2026-10-12): 162 of 210 probes are the real compiler's object byte for byte, 48 are
+named in `tests/bytes/OPEN`; the chat server (`CHATSV`) is the real object; the chat
+client differs in six instructions that are written differences and in nothing else,
+and the test holds 11 written-difference probes to their exact places.** What is left
+there, by the `BUGS.md` entry of the first difference: C10 17 (instruction forms: text
+moves, an array inside a record behind a pointer, add in place on a component, shift
+counts, `x + 0`), C8 13 (nine of them written differences that stay - `PL01` with open
+ones beside it; `BE16`, `BE24`, `BE29` old code; `PKU07`), C12 11 (a routine inside a
+routine placed before its outer routine, a call under a handler, FOR over a list, FOR
+without `LOOPI`; `CS08` is a written difference), C9 4 (`GEN03`,
+`USE01`, `BE22`, and the written difference `FL04`), C11 1 (`BE10`), C13 1 (`SC03`), A2 1
+(`PKU08`, written). Owner's decisions waiting: whether any of the six masks of the chat
+client is to be given up (`docs/be-nd500/byte-differences.md` 13.5).
 
 The run-and-compare test needs four variables or it says NOT RUN: `NDLINK_PLANC_LIB`,
 `NDLINK_MON_LIB`, `ND500X`, `SINTRAN_ROOT` (see `src/ndlink/tests/e2e_nd500.c`).

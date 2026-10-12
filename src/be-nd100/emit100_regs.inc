@@ -124,8 +124,13 @@ static void regs_insn(emitter *em, const ir_var *a, const ir_var *t, const char 
     /* A is NOT kept over a store through X ("sta ,x"): the real compiler loads again
      * behind one - "mix(x, y, x)" is LDA ,B x ; STA ,X 6 ; LDA ,B x ; STA ,X 10 (BE02
      * 546-551), "v2(g, g)" the same with LDA I g twice (RL05). */
+    /* "aax", "sax": they change X and nothing else (ND-06.014.2A), and the real compiler
+     * goes on using A behind them - "70 =: x ; 0 =: r ; IF x < ia(k + 1)" is SAA 106 ; STA
+     * I x ; STZ I r ; LDX I k ; AAX 1 ; LDT ,X I ; SKP DA LST ST with no load of x
+     * (tests/oracle100 EL8, the first IF; regs_ref has the LDX I). */
     static const char *const keeps_a[] = { "sta ,b", "stz ,b", "ldt ", "ldx ,b", "sat ",
-                                           "skp ", "copy sa dt", "copy sa dx" };
+                                           "skp ", "copy sa dt", "copy sa dx",
+                                           "aax ", "sax " };
     static const char *const keeps_t[] = { "sta ,b", "stz ,b", "lda ", "ldx ,b", "saa ",
                                            "aaa ", "add ", "sub ",
                                            "mpy ", "sha ", "rdiv st", ".word " WORD_SAD_SHR_16,
@@ -301,6 +306,14 @@ static void regs_ref(emitter *em, const ir_var *a, const ir_var *t, const char *
         em->a_var = a;
     } else if (strcmp(op, "ldt") == 0) {
         em->a_var = a;                  /* T := a constant or an address: A stays */
+    } else if (strcmp(op, "ldx i") == 0 || strcmp(op, "ldx") == 0) {
+        /* RULE: a load of X through a word of a list (an index: a data-element or a
+         * constant) leaves A known to hold what it held.
+         * WHY: "70 =: x ; 0 =: r ; IF x < ia(k + 1)" has no load of x behind LDX I k ; AAX
+         * 1 (tests/oracle100 EL8, listing 641-645; the description of the right operand
+         * comes before the left one is loaded: emit100_pair.inc).
+         * LIMIT: LDX changes X alone (ND-06.014.2A). T is not kept: not measured. */
+        em->a_var = a;
     } else if (strcmp(op, "lda") == 0 || starts(op, "add") || starts(op, "sub") ||
                starts(op, "mpy")) {
         em->t_var = t;                  /* A changed, T did not */
@@ -582,6 +595,8 @@ typedef struct {
     char  *defined;
     char  *here;                /* the label stands at the place where a list is being
                                    written (pool_write, P4) */
+    long   ghosts;              /* the words of calls left out of the lists so far (P3):
+                                   in the first count each still takes a place (P2) */
 } pass1;
 
 /* P3, P4, P5: the list is written in front of line `before` (-1: at the end of the
@@ -612,6 +627,8 @@ static void pool_write(emitter *em, pass1 *p, int before)
         en->after_item = before;
         en->skip_label = em->nskips;
         en->written = write;
+        if (!write && en->kind == K_CALL)
+            p->ghosts++;                /* left out, and still a place in the first count */
         if (!write)
             continue;
         en->addr1 = at;
@@ -619,6 +636,7 @@ static void pool_write(emitter *em, pass1 *p, int before)
         any = 1;
         if (en->kind == K_VAR || en->kind == K_CALL) {
             em->contents[en->content].placed1 = en->addr1;
+            em->contents[en->content].ghosts1 = p->ghosts;
             em->contents[en->content].placed_entry = (int)k + 1;
         } else if (en->kind == K_JUMP) {
             em->items[en->user].is_long = 1;        /* until the target says otherwise */
@@ -714,6 +732,7 @@ static void pool_first(emitter *em, long start)
         em->contents[c].placed_entry = 0;
     p.lc = start;
     p.first = 0;
+    p.ghosts = 0;
     p.label1 = (long *)calloc((size_t)em->nlabels + 2u, sizeof *p.label1);
     p.defined = (char *)calloc((size_t)em->nlabels + 2u, 1);
     p.here = (char *)calloc((size_t)em->nlabels + 2u, 1);
@@ -729,6 +748,7 @@ static void pool_first(emitter *em, long start)
         em->items[i].placed = 0;
         em->items[i].gone = 0;
         em->items[i].lone = 0;
+        em->items[i].older = 0;
     }
     for (i = 0; i < em->nitems; i++) {
         item *it = &em->items[i];
@@ -787,9 +807,27 @@ static void pool_first(emitter *em, long start)
                         pend = (int)k;
             if (kind == K_ONE || (kind == K_CALL && pend < 0))
                 pend = new_entry(em, kind, it->n, -1, p.lc, (int)i);    /* P1, P3 */
-            if (kind != K_ONE && co->placed_entry && p.lc - co->placed1 <= REACH)
+            /* P2, said exactly (BUGS.md nd100 D11, closed): the distance to a word that
+             * is written is counted in the FIRST addresses, and in those a word of a call
+             * that was left out of a list (P3) still takes its place - so every such
+             * word between the old word and the instruction makes the way one longer.
+             * When it is more than 127 the address gets a NEW word on the list; which of
+             * the two the instruction then takes is settled by pool_aim.
+             * WHY: "LDA I r" 127 words behind the word with the address of r takes that
+             * word (LDA I * -177) and the next list has a second word for r, which the
+             * next "STA I r" takes (tests/oracle100 EL6, listing 1637, 2036, 2060, 2065;
+             * no other instruction could have put it on that list). The list at 1637 is
+             * r, then the words of the two calls of an OUTPUT that used older words and
+             * were left out, then i: 127 + 2 in the first count. In N100A the same
+             * instruction 127 words behind its word puts no second word on the list
+             * (1072; the list at 1105): the list its word stands in is the first of the
+             * program, with every word written. */
+            if (kind != K_ONE && co->placed_entry &&
+                (p.lc + (kind == K_VAR ? p.ghosts - co->ghosts1 : 0)) - co->placed1 <= REACH)
                 it->entry = co->placed_entry - 1;                      /* P2 */
             else {
+                if (kind == K_VAR && co->placed_entry)
+                    it->older = co->placed_entry;
                 if (pend < 0)
                     pend = new_entry(em, kind, it->n, -1, p.lc, (int)i);   /* P1 */
                 it->entry = pend;
@@ -917,6 +955,37 @@ static void pool_last(emitter *em, long start)
             em->label_addr[em->items[i].n] = addr;
         else if (em->items[i].kind != IT_BREAK && !em->items[i].gone)
             addr++;
+    }
+}
+
+/*
+ * RULE (BUGS.md nd100 D11, closed): an instruction that put a new word on the list,
+ * because the word with the same address behind it was too far when the routine was
+ * first counted, takes the OLD word after all if that is at most 127 words back in the
+ * addresses that are written. The new word stays in its list, used or not.
+ * WHY: the real compiler decides what goes on a list with the first addresses and aims
+ * its instructions with the last ones (the head of this section):
+ *     "c < 3 =: p" is STA I * -172, the word 122 back; nine jumps on A that became one
+ *       word each stand between, and the list behind the instruction has a second word
+ *       for p that nothing uses (tests/oracle100 DB3, listing 671, 1063, 1102);
+ *     LDT * -176 in the chat source CHATARR, 126 back, with the second word 27 words
+ *       on (its real object, listing 2623);
+ *     LDA I * -177 with the second word used by the next store (EL6 2036; pool_first).
+ * LIMIT: only the address of a data-element, a routine or a text of the module (K_VAR);
+ * the word of a call has its own rule (P3). 128 back is not taken (N100A 1075).
+ */
+static void pool_aim(emitter *em)
+{
+    size_t i;
+    for (i = 0; i < em->nitems; i++) {
+        item        *it = &em->items[i];
+        const entry *old;
+        if (it->kind != IT_REF || !it->older || it->share)
+            continue;
+        old = &em->entries[it->older - 1];
+        if (old->written && !old->dropped && old->addr != 0 && old->addr < it->addr &&
+            it->addr - old->addr <= REACH)
+            it->entry = it->older - 1;
     }
 }
 

@@ -219,7 +219,10 @@ static const program programs[] = {
     /* round seven: the temporaries of a frame in their true size and the fill of a
      * BYTES (TS01 to TS03; regs.inc, val_fill, and temp_new in emit.c); a call inside
      * the value of a parameter, with FREES moved up around it (TS04; regs.inc,
-     * val_call) */
+     * val_call). NOT in the list, for the reason BE08 is not: be/TS05 - a narrow in-value
+     * that is in W1 already when its call comes is not cut by the real compiler: its
+     * program prints 300 301 51 300 where the manual gives 44 45 51 44, which ours
+     * prints (BUGS.md C8; regs.inc, val_call, "a narrow in-value is cut by the caller"). */
     P("be/TS01"), P("be/TS02"), P("be/TS03"), P("be/TS04"),
     { NULL, NULL, 0 }
 };

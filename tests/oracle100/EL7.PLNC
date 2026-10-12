@@ -1,0 +1,44 @@
+MODULE el7
+INTEGER ARRAY : stack(0:300)
+BYTES : sa(0:29) := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcd'
+BYTES : sb(0:29) := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcd'
+INTEGER ARRAY : ia(0:19), ib(0:19)
+INTEGER : i, j, k, x, r
+ROUTINE VOID, INTEGER (INTEGER, INTEGER, BYTES) : cmp(p, q, bp)
+INTEGER : n, m
+0 =: n
+1 =: m
+IF sb(p + q - 1) >< sa(q - 1) THEN n + 1 =: n ENDIF
+OUTPUT(1,'I4',n)
+IF bp(p + q - 1) >< sa(q - 1) THEN n + 1 =: n ENDIF
+OUTPUT(1,'I4',n)
+IF bp(p + m) = bp(q) THEN n + 1 =: n ENDIF
+OUTPUT(1,'I4',n)
+IF sb(p) < bp(q + m) THEN n + 1 =: n ENDIF
+OUTPUT(1,'I4',n)
+IF bp(m - 1) = sa(p * 2) THEN n + 1 =: n ENDIF
+OUTPUT(1,'I4',n)
+FOR m IN 1:q DO
+IF sb(p + m - 1) >< bp(m - 1) THEN n + 1 =: n ENDIF
+ENDFOR
+bp(p) + bp(q + 1) =: m
+OUTPUT(1,'I4',m)
+bp(p + q) - sa(m - 1) =: m
+OUTPUT(1,'I4',m)
+n RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+FOR i IN 0:19 DO
+i * 3 =: ia(i)
+60 - i * 3 =: ib(i)
+ENDFOR
+2 =: i
+3 =: j
+4 =: k
+70 =: x
+0 =: r
+cmp(2, 3, sa) =: r
+OUTPUT(1,'I4',r)
+ENDROUTINE
+ENDMODULE

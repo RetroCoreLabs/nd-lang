@@ -1885,11 +1885,12 @@ static void gen_output(emitter *em, const ir_stmt *s)
  * Limit: a word of the list must start on a multiple of 4, and one with a word above it
  *   that is NOT in the list (a temporary of the set operators, the return address of a
  *   routine inside a routine, a local of such a routine) stays where the front end put
- *   it - correct, and not PLANC-500 G's frame (BUGS.md C9, C12). A narrow temporary
- *   takes a whole word here; PLANC-500 G gives it its own size at the frame counter (two
- *   narrow ones in a row were not measured). Whether the byte of a CASE selector is ever
- *   used again was not measured (probe FL03 "casen" did not make a byte part result);
- *   here it is not.
+ *   it - correct, and not PLANC-500 G's frame (BUGS.md C9, C12). (Until round seven a
+ *   narrow temporary took a whole word here. It has its true size at the frame counter
+ *   now: temp_new, probes TS01 and TS02 - two selector bytes in a row at B.40B and
+ *   B.41B.) Whether the byte of a CASE selector is ever used again was not read in the
+ *   real compiler; TS02 "twosel" shows that the second selector of a routine does not
+ *   take the first one's byte, and here it is never used again.
  */
 /* 1 if `slot` is the return address of the body of a FOR over a list (ir.h). */
 static int for_list_slot(const emitter *em, uint32_t slot)

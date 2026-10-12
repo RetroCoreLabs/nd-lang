@@ -166,6 +166,9 @@ typedef struct {
     int       ahead;        /* the first line of the skips and jumps of a relation between
                                32-bit values: the words that must be free in front of
                                the next list (P5 in emit100_regs.inc); 0: the plain rule */
+    int       older;        /* IT_REF that put a NEW word on the list: 1 + the word of the
+                               same address that was written before it and was too far
+                               in the first pass (pool_aim in emit100_regs.inc); 0: none */
 } item;
 
 /* What a word of a list holds: one or two ".word" operands. */
@@ -173,6 +176,8 @@ typedef struct {
     char text[2][28];
     int  words;
     long placed1;           /* emit100_regs.inc: first-pass address of the last word */
+    long ghosts1;           /* the words left out of lists that stood in front of that
+                               word in the first pass (pool_write, pass1.ghosts) */
     const ir_var *bound_of; /* not NULL: the word is the highest index of this array, for
                                its descriptor as an argument (bound_word) */
     int  placed_entry;      /* written for it, and 1 + that word's number; 0: none */
@@ -1723,6 +1728,7 @@ static void settle(emitter *em, long start)
     pool_first(em, start);
     pool_shorten(em);
     pool_last(em, start);
+    pool_aim(em);
     pool_check(em);
     rec_check(em);              /* emit100_rec.inc: the jump of a copy loop */
 }

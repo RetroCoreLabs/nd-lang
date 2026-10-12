@@ -2,6 +2,13 @@
 # cause of the FIRST difference with its BUGS.md number (most have more than one cause;
 # docs/be-nd500/byte-differences.md has the table). A probe that starts to match fails
 # the test until its line is moved to MATCH.
+# A probe that is open because of a WRITTEN difference (kept on purpose: the real program
+# can go wrong there and ours follows the manual) ends its line with the exact places:
+#   [places: P2146B -/E5CE00FF C8; P2124B 99/9D C8; D2340B >P110B/>P110B C12]
+# area (P program, D data) and offset in the REAL object, octal; the real bytes / our
+# bytes in hexadecimal, - for none (or >target/>target for an address field); the BUGS.md
+# entry. Such a probe is held to exactly these places: any other byte fails the test
+# (tests/bytes/bytes_nd500.c, "the exact places of a written difference").
 be/BE06 a written difference, not to be copied, and nothing else. (The narrow in-value is cut at the call since round seven and the routines match.) What is left is the out-value of a call of a narrow routine: the real compiler uses the whole W1, ours clears the rest first (W1 AND 377B behind IF K RET at 1676B and 1743B) - the kind of BE40, measured in probe NW01, where the real program is wrong when the value does not fit the type (BUGS.md C8) [places: P1676B -/E4CE00FF C8; P1743B -/E4CE00FF C8]
 be/BE10 the index of a two-dimensional array with constant indexes: the real compiler has one constant (W2 := 6B), ours multiplies and adds in the program; first difference at program 752B, line 44 (BUGS.md C11)
 be/BE11 a halfword at an odd place of a PACKED record is loaded first and converted from the register (H1 := B.63B; H WCONV H1,W4); ours converts from the place; first difference at program 125B, line 39 (BUGS.md C10)
