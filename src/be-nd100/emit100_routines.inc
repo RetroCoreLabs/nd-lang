@@ -517,14 +517,29 @@ static long routine_end(const emitter *em, long start)
     return end;
 }
 
-/* Sets the emitter up for a new routine. The names Lp, Ll and Lk of the routines before
- * it are kept apart by the three bases, so that every name is there once in the text. */
-static int begin_routine(emitter *em, const ir_routine *rt)
+/* Sets the emitter up for a routine (the main program too): which routine it is and how
+ * many words of parameters, value word and locals stand in front of the words for values
+ * that wait. Returns 0 and refuses if the frame is not whole words. */
+static int set_routine(emitter *em, const ir_routine *rt)
 {
     if (rt->frame_size < 2u * (uint32_t)X_PARAM || rt->frame_size % 2u != 0) {
         refuse(em, "a routine whose frame is not whole words");
         return 0;
     }
+    em->rt = rt;
+    em->frame_words = (int)(rt->frame_size / 2u) - X_PARAM;
+    em->temps = em->max_temps = 0;
+    em->x_frees = 0;
+    em->block_at = em->block_stored = 0;
+    em->self_label = -1;
+    return 1;
+}
+
+/* Clears what belongs to the routine just printed. The names Lp, Ll and Lk of the next
+ * routine start after this one's (the three bases), so that every name is there once in
+ * the text. */
+static void finish_routine(emitter *em)
+{
     em->lp_base += (int)em->nentries;
     em->ll_base += em->nlabels;
     em->lk_base += em->nskips;
@@ -532,12 +547,16 @@ static int begin_routine(emitter *em, const ir_routine *rt)
     em->ncontents = 0;
     em->nentries = 0;
     em->nskips = 0;
-    em->temps = em->max_temps = 0;
-    em->x_frees = 0;
-    em->block_at = em->block_stored = 0;
-    em->rt = rt;
-    em->frame_words = (int)(rt->frame_size / 2u) - X_PARAM;
+    em->nlabels = 0;
     em->first_text = ntexts;
+    free(em->label_addr);
+    em->label_addr = NULL;
+}
+
+static int begin_routine(emitter *em, const ir_routine *rt)
+{
+    if (!set_routine(em, rt))
+        return 0;
     em->self_label = rt->nlabels;       /* one label more than the routine has: its entry */
     em->nlabels = rt->nlabels + 1;
     free(em->label_addr);
@@ -596,5 +615,7 @@ static long emit_routine(emitter *em, const ir_routine *rt, long start)
     out(em, "Lr%d:\t\t\t# %s\n", (int)(rt - em->unit->routines), rt->name ? rt->name : "");
     print_routine(em);
     print_texts(em);
-    return routine_end(em, start);
+    start = routine_end(em, start);
+    finish_routine(em);
+    return start;
 }

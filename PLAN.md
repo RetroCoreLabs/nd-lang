@@ -287,8 +287,24 @@ To do, in order:
 
 ## Decisions waiting for Ronny
 
-None open on monitor calls. (Step 3 above takes "put it into the plan and the to-do list" as the
-go-ahead to bind `libplanc` to ndmonlib; say so if that was not meant.)
+On the image `ND-PLANC.IMG` (`docs/image/contents.md`), built 2026-10-12:
+1. The ND-500 side does not come up by itself after a boot: user SYSTEM must give
+   `START-SWAPPER` first. Leave it a manual step, or add a start-up job, or change the access
+   bits on `CONTROL-STORE:DATA` and `SWAP-FILE:DATA` - each is a change to the base system.
+2. `PLANC-100-B-I01:PROG` does not start (no output). Keep it on the image or not.
+3. The domains sit on SYSTEM as on the base pack; move them to `DOMAIN-USER` or not.
+
+On the assembler `nd100-as` (`docs/be-nd100/nd100-as-changes.md`), changed 2026-10-12 in its own
+repository, not committed, not installed:
+4. Review, commit and install it. Until then the ND-100 back end keeps the underscore rule,
+   the start-address stab and the two instruction words written as data (BUGS D5, D6).
+5. `banc` has the same word as `band` in its table; the manual says 177000B. Not changed.
+
+## Outstanding on the image
+
+- Link one program each with the XMSG, the screen and the two-bank libraries on the image;
+  today they are checked by sum only.
+- Use the image as the pack for both oracle scripts in place of two packs.
 
 ## The end goal: the chat client and server (Ronny, 2026-10-12)
 
