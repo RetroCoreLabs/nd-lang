@@ -1557,15 +1557,15 @@ Checked: `build.bat` (release) builds all of it on Windows; Linux Debug with
 ### H13 - `tools_unit` `lsp.include_files_are_found` fails on Windows: a file URI loses its drive letter
 
 2026-10-12, Windows (release build, MinGW). `tests/tools/test_lsp.c:143`: the message of a
-diagnostic names `/Dev/RCL/new-planc/tests/tools/data/BADSYM.SYMB` where `E:/Dev/...` is
-wanted. The path made from a file URI (or into one) drops `E:`. Open, not looked into. The
+diagnostic names the path without its drive letter (`/Dev/.../tests/tools/data/BADSYM.SYMB`) where the
+path with the drive letter in front is wanted. The path made from a file URI (or into one) drops the drive letter. Open, not looked into. The
 other 48 cases of `tools_unit` pass on Windows.
 
 ### H12 - `e2e_chat_host` fails when the machine is busy: the join answer is read in two polls
 
 **Correction, 2026-10-13, measured on a machine with load average 0.00 (no other agent
 running):** the "busy machine" explanation below is incomplete. The shared build folder
-`build/` (on the Windows drive, `/mnt/e/...`) fails 3 of 3 with tokens real 1410, host 1413,
+`build/` (on the Windows drive, seen from WSL under `/mnt/<drive>/`) fails 3 of 3 with tokens real 1410, host 1413,
 first difference at token 960, while a clean build of the SAME source in the WSL home
 (ext4) passes 3 of 3 (1410 / 1408). The generated C of the chat programs is byte for byte the
 same in both. So the failure also depends on where the test runs (the file system under the
