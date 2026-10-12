@@ -256,58 +256,177 @@ static int rec_may_change(const emitter *em, const item *it, const ir_var *v)
  * Not measured: X over a loop (the label of a loop is reached from below, so X is not
  * known there - the same rule as for A, byte-rules.md 1.7).
  */
-static int rec_label_behind(const emitter *em, int l, size_t from)
+/* 1 if the line is the call that ends a routine or the program: "JPL I (5LEAV" (RETURN) or
+ * "JPL I (5QUIT" (RETURN in the main program).
+ * RULE: such a call leaves what X is known to hold as it was, like the rest of the register
+ * memory (routine_return in emit100_routines.inc: 5LEAV never comes back to the word
+ * behind its call, so nothing known there is ever used on that way).
+ * WHY: "IF memberUsed(i) >< 0 THEN IF ... THEN ... ENDIF ENDIF" inside a FOR whose body
+ * ends "RETURN" in an earlier IF is ... LDX ,B i ; LDA ,X I ... ; SAA 0 ; JPL I (5LEAV ;
+ * and the end of the loop is RADD AD1 CLD SX DA with NO second load of X (the chat server,
+ * the loop of the routine behind reapDead, real object at 26313; BUGS.md nd100 D36).
+ * LIMIT: the memory at the label behind it is still joined with every jump to it
+ * (rec_scan), which can only forget more. */
+static int rec_leave_call(const emitter *em, const item *it)
 {
-    size_t i;
-    /* a label of the intermediate form that a later statement jumps to (a loop) */
+    const char *w;
+    if (it->kind != IT_REF || strcmp(it->op, "jpl i") != 0)
+        return 0;
+    w = em->contents[it->n].text[0];
+    return strcmp(w, "_5LEAV") == 0 || strcmp(w, "_5QUIT") == 0;
+}
+
+/* 1 if the line is a jump that is always taken: a jump that no skip stands in front of
+ * and that is no jump on A or call. */
+static int rec_jump_always(const emitter *em, size_t i)
+{
+    const item *it = &em->items[i];
+    size_t      k = i;
+    if (it->kind != IT_JUMP || it->call || it->jax[0] || it->jax[2] == 'c')
+        return 0;
+    while (k > 0 && em->items[k - 1].kind == IT_BREAK)
+        k--;
+    return !(k > 0 && em->items[k - 1].kind == IT_INSN && starts(em->items[k - 1].op, "skp"));
+}
+
+/* 1 if the label of the intermediate form can only be reached from lines in front of it
+ * (a loop head and the labels of local subroutines are not: label_only_from_before) */
+static int rec_label_above(const emitter *em, int l)
+{
     if (em->rt != NULL && l < em->rt->nlabels && !label_only_from_before(em, l))
         return 0;
-    if (l == em->self_label)
+    return l != em->self_label;
+}
+
+typedef int (*rec_loses_fn)(const emitter *, const item *, const ir_var *);
+static int rec_state_at(const emitter *em, size_t pos, int kind, const ir_var *v,
+                        rec_loses_fn loses);
+
+/*
+ * THE SCAN BEHIND "X STILL HOLDS v": reads every line from the load of X (item `from`)
+ * up to (not including) item `end` and says whether X holds v there. `loses` (may be NULL)
+ * is asked of every line that is reached and says "this line may change v itself".
+ *
+ * RULE: the code behind a jump that is always taken is not reached until a label, and a
+ * label takes what X held at the jumps that lead to it - at all of them, and at the
+ * code in front of it if that is reached. It does not take what the unreached code in
+ * between would have left, and a jump that stands in front of a LATER load of X still
+ * brought what X held at that jump.
+ * WHY: "IF a THEN <calls> ELSE <uses i as an index> ENDIF" where the label of the ELSE
+ * part is reached by the skip's jump only: the real compiler has no second "LDX" there
+ * (the chat server, routine peerTick, real object at 33235: "JPL I ; JPL I ; JMP" and
+ * then, at the label of the next branch, "LDA ,X I" with no LDX although X was loaded
+ * again, with the same index, after the jump to that label was written). It is the
+ * finding of PLANC-500 G, "a label right behind an unconditional jump takes the record
+ * whole" (docs/be-nd100/byte-rules.md 4); BUGS.md nd100 D36.
+ * LIMIT: a label reached from below (a loop) gives X up, as before. Code behind a RETURN
+ * is reached as before (rec_leave_call). Measured with X as an index of a word of the
+ * frame; the same rule is used for the address of a record and a pointer (one memory of
+ * X in the real compiler).
+ */
+static int rec_scan(const emitter *em, size_t from, size_t end, int kind, const ir_var *v,
+                    rec_loses_fn loses)
+{
+    size_t i;
+    int    live = 1, dead = 0;
+    char  *jst = NULL;          /* per line after `from`: 1 in code not reached, 2 a jump
+                                   taken with X known, 3 a jump taken with X unknown */
+    if (end > em->nitems)
+        end = em->nitems;
+    for (i = from + 1; i < end; i++) {
+        const item *it = &em->items[i];
+        int         ok = 1;     /* this line leaves X as it was */
+        switch (it->kind) {
+        case IT_BREAK:
+            continue;
+        case IT_INSN:
+            ok = rec_keeps_x(it->op);
+            break;
+        case IT_REF:
+            ok = starts(it->op, "lda") || starts(it->op, "sta") || starts(it->op, "ldt") ||
+                 starts(it->op, "stz") || starts(it->op, "add") || starts(it->op, "sub") ||
+                 starts(it->op, "mpy") || starts(it->op, "ldd") || starts(it->op, "std") ||
+                 starts(it->op, "ldf") || starts(it->op, "stf") || starts(it->op, "and") ||
+                 starts(it->op, "ora") || rec_leave_call(em, it);
+            break;
+        case IT_JUMP:
+            ok = !(it->call || it->jax[2] == 'c');  /* a call; JPC counts X */
+            if (!it->call) {
+                if (jst == NULL)
+                    jst = (char *)calloc(end - from + 1, 1);
+                if (jst != NULL)
+                    jst[i - from] = dead ? 1 : live ? 2 : 3;
+            }
+            break;
+        case IT_LABEL: {
+            int    in_all = 1, reached = !dead;
+            size_t j;
+            if (!rec_label_above(em, it->n)) {
+                live = 0;
+                dead = 0;
+                continue;
+            }
+            for (j = 0; j < i; j++) {
+                const item *jp = &em->items[j];
+                int         st;
+                if (jp->kind != IT_JUMP || jp->call || jp->n != it->n)
+                    continue;
+                if (j > from)
+                    st = jst != NULL ? jst[j - from] : 1;
+                else
+                    st = rec_state_at(em, j, kind, v, loses) ? 2 : 3;
+                if (st == 2)
+                    reached = 1;
+                else if (st == 3) {
+                    in_all = 0;
+                    reached = 1;
+                }
+            }
+            live = (dead ? 1 : live) && in_all && reached;
+            dead = 0;
+            continue;
+        }
+        default:
+            ok = 0;
+            break;
+        }
+        if (dead)
+            continue;           /* not reached */
+        if (!ok || (loses != NULL && loses(em, it, v)))
+            live = 0;
+        if (rec_jump_always(em, i))
+            dead = 1;
+    }
+    free(jst);
+    return live;
+}
+
+/* 1 if X holds `v` of `kind` in front of item `pos`: the last load of X in front of it was
+ * of v and nothing since has changed that (rec_scan). The loads are in em->xl. */
+static int rec_state_at(const emitter *em, size_t pos, int kind, const ir_var *v,
+                        rec_loses_fn loses)
+{
+    size_t k;
+    for (k = em->nxl; k > 0; k--)
+        if (em->xl[k - 1].item < pos)
+            break;
+    if (k == 0 || em->xl[k - 1].kind != kind || em->xl[k - 1].var != v)
         return 0;
-    for (i = 0; i <= from && i < em->nitems; i++)
-        if (em->items[i].kind == IT_JUMP && em->items[i].n == l)
-            return 0;
-    return 1;
+    return rec_scan(em, em->xl[k - 1].item, pos, kind, v, loses);
+}
+
+static int rec_loses_value(const emitter *em, const item *it, const ir_var *v)
+{
+    return rec_may_change(em, it, v);
 }
 
 static int rec_x_holds(const emitter *em, int kind, const ir_var *v)
 {
-    size_t i;
     if (v == NULL || em->xk != kind || em->xk_var != v || em->xk_rt != em->rt ||
         em->xk_item >= em->nitems)
         return 0;
-    for (i = em->xk_item + 1; i < em->nitems; i++) {
-        const item *it = &em->items[i];
-        switch (it->kind) {
-        case IT_BREAK:
-            break;
-        case IT_INSN:
-            if (!rec_keeps_x(it->op))
-                return 0;
-            break;
-        case IT_REF:
-            if (!(starts(it->op, "lda") || starts(it->op, "sta") || starts(it->op, "ldt") ||
-                  starts(it->op, "stz") || starts(it->op, "add") || starts(it->op, "sub") ||
-                  starts(it->op, "mpy") || starts(it->op, "ldd") || starts(it->op, "std") ||
-                  starts(it->op, "ldf") || starts(it->op, "stf") || starts(it->op, "and") ||
-                  starts(it->op, "ora")))
-                return 0;
-            break;
-        case IT_JUMP:
-            if (it->call || it->jax[2] == 'c')      /* a call; JPC counts X */
-                return 0;
-            break;
-        case IT_LABEL:
-            if (!rec_label_behind(em, it->n, em->xk_item))
-                return 0;
-            break;
-        default:
-            return 0;
-        }
-        if (kind == XK_VALUE && rec_may_change(em, it, v))
-            return 0;
-    }
-    return 1;
+    return rec_scan(em, em->xk_item, em->nitems, kind, v,
+                    kind == XK_VALUE ? rec_loses_value : NULL);
 }
 
 /* The line just written loaded X with `kind` of `v`. */
@@ -317,6 +436,20 @@ static void rec_x_is(emitter *em, int kind, const ir_var *v)
     em->xk_var = v;
     em->xk_item = em->nitems - 1;
     em->xk_rt = em->rt;
+    /* every load of X is kept, for the jumps that were written between two of them
+     * (rec_state_at; emptied behind each routine, finish_routine) */
+    if (em->nxl == em->capxl) {
+        em->capxl = em->capxl ? 2 * em->capxl : 64;
+        em->xl = (struct xload *)realloc(em->xl, em->capxl * sizeof *em->xl);
+        if (em->xl == NULL) {
+            fputs("plancbe100: out of memory\n", stderr);
+            abort();
+        }
+    }
+    em->xl[em->nxl].item = em->xk_item;
+    em->xl[em->nxl].kind = kind;
+    em->xl[em->nxl].var = v;
+    em->nxl++;
 }
 
 /* ---- components ------------------------------------------------------------------------ */

@@ -103,6 +103,7 @@ static int long_is_value(const ir_expr *e)
     switch (e->kind) {
     case IRX_CONST: case IRX_ELEM: case IRX_AT:
     case IRX_NEG: case IRX_ADD: case IRX_SUB: case IRX_MUL: case IRX_DIV: case IRX_MOD:
+    case IRX_AND: case IRX_OR: case IRX_XOR:
         return 1;
     case IRX_VAR:
         return e->var != NULL;
@@ -158,6 +159,7 @@ static int long_has_store(const ir_expr *e)
     case IRX_WIDEN: case IRX_NEG: case IRX_NARROW:
         return long_has_store(e->a);
     case IRX_ADD: case IRX_SUB: case IRX_MUL: case IRX_DIV: case IRX_MOD:
+    case IRX_AND: case IRX_OR: case IRX_XOR:
         return long_has_store(e->a) || long_has_store(e->b);
     default:
         return 1;
@@ -181,6 +183,7 @@ static int long_keeps_x(const char *op)
     static const char *const keeps[] = {
         "copy sd dt", "copy sa dl", "copy cm1 ad1 sd dt", "copy adc cm1 sa dl",
         "copy cm1 ad1 sd dd", "copy adc cm1 sa da", "radd st dd", "radd adc sl da",
+        "rand st dd", "rand sl da", "rora st dd", "rora sl da", "rexo st dd", "rexo sl da",
         "radd adc da", "rinc dd", "copy dl", "copy cm1 dl", "copy sd da",
         "ldd ,b ", "ldd ,x ", "std ,b "
     };
@@ -648,6 +651,50 @@ static void long_add(emitter *em, const ir_expr *e)
 }
 
 /*
+ * a AND b, a OR b, a XOR b between 32-bit values (D20, D33; tests/oracle100 LW1, LW2).
+ * The two halves are worked out separately: the LEFT side goes into L,T, the right side
+ * into A,D - a constant too, as a PAIR from the list (LDD *), small or not - and
+ *     AND   RAND ST DD ; RAND SL DA        (144461B, 144445B)
+ *     OR    RORA ST DD ; RORA SL DA        (145461B, 145445B)
+ *     XOR   REXO ST DD ; REXO SL DA        (145061B, 145045B)
+ * leave the result in A,D. Where the operands are: the same rule as a + b (long_add) -
+ * the one that stands in A,D already goes into L,T from there and the other is loaded.
+ *     t4 AND 255 =: k4      (t4 in A,D, just stored) COPY SD DT ; COPY SA DL ; LDD * ; RAND ;
+ *                           RAND ; STD I k4                              (LW1 506-513)
+ *     (t4 AND bv) = 0       LDD I t4 ; to L,T ; LDD * ; RAND ; RAND ; SKP DA UEQ ; SKP DD
+ *                           EQL ; JMP                                    (LW1 527-537)
+ *     a4 AND b4 =: c4       (b4 in A,D) to L,T ; LDD I a4 ; RAND ; RAND ; STD I c4   (LW2 506-513)
+ *     a4 OR 3, a4 XOR b4    LDD I a4 ; to L,T ; LDD * (the pair 0 3) ; RORA ; RORA  (LW2 527-535)
+ *     a4 OR b4 OR 1         (a4 OR b4) to L,T ; LDD * (0 1) ; RORA ; RORA     (LW2 615-627)
+ * LIMIT: places, constants and what is worked out in A,D on both sides, as measured.
+ * No swap of the sides for a constant on the left ("3 OR a4" goes as written, not
+ * measured), and no small constant through SAT / COPY DL as + has it (not measured).
+ */
+static void long_bitop(emitter *em, const ir_expr *e)
+{
+    lop         a, b;
+    const char *op = e->kind == IRX_AND ? "rand" : e->kind == IRX_OR ? "rora" : "rexo";
+
+    long_gen(em, e->a, &a);
+    long_hold(em, &a);
+    long_gen(em, e->b, &b);
+    if (em->why)
+        return;
+    if (long_in_ad(em, &b)) {
+        long_load(em, &b);
+        long_to_lt(em, 0);
+        long_load(em, &a);
+    } else {
+        long_hold(em, &b);
+        long_load(em, &a);
+        long_to_lt(em, 0);
+        long_load(em, &b);
+    }
+    insn(em, "%s st dd", op);
+    insn(em, "%s sl da", op);
+}
+
+/*
  * a - b (LP 2): the NEGATIVE of the right side goes into L,T, the left side into A,D,
  * and the two are added. No change of places.
  *     a4 - b4          LDD I b4 ; COPY CM2 SD DT ; COPY ADC CM1 SA DL ; LDD I a4 ; RADD ;
@@ -848,6 +895,9 @@ static void long_work(emitter *em, const ir_expr *e)
         break;
     case IRX_SUB:
         long_sub(em, e);
+        break;
+    case IRX_AND: case IRX_OR: case IRX_XOR:
+        long_bitop(em, e);
         break;
     case IRX_MUL: case IRX_DIV: case IRX_MOD:
         long_muldiv(em, e);

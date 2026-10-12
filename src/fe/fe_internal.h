@@ -329,6 +329,11 @@ typedef enum {
  * (docs/measurements/backend-2026-10-11.md 1.11). */
 #define NF_ALIAS            0x800u  /* N_EXPORT: a name has an ALIAS */
 #define NF_SYSTEM           0x1000u /* N_IMPORT: IMPORT (SYSTEM) or IMPORT (COMMON) */
+#define NF_USING_NAME       0x2000u /* N_FIELD: a component named alone inside USING (the
+                                       parser made pointer.component of it): the lowering
+                                       tells the ND-500 back end, which does such a place
+                                       in place and a written "pointer.component" not
+                                       (BUGS.md C10, probe USE06) */
 
 struct fe_node {
     node_kind  kind;

@@ -2053,7 +2053,7 @@ static void frame_plan(emitter *em, const ir_routine *rt)
         do {                            /* the word that ends where `top` stands */
             found = 0;
             for (h = rt->hidden, i = 0; h; h = h->next, i++)
-                if (em->hid_slot[i] == -2 && em->hid_region[i] < 0 && h->size <= 4 &&
+                if (em->hid_slot[i] == -2 && em->hid_region[i] < 0 && h->size <= 12 &&
                     h->offset + h->size == top) {
                     em->hid_slot[i] = -1;
                     top = h->before;    /* what lies below the word ends here (ir.h) */
@@ -2069,7 +2069,7 @@ static void frame_plan(emitter *em, const ir_routine *rt)
         do {
             found = 0;
             for (h = rt->hidden, i = 0; h; h = h->next, i++)
-                if (em->hid_slot[i] == -2 && em->hid_region[i] == k && h->size <= 4 &&
+                if (em->hid_slot[i] == -2 && em->hid_region[i] == k && h->size <= 12 &&
                     (h->offset + h->size == t ||
                      (t == end && (h->offset + h->size + 3u) / 4u * 4u == t))) {
                     em->hid_slot[i] = -1;

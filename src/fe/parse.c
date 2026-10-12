@@ -1915,6 +1915,7 @@ static fe_node *parse_operand(parser *p)
             via->sym = y->using_ptr;
             via->type = y->using_ptr->type;
             n = node(p, N_FIELD);
+            n->flags |= NF_USING_NAME;      /* see fe_internal.h */
             add(p, n, via);
             n->sym = y->using_field;
             n->type = y->using_field->type;

@@ -949,7 +949,9 @@ static int fold_measured(const fe_node *n, int bounds_too)
          * programs CHATUI and CHATTST). Whether the bound IS a constant is not asked
          * here: fold_constants works a part out only when its operands came out as
          * constants, and the bound of an array parameter or behind a pointer does not
-         * (index_bound). Not for the ND-100 layout: PLANC-100 F was not asked. */
+         * (index_bound). PLANC-100 F does the same: "MAXINDEX(buf, 1) - 3 =: at" with
+         * buf(0:255) is the constant 252, one LDA through a word (tests/oracle100 MX1,
+         * the chat test program CHATTST; BUGS.md nd100 D37). */
         if (bounds_too && n->sym && n->sym->std && n->sym->key &&
             (!strcmp(n->sym->key, "MININDEX") || !strcmp(n->sym->key, "MAXINDEX")))
             return 1;
@@ -983,7 +985,7 @@ static ir_expr *fold_constants(lowerer *lw, const fe_node *at, ir_expr_kind kind
 
     if (!a || a->kind != IRX_CONST ||
         (b && b->kind != IRX_CONST) ||
-        !fold_measured(at, lw->res->opt.data_layout != 100))
+        !fold_measured(at, 1))      /* MININDEX / MAXINDEX too: the ND-100 since probe MX1 */
         return NULL;
     sa = a->value;
     sb = b ? b->value : 0;
@@ -1458,6 +1460,19 @@ static ir_expr *desc_word(lowerer *lw, const ir_expr *desc, int k)
         e->value = desc->value + 4 * k;
     } else
         e = new_local(lw, (uint32_t)(desc->value + 4 * k), 4);
+    return e;
+}
+
+/* The same word, the way PLANC-500 G reaches a word of the descriptor of an array pointer
+ * that lies in the data of the module when it stores a bound or reads MININDEX /
+ * MAXINDEX: through R, like a component of a record of the module (ir.h, shape 1 -
+ * probe BE20: R := address of ap; W1 =: R.0B; W SET1 R.4B; W MOVE 5B,R.8B; and
+ * R := address of ap; W2 := R.4B). A descriptor in a frame is a word of the frame. */
+static ir_expr *desc_word_r(lowerer *lw, const ir_expr *desc, int k)
+{
+    ir_expr *e = desc_word(lw, desc, k);
+    if (desc->var)
+        e->shape = 1;
     return e;
 }
 
@@ -2045,7 +2060,10 @@ static ir_expr *lower_place(lowerer *lw, const fe_node *n)
     case N_INDEX:
         return index_place(lw, n);
     case N_FIELD:
-        return field_place(lw, n);
+        e = field_place(lw, n);
+        if (e && (n->flags & NF_USING_NAME) && e->kind == IRX_AT)
+            e->from_using = 1;          /* ir.h */
+        return e;
     case N_CALL:
         if (n->sym && n->sym->std && strcmp(n->sym->key, "IND") == 0) {
             /* IND(pointer): the storage whose address the pointer holds (CP 7.2) */
@@ -2205,7 +2223,7 @@ static ir_expr *index_bound(lowerer *lw, const fe_node *call, int want_max)
             refuse(lw, call, "this form of MININDEX / MAXINDEX");
             return NULL;
         }
-        return desc_word(lw, desc, want_max ? 2 : 1);
+        return desc_word_r(lw, desc, want_max ? 2 : 1);
     }
     if (!y || !y->type || y->type->kind != TY_ARRAY ||
         (call->nkids > 1 && !const_int(call->kids[1], &dim)) || call->nkids > 2) {
@@ -3093,6 +3111,7 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
         if (n->sym && n->sym->kind == SY_CONST && n->sym->has_value) {
             e = new_const(lw, n->sym->value);
             e->is_bool = (uint8_t)(n->sym->is_bool != 0);
+            e->cname = n->sym->name;                 /* ir.h: only the ND-100 back end reads it */
             return e;
         }
         if (n->sym && n->sym->kind == SY_ENUMLIT) {
@@ -4162,9 +4181,9 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
         if (arr->kind == IRX_ADDR_ARR) {
             x = new_expr(lw, IRX_ADDR, 4);
             x->a = arr->a;
-            emit_store(lw, x, desc_word(lw, dst, 0), st);
-            emit_store(lw, new_const(lw, arr->lo), desc_word(lw, dst, 1), st);
-            emit_store(lw, new_const(lw, arr->hi), desc_word(lw, dst, 2), st);
+            emit_store(lw, x, desc_word_r(lw, dst, 0), st);
+            emit_store(lw, new_const(lw, arr->lo), desc_word_r(lw, dst, 1), st);
+            emit_store(lw, new_const(lw, arr->hi), desc_word_r(lw, dst, 2), st);
             return;
         }
         from = arr;                     /* an array parameter: its descriptor */
@@ -4194,20 +4213,37 @@ static void lower_desc_store(lowerer *lw, const fe_node *st)
         hi = fit(lw, lower_expr(lw, src->kids[1]->kids[1]), 4);
         if (!lo || !hi)
             return;
-        emit_store(lw, lo, desc_word(lw, tmp, 1), st);
+        {
+            /* the three words are made at the statement that stores the lowest bound
+             * (ir.h, IRH_NEW_DESC): PLANC-500 G takes them from its pool of temporaries
+             * there (probe BE20 line 42: B.30B to B.40B, behind the word B.24B that the
+             * statements before used) */
+            ir_stmt **from = lw->tail;
+            emit_store(lw, lo, desc_word(lw, tmp, 1), st);
+            if (*from)
+                note_hidden(lw, IRH_NEW_DESC, (uint32_t)tmp->value, 12, *from);
+        }
         emit_store(lw, hi, desc_word(lw, tmp, 2), st);
         /* the number of bytes: (hi - lo + 1) * element size, from the bounds put aside */
-        count = binary(lw, st, IRX_SUB, desc_word(lw, tmp, 2), desc_word(lw, tmp, 1));
-        count = binary(lw, st, IRX_ADD, count, new_const(lw, 1));
+        if (lo->kind == IRX_CONST && hi->kind == IRX_CONST)
+            /* both bounds are constants: the count of members is worked out when it is
+             * compiled (probe BE20 line 42: W1 := 3B; W1 * 4B) */
+            count = new_const(lw, hi->value - lo->value + 1);
+        else {
+            count = binary(lw, st, IRX_SUB, desc_word(lw, tmp, 2), desc_word(lw, tmp, 1));
+            count = binary(lw, st, IRX_ADD, count, new_const(lw, 1));
+        }
         count = binary(lw, st, IRX_MUL, count, new_const(lw, es.size));
         nw = new_expr(lw, IRX_NEW, 4);
         nw->b = count;
         nw->handler = lw->on_error;
         nw->leave_slot = lw->leave_slot;
-        emit_store(lw, nw, desc_word(lw, tmp, 0), st);
-        /* address for index 0 = lo * -size + block (CP 7.4: W1 * -4B, W1 + B.24B:S) */
+        /* address for index 0 = lo * -size + block, ONE expression with the call of
+         * NEW in its right operand: the block waits in a word of the frame while the
+         * right operand is worked out (the call is the LEFT operand: CP 7.4: CALL #DEMAND; W1 =: B.24B; W1 := lowest;
+         * W1 * -4B; W1 + B.24B; W1 =: B.30B - probe BE20 line 42) */
         origin = binary(lw, st, IRX_MUL, desc_word(lw, tmp, 1), new_const(lw, -(int32_t)es.size));
-        origin = binary(lw, st, IRX_ADD, origin, desc_word(lw, tmp, 0));
+        origin = binary(lw, st, IRX_ADD, nw, origin);
         emit_store(lw, origin, desc_word(lw, tmp, 0), st);
         x = new_expr(lw, IRX_COPY, 4);
         x->a = tmp;

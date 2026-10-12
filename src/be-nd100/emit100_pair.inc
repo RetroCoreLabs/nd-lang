@@ -225,7 +225,19 @@ static int pair_wanted(const emitter *em, pair_op op, const ir_expr *a, const ir
     int ka, kb;
     if (a == NULL || b == NULL || a->size != 2 || b->size != 2)
         return 0;
-    if (rec_is_operand(em, a) || rec_is_operand(em, b) || pair_has_call(a) || pair_has_call(b))
+    if (rec_is_operand(em, a) || rec_is_operand(em, b) || pair_has_call(b))
+        return 0;
+    /* RULE: a CALL as the whole left operand goes by the rule too: its value waits in A
+     * while the right operand is described, and is saved in a word only in front of the
+     * LBYT of a BYTES element.
+     * WHY: "IF upper(lineBuf(ti)) >< word(ki) THEN" with word a BYTES parameter is ...
+     * JPL I ; JPL I (the call) ; LDX ,B -116 ; LDT ,B -122 ; STA ,B -112 ; LBYT ; COPY SA
+     * DT ; LDA ,B -112 ; SKP DA UEQ ST (the monitor program CHATMON, its real object at
+     * 6043; BUGS.md nd100 D37) - the right operand is described BEFORE A is saved.
+     * LIMIT: only a call that is the whole left operand; a call inside the left element's
+     * index or in the right operand goes the old way. Measured with a BYTES element on the
+     * right and the relation >< (a word element and the other operators: not measured). */
+    if (pair_has_call(a) && a->kind != IRX_CALL)
         return 0;
     ka = pair_kind_of(em, a);
     kb = pair_kind_of(em, b);

@@ -198,7 +198,30 @@ static const char *const must[] = {
      * PROGRAM"). MON-CALL-1B-A00 is the SINTRAN III Monitor Call Package, which holds
      * 5MON_P. A number and a name, constants, values, data-elements (MC1); BYTES,
      * 32-bit data-elements, locals, a parameter, an element, a handler in force (MC2) */
-    "MC1%MON-CALL-1B-A00", "MC2%MON-CALL-1B-A00"
+    "MC1%MON-CALL-1B-A00", "MC2%MON-CALL-1B-A00",
+    /* round nine (BUGS.md nd100 D36, closed). The routine histOpen of the chat server alone:
+     * the last list of a routine holds the word of a call that reaches it in the code as it
+     * is written (PQ2). THE CHAT SERVER with its library module, loaded as its build file
+     * CHATSV:MODE loads it (the libraries XMP-100-1-B02 and MON-CALL-1B-A00 in front of the
+     * runtime) and NOT STARTED ("%norun": it waits for XMSG): object and program file are
+     * the real ones, the program file the real CHATSV:PROG (md5 041d50be...) */
+    "PQ2",
+    /* round nine, found in the chat programs: a constant the source NAMES has one word of a
+     * list for all its uses, a number a word of its own (CP2, CP1: named_word in emit100.c);
+     * MININDEX / MAXINDEX of an array of the module between constants is worked out (FM1);
+     * a call as the left operand against an element of a BYTES parameter (CE1: the right
+     * operand is described before A is saved, emit100_pair.inc); two calls in one relation
+     * and a relation as a value in an argument (CC1: the value of a call waits in its own
+     * word, no second load of X behind the labels, no load of FREES behind the restore) */
+    "CP1", "CP2", "FM1", "CE1", "CC1",
+    "CHATSV+CHATLIB%XMP-100-1-B02,MON-CALL-1B-A00%norun",
+    /* the chat monitor program (CHATMON:MODE: the same two libraries) and the codec test
+     * program (CHATTST:MODE: CHATLIB, no library; "%%norun" is no library and not started).
+     * Their first differences were D37: a call as the left operand against an element of a
+     * BYTES parameter, MAXINDEX between constants, the labels of a relation as a value,
+     * and the value of a call that waits in its own word */
+    "CHATMON%XMP-100-1-B02,MON-CALL-1B-A00%norun",
+    "CHATTST+CHATLIB%%norun"
 };
 /* THE DESIGNED PROBES of docs/be-nd100/byte-rules.md: each one settles a rule of the
  * register memory (RG) or of the lists of address words (PL, PS, PJ, PT, PZ, PD, PF, PX),
@@ -279,19 +302,14 @@ static const char *const object_only[] = { "CHATLIB", "CHATARR", "CHATKT", "CHAT
 /* REAL PROGRAMS THAT COMPILE AND ARE NOT YET THE REAL OBJECT, each with its BUGS.md entry
  * (open_cause below). They are compared as objects like object_only; the test prints
  * the first difference, never counts one as passed, and FAILS when one starts to match -
- * it then belongs in object_only. CHATSV is the chat server (round eight: it compiles
- * since handlers, MONITOR_CALL, the word operators, array parts and the store into a
- * whole BYTES are built). CHATMON (the monitor program) and CHATTST (the test program)
- * compile since round eight too; their differences are not all analysed (D37). */
-static const char *const open_object_only[] = { "CHATSV", "CHATMON", "CHATTST" };
+ * it then belongs in object_only. None at the moment: since round nine the chat server,
+ * the monitor program and the test program are the real object and program file and
+ * stand in `must` (loaded, not started). The list keeps its place for the next one. */
+static const char *const open_object_only[] = { NULL };     /* none open at the moment */
 /* Probes that run right and are not yet the real compiler's bytes, each with its
  * BUGS.md entry (open_cause below). */
 static const char *const open_d1[] = {
-    /* PQ2 (BUGS.md nd100 D36): the routine histOpen of the chat server alone. An early
-     * RETURN takes a word of 5LEAV in the routine's last list in the real object and the
-     * word in the list in the middle in ours; the real last list has one word more.
-     * The NULL ends the list. */
-    "PQ2",
+    /* none open for D1 at the moment. The NULL ends the list. */
     NULL
 };
 /* The BUGS.md entry of a probe of the open list that is open for another cause than D1. */
@@ -303,10 +321,6 @@ static const char *open_cause(const char *name)
         return "D25";
     if (strcmp(name, "ELA") == 0)
         return "D26";
-    if (strcmp(name, "PQ2") == 0 || strcmp(name, "CHATSV") == 0)
-        return "D36";
-    if (strcmp(name, "CHATMON") == 0 || strcmp(name, "CHATTST") == 0)
-        return "D37";
     return "D1";
 }
 /* room for this many probes in the tables of main() */
@@ -499,6 +513,12 @@ static void check_run(const char *probe, result *r)
     r->ran = out != NULL;
     r->output_same = out && want && nout == nwant && memcmp(out, want, nout) == 0;
     po = slurp(dir, oname, ".PROG", &npo);
+    if (strstr(probe, "%norun") != NULL) {
+        /* a program that is loaded and not started: it has no output; what counts is that
+         * the program file was made (the oracle's own "load: ok") */
+        r->ran = po != NULL;
+        r->output_same = po != NULL;
+    }
     snprintf(dir, sizeof dir, "%s/run/%s", E2E100_WORK_DIR, rname);
     pr = slurp(dir, rname, ".PROG", &npr);
     pg = slurp(E2E100_GOLDEN_DIR, name, ".PROG", &npg);
@@ -713,6 +733,8 @@ int main(void)
     /* the real programs that are open (open_object_only) */
     for (i = 0; i < sizeof open_object_only / sizeof open_object_only[0]; i++) {
         result r;
+        if (open_object_only[i] == NULL)
+            continue;
         memset(&r, 0, sizeof r);
         build(open_object_only[i], as, &r);
         if (!r.built) {

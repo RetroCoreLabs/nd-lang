@@ -1,0 +1,36 @@
+MODULE ce1
+INTEGER ARRAY : stack(0:300)
+BYTES : wd(0:5) := 'HELLO!'
+BYTES : ln(0:5) := 'helLO!'
+ROUTINE VOID, INTEGER (INTEGER) : upp(c)
+  IF c > 96 THEN
+    c - 32 RETURN
+  ENDIF
+  c RETURN
+ENDROUTINE
+ROUTINE VOID, INTEGER (BYTES, BYTES, INTEGER) : firstdiff(l, w, n)
+  INTEGER : k
+  FOR k IN 0:n DO
+    IF upp(l(k)) >< w(k) THEN
+      k RETURN
+    ENDIF
+  ENDFOR
+  -1 RETURN
+ENDROUTINE
+ROUTINE VOID, INTEGER (BYTES, BYTES, INTEGER) : firstsame(l, w, n)
+  INTEGER : k
+  FOR k IN 0:n DO
+    IF upp(l(k)) = w(k) THEN
+      k RETURN
+    ENDIF
+  ENDFOR
+  -1 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I7',firstdiff(ln, wd, 5))
+OUTPUT(1,'I7',firstsame(ln, wd, 5))
+OUTPUT(1,'I7',firstdiff(wd, wd, 5))
+OUTPUT(1,'I7',firstsame(ln, ln, 5))
+ENDROUTINE
+ENDMODULE

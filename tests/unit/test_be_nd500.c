@@ -825,11 +825,10 @@ static void t_pointers_lists_and_array_pointers(void)
         "ENDMODULE\n";
     static const char *const want[] = {
         /* INSERT: nothing for NIL; record.link := head, head := record */
-        "        w1 := $d_HEAD\n"
-        "        w1 =: b.32\n"
+        /* (round eleven: W2 := head, W1 := q, and no W TEST - the load sets the
+         * condition; probe BE19 lines 37 and 40) */
+        "        w2 := $d_HEAD\n"
         "        w1 := d_Q\n"
-        "        w2 := b.32\n"
-        "        w test r1\n"
         "        if = go M0:b\n"
         "        w move r2.0,r1.4\n"
         "        w1 =: r2.0\n"
@@ -844,11 +843,14 @@ static void t_pointers_lists_and_array_pointers(void)
          * docs/measurements/backend-2026-10-11.md 1.13, corrected 2026-10-12 - it first
          * said "leaves through the error exit"). Do not add a test that expects a
          * handler to run after REMOVE. */
-        "        w2 := b.32\n"
+        "        w2 := $d_HEAD\n"
+        "        w1 := d_Q\n"
         "        w3 := $4\n"
         "        clrk\n"
         "        call ndlib_APPD,$0\n"
         "        if k ret\n",
+        "        w2 := $d_HEAD\n"
+        "        w1 := d_Q\n"
         "        w3 := $4\n"
         "        clrk\n"
         "        call ndlib_REMV,$0\n"
@@ -861,10 +863,9 @@ static void t_pointers_lists_and_array_pointers(void)
         "        w test d_CUR\n"
         "        if = go L3:b\n"
         "L2:\n",
-        "        r := d_CUR\n"
-        "        w1 := r.4\n"
-        "        w1 =: d_CUR\n"
-                 "        w test r1\n"
+        /* the next record is ONE MOVE through R and a test in memory (BE19, BE41) */
+        "        w move r.4,d_CUR\n"
+        "        w test d_CUR\n"
                  "        if >< go L2:b\n"
         "L3:\n",
         /* a routine pointer */
@@ -875,28 +876,33 @@ static void t_pointers_lists_and_array_pointers(void)
         "        callg d_RP,$0\n"
         "        if k ret\n",
         /* an array pointer is a descriptor: address for index 0, low, high */
-        "        w1 := $d_IA-4\n"
-        "        w1 =: d_AP\n"
-        "        w set1 d_AP+4\n"
-        "        w move $5,d_AP+8\n"
+        /* the words of the descriptor of a module array pointer are reached through R
+         * (round eleven, probe BE20 line 24) */
+        "        w2 := $d_IA-4\n"
+        "        r := $d_AP\n"
+        "        w2 =: r.0\n"
+        "        w set1 r.4\n"
+        "        w move $5,r.8\n"
         "        by bmove d_AP,d_AP2,$12\n"
         /* the first word of the pointer is copied BEFORE the index is loaded (read at
          * 0801AD6D-0801AE04 of the real compiler; regs.inc, asm_place) */
-        "        w move d_AP,b.32\n"
+        "        w move d_AP,b.20\n"
         "        w2 := $2\n"
-        "        w1 := ind(b.32)(r2)\n"
+        "        w1 := ind(b.20)(r2)\n"
         "        w1 =: d_X\n"
-        "        w move d_AP+8,d_X\n",
-        /* NEW of an array: bounds aside, #DEMAND, address for index 0, then the copy */
+        "        r := $d_AP\n"
+        "        w move r.8,d_X\n",
+        /* NEW of an array: bounds aside, #DEMAND, the block waits in a word of the
+         * frame, address for index 0, then the copy (probe BE20 line 42) */
         "        w1 * $4\n"
         "        call ndlib_DEMAND,$0\n"
         "        if k ret\n"
         "        w1 =: b.20\n"
-        "        w2 := b.24\n"
-        "        w2 * $-4\n"
-        "        w1 + r2\n"
-        "        w1 =: b.20\n"
-        "        by bmove b.20,d_AP,$12\n"
+        "        w1 := b.28\n"
+        "        w1 * $-4\n"
+        "        w1 + b.20\n"
+        "        w1 =: b.24\n"
+        "        by bmove b.24,d_AP,$12\n"
     };
     expect_program("pointers", src, want, sizeof want / sizeof want[0]);
 }
@@ -1254,9 +1260,9 @@ static void t_sub_arrays_convert_and_standard(void)
          * part result of the next statement in B.54B) */
         "        w move $5,b.32\n"
         "        call p_ST,$2,b.32,d_W\n"
-        "        w2 := $2\n"
-        "        w1 laddr d_IA-4(r2)\n"
-        "        w1 =: b.32\n"
+        "        w3 := $2\n"
+        "        w2 laddr d_IA-4(r3)\n"
+        "        w2 =: b.32\n"
         "        call p_ST,$2,ind(b.32),d_W\n"
         "        w comp2 d_I,$3\n"
         "        if >< go L1:b\n"
@@ -1520,22 +1526,23 @@ static void t_monitor_call(void)
         /* a name is the number the MON-CALL-NAMES file gives it; a value that is worked
          * out goes into a word of the frame */
         "        w move $2,b.20\n"
-        "        w1 := d_CH\n"
-        "        w1 + $1\n"
-        "        w1 =: b.24\n"
+        "        w2 := d_CH\n"
+        "        w2 + $1\n"
+        "        w2 =: b.24\n"
         "        call ndlib_MON_P,$3,b.20,d_DEV,b.24\n",
         /* the start of exactly one name is that name; a constant goes into a word; a
          * data-element of any size is passed as it is */
         /* (with one instruction, like any store of a constant: W MOVE 5B,B.24B:S in
-         * probe GEN34 line 16; 1 is W SET1) */
+         * probe GEN34 line 16; also 1: W MOVE 1B, not W SET1 - probe BE29 line 51) */
         "        w move $2,b.20\n"
-        "        w set1 b.24\n"
+        "        w move $1,b.24\n"
         "        call ndlib_MON_P,$3,b.20,b.24,d_B1\n",
         /* a number in a data-element: its address; an array element: its address is
-         * worked out and passed IND */
-        "        w2 := $2\n"
-        "        w1 laddr d_IA(r2)\n"
-        "        w1 =: b.20\n"
+         * worked out and passed IND; the register of the address comes first, the index
+         * goes into the next one (probe BE24 lines 41 and 43) */
+        "        w3 := $2\n"
+        "        w2 laddr d_IA(r3)\n"
+        "        w2 =: b.20\n"
         "        call ndlib_MON_P,$2,d_G,ind(b.20)\n",
         /* an array: its descriptor into three words, each passed IND. The three words
          * are a descriptor temporary: new words behind the two one-word temporaries the

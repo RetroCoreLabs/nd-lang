@@ -1022,6 +1022,8 @@ static label_state *label_of(emitter *em, int label)
 /* ---- places that need a register ------------------------------------------------------- */
 
 static void eval(emitter *em, const ir_expr *e, value *res);
+static void call_clobber(emitter *em);
+static void call_done(emitter *em);
 
 /*
  * STORAGE THAT NEEDS A REGISTER TO BE REACHED - how PLANC-500 G writes it as an operand
@@ -1928,7 +1930,12 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
      * like a store whose value is used: W2 := B.24B:S; W2 =: B.44B:S (probe USE06 line 13),
      * and the register then holds the pointer for the components that follow (USE02 line
      * 17: W MOVE 5B,IND(B.30B); W MOVE 7B,W2.4B). */
-    if (!res && e->shape != 2) {
+    /* (A pointer that IS a data-element of the module is moved as it is: W MOVE gp,B.50B
+     * for "USING gp", probe USE06 line 17 - only a record PARAMETER, whose address word
+     * is a component of the frame, goes through a register, and so does a CASE selector
+     * that was worked out.) */
+    if (!res && (e->shape != 2 || (v.kind == V_MEM && v.leaf && v.leaf->kind == IRX_VAR &&
+                                   v.leaf->shape == 0 && v.leaf->size == 4 && !v.place))) {
         int zero = (v.kind == V_CONST && v.k == 0) ||
                    (v.kind == V_MEM && v.leaf && holds_elem(&rm->ent[E_ZERO], v.leaf));
         int one = (v.kind == V_CONST && v.k == 1) ||
@@ -2186,6 +2193,10 @@ static int plain_expr(const ir_expr *e)
 
 static int call_is_plain(const ir_expr *e);
 static void val_call(emitter *em, const ir_expr *e, value *res);
+static int std_call_plain(const ir_expr *e);
+static void val_std_call(emitter *em, const ir_expr *e, value *res);
+static int mon_call_plain(const ir_expr *e);
+static void val_mon_call(emitter *em, const ir_expr *e);
 
 /* Is the expression one whose calls can each be written with FREES moved up around it
  * (val_call, "a call inside the value of a parameter")? Like plain_expr, and a call of an
@@ -2649,6 +2660,57 @@ static void eval(emitter *em, const ir_expr *e, value *res)
         addr_lazy(em, e, res);
         load_value(em, res, 0);
         return;
+    case IRX_ADDR_RTN:
+        /* "ADDR routine": the entry address into the register GIREG gives (BE19 line 60,
+         * "ADDR p =: rp": W2 := address of p; W2 =: rp - W1 held the stamp of the call
+         * in front of it) */
+        r = giveout(em);
+        out(em, "        w%d := $%s\n", r - E_W1 + 1, routine_name(em, e->callee, sa, sizeof sa));
+        rm->zext[r] = 4;
+        take(em, res, r, 4);
+        return;
+    case IRX_NEW:
+        /*
+         * NEW: THE ADDRESS IS PUT INTO A WORD OF THE FRAME RIGHT BEHIND THE CALL
+         *
+         * Rule: the size goes into W1 (a number of bytes that is worked out, or the size
+         *   of the type as a constant: W1 := 10B; with IN array the descriptor of the
+         *   array is copied into the parameter block first: R := B.10B; BY BMOVE
+         *   descriptor,R.24B,14B), then CALL #DEMAND / #NEW and the error exit. The
+         *   address that comes back in W1 is NOT used from the register: it is stored
+         *   into a word of the frame at once (W1 =: B.24B) and the register forgotten,
+         *   and the store that follows moves it from there (W MOVE B.24B,q).
+         * Why: PLANC-500 G writes that. The old code left the address in W1 and stored it
+         *   from there.
+         * Evidence: tests/oracle/be BE19 lines 66 and 70 ("NEW node IN heap =: q": ..
+         *   W1 := 10B; CALL #NEW; IF K RET; W1 =: B.24B; W MOVE B.24B,q) and BE20 line
+         *   42 (CALL #DEMAND; IF K RET; W1 =: B.24B; W1 := lowest index; ..).
+         * Limit: the size is a plain value (plain_expr) - a size with a call in it is
+         *   not measured and stays the old code's (it is not given to this routine).
+         */
+        if (e->b && !plain_expr(e->b))
+            break;
+        if (e->b) {
+            eval(em, e->b, &a);
+            load_value(em, &a, E_W1);
+            consume(em, &a);
+        } else {
+            if (e->a) {
+                out(em, "        r := b.8\n");
+                forget(rm, E_R);
+                gen_descriptor(em, e->a, "r", 20);
+            }
+            val_const(&a, (long)e->value);
+            load_value(em, &a, E_W1);
+            consume(em, &a);
+        }
+        call_clobber(em);
+        out(em, "        call ndlib_%s,$0\n", e->b ? "DEMAND" : e->a ? "NEW" : "DEMAND");
+        call_done(em);
+        after_call(em, e->handler, e->leave_slot);
+        take(em, res, E_W1, 4);
+        savrg(em, E_W1);
+        return;
     case IRX_ADD:
         /*
          * "x + 0" WRITES NO ADD
@@ -2880,6 +2942,10 @@ static void eval(emitter *em, const ir_expr *e, value *res)
         val_store(em, e, res);
         return;
     case IRX_CALL:
+        if (std_call_plain(e)) {
+            val_std_call(em, e, res);
+            return;
+        }
         if (!call_is_plain(e))
             break;
         val_call(em, e, res);
@@ -3157,7 +3223,10 @@ static int call_is_plain(const ir_expr *e)
 {
     const ir_routine *callee = e->callee;
     int i;
-    if (!callee || callee->standard || e->b || e->nargs > 64)
+    /* through a routine pointer that is a data-element: CALLG pointer,0B (BE19 line 61;
+     * a pointer that needs code is the old code's) */
+    if (!callee || callee->standard || e->nargs > 64 ||
+        (e->b && !(is_place(e->b) && e->b->size == 4)))
         return 0;
     for (i = 0; i < e->nargs; i++) {
         const ir_arg *a = &e->args[i];
@@ -3570,7 +3639,9 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
         consume(em, &in);
     }
     call_clobber(em);
-    if (in_frame)
+    if (e->b)
+        out(em, "        callg %s,$0\n", operand(e->b, name, sizeof name));
+    else if (in_frame)
         out(em, "        call L%d,$0\n", em->label_base + callee->sub_label);
     else
         out(em, "        call %s,$0\n", routine_name(em, callee, name, sizeof name));
@@ -3595,6 +3666,298 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
             write_note(em, a->e);
         }
     }
+}
+
+/* Can val_std_call write this call? A STANDARD routine called by name, with parameters
+ * that are data-elements, constants, an element whose address is known, or a plain
+ * value (CP 3.5; the old gen_call keeps every other form). */
+static int std_arg_plain(const ir_arg *a)
+{
+    const ir_expr *x = a->e;
+    if (a->mode == IRA_DESC || !x)
+        return 0;
+    /* the address of a record of the module: W MOVE $address,B.x (BE29 line 41) */
+    if (x->kind == IRX_ADDR && x->a->kind == IRX_VAR && x->a->shape != 1 && x->rec_addr &&
+        a->size == 4)
+        return 1;
+    /* storage at a pointer that is a data-element, with no offset ("IND(ip)", a record
+     * parameter): the pointer is moved into the word as it is (BE29 lines 38 and 45) */
+    if (x->kind == IRX_AT && x->value == 0 && x->shape == 0 && is_place(x->a) &&
+        x->a->shape == 0 && x->a->size == 4)
+        return 1;
+    /* a component of a record of the module, or of a record parameter: its address
+     * through R (BE29 lines 40, 42) */
+    if ((x->kind == IRX_VAR && x->shape == 1 && x->size == a->size) ||
+        (x->kind == IRX_AT && x->shape == 1 && x->size == a->size && x->a->kind == IRX_LOCAL))
+        return 1;
+    /* an element of an array parameter with a constant or data-element index */
+    if (x->kind == IRX_ELEM && x->size == a->size && x->a->kind == IRX_DESC && !x->a->var &&
+        (x->b->kind == IRX_CONST || (is_place(x->b) && x->b->shape == 0)))
+        return 1;
+    if (x->kind == IRX_CONST)
+        return (a->size == 4 || a->size == 2 || a->size == 1) &&
+               (a->size == 4 || (x->value >= -128 && x->value <= (a->size == 1 ? 255 : 32767)));
+    if (is_operand(x, a->size))
+        return 1;
+    if ((x->kind == IRX_ELEM || x->kind == IRX_AT) && x->size == a->size) {
+        ir_expr ad;
+        memset(&ad, 0, sizeof ad);
+        ad.kind = IRX_ADDR;
+        ad.size = 4;
+        ad.a = (ir_expr *)x;
+        return addr_known(&ad);
+    }
+    if (x->kind == IRX_CALL && std_call_plain(x) && x->size == a->size)
+        return 1;               /* sf(sf(3)): the inner value waits in a word (BE24 line 43) */
+    return plain_expr(x);
+}
+
+static int std_call_plain(const ir_expr *e)
+{
+    const ir_routine *callee = e->callee;
+    int i;
+    if (!callee || !callee->standard || callee->outer || e->b || e->a || e->nargs > 64)
+        return 0;
+    for (i = 0; i < e->nargs; i++)
+        if (!std_arg_plain(&e->args[i]))
+            return 0;
+    return 1;
+}
+
+/*
+ * A CALL OF A STANDARD ROUTINE (CP 3.5, probes GEN34, BE24)
+ *
+ *     W MOVE 5B,B.24B:S              a constant goes into a word of the frame
+ *     W2 := g; W2 + 1B; W2 =: B.24B  a value that is worked out: the register GIREG
+ *                                    gives, then a word of the frame
+ *     W3 := 2B; W2 LADDR ia(W3); W2 =: B.24B     an element: its address, and the
+ *                                    parameter is IND(B.24B)
+ *     CALL routine,2B,B.24B:S,g      the count, then one address per parameter
+ * and no IF K RET after it: a STANDARD routine has no error exit.
+ * Why: PLANC-500 G. The old code worked every value in W1 and always loaded.
+ * Evidence: tests/oracle/be BE24 lines 41 to 45 (the registers of the values and of the
+ *   addresses follow GIREG).
+ * Limit: the words wait until the call is written and are given back behind it, as the
+ *   old code did; whether PLANC-500 G gives them back at that place or at the end of
+ *   the statement is not shown by a listing yet.
+ */
+/* One parameter of a STANDARD routine or of MONITOR_CALL, passed as an address in the
+ * CALL instruction: gives the operand text. */
+static void std_arg(emitter *em, const ir_arg *a, char *src, size_t cap)
+{
+    char dst[96], rn[16];
+    int t, r;
+    value v;
+    {
+        const ir_expr *x = a->e;
+        if (x->kind == IRX_CONST) {
+            /* ALWAYS A MOVE, also for 0 and 1: "MONITOR_CALL(2B, 1, 67)" is W MOVE 1B,B.x
+             * where a store of 1 into a data-element is SET1 (BE29 line 51; 0 was not
+             * measured) */
+            char cs[96];
+            t = temp_take(em, (int)a->size);
+            out(em, "        %s move %s,b.%d\n", ty((int)a->size), operand(x, cs, sizeof cs), t);
+            forget(rm_of(em), E_ZERO);
+            snprintf(src, cap, "b.%d", t);
+        } else if (x->kind == IRX_ADDR) {
+            /* the address of a record of the module goes into the word as a constant:
+             * W MOVE $address,B.x (BE29 line 41, "MONITOR_CALL(2B, dev, r1)") */
+            t = temp_take(em, 4);
+            sym_text(x->a, dst, sizeof dst);
+            out(em, "        w move $%s,b.%d\n", dst, t);
+            forget(rm_of(em), E_ZERO);
+            snprintf(src, cap, "ind(b.%d)", t);
+        } else if (x->kind == IRX_AT && x->value == 0 && x->shape == 0 && is_place(x->a) &&
+                   x->a->shape == 0 && x->a->size == 4) {
+            /* storage at a pointer that is a data-element: the address IS the pointer, so
+             * the pointer is moved into the word as it is (BE29, "MONITOR_CALL(2B, dev,
+             * IND(ip))": W MOVE ip,B.40; "MONITOR_CALL(2B, dev, r)" with r a record
+             * parameter: W MOVE B.2C,B.40) */
+            char ps[96];
+            t = temp_take(em, 4);
+            out(em, "        w move %s,b.%d\n", operand(x->a, ps, sizeof ps), t);
+            forget(rm_of(em), E_ZERO);
+            snprintf(src, cap, "ind(b.%d)", t);
+        } else if ((x->kind == IRX_VAR && x->shape == 1) || (x->kind == IRX_AT && x->shape == 1)) {
+            /* a component of a record (of the module: R := address of the record,
+             * remembered; of a record parameter: R := the address word): its ADDRESS is
+             * taken into the register GIREG gives, W2 LADDR R.4B, and goes into a word
+             * (BE29 lines 40 and 42) */
+            char sa[96];
+            r = giveout(em);
+            rm_of(em)->busy[r] = 1;
+            if (x->kind == IRX_VAR) {
+                base_record(em, x->var);
+                snprintf(sa, sizeof sa, "r.%ld", (long)x->value);
+            } else
+                asm_place(em, x, NULL, sa, sizeof sa);
+            rm_of(em)->busy[r] = 0;
+            out(em, "        %s laddr %s\n", regname((int)x->size, r, rn, sizeof rn), sa);
+            t = temp_take(em, 4);
+            out(em, "        w%d =: b.%d\n", r - E_W1 + 1, t);
+            rm_of(em)->ent[r].kind = WH_NONE;
+            rm_of(em)->ent[r].val = NULL;
+            rm_of(em)->stamp[r] = em->pos;
+            snprintf(src, cap, "ind(b.%d)", t);
+        } else if (is_operand(x, a->size))
+            operand(x, src, cap);
+        else if ((x->kind == IRX_ELEM || x->kind == IRX_AT) && x->size == a->size) {
+            ir_expr ad;
+            memset(&ad, 0, sizeof ad);
+            ad.kind = IRX_ADDR;
+            ad.size = 4;
+            ad.a = (ir_expr *)x;
+            if (x->kind == IRX_ELEM && (x->b->kind == IRX_CONST || is_place(x->b)) &&
+                x->a->kind != IRX_AT) {
+                /*
+                 * THE REGISTER OF THE ADDRESS IS GIVEN OUT BEFORE THE INDEX IS LOADED
+                 *
+                 * Rule: for the address of an element that becomes a STANDARD parameter
+                 *   the register GIREG gives for the address comes first, and the index
+                 *   is loaded into the next one: W3 := 2B; W2 LADDR ia(W3).
+                 * Why / evidence: tests/oracle/be BE24 lines 41 and 43 (the real
+                 *   compiler) - the index in W3, the address in W2 after a call had
+                 *   stamped W1.
+                 * Limit: an index that is a constant or a data-element, an array of the
+                 *   module, a local or a descriptor. Whether the same order holds for
+                 *   the address of an element in any other place was not measured; the
+                 *   address of an element as the value of RETURN has the index in the
+                 *   wanted register itself (probe CO01).
+                 */
+                char sa[96];
+                value iv;
+                int q;
+                r = giveout(em);
+                rm_of(em)->busy[r] = 1;
+                eval(em, x->b, &iv);
+                q = load_value(em, &iv, 0);
+                rm_of(em)->busy[r] = 0;
+                if (x->a->kind == IRX_DESC)
+                    snprintf(sa, sizeof sa, "ind(b.%ld)", (long)x->a->value);
+                else if (x->a->kind == IRX_LOCAL)
+                    snprintf(sa, sizeof sa, "b.%ld", (long)x->a->value);
+                else
+                    sym_text(x->a, sa, sizeof sa);
+                out(em, "        %s laddr %s(r%d)\n", regname((int)x->size, r, rn, sizeof rn),
+                    sa, q - E_W1 + 1);
+                consume(em, &iv);
+                memset(&v, 0, sizeof v);
+                take(em, &v, r, 4);
+                rm_of(em)->zext[r] = 4;
+            } else {
+                eval(em, &ad, &v);
+                r = load_value(em, &v, 0);
+            }
+            t = temp_take(em, 4);
+            out(em, "        w%d =: b.%d\n", r - E_W1 + 1, t);
+            consume(em, &v);
+            snprintf(src, cap, "ind(b.%d)", t);
+        } else {
+            eval(em, x, &v);
+            r = load_value(em, &v, 0);
+            if (v.size > (int)a->size && a->size < 4)
+                make_clean(em, r, (int)a->size);
+            t = temp_take(em, (int)a->size);
+            out(em, "        %s =: b.%d\n", regname((int)a->size, r, rn, sizeof rn), t);
+            consume(em, &v);
+            snprintf(src, cap, "b.%d", t);
+        }
+    }
+}
+
+static void val_std_call(emitter *em, const ir_expr *e, value *res)
+{
+    const ir_routine *callee = e->callee;
+    char ops[64 * 40], src[96];
+    size_t used = 0;
+    int i;
+    ops[0] = 0;
+    for (i = 0; i < e->nargs; i++) {
+        std_arg(em, &e->args[i], src, sizeof src);
+        used += (size_t)snprintf(ops + used, sizeof ops - used, ",%s", src);
+    }
+    call_clobber(em);
+    out(em, "        call %s,$%d%s\n", routine_name(em, callee, src, sizeof src), e->nargs, ops);
+    call_done(em);
+    /* the words of the parameters stay taken to the end of the statement (the next
+     * statement frees every taken mark, statement_begin): "p(sf(sf(3)))" needs two,
+     * B.24B for the 3 and B.30B for the value of the inner call (BE24 line 43) */
+    /* the routine may write through any address it was given: no register holds
+     * anything now (call_clobber saved or forgot W1 to W4, call_done R and the
+     * entries 0 and 1) */
+    if (res && callee->out_size)
+        take(em, res, E_W1, (int)callee->out_size);
+}
+
+/* Can val_mon_call write this MONITOR_CALL? The number a constant or a data-element;
+ * each parameter as for a STANDARD routine, or an array whose descriptor array_param
+ * writes (BE29). */
+static int mon_call_plain(const ir_expr *e)
+{
+    int i;
+    if (!e->a || e->nargs > 64 || !(e->a->kind == IRX_CONST || is_operand(e->a, 4)))
+        return 0;
+    for (i = 0; i < e->nargs; i++) {
+        const ir_arg *a = &e->args[i];
+        if (a->mode == IRA_DESC) {
+            const ir_expr *x = a->e;
+            if (!(x->kind == IRX_ADDR_STR || x->kind == IRX_DESC ||
+                  (x->kind == IRX_ADDR_ARR &&
+                   (x->a->kind == IRX_VAR || x->a->kind == IRX_LOCAL))))
+                return 0;
+        } else if (!std_arg_plain(a))
+            return 0;
+    }
+    return 1;
+}
+
+/*
+ * MONITOR_CALL (CP 3.5 for the parameters, probe BE29)
+ *
+ *     W MOVE number,B.x                 a constant number goes into a word of the frame
+ *     BY BMOVE descriptor,B.y,14B       for every array: its three words
+ *     CALL #MON_P,count,B.x,operands    the number first, then one address per operand;
+ *                                       an array is IND(B.y),IND(B.y+4),IND(B.y+10B)
+ *     IF K RET                          or what stands there after any call
+ * The parameters are written like those of a STANDARD routine (std_arg).
+ * Evidence: tests/oracle/be BE29 and the chat client.
+ */
+static void val_mon_call(emitter *em, const ir_expr *e)
+{
+    char ops[64 * 60], src[96];
+    size_t used = 0;
+    int i, t, count = 1, ndt = 0, dt[64];
+    if (e->a->kind == IRX_CONST) {
+        t = temp_take(em, 4);
+        out(em, "        w move $%ld,b.%d\n", (long)e->a->value, t);
+        snprintf(src, sizeof src, "b.%d", t);
+    } else
+        operand(e->a, src, sizeof src);
+    used += (size_t)snprintf(ops + used, sizeof ops - used, ",%s", src);
+    for (i = 0; i < e->nargs; i++) {
+        const ir_arg *a = &e->args[i];
+        if (a->mode == IRA_DESC) {
+            struct regmem *rm = rm_of(em);
+            t = desc_take(em);
+            dt[ndt++] = t;
+            rm->in_frame = 1;
+            array_param(em, a->e, (unsigned long)t);
+            rm->in_frame = 0;
+            used += (size_t)snprintf(ops + used, sizeof ops - used,
+                                     ",ind(b.%d),ind(b.%d),ind(b.%d)", t, t + 4, t + 8);
+            count += 3;
+        } else {
+            std_arg(em, a, src, sizeof src);
+            used += (size_t)snprintf(ops + used, sizeof ops - used, ",%s", src);
+            count++;
+        }
+    }
+    call_clobber(em);
+    out(em, "        call ndlib_MON_P,$%d%s\n", count, ops);
+    call_done(em);
+    after_call(em, e->handler, e->leave_slot);
+    while (ndt > 0)
+        desc_free(em, dt[--ndt]);
 }
 
 /*
@@ -4344,6 +4707,39 @@ static int val_statement(emitter *em, const ir_stmt *s)
     case IRS_EVAL:
         if (!s->e)
             return 1;
+        if (s->e->kind == IRX_STORE && s->e->shape == 0 && s->e->b->kind == IRX_AT &&
+            s->e->b->from_using && (s->e->a->kind == IRX_ADD || s->e->a->kind == IRX_SUB) &&
+            s->e->a->size == s->e->b->size && s->e->a->a->kind == IRX_AT &&
+            s->e->a->a->a->kind == s->e->b->a->kind &&
+            s->e->a->a->a->var == s->e->b->a->var &&
+            s->e->a->a->a->value == s->e->b->a->value &&
+            s->e->a->a->value == s->e->b->value && s->e->a->a->size == s->e->b->size &&
+            s->e->a->a->from_using && s->e->a->b->size == s->e->b->size &&
+            (s->e->a->b->kind == IRX_CONST || is_operand(s->e->a->b, (int)s->e->b->size)) &&
+            s->e->b->size == 4 && s->e->b->shape == 1 && ptr_is_leaf(s->e->b)) {
+            /*
+             * A COMPONENT NAMED ALONE INSIDE USING IS ADDED TO IN PLACE
+             *
+             * Rule: "num + 100 =: num" inside USING is R := hidden pointer; W ADD2 R.0B,144B
+             *   (and SUB2 for -). The same component written "gp.num + 100 =: gp.num"
+             *   is loaded, added to and stored.
+             * Why / evidence: PLANC-500 G, probe tests/oracle/exp USE06 line 16 against
+             *   tests/oracle/be IP02 and RC03. The real compiler treats the name of a
+             *   USING as the place itself where it treats "pointer.component" as a
+             *   component of a record.
+             * Limit: a word, an operand that is a constant or a data-element of the
+             *   same size, + and - only (as the in-place add of a data-element); the
+             *   place is forgotten everywhere after it (store_note).
+             */
+            const ir_expr *pl = s->e->b;
+            asm_place(em, pl, place_inner(em, pl), a, sizeof a);
+            eval(em, s->e->a->b, &v);
+            out(em, "        w %s %s,%s\n", s->e->a->kind == IRX_ADD ? "add2" : "sub2", a,
+                src_text(em, &v, b, sizeof b));
+            consume(em, &v);
+            store_note(em, pl);
+            return 1;
+        }
         if (s->e->kind == IRX_STORE && s->e->b->kind != IRX_BIT) {
             form = in_place_form(s->e);
             if (form) {
@@ -4389,6 +4785,14 @@ static int val_statement(emitter *em, const ir_stmt *s)
             val_call(em, s->e, NULL);
             return 1;
         }
+        if (s->e->kind == IRX_CALL && std_call_plain(s->e)) {
+            val_std_call(em, s->e, NULL);
+            return 1;
+        }
+        if (s->e->kind == IRX_MON_CALL && mon_call_plain(s->e)) {
+            val_mon_call(em, s->e);
+            return 1;
+        }
         if (s->e->kind == IRX_CHANGE &&
             (is_place(s->e->b) ||
              (!packed_is(elem_form(s->e->b)) &&
@@ -4400,6 +4804,18 @@ static int val_statement(emitter *em, const ir_stmt *s)
         }
         if (s->e->kind == IRX_COPY)
             return val_copy(em, s->e);  /* a record into a record; 0: the old code writes it */
+        if (s->e->kind == IRX_DISPOSE && plain_expr(s->e->a)) {
+            /* W1 := pointer; CALL #DISPOSE,0B; IF K RET (BE19 line 69). The pointer is
+             * loaded into W1 whatever a register holds, like the in-value of a call. */
+            eval_src(em, s->e->a, &v);
+            load_value(em, &v, E_W1);
+            consume(em, &v);
+            call_clobber(em);
+            out(em, "        call ndlib_DISPOSE,$0\n");
+            call_done(em);
+            after_call(em, s->e->handler, s->e->leave_slot);
+            return 1;
+        }
         if (s->e->kind == IRX_LIST_INSERT || s->e->kind == IRX_LIST_APPEND ||
             s->e->kind == IRX_LIST_REMOVE)
             return val_list(em, s->e);

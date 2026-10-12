@@ -1,0 +1,53 @@
+MODULE cc1
+INTEGER ARRAY : stack(0:300)
+BYTES : ba(0:5) := 'ABCDEF'
+BYTES : bb(0:5) := 'AXCDEF'
+BYTES : bc(0:5) := 'QXCDEF'
+INTEGER : r
+BOOLEAN : same
+ROUTINE VOID, INTEGER (BYTES) : first(t)
+  t(0) RETURN
+ENDROUTINE
+ROUTINE VOID, INTEGER (BYTES) : second(t)
+  t(1) RETURN
+ENDROUTINE
+ROUTINE VOID, VOID (INTEGER, BOOLEAN) : show(n, v)
+  IF v THEN
+    OUTPUT(1,'I4',n)
+  ELSE
+    OUTPUT(1,'I4',0 - n)
+  ENDIF
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+IF first(ba) = first(bb) THEN
+  1 =: r
+ELSE
+  2 =: r
+ENDIF
+OUTPUT(1,'I4',r)
+IF second(ba) = second(bb) THEN
+  1 =: r
+ELSE
+  2 =: r
+ENDIF
+OUTPUT(1,'I4',r)
+IF first(ba) >< first(bc) THEN
+  3 =: r
+ELSE
+  4 =: r
+ENDIF
+OUTPUT(1,'I4',r)
+first(bb) = first(bc) =: same
+IF same THEN
+  5 =: r
+ELSE
+  6 =: r
+ENDIF
+OUTPUT(1,'I4',r)
+show(7, first(ba) = first(bb))
+show(8, second(ba) = second(bb))
+show(9, r = 6)
+show(10, r > 6)
+ENDROUTINE
+ENDMODULE

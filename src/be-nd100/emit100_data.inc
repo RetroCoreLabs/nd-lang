@@ -94,6 +94,8 @@ static int bool_has_effect(const ir_expr *e)
  * and a call or a store among the operands are refused: the order PLANC-100 works them
  * out in is not measured.
  */
+static void label_fwd(emitter *em, int l);          /* below, in front of cond_bool */
+
 static int bool_value(emitter *em, const ir_expr *e)
 {
     const ir_expr *a = e->a, *b = e->b;
@@ -110,9 +112,17 @@ static int bool_value(emitter *em, const ir_expr *e)
         insn(em, "saa 1");
         jump(em, lend);
         regs_dead(em);                  /* SAA 0 is reached through its label only */
-        label(em, lf);
+        /* RULE: the two labels of a relation as a value are joined like the label of an IF
+         * (label_fwd below: every jump to them stands in front of them), so what X holds
+         * on every way to them is known behind them.
+         * WHY: "checkB('...', a = b, TRUE)" is ... LDX ,B -176 ; STF ,X 6 ; LDA I a ; LDT I b
+         * ; SKP DA EQL ST ; JMP ; SAA 1 ; JMP ; SAA 0 ; STA ,X 11 - no second LDX behind
+         * the labels (the chat test program CHATTST, its real object at 15254; BUGS.md
+         * nd100 D37).
+         * LIMIT: the jumps are the one of the comparison and the one behind SAA 1. */
+        label_fwd(em, lf);
         insn(em, "saa 0");
-        label(em, lend);
+        label_fwd(em, lend);
         /* RULE: what T was known to hold behind the comparison it is known to hold behind
          * the whole relation.
          * WHY: "a < b =: p ; a = b =: q" has no second LDT I b (DB1 510-520), and "a < b
@@ -1018,10 +1028,9 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
     }
     if (e != NULL && e->kind == IRX_ADDR_STR) {
         const ir_string *str = &em->unit->strings[e->value];
-        if (str->len == 0) {
-            refuse(em, "an empty text as an argument");
-            return;
-        }
+        /* an empty text is the bounds 0 and -1 like any other text: "hi('')" is SAA -1 ;
+         * SWAP CLD SA DD ; LDT * (the text) ; STF ,X 6 and MAXINDEX is -1 (tests/oracle100
+         * ET1; the chat user interface CHATUI passes '' to bytdis) */
         lo = 0;
         hi = (int32_t)str->len - 1;
         word = text_word(em, str->text, str->len);

@@ -187,6 +187,8 @@ typedef struct {
     const ir_var *bound_of; /* not NULL: the word is the highest index of this array, for
                                its descriptor as an argument (bound_word) */
     int  placed_entry;      /* written for it, and 1 + that word's number; 0: none */
+    const char *cname;      /* not NULL: the number is a CONSTANT of the source, this name;
+                               all its users take ONE word (named_word) */
 } content;
 
 /* A word (or pair) of a list, placed. */
@@ -264,6 +266,9 @@ typedef struct {
     const ir_var     *xk_var;   /* the record, or the pointer (a stand-in for a frame word) */
     size_t            xk_item;  /* the line that loaded X */
     const ir_routine *xk_rt;    /* the routine that line belongs to */
+    struct xload { size_t item; int kind; const ir_var *var; } *xl;   /* every load of X of
+                                   the routine so far (rec_x_is), for rec_state_at */
+    size_t            nxl, capxl;
 
     /* 32-bit values (emit100_long.inc) */
     const ir_var *d_var;        /* the pair A,D is known to hold this 32-bit data-element
@@ -295,6 +300,8 @@ typedef struct {
                                    ir_hidden) that the statements have not come to yet */
     int      max_frame;         /* the most words of the stack element in use at one time:
                                    the count word behind 5ENTR / 5INIT (on_words) */
+    int      call_kept;         /* call_routine with used == 2: the word of the stack element the
+                                   out-value of the call waits in, 0 if it stands in A */
     int      fwd_label;         /* 1 + a label of this back end's own that is being put
                                    down and has every jump to it in front of it
                                    (label_fwd in emit100_data.inc); 0: none */
@@ -416,6 +423,7 @@ static int content_of(emitter *em, const char *w0, const char *w1)
     for (i = 0; i < em->ncontents; i++)
         if (strcmp(em->contents[i].text[0], w0) == 0 &&
             em->contents[i].bound_of == NULL &&     /* never the word of bound_word */
+            em->contents[i].cname == NULL &&        /* nor that of a named constant */
             em->contents[i].words == (w1 ? 2 : 1) &&
             (w1 == NULL || strcmp(em->contents[i].text[1], w1) == 0))
             return (int)i;
@@ -669,6 +677,42 @@ static int constant_word(emitter *em, int32_t v)
 }
 
 /*
+ * RULE: a constant the source wrote as a CONSTANT NAME has ONE word of a list for all its
+ * uses, like the address of a data-element; a number has a word of its own every time
+ * (constant_word).
+ * WHY: tests/oracle100 CP2 - with "CONSTANT kbig = 16896, kmid = 300" the real object has
+ * one word for kbig, used by LDT (a = kbig), LDT (a = kbig) and LDA (kbig =: b), and one
+ * for kmid, used by two LDT, two LDA and an ADD (kmid + a); the same program with the
+ * numbers (CP1) has a word for every use. The chat server compares "returnStatus =
+ * XMXENTM" five times through one word (real object at 42241; BUGS.md nd100 D36).
+ * LIMIT: measured for LDA, LDT and ADD with a constant that does not fit SAA / SAT; the
+ * other places that load a constant word (an index into X, a start value, a monitor call
+ * operand) keep a word per use until they are measured. The name alone is the key: two
+ * CONSTANTs with one name in two scopes would share, which no source here has.
+ */
+static int named_word(emitter *em, const ir_expr *e, int32_t v)
+{
+    size_t   i;
+    content *c;
+    char     w[28];
+    if (e == NULL || e->kind != IRX_CONST || e->cname == NULL)
+        return constant_word(em, v);
+    snprintf(w, sizeof w, "%u", (unsigned)(v & 0xffff));
+    for (i = 0; i < em->ncontents; i++)
+        if (em->contents[i].cname != NULL && strcmp(em->contents[i].cname, e->cname) == 0 &&
+            strcmp(em->contents[i].text[0], w) == 0)
+            return (int)i;
+    em->contents = (content *)grow(em->contents, &em->capcontents, em->ncontents + 1,
+                                   sizeof *em->contents);
+    c = &em->contents[em->ncontents];
+    memset(c, 0, sizeof *c);
+    snprintf(c->text[0], sizeof c->text[0], "%s", w);
+    c->words = 1;
+    c->cname = e->cname;
+    return (int)em->ncontents++;
+}
+
+/*
  * RULE: the highest index of an array that is an argument has ONE word of a list per
  * ARRAY: every argument that is the same array takes the same word, like the word with
  * the array's address; another array with the same highest index has a word of its own,
@@ -855,7 +899,7 @@ static void op_simple(emitter *em, const char *op, const ir_expr *x)
     int32_t v;
     char    opi[36];
     if (is_const(x, &v)) {
-        ref(em, op, constant_word(em, v));
+        ref(em, op, named_word(em, x, v));
         return;
     }
     if (is_local(em, x)) {              /* BE01 530: SUB ,B -171 */
@@ -1048,6 +1092,16 @@ static void binary(emitter *em, const ir_expr *e)
         } else if (is_simple(em, b)) {
             eval(em, a);
             op_simple(em, "add", b);                        /* a + b, a + 128 */
+        } else if (is_const(a, &v) && (int16_t)v >= -128 && (int16_t)v <= 127) {
+            /* RULE: "k + w" with a small constant k on the left and w worked out is the
+             * value of w and AAA k, the form of "w + k" - not ADD through a word.
+             * WHY: "4 + inBuf(2) * 256 + inBuf(3) =: p" is ... LBYT ; SHA 10 ; AAA 4 ; ...
+             * (the chat server, real object at 43216; BUGS.md nd100 D36). With w a data-
+             * element it is the form measured in RG09 555-615 ("5 + a" is SAA 5 ; ADD I a):
+             * that is the branch above, for a simple b.
+             * LIMIT: + only; "5 * w" was not measured. */
+            eval(em, b);
+            insn(em, "aaa %d", (int16_t)v);
         } else if (is_simple(em, a)) {
             eval(em, b);
             op_simple(em, "add", a);                        /* a + b * 2 */
@@ -1269,7 +1323,7 @@ static void eval(emitter *em, const ir_expr *e)
         if (v >= -128 && v <= 127)
             insn(em, "saa %d", v);                          /* PT 4: 7, -5, 127, -128 */
         else
-            ref(em, "lda", constant_word(em, v));           /* 300, -1000, 128, -129 */
+            ref(em, "lda", named_word(em, e, v));           /* 300, -1000, 128, -129 */
         break;
     case IRX_VAR:
         if (!is_global(em, e)) {
@@ -1307,6 +1361,14 @@ static void eval(emitter *em, const ir_expr *e)
          * the case with neither A nor T was measured. */
         if (idx_x_holds(em, e->var)) {
             insn(em, "copy sx da");
+            /* RULE: A is known to hold the data-element it was loaded with, as after
+             * any load (byte-rules.md 1.1).
+             * WHY: "IF memberUsed(i) >< 0 THEN IF i >< skipSlot THEN sameRoom(i, ...)"
+             * of the chat server is ... LDX ,B i ; LDA ,X I memberUsed ; JAZ ; COPY SX DA
+             * ; LDT ,B skipSlot ; SKP DA UEQ ST ; JMP ; LDX ,B -176 ; STA ,X 6 - the
+             * first argument i is not loaded again (CHATSV, listing 23213 of the real
+             * object; BUGS.md nd100 D36). */
+            em->a_var = e->var;
             break;
         }
         ref(em, "lda i", address_of(em, e->var));           /* PT 2 */
@@ -1370,6 +1432,7 @@ static void eval(emitter *em, const ir_expr *e)
          * reads every line written since the load. */
         if (place_var(em, e) != NULL && idx_x_holds(em, place_var(em, e))) {
             insn(em, "copy sx da");
+            em->a_var = place_var(em, e);   /* as above: A holds what it was loaded with */
             break;
         }
         place_op(em, "lda", e);                             /* BE01 604: LDA ,B -172 */
@@ -1459,7 +1522,7 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
         insn(em, "sat %d", (int16_t)v);                     /* a = 7, a = -5 */
     } else if (is_const(e->b, &v)) {
         eval(em, a);
-        ref(em, "ldt", constant_word(em, v));               /* b >= 300 */
+        ref(em, "ldt", named_word(em, e->b, v));            /* b >= 300 */
     } else if (place_var(em, b) != NULL && place_var(em, a) != NULL &&
                em->a_var == place_var(em, b) && place_var(em, a) != place_var(em, b)) {
         /* RULE: the right side of a relation that is known to be in A goes from A to T,
@@ -1496,14 +1559,45 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
         eval(em, a);
     } else {
         /* a + 1 = b - 292: the left side waits in the frame, the right side goes from A
-         * to T, the left side comes back into A */
-        int t;
-        eval(em, a);
-        t = temp_get(em);
-        insn(em, "sta ,b %d", t);
-        eval(em, b);
-        insn(em, "copy sa dt");
-        insn(em, "lda ,b %d", t);
+         * to T, the left side comes back into A.
+         * RULE: the out-value of a call that was saved in a word of the stack element
+         * because FREES had to be restored (call_routine) waits in THAT word: it is not
+         * loaded back and stored again; and a right operand that is such a call is taken
+         * from its word, LDA left ; LDT right.
+         * WHY: "checkB('...', xrAddrOf(buf) = xrAddrOf(nm), FALSE)" with a BYTES argument
+         * is ... JPL ; JPL ; STA ,B -167 ; LDA ,B -176 ; AAA -11 ; STA ,B -176 ; AAA 11 ;
+         * STA ,B -176 ; ... JPL ; JPL ; STA ,B -163 ; LDA ,B -176 ; AAA -11 ; STA ,B -176 ;
+         * LDA ,B -167 ; LDT ,B -163 ; SKP DA EQL ST (the chat test program CHATTST, its
+         * real object at 15421-15446; BUGS.md nd100 D37). It is the order of both_wait for
+         * "fact(3) - fact(4)" (BE01 1354) with the call's own word as the waiting word.
+         * LIMIT: 16-bit out-values; a left call without a saved value, or any other left
+         * operand, waits as before. Measured with two calls, not with one. */
+        int t, t2 = 0;
+        if (a->kind == IRX_CALL && a->callee != NULL && a->callee->out_size == 2) {
+            call_routine(em, a, 2);
+            t = em->call_kept;
+            if (t == 0) {
+                t = temp_get(em);
+                insn(em, "sta ,b %d", t);
+            }
+        } else {
+            eval(em, a);
+            t = temp_get(em);
+            insn(em, "sta ,b %d", t);
+        }
+        if (b->kind == IRX_CALL && b->callee != NULL && b->callee->out_size == 2) {
+            call_routine(em, b, 2);
+            t2 = em->call_kept;
+        } else
+            eval(em, b);
+        if (t2 != 0) {
+            insn(em, "lda ,b %d", t);
+            insn(em, "ldt ,b %d", t2);
+            temp_put(em);
+        } else {
+            insn(em, "copy sa dt");
+            insn(em, "lda ,b %d", t);
+        }
         temp_put(em);
     }
     stay = e->cmp;
@@ -2207,6 +2301,7 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
         emit_main(&em, main_rt, data_words + 8);
     }
     free(em.items);
+    free(em.xl);
     free(em.contents);
     free(em.entries);
     free(em.label_addr);

@@ -532,6 +532,14 @@ struct ir_expr {
                                      a record parameter passed on): the value is brought
                                      into a register and never moved (RC02 lines 47 and
                                      53: W2 := B.24B; R := B.10B; W2 =: R.24B). */
+    uint8_t      from_using;    /* IRX_AT: the component was named alone inside USING (the
+                                   front end made pointer.component of it, with a hidden
+                                   pointer). Only the ND-500 back end reads it: PLANC-500
+                                   G adds into such a place IN PLACE - R := hidden
+                                   pointer; W ADD2 R.0B,144B (probe tests/oracle/exp
+                                   USE06 line 16) - where a component written
+                                   "pointer.component" is loaded, added to and stored
+                                   (probe be/IP02, RC03). */
     int32_t      value;
     int32_t      lo, hi;        /* IRX_ADDR_ARR: the bounds of the first dimension */
     ir_var      *var;
@@ -551,6 +559,12 @@ struct ir_expr {
                                    error exit it is called in place of leaving through
                                    the caller's own error exit, and the caller goes on
                                    after the call (CP 6.7) */
+    const char  *cname;         /* IRX_CONST: the name of the CONSTANT the source wrote, or
+                                   NULL for a number or a worked-out value. Only the ND-100
+                                   back end reads it: PLANC-100 F gives a named constant
+                                   that does not fit an instruction ONE word of the list
+                                   for all its uses (tests/oracle100 CP2), a number a word
+                                   of its own every time */
 };
 
 /*
@@ -665,6 +679,9 @@ typedef enum {
                            the frame (once() called from the CASE lowering) */
     IRH_FOR_LIST,       /* the return address of the body of a FOR over a list of values:
                            the `slot` of its IRS_SUB_ENTRY and IRS_SUB_RETURN */
+    IRH_NEW_DESC,       /* the three words of an array descriptor that "NEW type (lo:hi) =: array
+                           pointer" builds before it copies them into the pointer (12
+                           bytes; lower_desc_store) */
     IRH_FILL_VALUE      /* ND-100 layout only: the value of "value =: BYTES data-element"
                            worked out once into a word of the frame, which every round of
                            the store loop reads (lower.c, the store of a single value into

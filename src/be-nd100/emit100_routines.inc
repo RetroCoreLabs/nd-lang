@@ -148,7 +148,16 @@ static void need_x(emitter *em)
  */
 static void frees_add(emitter *em, int n)
 {
-    if (em->x_frees)
+    /* RULE: no load of FREES when A is known to hold it - behind the "STA ,B -176" of the
+     * restore after a call.
+     * WHY: "f(a(buf)) = g(b(nm))" is ... LDA ,B -176 ; AAA -11 ; STA ,B -176 ; AAA 11 ;
+     * STA ,B -176 before the next call's arguments (the chat test program CHATTST, real
+     * object at 15424-15427; BUGS.md nd100 D37).
+     * LIMIT: a_var names the word of FREES only straight behind a store into it
+     * (regs_insn). */
+    if (em->a_var != NULL && em->a_var == frame_var(em, B_FREES))
+        ;
+    else if (em->x_frees)
         insn(em, "copy sx da");
     else
         insn(em, "lda ,b %d", B_FREES);
@@ -224,6 +233,8 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     int in_temp = 0, in_waits = 0, in_last = 0, out_temp = 0, save;
     int32_t v;
 
+    if (used == 2)
+        em->call_kept = 0;      /* set at the end if the value waits in a word of its own */
     if (em->why)
         return;
     if (e->b || callee == NULL) {
@@ -455,9 +466,13 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
             insn(em, "ldd ,b %d", out_temp);
         slot_free(em, out_temp);
     } else if (save) {
-        if (used)
+        if (used == 1)
             insn(em, "lda ,b %d", out_temp);
-        temp_put(em);
+        /* used == 2: the caller takes the word the value waits in and gives it back */
+        if (used == 2)
+            em->call_kept = out_temp;
+        else
+            temp_put(em);
     }
     em->block_at = outer_at;
 }
@@ -800,6 +815,7 @@ static void finish_routine(emitter *em)
     em->ll_base += em->nlabels;
     em->lk_base += em->nskips;
     em->nitems = 0;
+    em->nxl = 0;
     em->ncontents = 0;
     em->nentries = 0;
     em->nskips = 0;

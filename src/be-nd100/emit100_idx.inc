@@ -78,56 +78,30 @@ static int idx_may_change(const emitter *em, const item *it, const ir_var *v)
     return 0;
 }
 
+/* The line gives the memory up: it may store into v, or loads v from X (the rule below). */
+static int idx_loses(const emitter *em, const item *it, const ir_var *v)
+{
+    /* RULE: once the data-element was loaded from X into A (COPY SX DA, eval() in
+     * emit100.c), X is no longer taken to hold it: the next use as an index
+     * loads X again.
+     * WHY: "#. =: sa(i) ; i + 65 =: sb(i)" is ... LDX I i ; LDT * ; SBYT ; COPY SX DA
+     * ; AAA 101 ; LDX I i ; LDT * ; SBYT (tests/oracle100 EL3, listing 561-570):
+     * the machine's X still holds i at the second LDX, the real compiler loads
+     * it all the same. Why it does is not known.
+     * LIMIT: only makes this back end know less. COPY AD1 SX DA (v + 1) stands in
+     * front of a store into v in every probe, which gives the memory up anyway. */
+    if (it->kind == IT_INSN && strcmp(it->op, "copy sx da") == 0)
+        return 1;
+    return idx_may_change(em, it, v);
+}
+
 /* 1 if X is known to hold the data-element v (the rule at the top). */
 static int idx_x_holds(const emitter *em, const ir_var *v)
 {
-    size_t i;
     if (v == NULL || em->xk != XK_INDEX || em->xk_var != v || em->xk_rt != em->rt ||
         em->xk_item >= em->nitems)
         return 0;
-    for (i = em->xk_item + 1; i < em->nitems; i++) {
-        const item *it = &em->items[i];
-        switch (it->kind) {
-        case IT_BREAK:
-            break;
-        case IT_INSN:
-            if (!rec_keeps_x(it->op))
-                return 0;
-            /* RULE: once the data-element was loaded from X into A (COPY SX DA, eval() in
-             * emit100.c), X is no longer taken to hold it: the next use as an index
-             * loads X again.
-             * WHY: "#. =: sa(i) ; i + 65 =: sb(i)" is ... LDX I i ; LDT * ; SBYT ; COPY SX DA
-             * ; AAA 101 ; LDX I i ; LDT * ; SBYT (tests/oracle100 EL3, listing 561-570):
-             * the machine's X still holds i at the second LDX, the real compiler loads
-             * it all the same. Why it does is not known.
-             * LIMIT: only makes this back end know less. COPY AD1 SX DA (v + 1) stands in
-             * front of a store into v in every probe, which gives the memory up anyway. */
-            if (strcmp(it->op, "copy sx da") == 0)
-                return 0;
-            break;
-        case IT_REF:
-            if (!(starts(it->op, "lda") || starts(it->op, "sta") || starts(it->op, "ldt") ||
-                  starts(it->op, "stz") || starts(it->op, "add") || starts(it->op, "sub") ||
-                  starts(it->op, "mpy") || starts(it->op, "ldd") || starts(it->op, "std") ||
-                  starts(it->op, "ldf") || starts(it->op, "stf") || starts(it->op, "and") ||
-                  starts(it->op, "ora")))
-                return 0;
-            break;
-        case IT_JUMP:
-            if (it->call || it->jax[2] == 'c')      /* a call; JPC counts X */
-                return 0;
-            break;
-        case IT_LABEL:
-            if (!rec_label_behind(em, it->n, em->xk_item))
-                return 0;
-            break;
-        default:
-            return 0;
-        }
-        if (idx_may_change(em, it, v))
-            return 0;
-    }
-    return 1;
+    return rec_scan(em, em->xk_item, em->nitems, XK_INDEX, v, idx_loses);  /* emit100_rec.inc */
 }
 
 /* The line just written loaded X with the data-element v. */

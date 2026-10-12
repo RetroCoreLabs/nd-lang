@@ -24,8 +24,11 @@ int main(int argc, char **argv)
     brf_reader  r;
     brf_record  rec;
     int         rc, units = 0, count[055], c;
-    char        unit[1 << 16];          /* the text of the unit being read */
-    size_t      ulen = 0;
+    /* The text of the unit being read. It GROWS: the chat server is one unit with more than
+     * 64 KB of text, and a fixed buffer made the dump stop printing in the middle of it
+     * (BUGS.md D36: nothing behind listing address 17170). */
+    char       *unit = NULL;
+    size_t      ulen = 0, ucap = 0;
     int         wanted = 0;
 
     if (argc < 2 || argc > 3) {
@@ -66,11 +69,24 @@ int main(int argc, char **argv)
         if ((rec.control == BRF_MAIN || rec.control == BRF_LIBR || rec.control == BRF_ENTR) &&
             argc == 3 && strcmp(rec.name, argv[2]) == 0)
             wanted = 1;
-        if (ulen + n + 2 < sizeof unit) {
-            memcpy(unit + ulen, line, n);
-            ulen += n;
-            unit[ulen++] = '\n';
+        if (ulen + n + 2 > ucap) {
+            size_t ncap = ucap ? ucap : (size_t)1 << 16;
+            char  *grown;
+            while (ulen + n + 2 > ncap)
+                ncap *= 2;
+            grown = (char *)realloc(unit, ncap);
+            if (grown == NULL) {
+                fprintf(stderr, "brfdump: out of memory\n");
+                free(unit);
+                free(data);
+                return 1;
+            }
+            unit = grown;
+            ucap = ncap;
         }
+        memcpy(unit + ulen, line, n);
+        ulen += n;
+        unit[ulen++] = '\n';
         if (rec.control == BRF_END || rec.control == BRF_EOF) {
             if (wanted || (rec.control == BRF_EOF && argc == 2)) {
                 if (rec.control == BRF_END)
@@ -84,6 +100,7 @@ int main(int argc, char **argv)
     if (rc < 0) {
         fprintf(stderr, "brfdump: %s: cannot be read past byte %lXH\n", argv[1],
                 (unsigned long)r.pos);
+        free(unit);
         free(data);
         return 1;
     }
@@ -92,6 +109,7 @@ int main(int argc, char **argv)
         if (count[c])
             printf(" %s(%o) x %d", brf_group_name(c), c, count[c]);
     printf("\n");
+    free(unit);
     free(data);
     return 0;
 }
