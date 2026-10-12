@@ -1140,7 +1140,9 @@ Probes DA1, DA2, DA3, DA4, DA7 and DA8 are the real compiler's object and progra
   2026-10-12 (probe DM1; `docs/be-nd100/record-patterns.md` section 2). Arrays of REAL
   and of array pointers: not measured, 0 in the element row of the table in `layout.inc`.
 - **A BYTES element as the right side of an operator while A is in use** (`x * 2 +
-  s(i)`): measured once (DA5 513-516: `LDT base ; STA ,B t ; LBYT ; ADD ,B t`), not built.
+  s(i)`): built 2026-10-13 for `+` (DA5 513-516: `LDT base ; STA ,B t ; LBYT ; ADD ,B t`;
+  the chat library module, D21); the other operators were not measured and go the old
+  way.
 - **Shapes of a store into an element that no probe had:** the constant 0 with an index
   that has to be worked out; a word element with a constant or a data-element as the
   value and such an index; a BYTES element with a constant or a worked-out value and
@@ -1283,39 +1285,100 @@ as the target is `*** ERROR   - ILLEGAL DATA TYPE "P"` in PLANC-100 F; ours give
 refusal above in place of that message. A whole INTEGER array stored into another
 (probe TM3: the pair is (2, 1)) is refused by the front end too.
 
-### D20 - 32-bit values (INTEGER4) on the ND-100: measured, not built
+### D20 - 32-bit values (INTEGER4) on the ND-100: built; what is left is refused
 
-**Probes measured and not in a list of the gate:** LA (load, store, constants, add,
-subtract, minus), LB (relations), LC (multiply, divide and MOD through the library
-routines `5IMU`, `5IDV`, `5IMOD`), LD (between 16 and 32 bits), LE (parameters, in-value,
-out-value, a local, WRITE parameters, an `INTEGER4 ARRAY`). Every pattern with its
-listing lines is in `docs/be-nd100/long-patterns.md`. The back end refuses every 32-bit
-value (`arithmetic on 32-bit values`, `a parameter that is not one word`, `an array whose
-elements are not INTEGER or BYTE`), and four of the chat sources stop there (CHATARR,
-CHATKT, CHATVT, and CHATSV at the EXPORT of an `INTEGER4 ARRAY (1:16)`). Built from this
-measurement: only `OUTPUT` of a 16-bit number without sign (probe OU1). How to close it:
-`src/be-nd100/emit100_long.inc` with the pair A,D and L,T as the document has them; the
-front end lays an INTEGER4 parameter and local out as two words in a row, which the
-frame of probe LE confirms (`p` at B-172B and B-171B, `q` at B-170B and B-167B).
+**Built 2026-10-13** in `src/be-nd100/emit100_long.inc` (rules and evidence at each
+function; the catalogue with listing lines is `docs/be-nd100/long-patterns.md`): load,
+store, constants, `+`, `-`, the minus, the six relations (as a condition and as a value),
+`*`, `/` and MOD through the library routines `5IMU`, `5IDV`, `5IMOD` with the registers
+and the parameter PLANC-100 F gives them, conversion to and from 16 bits, INTEGER4
+parameters, in-values, out-values, locals and WRITE parameters, elements of INTEGER4
+arrays (of the module and as a parameter), record components and components behind a
+pointer, OUTPUT of an INTEGER4, a wide RANGE, values that are never negative, and what
+the real compiler remembers of the pair A,D. Probes LA, LB, LC, LD, LE, LF, LG, LH, LJ,
+LK, LN, LQ, LR, LT, LU, N100J and BE06 are the real compiler's object and program file
+(`must` list of `e2e_nd100`); the 37 probes QA.. QG and QP1.. QP4 settle where the
+lists of address words stand and are on `must_object`.
 
-### D21 - The first real program compared: the chat library module is 5 words longer
+**Found on the way and built** (each a rule block in the code):
+- the words for values that wait are taken by size (`slot_get` in `emit100.c`);
+- a constant pair takes two words of a list, which moves the list one word forward
+  (`pool_oldest` in `emit100_regs.inc`; QP1 to QP4);
+- in front of a relation between 32-bit values the limit of a list is 119 (QA.. QG);
+- a jump whose label stands where a list is written gets no word in that list (LD) -
+  this did NOT close D11 (DB3 still takes the other of two words);
+- the 16-bit division and MOD: the dividend alone decides between `SWAP CLD SA DD` and
+  `SAD SHR 20`, and MOD of values that are never negative is built (LU);
+- a FOR limit `MAXINDEX(arr,1)` is kept in a word of its own (LK; the front end's mark,
+  `src/fe/lower.c`);
+- `a4 / 0` is 3 because the real library routine has no test for a divisor of 0
+  (`long-patterns.md` 13) - ours calls the same routine and prints the same.
 
-`CHATLIB.PLNC` of the chat system (the NDInsight repository, `SINTRAN/XMSG/SINTRAN-CHAT`;
-777 lines, a module without a main program with 63 exported names) compiles with
-`plancc --target 100` since 2026-10-12, and the real PLANC-100 F compiles it with 0
-diagnostics. Compared as loaded images (2026-10-12): ours has 1237 words, the real
-object 1232; the first 364 words are the same. It is in no list of the gate: the source
-is not in this repository's probe folder and the two objects differ.
-- **Closed on the way** (probe RL07, on the `must` list): a word of the frame that T
-  holds is loaded with `COPY ST DA`; X is kept over `LDF ,B` (the second array argument
-  of a call has no second `LDX ,B -176`). With those two the difference went from 15
-  words to 5.
-- **The first difference now, at listing address 365:** a multiplication by 256 is `SHA
-  10` in the real object; ours writes `MPY` through a word with 256. `binary` in
-  `src/be-nd100/emit100.c` has the shift for 2, 4 and 8 only, which is what was measured
-  (PT 4). Not built: which other numbers PLANC-100 F shifts for (16 to 128, 512 and
-  up, negative ones) needs a probe with each.
-- What stands behind that difference in the object was not looked at.
-How to go on: the probe for the powers of two, then compare again
-(`tools/oracle/run-probes100.sh` on the source gives the real object even though the
-load fails for want of a main program), one difference at a time.
+**Still refused, each with its own message, because PLANC-100 F was not measured for it:**
+- AND, OR, XOR and NOT on 32-bit values (the chat source KEYPROB stops there: `IF
+  (termType AND bitVdu) = 0`), shifts, ABS, `**`, `++` and `--`;
+- a 32-bit FOR variable; a component behind an address that is worked out; an element
+  of a 32-bit array with two dimensions, of an array declared in a routine (D13), or
+  with a constant index beyond 63;
+- division and MOD the front end marks "without sign" in 32 bits;
+- **a 32-bit WRITE parameter that is an element or a record component.** Measured, not
+  built: probe LS (`tests/oracle100`, real object in `tests/nd100-golden`, on no list).
+  `wr(la(1), r1.c4)` is ... `LDX ,B -176 ; LDD ,X 6 ; SAX 2 ; STD ,X I ; STD ,B -166 ; LDX
+  ,B -176 ; LDD ,X 10 ; LDX * ; STD ,X 1` (LS 2720-2727): behind the first copy back the
+  real compiler stores A,D into two words of the stack element that nothing reads. Our
+  front end refuses the statement for every target (`a WRITE parameter that is not a
+  plain data-element of the parameter's size`).
+
+### D21 - The first real program compared: the chat library module (closed)
+
+**Closed 2026-10-13.** `CHATLIB.PLNC` of the chat system (the NDInsight repository,
+`SINTRAN/XMSG/SINTRAN-CHAT`; 777 lines, a module without a main program with 63 exported
+names) compiled by ours is the real PLANC-100 F's object word for word: 1232 words. The
+source and the real object are in `tests/oracle100` and `tests/nd100-golden`, and the
+gate `e2e_nd100` compares them (`object_only`: a module without a main program is not
+loaded). The differences, in the order they were found, each a rule block in the code:
+- a word of the frame that T holds is loaded with `COPY ST DA`; X is kept over `LDF ,B`
+  (probe RL07; round four);
+- **a multiplication by a power of two is a shift**: `a * c` with the constant on the
+  right and c from 2 to 16384 is `SHA n`; `a * 1` is a and nothing more; 32768, negative
+  constants, 3 and 0 are `MPY`; a constant on the left is `MPY I`; a division by a
+  power of two is never a shift (probes SH1, SH2 on the `must` list; `binary` in
+  `src/be-nd100/emit100.c`). Not measured: whether `SHA` and `MPY` give the same word
+  where the product does not fit 16 bits - ours writes what the real compiler writes,
+  and the two probes print what the real programs print;
+- **`value + BYTES element`**: the value goes into its word of the stack element only in
+  front of the `LBYT`, behind the index into X and the base into T (`buf(1) * 256 +
+  buf(2)` is ... `SHA 10 ; SAX 2 ; LDT ,B -172 ; STA ,B -166 ; LBYT ; ADD ,B -166`;
+  `bytes_operand` / `add_bytes_elem` in `emit100_data.inc`). This is the "BYTES element
+  as the right side of an operator while A is in use" of D13, built for `+`.
+
+### D22 - Arithmetic between constants is not worked out for the ND-100; PLANC-100 F is not measured
+
+`fold_constants` in `src/fe/lower.c` works `65 + (299 MOD 26)`, `8 + 300` and `2**14`
+out when it compiles - for the ND-500 sizes only, where PLANC-500 G was measured. With
+`--target 100` the operands stay constants of four bytes with an operator between them,
+and the ND-100 back end then refuses: `a parameter that is not one word` (the chat
+source CHATTST, `check('...', bigBuf(8 + 300), 65 + (299 MOD 26))`), `arithmetic on
+32-bit values` (CHATKT, `2**XFSEC =: sendFlags`), `an index of two constants` (A16).
+What PLANC-100 F writes for such an expression - whether it works it out, and in 16 or
+in 32 bits - was not measured; only the minus of a constant was (it is taken at compile
+time: `-1 =: c4` is the pair 177777B 177777B, `tests/oracle100` LA 1126). How to close
+it: one probe with `+ - * / MOD ** SHIFT AND OR` between constants as a value, an index
+and an argument, printed so that the width shows (`40000 + 40000`, `300 * 300`); then
+`fold_constants` for the ND-100 layout with the measured width.
+
+### D23 - What stops the chat sources on the ND-100 after 32-bit values (2026-10-13)
+
+`CHATLIB` and `CHATARR` compile. The first refusal of each other one (the back end
+names one per file):
+
+| source | stops at | entry |
+|---|---|---|
+| CHATKT, CHATTST | arithmetic between constants | D22 |
+| KEYPROB | AND on a 32-bit value | D20 |
+| CHATVT | `BYTES` whose lowest index is odd | D13 |
+| CHATSV | EXPORT of an `INTEGER4 ARRAY (1:16)` and of a `BYTES ARRAY` of two dimensions: where PLANC-100 F puts the entry is not measured | D13 |
+| CHATMON, CHATUI | a BYTES element whose index has to be worked out, stored into from a constant or a value that has to be worked out | D13 |
+| CHATCTST | a text moved into a BYTES declared in a routine (`'AAA' =: who1`) | D13 |
+| CHAT | a handler, a routine inside a routine or a FOR over a list | D2 |
+| CHATXMS | a fragment; the real compiler refuses it too | - |

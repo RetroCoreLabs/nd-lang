@@ -1,0 +1,75 @@
+MODULE sh2
+INTEGER ARRAY : stack(0:300)
+INTEGER RANGE (0:65535) : v
+INTEGER : k
+PROGRAM : main
+INISTACK stack
+3000 =: v
+v * 2 =: k
+OUTPUT(1,'I7',k)
+v * 4 =: k
+OUTPUT(1,'I7',k)
+v * 8 =: k
+OUTPUT(1,'I7',k)
+v * 16 =: k
+OUTPUT(1,'I7',k)
+v * 32 =: k
+OUTPUT(1,'I7',k)
+v * 64 =: k
+OUTPUT(1,'I7',k)
+v * 128 =: k
+OUTPUT(1,'I7',k)
+v * 256 =: k
+OUTPUT(1,'I7',k)
+v * 512 =: k
+OUTPUT(1,'I7',k)
+v * 1024 =: k
+OUTPUT(1,'I7',k)
+v * 4096 =: k
+OUTPUT(1,'I7',k)
+v * 16384 =: k
+OUTPUT(1,'I7',k)
+v * 32768 =: k
+OUTPUT(1,'I7',k)
+v * (-2) =: k
+OUTPUT(1,'I7',k)
+v * (-4) =: k
+OUTPUT(1,'I7',k)
+v * (-256) =: k
+OUTPUT(1,'I7',k)
+v * 3 =: k
+OUTPUT(1,'I7',k)
+v * 1 =: k
+OUTPUT(1,'I7',k)
+v * 0 =: k
+OUTPUT(1,'I7',k)
+2 * v =: k
+OUTPUT(1,'I7',k)
+256 * v =: k
+OUTPUT(1,'I7',k)
+1024 * v =: k
+OUTPUT(1,'I7',k)
+v / 2 =: k
+OUTPUT(1,'I7',k)
+v / 4 =: k
+OUTPUT(1,'I7',k)
+v / 8 =: k
+OUTPUT(1,'I7',k)
+v / 16 =: k
+OUTPUT(1,'I7',k)
+v / 256 =: k
+OUTPUT(1,'I7',k)
+v / 1024 =: k
+OUTPUT(1,'I7',k)
+v / 16384 =: k
+OUTPUT(1,'I7',k)
+v / (-2) =: k
+OUTPUT(1,'I7',k)
+v / 1 =: k
+OUTPUT(1,'I7',k)
+v MOD 2 =: k
+OUTPUT(1,'I7',k)
+v MOD 256 =: k
+OUTPUT(1,'I7',k)
+ENDROUTINE
+ENDMODULE

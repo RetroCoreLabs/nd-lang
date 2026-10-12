@@ -1,16 +1,22 @@
-# 32-bit values on the ND-100: what PLANC-100 F writes - measured, NOT built
+# 32-bit values on the ND-100: what PLANC-100 F writes
 
-Measured 2026-10-12 on the probes LA, LB, LC, LD and LE of `tests/oracle100` (their real
-objects are in `tests/nd100-golden`; none is on a list of the gate, because the ND-100
-back end refuses 32-bit values: `BUGS.md` nd100 D20). Every listing line is copied by a
-script from a `NAME.CODE` file, the real BRF-LINKER's `LIST-BRF-CODE` of the object the
-real PLANC-100 F wrote. Addresses and words are octal; listing addresses are one higher
-than load addresses. This file is for whoever builds `src/be-nd100/emit100_long.inc`:
-nothing here was taken from the ND-500 back end, and nothing here is built.
+Measured 2026-10-12 and 2026-10-13 on probes of `tests/oracle100` (their real objects and
+program files are in `tests/nd100-golden`): LA to LE (round four), LF to LU, the QA to QG
+and the QP probes (round five). Built in `src/be-nd100/emit100_long.inc`; all of them are
+on the lists of the gate `e2e_nd100` and are the real compiler's object, and LA to LU
+the real program file too. Every listing line here is copied by
+`tools/oracle/gendoc100.py` from a `NAME.CODE` file, the real BRF-LINKER's
+`LIST-BRF-CODE` of the object the real PLANC-100 F wrote (the template is
+`tools/oracle/doc-templates/long-patterns.tpl`). Addresses and words are octal; listing
+addresses are one higher than load addresses. Nothing here was taken from the ND-500
+back end.
 
 An INTEGER4 is two words, the high word first. It is worked on in the register pair A,D
 (A the high word, D the low word); the second operand of an operator goes into the pair
-L,T (L high, T low).
+L,T (L high, T low). Sections 1 to 6 show the code by construct; section 8 is the rule
+that says which operand goes where, 9 what the compiler remembers, 10 to 12 the
+constants, the values that are never negative and the lists of address words, 13 what
+the library's division does with a divisor of 0.
 
 ## 1. Load, store, constants
 
@@ -398,7 +404,7 @@ call is the error exit. A constant operand is a pair from the list (`a4 * 3`, an
 710        20 REF 5IMOD
 ```
 
-`a4 / 0` printed 3 under nd100x; what the library does there was not looked at.
+`a4 / 0` prints 3: section 13.
 
 ## 5. Between 16 and 32 bits
 
@@ -703,9 +709,620 @@ is doubled. The routines and the main program of LE:
 725    135024 JPL I * 24
 ```
 
-## 7. What is not measured
+## 7. What is not measured, and what is refused
 
-The register memory for the pair A,D (LD 633-636 shows one case: `70000 =: a4 ; a4
-CONVERT INTEGER =: v` is `LDD * ; STD I a4 ; COPY SD DA ; STA I v` - no load of a4);
-INTEGER4 as a FOR variable; INTEGER4 in records; shifts; a wide RANGE that is not
-INTEGER4; OUTPUT of an INTEGER4 with a format other than `I`.
+Refused by the back end, each with its own message (`BUGS.md` nd100 D20): a component
+behind an address that is worked out; an element of a 32-bit array with two dimensions,
+of an array declared in a routine, or with a constant index beyond 63; shifts, ABS, `**`,
+AND / OR / XOR / NOT, `++` and `--` on 32-bit values; a 32-bit FOR variable; a 32-bit
+WRITE parameter that is an element or a record component (probe LS: PLANC-100 F writes a
+store of A,D into the stack element there that nothing reads); division and MOD of two
+32-bit values the front end marks "without sign". Not measured: OUTPUT of an INTEGER4
+with a format other than `I`.
+
+## 8. Which operand goes where
+
+Each operand of an operator is first only DESCRIBED, in the order written:
+
+| operand | what is written for it at once |
+|---|---|
+| a constant, a data-element, a record component, an element with a constant index | nothing |
+| an element whose index has to be worked out | the index, doubled, into A: `LDA I i ; SHA 1` |
+| anything else | it is worked out; its value stands in A,D |
+
+Then the operator says where each goes. Whatever stands in A (an index) or in A,D (a
+value) at the moment something else needs A is put into the stack element first - `STA
+,B t` for the index, `STD ,B t` for the value - and taken from there later. The words
+for values that wait are taken by size: a single word never goes into a free pair
+(`temp_get` / `slot_get` in `emit100.c`).
+
+| operator | first, into L,T | then, into A,D |
+|---|---|---|
+| `a + b` | a | b |
+| `a + constant` | - | a, and the constant added from the list (section 10) |
+| `a - b` | the negative of b | a |
+| `a rel b` | b | a |
+| `a * b`, `a / b`, `a MOD b` | b is the parameter `STD ,X 6` | a |
+
+For `+` the two sides change places first when the left one is a plain data-element or
+a constant and the right one is neither. An operand that already stands in A,D goes into
+L,T from there (`COPY SD DT ; COPY SA DL`) and the other one is loaded.
+
+`(a4 + 1) + (b4 + 2)`, `(a4 + b4) - 5`, `(a4 + b4) + 5` (LQ): the left side waits only
+when the right side needs A,D.
+
+```
+622     25144 LDD I * 144
+623    146401 RINC DD
+624    147005 RADD ADC DA
+625     20612 STD ,B - 166
+626     25143 LDD I * 143
+627     50156 LDT * 156
+630    146061 RADD ST DD
+631    147005 RADD ADC DA
+632    146116 COPY SD DT
+633    146154 COPY SA DL
+634     24612 LDD ,B - 166
+635    146061 RADD ST DD
+636    147045 RADD ADC SL DA
+653     25113 LDD I * 113
+654    146116 COPY SD DT
+655    146154 COPY SA DL
+656     25113 LDD I * 113
+657    146061 RADD ST DD
+660    147045 RADD ADC SL DA
+661    171373 SAT - 5
+662    146304 COPY CM1 DL
+663    146061 RADD ST DD
+664    147045 RADD ADC SL DA
+701     25065 LDD I * 65
+702    146116 COPY SD DT
+703    146154 COPY SA DL
+704     25065 LDD I * 65
+705    146061 RADD ST DD
+706    147045 RADD ADC SL DA
+707     50105 LDT * 105
+710    146061 RADD ST DD
+711    147005 RADD ADC DA
+712     21074 STD I * 74
+```
+
+`r1.c4 + la(i)` and `a4 + la(i)` (LQ): the index waits while the record component is
+loaded; with a plain data-element on the left the two sides change places.
+
+```
+1077    45276 LDA I * - 102
+1100   154401 SHA 1
+1101     4614 STA ,B - 164
+1102    54301 LDX * - 77
+1103    26001 LDD ,X 1
+1104   146116 COPY SD DT
+1105   146154 COPY SA DL
+1106    54614 LDX ,B - 164
+1107    27273 LDD ,X I * - 105
+1110   146061 RADD ST DD
+1111   147045 RADD ADC SL DA
+1112    21274 STD I * - 104
+1126    45247 LDA I * - 131
+1127   154401 SHA 1
+1130   146157 COPY SA DX
+1131    27251 LDD ,X I * - 127
+1132   146116 COPY SD DT
+1133   146154 COPY SA DL
+1134    25232 LDD I * - 146
+1135   146061 RADD ST DD
+1136   147045 RADD ADC SL DA
+1137    21247 STD I * - 131
+```
+
+`la(i) + la(i + 1)` (LQ): two indexes wait.
+
+```
+2036    45233 LDA I * - 145
+2037   154401 SHA 1
+2040     4614 STA ,B - 164
+2041    45230 LDA I * - 150
+2042   172401 AAA 1
+2043   154401 SHA 1
+2044     4615 STA ,B - 163
+2045    54614 LDX ,B - 164
+2046    27034 LDD ,X I * 34
+2047   146116 COPY SD DT
+2050   146154 COPY SA DL
+2051    54615 LDX ,B - 163
+2052    27030 LDD ,X I * 30
+2053   146061 RADD ST DD
+2054   147045 RADD ADC SL DA
+2055    21204 STD I * - 174
+```
+
+`5 + (a4 + b4)`, `5 - (a4 + b4)`, `r1.c4 + (a4 + 1)`, `(a4 + 1) + la(i)` (LR):
+
+```
+565     25152 LDD I * 152
+566    146116 COPY SD DT
+567    146154 COPY SA DL
+570     25152 LDD I * 152
+571    146061 RADD ST DD
+572    147045 RADD ADC SL DA
+573     50154 LDT * 154
+574    146061 RADD ST DD
+575    147005 RADD ADC DA
+576     21152 STD I * 152
+640     25077 LDD I * 77
+641    146116 COPY SD DT
+642    146154 COPY SA DL
+643     25077 LDD I * 77
+644    146061 RADD ST DD
+645    147045 RADD ADC SL DA
+646    146716 COPY CM2 SD DT
+647    147354 COPY ADC CM1 SA DL
+650     24107 LDD * 107
+651    146061 RADD ST DD
+652    147045 RADD ADC SL DA
+653     21075 STD I * 75
+667     25050 LDD I * 50
+670    146401 RINC DD
+671    147005 RADD ADC DA
+672    146116 COPY SD DT
+673    146154 COPY SA DL
+674     54051 LDX * 51
+675     26001 LDD ,X 1
+676    146061 RADD ST DD
+677    147045 RADD ADC SL DA
+700     21050 STD I * 50
+777     25340 LDD I * - 40
+1000   146401 RINC DD
+1001   147005 RADD ADC DA
+1002    20607 STD ,B - 171
+1003    45340 LDA I * - 40
+1004   154401 SHA 1
+1005     4606 STA ,B - 172
+1006    24607 LDD ,B - 171
+1007   146116 COPY SD DT
+1010   146154 COPY SA DL
+1011    54606 LDX ,B - 172
+1012    27332 LDD ,X I * - 46
+1013   146061 RADD ST DD
+1014   147045 RADD ADC SL DA
+1015    21333 STD I * - 45
+```
+
+Stores: the value is described first, then the place. `h4 =: la(i)` has the index first
+because nothing is written for the value; `la(i + 1) + 1 =: la(i)` has the value first,
+and it waits (LK); the value of a store into a plain data-element is that data-element,
+loaded again when it is needed: `a4 =: b4 =: la(i)` (LR).
+
+```
+1221    45232 LDA I * - 146
+1222   172401 AAA 1
+1223   154401 SHA 1
+1224     4612 STA ,B - 166
+1225    25222 LDD I * - 156
+1226    54612 LDX ,B - 166
+1227    23056 STD ,X I * 56
+1230    45223 LDA I * - 155
+1231   172401 AAA 1
+1232   154401 SHA 1
+1233   146157 COPY SA DX
+1234    27051 LDD ,X I * 51
+1235   146401 RINC DD
+1236   147005 RADD ADC DA
+1237    20610 STD ,B - 170
+1240    45213 LDA I * - 165
+1241   154401 SHA 1
+1242     4612 STA ,B - 166
+1243    24610 LDD ,B - 170
+1244    54612 LDX ,B - 166
+1245    23040 STD ,X I * 40
+1560    25053 LDD I * 53
+1561    21244 STD I * - 134
+1562    45053 LDA I * 53
+1563   154401 SHA 1
+1564     4606 STA ,B - 172
+1565    25240 LDD I * - 140
+1566    54606 LDX ,B - 172
+1567    23047 STD ,X I * 47
+```
+
+Calls. An operator that is a library call inside an argument that is not the first one
+moves FREES like any call there: `add4(a4, a4 * b4)` (LR).
+
+```
+1270    25314 LDD I * - 64
+1271    54602 LDX ,B - 176
+1272    22006 STD ,X 6
+1273   146175 COPY SX DA
+1274   172410 AAA 10
+1275     4602 STA ,B - 176
+1276    25127 LDD I * 127
+1277    54602 LDX ,B - 176
+1300    22006 STD ,X 6
+1301    25303 LDD I * - 75
+1302   135124 JPL I * 124
+1303   135265 JPL I * - 113
+1304    20607 STD ,B - 171
+1305    44602 LDA ,B - 176
+1306   172770 AAA - 10
+1307     4602 STA ,B - 176
+1310    24607 LDD ,B - 171
+1311    54602 LDX ,B - 176
+1312    22010 STD ,X 10
+1313   135114 JPL I * 114
+1314   135254 JPL I * - 124
+1315    21271 STD I * - 107
+```
+
+## 9. What is remembered of the pair A,D
+
+The pair is known to hold a 32-bit data-element after its `LDD` or `STD` - one
+data-element, the last one - and a load of it is left out. Probe LN, statement by
+statement:
+
+| source | code | says |
+|---|---|---|
+| `100000 =: a4 ; a4 =: b4 ; a4 + 1 =: c4` | `LDD * ; STD I a4 ; STD I b4 ; LDD I a4 ; RINC DD` | after the second store the pair is b4, not a4 |
+| `a4 + b4 =: c4 ; c4 + 1 =: d4` | `... STD I c4 ; RINC DD` | a store leaves the data-element known |
+| `a4 =: c4 ; b4 + c4 =: e4` | `STD I c4 ; COPY SD DT ; COPY SA DL ; LDD I b4` | the operand in A,D goes into L,T from there |
+| `a4 =: c4 ; b4 * c4 =: e4` | `STD I c4 ; LDX ,B -176 ; STD ,X 6 ; LDD I b4` | kept over `LDX ,B` |
+| `a4 * a4` (LH) | `LDD I a4 ; LDX ,B -176 ; STD ,X 6 ; LDD I a4` | not kept over a store through X |
+| `IF a4 > b4 THEN 6 =: c4 ELSE 7 =: c4 ENDIF ; c4 + 1 =: d4` | `... STD I c4 ; LDD I c4 ; RINC DD` | forgotten at a label, also when both ways leave it (A is joined there, the pair is not) |
+| `a4 =: c4 ; c4 CONVERT INTEGER =: v ; c4 + 1 =: d4` | `STD I c4 ; COPY SD DA ; STA I v ; LDD I c4` | forgotten when A is changed |
+| `0 =: a4 ; 0 =: b4` | `LDD * ; STD I ; LDD * ; STD I` | a constant is not remembered |
+
+```
+510         0 STZ *
+511         0 STZ *
+512     24170 LDD * 170
+513     21171 STD I * 171
+514     21171 STD I * 171
+515     25167 LDD I * 167
+516    146401 RINC DD
+517    147005 RADD ADC DA
+520     21166 STD I * 166
+624     25060 LDD I * 60
+625     21061 STD I * 61
+626    146116 COPY SD DT
+627    146154 COPY SA DL
+630     25055 LDD I * 55
+631    146061 RADD ST DD
+632    147045 RADD ADC SL DA
+633     21064 STD I * 64
+1022    25263 LDD I * - 115
+1023   146116 COPY SD DT
+1024   146154 COPY SA DL
+1025    25257 LDD I * - 121
+1026   141054 SKP DL GRE SA
+1027   124004 JMP * 4
+1030   142045 SKP DA UEQ SL
+1031   143416 SKP DT MLST SD
+1032   124004 JMP * 4
+1033    24102 LDD * 102
+1034    21252 STD I * - 126
+1035   124003 JMP * 3
+1036    24101 LDD * 101
+1037    21247 STD I * - 131
+1040    25246 LDD I * - 132
+1041   146401 RINC DD
+1042   147005 RADD ADC DA
+1043    21252 STD I * - 126
+1156    25365 LDD I * - 13
+1157    21365 STD I * - 13
+1160    54602 LDX ,B - 176
+1161    22006 STD ,X 6
+1162    25363 LDD I * - 15
+1163   135363 JPL I * - 15
+1164   135345 JPL I * - 33
+1165    21362 STD I * - 16
+```
+
+Behind the skips and jumps of a relation the pair is what it was in front of them: `DO
+WHILE b4 < c4 ; b4 + 1 =: b4` goes on with `RINC DD`, and `b4 - 1 =: b4 ; WHILE b4 > 3`
+compares without a load (LG).
+
+```
+1550       24 LNF 56
+1550   141045 SKP DA GRE SL
+1551   124004 JMP * 4
+1552   142045 SKP DA UEQ SL
+1553   143461 SKP DD MLST ST
+1554   124005 JMP * 5
+1555   146401 RINC DD
+1556   147005 RADD ADC DA
+1557    21360 STD I * - 20
+1560   124351 JMP * - 27
+1574   171377 SAT - 1
+1575   146304 COPY CM1 DL
+1576    25341 LDD I * - 37
+1577   146061 RADD ST DD
+1600   147045 RADD ADC SL DA
+1601    21336 STD I * - 42
+1602   171003 SAT 3
+1603   146104 COPY DL
+1604   141054 SKP DL GRE SA
+1605   124004 JMP * 4
+1606   142045 SKP DA UEQ SL
+1607   143416 SKP DT MLST SD
+1610   124002 JMP * 2
+1611   124363 JMP * - 15
+```
+
+X is kept over all the instructions on the pairs: `add4(a4 + 1, b4 - 1)` has one `LDX
+,B -176` (LK).
+
+```
+710     25137 LDD I * 137
+711    146401 RINC DD
+712    147005 RADD ADC DA
+713     54602 LDX ,B - 176
+714     22006 STD ,X 6
+715    171377 SAT - 1
+716    146304 COPY CM1 DL
+717     25133 LDD I * 133
+720    146061 RADD ST DD
+721    147045 RADD ADC SL DA
+722     22010 STD ,X 10
+723    135133 JPL I * 133
+724    135133 JPL I * 133
+```
+
+## 10. Constants
+
+| where | code | probe |
+|---|---|---|
+| a value of its own, an argument, the left of `-`, `*`, `/` | `LDD *` a pair from the list, also for 0, 5 and -1 | LA, LF, LK |
+| the right of `+` | `LDT *` the LOW word of the pair `; RADD ST DD ; RADD ADC DA`, and `ADD *` the HIGH word of the same pair when that is not 0; `+ 1` is `RINC DD ; RADD ADC DA` | LF, LQ |
+| the right of `-`, from -127 to 127 | `SAT -c ; COPY DL` or `COPY CM1 DL` by the sign of -c | LF, LQ |
+| the right of `-`, anything else | `LDD * ; COPY CM2 SD DT ; COPY ADC CM1 SA DL` | LF |
+| the right of a relation or the left of `+` (in front of a plain data-element), from -127 to 127 | `SAT c ; COPY DL` / `COPY CM1 DL` | LB, LF, LR |
+| the same, anything else (128 and -128 too) | `LDD * ; COPY SD DT ; COPY SA DL` | LF, LR |
+| 0 on the right of a relation | nothing: the skips have no second register | LB, LG |
+
+`a4 + 5` and `a4 + 65536` with their pairs (LF): the two instructions of the second one
+reach the two words of ONE pair.
+
+```
+514     25166 LDD I * 166
+515     50172 LDT * 172
+516    146061 RADD ST DD
+517    147005 RADD ADC DA
+654     25026 LDD I * 26
+655     50057 LDT * 57
+656    146061 RADD ST DD
+657    147005 RADD ADC DA
+660     60053 ADD * 53
+661     21027 STD I * 27
+706        24 LNF 2
+706         0 STZ *
+707         5 STZ * 5
+733        24 LNF 2
+733         1 STZ * 1
+734         0 STZ *
+```
+
+`a4 - 5`, `a4 - 128`, `5 + a4`, `70000 + a4`, `5 - a4` (LF):
+
+```
+736        24 LNF 176
+736    146304 COPY CM1 DL
+737     25343 LDD I * - 35
+740    146061 RADD ST DD
+741    147045 RADD ADC SL DA
+742     21346 STD I * - 32
+756     24172 LDD * 172
+757    146716 COPY CM2 SD DT
+760    147354 COPY ADC CM1 SA DL
+761     25321 LDD I * - 57
+762    146061 RADD ST DD
+763    147045 RADD ADC SL DA
+764     21324 STD I * - 54
+1066   171005 SAT 5
+1067   146104 COPY DL
+1070    25212 LDD I * - 166
+1071   146061 RADD ST DD
+1072   147045 RADD ADC SL DA
+1073    21215 STD I * - 163
+1107    24056 LDD * 56
+1110   146116 COPY SD DT
+1111   146154 COPY SA DL
+1112    25055 LDD I * 55
+1113   146061 RADD ST DD
+1114   147045 RADD ADC SL DA
+1115    21053 STD I * 53
+1131    25036 LDD I * 36
+1132   146716 COPY CM2 SD DT
+1133   147354 COPY ADC CM1 SA DL
+1134       24 LNF 11
+1134    24036 LDD * 36
+1135   146061 RADD ST DD
+1136   147045 RADD ADC SL DA
+1137    21031 STD I * 31
+```
+
+## 11. Values that are never negative
+
+A 32-bit RANGE from 0 up (`INTEGER RANGE (0:100000)`) is compared without sign in the
+HIGH words too: `MGRE` in the first skip. One such operand is enough; a 16-bit value
+that is never negative and was widened does not do it (LJ: `u > a4` is `SKP DL GRE SA`).
+With 0 on the right `>` and `>=` have `SKP MGRE SA`, `<` and `<=` keep the jump on the
+sign of A. `r4 > q4`, `r4 < 5` (LT); `r4 > 0`, `r4 < 0` (LU):
+
+```
+1044   146116 COPY SD DT
+1045   146154 COPY SA DL
+1046    25235 LDD I * - 143
+1047   141454 SKP DL MGRE SA
+1050   124004 JMP * 4
+1051   142045 SKP DA UEQ SL
+1052   143416 SKP DT MLST SD
+1053   124004 JMP * 4
+1167   171005 SAT 5
+1170   146104 COPY DL
+1171    25351 LDD I * - 27
+1172   141445 SKP DA MGRE SL
+1173   124004 JMP * 4
+1174   142045 SKP DA UEQ SL
+1175   143461 SKP DD MLST ST
+1176   124004 JMP * 4
+1306    25036 LDD I * 36
+1307   141450 SKP MGRE SA
+1310   124004 JMP * 4
+1311   142005 SKP DA UEQ
+1312   143410 SKP MLST SD
+1313   124004 JMP * 4
+1345        2 LR 0
+1346        2 LR 0
+1347        2 LR 0
+1350        2 LR 0
+1351       24 LNF 176
+1351   130404 JAN * 4
+1352   142005 SKP DA UEQ
+```
+
+The 16-bit division and MOD found on the way (`emit100.c`, `binary`): the DIVIDEND alone
+decides how it is made 32 bits for `RDIV` - one that is never negative with zeros (`SWAP
+CLD SA DD`), any other with its sign (`SAD SHR 20`) - whatever the divisor is; MOD is the
+same and `COPY SD DA`. A divisor of a type that reaches above 32767 makes it a 32-bit
+division, a call of `5IDV` / `5IMOD`. `w / u`, `u MOD w`, `u MOD 7`, `w / b` (LU):
+
+```
+533     45161 LDA I * 161
+534    154760 SAD SHR 20
+535     20606 STD ,B - 172
+536     45154 LDA I * 154
+537    144151 SWAP CLD SA DD
+540     54602 LDX ,B - 176
+541     22006 STD ,X 6
+542     24606 LDD ,B - 172
+543    135160 JPL I * 160
+544    135160 JPL I * 160
+545    146115 COPY SD DA
+546      5157 STA I * 157
+547    170401 SAA 1
+563     45127 LDA I * 127
+564    144151 SWAP CLD SA DD
+565     51127 LDT I * 127
+566    141660 RDIV ST
+567    146115 COPY SD DA
+570      5135 STA I * 135
+665     45025 LDA I * 25
+666    144151 SWAP CLD SA DD
+667    171007 SAT 7
+670    141660 RDIV ST
+671    146115 COPY SD DA
+672      5033 STA I * 33
+1030    45264 LDA I * - 114
+1031   154760 SAD SHR 20
+1032    51267 LDT I * - 111
+1033   141660 RDIV ST
+1034     5271 STA I * - 107
+```
+
+## 12. The lists of address words
+
+Three things about where PLANC-100 F writes its lists came out of the 32-bit probes;
+they are built in `emit100_regs.inc` (P4, P5).
+
+**A constant pair takes two words of the list.** The list is not simply written 124
+words past its oldest word: each thing on it has the place it will get, and the list is
+measured from the smallest of "where it was put on the list, less the words in front of
+it, less its own words beyond the first". With single words that is the oldest one.
+With a pair as the oldest the list comes 123 words past it (QP1), with a single word
+and a pair one word later 123 past the single word (QP3), with single constants in the
+same places 124 (QP2, QP4):
+
+```
+711     24174 LDD * 174
+712     21175 STD I * 175
+1103   170401 SAA 1
+1104   124005 JMP * 5
+1105        1 STZ * 1
+711      1174 STZ I * 174
+712     24174 LDD * 174
+713     21175 STD I * 175
+1103     5006 STA I * 6
+1104   124006 JMP * 6
+1105        2 LR 461
+711     44175 LDA * 175
+712      5175 STA I * 175
+1104     5004 STA I * 4
+1105   124004 JMP * 4
+1106      454 STZ ,B 54
+```
+
+**In front of the first skip of a relation between 32-bit values the limit is 119**,
+five less than 124, whatever the relation (three to five words). The first skip at 118:
+no list; at 119: the list stands in front of it (QA118, QA119; the same for `=`, `><`,
+`>=` and the forms with 0: QB, QC, QG, QD, QE, QF):
+
+```
+662     25013 LDD I * 13
+663    141045 SKP DA GRE SL
+664    124004 JMP * 4
+665    142045 SKP DA UEQ SL
+666    143461 SKP DD MLST ST
+667    124010 JMP * 10
+670    170402 SAA 2
+671    124005 JMP * 5
+672        20 REF 5INIT
+663     25006 LDD I * 6
+664    124006 JMP * 6
+665        20 REF 5INIT
+666         2 LR 462
+667         2 LR 463
+670         2 LR 460
+671         2 LR 456
+672        24 LNF 24
+672    141045 SKP DA GRE SL
+673    124004 JMP * 4
+```
+
+With 0 on the right the first word is a jump on A from the start (JAN, JAF) and counts
+as ONE word; the jump inside a relation, to the instruction behind its last jump, keeps
+no word of a list.
+
+**A jump whose label stands at the very place a list is written gets no word in that
+list.** In LD the jump over the ELSE part at 667 goes to 715, straight behind the list
+that starts at 672; the calls at 567 and 570 reach the words of the LAST list (766,
+767), exactly 127 words on - which they can only if no word was counted for that jump:
+
+```
+567    135177 JPL I * 177
+570    135177 JPL I * 177
+667    124026 JMP * 26
+670    170402 SAA 2
+671      5022 STA I * 22
+672    124023 JMP * 23
+673        20 REF 5INIT
+764    135006 JPL I * 6
+765         2 LR 0
+766        20 REF 5UTI4
+767        20 REF 5ERET
+```
+
+## 13. `a4 / 0` is 3: what the library does
+
+`100000 / 0` prints 3, `-100000 / 0` prints -3, `100000 MOD 0` prints 100000 (probe LH;
+the divisor a data-element holding 0, and the constant 0). That is the real library
+routine `5IDV`, not the emulator: its code, read from a real program file (LH.PROG,
+3207B to 3373B; `5IMOD` at 3104B is PLANC code itself, `a - (a / b) * b`), is
+
+1. **A divisor that fits 16 bits and is not 0**: the machine's own division, `RDIV ST`
+   (3230-3237); if the quotient does not fit 16 bits the division is done again in
+   three steps (3240-3302).
+2. **Any other divisor, 0 among them** (3303-3371): the sign of the result is the sign
+   of dividend-high XOR divisor-high; both are made positive; the dividend is shifted
+   right, counting, until its high word is no longer above the divisor's high word
+   (3331-3336); then, one round more than the number of shifts, the divisor is
+   subtracted, a 1 goes into the quotient when the result is not negative, and the
+   remainder is shifted left (3342-3361).
+
+There is NO test for a divisor of 0. Subtracting 0 never goes negative, so every round
+puts a 1 into the quotient: the result is 2^(n+1) - 1 where n is the number of shifts
+that bring the dividend's high word down to 0 - 1 for a dividend below 65536, 3 for
+100000 (high word 1), 7 for 200000 (high word 3) - with the sign of the dividend. No
+error exit is taken and no handler runs. The manual does not promise more: OVERFLOW is
+raised by "hardware checks only" (RM 7564-7565), and this path does no hardware
+division. So ours calls the same routine with the same registers and gets the same 3;
+nothing is worked out in another way. Run: 3 and -3 (LH); the values for other
+dividends are read from the code, not measured.

@@ -104,6 +104,18 @@ real compiler's object, in one boot:
 tools/oracle/planc100-oracle.sh --batch OUTROOT OHELLO.BRF RHELLO.BRF
 ```
 
+## The documents with listing lines are generated
+
+`docs/be-nd100/long-patterns.md`, `module-patterns.md`, `move-patterns.md` and sections
+2.10 to 2.13 of `data-patterns.md` are made from the templates in
+`tools/oracle/doc-templates/` by `tools/oracle/gendoc100.py TEMPLATE OUT.md
+LISTING-DIRECTORY...`: a template line `@@ NAME a b` becomes the lines of `NAME.CODE`
+from the octal address a to b, so no listing line is typed. Run `run-probes100.sh` on
+the probes a template names first (it writes `oracle-out/nd100/NAME/NAME.CODE`), then
+the generator, then `check-code-lines.py` on the result. The template
+`data-patterns-2.10-2.13.tpl` is a part: its output replaces those four sections of
+`data-patterns.md` by hand.
+
 ## Not done
 
 Two-bank programs, `PROG-FILE` inside the compiler, `MONITOR_CALL`, the newer PLANC-100 I01,

@@ -196,7 +196,7 @@ static int long_keeps_x(const char *op)
  * B + d, when those are a parameter, the value words or a local; it stays known over a
  * skip, SAT, COPY DL, COPY CM1 DL and LDX ,B, and over nothing else.
  * WHY (LP 9): "a4 =: m4 ; m4 =: n4 ; m4 + 1 =: x4" is LDD I a4 ; STD ,B m4 ; STD ,B n4 ;
- * LDD ,B m4 ; RINC DD (LQ 3126-3132): after the second store the pair is n4, one
+ * LDD ,B m4 ; RINC DD (LQ 3054-3060): after the second store the pair is n4, one
  * data-element. Kept over the skips of a relation and over SAT / COPY DL: "DO ... b4 - 1
  * =: b4 ; WHILE b4 > 3" is ... STD I b4 ; SAT 3 ; COPY DL ; SKP DL GRE SA (LG 1601-1604),
  * "DO WHILE b4 < c4 ; b4 + 1 =: b4" has RINC DD straight behind the five words of the

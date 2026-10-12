@@ -600,6 +600,39 @@ static int is_elem_operand(const emitter *em, const ir_expr *e)
     return idx != NULL && index_keeps_a(em, idx);
 }
 
+/* 1 if e is a BYTES element read as a word (under the front end's widening) whose index
+ * goes into X without A: the right side of "value + element" in binary() (emit100.c),
+ * where the rule and its evidence stand. */
+static int bytes_operand(const emitter *em, const ir_expr *e)
+{
+    const ir_expr *b = byte_elem(e), *idx;
+    if (b == NULL || b->a == NULL)
+        return 0;
+    if (!((b->a->kind == IRX_VAR && b->a->var && b->a->var->is_array &&
+           b->a->value % 2 == 0) ||
+          (b->a->kind == IRX_DESC && b->a->var == NULL)))
+        return 0;
+    idx = index_16(b->b);
+    return idx != NULL && index_keeps_a(em, idx);
+}
+
+/* A := A + the BYTES element e (bytes_operand): the index into X, the base into T, A
+ * into a word of the stack element, LBYT, ADD that word. */
+static void add_bytes_elem(emitter *em, const ir_expr *e)
+{
+    elem el;
+    int  t;
+    if (!elem_of(em, byte_elem(e), &el))
+        return;
+    index_to_x(em, el.idx);
+    bytes_base(em, &el);
+    t = temp_get(em);
+    insn(em, "sta ,b %d", t);
+    insn(em, "lbyt");
+    insn(em, "add ,b %d", t);
+    temp_put(em);
+}
+
 /* op (add, sub, mpy, ldt) with the element e as its operand; A is left alone until the
  * operation. Only for is_elem_operand(e). */
 static void op_elem(emitter *em, const char *op, const ir_expr *e)

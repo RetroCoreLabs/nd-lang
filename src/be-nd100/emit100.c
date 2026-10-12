@@ -50,16 +50,19 @@
  *            into BYTES: 5MOVE
  *   indexes  (emit100_idx.inc; docs/be-nd100/data-patterns.md 2.10) X remembered as an
  *            index; MOD; OUTPUT of a 16-bit number without sign
+ *   32 bits  (emit100_long.inc; docs/be-nd100/long-patterns.md) INTEGER4 and wide
+ *            ranges in the pairs A,D and L,T: load, store, + - and the minus, relations,
+ *            * / MOD through 5IMU, 5IDV, 5IMOD, to and from 16 bits, parameters, values,
+ *            locals, array elements, record components, OUTPUT; the pair remembered
  *
- * REFUSED, each with its own message: 32-bit values as parameter, in-value, out-value
- * or local; STANDARD; routines
- * inside routines; INISTACK outside the main program; 32-bit arithmetic; arrays of
+ * REFUSED, each with its own message: on 32-bit values AND, OR, XOR, NOT, shifts, ABS and
+ * ** (BUGS.md nd100 D20); arithmetic between constants (D22); STANDARD; routines
+ * inside routines; INISTACK outside the main program; arrays of
  * records, arrays and BYTES inside a record (BUGS.md nd100 D15), arrays declared inside
  * a routine, BYTES with an odd
  * lowest index (BUGS.md nd100 D13); XOR between BOOLEANs; FOR over a list of values
  * or an array; CASE; ON handlers; a component or ADDR of an imported record (D17);
- * everything else of ir.h. 32-bit values are measured and not built:
- * docs/be-nd100/long-patterns.md, BUGS.md nd100 D20.
+ * everything else of ir.h.
  *
  * THE LIMITS, each open in BUGS.md, section "nd100":
  *   D1  (closed) THE REGISTER MEMORY: A, T, X and the STZ memory, for data-elements of
@@ -422,6 +425,8 @@ static void elem_store(emitter *em, const ir_expr *st);
 static int  is_elem_operand(const emitter *em, const ir_expr *e);
 static void op_elem(emitter *em, const char *op, const ir_expr *e);
 static void desc_arg(emitter *em, const ir_expr *e, int k);
+static int  bytes_operand(const emitter *em, const ir_expr *e);
+static void add_bytes_elem(emitter *em, const ir_expr *e);
 static int  frame_at(emitter *em, long offset);     /* emit100_routines.inc */
 /* emit100_rec.inc, included further down */
 static int  rec_eval(emitter *em, const ir_expr *e);
@@ -833,6 +838,23 @@ static void binary(emitter *em, const ir_expr *e)
              * LDX * ; LDA ,X 1 ; MPY ,X 2 ; ADD ,X 0 (DR5 775-1000; emit100_rec.inc) */
             eval(em, b);
             rec_operand(em, "add", a);
+        } else if (bytes_operand(em, b)) {
+            /*
+             * RULE: "value + BYTES element" with the value worked out and an index that
+             * goes into X without A: the value is put into its word of the stack element
+             * only in front of the LBYT - behind the index into X and the base into T,
+             * which do not need A.
+             * WHY: "buf(1) * 256 + buf(2)" is ... LBYT ; SHA 10 ; SAX 2 ; LDT ,B -172 ; STA
+             * ,B -166 ; LBYT ; ADD ,B -166 in the chat library module (its real object,
+             * listing 365-373; again at 415, 511, and with AAX 1 for the index at 1076:
+             * BUGS.md nd100 D21); "x * 2 + s(i)" is LDT * ; STA ,B t ; LBYT ; ADD ,B t
+             * (tests/oracle100 DA5, listing 513-516).
+             * LIMIT: + only, the BYTES element on the right; measured with a constant
+             * index and with "index + 1" behind the same index. Other operators with a
+             * BYTES element on the right go the old way (through_temp), unmeasured.
+             */
+            eval(em, a);
+            add_bytes_elem(em, b);          /* emit100_data.inc */
         } else
             through_temp(em, "add", a, b, NULL);            /* (a + 1) + (b - 2) */
         break;
@@ -852,9 +874,32 @@ static void binary(emitter *em, const ir_expr *e)
             both_wait(em, a, b, "sub", NULL);               /* (g + 1) - (h - 2) */
         break;
     case IRX_MUL:
-        if (is_const(b, &v) && (v == 2 || v == 4 || v == 8)) {
+        /*
+         * RULE: "a * c" with the constant c on the RIGHT a power of two from 2 to 16384
+         * is a shift, SHA n with c = 2^n; every other multiplication is MPY.
+         * WHY (tests/oracle100 SH1 with an INTEGER, SH2 with an INTEGER RANGE (0:65535) -
+         * the same code for both): v * 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 4096 and
+         * 16384 are SHA 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 14, 16 (octal; SH1 listing 764-766
+         * for 16384); v * 32768, v * (-2), v * (-4), v * (-256), v * 3 and v * 0 are MPY *
+         * (a word with the constant; 1003-1005 for 32768, 1156-1160 for 0); "v * 1" is
+         * v and nothing more, LDA I v ; STA I k (1140-1141); "2 * v", "256 * v" and "1024
+         * * v", the constant on the LEFT, are the constant into A and MPY I v. A division
+         * by a power of two is never a shift: v / 2 is SAD SHR 20 ; SAT 2 ; RDIV ST, and
+         * so are / 4, / 8, / 16, / 256, / 1024, / 16384 and MOD 2, MOD 256.
+         * It was the first difference of the chat library module against the real
+         * object: "* 256" is SHA 10 (BUGS.md nd100 D21).
+         * LIMIT: the shift is the machine's SHA, which is what the real compiler writes;
+         * the constant on the left with v known to be in A goes the way of "v * c"
+         * (the rule further up, RC01 / RC02: "2 * c" is SHA 1).
+         */
+        if (is_const(b, &v) && v >= 2 && v <= 16384 && (v & (v - 1)) == 0) {
+            int n = 0;
+            while ((1 << n) < v)
+                n++;
             eval(em, a);
-            insn(em, "sha %d", v == 2 ? 1 : v == 4 ? 2 : 3);    /* a * 2, * 4, * 8 */
+            insn(em, "sha %d", n);                          /* a * 2, * 4 ... * 16384 */
+        } else if (is_const(b, &v) && v == 1) {
+            eval(em, a);                                    /* a * 1: a, no instruction */
         } else if (is_simple(em, b)) {
             eval(em, a);
             op_simple(em, "mpy", b);                        /* a * b, a * 9 */

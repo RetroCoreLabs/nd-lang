@@ -41,12 +41,30 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #define NOT_RUN 77
 
-/* The name the domain gets in the SINTRAN user directory while it runs. SINTRAN names:
- * upper case, at most 16 characters. */
-#define DOMAIN_NAME "NDLE2E"
+/*
+ * The name the domain gets in the SINTRAN user directory while it runs: "NDLE" and the
+ * process number of this test run, so that two runs at the same time - two workers, each
+ * with a build directory of its own, and the SAME SINTRAN user directory - never write
+ * each other's domain. With one fixed name (NDLE2E, until 2026-10-12) the second run
+ * copied its domain over the first one's between the copy and the emulator's start, and
+ * the first run then compared another program's output: 19 programs "failed" that had
+ * nothing wrong with them.
+ *
+ * SINTRAN names: upper case letters and digits, at most 16 characters. "NDLE" and a
+ * process number of at most ten digits is 14. The file is removed after every program
+ * and after the check at the start, so nothing is left behind.
+ */
+static char domain_name[17];
+
+static void make_domain_name(void)
+{
+    unsigned long pid = (unsigned long)getpid();
+    snprintf(domain_name, sizeof domain_name, "NDLE%lu", pid % 10000000000ul);
+}
 
 /* Seconds one emulator run may take before it is stopped. */
 #define RUN_TIMEOUT "120"
@@ -276,10 +294,12 @@ static int copy_file(const char *from, const char *to)
  */
 static char *program_output(char *log)
 {
-    static const char placed[] = "-- " DOMAIN_NAME " placed";
     static const char exited[] = "-- program exited";
+    char   placed[40];
     char  *r = log, *w = log;
     char  *line, *out_start = NULL, *out_end = NULL;
+
+    snprintf(placed, sizeof placed, "-- %s placed", domain_name);
 
     while (*r != '\0') {
         if (r[0] == 0x1B && r[1] == '[') {
@@ -303,7 +323,7 @@ static char *program_output(char *log)
         char *next = strchr(line, '\n');
         next = next ? next + 1 : line + strlen(line);
         if (out_start == NULL) {
-            if (strncmp(line, placed, sizeof placed - 1) == 0)
+            if (strncmp(line, placed, strlen(placed)) == 0)
                 out_start = next;
         } else if (strncmp(line, exited, sizeof exited - 1) == 0) {
             out_end = line;
@@ -403,7 +423,7 @@ static int one_program(const program *prog)
     snprintf(want_path, sizeof want_path, "%s/%s.out", E2E_PROBE_DIR, program);
     snprintf(work, sizeof work, "%s/%s", E2E_WORK_DIR, name);
     snprintf(dom_in_sintran, sizeof dom_in_sintran, "%s/%s/%s.DOM", sintran_root,
-             sintran_user, DOMAIN_NAME);
+             sintran_user, domain_name);
 
     want = read_file(want_path, &want_len);
     if (want == NULL) {
@@ -498,6 +518,7 @@ int main(void)
     assembler    = getenv("ND500_AS");
     if (sintran_user == NULL || sintran_user[0] == '\0')
         sintran_user = "GUEST";
+    make_domain_name();
     if (assembler == NULL || assembler[0] == '\0')
         assembler = "nd500-as";
 
@@ -518,7 +539,7 @@ int main(void)
 
     /* The SINTRAN user directory must be there and writable: try it with the name the
      * domain will have. */
-    snprintf(path, sizeof path, "%s/%s/%s.DOM", sintran_root, sintran_user, DOMAIN_NAME);
+    snprintf(path, sizeof path, "%s/%s/%s.DOM", sintran_root, sintran_user, domain_name);
     f = fopen(path, "wb");
     if (f == NULL)
         return not_run("cannot write into the SINTRAN user directory.");
@@ -532,7 +553,7 @@ int main(void)
         printf("FAILED  cannot write into the work directory %s\n", E2E_WORK_DIR);
         return 1;
     }
-    fputs(DOMAIN_NAME "\nEXIT\n", f);
+    fprintf(f, "%s\nEXIT\n", domain_name);
     fclose(f);
 
     for (i = 0; programs[i].path != NULL; i++) {

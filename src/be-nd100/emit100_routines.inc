@@ -28,9 +28,14 @@
  * the source, straight after the data; the eight zero words stand only in front of the
  * main program (BE01 616).
  *
- * WHAT IS NOT COVERED, and refused with a message: 32-bit values as parameter, in-value
- * or out-value (array and BYTES parameters are written by desc_arg in emit100_data.inc,
- * record parameters and record values as one word, their address: emit100_rec.inc);
+ * 32-BIT VALUES as parameter, in-value, out-value and local are two words and go
+ * through the pair A,D: emit100_long.inc; the places are marked in call_routine,
+ * routine_return and emit_routine below.
+ *
+ * WHAT IS NOT COVERED, and refused with a message (array and BYTES parameters are
+ * written by desc_arg in emit100_data.inc, record parameters and record values as one
+ * word, their address: emit100_rec.inc): a 32-bit WRITE parameter that is an element
+ * or a record component (BUGS.md nd100 D20);
  * STANDARD,
  * EXPORT, IMPORT; INISTACK in a routine that is not the main program; routines inside
  * routines; ON handlers; calls through routine pointers.
@@ -247,7 +252,7 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
      *     h4 twice         LDD I h4 ; JPL I                             (LE 603-604)
      *     (a4 + 1) twice   the sum ; JPL I                              (LK 741-744)
      *     a4 low(3)        SAA 3 ; LDX ; STA ,X 6 ; LDD I a4 ; JPL I    (LK 762-766)
-     *     same(v)          LDA I v ; SAD SHR 20 ; LDX ; STD ,X 6        (LQ 3104-3107)
+     *     same(v)          LDA I v ; SAD SHR 20 ; LDX ; STD ,X 6        (LQ 3032-3035)
      *     wr(g4, h4)       LDD I h4 ; LDX ; STD ,X 10 ; JPL ; JPL ; LDX ,B -176 ; LDD ,X 6
      *                      ; STD I g4 ; LDD ,X 10 ; STD I h4            (LE 622-633)
      *     add4(a4 twice, add4(b4, 1))   the out-value of the inner call waits in two
@@ -277,7 +282,7 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         }
         /* a 32-bit parameter: two words (emit100_long.inc). A WRITE one must be a plain
          * data-element: copied back into an element or a record component PLANC-100 F
-         * writes a store of A,D into the stack element that nothing reads (LQ 2720-2727),
+         * writes a store of A,D into the stack element that nothing reads (LS 2720-2727),
          * which is not built. */
         if (a->mode != IRA_REF && a->size == 4 && a->offset % 2u == 0 &&
             a->offset / 2u >= (uint32_t)X_PARAM && a->offset / 2u <= 126u && a->e != NULL &&

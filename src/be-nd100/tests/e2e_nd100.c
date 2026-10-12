@@ -138,6 +138,9 @@ static const char *const must[] = {
      * BE06 */
     "LA", "LB", "LC", "LD", "LE", "LF", "LG", "LH", "LJ", "LK", "LN", "LQ", "LR", "LT",
     "LU", "N100J", "BE06",
+    /* multiplication by a power of two is a shift, by 1 nothing, division never
+     * (emit100.c, binary; BUGS.md nd100 D21): with sign (SH1), never negative (SH2) */
+    "SH1", "SH2",
     /* packing by bits (emit100_packed.inc; docs/be-nd100/data-patterns.md section 3). A
      * component of some bits of a RECORD PACKED: stored (PKM1), read (PKM2), one bit
      * stored and read (PKM3), as a condition (PKM4), through a pointer, in a record
@@ -170,7 +173,7 @@ static const char *const must_object[] = {
      * the word of a short jump and the jump of exactly 127 words (PE, PT10) */
     "RG09", "RL01", "RL02", "RL03", "RL04", "RL05", "RL06", "RX01", "RX02",
     "RC01", "RC02", "RZ01", "PR1", "PR2", "PR3", "PR4", "PR5", "PE1", "PE2", "PT10",
-    /* round five (byte-rules.md 2.8, 2.9; emit100_regs.inc P5): the list in front of a
+    /* round five (docs/be-nd100/long-patterns.md 12; emit100_regs.inc P5): the list in front of a
      * relation between 32-bit values - its first skip 117 to 123 words past the oldest
      * word of the list, for < (QA), = (QB), >< (QC), < 0 (QD), = 0 (QE), >< 0 (QF) and
      * >= (QG); a list whose oldest word is a constant pair or has one behind it, against
@@ -191,6 +194,12 @@ static const char *const must_object[] = {
  * fails if the object starts to match; with E2E100_LOAD_ALL our program is run and must
  * print RC03.manual. */
 static const char *const open_object[] = { "RC03" };
+/* REAL PROGRAMS, compared at object level only, also with E2E100_LOAD_ALL: a module
+ * without a main program that is no part of a probe program has nothing to be loaded
+ * with. CHATLIB is the library module of the chat system (the NDInsight repository,
+ * SINTRAN/XMSG/SINTRAN-CHAT; 777 lines, 63 exported names), the first real program that
+ * is the real PLANC-100 F's object word for word (BUGS.md nd100 D21, closed). */
+static const char *const object_only[] = { "CHATLIB" };
 /* Probes that run right and are not yet the real compiler's bytes, each with its
  * BUGS.md entry (open_cause below). */
 static const char *const open_d1[] = {
@@ -533,6 +542,18 @@ int main(void)
         printf("e2e_nd100: %d of %lu designed probes have the real compiler's object (not "
                "loaded: set E2E100_LOAD_ALL for that); %d open\n", same_objects,
                (unsigned long)nobj, open_objects);
+    }
+    /* the real programs that are only compared as objects (object_only) */
+    for (i = 0; i < sizeof object_only / sizeof object_only[0]; i++) {
+        result r;
+        memset(&r, 0, sizeof r);
+        build(object_only[i], as, &r);
+        if (!r.built || !r.brf_same) {
+            printf("FAIL  %-8s %s\n", object_only[i], r.note);
+            failed++;
+        } else
+            printf("ok    %-8s object is the real compiler's, word for word (a module "
+                   "without a main program: not loaded)\n", object_only[i]);
     }
     printf("e2e_nd100: %d of %lu probes match the real object and program file; %d open "
            "(not counted as passed); %d failed\n", matched, (unsigned long)total, still_open,

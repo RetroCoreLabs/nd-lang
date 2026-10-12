@@ -428,7 +428,12 @@ typedef struct {
 struct ir_expr {
     ir_expr_kind kind;
     uint8_t      size;          /* 1, 2 or 4: see above */
-    uint8_t      nonneg;        /* a narrow value that is never negative */
+    uint8_t      nonneg;        /* a narrow value that is never negative. With the ND-100
+                                   layout it is set on a place of FOUR bytes too when
+                                   its type is a range from 0 up: PLANC-100 F compares
+                                   the high words of such a value without sign (lower.c,
+                                   scalar_of; src/be-nd100/emit100_long.inc). With the
+                                   ND-500 sizes a 4-byte value never has it */
     uint8_t      is_bool;       /* a BOOLEAN: 0 or 1 */
     uint8_t      no_sign;       /* IRX_REL, IRX_DIV, IRX_MOD, IRX_SHIFT: see there */
     uint8_t      in_record;     /* IRX_LOCAL: the place is a component of a record that is

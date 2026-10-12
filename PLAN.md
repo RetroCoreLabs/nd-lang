@@ -180,13 +180,17 @@ compiler's object and program file byte for byte; the probes on its open list ru
 print the right text and differ in their bytes (`BUGS.md` nd100 D1). Design: `docs/be-nd100/design.md`. Outstanding, in this order:
 - Register memory, the comparisons with 0 and the placing of address words as PLANC-100 F
   has them, until the four open probes match byte for byte (D1).
-- 32-bit values (D20): everything is measured and written down with its listing lines
-  (`docs/be-nd100/long-patterns.md`, probes LA to LE) and nothing is built but OUTPUT of a
-  16-bit number without sign. Build `src/be-nd100/emit100_long.inc` from that document:
-  load, store and constants (`LDD` / `STD`, a pair in the list), add and subtract (the
-  right operand into L,T), relations, `5IMU` / `5IDV` / `5IMOD`, the two widenings and
-  the cut to 16 bits, parameters, values, locals and array elements; then measure the
-  register memory of the pair A,D. Four chat sources stop at a 32-bit value.
+- 32-bit values, what is left (D20; what is built is in `src/be-nd100/emit100_long.inc`
+  and `docs/be-nd100/long-patterns.md`): AND, OR, XOR, NOT, shifts, ABS and `**` on
+  32-bit values (KEYPROB stops at `(termType AND bitVdu) = 0`), a 32-bit FOR variable, a
+  WRITE parameter that is an element or a component (measured, probe LS). Each: a probe
+  on PLANC-100 first.
+- Arithmetic between constants for the ND-100 (D22): measure what PLANC-100 F writes
+  for `65 + (299 MOD 26)`, `8 + 300` as an index and `2**14`, and in which width; then
+  `fold_constants` in `src/fe/lower.c` for that layout. CHATKT and CHATTST stop there.
+- The chat library module against the real object (D21): the multiplication by a power
+  of two as a shift first (which constants, which instruction, division too), then
+  every difference after it, until CHATLIB is on the gate's list. Not started.
 - Routines, the rest (D2; what is built is in `docs/be-nd100/routine-patterns.md`): ON
   ROUTINEERROR handlers; routines inside routines; STANDARD. Each: a probe on PLANC-100
   first.
