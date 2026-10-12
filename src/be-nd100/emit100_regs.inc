@@ -577,6 +577,8 @@ typedef struct {
     size_t first;               /* entries[first..] are on the list */
     long  *label1;              /* first-pass address of every label */
     char  *defined;
+    char  *here;                /* the label stands at the place where a list is being
+                                   written (pool_write, P4) */
 } pass1;
 
 /* P3, P4, P5: the list is written in front of line `before` (-1: at the end of the
@@ -591,7 +593,8 @@ static void pool_write(emitter *em, pass1 *p, int before)
         entry *en = &em->entries[k];
         int    write = 1;
         if (en->kind == K_JUMP)
-            write = !p->defined[en->label];         /* P4: the target is not there yet */
+            write = !p->defined[en->label] &&       /* P4: the target is not there yet */
+                    !p->here[en->label];            /* nor at this very place */
         else if (en->kind == K_CALL) {
             write = 0;                              /* P3: only for an instruction in reach */
             for (j = 0; j < em->nitems; j++) {
@@ -656,6 +659,40 @@ static void pool_label(emitter *em, pass1 *p, int l)
     }
 }
 
+/*
+ * RULE (P5, said exactly): the place a list is measured from is not simply where its
+ * oldest word was put on it. Every word on the list has the place it will get in the
+ * list - as many words in as the things in front of it take - and what counts is, for
+ * each thing on the list, "where it was put on the list, less the words in front of it,
+ * less its own words beyond the first". The list is measured from the smallest of those.
+ * WHY: a constant pair takes TWO words. With single words alone a thing put on the list
+ * later never counts before an older one (one instruction puts at most one on it), so
+ * this is "124 words past the oldest" (every probe of byte-rules.md 2). With a pair:
+ *     the pair is the oldest: the list comes 123 words past it (tests/oracle100 QP1: LDD
+ *       * at 711, the list in front of 1104; LK: LDD * at 1077, the list at 1272);
+ *     a single word, then a pair one word later: 123 past the single word (QP3: STZ I w
+ *       at 711, LDD * at 712, the list at 1104);
+ *     a single constant in the same two places: 124 (QP2, QP4: the list at 1105).
+ * It is what a compiler does that keeps the LAST word of everything on its list two
+ * words inside the reach of the instruction that needs it.
+ * LIMIT: a word that is on the list and is never written (a call that uses an older
+ * word, a jump whose target came) counts for the places behind it like one that is
+ * written; measured only with pairs, where nothing of that kind stood in front.
+ */
+static long pool_oldest(const emitter *em, const pass1 *p)
+{
+    long   best = 0, off = 0;
+    size_t k;
+    for (k = p->first; k < em->nentries; k++) {
+        int  words = entry_words(em, &em->entries[k]);
+        long from = em->entries[k].created - off - (words - 1);
+        if (k == p->first || from < best)
+            best = from;
+        off += words;
+    }
+    return best;
+}
+
 /* The first pass: every line gets its first address, every instruction its word. */
 static void pool_first(emitter *em, long start)
 {
@@ -676,8 +713,9 @@ static void pool_first(emitter *em, long start)
     p.first = 0;
     p.label1 = (long *)calloc((size_t)em->nlabels + 2u, sizeof *p.label1);
     p.defined = (char *)calloc((size_t)em->nlabels + 2u, 1);
+    p.here = (char *)calloc((size_t)em->nlabels + 2u, 1);
     wait = (size_t *)calloc(em->nitems + 1u, sizeof *wait);
-    if (p.label1 == NULL || p.defined == NULL || wait == NULL) {
+    if (p.label1 == NULL || p.defined == NULL || p.here == NULL || wait == NULL) {
         fputs("plancbe100: out of memory\n", stderr);
         abort();
     }
@@ -699,22 +737,26 @@ static void pool_first(emitter *em, long start)
         }
         /* P5 */
         /* RULE: in front of the first skip (or jump on A) of a relation between 32-bit
-         * values the limit is 114: ten words less than 124, whatever the relation and
+         * values the limit is 119: five words less than 124, whatever the relation and
          * however many words its skips and jumps are (three to five).
-         * WHY: probes with that first word 112 to 118 words past the call of 5INIT, the
-         * oldest thing on the list: at 113 no list is written, at 114 the list stands in
-         * front of it - "a4 < b4" (tests/oracle100 QA118, QA119), "a4 = b4" (QB118,
-         * QB119), "a4 >< b4" (QC118, QC119), "a4 >= b4" (QG118, QG119), "a4 < 0" (QD118,
-         * QD119), "a4 = 0" (QE118, QE119), "a4 >< 0" (QF118, QF119); the loads in front
-         * of the skips are measured like any instruction (QA122: LDD I at 116 has no
-         * list in front of it, the skip at 117 has).
+         * WHY: probes with that first word 117 to 123 words past the call of 5INIT, the
+         * oldest thing on the list: at 118 no list is written there, at 119 the list
+         * stands in front of it - "a4 < b4" (tests/oracle100 QA118, QA119), "a4 = b4"
+         * (QB118, QB119), "a4 >< b4" (QC118, QC119), "a4 >= b4" (QG118, QG119), "a4 <
+         * 0" (QD118, QD119), "a4 = 0" (QE118, QE119), "a4 >< 0" (QF118, QF120). The
+         * loads in front of the skips are measured like any instruction (QA122: LDD I
+         * at 121 has no list in front of it, the skip at 122 has).
          * LIMIT: item.ahead is set by long_cond_jump (emit100_long.inc) and by nothing
-         * else. Why ten is not known: it fits a compiler that asks for room for its
-         * longest relation before it writes one. */
+         * else. Five is the longest of these sequences; that the three-word one has
+         * the same limit says the real compiler asks for the room of the longest. */
         if (p.first < em->nentries &&
-            p.lc - em->entries[p.first].created >=
+            p.lc - pool_oldest(em, &p) >=
                 POOL_LIMIT - (it->ahead ? it->ahead : pool_group(em, i) ? POOL_GROUP : 0)) {
+            for (k = 0; k < nwait; k++)
+                p.here[em->items[wait[k]].n] = 1;
             pool_write(em, &p, (int)(nwait ? wait[0] : i));
+            for (k = 0; k < nwait; k++)
+                p.here[em->items[wait[k]].n] = 0;
         }
         for (k = 0; k < nwait; k++)                 /* P6 */
             pool_label(em, &p, em->items[wait[k]].n);
@@ -790,11 +832,12 @@ static void pool_first(emitter *em, long start)
      * (every other probe).
      * LIMIT: measured at the end of a main program; the end of a routine is taken to be
      * the same (one mechanism). */
-    if (p.first < em->nentries && p.lc - em->entries[p.first].created >= POOL_LIMIT)
+    if (p.first < em->nentries && p.lc - pool_oldest(em, &p) >= POOL_LIMIT)
         pool_write(em, &p, (int)em->nitems - 1);
     pool_write(em, &p, -1);
     free(p.label1);
     free(p.defined);
+    free(p.here);
     free(wait);
 }
 

@@ -349,7 +349,15 @@ static int scalar_of(const lowerer *lw, const fe_type *t, scalar *s)
             return 0;
         s->size = L->simple[k];
         if (t->has_range)
-            s->nonneg = t->lo >= 0 && k != LK_RANGE32;
+            /* For the ND-100 a range from 0 up that takes 32 bits is marked too: PLANC-100
+             * F compares the HIGH words of such a value without sign - "r4 > q4" with two
+             * INTEGER RANGE (0:100000) is SKP DL MGRE SA where two INTEGER4 give SKP DL GRE
+             * SA (tests/oracle100 LT, listing 1047; LB 624) - and only the mark can tell
+             * the ND-100 back end (src/be-nd100/emit100_long.inc, long_cond_jump). Every
+             * rule in this file that reads the mark asks "size < 4" beside it, so nothing
+             * else changes; for the ND-500 sizes the mark is as it was. */
+            s->nonneg = t->lo >= 0 &&
+                        (k != LK_RANGE32 || lw->res->opt.data_layout == 100);
         return s->size != 0;
     case TY_BYTE:
         s->size = L->simple[LK_BYTE];

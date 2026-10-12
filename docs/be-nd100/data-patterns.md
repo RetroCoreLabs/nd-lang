@@ -718,26 +718,618 @@ Nothing of this section: DA9 matches since 2.10 was built.
 
 ## 3. Packing by bits: RECORD PACKED and BOOLEAN ARRAY PACKED
 
-Measured 2026-10-13 with `tests/oracle100/PKL1` - **the layout only**. The table of what the
-program printed is `docs/measurements/packed-2026-10-13.md` section 8.
+Measured 2026-10-13 on PLANC-100 F with the probes `tests/oracle100/PKL1` (the layout), `PKM1`
+to `PKM9`, `PKN1` to `PKN7`, `PKO1` to `PKO3` and `PKP1`. The code is
+`src/be-nd100/emit100_packed.inc`, cited there as "DP 3.n". Every listing line below was
+copied out of the `NAME.CODE` files by a script (the template names a probe and the first
+instructions of a block; nothing was typed). Nothing here was taken from the ND-500: that
+machine has instructions for a bit field and for one bit of a row; the ND-100 has neither.
+
+Records used below. `la`: BOOLEAN a1 (bit 15), RANGE (0:7) a2 (14 to 12), RANGE (-8:7) a3 (11
+to 8), BOOLEAN a4 (7), RANGE (0:15) a5 (6 to 3), RANGE (0:7) a6 (2 to 0). `lc` of PKN5: RANGE
+(0:255) c1, c2 (the two bytes of word 0), RANGE (0:4095) c3 (word 1, bits 15 to 4), BOOLEAN c4
+(3), RANGE (-4:3) c5 (2 to 0), INTEGER1 c6 and BYTE c7 (word 2), an enumeration of three c8
+(word 3, bits 15 and 14), RANGE (0:65535) c9 (word 4), RANGE (-128:127) c10 (word 5, top
+byte). `lc` of PKO1: c1, c2 as before, c3 (word 1, 15 to 4), BOOLEAN c4 (3), RANGE (0:1) c5
+(2), RANGE (-1:0) c6 (1), BOOLEAN c7 (0).
+
+### 3.1 The layout - built
 
 - A packed record is filled one 16-bit word at a time, from the top bit down. The widths are
   the ND-500's with INTEGER 16 bits and INTEGER1 and BYTE 8; a component that does not fit
   starts the next word; INTEGER4 is two whole words; BYTES or a record inside starts on a
-  word. The record of RM 12004 lies exactly as the manual draws it.
-- `BOOLEAN ARRAY PACKED`: one bit per element, element i is bit i counted from the top bit
-  of the word element 0 would lie in; the array takes whole words ((1:16) is two words,
-  (8:15) one).
-- `INTEGER1 ARRAY PACKED (1:4)` and an enumeration `ARRAY PACKED (1:4)` are 6 bytes: one byte
-  per element, the bytes numbered like the elements.
+  word. The record of RM 12004 lies exactly as the manual draws it (PKL1).
+- `BOOLEAN ARRAY PACKED`: one bit per element, element i is bit i MOD 16 counted from the
+  top of the word i / 16, counted from the word element 0 would lie in; the array takes the
+  words from the one that holds its lowest index to the one with its highest. Confirmed
+  byte by byte with lowest indexes that are no multiple of 16 (PKM9): `pd(8:15)`, 2 bytes,
+  with 8 and 15 set prints 0 129; `pe(5:20)`, 4 bytes, with 5, 16 and 20 set prints 4 0 136
+  0; `pg(17:40)`, 4 bytes, with 17, 32 and 40 set prints 64 0 128 128. So `fe_bit_element`
+  in `src/fe/layout.inc` holds as it stood. A negative bound of such an array is
+  `*** WARNING - NEGATIVE BOUND ILLEGAL`.
+- Start values (PKN1, PKN2, PKN7): `ps(0:7) := (TRUE, FALSE, TRUE, TRUE, FALSE, FALSE, FALSE,
+  TRUE)` is the word 130400B; `pj(3:12)` with ten values is 014510B - its first value is bit
+  3 of the word; `pk(14:18)` is 000002B 160000B. A packed record takes a start value too:
+  `la : va := (TRUE, 5, -3, FALSE, 9, 6)` is the one word 156516B.
+- A range with a negative bound gets the same bits as on the ND-500 (PKN4, one record
+  BOOLEAN, the range, BOOLEAN per range; the width read from the bytes printed with the
+  last BOOLEAN set, and the lowest and highest value stored and read back):
 
-**Not measured: the code.** What PLANC-100 F writes to read or set a component of some bits
-or an element of a row of bits, and what the descriptor of a row of bits holds as a
-parameter, is not known. Ours lays packed records and rows of bits out as above
-(`src/fe/layout.inc`, unit case `layout.packed_nd100`) and refuses every statement that
-reaches a bit, a row of bits as a parameter, and any other `ARRAY PACKED` but BYTES
-(`BUGS.md` A2). A component that is a whole word of a packed record compiles as a component
-of any record does.
+  | range | bits | stored lowest, highest; read back |
+  |---|---|---|
+  | (-1:0) | 1 | -1, 0 |
+  | (-1:1) | 1 | -1, **-1** |
+  | (-3:3) | 2 | **1**, **-1** |
+  | (-3:-2) | 2 | **1**, -2 |
+  | (-1:2) | 3 | -1, 2 |
+  | (-8:7) | 4 | -8, 7 |
+  | (-129:127) | 8 | **127**, 127 |
+  | (-100:128) | 9 | -100, 128 |
+
+  The ranges printed bold lose values, exactly as on PLANC-500 G (`BUGS.md` A19: refused
+  on both machines). (-1:2) and (-100:128), where the highest value has more binary digits
+  than the size of the lowest, get the extra bit on the ND-100 too.
+
+### 3.2 A component of some bits read - built
+
+The pack word into A; shifted left until the component's top bit is bit 15 (nothing when it
+is there); shifted right by 16 less the width, with zeros (`SHA ZIN SHR`) or with the sign
+(`SHA SHR`) for a range with a negative bound and INTEGER1. A BOOLEAN is read the same way.
+
+```
+; va.a2 =: n   (PKM2)
+534    46000 LDA ,X 0
+535   154401 SHA 1
+536   156463 SHA ZIN SHR 15
+537     5132 STA I * 132
+; va.a3 =: n   the sign   (PKM2)
+555    46000 LDA ,X 0
+556   154404 SHA 4
+557   154464 SHA SHR 14
+; va.a6 =: n   the lowest bits   (PKM2)
+617    46000 LDA ,X 0
+620   154415 SHA 15
+621   156463 SHA ZIN SHR 15
+; va.a1 =: f ; va.a4 =: f   (PKM3)
+532    46000 LDA ,X 0
+533   156461 SHA ZIN SHR 17
+534     5067 STA I * 67
+535    46000 LDA ,X 0
+536   154410 SHA 10
+537   156461 SHA ZIN SHR 17
+540     5063 STA I * 63
+; vc.c1 =: n   8 bits on a byte: shifts, no LBYT   (PKN5)
+571    46000 LDA ,X 0
+572   156470 SHA ZIN SHR 10
+; vc.c6 =: n   INTEGER1, the top byte   (PKN5)
+707    46002 LDA ,X 2
+710   154470 SHA SHR 10
+; vc.c8 =: e   an enumeration   (PKN5)
+750    46003 LDA ,X 3
+751   156462 SHA ZIN SHR 16
+; r.a2   r a record parameter: its first word is "I ,B d", no X   (PKM5)
+465    45606 LDA I ,B - 172
+466   154401 SHA 1
+467   156463 SHA ZIN SHR 15
+; lr.a2   lr declared in the routine   (PKM5)
+546    44610 LDA ,B - 170
+547   154401 SHA 1
+550   156463 SHA ZIN SHR 15
+```
+
+The word is loaded for every read - also straight behind a store into it and when A holds
+it. `va.a2 + 1`, `n + va.a5` (the component first, then `ADD I n`) and `r.a2 + r.a3` (the
+left side waits in a word of the stack element) follow the rules of any value that is
+worked out (`emitter-patterns.md` PT 4).
+
+### 3.3 A value stored into a component of some bits - built
+
+More than one bit: the value in A; X := the record if it is not there; `SAD SHR width` (the
+low bits of the value go to the top of D); A := the pack word; `SHA ROT` until the top bit of
+the component is bit 15; `SAD width` (the old bits fall out of A, the new ones come in from
+D); `SHA ROT` by the number of the component's lowest bit; the word is stored. The three
+counts add up to 16. The constant 0 has no value and `SHA width` in place of `SAD width`.
+
+```
+; 5 =: va.a2   (PKM1)
+501   170405 SAA 5
+502    54164 LDX * 164
+503   154675 SAD SHR 3
+504    46000 LDA ,X 0
+505   155401 SHA ROT 1
+506   154603 SAD 3
+507   155414 SHA ROT 14
+510     6000 STA ,X 0
+; n =: va.a6   the lowest bits: no second rotation   (PKM1)
+527    45136 LDA I * 136
+530   154675 SAD SHR 3
+531    46000 LDA ,X 0
+532   155415 SHA ROT 15
+533   154603 SAD 3
+534     6000 STA ,X 0
+; 4000 =: vc.c3   from the top bit: no first rotation   (PKN5)
+521    44157 LDA * 157
+522    54155 LDX * 155
+523   154664 SAD SHR 14
+524    46001 LDA ,X 1
+525   154614 SAD 14
+526   155404 SHA ROT 4
+527     6001 STA ,X 1
+; 0 =: va.a2   (PKM1)
+543    46000 LDA ,X 0
+544   155401 SHA ROT 1
+545   154403 SHA 3
+546   155414 SHA ROT 14
+547     6000 STA ,X 0
+; v =: r.a2   r a record parameter   (PKM5)
+503    44607 LDA ,B - 171
+504   154675 SAD SHR 3
+505    45606 LDA I ,B - 172
+506   155401 SHA ROT 1
+507   154603 SAD 3
+510   155414 SHA ROT 14
+511     5606 STA I ,B - 172
+; v =: r.c3   its second word: X is loaded in front of SAD SHR   (PKO1)
+471    44607 LDA ,B - 171
+472    54606 LDX ,B - 172
+473   154664 SAD SHR 14
+474    46001 LDA ,X 1
+475   154614 SAD 14
+476   155404 SHA ROT 4
+477     6001 STA ,X 1
+; v =: lr.a2   lr declared in the routine   (PKM5)
+524    44606 LDA ,B - 172
+525   154675 SAD SHR 3
+526    44610 LDA ,B - 170
+527   155401 SHA ROT 1
+530   154603 SAD 3
+531   155414 SHA ROT 14
+532     4610 STA ,B - 170
+```
+
+8 bits that are one byte of the word, any value but the constant 0: a byte store. T := the
+address of the record, X := the number of the byte from the start of the record, `SBYT`. X
+is then no longer the record, and the next component loads it again. The constant 0 goes
+the way of the shifts.
+
+```
+; 1 =: vc.c1   (PKN5)
+507   170401 SAA 1
+510    54167 LDX * 167
+511   146176 COPY SX DT
+512   171400 SAX 0
+513   142600 SBYT
+; n =: vc.c7   the low byte of the third word   (PKN5)
+546    45130 LDA I * 130
+547    54130 LDX * 130
+550   146176 COPY SX DT
+551   171405 SAX 5
+552   142600 SBYT
+; 7 =: pp.c2   behind a pointer   (PKO1)
+674   170407 SAA 7
+675    55072 LDX I * 72
+676   146176 COPY SX DT
+677   171401 SAX 1
+700   142600 SBYT
+; v =: r.c2   r a record parameter: T from its word   (PKO1)
+500    44607 LDA ,B - 171
+501    50606 LDT ,B - 172
+502   171401 SAX 1
+503   142600 SBYT
+; 0 =: vc.c1   (PKO1)
+656    54101 LDX * 101
+657    46000 LDA ,X 0
+660   154410 SHA 10
+661   155410 SHA ROT 10
+662     6000 STA ,X 0
+```
+
+One bit. The constant 1 or TRUE: `SAA 1`, T := the pack word, `BSET ONE bit DT`, `STT`. The
+constant 0 or FALSE: T := the word, `BSET ZRO bit DT`, `STT`, and nothing is loaded into A.
+Anything else: the value in A, X := the record, `BLDA 0 DA` (the lowest bit of A into the
+one-bit register K), T := the word, `BSTA bit DT`, `STT`.
+
+```
+; TRUE =: va.a1 ; FALSE =: va.a4   (PKM3)
+502   170401 SAA 1
+503    54117 LDX * 117
+504    52000 LDT ,X 0
+505   174376 BSET ONE 170 DT
+506    12000 STT ,X 0
+507    52000 LDT ,X 0
+510   174076 BSET ZRO 70 DT
+511    12000 STT ,X 0
+; f =: va.a4   f is in A   (PKM3)
+513   176605 BLDA 0 DA
+514    52000 LDT ,X 0
+515   176276 BSTA 70 DT
+516    12000 STT ,X 0
+; f =: vc.c4   X is loaded in front of BLDA   (PKO1)
+570    54167 LDX * 167
+571   176605 BLDA 0 DA
+572    52001 LDT ,X 1
+573   176236 BSTA 30 DT
+574    12001 STT ,X 1
+; 1 =: vc.c5   a RANGE (0:1) is stored like a BOOLEAN   (PKO1)
+603   170401 SAA 1
+604    54153 LDX * 153
+605    52001 LDT ,X 1
+606   174226 BSET ONE 20 DT
+607    12001 STT ,X 1
+; -1 =: vc.c6   another constant goes the long way   (PKO1)
+630   170777 SAA - 1
+631    54126 LDX * 126
+632   176605 BLDA 0 DA
+633    52001 LDT ,X 1
+634   176216 BSTA 10 DT
+635    12001 STT ,X 1
+; TRUE =: r.a4   r a record parameter   (PKM5)
+512   170401 SAA 1
+513    51606 LDT I ,B - 172
+514   174276 BSET ONE 70 DT
+515    11606 STT I ,B - 172
+; TRUE =: lr.a1   lr declared in the routine   (PKM5)
+533   170401 SAA 1
+534    50610 LDT ,B - 170
+535   174376 BSET ONE 170 DT
+536    10610 STT ,B - 170
+```
+
+`n > 3 =: va.a1` is the relation as a value (1.2) and then `BLDA 0 DA ; LDT ,X 0 ; BSTA 170 DT
+; STT ,X 0` (PKM3).
+
+**TRUE is remembered in A** (PKO3). Behind `TRUE =: a component of one bit` the next TRUE has
+no `SAA 1`; stored into a bit it goes the way of "anything else", stored into a BOOLEAN
+data-element it is the plain `STA I`. It is TRUE that is remembered, not the number 1 (`1
+=: n` behind it loads again), it is kept over a FALSE stored in between, and it is NOT
+known behind the `BLDA` way (the third TRUE in a row has `SAA 1` again).
+
+```
+; TRUE =: va.a1 ; TRUE =: va.a4 ; TRUE =: vb.a1 ; TRUE =: f   (PKO3)
+503   170401 SAA 1
+504    54156 LDX * 156
+505    52000 LDT ,X 0
+506   174376 BSET ONE 170 DT
+507    12000 STT ,X 0
+510   176605 BLDA 0 DA
+511    52000 LDT ,X 0
+512   176276 BSTA 70 DT
+513    12000 STT ,X 0
+514   170401 SAA 1
+515    54146 LDX * 146
+516    52000 LDT ,X 0
+517   174376 BSET ONE 170 DT
+520    12000 STT ,X 0
+521     5143 STA I * 143
+; TRUE =: va.a1 ; 1 =: n   (PKO3)
+522   170401 SAA 1
+523    54137 LDX * 137
+524    52000 LDT ,X 0
+525   174376 BSET ONE 170 DT
+526    12000 STT ,X 0
+527   170401 SAA 1
+530     5135 STA I * 135
+```
+
+### 3.4 A BOOLEAN component as a condition - built
+
+The pack word into A, a skip on the bit, the jump: `BSKP ONE bit DA` in front of the jump
+that is made when the condition does NOT hold, `BSKP ZRO` when it is turned round by NOT.
+A jump of more than 127 words is the same skip and `JMP I`. No list of address words is
+written between the skip and its jump (PKM5: the list stands in front of the `BSKP`).
+
+```
+; IF va.a1 THEN   (PKM4)
+523    46000 LDA ,X 0
+524   175375 BSKP ONE 170 DA
+525   124003 JMP * 3
+; IF NOT va.a4 THEN   (PKM4)
+545    46000 LDA ,X 0
+546   175075 BSKP ZRO 70 DA
+547   124003 JMP * 3
+; IF va.a1 AND va.a4 THEN ... ELSE   the word is loaded twice   (PKM4)
+637    46000 LDA ,X 0
+640   175375 BSKP ONE 170 DA
+641   124007 JMP * 7
+642    46000 LDA ,X 0
+643   175275 BSKP ONE 70 DA
+644   124004 JMP * 4
+; IF va.a1 THEN <more than 127 words>   (PKN6)
+556    46000 LDA ,X 0
+557   175375 BSKP ONE 170 DA
+560   125121 JMP I * 121
+; IF NOT va.a4 THEN <more than 127 words>   (PKN6)
+1024   46000 LDA ,X 0
+1025  175075 BSKP ZRO 70 DA
+1026  125166 JMP I * 166
+; IF vb.a4 THEN   a list was due: it stands in front of the skip   (PKM5)
+1013  175275 BSKP ONE 70 DA
+1014  124014 JMP * 14
+```
+
+Every other component in a condition stands in a relation and is read as a value:
+
+```
+; IF va.a2 = 5   (PKM4)
+567    46000 LDA ,X 0
+570   154401 SHA 1
+571   156463 SHA ZIN SHR 15
+572   171005 SAT 5
+573   140065 SKP DA EQL ST
+574   124003 JMP * 3
+; IF va.a3 < 0   (PKM4)
+614    46000 LDA ,X 0
+615   154404 SHA 4
+616   154464 SHA SHR 14
+617   130003 JAP * 3
+```
+
+### 3.5 An element of a row of bits: the address and the number of the bit - built
+
+The index goes into A: a constant or a data-element as any value (nothing when A is known
+to hold it), "data-element + or - a constant" through X (`LDX ; AAX ; COPY SX DA`),
+anything else worked out in A. Then `SAD ZIN SHR 4` leaves the index / 16 in A and the index
+MOD 16 in the top four bits of D; `LDX` loads the address of the word element 0 lies in (a
+word of a list; `LDX ,B d`, the first word of the descriptor, for a parameter); `RADD SA DX`
+makes X the address of the element's word; `SHD ZIN SHR 14` brings the index MOD 16 down.
+The ND-100 has no instruction that takes the number of a bit from a register, so PLANC-100 F
+makes the instruction in T and runs it with `EXR ST`: to read, `LDT *` a word that holds `SHA
+0` and `RADD SD DT` - the shift that brings the element to the top bit; to store, `SHD 3 ;
+LDT *` a word that holds `BSTA 170 DA` (or `BSET ZRO 170 DA`) and `RSUB SD DT`. Each such
+word is a number of the list, and every use has a word of its own.
+
+Three of these shifts are written with a seventh bit in the count, where the same
+instructions elsewhere have six: `SAD ZIN SHR 4` is 156774B, `SHD ZIN SHR 14` 156364B, and
+the `SHA ZIN SHR 17` behind `EXR` 156561B (156461B behind a component, 3.2).
+
+### 3.6 An element of a row of bits read - built
+
+```
+; pa(3) =: f   (PKM7)
+536   170403 SAA 3
+537   156774 SAD ZIN SHR 4
+540    54131 LDX * 131
+541   146057 RADD SA DX
+542   156364 SHD ZIN SHR 14
+543    50132 LDT * 132
+544   146016 RADD SD DT
+545    46000 LDA ,X 0
+546   140660 EXR ST
+547   156561 SHA ZIN SHR 17
+550     5126 STA I * 126
+; pa(i + 2) =: f   the index through X   (PKM7)
+612    55062 LDX I * 62
+613   173402 AAX 2
+614   146175 COPY SX DA
+615   156774 SAD ZIN SHR 4
+; pa(i * 2) =: f   (PKO2)
+601    45107 LDA I * 107
+602   154401 SHA 1
+603   156774 SAD ZIN SHR 4
+; IF a(k) THEN 1 RETURN ENDIF   a a parameter   (PKM8)
+466    44611 LDA ,B - 167
+467   156774 SAD ZIN SHR 4
+470    54606 LDX ,B - 172
+471   146057 RADD SA DX
+472   156364 SHD ZIN SHR 14
+473    50013 LDT * 13
+474   146016 RADD SD DT
+475    46000 LDA ,X 0
+476   140660 EXR ST
+477   156561 SHA ZIN SHR 17
+500   131003 JAZ * 3
+; IF NOT pa(4) THEN   (PKM7)
+757   140660 EXR ST
+760   156561 SHA ZIN SHR 17
+761   131403 JAF * 3
+```
+
+As a condition it is the value and the jump on A of any BOOLEAN place (1.5).
+
+### 3.7 A value stored into an element of a row of bits - built for the measured orders
+
+The value goes into K (`BLDA 0 DA`), the index into A, and the instruction that is run is
+`BSTA bit DA`; the word is stored. FALSE loads nothing and runs `BSET ZRO bit DA`. TRUE is
+always `SAA 1 ; BLDA 0 DA` here.
+
+```
+; TRUE =: pa(3)   (PKM6)
+502   170401 SAA 1
+503   176605 BLDA 0 DA
+504   170403 SAA 3
+505   156774 SAD ZIN SHR 4
+506    54164 LDX * 164
+507   146057 RADD SA DX
+510   156364 SHD ZIN SHR 14
+511   154203 SHD 3
+512    50161 LDT * 161
+513   146616 RSUB SD DT
+514    46000 LDA ,X 0
+515   140660 EXR ST
+516     6000 STA ,X 0
+; FALSE =: pa(8)   (PKM6)
+533     6000 STA ,X 0
+534   170410 SAA 10
+535   156774 SAD ZIN SHR 4
+536    54134 LDX * 134
+537   146057 RADD SA DX
+540   156364 SHD ZIN SHR 14
+541   154203 SHD 3
+542    50133 LDT * 133
+543   146616 RSUB SD DT
+544    46000 LDA ,X 0
+545   140660 EXR ST
+546     6000 STA ,X 0
+```
+
+The order of value and index:
+
+```
+; TRUE =: pa(i)   a plain index: the value, then the index   (PKM6)
+566   170401 SAA 1
+567   176605 BLDA 0 DA
+570    45107 LDA I * 107
+571   156774 SAD ZIN SHR 4
+; f =: pa(i)   f is in A   (PKM6)
+617     5063 STA I * 63
+620   176605 BLDA 0 DA
+621    45056 LDA I * 56
+622   156774 SAD ZIN SHR 4
+; FALSE =: a(k + 1)   a a parameter   (PKM8)
+530    54611 LDX ,B - 167
+531   173401 AAX 1
+532   146175 COPY SX DA
+533   156774 SAD ZIN SHR 4
+534    54606 LDX ,B - 172
+; f =: pa(i + 1)   f is in A: the index in X first, and A is still known   (PKO2)
+614     5077 STA I * 77
+615    55073 LDX I * 73
+616   173401 AAX 1
+617   176605 BLDA 0 DA
+620   146175 COPY SX DA
+; TRUE =: pa(i * 2)   the index waits in a word of the stack element   (PKM6)
+662    45015 LDA I * 15
+663   154401 SHA 1
+664     4606 STA ,B - 172
+665   170401 SAA 1
+666   176605 BLDA 0 DA
+667    44606 LDA ,B - 172
+; f =: pa(i * 2)   (PKO2)
+647    45041 LDA I * 41
+650   154401 SHA 1
+651     4606 STA ,B - 172
+652    45041 LDA I * 41
+653   176605 BLDA 0 DA
+654    44606 LDA ,B - 172
+; FALSE =: pa(i * 2)   (PKO2)
+632     6000 STA ,X 0
+633    45055 LDA I * 55
+634   154401 SHA 1
+635   156774 SAD ZIN SHR 4
+; i > 4 =: pa(i + 2)   the value, the index in X, K, and A is saved in a word that is never read   (PKM6)
+642   170400 SAA 0
+643    55034 LDX I * 34
+644   173402 AAX 2
+645   176605 BLDA 0 DA
+646     4606 STA ,B - 172
+647   146175 COPY SX DA
+650   156774 SAD ZIN SHR 4
+; i > 3 =: pa(i)   (PKO2)
+734   170400 SAA 0
+735   176605 BLDA 0 DA
+736     4606 STA ,B - 172
+737    45351 LDA I * - 27
+740   156774 SAD ZIN SHR 4
+```
+
+The words of the list the stores of PKM6 run (one per statement, 673 to 704):
+
+```
+673   176375 BSTA 170 DA
+674   176375 BSTA 170 DA
+675   174175 BSET ZRO 170 DA
+676   176375 BSTA 170 DA
+```
+
+A whole row of bits as an argument is the descriptor of any array (2.4) with the address of
+the word of index 0:
+
+```
+; pb as an argument, pb(1:16)   (PKM8)
+664   170420 SAA 20
+665   146151 COPY SA DD
+666   170401 SAA 1
+667    50131 LDT * 131
+670    54602 LDX ,B - 176
+671    32006 STF ,X 6
+; pa as an argument, pa(0:31)   (PKM8)
+636   170437 SAA 37
+637   144151 SWAP CLD SA DD
+640    50151 LDT * 151
+641    54602 LDX ,B - 176
+642    32006 STF ,X 6
+```
+
+### 3.8 Measured, NOT built - each refused by name
+
+**INTEGER1 ARRAY PACKED** (PKN3; `BUGS.md` A20). PLANC-100 F lays it out and reaches it
+exactly as BYTES: `SIZE` is 6 for (1:4), 4 for (0:3), 4 for (2:5), 2 for (3:3), and an
+element is `SBYT` / `LBYT`. `LBYT` gives 0 to 255, so -2 stored into an element reads back as
+254 and `pe(4) < 0` does not hold - the manual gives INTEGER1 -128 to 127. Ours gives the
+array no size.
+
+```
+; -2 =: pe(4)   (PKN3)
+567   170776 SAA - 2
+570   171404 SAX 4
+571    50124 LDT * 124
+572   142600 SBYT
+; pe(4) =: n   (PKN3)
+625   171404 SAX 4
+626    50067 LDT * 67
+627   142200 LBYT
+630     5067 STA I * 67
+```
+
+**A row of bits declared in a routine** (PKP1; `BUGS.md` nd100 D13). One word among the
+locals, filled on entry with the address for index 0, the words of the row behind the
+waiting values - as any array declared in a routine (2.6); the elements are then reached
+with `LDX ,B d` like those of a parameter.
+
+```
+470   146135 COPY SB DA
+471   172400 AAA 0
+472     4610 STA ,B - 170
+473    44606 LDA ,B - 172
+474   156774 SAD ZIN SHR 4
+475    54610 LDX ,B - 170
+```
+
+**A component of 8 bits on a byte of a record declared in a routine, stored into** (PKP1;
+`BUGS.md` A2): T := B + the displacement of the record. Measured for the two bytes of the
+first word only.
+
+```
+575    44606 LDA ,B - 172
+576   146136 COPY SB DT
+577   173210 AAT - 170
+600   171401 SAX 1
+601   142600 SBYT
+```
+
+**A bit as an operand of AND / OR as a value** (PKP1; `BUGS.md` A2). `vc.c4 AND f =: f` is
+the component and `AND I f`; with f already in A (the first run of PKM3, `va.a1 AND f =: f`
+behind `va.a4 =: f`) A was saved in a word of the stack element first and the AND taken
+with that word (`STA ,B -172 ; LDA ,X 0 ; SHA ZIN SHR 17 ; AND ,B -172`). `pa(3) AND pa(i) =:
+f` stores the left side into TWO words in a row:
+
+```
+703    46001 LDA ,X 1
+704   156461 SHA ZIN SHR 17
+705    71124 AND I * 124
+733   156561 SHA ZIN SHR 17
+734     4606 STA ,B - 172
+735     4607 STA ,B - 171
+```
+
+**An element stored into an element with an index through X**, `pa(i) =: pa(i + 1)` (PKP1;
+`BUGS.md` A2): X is saved with `STX` in a word of the stack element while the value is
+read, as for arrays (2.13).
+
+```
+765    55043 LDX I * 43
+766   173401 AAX 1
+767    45041 LDA I * 41
+770   156774 SAD ZIN SHR 4
+771    14606 STX ,B - 172
+```
+
+Also refused, because no probe had them: any other use than a read and a plain store (ADDR,
+`++`, `:=:`, a WRITE parameter, the variable of a FOR); a store used as a value; a call in
+the value stored into a component; a component of some bits in an array of records or in
+the record a routine returns; an index that is an array element, a record component or a
+call; a relation stored into an element with a constant index or an index that is worked
+out; `OUTPUT` straight of a bit (store it into a BOOLEAN first).
 
 ## 4. Records, pointers, arrays of other elements, two dimensions
 

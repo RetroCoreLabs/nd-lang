@@ -1,0 +1,2 @@
+   257    21[STOP] Invalid instruction 0x00 at PC=0x00000000 (uninitialized memory) CED=1 CAD=1 B=0x08000004 paddr=0x00000000 fetch_paddr=0x00000000 byte_at_repaddr=0x00 in_trap=0
+

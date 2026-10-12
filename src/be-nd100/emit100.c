@@ -878,29 +878,32 @@ static void binary(emitter *em, const ir_expr *e)
          * at", LDT I at (545-552); with a divisor that is worked out, "tl MOD (at +
          * 3)", the divisor waits in a word of the stack element as for "/" (635-645).
          * -7 MOD 3 prints -1: the remainder has the sign of the dividend.
-         * LIMIT: with sign only. MOD of two values that are never negative (no_sign)
-         * was not measured and is refused; the forms are those "/" has below, nothing
-         * else was probed.
+         * LIMIT: the forms are those "/" has below; nothing else was probed.
          */
-        if (e->kind == IRX_MOD && e->no_sign) {
-            refuse(em, "MOD of values that are never negative (not measured on PLANC-100)");
-            return;
-        }
-        if (e->no_sign) {
-            /*
-             * A division of two values that are never negative: the dividend is made
-             * 32 bits with ZEROS, "SWAP CLD SA DD" (A into D, A := 0), where the
-             * division with sign has SAD SHR 20; the rest is the same.
-             * Why: tests/oracle100 N100J, listing 1014-1017, "v1 / 7" with v1 an INTEGER
-             * RANGE (0:65535) holding 60000: LDA I v1 ; SWAP CLD SA DD ; SAT 7 ; RDIV ST,
-             * and the program prints 8571; 1035-1040, "u1 / u2" with two (0:255): LDA I
-             * u1 ; SWAP CLD SA DD ; LDT I u2 ; RDIV ST.
-             * Limit: measured with a constant and with a data-element as the divisor;
-             * a divisor that has to be worked out is refused. A divisor of a type that
-             * reaches above 32767 never comes here: the front end makes that a 32-bit
-             * division (divide() in lower.c, rule 1), which is refused below - PLANC-100
-             * calls a library routine for it (N100J 764-777).
-             */
+        /*
+         * RULE: the DIVIDEND alone decides how it is made 32 bits for RDIV: one that is
+         * never negative with ZEROS, "SWAP CLD SA DD" (A into D, A := 0); any other with
+         * its sign, SAD SHR 20 - whatever the divisor is, for "/" and for MOD alike.
+         * WHY (u an INTEGER RANGE (0:65535), b and b2 (0:255), w an INTEGER):
+         *     v1 / 7       LDA I v1 ; SWAP CLD SA DD ; SAT 7 ; RDIV ST   60000 / 7 prints
+         *                  8571                        (tests/oracle100 N100J 1014-1017)
+         *     u1 / u2      LDA I u1 ; SWAP CLD SA DD ; LDT I u2 ; RDIV ST    (N100J 1035-1040)
+         *     u / w        LDA I u ; SWAP CLD SA DD ; LDT I w ; RDIV ST      (LT 736-741)
+         *     b / w        the same                                           (LU 743-746)
+         *     u MOD w, b MOD w, b MOD b2   the same and COPY SD DA      (LU 563-567, 764, 1072)
+         *     u MOD 7, b MOD 7   LDA ; SWAP CLD SA DD ; SAT 7 ; RDIV ST ; COPY SD DA
+         *                                                               (LU 665-671, 1006)
+         *     w / b        LDA I w ; SAD SHR 20 ; LDT I b ; RDIV ST: the dividend has a
+         *                  sign                                         (LU 1030-1033)
+         * The front end marks only a division of TWO such values (ir.h, no_sign: its
+         * rule is the ND-500's), so the dividend's own mark is read here too.
+         * LIMIT: measured with a constant and with a data-element as the divisor; a
+         * divisor that has to be worked out is refused. A divisor of a type that reaches
+         * above 32767 never comes here: the front end makes that a 32-bit division
+         * (divide() in lower.c, rule 1), a call of the library (emit100_long.inc; "w / u"
+         * is LU 533-546).
+         */
+        if (e->no_sign || (a->nonneg && a->kind != IRX_CONST)) {
             if (!is_simple(em, b)) {
                 refuse(em, "a division without sign by a value that has to be worked out");
                 return;
@@ -912,6 +915,8 @@ static void binary(emitter *em, const ir_expr *e)
             else
                 op_simple(em, "ldt", b);
             insn(em, "rdiv st");
+            if (e->kind == IRX_MOD)
+                insn(em, "copy sd da");             /* the remainder */
             break;
         }
         /* PT 4: the dividend in A, widened into A,D; the divisor in T; RDIV ST */

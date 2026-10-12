@@ -238,8 +238,8 @@ component with a sign) and prints 5 and 4, on the ND-500 and natively. `PKU08` i
   pa`, probe `PKA01`): the lowering gives a data-element declared `= other` no bounds
   (`an array whose bounds are not known here`); this is not a fault of the bit code and has
   no entry of its own yet;
-- everything that reaches a bit on the ND-100, and any `ARRAY PACKED` there but BYTES: what
-  PLANC-100 F writes was **not measured** (only where the bits lie, `tests/oracle100/PKL1`);
+- the ND-100: measured and built for a read, a plain store and a BOOLEAN condition since
+  2026-10-13 - what is built and what is refused there is A21, `INTEGER1 ARRAY PACKED` A20;
 - a packed record with a range the real compiler gives too few bits: A19;
 - a range of 21 to 31 bits (ND-100: 17 to 31), a range that holds only 0, an enumeration of
   one value or of more than 128, a pointer in a packed record on the ND-100.
@@ -315,6 +315,61 @@ compiler's width holds the range and is what the manual asks for; probe
 `tests/oracle/dcl/PKW03` (17 such ranges) is the real object byte for byte and runs with the
 real output on the ND-500 and natively. Not measured: the ND-100 (such a range stays refused
 there).
+
+### A20 - `INTEGER1 ARRAY PACKED` on the ND-100: PLANC-100 F reads an element without its sign
+
+Measured 2026-10-13, probe `tests/oracle100/PKN3`. PLANC-100 F lays `INTEGER1 ARRAY PACKED`
+out and reaches it exactly as BYTES: `SIZE` is 6 for (1:4), 4 for (0:3), 4 for (2:5), 2 for
+(3:3) - the words from the one that holds the byte of the lowest index to the one with the
+highest - and an element is `SAX i ; LDT * ; SBYT` and `LBYT`. `LBYT` gives 0 to 255: `-2 =:
+pe(4) ; pe(4) =: n` prints 254 and `IF pe(4) < 0` does not hold. The manual gives INTEGER1
+the values -128 to 127, so the real code is not the manual's.
+
+Ours: the array has no size (`type_size_of` in `src/fe/layout.inc`), so every data-element
+of that type is refused by name (`a packed data-element whose layout is not measured ...`).
+To build it the manual's way an element read needs an instruction that widens the byte by
+its sign, and none was measured (PLANC-100 F writes none); to build it the real compiler's
+way would compile programs that read 254 for -2. The owner decides. An enumeration `ARRAY
+PACKED` has the same size (PKL1); its code was not measured.
+
+### A21 - Packing by bits on the ND-100: built for a read and a plain store, the rest refused
+
+Built 2026-10-13 from measurements on PLANC-100 F (`docs/be-nd100/data-patterns.md` section
+3; `src/be-nd100/emit100_packed.inc`; the ND-100 branches of `src/fe/packed.inc`): a
+component of some bits of a `RECORD PACKED` read, stored into and, a BOOLEAN one, as a
+condition - in a record of the module, behind a pointer, in a record parameter and in a
+record declared in a routine; an element of a `BOOLEAN ARRAY PACKED` of the module or of a
+parameter read and stored into; the row as an argument; start values of both. Fifteen
+probes are the real object and program file byte for byte (`e2e_nd100`, list `must`: PKM1 to
+PKM8, PKN2, PKN5, PKN6, PKN7, PKO1, PKO2, PKO3).
+
+Refused by name, each with the probe that shows what PLANC-100 F does:
+
+- a row of bits declared in a routine (PKP1: one word with the address for index 0, filled
+  on entry) - the ND-100 back end builds no array inside a routine (D13);
+- a component of 8 bits on a byte of a record declared in a routine, stored into (PKP1:
+  `COPY SB DT ; AAT d ; SAX n ; SBYT`, measured for the first word only);
+- a bit as an operand of AND / OR as a value (PKP1: with the other operand in A, A is saved
+  in a word of the stack element first; two elements store the left side into two words);
+- an element stored into an element with an index through X (PKP1: `STX` into a word of
+  the stack element), a relation stored into an element with a constant index or an index
+  that is worked out, an index that is an array element, a record component or a call;
+- a store into a bit used as a value, a call in the value stored into a component, a
+  component in an array of records or in the record a routine returns, `OUTPUT` straight
+  of a bit: not measured;
+- every other use (ADDR, `++`, `:=:`, WRITE parameter, the variable of a FOR), as A2;
+- `INTEGER1 ARRAY PACKED` (A20) and the ranges of A19.
+
+Measured on the ND-100 for A19 (PKN4, the widths read from the bytes printed): (-1:1) 1 bit,
+1 reads back -1; (-3:3) 2 bits, -3 reads 1 and 3 reads -1; (-129:127) 8 bits, -129 reads
+127; (-3:-2) 2 bits, -3 reads 1; (-1:0) 1, (-8:7) 4, (-1:2) 3 and (-100:128) 9 bits, all
+read back as stored. The same rule as PLANC-500 G. `pack_width` still refuses (-1:2) and
+(-100:128) on the ND-100 layout (the rule of the added sign bit is switched on for the
+ND-500 only): with this measurement it can be switched on there too.
+
+Not measured: TRUE stored into an element of a row of bits straight behind a TRUE stored
+into a component (does PLANC-100 F leave out the `SAA 1`?) - ours always writes it; a
+negative index (PLANC-100 F warns `NEGATIVE BOUND ILLEGAL` at the declaration).
 
 ### A3 - A set whose member range starts at 1 is refused at every use
 
@@ -482,6 +537,13 @@ was read, measured and built). The first 1 100 bytes of the chat client's progra
 first 1 700 of the chat server's are the real bytes, and both data areas have the real order
 and length; section 10.7 lists what is left there by cause.
 
+**After round five (2026-10-12): 147 of 199 probes match, 52 are open** - by the entry of
+the first difference: C10 18, C8 12, C12 11, C9 8, C11 1, C13 1, A18 1 (section 11 of that
+document). The chat client differs in 28 places (79 before), the chat server in 33 (92);
+their program lengths are 17 407 against 17 399 and 24 769 against 24 771 bytes. Section
+11.6 has the table by cause; 16 and 8 of the places are one cause that is measured and
+not built (the words of the frame, C9 below).
+
 ### C5 - nd500-as rounds text and data to an even length
 
 The assembler adds a zero byte to an odd text or data part (`pass2.c`, `mk_header`). The real
@@ -578,6 +640,28 @@ real program can go wrong there was not measured; ours stays on the safe side.
   with the whole register. Ours clears the rest of the register first. No probe that goes
   wrong was written for it yet.
 
+**Round five (2026-10-12)** (`docs/be-nd500/byte-differences.md` section 11):
+- built, each read in the real compiler: the right operand of a compare keeps the stamp
+  of its register (probe `be/RM11`); a RETURN without a value leaves what W1 holds
+  (`be/RM12`); the right operand of `X COMP2` is set up first (`be/CP01`, which matches);
+- **BE36 is settled and closed: after a narrow `DIV4` the rest of the remainder's
+  register is zero.** The ND-500 Reference Manual gives the rule in general and for
+  loads (ND-05.009.4, 7.4) and is silent in its DIV4 section; the ND-5000 microcode
+  (MICRO-5800-B30, `DIV4_COMM` 027474 to 027500) writes the remainder with the same typed
+  word as a load, and the Microprogram Guide (ND-05.022.1, 5.5) says that pass is what
+  cuts a byte or halfword result down. Ours drops the mask; BE36 matches. Section 11.3
+  there has every line that was read and what was not found;
+- **the CASE selector is measured (probe `be/CS09`): a written difference.** "a - 43 =: u;
+  CASE u" with a = 300 and u an `INTEGER RANGE (0:255)`: the real program jumps through
+  word 257 of a table of three and stops at address 0 (and prints 257 for `p(u)`); the
+  manual gives 1 21 31 7. A selector that is read from memory or loaded is right in the
+  real code, and there ours has the real bytes;
+- not built: the narrow in-value cut at the call (BE06, NW01). Open by first difference in
+  12 probes: the written differences RM07, PT01, PL01, NW01, BE40, CS09 and the chat
+  client; BE06; BE16, BE24, BE29 (old code); PKU07 (the PACKED worker's). The chat client has three masks behind
+  the out-value of the imported BYTE routine `MON1`, which are the case of BE40 (section
+  11.6 says what the owner would have to decide to make those three match).
+
 **Also built in round four** (section 10.4 of `docs/be-nd500/byte-differences.md`): one
 member of a set through the register memory; a register loaded with a constant counts as
 "not empty" at a label; a MOVE into a place no register holds forgets "last stored with 0";
@@ -596,6 +680,21 @@ forms the old code still writes (`push_temp` in `src/be-nd500/emit.c`); a call i
 value of an `OUTPUT`, where the real compiler fills the first parameters, moves FREES up
 (`W ADD2 B.10B,44B`), calls and moves it back (BE01, DCL30, BE28); and GEN03, where the real
 `INIT` asks for 8 bytes more than ours with no instruction that uses them (cause not found).
+
+**Round five: which words of the frame the real compiler takes is measured (probe
+`be/FL01`), and not built.** PLANC-500 G has one pool of one-word temporaries - the lowest
+free word, else a new one behind everything used so far. A part result takes one for a
+statement; the limit of a FOR that is worked out, the return address of a handler
+(`L =: B.x`) and the number of a MONITOR_CALL take one from the same pool, and the first
+two never give it back. Ours gives FOR limits and handler return addresses words of their
+own in front of every temporary (they are made by `frame_alloc` in `src/fe/lower.c`), so
+words lie in another order and the stack demand is 4 to 12 bytes bigger: 16 of the 28
+places left in the chat client, 8 of the 33 in the chat server. To build it the front end
+must say which words of the frame it made by itself and at which statement, and the
+ND-500 back end must place them. Built in round five: the three words in which the
+descriptor of a part of an array is built are a temporary of their own kind (`desc_take`
+in `src/be-nd500/regs.inc`; probe `be/AP03`). First difference in 8 probes (BE01, BE28,
+DCL30, GEN03, USE01, BE22, FL01, CHATSV).
 
 ### C10 - Instruction forms the emitter does not write yet
 
@@ -620,6 +719,17 @@ with `BY RLADDR array(Wn)` and `R.0B` (AL01); `x + 0` as an operand of a compare
 loads x into a register and writes no add (NW02 - read in `ASSM`, `0801B276`); element
 against component in a compare sets up the right operand's register first (CP01). First
 difference in 22 probes.
+
+**Round five:** done - arrays as parameters through the register memory, in the turn of
+the parameter: a whole array of the module whose lowest index is not 0 and every local
+array have their descriptor built in the parameter block (no descriptor in the data
+area), a part of an array has it built in three words of the frame and moved, also as
+the text of OUTPUT; `ADDR(a(i))` as a value is `Xn LADDR a(Wn)` in one register (probes
+`be/AP01` to `AP03`, which match; BE12, BE17, BE23, GEN08, CP01 and PKA02 match now).
+**Open:** a part of an array in a call the old code writes, or with a call in a bound;
+`ADDR` of an element of a local array or of an array of records; the text moves and
+SFILL (BE14, BE27, BE33, GEN35 - whose descriptor matches now); everything else named
+above. First difference in 18 probes.
 
 ### C11 - No arithmetic on constants at compile time
 
@@ -715,6 +825,14 @@ name means the later one, the label `X.2`).
 one routine, no free register, more than 64 indexed operands in one statement, more than
 64 CASE statements inside each other, out of memory. They print a message and `abort()`;
 turning them into a refused compile needs a way out of the middle of the emitter.
+**Done in round five:** all five end the COMPILE now - one message that names the limit
+and the source line (`nd500 back end: more than 64 CASE statements inside each other
+(source line 13)`), no text, a non-zero exit of `plancc`. `nd500_emit` sets a way back
+with `setjmp` and `limit_hit` (`src/be-nd500/emit.c`) goes there; the unit case
+`be_nd500.limits` reaches each of the five with the limits set low
+(`nd500_emit_test_limits`). **Left:** `src/be-nd500/packed.inc` has one `abort()` of its
+own (its owner's file, not changed); and the text of a routine's head that was being
+held while its body was written is not given back when a limit is hit there.
 
 ## ndlink - what the linker does not do
 

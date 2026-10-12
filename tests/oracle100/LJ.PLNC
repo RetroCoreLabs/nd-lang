@@ -1,0 +1,61 @@
+MODULE lj
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : a4, b4, c4, d4
+INTEGER : v, w
+BOOLEAN : p
+INTEGER RANGE (0:65535) : u
+INTEGER RANGE (0:100000) : r4
+INTEGER RANGE (-70000:70000) : s4
+PROGRAM : main
+INISTACK stack
+-300 =: w
+70000 =: a4
+60000 =: u
+a4 CONVERT INTEGER =: v
+OUTPUT(1,'I11',c4)
+w + 1 =: c4
+OUTPUT(1,'I11',c4)
+a4 + w * 2 =: c4
+OUTPUT(1,'I11',c4)
+w * 2 + a4 =: c4
+OUTPUT(1,'I11',c4)
+(a4 + a4) CONVERT INTEGER =: v
+OUTPUT(1,'I11',c4)
+a4 CONVERT INTEGER + 1 =: v
+OUTPUT(1,'I11',c4)
+w - a4 =: c4
+OUTPUT(1,'I11',c4)
+a4 - w =: c4
+OUTPUT(1,'I11',c4)
+u - a4 =: c4
+OUTPUT(1,'I11',c4)
+a4 * w =: c4
+OUTPUT(1,'I11',c4)
+w * a4 =: c4
+OUTPUT(1,'I11',c4)
+a4 / w =: c4
+OUTPUT(1,'I11',c4)
+w / a4 =: c4
+OUTPUT(1,'I11',c4)
+w =: v =: c4
+OUTPUT(1,'I11',c4)
+u + u =: c4
+OUTPUT(1,'I11',c4)
+w + u =: c4
+OUTPUT(1,'I11',c4)
+IF w < a4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF u > a4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 = w + 1 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+90000 =: r4
+r4 + 1 =: r4
+OUTPUT(1,'I11',r4)
+-60000 =: s4
+s4 + r4 =: c4
+OUTPUT(1,'I11',c4)
+a4 CONVERT INTEGER =: w
+OUTPUT(1,'I8',w)
+ENDROUTINE
+ENDMODULE

@@ -171,6 +171,17 @@ static const program programs[] = {
      * be/PKU08 (the value of a store into a component of some bits: the real program
      * prints 13 and 300, ours 5 and 4; BUGS.md A2). */
     P("dcl/PKW03"), P("be/PKU06"), P("be/PKU07"), P("be/PKU09"),
+    /* round five: a compare of two part results and the register given out behind it
+     * (RM11); parts of arrays and whole arrays as parameters, the address of an element
+     * as a value, and the words of the frame a descriptor is built in (AP01 to AP03) */
+    P("be/RM11"), P("be/AP01"), P("be/AP02"), P("be/AP03"),
+    /* what W1 holds behind a RETURN without a value (RM12); the words of the frame for
+     * FOR limits, handlers and part results (FL01). NOT in the list, for the reason BE08
+     * is not: be/CS09 (a CASE right behind a store of a word that does not fit the
+     * one-byte selector: the real program prints 257 and 21 and then jumps to address
+     * 0; the manual gives 1 21 31 7, and ours clears the rest of the register - BUGS.md
+     * C8). */
+    P("be/RM12"), P("be/FL01"),
     { NULL, NULL, 0 }
 };
 

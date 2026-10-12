@@ -1,0 +1,84 @@
+MODULE lr
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : a4, b4, x4
+INTEGER : v, i
+TYPE rt = RECORD
+  INTEGER : ca
+  INTEGER4 : c4
+  INTEGER4 : e4
+ENDRECORD
+rt : r1
+INTEGER4 ARRAY : la(1:4)
+ROUTINE VOID,INTEGER4 (INTEGER4) : same(p)
+  p RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER4 (INTEGER4, INTEGER4) : add4(p, q)
+  p + q RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+100000 =: a4
+7 =: b4
+2 =: i
+a4 =: la(1) =: la(2) =: la(3) =: r1.c4 =: r1.e4
+5 + (a4 + b4) =: x4
+OUTPUT(1,'I11',x4)
+70000 + (a4 + b4) =: x4
+OUTPUT(1,'I11',x4)
+5 - (a4 + b4) =: x4
+OUTPUT(1,'I11',x4)
+r1.c4 + (a4 + 1) =: x4
+OUTPUT(1,'I11',x4)
+la(i) + same(b4) =: x4
+OUTPUT(1,'I11',x4)
+(a4 + 1) + la(i) =: x4
+OUTPUT(1,'I11',x4)
+127 + a4 =: x4
+OUTPUT(1,'I11',x4)
+128 + a4 =: x4
+OUTPUT(1,'I11',x4)
+-128 + a4 =: x4
+OUTPUT(1,'I11',x4)
+-129 + a4 =: x4
+OUTPUT(1,'I11',x4)
+a4 - (-127) =: x4
+OUTPUT(1,'I11',x4)
+a4 - (-128) =: x4
+OUTPUT(1,'I11',x4)
+a4 - 0 =: x4
+OUTPUT(1,'I11',x4)
+a4 + 0 =: x4
+OUTPUT(1,'I11',x4)
+add4(a4, a4 * b4) =: x4
+OUTPUT(1,'I11',x4)
+add4(a4 * b4, b4) =: x4
+OUTPUT(1,'I11',x4)
+a4 * b4 * b4 =: x4
+OUTPUT(1,'I11',x4)
+a4 * (b4 * b4) =: x4
+OUTPUT(1,'I11',x4)
+la(i) / la(i + 1) =: x4
+OUTPUT(1,'I11',x4)
+r1.c4 MOD b4 =: x4
+OUTPUT(1,'I11',x4)
+5 + la(i) =: x4
+OUTPUT(1,'I11',x4)
+a4 =: b4 =: la(i)
+OUTPUT(1,'I11',x4)
+OUTPUT(1,'I11',a4 * b4)
+OUTPUT(1,'I11',a4 + b4)
+OUTPUT(1,'I11',same(a4))
+IF b4 > 127 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF b4 > 128 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF b4 > -128 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF b4 > -129 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 * b4 > b4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF same(a4) = same(b4) THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+ENDROUTINE
+ENDMODULE

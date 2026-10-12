@@ -1,0 +1,68 @@
+MODULE ln
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : a4, b4, c4, d4
+INTEGER : v, w
+BOOLEAN : p
+INTEGER4 : e4
+PROGRAM : main
+INISTACK stack
+100000 =: a4
+a4 =: b4
+a4 + 1 =: c4
+OUTPUT(1,'I11',c4)
+5 =: a4 =: b4
+OUTPUT(1,'I11',b4)
+a4 + b4 =: c4
+c4 + 1 =: d4
+OUTPUT(1,'I11',d4)
+a4 =: c4
+c4 =: d4
+c4 + a4 =: e4
+OUTPUT(1,'I11',e4)
+a4 =: c4
+b4 + c4 =: e4
+OUTPUT(1,'I11',e4)
+a4 =: c4
+c4 - b4 =: e4
+OUTPUT(1,'I11',e4)
+a4 =: c4
+b4 - c4 =: e4
+OUTPUT(1,'I11',e4)
+a4 =: c4
+IF c4 > b4 THEN 1 =: v ENDIF
+OUTPUT(1,'I4',v)
+a4 =: c4
+IF b4 > c4 THEN 1 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 > b4 THEN 6 =: c4 ELSE 7 =: c4 ENDIF
+c4 + 1 =: d4
+OUTPUT(1,'I11',d4)
+a4 + b4 =: c4
+a4 + b4 =: d4
+OUTPUT(1,'I11',d4)
+a4 =: c4
+c4 * b4 =: e4
+OUTPUT(1,'I11',e4)
+a4 =: c4
+b4 * c4 =: e4
+OUTPUT(1,'I11',e4)
+a4 =: c4
+c4 CONVERT INTEGER =: v
+c4 + 1 =: d4
+OUTPUT(1,'I11',d4)
+3 =: v
+v =: a4
+v + 1 =: w
+a4 + 1 =: d4
+OUTPUT(1,'I11',d4)
+a4 =: c4
+OUTPUT(1,'I11',c4)
+a4 =: c4
+- c4 =: d4
+OUTPUT(1,'I11',d4)
+0 =: a4
+0 =: b4
+a4 =: c4
+OUTPUT(1,'I11',c4)
+ENDROUTINE
+ENDMODULE

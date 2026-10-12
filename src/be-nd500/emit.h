@@ -17,4 +17,8 @@ char *nd500_emit(const ir_unit *unit, size_t *len);
 void nd500_emit_test_limits(int temp_words, int indexed, int case_depth, int registers,
                             long allocs);
 
+/* The message of the last limit nd500_emit ended a compile on ("" if none): the limit by
+ * name and the source line. The same text went to stderr. */
+const char *nd500_emit_last_limit(void);
+
 #endif /* PLANC_BE_ND500_EMIT_H */

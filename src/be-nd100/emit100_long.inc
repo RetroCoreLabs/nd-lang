@@ -263,6 +263,7 @@ typedef struct lop {
 } lop;
 
 static void long_work(emitter *em, const ir_expr *e);
+static void long_store(emitter *em, const ir_expr *e);
 
 /* The word with a constant pair, the high word first (LA 677-703: 100000 is 1B 103240B,
  * 5 is 0 5). A pair is a word of its own every time it is used (ref_kind: K_ONE). */
@@ -408,6 +409,20 @@ static void long_gen(emitter *em, const ir_expr *e, lop *d)
         d->ix = 1;
         return;
     }
+    /* RULE: the value of a store into a plain data-element is that data-element: when
+     * something else needs A,D before it is used, nothing is saved, and it is loaded
+     * from its place again.
+     * WHY: "a4 =: b4 =: la(i)" is LDD I a4 ; STD I b4 ; LDA I i ; SHA 1 ; STA ,B t ; LDD I
+     * b4 ; LDX ,B t ; STD ,X I (tests/oracle100 LR, listing 1560-1567) - no STD ,B for
+     * the pair, where a value that was worked out waits in two words (LK 1237).
+     * LIMIT: while the pair is known to hold the data-element nothing is loaded
+     * (long_in_ad), so "5 =: a4 =: b4" stays LDD * ; STD I ; STD I (LN 534-536). */
+    if (e->kind == IRX_STORE && e->b != NULL && long_is_place(e->b)) {
+        long_store(em, e);
+        d->kind = LK_PLACE;
+        d->e = e->b;
+        return;
+    }
     long_work(em, e);
     d->kind = LK_REG;
 }
@@ -492,9 +507,10 @@ static void long_to_lt(emitter *em, int minus)
     }
 }
 
-/* A constant from -128 to 127 into L,T without A: SAT c, and L := 0 (COPY DL, 146104B)
+/* A constant from -127 to 127 into L,T without A: SAT c, and L := 0 (COPY DL, 146104B)
  * or L := -1 (COPY CM1 DL, 146304B) by its sign (LB 1123-1124: SAT 5 ; COPY DL; LA
- * 613-614: SAT -1 ; COPY CM1 DL). */
+ * 613-614: SAT -1 ; COPY CM1 DL). The callers keep to -127 .. 127: PLANC-100 F loads -128
+ * and 128 as a pair though SAT holds -128 ("b4 > -128", "-128 + a4": LR 2007, 1074). */
 static void long_small_lt(emitter *em, int v)
 {
     insn(em, "sat %d", v);
@@ -547,7 +563,9 @@ static void long_const_add(emitter *em, int32_t v)
  * added. Which is "the first":
  *   - a constant on the right is added from the list (long_const_add);
  *   - when the left side is a plain data-element (of the module or of the stack
- *     element) and the right side is neither that nor a constant, the two change places;
+ *     element) or a constant and the right side is neither of those, the two change
+ *     places - so a constant on the left of something that is worked out is added from
+ *     the list like one on the right;
  *   - an operand that already stands in A,D goes into L,T from there, and the other one
  *     is loaded.
  * WHY, each row a measurement:
@@ -555,7 +573,18 @@ static void long_const_add(emitter *em, int32_t v)
  *                                                                       (LA 530-535)
  *     m4 + a4, a4 + m4, m4 + n4 (locals)   the same, the left one first (LQ 1330-1401)
  *     5 + a4           SAT 5 ; COPY DL ; LDD I a4                       (LF 1066-1072)
+ *     127 + a4         SAT 127 ; COPY DL ...; 128 + a4, -128 + a4, -129 + a4 are LDD *
+ *                      (the constant) ; COPY SD DT ; COPY SA DL ; LDD I a4: SAT only from
+ *                      -127 to 127                                      (LR 1031-1124)
  *     70000 + a4       LDD * ; COPY SD DT ; COPY SA DL ; LDD I a4       (LF 1107-1114)
+ *     5 + (a4 + b4)    the sum ; LDT * ; RADD ST DD ; RADD ADC DA       (LR 565-575)
+ *     70000 + (a4 + b4)    the same with ADD * behind it                (LR 612-623)
+ *     5 + la(i)        LDA I i ; SHA 1 ; COPY SA DX ; LDD ,X I ; LDT * ; RADD ST DD ;
+ *                      RADD ADC DA                                      (LR 1535-1543)
+ *     r1.c4 + (a4 + 1) the sum from A,D into L,T ; LDX * ; LDD ,X 1     (LR 667-677)
+ *     la(i) + same(b4) the index waits over the call                    (LR 714-732)
+ *     (a4 + 1) + la(i) the sum waits (STD ,B t1), the index waits (STA ,B t2), LDD ,B t1
+ *                      ; to L,T ; LDX ,B t2 ; LDD ,X I                  (LR 777-1014)
  *     - a4 + b4        ... the minus ; COPY SD DT ; COPY SA DL ; LDD I b4   (LF 1266-1275)
  *     a4 + w, w + a4   LDA I w ; SAD SHR 20 ; COPY SD DT ; COPY SA DL ; LDD I a4
  *                                                                       (LD 523-531, 546-554)
@@ -587,7 +616,7 @@ static void long_add(emitter *em, const ir_expr *e)
     lop     a, b;
     int32_t v;
 
-    if (long_is_place(x) && !long_is_place(y) && !long_const(y, &v)) {
+    if ((long_is_place(x) || long_const(x, &v)) && !long_is_place(y) && !long_const(y, &v)) {
         x = e->b;
         y = e->a;
     }
@@ -607,7 +636,7 @@ static void long_add(emitter *em, const ir_expr *e)
         long_load(em, &a);
     } else {
         long_hold(em, &b);
-        if (a.kind == LK_CONST && a.value >= -128 && a.value <= 127)
+        if (a.kind == LK_CONST && a.value >= -127 && a.value <= 127)
             long_small_lt(em, (int)a.value);
         else {
             long_load(em, &a);
@@ -681,16 +710,22 @@ static void long_sub(emitter *em, const ir_expr *e)
  * EMULATE THE MECHANISM: nothing is worked out here in another way - no shift for a
  * power of two, no folding; the routine of the real library is called with the registers
  * and the parameter PLANC-100 F gives it. What 5IDV does with a divisor of 0 is in LP 4.
- * LIMIT: an operator that stands inside an argument of a call that is not the first one
- * (the number of an OUTPUT too) is refused: FREES has to be moved past the words already
- * written there, as for a call (emit100_routines.inc, frees_add), and where PLANC-100 F
- * does that for a library routine was not measured. Division and MOD "without sign"
- * (ir.h, no_sign) were not measured for 32 bits and are refused.
+ * INSIDE AN ARGUMENT that is not the first one (the number of an OUTPUT too) FREES is
+ * moved past the words already written, as for any call there (emit100_routines.inc,
+ * frees_add), and the result waits in two words while FREES goes back:
+ *     add4(a4, a4 * b4)    LDD I a4 ; LDX ,B -176 ; STD ,X 6 ; COPY SX DA ; AAA 10 ; STA ,B
+ *                      -176 ; LDD I b4 ; LDX ,B -176 ; STD ,X 6 ; LDD I a4 ; JPL I (5IMU ;
+ *                      JPL I (5ERET ; STD ,B t ; LDA ,B -176 ; AAA -10 ; STA ,B -176 ; LDD
+ *                      ,B t ; LDX ,B -176 ; STD ,X 10                   (LR 1270-1312)
+ *     OUTPUT(1,'I11',a4 * b4)  the same with AAA 12                     (LR 1611-1632)
+ *     add4(a4 * b4, b4)    the first argument: FREES is not moved       (LR 1331-1342)
+ * LIMIT: division and MOD "without sign" (ir.h, no_sign) were not measured for 32 bits
+ * and are refused.
  */
 static void long_muldiv(emitter *em, const ir_expr *e)
 {
     lop a, b;
-    int outer_at = em->block_at;
+    int outer_at = em->block_at, bump = 0, t;
 
     if ((e->kind == IRX_DIV || e->kind == IRX_MOD) && e->no_sign) {
         refuse(em, "a 32-bit division or MOD of values that are never negative (not "
@@ -698,9 +733,9 @@ static void long_muldiv(emitter *em, const ir_expr *e)
         return;
     }
     if (outer_at > X_PARAM) {
-        refuse(em, "a 32-bit multiplication or division inside an argument that is not "
-                   "the first one (not measured: FREES has to be moved)");
-        return;
+        long_free_a(em);
+        bump = outer_at;
+        frees_add(em, bump);
     }
     em->block_at = 0;
     long_gen(em, e->a, &a);
@@ -716,6 +751,13 @@ static void long_muldiv(emitter *em, const ir_expr *e)
                                  e->kind == IRX_DIV ? "5IDV" : "5IMOD"));
     ref(em, "jpl i", library(em, "5ERET"));
     em->x_frees = 0;
+    if (bump) {
+        t = slot_get(em, 2);
+        insn(em, "std ,b %d", t);
+        frees_add(em, -bump);
+        insn(em, "ldd ,b %d", t);
+        slot_free(em, t);
+    }
     em->block_at = outer_at;
 }
 
@@ -901,14 +943,15 @@ static void long_eval(emitter *em, const ir_expr *e)
  * skip ("DO WHILE b4 < c4 ; b4 + 1 =: b4" goes on with RINC DD, LG 1550-1555).
  * LIMIT: T is a label of this back end that only the one or two jumps of this relation
  * reach. Relations "without sign" between 32-bit values (ir.h, no_sign) were not
- * measured and are refused. A constant on the right goes into L,T with SAT from -128 to
- * 127 (measured from -3 to 7; LP 3 has the edges).
+ * measured and are refused. A constant on the right goes into L,T with SAT from -127 to
+ * 127: "b4 > 127" is SAT 127 ; COPY DL, "b4 > 128", "b4 > -128" and "b4 > -129" load a
+ * pair (LR 1724-1726, 1755, 2007, 2041).
  */
 static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
 {
     lop           a, b;
     ir_cmp        stay = e->cmp;
-    int           zero, t_label = -1;
+    int           zero, t_label = -1, usign;
     const ir_var *d_known, *z_known;
     int           x_known;
     const char   *first, *second, *third;
@@ -918,10 +961,27 @@ static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
     if (em->why)
         return;
     if (e->no_sign) {
-        refuse(em, "a relation between 32-bit values that are never negative (not "
-                   "measured on PLANC-100)");
+        refuse(em, "a relation between 32-bit values that the front end marks as without "
+                   "sign (not measured on PLANC-100)");
         return;
     }
+    /* RULE: when one side is a 32-bit value of a type that is never negative (a RANGE
+     * from 0 up that does not fit 16 bits), the HIGH words are compared without sign
+     * too: MGRE in the first skip in place of GRE.
+     * WHY: "r4 > q4" with two INTEGER RANGE (0:100000) is ... SKP DL MGRE SA ; JMP T ; SKP
+     * DA UEQ SL ; SKP DT MLST SD ; JMP F (tests/oracle100 LT, listing 1047-1053); "r4 >
+     * a4" with a4 an INTEGER4 the same (1101): one such operand is enough; "r4 < 5" SKP
+     * DA MGRE SL (1172). A 16-bit value that is never negative and was widened does NOT
+     * do this: "u > a4" is SKP DL GRE SA (LJ 1265).
+     * "r4 <= q4" and "r4 >= q4" the same (LU 1175, 1227). With 0 on the right: "r4 > 0"
+     * and "r4 >= 0" are SKP MGRE SA (LU 1307, 1377); "r4 < 0" and "r4 <= 0" keep the jump
+     * on the sign of A, JAN (LU 1346, 1426) - the real compiler's code, though such a
+     * value is never below 0.
+     * LIMIT: the mark comes from the front end (lower.c, scalar_of: set for a 32-bit
+     * range from 0 up when the layout is the ND-100's); a value that was worked out has
+     * none, so "r4 + 1 > q4" is without sign because of q4 (LU 1542). */
+    usign = (e->a->nonneg && e->a->kind != IRX_CONST && e->a->kind != IRX_WIDEN) ||
+            (e->b->nonneg && e->b->kind != IRX_CONST && e->b->kind != IRX_WIDEN);
     if (when) {                     /* jump if it holds: stay if the opposite holds */
         switch (e->cmp) {
         case IRC_EQ: stay = IRC_NE; break;
@@ -941,7 +1001,7 @@ static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
     zero = b.kind == LK_CONST && b.value == 0;
     if (zero)
         ;                                           /* nothing into L,T */
-    else if (b.kind == LK_CONST && b.value >= -128 && b.value <= 127)
+    else if (b.kind == LK_CONST && b.value >= -127 && b.value <= 127)
         long_small_lt(em, (int)b.value);
     else {
         long_load(em, &b);
@@ -1006,6 +1066,12 @@ static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
             snprintf(em->items[em->nitems - 1].jax, sizeof em->items[0].jax, "%s", jax);
             em->items[em->nitems - 1].on_a = 1;
         } else {
+                if (usign && strcmp(first, "skp da gre sl") == 0)
+                first = "skp da mgre sl";           /* 141445B */
+            else if (usign && strcmp(first, "skp dl gre sa") == 0)
+                first = "skp dl mgre sa";           /* 141454B */
+            else if (usign && strcmp(first, "skp gre sa") == 0)
+                first = "skp mgre sa";              /* 141450B */
             insn(em, "%s", first);
             jump(em, t_label);
         }
@@ -1022,7 +1088,7 @@ static void long_cond_jump(emitter *em, const ir_expr *e, int l, int when)
         em->x_frees = x_known;
         em->dead = 0;
     }
-    /* ten words must be free in front of the next list: pool_first, P5 */
+    /* five words must be free in front of the next list: pool_first, P5 */
     if (first_line < em->nitems)
-        em->items[first_line].ahead = 10;
+        em->items[first_line].ahead = 5;
 }

@@ -137,7 +137,7 @@ static ir_expr *packed_bit_field(lowerer *lw, const fe_sym *fld, ir_expr *word, 
      * a2 the bits 14 to 12 is SAD SHR 3 ; LDA ,X 0 ; SHA ROT 1 ; SAD 3 ; SHA ROT 14 ; STA
      * ,X 0). The sign rule below holds there too: (-8:7), (-4:3), (-128:127) and INTEGER1
      * are read with SHA SHR, a range from 0, BYTE and an enumeration with SHA ZIN SHR
-     * (PKM2 555-557, PKN5 734-737, 755-757, 775-1000). */
+     * (PKM2 555-557, 534-537; PKN5 707-710, 571-572). */
     word->size = fe_layout(lw->res->opt.data_layout)->machine == 100 ? 2 : 4;
     e->a = word;
     e->value = fld->bit_first;
@@ -222,9 +222,10 @@ static ir_expr *packed_bit_elem(lowerer *lw, const fe_node *n)
          * Evidence: tests/oracle100 PKM9 - pd(8:15), pe(5:20) and pg(17:40) printed byte
          *   by byte after stores: pg with 17, 32 and 40 set is 64 0 128 128, so 17 lies
          *   in the first word of pg and the address word is one word in front of it;
-         *   PKM8 - pb(1:16) as a parameter: LDT * with LR 461, the start of pb.
+         *   PKM8 - pb(1:16) as a parameter: LDT * with LR 461, the start of pb
+         *   (listing 667).
          * Limit: a data-element of the module. One declared in a routine is refused at
-         *   its declaration (packed_local_bits; measured in PKM8, the ND-100 back end
+         *   its declaration (packed_local_bits; measured in PKP1, the ND-100 back end
          *   builds no array inside a routine, BUGS.md nd100 D13).
          */
         if (nd100)
@@ -352,8 +353,8 @@ static void packed_local_bits(lowerer *lw, const fe_node *d)
         /* ND-100: measured, not built. PLANC-100 F gives it one word among the locals
          * that is filled on entry with the address for index 0 (COPY SB DA ; AAA d ; STA
          * ,B -170) and puts the words of the array behind the waiting values, exactly
-         * as for any array declared in a routine (tests/oracle100 PKM8, listing 605-607
-         * and 610-622; docs/be-nd100/data-patterns.md 2.6 and 3.6). The ND-100 back end
+         * as for any array declared in a routine (tests/oracle100 PKP1, listing 470-472
+         * and 473-505; docs/be-nd100/data-patterns.md 2.6 and 3.6). The ND-100 back end
          * builds no array inside a routine yet (BUGS.md nd100 D13). */
         refuse(lw, d, "this BOOLEAN ARRAY PACKED (BITS) declared inside a routine: on the "
                       "ND-100 (BUGS.md nd100 D13), or not one dimension with known bounds "
@@ -404,10 +405,10 @@ static ir_expr *packed_bit_array_argument(lowerer *lw, const fe_node *at, ir_exp
      * Why: the routine that gets it reaches element i through "LDX ,B d ; RADD SA DX"
      *   with A = i / 16, so the first word of the descriptor must be the address for
      *   index 0.
-     * Evidence: PLANC-100 F, tests/oracle100 PKM8 - "bnd(pb)" with pb(1:16) at 461: SAA
+     * Evidence: PLANC-100 F, tests/oracle100 PKM8 - "tst(pb, 7)" with pb(1:16) at 461: SAA
      *   20 ; COPY SA DD ; SAA 1 ; LDT * (LR 461) ; LDX ,B -176 ; STF ,X 6 (listing
-     *   1041-1046); "tst(pa, 20)" with pa(0:31): SAA 37 ; SWAP CLD SA DD ; LDT * ; LDX ,B
-     *   -176 ; STF ,X 6 (743-747); the routine prints MININDEX 1 and MAXINDEX 16, and
+     *   664-671); "tst(pa, 20)" with pa(0:31): SAA 37 ; SWAP CLD SA DD ; LDT * ; LDX ,B
+     *   -176 ; STF ,X 6 (636-642); the routine prints MININDEX 1 and MAXINDEX 16, and
      *   the element it tests is the one that was set (PKM8.out).
      * Limit: an array of the module with one dimension. e->a keeps the size the caller
      *   gave it: the ND-100 back end takes the bytes to index 0 from e->a->value and

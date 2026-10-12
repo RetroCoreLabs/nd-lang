@@ -1,0 +1,57 @@
+MODULE lg
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : a4, b4, c4, d4
+INTEGER : v, w
+BOOLEAN : p
+PROGRAM : main
+INISTACK stack
+100000 =: a4
+7 =: b4
+9 =: c4
+IF b4 < 5 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF b4 > 300 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 >< 0 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 <= 0 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 >= 0 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF 0 < a4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF b4 >< 7 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF b4 <= -3 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 < b4 OR v = 1 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 > b4 AND b4 < c4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 = b4 OR b4 >< c4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF NOT (a4 < b4) THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 + 1 > b4 - 1 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 + b4 > c4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 > b4 + c4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+a4 < b4 =: p
+OUTPUT(1,'L4',p)
+a4 = b4 =: p
+OUTPUT(1,'L4',p)
+a4 >= b4 =: p
+OUTPUT(1,'L4',p)
+DO WHILE b4 < c4
+b4 + 1 =: b4
+ENDDO
+OUTPUT(1,'I11',b4)
+DO
+b4 - 1 =: b4
+WHILE b4 > 3
+ENDDO
+OUTPUT(1,'I11',b4)
+ENDROUTINE
+ENDMODULE

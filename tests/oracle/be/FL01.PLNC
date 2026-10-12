@@ -1,0 +1,66 @@
+MODULE fl01
+% Which word of the frame each thing gets that the compiler makes room for by
+% itself: the return address of a handler, the limit of a FOR that is worked
+% out, a part result that waits over a call, the number of a MONITOR_CALL -
+% in every order, to see which words are used again and which are not.
+INTEGER ARRAY : stack(0:400)
+INTEGER : n := 3, g, t
+ROUTINE VOID,INTEGER (INTEGER) : f(x)
+  x + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : forfor(m)
+  INTEGER : i, s
+  0 =: s
+  FOR i IN 1:m + 1 DO
+    s + i =: s
+  ENDFOR
+  FOR i IN 1:m + 2 DO
+    s + i =: s
+  ENDFOR
+  s RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : tempfor(m)
+  INTEGER : i, s
+  f(m) + f(m + 1) =: s
+  FOR i IN 1:m + 1 DO
+    s + i =: s
+  ENDFOR
+  f(s) + f(m) =: s
+  s RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : fortemp(m)
+  INTEGER : i, s
+  0 =: s
+  FOR i IN 1:m + 1 DO
+    s + f(i) + f(m) =: s
+  ENDFOR
+  f(s) + f(m) =: s
+  s RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : hand(m)
+  INTEGER : i, s
+  f(m) + f(m + 1) =: s
+  ON ROUTINEERROR DO
+    0 =: s
+  ENDON
+  f(s) + f(m) =: s
+  ON ROUTINEERROR DO
+    1 =: s
+  ENDON
+  FOR i IN 1:m + 1 DO
+    s + f(i) + f(m) =: s
+  ENDFOR
+  s RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  forfor(n) =: g
+  OUTPUT(1, 'I6', g)
+  tempfor(n) =: g
+  OUTPUT(1, 'I6', g)
+  fortemp(n) =: g
+  OUTPUT(1, 'I6', g)
+  hand(n) =: g
+  OUTPUT(1, 'I6', g)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,67 @@
+MODULE lu
+INTEGER ARRAY : stack(0:300)
+INTEGER RANGE (0:100000) : r4, q4
+INTEGER RANGE (0:65535) : u, u2
+INTEGER RANGE (0:255) : b, b2
+INTEGER : v, w
+INTEGER4 : a4, x4
+PROGRAM : main
+INISTACK stack
+90000 =: r4
+7 =: q4
+60000 =: u
+3 =: u2
+-5 =: w
+100000 =: a4
+200 =: b
+9 =: b2
+w / u =: v
+OUTPUT(1,'I7',v)
+u MOD w =: v
+OUTPUT(1,'I7',v)
+w MOD u =: v
+OUTPUT(1,'I7',v)
+u MOD u2 =: v
+OUTPUT(1,'I7',v)
+u MOD 7 =: v
+OUTPUT(1,'I7',v)
+b / w =: v
+OUTPUT(1,'I7',v)
+b MOD w =: v
+OUTPUT(1,'I7',v)
+b MOD 7 =: v
+OUTPUT(1,'I7',v)
+w / b =: v
+OUTPUT(1,'I7',v)
+b / b2 =: v
+OUTPUT(1,'I7',v)
+b MOD b2 =: v
+OUTPUT(1,'I7',v)
+u / 7 =: v
+OUTPUT(1,'I7',v)
+w MOD 7 =: v
+OUTPUT(1,'I7',v)
+IF r4 <= q4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF r4 >= q4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF r4 >< q4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF r4 > 0 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF r4 < 0 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF r4 >= 0 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF r4 <= 0 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF r4 >< 0 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF a4 < r4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF r4 + 1 > q4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+IF 5 < r4 THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+ENDROUTINE
+ENDMODULE

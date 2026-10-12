@@ -58,6 +58,15 @@
  *   storage (may_alias); a POINTER stored through a pointer (store_note, probe PL01 - a
  *   fault this file had itself). The set OPERATORS on sets of more than one word, text,
  *   lists and the rest named above are still the old code's.
+ *   Since round five also built here: arrays, parts of arrays and the address of an
+ *   element as parameters (array_param, desc_take, eval IRX_ADDR); the stamp the right
+ *   operand of a compare keeps and the order the operands of X COMP2 are set up in
+ *   (val_jump); what a RETURN without a value leaves in W1 (val_statement); the rest of
+ *   the register after a narrow DIV4 (eval, IRX_MOD - with the manual and microcode lines
+ *   it rests on). A part of an array in a call the old code writes is still the old
+ *   code's. MEASURED AND NOT BUILT: the limit of a FOR and the return address of a
+ *   handler take a word from the pool of one-word temporaries and keep it (probe
+ *   tests/oracle/be FL01; BUGS.md C9) - here they are words the front end laid out.
  */
 
 #define E_ZERO  0
@@ -2479,8 +2488,15 @@ static int val_output(emitter *em, const ir_stmt *s)
     int dev_early = !plain_expr(s->e), val_early = !is_text && !plain_expr(s->e2);
     value dev, val;
 
+    /* (a part of an array as the text is built where its turn comes, like the part of
+     * an array that is a parameter - array_param; tests/oracle/be BE23 line 41,
+     * "OUTPUT(1,'A',tx(2:5))": R := B.10B; W SET1 R.24B; BY BMOVE format,R.30B,14B;
+     * W MOVE 5B,B.34B; W MOVE 2B,B.30B; W2 := address; W2 =: B.24B;
+     * BY BMOVE B.24B,R.44B,14B) */
     if (is_text && !(s->e2 && (s->e2->kind == IRX_ADDR_STR || s->e2->kind == IRX_DESC ||
-                               (s->e2->kind == IRX_ADDR_ARR && s->e2->a->kind == IRX_VAR))))
+                               (s->e2->kind == IRX_ADDR_ARR && s->e2->a->kind == IRX_VAR) ||
+                               (s->e2->kind == IRX_SUB_ARR && plain_expr(s->e2->b) &&
+                                plain_expr(s->e2->c)))))
         return 0;
     if (dev_early)
         eval(em, s->e, &dev);
@@ -2491,7 +2507,9 @@ static int val_output(emitter *em, const ir_stmt *s)
     param_store(em, &dev, 4, 20);
     load_frees(em);
     out(em, "        by bmove vd_%d,r.24,$12\n", string_descriptor(em, s->format));
-    if (is_text) {
+    if (is_text && s->e2->kind == IRX_SUB_ARR)
+        array_param(em, s->e2, 36);
+    else if (is_text) {
         load_frees(em);
         gen_descriptor(em, s->e2, "r", 36);
     } else {
@@ -2649,8 +2667,24 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
                     r = load_value(em, &b, 0);
                     take(em, &b, r, from);
                 }
-                src_text(em, &a, sa, sizeof sa);
+                /*
+                 * THE RIGHT OPERAND OF X COMP2 IS SET UP FIRST
+                 *
+                 * Rule: when both operands stand as storage, the register the RIGHT one
+                 *   needs (the index of an element, R for a component) is loaded before
+                 *   the one the left operand needs.
+                 * Why: PLANC-500 G - the same order as for a MOVE, where the destination
+                 *   (the second operand of the tree node) is set up before the source
+                 *   (0801C38A-0801C3FD; the compare goes through the same test routine,
+                 *   0801C234, called at 08018CAF). Not read further than that.
+                 * Evidence: tests/oracle/be CP01 line 68 "IF ia(i) < r1.f2": R := r1;
+                 *   W2 := i; W COMP2 ia(W2),R.4B; line 69 "IF r1.f2 < ia(i)": W2 := i;
+                 *   R := r1; W COMP2 R.4B,ia(W2). Until round five ours set up the left
+                 *   operand first.
+                 * Limit: only the order of two loads; nothing a program computes.
+                 */
                 src_text(em, &b, sb, sizeof sb);
+                src_text(em, &a, sa, sizeof sa);
                 out(em, "        %s comp2 %s,%s\n", ty(size), sa, sb);
             }
             compared(em, &a);
@@ -3021,9 +3055,16 @@ static int val_statement(emitter *em, const ir_stmt *s)
                 narrow_const(&v, em->rt->out_size);
             load_value(em, &v, E_W1);
             consume(em, &v);
+            rm->ent[E_W1].kind = WH_NONE;
+            rm->ent[E_W1].val = NULL;
         }
-        rm->ent[E_W1].kind = WH_NONE;
-        rm->ent[E_W1].val = NULL;
+        /* A RETURN WITHOUT A VALUE leaves what W1 holds: the routine for it (08013C39)
+         * touches no table; only the one with a value (GENERET 08013CBA) loads W1 and
+         * clears its entry (08013CDE). So at the ENDIF behind "IF .. THEN RETURN ENDIF" a
+         * data-element W1 held at the jump is still held: the chat client, program
+         * 21171B to 21204B (routine winGo) - W1 := w; W TEST winUsed(W1); IF >< GO; RET;
+         * W1 COMP curWin - and tests/oracle/be RM12 line 15. Until round five ours
+         * cleared W1 here always and wrote W COMP2 w,curWin. */
         if (s->kind == IRS_ERRETURN)
             leave(em, "retk");                                           /* CP 2.2 */
         else if (em->rt->is_main)       /* the program ends (probe BE23; CP 2.1) */

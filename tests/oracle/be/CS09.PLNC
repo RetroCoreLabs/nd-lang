@@ -1,0 +1,42 @@
+MODULE cs09
+% CASE on a one-byte selector that was just stored from a word that does not fit
+% a byte: 300 - 43 = 257, and the selector, an INTEGER RANGE (0:255), is 1.
+% PLANC-500 G compares one byte with the limit and then jumps through the table
+% with the WHOLE register (257): what does its program do? The FIRST CASE reads
+% the selector from memory again (a call lies between) and must give 21; the
+% second one has the register of the store.  Measured: 257 21, then a jump to 0.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+INTEGER RANGE (0:255) : u
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+300 =: a
+0 =: b
+a - 43 =: u
+p(u)
+CASE u
+  INCASE 0
+    20 =: b
+  INCASE 1
+    21 =: b
+  INCASE 2
+    22 =: b
+ENDCASE
+p(b)
+0 =: b
+a - 43 =: u
+CASE u
+  INCASE 0
+    30 =: b
+  INCASE 1
+    31 =: b
+  INCASE 2
+    32 =: b
+ENDCASE
+p(b)
+p(7)
+ENDROUTINE
+ENDMODULE

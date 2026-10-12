@@ -1,0 +1,51 @@
+MODULE lf
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : a4, b4, c4, d4
+INTEGER : v, w
+BOOLEAN : p
+PROGRAM : main
+INISTACK stack
+100000 =: a4
+7 =: b4
+a4 + 5 =: c4
+OUTPUT(1,'I11',c4)
+a4 + 127 =: c4
+OUTPUT(1,'I11',c4)
+a4 + 128 =: c4
+OUTPUT(1,'I11',c4)
+a4 + 300 =: c4
+OUTPUT(1,'I11',c4)
+a4 + 32768 =: c4
+OUTPUT(1,'I11',c4)
+a4 + 65535 =: c4
+OUTPUT(1,'I11',c4)
+a4 + 65536 =: c4
+OUTPUT(1,'I11',c4)
+a4 - 5 =: c4
+OUTPUT(1,'I11',c4)
+a4 - 128 =: c4
+OUTPUT(1,'I11',c4)
+a4 - 129 =: c4
+OUTPUT(1,'I11',c4)
+a4 - 300 =: c4
+OUTPUT(1,'I11',c4)
+a4 - 70000 =: c4
+OUTPUT(1,'I11',c4)
+5 + a4 =: c4
+OUTPUT(1,'I11',c4)
+70000 + a4 =: c4
+OUTPUT(1,'I11',c4)
+5 - a4 =: c4
+OUTPUT(1,'I11',c4)
+70000 - a4 =: c4
+OUTPUT(1,'I11',c4)
+a4 + 2 =: c4
+OUTPUT(1,'I11',c4)
+1 + a4 =: c4
+OUTPUT(1,'I11',c4)
+- a4 + b4 =: c4
+OUTPUT(1,'I11',c4)
+a4 - (- b4) =: c4
+OUTPUT(1,'I11',c4)
+ENDROUTINE
+ENDMODULE

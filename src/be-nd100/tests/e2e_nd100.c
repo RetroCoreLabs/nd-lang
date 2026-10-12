@@ -128,6 +128,16 @@ static const char *const must[] = {
     /* two register rules found in the first real program compared (the chat library
      * module, BUGS.md nd100 D21): a word of the frame loaded from T, and X kept over LDF */
     "RL07",
+    /* 32-bit values (emit100_long.inc; docs/be-nd100/long-patterns.md): load, store,
+     * constants, + - and the minus (LA, LF); relations (LB, LG); the library routines
+     * 5IMU, 5IDV, 5IMOD, also with a divisor of 0 (LC, LH); between 16 and 32 bits (LD,
+     * LJ); parameters, in-values, out-values, locals, WRITE parameters, elements of
+     * INTEGER4 arrays, record components, pointers (LE, LK); what is known of the pair
+     * A,D (LN); which operand goes where (LQ, LR); values that are never negative, the
+     * dividend rule of the 16-bit division and MOD (LT, LU, N100J); the mixed probe
+     * BE06 */
+    "LA", "LB", "LC", "LD", "LE", "LF", "LG", "LH", "LJ", "LK", "LN", "LQ", "LR", "LT",
+    "LU", "N100J", "BE06",
     /* packing by bits (emit100_packed.inc; docs/be-nd100/data-patterns.md section 3). A
      * component of some bits of a RECORD PACKED: stored (PKM1), read (PKM2), one bit
      * stored and read (PKM3), as a condition (PKM4), through a pointer, in a record
@@ -159,7 +169,19 @@ static const char *const must_object[] = {
      * list in the middle of a routine behind RETURN and IF (PR), the list that held only
      * the word of a short jump and the jump of exactly 127 words (PE, PT10) */
     "RG09", "RL01", "RL02", "RL03", "RL04", "RL05", "RL06", "RX01", "RX02",
-    "RC01", "RC02", "RZ01", "PR1", "PR2", "PR3", "PR4", "PR5", "PE1", "PE2", "PT10"
+    "RC01", "RC02", "RZ01", "PR1", "PR2", "PR3", "PR4", "PR5", "PE1", "PE2", "PT10",
+    /* round five (byte-rules.md 2.8, 2.9; emit100_regs.inc P5): the list in front of a
+     * relation between 32-bit values - its first skip 117 to 123 words past the oldest
+     * word of the list, for < (QA), = (QB), >< (QC), < 0 (QD), = 0 (QE), >< 0 (QF) and
+     * >= (QG); a list whose oldest word is a constant pair or has one behind it, against
+     * a single constant in the same places (QP1 - QP4) */
+    "QA117", "QA118", "QA119", "QA120", "QA121", "QA122",
+    "QB117", "QB118", "QB119", "QB120", "QB121", "QB122", "QB123",
+    "QC118", "QC119", "QC120", "QC121", "QC122",
+    "QD117", "QD118", "QD119", "QD120", "QD121", "QD122", "QD123",
+    "QE118", "QE119", "QE120", "QE121", "QE122", "QE123",
+    "QF117", "QF118", "QF120", "QF121", "QF122", "QF123",
+    "QG118", "QG119", "QP1", "QP2", "QP3", "QP4"
 };
 /* A WRITTEN DIFFERENCE, BUGS.md nd100 D12: the real compiler's register memory gives a
  * wrong result here, so ours follows the manual and the object differs for good. "b =: c
@@ -185,7 +207,7 @@ static const char *open_cause(const char *name)
     return strcmp(name, "DB3") == 0 ? "D11" : "D1";
 }
 /* room for this many probes in the tables of main() */
-#define MAX_PROBES 128
+#define MAX_PROBES 256
 
 static int run(const char *fmt, const char *a, const char *b, const char *c, const char *d)
 {

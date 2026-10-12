@@ -1,0 +1,84 @@
+MODULE lk
+INTEGER ARRAY : stack(0:300)
+INTEGER4 : a4, b4, x4, d4
+INTEGER : v, w
+INTEGER : i
+TYPE rt = RECORD
+  INTEGER : ca
+  INTEGER4 : c4
+  INTEGER : cb
+  INTEGER4 : e4
+ENDRECORD
+rt : r1
+rt POINTER : rp
+INTEGER4 ARRAY : la(1:4)
+INTEGER4 ARRAY : lz(0:3)
+ROUTINE VOID,INTEGER4 (INTEGER4, INTEGER4) : add4(p, q)
+  INTEGER4 : t
+  0 =: t
+  p + q + t RETURN
+ENDROUTINE
+ROUTINE INTEGER4,INTEGER4 : twice
+  @ + @ RETURN
+ENDROUTINE
+ROUTINE INTEGER4,INTEGER (INTEGER) : low(n)
+  INTEGER4 : t
+  @ =: t
+  t CONVERT INTEGER + n RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER4 (INTEGER4 ARRAY) : sum(arr)
+  INTEGER : k
+  INTEGER4 : s
+  0 =: s
+  FOR k IN MININDEX(arr,1):MAXINDEX(arr,1) DO
+    s + arr(k) =: s
+  ENDFOR
+  s RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+INTEGER4 : m4
+100000 =: a4
+7 =: b4
+2 =: i
+add4(a4, 5) + 1 =: x4
+OUTPUT(1,'I11',x4)
+add4(a4 + 1, b4 - 1) =: x4
+OUTPUT(1,'I11',x4)
+(a4 + 1) twice =: x4
+OUTPUT(1,'I11',x4)
+a4 low(3) =: v
+OUTPUT(1,'I8',v)
+add4(0, b4) =: m4
+m4 + 1 =: m4
+OUTPUT(1,'I11',m4)
+add4(a4 twice, add4(b4, 1)) =: x4
+OUTPUT(1,'I11',x4)
+a4 =: r1.c4
+r1.c4 + 1 =: r1.e4
+OUTPUT(1,'I11',r1.e4)
+ADDR(r1) =: rp
+rp.e4 + rp.c4 =: x4
+OUTPUT(1,'I11',x4)
+b4 =: rp.c4
+OUTPUT(1,'I11',rp.c4)
+a4 =: la(i + 1)
+la(i + 1) + 1 =: la(i)
+OUTPUT(1,'I11',la(i))
+b4 =: la(1) =: la(4)
+sum(la) =: x4
+OUTPUT(1,'I11',x4)
+a4 =: lz(0)
+lz(0) =: lz(i)
+lz(i) + lz(0) =: lz(3)
+OUTPUT(1,'I11',lz(3))
+FOR i IN 1:3 DO
+la(i) + 1 =: la(i + 1)
+ENDFOR
+OUTPUT(1,'I11',la(4))
+IF la(i - 1) > lz(0) THEN 1 =: v ELSE 2 =: v ENDIF
+OUTPUT(1,'I4',v)
+la(2) * lz(3) =: x4
+OUTPUT(1,'I11',x4)
+ENDROUTINE
+ENDMODULE

@@ -1,0 +1,41 @@
+MODULE rm12
+% Register memory: what W1 holds behind a RETURN without a value. The label of
+% the ENDIF is reached by the jump of the IF only; if the RETURN in front of it
+% left W1 as it was, a data-element W1 held at the jump is still held there.
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : used(0:5) := (0, 1, 1, 0, 1, 1)
+INTEGER : cur := 4, g
+ROUTINE VOID,VOID (INTEGER) : sel(w)
+  IF w < 1 THEN
+    RETURN
+  ENDIF
+  IF used(w) = 0 THEN
+    RETURN
+  ENDIF
+  IF w = cur THEN
+    RETURN
+  ENDIF
+  w =: cur
+  g + 1 =: g
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : pick(w)
+  IF used(w) = 0 THEN
+    0 RETURN
+  ENDIF
+  w + cur RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  0 =: g
+  sel(0)
+  sel(3)
+  sel(4)
+  sel(2)
+  OUTPUT(1, 'I6', g)
+  OUTPUT(1, 'I6', cur)
+  pick(3) =: g
+  OUTPUT(1, 'I6', g)
+  pick(5) =: g
+  OUTPUT(1, 'I6', g)
+ENDROUTINE
+ENDMODULE

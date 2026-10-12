@@ -336,6 +336,21 @@ static void t_packed_components_nd100(void)
                      sizeof e / sizeof e[0]);
 }
 
+/* ND-100, tests/oracle100/PKM9: rows of bits whose lowest index is no multiple of 16,
+ * printed byte by byte by the program PLANC-100 F built (PKM9.out).
+ *   pd(8:15), 2 bytes, 8 and 15 set          0 129
+ *   pe(5:20), 4 bytes, 5, 16 and 20 set      4 0 136 0
+ *   pg(17:40), 4 bytes, 17, 32 and 40 set    64 0 128 128 */
+static void t_packed_elements_nd100(void)
+{
+    static const want_element e[] = {
+        { "PD", 8, 1, 0 },  { "PD", 15, 1, 7 },
+        { "PE", 5, 0, 5 },  { "PE", 16, 2, 0 }, { "PE", 20, 2, 4 },
+        { "PG", 17, 0, 1 }, { "PG", 32, 2, 0 }, { "PG", 40, 3, 0 }
+    };
+    check_components("oracle100", "PKM9", 100, NULL, 0, e, sizeof e / sizeof e[0]);
+}
+
 const ptest_case layout_cases[] = {
     { "layout.simple_types_lie_where_planc500_puts_them", t_simple_types },
     { "layout.arrays_records_sets_pointers", t_composite_types },
@@ -345,5 +360,6 @@ const ptest_case layout_cases[] = {
     { "layout.packed_components_nd500", t_packed_components_nd500 },
     { "layout.packed_elements_nd500", t_packed_elements_nd500 },
     { "layout.packed_components_and_elements_nd100", t_packed_components_nd100 },
+    { "layout.packed_elements_nd100_lowest_index_inside_a_word", t_packed_elements_nd100 },
     { NULL, NULL }
 };

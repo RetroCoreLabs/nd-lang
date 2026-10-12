@@ -120,6 +120,12 @@ typedef struct {
     char   *late;                   /* data that is written after the data-elements of the
                                        module: the literals and descriptors of the code */
     size_t  late_len, late_cap;
+    char   *head;                   /* the text written before the routine whose body is
+                                       being made: emit_unit sets it aside here (not in a
+                                       local) so that the way out after a limit of the back
+                                       end (limit_hit, nd500_emit) can give it back. NULL
+                                       when no body is being made. Found as a leak of the
+                                       unit case be_nd500.limits. */
     char   *pend_text;              /* the characters of the statement being written */
     size_t  pend_text_len, pend_text_cap;
     char   *pend_desc;              /* its descriptors */
@@ -157,16 +163,24 @@ static int      limit_case_depth = 64;
 static int      limit_registers = 4;
 static long     limit_allocs = -1;      /* tests: this many more buffer growths work */
 
+static char     limit_text[200];        /* the message of the last limit that was hit */
+
 static void limit_hit(const char *what)
 {
     if (limit_line)
-        fprintf(stderr, "nd500 back end: %s (source line %lu)\n", what,
-                (unsigned long)limit_line);
+        snprintf(limit_text, sizeof limit_text, "nd500 back end: %s (source line %lu)", what,
+                 (unsigned long)limit_line);
     else
-        fprintf(stderr, "nd500 back end: %s\n", what);
+        snprintf(limit_text, sizeof limit_text, "nd500 back end: %s", what);
+    fprintf(stderr, "%s\n", limit_text);
     if (limit_armed)
         longjmp(limit_way_back, 1);
     exit(1);                            /* never reached from nd500_emit */
+}
+
+const char *nd500_emit_last_limit(void)
+{
+    return limit_text;
 }
 
 void nd500_emit_test_limits(int temp_words, int indexed, int case_depth, int registers,
@@ -1997,6 +2011,7 @@ static void emit_unit(emitter *em, const ir_unit *unit)
             continue;
         /* The body is made first, into a buffer of its own: the stack demand that the
          * entry instruction states is only known when the body is done. */
+        em->head = head;                /* kept where the way out after a limit finds it */
         em->text = NULL;
         em->len = em->cap = 0;
         em->rt = rt;
@@ -2015,6 +2030,7 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         }
         body = em->text;
         body_len = em->len;
+        em->head = NULL;                /* the head is the text again */
         em->text = head;
         em->len = head_len;
         em->cap = head_cap;
@@ -2111,6 +2127,7 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
          * the buffers back and end the compile of this file */
         limit_armed = 0;
         free(em->text);
+        free(em->head);                 /* set aside while a routine body was made */
         free(em->late);
         free(em->pend_text);
         free(em->pend_desc);

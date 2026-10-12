@@ -856,3 +856,192 @@ the call (`BE06`) and the owner's decision on `BE36`, `BE40` and the CASE select
 (4) text moves and SFILL in the register memory (`BE14`, `BE33`); (5) MONITOR_CALL and
 STANDARD routines (`BE29`, `BE24`); (6) a call inside a parameter or an OUTPUT value
 (`BE01`, `BE28`, `DCL30`).
+
+## 11. Round five: arrays as parameters, two rules of the register memory, the narrow divide, the frame
+
+2026-10-12. New probes (listings in `tests/bytes/golden`): `be/RM11`, `RM12` (register
+memory), `be/AP01`-`AP03` (arrays, parts of arrays and the address of an element as
+parameters), `be/FL01` (words of the frame), `be/CS09` (a CASE selector that does not fit).
+The listings of the two chat programs are now in `tests/bytes/golden` too (`CHAT.LIST`,
+`CHATSV.LIST`, copied from the oracle's work directory; they belong to the two objects
+that were there - checked byte for byte). Everything below is built unless it says "not
+built"; the comment block at each rule names the same evidence.
+
+**After round five: 199 probes, 147 match byte for byte, 52 are open** (133 of 188 at the
+start). In the order it was built:
+
+| Step | Where | Probes matching after it | Places that differ: CHAT / CHATSV |
+|---|---|---|---|
+| start of round five | | 133 of 188 | 79 / 92 (17 471 and 24 791 bytes; real 17 399 and 24 771) |
+| the right operand of a compare keeps the stamp of its register (11.1); the rest of the register is zero after a narrow `DIV4` (11.3); arrays, parts of arrays and the address of an element as parameters (11.2) | `regs.inc` | 136, and `BE12`, `BE17`, `GEN08`, `BE36`, `PKA02`, the new `RM11`, `AP01`-`AP03`: 144 of 196 | 30 / 40 (17 408 / 24 772) |
+| a RETURN without a value leaves W1 as it is (11.1) | `regs.inc` | 145 with the new `RM12` | 28 / 33 (17 407 / 24 769) |
+| the text of OUTPUT that is a part of an array; the right operand of `X COMP2` is set up first (11.1) | `regs.inc` | 147 of 199 (`BE23`, `CP01`) | 28 / 33 |
+
+### 11.1 Three rules of the register memory, each read in the real compiler
+
+- **The right operand of a compare keeps the stamp of its register.** `GENRLOP` clears
+  the LEFT register by the number it kept from the load (`08018CF6`-`08018D0F`, entry and
+  stamp). For the right operand it asks "which register holds this node" after the
+  compare is written (`0801A4E8`, called at `08018D1A`) - and `ASSM` has by then cleared
+  the entry of a part result it wrote as a register (`0801B112`-`0801B123`, the entry
+  only), so the answer is "none" and the stamp stays. Round three had read `08018D2E` as
+  "the right one loses its stamp too"; that place is never reached for a part result.
+  Probe `RM11` line 13: `W1 := a; W1 - b; W2 := c; W2 + 1B; W1 COMP W2`, then the next
+  statement takes W1 for its value and W3 and W4 for its indexes. Most register choices
+  of the chat server that differed at the start of the round were this rule.
+- **A RETURN without a value leaves what W1 holds.** Its routine (`08013C39`) touches no
+  table; only `GENERET` (`08013CBA`, a RETURN with a value) loads W1 and clears its entry
+  (`08013CDE`). So behind `IF .. THEN RETURN ENDIF` a data-element W1 held at the jump is
+  still held. Probe `RM12` line 15: `W1 COMP cur` where ours wrote `W COMP2 w,cur`.
+- **The right operand of `X COMP2` is set up first** - the index of an element, R for a
+  component - as the destination of a MOVE is set up before its source (`0801C38A`). Probe
+  `CP01` lines 68 and 69. This was round four's open question 10.5, first row.
+
+### 11.2 Arrays as parameters (GENARRP `080171C4`; read only as far as its temporary, `080172D3`)
+
+Each in the turn of its parameter, behind the stores of the parameters before it:
+
+| Argument | Code | Probe |
+|---|---|---|
+| a WHOLE array of the module, lowest index 0; a text; an array parameter passed on | `BY BMOVE descriptor,R.x,14B` (a descriptor in the data area, or the one in the frame) | `AP02` 29, 32 |
+| a WHOLE array of the module with another lowest index (1, 2, -2 measured) | `Wn := address for index 0; R := B.10B; Wn =: R.x`, then the two bounds as any constant into a parameter (`W SET1`, `W MOVE k`) - no descriptor in the data area | `AP02` 28, 30, 31, 33; `BE12` 53 |
+| a local array | the same with `Wn LADDR B.d` | `BE12` 49, `GEN35` |
+| a PART, `a(lo:hi)` | a bound that is an operation is worked out into a register (lo before hi); `hi -> B.t+10B`, then `lo -> B.t+4`: `W STZ` for the constant 0, else `W MOVE` of the constant (1 too), the data-element or the register; `Wn := address for index 0 of the whole array; Wn =: B.t` (`Wn := B.d` for an array parameter); `R := B.10B`; `BY BMOVE B.t,R.x,14B` | `AP01`, `AP03` 36, `BE23`, `GEN08` |
+| the text of OUTPUT that is a part of an array | the same, behind the format | `BE23` 41 |
+| `ADDR(a(i))` as a value | index a constant or a data-element: it is loaded into the register of the result and `Xn LADDR a(Wn)` is written with that one register (X = the size of an element); index an operation: `Wm LADDR a(Wn)` with a new register | `AP02` 34-40 |
+
+Why the lowest index 0 makes a whole array a descriptor in the data area was not read.
+
+**The three words `B.t`** are a temporary of their own kind: made behind every word of
+the frame used so far (never over a free one-word temporary), used again by the next
+descriptor once its `BY BMOVE` is written, and never taken by a one-word temporary (probe
+`AP03`, the routines `first`, `second`, `both`). Built: `desc_take` in `regs.inc`.
+
+Not built: a part whose bound has a call in it, and a part in a call the old code writes
+(STANDARD, MONITOR_CALL, a routine pointer, a routine inside a routine); `ADDR` of an
+element of a local array or of an array of records (`BY RLADDR`, `AL01`).
+
+### 11.3 The narrow divide (`BE36`): what the authority says
+
+The question: after `Hn DIV4 a,b,c` (and `BYn DIV4`) PLANC-500 G uses the whole register n
+for the remainder. Is the rest of the register zero? The emulator is not the authority.
+
+- **ND-500 Reference Manual, ND-05.009.4** (the NDInsight repository,
+  `Reference-Manuals/ND-05.009.4 EN ND-500 Reference Manual.md`). Section 7.4, "Data in
+  registers" (line 2718): "When using the integer registers for BIt, BYte and Halfword,
+  the unused upper part of the register is always zero-filled rather than sign-extended
+  when data is loaded to the register." The same is said one by one for load (line 4183),
+  store into a register (4301), negate (4636), invert (4680), abs (4758), and / or / xor
+  (5006, 5046, 5087) and get bit field (5404). The DIV4 section, 11.14 (lines 6316-6331),
+  says only: "The remainder is stored in the specified register." The sections on `+ - *
+  /`, ADD2 to DIV3, MUL4, UMUL and UDIV say nothing about the upper part. So the manual
+  gives the rule in general and for loads, and is silent for DIV4 itself.
+- **The ND-5000 microcode, MICRO-5800-B30** (the ND5000UC repository,
+  `microcode/MICRO-5800-B30.md`). `DIV4BY` `002553` and `DIV4HW` `002557` read the
+  operands and go to `DIV4_COMM` `027474`, which calls the divide loop and then writes:
+  `027476` the quotient to the operand c (`ALU,A TYP,DR A,SC3 .. D,ALU,REG37 .. WRITE`),
+  `027500` the remainder to the register (`ALU,XOR TYP,DR A,SC14 B,SC1 D,ALU,REG37`, SC14
+  being zero from `027475`). That is ONE pass through the ALU with the type of the
+  instruction (`TYP,DR`) - the same form the load `LOADT` `000206` writes its register
+  with (`ALU,A TYP,DR .. D,ALU,REG37`). There is no word behind it that masks or fills.
+- **ND-5000 Microprogram Guide, ND-05.022.1** (the ND5000UC repository, `manual/`),
+  section 5.5 (line 836): "when a BY/HW result is sent back to an operand of the
+  macroinstruction, it must first pass through the ALU, with a proper type
+  specification, to cut it down."
+
+Read together: the remainder of a narrow DIV4 reaches the register by the same typed word
+as a load, and a load is the case the manual gives as zero-filled. **Settled: zero.** Ours
+drops the mask (`regs.inc`, the block at the DIV4) and `BE36` matches. What is NOT there:
+a sentence that says "DIV4 clears the upper part" in so many words; and for the older
+ND-500 (microcode `CONT-STORE-10611`, the remainder written at `001375` in one typed
+pass too) no document was found that says what that hardware puts above the type width.
+The manual lines 2718, 4183, 4301 and 6316-6331, the Guide line 836 and the microwords 000206 and 027474-027500 were read by the author; the other manual lines and the rest of the
+microcode (the divide loop, the other instructions' words) by a helper only.
+
+### 11.4 The CASE selector (the chat client at 2146B)
+
+How a one-byte selector gets into the register of the `JUMPG`, per shape:
+
+| Shape | Real code | Can it go wrong? |
+|---|---|---|
+| a data-element, read from memory | `BY COMP2 sel,limit; IF >> GO; BYn := sel; JUMPG table(Wn)` | no: a byte load clears the rest of the register (ND-05.009.4 line 4183) |
+| an element or another place that is loaded | `BYn := value; BYn =: B.t; BYn COMP limit; ..; JUMPG table(Wn)` (`CS01` 71) | no, the same |
+| a selector that was just STORED from a word, with no call between ("x - k =: sel; CASE sel") | `Wn := x; Wn - k; BYn =: sel; BYn COMP limit; IF >> GO; JUMPG table(Wn)` | **yes**: the compare sees one byte, the jump the whole register |
+
+Measured with probe `CS09` (`a - 43 =: u` with a = 300, u an `INTEGER RANGE (0:255)`): the
+real program prints 257 for `p(u)` (the fault of `BE08`), 21 for the CASE behind the call
+(u is read from memory there) and then, at the second CASE, jumps through the word 257
+of a table of three and stops at address 0. The manual's values are 1 21 31 7. So this one
+shape is a written difference: ours clears the rest of the register (`W1 AND 377B`), and
+in the two shapes where the real code is right ours has the real bytes already (`CS01` to
+`CS04`, `CS07` match). The out-value of a narrow routine as a selector is the case of
+`BE40`. In the chat client the two places are `code - XRXXX =: xmxOffset; CASE xmxOffset`
+(lines 1934 and 1964 of its listing).
+
+### 11.5 The words of the frame (probe `FL01`; measured, NOT built)
+
+PLANC-500 G has ONE pool of one-word temporaries: a request takes the lowest free word,
+else a new one behind everything used so far. A part result that waits over a call takes
+one and gives it back at the end of the statement. **The limit of a FOR that is worked
+out and the return address of a handler (`L =: B.x`) take a word from the same pool and
+never give it back.** Seen in `FL01`:
+
+| Routine | What takes which word (octal) |
+|---|---|
+| `forfor` | limit of the first FOR `B.44B`, of the second `B.50B` |
+| `tempfor` | a part result `B.44B`; then the limit of the FOR takes the free `B.44B`; a part result behind the loop `B.50B` |
+| `fortemp` | limit `B.44B`; part results inside and behind the loop both `B.50B` |
+| `hand` | part result `B.44B`; first handler `L =: B.44B`; part result `B.50B`; second handler `L =: B.50B`; limit `B.54B`; part result `B.60B` |
+
+In the chat client the number of a MONITOR_CALL is such a temporary too (27450B: `W MOVE
+307B,B.40B`, and the next handler's `L =: B.40B`). Ours gives the limit of a FOR and the
+return address of a handler words of their own in front of all temporaries (the front
+end's frame), so the words lie in another order and the stack demand is 4 to 12 bytes
+bigger. To build it the back end must place those words itself, in the order the
+statements come: the front end has to say which words of the frame it made by itself
+(`frame_alloc` in `src/fe/lower.c` has twelve callers, `src/fe/packed.inc` one) and at which statement. This is
+the cause of 16 of the 28 places left in the chat client and 8 of the 33 in the server.
+
+### 11.6 The chat programs after round five
+
+Counted as in 10.7 (`CHAT.real.dis` against `CHAT.ours.dis`, jump distances and call
+targets left out; a place is one run of differing instructions). Every place was read.
+
+| Cause | CHAT | CHATSV | State |
+|---|---|---|---|
+| words of the frame and stack demands: FOR limit, handler return address, MONITOR_CALL number (11.5; C9) | 16 | 8 | measured (`FL01`), not built |
+| register choice (C8) | 5 | 16 | cause not found; not looked into after the three rules of 11.1 |
+| the routine with the fill of a BYTES - SFILL and its stack demand (`BE33`; C10) | 0 | 3 | old code, not built |
+| stack demand of the main program (INIT; C9) | 0 | 2 | follows from the first row (not checked) |
+| an index that is an operation worked out at another place ("a(s) =: b(at + 1)"; C8) | 0 | 2 | not looked into |
+| ours stores a register it knows, the real compiler moves from memory ("broadcast(length, i, i)"; C8) | 0 | 2 | not looked into |
+| mask behind the out-value of the imported BYTE routine `MON1` (`BE40`; C8) | 3 | 0 | written difference |
+| mask in front of the `JUMPG` of a CASE (11.4; C8) | 2 | 0 | written difference (`CS09`) |
+| a call inside a parameter: FREES moved up (`BE01`; C9) | 2 | 0 | not built |
+| **all** | **28** | **33** | program bytes 17 407 / 17 399 and 24 769 / 24 771 |
+
+**What stands between the chat client and a match that is not a matter of building:** the
+five masks. Three of them are behind `MON1(dev) =: c` - `MON1` is imported as a routine
+that gives a BYTE, the real compiler takes the whole W1, ours clears the rest first
+because a routine may leave more than a byte there (`NW01`). Two are the CASE of 11.4.
+With the owner's rule (ours follows the manual where the real program's result is not
+the manual's) the client cannot match in those five places. One way out for the three:
+make it the CALLED routine's duty to give back a clean register (ours would cut in the
+RETURN of a narrow routine where the value could be too big, and never at the call) -
+then every program compiled by ours alone still computes what the manual says, the
+callers have the real bytes, and only a routine compiled by the REAL compiler that
+returns too big a value would be taken as it comes, exactly as the real caller takes it.
+That is a decision about what "follows the manual" means across two compilers, and it is
+the owner's.
+
+### 11.7 What was asked and not done in round five
+
+- The narrow in-value cut at the call (`BE06`, `NW01`): not built.
+- C12 (a nested routine before its outer routine's entry, a call under a handler, FOR over
+  a list, FOR without `LOOPI`), C10's other forms, `BE16`, `BE24`, `BE29`, a call inside
+  an OUTPUT value, `GEN03`, `BE10`, `x + 0` in ASSM: not touched.
+- Not verified by round four and still not: the order inside one statement that has both
+  a text and a set constant; an array of records as a component or as a local; whether a
+  CASE value without a group can reach the end with a register the selector was loaded
+  into.
+- `e2e_nd500` still writes one domain name (`NDLE2E`) into the SINTRAN user directory.

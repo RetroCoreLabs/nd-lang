@@ -16,7 +16,9 @@
 #include "planc_lower.h"
 #include "emit.h"
 
+#include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static char *compile(const char *name, const char *text, size_t len, int want_ok)
 {
@@ -980,6 +982,86 @@ static void t_pointer_stored_through_pointer(void)
                    sizeof want / sizeof want[0]);
 }
 
+/* The limits of the back end's own tables end the COMPILE with a message that names the
+ * limit and the source line - never the process (BUGS.md C14; src/be-nd500/emit.c,
+ * limit_hit). Each case sets one limit low enough for a small source to reach it
+ * (nd500_emit_test_limits), expects no text and the message, and then compiles the same
+ * source with the limits as they are. No probe and no corpus program reaches a limit. */
+static void limit_case(const char *name, const char *src, int temps, int indexed, int depth,
+                       int registers, long allocs, const char *want, const char *line)
+{
+    char *as;
+    nd500_emit_test_limits(temps, indexed, depth, registers, allocs);
+    as = compile(name, src, strlen(src), 1);
+    nd500_emit_test_limits(0, 0, 0, 4, -1);
+    CHECK(as == NULL);
+    if (!strstr(nd500_emit_last_limit(), want) || !strstr(nd500_emit_last_limit(), line)) {
+        printf("    %s: the message is \"%s\", wanted \"%s\" and \"%s\"\n", name,
+               nd500_emit_last_limit(), want, line);
+        ptest_failed_checks++;
+    }
+    free(as);
+    as = compile(name, src, strlen(src), 1);
+    CHECK(as != NULL);
+    free(as);
+}
+
+static void t_limits(void)
+{
+    static const char head[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER ARRAY : ia(0:9)\n"
+        "INTEGER : a, b, c\n"
+        "INTEGER RANGE (0:3) : r, q\n"
+        "ROUTINE VOID,INTEGER (INTEGER) : f(x)\n"
+        "  x + 1 RETURN\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n";
+    char src[1200];
+
+    /* two part results wait over calls: two words of temporaries, one allowed */
+    snprintf(src, sizeof src, "%s%s", head,
+             "f(a) + (f(b) + f(c)) =: a\n"
+             "ENDROUTINE\nENDMODULE\n");
+    limit_case("limit_temps", src, 1, 0, 0, 4, -1,
+               "more words of temporaries in one routine", "(source line 11)");
+    /* no register may be given out: the first statement that needs one is "x + 1" of
+     * the routine f, line 7 */
+    snprintf(src, sizeof src, "%s%s", head,
+             "1 =: b\n"
+             "a + b =: c\n"
+             "ENDROUTINE\nENDMODULE\n");
+    limit_case("limit_registers", src, 0, 0, 0, 0, -1,
+               "no register is free", "(source line 7)");
+    /* two elements whose index is an operation in one statement, one allowed */
+    snprintf(src, sizeof src, "%s%s", head,
+             "ia(a + 1) + ia(b + 2) =: c\n"
+             "ENDROUTINE\nENDMODULE\n");
+    limit_case("limit_indexed", src, 0, 1, 0, 4, -1,
+               "indexed operands", "(source line 11)");
+    /* a CASE inside a CASE, one allowed */
+    snprintf(src, sizeof src, "%s%s", head,
+             "CASE r\n"
+             "  INCASE 0\n"
+             "    CASE q\n"
+             "      INCASE 1\n"
+             "        2 =: a\n"
+             "    ENDCASE\n"
+             "  INCASE 1\n"
+             "    3 =: a\n"
+             "ENDCASE\n"
+             "ENDROUTINE\nENDMODULE\n");
+    limit_case("limit_case_depth", src, 0, 0, 1, 4, -1,
+               "CASE statements inside each other", "(source line 13)");
+    /* the text buffer may not grow any more: out of memory */
+    snprintf(src, sizeof src, "%s%s", head,
+             "1 =: a\n"
+             "ENDROUTINE\nENDMODULE\n");
+    limit_case("limit_memory", src, 0, 0, 0, 4, 0, "out of memory", "nd500 back end");
+}
+
 /* A part of an array as a parameter, CONVERT, FORCE, SIZE, RETURN in the main program
  * (probe BE23) and STANDARD routines (code-patterns 3.5, probe BE24). */
 static void t_sub_arrays_convert_and_standard(void)
@@ -1656,6 +1738,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.sets", t_sets },
     { "be_nd500.pointer_stored_through_pointer", t_pointer_stored_through_pointer },
     { "be_nd500.declared_twice", t_declared_twice },
+    { "be_nd500.limits", t_limits },
     { "be_nd500.sub_arrays_convert_and_standard", t_sub_arrays_convert_and_standard },
     { "be_nd500.local_subroutine_has_its_own_temporaries",
       t_local_subroutine_has_its_own_temporaries },

@@ -47,7 +47,7 @@
  * ".word" lines). So after anything this file writes nothing is believed about A or T
  * beyond what regs_insn already says truly about LDA, LDT, SHA and STA. That is also
  * what PLANC-100 F does where it was measured: "f =: vc.c4 ; f =: g" loads f again
- * behind the store (PKO1 601-607), and a component is loaded again for every use (PKM1
+ * behind the store (PKO1 570-576), and a component is loaded again for every use (PKM1
  * 542-543: STA ,X 0 ; LDA ,X 0).
  * The memory of what X holds (emit100_rec.inc, rec_x_holds; emit100_idx.inc) reads
  * every line written and asks rec_keeps_x about it; pk_keeps_x below adds the new
@@ -71,7 +71,7 @@
 #define PK_SAD_ZIN_SHR_4    0156774     /* PKM6 505 */
 #define PK_SHD_ZIN_SHR_12   0156364     /* PKM6 510: "SHD ZIN SHR 14" */
 #define PK_SHA_ZIN_SHR_15_X 0156561     /* PKM7 547: "SHA ZIN SHR 17" behind EXR */
-#define PK_SHA_0            0154400     /* PKM7 1100: the word "SHA 0" */
+#define PK_SHA_0            0154400     /* PKM7 675: the word "SHA 0" */
 
 static void pk_word(emitter *em, unsigned w)
 {
@@ -303,9 +303,9 @@ static void pk_op(emitter *em, const char *op, const pk_field *p)
  *     va.a6 =: n     LDA ,X 0 ; SHA 15 ; SHA ZIN SHR 15           (PKM2 617-622)
  *     va.a1 =: f     LDA ,X 0 ; SHA ZIN SHR 17    a BOOLEAN the same  (PKM3 532-534)
  *     va.a4 =: f     LDA ,X 0 ; SHA 10 ; SHA ZIN SHR 17           (PKM3 535-540)
- *     vc.c6 =: n     LDA ,X 2 ; SHA SHR 10     INTEGER1 in the top byte (PKN5 755-760)
+ *     vc.c6 =: n     LDA ,X 2 ; SHA SHR 10     INTEGER1 in the top byte (PKN5 707-710)
  *     vc.c1 =: n     LDA ,X 0 ; SHA ZIN SHR 10   8 bits on a byte: shifts, not LBYT
- *                                                                 (PKN5 634-637)
+ *                                                                 (PKN5 571-572)
  *     r.a2 (r a record parameter)   LDA I ,B -172 ; SHA 1 ; SHA ZIN SHR 15   (PKM5 465-467)
  *     lr.a2 (lr declared in the routine)   LDA ,B -170 ; SHA 1 ; ...      (PKM5 546-550)
  *   The word is loaded for every read, also straight behind a store into it (PKM1
@@ -349,31 +349,31 @@ static void pk_field_load(emitter *em, const ir_expr *e)
  *     n =: va.a6     LDA I n ; SAD SHR 3 ; LDA ,X 0 ; SHA ROT 15 ; SAD 3 ; STA ,X 0
  *                                                                 (PKM1 527-534)
  *     4000 =: vc.c3  LDA * ; LDX * ; SAD SHR 14 ; LDA ,X 1 ; SAD 14 ; SHA ROT 4 ; STA ,X 1
- *                    (12 bits from the top of the word)           (PKN5 522-530)
+ *                    (12 bits from the top of the word)           (PKN5 521-527)
  *     0 =: va.a2     LDA ,X 0 ; SHA ROT 1 ; SHA 3 ; SHA ROT 14 ; STA ,X 0   (PKM1 543-547)
  *     0 =: vc.c1     LDX * ; LDA ,X 0 ; SHA 10 ; SHA ROT 10 ; STA ,X 0   8 bits on a byte
- *                    with the constant 0: the shifts, not SBYT    (PKO1 667-673)
+ *                    with the constant 0: the shifts, not SBYT    (PKO1 656-662)
  *     v =: r.a2      LDA ,B v ; SAD SHR 3 ; LDA I ,B -172 ; SHA ROT 1 ; SAD 3 ; SHA ROT 14 ;
  *                    STA I ,B -172      r a record parameter      (PKM5 503-511)
  *     v =: r.c3      LDA ,B v ; LDX ,B -172 ; SAD SHR 14 ; LDA ,X 1 ; ... its second word
  *                                                                 (PKO1 471-477)
  *     v =: lr.a2     LDA ,B v ; SAD SHR 3 ; LDA ,B -170 ; ... ; STA ,B -170   (PKM5 524-532)
- *     1 =: vc.c1     SAA 1 ; LDX * ; COPY SX DT ; SAX 0 ; SBYT    (PKN5 510-514)
+ *     1 =: vc.c1     SAA 1 ; LDX * ; COPY SX DT ; SAX 0 ; SBYT    (PKN5 507-513)
  *     n =: vc.c7     LDA I n ; LDX * ; COPY SX DT ; SAX 5 ; SBYT  the low byte of the
- *                    third word                                   (PKN5 547-553)
- *     7 =: pp.c2     SAA 7 ; LDX I pp ; COPY SX DT ; SAX 1 ; SBYT (PKO1 705-711)
+ *                    third word                                   (PKN5 546-552)
+ *     7 =: pp.c2     SAA 7 ; LDX I pp ; COPY SX DT ; SAX 1 ; SBYT (PKO1 674-700)
  *     v =: r.c2      LDA ,B v ; LDT ,B -172 ; SAX 1 ; SBYT        (PKO1 500-503)
  *     TRUE =: va.a1  SAA 1 ; LDX * ; LDT ,X 0 ; BSET ONE 170 DT ; STT ,X 0   (PKM3 502-506)
  *     FALSE =: va.a4 LDT ,X 0 ; BSET ZRO 70 DT ; STT ,X 0         (PKM3 507-511)
  *     f =: va.a4     BLDA 0 DA ; LDT ,X 0 ; BSTA 70 DT ; STT ,X 0   (f is in A; PKM3 513-516)
  *     f =: vc.c4     LDX * ; BLDA 0 DA ; LDT ,X 1 ; BSTA 30 DT ; STT ,X 1   X is loaded in
- *                    front of BLDA                                (PKO1 601-605)
+ *                    front of BLDA                                (PKO1 570-574)
  *     n > 3 =: va.a1 the relation as a value (SAA 1 / SAA 0) ; BLDA 0 DA ; LDT ,X 0 ; BSTA
  *                    170 DT ; STT ,X 0                            (PKM3 517-531)
  *     1 =: vc.c5     SAA 1 ; LDX * ; LDT ,X 1 ; BSET ONE 20 DT ; STT ,X 1   a RANGE (0:1)
- *                    is stored like a BOOLEAN                     (PKO1 614-620)
+ *                    is stored like a BOOLEAN                     (PKO1 603-607)
  *     -1 =: vc.c6    SAA -1 ; LDX * ; BLDA 0 DA ; LDT ,X 1 ; BSTA 10 DT ; STT ,X 1   another
- *                    constant goes the long way                   (PKO1 641-646)
+ *                    constant goes the long way                   (PKO1 630-635)
  *     TRUE =: r.a4   SAA 1 ; LDT I ,B -172 ; BSET ONE 70 DT ; STT I ,B -172   (PKM5 512-515)
  *     TRUE =: lr.a1  SAA 1 ; LDT ,B -170 ; BSET ONE 170 DT ; STT ,B -170      (PKM5 533-536)
  * Limit:
@@ -382,7 +382,7 @@ static void pk_field_load(emitter *em, const ir_expr *e)
  *     measured;
  *   - a call in the value: not measured, refused;
  *   - the byte store into a record declared in the routine: measured for a byte of its
- *     first word only (PKO1 533-537: COPY SB DT ; AAT -170 ; SAX 1 ; SBYT) - which
+ *     first word only (PKP1 575-601: COPY SB DT ; AAT -170 ; SAX 1 ; SBYT) - which
  *     address T gets for a later word is not known, refused;
  *   - a TRUE that A is known to hold is not loaded and goes the way of "anything
  *     else": pk_a_is_true above.
@@ -640,7 +640,7 @@ static void pk_index(emitter *em, const pk_elem *el, int x_done)
  * Why: the ND-100 has no instruction that takes the number of a bit from a register, so
  *   PLANC-100 F makes the instruction and runs it with EXR ST. The word of the list is
  *   a NUMBER, and every use gets a word of its own (emit100_regs.inc, K_ONE): PKM6 has
- *   nine such words at 673 to 704 and 1014 for nine statements.
+ *   nine such words at 673 to 704 and 756 for nine statements.
  * Evidence: tests/oracle100 PKM6 502-516 ("TRUE =: pa(3)"), PKM7 536-547 ("pa(3) =: f"),
  *   PKM8 466-477 (a parameter: LDX ,B -172), PKM9 (the bytes printed: element i is bit i
  *   MOD 16 from the top of word i / 16, counted from the word of index 0).
@@ -720,7 +720,7 @@ static int pk_plain(const emitter *em, const ir_expr *e)
  *     the value            the index     the code
  *     TRUE                 plain         SAA 1 ; BLDA 0 DA ; the index        (PKM6 502-504)
  *     TRUE                 through X     the index in X ; SAA 1 ; BLDA 0 DA ; COPY SX DA
- *                                                                             (PKM8 623-627)
+ *                                                                             (PKP1 506-512)
  *     TRUE                 worked out    the index ; STA ,B t ; SAA 1 ; BLDA 0 DA ; LDA ,B t
  *                                                                             (PKM6 662-667)
  *     FALSE                any           the index                  (PKM6 534; PKM8 530-532;
@@ -731,7 +731,7 @@ static int pk_plain(const emitter *em, const ir_expr *e)
  *     a place              worked out    the index ; STA ,B t ; the place ; BLDA 0 DA ; LDA
  *                                        ,B t                                 (PKO2 647-654)
  *     worked out (plain)   a place       the value ; BLDA 0 DA ; STA ,B t ; the index
- *                                                                             (PKO2 760-771)
+ *                                                                             (PKO2 726-737)
  *     worked out (plain)   through X     the value ; the index in X ; BLDA 0 DA ; STA ,B t ;
  *                                        COPY SX DA                           (PKM6 634-647)
  *   then pk_address, LDA ,X 0 ; EXR ST ; STA ,X 0.
@@ -742,7 +742,7 @@ static int pk_plain(const emitter *em, const ir_expr *e)
  *   - a value that is worked out with a constant index or an index that is worked out:
  *     not measured;
  *   - a value that is itself an element of a row of bits, an array element, a record
- *     component or a call (PKO2 667-740, "pa(i) =: pa(i + 1)", saves X with STX in a
+ *     component or a call (PKP1 765 on, "pa(i) =: pa(i + 1)", saves X with STX in a
  *     word of the stack element - one case of a rule that was not worked out);
  *   - the store must be a statement (pk_statement).
  */
