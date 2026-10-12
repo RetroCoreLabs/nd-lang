@@ -1,0 +1,104 @@
+MODULE lvh
+INTEGER ARRAY : stack(0:300)
+INTEGER : res
+ROUTINE VOID,INTEGER (INTEGER) : many(n)
+  INTEGER : res2
+  INTEGER ARRAY : yke(0:0)
+  INTEGER ARRAY : nchcr(0:0)
+  INTEGER ARRAY : rd(0:0)
+  INTEGER ARRAY : ienriwn(0:0)
+  INTEGER ARRAY : exhm(0:0)
+  INTEGER ARRAY : pcfom(0:0)
+  INTEGER ARRAY : vmhe(0:0)
+  INTEGER ARRAY : sbqg(0:0)
+  INTEGER ARRAY : ccipwv(0:0)
+  INTEGER ARRAY : emub(0:0)
+  INTEGER ARRAY : btgpvrny(0:0)
+  INTEGER ARRAY : jne(0:0)
+  INTEGER ARRAY : bx(0:0)
+  INTEGER ARRAY : zkkwltps(0:0)
+  INTEGER ARRAY : pkxojtc(0:0)
+  INTEGER ARRAY : ftdp(0:0)
+  INTEGER ARRAY : fe(0:0)
+  INTEGER ARRAY : nbvcyr(0:0)
+  INTEGER ARRAY : g(0:0)
+  INTEGER ARRAY : sugldrwc(0:0)
+  INTEGER ARRAY : jusvojwmvl(0:0)
+  INTEGER ARRAY : o(0:0)
+  INTEGER ARRAY : qn(0:0)
+  INTEGER ARRAY : csj(0:0)
+  INTEGER ARRAY : hzfw(0:0)
+  INTEGER ARRAY : dsjrvfd(0:0)
+  INTEGER ARRAY : osol(0:0)
+  INTEGER ARRAY : sbssmbhbr(0:0)
+  INTEGER ARRAY : c(0:0)
+  INTEGER ARRAY : bsdhu(0:0)
+  n =: yke(0)
+  n =: nchcr(0)
+  n =: rd(0)
+  n =: ienriwn(0)
+  n =: exhm(0)
+  n =: pcfom(0)
+  n =: vmhe(0)
+  n =: sbqg(0)
+  n =: ccipwv(0)
+  n =: emub(0)
+  n =: btgpvrny(0)
+  n =: jne(0)
+  n =: bx(0)
+  n =: zkkwltps(0)
+  n =: pkxojtc(0)
+  n =: ftdp(0)
+  n =: fe(0)
+  n =: nbvcyr(0)
+  n =: g(0)
+  n =: sugldrwc(0)
+  n =: jusvojwmvl(0)
+  n =: o(0)
+  n =: qn(0)
+  n =: csj(0)
+  n =: hzfw(0)
+  n =: dsjrvfd(0)
+  n =: osol(0)
+  n =: sbssmbhbr(0)
+  n =: c(0)
+  n =: bsdhu(0)
+  0 =: res2
+  res2 + yke(0) =: res2
+  res2 + nchcr(0) =: res2
+  res2 + rd(0) =: res2
+  res2 + ienriwn(0) =: res2
+  res2 + exhm(0) =: res2
+  res2 + pcfom(0) =: res2
+  res2 + vmhe(0) =: res2
+  res2 + sbqg(0) =: res2
+  res2 + ccipwv(0) =: res2
+  res2 + emub(0) =: res2
+  res2 + btgpvrny(0) =: res2
+  res2 + jne(0) =: res2
+  res2 + bx(0) =: res2
+  res2 + zkkwltps(0) =: res2
+  res2 + pkxojtc(0) =: res2
+  res2 + ftdp(0) =: res2
+  res2 + fe(0) =: res2
+  res2 + nbvcyr(0) =: res2
+  res2 + g(0) =: res2
+  res2 + sugldrwc(0) =: res2
+  res2 + jusvojwmvl(0) =: res2
+  res2 + o(0) =: res2
+  res2 + qn(0) =: res2
+  res2 + csj(0) =: res2
+  res2 + hzfw(0) =: res2
+  res2 + dsjrvfd(0) =: res2
+  res2 + osol(0) =: res2
+  res2 + sbssmbhbr(0) =: res2
+  res2 + c(0) =: res2
+  res2 + bsdhu(0) =: res2
+  res2 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+many(1) =: res
+OUTPUT(1,'I7',res)
+ENDROUTINE
+ENDMODULE

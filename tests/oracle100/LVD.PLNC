@@ -1,0 +1,38 @@
+MODULE lvd
+INTEGER ARRAY : stack(0:300)
+INTEGER : res
+ROUTINE VOID,INTEGER (INTEGER) : many(n)
+  INTEGER ARRAY : nq(0:0)
+  INTEGER ARRAY : oq(0:0)
+  INTEGER ARRAY : pq(0:0)
+  INTEGER ARRAY : qq(0:0)
+  INTEGER ARRAY : rq(0:0)
+  INTEGER ARRAY : sq(0:0)
+  INTEGER ARRAY : tq(0:0)
+  INTEGER ARRAY : uq(0:0)
+  INTEGER ARRAY : vq(0:0)
+  INTEGER ARRAY : wq(0:0)
+  INTEGER ARRAY : xq(0:0)
+  INTEGER ARRAY : yq(0:0)
+  INTEGER ARRAY : zq(0:0)
+  n =: nq(0)
+  n =: oq(0)
+  n =: pq(0)
+  n =: qq(0)
+  n =: rq(0)
+  n =: sq(0)
+  n =: tq(0)
+  n =: uq(0)
+  n =: vq(0)
+  n =: wq(0)
+  n =: xq(0)
+  n =: yq(0)
+  n =: zq(0)
+  nq(0) + oq(0) + pq(0) + qq(0) + rq(0) + sq(0) + tq(0) + uq(0) + vq(0) + wq(0) + xq(0) + yq(0) + zq(0) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+many(1) =: res
+OUTPUT(1,'I7',res)
+ENDROUTINE
+ENDMODULE

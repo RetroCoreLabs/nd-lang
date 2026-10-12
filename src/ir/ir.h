@@ -705,6 +705,32 @@ struct ir_hidden {
                                    made (which is the order of `at` in the body) */
 };
 
+/*
+ * AN ARRAY OR BYTES DECLARED IN A ROUTINE OR IN THE MAIN PROGRAM - THE ND-100 ONLY.
+ *
+ * PLANC-100 F keeps ONE word of the stack element for such an array (an ordinary local, in
+ * the order of the declarations) and fills it on entry with the address the array has for
+ * index 0. The elements lie BEHIND the words for values that wait, so where they start is
+ * known only when the routine is finished: the ND-100 back end places them. The front end
+ * only says which arrays there are. An element is reached through the pointer word like an
+ * element of an array parameter (IRX_ELEM with a = IRX_DESC, var NULL, value = `offset`);
+ * a whole array as an argument is IRX_ADDR_ARR with the same IRX_DESC as `a`.
+ * (Probes tests/oracle100 LA1, LA2, DA5, LV1 to LVT; docs/be-nd100/data-patterns.md 2.6.)
+ * The ND-500 and the host back end never see one: their local arrays lie in the frame.
+ */
+typedef struct ir_local_array ir_local_array;
+struct ir_local_array {
+    const char     *name;       /* as written: the real compiler orders the arrays by it */
+    uint32_t        offset;     /* byte offset of the pointer word, from the frame base */
+    uint32_t        words;      /* the elements, in words (BYTES: with the unused byte in
+                                   front of an odd lowest index) */
+    int32_t         origin;     /* words from the first element's word to the word the
+                                   address for index 0 is: -(lowest index) for word
+                                   elements, -(lowest index / 2) for BYTES; for two
+                                   dimensions the lowest index is first * length + second */
+    ir_local_array *next;       /* in the order of the declarations */
+};
+
 struct ir_routine {
     const char *name;           /* upper case */
     int         is_main;        /* the PROGRAM: it is the start address of the module */
@@ -766,6 +792,9 @@ struct ir_routine {
                                    whose frame they lie in. Only the ND-500 back end reads
                                    it; `frame_size` and every offset are the same with and
                                    without it. */
+    ir_local_array *arrays;     /* ND-100 only: the arrays and BYTES declared in this
+                                   routine, in the order of the declarations (see
+                                   ir_local_array), or NULL */
 };
 
 /* One module. A source file with several modules gives a chain of units (CP 1.6: the

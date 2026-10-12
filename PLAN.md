@@ -18,12 +18,13 @@ the emulated ND-5000 and on a real ND-5000.
 ## Where it stands
 
 Measured in this round (machine date 2026-10-12; the other documents of the round carry 2026-10-13), in a Debug build
-with `-fsanitize=address,undefined`. Every gate that was run passed. The ND-100 and host gates were not run (an ND-100
-worker is running); those rows and the two chat rows are taken from the files named.
+with `-fsanitize=address,undefined`. Every gate that was run passed except the one case named in the unit row. The host
+gates were not run; those rows are taken from the files named. The ND-100 rows are from the ND-100 worker's own runs of
+the same day (`e2e_nd100`, `planc_unit_tests`, `brf_unit`).
 
 | What | Number | Gate (measured unless it says otherwise) |
 |---|---|---|
-| Unit suite | 162 of 162 cases | `planc_unit_tests` |
+| Unit suite | 161 of 162 cases; `be_nd500.using` fails: an ND-500 emitter text case, in the tree with the ND-500 worker's unfinished edits of `src/be-nd500` (not an ND-100 case; not checked against a clean tree). `brf_unit` 1 of 1 | `planc_unit_tests`, `brf_unit` |
 | Message texts of the real compiler, word for word | 495 of 536 probes; 41 open (B1 11, B2 28, B5 2) | `planc_unit_tests`, case "message texts"; `tests/oracle/TEXT-OPEN` |
 | ND-500 object bytes | 201 of 235 probes are the real object; 34 open: 16 are written differences held to exact places, 18 are not | `bytes_nd500`; every label where the jump pass counts it: 235 of 235 (`bytes_nd500_lengths`) |
 | ND-500 whole domain file from our chain | 210 are the real file; 1 held to its 16 places (the chat client); 1 refused (`PKA01`, A2) | `domains_nd500` |
@@ -31,8 +32,8 @@ worker is running); those rows and the two chat rows are taken from the files na
 | Corpus programs PLANC-500 G compiles (13) | 9 are the real objects (`CHATSV` `CHATLIB` `CHATARR` `CHATCTST` `CHATKT` `CHATTST` `CHATVT` `KEYPROB` `SPLITA`); 4 differ only in written differences (`CHAT` 16 places, `CHATMON` 2, `CHATUI` 4, `TESTUI` 1) | `bytes_nd500` |
 | ndlink fed the real objects | the real file, every byte: 204 + 1 probes, 48 links, 3 domains made on real SINTRAN but for the LINKLOCK; chat client and server whole | `ndlink_oracle` (74 unit cases in `ndlink_unit`), `ndlink_chat` 2 of 2 |
 | Tools and host runtime | 49 cases (lint, language server); 160 + 72 checks (runtime, ndmonlib binding) | `tools_unit`, `host_unit`, `host_unit_mon` |
-| ND-100 gate | Passed 2026-10-13 (560 s; with `E2E100_LOAD_ALL` 230 of 234 probes the real files, 0 failed). Lists counted in `src/be-nd100/tests/e2e_nd100.c`: 112 probes whose object and `:PROG` must be the real files, 118 more compared as objects, 4 chat sources the real object, 3 chat sources compiled and open, 4 probes open | `e2e_nd100` (8 to 10 minutes); `BUGS.md` D23 |
-| Chat sources the real object, ND-100 | 4 of 12 (`CHATLIB` `CHATARR` `CHATKT` `CHATVT`); 3 compile and differ (`CHATSV` `CHATMON` `CHATTST`); 4 refused; `CHATXMS` is a fragment | `BUGS.md` D23 table, 2026-10-13, not measured today |
+| ND-100 gate | Passed (about 12 minutes): 126 of 126 loaded and run probes are the real object and `:PROG`, 0 failed; 118 designed probes the real object, 3 written differences open (`RC03` D12, `KGJ` D25, `ELA` D26); 4 chat sources compared as objects. With `E2E100_LOAD_ALL` 244 of 247 probes the real files, 3 open, 0 failed | `e2e_nd100`; `BUGS.md` D23, D36, D37, D38 |
+| Chat sources the real object, ND-100 | 9 of 12 (`CHATLIB` `CHATARR` `CHATKT` `CHATVT` `CHATSV` `CHATMON` `CHATTST` `CHATUI` `KEYPROB`); five of them are loaded by the real BRF-LINKER from our objects and give the real `:PROG` (header and every word); `CHAT` and `CHATCTST` are refused (arrays declared in a routine, D13); `CHATXMS` is a fragment | `e2e_nd100`, a sweep of every golden object (4 s), `BUGS.md` D23 |
 | Host gate | NOT run today. Same programs as `e2e_nd500` plus 7 host probes; 512 seconds when last timed (H5) | `e2e_host` |
 | Chat sources, ND-500 / host | ND-500: server and 8 others the real object, client 16 stated places; host: all four main sources go through `plancc --emit c`, nothing linked or run | `docs/chat/status.md` sections 9 and 10, 2026-10-12, not measured today |
 
@@ -197,31 +198,37 @@ and every open N entry measured or named.
 
 ### 4. ND-100 back end
 
-Purpose: same bytes for the ND-100 and the chat client and server. Status: **in progress**. Round eight
-(2026-10-13) built ON ROUTINEERROR handlers (D27, D29 closed), MONITOR_CALL (D28 closed), AND/OR/XOR between 16-bit
-values (D33), a value stored into a whole BYTES (D34), a part of an array as an argument, data-elements declared
-between routines, and the back end's own placing of the words the front end makes (D35); 25 new probes, 21 of them
-the real object and `:PROG`. `CHATSV`, `CHATMON` and `CHATTST` now compile; `CHAT` stops at a local array. Gate
-`e2e_nd100` passed 2026-10-13 (560 s; with `E2E100_LOAD_ALL` 230 of 234 probes are the real files, 0 failed). Exit
-gate: `e2e_nd100` with every chat source on the `object_only` list and the `:PROG` of client and server equal to the
-real ones. Todos in the order to take them; detail in `BUGS.md` D1 to D37 and `docs/be-nd100/`.
+Purpose: same bytes for the ND-100 and the chat client and server. Status: **in progress**. Round nine (2026-10-13)
+made the chat server, the monitor program, the test program, the user interface and the key probe the real object and
+program file (nine of the twelve chat sources are the real object; `CHATSV` also the whole `:PROG`, md5 041d50be...): a
+call's word is placed by the written distance, two jumps share a word, a named constant has one word and is
+remembered in T, AND/OR/XOR on 32-bit values, an empty text as an argument, a call as the left operand of a relation
+(`BUGS.md` D36, D37, D38; `docs/be-nd100/byte-rules.md` section 5); 10 new probes (8 on the gate; `LA1` and `LA2` are measured only). `brfdump` prints a whole big object now.
+Gate `e2e_nd100` passed (126 of 126; with `E2E100_LOAD_ALL` 244 of 247, 3 written differences open). Exit gate:
+`e2e_nd100` with every chat source on a list as the real object and the `:PROG` of client and server equal to the real
+ones. Todos in the order to take them; detail in `BUGS.md` D1 to D38 and `docs/be-nd100/`.
 
-1. [back end] The chat sources, one by one (D23 table): `CHAT` (an array declared inside a routine, D13, probe `DA5`),
-   `CHATUI` (an empty text as argument), `CHATCTST` (a local array as argument), `KEYPROB` (AND on a 32-bit value, D20,
-   D33).
-2. [back end] The three that compile and differ: `CHATSV` (D36: which word of `5LEAV` an early RETURN takes when a
-   list stands in front of a skip; its first difference, probe `PQ2`), `CHATMON` and `CHATTST` (D37: a call's value
-   against elements of a BYTES parameter; the rest not analysed).
-3. [back end, machine] Load client and server from OUR objects with the real BRF-LINKER as `CHATCC:MODE` and
-   `CHATSV:MODE` do - the gate can do it: a probe `"NAME+NAME2%LIB1,LIB2"` is loaded with libraries of its own
-   (`e2e_nd100.c`, `planc100-oracle.sh` "LIBRARIES OF ONE PROGRAM"); compare the `:PROG` files with the real ones
-   (`CHAT.PROG` md5 5819a6d0..., `CHATSV.PROG` 041d50be..., checked), run them. Nothing of the chat ran on the ND-100.
-4. [back end, front end] What is measured and not built: D13 (a local array; BYTES with an odd or negative lowest
-   index), D15 (arrays of records, arrays and BYTES inside a record, `IND(p).component` needs two probes first, D16),
-   D17 and D18 and D19 (front end), D2 (a routine inside a routine, STANDARD, INISTACK in a routine, a routine after the
-   main program, routine pointers, values over one word), D20 (AND, OR, XOR, NOT, shifts, ABS, `**` on 32-bit values; a
-   32-bit FOR variable; a WRITE parameter that is an element), D31 (ON OVERFLOW, ON ASSERTFALSE; RETURN and ERRETURN in
-   a handler, probe `HN6`), D32 (a value that waits inside a handler), D33, D34, D35.
+1. [front end, back end] Arrays and BYTES declared in a routine or in the main program (D13; the frame is measured in
+   probes `DA5`, `LA1` and `LA2`, `data-patterns.md` 2.6): `CHAT` (`BYTES : scratch(0:3)` in `putNum`) and `CHATCTST`
+   (BYTES of the main program as arguments). One frame word per array, the elements behind `max_frame` with an `AAA` the
+   assembler has to fill, the array as an argument from the pointer word. Then compile `CHAT` and take whatever stands
+   behind the first refusal; it was never compiled further.
+2. [back end, machine] Load the client from OUR objects with the real BRF-LINKER as `CHATCC:MODE` does (a gate probe
+   `"CHAT+CHATARR+CHATLIB%XMP-100-1-B02,INTRF1B,VTMR,VTMDATA,VTMARR,MON-CALL-1B-A00%norun"`; the server, monitor,
+   test and user interface programs are on the `must` list that way) and compare with `CHAT.PROG` (md5 5819a6d0...,
+   compared as header and words up to the upper address, as the gate does). Then RUN server and client on the ND-100
+   (nothing of the chat has run there).
+3. [back end, front end] What is measured and not built: D13 (BYTES with an odd or negative lowest index), D15 (arrays of
+   records, arrays and BYTES inside a record, `IND(p).component` needs two probes first, D16), D17 and D18 and D19 (front
+   end), D2 (a routine inside a routine, STANDARD, INISTACK in a routine, a routine after the main program, routine
+   pointers, values over one word), D20 (NOT, shifts, ABS, `**` on 32-bit values; a 32-bit FOR variable; a WRITE parameter
+   that is an element), D31 (ON OVERFLOW, ON ASSERTFALSE; RETURN and ERRETURN in a handler, probe `HN6`), D32 (a value
+   that waits inside a handler), D33, D34, D35, D38 (what the chat programs needed and only they measured: named
+   constants at an index, a start value and a monitor call operand; 32-bit AND with a constant on the left; a call as the
+   left operand with another operator).
+4. [back end, probes] The two counts of a distance (`byte-rules.md` 5.1) were measured with calls only. A probe that puts a
+   call exactly 127 and 128 words in front of its word in the written and in the first count, and the same for the
+   address of a data-element, would close D38's last point.
 5. [back end, owner decision] Packing: A21 leftovers (a row of bits in a routine, a bit as an AND/OR operand, an element
    stored with an index through X, and the unmeasured list), A20 (Q4), A19 (Q3; the sign-bit rule can be switched on for
    the ND-100 layout, measured in `PKN4`).

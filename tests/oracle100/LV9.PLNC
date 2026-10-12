@@ -1,0 +1,24 @@
+MODULE lv9
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER) : names(n)
+  INTEGER ARRAY : f(0:6)
+  INTEGER ARRAY : xy(0:5)
+  INTEGER ARRAY : b(0:4)
+  INTEGER ARRAY : mm(0:3)
+  INTEGER ARRAY : aa(0:2)
+  INTEGER ARRAY : zz(0:1)
+  n =: zz(0)
+  n =: aa(0)
+  n =: mm(0)
+  n =: b(0)
+  n =: xy(0)
+  n =: f(0)
+  zz(0) + aa(0) + mm(0) + b(0) + xy(0) + f(0) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+names(3) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

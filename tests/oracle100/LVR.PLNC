@@ -1,0 +1,27 @@
+MODULE lvr
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+ROUTINE INTEGER,INTEGER (INTEGER) : inv(n)
+  INTEGER ARRAY : p(0:2)
+  BYTES : q(0:3)
+  INTEGER : i
+  n =: p(0)
+  FOR i IN 0:2 DO
+    n + i =: p(i)
+    #a =: q(i)
+  ENDFOR
+  p(2) + q(1) + @ RETURN
+ENDROUTINE
+PROGRAM : main
+  INTEGER ARRAY : mp(0:2)
+  BYTES : mq(0:3)
+  INTEGER : i
+  INISTACK stack
+  FOR i IN 0:2 DO
+    i * 4 =: mp(i)
+    #b =: mq(i)
+  ENDFOR
+  OUTPUT(1,'I7',5 inv(7))
+  OUTPUT(1,'I7',mp(2) + mq(2))
+ENDROUTINE
+ENDMODULE

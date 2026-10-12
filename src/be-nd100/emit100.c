@@ -110,6 +110,7 @@
  */
 #include "emit100.h"
 
+#include <ctype.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -175,6 +176,9 @@ typedef struct {
     int       older;        /* IT_REF that put a NEW word on the list: 1 + the word of the
                                same address that was written before it and was too far
                                in the first pass (pool_aim in emit100_regs.inc); 0: none */
+    int       aaa;          /* IT_INSN: the first "AAA" of the entry code of the arrays of
+                               the routine; its number is where the elements start, known
+                               when the routine is finished (emit100_arrays.inc) */
 } item;
 
 /* What a word of a list holds: one or two ".word" operands. */
@@ -302,6 +306,18 @@ typedef struct {
                                    ir_hidden) that the statements have not come to yet */
     int      max_frame;         /* the most words of the stack element in use at one time:
                                    the count word behind 5ENTR / 5INIT (on_words) */
+    /* the arrays declared in the routine (emit100_arrays.inc): in the order of the real
+     * compiler, and where each one's elements start, in words from where all of them start */
+    /* CASE as a table (emit100_case.inc): the CASE statements whose ENDCASE has not come,
+     * the table each one writes, and the end of the compares that are not written */
+    const ir_stmt *case_pend[8];
+    int      case_tab[8];
+    int      ncase_pend;
+    const ir_stmt *case_skip;
+    const ir_local_array *arr[128];
+    int      arr_off[128];
+    int      narr;              /* how many */
+    int      arr_words;         /* the words of all their elements */
     struct tdum { const char *name; int32_t value; ir_var *var; } *tdum;
     size_t   ntdum, captdum;    /* the stand-ins of named constants (named_tvar): freed at the end */
     int      call_kept;         /* call_routine with used == 2: the word of the stack element the
@@ -565,6 +581,12 @@ static int  on_jump_round(emitter *em, const ir_stmt *s);
 static void on_statement(emitter *em, const ir_stmt *s);
 static void error_exit(emitter *em, int handler);
 static int  on_words(const emitter *em);
+static void case_code(emitter *em, const ir_stmt *s);   /* emit100_case.inc */
+static void case_end_label(emitter *em, int l);
+static void arrays_reset(emitter *em);              /* emit100_arrays.inc */
+static void array_entry(emitter *em);
+static int  arr_base(const emitter *em);
+static int  arr_start_disp(const emitter *em);
 /* emit100_mon.inc, included further down: MONITOR_CALL */
 static void mon_call(emitter *em, const ir_expr *e);
 /* emit100_bits.inc, included further down: AND, OR, XOR between 16-bit values */
@@ -1720,7 +1742,20 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
 
 /* The words of a text, two characters to a word, the first in the high byte, a zero byte
  * to fill the last word (PT 8: 'A12' is 40461B 31000B). Returns its number. */
-typedef struct { const char *text; uint32_t len; } text_ref;
+typedef struct {
+    const char *text;
+    uint32_t    len;            /* a text: its characters; a table: its entries */
+    int         table;          /* 0: a text; n: the table n - 1 of emit100_case.inc */
+} text_ref;
+
+/* The table of a CASE (emit100_case.inc): one label of the routine per value. */
+typedef struct {
+    int  nlabels;
+    int *labels;            /* the label of the group each value goes to */
+} case_table;
+
+static case_table *ctabs;
+static size_t      nctabs, capctabs;
 
 static text_ref *texts;
 static size_t    ntexts, captexts;
@@ -1731,6 +1766,7 @@ static int text_word(emitter *em, const char *text, uint32_t len)
     texts = (text_ref *)grow(texts, &captexts, ntexts + 1, sizeof *texts);
     texts[ntexts].text = text;
     texts[ntexts].len = len;
+    texts[ntexts].table = 0;
     snprintf(w, sizeof w, "Lt%d", (int)ntexts);
     ntexts++;
     em->ntexts = (int)ntexts;
@@ -1780,6 +1816,12 @@ static void statement(emitter *em, const ir_stmt *s)
 
     /* What A, T and X hold is carried from the statement before by the register memory
      * (emit100_regs.inc). */
+    if (em->case_skip != NULL) {
+        /* the compares behind a CASE that is a jump through a table: not written */
+        if (s == em->case_skip)
+            em->case_skip = NULL;
+        return;
+    }
     em->block_at = 0;
     if (s->line != 0)
         em->line = s->line;         /* for refuse() */
@@ -1835,6 +1877,10 @@ static void statement(emitter *em, const ir_stmt *s)
         break;
     case IRS_LABEL:
         label(em, s->label);
+        case_end_label(em, s->label);       /* emit100_case.inc: the table of a CASE */
+        break;
+    case IRS_CASE:
+        case_code(em, s);                   /* emit100_case.inc */
         break;
     case IRS_JUMP:
         /* slot = 1 (ir.h): the jump at the end of the last group of an IF without ELSE,
@@ -2051,7 +2097,12 @@ static void print_routine(emitter *em)
         if (it->gone)
             continue;                   /* the skip of a comparison with 0: see the jump */
         switch (it->kind) {
-        case IT_INSN:  out(em, "\t%s\n", it->op); break;
+        case IT_INSN:
+            if (it->aaa)
+                out(em, "\taaa %d\n", arr_start_disp(em));  /* emit100_arrays.inc */
+            else
+                out(em, "\t%s\n", it->op);
+            break;
         /* the word behind the call of 5INIT / 5ENTR: every word after the head that the
          * routine uses - parameters, value word, locals, waiting values (BE01: r3 4) */
         case IT_FRAME: out(em, "\t.word %d\n", on_words(em)); break;
@@ -2080,6 +2131,8 @@ static void print_routine(emitter *em)
 /* ---- routines, parameters, locals, calls ---------------------------------------------- */
 
 #include "emit100_routines.inc"
+#include "emit100_arrays.inc"
+#include "emit100_case.inc"
 
 /* ---- BOOLEAN values and conditions ---------------------------------------------------- */
 
@@ -2274,6 +2327,7 @@ static void emit_main(emitter *em, const ir_routine *rt, long start)
     insn(em, ".word %lu", (unsigned long)(rt->stack->size / 2u));
     insn(em, ".word 0");
     insn(em, ".word 0");
+    array_entry(em);            /* the arrays of the main program (emit100_arrays.inc) */
     for (s = rt->body; s && !em->why; s = s->next) {
         new_item(em, IT_BREAK);
         statement(em, s);
@@ -2375,6 +2429,9 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
     free(texts);
     texts = NULL;
     ntexts = captexts = 0;
+    free(ctabs);                        /* the tables of CASE statements (emit100_case.inc) */
+    ctabs = NULL;
+    nctabs = capctabs = 0;
     if (em.why) {
         free(em.out);
         if (why)

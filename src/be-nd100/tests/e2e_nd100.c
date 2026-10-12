@@ -175,6 +175,18 @@ static const char *const must[] = {
      * element with the value's index in X and the place's index worked out (ELB). A
      * parameter or local that X holds is loaded with COPY SX DA (ELC) */
     "DA6", "DA10", "MX1+MX2", "ELB", "ELC",
+    /* round ten: arrays and BYTES declared in a routine or in the main program (D13;
+     * emit100_arrays.inc, lower_local_array_100 in src/fe/lower.c;
+     * docs/be-nd100/data-patterns.md 2.6 and 2.15). LA2: BYTES of the main program as
+     * arguments. LV1, LV2: INTEGER arrays and BYTES, in a routine and in the main program,
+     * with the entry code and the count word; LV3: two dimensions, a lowest index that is
+     * not 0, an odd lowest index; LV4: a FOR over them and a call; LVR: an in-value (it
+     * waits at B - 174B); LV5: 101 words; LVA: a delta that does not fit AAA (ADD *); LVB:
+     * INTEGER1, INTEGER2 and BOOLEAN. The ORDER of the arrays is a hash of the NAME: LV8 and
+     * LV9 (the same names in two orders), LVC and LVD (26 names), LVE (names with one first
+     * character), LVH and LVP (30 and 64 names), LVQ (a delta of 0 leaves the AAA out) */
+    "LA2", "LV1", "LV2", "LV3", "LV4", "LV5", "LV8", "LV9", "LVA", "LVB", "LVC", "LVD",
+    "LVE", "LVH", "LVP", "LVQ", "LVR",
     /* round eight. ON ROUTINEERROR handlers (emit100_on.inc;
      * docs/be-nd100/handler-patterns.md; BUGS.md nd100 D27, closed): one and two in a
      * routine, in the main program, ERRCODE (HN1); which handler is in force where - a

@@ -1,0 +1,206 @@
+MODULE lvp
+INTEGER ARRAY : stack(0:300)
+INTEGER : res
+ROUTINE VOID,INTEGER (INTEGER) : many(n)
+  INTEGER : res2
+  INTEGER ARRAY : czh(0:0)
+  INTEGER ARRAY : hzq(0:0)
+  INTEGER ARRAY : gzx(0:0)
+  INTEGER ARRAY : hzi(0:0)
+  INTEGER ARRAY : czp(0:0)
+  INTEGER ARRAY : bzp(0:0)
+  INTEGER ARRAY : fzx(0:0)
+  INTEGER ARRAY : ezx(0:0)
+  INTEGER ARRAY : dzp(0:0)
+  INTEGER ARRAY : ezy(0:0)
+  INTEGER ARRAY : gzy(0:0)
+  INTEGER ARRAY : dzy(0:0)
+  INTEGER ARRAY : bza(0:0)
+  INTEGER ARRAY : gza(0:0)
+  INTEGER ARRAY : cza(0:0)
+  INTEGER ARRAY : bzb(0:0)
+  INTEGER ARRAY : gzi(0:0)
+  INTEGER ARRAY : azq(0:0)
+  INTEGER ARRAY : gzp(0:0)
+  INTEGER ARRAY : fza(0:0)
+  INTEGER ARRAY : czq(0:0)
+  INTEGER ARRAY : ezq(0:0)
+  INTEGER ARRAY : fzq(0:0)
+  INTEGER ARRAY : dzi(0:0)
+  INTEGER ARRAY : bzx(0:0)
+  INTEGER ARRAY : ezi(0:0)
+  INTEGER ARRAY : czi(0:0)
+  INTEGER ARRAY : azp(0:0)
+  INTEGER ARRAY : azh(0:0)
+  INTEGER ARRAY : dzb(0:0)
+  INTEGER ARRAY : hzy(0:0)
+  INTEGER ARRAY : hzb(0:0)
+  INTEGER ARRAY : fzh(0:0)
+  INTEGER ARRAY : bzi(0:0)
+  INTEGER ARRAY : czb(0:0)
+  INTEGER ARRAY : dzh(0:0)
+  INTEGER ARRAY : bzq(0:0)
+  INTEGER ARRAY : aza(0:0)
+  INTEGER ARRAY : fzi(0:0)
+  INTEGER ARRAY : ezp(0:0)
+  INTEGER ARRAY : azx(0:0)
+  INTEGER ARRAY : ezh(0:0)
+  INTEGER ARRAY : dza(0:0)
+  INTEGER ARRAY : hzp(0:0)
+  INTEGER ARRAY : dzx(0:0)
+  INTEGER ARRAY : czy(0:0)
+  INTEGER ARRAY : azy(0:0)
+  INTEGER ARRAY : bzh(0:0)
+  INTEGER ARRAY : azi(0:0)
+  INTEGER ARRAY : hza(0:0)
+  INTEGER ARRAY : bzy(0:0)
+  INTEGER ARRAY : gzb(0:0)
+  INTEGER ARRAY : dzq(0:0)
+  INTEGER ARRAY : hzh(0:0)
+  INTEGER ARRAY : azb(0:0)
+  INTEGER ARRAY : ezb(0:0)
+  INTEGER ARRAY : fzb(0:0)
+  INTEGER ARRAY : hzx(0:0)
+  INTEGER ARRAY : gzq(0:0)
+  INTEGER ARRAY : fzp(0:0)
+  INTEGER ARRAY : gzh(0:0)
+  INTEGER ARRAY : czx(0:0)
+  INTEGER ARRAY : fzy(0:0)
+  INTEGER ARRAY : eza(0:0)
+  n =: czh(0)
+  n =: hzq(0)
+  n =: gzx(0)
+  n =: hzi(0)
+  n =: czp(0)
+  n =: bzp(0)
+  n =: fzx(0)
+  n =: ezx(0)
+  n =: dzp(0)
+  n =: ezy(0)
+  n =: gzy(0)
+  n =: dzy(0)
+  n =: bza(0)
+  n =: gza(0)
+  n =: cza(0)
+  n =: bzb(0)
+  n =: gzi(0)
+  n =: azq(0)
+  n =: gzp(0)
+  n =: fza(0)
+  n =: czq(0)
+  n =: ezq(0)
+  n =: fzq(0)
+  n =: dzi(0)
+  n =: bzx(0)
+  n =: ezi(0)
+  n =: czi(0)
+  n =: azp(0)
+  n =: azh(0)
+  n =: dzb(0)
+  n =: hzy(0)
+  n =: hzb(0)
+  n =: fzh(0)
+  n =: bzi(0)
+  n =: czb(0)
+  n =: dzh(0)
+  n =: bzq(0)
+  n =: aza(0)
+  n =: fzi(0)
+  n =: ezp(0)
+  n =: azx(0)
+  n =: ezh(0)
+  n =: dza(0)
+  n =: hzp(0)
+  n =: dzx(0)
+  n =: czy(0)
+  n =: azy(0)
+  n =: bzh(0)
+  n =: azi(0)
+  n =: hza(0)
+  n =: bzy(0)
+  n =: gzb(0)
+  n =: dzq(0)
+  n =: hzh(0)
+  n =: azb(0)
+  n =: ezb(0)
+  n =: fzb(0)
+  n =: hzx(0)
+  n =: gzq(0)
+  n =: fzp(0)
+  n =: gzh(0)
+  n =: czx(0)
+  n =: fzy(0)
+  n =: eza(0)
+  0 =: res2
+  res2 + czh(0) =: res2
+  res2 + hzq(0) =: res2
+  res2 + gzx(0) =: res2
+  res2 + hzi(0) =: res2
+  res2 + czp(0) =: res2
+  res2 + bzp(0) =: res2
+  res2 + fzx(0) =: res2
+  res2 + ezx(0) =: res2
+  res2 + dzp(0) =: res2
+  res2 + ezy(0) =: res2
+  res2 + gzy(0) =: res2
+  res2 + dzy(0) =: res2
+  res2 + bza(0) =: res2
+  res2 + gza(0) =: res2
+  res2 + cza(0) =: res2
+  res2 + bzb(0) =: res2
+  res2 + gzi(0) =: res2
+  res2 + azq(0) =: res2
+  res2 + gzp(0) =: res2
+  res2 + fza(0) =: res2
+  res2 + czq(0) =: res2
+  res2 + ezq(0) =: res2
+  res2 + fzq(0) =: res2
+  res2 + dzi(0) =: res2
+  res2 + bzx(0) =: res2
+  res2 + ezi(0) =: res2
+  res2 + czi(0) =: res2
+  res2 + azp(0) =: res2
+  res2 + azh(0) =: res2
+  res2 + dzb(0) =: res2
+  res2 + hzy(0) =: res2
+  res2 + hzb(0) =: res2
+  res2 + fzh(0) =: res2
+  res2 + bzi(0) =: res2
+  res2 + czb(0) =: res2
+  res2 + dzh(0) =: res2
+  res2 + bzq(0) =: res2
+  res2 + aza(0) =: res2
+  res2 + fzi(0) =: res2
+  res2 + ezp(0) =: res2
+  res2 + azx(0) =: res2
+  res2 + ezh(0) =: res2
+  res2 + dza(0) =: res2
+  res2 + hzp(0) =: res2
+  res2 + dzx(0) =: res2
+  res2 + czy(0) =: res2
+  res2 + azy(0) =: res2
+  res2 + bzh(0) =: res2
+  res2 + azi(0) =: res2
+  res2 + hza(0) =: res2
+  res2 + bzy(0) =: res2
+  res2 + gzb(0) =: res2
+  res2 + dzq(0) =: res2
+  res2 + hzh(0) =: res2
+  res2 + azb(0) =: res2
+  res2 + ezb(0) =: res2
+  res2 + fzb(0) =: res2
+  res2 + hzx(0) =: res2
+  res2 + gzq(0) =: res2
+  res2 + fzp(0) =: res2
+  res2 + gzh(0) =: res2
+  res2 + czx(0) =: res2
+  res2 + fzy(0) =: res2
+  res2 + eza(0) =: res2
+  res2 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+many(1) =: res
+OUTPUT(1,'I7',res)
+ENDROUTINE
+ENDMODULE

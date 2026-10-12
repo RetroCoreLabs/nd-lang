@@ -1,0 +1,26 @@
+MODULE lve
+INTEGER ARRAY : stack(0:300)
+INTEGER : res
+ROUTINE VOID,INTEGER (INTEGER) : many(n)
+  INTEGER ARRAY : loc(0:0)
+  INTEGER ARRAY : lb(0:0)
+  INTEGER ARRAY : la(0:0)
+  INTEGER ARRAY : lz(0:0)
+  INTEGER ARRAY : l1(0:0)
+  INTEGER ARRAY : lbb(0:0)
+  INTEGER ARRAY : lab(0:0)
+  n =: loc(0)
+  n =: lb(0)
+  n =: la(0)
+  n =: lz(0)
+  n =: l1(0)
+  n =: lbb(0)
+  n =: lab(0)
+  loc(0) + lb(0) + la(0) + lz(0) + l1(0) + lbb(0) + lab(0) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+many(1) =: res
+OUTPUT(1,'I7',res)
+ENDROUTINE
+ENDMODULE

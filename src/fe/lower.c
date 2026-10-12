@@ -44,10 +44,16 @@
 typedef enum {
     F_SLOT,                     /* storage in the frame: a local, a value parameter */
     F_DESC,                     /* a 12-byte array descriptor in the frame: an array parameter */
-    F_REF                       /* a word in the frame that holds the ADDRESS of the
+    F_REF,                      /* a word in the frame that holds the ADDRESS of the
                                    data-element: a parameter of a STANDARD routine (CP 3.5:
                                    "W1 := IND(B.24B)"), or a record parameter of any
                                    routine (CP 3.4: "R := B.24B:S") */
+    F_PTR                       /* THE ND-100 ONLY: an array or BYTES declared in a routine
+                                   or in the main program. The frame holds ONE word, the
+                                   address the array has for index 0; the elements lie
+                                   behind the words for values that wait, which the front
+                                   end cannot know (ir.h, ir_local_array;
+                                   docs/be-nd100/data-patterns.md 2.6) */
 } fkind;
 
 /* The bounds of an array data-element, one pair per dimension. */
@@ -1587,13 +1593,20 @@ static ir_expr *index_place(lowerer *lw, const fe_node *n)
                 origin = origin * len + dims->lo[k];
             }
         }
-        if (f)
+        if (f && f->kind == F_PTR) {
+            /* THE ND-100, an array declared in a routine: the word of the frame holds the
+             * address for index 0 of the whole, so the index is used as it is and the
+             * lowest index is not taken off here (ir.h, ir_local_array) */
+            base = new_expr(lw, IRX_DESC, 4);
+            base->value = (int32_t)f->offset;
+        } else if (f)
             base = new_local(lw, f->offset, s.size);
         else {
             base = new_expr(lw, IRX_VAR, s.size);
             base->var = var_of(lw, y);
         }
-        base->value -= origin * (int32_t)s.size;
+        if (!(f && f->kind == F_PTR))
+            base->value -= origin * (int32_t)s.size;
     }
     e = new_expr(lw, IRX_ELEM, s.size);
     e->a = base;
@@ -2146,6 +2159,20 @@ static ir_expr *array_argument(lowerer *lw, const fe_node *n)
         return e;
     }
     e = new_expr(lw, IRX_ADDR_ARR, 4);
+    if (f && f->kind == F_PTR && f->dims.ndims == 1) {
+        /* THE ND-100, an array declared in a routine: the argument is the word of the
+         * frame that holds the address for index 0, and the bounds are the declared
+         * ones (probe LA2: SAA hi ; SWAP CLD SA DD ; LDT ,B word ; LDX ,B -176 ; STF ,X k) */
+        e->a = new_expr(lw, IRX_DESC, 4);
+        e->a->value = (int32_t)f->offset;
+        e->lo = f->dims.lo[0];
+        e->hi = f->dims.hi[0];
+        return e;
+    }
+    if (f && f->kind == F_PTR) {
+        refuse(lw, n, "a whole array with two dimensions as an argument");
+        return NULL;
+    }
     if (f && f->dims.ndims == 1) {
         e->a = new_local(lw, f->offset, s.size);
         e->lo = f->dims.lo[0];
@@ -3878,6 +3905,8 @@ static void lower_case(lowerer *lw, const fe_node *n)
     int *arm_label;
     int is_enum = is_enum_node(n->kids[0]);
     ir_stmt *case_stmt = NULL;
+    int sel_made = 0;                   /* the selector was worked out into a word of the frame */
+    const int nd100 = lw->res->opt.data_layout == 100;
 
     sel = lower_expr(lw, n->kids[0]);
     if (!sel)
@@ -3895,6 +3924,7 @@ static void lower_case(lowerer *lw, const fe_node *n)
          * end moved the element straight into the word (BY MOVE), as for any store. */
         ir_stmt **from = lw->tail;
         sel = once(lw, sel, sel->kind == IRX_CONST ? 4 : sel->size, n);
+        sel_made = *from != NULL;
         if (*from && (*from)->kind == IRS_EVAL && (*from)->e &&
             (*from)->e->kind == IRX_STORE && lw->res->opt.data_layout != 100)
             (*from)->e->shape = 2;
@@ -3927,9 +3957,35 @@ static void lower_case(lowerer *lw, const fe_node *n)
      *   (correct code, not the real bytes - BUGS.md C12): a selector of two or four
      *   bytes that is no enumeration (PLANC-500 G warns OUT OF RANGE for those and
      *   compares the limit another way, probe CS05), a range with a negative bound, a
-     *   constant selector, a value outside the table. Nothing is made for the ND-100.
+     *   constant selector, a value outside the table.
+     *
+     * THE ND-100 (probes tests/oracle100 CSA to CSF; docs/be-nd100/case-patterns.md): PLANC-100
+     *   F builds a table too, for a selector that is a range or an enumeration. The table
+     *   is as long as the TYPE says, not cut to the highest value used: a range takes the
+     *   bits its highest value needs (0:255 and 0:128 are 256 entries, 0:100 is 128, 0:8
+     *   and 1:9 are 16, 0:0 and 0:1 are 2), an enumeration one entry per member. Measured
+     *   with a variable, a parameter or a data-element as the selector and an ELSE group;
+     *   a selector that has to be worked out, a CASE without ELSE and a constant selector
+     *   are not measured and are refused for the ND-100.
      */
-    if (lw->res->opt.data_layout != 100 && sel->kind != IRX_CONST) {
+    if (nd100 && (sel->kind == IRX_CONST || sel_made || sel->size != 2 || sel->is_bool ||
+                  (sel->kind != IRX_LOCAL && sel->kind != IRX_VAR))) {
+        refuse(lw, n, "a CASE for the ND-100 whose selector is not a plain data-element or "
+                      "parameter (not measured, BUGS.md nd100 D41)");
+        return;
+    }
+    if (nd100) {
+        int has_else = 0;
+        for (i = 1; i < n->nkids; i++)
+            if (n->kids[i]->kind != N_INCASE)
+                has_else = 1;
+        if (!has_else) {
+            refuse(lw, n, "a CASE without an ELSE group for the ND-100 (not measured, "
+                          "BUGS.md nd100 D41)");
+            return;
+        }
+    }
+    if (sel->kind != IRX_CONST) {
         const fe_type *st = n->kids[0]->type;
         int32_t nvalues = 0, top = -1, lo, hi;
         int ok = 1;
@@ -3939,8 +3995,15 @@ static void lower_case(lowerer *lw, const fe_node *n)
                 nvalues++;
         } else if (!is_enum && st && st->kind == TY_INTEGER && st->has_range &&
                    st->range_known && st->lo >= 0 && st->hi >= st->lo && st->hi <= 255 &&
-                   sel->size == 1)
+                   sel->size == (nd100 ? 2 : 1)) {
             nvalues = st->hi + 1;
+            if (nd100) {                /* the bits the highest value needs, at least one */
+                int bits = 1;
+                while ((1 << bits) <= st->hi)
+                    bits++;
+                nvalues = 1 << bits;
+            }
+        }
         for (i = 1; ok && i < n->nkids; i++) {
             const fe_node *arm = n->kids[i];
             if (arm->kind != N_INCASE)
@@ -3962,7 +4025,7 @@ static void lower_case(lowerer *lw, const fe_node *n)
             }
         }
         if (ok && nvalues > 0 && top >= 0) {
-            int32_t ntable = is_enum ? nvalues : top + 1, v;
+            int32_t ntable = is_enum || nd100 ? nvalues : top + 1, v;
             int *table = fe_alloc(lw->res, (size_t)ntable * sizeof *table);
             for (v = 0; v < ntable; v++)
                 table[v] = other;
@@ -3986,11 +4049,16 @@ static void lower_case(lowerer *lw, const fe_node *n)
             }
             case_stmt = emit(lw, IRS_CASE, n);
             case_stmt->e = copy_expr(lw, sel);
-            case_stmt->e2 = is_enum ? NULL : new_const(lw, top);
+            case_stmt->e2 = is_enum ? NULL : new_const(lw, nd100 ? nvalues - 1 : top);
             case_stmt->label = other;
             case_stmt->slot = (uint32_t)end;
             case_stmt->table = table;
             case_stmt->ntable = (int)ntable;
+        } else if (nd100) {
+            refuse(lw, n, "a CASE for the ND-100 whose selector or values are not of the "
+                          "measured kinds (a range from 0 or 1 up to 255, or an "
+                          "enumeration; BUGS.md nd100 D41)");
+            return;
         }
     }
     for (i = 1; i < n->nkids; i++) {
@@ -4110,6 +4178,84 @@ static label_entry *label_of(lowerer *lw, const fe_sym *y)
     return l;
 }
 
+/*
+ * AN ARRAY OR BYTES IN A ROUTINE OR THE MAIN PROGRAM, ND-100: ONE WORD OF THE FRAME
+ *
+ * Rule: the frame gets one word for the array, in the place of the declaration among the
+ *   locals; the elements are not in the frame this file lays out. The list `arrays` of the
+ *   routine says how many words the elements take and where the address for index 0 lies
+ *   in them (ir.h, ir_local_array); the back end fills the word on entry and puts the
+ *   elements behind the words for values that wait.
+ * Why: PLANC-100 F does so (tests/oracle100 DA5, LA1, LA2, LV1 to LVT; data-patterns.md
+ *   2.6): the word of LV1's `p` is -167B, the next local follows at -166B.
+ * Words: a word element is one word, so `count` words, and the address for index 0 is
+ *   `lowest` words in front of the first one (for two dimensions the lowest index is
+ *   first * length of the second + second, as the index is worked out). BYTES: the byte
+ *   of index k is byte k from the address word, so an odd lowest index leaves one unused
+ *   byte in front (fe_bytes_pad for the module; LV3: ob(1:4) is 3 words) and the address
+ *   word lies `lowest / 2` words in front of the first element word.
+ * Limit: INTEGER, INTEGER1, INTEGER2, BOOLEAN, pointers and BYTES in one or two
+ *   dimensions. 32-bit elements and records are refused like at the module level (D15);
+ *   BYTES with a negative lowest index is a WARNING of the real compiler and refused.
+ */
+static void lower_local_array_100(lowerer *lw, const fe_node *d, uint32_t es,
+                                  const bounds *dims)
+{
+    const fe_sym *y = d->sym;
+    ir_local_array *a, **link;
+    int64_t count = 1, flat;
+    uint32_t words;
+    int32_t origin;
+    int k;
+    fsym *f;
+
+    if ((es != 1 && es != 2) || dims->ndims < 1 || dims->ndims > 2) {
+        refuse(lw, d, "an array of 32-bit values or of records declared inside a routine "
+                      "(BUGS.md nd100 D13, D15)");
+        return;
+    }
+    for (k = 0; k < dims->ndims; k++) {
+        int64_t len = (int64_t)dims->hi[k] - dims->lo[k] + 1;
+        if (len <= 0 || len > 32767) {
+            refuse(lw, d, "an array declared inside a routine with no elements or more "
+                          "than 32767");
+            return;
+        }
+        count *= len;
+    }
+    flat = dims->ndims == 1 ? dims->lo[0]
+                            : (int64_t)dims->lo[0] * (dims->hi[1] - dims->lo[1] + 1) +
+                                  dims->lo[1];
+    if (count > 32767 || flat > 32767 || flat < -32767) {
+        refuse(lw, d, "an array declared inside a routine with more than 32767 elements");
+        return;
+    }
+    if (es == 2) {
+        words = (uint32_t)count;
+        origin = (int32_t)-flat;
+    } else {
+        if (flat < 0) {
+            refuse(lw, d, "BYTES with a negative lowest index declared inside a routine "
+                          "(a warning of the real compiler, BUGS.md nd100 D13)");
+            return;
+        }
+        words = (uint32_t)((count + (flat % 2) + 1) / 2);
+        origin = (int32_t)-(flat / 2);
+    }
+    f = add_fsym(lw, y, F_PTR, frame_alloc(lw, 2, 2));
+    f->dims = *dims;
+    a = fe_alloc(lw->res, sizeof *a);
+    memset(a, 0, sizeof *a);
+    a->name = y->name;
+    a->offset = f->offset;
+    a->words = words;
+    a->origin = origin;
+    link = &lw->routine->arrays;
+    while (*link)
+        link = &(*link)->next;
+    *link = a;
+}
+
 /* A data-element declared inside a routine: room in the frame (CP 2.3). */
 static void lower_local(lowerer *lw, const fe_node *d)
 {
@@ -4134,6 +4280,18 @@ static void lower_local(lowerer *lw, const fe_node *d)
             refuse(lw, d->kids[k], "a start value or an equivalence inside a routine");
             return;
         }
+    if (lw->res->opt.data_layout == 100 && y->type && y->type->kind == TY_ARRAY) {
+        scalar es;
+        /* the size of an ELEMENT of an array, not of the type alone: a BYTE is a word but
+         * the element of BYTES is one byte (the element row of the layout table) */
+        if (!elem_scalar_of(lw, array_element(y->type), &es)) {
+            refuse(lw, d, "an array of this kind of element declared inside a routine "
+                          "(BUGS.md nd100 D13, D15)");
+            return;
+        }
+        lower_local_array_100(lw, d, es.size, &dims);
+        return;
+    }
     f = add_fsym(lw, y, F_SLOT, frame_alloc(lw, size * y->count, align));
     f->dims = dims;
 }

@@ -1,0 +1,35 @@
+MODULE lv2
+INTEGER ARRAY : stack(0:300)
+ROUTINE VOID,INTEGER (INTEGER ARRAY, INTEGER) : ia(v, i)
+  v(i) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (BYTES, INTEGER) : ba(b, i)
+  b(i) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (BYTES) : hb(b)
+  MAXINDEX(b, 1) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER ARRAY) : lo(v)
+  MININDEX(v, 1) RETURN
+ENDROUTINE
+PROGRAM : main
+  INTEGER ARRAY : ma(2:5)
+  BYTES : mb(0:6)
+  INTEGER ARRAY : mc(0:1)
+  BYTES : md(0:2)
+  INTEGER : k
+  INISTACK stack
+  7 =: ma(3)
+  8 =: mc(1)
+  #p =: mb(4)
+  #q =: md(2)
+  3 =: k
+  OUTPUT(1,'I7',ia(ma, k))
+  OUTPUT(1,'I7',ia(mc, 1))
+  OUTPUT(1,'I7',ba(mb, 4))
+  OUTPUT(1,'I7',ba(md, 2))
+  OUTPUT(1,'I7',hb(mb))
+  OUTPUT(1,'I7',lo(ma))
+  OUTPUT(1,'I7',MAXINDEX(ma, 1) + MININDEX(mc, 1))
+ENDROUTINE
+ENDMODULE

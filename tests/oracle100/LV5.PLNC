@@ -1,0 +1,25 @@
+MODULE lv5
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER) : big(n)
+  INTEGER ARRAY : p(0:100)
+  INTEGER : k
+  n =: k
+  k =: p(100)
+  p(n) + p(100) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : bigger(n)
+  INTEGER ARRAY : p(0:150)
+  INTEGER : k
+  n =: k
+  k =: p(150)
+  p(n) + p(150) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+big(3) =: x
+OUTPUT(1,'I7',x)
+bigger(4) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

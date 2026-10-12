@@ -1011,7 +1011,8 @@ static void elem_store(emitter *em, const ir_expr *st)
 static void desc_arg(emitter *em, const ir_expr *e, int k)
 {
     int32_t lo, hi;
-    int     word;
+    int     word = -1;
+    int     local_d = 0, local = 0;  /* an array declared in the routine: its word */
     const ir_var *arr = NULL;       /* the array, for the word with its highest index */
 
     if (em->why)
@@ -1034,6 +1035,17 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         lo = 0;
         hi = (int32_t)str->len - 1;
         word = text_word(em, str->text, str->len);
+    } else if (e != NULL && e->kind == IRX_ADDR_ARR && e->a && e->a->kind == IRX_DESC &&
+               e->a->var == NULL) {
+        /* an array or BYTES declared in the routine or in the main program: the address
+         * for index 0 is in a word of the stack element, loaded with LDT ,B, and the
+         * bounds are the declared ones - "at(txta, 1)" with txta(0:2) is SAA 2 ; SWAP CLD
+         * SA DD ; LDT ,B -172 ; LDX ,B -176 ; STF ,X 6 (tests/oracle100 LA2, listing
+         * 563-571; LV2 for a lowest index above 0) */
+        lo = e->lo;
+        hi = e->hi;
+        local = 1;
+        local_d = frame_at(em, e->a->value);
     } else if (e != NULL && e->kind == IRX_ADDR_ARR && e->a && e->a->kind == IRX_VAR &&
                e->a->var &&
                (e->a->value % 2 == 0 || (e->a->size == 1 && e->a->value < 0))) {
@@ -1068,7 +1080,10 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         insn(em, "copy sa dd");
         insn(em, "saa %d", (int16_t)lo);
     }
-    ref(em, "ldt", word);
+    if (local)
+        insn(em, "ldt ,b %d", local_d);
+    else
+        ref(em, "ldt", word);
     need_x(em);
     insn(em, "stf ,x %d", k);
 }

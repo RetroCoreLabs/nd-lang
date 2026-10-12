@@ -151,7 +151,9 @@ static void on_routine_end(emitter *em)
  * limits, waiting values (BE01: r3 4; HN1 "guard": 4 with the handler's word). */
 static int on_words(const emitter *em)
 {
-    return em->max_frame > em->frame_words ? em->max_frame : em->frame_words;
+    /* the elements of the arrays declared in the routine lie behind all of those words
+     * (emit100_arrays.inc) */
+    return arr_base(em) + em->arr_words;
 }
 
 /*

@@ -756,6 +756,14 @@ static void print_texts(emitter *em)
     size_t i;
     for (i = em->first_text; i < ntexts; i++) {
         uint32_t k;
+        if (texts[i].table) {
+            /* the table of a CASE: the address of the group of each value (emit100_case.inc) */
+            const case_table *ct = &ctabs[texts[i].table - 1];
+            out(em, "Lb%d:\n", texts[i].table - 1);
+            for (k = 0; k < texts[i].len; k++)
+                out(em, "\t.word Ll%d\n", ct->labels[k] + em->ll_base);
+            continue;
+        }
         out(em, "Lt%d:\n", (int)i);
         for (k = 0; k < texts[i].len; k += 2) {
             unsigned hi = (unsigned char)texts[i].text[k];
@@ -779,7 +787,7 @@ static long routine_end(const emitter *em, long start)
         if (em->entries[i].addr + entry_words(em, &em->entries[i]) > end)
             end = em->entries[i].addr + entry_words(em, &em->entries[i]);
     for (i = em->first_text; i < ntexts; i++)
-        end += ((long)texts[i].len + 1) / 2;
+        end += texts[i].table ? (long)texts[i].len : ((long)texts[i].len + 1) / 2;
     return end;
 }
 
@@ -798,6 +806,9 @@ static int set_routine(emitter *em, const ir_routine *rt)
     em->ntslots = em->ntstack = 0;      /* the words for values that wait (slot_get) */
     on_reset(em);                       /* emit100_on.inc: the handlers, and frame_words
                                            as it is in front of the first statement */
+    arrays_reset(em);                   /* emit100_arrays.inc: the arrays of the routine */
+    em->ncase_pend = 0;                 /* emit100_case.inc */
+    em->case_skip = NULL;
     em->lpend = NULL;                   /* emit100_long.inc */
     em->d_var = em->d_before = NULL;
     em->x_frees = 0;
@@ -869,12 +880,31 @@ static long emit_routine(emitter *em, const ir_routine *rt, long start)
     insn(em, "copy ad1 sl dx");
     ref(em, "jpl i", library(em, "5ENTR"));
     new_item(em, IT_FRAME);
-    if (rt->in_slot >= 0 && rt->in_size == 4)
-        /* a 32-bit in-value: A,D into its two words - "twice" starts STD ,B -172 and
-         * goes on with the pair known to hold @ (LE 511-512; emit100_long.inc) */
-        insn(em, "std ,b %d", frame_at(em, rt->in_slot));
-    else if (rt->in_slot >= 0)
-        insn(em, "sta ,b %d", frame_at(em, rt->in_slot));   /* BE01 537: STA ,B -172 */
+    if (em->narr > 0 && rt->in_slot >= 0) {
+        /* RULE: with arrays declared in the routine the in-value waits in word 4 of the
+         * head, B - 174B, while the entry code of the arrays uses A, and goes to its own
+         * word behind it.
+         * WHY: tests/oracle100 LVR 462-471: STA ,B -174 ; COPY SB DA ; AAA ... STA ,B
+         * array ; LDA ,B -174 ; STA ,B -171 (the in-value word).
+         * LIMIT: a one-word in-value; a 32-bit one is not measured and is refused. */
+        if (rt->in_size != 2) {
+            refuse(em, "a 32-bit in-value in a routine with arrays declared inside it (not "
+                       "measured)");
+            return start;
+        }
+        insn(em, "sta ,b %d", B_FIRST - 2);
+        array_entry(em);
+        insn(em, "lda ,b %d", B_FIRST - 2);
+        insn(em, "sta ,b %d", frame_at(em, rt->in_slot));
+    } else {
+        if (rt->in_slot >= 0 && rt->in_size == 4)
+            /* a 32-bit in-value: A,D into its two words - "twice" starts STD ,B -172 and
+             * goes on with the pair known to hold @ (LE 511-512; emit100_long.inc) */
+            insn(em, "std ,b %d", frame_at(em, rt->in_slot));
+        else if (rt->in_slot >= 0)
+            insn(em, "sta ,b %d", frame_at(em, rt->in_slot));   /* BE01 537: STA ,B -172 */
+        array_entry(em);        /* the arrays of the routine (emit100_arrays.inc) */
+    }
     for (s = rt->body; s && !em->why; s = s->next) {
         new_item(em, IT_BREAK);
         statement(em, s);

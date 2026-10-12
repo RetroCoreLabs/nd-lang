@@ -1,0 +1,24 @@
+MODULE lvb
+INTEGER ARRAY : stack(0:300)
+INTEGER : x
+ROUTINE VOID,INTEGER (INTEGER) : kinds(n)
+  BYTES : b1(0:2)
+  INTEGER ARRAY : i1(0:2)
+  BYTES : b2(0:2)
+  INTEGER1 ARRAY : j1(0:2)
+  BOOLEAN ARRAY : k1(0:2)
+  INTEGER2 ARRAY : h1(0:2)
+  #a =: b1(0)
+  #a =: b2(0)
+  n =: i1(0)
+  n =: j1(0)
+  TRUE =: k1(0)
+  n =: h1(0)
+  b1(0) + b2(0) + i1(0) + j1(0) + h1(0) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+kinds(3) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE
