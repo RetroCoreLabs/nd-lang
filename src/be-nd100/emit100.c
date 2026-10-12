@@ -281,6 +281,17 @@ typedef struct {
      * or in X: it goes into a word of the stack element when a line is about to change
      * that register (emit100_pair.inc, pair_hook). NULL: nothing waits there. */
     struct part100 *pend_a, *pend_x;
+
+    /* ON ROUTINEERROR handlers and the words of the stack element the front end made
+     * (emit100_on.inc) */
+    int      on_force;          /* 1 + the label of the handler in force for the code being
+                                   made, 0: none (on_end sets it; error_exit checks it
+                                   against what the front end says) */
+    int      on_depth;          /* 1: the lines being made are the body of a handler */
+    const ir_hidden *hid;       /* the next word the front end made by itself (ir.h,
+                                   ir_hidden) that the statements have not come to yet */
+    int      max_frame;         /* the most words of the stack element in use at one time:
+                                   the count word behind 5ENTR / 5INIT (on_words) */
 } emitter;
 
 /* The first thing that could not be compiled, with the source line of the statement it
@@ -520,6 +531,15 @@ static void pair_arith(emitter *em, pair_op op, const ir_expr *a, const ir_expr 
 static void pair_flush_a(emitter *em);
 static void pair_hold_x(emitter *em);
 static int  pair_held_x(emitter *em, int *t);
+/* emit100_on.inc, included further down: ON ROUTINEERROR handlers, the word behind a call */
+static void on_wait_check(emitter *em);
+static void on_statement_start(emitter *em, const ir_stmt *s);
+static int  on_jump_round(emitter *em, const ir_stmt *s);
+static void on_statement(emitter *em, const ir_stmt *s);
+static void error_exit(emitter *em, int handler);
+static int  on_words(const emitter *em);
+/* emit100_mon.inc, included further down: MONITOR_CALL */
+static void mon_call(emitter *em, const ir_expr *e);
 
 static int is_const(const ir_expr *e, int32_t *v)
 {
@@ -688,6 +708,7 @@ static int has_store(const ir_expr *e)
 static int slot_get(emitter *em, int words)
 {
     int i, at = 0;
+    on_wait_check(em);          /* emit100_on.inc: no value waits in the body of a handler */
     for (i = 0; i < em->ntslots; i++) {
         if (!em->tslots[i].used && em->tslots[i].words == words)
             break;
@@ -703,6 +724,9 @@ static int slot_get(emitter *em, int words)
         em->max_temps = at + words;
     }
     em->tslots[i].used = 1;
+    /* the count word of the routine: emit100_on.inc, on_words */
+    if (em->frame_words + at + words > em->max_frame)
+        em->max_frame = em->frame_words + at + words;
     return B_FIRST + em->frame_words + at;
 }
 
@@ -1488,8 +1512,10 @@ static void output_head(emitter *em, const ir_stmt *s)
     const ir_expr   *dev = s->e;
     int32_t          v;
 
-    if (s->handler || s->leave_slot) {
-        refuse(em, "OUTPUT under an ON ROUTINEERROR handler or inside a routine in a routine");
+    /* a handler in force changes the word behind the call only: error_exit
+     * (emit100_on.inc) */
+    if (s->leave_slot) {
+        refuse(em, "OUTPUT inside a routine in a routine");
         return;
     }
     if (fmt->len == 0 || fmt->len > 128) {
@@ -1523,10 +1549,15 @@ static void statement(emitter *em, const ir_stmt *s)
     em->block_at = 0;
     if (s->line != 0)
         em->line = s->line;         /* for refuse() */
+    on_statement_start(em, s);      /* emit100_on.inc: the words of the stack element */
     switch (s->kind) {
     case IRS_EVAL:
         if (s->e->kind == IRX_CALL) {                       /* a call as a statement */
             call_routine(em, s->e, 0);
+            break;
+        }
+        if (s->e->kind == IRX_MON_CALL) {                   /* emit100_mon.inc */
+            mon_call(em, s->e);
             break;
         }
         /* a text or BYTES moved into BYTES, the library routine 5MOVE:
@@ -1574,6 +1605,8 @@ static void statement(emitter *em, const ir_stmt *s)
          * statement). With an ELSE the jump is written, even behind a RETURN (N100E
          * 565-566). */
         if (s->slot == 1)
+            break;
+        if (on_jump_round(em, s))   /* the jump round a handler: emit100_on.inc */
             break;
         jump(em, s->label);
         regs_dead(em);              /* what follows is reached through a label only */
@@ -1639,7 +1672,7 @@ static void statement(emitter *em, const ir_stmt *s)
         }
         insn(em, "std ,x %d", X_PARAM + 4);
         ref(em, "jpl i", library(em, "5UTI4"));
-        ref(em, "jpl i", library(em, "5ERET"));             /* PT 5: the error exit */
+        error_exit(em, s->handler);                         /* PT 5: the error exit */
         break;
     case IRS_OUTPUT_TEXT: {
         /* PT 8: 5UTBY takes the text as three words at X+10: address, 0, highest index */
@@ -1658,7 +1691,7 @@ static void statement(emitter *em, const ir_stmt *s)
             insn(em, "ldf ,b %d", frame_at(em, t->value));
             insn(em, "stf ,x %d", X_PARAM + 4);
             ref(em, "jpl i", library(em, "5UTBY"));
-            ref(em, "jpl i", library(em, "5ERET"));
+            error_exit(em, s->handler);
             break;
         }
         if (t->kind == IRX_ADDR_STR) {
@@ -1684,7 +1717,7 @@ static void statement(emitter *em, const ir_stmt *s)
             ref(em, "ldt", base_word(em, t->a->var, bytes_index0(t->a->value)));
             insn(em, "stf ,x %d", X_PARAM + 4);
             ref(em, "jpl i", library(em, "5UTBY"));
-            ref(em, "jpl i", library(em, "5ERET"));
+            error_exit(em, s->handler);
             break;
         } else if (t->kind == IRX_ADDR_ARR && t->a && t->a->kind == IRX_VAR && t->a->var &&
                    t->a->value == 0 && t->lo == 0 && t->hi >= 0) {
@@ -1707,7 +1740,7 @@ static void statement(emitter *em, const ir_stmt *s)
         ref(em, "ldt", word);
         insn(em, "stf ,x %d", X_PARAM + 4);
         ref(em, "jpl i", library(em, "5UTBY"));
-        ref(em, "jpl i", library(em, "5ERET"));
+        error_exit(em, s->handler);
         break;
     }
     case IRS_RETURN:
@@ -1743,7 +1776,7 @@ static void statement(emitter *em, const ir_stmt *s)
         routine_erreturn(em, s);
         break;
     case IRS_SUB_ENTRY: case IRS_SUB_CALL: case IRS_SUB_RETURN: case IRS_SUB_END:
-        refuse(em, "a handler, a routine inside a routine or a FOR over a list of values");
+        on_statement(em, s);        /* a handler: emit100_on.inc; the rest is refused there */
         break;
     default:
         refuse(em, "a statement the ND-100 back end does not make code for yet");
@@ -1783,7 +1816,7 @@ static void print_routine(emitter *em)
         case IT_INSN:  out(em, "\t%s\n", it->op); break;
         /* the word behind the call of 5INIT / 5ENTR: every word after the head that the
          * routine uses - parameters, value word, locals, waiting values (BE01: r3 4) */
-        case IT_FRAME: out(em, "\t.word %d\n", em->frame_words + em->max_temps); break;
+        case IT_FRAME: out(em, "\t.word %d\n", on_words(em)); break;
         case IT_REF:
             /* `half`: the second word of a constant pair (emit100_long.inc) */
             out(em, "\t%s Lp%d%s\n", it->op, it->entry + em->lp_base, it->half ? "+1" : "");
@@ -1837,6 +1870,14 @@ static void print_routine(emitter *em)
 /* ---- 32-bit values: the pairs A,D and L,T ---------------------------------------------- */
 
 #include "emit100_long.inc"
+
+/* ---- ON ROUTINEERROR handlers, the word behind a call, the words of the stack element --- */
+
+#include "emit100_on.inc"
+
+/* ---- MONITOR_CALL ------------------------------------------------------------------------ */
+
+#include "emit100_mon.inc"
 
 /* ---- the module ----------------------------------------------------------------------- */
 

@@ -1,0 +1,287 @@
+/*
+ * emit100_on.inc - ON ROUTINEERROR handlers for the ND-100, the word behind a call, and
+ * the words of the stack element the front end made by itself. Part of emit100.c
+ * (included there; it uses that file's items, the register memory and slot_get()).
+ *
+ * EVERY SEQUENCE BELOW WAS READ FROM CODE THE REAL PLANC-100 F WROTE: the probes
+ * tests/oracle100 HN1 to HN7 (made by tools/oracle/probes100/genp10.py and genp11.py;
+ * "HN2 564" is the line with address 564 of the linker's LIST-BRF-CODE of HN2). The
+ * catalogue with the listing lines is docs/be-nd100/handler-patterns.md.
+ *
+ * WHAT A HANDLER LOOKS LIKE (HN1 503-514; RM 12268 for the two exits of a routine):
+ *     JMP past                 the handler is code in line, with a jump round it
+ *     COPY SL DX               its entry: it was reached with JPL, so L is the address
+ *     STX ,B d                 to go back to - into the handler's own word of the stack
+ *     STA ,B -173              element; the error value the callee left in A into ERRCODE
+ *     ...                      the statements of the handler
+ *     JMP I ,B d               ENDON: back to the word behind the call that failed
+ *   past:
+ * and from there to the end of the routine the word behind EVERY call is "JPL handler"
+ * where it is "JPL I (5ERET" without one (error_exit). A callee that leaves by its error
+ * exit comes back at that word (RM 12243) and so runs the handler; the statement that was
+ * cut off then goes on with whatever A holds - "mayfail(7) =: loc" stores what the
+ * handler left in A (HN1 prints 7 for it).
+ *
+ * WHICH HANDLER IS IN FORCE WHERE is decided by the front end, by the text alone
+ * (src/fe/lower.c, N_ON): behind an ENDON its handler, to the end of the routine - also
+ * behind the ENDIF of an IF the ON stands in (HN2 "inif", 641-645: JPL to the handler of
+ * the IF group) - and inside the body of a handler the one that was in force in front of
+ * its ON: none in the first handler (HN2 514-515: JPL I (5ERET), the earlier one in a
+ * later handler (HN2 563-564: JPL to the first). This file follows the statements in the
+ * same order and keeps the same state (on_force), so that the library calls the
+ * intermediate form has no `handler` for (5IMU, 5IDV, 5IMOD) get the right word; where the
+ * front end does say it, the two must agree or the unit is refused (error_exit).
+ *
+ * WHAT IS NOT BUILT, each refused with its own message (BUGS.md nd100 D27, D29, D30):
+ * a value that has to wait in a word of the stack element inside the body of a handler
+ * (on_wait_check); ON OVERFLOW and ON ASSERTFALSE (the front end refuses them for the
+ * ND-100); RETURN and ERRETURN inside a handler (the front end refuses them; measured:
+ * probe HN6); a routine inside a routine and FOR over a list of values, which are local
+ * subroutines of the intermediate form too.
+ */
+
+/* ---- the words of the stack element, as the statements come ---------------------------- */
+
+/*
+ * RULE: the words for values that wait (slot_get) start behind the words of the stack
+ * element that are taken AT THE STATEMENT BEING COMPILED - the parameters, the value word,
+ * the locals, and those words the front end made by itself (the word of a handler, the
+ * limit of a FOR that is worked out once: ir.h, ir_hidden) whose statement has come. A
+ * word of that kind that a LATER statement makes is not there yet, and a waiting value
+ * may lie where it will be.
+ * WHY: PLANC-100 F compiles in one pass and takes every word when it needs it. "waits" of
+ * tests/oracle100 HN4: the local at -172; "(g + 1) - (h - 2)" in front of the first ON
+ * keeps its two values in -171 and -170 (listing 1005, 1010); the first handler then
+ * takes -171 (1016), the same expression behind it -170 and -167 (1026, 1031), the
+ * second handler -170 (1045), and the expression behind that -167 and -166. A limit of a
+ * FOR is a word of the same kind: "forlim" of HN7 has i at -171, the first limit at -170,
+ * the handler at -167 and the limit of the FOR behind it at -166 (listing 721, 741, 753).
+ * The words the front end made keep the places it gave them: they come in the order of
+ * the text there too. Only where the waiting values start moves.
+ * LIMIT: the front end's list names the words it made and the statement each comes to
+ * life at (`at`), in order; a word of the frame that is on no list counts from the start
+ * of the routine, as before this rule. A list whose statements do not come in order, or
+ * do not come at all, is refused at the end of the routine (on_routine_end): the frame
+ * would be too small. The count word behind 5ENTR / 5INIT is the most words in use at one
+ * time (on_words), which is what a compiler that counts as it goes ends with.
+ */
+static void on_frame_now(emitter *em)
+{
+    uint32_t top = em->hid != NULL ? em->hid->before : em->rt->frame_size;
+    if (top % 2u != 0 || top < 2u * (uint32_t)X_PARAM) {
+        refuse(em, "a routine whose frame is not whole words");
+        return;
+    }
+    em->frame_words = (int)(top / 2u) - X_PARAM;
+    if (em->frame_words > em->max_frame)
+        em->max_frame = em->frame_words;
+}
+
+/* A new routine: no handler in force, and the stack element as it is in front of the
+ * first statement. Called by set_routine (emit100_routines.inc). */
+static void on_reset(emitter *em)
+{
+    em->on_force = 0;
+    em->on_depth = 0;
+    em->max_frame = 0;
+    em->hid = em->rt->hidden;
+    on_frame_now(em);
+}
+
+/* In front of every statement: the words the front end made for this statement are part
+ * of the stack element from here on. */
+static void on_statement_start(emitter *em, const ir_stmt *s)
+{
+    int moved = 0;
+    while (em->hid != NULL && em->hid->at == s) {
+        em->hid = em->hid->next;
+        moved = 1;
+    }
+    if (!moved)
+        return;
+    if (em->ntstack != 0) {
+        /* cannot happen: a statement starts with no value waiting */
+        refuse(em, "a word of the stack element made while a value waits (a fault of the "
+                   "ND-100 back end)");
+        return;
+    }
+    on_frame_now(em);
+}
+
+/* The end of a routine's statements: every word the front end made must have come. */
+static void on_routine_end(emitter *em)
+{
+    if (em->hid != NULL && !em->why)
+        refuse(em, "a word of the stack element whose statement never came (a fault of "
+                   "the ND-100 back end)");
+}
+
+/* The count word behind the call of 5ENTR / 5INIT: every word after the head that the
+ * routine uses at one time - parameters, value word, locals, the words of handlers and
+ * limits, waiting values (BE01: r3 4; HN1 "guard": 4 with the handler's word). */
+static int on_words(const emitter *em)
+{
+    return em->max_frame > em->frame_words ? em->max_frame : em->frame_words;
+}
+
+/*
+ * RULE: nothing may wait in a word of the stack element inside the body of a handler; a
+ * handler that needs one is refused.
+ * WHY: PLANC-100 F gives the body of a handler the same words as the statements round
+ * it: in "share" of tests/oracle100 HN7 the handler's "(g + 3) - (h - 4)" keeps its
+ * values in -170 and -167 (listing 535, 540), and so does the statement "(g + 1) -
+ * mayfail(p)" behind it (547, 555). When the call fails while g + 1 waits in -170, the
+ * handler writes g + 3 over it, and the probe prints 16 where 11 - (-3) is 14. The manual
+ * makes a handler a group of statements that is run when a call fails (RM 7549, section
+ * 6.8); nothing there lets it change a value another statement is in the middle of
+ * working out. So the real compiler's code is wrong there and is not copied; what it
+ * should be instead (words of the handler's own) is not built.
+ * LIMIT: every value that waits goes through slot_get(), which asks here. The handlers
+ * of the chat sources need none. BUGS.md nd100 D30.
+ */
+static void on_wait_check(emitter *em)
+{
+    if (em->on_depth)
+        refuse(em, "a value that has to wait in a word of the stack element inside a "
+                   "handler (BUGS.md nd100 D30)");
+}
+
+/* ---- the word behind a call ------------------------------------------------------------ */
+
+/*
+ * RULE: the word behind a call is "JPL I (5ERET" when no handler is in force and "JPL"
+ * straight to the handler when one is: for a call of a routine, for the library routines
+ * of OUTPUT (5UTI4, 5UTBY, 5UTBO), of the 32-bit operators (5IMU, 5IDV, 5IMOD) and for
+ * 5MON_P. NOT for 5MOVE: behind the call of 5MOVE stands JPL I (5ERET with a handler in
+ * force too (emit100_move.inc does not come here).
+ * WHY, each from a listing: a routine - JPL I * 16 ; JPL * -15 (HN1 520-521); 5UTI4 (HN3
+ * 657-660), 5UTBY (HN3 674-675), 5UTBO (HN7 616-617), 5IMU and 5IDV (HN3 716-717,
+ * 725-726), 5IMOD (HN7 624-625), 5MON_P (MC2 702-703); 5MOVE with JPL I (5ERET behind it
+ * under the same handler (HN3 710-711, the words at 760 and 761). A handler more than
+ * 128 words back is reached through a word with its address, JPL I (HN5 767 and 773),
+ * which the lists of emit100_regs.inc make for any jump back that is too long.
+ * LIMIT: `handler` is what the front end says (ir_expr.handler, ir_stmt.handler: 1 + the
+ * label) or, for a call the intermediate form has no handler for, on_force; when the two
+ * differ the unit is refused, never written with one of them.
+ */
+static void error_exit(emitter *em, int handler)
+{
+    item *it;
+    if (em->why)
+        return;
+    if (handler != em->on_force) {
+        refuse(em, "a call whose handler is not the one in force by the order of the "
+                   "statements (a fault of the ND-100 back end)");
+        return;
+    }
+    if (handler == 0) {
+        ref(em, "jpl i", library(em, "5ERET"));
+        return;
+    }
+    it = new_item(em, IT_JUMP);         /* new_item: every register is forgotten */
+    it->n = handler - 1;
+    it->call = 1;
+    it->errw = 1;                       /* pool_group: one group with the call in front */
+}
+
+/* ---- the handler ------------------------------------------------------------------------ */
+
+/*
+ * RULE: behind the jump round a handler nothing is known of any register - not A, T, X
+ * or the data-element last set to 0.
+ * WHY: tests/oracle100 HN4. "p =: g ; ON ... ENDON ; g + 1 =: h" loads g again behind the
+ * handler (listing 513-514, 525: LDA I g) where the same two statements without the ON
+ * have AAA 1 and no load; "wr(g) ; ON ... ENDON ; mayfail(3)" loads X again (621, 635: LDX
+ * ,B -176); "0 =: g ; ON ... ENDON ; g =: h" is LDA I g ; STA I h, no STZ (573, 604); T is
+ * forgotten at every label anyway (541-556).
+ * LIMIT: the label behind a handler has ONE way in, this jump; the memory is made empty
+ * for that way, and regs_label then joins nothing else.
+ * Returns 1 if s was the jump round a handler and was written.
+ */
+static int on_jump_round(emitter *em, const ir_stmt *s)
+{
+    if (s->next == NULL || s->next->kind != IRS_SUB_ENTRY || s->next->e == NULL)
+        return 0;
+    jump(em, s->label);
+    regs_dead(em);
+    regs_labels(em, s->label);
+    em->lab_a[s->label] = NULL;
+    em->lab_x[s->label] = 0;
+    return 1;
+}
+
+/*
+ * The entry of a handler (IRS_SUB_ENTRY with the place of ERRCODE in `e`).
+ * RULE: COPY SL DX ; STX ,B d ; STA ,B -173 - and behind it A is known to hold ERRCODE and
+ * nothing else is known.
+ * WHY: HN1 504-506, and every handler of HN2 to HN7; "ERRCODE =: h" as the first
+ * statement is STA I h with no load (HN3 515-516), "ERRCODE + 1 =: h" AAA 1 ; STA I h (HN4
+ * 661-663); a call as the first statement loads X (HN4 710-711: SAA 2 ; LDX ,B -176). An
+ * empty handler is the three lines and its JMP I (HN3 613-616).
+ * LIMIT: the handler's word is the one the front end gave it (`slot`), which is where
+ * PLANC-100 F puts it: the first word free at the ON (on_frame_now). The label of the
+ * entry is reached by JPL only and never joined with anything (regs_label is not called
+ * for it).
+ */
+static void on_entry(emitter *em, const ir_stmt *s)
+{
+    int d;
+    if (em->on_depth) {
+        refuse(em, "ON ... ENDON inside another ON ... ENDON");
+        return;
+    }
+    if (s->e->kind != IRX_LOCAL || s->e->size != 2 ||
+        s->e->value != 2 * (128 + (B_FIRST - 1))) {
+        refuse(em, "a handler whose error value does not go into ERRCODE, word 5 of the "
+                   "stack element");
+        return;
+    }
+    d = frame_at(em, (long)s->slot);
+    if (em->why)
+        return;
+    if (d >= B_FIRST + em->frame_words) {
+        refuse(em, "a handler whose word is not in the stack element (a fault of the "
+                   "ND-100 back end)");
+        return;
+    }
+    if (em->pend_a != NULL || em->pend_x != NULL)
+        pair_hook(em, NULL);            /* emit100_pair.inc: nothing waits over a label */
+    new_item(em, IT_LABEL)->n = s->label;
+    em->dead = 0;                       /* reached, by the JPL behind a call */
+    insn(em, "copy sl dx");
+    insn(em, "stx ,b %d", d);
+    insn(em, "sta ,b %d", B_FIRST - 1);     /* regs_insn: A is now known to hold ERRCODE */
+    em->on_depth = s->label + 1;
+}
+
+/* A statement of a local subroutine. Only the three of a handler are compiled. */
+static void on_statement(emitter *em, const ir_stmt *s)
+{
+    switch (s->kind) {
+    case IRS_SUB_ENTRY:
+        if (s->e == NULL) {
+            refuse(em, "a routine inside a routine or a FOR over a list of values");
+            return;
+        }
+        on_entry(em, s);
+        return;
+    case IRS_SUB_RETURN:
+        /* ENDON: JMP I ,B d, back to the word behind the call that failed (HN1 514). What
+         * follows is reached through a label only. */
+        if (!em->on_depth || s->e != NULL) {
+            refuse(em, "a routine inside a routine or a FOR over a list of values");
+            return;
+        }
+        insn(em, "jmp i ,b %d", frame_at(em, (long)s->slot));
+        regs_dead(em);
+        return;
+    case IRS_SUB_END:
+        /* from here on this handler is the one in force (the head of this file) */
+        if (!em->on_depth) {
+            refuse(em, "a routine inside a routine or a FOR over a list of values");
+            return;
+        }
+        em->on_force = em->on_depth;
+        em->on_depth = 0;
+        return;
+    defaul

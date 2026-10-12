@@ -74,6 +74,12 @@ static const ir_var *frame_var(const emitter *em, int d)
 {
     if (d == B_FREES)                   /* FREES is a word like the others (regs_x) */
         return &regs_frame_word[d + 128];
+    /* ERRCODE, word 5 of the stack element, is a word like the others too: the entry of
+     * a handler stores A into it (STA ,B -173) and "ERRCODE =: h" as the first statement
+     * of the handler is then STA I h with no load (tests/oracle100 HN3, listing 515-516;
+     * "ERRCODE + 1" is AAA 1, HN4 661-662; emit100_on.inc, on_entry) */
+    if (d == B_FIRST - 1)
+        return &regs_frame_word[d + 128];
     if (d < B_FIRST || d >= B_FIRST + em->frame_words || d > 127)
         return NULL;
     return &regs_frame_word[d + 128];
@@ -373,8 +379,14 @@ static int label_only_from_before(const emitter *em, int l)
     if (em->rt == NULL)
         return 0;
     for (s = em->rt->body; s; s = s->next) {
-        if (s->kind == IRS_SUB_ENTRY || s->kind == IRS_SUB_CALL || s->kind == IRS_SUB_RETURN ||
-            s->kind == IRS_SUB_END || s->kind == IRS_FATAL)
+        /* A handler (IRS_SUB_ENTRY with the place of ERRCODE in `e`) does not take the
+         * rule away: its entry is reached by the JPL behind a call and by nothing else,
+         * and that label never comes through regs_label (emit100_on.inc, on_entry, starts
+         * it with nothing known); the label behind it has one way in, the jump round the
+         * handler, which on_jump_round makes bring nothing. Every other local subroutine
+         * is refused by the back end. */
+        if ((s->kind == IRS_SUB_ENTRY && s->e == NULL) || s->kind == IRS_SUB_CALL ||
+            s->kind == IRS_FATAL)
             return 0;
         if (s->kind == IRS_LABEL && s->label == l)
             past = 1;

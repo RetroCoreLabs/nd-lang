@@ -233,10 +233,6 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         refuse(em, "a routine inside a routine");
         return;
     }
-    if (e->handler) {
-        refuse(em, "a call under an ON ROUTINEERROR handler");
-        return;
-    }
     if (callee->stack) {
         refuse(em, "a call of a routine with INISTACK that is not the main program");
         return;
@@ -420,7 +416,9 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         it->call = 1;
     } else
         ref(em, "jpl i", routine_word(em, callee));
-    ref(em, "jpl i", library(em, "5ERET"));
+    /* the word behind the call: JPL I (5ERET, or JPL to the handler in force
+     * (emit100_on.inc, error_exit; tests/oracle100 HN1, listing 520-521) */
+    error_exit(em, e->handler);
     em->x_frees = 0;
 
     /* 6, 7 */
@@ -704,7 +702,22 @@ static int end_reached(const ir_routine *rt)
             case IRS_RETURN: case IRS_ERRETURN:
                 live = 0;
                 break;
-            case IRS_SUB_ENTRY: case IRS_SUB_CALL: case IRS_SUB_RETURN: case IRS_SUB_END:
+            /* a handler (emit100_on.inc): control never runs into it, it is jumped
+             * round (ir.h, IRS_SUB_ENTRY); its body is run after a call that failed, and
+             * its end goes back to that call - never on to the code behind the ENDON */
+            case IRS_SUB_ENTRY:
+                if (s->e == NULL) {
+                    free(reached);
+                    return 1;           /* not a handler: not compiled, refused elsewhere */
+                }
+                live = 1;
+                break;
+            case IRS_SUB_RETURN:
+                live = 0;
+                break;
+            case IRS_SUB_END:
+                break;
+            case IRS_SUB_CALL:
                 free(reached);
                 return 1;               /* not compiled for the ND-100; refused elsewhere */
             default:
@@ -763,6 +776,8 @@ static int set_routine(emitter *em, const ir_routine *rt)
     em->frame_words = (int)(rt->frame_size / 2u) - X_PARAM;
     em->temps = em->max_temps = 0;
     em->ntslots = em->ntstack = 0;      /* the words for values that wait (slot_get) */
+    on_reset(em);                       /* emit100_on.inc: the handlers, and frame_words
+                                           as it is in front of the first statement */
     em->lpend = NULL;                   /* emit100_long.inc */
     em->d_var = em->d_before = NULL;
     em->x_frees = 0;

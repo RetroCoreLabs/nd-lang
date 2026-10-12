@@ -3116,7 +3116,10 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
             refuse(lw, n, "ERRCODE outside ON ... ENDON");
             return NULL;
         }
-        return new_local(lw, frame_errcode(lw), 4);
+        /* its size is the machine's: 4 bytes on the ND-500, one word on the ND-100
+         * (N_ON in this file; tests/oracle100 HN1, listing 512: LDA ,B -173) */
+        return new_local(lw, frame_errcode(lw),
+                         (int)fe_layout(lw->res->opt.data_layout)->frame_addr);
     case N_UNARY:
         if (n->nkids != 1) {
             lw->failed = 1;
@@ -4031,7 +4034,12 @@ static void lower_monitor_call(lowerer *lw, const fe_node *call)
             a->e = lower_expr(lw, k);
             if (a->e && a->e->kind == IRX_CONST)
                 a->e->size = 4;
-            else if (a->e && a->e->size != 4) {
+            else if (a->e && a->e->size != 4 &&
+                     /* the ND-100: a word is 2 bytes, and PLANC-100 F puts a value worked
+                      * out in 16 bits into one word of the stack element - "MONITOR_CALL(
+                      * 'OutByte', 1, ch + 1)" is LDA I ch ; AAA 1 ; STA ,B -170 ; COPY SB
+                      * DA ; AAA -170 (tests/oracle100 MC1, listing 537-543) */
+                     !(lw->res->opt.data_layout == 100 && a->e->size == 2)) {
                 refuse(lw, k, "a MONITOR_CALL parameter that is worked out in less than a "
                               "word");
                 return;
@@ -4346,6 +4354,7 @@ static void lower_statement(lowerer *lw, const fe_node *n)
         int saved_error = lw->on_error;
         uint32_t cond = n->flags & (NF_ON_ROUTINEERROR | NF_ON_ASSERTFALSE | NF_ON_OVERFLOW);
         uint32_t slot;
+        const uint32_t on_word = fe_layout(lw->res->opt.data_layout)->frame_addr;
         ir_stmt *s;
 
         if (n->ivalue != 1 || !cond) {
@@ -4363,13 +4372,26 @@ static void lower_statement(lowerer *lw, const fe_node *n)
                           "program");
             return;
         }
-        slot = frame_alloc(lw, 4, 4);
+        /* THE HANDLER'S WORD AND ERRCODE HAVE THE SIZE OF THE MACHINE: the word for the
+         * return address is an address, ERRCODE an INTEGER of the head of the frame - 4
+         * bytes each on the ND-500 (as before), ONE word of 2 bytes each on the ND-100
+         * (the address column of the table in layout.inc). Measured on PLANC-100 F:
+         * "STX ,B -167" beside the locals at -172 .. -170 and a count word of 4, ERRCODE
+         * is "LDA ,B -173" (tests/oracle100 HN1, listing 505-512; HN4 "waits": two
+         * handlers at -171 and -170). Only the ROUTINEERROR handler is built for the
+         * ND-100: how PLANC-100 F gets into an ON OVERFLOW handler (it does run: probe
+         * HN6 prints 1001) is not measured, nor ON ASSERTFALSE (BUGS.md nd100 D29). */
+        if (lw->res->opt.data_layout == 100 && cond != NF_ON_ROUTINEERROR) {
+            refuse(lw, n, "ON OVERFLOW or ON ASSERTFALSE for the ND-100 (BUGS.md nd100 D29)");
+            return;
+        }
+        slot = frame_alloc(lw, on_word, on_word);
         emit_jump(lw, past, n);
         s = emit(lw, IRS_SUB_ENTRY, n);
         s->label = sub;
         s->slot = slot;
-        note_hidden(lw, IRH_HANDLER, slot, 4, s);
-        s->e = new_local(lw, frame_errcode(lw), 4);
+        note_hidden(lw, IRH_HANDLER, slot, on_word, s);
+        s->e = new_local(lw, frame_errcode(lw), (int)on_word);
         /* Inside a handler the handler in force is the one that was in force in front of
          * its ON: none in the first handler of a routine (calls there are followed by
          * IF K RET, probe BE13 line 55), the EARLIER ROUTINEERROR handler in a later one
@@ -4380,9 +4402,10 @@ static void lower_statement(lowerer *lw, const fe_node *n)
          * second group follows the first group. Until round eight no handler was in
          * force in any handler body: with a call that fails inside a second handler our
          * program left the routine where the real one runs the first handler and goes
-         * on. For the ND-100 layout it is as before (not measured on PLANC-100 F). */
-        if (lw->res->opt.data_layout == 100)
-            lw->on_error = 0;
+         * on. PLANC-100 F does the same (measured: tests/oracle100 HN2 - the call in
+         * the first handler of "first" is followed by JPL I (5ERET, listing 514-515;
+         * the call in the second handler of "second" by JPL to the first handler,
+         * 563-564, and the probe prints 20212: both handlers ran). */
         lw->loop_exit = -1;
         lw->in_handler++;
         if (n->nkids)

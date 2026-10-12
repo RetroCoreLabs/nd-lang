@@ -286,7 +286,8 @@ static void output_bool(emitter *em, const ir_stmt *s)
         eval(em, v);
     insn(em, "sta ,x %d", X_PARAM + 4);
     ref(em, "jpl i", library(em, "5UTBO"));
-    ref(em, "jpl i", library(em, "5ERET"));
+    /* under a handler: JPL to it (tests/oracle100 HN7, listing 616-617; emit100_on.inc) */
+    error_exit(em, s->handler);
 }
 
 /* ======================================================================================

@@ -749,7 +749,10 @@ static void long_muldiv(emitter *em, const ir_expr *e)
     long_load(em, &a);
     ref(em, "jpl i", library(em, e->kind == IRX_MUL ? "5IMU" :
                                  e->kind == IRX_DIV ? "5IDV" : "5IMOD"));
-    ref(em, "jpl i", library(em, "5ERET"));
+    /* under a handler the word is JPL to it, like behind any call: "a4 * b4" is JPL I
+     * (5IMU ; JPL * -61, "a4 / b4" the same, "a4 MOD b4" too (tests/oracle100 HN3, listing
+     * 716-717, 725-726; HN7 624-625; emit100_on.inc) */
+    error_exit(em, em->on_force);
     em->x_frees = 0;
     if (bump) {
         t = slot_get(em, 2);
