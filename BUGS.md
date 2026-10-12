@@ -1534,6 +1534,36 @@ optimisation. Not changed: it is the ND-500 back end's. PLAN.md phase 5 todo 8 n
 'long unsigned int', but argument 4 has type 'long long unsigned int'". `long` is 32 bits on
 Windows. Not changed: it is the linker's tests.
 
+### H12 - `e2e_chat_host` fails when the machine is busy: the join answer is read in two polls
+
+2026-10-12. Open. Not a compiler change. The test passed 9 of 9 on an idle machine, in three
+Debug `-fsanitize=address,undefined` builds (commit d54cbb6 in its own worktree, the working
+tree in its own build directory), and failed on the shared tree every time while other
+sessions were building. The generated C of the chat client and server (`CHAT`, `CHATARR`,
+`CHATLIB`, `CHATSV`) of the shared build is byte for byte the one of the working tree
+(`cmp`), so the front end and the lowering are not the cause. With 40 busy loops started on
+the 20 cores, the same binary that passes idle failed 2 of 5 runs, with the exact failure of
+the shared tree: tokens real 1410, host 1413, first difference at token 960.
+
+What the host stream holds there (decoded with `tools/host/screen-diff.py`): the client draws
+the frame with `0 here` in row 2, then one pass that redraws the input row and the status row
+(`ESC[22;2H` `>` `ESC[22;4H` `ESC[23;2H` blanks `ESC[23;3H` `[1 LOBBY]`), then the redraw of
+row 2 with the new count. A failing run has that pass twice (extra `ESC[22;4H`
+`ESC[23;2H` blanks `ESC[23;3H` `[1 LOBBY]` before `ESC[2;2H`). In `CHAT.PLNC` the only way to
+reach `drawStatus` and `drawInput` with no key typed is the branch `lastDrainCount > 0`, so
+a second drain pass saw a message. That the join answer comes as two XMSG messages that the
+client sometimes reads in one poll and sometimes in two is an inference from this, not a
+measurement: no trace of the messages was taken. The client polls every 1/50 s
+(`sleepShort`, 267B in `runtime/planc_monx.c`); when the server's second message is later
+than one poll, the extra pass appears. The real machine has the same race; its four captured
+runs happened to read both messages in one poll.
+
+Not changed: the stream comparison is exact and is not loosened (no tolerance), and the
+cause sits in the timing of the XMSG messages (owner hold: no XMSG development) and in the
+client's poll. To close: trace the messages the server sends for one join (`xmsg_net` level),
+confirm the two messages, then decide where the order is made fixed. Until then run
+`e2e_chat_host` on a machine with no other builds running.
+
 ## nd100 - the ND-100 back end, the BRF converter and the layout for the ND-100
 
 The gate is the ctest target `e2e_nd100` (`src/be-nd100/tests/e2e_nd100.c`): it has a list of
