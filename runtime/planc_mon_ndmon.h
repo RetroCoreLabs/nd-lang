@@ -30,6 +30,21 @@ void planc_mon_stop(void);
 /* 0 before the first start, 1 while running, 2 after a stop. */
 int planc_mon_state(void);
 
+/* The number of bytes of terminal input there are now, without waiting (what 66B
+ * InBufferSpace gives). Used by the host handlers of planc_monx.c. */
+int planc_mon_input_waiting(void);
+
+/* Asks that `hook` be run at the end of every planc_mon_start, after ndmonlib's table
+ * of handlers is made: an extension library uses it to register host handlers for
+ * monitor calls ndmonlib has only a stub for (runtime/planc_monx.c). Not run before
+ * start; adding the same function twice adds it once. */
+void planc_mon_add_start_hook(void (*hook)(void));
+
+/* Says that monitor call `number` is carried out by a host handler that the caller has
+ * put into ndmonlib's table with mon_register (runtime/planc_monx.c): the checks for
+ * "only a stub", "cannot be supplied" and "not settled" are not made for it. */
+void planc_mon_host_served(uint32_t number);
+
 /* #MON_P: MONITOR_CALL(number, parameters). `pb` is the frame of the caller; the count
  * and the operands lie where the CALL instruction of the ND-500 puts them.
  * Comes back with K clear and W1 = 0, or with K set and the error code in W1. Does NOT

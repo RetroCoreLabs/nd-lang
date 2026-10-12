@@ -1,0 +1,18 @@
+MODULE nap
+INTEGER ARRAY : stack(0:300)
+INTEGER : x, y
+ROUTINE VOID,INTEGER (INTEGER) : outer(n)
+  ROUTINE VOID,INTEGER (INTEGER) : first(m)
+    (m + 1) * (m - 1) RETURN
+  ENDROUTINE
+  ROUTINE VOID,INTEGER (INTEGER) : second(m)
+    (m + 2) * (m - 2) RETURN
+  ENDROUTINE
+  (n + 2) * second(first(n)) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+outer(3) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

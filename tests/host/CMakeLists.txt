@@ -31,3 +31,19 @@ target_compile_definitions(e2e_host PRIVATE
   E2E_HOST_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/host/probes"
   E2E_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}")
 add_test(NAME e2e_host COMMAND e2e_host)
+
+# Unit tests of the monitor call routines MON1 ... MN120 (runtime/planc_monlib.c). Its
+# ctest name starts with host_unit so that "-R host_unit" runs it with the other two.
+add_executable(host_monlib_tests test_monlib.c)
+target_link_libraries(host_monlib_tests PRIVATE planc)
+target_include_directories(host_monlib_tests PRIVATE ${CMAKE_SOURCE_DIR}/external/ndmonlib/include)
+target_compile_definitions(host_monlib_tests PRIVATE
+  MON_TEST_ROOT="${CMAKE_CURRENT_BINARY_DIR}/monlib_test_root")
+add_test(NAME host_unit_monlib COMMAND host_monlib_tests)
+
+# Unit tests of the host handlers 36B, 66B, 214B, 267B, 307B (runtime/planc_monx.c): they
+# link the object itself, as a chat program does.
+add_executable(host_monx_tests test_monx.c $<TARGET_OBJECTS:planc_monx>)
+target_link_libraries(host_monx_tests PRIVATE planc)
+target_include_directories(host_monx_tests PRIVATE ${CMAKE_SOURCE_DIR}/external/ndmonlib/include)
+add_test(NAME host_unit_monx COMMAND host_monx_tests)

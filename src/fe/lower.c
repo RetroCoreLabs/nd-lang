@@ -2430,7 +2430,9 @@ static ir_expr *lower_call(lowerer *lw, const fe_node *n)
  * type, which says where the parameters go; the rest are the parameters. */
 static ir_expr *lower_pointer_call(lowerer *lw, const fe_node *n)
 {
-    const fe_node *what = n->nkids ? n->kids[0] : NULL;
+    /* "IND(rp)" with no parameter list is the call itself: n is the IND node */
+    const int bare = n->sym && n->sym->std && strcmp(n->sym->key, "IND") == 0;
+    const fe_node *what = bare ? n : n->nkids ? n->kids[0] : NULL;
     const fe_type *rt = what ? what->type : NULL;
     signature sig;
     ir_routine *shape;
@@ -3352,6 +3354,10 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
     }
     case N_CALL:
         if (!n->sym)
+            return lower_pointer_call(lw, n);
+        /* IND(rp) without parameters: measured on PLANC-100 F only (probes NP3, NP8) */
+        if (n->sym->std && strcmp(n->sym->key, "IND") == 0 && n->nkids == 1 && n->type &&
+            n->type->kind == TY_ROUTINE && lw->res->opt.data_layout == 100)
             return lower_pointer_call(lw, n);
         if (n->sym->std)
             return lower_standard(lw, n);
@@ -5178,17 +5184,23 @@ static void lower_routine(lowerer *lw, rinfo *ri)
             return;
         }
         out->outer = lw->routine;
-        out->sub_slot = frame_alloc(lw, 4, 4);
+        /* the word for the return address: one word on the ND-100 (probes NA1 to NAC:
+         * "STX ,B -170" and the first parameter of the inner routine at -167) */
+        out->sub_slot = frame_alloc(lw, lw->res->opt.data_layout == 100 ? 2 : 4, 4);
         out->sub_label = new_label(lw);
         lay_out_signature(lw, r->sym->type, lw->routine->frame_size, &ri->sig);
-        if (!ri->sig.ok || ri->sig.in_size || ri->sig.standard) {
+        if (!ri->sig.ok || (ri->sig.in_size && lw->res->opt.data_layout != 100) ||
+            ri->sig.standard) {
             /* a routine inside a routine with an in-value is not measured (CP 13) */
             refuse(lw, r, "a routine inside a routine with this kind of heading");
             return;
         }
         if (ri->sig.end > lw->routine->frame_size)
             lw->routine->frame_size = ri->sig.end;
-        out->in_slot = -1;
+        /* an in-value of a routine inside a routine is measured on the ND-100 only (NA9) */
+        out->in_slot = lw->res->opt.data_layout == 100 && ri->sig.in_size
+                           ? ri->sig.value_slot : -1;
+        out->in_size = lw->res->opt.data_layout == 100 ? ri->sig.in_size : 0;
         out->out_size = ri->sig.out_size;
         emit_jump(lw, past, r);
         s = emit(lw, IRS_SUB_ENTRY, r);
@@ -5200,6 +5212,11 @@ static void lower_routine(lowerer *lw, rinfo *ri)
         lw->loop_exit = -1;
         lw->sub_depth = 0;
         lower_block(lw, r->kids[0]);
+        /* ND-100: where the words of this routine end (its parameters, value word and
+         * locals), for the back end to move what follows by the waiting words the routine
+         * uses (BUGS.md nd100 D2, probe NAP) */
+        if (lw->res->opt.data_layout == 100)
+            out->frame_size = lw->routine->frame_size;
         lw->in_nested--;
         lw->leave_slot = 0;
         lw->loop_exit = saved_exit;

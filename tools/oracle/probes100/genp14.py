@@ -153,6 +153,95 @@ def na():
          ['outer(5) =: x', o('x')])
 
 
+def na2():
+    """D2: a routine inside a routine, the harder places."""
+    d = ['INTEGER : x, y']
+    plain = ['ROUTINE VOID,INTEGER (INTEGER) : plain(a)', '  a * 10 RETURN', 'ENDROUTINE']
+    # NAD: the inner routine calls an ordinary routine and writes OUTPUT
+    prog('NAD', d, plain +
+         ['ROUTINE VOID,INTEGER (INTEGER) : outer(n)',
+          '  ROUTINE VOID,INTEGER (INTEGER) : inner(m)',
+          '    plain(m) RETURN',
+          '  ENDROUTINE',
+          '  inner(n) RETURN',
+          'ENDROUTINE'],
+         ['outer(5) =: x', o('x')])
+    prog('NAN', d,
+         ['ROUTINE VOID,VOID (INTEGER) : outer(n)',
+          '  ROUTINE VOID,VOID (INTEGER) : inner(m)',
+          '    ' + o('m'),
+          '  ENDROUTINE',
+          '  inner(n)',
+          'ENDROUTINE'],
+         ['outer(5)'])
+    # NAE: values that wait, in the inner routine and in the routine round it
+    prog('NAE', d,
+         ['ROUTINE VOID,INTEGER (INTEGER) : outer(n)',
+          '  ROUTINE VOID,INTEGER (INTEGER) : inner(m)',
+          '    (m + 1) * (m - 1) RETURN',
+          '  ENDROUTINE',
+          '  (n + 2) * inner(n + 3) RETURN',
+          'ENDROUTINE'],
+         ['outer(5) =: x', o('x')])
+    # NAG: arguments that are worked out
+    prog('NAG', d,
+         ['ROUTINE VOID,INTEGER (INTEGER, INTEGER) : outer(n, k)',
+          '  ROUTINE VOID,INTEGER (INTEGER, INTEGER) : inner(a, b)',
+          '    a - b RETURN',
+          '  ENDROUTINE',
+          '  inner(n + 1, k * 2) RETURN',
+          'ENDROUTINE'],
+         ['outer(7, 2) =: x', o('x')])
+    # NAI: the inner routine calls itself
+    prog('NAI', d,
+         ['ROUTINE VOID,INTEGER (INTEGER) : outer(n)',
+          '  ROUTINE VOID,INTEGER (INTEGER) : inner(m)',
+          '    IF m <= 1 THEN 1 RETURN ENDIF',
+          '    m + inner(m - 1) RETURN',
+          '  ENDROUTINE',
+          '  inner(n) RETURN',
+          'ENDROUTINE'],
+         ['outer(4) =: x', o('x')])
+    # NAM: two outer routines, a data-element between them
+    prog('NAM', d,
+         ['ROUTINE VOID,INTEGER (INTEGER) : o1(n)',
+          '  ROUTINE VOID,INTEGER (INTEGER) : inner(m)',
+          '    m + 1 RETURN',
+          '  ENDROUTINE',
+          '  inner(n) RETURN',
+          'ENDROUTINE',
+          'INTEGER : z',
+          'ROUTINE VOID,INTEGER (INTEGER) : o2(n)',
+          '  ROUTINE VOID,INTEGER (INTEGER) : inner(m)',
+          '    m + z RETURN',
+          '  ENDROUTINE',
+          '  inner(n) RETURN',
+          'ENDROUTINE'],
+         ['3 =: z', 'o1(5) =: x', o('x'), 'o2(5) =: x', o('x')])
+    # NAP: two inner routines that both need a word for a value that waits, and the routine
+    # round them
+    prog('NAP', d,
+         ['ROUTINE VOID,INTEGER (INTEGER) : outer(n)',
+          '  ROUTINE VOID,INTEGER (INTEGER) : first(m)',
+          '    (m + 1) * (m - 1) RETURN',
+          '  ENDROUTINE',
+          '  ROUTINE VOID,INTEGER (INTEGER) : second(m)',
+          '    (m + 2) * (m - 2) RETURN',
+          '  ENDROUTINE',
+          '  (n + 2) * second(first(n)) RETURN',
+          'ENDROUTINE'],
+         ['outer(3) =: x', o('x')])
+    # NAO: a record parameter and a BOOLEAN value
+    prog('NAO', d + ['BOOLEAN : f'],
+         ['ROUTINE VOID,BOOLEAN (INTEGER) : outer(n)',
+          '  ROUTINE VOID,BOOLEAN (INTEGER) : inner(m)',
+          '    m > 3 RETURN',
+          '  ENDROUTINE',
+          '  inner(n) RETURN',
+          'ENDROUTINE'],
+         ['outer(5) =: f', "OUTPUT(1,'I7',1)"])
+
+
 def ns():
     """D2: STANDARD routines."""
     prog('NS1', ['INTEGER : g'],
@@ -185,6 +274,24 @@ def np():
     prog('NP3', base, rts, ['ADDR inc =: vp', 'IND(vp)', 'IND(vp)', o('g')])
 
 
+def np2():
+    """D2: calls through routine pointers, the value forms."""
+    base = ['INTEGER : g, h', 'TYPE rtype = ROUTINE VOID,VOID (INTEGER)',
+            'TYPE ftype = ROUTINE VOID,INTEGER (INTEGER)', 'TYPE vtype = ROUTINE VOID,VOID',
+            'rtype POINTER : rp', 'ftype POINTER : fp', 'vtype POINTER : vp']
+    rts = ['ROUTINE VOID,VOID (INTEGER) : setg(p)', '  p =: g', 'ENDROUTINE',
+           'ROUTINE VOID,INTEGER (INTEGER) : dbl(p)', '  p * 2 RETURN', 'ENDROUTINE',
+           'ROUTINE VOID,VOID : inc', '  g + 1 =: g', 'ENDROUTINE']
+    prog('NP4', base, rts, ['ADDR dbl =: fp', 'IND(fp)(21) + 1 =: g', o('g')])
+    prog('NP5', base, rts, ['ADDR dbl =: fp', '4 =: h', 'IND(fp)(h) =: g', o('g')])
+    prog('NP6', base, rts, ['ADDR dbl =: fp', 'ADDR setg =: rp', 'IND(rp)(IND(fp)(5))', o('g')])
+    prog('NP7', base + ['TYPE rec = RECORD', '  INTEGER : a', 'ENDRECORD'],
+         rts + ['ROUTINE VOID,VOID (ftype POINTER) : callit(q)', '  IND(q)(3) + 1 =: g',
+                'ENDROUTINE'],
+         ['ADDR dbl =: fp', 'callit(fp)', o('g')])
+    prog('NP8', base, rts, ['ADDR inc =: vp', 'IND(vp) ', 'IND(vp)', o('g')])
+
+
 def ni():
     """D2: INISTACK in a routine that is not the main program."""
     w('NI1', ['MODULE ni1', 'INTEGER ARRAY : stack(0:300)', 'INTEGER ARRAY : stk2(0:100)',
@@ -199,6 +306,6 @@ def ni():
               'ENDMODULE'])
 
 
-FAM = {'NA': na, 'NS': ns, 'NP': np, 'NI': ni}
+FAM = {'NQ': np2, 'NB': na2, 'NA': na, 'NS': ns, 'NP': np, 'NI': ni}
 for f in (sys.argv[1:] or sorted(FAM)):
     FAM[f]()

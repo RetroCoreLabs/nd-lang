@@ -230,23 +230,63 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     const ir_expr    *in = e->a;
     int outer_at = em->block_at;
     int bump = 0, stored = 0, nback = 0, i;
-    int in_temp = 0, in_waits = 0, in_last = 0, out_temp = 0, save;
+    int in_temp = 0, in_waits = 0, in_last = 0, out_temp = 0, save, nested;
     int32_t v;
 
     if (used == 2)
         em->call_kept = 0;      /* set at the end if the value waits in a word of its own */
     if (em->why)
         return;
-    if (e->b || callee == NULL) {
+    if (callee == NULL) {
         refuse(em, "a call through a routine pointer");
+        return;
+    }
+    /* A CALL THROUGH A ROUTINE POINTER (probes NP1, NP6; docs/be-nd100/routine-patterns.md
+     * section 8): the arguments as for any routine, then X := the pointer and "JPL ,X 0",
+     * and the word "JPL I (5ERET" behind it:
+     *     IND(rp)(42)      SAA 52 ; LDX ,B -176 ; STA ,X 6 ; LDX I rp ; JPL ,X 0 ; JPL I (5ERET
+     * LIMIT: a routine without an out-value. PLANC-100 F writes WRONG code where the value
+     * of such a call is used: in "IND(fp)(21) =: g" the call is made after the statement
+     * with whatever A holds, and the store takes the ARGUMENT (probes NP2, NP4, NP5, NP7
+     * print 21, 22, 4 and 4 where the manual gives 42, 43, 8 and 7; BUGS.md nd100 D44). Ours
+     * does not copy that and does not write another meaning: it is refused. */
+    if (e->b != NULL && callee->out_size != 0) {
+        refuse(em, "the value of a call through a routine pointer (PLANC-100 F writes wrong "
+                   "code for it, BUGS.md nd100 D44)");
+        return;
+    }
+    if (e->b != NULL && (callee->standard || e->a != NULL || em->sub != NULL)) {
+        refuse(em, "a call through a routine pointer to a STANDARD routine, with an in-value "
+                   "or inside a routine inside a routine (not measured, BUGS.md nd100 D2)");
         return;
     }
     if (callee->standard) {
         refuse(em, "a call of a STANDARD routine");
         return;
     }
-    if (callee->outer || e->leave_slot) {
-        refuse(em, "a routine inside a routine");
+    if (e->leave_slot && (em->sub == NULL || e->leave_slot != em->sub->sub_slot)) {
+        refuse(em, "a call inside a routine that is declared inside another one (BUGS.md "
+                   "nd100 D2)");
+        return;
+    }
+    /* A ROUTINE INSIDE A ROUTINE (probes NA1 to NAC, tests/oracle100; docs/be-nd100/
+     * routine-patterns.md section 7): it has no stack element of its own. Its parameters
+     * and its value word lie in the frame of the routine round it, so an argument is
+     * written with "STA ,B d" and not through X, and a WRITE parameter is copied back with
+     * "LDA ,B d". Everything else of the call is the ordinary one: the in-value last, the
+     * call through an address word, "JPL I (5ERET" behind it, the out-value in A, and the
+     * FREES that is moved while an argument that is a call stands behind a first one
+     * (NAB: COPY SX DA ; AAA 7 ; STA ,B -176 round the call inside the second argument of
+     * an ordinary routine). */
+    nested = callee->outer != NULL;
+    if (nested && callee->outer != em->rt) {
+        refuse(em, "a call of a routine that is declared inside another routine than the "
+                   "one that calls it (BUGS.md nd100 D2)");
+        return;
+    }
+    if (nested && (callee->in_size == 4 || callee->out_size == 4)) {
+        refuse(em, "a 32-bit value of a routine inside a routine (not measured, BUGS.md "
+                   "nd100 D2)");
         return;
     }
     if (callee->stack) {
@@ -280,6 +320,12 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     }
     for (i = 0; i < e->nargs; i++) {
         const ir_arg *a = &e->args[i];
+        if (nested && (a->mode == IRA_DESC || a->size != 2 || a->e == NULL ||
+                       (a->e->size != 2 && !(a->mode == IRA_VALUE && rec_is_address(a->e, 1))))) {
+            refuse(em, "an array, BYTES, text or 32-bit parameter of a routine inside a "
+                       "routine (not measured, BUGS.md nd100 D2)");
+            return;
+        }
         if (a->mode == IRA_DESC) {
             /* an array, BYTES or a text: three words, written by desc_arg()
              * (emit100_data.inc; tests/oracle100 DA3 647-654), which refuses the kinds
@@ -404,17 +450,25 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
              em->a_var != em->z_var)) {
             /* the constant 0, or a data-element that STZ just set to 0: "0 =: a ; v(a)"
              * is STZ I a ; LDX ,B -176 ; STZ ,X 6 (RZ01; regs_z) */
-            need_x(em);
-            insn(em, "stz ,x %d", k);
+            if (nested) {
+                insn(em, "stz ,b %d", frame_at(em, (long)a->offset));
+            } else {
+                need_x(em);
+                insn(em, "stz ,x %d", k);
+            }
         } else {
-            em->block_at = k;
+            em->block_at = nested ? 0 : k;
             if (rec_is_address(a->e, 1))    /* "suma(r1)" is LDA * ; LDX ,B -176 ; STA ,X */
                 rec_addr_eval(em, a->e);    /* 6 (DR3 616-620; emit100_rec.inc)           */
             else
                 eval(em, a->e);
             em->block_at = 0;
-            need_x(em);
-            insn(em, "sta ,x %d", k);
+            if (nested) {
+                insn(em, "sta ,b %d", frame_at(em, (long)a->offset));
+            } else {
+                need_x(em);
+                insn(em, "sta ,x %d", k);
+            }
         }
         stored++;
     }
@@ -438,7 +492,19 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     }
 
     /* 4, 5 */
-    if (callee == em->rt) {
+    if (e->b != NULL) {
+        const ir_expr *ptr = e->b->kind == IRX_WIDEN ? e->b->a : e->b;
+        if (ptr->size == 2 && is_place(em, ptr))
+            place_op(em, "ldx", ptr);                   /* LDX I rp */
+        else if (ptr->size == 2 && !has_store(ptr)) {
+            eval(em, ptr);
+            insn(em, "copy sa dx");
+        } else {
+            refuse(em, "this kind of routine pointer (not measured, BUGS.md nd100 D2)");
+            return;
+        }
+        insn(em, "jpl ,x 0");
+    } else if (callee == em->rt) {
         item *it = new_item(em, IT_JUMP);
         it->n = em->self_label;
         it->call = 1;
@@ -462,6 +528,11 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         const ir_arg *a = &e->args[i];
         if (a->mode != IRA_WRITE && a->mode != IRA_READWRITE)
             continue;
+        if (nested) {                       /* NA3: LDA ,B p ; STA I loc */
+            insn(em, "lda ,b %d", frame_at(em, (long)a->offset));
+            place_op(em, "sta", a->e);
+            continue;
+        }
         need_x(em);
         if (a->size == 4) {                 /* LE 627-633: LDD ,X 6 ; STD I g4 */
             insn(em, "ldd ,x %d", (int)(a->offset / 2u));
@@ -658,14 +729,16 @@ static void loop_step(emitter *em, const ir_stmt *s, int down)
  * (BE01 527-531: "p - q RETURN" is LDA ,B -172 ; SUB ,B -171 ; JPL I). */
 static void routine_return(emitter *em, const ir_stmt *s)
 {
+    /* the size of the out-value: a routine inside a routine has its own (emit_sub) */
+    const unsigned out_size = em->sub != NULL ? em->sub->out_size : em->rt->out_size;
     if (s->e) {
         /* a record out-value is the address of the record, one word: "lr RETURN" is COPY
          * SB DA ; AAA -170 ; JPL I (5LEAV (DR3 552-554; emit100_rec.inc) */
         /* a 32-bit out-value is in A,D: "t RETURN" is LDD ,B t ; JPL I (5LEAV (LE 502-503),
          * "0 RETURN" LDD * (0 0) ; JPL I (LQ 514-515; emit100_long.inc) */
-        if (em->rt->out_size == 4 && s->e->size == 4 && long_is_value(s->e))
+        if (out_size == 4 && s->e->size == 4 && long_is_value(s->e))
             long_eval(em, s->e);
-        else if (em->rt->out_size != 2 || (s->e->size != 2 && !rec_is_address(s->e, 1))) {
+        else if (out_size != 2 || (s->e->size != 2 && !rec_is_address(s->e, 1))) {
             refuse(em, "RETURN of a value that is not one word or a 32-bit value");
             return;
         } else if (rec_is_address(s->e, 1))
@@ -689,6 +762,21 @@ static void routine_return(emitter *em, const ir_stmt *s)
     {
         const ir_var *ra = em->a_var, *rt = em->t_var, *rz = em->z_var, *rd = em->d_var;
         int           rx = em->x_frees;
+        if (s->kind == IRS_SUB_RETURN) {
+            /* the end of a routine inside a routine: X := the return address kept in
+             * the frame, back to the word after the call + 1 (NA2 464-465: LDX ,B -170 ;
+             * JMP ,X 1). The registers are treated as behind the call of 5LEAV (the rule
+             * above) - what is known behind this jump is measured only by NAA, which has
+             * a SAA 0 behind it. */
+            insn(em, "ldx ,b %d", frame_at(em, (long)s->slot));
+            insn(em, "jmp ,x 1");
+            em->a_var = s->e ? NULL : ra;
+            em->t_var = rt;
+            em->z_var = rz;
+            em->x_frees = 0;
+            em->d_var = s->e ? NULL : rd;
+            return;
+        }
         ref(em, "jpl i", library(em, "5LEAV"));
         em->a_var = s->e ? NULL : ra;
         em->t_var = rt;
@@ -728,7 +816,13 @@ static void routine_erreturn(emitter *em, const ir_stmt *s)
  * Limit: measured for RETURN and ERRETURN at the end and for IF with ELSE. A loop with no
  * way out but a RETURN inside was not measured; this rule says its end is not reached.
  */
-static int end_reached(const ir_routine *rt)
+static const ir_stmt *sub_skip(const emitter *em, const ir_routine *rt, const ir_stmt *s);
+
+/* The walk over the statements from `first` up to (not including) `stop`; NULL: to the end.
+ * The code of a routine inside a routine is left out (sub_skip): it stands in front of
+ * this routine and is run by a call. */
+static int end_walk(const emitter *em, const ir_routine *rt, const ir_stmt *first,
+                    const ir_stmt *stop)
 {
     char *reached = (char *)calloc((size_t)rt->nlabels + 1u, 1);
     const ir_stmt *s;
@@ -739,7 +833,12 @@ static int end_reached(const ir_routine *rt)
     do {
         changed = 0;
         live = 1;
-        for (s = rt->body; s; s = s->next) {
+        for (s = first; s != stop; s = s->next) {
+            const ir_stmt *skip = sub_skip(em, rt, s);
+            if (skip != NULL) {
+                s = skip;
+                continue;
+            }
             switch (s->kind) {
             case IRS_LABEL:
                 if (reached[s->label])
@@ -782,6 +881,89 @@ static int end_reached(const ir_routine *rt)
     } while (changed);
     free(reached);
     return live;
+}
+
+static int end_reached(const emitter *em, const ir_routine *rt)
+{
+    return end_walk(em, rt, rt->body, NULL);
+}
+
+/* ---- a routine inside a routine ----------------------------------------------------- */
+
+/*
+ * WHAT THE REAL COMPILER WRITES (probes NA1 to NAC; the listings are in
+ * docs/be-nd100/routine-patterns.md section 7):
+ *   - the inner routine is a LOCAL SUBROUTINE with no stack element of its own. It stands
+ *     IN FRONT OF the routine round it (and, for one in the main program, in front of the
+ *     eight zero words), in the order of the source, with the words its own code needs
+ *     (constants, addresses of data-elements) in a list of its own behind it (NA6: "STZ *
+ *     3" behind the second inner routine, the address words of the call behind the outer
+ *     one);
+ *   - entry: COPY SL DX ; STX ,B t. t is a word of the OUTER frame, the first free one
+ *     behind the parameters, the value word and the locals written so far; the
+ *     parameters of the inner routine, its value word and its locals follow in the
+ *     same frame (the front end lays them out);
+ *   - exit, RETURN and ENDROUTINE: the out-value in A, LDX ,B t ; JMP ,X 1. The caller
+ *     reached it with JPL, so L holds the word of the caller's "JPL I (5ERET" and X + 1
+ *     skips it, as 5LEAV does;
+ *   - the end of the routine is written only when control can reach it (NAA: no second
+ *     return behind "0 RETURN").
+ * The front end gives the inner routine as a jump round it, the SUB_ENTRY ... SUB_RETURN
+ * ... SUB_END statements and the label of the jump; the back end writes the jump and the
+ * label of neither.
+ * LIMIT: one level, no handler and no array declared in the routine round it, no
+ * ERRETURN and no call inside the inner routine (the front end's leave_slot, not
+ * measured).
+ */
+
+/* The nested routine record of the SUB_ENTRY `entry`, or NULL when it is not one (a
+ * handler has a place for ERRCODE in `e`; a FOR over a list has `e` NULL and no record) */
+static const ir_routine *sub_routine_of(const emitter *em, const ir_routine *rt,
+                                        const ir_stmt *entry)
+{
+    size_t i;
+    if (entry == NULL || entry->kind != IRS_SUB_ENTRY || entry->e != NULL)
+        return NULL;
+    for (i = 0; i < em->unit->nroutines; i++)
+        if (em->unit->routines[i].outer == rt && em->unit->routines[i].sub_label == entry->label)
+            return &em->unit->routines[i];
+    return NULL;
+}
+
+/* `s` is the jump in front of the code of a routine inside the routine `rt`: returns the
+ * routine record, and in *end the SUB_END that closes it. */
+static const ir_routine *sub_region(const emitter *em, const ir_routine *rt, const ir_stmt *s,
+                                    const ir_stmt **end)
+{
+    const ir_routine *sub;
+    const ir_stmt    *t;
+    int               depth = 0;
+    if (s->kind != IRS_JUMP || s->next == NULL)
+        return NULL;
+    sub = sub_routine_of(em, rt, s->next);
+    if (sub == NULL)
+        return NULL;
+    for (t = s->next; t != NULL; t = t->next) {
+        if (t->kind == IRS_SUB_ENTRY)
+            depth++;
+        else if (t->kind == IRS_SUB_END && --depth == 0) {
+            *end = t;
+            return sub;
+        }
+    }
+    return NULL;
+}
+
+/* If the statement `s` starts the code of a routine inside the routine `rt`, the last
+ * statement that belongs to it (the label the jump round it goes to), else NULL. */
+static const ir_stmt *sub_skip(const emitter *em, const ir_routine *rt, const ir_stmt *s)
+{
+    const ir_stmt *end;
+    if (sub_region(em, rt, s, &end) == NULL)
+        return NULL;
+    if (end->next != NULL && end->next->kind == IRS_LABEL && end->next->label == s->label)
+        return end->next;
+    return end;
 }
 
 /* ---- one routine -------------------------------------------------------------------- */
@@ -886,6 +1068,107 @@ static int begin_routine(emitter *em, const ir_routine *rt)
     return 1;
 }
 
+/* The code of one routine inside the routine `rt`, at address `start`: entry, statements,
+ * the return, then its own list of words and its texts. Returns the address after it. The
+ * entry label is the "Lr" name of the routine's record: the call of the routine round it
+ * goes through a word with that name (routine_word), as for any routine. */
+static long emit_sub(emitter *em, const ir_routine *rt, const ir_routine *sub,
+                     const ir_stmt *entry, const ir_stmt *end, long start)
+{
+    const ir_stmt *s, *last = NULL;
+
+    if (rt->hidden != NULL) {
+        refuse(em, "a routine inside a routine that has a handler, a FOR over a list or a "
+                   "value of a store into BYTES (not measured, BUGS.md nd100 D2)");
+        return start;
+    }
+    if (rt->arrays != NULL) {
+        refuse(em, "a routine inside a routine that has an array declared in it (not "
+                   "measured, BUGS.md nd100 D2)");
+        return start;
+    }
+    if ((sub->in_size != 0 && sub->in_size != 2) || (sub->out_size != 0 && sub->out_size != 2)) {
+        refuse(em, "a routine inside a routine with a value that is not one word (not "
+                   "measured, BUGS.md nd100 D2)");
+        return start;
+    }
+    if (!begin_routine(em, rt))
+        return start;
+    /* RULE: the words an inner routine uses for values that wait are not given back, and
+     * everything the front end laid out behind that inner routine moves up by them.
+     * WHY: NAE: the inner routine's (m + 1) * (m - 1) waits in -165 and the outer
+     * routine's (n + 2) * inner(n + 3) in -164, not in -165 again; the count word is 7.
+     * NAP: the second inner routine's return word is -164, behind the first one's waiting
+     * word -165, and its waiting word is -161 behind its own three words. So the real
+     * compiler lays the frame out as it goes and a waiting word is a word of the frame
+     * from then on.
+     * HOW: this inner routine's waiting words start behind the words the front end gave it
+     * and behind the waiting words of the inner routines before it (pool_base); when it is
+     * finished, every offset of the front end's frame from the end of its words on moves
+     * up by the number of waiting words it used (em->shift, frame_peek).
+     * LIMIT: measured with one and two inner routines (NAE, NAP); a local of the outer
+     * routine declared behind an inner routine is moved the same way, not measured. */
+    em->pool_base = (int)(sub->frame_size / 2u) - X_PARAM + em->sub_cum;
+    em->max_frame = em->pool_base;
+    em->sub = sub;
+    insn(em, "copy sl dx");
+    insn(em, "stx ,b %d", frame_at(em, (long)entry->slot));
+    if (sub->in_slot >= 0)              /* NA9: the in-value into its word, STA ,B -167 */
+        insn(em, "sta ,b %d", frame_at(em, sub->in_slot));
+    for (s = entry->next; s != end; s = s->next)
+        if (s->kind == IRS_SUB_RETURN && s->next == end)
+            last = s;
+    for (s = entry->next; s != end && !em->why; s = s->next) {
+        if (s == last) {
+            /* the return the front end puts at the end: written only when control can
+             * reach it (NAA) */
+            if (!end_walk(em, rt, entry->next, last))
+                break;
+        }
+        new_item(em, IT_BREAK);
+        statement(em, s);
+    }
+    if (em->why) {
+        em->sub = NULL;
+        return start;
+    }
+    if (em->max_frame > em->pool_base && em->nshift < (int)(sizeof em->shift / sizeof em->shift[0])) {
+        em->shift[em->nshift].from = (long)sub->frame_size;
+        em->shift[em->nshift].words = em->max_frame - em->pool_base;
+        em->nshift++;
+        em->sub_cum += em->max_frame - em->pool_base;
+    }
+    settle(em, start);
+    if (em->why) {
+        em->sub = NULL;
+        return start;
+    }
+    out(em, "Lr%d:\t\t\t# %s (inside %s)\n", (int)(sub - em->unit->routines),
+        sub->name ? sub->name : "", rt->name ? rt->name : "");
+    print_routine(em);
+    print_texts(em);
+    start = routine_end(em, start);
+    em->sub = NULL;
+    finish_routine(em);
+    return start;
+}
+
+/* Every routine inside `rt`, in the order of the source, in front of `rt`'s own code. */
+static long emit_subs(emitter *em, const ir_routine *rt, long start)
+{
+    const ir_stmt *s, *end;
+    em->nshift = 0;
+    em->sub_cum = 0;
+    for (s = rt->body; s && !em->why; s = s->next) {
+        const ir_routine *sub = sub_region(em, rt, s, &end);
+        if (sub == NULL)
+            continue;
+        start = emit_sub(em, rt, sub, s->next, end, start);
+        s = end;
+    }
+    return start;
+}
+
 /* One routine that is not the main program, at address `start`. Returns the address
  * after it. The shape is at the top of this file. */
 static long emit_routine(emitter *em, const ir_routine *rt, long start)
@@ -908,8 +1191,15 @@ static long emit_routine(emitter *em, const ir_routine *rt, long start)
                    "32-bit value");
         return start;
     }
+    start = emit_subs(em, rt, start);       /* in front of this routine */
+    if (em->why)
+        return start;
     if (!begin_routine(em, rt))
         return start;
+    if (em->sub_cum > 0) {              /* behind the words the inner routines used (NAE) */
+        em->pool_base += em->sub_cum;
+        em->max_frame = em->pool_base;
+    }
 
     label(em, em->self_label);
     insn(em, "copy ad1 sl dx");
@@ -941,10 +1231,15 @@ static long emit_routine(emitter *em, const ir_routine *rt, long start)
         array_entry(em);        /* the arrays of the routine (emit100_arrays.inc) */
     }
     for (s = rt->body; s && !em->why; s = s->next) {
+        const ir_stmt *skip = sub_skip(em, rt, s);
+        if (skip != NULL) {         /* a routine inside this one: written in front of it */
+            s = skip;
+            continue;
+        }
         new_item(em, IT_BREAK);
         statement(em, s);
     }
-    if (!em->why && end_reached(rt)) {
+    if (!em->why && end_reached(em, rt)) {
         new_item(em, IT_BREAK);
         ref(em, "jpl i", library(em, "5LEAV"));
     }

@@ -56,6 +56,7 @@
  */
 #include "planc_mon_ndmon.h"
 #include "planc_rt.h"
+#include "planc_term.h"
 
 #include <ndmon/mon.h>
 #include <ndmon/mon_clock.h>
@@ -79,6 +80,23 @@ static int (*input_hook)(void);
 void planc_mon_stop_hook(void (*hook)(const char *why)) { stop_hook = hook; }
 void planc_mon_input_hook(int (*next)(void)) { input_hook = next; }
 int planc_mon_state(void) { return state; }
+
+/* Extensions that register host handlers (planc_mon_add_start_hook). Four is plenty: the
+ * extension library for the chat and nothing else uses it today. */
+enum { MAX_START_HOOKS = 4 };
+static void (*start_hooks[MAX_START_HOOKS])(void);
+static int nstart_hooks;
+
+void planc_mon_add_start_hook(void (*hook)(void))
+{
+    int h;
+    for (h = 0; h < nstart_hooks; h++)
+        if (start_hooks[h] == hook)
+            return;                     /* a program that starts twice adds it once      */
+    if (nstart_hooks == MAX_START_HOOKS)
+        planc_stop("too many start hooks of the monitor library");
+    start_hooks[nstart_hooks++] = hook;
+}
 
 /* The program cannot go on: a message that names the call by number and by name, then
  * the end of the program. Never a made-up result. */
@@ -292,9 +310,7 @@ static int fetch(void)
         c = input_hook();
     else {
         planc_terminal_flush();         /* show what was written before waiting         */
-        c = getc(stdin);
-        if (c == EOF)
-            c = -1;
+        c = planc_term_get();           /* one reader of standard input (planc_term.h)  */
     }
     if (c == 0x0A)
         c = 0x0D;
@@ -329,6 +345,26 @@ static int con_read(void *context)
     }
     c = fetch();
     return c < 0 ? EOF : c;
+}
+
+/* How many bytes of input are there now, without waiting (66B InBufferSpace, "the
+ * current number of bytes in the input buffer"). The byte `ahead` that con_available
+ * took counts. With the test hook the hook is asked for one byte and that byte is kept
+ * in `ahead`. */
+int planc_mon_input_waiting(void)
+{
+    int n = ahead >= 0 ? 1 : 0;
+    if (input_hook) {
+        if (ahead < 0) {
+            int c = input_hook();
+            if (c >= 0) {
+                ahead = c == 0x0A ? 0x0D : (c & 0xFF);
+                n = 1;
+            }
+        }
+        return n;
+    }
+    return n + planc_term_pending();
 }
 
 static void con_write(void *context, int ch)
@@ -411,6 +447,16 @@ void planc_mon_start(void)
     /* 8. time 0 of monitor calls 11B and 114B is now. */
     mon_clock_reset_session();
 
+    /* 9. the terminal: raw mode on a tty (planc_term.h), and the host handlers that a
+     *    linked-in extension library asks to be registered (planc_mon_add_start_hook).
+     *    Last, so that mon_init has made the table they are put into. */
+    planc_term_raw(1);
+    {
+        int h;
+        for (h = 0; h < nstart_hooks; h++)
+            start_hooks[h]();
+    }
+
     state = 1;
     if (!exit_registered) {
         /* After mon_init, which registers ndmonlib's own clean-up: atexit runs the last
@@ -434,6 +480,7 @@ void planc_mon_stop(void)
      * write is applied, then the file is closed. NULL: no segments to write back. */
     mon_file_table_close_all_for_exit(NULL);
     mon_file_table_set_console(NULL);
+    planc_term_raw(0);                  /* the tty as it was                            */
     mon_shutdown();                     /* the table of handlers is given back          */
     state = 2;
     cur_known = 0;
@@ -444,6 +491,19 @@ void planc_mon_stop(void)
  * `count` operand addresses, as the CALLG instruction works them out. Leaves K and W1
  * as the monitor leaves them.
  */
+
+/* Calls a HOST HANDLER serves (planc_mon_host_served): a linked-in extension library put
+ * its own handler into ndmonlib's table (runtime/planc_monx.c). For these the three
+ * checks below (a stub in ndmonlib, "cannot be supplied", "not settled") do not apply:
+ * they were made about ndmonlib's handler, and it is not the one that runs. */
+enum { HOST_SERVED_MAX = 512 };
+static uint8_t host_served[HOST_SERVED_MAX];
+
+void planc_mon_host_served(uint32_t number)
+{
+    if (number < HOST_SERVED_MAX)
+        host_served[number] = 1u;
+}
 
 /* Calls ndmonlib can run but a native program cannot give what they need (review,
  * section 4, the rows marked "REFUSED: cannot be given"). The `case` values are the
@@ -524,6 +584,8 @@ static void must_be_runnable(uint32_t number)
         refuse("made before the runtime was started (planc_start was not called)");
     if (state == 2)
         refuse("made after the monitor library was shut down");
+    if (number < HOST_SERVED_MAX && host_served[number])
+        return;                         /* a host handler runs, not ndmonlib's          */
     entry = mon_get_entry(number);
     if (!entry)
         refuse("ndmonlib does not know a call with this number");

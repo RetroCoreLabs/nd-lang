@@ -519,6 +519,7 @@ static int rec_is_operand(const emitter *em, const ir_expr *e)
 }
 
 static void rec_addr_eval(emitter *em, const ir_expr *e);
+static int  routine_word(emitter *em, const ir_routine *rt);       /* emit100_routines.inc */
 
 /* X := the address of the record of `c`, unless X is known to hold it (rec_x_holds).
  *     RC_MODULE   LDX * n                                                   (DR1 513)
@@ -666,6 +667,12 @@ static void rec_addr_eval(emitter *em, const ir_expr *e)
         call_routine(em, e, 1);
         return;
     }
+    /* "ADDR routine" is the word with the entry address of the routine: "ADDR setg =: rp" is
+     * LDA * ; STA I rp, the word being "LR" of the routine (NP1 534-535) */
+    if (e->kind == IRX_ADDR_RTN) {
+        ref(em, "lda", routine_word(em, e->callee));
+        return;
+    }
     a = e->kind == IRX_ADDR ? e->a : NULL;
     /* not ADDR of an imported data-element: as for its components (rec_comp; BUGS.md
      * nd100 D17) */
@@ -737,7 +744,7 @@ static int rec_is_address(const ir_expr *e, int slot_is_address)
 {
     if (e == NULL || e->size != 4)
         return 0;
-    if (e->kind == IRX_ADDR)
+    if (e->kind == IRX_ADDR || e->kind == IRX_ADDR_RTN)
         return 1;
     if (!slot_is_address)
         return 0;
@@ -977,7 +984,7 @@ static int rec_eval(emitter *em, const ir_expr *e)
 {
     comp c;
 
-    if (e->kind == IRX_ADDR) {
+    if (e->kind == IRX_ADDR || e->kind == IRX_ADDR_RTN) {
         rec_addr_eval(em, e);
         return 1;
     }
@@ -1104,6 +1111,8 @@ static int rec_addr_has_store(const ir_expr *e)
         return has_store(e->a);
     if (e->kind == IRX_LOCAL || e->kind == IRX_VAR || e->kind == IRX_CONST ||
         e->kind == IRX_CALL)
+        return 0;
+    if (e->kind == IRX_ADDR_RTN)
         return 0;
     if (e->kind == IRX_ADDR && e->a && (e->a->kind == IRX_VAR || e->a->kind == IRX_LOCAL))
         return 0;

@@ -206,6 +206,14 @@ static void error_exit(emitter *em, int handler)
                    "statements (a fault of the ND-100 back end)");
         return;
     }
+    if (handler == 0 && em->sub != NULL) {
+        /* inside a routine inside a routine the word behind a call is a jump through the
+         * return address of that routine, which is the word "JPL I (5ERET" behind the
+         * call of the routine round it: an error leaves both and goes on up (NAD 477,
+         * NAN 475: JMP I ,B -170) */
+        insn(em, "jmp i ,b %d", frame_at(em, (long)em->sub->sub_slot));
+        return;
+    }
     if (handler == 0) {
         ref(em, "jpl i", library(em, "5ERET"));
         return;

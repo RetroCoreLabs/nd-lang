@@ -315,6 +315,14 @@ typedef struct {
                                    ir_hidden) that the statements have not come to yet */
     int      max_frame;         /* the most words of the stack element in use at one time:
                                    the count word behind 5ENTR / 5INIT (on_words) */
+    /* a routine inside a routine (emit100_routines.inc, emit_sub): the routine whose code
+     * is being made - it runs in the frame of em->rt - or NULL */
+    const ir_routine *sub;
+    /* the waiting words of the routines inside the routine being built: every offset of the
+     * front end's frame from `from` on lies `words` words higher (frame_peek); sub_cum is
+     * their sum */
+    struct { long from; int words; } shift[16];
+    int       nshift, sub_cum;
     /* the arrays declared in the routine (emit100_arrays.inc): in the order of the real
      * compiler, and where each one's elements start, in words from where all of them start */
     /* CASE as a table (emit100_case.inc): the CASE statements whose ENDCASE has not come,
@@ -625,8 +633,13 @@ static int frame_peek(const emitter *em, long offset)
         return B_FIRST - 1;                 /* ERRCODE */
     if (word < X_PARAM || word - 128 > 127)
         return FRAME_NONE;
-    if (word - X_PARAM < em->pool_base)
-        return (int)(word - 128);
+    if (word - X_PARAM < em->frame_words) {
+        int moved = 0;
+        for (i = 0; i < em->nshift; i++)       /* behind a routine inside the routine */
+            if (offset >= em->shift[i].from)
+                moved += em->shift[i].words;
+        return (int)(word - 128) + moved;
+    }
     for (i = 0; i < em->nhmap; i++)
         if ((long)em->hmap[i].offset == offset)
             return em->hmap[i].d;
@@ -844,7 +857,7 @@ static int has_store(const ir_expr *e)
      * may (emit100_rec.inc) */
     if (e->kind == IRX_AT)
         return rec_addr_has_store(e->a);
-    if (e->kind == IRX_ADDR)        /* the address of a data-element: no store */
+    if (e->kind == IRX_ADDR || e->kind == IRX_ADDR_RTN)  /* an address: no store */
         return rec_addr_has_store(e);
     /* the low word of a 32-bit value ("a4 CONVERT INTEGER"): emit100_long.inc */
     if (e->kind == IRX_NARROW && e->a && e->a->size == 4)
@@ -1832,7 +1845,7 @@ static void output_head(emitter *em, const ir_stmt *s)
 
     /* a handler in force changes the word behind the call only: error_exit
      * (emit100_on.inc) */
-    if (s->leave_slot) {
+    if (s->leave_slot && (em->sub == NULL || s->leave_slot != em->sub->sub_slot)) {
         refuse(em, "OUTPUT inside a routine in a routine");
         return;
     }
@@ -2121,9 +2134,18 @@ static void statement(emitter *em, const ir_stmt *s)
         loop_step(em, s, s->kind == IRS_LOOP_DOWN);
         break;
     case IRS_ERRETURN:
+        if (em->sub != NULL) {
+            refuse(em, "ERRETURN in a routine inside a routine (not measured, BUGS.md nd100 "
+                       "D2)");
+            break;
+        }
         routine_erreturn(em, s);
         break;
     case IRS_SUB_ENTRY: case IRS_SUB_CALL: case IRS_SUB_RETURN: case IRS_SUB_END:
+        if (em->sub != NULL && s->kind == IRS_SUB_RETURN && !em->on_depth) {
+            routine_return(em, s);      /* the end of a routine inside a routine */
+            break;
+        }
         on_statement(em, s);        /* a handler: emit100_on.inc; the rest is refused there */
         break;
     default:
@@ -2392,7 +2414,16 @@ static long emit_main(emitter *em, const ir_routine *rt, long start)
     insn(em, ".word 0");
     insn(em, ".word 0");
     array_entry(em);            /* the arrays of the main program (emit100_arrays.inc) */
+    if (em->sub_cum > 0) {              /* behind the words the inner routines used (NAE) */
+        em->pool_base += em->sub_cum;
+        em->max_frame = em->pool_base;
+    }
     for (s = rt->body; s && !em->why; s = s->next) {
+        const ir_stmt *skip = sub_skip(em, rt, s);
+        if (skip != NULL) {         /* a routine inside the main program: in front of it */
+            s = skip;
+            continue;
+        }
         new_item(em, IT_BREAK);
         statement(em, s);
     }
@@ -2465,6 +2496,13 @@ char *nd100_emit(const ir_unit *unit, size_t *len, const char **why)
              * program in every object the real compiler wrote (an AFL 10 group). What uses
              * them is not known (design.md, open points); they are written because the
              * real compiler writes them. */
+            if (!set_routine(&em, r))
+                break;
+            /* a routine inside the main program stands in front of the eight zero words
+             * (probe NA8: 457-464, the zero words at 465) */
+            data_words = emit_subs(&em, r, data_words);
+            if (em.why)
+                break;
             if (!set_routine(&em, r))
                 break;
             out(&em, "\t.space 8\n");
