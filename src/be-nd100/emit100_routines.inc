@@ -226,8 +226,10 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         refuse(em, "a call of a routine with INISTACK that is not the main program");
         return;
     }
+    /* a record in-value is its address, one word (emit100_rec.inc, rec_is_address) */
     if ((callee->out_size != 0 && callee->out_size != 2) ||
-        (in != NULL && (callee->in_size != 2 || in->size != 2))) {
+        (in != NULL && (callee->in_size != 2 ||
+                        (in->size != 2 && !rec_is_address(in, 1))))) {
         refuse(em, "a call with an in-value or out-value that is not one word");
         return;
     }
@@ -245,9 +247,11 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
             stored++;
             continue;
         }
+        /* a record parameter and a pointer got from ADDR are one word, an address, which
+         * the intermediate form hands over in four bytes (emit100_rec.inc) */
         if (a->mode == IRA_REF || a->size != 2 || a->offset % 2u != 0 ||
             a->offset / 2u < (uint32_t)X_PARAM || a->offset / 2u > 127u || a->e == NULL ||
-            a->e->size != 2) {
+            (a->e->size != 2 && !(a->mode == IRA_VALUE && rec_is_address(a->e, 1)))) {
             refuse(em, "a parameter that is not one word");
             return;
         }
@@ -272,8 +276,8 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
 
     /* 2 */
     if (in != NULL) {
-        if (is_simple(em, in))
-            in_last = 1;
+        if (is_simple(em, in) || rec_is_address(in, 1))
+            in_last = 1;                /* "r1 inr" is LDA * ; JPL I (DR3 1030-1031) */
         else {
             eval(em, in);
             if (stored) {
@@ -305,7 +309,10 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
             insn(em, "stz ,x %d", k);
         } else {
             em->block_at = k;
-            eval(em, a->e);
+            if (rec_is_address(a->e, 1))    /* "suma(r1)" is LDA * ; LDX ,B -176 ; STA ,X */
+                rec_addr_eval(em, a->e);    /* 6 (DR3 616-620; emit100_rec.inc)           */
+            else
+                eval(em, a->e);
             em->block_at = 0;
             need_x(em);
             insn(em, "sta ,x %d", k);
@@ -319,8 +326,12 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     if (in_waits) {
         insn(em, "lda ,b %d", in_temp);
         temp_put(em);
-    } else if (in_last)
-        eval(em, in);
+    } else if (in_last) {
+        if (rec_is_address(in, 1))
+            rec_addr_eval(em, in);
+        else
+            eval(em, in);
+    }
 
     /* 4, 5 */
     if (callee == em->rt) {
@@ -497,11 +508,16 @@ static void loop_step(emitter *em, const ir_stmt *s, int down)
 static void routine_return(emitter *em, const ir_stmt *s)
 {
     if (s->e) {
-        if (em->rt->out_size != 2 || s->e->size != 2) {
+        /* a record out-value is the address of the record, one word: "lr RETURN" is COPY
+         * SB DA ; AAA -170 ; JPL I (5LEAV (DR3 552-554; emit100_rec.inc) */
+        if (em->rt->out_size != 2 || (s->e->size != 2 && !rec_is_address(s->e, 1))) {
             refuse(em, "RETURN of a value that is not one word");
             return;
         }
-        eval(em, s->e);
+        if (rec_is_address(s->e, 1))
+            rec_addr_eval(em, s->e);
+        else
+            eval(em, s->e);
     }
     /* RULE: the call of 5LEAV leaves the register memory as it was.
      * WHY: "IF p = 0 THEN RETURN ENDIF ; p + 1 =: g" is LDA ,B p ; JAF ; JPL I (5LEAV ;

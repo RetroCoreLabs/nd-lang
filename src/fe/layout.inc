@@ -67,7 +67,13 @@ static const target_layout layouts[] = {
       /* element */ { 4,  1, 2, 4,  1, 2,  4,   1,   4,   4,    4,   8,     4,  12 },
       /* max_align */ 4, /* unit */ 1, /* set_word */ 4, /* records */ 1,
       /* frame: head */ 20, /* errcode */ 12, /* descriptor */ 12, /* address */ 4,
-      /* for_start_first */ 0 },
+      /* for_start_first: 1. PLANC-500 G stores the start value FIRST too and works the
+       * limit out after it: "FOR i IN n:n+1" is W MOVE n,i; W1 := n; W1 + 1B;
+       * W1 =: B.24B:S; W COMP2 i,W1 (tests/oracle/be FR01 line 21, at 331B to 356B of
+       * the real object; the same in gen/GEN18 line 13 at 120B). This stood as 0 from a
+       * reading of the listing's text order, where the lines of code are not in the
+       * order of the object (docs/be-nd500/code-patterns.md 6.5). */
+      /* for_start_first */ 1 },
     { 100,
       /* simple  */ { 2,  2, 2, 4,  2, 2,  4,   2,   2,   2,    6,   8,     2,  0 },
       /* element: every element but a BYTE is as big as the data-element of its type -

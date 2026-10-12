@@ -207,6 +207,14 @@ typedef struct {
     const ir_var **lab_a;       /* per label: what A holds on every jump to it so far */
     int     *lab_n;             /* per label: the jumps to it so far; < 0: joined */
     size_t   caplabs;
+
+    /* what X holds beside FREES (emit100_rec.inc, rec_x_holds): the address of a record
+     * of the module or the value of a pointer. Never trusted as it stands: every use
+     * reads the lines written since xk_item again. */
+    int               xk;       /* XK_NONE, XK_ADDR, XK_VALUE */
+    const ir_var     *xk_var;   /* the record, or the pointer (a stand-in for a frame word) */
+    size_t            xk_item;  /* the line that loaded X */
+    const ir_routine *xk_rt;    /* the routine that line belongs to */
 } emitter;
 
 static void refuse(emitter *em, const char *why)
@@ -349,6 +357,17 @@ static int  is_elem_operand(const emitter *em, const ir_expr *e);
 static void op_elem(emitter *em, const char *op, const ir_expr *e);
 static void desc_arg(emitter *em, const ir_expr *e, int k);
 static int  frame_at(emitter *em, long offset);     /* emit100_routines.inc */
+/* emit100_rec.inc, included further down */
+static int  rec_eval(emitter *em, const ir_expr *e);
+static int  rec_statement(emitter *em, const ir_expr *e);
+static int  rec_is_operand(const emitter *em, const ir_expr *e);
+static void rec_operand(emitter *em, const char *op, const ir_expr *e);
+static int  rec_is_address(const ir_expr *e, int slot_is_address);
+static void rec_addr_eval(emitter *em, const ir_expr *e);
+static const ir_expr *rec_16(emitter *em, const ir_expr *e);
+static int  rec_index_has_store(const ir_expr *e);
+static int  rec_addr_has_store(const ir_expr *e);
+static void rec_check(emitter *em);
 
 static int is_const(const ir_expr *e, int32_t *v)
 {
@@ -364,8 +383,10 @@ static int is_const(const ir_expr *e, int32_t *v)
 static int is_global(const emitter *em, const ir_expr *e)
 {
     (void)em;
+    /* not a record: its first component is reached through X like the others (ir.h,
+     * ir_var.is_record; emit100_rec.inc) */
     return e->kind == IRX_VAR && e->size == 2 && e->var && !e->var->external &&
-           e->value == 0;
+           e->value == 0 && !e->var->is_record;
 }
 
 static int is_simple(const emitter *em, const ir_expr *e)
@@ -381,6 +402,15 @@ static const ir_var *place_var(const emitter *em, const ir_expr *e)
 {
     if (is_global(em, e))
         return e->var;
+    /* RULE: a component of a record that is a local has no name in the register memory.
+     * WHY: PLANC-100 F does not remember a record component in A - "r.cc =: lr.cb ; lr.ca
+     * + lr.cb =: k" is ... STA ,B -166 ; LDA ,B -167 ; ADD ,B -166 (tests/oracle100 DR3,
+     * listing 532-534) where two plain locals give ADD ,B -167 with no load (RL01
+     * 543-545); a component reached through X is not remembered either (DR1 617-620).
+     * LIMIT: this only makes the memory know less. The front end marks the place
+     * (ir.h, in_record). */
+    if (is_local(em, e) && e->in_record)
+        return NULL;
     if (is_local(em, e) && e->value % 2 == 0)
         return frame_var(em, (int)(e->value / 2) - 128);
     return NULL;
@@ -420,10 +450,20 @@ static int has_store(const ir_expr *e)
     /* An array element read as a value stores nothing: its base (e->a) is a place, its
      * index (e->b) a value. A BYTES element stands under the widening the front end
      * puts on every read of one (emit100_data.inc, elem_load). */
-    if (e->kind == IRX_ELEM)        /* the index comes widened to four bytes (index_16) */
+    if (e->kind == IRX_ELEM) {      /* the index comes widened to four bytes (index_16) */
+        /* two dimensions: first * length + second, in four bytes (emit100_rec.inc) */
+        if (e->b && e->b->size == 4 && e->b->kind != IRX_WIDEN && e->b->kind != IRX_CONST)
+            return rec_index_has_store(e->b);
         return has_store(e->b && e->b->kind == IRX_WIDEN ? e->b->a : e->b);
+    }
     if (e->kind == IRX_WIDEN && e->a && e->a->kind == IRX_ELEM)
         return has_store(e->a);
+    /* a record component read as a value stores nothing; what its address is made of
+     * may (emit100_rec.inc) */
+    if (e->kind == IRX_AT)
+        return rec_addr_has_store(e->a);
+    if (e->kind == IRX_ADDR)        /* the address of a data-element: no store */
+        return rec_addr_has_store(e);
     if (e->kind != IRX_CONST && e->kind != IRX_VAR && e->kind != IRX_ADD &&
         e->kind != IRX_SUB && e->kind != IRX_MUL && e->kind != IRX_DIV && e->kind != IRX_NEG &&
         e->kind != IRX_LOCAL && e->kind != IRX_CALL)
@@ -603,6 +643,12 @@ static void binary(emitter *em, const ir_expr *e)
         } else if (is_elem_operand(em, b)) {
             eval(em, a);                    /* ia(i) + iz(4): DA1 603-606, */
             op_elem(em, "add", b);          /* emit100_data.inc */
+        } else if (rec_is_operand(em, a)) {
+            /* a record component on the left and something worked out on the right:
+             * the right side first, then + the component - "r1.ca + r1.cb * r1.cc" is
+             * LDX * ; LDA ,X 1 ; MPY ,X 2 ; ADD ,X 0 (DR5 775-1000; emit100_rec.inc) */
+            eval(em, b);
+            rec_operand(em, "add", a);
         } else
             through_temp(em, "add", a, b, NULL);            /* (a + 1) + (b - 2) */
         break;
@@ -705,6 +751,9 @@ static void eval(emitter *em, const ir_expr *e)
         elem_store(em, e);
         return;
     }
+    /* an address, a record component, a store into one: emit100_rec.inc */
+    if (rec_eval(em, e))
+        return;
     if (e->size != 2) {
         refuse(em, e->size == 4 ? "arithmetic on 32-bit values (INTEGER4, a wide RANGE)"
                                 : "a value of one byte");
@@ -1024,6 +1073,9 @@ static void statement(emitter *em, const ir_stmt *s)
             call_routine(em, s->e, 0);
             break;
         }
+        /* a record stored into a record, 0 into a component: emit100_rec.inc */
+        if (rec_statement(em, s->e))
+            break;
         if (s->e->kind != IRX_STORE) {
             refuse(em, "a statement that is not a store or a call");
             return;
@@ -1187,6 +1239,7 @@ static void settle(emitter *em, long start)
     pool_shorten(em);
     pool_last(em, start);
     pool_check(em);
+    rec_check(em);              /* emit100_rec.inc: the jump of a copy loop */
 }
 
 static void print_routine(emitter *em)
@@ -1206,7 +1259,10 @@ static void print_routine(emitter *em)
         case IT_LABEL: out(em, "Ll%d:\n", it->n + em->ll_base); break;
         case IT_BREAK: break;
         case IT_JUMP:
-            if (it->is_long)
+            if (it->jax[2] == 'c' && !it->is_long)
+                /* JPC, the end of a copy loop (emit100_rec.inc, rec_copy) */
+                out(em, "\tjpc Ll%d\n", it->n + em->ll_base);
+            else if (it->is_long)
                 out(em, "\t%s i Lp%d\n", it->call ? "jpl" : "jmp", it->entry + em->lp_base);
             else if (it->jax[0] && i > 0 && em->items[i - 1].gone)
                 out(em, "\t%s Ll%d\n", it->jax, it->n + em->ll_base);
@@ -1225,6 +1281,10 @@ static void print_routine(emitter *em)
 /* ---- BOOLEAN values and conditions ---------------------------------------------------- */
 
 #include "emit100_data.inc"
+
+/* ---- records and pointers -------------------------------------------------------------- */
+
+#include "emit100_rec.inc"
 
 /* ---- the module ----------------------------------------------------------------------- */
 

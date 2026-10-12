@@ -330,6 +330,29 @@ struct ir_expr {
     uint8_t      nonneg;        /* a narrow value that is never negative */
     uint8_t      is_bool;       /* a BOOLEAN: 0 or 1 */
     uint8_t      no_sign;       /* IRX_REL, IRX_DIV, IRX_MOD, IRX_SHIFT: see there */
+    uint8_t      in_record;     /* IRX_LOCAL: the place is a component of a record that is
+                                   a local of the routine. Only the ND-100 back end reads
+                                   it: PLANC-100 F does not remember a component in a
+                                   register as it remembers a plain local (tests/oracle100
+                                   DR3, listing 532-534: "r.cc =: lr.cb ; lr.ca + lr.cb"
+                                   is ... STA ,B -166 ; LDA ,B -167 ; ADD ,B -166) */
+    uint8_t      shape;         /* How the source wrote it, where PLANC-500 G makes other
+                                   code for the same storage. Only the ND-500 back end
+                                   reads it (src/be-nd500/regs.inc, "places that need a
+                                   register"); every other reader may ignore it.
+                                   IRX_VAR, IRX_LOCAL, IRX_AT:
+                                     1  a component of a record, "record . name". Of a
+                                        record of the module it is reached through R
+                                        (R := address; W MOVE 5B,R.4B - probe PT02 line
+                                        22); through a pointer it is base.offset, where a
+                                        plain IND(pointer) is something else (probe PT01).
+                                     2  (IRX_LOCAL) a word of an array descriptor read by
+                                        MININDEX / MAXINDEX: it is brought into a register
+                                        where it is read (probe GEN35 line 7).
+                                   IRX_STORE:
+                                     1  the store of the start value of a FOR: a constant
+                                        start value keeps the size it has by itself
+                                        (BY WCONV 2B,i - probe FR01 lines 11 to 20) */
     int32_t      value;
     int32_t      lo, hi;        /* IRX_ADDR_ARR: the bounds of the first dimension */
     ir_var      *var;

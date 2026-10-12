@@ -449,10 +449,18 @@ static void rec_load(emitter *em, const ir_expr *e)
         return;
     }
     if (c.kind == RC_WORKED) {
-        rec_addr_eval(em, c.addr);
-        if (em->why)
-            return;
-        insn(em, "copy sa dx");
+        if (c.addr->kind == IRX_WIDEN && c.addr->a && c.addr->a->size == 2)
+            /* a pointer that is itself a 16-bit value from somewhere else - an element
+             * of an array of pointers: "IND(pa(i)) + 1" is LDX I i ; LDX ,X I * pa ; LDA
+             * ,X 0 ; AAA 1 (DM1 1032-1035). The forms are those of an index
+             * (emit100_data.inc, index_to_x). */
+            index_to_x(em, c.addr->a);
+        else {
+            rec_addr_eval(em, c.addr);
+            if (em->why)
+                return;
+            insn(em, "copy sa dx");
+        }
         insn(em, "lda ,x %d", c.k);
         return;
     }
@@ -496,8 +504,8 @@ static void rec_addr_eval(emitter *em, const ir_expr *e)
         insn(em, "saa 0");                      /* NIL */
         return;
     }
-    if (e->size == 2) {
-        eval(em, e);
+    if (e->size == 2 || (e->kind == IRX_WIDEN && e->a && e->a->size == 2)) {
+        eval(em, e->size == 2 ? e : e->a);
         return;
     }
     if (e->kind == IRX_CALL) {
@@ -784,4 +792,42 @@ static int rec_statement(emitter *em, const ir_expr *e)
         return 1;
     }
     return 0;
+}
+
+/* 1 if there is a store or a call inside an index of two dimensions (has_store in
+ * emit100.c asks): the 4-byte tree of +, - and * the front end makes, down to the 16-bit
+ * values under the widenings. */
+static int rec_index_has_store(const ir_expr *e)
+{
+    if (e == NULL)
+        return 0;
+    if (e->size == 2)
+        return has_store(e);
+    switch (e->kind) {
+    case IRX_CONST:
+        return 0;
+    case IRX_WIDEN:
+        return rec_index_has_store(e->a);
+    case IRX_ADD: case IRX_SUB: case IRX_MUL:
+        return rec_index_has_store(e->a) || rec_index_has_store(e->b);
+    default:
+        return 1;
+    }
+}
+
+/* 1 if there is a store inside the address a component is reached through (has_store in
+ * emit100.c asks). A pointer that lies in storage, the address of a data-element and a
+ * call are none (a call is no store there: its place among the operands is measured). */
+static int rec_addr_has_store(const ir_expr *e)
+{
+    if (e == NULL)
+        return 0;
+    if (e->kind == IRX_WIDEN)
+        return has_store(e->a);
+    if (e->kind == IRX_LOCAL || e->kind == IRX_VAR || e->kind == IRX_CONST ||
+        e->kind == IRX_CALL)
+        return 0;
+    if (e->kind == IRX_ADDR && e->a && (e->a->kind == IRX_VAR || e->a->kind == IRX_LOCAL))
+        return 0;
+    return 1;
 }

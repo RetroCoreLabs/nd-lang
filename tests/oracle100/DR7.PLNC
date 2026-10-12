@@ -1,0 +1,74 @@
+MODULE dr7
+INTEGER ARRAY : stack(0:300)
+TYPE t1 = RECORD
+  INTEGER : a1
+ENDRECORD
+TYPE t2 = RECORD
+  INTEGER : a2, b2
+ENDRECORD
+TYPE t3 = RECORD
+  INTEGER : a3, b3, c3
+ENDRECORD
+TYPE t5 = RECORD
+  INTEGER : a5, b5, c5, d5, e5
+ENDRECORD
+INTEGER : x, i
+t1 : p1, q1
+t2 : p2, q2
+t3 : p3, q3
+t5 : p5, q5
+t3 POINTER : pp, pq
+INTEGER POINTER ARRAY : pa(0:2)
+ROUTINE VOID,INTEGER (t3) : suma(r)
+  r.a3 + r.c3 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (t1, t2, t3, t3 WRITE) : cp(s1, s2, s3, d3)
+  t1 : l1
+  t2 : l2
+  t3 : l3
+  INTEGER : k, m
+  s1 =: l1
+  s2 =: l2
+  s3 =: l3
+  l3 =: d3
+  l3.a3 =: k
+  l3.a3 + 1 =: m
+  5 =: l3.b3
+  l3.b3 =: k
+  l3.b3 + l3.c3 =: m
+  suma(s3) + k + m RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (t5, t5 WRITE) : cp5(sx, dx)
+  t5 : l5
+  sx =: l5
+  l5 =: dx
+  l5.e5 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (t3 POINTER) : ptst(p)
+  IF p = NIL THEN 1 RETURN ENDIF
+  p.b3 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+1 =: p1.a1
+2 =: p2.b2
+3 =: p3.c3
+5 =: p5.e5
+cp(p1, p2, p3, q3) =: x
+OUTPUT(1,'I6',x)
+OUTPUT(1,'I6',q3.c3)
+cp5(p5, q5) =: x
+OUTPUT(1,'I6',x)
+0 =: p3.a3 =: p3.b3
+p3.a3 =: p3.b3
+ADDR(p3) =: pp
+ADDR(q3) =: pq
+IND(pp) =: IND(pq)
+OUTPUT(1,'I6',ptst(pp))
+OUTPUT(1,'I6',ptst(NIL))
+ADDR(x) =: pa(1)
+1 =: i
+9 =: IND(pa(i))
+OUTPUT(1,'I6',x)
+ENDROUTINE
+ENDMODULE

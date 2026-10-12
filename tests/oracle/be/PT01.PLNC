@@ -1,0 +1,18 @@
+MODULE pt01
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, c, d
+INTEGER POINTER : p
+PROGRAM : main
+  INISTACK stack
+  ADDR a =: p
+  3 =: c
+  c + 1 =: a
+  7 =: IND(p)
+  a =: d
+  OUTPUT(1,'I8',d)
+  c + 1 =: a
+  IND(p) + 5 =: IND(p)
+  a =: d
+  OUTPUT(1,'I8',d)
+ENDROUTINE
+ENDMODULE

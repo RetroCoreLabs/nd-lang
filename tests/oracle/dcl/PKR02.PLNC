@@ -1,0 +1,165 @@
+MODULE pkr02
+TYPE e2 = ENUMERATION (ea, eb)
+TYPE e3 = ENUMERATION (fa, fb, fc)
+TYPE e5 = ENUMERATION (ga, gb, gc, gd, ge)
+TYPE ra = RECORD PACKED
+  BOOLEAN : xa
+  INTEGER RANGE (-1:0) : ya
+  BOOLEAN : za
+ENDRECORD
+TYPE rb = RECORD PACKED
+  BOOLEAN : xb
+  INTEGER RANGE (-1:1) : yb
+  BOOLEAN : zb
+ENDRECORD
+TYPE rc = RECORD PACKED
+  BOOLEAN : xc
+  INTEGER RANGE (-2:1) : yc
+  BOOLEAN : zc
+ENDRECORD
+TYPE rd = RECORD PACKED
+  BOOLEAN : xd
+  INTEGER RANGE (-8:7) : yd
+  BOOLEAN : zd
+ENDRECORD
+TYPE re = RECORD PACKED
+  BOOLEAN : xe
+  INTEGER RANGE (-128:127) : ye
+  BOOLEAN : ze
+ENDRECORD
+TYPE rf = RECORD PACKED
+  BOOLEAN : xf
+  INTEGER RANGE (-129:127) : yf
+  BOOLEAN : zf
+ENDRECORD
+TYPE rg = RECORD PACKED
+  BOOLEAN : xg
+  INTEGER RANGE (5:6) : yg
+  BOOLEAN : zg
+ENDRECORD
+TYPE rh = RECORD PACKED
+  BOOLEAN : xh
+  INTEGER RANGE (100:103) : yh
+  BOOLEAN : zh
+ENDRECORD
+TYPE ri = RECORD PACKED
+  BOOLEAN : xi
+  INTEGER RANGE (-3: -2) : yi
+  BOOLEAN : zi
+ENDRECORD
+TYPE rj = RECORD PACKED
+  BOOLEAN : xj
+  e2 : yj
+  BOOLEAN : zj
+ENDRECORD
+TYPE rk = RECORD PACKED
+  BOOLEAN : xk
+  e3 : yk
+  BOOLEAN : zk
+ENDRECORD
+TYPE rl = RECORD PACKED
+  BOOLEAN : xl
+  e5 : yl
+  BOOLEAN : zl
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+ra : va
+rb : vb
+rc : vc
+rd : vd
+re : ve
+rf : vf
+rg : vg
+rh : vh
+ri : vi
+rj : vj
+rk : vk
+rl : vl
+PROGRAM : main
+  INISTACK stack
+  -1 =: va.ya
+  TRUE =: va.za
+  OUTPUT(1,'I8',va.ya)
+  OUTPUT(1,'L2',va.xa)
+  OUTPUT(1,'L2',va.za)
+  OUTPUT(1,'I3',SIZE(ra))
+  OUTPUT(1,'A','$')
+  -1 =: vb.yb
+  TRUE =: vb.zb
+  OUTPUT(1,'I8',vb.yb)
+  OUTPUT(1,'L2',vb.xb)
+  OUTPUT(1,'L2',vb.zb)
+  OUTPUT(1,'I3',SIZE(rb))
+  OUTPUT(1,'A','$')
+  -2 =: vc.yc
+  TRUE =: vc.zc
+  OUTPUT(1,'I8',vc.yc)
+  OUTPUT(1,'L2',vc.xc)
+  OUTPUT(1,'L2',vc.zc)
+  OUTPUT(1,'I3',SIZE(rc))
+  OUTPUT(1,'A','$')
+  -8 =: vd.yd
+  TRUE =: vd.zd
+  OUTPUT(1,'I8',vd.yd)
+  OUTPUT(1,'L2',vd.xd)
+  OUTPUT(1,'L2',vd.zd)
+  OUTPUT(1,'I3',SIZE(rd))
+  OUTPUT(1,'A','$')
+  -128 =: ve.ye
+  TRUE =: ve.ze
+  OUTPUT(1,'I8',ve.ye)
+  OUTPUT(1,'L2',ve.xe)
+  OUTPUT(1,'L2',ve.ze)
+  OUTPUT(1,'I3',SIZE(re))
+  OUTPUT(1,'A','$')
+  -129 =: vf.yf
+  TRUE =: vf.zf
+  OUTPUT(1,'I8',vf.yf)
+  OUTPUT(1,'L2',vf.xf)
+  OUTPUT(1,'L2',vf.zf)
+  OUTPUT(1,'I3',SIZE(rf))
+  OUTPUT(1,'A','$')
+  6 =: vg.yg
+  TRUE =: vg.zg
+  OUTPUT(1,'I8',vg.yg)
+  OUTPUT(1,'L2',vg.xg)
+  OUTPUT(1,'L2',vg.zg)
+  OUTPUT(1,'I3',SIZE(rg))
+  OUTPUT(1,'A','$')
+  103 =: vh.yh
+  TRUE =: vh.zh
+  OUTPUT(1,'I8',vh.yh)
+  OUTPUT(1,'L2',vh.xh)
+  OUTPUT(1,'L2',vh.zh)
+  OUTPUT(1,'I3',SIZE(rh))
+  OUTPUT(1,'A','$')
+  -3 =: vi.yi
+  TRUE =: vi.zi
+  OUTPUT(1,'I8',vi.yi)
+  OUTPUT(1,'L2',vi.xi)
+  OUTPUT(1,'L2',vi.zi)
+  OUTPUT(1,'I3',SIZE(ri))
+  OUTPUT(1,'A','$')
+  eb =: vj.yj
+  TRUE =: vj.zj
+  OUTPUT(1,'L8',vj.yj = eb)
+  OUTPUT(1,'L2',vj.xj)
+  OUTPUT(1,'L2',vj.zj)
+  OUTPUT(1,'I3',SIZE(rj))
+  OUTPUT(1,'A','$')
+  fc =: vk.yk
+  TRUE =: vk.zk
+  OUTPUT(1,'L8',vk.yk = fc)
+  OUTPUT(1,'L2',vk.xk)
+  OUTPUT(1,'L2',vk.zk)
+  OUTPUT(1,'I3',SIZE(rk))
+  OUTPUT(1,'A','$')
+  ge =: vl.yl
+  TRUE =: vl.zl
+  OUTPUT(1,'L8',vl.yl = ge)
+  OUTPUT(1,'L2',vl.xl)
+  OUTPUT(1,'L2',vl.zl)
+  OUTPUT(1,'I3',SIZE(rl))
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

@@ -233,8 +233,14 @@ static void cond_bool(emitter *em, const ir_expr *e, int l, int when)
             return;
         }
         break;
-    case IRX_VAR: case IRX_LOCAL: case IRX_CALL:
-        if (!e->is_bool || e->size != 2 || (e->kind != IRX_CALL && !is_place(em, e)))
+    case IRX_VAR: case IRX_LOCAL: case IRX_CALL: case IRX_AT: case IRX_ELEM:
+        /* a BOOLEAN component of a record is a place too: "IF r2.cc" is LDX * ; LDA ,X 2
+         * ; JAZ (DR1 661-663; emit100_rec.inc) */
+        /* and so is an element of a BOOLEAN ARRAY: "IF fa(j)" is LDX I j ; LDA ,X I ; JAZ
+         * (DM1 1006-1010) */
+        if (!e->is_bool || e->size != 2 ||
+            (e->kind != IRX_CALL && e->kind != IRX_ELEM && !is_place(em, e) &&
+             !rec_is_operand(em, e)))
             break;
         eval(em, e);
         /* the skip is taken when no jump is to be made: A is not 0 for "jump if FALSE",
@@ -383,6 +389,10 @@ static int elem_of(emitter *em, const ir_expr *e, elem *el)
     }
     el->bytes = e->size == 1;
     el->idx = index_16(e->b);
+    /* two dimensions: the index is "first * length + second" in four bytes; as a 16-bit
+     * value it is what PLANC-100 works out (emit100_rec.inc, rec_16; DM1 604-610) */
+    if (el->idx == NULL)
+        el->idx = rec_16(em, e->b);
     if (el->idx == NULL || base == NULL) {
         refuse(em, "an index that is not a 16-bit value (an array with two dimensions, or "
                    "an index of two constants)");
@@ -553,6 +563,8 @@ static void elem_load(emitter *em, const ir_expr *e)
 static int is_elem_operand(const emitter *em, const ir_expr *e)
 {
     const ir_expr *idx;
+    if (rec_is_operand(em, e))          /* a record component: emit100_rec.inc */
+        return 1;
     if (e->kind != IRX_ELEM || e->size != 2 || e->a == NULL)
         return 0;
     if (!((e->a->kind == IRX_VAR && e->a->var && !e->a->var->external &&
@@ -568,6 +580,10 @@ static int is_elem_operand(const emitter *em, const ir_expr *e)
 static void op_elem(emitter *em, const char *op, const ir_expr *e)
 {
     elem el;
+    if (rec_is_operand(em, e)) {        /* a record component: emit100_rec.inc */
+        rec_operand(em, op, e);
+        return;
+    }
     if (!elem_of(em, e, &el))
         return;
     index_to_x(em, el.idx);

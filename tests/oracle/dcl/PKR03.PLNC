@@ -1,0 +1,113 @@
+MODULE pkr03
+TYPE e2 = ENUMERATION (ea, eb)
+TYPE e3 = ENUMERATION (fa, fb, fc)
+TYPE e5 = ENUMERATION (ga, gb, gc, gd, ge)
+TYPE ra = RECORD PACKED
+  BOOLEAN : xa
+  INTEGER1 : ya
+  BOOLEAN : za
+ENDRECORD
+TYPE rb = RECORD PACKED
+  BOOLEAN : xb
+  BYTE : yb
+  BOOLEAN : zb
+ENDRECORD
+TYPE rc = RECORD PACKED
+  BOOLEAN : xc
+  INTEGER2 : yc
+  BOOLEAN : zc
+ENDRECORD
+TYPE rd = RECORD PACKED
+  BOOLEAN : xd
+  INTEGER : yd
+  BOOLEAN : zd
+ENDRECORD
+TYPE re = RECORD PACKED
+  BOOLEAN : xe
+  INTEGER4 : ye
+  BOOLEAN : ze
+ENDRECORD
+TYPE rf = RECORD PACKED
+  BOOLEAN : xf
+  INTEGER RANGE (0:37777777777B) : yf
+  BOOLEAN : zf
+ENDRECORD
+TYPE rg = RECORD PACKED
+  BOOLEAN : xg
+  INTEGER RANGE (-32768:32767) : yg
+  BOOLEAN : zg
+ENDRECORD
+TYPE rh = RECORD PACKED
+  BOOLEAN : xh
+  INTEGER RANGE (0:1000000) : yh
+  BOOLEAN : zh
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+ra : va
+rb : vb
+rc : vc
+rd : vd
+re : ve
+rf : vf
+rg : vg
+rh : vh
+PROGRAM : main
+  INISTACK stack
+  -5 =: va.ya
+  TRUE =: va.za
+  OUTPUT(1,'I8',va.ya)
+  OUTPUT(1,'L2',va.xa)
+  OUTPUT(1,'L2',va.za)
+  OUTPUT(1,'I3',SIZE(ra))
+  OUTPUT(1,'A','$')
+  200 =: vb.yb
+  TRUE =: vb.zb
+  OUTPUT(1,'I8',vb.yb)
+  OUTPUT(1,'L2',vb.xb)
+  OUTPUT(1,'L2',vb.zb)
+  OUTPUT(1,'I3',SIZE(rb))
+  OUTPUT(1,'A','$')
+  -300 =: vc.yc
+  TRUE =: vc.zc
+  OUTPUT(1,'I8',vc.yc)
+  OUTPUT(1,'L2',vc.xc)
+  OUTPUT(1,'L2',vc.zc)
+  OUTPUT(1,'I3',SIZE(rc))
+  OUTPUT(1,'A','$')
+  -70000 =: vd.yd
+  TRUE =: vd.zd
+  OUTPUT(1,'I8',vd.yd)
+  OUTPUT(1,'L2',vd.xd)
+  OUTPUT(1,'L2',vd.zd)
+  OUTPUT(1,'I3',SIZE(rd))
+  OUTPUT(1,'A','$')
+  70000 =: ve.ye
+  TRUE =: ve.ze
+  OUTPUT(1,'I8',ve.ye)
+  OUTPUT(1,'L2',ve.xe)
+  OUTPUT(1,'L2',ve.ze)
+  OUTPUT(1,'I3',SIZE(re))
+  OUTPUT(1,'A','$')
+  5 =: vf.yf
+  TRUE =: vf.zf
+  OUTPUT(1,'I8',vf.yf)
+  OUTPUT(1,'L2',vf.xf)
+  OUTPUT(1,'L2',vf.zf)
+  OUTPUT(1,'I3',SIZE(rf))
+  OUTPUT(1,'A','$')
+  -32768 =: vg.yg
+  TRUE =: vg.zg
+  OUTPUT(1,'I8',vg.yg)
+  OUTPUT(1,'L2',vg.xg)
+  OUTPUT(1,'L2',vg.zg)
+  OUTPUT(1,'I3',SIZE(rg))
+  OUTPUT(1,'A','$')
+  1000000 =: vh.yh
+  TRUE =: vh.zh
+  OUTPUT(1,'I8',vh.yh)
+  OUTPUT(1,'L2',vh.xh)
+  OUTPUT(1,'L2',vh.zh)
+  OUTPUT(1,'I3',SIZE(rh))
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

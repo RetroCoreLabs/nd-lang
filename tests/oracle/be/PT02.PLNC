@@ -1,0 +1,37 @@
+MODULE pt02
+INTEGER ARRAY : stack(0:300)
+TYPE rec = RECORD
+  INTEGER : x, y
+ENDRECORD
+rec : r1, r2
+rec POINTER : rp, rq
+INTEGER ARRAY : ia(0:9)
+INTEGER : i, j, a
+ROUTINE VOID,VOID : lt
+  INTEGER ARRAY : la(0:4)
+  INTEGER : k
+  2 =: k
+  5 =: la(k)
+  la(k) =: a
+  la(1) + la(k) =: a
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  1 =: i ; 2 =: j
+  ADDR r1 =: rp ; ADDR r2 =: rq
+  3 =: r1.x ; 4 =: r2.y
+  r2.y =: r1.y
+  r1.x =: r1.y
+  rq.y =: rp.x
+  rp.x =: rp.y
+  r1.x =: ia(i)
+  ia(i) =: ia(j)
+  ia(i) + 1 =: ia(i)
+  ++ ia(j)
+  rp.x + 1 =: rp.x
+  ++ rp.y
+  ia(i) =: r2.x
+  lt
+  OUTPUT(1,'I8',r1.x + r1.y + r2.x + r2.y + ia(1) + ia(2) + a)
+ENDROUTINE
+ENDMODULE

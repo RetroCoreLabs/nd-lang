@@ -1725,8 +1725,17 @@ static ir_expr *field_place(lowerer *lw, const fe_node *n)
         e = new_expr(lw, IRX_VAR, s.size);
         e->var = loc.var;
         e->value = (int32_t)(loc.off + fld->offset);
-    } else
+    } else {
         e = new_local(lw, loc.off + fld->offset, s.size);
+        e->in_record = 1;               /* ir.h: for the register memory of the ND-100 */
+    }
+    /* ir.h, ir_expr.shape: "record . name", for the ND-500 back end. A record of the
+     * module only when it is the whole data-element (not an element of an array of
+     * records, not a record inside a record: what PLANC-500 G loads into R for those is
+     * not measured, they stay plain storage). */
+    if (lw->res->opt.data_layout != 100 &&
+        (loc.addr || !loc.var || (loc.off == 0 && !loc.var->is_array)))
+        e->shape = 1;
     e->nonneg = s.nonneg;
     e->is_bool = s.is_bool;
     return e;
@@ -1918,7 +1927,10 @@ static ir_expr *index_bound(lowerer *lw, const fe_node *call, int want_max)
          * descriptor is a third of it: 4 bytes on the ND-500 (CP 3.4), 2 on the ND-100
          * (tests/oracle100 DA3, listing 474 and 503: LDA ,B -171, LDA ,B -170) */
         uint32_t w = fe_layout(lw->res->opt.data_layout)->frame_desc / 3u;
-        return new_local(lw, f->offset + (want_max ? 2u * w : w), (int)w);
+        ir_expr *word = new_local(lw, f->offset + (want_max ? 2u * w : w), (int)w);
+        if (lw->res->opt.data_layout != 100)
+            word->shape = 2;            /* ir.h, ir_expr.shape: read by MININDEX / MAXINDEX */
+        return word;
     }
     if (f)
         dims = &f->dims;
@@ -2979,7 +2991,12 @@ static ir_expr *once(lowerer *lw, ir_expr *e, int size, const fe_node *at)
     if (!e)
         return NULL;
     e = fit(lw, e, size);
-    if (e->kind == IRX_CONST || ((e->kind == IRX_VAR || e->kind == IRX_LOCAL) && e->size == size))
+    /* a word of an array descriptor read by MININDEX / MAXINDEX (shape 2, ND-500 only) is
+     * kept in a word of its own like a value that was worked out: PLANC-500 G writes
+     * W2 := B.34B:S; W2 =: B.54B:S for the limit MAXINDEX(v,1) and loops on B.54B (probe
+     * GEN35 line 7) */
+    if (e->kind == IRX_CONST ||
+        ((e->kind == IRX_VAR || e->kind == IRX_LOCAL) && e->size == size && e->shape != 2))
         return e;
     slot = new_local(lw, frame_alloc(lw, (uint32_t)size, (uint32_t)size), size);
     slot->nonneg = e->nonneg;
@@ -3002,6 +3019,22 @@ static void emit_store(lowerer *lw, ir_expr *value, const ir_expr *place, const 
     ir_expr *st = new_expr(lw, IRX_STORE, place->size);
     st->a = fit(lw, value, place->size);
     st->b = copy_expr(lw, place);
+    emit(lw, IRS_EVAL, at)->e = st;
+}
+
+/* The store of a value of a FOR into its control variable: the start value of a range, or
+ * one value of a list. The same store as any other, marked for the ND-500 back end
+ * (ir.h, ir_expr.shape): PLANC-500 G lets a CONSTANT there keep the size it has by itself
+ * and converts it into the variable (FOR i IN 2:hi is BY WCONV 2B,i where "2 =: i" is
+ * W MOVE 2B,i - probe FR01 line 11; a list: BE16 line 13, BY WCONV 7B,k). Not marked for
+ * the ND-100: PLANC-100 F is not measured for it. */
+static void emit_for_value(lowerer *lw, ir_expr *value, const ir_expr *place, const fe_node *at)
+{
+    ir_expr *st = new_expr(lw, IRX_STORE, place->size);
+    st->a = fit(lw, value, place->size);
+    st->b = copy_expr(lw, place);
+    if (lw->res->opt.data_layout != 100)
+        st->shape = 1;
     emit(lw, IRS_EVAL, at)->e = st;
 }
 
@@ -3041,9 +3074,11 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
     both_const = lo->kind == IRX_CONST && hi->kind == IRX_CONST;
     lo_c = lo->value;
     hi_c = hi->value;
-    /* The limit is worked out once. PLANC-500 G does that BEFORE the start value is
-     * stored (CP 6.5, line 13). PLANC-100 F stores the start value FIRST and works the
-     * limit out after it (tests/oracle100 N100I, "FOR i IN n:n+3", listing 732-737: STA I
+    /* The limit is worked out once. Both real compilers store the start value FIRST and
+     * work the limit out after it. PLANC-500 G: tests/oracle/be FR01 line 21 and
+     * gen/GEN18 line 13 (W MOVE n,i stands before W1 := n; W1 + 3B; W1 =: B.24B:S in the
+     * object - an earlier reading of the listing's text order had it the other way round).
+     * PLANC-100 F: tests/oracle100 N100I, "FOR i IN n:n+3", listing 732-737: STA I
      * i ; LDA I n ; AAA 3 ; STA ,B -172 ; COPY SA DT ; LDA I i). The order is in the
      * table of layout.inc (for_start_first), because a limit that reads the control
      * variable gives another loop in the two orders. A limit that is a constant or a
@@ -3051,10 +3086,10 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
      * (N100I 577 and 610: LDT I n both times). */
     start = reverse ? hi : lo;
     if (fe_layout(lw->res->opt.data_layout)->for_start_first)
-        emit_store(lw, start, var, n);
+        emit_for_value(lw, start, var, n);
     limit = once(lw, reverse ? lo : hi, var->size, n);
     if (!fe_layout(lw->res->opt.data_layout)->for_start_first)
-        emit_store(lw, start, var, n);
+        emit_for_value(lw, start, var, n);
     /* A range whose bounds are not both constants may be empty: test before the first
      * round (CP 6.5: W COMP2 i,n and IF > GO past the loop). */
     if (!both_const || lo_c > hi_c)
@@ -3172,7 +3207,7 @@ static void lower_for(lowerer *lw, const fe_node *n)
                 ir_expr *v = lower_expr(lw, item);
                 if (!v)
                     break;
-                emit_store(lw, v, var, n);
+                emit_for_value(lw, v, var, n);
                 emit(lw, IRS_SUB_CALL, n)->label = sub;
             }
         }

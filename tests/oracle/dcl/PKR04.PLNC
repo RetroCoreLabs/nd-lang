@@ -1,0 +1,183 @@
+MODULE pkr04
+TYPE f20 = INTEGER RANGE (0:1000000)
+TYPE f16 = INTEGER RANGE (0:65535)
+TYPE f12 = INTEGER RANGE (0:4095)
+TYPE f8 = INTEGER RANGE (0:255)
+TYPE inp = RECORD PACKED
+  BOOLEAN : ip
+  INTEGER RANGE (0:7) : iq
+ENDRECORD
+TYPE inl = RECORD
+  INTEGER1 : jp
+  INTEGER : jq
+ENDRECORD
+TYPE ra = RECORD PACKED
+  f20 : a1
+  f16 : a2
+  BOOLEAN : a3
+  BOOLEAN : a4
+  BYTES : wa(0:7) = a1
+ENDRECORD
+TYPE rb = RECORD PACKED
+  f20 : b1
+  f12 : b2
+  BOOLEAN : b3
+  BYTES : wb(0:7) = b1
+ENDRECORD
+TYPE rc = RECORD PACKED
+  f20 : c1
+  f20 : c2
+  BOOLEAN : c3
+  BYTES : wc(0:7) = c1
+ENDRECORD
+TYPE rd = RECORD PACKED
+  f8 : d1, d2, d3, d4
+  f16 : d5, d6
+  BOOLEAN : d7
+  BYTES : wd(0:8) = d1
+ENDRECORD
+TYPE re = RECORD PACKED
+  BOOLEAN : e1
+  BYTES : e2(0:2)
+  BOOLEAN : e3
+  BYTES : we(0:7) = e1
+ENDRECORD
+TYPE rf = RECORD PACKED
+  BOOLEAN : f1
+  inp : f2
+  BOOLEAN : f3
+  BYTES : wf(0:7) = f1
+ENDRECORD
+TYPE rg = RECORD PACKED
+  BOOLEAN : g1
+  inl : g2
+  BOOLEAN : g3
+  BYTES : wg(0:7) = g1
+ENDRECORD
+TYPE rh = RECORD PACKED
+  BOOLEAN : h1
+  INTEGER ARRAY : h2(0:1)
+  BOOLEAN : h3
+  BYTES : wh(0:9) = h1
+ENDRECORD
+TYPE ri = RECORD PACKED
+  BOOLEAN : i1
+  BOOLEAN ARRAY PACKED : i2(0:9)
+  BOOLEAN : i3
+  BYTES : wi(0:7) = i1
+ENDRECORD
+TYPE rj = RECORD PACKED
+  BOOLEAN : j1
+  INTEGER POINTER : j2
+  BOOLEAN : j3
+  BYTES : wj(0:7) = j1
+ENDRECORD
+TYPE rk = RECORD PACKED
+  INTEGER1 : k1
+  INTEGER2 : k2
+  INTEGER1 : k3
+  INTEGER2 : k4
+  BOOLEAN : k5
+  BYTES : wk(0:7) = k1
+ENDRECORD
+TYPE rl = RECORD PACKED
+  f20 : l1
+  INTEGER1 : l2
+  INTEGER1 : l3
+  BOOLEAN : l4
+  BYTES : wl(0:7) = l1
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER : i, n
+ra : va
+rb : vb
+rc : vc
+rd : vd
+re : ve
+rf : vf
+rg : vg
+rh : vh
+ri : vi
+rj : vj
+rk : vk
+rl : vl
+ROUTINE VOID,VOID (BYTES, INTEGER) : dump(b, sz)
+  INTEGER : k
+  OUTPUT(1,'I3',sz)
+  FOR k IN 0:MAXINDEX(b,1) DO
+    OUTPUT(1,'I4',b(k))
+  ENDFOR
+  OUTPUT(1,'A','$')
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  1 =: va.a1
+  65535 =: va.a2
+  TRUE =: va.a3
+  TRUE =: va.a4
+  dump(va.wa, SIZE(ra))
+  1 =: vb.b1
+  4095 =: vb.b2
+  TRUE =: vb.b3
+  dump(vb.wb, SIZE(rb))
+  1 =: vc.c1
+  1000000 =: vc.c2
+  TRUE =: vc.c3
+  dump(vc.wc, SIZE(rc))
+  1 =: vd.d1
+  2 =: vd.d2
+  3 =: vd.d3
+  4 =: vd.d4
+  515 =: vd.d5
+  1029 =: vd.d6
+  TRUE =: vd.d7
+  vd.d1 + vd.d2 + vd.d3 + vd.d4 =: n
+  n + vd.d5 + vd.d6 =: n
+  OUTPUT(1,'I6',n)
+  dump(vd.wd, SIZE(rd))
+  TRUE =: ve.e1
+  65 =: ve.e2(0)
+  66 =: ve.e2(2)
+  TRUE =: ve.e3
+  dump(ve.we, SIZE(re))
+  TRUE =: vf.f1
+  TRUE =: vf.f2.ip
+  5 =: vf.f2.iq
+  TRUE =: vf.f3
+  dump(vf.wf, SIZE(rf))
+  TRUE =: vg.g1
+  7 =: vg.g2.jp
+  9 =: vg.g2.jq
+  TRUE =: vg.g3
+  dump(vg.wg, SIZE(rg))
+  TRUE =: vh.h1
+  7 =: vh.h2(0)
+  9 =: vh.h2(1)
+  TRUE =: vh.h3
+  dump(vh.wh, SIZE(rh))
+  TRUE =: vi.i1
+  TRUE =: vi.i2(0)
+  TRUE =: vi.i2(9)
+  TRUE =: vi.i3
+  dump(vi.wi, SIZE(ri))
+  TRUE =: vj.j1
+  ADDR n =: vj.j2
+  TRUE =: vj.j3
+  OUTPUT(1,'I3',SIZE(rj))
+  OUTPUT(1,'L2',vj.j3)
+  OUTPUT(1,'A','$')
+  1 =: vk.k1
+  515 =: vk.k2
+  4 =: vk.k3
+  1286 =: vk.k4
+  TRUE =: vk.k5
+  vk.k1 + vk.k2 + vk.k3 + vk.k4 =: n
+  OUTPUT(1,'I6',n)
+  dump(vk.wk, SIZE(rk))
+  1 =: vl.l1
+  2 =: vl.l2
+  3 =: vl.l3
+  TRUE =: vl.l4
+  dump(vl.wl, SIZE(rl))
+ENDROUTINE
+ENDMODULE
