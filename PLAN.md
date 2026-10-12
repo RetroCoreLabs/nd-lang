@@ -77,6 +77,15 @@ the same day (`e2e_nd100`, `planc_unit_tests`, `brf_unit`).
 - **Q16 - Which Norsk Data files may stay in this repository.** `nd500/planc-500-g00.dom` (1 MB, the real compiler), its
   disassembly, and the real objects, listings and domains under `tests/` are committed. It is not verified whether the
   repository is public. Blocks: phase 10 todo 3.
+- **Q17 - How the better syntax tree is built** (`docs/tools/editor-plan.md` 3). (a) Grow the present AST with trivia,
+  ranges, error nodes and use lists (recommended: one tree, one parser). (b) A second lossless parser for the editor
+  only (two parsers drift). (c) tree-sitter beside the hand parser (a third description of the language). Blocks:
+  phase 1 todos 16 and 17. Also Q13.
+- **Q18 - How PLANC debugging reaches the machines** (`docs/tools/editor-plan.md` 5.2). Host: gdb or lldb on the generated
+  C with `#line` (cheap). ND-500 and ND-100: the owner's idea is the emulator with the monitor layer (`nd500x
+  --monitor`, later `nd100x` with ndmonlib). Choose whether VS Code talks to the emulator's own DAP server directly
+  (needs a debug map from our back ends, read by the emulator side) or to an adapter of ours in front of it. Blocks:
+  phase 1 todos 21 and 22.
 
 ## Phases
 
@@ -128,6 +137,30 @@ by a real BUGS entry); the language server and the extension run in an editor.
 14. [tools] The WebAssembly build of the front end for the editor (emsdk exists on the WSL side): not started.
 15. [front end] The language rule tables in `docs/spec/` hold 197 "doubtful point" rows (`D-`) and the `X-` rows: probe
     each on the real compiler, settle it in the table, keep the probe.
+
+The editor todos 16 to 23 follow `docs/tools/editor-plan.md` (the plan, the VS Code feature table, the order and the
+exit gate of each step). They replace todos 12 and 13 in part; do 12 and 13 first as step 1.
+
+16. [front end] A better syntax tree, step one: trivia (comments and blanks) on tokens, start and end offsets on every
+    node, error nodes that hold the swallowed tokens, and a round trip test (the tree written back is the source) over
+    every source file in the repository. The compiler's output must not change: the unit suite, message texts and the
+    byte tests are the proof. Waits for Q17.
+17. [front end] The tree, steps two and three: parser recovery for the editor behind an option the compiler does not set,
+    the use list of every declaration, and a public read-only API (`planc_root`, node kind, children, range, text).
+    A set of broken files must give a tree and no crash under the sanitizers. Waits for Q17.
+18. [tools] Features that need no new tree: folding, snippets, tasks for host, ND-500 and ND-100 with a problem matcher,
+    document links for include files, the settings (target, include folders, tool paths, chained errors, lint rules).
+19. [tools] Features that need the tree: find references, rename, completion, signature help, selection range,
+    formatting, quick fixes, inlay hints. One unit test per feature that sends the LSP messages.
+20. [tools] User documentation for the extension in `docs/plugin/` and its README: install, writing, reading, errors,
+    build, run and debug, settings, troubleshooting, and a feature table per target that a test keeps in step with the
+    server's capability list. Screenshots are taken by a person, not by me.
+21. [back ends, tools] Host debugging: `#line` lines in the generated C, a launch configuration for gdb or lldb, a test
+    that stops on a PLANC line without the editor. Waits for Q18 only for the later targets.
+22. [back ends, tools] A debug map from the ND-500 back end (line to address, locals, globals, types) and the path that
+    lets VS Code stop on a source line under `nd500x --monitor`. Then the ND-100 the same way, after nd100x has ndmonlib
+    (phase 9). Waits for Q18. Do not start before the object matches the real one for the program in question.
+23. [tools] The WebAssembly build for VS Code for the Web (todo 14), after todo 16.
 
 ### 2. ND-500 back end: same bytes
 
