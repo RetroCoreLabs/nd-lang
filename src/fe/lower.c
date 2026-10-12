@@ -169,9 +169,12 @@ typedef struct {
  *
  * Limits: on the ND-100 only parameters, in-values and out-values of ONE word were
  * measured. A two-word value (INTEGER4) is laid out here as two words in a row, which
- * was not measured - the ND-100 back end refuses such a routine. Array, BYTES and record
- * parameters and STANDARD routines are 0 in the table for the ND-100 and are refused
- * here (BUGS.md nd100 D2). A later change must not put an ND-500 size (4, 12, 20) back
+ * was not measured - the ND-100 back end refuses such a routine. An array or BYTES
+ * parameter is three words on the ND-100 - the address for index 0, the lowest and the
+ * highest index (probe DA3: LDA ,B -171 is MININDEX of the first parameter, a parameter
+ * behind it lies at B -167; docs/be-nd100/data-patterns.md 2.4). Record parameters and
+ * STANDARD routines are 0 in the table for the ND-100 and are refused here (BUGS.md
+ * nd100 D2). A later change must not put an ND-500 size (4, 12, 20) back
  * into the frame code as a number: ask the table.
  */
 static uint32_t frame_head(const lowerer *lw)
@@ -797,6 +800,16 @@ static int unify(lowerer *lw, ir_expr **a, ir_expr **b)
     sa = (*a)->kind == IRX_CONST ? 0 : (*a)->size;
     sb = (*b)->kind == IRX_CONST ? 0 : (*b)->size;
     if (!sa && !sb)
+        /* OPEN, BUGS.md A17 (and A16): two constants. Both real compilers never get
+         * here - they work the part out when they compile, in 32-bit arithmetic, and the
+         * one constant that comes out takes its size from the operand beside it
+         * (docs/measurements/constants-2026-10-12.md; probes exp/KC01 and
+         * oracle100-fe/KC01-KC03). The 4 below is the width of that arithmetic, but the
+         * operation is still made and run in the program, so "h1 + 200 * 200" with a
+         * two-byte h1 is a four-byte add here and a halfword add there, and for the
+         * ND-100 the four bytes are refused by the back end. No other number is right
+         * in its place: two bytes for the ND-100 would give 16 for "1000 * 1000 / 1000",
+         * PLANC-100 F gives 1000. The fix is to make the constant, not to pick a width. */
         size = 4;
     else {
         if (!sa)

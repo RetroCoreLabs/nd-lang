@@ -3,7 +3,7 @@ INTEGER ARRAY : stack(0:300)
 INTEGER : i, x
 BYTE : ch
 BYTES : s(0:9) := 'abcdefghij'
-BYTES : t(1:4)
+BYTES : t(0:3)
 PROGRAM : main
 INISTACK stack
 s(3) =: ch
@@ -13,19 +13,19 @@ OUTPUT(1,'I6',x)
 s(i) =: ch
 ch =: x
 OUTPUT(1,'I6',x)
+s(i + 1) =: x
+OUTPUT(1,'I6',x)
 ch =: s(0)
 #A =: s(1)
 #B =: s(i)
-s(i + 1) =: x
-OUTPUT(1,'I6',x)
 OUTPUT(1,'A10',s)
-#x =: t(1)
-#y =: t(2)
-s(2) =: t(3)
-0 =: t(4)
-t(i - 1) =: x
-OUTPUT(1,'I6',x)
+#x =: t(0)
+#y =: t(1)
+s(2) =: t(2)
+0 =: t(3)
 OUTPUT(1,'A3',t)
+t(i - 3) =: x
+OUTPUT(1,'I6',x)
 IF s(i) = #B THEN 1 =: x ELSE 2 =: x ENDIF
 OUTPUT(1,'I6',x)
 ENDROUTINE

@@ -50,6 +50,21 @@ SINTRAN user directory; only the objects are kept, their listings are 1.3 MB eac
 
 Before the fixes of this round one probe matched (`GEN04`, the smallest program).
 
+**After round two: 144 probes** (twelve new: `be/JMP01`-`JMP05` for the jump sizes, `be/RM01`-`RM07`
+for the register memory), **66 match byte for byte, 78 are open.** What turned them green, in the
+order it was built:
+
+| Step | Where | Probes matching after it |
+|---|---|---|
+| start of round two | | 32 of 132 |
+| the register memory (section 6), with the jump sizes (section 8) already in | `src/be-nd500/regs.inc`, `jumps.c` | 48, and `RM01`-`RM06` as they were added: 54 of 144 |
+| no `GO` to the label that follows directly (end of IF without ELSE, behind the loop instruction of FOR; `BUGS.md` D7) | `regs.inc`, `val_statement` | 63 |
+| `a > 0` and `a < 0` on a word are `W TEST a` too (`GEN14` line 14, `JMP05` line 53) | `regs.inc`, `val_jump` | 66 |
+
+The counts per cause in section 4 are those of round one. The lines of `tests/bytes/OPEN` carry
+the present place of each first difference; the cause of a line was sorted again only where it
+had been C7 or D7, so a line that still says C9 may by now have another first cause.
+
 ## 3. What was fixed, and how many probes each fix turned green
 
 A probe turns green only when its last difference is gone, so the counts are what the test showed

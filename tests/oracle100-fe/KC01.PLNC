@@ -1,0 +1,20 @@
+MODULE kc
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+1 =: a
+a + 4 * 2 =: b
+OUTPUT(1,'I8',b)
+300 * 300 =: b
+OUTPUT(1,'I8',b)
+a + 200 * 200 =: b
+OUTPUT(1,'I8',b)
+1000 * 1000 / 1000 =: b
+OUTPUT(1,'I8',b)
+30000 + 30000 =: b
+OUTPUT(1,'I8',b)
+a + (30000 + 30000) / 2 =: b
+OUTPUT(1,'I8',b)
+ENDROUTINE
+ENDMODULE

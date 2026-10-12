@@ -13,8 +13,14 @@
  * not know (new_item) forgets A and T, and a register is kept only over the instructions
  * named in regs_insn and regs_ref, each of which cannot change it.
  *
- * Open, each in BUGS.md section "nd100": D9 (the corners of the list rule that
- * are not measured), D10 ("v + v" is RADD SA DA in the real compiler).
+ * ONE MEMORY, FOUR REGISTERS. A and T name a data-element of the module or a word of the
+ * frame (frame_var); X is known to hold FREES or nothing (regs_x); Z is the data-element
+ * last set to 0 (regs_z). A call forgets all four. At a label A and X are joined over
+ * every way to it, T and Z are forgotten.
+ *
+ * Open, each in BUGS.md section "nd100": D9 (two corners of the list rule that are not
+ * measured), D12 (a result the real compiler's memory gets wrong: ours follows the
+ * manual).
  */
 
 /* ======================================================================================
@@ -100,7 +106,8 @@ static void regs_reset(emitter *em)
  * register (ND-100 Reference Manual ND-06.014.2A, the instruction descriptions).
  *
  * LIMIT: never add an instruction to a list because a probe would match with it. A is
- * kept over STA (A is what was stored, wherever it went), LDT, SAT, SKP and COPY SA DT.
+ * kept over a store into the stack element (STA ,B: A is what was stored), LDT, SAT, SKP
+ * and COPY SA DT - and NOT over a store through X (measured: see keeps_a).
  * T is kept over a store into the stack element (STA ,B), over the instructions that
  * work on A alone, over RDIV ST (A,D divided by T: quotient in A, remainder in D) and
  * over a skip. T is NOT kept over a store through X: that word could be the data-element
@@ -428,6 +435,45 @@ static void regs_dead(emitter *em)
  *       PS121, PS123, PJ122, PD01 665).
  *   P6  a label belongs to the instruction behind it: a list written there stands in
  *       front of the label (PJ120 666-674).
+ *   P7  the end of the routine is measured like an instruction (pool_first, at its end;
+ *       RL06 1023-1046).
+ */
+
+/*
+ * regs_x - RULE: X is known to hold FREES after "LDX ,B -176" (or "COPY SA DX" with A
+ * known to hold FREES) until a call, a store into FREES, a load of X, or anything that is
+ * not on the list keeps_x of regs_insn / the list in regs_ref. At a label it is joined
+ * like A: known only if it is known on every way to the label.
+ *
+ * WHY (BR 1.12): the real compiler writes the arguments of a call through X and loads X
+ * only when it does not hold FREES already, from one statement to the next:
+ *   - "rw(g) ; v(3)" is JPL ; JPL ; LDX ,B -176 ; LDA ,X 6 ; STA I g ; SAA 3 ; STA ,X 6
+ *     (RX01 row 1): the copy-back loaded X, the next call uses it.
+ *   - the same with "5 =: h" or "k / g =: h" in between (RX01 rows 2, 5), and with an
+ *     OUTPUT behind it: SAA 1 ; STA ,X 6 (BE02 617-620).
+ *   - "rw(g) ; IF g > 0 THEN 1 =: h ENDIF ; v(3)": no LDX behind the label; with "v(1)"
+ *     in the THEN part there is one (RX01 rows 3, 4): joined at the label.
+ *   - the first statement of a loop loads X again (RX02: DO ... v(x)).
+ *   - behind "COPY SX DA ; AAA 7 ; STA ,B -176" X is loaded again (N100E 1533-1537):
+ *     FREES changed.
+ *
+ * LIMIT: x_frees may only be 1 while X really holds the value of the word B-176; a store
+ * through X does not change X or that word (the new stack element starts where FREES
+ * points, outside this routine's own). Code written by a path that does not go through
+ * insn / ref / jump / label forgets (new_item).
+ *
+ * regs_z - RULE: "STZ v" leaves v known to be the data-element last set to 0. A value
+ * that is exactly that data-element is then stored with STZ, as a plain store and as an
+ * argument; nothing else uses it.
+ *
+ * WHY (BR 1.11): "0 =: a ; a =: b" is STZ I a ; STZ I b; "0 =: a ; a =: b ; b =: c" three
+ * STZ; "0 =: a ; 0 =: b ; a =: c" loads a (one data-element, the last); "0 =: a ; 5 =: b ;
+ * a =: c" is STZ c (kept over SAA and STA of another); "0 =: a ; v(a)" is LDX ; STZ ,X 6;
+ * behind a label it is forgotten ("0 =: a ; IF d > 0 THEN 1 =: c ENDIF ; a =: b" loads
+ * a); "0 =: a ; d + a" and "IF a = 0" load a (all RZ01); a local the same (RL06).
+ *
+ * LIMIT: z_var is given up at a store into the data-element, a call, a label, a store
+ * through X and everything not listed - so the data-element is 0 whenever z_var names it.
  */
 
 /* The first pass counts in addresses of its own. */

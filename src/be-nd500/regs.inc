@@ -1234,9 +1234,13 @@ static void val_jump(emitter *em, const ir_expr *e, const char *target, label_st
     case IRX_REL: {
         int size = e->a->kind == IRX_CONST ? (int)e->b->size : (int)e->a->size;
         ir_cmp c = when ? e->cmp : opposite(e->cmp);
-        if (size == 4 && (e->cmp == IRC_EQ || e->cmp == IRC_NE) && e->b->kind == IRX_CONST &&
+        if (size == 4 && (e->cmp == IRC_EQ || e->cmp == IRC_NE || e->cmp == IRC_GT ||
+                          e->cmp == IRC_LT) && e->b->kind == IRX_CONST &&
             e->b->value == 0 && is_place(e->a) && e->a->size == 4) {
-            /* W TEST a: see "comparing a word with zero" in the old gen_jump */
+            /* W TEST a: see "comparing a word with zero" in the old gen_jump. Measured
+             * for = and >< there, for > in GEN14 line 14 ("a > 0": W TEST a, IF <= GO)
+             * and for < in JMP05 line 53 ("WHILE a < 0": W TEST a). >= and <= with zero
+             * are not measured and keep COMP2. */
             val_leaf(&a, e->a);
             out(em, "        w test %s\n", src_text(em, &a, sa, sizeof sa));
         } else {

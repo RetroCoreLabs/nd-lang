@@ -33,10 +33,10 @@
  * EXPORT, IMPORT; INISTACK in a routine that is not the main program; routines inside
  * routines; ON handlers; calls through routine pointers.
  *
- * THE LIMIT (BUGS.md nd100 D1): the real compiler remembers what A and X hold from one
- * statement to the next and leaves loads out; this code keeps track of X only inside one
- * statement (x_frees), which is what the real compiler writes when it remembers nothing
- * at the start of the statement.
+ * WHAT IS REMEMBERED (BUGS.md nd100 D1, closed): the real compiler remembers what A, T
+ * and X hold from one statement to the next and leaves loads out. That is the register
+ * memory of emit100_regs.inc, which knows the words of the frame (frame_var) and X
+ * (regs_x); this file only asks it (need_x) and never keeps a state of its own.
  */
 
 /* ---- places in the frame ---------------------------------------------------------- */
@@ -95,9 +95,11 @@ static int is_place(const emitter *em, const ir_expr *e)
  * element will be, which is where FREES points ("LDX ,B -176 ; STA ,X 6", BE01 570-571);
  * the second and third parameter of the same call follow with no LDX (BE01 674-702).
  * After a call X is loaded again (BE01 1127-1131), so a call forgets it.
- * Limit: x_frees is set to 0 at the start of every statement. The real compiler keeps X
- * across statements (BE02 615-621: the OUTPUT after "rw(g)" has no LDX) - BUGS.md nd100
- * D1. Anything new that changes X or FREES must set x_frees to 0.
+ * X is kept across statements (BE02 615-621: the OUTPUT after "rw(g)" has no LDX): x_frees
+ * belongs to the register memory (emit100_regs.inc, regs_x), which sets it at the LDX and
+ * clears it at a call, a store into FREES and everything it does not know.
+ * Limit: anything new that changes X or FREES must go through insn() / ref(), or set
+ * x_frees to 0 itself.
  */
 static void need_x(emitter *em)
 {

@@ -19,7 +19,7 @@ ia(i) + iz(4) =: x
 OUTPUT(1,'I6',x)
 3 =: j
 ia(j) =: iz(i)
-iz(i) + 1 =: iz(i)
+iz(j) + 1 =: iz(i)
 OUTPUT(1,'I6',iz(2))
 x + 1 =: ia(j - 1)
 OUTPUT(1,'I6',ia(2))

@@ -63,3 +63,6 @@ gen/GEN32
 be/JMP01
 be/JMP02
 be/JMP03
+gen/GEN17
+gen/GEN19
+be/JMP05

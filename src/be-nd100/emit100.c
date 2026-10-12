@@ -37,23 +37,24 @@
  *            condition; AND / OR / NOT in a condition; OUTPUT of a BOOLEAN
  *
  * REFUSED, each with its own message: values of more than one word as parameter,
- * in-value, out-value or local; array, BYTES and record parameters; STANDARD; routines
- * inside routines; INISTACK outside the main program; 32-bit arithmetic; arrays other
- * than the stack and BYTES in OUTPUT; XOR between BOOLEANs; FOR over a list of values
+ * in-value, out-value or local; record parameters; STANDARD; routines
+ * inside routines; INISTACK outside the main program; 32-bit arithmetic; arrays of
+ * anything but INTEGER and BYTE, arrays declared inside a routine, BYTES with an odd
+ * lowest index (BUGS.md nd100 D13); XOR between BOOLEANs; FOR over a list of values
  * or an array; CASE; OUTPUT of a number without sign; EXPORT and IMPORT; ON handlers;
  * everything else of ir.h.
  *
  * THE LIMITS, each open in BUGS.md, section "nd100":
- *   D1  THE REGISTER MEMORY KNOWS DATA-ELEMENTS OF THE MODULE ONLY. For those, A and T,
- *       the comparisons with 0 and the lists of address words are the real compiler's
- *       (emit100_regs.inc; N100A..D and 37 designed probes are byte for byte the real
- *       objects). What the real compiler remembers about a local, a parameter and X in
- *       code with routines is not built: those probes are open. A later change must not
- *       "fix" one probe by its name or shape, and must never make the memory change what
- *       a program computes: it forgets at everything it does not know.
- *   D9  corners of the list rule that no probe reached (byte-rules.md 2.6); one of them
- *       is refused with a message. D10: "c + c" with c in A is RADD SA DA in the real
- *       compiler.
+ *   D1  (closed) THE REGISTER MEMORY: A, T, X and the STZ memory, for data-elements of
+ *       the module and for the words of the frame, the register forms (RADD SA DA, RADD
+ *       ST DA, COPY AD1 ST DA, COPY SA DX), the comparisons with 0 and the lists of
+ *       address words are the real compiler's (emit100_regs.inc; byte-rules.md). A later
+ *       change must not "fix" one probe by its name or shape, and must never make the
+ *       memory change what a program computes: it forgets at everything it does not
+ *       know.
+ *   D9  two corners of the list rule that no probe reached (byte-rules.md 2.6).
+ *   D12 "c / c" with c in A: the real compiler divides by 0; ours follows the manual and
+ *       the object differs for good (probe RC03).
  *   D2  of routines only one-word values are done (see REFUSED above); the frame is laid
  *       out per machine by the front end (lower.c, "THE FRAME PER MACHINE").
  *   D3  the eight zero words in front of the main program are written because the real
@@ -873,7 +874,7 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
     } else if (is_elem_operand(em, b)) {
         /* IF ia(i) > iz(4): the right side is an array element whose index does not
          * need A - LDX I i ; LDA ,X I ia ; SAX 4 ; LDT ,X I iz ; SKP DT LST SA (DA1
-         * 760-764; emit100_data.inc). Measured with an element on the left. */
+         * 762-766; emit100_data.inc). Measured with an element on the left. */
         eval(em, a);
         op_elem(em, "ldt", b);
     } else if (is_simple(em, a)) {
@@ -1259,9 +1260,9 @@ static long emit_data(emitter *em)
          * words and b6(1:3) := 'xyz' is the words 000170B 074572B (tests/oracle100 DA6,
          * listing 457 and 502-503; docs/be-nd100/data-patterns.md 2.7). The front end
          * lays such an array out without that byte, so it is refused here and never
-         * written with the wrong size (BUGS.md nd100 D12). */
+         * written with the wrong size (BUGS.md nd100 D13). */
         if (v->is_array && v->elem_size == 1 && (v->lower % 2) != 0) {
-            refuse(em, "BYTES whose lowest index is odd (BUGS.md nd100 D12)");
+            refuse(em, "BYTES whose lowest index is odd (BUGS.md nd100 D13)");
             return at;
         }
         if ((long)(v->offset / 2u) > at) {

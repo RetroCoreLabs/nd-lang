@@ -1,0 +1,67 @@
+# Arithmetic between two constants - measured 2026-10-12
+
+Asked because of `BUGS.md` A16 and A17: what do the real compilers do with an operator whose
+two operands are constants (`4 * 2` in `a + 4 * 2 =: b`)? Probes: `tests/oracle/exp/KC01`
+(PLANC-500 G) and `tests/oracle100-fe/KC01`, `KC02`, `KC03` (PLANC-100 F).
+
+## Both compilers work the part out when they compile
+
+PLANC-100 F, the generated code (the linker's `LIST-BRF-CODE` of KC02 and KC03):
+
+```text
+a + 4 * 2 =: b        LDA I a ; AAA 10        ; STA I b     (10B = 8)
+a + 200 * 200 =: b    LDA I a ; ADD (116100B) ; STA I b     (116100B = 40000)
+```
+
+No multiply is in the object. PLANC-500 G: `5 + 1 * 2` is one constant in its object
+(`W MOVE 14B,a`, probe MAC06 line 9, `docs/be-nd500/byte-differences.md`).
+
+## The arithmetic is 32 bits wide on both; the result is cut where it is used
+
+PLANC-100 F, `INTEGER : a, b` (16 bits), `a` = 1 (KC01):
+
+| Statement | Prints | Reading |
+|---|---|---|
+| `a + 4 * 2 =: b` | 9 | |
+| `300 * 300 =: b` | 24464 | 90000 cut to 16 bits |
+| `a + 200 * 200 =: b` | -25535 | 40000 as a 16-bit word is -25536 |
+| `1000 * 1000 / 1000 =: b` | 1000 | 1000000 / 1000: NOT worked out in 16 bits (that gives 16) |
+| `30000 + 30000 =: b` | -5536 | 60000 cut to 16 bits |
+| `a + (30000 + 30000) / 2 =: b` | 30001 | 60000 / 2 = 30000: not in 16 bits (that gives -2768) |
+
+PLANC-500 G, `INTEGER : w, a`, `INTEGER2 : h1`, `INTEGER1 : b1`, all three set to 1 (KC01):
+
+| Statement | Prints | Reading |
+|---|---|---|
+| `a + 4 * 2 =: w` | 9 | |
+| `h1 + 200 * 200 =: w` | -25535 | the constant 40000 fits two bytes, so the add is a halfword add |
+| `b1 + 20 * 20 =: w` | 401 | 400 does not fit a byte: `b1` is widened to a halfword |
+| `100000 * 100000 =: w` | 1410065408 | ten thousand million cut to 32 bits |
+| `200 * 200 =: h1` | -25536 | |
+| `h1 + 300 * 300 =: w` (h1 = -25536) | 64464 | 90000 needs four bytes: `h1` is widened to four |
+
+Every line fits one rule: the part between constants is worked out at compile time in 32-bit
+arithmetic that wraps (the same arithmetic as `CONSTANT` values, probes LEX37, LEX45, EXP02 -
+`eval` in `src/fe/directives.inc`), and the ONE constant that comes out then behaves like a
+constant written in the source: it takes the size of the operand beside it when it fits
+there (`const_size` and `unify` in `src/fe/lower.c`; probes BE05, BE06).
+
+Not measured: a divide by zero between constants, `**`, `MOD`, `SHIFT` and the word operators
+between constants, a part with a `CONSTANT` name in it, and whether PLANC-100 F ever keeps
+more than 32 bits (no probe overflowed 32 bits there).
+
+## What ours does (2026-10-12) - open, `BUGS.md` A17
+
+`lower.c` makes an operation for the two constants and `unify` gives it four bytes on every
+target. So:
+
+- ND-500: `h1 + 200 * 200 =: w` is worked out in four bytes at run time and gives 40001,
+  where the real program prints -25535. The program computes something else, not only other
+  bytes. (Not run through our tool chain for this file; it follows from the widths `unify`
+  gives. KC01 is not in the run list of `e2e_nd500`.)
+- ND-100: the four-byte operation is refused by the back end ("arithmetic on 32-bit values"),
+  so `a + 4 * 2 =: b` does not compile. Giving the operation two bytes there instead would
+  compile it and make `1000 * 1000 / 1000` give 16 where PLANC-100 F gives 1000: a width
+  alone cannot be right, on either machine.
+
+The fix is one thing for both targets: work the part out when compiling, as measured above.

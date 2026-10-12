@@ -203,18 +203,33 @@ a probe, or a refusal.
 No test checks that the linter and the language server keep reporting past four chained
 illegal characters, and no test makes any of the seven monitor calls of H1.
 
-### A16 - Two constants in one expression get 32 bits whatever the target
+### A16 - Two constants in one expression: the width is not the cause (see A17)
 
-Found while `docs/algorithms.md` was written, by running the compiler. `src/fe/lower.c`,
-`unify`, gives an operation on two constants the size 4. With `--target 100` the line
-`a + 4 * 2 =: b` is therefore refused with "arithmetic on 32-bit values", where INTEGER is
-16 bits. What PLANC-100 does with the line is not measured.
+Measured 2026-10-12 (`docs/measurements/constants-2026-10-12.md`; probes
+`tests/oracle/exp/KC01`, `tests/oracle100-fe/KC01` to `KC03`). The entry used to say "`unify`
+gives an operation on two constants the size 4, so `--target 100` refuses `a + 4 * 2 =: b`;
+fix the width per target". No width is right: PLANC-100 F works the part out when it compiles,
+in 32-bit arithmetic, and cuts the result to the word afterwards (`1000 * 1000 / 1000` is
+1000, not the 16 a 16-bit multiply gives; the object of `a + 4 * 2 =: b` is `LDA a`,
+`AAA 10`, `STA b`). Giving the operation two bytes on the ND-100 would compile the line and
+print a wrong number for such a case, so nothing was changed in `unify`: the line is still
+refused for the ND-100, loudly, by the back end. The cause is A17.
 
-### A17 - A constant expression is worked out at run time
+### A17 - A constant expression is worked out at run time, and on the ND-500 the result can differ
 
-Found the same way. For the ND-500 the line `a + 4 * 2 =: b` multiplies 4 by 2 in the
-program. Whether PLANC-500 G works such a part out when it compiles is not measured; byte
-identity needs the answer.
+Both real compilers work a part between constants out when they compile (PLANC-500 G: one
+constant in the object, probe MAC06; PLANC-100 F: probes KC02, KC03), in 32-bit arithmetic
+that wraps, and the one constant that comes out then takes its size from the operand beside
+it like a written constant. Ours makes an operation and gives it four bytes. This is not
+only a matter of bytes: for `INTEGER2 : h1` the line `h1 + 200 * 200 =: w` is a halfword add
+in the real program and prints -25535 (`tests/oracle/exp/KC01.out`), and a four-byte add in
+ours, which gives 40001 (read from the widths `unify` gives; KC01 has not been run through
+our tool chain, it is not in the run list of `e2e_nd500`). On the ND-100 the line does not
+compile at all (A16). **To fix, one thing for both targets:** in `src/fe/lower.c`, an
+operator whose two operands are constants becomes the constant `eval`
+(`src/fe/directives.inc`) gives for it; what `eval` calls "not known" (a divide by zero,
+`**` with a negative exponent) is not measured between constants and must be refused, not
+worked out at run time. C11 is the same matter seen from the bytes.
 
 ## Compiler (ND-500 back end)
 
@@ -515,18 +530,24 @@ word; nine more probes with routines run right and are open under D1.
 **Still refused, each with its own message, because PLANC-100 was not measured for it:**
 - a parameter, in-value, out-value or local of more than one word (INTEGER4, a wide RANGE,
   REAL) - `lower.c` lays such a value out as two words in a row, which is a guess;
-- array, BYTES and record parameters, and STANDARD routines (0 in the frame columns of the
-  ND-100 row: the heading is refused by the front end);
+- record parameters and STANDARD routines (0 in the address column of the ND-100 row:
+  the heading is refused by the front end). Array and BYTES parameters, and BOOLEAN
+  parameters and values, are built since 2026-10-12 (`emit100_data.inc`,
+  `docs/be-nd100/data-patterns.md`; what is left of arrays is D13);
 - a routine inside a routine, INISTACK in a routine that is not the main program, a
   routine written after the main program, EXPORT and IMPORT of routines, calls through
   routine pointers;
 - ON ROUTINEERROR: the word after a call is then a jump to the handler (RM 12268), not
   `JPL I (5ERET`.
 
-`lower.c` still has ND-500 sizes written into it outside the frame (4-byte indexes, the
-4-byte BOOLEAN of a relation, 12-byte descriptors built by `array_argument`); each is
-reached only by a construct the ND-100 back end refuses today, and has to be made a
-matter of the table when that construct is built.
+`lower.c` still has ND-500 sizes written into it outside the frame: the 4-byte index of
+an array element (the ND-100 back end takes the widening off again, `index_16` in
+`emit100_data.inc`), the 4-byte BOOLEANs the set operators make, the 12 bytes and 4-byte
+words of an array POINTER (`desc_word`, `lower_desc_store`). The set and pointer ones are
+reached only by constructs that are refused for the ND-100 and have to be made a matter
+of the table when those are built. Made a matter of the table 2026-10-12: the BOOLEAN of
+a relation and of NOT (`bool_size`), the size of an array element (`elem_scalar_of`), the
+words of a descriptor parameter (`index_bound`, `frame_desc`).
 
 ### D3 - Eight zero words in front of the main program, use not known
 
@@ -595,3 +616,68 @@ own list routine was not read. How to close it: a probe for each case, or the ro
 ours writes `ADD I c`. The value is the same. `c * c` is `MPY I c` in both (RG10 610-613).
 Not measured: `a + a` when A holds nothing known, and whether other operators have a
 register form. One probe is not a rule, so nothing was built.
+
+### D11 - An instruction takes an older address word than the one its list wrote
+
+**Probe on the open list:** DB3 (`tests/oracle100`; it runs and prints the right text, one
+word of the object differs). `c < 3 =: p` at listing 1063 is `STA I * - 172` in the real
+object: it takes the word `LR 461` written at 671, 122 words back. The real compiler also
+wrote a second `LR 461` at 1102, in the list behind the instruction, and nothing uses it.
+Ours writes the same two words and aims the instruction at the second (`STA I * 17`).
+Nine jumps on A (JAZ, JAF) stand between 671 and 1063. A cause that fits and is not
+proven: with the two-word forms of those jumps the old word is 131 words back, so a new
+word went on the list; with the short forms it is in reach, and the instruction was aimed
+at it afterwards. One probe is not a rule, so nothing was built
+(`docs/be-nd100/data-patterns.md` 1.9). How to close it: probes that put a data-element's
+address word 128 to 135 words back with one to eight short jumps between, then the rule
+in `pool_first` / `pool_last` of `src/be-nd100/emit100_regs.inc`.
+
+### D13 - Arrays on the ND-100: what is measured and not built
+
+Built and in the gate (2026-10-12; `src/be-nd100/emit100_data.inc`,
+`docs/be-nd100/data-patterns.md` section 2): elements of INTEGER arrays and of BYTES of
+the module, with every measured form of index; array and BYTES parameters with their
+three-word descriptors; texts as BYTES arguments; MININDEX and MAXINDEX of a parameter.
+Probes DA1, DA2, DA3, DA4, DA7 and DA8 are the real compiler's object and program file.
+
+**Refused, each with its own message:**
+- **An array declared inside a routine.** PLANC-100 F keeps ONE word for it among the
+  locals, fills it on entry with the address for index 0 (`COPY SB DA ; AAA n ; STA ,B d`,
+  the `AAA` filled in by an AFR group) and puts the elements behind the words for waiting
+  values (probe DA5, section 2.6 of the document). Our front end lays a local array out
+  in place, among the locals (`lower_local` in `src/fe/lower.c`), and the intermediate
+  form has no way to say "behind the waiting values". Needs: the frame of the ND-100 in
+  `lower.c` with a word per local array, and the back end placing the elements after
+  `max_temps`.
+- **BYTES whose lowest index is odd.** PLANC-100 F leaves an unused byte in front:
+  `b1(1:4)` is three words and `b6(1:3) := 'xyz'` is 000170B 074572B (probe DA6, section
+  2.7). The front end gives `(hi - lo + 2) / 2` words and no byte in front (`place` in
+  `src/fe/layout.inc`, the start value image in `lower_data`). The back end refuses the
+  data-element in `emit_data`, so nothing is written with the wrong size. A BYTES with a
+  negative bound is a warning of the real compiler (`NEGATIVE BOUND ILLEGAL`); ours says
+  nothing.
+- **Arrays of anything but INTEGER and BYTE** (INTEGER1, INTEGER2, BOOLEAN, pointers,
+  records), **two dimensions**, **arrays inside records**: not measured; 0 in the element
+  row of the table in `layout.inc`.
+- **A BYTES element as the right side of an operator while A is in use** (`x * 2 +
+  s(i)`): measured once (DA5 513-516: `LDT base ; STA ,B t ; LBYT ; ADD ,B t`), not built.
+- **Shapes of a store into an element that no probe had:** the constant 0 with an index
+  that has to be worked out; a word element with a constant or a data-element as the
+  value and such an index; a BYTES element with a constant or a worked-out value and
+  such an index; a call or a store in the value.
+- **A part of an array `name(lo:hi)` as an argument**, array pointers, IMPORT and EXPORT
+  of arrays, `ARRAY-INDEX-CHECK` (the compiler option; without it nothing is checked,
+  probe DA4).
+
+### D14 - X as an index is not remembered from one use to the next
+
+**Probe on the open list:** DA9. The real compiler knows that X holds a data-element
+after `LDX I i` (or `COPY SA DX`) and writes no second load: `ia(j) =: iz(i) ; iz(i) + 1
+=: iz(i)` has one `LDX I i` for three uses, over a store through X (DA9 525-531); `#B =:
+s(i) ; s(i + 1) =: x` goes on with `AAX 1` (551-554). Ours loads X for every element
+(`index_to_x` in `emit100_data.inc`), so the object is longer and the program prints the
+same. What the memory of X as an index is given up by was not measured (a call, a store
+into `i`, `AAX` - after `AAX 1` X is no longer `i`); the register memory of
+`emit100_regs.inc` knows X only as "holds FREES". How to close it: probes like the RX
+ones of `docs/be-nd100/byte-rules.md` for an index, then one more thing X is known to
+hold beside FREES.

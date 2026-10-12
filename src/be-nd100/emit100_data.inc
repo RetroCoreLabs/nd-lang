@@ -297,23 +297,23 @@ static void output_bool(emitter *em, const ir_stmt *s)
  * A BYTES ELEMENT (DP 2.2) is read with LBYT and written with SBYT: X the index, T the
  * word address for index 0, the byte in A (two bytes to a word, the first in the high
  * byte). LBYT gives a word from 0 to 255.
- *     s(3) =: ch           SAX 3 ; LDT * (address of s) ; LBYT ; STA I ch      (DA2 510-513)
- *     #A =: s(1)           SAA 101 ; SAX 1 ; LDT * ; SBYT                      (DA2 560-563)
+ *     s(3) =: ch           SAX 3 ; LDT * (address of s) ; LBYT ; STA I ch      (DA2 507-512)
+ *     #A =: s(1)           SAA 101 ; SAX 1 ; LDT * ; SBYT                      (DA2 600-603)
  *     b(k) RETURN          LDX ,B -167 ; LDT ,B -172 ; LBYT                    (DA3 533-535)
  * NO BOUNDS ARE CHECKED (DP 2.5): "6 =: i ; 7 =: ia(i)" with ia(1:5) writes the word
  * behind the array (probe DA4 prints 7 for the data-element declared after it).
  *
  * NOT COVERED, each refused with its own message: an array declared inside a routine
- * (PLANC-100 keeps it behind a word of the stack element: DP 2.6, BUGS.md nd100 D12);
+ * (PLANC-100 keeps it behind a word of the stack element: DP 2.6, BUGS.md nd100 D13);
  * arrays of anything but INTEGER and BYTE (not in the table of layout.inc); two
- * dimensions; BYTES whose lowest index is odd (DP 2.7, D12); the shapes of a store that
+ * dimensions; BYTES whose lowest index is odd (DP 2.7, D13); the shapes of a store that
  * were not in a probe (elem_store).
  *
  * THE REGISTER MEMORY: every line here goes through insn() and ref(). X is loaded with
  * the index by instructions the memory does not know (SAX, LDX I, AAX, COPY SA DX), so
  * it forgets that X held FREES. What the real compiler remembers about X holding an
- * INDEX from the statement before (DA1 632: no second LDX I i) is not built: BUGS.md
- * nd100 D1.
+ * INDEX from the statement before (DA9 525-527: no second LDX I i) is not built: BUGS.md
+ * nd100 D14.
  */
 
 /* What an IRX_ELEM stands for on the ND-100. */
@@ -393,7 +393,7 @@ static int elem_of(emitter *em, const ir_expr *e, elem *el)
     if (base->kind == IRX_LOCAL) {
         /* DP 2.6: a word of the stack element holds its address, the elements lie behind
          * the words for waiting values - measured (DA5), not built */
-        refuse(em, "an array declared inside a routine (BUGS.md nd100 D12)");
+        refuse(em, "an array declared inside a routine (BUGS.md nd100 D13)");
         return 0;
     }
     if (base->kind != IRX_VAR || base->var == NULL || base->var->external ||
@@ -406,7 +406,7 @@ static int elem_of(emitter *em, const ir_expr *e, elem *el)
      * the byte of index k is byte k of the area that starts at that word, so the value
      * must be even (DP 2.7: an odd lowest index puts an unused byte in front). */
     if (base->value % 2 != 0) {
-        refuse(em, "BYTES whose lowest index is odd (BUGS.md nd100 D12)");
+        refuse(em, "BYTES whose lowest index is odd (BUGS.md nd100 D13)");
         return 0;
     }
     el->word = base_word(em, base->var, base->value);
@@ -419,8 +419,8 @@ static int index_keeps_a(const emitter *em, const ir_expr *idx)
     int32_t v;
     if (is_const(idx, &v) || is_place(em, idx))
         return 1;
-    if ((idx->kind == IRX_ADD || idx->kind == IRX_SUB) && is_place(em, idx->a) &&
-        is_const(idx->b, &v)) {
+    if ((idx->kind == IRX_ADD || idx->kind == IRX_SUB) && is_const(idx->b, &v) &&
+        (is_place(em, idx->a) || (idx->a->kind == IRX_ELEM && index_keeps_a(em, idx->a)))) {
         v = idx->kind == IRX_ADD ? (int16_t)v : -(int16_t)v;
         return v >= -128 && v <= 127;
     }
@@ -439,8 +439,8 @@ static void elem_op(emitter *em, const char *op, const elem *el);
  *     a data-element or parameter      LDX I i / LDX ,B d                   (DA1 553)
  *        ... that A is known to hold   COPY SA DX                           (DA1 531-533)
  *     data-element + or - a constant   LDX I i ; AAX c                      (DA1 563-564)
- *     an element of a word array       its own index into X ; LDX ,X I *    (DA1 737-740)
- *        (+ or - a constant behind it: AAX c, DA1 741)
+ *     an element of a word array       its own index into X ; LDX ,X I *    (DA1 741-744)
+ *        (+ or - a constant behind it: AAX c, DA1 743)
  *     anything else                    the value into A ; COPY SA DX        (DA7 1172-1174)
  * The first six leave A as it is; the last one needs A, and the callers see to what
  * waits there (index_keeps_a).
@@ -507,7 +507,7 @@ static void elem_op(emitter *em, const char *op, const elem *el)
 }
 
 /* T := the word address for index 0 of the BYTES `el`: "LDT * n" through a word of a
- * list (DA2 511), "LDT ,B d" for a BYTES parameter (DA3 534). */
+ * list (DA2 510), "LDT ,B d" for a BYTES parameter (DA3 534). */
 static void bytes_base(emitter *em, const elem *el)
 {
     if (el->through_frame)
@@ -543,7 +543,7 @@ static void elem_load(emitter *em, const ir_expr *e)
  *     x / ia(i)            LDA I x ; SAD SHR 20 ; LDX I i ; LDT ,X I ia ; RDIV ST
  *                                                                           (DA7 1435-1441)
  *     IF ia(i) > iz(4)     LDX I i ; LDA ,X I ia ; SAX 4 ; LDT ,X I iz ; SKP DT LST SA
- *                                                                           (DA1 760-764)
+ *                                                                           (DA1 762-766)
  * A BYTES element never is: LBYT needs A (DA5 513-516 keeps the left side in a word of
  * the stack element meanwhile - not built).
  */
@@ -576,17 +576,17 @@ static void op_elem(emitter *em, const char *op, const ir_expr *e)
  *
  * A WORD element:
  *     5 =: ia(i)           SAA 5 ; LDX I i ; STA ,X I ia     value, index, store (DA1 552-554)
- *     x + 1 =: ia(j - 1)   LDA I x ; AAA 1 ; LDX I j ; AAX -1 ; STA ,X I    (DA1 653-657)
- *     0 =: iz(i)           LDX I i ; STZ ,X I iz             nothing loaded (DA1 676-677)
+ *     x + 1 =: ia(j - 1)   LDA I x ; AAA 1 ; LDX I j ; AAX -1 ; STA ,X I    (DA1 655-661)
+ *     0 =: iz(i)           LDX I i ; STZ ,X I iz             nothing loaded (DA1 717-720)
  *     x + 1 =: ia(i * 2)   LDA I x ; AAA 1 ; STA ,B t1 ; LDA I i ; SHA 1 ; STA ,B t2 ;
  *                          LDA ,B t1 ; LDX ,B t2 ; STA ,X I ia              (DA7 1234-1244)
  *                          - the value waits, the index waits, both come back
  * A BYTES element:
- *     #A =: s(1)           SAA 101 ; SAX 1 ; LDT * s ; SBYT                 (DA2 560-563)
- *     ch =: s(0)           LDA I ch ; SAX 0 ; LDT * s ; SBYT                (DA2 554-557)
- *     0 =: t(4)            SAX 4 ; LDT * t ; SAA 0 ; SBYT    the 0 comes LAST (DA2 643-646)
+ *     #A =: s(1)           SAA 101 ; SAX 1 ; LDT * s ; SBYT                 (DA2 600-603)
+ *     ch =: s(0)           LDA I ch ; SAX 0 ; LDT * s ; SBYT                (DA2 574-577)
+ *     0 =: t(3)            SAX 3 ; LDT * t ; SAA 0 ; SBYT    the 0 comes LAST (DA2 643-646)
  *     x =: s(i + j)        LDA I i ; ADD I j ; STA ,B t ; LDA I x ; LDX ,B t ; LDT * s ;
- *                          SBYT       a plain value is loaded after the index (DA7 1624-1632)
+ *                          SBYT       a plain value is loaded after the index (DA7 1625-1633)
  * Limit - refused, because no probe had it: the constant 0 with an index that needs A; a
  * WORD element with a plain value and an index that needs A; a BYTES element with a
  * constant, or a value that has to be worked out, and an index that needs A. A value
@@ -687,7 +687,7 @@ static void elem_store(emitter *em, const ir_expr *st)
  *                          clears A                                         (DA3 1002-1006)
  *     hi(big)  (0:299)     LDA * (a word with 299) ; SWAP CLD SA DD ...     (DA8 1414-1420)
  *     lo(neg)  (-3:3)      SAA 3 ; COPY SA DD ; SAA -3 ; LDT * ...          (DA8 1440-1445)
- *     blen('hello')        SAA 4 ; SWAP CLD SA DD ; LDT * (the text) ...    (DA3 1030-1034)
+ *     blen('hello')        SAA 4 ; SWAP CLD SA DD ; LDT * (the text) ...    (DA3 1123-1127)
  *     el(v, 2) v a parameter: LDF ,B -172 ; LDX ,B -176 ; STF ,X 6          (DA3 614-616)
  *     at(2, s) behind another argument: no second LDX                       (DA8 1536-1544)
  * Limit: a part of an array "name(lo:hi)" and an array declared inside a routine are

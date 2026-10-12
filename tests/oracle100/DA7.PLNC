@@ -33,7 +33,7 @@ s(i) + 1 =: x
 OUTPUT(1,'I6',x)
 s(i) + 200 =: x
 OUTPUT(1,'I6',x)
-s(i) + 1 =: s(i)
+s(j) + 1 =: s(i)
 OUTPUT(1,'A10',s)
 s(i * 2) =: x
 OUTPUT(1,'I6',x)

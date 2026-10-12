@@ -1,0 +1,8 @@
+MODULE kc
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+PROGRAM : main
+INISTACK stack
+a + 4 * 2 =: b
+ENDROUTINE
+ENDMODULE

@@ -72,7 +72,13 @@ static const char *const must[] = {
     "BE01", "BE02", "BE03", "BE04", "GEN05", "N100E", "N100F", "N100H", "N100I",
     /* BOOLEAN parameters, values and locals: matches since need_x takes FREES from A,
      * COPY SA DX (byte-rules.md 1.12) */
-    "DB4"
+    "DB4",
+    /* arrays and BYTES (emit100_data.inc; docs/be-nd100/data-patterns.md 2): elements of
+     * INTEGER arrays through X with every form of index (DA1, DA7); BYTES elements with
+     * LBYT and SBYT (DA2, DA7); array and BYTES parameters and their three-word
+     * descriptors, texts as BYTES arguments, MININDEX and MAXINDEX (DA3, DA8); an index
+     * outside the bounds, which nothing checks (DA4) */
+    "DA1", "DA2", "DA3", "DA4", "DA7", "DA8"
 };
 /* THE DESIGNED PROBES of docs/be-nd100/byte-rules.md: each one settles a rule of the
  * register memory (RG) or of the lists of address words (PL, PS, PJ, PT, PZ, PD, PF, PX),
@@ -107,13 +113,18 @@ static const char *const open_d1[] = {
     /* BOOLEAN values worked out from two relations, and a WHILE on a BOOLEAN: one word
      * differs - which of two written address words an instruction takes (BUGS.md nd100
      * D11; open_cause below) */
-    "DB3"
+    "DB3",
+    /* the same index twice in a row: the real compiler remembers that X holds the
+     * data-element i and writes no second LDX I i (BUGS.md nd100 D14) */
+    "DA9"
 };
 /* The BUGS.md entry of a probe of the open list that is open for another cause than D1. */
 static const char *open_cause(const char *name)
 {
     if (strcmp(name, "RC03") == 0)
         return "D12";
+    if (strcmp(name, "DA9") == 0)
+        return "D14";
     return strcmp(name, "DB3") == 0 ? "D11" : "D1";
 }
 /* room for this many probes in the tables of main() */
