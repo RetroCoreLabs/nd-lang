@@ -1,0 +1,28 @@
+MODULE hr2
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, cnt
+ROUTINE VOID,INTEGER (INTEGER) : mayfail(p)
+  IF p > 5 THEN p ERRETURN ENDIF
+  p + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : errin(p)
+  ON ROUTINEERROR DO
+    ERRCODE + 100 ERRETURN
+  ENDON
+  mayfail(p) =: g
+  g RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: cnt
+ON ROUTINEERROR DO
+  ERRCODE =: h
+  cnt + 1 =: cnt
+ENDON
+errin(2) =: g
+OUTPUT(1,'I7',g)
+errin(8) =: g
+OUTPUT(1,'I7',h)
+OUTPUT(1,'I7',cnt)
+ENDROUTINE
+ENDMODULE

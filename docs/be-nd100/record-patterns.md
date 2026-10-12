@@ -674,3 +674,31 @@ So `ADDR(s(2))` and `ADDR(s(3))` are the same address: the probe prints 1 for bo
 differences from `ADDR(s(0))`. This is the shape the chat sources use (`ADDR(buf(0))
 FORCE xrAddr`). Not measured, refused: an index that is no constant; index 0 of a word
 array.
+
+## 5. IND(p).component and a pointer that is a component (round thirteen; BUGS.md nd100 D16)
+
+**The reading of IND with brackets (measured on PLANC-100 F and on PLANC-500 G, the same
+answers; probes IP1, DP2, DP3).** `IND(rp).cb` is `(IND(rp)).cb`: the component of the record
+the pointer points at. `IND(r).pc` with `r` a RECORD (not a pointer) is an error in both
+compilers, `ILLEGAL DATA TYPE "ONE"` with the name of the record type - it is NOT
+`IND(r.pc)`. `IND r.pc` without brackets is still `IND(r.pc)`. The parser reads the operand
+of IND alone when a bracket follows it and applies what comes after to the result (`parse.c`,
+the `IND` branch of the one-operand routines; `tests/oracle/dcl/IND01` to `IND03`).
+
+**A component of the record that a pointer COMPONENT points at** (probes DP4 to DP8, the
+real object): the pointer component goes straight into X, with no A:
+
+```
+r.pc.v =: x       LDX * r ; LDX ,X 0 ; LDA ,X 0 ; STA I x          DP5 512-515
+rp.pc.v =: x      LDX I rp ; LDX ,X 0 ; LDA ,X 0                   DP6 512-514
+x =: rp.pc.v      LDA I x ; LDX I rp ; LDX ,X 0 ; STA ,X 0         DP7 512-515
+IND(r.pc).v, IND(rp.pc).v    the same (DP4, DP8)
+```
+
+The record or the pointer of the first step is ALWAYS loaded: X is not reused when it held
+the record from the statement before (DP5: `ADDR r =: rp` had just used it), and A is not
+used when it held the pointer (DP6: `STA I rp` had just stored it; the single-step form
+`rp.cb` of DR2 does use A, `COPY SA DX`). Built (`rec_chain` in `emit100_rec.inc`) for a
+record of the module and a pointer of the module as the first step; a pointer in the stack
+element as the first step and a longer chain are not measured and stay refused.
+

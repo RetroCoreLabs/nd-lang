@@ -1415,3 +1415,33 @@ These have a document of their own, written the same way: `docs/be-nd100/record-
 (probes DR1 to DR7, DM1, DF1; the code is `src/be-nd100/emit100_rec.inc`). What is said in
 2.6 and 2.7 above about arrays inside a routine and BYTES with an odd lowest index still
 stands: measured, not built (`BUGS.md` nd100 D13).
+
+## 5. Layout measured in round thirteen: sets, pointers to arrays, REAL arrays (probes LY1 to LY5)
+
+Method: a marker word with a start value in front of and behind the data-element under test;
+the words between them in the real object are its size. `src/fe/layout.inc` has the numbers;
+all five probes are the real object (`e2e_nd100`, list `must`) and only DECLARE the
+data-elements, so these are sizes, not code.
+
+| data-element | words | probe |
+|---|---|---|
+| a set of 1 to 16 members (an enumeration of 3, `(0:0)`, `(0:15)`) | 1 | LY1 |
+| 17 to 32 members (`(0:16)`, `(0:31)`) | 2 | LY1 |
+| 33 to 64 members (`(0:32)`, `(0:40)`, `(0:47)`, `(0:63)`) | 4 | LY1, LY5 |
+| 65 to 128 members (`(0:64)`, `(0:79)`, `(0:95)`, `(0:96)`, `(0:100)`) | 8 | LY1, LY5 |
+| 129 to 256 members (`(0:128)`, `(0:199)`) | 16 | LY5 |
+| `INTEGER ARRAY POINTER`, `BYTES POINTER`, `INTEGER4 ARRAY POINTER`, `INTEGER2 ARRAY POINTER` | 3 | LY2 |
+| `INTEGER POINTER` | 1 | LY2 |
+| `REAL ARRAY ra(0:2)` | 9 (3 a REAL) | LY3 |
+| `REAL8 ARRAY rb(0:2)` | 12 (4 a REAL8) | LY3 |
+| `REAL`, `REAL8` | 3, 4 | LY3 |
+| `RECORD` with `REAL` and `INTEGER`; with an array pointer and `INTEGER` | 4, 4 | LY4 |
+| `RECORD PACKED` of an INTEGER, a BOOLEAN and an `INTEGER RANGE (0:7)` | 2 | LY4 |
+| `RECORD PACKED` of two BOOLEANs | 1 | LY4 |
+| `RECORD PACKED` of INTEGER1, INTEGER, INTEGER1 | 3 | LY4 |
+| `pr ARRAY (1:3)` of the first, and of the third, `ARRAY PACKED` | 6, 9 | LY4 |
+
+The bits of a set are rounded up to a power of two of at least 16, NOT to whole words of 32
+members as on the ND-500 (65 to 96 members are 12 bytes there and 16 here). Only the SIZE is
+built for sets: every operation on one is still refused for the ND-100 (`set_word` is 0 in
+the row). An array of array pointers was not measured.

@@ -1592,7 +1592,11 @@ static void emit_declarations(cg *g, const ir_unit *u)
         if (r->outer)
             continue;
         g->unit = u;
-        out(g, "%svoid %s(uint32_t pb);\n", r->external || r->exported ? "" : "static ",
+        /* A routine that nothing calls (the chat client has two) would draw -Wunused-function
+         * and stop the build under -Werror; the attribute is GCC and Clang, which are the only
+         * compilers of this project (CMakeLists.txt: MinGW GCC on Windows). */
+        out(g, "%svoid %s(uint32_t pb);\n",
+            r->external || r->exported ? "" : "static __attribute__((unused)) ",
             fn_name(g, r, name, sizeof name));
     }
 }

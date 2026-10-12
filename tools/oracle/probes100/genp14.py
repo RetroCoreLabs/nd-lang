@@ -292,6 +292,61 @@ def np2():
     prog('NP8', base, rts, ['ADDR inc =: vp', 'IND(vp) ', 'IND(vp)', o('g')])
 
 
+def nh():
+    """D31: RETURN and ERRETURN in a handler, ON OVERFLOW per operator, ON ASSERTFALSE."""
+    d = ['INTEGER : g, h, cnt']
+    may = ['ROUTINE VOID,INTEGER (INTEGER) : mayfail(p)',
+           '  IF p > 5 THEN p ERRETURN ENDIF', '  p + 1 RETURN', 'ENDROUTINE']
+    main_call = ['0 =: cnt', 'ON ROUTINEERROR DO', '  ERRCODE =: h', '  cnt + 1 =: cnt', 'ENDON']
+    prog('HR1', d, may +
+         ['ROUTINE VOID,INTEGER (INTEGER) : retin(p)',
+          '  ON ROUTINEERROR DO', '    55 RETURN', '  ENDON',
+          '  mayfail(p) =: g', '  g RETURN', 'ENDROUTINE'],
+         main_call + ['retin(2) =: g', o('g'), 'retin(8) =: g', o('g')])
+    prog('HR2', d, may +
+         ['ROUTINE VOID,INTEGER (INTEGER) : errin(p)',
+          '  ON ROUTINEERROR DO', '    ERRCODE + 100 ERRETURN', '  ENDON',
+          '  mayfail(p) =: g', '  g RETURN', 'ENDROUTINE'],
+         main_call + ['errin(2) =: g', o('g'), 'errin(8) =: g', o('h'), o('cnt')])
+    # RETURN without a value in a handler of a routine without out-value
+    prog('HR3', d, may +
+         ['ROUTINE VOID,VOID (INTEGER) : quiet(p)',
+          '  ON ROUTINEERROR DO', '    RETURN', '  ENDON',
+          '  mayfail(p) =: g', '  g + 1 =: h', 'ENDROUTINE'],
+         ['0 =: h', 'quiet(2)', o('h'), 'quiet(9)', o('h')])
+    # ON OVERFLOW per operator: the routine takes u, v as parameters and the result goes to g
+    ops = [('OV1', 'u + v', '30000, 30000'), ('OV2', 'u - v', '30000, -30000'),
+           ('OV3', 'u * v', '30000, 3'), ('OV4', 'u / v', '-32767 - 1, -1'),
+           ('OV5', 'u MOD v', '-32767 - 1, -1'), ('OV6', '- u', '-32767 - 1, 1'),
+           ('OV7', 'ABS(u)', '-32767 - 1, 1'), ('OV8', 'u + 1', '32767, 1'),
+           ('OV9', 'u * 3', '30000, 1'), ('OV0', 'u ** 2', '300, 1'),
+           ('OVA', 'u - 1', '-32767 - 1, 1'), ('OVB', 'u SHIFT 3', '30000, 1'),
+           ('OVC', 'u / 3', '30000, 1'), ('OVE', 'u * u', '300, 1'),
+           ('OVF', 'u + 1000', '32000, 1'), ('OVG', 'v - u', '30000, -30000')]
+    for name, ex, args in ops:
+        prog(name, d,
+             ['ROUTINE VOID,VOID (INTEGER, INTEGER) : ovf(u, v)',
+              '  ON OVERFLOW DO', '    cnt + 1000 =: cnt', '  ENDON',
+              '  %s =: g' % ex, 'ENDROUTINE'],
+             ['0 =: cnt', 'ovf(%s)' % args, o('cnt'), o('g')])
+    # ON OVERFLOW with a handler for a failed call too, and a store
+    prog('OVD', d + ['INTEGER ARRAY : ia(0:9)'],
+         ['ROUTINE VOID,VOID (INTEGER, INTEGER) : ovf(u, v)',
+          '  ON OVERFLOW DO', '    cnt + 1000 =: cnt', '  ENDON',
+          '  u * v =: ia(2)', '  ia(2) + 1 =: g', 'ENDROUTINE'],
+         ['0 =: cnt', 'ovf(300, 300)', o('cnt'), o('g')])
+    # ON ASSERTFALSE
+    prog('AS1', d,
+         ['ROUTINE VOID,VOID (INTEGER) : chk(p)',
+          '  ON ASSERTFALSE DO', '    cnt + 1 =: cnt', '  ENDON',
+          '  ASSERT p > 3', '  g + 1 =: g', 'ENDROUTINE'],
+         ['0 =: cnt', 'chk(5)', 'chk(1)', o('cnt'), o('g')])
+    prog('AS2', d,
+         ['ROUTINE VOID,VOID (INTEGER) : chk(p)',
+          '  ASSERT p > 3', '  g + 1 =: g', 'ENDROUTINE'],
+         ['0 =: cnt', 'chk(5)', o('g')])
+
+
 def ni():
     """D2: INISTACK in a routine that is not the main program."""
     w('NI1', ['MODULE ni1', 'INTEGER ARRAY : stack(0:300)', 'INTEGER ARRAY : stk2(0:100)',
@@ -305,7 +360,25 @@ def ni():
               'PROGRAM : main', 'INISTACK stack', 'sub(3) =: g', o('g'), 'ENDROUTINE',
               'ENDMODULE'])
 
+    # NI3: two parameters, an in-value and a local
+    w('NI3', ['MODULE ni3', 'INTEGER ARRAY : stack(0:300)', 'INTEGER ARRAY : stk2(0:100)',
+              'INTEGER : g',
+              'ROUTINE INTEGER,INTEGER (INTEGER, INTEGER) : sub(a, b)', '  INTEGER : loc',
+              '  INISTACK stk2', '  a + b + @ =: loc', '  loc RETURN',
+              'ENDROUTINE',
+              'PROGRAM : main', 'INISTACK stack', '1 sub(2, 3) =: g', o('g'), 'ENDROUTINE',
+              'ENDMODULE'])
+    # NI4: a routine with INISTACK that calls another routine; a statement before INISTACK is
+    # an error in the main program, here it is tried
+    w('NI4', ['MODULE ni4', 'INTEGER ARRAY : stack(0:300)', 'INTEGER ARRAY : stk2(0:100)',
+              'INTEGER : g',
+              'ROUTINE VOID,INTEGER (INTEGER) : plain(n)', '  n * 2 RETURN', 'ENDROUTINE',
+              'ROUTINE VOID,INTEGER (INTEGER) : sub(n)', '  INISTACK stk2', '  plain(n) + 1 RETURN',
+              'ENDROUTINE',
+              'PROGRAM : main', 'INISTACK stack', 'sub(3) =: g', o('g'), 'ENDROUTINE',
+              'ENDMODULE'])
 
-FAM = {'NQ': np2, 'NB': na2, 'NA': na, 'NS': ns, 'NP': np, 'NI': ni}
+
+FAM = {'NH': nh, 'NQ': np2, 'NB': na2, 'NA': na, 'NS': ns, 'NP': np, 'NI': ni}
 for f in (sys.argv[1:] or sorted(FAM)):
     FAM[f]()

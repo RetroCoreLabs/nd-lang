@@ -149,15 +149,18 @@ int xn_recv_all(xn_sock s, void *data, size_t n)
 
 long xn_recv_some(xn_sock s, void *data, size_t n)
 {
-    int got;
+    int got, would_block;
     set_nonblocking(s, 1);
     got = (int)recv((int)s, (char *)data, (int)n, 0);
+    /* the error is asked for BEFORE the mode is set back: on Windows the next call changes
+     * what WSAGetLastError gives (found by running the unit tests with MinGW) */
+    would_block = got < 0 && XN_ERRNO_WOULD_BLOCK;
     set_nonblocking(s, 0);
     if (got > 0)
         return got;
     if (got == 0)
         return -1;                      /* the other end closed                        */
-    return XN_ERRNO_WOULD_BLOCK ? 0 : -1;
+    return would_block ? 0 : -1;
 }
 
 int xn_wait_readable(const xn_sock *socks, int count, int *ready, int ms)

@@ -1,0 +1,17 @@
+MODULE ind02
+INTEGER ARRAY : stack(0:300)
+TYPE one = RECORD
+  INTEGER : ca
+  INTEGER : cb
+ENDRECORD
+one : r
+one POINTER : rp
+INTEGER : x
+PROGRAM : main
+INISTACK stack
+7 =: r.cb
+ADDR r =: rp
+IND(rp).cb =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

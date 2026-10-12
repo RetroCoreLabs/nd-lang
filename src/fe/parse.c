@@ -1746,7 +1746,17 @@ static fe_node *parse_prefix_call(parser *p, fe_sym *y)
              * is not known (DCL50 is in tests/oracle/TEXT-OPEN). */
             p->no_postfix = 1;
         }
-        arg = parse_expr(p, y->prio + 1);
+        if (y->std && strcmp(y->key, "IND") == 0 && is_punct(p, '(')) {
+            /* IND with its operand in brackets: what follows the closing bracket belongs to
+             * the result of IND - "IND(rp).cb" is (IND(rp)).cb, and "IND(r).pc" with r a
+             * record is ILLEGAL DATA TYPE "ONE", not IND(r.pc). Measured on PLANC-100 F and
+             * PLANC-500 G, probes IP1, DP2 and DP3 of tests/oracle100 (BUGS.md nd100 D16). Without brackets the
+             * operand is the whole thing as before: "IND r.pc" is IND(r.pc). */
+            next(p);
+            arg = parse_expr(p, 2);
+            expect_punct(p, ')');
+        } else
+            arg = parse_expr(p, y->prio + 1);
         p->no_postfix = 0;
         add(p, call, arg);
         if (is_addr) {
@@ -2529,6 +2539,16 @@ static void parse_declaration(parser *p, fe_node *parent, fe_type *type, int imp
             expect_punct(p, ')');
             p->ranges--;
             bounded = 1;
+            /* BYTES with a negative lowest index: PLANC-100 F compiles it and says so
+             * (probes NB1 to NB3: odd and even bound, with and without a start value). Only
+             * BYTES; INTEGER ARRAYs with a negative bound have no message there. The ND-500
+             * compiler was not asked, so the warning is the ND-100's. */
+            if (p->res->opt.data_layout == 100 && type->kind == TY_ARRAY && type->base &&
+                type->base->kind == TY_BYTE && y->count && y->bound_lo[0] < 0) {
+                char wbuf[160];
+                snprintf(wbuf, sizeof wbuf, "NEGATIVE BOUND ILLEGAL \"%.100s\"", tok_name(name));
+                diag_at(p, name, PLANC_SEV_WARNING, PLANC_D_NEGATIVE_BOUND, wbuf);
+            }
             if (strict && dim < depth && !p->failed) {
                 error_syntax(p);
                 y->pending = 2;
@@ -2668,7 +2688,7 @@ static void parse_typedef(parser *p, fe_node *parent)
         ty = parse_type(p);
         p->sym_parent = saved_parent;
         *y->type = *ty;
-        if (ty->kind == TY_ENUM && !y->type->name)
+        if ((ty->kind == TY_ENUM || ty->kind == TY_RECORD) && !y->type->name)
             /* for messages: type_name. The literals point at `ty`, every later use of
              * the type name at a copy of y->type. */
             ty->name = y->type->name = y->key;
@@ -3456,6 +3476,30 @@ static fe_node *parse_statement(parser *p)
  * statement" - a misreading of T0104, whose two lines are the statement and the
  * ENDROUTINE.
  */
+/* INISTACK with an array that is declared in a routine (M-013): the real compiler says
+ * INVALID ARRAY FOR INISTACK INVOCATION "name" at the statement - PLANC-100 F (probe EN2 of
+ * tests/oracle100) and PLANC-500 G (the same source, run on it) alike. Only this case is
+ * measured; the other ways an array can be invalid are not (BUGS.md B2). */
+static void check_inistack(parser *p, const fe_node *st)
+{
+    const fe_node *call = st && st->kind == N_EXPR && st->nkids ? st->kids[0] : NULL;
+    const fe_node *arg;
+    scope         *s;
+
+    if (!call || call->kind != N_CALL || !call->sym || !call->sym->std ||
+        strcmp(call->sym->key, "INISTACK") != 0 || call->nkids != 1)
+        return;
+    arg = call->kids[0];
+    if (!arg || arg->kind != N_NAME || !arg->sym)
+        return;
+    for (s = p->sc; s && s->kind != SC_MODULE; s = s->up)
+        if (find_in(s->syms, arg->sym->name) == arg->sym) {   /* not the module scope: a local */
+            error_named(p, &p->t[arg->tok], PLANC_D_INISTACK_ARRAY,
+                        "INVALID ARRAY FOR INISTACK INVOCATION");
+            return;
+        }
+}
+
 static fe_node *parse_statements(parser *p)
 {
     fe_node *block = node(p, N_BLOCK);
@@ -3549,6 +3593,7 @@ static fe_node *parse_statements(parser *p)
                             "INISTACK INVOCATION MISSING");
             }
             add(p, block, parse_statement(p));
+            check_inistack(p, block->nkids ? block->kids[block->nkids - 1] : NULL);
         }
         p->resume = 0;
         sym_close_statement(p, first_sym);

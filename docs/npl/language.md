@@ -194,6 +194,12 @@ RBUS               ->  ")FILL"
 `A:=5` and `SUBR SU1` typed before any SUBR gave `ERROR, ILL. STATEMENT` (the second one is not
 understood: a SUBR after an error, or a SUBR in terminal mode - probe).
 
+The reserved words themselves were read out of the binary's predefined symbol table
+(`compiler-internals.md` section 5): they are the manual's list with the five-character cut
+(`INTEG`, `DOUBL`, `TRIPL`, `POINT`, `SYMBO`), registers and operators with their codes,
+and NO `MIN` and no MODULE words. Names are kept as five 6-bit characters (`char AND 3FH`) in
+two words, which IS the "first five characters" rule.
+
 ## 10. Where the guide (G) contradicts the manual and the sources
 
 Do not take these from the guide:

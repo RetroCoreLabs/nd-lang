@@ -707,7 +707,9 @@ struct ir_stmt {
     int          format;        /* index into ir_unit.strings */
     int          label;
     uint32_t     slot;
-    int          handler;       /* the OUTPUT statements: as ir_expr.handler; IRS_FATAL */
+    int          handler;       /* the OUTPUT statements: as ir_expr.handler; IRS_FATAL;
+                                   the IRS_SUB_ENTRY of a handler: 1 when it is an ON
+                                   ASSERTFALSE handler (ND-100 layout only), else 0 */
     uint32_t     leave_slot;    /* the OUTPUT statements: as ir_expr.leave_slot */
     const int   *table;         /* IRS_CASE: see there */
     int          ntable;

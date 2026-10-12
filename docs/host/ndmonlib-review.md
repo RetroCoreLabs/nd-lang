@@ -652,6 +652,32 @@ Nothing in `external/ndmonlib` was changed. These are for its owner.
   The list is what is LINKED INTO the two domains, not a record of calls made: no run got
   past 513B. On real SINTRAN both programs run (section 5 of that document), so the real
   answers of every call above can be measured there.
+- **N10, what the host runtime does about it, 2026-10-12.** The chat client and server run on
+  the host (`docs/host/chat-on-host.md`). For the calls of N10 that ndmonlib has only a stub for,
+  the host runtime has HOST HANDLERS of its own in `runtime/planc_monx.c`, put into ndmonlib's
+  table with `mon_register_ex` and linked only into programs that ask for them. That departs from
+  the decision "ndmonlib is the one implementation" (owner question Q19). When ndmonlib has these
+  calls the file is deleted. What each handler does, from the manual SINTRAN III Monitor Calls
+  ND-860228.2, so that ndmonlib's owner can take it over:
+  - **66B InBufferSpace** (device, number of bytes): the bytes that can be read now. `#MON_P`
+    hands ONE parameter and stores W1 into the second operand, so the handler gives the number in
+    W1 and, when it was handed two parameters, also writes the second.
+  - **267B TimeOut** (units, unit type, restart cause): units 1/50 s, seconds, minutes, hours;
+    cause 0 the time ran out, 1 a key came (no-wait input is on), -1 the program was "restarted"
+    (here: a message arrived at a watched port, the XMSG doorbell). The manual says an ND-500
+    program should use 514B ND500TimeOut instead; the chat uses 267B, and 514B is not registered.
+  - **307B TerminalNoWait** and **36B NoWaitSwitch** (device, input or output, flag): the flag is
+    kept. `#MON_P` hands three parameters; the chat gives a fourth (the status) that never
+    reaches the monitor.
+  - **214B GetUserName**: `#MON_P` hands a string as the address of two words (count, address of
+    the bytes). The handler writes the name where the second word points, upper case, a
+    terminal apostrophe when shorter than 16. The real client on real SINTRAN printed the right
+    name (docs/chat/status.md 5.5), so the real monitor does the same; ndmonlib's handler writes
+    over the two words (section 6).
+- **N11. 1B InByte with no-wait on.** The manual (TerminalNoWait): "In No Wait, the program does
+  not wait for input ... Monitor calls like InByte return the error code 3 instead." ndmonlib's 1B
+  waits (`wait_requested`, or here the console's read). Needs: a flag per device and direction in
+  `mon_terminal_state`, set by 307B and 36B, tested by 1B (and 2B for output).
 
 ## 9. ndmonlib's own compiler warnings
 

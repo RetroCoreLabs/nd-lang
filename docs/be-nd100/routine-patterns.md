@@ -263,3 +263,150 @@ loads of values it knows to be in A or X from the statement before (`@` straight
 entry: BE01 537-540 has no `LDA ,B -172`; an `OUTPUT` after a copy-back has no `LDX`: BE02
 620), uses `JAF` and its relatives for a comparison with 0, and places its address words
 by a rule of its own. Probe N100G needs none of that and is the real object word for word.
+
+## 10. A routine inside a routine (round thirteen; probes NA1 to NAP, tests/oracle100)
+
+Every listing line is from the real PLANC-100 F object (`NAME.CODE`), addresses octal. Ours
+is the real object word for word for all 19 probes (`NA1` to `NAC`, `NAD`, `NAE`, `NAG`,
+`NAM`, `NAN`, `NAO`, `NAP`; `e2e_nd100`, list `must`).
+
+The inner routine is a LOCAL SUBROUTINE with no stack element and no `5ENTR`. It stands IN
+FRONT OF the routine round it, in the order of the source, and in front of the eight zero
+words when it is declared inside the main program. Its parameters, its value word and its
+locals are words of the OUTER routine's frame, laid out in the order of the source (NA2:
+`n` -172, the outer value word -171, the return word -170, `a` -167, `b` -166, the inner
+value word -165, count word 6).
+
+```
+NA2  outer(n) with inner(a, b) : a - b RETURN ; inner(n, 2) RETURN
+460   146147 COPY SL DX         entry: X := the return address
+461    14610 STX ,B - 170       kept in a word of the frame
+462    44611 LDA ,B - 167       a
+463    64612 SUB ,B - 166       b
+464    54610 LDX ,B - 170       the end, and RETURN: the value in A
+465   126001 JMP ,X 1           one past the word behind the call (JPL I (5ERET)
+466   146547 COPY AD1 SL DX     the outer routine
+467   135011 JPL I * 11         5ENTR
+470        0 STZ *              the count word, 6
+471    44606 LDA ,B - 172       n
+472     4611 STA ,B - 167       the argument into the parameter word of the inner routine
+473   170402 SAA 2
+474     4612 STA ,B - 166
+475   135004 JPL I * 4          JPL I inner
+476   135004 JPL I * 4          JPL I (5ERET
+477   135004 JPL I * 4          JPL I (5LEAV
+```
+
+- A call: the arguments are written with `STA ,B d` (`STZ ,B d` for the constant 0), not
+  through X; the in-value last (NA9: `LDA ,B -172 ; JPL I inner`); a WRITE parameter is
+  copied back with `LDA ,B p ; STA place` (NA3: `LDA ,B -166 ; STA ,B -170`). The call is
+  always through an address word; `JPL I (5ERET` stands behind it. The FREES that moves
+  while an argument that is a call stands behind a first one is moved for the inner
+  routine too (NAB: `COPY SX DA ; AAA 7 ; STA ,B -176` round `inner(n + 1)` in the second
+  argument of an ordinary routine).
+- The end of the inner routine is written only when control can come there (NAA: no
+  second `LDX ,B t ; JMP ,X 1` behind `0 RETURN`).
+- The inner routine has its own list of address words and constants behind it (NA6: `STZ
+  * 3` behind the second inner routine); the words of the CALLS are in the outer routine's
+  list at its end, in the order of first use.
+- A call, an `OUTPUT` or any library call inside the inner routine is followed by `JMP I
+  ,B t` in place of `JPL I (5ERET`: an error leaves the inner routine and the outer one and
+  goes on up (NAD 477, NAN 475).
+- THE WORDS THAT WAIT ARE NOT GIVEN BACK. NAE: the inner `(m + 1) * (m - 1)` waits in -165,
+  the outer `(n + 2) * inner(n + 3)` in -164, count word 7. NAP, two inner routines that
+  both need one: the first waits in -165, the SECOND ROUTINE's own words start behind it
+  (return word -164, parameter -163, value word -162, waiting word -161), count 13B.
+  So the real compiler lays the frame out as it compiles, and every offset the front end
+  gave to something declared behind an inner routine moves up by the waiting words that
+  routine used. Ours does the same (`em->shift` in `emit100.c`, `frame_peek`; the front end
+  gives each inner routine's `frame_size` for it).
+- A routine that calls ITSELF from inside the inner routine is wrong in PLANC-100 F: the
+  return address lives in one word, a second call writes over it, and the probe (`m +
+  inner(m - 1)`) never ended. Nothing is built for it and the probe is not on a list.
+- Not measured, refused by name: a handler, a FOR over a list or a local array in a routine
+  that has an inner routine; ERRETURN, a call of the outer routine and `MONITOR_CALL`
+  inside the inner routine; an array, BYTES, text or 32-bit parameter or value of the inner
+  routine; a routine inside a routine inside a routine.
+
+## 11. A call through a routine pointer (probes NP1 to NP8)
+
+```
+NP1  ADDR setg =: rp ; IND(rp)(42)
+534   44026 LDA * 26            ADDR setg: the word with the entry address
+535    5026 STA I * 26          rp
+536  170452 SAA 52
+537   54602 LDX ,B - 176
+540    6006 STA ,X 6            the parameters as for any routine
+541   55022 LDX I * 22          X := rp
+542  136000 JPL ,X 0            the call
+543  135021 JPL I * 21          JPL I (5ERET
+NP3  IND(vp)  (no parameter list)   LDX I * 25 ; JPL ,X 0 ; JPL I (5ERET
+```
+
+Built for a routine without an out-value (NP1, NP3, NP8: the real object). **PLANC-100 F
+writes wrong code where the VALUE of such a call is used** (BUGS.md nd100 D44): `IND(fp)(21)
+=: g` prints 21 (the manual: 42), `IND(fp)(21) + 1 =: g` 22 (43), `IND(fp)(h) =: g` with h = 4
+prints 4 (8), the same call in a routine's expression 4 (7). The call is made after the
+statement, with whatever A holds, and the store takes the ARGUMENT. NP6, where the call is
+an argument of another pointer call, gave the right 10. Ours refuses the value of a call
+through a pointer by that name.
+
+## 12. INISTACK in a routine that is not the main program (probes NI1 to NI4)
+
+`5INIT` in place of `5ENTR`, and behind the count word the same four words the main program
+has: the address of the array, its length in words, two zeros. The parameters and the value
+word were written by the caller into the element that `5INIT` leaves behind; they are
+copied from there, an in-value (which is in A at the entry) waits in word 4 of the head:
+
+```
+NI3  ROUTINE INTEGER,INTEGER (INTEGER, INTEGER) : sub(a, b) with a local and INISTACK stk2
+624  146547 COPY AD1 SL DX
+625  135026 JPL I * 26          5INIT
+626       0 STZ *               count word 4
+627       2 LR 456              stk2
+630     145 STZ * 145           101 words
+631       0                     0
+632       0                     0
+633    4604 STA ,B - 174        the in-value
+634   54601 LDX ,B - 177        PREVB: the caller's element
+635   56202 LDX ,X - 176        its FREES: where the caller wrote
+636   46006 LDA ,X 6 ; 637 STA ,B - 172     a
+640   46007 LDA ,X 7 ; 641 STA ,B - 171     b
+642   46010 LDA ,X 10 ; 643 STA ,B - 170    the value word (junk)
+644   44604 LDA ,B - 174 ; 645 STA ,B - 170 the in-value into its word
+```
+
+With no parameter and no value word nothing is copied (NI1). The caller is an ordinary one.
+The words copied are `param_bytes / 2`. The array must be an INTEGER ARRAY of the module that
+starts at 0 (the same as for the main program); an array declared in the routine is the
+error `INVALID ARRAY FOR INISTACK INVOCATION "OWN"` in PLANC-100 F and PLANC-500 G alike
+(probe EN2 and `tests/oracle/dcl/INI10`), which ours gives now (`check_inistack` in
+`src/fe/parse.c`).
+
+## 13. STANDARD routines (probes NS1 to NS3): measured, NOT built
+
+`ROUTINE STANDARD` passes every argument as an ADDRESS, and the callee reads and writes
+through it. The callee: `COPY SL DX` (not `COPY AD1 SL DX`: no word is skipped), `JPL I
+5ENTR`, a parameter is `LDA I ,B -172`, a WRITE parameter `STA I ,B -171` (NS1 457-465); an
+out-value is in A as always (NS2 `LDA I ,B -172 ; SHA 1 ; JPL I (5LEAV`). The caller
+(NS1, `st(5, g)`):
+
+```
+507  170405 SAA 5               a constant or a worked-out value first goes into a word of the frame
+510    4606 STA ,B - 172
+511  146135 COPY SB DA          its address
+512  172606 AAA - 172
+513   54602 LDX ,B - 176
+514    6006 STA ,X 6
+515   44025 LDA * 25            the address of g: the word with it
+516    6007 STA ,X 7
+517   44602 LDA ,B - 176        FREES + 6 ...
+520  172406 AAA 6
+521  171002 SAT 2              ... the number of parameters in T
+522   54021 LDX * 21            the entry of the routine
+523  135021 JPL I * 21          JPL I 5CALL - and NO word behind it
+```
+
+NS2 (`sf(g + 4) =: g`) is the same with `STA I g` behind the `5CALL`. What was not measured:
+an array, BYTES, a record or an element as an argument, two worked-out arguments, a local as
+an argument, a call inside an argument.

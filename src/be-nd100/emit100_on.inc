@@ -106,6 +106,7 @@ static void on_reset(emitter *em)
 {
     uint32_t top;
     em->on_force = 0;
+    em->assert_force = 0;
     em->on_depth = 0;
     em->max_frame = 0;
     em->nhmap = 0;
@@ -288,6 +289,7 @@ static void on_entry(emitter *em, const ir_stmt *s)
     insn(em, "stx ,b %d", d);
     insn(em, "sta ,b %d", B_FIRST - 1);     /* regs_insn: A is now known to hold ERRCODE */
     em->on_depth = s->label + 1;
+    em->on_assert = s->handler;         /* ir.h: 1 for an ON ASSERTFALSE handler */
 }
 
 /* A statement of a local subroutine. Only the three of a handler are compiled. */
@@ -317,8 +319,12 @@ static void on_statement(emitter *em, const ir_stmt *s)
             refuse(em, "a routine inside a routine or a FOR over a list of values");
             return;
         }
-        em->on_force = em->on_depth;
+        if (em->on_assert)
+            em->assert_force = em->on_depth;    /* an ASSERT calls it; no call does */
+        else
+            em->on_force = em->on_depth;
         em->on_depth = 0;
+        em->on_assert = 0;
         return;
     default:
         refuse(em, "a routine inside a routine or a FOR over a list of values");

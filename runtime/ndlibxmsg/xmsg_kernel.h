@@ -36,17 +36,31 @@ enum xmk_limits {
     XMK_DEFAULT_SYSTEM = 100        /* the machine of the measurements was D100           */
 };
 
-/* A magic number is {port, system, stamp} packed in 32 bits (XMSG-API.md section 5: "32-bit
- * {port + system + random}"). THE POSITIONS ARE THIS LIBRARY'S OWN: the real layout is
- * not known (NOT MEASURED); only that a magic number holds the three. A program must not
- * look inside; the chat passes it around and asks XMPFM2P. */
+/* A magic number is {port, system, random} packed in 32 bits (XMSG-API.md section 5:
+ * "32-bit {port + system + random}"). THE LOW WORD IS MEASURED: a port field of the XMSG
+ * sub-header on the wire is the low word of the magic number, "(port number shifted left
+ * 7) | random", the port number one-based and nine bits wide, the random part seven bits
+ * drawn from a generator (RetroIO repository, src/RetroIO.Protocols.Xmsg/src/Xrout,
+ * XmsgPortWordAllocator.cs and XmsgRandomGenerator.cs, which read it from SINTRAN's own
+ * kernel). THE HIGH WORD is the system number here: NOT MEASURED, the real content of
+ * the high word is not known. A program must not look inside; the chat passes magic
+ * numbers around and asks XMPFM2P. */
 enum xmk_magic_layout {
-    XMK_MAGIC_PORT_SHIFT = 0,
-    XMK_MAGIC_PORT_BITS = 10,
-    XMK_MAGIC_SYSTEM_SHIFT = 10,
-    XMK_MAGIC_SYSTEM_BITS = 14,
-    XMK_MAGIC_STAMP_SHIFT = 24,
-    XMK_MAGIC_STAMP_BITS = 8
+    XMK_MAGIC_RANDOM_SHIFT = 0,
+    XMK_MAGIC_RANDOM_BITS = 7,
+    XMK_MAGIC_PORT_SHIFT = 7,
+    XMK_MAGIC_PORT_BITS = 9,
+    XMK_MAGIC_SYSTEM_SHIFT = 16,
+    XMK_MAGIC_SYSTEM_BITS = 16
+};
+
+/* The generator of the random part, as the kernel has it: a 16-bit seed, seed * 5429 + 13849,
+ * the low seven bits are the draw, a draw of 0 or 127 is not used (XmsgRandomGenerator.cs). */
+enum xmk_random {
+    XMK_RANDOM_MULTIPLIER = 5429,
+    XMK_RANDOM_INCREMENT = 13849,
+    XMK_RANDOM_START_SEED = 0x5A5A  /* the kernel takes its first seed from a SINTRAN cell
+                                       whose content is not known: any value is as good  */
 };
 
 typedef struct xmk xmk;

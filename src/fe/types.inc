@@ -118,6 +118,9 @@ static const planc_token *expr_token(parser *p, const fe_node *n)
  *   the number 1          "INTEGER1"   (probes TYP11, TYP16: a small number has the
  *                                       smallest integer type that holds it; seen for 1)
  *   a named enumeration   its name     (probe TYP17, "COL")
+ *   a named record        its name     (probe IP1 of tests/oracle100: IND(r) with r a record
+ *                                       is ILLEGAL DATA TYPE "ONE", PLANC-100 F and
+ *                                       PLANC-500 G alike)
  *   a pointer             ""           (probes TYP10, TYP11: no name at all)
  * For every other type the caller gives a message of our own that says the name is not
  * measured (type_named_message; docs/measurements/types-2026-10-12.md section 8). */
@@ -136,6 +139,7 @@ static const char *type_name(const fe_node *n, const fe_type *t)
     case TY_INTEGER: return (t->bits == 0 && !t->has_range) ? "INTEGER" : NULL;
     case TY_POINTER: return "";
     case TY_ENUM:    return t->name;
+    case TY_RECORD:  return t->name;
     default:         return NULL;
     }
 }

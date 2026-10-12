@@ -604,8 +604,11 @@ refuses such a handler.
 561    135006 JPL I * 6
 ```
 
-**RETURN and ERRETURN inside a handler** (the front end refuses both; HN6). They are the
-ordinary calls of 5LEAV and 5ERET, and the `JMP I` of the ENDON is still written behind:
+**RETURN and ERRETURN inside a handler** (HN6; BUILT in round thirteen for the ND-100: probes
+HR1 to HR3 are the real object, `55 RETURN` is `SAA 67 ; JPL I (5LEAV`, `ERRCODE + 100
+ERRETURN` is `AAA 144 ; JPL I (5ERET` because A still holds ERRCODE, and a RETURN with no
+value is `JPL I (5LEAV`). They are the ordinary calls of 5LEAV and 5ERET, and the `JMP I` of
+the ENDON is still written behind:
 
 ```
 477         6 AFR 2,463
@@ -680,6 +683,49 @@ ZRO SSQ` and `JPL` to the handler (567-570), and a call under it keeps `JPL I (5
 577      5011 STA I * 11
 600    135011 JPL I * 11
 ```
+
+### 1.8 ON ASSERTFALSE (built) and ON OVERFLOW (measured per operator, NOT built)
+
+**ASSERT** (probes AS1, AS2; the real object): the condition's jump over a call. With an
+`ON ASSERTFALSE` handler in force the call is `JPL handler`, without one it is the library's
+`JPL I (5FATA`; no word stands behind either. The handler's entry is the ROUTINEERROR one
+(`COPY SL DX ; STX ,B t ; STA ,B -173`). A call that fails is NOT sent to an ASSERTFALSE
+handler and an ASSERT is not sent to a ROUTINEERROR one: the front end says which kind of
+handler a `IRS_SUB_ENTRY` is (`ir_stmt.handler`), the back end keeps two handlers in force
+(`on_force`, `assert_force`).
+
+```
+AS1  ON ASSERTFALSE DO cnt + 1 =: cnt ENDON ; ASSERT p > 3 ; g + 1 =: g
+474   44606 LDA ,B - 172
+475  171003 SAT 3
+476  141056 SKP DT GRE SA
+477  124002 JMP * 2            over the call
+500  134365 JPL * - 13         the handler
+501   45006 LDA I * 6          the next statement loads g again
+AS2  the same without a handler:  470 135006 JPL I * 6   -> REF 5FATA
+```
+
+**ON OVERFLOW** (probes OV0 to OVG, OVD; `tests/oracle100`). A handler has the entry of a
+ROUTINEERROR one. The test `BSKP ZRO SSQ ; JPL handler` stands behind the instruction of an
+operator of the source that can overflow, and nowhere else. Measured, with the handler
+called (1000 in `cnt`) or not (0):
+
+| operator | instruction | test behind it |
+|---|---|---|
+| `u + v`, `u + 1000`, `u + 1` | `ADD`, `AAA` | `BSKP ZRO SSQ ; JPL` |
+| `u - v`, `v - u`, `u - 1` | `SUB`, `AAA -1` | `BSKP ZRO SSQ ; JPL` |
+| `u * v`, `u * 3`, `u * u` | `MPY` | `BSKP ZRO SSQ ; JPL` |
+| `u / v`, `u / 3` | `RDIV ST` | `BSKP ONE SSZ ; BSKP ZRO SSQ ; JPL` (`-32768 / -1` ran the handler; `30000 / 3` is tested too, it does not overflow) |
+| `u MOD v` | `RDIV ST` | none |
+| `- u`, `ABS(u)`, `u SHIFT 3`, `u ** 2` | none or a call | none |
+
+A store into an array element (`u * v =: ia(2)`, OVD) has the test behind the `MPY` only.
+Not measured: INTEGER4 and the 32-bit operators, `++` and the step of a FOR, an index that is
+worked out, a handler more than 128 words in front of the test (the word of the jump), an
+OVERFLOW and a ROUTINEERROR handler in one routine, and the instructions the back end writes
+for addresses. To build it the front end must tell the back end that a handler is an OVERFLOW
+one (`ir_stmt.handler` has room for the value 2) and `binary` in `emit100.c` writes the two
+words behind the four instructions above while one is in force.
 
 ## 2. MONITOR_CALL (MC1, MC2)
 

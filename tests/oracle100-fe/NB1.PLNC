@@ -1,0 +1,14 @@
+MODULE nb1
+INTEGER ARRAY : stack(0:300)
+BYTES : nb(-3:4)
+INTEGER : x
+PROGRAM : main
+INISTACK stack
+#A =: nb(-3)
+nb(-3) =: x
+OUTPUT(1,'I7',x)
+#B =: nb(2)
+nb(2) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

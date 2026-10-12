@@ -1456,6 +1456,12 @@ stops the program with a message that says which. One of the two sides is wrong 
 which one can only be settled on real SINTRAN. The cases are in
 `docs/host/ndmonlib-review.md` section 6.
 
+**214B, 2026-10-12:** the chat client calls it, and the real client on real SINTRAN printed the
+right user name (`docs/chat/status.md` 5.5), which tells that the real monitor writes the name
+where the string descriptor points. A program that links `runtime/planc_monx.o` (the chat) gets
+a host handler that does that (Q19). Without that object 214B is still refused. The other six
+stay refused; the chat does not use them.
+
 Still not known for 32B: whether real SINTRAN sends the zero bytes of `BYTES : msg(0:9)`
 holding `HIJ` to the terminal. `#MON_P` hands over all ten bytes and an apostrophe; ndmonlib
 stops at the first zero byte; the terminal shows no difference.
@@ -1473,6 +1479,60 @@ further.
 Real `#FATA`: `ASSERT VIOLATION AT ` and the return address as 11 octal digits. The host has no
 ND-500 code address. `planc_fata` prints `ASSERT VIOLATION AT (HOST)`. No probe reaches it. Two
 bytes the real routine sends before the text were not worked out.
+
+### H5, a later measurement (2026-10-12)
+
+`e2e_host` 140 of 140 natively in 58.5, 66 and 71.5 seconds (three runs), Debug build
+with sanitizers, build directory on the Linux disk of WSL, the source tree on the Windows disk.
+So the 512 seconds were not seen again with the build directory on the Linux disk. The
+cause of the 512 is still not found; this entry stays open until it is.
+
+### H6 - The monitor call routines MON1 ... MN120 are written from the manual, not read from the real code
+
+`runtime/planc_monlib.c`: the signatures are those of ND-60.117.5 appendix E, the monitor call's
+parameters in the order ndmonlib's handlers read them. The code of the real routines
+(`MON-CALL-LIB-A00:NRF`) is not on this machine in a form that can be read, so it is NOT known whether
+the real `MON1` goes through `#MON_P` or makes the call itself, nor what it leaves in registers
+and its frame. A program can see the out-value, W1 and K, and those are given. If the real
+routines differ in something visible, this is where it shows. To close: disassemble the module of
+`MON1` from `MON-CALL-LIB-A00` or `COBOL-85-LIB` in a linked domain (`nd500-dis`) and compare.
+
+### H7 - The real VTM sends one cursor position the host screen library does not
+
+In the console stream of the real chat client (`tests/host/chat/real-client-console.bin`), where the
+client clears its "who is here" and "rooms" panels (`VTCREC` over 7 rows, 31 columns, with a
+viewport), the stream holds `ESC [ 13 ; 25 H` after the 31 blanks of row 13 and before `ESC [ 14 ; 25 H`.
+It is there in both panels of every real run (the four pairs of `docs/chat/status.md` 12), 201
+bytes after the start of the output of that call (the `ESC [ 22 ; 4 H` of the call before, then 194
+bytes of clearing). The host library does not send it. The screen text is the same. Not understood:
+a guess is that VTM's output buffer of about 200 bytes is flushed there and VTM sends the cursor
+position again; but the frame of the same client (2000 bytes in one go) has no such position, so
+the guess is incomplete. `e2e_chat_host` holds the host stream to exactly these two tokens in these
+two places and fails on any other difference. To close: measure `VTCREC` with other sizes on real
+SINTRAN (the KEYPROB-style probe of `VTM-KEY-CODES.md`) and find the rule.
+
+### H9 - Rules of ndlibxmsg that are guesses
+
+The list is `docs/host/ndlibxmsg.md` section 4: what a joiner past the last seat gets back
+(`XRBUS`), two ports of one name, `XMPFREA` for more than the message holds, the port current and
+the task current message being one, the high word of a magic number, the extra out-values of
+`XMPFM2P`, a negative `XMPINFC`, the message space. None is reached by the chat script. Each is
+measured on real SINTRAN (the chat server and a test client, or the sample of the manual) and the
+entry closed one rule at a time.
+
+### H10 - `build.bat` (release) stops on GCC 16: `-Werror=clobbered` in `nd500_emit`
+
+2026-10-12, w64devkit GCC 16.2.0, `-O2`: `src/be-nd500/emit.c` line 1734, `nd500_emit`: argument
+`unit` and argument `len` "might be clobbered by 'longjmp' or 'vfork'". The ND-500 back end
+uses `setjmp`; the arguments are read after the `longjmp` return. It does not show without
+optimisation. Not changed: it is the ND-500 back end's. PLAN.md phase 5 todo 8 named
+`-Wformat-truncation`; that was a guess and it is not the stop.
+
+### H11 - `build.bat debug` stops: `%lu` for a 64-bit value in `e2e_nd500.c`
+
+2026-10-12, MinGW: `src/ndlink/tests/e2e_nd500.c` line 66, "format '%lu' expects argument of type
+'long unsigned int', but argument 4 has type 'long long unsigned int'". `long` is 32 bits on
+Windows. Not changed: it is the linker's tests.
 
 ## nd100 - the ND-100 back end, the BRF converter and the layout for the ND-100
 
@@ -1502,7 +1562,7 @@ memory of `src/be-nd100/emit100_regs.inc`. The causes, and the probes each one h
 Nothing of this changes what a program computes: every rule only leaves out a load whose
 value is already in the register, or takes the operand from the register that holds it.
 
-### D2 - Routines on the ND-100: only one-word values are done
+### D2 - Routines on the ND-100: what is built, what is measured and not built
 
 **Done (2026-10-12):** the frame is a matter of the machine (`src/fe/lower.c`, "THE FRAME
 PER MACHINE"; the frame columns of the table in `src/fe/layout.inc`), and the ND-100 back
@@ -1512,36 +1572,49 @@ anywhere in an expression (`src/be-nd100/emit100_routines.inc`; every sequence w
 listing lines in `docs/be-nd100/routine-patterns.md`). N100G is the real object word for
 word; nine more probes with routines run right and are open under D1.
 
-**Round twelve (probes EN1 to EN7, `tests/oracle100`, `genp13.py`):**
-- a parameter, in-value, out-value and local of TWO words (INTEGER4) are built (D20): EN4, EN5
-  and EN6 are the real object; a wider value than two words (REAL) is refused everywhere (B3);
-- **a routine written behind the main program: BUILT** (EN1, EN7: the real object and program
-  file). The routine stands behind the main program's lists and texts, as any routine behind a
-  routine, and data-elements declared behind the main program stand behind it (the front end
-  counts the main program as a body); `nd100_emit` in `emit100.c`;
-- **a routine inside a routine: measured (EN3), not built.** The inner routine is NOT written
-  inside the outer one: it stands in FRONT of it, a local subroutine with no 5ENTR. Real object
-  (EN3): inner `STZ * ; COPY SL DX ; STX ,B t ; LDA ,B m ; AAA 1 ; LDX ,B t ; JMP ,X 1`, then the
-  outer routine `COPY AD1 SL DX ; JPL I (5ENTR ; STZ * ; LDA ,B n ; STA ,B m ; JPL I inner ; JPL I
-  (inner ; JPL I (5ERET ; AAA 1 ; JPL I (5LEAV`. The parameter `m` is a word of the OUTER frame
-  (the inner routine has no frame of its own), the return address is kept in a frame word
-  (`STX ,B t`) and the return is `JMP ,X 1`. The IR has the
-  local subroutine statements (`IRS_SUB_ENTRY`, `IRS_SUB_CALL`, `IRS_SUB_RETURN`) with the inner
-  code in line behind a jump; the ND-100 back end writes none of them (also not for a FOR over a
-  list), and the order (in front of the outer routine) is not what the IR gives;
-- **INISTACK in a routine: the real compiler gives an ERROR for an array that belongs to the
-  routine** (EN2: `INVALID ARRAY FOR INISTACK INVOCATION "OWN"`). What it takes there (an array
-  of the module?) was not probed; ours refuses a routine with INISTACK by its own message and
-  does not give that message (a front-end rule to add: compare with PLANC-500 G);
-- STANDARD routines and calls through routine pointers: not measured.
+**Round twelve (probes EN1 to EN7, `tests/oracle100`, `genp13.py`):** a parameter, in-value,
+out-value and local of TWO words (INTEGER4) are built (D20): EN4, EN5 and EN6 are the real
+object; a wider value than two words (REAL) is refused everywhere (B3); a routine written
+behind the main program is BUILT (EN1, EN7).
 
-**Still refused, each with its own message, because PLANC-100 was not measured for it:**
-- a routine inside a routine (above), INISTACK in a routine that is not the main program (above),
-  STANDARD routines, calls through routine pointers, and
-  record, array, BYTES and BOOLEAN parameters and values are built since 2026-10-12
-  (`emit100_rec.inc` D15, `emit100_data.inc` D13);
-- ON ROUTINEERROR: the word after a call is then a jump to the handler (RM 12268), not
-  `JPL I (5ERET`. Measured 2026-10-13, not built: D27.
+**Round thirteen (probes NA1 to NAP, NS1 to NS3, NP1 to NP8, NI1 to NI4, `genp14.py`):**
+- **A routine inside a routine: BUILT, 19 probes the real object and program file** (NA1 to
+  NA9, NAA to NAE, NAG, NAM to NAP; `routine-patterns.md` section 10). The inner routine is a
+  local subroutine in FRONT of the outer one (and in front of the eight zero words in the main
+  program), `COPY SL DX ; STX ,B t` ... `LDX ,B t ; JMP ,X 1`, parameters and locals in the
+  outer frame, arguments written with `STA ,B`, a call inside it ends in `JMP I ,B t`, and the
+  waiting words of an inner routine are never given back - everything declared behind it
+  moves up by them (`em->shift`; `ir_routine.frame_size` is set for a nested routine on the
+  ND-100 for it). `emit_sub` and `emit_subs` in `emit100_routines.inc`. **Still refused,
+  each by name:** a handler, a FOR over a list, a local array or a value of a store into BYTES
+  in a routine that has an inner routine; ERRETURN, MONITOR_CALL and a call of the outer
+  routine inside the inner routine; an array, BYTES, text or 32-bit parameter or value of the
+  inner routine; a routine inside a routine inside a routine. **A PLANC-100 F defect, not
+  copied:** an inner routine that calls ITSELF never ends in the real program - the return
+  address is one word of the frame and the second call writes over it (probe `m + inner(m
+  - 1)`, no `.out`, on no list).
+- **INISTACK in a routine: BUILT** (NI1 to NI4 the real object): `5INIT`, the five words of
+  the main program, the parameters and the value word copied from the caller's element, an
+  in-value kept in word 4 of the head meanwhile. The error for an array declared in the
+  routine is `INVALID ARRAY FOR INISTACK INVOCATION "OWN"` in both real compilers and now in
+  ours (`check_inistack` in `parse.c`; `tests/oracle/dcl/INI10`).
+- **A call through a routine pointer: BUILT for a routine without an out-value** (NP1, NP3,
+  NP8, the real object; `IND(vp)` with no parameter list is read as the call on the ND-100
+  only). **The value of such a call is refused: PLANC-100 F writes wrong code for it, see
+  D44.** Not measured: a pointer that is a local or a parameter, a pointer call with an
+  in-value, a routine pointer as a parameter of the routine that calls (NP7 is the real
+  program, the object not compared because of D44).
+- **STANDARD routines: measured, NOT built** (NS1 to NS3; `routine-patterns.md` section 13):
+  the arguments go as addresses, `5CALL` with FREES + 6 in A and the number of parameters in T,
+  no word behind the call, `LDA I ,B` in the callee. What an array, record, element or local
+  argument is, two worked-out arguments and a call in an argument were not probed. Ours
+  refuses a STANDARD routine.
+
+**Still refused, each with its own message:**
+- ON ROUTINEERROR handlers inside a routine inside a routine (above), a pointer call of the
+  kinds above, and a STANDARD routine;
+- record, array, BYTES and BOOLEAN parameters and values are built since 2026-10-12
+  (`emit100_rec.inc` D15, `emit100_data.inc` D13).
 
 `lower.c` still has ND-500 sizes written into it outside the frame: the 4-byte index of
 an array element (the ND-100 back end takes the widening off again, `index_16` in
@@ -1550,13 +1623,20 @@ words of an array POINTER (`desc_word`, `lower_desc_store`). The set and pointer
 reached only by constructs that are refused for the ND-100 and have to be made a matter
 of the table when those are built. Made a matter of the table 2026-10-12: the BOOLEAN of
 a relation and of NOT (`bool_size`), the size of an array element (`elem_scalar_of`), the
-words of a descriptor parameter (`index_bound`, `frame_desc`).
+words of a descriptor parameter (`index_bound`, `frame_desc`). Made a matter of the table in
+round thirteen: the size of the word for the return address of a routine inside a routine
+(2 bytes on the ND-100).
 
 ### D3 - Eight zero words in front of the main program, use not known
 
 Every object of PLANC-100 F has an `AFL 10` group in front of its MAIN group. The back end
 writes eight zero words there because the real compiler does. What reads or writes them
-(`5INIT`?) was not looked up in the library's code.
+(`5INIT`?) was not found. Round thirteen tried to read the library's `5INIT` (the unit of
+`PLANC-1BANK-F00:BRF` that holds `5PGTB`, `5INIT`, `5ENTR`, `5ERET` and `5LEAV`) from the
+dump of `brfdump`: the words of that unit are patched by `AFR` groups, which the quick
+script did not apply, and the disassembly was not readable. Nothing was concluded. The
+route that will work: load the library with the real BRF-LINKER, take the `:PROG`, and
+disassemble `5INIT` from the loaded program (`tools/oracle/nd100-diff/dis.sh`). Not done.
 
 ### D4 - Type rules that depend on a size, for the ND-100 (measured in round twelve)
 
@@ -1796,24 +1876,18 @@ DF1 are the real compiler's object and program file.
 a loop (`rec_x_holds`); whether PLANC-100 keeps it there was not probed. If it does, such
 a program is one `LDX` longer than the real one and prints the same.
 
-### D16 - `IND(p).component` is refused by the front end; PLANC-100 F takes it
+### D16 - `IND(p).component` is refused by the front end; PLANC-100 F takes it (closed, round thirteen)
 
-`IND(rp).cb =: x` with `rp` a pointer to a record compiles in PLANC-100 F (0 diagnostics;
-the code is that of `rp.cb`: `LDA ,X 1`, measured 2026-10-12 with the first form of probe
-DR2). Our front end reads it as `IND` of `(rp).cb` and says `ILLEGAL DATA TYPE "INTEGER"`,
-for both targets. PLANC-500 G was not asked. The probe DR2 was changed to `rp.cb` so that
-it is in the gate; the fault is in the parser (`src/fe/parse.c`, where `IND` takes its
-operand) and is not touched from the ND-100 side.
-
-**Cause located 2026-10-12, not fixed.** `IND` is read as an operator in front of a whole
-operand with everything that follows it (`parse_expr(p, y->prio + 1)` where a standard
-routine without brackets takes its operand, `src/fe/parse.c`): `(rp).cb` is read first,
-and IND then stands in front of an INTEGER. ADDR has the opposite rule built there
-("the name alone", `no_postfix`). The fix is to read a bracketed operand of IND alone and
-to apply what follows to the result. But that changes the meaning of `IND(r).pc` with `r`
-a record and `pc` a pointer component, which is `IND(r.pc)` today: what PLANC-100 F and
-PLANC-500 G say to that line must be measured first (two probes, one per compiler), then
-the parser, a unit case, and DR2 back to `IND(rp).cb`.
+`IND(rp).cb` is `(IND(rp)).cb` in PLANC-100 F and in PLANC-500 G alike; `IND(r).pc` with `r`
+a record (not a pointer) is the error `ILLEGAL DATA TYPE "ONE"` in both - it is NOT
+`IND(r.pc)` (probes IP1, DP2, DP3; DP2 and DP3 run on both compilers and print the same
+text). `IND r.pc` without brackets stays `IND(r.pc)`. Fixed in `src/fe/parse.c` (the operand
+of IND is read alone when a bracket follows it) and `src/fe/types.inc` (a record type is
+named in the message: `ty->name` for a named record). `tests/oracle/dcl/IND01` to `IND03`
+are on the manifest of the message texts, 518 probes match word for word. The unit suite is
+162 of 162, `bytes_nd500` and `e2e_host` are unchanged. The ND-100 back end builds
+`IND(rp).cb` and the component of what a pointer COMPONENT points at (`r.pc.v`, `rp.pc.v`,
+`x =: rp.pc.v`, `IND(r.pc).v`: DP2 to DP8, the real object; `record-patterns.md` section 5).
 
 ### D17 - A component or ADDR of an IMPORTED record: measured, refused by the front end
 
@@ -2148,19 +2222,21 @@ is a word (INTEGER2 is 16 bits like INTEGER), so there is nothing to widen; the 
 zero routine, the named constants) is the real object (`e2e_nd100`, `must`). Not measured on either
 compiler: AND, XOR, `/` and MOD with 0.
 
-### D31 - ON OVERFLOW and ON ASSERTFALSE on the ND-100: measured in part, refused
+### D31 - ON OVERFLOW on the ND-100: measured per operator, refused; ON ASSERTFALSE and RETURN in a handler are built
 
-The front end refuses both for the ND-100 layout (`src/fe/lower.c`, `N_ON`: `ON OVERFLOW
-or ON ASSERTFALSE for the ND-100`); the chat sources use neither. **Measured** (probe
-`tests/oracle100/HN6`, on no list of the gate; `docs/be-nd100/handler-patterns.md` 1.7):
-an ON OVERFLOW handler has the entry of a ROUTINEERROR handler, and behind an arithmetic
-instruction that can overflow PLANC-100 F writes `BSKP ZRO SSQ ; JPL handler` - `p * 30000`
-is `LDA ,B p ; MPY * ; BSKP ZRO SSQ ; JPL * -12 ; STA I g` (listing 565-571), and the probe
-prints 1001: the handler runs, where PLANC-500 G's never does. A call under it keeps `JPL I
-(5ERET`. **Not measured:** which instructions get the test (only MPY was probed), ON
-ASSERTFALSE, an OVERFLOW and a ROUTINEERROR handler in one routine. How to close it: a
-probe per operator, then the test behind each in `binary` of `emit100.c`, and the
-intermediate form must say which condition a handler is for.
+**Built in round thirteen:** `ON ASSERTFALSE` and ASSERT with and without a handler (AS1,
+AS2: `JPL handler`, `JPL I (5FATA`), RETURN and ERRETURN inside a ROUTINEERROR handler (HR1
+to HR3). All five are the real object. `ir_stmt.handler` of a handler's `IRS_SUB_ENTRY` tells
+the back end an ASSERTFALSE handler (`handler-patterns.md` section 1.8).
+
+**ON OVERFLOW stays refused for the ND-100** (`ON OVERFLOW for the ND-100`). Measured with 17
+probes (OV0 to OVG, OVD): the test `BSKP ZRO SSQ ; JPL handler` stands behind `ADD`, `SUB`,
+`MPY` and `AAA` of an operator of the source, and `BSKP ONE SSZ ; BSKP ZRO SSQ ; JPL
+handler` behind the `RDIV` of a division; not behind MOD, a minus sign, ABS, SHIFT or `**`.
+The table is in `handler-patterns.md` section 1.8. Not measured: INTEGER4 operators, `++`, the
+step of a FOR, indexes, a handler more than 128 words back, an OVERFLOW and a ROUTINEERROR
+handler together. To build it: `ir_stmt.handler` 2 for the handler, and the two or three
+words behind the four instructions in `binary` of `emit100.c` while the handler is in force.
 
 ### D32 - A value that waits inside a handler: PLANC-100 F writes over the statement it cut into; ours refuses
 
@@ -2422,6 +2498,20 @@ question as 7.1 EB, answered there only for the jump); (c) a plain loop jump bac
 long when an earlier far jump back to the same label exists: no source construct makes both;
 (d) STF and STD through X beside a control variable, a control variable of two words (an
 INTEGER4 FOR variable is refused: D20), and T (not only X) behind the end of a loop.
+
+### D44 - The value of a call through a routine pointer: PLANC-100 F writes wrong code; ours refuses
+
+Probes NP2, NP4, NP5, NP7 (`tests/oracle100`, round thirteen). With `fp` a pointer to `ROUTINE
+VOID,INTEGER (INTEGER)` that doubles: `IND(fp)(21) =: g` prints 21 (the manual: 42),
+`IND(fp)(21) + 1 =: g` prints 22 (43), `IND(fp)(h) =: g` with h = 4 prints 4 (8), and
+`IND(q)(3) + 1 =: g` in a routine prints 4 (7). The real code is `SAA 26 ; STA I g ; LDX ,B
+-176 ; STA ,X 6 ; LDX I fp ; JPL ,X 0 ; JPL I (5ERET`: the statement is worked out with the
+ARGUMENT in place of the call, and the call is made behind it with whatever A holds, its
+value thrown away. A pointer call that is an argument of another call is right (NP6 prints
+10). Ours refuses the value of a pointer call by this name (`call_routine`); the pointer
+call as a statement (NP1, NP3, NP8) is the real object. To follow the manual would write
+code that no probe has: it is not built.
+
 
 ### C12 and C10, round eleven (2026-10-12)
 

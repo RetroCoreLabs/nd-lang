@@ -485,8 +485,8 @@ static int elem_of(emitter *em, const ir_expr *e, elem *el)
      * address word holds a WORD address: for a word array that is value / 2; for BYTES
      * the byte of index k is byte k of the area that starts at that word, so the value
      * must be even (DP 2.7: an odd lowest index puts an unused byte in front). */
-    if (base->value % 2 != 0 && (!el->bytes || base->value > 0)) {
-        refuse(em, "BYTES whose lowest index is negative and odd (BUGS.md nd100 D13)");
+    if (base->value % 2 != 0 && !el->bytes) {
+        refuse(em, "an element of an array of words whose address for index 0 is not a whole word");
         return 0;
     }
     el->word = base_word(em, base->var, bytes_index0(base->value));

@@ -591,6 +591,42 @@ static void rec_operand(emitter *em, const char *op, const ir_expr *e)
     rec_op(em, op, &c);
 }
 
+/*
+ * A component of the record that a pointer COMPONENT points at: "r.pc.v", "rp.pc.v",
+ * "IND(r.pc).v", "IND(rp.pc).v" (probes DP4 to DP8). The pointer component is loaded
+ * straight into X, no A:
+ *     r.pc.v =: x         LDX * r ; LDX ,X k(pc) ; LDA ,X k(v) ; STA I x       (DP5 512-515)
+ *     rp.pc.v =: x        LDX I rp ; LDX ,X k(pc) ; LDA ,X k(v)                (DP6 512-514)
+ *     x =: rp.pc.v        LDA I x ; LDX I rp ; LDX ,X k(pc) ; STA ,X k(v)      (DP7 512-515)
+ * Returns 1 and the pointer component in *ic when `addr` (the address of the record, as the
+ * front end gives it, under a widening) is such a component of a record of the module or
+ * behind a pointer of the module. */
+static int rec_chain(const emitter *em, const ir_expr *addr, comp *ic)
+{
+    const ir_expr *in = addr != NULL && addr->kind == IRX_WIDEN ? addr->a : addr;
+    if (in == NULL || in->size != 2 || (in->kind != IRX_AT && in->kind != IRX_VAR))
+        return 0;
+    if (!rec_comp(em, in, ic, 0))
+        return 0;
+    return ic->kind == RC_MODULE || ic->kind == RC_GPTR;
+}
+
+/* X := the record the pointer component `ic` points at */
+static void rec_chain_x(emitter *em, const comp *ic)
+{
+    /* RULE: the record or pointer of the first step is ALWAYS loaded, never taken from X
+     * (X held the record: DP5 reloads it) and never from A (A held the pointer: DP6 has LDX I
+     * rp, not COPY SA DX).
+     * WHY: DP5 512-513, DP6 512-513 against the single-step forms of DR1 and DR2, which
+     * do use both.
+     * LIMIT: measured with one earlier use of the record or pointer each. */
+    if (ic->kind == RC_MODULE)
+        ref(em, "ldx", address_of(em, ic->var));
+    else
+        ref(em, "ldx i", address_of(em, ic->var));
+    insn(em, "ldx ,x %d", ic->k);
+}
+
 /* The value of the component e into A. A component behind an address that is worked out
  * (the record a routine gave back): the address into A, COPY SA DX, LDA ,X k - the form
  * of the record in-value (DR3 563-564); for a call it was measured with a whole record
@@ -604,6 +640,12 @@ static void rec_load(emitter *em, const ir_expr *e)
         return;
     }
     if (c.kind == RC_WORKED) {
+        comp ic;
+        if (rec_chain(em, c.addr, &ic)) {
+            rec_chain_x(em, &ic);
+            insn(em, "lda ,x %d", c.k);
+            return;
+        }
         if (c.addr->kind == IRX_WIDEN && c.addr->a && c.addr->a->size == 2)
             /* a pointer that is itself a 16-bit value from somewhere else - an element
              * of an array of pointers: "IND(pa(i)) + 1" is LDX I i ; LDX ,X I * pa ; LDA
@@ -1007,6 +1049,17 @@ static int rec_eval(emitter *em, const ir_expr *e)
                 insn(em, "sta ,x %d", c.k);
             }
             return 1;
+        }
+        if (rec_comp(em, e->b, &c, 0) && c.kind == RC_WORKED) {
+            comp ic;
+            if (rec_chain(em, c.addr, &ic)) {       /* x =: rp.pc.v (DP7) */
+                eval(em, e->a);
+                if (!em->why) {
+                    rec_chain_x(em, &ic);
+                    insn(em, "sta ,x %d", c.k);
+                }
+                return 1;
+            }
         }
         if (!rec_comp(em, e->b, &c, 0) || c.kind == RC_WORKED) {
             refuse(em, "a store into this kind of record component (behind an address "

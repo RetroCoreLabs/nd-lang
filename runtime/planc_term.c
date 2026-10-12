@@ -8,10 +8,10 @@
 #include <string.h>
 
 #ifdef _WIN32
-#include <io.h>
-#include <conio.h>
+#include <winsock2.h>              /* before windows.h, or the header warns */
 #include <windows.h>
-#include <winsock2.h>
+#include <conio.h>
+#include <io.h>
 #else
 #include <errno.h>
 #include <poll.h>
@@ -60,7 +60,17 @@ static int stdin_ready(void)
     }
     if (GetFileType(h) == FILE_TYPE_CHAR)
         return _kbhit() != 0;
-    return 1;                           /* a file: a read does not wait                 */
+    if (GetFileType(h) == FILE_TYPE_DISK) {
+        /* a file: bytes are there while the position is before the end */
+        LARGE_INTEGER size, pos;
+        if (!GetFileSizeEx(h, &size))
+            return -1;
+        pos.QuadPart = 0;
+        if (!SetFilePointerEx(h, pos, &pos, FILE_CURRENT))
+            return -1;
+        return pos.QuadPart < size.QuadPart;
+    }
+    return 1;                           /* anything else: a read does not wait          */
 }
 
 static int read_one(void)

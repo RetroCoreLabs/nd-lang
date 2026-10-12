@@ -356,7 +356,26 @@ static const char *const must_object[] = {
     "ES1", "ES2", "EG1", "EG4", "EG6", "EG8",
     /* D4: an INTEGER4 variable as an INTEGER WRITE parameter (TY09), and the INTEGER2 and
      * INTEGER1 ones beside it (TY07, TY08): no message, the word is copied back widened */
-    "TY07", "TY08", "TY09"
+    "TY07", "TY08", "TY09",
+    /* round thirteen (tools/oracle/probes100/genp14.py, BUGS.md nd100 D2, D16): a routine
+     * inside a routine - its heading, two parameters, a WRITE parameter, a local of its own,
+     * the parameter and a local of the routine round it, two inner routines, two calls in
+     * one expression, inside the main program, an in-value, a RETURN in the middle, as an
+     * argument of an ordinary routine, a call and an OUTPUT inside it, values that wait
+     * inside it and outside it, one and two of them, a BOOLEAN value (NA1 to NAP,
+     * docs/be-nd100/routine-patterns.md section 7); calls through a routine pointer, with
+     * and without parameters (NP1, NP3, NP8); INISTACK in a routine, with parameters and an
+     * in-value (NI1 to NI4); IND(p).component and a component of what a pointer component
+     * points at (DP2 to DP8, BUGS.md nd100 D16) */
+    "NA1", "NA2", "NA3", "NA4", "NA5", "NA6", "NA7", "NA8", "NA9", "NAA", "NAB", "NAC",
+    "NAD", "NAE", "NAG", "NAM", "NAN", "NAO", "NAP",
+    "NP1", "NP3", "NP8", "NI1", "NI2", "NI3", "NI4",
+    "DP2", "DP3", "DP4", "DP5", "DP6", "DP7", "DP8",
+    /* the layout row of src/fe/layout.inc: the size of sets (LY1, LY5), pointers to arrays
+     * (LY2), REAL arrays and record components (LY3, LY4), a record ARRAY PACKED (LY4); the
+     * programs only declare them, and a marker word in front and behind each puts the size
+     * into the object */
+    "LY1", "LY2", "LY3", "LY4", "LY5"
 };
 /* A WRITTEN DIFFERENCE, BUGS.md nd100 D12: the real compiler's register memory gives a
  * wrong result here, so ours follows the manual and the object differs for good. "b =: c

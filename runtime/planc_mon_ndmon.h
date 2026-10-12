@@ -34,6 +34,10 @@ int planc_mon_state(void);
  * InBufferSpace gives). Used by the host handlers of planc_monx.c. */
 int planc_mon_input_waiting(void);
 
+/* One byte from logical device `device` (monitor call 1B), or -1 on an error. The byte
+ * has its parity bit as the monitor gives it. Waits as 1B does. */
+int planc_mon_inbyte(uint32_t device);
+
 /* Asks that `hook` be run at the end of every planc_mon_start, after ndmonlib's table
  * of handlers is made: an extension library uses it to register host handlers for
  * monitor calls ndmonlib has only a stub for (runtime/planc_monx.c). Not run before

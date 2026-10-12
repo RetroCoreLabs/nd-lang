@@ -57,8 +57,13 @@
  *   a record                                   its components one after the other, each
  *                                              as a data-element of its own (probes DR1,
  *                                              DR4; the note at the row)
- *   NOT MEASURED, so 0 in the table and refused: arrays of REAL and REAL8, pointers to
- *   arrays, sets, RECORD PACKED.
+ *   a pointer to an array or to BYTES          6     three words (probe LY2)
+ *   a set                                      2, 4, 8, 16 ... : the members, as bits, rounded up
+ *                                              to a power of two of at least 16 (probes LY1,
+ *                                              LY5; type_size_of). Only the size: every
+ *                                              operation on a set is refused.
+ *   REAL, REAL8 as an element                  6, 8 (probe LY3)
+ *   NOT MEASURED, so 0 in the table and refused: an array of array pointers.
  *
  * THE FRAME COLUMNS (head, errcode, descriptor, address) say how the stack element of a
  * routine is made on each machine. They are used by lower.c, which has the rule, the
@@ -80,15 +85,20 @@ static const target_layout layouts[] = {
        * order of the object (docs/be-nd500/code-patterns.md 6.5). */
       /* for_start_first */ 1 },
     { 100,
-      /* simple  */ { 2,  2, 2, 4,  2, 2,  4,   2,   2,   2,    6,   8,     2,  0 },
+      /* simple  */ { 2,  2, 2, 4,  2, 2,  4,   2,   2,   2,    6,   8,     2,  6 },
       /* element: every element but a BYTE is as big as the data-element of its type -
        * INTEGER1, INTEGER2, BOOLEAN and a pointer one word, INTEGER4 two. Measured on
        * PLANC-100 F, tests/oracle100 DM1 (load addresses of its listing): INTEGER1 ARRAY
        * ba(-2:2) is the five words 511-515, INTEGER2 ARRAY ha(0:4) 516-522, BOOLEAN ARRAY
        * fa(1:3) three words from 523, INTEGER POINTER ARRAY pa(0:2) three from 526,
        * INTEGER4 ARRAY la(1:3) six from 531. docs/be-nd100/record-patterns.md 2.1.
-       * REAL, REAL8 and array pointers as elements are not measured: 0. */
-      /* element */ { 2,  2, 2, 4,  2, 2,  4,   1,   2,   2,    0,   0,     2,  0 },
+       * REAL ARRAY ra(0:2) is nine words and REAL8 ARRAY rb(0:2) twelve: an element is as big
+       * as the data-element (tests/oracle100 LY3; the arrays are refused with every REAL
+       * on every target, BUGS.md B3). An array pointer is three words as a data-element
+       * of its own and as a component of a record (LY2, LY4: INTEGER ARRAY POINTER, BYTES
+       * POINTER, INTEGER4 ARRAY POINTER and INTEGER2 ARRAY POINTER alike); an ARRAY of array
+       * pointers is not measured: 0. */
+      /* element */ { 2,  2, 2, 4,  2, 2,  4,   1,   2,   2,    6,   8,     2,  0 },
       /* records 1: a component is laid out like a data-element of its own - a whole
        * word for INTEGER1, BOOLEAN and BYTE too, nothing between the components.
        * Measured, tests/oracle100 DR1: r2 := (5, -3, TRUE, 65, 300) with the components
@@ -199,7 +209,10 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element,
          * measured. */
         if (t->packed && t->base && t->base->kind == TY_BOOLEAN)
             return 0;
-        if (t->packed && t->base && L->machine == 100 && t->base->kind != TY_BYTE)
+        /* a record ARRAY PACKED is as big as without PACKED: pr2 ARRAY PACKED (1:3) with
+         * three words to a record is nine words (probe LY4 of tests/oracle100) */
+        if (t->packed && t->base && L->machine == 100 && t->base->kind != TY_BYTE &&
+            t->base->kind != TY_RECORD)
             return 0;
         return t->base ? type_size_of(L, t->base, 1, size, align) : 0;
     case TY_RECORD:
@@ -219,7 +232,7 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element,
          * puts it, and using it fails the compile by name. */
         uint32_t members;
         const fe_type *b = t->base;
-        if (!b || !L->set_word)
+        if (!b || (!L->set_word && L->machine != 100))
             return 0;
         if (b->kind == TY_ENUM) {
             const fe_sym *f;
@@ -234,6 +247,20 @@ static int type_size_of(const target_layout *L, const fe_type *t, int element,
             members = 256u;             /* at most 256 members, RM 5551; the real compiler
                                            gives a longer set 32 bytes (probe SC03; lower.c,
                                            set_shape) */
+        if (L->machine == 100) {
+            /* THE ND-100: the bits of the members are rounded up to a power of two, at
+             * least one word (probes LY1 and LY5 of tests/oracle100, PLANC-100 F): 1 to 16
+             * members are 1 word, 17 to 32 two words, 33 to 64 four, 65 to 128 eight, 129
+             * to 256 sixteen. (The ND-500 rounds up to whole words of 32 members: 65 to 96
+             * members are 12 bytes there.) Only the size is built: a set is still refused
+             * by every operation, set_word stays 0 for this machine. */
+            uint32_t bits = 16u;
+            while (bits < members)
+                bits *= 2u;
+            *size = bits / 8u;
+            *align = 2;
+            return 1;
+        }
         *size = (members + L->set_word * 8u - 1u) / (L->set_word * 8u) * L->set_word;
         *align = L->set_word;
         return *size != 0;

@@ -20,8 +20,8 @@ day; section 8 has the second run).
 - **Under the standalone nd500x neither runs, and neither does the real one.** All six
   domains stop at their first XMSG call, monitor call 513B, which nd500x and ndmonlib do
   not have. The client stops after 12 instructions, the server after 174.
-- **Not run:** the host target (no XMSG and no screen library there), a real ND-5000 (none
-  at hand), and most of the client's commands (section 9).
+- **Not run:** a real ND-5000 (none at hand) and most of the client's commands (section 9). The
+  host target runs since 2026-10-12 (section 13).
 - A new test, `ndlink_chat`, holds the build and the header of both domains (section 7).
 
 What "real" means in this document: PLANC-500 G, ND Linker B01, the libraries, SINTRAN III,
@@ -488,8 +488,8 @@ went from 09:34 to 09:35. The test `ndlink_chat` passes with it.
 
 - **No real ND-5000.** Everything "on real SINTRAN" is real system software on emulated
   machines.
-- **The native host** was not tried: there is no XMSG and no screen library there. All four
-  sources do go through `plancc --emit c` with exit 0; nothing was linked or run.
+- **The native host** was not tried when this section was written (it ran from 2026-10-12:
+  section 13). All four sources went through `plancc --emit c` with exit 0.
 - **Most of the client.** Typed and seen: a line, `/help`, `/who`, `/list`, `/nick`,
   `/topic <text>`, `/exit`. Not typed: `/join`, `/leave`, `/tell`, `/map`, `/w`, `/close`,
   `/topic` alone, ctrl-W, function keys, paging back, a line longer than the input field,
@@ -536,12 +536,12 @@ look further, not to repair something known.
 
 **On the native host:**
 
-8. The same XMSG, as a library for native programs. *Owner: `ndlibxmsg`, not started.*
-9. The screen: PLANC-SCREEN-H and VTM exist only as compiled ND libraries; no source was
-   found (`docs/be-nd500/vtm-library-search.md` section 7). They have to be written again
-   on top of the terminal tables. *Owner: a missing library.*
-10. The seven monitor calls of `BUGS.md` H1 (214B is one the client uses). *Owner: ndmonlib
-    or the host binding, to be settled on real SINTRAN.*
+8. **Done 2026-10-12:** the same XMSG as a library for native programs, `ndlibxmsg`
+   (`docs/host/ndlibxmsg.md`).
+9. **Done 2026-10-12:** the screen, written again on a VT100 model from the bytes of the real
+   run (`runtime/ndlibscreen`).
+10. **Partly done:** the monitor calls the chat uses on the host (66B, 267B, 307B, 36B, 214B) have
+    host handlers (`runtime/planc_monx.c`, Q19); the other six of `BUGS.md` H1 are still refused.
 
 **For the same bytes as the real chain (the requirement, not needed to run):**
 
@@ -812,3 +812,21 @@ start-up line and called all three pairs different; the corrected check was run 
 files of the last boot (all three pairs the same), not as a whole new boot. The files of the three
 boots (the control alone, then two of the four pairs; console and telnet streams, decoded text) are in `~/npc-x-r1-work` on the WSL side, not in
 the repository; the pack copies were deleted.
+
+## 13. The host: both programs run (2026-10-12)
+
+Measured, Debug build with `-fsanitize=address,undefined`; `docs/host/chat-on-host.md` has the
+whole account. The server and the client, compiled by `plancc --emit c` and linked with
+`libplanc`, `ndlibxmsg` and (client) `ndlibscreen`, run together on the host with `ndxmsgd` as
+the message system. The test `e2e_chat_host` runs the script of 5.5 and compares the client's
+console stream with the stream of the real ND-500 client against the real ND-100 server (the
+"C500" run of section 12; the file is `tests/host/chat/real-client-console.bin`):
+
+- the server prints `CHATSV: room open, port      4 command      5 trunk      6`, as the real one;
+- the client's stream is the same token for token (1410 real, 1408 host) except two cursor
+  positions, `ESC [ 13 ; 25 H`, that the real VTM sent in the two places where the chat clears a
+  panel (BUGS.md H7), the line ends (the host writes LF), and the date and clock;
+- the first run on a terminal on SINTRAN asks for the terminal type; the host does not.
+
+Still not done on the host: the client's other commands, two clients, a tty, a long run
+(`docs/host/chat-on-host.md` section 5). The libraries are not the real ones (BUGS.md H6, H9).

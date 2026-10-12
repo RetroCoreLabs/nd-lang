@@ -23,7 +23,7 @@ typedef struct {
 struct xmk {
     uint32_t system;
     xmk_port ports[XMK_MAX_PORTS];
-    uint32_t stamp;                 /* the "random" part of the next magic number        */
+    uint16_t seed;                  /* the generator of the random part of a magic number */
     xmk_arrival on_arrival;
     void *context;
 };
@@ -31,8 +31,9 @@ struct xmk {
 enum {
     PORT_MASK = (1 << XMK_MAGIC_PORT_BITS) - 1,
     SYSTEM_MASK = (1 << XMK_MAGIC_SYSTEM_BITS) - 1,
-    STAMP_MASK = (1 << XMK_MAGIC_STAMP_BITS) - 1,
-    STAMP_START = 90                /* any start; the value only has to change per port  */
+    RANDOM_MASK = (1 << XMK_MAGIC_RANDOM_BITS) - 1,
+    RANDOM_NEVER_LOW = 0,           /* a draw of 0 is not used                           */
+    RANDOM_NEVER_HIGH = RANDOM_MASK /* nor one with every bit set (127)                  */
 };
 
 xmk *xmk_new(uint32_t system_number, xmk_arrival on_arrival, void *context)
@@ -41,7 +42,7 @@ xmk *xmk_new(uint32_t system_number, xmk_arrival on_arrival, void *context)
     if (!k)
         return NULL;
     k->system = system_number & SYSTEM_MASK;
-    k->stamp = STAMP_START;
+    k->seed = XMK_RANDOM_START_SEED;
     k->on_arrival = on_arrival;
     k->context = context;
     return k;
@@ -81,15 +82,15 @@ void xmk_msg_free(xmk_msg *m)
 
 static uint32_t make_magic(xmk *k, uint32_t port)
 {
-    uint32_t stamp;
+    uint32_t draw;
+    /* the draw of the kernel's own generator (XmsgRandomGenerator.Next): step the 16-bit seed,
+     * take the low seven bits, and step again while the draw is 0 or 127 */
     do {
-        /* a full-period walk of 0..255 (the multiplier is 1 more than a multiple of 4
-         * and the step is odd), so two ports in a row never get the same stamp */
-        k->stamp = (k->stamp * 5u + 1u) & STAMP_MASK;
-        stamp = k->stamp;
-    } while (stamp == 0u);                              /* 0 would make an empty magic  */
-    return (stamp << XMK_MAGIC_STAMP_SHIFT) | (k->system << XMK_MAGIC_SYSTEM_SHIFT) |
-           (port << XMK_MAGIC_PORT_SHIFT);
+        k->seed = (uint16_t)(k->seed * XMK_RANDOM_MULTIPLIER + XMK_RANDOM_INCREMENT);
+        draw = (uint32_t)k->seed & RANDOM_MASK;
+    } while (draw == RANDOM_NEVER_LOW || draw == RANDOM_NEVER_HIGH);
+    return (k->system << XMK_MAGIC_SYSTEM_SHIFT) | (port << XMK_MAGIC_PORT_SHIFT) |
+           (draw << XMK_MAGIC_RANDOM_SHIFT);
 }
 
 static xmk_port *port_of(xmk *k, uint32_t number)
@@ -99,9 +100,9 @@ static xmk_port *port_of(xmk *k, uint32_t number)
     return &k->ports[number];
 }
 
-/* The port a magic number names, or NULL: the port, the system and the stamp must all
+/* The port a magic number names, or NULL: the port, the system and the random part must all
  * be those of a port that is open. A stale magic number (the port was closed and the
- * number given to another) names nothing - the stamp is what makes it so
+ * number given to another) names nothing - the random part is what makes it so
  * (XMSG-API.md section 5: "the random part stops stale references from being reused"). */
 static xmk_port *port_of_magic(xmk *k, uint32_t magic)
 {

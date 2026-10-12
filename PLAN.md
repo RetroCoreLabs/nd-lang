@@ -1,6 +1,6 @@
 # new-planc - plan
 
-**Next:** ND-500 back end reads the real routine for the entry of a local subroutine (phase 2 todo 1: the old statement code is gone since round fifteen, its behaviour was moved, not re-read) and measures what is still refused by name (todos 2 and 3); the ND-100 worker goes on with phase 4 todo 2 (what is measured and not built; first a routine inside a routine, D2); the owner answers Q1 and Q2.
+**Next:** ND-500 back end reads the real routine for the entry of a local subroutine (phase 2 todo 1: the old statement code is gone since round fifteen, its behaviour was moved, not re-read) and measures what is still refused by name (todos 2 and 3); the ND-100 worker goes on with phase 4 todo 2 (what is measured and not built; first STANDARD routines, D2, then D15 and D20); the owner answers Q1 and Q2.
 
 This file holds outstanding work only. Finished items are deleted, never ticked. Detail lives in `BUGS.md` (defects, by
 number) and in the documents each todo names. The first plan (2026-10-11), the design records and the long measurements
@@ -30,11 +30,11 @@ the same day (`e2e_nd100`, `planc_unit_tests`, `brf_unit`).
 | ND-500 programs run | `e2e_nd500` 226 of 226 programs print what the real build prints (not skipped); `e2e_host` 140 of 140 natively (round fifteen; 53 seconds) | `e2e_nd500`, `e2e_host` |
 | Corpus programs PLANC-500 G compiles (13) | 9 are the real objects (`CHATSV` `CHATLIB` `CHATARR` `CHATCTST` `CHATKT` `CHATTST` `CHATVT` `KEYPROB` `SPLITA`); 4 differ only in written differences (`CHAT` 16 places, `CHATMON` 2, `CHATUI` 4, `TESTUI` 1) | `bytes_nd500` |
 | ndlink fed the real objects | the real file, every byte: 204 + 1 probes, 81 of 81 links (N20 closed: the real link of `OC02` had the Monitor Call Package in front of PLANC-LIB), 3 domains made on real SINTRAN but for the LINKLOCK; chat client and server whole | `ndlink_oracle` (74 unit cases in `ndlink_unit`), `ndlink_chat` 2 of 2 |
-| Tools and host runtime | 49 cases (lint, language server); 160 + 72 checks (runtime, ndmonlib binding) | `tools_unit`, `host_unit`, `host_unit_mon` |
+| Tools and host runtime | 49 cases (lint, language server); 160 + 72 checks (runtime, ndmonlib binding); new, 2026-10-12: 37 (monitor call routines), 32 (host handlers), 195 (ndlibxmsg), 76 (screen library), 25 (terminal module, POSIX) | `tools_unit`, `host_unit`, `host_unit_mon`, `host_unit_monlib`, `host_unit_monx`, `host_unit_xmsg`, `host_unit_screen`, `host_unit_term` |
 | ND-100 gate | **Round twelve (own build, Debug with sanitizers), `E2E100_LOAD_ALL` (about 30 minutes): 360 of 363 probes are the real object and `:PROG`, 0 failed; the 3 open are the written differences `RC03`, `KGJ`, `ELA`.** 53 new probes on the gate (the edges of D43, D2 in part, D4, D30, D41); the sweep of every golden object: 370 the same, 3 differ (the written ones), 8 refused (the same eight). Round eleven, measured with `E2E100_LOAD_ALL` (about 25 minutes): 304 of 307 probes are the real object and `:PROG`, 0 failed; 3 written differences open (`RC03` D12, `KGJ` D25, `ELA` D26). 20 new probes on the gate (`CHAT` and `CHATCTST` loaded with their libraries, `LA1`, `LVT`, `LVU`, `LVV`, `DQ1` to `DQ14`); the sweep of every golden object (`tools/oracle/nd100-diff/sweep.sh`): 313 the same, 3 differ (the written ones), 8 refused (`BE05` `HN6` `HN7` `LS` `MR1` `TM2` `TM3` `WO3`) | `e2e_nd100`; `BUGS.md` D39, D40, D42 closed, D43 |
 | Chat sources the real object, ND-100 | 11 of 12 (`CHATLIB` `CHATARR` `CHATKT` `CHATVT` `CHATSV` `CHATMON` `CHATTST` `CHATUI` `KEYPROB` `CHATCTST` `CHAT`); seven of them are loaded by the real BRF-LINKER from our objects and give the real `:PROG` (`CHAT:PROG` md5 5819a6d0..., 108 544 bytes); `CHATXMS` is a fragment. Server and client run on real SINTRAN from our files and the real ones: four pairs, the same screen text (`docs/chat/status.md` 11c) | `e2e_nd100` (`must`, `object_only`); the runs: `tools/oracle/chat100-run` |
-| Host gate | Run in round thirteen: 140 programs natively, 55 seconds (the 512 seconds of H5 were not seen again) | `e2e_host` |
-| Chat sources, ND-500 / host | ND-500: server and 8 others the real object, client 16 stated places; host: all four main sources go through `plancc --emit c`, nothing linked or run | `docs/chat/status.md` sections 9 and 10, 2026-10-12, not measured today |
+| Host gate | 2026-10-12, own build, Debug with sanitizers: 140 of 140 programs natively, 58.5, 66 and 71.5 seconds in three runs (the 512 seconds of H5 were not seen again; cause not found) | `e2e_host` |
+| Chat sources, ND-500 / host | ND-500: server and 8 others the real object, client 16 stated places (`docs/chat/status.md` sections 9 and 10, 2026-10-12, not measured today). Host (2026-10-12): server and client linked and run together; the client's console stream equals the real ND-500 client's token for token (1410 and 1408 tokens) but for two named cursor positions (H7) | `e2e_chat_host` 11 checks, 10 seconds |
 
 ## Decisions waiting for the owner
 
@@ -85,6 +85,15 @@ the same day (`e2e_nd100`, `planc_unit_tests`, `brf_unit`).
   --monitor`, later `nd100x` with ndmonlib). Choose whether VS Code talks to the emulator's own DAP server directly
   (needs a debug map from our back ends, read by the emulator side) or to an adapter of ours in front of it. Blocks:
   phase 1 todos 21 and 22.
+- **Q19 - Host handlers for monitor calls ndmonlib has only a stub for** (`runtime/planc_monx.c`: 36B, 66B, 214B, 267B,
+  307B). The decision of 2026-10-12 says ndmonlib is the one implementation and the host runtime has no code of its own
+  for any call. The chat cannot run on the host without these five. (a) Keep the handlers as an optional object until
+  ndmonlib has the calls, then delete them (what is done now). (b) Wait: the chat runs on the host when ndmonlib's owner
+  has the five calls (`docs/host/ndmonlib-review.md` N10, N11). Blocks: phase 6 todo 6.
+- **Q20 - Who starts the message system on the host.** `ndxmsgd` is started by hand, once, before the chat programs (as
+  START-XMSG is on SINTRAN); without it the programs get 16933 and say so. (a) Keep that. (b) The first program that
+  needs XMSG starts `ndxmsgd` itself and it ends when the last program has gone (needs a way to start a process on
+  Windows and on POSIX, and a lock so that two programs do not start two). `docs/host/ndlibxmsg.md`.
 
 ## Phases
 
@@ -230,7 +239,14 @@ and every open N entry measured or named.
 
 ### 4. ND-100 back end
 
-Purpose: same bytes for the ND-100 and the chat client and server. Status: **in progress**. Round twelve (2026-10-12): the
+Purpose: same bytes for the ND-100 and the chat client and server. Status: **in progress**. Round thirteen (2026-10-12): a routine inside
+a routine (19 probes the real object; the waiting words of an inner routine move everything declared
+behind it, `routine-patterns.md` section 10), INISTACK in a routine, the call of a routine through a
+pointer without an out-value, ASSERT and `ON ASSERTFALSE`, RETURN in a handler, `IND(p).component` and
+the component of what a pointer component points at (D16 closed, a parser change measured on both real
+compilers), the layout of sets, pointers to arrays and REAL arrays, and the message
+`INVALID ARRAY FOR INISTACK INVOCATION`; STANDARD routines and `ON OVERFLOW` are measured and not built.
+Round twelve (2026-10-12): the
 edges of the round-eleven rules are measured with 189 probes in scans of one number (D43, `byte-rules.md` section 7; the reach
 of a written word is 127 words, a jump that uses an older word still puts a word on the list, a BYTES element on the left of a
 relation, `element OP call` for every operator); the jump to the next label is gone from the front end (D7 closed); a routine
@@ -254,21 +270,23 @@ the eleven sources that are not a fragment. Todos in the order to take them; det
 
 1. [back end, machine] Run the chat on the ND-100 beyond one client: two clients, a client that leaves, the server started
    without a terminal. Needs a second terminal on the nd100x lane (`tools/oracle/chat100-run`).
-2. [back end, front end] What is measured and not built: D13 (BYTES with a negative lowest index, arrays of 32-bit
-   elements and records in a routine), D41 (a selector that is worked out, and the refusals of its entry), D15 (arrays of
-   records, arrays and BYTES inside a record, `IND(p).component` needs two probes first, D16), D17 and D18 and D19 (front
-   end), D2 (what is left: a routine inside a routine is measured, probe `EN3`, and not built - the inner routine stands in
-   front of the outer one as a local subroutine without 5ENTR and the back end has no `IRS_SUB_*` statements; STANDARD;
-   routine pointers; INISTACK in a routine is an ERROR on the real compiler, `EN2`, and its message is not ours yet), D20 (NOT, shifts, ABS, `**` on 32-bit values; a 32-bit FOR variable; a WRITE parameter
-   that is an element), D31 (ON OVERFLOW, ON ASSERTFALSE; RETURN and ERRETURN in a handler, probe `HN6`), D32 (a value
-   that waits inside a handler), D33, D34, D35, D38 (what is left: the 127/128-word distance of the address of a data-element
-   with comparisons with 0 in between; probes `EH00` to `EH29` match but the scan was not shown to cross the edge).
+2. [back end, front end] What is measured and not built: D2 (STANDARD routines, probes `NS1` to `NS3`,
+   `routine-patterns.md` section 13; a pointer call through a local or a parameter; the refusals of an inner
+   routine), D13 (BYTES with a negative lowest index, arrays of 32-bit elements and records in a routine),
+   D41 (a selector that is worked out, and the refusals of its entry), D15 (arrays of records, arrays and
+   BYTES inside a record: probe `DR4`, the code is in `record-patterns.md` 3.1 to 3.3), D17, D18 and D19
+   (front end), D20 (NOT, shifts, ABS, `**` on 32-bit values; a 32-bit FOR variable; a WRITE parameter that
+   is an element: probe `LS`), D31 (`ON OVERFLOW`: the test behind each operator is measured,
+   `handler-patterns.md` 1.8), D32 (a value that waits inside a handler; kept as it is), D33 (probe `WO3`),
+   D34, D35, D38 (what is left: the 127/128-word distance of the address of a data-element with comparisons
+   with 0 in between; probes `EH00` to `EH29` match but the scan was not shown to cross the edge).
 3. [back end, owner decision] Packing: A21 leftovers (a row of bits in a routine, a bit as an AND/OR operand, an element
    stored with an index through X, and the unmeasured list), A20 (Q4), A19 (Q3; the sign-bit rule can be switched on for
    the ND-100 layout, measured in `PKN4`).
-4. [back end] Measure on PLANC-100 F and add to the ND-100 row of `src/fe/layout.inc`: sets, array pointers,
-   `RECORD PACKED`, arrays of REAL (REAL is refused on every target, B3). D9 (one list corner: a word left out of a list that the next instruction measures 127 back), D3 (the eight zero words). D29 is
-   measured and closed.
+4. [back end] D9 (one list corner: a word left out of a list that the next instruction measures 127 back),
+   D3 (the eight zero words: read `5INIT` from the loaded program, not from the dump of the library, see D3).
+   D29 is measured and closed. The layout row of the table is measured for sets, pointers to arrays and REAL
+   arrays (probes `LY1` to `LY5`); an array of array pointers is not.
 5. [assembler, owner decision] After Q7: drop the underscore rule, the start-address stab and the two data words (D5,
    D6; `design.md` 9).
 6. [back end] Two-bank code; `$*` (todo 9 of phase 1); PLANC-100 I01 as a second sample (it is on the image).
@@ -278,14 +296,14 @@ the eleven sources that are not a fragment. Todos in the order to take them; det
 ### 5. Host back end, `libplanc` and ndmonlib
 
 Purpose: the same program runs natively (Linux, Windows, macOS) with the same output as on the ND-500, monitor calls
-through ndmonlib. Status: in progress for the basics (runs), the rest not started. Exit gate: `e2e_host` green in a few
+through ndmonlib. Status: in progress; the chat server and client run on the host (2026-10-12, `docs/host/chat-on-host.md`). Exit gate: `e2e_host` green in a few
 minutes; the corpus programs and the tutorial run natively.
 
-1. [runtime] H5: the gate takes about 8 minutes since `libplanc.a` holds the 243 object files of ndmonlib. Find the cost
-   (link time on a Windows disk seen from WSL, or the library).
+1. [runtime] H5: the gate took 512 seconds once and 58 to 72 seconds in three runs of 2026-10-12 (build directory on the
+   Linux disk). Find what made the 512 (link time on a Windows disk seen from WSL, or the library).
 2. [runtime, ndmonlib] H1: seven monitor calls are refused (22B, 24B, 122B, 162B, 214B, 313B, 327B). Settle each on real
    SINTRAN: which side is wrong, the ndmonlib handler or `#MON_P` (`docs/host/ndmonlib-review.md` 6). Then A15: a test
-   that makes each of the seven.
+   that makes each of the seven. 214B has a host handler in programs that link `planc_monx.o` (Q19).
 3. [runtime] A10 (`OUTPUT` to a device other than 1 stops), A9 (text layout against the real number reader), H2 (`#FATA`
    prints `(HOST)` for the address; two bytes before the text not worked out).
 4. [runtime, a machine] B3: REAL. Compile `LEX46` and `GEN01` with the real compiler on real SINTRAN (the image exists)
@@ -293,20 +311,19 @@ minutes; the corpus programs and the tutorial run natively.
    Then build REAL for the host and the `F`, `E`, `D` formats.
 5. [ndmonlib] The items for its owner (`docs/host/ndmonlib-review.md` 8): N1 clock callback, N2 one start function, N3
    terminal state, N4 scratch files, N5 environment names, N6 "C11 and POSIX", N7 the seven calls, N8 D5 to D15, N9 a
-   result code for "made, not carried out", N10 what the chat needs (512B and 513B first, then 36B, 66B, 267B, 307B,
-   104B and the in-progress ones).
+   result code for "made, not carried out", N10 what the chat needs (512B and 513B first, then 36B, 66B, 267B, 307B -
+   host handlers exist, Q19 - 104B and the in-progress ones), N11 1B with no-wait on.
 6. [ndmonlib] Find out whether nd100x has a working ND-100 binding and whether the call context can carry parameters in
    registers and a skip return; if not, write the change as an issue (the old plan step 2).
 7. [runtime] List the monitor calls the corpus and the tutorial programs use, most used first; fill the missing handlers
    in that order, each checked against real SINTRAN (step 6 of the old plan).
-8. [runtime, a machine] Windows (MinGW, `build.bat`) and macOS: `build.bat` is written and was never run for the whole
-   chain; the 2026-10-12 note says `src/be-nd500/emit.c` stops on GCC 16 (`-Wformat-truncation` as an error) and no
-   probe was built there. Fix, build, run the gate; an ARM host; a big-endian host.
-9. [runtime, design] RT programs on a host: a daemon (Linux) or a service (Windows) that other programs talk to; what
-   ndmonlib needs for RT descriptions, segments, reservations. Needed by the chat server. Not designed.
-10. [runtime] The XMSG library for native programs, `ndlibxmsg`, learning from the XMSG C# in the RetroIO repository;
-    the screen libraries PLANC-SCREEN-H and VTM have no source and must be written again on the terminal tables
-    (`docs/be-nd500/vtm-library-search.md` 7). Large; see phase 6.
+8. [runtime, a machine] Windows and macOS. Done 2026-10-12 (`docs/host/windows-macos.md`): the host targets build with
+   w64devkit and the six host unit programs pass. Open: `build.bat` of the whole tree stops (H10 `-Wclobbered` in
+   `nd500_emit`, release; H11 `%lu` in `e2e_nd500.c`, debug); `e2e_host` and a console on Windows; macOS (no machine);
+   an ARM host; a big-endian host.
+9. [runtime, design] RT programs on a host: the chat server now runs as an ordinary process beside `ndxmsgd` (Q20, `docs/host/ndlibxmsg.md`); a
+   daemon (Linux) or a service (Windows), and what ndmonlib needs for RT descriptions, segments, reservations (30B, 100B ...),
+   is still not designed.
 11. [runtime, owner decision] Q12 and Q14 (the host `$TARGET-MACHINE` value).
 12. [front end, runtime, a machine] Checked arithmetic is an opt-in mode of the intermediate form (default
     PLANC-500 programs have no traps; integers wrap, `/0` saturates). Measure how the real compiler emits
@@ -315,7 +332,7 @@ minutes; the corpus programs and the tutorial run natively.
 
 ### 6. The chat client and server on three machines
 
-Status: host - not started; emulated ND-5000 - both run on real SINTRAN under nd100x, stop at monitor call 513B under
+Status: host - both run (2026-10-12): the client's console stream equals the real ND-500 client's but for two cursor positions, H7 (`docs/host/chat-on-host.md`; the script of 5.5 only); emulated ND-5000 - both run on real SINTRAN under nd100x, stop at monitor call 513B under
 nd500x; real ND-5000 - waiting for a machine. Mixed pair on one emulated machine (ND-500 client, ND-100 server, through
 XMSG): measured 2026-10-12, all four pairs of real and ours show the same screen text as the control (real client with real
 server; 30 lines as a set each) - the ND-100 server files are the same bytes, so only the client differs
@@ -334,8 +351,9 @@ machine, and a script drives a session on each. Detail: `docs/chat/status.md` se
 4. [ndmonlib] The stubs the client refers to (36B, 66B, 267B, 307B; 267B for the server) and what VTM refers to (104B,
    144B, 263B, 511B, 71B, 72B, 214B).
 5. [nd500x, ndmonlib] Then see whether VTM finds its terminal table (`DDBTABLES-E`) and draws under nd500x.
-6. [missing library, runtime] Host: `ndlibxmsg` and the screen libraries (phase 5 todo 10); the seven calls (H1); 214B
-   is one the client uses.
+6. [runtime] Host: the rest of the client's commands, two clients, a tty (raw mode, the keys of VTM), a long run, a second
+   machine (`docs/host/chat-on-host.md` 5); H7 (the stray cursor position) and H9 (the guessed rules of `ndlibxmsg`);
+   Q19 and Q20.
 7. [back end] ND-100: phase 4 todos 1 and 2. The ND-100 loads and runs client and server only after those.
 8. [a machine] A real ND-5000: nothing done.
 9. [owner decision] The six masks of the client: Q1. Then the client's whole domain is the real file (`domains_nd500`).
@@ -391,7 +409,6 @@ Status: not started; each waits for the phases it names.
 1. [nd100x] nd100x with ndmonlib and a `--monitor` mode, after PLANC is validated on the ND-500 and the host.
 2. [back end] IR to LLVM IR text for the host, as an exporter. A 68000 target: the intermediate form stays able to carry
    it; no PLANC-MC compiler is on disk to compare with, so nothing is built.
-3. [library] `ndlibxmsg` (phase 5 todo 10) after the chat runs on the ND-100 and the ND-500 (owner order).
 4. [linker] A `:PROG` and BPUN writer of our own (phase 3 todo 9).
 
 ### 10. Repository hygiene

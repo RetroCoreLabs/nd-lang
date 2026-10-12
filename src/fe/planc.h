@@ -239,6 +239,12 @@ typedef enum {
                                         never declared (probes TYN08, FWD01-FWD14) */
     PLANC_D_INISTACK_MISSING,        /* "INISTACK INVOCATION MISSING": a statement of the
                                         main program before its INISTACK (probes INI01-09) */
+    PLANC_D_NEGATIVE_BOUND,          /* warning "NEGATIVE BOUND ILLEGAL \"<name>\"": BYTES with a
+                                        negative lowest index, PLANC-100 F only (probes NB1 to NB3
+                                        of tests/oracle100) */
+    PLANC_D_INISTACK_ARRAY,          /* "INVALID ARRAY FOR INISTACK INVOCATION \"<name>\"": an
+                                        array declared in a routine (probe EN2 of tests/oracle100;
+                                        the same text from PLANC-500 G) */
     /* compiler commands: docs/measurements/commands-2026-10-12.md */
     PLANC_D_INVALID_COMMAND,         /* "INVALID COMMAND": '$' and a word that is no command
                                         of this compiler (probes CMD02, CMD16) */

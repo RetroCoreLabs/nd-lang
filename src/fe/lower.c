@@ -4921,7 +4921,9 @@ static void lower_statement(lowerer *lw, const fe_node *n)
             refuse(lw, n, "a value before RETURN in the main program");
             return;
         }
-        if (lw->sub_depth || lw->in_handler) {
+        /* RETURN in a handler is measured on PLANC-100 F only (probes HR1, HR3: "55 RETURN" is
+         * SAA 67 ; JPL I (5LEAV, the end of the handler is written behind it) */
+        if (lw->sub_depth || (lw->in_handler && lw->res->opt.data_layout != 100)) {
             refuse(lw, n, "RETURN inside FOR over a list or inside ON ... ENDON");
             return;
         }
@@ -4998,8 +5000,8 @@ static void lower_statement(lowerer *lw, const fe_node *n)
          * handlers at -171 and -170). Only the ROUTINEERROR handler is built for the
          * ND-100: how PLANC-100 F gets into an ON OVERFLOW handler (it does run: probe
          * HN6 prints 1001) is not measured, nor ON ASSERTFALSE (BUGS.md nd100 D31). */
-        if (lw->res->opt.data_layout == 100 && cond != NF_ON_ROUTINEERROR) {
-            refuse(lw, n, "ON OVERFLOW or ON ASSERTFALSE for the ND-100 (BUGS.md nd100 D31)");
+        if (lw->res->opt.data_layout == 100 && cond == NF_ON_OVERFLOW) {
+            refuse(lw, n, "ON OVERFLOW for the ND-100 (BUGS.md nd100 D31)");
             return;
         }
         slot = frame_alloc(lw, on_word, on_word);
@@ -5007,6 +5009,7 @@ static void lower_statement(lowerer *lw, const fe_node *n)
         s = emit(lw, IRS_SUB_ENTRY, n);
         s->label = sub;
         s->slot = slot;
+        s->handler = cond == NF_ON_ASSERTFALSE;     /* ir.h: ir_stmt.handler */
         note_hidden(lw, IRH_HANDLER, slot, on_word, s);
         s->e = new_local(lw, frame_errcode(lw), (int)on_word);
         /* Inside a handler the handler in force is the one that was in force in front of

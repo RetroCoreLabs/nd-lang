@@ -242,7 +242,7 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         return;
     }
     /* A CALL THROUGH A ROUTINE POINTER (probes NP1, NP6; docs/be-nd100/routine-patterns.md
-     * section 8): the arguments as for any routine, then X := the pointer and "JPL ,X 0",
+     * section 11): the arguments as for any routine, then X := the pointer and "JPL ,X 0",
      * and the word "JPL I (5ERET" behind it:
      *     IND(rp)(42)      SAA 52 ; LDX ,B -176 ; STA ,X 6 ; LDX I rp ; JPL ,X 0 ; JPL I (5ERET
      * LIMIT: a routine without an out-value. PLANC-100 F writes WRONG code where the value
@@ -270,7 +270,7 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
         return;
     }
     /* A ROUTINE INSIDE A ROUTINE (probes NA1 to NAC, tests/oracle100; docs/be-nd100/
-     * routine-patterns.md section 7): it has no stack element of its own. Its parameters
+     * routine-patterns.md section 10): it has no stack element of its own. Its parameters
      * and its value word lie in the frame of the routine round it, so an argument is
      * written with "STA ,B d" and not through X, and a WRITE parameter is copied back with
      * "LDA ,B d". Everything else of the call is the ordinary one: the in-value last, the
@@ -287,10 +287,6 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     if (nested && (callee->in_size == 4 || callee->out_size == 4)) {
         refuse(em, "a 32-bit value of a routine inside a routine (not measured, BUGS.md "
                    "nd100 D2)");
-        return;
-    }
-    if (callee->stack) {
-        refuse(em, "a call of a routine with INISTACK that is not the main program");
         return;
     }
     /* a record in-value is its address, one word (emit100_rec.inc, rec_is_address) */
@@ -892,7 +888,7 @@ static int end_reached(const emitter *em, const ir_routine *rt)
 
 /*
  * WHAT THE REAL COMPILER WRITES (probes NA1 to NAC; the listings are in
- * docs/be-nd100/routine-patterns.md section 7):
+ * docs/be-nd100/routine-patterns.md section 10):
  *   - the inner routine is a LOCAL SUBROUTINE with no stack element of its own. It stands
  *     IN FRONT OF the routine round it (and, for one in the main program, in front of the
  *     eight zero words), in the order of the source, with the words its own code needs
@@ -1181,8 +1177,13 @@ static long emit_routine(emitter *em, const ir_routine *rt, long start)
         refuse(em, "a STANDARD routine");
         return start;
     }
-    if (rt->stack) {
-        refuse(em, "INISTACK in a routine that is not the main program");
+    if (rt->stack != NULL &&
+        (rt->stack->external || !rt->stack->is_array || rt->stack->lower != 0 ||
+         rt->stack->elem_size != 2 || rt->param_bytes % 2u != 0 || rt->arrays != NULL ||
+         rt->in_size == 4 || em->sub != NULL)) {
+        refuse(em, "INISTACK in a routine with an array that is not an INTEGER ARRAY of this "
+                   "module starting at index 0, with arrays declared in it, with a 32-bit "
+                   "in-value, or with a routine inside it (not measured, BUGS.md nd100 D2)");
         return start;
     }
     if ((rt->in_size != 0 && rt->in_size != 2 && rt->in_size != 4) ||
@@ -1203,9 +1204,44 @@ static long emit_routine(emitter *em, const ir_routine *rt, long start)
 
     label(em, em->self_label);
     insn(em, "copy ad1 sl dx");
-    ref(em, "jpl i", library(em, "5ENTR"));
-    new_item(em, IT_FRAME);
-    if (em->narr > 0 && rt->in_slot >= 0) {
+    if (rt->stack != NULL) {
+        /* A ROUTINE WITH A STACK OF ITS OWN (probes NI1 to NI4; routine-patterns.md section
+         * 12): 5INIT in place of 5ENTR, and behind it the same five words as the main program
+         * has - the count, the address of the array, its length in words, two zeros. The
+         * parameters and the value word were written by the caller into the element that
+         * 5INIT leaves behind: they are copied from there, and an in-value, which is in A
+         * at the entry, waits in word 4 of the head meanwhile:
+         *     STA ,B -174 ; LDX ,B -177 ; LDX ,X -176 ; LDA ,X 6 ; STA ,B -172 ; ... ;
+         *     LDA ,B -174 ; STA ,B (the in-value word)                         (NI3 633-645)
+         * With no parameters and no value word nothing is copied (NI1). */
+        int words = (int)(rt->param_bytes / 2u), w;
+        ref(em, "jpl i", library(em, "5INIT"));
+        new_item(em, IT_FRAME);
+        insn(em, ".word Lv%d", (int)(rt->stack - em->unit->vars));
+        insn(em, ".word %lu", (unsigned long)(rt->stack->size / 2u));
+        insn(em, ".word 0");
+        insn(em, ".word 0");
+        if (rt->in_slot >= 0)
+            insn(em, "sta ,b %d", B_FIRST - 2);
+        if (words > 0) {
+            insn(em, "ldx ,b %d", B_FREES - 1);     /* PREVB, -177: the element of the caller */
+            insn(em, "ldx ,x %d", B_FREES);         /* its FREES, -176: where the caller wrote */
+            for (w = 0; w < words; w++) {
+                insn(em, "lda ,x %d", X_PARAM + w);
+                insn(em, "sta ,b %d", B_FIRST + w);
+            }
+        }
+        if (rt->in_slot >= 0) {
+            insn(em, "lda ,b %d", B_FIRST - 2);
+            insn(em, "sta ,b %d", frame_at(em, rt->in_slot));
+        }
+    } else {
+        ref(em, "jpl i", library(em, "5ENTR"));
+        new_item(em, IT_FRAME);
+    }
+    if (rt->stack != NULL) {
+        ;           /* the head is written above */
+    } else if (em->narr > 0 && rt->in_slot >= 0) {
         /* RULE: with arrays declared in the routine the in-value waits in word 4 of the
          * head, B - 174B, while the entry code of the arrays uses A, and goes to its own
          * word behind it.

@@ -48,10 +48,18 @@ add_dependencies(planc mon)
 target_include_directories(planc PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 # Only planc_mon_ndmon.c reads ndmonlib's headers (<ndmon/mon.h>).
 target_include_directories(planc PRIVATE ${CMAKE_SOURCE_DIR}/external/ndmonlib/include)
+# planc_term.c asks a socket with select(); on Windows that is Winsock.
+if(WIN32)
+  target_link_libraries(planc PUBLIC ws2_32)
+endif()
 
 # The host handlers for monitor calls ndmonlib has only a stub for (runtime/planc_monx.c).
 # An OBJECT library, not part of libplanc: a program has them only when this object is on
-# its link line (the chat programs and the unit test). Owner question Q15, PLAN.md.
+# its link line (the chat programs and the unit test). Owner question Q19, PLAN.md.
 add_library(planc_monx OBJECT planc_monx.c)
 target_include_directories(planc_monx PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
   ${CMAKE_SOURCE_DIR}/external/ndmonlib/include)
+
+add_subdirectory(ndlibxmsg)
+
+add_subdirectory(ndlibscreen)

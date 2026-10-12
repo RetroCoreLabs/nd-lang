@@ -159,7 +159,39 @@ the line end key of an ND terminal. A program that reads when no byte is there w
 library's read - on the ND-500 the monitor makes it wait; seen from the program it is the same.
 When standard input has ended and the program still reads, it stops with a message. ndmonlib
 takes the byte 33B (escape) from the terminal as the break key and ends the program, unless
-the program switched that off with monitor call 71B. Input was not tried with a real program.
+the program switched that off with monitor call 71B. Input was tried with the chat client over pipes
+(`docs/host/chat-on-host.md`), not on a tty.
+
+## 5b. The monitor call routines MONn
+
+A program that declares `IMPORT (ROUTINE VOID,BYTE (INTEGER) : MON1)` calls a routine of the
+Monitor Call Package, not `MONITOR_CALL`. `runtime/planc_monlib.c` has 16 of them (the ones in
+ND-60.117.5 appendix E that the chat and VTM use). Each builds the operands #MON_P would get and
+calls `planc_mon_call`, so a MONn call goes through the same two layers and a stub in ndmonlib
+stops the program with a message that names it. The real routines' machine code was NOT read
+(the library is not on this machine in a form to disassemble): signatures from the manual, the
+order of the monitor call's parameters from ndmonlib's handlers (BUGS.md H6).
+
+## 5c. The terminal, input side
+
+`runtime/planc_term.c` is the one reader of standard input. It keeps a queue of bytes, answers
+"how many bytes are there" without waiting (what 66B InBufferSpace needs), sleeps for a time that a
+key or a message ends early (what 267B TimeOut needs), and puts a tty into raw mode (no echo, no
+line editing; the signal keys stay). The sleep watches one descriptor, the connection to the
+message system (`docs/host/ndlibxmsg.md`). Tried with pipes and files; a tty only by reading.
+
+## 5d. Host handlers (optional)
+
+`runtime/planc_monx.c`, an object that is linked only into programs that want it, registers host
+handlers for 36B, 66B, 214B, 267B and 307B (ndmonlib has stubs, and for 214B a form `#MON_P` does not
+give). Owner question Q19. `docs/host/ndmonlib-review.md` N10 and N11 have what each does.
+
+## 5e. XMSG and the screen
+
+`runtime/ndlibxmsg` (`docs/host/ndlibxmsg.md`) is the XMSG library for native programs and
+`runtime/ndlibscreen` the VTM and PLANC-SCREEN-H routines of the chat client, for a VT100
+(terminal type 6). `docs/host/chat-on-host.md` says how the chat runs on them and what was
+compared with the real runs.
 
 ## 6. The terminal
 
@@ -185,7 +217,9 @@ parameter that is not a plain data-element, and any node kind it does not know. 
 
 ## 9. Not checked
 
-- Windows (MinGW GCC from w64devkit) and macOS: not built there. The code uses C99 and the C
-  library only.
+- Windows (MinGW GCC from w64devkit): the host targets build and the unit programs pass; macOS: not
+  built (`docs/host/windows-macos.md`). The core of the runtime uses C99 and the C library; the
+  terminal (`planc_term.c`) and `ndlibxmsg` also use sockets, `poll` and `termios` (POSIX), and
+  Winsock on Windows.
 - A big-endian host: the code does not depend on the host's byte order, but it was not run on one.
 - What an uninitialised local holds differs from the ND-500 (other leftovers on the stack).

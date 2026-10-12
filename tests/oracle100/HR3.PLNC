@@ -1,0 +1,23 @@
+MODULE hr3
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, cnt
+ROUTINE VOID,INTEGER (INTEGER) : mayfail(p)
+  IF p > 5 THEN p ERRETURN ENDIF
+  p + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : quiet(p)
+  ON ROUTINEERROR DO
+    RETURN
+  ENDON
+  mayfail(p) =: g
+  g + 1 =: h
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: h
+quiet(2)
+OUTPUT(1,'I7',h)
+quiet(9)
+OUTPUT(1,'I7',h)
+ENDROUTINE
+ENDMODULE

@@ -8,7 +8,7 @@
  * ndmonlib is the one implementation of the monitor for every target and the host
  * runtime has no code of its own for any call. These five handlers are a departure from
  * that decision, made so that the chat can run on the host while ndmonlib's owner has
- * not got to them: PLAN.md phase 5, owner question Q15. Taking them away, when
+ * not got to them: PLAN.md phase 5, owner question Q19. Taking them away, when
  * ndmonlib has the calls, is deleting this file and its line in runtime/CMakeLists.txt.
  *
  * Every handler follows the MANUAL (SINTRAN III Monitor Calls, ND-860228.2), not a guess,

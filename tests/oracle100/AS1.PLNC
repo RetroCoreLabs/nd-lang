@@ -1,0 +1,19 @@
+MODULE as1
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, cnt
+ROUTINE VOID,VOID (INTEGER) : chk(p)
+  ON ASSERTFALSE DO
+    cnt + 1 =: cnt
+  ENDON
+  ASSERT p > 3
+  g + 1 =: g
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: cnt
+chk(5)
+chk(1)
+OUTPUT(1,'I7',cnt)
+OUTPUT(1,'I7',g)
+ENDROUTINE
+ENDMODULE

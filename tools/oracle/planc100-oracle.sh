@@ -580,7 +580,9 @@ for n in "${NAMES[@]}"; do
         S_COMPILE[$i]="compile: ok"                   # so that the load stage runs
     elif [ -z "$DIAG" ]; then
         S_COMPILE[$i]="compile: failed (no summary line from PLANC-100)"
-    elif [ "$DIAG" != "0" ]; then
+    elif [ "$DIAG" != "0" ] && { [ -z "${ORACLE_LINK_WARNINGS:-}" ] || grep -aq '[*][*][*] ERROR' "$o/diagnostics.txt"; }; then
+        # ORACLE_LINK_WARNINGS=1: a source with only WARNINGS is loaded and run too (the
+        # twin of the variable of planc500-oracle.sh); the diagnostics stay in diagnostics.txt
         S_COMPILE[$i]="compile: $DIAG diagnostics"
     else
         S_COMPILE[$i]="compile: ok"

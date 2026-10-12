@@ -47,3 +47,66 @@ add_executable(host_monx_tests test_monx.c $<TARGET_OBJECTS:planc_monx>)
 target_link_libraries(host_monx_tests PRIVATE planc)
 target_include_directories(host_monx_tests PRIVATE ${CMAKE_SOURCE_DIR}/external/ndmonlib/include)
 add_test(NAME host_unit_monx COMMAND host_monx_tests)
+
+# Unit tests of ndlibxmsg (runtime/ndlibxmsg): the kernel, the server and client over a
+# loopback socket (run in one process), and the XMP routines of the COSMOS library.
+add_executable(host_xmsg_tests test_xmsg.c)
+target_link_libraries(host_xmsg_tests PRIVATE ndlibxmsg planc)
+add_test(NAME host_unit_xmsg COMMAND host_xmsg_tests)
+
+# Unit tests of ndlibscreen (runtime/ndlibscreen): the byte strings are those the real
+# VTM and PLANC-SCREEN-H sent to a VT100 on real SINTRAN.
+add_executable(host_screen_tests test_screen.c)
+target_link_libraries(host_screen_tests PRIVATE ndlibscreen planc)
+target_include_directories(host_screen_tests PRIVATE ${CMAKE_SOURCE_DIR}/external/ndmonlib/include)
+add_test(NAME host_unit_screen COMMAND host_screen_tests)
+
+# ---- the chat on the host ---------------------------------------------------------------
+# The chat server and client of the NDInsight repository (tests/corpus/ndinsight, the same
+# bytes), compiled to C by plancc and linked with libplanc, ndlibxmsg and, for the client,
+# ndlibscreen. planc_monx (host handlers for five monitor calls ndmonlib has only a stub
+# for) is linked as an object: owner question Q19, runtime/planc_monx.c.
+set(CHAT_SOURCES ${CMAKE_SOURCE_DIR}/tests/corpus/ndinsight)
+set(CHAT_INCLUDES ${CMAKE_SOURCE_DIR}/tests/corpus/include)
+
+# One generated C file for one source of one program: CHATLIB is in both programs and gets
+# a file of its own in each (two targets may not share the output of one command).
+function(chat_c program source out_var)
+  set(out ${CMAKE_CURRENT_BINARY_DIR}/${program}_${source}.c)
+  add_custom_command(OUTPUT ${out}
+    COMMAND plancc --emit c -I ${CHAT_INCLUDES} ${CHAT_SOURCES}/${source}.PLNC -o ${out}
+    DEPENDS plancc ${CHAT_SOURCES}/${source}.PLNC
+    COMMENT "plancc --emit c ${source} (${program})")
+  set(${out_var} ${out} PARENT_SCOPE)
+endfunction()
+
+chat_c(chat_host_server CHATSV sv_main)
+chat_c(chat_host_server CHATLIB sv_lib)
+add_executable(chat_host_server ${sv_main} ${sv_lib} $<TARGET_OBJECTS:planc_monx>)
+target_link_libraries(chat_host_server PRIVATE ndlibxmsg planc)
+
+chat_c(chat_host_client CHAT cl_main)
+chat_c(chat_host_client CHATARR cl_arr)
+chat_c(chat_host_client CHATLIB cl_lib)
+add_executable(chat_host_client ${cl_main} ${cl_arr} ${cl_lib} $<TARGET_OBJECTS:planc_monx>)
+target_link_libraries(chat_host_client PRIVATE ndlibscreen ndlibxmsg planc)
+
+# The pair, run: ndxmsgd, the server, the client with the script of the real runs, and the
+# client's screen stream against the real one. POSIX only.
+add_executable(e2e_chat_host e2e_chat_host.c)
+add_dependencies(e2e_chat_host ndxmsgd chat_host_server chat_host_client)
+target_compile_definitions(e2e_chat_host PRIVATE
+  E2E_NDXMSGD="$<TARGET_FILE:ndxmsgd>"
+  E2E_CHAT_SERVER="$<TARGET_FILE:chat_host_server>"
+  E2E_CHAT_CLIENT="$<TARGET_FILE:chat_host_client>"
+  E2E_REAL_STREAM="${CMAKE_SOURCE_DIR}/tests/host/chat/real-client-console.bin"
+  E2E_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}")
+add_test(NAME e2e_chat_host COMMAND e2e_chat_host)
+set_tests_properties(e2e_chat_host PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+
+# Unit tests of the terminal module (runtime/planc_term.c) with a real pipe as standard
+# input. POSIX only; on Windows it says NOT RUN (77).
+add_executable(host_term_tests test_term.c)
+target_link_libraries(host_term_tests PRIVATE planc)
+add_test(NAME host_unit_term COMMAND host_term_tests)
+set_tests_properties(host_unit_term PROPERTIES SKIP_RETURN_CODE 77)

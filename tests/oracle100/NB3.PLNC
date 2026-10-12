@@ -1,0 +1,10 @@
+MODULE nb3
+INTEGER ARRAY : stack(0:300)
+BYTES : nd(-4:3) := 'abcdefgh'
+INTEGER : x
+PROGRAM : main
+INISTACK stack
+nd(-1) =: x
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE

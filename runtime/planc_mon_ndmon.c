@@ -672,6 +672,26 @@ static void monitor(uint32_t number, uint32_t count, const uint32_t *addr)
     cur_known = 0;
 }
 
+/* One byte from a logical device through monitor call 1B InByte, for the library routines
+ * of the host runtime (the screen library reads keys with it). -1 when the call came back
+ * with an error. Two cells of PLANC memory hold the operands, as a MONITOR_CALL would. */
+int planc_mon_inbyte(uint32_t device)
+{
+    static uint32_t cells;              /* two words, placed on the first call          */
+    uint32_t addr[2];
+    if (!cells)
+        cells = planc_place(8u);
+    planc_st4(cells, device);
+    planc_st4(cells + 4u, 0u);
+    addr[0] = cells;
+    addr[1] = cells + 4u;
+    planc_k = 0;
+    monitor(1u, 2u, addr);
+    if (planc_k)
+        return -1;
+    return (int)(planc_ld4(cells + 4u) & 0xFFu);
+}
+
 void planc_mon_leave(void)
 {
     monitor(0u, 0u, NULL);

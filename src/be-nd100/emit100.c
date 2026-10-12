@@ -311,6 +311,9 @@ typedef struct {
                                    made, 0: none (on_end sets it; error_exit checks it
                                    against what the front end says) */
     int      on_depth;          /* 1: the lines being made are the body of a handler */
+    int      on_assert;         /* the handler being made is an ON ASSERTFALSE one */
+    int      assert_force;      /* 1 + the label of the ON ASSERTFALSE handler in force, 0:
+                                   none (ASSERT; emit100_on.inc) */
     const ir_hidden *hid;       /* the next word the front end made by itself (ir.h,
                                    ir_hidden) that the statements have not come to yet */
     int      max_frame;         /* the most words of the stack element in use at one time:
@@ -2141,6 +2144,23 @@ static void statement(emitter *em, const ir_stmt *s)
         }
         routine_erreturn(em, s);
         break;
+    case IRS_FATAL:
+        /* ASSERT that did not hold: the handler of ON ASSERTFALSE in force, or the library's
+         * fatal error routine (probes AS1, AS2: "JPL handler" and "JPL I (5FATA" behind the
+         * condition's jump over it) */
+        if (s->leave_slot != 0 || s->handler != em->assert_force) {
+            refuse(em, "an ASSERT inside a routine inside a routine, or whose handler is not "
+                       "the one in force by the order of the statements");
+            break;
+        }
+        if (s->handler == 0)
+            ref(em, "jpl i", library(em, "5FATA"));
+        else {
+            item *it = new_item(em, IT_JUMP);
+            it->n = s->handler - 1;
+            it->call = 1;
+        }
+        break;
     case IRS_SUB_ENTRY: case IRS_SUB_CALL: case IRS_SUB_RETURN: case IRS_SUB_END:
         if (em->sub != NULL && s->kind == IRS_SUB_RETURN && !em->on_depth) {
             routine_return(em, s);      /* the end of a routine inside a routine */
@@ -2334,10 +2354,6 @@ static long emit_data(emitter *em, uint32_t after, long *placed)
          * index 0 is bytes_index0 in emit100_data.inc. A NEGATIVE odd lowest index (a
          * warning of PLANC-100 F: NEGATIVE BOUND ILLEGAL) has no such byte there and is
          * refused here, never written with the wrong size (BUGS.md nd100 D13). */
-        if (v->is_array && v->elem_size == 1 && v->index0 % 2 != 0 && v->index0 > 0) {
-            refuse(em, "BYTES whose lowest index is negative and odd (BUGS.md nd100 D13)");
-            return wrote;
-        }
         if ((long)(v->offset / 2u) > at) {
             out(em, "\t.space %ld\n", (long)(v->offset / 2u) - at);
             wrote += (long)(v->offset / 2u) - at;

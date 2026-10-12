@@ -1,0 +1,22 @@
+MODULE dp7
+INTEGER ARRAY : stack(0:300)
+TYPE two = RECORD
+  INTEGER : v
+ENDRECORD
+TYPE one = RECORD
+  two POINTER : pc
+  INTEGER : w
+ENDRECORD
+two : t1
+one : r
+one POINTER : rp
+INTEGER : x
+PROGRAM : main
+INISTACK stack
+5 =: t1.v
+ADDR t1 =: r.pc
+ADDR r =: rp
+x =: rp.pc.v
+OUTPUT(1,'I7',x)
+ENDROUTINE
+ENDMODULE
