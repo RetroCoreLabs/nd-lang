@@ -375,7 +375,12 @@ static const char *const must_object[] = {
      * (LY2), REAL arrays and record components (LY3, LY4), a record ARRAY PACKED (LY4); the
      * programs only declare them, and a marker word in front and behind each puts the size
      * into the object */
-    "LY1", "LY2", "LY3", "LY4", "LY5"
+    "LY1", "LY2", "LY3", "LY4", "LY5",
+    /* ON ASSERTFALSE and ASSERT (AS1, AS2), RETURN and ERRETURN in a handler (HR1 to HR3), BYTES
+     * with a negative lowest index - odd and even, with a start value, two of them in one
+     * program; the compiler's warning NEGATIVE BOUND ILLEGAL is in tests/oracle100-fe (NB1 to
+     * NB3, NB6; BUGS.md nd100 D13, D31) */
+    "AS1", "AS2", "HR1", "HR2", "HR3", "NB1", "NB2", "NB3", "NB6"
 };
 /* A WRITTEN DIFFERENCE, BUGS.md nd100 D12: the real compiler's register memory gives a
  * wrong result here, so ours follows the manual and the object differs for good. "b =: c

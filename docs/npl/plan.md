@@ -306,6 +306,11 @@ Owner questions. Recommended option first, with the cost of each.
    `docs/npl/compiler-internals.md`.** (b) Probes only.
 - **Q-NPL6 - MODULE / IMPORT / EXPORT.** (a) **Phase 7, after the syntax is known from the
    binary or a probe.** (b) Leave out for good: the SINTRAN sources never use it.
+- **Q-NPL7 - Reverse NPL** (`reverse-npl.md`: words of a BPUN, :PROG or carved segment back to
+   NPL source with the symbol lists, to recover the missing SINTRAN units). (a) **After phase 5,
+   as a mode of the same program sharing the forward tables; the first experiment by hand on
+   `XC-P2-N500` costs an afternoon and needs nothing built.** (b) A separate project now. Cost:
+   two copies of the instruction tables that drift, and no measured forward rules to reverse.
 
 ## 9. Claims not verified, and what would verify each
 

@@ -2,6 +2,9 @@
 
 **Next:** ND-500 back end reads the real routine for the entry of a local subroutine (phase 2 todo 1: the old statement code is gone since round fifteen, its behaviour was moved, not re-read) and measures what is still refused by name (todos 2 and 3); the ND-100 worker goes on with phase 4 todo 2 (what is measured and not built; first STANDARD routines, D2, then D15 and D20); the owner answers Q1 and Q2.
 
+**HOLD (owner, 2026-10-12): no XMSG development** (`ndlibxmsg`, `ndxmsgd`, the XMP routines, XMSG rules, Q19, Q20) until the
+owner says he is very involved. What is in the tree stays as it is. Runs of the chat on real SINTRAN are not development.
+
 This file holds outstanding work only. Finished items are deleted, never ticked. Detail lives in `BUGS.md` (defects, by
 number) and in the documents each todo names. The first plan (2026-10-11), the design records and the long measurements
 that stood here are in `docs/plan-archive-2026-10-13.md`; the decisions already taken are in the skill file ("Decided -
@@ -272,7 +275,7 @@ the eleven sources that are not a fragment. Todos in the order to take them; det
    without a terminal. Needs a second terminal on the nd100x lane (`tools/oracle/chat100-run`).
 2. [back end, front end] What is measured and not built: D2 (STANDARD routines, probes `NS1` to `NS3`,
    `routine-patterns.md` section 13; a pointer call through a local or a parameter; the refusals of an inner
-   routine), D13 (BYTES with a negative lowest index, arrays of 32-bit elements and records in a routine),
+   routine), D13 (BYTES with a negative lowest index as an argument or in OUTPUT: probes `NB4`, `NB5`; arrays of 32-bit elements and records in a routine),
    D41 (a selector that is worked out, and the refusals of its entry), D15 (arrays of records, arrays and
    BYTES inside a record: probe `DR4`, the code is in `record-patterns.md` 3.1 to 3.3), D17, D18 and D19
    (front end), D20 (NOT, shifts, ABS, `**` on 32-bit values; a 32-bit FOR variable; a WRITE parameter that

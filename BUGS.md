@@ -1784,9 +1784,14 @@ Probes DA1, DA2, DA3, DA4, DA7 and DA8 are the real compiler's object and progra
   in `lower.c`; the ND-100 layout only - the ND-500 text and the host C text of all 1738
   outputs of probes, corpus and chat sources are the same with and without it), the
   back end takes the word index 0 lies in (`bytes_index0` in `emit100_data.inc`).
-  **Still refused:** BYTES with a NEGATIVE odd lowest index. A BYTES with a negative
-  bound is a warning of the real compiler (`NEGATIVE BOUND ILLEGAL`); ours says nothing.
-  Not measured: such BYTES as a component of a record or declared in a routine.
+  **BYTES with a NEGATIVE lowest index, odd or even: built in round thirteen** (probes NB1,
+  NB2, NB3 with a start value, NB6 with two: the real object; `SAX -3 ; LDT * ; SBYT`). The
+  real compiler compiles such a BYTES with a warning, `NEGATIVE BOUND ILLEGAL "NB"` (not for
+  an INTEGER ARRAY); ours gives the same warning for the ND-100 (`parse.c`; `tests/oracle100-fe`
+  NB1). **Still refused (measured, probes NB4 and NB5, real objects in `tests/nd100-golden`):**
+  such a BYTES as an argument (`f(p1)` with p1(-1:6)), and `OUTPUT(1,'A10',p5)` of one that
+  has a start value. Not measured: such BYTES as a component of a record or declared in a
+  routine.
 - **Arrays of records and arrays inside records**: measured, not built - D15. Arrays of
   INTEGER1, INTEGER2, BOOLEAN and pointers, and two dimensions, are built since
   2026-10-12 (probe DM1; `docs/be-nd100/record-patterns.md` section 2). Arrays of REAL

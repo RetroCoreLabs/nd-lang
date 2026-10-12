@@ -133,6 +133,76 @@ Things this settles or opens:
   must mask it or the words would never match. Read the compare at the lookup (675E) before
   copying the table into our compiler.
 
+## 5b. How the real compiler parses (**bytes**, read 2026-10-12, second session)
+
+This is the model the Linux compiler should copy, because it is what makes the messages and
+the text come out the same.
+
+**One element at a time.** The element reader (65E0, vector B-0x12) is called at the start of
+every statement and by every statement handler for the next element. It calls the character
+classifier (669B, vector B-0xE), which fetches characters through B+0xD and sorts them by a
+class table (the compares at 66AA..66BB), skips blanks and comments, and for a letter or digit
+packs up to five characters into the two words at B-0x3C (66C9..66D5: `BSET ZRO 6` keeps the
+six low bits, `SAD 6; RADD ST DD` shifts them in) and then calls LOOKUP (6760). The result of
+the reader is the element CLASS in B-0x38 (the main loop dispatches on it with `RADD SA DP`
+at 5ABF: seven cases) and the symbol entry in B-0x30 (also kept in B-0x69 for the `-NAME-` of
+a message). Element classes have four-character listing names in a table at about 4E80
+(descending codes: STRI=40 REF=3F COLO=3E FCON=3D DCON=3C ICON=3B STAN=3A, then the reserved
+words 39..1D and the registers 1C..0D); so the classes beyond the reserved words are: string,
+reference (the `"..."` form), colon, floating constant, double constant, integer constant,
+and STAN (likely "standard", the element is a plain name).
+
+**LOOKUP (6760).** Hash from the LOW name word (6766..676E: shifts of the double word, six bits
+kept, `ADD *6790` = the chain-head table at 552C), walk the chain (word 0 of an entry links,
+words 1 and 2 are the name), compare the low word (6772) and then the high word (6775..6777)
+exactly, and if nothing is found make a new entry (677A..6787: link in, name, flags from
+6793) - so an undefined name becomes a symbol at first sight, with the "undefined" flags,
+which is how a forward CALL or GO works and why the manual's "Error, undefined" comes only at
+RBUS for locals. The predefined words are entered the same way at start (6731).
+
+**Statements.** The main loop (5AB7) clears B-0x24, B-0x69, B-0x30, reads an element, and
+dispatches on its class. A reserved word goes to its handler through the table 5A32..5A56
+(one address per word code; 5AB7 itself for words that only end something). A control word
+is checked against the nesting stack: seven words per level, the level count at B-0x62, the
+entry read at 5AEC..5AF2 (`SAA 7; MPY -0x62,B; ADD 0x2B,B`), and a kind value of 8 or more
+means the word is not allowed here (`ERROR, ILL. STATEMENT` at 5B19). A statement handler ends
+with `JMP I -0x64,B`, the handler address kept for the "continue this statement" case.
+
+**Expressions.** The operation parser keeps a two-word backtracking stack at B-0x28 with its
+pointer at B-0x27 (6676..6694 push a pair and compare the top pairs); when it is full the
+message is `TOO COMPLEX` (68DE). This is the "no priority, left to right" rule in code: each
+operation is written as soon as its two operands are known, and the stack only holds what a
+quoted expression or an index needs.
+
+**Element ring and look-ahead.** The reader works on a ring of 24 records of seven words
+(base in the word at 68E4, index B-0x2F, pushed-back count B-0x2E): 68AD (vector B-0x8)
+saves the current element (its symbol entry and the character position) in the next record
+and reads the next element; 68C7 (vector B-0x7) steps back one record. So a statement handler
+may read ahead and give elements back - the manual's "backtracking stack" for expressions is
+this ring plus the pair stack above; stepping back with nothing to give back raises
+`TOO COMPLEX` (68DD, text at 68DE).
+
+**Symbol entry layout** (681F, the "define" step): word 0 link, words 1-2 the packed name,
+word 3 the reserved-word code or the symbol's value (for a constant element, class 3B, 3 or
+4, the value from B-0x39), word 4 the flags built from the element attributes: the class
+shifted left 3, then three attribute words (B-0x37, -0x36, -0x35) each shifted in by 3, and
+bits 0-2 for three one-word switches (B-0x33, -0x32, -0x31). The main-loop class values:
+0/1 a name or constant starts an expression statement (handler 615D), 2 a reserved word that
+is not a statement word (code up to 0x56), 3 a statement word (code 1D..3A, handler from the
+table 5A39: INTEG 6378, DOUBL 637A, TRIPL 637C, SYMBO 646A, DATA 64B2, BASE 62BB, ESAB 62D7,
+DISP 62DD, PSID 6321, SUBR 632E, RBUS 6350, GO 6130, CALL 6120, IF 5FA5, ELSE 6034, FI 604C,
+WHILE 5FA7, FOR 6065, DO 6062, OD 60D2, EXIT 6186, EXITA 6183; ARRAY, POINT, THEN, AND, OR,
+STEP, TO have none and give `ILL. STATEMENT` at the start of a statement), 5 a line that is
+copied out whole (5B12: the `*` line, through B-0x7 and B-0x12, then CRLF).
+
+**Declarations.** A declaration handler keeps seven words per declared item (5AEE: `SAA 7;
+MPY`) and writes the MAC line through B+2 (`NAME=*` + CRLF) and the value words. Which forms
+give `NAME,0` and which `NAME=*;0` is still a probe (the run showed `VAR=*;0`).
+
+**Output.** All text goes through OUT_CHAR with a column counter at B+0x60; the object device
+and the list device are B-0x6F and B-0x6E, and the `@DEV` form `1,1,1` makes both the
+terminal, which is why the run showed source and object text mixed.
+
 ## 6. What is NOT found yet
 
 - The lookup routine 675E and the hash function (the chain head index from the name).

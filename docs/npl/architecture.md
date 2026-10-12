@@ -210,6 +210,26 @@ count `n ERRORS DETECTED` at the end, exit status 1 when n is not 0.
 | `src/be-nd100/*` | writes nd100-as text from the IR with a register memory that decides what NOT to write; NPL writes everything the programmer wrote |
 | `src/brf/aout2brf.c` | only needed if nd100-as is ever used for NPL output (owner question Q-NPL3 in `plan.md`) |
 
+## 8b. What the real compiler's structure says for the design (read from the binary)
+
+`compiler-internals.md` section 5b is the model. Three things to copy, one to keep as data:
+
+- **Symbols at first sight.** The real LOOKUP makes an entry for every unknown name with
+  "undefined" flags; later declarations fill it. Our symbol table does the same, so forward
+  CALL/GO and `=?` need no second pass and the RBUS check lists exactly the entries still
+  undefined and local.
+- **A nesting stack with a legality table.** The real loop keeps seven words per IF/DO level
+  and refuses a word by a table lookup (`ILL. STATEMENT`, `ILL. ELSE/FI/OD`). Ours keeps the
+  same stack; the table of which word may follow which is a probe family of phase 4.
+- **Element classes, not tokens.** The reader returns a class (integer constant, double
+  constant, floating constant, string, reference, colon, name, reserved word with its code,
+  register with its width flags 1/2/3 words) and the symbol entry. Our lexer should return the
+  same classes so that the error messages fall out of the same decisions.
+- **Tables as data.** The reserved words with their codes, the registers with their widths,
+  the mnemonic strings and the class names are tables in the real compiler. Keep them as C
+  tables in one file (`src/npl/tables.c`), because the reverse program of `reverse-npl.md`
+  reads the same tables backwards.
+
 ## 9. Sizes to expect
 
 The real compiler is 31 144 words of ND-100 code and data including its text buffers (the
