@@ -139,6 +139,49 @@ Both are warnings, found with probes that are warned about on purpose:
   line 32); ours takes the range of `r`.
 The two probes are in `tests/oracle/TEXT-OPEN` under this number.
 
+## B6 - `$DATE` is not built: a valid source gets a message that looks like the real compiler's
+
+PLANC-500 G takes `$DATE` (it is not in the compiler's HELP list; probe `ch15/T1509`,
+`docs/tutorial/new-findings.md` B.12) and gives a text with the day of the compile and a four-digit
+year, `OCTOBER 12, 2026`; the manual prints `month dd, 19yy`. Ours hands `$DATE` to the expression
+parser, which has no case for it, and the compile ends with `ILLEGAL SYNTAX "DATE"` - measured on a
+one-line module with `BYTES : b(0:9) := $DATE` (2026-10-12). That is the text of a real error for a
+source the real compiler accepts (`src/fe/directives.inc`, `command`, the comment at
+`PLANC_CMD_DATE`). **To do:** build it, and a way to fix the date (option or environment), because the
+date goes into the object and two compiles on two days cannot be the same bytes (the requirement of
+`PLAN.md`). Until then the message should say `not compiled yet: $DATE`.
+
+## B7 - A routine declared behind a statement of the routine around it
+
+PLANC-500 G answers `ILLEGAL SYNTAX "ROUTINE"` to a routine declared behind a statement
+(`docs/be-nd500/byte-differences.md` 16.1, a throw-away probe of round ten; the skill file says the
+same). That round noted that our front end takes the source. Re-checked 2026-10-12 with `planc-lint` on
+a routine with an inner routine after `1 =: x`: it gives three messages (`EXPRESSION DOES NOT STORE A
+VALUE`, `ILLEGAL SYNTAX ":"`, `MISPLACED STATEMENT "ENDROUTINE"`), so today ours does refuse it, with
+other text than the real one. The throw-away probe was not kept and the exact form it had is not
+known, so what "takes" meant in round ten is not established. **To do:** write the probe, keep it in
+`tests/oracle`, run both compilers, and give the real message and position.
+
+## B8 - Mistakes the real compiler reports and the front end does not (17 rows of the old linter)
+
+`docs/tools/lint-rules.md` section 2 lists, as "c compiler", rows of the old `planc-lint.py` where the
+real compiler gives a message and the front end said nothing on the sample: 1 (`ADDR(...) FORCE
+INTEGER4`, warning `ILLEGAL DATA-ELEMENT TO BE CONVERTED`), 2 and 42 (`IMPORT`/`EXPORT` after a
+declaration or the first routine: `MISPLACED STATEMENT`), 5 (a comparison passed for an `INTEGER`
+parameter), 8 (`IMPORT (BYTES : name)` without bounds: `ARRAY BOUNDS MISSING`), 14 (`WHILE cond DO` as a
+loop header), 25 (two routines with one name), 34 (a string stored into a `BYTES` element: `ILLEGAL DATA
+TYPE`), 38 and 48 (two routine names equal in 10 characters), 39 (storing the result of a `ROUTINE
+VOID, VOID`), 40 (a parameter named like a module name with an initial value), 43 (a name imported
+twice: `ILLEGAL PREDECLARATION`), 45 (a local with an initial value: `INITIAL VALUE ILLEGAL HERE`), 46
+(more parameter names than types), 47 (wrong number or type of arguments), 49 (a line over 108
+characters: `LINE IS TOO LONG`, limit not measured). Some of these were built in the front-end rounds of
+2026-10-12 since the document was written; checked today with `planc-lint` on small sources: 42 gives
+`MISPLACED STATEMENT "IMPORT"`; 43 gives the warning `IDENTIFIER ALREADY SPECIFIED/DECLARED` (the row
+says the real text is `ILLEGAL PREDECLARATION`); 45 gives nothing in the front end and `plancc` stops
+later with `not compiled yet: a start value or an equivalence inside a routine`. The other rows were
+not re-checked. **To do:** one probe per row on PLANC-500 G (and PLANC-100 F where the rule differs),
+the real message, built in the front end, the row struck from the document.
+
 ## Found by the comment audit of 2026-10-12 (A numbers)
 
 The audit read every source file and listed code that no entry, measurement or manual line
@@ -1788,24 +1831,29 @@ and an argument, printed so that the width shows (`40000 + 40000`, `300 * 300`);
 
 ### D23 - What stops the chat sources on the ND-100 after 32-bit values (2026-10-13)
 
-**State after round seven (2026-10-13).** The real objects of all twelve sources are in
-`tests/nd100-golden` (made through the oracle, each program loaded as its build file
-says; CHATXMS has none: the real compiler gives 8 errors and never finishes). Four are
-the real PLANC-100 F object word for word and stand on the gate's list `object_only`:
-CHATLIB (1232 words), CHATARR (5724), CHATKT, CHATVT (6325). The first refusal of each
-other one (the back end names one per file; its "source line" counts the lines of the
-`$INCLUDE` files too):
+**State after round eight (2026-10-13).** The real objects of all twelve sources are in
+`tests/nd100-golden`. Four are the real PLANC-100 F object word for word and stand on the
+gate's list `object_only`: CHATLIB, CHATARR, CHATKT, CHATVT. Three more compile and stand
+on the gate's list `open_object_only`, which prints the first difference: CHATSV,
+CHATMON, CHATTST. The first refusal of each other one (the "source line" counts the lines
+of the `$INCLUDE` files too):
 
-| source | stops at | entry |
+| source | where it stands | entry |
 |---|---|---|
-| CHATSV (server) | `MONITOR_CALL(221B, nameBuf, startAddr, noOfPages)` (the message: a statement that is not a store or a call); behind it stand eight `ON ROUTINEERROR` handlers | D28, D27 |
-| CHAT (client) | an `ON ROUTINEERROR` handler (it has 15, and 8 `MONITOR_CALL`) | D27, D28 |
-| CHATMON | a statement that is not a store or a call, near its line 476; which statement was not looked up (it has 2 `MONITOR_CALL`) | D28 |
-| KEYPROB | a relation with AND on a 32-bit value | D20 |
-| CHATTST | a part of an array as an argument, `askSize(tx(0:9))` | D13 |
-| CHATUI | `this kind of array as an argument` - which of its three cases was not looked up | D13 |
-| CHATCTST | a text moved into a BYTES declared in a routine (`'AAA' =: who1`) | D13 |
+| CHATSV (server) | compiles; differs from the real object by one word of 5LEAV that nothing uses, in `histOpen` (probe PQ2) | D36 |
+| CHAT (client) | refused: an array declared inside a routine (`scratch` in the routine that writes a number, its line 2465) | D13 |
+| CHATMON | compiles; differs: a relation between a call's value and an element of a BYTES parameter (`upper(lineBuf(ti)) >< word(ki)`) has its right operand described before A is saved; not all places analysed | D37 |
+| CHATTST | compiles; differs in several places, not analysed | D37 |
+| CHATUI | refused: an empty text as an argument (its line 646 counted with includes) | D13 |
+| CHATCTST | refused: an array declared inside a routine as an argument | D13 |
+| KEYPROB | refused: a relation with AND on a 32-bit value | D20, D33 |
 | CHATXMS | a fragment; the real compiler refuses it too | - |
+
+The `(PARITY ERRORS)` in the summary of CHAT, CHATUI and KEYPROB comes from the pack's
+`(SYSTEM)SCREEN:SYMB`, which has no parity bits at all (926 bytes, 606 of odd parity;
+`XMP-B02:DEFS` and `:IMPT` have even parity throughout). With the file given even parity
+on a pack copy, KEYPROB compiles with no parity note and its object is the same, byte for
+byte (measured 2026-10-13).
 
 ### D24 - CHATARR: compiles, 5720 words against the real 5724 (closed)
 
@@ -1889,39 +1937,58 @@ real compiler takes "A holds the operand" for true behind an instruction that ch
 `docs/be-nd100/pair-patterns.md` section 8; `pair_arith` in
 `src/be-nd100/emit100_pair.inc`.
 
-### D27 - ON ROUTINEERROR handlers on the ND-100: measured, not built
+### D27 - ON ROUTINEERROR handlers on the ND-100 (closed)
 
-**Probe measured and on no list of the gate:** HN1 (`tests/oracle100`; the real object
-and program file are in `tests/nd100-golden`). The back end refuses a handler (`a
-handler, a routine inside a routine or a FOR over a list of values`), which stops the
-chat client (15 handlers) and, behind its first `MONITOR_CALL`, the chat server (8).
-What PLANC-100 F writes (`docs/be-nd100/handler-patterns.md` section 1, every line from
-the listing): the handler is code in line with a jump round it; it starts `COPY SL DX ;
-STX ,B d ; STA ,B - 173` - its return address into a word of the stack element that
-belongs to this handler, the error value into ERRCODE; ENDON is `JMP I ,B d`; and the word
-behind every call the handler is in force for is `JPL` straight to the handler, where
-it is `JPL I (5ERET` without one. The intermediate form has all of it (`IRS_SUB_ENTRY`,
-`IRS_SUB_RETURN`, `handler` on a call: `src/ir/ir.h`). Not measured, and needed before
-it is built: a handler inside a handler (both chat programs have it), an `OUTPUT` and a
-`MONITOR_CALL` while a handler is in force, a handler more than 128 words in front of
-its call, what the real compiler remembers in A, T and X behind a call that may have
-run a handler.
+**Closed 2026-10-13: built in `src/be-nd100/emit100_on.inc`**, every sequence with its
+listing lines in `docs/be-nd100/handler-patterns.md` section 1. Probes HN1, HN2, HN3,
+HN4, HN5 and HN8 (`tests/oracle100`, made by `tools/oracle/probes100/genp10.py` and
+`genp11.py`) are the real PLANC-100 F object and program file and stand on the `must`
+list of `e2e_nd100`. What was measured before it was built, one thing per routine:
+- the handler is code in line with a jump round it; its entry is `COPY SL DX ; STX ,B d ;
+  STA ,B -173`, ENDON `JMP I ,B d`, and the word behind every call it is in force for is
+  `JPL` to it - behind a routine, 5UTI4, 5UTBY, 5UTBO, 5IMU, 5IDV, 5IMOD and 5MON_P, but
+  NOT behind 5MOVE, which keeps `JPL I (5ERET` (HN3);
+- which handler is in force where goes by the text alone, and a call inside a LATER
+  handler has the EARLIER one in force, as on the ND-500 (HN2; D29 below);
+- nothing is known of any register behind the jump round a handler; at the entry A is
+  known to hold ERRCODE (HN4);
+- a handler's word is the first free single word of the stack element at its ON, among
+  the words for waiting values - which is not always the word the front end numbers for
+  it, so the back end gives every word the front end made its place itself (HN4, HN7,
+  HN8; D35);
+- a handler more than 128 words in front of its call is reached through a word with
+  its address (HN5).
+**Measured and not built, each refused:** a value that waits inside a handler (D32), ON
+OVERFLOW and ON ASSERTFALSE (D31), RETURN and ERRETURN inside a handler (the front end
+refuses both for every target; PLANC-100 F writes the ordinary calls of 5LEAV and 5ERET
+and the `JMP I` behind them: probe HN6, `handler-patterns.md` 1.7).
 
-### D28 - MONITOR_CALL on the ND-100: measured, not built
+### D28 - MONITOR_CALL on the ND-100 (closed; what is refused)
 
-**Probe measured and on no list of the gate:** MC1 (`tests/oracle100`; loaded with
-`ORACLE_LIBS=MON-CALL-1B-A00`; the real object and program file are in
-`tests/nd100-golden`). The back end refuses the statement (`a statement that is not a
-store or a call`), which is the first thing that stops the chat server now
-(`MONITOR_CALL(221B, nameBuf, startAddr, noOfPages)`). What PLANC-100 F writes
-(`docs/be-nd100/handler-patterns.md` section 2): a call of `5MON_P`, a routine of the
-Monitor Call Package, with the ADDRESS of every operand, the call number first; a
-constant or a value that is worked out goes into a word of the stack element and `COPY
-SB DA ; AAA d` makes its address, a data-element hands over its address word (`LDA *`); a
-name gives the same code as its number. Not measured: BYTES or an array as an operand
-(what the server's first call has), a 32-bit operand.
+**Closed 2026-10-13: built in `src/be-nd100/emit100_mon.inc`**
+(`docs/be-nd100/handler-patterns.md` section 2). Probes MC1 and MC2 are the real PLANC-100
+F object and program file and stand on the `must` list of `e2e_nd100`, loaded with the
+Monitor Call Package in front of the runtime (`"MC1%MON-CALL-1B-A00"`: a program with
+libraries of its own). It is the call of `5MON_P` with the address of every operand, the
+number first: a constant or a value that is worked out through a word of the stack
+element, a data-element of the module by its address word (16 and 32 bits), a parameter
+or local by `COPY SB DA ; AAA d`, an element of a word array with a constant index by `LDA
+* ; AAA index`, BYTES by the three words of its descriptor; under a handler the word
+behind the call is `JPL` to it. A name is looked up in `(SYSTEM)MON-CALL-NAMES-A:DATA`;
+without that file PLANC-100 F says `THE MON-CALL-NAMES FILE WAS NOT FOUND` at the line of
+the first name, as ours does (measured on a pack copy without the file).
+**Still refused, not measured:** a number that is no constant, a 32-bit constant or
+value, a BYTES element, an element with an index that is no constant or of a 32-bit
+array, a record, an imported data-element, a part of an array, a call inside an operand.
 
-### D29 - A call that fails inside a second handler of a routine: to be measured on PLANC-100 F
+### D29 - A call that fails inside a second handler of a routine: measured on PLANC-100 F (closed)
+
+**Closed 2026-10-13: measured on PLANC-100 F, the rule is the same, and it is on for
+the ND-100 layout too.** Probe `tests/oracle100/HN2`: the call inside the first handler
+of `first` is followed by `JPL I (5ERET` (listing 514-515), the call inside the second
+handler of `second` by `JPL` to the first handler (563-564), and the program prints
+20212 - both handlers ran. The branch for the ND-100 layout in `src/fe/lower.c` (`N_ON`)
+is gone. What the entry said while it was open:
 
 **State:** switched OFF for the ND-100 layout; for the ND-500 and the host it is built.
 **The rule:** inside a later ON ROUTINEERROR handler of a routine the EARLIER handler is
@@ -1950,3 +2017,107 @@ on PLANC-100 F:** the same lines of `NW03`. On the ND-100 every simple value is 
 word (INTEGER1, BYTE and small ranges are not cut to a byte, `docs/be-nd100/
 nd100-vs-nd500.md`), so the rule may have nothing to act on there - that is a guess
 until the probe is run. Not measured on either compiler: AND, XOR, `/` and MOD with 0.
+
+### D31 - ON OVERFLOW and ON ASSERTFALSE on the ND-100: measured in part, refused
+
+The front end refuses both for the ND-100 layout (`src/fe/lower.c`, `N_ON`: `ON OVERFLOW
+or ON ASSERTFALSE for the ND-100`); the chat sources use neither. **Measured** (probe
+`tests/oracle100/HN6`, on no list of the gate; `docs/be-nd100/handler-patterns.md` 1.7):
+an ON OVERFLOW handler has the entry of a ROUTINEERROR handler, and behind an arithmetic
+instruction that can overflow PLANC-100 F writes `BSKP ZRO SSQ ; JPL handler` - `p * 30000`
+is `LDA ,B p ; MPY * ; BSKP ZRO SSQ ; JPL * -12 ; STA I g` (listing 565-571), and the probe
+prints 1001: the handler runs, where PLANC-500 G's never does. A call under it keeps `JPL I
+(5ERET`. **Not measured:** which instructions get the test (only MPY was probed), ON
+ASSERTFALSE, an OVERFLOW and a ROUTINEERROR handler in one routine. How to close it: a
+probe per operator, then the test behind each in `binary` of `emit100.c`, and the
+intermediate form must say which condition a handler is for.
+
+### D32 - A value that waits inside a handler: PLANC-100 F writes over the statement it cut into; ours refuses
+
+**Measured, not built; refused** (`on_wait_check` in `src/be-nd100/emit100_on.inc`: `a
+value that has to wait in a word of the stack element inside a handler`). Probe
+`tests/oracle100/HN7`, routine `share`, on no list of the gate. The body of a handler
+takes the same words for waiting values as the statements round it: the handler's `(g +
+3) - (h - 4)` keeps its values in -170 and -167, and so does `(g + 1) - mayfail(p)` behind
+it. When the call fails while `g + 1` waits in -170 the handler writes `g + 3` over it,
+and the probe prints 16 where 11 - (-3) is 14. The manual makes a handler a group of
+statements that runs when a call fails (RM section 6.8); nothing there lets it change a
+value another statement is working out, so this is a fault of the real compiler and
+ours does not copy it. What it should be instead - words of the handler's own - is not
+built; no handler of the chat sources needs a waiting value. If one is built it is a
+written difference like D12, with the exact places stated.
+
+### D33 - AND, OR, XOR between 16-bit values: built; what is refused
+
+**Built 2026-10-13** in `src/be-nd100/emit100_bits.inc` (`handler-patterns.md` section
+3; probes WO1 and WO2 on the `must` list): the operand of AND and ORA in memory, a
+constant always through a word of a list, XOR through T and `REXO ST DA`. **Refused:**
+- **a BYTES element as the RIGHT operand - measured, not built** (probe
+  `tests/oracle100/WO3`, on no list): `x OR bs(i)` is `LDA I x ; LDX I i ; LDT * ; LBYT ;
+  ORA I x` (listing 507-513) - the left operand is loaded, lost in the `LBYT`, and taken
+  from memory behind it. It is the "described first" order of `emit100_pair.inc`, which
+  does not know these operators yet;
+- an element whose index has to be worked out as the right operand, an element beside a
+  value that is worked out, XOR with an element or a worked-out value on the right
+  beside a constant or data-element on the left, a store or a call inside an operand,
+  NOT of a 16-bit value: not measured;
+- every word operator on 32-bit values (D20; the chat source KEYPROB stops there).
+Not measured: whether the real compiler takes the left operand from memory when the
+RIGHT one is known to be in A (`m AND z` with z in A), as it does for `+`.
+
+### D34 - A value stored into a whole BYTES on the ND-100: built for one shape
+
+**Built 2026-10-13** (`src/be-nd100/emit100_fill.inc`; the front end works a value that
+is more than a constant or a data-element out into a word of its own for the ND-100
+layout, `IRH_FILL_VALUE` in `src/ir/ir.h`; `handler-patterns.md` section 4; probes FI1 to
+FI4 on the `must` list). PLANC-100 F writes a loop in line over the indexes. **Refused,
+not measured:** BYTES whose lowest index is not 0 (the counter starts with `STZ` in every
+probe), BYTES longer than 128, a BYTES parameter or one declared in a routine, a
+constant that does not fit `SAA`, a 32-bit value. **Not understood:** the loop takes two
+words while it lasts, the counter and one behind it that no instruction names (the count
+word is 2 for a program whose only such statement is `72 =: one`, probe FI2); ours takes
+and gives back the same two so that the count word is the real one.
+
+### D35 - A word the front end made behind a pair or a descriptor that waited: refused
+
+PLANC-100 F takes the word of a handler, the limit of a FOR and the value of a store into
+BYTES from the same list as the words for waiting values: the first free SINGLE word, or
+a new one behind all (probes HN4, HN7, HN8; `on_take` in `emit100_on.inc`). **Not
+measured, refused or guessed:** such a word of more than 16 bits (a 32-bit FOR limit:
+refused); whether "the first free single word" also holds when a free PAIR lies in
+front of the first free single word (ours takes the single word behind the pair, by
+the rule; HN8 has it for three free words and a new word behind them); a word of the
+frame the front end makes and puts on no list (`frame_alloc` without `note_hidden` in
+`src/fe/lower.c`) behind a listed one has no place: its first use is refused.
+
+### D36 - Which word of 5LEAV an early RETURN takes when two are in reach
+
+**Open. Probe on the open list of `e2e_nd100`: PQ2** (the routine `histOpen` of the chat
+server alone; it runs and prints the right text). The chat server (`open_object_only`)
+differs first at the same place: word 16562 of its object, ours `JPL I * 156`, the real
+`JPL I * 176`. What the real object has: the early `hdev(t) RETURN` near the top of the
+routine takes a word of 5LEAV in the LAST list of the routine, 126 words on (listing
+16563 -> 16761), although a word of 5LEAV stands in the list in the middle, 110 words on
+(16741); the last `JPL I` of the routine takes the word in the middle (16760 -> 16741).
+That is the rule P3 of `emit100_regs.inc` ("moved to the newest word it can reach"): the
+real compiler found the last list in reach of the early call. Ours does not - in our
+first count the last list is more than 127 words from that call, so the call keeps the
+word in the middle and the last list gets no word of 5LEAV. So our first count of that
+stretch is longer than the real one. What lies in it that may count differently: the
+list in the middle stands between the load of a BOOLEAN and the jump on it (`LDA ,B
+failed ; JMP round the list ; the list ; JAZ`), i.e. in front of a skip and its jump,
+and the jump's word (rule P4) may sit in that list in the real compiler's count and not
+in ours, or the other way. Five routines with a list in the middle and other shapes
+behind it are the real object (PQ1). How to close it: probes that put a list exactly in
+front of the skip of an IF and a forward call 120 to 128 words before the end, then the
+rule in `pool_first` / `pool_write` of `emit100_regs.inc`.
+
+### D37 - CHATMON and CHATTST: compile, differ from the real object, not all analysed
+
+On the gate's list `open_object_only`. CHATMON: the first place is in `abbrevMatch`, `IF
+upper(lineBuf(ti)) >< word(ki)` with `word` a BYTES parameter: PLANC-100 F loads X and T
+for the right operand first and saves the call's value in A only in front of the `LBYT`
+(`STA ,B -160` behind `LDX ,B -164 ; LDT ,B -172`); ours saves A at once. It is the model of
+`emit100_pair.inc` with a call as the left operand, which `pair_wanted` does not take.
+CHATTST: not analysed. How to go on: a probe with a call's value against elements of a
+BYTES parameter and of the module, then the gate's first difference of each, one by one.

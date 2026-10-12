@@ -281,14 +281,16 @@ static const char *const object_only[] = { "CHATLIB", "CHATARR", "CHATKT", "CHAT
  * the first difference, never counts one as passed, and FAILS when one starts to match -
  * it then belongs in object_only. CHATSV is the chat server (round eight: it compiles
  * since handlers, MONITOR_CALL, the word operators, array parts and the store into a
- * whole BYTES are built). */
-static const char *const open_object_only[] = { "CHATSV" };
+ * whole BYTES are built). CHATMON (the monitor program) and CHATTST (the test program)
+ * compile since round eight too; their differences are not all analysed (D37). */
+static const char *const open_object_only[] = { "CHATSV", "CHATMON", "CHATTST" };
 /* Probes that run right and are not yet the real compiler's bytes, each with its
  * BUGS.md entry (open_cause below). */
 static const char *const open_d1[] = {
-    /* PQ2 (BUGS.md nd100 D36): the routine histOpen of the chat server alone. The real
-     * object has one word more, a word of 5LEAV behind the last instruction of the
-     * routine that no instruction uses; the cause is not found. The NULL ends the list. */
+    /* PQ2 (BUGS.md nd100 D36): the routine histOpen of the chat server alone. An early
+     * RETURN takes a word of 5LEAV in the routine's last list in the real object and the
+     * word in the list in the middle in ours; the real last list has one word more.
+     * The NULL ends the list. */
     "PQ2",
     NULL
 };
@@ -303,6 +305,8 @@ static const char *open_cause(const char *name)
         return "D26";
     if (strcmp(name, "PQ2") == 0 || strcmp(name, "CHATSV") == 0)
         return "D36";
+    if (strcmp(name, "CHATMON") == 0 || strcmp(name, "CHATTST") == 0)
+        return "D37";
     return "D1";
 }
 /* room for this many probes in the tables of main() */

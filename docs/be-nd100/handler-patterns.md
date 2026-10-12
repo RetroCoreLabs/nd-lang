@@ -1223,12 +1223,14 @@ zero words of the main program. `a` at 456, `r1`, then `b` and the text `t1` (47
   >< 0 AND (st < 11 OR st > 16) THEN show('abc', st)` behind a call that copied a WRITE
   parameter back has no `LDX ,B - 176` in the THEN part (RM2).
 
-## 8. Open: a word of 5LEAV that nothing uses (PQ2)
+## 8. Open: which word of 5LEAV an early RETURN takes (PQ2)
 
-`BUGS.md` nd100 D36. The routine `histOpen` of the chat server, alone in the probe PQ2:
-its real object has a second word of 5LEAV behind the last instruction of the routine,
-and the last `JPL I` takes the first one, in the list in the middle. Ours writes no second
-word. The lines of the real listing with 5LEAV:
+`BUGS.md` nd100 D36. The routine `histOpen` of the chat server, alone in the probe PQ2. In
+the real object the early `hdev(t) RETURN` takes a word of 5LEAV in the LAST list of the
+routine, 126 words on, though one stands in the list in the middle, nearer; the last `JPL
+I` takes the one in the middle. Ours lets the early call keep the word in the middle and
+writes no word of 5LEAV in the last list: in our first count the last list is out of its
+reach. The lines of the real listing with 5LEAV:
 
 ```
 531        20 REF 5LEAV
@@ -1239,7 +1241,6 @@ word. The lines of the real listing with 5LEAV:
 1167       20 REF 5LEAV
 ```
 
-Five other shapes with a list in the middle and a RETURN behind it are the real object
-(PQ1). What differs in `histOpen`: the list in the middle stands between the load of a
-BOOLEAN and the jump on it (`LDA ,B failed ; JMP round the list ; ... ; JAZ`). The cause is
-not found.
+Five other shapes with a list in the middle are the real object (PQ1). What differs in
+`histOpen`: the list in the middle stands between the load of a BOOLEAN and the jump on it
+(`LDA ,B failed ; JMP round the list ; ... ; JAZ`). The cause is not found.
