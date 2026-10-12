@@ -3,11 +3,11 @@
  * emit100.c (included there; it uses that file's items, lists and eval()).
  *
  * EVERY SEQUENCE BELOW WAS READ FROM CODE THE REAL PLANC-100 F WROTE: the linker's
- * LIST-BRF-CODE of the objects for tests/oracle100/BE01, BE02, BE04, N100E, N100F and
- * N100G (run tools/oracle/run-probes100.sh on a probe; the listing is
+ * LIST-BRF-CODE of the objects for tests/oracle100/BE01, BE02, BE04, N100E, N100F, N100G
+ * and N100H (run tools/oracle/run-probes100.sh on a probe; the listing is
  * oracle-out/nd100/NAME/NAME.CODE). "E 1104" below is the line with address 1104 of
- * N100E.CODE, "BE01 572" of BE01.CODE, and so on. The catalogue with the listing lines is
- * docs/be-nd100/routine-patterns.md.
+ * N100E.CODE, "F 643" of N100F.CODE, "H 546" of N100H.CODE, "BE01 572" of BE01.CODE, and
+ * so on. The catalogue with the listing lines is docs/be-nd100/routine-patterns.md.
  *
  * THE STACK ELEMENT (the frame). B points 200B words past its start; word w of the
  * element is "B - 200B + w". Words 0..5 are LINK, PREVB, FREES, EOS, SYS, ERRCODE (RM
@@ -112,11 +112,14 @@ static void need_x(emitter *em)
  *     COPY SX DA ; AAA n ; STA ,B -176        before the inner call (X holds FREES)
  *     LDA ,B -176 ; AAA -n ; STA ,B -176      after it (X is lost in the call)
  * and with X still holding FREES after the call, because a WRITE parameter was copied
- * back through it, "COPY SX DA ; AAA -n ; STA ,B -176" (N100F 1141-1143). So "A := FREES"
- * comes from X when X holds it and from the frame when not.
+ * back through it, "COPY SX DA ; AAA -n ; STA ,B -176" (F 1141-1143); and with nothing
+ * written yet, so that X was never loaded, "LDA ,B -176 ; AAA 7 ; STA ,B -176" before the
+ * inner call (H 565-567: "wv(h, one(3))", h a WRITE parameter). So "A := FREES" comes
+ * from X when X holds it and from the frame when not.
  * n is the X index of the argument that the inner call stands in: 7 for the second
  * parameter (E 1534), 10B for the third also when the second is a WRITE parameter and
- * nothing was written for it (N100F 643), 12B for the number of OUTPUT (BE01 755).
+ * nothing was written for it (F 643), 12B for the number of OUTPUT (BE01 755). For the
+ * first argument (index 6) FREES is not moved (BE01 1106-1114, H 1060-1074).
  * After it X no longer holds FREES.
  */
 static void frees_add(emitter *em, int n)
@@ -146,8 +149,8 @@ static int routine_word(emitter *em, const ir_routine *rt)
  * wanted.
  *
  * The order, each step measured:
- *  1. If the call stands inside an argument of another call that has words written
- *     already: FREES is moved past them (frees_add).
+ *  1. If the call stands inside an argument of another call, and that argument is not
+ *     the first one: FREES is moved past the words in front of it (frees_add).
  *  2. The in-value. One that is more than a constant or a data-element is worked out
  *     FIRST and, if arguments are written after it, waits in a word of the frame
  *     (E 1171-1177: "(n + 1) inv(n)" is LDA n ; AAA 1 ; STA ,B -170 ; LDA n ; LDX ;
@@ -167,23 +170,23 @@ static int routine_word(emitter *em, const ir_routine *rt)
  *     and so leaves this routine through ITS error exit (RM 12268; BE04: an ERRETURN
  *     with no handler goes up to the runtime, which ends the program).
  *  6. WRITE and READ WRITE parameters are copied back: "LDX ,B -176 ; LDA ,X 6+k ;
- *     STA place" for each (BE02 615-617, 667-673). An out-value that is wanted waits
- *     in a word of the frame meanwhile (BE02 725-732: STA ,B -171 ... LDA ,B -171).
- *     When it is NOT wanted it is not kept (N100G: "both(g)" as a statement).
+ *     STA place" for each (BE02 615-617, 667-673). An out-value is put into a word of
+ *     the frame first (BE02 725-732: STA ,B -171 ... LDA ,B -171) - also when the
+ *     call is a statement of its own and nobody wants the value; it is then not
+ *     loaded again (H 544-551: "both(g)" is JPL ; JPL ; STA ,B -171 ; LDX ; LDA ,X 6 ;
+ *     STA I g, and the next statement follows).
  *  7. FREES is moved back if step 1 moved it; the out-value waits in a word of the
  *     frame meanwhile (BE01 766-772). After a copy-back the move comes after it
  *     (N100F 1133-1144).
  *
- * Limits: one-word values only. Inside an argument that follows WRITE parameters with no
- * word written yet, a call is refused: what the real compiler does there was not
- * measured. ON ROUTINEERROR handlers are refused (the word after the call would be a
- * jump to the handler, RM 12268 - not measured).
+ * Limits: one-word values only. ON ROUTINEERROR handlers are refused (the word after the
+ * call would be a jump to the handler, RM 12268 - not measured).
  */
 static void call_routine(emitter *em, const ir_expr *e, int used)
 {
     const ir_routine *callee = e->callee;
     const ir_expr    *in = e->a;
-    int outer_at = em->block_at, outer_stored = em->block_stored;
+    int outer_at = em->block_at;
     int bump = 0, stored = 0, nback = 0, i;
     int in_temp = 0, in_waits = 0, in_last = 0, out_temp = 0, save;
     int32_t v;
@@ -241,16 +244,10 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
 
     /* 1 */
     if (outer_at > X_PARAM) {
-        if (!outer_stored) {
-            refuse(em, "a call inside an argument that follows WRITE parameters only (what "
-                       "PLANC-100 does with FREES there is not measured)");
-            return;
-        }
         bump = outer_at;
         frees_add(em, bump);
     }
     em->block_at = 0;
-    em->block_stored = 0;
 
     /* 2 */
     if (in != NULL) {
@@ -278,10 +275,8 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
             insn(em, "stz ,x %d", k);
         } else {
             em->block_at = k;
-            em->block_stored = stored;
             eval(em, a->e);
             em->block_at = 0;
-            em->block_stored = 0;
             need_x(em);
             insn(em, "sta ,x %d", k);
         }
@@ -308,7 +303,7 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     em->x_frees = 0;
 
     /* 6, 7 */
-    save = callee->out_size != 0 && used && (nback != 0 || bump != 0);
+    save = callee->out_size != 0 && (nback != 0 || bump != 0);
     if (save) {
         out_temp = temp_get(em);
         insn(em, "sta ,b %d", out_temp);
@@ -324,11 +319,11 @@ static void call_routine(emitter *em, const ir_expr *e, int used)
     if (bump)
         frees_add(em, -bump);
     if (save) {
-        insn(em, "lda ,b %d", out_temp);
+        if (used)
+            insn(em, "lda ,b %d", out_temp);
         temp_put(em);
     }
     em->block_at = outer_at;
-    em->block_stored = outer_stored;
 }
 
 /* ---- two values that both have to wait --------------------------------------------- */
@@ -364,19 +359,31 @@ static void both_wait(emitter *em, const ir_expr *a, const ir_expr *b, const cha
 
 /* ---- statements of a routine ------------------------------------------------------- */
 
+/* 1 if e is "0 =: place" or "0 =: place =: place ..." with one-word places. */
+static int is_zero_store(const emitter *em, const ir_expr *e)
+{
+    int32_t v;
+    if (e->kind != IRX_STORE || e->size != 2 || !is_place(em, e->b))
+        return 0;
+    if (is_const(e->a, &v))
+        return (int16_t)v == 0;
+    return is_zero_store(em, e->a);
+}
+
 /*
  * "0 =: place" as a statement of its own is "STZ place": nothing is loaded.
- * Why: E 1074-1075, "0 =: g" is STZ I *170 and "0 =: m" (a local) is STZ ,B -172.
+ * Why: E 1074-1075, "0 =: g" is STZ I *170 and "0 =: m" (a local) is STZ ,B -172; H
+ * 727-730, "0 =: g =: h" is STZ I ; STZ I, the places in the order written.
  * Returns 1 if the statement was that.
- * Limit: only where the value of the store is not used. "0 RETURN" is SAA 0 (E 621), and
- * what "0 =: a =: b" gives was not measured: it goes the ordinary way (SAA 0 ; STA ; STA).
+ * Limit: only a statement. "0 RETURN" is SAA 0 (E 621); a 0 as an argument is STZ ,X
+ * (call_routine); a 0 stored inside a larger expression goes the ordinary way.
  */
 static int store_zero(emitter *em, const ir_expr *e)
 {
-    int32_t v;
-    if (e->kind != IRX_STORE || e->size != 2 || !is_const(e->a, &v) || (int16_t)v != 0 ||
-        !is_place(em, e->b))
+    if (!is_zero_store(em, e))
         return 0;
+    if (e->a->kind == IRX_STORE)
+        store_zero(em, e->a);
     place_op(em, "stz", e->b);
     return 1;
 }
@@ -461,6 +468,8 @@ static int end_reached(const ir_routine *rt)
                 break;
             case IRS_JUMP: case IRS_JUMP_IF: case IRS_JUMP_UNLESS:
             case IRS_LOOP_UP: case IRS_LOOP_DOWN:
+                if (s->kind == IRS_JUMP && s->slot == 1)
+                    break;              /* not written (statement(), IRS_JUMP) */
                 if (live && !reached[s->label]) {
                     reached[s->label] = 1;
                     changed = 1;
@@ -530,7 +539,7 @@ static int set_routine(emitter *em, const ir_routine *rt)
     em->frame_words = (int)(rt->frame_size / 2u) - X_PARAM;
     em->temps = em->max_temps = 0;
     em->x_frees = 0;
-    em->block_at = em->block_stored = 0;
+    em->block_at = 0;
     em->self_label = -1;
     return 1;
 }

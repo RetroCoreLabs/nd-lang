@@ -1,0 +1,46 @@
+MODULE n100h
+INTEGER ARRAY : stack(0:300)
+INTEGER : g, h, k
+ROUTINE VOID,INTEGER (INTEGER) : one(p)
+  p + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER WRITE) : both(p)
+  9 =: p
+  4 RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER WRITE, INTEGER) : wv(w, v)
+  v + 2 =: w
+ENDROUTINE
+ROUTINE INTEGER,INTEGER (INTEGER WRITE) : iw(w)
+  @ =: w
+  @ + 1 RETURN
+ENDROUTINE
+PROGRAM : main
+INTEGER : m
+INISTACK stack
+both(g)
+OUTPUT(1,'I4',g)
+wv(h, one(3))
+OUTPUT(1,'I4',h)
+(g + 1) iw(k) =: m
+OUTPUT(1,'I4',k)
+OUTPUT(1,'I4',m)
+IF 3 > one(3) THEN
+  1 =: k
+ENDIF
+IF 5 > one(3) THEN
+  2 =: k
+ENDIF
+OUTPUT(1,'I4',k)
+0 =: g =: h
+OUTPUT(1,'I4',h)
+3 =: g =: m
+OUTPUT(1,'I4',m)
+9 - one(3) =: k
+OUTPUT(1,'I4',k)
+40 / one(3) =: k
+OUTPUT(1,'I4',k)
+one(one(one(1))) =: k
+OUTPUT(1,'I4',k)
+ENDROUTINE
+ENDMODULE

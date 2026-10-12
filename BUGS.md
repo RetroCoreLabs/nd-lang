@@ -175,13 +175,13 @@ device. `docs/host/design.md` 6 states the stop as a rule with no measurement be
 too long, one refuses it; two hand over the bare file name, one the host path. All three
 drop `(user)`, so two files of one name under two SINTRAN users are one file.
 
-### A13 - The byte test cites entries that do not exist and holds nothing to a match
+### A13 - The byte test does not check that a cited entry exists
 
-`tests/bytes/OPEN` puts all 129 probes under "C0"; `tests/bytes/bytes_nd500.c` cites "C5"
-for a one-byte allowance and passes any line that holds the text `BUGS.md C`;
-`src/be-nd500/emit.c` cites "C8". None of the three numbers exists in this file, and
-`tests/bytes/MATCH` is empty. The work on these files is under way; this entry closes when
-every open probe names a real entry and the must-match list is not empty.
+`tests/bytes/bytes_nd500.c`, `run_list`: a line of `tests/bytes/OPEN` passes when it holds
+the text `BUGS.md C`. The number behind it is not looked up in this file, so a line can
+name an entry that was closed or never written, and a cause with another letter is refused.
+(The rest of what the audit reported here is put right: 32 probes are on the must-match
+list, every open probe names one of C7 to C13, and those entries exist.)
 
 ### A14 - Special cases built by likeness, not by a probe
 

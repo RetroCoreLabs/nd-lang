@@ -349,7 +349,12 @@ typedef enum {
     IRS_OUTPUT_TEXT, /* e = the device, format, e2 = IRX_ADDR_STR, IRX_ADDR_ARR or
                         IRX_DESC: the text                                             */
     IRS_LABEL,       /* label                                                          */
-    IRS_JUMP,        /* label                                                          */
+    IRS_JUMP,        /* label. slot = 1: the jump at the end of the LAST group of an IF
+                        that has no ELSE - it goes to the label that follows it. Neither
+                        real compiler writes it (PLANC-500 G: CP 6.1, probe GEN15 lines
+                        6-8; PLANC-100 F: tests/oracle100 BE04, listing 462-465). The
+                        ND-100 back end leaves it out; the ND-500 back end still writes
+                        it                                                             */
     IRS_JUMP_UNLESS, /* jump to label unless the BOOLEAN e holds                       */
     IRS_JUMP_IF,     /* jump to label if the BOOLEAN e holds                           */
     IRS_LOOP_UP,     /* e = a place, e2 = the limit: add 1 to the place; if it is now

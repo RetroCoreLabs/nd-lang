@@ -3352,7 +3352,23 @@ static void lower_statement(lowerer *lw, const fe_node *n)
             s->label = next;
             s->e = c;
             lower_block(lw, n->kids[i + 1]);
-            emit_jump(lw, end, n);
+            /* The jump to the end of the whole IF stands only at the end of a group
+             * that is FOLLOWED by ELSIF or ELSE; the last group runs into ENDIF, which
+             * makes no code. Both real compilers do that: PLANC-500 G (CP 6.1, probe
+             * GEN15 lines 6-8: no GO after "2 =: b"; lines 9-13: "GO 11B" in front of
+             * ELSE) and PLANC-100 F (tests/oracle100 BE04, listing 462-465: "IF p = 0
+             * THEN RETURN ENDIF" is LDA ; JAF ; JPL with no JMP; N100E 561-567: with an
+             * ELSE the JMP is there even behind a RETURN). The jump of the last group
+             * is still put into the intermediate form, marked with slot = 1 (ir.h,
+             * IRS_JUMP): the ND-100 back end leaves it out; the ND-500 back end writes
+             * it, which is one GO more than PLANC-500 G has, and its unit test
+             * be_nd500.sub_arrays_convert_and_standard expects that GO today. */
+            {
+                ir_stmt *j = emit(lw, IRS_JUMP, n);
+                j->label = end;
+                if (i + 2 >= n->nkids)
+                    j->slot = 1;
+            }
             emit_label(lw, next, n);
             i += 2;
         }

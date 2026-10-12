@@ -151,7 +151,6 @@ typedef struct {
     int      x_frees;           /* 1: X holds FREES (need_x); cleared at every statement */
     int      block_at;          /* while an argument of a call is worked out: the X index
                                    of that argument in the new stack element; else 0 */
-    int      block_stored;      /* ... and how many words of that element are written */
     int      lp_base, ll_base, lk_base;  /* added to the numbers in the names Lp, Ll, Lk:
                                    the names of the routines before this one */
     size_t   first_text;        /* texts[first_text..] belong to this routine */
@@ -575,12 +574,11 @@ static void cond_jump(emitter *em, const ir_expr *e, int l, int when)
     } else if (is_local(em, b)) {
         eval(em, a);
         place_op(em, "ldt", b);                             /* BE01 560-561: LDT ,B -171 */
-    } else if (is_place(em, a)) {
-        /* n > one(3), with n a data-element and the right side worked out: the right
-         * side goes from A to T and the left side is loaded, no word of the frame is
-         * taken (E 1472-1510: JPL ; JPL ; COPY SA DT ; LDA ,B -171 ; SKP DT LST SA).
-         * Measured with a local on the left; a constant on the left was not, and goes
-         * the way below. */
+    } else if (is_simple(em, a)) {
+        /* n > one(3), with n a data-element or a constant and the right side worked
+         * out: the right side goes from A to T and the left side is loaded, no word of
+         * the frame is taken (E 1472-1510: JPL ; JPL ; COPY SA DT ; LDA ,B -171 ; SKP DT
+         * LST SA; N100H 670-674: "3 > one(3)" is JPL ; JPL ; COPY SA DT ; SAA 3 ; SKP). */
         eval(em, b);
         insn(em, "copy sa dt");
         eval(em, a);
@@ -677,7 +675,6 @@ static void statement(emitter *em, const ir_stmt *s)
     /* nothing is remembered from the statement before (BUGS.md nd100 D1) */
     em->x_frees = 0;
     em->block_at = 0;
-    em->block_stored = 0;
     switch (s->kind) {
     case IRS_EVAL:
         if (s->e->kind == IRX_CALL) {                       /* a call as a statement */
@@ -696,6 +693,13 @@ static void statement(emitter *em, const ir_stmt *s)
         label(em, s->label);
         break;
     case IRS_JUMP:
+        /* slot = 1 (ir.h): the jump at the end of the last group of an IF without ELSE,
+         * which goes to the label that follows. PLANC-100 F does not write it (BE04
+         * 462-465: "IF p = 0 THEN RETURN ENDIF" is LDA ; JAF ; JPL I and then the next
+         * statement). With an ELSE the jump is written, even behind a RETURN (N100E
+         * 565-566). */
+        if (s->slot == 1)
+            break;
         jump(em, s->label);
         break;
     case IRS_JUMP_UNLESS:
@@ -721,10 +725,8 @@ static void statement(emitter *em, const ir_stmt *s)
              * 745-777; frees_add and need_x in emit100_routines.inc). */
             em->x_frees = 1;
             em->block_at = X_PARAM + 4;
-            em->block_stored = 4;
             eval(em, s->e2->a);
             em->block_at = 0;
-            em->block_stored = 0;
             insn(em, ".word " WORD_SAD_SHR_16);             /* the sign into A, A into D */
             need_x(em);                                     /* BE01 773-775 */
         } else {

@@ -1,0 +1,31 @@
+MODULE rg07
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b, c, d
+PROGRAM : main
+INISTACK stack
+7 =: a
+300 =: b
+b =: c
+a * c =: d
+OUTPUT(1,'I6',d)
+b =: c
+a - c =: d
+OUTPUT(1,'I6',d)
+b =: c
+a / c =: d
+OUTPUT(1,'I6',d)
+b =: c
+- c =: d
+OUTPUT(1,'I6',d)
+b =: c
+IF c > a THEN
+1 =: d
+ENDIF
+OUTPUT(1,'I6',d)
+b =: c
+IF a > c THEN
+2 =: d
+ENDIF
+OUTPUT(1,'I6',d)
+ENDROUTINE
+ENDMODULE

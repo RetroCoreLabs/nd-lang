@@ -49,14 +49,29 @@
 
 #define NOT_RUN 77
 
-static const char *const must[] = { "HELLO" };
+static const char *const must[] = {
+    "HELLO",
+    /* routines with parameters, an in-value, a WRITE parameter, an out-value, and a call
+     * inside the number of OUTPUT, written so that nothing depends on what the real
+     * compiler remembers from the statement before */
+    "N100G"
+};
 /* BUGS.md nd100 D1: the real compiler remembers what is in A and X and does not load
  * them again, and it places its address words differently. */
-static const char *const open_d1[] = { "N100A", "N100B", "N100C", "N100D" };
+static const char *const open_d1[] = {
+    "N100A", "N100B", "N100C", "N100D",
+    /* routines, parameters, locals and calls (emit100_routines.inc). The instruction
+     * sequences are the real compiler's; what differs is again what it remembers to be
+     * in A and X from the statement before, its forms for a comparison with 0, and
+     * where it puts its address words (D1). */
+    "BE01", "BE02", "BE03", "BE04", "GEN05", "N100E", "N100F", "N100H"
+};
+/* room for this many probes in the tables of main() */
+#define MAX_PROBES 64
 
 static int run(const char *fmt, const char *a, const char *b, const char *c, const char *d)
 {
-    char cmd[4096];
+    char cmd[24000];
     snprintf(cmd, sizeof cmd, fmt, a, b, c, d);
     return system(cmd);
 }
@@ -203,8 +218,8 @@ int main(void)
     const char *as = getenv("ND100_AS");
     size_t      nmust = sizeof must / sizeof must[0], nopen = sizeof open_d1 / sizeof open_d1[0];
     size_t      i, total = nmust + nopen;
-    result      res[16];
-    char        list[4096] = "";
+    result      res[MAX_PROBES];
+    char        list[20000] = "";
     int         failed = 0, matched = 0, still_open = 0;
 
     if (as == NULL || as[0] == 0)
@@ -219,6 +234,10 @@ int main(void)
             "command -v \"${NDTOOL:-ndtool}\" > /dev/null 2>&1", as, NULL, NULL, NULL) != 0) {
         puts("e2e_nd100: NOT RUN - nd100-as (ND100_AS), ndtool (NDTOOL) or bash was not found");
         return NOT_RUN;
+    }
+    if (total > MAX_PROBES) {
+        puts("e2e_nd100: FAILED - more probes than MAX_PROBES");
+        return 1;
     }
     memset(res, 0, sizeof res);
     (void)run("rm -rf \"" E2E100_WORK_DIR "/run\" && mkdir -p \"" E2E100_WORK_DIR "/run\"",
