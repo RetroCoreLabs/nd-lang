@@ -128,7 +128,21 @@ typedef struct ndl_domain {
                                      when there is none                                  */
     uint32_t       link_info_size;  /* its size as the domain header gives it            */
     uint32_t       link_info_bytes; /* bytes to write: more than the size, linkinfo.h    */
+    unsigned long  undefined;     /* places that still wait for a symbol. Not 0: the
+                                     domain is "insufficiently loaded" (ndl_close)        */
+    unsigned long  undefined_data; /* how many of them wait for a DATA symbol (DRF); the
+                                      others wait for a program symbol (REF)             */
 } ndl_domain;
+
+/*
+ * What a domain without a main start address has in the start address field and in the
+ * byte for the language of the main start address.
+ * Measured on ND Linker B01 (docs/ndlink/measurements.md section 13): a module that only
+ * exports, loaded alone and closed - the header has FFFFFFFFH at 330B and 200000FFH in
+ * the language word at 1110B (language bit PLANC, language of the start address FFH).
+ */
+#define NDL_NO_START_ADDRESS 0xFFFFFFFFu
+#define NDL_NO_MSA_LANGUAGE  0xFFu
 
 /*
  * Make a linker. `messages` gets the text of MSG groups and warnings (the real linker
@@ -166,11 +180,25 @@ int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t le
                   unsigned language);
 
 /*
- * Close the domain: check that nothing is undefined, allocate the trap area.
+ * Close the domain: allocate the trap area and write the link information.
  * Returns 0 and fills `out`, or -1 with the reason in ndl_error(). The pointers in `out`
  * are valid until ndl_destroy().
+ *
+ * A domain with references to names nobody defined is closed all the same, as the real
+ * linker closes it: `out->undefined` says how many places wait, the bytes of those places
+ * stay as they were loaded, and the domain is marked "insufficiently loaded" (dom.c). The
+ * caller has to look at `out->undefined`: 0 from this routine does not say the program is
+ * complete. ndl_undefined_at() names the places.
  */
 int ndl_close(ndl_linker *l, ndl_domain *out);
+
+/*
+ * Waiting place number `i`, in the order the references were loaded. Returns 0 when `i`
+ * is past the end. *data_symbol is 1 for a reference to a data symbol (DRF), *area is 'P'
+ * or 'D' and *offset the byte offset of the place in that segment.
+ */
+int ndl_undefined_at(const ndl_linker *l, size_t i, const uint8_t **name, unsigned *len,
+                     int *data_symbol, char *area, uint32_t *offset);
 
 /*
  * The two segments of the real linker's own address space that show in the link

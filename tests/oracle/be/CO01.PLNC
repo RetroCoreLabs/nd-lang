@@ -1,0 +1,103 @@
+MODULE co01
+% Forms first met in the corpus programs (CHATUI, CHATTST, CHATLIB, KEYPROB),
+% each alone in a routine of its own.
+INTEGER ARRAY : stack(0:400)
+INTEGER ARRAY : ia(1:5) := (1,2,3,4,5)
+INTEGER ARRAY : oa(0:9), ob(0:9)
+BYTES : bb(0:9) := 'abcdefghij'
+INTEGER : n, m, g, w
+ROUTINE VOID,INTEGER (INTEGER) : f(v)
+  v + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER, BOOLEAN) : sb(a, b)
+  IF b THEN a + g =: g ENDIF
+ENDROUTINE
+% MININDEX and MAXINDEX of an array data-element beside constants
+ROUTINE VOID,INTEGER : bnd
+  INTEGER : i
+  3 + MAXINDEX(ia, 1) + 1 =: w
+  MAXINDEX(bb, 1) - 3 =: g
+  FOR i IN 0:MAXINDEX(bb, 1) - 8 DO
+    g + 1 =: g
+  ENDFOR
+  MININDEX(ia, 1) * 2 + w RETURN
+ENDROUTINE
+% the address of an element of an array parameter
+ROUTINE VOID,BYTE POINTER (BYTES) : adr(buf)
+  ADDR(buf(0)) RETURN
+ENDROUTINE
+ROUTINE VOID,BYTE POINTER (BYTES) : adn(buf)
+  ADDR(buf(n)) RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER POINTER (INTEGER ARRAY) : adw(v)
+  ADDR(v(2)) RETURN
+ENDROUTINE
+% what a register holds behind an IF whose THEN part stores it into an element
+ROUTINE VOID,INTEGER (INTEGER) : hold1(v)
+  INTEGER : st
+  f(v) =: st
+  IF n < m THEN
+    st =: oa(n)
+    v =: ob(n)
+    n + 1 =: n
+  ENDIF
+  IF st = 81 THEN 1 =: g ENDIF
+  st RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : hold2(v)
+  INTEGER : st
+  f(v) =: st
+  IF n < m THEN
+    st =: oa(n)
+  ENDIF
+  IF st = 81 THEN 1 =: g ENDIF
+  st RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : hold3(v)
+  INTEGER : st
+  f(v) =: st
+  IF n < m THEN
+    v =: ob(n)
+  ENDIF
+  IF st = 81 THEN 1 =: g ENDIF
+  st RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : hold4(v)
+  INTEGER : st
+  f(v) =: st
+  IF n < m THEN
+    n + 1 =: n
+  ENDIF
+  IF st = 81 THEN 1 =: g ENDIF
+  st RETURN
+ENDROUTINE
+% a relation as the value of a parameter, with and without calls in it
+ROUTINE VOID,VOID : relp
+  sb(1, f(2) = f(3))
+  sb(2, f(n) < m)
+  sb(3, n < m)
+ENDROUTINE
+PROGRAM : main
+BYTE POINTER : bp
+INTEGER POINTER : ip
+INISTACK stack
+OUTPUT(1,'I6',bnd)
+OUTPUT(1,'I6',g)
+adr(bb) =: bp
+OUTPUT(1,'I6',IND(bp))
+2 =: n
+adn(bb) =: bp
+OUTPUT(1,'I6',IND(bp))
+adw(ia) =: ip
+OUTPUT(1,'I6',IND(ip))
+5 =: m
+OUTPUT(1,'I6',hold1(80))
+OUTPUT(1,'I6',hold2(80))
+OUTPUT(1,'I6',hold3(80))
+OUTPUT(1,'I6',hold4(80))
+OUTPUT(1,'I6',oa(2) + oa(3) + ob(2) + ob(4) + n + g)
+0 =: g
+relp
+OUTPUT(1,'I6',g)
+ENDROUTINE
+ENDMODULE

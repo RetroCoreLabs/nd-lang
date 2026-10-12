@@ -1,0 +1,16 @@
+MODULE lk03
+IMPORT (INTEGER : lhere), (ROUTINE VOID,INTEGER (INTEGER) : lback)
+EXPORT mdat, mtwo, mput, marr, msum, mdbl
+INTEGER : mdat
+INTEGER ARRAY : marr(1:4) := (10,20,30,40)
+ROUTINE VOID,VOID (INTEGER) : mput(p)
+  p =: mdat
+ENDROUTINE
+INTEGER : mtwo := 21
+ROUTINE VOID,INTEGER (INTEGER ARRAY) : msum(a)
+  a(1) + a(2) + lhere RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : mdbl(v)
+  lback(v) * 2 RETURN
+ENDROUTINE
+ENDMODULE

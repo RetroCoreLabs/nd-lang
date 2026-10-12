@@ -34,3 +34,23 @@ target_compile_definitions(lengths_nd500 PRIVATE
   BYTES_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/work-lengths")
 add_test(NAME bytes_nd500_lengths COMMAND lengths_nd500)
 set_tests_properties(bytes_nd500_lengths PROPERTIES SKIP_RETURN_CODE 77)
+
+# domains_nd500 - the WHOLE domain file our whole chain makes (plancc, nd500-as, the loader
+# of ndlink, the real libraries) against the file the real chain made (PLANC-500 G and ND
+# Linker B01), for every probe of MATCH and the links of tests/bytes/DOMAINS. It needs
+# nd500-as and NDLINK_PLANC_LIB (and NDLINK_MON_LIB, NDLINK_XMP_LIB, NDLINK_SCREEN_LIB,
+# NDLINK_VTM_LIB for the domains that had those libraries); without them it prints NOT RUN
+# and exits with 77.
+add_executable(domains_nd500 domains_nd500.c)
+target_link_libraries(domains_nd500 PRIVATE ndlinklib)
+target_include_directories(domains_nd500 PRIVATE ${CMAKE_SOURCE_DIR}/src/ndlink/tests)
+add_dependencies(domains_nd500 plancc)
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/work-domains")
+target_compile_definitions(domains_nd500 PRIVATE
+  DOMAINS_PLANCC="$<TARGET_FILE:plancc>"
+  DOMAINS_TESTS_DIR="${CMAKE_SOURCE_DIR}/tests"
+  DOMAINS_INCLUDE_DIR="${CMAKE_SOURCE_DIR}/tests/corpus/include"
+  DOMAINS_BUGS_FILE="${CMAKE_SOURCE_DIR}/BUGS.md"
+  DOMAINS_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/work-domains")
+add_test(NAME domains_nd500 COMMAND domains_nd500)
+set_tests_properties(domains_nd500 PROPERTIES SKIP_RETURN_CODE 77)

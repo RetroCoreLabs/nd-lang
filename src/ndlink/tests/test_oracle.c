@@ -259,6 +259,107 @@ static void whole_file_list(int with_mon)
 static void whole_files_planc(void) { whole_file_list(0); }
 static void whole_files_mon(void)   { whole_file_list(1); }
 
+/*
+ * The links of tests/ndlink/order/LIST: one or more real objects loaded in the order of
+ * the line, then the PLANC library or nothing, and the whole file compared with the one
+ * ND Linker B01 wrote. Among them are domains closed with undefined names (the mark
+ * "insufficiently loaded", the entries of the waiting places, the number of a reference
+ * left in its place) and domains without a main start address - link.c, ndl_close.
+ */
+static void order_links(void)
+{
+    size_t   list_len = 0, lib_len = 0;
+    uint8_t *list = ntest_read_data("order/LIST", &list_len);
+    uint8_t *lib  = read_library("NDLINK_PLANC_LIB", &lib_len);
+    size_t   pos = 0;
+    unsigned done = 0, same = 0;
+
+    CHECK(list != NULL);
+    CHECK(lib != NULL);
+    while (list != NULL && lib != NULL && pos < list_len) {
+        char        line[256], path[1200];
+        char       *word, *domain, *libs;
+        size_t      n = 0, len = 0, packed_len = 0;
+        ndl_linker *l;
+        ndl_domain  d;
+        uint8_t    *packed, *ours = NULL;
+        int         ok = 1;
+
+        while (pos < list_len && list[pos] != '\n') {
+            if (n + 1 < sizeof line && list[pos] != '\r')
+                line[n++] = (char)list[pos];
+            pos++;
+        }
+        pos++;
+        line[n] = '\0';
+        if (line[0] == '#' || (domain = strtok(line, " ")) == NULL ||
+            (libs = strtok(NULL, " ")) == NULL)
+            continue;
+        done++;
+        l = ndl_create(NULL, NULL);
+        CHECK(l != NULL);
+        if (l == NULL)
+            break;
+        while (ok && (word = strtok(NULL, " ")) != NULL) {
+            size_t   nrf_len = 0;
+            uint8_t *nrf;
+            snprintf(path, sizeof path, "order/%s.NRF", word);
+            nrf = ntest_read_data(path, &nrf_len);
+            if (nrf == NULL) {
+                snprintf(path, sizeof path, "%s/%s.NRF", NDLINK_REAL_OBJECT_DIR, word);
+                nrf = ntest_read_file(path, &nrf_len);
+            }
+            if (nrf == NULL || ndl_load(l, word, nrf, nrf_len, NDL_LOAD) != 0) {
+                printf("    %s: object %s: %s\n", domain, word,
+                       nrf == NULL ? "cannot be read" : ndl_error(l));
+                ok = 0;
+            }
+            free(nrf);
+        }
+        if (ok && strcmp(libs, "planc") == 0 &&
+            ndl_load(l, "PLANC-LIB", lib, lib_len, NDL_LOAD_LIBRARY) != 0)
+            ok = 0;
+        if (ok && strcmp(libs, "planc") != 0 && strcmp(libs, "none") != 0) {
+            printf("    %s: the list names the library \"%s\"\n", domain, libs);
+            ok = 0;
+        }
+        if (ok && ndl_close(l, &d) != 0) {
+            printf("    %s: %s\n", domain, ndl_error(l));
+            ok = 0;
+        }
+        if (ok) {
+            FILE *f = tmpfile();
+            len = dom_file_size(&d);
+            ours = (uint8_t *)malloc(len);
+            if (f == NULL || ours == NULL || dom_write(f, &d) != 0 ||
+                (rewind(f), fread(ours, 1, len, f)) != len)
+                ok = 0;
+            if (f != NULL)
+                fclose(f);
+        }
+        snprintf(path, sizeof path, "order/%s.packed", domain);
+        packed = ntest_read_data(path, &packed_len);
+        if (ok && packed != NULL) {
+            unsigned long diff = packed_differences(ours, len, packed, packed_len, 3);
+            if (diff != 0)
+                printf("    %s: %lu bytes are not the real linker's\n", domain, diff);
+            else
+                same++;
+        } else {
+            printf("    %s: not linked, or no packed real domain\n", domain);
+        }
+        free(ours);
+        free(packed);
+        ndl_destroy(l);
+    }
+    printf("    %u of %u links of tests/ndlink/order: the whole domain file is the real "
+           "one\n", same, done);
+    CHECK(done >= 19u);      /* the list only grows: tests/bytes/DOMAINS says how */
+    CHECK(same == done);
+    free(list);
+    free(lib);
+}
+
 const ntest_case oracle_cases[] = {
     { "TRAP2: the whole file is the real domain", trap2_whole_file },
     { "LEX46: the whole file is the real domain", lex46_whole_file },
@@ -267,5 +368,7 @@ const ntest_case oracle_cases[] = {
     { "the probes of tests/ndlink/whole: whole files, PLANC-LIB", whole_files_planc },
     { "the probes of tests/ndlink/whole: whole files, MON-CALL-LIB and PLANC-LIB",
       whole_files_mon },
+    { "the links of tests/ndlink/order: several objects, undefined names, no main program",
+      order_links },
     { NULL, NULL }
 };

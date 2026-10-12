@@ -37,7 +37,10 @@
  * Nothing else in the file depends on the session: no date, no time, no file name, no
  * user name.
  *
- * Exit status 0 if the domain was written, 1 if not (the reason is printed).
+ * Exit status: 0 the domain was written and is complete; 2 the domain was written but
+ * names are left undefined - it is marked "insufficiently loaded", as the real linker
+ * marks it, and the list of undefined entries is printed (list_undefined below); 1 no
+ * domain was written (the reason is printed).
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -84,6 +87,97 @@ static uint8_t *read_file(const char *path, size_t *len)
     fclose(f);
     *len = n;
     return buf;
+}
+
+/*
+ * THE LIST OF UNDEFINED ENTRIES
+ *
+ * Rule: when the domain is closed with places that wait for a symbol, the two lines and
+ *   the list ND Linker B01 prints are printed: "N undefined entries on current domain.",
+ *   "Undefined entries: N", then every place as NAME, dots, "/pppp", dots, the offset in
+ *   octal with B, the area letter and the segment - two to a line; first the references
+ *   to program symbols, then, from a new line, those to data symbols, each group by name
+ *   and then by address.
+ * Why: the user of the real linker reads this list to see what is missing; the exit
+ *   status 2 of ndlink says the same to a script (the real linker is an interactive
+ *   program and gives no status: it prints "If you really want to close, try again." and
+ *   writes the domain at the next CLOSE or EXIT).
+ * Evidence: the console text of B01 for the object tests/ndlink/order/LK02.NRF loaded
+ *   alone (docs/ndlink/measurements.md section 13):
+ *       MDBL.............../pppp......225B P01  MDBL.............../pppp......275B P01
+ *       MPUT.............../pppp.......55B P01  MPUT.............../pppp......310B P01
+ *       MSUM.............../pppp......151B P01
+ *       MARR.............../pppp......133B P01  MDAT.............../pppp.......65B P01
+ *       MDAT.............../pppp......335B P01  MTWO.............../pppp......217B P01
+ * Limit: read from two lists (LK02, LK03) with names of four and five letters, all places
+ *   in the program area. A name of 19 letters or more, a place in the data area and what
+ *   "pppp" stands for were not measured; such a name is printed whole with one dot.
+ */
+struct undefined_place {
+    const uint8_t *name;
+    unsigned       len;
+    int            data_symbol;
+    char           area;
+    uint32_t       offset;
+};
+
+static int undefined_compare(const void *pa, const void *pb)
+{
+    const struct undefined_place *a = (const struct undefined_place *)pa;
+    const struct undefined_place *b = (const struct undefined_place *)pb;
+    unsigned n = a->len < b->len ? a->len : b->len;
+    int      c;
+    if (a->data_symbol != b->data_symbol)
+        return a->data_symbol - b->data_symbol;
+    c = n ? memcmp(a->name, b->name, n) : 0;
+    if (c != 0)
+        return c;
+    if (a->len != b->len)
+        return a->len < b->len ? -1 : 1;
+    if (a->offset != b->offset)
+        return a->offset < b->offset ? -1 : 1;
+    return 0;
+}
+
+static void list_undefined(const ndl_linker *l, unsigned long count)
+{
+    struct undefined_place *p = (struct undefined_place *)malloc((size_t)count * sizeof *p);
+    size_t                  i, n = 0, column = 0;
+
+    printf("%lu undefined entries on current domain.\nUndefined entries: %lu\n", count,
+           count);
+    if (p == NULL)
+        return;     /* the count is printed; the list needs memory there is not */
+    while (n < count && ndl_undefined_at(l, n, &p[n].name, &p[n].len, &p[n].data_symbol,
+                                         &p[n].area, &p[n].offset))
+        n++;
+    qsort(p, n, sizeof *p, undefined_compare);
+    for (i = 0; i < n; i++) {
+        char     number[16];
+        unsigned k, dots;
+        if (i > 0 && p[i].data_symbol != p[i - 1].data_symbol && column != 0) {
+            putchar('\n');
+            column = 0;
+        }
+        if (column != 0)
+            fputs("  ", stdout);
+        for (k = 0; k < p[i].len; k++)
+            putchar(p[i].name[k] >= 0x20 && p[i].name[k] < 0x7F ? p[i].name[k] : '?');
+        for (dots = p[i].len < 19 ? 19 - p[i].len : 1; dots > 0; dots--)
+            putchar('.');
+        snprintf(number, sizeof number, "%lo", (unsigned long)p[i].offset);
+        fputs("/pppp", stdout);
+        for (dots = strlen(number) < 9 ? 9 - (unsigned)strlen(number) : 1; dots > 0; dots--)
+            putchar('.');
+        printf("%sB %c%02u", number, p[i].area, NDL_DEFAULT_SEGMENT);
+        if (++column == 2) {
+            putchar('\n');
+            column = 0;
+        }
+    }
+    if (column != 0)
+        putchar('\n');
+    free(p);
 }
 
 static void usage(void)
@@ -263,6 +357,14 @@ int main(int argc, char **argv)
         remove(out_path);
         ndl_destroy(l);
         return 1;
+    }
+    if (d.undefined != 0) {
+        list_undefined(l, d.undefined);
+        printf("ndlink: %s written, insufficiently loaded: %lu undefined entries, link "
+               "information %lXH bytes\n", out_path, d.undefined,
+               (unsigned long)d.link_info_size);
+        ndl_destroy(l);
+        return 2;
     }
     printf("ndlink: %s written, link information %lXH bytes\n", out_path,
            (unsigned long)d.link_info_size);

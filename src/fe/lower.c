@@ -1110,6 +1110,35 @@ static ir_expr *binary(lowerer *lw, const fe_node *at, ir_expr_kind kind, ir_exp
         a = fit(lw, a, 4);
         b = fit(lw, b, 4);
     }
+    /*
+     * THE CONSTANT 0 BESIDE A VALUE OF ONE OR TWO BYTES MAKES THE OPERATION A WORD (ND-500)
+     *
+     * Rule: "x + 0", "0 + x", "x - 0", "x * 0", "x OR 0" with x of one or two bytes are
+     *   worked out in four bytes: x is widened first. Every other small constant takes
+     *   the size of the operand beside it (const_size above).
+     * Why: PLANC-500 G does that - its constant 0 does not take the size of the other
+     *   operand. It is the same fact as "a narrow value compared with 0 is widened
+     *   first" (relation; probe RM09 lines 17 to 20). It changes what a program
+     *   computes: "h1 + 0 + h2" with two INTEGER2 of 30000 is 60000, not -5536.
+     * Evidence: tests/oracle/be NW03 routine "zero" - line 18 "h1 + 0 =: h1"
+     *   (H WCONV h1,W1; H1 =: h1), 19 (BY WCONV b1,W2), 20 (a (0:255): BY3 := u1), 22
+     *   "h1 - 0" (H WCONV; W1 - 0B), 23 "h1 * 0" (W2 * 0B), 24 "h1 OR 0" (W4 OR 0B), 25
+     *   "h1 + 0 + h2 =: h1" (both widened, W3 + W2), 26 "IF h1 + 0 < h2" (a word
+     *   compare of two widened values), 27 "0 + h1"; NW02 line 29; where "h1 - 2 =: h1"
+     *   is H SUB2 h1,2B (IP01 line 39).
+     * Limit: only the operators and sides measured (0 on the left only for +). AND, XOR,
+     *   / and MOD with 0 were not measured and are as before. Not for the ND-100 layout
+     *   (PLANC-100 F was not asked). The host program follows the ND-500 here, since
+     *   its results are held against PLANC-500 G's.
+     */
+    if (lw->res->opt.data_layout != 100 && a && b &&
+        (kind == IRX_ADD || kind == IRX_SUB || kind == IRX_MUL || kind == IRX_OR) &&
+        ((b->kind == IRX_CONST && b->value == 0 && a->kind != IRX_CONST && a->size < 4) ||
+         (kind == IRX_ADD && a->kind == IRX_CONST && a->value == 0 &&
+          b->kind != IRX_CONST && b->size < 4))) {
+        a = fit(lw, a, 4);
+        b = fit(lw, b, 4);
+    }
     size = unify(lw, &a, &b);
     e = new_expr(lw, kind, size);
     e->a = a;
@@ -4218,9 +4247,19 @@ static void lower_statement(lowerer *lw, const fe_node *n)
         s->slot = slot;
         note_hidden(lw, IRH_HANDLER, slot, 4, s);
         s->e = new_local(lw, frame_errcode(lw), 4);
-        /* inside the handler no handler is in force: calls there are followed by IF K
-         * RET (probe BE13) */
-        lw->on_error = 0;
+        /* Inside a handler the handler in force is the one that was in force in front of
+         * its ON: none in the first handler of a routine (calls there are followed by
+         * IF K RET, probe BE13 line 55), the EARLIER ROUTINEERROR handler in a later one
+         * (BE13 line 66, the second handler of "mid4": CALL p; IF -K GO over; CALL the
+         * first handler). RM 7549: a condition is sensed "only in the source code
+         * following the ON statement - ENDON statement group", and of several handlers
+         * "the one immediately preceding the occurrence" is activated - the body of the
+         * second group follows the first group. Until round eight no handler was in
+         * force in any handler body: with a call that fails inside a second handler our
+         * program left the routine where the real one runs the first handler and goes
+         * on. For the ND-100 layout it is as before (not measured on PLANC-100 F). */
+        if (lw->res->opt.data_layout == 100)
+            lw->on_error = 0;
         lw->loop_exit = -1;
         lw->in_handler++;
         if (n->nkids)
@@ -4707,6 +4746,10 @@ static void lower_data(lowerer *lw, const fe_node *module)
         v->size = y->size;
         v->count = y->count;
         v->elem_size = y->count ? y->size / y->count : y->size;
+        /* ND-100: BYTES with an odd lowest index has one unused byte in front, which is
+         * part of its size and no part of an element (fe_bytes_pad in layout.inc) */
+        if (y->count && fe_bytes_pad(fe_layout(lw->res->opt.data_layout), y))
+            v->elem_size = (y->size - 1) / y->count;
         if (y->empty) {
             /* an array without elements (a start value that is the empty string,
              * probe DCL67): no bytes, but its elements still have their size */
@@ -4796,8 +4839,14 @@ static void lower_data(lowerer *lw, const fe_node *module)
                  * BYTE, BOOLEAN and enumerations, and arrays of them: a set, a real or a
                  * pointer has another start value image (CP 1.1, 1.2) */
                 scalar sc;
+                /* ND-100: the unused byte in front of BYTES with an odd lowest index
+                 * stays 0 and the values start behind it - "b6(1:3) := 'xyz'" is the
+                 * words 000170B 074572B (tests/oracle100 DA6, listing 502-503;
+                 * fe_bytes_pad in layout.inc). On the ND-500 the byte count is 0. */
+                uint32_t pad = y->count ? fe_bytes_pad(fe_layout(lw->res->opt.data_layout), y)
+                                        : 0;
                 if (!scalar_of(lw, array_element(y->type), &sc) ||
-                    !fill_init(lw, init, image, v->size, v->elem_size))
+                    !fill_init(lw, init, image + pad, v->size - pad, v->elem_size))
                     refuse(lw, init, "this kind of start value");
             }
             v->init = image;

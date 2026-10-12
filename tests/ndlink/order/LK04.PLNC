@@ -1,0 +1,18 @@
+MODULE lk04
+IMPORT (BYTES : xtxt(0:7)), (ROUTINE VOID,VOID : xfill)
+IMPORT (ROUTINE VOID,INTEGER (BYTES) : xlen)
+INTEGER ARRAY : stack(0:300)
+INTEGER : h
+ROUTINE VOID,INTEGER (BYTES) : loc(b)
+  MAXINDEX(b,1) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+xfill
+loc(xtxt) =: h
+OUTPUT(1,'I8',h)
+xlen(xtxt) =: h
+OUTPUT(1,'I8',h)
+OUTPUT(1,'A',xtxt)
+ENDROUTINE
+ENDMODULE

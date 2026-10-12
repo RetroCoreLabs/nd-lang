@@ -1,0 +1,25 @@
+MODULE lk02
+IMPORT (INTEGER : mdat, mtwo), (ROUTINE VOID,VOID (INTEGER) : mput)
+IMPORT (INTEGER ARRAY : marr(1:4)), (ROUTINE VOID,INTEGER (INTEGER ARRAY) : msum)
+IMPORT (ROUTINE VOID,INTEGER (INTEGER) : mdbl)
+EXPORT lhere, lback
+INTEGER ARRAY : stack(0:300)
+INTEGER : h
+INTEGER : lhere
+ROUTINE VOID,INTEGER (INTEGER) : lback(v)
+  v + lhere RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+3 =: lhere
+mput(5)
+mdat =: h
+OUTPUT(1,'I8',h)
+msum(marr) =: h
+OUTPUT(1,'I8',h)
+mdbl(mtwo) =: h
+OUTPUT(1,'I8',h)
+mput(mdbl(7))
+OUTPUT(1,'I8',mdat)
+ENDROUTINE
+ENDMODULE

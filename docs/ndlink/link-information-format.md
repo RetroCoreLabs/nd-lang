@@ -244,7 +244,7 @@ file and of the area the real linker wrote are in `src/ndlink/tests/linkinfo_rea
 | S6AB, S6BA | the same two files in both orders | same names in the same order; MAIN is `02H` when defined first and `12H` when referred to first |
 | S7 | names of 8, 10, 11 and 33 letters, two with the same first ten, one data symbol only | every name whole; entry = 18 + SL bytes |
 | TRAP2, BE01 | real probes with the PLANC library | sections 2 and 5 |
-| T1311, T1404 | real probes closed with undefined references | undefined entries in the list (`ndlink` does not write such a domain: `BUGS.md` A11) |
+| T1311, T1404 | real probes closed with undefined references | undefined entries in the list; `ndlink` writes these domains since 2026-10-12, the whole file is the real one (`measurements.md` section 13, `BUGS.md` A11) |
 
 ## 9. How far the proof goes
 
@@ -291,7 +291,9 @@ parameter and take the following lines for the answer; `APPEND-DOMAIN X,,` works
   that a plain load does not reach them: common blocks (CLAB, SIZ), routine vectors (GLOB;
   B01 08B32-08BA7 leaves an entry of a vector without index out at close), SAVE-ENTRIES, the
   chains 128 to 383 for the symbols of segments linked to.
-- A domain made from OUR compiler's objects (nd500-as objects): the names, values and the
-  size of the list are right, but the byte at 05B and the bytes behind the list need the
-  groups in the order the real compiler writes them, and an outside reference does not say
-  its kind (`BUGS.md` N18).
+- A domain made from OUR compiler's objects (nd500-as objects): done since 2026-10-12. The
+  byte at 05B, the order of two entries with one value and the bytes behind the list need
+  the definitions and references in the order the real compiler writes them, and the kind
+  of every outside reference; the compiler now says both in the object and `ndlink` reads
+  them (`aout-object-order.md`). What is left is in `BUGS.md` N18: objects that do not say
+  it.

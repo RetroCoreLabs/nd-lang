@@ -494,3 +494,62 @@ tool chain. On 2026-10-11: 34 print the same. Two do not, and neither is the lin
 - **DCL10** - `INTEGER : later?` followed later by `INTEGER : later := 7`. The emitter
   writes the label `d_LATER:` twice, and nd500-as ends with a segmentation fault on that
   text.
+
+## 13. Domains closed with undefined names, and domains without a main program (2026-10-12)
+
+Measured on ND Linker B01 under nd500x in a private copy of the SINTRAN root: `LINKER-B01`,
+`OPEN-DOMAIN "X"`, `LOAD ...`, `CLOSE`, `EXIT`. The objects and the packed domains are in
+`tests/ndlink/order` (`LIST` there); `ndlink_oracle` links the same objects with `ndlink`
+and compares the whole file.
+
+**What B01 prints and does.** After the load of `LK02.NRF` alone and the auto job:
+
+```
+9 undefined entries on current domain.
+Undefined entries: 9
+MDBL.............../pppp......225B P01  MDBL.............../pppp......275B P01
+MPUT.............../pppp.......55B P01  MPUT.............../pppp......310B P01
+MSUM.............../pppp......151B P01
+MARR.............../pppp......133B P01  MDAT.............../pppp.......65B P01
+MDAT.............../pppp......335B P01  MTWO.............../pppp......217B P01
+If you really want to close, try again.
+```
+
+and at EXIT `Previous domain will be closed. 9 undefined entries.` - the domain file is
+written. The list: first the references to program symbols, then, from a new line, those to
+data symbols; each group by name, then by address; two to a line. B01 is an interactive
+program and gives no status. `ndlink` prints the first two lines and the list, writes the
+domain and ends with status 2.
+
+**The file.**
+
+- One link information entry per waiting place (`link-information-format.md` section 6).
+- **At a waiting place stands the number of the reference**: zero for a reference without
+  one, and `FF FF FF FC` at program byte 5BH of `LK02.DOM`, where the object has `DRF MARR`
+  with the number -4 (element 0 of an array that starts at 1).
+- **Bit 16 of the attributes** ("Insuff loaded segment") is set per PART of the segment by
+  the KIND of symbol that is waited for - not by where the waiting place lies (in all seven
+  every place lies in the program part):
+
+  | Domain | What waits | program part, 294H | data part, 2B0H |
+  |---|---|---|---|
+  | LK02 | 5 REF, 4 DRF | 10012000H | E1012000H |
+  | LK03 | REF LBACK, DRF LHERE | 10012000H | E1012000H |
+  | T1404 (oracle) | REF NOBODY, DRF NOWHERE | 10012000H | E1012000H |
+  | T1311 (oracle) | one DRF with an empty name | 10002000H | E1012000H |
+  | U1 (hand-made: `0A 00 02 18 8A 00 00 30 00 89 00 10`) | one REF with an empty name | 10012000H | E1002000H |
+  | U2 (U1 with `30 02 58 58` before END) | that and REF XX | 10012000H | E1002000H |
+  | U3 (U1, then a module `0A 00 02 30 02 59 59 10`) | that and REF YY | 10012000H | E1002000H |
+
+  In B01 the routine at `B0008888H` copies one bit per part out of a bit map into bit 16
+  (`W2 PUTBI R.8,16`, parts of 28 bytes); how the map is filled was not read to the end.
+
+**No main start address.** `LK05.NRF` (a module that only exports) loaded alone: B01 runs
+no auto job for the language (only `LINKER-AUTO:JOB`), says nothing, and writes the domain
+with `FFFFFFFFH` in the start address (D8H) and `200000FFH` in the language word (248H):
+the PLANC bit, and FFH for the language of the main start address. `LK03.DOM` (no main
+program AND two undefined names) has the same two values.
+
+**Not measured:** a waiting place in the data area in the printed list; a name of 19
+letters or more there; what "pppp" stands for; what a later session (APPEND-DOMAIN, then a
+load that defines the names) does with such a domain; a domain of more than one segment.

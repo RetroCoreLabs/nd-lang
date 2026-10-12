@@ -224,6 +224,11 @@ static const program programs[] = {
      * program prints 300 301 51 300 where the manual gives 44 45 51 44, which ours
      * prints (BUGS.md C8; regs.inc, val_call, "a narrow in-value is cut by the caller"). */
     P("be/TS01"), P("be/TS02"), P("be/TS03"), P("be/TS04"),
+    /* round eight: the text move in the register memory (TM01; regs.inc, val_text_move),
+     * SHIFT with a count that is narrower, held or an element (SH01; regs.inc, eval), an
+     * add or subtract in place with a component as its operand (IP02; in_place_form),
+     * the constant 0 beside a narrow value (NW03; src/fe/lower.c, binary) */
+    P("be/TM01"), P("be/SH01"), P("be/IP02"), P("be/NW03"),
     { NULL, NULL, 0 }
 };
 

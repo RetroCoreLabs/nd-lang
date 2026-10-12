@@ -513,6 +513,20 @@ static int refer_to(ndl_linker *l, size_t at, const uint8_t *name, unsigned len,
         f->data_ref = data_ref;
         f->open     = 1;
         s->waiting++;
+        /*
+         * A WAITING PLACE HOLDS THE NUMBER OF ITS REFERENCE
+         *
+         * Rule: the numeric value of a reference to a name that is not defined yet is
+         *   written into the place at once; the definition later adds the symbol value.
+         * Why: that is what ND Linker B01 leaves in a domain closed with the name still
+         *   undefined, and such a domain is written (ndl_close).
+         * Evidence: tests/ndlink/order/LK02.packed, program byte 5BH: FF FF FF FC where
+         *   LK02.NRF has DRF MARR with the number -4 (the address of element 0 of an
+         *   array that starts at 1); the places of references without a number are zero.
+         * Limit: for a reference out of an nd500-as object the number already stands in
+         *   the place (it was read from there), so this writes the same bytes again.
+         */
+        put_be(a->bytes + off, nbytes, addend);
         for (b = 0; b < nbytes; b++)
             a->pending[off + b] = 1;
         /* The real linker's table: one entry for this place (linkinfo.c, lit_reference).
@@ -1378,8 +1392,154 @@ static int aout_true_length(ndl_linker *l, const aout_file *f, const char *name,
 }
 
 /*
- * Apply the relocations of one segment of an a.out object (in_data 0: its text, which was
- * loaded at offset `seg_off` of the program segment; in_data 1: its data, in the data
+ * THE KIND OF AN OUTSIDE REFERENCE: "ndref_NAME" AND "nddrf_NAME"
+ *
+ * Rule: in an nd500-as object a reference to the symbol "ndref_NAME" is the REF group of
+ *   NRF (a reference to the PROGRAM symbol NAME) and one to "nddrf_NAME" is the DRF group
+ *   (a reference to the DATA symbol NAME). The object never defines a name with one of
+ *   the two prefixes, so the assembler leaves every such reference to the linker, by
+ *   name - also when the object itself defines NAME. What is left of the name is then
+ *   read like any other ("ndlib_X" is "#X").
+ * Why: PLANC-500 G writes EVERY use of a name that is exported or imported as a REF or a
+ *   DRF group by name, wherever the name is defined - in another file, in a later module
+ *   of the same file, later in the same module (a routine declared ahead with "?"), or
+ *   earlier. ND Linker B01 keeps one table entry per reference to a name that is not
+ *   defined yet and keeps program and data symbols apart (linkinfo.c), so its table - and
+ *   with it the link information of the domain - depends on each of these references
+ *   being seen, with its kind, at its place in the order of the object. An a.out object
+ *   has no kind for an outside name, and the assembler fills a reference to a name the
+ *   object defines by itself and tells the linker only "an address in the text" or "in
+ *   the data". The two prefixes carry what is missing without a change to the assembler,
+ *   as "ndlib_" carries the '#'.
+ * Evidence: tests/ndlink/order/LK01.NRF, decoded group by group: module 1 has REF LKPUT,
+ *   DRF LKDAT, DRF LKARR, REF LKSUM before module 2 defines them; module 2 has DRF LKDAT
+ *   after its own DDF LKDAT and REF LKFWD before its own DEF LKFWD. With the references
+ *   filled by the assembler, five entries of the link information had 02H / 06H at 05B
+ *   where the real domain has 12H / 16H (docs/ndlink/aout-object-order.md).
+ * Limit: a plain outside name (an object written by hand or by another compiler, and the
+ *   run-time routines "ndlib_X" our compiler calls) does not say its kind. It is entered
+ *   as a reference to a program symbol and the definition of a data symbol takes it out
+ *   all the same (REF_ANY). For such an object the link information is only the real
+ *   linker's when no data symbol is referred to before it is defined (BUGS.md, N18).
+ *
+ * Returns the length of the link name in `out` and sets *data_ref to 0, 1 or REF_ANY; -1
+ * if the name does not fit a symbolic field.
+ */
+#define AOUT_REF_PREFIX "ndref_"
+#define AOUT_DRF_PREFIX "nddrf_"
+static int aout_reference_name(const char *name, uint8_t out[256], int *data_ref)
+{
+    size_t n = strlen(AOUT_REF_PREFIX);   /* both prefixes are this long */
+
+    *data_ref = REF_ANY;
+    if (strlen(name) > n && strncmp(name, AOUT_REF_PREFIX, n) == 0) {
+        *data_ref = 0;
+        name += n;
+    } else if (strlen(name) > n && strncmp(name, AOUT_DRF_PREFIX, n) == 0) {
+        *data_ref = 1;
+        name += n;
+    }
+    return aout_link_name(name, out);
+}
+
+/* 1 if `name` starts with one of the two prefixes above. */
+static int aout_is_reference_name(const char *name)
+{
+    size_t n = strlen(AOUT_REF_PREFIX);
+    return strncmp(name, AOUT_REF_PREFIX, n) == 0 || strncmp(name, AOUT_DRF_PREFIX, n) == 0;
+}
+
+/*
+ * THE ORDER OF THE OBJECT: "planc_syncN_t" AND "planc_syncN_d"
+ *
+ * Rule: an nd500-as object may hold pairs of local symbols planc_sync0_t / planc_sync0_d,
+ *   planc_sync1_t / planc_sync1_d, ... - the first of a pair in the text, the second in
+ *   the data. Pair N says: "when the compiler had written the text up to planc_syncN_t, it
+ *   had written the data up to planc_syncN_d". With them the definitions and the outside
+ *   references of the object are carried out in the order the compiler wrote them:
+ *
+ *       text up to mark 0, data up to mark 0, text up to mark 1, data up to mark 1, ...
+ *
+ *   and inside a piece by rising address, a definition before a reference at the same
+ *   address. Data behind the last mark counts as written after all text.
+ * Why: an NRF module is ONE stream of orders. PLANC-500 G writes the data-elements a
+ *   module declares where they stand in the source (DMO, DDF ..., PMO), each routine as it
+ *   comes, and behind every routine the literals and descriptors of that routine (DMO ...
+ *   PMO again). ND Linker B01 makes and frees table entries in that order, and three
+ *   things in the link information follow from the order alone: the bit 10H at 05B of an
+ *   entry (was the name referred to before it was defined), which of two entries of one
+ *   chain with the same value comes first (the one made later), and the bytes behind the
+ *   list (which entry lies where in the table). An a.out object keeps text and data
+ *   apart, each with its own table of relocations, and nd500-as writes the symbols in the
+ *   order of its hash table: how the two parts were interleaved is not in it. The marks
+ *   say it. They are local symbols; the linker reads them and enters none of them.
+ * Evidence: tests/ndlink/order - LK03.NRF has DDF MDAT, DDF MARR, DEF MPUT, DRF MDAT,
+ *   DDF MTWO, DEF MSUM, DRF LHERE, DEF MDBL, REF LBACK in that order (MTWO is declared
+ *   between two routines). Loaded in symbol table order, LK03 then LK02, the list had
+ *   MDAT before MPUT (same chain, same value 08000004H) where the real domain has MPUT
+ *   first; LK02 then LK03 gave the right list and 140 other bytes behind it
+ *   (docs/ndlink/aout-object-order.md has all three comparisons).
+ * Limit: an object without any mark (written by hand, by another compiler, or by our
+ *   compiler before it wrote them) is loaded as before: the global symbols in the order
+ *   of the symbol table, then the text relocations, then the data relocations, each in
+ *   the order of its table. Its link information is the real linker's only when that
+ *   order does not matter (BUGS.md, N18). Marks that do not come in pairs numbered from 0
+ *   without a gap, or that go backwards, stop the link.
+ */
+#define AOUT_SYNC_PREFIX "planc_sync"
+
+/* If `name` is a mark, returns 't' or 'd' and sets *number; else 0. */
+static int aout_sync_mark(const char *name, unsigned long *number)
+{
+    size_t        n = strlen(AOUT_SYNC_PREFIX);
+    const char   *p;
+    unsigned long v = 0;
+
+    if (strncmp(name, AOUT_SYNC_PREFIX, n) != 0)
+        return 0;
+    p = name + n;
+    if (*p < '0' || *p > '9')
+        return 0;
+    while (*p >= '0' && *p <= '9') {
+        if (v > 100000000ul)
+            return 0;
+        v = v * 10 + (unsigned long)(*p - '0');
+        p++;
+    }
+    if (p[0] != '_' || (p[1] != 't' && p[1] != 'd') || p[2] != '\0')
+        return 0;
+    *number = v;
+    return p[1];
+}
+
+/* One thing of an a.out object that is carried out at its place in the order. */
+struct aout_order {
+    uint32_t major;    /* the text offset the order stands at in the stream            */
+    unsigned in_text;  /* 0: in the piece of data written when the text was at `major`;
+                          1: in the text itself. Data comes first at the same `major`. */
+    uint32_t at;       /* offset in its own part                                       */
+    unsigned rank;     /* 0 a definition, 1 a relocation: the tie at one address       */
+    size_t   seq;      /* its place in the tables of the file: the last tie            */
+    unsigned is_reloc; /* 0: symbol number `index`; 1: relocation number `index`       */
+    unsigned in_data;  /* a relocation: of the data (1) or of the text (0)             */
+    size_t   index;
+};
+
+static int aout_order_compare(const void *pa, const void *pb)
+{
+    const struct aout_order *a = (const struct aout_order *)pa;
+    const struct aout_order *b = (const struct aout_order *)pb;
+    if (a->major != b->major)     return a->major < b->major ? -1 : 1;
+    if (a->in_text != b->in_text) return a->in_text < b->in_text ? -1 : 1;
+    if (a->at != b->at)           return a->at < b->at ? -1 : 1;
+    if (a->rank != b->rank)       return a->rank < b->rank ? -1 : 1;
+    if (a->seq != b->seq)         return a->seq < b->seq ? -1 : 1;
+    return 0;
+}
+
+/*
+ * Apply ONE relocation of an a.out object (in_data 0: of its text, which was
+ * loaded at offset `seg_off` of the program segment; in_data 1: of its data, in the data
  * segment).
  *
  * The rule is the one nd500-ld uses (ld.c, load2td): take the number that stands in the
@@ -1397,14 +1557,13 @@ static int aout_true_length(ndl_linker *l, const aout_file *f, const char *name,
  * measurements.md section 12). So "where the text was loaded" is a program address and
  * "where the data was loaded" is a data address, and nothing else has to be changed.
  */
-static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, struct area *a,
-                         uint32_t seg_off, uint32_t text_base, uint32_t data_base)
+static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, size_t i,
+                         struct area *a, uint32_t seg_off, uint32_t text_base,
+                         uint32_t data_base)
 {
-    size_t   n    = in_data ? f->ndata_relocs : f->ntext_relocs;
     uint32_t size = in_data ? f->header.data : f->header.text;
-    size_t   i;
 
-    for (i = 0; i < n; i++) {
+    {
         aout_reloc r;
         uint8_t   *field;
         uint32_t   value;
@@ -1431,6 +1590,7 @@ static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, struct 
             aout_symbol s;
             uint8_t     name[256];
             int         len;
+            int         data_ref;
             if (r.symbolnum >= f->nsymbols || aout_symbol_at(f, r.symbolnum, &s) != 0)
                 return fail(l, "%s: %s relocation %lu names symbol %lu, which is not in "
                             "the symbol table", l->fname, in_data ? "data" : "text",
@@ -1441,13 +1601,12 @@ static int aout_relocate(ndl_linker *l, const aout_file *f, int in_data, struct 
             if (s.type != (AOUT_N_UNDF | AOUT_N_EXT))
                 return fail(l, "%s: external relocation to '%s', which the object "
                             "defines itself", l->fname, s.name);
-            len = aout_link_name(s.name, name);
+            /* Which kind of symbol it wants: aout_reference_name above. */
+            len = aout_reference_name(s.name, name, &data_ref);
             if (len < 0)
                 return fail(l, "%s: symbol name longer than 255 bytes", l->fname);
-            if (refer_to(l, 0, name, (unsigned)len, a, seg_off + r.address, 4, value,
-                         REF_ANY) != 0)
-                return -1;
-            continue;
+            return refer_to(l, 0, name, (unsigned)len, a, seg_off + r.address, 4, value,
+                            data_ref);
         }
         switch (r.symbolnum & AOUT_N_TYPE) {
         case AOUT_N_TEXT:
@@ -1479,6 +1638,11 @@ int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t le
     uint32_t     text_base, data_base, text_off, data_off, text_len, data_len;
     struct area *area;
     size_t       i;
+    int          k;
+    struct aout_order *orders  = NULL;   /* given back at `done`                       */
+    uint32_t          *marks   = NULL;   /* given back at `done`                       */
+    size_t             norders = 0, nmarks = 0;
+    int                result  = -1;
 
     if (l->closed)
         return fail(l, "the domain is closed");
@@ -1525,41 +1689,167 @@ int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t le
         return -1;
     l->mode = MODE_PROGRAM;
 
+    /*
+     * The definitions and the relocations, in the order the compiler wrote them if the
+     * object says it (AOUT_SYNC_PREFIX above), else in the order of the tables of the
+     * file. First everything is listed, then sorted, then carried out.
+     */
+    orders = (struct aout_order *)malloc((f.nsymbols + f.ntext_relocs + f.ndata_relocs + 1)
+                                         * sizeof *orders);
+    marks  = (uint32_t *)malloc((2 * f.nsymbols + 2) * sizeof *marks);
+    if (orders == NULL || marks == NULL) {
+        fail(l, "out of memory");
+        goto done;
+    }
+
+    /* The marks: marks[2n] is the text offset of pair n, marks[2n + 1] its data offset;
+     * AOUT_NO_MARK where a half has not been seen. */
+#define AOUT_NO_MARK 0xFFFFFFFFu
+    for (i = 0; i < 2 * f.nsymbols + 2; i++)
+        marks[i] = AOUT_NO_MARK;
+    for (i = 0; i < f.nsymbols; i++) {
+        aout_symbol   s;
+        unsigned long number = 0;
+        int           half;
+
+        if (aout_symbol_at(&f, i, &s) != 0) {
+            fail(l, "%s: symbol %lu has its name outside the string table", name,
+                 (unsigned long)i);
+            goto done;
+        }
+        if ((s.type & AOUT_N_STAB) != 0)
+            continue;
+        half = aout_sync_mark(s.name, &number);
+        if (half == 0)
+            continue;
+        if (number >= f.nsymbols || marks[2 * number + (half == 'd')] != AOUT_NO_MARK ||
+            s.type != (half == 'd' ? AOUT_N_DATA : AOUT_N_TEXT) ||
+            s.value > (half == 'd' ? f.header.data : f.header.text)) {
+            fail(l, "%s: the mark '%s' is given twice, is global, lies in the wrong part "
+                 "or has a number with no pair below it", name, s.name);
+            goto done;
+        }
+        marks[2 * number + (half == 'd')] = s.value;
+        if (number + 1 > nmarks)
+            nmarks = number + 1;
+    }
+    for (i = 0; i < nmarks; i++) {
+        if (marks[2 * i] == AOUT_NO_MARK || marks[2 * i + 1] == AOUT_NO_MARK ||
+            (i > 0 && (marks[2 * i] < marks[2 * i - 2] ||
+                       marks[2 * i + 1] < marks[2 * i - 1]))) {
+            fail(l, "%s: the marks planc_sync%lu_t and planc_sync%lu_d are not a pair, or "
+                 "lie in front of the pair before them", name, (unsigned long)i,
+                 (unsigned long)i);
+            goto done;
+        }
+    }
+
     /* The global symbols the object defines. Symbols that are not global are not needed:
      * a relocation against one carries the segment type, not the symbol. */
     for (i = 0; i < f.nsymbols; i++) {
-        aout_symbol s;
-        nrf_group   g;
-        uint8_t     link_name[256];
-        int         link_len;
-        int         is_data;
+        aout_symbol        s;
+        struct aout_order *o;
+        int                is_data;
 
-        if (aout_symbol_at(&f, i, &s) != 0)
-            return fail(l, "%s: symbol %lu has its name outside the string table", name,
-                        (unsigned long)i);
+        aout_symbol_at(&f, i, &s);          /* read without fault in the loop above */
         if ((s.type & AOUT_N_STAB) != 0 || (s.type & AOUT_N_EXT) == 0)
             continue;
         if (s.type == (AOUT_N_UNDF | AOUT_N_EXT)) {
             /* Undefined: the relocations refer to it. With a value it would be a
              * ".comm" symbol, whose value is a size (pass2.c). */
-            if (s.value != 0)
-                return fail(l, "%s: '%s' is a common symbol (BUGS.md, ndlink N16)", name,
-                            s.name);
+            if (s.value != 0) {
+                fail(l, "%s: '%s' is a common symbol (BUGS.md, ndlink N16)", name, s.name);
+                goto done;
+            }
             continue;
         }
         if (s.type == (AOUT_N_TEXT | AOUT_N_EXT))
             is_data = 0;
         else if (s.type == (AOUT_N_DATA | AOUT_N_EXT))
             is_data = 1;
-        else
-            return fail(l, "%s: global symbol '%s' has type %XH; only text and data "
-                        "symbols are done (BUGS.md, ndlink N16)", name, s.name, s.type);
-        if (s.value > (is_data ? f.header.data : f.header.text))
-            return fail(l, "%s: symbol '%s' lies outside its segment", name, s.name);
+        else {
+            fail(l, "%s: global symbol '%s' has type %XH; only text and data "
+                 "symbols are done (BUGS.md, ndlink N16)", name, s.name, s.type);
+            goto done;
+        }
+        if (s.value > (is_data ? f.header.data : f.header.text)) {
+            fail(l, "%s: symbol '%s' lies outside its segment", name, s.name);
+            goto done;
+        }
+        /* A name with a reference prefix stands for a use of the name, never for the
+         * name itself (aout_reference_name). */
+        if (aout_is_reference_name(s.name)) {
+            fail(l, "%s: the object defines '%s'; a name that starts with %s or %s may "
+                 "only be referred to", name, s.name, AOUT_REF_PREFIX, AOUT_DRF_PREFIX);
+            goto done;
+        }
+        o = &orders[norders];
+        o->is_reloc = 0;
+        o->in_data  = (unsigned)is_data;
+        o->index    = i;
+        o->at       = s.value;
+        o->rank     = 0;
+        o->seq      = norders++;
+    }
+    for (k = 0; k < 2; k++) {
+        size_t n = k ? f.ndata_relocs : f.ntext_relocs;
+        for (i = 0; i < n; i++) {
+            struct aout_order *o = &orders[norders];
+            aout_reloc         r;
+            aout_reloc_at(&f, k, i, &r);
+            o->is_reloc = 1;
+            o->in_data  = (unsigned)k;
+            o->index    = i;
+            o->at       = r.address;
+            o->rank     = 1;
+            o->seq      = norders++;
+        }
+    }
 
+    /* Where each stands in the stream (the two rules at AOUT_SYNC_PREFIX). */
+    for (i = 0; i < norders; i++) {
+        struct aout_order *o = &orders[i];
+        if (nmarks == 0) {
+            /* No marks: the order of the tables of the file. `seq` is that order. */
+            o->major   = 0;
+            o->in_text = 0;
+            o->at      = 0;
+            o->rank    = 0;
+        } else if (!o->in_data) {
+            o->major   = o->at;
+            o->in_text = 1;
+        } else {
+            /* The piece of data it lies in: the first mark whose data offset is above
+             * it. That piece was written when the text was at the mark's text offset. */
+            size_t m = 0;
+            while (m < nmarks && o->at >= marks[2 * m + 1])
+                m++;
+            o->major   = m < nmarks ? marks[2 * m] : AOUT_NO_MARK;
+            o->in_text = 0;
+        }
+    }
+    qsort(orders, norders, sizeof *orders, aout_order_compare);
+
+    for (i = 0; i < norders; i++) {
+        const struct aout_order *o = &orders[i];
+        aout_symbol              s;
+        nrf_group                g;
+        uint8_t                  link_name[256];
+        int                      link_len;
+
+        if (o->is_reloc) {
+            if (aout_relocate(l, &f, (int)o->in_data, o->index,
+                              o->in_data ? &l->data : &l->program,
+                              o->in_data ? data_off : text_off, text_base, data_base) != 0)
+                goto done;
+            continue;
+        }
+        aout_symbol_at(&f, o->index, &s);
         if (strcmp(s.name, AOUT_START_SYMBOL) == 0) {
-            if (is_data)
-                return fail(l, "%s: '%s' must be in the text", name, AOUT_START_SYMBOL);
+            if (o->in_data) {
+                fail(l, "%s: '%s' must be in the text", name, AOUT_START_SYMBOL);
+                goto done;
+            }
             /* As for MSA: the first one counts (LM 8239). */
             if (l->have_msa) {
                 if (l->messages)
@@ -1573,18 +1863,23 @@ int ndl_load_aout(ndl_linker *l, const char *name, const uint8_t *buf, size_t le
             continue;
         }
         link_len = aout_link_name(s.name, link_name);
-        if (link_len < 0)
-            return fail(l, "%s: symbol name longer than 255 bytes", name);
+        if (link_len < 0) {
+            fail(l, "%s: symbol name longer than 255 bytes", name);
+            goto done;
+        }
         memset(&g, 0, sizeof g);
         g.sym = link_name;
         g.sl  = (unsigned)link_len;
-        if (define_symbol(l, 0, &g, is_data, (is_data ? data_base : text_base) + s.value)
-            != 0)
-            return -1;
+        if (define_symbol(l, 0, &g, (int)o->in_data,
+                          (o->in_data ? data_base : text_base) + s.value) != 0)
+            goto done;
     }
+    result = 0;
 
-    if (aout_relocate(l, &f, 0, &l->program, text_off, text_base, data_base) != 0 ||
-        aout_relocate(l, &f, 1, &l->data, data_off, text_base, data_base) != 0)
+done:
+    free(orders);
+    free(marks);
+    if (result != 0)
         return -1;
 
     if (l->verbose)
@@ -1639,6 +1934,26 @@ int ndl_symbol_at(const ndl_linker *l, size_t i, const uint8_t **name, unsigned 
     *is_data = s->is_data;
     *value   = s->value;
     return 1;
+}
+
+int ndl_undefined_at(const ndl_linker *l, size_t i, const uint8_t **name, unsigned *len,
+                     int *data_symbol, char *area, uint32_t *offset)
+{
+    size_t k;
+    for (k = 0; k < l->nfixups; k++) {
+        const struct fixup *f = &l->fixups[k];
+        if (!f->open)
+            continue;
+        if (i-- == 0) {
+            *name        = l->syms[f->sym].name;
+            *len         = l->syms[f->sym].len;
+            *data_symbol = f->data_ref == 1;   /* REF_ANY counts as a program symbol */
+            *area        = f->area->letter;
+            *offset      = f->offset;
+            return 1;
+        }
+    }
+    return 0;
 }
 
 ndl_linker *ndl_create(FILE *messages, FILE *verbose)
@@ -1755,33 +2070,55 @@ int ndl_close(ndl_linker *l, ndl_domain *out)
     if (l->loaded_modules == 0)
         return fail(l, "nothing was loaded");
 
-    /* Undefined entries. The real linker lists each reference with its address, like
-     * "#UTBY.../pppp...60B P01" (measured, measurements.md section 6), runs the auto job, and
-     * still writes a domain if entries stay undefined, marked "insufficiently loaded".
-     * ndlink has no auto job (the libraries are named on the command line) and makes no
-     * domain that cannot run. */
+    /*
+     * A DOMAIN WITH UNDEFINED REFERENCES IS WRITTEN
+     *
+     * Rule: places that still wait for a symbol do not stop the close. The bytes of each
+     *   place stay as they were loaded, the table keeps one entry per place (it is written
+     *   into the link information with the others, linkinfo.c), and the number of places
+     *   goes to the caller, who marks both parts of the segment "insufficiently loaded".
+     * Why: ND Linker B01 does so. It prints "N undefined entries on current domain.", the
+     *   list of places and "If you really want to close, try again."; the next CLOSE or
+     *   EXIT ("Previous domain will be closed. N undefined entries.") writes the domain.
+     *   A later session of the linker can append to it and define the names (LM 834).
+     * Evidence: tests/ndlink/order/LK02.packed and LK03.packed - the domains B01 wrote
+     *   for an object with 9 and one with 2 waiting places: bit 16 in the attributes of
+     *   the parts (dom.c has the rule), at every place the NUMBER of the reference (zero,
+     *   and FFFFFFFCH at 5BH of LK02 for "DRF MARR" with the number -4: refer_to), 9 and
+     *   2 entries with UDEF in the list. test_oracle.c compares both whole, and T1311 and
+     *   T1404 of the oracle were compared once by hand: the same files.
+     *   docs/ndlink/measurements.md section 13.
+     * Limit: one segment. What the real linker does at the NEXT session with such a
+     *   domain (APPEND-DOMAIN and a load that defines the names) was not measured.
+     */
+    out->undefined      = 0;
+    out->undefined_data = 0;
     for (i = 0; i < l->nfixups; i++) {
-        const struct fixup *f = &l->fixups[i];
-        if (f->open) {
-            const struct symbol *s = &l->syms[f->sym];
-            size_t               k, count = 0;
-            for (k = 0; k < l->nfixups; k++)
-                count += l->fixups[k].open ? 1u : 0u;
-            return fail(l, "%lu undefined references; the first is '%s' at %loB %c%02u",
-                        (unsigned long)count, show_name(s->name, s->len),
-                        (unsigned long)f->offset, f->area->letter, NDL_DEFAULT_SEGMENT);
-        }
+        if (!l->fixups[i].open)
+            continue;
+        out->undefined++;
+        /* A reference that does not say its kind (REF_ANY, a plain name of an nd500-as
+         * object) counts as one to a program symbol, as it is entered in the table. */
+        if (l->fixups[i].data_ref == 1)
+            out->undefined_data++;
     }
 
-    /* Without a main start address there is nothing to start. The real linker writes such
-     * a domain ("Main Start Address: None", LM 9779); what it puts in the start address
-     * field has not been measured. */
-    if (!l->have_msa)
-        return fail(l, "no module gave a main start address (BUGS.md, ndlink N13)");
-
+    /*
+     * A DOMAIN WITHOUT A MAIN START ADDRESS
+     *
+     * Rule: the start address is FFFFFFFFH and the language of the main start address
+     *   FFH.
+     * Why: "Main Start Address: None" (LM 9779) - a domain of routines only, to be linked
+     *   to, is a domain. B01 writes it without a word.
+     * Evidence: tests/ndlink/order/LK05.packed - a module that only exports, loaded alone:
+     *   FFFFFFFFH at D8H, 200000FFH at 248H (measurements.md section 13). LK03.packed has
+     *   the same two values with undefined references beside.
+     * Limit: B01 picks the auto job (the run-time library) by the language of the main
+     *   start address, so without one none is run; ndlink has no auto jobs at all.
+     */
     out->segment       = NDL_DEFAULT_SEGMENT;
-    out->start_address = l->msa;
-    out->msa_language  = l->msa_language;
+    out->start_address = l->have_msa ? l->msa : NDL_NO_START_ADDRESS;
+    out->msa_language  = l->have_msa ? l->msa_language : NDL_NO_MSA_LANGUAGE;
     out->language_mask = l->language_mask;
 
     if (segment_size(l, &l->program, l->pp, 0, &out->program_size) != 0)

@@ -1,0 +1,848 @@
+     1          % ===========================================================================
+     2          % KEYPROB - what does VTINBT actually give back for a function key?
+     3          %
+     4          % WHY THIS EXISTS. CHATUI first read PAGE UP by decoding ESC [ 5 ~ from the raw
+     5          % byte stream. That works on a VT100 and is WRONG: it defeats the entire point
+     6          % of VTM, which is that a program should not know what bytes a terminal sends.
+     7          % A Tandberg TDV sends something else completely, and hand-decoding would have
+     8          % to grow a table per terminal - which is VTM's job and VTM already has one.
+     9          %
+    10          % VTM's own call is VTINBT. The only evidence we have for it is a single vendor
+    11          % call in the STAR-TREK sources:
+    12          %
+    13          %       IVTINBT(INP, 2, GETCTRL, 3)
+    14          %
+    15          % Four arguments, the THIRD written back, and the vendor's own variable name for
+    16          % it is GETCTRL - "get control". That is almost certainly "which function key",
+    17          % and it is the whole reason to prefer this over reading bytes.
+    18          %
+    19          % WHAT IS NOT KNOWN, and this program is how we find out:
+    20          %   - what arguments 1, 2 and 4 mean;
+    21          %   - whether the character comes back as the RETURN value or in an argument;
+    22          %   - what GETCTRL holds for an ordinary key versus PAGE UP;
+    23          %   - whether VTINBT BLOCKS. It must not be allowed to, so MON66 is asked
+    24          %     first and VTINBT is only called when a byte is certainly waiting.
+    25          %
+    26          % HOW TO READ THE OUTPUT. Every value is printed AFTER the program has left
+    27          % screen mode, because a viewport in force may leave nowhere to put them - the
+    28          % same reason TESTUI prints its probe results on the way out.
+    29          %
+    30          % Press keys, then Q to stop.
+    31          % ===========================================================================
+    32          MODULE keyprob
+                  32    0B: (BEG,2 0B 2B)
+                  32    0B: (DMO,0)
+    33          
+    34          $INCLUDE screen
+    35     (1)  IMPORT &
+    36     (2)     (ROUTINE VOID,VOID(INTEGER,INTEGER,INTEGER,BYTES,BYTES):bytdis)
+    37     (3)  IMPORT &
+    38     (4)     (ROUTINE VOID,BYTES(INTEGER,INTEGER,INTEGER,BYTES READ WRITE,BYTES):bytacc)
+    39     (5)  IMPORT &
+    40     (6)     (ROUTINE VOID,VOID(INTEGER,INTEGER,INTEGER,INTEGER4,BYTES):intdis)
+    41     (7)  IMPORT &
+    42     (8)     (ROUTINE VOID,BYTES(INTEGER,INTEGER,INTEGER,INTEGER4 READ WRITE,BYTES):intacc)
+    43     (9)  IMPORT &
+    44    (10)     (ROUTINE VOID,VOID(INTEGER,INTEGER,BYTE,INTEGER,INTEGER,REAL8,BYTES):&
+    45    (11)     realdis)
+    46    (12)  IMPORT &
+    47    (13)     (ROUTINE VOID,BYTES(INTEGER,INTEGER,INTEGER,REAL8 READ WRITE,BYTES):realacc)
+    48    (14)  
+    49    (15)  IMPORT &
+    50    (16)     (ROUTINE VOID,VOID(INTEGER,INTEGER,INTEGER,INTEGER,BYTES):frame)
+    51    (17)  IMPORT  (ROUTINE VOID,VOID(INTEGER,INTEGER,INTEGER,INTEGER):fullbar)
+    52    (18)  
+    53    (19)  IMPORT &
+    54    (20)     (ROUTINE VOID,VOID(INTEGER,INTEGER,INTEGER,INTEGER):sparsebar)
+    55    (21)  IMPORT  (ROUTINE VOID,VOID:blankscreen)
+    56    (22)  IMPORT &
+    57    (23)     (ROUTINE VOID,VOID(INTEGER,INTEGER,INTEGER,INTEGER):blankarea)
+    58    (24)  IMPORT  (ROUTINE VOID,VOID:resetscreen)
+    59    (25)  $eof
+    60    (35)  
+    61    (36)      IMPORT ( ROUTINE VOID, VOID (INTEGER) : MON72 )
+    62    (37)      IMPORT ( ROUTINE VOID, VOID (INTEGER) : MON71 )
+    63    (38)      IMPORT ( ROUTINE VOID, VOID (INTEGER, INTEGER, BOOLEAN ARRAY PACKED) : MON3 )
+    64    (39)      IMPORT ( ROUTINE VOID, INTEGER (INTEGER) : MON16 )
+    65    (40)      IMPORT ( ROUTINE VOID, INTEGER (INTEGER) : MON66 )
+    66    (41)      IMPORT ( ROUTINE VOID, VOID (INTEGER, INTEGER) : MN104 )
+    67    (42)  
+    68    (43)      % VTINBT, declared with EVERY argument WRITE so that whichever one VTM
+    69    (44)      % chooses to write can be seen. Passing a WRITE where the routine only
+    70    (45)      % reads costs nothing; the other way round loses the value silently, which
+    71    (46)      % is exactly the mistake this program exists to avoid making.
+    72    (47)      % ROUND TWO. The first probe declared all four WRITE so that whichever
+    73    (48)      % one VTM wrote could be seen, and arg 3 duly came back holding the
+    74    (49)      % character - 65 for A, 81 for Q. But a PLANC WRITE parameter is passed
+    75    (50)      % by ADDRESS, so any argument VTM means to read BY VALUE was handed a
+    76    (51)      % pointer instead of the number. That is why a1, a2 and a4 came back as
+    77    (52)      % 1, 1 and 23 whatever was passed in - they are not results, they are
+    78    (53)      % the call being made wrongly.
+    79    (54)      %
+    80    (55)      % So this is the STAR-TREK shape typed properly: three values in, one
+    81    (56)      % result out. IVTINBT(INP, 2, GETCTRL, 3).
+    82    (57)      IMPORT ( ROUTINE VOID, INTEGER (INTEGER, INTEGER, &
+    83    (58)                                      INTEGER WRITE, INTEGER) : VTINBT )
+    84    (59)      IMPORT ( ROUTINE VOID, INTEGER : VTWBUF )
+    85    (60)  
+    86    (61)      INTEGER ARRAY : stack(0:600)
+                  86    0B: (REP,4 4544B)
+                  86    0B: . (LDI,1) DATA 0B  
+    87    (62)  
+    88    (63)      CONSTANT bitCpos=2048
+    89    (64)      CONSTANT bitVdu=16384
+    90    (65)  
+    91    (66)      % Room for 30 observations. Each is one call to VTINBT: the status it
+    92    (67)      % returned and all four arguments as they stood AFTERWARDS.
+    93    (68)      CONSTANT maxObs=120
+    94    (69)      INTEGER ARRAY : obsSt(0:119)
+                  94    4544B: (REP,4 740B)
+                  94    4544B: . (LDI,1) DATA 0B  
+    95    (70)      INTEGER ARRAY : obsA1(0:119)
+                  95    5504B: (REP,4 740B)
+                  95    5504B: . (LDI,1) DATA 0B  
+    96    (71)      INTEGER ARRAY : obsA2(0:119)
+                  96    6444B: (REP,4 740B)
+                  96    6444B: . (LDI,1) DATA 0B  
+    97    (72)      INTEGER ARRAY : obsA3(0:119)
+                  97    7404B: (REP,4 740B)
+                  97    7404B: . (LDI,1) DATA 0B  
+    98    (73)      INTEGER ARRAY : obsA4(0:119)
+                  98    10344B: (REP,4 740B)
+                  98    10344B: . (LDI,1) DATA 0B  
+    99    (74)      INTEGER : nObs := 0
+                  99    11304B: (LDI,4) DATA 0B     
+   100    (75)  
+   101    (76)      % THE TWO CONSTANTS NOBODY HAS DECODED. STAR-TREK passes 2 and 3 and no
+   102    (77)      % document anywhere says what either means. They are here as variables so
+   103    (78)      % one run can try a different pair without a rebuild being a guess.
+   104    (79)      INTEGER : probeMode := 2
+                 104    11310B: (LDI,4) DATA 2B     
+   105    (80)      INTEGER : probeArg4 := 3
+                 105    11314B: (LDI,4) DATA 3B     
+   106    (81)  
+   107    (82)      BOOLEAN ARRAY PACKED : echoTab(0:127)
+                 107    11320B: (REP,1 20B)
+                 107    11320B: . (LDI,1) DATA 0B  
+   108    (83)      INTEGER4 : termType
+                 108    11340B: (REP,1 4B)
+                 108    11340B: . (LDI,1) DATA 0B  
+   109    (84)  
+   110    (85)      PROGRAM : keyProbe
+   111    (86)          BOOLEAN : screenOk
+   112    (87)          INTEGER : waiting
+   113    (88)          INTEGER : st
+   114    (89)          INTEGER : a1
+   115    (90)          INTEGER : a2
+   116    (91)          INTEGER : a3
+   117    (92)          INTEGER : a4
+   118    (93)          INTEGER : i
+   119    (94)          INTEGER : last
+   120    (95)          LABEL : done
+   121    (96)  
+   122    (97)          INISTACK stack
+   123    (98)  
+   124    (99)          % VTM's first call. CTYTP is only valid after it.
+   125   (100)          blankscreen
+   126   (101)          MON16(1) =: termType
+   127   (102)  
+   128   (103)          TRUE =: screenOk
+   129   (104)          IF (termType AND bitVdu) = 0 THEN
+   130   (105)              FALSE =: screenOk
+   131   (106)          ENDIF
+   132   (107)          IF (termType AND bitCpos) = 0 THEN
+   133   (108)              FALSE =: screenOk
+   134   (109)          ENDIF
+   135   (110)  
+   136   (111)          IF NOT screenOk THEN
+   137   (112)              OUTPUT(1, 'AL', 'KEYPROB needs a screen terminal.$')
+   138   (113)              GO done
+   139   (114)          ENDIF
+   140   (115)  
+   141   (116)          bytdis(1, 1, 0, 'KEYPROB - press keys, PAGE UP, PAGE DOWN. Q to stop.', '')
+   142   (117)          bytdis(2, 1, 0, 'Nothing is echoed. Results print on the way out.', '')
+   143   (118)          VTWBUF =: st
+   144   (119)  
+   145   (120)          % Take the keyboard, exactly as CHATUI does: no echo, and no ESC abort
+   146   (121)          % so that ESC - or whatever a function key really sends - reaches VTM
+   147   (122)          % instead of killing the program.
+   148   (123)          MON3(1, -1, echoTab)
+   149   (124)          MON71(1)
+   150   (125)  
+   151   (126)          DO
+   152   (127)              MON66(1) =: waiting
+   153   (128)              IF waiting <= 0 THEN
+   154   (129)                  MN104(5, 1)
+   155   (130)              ELSE
+   156   (131)                  % THE STAR-TREK SHAPE, verbatim: IVTINBT(INP, 2, GETCTRL, 3).
+   157   (132)                  % The two constants are theirs and are not understood; they are
+   158   (133)                  % passed as they were written rather than guessed at.
+   159   (134)                  % arg 1 is the TERMINAL, and 1 is our own - the same device
+   160   (135)                  % number every MON call here uses. STAR-TREK's INP is its own
+   161   (136)                  % terminal variable, not a mode.
+   162   (137)                  1 =: a1
+   163   (138)                  probeMode =: a2
+   164   (139)                  0 =: a3
+                 151    11344B: (PMO,0)
+                 151    0B: (MSA,0)
+                 151    0B: (LDI,1) INIT 
+   165   (140)                  probeArg4 =: a4
+                 151    1B: (ADA,4) #DCLC+37'777766434B,
+                 151    5B: (LDI,1) 
+                 151    6B: (LDI,4) +0B,
+   166   (141)                  VTINBT(a1, a2, a3, a4) =: st
+                 151    12B: (LDI,3) 4544B
+                 125    15B: (LDI,1) CALL 
+                 125    16B: (REF,0) BLANKSCREE,
+                 125    22B: (LDI,1) 0B
+                 125    23B: (LDI,1) IF K  RET
+                 126    24B: (LDI,2) R := B.10B:S
+                 126    26B: (LDI,2) W SET1 R.24B:S
+                 126    30B: (LDI,1) CALL 
+                 126    31B: (REF,0) MON16,
+                 126    35B: (LDI,1) 0B
+                 126    36B: (LDI,1) IF K  RET
+                 126    37B: (LDI,2) W1 =: 
+   167   (142)  
+   168   (143)                  IF nObs < maxObs THEN
+                 126    41B: (ADA,4) #DCLC+37777777774B
+                 128    45B: (LDI,2) W SET1 B.24B:S
+                 129    47B: (LDI,4) W1 AND 40000B
+   169   (144)                      st =: obsSt(nObs)
+                 129    53B: (LDI,2) W TEST W1
+                 129    55B: (LDI,1) IF >< GO 
+                 129    56B: (LDI,1) 4B
+                 130    57B: (LDI,2) W STZ B.24B:S
+                 132    61B: (LDI,2) W1 := 
+                 132    63B: (ADA,4) #DCLC+37777777774B
+                 132    67B: (LDI,4) W1 AND 4000B
+   170   (145)                      a1 =: obsA1(nObs)
+                 132    73B: (LDI,2) W TEST W1
+   171   (146)                      a2 =: obsA2(nObs)
+                 132    75B: (LDI,1) IF >< GO 
+                 132    76B: (LDI,1) 4B
+                 133    77B: (LDI,2) W STZ B.24B:S
+                 136    101B: (LDI,2) W TEST B.24B:S
+   172   (147)                      a3 =: obsA3(nObs)
+                 136    103B: (LDI,1) IF >< GO 
+                 136    104B: (LDI,1) 42B
+                 137    105B: (LDI,2) R := B.10B:S
+                 137    107B: (LDI,2) W SET1 R.24B:S
+                 137    111B: (LDI,3) BY BMOVE 
+                 137    114B: (ADA,4) #DCLC+37777766434B,
+   173   (148)                      a4 =: obsA4(nObs)
+                 137    120B: (LDI,2) R.30B:S,14B
+                 137    122B: (LDI,3) BY BMOVE 
+   174   (149)                      nObs + 1 =: nObs
+                 137    125B: (ADA,4) #DCLC+37777766434B,
+   175   (150)                  ENDIF
+   176   (151)  
+   177   (152)                  % Q stops it, whichever slot the character turns up in.
+   178   (153)                  IF a1 = 81 OR a1 = 113 THEN
+                 137    131B: (LDI,2) R.44B:S,14B
+                 137    133B: (LDI,1) CALL 
+                 137    134B: (REF,0) #UTBY,
+                 137    140B: (LDI,1) 0B
+                 137    141B: (LDI,1) IF K  RET
+                 138    142B: (LDI,1) GO 
+                 138    143B: (LDI,2) 1B
+                 141    145B: (LDI,2) R := B.10B:S
+   179   (154)                      GO done
+                 141    147B: (LDI,2) W SET1 R.24B:S
+                 141    151B: (LDI,2) W SET1 R.30B:S
+   180   (155)                  ENDIF
+   181   (156)                  IF a3 = 81 OR a3 = 113 THEN
+                 141    153B: (LDI,2) W STZ R.34B:S
+                 141    155B: (LDI,3) BY BMOVE 
+                 141    160B: (ADA,4) #DCLC+37777766434B,
+                 141    164B: (LDI,2) R.40B:S,14B
+                 141    166B: (LDI,3) BY BMOVE 
+   182   (157)                      GO done
+                 141    171B: (ADA,4) #DCLC+37777766434B,
+   183   (158)                  ENDIF
+   184   (159)                  IF st = 81 OR st = 113 THEN
+                 141    175B: (LDI,2) R.54B:S,14B
+                 141    177B: (LDI,1) CALL 
+                 141    200B: (REF,0) BYTDIS,
+                 141    204B: (LDI,1) 0B
+                 141    205B: (LDI,1) IF K  RET
+                 142    206B: (LDI,2) R := B.10B:S
+   185   (160)                      GO done
+                 142    210B: (LDI,2) W MOVE 2B,
+                 142    212B: (LDI,1) R.24B:S
+                 142    213B: (LDI,2) W SET1 R.30B:S
+   186   (161)                  ENDIF
+   187   (162)                  IF nObs >= maxObs THEN
+                 142    215B: (LDI,2) W STZ R.34B:S
+                 142    217B: (LDI,3) BY BMOVE 
+                 142    222B: (ADA,4) #DCLC+37777766434B,
+                 142    226B: (LDI,2) R.40B:S,14B
+   188   (163)                      GO done
+                 142    230B: (LDI,3) BY BMOVE 
+   189   (164)                  ENDIF
+   190   (165)              ENDIF
+   191   (166)          ENDDO
+                 142    233B: (ADA,4) #DCLC+37777766434B,
+   192   (167)  
+   193   (168)  done:
+   194   (169)          % Put the terminal back BEFORE printing, both halves, and blank the
+   195   (170)          % screen - resetscreen restores terminal STATE, not content.
+   196   (171)          blankscreen
+                 196    237B: (LDI,2) R.54B:S,14B
+                 196    241B: (LDI,1) CALL 
+   197   (172)          MON3(1, 0, echoTab)
+                 197    242B: (REF,0) BYTDIS,
+                 197    246B: (LDI,1) 0B
+                 197    247B: (LDI,1) IF K  RET
+                 143    250B: (LDI,1) CALL 
+                 143    251B: (REF,0) VTWBUF,
+                 143    255B: (LDI,1) 0B
+                 143    256B: (LDI,1) IF K  RET
+                 143    257B: (LDI,2) W1 =: B.34B:S
+                 148    261B: (LDI,2) R := B.10B:S
+                 148    263B: (LDI,2) W SET1 R.24B:S
+                 148    265B: (LDI,2) W MOVE -1B,
+                 148    267B: (LDI,1) R.30B:S
+                 148    270B: (LDI,3) BY BMOVE 
+   198   (173)          MON72(1)
+                 198    273B: (ADA,4) #DCLC+37777766434B,
+                 198    277B: (LDI,2) R.34B:S,14B
+                 198    301B: (LDI,1) CALL 
+                 198    302B: (REF,0) MON3,
+   199   (174)          resetscreen
+                 199    306B: (LDI,1) 0B
+                 199    307B: (LDI,1) IF K  RET
+                 149    310B: (LDI,2) R := B.10B:S
+                 149    312B: (LDI,2) W SET1 R.24B:S
+   200   (175)  
+   201   (176)          OUTPUT(1, 'AL', 'KEY CODES in the order pressed:$')
+                 201    314B: (LDI,1) CALL 
+                 201    315B: (REF,0) MON71,
+                 201    321B: (LDI,1) 0B
+                 201    322B: (LDI,1) IF K  RET
+                 152    323B: (LDI,2) R := B.10B:S
+                 152    325B: (LDI,2) W SET1 R.24B:S
+                 152    327B: (LDI,1) CALL 
+                 152    330B: (REF,0) MON66,
+                 152    334B: (LDI,1) 0B
+                 152    335B: (LDI,1) IF K  RET
+                 152    336B: (LDI,2) W1 =: B.30B:S
+                 153    340B: (LDI,2) W TEST W1
+                 153    342B: (LDI,1) IF >  GO 
+                 153    343B: (LDI,1) 23B
+                 154    344B: (LDI,2) R := B.10B:S
+   202   (177)          IF nObs > 0 THEN
+                 202    346B: (LDI,2) W MOVE 5B,
+                 202    350B: (LDI,1) R.24B:S
+                 202    351B: (LDI,2) W SET1 R.30B:S
+                 202    353B: (LDI,1) CALL 
+   203   (178)              nObs - 1 =: last
+                 202    354B: (REF,0) MN104,
+                 202    360B: (LDI,1) 0B
+                 202    361B: (LDI,1) IF K  RET
+                 202    362B: (LDI,1) GO 
+                 202    363B: (LDI,2) 1B
+   204   (179)              FOR i IN 0:last DO
+                 162    365B: (LDI,2) W SET1 B.40B:S
+                 163    367B: (LDI,2) W MOVE 
+                 163    371B: (ADA,4) #DCLC+37777777744B,
+   205   (180)                  OUTPUT(1, 'I', i)
+                 163    375B: (LDI,1) B.44B:S
+                 164    376B: (LDI,2) W STZ B.50B:S
+                 165    400B: (LDI,2) W MOVE 
+                 165    402B: (ADA,4) #DCLC+37777777750B,
+                 165    406B: (LDI,1) B.54B:S
+                 166    407B: (LDI,2) R := B.10B:S
+                 166    411B: (LDI,2) W SET1 R.24B:S
+                 166    413B: (LDI,2) W MOVE B.44B:S,
+                 166    415B: (LDI,1) R.30B:S
+                 166    416B: (LDI,2) W MOVE B.54B:S,
+   206   (181)                  OUTPUT(1, 'AL', '=')
+                 166    420B: (LDI,1) R.40B:S
+                 166    421B: (LDI,1) CALL 
+                 166    422B: (REF,0) VTINBT,
+                 166    426B: (LDI,1) 0B
+                 166    427B: (LDI,1) IF K  RET
+                 166    430B: (LDI,2) R := B.10B:S
+                 166    432B: (LDI,2) W MOVE R.34B:S,
+                 166    434B: (LDI,1) B.50B:S
+                 166    435B: (LDI,2) W1 =: B.34B:S
+                 168    437B: (LDI,2) W COMP2 
+                 168    441B: (ADA,4) #DCLC+37777777740B,
+                 168    445B: (LDI,2) 170B
+                 168    447B: (LDI,1) IF >= GO 
+                 168    450B: (LDI,1) 60B
+                 169    451B: (LDI,2) W2 := 
+                 169    453B: (ADA,4) #DCLC+37777777740B
+   207   (182)                  OUTPUT(1, 'I', obsA3(i))
+                 169    457B: (LDI,2) W1 =: 
+                 169    461B: (ADA,4) #DCLC+37777773200B(W2)
+                 170    465B: (LDI,2) W MOVE B.40B:S,
+                 170    467B: (LDI,1) 
+                 170    470B: (ADA,4) #DCLC+37777774140B(W2)
+                 171    474B: (LDI,2) W MOVE B.44B:S,
+                 171    476B: (LDI,1) 
+                 171    477B: (ADA,4) #DCLC+37777775100B(W2)
+                 172    503B: (LDI,2) W MOVE B.50B:S,
+                 172    505B: (LDI,1) 
+                 172    506B: (ADA,4) #DCLC+37777776040B(W2)
+   208   (183)                  OUTPUT(1, 'AL', ' ')
+                 173    512B: (LDI,2) W MOVE B.54B:S,
+                 173    514B: (LDI,1) 
+                 173    515B: (ADA,4) #DCLC+37777777000B(W2)
+                 174    521B: (LDI,2) W INCR 
+                 174    523B: (ADA,4) #DCLC+37777777740B
+                 178    527B: (LDI,2) W COMP2 B.40B:S,
+                 178    531B: (LDI,2) 121B
+                 178    533B: (LDI,1) IF =  GO 
+                 178    534B: (LDI,1) 10B
+                 178    535B: (LDI,2) W COMP2 B.40B:S,
+                 178    537B: (LDI,2) 161B
+                 178    541B: (LDI,1) IF >< GO 
+                 178    542B: (LDI,1) 4B
+                 179    543B: (LDI,1) GO 
+                 179    544B: (LDI,1) 55B
+                 181    545B: (LDI,2) W COMP2 B.50B:S,
+   209   (184)                  % Ten to a line, or a long sweep runs off the screen.
+   210   (185)                  IF (i + 1) MOD 10 = 0 THEN
+                 181    547B: (LDI,2) 121B
+                 181    551B: (LDI,1) IF =  GO 
+                 181    552B: (LDI,1) 10B
+                 181    553B: (LDI,2) W COMP2 B.50B:S,
+                 181    555B: (LDI,2) 161B
+                 181    557B: (LDI,1) IF >< GO 
+                 181    560B: (LDI,1) 4B
+                 182    561B: (LDI,1) GO 
+                 182    562B: (LDI,1) 37B
+                 184    563B: (LDI,2) W COMP2 B.34B:S,
+   211   (186)                      OUTPUT(1, 'AL', '$')
+                 184    565B: (LDI,2) 121B
+                 184    567B: (LDI,1) IF =  GO 
+                 184    570B: (LDI,1) 10B
+                 184    571B: (LDI,2) W COMP2 B.34B:S,
+                 184    573B: (LDI,2) 161B
+                 184    575B: (LDI,1) IF >< GO 
+                 184    576B: (LDI,1) 4B
+                 185    577B: (LDI,1) GO 
+                 185    600B: (LDI,1) 21B
+                 187    601B: (LDI,2) W COMP2 
+                 187    603B: (ADA,4) #DCLC+37777777740B,
+                 187    607B: (LDI,2) 170B
+                 187    611B: (LDI,1) IF <  GO 
+                 187    612B: (LDI,1) 4B
+                 188    613B: (LDI,1) GO 
+                 188    614B: (LDI,1) 5B
+                 190    615B: (PMO,0)
+                 190    615B: (FMO,4 #PCLC-232B)
+                 190    363B: (ADI,2) DATA (#DCLC)+232B
+                 190    365B: (PMO,0)
+                 190    615B: (LDI,1) GO 
+                 190    616B: (LDI,2) -272B
+                 193    620B: (PMO,0)
+                 193    620B: (FMO,4 #PCLC-455B)
+                 193    143B: (ADI,2) DATA (#DCLC)+455B
+                 193    145B: (PMO,0)
+                 196    620B: (LDI,1) CALL 
+   212   (187)                  ENDIF
+   213   (188)              ENDFOR
+                 196    621B: (REF,0) BLANKSCREE,
+                 196    625B: (LDI,1) 0B
+   214   (189)              OUTPUT(1, 'AL', '$')
+                 196    626B: (LDI,1) IF K  RET
+                 197    627B: (LDI,2) R := B.10B:S
+                 197    631B: (LDI,2) W SET1 R.24B:S
+                 197    633B: (LDI,2) W STZ R.30B:S
+                 197    635B: (LDI,3) BY BMOVE 
+                 197    640B: (ADA,4) #DCLC+37777766434B,
+                 197    644B: (LDI,2) R.34B:S,14B
+                 197    646B: (LDI,1) CALL 
+                 197    647B: (REF,0) MON3,
+                 197    653B: (LDI,1) 0B
+                 197    654B: (LDI,1) IF K  RET
+                 198    655B: (LDI,2) R := B.10B:S
+                 198    657B: (LDI,2) W SET1 R.24B:S
+                 198    661B: (LDI,1) CALL 
+                 198    662B: (REF,0) MON72,
+   215   (190)          ENDIF
+   216   (191)          OUTPUT(1, 'AL', '- EXIT from KEYPROB -$')
+                 216    666B: (LDI,1) 0B
+                 216    667B: (LDI,1) IF K  RET
+                 199    670B: (LDI,1) CALL 
+                 199    671B: (REF,0) RESETSCREE,
+                 199    675B: (LDI,1) 0B
+                 199    676B: (LDI,1) IF K  RET
+                 201    677B: (LDI,2) R := B.10B:S
+                 201    701B: (LDI,2) W SET1 R.24B:S
+                 201    703B: (LDI,3) BY BMOVE 
+                 201    706B: (ADA,4) #DCLC+37777766434B,
+                 201    712B: (LDI,2) R.30B:S,14B
+                 201    714B: (LDI,3) BY BMOVE 
+                 201    717B: (ADA,4) #DCLC+37777766434B,
+   217   (192)      ENDROUTINE
+                 217    723B: (LDI,2) R.44B:S,14B
+                 217    725B: (LDI,1) CALL 
+                 217    726B: (REF,0) #UTBY,
+                 217    732B: (LDI,1) 0B
+                 217    733B: (LDI,1) IF K  RET
+                 202    734B: (LDI,2) W TEST 
+                 202    736B: (ADA,4) #DCLC+37777777740B
+                 202    742B: (LDI,1) IF <= GO 
+                 202    743B: (LDI,2) 1B
+                 203    745B: (LDI,2) W2 := 
+                 203    747B: (ADA,4) #DCLC+37777777740B
+                 203    753B: (LDI,2) W2 - 1B
+                 203    755B: (LDI,2) W2 =: B.64B:S
+                 204    757B: (LDI,2) W STZ B.60B:S
+                 204    761B: (LDI,2) W COMP2 B.60B:S,
+                 204    763B: (LDI,1) W2
+                 204    764B: (LDI,1) IF >  GO 
+                 204    765B: (LDI,2) 1B
+                 205    767B: (LDI,2) R := B.10B:S
+                 205    771B: (LDI,2) W SET1 R.24B:S
+                 205    773B: (LDI,3) BY BMOVE 
+                 205    776B: (ADA,4) #DCLC+37777766434B,
+                 205    1002B: (LDI,2) R.30B:S,14B
+                 205    1004B: (LDI,2) W MOVE B.60B:S,
+                 205    1006B: (LDI,1) R.44B:S
+                 205    1007B: (LDI,1) CALL 
+                 205    1010B: (REF,0) #UTI4,
+                 205    1014B: (LDI,1) 0B
+                 205    1015B: (LDI,1) IF K  RET
+                 206    1016B: (LDI,2) R := B.10B:S
+                 206    1020B: (LDI,2) W SET1 R.24B:S
+                 206    1022B: (LDI,3) BY BMOVE 
+                 206    1025B: (ADA,4) #DCLC+37777766434B,
+                 206    1031B: (LDI,2) R.30B:S,14B
+                 206    1033B: (LDI,3) BY BMOVE 
+                 206    1036B: (ADA,4) #DCLC+37777766434B,
+                 206    1042B: (LDI,2) R.44B:S,14B
+                 206    1044B: (LDI,1) CALL 
+                 206    1045B: (REF,0) #UTBY,
+                 206    1051B: (LDI,1) 0B
+                 206    1052B: (LDI,1) IF K  RET
+                 207    1053B: (LDI,2) R := B.10B:S
+                 207    1055B: (LDI,2) W SET1 R.24B:S
+                 207    1057B: (LDI,3) BY BMOVE 
+                 207    1062B: (ADA,4) #DCLC+37777766434B,
+                 207    1066B: (LDI,2) R.30B:S,14B
+                 207    1070B: (LDI,2) W2 := B.60B:S
+                 207    1072B: (LDI,2) W MOVE 
+                 207    1074B: (ADA,4) #DCLC+37777776040B(W2),
+                 207    1100B: (LDI,1) R.44B:S
+                 207    1101B: (LDI,1) CALL 
+                 207    1102B: (REF,0) #UTI4,
+                 207    1106B: (LDI,1) 0B
+                 207    1107B: (LDI,1) IF K  RET
+                 208    1110B: (LDI,2) R := B.10B:S
+                 208    1112B: (LDI,2) W SET1 R.24B:S
+                 208    1114B: (LDI,3) BY BMOVE 
+                 208    1117B: (ADA,4) #DCLC+37777766434B,
+                 208    1123B: (LDI,2) R.30B:S,14B
+                 208    1125B: (LDI,3) BY BMOVE 
+                 208    1130B: (ADA,4) #DCLC+37777766434B,
+                 208    1134B: (LDI,2) R.44B:S,14B
+                 208    1136B: (LDI,1) CALL 
+                 208    1137B: (REF,0) #UTBY,
+                 208    1143B: (LDI,1) 0B
+                 208    1144B: (LDI,1) IF K  RET
+                 210    1145B: (LDI,2) W2 := B.60B:S
+                 210    1147B: (LDI,2) W2 + 1B
+                 210    1151B: (LDI,3) W3 DIV4 W2,
+                 210    1154B: (LDI,1) 12B,
+                 210    1155B: (LDI,1) W4
+                 210    1156B: (LDI,2) W TEST W3
+                 210    1160B: (LDI,1) IF >< GO 
+                 210    1161B: (LDI,1) 37B
+                 211    1162B: (LDI,2) R := B.10B:S
+                 211    1164B: (LDI,2) W SET1 R.24B:S
+                 211    1166B: (LDI,3) BY BMOVE 
+                 211    1171B: (ADA,4) #DCLC+37777766434B,
+                 211    1175B: (LDI,2) R.30B:S,14B
+                 211    1177B: (LDI,3) BY BMOVE 
+                 211    1202B: (ADA,4) #DCLC+37777766434B,
+                 211    1206B: (LDI,2) R.44B:S,14B
+                 211    1210B: (LDI,1) CALL 
+                 211    1211B: (REF,0) #UTBY,
+                 211    1215B: (LDI,1) 0B
+                 211    1216B: (LDI,1) IF K  RET
+                 213    1217B: (LDI,1) W LOOPI 
+                 213    1220B: (LDI,1) B.60B:S,
+                 213    1221B: (LDI,1) B.64B:S,
+                 213    1222B: (LDI,2) -230B
+                 213    1224B: (PMO,0)
+                 213    1224B: (FMO,4 #PCLC-237B)
+                 213    765B: (ADI,2) DATA (#DCLC)+237B
+                 213    767B: (PMO,0)
+                 214    1224B: (LDI,2) R := B.10B:S
+                 214    1226B: (LDI,2) W SET1 R.24B:S
+                 214    1230B: (LDI,3) BY BMOVE 
+                 214    1233B: (ADA,4) #DCLC+37777766434B,
+                 214    1237B: (LDI,2) R.30B:S,14B
+                 214    1241B: (LDI,3) BY BMOVE 
+                 214    1244B: (ADA,4) #DCLC+37777766434B,
+                 214    1250B: (LDI,2) R.44B:S,14B
+                 214    1252B: (LDI,1) CALL 
+                 214    1253B: (REF,0) #UTBY,
+                 214    1257B: (LDI,1) 0B
+                 214    1260B: (LDI,1) IF K  RET
+                 215    1261B: (PMO,0)
+                 215    1261B: (FMO,4 #PCLC-316B)
+                 215    743B: (ADI,2) DATA (#DCLC)+316B
+                 215    745B: (PMO,0)
+                 216    1261B: (LDI,2) R := B.10B:S
+                 216    1263B: (LDI,2) W SET1 R.24B:S
+                 216    1265B: (LDI,3) BY BMOVE 
+                 216    1270B: (ADA,4) #DCLC+37777766434B,
+                 216    1274B: (LDI,2) R.30B:S,14B
+                 216    1276B: (LDI,3) BY BMOVE 
+                 216    1301B: (ADA,4) #DCLC+37777766434B,
+                 216    1305B: (LDI,2) R.44B:S,14B
+                 216    1307B: (LDI,1) CALL 
+                 216    1310B: (REF,0) #UTBY,
+                 216    1314B: (LDI,1) 0B
+                 216    1315B: (LDI,1) IF K  RET
+                 217    1316B: (LDI,6) CALL 37'0B,0B
+                 217    1324B: (DMO,0)
+                 217    11344B: (LDI,1) DATA 101B A
+                 217    11345B: (LDI,1) DATA 114B L
+                 217    11346B: (LDI,4) DATA 11321254520B KEYP
+                 217    11352B: (LDI,4) DATA 12223641040B ROB 
+                 217    11356B: (LDI,4) DATA 15631262544B need
+                 217    11362B: (LDI,4) DATA 16310060440B s a 
+                 217    11366B: (LDI,4) DATA 16330671145B scre
+                 217    11372B: (LDI,4) DATA 14533420164B en t
+                 217    11376B: (LDI,4) DATA 14534466551B ermi
+                 217    11402B: (LDI,4) DATA 15630266056B nal.
+                 217    11406B: (LDI,1) DATA 44B 
+
+                 217    11407B: (LDI,1) DATA 0B  
+                 217    11410B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-1210B)
+                 217    114B: (ADI,4) DATA (#DCLC)+11410B
+                 217    120B: (DMO,0)
+                 217    11410B: (ADA,4) DATA #DCLC+37777777734B
+                 217    11414B: (LDI,4) DATA 0B     
+                 217    11420B: (LDI,4) DATA 1B     
+                 217    11424B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-1177B)
+                 217    125B: (ADI,4) DATA (#DCLC)+11424B
+                 217    131B: (DMO,0)
+                 217    11424B: (ADA,4) DATA #DCLC+37777777722B
+                 217    11430B: (LDI,4) DATA 0B     
+                 217    11434B: (LDI,4) DATA 40B     
+                 217    11440B: (LDI,4) DATA 11321254520B KEYP
+                 217    11444B: (LDI,4) DATA 12223641040B ROB 
+                 217    11450B: (LDI,4) DATA 5510070162B - pr
+                 217    11454B: (LDI,4) DATA 14534671440B ess 
+                 217    11460B: (LDI,4) DATA 15331274563B keys
+                 217    11464B: (LDI,4) DATA 5410050101B , PA
+                 217    11470B: (LDI,4) DATA 10721220125B GE U
+                 217    11474B: (LDI,4) DATA 12013020120B P, P
+                 217    11500B: (LDI,4) DATA 10121642440B AGE 
+                 217    11504B: (LDI,4) DATA 10423653516B DOWN
+                 217    11510B: (LDI,4) DATA 5610050440B . Q 
+                 217    11514B: (LDI,4) DATA 16433620163B to s
+                 217    11520B: (LDI,4) DATA 16433670056B top.
+                 217    11524B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-1144B)
+                 217    160B: (ADI,4) DATA (#DCLC)+11524B
+                 217    164B: (DMO,0)
+                 217    11524B: (ADA,4) DATA #DCLC+37777777714B
+                 217    11530B: (LDI,4) DATA 0B     
+                 217    11534B: (LDI,4) DATA 63B    3
+                 217    11540B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-1133B)
+                 217    171B: (ADI,4) DATA (#DCLC)+11540B
+                 217    175B: (DMO,0)
+                 217    11540B: (ADA,4) DATA #DCLC+37777777764B
+                 217    11544B: (LDI,4) DATA 0B     
+                 217    11550B: (LDI,4) DATA 37777777777B     
+                 217    11554B: (LDI,4) DATA 11633672150B Noth
+                 217    11560B: (LDI,4) DATA 15133463440B ing 
+                 217    11564B: (LDI,4) DATA 15134620145B is e
+                 217    11570B: (LDI,4) DATA 14332067545B choe
+                 217    11574B: (LDI,4) DATA 14413420122B d. R
+                 217    11600B: (LDI,4) DATA 14534672554B esul
+                 217    11604B: (LDI,4) DATA 16434620160B ts p
+                 217    11610B: (LDI,4) DATA 16232267164B rint
+                 217    11614B: (LDI,4) DATA 4033667040B  on 
+                 217    11620B: (LDI,4) DATA 16432062440B the 
+                 217    11624B: (LDI,4) DATA 16730274440B way 
+                 217    11630B: (LDI,4) DATA 15735272056B out.
+                 217    11634B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-1102B)
+                 217    222B: (ADI,4) DATA (#DCLC)+11634B
+                 217    226B: (DMO,0)
+                 217    11634B: (ADA,4) DATA #DCLC+37777777720B
+                 217    11640B: (LDI,4) DATA 0B     
+                 217    11644B: (LDI,4) DATA 57B    /
+                 217    11650B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-1071B)
+                 217    233B: (ADI,4) DATA (#DCLC)+11650B
+                 217    237B: (DMO,0)
+                 217    11650B: (ADA,4) DATA #DCLC+37777777764B
+                 217    11654B: (LDI,4) DATA 0B     
+                 217    11660B: (LDI,4) DATA 37777777777B     
+                 217    11664B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-1031B)
+                 217    273B: (ADI,4) DATA (#DCLC)+11664B
+                 217    277B: (DMO,0)
+                 217    11664B: (ADA,4) DATA #DCLC+37777777434B
+                 217    11670B: (LDI,4) DATA 0B     
+                 217    11674B: (LDI,4) DATA 177B     
+                 217    11700B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-464B)
+                 217    640B: (ADI,4) DATA (#DCLC)+11700B
+                 217    644B: (DMO,0)
+                 217    11700B: (ADA,4) DATA #DCLC+37777777420B
+                 217    11704B: (LDI,4) DATA 0B     
+                 217    11710B: (LDI,4) DATA 177B     
+                 217    11714B: (LDI,1) DATA 101B A
+                 217    11715B: (LDI,1) DATA 114B L
+                 217    11716B: (LDI,4) DATA 11321254440B KEY 
+                 217    11722B: (LDI,4) DATA 10323642105B CODE
+                 217    11726B: (LDI,4) DATA 12310064556B S in
+                 217    11732B: (LDI,4) DATA 4035064145B  the
+                 217    11736B: (LDI,4) DATA 4033671144B  ord
+                 217    11742B: (LDI,4) DATA 14534420160B er p
+                 217    11746B: (LDI,4) DATA 16231271563B ress
+                 217    11752B: (LDI,4) DATA 14531035044B ed:
+
+                 217    11756B: (LDI,2) DATA 0B   
+                 217    11760B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-416B)
+                 217    706B: (ADI,4) DATA (#DCLC)+11760B
+                 217    712B: (DMO,0)
+                 217    11760B: (ADA,4) DATA #DCLC+37777777734B
+                 217    11764B: (LDI,4) DATA 0B     
+                 217    11770B: (LDI,4) DATA 1B     
+                 217    11774B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-405B)
+                 217    717B: (ADI,4) DATA (#DCLC)+11774B
+                 217    723B: (DMO,0)
+                 217    11774B: (ADA,4) DATA #DCLC+37777777722B
+                 217    12000B: (LDI,4) DATA 0B     
+                 217    12004B: (LDI,4) DATA 37B     
+                 217    12010B: (LDI,1) DATA 111B I
+                 217    12011B: (LDI,3) DATA 0B    
+                 217    12014B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-326B)
+                 217    776B: (ADI,4) DATA (#DCLC)+12014B
+                 217    1002B: (DMO,0)
+                 217    12014B: (ADA,4) DATA #DCLC+37777777774B
+                 217    12020B: (LDI,4) DATA 0B     
+                 217    12024B: (LDI,4) DATA 0B     
+                 217    12030B: (LDI,1) DATA 101B A
+                 217    12031B: (LDI,1) DATA 114B L
+                 217    12032B: (LDI,1) DATA 75B =
+                 217    12033B: (LDI,1) DATA 0B  
+                 217    12034B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-277B)
+                 217    1025B: (ADI,4) DATA (#DCLC)+12034B
+                 217    1031B: (DMO,0)
+                 217    12034B: (ADA,4) DATA #DCLC+37777777774B
+                 217    12040B: (LDI,4) DATA 0B     
+                 217    12044B: (LDI,4) DATA 1B     
+                 217    12050B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-266B)
+                 217    1036B: (ADI,4) DATA (#DCLC)+12050B
+                 217    1042B: (DMO,0)
+                 217    12050B: (ADA,4) DATA #DCLC+37777777762B
+                 217    12054B: (LDI,4) DATA 0B     
+                 217    12060B: (LDI,4) DATA 0B     
+                 217    12064B: (LDI,1) DATA 111B I
+                 217    12065B: (LDI,3) DATA 0B    
+                 217    12070B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-242B)
+                 217    1062B: (ADI,4) DATA (#DCLC)+12070B
+                 217    1066B: (DMO,0)
+                 217    12070B: (ADA,4) DATA #DCLC+37777777774B
+                 217    12074B: (LDI,4) DATA 0B     
+                 217    12100B: (LDI,4) DATA 0B     
+                 217    12104B: (LDI,1) DATA 101B A
+                 217    12105B: (LDI,1) DATA 114B L
+                 217    12106B: (LDI,1) DATA 40B  
+                 217    12107B: (LDI,1) DATA 0B  
+                 217    12110B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-205B)
+                 217    1117B: (ADI,4) DATA (#DCLC)+12110B
+                 217    1123B: (DMO,0)
+                 217    12110B: (ADA,4) DATA #DCLC+37777777774B
+                 217    12114B: (LDI,4) DATA 0B     
+                 217    12120B: (LDI,4) DATA 1B     
+                 217    12124B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-174B)
+                 217    1130B: (ADI,4) DATA (#DCLC)+12124B
+                 217    1134B: (DMO,0)
+                 217    12124B: (ADA,4) DATA #DCLC+37777777762B
+                 217    12130B: (LDI,4) DATA 0B     
+                 217    12134B: (LDI,4) DATA 0B     
+                 217    12140B: (LDI,1) DATA 101B A
+                 217    12141B: (LDI,1) DATA 114B L
+                 217    12142B: (LDI,1) DATA 44B 
+
+                 217    12143B: (LDI,1) DATA 0B  
+                 217    12144B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-133B)
+                 217    1171B: (ADI,4) DATA (#DCLC)+12144B
+                 217    1175B: (DMO,0)
+                 217    12144B: (ADA,4) DATA #DCLC+37777777774B
+                 217    12150B: (LDI,4) DATA 0B     
+                 217    12154B: (LDI,4) DATA 1B     
+                 217    12160B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-122B)
+                 217    1202B: (ADI,4) DATA (#DCLC)+12160B
+                 217    1206B: (DMO,0)
+                 217    12160B: (ADA,4) DATA #DCLC+37777777762B
+                 217    12164B: (LDI,4) DATA 0B     
+                 217    12170B: (LDI,4) DATA 0B     
+                 217    12174B: (LDI,1) DATA 101B A
+                 217    12175B: (LDI,1) DATA 114B L
+                 217    12176B: (LDI,1) DATA 44B 
+
+                 217    12177B: (LDI,1) DATA 0B  
+                 217    12200B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-71B)
+                 217    1233B: (ADI,4) DATA (#DCLC)+12200B
+                 217    1237B: (DMO,0)
+                 217    12200B: (ADA,4) DATA #DCLC+37777777774B
+                 217    12204B: (LDI,4) DATA 0B     
+                 217    12210B: (LDI,4) DATA 1B     
+                 217    12214B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-60B)
+                 217    1244B: (ADI,4) DATA (#DCLC)+12214B
+                 217    1250B: (DMO,0)
+                 217    12214B: (ADA,4) DATA #DCLC+37777777762B
+                 217    12220B: (LDI,4) DATA 0B     
+                 217    12224B: (LDI,4) DATA 0B     
+                 217    12230B: (LDI,1) DATA 101B A
+                 217    12231B: (LDI,1) DATA 114B L
+                 217    12232B: (LDI,4) DATA 5510042530B - EX
+                 217    12236B: (LDI,4) DATA 11125020146B IT f
+                 217    12242B: (LDI,4) DATA 16233666440B rom 
+                 217    12246B: (LDI,4) DATA 11321254520B KEYP
+                 217    12252B: (LDI,4) DATA 12223641040B ROB 
+                 217    12256B: (LDI,1) DATA 55B -
+                 217    12257B: (LDI,1) DATA 44B 
+
+                 217    12260B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-34B)
+                 217    1270B: (ADI,4) DATA (#DCLC)+12260B
+                 217    1274B: (DMO,0)
+                 217    12260B: (ADA,4) DATA #DCLC+37777777750B
+                 217    12264B: (LDI,4) DATA 0B     
+                 217    12270B: (LDI,4) DATA 1B     
+                 217    12274B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-23B)
+                 217    1301B: (ADI,4) DATA (#DCLC)+12274B
+                 217    1305B: (DMO,0)
+                 217    12274B: (ADA,4) DATA #DCLC+37777777736B
+                 217    12300B: (LDI,4) DATA 0B     
+                 217    12304B: (LDI,4) DATA 25B     
+                 217    12310B: (PMO,0)
+                 217    1324B: (FMO,4 #PCLC-1316B)
+                 217    6B: (ADI,4) DATA (#DCLC)+70B
+                 217    12B: (DMO,0)
+   218   (193)  ENDMODULE
+                 218    12310B: (END,0)
+   219   (194)  

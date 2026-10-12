@@ -1500,6 +1500,13 @@ static void val_binary(emitter *em, const ir_expr *e, const char *op, int commut
     pa->bi = e->is_bool;                /* packed.inc */
     narrow_const(pa, size);             /* H3 := 1750B; H3 / H2 (BE38 line 31) */
     r = load_value(em, pa, 0);
+    if (op[0] == '+' && pb->kind == V_CONST && pb->k == 0) {
+        /* "Wn + 0B" is never written (ASSM 0801B276-0801B28C: an add whose operand is the
+         * constant 0 writes nothing). It comes here when the operands changed places:
+         * "0 + h1" with h1 widened into a register - probe tests/oracle/be NW03 line 27:
+         * H WCONV H3,W1; H1 =: h2. ("0 + a" with a in no register is W2 := 0B; W2 + a,
+         * KF01 line 55: no change of places, so the 0 is the one that is loaded.) */
+    } else
     if (!packed_binary(em, pb, r, op)) {        /* packed.inc: BIn AND array(Wn) */
         src_text(em, pb, src, sizeof src);
         out(em, "        %s %s %s\n", regname(size, r, rn, sizeof rn), op, src);
@@ -2017,14 +2024,25 @@ static void eval(emitter *em, const ir_expr *e, value *res)
          *   itself). "0 + a" is W2 := 0B; W2 + a, "a - 0" is W2 - 0B, "a * 1", "a OR 0",
          *   "0 * a" are all written (KF01 lines 55-59, KF07 lines 27-31): only this one
          *   form is left out.
-         * Limit: where in PLANC-500 G the add disappears was not read; `noplain` copies
-         *   the two measured shapes (a store, a conversion) and nothing else. Leaving an
-         *   add of 0 out cannot change what a program computes.
+         * Where it disappears (round four, byte-differences.md 10.5): in ASSM,
+         *   0801B276-0801B28C - an add whose operand is the constant 0 writes nothing.
+         *   GADD (08016660) has no test of its own, so the LEFT operand is brought into
+         *   a register as for every add, and the register then holds the add's result,
+         *   a part result: "IF a + 0 < b" is W2 := a; W2 COMP b, "p(a + 0)" is
+         *   W2 := a; R := B.10B; W2 =: R.24B, "ia(a + 0) =: w" is W2 := a;
+         *   W MOVE ia(W2),w (probe NW02 lines 19 to 21). Until round eight ours kept a
+         *   as storage in a compare (the `noplain` mark of round three covered the
+         *   store and the conversion only).
+         * Limit: leaving an add of 0 out cannot change what a program computes. An add
+         *   of 0 to a value of one or two bytes does not come here: the front end
+         *   makes it a word add (src/fe/lower.c, binary; probe NW03).
          */
         if (e->b->kind == IRX_CONST && e->b->value == 0) {
             eval(em, e->a, res);
-            if (res->kind == V_MEM && res->leaf)
-                res->noplain = 1;
+            if (res->kind != V_CONST) {
+                r = load_value(em, res, 0);
+                take(em, res, r, size);
+            }
             return;
         }
         val_binary(em, e, "+", 1, res);
@@ -2107,28 +2125,72 @@ static void eval(emitter *em, const ir_expr *e, value *res)
         take(em, res, r, size);
         return;
     case IRX_SHIFT: {
-        /* X SHA Xn,count / X SHL Xn,count (CP 4.2 lines 13-15, probe BE37). A count that
-         * is not a constant is brought into a register of its own, in its own size, and
-         * stays known there (GEN11 line 13: W2 := a; W4 := b; W SHA W2,BY4 - and line 20
-         * finds b in W4). */
+        /*
+         * SHIFT: X SHA Xn,count / X SHL Xn,count (CP 4.2 lines 13-15)
+         *
+         * Rule:
+         *   1. Value and count are worked out in the order written, as the operands of
+         *      every operation: what needs code is written at once, a constant or a
+         *      data-element writes nothing yet.
+         *   2. A count that is NARROWER than the value is first made as wide as the
+         *      value, like the narrower operand of any operation: by sign with
+         *      X YCONV count,Wn, a count that is never negative with a narrow load
+         *      (BYn := count). That is code, so it stands in front of the load of a
+         *      value that is a data-element.
+         *   3. The value is loaded (a constant in the size of the shift, written with
+         *      sign: BY1 := -6B for 250).
+         *   4. The count: a data-element of ONE byte that no register holds stands in
+         *      the instruction (BY SHA BY2,b2); a register that holds the count is
+         *      named by its low byte; everything else - a wider data-element, an
+         *      element - is loaded in its own size into a register of its own and
+         *      stays known there (GEN11 line 13: W2 := a; W4 := b; W SHA W2,BY4 - and
+         *      line 20 finds b in W4).
+         * Why: PLANC-500 G writes that. The count operand of the instruction is a
+         *   byte (ND5 5124, 5169), so only a byte can stand there as storage. Until
+         *   round eight ours loaded every count in its own size and worked a count
+         *   that is an operation out in front of the value's conversion.
+         * Evidence: tests/oracle/be BE37 - line 33 "b1 SHIFT b2" (BY2 := b1;
+         *   BY SHA BY2,b2), 29 "h1 SHIFT h2" (H2 := h1; H3 := h2; H SHA H2,BY3), 31
+         *   "h1 SHIFT b2" (BY HCONV b2,H2; H3 := h1; H SHA H3,BY2), 35 and 37 (W), 45
+         *   "v1 SHIFT u2" (BY2 := u2; H3 := v1; H SHL H3,BY2), 59 "h1 SHIFT (n + 7)"
+         *   (H WCONV h1,W2; W3 := n; W3 + 7B; W SHA W2,BY3), 61 "h1 SHIFT (b2 + 8)"
+         *   (BY2 := b2; BY2 + 10B; BY HCONV BY2,H3; H4 := h1; H SHA H4,BY3); BE38 lines
+         *   69 to 79 (a constant value: BY2 := 1B; BY SHA BY2,u2); SH01 - line 29
+         *   "250 SHIFT u2" (BY1 := -6B), 33 "b1 SHIFT ba(n)" (BY2 := b1; W4 := n;
+         *   BY3 := ba(W4); BY SHA BY2,BY3: an element is loaded), 35 "a SHIFT ba(n)"
+         *   (W3 := n; BY WCONV ba(W3),W2; W4 := a), 42 and 45 (a count a register
+         *   holds), 47, 49, and routine "loc" (a local count, a parameter count).
+         * Limit: GSHIFT of PLANC-500 G was not read; the rule is what those listings
+         *   show. A count wider than the value does not come here: the front end has
+         *   widened the value (ir.h, IRX_SHIFT).
+         */
         const char *op = e->no_sign ? "shl" : "sha";
         if (e->b->kind == IRX_CONST) {
             val_operand(em, e->a, size, &a);
             r = load_value(em, &a, 0);
             out(em, "        %s %s r%d,$%ld\n", ty(size), op, r - E_W1 + 1, (long)e->b->value);
         } else {
-            if (is_place(e->b)) {
-                val_operand(em, e->a, size, &a);
+            ir_expr wide;
+            val_operand(em, e->a, size, &a);                            /* 1 */
+            if ((int)e->b->size < size) {                               /* 2 */
+                memset(&wide, 0, sizeof wide);
+                wide.kind = IRX_WIDEN;
+                wide.size = (uint8_t)size;
+                wide.a = e->b;
+                eval(em, &wide, &b);
+            } else
                 eval(em, e->b, &b);
-            } else {
-                eval(em, e->b, &b);
-                val_operand(em, e->a, size, &a);
-            }
+            narrow_const(&a, size);                                     /* 3 */
             r = load_value(em, &a, 0);
-            rm->busy[r] = 1;
-            q = load_value(em, &b, 0);
-            rm->busy[r] = 0;
-            out(em, "        %s %s r%d,r%d\n", ty(size), op, r - E_W1 + 1, q - E_W1 + 1);
+            if (b.kind == V_MEM && b.leaf && b.size == 1 && !in_register(em, &b)) {
+                out(em, "        %s %s r%d,%s\n", ty(size), op, r - E_W1 + 1,       /* 4 */
+                    src_text(em, &b, sb, sizeof sb));
+            } else {
+                rm->busy[r] = 1;
+                q = load_value(em, &b, 0);
+                rm->busy[r] = 0;
+                out(em, "        %s %s r%d,r%d\n", ty(size), op, r - E_W1 + 1, q - E_W1 + 1);
+            }
             consume(em, &b);
         }
         if (size > rm->zext[r])
@@ -2800,7 +2862,14 @@ static int val_output(emitter *em, const ir_stmt *s)
     param_store(em, &dev, 4, 20);
     load_frees(em);
     out(em, "        by bmove vd_%d,r.24,$12\n", string_descriptor(em, s->format));
-    if (is_text && s->e2->kind == IRX_SUB_ARR)
+    if (is_text && (s->e2->kind == IRX_SUB_ARR ||
+                    (s->e2->kind == IRX_ADDR_ARR && s->e2->a->kind == IRX_VAR &&
+                     s->e2->lo != 0)))
+        /* a whole BYTES of the module whose lowest index is not 0 has no descriptor in
+         * the data area here either: Wn := address for index 0; Wn =: R.44B; lowest ->
+         * R.50B; highest -> R.54B, as for a parameter (array_param). Probes
+         * tests/oracle/be TM01 line 66, "OUTPUT(1,'A4',t4)" with t4(1:4): W2 := address;
+         * W2 =: R.44B; W SET1 R.50B; W MOVE 4B,R.54B; BE14 lines 54, 56 and 37. */
         array_param(em, s->e2, 36);
     else if (is_text) {
         load_frees(em);
@@ -3103,10 +3172,34 @@ static int in_place_form(const ir_expr *e)
            (e->a->kind == IRX_DIV && !e->a->no_sign)) &&
           e->a->size == e->b->size &&
           e->a->a->kind == e->b->kind && e->a->a->var == e->b->var &&
-          e->a->a->value == e->b->value && e->a->a->size == e->b->size &&
-          is_operand(e->a->b, (int)e->b->size)))
+          e->a->a->value == e->b->value && e->a->a->size == e->b->size))
         return 0;
     x = e->a->b;
+    /*
+     * THE OPERAND OF AN ADD OR SUBTRACT IN PLACE MAY BE A COMPONENT OF A RECORD
+     *
+     * Rule: "a + r.c =: a" and "a - p.c =: a", with a a data-element and the operand a
+     *   component of a record of the module or behind a pointer that is a data-element,
+     *   are X ADD2 a,R.offset / X SUB2 a,R.offset (R loaded first as for any component).
+     *   An operand that is an array element or IND(pointer) is NOT done in place, and a
+     *   PLACE that is a component, an element or IND is not either: load, operation,
+     *   store.
+     * Why / evidence: PLANC-500 G, probe tests/oracle/be IP02 - routine "opnd" lines 42
+     *   to 44 and 47 (R := q; W ADD2 t,R.0B - R := address of r1; W ADD2 t,R.4B -
+     *   W ADD2 a,R.4B - R := gp; W SUB2 a,R.0B), lines 45, 46 and 48 (an element and
+     *   IND: W1 := a; W2 := i; W1 + ia(W2); W1 =: a), routines "comp", "ptr" and "elem"
+     *   (the place a component, an element, IND: never in place). BE18 line 26
+     *   ("t + c.val =: t": R := c; W ADD2 t,R.0B).
+     * Limit: only + and - (a component as the operand of * and / in place was not
+     *   measured), and the component must have the size of the place.
+     */
+    if (!is_operand(x, (int)e->b->size)) {
+        if (!((e->a->kind == IRX_ADD || e->a->kind == IRX_SUB) && x->size == e->b->size &&
+              x->shape == 1 &&
+              (x->kind == IRX_VAR || (x->kind == IRX_AT && ptr_is_leaf(x)))))
+            return 0;
+        return e->a->kind == IRX_ADD ? 3 : 4;
+    }
     /*
      * "a - x =: a", "a * x =: a", "a / x =: a" ARE DONE IN PLACE TOO: 4 SUB2, 5 MUL2, 6 DIV2
      *
@@ -3257,6 +3350,126 @@ static int val_fill(emitter *em, const ir_expr *e)
     return 1;
 }
 
+/*
+ * A TEXT MOVE: "text =: bytes" (ir.h, IRX_TEXT_MOVE)
+ *
+ * Rule, in the order the code is written:
+ *   1. The source. A string literal and BYTES of the module with lowest index 0 have
+ *      their string descriptor (length, address) as data among the literals of the
+ *      routine. Every other source gets a temporary of eight bytes - the first free one
+ *      of that size, else a new one - and its descriptor is built there:
+ *          BYTES of the frame, lowest index 0    Wn LADDR first byte; Wn =: B.d+4
+ *          BYTES of the frame, another lowest    Wn LADDR place of index 0;
+ *                                                W ADD3 Wn,lowest,B.d+4
+ *          BYTES of the module, another lowest   W ADD3 address for index 0,lowest,B.d+4
+ *      and then W MOVE length,B.d. Wn is the register GIREG gives.
+ *   2. The target. It ALWAYS takes a temporary of eight bytes, also when its descriptor
+ *      is data and the eight bytes stay unused. A descriptor that is built is built as
+ *      in 1, and behind its W MOVE length,B.d stands IF < GO past the move.
+ *   3. W1 CLR; W2 CLR; BY SMOVE source descriptor,target descriptor.
+ *   4. Behind the move W1 to W4 are forgotten, with their stamps.
+ * Why: PLANC-500 G writes that. Until round eight this was the old code: no eight bytes
+ *   for a target of the module (so the stack demand was 8 bytes short: gen GEN03, the
+ *   linker worker's LK05), no IF < GO, always register 2, and a data descriptor for
+ *   every BYTES of the module.
+ * Evidence: tests/oracle/be TM01 - "regs" line 17 (W1 LADDR B.34B; W1 =: B.44B;
+ *   W MOVE 2B,B.40B; IF < GO; W1 CLR; W2 CLR; BY SMOVE literal,B.40B - and the four
+ *   values of line 18 take W1, W2, W3, W4 in that order), "regm" line 23, "known" (line
+ *   32, "s =: g" behind a move is W MOVE s,g; line 34: W2 LADDR while W1 holds s),
+ *   "lows" lines 42 to 46 (every pair of sides with a lowest index of 1 and 2; the
+ *   source at B.40B, the target at B.50B; no IF < GO behind a source and none for a
+ *   target that is data), "words" (the eight bytes at B.44B behind a word at B.40B, and
+ *   again for the next move). gen GEN03 lines 16 and 17 (INIT asks for 8 bytes more for
+ *   'abc' =: s with s of the module; both moves use the same eight), GEN35 line 20,
+ *   be BE14 (routine "loc" and the main program: 'ab' =: t with t(1:4) of the module is
+ *   W ADD3 address,1B,B.18B; W MOVE 4B,B.14B; IF < GO).
+ * Limit: the routine of PLANC-500 G that writes the move was not read; every step is
+ *   taken from the listings named. Sides that are not a literal or a whole BYTES of the
+ *   module or of the frame (a BYTES parameter, a part) are not measured and stay the
+ *   old code's (returns 0). Forgetting can never change what a program computes. The
+ *   store into the target forgets every entry that names storage inside it.
+ */
+static int text_side_known(const ir_expr *x, int target)
+{
+    if (x->kind == IRX_ADDR_STR)
+        return !target;
+    return x->kind == IRX_ADDR_ARR && (x->a->kind == IRX_VAR || x->a->kind == IRX_LOCAL);
+}
+
+/* Is the descriptor of this side built in the frame (rule 1 above)? */
+static int text_side_built(const ir_expr *x)
+{
+    return x->kind == IRX_ADDR_ARR && (x->a->kind == IRX_LOCAL || x->lo != 0);
+}
+
+/* Builds the descriptor of one side in the eight bytes at B.d (rule 1 above). */
+static void text_side_build(emitter *em, const ir_expr *x, int d)
+{
+    char sym[96];
+    if (x->a->kind == IRX_LOCAL) {
+        int r = giveout(em);
+        if (x->lo == 0) {
+            out(em, "        w%d laddr b.%ld\n", r - E_W1 + 1, (long)x->a->value);
+            out(em, "        w%d =: b.%d\n", r - E_W1 + 1, d + 4);
+        } else {
+            out(em, "        w%d laddr b.%ld\n", r - E_W1 + 1, (long)x->a->value);
+            out(em, "        w add3 r%d,$%ld,b.%d\n", r - E_W1 + 1, (long)x->lo, d + 4);
+        }
+    } else {
+        sym_text(x->a, sym, sizeof sym);
+        out(em, "        w add3 $%s,$%ld,b.%d\n", sym, (long)x->lo, d + 4);
+    }
+    out(em, "        w move $%ld,b.%d\n", (long)x->hi - (long)x->lo + 1, d);
+}
+
+static int val_text_move(emitter *em, const ir_expr *e)
+{
+    struct regmem *rm = rm_of(em);
+    const ir_expr *src = e->a, *dst = e->b;
+    char sa[96], sb[96], skip[24];
+    int d, i, taken = 0;
+    long first, len;
+
+    if (!text_side_known(src, 0) || !text_side_known(dst, 1))
+        return 0;
+    if (text_side_built(src)) {                                         /* 1 */
+        d = temp_take(em, 8);
+        text_side_build(em, src, d);
+        snprintf(sa, sizeof sa, "b.%d", d);
+    } else
+        text_descriptor(em, src, sa, sizeof sa, &taken);        /* data: takes no word */
+    d = temp_take(em, 8);                                               /* 2 */
+    skip[0] = 0;
+    if (text_side_built(dst)) {
+        text_side_build(em, dst, d);
+        snprintf(skip, sizeof skip, "M%d", own_label(em));
+        out(em, "        if < go %s\n", skip);
+        snprintf(sb, sizeof sb, "b.%d", d);
+    } else
+        text_descriptor(em, dst, sb, sizeof sb, &taken);
+    savrg(em, E_W1);                                                    /* 3 */
+    savrg(em, E_W1 + 1);
+    out(em, "        w1 clr\n");
+    out(em, "        w2 clr\n");
+    out(em, "        by smove %s,%s\n", sa, sb);
+    if (skip[0])
+        out(em, "%s:\n", skip);
+    first = (long)dst->a->value + (long)dst->lo;                        /* 4 */
+    len = (long)dst->hi - (long)dst->lo + 1;
+    for (i = 0; i < E_COUNT; i++) {
+        const what *w = &rm->ent[i];
+        int in_frame = dst->a->kind != IRX_VAR;
+        int hit = i >= E_W1 && i <= E_W4;
+        if (!hit && w->kind == WH_ELEM && (w->var == NULL) == in_frame)
+            hit = in_frame ? w->at < first + len && first < w->at + w->size
+                : w->var != dst->a->var ? may_alias(w->var, dst->a->var)
+                : w->at < first + len && first < w->at + w->size;
+        if (hit)
+            forget(rm, i);
+    }
+    return 1;
+}
+
 /* Writes the statement if it is one this file knows; returns 0 for the old code's. */
 static int val_statement(emitter *em, const ir_stmt *s)
 {
@@ -3320,6 +3533,8 @@ static int val_statement(emitter *em, const ir_stmt *s)
         }
         if (s->e->kind == IRX_FILL)
             return val_fill(em, s->e);
+        if (s->e->kind == IRX_TEXT_MOVE)
+            return val_text_move(em, s->e);
         return 0;
     case IRS_OUTPUT_INT:
     case IRS_OUTPUT_BOOL:

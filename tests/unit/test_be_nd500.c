@@ -585,9 +585,9 @@ static void t_modules(void)
         "        init d2_STACK,$20:w,$1204:h\n"
         "        r := b.8\n"
         "        w move $5,r.20\n"
-        "        call XR,$0\n"
+        "        call ndref_XR,$0\n"
         "        if k ret\n"
-        "        w move XG,d2_H\n"
+        "        w move nddrf_XG,d2_H\n"
     };
     char *as = compile("modules", src, sizeof src - 1, 1);
     size_t i;
@@ -618,7 +618,9 @@ static void expect_program(const char *name, const char *src, const char *const 
  * object has DDF LONGDATANA, DEF LONGROUTIN and DEF ALIASNAME_OF_17CH): an exported or
  * imported name is cut to ten characters, an ALIAS is written in full, and the names
  * inside the module (d_..., p_...) keep every character. The whole name and the name of
- * the routine in place of its ALIAS must not be written as global names. */
+ * the routine in place of its ALIAS must not be written as global names. A USE of such
+ * a name is written as a reference by name, nddrf_NAME for data and ndref_NAME for a
+ * routine (emit.c, var_name; BUGS.md N18); the definition keeps the plain name. */
 static void t_link_names(void)
 {
     static const char src[] =
@@ -654,9 +656,9 @@ static void t_link_names(void)
         "        .globl ALIASNAME_OF_17CH\n"
         "ALIASNAME_OF_17CH:\n"
         "p_ALIASEDONE:\n",
-        "        call LONGROUTIN,$0\n",
-        "        call ALIASNAME_OF_17CH,$0\n",
-        "        w move LONGDATANA,d2_H\n"
+        "        call ndref_LONGROUTIN,$0\n",
+        "        call ndref_ALIASNAME_OF_17CH,$0\n",
+        "        w move nddrf_LONGDATANA,d2_H\n"
     };
     char *as = compile("link_names", src, sizeof src - 1, 1);
     expect_program("link_names", src, want, sizeof want / sizeof want[0]);

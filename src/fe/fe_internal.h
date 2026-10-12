@@ -409,6 +409,8 @@ typedef struct target_layout {
 
 /* The row for planc_options.data_layout (0 and 500: the ND-500; 100: the ND-100). */
 const target_layout *fe_layout(int data_layout);
+/* layout.inc: the unused byte in front of BYTES with an odd lowest index (ND-100): 0 or 1 */
+uint32_t fe_bytes_pad(const target_layout *L, const fe_sym *y);
 /* Which row entry a simple type is. Returns 0 for a type that is none of them (an array, a
  * record, a set) or an INTEGER RANGE whose bounds are not known. */
 int fe_layout_kind(const fe_type *t, layout_kind *k);

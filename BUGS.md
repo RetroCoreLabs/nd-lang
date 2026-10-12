@@ -405,16 +405,28 @@ checked.
 `runtime/planc_io.c`, `planc_outbt`. The real library makes monitor call 2B with that
 device. `docs/host/design.md` 6 states the stop as a rule with no measurement behind it.
 
-### A11 - ndlink: undefined references stop the link, the real linker writes a domain
+### A11 - ndlink: a domain with undefined references is written as the real linker writes it; what is left
 
-`src/ndlink/link.c`, `ndl_close`. The real linker writes the domain and marks it
-"insufficiently loaded" (bit 16 of the program part's attributes: T1404.DOM has 10012000H
-at 294H, TRAP2.DOM 10002000H), leaves the places that refer as they are, and writes one
-entry per waiting place into the link information (flags 01H, 03H, 05H, 07H:
-`docs/ndlink/link-information-format.md` section 3). The table of `ndlink` holds those
-entries already (`src/ndlink/tests/test_linkinfo.c`, the cases S2 to S4 compare them with
-the real linker's bytes); what is not built is the domain itself. Real files to compare
-with: `oracle-out/T1311`, `oracle-out/T1404`.
+**Done (2026-10-12).** `src/ndlink/link.c` (`ndl_close`, `refer_to`), `dom.c`, `main.c`.
+`ndlink` writes the domain: one link information entry per waiting place, the number of
+the reference at the place, bit 16 of the attributes in the program part when a reference
+to a program symbol waits and in the data part when one to a data symbol waits; it prints
+the real linker's two lines and its list of undefined entries and ends with status 2
+(0: complete, 1: nothing written). Eight real domains are compared whole by `ndlink_oracle`
+(`tests/ndlink/order`: LK02, LK03, U1 to U3, T1311, T1404, and LK05 without a main
+program); LK02 and LK03 from OUR whole chain are the real file too (`domains_nd500`). The
+measurements: `docs/ndlink/measurements.md` section 13.
+
+**Left, each by name:**
+
+- How ND Linker B01 fills the bit map behind bit 16 was not read to the end in its code
+  (`B0008888H`); the rule stands on seven measured domains.
+- A later session on such a domain (APPEND-DOMAIN, then a load that defines the names) is
+  not measured.
+- In the printed list: a waiting place in the data area, a name of 19 letters or more, and
+  what "pppp" stands for are not measured.
+- A reference from an nd500-as object that does not say its kind counts as one to a
+  program symbol (N18).
 
 ### A14 - Special cases built by likeness, not by a probe
 
@@ -981,26 +993,32 @@ references from its link information. No test is red for N14 any more.
 - **Entries `ndlink` never makes**: common blocks (N3), routine vectors, SAVE-ENTRIES,
   DELETE-ENTRIES, symbols of segments linked to.
 
-### N18 - The link information of a domain made from nd500-as objects is not proved
+### N18 - The order of the orders in an nd500-as object: built; what is left
 
-For a domain made from OUR compiler's objects the list has the right names, values, flags
-and size (the chat domains: the size field agrees with the real linker's, `ndlink_chat`).
-Two things in the area follow from the ORDER of the REF, DRF, DEF and DDF groups of the real
-compiler's object, and an nd500-as object does not have that order:
+**Done (2026-10-12).** The link information of a domain made from OUR compiler's objects
+is the real linker's: the compiler says the kind of every use of an exported or imported
+name (`ndref_NAME`, `nddrf_NAME`) and how its text and data were interleaved
+(`planc_syncN_t`, `planc_syncN_d`), and `ndl_load_aout` carries out definitions and
+references in the order the real object has them (`src/ndlink/link.c`, `AOUT_SYNC_PREFIX`
+and `aout_reference_name`; `src/be-nd500/emit.c`, the lines marked N18). The facts, the
+real objects decoded in order and the contract: `docs/ndlink/aout-object-order.md`. The
+test: `domains_nd500` (`tests/bytes/domains_nd500.c`) compares the WHOLE domain file from
+our whole chain with the real one for every probe of `tests/bytes/MATCH` and for the links
+of `tests/bytes/DOMAINS` (several objects, both load orders).
 
-- the byte at 05B of an entry (12H or 02H: was the name referred to before it was defined),
-- the bytes the real linker leaves behind the list (which entry lies where in its table).
+**Left, each by name:**
 
-`ndl_load_aout` defines the global symbols of an object first and then goes through its
-relocation records; the real compiler writes references and definitions in the order of the
-code. And an outside reference of such an object does not say whether it wants a program or
-a data symbol (`REF_ANY`): it is entered as a reference to a program symbol, and the
-definition of a data symbol takes it out all the same (`lit_define`, `any_kind`).
-**Effect:** none on running, placing or appending. Byte identity of the link information
-with OUR objects is open; no test compares it (the tests compare it for the real objects).
-**How to close it:** the compiler would have to say, per outside reference, the kind, and
-the loader would have to carry out definitions and references in address order of the
-text - to be measured against the real objects of the probes first.
+- **A plain outside name** - an object written by hand or by another compiler, and the
+  run-time routines our compiler calls as `ndlib_X` - does not say its kind (`REF_ANY`):
+  it is entered as a reference to a program symbol and the definition of a data symbol
+  takes it out all the same (`lit_define`, `any_kind`). The link information of such an
+  object is the real one only when no data symbol is referred to before it is defined.
+- **An object without the marks** is loaded in the order of its tables (symbols, text
+  relocations, data relocations), as before.
+- **Module boundaries** inside one object are not said. The real linker takes names that
+  start with the byte 1EH out at the END of a module; PLANC-500 G makes none.
+- **The stack array of INISTACK or of a routine with a stack of its own**, if exported:
+  the emitter writes its own label, the real compiler would write a DRF. Not measured.
 
 ### N8 - A module that ends with the file, without END
 
@@ -1037,8 +1055,6 @@ whether the entries after it are still read. `PLANC-LIB-F00` has no such entry.
   entries which are referred"): how the module is chosen is not measured.
 - **N12 - bytes loaded above the place where the load address ends** (a module that moves PP
   or DP back): which size the real linker writes for the segment is not measured.
-- **N13 - no main start address in any module**: the real linker writes such a domain
-  (LM 9779); what it puts in the start address field is not measured.
 
 ### Parts not written
 

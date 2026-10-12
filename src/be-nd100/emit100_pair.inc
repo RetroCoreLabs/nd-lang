@@ -174,6 +174,31 @@ static void pair_hook(emitter *em, const char *op)
         pair_flush_x(em);
 }
 
+/* For a store into an element (elem_store in emit100_data.inc): the index of the VALUE
+ * stands in X while the index of the place is worked out. pair_hold_x says so; the hook
+ * saves it with STX when a line is about to change X. pair_held_x ends that: 0 - it
+ * still stands in X; 1 - it was saved, and *t is its word (to be given back with
+ * slot_free). One at a time: elem_store does not come here again before it has asked. */
+static part100 pair_held;
+
+static void pair_hold_x(emitter *em)
+{
+    memset(&pair_held, 0, sizeof pair_held);
+    pair_held.kind = PK_ELEM;
+    pair_held.where = PW_X;
+    em->pend_x = &pair_held;
+}
+
+static int pair_held_x(emitter *em, int *t)
+{
+    if (em->pend_x == &pair_held)
+        em->pend_x = NULL;
+    if (pair_held.where != PW_SAVED)
+        return 0;
+    *t = pair_held.t;
+    return 1;
+}
+
 static int pair_has_call(const ir_expr *e)
 {
     if (e == NULL)

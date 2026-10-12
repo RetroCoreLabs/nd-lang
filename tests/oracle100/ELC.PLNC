@@ -1,0 +1,42 @@
+MODULE elc
+INTEGER ARRAY : stack(0:300)
+BYTES : sa(0:29) := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcd'
+BYTES : sb(0:29) := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcd'
+INTEGER ARRAY : ia(0:19), ib(0:19)
+INTEGER : i, j, k, x, r
+ROUTINE VOID, INTEGER (INTEGER) : lx(p)
+INTEGER : n, m
+3 =: n
+OUTPUT(1,'I4',n)
+1 =: ia(n)
+n + 5 =: m
+OUTPUT(1,'I4',m)
+#A =: sb(p)
+p =: m
+OUTPUT(1,'I4',m)
+ia(n) =: m
+n =: r
+OUTPUT(1,'I4',m)
+2 =: ib(p)
+p * 2 =: m
+OUTPUT(1,'I4',m)
+7 =: ia(n + 1)
+n =: m
+OUTPUT(1,'I4',m)
+m + r RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+FOR i IN 0:19 DO
+i * 3 =: ia(i)
+60 - i * 3 =: ib(i)
+ENDFOR
+2 =: i
+3 =: j
+4 =: k
+70 =: x
+0 =: r
+lx(4) =: r
+OUTPUT(1,'I4',r)
+ENDROUTINE
+ENDMODULE

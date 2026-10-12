@@ -463,6 +463,47 @@ static int is_bit_array(const fe_type *t)
 
 /* Size of a component or a data-element of the module: bit_array_bytes for a row of bits,
  * else elements times the size of one. */
+/*
+ * THE UNUSED BYTE IN FRONT OF BYTES WHOSE LOWEST INDEX IS ODD (ND-100)
+ *
+ * Rule: on the ND-100 the byte of index k of a BYTES data-element is byte k counted from
+ *   a WORD address (the address for index 0), so the data-element starts at the word
+ *   that holds the byte of its lowest index: when that index is odd, one unused byte
+ *   stands in front of the first element. With two dimensions the index is the one both
+ *   make together, "first * length of the second + second". Returns that byte count, 0
+ *   or 1; place() adds it to the size of a data-element of the module.
+ * Why: PLANC-100 F reaches a BYTES element with LBYT / SBYT - X the index, T the word
+ *   address for index 0 - and gives the data-element the words from the one with its
+ *   lowest index to the one with its highest.
+ * Evidence: tests/oracle100 DA6 - "b1(1:4)" is 3 words (listing 457-461), "b3(3:3)" 1
+ *   word reached through the word in front (LR 465 for the word 466), "b6(1:3) := 'xyz'"
+ *   the words 000170B 074572B: the x in the LOW byte. MX2 (two dimensions) - "b2(1:16,
+ *   1:16)" is 129 words (listing 41, AFL 201) with its entry 8 words in front, "b3(1:3,
+ *   0:2)" 5 words, "b5(0:1, 1:3)" 4 words, "b4(2:3, 0:3)" 4 words (lowest index 8: no
+ *   byte in front). The chat server CHATSV has "BYTES ARRAY : memberName(1:16, 1:16)":
+ *   129 words in its real object (listing 66).
+ * Limit: the ND-100 row only (the ND-500 addresses bytes); elements of one byte (BYTES);
+ *   one or two dimensions with bounds known at compile time; a lowest index above 0. A
+ *   negative bound of BYTES is a warning of PLANC-100 F (NEGATIVE BOUND ILLEGAL) and gets
+ *   no byte here: the ND-100 back end refuses such a data-element when it is odd.
+ *   Data-elements of the MODULE only (place() and the start value in lower.c): BYTES
+ *   with an odd lowest index as a component of a record or declared in a routine was
+ *   not measured, and both are refused for the ND-100 anyway (BUGS.md nd100 D13, D15).
+ */
+uint32_t fe_bytes_pad(const target_layout *L, const fe_sym *y)
+{
+    uint32_t es = 0, ea = 0;
+    int32_t  lowest;
+    if (L->machine != 100 || !y->type || y->type->kind != TY_ARRAY || is_bit_array(y->type))
+        return 0;
+    if (y->nbounds < 1 || y->nbounds > 2 || !type_size(L, y->type, &es, &ea) || es != 1)
+        return 0;
+    lowest = y->bound_lo[0];
+    if (y->nbounds == 2)
+        lowest = lowest * (y->bound_hi[1] - y->bound_lo[1] + 1) + y->bound_lo[1];
+    return lowest > 0 && lowest % 2 != 0 ? 1u : 0u;
+}
+
 static int sym_size(const target_layout *L, const fe_sym *y, uint32_t *size, uint32_t *align)
 {
     if (is_bit_array(y->type)) {
@@ -655,6 +696,8 @@ static void place(parser *p, fe_sym *y, int no_storage)
         return;
     if ((y->count == 0 && !y->empty) || !sym_size(p->lay, y, &size, &align))
         return;
+    if (y->count)
+        size += fe_bytes_pad(p->lay, y);    /* ND-100: BYTES with an odd lowest index */
     /*
      * AN ARRAY OF RECORDS STARTS ON A MULTIPLE OF FOUR (ND-500)
      *

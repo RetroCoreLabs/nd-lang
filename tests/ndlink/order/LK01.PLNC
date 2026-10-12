@@ -1,0 +1,31 @@
+MODULE lk01a
+IMPORT (INTEGER : lkdat), (ROUTINE VOID,VOID (INTEGER) : lkput)
+IMPORT (INTEGER ARRAY : lkarr(1:4)), (ROUTINE VOID,INTEGER (INTEGER ARRAY) : lksum)
+INTEGER ARRAY : stack(0:300)
+INTEGER : h
+PROGRAM : main
+INISTACK stack
+lkput(5)
+lkdat =: h
+OUTPUT(1,'I8',h)
+lksum(lkarr) =: h
+OUTPUT(1,'I8',h)
+ENDROUTINE
+ENDMODULE
+MODULE lk01b
+EXPORT lkdat, lkput, lkarr, lksum, lkmid, lkfwd
+INTEGER : lkdat
+INTEGER ARRAY : lkarr(1:4) := (10,20,30,40)
+ROUTINE VOID,VOID (INTEGER) : lkfwd?
+ROUTINE VOID,VOID (INTEGER) : lkput(p)
+  p =: lkdat
+  lkfwd(p)
+ENDROUTINE
+INTEGER : lkmid
+ROUTINE VOID,INTEGER (INTEGER ARRAY) : lksum(a)
+  a(1) + a(2) + lkmid RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : lkfwd(q)
+  q =: lkmid
+ENDROUTINE
+ENDMODULE

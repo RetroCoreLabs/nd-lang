@@ -1,0 +1,2894 @@
+     1          % =========================================================================
+     2          % CHATKT - the XMSG KERNEL send/receive path, in isolation, by loopback.
+     3          %
+     4          % WHY THIS EXISTS. 2026-09-01: the repeat-first-message bug survives three
+     5          % verified-deployed fixes, and the two halves nobody has ever tested are
+     6          % the KERNEL-facing ones. CHATCTST proved the client's cache, paint math
+     7          % and parse clean - but it wrote inBuf directly, skipping xmpfrea. The
+     8          % server's buildFromSlot/broadcast were read, not run. What neither side
+     9          % has ever measured is what the XMSG kernel itself does with the exact
+    10          % call sequences the product uses:
+    11          %
+    12          %   the server sends with   xmpfget / xmpfwri(0,0,...) / xmpsend(2**XFSEC)
+    13          %   the client receives with xmpfrcv / clamp / xmpfrea(0,0,...) / xmpfrel
+    14          %
+    15          % xmpfwri and xmpfrea act on the CURRENT message (they take no message
+    16          % identifier). The guide says XMPFRCV makes the ARRIVAL task current, and
+    17          % XMPFWRI writes into the TASK CURRENT message - but the XMPFGET page
+    18          % NEVER SAYS the fresh buffer becomes current. CHATSV's own comment claims
+    19          % it does; that is a claim, not a measurement. If it does not, xmpfwri
+    20          % writes the reply somewhere else and xmpsend ships a NEVER-WRITTEN pool
+    21          % buffer - stale content, which is exactly the live symptom's shape.
+    22          %
+    23          % THE METHOD: open one port, send to our own magic number, read back.
+    24          % No server, no second machine, no screen. Every message has a DIFFERENT
+    25          % letter and a DIFFERENT length, so a stale buffer shows up twice over -
+    26          % wrong first byte AND wrong nBytes.
+    27          %
+    28          % HOW TO READ IT: every line starts PASS or FAIL and the last line is a
+    29          % count. A FAIL in phase 3 with phases 1-2 clean means the kernel writes
+    30          % the reply into the HELD ARRIVAL instead of the fresh buffer - the bug
+    31          % is found, and the fix is xmpwrte (write BY IDENTIFIER) in sendTo.
+    32          % =========================================================================
+    33          MODULE chatkt
+                  33    0B: (BEG,2 0B 2B)
+                  33    0B: (DMO,0)
+    34          
+    35          % The real COSMOS binding, INSIDE the module - above MODULE the
+    36          % declarations land in the outer scope and every call fails
+    37          % NOT PREVIOUSLY DECLARED while the include lines look accepted.
+    38          $INCLUDE XMP-B02:DEFS
+    39     (1)  %=============================================================================%
+    40     (2)  %                                                                             %
+    41     (3)  %                             X M S G                                         %
+    42     (4)  %                                                                             %
+    43     (5)  %                      D E F I N I T I O N S                                  %
+    44     (6)  %                                                                             %
+    45     (7)  %                              F O R                                          %
+    46     (8)  %                                                                             %
+    47     (9)  %                   P L A N C    I N T E R F A C E                            %
+    48    (10)  %                                                                             %
+    49    (11)  %                                                                             %
+    50    (12)  %          NOTE: the PLANC XMSG library returns STANDARD errors               %
+    51    (13)  %                the STANDARD value symbols are the normal XMSG               %
+    52    (14)  %                symbols prefixed by XM-                                      %
+    53    (15)  %                                                                             %
+    54    (16)  %                this file also provides some further definitions for         %
+    55    (17)  %                PLANC users                                                  %
+    56    (18)  %                                                                             %
+    57    (19)  %  VERSION/REVISION:  -B02  02.06.86   THNH                                   %
+    58    (20)  %                                                                             %
+    59    (21)  %                                                                             %
+    60    (22)  %=============================================================================%
+    61    (23)  
+    62    (24)  %-----------------------------------------------------------------------------%
+    63    (25)  %                                                                             %
+    64    (26)  %                         XMSG FUNCTION VALUES                                %
+    65    (27)  %                                                                             %
+    66    (28)  %-----------------------------------------------------------------------------%
+    67    (29)  
+    68    (30)  CONSTANT XFDUM=0             % Dummy function
+    69    (31)  CONSTANT XFDCT=1             % Disconnect from message system
+    70    (32)  CONSTANT XFGET=2             % Get message space
+    71    (33)  CONSTANT XFREL=3             % Release message space
+    72    (34)  CONSTANT XFRHD=4             % Read header from a message (6 bytes)
+    73    (35)  CONSTANT XFWHD=5             % Write header to a message (6 bytes)
+    74    (36)  CONSTANT XFREA=6             % Read from message to user buffer
+    75    (37)  CONSTANT XFWRI=7             % Write from user to message
+    76    (38)  CONSTANT XFSCM=8             % Set current message
+    77    (39)  CONSTANT XFMST=9             % Get message status
+    78    (40)  CONSTANT XFOPN=10            % Open port
+    79    (41)  CONSTANT XFCLS=11            % Close port
+    80    (42)  CONSTANT XFSND=12            % Send message to a remote port
+    81    (43)  CONSTANT XFRCV=13            % Receive a message on a given port
+    82    (44)  CONSTANT XFPST=14            % Get local port status
+    83    (45)  CONSTANT XFGST=15            % General status or wait
+    84    (46)  CONSTANT XFSIN=16            % Service initialisation function
+    85    (47)  %        XFSRL=17            % Service release function (obsolete)
+    86    (48)  CONSTANT XFABR=18            % Absolute read block from POF area
+    87    (49)  %        XFABW=19            % Absolute write block to POF area (obsolete)
+    88    (50)  %        XFMLK=20            % Lock message system (obsolete)
+    89    (51)  %        XFMUL=21            % Unlock message system (obsolete)
+    90    (52)  CONSTANT XFM2P=22            % Magic number to port id.
+    91    (53)  CONSTANT XFP2M=23            % Port to magic number
+    92    (54)  %        XFRIN=24            % Routing initialise (obsolete)
+    93    (55)  CONSTANT XFCRD=25            % Create driver with context
+    94    (56)  CONSTANT XFSTD=26            % Start driver
+    95    (57)  %        XFDIB=27            % Define indirect buffer (obsolete)
+    96    (58)  %        XFRIB=28            % Read from indirect buffer (obsolete)
+    97    (59)  %        XFWIB=29            % Write to indirect buffer (obsolete)
+    98    (60)  CONSTANT XFPRV=30            % Request privilege
+    99    (61)  CONSTANT XFRTN=31            % Write word 0 and return message
+   100    (62)  CONSTANT XFRRH=32            % Receive message and read word 0
+   101    (63)  CONSTANT XFDUB=33            % Define user buffer area for current message
+   102    (64)  CONSTANT XFWDF=34            % Define wake-up context (drivers only!)
+   103    (65)  CONSTANT XFDBK=35            % Define bank no (drivers only)
+   104    (66)  CONSTANT XFSMC=36            % start multi-function call
+   105    (67)  CONSTANT XFDMM=37            % define max memory for a task
+   106    (68)  CONSTANT XFALM=38            % allocate messages to a task
+   107    (69)  CONSTANT XFFRM=39            % free allocated messages
+   108    (70)  CONSTANT XFLMP=40            % list messages and ports
+   109    (71)  CONSTANT XFRRE=41            % receive and read message 
+   110    (72)  CONSTANT XFCPV=42            % check system and/or user privileges
+   111    (73)  CONSTANT X5FUN=43            % == END MARKER == LEAVE ME HERE PLEASE
+   112    (74)  
+   113    (75)  
+   114    (76)  %-----------------------------------------------------------------------------%
+   115    (77)  %                                                                             %
+   116    (78)  %                         XMSG OPTION BITS (FLAGS)                            %
+   117    (79)  %                                                                             %
+   118    (80)  %-----------------------------------------------------------------------------%
+   119    (81)  
+   120    (82)  CONSTANT XFWTF=15  % If set then wait if operation not terminated.
+   121    (83)  CONSTANT XFWAK=14  % Wake up task on status change.
+   122    (84)  %        XFPRM=13  % (Obsolete).
+   123    (85)  CONSTANT XFPON=13  % Driver to run with paging on.
+   124    (86)  %        XFWOK=13  % (Obsolete).
+   125    (87)  CONSTANT XFUSG=13  % (Not yet implemented).
+   126    (88)  CONSTANT XFHIP=13  % High-priority message.
+   127    (89)  CONSTANT XFRRO=13  % If XFROU then non-local XROUT.
+   128    (90)  CONSTANT XFEXC=13  % Allocate/reserve/release exclusive message buffer(s).
+   129    (91)  CONSTANT XFOPS=12  % (Not yet implemented).
+   130    (92)  CONSTANT XFRES=12  % Reset message length to zero.
+   131    (93)  CONSTANT XFBNC=12  % Bounce message.
+   132    (94)  CONSTANT XFFWD=11  % Forward message.
+   133    (95)  CONSTANT XFROU=10  % Message to be sent to XROUT (see XFRRO).
+   134    (96)  CONSTANT XFSEC=9   % Secure message (Return if not delivered).
+   135    (97)  CONSTANT XFSYS=7   % Bit set to indicate system mode call (system domain).
+   136    (98)  
+   137    (99)  
+   138   (100)  %----------------------------------------------------------------------------%
+   139   (101)  %                                                                            %
+   140   (102)  %        MESSAGE TYPES: RETURNED AS SUCCESSFULL STATUS FROM A                %
+   141   (103)  %                       RECEIVE MESSAGE CALL                                 %
+   142   (104)  %                                                                            %
+   143   (105)  %----------------------------------------------------------------------------%
+   144   (106)  
+   145   (107)  CONSTANT XMTNO=1             % Normal message
+   146   (108)  CONSTANT XMROU=2             % Routed message (Via XROUT)
+   147   (109)  CONSTANT XMTHI=3             % High priority message
+   148   (110)  CONSTANT XMTRE=4             % Return message (Abnormal condition)
+   149   (111)  CONSTANT XMKIK=5             % XROUT has been kicked (no message)
+   150   (112)  CONSTANT XMTPS=6             % Pseudo message (not used)
+   151   (113)  
+   152   (114)  
+   153   (115)  %-----------------------------------------------------------------------------%
+   154   (116)  %                                                                             %
+   155   (117)  %              U S E R    E R R O R    S Y M B O L S                          %
+   156   (118)  %                                                                             %
+   157   (119)  %                                                                             %
+   158   (120)  %               Base value = XKXXX = 16896 = 41000B                           %
+   159   (121)  %                                                                             %
+   160   (122)  %                                                                             %
+   161   (123)  %        Error values returned in the T-register                              %
+   162   (124)  %        NOTE that the PLANC XMSG library returns the STANDARD                %
+   163   (125)  %        values (see later)                                                   %
+   164   (126)  %                                                                             %
+   165   (127)  %-----------------------------------------------------------------------------%
+   166   (128)  
+   167   (129)  CONSTANT XKXXX=16896   % BASE for STANDARD ERROR system (41000B)
+   168   (130)  CONSTANT XENOT= -1     % No more XT-blocks free
+   169   (131)  CONSTANT XEIRM= -2     % Non-local remote port illegal here
+   170   (132)  CONSTANT XETMM= -4     % Task is not allowed any more memory
+   171   (133)  CONSTANT XENIM= -5     % Facility not yet implemented
+   172   (134)  CONSTANT XEIBP= -6     % Illegal message buffer pointer
+   173   (135)  CONSTANT XEBNY= -7     % Message buffer not yours
+   174   (136)  CONSTANT XEIRT= -8     % Illegal function for RT-programs (only drivers)
+   175   (137)  CONSTANT XENOP= -9     % No more ports available
+   176   (138)  CONSTANT XEIDR= -10    % Function not available to drivers
+   177   (139)  CONSTANT XENDM= -11    % No default message
+   178   (140)  CONSTANT XEMCH= -12    % Message is already chained
+   179   (141)  CONSTANT XEBFC= -13    % Message is in a queue
+   180   (142)  CONSTANT XEAIN= -14    % XMSG Kernel already initialised
+   181   (143)  CONSTANT XEBNC= -15    % Return of a bounce message
+   182   (144)  CONSTANT XEWNA= -16    % Write Not Allowed (Indirect buffer)
+   183   (145)  CONSTANT XENVI= -17    % No Valid Indirect buffer defined
+   184   (146)  CONSTANT XEILF= -18    % Illegal function code in monitor call
+   185   (147)  CONSTANT XEIMA= -19    % Invalid magic number
+   186   (148)  CONSTANT XEMFL= -20    % Message space full
+   187   (149)  CONSTANT XEILM= -21    % Illegal message size or not enough space left
+   188   (150)  CONSTANT XEIPN= -22    % Illegal port number
+   189   (151)  CONSTANT XEPRV= -23    % Privileged function called without privilege
+   190   (152)  CONSTANT XEPVR= -24    % Privilege request refused
+   191   (153)  CONSTANT XERNA= -25    % Remote system not available
+   192   (154)  CONSTANT XEROV= -26    % Remote task space overflow
+   193   (155)  CONSTANT XEXBF= -27    % Message already has XMSG buffer (XFDUB)
+   194   (156)  CONSTANT XEDRI= -28    % Driver called XMSG before return from previous
+   195   (157)  CONSTANT XENDP= -29    % No port open (so 'default port' param invalid)
+   196   (158)  CONSTANT XEITL= -30    % Illegal transfer length for read/write
+   197   (159)  CONSTANT XEIDP= -31    % Illegal displacement in read/write
+   198   (160)  CONSTANT XEILR= -32    % Illegal use of reentrant segment in XFDIB
+   199   (161)  CONSTANT XENOS= -33    % Indirect Buffer not on valid segment
+   200   (162)  CONSTANT XENSE= -34    % Network sequencing error
+   201   (163)  CONSTANT XERND= -35    % Remote system not defined
+   202   (164)  CONSTANT XEPCL= -36    % Remote port closed while message queued
+   203   (165)  CONSTANT XENRU= -37    % XMSG not running 
+   204   (166)  CONSTANT XENTO= -38    % Timeout detected by network layer
+   205   (167)  CONSTANT XENUS= -39    % No user segment info defined (XFUSG option)
+   206   (168)  CONSTANT XEREJ= -40    % Network remote reject (request retransmit)
+   207   (169)  CONSTANT XEIXT= -41    % Driver called XMSG with illegal XT-block
+   208   (170)  CONSTANT XETMU= -42    % Too many multi calls
+   209   (171)  CONSTANT XECRA= -63    % XMSG crash (Info in Basefield)
+   210   (172)  
+   211   (173)  
+   212   (174)  %-----------------------------------------------------------------------------%
+   213   (175)  %                                                                             %
+   214   (176)  %              U S E R    E R R O R    S Y M B O L S                          %
+   215   (177)  %                                                                             %
+   216   (178)  %                              A S                                            %
+   217   (179)  %                                                                             %
+   218   (180)  %                  S T A N D A R D    V A L U E S                             %
+   219   (181)  %                                                                             %
+   220   (182)  %                 base value = XKXXX = 16896 = 41000B                         %
+   221   (183)  %                                                                             %
+   222   (184)  %                                                                             %
+   223   (185)  %     NB!! note in particular that the STANDARD value for                     %
+   224   (186)  %          "not terminated" is NOT zero                                       %
+   225   (187)  %          and the standard OK is now zero                                    %
+   226   (188)  %                                                                             %
+   227   (189)  %-----------------------------------------------------------------------------%
+   228   (190)  
+   229   (191)  
+   230   (192)  CONSTANT XMOK   = 0          % NOTE change from XMSG OK=1
+   231   (193)  
+   232   (194)  CONSTANT XMXKXXX= 16896      % BASE for STANDARD ERROR system
+   233   (195)  
+   234   (196)  CONSTANT XMXENTM= XMXKXXX    % NOT an error - simply "not terminated"
+   235   (197)                               % ie same as  XMSG status=0
+   236   (198)  
+   237   (199)  CONSTANT XMXENOT= 16897      % No more XT-blocks free
+   238   (200)  CONSTANT XMXEIRM= 16898      % Non-local remote port illegal here
+   239   (201)  
+   240   (202)  CONSTANT XMXETMM= 16900      % Task is not allowed any more memory
+   241   (203)  CONSTANT XMXENIM= 16901      % Facility not yet implemented
+   242   (204)  CONSTANT XMXEIBP= 16902      % Illegal message buffer address
+   243   (205)  CONSTANT XMXEBNY= 16903      % Message buffer not yours
+   244   (206)  CONSTANT XMXEIRT= 16904      % Illegal function for RT-programs (only drivers)
+   245   (207)  CONSTANT XMXENOP= 16905      % No more ports available
+   246   (208)  CONSTANT XMXEIDR= 16906      % Function not available to drivers
+   247   (209)  CONSTANT XMXENDM= 16907      % No default message
+   248   (210)  CONSTANT XMXEMCH= 16908      % Message is already chained
+   249   (211)  CONSTANT XMXEBFC= 16909      % Message is in a queue
+   250   (212)  CONSTANT XMXEAIN= 16910      % XMSG Kernel already initialised
+   251   (213)  CONSTANT XMXEBNC= 16911      % Return of a bounce message
+   252   (214)  CONSTANT XMXEWNA= 16912      % Write Not Allowed into Indirect buffer
+   253   (215)  CONSTANT XMXENVI= 16913      % No Valid Indirect buffer defined
+   254   (216)  CONSTANT XMXEILF= 16914      % Illegal function code in monitor call
+   255   (217)  CONSTANT XMXEIMA= 16915      % Invalid magic number
+   256   (218)  CONSTANT XMXEMFL= 16916      % Message space full
+   257   (219)  CONSTANT XMXEILM= 16917      % Illegal message size or not enough space left
+   258   (220)  CONSTANT XMXEIPN= 16918      % Illegal port number
+   259   (221)  CONSTANT XMXEPRV= 16919      % Privileged function called without privilege
+   260   (222)  CONSTANT XMXEPVR= 16920      % Privilege request refused
+   261   (223)  CONSTANT XMXERNA= 16921      % Remote system not available
+   262   (224)  CONSTANT XMXEROV= 16922      % Remote task space overflow
+   263   (225)  CONSTANT XMXEXBF= 16923      % Message already has XMSG buffer (XFDUB)
+   264   (226)  CONSTANT XMXEDRI= 16924      % Driver called XMSG before return from previous
+   265   (227)  CONSTANT XMXENDP= 16925      % No port open (so 'default port' param invalid)
+   266   (228)  CONSTANT XMXEITL= 16926      % Illegal transfer length for read/write
+   267   (229)  CONSTANT XMXEIDP= 16927      % Illegal displacement in read/write
+   268   (230)  CONSTANT XMXEILR= 16928      % Illegal use of reentrant segment in XFDIB
+   269   (231)  CONSTANT XMXENOS= 16929      % Indirect Buffer not on valid segment
+   270   (232)  CONSTANT XMXENSE= 16930      % Network sequencing error
+   271   (233)  CONSTANT XMXERND= 16931      % Remote system not defined
+   272   (234)  CONSTANT XMXEPCL= 16932      % Remote port closed while message queued
+   273   (235)  CONSTANT XMXENRU= 16933      % XMSG not running 
+   274   (236)  CONSTANT XMXENTO= 16934      % Timeout detected by network layer
+   275   (237)  CONSTANT XMXENUS= 16935      % No user segment info defined (XFUSG option)
+   276   (238)  CONSTANT XMXEREJ= 16936      % Network remote reject (request retransmit)
+   277   (239)  CONSTANT XMXEIXT= 16937      % driver called XMSG with illegal XT-block  
+   278   (240)  CONSTANT XMXETMU= 16938      % too many calls in multi-call              
+   279   (241)  
+   280   (242)  CONSTANT XMXECRA= 16959      % XMSG crash (Info in Basefield)
+   281   (243)  
+   282   (244)  %-----------------------------------------------------------------------------%
+   283   (245)  %                                                                             %
+   284   (246)  %           X R O U T   -   S E R V I C E    V A L U E S                      %
+   285   (247)  %                                                                             %
+   286   (248)  %                   Values in byte 1 of message                               %
+   287   (249)  %                                                                             %
+   288   (250)  %-----------------------------------------------------------------------------%
+   289   (251)  
+   290   (252)  CONSTANT XSNUL=64      % Null command returns 0 status to sender
+   291   (253)  CONSTANT XSLET=65      % Send a letter
+   292   (254)  CONSTANT XSNAM=66      % Give name to this port
+   293   (255)  CONSTANT XSCNM=67      % Clear name of this port
+   294   (256)  CONSTANT XSGNM=68      % Get name of port (param: MAGNO)
+   295   (257)  CONSTANT XSGNI=69      % Get name (param: MC/PORTNO)
+   296   (258)  CONSTANT XSGMG=71      % Get magic number from name (PRIV)
+   297   (259)  CONSTANT XSDRN=73      % Define remote name
+   298   (260)  CONSTANT XSDSY=74      % Define routing for system N (PRIV)
+   299   (261)  CONSTANT XSDMC=XSDSY   % Define routing for system N (PRIV) - old
+   300   (262)  CONSTANT XSGSY=75      % Get routing info for system N
+   301   (263)  CONSTANT XSGMC=XSGSY   % Get routing info for system N - old symbol
+   302   (264)  CONSTANT XSLKI=76      % Start up specified link
+   303   (265)  CONSTANT XSTIN=77      % Initialise tracing (open file, ..)
+   304   (266)  CONSTANT XSTCL=78      % Close tracing
+   305   (267)  CONSTANT XSTDC=79      % Define tracing conditions
+   306   (268)  CONSTANT XSCRS=80      % Create service (name, init no of SP's)
+   307   (269)  CONSTANT XSNSP=81      % New service point(s) (increment/decrement in SP's)
+   308   (270)  CONSTANT XSGIN=82      % Get information about name
+   309   (271)  CONSTANT XSDLO=83      % Define local system
+   310   (272)  CONSTANT XSLEK=84      % Send letter and kick if unavailable
+   311   (273)  CONSTANT XSNET=85      % Start/stop gateway (network server) (PRIV)
+   312   (274)  CONSTANT XSSCI=86      % Set crash information
+   313   (275)  CONSTANT XSGAT=87      % Get/check attribute
+   314   (276)  CONSTANT XSDAT=88      % Define/remove attribute (privileged)
+   315   (277)  CONSTANT XSNSI=89      % Get network server information
+   316   (278)  CONSTANT XSMAX=XSNSI   % Maximum legal service value
+   317   (279)                                                                                
+   318   (280)  %-----------------------------------------------------------------------------%
+   319   (281)  %                                                                             %
+   320   (282)  %           X R O U T   -   S U B - S E R V I C E  V A L U E S                %
+   321   (283)  %                                                                             %
+   322   (284)  %                  Values in parameter 1 of message                           %
+   323   (285)  %                                                                             %
+   324   (286)  %-----------------------------------------------------------------------------%
+   325   (287)  
+   326   (288)  % Sub-service definitions for XSSCI
+   327   (289)  
+   328   (290)  CONSTANT XSDAR=1       % Enable/disable auto-restart of XMSG
+   329   (291)  CONSTANT XSDRF=2       % Define/remove restart-files
+   330   (292)  CONSTANT XSDDF=3       % Define/remove dump-files
+   331   (293)  CONSTANT XSGDF=4       % Get defined dump-files
+   332   (294)  CONSTANT XSDUX=5       % Dump XMSG onto files
+   333   (295)  CONSTANT XSGRF=6       % Get defined restart-files
+   334   (296)  CONSTANT XSGAR=7       % Get auto-restart definition
+   335   (297)  
+   336   (298)  % Sub-service definitions for XSGAT
+   337   (299)  
+   338   (300)  CONSTANT XSGXV=1       % Get XMSG version and revision
+   339   (301)  CONSTANT XSCMG=2       % Check magic number
+   340   (302)  CONSTANT XSGCN=3       % Get complete system or port name (deabbreviate name)
+   341   (303)  CONSTANT XSGFR=4       % Get friend information (privileged!)
+   342   (304)  
+   343   (305)  % Sub-service definitions for XSDAT (privileged)
+   344   (306)  
+   345   (307)  CONSTANT XSDFR=1       % Define friend system
+   346   (308)  CONSTANT XSRFR=2       % Remove friend system
+   347   (309)  
+   348   (310)  %-----------------------------------------------------------------------------%
+   349   (311)  %                                                                             %
+   350   (312)  %          X R O U T  /  F I L E   S E R V E R   -    E R R O R S             %
+   351   (313)  %                                                                             %
+   352   (314)  %             Error values returned in byte 1 of return message               %
+   353   (315)  %                                                                             %
+   354   (316)  %                                                                             %
+   355   (317)  %      These are the values in the message header itself which the            %
+   356   (318)  %      user sees when the XROUT header is manipulated directly by the         %
+   357   (319)  %      user.                                                                  %
+   358   (320)  %      The PLANC XMSG library returns the STANDARD values (see later)         %
+   359   (321)  %                                                                             %
+   360   (322)  %-----------------------------------------------------------------------------%
+   361   (323)  
+   362   (324)  CONSTANT XRXXX=16960   % Base for XROUT errors: 41100B
+   363   (325)  CONSTANT XRSOK=0       % OK - not an error!
+   364   (326)  CONSTANT XRISN=1       % Illegal service number
+   365   (327)  CONSTANT XRUNN=2       % Unknown name (of server or system)
+   366   (328)  CONSTANT XRDDF=3       % Another port already has this name
+   367   (329)  CONSTANT XRNSP=4       % No space left for names
+   368   (330)  CONSTANT XRIPT=5       % Illegal parameter type
+   369   (331)  CONSTANT XRMMP=6       % Missing mandatory parameter
+   370   (332)  CONSTANT XRUNM=7       % Unknown magic number
+   371   (333)  CONSTANT XRMTL=8       % Too short message (or message buffer)
+   372   (334)  CONSTANT XRSMF=9       % Standard message format not handled
+   373   (335)  CONSTANT XRPRV=10      % Caller was not privileged
+   374   (336)  CONSTANT XRISY=11      % Illegal system number parameter
+   375   (337)  CONSTANT XRNRO=12      % No access to remote system
+   376   (338)  CONSTANT XRIIV=13      % Illegal integer value
+   377   (339)  CONSTANT XRNEI=14      % Cannot define route to a neighbour
+   378   (340)  CONSTANT XRNXM=15      % Invalid service request - no intersystem XMSG
+   379   (341)  CONSTANT XRILN=16      % Illegal/Reserved Log. unit no. for link
+   380   (342)  CONSTANT XRNXL=17      % No more XL-Blocks (Link Descriptors)
+   381   (343)  CONSTANT XRNXD=18      % Not enough XD-Blocks for LKINI
+   382   (344)  CONSTANT XRNTR=19      % No trace generated
+   383   (345)  CONSTANT XRTRA=20      % Trace already active
+   384   (346)  CONSTANT XRTRP=21      % Trace passive
+   385   (347)  CONSTANT XRTFE=22      % Trace/dump file open error (see param 1)
+   386   (348)  CONSTANT XRTRT=23      % Trace RT-prog (XTRACE) not found
+   387   (349)  CONSTANT XRTIS=24      % Illegal trace system number
+   388   (350)  CONSTANT XRBLK=25      % Bad link - open unsuccessful
+   389   (351)  CONSTANT XRSYD=26      % Local system number already defined
+   390   (352)  CONSTANT XRNLS=27      % No local system number defined yet
+   391   (353)  CONSTANT XRTRE=28      % Too many remote names to this system
+   392   (354)  CONSTANT XRRNA=29      % Old service calls (<64) cannot go remote
+   393   (355)  CONSTANT XRBUS=30      % Service busy - try later!
+   394   (356)  CONSTANT XRNSE=31      % This is not a service port
+   395   (357)  CONSTANT XRRPN=32      % Remote port statically declared
+   396   (358)  CONSTANT XRUKS=33      % Unknown remote system name
+   397   (359)  CONSTANT XRMFL=34      % Not enough message table space in remote system
+   398   (360)  CONSTANT XRROV=35      % Remote task space overflow when forwarding
+   399   (361)  CONSTANT XRRFU=36      % Routing table space full (too many systems def.)
+   400   (362)  CONSTANT XRNRB=37      % No remote batch service available here
+   401   (363)  CONSTANT XRURT=38      % Unknown RT program name
+   402   (364)  CONSTANT XRSNR=39      % This server is not running
+   403   (365)  CONSTANT XRRND=40      % Netserver: remote system is not defined
+   404   (366)  CONSTANT XRNNA=41      % Netserver: network not available
+   405   (367)  CONSTANT XRISE=42      % Netserver: internal server error
+   406   (368)  CONSTANT XRIRQ=43      % Netserver: invalid request
+   407   (369)  CONSTANT XRNGA=44      % XMSG not congfigurated with gateway code
+   408   (370)  CONSTANT XRRNL=45      % Remote system not on same LAN
+   409   (371)  CONSTANT XRNCO=46      % No connection to this system (unknown status)
+   410   (372)  CONSTANT XRAMB=47      % Ambiguous name
+   411   (373)  CONSTANT XRFFU=48      % Friend system table full (too many friends)
+   412   (374)  
+   413   (375)  %-----------------------------------------------------------------------------%
+   414   (376)  %                                                                             %
+   415   (377)  %         X R O U T  /  F I L E   S E R V E R   -    E R R O R S              %
+   416   (378)  %                                                                             %
+   417   (379)  %                             A S                                             %
+   418   (380)  %                                                                             %
+   419   (381)  %                  S T A N D A R D   V A L U E S                              %
+   420   (382)  %                                                                             %
+   421   (383)  %             These are returned by the PLANC XMSG library                    %
+   422   (384)  %             when the routine involves an XROUT service.                     %
+   423   (385)  %                                                                             %
+   424   (386)  %                 base value = XRXXX = 16960 = 41100B                         %
+   425   (387)  %                                                                             %
+   426   (388)  %-----------------------------------------------------------------------------%
+   427   (389)  
+   428   (390)  CONSTANT XMXRXXX= 16960      % BASE for STANDARD ERROR system
+   429   (391)  
+   430   (392)  CONSTANT XMXRISN= 16961      % Illegal service number
+   431   (393)  CONSTANT XMXRUNN= 16962      % Unknown name (of server or system)
+   432   (394)  CONSTANT XMXRDDF= 16963      % Another port already has this name
+   433   (395)  CONSTANT XMXRNSP= 16964      % No space left for names
+   434   (396)  CONSTANT XMXRIPT= 16965      % Illegal parameter type
+   435   (397)  CONSTANT XMXRMMP= 16966      % Missing mandatory parameter
+   436   (398)  CONSTANT XMXRUNM= 16967      % Unknown magic number
+   437   (399)  CONSTANT XMXRMTL= 16968      % Too short message (or message buffer)
+   438   (400)  CONSTANT XMXRSMF= 16969      % Standard message format not handled
+   439   (401)  CONSTANT XMXRPRV= 16970      % Caller was not privileged
+   440   (402)  CONSTANT XMXRISY= 16971      % Illegal system number parameter
+   441   (403)  CONSTANT XMXRNRO= 16972      % No access to remote system
+   442   (404)  CONSTANT XMXRIIV= 16973      % Illegal integer value
+   443   (405)  CONSTANT XMXRNEI= 16974      % Cannot define route to a neighbour
+   444   (406)  CONSTANT XMXRNXM= 16975      % Invalid service request - no intersystem XMSG
+   445   (407)  CONSTANT XMXRILN= 16976      % Illegal/Reserved Log. unit no. for link
+   446   (408)  CONSTANT XMXRNXL= 16977      % No more XL-Blocks (Link Descriptors)
+   447   (409)  CONSTANT XMXRNXD= 16978      % Not enough XD-Blocks for LKINI
+   448   (410)  CONSTANT XMXRNTR= 16979      % No trace generated
+   449   (411)  CONSTANT XMXRTRA= 16980      % Trace already active
+   450   (412)  CONSTANT XMXRTRP= 16981      % Trace passive
+   451   (413)  CONSTANT XMXRTFE= 16982      % Trace/dump file open error (see param 1)
+   452   (414)  CONSTANT XMXRTRT= 16983      % Trace RT-prog (XTRACE) not found
+   453   (415)  CONSTANT XMXRTIS= 16984      % Illegal trace system number
+   454   (416)  CONSTANT XMXRBLK= 16985      % Bad link - open unsuccessful
+   455   (417)  CONSTANT XMXRSYD= 16986      % Local system number already defined
+   456   (418)  CONSTANT XMXRNLS= 16987      % No local system number defined yet
+   457   (419)  CONSTANT XMXRTRE= 16988      % Too many remote names to this system
+   458   (420)  CONSTANT XMXRRNA= 16989      % Old service calls (<64) cannot go remote
+   459   (421)  CONSTANT XMXRBUS= 16990      % Service busy - try later!
+   460   (422)  CONSTANT XMXRNSE= 16991      % This is not a service port
+   461   (423)  CONSTANT XMXRRPN= 16992      % Remote port statically declared
+   462   (424)  CONSTANT XMXRUKS= 16993      % Unknown remote system name
+   463   (425)  CONSTANT XMXRMFL= 16994      % Not enough message table space in remote system
+   464   (426)  CONSTANT XMXRROV= 16995      % Remote task space overflow when forwarding
+   465   (427)  CONSTANT XMXRRFU= 16996      % Routing table space full (too many systems def.)
+   466   (428)  CONSTANT XMXRNRB= 16997      % No remote batch service available here
+   467   (429)  CONSTANT XMXRURT= 16998      % Unknown RT-program name
+   468   (430)  CONSTANT XMXRSNR= 16999      % this server is not running
+   469   (431)  CONSTANT XMXRRND= 17000      % Netserver: remote system is not defined
+   470   (432)  CONSTANT XMXRNNA= 17001      % Netserver: network not available
+   471   (433)  CONSTANT XMXRISE= 17002      % Netserver: internal server error
+   472   (434)  CONSTANT XMXRIRQ= 17003      % Netserver: invalid request
+   473   (435)  CONSTANT XMXRNGA= 17004      % XMSG not configured with gateway code
+   474   (436)  CONSTANT XMXRRNL= 17005      % remote system not on same LAN
+   475   (437)  CONSTANT XMXRNCO= 17006      % no connection to this system(unknown status)
+   476   (438)  CONSTANT XMXRAMB= 17007      % ambiguous name
+   477   (439)  CONSTANT XMXRFFU= 17008      % friend system table full (too many friends)
+   478   (440)  
+   479   (441)  %-----------------------------------------------------------------------------%
+   480   (442)  %                                                                             %
+   481   (443)  %                    format of XROUT messages                                 %
+   482   (444)  %                                                                             %
+   483   (445)  %-----------------------------------------------------------------------------%
+   484   (446)  
+   485   (447)  %
+   486   (448)  % maximum XMSG name length
+   487   (449)  %
+   488   (450)  CONSTANT XMMAXNameLength = 32          % actually installation-dependent!
+   489   (451)  
+   490   (452)  
+   491   (453)                                         % XROUT header format
+   492   (454)  TYPE XROUTHDR = RECORD PACK            % base record for variants
+   493   (455)         BYTE: XRSerialNumber            % serial number for user's use
+   494   (456)         BYTE: XRServiceNumber           % code for required service which is
+   495   (457)         BYTE: XRStatus = XRServiceNumber% replaced with XROUT status code
+   496   (458)         INTEGER2: XRBufferLength = XRServiceNumber % overlay for append routines
+   497   (459)         INTEGER2: XRLengthMsg           % total length of following parameters
+   498   (460)  ENDRECORD
+   499   (461)                                         % parameter formats
+   500   (462)  TYPE XROUTPARAMHDR = RECORD PACK       % base record for parameter variants
+   501   (463)         BYTE: XRPCode                   % parameter code
+   502   (464)         BYTE: XRPLength                 % parameter length
+   503   (465)  ENDRECORD
+   504   (466)  TYPE XROUTSTRING = XROUTPARAMHDR RECORD PACKED % string parameter format
+   505   (467)         BYTES: XRPString(0:XMMAXNameLength-1)   % MAXIMUM length shown
+   506   (468)  ENDRECORD
+   507   (469)  TYPE XROUTINTEGER = XROUTPARAMHDR RECORD PACKED % integer parameter format
+   508   (470)         INTEGER2: XRPInteger
+   509   (471)  ENDRECORD
+   510   (472)  TYPE XROUTDOUBLE = XROUTPARAMHDR RECORD PACKED % integer4 parameter format
+   511   (473)         INTEGER4: XRPDouble
+   512   (474)  ENDRECORD
+   513   (475)  
+   514   (476)  %-----------------------------------------------------------------------------%
+   515   (477)  $EOF
+   516    (39)  $INCLUDE XMP-B02:IMPT
+   517     (1)  %=============================================================================%
+   518     (2)  %                                                                             %
+   519     (3)  %                           I M P O R T                                       %
+   520     (4)  %                                                                             %
+   521     (5)  %                 D E C L A R A T I O N S     F O R                           %
+   522     (6)  %                                                                             %
+   523     (7)  %                             X M S G                                         %
+   524     (8)  %                                                                             %
+   525     (9)  %                          L I B R A R Y                                      %
+   526    (10)  %                                                                             %
+   527    (11)  %                          F O R    T H E                                     %
+   528    (12)  %                                                                             %
+   529    (13)  %            N D 1 0 0   /   N D 5 0 0   /  M C 6 8 0 0 0                     %
+   530    (14)  %                                                                             %
+   531    (15)  %                                                                             %
+   532    (16)  %  VERSION/REVISION:  -B02  02.06.86   THNH                                   %
+   533    (17)  %                                                                             %
+   534    (18)  %                                                                             %
+   535    (19)  %=============================================================================%
+   536    (20)  
+   537    (21)  
+   538    (22)  %-----------------------------------------------------------------------------%
+   539    (23)  %                                                                             %
+   540    (24)  %  Special defines due to possibly different INTEGER sizes                    %
+   541    (25)  %                                                                             %
+   542    (26)  %  NOTE: if using old MC68000 compiler (default INTEGER = INTEGER2) then      %
+   543    (27)  %        modify XMUSERADDRESS = INTEGER4                                      %
+   544    (28)  %                                                                             %
+   545    (29)  %-----------------------------------------------------------------------------%
+   546    (30)  
+   547    (31)  TYPE XMMSGIDENTIFIER = INTEGER
+   548    (32)  TYPE XMUSERADDRESS = INTEGER  % NB: NEW MC68000 compiler!!
+   549    (33)  
+   550    (34)  %-----------------------------------------------------------------------------%
+   551    (35)  %                                                                             %
+   552    (36)  %                     the routine IMPORT statements                           %
+   553    (37)  %                                                                             %
+   554    (38)  %-----------------------------------------------------------------------------%
+   555    (39)  
+   556    (40)  IMPORT (ROUTINE VOID,INTEGER(INTEGER,BYTES,INTEGER WRITE):&
+   557    (41)          xmpopnm),&
+   558    (42)         (ROUTINE VOID,INTEGER(INTEGER,BYTES,INTEGER):&
+   559    (43)          xmpclnm),&
+   560    (44)         (ROUTINE VOID,INTEGER(INTEGER,BYTES,BOOLEAN,INTEGER,INTEGER WRITE):&
+   561    (45)          xmpopcn),&
+   562    (46)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER,INTEGER,INTEGER):&
+   563    (47)          xmpinfc),&
+   564    (48)         (ROUTINE VOID,INTEGER(INTEGER,XMMSGIDENTIFIER,INTEGER,&
+   565    (49)                               XMUSERADDRESS,INTEGER,INTEGER,INTEGER WRITE):&
+   566    (50)          xmpread),&
+   567    (51)         (ROUTINE VOID,INTEGER(INTEGER,XMMSGIDENTIFIER,INTEGER,&
+   568    (52)                               XMUSERADDRESS,INTEGER,INTEGER,INTEGER WRITE):&
+   569    (53)          xmpwrte),&
+   570    (54)         (ROUTINE VOID,INTEGER(INTEGER,XMMSGIDENTIFIER,&
+   571    (55)                               INTEGER2,INTEGER2,INTEGER2):&
+   572    (56)          xmpwrhd),&
+   573    (57)         (ROUTINE VOID,INTEGER(INTEGER,XMMSGIDENTIFIER,INTEGER):&
+   574    (58)          xmprout),&
+   575    (59)         (ROUTINE VOID,INTEGER(INTEGER,XMMSGIDENTIFIER,INTEGER,INTEGER4):&
+   576    (60)          xmpsend),&
+   577    (61)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER WRITE,INTEGER WRITE,&
+   578    (62)                               INTEGER WRITE):&
+   579    (63)          xmpconf)
+   580    (64)  
+   581    (65)  
+   582    (66)  
+   583    (67)  IMPORT (ROUTINE VOID,INTEGER(INTEGER,INTEGER WRITE):&
+   584    (68)          xmpfopn),&
+   585    (69)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER):&
+   586    (70)          xmpfcls),&
+   587    (71)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER,XMMSGIDENTIFIER WRITE):&
+   588    (72)          xmpfget),&
+   589    (73)         (ROUTINE VOID,INTEGER(INTEGER,XMMSGIDENTIFIER):&
+   590    (74)          xmpfrel),&
+   591    (75)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER,INTEGER WRITE):&
+   592    (76)          xmpfgst),&
+   593    (77)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER,XMUSERADDRESS,&
+   594    (78)                               INTEGER,INTEGER,INTEGER WRITE):&
+   595    (79)          xmpfrea),&
+   596    (80)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER,XMUSERADDRESS,&
+   597    (81)                               INTEGER,INTEGER,INTEGER WRITE):&
+   598    (82)          xmpfwri),&
+   599    (83)         (ROUTINE VOID,INTEGER(INTEGER,XMMSGIDENTIFIER,&
+   600    (84)                               INTEGER2 WRITE,INTEGER2 WRITE,INTEGER2 WRITE):&
+   601    (85)          xmpfrhd),&
+   602    (86)         (ROUTINE VOID,INTEGER(INTEGER,&
+   603    (87)                               INTEGER2,INTEGER2,INTEGER2):&
+   604    (88)          xmpfwhd),&
+   605    (89)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER,INTEGER4):&
+   606    (90)          xmpfsnd),&
+   607    (91)         (ROUTINE VOID,INTEGER(INTEGER,XMMSGIDENTIFIER,&
+   608    (92)                               INTEGER,INTEGER2):&
+   609    (93)          xmpfrtn),&
+   610    (94)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER,INTEGER WRITE,&
+   611    (95)                               INTEGER WRITE,XMMSGIDENTIFIER WRITE,&
+   612    (96)                               INTEGER WRITE):&
+   613    (97)          xmpfrcv),&
+   614    (98)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER,XMUSERADDRESS,INTEGER,INTEGER,&
+   615    (99)                               INTEGER WRITE,INTEGER WRITE,&
+   616   (100)                               XMMSGIDENTIFIER WRITE,INTEGER WRITE):&
+   617   (101)          xmpfrre),&
+   618   (102)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER,INTEGER WRITE,&
+   619   (103)                               INTEGER WRITE,XMMSGIDENTIFIER WRITE,&
+   620   (104)                               INTEGER2 WRITE):&
+   621   (105)          xmpfrrh),&
+   622   (106)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER,INTEGER WRITE,&
+   623   (107)                               INTEGER WRITE,XMMSGIDENTIFIER WRITE,&
+   624   (108)                               INTEGER WRITE):&
+   625   (109)          xmpfpst),&
+   626   (110)         (ROUTINE VOID,INTEGER(INTEGER,XMMSGIDENTIFIER,INTEGER WRITE,&
+   627   (111)                               INTEGER4 WRITE,INTEGER WRITE):&
+   628   (112)          xmpfmst),&
+   629   (113)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER,XMMSGIDENTIFIER):&
+   630   (114)          xmpfscm),&
+   631   (115)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER):&
+   632   (116)          xmpfprv),&
+   633   (117)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER,INTEGER4 WRITE):&
+   634   (118)          xmpfp2m),&
+   635   (119)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER):&
+   636   (120)          xmpfdmm),&
+   637   (121)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER,INTEGER):&
+   638   (122)          xmpfalm),&
+   639   (123)         (ROUTINE VOID,INTEGER(INTEGER):&
+   640   (124)          xmpfdum),&
+   641   (125)         (ROUTINE VOID,INTEGER(INTEGER):&
+   642   (126)          xmpfdct),&
+   643   (127)         (ROUTINE VOID,INTEGER(INTEGER,XMMSGIDENTIFIER,INTEGER,&
+   644   (128)                               XMMSGIDENTIFIER WRITE,INTEGER WRITE,&
+   645   (129)                               INTEGER WRITE):&
+   646   (130)          xmpflmp),&
+   647   (131)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER4,INTEGER):&
+   648   (132)          xmpfdub),&
+   649   (133)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER,INTEGER WRITE):&
+   650   (134)          xmpffrm),&
+   651   (135)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER):&
+   652   (136)          xmpfdbk),&
+   653   (137)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER,INTEGER):&
+   654   (138)          xmpfwdf),&
+   655   (139)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER4,INTEGER WRITE,INTEGER WRITE,&
+   656   (140)                               INTEGER WRITE,INTEGER WRITE):&
+   657   (141)          xmpfm2p),&
+   658   (142)         (ROUTINE VOID,INTEGER(INTEGER,XMMSGIDENTIFIER,INTEGER WRITE,&
+   659   (143)                               INTEGER WRITE):&
+   660   (144)          xmpfcpv),&
+   661   (145)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER WRITE):&
+   662   (146)          xmpfsin),&
+   663   (147)         (ROUTINE VOID,INTEGER(INTEGER,XMUSERADDRESS,INTEGER,INTEGER,&
+   664   (148)                               INTEGER,INTEGER):&
+   665   (149)          xmpfabr),&
+   666   (150)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER,XMUSERADDRESS,INTEGER WRITE):&
+   667   (151)          xmpfcrd),&
+   668   (152)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER):&
+   669   (153)          xmpfstd),&
+   670   (154)         (ROUTINE VOID,INTEGER(INTEGER,INTEGER,XMUSERADDRESS,INTEGER,INTEGER WRITE,&
+   671   (155)                               INTEGER WRITE,INTEGER WRITE,INTEGER WRITE):&
+   672   (156)          xmpfsmc)
+   673   (157)  
+   674   (158)  
+   675   (159)  IMPORT (ROUTINE VOID,INTEGER(BYTES,INTEGER,INTEGER READ WRITE,INTEGER,&
+   676   (160)                               BYTES,BYTES):&
+   677   (161)          xmpblet),&
+   678   (162)         (ROUTINE VOID,INTEGER(BYTES,INTEGER,INTEGER WRITE,&
+   679   (163)                               BYTES WRITE,INTEGER WRITE):&
+   680   (164)          xmpbloc)
+   681   (165)  
+   682   (166)  IMPORT (ROUTINE VOID,INTEGER(BYTES,INTEGER,INTEGER READ WRITE):&
+   683   (167)          xmpbini),&
+   684   (168)         (ROUTINE VOID,INTEGER(BYTES,INTEGER,INTEGER):&
+   685   (169)          xmpbrdy),&
+   686   (170)         (ROUTINE VOID,INTEGER(BYTES,INTEGER READ WRITE,INTEGER2,INTEGER):&
+   687   (171)          xmpbain),&
+   688   (172)         (ROUTINE VOID,INTEGER(BYTES,INTEGER READ WRITE,INTEGER4,INTEGER):&
+   689   (173)          xmpbadb),&
+   690   (174)         (ROUTINE VOID,INTEGER(BYTES,INTEGER READ WRITE,BYTES,INTEGER):&
+   691   (175)          xmpbast)
+   692   (176)  
+   693   (177)  IMPORT (ROUTINE INTEGER,VOID(INTEGER WRITE):&
+   694   (178)          xmpxets),&
+   695   (179)         (ROUTINE INTEGER,VOID(INTEGER WRITE):&
+   696   (180)          xmpxrts)
+   697   (181)  
+   698   (182)  %-----------------------------------------------------------------------------%
+   699   (183)  $EOF
+   700    (40)  
+   701    (41)      INTEGER ARRAY : stack(0:1000)
+                 701    0B: (REP,4 7644B)
+                 701    0B: . (LDI,1) DATA 0B  
+   702    (42)  
+   703    (43)      % outB and inB are TWO DIFFERENT ARRAYS on purpose - two subarrays of
+   704    (44)      % one array passed around corrupts both and compiles clean.
+   705    (45)      BYTES : outB(0:255)
+                 705    7644B: (REP,4 400B)
+                 705    7644B: . (LDI,1) DATA 0B  
+   706    (46)      BYTES : inB(0:255)
+                 706    10244B: (REP,4 400B)
+                 706    10244B: . (LDI,1) DATA 0B  
+   707    (47)  
+   708    (48)      % The letters the messages are filled with, indexed 0..5, and one
+   709    (49)      % scrub byte. inB is filled with 'Z' before every receive so a short
+   710    (50)      % or failed read cannot fake a pass off what the LAST read left.
+   711    (51)      BYTES : abc := 'ABCDEF'
+                 711    10644B: (LDI,4) DATA 10120441504B ABCD
+                 711    10650B: (LDI,1) DATA 105B E
+                 711    10651B: (LDI,1) DATA 106B F
+   712    (52)      BYTES : zByte := 'Z'
+                 712    10652B: (LDI,1) DATA 132B Z
+   713    (53)  
+   714    (54)      INTEGER : myPort
+                 714    10653B: (LDI,1) DATA 0B  
+                 714    10654B: (REP,1 4B)
+                 714    10654B: . (LDI,1) DATA 0B  
+   715    (55)      INTEGER4 : myMagic
+                 715    10660B: (REP,1 4B)
+                 715    10660B: . (LDI,1) DATA 0B  
+   716    (56)      INTEGER : sendFlags
+                 716    10664B: (REP,1 4B)
+                 716    10664B: . (LDI,1) DATA 0B  
+   717    (57)  
+   718    (58)      % One module-level home per status, so a failure can name the call
+   719    (59)      % that failed. returnStatus-style sharing is exactly what hid the
+   720    (60)      % client's read status until 2026-09-01.
+   721    (61)      INTEGER : getSt, wriSt, sndSt, rcvSt, reaSt, relSt
+                 721    10670B: (REP,1 4B)
+                 721    10670B: . (LDI,1) DATA 0B  
+                 721    10674B: (REP,1 4B)
+                 721    10674B: . (LDI,1) DATA 0B  
+                 721    10700B: (REP,1 4B)
+                 721    10700B: . (LDI,1) DATA 0B  
+                 721    10704B: (REP,1 4B)
+                 721    10704B: . (LDI,1) DATA 0B  
+                 721    10710B: (REP,1 4B)
+                 721    10710B: . (LDI,1) DATA 0B  
+                 721    10714B: (REP,1 4B)
+                 721    10714B: . (LDI,1) DATA 0B  
+   722    (62)      INTEGER : msgType
+                 722    10720B: (REP,1 4B)
+                 722    10720B: . (LDI,1) DATA 0B  
+   723    (63)      INTEGER : remotePortHash
+                 723    10724B: (REP,1 4B)
+                 723    10724B: . (LDI,1) DATA 0B  
+   724    (64)      INTEGER : nBytes
+                 724    10730B: (REP,1 4B)
+                 724    10730B: . (LDI,1) DATA 0B  
+   725    (65)      INTEGER : readAmount
+                 725    10734B: (REP,1 4B)
+                 725    10734B: . (LDI,1) DATA 0B  
+   726    (66)      INTEGER : readLength
+                 726    10740B: (REP,1 4B)
+                 726    10740B: . (LDI,1) DATA 0B  
+   727    (67)      INTEGER : writtenLength
+                 727    10744B: (REP,1 4B)
+                 727    10744B: . (LDI,1) DATA 0B  
+   728    (68)      XMMSGIDENTIFIER : rcvIdent
+                 728    10750B: (REP,1 4B)
+                 728    10750B: . (LDI,1) DATA 0B  
+   729    (69)  
+   730    (70)      INTEGER : passed := 0
+                 730    10754B: (LDI,4) DATA 0B     
+   731    (71)      INTEGER : failed := 0
+                 731    10760B: (LDI,4) DATA 0B     
+   732    (72)  
+   733    (73)      ROUTINE VOID, VOID (BYTES, INTEGER, INTEGER) : check(what, got, want)
+   734    (74)          IF got = want THEN
+   735    (75)              passed + 1 =: passed
+   736    (76)              OUTPUT(1, 'AL', 'PASS ')
+   737    (77)              OUTPUT(1, 'AL', what)
+   738    (78)              OUTPUT(1, 'AL', '$')
+   739    (79)              RETURN
+   740    (80)          ENDIF
+   741    (81)          failed + 1 =: failed
+   742    (82)          OUTPUT(1, 'AL', 'FAIL ')
+   743    (83)          OUTPUT(1, 'AL', what)
+   744    (84)          OUTPUT(1, 'AL', '  got ')
+   745    (85)          OUTPUT(1, 'I', got)
+   746    (86)          OUTPUT(1, 'AL', '  want ')
+   747    (87)          OUTPUT(1, 'I', want)
+                 747    10764B: (PMO,0)
+                 747    0B: (LDI,1) ENTS 
+                 747    1B: (LDI,1) 
+                 747    2B: (LDI,4) +0B
+                 734    6B: (LDI,2) W COMP2 B.40B:S,
+                 734    10B: (LDI,1) B.44B:S
+   748    (88)          OUTPUT(1, 'AL', '$')
+                 748    11B: (LDI,1) IF >< GO 
+                 748    12B: (LDI,1) 134B
+                 735    13B: (LDI,2) W INCR 
+                 735    15B: (ADA,4) #DCLC+37777777770B
+                 736    21B: (LDI,2) R := B.10B:S
+                 736    23B: (LDI,2) W SET1 R.24B:S
+                 736    25B: (LDI,3) BY BMOVE 
+                 736    30B: (ADA,4) #DCLC+37777767014B,
+                 736    34B: (LDI,2) R.30B:S,14B
+                 736    36B: (LDI,3) BY BMOVE 
+                 736    41B: (ADA,4) #DCLC+37777767014B,
+                 736    45B: (LDI,2) R.44B:S,14B
+   749    (89)      ENDROUTINE
+                 749    47B: (LDI,1) CALL 
+                 749    50B: (REF,0) #UTBY,
+                 749    54B: (LDI,1) 0B
+                 749    55B: (LDI,1) IF K  RET
+                 737    56B: (LDI,2) R := B.10B:S
+                 737    60B: (LDI,2) W SET1 R.24B:S
+                 737    62B: (LDI,3) BY BMOVE 
+                 737    65B: (ADA,4) #DCLC+37777767014B,
+                 737    71B: (LDI,2) R.30B:S,14B
+                 737    73B: (LDI,3) BY BMOVE B.24B:S,
+                 737    76B: (LDI,1) R.44B:S,
+                 737    77B: (LDI,1) 14B
+                 737    100B: (LDI,1) CALL 
+                 737    101B: (REF,0) #UTBY,
+                 737    105B: (LDI,1) 0B
+                 737    106B: (LDI,1) IF K  RET
+                 738    107B: (LDI,2) R := B.10B:S
+                 738    111B: (LDI,2) W SET1 R.24B:S
+                 738    113B: (LDI,3) BY BMOVE 
+                 738    116B: (ADA,4) #DCLC+37777767014B,
+                 738    122B: (LDI,2) R.30B:S,14B
+                 738    124B: (LDI,3) BY BMOVE 
+                 738    127B: (ADA,4) #DCLC+37777767014B,
+                 738    133B: (LDI,2) R.44B:S,14B
+                 738    135B: (LDI,1) CALL 
+                 738    136B: (REF,0) #UTBY,
+                 738    142B: (LDI,1) 0B
+                 738    143B: (LDI,1) IF K  RET
+                 739    144B: (LDI,1) RET
+                 741    145B: (LDI,2) W INCR 
+                 741    147B: (ADA,4) #DCLC+37777777774B
+                 742    153B: (LDI,2) R := B.10B:S
+                 742    155B: (LDI,2) W SET1 R.24B:S
+                 742    157B: (LDI,3) BY BMOVE 
+                 742    162B: (ADA,4) #DCLC+37777767014B,
+                 742    166B: (LDI,2) R.30B:S,14B
+                 742    170B: (LDI,3) BY BMOVE 
+                 742    173B: (ADA,4) #DCLC+37777767014B,
+                 742    177B: (LDI,2) R.44B:S,14B
+                 742    201B: (LDI,1) CALL 
+                 742    202B: (REF,0) #UTBY,
+                 742    206B: (LDI,1) 0B
+                 742    207B: (LDI,1) IF K  RET
+                 743    210B: (LDI,2) R := B.10B:S
+                 743    212B: (LDI,2) W SET1 R.24B:S
+                 743    214B: (LDI,3) BY BMOVE 
+                 743    217B: (ADA,4) #DCLC+37777767014B,
+                 743    223B: (LDI,2) R.30B:S,14B
+                 743    225B: (LDI,3) BY BMOVE B.24B:S,
+                 743    230B: (LDI,1) R.44B:S,
+                 743    231B: (LDI,1) 14B
+                 743    232B: (LDI,1) CALL 
+                 743    233B: (REF,0) #UTBY,
+                 743    237B: (LDI,1) 0B
+                 743    240B: (LDI,1) IF K  RET
+                 744    241B: (LDI,2) R := B.10B:S
+                 744    243B: (LDI,2) W SET1 R.24B:S
+                 744    245B: (LDI,3) BY BMOVE 
+                 744    250B: (ADA,4) #DCLC+37777767014B,
+                 744    254B: (LDI,2) R.30B:S,14B
+                 744    256B: (LDI,3) BY BMOVE 
+                 744    261B: (ADA,4) #DCLC+37777767014B,
+                 744    265B: (LDI,2) R.44B:S,14B
+                 744    267B: (LDI,1) CALL 
+                 744    270B: (REF,0) #UTBY,
+                 744    274B: (LDI,1) 0B
+                 744    275B: (LDI,1) IF K  RET
+                 745    276B: (LDI,2) R := B.10B:S
+                 745    300B: (LDI,2) W SET1 R.24B:S
+                 745    302B: (LDI,3) BY BMOVE 
+                 745    305B: (ADA,4) #DCLC+37777767014B,
+                 745    311B: (LDI,2) R.30B:S,14B
+                 745    313B: (LDI,2) W MOVE B.40B:S,
+                 745    315B: (LDI,1) R.44B:S
+                 745    316B: (LDI,1) CALL 
+                 745    317B: (REF,0) #UTI4,
+                 745    323B: (LDI,1) 0B
+                 745    324B: (LDI,1) IF K  RET
+                 746    325B: (LDI,2) R := B.10B:S
+                 746    327B: (LDI,2) W SET1 R.24B:S
+                 746    331B: (LDI,3) BY BMOVE 
+                 746    334B: (ADA,4) #DCLC+37777767014B,
+                 746    340B: (LDI,2) R.30B:S,14B
+                 746    342B: (LDI,3) BY BMOVE 
+                 746    345B: (ADA,4) #DCLC+37777767014B,
+                 746    351B: (LDI,2) R.44B:S,14B
+                 746    353B: (LDI,1) CALL 
+                 746    354B: (REF,0) #UTBY,
+                 746    360B: (LDI,1) 0B
+                 746    361B: (LDI,1) IF K  RET
+                 747    362B: (LDI,2) R := B.10B:S
+                 747    364B: (LDI,2) W SET1 R.24B:S
+                 747    366B: (LDI,3) BY BMOVE 
+                 747    371B: (ADA,4) #DCLC+37777767014B,
+                 747    375B: (LDI,2) R.30B:S,14B
+                 747    377B: (LDI,2) W MOVE B.44B:S,
+                 747    401B: (LDI,1) R.44B:S
+                 747    402B: (LDI,1) CALL 
+                 747    403B: (REF,0) #UTI4,
+                 747    407B: (LDI,1) 0B
+                 747    410B: (LDI,1) IF K  RET
+                 748    411B: (LDI,2) R := B.10B:S
+                 748    413B: (LDI,2) W SET1 R.24B:S
+                 748    415B: (LDI,3) BY BMOVE 
+                 748    420B: (ADA,4) #DCLC+37777767014B,
+                 748    424B: (LDI,2) R.30B:S,14B
+                 748    426B: (LDI,3) BY BMOVE 
+                 748    431B: (ADA,4) #DCLC+37777767014B,
+                 748    435B: (LDI,2) R.44B:S,14B
+                 748    437B: (LDI,1) CALL 
+                 748    440B: (REF,0) #UTBY,
+                 748    444B: (LDI,1) 0B
+                 748    445B: (LDI,1) IF K  RET
+                 749    446B: (LDI,1) RET
+                 749    447B: (DMO,0)
+                 749    10764B: (LDI,1) DATA 101B A
+                 749    10765B: (LDI,1) DATA 114B L
+                 749    10766B: (LDI,4) DATA 12020251523B PASS
+                 749    10772B: (LDI,1) DATA 40B  
+                 749    10773B: (LDI,1) DATA 0B  
+                 749    10774B: (PMO,0)
+                 749    447B: (FMO,4 #PCLC-417B)
+                 749    30B: (ADI,4) DATA (#DCLC)+10774B
+                 749    34B: (DMO,0)
+                 749    10774B: (ADA,4) DATA #DCLC+37777777770B
+                 749    11000B: (LDI,4) DATA 0B     
+                 749    11004B: (LDI,4) DATA 1B     
+                 749    11010B: (PMO,0)
+                 749    447B: (FMO,4 #PCLC-406B)
+                 749    41B: (ADI,4) DATA (#DCLC)+11010B
+                 749    45B: (DMO,0)
+                 749    11010B: (ADA,4) DATA #DCLC+37777777756B
+                 749    11014B: (LDI,4) DATA 0B     
+                 749    11020B: (LDI,4) DATA 4B     
+                 749    11024B: (LDI,1) DATA 101B A
+                 749    11025B: (LDI,1) DATA 114B L
+                 749    11026B: (LDI,2) DATA 0B   
+                 749    11030B: (PMO,0)
+                 749    447B: (FMO,4 #PCLC-362B)
+                 749    65B: (ADI,4) DATA (#DCLC)+11030B
+                 749    71B: (DMO,0)
+                 749    11030B: (ADA,4) DATA #DCLC+37777777774B
+                 749    11034B: (LDI,4) DATA 0B     
+                 749    11040B: (LDI,4) DATA 1B     
+                 749    11044B: (LDI,1) DATA 101B A
+                 749    11045B: (LDI,1) DATA 114B L
+                 749    11046B: (LDI,1) DATA 44B 
+
+                 749    11047B: (LDI,1) DATA 0B  
+                 749    11050B: (PMO,0)
+                 749    447B: (FMO,4 #PCLC-331B)
+                 749    116B: (ADI,4) DATA (#DCLC)+11050B
+                 749    122B: (DMO,0)
+                 749    11050B: (ADA,4) DATA #DCLC+37777777774B
+                 749    11054B: (LDI,4) DATA 0B     
+                 749    11060B: (LDI,4) DATA 1B     
+                 749    11064B: (PMO,0)
+                 749    447B: (FMO,4 #PCLC-320B)
+                 749    127B: (ADI,4) DATA (#DCLC)+11064B
+                 749    133B: (DMO,0)
+                 749    11064B: (ADA,4) DATA #DCLC+37777777762B
+                 749    11070B: (LDI,4) DATA 0B     
+                 749    11074B: (LDI,4) DATA 0B     
+                 749    11100B: (LDI,1) DATA 101B A
+                 749    11101B: (LDI,1) DATA 114B L
+                 749    11102B: (LDI,4) DATA 10620244514B FAIL
+                 749    11106B: (LDI,1) DATA 40B  
+                 749    11107B: (LDI,1) DATA 0B  
+                 749    11110B: (PMO,0)
+                 749    447B: (FMO,4 #PCLC-265B)
+                 749    162B: (ADI,4) DATA (#DCLC)+11110B
+                 749    166B: (DMO,0)
+                 749    11110B: (ADA,4) DATA #DCLC+37777777770B
+                 749    11114B: (LDI,4) DATA 0B     
+                 749    11120B: (LDI,4) DATA 1B     
+                 749    11124B: (PMO,0)
+                 749    447B: (FMO,4 #PCLC-254B)
+                 749    173B: (ADI,4) DATA (#DCLC)+11124B
+                 749    177B: (DMO,0)
+                 749    11124B: (ADA,4) DATA #DCLC+37777777756B
+                 749    11130B: (LDI,4) DATA 0B     
+                 749    11134B: (LDI,4) DATA 4B     
+                 749    11140B: (LDI,1) DATA 101B A
+                 749    11141B: (LDI,1) DATA 114B L
+                 749    11142B: (LDI,2) DATA 0B   
+                 749    11144B: (PMO,0)
+                 749    447B: (FMO,4 #PCLC-230B)
+                 749    217B: (ADI,4) DATA (#DCLC)+11144B
+                 749    223B: (DMO,0)
+                 749    11144B: (ADA,4) DATA #DCLC+37777777774B
+                 749    11150B: (LDI,4) DATA 0B     
+                 749    11154B: (LDI,4) DATA 1B     
+                 749    11160B: (LDI,1) DATA 101B A
+                 749    11161B: (LDI,1) DATA 114B L
+                 749    11162B: (LDI,4) DATA 4010063557B   go
+                 749    11166B: (LDI,1) DATA 164B t
+                 749    11167B: (LDI,1) DATA 40B  
+                 749    11170B: (PMO,0)
+                 749    447B: (FMO,4 #PCLC-177B)
+                 749    250B: (ADI,4) DATA (#DCLC)+11170B
+                 749    254B: (DMO,0)
+                 749    11170B: (ADA,4) DATA #DCLC+37777777770B
+                 749    11174B: (LDI,4) DATA 0B     
+                 749    11200B: (LDI,4) DATA 1B     
+                 749    11204B: (PMO,0)
+                 749    447B: (FMO,4 #PCLC-166B)
+                 749    261B: (ADI,4) DATA (#DCLC)+11204B
+                 749    265B: (DMO,0)
+                 749    11204B: (ADA,4) DATA #DCLC+37777777756B
+                 749    11210B: (LDI,4) DATA 0B     
+                 749    11214B: (LDI,4) DATA 5B     
+                 749    11220B: (LDI,1) DATA 111B I
+                 749    11221B: (LDI,3) DATA 0B    
+                 749    11224B: (PMO,0)
+                 749    447B: (FMO,4 #PCLC-142B)
+                 749    305B: (ADI,4) DATA (#DCLC)+11224B
+                 749    311B: (DMO,0)
+                 749    11224B: (ADA,4) DATA #DCLC+37777777774B
+                 749    11230B: (LDI,4) DATA 0B     
+                 749    11234B: (LDI,4) DATA 0B     
+                 749    11240B: (LDI,1) DATA 101B A
+                 749    11241B: (LDI,1) DATA 114B L
+                 749    11242B: (LDI,4) DATA 4010073541B   wa
+                 749    11246B: (LDI,1) DATA 156B n
+                 749    11247B: (LDI,1) DATA 164B t
+                 749    11250B: (LDI,1) DATA 40B  
+                 749    11251B: (LDI,3) DATA 0B    
+                 749    11254B: (PMO,0)
+                 749    447B: (FMO,4 #PCLC-113B)
+                 749    334B: (ADI,4) DATA (#DCLC)+11254B
+                 749    340B: (DMO,0)
+                 749    11254B: (ADA,4) DATA #DCLC+37777777764B
+                 749    11260B: (LDI,4) DATA 0B     
+                 749    11264B: (LDI,4) DATA 1B     
+                 749    11270B: (PMO,0)
+                 749    447B: (FMO,4 #PCLC-102B)
+                 749    345B: (ADI,4) DATA (#DCLC)+11270B
+                 749    351B: (DMO,0)
+                 749    11270B: (ADA,4) DATA #DCLC+37777777752B
+                 749    11274B: (LDI,4) DATA 0B     
+                 749    11300B: (LDI,4) DATA 6B     
+                 749    11304B: (LDI,1) DATA 111B I
+                 749    11305B: (LDI,3) DATA 0B    
+                 749    11310B: (PMO,0)
+                 749    447B: (FMO,4 #PCLC-56B)
+                 749    371B: (ADI,4) DATA (#DCLC)+11310B
+                 749    375B: (DMO,0)
+                 749    11310B: (ADA,4) DATA #DCLC+37777777774B
+                 749    11314B: (LDI,4) DATA 0B     
+                 749    11320B: (LDI,4) DATA 0B     
+                 749    11324B: (LDI,1) DATA 101B A
+                 749    11325B: (LDI,1) DATA 114B L
+                 749    11326B: (LDI,1) DATA 44B 
+
+                 749    11327B: (LDI,1) DATA 0B  
+                 749    11330B: (PMO,0)
+                 749    447B: (FMO,4 #PCLC-27B)
+                 749    420B: (ADI,4) DATA (#DCLC)+11330B
+                 749    424B: (DMO,0)
+                 749    11330B: (ADA,4) DATA #DCLC+37777777774B
+                 749    11334B: (LDI,4) DATA 0B     
+                 749    11340B: (LDI,4) DATA 1B     
+                 749    11344B: (PMO,0)
+                 749    447B: (FMO,4 #PCLC-16B)
+                 749    431B: (ADI,4) DATA (#DCLC)+11344B
+                 749    435B: (DMO,0)
+                 749    11344B: (ADA,4) DATA #DCLC+37777777762B
+                 749    11350B: (LDI,4) DATA 0B     
+                 749    11354B: (LDI,4) DATA 0B     
+                 749    11360B: (PMO,0)
+                 749    447B: (FMO,4 #PCLC-445B)
+                 749    2B: (ADI,4) DATA (#DCLC)+50B
+                 749    6B: (DMO,0)
+   750    (90)  
+   751    (91)      % Fill the first `count` bytes of outB with letter abc(k).
+   752    (92)      ROUTINE VOID, VOID (INTEGER, INTEGER) : fillOut(k, count)
+   753    (93)          INTEGER : i
+   754    (94)          FOR i IN 0:count - 1 DO
+   755    (95)              abc(k) =: outB(i)
+   756    (96)          ENDFOR
+   757    (97)      ENDROUTINE
+                 757    11360B: (PMO,0)
+                 757    447B: (LDI,1) ENTS 
+                 757    450B: (LDI,1) 
+                 757    451B: (LDI,4) +0B
+                 754    455B: (LDI,2) W STZ B.34B:S
+                 754    457B: (LDI,2) W1 := B.30B:S
+                 754    461B: (LDI,2) W1 - 1B
+                 754    463B: (LDI,2) W1 =: B.40B:S
+                 754    465B: (LDI,2) W COMP2 B.34B:S,
+                 754    467B: (LDI,1) W1
+                 754    470B: (LDI,1) IF >  GO 
+                 754    471B: (LDI,1) 26B
+                 755    472B: (LDI,2) W2 := B.24B:S
+                 755    474B: (LDI,2) BY1 := 
+                 755    476B: (ADA,4) #DCLC+37777777264B(W2)
+                 755    502B: (LDI,2) W3 := B.34B:S
+                 755    504B: (LDI,2) BY1 =: 
+                 755    506B: (ADA,4) #DCLC+37777776264B(W3)
+                 756    512B: (LDI,1) W LOOPI 
+                 756    513B: (LDI,1) B.34B:S,
+                 756    514B: (LDI,1) B.40B:S,
+                 756    515B: (LDI,1) -20B
+                 757    516B: (LDI,1) RET
+                 757    517B: (DMO,0)
+                 757    11360B: (PMO,0)
+                 757    517B: (FMO,4 #PCLC-46B)
+                 757    451B: (ADI,4) DATA (#DCLC)+44B
+                 757    455B: (DMO,0)
+   758    (98)  
+   759    (99)      % Scrub inB so nothing from the previous read can survive into the
+   760   (100)      % next check.
+   761   (101)      ROUTINE VOID, VOID : scrubIn
+   762   (102)          INTEGER : i
+   763   (103)          FOR i IN 0:255 DO
+   764   (104)              zByte(0) =: inB(i)
+   765   (105)          ENDFOR
+   766   (106)      ENDROUTINE
+                 766    11360B: (PMO,0)
+                 766    517B: (LDI,1) ENTS 
+                 766    520B: (LDI,1) 
+                 766    521B: (LDI,4) +0B
+                 763    525B: (LDI,2) W STZ B.24B:S
+                 764    527B: (LDI,2) W2 := 0B
+                 764    531B: (LDI,2) BY1 := 
+                 764    533B: (ADA,4) #DCLC+37777777272B(W2)
+                 764    537B: (LDI,2) W3 := B.24B:S
+                 764    541B: (LDI,2) BY1 =: 
+                 764    543B: (ADA,4) #DCLC+37777776664B(W3)
+                 765    547B: (LDI,1) W LOOPI 
+                 765    550B: (LDI,1) B.24B:S,
+                 765    551B: (LDI,3) 377B,
+                 765    554B: (LDI,1) -20B
+                 766    555B: (LDI,1) RET
+                 766    556B: (DMO,0)
+                 766    11360B: (PMO,0)
+                 766    556B: (FMO,4 #PCLC-35B)
+                 766    521B: (ADI,4) DATA (#DCLC)+30B
+                 766    525B: (DMO,0)
+   767   (107)  
+   768   (108)      % -------------------------------------------------------------------
+   769   (109)      % THE SERVER'S SEND, verbatim from CHATSV.PLNC sendTo: get a fresh
+   770   (110)      % buffer, write with NO message identifier (the current-message form),
+   771   (111)      % send the identifier xmpfget handed back, secure. If xmpfwri writes
+   772   (112)      % anywhere but that fresh buffer, what arrives is not what was built -
+   773   (113)      % and only this test can tell, because sendTo checks STATUSES, and a
+   774   (114)      % write into the wrong buffer succeeds.
+   775   (115)      % -------------------------------------------------------------------
+   776   (116)      ROUTINE VOID, VOID (INTEGER) : sendLikeSv(length)
+   777   (117)          XMMSGIDENTIFIER : ident
+   778   (118)          xmpfget(0, length, ident) =: getSt
+   779   (119)          xmpfwri(0, 0, &
+   780   (120)              ADDR(outB(0)) FORCE XMUSERADDRESS, &
+   781   (121)              0, length, writtenLength) =: wriSt
+   782   (122)          xmpsend(sendFlags, ident, myPort, myMagic) =: sndSt
+   783   (123)      ENDROUTINE
+                 783    11360B: (PMO,0)
+                 783    556B: (LDI,1) ENTS 
+                 783    557B: (LDI,1) 
+                 783    560B: (LDI,4) +0B
+                 778    564B: (LDI,2) R := B.10B:S
+                 778    566B: (LDI,2) W STZ R.24B:S
+                 778    570B: (LDI,2) W MOVE B.24B:S,
+                 778    572B: (LDI,1) R.30B:S
+                 778    573B: (LDI,1) CALL 
+                 778    574B: (REF,0) XMPFGET,
+                 778    600B: (LDI,1) 0B
+                 778    601B: (LDI,1) IF K  RET
+                 778    602B: (LDI,2) R := B.10B:S
+                 778    604B: (LDI,2) W MOVE R.34B:S,
+                 778    606B: (LDI,1) B.30B:S
+                 778    607B: (LDI,2) W1 =: 
+                 778    611B: (ADA,4) #DCLC+37777777310B
+                 781    615B: (LDI,2) W STZ R.24B:S
+                 781    617B: (LDI,2) W STZ R.30B:S
+                 781    621B: (LDI,2) W2 := 0B
+                 781    623B: (LDI,3) BY2 LADDR 
+                 781    626B: (ADA,4) #DCLC+37777776264B(W2)
+                 781    632B: (LDI,2) W2 =: R.34B:S
+                 781    634B: (LDI,2) W STZ R.40B:S
+                 781    636B: (LDI,2) W MOVE B.24B:S,
+                 781    640B: (LDI,1) R.44B:S
+                 781    641B: (LDI,1) CALL 
+                 781    642B: (REF,0) XMPFWRI,
+                 781    646B: (LDI,1) 0B
+                 781    647B: (LDI,1) IF K  RET
+                 781    650B: (LDI,2) R := B.10B:S
+                 781    652B: (LDI,2) W MOVE R.50B:S,
+                 781    654B: (LDI,1) 
+                 781    655B: (ADA,4) #DCLC+37777777364B
+                 781    661B: (LDI,2) W1 =: 
+                 781    663B: (ADA,4) #DCLC+37777777314B
+                 782    667B: (LDI,2) W MOVE 
+                 782    671B: (ADA,4) #DCLC+37777777304B,
+                 782    675B: (LDI,1) R.24B:S
+                 782    676B: (LDI,2) W MOVE B.30B:S,
+                 782    700B: (LDI,1) R.30B:S
+                 782    701B: (LDI,2) W MOVE 
+                 782    703B: (ADA,4) #DCLC+37777777274B,
+                 782    707B: (LDI,1) R.34B:S
+                 782    710B: (LDI,2) W MOVE 
+                 782    712B: (ADA,4) #DCLC+37777777300B,
+                 782    716B: (LDI,1) R.40B:S
+                 782    717B: (LDI,1) CALL 
+                 782    720B: (REF,0) XMPSEND,
+                 782    724B: (LDI,1) 0B
+                 782    725B: (LDI,1) IF K  RET
+                 782    726B: (LDI,2) W1 =: 
+                 782    730B: (ADA,4) #DCLC+37777777320B
+                 783    734B: (LDI,1) RET
+                 783    735B: (DMO,0)
+                 783    11360B: (PMO,0)
+                 783    735B: (FMO,4 #PCLC-155B)
+                 783    560B: (ADI,4) DATA (#DCLC)+34B
+                 783    564B: (DMO,0)
+   784   (124)  
+   785   (125)      % -------------------------------------------------------------------
+   786   (126)      % THE CLIENT'S RECEIVE, verbatim from CHAT.PLNC drainPort: receive,
+   787   (127)      % clamp the kernel's length before trusting it, read with NO message
+   788   (128)      % identifier, release. hold=1 skips the release so a caller can keep
+   789   (129)      % the arrival current - which is what a server is doing the whole time
+   790   (130)      % it handles a message.
+   791   (131)      % -------------------------------------------------------------------
+   792   (132)      ROUTINE VOID, VOID (INTEGER) : recvLikeCl(hold)
+   793   (133)          scrubIn
+   794   (134)          xmpfrcv(0, myPort, msgType, remotePortHash, rcvIdent, nBytes) &
+   795   (135)              =: rcvSt
+   796   (136)          nBytes =: readAmount
+   797   (137)          IF readAmount > 256 THEN
+   798   (138)              256 =: readAmount
+   799   (139)          ENDIF
+   800   (140)          xmpfrea(0, 0, &
+   801   (141)              ADDR(inB(0)) FORCE XMUSERADDRESS, &
+   802   (142)              0, readAmount, readLength) =: reaSt
+   803   (143)          IF hold = 0 THEN
+   804   (144)              xmpfrel(0, rcvIdent) =: relSt
+   805   (145)          ENDIF
+   806   (146)      ENDROUTINE
+                 806    11360B: (PMO,0)
+                 806    735B: (LDI,1) ENTS 
+                 806    736B: (LDI,1) 
+                 806    737B: (LDI,4) +0B
+                 793    743B: (LDI,1) CALL 
+                 793    744B: (APA,4) #PCLC+37'777777553B,
+                 793    750B: (LDI,1) 0B
+                 793    751B: (LDI,1) IF K  RET
+                 795    752B: (LDI,2) R := B.10B:S
+                 795    754B: (LDI,2) W STZ R.24B:S
+                 795    756B: (LDI,2) W MOVE 
+                 795    760B: (ADA,4) #DCLC+37777777274B,
+                 795    764B: (LDI,1) R.30B:S
+                 795    765B: (LDI,1) CALL 
+                 795    766B: (REF,0) XMPFRCV,
+                 795    772B: (LDI,1) 0B
+                 795    773B: (LDI,1) IF K  RET
+                 795    774B: (LDI,2) R := B.10B:S
+                 795    776B: (LDI,2) W MOVE R.34B:S,
+                 795    1000B: (LDI,1) 
+                 795    1001B: (ADA,4) #DCLC+37777777340B
+                 795    1005B: (LDI,2) W MOVE R.40B:S,
+                 795    1007B: (LDI,1) 
+                 795    1010B: (ADA,4) #DCLC+37777777344B
+                 795    1014B: (LDI,2) W MOVE R.44B:S,
+                 795    1016B: (LDI,1) 
+                 795    1017B: (ADA,4) #DCLC+37777777370B
+                 795    1023B: (LDI,2) W MOVE R.50B:S,
+                 795    1025B: (LDI,1) 
+                 795    1026B: (ADA,4) #DCLC+37777777350B
+                 795    1032B: (LDI,2) W1 =: 
+                 795    1034B: (ADA,4) #DCLC+37777777324B
+                 796    1040B: (LDI,2) W MOVE 
+                 796    1042B: (ADA,4) #DCLC+37777777350B,
+                 796    1046B: (LDI,1) 
+                 796    1047B: (ADA,4) #DCLC+37777777354B
+                 797    1053B: (LDI,2) W COMP2 
+                 797    1055B: (ADA,4) #DCLC+37777777354B,
+                 797    1061B: (LDI,3) 400B
+                 797    1064B: (LDI,1) IF <= GO 
+                 797    1065B: (LDI,1) 13B
+                 798    1066B: (LDI,4) W MOVE 400B,
+                 798    1072B: (LDI,1) 
+                 798    1073B: (ADA,4) #DCLC+37777777354B
+                 802    1077B: (LDI,2) W STZ R.24B:S
+                 802    1101B: (LDI,2) W STZ R.30B:S
+                 802    1103B: (LDI,2) W2 := 0B
+                 802    1105B: (LDI,3) BY2 LADDR 
+                 802    1110B: (ADA,4) #DCLC+37777776664B(W2)
+                 802    1114B: (LDI,2) W2 =: R.34B:S
+                 802    1116B: (LDI,2) W STZ R.40B:S
+                 802    1120B: (LDI,2) W MOVE 
+                 802    1122B: (ADA,4) #DCLC+37777777354B,
+                 802    1126B: (LDI,1) R.44B:S
+                 802    1127B: (LDI,1) CALL 
+                 802    1130B: (REF,0) XMPFREA,
+                 802    1134B: (LDI,1) 0B
+                 802    1135B: (LDI,1) IF K  RET
+                 802    1136B: (LDI,2) R := B.10B:S
+                 802    1140B: (LDI,2) W MOVE R.50B:S,
+                 802    1142B: (LDI,1) 
+                 802    1143B: (ADA,4) #DCLC+37777777360B
+                 802    1147B: (LDI,2) W1 =: 
+                 802    1151B: (ADA,4) #DCLC+37777777330B
+                 803    1155B: (LDI,2) W TEST B.24B:S
+                 803    1157B: (LDI,1) IF >< GO 
+                 803    1160B: (LDI,1) 30B
+                 804    1161B: (LDI,2) W STZ R.24B:S
+                 804    1163B: (LDI,2) W MOVE 
+                 804    1165B: (ADA,4) #DCLC+37777777370B,
+                 804    1171B: (LDI,1) R.30B:S
+                 804    1172B: (LDI,1) CALL 
+                 804    1173B: (REF,0) XMPFREL,
+                 804    1177B: (LDI,1) 0B
+                 804    1200B: (LDI,1) IF K  RET
+                 804    1201B: (LDI,2) W1 =: 
+                 804    1203B: (ADA,4) #DCLC+37777777334B
+                 806    1207B: (LDI,1) RET
+                 806    1210B: (DMO,0)
+                 806    11360B: (PMO,0)
+                 806    1210B: (FMO,4 #PCLC-251B)
+                 806    737B: (ADI,4) DATA (#DCLC)+30B
+                 806    743B: (DMO,0)
+   807   (147)  
+   808   (148)      % xmpfrcv answers XMOK *or* a message type 1..6 - both are success,
+   809   (149)      % and a 1..6-only test once threw every welcome away. Normalise to 0.
+   810   (150)      ROUTINE VOID, INTEGER : rcvOk
+   811   (151)          IF rcvSt = XMOK THEN
+   812   (152)              0 RETURN
+   813   (153)          ENDIF
+   814   (154)          IF rcvSt >= 1 AND rcvSt <= 6 THEN
+   815   (155)              0 RETURN
+   816   (156)          ENDIF
+   817   (157)          rcvSt RETURN
+   818   (158)      ENDROUTINE
+                 818    11360B: (PMO,0)
+                 818    1210B: (LDI,1) ENTS 
+                 818    1211B: (LDI,1) 
+                 818    1212B: (LDI,4) +0B
+                 811    1216B: (LDI,2) W TEST 
+                 811    1220B: (ADA,4) #DCLC+37777777324B
+                 811    1224B: (LDI,1) IF >< GO 
+                 811    1225B: (LDI,1) 5B
+                 812    1226B: (LDI,2) W1 := 0B
+                 812    1230B: (LDI,1) RET
+                 814    1231B: (LDI,2) W COMP2 
+                 814    1233B: (ADA,4) #DCLC+37777777324B,
+                 814    1237B: (LDI,1) 1B
+                 814    1240B: (LDI,1) IF <  GO 
+                 814    1241B: (LDI,1) 16B
+                 814    1242B: (LDI,2) W COMP2 
+                 814    1244B: (ADA,4) #DCLC+37777777324B,
+                 814    1250B: (LDI,1) 6B
+                 814    1251B: (LDI,1) IF >  GO 
+                 814    1252B: (LDI,1) 5B
+                 815    1253B: (LDI,2) W1 := 0B
+                 815    1255B: (LDI,1) RET
+                 817    1256B: (LDI,2) W1 := 
+                 817    1260B: (ADA,4) #DCLC+37777777324B
+                 817    1264B: (LDI,1) RET
+                 817    1265B: (DMO,0)
+                 817    11360B: (PMO,0)
+                 817    1265B: (FMO,4 #PCLC-53B)
+                 817    1212B: (ADI,4) DATA (#DCLC)+30B
+                 817    1216B: (DMO,0)
+   819   (159)  
+   820   (160)      % One received message, checked whole: statuses, length, first and
+   821   (161)      % last byte. gotFirst/gotLast go through INTEGER locals because a
+   822   (162)      % BYTE element handed straight to check's INTEGER parameter is the
+   823   (163)      % kind of conversion this project does not gamble on.
+   824   (164)      %
+   825   (165)      % The literal comes LAST so the linter's hand-counted-length check
+   826   (166)      % (R121) does not read the letter index beside it as a length.
+   827   (167)      ROUTINE VOID, VOID (INTEGER, INTEGER, BYTES) : checkMsg(k, length, what)
+   828   (168)          INTEGER : gotFirst, gotLast, wantByte
+   829   (169)          OUTPUT(1, 'AL', '-- ')
+   830   (170)          OUTPUT(1, 'AL', what)
+   831   (171)          OUTPUT(1, 'AL', '$')
+   832   (172)          check('  rcv status ok', rcvOk, 0)
+   833   (173)          check('  rea status ok', reaSt, XMOK)
+   834   (174)          check('  length as sent', nBytes, length)
+   835   (175)          inB(0) =: gotFirst
+   836   (176)          inB(length - 1) =: gotLast
+   837   (177)          abc(k) =: wantByte
+   838   (178)          check('  first byte', gotFirst, wantByte)
+   839   (179)          check('  last byte ', gotLast, wantByte)
+                 839    11360B: (PMO,0)
+                 839    1265B: (LDI,1) ENTS 
+                 839    1266B: (LDI,1) 
+                 839    1267B: (LDI,4) +0B
+   840   (180)      ENDROUTINE
+                 829    1273B: (LDI,2) R := B.10B:S
+                 829    1275B: (LDI,2) W SET1 R.24B:S
+                 829    1277B: (LDI,3) BY BMOVE 
+                 829    1302B: (ADA,4) #DCLC+37777766420B,
+                 829    1306B: (LDI,2) R.30B:S,14B
+                 829    1310B: (LDI,3) BY BMOVE 
+                 829    1313B: (ADA,4) #DCLC+37777766420B,
+                 829    1317B: (LDI,2) R.44B:S,14B
+                 829    1321B: (LDI,1) CALL 
+                 829    1322B: (REF,0) #UTBY,
+                 829    1326B: (LDI,1) 0B
+                 829    1327B: (LDI,1) IF K  RET
+                 830    1330B: (LDI,2) R := B.10B:S
+                 830    1332B: (LDI,2) W SET1 R.24B:S
+                 830    1334B: (LDI,3) BY BMOVE 
+                 830    1337B: (ADA,4) #DCLC+37777766420B,
+                 830    1343B: (LDI,2) R.30B:S,14B
+                 830    1345B: (LDI,3) BY BMOVE B.34B:S,
+                 830    1350B: (LDI,1) R.44B:S,
+                 830    1351B: (LDI,1) 14B
+                 830    1352B: (LDI,1) CALL 
+                 830    1353B: (REF,0) #UTBY,
+                 830    1357B: (LDI,1) 0B
+                 830    1360B: (LDI,1) IF K  RET
+                 831    1361B: (LDI,2) R := B.10B:S
+                 831    1363B: (LDI,2) W SET1 R.24B:S
+                 831    1365B: (LDI,3) BY BMOVE 
+                 831    1370B: (ADA,4) #DCLC+37777766420B,
+                 831    1374B: (LDI,2) R.30B:S,14B
+                 831    1376B: (LDI,3) BY BMOVE 
+                 831    1401B: (ADA,4) #DCLC+37777766420B,
+                 831    1405B: (LDI,2) R.44B:S,14B
+                 831    1407B: (LDI,1) CALL 
+                 831    1410B: (REF,0) #UTBY,
+                 831    1414B: (LDI,1) 0B
+                 831    1415B: (LDI,1) IF K  RET
+                 832    1416B: (LDI,2) R := B.10B:S
+                 832    1420B: (LDI,3) BY BMOVE 
+                 832    1423B: (ADA,4) #DCLC+37777766420B,
+                 832    1427B: (LDI,2) R.24B:S,14B
+                 832    1431B: (LDI,2) W ADD2 B.10B:S,
+                 832    1433B: (LDI,2) 40B
+                 832    1435B: (LDI,1) CALL 
+                 832    1436B: (APA,4) #PCLC+37'777777552B,
+                 832    1442B: (LDI,1) 0B
+                 832    1443B: (LDI,1) IF K  RET
+                 832    1444B: (LDI,2) W ADD2 B.10B:S,
+                 832    1446B: (LDI,1) -40B
+                 832    1447B: (LDI,2) R := B.10B:S
+                 832    1451B: (LDI,2) W1 =: R.40B:S
+                 832    1453B: (LDI,2) W STZ R.44B:S
+                 832    1455B: (LDI,1) CALL 
+                 832    1456B: (APA,4) #PCLC+37'777776322B,
+                 832    1462B: (LDI,1) 0B
+                 832    1463B: (LDI,1) IF K  RET
+                 833    1464B: (LDI,2) R := B.10B:S
+                 833    1466B: (LDI,3) BY BMOVE 
+                 833    1471B: (ADA,4) #DCLC+37777766420B,
+                 833    1475B: (LDI,2) R.24B:S,14B
+                 833    1477B: (LDI,2) W MOVE 
+                 833    1501B: (ADA,4) #DCLC+37777777330B,
+                 833    1505B: (LDI,1) R.40B:S
+                 833    1506B: (LDI,2) W STZ R.44B:S
+                 833    1510B: (LDI,1) CALL 
+                 833    1511B: (APA,4) #PCLC+37'777776267B,
+                 833    1515B: (LDI,1) 0B
+                 833    1516B: (LDI,1) IF K  RET
+                 834    1517B: (LDI,2) R := B.10B:S
+                 834    1521B: (LDI,3) BY BMOVE 
+                 834    1524B: (ADA,4) #DCLC+37777766420B,
+                 834    1530B: (LDI,2) R.24B:S,14B
+                 834    1532B: (LDI,2) W MOVE 
+                 834    1534B: (ADA,4) #DCLC+37777777350B,
+                 834    1540B: (LDI,1) R.40B:S
+                 834    1541B: (LDI,2) W MOVE B.30B:S,
+                 834    1543B: (LDI,1) R.44B:S
+                 834    1544B: (LDI,1) CALL 
+                 834    1545B: (APA,4) #PCLC+37'777776233B,
+                 834    1551B: (LDI,1) 0B
+                 834    1552B: (LDI,1) IF K  RET
+                 835    1553B: (LDI,2) W3 := 0B
+                 835    1555B: (LDI,2) BY2 := 
+                 835    1557B: (ADA,4) #DCLC+37777776664B(W3)
+                 835    1563B: (LDI,2) W2 =: B.50B:S
+                 836    1565B: (LDI,2) W4 := B.30B:S
+                 836    1567B: (LDI,2) W4 - 1B
+                 836    1571B: (LDI,2) BY1 := 
+                 836    1573B: (ADA,4) #DCLC+37777776664B(W4)
+                 836    1577B: (LDI,2) W1 =: B.54B:S
+                 837    1601B: (LDI,2) W2 := B.24B:S
+                 837    1603B: (LDI,2) BY3 := 
+                 837    1605B: (ADA,4) #DCLC+37777777264B(W2)
+                 837    1611B: (LDI,2) W3 =: B.60B:S
+                 838    1613B: (LDI,2) R := B.10B:S
+                 838    1615B: (LDI,3) BY BMOVE 
+                 838    1620B: (ADA,4) #DCLC+37777766420B,
+                 838    1624B: (LDI,2) R.24B:S,14B
+                 838    1626B: (LDI,2) W MOVE B.50B:S,
+                 838    1630B: (LDI,1) R.40B:S
+                 838    1631B: (LDI,2) W3 =: R.44B:S
+                 838    1633B: (LDI,1) CALL 
+                 838    1634B: (APA,4) #PCLC+37'777776144B,
+                 838    1640B: (LDI,1) 0B
+                 838    1641B: (LDI,1) IF K  RET
+                 839    1642B: (LDI,2) R := B.10B:S
+                 839    1644B: (LDI,3) BY BMOVE 
+                 839    1647B: (ADA,4) #DCLC+37777766420B,
+                 839    1653B: (LDI,2) R.24B:S,14B
+                 839    1655B: (LDI,2) W MOVE B.54B:S,
+                 839    1657B: (LDI,1) R.40B:S
+                 839    1660B: (LDI,2) W MOVE B.60B:S,
+                 839    1662B: (LDI,1) R.44B:S
+                 839    1663B: (LDI,1) CALL 
+                 839    1664B: (APA,4) #PCLC+37'777776114B,
+                 839    1670B: (LDI,1) 0B
+                 839    1671B: (LDI,1) IF K  RET
+                 840    1672B: (LDI,1) RET
+                 840    1673B: (DMO,0)
+                 840    11360B: (LDI,1) DATA 101B A
+                 840    11361B: (LDI,1) DATA 114B L
+                 840    11362B: (LDI,1) DATA 55B -
+                 840    11363B: (LDI,1) DATA 55B -
+                 840    11364B: (LDI,1) DATA 40B  
+                 840    11365B: (LDI,3) DATA 0B    
+                 840    11370B: (PMO,0)
+                 840    1673B: (FMO,4 #PCLC-371B)
+                 840    1302B: (ADI,4) DATA (#DCLC)+11370B
+                 840    1306B: (DMO,0)
+                 840    11370B: (ADA,4) DATA #DCLC+37777777770B
+                 840    11374B: (LDI,4) DATA 0B     
+                 840    11400B: (LDI,4) DATA 1B     
+                 840    11404B: (PMO,0)
+                 840    1673B: (FMO,4 #PCLC-360B)
+                 840    1313B: (ADI,4) DATA (#DCLC)+11404B
+                 840    1317B: (DMO,0)
+                 840    11404B: (ADA,4) DATA #DCLC+37777777756B
+                 840    11410B: (LDI,4) DATA 0B     
+                 840    11414B: (LDI,4) DATA 2B     
+                 840    11420B: (LDI,1) DATA 101B A
+                 840    11421B: (LDI,1) DATA 114B L
+                 840    11422B: (LDI,2) DATA 0B   
+                 840    11424B: (PMO,0)
+                 840    1673B: (FMO,4 #PCLC-334B)
+                 840    1337B: (ADI,4) DATA (#DCLC)+11424B
+                 840    1343B: (DMO,0)
+                 840    11424B: (ADA,4) DATA #DCLC+37777777774B
+                 840    11430B: (LDI,4) DATA 0B     
+                 840    11434B: (LDI,4) DATA 1B     
+                 840    11440B: (LDI,1) DATA 101B A
+                 840    11441B: (LDI,1) DATA 114B L
+                 840    11442B: (LDI,1) DATA 44B 
+
+                 840    11443B: (LDI,1) DATA 0B  
+                 840    11444B: (PMO,0)
+                 840    1673B: (FMO,4 #PCLC-303B)
+                 840    1370B: (ADI,4) DATA (#DCLC)+11444B
+                 840    1374B: (DMO,0)
+                 840    11444B: (ADA,4) DATA #DCLC+37777777774B
+                 840    11450B: (LDI,4) DATA 0B     
+                 840    11454B: (LDI,4) DATA 1B     
+                 840    11460B: (PMO,0)
+                 840    1673B: (FMO,4 #PCLC-272B)
+                 840    1401B: (ADI,4) DATA (#DCLC)+11460B
+                 840    1405B: (DMO,0)
+                 840    11460B: (ADA,4) DATA #DCLC+37777777762B
+                 840    11464B: (LDI,4) DATA 0B     
+                 840    11470B: (LDI,4) DATA 0B     
+                 840    11474B: (LDI,4) DATA 4010071143B   rc
+                 840    11500B: (LDI,4) DATA 16610071564B v st
+                 840    11504B: (LDI,4) DATA 14135072563B atus
+                 840    11510B: (LDI,1) DATA 40B  
+                 840    11511B: (LDI,1) DATA 157B o
+                 840    11512B: (LDI,1) DATA 153B k
+                 840    11513B: (LDI,1) DATA 0B  
+                 840    11514B: (PMO,0)
+                 840    1673B: (FMO,4 #PCLC-250B)
+                 840    1423B: (ADI,4) DATA (#DCLC)+11514B
+                 840    1427B: (DMO,0)
+                 840    11514B: (ADA,4) DATA #DCLC+37777777760B
+                 840    11520B: (LDI,4) DATA 0B     
+                 840    11524B: (LDI,4) DATA 16B     
+                 840    11530B: (LDI,4) DATA 4010071145B   re
+                 840    11534B: (LDI,4) DATA 14110071564B a st
+                 840    11540B: (LDI,4) DATA 14135072563B atus
+                 840    11544B: (LDI,1) DATA 40B  
+                 840    11545B: (LDI,1) DATA 157B o
+                 840    11546B: (LDI,1) DATA 153B k
+                 840    11547B: (LDI,1) DATA 0B  
+                 840    11550B: (PMO,0)
+                 840    1673B: (FMO,4 #PCLC-202B)
+                 840    1471B: (ADI,4) DATA (#DCLC)+11550B
+                 840    1475B: (DMO,0)
+                 840    11550B: (ADA,4) DATA #DCLC+37777777760B
+                 840    11554B: (LDI,4) DATA 0B     
+                 840    11560B: (LDI,4) DATA 16B     
+                 840    11564B: (LDI,4) DATA 4010066145B   le
+                 840    11570B: (LDI,4) DATA 15631672150B ngth
+                 840    11574B: (LDI,4) DATA 4030271440B  as 
+                 840    11600B: (LDI,4) DATA 16331267164B sent
+                 840    11604B: (PMO,0)
+                 840    1673B: (FMO,4 #PCLC-147B)
+                 840    1524B: (ADI,4) DATA (#DCLC)+11604B
+                 840    1530B: (DMO,0)
+                 840    11604B: (ADA,4) DATA #DCLC+37777777760B
+                 840    11610B: (LDI,4) DATA 0B     
+                 840    11614B: (LDI,4) DATA 17B     
+                 840    11620B: (LDI,4) DATA 4010063151B   fi
+                 840    11624B: (LDI,4) DATA 16234672040B rst 
+                 840    11630B: (LDI,4) DATA 14236272145B byte
+                 840    11634B: (PMO,0)
+                 840    1673B: (FMO,4 #PCLC-53B)
+                 840    1620B: (ADI,4) DATA (#DCLC)+11634B
+                 840    1624B: (DMO,0)
+                 840    11634B: (ADA,4) DATA #DCLC+37777777764B
+                 840    11640B: (LDI,4) DATA 0B     
+                 840    11644B: (LDI,4) DATA 13B     
+                 840    11650B: (LDI,4) DATA 4010066141B   la
+                 840    11654B: (LDI,4) DATA 16335020142B st b
+                 840    11660B: (LDI,4) DATA 17135062440B yte 
+                 840    11664B: (PMO,0)
+                 840    1673B: (FMO,4 #PCLC-24B)
+                 840    1647B: (ADI,4) DATA (#DCLC)+11664B
+                 840    1653B: (DMO,0)
+                 840    11664B: (ADA,4) DATA #DCLC+37777777764B
+                 840    11670B: (LDI,4) DATA 0B     
+                 840    11674B: (LDI,4) DATA 13B     
+                 840    11700B: (PMO,0)
+                 840    1673B: (FMO,4 #PCLC-404B)
+                 840    1267B: (ADI,4) DATA (#DCLC)+64B
+                 840    1273B: (DMO,0)
+   841   (181)  
+   842   (182)      PROGRAM : chatKTest
+   843   (183)          INTEGER : st
+   844   (184)  
+   845   (185)          INISTACK stack
+   846   (186)  
+   847   (187)          OUTPUT(1, 'AL', 'CHATKT - the kernel send/receive path, by loopback$')
+   848   (188)  
+   849   (189)          % Secure, exactly as the product sends - on receive a secure
+   850   (190)          % message becomes PORT current as well as task current, and the
+   851   (191)          % live system runs entirely on secure sends.
+   852   (192)          2**XFSEC =: sendFlags
+   853   (193)  
+   854   (194)          xmpfopn(0, myPort) =: st
+   855   (195)          check('open port', st, XMOK)
+   856   (196)          xmpfp2m(0, myPort, myMagic) =: st
+   857   (197)          check('own magic', st, XMOK)
+   858   (198)  
+   859   (199)          % ---- PHASE 1: three sequential round trips, distinct letter and
+   860   (200)          % ---- length each. The quiet case: nothing else is current when
+   861   (201)          % ---- the send is built. If THIS repeats, the whole product model
+   862   (202)          % ---- is wrong, not just the busy case.
+   863   (203)          OUTPUT(1, 'AL', '$')
+   864   (204)          OUTPUT(1, 'AL', 'phase 1 - sequential, port quiet$')
+   865   (205)  
+   866   (206)          fillOut(0, 20)
+   867   (207)          sendLikeSv(20)
+   868   (208)          check('p1 A get', getSt, XMOK)
+   869   (209)          check('p1 A wri', wriSt, XMOK)
+                 869    11700B: (PMO,0)
+                 869    1673B: (MSA,0)
+                 869    1673B: (LDI,1) INIT 
+                 869    1674B: (ADA,4) #DCLC+37'777766100B,
+                 869    1700B: (LDI,1) 
+                 869    1701B: (LDI,4) +0B,
+                 869    1705B: (LDI,3) 7644B
+                 847    1710B: (LDI,2) R := B.10B:S
+                 847    1712B: (LDI,2) W SET1 R.24B:S
+                 847    1714B: (LDI,3) BY BMOVE 
+                 847    1717B: (ADA,4) #DCLC+37777766100B,
+   870   (210)          check('p1 A snd', sndSt, XMOK)
+                 870    1723B: (LDI,2) R.30B:S,14B
+                 870    1725B: (LDI,3) BY BMOVE 
+                 870    1730B: (ADA,4) #DCLC+37777766100B,
+                 870    1734B: (LDI,2) R.44B:S,14B
+                 870    1736B: (LDI,1) CALL 
+                 870    1737B: (REF,0) #UTBY,
+                 870    1743B: (LDI,1) 0B
+                 870    1744B: (LDI,1) IF K  RET
+                 852    1745B: (LDI,4) W MOVE 1000B,
+                 852    1751B: (LDI,1) 
+                 852    1752B: (ADA,4) #DCLC+37777776764B
+   871   (211)          recvLikeCl(0)
+                 854    1756B: (LDI,2) R := B.10B:S
+                 854    1760B: (LDI,2) W STZ R.24B:S
+                 854    1762B: (LDI,1) CALL 
+                 854    1763B: (REF,0) XMPFOPN,
+   872   (212)          checkMsg(0, 20, 'p1 msg A len 20')
+                 872    1767B: (LDI,1) 0B
+                 872    1770B: (LDI,1) IF K  RET
+                 872    1771B: (LDI,2) R := B.10B:S
+                 872    1773B: (LDI,2) W MOVE R.30B:S,
+                 872    1775B: (LDI,1) 
+                 872    1776B: (ADA,4) #DCLC+37777776754B
+                 872    2002B: (LDI,2) W1 =: B.24B:S
+                 855    2004B: (LDI,3) BY BMOVE 
+                 855    2007B: (ADA,4) #DCLC+37777766100B,
+                 855    2013B: (LDI,2) R.24B:S,14B
+                 855    2015B: (LDI,2) W1 =: R.40B:S
+                 855    2017B: (LDI,2) W STZ R.44B:S
+   873   (213)  
+   874   (214)          fillOut(1, 24)
+                 874    2021B: (LDI,1) CALL 
+                 874    2022B: (APA,4) #PCLC+37'777775756B,
+                 874    2026B: (LDI,1) 0B
+                 874    2027B: (LDI,1) IF K  RET
+                 856    2030B: (LDI,2) R := B.10B:S
+                 856    2032B: (LDI,2) W STZ R.24B:S
+                 856    2034B: (LDI,2) W MOVE 
+   875   (215)          sendLikeSv(24)
+                 875    2036B: (ADA,4) #DCLC+37777776754B,
+                 875    2042B: (LDI,1) R.30B:S
+                 875    2043B: (LDI,1) CALL 
+                 875    2044B: (REF,0) XMPFP2M,
+                 875    2050B: (LDI,1) 0B
+                 875    2051B: (LDI,1) IF K  RET
+                 875    2052B: (LDI,2) R := B.10B:S
+   876   (216)          recvLikeCl(0)
+                 876    2054B: (LDI,2) W MOVE R.34B:S,
+                 876    2056B: (LDI,1) 
+                 876    2057B: (ADA,4) #DCLC+37777776760B
+   877   (217)          checkMsg(1, 24, 'p1 msg B len 24')
+                 877    2063B: (LDI,2) W1 =: B.24B:S
+                 857    2065B: (LDI,3) BY BMOVE 
+                 857    2070B: (ADA,4) #DCLC+37777766100B,
+                 857    2074B: (LDI,2) R.24B:S,14B
+                 857    2076B: (LDI,2) W1 =: R.40B:S
+                 857    2100B: (LDI,2) W STZ R.44B:S
+                 857    2102B: (LDI,1) CALL 
+                 857    2103B: (APA,4) #PCLC+37'777775675B,
+                 857    2107B: (LDI,1) 0B
+                 857    2110B: (LDI,1) IF K  RET
+                 863    2111B: (LDI,2) R := B.10B:S
+                 863    2113B: (LDI,2) W SET1 R.24B:S
+   878   (218)  
+   879   (219)          fillOut(2, 28)
+                 879    2115B: (LDI,3) BY BMOVE 
+                 879    2120B: (ADA,4) #DCLC+37777766100B,
+                 879    2124B: (LDI,2) R.30B:S,14B
+                 879    2126B: (LDI,3) BY BMOVE 
+   880   (220)          sendLikeSv(28)
+                 880    2131B: (ADA,4) #DCLC+37777766100B,
+                 880    2135B: (LDI,2) R.44B:S,14B
+                 880    2137B: (LDI,1) CALL 
+                 880    2140B: (REF,0) #UTBY,
+                 880    2144B: (LDI,1) 0B
+                 880    2145B: (LDI,1) IF K  RET
+                 864    2146B: (LDI,2) R := B.10B:S
+   881   (221)          recvLikeCl(0)
+                 881    2150B: (LDI,2) W SET1 R.24B:S
+                 881    2152B: (LDI,3) BY BMOVE 
+                 881    2155B: (ADA,4) #DCLC+37777766100B,
+                 881    2161B: (LDI,2) R.30B:S,14B
+   882   (222)          checkMsg(2, 28, 'p1 msg C len 28')
+                 882    2163B: (LDI,3) BY BMOVE 
+                 882    2166B: (ADA,4) #DCLC+37777766100B,
+                 882    2172B: (LDI,2) R.44B:S,14B
+                 882    2174B: (LDI,1) CALL 
+                 882    2175B: (REF,0) #UTBY,
+                 882    2201B: (LDI,1) 0B
+                 882    2202B: (LDI,1) IF K  RET
+                 866    2203B: (LDI,2) R := B.10B:S
+                 866    2205B: (LDI,2) W STZ R.24B:S
+                 866    2207B: (LDI,2) W MOVE 24B,
+                 866    2211B: (LDI,1) R.30B:S
+                 866    2212B: (LDI,1) CALL 
+   883   (223)  
+   884   (224)          % ---- PHASE 2: two messages QUEUED before either is read. The
+   885   (225)          % ---- second send is built while the first sits unreceived on the
+   886   (226)          % ---- port - the shape of a busy room.
+   887   (227)          OUTPUT(1, 'AL', '$')
+                 887    2213B: (APA,4) #PCLC+37'777776234B,
+                 887    2217B: (LDI,1) 0B
+                 887    2220B: (LDI,1) IF K  RET
+                 867    2221B: (LDI,2) R := B.10B:S
+                 867    2223B: (LDI,2) W MOVE 24B,
+                 867    2225B: (LDI,1) R.24B:S
+                 867    2226B: (LDI,1) CALL 
+                 867    2227B: (APA,4) #PCLC+37'777776327B,
+                 867    2233B: (LDI,1) 0B
+                 867    2234B: (LDI,1) IF K  RET
+                 868    2235B: (LDI,2) R := B.10B:S
+                 868    2237B: (LDI,3) BY BMOVE 
+                 868    2242B: (ADA,4) #DCLC+37777766100B,
+   888   (228)          OUTPUT(1, 'AL', 'phase 2 - two queued before reading$')
+                 888    2246B: (LDI,2) R.24B:S,14B
+                 888    2250B: (LDI,2) W MOVE 
+                 888    2252B: (ADA,4) #DCLC+37777776770B,
+                 888    2256B: (LDI,1) R.40B:S
+                 888    2257B: (LDI,2) W STZ R.44B:S
+                 888    2261B: (LDI,1) CALL 
+                 888    2262B: (APA,4) #PCLC+37'777775516B,
+                 888    2266B: (LDI,1) 0B
+                 888    2267B: (LDI,1) IF K  RET
+                 869    2270B: (LDI,2) R := B.10B:S
+                 869    2272B: (LDI,3) BY BMOVE 
+                 869    2275B: (ADA,4) #DCLC+37777766100B,
+                 869    2301B: (LDI,2) R.24B:S,14B
+                 869    2303B: (LDI,2) W MOVE 
+   889   (229)  
+   890   (230)          fillOut(3, 32)
+                 890    2305B: (ADA,4) #DCLC+37777776774B,
+                 890    2311B: (LDI,1) R.40B:S
+                 890    2312B: (LDI,2) W STZ R.44B:S
+                 890    2314B: (LDI,1) CALL 
+                 890    2315B: (APA,4) #PCLC+37'777775463B,
+                 890    2321B: (LDI,1) 0B
+                 890    2322B: (LDI,1) IF K  RET
+                 870    2323B: (LDI,2) R := B.10B:S
+   891   (231)          sendLikeSv(32)
+                 891    2325B: (LDI,3) BY BMOVE 
+                 891    2330B: (ADA,4) #DCLC+37777766100B,
+                 891    2334B: (LDI,2) R.24B:S,14B
+                 891    2336B: (LDI,2) W MOVE 
+                 891    2340B: (ADA,4) #DCLC+37777777000B,
+   892   (232)          fillOut(4, 36)
+                 892    2344B: (LDI,1) R.40B:S
+                 892    2345B: (LDI,2) W STZ R.44B:S
+                 892    2347B: (LDI,1) CALL 
+                 892    2350B: (APA,4) #PCLC+37'777775430B,
+                 892    2354B: (LDI,1) 0B
+                 892    2355B: (LDI,1) IF K  RET
+                 871    2356B: (LDI,2) R := B.10B:S
+                 871    2360B: (LDI,2) W STZ R.24B:S
+   893   (233)          sendLikeSv(36)
+                 893    2362B: (LDI,1) CALL 
+                 893    2363B: (APA,4) #PCLC+37'777776352B,
+                 893    2367B: (LDI,1) 0B
+                 893    2370B: (LDI,1) IF K  RET
+                 872    2371B: (LDI,2) R := B.10B:S
+                 872    2373B: (LDI,2) W STZ R.24B:S
+                 872    2375B: (LDI,2) W MOVE 24B,
+   894   (234)          recvLikeCl(0)
+                 894    2377B: (LDI,1) R.30B:S
+                 894    2400B: (LDI,3) BY BMOVE 
+                 894    2403B: (ADA,4) #DCLC+37777766100B,
+                 894    2407B: (LDI,2) R.34B:S,14B
+                 894    2411B: (LDI,1) CALL 
+   895   (235)          checkMsg(3, 32, 'p2 first out is D len 32')
+                 895    2412B: (APA,4) #PCLC+37'777776653B,
+                 895    2416B: (LDI,1) 0B
+                 895    2417B: (LDI,1) IF K  RET
+                 874    2420B: (LDI,2) R := B.10B:S
+                 874    2422B: (LDI,2) W SET1 R.24B:S
+                 874    2424B: (LDI,2) W MOVE 30B,
+                 874    2426B: (LDI,1) R.30B:S
+                 874    2427B: (LDI,1) CALL 
+                 874    2430B: (APA,4) #PCLC+37'777776017B,
+                 874    2434B: (LDI,1) 0B
+                 874    2435B: (LDI,1) IF K  RET
+                 875    2436B: (LDI,2) R := B.10B:S
+                 875    2440B: (LDI,2) W MOVE 30B,
+   896   (236)          recvLikeCl(0)
+                 896    2442B: (LDI,1) R.24B:S
+                 896    2443B: (LDI,1) CALL 
+                 896    2444B: (APA,4) #PCLC+37'777776112B,
+                 896    2450B: (LDI,1) 0B
+                 896    2451B: (LDI,1) IF K  RET
+                 876    2452B: (LDI,2) R := B.10B:S
+   897   (237)          checkMsg(4, 36, 'p2 second out is E len 36')
+                 897    2454B: (LDI,2) W STZ R.24B:S
+                 897    2456B: (LDI,1) CALL 
+                 897    2457B: (APA,4) #PCLC+37'777776256B,
+                 897    2463B: (LDI,1) 0B
+                 897    2464B: (LDI,1) IF K  RET
+                 877    2465B: (LDI,2) R := B.10B:S
+                 877    2467B: (LDI,2) W SET1 R.24B:S
+                 877    2471B: (LDI,2) W MOVE 30B,
+                 877    2473B: (LDI,1) R.30B:S
+                 877    2474B: (LDI,3) BY BMOVE 
+                 877    2477B: (ADA,4) #DCLC+37777766100B,
+                 877    2503B: (LDI,2) R.34B:S,14B
+                 877    2505B: (LDI,1) CALL 
+                 877    2506B: (APA,4) #PCLC+37'777776557B,
+   898   (238)  
+   899   (239)          % ---- PHASE 3: THE SERVER'S REAL SITUATION. A message is received
+   900   (240)          % ---- and HELD (task current, and - secure - port current) while
+   901   (241)          % ---- replies are built and sent, exactly like a server that has
+   902   (242)          % ---- not yet released the arrival it is answering, or any task
+   903   (243)          % ---- whose release did not clear the current-message pointers.
+   904   (244)          % ---- If xmpfwri prefers the held arrival over the fresh buffer,
+   905   (245)          % ---- what arrives below is F's content (or rubbish), not A's -
+   906   (246)          % ---- and the repeat-first-message bug is reproduced offline.
+   907   (247)          OUTPUT(1, 'AL', '$')
+                 907    2512B: (LDI,1) 0B
+                 907    2513B: (LDI,1) IF K  RET
+                 879    2514B: (LDI,2) R := B.10B:S
+                 879    2516B: (LDI,2) W MOVE 2B,
+                 879    2520B: (LDI,1) R.24B:S
+                 879    2521B: (LDI,2) W MOVE 34B,
+                 879    2523B: (LDI,1) R.30B:S
+                 879    2524B: (LDI,1) CALL 
+                 879    2525B: (APA,4) #PCLC+37'777775722B,
+                 879    2531B: (LDI,1) 0B
+                 879    2532B: (LDI,1) IF K  RET
+                 880    2533B: (LDI,2) R := B.10B:S
+                 880    2535B: (LDI,2) W MOVE 34B,
+                 880    2537B: (LDI,1) R.24B:S
+                 880    2540B: (LDI,1) CALL 
+                 880    2541B: (APA,4) #PCLC+37'777776015B,
+   908   (248)          OUTPUT(1, 'AL', 'phase 3 - reply built while an arrival is HELD$')
+                 908    2545B: (LDI,1) 0B
+                 908    2546B: (LDI,1) IF K  RET
+                 881    2547B: (LDI,2) R := B.10B:S
+                 881    2551B: (LDI,2) W STZ R.24B:S
+                 881    2553B: (LDI,1) CALL 
+                 881    2554B: (APA,4) #PCLC+37'777776161B,
+                 881    2560B: (LDI,1) 0B
+                 881    2561B: (LDI,1) IF K  RET
+                 882    2562B: (LDI,2) R := B.10B:S
+                 882    2564B: (LDI,2) W MOVE 2B,
+                 882    2566B: (LDI,1) R.24B:S
+                 882    2567B: (LDI,2) W MOVE 34B,
+                 882    2571B: (LDI,1) R.30B:S
+                 882    2572B: (LDI,3) BY BMOVE 
+                 882    2575B: (ADA,4) #DCLC+37777766100B,
+   909   (249)  
+   910   (250)          fillOut(5, 40)
+                 910    2601B: (LDI,2) R.34B:S,14B
+                 910    2603B: (LDI,1) CALL 
+                 910    2604B: (APA,4) #PCLC+37'777776461B,
+                 910    2610B: (LDI,1) 0B
+                 910    2611B: (LDI,1) IF K  RET
+                 887    2612B: (LDI,2) R := B.10B:S
+                 887    2614B: (LDI,2) W SET1 R.24B:S
+                 887    2616B: (LDI,3) BY BMOVE 
+   911   (251)          sendLikeSv(40)
+                 911    2621B: (ADA,4) #DCLC+37777766100B,
+                 911    2625B: (LDI,2) R.30B:S,14B
+                 911    2627B: (LDI,3) BY BMOVE 
+                 911    2632B: (ADA,4) #DCLC+37777766100B,
+   912   (252)          recvLikeCl(1)
+                 912    2636B: (LDI,2) R.44B:S,14B
+                 912    2640B: (LDI,1) CALL 
+                 912    2641B: (REF,0) #UTBY,
+                 912    2645B: (LDI,1) 0B
+                 912    2646B: (LDI,1) IF K  RET
+                 888    2647B: (LDI,2) R := B.10B:S
+   913   (253)          checkMsg(5, 40, 'p3 arrival F len 40 held')
+                 913    2651B: (LDI,2) W SET1 R.24B:S
+                 913    2653B: (LDI,3) BY BMOVE 
+                 913    2656B: (ADA,4) #DCLC+37777766100B,
+                 913    2662B: (LDI,2) R.30B:S,14B
+                 913    2664B: (LDI,3) BY BMOVE 
+                 913    2667B: (ADA,4) #DCLC+37777766100B,
+                 913    2673B: (LDI,2) R.44B:S,14B
+                 913    2675B: (LDI,1) CALL 
+                 913    2676B: (REF,0) #UTBY,
+   914   (254)  
+   915   (255)          % Two replies while F is still held - a broadcast to two seats.
+   916   (256)          fillOut(0, 44)
+                 916    2702B: (LDI,1) 0B
+                 916    2703B: (LDI,1) IF K  RET
+                 890    2704B: (LDI,2) R := B.10B:S
+                 890    2706B: (LDI,2) W MOVE 3B,
+                 890    2710B: (LDI,1) R.24B:S
+                 890    2711B: (LDI,3) W MOVE 40B,
+                 890    2714B: (LDI,1) R.30B:S
+                 890    2715B: (LDI,1) CALL 
+   917   (257)          sendLikeSv(44)
+                 917    2716B: (APA,4) #PCLC+37'777775531B,
+                 917    2722B: (LDI,1) 0B
+                 917    2723B: (LDI,1) IF K  RET
+                 891    2724B: (LDI,2) R := B.10B:S
+                 891    2726B: (LDI,3) W MOVE 40B,
+                 891    2731B: (LDI,1) R.24B:S
+                 891    2732B: (LDI,1) CALL 
+                 891    2733B: (APA,4) #PCLC+37'777775623B,
+   918   (258)          check('p3 reply A get', getSt, XMOK)
+                 918    2737B: (LDI,1) 0B
+                 918    2740B: (LDI,1) IF K  RET
+                 892    2741B: (LDI,2) R := B.10B:S
+                 892    2743B: (LDI,2) W MOVE 4B,
+                 892    2745B: (LDI,1) R.24B:S
+                 892    2746B: (LDI,3) W MOVE 44B,
+                 892    2751B: (LDI,1) R.30B:S
+                 892    2752B: (LDI,1) CALL 
+                 892    2753B: (APA,4) #PCLC+37'777775474B,
+                 892    2757B: (LDI,1) 0B
+                 892    2760B: (LDI,1) IF K  RET
+                 893    2761B: (LDI,2) R := B.10B:S
+                 893    2763B: (LDI,3) W MOVE 44B,
+                 893    2766B: (LDI,1) R.24B:S
+                 893    2767B: (LDI,1) CALL 
+   919   (259)          check('p3 reply A wri', wriSt, XMOK)
+                 919    2770B: (APA,4) #PCLC+37'777775566B,
+                 919    2774B: (LDI,1) 0B
+                 919    2775B: (LDI,1) IF K  RET
+                 894    2776B: (LDI,2) R := B.10B:S
+                 894    3000B: (LDI,2) W STZ R.24B:S
+                 894    3002B: (LDI,1) CALL 
+                 894    3003B: (APA,4) #PCLC+37'777775732B,
+                 894    3007B: (LDI,1) 0B
+                 894    3010B: (LDI,1) IF K  RET
+                 895    3011B: (LDI,2) R := B.10B:S
+                 895    3013B: (LDI,2) W MOVE 3B,
+                 895    3015B: (LDI,1) R.24B:S
+                 895    3016B: (LDI,3) W MOVE 40B,
+                 895    3021B: (LDI,1) R.30B:S
+                 895    3022B: (LDI,3) BY BMOVE 
+   920   (260)          check('p3 reply A snd', sndSt, XMOK)
+                 920    3025B: (ADA,4) #DCLC+37777766100B,
+                 920    3031B: (LDI,2) R.34B:S,14B
+                 920    3033B: (LDI,1) CALL 
+                 920    3034B: (APA,4) #PCLC+37'777776231B,
+                 920    3040B: (LDI,1) 0B
+                 920    3041B: (LDI,1) IF K  RET
+                 896    3042B: (LDI,2) R := B.10B:S
+                 896    3044B: (LDI,2) W STZ R.24B:S
+                 896    3046B: (LDI,1) CALL 
+                 896    3047B: (APA,4) #PCLC+37'777775666B,
+                 896    3053B: (LDI,1) 0B
+                 896    3054B: (LDI,1) IF K  RET
+                 897    3055B: (LDI,2) R := B.10B:S
+   921   (261)          fillOut(1, 48)
+                 921    3057B: (LDI,2) W MOVE 4B,
+                 921    3061B: (LDI,1) R.24B:S
+                 921    3062B: (LDI,3) W MOVE 44B,
+                 921    3065B: (LDI,1) R.30B:S
+                 921    3066B: (LDI,3) BY BMOVE 
+                 921    3071B: (ADA,4) #DCLC+37777766100B,
+   922   (262)          sendLikeSv(48)
+                 922    3075B: (LDI,2) R.34B:S,14B
+                 922    3077B: (LDI,1) CALL 
+                 922    3100B: (APA,4) #PCLC+37'777776165B,
+                 922    3104B: (LDI,1) 0B
+                 922    3105B: (LDI,1) IF K  RET
+                 907    3106B: (LDI,2) R := B.10B:S
+                 907    3110B: (LDI,2) W SET1 R.24B:S
+                 907    3112B: (LDI,3) BY BMOVE 
+   923   (263)  
+   924   (264)          % Now let go of F, the way the server releases after handling.
+   925   (265)          xmpfrel(0, rcvIdent) =: relSt
+                 925    3115B: (ADA,4) #DCLC+37777766100B,
+                 925    3121B: (LDI,2) R.30B:S,14B
+                 925    3123B: (LDI,3) BY BMOVE 
+                 925    3126B: (ADA,4) #DCLC+37777766100B,
+                 925    3132B: (LDI,2) R.44B:S,14B
+                 925    3134B: (LDI,1) CALL 
+                 925    3135B: (REF,0) #UTBY,
+                 925    3141B: (LDI,1) 0B
+                 925    3142B: (LDI,1) IF K  RET
+   926   (266)          check('p3 release F', relSt, XMOK)
+                 908    3143B: (LDI,2) R := B.10B:S
+                 908    3145B: (LDI,2) W SET1 R.24B:S
+                 908    3147B: (LDI,3) BY BMOVE 
+                 908    3152B: (ADA,4) #DCLC+37777766100B,
+                 908    3156B: (LDI,2) R.30B:S,14B
+                 908    3160B: (LDI,3) BY BMOVE 
+                 908    3163B: (ADA,4) #DCLC+37777766100B,
+                 908    3167B: (LDI,2) R.44B:S,14B
+   927   (267)  
+   928   (268)          recvLikeCl(0)
+                 928    3171B: (LDI,1) CALL 
+                 928    3172B: (REF,0) #UTBY,
+                 928    3176B: (LDI,1) 0B
+                 928    3177B: (LDI,1) IF K  RET
+                 910    3200B: (LDI,2) R := B.10B:S
+                 910    3202B: (LDI,2) W MOVE 5B,
+   929   (269)          checkMsg(0, 44, 'p3 reply A len 44 intact')
+                 929    3204B: (LDI,1) R.24B:S
+                 929    3205B: (LDI,3) W MOVE 50B,
+                 929    3210B: (LDI,1) R.30B:S
+                 929    3211B: (LDI,1) CALL 
+                 929    3212B: (APA,4) #PCLC+37'777775235B,
+                 929    3216B: (LDI,1) 0B
+                 929    3217B: (LDI,1) IF K  RET
+                 911    3220B: (LDI,2) R := B.10B:S
+                 911    3222B: (LDI,3) W MOVE 50B,
+                 911    3225B: (LDI,1) R.24B:S
+                 911    3226B: (LDI,1) CALL 
+                 911    3227B: (APA,4) #PCLC+37'777775327B,
+   930   (270)          recvLikeCl(0)
+                 930    3233B: (LDI,1) 0B
+                 930    3234B: (LDI,1) IF K  RET
+                 912    3235B: (LDI,2) R := B.10B:S
+                 912    3237B: (LDI,2) W SET1 R.24B:S
+                 912    3241B: (LDI,1) CALL 
+                 912    3242B: (APA,4) #PCLC+37'777775473B,
+   931   (271)          checkMsg(1, 48, 'p3 reply B len 48 intact')
+                 931    3246B: (LDI,1) 0B
+                 931    3247B: (LDI,1) IF K  RET
+                 913    3250B: (LDI,2) R := B.10B:S
+                 913    3252B: (LDI,2) W MOVE 5B,
+                 913    3254B: (LDI,1) R.24B:S
+                 913    3255B: (LDI,3) W MOVE 50B,
+                 913    3260B: (LDI,1) R.30B:S
+                 913    3261B: (LDI,3) BY BMOVE 
+                 913    3264B: (ADA,4) #DCLC+37777766100B,
+                 913    3270B: (LDI,2) R.34B:S,14B
+                 913    3272B: (LDI,1) CALL 
+                 913    3273B: (APA,4) #PCLC+37'777775772B,
+   932   (272)  
+   933   (273)          xmpfcls(0, myPort) =: st
+                 933    3277B: (LDI,1) 0B
+                 933    3300B: (LDI,1) IF K  RET
+                 916    3301B: (LDI,2) R := B.10B:S
+                 916    3303B: (LDI,2) W STZ R.24B:S
+                 916    3305B: (LDI,3) W MOVE 54B,
+                 916    3310B: (LDI,1) R.30B:S
+                 916    3311B: (LDI,1) CALL 
+                 916    3312B: (APA,4) #PCLC+37'777775135B,
+                 916    3316B: (LDI,1) 0B
+                 916    3317B: (LDI,1) IF K  RET
+                 917    3320B: (LDI,2) R := B.10B:S
+   934   (274)  
+   935   (275)          OUTPUT(1, 'AL', '$')
+                 935    3322B: (LDI,3) W MOVE 54B,
+                 935    3325B: (LDI,1) R.24B:S
+                 935    3326B: (LDI,1) CALL 
+                 935    3327B: (APA,4) #PCLC+37'777775227B,
+                 935    3333B: (LDI,1) 0B
+                 935    3334B: (LDI,1) IF K  RET
+                 918    3335B: (LDI,2) R := B.10B:S
+                 918    3337B: (LDI,3) BY BMOVE 
+                 918    3342B: (ADA,4) #DCLC+37777766100B,
+                 918    3346B: (LDI,2) R.24B:S,14B
+                 918    3350B: (LDI,2) W MOVE 
+                 918    3352B: (ADA,4) #DCLC+37777776770B,
+                 918    3356B: (LDI,1) R.40B:S
+                 918    3357B: (LDI,2) W STZ R.44B:S
+   936   (276)          OUTPUT(1, 'AL', 'passed ')
+                 936    3361B: (LDI,1) CALL 
+                 936    3362B: (APA,4) #PCLC+37'777774416B,
+                 936    3366B: (LDI,1) 0B
+                 936    3367B: (LDI,1) IF K  RET
+                 919    3370B: (LDI,2) R := B.10B:S
+                 919    3372B: (LDI,3) BY BMOVE 
+                 919    3375B: (ADA,4) #DCLC+37777766100B,
+                 919    3401B: (LDI,2) R.24B:S,14B
+                 919    3403B: (LDI,2) W MOVE 
+                 919    3405B: (ADA,4) #DCLC+37777776774B,
+                 919    3411B: (LDI,1) R.40B:S
+                 919    3412B: (LDI,2) W STZ R.44B:S
+   937   (277)          OUTPUT(1, 'I', passed)
+                 937    3414B: (LDI,1) CALL 
+                 937    3415B: (APA,4) #PCLC+37'777774363B,
+                 937    3421B: (LDI,1) 0B
+                 937    3422B: (LDI,1) IF K  RET
+                 920    3423B: (LDI,2) R := B.10B:S
+                 920    3425B: (LDI,3) BY BMOVE 
+                 920    3430B: (ADA,4) #DCLC+37777766100B,
+                 920    3434B: (LDI,2) R.24B:S,14B
+                 920    3436B: (LDI,2) W MOVE 
+                 920    3440B: (ADA,4) #DCLC+37777777000B,
+                 920    3444B: (LDI,1) R.40B:S
+                 920    3445B: (LDI,2) W STZ R.44B:S
+   938   (278)          OUTPUT(1, 'AL', '  failed ')
+                 938    3447B: (LDI,1) CALL 
+                 938    3450B: (APA,4) #PCLC+37'777774330B,
+                 938    3454B: (LDI,1) 0B
+                 938    3455B: (LDI,1) IF K  RET
+                 921    3456B: (LDI,2) R := B.10B:S
+                 921    3460B: (LDI,2) W SET1 R.24B:S
+                 921    3462B: (LDI,3) W MOVE 60B,
+                 921    3465B: (LDI,1) R.30B:S
+                 921    3466B: (LDI,1) CALL 
+                 921    3467B: (APA,4) #PCLC+37'777774760B,
+                 921    3473B: (LDI,1) 0B
+                 921    3474B: (LDI,1) IF K  RET
+                 922    3475B: (LDI,2) R := B.10B:S
+                 922    3477B: (LDI,3) W MOVE 60B,
+                 922    3502B: (LDI,1) R.24B:S
+                 922    3503B: (LDI,1) CALL 
+                 922    3504B: (APA,4) #PCLC+37'777775052B,
+   939   (279)          OUTPUT(1, 'I', failed)
+                 939    3510B: (LDI,1) 0B
+                 939    3511B: (LDI,1) IF K  RET
+                 925    3512B: (LDI,2) R := B.10B:S
+                 925    3514B: (LDI,2) W STZ R.24B:S
+                 925    3516B: (LDI,2) W MOVE 
+                 925    3520B: (ADA,4) #DCLC+37777777050B,
+                 925    3524B: (LDI,1) R.30B:S
+                 925    3525B: (LDI,1) CALL 
+                 925    3526B: (REF,0) XMPFREL,
+                 925    3532B: (LDI,1) 0B
+                 925    3533B: (LDI,1) IF K  RET
+                 925    3534B: (LDI,2) W1 =: 
+                 925    3536B: (ADA,4) #DCLC+37777777014B
+   940   (280)          OUTPUT(1, 'AL', '$')
+                 926    3542B: (LDI,2) R := B.10B:S
+                 926    3544B: (LDI,3) BY BMOVE 
+                 926    3547B: (ADA,4) #DCLC+37777766100B,
+                 926    3553B: (LDI,2) R.24B:S,14B
+                 926    3555B: (LDI,2) W1 =: R.40B:S
+                 926    3557B: (LDI,2) W STZ R.44B:S
+                 926    3561B: (LDI,1) CALL 
+                 926    3562B: (APA,4) #PCLC+37'777774216B,
+                 926    3566B: (LDI,1) 0B
+                 926    3567B: (LDI,1) IF K  RET
+                 928    3570B: (LDI,2) R := B.10B:S
+                 928    3572B: (LDI,2) W STZ R.24B:S
+                 928    3574B: (LDI,1) CALL 
+   941   (281)          IF failed = 0 THEN
+                 941    3575B: (APA,4) #PCLC+37'777775140B,
+                 941    3601B: (LDI,1) 0B
+                 941    3602B: (LDI,1) IF K  RET
+                 929    3603B: (LDI,2) R := B.10B:S
+                 929    3605B: (LDI,2) W STZ R.24B:S
+   942   (282)              OUTPUT(1, 'AL', 'kernel path is good - the bug is elsewhere$')
+                 929    3607B: (LDI,3) W MOVE 54B,
+                 929    3612B: (LDI,1) R.30B:S
+                 929    3613B: (LDI,3) BY BMOVE 
+                 929    3616B: (ADA,4) #DCLC+37777766100B,
+                 929    3622B: (LDI,2) R.34B:S,14B
+                 929    3624B: (LDI,1) CALL 
+                 929    3625B: (APA,4) #PCLC+37'777775440B,
+                 929    3631B: (LDI,1) 0B
+                 929    3632B: (LDI,1) IF K  RET
+                 930    3633B: (LDI,2) R := B.10B:S
+                 930    3635B: (LDI,2) W STZ R.24B:S
+                 930    3637B: (LDI,1) CALL 
+                 930    3640B: (APA,4) #PCLC+37'777775075B,
+   943   (283)          ELSE
+                 930    3644B: (LDI,1) 0B
+                 930    3645B: (LDI,1) IF K  RET
+   944   (284)              OUTPUT(1, 'AL', 'KERNEL PATH MISBEHAVES - read which phase$')
+                 931    3646B: (LDI,2) R := B.10B:S
+                 931    3650B: (LDI,2) W SET1 R.24B:S
+                 931    3652B: (LDI,3) W MOVE 60B,
+                 931    3655B: (LDI,1) R.30B:S
+                 931    3656B: (LDI,3) BY BMOVE 
+                 931    3661B: (ADA,4) #DCLC+37777766100B,
+                 931    3665B: (LDI,2) R.34B:S,14B
+                 931    3667B: (LDI,1) CALL 
+                 931    3670B: (APA,4) #PCLC+37'777775375B,
+                 931    3674B: (LDI,1) 0B
+                 931    3675B: (LDI,1) IF K  RET
+                 933    3676B: (LDI,2) R := B.10B:S
+                 933    3700B: (LDI,2) W STZ R.24B:S
+                 933    3702B: (LDI,2) W MOVE 
+   945   (285)          ENDIF
+   946   (286)      ENDROUTINE
+                 946    3704B: (ADA,4) #DCLC+37777776754B,
+                 946    3710B: (LDI,1) R.30B:S
+                 946    3711B: (LDI,1) CALL 
+                 946    3712B: (REF,0) XMPFCLS,
+                 946    3716B: (LDI,1) 0B
+                 946    3717B: (LDI,1) IF K  RET
+                 946    3720B: (LDI,2) W1 =: B.24B:S
+                 935    3722B: (LDI,2) R := B.10B:S
+                 935    3724B: (LDI,2) W SET1 R.24B:S
+                 935    3726B: (LDI,3) BY BMOVE 
+                 935    3731B: (ADA,4) #DCLC+37777766100B,
+                 935    3735B: (LDI,2) R.30B:S,14B
+                 935    3737B: (LDI,3) BY BMOVE 
+                 935    3742B: (ADA,4) #DCLC+37777766100B,
+                 935    3746B: (LDI,2) R.44B:S,14B
+                 935    3750B: (LDI,1) CALL 
+                 935    3751B: (REF,0) #UTBY,
+                 935    3755B: (LDI,1) 0B
+                 935    3756B: (LDI,1) IF K  RET
+                 936    3757B: (LDI,2) R := B.10B:S
+                 936    3761B: (LDI,2) W SET1 R.24B:S
+                 936    3763B: (LDI,3) BY BMOVE 
+                 936    3766B: (ADA,4) #DCLC+37777766100B,
+                 936    3772B: (LDI,2) R.30B:S,14B
+                 936    3774B: (LDI,3) BY BMOVE 
+                 936    3777B: (ADA,4) #DCLC+37777766100B,
+                 936    4003B: (LDI,2) R.44B:S,14B
+                 936    4005B: (LDI,1) CALL 
+                 936    4006B: (REF,0) #UTBY,
+                 936    4012B: (LDI,1) 0B
+                 936    4013B: (LDI,1) IF K  RET
+                 937    4014B: (LDI,2) R := B.10B:S
+                 937    4016B: (LDI,2) W SET1 R.24B:S
+                 937    4020B: (LDI,3) BY BMOVE 
+                 937    4023B: (ADA,4) #DCLC+37777766100B,
+                 937    4027B: (LDI,2) R.30B:S,14B
+                 937    4031B: (LDI,2) W MOVE 
+                 937    4033B: (ADA,4) #DCLC+37777777054B,
+                 937    4037B: (LDI,1) R.44B:S
+                 937    4040B: (LDI,1) CALL 
+                 937    4041B: (REF,0) #UTI4,
+                 937    4045B: (LDI,1) 0B
+                 937    4046B: (LDI,1) IF K  RET
+                 938    4047B: (LDI,2) R := B.10B:S
+                 938    4051B: (LDI,2) W SET1 R.24B:S
+                 938    4053B: (LDI,3) BY BMOVE 
+                 938    4056B: (ADA,4) #DCLC+37777766100B,
+                 938    4062B: (LDI,2) R.30B:S,14B
+                 938    4064B: (LDI,3) BY BMOVE 
+                 938    4067B: (ADA,4) #DCLC+37777766100B,
+                 938    4073B: (LDI,2) R.44B:S,14B
+                 938    4075B: (LDI,1) CALL 
+                 938    4076B: (REF,0) #UTBY,
+                 938    4102B: (LDI,1) 0B
+                 938    4103B: (LDI,1) IF K  RET
+                 939    4104B: (LDI,2) R := B.10B:S
+                 939    4106B: (LDI,2) W SET1 R.24B:S
+                 939    4110B: (LDI,3) BY BMOVE 
+                 939    4113B: (ADA,4) #DCLC+37777766100B,
+                 939    4117B: (LDI,2) R.30B:S,14B
+                 939    4121B: (LDI,2) W MOVE 
+                 939    4123B: (ADA,4) #DCLC+37777777060B,
+                 939    4127B: (LDI,1) R.44B:S
+                 939    4130B: (LDI,1) CALL 
+                 939    4131B: (REF,0) #UTI4,
+                 939    4135B: (LDI,1) 0B
+                 939    4136B: (LDI,1) IF K  RET
+                 940    4137B: (LDI,2) R := B.10B:S
+                 940    4141B: (LDI,2) W SET1 R.24B:S
+                 940    4143B: (LDI,3) BY BMOVE 
+                 940    4146B: (ADA,4) #DCLC+37777766100B,
+                 940    4152B: (LDI,2) R.30B:S,14B
+                 940    4154B: (LDI,3) BY BMOVE 
+                 940    4157B: (ADA,4) #DCLC+37777766100B,
+                 940    4163B: (LDI,2) R.44B:S,14B
+                 940    4165B: (LDI,1) CALL 
+                 940    4166B: (REF,0) #UTBY,
+                 940    4172B: (LDI,1) 0B
+                 940    4173B: (LDI,1) IF K  RET
+                 941    4174B: (LDI,2) W TEST 
+                 941    4176B: (ADA,4) #DCLC+37777777060B
+                 941    4202B: (LDI,1) IF >< GO 
+                 941    4203B: (LDI,1) 41B
+                 942    4204B: (LDI,2) R := B.10B:S
+                 942    4206B: (LDI,2) W SET1 R.24B:S
+                 942    4210B: (LDI,3) BY BMOVE 
+                 942    4213B: (ADA,4) #DCLC+37777766100B,
+                 942    4217B: (LDI,2) R.30B:S,14B
+                 942    4221B: (LDI,3) BY BMOVE 
+                 942    4224B: (ADA,4) #DCLC+37777766100B,
+                 942    4230B: (LDI,2) R.44B:S,14B
+                 942    4232B: (LDI,1) CALL 
+                 942    4233B: (REF,0) #UTBY,
+                 942    4237B: (LDI,1) 0B
+                 942    4240B: (LDI,1) IF K  RET
+                 942    4241B: (LDI,1) GO 
+                 942    4242B: (LDI,1) 37B
+                 944    4243B: (LDI,2) R := B.10B:S
+                 944    4245B: (LDI,2) W SET1 R.24B:S
+                 944    4247B: (LDI,3) BY BMOVE 
+                 944    4252B: (ADA,4) #DCLC+37777766100B,
+                 944    4256B: (LDI,2) R.30B:S,14B
+                 944    4260B: (LDI,3) BY BMOVE 
+                 944    4263B: (ADA,4) #DCLC+37777766100B,
+                 944    4267B: (LDI,2) R.44B:S,14B
+                 944    4271B: (LDI,1) CALL 
+                 944    4272B: (REF,0) #UTBY,
+                 944    4276B: (LDI,1) 0B
+                 944    4277B: (LDI,1) IF K  RET
+                 946    4300B: (LDI,6) CALL 37'0B,0B
+                 946    4306B: (DMO,0)
+                 946    11700B: (LDI,1) DATA 101B A
+                 946    11701B: (LDI,1) DATA 114B L
+                 946    11702B: (LDI,4) DATA 10322040524B CHAT
+                 946    11706B: (LDI,4) DATA 11325020055B KT -
+                 946    11712B: (LDI,4) DATA 4035064145B  the
+                 946    11716B: (LDI,4) DATA 4032662562B  ker
+                 946    11722B: (LDI,4) DATA 15631266040B nel 
+                 946    11726B: (LDI,4) DATA 16331267144B send
+                 946    11732B: (LDI,4) DATA 5734462543B /rec
+                 946    11736B: (LDI,4) DATA 14532273145B eive
+                 946    11742B: (LDI,4) DATA 4034060564B  pat
+                 946    11746B: (LDI,4) DATA 15013020142B h, b
+                 946    11752B: (LDI,4) DATA 17110066157B y lo
+                 946    11756B: (LDI,4) DATA 15734061141B opba
+                 946    11762B: (LDI,1) DATA 143B c
+                 946    11763B: (LDI,1) DATA 153B k
+                 946    11764B: (LDI,1) DATA 44B 
+
+                 946    11765B: (LDI,3) DATA 0B    
+                 946    11770B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-2367B)
+                 946    1717B: (ADI,4) DATA (#DCLC)+11770B
+                 946    1723B: (DMO,0)
+                 946    11770B: (ADA,4) DATA #DCLC+37777777710B
+                 946    11774B: (LDI,4) DATA 0B     
+                 946    12000B: (LDI,4) DATA 1B     
+                 946    12004B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-2356B)
+                 946    1730B: (ADI,4) DATA (#DCLC)+12004B
+                 946    1734B: (DMO,0)
+                 946    12004B: (ADA,4) DATA #DCLC+37777777676B
+                 946    12010B: (LDI,4) DATA 0B     
+                 946    12014B: (LDI,4) DATA 62B    2
+                 946    12020B: (LDI,4) DATA 15734062556B open
+                 946    12024B: (LDI,4) DATA 4034067562B  por
+                 946    12030B: (LDI,1) DATA 164B t
+                 946    12031B: (LDI,3) DATA 0B    
+                 946    12034B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-2277B)
+                 946    2007B: (ADI,4) DATA (#DCLC)+12034B
+                 946    2013B: (DMO,0)
+                 946    12034B: (ADA,4) DATA #DCLC+37777777764B
+                 946    12040B: (LDI,4) DATA 0B     
+                 946    12044B: (LDI,4) DATA 10B     
+                 946    12050B: (LDI,4) DATA 15735667040B own 
+                 946    12054B: (LDI,4) DATA 15530263551B magi
+                 946    12060B: (LDI,1) DATA 143B c
+                 946    12061B: (LDI,3) DATA 0B    
+                 946    12064B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-2216B)
+                 946    2070B: (ADI,4) DATA (#DCLC)+12064B
+                 946    2074B: (DMO,0)
+                 946    12064B: (ADA,4) DATA #DCLC+37777777764B
+                 946    12070B: (LDI,4) DATA 0B     
+                 946    12074B: (LDI,4) DATA 10B     
+                 946    12100B: (LDI,1) DATA 101B A
+                 946    12101B: (LDI,1) DATA 114B L
+                 946    12102B: (LDI,1) DATA 44B 
+
+                 946    12103B: (LDI,1) DATA 0B  
+                 946    12104B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-2166B)
+                 946    2120B: (ADI,4) DATA (#DCLC)+12104B
+                 946    2124B: (DMO,0)
+                 946    12104B: (ADA,4) DATA #DCLC+37777777774B
+                 946    12110B: (LDI,4) DATA 0B     
+                 946    12114B: (LDI,4) DATA 1B     
+                 946    12120B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-2155B)
+                 946    2131B: (ADI,4) DATA (#DCLC)+12120B
+                 946    2135B: (DMO,0)
+                 946    12120B: (ADA,4) DATA #DCLC+37777777762B
+                 946    12124B: (LDI,4) DATA 0B     
+                 946    12130B: (LDI,4) DATA 0B     
+                 946    12134B: (LDI,1) DATA 101B A
+                 946    12135B: (LDI,1) DATA 114B L
+                 946    12136B: (LDI,4) DATA 16032060563B phas
+                 946    12142B: (LDI,4) DATA 14510030440B e 1 
+                 946    12146B: (LDI,4) DATA 5510071545B - se
+                 946    12152B: (LDI,4) DATA 16135262556B quen
+                 946    12156B: (LDI,4) DATA 16432260554B tial
+                 946    12162B: (LDI,4) DATA 5410070157B , po
+                 946    12166B: (LDI,4) DATA 16235020161B rt q
+                 946    12172B: (LDI,4) DATA 16532262564B uiet
+                 946    12176B: (LDI,1) DATA 44B 
+
+                 946    12177B: (LDI,1) DATA 0B  
+                 946    12200B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-2131B)
+                 946    2155B: (ADI,4) DATA (#DCLC)+12200B
+                 946    2161B: (DMO,0)
+                 946    12200B: (ADA,4) DATA #DCLC+37777777734B
+                 946    12204B: (LDI,4) DATA 0B     
+                 946    12210B: (LDI,4) DATA 1B     
+                 946    12214B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-2120B)
+                 946    2166B: (ADI,4) DATA (#DCLC)+12214B
+                 946    2172B: (DMO,0)
+                 946    12214B: (ADA,4) DATA #DCLC+37777777722B
+                 946    12220B: (LDI,4) DATA 0B     
+                 946    12224B: (LDI,4) DATA 40B     
+                 946    12230B: (LDI,4) DATA 16014220101B p1 A
+                 946    12234B: (LDI,4) DATA 4031662564B  get
+                 946    12240B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-2044B)
+                 946    2242B: (ADI,4) DATA (#DCLC)+12240B
+                 946    2246B: (DMO,0)
+                 946    12240B: (ADA,4) DATA #DCLC+37777777770B
+                 946    12244B: (LDI,4) DATA 0B     
+                 946    12250B: (LDI,4) DATA 7B     
+                 946    12254B: (LDI,4) DATA 16014220101B p1 A
+                 946    12260B: (LDI,4) DATA 4035671151B  wri
+                 946    12264B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-2011B)
+                 946    2275B: (ADI,4) DATA (#DCLC)+12264B
+                 946    2301B: (DMO,0)
+                 946    12264B: (ADA,4) DATA #DCLC+37777777770B
+                 946    12270B: (LDI,4) DATA 0B     
+                 946    12274B: (LDI,4) DATA 7B     
+                 946    12300B: (LDI,4) DATA 16014220101B p1 A
+                 946    12304B: (LDI,4) DATA 4034667144B  snd
+                 946    12310B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-1756B)
+                 946    2330B: (ADI,4) DATA (#DCLC)+12310B
+                 946    2334B: (DMO,0)
+                 946    12310B: (ADA,4) DATA #DCLC+37777777770B
+                 946    12314B: (LDI,4) DATA 0B     
+                 946    12320B: (LDI,4) DATA 7B     
+                 946    12324B: (LDI,4) DATA 16014220155B p1 m
+                 946    12330B: (LDI,4) DATA 16331620101B sg A
+                 946    12334B: (LDI,4) DATA 4033062556B  len
+                 946    12340B: (LDI,1) DATA 40B  
+                 946    12341B: (LDI,1) DATA 62B 2
+                 946    12342B: (LDI,1) DATA 60B 0
+                 946    12343B: (LDI,1) DATA 0B  
+                 946    12344B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-1703B)
+                 946    2403B: (ADI,4) DATA (#DCLC)+12344B
+                 946    2407B: (DMO,0)
+                 946    12344B: (ADA,4) DATA #DCLC+37777777760B
+                 946    12350B: (LDI,4) DATA 0B     
+                 946    12354B: (LDI,4) DATA 16B     
+                 946    12360B: (LDI,4) DATA 16014220155B p1 m
+                 946    12364B: (LDI,4) DATA 16331620102B sg B
+                 946    12370B: (LDI,4) DATA 4033062556B  len
+                 946    12374B: (LDI,1) DATA 40B  
+                 946    12375B: (LDI,1) DATA 62B 2
+                 946    12376B: (LDI,1) DATA 64B 4
+                 946    12377B: (LDI,1) DATA 0B  
+                 946    12400B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-1607B)
+                 946    2477B: (ADI,4) DATA (#DCLC)+12400B
+                 946    2503B: (DMO,0)
+                 946    12400B: (ADA,4) DATA #DCLC+37777777760B
+                 946    12404B: (LDI,4) DATA 0B     
+                 946    12410B: (LDI,4) DATA 16B     
+                 946    12414B: (LDI,4) DATA 16014220155B p1 m
+                 946    12420B: (LDI,4) DATA 16331620103B sg C
+                 946    12424B: (LDI,4) DATA 4033062556B  len
+                 946    12430B: (LDI,1) DATA 40B  
+                 946    12431B: (LDI,1) DATA 62B 2
+                 946    12432B: (LDI,1) DATA 70B 8
+                 946    12433B: (LDI,1) DATA 0B  
+                 946    12434B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-1511B)
+                 946    2575B: (ADI,4) DATA (#DCLC)+12434B
+                 946    2601B: (DMO,0)
+                 946    12434B: (ADA,4) DATA #DCLC+37777777760B
+                 946    12440B: (LDI,4) DATA 0B     
+                 946    12444B: (LDI,4) DATA 16B     
+                 946    12450B: (LDI,1) DATA 101B A
+                 946    12451B: (LDI,1) DATA 114B L
+                 946    12452B: (LDI,1) DATA 44B 
+
+                 946    12453B: (LDI,1) DATA 0B  
+                 946    12454B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-1465B)
+                 946    2621B: (ADI,4) DATA (#DCLC)+12454B
+                 946    2625B: (DMO,0)
+                 946    12454B: (ADA,4) DATA #DCLC+37777777774B
+                 946    12460B: (LDI,4) DATA 0B     
+                 946    12464B: (LDI,4) DATA 1B     
+                 946    12470B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-1454B)
+                 946    2632B: (ADI,4) DATA (#DCLC)+12470B
+                 946    2636B: (DMO,0)
+                 946    12470B: (ADA,4) DATA #DCLC+37777777762B
+                 946    12474B: (LDI,4) DATA 0B     
+                 946    12500B: (LDI,4) DATA 0B     
+                 946    12504B: (LDI,1) DATA 101B A
+                 946    12505B: (LDI,1) DATA 114B L
+                 946    12506B: (LDI,4) DATA 16032060563B phas
+                 946    12512B: (LDI,4) DATA 14510031040B e 2 
+                 946    12516B: (LDI,4) DATA 5510072167B - tw
+                 946    12522B: (LDI,4) DATA 15710070565B o qu
+                 946    12526B: (LDI,4) DATA 14535262544B eued
+                 946    12532B: (LDI,4) DATA 4030462546B  bef
+                 946    12536B: (LDI,4) DATA 15734462440B ore 
+                 946    12542B: (LDI,4) DATA 16231260544B read
+                 946    12546B: (LDI,4) DATA 15133463444B ing
+
+                 946    12552B: (LDI,2) DATA 0B   
+                 946    12554B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-1430B)
+                 946    2656B: (ADI,4) DATA (#DCLC)+12554B
+                 946    2662B: (DMO,0)
+                 946    12554B: (ADA,4) DATA #DCLC+37777777730B
+                 946    12560B: (LDI,4) DATA 0B     
+                 946    12564B: (LDI,4) DATA 1B     
+                 946    12570B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-1417B)
+                 946    2667B: (ADI,4) DATA (#DCLC)+12570B
+                 946    2673B: (DMO,0)
+                 946    12570B: (ADA,4) DATA #DCLC+37777777716B
+                 946    12574B: (LDI,4) DATA 0B     
+                 946    12600B: (LDI,4) DATA 43B    #
+                 946    12604B: (LDI,4) DATA 16014420146B p2 f
+                 946    12610B: (LDI,4) DATA 15134471564B irst
+                 946    12614B: (LDI,4) DATA 4033672564B  out
+                 946    12620B: (LDI,4) DATA 4032271440B  is 
+                 946    12624B: (LDI,4) DATA 10410066145B D le
+                 946    12630B: (LDI,4) DATA 15610031462B n 32
+                 946    12634B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-1261B)
+                 946    3025B: (ADI,4) DATA (#DCLC)+12634B
+                 946    3031B: (DMO,0)
+                 946    12634B: (ADA,4) DATA #DCLC+37777777750B
+                 946    12640B: (LDI,4) DATA 0B     
+                 946    12644B: (LDI,4) DATA 27B     
+                 946    12650B: (LDI,4) DATA 16014420163B p2 s
+                 946    12654B: (LDI,4) DATA 14530667556B econ
+                 946    12660B: (LDI,4) DATA 14410067565B d ou
+                 946    12664B: (LDI,4) DATA 16410064563B t is
+                 946    12670B: (LDI,4) DATA 4021220154B  E l
+                 946    12674B: (LDI,4) DATA 14533420063B en 3
+                 946    12700B: (LDI,1) DATA 66B 6
+                 946    12701B: (LDI,3) DATA 0B    
+                 946    12704B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-1215B)
+                 946    3071B: (ADI,4) DATA (#DCLC)+12704B
+                 946    3075B: (DMO,0)
+                 946    12704B: (ADA,4) DATA #DCLC+37777777744B
+                 946    12710B: (LDI,4) DATA 0B     
+                 946    12714B: (LDI,4) DATA 30B     
+                 946    12720B: (LDI,1) DATA 101B A
+                 946    12721B: (LDI,1) DATA 114B L
+                 946    12722B: (LDI,1) DATA 44B 
+
+                 946    12723B: (LDI,1) DATA 0B  
+                 946    12724B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-1171B)
+                 946    3115B: (ADI,4) DATA (#DCLC)+12724B
+                 946    3121B: (DMO,0)
+                 946    12724B: (ADA,4) DATA #DCLC+37777777774B
+                 946    12730B: (LDI,4) DATA 0B     
+                 946    12734B: (LDI,4) DATA 1B     
+                 946    12740B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-1160B)
+                 946    3126B: (ADI,4) DATA (#DCLC)+12740B
+                 946    3132B: (DMO,0)
+                 946    12740B: (ADA,4) DATA #DCLC+37777777762B
+                 946    12744B: (LDI,4) DATA 0B     
+                 946    12750B: (LDI,4) DATA 0B     
+                 946    12754B: (LDI,1) DATA 101B A
+                 946    12755B: (LDI,1) DATA 114B L
+                 946    12756B: (LDI,4) DATA 16032060563B phas
+                 946    12762B: (LDI,4) DATA 14510031440B e 3 
+                 946    12766B: (LDI,4) DATA 5510071145B - re
+                 946    12772B: (LDI,4) DATA 16033074440B ply 
+                 946    12776B: (LDI,4) DATA 14235264554B buil
+                 946    13002B: (LDI,4) DATA 16410073550B t wh
+                 946    13006B: (LDI,4) DATA 15133062440B ile 
+                 946    13012B: (LDI,4) DATA 14133420141B an a
+                 946    13016B: (LDI,4) DATA 16234464566B rriv
+                 946    13022B: (LDI,4) DATA 14133020151B al i
+                 946    13026B: (LDI,4) DATA 16310044105B s HE
+                 946    13032B: (LDI,1) DATA 114B L
+                 946    13033B: (LDI,1) DATA 104B D
+                 946    13034B: (LDI,1) DATA 44B 
+
+                 946    13035B: (LDI,3) DATA 0B    
+                 946    13040B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-1134B)
+                 946    3152B: (ADI,4) DATA (#DCLC)+13040B
+                 946    3156B: (DMO,0)
+                 946    13040B: (ADA,4) DATA #DCLC+37777777714B
+                 946    13044B: (LDI,4) DATA 0B     
+                 946    13050B: (LDI,4) DATA 1B     
+                 946    13054B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-1123B)
+                 946    3163B: (ADI,4) DATA (#DCLC)+13054B
+                 946    3167B: (DMO,0)
+                 946    13054B: (ADA,4) DATA #DCLC+37777777702B
+                 946    13060B: (LDI,4) DATA 0B     
+                 946    13064B: (LDI,4) DATA 56B    .
+                 946    13070B: (LDI,4) DATA 16014620141B p3 a
+                 946    13074B: (LDI,4) DATA 16234464566B rriv
+                 946    13100B: (LDI,4) DATA 14133020106B al F
+                 946    13104B: (LDI,4) DATA 4033062556B  len
+                 946    13110B: (LDI,4) DATA 4015030040B  40 
+                 946    13114B: (LDI,4) DATA 15031266144B held
+                 946    13120B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-1022B)
+                 946    3264B: (ADI,4) DATA (#DCLC)+13120B
+                 946    3270B: (DMO,0)
+                 946    13120B: (ADA,4) DATA #DCLC+37777777750B
+                 946    13124B: (LDI,4) DATA 0B     
+                 946    13130B: (LDI,4) DATA 27B     
+                 946    13134B: (LDI,4) DATA 16014620162B p3 r
+                 946    13140B: (LDI,4) DATA 14534066171B eply
+                 946    13144B: (LDI,4) DATA 4020220147B  A g
+                 946    13150B: (LDI,1) DATA 145B e
+                 946    13151B: (LDI,1) DATA 164B t
+                 946    13152B: (LDI,2) DATA 0B   
+                 946    13154B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-744B)
+                 946    3342B: (ADI,4) DATA (#DCLC)+13154B
+                 946    3346B: (DMO,0)
+                 946    13154B: (ADA,4) DATA #DCLC+37777777760B
+                 946    13160B: (LDI,4) DATA 0B     
+                 946    13164B: (LDI,4) DATA 15B     
+                 946    13170B: (LDI,4) DATA 16014620162B p3 r
+                 946    13174B: (LDI,4) DATA 14534066171B eply
+                 946    13200B: (LDI,4) DATA 4020220167B  A w
+                 946    13204B: (LDI,1) DATA 162B r
+                 946    13205B: (LDI,1) DATA 151B i
+                 946    13206B: (LDI,2) DATA 0B   
+                 946    13210B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-711B)
+                 946    3375B: (ADI,4) DATA (#DCLC)+13210B
+                 946    3401B: (DMO,0)
+                 946    13210B: (ADA,4) DATA #DCLC+37777777760B
+                 946    13214B: (LDI,4) DATA 0B     
+                 946    13220B: (LDI,4) DATA 15B     
+                 946    13224B: (LDI,4) DATA 16014620162B p3 r
+                 946    13230B: (LDI,4) DATA 14534066171B eply
+                 946    13234B: (LDI,4) DATA 4020220163B  A s
+                 946    13240B: (LDI,1) DATA 156B n
+                 946    13241B: (LDI,1) DATA 144B d
+                 946    13242B: (LDI,2) DATA 0B   
+                 946    13244B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-656B)
+                 946    3430B: (ADI,4) DATA (#DCLC)+13244B
+                 946    3434B: (DMO,0)
+                 946    13244B: (ADA,4) DATA #DCLC+37777777760B
+                 946    13250B: (LDI,4) DATA 0B     
+                 946    13254B: (LDI,4) DATA 15B     
+                 946    13260B: (LDI,4) DATA 16014620162B p3 r
+                 946    13264B: (LDI,4) DATA 14533062541B elea
+                 946    13270B: (LDI,4) DATA 16331220106B se F
+                 946    13274B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-537B)
+                 946    3547B: (ADI,4) DATA (#DCLC)+13274B
+                 946    3553B: (DMO,0)
+                 946    13274B: (ADA,4) DATA #DCLC+37777777764B
+                 946    13300B: (LDI,4) DATA 0B     
+                 946    13304B: (LDI,4) DATA 13B     
+                 946    13310B: (LDI,4) DATA 16014620162B p3 r
+                 946    13314B: (LDI,4) DATA 14534066171B eply
+                 946    13320B: (LDI,4) DATA 4020220154B  A l
+                 946    13324B: (LDI,4) DATA 14533420064B en 4
+                 946    13330B: (LDI,4) DATA 6410064556B 4 in
+                 946    13334B: (LDI,4) DATA 16430261564B tact
+                 946    13340B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-470B)
+                 946    3616B: (ADI,4) DATA (#DCLC)+13340B
+                 946    3622B: (DMO,0)
+                 946    13340B: (ADA,4) DATA #DCLC+37777777750B
+                 946    13344B: (LDI,4) DATA 0B     
+                 946    13350B: (LDI,4) DATA 27B     
+                 946    13354B: (LDI,4) DATA 16014620162B p3 r
+                 946    13360B: (LDI,4) DATA 14534066171B eply
+                 946    13364B: (LDI,4) DATA 4020420154B  B l
+                 946    13370B: (LDI,4) DATA 14533420064B en 4
+                 946    13374B: (LDI,4) DATA 7010064556B 8 in
+                 946    13400B: (LDI,4) DATA 16430261564B tact
+                 946    13404B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-425B)
+                 946    3661B: (ADI,4) DATA (#DCLC)+13404B
+                 946    3665B: (DMO,0)
+                 946    13404B: (ADA,4) DATA #DCLC+37777777750B
+                 946    13410B: (LDI,4) DATA 0B     
+                 946    13414B: (LDI,4) DATA 27B     
+                 946    13420B: (LDI,1) DATA 101B A
+                 946    13421B: (LDI,1) DATA 114B L
+                 946    13422B: (LDI,1) DATA 44B 
+
+                 946    13423B: (LDI,1) DATA 0B  
+                 946    13424B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-355B)
+                 946    3731B: (ADI,4) DATA (#DCLC)+13424B
+                 946    3735B: (DMO,0)
+                 946    13424B: (ADA,4) DATA #DCLC+37777777774B
+                 946    13430B: (LDI,4) DATA 0B     
+                 946    13434B: (LDI,4) DATA 1B     
+                 946    13440B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-344B)
+                 946    3742B: (ADI,4) DATA (#DCLC)+13440B
+                 946    3746B: (DMO,0)
+                 946    13440B: (ADA,4) DATA #DCLC+37777777762B
+                 946    13444B: (LDI,4) DATA 0B     
+                 946    13450B: (LDI,4) DATA 0B     
+                 946    13454B: (LDI,1) DATA 101B A
+                 946    13455B: (LDI,1) DATA 114B L
+                 946    13456B: (LDI,4) DATA 16030271563B pass
+                 946    13462B: (LDI,1) DATA 145B e
+                 946    13463B: (LDI,1) DATA 144B d
+                 946    13464B: (LDI,1) DATA 40B  
+                 946    13465B: (LDI,3) DATA 0B    
+                 946    13470B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-320B)
+                 946    3766B: (ADI,4) DATA (#DCLC)+13470B
+                 946    3772B: (DMO,0)
+                 946    13470B: (ADA,4) DATA #DCLC+37777777764B
+                 946    13474B: (LDI,4) DATA 0B     
+                 946    13500B: (LDI,4) DATA 1B     
+                 946    13504B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-307B)
+                 946    3777B: (ADI,4) DATA (#DCLC)+13504B
+                 946    4003B: (DMO,0)
+                 946    13504B: (ADA,4) DATA #DCLC+37777777752B
+                 946    13510B: (LDI,4) DATA 0B     
+                 946    13514B: (LDI,4) DATA 6B     
+                 946    13520B: (LDI,1) DATA 111B I
+                 946    13521B: (LDI,3) DATA 0B    
+                 946    13524B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-263B)
+                 946    4023B: (ADI,4) DATA (#DCLC)+13524B
+                 946    4027B: (DMO,0)
+                 946    13524B: (ADA,4) DATA #DCLC+37777777774B
+                 946    13530B: (LDI,4) DATA 0B     
+                 946    13534B: (LDI,4) DATA 0B     
+                 946    13540B: (LDI,1) DATA 101B A
+                 946    13541B: (LDI,1) DATA 114B L
+                 946    13542B: (LDI,4) DATA 4010063141B   fa
+                 946    13546B: (LDI,4) DATA 15133062544B iled
+                 946    13552B: (LDI,1) DATA 40B  
+                 946    13553B: (LDI,1) DATA 0B  
+                 946    13554B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-230B)
+                 946    4056B: (ADI,4) DATA (#DCLC)+13554B
+                 946    4062B: (DMO,0)
+                 946    13554B: (ADA,4) DATA #DCLC+37777777764B
+                 946    13560B: (LDI,4) DATA 0B     
+                 946    13564B: (LDI,4) DATA 1B     
+                 946    13570B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-217B)
+                 946    4067B: (ADI,4) DATA (#DCLC)+13570B
+                 946    4073B: (DMO,0)
+                 946    13570B: (ADA,4) DATA #DCLC+37777777752B
+                 946    13574B: (LDI,4) DATA 0B     
+                 946    13600B: (LDI,4) DATA 10B     
+                 946    13604B: (LDI,1) DATA 111B I
+                 946    13605B: (LDI,3) DATA 0B    
+                 946    13610B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-173B)
+                 946    4113B: (ADI,4) DATA (#DCLC)+13610B
+                 946    4117B: (DMO,0)
+                 946    13610B: (ADA,4) DATA #DCLC+37777777774B
+                 946    13614B: (LDI,4) DATA 0B     
+                 946    13620B: (LDI,4) DATA 0B     
+                 946    13624B: (LDI,1) DATA 101B A
+                 946    13625B: (LDI,1) DATA 114B L
+                 946    13626B: (LDI,1) DATA 44B 
+
+                 946    13627B: (LDI,1) DATA 0B  
+                 946    13630B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-140B)
+                 946    4146B: (ADI,4) DATA (#DCLC)+13630B
+                 946    4152B: (DMO,0)
+                 946    13630B: (ADA,4) DATA #DCLC+37777777774B
+                 946    13634B: (LDI,4) DATA 0B     
+                 946    13640B: (LDI,4) DATA 1B     
+                 946    13644B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-127B)
+                 946    4157B: (ADI,4) DATA (#DCLC)+13644B
+                 946    4163B: (DMO,0)
+                 946    13644B: (ADA,4) DATA #DCLC+37777777762B
+                 946    13650B: (LDI,4) DATA 0B     
+                 946    13654B: (LDI,4) DATA 0B     
+                 946    13660B: (LDI,1) DATA 101B A
+                 946    13661B: (LDI,1) DATA 114B L
+                 946    13662B: (LDI,4) DATA 15331271156B kern
+                 946    13666B: (LDI,4) DATA 14533020160B el p
+                 946    13672B: (LDI,4) DATA 14135064040B ath 
+                 946    13676B: (LDI,4) DATA 15134620147B is g
+                 946    13702B: (LDI,4) DATA 15733662040B ood 
+                 946    13706B: (LDI,4) DATA 5510072150B - th
+                 946    13712B: (LDI,4) DATA 14510061165B e bu
+                 946    13716B: (LDI,4) DATA 14710064563B g is
+                 946    13722B: (LDI,4) DATA 4031266163B  els
+                 946    13726B: (LDI,4) DATA 14535664145B ewhe
+                 946    13732B: (LDI,1) DATA 162B r
+                 946    13733B: (LDI,1) DATA 145B e
+                 946    13734B: (LDI,1) DATA 44B 
+
+                 946    13735B: (LDI,3) DATA 0B    
+                 946    13740B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-73B)
+                 946    4213B: (ADI,4) DATA (#DCLC)+13740B
+                 946    4217B: (DMO,0)
+                 946    13740B: (ADA,4) DATA #DCLC+37777777720B
+                 946    13744B: (LDI,4) DATA 0B     
+                 946    13750B: (LDI,4) DATA 1B     
+                 946    13754B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-62B)
+                 946    4224B: (ADI,4) DATA (#DCLC)+13754B
+                 946    4230B: (DMO,0)
+                 946    13754B: (ADA,4) DATA #DCLC+37777777706B
+                 946    13760B: (LDI,4) DATA 0B     
+                 946    13764B: (LDI,4) DATA 52B    *
+                 946    13770B: (LDI,1) DATA 101B A
+                 946    13771B: (LDI,1) DATA 114B L
+                 946    13772B: (LDI,4) DATA 11321251116B KERN
+                 946    13776B: (LDI,4) DATA 10523020120B EL P
+                 946    14002B: (LDI,4) DATA 10125044040B ATH 
+                 946    14006B: (LDI,4) DATA 11522251502B MISB
+                 946    14012B: (LDI,4) DATA 10522040526B EHAV
+                 946    14016B: (LDI,4) DATA 10524620055B ES -
+                 946    14022B: (LDI,4) DATA 4034462541B  rea
+                 946    14026B: (LDI,4) DATA 14410073550B d wh
+                 946    14032B: (LDI,4) DATA 15130664040B ich 
+                 946    14036B: (LDI,4) DATA 16032060563B phas
+                 946    14042B: (LDI,1) DATA 145B e
+                 946    14043B: (LDI,1) DATA 44B 
+
+                 946    14044B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-34B)
+                 946    4252B: (ADI,4) DATA (#DCLC)+14044B
+                 946    4256B: (DMO,0)
+                 946    14044B: (ADA,4) DATA #DCLC+37777777724B
+                 946    14050B: (LDI,4) DATA 0B     
+                 946    14054B: (LDI,4) DATA 1B     
+                 946    14060B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-23B)
+                 946    4263B: (ADI,4) DATA (#DCLC)+14060B
+                 946    4267B: (DMO,0)
+                 946    14060B: (ADA,4) DATA #DCLC+37777777712B
+                 946    14064B: (LDI,4) DATA 0B     
+                 946    14070B: (LDI,4) DATA 51B    )
+                 946    14074B: (PMO,0)
+                 946    4306B: (FMO,4 #PCLC-2405B)
+                 946    1701B: (ADI,4) DATA (#DCLC)+30B
+                 946    1705B: (DMO,0)
+   947   (287)  ENDMODULE
+                 947    14074B: (END,0)
+   948   (288)  

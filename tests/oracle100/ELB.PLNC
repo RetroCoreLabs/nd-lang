@@ -1,0 +1,41 @@
+MODULE elb
+INTEGER ARRAY : stack(0:300)
+BYTES : sa(0:29) := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcd'
+BYTES : sb(0:29) := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcd'
+INTEGER ARRAY : ia(0:19), ib(0:19)
+INTEGER : i, j, k, x, r
+PROGRAM : main
+INISTACK stack
+FOR i IN 0:19 DO
+i * 3 =: ia(i)
+60 - i * 3 =: ib(i)
+ENDFOR
+2 =: i
+3 =: j
+4 =: k
+70 =: x
+0 =: r
+sb(i - 1) =: sa(i * 5)
+OUTPUT(1,'I4',r)
+sb(i + 1) =: sa(j + k)
+OUTPUT(1,'I4',r)
+ib(i - 1) =: ia(i * 2)
+OUTPUT(1,'I4',r)
+sb(i - 1) =: ia(j + k)
+OUTPUT(1,'I4',r)
+ib(k + 1) =: sa(i * 5)
+OUTPUT(1,'I4',r)
+sb(i - 1) =: sa(ia(k) * 2)
+OUTPUT(1,'I4',r)
+sb(i - 1) =: sa(ia(k) + 1)
+OUTPUT(1,'I4',r)
+sb(i + j) =: sa(ia(k) * 2)
+OUTPUT(1,'I4',r)
+x + 1 =: sa(ia(k) * 2)
+OUTPUT(1,'I4',r)
+OUTPUT(1,'A30',sa)
+FOR i IN 0:9 DO
+OUTPUT(1,'I4',ia(i))
+ENDFOR
+ENDROUTINE
+ENDMODULE

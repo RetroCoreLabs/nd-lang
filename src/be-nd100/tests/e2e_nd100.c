@@ -166,7 +166,14 @@ static const char *const must[] = {
      * EL6 also holds the rule for a second address word on a list (pool_first, P2).
      * DB3: which of two written address words an instruction takes (pool_aim in
      * emit100_regs.inc; BUGS.md nd100 D11, closed) */
-    "EL5", "EL6", "EL7", "EL8", "EL9", "DB3"
+    "EL5", "EL6", "EL7", "EL8", "EL9", "DB3",
+    /* BYTES whose lowest index is odd has an unused byte in front, with one and with two
+     * dimensions (DA6, DA10; fe_bytes_pad in src/fe/layout.inc, bytes_index0 in
+     * emit100_data.inc; BUGS.md nd100 D13). The entry of an exported array of INTEGER4
+     * and of such BYTES (MX1 + MX2; mod_entry_shift in emit100_mod.inc). A store into an
+     * element with the value's index in X and the place's index worked out (ELB). A
+     * parameter or local that X holds is loaded with COPY SX DA (ELC) */
+    "DA6", "DA10", "MX1+MX2", "ELB", "ELC"
 };
 /* THE DESIGNED PROBES of docs/be-nd100/byte-rules.md: each one settles a rule of the
  * register memory (RG) or of the lists of address words (PL, PS, PJ, PT, PZ, PD, PF, PX),
@@ -240,8 +247,10 @@ static const char *const open_object[] = { "RC03", "KGJ", "ELA" };
  * CHATKT is the kernel loop test, a main program that needs the XMSG library to be
  * loaded (its build file CHATKT:MODE loads XMP-100-1-B02), which this test does not
  * load: compared as an object. Its source lies with the other chat sources in
- * tests/corpus/ndinsight and takes its $INCLUDE files from tests/corpus/include. */
-static const char *const object_only[] = { "CHATLIB", "CHATARR", "CHATKT" };
+ * tests/corpus/ndinsight and takes its $INCLUDE files from tests/corpus/include.
+ * CHATVT is the server send test, a main program that is loaded with CHATSV (its build
+ * file CHATVT:MODE), which ours does not compile yet: compared as an object, 6325 words. */
+static const char *const object_only[] = { "CHATLIB", "CHATARR", "CHATKT", "CHATVT" };
 /* Probes that run right and are not yet the real compiler's bytes, each with its
  * BUGS.md entry (open_cause below). */
 static const char *const open_d1[] = {
@@ -602,8 +611,8 @@ int main(void)
             printf("FAIL  %-8s %s\n", object_only[i], r.note);
             failed++;
         } else
-            printf("ok    %-8s object is the real compiler's, word for word (a module "
-                   "without a main program: not loaded)\n", object_only[i]);
+            printf("ok    %-8s object is the real compiler's, word for word (compared as "
+                   "an object: not loaded)\n", object_only[i]);
     }
     printf("e2e_nd100: %d of %lu probes match the real object and program file; %d open "
            "(not counted as passed); %d failed\n", matched, (unsigned long)total, still_open,

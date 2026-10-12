@@ -192,10 +192,58 @@ def ela():
     prog('ELA', [], b)
 
 
+def elb():
+    """A store into an element, the one order the store probes EL3 / EL4 left out: the
+    value an element whose index is "data-element + or - a constant" (described into
+    X), the place an element whose index has to be worked out. The chat source CHATVT
+    has it."""
+    b = ['PROGRAM : main', 'INISTACK stack'] + setup()
+    for st in ('sb(i - 1) =: sa(i * 5)', 'sb(i + 1) =: sa(j + k)', 'ib(i - 1) =: ia(i * 2)',
+               'sb(i - 1) =: ia(j + k)', 'ib(k + 1) =: sa(i * 5)',
+               'sb(i - 1) =: sa(ia(k) * 2)', 'sb(i - 1) =: sa(ia(k) + 1)',
+               'sb(i + j) =: sa(ia(k) * 2)', 'x + 1 =: sa(ia(k) * 2)'):
+        b += [st, "OUTPUT(1,'I4',r)"]
+    b += ["OUTPUT(1,'A30',sa)", 'FOR i IN 0:9 DO', "OUTPUT(1,'I4',ia(i))", 'ENDFOR',
+          'ENDROUTINE']
+    prog('ELB', [], b)
+
+
+def elc():
+    """A parameter or a local that X holds as an index is loaded from X (COPY SX DA),
+    like a data-element of the module (EL3). The chat source CHATVT has "1 =: ia(n) ; n
+    ..." with a local."""
+    b = ['ROUTINE VOID, INTEGER (INTEGER) : lx(p)',
+         'INTEGER : n, m',
+         '3 =: n',
+         "OUTPUT(1,'I4',n)",
+         '1 =: ia(n)',
+         'n + 5 =: m',
+         "OUTPUT(1,'I4',m)",
+         '#A =: sb(p)',
+         'p =: m',
+         "OUTPUT(1,'I4',m)",
+         'ia(n) =: m',
+         'n =: r',
+         "OUTPUT(1,'I4',m)",
+         '2 =: ib(p)',
+         'p * 2 =: m',
+         "OUTPUT(1,'I4',m)",
+         '7 =: ia(n + 1)',
+         'n =: m',
+         "OUTPUT(1,'I4',m)",
+         'm + r RETURN',
+         'ENDROUTINE',
+         'PROGRAM : main', 'INISTACK stack'] + setup()
+    b += ['lx(4) =: r', "OUTPUT(1,'I4',r)", 'ENDROUTINE']
+    prog('ELC', [], b)
+
+
 el5()
 el6()
 el7()
 el8()
 el9()
 ela()
-print('EL5 EL6 EL7 EL8 EL9 ELA')
+elb()
+elc()
+print('EL5 EL6 EL7 EL8 EL9 ELA ELB ELC')

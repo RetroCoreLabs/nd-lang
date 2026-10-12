@@ -393,6 +393,26 @@ static int base_word(emitter *em, const ir_var *var, long off)
     return content_of(em, w, NULL);
 }
 
+/*
+ * RULE: the word address for index 0 of a BYTES data-element whose index 0 lies an ODD
+ * number of bytes in front of its first element is the word that byte lies in, counted
+ * with the one unused byte the data-element has in front: half of (the distance + 1).
+ * Returns the distance to use, an even number of bytes; `off` is what the front end
+ * hands over (0 or less).
+ * WHY: the byte of index k is byte k counted from that word (LBYT / SBYT), so BYTES with
+ * an odd lowest index starts with an unused byte - "b1(1:4)" is three words and its
+ * address word is LR 457, the first of them; "b3(3:3)" is the word 466 reached through
+ * LR 465 (tests/oracle100 DA6, listing 457-466; DA10 has the same with two dimensions).
+ * The front end gives such a data-element the extra byte (fe_bytes_pad in
+ * src/fe/layout.inc).
+ * LIMIT: BYTES of the module with a lowest index above 0; the callers refuse a positive
+ * odd distance (a negative odd lowest index, which is a warning of PLANC-100 F).
+ */
+static long bytes_index0(long off)
+{
+    return off % 2 != 0 ? off + 1 : off;
+}
+
 /* Fills `el` for the element e (IRX_ELEM). Returns 0 and refuses for what is not built. */
 static int elem_of(emitter *em, const ir_expr *e, elem *el)
 {
@@ -433,11 +453,11 @@ static int elem_of(emitter *em, const ir_expr *e, elem *el)
      * address word holds a WORD address: for a word array that is value / 2; for BYTES
      * the byte of index k is byte k of the area that starts at that word, so the value
      * must be even (DP 2.7: an odd lowest index puts an unused byte in front). */
-    if (base->value % 2 != 0) {
-        refuse(em, "BYTES whose lowest index is odd (BUGS.md nd100 D13)");
+    if (base->value % 2 != 0 && (!el->bytes || base->value > 0)) {
+        refuse(em, "BYTES whose lowest index is negative and odd (BUGS.md nd100 D13)");
         return 0;
     }
-    el->word = base_word(em, base->var, base->value);
+    el->word = base_word(em, base->var, bytes_index0(base->value));
     return 1;
 }
 
@@ -629,7 +649,7 @@ static int bytes_operand(const emitter *em, const ir_expr *e)
     if (b == NULL || b->a == NULL)
         return 0;
     if (!((b->a->kind == IRX_VAR && b->a->var && b->a->var->is_array &&
-           b->a->value % 2 == 0) ||
+           (b->a->value % 2 == 0 || b->a->value < 0)) ||   /* odd: bytes_index0 */
           (b->a->kind == IRX_DESC && b->a->var == NULL)))
         return 0;
     idx = index_16(b->b);
@@ -733,9 +753,9 @@ static void op_elem(emitter *em, const char *op, const ir_expr *e)
  *   that is worked out) and then STZ ,X I, or LDT ; SAA 0 ; SBYT for BYTES - "0 =: sa(i +
  *   k)" is LDA I i ; ADD I k ; COPY SA DX ; LDT * ; SAA 0 ; SBYT (EL3 631-636), "0 =: ia(i +
  *   j)" LDA ; ADD ; COPY SA DX ; STZ ,X I (EL4 577-602).
- * LIMIT: refused, because no probe had it - an element whose index is "data-element +
- *   or - a constant" stored into an element whose index needs A; a call or a store in
- *   the value. An index that is itself an element ("ia(ib(i))") counts as one that is
+ * LIMIT: refused, because no probe had it - a call or a store in the value. (An element
+ *   whose index is "data-element + or - a constant" stored into an element whose index
+ *   needs A is built since probe ELB: the block at `vi == W_X` below.) An index that is itself an element ("ia(ib(i))") counts as one that is
  *   loaded where it is used, as it did before this rule was written (not measured with
  *   a plain value). The words taken are given back before the function returns.
  */
@@ -755,16 +775,38 @@ static int index_form(const emitter *em, const ir_expr *idx)
  * or a BYTES element under the front end's widening, of an array of the module or an
  * array parameter, with a 16-bit index); else NULL - then the value is worked out as a
  * whole. Asks without refusing anything. */
+/* 1 if the index that comes in four bytes can be worked out in 16 bits (rec_16 in
+ * emit100_rec.inc makes it: two dimensions, "first * length + second"). Asks only. */
+static int index_two_dims(const ir_expr *e)
+{
+    if (e == NULL)
+        return 0;
+    if (e->size == 2 || (e->size == 4 && e->kind == IRX_CONST))
+        return 1;
+    if (e->size != 4)
+        return 0;
+    if (e->kind == IRX_WIDEN)
+        return e->a != NULL && e->a->size == 2;
+    if (e->kind == IRX_ADD || e->kind == IRX_SUB || e->kind == IRX_MUL)
+        return index_two_dims(e->a) && index_two_dims(e->b);
+    return 0;
+}
+
 static const ir_expr *elem_value(const ir_expr *value)
 {
     const ir_expr *e = byte_elem(value);
     if (e == NULL && value->kind == IRX_ELEM && value->size == 2)
         e = value;
-    if (e == NULL || e->a == NULL || index_16(e->b) == NULL)
+    /* an element of two dimensions is an element like any other: its index is a value
+     * that is worked out - "c2(1, 1) + c2(3, 4) + c2(i, j)" ends STA ,B t1 ; LDA I i ; SHA
+     * 2 ; ADD I j ; STA ,B t2 ; LDA ,B t1 ; LDX ,B t2 ; LDT * ; LBYT ; ADD ,B t1
+     * (tests/oracle100 DA10, listing 720-731) */
+    if (e == NULL || e->a == NULL || (index_16(e->b) == NULL && !index_two_dims(e->b)))
         return NULL;
     if (e->a->kind == IRX_DESC && e->a->var == NULL)
         return e;
-    if (e->a->kind == IRX_VAR && e->a->var && e->a->var->is_array && e->a->value % 2 == 0)
+    if (e->a->kind == IRX_VAR && e->a->var && e->a->var->is_array &&
+        (e->a->value % 2 == 0 || (e->size == 1 && e->a->value < 0)))    /* bytes_index0 */
         return e;
     return NULL;
 }
@@ -776,6 +818,7 @@ static void elem_store(emitter *em, const ir_expr *st)
     int32_t v = 0;
     int     constant, plain, form, taken = 0;
     int     vi = W_NONE, vi_t = 0;      /* the index of the value, when it is an element */
+    int     vi_slot = 0;                /* vi_t was taken by the hook of emit100_pair.inc */
     int     va = W_NONE, va_t = 0;      /* a value that is worked out */
     int     pi = W_NONE, pi_t = 0;      /* the index of the place */
 
@@ -832,9 +875,22 @@ static void elem_store(emitter *em, const ir_expr *st)
         pi = W_X;
     } else if (form == 2) {
         if (vi == W_X) {
-            refuse(em, "an element whose index is a data-element + or - a constant, stored "
-                       "into an element whose index has to be worked out (not measured)");
-            return;
+            /* RULE: the index of the value stays in X while the index of the place is
+             * worked out, and is saved with STX only if working that out needs X.
+             * WHY: "sb(i - 1) =: sa(i * 5)" is LDX I i ; AAX -1 ; LDA I i ; MPY * ; STA ,B t ;
+             * LDT * ; LBYT ; LDX ,B t ; LDT * ; SBYT, and "sb(i - 1) =: sa(ia(k) * 2)" LDX I i
+             * ; AAX -1 ; STX ,B t1 ; LDX I k ; LDA ,X I ; SHA 1 ; STA ,B t2 ; LDX ,B t1 ; LDT * ;
+             * LBYT ; LDX ,B t2 ; LDT * ; SBYT (tests/oracle100 ELB; the chat source CHATVT
+             * has the first). It is step 2 of the rule of emit100_pair.inc.
+             * LIMIT: the save is made by the hook there, in front of the first line
+             * that may change X; the word is given back at the end of this function. */
+            pair_hold_x(em);
+            eval(em, el.idx);
+            if (pair_held_x(em, &vi_t)) {
+                vi = W_SAVED;
+                vi_slot = 1;
+            }
+            pi = W_A;
         }
         if (vi == W_A) {
             vi_t = temp_get(em);
@@ -848,7 +904,8 @@ static void elem_store(emitter *em, const ir_expr *st)
             insn(em, "sta ,b %d", va_t);
             va = W_SAVED;
         }
-        eval(em, el.idx);
+        if (pi != W_A)                  /* not worked out above, with the value's index in X */
+            eval(em, el.idx);
         pi = W_A;
     }
 
@@ -897,6 +954,8 @@ static void elem_store(emitter *em, const ir_expr *st)
         elem_op(em, "sta", &el);
     while (taken-- > 0)
         temp_put(em);
+    if (vi_slot)
+        slot_free(em, vi_t);
 }
 
 /*
@@ -941,13 +1000,17 @@ static void desc_arg(emitter *em, const ir_expr *e, int k)
         hi = (int32_t)str->len - 1;
         word = text_word(em, str->text, str->len);
     } else if (e != NULL && e->kind == IRX_ADDR_ARR && e->a && e->a->kind == IRX_VAR &&
-               e->a->var && e->a->value % 2 == 0) {
+               e->a->var &&
+               (e->a->value % 2 == 0 || (e->a->size == 1 && e->a->value < 0))) {
         /* an imported array the same, with REF at the word: "usearr(tab)" with
          * tab(2:6) imported is SAA 6 ; COPY SA DD ; SAA 2 ; LDT * ; LDX ,B -176 ; STF ,X 6
          * with REF TAB (tests/oracle100 MB1, listing 523-530) */
+        /* BYTES with an odd lowest index: the word index 0 lies in (bytes_index0) -
+         * "at(b1, 4)" with b1(1:4) is SAA 4 ; COPY SA DD ; SAA 1 ; LDT * with the first
+         * word of b1 at the word (tests/oracle100 DA10) */
         lo = e->lo;
         hi = e->hi;
-        word = base_word(em, e->a->var, e->a->value);
+        word = base_word(em, e->a->var, bytes_index0(e->a->value));
         arr = e->a->var;
     } else {
         refuse(em, "this kind of array as an argument (a part of an array, an array "

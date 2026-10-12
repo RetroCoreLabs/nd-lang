@@ -468,6 +468,8 @@ static int  is_elem_operand(const emitter *em, const ir_expr *e);
 static void op_elem(emitter *em, const char *op, const ir_expr *e);
 static void desc_arg(emitter *em, const ir_expr *e, int k);
 static int  bytes_operand(const emitter *em, const ir_expr *e);
+static int  base_word(emitter *em, const ir_var *var, long off);
+static long bytes_index0(long off);
 static void add_bytes_elem(emitter *em, const ir_expr *e);
 static int  frame_at(emitter *em, long offset);     /* emit100_routines.inc */
 /* emit100_rec.inc, included further down */
@@ -513,6 +515,8 @@ static void pair_rel(emitter *em, const ir_expr *a, const ir_expr *b);
 static void pair_arith(emitter *em, pair_op op, const ir_expr *a, const ir_expr *b,
                        const char *widen);
 static void pair_flush_a(emitter *em);
+static void pair_hold_x(emitter *em);
+static int  pair_held_x(emitter *em, int *t);
 
 static int is_const(const ir_expr *e, int32_t *v)
 {
@@ -1248,6 +1252,20 @@ static void eval(emitter *em, const ir_expr *e)
             insn(em, "copy st da");
             break;
         }
+        /* RULE: a word of the frame that X is known to hold as an index (and neither A
+         * nor T holds) is loaded from X: COPY SX DA - the rule of IRX_VAR above for a
+         * parameter or a local.
+         * WHY: "1 =: ia(n) ; n + 5 =: m" with the local n is SAA 1 ; LDX ,B n ; STA ,X I ;
+         * COPY SX DA ; AAA 5 ; STA ,B m (tests/oracle100 ELC, listing 612-617); a
+         * parameter the same (634-641), and behind a load of an element (656-662). It
+         * was the one word in which the chat source CHATVT differed from its real
+         * object (listing 2524).
+         * LIMIT: X is known to hold the word only by the rule of emit100_idx.inc, which
+         * reads every line written since the load. */
+        if (place_var(em, e) != NULL && idx_x_holds(em, place_var(em, e))) {
+            insn(em, "copy sx da");
+            break;
+        }
         place_op(em, "lda", e);                             /* BE01 604: LDA ,B -172 */
         break;
     case IRX_CALL:
@@ -1649,6 +1667,23 @@ static void statement(emitter *em, const ir_stmt *s)
             word = text_word(em, str->text, str->len);
             high = str->len - 1;
         } else if (t->kind == IRX_ADDR_ARR && t->a && t->a->kind == IRX_VAR && t->a->var &&
+                   t->a->size == 1 && t->lo > 0 && t->lo <= 127 && t->hi >= t->lo &&
+                   t->hi <= 127 && t->a->value == -t->lo) {
+            /* RULE: OUTPUT of a BYTES whose lowest index is not 0 hands over the three
+             * words of its descriptor like an argument: the highest index into D, the
+             * lowest into A, the word for index 0 into T.
+             * WHY: "OUTPUT(1,'A4',b1)" with b1(1:4) is SAA 4 ; COPY SA DD ; SAA 1 ; LDT * ;
+             * STF ,X 12 (tests/oracle100 DA6, listing 603-607; DA10).
+             * LIMIT: a lowest index from 1 to 127, BYTES of the module. */
+            insn(em, "saa %d", (int)t->hi);
+            insn(em, "copy sa dd");
+            insn(em, "saa %d", (int)t->lo);
+            ref(em, "ldt", base_word(em, t->a->var, bytes_index0(t->a->value)));
+            insn(em, "stf ,x %d", X_PARAM + 4);
+            ref(em, "jpl i", library(em, "5UTBY"));
+            ref(em, "jpl i", library(em, "5ERET"));
+            break;
+        } else if (t->kind == IRX_ADDR_ARR && t->a && t->a->kind == IRX_VAR && t->a->var &&
                    t->a->value == 0 && t->lo == 0 && t->hi >= 0) {
             /* an imported BYTES the same, with REF at the word: "OUTPUT(1,'A',gbs)" is
              * SAA 5 ; SWAP CLD SA DD ; LDT * ; STF ,X 12 with REF GBS (tests/oracle100
@@ -1836,10 +1871,13 @@ static long emit_data(emitter *em)
          * so that the byte of index k is byte k from a word address - b1(1:4) is THREE
          * words and b6(1:3) := 'xyz' is the words 000170B 074572B (tests/oracle100 DA6,
          * listing 457 and 502-503; docs/be-nd100/data-patterns.md 2.7). The front end
-         * lays such an array out without that byte, so it is refused here and never
-         * written with the wrong size (BUGS.md nd100 D13). */
-        if (v->is_array && v->elem_size == 1 && (v->lower % 2) != 0) {
-            refuse(em, "BYTES whose lowest index is odd (BUGS.md nd100 D13)");
+         * gives the data-element that byte and puts its start value behind it
+         * (fe_bytes_pad in src/fe/layout.inc) for a lowest index above 0; the word of
+         * index 0 is bytes_index0 in emit100_data.inc. A NEGATIVE odd lowest index (a
+         * warning of PLANC-100 F: NEGATIVE BOUND ILLEGAL) has no such byte there and is
+         * refused here, never written with the wrong size (BUGS.md nd100 D13). */
+        if (v->is_array && v->elem_size == 1 && v->index0 % 2 != 0 && v->index0 > 0) {
+            refuse(em, "BYTES whose lowest index is negative and odd (BUGS.md nd100 D13)");
             return at;
         }
         if ((long)(v->offset / 2u) > at) {

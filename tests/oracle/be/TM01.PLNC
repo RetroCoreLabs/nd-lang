@@ -1,0 +1,71 @@
+MODULE tm01
+% A text move ("text =: bytes"): which words of the frame it takes, how the
+% descriptor of each side is made, and what the registers hold behind it.
+% One routine per question.
+INTEGER ARRAY : stack(0:400)
+BYTES : buf(0:9) := 'abcdefghij'
+BYTES : two(0:1) := 'xy'
+BYTES : t4(1:4) := 'pqrs'
+INTEGER ARRAY : ia(1:5) := (65,66,67,68,69)
+INTEGER : n := 72, g, s
+ROUTINE VOID,INTEGER (INTEGER) : f(v)
+  v + 1 RETURN
+ENDROUTINE
+% which registers are free behind a move into BYTES of the frame
+ROUTINE VOID,INTEGER (INTEGER) : regs(m)
+  BYTES : la(0:1)
+  'hi' =: la
+  ia(m) + ia(m + 1) * ia(m + 2) =: g
+  la(0) + g RETURN
+ENDROUTINE
+% the same behind a move into BYTES of the module
+ROUTINE VOID,INTEGER (INTEGER) : regm(m)
+  'no' =: two
+  ia(m) + ia(m + 1) * ia(m + 2) =: g
+  g RETURN
+ENDROUTINE
+% is a data-element a register holds still known behind a move?
+ROUTINE VOID,INTEGER (INTEGER) : known(m)
+  BYTES : la(0:1)
+  g + 1 =: s
+  'ab' =: two
+  s =: g
+  g + 2 =: s
+  two =: la
+  s =: g
+  la(1) + g RETURN
+ENDROUTINE
+% a lowest index that is not 0, in the frame and in the module, on both sides
+ROUTINE VOID,INTEGER : lows
+  BYTES : l4(1:4)
+  BYTES : l3(2:4)
+  t4 =: l4
+  l4 =: l3
+  l3 =: t4
+  t4 =: buf
+  l4 =: two
+  l4(1) + l3(2) RETURN
+ENDROUTINE
+% the eight bytes beside a part result that waits and a word made later
+ROUTINE VOID,INTEGER (INTEGER) : words(m)
+  BYTES : la(0:1)
+  f(m) + f(m + 1) =: g
+  'cd' =: la
+  f(m) + f(m + 2) =: s
+  two =: la
+  g + s + la(0) RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I5',regs(1))
+OUTPUT(1,'I5',regm(2))
+OUTPUT(1,'A2',two)
+OUTPUT(1,'I5',known(3))
+OUTPUT(1,'A2',two)
+OUTPUT(1,'I5',lows)
+OUTPUT(1,'A4',t4)
+OUTPUT(1,'A10',buf)
+OUTPUT(1,'A2',two)
+OUTPUT(1,'I5',words(4))
+ENDROUTINE
+ENDMODULE

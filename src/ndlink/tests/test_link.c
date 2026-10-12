@@ -760,28 +760,64 @@ static void one_pass_prints_the_message_once(void)
 /* Links that must stop                                                                  */
 /* ------------------------------------------------------------------------------------ */
 
-static void undefined_reference_stops_the_link(void)
+/* A reference nobody defines: the domain is closed all the same, the place is counted and
+ * named, and both parts of the segment are marked "insufficiently loaded" - as ND Linker
+ * B01 does (link.c, ndl_close; the real files are compared whole in test_oracle.c). */
+static void undefined_reference_is_counted_and_marked(void)
 {
+    uint8_t        header[DOM_HEADER_BYTES];
+    const uint8_t *name = NULL;
+    unsigned       len = 0;
+    int            data_symbol = 9;
+    char           area = 0;
+    uint32_t       offset = 0;
+
     begin_program(&w);
     nw_ldi(&w, 2, 0);
     nw_group(&w, NRF_REF, 0, 0, "#UTBY");
     nw_end(&w);
     lk = ndl_create(NULL, NULL);
     CHECK(ndl_load(lk, "test", w.b, w.n, NDL_LOAD) == 0);
-    CHECK(ndl_close(lk, &dom) == -1);
-    CHECK_CONTAINS(ndl_error(lk), "#UTBY");
-    CHECK_CONTAINS(ndl_error(lk), "6B P01");    /* where the reference is, as the real
-                                                   linker lists it */
+    CHECK(ndl_close(lk, &dom) == 0);
+    CHECK_HEX(dom.undefined, 1);
+    CHECK(ndl_undefined_at(lk, 0, &name, &len, &data_symbol, &area, &offset) == 1);
+    CHECK(len == 5 && name != NULL && memcmp(name, "#UTBY", 5) == 0);
+    CHECK(data_symbol == 0);
+    CHECK(area == 'P');
+    CHECK_HEX(offset, 6);                       /* "#UTBY.../pppp...6B P01" in the list */
+    CHECK(ndl_undefined_at(lk, 1, &name, &len, &data_symbol, &area, &offset) == 0);
+    /* the place stays as it was loaded: nothing */
+    CHECK_HEX(dom.program[6] | dom.program[7] | dom.program[8] | dom.program[9], 0);
+    dom_build_header(&dom, header);
+    /* a REF waits: the program part is marked, the data part is not (dom.c) */
+    CHECK_HEX(header[DOM_OFF_SEGMENT_TABLE + DOM_SEGMENT_ENTRY + DOM_SEG_ATT + 1] & 1, 1);
+    CHECK_HEX(header[DOM_OFF_SEGMENT_TABLE + DOM_SEGMENT_ENTRY + DOM_SEGMENT_PART +
+                     DOM_SEG_ATT + 1] & 1, 0);
     done();
 }
 
-static void no_main_start_address_stops_the_link(void)
+/* No module gives a main start address: FFFFFFFFH in the start address, FFH for its
+ * language (measured on B01: tests/ndlink/order/LK05.packed, compared whole in
+ * test_oracle.c). */
+static void no_main_start_address(void)
 {
+    uint8_t header[DOM_HEADER_BYTES];
+
     nw_reset(&w);
     nw_beg(&w, NRF_LANG_PLANC);
     nw_ldi(&w, 1, 0);
     nw_end(&w);
-    expect_failure(&w, "main start address");
+    lk = ndl_create(NULL, NULL);
+    CHECK(ndl_load(lk, "test", w.b, w.n, NDL_LOAD) == 0);
+    CHECK(ndl_close(lk, &dom) == 0);
+    CHECK_HEX(dom.undefined, 0);
+    CHECK_HEX(dom.start_address, 0xFFFFFFFFu);
+    dom_build_header(&dom, header);
+    CHECK_HEX(header[DOM_OFF_STADDR], 0xFF);
+    CHECK_HEX(header[DOM_OFF_LANGUAGE_MSAL], 0x20);
+    CHECK_HEX(header[DOM_OFF_LANGUAGE_MSAL + 3], 0xFF);
+    CHECK_HEX(header[DOM_OFF_SEGMENT_TABLE + DOM_SEGMENT_ENTRY + DOM_SEG_ATT + 1] & 1, 0);
+    done();
 }
 
 /* Each of these is a point the manual leaves open, or a part that is not written yet.
@@ -1001,8 +1037,9 @@ const ntest_case link_cases[] = {
     { "LIB modules load only when wanted", lib_modules_load_only_when_wanted },
     { "measured: fast load vector", measured_fast_load_vector },
     { "one pass prints the message once", one_pass_prints_the_message_once },
-    { "undefined reference stops the link", undefined_reference_stops_the_link },
-    { "no main start address stops the link", no_main_start_address_stops_the_link },
+    { "undefined reference: counted, named, the domain marked",
+      undefined_reference_is_counted_and_marked },
+    { "no main start address", no_main_start_address },
     { "open points stop the link", open_points_stop_the_link },
     { "illegal files stop the link", illegal_files_stop_the_link },
     { NULL, NULL }

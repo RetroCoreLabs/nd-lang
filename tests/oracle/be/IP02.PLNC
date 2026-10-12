@@ -1,0 +1,85 @@
+MODULE ip02
+% Operations in place ("a + x =: a"), second part: places and operands
+% that need a register - a component, an element, IND.
+INTEGER ARRAY : stack(0:300)
+TYPE prec = RECORD
+  INTEGER : num
+  INTEGER : cnt
+  INTEGER2 : hh
+ENDRECORD
+prec : r1, r2
+prec POINTER : gp
+INTEGER POINTER : ip
+INTEGER ARRAY : ia(1:5) := (10,20,30,40,50)
+INTEGER : a, b, i
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I8',v)
+ENDROUTINE
+% the place is a component of a record of the module
+ROUTINE VOID,VOID : comp
+  r1.num + 1 =: r1.num
+  r1.num + 5 =: r1.num
+  r1.num + b =: r1.num
+  r1.num - 1 =: r1.num
+  r1.num - b =: r1.num
+  r1.num * 3 =: r1.num
+  r1.num + r1.cnt =: r1.num
+  r1.num + r2.cnt =: r1.num
+  r1.hh + 2 =: r1.hh
+ENDROUTINE
+% the place is a component behind a pointer
+ROUTINE VOID,VOID : ptr
+  gp.num + 1 =: gp.num
+  gp.num + 5 =: gp.num
+  gp.num + b =: gp.num
+  gp.cnt - b =: gp.cnt
+  gp.num + gp.cnt =: gp.num
+ENDROUTINE
+% the place is a data-element, the operand needs a register
+ROUTINE VOID,VOID (prec POINTER) : opnd(q)
+  INTEGER : t
+  3 =: t
+  t + q.num =: t
+  t + r1.cnt =: t
+  a + r1.cnt =: a
+  a + ia(i) =: a
+  a + IND(ip) =: a
+  a - gp.num =: a
+  a + ia(2) =: a
+  t =: b
+ENDROUTINE
+% the place is an element or IND
+ROUTINE VOID,VOID : elem
+  ia(i) + 1 =: ia(i)
+  ia(i) + b =: ia(i)
+  ia(2) + 5 =: ia(2)
+  IND(ip) + 5 =: IND(ip)
+  IND(ip) + b =: IND(ip)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+100 =: r1.num
+7 =: r1.cnt
+9 =: r2.cnt
+20 =: r1.hh
+2 =: b
+3 =: i
+ADDR r2 =: gp
+1000 =: r2.num
+ADDR a =: ip
+4 =: a
+comp
+p(r1.num)
+p(r1.hh)
+ptr
+p(r2.num)
+p(r2.cnt)
+opnd(ADDR r1)
+p(a)
+p(b)
+elem
+p(ia(3))
+p(ia(2))
+p(a)
+ENDROUTINE
+ENDMODULE

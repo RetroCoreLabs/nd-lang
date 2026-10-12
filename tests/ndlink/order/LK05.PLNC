@@ -1,0 +1,10 @@
+MODULE lk05
+EXPORT xtxt, xfill, xlen
+BYTES : xtxt(0:7) := 'ABCDEFGH'
+ROUTINE VOID,VOID : xfill
+  'mnopqrst' =: xtxt
+ENDROUTINE
+ROUTINE VOID,INTEGER (BYTES) : xlen(b)
+  MAXINDEX(b,1) + 1 RETURN
+ENDROUTINE
+ENDMODULE

@@ -289,12 +289,12 @@ All with `build/src/ndlink/ndlink`. "Step-1 libraries" are `XMP-500-B02.NRF`,
 
 | Objects | Libraries | Linker's answer |
 |---|---|---|
-| `plancc` objects | step-1 libraries | `36 undefined references; the first is 'VTDSCR'` |
+| `plancc` objects | step-1 libraries | `36 undefined references; the first is 'VTDSCR'` (the message of that day; since 2026-10-12 `ndlink` writes such a domain marked "insufficiently loaded", prints `36 undefined entries on current domain.` and the list as the real linker does, and ends with status 2) |
 | `plancc` objects | + `INTERF.NRF` + `COBOL-85-LIB.NRF` | `3 undefined references; the first is 'BLANKSCREEN' at 47261B P01` |
 | `plancc` objects | + `INTERF.NRF` + `UNIQ-DIV-A00.NRF` | `3 undefined references; the first is 'BLANKSCREEN' at 47261B P01` |
 | real PLANC-500 objects | step-1 libraries | `36 undefined references` |
-| real PLANC-500 objects | + `INTERF.NRF` + `COBOL-85-LIB.NRF` | exit 0, `B.DOM written, without link information` |
-| real PLANC-500 objects | + `INTERF.NRF` + `UNIQ-DIV-A00.NRF` | exit 0, `C.DOM written, without link information` |
+| real PLANC-500 objects | + `INTERF.NRF` + `COBOL-85-LIB.NRF` | exit 0, `B.DOM written, link information ...H bytes` (on the day of this run, before the area was written, the message ended "without link information") |
+| real PLANC-500 objects | + `INTERF.NRF` + `UNIQ-DIV-A00.NRF` | exit 0, `C.DOM written, link information ...H bytes` (as above) |
 
 The real PLANC-500 objects are `CHAT.NRF`, `CHATARR.NRF`, `CHATLIB.NRF` from
 `~/npc-oracle-root/GUEST` (copied to scratch `build/real/`).

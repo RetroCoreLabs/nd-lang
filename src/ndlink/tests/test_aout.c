@@ -255,9 +255,21 @@ static void library_names(void)
 
     l = ndl_create(NULL, NULL);
     CHECK(ndl_load_aout(l, "LEX22.o", obj, len, NRF_LANG_PLANC) == 0);
-    /* Without "#UTI4" the link stops, and names the symbol by its real name. */
-    CHECK(ndl_close(l, &d) == -1);
-    CHECK_CONTAINS(ndl_error(l), "'#UTI4'");
+    /* Without "#UTI4" the domain is closed with one waiting place, and the place is named
+     * by the real name of the symbol. */
+    CHECK(ndl_close(l, &d) == 0);
+    CHECK_HEX(d.undefined, 1);
+    {
+        const uint8_t *sym = NULL;
+        unsigned       sl = 0;
+        int            data_symbol = 9;
+        char           area = 0;
+        uint32_t       offset = 0;
+        CHECK(ndl_undefined_at(l, 0, &sym, &sl, &data_symbol, &area, &offset) == 1);
+        CHECK(sl == 5 && sym != NULL && memcmp(sym, "#UTI4", 5) == 0);
+        CHECK(area == 'P');
+        CHECK_HEX(offset, 4 + 0x38 + 1);        /* the address field of CALL at text 38H */
+    }
     ndl_destroy(l);
 
     l = ndl_create(NULL, NULL);

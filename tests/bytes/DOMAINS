@@ -1,0 +1,31 @@
+# The lists of the test domains_nd500 (tests/bytes/domains_nd500.c): the WHOLE domain file
+# from our whole chain against the file the real chain made.
+#
+# Every probe of tests/bytes/MATCH is taken without a line here. Lines:
+#
+#   link NAME LIBRARIES SOURCE ...   a link of several objects: the sources (paths under
+#        tests/, without the file type) are compiled each to an object of its own and
+#        loaded in this order, then the libraries (planc, mon, xmp, screen, vtm, joined
+#        with +, or none). The real domain is tests/ndlink/order/NAME.packed or
+#        tests/ndlink/chat/NAME.real-domain.
+#   open NAME BUGS.md Xn: why        the domain NAME is not the real file yet. The test
+#        fails when it has come to match, until the line is taken out.
+#
+link LK01 planc ndlink/order/LK01
+link LKA planc ndlink/order/LK02 ndlink/order/LK03
+link LKB planc ndlink/order/LK03 ndlink/order/LK02
+link LKC planc ndlink/order/LK04 ndlink/order/LK05
+link LKD planc ndlink/order/LK05 ndlink/order/LK04
+link LK02 planc ndlink/order/LK02
+link LK03 none ndlink/order/LK03
+link LK05 none ndlink/order/LK05
+link CHATSV xmp+mon+planc corpus/ndinsight/CHATSV corpus/ndinsight/CHATLIB
+link CHAT xmp+screen+vtm+mon+planc corpus/ndinsight/CHAT corpus/ndinsight/CHATARR corpus/ndinsight/CHATLIB
+#
+# A probe that comes new into MATCH needs its real domain: load tests/bytes/golden/NAME.NRF
+# with the real ND Linker B01 (OPEN-DOMAIN, LOAD, CLOSE), pack the domain with
+# tools/oracle/pack-domain.py into tests/ndlink/order/NAME.packed and add a line to
+# tests/ndlink/order/LIST. Without it this test fails for that probe by name.
+#
+open CHATSV BUGS.md C8: the link information is the real one; two bytes of one instruction of XRADDROF in CHATLIB differ (program 64A2H 0D for 0C, 64A6H E5 for E4: another register)
+open CHAT BUGS.md C8: the code of CHAT is not the real compiler's code yet (tests/bytes/OPEN), so every address behind it differs

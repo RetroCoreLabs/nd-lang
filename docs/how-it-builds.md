@@ -86,6 +86,12 @@ flowchart LR
 - `ndlink` reads that object, and reads the real ND libraries in ND's own object format (NRF),
   and writes the domain file SINTRAN runs.
 - Our objects also link together with objects the real compiler made.
+- The domain file is compared WHOLE with the one the real chain made (test `domains_nd500`):
+  for that the compiler's text says the kind of every outside name (`ndref_`, `nddrf_`)
+  and the order it wrote text and data in (`planc_syncN_t`, `planc_syncN_d`), and `ndlink`
+  loads the object in that order (`docs/ndlink/aout-object-order.md`).
+- A program with names nobody defines is still written, marked "insufficiently loaded";
+  `ndlink` lists the names and ends with status 2.
 
 Read more: `docs/be-nd500/code-patterns.md`, `docs/ndlink/measurements.md`.
 

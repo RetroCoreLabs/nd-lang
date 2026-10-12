@@ -31,6 +31,8 @@ static void trap2_domain(ndl_domain *d, const uint8_t *program, const uint8_t *d
     d->link_info            = NULL;
     d->link_info_size       = 0;
     d->link_info_bytes      = 0;
+    d->undefined            = 0;    /* nothing waits: the domain is complete */
+    d->undefined_data       = 0;
 }
 
 /* The mask is worked out from the trap list of the manual (LM 7212-7260) and must come

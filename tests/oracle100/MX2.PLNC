@@ -1,0 +1,28 @@
+MODULE mx2
+EXPORT lfour, btwo, bthree, bfour, bone, nfour, bfive, mark, fill
+INTEGER4 ARRAY : lfour(1:16)
+BYTES ARRAY : btwo(1:16, 1:16)
+BYTES ARRAY : bthree(1:3, 0:2)
+BYTES ARRAY : bfour(2:3, 0:3)
+BYTES : bone(1:4)
+INTEGER4 ARRAY : nfour(-1:2)
+BYTES ARRAY : bfive(0:1, 1:3)
+INTEGER ARRAY : mark(0:1)
+ROUTINE VOID, VOID : fill
+  100000 =: lfour(1)
+  200000 =: lfour(16)
+  #A =: btwo(1, 1)
+  #B =: btwo(16, 16)
+  #C =: bthree(1, 0)
+  #D =: bthree(3, 2)
+  #E =: bfour(2, 0)
+  #F =: bfour(3, 3)
+  #G =: bone(1)
+  #H =: bone(4)
+  300000 =: nfour(-1)
+  400000 =: nfour(2)
+  #I =: bfive(0, 1)
+  #J =: bfive(1, 3)
+  77 =: mark(0)
+ENDROUTINE
+ENDMODULE

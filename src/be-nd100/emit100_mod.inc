@@ -181,21 +181,33 @@ static const ir_var *mod_content_var(const emitter *em, const char *text)
  *     INTEGER ARRAY ARRAY : m2d(1:2,1:3)  at word 12   SRL 6 ; ENTR M2D ; SRL 12    (12)
  * which is 12B - (1 * 3 + 1) = 6: the front end hands that sum over as ir_var.index0,
  * in bytes.
- * LIMIT: elements of one word or one byte. An array of wider elements (INTEGER4,
- * records) with index 0 away from its first element is refused: where PLANC-100 puts
- * its entry was not measured. BYTES with an odd lowest index never comes here
- * (emit_data refuses it, BUGS.md nd100 D13); an odd index0 from two dimensions of
- * bytes is refused here.
+ * Elements of two words the same, the address in words: "INTEGER4 ARRAY : l4(1:16)" at
+ * word 1 is SRL 177777 ; ENTR L4 ; SRL 1 - two words in front - and "n4(-1:2)" at 256
+ * has its entry at 260 (tests/oracle100 MX2, listing 1 and 256; the chat server CHATSV:
+ * memberMagic(1:16) at 23 with ENTR at 21).
+ * BYTES with an odd distance - an odd lowest index, or two dimensions whose lowest
+ * indexes make an odd one together - has its entry at the word index 0 lies in, counted
+ * with the unused byte in front: "b2(1:16, 1:16)" at 41 is SRL 31 ; ENTR B2 ; SRL 41 (17
+ * bytes: 8 words), "b3(1:3, 0:2)" at 242 has ENTR at 241, "b1(1:4)" and "b5(0:1, 1:3)"
+ * have no SRL (MX2, listing 41, 242, 253, 266; bytes_index0 in emit100_data.inc).
+ * LIMIT: elements of one byte, one word or two words. An array of records with index 0
+ * away from its first element is refused: where PLANC-100 puts its entry was not
+ * measured. BYTES with a negative odd lowest index never comes here (emit_data refuses
+ * it, BUGS.md nd100 D13).
  */
+static long bytes_index0(long off);         /* emit100_data.inc */
+
 static long mod_entry_shift(emitter *em, const ir_var *v)
 {
     if (!v->is_array || v->index0 == 0)
         return 0;
-    if ((v->elem_size == 2 || v->elem_size == 1) && v->index0 % 2 == 0)
+    if (v->elem_size == 1 && v->index0 < 0)
+        return bytes_index0((long)v->index0) / 2;
+    if ((v->elem_size == 2 || v->elem_size == 1 || v->elem_size == 4) && v->index0 % 2 == 0)
         return (long)v->index0 / 2;
     refuse(em, "EXPORT of an array whose index 0 is not its first element and whose "
-               "elements are not one word or one byte, or lie an odd number of bytes "
-               "away (where PLANC-100 puts its entry is not measured)");
+               "elements are not one byte, one word or two words (where PLANC-100 puts "
+               "its entry is not measured)");
     return 0;
 }
 

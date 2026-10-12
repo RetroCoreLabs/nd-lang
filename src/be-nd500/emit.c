@@ -152,6 +152,8 @@ typedef struct {
     char   *late;                   /* data that is written after the data-elements of the
                                        module: the literals and descriptors of the code */
     size_t  late_len, late_cap;
+    unsigned sync;                  /* N18: the number of the next pair of order marks
+                                       (emit_unit, "THE ORDER MARKS") */
     char   *head;                   /* the text written before the routine whose body is
                                        being made: emit_unit sets it aside here (not in a
                                        local) so that the way out after a limit of the back
@@ -460,10 +462,33 @@ static const char *link_name(const char *name, const char *alias, char *buf, siz
  * information, which ndlink does not write (BUGS.md N14). */
 static void pool_const(emitter *em, const ir_var *v);
 
+/*
+ * A USE OF AN EXPORTED OR IMPORTED NAME IS A REFERENCE BY NAME (BUGS.md N18)
+ *
+ * Rule: every use of a data-element that is imported OR exported is written as
+ *   "nddrf_" + its link name, every use of such a routine as "ndref_" + its link name
+ *   (routine_name below) - also a use of the module's own exported name. The definition
+ *   keeps the plain name (.globl NAME / NAME:).
+ * Why: PLANC-500 G writes every such use as a reference by name in its object (a DRF
+ *   group for data, a REF group for code), the module's own exported names and a forward
+ *   call of a routine declared with "?" too. nd500-as fills in a reference to a name the
+ *   object defines itself, so the linker never saw it; the real linker's table (the link
+ *   information of the domain) has a bit and an order that follow from those references.
+ *   src/ndlink takes a symbol with one of the two prefixes for a reference to the name
+ *   behind it.
+ * Evidence: docs/ndlink/link-information-format.md; the linker worker's probes LK01 to
+ *   LK03 (measured there, not by the author of this file).
+ * Limit: the names "nddrf_", "ndref_" and "planc_sync" (the order marks in emit_unit) are
+ *   a contract with src/ndlink: a change on one side needs the other. The bytes of the
+ *   code and the data are the same as with the plain name.
+ */
 static const char *var_name(emitter *em, const ir_var *v, char *buf, size_t cap)
 {
-    if (v->external)
-        return link_name(v->name, v->alias, buf, cap);
+    if (v->external || v->exported) {   /* N18: used by its link name, as a DRF */
+        char ln[64];
+        snprintf(buf, cap, "nddrf_%s", link_name(v->name, v->alias, ln, sizeof ln));
+        return buf;
+    }
     if (v->nameless)                    /* its bytes go where the code first names it */
         pool_const(em, v);
     snprintf(buf, cap, "%s%s", em->dp, v->name);
@@ -472,8 +497,12 @@ static const char *var_name(emitter *em, const ir_var *v, char *buf, size_t cap)
 
 static const char *routine_name(emitter *em, const ir_routine *r, char *buf, size_t cap)
 {
-    if (r->external)
-        return link_name(r->name, r->alias, buf, cap);
+    if (r->external || r->exported) {   /* N18: used by its link name, as a REF (the
+                                           rule stands at var_name above) */
+        char ln[64];
+        snprintf(buf, cap, "ndref_%s", link_name(r->name, r->alias, ln, sizeof ln));
+        return buf;
+    }
     snprintf(buf, cap, "%s%s", em->pp, r->name);
     return buf;
 }
@@ -2169,6 +2198,34 @@ static void gen_statement(emitter *em, const ir_stmt *s)
     hidden_take(em, s);                 /* a word the front end made comes to life here */
     if (val_statement(em, s))
         return;
+    /*
+     * THE END OF A HANDLER FORGETS NOTHING BY ITSELF
+     *
+     * Rule: "CLRK; JUMPG B.x" at the ENDON of a handler leaves the tables as the handler
+     *   body left them. The label that follows - where the GO around the handler lands -
+     *   then keeps what is the same at that GO and here (label_define), and a register
+     *   that is empty at both keeps its STAMP: the registers the handler body used for
+     *   part results are given out last behind it.
+     * Why: PLANC-500 G. The routine that writes the end of a local subroutine without a
+     *   value (it ends at 080140BD, in front of LOCNRET 080140BE) touches none of the
+     *   three tables in the part that was read (08014053-080140BD: it only writes the
+     *   pieces); the label is GENLDEF (0801A0F9), which clears an entry that differs
+     *   from the label's record "with its stamp" and leaves the others.
+     * Evidence: tests/oracle/be BE16, routine "tmp" (lines 32 to 35): behind a handler
+     *   whose body worked in W1, the four sums of the RETURN take W2, W3, W4 and then
+     *   W1 (program 413B to 441B). Until round eight ours forgot everything here, stamps
+     *   too, and started with W1.
+     * Limit: only a handler (sub_kind 1). The body of a FOR over a list ends with every
+     *   entry and stamp cleared (GENFEND 08019D01), and a routine inside a routine is
+     *   not measured: both keep the fence. The start of the routine that ends at
+     *   080140BD was not read. Keeping a stamp cannot change what a program computes;
+     *   what is kept of the entries is only what the GO around the handler had too.
+     */
+    if ((s->kind == IRS_SUB_END || (s->kind == IRS_SUB_RETURN && !s->e)) &&
+        em->sub_depth > 0 && em->sub_kind[em->sub_depth - 1] == 1) {
+        gen_statement_old(em, s);
+        return;
+    }
     fence(em);
     gen_statement_old(em, s);
     forget_everything(em);
@@ -2360,15 +2417,31 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         size_t i;
         char ln[64];
         for (i = 0; i < unit->nvars; i++)
-            if (unit->vars[i].external)
-                out(em, "        .globl %s\n",
+            if (unit->vars[i].external || unit->vars[i].exported)
+                out(em, "        .globl nddrf_%s\n",       /* N18: see var_name */
                     link_name(unit->vars[i].name, unit->vars[i].alias, ln, sizeof ln));
         for (i = 0; i < unit->nroutines; i++)
-            if (unit->routines[i].external)
-                out(em, "        .globl %s\n",
+            if (unit->routines[i].external || unit->routines[i].exported)
+                out(em, "        .globl ndref_%s\n",       /* N18: see var_name */
                     link_name(unit->routines[i].name, unit->routines[i].alias, ln, sizeof ln));
     }
     emit_data(em, 0);
+    /*
+     * THE ORDER MARKS (BUGS.md N18)
+     *
+     * Rule: local labels planc_syncN_d (in the data) and planc_syncN_t (in the text), N
+     *   from 0 through the whole file, in pairs: the data written up to the _d mark lies
+     *   in front of the text that follows the _t mark of the same number. One pair behind
+     *   the data-elements in front of the first routine, one behind every routine and the
+     *   data-elements declared behind it.
+     * Why: PLANC-500 G writes data and code as ONE stream, so the real linker meets
+     *   references and definitions in that order; the assembler's object has two areas
+     *   and symbols in hash order. With the marks src/ndlink puts the stream together
+     *   again. They are labels only: no byte of code or data.
+     * Evidence / limit: as at var_name - docs/ndlink/link-information-format.md, probes
+     *   LK01 to LK03; the name planc_sync is a contract with src/ndlink.
+     */
+    out(em, "planc_sync%u_d:\n", em->sync);             /* N18: the data up to here ... */
     /* nd500-as pads the code and the data of an object to an even length; the real
      * compiler's module has its true length (the smallest probe, GEN04: 23 bytes of code
      * from the real compiler, 24 from the assembler - one header byte in the :DOM). The
@@ -2378,6 +2451,7 @@ static void emit_unit(emitter *em, const ir_unit *unit)
      * length (aout_true_length in src/ndlink/link.c). The assembler's rounding itself
      * stays, BUGS.md C5. */
     out(em, "        .text\n");
+    out(em, "planc_sync%u_t:\n", em->sync++);           /* N18: ... lies in front of this text */
     for (r = 0; r < unit->nroutines; r++) {
         const ir_routine *rt = &unit->routines[r];
         const ir_stmt *s;
@@ -2484,6 +2558,13 @@ static void emit_unit(emitter *em, const ir_unit *unit)
         em->label_base += rt->nlabels;
         /* the data-elements declared between this routine and the next: emit_data */
         emit_data(em, ++routines_done);
+        {                               /* N18: text up to here, then data up to here
+                                           (THE ORDER MARKS above) */
+            char mark[48];
+            out(em, "planc_sync%u_t:\n", em->sync);
+            snprintf(mark, sizeof mark, "planc_sync%u_d:\n", em->sync++);
+            grow(&em->late, &em->late_len, &em->late_cap, mark, strlen(mark));
+        }
     }
     /* the literals and descriptors of this module's code, behind its data-elements */
     if (em->late_len) {

@@ -1,0 +1,116 @@
+     1          % =========================================================================
+     2          % SPLITA - the DATA module.
+     3          %
+     4          % THE QUESTION THIS PROGRAM EXISTS TO ANSWER: can two separately compiled
+     5          % PLANC modules share MUTABLE MODULE-LEVEL DATA across a BRF boundary, so that
+     6          % CHAT.PLNC can be split up and only the edited part recompiled?
+     7          %
+     8          % The manual says yes - section 8.3, "Access from one module to the data and
+     9          % routines of another is controlled by the two PLANC statements: EXPORT and
+    10          % IMPORT", with an example that exports an INTEGER. But the manual also says a
+    11          % name is unique in only SEVEN characters across a BRF export, and it says
+    12          % nothing about ARRAYS or BYTES crossing the boundary, which is most of what
+    13          % the chat client's shared state actually is.
+    14          %
+    15          % So this proves three things, and each is a separate way the split could fail:
+    16          %
+    17          %   1. a scalar INTEGER written in one module and read in the other;
+    18          %   2. a BYTES ARRAY written in one module and read in the other - the case
+    19          %      the manual's example does NOT cover;
+    20          %   3. a ROUTINE in this module called from the other.
+    21          %
+    22          % If the counter comes back 43 and the text comes back HELLO, all three work
+    23          % and the split is safe to do mechanically.
+    24          % =========================================================================
+    25          MODULE splita
+                  25    0B: (BEG,2 0B 2B)
+                  25    0B: (DMO,0)
+    26          
+    27              % EXPORTED - these are the names the other module may reach.
+    28              %
+    29              % SEVEN CHARACTERS is the limit across a BRF boundary. shrCnt and shrTxt
+    30              % are six, deliberately: the real split has twelve names that collide at
+    31              % seven and they will have to be renamed, so this test does not pretend
+    32              % the limit is not there.
+    33              EXPORT shrCnt
+    34              EXPORT shrTxt
+    35              EXPORT shrBmp
+    36          
+    37              % A scalar, written by BOTH modules.
+    38              INTEGER : shrCnt := 0
+                  38    0B: (DDF,0 SHRCNT=#DCLC)
+                  38    0B: (LDI,4) DATA 0B     
+    39          
+    40              % A byte array, filled here and read there. This is the case that matters
+    41              % most - the chat client's shared state is nearly all arrays.
+    42              BYTES : shrTxt(0:15)
+                  42    4B: (DDF,0 SHRTXT=#DCLC)
+                  42    4B: (REP,1 20B)
+                  42    4B: . (LDI,1) DATA 0B  
+    43          
+    44              % Put something in the array, from THIS module.
+    45              ROUTINE VOID, VOID : shrBmp
+    46                  % DECLARED BARE, ASSIGNED AFTER. A PLANC local may not carry an initial
+    47                  % value: the compile fails, the LINK SUCCEEDS anyway, and the program then
+    48                  % runs with the name never set. planc-lint caught it before it cost a build,
+    49                  % which is exactly what that rule is for.
+    50                  BYTES : word(0:4)
+    51                  INTEGER : i
+    52          
+    53                  'HELLO' =: word
+    54          
+    55                  % 'HELLO' is five characters and a PLANC string literal subscripts
+    56                  % from ZERO, so 0:4 is the whole of it.
+    57                  FOR i IN 0:4 DO
+    58                      word(i) =: shrTxt(i)
+    59                  ENDFOR
+    60          
+    61                  % And prove a scalar written HERE is seen THERE.
+    62                  shrCnt + 1 =: shrCnt
+    63              ENDROUTINE
+                  63    24B: (PMO,0)
+                  63    0B: (DEF,0 SHRBMP=#PCLC)
+                  63    0B: (LDI,1) ENTS 
+                  63    1B: (LDI,1) 
+                  63    2B: (LDI,4) +0B
+                  53    6B: (LDI,3) W1 LADDR B.24B:S
+                  53    11B: (LDI,1) W1 =: 
+                  53    12B: (LDI,1) B.44B:S
+                  53    13B: (LDI,2) W MOVE 5B,
+                  53    15B: (LDI,1) B.40B:S
+                  53    16B: (LDI,1) IF <  GO 
+                  53    17B: (LDI,1) 14B
+                  53    20B: (LDI,2) W1 CLR; W2 CLR
+                  53    22B: (LDI,3) BY SMOVE 
+                  53    25B: (ADA,4) #DCLC+37777777754B,
+                  53    31B: (LDI,1) B.40B:S
+                  57    32B: (LDI,2) W STZ B.34B:S
+                  58    34B: (LDI,2) W2 := B.34B:S
+                  58    36B: (LDI,3) BY1 := B.24B(W2)
+                  58    41B: (LDI,2) BY1 =: 
+                  58    43B: (DRF,0) SHRTXT(W2)
+                  59    47B: (LDI,1) W LOOPI 
+                  59    50B: (LDI,1) B.34B:S,
+                  59    51B: (LDI,1) 4B,
+                  59    52B: (LDI,1) -13B
+                  62    53B: (LDI,2) W INCR 
+                  62    55B: (DRF,0) SHRCNT
+                  63    61B: (LDI,1) RET
+                  63    62B: (DMO,0)
+                  63    24B: (LDI,4) DATA 11021246114B HELL
+                  63    30B: (LDI,1) DATA 117B O
+                  63    31B: (LDI,3) DATA 0B    
+                  63    34B: (PMO,0)
+                  63    62B: (FMO,4 #PCLC-35B)
+                  63    25B: (ADI,4) DATA (#DCLC)+34B
+                  63    31B: (DMO,0)
+                  63    34B: (LDI,4) DATA 5B     
+                  63    40B: (ADA,4) DATA #DCLC+37777777764B
+                  63    44B: (PMO,0)
+                  63    62B: (FMO,4 #PCLC-60B)
+                  63    2B: (ADI,4) DATA (#DCLC)+50B
+                  63    6B: (DMO,0)
+    64          
+    65          ENDMODULE
+                  65    44B: (END,0)
+    66          

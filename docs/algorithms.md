@@ -1374,7 +1374,19 @@ passes, in `docs/ndlink-design.md` section 10; the measured facts are in
   passes until a pass loads nothing or no name of the vector is still wanted
   (`load_by_vector`).
 - **Our own objects** (a.out from `nd500-as`) are loaded as one module by a second reader
-  (`ndl_load_aout`, `aout_relocate`).
+  (`ndl_load_aout`, `aout_relocate`). It turns the object back into the stream of orders
+  the real compiler's NRF module is: the global definitions and all relocations are listed,
+  sorted into the order the compiler wrote them (the object says how its text and data
+  were interleaved with pairs of local labels `planc_syncN_t` / `planc_syncN_d`) and then
+  carried out one by one through the same two routines the NRF groups go through. A use of
+  an exported or imported name is written by the compiler as `ndref_NAME` (REF) or
+  `nddrf_NAME` (DRF), so that the assembler leaves it to the linker by name. Why: the link
+  information depends on that order (`docs/ndlink/aout-object-order.md`). The other way,
+  definitions first and then the relocations in table order, gives the right program and
+  the wrong link information as soon as a name is used before it is defined.
+- **Undefined names at close** do not stop the link: the domain is written and marked
+  "insufficiently loaded" as ND Linker B01 marks it, and the command ends with status 2
+  (`ndl_close`, `dom.c`, `main.c:list_undefined`).
 - **Layout:** program and data each grow from byte 4 of segment 1; the data address is
   rounded up to four before each module; a 2000-octal trap area is added at close
   (`ndl_close`).

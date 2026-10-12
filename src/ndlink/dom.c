@@ -129,8 +129,38 @@ void dom_build_header(const ndl_domain *d, uint8_t *header)
     /* ---- Segment table ---- */
     /* Entry n describes logical segment n: program part, then data part (LM 9103-9122). */
     seg = header + DOM_OFF_SEGMENT_TABLE + d->segment * DOM_SEGMENT_ENTRY;
-    put_segment_part(seg, DOM_PROGRAM_AT, d->program_size, DOM_ATT_PROGRAM_DEFAULT);
-    put_segment_part(seg + DOM_SEGMENT_PART, DOM_DATA_AT, d->data_size, DOM_ATT_DATA_DEFAULT);
+    /*
+     * "INSUFFICIENTLY LOADED"
+     *
+     * Rule: when the domain was closed with places that still wait for a symbol, bit 16
+     *   of the attributes ("Insuff loaded segment", LM 8730-8766) is set in the PROGRAM
+     *   part if a reference to a program symbol waits (REF), and in the DATA part if a
+     *   reference to a data symbol waits (DRF). Where the waiting place itself lies does
+     *   not count.
+     * Why: that is how ND Linker B01 marks it. Its routine at B0008888H puts one bit per
+     *   part (28 bytes each, two per segment) out of a bit map into bit 16 of the
+     *   attributes ("W2 PUTBI R.8,16"); how the map is filled was not read to the end,
+     *   so the rule stands on the seven measurements below.
+     * Evidence (attributes of the program part at 294H and of the data part at 2B0H; all
+     *   waiting places lie in the program part in every one of them):
+     *     LK02   REF and DRF wait            10012000H  E1012000H   tests/ndlink/order
+     *     LK03   REF and DRF wait            10012000H  E1012000H   tests/ndlink/order
+     *     T1404  REF NOBODY, DRF NOWHERE     10012000H  E1012000H   oracle-out
+     *     T1311  one DRF (with no name)      10002000H  E1012000H   oracle-out
+     *     U1     one REF (with no name)      10012000H  E1002000H   hand-made
+     *     U2,U3  two REFs                    10012000H  E1002000H   hand-made
+     *   docs/ndlink/measurements.md section 13.
+     * Limit: one segment. A reference out of an nd500-as object that does not say its
+     *   kind counts as one to a program symbol (BUGS.md N18).
+     */
+    {
+        uint32_t program_waits = d->undefined > d->undefined_data ? DOM_ATT_INSUFF_LOADED : 0;
+        uint32_t data_waits    = d->undefined_data != 0 ? DOM_ATT_INSUFF_LOADED : 0;
+        put_segment_part(seg, DOM_PROGRAM_AT, d->program_size,
+                         DOM_ATT_PROGRAM_DEFAULT | program_waits);
+        put_segment_part(seg + DOM_SEGMENT_PART, DOM_DATA_AT, d->data_size,
+                         DOM_ATT_DATA_DEFAULT | data_waits);
+    }
 }
 
 uint32_t dom_file_size(const ndl_domain *d)

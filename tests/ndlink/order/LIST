@@ -1,0 +1,51 @@
+# Links measured on ND Linker B01 for the order of the orders in an object (BUGS.md N18),
+# for domains closed with undefined names (A11) and without a main start address (N13).
+#
+# One line per link:   DOMAIN  LIBRARY  OBJECT ...
+#
+#   DOMAIN    DOMAIN.packed in this folder is the domain file B01 wrote, packed by
+#             tools/oracle/pack-domain.py (every byte that is not zero, with its place).
+#   LIBRARY   planc: SPECIAL-LOAD (SYSTEM)PLANC-LIB LIBRARY after the objects, as the
+#             auto job of a PLANC main program does it (NDLINK_PLANC_LIB);
+#             none: nothing (B01 runs no auto job for a domain without a main program).
+#   OBJECT    loaded with LOAD in this order. OBJECT.NRF is the object PLANC-500 G made
+#             from OBJECT.PLNC of this folder (U1 to U3: made by hand, the bytes are in
+#             docs/ndlink/measurements.md section 13); if it is not in this folder it is
+#             tests/bytes/golden/OBJECT.NRF.
+#
+# src/ndlink/tests/test_oracle.c links the real objects with ndlink and compares the whole
+# file; tests/bytes/domains_nd500.c does the same with the objects of OUR compiler for
+# the lines it names in tests/bytes/DOMAINS.
+#
+# what the line shows
+# a module that imports stands in front of the module that exports, in one file; a
+# routine declared ahead with "?"; a data-element declared between two routines
+LK01 planc LK01
+# two files that import from each other, in both load orders
+LKA planc LK02 LK03
+LKB planc LK03 LK02
+# an imported BYTES handed on as a parameter: three DRF groups in the data area
+LKC planc LK04 LK05
+LKD planc LK05 LK04
+# closed with undefined names: 9 places (REF and DRF, one DRF with the number -4)
+LK02 planc LK02
+# closed with undefined names and without a main start address
+LK03 none LK03
+# without a main start address, nothing undefined
+LK05 none LK05
+# one REF with an empty name; that and REF XX; that and, from a second module, REF YY
+U1 planc U1
+U2 planc U2
+U3 planc U3
+# oracle probes closed with undefined names: one DRF with an empty name; REF and DRF
+T1311 planc T1311
+T1404 planc T1404
+# two probes of tests/bytes/MATCH whose real domain the oracle had not kept (DCL11 has a
+# warning, so the oracle did not link it; here B01 loaded the real object all the same)
+DCL11 planc DCL11
+TS04 planc TS04
+# probes that came into tests/bytes/MATCH later: B01 loaded the real object of tests/bytes/golden
+TM01 planc TM01
+SH01 planc SH01
+IP02 planc IP02
+NW03 planc NW03
