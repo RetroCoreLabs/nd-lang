@@ -289,7 +289,7 @@ component with a sign) and prints 5 and 4, on the ND-500 and natively. `PKU08` i
   FOR that counts up over a number without sign (`PKU05`) are BUILT; `docs/be-nd500/byte-
   differences.md` section 21.3. `PKU02`, `PKU04`, `PKU05` are the real object; `PKU01` is held
   to ONE place (below). What still stops the compile by name: the same uses in a local
-  record, behind a pointer, in an element of an array of records, a FOR variable with a sign, an enumeration or `REVERSE`, and every one of them on
+  record, behind a pointer, in an element of an array of records, a FOR variable with a sign whose limit is worked out, an enumeration counting down to the first value (as `FR04`), and every one of them on
   the ND-100 and in the native program.)
 - `ADDR` of a component of some bits: PLANC-500 G takes it without a message and gives the
   address of a byte that is not the component's - `IND` of it reads 0 where the component
@@ -2690,6 +2690,10 @@ are the real object, 21 open (all written differences held to exact places), `do
 - `OE02` was misread in round fourteen: the offset of the `ADD2` around the inner call is a plain number, 24B + 4 * (the
   number of the parameter), not a frame word; no marked operand in `frame_rewrite` was needed (21.2).
 - `PKU02` is NOT a written difference (A2 above).
+- Card T5 (round twenty-one): a FOR variable that is a component of some bits of a record of the module is the real object for a number
+  without sign (`PKU05` up, `PKU16` `REVERSE`), an enumeration (`PKU15` up, `PKU18` `REVERSE` to a value above the first), and a number with a
+  sign with a constant limit (`PKU14` up, `PKU17` `REVERSE`) or a plain data-element as limit (`PKU19`, read again at every compare as the
+  real compiler does - the C15 fence). Each has its packed real domain, a live line in `tests/ndlink/order/LIST` and its place in `e2e_nd500`.
 - Not built, by name: the new uses of a component of some bits in a local record, behind a pointer, in an element of an
-  array of records; `:=:` on a component with a sign; a FOR variable with a sign, an enumeration or `REVERSE`; a
+  array of records; a FOR variable that is a component with a sign whose limit is worked out (a constant and a plain data-element are built, `PKU14`, `PKU17`, `PKU19`); a
   MONITOR_CALL value with a call behind an array parameter.

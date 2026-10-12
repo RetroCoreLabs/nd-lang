@@ -3673,12 +3673,32 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
                  (!lim->nonneg || (var->size == 4 && lim->size < 4)))
             mode = FOR_OTHER_SIZE;
     }
-    /* A component of some bits as the control variable: measured only for a number that is
-     * never negative, counting up, with a constant or plain limit (probe PKU05) */
-    if (var->kind == IRX_BITFIELD && (mode != FOR_NONNEG || reverse)) {
-        refuse(lw, n->kids[0], "this kind of control variable (a component of some bits that "
-                               "has a sign, is an enumeration, or counts down: not measured)");
-        return;
+    /* A component of some bits as the control variable (ND-500, a RECORD PACKED of the module).
+     * Measured on PLANC-500 G, probes tests/oracle/be:
+     *   PKU05  never negative, counting up:  W2 GETBF; W2 + 1B; W2 PUTBF; W3 GETBF; H3 COMP 4B
+     *   PKU16  never negative, REVERSE:      the same with W2 - 1B and "H3 COMP 1B; IF >="
+     *   PKU15  an enumeration:               W2 + 1B; PUTBF; W3 GETBF; W3 COMP 4B; IF <<=
+     *   PKU14  with a sign, constant limits: BY WCONV BY3,W2; W2 + 1B; W2 PUTBF; W4 GETBF and
+     *          the two W SHA; BY4 COMP 2B; IF <=  (the compare is in the size of the type)
+     * Not measured, so refused by name: a signed component with a limit that is not a
+     * constant, a signed or enumeration component counting down. */
+    if (var->kind == IRX_BITFIELD) {
+        const ir_expr *blim = reverse ? lo : hi;
+        /* PKU19: a limit that is a plain data-element is read again at every compare,
+         * "W4 COMP n", as in the loop of FR06 (BUGS.md C15: against the manual when the body
+         * changes the limit - the same fence as the loop instruction with a limit of its own
+         * size). A limit that is worked out is not measured: refused below. */
+        int blim_leaf = (blim->kind == IRX_VAR || blim->kind == IRX_LOCAL) && blim->shape == 0;
+        if (mode == FOR_LOOPI && !var->nonneg && (blim->kind == IRX_CONST || blim_leaf)) {
+            mode = FOR_OTHER_SIZE;      /* a signed narrow variable: widen, add, store, compare */
+        }
+        int ok = mode == FOR_NONNEG || mode == FOR_ENUM || mode == FOR_OTHER_SIZE;
+        if (!ok) {
+            refuse(lw, n->kids[0], "this kind of control variable (a component of some bits "
+                                   "that has a sign with a limit that is not a constant, or an "
+                                   "enumeration, and counts down: not measured)");
+            return;
+        }
     }
     /* The limit is worked out once. Both real compilers store the start value FIRST and
      * work the limit out after it. PLANC-500 G: tests/oracle/be FR01 line 21 and
@@ -3777,7 +3797,19 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
         emit(lw, IRS_SUB_CALL, n)->label = call_label;
     else
         lower_block(lw, body);
-    if (mode == FOR_ENUM || (mode == FOR_OTHER_SIZE && var->size == 4)) {
+    if (mode == FOR_ENUM && var->kind == IRX_BITFIELD) {
+        /* an enumeration that is a component of some bits (PKU15): "W2 GETBF; W2 + 1B; W2
+         * PUTBF; W3 GETBF; W3 COMP 4B; IF <<= GO" - the add and store as for a number
+         * without sign, then the component is READ AGAIN and compared without sign */
+        ir_expr *sum = new_expr(lw, reverse ? IRX_SUB : IRX_ADD, 4);
+        sum->a = fit(lw, copy_expr(lw, var), 4);
+        sum->b = new_const(lw, 1);
+        emit_store(lw, sum, var, n);
+        emit_jump_rel(lw, IRS_JUMP_IF, copy_expr(lw, var), reverse ? IRC_GE : IRC_LE,
+                      copy_expr(lw, limit),
+                      !reverse || (limit->kind == IRX_CONST && limit->value > 0), top, n);
+    } else if (mode == FOR_ENUM || (mode == FOR_OTHER_SIZE && var->size == 4 &&
+                                          var->kind != IRX_BITFIELD)) {
         /* counted in place, then compared: an enumeration without sign - but IN REVERSE
          * with sign, where PLANC-500 G's compare without sign never ends (the head) */
         ir_expr *step = new_expr(lw, reverse ? IRX_DECR : IRX_INCR, var->size);

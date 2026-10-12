@@ -2357,8 +2357,12 @@ All on a RECORD PACKED that is a data-element of the module, ND-500 layout only 
    refused it and `call_is_plain` did not take it. Matched at the first run.
 4. **FOR variable** (`PKU05`): store of the start value, then `W2 GETBF; W2 + 1B; W2 PUTBF; W3 GETBF; H3 COMP 4B; IF <= GO`: the
    compare READS THE COMPONENT AGAIN (the FOR rule for a number without sign compared the register of the store). Built for a
-   component that is never negative, counting up; a component with a sign, an enumeration and `REVERSE` are refused by name
-   (not measured).
+   component that is never negative, counting up. Card T5 (round twenty-one) measured the rest, all the real object byte for byte:
+   `PKU16` `REVERSE` (`W2 - 1B`, `H3 COMP 1B; IF >=`); `PKU15` an enumeration (`W2 + 1B; PUTBF; W3 GETBF; W3 COMP 4B; IF <<=`);
+   `PKU14` a component WITH a sign (`BY WCONV BY3,W2; W2 + 1B; PUTBF; W4 GETBF` + the two `W SHA`; `BY4 COMP 2B`: the compare is in the
+   size of the type); `PKU17` the same `REVERSE`; `PKU18` an enumeration `REVERSE green:blue`; `PKU19` a signed variable with a
+   plain data-element as limit (`W4 COMP n`, read again at every compare, as `FR06`: BUGS.md C15). Still refused by name: a signed
+   component whose limit is worked out, and an enumeration counting down to the FIRST value (the `FR04` fault of the real compiler).
 
 ### 21.4 Corrections to earlier notes
 

@@ -1,0 +1,27 @@
+MODULE pku17
+TYPE col = ENUMERATION (red, green, blue, black, white)
+TYPE pr = RECORD PACKED
+  BOOLEAN : pz
+  INTEGER RANGE (0:7) : py
+  INTEGER RANGE (-8:7) : ps
+  INTEGER RANGE (0:1000) : pw
+  BOOLEAN : pq
+  col : pe
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n, m
+BOOLEAN : f
+col : c
+pr : v
+BOOLEAN ARRAY PACKED : pa(0:15)
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  FOR v.ps IN REVERSE -3:2 DO
+    p(v.ps)
+  ENDFOR
+  p(v.ps)
+ENDROUTINE
+ENDMODULE
