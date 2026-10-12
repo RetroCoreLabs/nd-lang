@@ -16,6 +16,8 @@
 #   SINTRAN_ROOT    the emulator's SINTRAN root dir   (default: ~/ND500USERS)
 #   SINTRAN_USER    user directory to work in         (default: GUEST)
 #   ORACLE_TIMEOUT  seconds per emulator run          (default: 300)
+#   TRACEF          path stem: every emulator run writes an instruction trace to <stem>.<log name>
+#                   (compile, link, run). Large (100 MB and more per run). Default: no trace.
 #   ORACLE_INPUT    text fed to the program on stdin after it starts (default: none)
 #   ORACLE_LINK_WARNINGS  1: a compile with warnings and no error is linked and run too (a
 #                   probe that is kept for its listing, as be/SC03; default: 0)
@@ -76,7 +78,7 @@ cp "$USERDIR/$NAME.SYMB" "$OUT/$NAME.PLNC"
 run_shell() {
     # $1 = log file; stdin = the lines to type at the SINTRAN shell.
     # ANSI escapes are stripped (the linker paints a screen), CRs dropped.
-    timeout "$ORACLE_TIMEOUT" "$ND500X" --monitor --user "$SINTRAN_USER" --sintran-root "$SINTRAN_ROOT" 2>&1 \
+    timeout "$ORACLE_TIMEOUT" "$ND500X" --monitor --user "$SINTRAN_USER" --sintran-root "$SINTRAN_ROOT" ${TRACEF:+--trace-file "$TRACEF.$(basename $1 .log)"} 2>&1 \
         | sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g' -e 's/\r//g' > "$1"
 }
 

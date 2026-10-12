@@ -2407,3 +2407,56 @@ This section is a hand-over. Only what was checked is written as fact.
 3. Write the rule here, fix the comment in `val_sub`, change the back end only where the real object differs, and give
    every case a probe (a probe added to MATCH needs a packed real domain and a live line in `tests/ndlink/order/LIST`).
 4. Run the gates: `unit`, `e2e_nd500`, `bytes_nd500`, `bytes_nd500_lengths`, `domains_nd500`, `ndlink_oracle`.
+
+### 22.4 Card T1: the trace of the real PLANC-500 G (done; the rule is NOT written yet)
+
+Method. `tools/oracle/planc500-oracle.sh` now takes `TRACEF=<stem>`: each emulator run (compile, link, run) writes
+`<stem>.compile`, `<stem>.link`, `<stem>.run` with `--trace-file`. Two probes, identical except for the routine
+inside `outer`: the first has `ROUTINE VOID,INTEGER (INTEGER) : inner(q)` with body `q + 1 RETURN` (declared, never
+called); the second has no `inner`. Both compile with 0 diagnostics. The compile trace was read: the first has 9777
+distinct instruction addresses, the second 9506. The second has no address that the first lacks, and the first has 271
+addresses that the second lacks. Those 271 are the compile-time cost of the local routine (the declaration and its
+body); they are NOT its run-time code.
+
+What the first run has (all in the compile of the local routine, in order of first execution):
+
+| Step | Address | What it is (read in `nd500/planc-500-g00.asm`) |
+|------|---------|-----------------------------------------------|
+| 1 | 08007102 | `comp2 b.52,$08011480` then `if><go`: the token of a ROUTINE inside a routine takes the other branch |
+| 2 | 080072AC-080072B3 | `call 0800CE90`, then `w1 =: 08008E48` / `08008E6C` (a descriptor is set up) |
+| 3 | 08007729-08007732 | `move 08008E68,b.48`, then `call 08013F40` |
+| 4 | 08013F40-08014034 | the entry routine (`ents #36`), see below |
+| 5 | 0801478A-08014795 | `call 08016660` (`ents #40`): takes the name `inner` into the symbol table (writes 0800B6F0(r2)) |
+| 6 | 0801489E | `call 08014035` (`ents #32`): writes the object records of the entry |
+
+First six steps of 08013F40 as read: (1) `ents #36`; (2) `stz b.24`; (3) `w1 := b.24`; (4) `stz 0800B6F0(r1)`;
+(5) `stz 0800B720(r1)`; (6) `loopi b.24,$11` and then `set1 0800B6BC`. So the entry of a routine inside a routine
+CLEARS BOTH tables, 0800B6F0 (11 slots) and 0800B720 (the table of stamps), and then writes two object records (type
+as `w move` constants 104, 40, 137, 250 (hex 68, 28, 89, FA) into b.56, each through `call 0801C521`).
+08014035 tests bit 0x40 of the descriptor byte r.49 and writes the records FE 03 and B4 (type 0x8A and 0x88).
+What the bytes FE 03 B4 mean was NOT decoded. Where the ENTD byte 9C of the listing line `(LDI,1) ENTD` is written was NOT
+found: the store `move #156,b.180` at 0801319C runs once in BOTH compiles, so it is not the difference.
+
+The object the real compiler gave the first probe (listing): the body of `inner` comes FIRST at 0B, starting
+with `ENTD`, `L =: B.34B:S`, `W1 := B.40B:S`, `W1 + 1`, `CLRK`, `JUMPG B.34B:S`; the body of `outer` follows at 14B
+with `ENTS`. (This listing was read once, for one probe; it is not a rule.)
+
+Claim of the `val_sub` comment, checked against traces of GEN07, BE15, BE16 and FL01 (hits in the compile trace):
+
+| Address | GEN07 | BE15 | BE16 | FL01 | what the asm says |
+|---------|-------|------|------|------|-------------------|
+| 0801444D | 0 | 0 | 2 | 2 | `call 0801AF75` inside the routine 080143C4-08014461 |
+| 08014456 | 0 | 0 | 2 | 2 | `move 080115B0,0800B6F0(r2)` (r2 = 4) |
+| 08019D01 | 0 | 12 | 24 | 0 | `stz 0800B6F0(r1)` |
+| 0801A0F9 | 0 | 28 | 25 | 24 | `ents #36`, start of a routine |
+
+The addresses are real and the asm text is as described. But 080143C4-08014461 and its hits belong to the HANDLER
+(BE16, FL01); the two probes with a routine inside a routine (GEN07, and BE15 only for 08019D01 and 0801A0F9) never run
+080143C4. So the comment may NOT cite 0801444D and 08014456 for the entry of a local routine. The entry of a local routine is 08013F40
+(GEN07 runs it twice, once for inner and once for in2; BE16 and FL01 never run it, checked by count in their traces).
+Not checked: that the claim "does not write ENTD" is true for the handler (the routine
+080143C4 writes the records 0x89, then FE 03 B4 in the buffer b.0x1C, then 0x88, which is the same shape as 08014035).
+
+Left for T2: decode FE 03 B4 and find the ENTD store; read 0801AF75, 0801A2DC, 0801C521; trace a probe that CALLS the
+inner routine (the run-time side: JUMPG, L, the return). Scratch files: `~/npc-nd500-r17-work` (T1A, T1B probes, traces
+`T1A.trace.compile`, `T1B.trace.compile`, `orderA.txt` = the 271 addresses in order).
