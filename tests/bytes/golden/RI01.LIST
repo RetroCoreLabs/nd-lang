@@ -1,0 +1,168 @@
+     1          TYPE point = RECORD
+     2            INTEGER : px, py
+     3          ENDRECORD
+     4          
+     5          MODULE ri01a
+                   5    0B: (BEG,2 0B 2B)
+                   5    0B: (DMO,0)
+     6          % An IMPORTED record as the source and as the target of a record store (BUGS.md T10; the
+     7          % tutorial program T1402, where "origin =: dots(i)" with origin imported from another
+     8          % module of the same file is BY BMOVE ORIGIN,W2.0B,10B). Two modules in one source: this one
+     9          % exports the record, the next one imports it and stores it into an element of an array of
+    10          % records, into a record of its own, and a record of its own into it.
+    11          EXPORT origin
+    12          point : origin
+                  12    0B: (DDF,0 ORIGIN=#DCLC)
+                  12    0B: (REP,1 10B)
+                  12    0B: . (LDI,1) DATA 0B  
+    13          ENDMODULE
+                  13    10B: (END,0)
+    14          
+    15          MODULE ri01
+                  15    0B: (BEG,2 0B 2B)
+                  15    0B: (DMO,0)
+    16          IMPORT (point : origin)
+    17          INTEGER ARRAY : stack(0:300)
+                  17    0B: (REP,4 2264B)
+                  17    0B: . (LDI,1) DATA 0B  
+    18          point ARRAY : dots(1:3)
+                  18    2264B: (REP,1 30B)
+                  18    2264B: . (LDI,1) DATA 0B  
+    19          point : mine
+                  19    2314B: (REP,1 10B)
+                  19    2314B: . (LDI,1) DATA 0B  
+    20          INTEGER : i
+                  20    2324B: (REP,1 4B)
+                  20    2324B: . (LDI,1) DATA 0B  
+    21          ROUTINE VOID,VOID (INTEGER) : p(v)
+    22            OUTPUT(1,'I6',v)
+    23          ENDROUTINE
+                  23    2330B: (PMO,0)
+                  23    0B: (LDI,1) ENTS 
+                  23    1B: (LDI,1) 
+                  23    2B: (LDI,4) +0B
+                  22    6B: (LDI,2) R := B.10B:S
+                  22    10B: (LDI,2) W SET1 R.24B:S
+                  22    12B: (LDI,3) BY BMOVE 
+                  22    15B: (ADA,4) #DCLC+37777775450B,
+                  22    21B: (LDI,2) R.30B:S,14B
+                  22    23B: (LDI,2) W MOVE B.24B:S,
+                  22    25B: (LDI,1) R.44B:S
+                  22    26B: (LDI,1) CALL 
+                  22    27B: (REF,0) #UTI4,
+                  22    33B: (LDI,1) 0B
+                  22    34B: (LDI,1) IF K  RET
+                  23    35B: (LDI,1) RET
+                  23    36B: (DMO,0)
+                  23    2330B: (LDI,1) DATA 111B I
+                  23    2331B: (LDI,1) DATA 66B 6
+                  23    2332B: (LDI,2) DATA 0B   
+                  23    2334B: (PMO,0)
+                  23    36B: (FMO,4 #PCLC-21B)
+                  23    15B: (ADI,4) DATA (#DCLC)+2334B
+                  23    21B: (DMO,0)
+                  23    2334B: (ADA,4) DATA #DCLC+37777777774B
+                  23    2340B: (LDI,4) DATA 0B     
+                  23    2344B: (LDI,4) DATA 1B     
+                  23    2350B: (PMO,0)
+                  23    36B: (FMO,4 #PCLC-34B)
+                  23    2B: (ADI,4) DATA (#DCLC)+30B
+                  23    6B: (DMO,0)
+    24          PROGRAM : main
+    25            INISTACK stack
+    26            5 =: origin.px ; 6 =: origin.py
+    27            2 =: i
+    28            origin =: dots(i)
+    29            p(dots(2).px) ; p(dots(2).py)
+    30            origin =: mine
+    31            p(mine.py)
+    32            9 =: mine.px
+    33            mine =: origin
+    34            p(origin.px)
+    35          ENDROUTINE
+                  35    2350B: (PMO,0)
+                  35    36B: (MSA,0)
+                  35    36B: (LDI,1) INIT 
+                  35    37B: (ADA,4) #DCLC+37'777775430B,
+                  35    43B: (LDI,1) 
+                  35    44B: (LDI,4) +0B,
+                  35    50B: (LDI,3) 2264B
+                  26    53B: (LDI,2) R := 
+                  26    55B: (DRF,0) ORIGIN
+                  26    61B: (LDI,2) W MOVE 5B,
+                  26    63B: (LDI,1) R.0B:S
+                  26    64B: (LDI,2) W MOVE 6B,
+                  26    66B: (LDI,1) R.4B:S
+                  27    67B: (LDI,2) W MOVE 2B,
+                  27    71B: (LDI,1) 
+                  27    72B: (ADA,4) #DCLC+37777777754B
+                  28    76B: (LDI,2) W1 := 
+                  28    100B: (ADA,4) #DCLC+37777777754B
+                  28    104B: (LDI,2) W1 * 10B
+                  28    106B: (LDI,3) BY2 LADDR 
+                  28    111B: (ADA,4) #DCLC+37777777704B(W1)
+                  28    115B: (LDI,3) BY BMOVE 
+                  28    120B: (DRF,0) ORIGIN,
+                  28    124B: (LDI,2) W2.0B,
+                  28    126B: (LDI,1) 10B
+                  29    127B: (LDI,2) W4 := 20B
+                  29    131B: (LDI,3) BY RLADDR 
+                  29    134B: (ADA,4) #DCLC+37777777704B(W4)
+                  29    140B: (LDI,2) W3 := R.0B:S
+                  29    142B: (LDI,2) R := B.10B:S
+                  29    144B: (LDI,2) W3 =: R.24B:S
+                  29    146B: (LDI,1) CALL 
+                  29    147B: (APA,4) #PCLC+37'777777631B,
+                  29    153B: (LDI,1) 0B
+                  29    154B: (LDI,1) IF K  RET
+                  29    155B: (LDI,2) W3 := 20B
+                  29    157B: (LDI,3) BY RLADDR 
+                  29    162B: (ADA,4) #DCLC+37777777704B(W3)
+                  29    166B: (LDI,2) W2 := R.4B:S
+                  29    170B: (LDI,2) R := B.10B:S
+                  29    172B: (LDI,2) W2 =: R.24B:S
+                  29    174B: (LDI,1) CALL 
+                  29    175B: (APA,4) #PCLC+37'777777603B,
+                  29    201B: (LDI,1) 0B
+                  29    202B: (LDI,1) IF K  RET
+                  30    203B: (LDI,3) BY BMOVE 
+                  30    206B: (DRF,0) ORIGIN,
+                  30    212B: (LDI,1) 
+                  30    213B: (ADA,4) #DCLC+37777777744B,
+                  30    217B: (LDI,1) 10B
+                  31    220B: (LDI,2) R := 
+                  31    222B: (ADA,4) #DCLC++37777777744B
+                  31    226B: (LDI,2) W2 := R.4B:S
+                  31    230B: (LDI,2) R := B.10B:S
+                  31    232B: (LDI,2) W2 =: R.24B:S
+                  31    234B: (LDI,1) CALL 
+                  31    235B: (APA,4) #PCLC+37'777777543B,
+                  31    241B: (LDI,1) 0B
+                  31    242B: (LDI,1) IF K  RET
+                  32    243B: (LDI,2) R := 
+                  32    245B: (ADA,4) #DCLC++37777777744B
+                  32    251B: (LDI,2) W MOVE 11B,
+                  32    253B: (LDI,1) R.0B:S
+                  33    254B: (LDI,3) BY BMOVE 
+                  33    257B: (ADA,4) #DCLC+37777777744B,
+                  33    263B: (LDI,1) 
+                  33    264B: (DRF,0) ORIGIN,
+                  33    270B: (LDI,1) 10B
+                  34    271B: (LDI,2) R := 
+                  34    273B: (DRF,0) ORIGIN
+                  34    277B: (LDI,2) W2 := R.0B:S
+                  34    301B: (LDI,2) R := B.10B:S
+                  34    303B: (LDI,2) W2 =: R.24B:S
+                  34    305B: (LDI,1) CALL 
+                  34    306B: (APA,4) #PCLC+37'777777472B,
+                  34    312B: (LDI,1) 0B
+                  34    313B: (LDI,1) IF K  RET
+                  35    314B: (LDI,6) CALL 37'0B,0B
+                  35    322B: (DMO,0)
+                  35    2350B: (PMO,0)
+                  35    322B: (FMO,4 #PCLC-256B)
+                  35    44B: (ADI,4) DATA (#DCLC)+24B
+                  35    50B: (DMO,0)
+    36          ENDMODULE
+                  36    2350B: (END,0)
+    37          

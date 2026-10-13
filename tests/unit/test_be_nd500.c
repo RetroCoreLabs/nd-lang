@@ -2513,6 +2513,38 @@ static void t_pointer_steps(void)
     free(as);
 }
 
+/* A record store with an IMPORTED record on one side (BUGS.md T10; probe be/RI01 and the
+ * tutorial program T1402 on PLANC-500 G): the same block move as for a record of the
+ * module, with the outside name as the operand - BY BMOVE ORIGIN,W2.0B,10B. */
+static void t_imported_record_store(void)
+{
+    static const char src[] =
+        "TYPE point = RECORD\n"
+        "  INTEGER : px, py\n"
+        "ENDRECORD\n"
+        "MODULE m\n"
+        "IMPORT (point : origin)\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "point ARRAY : dots(1:3)\n"
+        "point : mine\n"
+        "INTEGER : i\n"
+        "PROGRAM : main\n"
+        "  INISTACK stack\n"
+        "  origin =: dots(i)\n"
+        "  mine =: origin\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        "        w1 := d_I\n"
+        "        w1 * $8\n"
+        "        by2 laddr d_DOTS-8(r1)\n"
+        "        by bmove nddrf_ORIGIN,r2.0,$8\n",
+        "        by bmove d_MINE,nddrf_ORIGIN,$8\n"
+    };
+    expect_program("a record store with an imported record", src, want,
+                   sizeof want / sizeof want[0]);
+}
+
 /* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
  * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
  * 110B, a value without a group runs on into the next routine). The manual's reading is
@@ -2930,6 +2962,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.start_values_nested", t_start_values_nested },
     { "be_nd500.succ_force_reverse_list", t_succ_force_reverse_list },
     { "be_nd500.pointer_steps", t_pointer_steps },
+    { "be_nd500.imported_record_store", t_imported_record_store },
     { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },

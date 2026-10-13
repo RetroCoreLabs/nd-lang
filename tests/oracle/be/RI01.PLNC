@@ -1,0 +1,36 @@
+TYPE point = RECORD
+  INTEGER : px, py
+ENDRECORD
+
+MODULE ri01a
+% An IMPORTED record as the source and as the target of a record store (BUGS.md T10; the
+% tutorial program T1402, where "origin =: dots(i)" with origin imported from another
+% module of the same file is BY BMOVE ORIGIN,W2.0B,10B). Two modules in one source: this one
+% exports the record, the next one imports it and stores it into an element of an array of
+% records, into a record of its own, and a record of its own into it.
+EXPORT origin
+point : origin
+ENDMODULE
+
+MODULE ri01
+IMPORT (point : origin)
+INTEGER ARRAY : stack(0:300)
+point ARRAY : dots(1:3)
+point : mine
+INTEGER : i
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  5 =: origin.px ; 6 =: origin.py
+  2 =: i
+  origin =: dots(i)
+  p(dots(2).px) ; p(dots(2).py)
+  origin =: mine
+  p(mine.py)
+  9 =: mine.px
+  mine =: origin
+  p(origin.px)
+ENDROUTINE
+ENDMODULE

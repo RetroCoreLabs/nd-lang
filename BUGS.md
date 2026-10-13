@@ -2885,7 +2885,16 @@ a BYTES of a routine, of a BYTES parameter or of a BYTES component.
 `FOR d IN free DO` with `free` a set (`ch13/T1306`): "not compiled yet: this kind of data-element in an
 expression".
 
-### T10 - A record stored into an element of an array of records is not built
+### T10 - A record store with an IMPORTED record on one side was refused (BUILT 2026-10-13; the heading below named the wrong cause)
+
+**Built 2026-10-13.** The store into an element of an array of records was built already
+(`W1 := i; W1 * 10B; BY2 LADDR dots(W1); BY BMOVE origin,W2.0B,10B`). What the tutorial program
+`ch14/T1402` was refused for is that its `origin` is IMPORTED from another module of the same source: the
+front end did not take an imported record as a record at a known place. The real code is the same
+instruction with the outside name as its operand (`BY BMOVE ORIGIN,W2.0B,10B`, a DRF group). Fixed in
+`record_base` (`src/fe/lower.c`). Probe `tests/oracle/be/RI01` (two modules in one source: an imported
+record into an array element, into a record of the module, and a record into it) is the real object and
+domain; `T1402` passes. Unit case `be_nd500.imported_record_store`.
 
 `origin =: dots(i)` (`ch14/T1402`): "not compiled yet: a store between records that lie like this".
 

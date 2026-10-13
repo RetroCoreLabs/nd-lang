@@ -1663,7 +1663,12 @@ static int record_base(lowerer *lw, const fe_node *n, ir_var **var, uint32_t *of
         *off = f->offset;
         return 1;
     }
-    if (!f && n->sym->placed && n->sym->count == 1 && var_of(lw, n->sym)) {
+    /* (an IMPORTED record has no place of its own in this module and is a record all
+     * the same: "origin =: dots(i)" with origin imported is BY BMOVE ORIGIN,W2.0B,10B
+     * with the outside name as the operand - PLANC-500 G on the tutorial program
+     * tests/tutorial/ch14/T1402 line 23, tests/oracle/be RI01; BUGS.md T10) */
+    if (!f && n->sym->count == 1 && var_of(lw, n->sym) &&
+        (n->sym->placed || var_of(lw, n->sym)->external)) {
         *var = var_of(lw, n->sym);
         *off = 0;
         return 1;
