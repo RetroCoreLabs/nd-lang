@@ -98,12 +98,16 @@ typedef struct {
 /* A program that needs nothing more. */
 #define P(path) { path, NULL, 0 }
 
-/* be/BE08 is NOT in the list, by decision (2026-10-12): it is the one documented
- * difference from PLANC-500 G. Our program prints 44 where the real one prints 300; the
- * manual supports ours. The probe, its .out and the listing lines that show the cause are
- * kept: docs/measurements/backend-2026-10-11.md section 2. */
+/* be/BE08 and BE08A to BE08R are in the list (card R1, docs/be-nd500/byte-differences.md section
+ * 26): PLANC-500 G keeps the whole register as the value of a never-negative narrow
+ * data-element it was just stored into, so its program prints 300 where the manual (cut on
+ * the store) gives 44 - and ours now does what the real compiler does (regs.inc, val_store).
+ * The .out files are the real programs' output. */
 static const program programs[] = {
     P("be/BE01"), P("be/BE02"), P("be/BE03"), P("be/BE04"), P("be/BE05"), P("be/BE06"), P("be/BE07"),
+    P("be/BE08"), P("be/BE08A"), P("be/BE08B"), P("be/BE08C"), P("be/BE08D"), P("be/BE08E"), P("be/BE08F"),
+    P("be/BE08G"), P("be/BE08H"), P("be/BE08I"), P("be/BE08J"), P("be/BE08K"), P("be/BE08L"), P("be/BE08M"),
+    P("be/BE08N"), P("be/BE08O"), P("be/BE08P"), P("be/BE08Q"), P("be/BE08R"),
     P("be/BE09"), P("be/BE10"), P("be/BE11"), P("be/BE12"), P("be/BE13"), P("be/BE14"), P("be/BE15"), P("be/BE16"),
     P("be/BE17"), P("be/BE18"), P("be/BE19"), P("be/BE20"), P("be/BE21"), P("be/BE22"), P("be/BE23"), P("be/BE24"),
     P("be/BE26"), P("be/BE27"), P("be/BE28"),

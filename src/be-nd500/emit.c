@@ -30,15 +30,10 @@
  *         not write stops the compile by name (limit_hit). Where the bytes still differ
  *         from the real compiler's the differences are written ones, held to exact places
  *         (tests/bytes/OPEN, BUGS.md C8, C9, C10, C12).
- *   What may be copied from the real compiler's register memory, and what may not
- *   (owner, 2026-10-12): it may be copied only where it leaves out work whose result is
- *   already there (a load of a value a register still holds). Where it changes what a
- *   program computes it is a FAULT of the real compiler and this emitter follows the
- *   manual. The case: probe BE08. "w =: u1" then "u1 =: w" with u1 an INTEGER RANGE
- *   (0:255) and w = 300: the real compiler stores the whole of W1 again and w is 300;
- *   ours loads the byte again (by1 := u1; w1 =: w) and w is 44, the value that was
- *   stored into u1. BE08 is in neither run-and-compare list
- *   (docs/measurements/backend-2026-10-11.md section 2). Do not "fix" 44 into 300.
+ *   Owner rule (2026-10-13): ours always does what the real compiler does, and the difference
+ *   from the manual is written down (docs/be-nd500/byte-differences.md). Probe BE08 is
+ *   copied: "w =: u1" then "u1 =: w" with u1 an INTEGER RANGE (0:255) and w = 300 prints 300,
+ *   as the real program does, where the manual's cut on the store gives 44 (section 26).
  *
  * HOW A VALUE IS HELD (the register memory's own account is at the head of regs.inc)
  *   A narrow load fills the rest of the register with zeros (ND5 2718, 4183); widening by

@@ -2712,3 +2712,68 @@ is not a plain variable and not a constant is refused by name (it was read at ev
   (`tests/ndlink/order/FR10.packed`; `FR06.packed` was there) and a line in `tests/ndlink/order/LIST`, and are in
   `e2e_nd500` and `tests/oracle/MANIFEST`.
 - Unit case `be_nd500.for_limit_read_or_copied`.
+
+## 26. Card R1: a register stored into a never-negative narrow data-element is that data-element, whole (BE08 copied)
+
+**Manual.** ND-60.117.5 section 5.1 (also RM 6148 and 6163): the value is converted to the
+receiving data-element with truncation on the store, so `300 =: u1` with `u1` an
+`INTEGER RANGE (0:255)` leaves 44 in `u1`, and the next read of `u1` gives 44.
+
+**Real compiler (PLANC-500 G, measured).** After `BYn =: u1` (or `Hn =: u`) the register counts as
+holding `u1`. A later read of `u1` that finds it there uses the WHOLE register, with no cut.
+So the real program prints 300 where the manual gives 44. Probes, each run on the real
+compiler (listing, object and printed output kept; `w` = 300, `v` = 500, `z` = 7):
+
+| probe | shape | real prints | manual gives |
+|---|---|---|---|
+| `BE08` | `w =: u1; u1 =: w` (range 0:255), then the same with INTEGER1 | 300, 44 | 44, 44 |
+| `BE08A` | `w =: u1; u1 =: x` (a read into another variable) | 300 | 44 |
+| `BE08B` | `70000 =: w; w =: h2; h2 =: x`, `h2` RANGE (0:65535) | 70000 | 4464 |
+| `BE08C` | the same with `h1` INTEGER2 (signed) | 4464 | 4464 |
+| `BE08D` | `w =: s1; s1 =: x`, `s1` RANGE (-100:100) | 44 | 44 |
+| `BE08E` | `w =: u1; w =: u2; u1 =: x; u2 =: y` | 300 300 | 44 44 |
+| `BE08F` | `w =: u1; w + 1 =: y; u1 =: x` | 300 301 | 44 301 |
+| `BE08G` | the value comes from a call: `f =: u1; u1 =: x` | 300 | 44 |
+| `BE08H` | a store of another word between (`z =: y`) | 300 7 | 44 7 |
+| `BE08I` | a call between (`g`) | 44 | 44 |
+| `BE08J` | a store of the constant 1 into `w` between (`W SET1`) | 300 | 44 |
+| `BE08K` | `w =: u1; IF u1 > 100` | 0 (a byte compare, `BY1 COMP`) | 0 |
+| `BE08L` | `w =: u1 =: u2; u1 =: x; u2 =: y` | 44 300 | 44 44 |
+| `BE08M` | `w =: u1; u1 + z =: x` (`W1 + z`) | 307 | 51 |
+| `BE08N` | `w =: u1; u1 * 2 =: x` (`BY1 * 2B`: a byte operation) | 88 | 88 |
+| `BE08O` | `w =: u1; IF z > 3 THEN 1 =: y ENDIF; u1 =: x` (a label between) | 300 | 44 |
+| `BE08P` | `w =: u1; u1 =: x; u1 =: y` | 300 44 | 44 44 |
+| `BE08Q` | `w =: u1; x + u1 =: y` | 300 (x is 0) | 44 |
+| `BE08R` | `w =: b1; b1 + 1 =: x`, `b1` INTEGER1 | 45 | 45 |
+
+**The rule (every one of the 19 shapes is predicted by it).** The store `BYn =: u` / `Hn =: u`
+of a register Wn into a one- or two-byte data-element that is never negative (a RANGE with
+a low limit of 0, or a type without sign) marks the register: it holds `u`. A read of `u` as a
+word uses the register as it is (`W1 =: x`, `W1 + z`). A byte or halfword operation on `u`
+works on the low part and writes its result with the rest zero (`BY1 * 2B` gives 88,
+`BY1 COMP`). The mark goes away the way every mark does: a call (`BE08I`), another store of
+the same register (`BE08L`: the register holds the LAST data-element stored from it, so
+`u1` is read again, 44), a read of `u1` into the register (`BE08P`). A store of another
+word, of 0 or 1, and a label do not forget it (`BE08H`, `J`, `O`). A data-element WITH a
+sign (INTEGER1, INTEGER2, RANGE (-100:100)) is read back with `BY WCONV` from memory, so
+the cut shows (`BE08C`, `D`, `R`). A store with its value used (`BE08L`, the first store of
+the chain) is not marked.
+
+**Ours (before).** `zext` said the register was not clean, so a read of `u1` wrote
+`W1 AND 255` (or a reload) and printed 44.
+
+**Ours (now).** `val_store` in `src/be-nd500/regs.inc`: after the register store into a leaf
+data-element that is never negative and narrower than a word, with the value of the store not
+used, `zext` of the register is the size of the data-element, which is the mark. The
+objects of all 19 probes are the real objects (`bytes_nd500`), the programs print what the
+real ones print (`e2e_nd500`), and `CS09` (the CASE selector stored from 257, section 24)
+is now also byte for byte the real object and left `tests/bytes/OPEN`.
+
+**Not proven.** Only the shapes in the table were run. A store whose value is used and is
+the last of a chain, a store into a component of a record or an array element of narrow
+type, and a loop that reaches the store again from below (`back` in `regs.inc` clears the
+mark there) were not measured.
+
+**Tests.** The 19 probes are in `tests/oracle/MANIFEST`, `tests/bytes/MATCH` (with real
+`.LIST` and `.NRF` in `tests/bytes/golden`), `tests/ndlink/order/LIST` with a packed real
+domain each, and in `e2e_nd500`. Unit case `be_nd500.store_narrow_whole_register`.

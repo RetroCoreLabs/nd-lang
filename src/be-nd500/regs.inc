@@ -31,11 +31,12 @@
  *   change what a program computes. So an entry "register n holds x" is only kept while the
  *   register really equals x in memory: EVERY write to x forgets it (write_note), a call
  *   forgets everything (call_clobber, call_done), and a label only
- *   keeps what holds on every way to it (label_define). Two places where PLANC-500 G's own
- *   memory gives a result the manual does not allow are NOT copied and stay on the open list
- *   of tests/bytes as written differences (BUGS.md C8):
- *     - probe BE08: after "BY1 =: u1" it takes the whole W1 for u1. Here a register counts as
- *       a narrow data-element widened only when the rest of it is known to be zero (zext).
+ *   keeps what holds on every way to it (label_define). Places where PLANC-500 G's own
+ *   memory gives a result the manual does not allow:
+ *     - probe BE08 IS COPIED since card R1 (owner rule 2026-10-13, section 26 of
+ *       byte-differences.md): after "BY1 =: u1" the register counts as u1, whole (val_store).
+ *   Two more are NOT copied and stay on the open list of tests/bytes as written differences
+ *   (BUGS.md C8):
  *     - probe RM07: "0 =: d; ++ d; d =: e" stores 0 into e - INCR does not forget entry 0.
  *       Here every write forgets.
  *
@@ -2111,6 +2112,32 @@ static void val_store(emitter *em, const ir_expr *e, value *res)
         rm->zext[r] = 4;
     } else if (leaf) {
         remember(rm, r, dst);
+        /*
+         * A REGISTER STORED INTO A NARROW DATA-ELEMENT THAT IS NEVER NEGATIVE COUNTS AS
+         * HOLDING THE WHOLE VALUE OF IT (probe BE08, copied from the real compiler)
+         *
+         * Rule: after "BYn =: u" (or "Hn =: u") with u a one- or two-byte data-element
+         *   that is never negative (INTEGER RANGE (0:255), (0:65535)), the register
+         *   counts as holding u, and a later read of u that finds it there takes the
+         *   WHOLE register: no AND, no cut. A data-element with a sign (INTEGER1,
+         *   INTEGER2, RANGE (-100:100)) is read back with BY WCONV and is not held.
+         * Why: PLANC-500 G marks the register with u at the store and a use of u that
+         *   finds the mark uses the register as it is. The manual (ND-60.117.5, 5.1)
+         *   says the value is cut to the receiving data-element at the store (so 300
+         *   into a byte is 44); the real program keeps 300 in the register and passes it
+         *   on - the difference is written in docs/be-nd500/byte-differences.md, section
+         *   26. The mark goes away by the same rules as every other mark (a call, a
+         *   write to u, a store of the register into another place, a changed register).
+         * Evidence: tests/oracle/be BE08 and the probes of section 26 on PLANC-500 G:
+         *   "w =: u1; u1 =: x" prints 300; the same with INTEGER1 prints 44 (BY WCONV
+         *   BY2,W3); with RANGE (0:65535) and 70000 it prints 70000, with INTEGER2 4464;
+         *   after a call, 44. The register is also used whole by "u1 + z" (W1 + z, 307).
+         * Limit: zext = the size of u here, which is what makes make_clean and the
+         *   in-value cut (val_call) leave the register alone - the same use the real
+         *   compiler makes. Nothing else about u is claimed.
+         */
+        if (!res && size < 4 && dst->nonneg)
+            rm->zext[r] = size;
         if (res) {
             val_leaf(res, dst);
             res->based = dst->shape == 1;

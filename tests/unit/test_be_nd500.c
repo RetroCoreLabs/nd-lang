@@ -99,6 +99,43 @@ static void t_no_mask_for_narrow_values(void)
                    "call argument");
 }
 
+/* Card R1 (owner rule 2026-10-13: copy the real compiler), probe tests/oracle/be BE08 and
+ * BE08A to BE08R, section 26 of byte-differences.md. After a register is stored into a
+ * narrow data-element that is never negative, the register counts as holding it and the
+ * next read takes the WHOLE register (the real program prints 300 where the manual's cut
+ * gives 44). A data-element with a sign is read back with a conversion; a call forgets. */
+static void t_store_narrow_whole_register(void)
+{
+    static const char mod[] =
+        "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : w, x\n"
+        "INTEGER RANGE (0:255) : u1\nINTEGER RANGE (0:65535) : h2\nINTEGER1 : b1\n"
+        "ROUTINE VOID,VOID : g\nENDROUTINE\nPROGRAM : main\nINISTACK stack\n300 =: w\n";
+    static const char end[] = "ENDROUTINE\nENDMODULE\n";
+    static const struct { const char *body, *lines, *what; int absent; } c[] = {
+        { "w =: u1\nu1 =: x\n",
+          "        w1 := d_W\n        by1 =: d_U1\n        w1 =: d_X\n", "RANGE (0:255)", 0 },
+        { "w =: h2\nh2 =: x\n",
+          "        w1 := d_W\n        h1 =: d_H2\n        w1 =: d_X\n", "RANGE (0:65535)", 0 },
+        { "w =: b1\nb1 =: x\n",
+          "        by wconv ", "INTEGER1 is read back with a sign", 0 },
+        { "w =: u1\ng\nu1 =: x\n",
+          "        by2 := d_U1\n", "a call forgets it", 0 },
+        { "w =: u1\nu1 =: x\n", "and $255", "no AND for the whole register", 1 },
+    };
+    size_t i;
+    for (i = 0; i < sizeof c / sizeof c[0]; i++) {
+        char src[1024], *as;
+        snprintf(src, sizeof src, "%s%s%s", mod, c[i].body, end);
+        as = compile(c[i].what, src, strlen(src), 1);
+        if (as && (strstr(as, c[i].lines) != NULL) == c[i].absent) {
+            printf("    %s: %s \"%s\":\n%s\n", c[i].what, c[i].absent ? "found" : "missing",
+                   c[i].lines, as);
+            ptest_failed_checks++;
+        }
+        free(as);
+    }
+}
+
 static void t_program_frame(void)           /* code-patterns 2.1 */
 {
     expect_lines("",
@@ -2028,6 +2065,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.using", t_using },
     { "be_nd500.round_eight", t_round_eight },
     { "be_nd500.no_mask_for_narrow_values", t_no_mask_for_narrow_values },
+    { "be_nd500.store_narrow_whole_register", t_store_narrow_whole_register },
     { "be_nd500.probes_assemble_with_nd500_as", t_probes_assemble },
     { NULL, NULL }
 };
