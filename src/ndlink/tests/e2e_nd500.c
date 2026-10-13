@@ -201,6 +201,9 @@ static const program programs[] = {
     /* a text moved into and out of a BYTES that is a component of a record, and OUTPUT of
      * one (BUGS.md T6; regs.inc, comp_array) */
     P("be/TM02"), P("be/TM03"),
+    /* start values with lists inside lists: an array of arrays, an array of BYTES, a
+     * record with a text and a record inside, an array of records (BUGS.md T5) */
+    P("dcl/SV01"),
     P("be/PT02"), P("be/RM08"), P("be/RM09"), P("be/RM10"), P("be/FR01"), P("be/FR02"),
     /* round four: set constants among the literals and one member of a set through the
      * register memory (SC01, SC02, SC04); CASE as a jump through a table - ranges,

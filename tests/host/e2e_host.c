@@ -110,6 +110,9 @@ static const program programs[] = {
      * lies is the real compiler's place now, in the front end, so the host program
      * prints what the real ND-500 program prints (BUGS.md A18) */
     P("dcl/PKR05"), P("dcl/PKR08"), P("dcl/PKR09"), P("dcl/PKR10"), P("dcl/PKR11"),
+    /* start values with lists inside lists (BUGS.md T5): made in the front end, so the
+     * host program has the same data */
+    P("dcl/SV01"),
     /* be/PKU08 is in the list since card R2: ours copies the real compiler there (the
      * uncut register is the value of a store into a component of some bits) and prints
      * 13 and 300 as the real program does. */

@@ -2350,6 +2350,54 @@ static void t_text_into_part_of_bytes(void)
     expect_program("a text into a part of a BYTES", src, want, sizeof want / sizeof want[0]);
 }
 
+/* Start values with lists inside lists (BUGS.md T5; probe dcl/SV01, whose real object has
+ * these bytes in its data area; src/fe/lower.c, init_nested): an array of arrays in the
+ * order of the first index, rows of BYTES from texts, a record with a text and a record
+ * inside it, an array of records. */
+static void t_start_values_nested(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "TYPE date = RECORD\n"
+        "  INTEGER2 : year\n"
+        "  INTEGER1 : month, dayno\n"
+        "ENDRECORD\n"
+        "TYPE book = RECORD\n"
+        "  BYTES : title(1:12)\n"
+        "  date : bought\n"
+        "  INTEGER : pages\n"
+        "ENDRECORD\n"
+        "TYPE pair = RECORD\n"
+        "  INTEGER : left, right\n"
+        "ENDRECORD\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER ARRAY ARRAY : k(1:2,1:3) := ((1,2,3),(4,5,6))\n"
+        "BYTES ARRAY : town(1:3,1:6) := ('Oslo  ','Bergen','Tromso')\n"
+        "book : b1 := ('PLANC manual', (1986, 5, 17), 310)\n"
+        "pair ARRAY : pt(1:2) := ((1, 2), (3, 4))\n"
+        "PROGRAM : main\n"
+        "  INISTACK stack\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        "d_K:\n"
+        "        .byte 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3\n"
+        "        .byte 0, 0, 0, 4, 0, 0, 0, 5, 0, 0, 0, 6\n",
+        "d_TOWN:\n"
+        "        .byte 79, 115, 108, 111, 32, 32, 66, 101, 114, 103, 101, 110\n"
+        "        .byte 84, 114, 111, 109, 115, 111\n",
+        /* the text, the halfword 1986 (7, 194), the bytes 5 and 17, the word 310 */
+        "d_B1:\n"
+        "        .byte 80, 76, 65, 78, 67, 32, 109, 97, 110, 117, 97, 108\n"
+        "        .byte 7, 194, 5, 17, 0, 0, 1, 54\n",
+        "d_PT:\n"
+        "        .byte 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0, 3\n"
+        "        .byte 0, 0, 0, 4\n"
+    };
+    expect_program("start values with lists inside lists", src, want,
+                   sizeof want / sizeof want[0]);
+}
+
 /* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
  * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
  * 110B, a value without a group runs on into the next routine). The manual's reading is
@@ -2764,6 +2812,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.new_dispose_no_handler", t_new_dispose_no_handler },
     { "be_nd500.text_into_bytes_component", t_text_into_bytes_component },
     { "be_nd500.text_into_part_of_bytes", t_text_into_part_of_bytes },
+    { "be_nd500.start_values_nested", t_start_values_nested },
     { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },

@@ -232,12 +232,13 @@ the compile by name).
    (R8); sections 26 to 33 of `docs/be-nd500/byte-differences.md`. What `tests/bytes/OPEN` still holds: `BE22` only,
    one place of the assembler (C16, todo 7). Found on the way, built the same day: C19 (`++` on a plain data-element
    whose value is used, section 34) and C20 (R stored into a frame word behind two pointers, section 35).
-10. [back end, front end] THE TUTORIAL PROGRAMS OURS REFUSES: 24 programs, each refused by name and held by the gate
-   `tutorial_nd500` through `tests/tutorial/OPEN`. One card per `BUGS.md` entry, probe first, in this order (most
-   programs first): T6 a text stored into a part of a BYTES or into a BYTES component (4 programs); T5 start values
+10. [back end, front end] THE TUTORIAL PROGRAMS OURS REFUSES: 21 programs, each refused by name and held by the gate
+   `tutorial_nd500` through `tests/tutorial/OPEN` (110 of 131 pass). One card per `BUGS.md` entry, probe first, in
+   this order (most programs first): T5 start values
    of an array of arrays, an array of BYTES, a record with a text and a record inside, an array of records (4); T1
-   the value of OUTPUT and INPUT (3); T2 SUCC; T3 FOR IN REVERSE over a list; T4 FORCE to an enumeration; T7 a whole
-   array stored into an array that is not BYTES; T8 two BYTES compared; T9 FOR over the members of a set that is a
+   the value of OUTPUT and INPUT (3); T8 two BYTES and two records compared (2); T2 SUCC; T3 FOR IN REVERSE over a
+   list; T4 FORCE to an enumeration; T7 a whole
+   array stored into an array that is not BYTES; T9 FOR over the members of a set that is a
    data-element; T10 a record stored into an element of an array of records; T11 a routine named by an operator;
    T12 the address of a component of a record of the module; T13 a double quote in a macro parameter; then B6
    (`$DATE`), A1 (inline assembly), B3 (REAL). T14: three programs the real compiler refuses and ours takes.

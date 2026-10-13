@@ -3283,5 +3283,32 @@ of a BYTES of a routine, of a parameter or of a component (not measured); a BYTE
 a record that lies inside another record of the module; the ND-100. The host back end was not
 looked at for these forms.
 
+## 38. Start values with lists inside lists (BUGS.md T5; probe SV01)
+
+Ours refused four kinds of start value ("this kind of start value"). The data area of the real
+object of `tests/oracle/dcl/SV01` is the measurement:
+
+| declaration | bytes in the data area |
+|---|---|
+| `INTEGER ARRAY ARRAY : k(1:2,1:3) := ((1,2,3),(4,5,6))` | the words 1 2 3 4 5 6: the elements in the order of the FIRST index |
+| `BYTES ARRAY : town(1:3,1:6) := ('Oslo  ','Bergen','Tromso')` | the 18 characters, row after row |
+| `book : b1 := ('PLANC manual', (1986, 5, 17), 310)` | the 12 characters, the halfword 1986, the bytes 5 and 17, the word 310 - each at the place of its component |
+| `pair ARRAY : pt(1:2) := ((1, 2), (3, 4))` | the words 1 2 3 4 |
+
+The real program prints 3 4 66 111 1986 17 310 2 3 77 (`k(1,3)`, `k(2,1)`, `town(2,1)`,
+`town(3,6)`, the record's components, `pt(1).right`, `pt(2).left`, and a plain data-element
+behind them all).
+
+**Ours.** `init_nested` in `src/fe/lower.c` fills the image type by type: an array element by
+element (the element size is the size of the array divided by the number of its elements), a
+record component by component, a row of BYTES from a text, anything else one constant in the
+size of its place. It is used where the two older fillers gave up. The image is made in the
+front end, so the ND-500 and the host program have the same data. `SV01` is the real object,
+data area included, and is in `e2e_nd500` and `e2e_host`; the tutorial programs `T0802`,
+`T0902` and `T0909` pass; unit case `be_nd500.start_values_nested`.
+
+**Not built.** A component of some bits, or one declared `= another`, inside such a start
+value; the ND-100 layout (not measured).
+
 **Not measured.** OUTPUT of a component of an element whose index is worked out (the order of
 the registers there); a BYTES component as a parameter of a routine.

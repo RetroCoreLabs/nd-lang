@@ -5445,6 +5445,8 @@ static int fill_init(lowerer *lw, const fe_node *init, uint8_t *image, uint32_t 
     }
     if (init->kind == N_NIL)                      /* four zero bytes (CP 1.1) */
         return 1;
+    /* (a value that is itself a list or a text for an array of arrays, a record or an
+     * array of records is init_nested's, further down) */
     if (init->kind == N_BOOL) {                   /* TRUE is the word 1 (CP 1.1) */
         put_be(image, elem, init->ivalue ? 1u : 0u);
         return 1;
@@ -5461,6 +5463,78 @@ static int fill_init(lowerer *lw, const fe_node *init, uint8_t *image, uint32_t 
         return 1;
     }
     return 0;
+}
+
+/*
+ * A START VALUE THAT HAS LISTS INSIDE LISTS (BUGS.md T5; the ND-500 layout)
+ *
+ * Rule: the image is filled type by type, as the data-element is laid out:
+ *   an array            its elements in the order of the FIRST index (the element size is
+ *                       the size of the array divided by the number of its elements); an
+ *                       element is whatever its type is - an array again for the second
+ *                       index, a record, a number. A row of BYTES may be given as a text.
+ *   a record            one value for each component, at the component's place and in its
+ *                       size; a component that is an array or a record takes a list (or a
+ *                       text) of its own
+ *   anything else       one constant in the size of the place
+ * Why / evidence: PLANC-500 G, tests/oracle/dcl SV01 - the data area of its real object:
+ *   "INTEGER ARRAY ARRAY : k(1:2,1:3) := ((1,2,3),(4,5,6))" is the words 1 2 3 4 5 6;
+ *   "BYTES ARRAY : town(1:3,1:6) := ('Oslo  ','Bergen','Tromso')" the 18 characters in
+ *   that order; "book : b1 := ('PLANC manual', (1986, 5, 17), 310)" the 12 characters,
+ *   the halfword 1986, the bytes 5 and 17, and the word 310 at the places of the
+ *   components; "pair ARRAY : pt(1:2) := ((1, 2), (3, 4))" the words 1 2 3 4.
+ * Limit: no component of some bits and no component declared "= another" (those keep the
+ *   message "this kind of start value"); fewer values than elements leave the rest 0, as
+ *   fill_init does for one list; the ND-100 layout is not measured and is not built.
+ *   Returns 0 for what it does not take.
+ */
+static int init_nested(lowerer *lw, const fe_type *t, const int32_t *lo, const int32_t *hi,
+                       int nb, const fe_node *init, uint8_t *image, uint32_t size)
+{
+    int32_t v;
+    if (!t || !init)
+        return 0;
+    if (t->kind == TY_ARRAY) {
+        uint32_t count, el, i;
+        if (nb < 1 || hi[0] < lo[0])
+            return 0;
+        count = (uint32_t)(hi[0] - lo[0] + 1);
+        if (size % count)
+            return 0;
+        el = size / count;
+        if (init->kind == N_STRING)             /* a row of BYTES given as a text */
+            return t->base && t->base->kind == TY_BYTE && nb == 1 &&
+                   fill_init(lw, init, image, size, el);
+        if (init->kind != N_LIST || init->nkids > count)
+            return 0;
+        for (i = 0; i < init->nkids; i++)
+            if (!init_nested(lw, t->base, lo + 1, hi + 1, nb - 1, init->kids[i],
+                             image + i * el, el))
+                return 0;
+        return 1;
+    }
+    if (t->kind == TY_RECORD) {
+        const fe_sym *f = t->fields;
+        uint32_t c;
+        if (init->kind != N_LIST)
+            return 0;
+        for (c = 0; c < init->nkids; c++, f = f->next) {
+            if (!f || f->kind != SY_FIELD || !f->placed || f->bit_width || f->same_as ||
+                f->offset + f->size > size ||
+                !init_nested(lw, f->type, f->bound_lo, f->bound_hi, f->nbounds,
+                             init->kids[c], image + f->offset, f->size))
+                return 0;
+        }
+        return 1;
+    }
+    if (size < 1 || size > 4)
+        return 0;
+    if (init->kind == N_BOOL)
+        v = init->ivalue ? 1 : 0;               /* TRUE is the word 1 (CP 1.1) */
+    else if (!const_int(init, &v))
+        return 0;
+    put_be(image, size, (uint32_t)v);
+    return 1;
 }
 
 /* Is the name of this symbol in an EXPORT of the module? Names count by their first ten
@@ -5758,7 +5832,13 @@ static void lower_data(lowerer *lw, const fe_node *module)
                     if (!f || !f->placed || f->count != 1 || !scalar_of(lw, f->type, &sc) ||
                         !known ||
                         (f->bit_width && !packed_field_init(lw, image, v->size, f, val))) {
-                        refuse(lw, init, "this kind of start value");
+                        /* a component that is an array or a record: the whole start
+                         * value again, type by type (init_nested; BUGS.md T5) */
+                        memset(image, 0, v->size);
+                        if (lw->res->opt.data_layout == 100 ||
+                            !init_nested(lw, y->type, y->bound_lo, y->bound_hi, y->nbounds,
+                                         init, image, v->size))
+                            refuse(lw, init, "this kind of start value");
                         break;
                     }
                     if (!f->bit_width)
@@ -5788,13 +5868,22 @@ static void lower_data(lowerer *lw, const fe_node *module)
                 uint32_t pad = y->count ? fe_bytes_pad(fe_layout(lw->res->opt.data_layout), y)
                                         : 0;
                 if (!scalar_of(lw, array_element(y->type), &sc) ||
-                    !fill_init(lw, init, image + pad, v->size - pad, v->elem_size))
-                    refuse(lw, init, "this kind of start value");
+                    !fill_init(lw, init, image + pad, v->size - pad, v->elem_size)) {
+                    /* an array of arrays, an array of BYTES rows, an array of records:
+                     * type by type (init_nested; BUGS.md T5) */
+                    memset(image, 0, v->size);
+                    if (lw->res->opt.data_layout == 100 ||
+                        !init_nested(lw, y->type, y->bound_lo, y->bound_hi, y->nbounds, init,
+                                     image, v->size))
+                        refuse(lw, init, "this kind of start value");
+                }
             }
             v->init = image;
         }
     }
 }
+
+/* (init_nested stands in front of lower_data, which uses it: see below.) */
 
 /* ---- the unit ----------------------------------------------------------------------- */
 

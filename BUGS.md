@@ -2814,7 +2814,21 @@ routine". PRED was not tried.
 
 `w FORCE colour =: c` (`ch07/T0711`): "not compiled yet: CONVERT or FORCE to or from this type".
 
-### T5 - Start values of four kinds are not built
+### T15 - One row of an array of BYTES as a text is not built
+
+`OUTPUT(1,'A',town(i))` with `BYTES ARRAY : town(1:3,1:6)` (`ch08/T0810` line 8): "not compiled yet: this kind
+of array or this number of indexes". Found when the start value of that array (T5) was built: the program
+now gets as far as this statement. Not measured on the real compiler yet.
+
+### T5 - Start values of four kinds (BUILT 2026-10-13)
+
+**Built 2026-10-13** in the front end (`init_nested` in `src/fe/lower.c`, the ND-500 layout): the image is
+filled type by type - an array element by element in the order of the first index, a record component by
+component, a row of BYTES from a text. Probe `tests/oracle/dcl/SV01` has all four kinds and is the real
+object, data area included; the tutorial programs `ch08/T0802`, `ch09/T0902` and `ch09/T0909` pass
+`tutorial_nd500`; `ch08/T0810` gets past its start value and stops at T15. Unit case
+`be_nd500.start_values_nested`. Not built: a component of some bits or one declared `= another` inside such
+a start value; the ND-100 layout. The text below is the entry as it was opened.
 
 An array of arrays `INTEGER ARRAY ARRAY : k(1:2,1:3) := ((1,2,3),(4,5,6))` (`ch08/T0802`); an array of BYTES
 `BYTES ARRAY : town(1:3,1:6) := ('Oslo  ','Bergen','Tromso')` (`ch08/T0810`); a record with a text and a
