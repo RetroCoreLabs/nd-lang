@@ -104,7 +104,7 @@ typedef struct {
 static const char *fail_word = "FAILED ";
 
 /* A program that needs nothing more. */
-#define P(path) { path, NULL, 0 }
+#define P(path) { path, NULL, 0, NULL, NULL }
 
 /* be/BE08 and BE08A to BE08R are in the list (card R1, docs/be-nd500/byte-differences.md section
  * 26): PLANC-500 G keeps the whole register as the value of a never-negative narrow
@@ -121,10 +121,10 @@ static const program programs[] = {
     P("be/BE17"), P("be/BE18"), P("be/BE19"), P("be/BE20"), P("be/BE21"), P("be/BE22"), P("be/BE23"), P("be/BE24"),
     P("be/BE26"), P("be/BE27"), P("be/BE28"),
     /* MONITOR_CALL: the library with #MON_P, and the names file beside the probe */
-    { "be/BE29", "NDLINK_MON_LIB", 1 },
-    { "be/OE02", "NDLINK_MON_LIB", 1 },
-    { "be/OE03", "NDLINK_MON_LIB", 1 },
-    { "be/OE04", "NDLINK_MON_LIB", 1 },
+    { "be/BE29", "NDLINK_MON_LIB", 1, NULL, NULL },
+    { "be/OE02", "NDLINK_MON_LIB", 1, NULL, NULL },
+    { "be/OE03", "NDLINK_MON_LIB", 1, NULL, NULL },
+    { "be/OE04", "NDLINK_MON_LIB", 1, NULL, NULL },
     P("be/PKU01"), P("be/PKU02"), P("be/PKU04"), P("be/PKU05"), P("be/PKU12"), P("be/PKU13"), P("be/PKU14"), P("be/PKU15"), P("be/PKU16"),
     P("be/PKU17"), P("be/PKU18"), P("be/PKU19"), P("be/PKU20"), P("be/PKU21"), P("be/PKU22"), P("be/PKU23"),
     P("be/BE33"), P("be/BE35"),
@@ -337,7 +337,7 @@ static const program programs[] = {
     P("be/OD05"),
     P("be/OD06"),
     P("be/OE01"),
-    { NULL, NULL, 0 }
+    { NULL, NULL, 0, NULL, NULL }
 };
 #endif
 

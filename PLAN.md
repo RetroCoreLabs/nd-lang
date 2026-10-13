@@ -30,15 +30,15 @@ the same day (`e2e_nd100`, `planc_unit_tests`, `brf_unit`).
 
 | What | Number | Gate (measured unless it says otherwise) |
 |---|---|---|
-| Unit suite | 173 of 173 cases (2026-10-13, after card R8; own build, Debug with sanitizers; 565 message texts word for word, 42 open) | `planc_unit_tests` (ctest `unit`); `brf_unit` passed |
+| Unit suite | 183 of 183 cases (2026-10-13, after card T7; own build, Debug with sanitizers; 594 message texts word for word, 42 open) | `planc_unit_tests` (ctest `unit`); `brf_unit` passed |
 | Message texts of the real compiler, word for word | 518 of 559 probes; 41 open (B1 11, B2 28, B5 2) (round fifteen, unit suite: 514 of 555, and round thirteen of the ND-100 worker: four more, `INI10`, `IND01` to `IND03`; and 24 probes of PLANC-100 F in `tests/oracle100-fe`) | `planc_unit_tests`, case "message texts"; `tests/oracle/TEXT-OPEN` |
-| ND-500 object bytes | 310 of 312 probes are the real object (2026-10-13, after card R8); 2 open: `BE22` (one place of the assembler, C16) and `PL04` (C20). No written difference is left: the twelve old ones are copied from the real compiler (cards R1 to R8) | `bytes_nd500`; `bytes_nd500_lengths` passed |
-| ND-500 whole domain file from our chain | 319 are the real file; 1 refused by our compiler (2026-10-13, after card R8) | `domains_nd500` |
-| ND-500 programs run | `e2e_nd500` 298 of 298 programs print what the real build prints; `e2e_host` 146 of 146 natively, 61 seconds (2026-10-13, after card R8) | `e2e_nd500`, `e2e_host` |
+| ND-500 object bytes | 326 of 327 probes are the real object (2026-10-13, after card T7); 1 open: `BE22`, one place the assembler cannot write (C16). No written difference is left | `bytes_nd500`; `bytes_nd500_lengths` passed |
+| ND-500 whole domain file from our chain | 335 are the real file; 1 refused by our compiler (2026-10-13, after card T7) | `domains_nd500` |
+| ND-500 programs run | `e2e_nd500` 313 of 313 programs print what the real build prints; `e2e_host` 151 of 151 natively, about 60 seconds (2026-10-13, after card T7). The tutorial: 119 of the 131 programs that have a real output print the same, 12 are open by name (`tests/tutorial/OPEN`) | `e2e_nd500`, `e2e_host`, `tutorial_nd500` |
 | Corpus programs PLANC-500 G compiles (13) | 9 are the real objects (`CHATSV` `CHATLIB` `CHATARR` `CHATCTST` `CHATKT` `CHATTST` `CHATVT` `KEYPROB` `SPLITA`); 4 differ only in written differences (`CHAT` 16 places, `CHATMON` 2, `CHATUI` 4, `TESTUI` 1) | `bytes_nd500` |
-| ndlink fed the real objects | the real file, every byte: 204 + 1 probes, 139 of 139 links, 3 domains made on real SINTRAN but for the LINKLOCK; chat client and server whole (2026-10-13, after card R8) | `ndlink_oracle` (74 unit cases in `ndlink_unit`), `ndlink_chat` 2 of 2 |
+| ndlink fed the real objects | the real file, every byte: 204 + 1 probes, 154 of 154 links, 3 domains made on real SINTRAN but for the LINKLOCK; chat client and server whole (2026-10-13, after card T7) | `ndlink_oracle` (74 unit cases in `ndlink_unit`), `ndlink_chat` 2 of 2 |
 | Tools and host runtime | 49 cases (lint, language server); 160 + 72 checks (runtime, ndmonlib binding); new, 2026-10-12: 37 (monitor call routines), 32 (host handlers), 195 (ndlibxmsg), 76 (screen library), 25 (terminal module, POSIX) | `tools_unit`, `host_unit`, `host_unit_mon`, `host_unit_monlib`, `host_unit_monx`, `host_unit_xmsg`, `host_unit_screen`, `host_unit_term` |
-| ND-100 gate | **Round thirteen (own build, Debug with sanitizers), `E2E100_LOAD_ALL` (about 30 minutes, the binary run by hand: ctest stops it at 900 s): 406 of 409 probes are the real object and `:PROG`, 0 failed; the 3 open are the written differences `RC03`, `KGJ`, `ELA`.** 46 new probes on the gate (a routine inside a routine, INISTACK in a routine, pointer calls, `IND(p).component`, layout, ASSERT, RETURN in a handler, BYTES with a negative lowest index); the sweep of every golden object: 417 the same, 3 differ (the written ones), 10 refused (the earlier eight and `NB4`, `NB5`). Round twelve: 360 of 363 probes, 0 failed. 53 new probes on the gate (the edges of D43, D2 in part, D4, D30, D41); the sweep of every golden object: 370 the same, 3 differ (the written ones), 8 refused (the same eight). Round eleven, measured with `E2E100_LOAD_ALL` (about 25 minutes): 304 of 307 probes are the real object and `:PROG`, 0 failed; 3 written differences open (`RC03` D12, `KGJ` D25, `ELA` D26). 20 new probes on the gate (`CHAT` and `CHATCTST` loaded with their libraries, `LA1`, `LVT`, `LVU`, `LVV`, `DQ1` to `DQ14`); the sweep of every golden object (`tools/oracle/nd100-diff/sweep.sh`): 313 the same, 3 differ (the written ones), 8 refused (`BE05` `HN6` `HN7` `LS` `MR1` `TM2` `TM3` `WO3`) | `e2e_nd100`; `BUGS.md` D39, D40, D42 closed, D43 |
+| ND-100 gate | 2026-10-13, the tree of card T5 (the program itself, 15 minutes, without `E2E100_LOAD_ALL`): 186 of 186 probes match the real object and program file, 222 of 222 designed probes have the real object, 0 failed; 3 open, the written differences `RC03` (D12), `KGJ` (D25), `ELA` (D26). Not run on the tree of card T7 | `e2e_nd100` |
 | Chat sources the real object, ND-100 | 11 of 12 (`CHATLIB` `CHATARR` `CHATKT` `CHATVT` `CHATSV` `CHATMON` `CHATTST` `CHATUI` `KEYPROB` `CHATCTST` `CHAT`); seven of them are loaded by the real BRF-LINKER from our objects and give the real `:PROG` (`CHAT:PROG` md5 5819a6d0..., 108 544 bytes); `CHATXMS` is a fragment. Server and client run on real SINTRAN from our files and the real ones: four pairs, the same screen text (`docs/chat/status.md` 11c) | `e2e_nd100` (`must`, `object_only`); the runs: `tools/oracle/chat100-run` |
 | Host gate | 2026-10-12, own build, Debug with sanitizers: 140 of 140 programs natively, 58.5, 66 and 71.5 seconds in three runs (the 512 seconds of H5 were not seen again; cause not found) | `e2e_host` |
 | Chat sources, ND-500 / host | ND-500: server and 8 others the real object, client 16 stated places (`docs/chat/status.md` sections 9 and 10, 2026-10-12, not measured today). Host (2026-10-12): server and client linked and run together; the client's console stream equals the real ND-500 client's token for token (1410 and 1408 tokens) but for two named cursor positions (H7) | `e2e_chat_host` 11 checks, 10 seconds |
@@ -232,16 +232,17 @@ the compile by name).
    (R8); sections 26 to 33 of `docs/be-nd500/byte-differences.md`. What `tests/bytes/OPEN` still holds: `BE22` only,
    one place of the assembler (C16, todo 7). Found on the way, built the same day: C19 (`++` on a plain data-element
    whose value is used, section 34) and C20 (R stored into a frame word behind two pointers, section 35).
-10. [back end, front end] THE TUTORIAL PROGRAMS OURS REFUSES: 21 programs, each refused by name and held by the gate
-   `tutorial_nd500` through `tests/tutorial/OPEN` (110 of 131 pass). One card per `BUGS.md` entry, probe first, in
-   this order (most programs first): T5 start values
-   of an array of arrays, an array of BYTES, a record with a text and a record inside, an array of records (4); T1
-   the value of OUTPUT and INPUT (3); T8 two BYTES and two records compared (2); T2 SUCC; T3 FOR IN REVERSE over a
-   list; T4 FORCE to an enumeration; T7 a whole
-   array stored into an array that is not BYTES; T9 FOR over the members of a set that is a
-   data-element; T10 a record stored into an element of an array of records; T11 a routine named by an operator;
-   T12 the address of a component of a record of the module; T13 a double quote in a macro parameter; then B6
-   (`$DATE`), A1 (inline assembly), B3 (REAL). T14: three programs the real compiler refuses and ours takes.
+10. [back end, front end] THE TUTORIAL PROGRAMS OURS REFUSES: 12 programs, each refused by name and held by the gate
+   `tutorial_nd500` through `tests/tutorial/OPEN` (119 of 131 pass). One card per `BUGS.md` entry, probe first, in
+   this order: T1 the value of OUTPUT and INPUT (3 programs; OUTPUT is measured, probe `SU02`; INPUT is not); T8 two
+   BYTES and two records compared as a whole (2; the record compare is measured: a loop over the bytes); T15 one
+   row of an array of BYTES as a text; T9 FOR over the members of a set that is a data-element; T11 a routine
+   named by an operator; T13 a double quote in a macro parameter; then B6 (`$DATE`), A1 (inline assembly), B3
+   (REAL). T14: three programs the real compiler refuses and ours takes.
+   The gate has found WRONG CODE three times where ours compiled without a message (`BUGS.md` T16 and section 36 of
+   `docs/be-nd500/byte-differences.md`: NEW under a handler, `++` on a pointer, FOR with a pointer over an array).
+   So a construct no probe and no tutorial program uses is not known to be right: phase 8 todo 1 (b), the same
+   gate for the host, and more programs, are worth more than more unit cases.
 9. [back end, host] The host side of the copied differences waits for Q21.
 
 ### 3. ndlink
