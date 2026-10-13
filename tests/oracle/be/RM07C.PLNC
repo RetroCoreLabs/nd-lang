@@ -1,0 +1,44 @@
+MODULE rm07c
+% As RM07A, for the places RM07A does not have (card R5): a data-element of a routine (a
+% word of the frame) last stored with 0 or 1 and changed in place; an add in place whose
+% operand is a component of a record; and a data-element of another size (INTEGER2).
+% ("++" whose value is used is probe RM07D.)
+INTEGER ARRAY : stack(0:300)
+TYPE rec = RECORD
+  INTEGER : ra, rb
+ENDRECORD
+rec : r1
+INTEGER : g1, g2, g3, e
+INTEGER2 : h1, h2
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID : loc
+  INTEGER : l1, l2, l3, le
+  0 =: l1
+  ++ l1
+  l1 =: le
+  p(le)
+  1 =: l2
+  l2 + 5 =: l2
+  l2 =: le
+  p(le)
+  0 =: l3
+  -- l3
+  l3 =: e
+  p(e)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+4 =: r1.rb
+0 =: g1
+g1 + r1.rb =: g1
+g1 =: e
+p(e)
+0 =: h1
+++ h1
+h1 =: h2
+p(h2)
+loc
+ENDROUTINE
+ENDMODULE

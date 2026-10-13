@@ -413,10 +413,7 @@ static int touches(const what *w, const ir_expr *p)
  * Why: PLANC-500 G does so in its store (GSTOR 080162F1-08016353 for a MOVE, 080164A6-080164CE
  *   for the other forms). Probe RM02: W1 held b, "5 =: b" (W MOVE), and the next "b =: e" is
  *   a W MOVE from memory.
- * Limit: PLANC-500 G does NOT do it for INCR, DECR and ADD2 on entries 0 and 1 (probe RM07:
- *   "0 =: d; ++ d; d =: e" is W STZ e, and the program prints 19 where the manual gives 20).
- *   That changes what the program computes, so it is not copied: this is called for every
- *   write. RM07 stays in tests/bytes/OPEN (BUGS.md C8). Never weaken this.
+ * Not for an operation IN PLACE: see write_note_in_place below.
  */
 static void write_note(emitter *em, const ir_expr *p)
 {
@@ -424,6 +421,40 @@ static void write_note(emitter *em, const ir_expr *p)
     int i;
     for (i = 0; i < E_COUNT; i++)
         if (touches(&rm->ent[i], p))
+            forget(rm, i);
+}
+
+/*
+ * AN OPERATION IN PLACE DOES NOT FORGET "LAST STORED WITH 0" AND "LAST STORED WITH 1"
+ *
+ * Rule: after X INCR, X DECR, X ADD2, X SUB2, X MUL2 or X DIV2 on the data-element p the
+ *   registers that hold p are cleared (and R), but the two entries "last stored with 0" and
+ *   "last stored with 1" KEEP naming p. A later plain copy of p ("p =: e") is then W STZ e
+ *   or W SET1 e - the content p had BEFORE the operation.
+ * COPIED FROM PLANC-500 G, AGAINST THE MANUAL (owner's rule of 2026-10-13; card R5; BUGS.md
+ *   C8): the manual's value of p is its new content. Until card R5 ours forgot the two
+ *   entries too (write_note) and loaded p.
+ * Evidence, every line run on PLANC-500 G (tests/oracle/be, listings in tests/bytes/golden):
+ *   RM07   "0 =: d; ++ d; d =: e" is W STZ d; W INCR d; W STZ e - the program prints 19
+ *          where the manual gives 20.
+ *   RM07A  the same for 1 (W SET1 e), for "--", "d + 5 =: d" (W ADD2), "d - 3 =: d"
+ *          (W SUB2), "d * 3 =: d" (W MUL2), "d / 2 =: d" (W DIV2) and two "++" in a row:
+ *          prints 0 1 0 1 0 1 1 1 0, the manual gives 1 2 -1 0 5 -2 3 0 2.
+ *   RM07B  a REGISTER that holds d is forgotten: "a + 1 =: d; ++ d; d =: e" is W1 =: d;
+ *          W INCR d; W MOVE d,e (7, as the manual). And the stale entry is used by a plain
+ *          copy only: "a + d" is W2 + d and "IF d = 0" is W TEST d, both from memory.
+ *   RM07C  the same for a word of the frame (W STZ B.24B; W INCR B.24B; W STZ B.40B), for
+ *          an add in place with a component as operand (W ADD2 g1,R.4B; W STZ e), for an
+ *          INTEGER2 (H STZ; H INCR; H STZ) and for "++ g2 =: g3" whose value is used
+ *          (R := address of g2; W2 := R.0B; W2 + 1B; W2 =: R.0B; then "g2 =: e" is W STZ e).
+ * docs/be-nd500/byte-differences.md 30.
+ */
+static void write_note_in_place(emitter *em, const ir_expr *p)
+{
+    struct regmem *rm = rm_of(em);
+    int i;
+    for (i = 0; i < E_COUNT; i++)
+        if (i != E_ZERO && i != E_ONE && touches(&rm->ent[i], p))
             forget(rm, i);
 }
 
@@ -5603,8 +5634,9 @@ static int val_statement(emitter *em, const ir_stmt *s)
             form = in_place_form(s->e);
             if (form) {
                 /* X INCR / X DECR / X ADD2 on the place (see gen_effect). The place is
-                 * written: it is forgotten everywhere, entries 0 and 1 too - which the
-                 * real compiler does not do (write_note, probe RM07). */
+                 * written: the registers forget it, the entries "last stored with 0" and
+                 * "last stored with 1" do not - as the real compiler
+                 * (write_note_in_place, probes RM07 and RM07A to RM07C). */
                 operand(s->e->b, a, sizeof a);
                 if (form >= 3) {
                     eval(em, s->e->a->b, &v);
@@ -5614,7 +5646,7 @@ static int val_statement(emitter *em, const ir_stmt *s)
                 } else
                     out(em, "        %s %s %s\n", ty((int)s->e->b->size),
                         form == 1 ? "incr" : "decr", a);
-                write_note(em, s->e->b);
+                write_note_in_place(em, s->e->b);
                 return 1;
             }
             val_store(em, s->e, NULL);
@@ -5651,7 +5683,12 @@ static int val_statement(emitter *em, const ir_stmt *s)
             asm_place(em, pl, place_inner(em, pl), a, sizeof a);
             out(em, "        %s %s %s\n", ty((int)pl->size),
                 s->e->kind == IRX_INCR ? "incr" : "decr", a);
-            store_note(em, pl);
+            /* a plain data-element keeps its entries "last stored with 0 / 1"
+             * (write_note_in_place); an element or a component is noted as any store */
+            if (pl->kind == IRX_VAR || pl->kind == IRX_LOCAL)
+                write_note_in_place(em, pl);
+            else
+                store_note(em, pl);
             return 1;
         }
         if (s->e->kind == IRX_CALL && call_is_plain(s->e)) {

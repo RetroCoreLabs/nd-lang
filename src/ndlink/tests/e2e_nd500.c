@@ -159,10 +159,12 @@ static const program programs[] = {
     P("be/JMP01"), P("be/JMP02"), P("be/JMP03"), P("be/JMP04"), P("be/JMP05"),
     /* the register memory: what a register holds after stores, what a store, an IF, a
      * loop and a call make it forget, which register a new value gets
-     * (src/be-nd500/regs.inc). be/RM07 is NOT in the list, for the reason BE08 is not:
-     * "0 =: d; ++ d; d =: e" - the real program stores 0 into e and prints 19, ours
-     * prints 20, which is what the manual gives (BUGS.md C8). */
+     * (src/be-nd500/regs.inc). be/RM07 is in the list since card R5: "0 =: d; ++ d;
+     * d =: e" - the real program stores 0 into e and prints 19 where the manual gives 20,
+     * and ours copies the real compiler (BUGS.md C8; RM07A to RM07C are the other forms
+     * of the same rule, docs/be-nd500/byte-differences.md 30). */
     P("be/RM01"), P("be/RM02"), P("be/RM03"), P("be/RM04"), P("be/RM05"), P("be/RM06"),
+    P("be/RM07"), P("be/RM07A"), P("be/RM07B"), P("be/RM07C"),
     /* arithmetic between constants is worked out when the program is compiled: every
      * operator, CONSTANT names, wrapping, divide and MOD by zero, ** with a negative
      * exponent, SHIFT counts outside -31..31 (src/fe/lower.c, fold_constants) */
@@ -171,7 +173,7 @@ static const program programs[] = {
     /* places that need a register (array elements, record components through R and
      * through pointers), compares, what a call forgets, FOR with every kind of start
      * value and limit (src/be-nd500/regs.inc). be/PT01 is NOT in the list, for the reason
-     * BE08 and RM07 are not: "c + 1 =: a; 7 =: IND(p); a =: d" with p = ADDR a - the real
+     * BE08 was not: "c + 1 =: a; 7 =: IND(p); a =: d" with p = ADDR a - the real
      * program stores the old content of a register into d and prints 4 and 4; ours
      * prints 7 and 9, which is what the manual gives (BUGS.md C8). */
     P("be/PT02"), P("be/RM08"), P("be/RM09"), P("be/RM10"), P("be/FR01"), P("be/FR02"),

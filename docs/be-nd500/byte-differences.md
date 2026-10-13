@@ -2924,3 +2924,64 @@ read); a CASE without any group; a statement behind such a CASE. All three keep 
 
 **Tests.** Unit case `be_nd500.case_all_return_no_ret`; `CS08` in `tests/bytes/MATCH`,
 `tests/ndlink/order/LIST` with its packed real domain, `tests/oracle/MANIFEST`, `e2e_nd500`.
+
+## 30. Card R5: an operation in place does not forget "last stored with 0" and "last stored with 1" (RM07 copied)
+
+**Manual.** A data-element holds what was last put into it: after `0 =: d; ++ d` it holds 1, and
+`d =: e` copies 1. (The earlier documents state this as "the manual gives 20" for `RM07`; no
+line of the manual is cited there and none was looked up for this card: NOT VERIFIED against
+the manual text. It is what the statements mean in any reading.)
+
+**Real compiler (PLANC-500 G, measured).** The register memory has two entries beside the
+registers: the data-element last stored with 0 and the one last stored with 1. A plain copy of
+such a data-element is written as `W STZ target` / `W SET1 target`. An operation IN PLACE on
+the data-element clears the registers that hold it, but NOT these two entries. Four probes,
+each run on the real compiler (listing, object, printed output kept):
+
+| probe | source | real code | real prints | the new content |
+|---|---|---|---|---|
+| `RM07` | `0 =: d; ++ d; d =: e` | `W STZ d; W INCR d; W STZ e` | 19 (the sum) | 20 |
+| `RM07A` | `1 =: d; ++ d; d =: e` | `W SET1 d; W INCR d; W SET1 e` | 1 | 2 |
+| `RM07A` | `0 =: d; -- d; d =: e` | `W STZ; W DECR; W STZ e` | 0 | -1 |
+| `RM07A` | `1 =: d; -- d; d =: e` | `W SET1; W DECR; W SET1 e` | 1 | 0 |
+| `RM07A` | `0 =: d; d + 5 =: d; d =: e` | `W STZ; W ADD2 d,5B; W STZ e` | 0 | 5 |
+| `RM07A` | `1 =: d; d - 3 =: d; d =: e` | `W SET1; W SUB2 d,3B; W SET1 e` | 1 | -2 |
+| `RM07A` | `1 =: d; d * 3 =: d; d =: e` | `W SET1; W MUL2 d,3B; W SET1 e` | 1 | 3 |
+| `RM07A` | `1 =: d; d / 2 =: d; d =: e` | `W SET1; W DIV2 d,2B; W SET1 e` | 1 | 0 |
+| `RM07A` | `0 =: d; ++ d; ++ d; d =: e` | `W STZ; W INCR; W INCR; W STZ e` | 0 | 2 |
+| `RM07B` | `a + 1 =: d; ++ d; d =: e` (a is 5) | `W1 =: d; W INCR d; W MOVE d,e` | 7 | 7 |
+| `RM07B` | `a + 1 =: d; d + 5 =: d; d =: e` | `W2 =: d; W ADD2 d,5B; W MOVE d,e` | 11 | 11 |
+| `RM07B` | `a + 1 =: d; -- d; d =: e` | `W2 =: d; W DECR d; W MOVE d,e` | 5 | 5 |
+| `RM07B` | `0 =: d; ++ d; a + d =: e` | `W STZ; W INCR; W2 := a; W2 + d` | 6 | 6 |
+| `RM07B` | `0 =: d; ++ d; IF d = 0` | `W STZ; W INCR; W TEST d; IF >< GO` | 200 (not 0) | 200 |
+| `RM07B` | `0 =: d6; ++ d6; d6 =: d1; p(d1)` | `W STZ d6; W INCR d6; W STZ d1; W STZ R.24B` | 0 | 1 |
+| `RM07C` | a word of the frame: `0 =: l1; ++ l1; l1 =: le` | `W STZ B.24B; W INCR B.24B; W STZ B.40B` | 0 | 1 |
+| `RM07C` | a word of the frame: `1 =: l2; l2 + 5 =: l2; l2 =: le` | `W SET1 B.30B; W ADD2 B.30B,5B; W SET1 B.40B` | 1 | 6 |
+| `RM07C` | `0 =: g1; g1 + r1.rb =: g1; g1 =: e` (rb is 4) | `W STZ g1; W ADD2 g1,R.4B; W STZ e` | 0 | 4 |
+| `RM07C` | INTEGER2: `0 =: h1; ++ h1; h1 =: h2` | `H STZ h1; H INCR h1; H STZ h2` | 0 | 1 |
+
+**The rule.** `X INCR`, `X DECR`, `X ADD2`, `X SUB2`, `X MUL2` and `X DIV2` on a plain
+data-element (of the module or of a routine, a word or a halfword) forget it in the registers
+and keep it in the two entries. The stale entry shows only in a plain copy of the data-element
+(`d =: e`, and from there on `e` is the data-element last stored with that value); an operand
+of an operation and a compare read memory.
+
+**Ours (before).** `write_note` in `src/be-nd500/regs.inc` forgot the data-element in every
+entry, so `d =: e` was `W1 := d; W1 =: e` (six bytes more at program 71B of `RM07`), and the
+program printed 20.
+
+**Ours (now).** `write_note_in_place`, called for the in-place forms of a plain data-element,
+leaves the two entries. `RM07`, `RM07A`, `RM07B`, `RM07C` are the real object byte for byte and
+the real domain file, and are in `e2e_nd500`, where they print what the real programs print.
+
+**Host.** The C back end has no register memory: a host program prints 20 for `RM07`
+(`PLAN.md` Q21). None of the four is in `e2e_host`.
+
+**Not proven.** An array element or a record component changed in place (`W INCR ia(W1)`,
+`W INCR R.4B`): entries for such places were not probed and ours notes them as any store.
+`++` or `--` whose value is used (`++ g2 =: g3`) is a form ours does not compile; probe `RM07D`
+measured it once (`BUGS.md` C19).
+
+**Tests.** Unit case `be_nd500.in_place_keeps_zero_and_one`; the four probes in
+`tests/bytes/MATCH`, `tests/ndlink/order/LIST` with a packed real domain each,
+`tests/oracle/MANIFEST`, `e2e_nd500`.

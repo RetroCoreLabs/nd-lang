@@ -720,7 +720,9 @@ RM10). **Open:** sets, text, lists, routine pointers, STANDARD routines, MONITOR
 of arrays and nested routines still go through the old code, which works in register 1,
 always loads, and runs between two fences that forget everything (BE16, BE24, BE29).
 The register memory may only leave out work whose result is already there. **(Card R1, 2026-10-13: probe BE08 is NOT a written difference any more - ours copies the real
-compiler, section 26 of docs/be-nd500/byte-differences.md; the two others below stay.)** **Three written
+compiler, section 26 of docs/be-nd500/byte-differences.md. Card R5, 2026-10-13: probe RM07 is not one either -
+ours copies the real compiler for every operation in place, probes RM07A to RM07C, section 30. PT01 below
+stays until its card.)** **Three written
 differences that stay, because the real compiler's own memory changes what the program
 computes:** probe BE08 (after `BY1 =: u1` it takes the whole W1 for `u1`: 300 where the manual
 gives 44), probe RM07 (`0 =: d; ++ d; d =: e` stores 0 into `e`: `INCR` does not forget "last
@@ -1238,6 +1240,19 @@ limit `r.c` once and run 3 rounds; ours read the component at every round and ra
 `src/fe/lower.c` keeps any data-element of the right size as it is, so a component (an `IRX_VAR` with a record offset)
 went into the loop instruction. Fixed: only the NAME of a plain variable is kept; every other data-element limit is
 copied with `once_copy`. FR10 is MATCH and in `e2e_nd500`.
+
+### C19 - `++` or `--` on a plain data-element whose value is used is not built (open, 2026-10-13)
+
+`++ g2 =: g3` with `g2` an INTEGER of the module stops the compile ("an expression the register memory
+does not write"). Measured once on PLANC-500 G (probe `tests/oracle/be/RM07D`, listing in
+`tests/bytes/golden`): `R := address of g2; W2 := R.0B:S; W2 + 1B; W2 =: R.0B:S; W2 =: g3` - through R
+and a register, not `W INCR` - and `g2 =: e` behind it is still `W STZ e` when `g2` was last stored with
+0 (the rule of card R5, `docs/be-nd500/byte-differences.md` 30; the real program prints 0 and 1).
+Not measured: `--`, a data-element of a routine, other sizes, what R and the register are taken to hold
+afterwards, a use other than a store. `RM07D` is in `tests/oracle/MANIFEST` (its messages are compared)
+and its real listing and object are kept; it is in no byte or run list, because the byte test fails a
+probe ours does not compile and this entry is the place that names it. To do: one
+card - probe those forms, then build it in `eval` (`src/be-nd500/regs.inc`, case `IRX_INCR`).
 
 ### C17 - A routine inside a routine inside a routine (depth 2 built; deeper and the first routine with a temporary open, card T3b)
 

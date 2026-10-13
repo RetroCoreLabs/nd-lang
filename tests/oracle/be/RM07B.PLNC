@@ -1,0 +1,38 @@
+MODULE rm07b
+% What PLANC-500 G still believes a REGISTER holds after an operation IN PLACE changed the
+% data-element the register was stored into (card R5). "a + 1 =: d" leaves W1 holding d;
+% then d is changed in place and read. Also: a data-element last stored with 0 that is
+% changed in place and then used as an operand, and compared.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, d1, d2, d3, d4, d5, d6, e
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+5 =: a
+a + 1 =: d1
+++ d1
+d1 =: e
+p(e)
+a + 1 =: d2
+d2 + 5 =: d2
+d2 =: e
+p(e)
+a + 1 =: d3
+-- d3
+d3 =: e
+p(e)
+0 =: d4
+++ d4
+a + d4 =: e
+p(e)
+0 =: d5
+++ d5
+IF d5 = 0 THEN p(100) ELSE p(200) ENDIF
+0 =: d6
+++ d6
+d6 =: d1
+p(d1)
+ENDROUTINE
+ENDMODULE

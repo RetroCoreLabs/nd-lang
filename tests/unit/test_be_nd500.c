@@ -1924,6 +1924,70 @@ static void t_for_enum_reverse_unsigned(void)
     free(as);
 }
 
+/* An operation IN PLACE does not forget "last stored with 0" and "last stored with 1"
+ * (card R5; probes be/RM07 and be/RM07A to RM07C on PLANC-500 G): "0 =: d; ++ d; d =: e" is
+ * W STZ d; W INCR d; W STZ e - e gets the content d had BEFORE the ++ (the manual's value is
+ * the new content). A register that holds d IS forgotten: "a + 1 =: d; ++ d; d =: e" reads
+ * d from memory. Ours copies the real compiler (owner's rule of 2026-10-13,
+ * docs/be-nd500/byte-differences.md 30). */
+static void t_in_place_keeps_zero_and_one(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : a, d1, d2, d3, d4, e, f\n"
+        "INTEGER2 : h1, h2\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "0 =: d1\n"
+        "++ d1\n"
+        "d1 =: e\n"
+        "1 =: d2\n"
+        "d2 * 3 =: d2\n"
+        "d2 =: f\n"
+        "0 =: h1\n"
+        "-- h1\n"
+        "h1 =: h2\n"
+        "a + 1 =: d3\n"
+        "++ d3\n"
+        "d3 =: e\n"
+        "0 =: d4\n"
+        "++ d4\n"
+        "a + d4 =: f\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* RM07 lines 9 to 11: W STZ d; W INCR d; W STZ e */
+        "        w stz d_D1\n"
+        "        w incr d_D1\n"
+        "        w stz d_E\n",
+        /* RM07A lines 38 to 40: W SET1 d7; W MUL2 d7,3B; W SET1 e */
+        "        w set1 d_D2\n"
+        "        w mul2 d_D2,$3\n"
+        "        w set1 d_F\n",
+        /* RM07C lines 38 to 40: H STZ h1; H INCR h1; H STZ h2 (here with --) */
+        "        h stz d_H1\n"
+        "        h decr d_H1\n"
+        "        h stz d_H2\n",
+        /* RM07B lines 14 to 16: W1 =: d1; W INCR d1; W MOVE d1,e - the register is forgotten */
+        "        w incr d_D3\n"
+        "        w move d_D3,d_E\n",
+        /* RM07B lines 26 to 28: W STZ d4; W INCR d4; W2 := a; W2 + d4 - an operand is read
+         * from memory */
+        "        w stz d_D4\n"
+        "        w incr d_D4\n"
+    };
+    char *as;
+
+    expect_program("an operation in place keeps last-stored-with-0/1", src, want,
+                   sizeof want / sizeof want[0]);
+    as = compile("an operation in place keeps last-stored-with-0/1", src, strlen(src), 1);
+    CHECK(as != NULL);
+    if (as)
+        CHECK(strstr(as, " + d_D4\n") != NULL);         /* W2 + d4, from memory */
+    free(as);
+}
+
 /* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
  * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
  * 110B, a value without a group runs on into the next routine). The manual's reading is
@@ -2330,6 +2394,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.routine_with_its_own_stack", t_routine_with_its_own_stack },
     { "be_nd500.monitor_call", t_monitor_call },
     { "be_nd500.monitor_call_array_call", t_monitor_call_array_call },
+    { "be_nd500.in_place_keeps_zero_and_one", t_in_place_keeps_zero_and_one },
     { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },
