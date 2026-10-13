@@ -1,0 +1,164 @@
+     1          MODULE mac31
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % Blanks in front of a macro parameter that stands in double quotes (BUGS.md T13; the
+     3          % tutorial program T1504 line 27: show('a + 1 squared is', "square(a + 1)") with a blank
+     4          % between the comma and the quote). Here the quoted parameter with one blank and with
+     5          % several blanks in front, as the first and as the second parameter, and holding a comma.
+     6          INTEGER ARRAY : stack(0:300)
+                   6    0B: (REP,4 2264B)
+                   6    0B: . (LDI,1) DATA 0B  
+     7          INTEGER : a, b
+                   7    2264B: (REP,1 4B)
+                   7    2264B: . (LDI,1) DATA 0B  
+                   7    2270B: (REP,1 4B)
+                   7    2270B: . (LDI,1) DATA 0B  
+     8          $MACRO sum (x, y)
+     9          (("x") + ("y")) $ENDMACRO
+    10          $MACRO twice (x)
+    11          (("x") * 2) $ENDMACRO
+    12          ROUTINE VOID,INTEGER (INTEGER, INTEGER) : larger(p, q)
+    13            IF p > q THEN p RETURN ENDIF
+    14            q RETURN
+    15          ENDROUTINE
+                  15    2274B: (PMO,0)
+                  15    0B: (LDI,1) ENTS 
+                  15    1B: (LDI,1) 
+                  15    2B: (LDI,4) +0B
+                  13    6B: (LDI,2) W COMP2 B.24B:S,
+                  13    10B: (LDI,1) B.30B:S
+                  13    11B: (LDI,1) IF <= GO 
+                  13    12B: (LDI,1) 5B
+                  13    13B: (LDI,2) W1 := B.24B:S
+                  13    15B: (LDI,1) RET
+                  14    16B: (LDI,2) W1 := B.30B:S
+                  14    20B: (LDI,1) RET
+                  14    21B: (DMO,0)
+                  14    2274B: (PMO,0)
+                  14    21B: (FMO,4 #PCLC-17B)
+                  14    2B: (ADI,4) DATA (#DCLC)+40B
+                  14    6B: (DMO,0)
+    16          PROGRAM : main
+    17            INISTACK stack
+    18            7 =: a
+    19            sum(a, "twice(a)") =: b
+((A)) +  ( TWICE((A))((A)) *  2)) $ENDMACRO
+)) $ENDMACRO
+    20            OUTPUT(1,'I6',b)
+    21            sum( "twice(a)",   "twice(b)") =: b
+(( TWICE((A))((A)) *  2)) $ENDMACRO
+) +  (   TWICE((B))((B)) *  2)) $ENDMACRO
+)) $ENDMACRO
+    22            OUTPUT(1,'I6',b)
+    23            twice( "larger(a, 3)") =: b
+(( LARGER((A,, 3))) *  2)) $ENDMACRO
+    24            OUTPUT(1,'I6',b)
+    25          ENDROUTINE
+                  25    2274B: (PMO,0)
+                  25    21B: (MSA,0)
+                  25    21B: (LDI,1) INIT 
+                  25    22B: (ADA,4) #DCLC+37'777775504B,
+                  25    26B: (LDI,1) 
+                  25    27B: (LDI,4) +0B,
+                  25    33B: (LDI,3) 2264B
+                  18    36B: (LDI,2) W MOVE 7B,
+                  18    40B: (LDI,1) 
+                  18    41B: (ADA,4) #DCLC+37777777770B
+                  19    45B: (LDI,2) W1 := 
+                  19    47B: (ADA,4) #DCLC+37777777770B
+                  19    53B: (LDI,2) W1 * 2B
+                  19    55B: (LDI,2) W1 + 
+                  19    57B: (ADA,4) #DCLC+37777777770B
+                  19    63B: (LDI,2) W1 =: 
+                  19    65B: (ADA,4) #DCLC+37777777774B
+                  20    71B: (LDI,2) R := B.10B:S
+                  20    73B: (LDI,2) W SET1 R.24B:S
+                  20    75B: (LDI,3) BY BMOVE 
+                  20    100B: (ADA,4) #DCLC+37777775504B,
+                  20    104B: (LDI,2) R.30B:S,14B
+                  20    106B: (LDI,2) W1 =: R.44B:S
+                  20    110B: (LDI,1) CALL 
+                  20    111B: (REF,0) #UTI4,
+                  20    115B: (LDI,1) 0B
+                  20    116B: (LDI,1) IF K  RET
+                  21    117B: (LDI,2) W2 := 
+                  21    121B: (ADA,4) #DCLC+37777777770B
+                  21    125B: (LDI,2) W2 * 2B
+                  21    127B: (LDI,2) W3 := 
+                  21    131B: (ADA,4) #DCLC+37777777774B
+                  21    135B: (LDI,2) W3 * 2B
+                  21    137B: (LDI,2) W3 + W2
+                  21    141B: (LDI,2) W3 =: 
+                  21    143B: (ADA,4) #DCLC+37777777774B
+                  22    147B: (LDI,2) R := B.10B:S
+                  22    151B: (LDI,2) W SET1 R.24B:S
+                  22    153B: (LDI,3) BY BMOVE 
+                  22    156B: (ADA,4) #DCLC+37777775504B,
+                  22    162B: (LDI,2) R.30B:S,14B
+                  22    164B: (LDI,2) W3 =: R.44B:S
+                  22    166B: (LDI,1) CALL 
+                  22    167B: (REF,0) #UTI4,
+                  22    173B: (LDI,1) 0B
+                  22    174B: (LDI,1) IF K  RET
+                  23    175B: (LDI,2) R := B.10B:S
+                  23    177B: (LDI,2) W MOVE 
+                  23    201B: (ADA,4) #DCLC+37777777770B,
+                  23    205B: (LDI,1) R.24B:S
+                  23    206B: (LDI,2) W MOVE 3B,
+                  23    210B: (LDI,1) R.30B:S
+                  23    211B: (LDI,1) CALL 
+                  23    212B: (APA,4) #PCLC+37'777777566B,
+                  23    216B: (LDI,1) 0B
+                  23    217B: (LDI,1) IF K  RET
+                  23    220B: (LDI,2) W1 * 2B
+                  23    222B: (LDI,2) W1 =: 
+                  23    224B: (ADA,4) #DCLC+37777777774B
+                  24    230B: (LDI,2) R := B.10B:S
+                  24    232B: (LDI,2) W SET1 R.24B:S
+                  24    234B: (LDI,3) BY BMOVE 
+                  24    237B: (ADA,4) #DCLC+37777775504B,
+                  24    243B: (LDI,2) R.30B:S,14B
+                  24    245B: (LDI,2) W1 =: R.44B:S
+                  24    247B: (LDI,1) CALL 
+                  24    250B: (REF,0) #UTI4,
+                  24    254B: (LDI,1) 0B
+                  24    255B: (LDI,1) IF K  RET
+                  25    256B: (LDI,6) CALL 37'0B,0B
+                  25    264B: (DMO,0)
+                  25    2274B: (LDI,1) DATA 111B I
+                  25    2275B: (LDI,1) DATA 66B 6
+                  25    2276B: (LDI,2) DATA 0B   
+                  25    2300B: (PMO,0)
+                  25    264B: (FMO,4 #PCLC-164B)
+                  25    100B: (ADI,4) DATA (#DCLC)+2300B
+                  25    104B: (DMO,0)
+                  25    2300B: (ADA,4) DATA #DCLC+37777777774B
+                  25    2304B: (LDI,4) DATA 0B     
+                  25    2310B: (LDI,4) DATA 1B     
+                  25    2314B: (LDI,1) DATA 111B I
+                  25    2315B: (LDI,1) DATA 66B 6
+                  25    2316B: (LDI,2) DATA 0B   
+                  25    2320B: (PMO,0)
+                  25    264B: (FMO,4 #PCLC-106B)
+                  25    156B: (ADI,4) DATA (#DCLC)+2320B
+                  25    162B: (DMO,0)
+                  25    2320B: (ADA,4) DATA #DCLC+37777777774B
+                  25    2324B: (LDI,4) DATA 0B     
+                  25    2330B: (LDI,4) DATA 1B     
+                  25    2334B: (LDI,1) DATA 111B I
+                  25    2335B: (LDI,1) DATA 66B 6
+                  25    2336B: (LDI,2) DATA 0B   
+                  25    2340B: (PMO,0)
+                  25    264B: (FMO,4 #PCLC-25B)
+                  25    237B: (ADI,4) DATA (#DCLC)+2340B
+                  25    243B: (DMO,0)
+                  25    2340B: (ADA,4) DATA #DCLC+37777777774B
+                  25    2344B: (LDI,4) DATA 0B     
+                  25    2350B: (LDI,4) DATA 1B     
+                  25    2354B: (PMO,0)
+                  25    264B: (FMO,4 #PCLC-235B)
+                  25    27B: (ADI,4) DATA (#DCLC)+24B
+                  25    33B: (DMO,0)
+    26          ENDMODULE
+                  26    2354B: (END,0)
+    27          

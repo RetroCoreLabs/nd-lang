@@ -1,0 +1,26 @@
+MODULE mac31
+% Blanks in front of a macro parameter that stands in double quotes (BUGS.md T13; the
+% tutorial program T1504 line 27: show('a + 1 squared is', "square(a + 1)") with a blank
+% between the comma and the quote). Here the quoted parameter with one blank and with
+% several blanks in front, as the first and as the second parameter, and holding a comma.
+INTEGER ARRAY : stack(0:300)
+INTEGER : a, b
+$MACRO sum (x, y)
+(("x") + ("y")) $ENDMACRO
+$MACRO twice (x)
+(("x") * 2) $ENDMACRO
+ROUTINE VOID,INTEGER (INTEGER, INTEGER) : larger(p, q)
+  IF p > q THEN p RETURN ENDIF
+  q RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  7 =: a
+  sum(a, "twice(a)") =: b
+  OUTPUT(1,'I6',b)
+  sum( "twice(a)",   "twice(b)") =: b
+  OUTPUT(1,'I6',b)
+  twice( "larger(a, 3)") =: b
+  OUTPUT(1,'I6',b)
+ENDROUTINE
+ENDMODULE

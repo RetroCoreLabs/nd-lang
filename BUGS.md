@@ -2947,7 +2947,15 @@ below is as it was opened.
 `ADDR(corner.py) =: ip` (`ch12/T1206` line 13): "an expression the register memory does not write"
 (`addr_known` does not name this address; `PLAN.md` phase 2 todo 4).
 
-### T13 - A double quote inside a macro parameter
+### T13 - Blanks in front of a macro parameter in double quotes (FIXED 2026-10-13; the heading below is how it was opened)
+
+**Fixed 2026-10-13.** The refused parameter was `, "square(a + 1)"`: a parameter in double quotes with a
+blank in front of the opening quote. The real compiler takes it (the tutorial program `ch15/T1504` prints
+64; probe `tests/oracle/pre/MAC31` has one and several blanks, the first and the second parameter, and a
+quoted parameter that holds a comma: 21 56 14). `read_actuals` in `src/fe/macros.inc` now skips blanks in
+front of an opening quote. `MAC31` is the real object and domain and is in `e2e_nd500`; `T1504` passes; unit
+case `be_nd500.macro_quoted_parameter_after_blank`. Still refused, not measured: a double quote in the
+MIDDLE of a parameter (`a"b"`), and text between the closing quote and the `,` or `)`.
 
 `show('a + 1 squared is', "square(a + 1)")` (`ch15/T1504` line 27): "macro: a double quote inside a
 parameter (what PLANC-500 does here is not measured)". The real compiler takes the program and it prints;

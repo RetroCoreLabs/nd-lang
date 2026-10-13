@@ -284,6 +284,23 @@ static int read_actuals(parser *p, int file, uint32_t pos, macro_actual *act, ui
         uint32_t start = pos;
         int c = text_at(p, file, pos);
 
+        /* Blanks in front of a parameter in double quotes: the quote still opens the
+         * parameter. Measured on PLANC-500 G with the tutorial program
+         * tests/tutorial/ch15/T1504 line 27, show('a + 1 squared is', "square(a + 1)") -
+         * a blank stands between the comma and the quote, the program compiles and
+         * prints 64 - and with probe tests/oracle/pre MAC31. Whether those blanks belong
+         * to the parameter cannot be seen where the parameter is used as code; here they
+         * are left out, like the quotes (BUGS.md T13). */
+        if (c == ' ' || c == '\t') {
+            uint32_t q = pos;
+            int d;
+            while ((d = text_at(p, file, q)) == ' ' || d == '\t')
+                q++;
+            if (d == '"') {
+                pos = q;
+                c = d;
+            }
+        }
         if (c == '"') {
             start = ++pos;
             while ((c = text_at(p, file, pos)) >= 0 && c != '"' && !is_line_end(c))

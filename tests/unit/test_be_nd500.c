@@ -2622,6 +2622,34 @@ static void t_operator_named_routine(void)
     free(as);
 }
 
+/* A macro parameter in double quotes with blanks in front of the opening quote (BUGS.md
+ * T13; probe pre/MAC31 and the tutorial program T1504 on PLANC-500 G): the quote still opens
+ * the parameter, so a macro call inside it, with its own parentheses and comma, is one
+ * parameter. Until 2026-10-13 ours refused it ("a double quote inside a parameter"). */
+static void t_macro_quoted_parameter_after_blank(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : a, b\n"
+        "$MACRO sum (x, y)\n"
+        "((\"x\") + (\"y\")) $ENDMACRO\n"
+        "$MACRO twice (x)\n"
+        "((\"x\") * 2) $ENDMACRO\n"
+        "PROGRAM : main\n"
+        "  INISTACK stack\n"
+        "  sum(a,   \"twice(a)\") =: b\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* a + (a * 2) */
+        " * $2\n",
+        "        w1 =: d_B\n"
+    };
+    expect_program("a quoted macro parameter after blanks", src, want,
+                   sizeof want / sizeof want[0]);
+}
+
 /* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
  * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
  * 110B, a value without a group runs on into the next routine). The manual's reading is
@@ -3035,6 +3063,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.imported_record_store", t_imported_record_store },
     { "be_nd500.whole_array_store", t_whole_array_store },
     { "be_nd500.operator_named_routine", t_operator_named_routine },
+    { "be_nd500.macro_quoted_parameter_after_blank", t_macro_quoted_parameter_after_blank },
     { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },
