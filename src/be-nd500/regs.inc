@@ -5318,6 +5318,73 @@ static int in_place_form(const ir_expr *e)
  *   0 to 255 is cut as probe TX03 shows (step 1). The store into the
  *   BYTES forgets every entry that names storage inside it.
  */
+static int text_side_built(const ir_expr *x);
+static void text_side_build(emitter *em, const ir_expr *x, int d);
+
+/*
+ * ONE VALUE STORED INTO A WHOLE ARRAY OF HALFWORDS OR WORDS: "7 =: a" (BUGS.md T7)
+ *
+ * Rule: the descriptor of the array as for a move of whole arrays (text_side_build: the
+ *   length in elements, the address of the first element; data for an array of the module
+ *   with lowest index 0), IF < GO behind a descriptor that was built, then
+ *       W2 CLR ; Xn := value ; Xn SFILL descriptor
+ *   in the size of an element (W or H), Xn the register GIREG gives with W2 kept.
+ * Evidence: PLANC-500 G, tests/oracle/be WM01 - line 30 "7 =: a", a(1:4): W ADD3 address
+ *   for index 0,4B,B.30B; W MOVE 4B,B.24B; IF < GO; W2 CLR; W3 := 7B; W3 SFILL B.24B -
+ *   line 32 "9 =: y", y(0:2): W2 CLR; W3 := 11B; W3 SFILL descriptor in the data - line 34
+ *   "3 =: g", INTEGER2: H3 := 3B; H3 SFILL B.24B - line 18, an array of a routine:
+ *   W1 LADDR B.20B; W ADD3 W1,4B,B.60B; W MOVE 3B,B.54B; IF < GO; W2 CLR; W3 := 5B;
+ *   W3 SFILL B.54B.
+ * Limit: the value is a constant. A value that is worked out or a data-element was not
+ *   measured for these arrays and stops the compile by name.
+ */
+static int val_fill_wide(emitter *em, const ir_expr *e)
+{
+    struct regmem *rm = rm_of(em);
+    const ir_expr *val = e->a, *x = e->b, *arr = x->a;
+    int esz = (int)arr->size, in_frame = arr->kind != IRX_VAR;
+    long first = (long)arr->value + (long)x->lo * esz;
+    long len = ((long)x->hi - (long)x->lo + 1) * esz;
+    char dsc[96], rn[16], skip[24];
+    value bv;
+    int r, d, i, taken = 0;
+
+    if (val->kind != IRX_CONST)
+        limit_hit("a single value that is no constant stored into a whole array that is not "
+                  "BYTES (BUGS.md T7: not measured)");
+    d = temp_take(em, 8);
+    skip[0] = 0;
+    if (text_side_built(x)) {
+        text_side_build(em, x, d);
+        snprintf(skip, sizeof skip, "M%d", own_label(em));
+        out(em, "        if < go %s\n", skip);
+        snprintf(dsc, sizeof dsc, "b.%d", d);
+    } else
+        text_descriptor(em, x, dsc, sizeof dsc, &taken);
+    savrg(em, E_W1 + 1);
+    out(em, "        w2 clr\n");
+    rm->busy[E_W1 + 1] = 1;
+    val_const(&bv, (long)val->value);
+    bv.size = esz;
+    r = load_value(em, &bv, 0);
+    rm->busy[E_W1 + 1] = 0;
+    out(em, "        %s sfill %s\n", regname(esz, r, rn, sizeof rn), dsc);
+    consume(em, &bv);
+    if (skip[0])
+        out(em, "%s:\n", skip);
+    for (i = 0; i < E_COUNT; i++) {
+        const what *w = &rm->ent[i];
+        int hit = i >= E_W1 && i <= E_W4;
+        if (!hit && w->kind == WH_ELEM && (w->var == NULL) == in_frame)
+            hit = in_frame ? w->at < first + len && first < w->at + w->size
+                : w->var != arr->var ? may_alias(w->var, arr->var)
+                : w->at < first + len && first < w->at + w->size;
+        if (hit)
+            forget(rm, i);
+    }
+    return 1;
+}
+
 static int val_fill(emitter *em, const ir_expr *e)
 {
     struct regmem *rm = rm_of(em);
@@ -5331,6 +5398,8 @@ static int val_fill(emitter *em, const ir_expr *e)
 
     if (arr->kind != IRX_VAR && arr->kind != IRX_LOCAL)
         return 0;
+    if (arr->size != 1)                 /* an array of halfwords or words */
+        return val_fill_wide(em, e);
     if (val->kind == IRX_CONST) {                                       /* 1 */
         /* A constant outside the byte is cut to its low 8 bits at compile time (probe
          * TX03: 300 is BY3 := 54B, 65535 is 377B, 70000 is 160B, -200 is 70B, -129 is
@@ -5535,6 +5604,15 @@ static void text_side_build(emitter *em, const ir_expr *x, int d)
         out(em, "        w move $%ld,b.%d\n", (long)x->hi - (long)x->lo + 1, d);
         return;
     }
+    /*
+     * AN ARRAY OF HALFWORDS OR WORDS (BUGS.md T7): the same descriptor - the length counted
+     * in ELEMENTS, the address that of the first element, so the lowest index is added in
+     * BYTES (lowest * the size of an element).
+     * Evidence: PLANC-500 G, tests/oracle/be WM01 - line 24 "a =: b" with INTEGER arrays
+     *   (1:4): W ADD3 address for index 0,4B,B.30B; W MOVE 4B,B.24B and the same for b at
+     *   B.40B and B.34B; line 28, INTEGER2 arrays (1:3): W ADD3 ..,2B,B.30B; W MOVE 3B,B.24B;
+     *   line 19, arrays of a routine: W1 LADDR B.20B; W ADD3 W1,4B,B.60B; W MOVE 3B,B.54B.
+     */
     if (x->a->kind == IRX_LOCAL) {
         int r = giveout(em);
         if (x->lo == 0) {
@@ -5542,11 +5620,12 @@ static void text_side_build(emitter *em, const ir_expr *x, int d)
             out(em, "        w%d =: b.%d\n", r - E_W1 + 1, d + 4);
         } else {
             out(em, "        w%d laddr b.%ld\n", r - E_W1 + 1, (long)x->a->value);
-            out(em, "        w add3 r%d,$%ld,b.%d\n", r - E_W1 + 1, (long)x->lo, d + 4);
+            out(em, "        w add3 r%d,$%ld,b.%d\n", r - E_W1 + 1,
+                (long)x->lo * (long)x->a->size, d + 4);
         }
     } else {
         sym_text(x->a, sym, sizeof sym);
-        out(em, "        w add3 $%s,$%ld,b.%d\n", sym, (long)x->lo, d + 4);
+        out(em, "        w add3 $%s,$%ld,b.%d\n", sym, (long)x->lo * (long)x->a->size, d + 4);
     }
     out(em, "        w move $%ld,b.%d\n", (long)x->hi - (long)x->lo + 1, d);
 }
@@ -5598,11 +5677,13 @@ static int val_text_move(emitter *em, const ir_expr *e)
     savrg(em, E_W1 + 1);
     out(em, "        w1 clr\n");
     out(em, "        w2 clr\n");
-    out(em, "        by smove %s,%s\n", sa, sb);
+    /* BY SMOVE for BYTES, H SMOVE and W SMOVE for arrays of halfwords and words
+     * (tests/oracle/be WM01 lines 24, 26, 28 and 19) */
+    out(em, "        %s smove %s,%s\n", ty((int)dst->a->size), sa, sb);
     if (skip[0])
         out(em, "%s:\n", skip);
-    first = (long)dst->a->value + (long)dst->lo;                        /* 4 */
-    len = (long)dst->hi - (long)dst->lo + 1;
+    first = (long)dst->a->value + (long)dst->lo * (long)dst->a->size;   /* 4 */
+    len = ((long)dst->hi - (long)dst->lo + 1) * (long)dst->a->size;
     if (dst->kind == IRX_SUB_ARR) {     /* a part: its bounds are the two constants */
         first = (long)dst->a->value + (long)dst->b->value;
         len = (long)dst->c->value - (long)dst->b->value + 1;

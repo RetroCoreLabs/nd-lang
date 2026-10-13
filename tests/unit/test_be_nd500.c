@@ -2545,6 +2545,52 @@ static void t_imported_record_store(void)
                    sizeof want / sizeof want[0]);
 }
 
+/* A whole array of words or halfwords stored into another, and one value stored into such
+ * an array (BUGS.md T7; probe be/WM01 on PLANC-500 G): the text move's code with the size
+ * of an element - the length in elements, the lowest index added in bytes. */
+static void t_whole_array_store(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER ARRAY : a(1:4), b(1:4)\n"
+        "INTEGER2 ARRAY : h(1:3), g(1:3)\n"
+        "ROUTINE VOID,VOID : x\n"
+        "  a =: b\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID : y\n"
+        "  h =: g\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID : z\n"
+        "  7 =: a\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "  INISTACK stack\n"
+        "  x\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* WM01 line 24: W ADD3 address for index 0,4B,B.30B; W MOVE 4B,B.24B; the same
+         * for b; IF < GO; W1 CLR; W2 CLR; W SMOVE B.24B,B.34B */
+        "        w add3 $d_A-4,$4,b.24\n"
+        "        w move $4,b.20\n"
+        "        w add3 $d_B-4,$4,b.32\n"
+        "        w move $4,b.28\n"
+        "        if < go ",
+        "        w smove b.20,b.28\n",
+        /* WM01 line 28, INTEGER2: 2B for the lowest index, 3 elements, H SMOVE */
+        "        w add3 $d_H-2,$2,b.24\n"
+        "        w move $3,b.20\n",
+        "        h smove b.20,b.28\n",
+        /* WM01 line 30: W2 CLR; W3 := 7B; W3 SFILL B.24B (here the register is W1: nothing
+         * is stamped in front of it) */
+        "        w2 clr\n"
+        "        w1 := $7\n"
+        "        w1 sfill b.20\n"
+    };
+    expect_program("a whole array store", src, want, sizeof want / sizeof want[0]);
+}
+
 /* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
  * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
  * 110B, a value without a group runs on into the next routine). The manual's reading is
@@ -2716,29 +2762,22 @@ static void t_fill_bytes(void)
             ptest_failed_checks++;
         }
     free(as);
-    /* not measured, so refused: a value into a whole array that is not BYTES */
-    /* Corrected 2026-10-12: "not measured" is true for the CODE only. What the program
-     * does was seen since: "7 =: a" with INTEGER ARRAY : a(1:4) puts 7 into every element
-     * (tutorial program ch08/T0806, docs/tutorial/new-findings.md section C). That run
-     * gives the printed result, not the real compiler's listing, so which instructions
-     * it writes is still not known and the store stays refused. When the listing has
-     * been read and the store is built, this check goes. */
+    /* A value into a whole array that is not BYTES was refused here until 2026-10-13
+     * ("not measured"). The listing has been read since (tests/oracle/be WM01 line 32,
+     * "9 =: y" with an INTEGER ARRAY (0:2): W2 CLR; W3 := 11B; W3 SFILL descriptor in the
+     * data) and the store is built (BUGS.md T7; regs.inc, val_fill_wide; the unit case
+     * be_nd500.whole_array_store has the other shapes). */
     {
         static const char other[] =
             "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER ARRAY : ia(0:3)\n"
             "PROGRAM : main\nINISTACK stack\n5 =: ia\nENDROUTINE\nENDMODULE\n";
-        planc_source *source = planc_source_from_buffer("fill2", other, sizeof other - 1);
-        planc_result *res = planc_analyse(source, NULL);
-        const planc_diag *d;
-        size_t n;
-        CHECK(planc_lower(res) == NULL);
-        d = planc_diagnostics(res, &n);
-        CHECK_INT(n, 1);
-        if (n == 1)
-            CHECK_STR(d[0].text, "not compiled yet: a store of a single value into a whole "
-                                 "array that is not BYTES");
-        planc_free(res);
-        planc_source_free(source);
+        char *as2 = compile("fill2", other, sizeof other - 1, 1);
+        CHECK(as2 != NULL);
+        if (as2) {
+            CHECK(strstr(as2, "        w2 clr\n        w1 := $5\n        w1 sfill vd_") != NULL);
+            CHECK(strstr(as2, ".long 4, d_IA\n") != NULL);      /* 4 elements, the address */
+        }
+        free(as2);
     }
 }
 
@@ -2963,6 +3002,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.succ_force_reverse_list", t_succ_force_reverse_list },
     { "be_nd500.pointer_steps", t_pointer_steps },
     { "be_nd500.imported_record_store", t_imported_record_store },
+    { "be_nd500.whole_array_store", t_whole_array_store },
     { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },

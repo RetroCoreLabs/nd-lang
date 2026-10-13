@@ -2871,7 +2871,15 @@ the tutorial program `ch08/T0805` passes. `docs/be-nd500/byte-differences.md` 37
 **Open, stops the compile by name (not measured):** a part whose bounds are not both constants; a part of
 a BYTES of a routine, of a BYTES parameter or of a BYTES component.
 
-### T7 - A whole array stored into an array that is not BYTES is not built
+### T7 - A whole array stored into an array that is not BYTES, and one value into such an array (BUILT 2026-10-13)
+
+**Built 2026-10-13** from probe `tests/oracle/be/WM01` on PLANC-500 G: the machinery of a text move with
+the size of an element - `W SMOVE` / `H SMOVE` for `a =: b`, `W2 CLR; W3 := 7B; W3 SFILL descriptor` for
+`7 =: a` - the length counted in elements, the lowest index added in bytes. Arrays of words and of
+halfwords, of the module (lowest index 0 and 1) and of a routine. `WM01` is the real object and domain and
+is in `e2e_nd500`; the tutorial program `ch08/T0806` passes. Unit case `be_nd500.whole_array_store`;
+`docs/be-nd500/byte-differences.md` 41. Stops by name, not measured: a value that is no constant stored
+into such an array; an array parameter on either side; the ND-100. The entry below is as it was opened.
 
 `a =: b` with both `INTEGER ARRAY` (`ch08/T0806`).
 

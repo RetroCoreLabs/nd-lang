@@ -777,7 +777,9 @@ static const char *text_descriptor(emitter *em, const ir_expr *e, char *buf, siz
     } else if (e->a->kind == IRX_VAR) {
         /* e->a is the address for index 0; the text starts at index lo (CP 1.5) */
         ir_expr first = *e->a;
-        first.value += e->lo;
+        /* (in bytes: the lowest index times the size of an element - 1 for BYTES; the
+         * length that follows is counted in elements. tests/oracle/be WM01, BUGS.md T7) */
+        first.value += e->lo * (int32_t)e->a->size;
         sym_text(&first, sym, sizeof sym);
         pool_desc(em, "vd_%d:   .long %ld, %s\n", n, (long)(e->hi - e->lo + 1), sym);
         snprintf(buf, cap, "vd_%d", n);

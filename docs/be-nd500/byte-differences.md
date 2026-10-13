@@ -3363,5 +3363,38 @@ and domain and are in `e2e_nd500` and `e2e_host`; `T1206` passes; unit case
 parameter or over a range; the address of a component that is not one word. **Not measured:**
 `++` on a pointer to an array; all of this on the ND-100, which keeps what it had.
 
+## 41. Whole arrays of words and halfwords: `a =: b` and `7 =: a` (BUGS.md T7; probe WM01), and an imported record in a record store (T10; probe RI01)
+
+Ours refused a whole array that is not BYTES on either side of a store. Measured on PLANC-500 G
+with `tests/oracle/be/WM01`:
+
+| source | real code |
+|---|---|
+| `a =: b`, INTEGER arrays (1:4) | `W ADD3 address of a for index 0,4B,B.30B; W MOVE 4B,B.24B; W ADD3 address of b for index 0,4B,B.40B; W MOVE 4B,B.34B; IF < GO; W1 CLR; W2 CLR; W SMOVE B.24B,B.34B` |
+| `z =: y`, INTEGER arrays (0:2) | `W1 CLR; W2 CLR; W SMOVE descriptor,descriptor` - both descriptors are data |
+| `h =: g`, INTEGER2 arrays (1:3) | `W ADD3 ..,2B,B.30B; W MOVE 3B,B.24B; ..; H SMOVE B.24B,B.34B` |
+| `la =: lb`, arrays of a routine | `W1 LADDR B.20B; W ADD3 W1,4B,B.60B; W MOVE 3B,B.54B; W2 LADDR B.34B; W ADD3 W2,4B,B.70B; W MOVE 3B,B.64B; IF < GO; W1 CLR; W2 CLR; W SMOVE B.54B,B.64B` |
+| `7 =: a` | the descriptor of `a` as above; `IF < GO; W2 CLR; W3 := 7B; W3 SFILL B.24B` |
+| `9 =: y` | `W2 CLR; W3 := 11B; W3 SFILL descriptor in the data` |
+| `3 =: g` (INTEGER2) | `..; W2 CLR; H3 := 3B; H3 SFILL B.24B` |
+
+It is the text move's code with the size of an element: the length is counted in ELEMENTS, the
+address is that of the first element, so the lowest index is added in BYTES. The real program
+prints 1 4 5 7 3 7 7 9 3 5.
+
+**Ours.** The front end makes the same node as for BYTES when both arrays have elements of the
+same size, 2 or 4 bytes (`src/fe/lower.c`); the ND-500 back end writes `H` / `W` for the size
+of an element and multiplies the lowest index (`text_side_build`, `val_text_move`,
+`val_fill_wide`, and `text_descriptor` in `emit.c`). `WM01` is the real object and domain and
+is in `e2e_nd500`; the tutorial program `T0806` passes; unit case `be_nd500.whole_array_store`.
+Stops by name, not measured: one value that is no constant into such an array; an array
+parameter on either side; the ND-100.
+
+**An imported record (T10).** `origin =: dots(i)` with `origin` imported from another module
+of the same source is `BY BMOVE ORIGIN,W2.0B,10B`: the block move every record store has, with
+the outside name (a DRF group) as the operand. The front end did not take an imported record
+as a record at a known place (`record_base`). `tests/oracle/be/RI01` is the real object and
+domain; the tutorial program `T1402` passes; unit case `be_nd500.imported_record_store`.
+
 **Not measured.** OUTPUT of a component of an element whose index is worked out (the order of
 the registers there); a BYTES component as a parameter of a routine.

@@ -5052,11 +5052,22 @@ static void lower_statement(lowerer *lw, const fe_node *n)
             const fe_type *dt = array_element(e->kids[1]->sym->type);
             if (!src || !dst)
                 return;
-            if ((st && st->kind != TY_BYTE) || !dt || dt->kind != TY_BYTE ||
-                src->kind == IRX_DESC || dst->kind == IRX_DESC) {
-                refuse(lw, e, "a store of a whole array that is not BYTES, or of a BYTES "
-                              "parameter");
-                return;
+            {
+                /* a whole array of halfwords or words into another of the same element
+                 * size is the same move with H SMOVE / W SMOVE on the ND-500 layout
+                 * ("a =: b" - BUGS.md T7, tests/oracle/be WM01) */
+                scalar ss, ds;
+                int wide = lw->res->opt.data_layout != 100 && st && dt &&
+                           st->kind != TY_BYTE && dt->kind != TY_BYTE &&
+                           scalar_of(lw, st, &ss) && scalar_of(lw, dt, &ds) &&
+                           ss.size == ds.size && (ds.size == 2 || ds.size == 4) &&
+                           !ss.is_bool && !ds.is_bool;
+                if ((!wide && ((st && st->kind != TY_BYTE) || !dt || dt->kind != TY_BYTE)) ||
+                    src->kind == IRX_DESC || dst->kind == IRX_DESC) {
+                    refuse(lw, e, "a store of a whole array that is not BYTES, or of a BYTES "
+                                  "parameter");
+                    return;
+                }
             }
             x = new_expr(lw, IRX_TEXT_MOVE, 1);
             x->a = src;
@@ -5074,7 +5085,14 @@ static void lower_statement(lowerer *lw, const fe_node *n)
              * elements are not measured. */
             const fe_type *dt = array_element(e->kids[1]->sym->type);
             ir_expr *v, *dst;
-            if (!dt || dt->kind != TY_BYTE || array_dims(e->kids[1]->sym->type) != 1) {
+            scalar fsc;
+            /* an array of halfwords or words takes one value too on the ND-500 layout
+             * ("7 =: a": W3 := 7B; W3 SFILL descriptor - BUGS.md T7, tests/oracle/be
+             * WM01; the back end's val_fill_wide) */
+            if (!dt || array_dims(e->kids[1]->sym->type) != 1 ||
+                (dt->kind != TY_BYTE &&
+                 (lw->res->opt.data_layout == 100 || !scalar_of(lw, dt, &fsc) || fsc.is_bool ||
+                  (fsc.size != 2 && fsc.size != 4)))) {
                 refuse(lw, e, "a store of a single value into a whole array that is not "
                               "BYTES");
                 return;
