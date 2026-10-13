@@ -13,6 +13,12 @@
 
 ## Standard rules for every card (put these lines in the prompt, no more)
 
+- **Copy the real compiler** (owner, 2026-10-13): ours always does what the real compiler does, and the
+  difference with the manual is documented (manual sentence and source, probe, real behaviour, manual
+  behaviour, ours). Only when 100% sure (proved by a probe run on the real compiler). Every case gets new
+  unit tests for both sides: a unit case for ours and the probe with its real object and printed output
+  for the oracle (byte test and e2e test). Not sure: stay refused by name and open a `BUGS.md` entry.
+
 - Repo is the current folder, in WSL. Verify before stating; a document is a claim. No workaround: fix at the root or write the open problem into `BUGS.md` by name.
 - Plain short words. Keep every true comment; add comments. No drive letters or home paths in repo files. No mention of any AI in files or commit messages.
 - Never kill by process name, only by PID of a process you started. Never delete a folder without listing it first.

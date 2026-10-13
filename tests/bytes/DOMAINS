@@ -45,7 +45,6 @@ link CHAT xmp+screen+vtm+mon+planc corpus/ndinsight/CHAT corpus/ndinsight/CHATAR
 # tools/oracle/pack-domain.py into tests/ndlink/order/NAME.packed and add a line to
 # tests/ndlink/order/LIST. Without it this test fails for that probe by name.
 #
-open CHAT BUGS.md C8: the object of CHAT differs from the real one in six instructions of four bytes that are written differences and in nothing else (tests/bytes/OPEN states the places; disassembled and read in rounds seven and eight of the ND-500 back end), so every program address behind the first of them differs in the domain. The places here are those of tests/bytes/OPEN in the coordinates of the domain: CHAT is the first object loaded, at 4B of the program segment, so each offset is 4 higher. The linker adds nothing: header, link information and both segments are held to these places [places: P2130B 99/9D C8; P2151B 35/39 C8; P2152B -/E5CE00FF C8; P2777B 27/2B C8; P3000B -/E5CE00FF C8; P4744B -/E4CE00FF C8; P5020B C0/BC C8; P6221B -/E4CE00FF C8; P37044B 44/48 C8; P37127B 11/15 C8; P37143B -/E4CE00FF C8; P37146B E2/DE C8; P37460B 3C/40 C8; P37501B 11/15 C8; P37515B -/E4CE00FF C8; P37520B E2/DE C8]
 #
 # plancc does not compile the source yet, so our chain makes no domain (the test tries
 # it, and the line fails when plancc compiles the source):
@@ -68,3 +67,5 @@ notours N4A the object was written by hand: LRF to a defined and to an undefined
 notours NUONE program and library written by hand: a vector entry without a symbol (BUGS.md N15)
 notours NUTWO program and library written by hand: a vector entry without a symbol, an entry behind it
 notours NULAST program and library written by hand: a vector entry without a symbol behind another entry
+link CHATMON mon+planc corpus/ndinsight/CHATMON
+link CHATUI mon+planc corpus/ndinsight/CHATUI

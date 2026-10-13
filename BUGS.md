@@ -731,6 +731,13 @@ before it uses a narrow in-value, the out-value of a narrow routine or the resul
 divide as a word (`W1 AND 377B`), the real compiler does not (BE06, BE36, BE40). Whether the
 real program can go wrong there was not measured; ours stays on the safe side.
 
+**Card Q1B (2026-10-13):** the `W AND 377B` for a narrow out-value, a CASE selector and a narrow in-value that is in W1 is
+GONE, as the real compiler does (owner rule: copy the real compiler; `docs/be-nd500/byte-differences.md` section 24, probes
+`MK01` to `MK07`). The nine places of the chat programs match. **Open:** (1) `TESTUI` matches the real object but has no real
+domain file (`tests/ndlink/order/TESTUI.packed`), so `domains_nd500` fails for it by name until the real chain makes one;
+(2) MK07 (the real MON1, with input) is not in the run list of `e2e_nd500`; (3) `be/CS09` still has the mask behind
+`a - 43 =: u; p(u)` that the real compiler does not write (the case of BE08, in `tests/bytes/OPEN`).
+
 **Round four (2026-10-12), measured with probe `be/NW01`:**
 - BE06, a narrow in-value: the real code is RIGHT - every caller loads W1 narrow
   (`W2 := big; BY1 := BY2`), so the routine may take the whole register. To match, ours must

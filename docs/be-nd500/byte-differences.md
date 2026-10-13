@@ -2618,3 +2618,51 @@ the slot of the routine declared next to it (`inner_fe_end`), or, with none afte
 ends. LR08 has the temporary in the LAST inner routine; LR09 (`leaf`, then `d1` with a temporary, then `d2`) has it in
 a routine that is NOT the last, and ours matches it as well.
 
+
+## 24. Card Q1B: no `W AND 377B` for a narrow out-value, a CASE selector or a narrow in-value in W1
+
+Decided by the owner (2026-10-13): copy the real compiler, write the difference with the manual down, and only
+where a probe on the real compiler proves it. Source of the evidence: `docs/analysis-q1-masks.md`, probes
+`tests/oracle/be/MK01` to `MK07` (the `.out` files are what the real PLANC-500 G programs printed).
+
+### 24.1 The rule
+
+Ours writes no `W AND 377B` (`w1 and $255`) in these three places any more, whether or not the value fits:
+
+1. **The out-value of a routine with a narrow type that is never negative** (BYTE, INTEGER RANGE (0:255), (0:65535)),
+   used as a word. The declared type is trusted: the caller does not cut, and the routine does not cut either.
+   This holds for a routine of the same module and for an imported one (MON1). Code: `val_call`, `regs.inc`.
+2. **A CASE selector** that a register holds (`x - 16960 =: sel; CASE sel`): the compare looks at the BYTE, the jump
+   through the table uses the WHOLE register. Code: the CASE part of `val_statement`, `regs.inc`.
+3. **A narrow in-value that is in W1 already** (`carriageRet =: b; b MON2(dev)`): the whole word is the in-value.
+   A value that is loaded narrow (`BY1 := u1`, a constant, `W2 := big; BY1 := BY2`) is still cut by the load.
+
+### 24.2 Evidence (the real program against the manual)
+
+| Probe | Shape | Real program prints | Manual (5.1 truncation, 6.3 CASE range) |
+|---|---|---|---|
+| MK01 | selector fits | 10 12 112 99 99 | same |
+| MK02 | selector 257 | 11, then a jump to address 0 and a stop | 11 11 7 |
+| MK03 | BYTE routine, value fits | 65 201 | same |
+| MK04 | BYTE routine, `rd(300)` | 301 45 45 | 45 45 45 |
+| MK05 | word 13 into a BYTE argument | 13 | same |
+| MK06 | word 300 into a BYTE argument | 300 | 44 |
+| MK07 | the real library MON1 | 65 193 13 (a clean byte) | same |
+
+The real MON1 code was not read; only three bytes were tested (MK07).
+
+### 24.3 Differences from the manual that stay (written, not to be "fixed")
+
+MK02, MK04 and MK06: a value that does not fit its type is NOT cut, the program goes wrong as the real one does.
+
+### 24.4 What changed in the tests
+
+- The nine places now match the real object: CHAT (2146B, 2774B, 4740B, 37137B, 37511B, 6215B), CHATMON (3102B),
+  CHATUI (6060B), TESTUI (6310B). BE06, BE40, NW01, TS05 matched fully too and moved from `tests/bytes/OPEN` to
+  `tests/bytes/MATCH`, with CHAT, CHATMON, CHATUI and TESTUI. Real domains: `CHATMON.packed`, `CHATUI.packed` and
+  `TS05.packed` in `tests/ndlink/order`; the open line of CHAT is out of `tests/bytes/DOMAINS`.
+- `be/CS09` stays in OPEN with two places: the mask behind `a - 43 =: u` when `p(u)` reads the byte again (the case of
+  BE08, not one of the nine) and the address of its table that moves with it.
+- Unit case `be_nd500.no_mask_for_narrow_values`; MK01 to MK06 are in the run list of `e2e_nd500`.
+- NOT done: MK07 is not in the run list (it needs input: `A`, a byte C1, a line end); TESTUI has no real domain file
+  (see BUGS.md C8), so `domains_nd500` fails for it by name.

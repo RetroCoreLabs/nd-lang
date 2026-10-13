@@ -64,6 +64,41 @@ static void expect_lines(const char *body, const char *lines)
     free(as);
 }
 
+/* Card Q1B (owner rule 2026-10-13: copy the real compiler). No W AND 377B is written for the
+ * out-value of a narrow routine, for a CASE selector, or for a narrow in-value that is in W1
+ * already - even when the value does not fit (probes tests/oracle/be MK01 to MK07: the real
+ * programs print what the manual does not say there, section 24 of byte-differences.md). */
+static void expect_no_mask(const char *src, const char *what)
+{
+    char *as = compile(what, src, strlen(src), 1);
+    if (as && strstr(as, "and $255")) {
+        printf("    %s: a W AND 377B is written, the real compiler writes none:\n%s\n", what, as);
+        ptest_failed_checks++;
+    }
+    free(as);
+}
+
+static void t_no_mask_for_narrow_values(void)
+{
+    /* the out-value of a BYTE routine, used as a word (MK03, MK04) */
+    expect_no_mask("MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : c\n"
+                   "ROUTINE VOID,BYTE (INTEGER) : rd(dev)\n  dev + 1 RETURN\nENDROUTINE\n"
+                   "PROGRAM : main\nINISTACK stack\nrd(300) =: c\nENDROUTINE\nENDMODULE\n",
+                   "out-value of a BYTE routine");
+    /* a CASE selector stored from a word (MK01, MK02) */
+    expect_no_mask("MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : x, b\n"
+                   "INTEGER RANGE (0:255) : sel\nPROGRAM : main\nINISTACK stack\n"
+                   "300 =: x\nx - 43 =: sel\nCASE sel\n INCASE 0\n  1 =: b\n INCASE 1\n  2 =: b\n"
+                   "ENDCASE\nENDROUTINE\nENDMODULE\n",
+                   "CASE selector");
+    /* a word stored into a BYTE and used as the in-value of a routine that takes a BYTE
+     * (MK05, MK06) */
+    expect_no_mask("MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : k := 300\nBYTE : b\n"
+                   "ROUTINE BYTE,VOID (INTEGER) : m2(dev)\n  dev =: k\nENDROUTINE\n"
+                   "PROGRAM : main\nINISTACK stack\nk =: b\nb m2(1)\nENDROUTINE\nENDMODULE\n",
+                   "call argument");
+}
+
 static void t_program_frame(void)           /* code-patterns 2.1 */
 {
     expect_lines("",
@@ -1939,6 +1974,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.arrays_and_records", t_arrays_and_records },
     { "be_nd500.using", t_using },
     { "be_nd500.round_eight", t_round_eight },
+    { "be_nd500.no_mask_for_narrow_values", t_no_mask_for_narrow_values },
     { "be_nd500.probes_assemble_with_nd500_as", t_probes_assemble },
     { NULL, NULL }
 };

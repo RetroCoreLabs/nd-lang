@@ -145,6 +145,10 @@ static const program programs[] = {
     /* names longer than ten characters and an ALIAS, exported by one module and imported
      * by the next (the loader names are cut to ten; src/be-nd500/emit.c, link_name) */
     P("be/BE43"),
+    /* card Q1B: no W AND 377B for a narrow out-value, a CASE selector or a narrow in-value in W1
+     * (owner rule 2026-10-13: copy the real compiler). The .out files are what the REAL programs
+     * printed - also where the value does not fit (MK02, MK04, MK06). MK07 reads input and is not here. */
+    P("be/MK01"), P("be/MK02"), P("be/MK03"), P("be/MK04"), P("be/MK05"), P("be/MK06"),
     /* a jump just under and just over every limit of the one-byte form: forward,
      * backward, one inside another, LOOPI and LOOPD, over calls (src/be-nd500/jumps.c) */
     P("be/JMP01"), P("be/JMP02"), P("be/JMP03"), P("be/JMP04"), P("be/JMP05"),

@@ -105,3 +105,10 @@ The real `MON1` code in PLANC-LIB was not read. Section 6.3 and section 7 were n
 the page picture. The range of `code` over all callers was not checked. The chat listings were
 not re-read; the nine places come from `docs/be-nd500/byte-differences.md` (11.6, 12.5, 13.5,
 14.6) and `BUGS.md` C8.
+
+## 7. Decision
+
+The owner decided (2026-10-13) to copy the real compiler: ours writes no `AND 377B` in the three shapes, also where
+the value does not fit (MK02, MK04, MK06 print what the real programs print). The differences from the manual (5.1
+truncation, 6.3 CASE range) are written in `docs/be-nd500/byte-differences.md` section 24. Options B and C above are
+replaced by this.

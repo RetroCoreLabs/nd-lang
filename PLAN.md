@@ -84,9 +84,13 @@ the same day (`e2e_nd100`, `planc_unit_tests`, `brf_unit`).
 - **Q-NPL - ANSWERED by the owner, 2026-10-13:** the NPL compiler lives in THIS repository (own `src/npl`, sharing only the
   oracle harness, the `nd100x` lane and the BRF tools) and writes MAC text first (our text equals the real NPL
   compiler's). The owner has a C version of the MAC assembler (`mac-c`, in the TSS repository); look at it, read-only.
-- **Q1 and Q2 - the owner asked for an ANALYSIS first** (root cause: a reason in the real compilers, a misreading of
-  the manual, an OCR fault in the manual text, a wrong manual, or a compiler bug), then options:
-  `docs/analysis-q1-masks.md` and `docs/analysis-q2-for-limit.md` (being written).
+- **Q1 and Q2 - ANSWERED by the owner, 2026-10-13, by a NEW RULE: always copy the real compiler** and document
+  the difference with the manual, only when 100 percent sure, with new unit tests for both sides (a unit case for ours,
+  the probe with real object and printed output for the oracle). Analyses: `docs/analysis-q1-masks.md`,
+  `docs/analysis-q2-for-limit.md`. So: Q1 = no mask where the real compiler writes none (card Q1B running); Q2 =
+  option A (the real rule: a plain variable limit read every round, anything else once; C18 fixed) as card Q2A. The
+  older written differences (BE08, RM07, PT01, PL01, NW01, CS08, CS09, FL04, BE40, BE06, TS05, PKU08, PKR05, GEN22,
+  FR04, FR06, ND-100 D12, D25, D26) are to be reviewed against the new rule, one card each (skill file).
 - **Q18 - How PLANC debugging reaches the machines** (`docs/tools/editor-plan.md` 5.2). Host: gdb or lldb on the generated
   C with `#line` (cheap). ND-500 and ND-100: the owner's idea is the emulator with the monitor layer (`nd500x
   --monitor`, later `nd100x` with ndmonlib). Choose whether VS Code talks to the emulator's own DAP server directly

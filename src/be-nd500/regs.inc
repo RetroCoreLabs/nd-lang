@@ -4048,17 +4048,17 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
          *   "same" no mask behind BY1 =: B.24B. BE06.
          *   A constant is cut when it is compiled and loaded narrow (TS05 "konst":
          *   "7 same" is BY1 := 7B, "300 same" is BY1 := 54B).
-         * WHERE PLANC-500 G DOES NOT CUT, AND OURS DOES (a written difference, BUGS.md
-         *   C8; probe tests/oracle/be TS05, in tests/bytes/OPEN with its exact places):
+         * WHERE PLANC-500 G DOES NOT CUT, OURS DOES NOT EITHER (card Q1B, owner rule
+         *   2026-10-13: copy the real compiler; probe tests/oracle/be TS05, MK05, MK06):
          *   when the value is in W1 already, PLANC-500 G writes no load and so no cut,
          *   and its routine gets the whole word as its narrow in-value. With m = 300
-         *   and an in-value of INTEGER RANGE (0:255): "m same" as the first value of a
-         *   routine (W1 := m; CALL) gives 300, "(m + 1) same" gives 301, and "m =: b;
-         *   b same" with a BYTE b (W1 := m; BY1 =: b; CALL - W1 counts as holding b,
-         *   the case of probe BE08) gives 300; the manual's values are 44, 45 and 44.
-         *   Ours clears the rest of W1 with a mask there (W1 AND 377B) unless it is
-         *   known to be zero already. The chat client has one such place: "carriageRet
-         *   =: b; b MON2(dev)" at 6200B.
+         *   and an in-value of INTEGER RANGE (0:255): "m same" gives 300, "(m + 1) same"
+         *   gives 301, and "m =: b; b same" with a BYTE b (W1 := m; BY1 =: b; CALL - W1
+         *   counts as holding b, the case of probe BE08) gives 300; MK06 (carriageRet
+         *   300, BYTE in-value) prints 300. The manual (5.1) says 44, 44 and 45; the
+         *   difference is written in docs/be-nd500/byte-differences.md section 24. No
+         *   W1 AND 377B is written in front of the CALL. The chat client has one such
+         *   place: "carriageRet =: b; b MON2(dev)" at 6200B.
          * Limit: every other way of calling (emit.c, gen_call: a routine pointer, a
          *   routine inside a routine) cuts too - a routine may only take the whole
          *   register because EVERY caller does this.
@@ -4074,10 +4074,10 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
             load_value(em, &in, E_W1);
         } else
             load_value(em, &in, E_W1);
-        if (s < 4 && rm->zext[E_W1] > s) {
-            out(em, "        w1 and $%ld\n", s == 1 ? 0xFFL : 0xFFFFL);
-            rm->zext[E_W1] = s;
-        }
+        /* No W1 AND 377B here, whatever W1 holds (card Q1B; owner rule 2026-10-13: copy the
+         * real compiler). The real compiler never cuts a value that is in W1 already
+         * (probes MK05: 13 fits, MK06: 300 in a BYTE argument gives 300, not 44; the
+         * manual, 5.1, says 44). Written in docs/be-nd500/byte-differences.md section 24. */
         consume(em, &in);
     }
     if (e->b && !is_place(e->b)) {
@@ -4120,6 +4120,22 @@ static void val_call(emitter *em, const ir_expr *e, value *res)
     after_call(em, e->handler, e->leave_slot);
     if (res)
         take(em, res, E_W1, (int)e->size);
+    /*
+     * THE OUT-VALUE OF A NARROW ROUTINE IS TRUSTED (card Q1B; owner rule 2026-10-13)
+     *
+     * Rule: the out-value of a routine whose type is narrow and never negative (BYTE,
+     *   INTEGER RANGE (0:255) or (0:65535)) is taken for a register that is zero above
+     *   the bytes of the type: no W1 AND 377B is written behind the call when the value
+     *   is used as a word. The routine does not cut it either.
+     * Evidence: the real PLANC-500 G writes no mask behind MON1 (CHAT 4740B, 37137B,
+     *   37511B, CHATMON 3102B, CHATUI 6060B, TESTUI 6310B). The real library MON1 does
+     *   give a clean byte (MK07: 65, 193, 13). A routine of the same module that works
+     *   its value out wide gives the whole word: MK04, "dev + 1 RETURN" in a BYTE routine,
+     *   rd(300) prints 301 (the manual, 5.1: 45). MK03: the value fits, same output.
+     *   Written in docs/be-nd500/byte-differences.md section 24 and BUGS.md C8.
+     */
+    if (res && e->nonneg && e->callee && e->callee->out_size && e->callee->out_size < 4)
+        rm_of(em)->zext[E_W1] = e->callee->out_size;
     if (up) {                           /* FREES back: see the head of this routine */
         out(em, "        w add2 b.8,$-%ld\n", up);
         forget(rm, E_R);
@@ -5700,8 +5716,15 @@ static int val_statement(emitter *em, const ir_stmt *s)
          *     keeps only what is the same at both). Whether PLANC-500 G does that was not
          *     read; without it a register the selector was loaded into would be taken
          *     for what it held before.
-         *   - The register must be zero above the selector's byte to be an index
-         *     (make_clean; the head of the file, probe BE08).
+         * THE SELECTOR IS NOT CUT (card Q1B; owner rule 2026-10-13: copy the real compiler)
+         *   Rule: no W AND 377B stands in front of the JUMPG. The compare above looks at
+         *   the BYTE; the jump uses the WHOLE register. Evidence: probe MK01 (the value
+         *   fits: 10 12 112 99 99, no mask in the real object) and MK02 (selector 257:
+         *   the real program prints 11, then jumps through a word outside the table to
+         *   address 0 and stops; the manual, 6.3, says the CASE is skipped or takes
+         *   ELSE). A difference from the manual, written in
+         *   docs/be-nd500/byte-differences.md section 24 and BUGS.md C8. In the chat
+         *   client: 2146B and 2774B.
          * Limit: a selector of another size is never given to this place (lower_case).
          *   BYn COMP for a selector that a register holds follows the compare rule
          *   (GENRLOP, val_jump) and is measured only for the stored word of CS01.
@@ -5728,7 +5751,6 @@ static int val_statement(emitter *em, const ir_stmt *s)
         n_tab = em->descriptors++;
         snprintf(tab, sizeof tab, "vd_%d", n_tab);
         r = load_value(em, &sel, 0);
-        make_clean(em, r, size);
         out(em, "        jumpg %s(r%d)\n", tab, r - E_W1 + 1);
         for (i = 0; i < s->ntable; i++)
             if (s->table[i] == s->label)
