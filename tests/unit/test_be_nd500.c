@@ -2210,6 +2210,52 @@ static void t_r_part_result_saved(void)
     free(as);
 }
 
+/* NEW and DISPOSE do not call the handler in force: behind CALL #NEW, #DEMAND and
+ * #DISPOSE stands IF K RET, where a call of a routine of the program is followed by
+ * IF -K GO; CALL handler (probe be/ND01 on PLANC-500 G; the tutorial program T1207 printed
+ * its handler's text for ever when ours called the handler there). */
+static void t_new_dispose_no_handler(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "TYPE node = RECORD\n"
+        "  INTEGER : num\n"
+        "  node POINTER : link\n"
+        "ENDRECORD\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER ARRAY : heap(0:99)\n"
+        "node POINTER : q, r\n"
+        "INTEGER : n\n"
+        "ROUTINE VOID,INTEGER (INTEGER) : f(x)\n"
+        "  x + 1 RETURN\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID : work\n"
+        "  ON ROUTINEERROR DO\n"
+        "    0 =: n\n"
+        "  ENDON\n"
+        "  NEW node IN heap =: q\n"
+        "  NEW node =: r\n"
+        "  f(3) =: n\n"
+        "  DISPOSE q\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "  INISTACK stack\n"
+        "  work\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        "        call ndlib_NEW,$0\n"
+        "        if k ret\n",
+        "        call ndlib_DEMAND,$0\n"
+        "        if k ret\n",
+        "        call p_F,$0\n"
+        "        if -k go ",
+        "        call ndlib_DISPOSE,$0\n"
+        "        if k ret\n"
+    };
+    expect_program("NEW and DISPOSE under a handler", src, want, sizeof want / sizeof want[0]);
+}
+
 /* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
  * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
  * 110B, a value without a group runs on into the next routine). The manual's reading is
@@ -2621,6 +2667,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.handler_words_are_shared", t_handler_words_are_shared },
     { "be_nd500.incr_value_plain", t_incr_value_plain },
     { "be_nd500.r_part_result_saved", t_r_part_result_saved },
+    { "be_nd500.new_dispose_no_handler", t_new_dispose_no_handler },
     { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },

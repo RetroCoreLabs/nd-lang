@@ -232,18 +232,15 @@ the compile by name).
    (R8); sections 26 to 33 of `docs/be-nd500/byte-differences.md`. What `tests/bytes/OPEN` still holds: `BE22` only,
    one place of the assembler (C16, todo 7). Found on the way, built the same day: C19 (`++` on a plain data-element
    whose value is used, section 34) and C20 (R stored into a frame word behind two pointers, section 35).
-10. [back end, front end] THE TUTORIAL PROGRAMS OURS REFUSES. A first run of all 174 programs of `tests/tutorial`
-   through `plancc` for the ND-500 (2026-10-13, text only, nothing assembled or run): of the 134 the real compiler
-   takes without a message, ours gives code for 109 and refuses 25, each by name. One card per kind, probe first:
-   a standard routine (`T0405`, `T0407`, `T0708`, `T0811`); a start value of this kind (`T0802`, `T0810`, `T0902`,
-   `T0909`); a store of a whole array or of text (`T0805`, `T0806`, `T0901`, `T0904`, `T0907`); this kind of
-   data-element in an expression (`T0809`, `T1306`); an expression the register memory does not write (`T0308`,
-   `T1206`); `FOR ... IN REVERSE` over a list (`T0603`); CONVERT or FORCE (`T0711`); a store between records
-   (`T1402`); a routine named by an operator, whose label the jump pass does not know (`T1012`); a double quote in
-   a macro parameter (`T1504`); `$DATE` (`T1509`, B6); inline assembly (`T1605`, A1); REAL (`T1601`, B3).
-   Three programs the real compiler REFUSES and ours takes: `T0908` (a record start value with too few values:
-   `ILLEGAL SYNTAX ")"`), `T1211` and `T1212` (a predeclared name declared again as an array with a start value:
-   `MISPLACED STATEMENT ""`). Phase 8 todo 1 is the test that keeps this list.
+10. [back end, front end] THE TUTORIAL PROGRAMS OURS REFUSES: 24 programs, each refused by name and held by the gate
+   `tutorial_nd500` through `tests/tutorial/OPEN`. One card per `BUGS.md` entry, probe first, in this order (most
+   programs first): T6 a text stored into a part of a BYTES or into a BYTES component (4 programs); T5 start values
+   of an array of arrays, an array of BYTES, a record with a text and a record inside, an array of records (4); T1
+   the value of OUTPUT and INPUT (3); T2 SUCC; T3 FOR IN REVERSE over a list; T4 FORCE to an enumeration; T7 a whole
+   array stored into an array that is not BYTES; T8 two BYTES compared; T9 FOR over the members of a set that is a
+   data-element; T10 a record stored into an element of an array of records; T11 a routine named by an operator;
+   T12 the address of a component of a record of the module; T13 a double quote in a macro parameter; then B6
+   (`$DATE`), A1 (inline assembly), B3 (REAL). T14: three programs the real compiler refuses and ours takes.
 9. [back end, host] The host side of the copied differences waits for Q21.
 
 ### 3. ndlink
@@ -417,8 +414,11 @@ runs every gate, from a clean machine after one documented set-up.
 Purpose: a graded PLANC tutorial and documents that match the code. Status: tutorial written (16 chapters, 174 programs,
 each compiled by the real compiler); checking against ours not started.
 
-1. [tutorial] Put the 174 programs under `tests/tutorial` through ours: compare messages and output. No test reads that
-   list today (searched in `tests/` and the CMake files). Report each fault as a BUGS entry.
+1. [tutorial] The gate `tutorial_nd500` (2026-10-13) runs every tutorial program that has a real output through ours
+   for the ND-500 and compares what it prints: 107 of 131 the same, 24 open, each a line of `tests/tutorial/OPEN` with
+   its `BUGS.md` entry (T1 to T13, B3, B6, A1). What is left: (a) the 43 programs WITHOUT a real output are not looked
+   at - compare our messages with their `.diag` files (three are known wrong: T14); (b) the same gate for the host
+   back end; (c) the 24 open programs themselves: phase 2 todo 10.
 2. [tutorial] The thin parts (`docs/tutorial/index.md`, "To come"): REAL (B3), files and monitor calls on real SINTRAN,
    inline assembly, what differs on the ND-100, and what is not covered at all (routine families and `ALIAS`, `INLINE`,
    `STANDARD`, `SPECIAL`, `REFERENCE`, nested modules, `BITS`, equivalence, `REAL PRECISION`, files, listing and library

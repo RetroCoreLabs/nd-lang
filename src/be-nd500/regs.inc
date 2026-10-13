@@ -3175,7 +3175,25 @@ static void eval(emitter *em, const ir_expr *e, value *res)
         call_clobber(em);
         out(em, "        call ndlib_%s,$0\n", e->b ? "DEMAND" : e->a ? "NEW" : "DEMAND");
         call_done(em);
-        after_call(em, e->handler, e->leave_slot);
+        /*
+         * NEW AND DISPOSE DO NOT CALL THE HANDLER IN FORCE
+         *
+         * Rule: behind CALL #NEW, CALL #DEMAND and CALL #DISPOSE stands IF K RET, also
+         *   inside the reach of ON ROUTINEERROR, where every other call - a routine of
+         *   the program, OUTPUT - is followed by IF -K GO; CALL handler.
+         * Why: PLANC-500 G writes that. So a NEW that finds no room gives NIL and the
+         *   program goes on (the tutorial program T1207 counts on it: it makes records
+         *   until NEW gives NIL, and its handler never runs).
+         * Evidence: tests/oracle/be ND01 (a handler in force): "NEW node IN heap" CALL
+         *   #NEW; IF K RET - "NEW node" and "NEW INTEGER ARRAY (0:3)" CALL #DEMAND;
+         *   IF K RET - "DISPOSE q" CALL #DISPOSE; IF K RET - and beside them "f(3) =: n"
+         *   and OUTPUT with IF -K GO; CALL handler. tests/tutorial/ch12/T1207, listing
+         *   line 19. Until 2026-10-13 ours called the handler here, and T1207 printed
+         *   the handler's text for ever.
+         * Limit: in a routine declared inside a routine (leave_slot) the form behind
+         *   NEW was not measured and stays as it was.
+         */
+        after_call(em, 0, e->leave_slot);
         take(em, res, E_W1, 4);
         savrg(em, E_W1);
         return;
@@ -5820,7 +5838,10 @@ static int val_statement(emitter *em, const ir_stmt *s)
             call_clobber(em);
             out(em, "        call ndlib_DISPOSE,$0\n");
             call_done(em);
-            after_call(em, s->e->handler, s->e->leave_slot);
+            /* IF K RET also while a handler is in force: the handler is NOT called for
+             * DISPOSE (the note at the call of #NEW in eval; tests/oracle/be ND01 lines
+             * 30 and 31) */
+            after_call(em, 0, s->e->leave_slot);
             return 1;
         }
         if (s->e->kind == IRX_LIST_INSERT || s->e->kind == IRX_LIST_APPEND ||

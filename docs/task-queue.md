@@ -57,7 +57,8 @@ Each card: id, task, files, done when, gates.
 - **T43. Comment audit, part 1** (texts P1 to P15 of `docs/comment-audit-2026-10-12.md` section 7): comment-only edits, proof that the compiler output of the corpus is unchanged.
 - **T44. Comment audit, part 2** (P16 to P31).
 - **T45. Comment audit, part 3** (F1 to F16; F15 is out of date).
-- **T46. Tutorial test:** a ctest entry that compiles every tutorial program for the ND-500 and the host; failures listed in `tutorial/OPEN`.
+- **T46b. Tutorial test, what is left** (the ND-500 gate `tutorial_nd500` exists since 2026-10-13, list `tests/tutorial/OPEN`): the same gate for the host back end; and a comparison of our messages with the `.diag` files of the 43 programs that have no real output.
+- **T47 to T59. The 24 open tutorial programs:** one card per entry T1 to T13 of `BUGS.md`, in the order of `PLAN.md` phase 2 todo 10. Each: probe the forms on the real compiler, build, take the lines out of `tests/tutorial/OPEN`. Gates: unit, bytes_nd500, domains_nd500, e2e_nd500, tutorial_nd500.
 
 ### Front end and editor (needs Q17 and Q18 first, not started)
 

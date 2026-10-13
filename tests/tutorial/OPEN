@@ -1,0 +1,29 @@
+# The tutorial programs that do not pass the gate tutorial_nd500 yet (card T46;
+# src/ndlink/tests/e2e_nd500.c, "THE TUTORIAL MODE"). One line a program: its path as in
+# MANIFEST, then the BUGS.md entry and the cause. A program on this list that starts to
+# pass fails the gate until its line is taken out; a program that fails and is not on this
+# list fails the gate. Every one of these the real PLANC-500 G compiles without a message.
+ch04/T0405 BUGS.md T1: the value of OUTPUT is not built (OUTPUT(1,'I',12345) =: n)
+ch04/T0407 BUGS.md T1: the value of INPUT is not built (INPUT(1,'I8',n) =: got)
+ch06/T0603 BUGS.md T3: FOR ... IN REVERSE over a list of values and ranges is not built
+ch07/T0708 BUGS.md T2: the standard routine SUCC is not built
+ch07/T0711 BUGS.md T4: FORCE to an enumeration type is not built
+ch08/T0802 BUGS.md T5: the start value of an array of arrays is not built
+ch08/T0805 BUGS.md T6: a text stored into a part of a BYTES is not built
+ch08/T0806 BUGS.md T7: a whole array stored into an array that is not BYTES is not built
+ch08/T0809 BUGS.md T8: two BYTES compared as a whole are not built
+ch08/T0810 BUGS.md T5: the start value of an array of BYTES is not built
+ch08/T0811 BUGS.md T1: the value of INPUT is not built (INPUT(1,'A8',who) =: got)
+ch09/T0901 BUGS.md T6: a text stored into a BYTES that is a component of a record is not built
+ch09/T0902 BUGS.md T5: the start value of a record with a text and a record inside is not built
+ch09/T0904 BUGS.md T6: a text stored into a BYTES component named inside USING is not built
+ch09/T0907 BUGS.md T6: a text stored into a BYTES component of an element of an array of records is not built
+ch09/T0909 BUGS.md T5: the start value of an array of records is not built
+ch10/T1012 BUGS.md T11: a routine named by an operator - the jump pass does not know the label p_+++
+ch12/T1206 BUGS.md T12: the address of a component of a record of the module is not built
+ch13/T1306 BUGS.md T9: FOR over the members of a set that is a data-element is not built
+ch14/T1402 BUGS.md T10: a record stored into an element of an array of records is not built
+ch15/T1504 BUGS.md T13: a double quote inside a macro parameter is refused
+ch15/T1509 BUGS.md B6: $DATE is not built
+ch16/T1601 BUGS.md B3: REAL is not built
+ch16/T1605 BUGS.md A1: an inline assembly line ($*) is not built

@@ -1,0 +1,34 @@
+MODULE nd01
+% What PLANC-500 G writes behind the call of NEW and of DISPOSE while a handler is in
+% force (found on the tutorial program T1207, where "NEW node IN heap" under ON
+% ROUTINEERROR is followed by IF K RET and the handler never runs). Here every form: a
+% record in a heap of its own, a record without a heap, an array without a heap, DISPOSE -
+% and an ordinary call beside them, which must call the handler. (An array IN a heap was
+% measured too - CALL #NEW; IF K RET - and is left out: ours does not compile the store
+% of that value into an array pointer.)
+TYPE node = RECORD
+  INTEGER : num
+  node POINTER : link
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : heap(0:99)
+node POINTER : q, r
+INTEGER ARRAY POINTER : ap, bp
+INTEGER : n
+ROUTINE VOID,INTEGER (INTEGER) : f(x)
+  x + 1 RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  ON ROUTINEERROR DO
+    OUTPUT(1,'A','handler ')
+  ENDON
+  NEW node IN heap =: q
+  NEW node =: r
+  NEW INTEGER ARRAY (0:3) =: bp
+  f(3) =: n
+  DISPOSE q
+  DISPOSE r
+  OUTPUT(1,'I6',n)
+ENDROUTINE
+ENDMODULE

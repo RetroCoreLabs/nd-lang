@@ -2785,3 +2785,90 @@ are the real object, 21 open (all written differences held to exact places), `do
   An array (three words of the block) counts as ONE parameter in the number of the `ADD2` pair: 24B + 4 * (the number of the
   parameter) holds unchanged (`docs/be-nd500/byte-differences.md` 21.2). `OE04` has its packed real domain, a live line in
   `tests/ndlink/order/LIST`, its place in `e2e_nd500` and the unit case `be_nd500.monitor_call_array_call`.
+
+## The tutorial programs ours does not compile or run (T numbers), found by the gate `tutorial_nd500` on 2026-10-13
+
+The gate `tutorial_nd500` (card T46; `src/ndlink/tests/e2e_nd500.c` in its tutorial mode) puts every program
+of `tests/tutorial/MANIFEST` that has a real output through ours for the ND-500 and compares what it prints
+with what the real PLANC-500 G's program printed. First run: 174 programs, 131 with a real output, 106
+print the same, 25 not. `T1207` was fixed the same day (NEW and DISPOSE do not call the handler in force,
+probe `tests/oracle/be/ND01`). The 24 that are left are refused by `plancc` by name; each is a line of
+`tests/tutorial/OPEN` under one of the entries below, and the gate fails when one of them starts to pass
+until its line is taken out. Every one is a construct the real compiler takes: one card each, probe first.
+
+### T1 - The value of OUTPUT and of INPUT is not built
+
+`OUTPUT(1,'I',12345) =: n` (`ch04/T0405`), `INPUT(1,'I8',n) =: got` (`ch04/T0407`), `INPUT(1,'A8',who) =: got`
+(`ch08/T0811`): "not compiled yet: this standard routine". The statements without `=:` are built.
+
+### T2 - The standard routine SUCC is not built
+
+`SUCC light =: light` with `light` of an enumeration type (`ch07/T0708`): "not compiled yet: this standard
+routine". PRED was not tried.
+
+### T3 - FOR ... IN REVERSE over a list of values and ranges is not built
+
+`FOR i IN REVERSE 1:3, 7, 10:12 DO` (`ch06/T0603`). The same list without REVERSE is built.
+
+### T4 - FORCE to an enumeration type is not built
+
+`w FORCE colour =: c` (`ch07/T0711`): "not compiled yet: CONVERT or FORCE to or from this type".
+
+### T5 - Start values of four kinds are not built
+
+An array of arrays `INTEGER ARRAY ARRAY : k(1:2,1:3) := ((1,2,3),(4,5,6))` (`ch08/T0802`); an array of BYTES
+`BYTES ARRAY : town(1:3,1:6) := ('Oslo  ','Bergen','Tromso')` (`ch08/T0810`); a record with a text and a
+record inside `book : b1 := ('PLANC manual', (1986, 5, 17), 310)` (`ch09/T0902`); an array of records
+`pair ARRAY : pt(1:2) := ((1, 2), (3, 4))` (`ch09/T0909`): "not compiled yet: this kind of start value".
+
+### T6 - A text stored into a part of a BYTES, or into a BYTES that is a component, is not built
+
+`'abracadabra' =: magic(5:15)` (`ch08/T0805`), `'Kari    ' =: p1.pname` (`ch09/T0901`), `'Power supply' =:
+partname` inside USING (`ch09/T0904`), `'Anne  ' =: folk(1).hname` (`ch09/T0907`): "not compiled yet: a
+store of a whole array or of text". A text stored into a whole BYTES data-element is built.
+
+### T7 - A whole array stored into an array that is not BYTES is not built
+
+`a =: b` with both `INTEGER ARRAY` (`ch08/T0806`).
+
+### T8 - Two BYTES compared as a whole are not built
+
+`OUTPUT(1,'L',p = q)` with `p` and `q` BYTES (`ch08/T0809`): "not compiled yet: this kind of data-element
+in an expression".
+
+### T9 - FOR over the members of a set that is a data-element is not built
+
+`FOR d IN free DO` with `free` a set (`ch13/T1306`): "not compiled yet: this kind of data-element in an
+expression".
+
+### T10 - A record stored into an element of an array of records is not built
+
+`origin =: dots(i)` (`ch14/T1402`): "not compiled yet: a store between records that lie like this".
+
+### T11 - A routine named by an operator: the jump pass does not know its label
+
+`ROUTINE INTEGER,INTEGER (INTEGER) : +++(k)` and `1 +++ 2 +++ 3 =: n` (`ch10/T1012`): the back end writes
+the label `p_+++:` and `src/be-nd500/jumps.c` stops with "the length of this line is not known". The name
+needs a form the assembler and the jump pass take; what the real object calls the routine was not looked up.
+
+### T12 - The address of a component of a record of the module is not built
+
+`ADDR(corner.py) =: ip` (`ch12/T1206` line 13): "an expression the register memory does not write"
+(`addr_known` does not name this address; `PLAN.md` phase 2 todo 4).
+
+### T13 - A double quote inside a macro parameter
+
+`show('a + 1 squared is', "square(a + 1)")` (`ch15/T1504` line 27): "macro: a double quote inside a
+parameter (what PLANC-500 does here is not measured)". The real compiler takes the program and it prints;
+the measurement is the tutorial program itself.
+
+### T14 - Programs the real compiler refuses and ours takes (three of the tutorial)
+
+`ch09/T0908`: `pair : pa := (1)` for a record of two components - the real compiler says `ILLEGAL SYNTAX ")"`
+twice; ours compiles it. `ch12/T1211` and `ch12/T1212`: `INTEGER ARRAY : input := (42, 7, 19)` - the real
+compiler warns `IDENTIFIER ALREADY SPECIFIED/DECLARED "INPUT"` and then says `MISPLACED STATEMENT ""`; ours
+compiles it. Of the kind of B8. No gate holds these three yet: the tutorial gate only runs programs that
+have a real output.
+
+Also on `tests/tutorial/OPEN`, under entries that exist: `ch15/T1509` (`BYTES : built := $DATE`, B6),
+`ch16/T1601` (REAL, B3), `ch16/T1605` (an inline assembly line, A1).

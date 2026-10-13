@@ -65,6 +65,25 @@ target_compile_definitions(e2e_nd500 PRIVATE
 add_test(NAME e2e_nd500 COMMAND e2e_nd500)
 set_tests_properties(e2e_nd500 PROPERTIES SKIP_RETURN_CODE 77)
 
+# The same five steps for the programs of the tutorial (tests/tutorial/MANIFEST): the same
+# source file in its tutorial mode (E2E_TUTORIAL), which reads the list of programs from
+# the MANIFEST and the programs that do not pass yet from tests/tutorial/OPEN - each with
+# its BUGS.md entry; one that fails without a line there fails the test, and one with a
+# line that passes fails it too. It needs what e2e_nd500 needs, and NDLINK_MON_LIB for the
+# programs that use MONITOR_CALL.
+add_executable(tutorial_nd500 tests/e2e_nd500.c)
+add_dependencies(tutorial_nd500 plancc ndlink)
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/e2e_tutorial")
+target_compile_definitions(tutorial_nd500 PRIVATE
+  E2E_TUTORIAL=1
+  E2E_PLANCC="$<TARGET_FILE:plancc>"
+  E2E_NDLINK="$<TARGET_FILE:ndlink>"
+  E2E_PROBE_DIR="${CMAKE_SOURCE_DIR}/tests/tutorial"
+  E2E_NAMES_DIR="${CMAKE_SOURCE_DIR}/tests/oracle/be"
+  E2E_WORK_DIR="${CMAKE_CURRENT_BINARY_DIR}/e2e_tutorial")
+add_test(NAME tutorial_nd500 COMMAND tutorial_nd500)
+set_tests_properties(tutorial_nd500 PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 1800)
+
 # The chat client and the chat server of the corpus (tests/corpus/ndinsight): compiled by
 # plancc, assembled by nd500-as, linked by ndlink against the real libraries with no
 # undefined name, and the header of each domain compared with the header the real ND Linker

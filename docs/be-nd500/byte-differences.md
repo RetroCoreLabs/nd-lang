@@ -3209,3 +3209,23 @@ cleared by every other load of R and at the start of each statement
 
 **Not proven.** Another load of R (a second pointer chain) while R holds such a part result
 in the same statement: nothing is stored by ours there, not measured.
+
+## 36. NEW and DISPOSE do not call the handler in force (probe ND01; found by the tutorial gate)
+
+The tutorial program `tests/tutorial/ch12/T1207` makes records with `NEW node IN heap` until
+NEW gives NIL, under `ON ROUTINEERROR`. Built by ours it printed its handler's text for ever:
+ours wrote `IF -K GO; CALL handler` behind `CALL #NEW`, as behind every call. Measured on
+PLANC-500 G (probe `ND01`, a handler in force):
+
+| source | real code behind the call |
+|---|---|
+| `NEW node IN heap =: q` | `CALL #NEW; IF K RET` |
+| `NEW node =: r`, `NEW INTEGER ARRAY (0:3) =: bp` | `CALL #DEMAND; IF K RET` |
+| `NEW INTEGER ARRAY (0:3) IN heap =: ap` (measured, not in the probe: ours does not compile that store) | `CALL #NEW; IF K RET` |
+| `DISPOSE q`, `DISPOSE r` | `CALL #DISPOSE; IF K RET` |
+| `f(3) =: n`, `OUTPUT(1,'I6',n)` | `IF -K GO; CALL handler` |
+
+Ours now writes `IF K RET` behind the three library calls. `ND01` is the real object and the
+real domain file and is in `e2e_nd500`; `T1207` passes in the gate `tutorial_nd500`; unit case
+`be_nd500.new_dispose_no_handler`. Not measured: the same inside a routine declared inside a
+routine (there the form behind a call is `IF -K GO; JUMPG`), unchanged.
