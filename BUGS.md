@@ -2906,7 +2906,14 @@ domain; `T1402` passes. Unit case `be_nd500.imported_record_store`.
 
 `origin =: dots(i)` (`ch14/T1402`): "not compiled yet: a store between records that lie like this".
 
-### T11 - A routine named by an operator: the jump pass does not know its label
+### T11 - A routine named by an operator: the jump pass did not know its label (FIXED 2026-10-13)
+
+**Fixed 2026-10-13.** The label of a routine of the module never leaves the object, so only its spelling
+in our assembler text matters: a character that is no letter, digit or underscore is written `_xHH`
+(`+++` is `p__x2B_x2B_x2B`; `own_routine_name` in `src/be-nd500/emit.c`). Probe `tests/oracle/be/OP01` (two
+such routines, alone and in a chain) is the real object and domain and is in `e2e_nd500`; the tutorial
+program `ch10/T1012` passes. Unit case `be_nd500.operator_named_routine`. Not measured: an EXPORTED routine
+named by an operator (what name the real object gives it).
 
 `ROUTINE INTEGER,INTEGER (INTEGER) : +++(k)` and `1 +++ 2 +++ 3 =: n` (`ch10/T1012`): the back end writes
 the label `p_+++:` and `src/be-nd500/jumps.c` stops with "the length of this line is not known". The name

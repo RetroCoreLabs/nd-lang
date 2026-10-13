@@ -216,6 +216,8 @@ static const program programs[] = {
     /* a whole array of words or halfwords stored into another, and one value into such
      * an array (BUGS.md T7) */
     P("be/WM01"),
+    /* routines named by operator characters (BUGS.md T11) */
+    P("be/OP01"),
     P("be/PT02"), P("be/RM08"), P("be/RM09"), P("be/RM10"), P("be/FR01"), P("be/FR02"),
     /* round four: set constants among the literals and one member of a set through the
      * register memory (SC01, SC02, SC04); CASE as a jump through a table - ranges,

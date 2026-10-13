@@ -1,0 +1,28 @@
+MODULE op01
+% Routines NAMED BY OPERATOR CHARACTERS (BUGS.md T11; the tutorial program T1012): a
+% routine with an in-value and one parameter is used between its two operands, "1 +++ 2".
+% Here two such routines, used alone and in a chain, and one with an ordinary name beside
+% them.
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+ROUTINE INTEGER,INTEGER (INTEGER) : +++(k)
+  @ * 10 + k RETURN
+ENDROUTINE
+ROUTINE INTEGER,INTEGER (INTEGER) : <->(k)
+  @ - k RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  1 +++ 2 =: n
+  p(n)
+  1 +++ 2 +++ 3 =: n
+  p(n)
+  9 <-> 4 =: n
+  p(n)
+  7 +++ 1 <-> 5 =: n
+  p(n)
+ENDROUTINE
+ENDMODULE

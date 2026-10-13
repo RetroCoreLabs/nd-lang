@@ -546,6 +546,35 @@ static const char *var_name(emitter *em, const ir_var *v, char *buf, size_t cap)
     return buf;
 }
 
+/*
+ * THE LABEL OF A ROUTINE OF THE MODULE WHOSE NAME IS AN OPERATOR
+ *
+ * Rule: a character of the name that is no letter, no digit and no underscore is written
+ *   "_xHH" (its code in hexadecimal): the routine "+++" is the label p__x2B_x2B_x2B.
+ * Why: PLANC lets a routine be named by operator characters ("ROUTINE .. : +++(k)", used
+ *   as "1 +++ 2"; the tutorial program tests/tutorial/ch10/T1012, tests/oracle/be OP01).
+ *   The label never leaves the object - it is no name the real object holds - but the
+ *   assembler and the jump pass of this back end read it, and neither takes "p_+++:"
+ *   (BUGS.md T11: the jump pass stopped with "the length of this line is not known").
+ * Limit: only the module's own, not exported routines. An exported routine named by an
+ *   operator would need that name in the object as the real compiler writes it: not
+ *   measured, and link_name writes it as it stands.
+ */
+static const char *own_routine_name(emitter *em, const char *name, char *buf, size_t cap)
+{
+    size_t n = (size_t)snprintf(buf, cap, "%s", em->pp);
+    const unsigned char *p;
+    for (p = (const unsigned char *)name; *p && n + 5 < cap; p++) {
+        if ((*p >= 'A' && *p <= 'Z') || (*p >= 'a' && *p <= 'z') || (*p >= '0' && *p <= '9') ||
+            *p == '_')
+            buf[n++] = (char)*p;
+        else
+            n += (size_t)snprintf(buf + n, cap - n, "_x%02X", (unsigned)*p);
+    }
+    buf[n] = '\0';
+    return buf;
+}
+
 static const char *routine_name(emitter *em, const ir_routine *r, char *buf, size_t cap)
 {
     if (r->external || r->exported) {   /* N18: used by its link name, as a REF (the
@@ -554,8 +583,7 @@ static const char *routine_name(emitter *em, const ir_routine *r, char *buf, siz
         snprintf(buf, cap, "ndref_%s", link_name(r->name, r->alias, ln, sizeof ln));
         return buf;
     }
-    snprintf(buf, cap, "%s%s", em->pp, r->name);
-    return buf;
+    return own_routine_name(em, r->name, buf, cap);
 }
 
 static emitter *sym_em;         /* the emitter sym_text writes names for */
@@ -1781,7 +1809,10 @@ static void emit_unit(emitter *em, const ir_unit *unit)
                 out(em, "        .globl %s\n", ln);
                 out(em, "%s:\n", ln);
             }
-            out(em, "%s%s:\n", em->pp, rt->name);
+            {
+                char own[160];          /* own_routine_name: an operator name is spelt out */
+                out(em, "%s:\n", own_routine_name(em, rt->name, own, sizeof own));
+            }
             if (rt->stack) {
                 /* a stack of its own: ENTM with the array, the stack demand and the
                  * size of the array, as INIT has them (CP 2.1, probe GEN34); then the

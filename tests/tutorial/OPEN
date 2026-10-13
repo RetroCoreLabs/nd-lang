@@ -9,7 +9,6 @@ ch08/T0809 BUGS.md T8: two BYTES compared as a whole are not built
 ch08/T0810 BUGS.md T15: one row of an array of BYTES as a text is not built (OUTPUT(1,'A',town(i)))
 ch08/T0811 BUGS.md T1: the value of INPUT is not built (INPUT(1,'A8',who) =: got)
 ch09/T0901 BUGS.md T8: two records compared as a whole are not built (IF p1 = p2)
-ch10/T1012 BUGS.md T11: a routine named by an operator - the jump pass does not know the label p_+++
 ch13/T1306 BUGS.md T9: FOR over the members of a set that is a data-element is not built
 ch15/T1504 BUGS.md T13: a double quote inside a macro parameter is refused
 ch15/T1509 BUGS.md B6: $DATE is not built

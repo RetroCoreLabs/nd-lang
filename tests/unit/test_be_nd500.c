@@ -2591,6 +2591,37 @@ static void t_whole_array_store(void)
     expect_program("a whole array store", src, want, sizeof want / sizeof want[0]);
 }
 
+/* A routine named by operator characters (BUGS.md T11; probe be/OP01): its label is spelt
+ * with "_xHH" for every character an assembler name cannot have - the label never leaves
+ * the object. Until 2026-10-13 the text had "p_+++:" and the jump pass stopped. */
+static void t_operator_named_routine(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : n\n"
+        "ROUTINE INTEGER,INTEGER (INTEGER) : +++(k)\n"
+        "  @ * 10 + k RETURN\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "  INISTACK stack\n"
+        "  1 +++ 2 =: n\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        "p__x2B_x2B_x2B:\n",
+        "        call p__x2B_x2B_x2B,$0\n"
+    };
+    char *as;
+
+    expect_program("a routine named by an operator", src, want, sizeof want / sizeof want[0]);
+    as = compile("a routine named by an operator", src, strlen(src), 1);
+    CHECK(as != NULL);
+    if (as)
+        CHECK(strstr(as, "+++") == NULL);
+    free(as);
+}
+
 /* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
  * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
  * 110B, a value without a group runs on into the next routine). The manual's reading is
@@ -3003,6 +3034,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.pointer_steps", t_pointer_steps },
     { "be_nd500.imported_record_store", t_imported_record_store },
     { "be_nd500.whole_array_store", t_whole_array_store },
+    { "be_nd500.operator_named_routine", t_operator_named_routine },
     { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },
