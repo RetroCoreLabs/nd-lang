@@ -317,7 +317,42 @@ static void order_links(void)
             }
             free(nrf);
         }
-        if (ok && strcmp(libs, "mon+planc") == 0) {
+        if (ok && (strstr(libs, "screen") != NULL || strstr(libs, "vtm") != NULL ||
+                   strstr(libs, "xmp") != NULL)) {
+            /* A list of library words joined by "+", loaded in the order written (the
+             * order of the SPECIAL-LOAD lines of the real link): xmp, screen (INTERF),
+             * vtm (COBOL-85-LIB), mon, planc. Each word names an environment variable
+             * with the file, as tests/bytes/DOMAINS does; one that is not set is NOT RUN. */
+            char  words[128], *w;
+            int   skipped = 0;
+            snprintf(words, sizeof words, "%s", libs);
+            for (w = strtok(words, "+"); ok && !skipped && w != NULL; w = strtok(NULL, "+")) {
+                const char *variable = strcmp(w, "planc") == 0 ? "NDLINK_PLANC_LIB"
+                                     : strcmp(w, "mon") == 0 ? "NDLINK_MON_LIB"
+                                     : strcmp(w, "xmp") == 0 ? "NDLINK_XMP_LIB"
+                                     : strcmp(w, "screen") == 0 ? "NDLINK_SCREEN_LIB"
+                                     : strcmp(w, "vtm") == 0 ? "NDLINK_VTM_LIB" : NULL;
+                size_t   one_len = 0;
+                uint8_t *one = variable ? read_library(variable, &one_len) : NULL;
+                if (variable == NULL) {
+                    printf("    %s: the list names the library word \"%s\"\n", domain, w);
+                    ok = 0;
+                } else if (one == NULL) {
+                    printf("NOT RUN  %s: %s does not name a library file\n", domain, variable);
+                    ntest_not_run++;
+                    skipped = 1;
+                } else if (ndl_load(l, w, one, one_len, NDL_LOAD_LIBRARY) != 0) {
+                    printf("    %s: the library %s: %s\n", domain, w, ndl_error(l));
+                    ok = 0;
+                }
+                free(one);
+            }
+            if (skipped) {
+                done--;
+                ndl_destroy(l);
+                continue;
+            }
+        } else if (ok && strcmp(libs, "mon+planc") == 0) {
             /* The real link had the Monitor Call Package in front of PLANC-LIB (the job
              * of the harness root loads both): it holds its own copy of #DEMAND, so a
              * program that calls #DEMAND gets that one first (BUGS.md N20). */
@@ -337,7 +372,8 @@ static void order_links(void)
             ndl_load(l, "PLANC-LIB", lib, lib_len, NDL_LOAD_LIBRARY) != 0)
             ok = 0;
         if (ok && strcmp(libs, "planc") != 0 && strcmp(libs, "none") != 0 &&
-            strcmp(libs, "mon+planc") != 0) {
+            strcmp(libs, "mon+planc") != 0 && strstr(libs, "screen") == NULL &&
+            strstr(libs, "vtm") == NULL && strstr(libs, "xmp") == NULL) {
             /* any other word: the library order/WORD.NRF of this folder, written by hand */
             size_t   own_len = 0;
             uint8_t *own;

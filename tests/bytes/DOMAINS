@@ -69,3 +69,4 @@ notours NUTWO program and library written by hand: a vector entry without a symb
 notours NULAST program and library written by hand: a vector entry without a symbol behind another entry
 link CHATMON mon+planc corpus/ndinsight/CHATMON
 link CHATUI mon+planc corpus/ndinsight/CHATUI
+link TESTUI screen+vtm+mon+planc corpus/ndinsight/TESTUI

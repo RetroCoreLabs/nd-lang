@@ -733,8 +733,12 @@ real program can go wrong there was not measured; ours stays on the safe side.
 
 **Card Q1B (2026-10-13):** the `W AND 377B` for a narrow out-value, a CASE selector and a narrow in-value that is in W1 is
 GONE, as the real compiler does (owner rule: copy the real compiler; `docs/be-nd500/byte-differences.md` section 24, probes
-`MK01` to `MK07`). The nine places of the chat programs match. **Open:** (1) `TESTUI` matches the real object but has no real
-domain file (`tests/ndlink/order/TESTUI.packed`), so `domains_nd500` fails for it by name until the real chain makes one;
+`MK01` to `MK07`). The nine places of the chat programs match. **Open:** (1) `TESTUI` real domain file: DONE (2026-10-13, card R25).
+ND Linker B01 under nd500x linked the real object `tests/bytes/golden/TESTUI.NRF` with `INTERF` (screen), `COBOL-85-LIB` (vtm),
+`MON-CALL-LIB-A00` and `PLANC-LIB` (in that order, as CHAT does); it printed "Undefined entries: None". With COBOL-85-LIB, MON and
+PLANC alone it printed 30 undefined entries (FRAME, BYTDIS, INTDIS, BLANKSCREE, RESETSCREE and the VT names), so INTERF is needed.
+The file is `tests/ndlink/order/TESTUI.packed`; live lines in `tests/ndlink/order/LIST` and `tests/bytes/DOMAINS`;
+`test_oracle.c` now loads the library words screen, vtm and xmp;
 (2) MK07 (the real MON1, with input) is not in the run list of `e2e_nd500`; (3) `be/CS09` still has the mask behind
 `a - 43 =: u; p(u)` that the real compiler does not write (the case of BE08, in `tests/bytes/OPEN`).
 

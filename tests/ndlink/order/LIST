@@ -76,6 +76,7 @@ CHATLIB none CHATLIB
 CHATTST planc CHATTST
 CHATMON mon+planc CHATMON
 CHATUI mon+planc CHATUI
+TESTUI screen+vtm+mon+planc TESTUI
 TS05 planc TS05
 KEYPROB planc KEYPROB
 # probes of round eight (the oracle linked the object of tests/bytes/golden)
