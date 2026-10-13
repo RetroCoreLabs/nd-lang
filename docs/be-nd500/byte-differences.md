@@ -3263,10 +3263,25 @@ end builds the descriptor from it (`comp_array`, `comp_array_laddr`, `text_side_
 and is in `e2e_nd500`; the tutorial programs `T0904` and `T0907` pass `tutorial_nd500`; unit
 case `be_nd500.text_into_bytes_component`.
 
-**Not built, refused by name.** A part of a BYTES as the target or the source of a move
-(`'abracadabra' =: magic(5:15)`, tutorial `T0805`; the real code is in `BUGS.md` T6); a BYTES
-component of a record that lies inside another record of the module; the ND-100. The host back
-end was not looked at for these forms.
+**A part of a BYTES of the module, constant bounds (probe `TM03`, tutorial `T0805`).**
+
+| source | real code |
+|---|---|
+| `'abracadabra' =: magic(5:15)` | `W1 := 5B; BY2 LADDR magic(W1); W2 =: B.40B; W3 := 17B; W3 + -4B; W3 =: B.34B; IF < GO; W1 CLR; W2 CLR; BY SMOVE literal,B.34B` |
+| `magic(9:13) =: word` | the part at B.34B the same way (no IF < GO), the target `word` at B.50B |
+| `magic(5:8) =: zero(4:7)` | the source part at B.34B, the target part at B.60B |
+
+Three registers, each the next GIREG gives: the lowest bound, the address of the first byte
+(`BYn LADDR array(Wi)`), and the length, which is worked out by the program as highest +
+(1 - lowest). The descriptor lies in a temporary of TWELVE bytes (length, address, one word
+unused); the eight bytes every built side takes are taken too and stay unused - which is why
+the whole BYTES behind a part as source gets B.50B and not the free B.24B. `TM03` is the real
+object and domain and is in `e2e_nd500`; unit case `be_nd500.text_into_part_of_bytes`.
+
+**Not built, refused or stopped by name.** A part whose bounds are not both constants, a part
+of a BYTES of a routine, of a parameter or of a component (not measured); a BYTES component of
+a record that lies inside another record of the module; the ND-100. The host back end was not
+looked at for these forms.
 
 **Not measured.** OUTPUT of a component of an element whose index is worked out (the order of
 the registers there); a BYTES component as a parameter of a routine.

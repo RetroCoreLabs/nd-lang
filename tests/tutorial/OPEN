@@ -9,7 +9,6 @@ ch06/T0603 BUGS.md T3: FOR ... IN REVERSE over a list of values and ranges is no
 ch07/T0708 BUGS.md T2: the standard routine SUCC is not built
 ch07/T0711 BUGS.md T4: FORCE to an enumeration type is not built
 ch08/T0802 BUGS.md T5: the start value of an array of arrays is not built
-ch08/T0805 BUGS.md T6: a text stored into a part of a BYTES is not built
 ch08/T0806 BUGS.md T7: a whole array stored into an array that is not BYTES is not built
 ch08/T0809 BUGS.md T8: two BYTES compared as a whole are not built
 ch08/T0810 BUGS.md T5: the start value of an array of BYTES is not built

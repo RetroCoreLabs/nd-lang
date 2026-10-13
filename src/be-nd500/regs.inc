@@ -5425,10 +5425,23 @@ static int val_fill(emitter *em, const ir_expr *e)
  *   old code's (returns 0). Forgetting can never change what a program computes. The
  *   store into the target forgets every entry that names storage inside it.
  */
+/* A part of a BYTES of the module with constant bounds, "s(5:15)" (BUGS.md T6). */
+static int part_array(const ir_expr *x)
+{
+    return x->kind == IRX_SUB_ARR && x->a->kind == IRX_VAR && x->a->shape == 0 &&
+           x->b && x->b->kind == IRX_CONST && x->c && x->c->kind == IRX_CONST;
+}
+
 static int text_side_known(const ir_expr *x, int target)
 {
     if (x->kind == IRX_ADDR_STR)
         return !target;
+    if (x->kind == IRX_SUB_ARR) {
+        if (!part_array(x))
+            limit_hit("a part of a BYTES in a text move that is not a part of a BYTES of "
+                      "the module with constant bounds (BUGS.md T6: not measured)");
+        return 1;
+    }
     if (comp_array(x))
         return 1;                       /* a BYTES component of a record (BUGS.md T6) */
     return x->kind == IRX_ADDR_ARR && (x->a->kind == IRX_VAR || x->a->kind == IRX_LOCAL);
@@ -5437,6 +5450,8 @@ static int text_side_known(const ir_expr *x, int target)
 /* Is the descriptor of this side built in the frame (rule 1 above)? */
 static int text_side_built(const ir_expr *x)
 {
+    if (x->kind == IRX_SUB_ARR)
+        return 1;
     return x->kind == IRX_ADDR_ARR && (x->a->kind == IRX_LOCAL || x->lo != 0 || comp_array(x));
 }
 
@@ -5444,6 +5459,43 @@ static int text_side_built(const ir_expr *x)
 static void text_side_build(emitter *em, const ir_expr *x, int d)
 {
     char sym[96];
+    if (x->kind == IRX_SUB_ARR) {
+        /*
+         * A PART OF A BYTES AS A SIDE OF A TEXT MOVE: s(lowest:highest)
+         *
+         * Rule: three registers, each the one GIREG gives, and the length is worked out
+         *   by the program:
+         *     Wi := lowest
+         *     BYj LADDR s(Wi) ; Wj =: B.d+4        the address of the first byte
+         *     Wk := highest ; Wk + (1 - lowest) ; Wk =: B.d      the length
+         *   (and IF < GO behind it for the target, as always).
+         * Evidence: PLANC-500 G on the tutorial program tests/tutorial/ch08/T0805 -
+         *   line 8, 'abracadabra' =: magic(5:15): W1 := 5B; BY2 LADDR magic(W1);
+         *   W2 =: B.40B; W3 := 17B; W3 + -4B; W3 =: B.34B; IF < GO; W1 CLR; W2 CLR;
+         *   BY SMOVE literal,B.34B - line 11, magic(9:13) =: word as the SOURCE:
+         *   W2 := 11B; BY3 LADDR magic(W2); W3 =: B.40B; W4 := 15B; W4 + -10B;
+         *   W4 =: B.34B, then the target's descriptor at B.50B.
+         * Limit: a BYTES of the module, both bounds constants (part_array); anything
+         *   else stops the compile by name in text_side_known.
+         */
+        struct regmem *rm = rm_of(em);
+        long lo = (long)x->b->value, hi = (long)x->c->value;
+        int ri, rj, rk;
+        ri = giveout(em);
+        out(em, "        w%d := $%ld\n", ri - E_W1 + 1, lo);
+        rm->busy[ri] = 1;
+        rj = giveout(em);
+        sym_text(x->a, sym, sizeof sym);
+        out(em, "        by%d laddr %s(r%d)\n", rj - E_W1 + 1, sym, ri - E_W1 + 1);
+        out(em, "        w%d =: b.%d\n", rj - E_W1 + 1, d + 4);
+        rm->busy[rj] = 1;
+        rk = giveout(em);
+        rm->busy[ri] = rm->busy[rj] = 0;
+        out(em, "        w%d := $%ld\n", rk - E_W1 + 1, hi);
+        out(em, "        w%d + $%ld\n", rk - E_W1 + 1, 1 - lo);
+        out(em, "        w%d =: b.%d\n", rk - E_W1 + 1, d);
+        return;
+    }
     if (comp_array(x)) {
         /*
          * A BYTES COMPONENT OF A RECORD AS A SIDE OF A TEXT MOVE
@@ -5493,13 +5545,31 @@ static int val_text_move(emitter *em, const ir_expr *e)
 
     if (!text_side_known(src, 0) || !text_side_known(dst, 1))
         return 0;
+    /*
+     * THE WORDS OF THE FRAME OF A PART OF A BYTES: EIGHT THAT STAY UNUSED, AND TWELVE
+     *
+     * Rule: a side that is a part "s(lowest:highest)" takes the eight bytes every built
+     *   side takes and does not use them; its descriptor is built in a temporary of
+     *   TWELVE bytes of its own (the first free one of that size, else a new one):
+     *   the length in its first word, the address in its second.
+     * Evidence: PLANC-500 G, tests/oracle/be TM03 (INIT asks for 74B bytes): the whole
+     *   BYTES of line 12 has its descriptor at B.24B; the part of line 13 at B.34B
+     *   (W2 =: B.40B; W3 =: B.34B) although B.24B is free; line 15, a part as the source
+     *   and a whole BYTES as the target: the part at B.34B again, the target at B.50B -
+     *   not B.24B, which the source took and left unused; line 19, a part on both sides:
+     *   B.34B and B.60B.
+     */
     if (text_side_built(src)) {                                         /* 1 */
         d = temp_take(em, 8);
+        if (src->kind == IRX_SUB_ARR)
+            d = temp_take(em, 12);
         text_side_build(em, src, d);
         snprintf(sa, sizeof sa, "b.%d", d);
     } else
         text_descriptor(em, src, sa, sizeof sa, &taken);        /* data: takes no word */
     d = temp_take(em, 8);                                               /* 2 */
+    if (dst->kind == IRX_SUB_ARR)
+        d = temp_take(em, 12);
     skip[0] = 0;
     if (text_side_built(dst)) {
         text_side_build(em, dst, d);
@@ -5517,6 +5587,10 @@ static int val_text_move(emitter *em, const ir_expr *e)
         out(em, "%s:\n", skip);
     first = (long)dst->a->value + (long)dst->lo;                        /* 4 */
     len = (long)dst->hi - (long)dst->lo + 1;
+    if (dst->kind == IRX_SUB_ARR) {     /* a part: its bounds are the two constants */
+        first = (long)dst->a->value + (long)dst->b->value;
+        len = (long)dst->c->value - (long)dst->b->value + 1;
+    }
     /* a side that is a component of a record went through R: R is loaded again by the
      * next statement (TM02 "modrec" line 21: R := address of r1 once more) */
     if (comp_array(src) || comp_array(dst))

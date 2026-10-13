@@ -2315,6 +2315,41 @@ static void t_text_into_bytes_component(void)
     expect_program("a text into a BYTES component", src, want, sizeof want / sizeof want[0]);
 }
 
+/* A part of a BYTES of the module as the target and the source of a text move (BUGS.md T6;
+ * probe be/TM03 on PLANC-500 G; regs.inc, text_side_build). The length is worked out by the
+ * program, and the descriptor lies in twelve bytes beside eight that stay unused. */
+static void t_text_into_part_of_bytes(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "BYTES : magic(1:20)\n"
+        "BYTES : word(1:5)\n"
+        "PROGRAM : main\n"
+        "  INISTACK stack\n"
+        "  'abracadabra' =: magic(5:15)\n"
+        "  magic(9:13) =: word\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* TM03 line 13: W1 := 5B; BY2 LADDR magic(W1); W2 =: B.40B; W3 := 17B; W3 + -4B;
+         * W3 =: B.34B; IF < GO - the eight bytes at B.24B stay unused */
+        "        w1 := $5\n"
+        "        by2 laddr d_MAGIC-1(r1)\n"
+        "        w2 =: b.32\n"
+        "        w3 := $15\n"
+        "        w3 + $-4\n"
+        "        w3 =: b.28\n"
+        "        if < go ",
+        /* TM03 line 15: the part as the source in the same twelve bytes, the target's
+         * descriptor behind them (B.50B), not in the eight bytes the source left unused */
+        "        w3 =: b.28\n"
+        "        w add3 $d_WORD-1,$1,b.44\n"
+        "        w move $5,b.40\n"
+    };
+    expect_program("a text into a part of a BYTES", src, want, sizeof want / sizeof want[0]);
+}
+
 /* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
  * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
  * 110B, a value without a group runs on into the next routine). The manual's reading is
@@ -2728,6 +2763,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.r_part_result_saved", t_r_part_result_saved },
     { "be_nd500.new_dispose_no_handler", t_new_dispose_no_handler },
     { "be_nd500.text_into_bytes_component", t_text_into_bytes_component },
+    { "be_nd500.text_into_part_of_bytes", t_text_into_part_of_bytes },
     { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },

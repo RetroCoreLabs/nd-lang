@@ -4829,6 +4829,39 @@ static void lower_statement(lowerer *lw, const fe_node *n)
             return;
         }
         if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[0] && e->kids[1] &&
+            lw->res->opt.data_layout != 100 &&
+            (is_sub_array(e->kids[0]) || is_sub_array(e->kids[1])) &&
+            (is_sub_array(e->kids[0]) || is_array_node(e->kids[0])) &&
+            (is_sub_array(e->kids[1]) ||
+             (is_array_node(e->kids[1]) && e->kids[1]->kind == N_NAME))) {
+            /* a text move with a PART of a BYTES on one side or on both:
+             * 'abc' =: s(5:15), s(9:13) =: t (BUGS.md T6; the tutorial program T0805).
+             * The back end takes a part of a BYTES of the module with constant bounds and
+             * stops by name for any other. */
+            ir_expr *side[2];
+            int k;
+            for (k = 0; k < 2; k++) {
+                const fe_node *sn = e->kids[k];
+                const fe_node *an = is_sub_array(sn) ? sn->kids[0] : sn;
+                const fe_type *et = an->kind == N_STRING ? NULL
+                                  : an->sym && an->sym->type ? array_element(an->sym->type) : NULL;
+                side[k] = is_sub_array(sn) ? sub_array_argument(lw, sn) : array_argument(lw, sn);
+                if (!side[k])
+                    return;
+                if ((an->kind != N_STRING && (!et || et->kind != TY_BYTE)) ||
+                    side[k]->kind == IRX_DESC) {
+                    refuse(lw, e, "a store of a part of an array that is not BYTES, or of a "
+                                  "BYTES parameter");
+                    return;
+                }
+            }
+            x = new_expr(lw, IRX_TEXT_MOVE, 1);
+            x->a = side[0];
+            x->b = side[1];
+            emit(lw, IRS_EVAL, n)->e = x;
+            return;
+        }
+        if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[0] && e->kids[1] &&
             (is_bytes_field(e->kids[0]) || is_bytes_field(e->kids[1])) &&
             (is_bytes_field(e->kids[0]) || is_array_node(e->kids[0])) &&
             (is_bytes_field(e->kids[1]) ||

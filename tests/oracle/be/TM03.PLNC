@@ -1,0 +1,22 @@
+MODULE tm03
+% A PART of a BYTES of the module, with constant bounds, as the target and as the source
+% of a text move (BUGS.md T6; the tutorial program T0805): a literal into a part, a part
+% into a whole BYTES, a part that starts at the lowest index of a BYTES whose lowest index
+% is 0, and a part into a part.
+INTEGER ARRAY : stack(0:300)
+BYTES : magic(1:20)
+BYTES : word(1:5)
+BYTES : zero(0:9)
+PROGRAM : main
+  INISTACK stack
+  '....................' =: magic
+  'abracadabra' =: magic(5:15)
+  OUTPUT(1,'A',magic)
+  magic(9:13) =: word
+  OUTPUT(1,'A',word)
+  '0123456789' =: zero
+  'xy' =: zero(0:1)
+  magic(5:8) =: zero(4:7)
+  OUTPUT(1,'A',zero)
+ENDROUTINE
+ENDMODULE

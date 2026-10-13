@@ -2821,7 +2821,7 @@ An array of arrays `INTEGER ARRAY ARRAY : k(1:2,1:3) := ((1,2,3),(4,5,6))` (`ch0
 record inside `book : b1 := ('PLANC manual', (1986, 5, 17), 310)` (`ch09/T0902`); an array of records
 `pair ARRAY : pt(1:2) := ((1, 2), (3, 4))` (`ch09/T0909`): "not compiled yet: this kind of start value".
 
-### T6 - A text stored into a part of a BYTES is not built (the BYTES component of a record: built 2026-10-13)
+### T6 - A text stored into a BYTES component of a record, and into a part of a BYTES (BUILT 2026-10-13; the unmeasured forms stop by name)
 
 **Built 2026-10-13:** a BYTES that is a component of a record as the target or the source of a text move
 and as the text of OUTPUT, for a record of the module, of a routine, behind a pointer, an element of an
@@ -2831,11 +2831,15 @@ programs `ch09/T0904` and `ch09/T0907` print what the real programs print; `ch09
 text stores and stops at T8. `docs/be-nd500/byte-differences.md` 37. Not measured, refused by name: a
 BYTES component of a record that lies inside another record of the module; the ND-100.
 
-**Open:** a text stored into a PART of a BYTES, and a part as the source: `'abracadabra' =: magic(5:15)`,
-`magic(9:13) =: word` (`ch08/T0805`): "not compiled yet: a store of a whole array or of text". Measured
-on PLANC-500 G for the first: `W1 := 5B; BY2 LADDR magic(W1); W2 =: B.40B; W3 := 17B; W3 + -4B;
-W3 =: B.34B; IF < GO; W1 CLR; W2 CLR; BY SMOVE literal,B.34B` - the length is worked out when the program
-runs.
+**Built 2026-10-13 as well:** a PART of a BYTES of the module with constant bounds as the target and as
+the source: `'abracadabra' =: magic(5:15)`, `magic(9:13) =: word`, a part into a part. Real code: `W1 := 5B;
+BY2 LADDR magic(W1); W2 =: B.40B; W3 := 17B; W3 + -4B; W3 =: B.34B; IF < GO; W1 CLR; W2 CLR; BY SMOVE
+literal,B.34B` - the length is worked out when the program runs, and the descriptor lies in a temporary
+of twelve bytes beside eight that stay unused. Probe `tests/oracle/be/TM03` is the real object and domain;
+the tutorial program `ch08/T0805` passes. `docs/be-nd500/byte-differences.md` 37.
+
+**Open, stops the compile by name (not measured):** a part whose bounds are not both constants; a part of
+a BYTES of a routine, of a BYTES parameter or of a BYTES component.
 
 ### T7 - A whole array stored into an array that is not BYTES is not built
 
