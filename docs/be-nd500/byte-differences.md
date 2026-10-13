@@ -3064,5 +3064,43 @@ frame has no address as a number); whether the register that held it is forgotte
 was not measured, and ours does not forget it.
 
 **Tests.** Unit case `be_nd500.pointer_store_forgets_nothing`; the six probes in
-`tests/bytes/MATCH`, `tests/ndlink/order/LIST` with a packed real domain each,
-`tests/oracle/MANIFEST`, `e2e_nd500`.
+`tests/bytes/MATCH`, `tests/ndlink/order/LIST` or `tests/ndlink/whole` with a packed real domain
+each, `tests/oracle/MANIFEST`, `e2e_nd500`.
+
+## 32. Card R7: the frame words of a handler's part results are free again behind the handler (FL04 copied)
+
+**What the statement means.** In `f(m + 10) + bad(7) =: s` the value of `f(m + 10)` waits while
+`bad(7)` is called. `bad` leaves through its error exit, the handler runs, and the statement
+goes on: the sum is the waiting value plus what the handler leaves. With `f(m + 10)` = 14 and
+10 from the handler the sum is 24. (No line of the manual is cited for this in the earlier
+documents and none was looked up: NOT VERIFIED against the manual text.)
+
+**Real compiler (PLANC-500 G, measured).** One pool of frame words for the whole routine
+(0800B6D1); a word is free as soon as its value was used. The handler stands in front of the
+statements it serves, so the word its own part result took is free again when those statements
+are written, and their part result takes the same word. When the handler then runs in the
+middle of such a statement it overwrites the waiting value.
+
+| probe | source | real code | real prints | the sum as written |
+|---|---|---|---|---|
+| `FL04` | handler `f(m) + f(m + 2) =: t`; behind it `f(m + 10) + bad(7) =: s` | `W1 =: B.44B` in the handler and in the statement; ENTS 50B | 14 | 24 |
+| `FL05` `two` | handler `f(m) + f(m + 2) + f(m + 4) =: t`; behind it `f(m + 10) + f(m + 20) + bad(7) =: s` and `f(m + 30) + f(m + 40) =: u` | every part result is `B.44B` | 28, 18, 78 | |
+| `FL05` `seq` | two handlers one after the other, a statement behind each | first: `L =: B.40B`, part results `B.44B`; second handler `L =: B.44B`, its part result and the statement's `B.50B` | 31, 10, 12 | |
+
+**Ours (before).** A mark (`handler_high` in `src/be-nd500/emit.c`) kept the words a handler
+took away from the code behind it: one word more in the frame (ENTS 54B), `B.50B` for the
+statement's part result, and 24 printed for `FL04`.
+
+**Ours (now).** The mark is gone. `FL04` left `tests/bytes/OPEN`; `FL04` and `FL05` are the real
+object byte for byte and the real domain file and are in `e2e_nd500`, where they print what
+the real programs print.
+
+**Host.** The C back end keeps every part result in a C variable of its own: a host program
+prints 24 for `FL04` (`PLAN.md` Q21).
+
+**Not proven.** A handler inside a handler, and a handler in a routine inside a routine: the
+words such an inner subroutine takes are still fenced off (`temp_floor = max_temps` in
+`val_sub`), not probed in this card.
+
+**Tests.** Unit case `be_nd500.handler_words_are_shared`; both probes in `tests/bytes/MATCH`,
+with a packed real domain each, `tests/oracle/MANIFEST`, `e2e_nd500`.

@@ -2043,6 +2043,62 @@ static void t_pointer_store_forgets_nothing(void)
                    sizeof want / sizeof want[0]);
 }
 
+/* The words of the frame a handler took for its part results are free again for the code
+ * behind it (card R7; probes be/FL04 and be/FL05 on PLANC-500 G): the handler's part
+ * result and the part result of the statement that calls it are both W1 =: B.44B, so the
+ * handler overwrites the statement's part result when it runs in the middle of it (the
+ * real program prints 14 where 14 + 10 is 24). Ours copies the real compiler (owner's rule
+ * of 2026-10-13, docs/be-nd500/byte-differences.md 32). */
+static void t_handler_words_are_shared(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:400)\n"
+        "INTEGER : t\n"
+        "ROUTINE VOID,INTEGER (INTEGER) : f(x)\n"
+        "  x + 1 RETURN\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,INTEGER (INTEGER) : bad(x)\n"
+        "  IF x = 7 THEN\n"
+        "    1 ERRETURN\n"
+        "  ENDIF\n"
+        "  x + 1 RETURN\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,INTEGER (INTEGER) : hclash(m)\n"
+        "  INTEGER : s\n"
+        "  ON ROUTINEERROR DO\n"
+        "    f(m) + f(m + 2) =: t\n"
+        "  ENDON\n"
+        "  f(m + 10) + bad(7) =: s\n"
+        "  s RETURN\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "  INISTACK stack\n"
+        "  hclash(3) =: t\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    char *as = compile("the words of a handler", src, strlen(src), 1);
+    const char *h, *mn, *q;
+    int n36 = 0;
+
+    CHECK(as != NULL);
+    if (!as)
+        return;
+    h = strstr(as, "\np_HCLASH:\n");
+    mn = strstr(as, "\np_MAIN:\n");
+    CHECK(h != NULL && mn != NULL && h < mn);
+    if (h && mn && h < mn) {
+        /* FL04: ENTS 50B (40 bytes); W1 =: B.44B in the handler and in the statement */
+        CHECK(strstr(h, "        ents $40:w\n") != NULL && strstr(h, "        ents $40:w\n") < mn);
+        for (q = h; (q = strstr(q, "        w1 =: b.36\n")) != NULL && q < mn; q++)
+            n36++;
+        CHECK_INT(n36, 2);
+        q = strstr(h, "b.40");                  /* no word of its own for the second one */
+        CHECK(q == NULL || q > mn);
+    }
+    free(as);
+}
+
 /* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
  * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
  * 110B, a value without a group runs on into the next routine). The manual's reading is
@@ -2451,6 +2507,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.monitor_call_array_call", t_monitor_call_array_call },
     { "be_nd500.in_place_keeps_zero_and_one", t_in_place_keeps_zero_and_one },
     { "be_nd500.pointer_store_forgets_nothing", t_pointer_store_forgets_nothing },
+    { "be_nd500.handler_words_are_shared", t_handler_words_are_shared },
     { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },

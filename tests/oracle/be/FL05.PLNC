@@ -1,0 +1,50 @@
+MODULE fl05
+% As FL04, other shapes (card R7): a handler with TWO part results waiting at once, the
+% statement behind it with two as well, a second statement behind that, and a routine
+% with two handlers one after the other. Which words of the frame does each part result
+% get? bad(7) leaves through its error exit, so the handler in force runs in the middle of
+% the statement.
+INTEGER ARRAY : stack(0:400)
+INTEGER : n := 3, g, t, u
+ROUTINE VOID,INTEGER (INTEGER) : f(x)
+  x + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : bad(x)
+  IF x = 7 THEN
+    1 ERRETURN
+  ENDIF
+  x + 1 RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : two(m)
+  INTEGER : s
+  ON ROUTINEERROR DO
+    f(m) + f(m + 2) + f(m + 4) =: t
+  ENDON
+  f(m + 10) + f(m + 20) + bad(7) =: s
+  f(m + 30) + f(m + 40) =: u
+  s RETURN
+ENDROUTINE
+ROUTINE VOID,INTEGER (INTEGER) : seq(m)
+  INTEGER : s
+  ON ROUTINEERROR DO
+    f(m) + f(m + 2) =: t
+  ENDON
+  f(m + 10) + bad(7) =: s
+  ON ROUTINEERROR DO
+    f(m + 1) + f(m + 3) =: u
+  ENDON
+  f(m + 50) + bad(7) + s =: s
+  s RETURN
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  two(n) =: g
+  OUTPUT(1, 'I6', g)
+  OUTPUT(1, 'I6', t)
+  OUTPUT(1, 'I6', u)
+  seq(n) =: g
+  OUTPUT(1, 'I6', g)
+  OUTPUT(1, 'I6', t)
+  OUTPUT(1, 'I6', u)
+ENDROUTINE
+ENDMODULE

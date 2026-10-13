@@ -494,8 +494,6 @@ static int temp_take(emitter *em, int size)
     if (i >= em->max_temps)
         i = temp_new(em, size, 1);      /* at the frame counter, in its true size */
     em->slot[i] = 1;
-    if (em->handler_depth && i + 1 > em->handler_high)
-        em->handler_high = i + 1;
     return (int)em->temp_base + (int)em->slot_at[i];
 }
 
@@ -5425,9 +5423,22 @@ static void val_new_range(emitter *em, const ir_expr *lo_st, const ir_expr *hi_s
  *                                 of a FOR over a list ends like a routine: GENFEND)
  *   The pool of temporaries is the one of the routine: a handler may use the words the
  *   code in front of it used (it is called only from the statements behind its ENDON),
- *   and the words it took for part results are kept from the code behind it
- *   (temp_floor, handler_high); the body of a FOR over a list shares every word with the
- *   code in front of it and behind it (it is called only by the head of its own FOR).
+ *   and the words it took for part results are FREE AGAIN for the code behind it - so a
+ *   statement behind the handler keeps a part result in the very word the handler uses
+ *   for its own, and when the handler runs in the middle of that statement it overwrites
+ *   the part result. The body of a FOR over a list shares every word with the code in
+ *   front of it and behind it (it is called only by the head of its own FOR).
+ * COPIED FROM PLANC-500 G, AGAINST WHAT THE STATEMENT MEANS (owner's rule of 2026-10-13;
+ *   card R7; BUGS.md C9): tests/oracle/be FL04 - handler "f(m) + f(m + 2) =: t", behind it
+ *   "f(m + 10) + bad(7) =: s" with bad leaving through its error exit: both part results
+ *   are W1 =: B.44B, the real program prints 14 for s where 14 + 10 is 24. FL05 - a
+ *   handler with two part results one after the other, a statement with two behind it,
+ *   and a routine with two handlers: every part result of the first routine is B.44B,
+ *   the second handler's return address is L =: B.44B and its part result B.50B, as is
+ *   the part result of the statement behind it; the real program prints 28 18 78 31 10
+ *   12. Until card R7 ours kept the words a handler took away from the code behind it
+ *   (a mark "handler_high") and printed 24 for FL04.
+ *   docs/be-nd500/byte-differences.md 32.
  * Why: PLANC-500 G has one pool for a whole routine (0800B6D1) and no fence: its tables are
  *   cleared at the entry of a local subroutine by the real compiler itself. The addresses
  *   earlier rounds read for this belong to the HANDLER and to the FOR over a list, NOT to a
@@ -5473,10 +5484,9 @@ static int val_sub(emitter *em, const ir_stmt *s)
         forget_everything(em);
         kind = s->e ? 1 : for_list_slot(em, s->slot) ? 2 : 0;
         em->sub_kind[em->sub_depth++] = (unsigned char)kind;
-        if (s->e && !em->handler_depth) {
+        if (s->e && !em->handler_depth)
             em->handler_depth = em->sub_depth;
-            em->handler_high = em->temp_floor;
-        } else if (kind != 2)
+        else if (kind != 2)
             em->temp_floor = em->max_temps;
         out(em, "L%d:\n", em->label_base + s->label);
         out(em, "        entd\n");
@@ -5512,11 +5522,9 @@ static int val_sub(emitter *em, const ir_stmt *s)
                 savrg(em, i);
             forget_everything(em);
         }
-        if (em->handler_depth && em->handler_depth == em->sub_depth) {
-            if (em->handler_high > em->temp_floor)
-                em->temp_floor = em->handler_high;
-            em->handler_depth = 0;
-        } else if (kind != 2)
+        if (em->handler_depth && em->handler_depth == em->sub_depth)
+            em->handler_depth = 0;      /* its words are free for the code behind it (the head) */
+        else if (kind != 2)
             em->temp_floor = em->max_temps;
         em->sub_depth--;
         return 1;

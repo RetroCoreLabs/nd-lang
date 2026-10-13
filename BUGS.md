@@ -897,10 +897,14 @@ their text is unchanged for every probe), and the ND-500 back end places them at
 statement: the limit of a FOR, the selector of a CASE, the return address of a handler
 (lowest free, kept), the return address of a FOR over a list (a new word, kept). Probes
 `be/FL01`, `FL02`, `FL03` match. Open:
-- **`be/FL04`, a written difference.** PLANC-500 G lets a handler's own part result take
+- **`be/FL04`: copied from the real compiler by card R7 (2026-10-13), the real object now.**
+  PLANC-500 G lets a handler's own part result take
   the word the statement it is called from keeps its part result in: "f(m + 10) + bad(7)
   =: s" under a handler with "f(m) + f(m + 2) =: t" gives 14 in the real program (the 14
-  of f(m + 10) is overwritten with 4). Ours keeps the two apart and prints 24.
+  of f(m + 10) is overwritten with 4). Until card R7 ours kept the two apart and printed 24;
+  now the words a handler took are free again for the code behind it and ours prints 14.
+  The new probe `be/FL05` (two part results in the handler, two behind it, two handlers in a
+  row) is the real object too (`docs/be-nd500/byte-differences.md` 32).
 - a narrow temporary is a whole word in ours and one byte at the frame counter in the
   real frame (seen in `BE33`); the words of the set operators, of NEW of an array and of
   a routine inside a routine are not placed by the back end (`BE22`, `USE01` not read

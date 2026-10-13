@@ -139,8 +139,6 @@ typedef struct {
                                        routine (or one this file is not told about), 1 a
                                        handler, 2 the body of a FOR over a list */
     int     handler_depth;          /* sub_depth inside the handler being written, or 0 */
-    int     handler_high;           /* the first word above every temporary the handler
-                                       being written has taken for a part result */
     char   *raw;                    /* the body of the routine as it was written, while
                                        frame_rewrite makes the final text of it; kept here
                                        so that the way out after a limit gives it back */
@@ -641,8 +639,6 @@ static int temp_new(emitter *em, int size, int state)
     em->slot_at[i] = at;
     em->temp_top = at + (uint32_t)size;
     em->max_temps = i + 1;
-    if (em->handler_depth && i + 1 > em->handler_high)
-        em->handler_high = i + 1;
     return i;
 }
 
@@ -687,8 +683,6 @@ static int push_temps(emitter *em, int n)
             temp_new(em, 4, 1);         /* the old code's temporaries are words */
         em->slot[top + k] = 1;
     }
-    if (em->handler_depth && top + n > em->handler_high)
-        em->handler_high = top + n;
     return (int)em->temp_base + (int)em->slot_at[top];
 }
 
@@ -1011,7 +1005,7 @@ static void frame_plan(emitter *em, const ir_routine *rt)
     em->hid_slot = NULL;
     em->hid_region = NULL;
     em->hid_real = NULL;
-    em->sub_depth = em->handler_depth = em->handler_high = 0;
+    em->sub_depth = em->handler_depth = 0;
     memset(em->slot, 0, sizeof em->slot);
     memset(em->slot_size, 0, sizeof em->slot_size);
     memset(em->slot_at, 0, sizeof em->slot_at);
