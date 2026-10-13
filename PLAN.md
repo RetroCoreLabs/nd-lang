@@ -473,9 +473,12 @@ made by the harness).
 
 - No machine-specific paths in any file here. Sibling repositories are named, not located.
 - A test that fails names a real defect or goes into BUGS.md. No tolerated-failure counts.
-- The spec is the manuals. Agreeing with the real compiler is a regression check, not proof.
-- Where the real compiler's result comes from a fault of its own, ours follows the manual and the case is a written
-  difference with exact places (decided 2026-10-12; probe `be/BE08`).
+- COPY THE REAL COMPILER (owner, 2026-10-13; this replaced "the spec is the manuals" and "where the real compiler's
+  result comes from a fault of its own, ours follows the manual"). Ours does what the real compiler does, proved by a
+  probe run on it; the difference with the manual is written down with the manual sentence, the probe, real, manual
+  and ours; a unit case for ours and the probe's real object and output for the oracle. Not sure: refused by name
+  with an open `BUGS.md` entry. All twelve old written differences of the ND-500 were copied on 2026-10-13
+  (`docs/be-nd500/byte-differences.md` 26 to 33); the ND-100 ones (D12, D25, D26) are still to be reviewed.
 - Where an update goes: a finished todo is deleted here and its facts go into `docs/`; a new defect is a `BUGS.md` entry
   by its section letter; a new measurement is a file in `docs/measurements/` with its evidence; a decision for the owner
   is a Q here with its evidence; the "Where it stands" table is renewed from the gates only.
