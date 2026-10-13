@@ -1,0 +1,35 @@
+MODULE oe04
+% MONITOR_CALL with a value that is a call, behind an ARRAY parameter (card T7). An array
+% parameter of MONITOR_CALL is three words (address, lowest, highest index). OE03 measured the
+% offset of W ADD2 B.10B only in front of single words: 24B + 4 * the number of the parameter.
+% Here the array stands in front of the call, so the forms tell whether an array counts as one
+% parameter or as three words: one array, a single word and an array, two arrays, an array and
+% a single word, and the call in front of the array. The routines are never called: the calls
+% only have to compile.
+INTEGER ARRAY : stack(0:300)
+INTEGER : dev, ch, g, k := 2
+INTEGER ARRAY : ia(0:9)
+BYTES : msg(0:9)
+ROUTINE VOID,INTEGER (INTEGER) : dbl(v)
+  v * 3 RETURN
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : onearr(n)
+  MONITOR_CALL(267B, ia, dbl(n))
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : wordarr(n)
+  MONITOR_CALL(267B, dev, ia, dbl(n))
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : twoarr(n)
+  MONITOR_CALL(267B, ia, msg, dbl(n))
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : arrword(n)
+  MONITOR_CALL(267B, ia, dev, dbl(n))
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : callarr(n)
+  MONITOR_CALL(267B, dbl(n), ia)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+OUTPUT(1,'I8',1)
+ENDROUTINE
+ENDMODULE

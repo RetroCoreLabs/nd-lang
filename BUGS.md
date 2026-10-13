@@ -2710,5 +2710,8 @@ are the real object, 21 open (all written differences held to exact places), `do
   place in `e2e_nd500`. Still open for those four places: `++` / `--`, a WRITE or READ WRITE parameter, a FOR variable (not
   probed; `packed_incr` stops by name), and `:=:` with a worked-out index of an array of records.
 - Not built, by name: the OTHER new uses (`++`, `--`, WRITE and READ WRITE parameter, FOR variable) of a component of some bits in a local record, behind a pointer, in an element of an
-  array of records; a FOR variable that is a component with a sign whose limit is worked out (a constant and a plain data-element are built, `PKU14`, `PKU17`, `PKU19`); a
-  MONITOR_CALL value with a call behind an array parameter.
+  array of records; a FOR variable that is a component with a sign whose limit is worked out (a constant and a plain data-element are built, `PKU14`, `PKU17`, `PKU19`).
+- Card T7 (2026-10-13): a MONITOR_CALL value with a call behind an array parameter is the real object (`OE04`, five forms).
+  An array (three words of the block) counts as ONE parameter in the number of the `ADD2` pair: 24B + 4 * (the number of the
+  parameter) holds unchanged (`docs/be-nd500/byte-differences.md` 21.2). `OE04` has its packed real domain, a live line in
+  `tests/ndlink/order/LIST`, its place in `e2e_nd500` and the unit case `be_nd500.monitor_call_array_call`.

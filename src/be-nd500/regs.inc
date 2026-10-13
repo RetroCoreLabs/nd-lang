@@ -4582,22 +4582,21 @@ static void val_mon_call(emitter *em, const ir_expr *e)
              *   parameters have a word), "dev, dbl(n) + dbl(n + 1)" 34B twice (each call has
              *   its pair), "dev, dbl(dbl(n))" 34B once (the outer call has none: nothing
              *   is stored in front of it).
-             * Limit: measured only in front of single words. A value with a call behind an
-             *   ARRAY parameter (three words) is not measured and stops the compile. Only
-             *   the values wrap_expr takes (the forms TS04 shows) are written this way;
-             *   another value with a call stays as before.
+             * An ARRAY parameter (three words in the block) counts as ONE parameter in
+             *   this number, like a single word: tests/oracle/be OE04 (card T7) -
+             *   "ia, dbl(n)" 34B, "dev, ia, dbl(n)" 40B, "ia, msg, dbl(n)" 40B (two
+             *   arrays, six words, and still the 3rd parameter), "ia, dev, dbl(n)" 40B,
+             *   "dbl(n), ia" 30B. The three words of the array are copied (BY BMOVE) in
+             *   front of the ADD2 when the array stands in front of the call, behind the
+             *   second ADD2 when it stands behind.
+             * Limit: only the values wrap_expr takes (the forms TS04 shows) are written
+             *   this way; another value with a call stays as before.
              */
             struct regmem *rm = rm_of(em);
-            int j;
             rm->frees_up = 0;
             if (a->e->kind != IRX_CONST && !is_place(a->e) && !plain_expr(a->e) &&
-                wrap_expr(a->e)) {
-                for (j = 0; j < i; j++)
-                    if (e->args[j].mode == IRA_DESC)
-                        limit_hit("a MONITOR_CALL value with a call behind an array "
-                                  "parameter (not measured)");
+                wrap_expr(a->e))
                 rm->frees_up = 20L + 4L * (long)(i + 1);
-            }
             /*
              * A VALUE THAT IS WORKED OUT STAYS IN ITS REGISTER UNTIL THE CALL
              *

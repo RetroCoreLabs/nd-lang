@@ -2330,8 +2330,24 @@ Rule: the offset of the j-th parameter (counted from 1, every parameter, also on
 of its own) is 24B + 4 * j, octal - the slot it has in the block of the CALL of `#MON_P`; the number of the monitor call is
 the slot at 24B and is stored first, so even the first parameter has something to step over (an ordinary call has none for the
 first parameter it stores). `val_mon_call` sets `frees_up` to that number for a value that `wrap_expr` takes. The number is
-written as a plain number; no marked operand in `frame_rewrite` was needed. Behind an array parameter (three words) the form
-is not measured and stops the compile.
+written as a plain number; no marked operand in `frame_rewrite` was needed.
+
+Behind an array parameter (three words of the block), card T7, probe `OE04`, listing read in order:
+
+| Source | `W ADD2 B.10B,` | Words in front |
+|---|---|---|
+| `MONITOR_CALL(267B, ia, dbl(n))` | 34B | the number, the three words of `ia` (B.34B to B.44B) |
+| `MONITOR_CALL(267B, dev, ia, dbl(n))` | 40B | the number, the three words |
+| `MONITOR_CALL(267B, ia, msg, dbl(n))` | 40B | the number, six words (B.34B to B.60B) |
+| `MONITOR_CALL(267B, ia, dev, dbl(n))` | 40B | the number, the three words |
+| `MONITOR_CALL(267B, dbl(n), ia)` | 30B | the number |
+
+So an array counts as ONE parameter in the number, like a single word: the rule 24B + 4 * j holds unchanged, and the number
+says nothing about how many words of the frame are taken (two arrays take six words and the call is still at 40B). The
+three words of an array in front of the call are copied (`BY BMOVE descriptor,B.34B,14B`) before the first `ADD2`; those of
+an array behind the call after the second `ADD2`. The value of the call is saved (`W1 =: B.50B`, `B.64B` behind two arrays)
+into the word behind the array words. Ours wrote all five forms as the real compiler does once the refusal was taken out;
+`OE04` is the real object and the real domain file.
 Second rule seen in `OE03` ("last"): a value that needs code stays in its register until the CALL, as for a STANDARD call
 (`std_arg` `defer`): the sum `ch + 1` is saved by the CALL of `dbl` (`W1 =: B.34B`), not in front of the `ADD2`.
 
@@ -2377,7 +2393,8 @@ All on a RECORD PACKED that is a data-element of the module, ND-500 layout only 
 - `++`, `--`, `:=:` on a component of some bits in a local record, behind a pointer, or in an element of an array of records:
   stop the compile by name; a component with a sign under `:=:`, an enumeration or a signed FOR variable, `REVERSE`: stop by
   name. `PKU10`, `PKU11`, `PKA01`, a component in `MONITOR_CALL`: unchanged (not built / not measured).
-- `OE03` with an array parameter in front of a call-valued parameter (three words): not measured.
+- `OE03` with an array parameter in front of a call-valued parameter (three words): measured and built later (card T7,
+  probe `OE04`, 21.2).
 - The ND-100 gate (`e2e_nd100`) was not run (another worker is in `src/be-nd100`); `brf_unit` was run. The front end changes
   are guarded by `data_layout != 100`.
 

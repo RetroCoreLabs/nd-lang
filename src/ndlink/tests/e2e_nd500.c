@@ -115,6 +115,7 @@ static const program programs[] = {
     { "be/BE29", "NDLINK_MON_LIB", 1 },
     { "be/OE02", "NDLINK_MON_LIB", 1 },
     { "be/OE03", "NDLINK_MON_LIB", 1 },
+    { "be/OE04", "NDLINK_MON_LIB", 1 },
     P("be/PKU01"), P("be/PKU02"), P("be/PKU04"), P("be/PKU05"), P("be/PKU12"), P("be/PKU13"), P("be/PKU14"), P("be/PKU15"), P("be/PKU16"),
     P("be/PKU17"), P("be/PKU18"), P("be/PKU19"), P("be/PKU20"), P("be/PKU21"), P("be/PKU22"), P("be/PKU23"),
     P("be/BE33"), P("be/BE35"),

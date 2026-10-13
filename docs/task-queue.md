@@ -1,6 +1,6 @@
 # Task queue
 
-**Next:** card T1. One card at a time. When a card ends, the next one starts in a NEW agent with an empty context.
+**Next:** card T8. One card at a time. When a card ends, the next one starts in a NEW agent with an empty context.
 
 ## How the queue is run (owner's rule, 2026-10-13)
 
@@ -31,13 +31,6 @@ Each card: id, task, files, done when, gates.
 
 ### ND-500
 
-- **T1. Entry of a local subroutine, trace.** Task: trace the real PLANC-500 G on two probes (one with a local subroutine, one without; add `--trace-file` to the `run_shell` line of `tools/oracle/planc500-oracle.sh`) and list the addresses executed only in the first. Files: `tools/oracle/planc500-oracle.sh`, `docs/be-nd500/byte-differences.md` section 22 (hand-over note exists). Done when: the routine addresses are written into section 22, with the first six steps read. Gates: none.
-- **T2. Entry of a local subroutine, rule.** Needs T1. Task: read the routine found in T1 in the disassembly, write the rule, fix the wrong comment in `val_sub` (`src/be-nd500/regs.inc`). Done when: the comment is true and cites the addresses. Gates: unit.
-- **T3. Local subroutine, positions.** Needs T2. Task: probe a local subroutine first, last, between statements, nested depth 2, with and without parameters; compare with ours; one probe per differing case. Gates: unit, bytes_nd500, domains_nd500, e2e_nd500.
-- **T4. Packed `:=:` on a signed component.** Probe, then build or hold as a written difference. Gates as T3.
-- **T5. Packed FOR variable (signed, enumeration, counting down).** Same method. Gates as T3.
-- **T6. Packed uses on records not in a module.** Same method. Gates as T3.
-- **T7. MONITOR_CALL value with a call behind an array parameter.** Same method. Gates as T3.
 - **T8. PKU10, PKU11, PKA01: measure and write down only.** No code change (needs Q3).
 - **T9. Re-check the open ND-500 entries of `BUGS.md`, part 1 (A and B series).** Run each against the current tree; close those proven; write what blocks the rest. Gates: the ones the entry names.
 - **T10. Same, part 2 (C series).**

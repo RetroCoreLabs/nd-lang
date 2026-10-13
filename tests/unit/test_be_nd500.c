@@ -1770,6 +1770,98 @@ static void t_monitor_call(void)
     planc_source_free(source);
 }
 
+/* MONITOR_CALL with a value that is a call, and an ARRAY parameter beside it (card T7,
+ * probe be/OE04, the real listing read in order). The number in the pair of W ADD2 B.10B
+ * around the inner call is 24B + 4 * the number of the parameter, and an array - three words
+ * of the block - counts as ONE parameter: 34B (28) behind one array, 40B (32) behind two
+ * arrays, 30B (24) for a call in front of an array. The three words of an array in front of
+ * the call are copied before the first ADD2, those of an array behind it after the second. */
+static void t_monitor_call_array_call(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : dev\n"
+        "INTEGER ARRAY : ia(0:9)\n"
+        "BYTES : msg(0:9)\n"
+        "ROUTINE VOID,INTEGER (INTEGER) : dbl(v)\n"
+        "  v * 3 RETURN\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID (INTEGER) : onearr(n)\n"
+        "  MONITOR_CALL(267B, ia, dbl(n))\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID (INTEGER) : twoarr(n)\n"
+        "  MONITOR_CALL(267B, ia, msg, dbl(n))\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID (INTEGER) : callarr(n)\n"
+        "  MONITOR_CALL(267B, dbl(n), ia)\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* OE04 line 17: W MOVE 267B,B.30B; BY BMOVE ..,B.34B,14B; W ADD2 B.10B,34B;
+         * R := B.10B; W MOVE B.24B,R.24B; CALL dbl; IF K RET; W ADD2 B.10B,-34B;
+         * W1 =: B.50B; CALL #MON_P,5B,B.30B,IND(B.34B),IND(B.40B),IND(B.44B),B.50B */
+        "        w move $183,b.24\n"
+        "        by bmove vd_0,b.28,$12\n"
+        "        w add2 b.8,$28\n"
+        "        r := b.8\n"
+        "        w move b.20,r.20\n"
+        "        call p_DBL,$0\n"
+        "        if k ret\n"
+        "        w add2 b.8,$-28\n"
+        "        w1 =: b.40\n"
+        "        call ndlib_MON_P,$5,b.24,ind(b.28),ind(b.32),ind(b.36),b.40\n",
+        /* OE04 line 23: two arrays are six words and the call is still the 3rd
+         * parameter: W ADD2 B.10B,40B; the value waits in B.64B */
+        "        by bmove vd_1,b.28,$12\n"
+        "        by bmove vd_2,b.40,$12\n"
+        "        w add2 b.8,$32\n"
+        "        r := b.8\n"
+        "        w move b.20,r.20\n"
+        "        call p_DBL,$0\n"
+        "        if k ret\n"
+        "        w add2 b.8,$-32\n"
+        "        w1 =: b.52\n"
+        "        call ndlib_MON_P,$8,b.24,ind(b.28),ind(b.32),ind(b.36),ind(b.40),ind(b.44),"
+        "ind(b.48),b.52\n",
+        /* OE04 line 29: the call first (30B), the array's words copied behind the
+         * second ADD2, the value saved by the CALL of #MON_P into the word behind them */
+        "        w add2 b.8,$24\n"
+        "        r := b.8\n"
+        "        w move b.20,r.20\n"
+        "        call p_DBL,$0\n"
+        "        if k ret\n"
+        "        w add2 b.8,$-24\n"
+        "        by bmove vd_3,b.28,$12\n"
+        "        w1 =: b.40\n"
+        "        call ndlib_MON_P,$5,b.24,b.40,ind(b.28),ind(b.32),ind(b.36)\n"
+    };
+    planc_source *source;
+    planc_result *res;
+    const ir_unit *unit;
+    char *as = NULL;
+    size_t i;
+
+    source = planc_source_from_buffer("moncallarr", src, sizeof src - 1);
+    res = planc_analyse(source, NULL);
+    unit = planc_lower(res);
+    CHECK(unit != NULL);
+    if (unit)
+        as = nd500_emit(unit, NULL);
+    CHECK(as != NULL);
+    for (i = 0; as && i < sizeof want / sizeof want[0]; i++)
+        if (!strstr(as, want[i])) {
+            printf("    these lines are missing:\n%s    got:\n%s\n", want[i], as);
+            ptest_failed_checks++;
+        }
+    free(as);
+    planc_free(res);
+    planc_source_free(source);
+}
+
 /* A single value stored into a whole BYTES data-element fills it (probes BE33, TS01,
  * TS03; regs.inc, val_fill): a value that is worked out goes into a byte of the frame of
  * its own, eight bytes are kept for a string descriptor, W2 CLR, BYn SFILL descriptor. */
@@ -2060,6 +2152,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.records_as_parameters", t_records_as_parameters },
     { "be_nd500.routine_with_its_own_stack", t_routine_with_its_own_stack },
     { "be_nd500.monitor_call", t_monitor_call },
+    { "be_nd500.monitor_call_array_call", t_monitor_call_array_call },
     { "be_nd500.fill_bytes", t_fill_bytes },
     { "be_nd500.arrays_and_records", t_arrays_and_records },
     { "be_nd500.using", t_using },

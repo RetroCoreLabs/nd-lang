@@ -195,8 +195,7 @@ the compile by name).
    `HST02`; the addresses in the comment are those of earlier rounds and were not read again.
 2. [back end] Measure, then build or refuse by a probe: a component of some bits in `MONITOR_CALL`; an array passed to a
    STANDARD routine (the REAL program traps with `No data capability`, round fourteen: find out whether any array can be
-   passed there); a MONITOR_CALL value with a call behind an array parameter (three words, `OE03`'s rule is only measured
-   for single words).
+   passed there).
 3. [back end] Packed uses still refused (A2, A18): `++`, `--`, `:=:`, a WRITE or READ WRITE parameter and a FOR variable are
    built (round fifteen) for a component of a record of the module only - left, each stops the compile by name: the same in
    a local record, behind a pointer, in an element of an array of records; a FOR variable
