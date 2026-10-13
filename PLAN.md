@@ -19,6 +19,10 @@ the emulated ND-5000 and on a real ND-5000.
 
 ## Where it stands
 
+Rows that say 2026-10-13 were measured by the coordinator of that day in an own build folder (Debug with
+`-fsanitize=address,undefined`), library variables set, nothing skipped. `e2e_nd100` and `e2e_chat_host` were
+NOT run that day; their rows are older. The other rows are as the earlier rounds left them:
+
 Measured in this round (machine date 2026-10-12; the other documents of the round carry 2026-10-13), in a Debug build
 with `-fsanitize=address,undefined`. Every gate that was run passed except the one case named in the unit row. The host
 gates were not run; those rows are taken from the files named. The ND-100 rows are from the ND-100 worker's own runs of
@@ -26,13 +30,13 @@ the same day (`e2e_nd100`, `planc_unit_tests`, `brf_unit`).
 
 | What | Number | Gate (measured unless it says otherwise) |
 |---|---|---|
-| Unit suite | 162 of 162 cases (own build, Debug with sanitizers, round fifteen); `brf_unit` 1 of 1 and `planc_unit_tests` 162 of 162 again in the ND-100 worker's own build, round thirteen (518 message texts word for word, 41 open; `bytes_nd500` and `bytes_nd500_lengths` passed, `domains_nd500` 246 whole real files, `e2e_nd500` 226 of 226 and `e2e_host` 140 of 140 natively, 73 seconds, run again after the parser change) | `planc_unit_tests`, `brf_unit` |
+| Unit suite | 173 of 173 cases (2026-10-13, after card R8; own build, Debug with sanitizers; 565 message texts word for word, 42 open) | `planc_unit_tests` (ctest `unit`); `brf_unit` passed |
 | Message texts of the real compiler, word for word | 518 of 559 probes; 41 open (B1 11, B2 28, B5 2) (round fifteen, unit suite: 514 of 555, and round thirteen of the ND-100 worker: four more, `INI10`, `IND01` to `IND03`; and 24 probes of PLANC-100 F in `tests/oracle100-fe`) | `planc_unit_tests`, case "message texts"; `tests/oracle/TEXT-OPEN` |
-| ND-500 object bytes | 237 of 258 probes are the real object; 21 open, all written differences held to exact places (`BE22` is one place of the assembler, C16; `PKU01` is new, A2) (measured 2026-10-12, round fifteen) | `bytes_nd500`; every label where the jump pass counts it: 258 of 258 (`bytes_nd500_lengths`) |
-| ND-500 whole domain file from our chain | 246 are the real file; 1 held to its 16 places (the chat client); 1 refused (`PKA01`, A2) (round fifteen) | `domains_nd500` |
-| ND-500 programs run | `e2e_nd500` 226 of 226 programs print what the real build prints (not skipped); `e2e_host` 140 of 140 natively (round fifteen; 53 seconds) | `e2e_nd500`, `e2e_host` |
+| ND-500 object bytes | 310 of 312 probes are the real object (2026-10-13, after card R8); 2 open: `BE22` (one place of the assembler, C16) and `PL04` (C20). No written difference is left: the twelve old ones are copied from the real compiler (cards R1 to R8) | `bytes_nd500`; `bytes_nd500_lengths` passed |
+| ND-500 whole domain file from our chain | 319 are the real file; 1 refused by our compiler (2026-10-13, after card R8) | `domains_nd500` |
+| ND-500 programs run | `e2e_nd500` 298 of 298 programs print what the real build prints; `e2e_host` 146 of 146 natively, 61 seconds (2026-10-13, after card R8) | `e2e_nd500`, `e2e_host` |
 | Corpus programs PLANC-500 G compiles (13) | 9 are the real objects (`CHATSV` `CHATLIB` `CHATARR` `CHATCTST` `CHATKT` `CHATTST` `CHATVT` `KEYPROB` `SPLITA`); 4 differ only in written differences (`CHAT` 16 places, `CHATMON` 2, `CHATUI` 4, `TESTUI` 1) | `bytes_nd500` |
-| ndlink fed the real objects | the real file, every byte: 204 + 1 probes, 81 of 81 links (N20 closed: the real link of `OC02` had the Monitor Call Package in front of PLANC-LIB), 3 domains made on real SINTRAN but for the LINKLOCK; chat client and server whole | `ndlink_oracle` (74 unit cases in `ndlink_unit`), `ndlink_chat` 2 of 2 |
+| ndlink fed the real objects | the real file, every byte: 204 + 1 probes, 139 of 139 links, 3 domains made on real SINTRAN but for the LINKLOCK; chat client and server whole (2026-10-13, after card R8) | `ndlink_oracle` (74 unit cases in `ndlink_unit`), `ndlink_chat` 2 of 2 |
 | Tools and host runtime | 49 cases (lint, language server); 160 + 72 checks (runtime, ndmonlib binding); new, 2026-10-12: 37 (monitor call routines), 32 (host handlers), 195 (ndlibxmsg), 76 (screen library), 25 (terminal module, POSIX) | `tools_unit`, `host_unit`, `host_unit_mon`, `host_unit_monlib`, `host_unit_monx`, `host_unit_xmsg`, `host_unit_screen`, `host_unit_term` |
 | ND-100 gate | **Round thirteen (own build, Debug with sanitizers), `E2E100_LOAD_ALL` (about 30 minutes, the binary run by hand: ctest stops it at 900 s): 406 of 409 probes are the real object and `:PROG`, 0 failed; the 3 open are the written differences `RC03`, `KGJ`, `ELA`.** 46 new probes on the gate (a routine inside a routine, INISTACK in a routine, pointer calls, `IND(p).component`, layout, ASSERT, RETURN in a handler, BYTES with a negative lowest index); the sweep of every golden object: 417 the same, 3 differ (the written ones), 10 refused (the earlier eight and `NB4`, `NB5`). Round twelve: 360 of 363 probes, 0 failed. 53 new probes on the gate (the edges of D43, D2 in part, D4, D30, D41); the sweep of every golden object: 370 the same, 3 differ (the written ones), 8 refused (the same eight). Round eleven, measured with `E2E100_LOAD_ALL` (about 25 minutes): 304 of 307 probes are the real object and `:PROG`, 0 failed; 3 written differences open (`RC03` D12, `KGJ` D25, `ELA` D26). 20 new probes on the gate (`CHAT` and `CHATCTST` loaded with their libraries, `LA1`, `LVT`, `LVU`, `LVV`, `DQ1` to `DQ14`); the sweep of every golden object (`tools/oracle/nd100-diff/sweep.sh`): 313 the same, 3 differ (the written ones), 8 refused (`BE05` `HN6` `HN7` `LS` `MR1` `TM2` `TM3` `WO3`) | `e2e_nd100`; `BUGS.md` D39, D40, D42 closed, D43 |
 | Chat sources the real object, ND-100 | 11 of 12 (`CHATLIB` `CHATARR` `CHATKT` `CHATVT` `CHATSV` `CHATMON` `CHATTST` `CHATUI` `KEYPROB` `CHATCTST` `CHAT`); seven of them are loaded by the real BRF-LINKER from our objects and give the real `:PROG` (`CHAT:PROG` md5 5819a6d0..., 108 544 bytes); `CHATXMS` is a fragment. Server and client run on real SINTRAN from our files and the real ones: four pairs, the same screen text (`docs/chat/status.md` 11c) | `e2e_nd100` (`must`, `object_only`); the runs: `tools/oracle/chat100-run` |
@@ -223,11 +227,12 @@ the compile by name).
     instruction's data type, `BUGS.md` C16). Ours works round all five; the fix belongs in pcc-nd500.
 
 8. [back end] The old written differences, one card each under the owner's rule "copy the real compiler" (probe the edges
-   on the real compiler first, then copy, then write the difference with the manual): `FL04` (the frame word of a
-   handler's part result, C9) and `PKR05` (A18) are left. Each is held to exact places in `tests/bytes/OPEN` until its
-   card. `BE22` is one place of the assembler (C16, todo 7). Done: `BE08`, `CS09` (card R1), `PKU08`, `PKU01` (R2),
-   `FR04` (R3), `CS08` (R4), `RM07` (R5), `PT01`, `GEN22`, `PL01` (R6). Found on the way and open: C19 (`++` on a plain
-   data-element whose value is used, probe `RM07D`), C20 (the value behind two pointers as a parameter, probe `PL04`).
+   on the real compiler first, then copy, then write the difference with the manual): ALL DONE - `BE08`, `CS09` (card
+   R1), `PKU08`, `PKU01` (R2), `FR04` (R3), `CS08` (R4), `RM07` (R5), `PT01`, `GEN22`, `PL01` (R6), `FL04` (R7), `PKR05`
+   (R8); sections 26 to 33 of `docs/be-nd500/byte-differences.md`. What `tests/bytes/OPEN` still holds: `BE22`, one
+   place of the assembler (C16, todo 7), and `PL04` (C20). Found on the way and open, one card each: C19 (`++` on a
+   plain data-element whose value is used, probe `RM07D`, refused by name), C20 (the value behind two pointers as a
+   parameter, probe `PL04`).
 9. [back end, host] The host side of the copied differences waits for Q21.
 
 ### 3. ndlink

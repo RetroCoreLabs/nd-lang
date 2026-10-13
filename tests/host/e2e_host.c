@@ -105,9 +105,11 @@ static const program programs[] = {
     /* packing by bits (src/be-c/packed.inc): components of some bits of a RECORD PACKED
      * and elements of a BOOLEAN ARRAY PACKED - the six the ND-500 test runs */
     P("dcl/PKR01"), P("dcl/PKR03"), P("be/PKR06"), P("be/PKR07"), P("be/PKA02"), P("be/PKA03"),
-    /* ... and the four that came after them. dcl/PKR05 is NOT in the list, for the
-     * reason BE08 is not: the real program's output is not the manual's (BUGS.md A18;
-     * the note at the same place in src/ndlink/tests/e2e_nd500.c) */
+    /* ... and the four that came after them. dcl/PKR05 and dcl/PKR08 to PKR11 are in
+     * the list since card R8: where a component of a packed record declared "= another"
+     * lies is the real compiler's place now, in the front end, so the host program
+     * prints what the real ND-500 program prints (BUGS.md A18) */
+    P("dcl/PKR05"), P("dcl/PKR08"), P("dcl/PKR09"), P("dcl/PKR10"), P("dcl/PKR11"),
     /* be/PKU08 is in the list since card R2: ours copies the real compiler there (the
      * uncut register is the value of a store into a component of some bits) and prints
      * 13 and 300 as the real program does. */

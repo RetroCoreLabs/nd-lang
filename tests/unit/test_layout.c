@@ -341,6 +341,72 @@ static void t_packed_components_nd100(void)
  *   pd(8:15), 2 bytes, 8 and 15 set          0 129
  *   pe(5:20), 4 bytes, 5, 16 and 20 set      4 0 136 0
  *   pg(17:40), 4 bytes, 17, 32 and 40 set    64 0 128 128 */
+/* ND-500: where a component of a RECORD PACKED declared "= another component" lies (card
+ * R8; src/fe/layout.inc, rule 6). Measured on PLANC-500 G with tests/oracle/dcl PKR05 and
+ * PKR08 to PKR11: 8 or 16 bits END on the last byte of the component they name - so 16
+ * bits over the first byte of a record start one byte in FRONT of the record (the offset
+ * is -1, the 32-bit number 37777777777B of the real object) - and 32 bits over a byte are
+ * the four-byte pack word that holds the byte. The manual (RM 4541) has the two start at
+ * the same place; ours copies the real compiler (owner's rule of 2026-10-13,
+ * docs/be-nd500/byte-differences.md 33). */
+static void t_packed_equivalence_nd500(void)
+{
+    static const char text[] =
+        "MODULE m\n"
+        "TYPE uc = INTEGER RANGE (0:255)\n"
+        "TYPE us = INTEGER RANGE (0:65535)\n"
+        "TYPE ul = INTEGER RANGE (0:37777777777B)\n"
+        "TYPE eight = RECORD PACKED\n"
+        "  uc : b1, b2, b3, b4, b5, b6, b7, b8\n"
+        "  us : wa = b1\n"
+        "  us : wc = b3\n"
+        "  us : we = b5\n"
+        "  ul : la = b1\n"
+        "  ul : lc = b3\n"
+        "  ul : lf = b6\n"
+        "ENDRECORD\n"
+        "eight : v\n"
+        "ENDMODULE\n";
+    /* PKR08: wa bytes -1..0, wc bytes 1..2; PKR10: we H2 := R.3B, lf W2 := R.4B;
+     * PKR09: la and lc both the first word */
+    static const struct { const char *name; uint32_t offset, size; } want[] = {
+        { "WA", 0xFFFFFFFFu, 2 }, { "WC", 1, 2 }, { "WE", 3, 2 },
+        { "LA", 0, 4 }, { "LC", 0, 4 }, { "LF", 4, 4 }
+    };
+    /* PKR11: over an INTEGER4 and an INTEGER2 the narrower one is the LOW end
+     * (H2 := R.2B, R.6B; BY2 := R.3B, R.7B; BY3 := R.13B; BY2 := R.11B) */
+    static const want_component w11[] = {
+        { "R", "X1", 2, 2, 0, 0 },  { "R", "X2", 6, 2, 0, 0 },  { "R", "Y1", 3, 1, 0, 0 },
+        { "R", "Y2", 7, 1, 0, 0 },  { "R", "S2", 6, 2, 0, 0 },  { "R", "S1", 11, 1, 0, 0 },
+        { "R", "Z1", 9, 1, 0, 0 }
+    };
+    planc_options opt;
+    planc_source *src = planc_source_from_buffer("eqv", text, sizeof text - 1);
+    planc_result *res;
+    size_t i;
+
+    memset(&opt, 0, sizeof opt);
+    opt.target_machine = 500;
+    opt.data_layout = 500;
+    res = planc_analyse(src, &opt);
+    CHECK(res != NULL);
+    for (i = 0; res && i < sizeof want / sizeof want[0]; i++) {
+        planc_component_info c;
+        if (!planc_component_get(res, "V", want[i].name, &c) || !c.placed) {
+            printf("    V.%s has no place\n", want[i].name);
+            ptest_failed_checks++;
+        } else if (c.offset != want[i].offset || c.size != want[i].size || c.bit_width != 0) {
+            printf("    V.%s at %ld size %u width %u, measured %ld size %u\n", want[i].name,
+                   (long)(int32_t)c.offset, (unsigned)c.size, c.bit_width,
+                   (long)(int32_t)want[i].offset, (unsigned)want[i].size);
+            ptest_failed_checks++;
+        }
+    }
+    planc_free(res);
+    planc_source_free(src);
+    check_components("oracle", "dcl/PKR11", 500, w11, sizeof w11 / sizeof w11[0], NULL, 0);
+}
+
 static void t_packed_elements_nd100(void)
 {
     static const want_element e[] = {
@@ -376,6 +442,7 @@ const ptest_case layout_cases[] = {
     { "layout.packed_nd100", t_packed_nd100 },
     { "layout.packed_components_nd500", t_packed_components_nd500 },
     { "layout.packed_elements_nd500", t_packed_elements_nd500 },
+    { "layout.packed_equivalence_nd500", t_packed_equivalence_nd500 },
     { "layout.packed_components_and_elements_nd100", t_packed_components_nd100 },
     { "layout.packed_elements_nd100_lowest_index_inside_a_word", t_packed_elements_nd100 },
     { "layout.bytes_with_an_odd_lowest_index_nd100", t_bytes_odd_lowest_index_nd100 },

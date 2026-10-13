@@ -1,0 +1,46 @@
+MODULE pkr11
+% 16 and 8 bits declared "= a 32-bit component" and "= a 16-bit component" in a RECORD
+% PACKED, with and without a sign (card R8). PKR08 to PKR10 measured a wider one over a
+% byte; here a narrower one over a wider one: does it lie at the START of the wider one
+% (the manual, RM 4541) or does it END where the wider one ends?
+TYPE uc = INTEGER RANGE (0:255)
+TYPE us = INTEGER RANGE (0:65535)
+TYPE q = RECORD PACKED
+  INTEGER4 : c1, c2
+  INTEGER2 : d1, d2
+  us : x1 = c1
+  us : x2 = c2
+  uc : y1 = c1
+  uc : y2 = c2
+  INTEGER2 : s2 = c2
+  INTEGER1 : s1 = d2
+  uc : z1 = d1
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+q : r
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I8',v)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I4',SIZE(q))
+  OUTPUT(1,'A','$')
+  16909060 =: r.c1
+  84281096 =: r.c2
+  2314 =: r.d1
+  2828 =: r.d2
+  p(r.x1)
+  p(r.x2)
+  p(r.y1)
+  p(r.y2)
+  p(r.s2)
+  p(r.s1)
+  p(r.z1)
+  OUTPUT(1,'A','$')
+  100 =: r.y2
+  p(r.c2)
+  25700 =: r.x1
+  p(r.c1)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

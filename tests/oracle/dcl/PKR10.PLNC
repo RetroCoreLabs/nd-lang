@@ -1,0 +1,42 @@
+MODULE pkr10
+% 32 and 16 bits declared "= an 8-bit component" in a RECORD PACKED of EIGHT bytes
+% (card R8). PKR09 gave the same four bytes for 32 bits over the first and over the third
+% byte of a record of four. Two readings fit that: "the four bytes of the record that hold
+% the component", or "ends on the component's byte, but never in front of the record".
+% Over the fifth and the sixth byte the two readings give different bytes.
+TYPE uc = INTEGER RANGE (0:255)
+TYPE us = INTEGER RANGE (0:65535)
+TYPE ul = INTEGER RANGE (0:37777777777B)
+TYPE eight = RECORD PACKED
+  uc : b1, b2, b3, b4, b5, b6, b7, b8
+  ul : le = b5
+  ul : lf = b6
+  ul : lh = b8
+  us : we = b5
+ENDRECORD
+TYPE outer = RECORD PACKED
+  uc : g1, g2, g3, g4
+  eight : ad
+  uc : h1, h2, h3, h4
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+outer : o
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I12',v)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I4',SIZE(eight))
+  OUTPUT(1,'I4',SIZE(outer))
+  OUTPUT(1,'A','$')
+  1 =: o.g1; 2 =: o.g2; 3 =: o.g3; 4 =: o.g4
+  5 =: o.ad.b1; 6 =: o.ad.b2; 7 =: o.ad.b3; 8 =: o.ad.b4
+  9 =: o.ad.b5; 10 =: o.ad.b6; 11 =: o.ad.b7; 12 =: o.ad.b8
+  13 =: o.h1; 14 =: o.h2; 15 =: o.h3; 16 =: o.h4
+  p(o.ad.le)
+  p(o.ad.lf)
+  p(o.ad.lh)
+  p(o.ad.we)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

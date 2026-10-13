@@ -3104,3 +3104,47 @@ words such an inner subroutine takes are still fenced off (`temp_floor = max_tem
 
 **Tests.** Unit case `be_nd500.handler_words_are_shared`; both probes in `tests/bytes/MATCH`,
 with a packed real domain each, `tests/oracle/MANIFEST`, `e2e_nd500`.
+
+## 33. Card R8: where a component of a RECORD PACKED declared "= another component" lies (PKR05 copied)
+
+**Manual.** RM 4541: a component declared `name = other` shares its storage with `other`. The
+earlier reading of that, built on 2026-10-13: the two START at the same byte. PLANC-100 F does
+that (`tests/oracle100/PKL1` prints 258 and 772 for 16 bits over the first and the third of
+the bytes 1 2 3 4).
+
+**Real compiler (PLANC-500 G, measured; five probes, listings in `tests/bytes/golden`).**
+
+| probe | declaration (in a RECORD PACKED) | real code | real prints | same start gives |
+|---|---|---|---|---|
+| `PKR05` | `us : w1 = b1`, `us : w2 = b3` (bytes 1 2 3 4) | `H2 := R.37777777777B`, `H2 := R.1B` | 1, 515 | 258, 772 |
+| `PKR08` | 16 bits over each of the bytes 5 6 7 8, with 1 2 3 4 in front | reads bytes 4-5, 5-6, 6-7, 7-8 | 1029 1286 1543 1800 | 1286 1543 1800 2057 |
+| `PKR08` | a store of 25700 into each | the byte in front of the named byte and the named byte become 100 | | |
+| `PKR09` | `ul : la = b1`, `ul : lc = b3` | both the bytes 5 6 7 8 | 84281096 twice | 84281096, and bytes 7 8 9 10 |
+| `PKR09` | `uc : ca = v1`, `uc : cb = v2` (two halfwords 258, 772) | the LOW byte | 2, 4 | 1, 3 |
+| `PKR10` | a record of eight bytes: `ul` over the fifth, sixth and eighth byte | `W2 := R.4B` three times | 151653132 three times | |
+| `PKR10` | `us : we = b5` | `H2 := R.3B` (the fourth and the fifth byte) | 2057 | 2314 |
+| `PKR11` | `us` and `uc` over an INTEGER4, INTEGER2 over an INTEGER4, INTEGER1 and `uc` over an INTEGER2 | `H2 := R.2B`, `R.6B`; `BY2 := R.3B`, `R.7B`; `H3 := R.6B`; `BY3 := R.13B`; `BY2 := R.11B` | 772 1800 4 8 1800 12 10 | 258 1286 1 5 1286 11 9 |
+
+**The rule.** In a `RECORD PACKED` a component of 8 or 16 bits declared `= g` ENDS on the last
+byte of `g`. Over a narrower `g` it therefore starts in front of `g` - over the first byte of
+the record one byte in front of the record, offset -1, which the real object carries as the
+32-bit number 37777777777B; over a wider `g` it is the low end of `g`. A component of 32 bits
+declared `= a byte` is the four-byte pack word that holds the byte. An array, BYTES or a record
+declared `= g` starts where `g` starts (`PKR05`, `c12`), and in a record that is not packed an
+equivalence starts where the other one starts (`PKR05`, `q3`).
+
+**Ours (before).** The same start for both (the manual's reading), a written difference: three
+places in `PKR05`, 258 and 772 printed.
+
+**Ours (now).** `layout_record` in `src/fe/layout.inc` places such a component by the rule above
+on the ND-500 layout. `PKR05`, `PKR08`, `PKR09`, `PKR10`, `PKR11` are the real object byte for
+byte and the real domain file, and are in `e2e_nd500` and `e2e_host`: the place is decided in
+the front end, so the host program reads the same bytes.
+
+**Not proven, refused by name.** 32 bits over a component that is not one byte of a pack word
+and does not start a pack word (for example over an INTEGER2 in the middle of a word); an
+equivalence of some bits; one over a component that does not end on a byte. The ND-100 layout
+is not changed.
+
+**Tests.** Unit case `layout.packed_equivalence_nd500`; the five probes in `tests/bytes/MATCH`
+with a packed real domain each, `tests/oracle/MANIFEST`, `e2e_nd500`, `e2e_host`.

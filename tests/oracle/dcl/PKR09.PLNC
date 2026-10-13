@@ -1,0 +1,69 @@
+MODULE pkr09
+% As PKR08 for 32 bits declared "= an 8-bit component" and for 8 bits declared "= a
+% 16-bit component" in a RECORD PACKED (card R8). PKR05 showed "ul : l1 = b1" read at the
+% byte of b1 itself (16909060 from the bytes 1 2 3 4), where 16 bits are read one byte in
+% front. Here 32 bits over the first and over the third byte, and a byte over each of two
+% halfwords.
+TYPE uc = INTEGER RANGE (0:255)
+TYPE us = INTEGER RANGE (0:65535)
+TYPE ul = INTEGER RANGE (0:37777777777B)
+TYPE inad = RECORD PACKED
+  uc : b1, b2, b3, b4
+  ul : la = b1
+  ul : lc = b3
+ENDRECORD
+TYPE half = RECORD PACKED
+  us : v1, v2
+  uc : ca = v1
+  uc : cb = v2
+ENDRECORD
+TYPE outer = RECORD PACKED
+  uc : g1, g2, g3, g4
+  inad : ad
+  uc : h1, h2, h3, h4
+  half : hf
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+outer : o
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I12',v)
+ENDROUTINE
+ROUTINE VOID,VOID : all
+  p(o.g1); p(o.g2); p(o.g3); p(o.g4)
+  p(o.ad.b1); p(o.ad.b2); p(o.ad.b3); p(o.ad.b4)
+  p(o.h1); p(o.h2); p(o.h3); p(o.h4)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ROUTINE VOID,VOID : fill
+  1 =: o.g1; 2 =: o.g2; 3 =: o.g3; 4 =: o.g4
+  5 =: o.ad.b1; 6 =: o.ad.b2; 7 =: o.ad.b3; 8 =: o.ad.b4
+  9 =: o.h1; 10 =: o.h2; 11 =: o.h3; 12 =: o.h4
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I4',SIZE(inad))
+  OUTPUT(1,'I4',SIZE(half))
+  OUTPUT(1,'I4',SIZE(outer))
+  OUTPUT(1,'A','$')
+  fill
+  p(o.ad.la)
+  p(o.ad.lc)
+  OUTPUT(1,'A','$')
+  1684300900 =: o.ad.la
+  all
+  fill
+  1684300900 =: o.ad.lc
+  all
+  258 =: o.hf.v1
+  772 =: o.hf.v2
+  p(o.hf.ca)
+  p(o.hf.cb)
+  OUTPUT(1,'A','$')
+  100 =: o.hf.ca
+  101 =: o.hf.cb
+  p(o.hf.v1)
+  p(o.hf.v2)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ENDMODULE

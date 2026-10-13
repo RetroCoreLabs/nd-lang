@@ -203,14 +203,16 @@ static const program programs[] = {
     P("dcl/PKR01"), P("dcl/PKR03"), P("be/PKR06"), P("be/PKR07"), P("be/PKA02"), P("be/PKA03"),
     /* more of the same: ranges with a negative lowest value and a sign bit (PKW03), OR
      * and XOR with an element on the right (PKU06), an enumeration component (PKU07),
-     * the start value of a record with components of some bits (PKU09). NOT in the
-     * list, for the reason BE08 is not - the real program's output is not the manual's
-     * and ours follows the manual: dcl/PKR05 (16 bits "= an 8-bit component" in a packed
-     * record: the real program prints 1 and 515, ours 258 and 772; BUGS.md A18).
+     * the start value of a record with components of some bits (PKU09).
+     * dcl/PKR05 (16 bits "= an 8-bit component" in a packed record) is in the list since
+     * card R8: the real program prints 1 and 515 where the manual's place gives 258 and
+     * 772, and ours copies the real compiler's place (BUGS.md A18,
+     * docs/be-nd500/byte-differences.md 33); dcl/PKR08 to PKR11 are the other shapes.
      * be/PKU08 (the value of a store into a component of some bits) IS in the list since
      * card R2: ours copies the real compiler and prints 13 and 300 as the real program
      * does, where the manual gives 5 and 4 (docs/be-nd500/byte-differences.md 27). */
     P("dcl/PKW03"), P("be/PKU06"), P("be/PKU07"), P("be/PKU08"), P("be/PKU09"),
+    P("dcl/PKR05"), P("dcl/PKR08"), P("dcl/PKR09"), P("dcl/PKR10"), P("dcl/PKR11"),
     /* round five: a compare of two part results and the register given out behind it
      * (RM11); parts of arrays and whole arrays as parameters, the address of an element
      * as a value, and the words of the frame a descriptor is built in (AP01 to AP03) */

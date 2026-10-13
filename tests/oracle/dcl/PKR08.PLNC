@@ -1,0 +1,61 @@
+MODULE pkr08
+% Where PLANC-500 G puts 16 bits declared "= an 8-bit component" in a RECORD PACKED
+% (card R8). PKR05 showed "us : w1 = b1" read one byte in FRONT of b1 and "us : w2 = b3" at
+% byte 1. Here one such equivalence over each of the four bytes, read and stored, in a
+% record that has four known bytes in front of it and four behind it, so that every byte a
+% read or a store touches can be seen.
+TYPE uc = INTEGER RANGE (0:255)
+TYPE us = INTEGER RANGE (0:65535)
+TYPE inad = RECORD PACKED
+  uc : b1, b2, b3, b4
+  us : wa = b1
+  us : wb = b2
+  us : wc = b3
+  us : wd = b4
+ENDRECORD
+TYPE outer = RECORD PACKED
+  uc : g1, g2, g3, g4
+  inad : ad
+  uc : h1, h2, h3, h4
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+outer : o
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID : all
+  p(o.g1); p(o.g2); p(o.g3); p(o.g4)
+  p(o.ad.b1); p(o.ad.b2); p(o.ad.b3); p(o.ad.b4)
+  p(o.h1); p(o.h2); p(o.h3); p(o.h4)
+  OUTPUT(1,'A','$')
+ENDROUTINE
+ROUTINE VOID,VOID : fill
+  1 =: o.g1; 2 =: o.g2; 3 =: o.g3; 4 =: o.g4
+  5 =: o.ad.b1; 6 =: o.ad.b2; 7 =: o.ad.b3; 8 =: o.ad.b4
+  9 =: o.h1; 10 =: o.h2; 11 =: o.h3; 12 =: o.h4
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I4',SIZE(inad))
+  OUTPUT(1,'I4',SIZE(outer))
+  OUTPUT(1,'A','$')
+  fill
+  p(o.ad.wa)
+  p(o.ad.wb)
+  p(o.ad.wc)
+  p(o.ad.wd)
+  OUTPUT(1,'A','$')
+  25700 =: o.ad.wa
+  all
+  fill
+  25700 =: o.ad.wb
+  all
+  fill
+  25700 =: o.ad.wc
+  all
+  fill
+  25700 =: o.ad.wd
+  all
+ENDROUTINE
+ENDMODULE

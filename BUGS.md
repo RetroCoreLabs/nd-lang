@@ -319,7 +319,19 @@ record component as a parameter and has a row of bits inside a record; PKR02 has
 of A19). `PKR05` and `PKU08` compile and are kept out because the real program's output is
 not the manual's.
 
-### A18 - An equivalence in a packed record: PLANC-500 G reads a narrower one a byte off - ours follows the manual
+### A18 - An equivalence in a packed record: PLANC-500 G's place is not the manual's - COPIED by card R8 (2026-10-13)
+
+**Card R8, 2026-10-13: ours now puts such a component where PLANC-500 G puts it** (owner's rule "copy the
+real compiler"; `layout_record` in `src/fe/layout.inc`; `docs/be-nd500/byte-differences.md` 33). Measured
+with four new probes (`tests/oracle/dcl/PKR08` to `PKR11`): in a `RECORD PACKED`, 8 or 16 bits declared
+`= g` END on the last byte of `g` (so 16 bits over the first byte of a record start one byte in front of
+the record, and 8 or 16 bits over an INTEGER4 are its low end); 32 bits over a byte component are the
+four-byte pack word that holds the byte. `PKR05` and the four probes are the real object, the real domain
+file, and are in `e2e_nd500` and `e2e_host` (the place is decided in the front end, so the host program
+prints 1 and 515 too). Still refused by name: 32 bits over a component that is not one byte of a pack word
+and does not start one (not measured), and the two cases under "Still refused by name" below. The ND-100
+is not changed (PLANC-100 F puts the two at the same start, `PKL1`). The text below is the record of what
+was built before.
 
 In `RECORD PACKED` with four `INTEGER RANGE (0:255)` components and
 `INTEGER RANGE (0:65535) : w1 = b1`, PLANC-500 G reads `w1` at the byte in FRONT of `b1`

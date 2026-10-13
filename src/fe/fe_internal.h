@@ -265,8 +265,12 @@ struct fe_sym {
      * on the ND-100), and `bit_first` is the number of its LOWEST bit, counted from the
      * least significant bit of that word (bit 0 is the bottom bit of the word's last
      * byte) - the number the ND-500 instructions GETBF and PUTBF take. `at_word_top`:
-     * the component starts at the top bit of a pack word. */
+     * the component starts at the top bit of a pack word. `word_at`: where the pack word
+     * that holds a simple component of a packed record starts, in bytes from the start of
+     * the record - also for one that is reached as plain bytes (layout.inc, rule 6: 32
+     * bits declared "= a byte component" are that word). */
     uint8_t     bit_width, bit_first, at_word_top;
+    uint32_t    word_at;
     fe_sym     *same_as;     /* SY_VAR, SY_FIELD declared with "= name" (an equivalence,
                                 RM 4541): the data-element or component it shares its
                                 place with; NULL: none, or the right side was no name */
