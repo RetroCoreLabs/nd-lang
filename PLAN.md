@@ -232,13 +232,13 @@ the compile by name).
    (R8); sections 26 to 33 of `docs/be-nd500/byte-differences.md`. What `tests/bytes/OPEN` still holds: `BE22` only,
    one place of the assembler (C16, todo 7). Found on the way, built the same day: C19 (`++` on a plain data-element
    whose value is used, section 34) and C20 (R stored into a frame word behind two pointers, section 35).
-10. [back end, front end] THE TUTORIAL PROGRAMS OURS REFUSES: 12 programs, each refused by name and held by the gate
-   `tutorial_nd500` through `tests/tutorial/OPEN` (119 of 131 pass). One card per `BUGS.md` entry, probe first, in
-   this order: T1 the value of OUTPUT and INPUT (3 programs; OUTPUT is measured, probe `SU02`; INPUT is not); T8 two
-   BYTES and two records compared as a whole (2; the record compare is measured: a loop over the bytes); T15 one
-   row of an array of BYTES as a text; T9 FOR over the members of a set that is a data-element; T11 a routine
-   named by an operator; T13 a double quote in a macro parameter; then B6 (`$DATE`), A1 (inline assembly), B3
-   (REAL). T14: three programs the real compiler refuses and ours takes.
+10. [back end, front end] THE TUTORIAL PROGRAMS OURS REFUSES: 10 programs, each refused by name and held by the gate
+   `tutorial_nd500` through `tests/tutorial/OPEN` (121 of 131 pass). One card per `BUGS.md` entry, probe first, in
+   this order: T8 two BYTES and two records compared as a whole (2 programs; both are measured, the real code is
+   in the entry: `BY SCOPA` with a result word, and a byte loop); T1 the value of OUTPUT and INPUT (3; OUTPUT is
+   measured, probe `SU02`; INPUT is not); T15 one row of an array of BYTES as a text; T9 FOR over the members of a
+   set that is a data-element; then B6 (`$DATE`), A1 (inline assembly), B3 (REAL). T14: three programs the real
+   compiler refuses and ours takes.
    The gate has found WRONG CODE three times where ours compiled without a message (`BUGS.md` T16 and section 36 of
    `docs/be-nd500/byte-differences.md`: NEW under a handler, `++` on a pointer, FOR with a pointer over an array).
    So a construct no probe and no tutorial program uses is not known to be right: phase 8 todo 1 (b), the same

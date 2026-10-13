@@ -2888,6 +2888,20 @@ into such an array; an array parameter on either side; the ND-100. The entry bel
 `OUTPUT(1,'L',p = q)` with `p` and `q` BYTES (`ch08/T0809`), and `IF p1 = p2` with two records
 (`ch09/T0901` lines 21 and 23): "not compiled yet: this kind of data-element in an expression".
 
+**Measured 2026-10-13 on PLANC-500 G, not built** (the listings of the two tutorial programs, compiled
+into a work folder; no probe of its own yet):
+- Two BYTES as a VALUE (`p = q`, `p < q`, `p >< q`, `p = 'apple'`, each in `OUTPUT(1,'L',..)`): a word of
+  the frame gets the result. `W STZ B.34B`; the descriptor of each side as for a text move (`W ADD3 address
+  for index 0,1B,B.30B; W MOVE 5B,B.24B`, a literal has its descriptor in the data); `W1 CLR; W2 CLR;
+  BY SCOPA B.24B,B.40B,0B`; then the jump with the OPPOSITE relation over `W SET1 B.34B` - `IF >< GO` for
+  `=`, `IF >= GO` for `<`, `IF = GO` for `><`; then `W1 := B.34B`. The result word is a new word of the
+  frame; the first descriptor takes the free eight bytes of an earlier move. The program prints F T T T.
+- Two records in a condition (`IF p1 = p2`, records of 16 bytes): a loop over the BYTES of the record -
+  `W STZ B.34B; top: W2 := B.34B; BY1 := p1(W2); BY3 := p2(W2); BY1 COMP BY3; IF >< GO not equal;
+  W LOOPI B.34B,17B,top`.
+- Not measured: two BYTES in a CONDITION (`IF p = q`), `<=` `>` `>=`, BYTES of different lengths, a
+  BYTES component or a part as a side, records as a value.
+
 ### T9 - FOR over the members of a set that is a data-element is not built
 
 `FOR d IN free DO` with `free` a set (`ch13/T1306`): "not compiled yet: this kind of data-element in an
