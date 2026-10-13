@@ -494,6 +494,58 @@ static void t_for(void)                     /* code-patterns 6.5 */
                    "L19:\n");
 }
 
+
+/* Card Q2A (BUGS.md C15, C18; owner rule 2026-10-13: copy the real compiler). The limit of a
+ * FOR that is the NAME of a plain variable is read again at every round (the loop
+ * instruction names the variable itself); the limit that is a record component, an array
+ * element, an operation or a call is worked out once into a word of the frame. Measured on
+ * both real compilers, probes tests/oracle/be FR06 and FR10. */
+static void expect_for_limit(const char *decls, const char *loop, const char *want, int present,
+                             const char *what)
+{
+    char src[2048];
+    char *as;
+    snprintf(src, sizeof src,
+             "MODULE m\nINTEGER ARRAY : stack(0:300)\nINTEGER : a, b, c, k\nINTEGER ARRAY : arr(0:4)\n"
+             "TYPE rec = RECORD\n  INTEGER : f\nENDRECORD\nrec : r\n%s"
+             "PROGRAM : main\nINISTACK stack\n%sENDROUTINE\nENDMODULE\n", decls, loop);
+    as = compile(what, src, strlen(src), 1);
+    if (as && (strstr(as, want) != NULL) != present) {
+        printf("    %s: \"%s\" should be %s in:\n%s\n", what, want, present ? "there" : "absent",
+               as);
+        ptest_failed_checks++;
+    }
+    free(as);
+}
+
+static void t_for_limit_read_or_copied(void)
+{
+    /* a plain variable, changed by the body: the loop instruction reads b itself (FR10 loop 1) */
+    expect_for_limit("", "FOR a IN 1:b DO\n  1 =: b\nENDFOR\n", "w loopi d_A,d_B", 1,
+                     "plain variable limit");
+    /* the same when the body calls something (FR10 loop 10: the body cannot be shown to leave
+     * it alone, the real compiler reads it again all the same) */
+    expect_for_limit("ROUTINE VOID,VOID : zap\n  1 =: b\nENDROUTINE\n",
+                     "FOR a IN 1:b DO\n  zap\nENDFOR\n", "w loopi d_A,d_B", 1,
+                     "plain variable limit, call in the body");
+    /* a record component: copied once, the loop instruction names the word of the frame
+     * (FR10 loop 7, BUGS.md C18) */
+    expect_for_limit("", "FOR a IN 1:r.f DO\n  1 =: r.f\nENDFOR\n", "w loopi d_A,d_B", 0,
+                     "record component limit (not the variable)");
+    expect_for_limit("", "FOR a IN 1:r.f DO\n  1 =: r.f\nENDFOR\n", "w loopi d_A,b.", 1,
+                     "record component limit (a word of the frame)");
+    /* an array element, constant or variable index: copied once (FR10 loops 8 and 9) */
+    expect_for_limit("", "FOR a IN 1:arr(2) DO\n  1 =: arr(2)\nENDFOR\n", "w loopi d_A,b.", 1,
+                     "array element limit, constant index");
+    expect_for_limit("", "2 =: k\nFOR a IN 1:arr(k) DO\n  1 =: arr(2)\nENDFOR\n",
+                     "w loopi d_A,b.", 1, "array element limit, variable index");
+    /* an operation: copied once (FR10 loop 4) */
+    expect_for_limit("", "FOR a IN 1:b + 0 DO\n  1 =: b\nENDFOR\n", "w loopi d_A,b.", 1,
+                     "operation limit");
+    /* REVERSE with a plain variable as the lower bound: read again (FR10 loops 15, 16) */
+    expect_for_limit("", "FOR a IN REVERSE b:5 DO\n  1 =: b\nENDFOR\n", "w loopd d_A,d_B", 1,
+                     "plain variable as the lower bound of a REVERSE range");
+}
 static void t_arrays(void)                  /* code-patterns 7.1, 3.4 */
 {
     /* ia(1:5): the operand holds the address for index 0, the index is in a register */
@@ -1954,6 +2006,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.integer_sizes", t_integer_sizes },
     { "be_nd500.booleans", t_booleans },
     { "be_nd500.for", t_for },
+    { "be_nd500.for_limit_read_or_copied", t_for_limit_read_or_copied },
     { "be_nd500.arrays", t_arrays },
     { "be_nd500.operators", t_operators },
     { "be_nd500.handlers_and_text", t_handlers_and_text },

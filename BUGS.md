@@ -1173,37 +1173,27 @@ with `setjmp` and `limit_hit` (`src/be-nd500/emit.c`) goes there; the unit case
 own (its owner's file, not changed); and the text of a routine's head that was being
 held while its body was written is not given back when a limit is hit there.
 
-### C15 - The limit of a FOR is read at every round by both real compilers; the manual has it worked out once - OPEN, the owner's decision
+### C15 - The limit of a FOR is read at every round by both real compilers; the manual has it worked out once - DONE as the real rule (card Q2A, 2026-10-13); the cases not measured stay open
 
-**The manual** (RM 7146, 7148): the data-elements of the list of a FOR "are evaluated at
+**The manual** (ND-60.117.5 page 115, RM 7146, 7148): the data-elements of the list of a FOR "are evaluated at
 runtime within the loop initialization so that modifying identifiers used in such an
 expression during execution of the loop will have no effect on the control of the loop",
 and "the upper and lower bounds of an implied range ... will be computed during loop
 initialization - as is the case for explicit data-elements".
-**PLANC-500 G** copies a limit only when it is an operation. A limit that is a plain
-data-element stands in the loop instruction (`W LOOPI i,n`) or is loaded and converted
-again at every compare, so a loop that changes its own limit ends early. **Measured,
-round ten, probe `tests/oracle/be/FR06`** - four loops, each with "1 =: limit" in its
-body: `FOR i IN 1:n` with n = 3, `FOR i IN 1:h1` with a two-byte h1 = 5, `FOR u1 IN 1:u2`
-with one-byte ranges and u2 = 4, `FOR i IN 1:n + 1` with n = 3. The real program prints
-**1 1 1 4**; the manual gives **3 5 4 4**. PLANC-100 F reads such a limit at every round
-too (`tests/oracle100` N100I, `LDT I n` both times; it was not run with a body that
-changes the limit).
-**Ours prints 1 5 4 4:**
-- the first loop - a limit that is a data-element of the control variable's own size -
-  has been written like the real compilers since the back ends were started (`W LOOPI
-  i,n`; every probe and corpus program with such a loop, the chat programs among them,
-  has the real bytes for it). **That is against the manual when the body changes the
-  limit, and it is not changed here:** to follow the manual the limit must be copied
-  into a word of the frame wherever the compiler cannot show that the loop leaves it
-  alone - with a call in the body it cannot - and that takes the real bytes away from
-  most loops of real programs. Whether to do that is the owner's decision;
-- the forms added in round ten (a limit of another size, a control variable that is
-  never negative) read the limit at every round ONLY when the statements of the loop
-  plainly cannot change it (`for_keeps` in `src/fe/lower.c`: no call, no store but into
-  other plain data-elements); else the limit is copied, as the manual says. So the
-  second and third loop of FR06 are written differences, held to their places in
-  `tests/bytes/OPEN`.
+**Both real compilers** (PLANC-500 G, PLANC-100 F; probes `tests/oracle/be/FR06` and `FR10`, 15 loops, both agree):
+a limit that is the NAME of a plain variable (global or local, any size, also in a range of a list and as the lower
+bound of a REVERSE range) is read again at every round; a constant, an operation, a function result, a record
+component and an array element (constant or variable index) are worked out once. FR06 prints **1 1 1 4** (manual
+**3 5 4 4**); FR10 prints **1 3 3 3 8 3 3 3 3 1 3 1 3 5 1**.
+**Ours now does the same** (`for_limit_is_plain_variable` in `src/fe/lower.c`; ND-500 and host back ends): FR06 and FR10
+are the real object byte for byte (`bytes_nd500` MATCH), have a packed real domain, and print the real numbers
+(`e2e_nd500`). The difference with the manual is written in `docs/be-nd500/byte-differences.md` section 25. The old
+`for_keeps` guess (copy the limit when the body might change it) is gone.
+**Not measured, left as ours had it, still open:** a pointer as the control variable; an enumeration limit that is a
+variable (ours reads it at every round); a limit reached through a pointer; a reference parameter; a control variable
+that is a component of some bits with a limit that is a record component or an operation (refused by name now; it read
+the component at every round before); the ND-100 back end: the front-end change reaches it (a record component limit is copied once, as PLANC-100 F does); the ND-100 sweep (`tools/oracle/nd100-diff/sweep.sh`) is the same before and after, 419 same, 3 different, 8 refused; FR10 itself was not compiled and compared on the ND-100.
+Probe each on the real PLANC-500 G before building anything for them.
 
 ### C16 - `nd500-as` cannot write a halfword literal for a BY instruction (assembler, open)
 
@@ -1228,15 +1218,13 @@ the text - no suffix reaches the encoder; writing the four bytes with `.byte` wo
 stays open here, with the fix named: in `max_size()` let a CONSTANT operand have the ceiling of its own data part (`O_WS`)
 when the text names it with a suffix, or always. Owner of that repository to decide.
 
-### C18 - A FOR limit that is a record component is read again every round (open, 2026-10-13)
+### C18 - A FOR limit that is a record component was read again every round (CLOSED 2026-10-13, card Q2A)
 
-Found by the analysis of Q2 (`docs/analysis-q2-for-limit.md`). Probe `be/FR10` loop 7: a FOR
-whose limit is a record component `r.c` that the body changes. Both real compilers (PLANC-500 G
-and PLANC-100 F) copy the limit once and run 3 rounds, as the manual says; ours reads the
-component again every round and runs 1. Wrong against the manual and against both real
-compilers, so it needs fixing whatever the owner picks for Q2. Why `for_keeps` in
-`src/fe/lower.c` lets a component through is not looked at. `FR10` is in no gate list until
-this is fixed.
+Found by the analysis of Q2 (`docs/analysis-q2-for-limit.md`). Probe `be/FR10` loop 7: both real compilers copy the
+limit `r.c` once and run 3 rounds; ours read the component at every round and ran 1. Cause: `once()` in
+`src/fe/lower.c` keeps any data-element of the right size as it is, so a component (an `IRX_VAR` with a record offset)
+went into the loop instruction. Fixed: only the NAME of a plain variable is kept; every other data-element limit is
+copied with `once_copy`. FR10 is MATCH and in `e2e_nd500`.
 
 ### C17 - A routine inside a routine inside a routine (depth 2 built; deeper and the first routine with a temporary open, card T3b)
 

@@ -2666,3 +2666,49 @@ MK02, MK04 and MK06: a value that does not fit its type is NOT cut, the program 
 - Unit case `be_nd500.no_mask_for_narrow_values`; MK01 to MK06 are in the run list of `e2e_nd500`.
 - NOT done: MK07 is not in the run list (it needs input: `A`, a byte C1, a line end); TESTUI has no real domain file
   (see BUGS.md C8), so `domains_nd500` fails for it by name.
+
+## 25. Card Q2A: the limit of a FOR (a plain variable is read again at every round, anything else once)
+
+Owner rule 2026-10-13: ours does what the real compiler does, and the difference with the manual is written down.
+
+### 25.1 The rule (both real compilers, PLANC-500 G and PLANC-100 F)
+
+The limit of a FOR range that is the NAME of a plain variable (global or local, any size, also in a range of a list and as
+the lower bound of a REVERSE range) is read again at every round. A limit that is a constant, an operation, a function
+result, a record component or an array element (constant or variable index) is worked out once, before the first round.
+In `src/fe/lower.c`: `for_limit_is_plain_variable`, used in `lower_for_range`; a limit that is not a plain variable but a
+data-element (a record component) is copied with `once_copy`.
+
+### 25.2 Evidence (probes `tests/oracle/be/FR06` and `FR10`, run on the real PLANC-500 G; FR10 also on PLANC-100 F, see
+`docs/analysis-q2-for-limit.md`)
+
+| Probe | Shape | Real | Manual | Ours before | Ours now |
+|---|---|---|---|---|---|
+| FR06 | plain variable, 4 bytes / 2 bytes / byte range; and `n + 1` | 1 1 1 4 | 3 5 4 4 | 1 5 4 4 | 1 1 1 4 |
+| FR10 | 15 loops (plain variable, constant, operation, call, component, array element, list, REVERSE) | 1 3 3 3 8 3 3 3 3 1 3 1 3 5 1 | 3 in every loop but 14 (5) | loop 7 gave 1 | the real numbers |
+
+### 25.3 Manual sentences (ND-60.117.5, printed page 115; the later manual ND-860117-6 says nothing on this)
+
+1. "Expressions are evaluated at runtime within the loop initialization so that modifying identifiers used in such an
+   expression during execution of the loop will have no effect on the control of the loop."
+2. "The upper and lower bounds of an implied range, which must be evaluated at runtime, will be computed during loop
+   initialization - as is the case for explicit data-elements."
+
+### 25.4 Difference that stays (written, not to be "fixed")
+
+A plain variable that the body changes: the real loop follows the change (FR06 prints 1 1 1 4, the manual gives 3 5 4 4;
+FR10 loops 1, 5, 10, 13, 14, 15, 16). Ours copies the real compilers. A record component is copied once, as the manual
+says, and as the real compilers do (FR10 loop 7: 3).
+
+### 25.5 Not measured, so left as ours had it (BUGS.md C15)
+
+A pointer as the control variable, an enumeration limit that is a variable (ours reads it at every round), a limit
+reached through a pointer, a reference parameter. A control variable that is a component of some bits with a limit that
+is not a plain variable and not a constant is refused by name (it was read at every round before).
+
+### 25.6 What changed in the tests
+
+- FR06 and FR10 match the real object (`bytes_nd500`: MATCH; `FR06` left `tests/bytes/OPEN`), have a packed real domain
+  (`tests/ndlink/order/FR10.packed`; `FR06.packed` was there) and a line in `tests/ndlink/order/LIST`, and are in
+  `e2e_nd500` and `tests/oracle/MANIFEST`.
+- Unit case `be_nd500.for_limit_read_or_copied`.

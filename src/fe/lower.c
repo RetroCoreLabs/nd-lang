@@ -848,6 +848,7 @@ static ir_expr *lower_place(lowerer *lw, const fe_node *n);
 static ir_expr *desc_place(lowerer *lw, const fe_node *n);
 static uint32_t frame_alloc(lowerer *lw, uint32_t size, uint32_t align);
 static ir_expr *once(lowerer *lw, ir_expr *e, int size, const fe_node *at);
+static ir_expr *once_copy(lowerer *lw, ir_expr *e, int size, const fe_node *at);
 static ir_expr *copy_expr(lowerer *lw, const ir_expr *e);
 static void emit_store(lowerer *lw, ir_expr *value, const ir_expr *place, const fe_node *at);
 static void emit_jump_rel(lowerer *lw, ir_stmt_kind kind, const ir_expr *a, ir_cmp cmp,
@@ -3452,7 +3453,6 @@ static void lower_output(lowerer *lw, const fe_node *call)
  * is an expression is worked out once into a temporary"). */
 static ir_expr *once(lowerer *lw, ir_expr *e, int size, const fe_node *at)
 {
-    ir_expr *slot, *st;
     if (!e)
         return NULL;
     e = fit(lw, e, size);
@@ -3463,6 +3463,15 @@ static ir_expr *once(lowerer *lw, ir_expr *e, int size, const fe_node *at)
     if (e->kind == IRX_CONST ||
         ((e->kind == IRX_VAR || e->kind == IRX_LOCAL) && e->size == size && e->shape != 2))
         return e;
+    return once_copy(lw, e, size, at);
+}
+
+/* Works the value out into a hidden local word of the frame, even when it is a
+ * data-element that could be used as it is (once() is the form that keeps those). */
+static ir_expr *once_copy(lowerer *lw, ir_expr *e, int size, const fe_node *at)
+{
+    ir_expr *slot, *st;
+    e = fit(lw, e, size);
     slot = new_local(lw, frame_alloc(lw, (uint32_t)size, (uint32_t)size), size);
     slot->nonneg = e->nonneg;
     st = new_expr(lw, IRX_STORE, size);
@@ -3519,65 +3528,27 @@ static void emit_jump_rel(lowerer *lw, ir_stmt_kind kind, const ir_expr *a, ir_c
 }
 
 /*
- * CAN THE STATEMENTS OF A FOR CHANGE THE DATA-ELEMENT THAT IS ITS LIMIT?
+ * IS THE LIMIT OF A FOR READ AGAIN AT EVERY ROUND, OR WORKED OUT ONCE?  (BUGS.md C15, C18)
  *
- * Rule: for_keeps(lw, body, d) is 1 only when it is plain from the statements that none
- *   of them can store into the data-element d: nothing but IF, WHILE, operators, constants
- *   and names of data-elements, and stores into plain data-elements that are not d, not
- *   an equivalence of d and not reached through an address. A call, ++ and --, a store
- *   into anything else, and every statement kind not named here give 0.
- * Why: the manual has the limit of a range worked out ONCE: "The upper and lower bounds
- *   of an implied range ... will be computed during loop initialization", and of the
- *   data-elements of the list "modifying identifiers used in such an expression during
- *   execution of the loop will have no effect on the control of the loop" (RM 7146,
- *   7148). PLANC-500 G reads a limit that is a data-element again at every round. That
- *   is the same result exactly when the loop cannot change it, and only then may the
- *   forms of lower_for_range that read the limit at every round be used: leaving the
- *   copy out is leaving out work whose result is already there.
- * Limit: this guards the forms added in round ten. The loop instruction with a limit
- *   that is a data-element of the variable's own size (W LOOPI i,n) has read its limit
- *   at every round since before, in every probe and corpus program, as both real
- *   compilers do - against the manual when the body changes n. That is BUGS.md C15,
- *   measured with probe tests/oracle/be FR06, and the owner's decision.
+ * Rule (measured on both real compilers, probe tests/oracle/be FR10, 15 loops, and FR06):
+ *   a limit that is the NAME of a plain variable (global or local, of any size, also in
+ *   a range of a list and as the lower bound of a REVERSE range) is read again at every
+ *   round: the loop changes where it ends when its body changes the variable. Every other
+ *   limit - a constant, an operation, a function result, a record component, an array
+ *   element with a constant or a variable index - is worked out once, before the first
+ *   round, into a word of the frame (a constant needs none).
+ * Manual (ND-60.117.5, page 115): "Expressions are evaluated at runtime within the loop
+ *   initialization so that modifying identifiers used in such an expression during
+ *   execution of the loop will have no effect on the control of the loop" and "The upper
+ *   and lower bounds of an implied range ... will be computed during loop initialization -
+ *   as is the case for explicit data-elements". The real compilers do not follow it for
+ *   a plain variable; ours does what they do (docs/be-nd500/byte-differences.md section 25).
+ * Not measured, so left as it was: a pointer as control variable, an enumeration limit
+ *   that is a variable, a limit reached through a pointer, a reference parameter.
  */
-static const fe_sym *sym_root(const fe_sym *y)
+static int for_limit_is_plain_variable(const fe_node *lim_n)
 {
-    while (y && y->same_as)
-        y = y->same_as;
-    return y;
-}
-
-static int for_keeps(lowerer *lw, const fe_node *n, const fe_sym *d)
-{
-    uint32_t i;
-    if (!n)
-        return 1;
-    switch (n->kind) {
-    case N_INT: case N_BOOL: case N_CHAR: case N_NIL:
-        return 1;
-    case N_NAME:
-        return n->sym && (n->sym->kind == SY_VAR || n->sym->kind == SY_CONST ||
-                          n->sym->kind == SY_ENUMLIT);
-    case N_STORE: {
-        const fe_node *t = n->nkids > 1 ? n->kids[1] : NULL;
-        fsym *f;
-        if (!t || t->kind != N_NAME || !t->sym || t->sym->kind != SY_VAR ||
-            sym_root(t->sym) == sym_root(d))
-            return 0;
-        f = find_fsym(lw, t->sym);
-        if (f && f->kind == F_REF)      /* the name stands for storage behind an address */
-            return 0;
-        return for_keeps(lw, n->kids[0], d);
-    }
-    case N_BLOCK: case N_EXPR: case N_IF: case N_WHILE: case N_BINARY:
-        break;
-    default:
-        return 0;
-    }
-    for (i = 0; i < n->nkids; i++)
-        if (!for_keeps(lw, n->kids[i], d))
-            return 0;
-    return 1;
+    return lim_n && lim_n->kind == N_NAME && lim_n->sym && lim_n->sym->kind == SY_VAR;
 }
 
 /* One range "lo : hi" of a FOR: the control variable runs from lo up to hi, or with
@@ -3595,7 +3566,7 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
     ir_stmt *s;
     int mode = 0;               /* FOR_LOOPI, or one of the forms without LOOPI below */
     int wide = 0, cmp_size = 0; /* FOR_NONNEG: the sizes of its compare */
-    int lim_read = 0;           /* the limit is a data-element the loop cannot change */
+    int lim_read = 0;           /* the limit is a plain variable: read again at every round */
     enum { FOR_LOOPI = 0, FOR_ENUM, FOR_OTHER_SIZE, FOR_NONNEG };
 
     lo = lo_e ? lo_e : lower_expr(lw, lo_n);
@@ -3661,10 +3632,9 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
         const ir_expr *lim = reverse ? lo : hi;
         const fe_node *lim_n = reverse ? lo_n : hi_n;
         int lim_leaf = (lim->kind == IRX_VAR || lim->kind == IRX_LOCAL) && lim->shape == 0;
-        /* a limit that is a data-element may be read at every round only when the loop
-         * cannot change it (for_keeps has the manual lines); else it is copied first */
-        lim_read = lim_leaf && body && call_label < 0 && lim_n && lim_n->kind == N_NAME &&
-                   lim_n->sym && lim_n->sym->kind == SY_VAR && for_keeps(lw, body, lim_n->sym);
+        /* a limit that is the name of a plain variable is read at every round, as both real
+         * compilers do (for_limit_is_plain_variable has the rule, BUGS.md C15) */
+        lim_read = lim_leaf && for_limit_is_plain_variable(lim_n);
         if (is_enum_node(n->kids[0]))
             mode = FOR_ENUM;
         else if (var->nonneg && var->size < 4)
@@ -3684,11 +3654,12 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
      * constant, a signed or enumeration component counting down. */
     if (var->kind == IRX_BITFIELD) {
         const ir_expr *blim = reverse ? lo : hi;
-        /* PKU19: a limit that is a plain data-element is read again at every compare,
-         * "W4 COMP n", as in the loop of FR06 (BUGS.md C15: against the manual when the body
-         * changes the limit - the same fence as the loop instruction with a limit of its own
-         * size). A limit that is worked out is not measured: refused below. */
-        int blim_leaf = (blim->kind == IRX_VAR || blim->kind == IRX_LOCAL) && blim->shape == 0;
+        /* PKU19: a limit that is the name of a plain variable is read again at every compare,
+         * "W4 COMP n", as in the loop of FR06 (BUGS.md C15; both real compilers read such a
+         * limit at every round). A limit that is a record component or is worked out is not
+         * measured with this kind of variable: refused below. */
+        int blim_leaf = (blim->kind == IRX_VAR || blim->kind == IRX_LOCAL) && blim->shape == 0 &&
+                        (!(reverse ? lo_n : hi_n) || for_limit_is_plain_variable(reverse ? lo_n : hi_n));
         if (mode == FOR_LOOPI && !var->nonneg && (blim->kind == IRX_CONST || blim_leaf)) {
             mode = FOR_OTHER_SIZE;      /* a signed narrow variable: widen, add, store, compare */
         }
@@ -3753,7 +3724,18 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
                 from = lw->tail;        /* nothing more to mark or to note below */
             }
         } else
-            limit = once(lw, lim, var->size, n);
+        {
+            /* a data-element that is not the name of a plain variable (a record component) is
+             * copied once, as both real compilers do (BUGS.md C18, probe FR10 loop 7); once()
+             * would keep it as it is. An enumeration variable is not measured: as before. */
+            const ir_expr *l0 = lim;
+            const fe_node *l0n = reverse ? lo_n : hi_n;
+            if (mode != FOR_ENUM && l0n && (l0->kind == IRX_VAR || l0->kind == IRX_LOCAL) &&
+                !for_limit_is_plain_variable(l0n))
+                limit = once_copy(lw, lim, var->size, n);
+            else
+                limit = once(lw, lim, var->size, n);
+        }
         if (*from && (*from)->kind == IRS_EVAL && (*from)->e &&
             (*from)->e->kind == IRX_STORE && lw->res->opt.data_layout != 100)
             (*from)->e->shape = 2;

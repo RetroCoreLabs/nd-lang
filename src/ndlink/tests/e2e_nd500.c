@@ -261,10 +261,12 @@ static const program programs[] = {
     P("be/LR01"), P("be/LR02"), P("be/LR04"), P("be/LR05"), P("be/LR06"), P("be/LR07"), P("be/LR08"), P("be/LR09"),
     /* round ten: FOR that ends with an add and a compare - a control variable that is
      * never negative, of an enumeration, a limit of another size (FR05; lower_for_range
-     * in src/fe/lower.c). FR04 (an enumeration IN REVERSE) and FR06 (a loop that changes
-     * its own limit) are not run here: the real program prints another result than the
-     * manual gives and ours follows the manual (tests/bytes/OPEN, BUGS.md C12 and C15) */
-    P("be/FR05"),
+     * in src/fe/lower.c). FR04 (an enumeration IN REVERSE) is not run here: the real program
+     * prints another result than the manual gives and ours follows the manual (tests/bytes/OPEN,
+     * BUGS.md C12). FR06 and FR10 (a FOR whose body changes its limit: a plain variable is read
+     * at every round, anything else once) print what the real compilers print (BUGS.md C15,
+     * C18) */
+    P("be/FR05"), P("be/FR06"), P("be/FR10"),
     /* round thirteen: "++" and "--" on a component of a RECORD PACKED (PKI01) and the four
      * statements the old code wrote between its two fences (OC01 to OC04); round fourteen:
      * NEW with a call, an operation or a constant in its bounds (OD01 to OD06) and the
