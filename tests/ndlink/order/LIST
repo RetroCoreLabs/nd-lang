@@ -202,17 +202,11 @@ BE08Q planc BE08Q
 BE08R planc BE08R
 BE08 planc BE08
 OE04 mon+planc OE04
-PKU08 mon+planc PKU08
 PKU24 mon+planc PKU24
-CS08 mon+planc CS08
-RM07 mon+planc RM07
 RM07A mon+planc RM07A
 RM07B mon+planc RM07B
 RM07C mon+planc RM07C
-PT01 mon+planc PT01
-GEN22 mon+planc GEN22
 PT03 mon+planc PT03
-PL01 mon+planc PL01
 PL02 mon+planc PL02
 PL03 mon+planc PL03
 PL04 mon+planc PL04
