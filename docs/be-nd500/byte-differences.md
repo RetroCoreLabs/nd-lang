@@ -3336,5 +3336,32 @@ case `be_nd500.succ_force_reverse_list`.
 **Not built.** The ND-100 (not measured, refused by name); SUCC and PRED of a value that is
 not one word.
 
+## 40. Pointers: the address of a record component, `++` on a pointer, FOR with a pointer over an array (BUGS.md T12, T16; probes AD01 to AD03)
+
+The tutorial program `T1206` held three things. The first was refused by name; the other two
+ours compiled into WRONG code, and only the gate `tutorial_nd500` showed it.
+
+| source | real code (PLANC-500 G) | ours before |
+|---|---|---|
+| `ADDR(corner.py) =: ip` | `R := address of corner; W1 LADDR R.4B; W1 =: ip` | refused |
+| `++ ip`, `-- ip` (INTEGER POINTER) | `W ADD2 ip,4B`, `W SUB2 ip,4B` | `W INCR ip`: one byte on |
+| `++ tp` (a pointer to a record of 12 bytes), `++ hp` (INTEGER2 POINTER) | `W ADD2 tp,14B`, `W ADD2 hp,2B` | `W INCR` |
+| `FOR ip IN ia DO .. ENDFOR`, `ia(1:5)` | `W2 := 1B; W2 LADDR ia(W2); W2 =: ip; W3 := 5B; W3 LADDR ia(W3); W3 =: B.24B; W2 COMP W3; IF >> GO past; body; W ADD2 ip,4B; W COMP2 ip,B.24B; IF <<= GO top` | the pointer got the index values 1 to 5 |
+| the same over an array of a routine | `W4 := 1B; W4 LADDR B.20B(W4); W4 =: B.40B; W1 := 3B; W1 LADDR B.20B(W1); W1 =: B.44B; ..` | |
+
+The real programs print 8 7 8 (`AD01`), 30 10 7 3 20 (`AD02`) and 11 51 24 6 15 (`AD03`).
+
+**Ours.** The address of a one-word component: `addr_known` and `addr_load` in
+`src/be-nd500/regs.inc`. The pointer step and the pointer FOR are made in the front end
+(`src/fe/lower.c`, at the lowering of `++` and of FOR over an array), so the host program is
+right too. The address of an element of a word array of a routine with a constant index, which
+the pointer FOR needs, is taken by `addr_elem_is_plain`. All three probes are the real object
+and domain and are in `e2e_nd500` and `e2e_host`; `T1206` passes; unit case
+`be_nd500.pointer_steps`.
+
+**Not built, stopped by name.** A pointer as the control variable IN REVERSE, over an array
+parameter or over a range; the address of a component that is not one word. **Not measured:**
+`++` on a pointer to an array; all of this on the ND-100, which keeps what it had.
+
 **Not measured.** OUTPUT of a component of an element whose index is worked out (the order of
 the registers there); a BYTES component as a parameter of a routine.

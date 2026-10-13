@@ -3397,6 +3397,37 @@ static ir_expr *lower_expr(lowerer *lw, const fe_node *n)
             return NULL;
         e->size = e->b->size;
         e->nonneg = e->b->nonneg;
+        /*
+         * "++" AND "--" ON A POINTER STEP BY THE SIZE OF WHAT IT POINTS AT
+         *
+         * Rule: "++ p" with p a pointer to a type of n bytes is p + n =: p, "-- p" is
+         *   p - n =: p. Written as that store, the ND-500 back end makes it the add in
+         *   place the real compiler writes.
+         * Evidence: PLANC-500 G on the tutorial program tests/tutorial/ch12/T1206 line 17,
+         *   "++ ip" with ip an INTEGER POINTER: W ADD2 ip,4B - the program prints 20 and
+         *   then 30, the next element of the array ip points into. tests/oracle/be AD02
+         *   has it for a pointer to a record and for "--". Until 2026-10-13 ours wrote
+         *   W INCR ip, one byte on, and the program printed 5120 (found by the gate
+         *   tutorial_nd500).
+         * Limit: the ND-500 layout; a pointer to something of one byte keeps the plain
+         *   form (the two are the same there); a pointer to an array and the ND-100 were
+         *   not measured and keep the plain form too.
+         */
+        {
+            const fe_type *pt = n->kids[0] ? n->kids[0]->type : NULL;
+            uint32_t psize = 0, palign = 0;
+            if (lw->res->opt.data_layout != 100 && pt && pt->kind == TY_POINTER && pt->base &&
+                pt->base->kind != TY_ARRAY && e->b->size == 4 &&
+                storage_of(lw, pt->base, &psize, &palign) && psize > 1) {
+                ir_expr *sum = new_expr(lw, n->op == PLANC_OP_PLUSPLUS ? IRX_ADD : IRX_SUB, 4);
+                ir_expr *st = new_expr(lw, IRX_STORE, 4);
+                sum->a = copy_expr(lw, e->b);
+                sum->b = new_const(lw, (int32_t)psize);
+                st->a = sum;
+                st->b = e->b;
+                return st;
+            }
+        }
         return e;
     case N_BINARY: {
         ir_expr_kind k;
@@ -4061,7 +4092,75 @@ static void lower_for(lowerer *lw, const fe_node *n)
         if (item->kind == N_RANGE)
             lower_for_range(lw, n, var, item->kids[0], item->kids[1], NULL, NULL, reverse, -1,
                             body);
-        else {
+        else if (n->kids[0]->type && n->kids[0]->type->kind == TY_POINTER) {
+            /*
+             * FOR pointer IN array: THE POINTER WALKS OVER THE ELEMENTS
+             *
+             * Rule: the pointer gets the ADDRESS of the first element, the address of the
+             *   last element is kept in a word of the frame, and the pointer steps by the
+             *   size of an element; both compares are without sign:
+             *       Wi := lowest ; Wi LADDR array(Wi) ; Wi =: p
+             *       Wj := highest ; Wj LADDR array(Wj) ; Wj =: B.limit
+             *       Wi COMP Wj ; IF >> GO past
+             *     top:  body
+             *       W ADD2 p,size ; W COMP2 p,B.limit ; IF <<= GO top
+             * Evidence: PLANC-500 G on the tutorial program tests/tutorial/ch12/T1206 lines
+             *   20 to 22, "FOR ip IN ia DO IND(ip) + 1 =: IND(ip) ENDFOR" with ia(1:5): the
+             *   lines above with 1B, 5B and 4B; the program prints 11 21 31 41 51.
+             *   tests/oracle/be AD03 is the same as a probe.
+             *   Until 2026-10-13 ours gave the pointer the INDEX values 1 to 5, and the
+             *   body wrote to the addresses 1 to 5 (found by the gate tutorial_nd500).
+             * Limit: an array of the module or of a routine with one dimension, not IN
+             *   REVERSE, the ND-500 layout. Everything else with a pointer as the control
+             *   variable stops the compile by name: not measured.
+             */
+            ir_expr *arr = array_argument(lw, n->kids[1]);
+            const fe_type *et = n->kids[1]->sym ? array_element(n->kids[1]->sym->type) : NULL;
+            uint32_t esize = 0, ealign = 0;
+            if (!arr)
+                return;
+            if (reverse || lw->res->opt.data_layout == 100 || arr->kind != IRX_ADDR_ARR ||
+                (arr->a->kind != IRX_VAR && arr->a->kind != IRX_LOCAL) || var->size != 4 ||
+                !et || !storage_of(lw, et, &esize, &ealign) || esize == 0) {
+                refuse(lw, n, "FOR with a pointer as its control variable over this (only "
+                              "over an array data-element, not IN REVERSE, is built)");
+            } else {
+                int top = new_label(lw), past = new_label(lw);
+                ir_expr *el, *first, *last, *word, *st, *sum, *step;
+                ir_stmt *made;
+                el = new_expr(lw, IRX_ELEM, (int)esize);
+                el->a = arr->a;
+                el->b = new_const(lw, arr->lo);
+                first = new_expr(lw, IRX_ADDR, 4);
+                first->a = el;
+                el = new_expr(lw, IRX_ELEM, (int)esize);
+                el->a = copy_expr(lw, arr->a);
+                el->b = new_const(lw, arr->hi);
+                last = new_expr(lw, IRX_ADDR, 4);
+                last->a = el;
+                emit_store(lw, first, var, n);
+                word = new_local(lw, frame_alloc(lw, 4, 4), 4);
+                st = new_expr(lw, IRX_STORE, 4);
+                st->a = last;
+                st->b = word;
+                made = emit(lw, IRS_EVAL, n);
+                made->e = st;
+                note_hidden(lw, IRH_FOR_LIMIT, (uint32_t)word->value, 4, made);
+                emit_jump_rel(lw, IRS_JUMP_IF, var, IRC_GT, word, 1, past, n);
+                emit_label(lw, top, n);
+                lower_block(lw, body);
+                sum = new_expr(lw, IRX_ADD, 4);
+                sum->a = copy_expr(lw, var);
+                sum->b = new_const(lw, (int32_t)esize);
+                step = new_expr(lw, IRX_STORE, 4);
+                step->a = sum;
+                step->b = copy_expr(lw, var);
+                emit(lw, IRS_EVAL, n)->e = step;
+                emit_jump_rel(lw, IRS_JUMP_IF, copy_expr(lw, var), IRC_LE,
+                              copy_expr(lw, word), 1, top, n);
+                emit_label(lw, past, n);
+            }
+        } else {
             /* FOR i IN array: the index set of the array (CP 6.5, line 28) */
             fe_node fake = *n;
             ir_expr *lo, *hi;

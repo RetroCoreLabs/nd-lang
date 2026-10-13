@@ -1,0 +1,27 @@
+MODULE ad01
+% The address of a COMPONENT of a record of the module that is one word (BUGS.md T12; the
+% tutorial program T1206): "ADDR(corner.py) =: ip". PLANC-500 G writes W1 LADDR R.4B behind
+% R := the address of the record. Here the first and the second component, with R holding
+% the record already and with R loaded for it, and the address as a parameter.
+TYPE point = RECORD
+  INTEGER : px, py
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+point : corner
+INTEGER POINTER : ip, jp
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER POINTER) : show(q)
+  p(IND(q))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  7 =: corner.px ; 8 =: corner.py
+  ADDR(corner.py) =: ip
+  p(IND(ip))
+  ADDR(corner.px) =: jp
+  p(IND(jp))
+  show(ADDR(corner.py))
+ENDROUTINE
+ENDMODULE

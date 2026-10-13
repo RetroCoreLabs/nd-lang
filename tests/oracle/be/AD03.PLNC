@@ -1,0 +1,36 @@
+MODULE ad03
+% FOR with a POINTER as its control variable over an array: the pointer walks over the
+% elements (found by the gate tutorial_nd500 on the tutorial program T1206 lines 20 to 22).
+% Here over an array of the module with lowest index 1, over one with lowest index 0, over
+% an array of INTEGER2, and over an array of a routine.
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : ia(1:5) := (10, 20, 30, 40, 50)
+INTEGER ARRAY : za(0:2) := (7, 8, 9)
+INTEGER2 ARRAY : ha(1:3) := (1, 2, 3)
+INTEGER POINTER : ip
+INTEGER2 POINTER : hp
+INTEGER : i, s
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID : loc
+  INTEGER ARRAY : la(1:3)
+  INTEGER POINTER : lp
+  4 =: la(1) ; 5 =: la(2) ; 6 =: la(3)
+  0 =: s
+  FOR lp IN la DO s + IND(lp) =: s ENDFOR
+  p(s)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  FOR ip IN ia DO IND(ip) + 1 =: IND(ip) ENDFOR
+  p(ia(1)) ; p(ia(5))
+  0 =: s
+  FOR ip IN za DO s + IND(ip) =: s ENDFOR
+  p(s)
+  0 =: s
+  FOR hp IN ha DO s + IND(hp) =: s ENDFOR
+  p(s)
+  loc
+ENDROUTINE
+ENDMODULE

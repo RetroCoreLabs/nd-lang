@@ -2369,8 +2369,12 @@ static void val_udiv(emitter *em, const ir_expr *e, value *res)
 static int addr_known(const ir_expr *e)
 {
     const ir_expr *p = e->a;
+    /* (the address of a component of a record of the module that is one WORD and no
+     * record itself: Wn LADDR R.offset behind R := address of the record - BUGS.md T12,
+     * tests/oracle/be AD01 and the tutorial program T1206 line 13, "ADDR(corner.py) =: ip":
+     * W1 LADDR R.4B; W1 =: ip. A component of another size was not measured.) */
     if (p->kind == IRX_VAR)
-        return p->shape != 1 || e->rec_addr;
+        return p->shape != 1 || e->rec_addr || p->size == 4;
     if (p->kind == IRX_LOCAL)
         return 1;
     /* a record inside a record behind one pointer: BYn LADDR Wm.offset, or R := pointer;
@@ -2453,7 +2457,9 @@ static int addr_load(emitter *em, value *v, int wanted)
     } else if (p->shape == 1) {
         r = addr_register(em, wanted);
         base_record(em, p->var);
-        out(em, "        by%d laddr r.%ld\n", r - E_W1 + 1, (long)p->value);
+        /* BY for a record inside the record, W for a component of one word (addr_known) */
+        out(em, "        %s%d laddr r.%ld\n", e->rec_addr ? "by" : "w", r - E_W1 + 1,
+            (long)p->value);
     } else {
         /*
          * THE ADDRESS OF A DATA-ELEMENT OF THE MODULE: A NUMBER, OR LADDR WHEN A REGISTER
@@ -3881,6 +3887,14 @@ static int addr_elem_is_plain(const ir_expr *e)
         ((el->a->kind == IRX_VAR && el->a->var) || el->a->kind == IRX_LOCAL) &&
         el->b->kind != IRX_ELEM && el->b->kind != IRX_AT &&
         !(el->b->kind == IRX_VAR && el->b->shape == 1) && plain_expr(el->b))
+        return 1;
+    /* An element of an array of WORDS of a routine with a constant index: the same
+     * instruction with W and the frame place - tests/oracle/be AD03 line 21, "FOR lp IN la"
+     * with la(1:3) a local INTEGER ARRAY: W4 := 1B; W4 LADDR B.20B(W4) and W1 := 3B;
+     * W1 LADDR B.20B(W1). An index that is no constant and an element of two bytes were
+     * not measured there. */
+    if (el->kind == IRX_ELEM && el->size == 4 && el->a->kind == IRX_LOCAL &&
+        el->a->shape == 0 && el->b->kind == IRX_CONST)
         return 1;
     return el->kind == IRX_ELEM && (el->size == 1 || el->size == 2 || el->size == 4) &&
            el->a->kind == IRX_VAR && el->a->shape == 0 && el->a->var &&

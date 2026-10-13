@@ -116,6 +116,9 @@ static const program programs[] = {
     /* SUCC and PRED, FORCE of a word to an enumeration, FOR IN REVERSE over a list
      * (BUGS.md T2, T3, T4): all three are made in the front end */
     P("be/SU01"),
+    /* pointers: the address of a record component, "++" and "--" on a pointer, FOR with
+     * a pointer over an array (BUGS.md T12, T16) */
+    P("be/AD01"), P("be/AD02"), P("be/AD03"),
     /* be/PKU08 is in the list since card R2: ours copies the real compiler there (the
      * uncut register is the value of a store into a component of some bits) and prints
      * 13 and 300 as the real program does. */

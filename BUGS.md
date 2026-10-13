@@ -2895,7 +2895,30 @@ expression".
 the label `p_+++:` and `src/be-nd500/jumps.c` stops with "the length of this line is not known". The name
 needs a form the assembler and the jump pass take; what the real object calls the routine was not looked up.
 
-### T12 - The address of a component of a record of the module is not built
+### T16 - `++` on a pointer added 1 byte, and FOR with a pointer over an array gave it index values: WRONG CODE, found by the tutorial gate, FIXED 2026-10-13
+
+Two places where ours compiled a program without a message and the program did something else than the
+real one. Both showed in the tutorial program `ch12/T1206` once its line 13 (T12) compiled.
+- **`++ ip` with `ip` an INTEGER POINTER.** PLANC-500 G: `W ADD2 ip,4B` - the pointer steps to the next
+  element. Ours wrote `W INCR ip`, one byte on: the program printed 5120 where the real one prints 30.
+  Fixed in the front end: `++ p` and `-- p` on a pointer to a type of n bytes are `p + n =: p` and
+  `p - n =: p`. Probe `tests/oracle/be/AD02` (an INTEGER pointer up and down, a pointer to a record of 12
+  bytes, to an INTEGER2, a pointer of a routine) is the real object.
+- **`FOR ip IN ia` with `ip` a pointer.** PLANC-500 G: the pointer gets the address of the first element,
+  the address of the last is kept in a frame word, the step is the element size, both compares are without
+  sign. Ours gave the pointer the INDEX values 1 to 5, so the body wrote to the addresses 1 to 5. Built as
+  the real compiler writes it; probe `tests/oracle/be/AD03` (lowest index 1 and 0, INTEGER2, an array of a
+  routine) is the real object. Every other shape with a pointer as the control variable (IN REVERSE, over
+  a parameter, over a range) now stops the compile by name: not measured.
+`docs/be-nd500/byte-differences.md` 40. Unit case `be_nd500.pointer_steps`. The ND-100 keeps what it had:
+not measured there.
+
+### T12 - The address of a component of a record of the module (BUILT 2026-10-13)
+
+**Built 2026-10-13:** `Wn LADDR R.offset` behind `R := the address of the record`, for a component of one
+word. Probe `tests/oracle/be/AD01` is the real object and domain; the tutorial program `ch12/T1206` passes
+(with T16). A component of another size was not measured and still stops the compile by name. The entry
+below is as it was opened.
 
 `ADDR(corner.py) =: ip` (`ch12/T1206` line 13): "an expression the register memory does not write"
 (`addr_known` does not name this address; `PLAN.md` phase 2 todo 4).

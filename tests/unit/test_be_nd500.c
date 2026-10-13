@@ -2449,6 +2449,70 @@ static void t_succ_force_reverse_list(void)
     free(as);
 }
 
+/* Pointers (BUGS.md T12, T16; probes be/AD01 to AD03 on PLANC-500 G): the address of a
+ * component of a record of the module is Wn LADDR R.offset; "++" on a pointer adds the size
+ * of what it points at (W ADD2 ip,4B - ours wrote W INCR, one byte); FOR with a pointer
+ * over an array gives it the address of the first element, keeps the address of the last
+ * in a word of the frame and steps by the element size, with compares without sign (ours
+ * gave it the index values). */
+static void t_pointer_steps(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "TYPE point = RECORD\n"
+        "  INTEGER : px, py\n"
+        "ENDRECORD\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER ARRAY : ia(1:5)\n"
+        "point : corner\n"
+        "INTEGER POINTER : ip\n"
+        "ROUTINE VOID,VOID : a\n"
+        "  ADDR(corner.py) =: ip\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID : b\n"
+        "  ++ ip\n"
+        "  -- ip\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID : c\n"
+        "  FOR ip IN ia DO IND(ip) + 1 =: IND(ip) ENDFOR\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "  INISTACK stack\n"
+        "  a\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* AD01 line 21: R := address of corner; W1 LADDR R.4B; W1 =: ip */
+        "        r := $d_CORNER\n"
+        "        w1 laddr r.4\n"
+        "        w1 =: d_IP\n",
+        /* AD02 lines 30 and 32: W ADD2 ip,4B; W SUB2 ip,4B */
+        "        w add2 d_IP,$4\n"
+        "        w sub2 d_IP,$4\n",
+        /* AD03 line 26: the first address into the pointer, the last into the frame */
+        "        w1 := $1\n"
+        "        w1 laddr d_IA-4(r1)\n"
+        "        w1 =: d_IP\n"
+        "        w2 := $5\n"
+        "        w2 laddr d_IA-4(r2)\n"
+        "        w2 =: b.20\n"
+        "        w1 comp r2\n"
+        "        if >> go ",
+        /* the end of a round: W ADD2 ip,4B; W COMP2 ip,B.24B; IF <<= GO */
+        "        w add2 d_IP,$4\n"
+        "        w comp2 d_IP,b.20\n"
+        "        if <<= go "
+    };
+    char *as;
+
+    expect_program("pointer steps", src, want, sizeof want / sizeof want[0]);
+    as = compile("pointer steps", src, strlen(src), 1);
+    CHECK(as != NULL);
+    if (as)
+        CHECK(strstr(as, "w incr d_IP") == NULL && strstr(as, "w decr d_IP") == NULL);
+    free(as);
+}
+
 /* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
  * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
  * 110B, a value without a group runs on into the next routine). The manual's reading is
@@ -2865,6 +2929,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.text_into_part_of_bytes", t_text_into_part_of_bytes },
     { "be_nd500.start_values_nested", t_start_values_nested },
     { "be_nd500.succ_force_reverse_list", t_succ_force_reverse_list },
+    { "be_nd500.pointer_steps", t_pointer_steps },
     { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },

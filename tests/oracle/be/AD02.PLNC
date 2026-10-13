@@ -1,0 +1,45 @@
+MODULE ad02
+% "++" and "--" on a POINTER (found by the gate tutorial_nd500 on the tutorial program
+% T1206, where "++ ip" is W ADD2 ip,4B: the pointer steps to the next INTEGER). Here an
+% INTEGER POINTER up and down, a pointer to a record of twelve bytes, a pointer to an
+% INTEGER2, and a pointer that is a data-element of a routine.
+TYPE tri = RECORD
+  INTEGER : a, b, c
+ENDRECORD
+INTEGER ARRAY : stack(0:300)
+INTEGER ARRAY : ia(1:5) := (10, 20, 30, 40, 50)
+INTEGER2 ARRAY : ha(1:4) := (1, 2, 3, 4)
+tri ARRAY : ta(1:3)
+INTEGER POINTER : ip
+INTEGER2 POINTER : hp
+tri POINTER : tp
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID : loc
+  INTEGER POINTER : lp
+  ADDR(ia(1)) =: lp
+  ++ lp
+  ++ lp
+  -- lp
+  p(IND(lp))
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  ADDR(ia(2)) =: ip
+  ++ ip
+  p(IND(ip))
+  -- ip
+  -- ip
+  p(IND(ip))
+  7 =: ta(2).b
+  ADDR(ta(1)) =: tp
+  ++ tp
+  p(tp.b)
+  ADDR(ha(1)) =: hp
+  ++ hp
+  ++ hp
+  p(IND(hp))
+  loc
+ENDROUTINE
+ENDMODULE
