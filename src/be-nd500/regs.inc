@@ -3942,6 +3942,68 @@ static void bound_store(emitter *em, value *v, int at)
  *   that must be saved while a bound is worked out gets its word of the frame after the
  *   descriptor here; which comes first in PLANC-500 G was not measured.
  */
+/*
+ * A WHOLE BYTES THAT IS A COMPONENT OF A RECORD (ir.h, IRX_ADDR_ARR whose array is a
+ * component: the front end's field_array_argument; BUGS.md T6)
+ *
+ * Rule: the address the descriptor needs - the place of index 0 - is taken with
+ *       Wn LADDR place
+ *   where the place is the component's as for any use of a component: R.k behind
+ *   R := address of the record (a record of the module), Wm.k when Wm holds the pointer
+ *   and R.k behind R := pointer when no register does, R.k behind BY RLADDR array(Wm) for
+ *   an element of an array of records. (A record in the frame is B.k, the form a BYTES of
+ *   the frame has: no code of its own here.) k is the offset of the component less its
+ *   lowest index, so it lies below the component when the lowest index is above 0.
+ * Why / evidence: PLANC-500 G, tests/oracle/be TM02 - "modrec" lines 20 to 22 (R := address
+ *   of r1; W1 LADDR R.3B for one(1:6) at byte 4, W1 LADDR R.12B for zero(0:5) at byte 10),
+ *   "ptrrec" line 32 (W2 LADDR W1.3B, W1 holds rp) and 33 (R := rp; W1 LADDR R.12B),
+ *   "arrrec" lines 37 and 38 (W2 := 40B; BY RLADDR ra(W2); W1 LADDR R.3B - and with the
+ *   index in a data-element W1 := k; W1 * 20B; BY RLADDR ra(W1); W2 LADDR R.12B).
+ * The register: an index that needs code is worked out first; then the register of the
+ *   LADDR is given out; then the place is set up - so a CONSTANT index, which is loaded
+ *   when the place is set up, gets the register after it (TM02 "arrrec" line 37: W2 := 40B;
+ *   BY RLADDR ra(W2); W1 LADDR R.3B - against line 38: W1 := k; W1 * 20B; BY RLADDR ra(W1);
+ *   W2 LADDR R.12B).
+ *   For the descriptor of a PARAMETER or of OUTPUT (array_param) the order is the other
+ *   way: the place is set up first, the register a constant index was loaded into is
+ *   free again with no stamp, and the LADDR then gets the register GIREG gives - the
+ *   same one (TM02 "arrrec" line 39, OUTPUT(1,'A',ra(2).one): W1 := 40B; BY RLADDR ra(W1);
+ *   W1 LADDR R.3B; W1 =: R.44B - and W2 for all three in the OUTPUT behind it). With an
+ *   index that is worked out this order was not measured: its register is left as it is.
+ */
+static int comp_array(const ir_expr *x)
+{
+    return x->kind == IRX_ADDR_ARR &&
+           ((x->a->kind == IRX_VAR && x->a->shape == 1) || x->a->kind == IRX_AT);
+}
+
+/* Wn LADDR place of index 0; returns the register. place_first: the order of a parameter
+ * descriptor (the note above). */
+static int comp_array_laddr(emitter *em, const ir_expr *x, int place_first)
+{
+    struct regmem *rm = rm_of(em);
+    value *in = place_inner(em, x->a);
+    char pl[96];
+    int r, i;
+    if (place_first) {
+        long stamp[E_COUNT];
+        for (i = E_W1; i <= E_W4; i++)
+            stamp[i] = rm->stamp[i];
+        asm_place(em, x->a, in, pl, sizeof pl);
+        for (i = E_W1; i <= E_W4; i++)
+            if (rm->stamp[i] != stamp[i] && rm->ent[i].kind == WH_CONST)
+                forget(rm, i);          /* the register of a constant index */
+        r = giveout(em);
+    } else {
+        r = giveout(em);
+        rm->busy[r] = 1;
+        asm_place(em, x->a, in, pl, sizeof pl);
+        rm->busy[r] = 0;
+    }
+    out(em, "        w%d laddr %s\n", r - E_W1 + 1, pl);
+    return r;
+}
+
 static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
 {
     struct regmem *rm = rm_of(em);
@@ -3982,14 +4044,21 @@ static void array_param(emitter *em, const ir_expr *e, unsigned long offset)
         desc_free(em, t);
         return;
     }
-    if (e->kind == IRX_ADDR_ARR && (e->a->kind == IRX_LOCAL || e->lo != 0)) {
+    if (e->kind == IRX_ADDR_ARR && (e->a->kind == IRX_LOCAL || e->lo != 0 || comp_array(e))) {
         value k;
-        r = giveout(em);
-        if (e->a->kind == IRX_VAR) {
-            sym_text(e->a, name, sizeof name);
-            out(em, "        w%d := $%s\n", r - E_W1 + 1, name);
-        } else
-            out(em, "        w%d laddr b.%ld\n", r - E_W1 + 1, (long)e->a->value);
+        if (comp_array(e))
+            /* a BYTES component of a record: the three words are always written, also
+             * with a lowest index of 0 (TM02 line 22: W2 LADDR R.12B; W2 =: R.44B;
+             * W STZ R.50B; W MOVE 5B,R.54B) */
+            r = comp_array_laddr(em, e, 1);
+        else {
+            r = giveout(em);
+            if (e->a->kind == IRX_VAR) {
+                sym_text(e->a, name, sizeof name);
+                out(em, "        w%d := $%s\n", r - E_W1 + 1, name);
+            } else
+                out(em, "        w%d laddr b.%ld\n", r - E_W1 + 1, (long)e->a->value);
+        }
         rm->ent[r].kind = WH_CONST;
         rm->ent[r].var = NULL;
         rm->ent[r].val = NULL;
@@ -4785,6 +4854,7 @@ static int val_output(emitter *em, const ir_stmt *s)
      * W MOVE 5B,B.34B; W MOVE 2B,B.30B; W2 := address; W2 =: B.24B;
      * BY BMOVE B.24B,R.44B,14B) */
     if (is_text && !(s->e2 && (s->e2->kind == IRX_ADDR_STR || s->e2->kind == IRX_DESC ||
+                               comp_array(s->e2) ||
                                (s->e2->kind == IRX_ADDR_ARR && (s->e2->a->kind == IRX_VAR ||
                                                                 s->e2->a->kind == IRX_LOCAL)) ||
                                (s->e2->kind == IRX_SUB_ARR && plain_expr(s->e2->b) &&
@@ -4799,7 +4869,7 @@ static int val_output(emitter *em, const ir_stmt *s)
     param_store(em, &dev, 4, 20);
     load_frees(em);
     out(em, "        by bmove vd_%d,r.24,$12\n", string_descriptor(em, s->format));
-    if (is_text && (s->e2->kind == IRX_SUB_ARR ||
+    if (is_text && (s->e2->kind == IRX_SUB_ARR || comp_array(s->e2) ||
                     (s->e2->kind == IRX_ADDR_ARR &&
                      (s->e2->a->kind == IRX_LOCAL ||
                       (s->e2->a->kind == IRX_VAR && s->e2->lo != 0)))))
@@ -5359,19 +5429,44 @@ static int text_side_known(const ir_expr *x, int target)
 {
     if (x->kind == IRX_ADDR_STR)
         return !target;
+    if (comp_array(x))
+        return 1;                       /* a BYTES component of a record (BUGS.md T6) */
     return x->kind == IRX_ADDR_ARR && (x->a->kind == IRX_VAR || x->a->kind == IRX_LOCAL);
 }
 
 /* Is the descriptor of this side built in the frame (rule 1 above)? */
 static int text_side_built(const ir_expr *x)
 {
-    return x->kind == IRX_ADDR_ARR && (x->a->kind == IRX_LOCAL || x->lo != 0);
+    return x->kind == IRX_ADDR_ARR && (x->a->kind == IRX_LOCAL || x->lo != 0 || comp_array(x));
 }
 
 /* Builds the descriptor of one side in the eight bytes at B.d (rule 1 above). */
 static void text_side_build(emitter *em, const ir_expr *x, int d)
 {
     char sym[96];
+    if (comp_array(x)) {
+        /*
+         * A BYTES COMPONENT OF A RECORD AS A SIDE OF A TEXT MOVE
+         *
+         * Rule: as a BYTES of the frame, with the component's place:
+         *     lowest index 0        Wn LADDR place ; Wn =: B.d+4
+         *     another lowest index  Wn LADDR place of index 0 ; W ADD3 Wn,lowest,B.d+4
+         *   then W MOVE length,B.d (and IF < GO behind it for the target, as always).
+         * Evidence: PLANC-500 G, tests/oracle/be TM02 - "modrec" line 20 ('abcdef' =:
+         *   r1.one: R := address; W1 LADDR R.3B; W ADD3 W1,1B,B.30B; W MOVE 6B,B.24B;
+         *   IF < GO; W1 CLR; W2 CLR; BY SMOVE literal,B.24B) and line 21 (r1.zero:
+         *   W1 LADDR R.12B; W1 =: B.30B); "ptrrec", "arrrec" (comp_array has the
+         *   places); "source" line 42 (r1.one =: whole: the component's descriptor at
+         *   B.24B without IF < GO, the target's at B.34B with it).
+         */
+        int r = comp_array_laddr(em, x, 0);
+        if (x->lo == 0)
+            out(em, "        w%d =: b.%d\n", r - E_W1 + 1, d + 4);
+        else
+            out(em, "        w add3 r%d,$%ld,b.%d\n", r - E_W1 + 1, (long)x->lo, d + 4);
+        out(em, "        w move $%ld,b.%d\n", (long)x->hi - (long)x->lo + 1, d);
+        return;
+    }
     if (x->a->kind == IRX_LOCAL) {
         int r = giveout(em);
         if (x->lo == 0) {
@@ -5422,10 +5517,21 @@ static int val_text_move(emitter *em, const ir_expr *e)
         out(em, "%s:\n", skip);
     first = (long)dst->a->value + (long)dst->lo;                        /* 4 */
     len = (long)dst->hi - (long)dst->lo + 1;
+    /* a side that is a component of a record went through R: R is loaded again by the
+     * next statement (TM02 "modrec" line 21: R := address of r1 once more) */
+    if (comp_array(src) || comp_array(dst))
+        forget(rm, E_R);
     for (i = 0; i < E_COUNT; i++) {
         const what *w = &rm->ent[i];
         int in_frame = dst->a->kind != IRX_VAR;
         int hit = i >= E_W1 && i <= E_W4;
+        if (dst->a->kind == IRX_AT) {
+            /* the target lies behind an address: a store through a pointer forgets no
+             * data-element (store_note); the registers are forgotten as always */
+            if (hit)
+                forget(rm, i);
+            continue;
+        }
         if (!hit && w->kind == WH_ELEM && (w->var == NULL) == in_frame)
             hit = in_frame ? w->at < first + len && first < w->at + w->size
                 : w->var != dst->a->var ? may_alias(w->var, dst->a->var)

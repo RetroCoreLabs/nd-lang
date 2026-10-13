@@ -1,0 +1,55 @@
+MODULE tm02
+% A text stored into a BYTES that is a COMPONENT of a record (BUGS.md T6; the tutorial
+% programs T0901, T0904 and T0907). TM01 has the move into a whole BYTES data-element.
+% Here the record lies in every place a record can lie - the module, a routine, behind a
+% pointer, an element of an array of records - the BYTES has lowest index 1 and lowest
+% index 0, and it is not the first component. The last routine has the component as the
+% SOURCE of a move.
+TYPE rec = RECORD
+  INTEGER : num
+  BYTES : one(1:6)
+  BYTES : zero(0:5)
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+rec : r1
+rec POINTER : rp
+rec ARRAY : ra(1:3)
+BYTES : whole(1:6)
+INTEGER : k := 2
+ROUTINE VOID,VOID : modrec
+  'abcdef' =: r1.one
+  'ghijkl' =: r1.zero
+  OUTPUT(1,'A',r1.one) ; OUTPUT(1,'A',r1.zero)
+ENDROUTINE
+ROUTINE VOID,VOID : locrec
+  rec : lr
+  'mnopqr' =: lr.one
+  'stuvwx' =: lr.zero
+  OUTPUT(1,'A',lr.one) ; OUTPUT(1,'A',lr.zero)
+ENDROUTINE
+ROUTINE VOID,VOID : ptrrec
+  ADDR r1 =: rp
+  'ABCDEF' =: rp.one
+  'GHIJKL' =: rp.zero
+  OUTPUT(1,'A',r1.one) ; OUTPUT(1,'A',r1.zero)
+ENDROUTINE
+ROUTINE VOID,VOID : arrrec
+  'MNOPQR' =: ra(2).one
+  'STUVWX' =: ra(k).zero
+  OUTPUT(1,'A',ra(2).one) ; OUTPUT(1,'A',ra(2).zero)
+ENDROUTINE
+ROUTINE VOID,VOID : source
+  r1.one =: whole
+  OUTPUT(1,'A',whole)
+  'ab' =: r1.one
+  OUTPUT(1,'A',r1.one)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  modrec
+  locrec
+  ptrrec
+  arrrec
+  source
+ENDROUTINE
+ENDMODULE

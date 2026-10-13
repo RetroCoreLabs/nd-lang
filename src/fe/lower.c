@@ -1912,6 +1912,78 @@ static ir_expr *field_elem_place(lowerer *lw, const fe_node *n)
     return e;
 }
 
+/* Is this "record . name" with name a BYTES component of one dimension (BUGS.md T6)? */
+static int is_bytes_field(const fe_node *n)
+{
+    const fe_sym *fld = n && n->kind == N_FIELD ? n->sym : NULL;
+    return fld && fld->placed && fld->type && fld->type->kind == TY_ARRAY &&
+           array_dims(fld->type) == 1 && fld->nbounds == 1 && fld->type->base &&
+           fld->type->base->kind == TY_BYTE && n->nkids > 0;
+}
+
+/*
+ * A WHOLE BYTES THAT IS A COMPONENT OF A RECORD, AS THE SOURCE OR THE TARGET OF A TEXT MOVE
+ * AND AS THE TEXT OF OUTPUT (BUGS.md T6; the ND-500 layout)
+ *
+ * Gives the same node array_argument gives for a BYTES data-element: IRX_ADDR_ARR with the
+ * place of INDEX 0 as `a` and the bounds in lo and hi. The place is the one
+ * field_elem_place makes for an element of such an array - the array of its IRX_ELEM:
+ *   the record is a data-element of the module   IRX_VAR, shape 1, the bytes from the record
+ *   the record lies in the frame                 IRX_LOCAL, shape 1, the frame offset
+ *   the record is reached through an address     IRX_AT, shape 1, on that address
+ * Why / evidence: PLANC-500 G, tests/oracle/be TM02 - for every one of these places the
+ *   descriptor is built from "Wn LADDR place of index 0" (R.3B, B.27B, W1.3B, and R.3B
+ *   behind BY RLADDR ra(W2) for an element of an array of records).
+ * Limit: BYTES of one dimension. Not for the ND-100 layout (not measured there): NULL with
+ *   a refusal.
+ */
+static ir_expr *field_array_argument(lowerer *lw, const fe_node *n)
+{
+    const fe_sym *fld = n->sym;
+    recloc loc;
+    ir_expr *e, *base;
+    int32_t at;
+
+    if (lw->res->opt.data_layout == 100) {
+        refuse(lw, n, "a whole BYTES component of a record as a text (the ND-100)");
+        return NULL;
+    }
+    if (!record_where(lw, n->kids[0], &loc)) {
+        refuse(lw, n, "a component of something that is not a record data-element");
+        return NULL;
+    }
+    if (loc.comp)
+        record_through(lw, &loc);       /* the record is itself a component of a record */
+    at = (int32_t)(loc.off + fld->offset) - fld->bound_lo[0];
+    if (loc.addr) {
+        base = new_expr(lw, IRX_AT, 1);
+        base->a = loc.addr;
+        base->value = at;
+        base->shape = 1;
+    } else if (loc.var) {
+        if (loc.off != 0 || loc.var->is_array) {
+            /* a record inside a record of the module, or an array of records named
+             * without an index: the place field_elem_place leaves as plain storage -
+             * not measured for a text move */
+            refuse(lw, n, "a whole BYTES component of this kind of record as a text");
+            return NULL;
+        }
+        base = new_expr(lw, IRX_VAR, 1);
+        base->var = loc.var;
+        base->value = at;
+        base->shape = 1;
+    } else {
+        base = new_expr(lw, IRX_LOCAL, 1);
+        base->value = at;
+        base->shape = 1;
+    }
+    e = new_expr(lw, IRX_ADDR_ARR, 4);
+    e->a = base;
+    e->lo = fld->bound_lo[0];
+    e->hi = fld->bound_hi[0];
+    return e;
+}
+
 /* The address of a record as a 4-byte value: what is passed for a record parameter or
  * in-value and what comes back for a record out-value (CP 3.4 line 34: W2 := address as a
  * word constant; probe BE26: BY1 LADDR B.30B:S for a record in the frame, W1 := B.24B:S
@@ -3426,6 +3498,10 @@ static void lower_output(lowerer *lw, const fe_node *call)
             return;
         }
         s = emit(lw, IRS_OUTPUT_TEXT, call);
+    } else if (is_bytes_field(val) && lw->res->opt.data_layout != 100) {
+        /* a BYTES component of a record as the text (BUGS.md T6; tests/oracle/be TM02) */
+        v = field_array_argument(lw, val);
+        s = emit(lw, IRS_OUTPUT_TEXT, call);
     } else if (is_array_node(val)) {
         v = array_argument(lw, val);
         if (v && val->kind != N_STRING && array_element(val->sym->type)->kind != TY_BYTE) {
@@ -4750,6 +4826,35 @@ static void lower_statement(lowerer *lw, const fe_node *n)
         if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[1] &&
             e->kids[1]->kind == N_NAME && set_type_of(e->kids[1])) {
             lower_set_store(lw, e);
+            return;
+        }
+        if (e && e->kind == N_STORE && e->nkids == 2 && e->kids[0] && e->kids[1] &&
+            (is_bytes_field(e->kids[0]) || is_bytes_field(e->kids[1])) &&
+            (is_bytes_field(e->kids[0]) || is_array_node(e->kids[0])) &&
+            (is_bytes_field(e->kids[1]) ||
+             (is_array_node(e->kids[1]) && e->kids[1]->kind == N_NAME))) {
+            /* a text move with a BYTES component of a record on one side or on both:
+             * 'abc' =: r.name, r.name =: s (BUGS.md T6; tests/oracle/be TM02) */
+            ir_expr *src = is_bytes_field(e->kids[0]) ? field_array_argument(lw, e->kids[0])
+                                                      : array_argument(lw, e->kids[0]);
+            ir_expr *dst = is_bytes_field(e->kids[1]) ? field_array_argument(lw, e->kids[1])
+                                                      : array_argument(lw, e->kids[1]);
+            const fe_type *st = is_bytes_field(e->kids[0]) || e->kids[0]->kind == N_STRING
+                                    ? NULL : array_element(e->kids[0]->sym->type);
+            const fe_type *dt = is_bytes_field(e->kids[1])
+                                    ? NULL : array_element(e->kids[1]->sym->type);
+            if (!src || !dst)
+                return;
+            if ((st && st->kind != TY_BYTE) || (dt && dt->kind != TY_BYTE) ||
+                src->kind == IRX_DESC || dst->kind == IRX_DESC) {
+                refuse(lw, e, "a store of a whole array that is not BYTES, or of a BYTES "
+                              "parameter");
+                return;
+            }
+            x = new_expr(lw, IRX_TEXT_MOVE, 1);
+            x->a = src;
+            x->b = dst;
+            emit(lw, IRS_EVAL, n)->e = x;
             return;
         }
         if (e && e->kind == N_STORE && e->nkids == 2 && is_array_node(e->kids[0]) &&

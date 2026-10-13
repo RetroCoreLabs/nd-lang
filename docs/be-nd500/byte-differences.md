@@ -3229,3 +3229,44 @@ Ours now writes `IF K RET` behind the three library calls. `ND01` is the real ob
 real domain file and is in `e2e_nd500`; `T1207` passes in the gate `tutorial_nd500`; unit case
 `be_nd500.new_dispose_no_handler`. Not measured: the same inside a routine declared inside a
 routine (there the form behind a call is `IF -K GO; JUMPG`), unchanged.
+
+## 37. A BYTES that is a component of a record in a text move and in OUTPUT (BUGS.md T6; probe TM02)
+
+Ours refused `'Kari    ' =: p1.pname` ("a store of a whole array or of text") and had no code for
+`OUTPUT(1,'A',p1.pname)`. Measured on PLANC-500 G with `TM02`: a record with `BYTES : one(1:6)`
+at byte 4 and `BYTES : zero(0:5)` at byte 10, in every place a record can lie.
+
+| the record | `'text' =: r.one` (lowest index 1) | `'text' =: r.zero` (lowest index 0) |
+|---|---|---|
+| of the module | `R := address; W1 LADDR R.3B; W ADD3 W1,1B,B.30B; W MOVE 6B,B.24B; IF < GO; W1 CLR; W2 CLR; BY SMOVE literal,B.24B` | `R := address; W1 LADDR R.12B; W1 =: B.30B; W MOVE 6B,B.24B; IF < GO; ..` |
+| of a routine | `W1 LADDR B.27B; W ADD3 W1,1B,B.50B; ..` | `W1 LADDR B.36B; W1 =: B.50B; ..` |
+| behind a pointer a register holds | `W2 LADDR W1.3B; W ADD3 W2,1B,B.30B; ..` | |
+| behind a pointer no register holds | | `R := rp; W1 LADDR R.12B; W1 =: B.30B; ..` |
+| an element of an array of records, constant index | `W2 := 40B; BY RLADDR ra(W2); W1 LADDR R.3B; ..` | |
+| the same, the index a data-element | | `W1 := k; W1 * 20B; BY RLADDR ra(W1); W2 LADDR R.12B; W2 =: B.30B; ..` |
+
+So the descriptor of such a BYTES is built like that of a BYTES of the frame - the address from
+`Wn LADDR place of index 0`, which lies below the component when its lowest index is above 0 -
+and the place is the component's as for any other use of it. As the SOURCE (`r1.one =: whole`)
+the same without the `IF < GO`. R is loaded again by the next statement.
+
+`OUTPUT(1,'A',r.one)` writes the three words of the descriptor straight into the parameter
+block, also for a lowest index of 0: `W1 LADDR place; R := B.10B; W1 =: R.44B; W SET1 R.50B
+(W STZ for 0); W MOVE highest,R.54B`. For an element with a constant index the order of the
+registers is another one than in the move: `W1 := 40B; BY RLADDR ra(W1); W1 LADDR R.3B` - the
+index first, and the same register again for the address.
+
+**Ours.** The front end makes the same node for such a BYTES as for a BYTES data-element, with
+the component's place of index 0 (`field_array_argument` in `src/fe/lower.c`); the ND-500 back
+end builds the descriptor from it (`comp_array`, `comp_array_laddr`, `text_side_build`,
+`array_param` in `src/be-nd500/regs.inc`). `TM02` is the real object and the real domain file
+and is in `e2e_nd500`; the tutorial programs `T0904` and `T0907` pass `tutorial_nd500`; unit
+case `be_nd500.text_into_bytes_component`.
+
+**Not built, refused by name.** A part of a BYTES as the target or the source of a move
+(`'abracadabra' =: magic(5:15)`, tutorial `T0805`; the real code is in `BUGS.md` T6); a BYTES
+component of a record that lies inside another record of the module; the ND-100. The host back
+end was not looked at for these forms.
+
+**Not measured.** OUTPUT of a component of an element whose index is worked out (the order of
+the registers there); a BYTES component as a parameter of a routine.

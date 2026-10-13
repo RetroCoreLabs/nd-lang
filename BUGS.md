@@ -2821,20 +2821,30 @@ An array of arrays `INTEGER ARRAY ARRAY : k(1:2,1:3) := ((1,2,3),(4,5,6))` (`ch0
 record inside `book : b1 := ('PLANC manual', (1986, 5, 17), 310)` (`ch09/T0902`); an array of records
 `pair ARRAY : pt(1:2) := ((1, 2), (3, 4))` (`ch09/T0909`): "not compiled yet: this kind of start value".
 
-### T6 - A text stored into a part of a BYTES, or into a BYTES that is a component, is not built
+### T6 - A text stored into a part of a BYTES is not built (the BYTES component of a record: built 2026-10-13)
 
-`'abracadabra' =: magic(5:15)` (`ch08/T0805`), `'Kari    ' =: p1.pname` (`ch09/T0901`), `'Power supply' =:
-partname` inside USING (`ch09/T0904`), `'Anne  ' =: folk(1).hname` (`ch09/T0907`): "not compiled yet: a
-store of a whole array or of text". A text stored into a whole BYTES data-element is built.
+**Built 2026-10-13:** a BYTES that is a component of a record as the target or the source of a text move
+and as the text of OUTPUT, for a record of the module, of a routine, behind a pointer, an element of an
+array of records and a name inside USING (`'Kari    ' =: p1.pname`, `'Power supply' =: partname`,
+`'Anne  ' =: folk(1).hname`). Probe `tests/oracle/be/TM02` is the real object and domain; the tutorial
+programs `ch09/T0904` and `ch09/T0907` print what the real programs print; `ch09/T0901` gets past its
+text stores and stops at T8. `docs/be-nd500/byte-differences.md` 37. Not measured, refused by name: a
+BYTES component of a record that lies inside another record of the module; the ND-100.
+
+**Open:** a text stored into a PART of a BYTES, and a part as the source: `'abracadabra' =: magic(5:15)`,
+`magic(9:13) =: word` (`ch08/T0805`): "not compiled yet: a store of a whole array or of text". Measured
+on PLANC-500 G for the first: `W1 := 5B; BY2 LADDR magic(W1); W2 =: B.40B; W3 := 17B; W3 + -4B;
+W3 =: B.34B; IF < GO; W1 CLR; W2 CLR; BY SMOVE literal,B.34B` - the length is worked out when the program
+runs.
 
 ### T7 - A whole array stored into an array that is not BYTES is not built
 
 `a =: b` with both `INTEGER ARRAY` (`ch08/T0806`).
 
-### T8 - Two BYTES compared as a whole are not built
+### T8 - Two BYTES, or two records, compared as a whole are not built
 
-`OUTPUT(1,'L',p = q)` with `p` and `q` BYTES (`ch08/T0809`): "not compiled yet: this kind of data-element
-in an expression".
+`OUTPUT(1,'L',p = q)` with `p` and `q` BYTES (`ch08/T0809`), and `IF p1 = p2` with two records
+(`ch09/T0901` lines 21 and 23): "not compiled yet: this kind of data-element in an expression".
 
 ### T9 - FOR over the members of a set that is a data-element is not built
 

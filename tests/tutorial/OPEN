@@ -14,10 +14,8 @@ ch08/T0806 BUGS.md T7: a whole array stored into an array that is not BYTES is n
 ch08/T0809 BUGS.md T8: two BYTES compared as a whole are not built
 ch08/T0810 BUGS.md T5: the start value of an array of BYTES is not built
 ch08/T0811 BUGS.md T1: the value of INPUT is not built (INPUT(1,'A8',who) =: got)
-ch09/T0901 BUGS.md T6: a text stored into a BYTES that is a component of a record is not built
+ch09/T0901 BUGS.md T8: two records compared as a whole are not built (IF p1 = p2)
 ch09/T0902 BUGS.md T5: the start value of a record with a text and a record inside is not built
-ch09/T0904 BUGS.md T6: a text stored into a BYTES component named inside USING is not built
-ch09/T0907 BUGS.md T6: a text stored into a BYTES component of an element of an array of records is not built
 ch09/T0909 BUGS.md T5: the start value of an array of records is not built
 ch10/T1012 BUGS.md T11: a routine named by an operator - the jump pass does not know the label p_+++
 ch12/T1206 BUGS.md T12: the address of a component of a record of the module is not built

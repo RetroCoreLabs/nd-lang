@@ -2256,6 +2256,65 @@ static void t_new_dispose_no_handler(void)
     expect_program("NEW and DISPOSE under a handler", src, want, sizeof want / sizeof want[0]);
 }
 
+/* A text moved into a BYTES that is a component of a record, and OUTPUT of such a BYTES
+ * (BUGS.md T6; probe be/TM02 on PLANC-500 G; regs.inc, comp_array). The descriptor is built
+ * from "Wn LADDR place of index 0" - below the component when its lowest index is above 0. */
+static void t_text_into_bytes_component(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "TYPE rec = RECORD\n"
+        "  INTEGER : num\n"
+        "  BYTES : one(1:6)\n"
+        "  BYTES : zero(0:5)\n"
+        "ENDRECORD\n"
+        "INTEGER ARRAY : stack(0:400)\n"
+        "rec : r1\n"
+        "rec ARRAY : ra(1:3)\n"
+        "ROUTINE VOID,VOID : modrec\n"
+        "  'abcdef' =: r1.one\n"
+        "  'ghijkl' =: r1.zero\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID : arrrec\n"
+        "  'MNOPQR' =: ra(2).one\n"
+        "  OUTPUT(1,'A',ra(2).one)\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "  INISTACK stack\n"
+        "  modrec\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* TM02 line 20: R := address; W1 LADDR R.3B; W ADD3 W1,1B,B.30B; W MOVE 6B,B.24B;
+         * IF < GO; W1 CLR; W2 CLR; BY SMOVE literal,B.24B */
+        "        r := $d_R1\n"
+        "        w1 laddr r.3\n"
+        "        w add3 r1,$1,b.24\n"
+        "        w move $6,b.20\n"
+        "        if < go ",
+        /* TM02 line 21, lowest index 0: R := address again; W1 LADDR R.12B; W1 =: B.30B */
+        "        r := $d_R1\n"
+        "        w1 laddr r.10\n"
+        "        w1 =: b.24\n"
+        "        w move $6,b.20\n",
+        /* TM02 line 37, an element of an array of records: the constant index gets the
+         * register behind the LADDR's: W2 := 40B; BY RLADDR ra(W2); W1 LADDR R.3B */
+        "        w2 := $32\n"
+        "        by rladdr d_RA-16(r2)\n"
+        "        w1 laddr r.3\n",
+        /* TM02 line 39, OUTPUT: the place first, the same register for the LADDR:
+         * W1 := 40B; BY RLADDR ra(W1); W1 LADDR R.3B; R := B.10B; W1 =: R.44B */
+        "        w1 := $32\n"
+        "        by rladdr d_RA-16(r1)\n"
+        "        w1 laddr r.3\n"
+        "        r := b.8\n"
+        "        w1 =: r.36\n"
+        "        w set1 r.40\n"
+        "        w move $6,r.44\n"
+    };
+    expect_program("a text into a BYTES component", src, want, sizeof want / sizeof want[0]);
+}
+
 /* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
  * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
  * 110B, a value without a group runs on into the next routine). The manual's reading is
@@ -2668,6 +2727,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.incr_value_plain", t_incr_value_plain },
     { "be_nd500.r_part_result_saved", t_r_part_result_saved },
     { "be_nd500.new_dispose_no_handler", t_new_dispose_no_handler },
+    { "be_nd500.text_into_bytes_component", t_text_into_bytes_component },
     { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },
