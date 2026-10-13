@@ -1107,11 +1107,14 @@ locals (`src/be-nd500/emit.c`: `nested_statement`, `frame_plan`, `emit_unit`;
 with an add and a compare** for a control variable of an enumeration, one that is never
 negative, and a limit that is a data-element of another size (`src/fe/lower.c`,
 `lower_for_range`; FR01, FR02 and the new FR05 match; BE21's loop matches and the probe
-is open for its set operators). **A fault of the real compiler, not copied (probe
-`be/FR04`):** FOR over an enumeration IN REVERSE ends a round with a compare WITHOUT sign
-(`W DECR c; W TEST c; IF >>= GO`), so a loop down to the first value of the type never
-ends by itself - its program prints 3 5 12 where the manual gives 3 5 8 (RM 7157: "step
-downwards to the first value of the range"). Ours compares with sign there. **Open:** FOR
+is open for its set operators). **Copied from the real compiler against the manual by card R3
+(2026-10-13; probe `be/FR04`, the real object now):** FOR over an enumeration IN REVERSE ends a
+round with a compare WITHOUT sign (`W DECR c; W TEST c; IF >>= GO`), so a loop down to the first
+value of the type never ends by itself - its program prints 3 5 12 where the manual gives 3 5 8
+(RM 7157: "step downwards to the first value of the range"). Until card R3 ours compared with
+sign there; now ours writes the real compare and prints 3 5 12
+(`docs/be-nd500/byte-differences.md` 28). The same loop over an enumeration that is a component
+of some bits was measured with the new probe `PKU24` and is the real object too. **Open:** FOR
 over a list (BE19, BE41) and the list operators (BE42); BE20; the set operators of BE21.
 First difference in 5 probes. See also C15 (the limit of a FOR).
 

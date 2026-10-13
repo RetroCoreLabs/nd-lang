@@ -3614,15 +3614,19 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
      *   "FOR b1 IN 1:b2": BY LOOPI; line 25 "FOR h1 IN 1:b2"; line 26 "FOR b1 IN 1:n"
      *   (BY WCONV b1,W1; W1 + 1B; BY1 =: b1; BY WCONV BY1,W2; W2 COMP n); line 28 "FOR
      *   u1 IN 1:n + 1" (the limit is a word of the frame: H WCONV H1,W2; W2 COMP B.24B).
-     * WHERE PLANC-500 G'S OWN PROGRAM GOES WRONG (not copied, BUGS.md C12, probe
-     *   tests/oracle/be FR04): FOR over an enumeration IN REVERSE compares without sign
-     *   too (W DECR c; W TEST c; IF >>= GO), so a loop down to the FIRST value of the
-     *   type never ends - below it comes -1, which without sign is the largest number.
-     *   FR04 prints 3, 5 and 12 where the manual gives 3, 5 and 8 (RM 7180 on: the
-     *   variable takes each value of the range once): its third loop, "REVERSE
-     *   red:blue", only ends through the WHILE in its body. Ours compares WITH sign
-     *   when the limit is the first value or no constant (it may be the first value
-     *   when the program runs), so the loop ends where the manual says.
+     * COPIED FROM PLANC-500 G, AGAINST THE MANUAL (owner's rule of 2026-10-13; card R3;
+     *   BUGS.md C12, probe tests/oracle/be FR04): FOR over an enumeration IN REVERSE
+     *   compares without sign too (W DECR c; W TEST c; IF >>= GO), so a loop down to
+     *   the FIRST value of the type never ends by itself - below it comes -1, which
+     *   without sign is the largest number. FR04 prints 3, 5 and 12 where the manual
+     *   gives 3, 5 and 8 (RM 7180 on: the variable takes each value of the range once):
+     *   its third loop, "REVERSE red:blue", only ends through the WHILE in its body.
+     *   Ours writes the same compare and prints 3, 5 and 12 on the ND-500 and on the
+     *   host. Until card R3 ours compared WITH sign when the limit was the first value
+     *   or no constant. docs/be-nd500/byte-differences.md 28.
+     *   The same for an enumeration that is a component of some bits (probe PKU24,
+     *   the branch for IRX_BITFIELD below): down to the first value and down to a plain
+     *   variable the compare is IF >>= GO.
      * Limit: FOR_OTHER_SIZE only for what was measured - a variable of four bytes with
      *   any narrower data-element, or a limit that has a sign itself; every other mix
      *   keeps the loop instruction with a converted copy, as before (correct, and not
@@ -3650,8 +3654,11 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
      *   PKU15  an enumeration:               W2 + 1B; PUTBF; W3 GETBF; W3 COMP 4B; IF <<=
      *   PKU14  with a sign, constant limits: BY WCONV BY3,W2; W2 + 1B; W2 PUTBF; W4 GETBF and
      *          the two W SHA; BY4 COMP 2B; IF <=  (the compare is in the size of the type)
-     * Not measured, so refused by name: a signed component with a limit that is not a
-     * constant, a signed or enumeration component counting down. */
+     *   PKU16 to PKU19 (card T5) and PKU24 (card R3) measured the rest: counting down, an
+     *          enumeration counting down (to a constant, to the first value, to a plain
+     *          variable: always IF >>=), a signed component with a plain variable as limit.
+     * Not measured, so refused by name: a signed component with a limit that is worked
+     * out or a record component. */
     if (var->kind == IRX_BITFIELD) {
         const ir_expr *blim = reverse ? lo : hi;
         /* PKU19: a limit that is the name of a plain variable is read again at every compare,
@@ -3787,13 +3794,15 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
         sum->a = fit(lw, copy_expr(lw, var), 4);
         sum->b = new_const(lw, 1);
         emit_store(lw, sum, var, n);
+        /* IN REVERSE the compare is without sign too, for every limit (card R3, PKU24:
+         * "REVERSE red:blue" 131B W2 GETBF; W TEST W2; IF >>= GO, "REVERSE c2:black" 263B
+         * W2 GETBF; W2 COMP c2; IF >>= GO; PKU18 "REVERSE green:blue") */
         emit_jump_rel(lw, IRS_JUMP_IF, copy_expr(lw, var), reverse ? IRC_GE : IRC_LE,
-                      copy_expr(lw, limit),
-                      !reverse || (limit->kind == IRX_CONST && limit->value > 0), top, n);
+                      copy_expr(lw, limit), 1, top, n);
     } else if (mode == FOR_ENUM || (mode == FOR_OTHER_SIZE && var->size == 4 &&
                                           var->kind != IRX_BITFIELD)) {
-        /* counted in place, then compared: an enumeration without sign - but IN REVERSE
-         * with sign, where PLANC-500 G's compare without sign never ends (the head) */
+        /* counted in place, then compared: an enumeration without sign, IN REVERSE too -
+         * as PLANC-500 G compares it (the head; card R3) */
         ir_expr *step = new_expr(lw, reverse ? IRX_DECR : IRX_INCR, var->size);
         ir_expr *a = copy_expr(lw, var), *b = copy_expr(lw, limit);
         step->b = copy_expr(lw, var);
@@ -3801,14 +3810,11 @@ static void lower_for_range(lowerer *lw, const fe_node *n, const ir_expr *var,
         emit(lw, IRS_EVAL, n)->e = step;
         if (mode == FOR_OTHER_SIZE)
             unify(lw, &a, &b);
-        /* (IN REVERSE down to a CONSTANT above the first value the compare without
-         * sign is right - the variable never goes below 0 before it fails - and it is
-         * PLANC-500 G's instruction: FR04 line 12, "REVERSE green:pink", W COMP2 c,1B;
-         * IF >>= GO) */
-        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE, b,
-                      mode == FOR_ENUM &&
-                      (!reverse || (limit->kind == IRX_CONST && limit->value > 0)),
-                      top, n);
+        /* (IN REVERSE the compare is without sign for every limit PLANC-500 G was given:
+         * FR04 line 12, "REVERSE green:pink", W COMP2 c,1B; IF >>= GO; line 14, "REVERSE
+         * c2:blue", W COMP2 c,c2; IF >>= GO; line 16, "REVERSE red:blue", W TEST c;
+         * IF >>= GO - the last one never ends by itself) */
+        emit_jump_rel(lw, IRS_JUMP_IF, a, reverse ? IRC_GE : IRC_LE, b, mode == FOR_ENUM, top, n);
     } else if (mode == FOR_OTHER_SIZE) {
         /* a narrow variable with a sign: widened, added to, stored back, and the
          * variable is compared (the register holds it) */

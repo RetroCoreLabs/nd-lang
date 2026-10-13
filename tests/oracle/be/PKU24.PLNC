@@ -1,0 +1,36 @@
+MODULE pku24
+% FOR over an enumeration that is a component of some bits, IN REVERSE, down to the FIRST
+% value of the type and down to a limit that is a plain variable (card R3). PKU18 measured
+% only "REVERSE green:blue" (a constant above the first value). The component has three
+% bits, so one step below red it holds 7: every loop here has a WHILE that ends it.
+TYPE col = ENUMERATION (red, green, blue, black, white)
+TYPE pr = RECORD PACKED
+  BOOLEAN : pz
+  INTEGER RANGE (0:7) : py
+  INTEGER RANGE (-8:7) : ps
+  INTEGER RANGE (0:1000) : pw
+  BOOLEAN : pq
+  col : pe
+ENDRECORD
+INTEGER ARRAY : stack(0:400)
+INTEGER : n, m
+col : c2
+pr : v
+ROUTINE VOID,VOID (INTEGER) : p(x)
+  OUTPUT(1,'I6',x)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  FOR v.pe IN REVERSE red:blue DO
+    n + 1 =: n
+    WHILE n < 7
+  ENDFOR
+  p(n)
+  green =: c2
+  FOR v.pe IN REVERSE c2:black DO
+    m + 1 =: m
+    WHILE m < 9
+  ENDFOR
+  p(m)
+ENDROUTINE
+ENDMODULE

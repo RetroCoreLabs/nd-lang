@@ -1862,6 +1862,68 @@ static void t_monitor_call_array_call(void)
     planc_source_free(source);
 }
 
+/* FOR over an enumeration IN REVERSE ends a round with a compare WITHOUT sign, for every
+ * limit (card R3; probes be/FR04 and be/PKU24 on PLANC-500 G). Down to the first value of
+ * the type that loop never ends by itself (the manual, RM 7157, says it ends); ours copies
+ * the real compiler (owner's rule of 2026-10-13, docs/be-nd500/byte-differences.md 28). */
+static void t_for_enum_reverse_unsigned(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "TYPE color = ENUMERATION (red, green, blue, pink)\n"
+        "TYPE pr = RECORD PACKED\n"
+        "  BOOLEAN : pz\n"
+        "  color : pe\n"
+        "ENDRECORD\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : s\n"
+        "color : c, c2\n"
+        "pr : v\n"
+        "PROGRAM : main\n"
+        "  INISTACK stack\n"
+        "  FOR c IN REVERSE c2:blue DO s + 1 =: s ENDFOR\n"
+        "  FOR c IN REVERSE red:blue DO\n"
+        "    s + 1 =: s\n"
+        "    WHILE s < 12\n"
+        "  ENDFOR\n"
+        "  FOR v.pe IN REVERSE red:blue DO\n"
+        "    s + 1 =: s\n"
+        "    WHILE s < 20\n"
+        "  ENDFOR\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* FR04 line 14: W DECR c; W COMP2 c,c2; IF >>= GO */
+        "        w decr d_C\n"
+        "        w comp2 d_C,d_C2\n"
+        "        if >>= go ",
+        /* FR04 line 16: W DECR c; W TEST c; IF >>= GO */
+        "        w decr d_C\n"
+        "        w test d_C\n"
+        "        if >>= go ",
+        /* PKU24 line 27: W1 PUTBF; W2 GETBF; W TEST W2; IF >>= GO */
+        "        w test r2\n"
+        "        if >>= go "
+    };
+    char *as;
+
+    expect_program("FOR over an enumeration IN REVERSE", src, want, sizeof want / sizeof want[0]);
+    /* and no compare with sign at the end of any of the three loops: the only "if >= go"
+     * of the program are the two WHILE tests */
+    as = compile("FOR over an enumeration IN REVERSE", src, strlen(src), 1);
+    CHECK(as != NULL);
+    if (as) {
+        int n = 0;
+        const char *q = as;
+        while ((q = strstr(q, "        if >= go ")) != NULL) {
+            n++;
+            q++;
+        }
+        CHECK_INT(n, 2);
+    }
+    free(as);
+}
+
 /* The value of a store into a component of some bits, and of "++" on one, when it is used
  * (card R2; probes be/PKU08 and be/PKU01, real listings read in order). PLANC-500 G hands
  * the UNCUT register on: nothing stands between the PUTBF and the store of the value for a
@@ -2210,6 +2272,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.monitor_call", t_monitor_call },
     { "be_nd500.monitor_call_array_call", t_monitor_call_array_call },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
+    { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },
     { "be_nd500.fill_bytes", t_fill_bytes },
     { "be_nd500.arrays_and_records", t_arrays_and_records },
     { "be_nd500.using", t_using },

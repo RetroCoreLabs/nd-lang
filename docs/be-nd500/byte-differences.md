@@ -2839,3 +2839,46 @@ a taker other than a store into a word, a record behind a pointer or in a routin
 
 **Tests.** Unit case `be_nd500.packed_value_uncut`; `PKU08` and `PKU01` in `tests/bytes/MATCH`,
 `tests/ndlink/order/LIST` with a packed real domain each, `tests/oracle/MANIFEST`.
+
+## 28. Card R3: FOR over an enumeration IN REVERSE ends a round with a compare without sign (FR04 copied)
+
+**Manual.** RM 7157: IN REVERSE steps downwards to the first value of the range; RM 7180 on: the
+variable takes each value of the range once. So `FOR c IN REVERSE red:blue` with
+`ENUMERATION (red, green, blue, pink)` runs three rounds and ends.
+
+**Real compiler (PLANC-500 G, measured; `tests/bytes/golden/FR04.LIST`).** The round ends with
+`W DECR c` and a compare WITHOUT sign, for every kind of limit the probe has:
+
+| line | source | real code at the end of a round | real prints | manual gives |
+|---|---|---|---|---|
+| 12 | `FOR c IN REVERSE green:pink` | `W DECR c; W COMP2 c,1B; IF >>= GO` | 3 | 3 |
+| 14 | `FOR c IN REVERSE c2:blue` (c2 is green) | `W DECR c; W COMP2 c,c2; IF >>= GO` | 5 | 5 |
+| 16 | `FOR c IN REVERSE red:blue`, `WHILE s < 12` in the body | `W DECR c; W TEST c; IF >>= GO` | 12 | 8 |
+
+Down to the first value the variable goes to -1 behind it, which without sign is the largest
+number, so the compare never fails: the third loop only ends through its WHILE (12 where the
+manual gives 8). Without the WHILE the real program never ends.
+
+**Ours (before).** `lower_for_range` in `src/fe/lower.c` compared WITH sign when the limit was
+the first value or no constant (`IF >= GO`, two opcode bytes at program 210B and 274B) and
+printed 3 5 8.
+
+**Ours (now).** The compare is without sign for every limit, as the real compiler writes it.
+`FR04` is the real object byte for byte, left `tests/bytes/OPEN`, is the real domain file, and
+is in `e2e_nd500`, where it prints 3 5 12. The change is in the front end, so the host back
+end gets the same statements.
+
+**An enumeration that is a component of some bits (new probe `PKU24`).** The same compare
+without sign: `FOR v.pe IN REVERSE red:blue` ends a round with `W1 GETBF; W1 - 1B; W1 PUTBF;
+W2 GETBF; W TEST W2; IF >>= GO` (107B to 141B) and `FOR v.pe IN REVERSE c2:black` with
+`W2 GETBF; W2 COMP c2; IF >>= GO` (241B to 277B). Ours wrote `IF >= GO` in both places (this
+shape compiled without a measurement behind it); it is the real object now. A component of
+three bits holds 7 one step below the first value, so the loop never ends by itself with
+either compare; the probe ends its loops with a WHILE and prints 7 and 3.
+
+**Not proven.** A limit that is worked out or a record component with this kind of loop. The
+ND-100 has its own loop code and is not touched.
+
+**Tests.** Unit case `be_nd500.for_enum_reverse_unsigned`; `FR04` and `PKU24` in
+`tests/bytes/MATCH`, `tests/ndlink/order/LIST` with a packed real domain each,
+`tests/oracle/MANIFEST`, `e2e_nd500`.

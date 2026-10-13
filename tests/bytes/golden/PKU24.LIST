@@ -1,0 +1,176 @@
+     1          MODULE pku24
+                   1    0B: (BEG,2 0B 2B)
+                   1    0B: (DMO,0)
+     2          % FOR over an enumeration that is a component of some bits, IN REVERSE, down to the FIRST
+     3          % value of the type and down to a limit that is a plain variable (card R3). PKU18 measured
+     4          % only "REVERSE green:blue" (a constant above the first value). The component has three
+     5          % bits, so one step below red it holds 7: every loop here has a WHILE that ends it.
+     6          TYPE col = ENUMERATION (red, green, blue, black, white)
+     7          TYPE pr = RECORD PACKED
+     8            BOOLEAN : pz
+     9            INTEGER RANGE (0:7) : py
+    10            INTEGER RANGE (-8:7) : ps
+    11            INTEGER RANGE (0:1000) : pw
+    12            BOOLEAN : pq
+    13            col : pe
+    14          ENDRECORD
+    15          INTEGER ARRAY : stack(0:400)
+                  15    0B: (REP,4 3104B)
+                  15    0B: . (LDI,1) DATA 0B  
+    16          INTEGER : n, m
+                  16    3104B: (REP,1 4B)
+                  16    3104B: . (LDI,1) DATA 0B  
+                  16    3110B: (REP,1 4B)
+                  16    3110B: . (LDI,1) DATA 0B  
+    17          col : c2
+                  17    3114B: (REP,1 4B)
+                  17    3114B: . (LDI,1) DATA 0B  
+    18          pr : v
+                  18    3120B: (REP,1 3B)
+                  18    3120B: . (LDI,1) DATA 0B  
+    19          ROUTINE VOID,VOID (INTEGER) : p(x)
+    20            OUTPUT(1,'I6',x)
+    21          ENDROUTINE
+                  21    3123B: (PMO,0)
+                  21    0B: (LDI,1) ENTS 
+                  21    1B: (LDI,1) 
+                  21    2B: (LDI,4) +0B
+                  20    6B: (LDI,2) R := B.10B:S
+                  20    10B: (LDI,2) W SET1 R.24B:S
+                  20    12B: (LDI,3) BY BMOVE 
+                  20    15B: (ADA,4) #DCLC+37777774655B,
+                  20    21B: (LDI,2) R.30B:S,14B
+                  20    23B: (LDI,2) W MOVE B.24B:S,
+                  20    25B: (LDI,1) R.44B:S
+                  20    26B: (LDI,1) CALL 
+                  20    27B: (REF,0) #UTI4,
+                  20    33B: (LDI,1) 0B
+                  20    34B: (LDI,1) IF K  RET
+                  21    35B: (LDI,1) RET
+                  21    36B: (DMO,0)
+                  21    3123B: (LDI,1) DATA 111B I
+                  21    3124B: (LDI,1) DATA 66B 6
+                  21    3125B: (LDI,3) DATA 0B    
+                  21    3130B: (PMO,0)
+                  21    36B: (FMO,4 #PCLC-21B)
+                  21    15B: (ADI,4) DATA (#DCLC)+3130B
+                  21    21B: (DMO,0)
+                  21    3130B: (ADA,4) DATA #DCLC+37777777773B
+                  21    3134B: (LDI,4) DATA 0B     
+                  21    3140B: (LDI,4) DATA 1B     
+                  21    3144B: (PMO,0)
+                  21    36B: (FMO,4 #PCLC-34B)
+                  21    2B: (ADI,4) DATA (#DCLC)+30B
+                  21    6B: (DMO,0)
+    22          PROGRAM : main
+    23            INISTACK stack
+    24            FOR v.pe IN REVERSE red:blue DO
+    25              n + 1 =: n
+    26              WHILE n < 7
+    27            ENDFOR
+    28            p(n)
+    29            green =: c2
+    30            FOR v.pe IN REVERSE c2:black DO
+    31              m + 1 =: m
+    32              WHILE m < 9
+    33            ENDFOR
+    34            p(m)
+    35          ENDROUTINE
+                  35    3144B: (PMO,0)
+                  35    36B: (MSA,0)
+                  35    36B: (LDI,1) INIT 
+                  35    37B: (ADA,4) #DCLC+37'777774634B,
+                  35    43B: (LDI,1) 
+                  35    44B: (LDI,4) +0B,
+                  35    50B: (LDI,3) 3104B
+                  24    53B: (LDI,2) W1 := 2B
+                  24    55B: (LDI,2) R := 
+                  24    57B: (ADA,4) #DCLC++37777777754B
+                  24    63B: (LDI,3) W1 PUTBF R.0B:S,
+                  24    66B: (LDI,1) 12B,
+                  24    67B: (LDI,1) 3B
+                  25    70B: (LDI,2) W INCR 
+                  25    72B: (ADA,4) #DCLC+37777777740B
+                  26    76B: (LDI,2) W COMP2 
+                  26    100B: (ADA,4) #DCLC+37777777740B,
+                  26    104B: (LDI,1) 7B
+                  26    105B: (LDI,1) IF >= GO 
+                  26    106B: (LDI,1) 35B
+                  27    107B: (LDI,2) R := 
+                  27    111B: (ADA,4) #DCLC++37777777754B
+                  27    115B: (LDI,3) W1 GETBF R.0B:S,
+                  27    120B: (LDI,1) 12B,
+                  27    121B: (LDI,1) 3B
+                  27    122B: (LDI,2) W1 - 1B
+                  27    124B: (LDI,3) W1 PUTBF R.0B:S,
+                  27    127B: (LDI,1) 12B,
+                  27    130B: (LDI,1) 3B
+                  27    131B: (LDI,3) W2 GETBF R.0B:S,
+                  27    134B: (LDI,1) 12B,
+                  27    135B: (LDI,1) 3B
+                  27    136B: (LDI,2) W TEST W2
+                  27    140B: (LDI,1) IF >>= GO 
+                  27    141B: (LDI,1) -50B
+                  28    142B: (LDI,2) R := B.10B:S
+                  28    144B: (LDI,2) W MOVE 
+                  28    146B: (ADA,4) #DCLC+37777777740B,
+                  28    152B: (LDI,1) R.24B:S
+                  28    153B: (LDI,1) CALL 
+                  28    154B: (APA,4) #PCLC+37'777777624B,
+                  28    160B: (LDI,1) 0B
+                  28    161B: (LDI,1) IF K  RET
+                  29    162B: (LDI,2) W SET1 
+                  29    164B: (ADA,4) #DCLC+37777777750B
+                  30    170B: (LDI,2) W2 := 3B
+                  30    172B: (LDI,2) R := 
+                  30    174B: (ADA,4) #DCLC++37777777754B
+                  30    200B: (LDI,3) W2 PUTBF R.0B:S,
+                  30    203B: (LDI,1) 12B,
+                  30    204B: (LDI,1) 3B
+                  30    205B: (LDI,3) W3 GETBF R.0B:S,
+                  30    210B: (LDI,1) 12B,
+                  30    211B: (LDI,1) 3B
+                  30    212B: (LDI,2) W3 COMP 
+                  30    214B: (ADA,4) #DCLC+37777777750B
+                  30    220B: (LDI,1) IF << GO 
+                  30    221B: (LDI,1) 60B
+                  31    222B: (LDI,2) W INCR 
+                  31    224B: (ADA,4) #DCLC+37777777744B
+                  32    230B: (LDI,2) W COMP2 
+                  32    232B: (ADA,4) #DCLC+37777777744B,
+                  32    236B: (LDI,1) 11B
+                  32    237B: (LDI,1) IF >= GO 
+                  32    240B: (LDI,1) 41B
+                  33    241B: (LDI,2) R := 
+                  33    243B: (ADA,4) #DCLC++37777777754B
+                  33    247B: (LDI,3) W1 GETBF R.0B:S,
+                  33    252B: (LDI,1) 12B,
+                  33    253B: (LDI,1) 3B
+                  33    254B: (LDI,2) W1 - 1B
+                  33    256B: (LDI,3) W1 PUTBF R.0B:S,
+                  33    261B: (LDI,1) 12B,
+                  33    262B: (LDI,1) 3B
+                  33    263B: (LDI,3) W2 GETBF R.0B:S,
+                  33    266B: (LDI,1) 12B,
+                  33    267B: (LDI,1) 3B
+                  33    270B: (LDI,2) W2 COMP 
+                  33    272B: (ADA,4) #DCLC+37777777750B
+                  33    276B: (LDI,1) IF >>= GO 
+                  33    277B: (LDI,1) -54B
+                  34    300B: (LDI,2) R := B.10B:S
+                  34    302B: (LDI,2) W MOVE 
+                  34    304B: (ADA,4) #DCLC+37777777744B,
+                  34    310B: (LDI,1) R.24B:S
+                  34    311B: (LDI,1) CALL 
+                  34    312B: (APA,4) #PCLC+37'777777466B,
+                  34    316B: (LDI,1) 0B
+                  34    317B: (LDI,1) IF K  RET
+                  35    320B: (LDI,6) CALL 37'0B,0B
+                  35    326B: (DMO,0)
+                  35    3144B: (PMO,0)
+                  35    326B: (FMO,4 #PCLC-262B)
+                  35    44B: (ADI,4) DATA (#DCLC)+24B
+                  35    50B: (DMO,0)
+    36          ENDMODULE
+                  36    3144B: (END,0)
+    37          
