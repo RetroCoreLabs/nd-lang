@@ -26,23 +26,22 @@
  *   every instruction has at least one byte, so two stamps are equal, smaller or greater here
  *   exactly when they are there. A forgotten register has stamp 0 in both.
  *
- * THE OWNER'S LIMIT - read this before changing anything here
- *   The register memory may only leave out work whose result is already there. It must NEVER
- *   change what a program computes. So an entry "register n holds x" is only kept while the
- *   register really equals x in memory: EVERY write to x forgets it (write_note), a call
- *   forgets everything (call_clobber, call_done), and a label only
- *   keeps what holds on every way to it (label_define). Places where PLANC-500 G's own
- *   memory gives a result the manual does not allow:
+ * THE OWNER'S RULE - read this before changing anything here
+ *   Until 2026-10-13 the rule was: the register memory may only leave out work whose result
+ *   is already there, and must never change what a program computes. The owner replaced it
+ *   that day: ALWAYS COPY THE REAL COMPILER, and write down the difference with the manual -
+ *   but only where a probe run on the real compiler proves what it does. So this memory
+ *   forgets exactly where PLANC-500 G forgets: a plain write to x forgets x (write_note), a
+ *   call forgets everything (call_clobber, call_done), a label only keeps what holds on
+ *   every way to it (label_define). Places where PLANC-500 G's own memory gives a result
+ *   the manual does not allow, each copied with its probes and its section of
+ *   docs/be-nd500/byte-differences.md:
  *     - probe BE08 IS COPIED since card R1 (owner rule 2026-10-13, section 26 of
  *       byte-differences.md): after "BY1 =: u1" the register counts as u1, whole (val_store).
- *   Two more are NOT copied and stay on the open list of tests/bytes as written differences
- *   (BUGS.md C8):
- *     - probe RM07: "0 =: d; ++ d; d =: e" stores 0 into e - INCR does not forget entry 0.
- *       Here every write forgets.
- *
- *     - probe PT01 (round three): a store through a pointer forgets nothing there, so
- *       "c + 1 =: a; 7 =: IND(p); a =: d" with p = ADDR a stores the old register into d.
- *       Here such a store forgets every data-element it could have changed (store_note).
+ *     - probe RM07 IS COPIED since card R5 (section 30): an operation in place does not
+ *       forget "last stored with 0 / 1" (write_note_in_place).
+ *     - probe PT01 IS COPIED since card R6 (section 31): a store through a pointer
+ *       forgets nothing (store_note).
  *
  * WHAT IS NOT BUILT
  *   Since round fifteen there is no other code: the old expression and statement code of
@@ -186,9 +185,6 @@ struct regmem {
     long         go_pos;            /* emitter.pos right behind the last GO (0800B6DC), or -1 */
     label_state *lab;               /* per label of the routine being written */
     int          nlab;
-    const ir_expr **ptr;            /* the data-elements this routine uses as pointers:
-                                       ptr_scan */
-    int          nptr, cptr;
     value        pool[64];          /* the inner parts of the places of one statement */
     int          npool;
     struct {                        /* an element whose array is a component of a record
@@ -1503,82 +1499,42 @@ static int can_move(emitter *em, const value *v, const ir_expr *dst, int size)
     return !(sbased && dbased);
 }
 
-/* ---- which data-elements a routine uses as pointers ------------------------------------- */
-
-static void ptr_walk(struct regmem *rm, const ir_expr *e)
-{
-    int i;
-    if (!e)
-        return;
-    if (e->kind == IRX_AT && ptr_is_leaf(e)) {
-        if (rm->nptr == rm->cptr) {
-            rm->cptr = rm->cptr ? rm->cptr * 2 : 16;
-            rm->ptr = realloc(rm->ptr, (size_t)rm->cptr * sizeof *rm->ptr);
-            if (!rm->ptr)
-                limit_hit("out of memory");
-        }
-        rm->ptr[rm->nptr++] = e->a;
-    }
-    ptr_walk(rm, e->a);
-    ptr_walk(rm, e->b);
-    ptr_walk(rm, e->c);
-    for (i = 0; i < e->nargs; i++)
-        ptr_walk(rm, e->args[i].e);
-}
-
-static void ptr_scan(emitter *em, const ir_routine *rt)
-{
-    struct regmem *rm = rm_of(em);
-    const ir_stmt *s;
-    rm->nptr = 0;
-    for (s = rt->body; s; s = s->next) {
-        ptr_walk(rm, s->e);
-        ptr_walk(rm, s->e2);
-    }
-}
-
-static int is_ptr_elem(const struct regmem *rm, const what *w)
-{
-    int i;
-    if (w->kind != WH_ELEM)
-        return 0;
-    for (i = 0; i < rm->nptr; i++)
-        if (holds_elem(w, rm->ptr[i]))
-            return 1;
-    return 0;
-}
-
 /*
- * A WRITE INTO A PLACE: WHAT THE REGISTERS MUST FORGET
+ * A WRITE INTO A PLACE: WHAT THE REGISTERS FORGET
  *
  * Rule:
  *   a data-element              write_note: every entry that names it or overlaps it;
  *   a component of a module record   the same (the component is part of the data-element);
  *   an array element            every entry that names storage of that same array of the
  *                               module; nothing else (the index is taken to be in bounds);
- *   through a pointer - IND(p), a VAR parameter, p.x: EVERY data-element a register or
- *                               "last stored with 0 / 1" names, except the data-elements
- *                               this routine uses as pointers (ptr_scan) - and, for a
- *                               component p.x, except whole data-elements of the module
- *                               that are no arrays: a record pointer does not point at
- *                               those.
- * Why: the owner's limit - an entry "Wn holds x" may only stay while Wn equals x in
- *   memory, and a store through a pointer can change any data-element whose address was
- *   taken.
- * PLANC-500 G does NOT do this - a fault of the real compiler, measured: probe
- *   tests/oracle/be/PT01. "ADDR a =: p; c + 1 =: a; 7 =: IND(p); a =: d" stores the old
- *   content of the register into d (W2 =: d at 64B of the real object): its program prints
- *   4 and 4 where the manual gives 7 and 9. Its store only clears entries that name the
- *   component symbol itself (PACKS 0801B831-0801B846). Ours forgets, loads a again and
- *   prints 7 and 9; PT01 stays in tests/bytes/OPEN as a written difference (BUGS.md C8).
- *   Never weaken this to gain bytes.
- * Limit, stated plainly: a store of a value that is NO pointer through a pointer is taken
- *   not to change a data-element that the routine itself uses as a pointer (a pointer to
- *   a number or a record does not point at a pointer data-element; the real compiler
- *   relies on the same, USE02 line 17), and not R's memory of where the next frame lies.
- *   A store of a POINTER through a pointer forgets those too (round four, probe PL01 -
- *   the comment in the loop below). FORCE can make a pointer of any type point anywhere;
- *   that is taken not to be done. An index out of bounds is taken not to happen.
+ *   through a pointer - IND(p), a WRITE parameter, p.x: NOTHING.
+ * COPIED FROM PLANC-500 G, AGAINST THE MANUAL (owner's rule of 2026-10-13; card R6; BUGS.md
+ *   C8): the real compiler's store clears only entries that name the place stored into
+ *   (PACKS 0801B831-0801B846), and a place behind a pointer is no data-element an entry
+ *   can name. So a register, and the entries "last stored with 0 / 1", go on naming a
+ *   data-element that the store through the pointer has just changed, and the next read
+ *   of that data-element gives its OLD content.
+ * Evidence, every line run on PLANC-500 G (tests/oracle/be, listings in tests/bytes/golden):
+ *   PT01   "ADDR a =: p; c + 1 =: a; 7 =: IND(p); a =: d" is W2 =: a; W3 := 7B; R := W1;
+ *          W3 =: R.0B; W2 =: d - the program prints 4 and 4 where the new content is 7
+ *          and 9.
+ *   PT03   the same for a data-element last stored with 0 ("0 =: a; 7 =: IND(pa);
+ *          a =: d" is W STZ d), for a WRITE parameter that is the data-element the
+ *          register holds (W1 =: d), for a data-element of a routine whose address was
+ *          taken (W2 =: B.30B), and with the stale register as an operand (W2 + 1B) and
+ *          in a compare (W2 COMP 7B): prints 0 9 4 4 5 200 where the new content gives
+ *          7 9 7 7 8 100. (The 9 is a component of a record: a component is never kept
+ *          in a register entry, so it is read from memory.)
+ *   GEN22  behind "9 =: IND(ip)" the index i is still taken from the register it was
+ *          loaded into three statements before (W4 * 40B).
+ *   PL01   a POINTER stored through a pointer to that pointer ("ADDR r2 =: IND(qq);
+ *          q.f1 =: d"): q is still read through the old register (4 and 4, 6 and 6).
+ *   And every probe that was the real object before stays it with nothing forgotten
+ *   here: until card R6 this function forgot every data-element a register named, with
+ *   four exceptions that had each been found on a probe where the real compiler kept the
+ *   register (the routine's own pointers, R's memory of the next frame, whole
+ *   data-elements at a record pointer, words of the frame). The exceptions were the rule.
+ * docs/be-nd500/byte-differences.md 31.
  */
 static void store_note(emitter *em, const ir_expr *dst)
 {
@@ -1589,9 +1545,9 @@ static void store_note(emitter *em, const ir_expr *dst)
         return;
     }
     /* an element of an array that is a component of a record reached through an address
-     * is a store through that address: the rule of a component "p.x" below */
+     * is a store through that address: nothing is forgotten */
     if (dst->kind == IRX_ELEM && dst->a->kind == IRX_AT)
-        dst = dst->a;
+        return;
     if (dst->kind == IRX_ELEM) {
         if (dst->a->kind == IRX_VAR)
             for (i = 0; i < E_COUNT; i++)
@@ -1600,35 +1556,7 @@ static void store_note(emitter *em, const ir_expr *dst)
                     forget(rm, i);
         return;
     }
-    for (i = 0; i < E_COUNT; i++) {
-        const what *w = &rm->ent[i];
-        /* The exception for the routine's own pointers does NOT hold when the value
-         * stored is itself a pointer (ir.h, holds_ptr): "ADDR r2 =: IND(qq)" with qq
-         * pointing at q changes q, and a register taken to hold q is stale. Until round
-         * four the exception was made for every store, and ours read q.f1 through the
-         * old W2: probe tests/oracle/be PL01 printed 4 where the manual gives 6.
-         * PLANC-500 G has the same fault (its PL01 prints 4 and 4, and 6 and 6 for the
-         * INTEGER POINTER POINTER case; W1 := W2.0B at 474B of its object) - one more
-         * written difference, BUGS.md C8. */
-        if (w->kind != WH_ELEM || (is_ptr_elem(rm, w) && !dst->holds_ptr))
-            continue;
-        if (i == E_R && !w->var && w->at == 8)
-            continue;                   /* where the next frame lies (load_frees) */
-        if (dst->shape == 1 && w->var && !w->var->external && !w->var->is_array &&
-            w->at == 0 && (uint32_t)w->size == w->var->size)
-            continue;                   /* a whole data-element: no part of a record */
-        /* The same for a place in the frame that is no component of a record - a
-         * parameter, a local, a word the compiler made: a record pointer does not
-         * point at it. (A component of a record that is a local IS forgotten: the
-         * pointer may hold the address of that record.) Needed since round nine, when
-         * a store into an array inside a record behind a pointer came here: probe
-         * tests/oracle/be BE35 lines 22 and 23, "k * 100 =: r.v(k); k =: r.h(k - 2)"
-         * with r a record parameter: W3 := k; W1 =: IND(B.34B)(W3) and then H3 =: ..,
-         * k still in W3. */
-        if (dst->shape == 1 && !w->var && !w->rec && i != E_R)
-            continue;
-        forget(rm, i);
-    }
+    /* through a pointer: nothing (the head of this function) */
 }
 
 /* ---- one bit of a set ------------------------------------------------------------------- */
@@ -2510,9 +2438,42 @@ static int addr_load(emitter *em, value *v, int wanted)
         base_record(em, p->var);
         out(em, "        by%d laddr r.%ld\n", r - E_W1 + 1, (long)p->value);
     } else {
+        /*
+         * THE ADDRESS OF A DATA-ELEMENT OF THE MODULE: A NUMBER, OR LADDR WHEN A REGISTER
+         * HOLDS THE DATA-ELEMENT
+         *
+         * Rule: "ADDR x" is Wn := the address as a number (five or six bytes). When one of
+         *   W1..W4 holds x at that moment - x was just loaded or stored from it - the real
+         *   compiler writes Wn LADDR x instead (one byte more), into a new register.
+         *   The entries "last stored with 0 / 1" and R holding the address of the record
+         *   do not count: the number is written.
+         * Why: PLANC-500 G writes that; why it does was not read in its code.
+         * Evidence (card R6), tests/oracle/be:
+         *   PL02 line 27  "ADDR pa =: ppa" behind a call (nothing holds pa): W2 := number;
+         *        line 30  "c + 1 =: a; ADDR a =: pb" (W2 holds a): W3 LADDR a;
+         *        line 38  "ADDR b =: pb; c + 2 =: b; ADDR pb =: ppa" (W2 holds pb, a store
+         *                 of another data-element in between): W4 LADDR pb;
+         *        lines 32 and 34, a record and a record pointer behind a call: the number.
+         *   PL03 lines 20 and 23  "0 =: a; ADDR a =: pa", "1 =: b; ADDR b =: pb": the number;
+         *        line 26  "4 =: r1.f1; ADDR r1 =: q" (R holds the address of r1): the number.
+         *   PL01 lines 24 and 26  "ADDR a =: pa; ADDR pa =: ppa": W1 := number; W1 =: pa;
+         *        W2 LADDR pa - the two places that kept PL01 open beside the pointer rule.
+         *   And the register that held x is FORGOTTEN (entry and stamp), after the new
+         *   register was picked: PL01 line 24 picks W2 while W1 still holds pa, and line 25
+         *   then gets W1 for the next address (stamp 0, the lowest number) although W3 and
+         *   W4 were never used; PL02 line 39 ("c + 3 =: a") gets W2, the register that
+         *   held pb, although W1 was stamped earlier (by the call).
+         * Limit: the type of x makes no difference in these probes (INTEGER, a pointer).
+         */
+        int held = find_elem(rm, p);
         r = addr_register(em, wanted);
         sym_text(p, sa, sizeof sa);
-        out(em, "        w%d := $%s\n", r - E_W1 + 1, sa);
+        if (held) {
+            out(em, "        w%d laddr %s\n", r - E_W1 + 1, sa);
+            if (held != r)
+                forget(rm, held);
+        } else
+            out(em, "        w%d := $%s\n", r - E_W1 + 1, sa);
     }
     rm->zext[r] = 4;
     take(em, v, r, 4);
@@ -4970,7 +4931,6 @@ static void routine_begin(emitter *em, const ir_routine *rt)
     while (rm->ncases > 0)              /* none is open at the end of a routine */
         free(rm->cases[--rm->ncases].text);
     label_scan(em, rt);
-    ptr_scan(em, rt);
     memset(em->slot, 0, sizeof em->slot);
     rm->ndesc = 0;
     em->pos++;                                  /* the entry instruction */

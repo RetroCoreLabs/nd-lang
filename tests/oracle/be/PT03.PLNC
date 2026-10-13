@@ -1,0 +1,57 @@
+MODULE pt03
+% What PLANC-500 G still believes after a store THROUGH A POINTER (card R6). PT01 showed
+% "c + 1 =: a; 7 =: IND(p); a =: d" with p = ADDR a stores the old register into d. Here
+% the other shapes: a data-element last stored with 0; a component of a record of the
+% module with a store through a record pointer; a WRITE parameter that is the data-element
+% a register holds; a data-element of a routine whose address was taken; and a store
+% through a pointer followed by an operand and a compare.
+INTEGER ARRAY : stack(0:300)
+TYPE rec = RECORD
+  INTEGER : f1, f2
+ENDRECORD
+rec : r1
+rec POINTER : q
+INTEGER : a, b, c, d, g
+INTEGER POINTER : pa
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER WRITE) : wr(x)
+  c + 1 =: g
+  7 =: x
+  g =: d
+ENDROUTINE
+ROUTINE VOID,VOID : loc
+  INTEGER : l, m
+  INTEGER POINTER : lp
+  ADDR l =: lp
+  c + 1 =: l
+  7 =: IND(lp)
+  l =: m
+  p(m)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+3 =: c
+ADDR a =: pa
+ADDR r1 =: q
+0 =: a
+7 =: IND(pa)
+a =: d
+p(d)
+c + 1 =: r1.f1
+9 =: q.f1
+r1.f1 =: d
+p(d)
+wr(g)
+p(d)
+loc
+c + 1 =: a
+7 =: IND(pa)
+a + 1 =: d
+p(d)
+c + 1 =: a
+7 =: IND(pa)
+IF a = 7 THEN p(100) ELSE p(200) ENDIF
+ENDROUTINE
+ENDMODULE

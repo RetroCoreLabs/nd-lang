@@ -1,0 +1,21 @@
+MODULE pl04
+% The value behind two pointers as a parameter: p(IND(IND(ppa))). PLANC-500 G writes
+% R := ppa; R := R.0B; W2 := R.0B; R =: B.24B; R := B.10B; W2 =: R.24B - it stores R into
+% a word of the frame that nothing reads again. Ours writes no such store and takes one
+% word of the frame less (BUGS.md C20, found by card R6).
+INTEGER ARRAY : stack(0:300)
+INTEGER : b
+INTEGER POINTER : pb
+INTEGER POINTER POINTER : ppa
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+5 =: b
+ADDR b =: pb
+p(b)
+ADDR pb =: ppa
+p(IND(IND(ppa)))
+ENDROUTINE
+ENDMODULE

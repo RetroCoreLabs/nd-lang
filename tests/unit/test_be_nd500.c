@@ -1215,13 +1215,15 @@ static void t_declared_twice(void)
     free(as);
 }
 
-/* A POINTER stored through a pointer changes a pointer data-element: the register that was
- * taken to hold that pointer must not be used again (regs.inc, store_note; ir.h,
- * holds_ptr). Probe tests/oracle/be PL01: the manual gives 4 and 6 for the two sums, the
- * real PLANC-500 G prints 4 and 4 (it reads q.f1 through the old register, W1 := W2.0B at
- * 474B of its object) - and so did ours until round four. Here: after "ADDR r2 =: IND(qq)"
- * the pointer q is read from memory again (R := q), although W1 held it. A written
- * difference from the real compiler (BUGS.md C8); never "fix" this back. */
+/* A POINTER stored through a pointer changes a pointer data-element - and the register that
+ * was taken to hold that pointer IS used again, as PLANC-500 G does (card R6; regs.inc,
+ * store_note: a store through a pointer forgets nothing). Probe tests/oracle/be PL01 lines
+ * 37 to 40: the new content gives 4 and 6 for the two sums, the real program prints 4 and 4
+ * (W2 := address of r1; W2 =: q; W3 := W2.0B; W3 + W2.4B; W3 =: c; W4 := address of r2;
+ * R := qq; W4 =: R.0B; W1 := W2.0B; W1 + W2.4B; W1 =: d - q.f1 through the old W2).
+ * From round four to card R6 ours read q from memory again there (the manual's reading, a
+ * written difference); the owner's rule of 2026-10-13 is to copy the real compiler
+ * (BUGS.md C8, docs/be-nd500/byte-differences.md 31). */
 static void t_pointer_stored_through_pointer(void)
 {
     static const char src[] =
@@ -1236,29 +1238,29 @@ static void t_pointer_stored_through_pointer(void)
         "rec POINTER POINTER : qq\n"
         "PROGRAM : main\n"
         "INISTACK stack\n"
-        "ADDR r1 =: q\n"
         "ADDR q =: qq\n"
+        "ADDR r1 =: q\n"
         "q.f1 + q.f2 =: c\n"
         "ADDR r2 =: IND(qq)\n"
         "q.f1 + q.f2 =: d\n"
         "ENDROUTINE\n"
         "ENDMODULE\n";
     static const char *const want[] = {
-        /* q is in W1 for the first sum */
-        "        w1 := $d_R1\n"
-        "        w1 =: d_Q\n"
-        "        w2 := $d_Q\n"
-        "        w2 =: d_QQ\n"
-        "        w3 := r1.0\n"
-        "        w3 + r1.4\n"
+        /* qq is in W1, q in W2 for the first sum (the order of PL01: the address of q is
+         * taken before a register holds q, so it is the address as a number) */
+        "        w1 := $d_Q\n"
+        "        w1 =: d_QQ\n"
+        "        w2 := $d_R1\n"
+        "        w2 =: d_Q\n"
+        "        w3 := r2.0\n"
+        "        w3 + r2.4\n"
         "        w3 =: d_C\n",
-        /* the store through qq, and q loaded again for the second sum */
+        /* the store through qq (R := W1), and q STILL taken from W2 for the second sum */
         "        w4 := $d_R2\n"
-        "        r := r2\n"
+        "        r := r1\n"
         "        w4 =: r.0\n"
-        "        r := d_Q\n"
-        "        w1 := r.0\n"
-        "        w1 + r.4\n"
+        "        w1 := r2.0\n"
+        "        w1 + r2.4\n"
         "        w1 =: d_D\n",
     };
     expect_program("a pointer stored through a pointer", src, want,
@@ -1988,6 +1990,59 @@ static void t_in_place_keeps_zero_and_one(void)
     free(as);
 }
 
+/* A store through a pointer forgets nothing, and the address of a data-element a register
+ * holds is loaded with LADDR (card R6; probes be/PT01, PT03, PL01 to PL03 on PLANC-500 G).
+ * "c + 1 =: a; 7 =: IND(p); a =: d" with p = ADDR a is W2 =: a; W3 := 7B; R := W1;
+ * W3 =: R.0B; W2 =: d - d gets the content a had BEFORE the store through the pointer.
+ * Ours copies the real compiler (owner's rule of 2026-10-13,
+ * docs/be-nd500/byte-differences.md 31). */
+static void t_pointer_store_forgets_nothing(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : a, b, c, d\n"
+        "INTEGER POINTER : p, pb\n"
+        "INTEGER POINTER POINTER : pp\n"
+        "PROGRAM : main\n"
+        "  INISTACK stack\n"
+        "  ADDR a =: p\n"
+        "  3 =: c\n"
+        "  c + 1 =: a\n"
+        "  7 =: IND(p)\n"
+        "  a =: d\n"
+        "  0 =: b\n"
+        "  7 =: IND(p)\n"
+        "  b =: d\n"
+        "  c + 1 =: b\n"
+        "  ADDR b =: pb\n"
+        "  ADDR pb =: pp\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* PT01 lines 7 to 11 */
+        "        w1 := $d_A\n"
+        "        w1 =: d_P\n"
+        "        w move $3,d_C\n"
+        "        w2 := d_C\n"
+        "        w2 + $1\n"
+        "        w2 =: d_A\n"
+        "        w3 := $7\n"
+        "        r := r1\n"
+        "        w3 =: r.0\n"
+        "        w2 =: d_D\n",
+        /* PT03 lines 38 to 40: "0 =: a; 7 =: IND(pa); a =: d" is W STZ a; ..; W STZ d */
+        "        w stz d_B\n",
+        "        w stz d_D\n",
+        /* PL02 line 30: a register holds b, so its address is W LADDR b, not the number */
+        " laddr d_B\n",
+        /* PL02 line 38: a register holds pb */
+        " laddr d_PB\n"
+    };
+    expect_program("a store through a pointer forgets nothing", src, want,
+                   sizeof want / sizeof want[0]);
+}
+
 /* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
  * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
  * 110B, a value without a group runs on into the next routine). The manual's reading is
@@ -2395,6 +2450,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.monitor_call", t_monitor_call },
     { "be_nd500.monitor_call_array_call", t_monitor_call_array_call },
     { "be_nd500.in_place_keeps_zero_and_one", t_in_place_keeps_zero_and_one },
+    { "be_nd500.pointer_store_forgets_nothing", t_pointer_store_forgets_nothing },
     { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },

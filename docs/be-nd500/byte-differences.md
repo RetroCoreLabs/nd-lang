@@ -2985,3 +2985,84 @@ measured it once (`BUGS.md` C19).
 **Tests.** Unit case `be_nd500.in_place_keeps_zero_and_one`; the four probes in
 `tests/bytes/MATCH`, `tests/ndlink/order/LIST` with a packed real domain each,
 `tests/oracle/MANIFEST`, `e2e_nd500`.
+
+## 31. Card R6: a store through a pointer forgets nothing; the address of a data-element a register holds is LADDR (PT01, GEN22, PL01 copied)
+
+**Manual.** A data-element holds what was last put into it, also when it was put there through
+a pointer: after `ADDR a =: p; c + 1 =: a; 7 =: IND(p)` the data-element `a` holds 7, and
+`a =: d` copies 7. (As in sections 29 and 30: the earlier documents state "the manual gives 7
+and 9" without a line of the manual, and none was looked up for this card. NOT VERIFIED against
+the manual text.)
+
+**Real compiler (PLANC-500 G, measured).** The store only clears entries of the register memory
+that name the place stored into (read earlier at `PACKS` 0801B831 to 0801B846). A place behind a
+pointer is no data-element an entry can name, so a store through a pointer clears nothing: a
+register, and the entries "last stored with 0 / 1", go on naming a data-element the store has
+just changed. Probes, each run on the real compiler:
+
+| probe | source | real code | real prints | the new content |
+|---|---|---|---|---|
+| `PT01` | `c + 1 =: a; 7 =: IND(p); a =: d` (p is ADDR a, c is 3) | `W2 =: a; W3 := 7B; R := W1; W3 =: R.0B; W2 =: d` | 4 | 7 |
+| `PT01` | `c + 1 =: a; IND(p) + 5 =: IND(p); a =: d` | `W2 =: a; R := p; W3 := R.0B; W3 + 5B; R := p; W3 =: R.0B; W2 =: d` | 4 | 9 |
+| `PT03` | `0 =: a; 7 =: IND(pa); a =: d` | `W STZ a; ..; W STZ d` | 0 | 7 |
+| `PT03` | `c + 1 =: r1.f1; 9 =: q.f1; r1.f1 =: d` (q is ADDR r1) | `R := address of r1; W MOVE R.0B,d` | 9 | 9 |
+| `PT03` | a WRITE parameter x that is `g`: `c + 1 =: g; 7 =: x; g =: d` | `W1 =: g; W MOVE 7B,B.24B; W1 =: d` | 4 | 4 |
+| `PT03` | a data-element of a routine: `ADDR l =: lp; c + 1 =: l; 7 =: IND(lp); l =: m` | `W2 =: B.24B; W3 := 7B; W3 =: IND(B.34B); W2 =: B.30B` | 4 | 7 |
+| `PT03` | `c + 1 =: a; 7 =: IND(pa); a + 1 =: d` | `W2 =: a; ..; W2 + 1B; W2 =: d` | 5 | 8 |
+| `PT03` | `c + 1 =: a; 7 =: IND(pa); IF a = 7` | `W2 =: a; ..; W2 COMP 7B` | 200 (not equal) | 100 |
+| `GEN22` | `ra(i).a =: x` behind `9 =: IND(ip)` | `W4 * 40B` - the index from the register it was loaded into | the probe was in the run lists before and after: its printed output does not show the rule | |
+| `PL01` | `q.f1 + q.f2 =: c; ADDR r2 =: IND(qq); q.f1 + q.f2 =: d` (qq is ADDR q) | q read through the old register | 4 and 4 | 4 and 6 |
+| `PL01` | `IND(pa) + 1 =: c; ADDR b =: IND(ppa); IND(pa) + 1 =: d` (ppa is ADDR pa) | pa read through the old register | 6 and 6 | 6 and 7 |
+
+A component of a record is never kept in a register entry, so the second row of `PT03` reads
+memory and is right. The WRITE parameter row is a copy-in copy-out parameter: `7 =: x` is a
+store into a word of the frame and the copy back happens at the return, so 4 is also the new
+content there.
+
+**Ours (before).** `store_note` in `src/be-nd500/regs.inc` forgot, at a store through a pointer,
+every data-element an entry named - with four exceptions (the data-elements the routine uses
+as pointers, R's memory of where the next frame lies, whole data-elements at a record pointer,
+words of the frame). Each exception had been added for a probe where the real compiler kept
+the register. The exceptions were the rule: with nothing forgotten every probe that was the
+real object stays the real object, and `PT01`, `GEN22`, `PL01` become it.
+
+**Ours (now).** A store through a pointer forgets nothing. The helpers that found "the
+data-elements a routine uses as pointers" are taken out.
+
+**The second rule, found on `PL01` (probes `PL02`, `PL03`).** `ADDR x` of a data-element of the
+module is `Wn := the address as a number`. When one of W1 to W4 holds `x` at that moment the
+real compiler writes `Wn LADDR x` into a new register and then forgets the register that held
+`x` (entry and stamp):
+
+| probe | source | real code |
+|---|---|---|
+| `PL02` 27 | `ADDR pa =: ppa` behind a call | `W2 := number` |
+| `PL02` 30 | `c + 1 =: a; ADDR a =: pb` (W2 holds a) | `W3 LADDR a` |
+| `PL02` 38, 39 | `ADDR b =: pb; c + 2 =: b; ADDR pb =: ppa; c + 3 =: a` | `W4 LADDR pb`, and the next value gets W2 (it held pb) |
+| `PL02` 32, 34 | a record and a record pointer behind a call | the number |
+| `PL03` 20, 23 | `0 =: a; ADDR a =: pa`, `1 =: b; ADDR b =: pb` | the number (the two entries do not count) |
+| `PL03` 26 | `4 =: r1.f1; ADDR r1 =: q` (R holds the address of r1) | the number |
+| `PL01` 24, 25 | `ADDR a =: pa; ADDR pa =: ppa; ADDR r1 =: q` | `W1 := number; W1 =: pa; W2 LADDR pa; W2 =: ppa; W1 := number` (W1 again) |
+
+This rule changes no result of a program; it is in `addr_load`. Why the real compiler does it
+was not read in its code.
+
+**Result.** `PT01`, `GEN22`, `PL01` left `tests/bytes/OPEN`; with the new `PT03`, `PL02`, `PL03`
+they are the real object and the real domain file and are in `e2e_nd500`.
+
+**Host.** The C back end has no register memory: a host program prints 7 and 9 for `PT01`
+(`PLAN.md` Q21). `GEN22` was and is in `e2e_host` (its printed result does not depend on the
+rule).
+
+**Found on the way, not built.** `p(IND(IND(ppa)))`: the real compiler stores R into a word of
+the frame that nothing reads (`PL04`, `BUGS.md` C20, on `tests/bytes/OPEN`).
+
+**Not proven.** A store into an element of an array of the module still forgets the entries
+that name storage of that array (`store_note`, the branch for `IRX_ELEM`): not probed in this
+card, unchanged. `ADDR` of a data-element of a routine is `LADDR` in every case (a word of the
+frame has no address as a number); whether the register that held it is forgotten there too
+was not measured, and ours does not forget it.
+
+**Tests.** Unit case `be_nd500.pointer_store_forgets_nothing`; the six probes in
+`tests/bytes/MATCH`, `tests/ndlink/order/LIST` with a packed real domain each,
+`tests/oracle/MANIFEST`, `e2e_nd500`.

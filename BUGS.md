@@ -721,8 +721,10 @@ of arrays and nested routines still go through the old code, which works in regi
 always loads, and runs between two fences that forget everything (BE16, BE24, BE29).
 The register memory may only leave out work whose result is already there. **(Card R1, 2026-10-13: probe BE08 is NOT a written difference any more - ours copies the real
 compiler, section 26 of docs/be-nd500/byte-differences.md. Card R5, 2026-10-13: probe RM07 is not one either -
-ours copies the real compiler for every operation in place, probes RM07A to RM07C, section 30. PT01 below
-stays until its card.)** **Three written
+ours copies the real compiler for every operation in place, probes RM07A to RM07C, section 30. Card R6,
+2026-10-13: probe PT01 is not one either - a store through a pointer forgets nothing, probes PT03, PL01 to
+PL03, section 31. So none of the three below is a written difference any more; the text is kept as the
+record of what was believed.)** **Three written
 differences that stay, because the real compiler's own memory changes what the program
 computes:** probe BE08 (after `BY1 =: u1` it takes the whole W1 for `u1`: 300 where the manual
 gives 44), probe RM07 (`0 =: d; ++ d; d =: e` stores 0 into `e`: `INCR` does not forget "last
@@ -1253,6 +1255,17 @@ afterwards, a use other than a store. `RM07D` is in `tests/oracle/MANIFEST` (its
 and its real listing and object are kept; it is in no byte or run list, because the byte test fails a
 probe ours does not compile and this entry is the place that names it. To do: one
 card - probe those forms, then build it in `eval` (`src/be-nd500/regs.inc`, case `IRX_INCR`).
+
+### C20 - The value behind two pointers as a parameter: the real compiler stores R into a frame word (open, 2026-10-13)
+
+`p(IND(IND(ppa)))` with `ppa` an `INTEGER POINTER POINTER`. PLANC-500 G (probe `tests/oracle/be/PL04`,
+listing in `tests/bytes/golden`): `R := ppa; R := R.0B:S; W2 := R.0B:S; R =: B.24B:S; R := B.10B:S;
+W2 =: R.24B:S; CALL` - it stores R into a new word of the frame (the stack demand of the routine is one
+word more) and nothing reads that word again. Ours writes no such store: three bytes less in the
+program and `INIT ..,14H` where the real object has `18H`. Both programs print 5 and 5. Found by card
+R6; why the real compiler saves R there was not read in its code and no second shape was probed, so it
+is not built. `PL04` is on `tests/bytes/OPEN` under this entry. To do: one card - probe the shapes (one
+IND, two, three; as a parameter, in a store, in OUTPUT), read the routine that writes `R =:`, build it.
 
 ### C17 - A routine inside a routine inside a routine (depth 2 built; deeper and the first routine with a temporary open, card T3b)
 

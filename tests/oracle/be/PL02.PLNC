@@ -1,0 +1,42 @@
+MODULE pl02
+% When PLANC-500 G loads an address with LADDR and when with the address as a number
+% (card R6). PL01 has "ADDR a =: pa" as W1 := address and, right behind it, "ADDR pa =: ppa"
+% as W2 LADDR pa. Two readings: LADDR because pa is a POINTER, or LADDR because a register
+% holds pa at that moment. Here each is tried alone: a pointer no register holds (behind a
+% call), an INTEGER a register holds, a record a register holds a component of, and a
+% pointer a register holds with something stored between. The last statement shows which
+% register is given out next: the one that held the data-element whose address was taken.
+INTEGER ARRAY : stack(0:300)
+TYPE rec = RECORD
+  INTEGER : f1, f2
+ENDRECORD
+rec : r1
+INTEGER : a, b, c
+INTEGER POINTER : pa, pb
+INTEGER POINTER POINTER : ppa
+rec POINTER : q
+rec POINTER POINTER : qq
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+3 =: c
+ADDR a =: pa
+p(c)
+ADDR pa =: ppa
+p(c)
+c + 1 =: a
+ADDR a =: pb
+p(c)
+ADDR r1 =: q
+p(c)
+ADDR q =: qq
+p(c)
+ADDR b =: pb
+c + 2 =: b
+ADDR pb =: ppa
+c + 3 =: a
+p(a)
+ENDROUTINE
+ENDMODULE

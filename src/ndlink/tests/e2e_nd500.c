@@ -172,10 +172,15 @@ static const program programs[] = {
     P("be/KF07"), P("be/KF08"), P("be/KF09"),
     /* places that need a register (array elements, record components through R and
      * through pointers), compares, what a call forgets, FOR with every kind of start
-     * value and limit (src/be-nd500/regs.inc). be/PT01 is NOT in the list, for the reason
-     * BE08 was not: "c + 1 =: a; 7 =: IND(p); a =: d" with p = ADDR a - the real
-     * program stores the old content of a register into d and prints 4 and 4; ours
-     * prints 7 and 9, which is what the manual gives (BUGS.md C8). */
+     * value and limit (src/be-nd500/regs.inc). be/PT01 is in the list since card R6:
+     * "c + 1 =: a; 7 =: IND(p); a =: d" with p = ADDR a - the real program stores the old
+     * content of a register into d and prints 4 and 4 where the new content is 7 and 9,
+     * and ours copies the real compiler: a store through a pointer forgets nothing
+     * (BUGS.md C8, docs/be-nd500/byte-differences.md 31). be/PT03 has the other shapes
+     * of that rule, be/PL01 a pointer stored through a pointer, be/PL02 and be/PL03 the
+     * address of a data-element a register holds (LADDR), be/PL04 the value behind two
+     * pointers (its bytes are open, BUGS.md C20; it prints what the real program prints). */
+    P("be/PT01"), P("be/PT03"), P("be/PL01"), P("be/PL02"), P("be/PL03"), P("be/PL04"),
     P("be/PT02"), P("be/RM08"), P("be/RM09"), P("be/RM10"), P("be/FR01"), P("be/FR02"),
     /* round four: set constants among the literals and one member of a set through the
      * register memory (SC01, SC02, SC04); CASE as a jump through a table - ranges,
@@ -183,11 +188,10 @@ static const program programs[] = {
      * that is worked out (CS01 to CS04, CS07); a set constant first in every kind of
      * inner block (dcl/FB01); FOR start values (FR03); compares of every pair of operand
      * kinds (CP01); "x + 0" (NW02); the layout of arrays of records (dcl/AL01) and of
-     * data-elements declared behind routines (dcl/DL01). NOT in the list, for the reason
-     * BE08 is not: be/PL01 (a pointer stored through a pointer: the real program prints
-     * 4 and 4, the manual gives 4 and 6) and be/NW01 (the out-value of a narrow routine
-     * that does not fit: the real program prints 70000, the manual's value is 4464) -
-     * BUGS.md C8. be/SC03 has warnings on purpose and no output. */
+     * data-elements declared behind routines (dcl/DL01). be/PL01 and be/NW01, once kept
+     * out because the real program prints another result than the manual gives, are in
+     * the list further up and down since the owner's rule "copy the real compiler".
+     * be/SC03 has warnings on purpose and no output. */
     P("be/SC01"), P("be/SC02"), P("be/SC04"), P("be/CS01"), P("be/CS02"), P("be/CS03"),
     P("be/CS04"), P("be/CS07"), P("dcl/FB01"), P("be/FR03"), P("be/CP01"), P("be/NW02"),
     P("dcl/AL01"), P("dcl/DL01"),

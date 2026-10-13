@@ -1886,7 +1886,6 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
         free(em->const_done);
         if (em->rm) {
             free(em->rm->lab);
-            free(em->rm->ptr);
             while (em->rm->ncases > 0)
                 free(em->rm->cases[--em->rm->ncases].text);
             free(em->rm);
@@ -1913,7 +1912,6 @@ char *nd500_emit(const ir_unit *unit, size_t *len)
     out(em, "        .text\nplanc_text_end:\n        .data\nplanc_data_end:\n");
     if (em->rm) {
         free(em->rm->lab);
-        free(em->rm->ptr);
     }
     free(em->rm);
     free(em->late);

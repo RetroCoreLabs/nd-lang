@@ -223,11 +223,11 @@ the compile by name).
     instruction's data type, `BUGS.md` C16). Ours works round all five; the fix belongs in pcc-nd500.
 
 8. [back end] The old written differences, one card each under the owner's rule "copy the real compiler" (probe the edges
-   on the real compiler first, then copy, then write the difference with the manual): `RM07`, `PT01`, `PL01`, `GEN22`
-   (what the register memory keeps over `++` and over a store through a pointer, C8), `CS08` (no RET behind a CASE whose
-   groups all return, C12), `FL04` (the frame word of a handler's part result, C9), `FR04` (FOR over an enumeration IN
-   REVERSE, C12), `PKR05` (A18). Each is held to exact places in `tests/bytes/OPEN` until its card. `BE22` is one place
-   of the assembler (C16, todo 7). Done: `BE08`, `CS09` (card R1), `PKU08`, `PKU01` (card R2).
+   on the real compiler first, then copy, then write the difference with the manual): `FL04` (the frame word of a
+   handler's part result, C9) and `PKR05` (A18) are left. Each is held to exact places in `tests/bytes/OPEN` until its
+   card. `BE22` is one place of the assembler (C16, todo 7). Done: `BE08`, `CS09` (card R1), `PKU08`, `PKU01` (R2),
+   `FR04` (R3), `CS08` (R4), `RM07` (R5), `PT01`, `GEN22`, `PL01` (R6). Found on the way and open: C19 (`++` on a plain
+   data-element whose value is used, probe `RM07D`), C20 (the value behind two pointers as a parameter, probe `PL04`).
 9. [back end, host] The host side of the copied differences waits for Q21.
 
 ### 3. ndlink

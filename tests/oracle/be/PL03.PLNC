@@ -1,0 +1,29 @@
+MODULE pl03
+% More of PL02 (card R6): the address of a data-element last stored with 0 or with 1 (no
+% register holds it, the two entries of the register memory do), and the address of a
+% record whose address R holds at that moment.
+INTEGER ARRAY : stack(0:300)
+TYPE rec = RECORD
+  INTEGER : f1, f2
+ENDRECORD
+rec : r1
+INTEGER : a, b, c
+INTEGER POINTER : pa, pb
+rec POINTER : q
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+3 =: c
+0 =: a
+ADDR a =: pa
+p(c)
+1 =: b
+ADDR b =: pb
+p(c)
+4 =: r1.f1
+ADDR r1 =: q
+p(q.f1)
+ENDROUTINE
+ENDMODULE
