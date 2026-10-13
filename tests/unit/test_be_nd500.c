@@ -1924,6 +1924,65 @@ static void t_for_enum_reverse_unsigned(void)
     free(as);
 }
 
+/* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
+ * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
+ * 110B, a value without a group runs on into the next routine). The manual's reading is
+ * that the routine returns; ours copies the real compiler (owner's rule of 2026-10-13,
+ * docs/be-nd500/byte-differences.md 29). A CASE with a group that does not return keeps
+ * the RET (routine h of the probe). */
+static void t_case_all_return_no_ret(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : n\n"
+        "ROUTINE VOID,VOID (INTEGER RANGE (0:5)) : f(x)\n"
+        "  CASE x\n"
+        "    INCASE 1\n"
+        "      1 =: n\n"
+        "      RETURN\n"
+        "    INCASE 2\n"
+        "      2 =: n\n"
+        "      RETURN\n"
+        "  ENDCASE\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID (INTEGER RANGE (0:5)) : g(x)\n"
+        "  CASE x\n"
+        "    INCASE 1\n"
+        "      7 =: n\n"
+        "    INCASE 3\n"
+        "      8 =: n\n"
+        "      RETURN\n"
+        "  ENDCASE\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "f(1)\n"
+        "g(1)\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    char *as = compile("a CASE whose groups all return", src, strlen(src), 1);
+    const char *f, *g, *mn, *q;
+    int nf = 0, ng = 0;
+
+    CHECK(as != NULL);
+    if (!as)
+        return;
+    f = strstr(as, "\np_F:\n");
+    g = strstr(as, "\np_G:\n");
+    mn = strstr(as, "\np_MAIN:\n");
+    CHECK(f != NULL && g != NULL && mn != NULL && f < g && g < mn);
+    if (f && g && mn && f < g && g < mn) {
+        for (q = f; (q = strstr(q, "        ret\n")) != NULL && q < g; q++)
+            nf++;
+        for (q = g; (q = strstr(q, "        ret\n")) != NULL && q < mn; q++)
+            ng++;
+        CHECK_INT(nf, 2);       /* the two RETURN statements, none for the ENDROUTINE */
+        CHECK_INT(ng, 2);       /* one RETURN and the RET of the ENDROUTINE */
+    }
+    free(as);
+}
+
 /* The value of a store into a component of some bits, and of "++" on one, when it is used
  * (card R2; probes be/PKU08 and be/PKU01, real listings read in order). PLANC-500 G hands
  * the UNCUT register on: nothing stands between the PUTBF and the store of the value for a
@@ -2271,6 +2330,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.routine_with_its_own_stack", t_routine_with_its_own_stack },
     { "be_nd500.monitor_call", t_monitor_call },
     { "be_nd500.monitor_call_array_call", t_monitor_call_array_call },
+    { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },
     { "be_nd500.fill_bytes", t_fill_bytes },

@@ -2882,3 +2882,45 @@ ND-100 has its own loop code and is not touched.
 **Tests.** Unit case `be_nd500.for_enum_reverse_unsigned`; `FR04` and `PKU24` in
 `tests/bytes/MATCH`, `tests/ndlink/order/LIST` with a packed real domain each,
 `tests/oracle/MANIFEST`, `e2e_nd500`.
+
+## 29. Card R4: no RET for the ENDROUTINE behind a CASE without ELSE whose groups all return (CS08 copied)
+
+**Manual.** A CASE without an ELSE group does nothing for a value that has no group (the
+statement behind the CASE is reached), so a routine that ends with such a CASE returns to its
+caller for that value. The probe's `f(0)` then leaves `n` as it was. (This reading is the one
+`BUGS.md` C12 and the old line of `tests/bytes/OPEN` state, "the manual gives 1 0 11 12 13 14
+...". Neither cites a line of the manual, and none was looked up for this card: NOT VERIFIED
+against the manual text.)
+
+**Real compiler (PLANC-500 G, measured; `tests/bytes/golden/CS08.LIST`).** The compiler keeps
+a word "the code here cannot be reached" (0800 8E88): RETURN sets it, the CASE parser ANDs it
+over the ends of all groups (080099AF to 08009AA1) and does not ask whether there is an ELSE
+group, and ENDROUTINE writes no RET while it is set (080078A5). So behind
+
+```
+ROUTINE VOID,VOID (INTEGER RANGE (0:5)) : f(x)
+  CASE x
+    INCASE 1  1 =: n  RETURN
+    INCASE 2  2 =: n  RETURN
+  ENDCASE
+ENDROUTINE
+```
+
+the object has no RET (program 110B is the ENTS of the next routine). `f(0)` runs on into the
+code of the next routine. The real program prints 1 and stops; the manual's reading gives
+1 0 11 12 13 14 11 12 13 14.
+
+**Ours (before).** `case_never_falls_out` in `src/fe/lower.c` asked for an ELSE group, so the
+RET was written (one byte at program 110B, and the address of the CASE table that points
+there) and the program printed the ten numbers.
+
+**Ours (now).** The ELSE group is not asked for. `CS08` is the real object byte for byte, left
+`tests/bytes/OPEN`, is the real domain file, and is in `e2e_nd500`, where it prints 1 and
+stops like the real program. Only the ND-500 back end reads this answer: a host program still
+returns from the routine (`PLAN.md` Q21).
+
+**Not proven.** A loop as the last statement (the loop parser, 08009BC3 to 08009C5F, was not
+read); a CASE without any group; a statement behind such a CASE. All three keep the RET.
+
+**Tests.** Unit case `be_nd500.case_all_return_no_ret`; `CS08` in `tests/bytes/MATCH`,
+`tests/ndlink/order/LIST` with its packed real domain, `tests/oracle/MANIFEST`, `e2e_nd500`.

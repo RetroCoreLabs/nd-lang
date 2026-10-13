@@ -4240,8 +4240,11 @@ static void lower_case(lowerer *lw, const fe_node *n)
 /*
  * DOES NO WAY LEAD OUT OF THE END OF THIS STATEMENT?
  *
- * Rule: yes for RETURN and ERRETURN, and for a CASE that has an ELSE group when every
- *   group - the ELSE group too - ends with a statement for which the answer is yes.
+ * Rule: yes for RETURN and ERRETURN, and for a CASE when every group - the ELSE group
+ *   too, when there is one - ends with a statement for which the answer is yes. A CASE
+ *   WITHOUT an ELSE group counts too (card R4, below): this is the real compiler's
+ *   answer, and it is not true of the program - a value without a group goes to the end
+ *   of the CASE.
  * Why: PLANC-500 G keeps a word "the code here cannot be reached" (0800 8E88): RETURN
  *   sets it (0800E789, 0800F2C8), the CASE parser ANDs it over the ends of all groups
  *   (080099AF-08009AA1), and ENDROUTINE writes no RET while it is set (080078A5). An IF
@@ -4251,22 +4254,31 @@ static void lower_case(lowerer *lw, const fe_node *n)
  * Evidence: tests/oracle/be BE09 lines 20 to 32 - a CASE whose groups and ELSE group all
  *   end with RETURN is the last statement: the object goes from the RET of "3 RETURN"
  *   straight to the ENTS of the next routine (135B), where ours had one more RET.
- * Limit: the real compiler's AND does NOT ask for an ELSE group - by its code a CASE
- *   without ELSE whose groups all return also leaves the word set, although a value
- *   without a group goes to the end of the CASE (not measured; if it is so, the real
- *   program runs on into the next routine). Ours asks for the ELSE, so the RET is only
- *   left out where no way reaches it. Loops (08009BC3-08009C5F) were not read: a loop as
- *   the last statement keeps the RET.
+ * COPIED FROM PLANC-500 G, AGAINST THE MANUAL (owner's rule of 2026-10-13; card R4;
+ *   BUGS.md C12): the real compiler's AND does NOT ask for an ELSE group. A CASE without
+ *   ELSE whose groups all return leaves the word set, so no RET is written for the
+ *   ENDROUTINE and a value without a group RUNS ON INTO THE NEXT ROUTINE of the object.
+ *   Evidence: tests/oracle/be CS08 - routine f, "CASE x INCASE 1 .. RETURN INCASE 2 ..
+ *   RETURN ENDCASE ENDROUTINE": the real object has no RET at program 110B, and the real
+ *   program prints 1 and stops after f(0), where the manual's reading (a CASE without a
+ *   matching group and without ELSE does nothing, the routine returns) gives
+ *   1 0 11 12 13 14 11 12 13 14. Until card R4 ours asked for the ELSE and wrote the RET.
+ *   docs/be-nd500/byte-differences.md 29. Only the ND-500 back end reads the answer
+ *   (ir_routine.end_unreached); the host and the ND-100 are not changed by it.
+ * Limit: loops (08009BC3-08009C5F) were not read: a loop as the last statement keeps
+ *   the RET. A statement behind the CASE (so that the CASE is not the last statement) is
+ *   not measured: there ours keeps the RET.
  */
 static int case_never_falls_out(const fe_node *st)
 {
     uint32_t i;
-    int has_else = 0;
     if (!st)
         return 0;
     if (st->kind == N_RETURN || st->kind == N_ERRETURN)
         return 1;
     if (st->kind != N_CASE)
+        return 0;
+    if (st->nkids < 2)                  /* a CASE without any group: not measured, keeps the RET */
         return 0;
     for (i = 1; i < st->nkids; i++) {
         const fe_node *arm = st->kids[i], *b;
@@ -4274,15 +4286,13 @@ static int case_never_falls_out(const fe_node *st)
             return 0;
         if (arm->kind == N_INCASE)
             b = arm->nkids ? arm->kids[arm->nkids - 1] : NULL;
-        else {
+        else
             b = arm;
-            has_else = 1;
-        }
         if (!b || b->kind != N_BLOCK || !b->nkids ||
             !case_never_falls_out(b->kids[b->nkids - 1]))
             return 0;
     }
-    return has_else;
+    return 1;
 }
 
 /* The label of the routine being built that belongs to a LABEL data-element. */

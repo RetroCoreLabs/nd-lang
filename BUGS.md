@@ -1079,11 +1079,14 @@ matching); no RET for the ENDROUTINE behind a CASE with ELSE whose groups all re
 IN 3:1 DO` as a plain jump; the limit of a FOR through a register. **Open, new:** a CASE
 selector of two or four bytes that is no enumeration still gets the compares (the real
 compiler warns `OUT OF RANGE` there, probe CS05); FOR with a control variable of an
-ENUMERATION ends with `W INCR; W COMP2; IF <<= GO` (BE21). **A fault of the real compiler,
-not copied (probe `be/CS08`):** a routine whose last statement is a CASE WITHOUT ELSE in
-which every group ends with RETURN gets no RET for its ENDROUTINE, so a value without a
-group runs on into the code of the next routine - its program prints 1 and stops where the
-manual gives ten numbers. Ours writes the RET.
+ENUMERATION ends with `W INCR; W COMP2; IF <<= GO` (BE21). **Copied from the real compiler
+against the manual by card R4 (2026-10-13; probe `be/CS08`, the real object now):** a routine
+whose last statement is a CASE WITHOUT ELSE in which every group ends with RETURN gets no RET
+for its ENDROUTINE, so a value without a group runs on into the code of the next routine - its
+program prints 1 and stops where the manual gives ten numbers. Until card R4 ours wrote the
+RET; now it writes none, and the ND-500 program prints 1 and stops like the real one
+(`docs/be-nd500/byte-differences.md` 29). The host program still returns from the routine
+there (`PLAN.md` Q21).
 
 **Round eight** (2026-10-12): done - **a call inside a later handler of a routine has the
 EARLIER handler in force** (BE13 line 66: `IF -K GO; CALL first handler`; RM 7549). Until

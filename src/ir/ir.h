@@ -857,13 +857,16 @@ struct ir_routine {
                                    is passed as an address in the CALL instruction
                                    (IRA_REF), each parameter slot of the frame holds
                                    that address, and no IF K RET follows the call */
-    int         end_unreached;  /* the last statement of the routine is a CASE with an
-                                   ELSE group in which every group ends with RETURN or
-                                   ERRETURN (or with such a CASE): no way leads to the
-                                   ENDROUTINE. PLANC-500 G then writes no RET for the
-                                   ENDROUTINE (probe tests/oracle/be BE09 line 32; the
-                                   rule is at case_never_falls_out in src/fe/lower.c).
-                                   Only the ND-500 back end reads it. */
+    int         end_unreached;  /* the last statement of the routine is a CASE in which
+                                   every group ends with RETURN or ERRETURN (or with
+                                   such a CASE). PLANC-500 G then writes no RET for the
+                                   ENDROUTINE (probe tests/oracle/be BE09 line 32) -
+                                   also when the CASE has no ELSE group, where a value
+                                   without a group does reach the ENDROUTINE and the
+                                   real program runs on into the next routine (probe
+                                   CS08, card R4; the rule is at case_never_falls_out
+                                   in src/fe/lower.c). Only the ND-500 back end reads
+                                   it. */
     ir_hidden  *hidden;         /* the words of the frame the front end made by itself
                                    (see ir_hidden above), or NULL. For a routine declared
                                    inside another one the list is on the OUTERMOST routine,

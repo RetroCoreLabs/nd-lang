@@ -221,6 +221,9 @@ static const program programs[] = {
      * card R1), so they are run and compared like every other probe: what was said
      * above about be/NW01 and be/CS09 staying out is no longer true. */
     P("be/NW01"), P("be/TS05"), P("be/CS09"),
+    /* card R4: be/CS08 (no RET behind a CASE without ELSE whose groups all return) is the
+     * real object; the real program prints 1 and stops after f(0), and so does ours */
+    P("be/CS08"),
     /* more words of the frame: a FOR limit inside a handler, a FOR whose start value has
      * a part result, a CASE selector, FOR over a list (FL02, FL03). NOT in the list:
      * be/FL04 - a handler whose own part result waits takes the word the statement it
