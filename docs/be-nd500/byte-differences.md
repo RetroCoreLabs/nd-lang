@@ -3148,3 +3148,64 @@ is not changed.
 
 **Tests.** Unit case `layout.packed_equivalence_nd500`; the five probes in `tests/bytes/MATCH`
 with a packed real domain each, `tests/oracle/MANIFEST`, `e2e_nd500`, `e2e_host`.
+
+## 34. `++` and `--` on a plain data-element when the value is used (BUGS.md C19; RM07D to RM07G)
+
+Not a difference with the manual: a form ours did not compile ("an expression the register
+memory does not write"). As a statement `++ g` is `W INCR g` in place. When the value is used
+the real compiler writes other code. Measured on PLANC-500 G, four probes:
+
+| probe | source | real code |
+|---|---|---|
+| `RM07D` | `0 =: g2; ++ g2 =: g3; g2 =: e` | `R := address of g2; W2 := R.0B; W2 + 1B; W2 =: R.0B; W2 =: g3; W STZ e` |
+| `RM07E` | `-- g1 =: h` | the same with `W1 - 1B` |
+| `RM07E` | `++ g2 =: h; g2 =: e` | `...; W2 =: h; W MOVE g2,e` - g2 from memory |
+| `RM07E` | `++ g3 =: h; h =: e` | `...; W2 =: h; W2 =: e` - the register holds h |
+| `RM07E` | `++ g4 + 1 =: h`, `p(++ g5)` | `W2 =: R.0B; W2 + 1B; W2 =: h` and `W2 =: R.0B; R := B.10B; W2 =: R.24B` |
+| `RM07E` | INTEGER2: `++ s1 =: s2` | `R := address; H2 := R.0B; H2 + 1B; H2 =: R.0B; H2 =: s2` |
+| `RM07E` | a data-element of a routine: `++ l =: m` | `W1 := B.24B; W1 + 1B; W1 =: B.24B; W1 =: B.30B` - no R |
+| `RM07F` | twice in a row on g1 | `R := address of g1` both times |
+| `RM07F` | `c + 1 =: g2; ++ g2 =: h` (W2 holds g2) | `W2 =: g2; W RLADDR g2; W2 := R.0B; W2 + 1B; W2 =: R.0B` |
+| `RM07F` | INTEGER1, a range (0:255) | `BY2 := R.0B; BY2 + 1B; BY2 =: R.0B` |
+| `RM07F` | `IF ++ g3 > 30` | `...; W2 =: R.0B; W2 COMP 36B; IF <= GO` |
+| `RM07G` | a data-element of a routine a register holds: `c + 1 =: l; ++ l =: m` | `W1 =: B.30B; W1 + 1B; W1 =: B.30B; W1 =: B.34B` - no load |
+| `RM07G` | INTEGER2, INTEGER1 and a parameter of a routine | `H2 := B.40B; ..`, `BY2 := B.44B; BY2 - 1B; ..`, `W2 := B.24B; ..` |
+
+**The rule.** A data-element of the module is reached through R: `R := its address` as a
+number, or `W RLADDR g` when one of W1 to W4 holds `g` (that register is then forgotten); the
+register GIREG gives is loaded from `R.0B` in the size of `g`, 1 is added or taken away, and it
+is stored back through R. A data-element of a routine is loaded from its word of the frame -
+or taken in the register that holds it - changed, and stored back. The register is the value.
+R is not remembered, the data-element is read from memory afterwards, and its entries "last
+stored with 0 / 1" stay (section 30).
+
+**Ours.** `val_incr_plain` in `src/be-nd500/regs.inc`.
+
+## 35. R is stored into a frame word when it holds a part result and the parameter block is loaded (BUGS.md C20; PL04, PL05)
+
+Not a difference with the manual either: three bytes and one word of the frame that ours did
+not write. Measured on PLANC-500 G:
+
+| probe | source | real code |
+|---|---|---|
+| `PL04` | `p(IND(IND(ppa)))` | `R := ppa; R := R.0B; W2 := R.0B; R =: B.24B; R := B.10B; W2 =: R.24B` |
+| `PL05` `inoutput` | `OUTPUT(1,'I6',IND(IND(ppa)))` | `R := B.10B; ..; R := ppa; R := R.0B; W1 := R.0B; R =: B.24B; R := B.10B; W1 =: R.44B` |
+| `PL05` `three` | `p(IND(IND(IND(pppa))))` | `R := pppa; R := R.0B; R := R.0B; W1 := R.0B; R =: B.24B; R := B.10B` |
+| `PL05` `twopar` | the statement of `PL04` twice | `R =: B.24B` both times (the word is free again at once) |
+| `PL05` `tostore` | `IND(IND(ppa)) =: c; p(c)` | `R := ppa; R := R.0B; W1 := R.0B; W1 =: c; R := B.10B` - no store of R |
+| `PL05` `operand` | `IND(IND(ppa)) + 1 =: c; p(c)` | no store of R |
+| `PL05` `through` | `7 =: IND(IND(ppa)); p(b)` | `W1 := 7B; R := ppa; R := R.0B; W1 =: R.0B; R := B.10B` - no store of R |
+| `PL05` `onepar` | `p(IND(pb))` | `R := pb; W1 := R.0B; R := B.10B` - no store of R |
+
+**The rule.** R holds a part result when it was loaded with a pointer that was itself read
+through R (`R := R.0B`). When R is then loaded for the parameter block (`R := B.10B`) in the
+SAME statement, R is first stored into a new word of the frame, which nothing reads and which
+is free again at once. Behind one pointer R holds a data-element, not a part result, and
+nothing is stored; in the next statement nothing is stored either.
+
+**Ours.** A mark `r_part` in the register memory, set in `asm_place`, used in `load_frees`,
+cleared by every other load of R and at the start of each statement
+(`src/be-nd500/regs.inc`).
+
+**Not proven.** Another load of R (a second pointer chain) while R holds such a part result
+in the same statement: nothing is stored by ours there, not measured.

@@ -2099,6 +2099,117 @@ static void t_handler_words_are_shared(void)
     free(as);
 }
 
+/* "++" and "--" on a plain data-element when the value is used (BUGS.md C19; probes
+ * be/RM07D to RM07G on PLANC-500 G; regs.inc, val_incr_plain). A data-element of the module
+ * goes through R (R := its address, or W RLADDR when a register holds it); one of a
+ * routine is loaded from its word of the frame, or taken in the register that holds it. */
+static void t_incr_value_plain(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : g1, g2, c, h\n"
+        "INTEGER2 : s1, s2\n"
+        "ROUTINE VOID,VOID : loc\n"
+        "  INTEGER : l, m\n"
+        "  c + 1 =: l\n"
+        "  ++ l =: m\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "-- g1 =: h\n"
+        "c + 1 =: g2\n"
+        "++ g2 =: h\n"
+        "++ s1 =: s2\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* RM07G line 15: W1 =: B.30B; W1 + 1B; W1 =: B.30B; W1 =: B.34B - no load */
+        "        w1 =: b.20\n"
+        "        w1 + $1\n"
+        "        w1 =: b.20\n"
+        "        w1 =: b.24\n",
+        /* RM07E line 23: R := address; W1 := R.0B; W1 - 1B; W1 =: R.0B; W1 =: h */
+        "        r := $d_G1\n"
+        "        w1 := r.0\n"
+        "        w1 - $1\n"
+        "        w1 =: r.0\n"
+        "        w1 =: d_H\n",
+        /* RM07F line 20: W2 =: g2; W RLADDR g2; W2 := R.0B; W2 + 1B; W2 =: R.0B */
+        "        w2 =: d_G2\n"
+        "        w rladdr d_G2\n"
+        "        w2 := r.0\n"
+        "        w2 + $1\n"
+        "        w2 =: r.0\n",
+        /* RM07E line 34: R := address; H2 := R.0B; H2 + 1B; H2 =: R.0B; H2 =: s2 */
+        "        r := $d_S1\n"
+    };
+    expect_program("++ on a plain data-element, the value used", src, want,
+                   sizeof want / sizeof want[0]);
+}
+
+/* R is stored into a word of the frame when it holds a pointer that was itself read
+ * through R - the second step of IND(IND(pp)) - and R is then loaded for the parameter
+ * block in the same statement (BUGS.md C20; probes be/PL04 and be/PL05 on PLANC-500 G;
+ * regs.inc, load_frees). Not behind one pointer, not when the value goes into a
+ * data-element first, and not for a chain of record components (be/BE18 line 60). */
+static void t_r_part_result_saved(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "TYPE node = RECORD\n"
+        "  INTEGER : val\n"
+        "  node POINTER : next\n"
+        "ENDRECORD\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "INTEGER : b, c\n"
+        "INTEGER POINTER : pb\n"
+        "INTEGER POINTER POINTER : ppa\n"
+        "node POINTER : np\n"
+        "ROUTINE VOID,VOID (INTEGER) : p(v)\n"
+        "  v =: c\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID : two\n"
+        "  p(IND(IND(ppa)))\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID : one\n"
+        "  p(IND(pb))\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID : tostore\n"
+        "  IND(IND(ppa)) =: c\n"
+        "  p(c)\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID : chain\n"
+        "  p(np.next.val)\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "INISTACK stack\n"
+        "two\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* PL04 line 19: R := ppa; R := R.0B; W1 := R.0B; R =: B.24B; R := B.10B */
+        "        r := d_PPA\n"
+        "        r := r.0\n"
+        "        w1 := r.0\n"
+        "        r =: b.20\n"
+        "        r := b.8\n"
+    };
+    char *as = compile("R holds a part result", src, strlen(src), 1);
+    const char *q;
+    int n = 0;
+
+    expect_program("R holds a part result", src, want, sizeof want / sizeof want[0]);
+    CHECK(as != NULL);
+    if (as) {
+        /* exactly one store of R in the whole program: routine "two" */
+        for (q = as; (q = strstr(q, "        r =: b.")) != NULL; q++)
+            n++;
+        CHECK_INT(n, 1);
+    }
+    free(as);
+}
+
 /* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
  * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
  * 110B, a value without a group runs on into the next routine). The manual's reading is
@@ -2508,6 +2619,8 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.in_place_keeps_zero_and_one", t_in_place_keeps_zero_and_one },
     { "be_nd500.pointer_store_forgets_nothing", t_pointer_store_forgets_nothing },
     { "be_nd500.handler_words_are_shared", t_handler_words_are_shared },
+    { "be_nd500.incr_value_plain", t_incr_value_plain },
+    { "be_nd500.r_part_result_saved", t_r_part_result_saved },
     { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },

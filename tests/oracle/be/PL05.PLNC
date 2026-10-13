@@ -1,0 +1,56 @@
+MODULE pl05
+% The value behind TWO pointers in other places than PL04's parameter (BUGS.md C20). PL04:
+% p(IND(IND(ppa))) is R := ppa; R := R.0B; W2 := R.0B; R =: B.24B; R := B.10B; W2 =: R.24B -
+% R is stored into a word of the frame that nothing reads. Here: the same value stored
+% into a data-element, used as an operand, in OUTPUT, a store THROUGH two pointers, one
+% pointer only as a parameter, and three pointers. Each in a routine of its own, so that
+% the words of the frame can be told apart.
+INTEGER ARRAY : stack(0:300)
+INTEGER : b := 5, c
+INTEGER POINTER : pb
+INTEGER POINTER POINTER : ppa
+INTEGER POINTER POINTER POINTER : pppa
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID : tostore
+  IND(IND(ppa)) =: c
+  p(c)
+ENDROUTINE
+ROUTINE VOID,VOID : operand
+  IND(IND(ppa)) + 1 =: c
+  p(c)
+ENDROUTINE
+ROUTINE VOID,VOID : inoutput
+  OUTPUT(1,'I6',IND(IND(ppa)))
+ENDROUTINE
+ROUTINE VOID,VOID : through
+  7 =: IND(IND(ppa))
+  p(b)
+ENDROUTINE
+ROUTINE VOID,VOID : onepar
+  p(IND(pb))
+ENDROUTINE
+ROUTINE VOID,VOID : three
+  p(IND(IND(IND(pppa))))
+ENDROUTINE
+ROUTINE VOID,VOID : twopar
+  p(IND(IND(ppa)))
+  p(IND(IND(ppa)))
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+ADDR b =: pb
+p(b)
+ADDR pb =: ppa
+p(b)
+ADDR ppa =: pppa
+tostore
+operand
+inoutput
+through
+onepar
+three
+twopar
+ENDROUTINE
+ENDMODULE

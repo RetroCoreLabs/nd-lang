@@ -1,0 +1,38 @@
+MODULE rm07e
+% "++" and "--" on a plain data-element whose VALUE IS USED (BUGS.md C19). RM07D measured
+% "++ g2 =: g3" once: R := address of g2; W2 := R.0B; W2 + 1B; W2 =: R.0B; W2 =: g3. Here
+% the other shapes: "--", a data-element of a routine, an INTEGER2, the value as an
+% operand and as a parameter, and what is read afterwards (the data-element itself, and
+% the data-element the value was stored into).
+INTEGER ARRAY : stack(0:300)
+INTEGER : g1 := 10, g2 := 20, g3 := 30, g4 := 40, g5 := 50, h, e
+INTEGER2 : s1 := 7, s2
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID : loc
+  INTEGER : l, m
+  5 =: l
+  ++ l =: m
+  p(m)
+  -- l =: m
+  p(l)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+-- g1 =: h
+p(h)
+++ g2 =: h
+g2 =: e
+p(e)
+++ g3 =: h
+h =: e
+p(e)
+++ g4 + 1 =: h
+p(h)
+p(++ g5)
+++ s1 =: s2
+p(s2)
+loc
+ENDROUTINE
+ENDMODULE

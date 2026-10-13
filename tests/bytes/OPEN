@@ -10,4 +10,3 @@
 # entry. Such a probe is held to exactly these places: any other byte fails the test
 # (tests/bytes/bytes_nd500.c, "the exact places of a written difference").
 be/BE22 a written difference of the assembler, not of the compiler: ABS of a set of 100 members is 128, which the real compiler loads as BY2 := CE 00 80 (a halfword literal, the number does not fit a signed byte) and nd500-as can only write as CD 80 (BUGS.md C16); every other byte of the program and the data is the real one [places: P2152B CE0080/CD80 C16]
-be/PL04 the value behind two pointers as a parameter, p(IND(IND(ppa))): the real compiler stores R into a word of the frame behind the second load (R := ppa; R := R.0B; W2 := R.0B; R =: B.24B) and nothing reads that word again; ours writes no such store and takes one word of the frame less; found by card R6, not built: why the real compiler saves R there was not read (BUGS.md C20)

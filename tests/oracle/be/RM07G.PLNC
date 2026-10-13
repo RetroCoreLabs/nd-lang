@@ -1,0 +1,31 @@
+MODULE rm07g
+% The last shapes of BUGS.md C19: "++" with its value used on a data-element OF A ROUTINE
+% that a register holds at that moment, on an INTEGER2 and an INTEGER1 of a routine, and on
+% a parameter.
+INTEGER ARRAY : stack(0:300)
+INTEGER : c := 3
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : loc(x)
+  INTEGER : l, m
+  INTEGER2 : h1, h2
+  INTEGER1 : b1, b2
+  c + 1 =: l
+  ++ l =: m
+  p(m)
+  7 =: h1
+  ++ h1 =: h2
+  p(h2)
+  7 =: b1
+  -- b1 =: b2
+  p(b2)
+  ++ x =: m
+  p(m)
+  p(x)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+loc(40)
+ENDROUTINE
+ENDMODULE

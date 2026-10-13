@@ -185,6 +185,14 @@ struct regmem {
     long         go_pos;            /* emitter.pos right behind the last GO (0800B6DC), or -1 */
     label_state *lab;               /* per label of the routine being written */
     int          nlab;
+    int          r_part;            /* R holds a PART RESULT of the statement being written:
+                                       a pointer that was itself read through R
+                                       ("R := R.0B", the second step of IND(IND(pp))).
+                                       load_frees saves such an R into a word of the frame
+                                       before it loads R for the parameter block. Set in
+                                       asm_place, cleared by every other load of R
+                                       (forget) and at the start of every statement
+                                       (val_statement). BUGS.md C20 */
     value        pool[64];          /* the inner parts of the places of one statement */
     int          npool;
     struct {                        /* an element whose array is a component of a record
@@ -267,6 +275,8 @@ static const char *regname(int size, int entry, char *buf, size_t cap)
  * probe RM02 line 10 (W1 is taken again after "5 =: b" made it forget b). */
 static void forget(struct regmem *rm, int i)
 {
+    if (i == E_R)
+        rm->r_part = 0;                 /* R is loaded anew: see r_part */
     rm->ent[i].kind = WH_NONE;
     rm->ent[i].val = NULL;
     rm->ent[i].lit = NULL;
@@ -1316,6 +1326,15 @@ static const char *asm_place(emitter *em, const ir_expr *p, value *inner, char *
         out(em, "        r := %s\n", tmp);
         consume(em, inner);
         forget(rm, E_R);
+        /* a pointer read through R itself by IND(IND(pp)) ("R := R.0B"): R now holds a
+         * part result of this statement (r_part; load_frees). NOT for a chain of record
+         * components: "p(np.next.val)" is R := np; R := R.4B; W3 := R.0B; R := B.10B with
+         * no store of R (tests/oracle/be BE18 line 60). The mixed forms - IND of a
+         * component that is a pointer, a component behind IND(pp) - were not measured
+         * and get no mark. */
+        if (tmp[0] == 'r' && tmp[1] == '.' && p->shape != 1 && p->a->kind == IRX_AT &&
+            p->a->shape != 1)
+            rm->r_part = 1;
         snprintf(buf, cap, "r.%ld", (long)p->value);
         return buf;
     case IRX_ELEM: {
@@ -2937,6 +2956,77 @@ static void val_packed_incr(emitter *em, const ir_expr *e, value *res)
     take(em, res, r, (int)pl->size);
 }
 
+/*
+ * "++" AND "--" ON A PLAIN DATA-ELEMENT WHEN THE VALUE IS USED ("++ g =: h", "p(++ g)")
+ *
+ * Rule (as a statement, value not used, it is X INCR / X DECR in place: val_statement):
+ *   a data-element of the MODULE   R := the address of g       (as a number)
+ *                                  Xn := R.0B ; Xn + 1B ; Xn =: R.0B     (- 1B for "--")
+ *     in the size of g (W, H or BY), Xn the register GIREG gives. When one of W1..W4
+ *     holds g at that moment the address is loaded with W RLADDR g instead, and that
+ *     register is forgotten before the new one is picked.
+ *   a data-element of a ROUTINE (a local, a parameter)
+ *                                  Xn := B.x ; Xn + 1B ; Xn =: B.x
+ *     and when a register holds it, that register is used and no load is written.
+ *   The register is the value of the expression. Behind it R is loaded again for the
+ *   next such expression on the same data-element, the data-element is read from memory
+ *   again, and its entries "last stored with 0 / 1" are kept as for every operation in
+ *   place (write_note_in_place).
+ * Why: PLANC-500 G writes that; why a data-element of the module goes through R was not
+ *   read in its code.
+ * Evidence, every line run on PLANC-500 G (BUGS.md C19; tests/oracle/be, listings in
+ *   tests/bytes/golden):
+ *   RM07D  "0 =: g2; ++ g2 =: g3; g2 =: e": R := address; W2 := R.0B; W2 + 1B;
+ *          W2 =: R.0B; W2 =: g3; W STZ e.
+ *   RM07E  "-- g1 =: h" (W1 - 1B); "++ g2 =: h; g2 =: e" (W MOVE g2,e: from memory);
+ *          "++ g3 =: h; h =: e" (W2 =: e: the register holds h); "++ g4 + 1 =: h" (W2 + 1B
+ *          twice); "p(++ g5)"; INTEGER2 "++ s1 =: s2" (H2 := R.0B; H2 + 1B; H2 =: R.0B);
+ *          a data-element of a routine "++ l =: m" (W1 := B.24B; W1 + 1B; W1 =: B.24B;
+ *          W1 =: B.30B) and "-- l =: m".
+ *   RM07F  twice in a row on the same data-element (R := address both times); a register
+ *          holds it ("c + 1 =: g2; ++ g2 =: h": W2 =: g2; W RLADDR g2; W2 := R.0B);
+ *          INTEGER1 (BY2 := R.0B; BY2 + 1B); a range (0:255); "IF ++ g3 > 30" (W2 COMP 36B).
+ *   RM07G  a data-element of a routine a register holds ("c + 1 =: l; ++ l =: m":
+ *          W1 =: B.30B; W1 + 1B; W1 =: B.30B; W1 =: B.34B - no load); INTEGER2 and
+ *          INTEGER1 of a routine (H2 := B.40B; BY2 := B.44B); a parameter.
+ * Limit: a data-element of the module or of a routine that is no component and no
+ *   element (those have their own forms: W INCR ia(W1), R.4B; GETBF for some bits).
+ */
+static void val_incr_plain(emitter *em, const ir_expr *e, value *res)
+{
+    struct regmem *rm = rm_of(em);
+    const ir_expr *pl = e->b;
+    const char *op = e->kind == IRX_INCR ? "+" : "-";
+    char sym[96], rn[16];
+    int size = (int)pl->size, held = find_elem(rm, pl), r;
+
+    if (pl->kind == IRX_LOCAL) {
+        if (held)
+            r = held;                   /* RM07G line 15: the register that holds it */
+        else {
+            r = giveout(em);
+            out(em, "        %s := b.%ld\n", regname(size, r, rn, sizeof rn), (long)pl->value);
+        }
+        out(em, "        %s %s $1\n", regname(size, r, rn, sizeof rn), op);
+        out(em, "        %s =: b.%ld\n", regname(size, r, rn, sizeof rn), (long)pl->value);
+    } else {
+        sym_text(pl, sym, sizeof sym);
+        if (held) {
+            out(em, "        w rladdr %s\n", sym);      /* RM07F line 20 */
+            forget(rm, held);
+        } else
+            out(em, "        r := $%s\n", sym);
+        forget(rm, E_R);                /* RM07F lines 15 and 16: R is loaded again */
+        r = giveout(em);
+        out(em, "        %s := r.0\n", regname(size, r, rn, sizeof rn));
+        out(em, "        %s %s $1\n", regname(size, r, rn, sizeof rn), op);
+        out(em, "        %s =: r.0\n", regname(size, r, rn, sizeof rn));
+    }
+    write_note_in_place(em, pl);        /* the registers forget it; entries 0 and 1 stay */
+    rm->zext[r] = 4;
+    take(em, res, r, size);
+}
+
 static void eval(emitter *em, const ir_expr *e, value *res)
 {
     struct regmem *rm = rm_of(em);
@@ -2981,6 +3071,10 @@ static void eval(emitter *em, const ir_expr *e, value *res)
         }
         if (e->b->in_packed_rec && e->b->size < 4) {
             val_packed_incr(em, e, res);        /* the register is the value */
+            return;
+        }
+        if ((e->b->kind == IRX_VAR || e->b->kind == IRX_LOCAL) && e->b->shape == 0) {
+            val_incr_plain(em, e, res);         /* a plain data-element, the value is used */
             return;
         }
         break;
@@ -3516,7 +3610,30 @@ static void eval(emitter *em, const ir_expr *e, value *res)
 /* ---- calls ----------------------------------------------------------------------------- */
 
 /* R := B.10B - where the next frame will lie - unless R still holds it (entry 3; 080145D8.
- * Probe GEN05 line 40: no second "R := B.10B:S" after the copy back of line 39). */
+ * Probe GEN05 line 40: no second "R := B.10B:S" after the copy back of line 39).
+ *
+ * R IS SAVED FIRST WHEN IT HOLDS A PART RESULT OF THE STATEMENT
+ *
+ * Rule: when R holds a pointer that was itself read through R (the second step of
+ *   IND(IND(pp)): R := pp; R := R.0B) and the value behind it has been read, the real
+ *   compiler stores R into a new word of the frame before it loads R for the parameter
+ *   block:  R =: B.x ; R := B.10B.  Nothing reads that word again; it is free again at
+ *   once (the next statement of the same kind takes the same word).
+ * Why: PLANC-500 G writes that (the register R is saved like a register that holds a part
+ *   result, SAVRG); the routine that does it was not read.
+ * Evidence (BUGS.md C20), tests/oracle/be:
+ *   PL04   "p(IND(IND(ppa)))": R := ppa; R := R.0B; W2 := R.0B; R =: B.24B; R := B.10B;
+ *          W2 =: R.24B.
+ *   PL05   the same in OUTPUT ("inoutput"), behind three pointers ("three": R := R.0B
+ *          twice, one R =: B.24B), twice in one routine ("twopar": B.24B both times);
+ *          and NOT when the value goes into a data-element or an operation and the
+ *          parameter block is loaded by the NEXT statement ("tostore", "operand"), not
+ *          for a store through two pointers ("through"), and not behind ONE pointer
+ *          ("onepar": R := pb; W1 := R.0B; R := B.10B).
+ * Limit: only in front of this load of R. Another load of R while R holds such a part
+ *   result (a second pointer chain in the same statement) was not measured: nothing is
+ *   saved there.
+ */
 static void load_frees(emitter *em)
 {
     struct regmem *rm = rm_of(em);
@@ -3524,6 +3641,12 @@ static void load_frees(emitter *em)
         return;
     if (rm->ent[E_R].kind == WH_ELEM && !rm->ent[E_R].var && rm->ent[E_R].at == 8)
         return;
+    if (rm->r_part) {
+        int t = temp_take(em, 4);
+        out(em, "        r =: b.%d\n", t);
+        temp_free(em, t);
+        rm->r_part = 0;
+    }
     out(em, "        r := b.8\n");
     rm->ent[E_R].kind = WH_ELEM;
     rm->ent[E_R].var = NULL;
@@ -5540,6 +5663,8 @@ static int val_statement(emitter *em, const ir_stmt *s)
     value v;
     int form;
 
+    rm->r_part = 0;                     /* a part result in R does not outlive its statement
+                                           (load_frees; tests/oracle/be PL05 "tostore") */
     switch (s->kind) {
     case IRS_EVAL:
         if (!s->e)

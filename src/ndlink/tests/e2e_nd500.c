@@ -165,6 +165,9 @@ static const program programs[] = {
      * of the same rule, docs/be-nd500/byte-differences.md 30). */
     P("be/RM01"), P("be/RM02"), P("be/RM03"), P("be/RM04"), P("be/RM05"), P("be/RM06"),
     P("be/RM07"), P("be/RM07A"), P("be/RM07B"), P("be/RM07C"),
+    /* "++" and "--" on a plain data-element with the value used (BUGS.md C19, built
+     * 2026-10-13; regs.inc, val_incr_plain) */
+    P("be/RM07D"), P("be/RM07E"), P("be/RM07F"), P("be/RM07G"),
     /* arithmetic between constants is worked out when the program is compiled: every
      * operator, CONSTANT names, wrapping, divide and MOD by zero, ** with a negative
      * exponent, SHIFT counts outside -31..31 (src/fe/lower.c, fold_constants) */
@@ -178,9 +181,11 @@ static const program programs[] = {
      * and ours copies the real compiler: a store through a pointer forgets nothing
      * (BUGS.md C8, docs/be-nd500/byte-differences.md 31). be/PT03 has the other shapes
      * of that rule, be/PL01 a pointer stored through a pointer, be/PL02 and be/PL03 the
-     * address of a data-element a register holds (LADDR), be/PL04 the value behind two
-     * pointers (its bytes are open, BUGS.md C20; it prints what the real program prints). */
+     * address of a data-element a register holds (LADDR), be/PL04 and be/PL05 the value
+     * behind two pointers (R stored into a word of the frame, BUGS.md C20, built
+     * 2026-10-13). */
     P("be/PT01"), P("be/PT03"), P("be/PL01"), P("be/PL02"), P("be/PL03"), P("be/PL04"),
+    P("be/PL05"),
     P("be/PT02"), P("be/RM08"), P("be/RM09"), P("be/RM10"), P("be/FR01"), P("be/FR02"),
     /* round four: set constants among the literals and one member of a set through the
      * register memory (SC01, SC02, SC04); CASE as a jump through a table - ranges,

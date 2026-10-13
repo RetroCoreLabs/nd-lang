@@ -1,0 +1,29 @@
+MODULE rm07f
+% More of RM07E (BUGS.md C19): "++" with its value used twice in a row on the same
+% data-element (is R loaded again?), on a data-element a register holds at that moment, on
+% an INTEGER1, on a data-element that is never negative (a range of one byte), and the
+% value used in a compare.
+INTEGER ARRAY : stack(0:300)
+INTEGER : g1 := 10, g2 := 20, g3 := 30, c := 3, h, e
+INTEGER1 : b1 := 7, b2
+INTEGER RANGE (0:255) : u1 := 7, u2
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+++ g1 =: h
+++ g1 =: e
+p(h)
+p(e)
+c + 1 =: g2
+++ g2 =: h
+p(h)
+++ b1 =: b2
+p(b2)
+++ u1 =: u2
+p(u2)
+IF ++ g3 > 30 THEN p(100) ELSE p(200) ENDIF
+p(g3)
+ENDROUTINE
+ENDMODULE

@@ -437,8 +437,12 @@ static const form typed_forms[] = {
     { "hconv", { 2, 2, 0, 2 }, "TD" },
     { "bmove", { 0, 2, 2, 2 }, "TDW" },
     { "smove", { 2, 2, 2, 2 }, "TT" },
-    { "rladdr", { 0, 2, 0, 0 }, "D" },      /* BY RLADDR place: FC 5A (assembled for BY only,
-                                               2026-10-12; tests/oracle/be RC01) */
+    { "rladdr", { 0, 2, 0, 1 }, "D" },      /* BY RLADDR place: FC 5A (assembled for BY,
+                                               2026-10-12; tests/oracle/be RC01). W RLADDR
+                                               place: one byte (the real listing of
+                                               tests/oracle/be RM07F line 20 has the
+                                               instruction and the first byte of its
+                                               operand as two bytes; assembled 2026-10-13) */
 };
 
 /* "TYn mnemonic operands": by1..by4, h1..h4, w1..w4, bi1..bi4 */

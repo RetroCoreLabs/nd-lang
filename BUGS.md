@@ -1259,7 +1259,16 @@ limit `r.c` once and run 3 rounds; ours read the component at every round and ra
 went into the loop instruction. Fixed: only the NAME of a plain variable is kept; every other data-element limit is
 copied with `once_copy`. FR10 is MATCH and in `e2e_nd500`.
 
-### C19 - `++` or `--` on a plain data-element whose value is used is not built (open, 2026-10-13)
+### C19 - `++` or `--` on a plain data-element whose value is used was not built (CLOSED 2026-10-13, the same day)
+
+**Closed.** Three more probes (`tests/oracle/be/RM07E`, `RM07F`, `RM07G`) measured the shapes this entry
+listed: `--`, a data-element of a routine, INTEGER2 and INTEGER1, a range (0:255), a parameter, the value
+as an operand, as a parameter and in a compare, twice in a row, and a data-element a register holds. Built
+in `val_incr_plain` (`src/be-nd500/regs.inc`): a data-element of the module goes through R (`R := its
+address`, or `W RLADDR g` when a register holds it), one of a routine through its word of the frame or
+the register that holds it. `RM07D` to `RM07G` are the real object and the real domain file and are in
+`e2e_nd500`; unit case `be_nd500.incr_value_plain`; `docs/be-nd500/byte-differences.md` 34. The host back
+end was not looked at for this form. The text below is the entry as it was opened.
 
 `++ g2 =: g3` with `g2` an INTEGER of the module stops the compile ("an expression the register memory
 does not write"). Measured once on PLANC-500 G (probe `tests/oracle/be/RM07D`, listing in
@@ -1272,7 +1281,16 @@ and its real listing and object are kept; it is in no byte or run list, because 
 probe ours does not compile and this entry is the place that names it. To do: one
 card - probe those forms, then build it in `eval` (`src/be-nd500/regs.inc`, case `IRX_INCR`).
 
-### C20 - The value behind two pointers as a parameter: the real compiler stores R into a frame word (open, 2026-10-13)
+### C20 - The value behind two pointers as a parameter: the real compiler stores R into a frame word (CLOSED 2026-10-13, the same day)
+
+**Closed.** A second probe (`tests/oracle/be/PL05`, eight shapes) gave the rule: R is stored into a new
+word of the frame when it holds a pointer that was itself read through R by `IND(IND(pp))` and R is then
+loaded for the parameter block in the same statement; not behind one pointer, not when the value goes
+into a data-element first, not for a chain of record components (`BE18`). Built as a mark in the register
+memory (`r_part`, `load_frees` in `src/be-nd500/regs.inc`). `PL04` and `PL05` are the real object and the
+real domain file and are in `e2e_nd500`; unit case `be_nd500.r_part_result_saved`;
+`docs/be-nd500/byte-differences.md` 35. Not measured, no mark: `IND` of a component that is a pointer, and
+a component behind `IND(pp)`. The text below is the entry as it was opened.
 
 `p(IND(IND(ppa)))` with `ppa` an `INTEGER POINTER POINTER`. PLANC-500 G (probe `tests/oracle/be/PL04`,
 listing in `tests/bytes/golden`): `R := ppa; R := R.0B:S; W2 := R.0B:S; R =: B.24B:S; R := B.10B:S;

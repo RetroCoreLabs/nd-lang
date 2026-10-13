@@ -1,6 +1,6 @@
 # new-planc - plan
 
-**Next:** ND-500 back end reads the real routine for the entry of a local subroutine (phase 2 todo 1: the old statement code is gone since round fifteen, its behaviour was moved, not re-read) and measures what is still refused by name (todos 2 and 3); the ND-100 worker goes on with phase 4 todo 2 (what is measured and not built; first STANDARD routines, D2, then D15 and D20); the owner answers Q1 and Q2.
+**Next:** the tutorial programs ours refuses, one card per kind (phase 2 todo 10: 25 of 134 programs, each refused by name), with the test that keeps the list (phase 8 todo 1); then the ND-100 constructs that are measured and not built (phase 4 todo 2); the owner answers Q3 to Q21.
 
 **HOLD (owner, 2026-10-12): no XMSG development** (`ndlibxmsg`, `ndxmsgd`, the XMP routines, XMSG rules, Q19, Q20) until the
 owner says he is very involved. What is in the tree stays as it is. Runs of the chat on real SINTRAN are not development.
@@ -229,10 +229,21 @@ the compile by name).
 8. [back end] The old written differences, one card each under the owner's rule "copy the real compiler" (probe the edges
    on the real compiler first, then copy, then write the difference with the manual): ALL DONE - `BE08`, `CS09` (card
    R1), `PKU08`, `PKU01` (R2), `FR04` (R3), `CS08` (R4), `RM07` (R5), `PT01`, `GEN22`, `PL01` (R6), `FL04` (R7), `PKR05`
-   (R8); sections 26 to 33 of `docs/be-nd500/byte-differences.md`. What `tests/bytes/OPEN` still holds: `BE22`, one
-   place of the assembler (C16, todo 7), and `PL04` (C20). Found on the way and open, one card each: C19 (`++` on a
-   plain data-element whose value is used, probe `RM07D`, refused by name), C20 (the value behind two pointers as a
-   parameter, probe `PL04`).
+   (R8); sections 26 to 33 of `docs/be-nd500/byte-differences.md`. What `tests/bytes/OPEN` still holds: `BE22` only,
+   one place of the assembler (C16, todo 7). Found on the way, built the same day: C19 (`++` on a plain data-element
+   whose value is used, section 34) and C20 (R stored into a frame word behind two pointers, section 35).
+10. [back end, front end] THE TUTORIAL PROGRAMS OURS REFUSES. A first run of all 174 programs of `tests/tutorial`
+   through `plancc` for the ND-500 (2026-10-13, text only, nothing assembled or run): of the 134 the real compiler
+   takes without a message, ours gives code for 109 and refuses 25, each by name. One card per kind, probe first:
+   a standard routine (`T0405`, `T0407`, `T0708`, `T0811`); a start value of this kind (`T0802`, `T0810`, `T0902`,
+   `T0909`); a store of a whole array or of text (`T0805`, `T0806`, `T0901`, `T0904`, `T0907`); this kind of
+   data-element in an expression (`T0809`, `T1306`); an expression the register memory does not write (`T0308`,
+   `T1206`); `FOR ... IN REVERSE` over a list (`T0603`); CONVERT or FORCE (`T0711`); a store between records
+   (`T1402`); a routine named by an operator, whose label the jump pass does not know (`T1012`); a double quote in
+   a macro parameter (`T1504`); `$DATE` (`T1509`, B6); inline assembly (`T1605`, A1); REAL (`T1601`, B3).
+   Three programs the real compiler REFUSES and ours takes: `T0908` (a record start value with too few values:
+   `ILLEGAL SYNTAX ")"`), `T1211` and `T1212` (a predeclared name declared again as an array with a start value:
+   `MISPLACED STATEMENT ""`). Phase 8 todo 1 is the test that keeps this list.
 9. [back end, host] The host side of the copied differences waits for Q21.
 
 ### 3. ndlink
