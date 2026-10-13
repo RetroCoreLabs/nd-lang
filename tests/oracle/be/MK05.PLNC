@@ -1,0 +1,18 @@
+MODULE mk05
+% Card Q1. The shape of "carriageRet =: b; b MON2(dev)" (chat client 6215B): a word stored into
+% a BYTE, then used as the in-value of a routine that takes a BYTE. The word holds 13, which fits.
+INTEGER ARRAY : stack(0:300)
+INTEGER : carriageRet := 13
+BYTE : b
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE BYTE,VOID (INTEGER) : m2(dev)
+  p(@)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+carriageRet =: b
+b m2(1)
+ENDROUTINE
+ENDMODULE

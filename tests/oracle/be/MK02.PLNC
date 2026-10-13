@@ -1,0 +1,33 @@
+MODULE mk02
+% Card Q1. As MK01 but the value does NOT fit: 16960 + 257 - 16960 = 257 in the word, 1 in the
+% byte. The manual (6.3): an invalid value skips the CASE, or takes the ELSE; the store
+% rule (5.1): a store into a smaller element truncates, so the selector is 1.
+% The probe says what the real program does with the word 257 in the jump.
+INTEGER ARRAY : stack(0:300)
+INTEGER : b
+INTEGER RANGE (0:255) : sel
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : t(x)
+  0 =: b
+  x - 16960 =: sel
+  CASE sel
+    INCASE 0
+      10 =: b
+    INCASE 1
+      11 =: b
+    INCASE 2
+      12 =: b
+    ELSE
+      99 =: b
+  ENDCASE
+  p(b)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+t(16961)
+t(16960 + 257)
+p(7)
+ENDROUTINE
+ENDMODULE

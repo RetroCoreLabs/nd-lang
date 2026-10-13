@@ -1,0 +1,21 @@
+MODULE mk03
+% Card Q1. The shape of "MON1(dev) =: c; c AND 127 =: c" (chat client 4740B): a BYTE routine
+% whose out-value is used as a whole word. Here the routine's value fits a byte.
+INTEGER ARRAY : stack(0:300)
+INTEGER : c, d
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,BYTE (INTEGER) : rd(dev)
+  dev + 1 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: c
+rd(64) =: c
+c AND 127 =: c
+p(c)
+rd(200) =: d
+p(d)
+ENDROUTINE
+ENDMODULE

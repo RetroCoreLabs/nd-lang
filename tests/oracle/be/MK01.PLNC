@@ -1,0 +1,33 @@
+MODULE mk01
+% Card Q1. The shape of the chat client at 2146B: "code - K =: sel; CASE sel" where sel is
+% an INTEGER RANGE (0:255) and the value DOES fit. Ours writes W AND 377B in front of the
+% jump, the real compiler does not. Here the value fits, so both must print the same.
+INTEGER ARRAY : stack(0:300)
+INTEGER : code, b
+INTEGER RANGE (0:255) : sel
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID (INTEGER) : t(x)
+  x - 16960 =: sel
+  CASE sel
+    INCASE 0
+      10 =: b
+    INCASE 2
+      12 =: b
+    INCASE 12
+      112 =: b
+    ELSE
+      99 =: b
+  ENDCASE
+  p(b)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+t(16960)
+t(16962)
+t(16972)
+t(16965)
+t(16960 + 255)
+ENDROUTINE
+ENDMODULE

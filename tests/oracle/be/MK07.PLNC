@@ -1,0 +1,24 @@
+MODULE mk07
+% Card Q1. The REAL library routine MON1 (a BYTE out-value, read one byte from file 1), used
+% as the chat client does: "MON1(1) =: w" with w an INTEGER. Does the real routine give back a
+% clean register (the byte alone), or can there be more above it? The input line is 'A' then
+% a byte with the top bit set (hex C1); both bytes are read, then the line end.
+IMPORT ( ROUTINE VOID, BYTE (INTEGER) : MON1 )
+INTEGER ARRAY : stack(0:300)
+INTEGER : w, x, y
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+-1 =: w
+-1 =: x
+-1 =: y
+MON1(1) =: w
+p(w)
+MON1(1) =: x
+p(x)
+MON1(1) =: y
+p(y)
+ENDROUTINE
+ENDMODULE

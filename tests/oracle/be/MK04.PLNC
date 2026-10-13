@@ -1,0 +1,24 @@
+MODULE mk04
+% Card Q1. As MK03 but the routine works its value out in a wider type and the value does not
+% fit a byte: 300 + 1. The manual (5.1 and 7.5): the out-value is of type BYTE, a larger
+% value is cut; 301 gives 45. The probe says what the real program makes of it.
+INTEGER ARRAY : stack(0:300)
+INTEGER : c, d
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,BYTE (INTEGER) : rd(dev)
+  dev + 1 RETURN
+ENDROUTINE
+PROGRAM : main
+INISTACK stack
+0 =: c
+rd(300) =: c
+p(c)
+c AND 127 =: c
+p(c)
+rd(300) =: d
+d AND 255 =: d
+p(d)
+ENDROUTINE
+ENDMODULE
