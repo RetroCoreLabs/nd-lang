@@ -5,9 +5,6 @@
 # list fails the gate. Every one of these the real PLANC-500 G compiles without a message.
 ch04/T0405 BUGS.md T1: the value of OUTPUT is not built (OUTPUT(1,'I',12345) =: n)
 ch04/T0407 BUGS.md T1: the value of INPUT is not built (INPUT(1,'I8',n) =: got)
-ch06/T0603 BUGS.md T3: FOR ... IN REVERSE over a list of values and ranges is not built
-ch07/T0708 BUGS.md T2: the standard routine SUCC is not built
-ch07/T0711 BUGS.md T4: FORCE to an enumeration type is not built
 ch08/T0806 BUGS.md T7: a whole array stored into an array that is not BYTES is not built
 ch08/T0809 BUGS.md T8: two BYTES compared as a whole are not built
 ch08/T0810 BUGS.md T15: one row of an array of BYTES as a text is not built (OUTPUT(1,'A',town(i)))

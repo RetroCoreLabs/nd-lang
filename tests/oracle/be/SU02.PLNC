@@ -1,0 +1,19 @@
+MODULE su02
+% The VALUE of OUTPUT (BUGS.md T1; the tutorial program T0405): "OUTPUT(1,'I',12345) =: n".
+% PLANC-500 G writes the call as for the statement and takes W1 behind it: CALL #UTI4;
+% IF K RET; W1 =: n. The program prints 12345 and then 5 - the number of characters that
+% were written. Ours does not compile this form yet; the probe is measured and kept for
+% the card that builds it, with the value of INPUT.
+INTEGER ARRAY : stack(0:300)
+INTEGER : n
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  OUTPUT(1,'I',12345) =: n
+  p(n)
+  OUTPUT(1,'A','abc') =: n
+  p(n)
+ENDROUTINE
+ENDMODULE

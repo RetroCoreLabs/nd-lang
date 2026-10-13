@@ -3009,7 +3009,14 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
         a = lower_expr(lw, n->kids[0]);
         if (!a)
             return NULL;
-        if (!scalar_of(lw, to, &ts) || ts.is_bool || ts.is_enum || a->is_bool) {
+        /* FORCE of a word to an enumeration type is taken on the ND-500 layout (BUGS.md
+         * T4): PLANC-500 G does nothing to the value - "w FORCE colour =: c" is
+         * W MOVE w,c (tests/oracle/be SU01 line 26). A CONSTANT forced to an enumeration
+         * gets the warning ILLEGAL DATA-ELEMENT TO BE CONVERTED there and stays refused
+         * here; CONVERT to an enumeration and the ND-100 were not measured. */
+        if (!scalar_of(lw, to, &ts) || ts.is_bool || a->is_bool ||
+            (ts.is_enum && (key[0] != 'F' || a->kind == IRX_CONST ||
+                            lw->res->opt.data_layout == 100))) {
             refuse(lw, n, "CONVERT or FORCE to or from this type");
             return NULL;
         }
@@ -3203,6 +3210,37 @@ static ir_expr *lower_standard(lowerer *lw, const fe_node *n)
         return index_bound(lw, n, 0);
     if (strcmp(key, "MAXINDEX") == 0)
         return index_bound(lw, n, 1);
+    if (n->nkids == 1 && (strcmp(key, "SUCC") == 0 || strcmp(key, "PRED") == 0)) {
+        /*
+         * SUCC AND PRED: THE VALUE PLUS 1, THE VALUE LESS 1 (BUGS.md T2)
+         *
+         * Rule: the operand is loaded, 1 is added or taken away in the register, and the
+         *   register is the value - also when it is stored back into the operand itself:
+         *   that store is NOT done in place (no W INCR).
+         * Evidence: PLANC-500 G, tests/oracle/be SU01 - line 17 "SUCC light =: light":
+         *   W1 := light; W1 + 1B; W1 =: light; line 19 "SUCC light =: c": W2 := light;
+         *   W2 + 1B; W2 =: c; line 21 "PRED c =: light": W2 := c; W2 - 1B; W2 =: light.
+         *   The program prints 1 2 1.
+         * Limit: an enumeration or integer value of one word, the ND-500 layout. The
+         *   ND-100 was not measured and stays refused.
+         */
+        if (lw->res->opt.data_layout == 100) {
+            refuse(lw, n, "this standard routine");
+            return NULL;
+        }
+        a = lower_expr(lw, n->kids[0]);
+        if (!a)
+            return NULL;
+        if (a->size != 4 || a->is_bool) {
+            refuse(lw, n, "SUCC or PRED of a value that is not one word");
+            return NULL;
+        }
+        e = new_expr(lw, key[0] == 'S' ? IRX_ADD : IRX_SUB, 4);
+        e->a = a;
+        e->b = new_const(lw, 1);
+        e->not_in_place = 1;
+        return e;
+    }
     if (n->nkids == 1 && (strcmp(key, "ABS") == 0 || strcmp(key, "NOT") == 0)) {
         a = lower_expr(lw, n->kids[0]);
         if (!a)
@@ -4040,7 +4078,17 @@ static void lower_for(lowerer *lw, const fe_node *n)
         int sub = new_label(lw), past = new_label(lw);
         uint32_t slot;
         ir_stmt *s;
-        if (reverse) {
+        /*
+         * FOR ... IN REVERSE OVER A LIST (BUGS.md T3)
+         *
+         * Rule: the items of the list are taken in the order written; REVERSE only turns
+         *   each RANGE round - it runs from its highest value down (W LOOPD).
+         * Evidence: PLANC-500 G, tests/oracle/be SU01 line 30, "FOR i IN REVERSE 1:3, 7,
+         *   10:12": BY WCONV 3B,i; CALL body; W LOOPD i,1B; BY WCONV 7B,i; CALL body;
+         *   BY WCONV 14B,i; CALL body; W LOOPD i,12B - the program prints 3 2 1 7 12 11 10.
+         * Limit: the ND-100 was not measured and stays refused.
+         */
+        if (reverse && lw->res->opt.data_layout == 100) {
             refuse(lw, n, "FOR ... IN REVERSE over a list");
             lw->loop_exit = saved_exit;
             return;
@@ -4049,8 +4097,8 @@ static void lower_for(lowerer *lw, const fe_node *n)
         for (i = 1; i <= nitems; i++) {
             const fe_node *item = n->kids[i];
             if (item->kind == N_RANGE)
-                lower_for_range(lw, n, var, item->kids[0], item->kids[1], NULL, NULL, 0, sub,
-                                NULL);
+                lower_for_range(lw, n, var, item->kids[0], item->kids[1], NULL, NULL, reverse,
+                                sub, NULL);
             else {
                 ir_expr *v = lower_expr(lw, item);
                 if (!v)

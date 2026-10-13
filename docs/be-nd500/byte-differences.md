@@ -3310,5 +3310,31 @@ data area included, and is in `e2e_nd500` and `e2e_host`; the tutorial programs 
 **Not built.** A component of some bits, or one declared `= another`, inside such a start
 value; the ND-100 layout (not measured).
 
+## 39. SUCC and PRED, FORCE to an enumeration, FOR IN REVERSE over a list (BUGS.md T2, T4, T3; probe SU01)
+
+Three forms ours refused. Measured on PLANC-500 G with `tests/oracle/be/SU01`:
+
+| source | real code | prints |
+|---|---|---|
+| `SUCC light =: light` | `W1 := light; W1 + 1B; W1 =: light` - not `W INCR light` | 1 |
+| `SUCC light =: c`, `PRED c =: light` | `W2 := light; W2 + 1B; W2 =: c`, `W2 := c; W2 - 1B; W2 =: light` | 2, 1 |
+| `w FORCE colour =: c`, `p(c FORCE INTEGER)` | `W MOVE w,c`, `W MOVE c,R.24B` - no code for the FORCE | 2 |
+| `FOR i IN REVERSE 1:3, 7, 10:12` | `BY WCONV 3B,i; CALL body; W LOOPD i,1B; BY WCONV 7B,i; CALL body; BY WCONV 14B,i; CALL body; W LOOPD i,12B` | 3 2 1 7 12 11 10 |
+
+So SUCC and PRED are a plain add and subtract of 1 in a register, and the store of the result
+into the operand itself is not turned into an operation in place (`x + 1 =: x` is `W INCR x`);
+a list IN REVERSE keeps the order of its items and only counts each range down.
+`3 FORCE colour` (a constant) gets the warning `ILLEGAL DATA-ELEMENT TO BE CONVERTED` from the
+real compiler and is not in the probe.
+
+**Ours.** All three are made in the front end (`src/fe/lower.c`: `lower_standard` for SUCC,
+PRED and FORCE; the list branch of the FOR; the mark `not_in_place` of `src/ir/ir.h` keeps
+SUCC out of `in_place_form` in the ND-500 back end). `SU01` is the real object and domain and
+is in `e2e_nd500` and `e2e_host`; the tutorial programs `T0708`, `T0711`, `T0603` pass; unit
+case `be_nd500.succ_force_reverse_list`.
+
+**Not built.** The ND-100 (not measured, refused by name); SUCC and PRED of a value that is
+not one word.
+
 **Not measured.** OUTPUT of a component of an element whose index is worked out (the order of
 the registers there); a BYTES component as a parameter of a routine.

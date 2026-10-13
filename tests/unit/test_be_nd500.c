@@ -2398,6 +2398,57 @@ static void t_start_values_nested(void)
                    sizeof want / sizeof want[0]);
 }
 
+/* SUCC and PRED, FORCE of a word to an enumeration type, and FOR ... IN REVERSE over a list
+ * (BUGS.md T2, T4, T3; probe be/SU01 on PLANC-500 G). SUCC stored into its own operand is
+ * NOT an operation in place; FORCE writes no code of its own; the list keeps its order and
+ * each range counts down. */
+static void t_succ_force_reverse_list(void)
+{
+    static const char src[] =
+        "MODULE m\n"
+        "TYPE colour = ENUMERATION (red, amber, green, blue)\n"
+        "INTEGER ARRAY : stack(0:300)\n"
+        "colour : light, c\n"
+        "INTEGER : w, i, n\n"
+        "ROUTINE VOID,VOID : a\n"
+        "  SUCC light =: light\n"
+        "  PRED light =: c\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID : b\n"
+        "  w FORCE colour =: c\n"
+        "ENDROUTINE\n"
+        "ROUTINE VOID,VOID : d\n"
+        "  FOR i IN REVERSE 1:3, 7 DO n + i =: n ENDFOR\n"
+        "ENDROUTINE\n"
+        "PROGRAM : main\n"
+        "  INISTACK stack\n"
+        "  a\n"
+        "ENDROUTINE\n"
+        "ENDMODULE\n";
+    static const char *const want[] = {
+        /* SU01 line 17: W1 := light; W1 + 1B; W1 =: light - no W INCR */
+        "        w1 := d_LIGHT\n"
+        "        w1 + $1\n"
+        "        w1 =: d_LIGHT\n",
+        /* SU01 line 21: PRED: - 1B, into another data-element (W1 holds light) */
+        "        w1 - $1\n"
+        "        w1 =: d_C\n",
+        /* SU01 line 26: W MOVE w,c */
+        "        w move d_W,d_C\n",
+        /* SU01 line 30: the range from its highest value down */
+        "        by wconv $3,d_I\n",
+        "        w loopd d_I,$1,"
+    };
+    char *as;
+
+    expect_program("SUCC, FORCE, a list in reverse", src, want, sizeof want / sizeof want[0]);
+    as = compile("SUCC, FORCE, a list in reverse", src, strlen(src), 1);
+    CHECK(as != NULL);
+    if (as)
+        CHECK(strstr(as, "w incr d_LIGHT") == NULL);
+    free(as);
+}
+
 /* No RET for the ENDROUTINE behind a CASE in which every group ends with RETURN - also
  * when the CASE has NO ELSE group (card R4; probe be/CS08 on PLANC-500 G: no RET at program
  * 110B, a value without a group runs on into the next routine). The manual's reading is
@@ -2813,6 +2864,7 @@ const ptest_case be_nd500_cases[] = {
     { "be_nd500.text_into_bytes_component", t_text_into_bytes_component },
     { "be_nd500.text_into_part_of_bytes", t_text_into_part_of_bytes },
     { "be_nd500.start_values_nested", t_start_values_nested },
+    { "be_nd500.succ_force_reverse_list", t_succ_force_reverse_list },
     { "be_nd500.case_all_return_no_ret", t_case_all_return_no_ret },
     { "be_nd500.packed_value_uncut", t_packed_value_uncut },
     { "be_nd500.for_enum_reverse_unsigned", t_for_enum_reverse_unsigned },

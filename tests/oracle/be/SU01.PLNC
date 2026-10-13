@@ -1,0 +1,38 @@
+MODULE su01
+% Three small forms the tutorial uses and ours did not build (BUGS.md T2, T4, T3): SUCC
+% and PRED of an enumeration value, FORCE of a number to an enumeration type, and FOR ...
+% IN REVERSE over a list of values and ranges. Each in a routine of its own so that the
+% code of each can be read alone. (The value of OUTPUT is probe SU02. FORCE of a CONSTANT to an
+% enumeration, "3 FORCE colour", gets the warning ILLEGAL DATA-ELEMENT TO BE CONVERTED
+% from PLANC-500 G and is left out: a probe with a warning is not run.)
+TYPE colour = ENUMERATION (red, amber, green, blue)
+INTEGER ARRAY : stack(0:300)
+colour : light, c
+INTEGER : w, n, i
+ROUTINE VOID,VOID (INTEGER) : p(v)
+  OUTPUT(1,'I6',v)
+ENDROUTINE
+ROUTINE VOID,VOID : succpred
+  red =: light
+  SUCC light =: light
+  p(light FORCE INTEGER)
+  SUCC light =: c
+  p(c FORCE INTEGER)
+  PRED c =: light
+  p(light FORCE INTEGER)
+ENDROUTINE
+ROUTINE VOID,VOID : forced
+  2 =: w
+  w FORCE colour =: c
+  p(c FORCE INTEGER)
+ENDROUTINE
+ROUTINE VOID,VOID : revlist
+  FOR i IN REVERSE 1:3, 7, 10:12 DO p(i) ENDFOR
+ENDROUTINE
+PROGRAM : main
+  INISTACK stack
+  succpred
+  forced
+  revlist
+ENDROUTINE
+ENDMODULE

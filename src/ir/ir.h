@@ -458,6 +458,12 @@ struct ir_expr {
                                    ordinary number is never found again. Only the ND-500
                                    back end reads it. */
     uint8_t      no_sign;       /* IRX_REL, IRX_DIV, IRX_MOD, IRX_SHIFT: see there */
+    uint8_t      not_in_place;  /* IRX_ADD, IRX_SUB made for SUCC and PRED: when this value
+                                   is stored into its own operand ("SUCC x =: x") the store
+                                   is NOT an operation in place - PLANC-500 G loads, adds
+                                   and stores (W1 := x; W1 + 1B; W1 =: x; probe
+                                   tests/oracle/be SU01 line 17), where "x + 1 =: x" is
+                                   W INCR x. Read by the ND-500 back end (in_place_form). */
     uint8_t      in_record;     /* IRX_LOCAL: the place is a component of a record that is
                                    a local of the routine. Only the ND-100 back end reads
                                    it: PLANC-100 F does not remember a component in a

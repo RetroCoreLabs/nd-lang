@@ -2798,8 +2798,24 @@ until its line is taken out. Every one is a construct the real compiler takes: o
 
 ### T1 - The value of OUTPUT and of INPUT is not built
 
+Measured 2026-10-13 for OUTPUT (probe `tests/oracle/be/SU02`, kept with its real listing and object, in no
+byte or run list because ours does not compile it): `OUTPUT(1,'I',12345) =: n` is the call as for the
+statement and then `W1 =: n` - `CALL #UTI4; IF K RET; W1 =: n`. The value is the number of characters
+written: the program prints 12345 and 5, abc and 3. INPUT was not probed.
+
 `OUTPUT(1,'I',12345) =: n` (`ch04/T0405`), `INPUT(1,'I8',n) =: got` (`ch04/T0407`), `INPUT(1,'A8',who) =: got`
 (`ch08/T0811`): "not compiled yet: this standard routine". The statements without `=:` are built.
+
+### T2, T3, T4 - SUCC and PRED, FOR IN REVERSE over a list, FORCE to an enumeration (ALL THREE BUILT 2026-10-13)
+
+**Built 2026-10-13** from probe `tests/oracle/be/SU01` on PLANC-500 G, which is the real object and domain
+and is in `e2e_nd500` and `e2e_host`: SUCC and PRED are the value plus 1 and less 1 through a register,
+never in place (`W1 := light; W1 + 1B; W1 =: light`); FORCE of a word to an enumeration type does nothing
+to the value (`W MOVE w,c`); a list IN REVERSE keeps the order of its items and counts each range down
+(`3 2 1 7 12 11 10` for `1:3, 7, 10:12`). The tutorial programs `ch07/T0708`, `ch07/T0711` and `ch06/T0603`
+pass. `docs/be-nd500/byte-differences.md` 39. Not built: the ND-100 (not measured); FORCE of a CONSTANT to
+an enumeration (the real compiler warns `ILLEGAL DATA-ELEMENT TO BE CONVERTED`; ours refuses with another
+text). The three entries below are as they were opened.
 
 ### T2 - The standard routine SUCC is not built
 

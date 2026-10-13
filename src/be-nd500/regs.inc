@@ -5198,6 +5198,8 @@ static int in_place_form(const ir_expr *e)
           e->a->a->kind == e->b->kind && e->a->a->var == e->b->var &&
           e->a->a->value == e->b->value && e->a->a->size == e->b->size))
         return 0;
+    if (e->a->not_in_place)             /* SUCC x =: x, PRED x =: x (ir.h, not_in_place) */
+        return 0;
     /* A PLACE that is a component of a record is never done in place - also when the
      * record is a local and the component so a word of the frame (tests/oracle/be RC03
      * lines 29 and 33, "lr.ca + 1 =: lr.ca; lr.ca + 2 =: lr.ca": W1 := B.24B; W1 + 1B;
